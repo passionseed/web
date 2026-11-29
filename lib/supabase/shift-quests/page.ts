@@ -15,6 +15,7 @@ import { questApi } from "./db";
 import { deepfireOf } from "./deepfire";
 import { suggestUrlOf } from "./links";
 import { newsOf } from "./news";
+import { socialOf } from "./social";
 import { visitorsOf } from "./visitors";
 import type {
   CampfireNames,
@@ -169,7 +170,7 @@ async function canvasLinkOf(api: QuestApi, actor: string, userId: string): Promi
  */
 export async function getIslandPage(viewer: ReadyViewer): Promise<IslandPageData> {
   const api = questApi();
-  const [islandRaw, mapRaw, suggestUrl, character, consent, news, roots, styles, visitors, deepfire, away] = await Promise.all([
+  const [islandRaw, mapRaw, suggestUrl, character, consent, news, roots, styles, visitors, deepfire, away, social] = await Promise.all([
     api.call<IslandView>("shift_quest_island", viewer.actor),
     api.call<IslandMapData>("shift_quest_island_map", viewer.actor),
     suggestUrlOf(api, viewer.actor),
@@ -187,6 +188,8 @@ export async function getIslandPage(viewer: ReadyViewer): Promise<IslandPageData
     soft(deepfireOf(api, viewer.actor)),
     // Schema 23: the come-back DM choice and the return card. Null before it or on any failure: none of it shows.
     soft(readAwayState(api, viewer.actor)),
+    // 20261130120000_shift_quest_social: falls back to null (nothing extra shows).
+    soft(socialOf(api, viewer.actor)),
   ]);
   const island = normalizeIsland(islandRaw);
   // The database checks the application role again. Fail closed if unavailable.
@@ -261,6 +264,7 @@ export async function getIslandPage(viewer: ReadyViewer): Promise<IslandPageData
     // The deep fire's sheet says shift-voice records voice time only in a SHIFT cohort week.
     cohortWeek: roundsInSession().size > 0,
     away,
+    social,
   };
 }
 

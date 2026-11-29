@@ -52,6 +52,9 @@ jest.mock("@/app/shift/island/actions", () => ({
   answerAway: jest.fn(async () => ({ ok: true, data: { saved: true } })),
   setAwayDm: jest.fn(async () => ({ ok: true, data: null })),
 }));
+jest.mock("@/app/shift/island/social-actions", () => ({
+  setDailyDm: jest.fn(async () => ({ ok: true, data: null })),
+}));
 jest.mock("@/app/shift/island/wallet-actions", () => ({
   loadWallet: jest.fn(),
   redeemItem: jest.fn(),

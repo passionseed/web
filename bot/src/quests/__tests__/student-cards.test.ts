@@ -731,8 +731,9 @@ describe("/settings", () => {
     expect(body).toContain(T.dmOn);
     expect(customIds(p)).toEqual(["sq|rem_on", "sq|rem_off", "sq|dm|off", "sq|is_view"]);
     // Two reads: whether the 18:50 campfire call pings now (schema 21), and whether the database has the come-back
-    // DM (schema 23). Below 23 nothing more, and no come-back line.
-    expect(calls(c)).toEqual([["shift_quest_call_pings"], ["shift_quest_schema_version"]]);
+    // DM (schema 23). Below 23 nothing more, and no come-back line. And the daily DM's state (20261130120000): this
+    // database does not answer it, so the old reminder line stays.
+    expect(calls(c)).toEqual([["shift_quest_call_pings"], ["shift_quest_schema_version"], ["shift_quest_daily_state", "1111111111"]]);
     expect(body).not.toContain("DM ชวนกลับเกาะ");
   });
 
@@ -1001,5 +1002,58 @@ describe("student copy", () => {
 
   it("keeps the season's ending on the how card", () => {
     expect(I.howSeason.split("\n").at(-1)).toBe("🌅 ซีซันจบ ต้นไม้ยังอยู่ วันหนึ่งคุณกลับมาช่วยคนที่เพิ่งขึ้นเกาะได้");
+  });
+});
+
+describe("/settings: the daily fact DM (20261130120000)", () => {
+  function dailyCtx(state: unknown, extra: Record<string, unknown> = {}, s: Session = session()): Ctx {
+    return ctx((fn) => {
+      if (fn === "shift_quest_daily_state") return state;
+      return fn in extra ? extra[fn] : null;
+    }, s);
+  }
+
+  async function settingsOf(c: Ctx): Promise<Payload> {
+    const { i, sent } = interaction("command");
+    await COMMAND_HANDLERS.get("settings")!(i, c);
+    return sent[0].payload;
+  }
+
+  it("takes the old reminder line's place: on by default, one button off", async () => {
+    const p = await settingsOf(dailyCtx({ enabled: true, dm: true, hour: 19 }));
+    expect(bodyText(p)).toContain(T.dailyOn(19));
+    expect(bodyText(p)).not.toContain(T.remindersOff);
+    expect(customIds(p)).toContain("sq|daily|off");
+    expect(customIds(p)).not.toContain("sq|rem_on");
+    expect(T.dailyOn(19)).not.toMatch(/[?？—–]/);
+  });
+
+  it("says when the team paused it, and offers on after an off", async () => {
+    const paused = await settingsOf(dailyCtx({ enabled: false, dm: true, hour: 19 }));
+    expect(bodyText(paused)).toContain(`-# ${T.dailyPaused}`);
+    const off = await settingsOf(dailyCtx({ enabled: true, dm: false, hour: 19 }));
+    expect(bodyText(off)).toContain(T.dailyOff(19));
+    expect(customIds(off)).toContain("sq|daily|on");
+  });
+
+  it("🏝️ turns it off or on with shift_quest_daily_set and redraws in place; ignores a forged argument", async () => {
+    for (const [arg, on] of [["off", false], ["on", true]] as const) {
+      const c = dailyCtx({ enabled: true, dm: !on, hour: 19 }, { shift_quest_daily_set: { enabled: true, dm: on, hour: 19 } });
+      const { i, sent } = interaction("button");
+      await ACTION_HANDLERS.get("daily")!(i, c, [arg]);
+      expect(calls(c)).toContainEqual(["shift_quest_daily_set", "1111111111", on]);
+      expect(sent[0].how).toBe("update");
+      expect(bodyText(sent[0].payload)).toContain(on ? T.dailyOn(19) : T.dailyOff(19));
+    }
+    const forged = dailyCtx({ enabled: true, dm: true, hour: 19 });
+    const b = interaction("button");
+    await ACTION_HANDLERS.get("daily")!(b.i, forged, ["maybe"]);
+    expect(calls(forged)).toEqual([]);
+  });
+
+  it("is never read for staff", async () => {
+    const c = dailyCtx({ enabled: true, dm: true, hour: 19 }, {}, session({ roles: ["reviewer"] }));
+    await settingsOf(c);
+    expect(calls(c).map((call) => call[0])).not.toContain("shift_quest_daily_state");
   });
 });

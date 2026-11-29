@@ -5,6 +5,7 @@
  * public.shift_quest_* functions return (migrations 2026111109*); the
  * database stays the only place where rules live.
  */
+import type { SocialState } from "@/lib/shift-island/social";
 import type { Session } from "@/bot/src/quests/api";
 import type { CanvasLinkState } from "@/lib/shift-island/quest-canvas";
 import type { TreeStyle } from "@/lib/shift-island/tree-style";
@@ -363,6 +364,13 @@ export interface IslandPageData {
    * older database or a failed read; no strip, no settings line, no card.
    */
   away?: AwayState | null;
+  /**
+   * People on the island (shift_quest_social, 20261130120000): mentor-seen
+   * quests, peer checks on the viewer's work, peers' works waiting, the daily
+   * DM switch. Optional so older fixtures keep compiling; null: an older
+   * database or a failed read, nothing extra shows.
+   */
+  social?: SocialState | null;
 }
 
 /**

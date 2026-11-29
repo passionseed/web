@@ -481,6 +481,15 @@ export const T = {
   btnAwayOn: "🌱 เปิด DM ชวนกลับเกาะ",
   /** DRAFT. */
   btnAwayOff: "ปิด DM ชวนกลับเกาะ",
+  /**
+   * The daily fact DM's line in /settings (20261130120000): on by default, off in one tap. hour is the database's
+   * daily_hour (left out when unknown). DRAFT for the Thai review.
+   */
+  dailyOn: (hour: number | null) => `🏝️ สรุปเกาะทาง DM วันละครั้ง${hour !== null ? ` (${hour}:00 น.)` : ""}: **เปิด**`,
+  dailyOff: (hour: number | null) => `🏝️ สรุปเกาะทาง DM วันละครั้ง${hour !== null ? ` (${hour}:00 น.)` : ""}: **ปิด**`,
+  dailyPaused: "ทีมพักสรุปเกาะรายวันไว้ชั่วคราว",
+  btnDailyOn: "🏝️ เปิดสรุปเกาะรายวัน",
+  btnDailyOff: "ปิดสรุปเกาะรายวัน",
   remindersTitle: "ตั้งการเตือน",
   remindersDays: "วัน",
   remindersHour: "เวลา (เวลาไทย)",
@@ -729,6 +738,8 @@ export interface OutboxRender {
   /** Small grey fine print, one line each; may be empty. */
   note: string;
   mentionUserIds: string[];
+  /** Roles the post may ping (staff review posts only, 20261130120000). Absent: none. */
+  mentionRoleIds?: string[];
 }
 
 const mention = (id: string | null | undefined) => (id ? `<@${id}>` : "ใครบางคน");
@@ -802,6 +813,67 @@ export const AWAY_DM = {
 };
 
 /**
+ * The daily fact DM (kind 'daily', 20261130120000_shift_quest_social;
+ * founder decision 2026-11-29 "A"): sent at 19:00 to a student who has not
+ * been on the island that day, on by default, off on the island or in
+ * /settings. Island facts only: the lanterns (or how many students were on
+ * the island today), a gift waiting at the team's tree, teammates who wrote
+ * today. Safeguarding section 4: it asks nothing (no question mark, no
+ * question word), names nobody, carries no guilt (never ยังไม่ได้, พลาด,
+ * หายไป, เมื่อวาน, สตรีค or ติดต่อกัน, never the student's own day count). Its
+ * only button is the island's link. DRAFT for the three-model Thai review.
+ */
+export const DAILY_DM = {
+  title: "🏝️ วันนี้บนเกาะ",
+  lanterns: (lit: number, target: number) => `🏮 โคมที่ลานสว่างแล้ว **${lit}** จาก ${target} ดวง`,
+  active: (n: number) => `👣 วันนี้มีเพื่อนแวะเกาะแล้ว **${n}** คน`,
+  /** No one yet today: still a fact, never a nudge about the reader. */
+  quiet: "🌅 เกาะเปิดรออยู่ วันนี้ยังเงียบๆ",
+  gift: "🎁 มีของขวัญรออยู่ที่ต้นไม้ของทีม",
+  team: (n: number) => `✍️ วันนี้เพื่อนร่วมทีมเขียนบันทึกแล้ว **${n}** คน`,
+  /** Why it came and how to stop it (plain text in a DM: commands there cannot run). */
+  why: "บอทส่งสรุปเกาะวันละครั้ง ปิดได้ในตั้งค่าบนเกาะ หรือพิมพ์ /settings ในเซิร์ฟเวอร์",
+};
+
+/** A whole number in [min, max], else null. */
+function count(value: unknown, min: number, max: number): number | null {
+  const n = Number(value);
+  return typeof value === "number" && Number.isInteger(n) && n >= min && n <= max ? n : null;
+}
+
+/** The daily DM's lines from its params (numbers and one flag only; anything else is ignored). */
+export function dailyLines(p: Record<string, any>): string[] {
+  const lines: string[] = [];
+  const target = count(p.lanterns?.target, 1, 10000);
+  const lit = target ? count(p.lanterns?.lit, 0, target) : null;
+  if (target && lit !== null) {
+    lines.push(DAILY_DM.lanterns(lit, target));
+  } else {
+    const active = count(p.active, 0, 10000);
+    lines.push(active ? DAILY_DM.active(active) : DAILY_DM.quiet);
+  }
+  if (p.gift === true) lines.push(DAILY_DM.gift);
+  const team = count(p.team, 1, 50);
+  if (team) lines.push(DAILY_DM.team(team));
+  return lines;
+}
+
+/**
+ * Staff channel review posts (20261130120000): the review_needed card and
+ * the 09:00 list of work waiting over a day. They ping the reviewer role and
+ * the reviewers (shift_quest_reviewer_pings, read at send time). Titles only,
+ * never a student's name. DRAFT for the Thai review.
+ */
+export const REVIEW_ALERT = {
+  overdueTitle: "⏰ งานรอรีวิวเกิน 1 วัน",
+  overdueCount: (n: number) => `รออยู่ **${n}** งาน รีวิวได้ที่ /review queue หรือเปิดลิงก์ด้านล่าง`,
+  overdueItem: (title: string, days: number, url: string | null) =>
+    `• ${url ? `[${title}](${url})` : `**${title}**`} · รอ ${days} วัน`,
+  overdueMore: (n: number) => `และอีก ${n} งาน`,
+  overdueNote: "โพสต์ทุกเช้า 9 โมง จนกว่าจะรีวิวครบ",
+};
+
+/**
  * The update DM (kind 'nudge'): from schema 24 it says what happened. The
  * database passes the notice kind and a few fields (shift_quest__notify): the
  * quest title, the milestone, who invited the student to which project. A
@@ -817,6 +889,12 @@ export const NUDGE_DM = {
   clarification: (title: string) => `เรื่อง **${title}**\nอ่านแล้วตอบบนเกาะได้เลย`,
   declinedTitle: "↩️ พี่เลี้ยงตรวจงานแล้ว",
   declined: (title: string) => `**${title}** ยังไม่ผ่านรอบนี้\nดูความเห็นพี่เลี้ยงบนเกาะแล้วลองอีกรอบได้เลย`,
+  /** 20261130120000: a mentor opened the work's review page. No mentor name. DRAFT. */
+  seenTitle: "👀 พี่เลี้ยงเห็นงานแล้ว",
+  seen: (title: string) => `**${title}**\nพี่เลี้ยงเปิดดูงานแล้ว ผลจะขึ้นบนเกาะ`,
+  /** 20261130120000: a peer checked the work. No peer name, never their line. DRAFT. */
+  peerTitle: "✅ เพื่อนเช็กงานแล้ว",
+  peer: (title: string) => `**${title}**\nอ่านสิ่งที่เพื่อนฝากไว้บนเกาะได้เลย`,
   inviteTitle: "👋 มีคนชวนเข้าทีม",
   invite: (from: string, project: string) => `**${from}** ชวนเข้าทีม **${project}**\nตอบรับบนเกาะได้เลย`,
   /** How to stop it. */
@@ -836,6 +914,12 @@ function nudgeDm(p: Record<string, any>): { title: string; body: string } {
     case "review_declined":
       if (title) return { title: NUDGE_DM.declinedTitle, body: NUDGE_DM.declined(title) };
       break;
+    case "review_seen":
+      if (title) return { title: NUDGE_DM.seenTitle, body: NUDGE_DM.seen(title) };
+      break;
+    case "peer_checked":
+      if (title) return { title: NUDGE_DM.peerTitle, body: NUDGE_DM.peer(title) };
+      break;
     case "project_invite":
       if (typeof p.from === "string" && typeof p.project_name === "string") {
         return { title: NUDGE_DM.inviteTitle, body: NUDGE_DM.invite(safe(p.from, 60), safe(p.project_name, 80)) };
@@ -843,6 +927,22 @@ function nudgeDm(p: Record<string, any>): { title: string; body: string } {
       break;
   }
   return { title: T.dmNudgeTitle, body: T.dmNudge };
+}
+
+const PING_ID = /^\d{15,22}$/;
+
+/**
+ * The ping line of a staff review post: the role and the reviewers that
+ * outbox.ts put in params.pings at send time (shift_quest_reviewer_pings).
+ * Only snowflakes pass; nothing when there are none.
+ */
+function pingLine(params: Record<string, any>): { line: string; users: string[]; roles: string[] } {
+  const role = typeof params.pings?.roleId === "string" && PING_ID.test(params.pings.roleId) ? params.pings.roleId : null;
+  const users: string[] = Array.isArray(params.pings?.userIds)
+    ? params.pings.userIds.filter((id: unknown): id is string => typeof id === "string" && PING_ID.test(id)).slice(0, 10)
+    : [];
+  const roles = role ? [role] : [];
+  return { line: [...roles.map((r) => `<@&${r}>`), ...users.map((u) => `<@${u}>`)].join(" "), users, roles };
 }
 
 /** Renders a queued message. Returns null for an unknown kind (it fails permanently). */
@@ -855,13 +955,40 @@ export function renderOutbox(
   const m = mention(memberUserId);
   const users = [memberUserId, peerUserId].filter((x): x is string => Boolean(x));
   switch (kind) {
-    case "review_needed":
+    case "review_needed": {
+      // 20261130120000: pings the reviewer role and the reviewers (outbox.ts adds them at send time).
+      const pings = pingLine(params);
       return {
         title: params.appeal ? "📝 อุทธรณ์ใหม่" : "📝 งานรอรีวิว",
-        body: `**${safe(params.title, 80)}** · ครั้งที่ ${params.revision}`,
+        body: `**${safe(params.title, 80)}** · ครั้งที่ ${params.revision}${pings.line ? `\n${pings.line}` : ""}`,
         note: "เปิดด้วย /review queue",
-        mentionUserIds: [],
+        mentionUserIds: pings.users,
+        mentionRoleIds: pings.roles,
       };
+    }
+    case "review_overdue": {
+      // The 09:00 staff post (20261130120000): titles and links only, never a student's name.
+      const pings = pingLine(params);
+      const items: Record<string, any>[] = Array.isArray(params.items) ? params.items.slice(0, 10) : [];
+      const total = count(params.total, 1, 10000) ?? items.length;
+      const lines = items.map((item) =>
+        REVIEW_ALERT.overdueItem(
+          safe(item?.title, 80),
+          count(item?.days, 1, 10000) ?? 1,
+          typeof params.urls?.[item?.submission_id] === "string" ? params.urls[item.submission_id] : null,
+        ),
+      );
+      if (total > items.length) lines.push(REVIEW_ALERT.overdueMore(total - items.length));
+      return {
+        title: REVIEW_ALERT.overdueTitle,
+        body: [REVIEW_ALERT.overdueCount(total), ...lines, ...(pings.line ? [pings.line] : [])].join("\n"),
+        note: REVIEW_ALERT.overdueNote,
+        mentionUserIds: pings.users,
+        mentionRoleIds: pings.roles,
+      };
+    }
+    case "daily":
+      return { title: DAILY_DM.title, body: dailyLines(params).join("\n"), note: `${DAILY_DM.why}\n${T.dmNoReplies}`, mentionUserIds: [] };
     case "proposal_needs_agreement":
       return {
         title: "🧭 เควสต์ที่นักเรียนเสนอ",
@@ -1027,6 +1154,11 @@ export function renderInbox(kind: string, p: Record<string, any>): string {
         quoted(`เหตุผล: ${p.reason ?? ""}`, 310),
         "-# ถ้าไม่เห็นด้วย ใช้ /help ส่งถึงทีมพี่เลี้ยงได้"
       );
+    // 20261130120000: a mentor opened the work; a peer checked it. No names, never a peer's line. DRAFT.
+    case "review_seen":
+      return `👀 พี่เลี้ยงเปิดดูงาน **${safe(p.title, 80)}** แล้ว ผลจะขึ้นบนเกาะ`;
+    case "peer_checked":
+      return noticeLines(`✅ มีเพื่อนเช็กงาน **${safe(p.title, 80)}** แล้ว`, "-# อ่านสิ่งที่เพื่อนฝากไว้บนเกาะ ในหน้าเควสต์");
     case "project_invite":
       return `👋 ${safe(p.from, 60)} ชวนคุณเข้าโปรเจกต์ **${safe(p.project_name, 80)}**`;
     case "contribution_requested":
