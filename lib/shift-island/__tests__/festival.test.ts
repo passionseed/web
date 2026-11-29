@@ -1,4 +1,4 @@
-import { bangkokDay, boothsOf, festivalOf, lanternsOf, msToBangkokMidnight, stageStepOf } from "@/lib/shift-island/festival";
+import { bangkokDay, boothsOf, festivalOf, lanternsOf, lanternsOfTurnout, LANTERNS_FOLLOW, msToBangkokMidnight, stageStepOf } from "@/lib/shift-island/festival";
 import { FESTIVAL, thaiShortDate } from "@/components/shift/island/copy";
 import type { IslandMapPlot, SeasonGoal, SeasonView } from "@/lib/supabase/shift-quests/types";
 
@@ -238,5 +238,39 @@ describe("bangkokDay and msToBangkokMidnight", () => {
     expect(bangkokDay(Date.UTC(2026, 10, 27, 17, 0, 0))).toBe(bangkokDay(Date.UTC(2026, 10, 27, 0, 0, 0)) + 1);
     expect(msToBangkokMidnight(Date.UTC(2026, 10, 27, 16, 59, 59))).toBe(1000);
     expect(msToBangkokMidnight(Date.UTC(2026, 10, 27, 17, 0, 0))).toBe(86_400_000);
+  });
+});
+
+describe("lanterns by turnout (20261130100000)", () => {
+  const turnout = (count: number, target = 32) => ({ count, students: Math.min(count, 8), target, from: "2026-11-30", to: "2026-12-06" });
+
+  it("follows turnout by default", () => {
+    expect(LANTERNS_FOLLOW).toBe("turnout");
+  });
+
+  it("lights in proportion to student-days with a daily line, all 8 once the week's target is met", () => {
+    expect(lanternsOfTurnout(turnout(0))).toEqual({ total: 8, lit: 0, reached: false, count: 0, target: 32, source: "turnout" });
+    expect(lanternsOfTurnout(turnout(4))?.lit).toBe(1);
+    expect(lanternsOfTurnout(turnout(16))?.lit).toBe(4);
+    expect(lanternsOfTurnout(turnout(31))?.lit).toBe(7);
+    expect(lanternsOfTurnout(turnout(32))).toMatchObject({ lit: 8, reached: true });
+    expect(lanternsOfTurnout(turnout(40))).toMatchObject({ lit: 8, reached: true });
+  });
+
+  it("is null without a turnout or with no target", () => {
+    expect(lanternsOfTurnout(null)).toBeNull();
+    expect(lanternsOfTurnout(turnout(3, 0))).toBeNull();
+  });
+
+  it("the island looks different with 0 or 10 students around, while the goal waits on mentors", () => {
+    const s = season({ goal: goal({ count: 0 }) });
+    expect(festivalOf(s, null, [], null, turnout(0))?.lanterns?.lit).toBe(0);
+    expect(festivalOf(s, null, [], null, turnout(20))?.lanterns).toMatchObject({ lit: 5, source: "turnout" });
+  });
+
+  it("falls back to the goal without a turnout, or when switched back to the goal", () => {
+    const s = season({ goal: goal({ count: 5 }) });
+    expect(festivalOf(s, null, [], null, null)?.lanterns).toEqual({ total: 8, lit: 4, reached: false, count: 5, target: 10 });
+    expect(festivalOf(s, null, [], null, turnout(20), "goal")?.lanterns).toEqual({ total: 8, lit: 4, reached: false, count: 5, target: 10 });
   });
 });

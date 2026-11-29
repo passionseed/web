@@ -149,7 +149,10 @@ async function main(): Promise<void> {
     f.proname === "shift_quest_deepfire" ||
     // 20261121090000_shift_quest_away: the return card's answer and the admin report and reveal
     // (the state and the choice are the bot's too, for Discord /settings).
-    ["shift_quest_away_answer", "shift_quest_admin_away", "shift_quest_admin_away_reveal"].includes(f.proname);
+    ["shift_quest_away_answer", "shift_quest_admin_away", "shift_quest_admin_away_reveal"].includes(f.proname) ||
+    // 20261130100000_shift_quest_island_daily: opens, the daily line and its gift, the turnout, the admin totals.
+    ["shift_quest_island_open", "shift_quest_island_daily", "shift_quest_day_gift",
+      "shift_quest_admin_island_opens"].includes(f.proname);
   const missing = fns.filter((f) => !internal(f) && !webOnly(f) && !f.bot).map((f) => f.sig);
   check(missing.length === 0, "the bot can execute every shift_quest entry point but the website-only ones", missing);
   const leaked = fns.filter((f) => internal(f) && f.bot).map((f) => f.sig);

@@ -25,6 +25,7 @@ import { useReturnCard } from "./away/useReturnArrival";
 import { useCampfireSound, type CampfireSoundState } from "./CampfireSound";
 import { CampfireSheet } from "./CampfireSheet";
 import { CanvasLinkSheet } from "./canvas";
+import { DailyLineSheet } from "./daily/DailyLineSheet";
 import { ConsentSheet } from "./consent/ConsentSheet";
 import { AWAY, CAMPFIRE, COMMON, GATE, HUD, MENU, NO_PROJECT, RESULTS, TODAY } from "./copy";
 import { DeepFireSheet } from "./DeepFireSheet";
@@ -78,8 +79,11 @@ interface IslandAppProps {
   initialPhase?: LightPhase;
   /** The SHIFT Discord server's URL (from the server's env), for the inbox's "open Discord". */
   discordUrl?: string | null;
-  /** A sheet to open on arrival: the quest board or the canvas picker for a stale link. Only with a plot. */
-  initialPanel?: "board" | "canvas";
+  /**
+   * A sheet to open on arrival: the quest board, the canvas picker for a stale link, or today's line
+   * (`?do=today`, from the daily DM and the home-screen icon). Only with a plot.
+   */
+  initialPanel?: "board" | "canvas" | "today";
   /** `?at=voyage` from the ticket: sail across even on a browser that has crossed before. */
   voyage?: boolean;
 }
@@ -106,6 +110,8 @@ type Panel =
   | "news"
   | "consent"
   | "tree"
+  /** Today's line (20261130100000): from the next-step card, or `?do=today` on arrival. */
+  | "today"
   /** The return card (schema 23): opened once on arrival after a stretch away, never from a menu. */
   | "return"
   | null;
@@ -457,9 +463,10 @@ function IslandHome({
   const results = useMemo(() => questResults(board), [board]);
   const fresh = useFreshResults(results, memberId);
   const approved = useFreshApproval(results, memberId);
+  const lineToday = page.daily?.lineToday === true;
   const step = useMemo(
-    () => nextStep(board, { tapsToday, resting: page.island.resting, approved: approved?.ref ?? null }),
-    [board, tapsToday, page.island.resting, approved],
+    () => nextStep(board, { tapsToday, resting: page.island.resting, approved: approved?.ref ?? null, lineToday }),
+    [board, tapsToday, page.island.resting, approved, lineToday],
   );
   // The quest page's ไปเควสต์ถัดไป: the student's work, never a result to look at or work waiting on a mentor.
   const nextWork = useMemo(() => {
@@ -474,7 +481,7 @@ function IslandHome({
   const [storyKey, setStoryKey] = useState(0);
   const sound = useCampfireSound();
   const awayDm = useAwayDm(page.away, page.me.staff);
-  const [panel, setPanel] = useState<Panel>(initialPanel === "board" ? "board" : null);
+  const [panel, setPanel] = useState<Panel>(initialPanel === "board" || initialPanel === "today" ? initialPanel : null);
   // ช่วยเพื่อนเช็ก (schema 15) opens over the board, so the board stays where it was.
   const [peerOpen, setPeerOpen] = useState(false);
   const [detail, setDetail] = useState<BoardRef | null>(null);
@@ -556,8 +563,9 @@ function IslandHome({
   // The countdown and the stage roll over at Bangkok midnight on a page left open.
   const today = useBangkokDay();
   const festival = useMemo(
-    () => festivalOf(season, page.map.goal, page.map.plots, today),
-    [season, page.map.goal, page.map.plots, today],
+    // The lanterns follow this week's daily lines (20261130100000) when the page has them, else the goal.
+    () => festivalOf(season, page.map.goal, page.map.plots, today, page.daily?.turnout ?? null),
+    [season, page.map.goal, page.map.plots, today, page.daily?.turnout],
   );
   const campfire = useCampfire(page.campfire ?? null, !paused);
   const { loadNames } = campfire;
@@ -632,6 +640,7 @@ function IslandHome({
    */
   async function tapNext(next: NextStep) {
     if (next.action === "wake") return rest(false);
+    if (next.action === "line") return setPanel("today");
     if (!next.ref) return;
     // Seen up to this approval only: anything newer stays new in the chip's sheet.
     if (next.kind === "reviewed" && approved) markResultsSeen(memberId, Date.parse(approved.at));
@@ -933,6 +942,12 @@ function IslandHome({
           suggestUrl={page.suggestUrl ?? null}
         />
       ) : null}
+      <DailyLineSheet
+        open={panel === "today"}
+        onClose={() => setPanel(null)}
+        instanceId={dayQuest?.instanceId ?? null}
+        lineToday={lineToday}
+      />
       <StuckSheet
         open={stuck.open}
         target={stuck.target}

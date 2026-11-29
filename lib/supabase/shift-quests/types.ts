@@ -363,6 +363,13 @@ export interface IslandPageData {
    * older database or a failed read; no strip, no settings line, no card.
    */
   away?: AwayState | null;
+  /**
+   * The daily line and the lanterns' turnout (20261130100000,
+   * shift_quest_island_daily). Optional so older fixtures keep compiling.
+   * null: before the migration or the read failed; the next-step card still
+   * offers today's line, and the lanterns follow the island goal.
+   */
+  daily?: import("@/lib/shift-island/daily").IslandDaily | null;
 }
 
 /**

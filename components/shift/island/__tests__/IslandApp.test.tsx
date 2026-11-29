@@ -13,6 +13,7 @@ import type { IslandPageData, MyTree } from "@/lib/supabase/shift-quests/types";
 import { IDS, MAIN_TITLES, makeBoard } from "../__fixtures__/board";
 import { AWAY, DEEPFIRE, HUD, MENU, NEXT_STEP, NO_PROJECT, PLOT, RESULTS, STUCK, TODAY, TREE } from "../copy";
 import { ARRIVAL_MS } from "../away/useReturnArrival";
+import { DAILY_LINE, DAILY_STEP } from "../daily/copy";
 import { IslandApp } from "../IslandApp";
 import type { IslandViewport } from "../IslandViewport";
 import { CHARACTER as CHARACTER_COPY, PLAYER, PLAYER_MENU, SHOP, WALLET } from "../player/copy";
@@ -69,6 +70,9 @@ jest.mock("@/app/shift/island/admin-actions", () => ({
   revealAwayAnswer: jest.fn(),
 }));
 jest.mock("@/app/shift/island/tree-actions", () => ({ plantSeed: jest.fn(), pickGift: jest.fn(), equipItem: jest.fn() }));
+jest.mock("@/app/shift/island/daily-actions", () => ({
+  writeDailyLine: jest.fn(async () => ({ ok: true, data: { gift: null, tree: null } })),
+}));
 // The close-up canvas (jsdom has no 2D canvas): only that it is there.
 jest.mock("../tree/TreeCanvas", () => {
   const { createElement } = jest.requireActual<typeof import("react")>("react");
@@ -1015,7 +1019,8 @@ describe("IslandApp: the plaza", () => {
     board.main = board.main.map((m) => ({ ...m, done: true, in_flight: null, mine: null }));
     board.side = board.side.map((side) => ({ ...side, mine: null }));
     board.proposed = [];
-    render(<IslandApp page={page({ board })} picture={null} />);
+    // Nothing next includes today's line: once it is in (20261130100000), the board is the one action.
+    render(<IslandApp page={page({ board, daily: { lineToday: true, lineDays: 1, turnout: null } })} picture={null} />);
     expect(screen.queryByRole("region", { name: /./ })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "กระดานเควสต์" }));
     expect(screen.getByRole("dialog", { name: "กระดานเควสต์" })).toBeInTheDocument();
@@ -1600,5 +1605,36 @@ describe("the come-back DM and the return card (schema 23)", () => {
     });
     expect(setAwayDm).toHaveBeenCalledWith(false);
     expect(line).toHaveAttribute("aria-pressed", "false");
+  });
+});
+
+describe("IslandApp: today's line (20261130100000)", () => {
+  /** Every main quest passed and nothing open: the card's daily step. */
+  function allPassed(): IslandPageData["board"] {
+    const board = makeBoard();
+    return {
+      ...board,
+      main: board.main.map((m) => ({ ...m, done: true, in_flight: null, mine: null })),
+      side: board.side.map((s) => ({ ...s, mine: null })),
+      proposed: [],
+      help_open: [],
+    };
+  }
+
+  it("opens today's line on arrival from the daily DM or the home-screen icon (?do=today)", () => {
+    render(<IslandApp page={page()} picture={null} initialPanel="today" />);
+    expect(screen.getByRole("dialog", { name: DAILY_LINE.title })).toBeInTheDocument();
+    expect(viewport()).toHaveAttribute("data-paused", "true");
+  });
+
+  it("offers today's line on the card when nothing else waits, and opens it on the tap", () => {
+    render(<IslandApp page={page({ board: allPassed() })} picture={null} />);
+    fireEvent.click(cardButton(DAILY_STEP.headline));
+    expect(screen.getByRole("dialog", { name: DAILY_LINE.title })).toBeInTheDocument();
+  });
+
+  it("shows the board button instead once today's line is in", () => {
+    render(<IslandApp page={page({ board: allPassed(), daily: { lineToday: true, lineDays: 1, turnout: null } })} picture={null} />);
+    expect(screen.queryByRole("region", { name: DAILY_STEP.headline })).toBeNull();
   });
 });
