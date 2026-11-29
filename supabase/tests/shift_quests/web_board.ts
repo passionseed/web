@@ -53,7 +53,8 @@ const NAMES: Record<string, string> = { [A]: "Board Aye", [B]: "Board Bee", [C]:
  * through every later grant up to 20261118100000_shift_quest_web_everything.sql, the plaza visitors of
  * 20261118110000_shift_quest_island_visitors.sql, the deep fire read of
  * 20261120120000_shift_quest_deep_fire.sql and the come-back state, choice, answer and admin report
- * of 20261121090000_shift_quest_away.sql (regprocedure text).
+ * of 20261121090000_shift_quest_away.sql and the plot's pieces of
+ * 20261130110000_shift_quest_plot_builds.sql (regprocedure text).
  */
 const WEB_ALLOWLIST = [
   "shift_quest_board(text)",
@@ -191,6 +192,10 @@ const WEB_ALLOWLIST = [
   "shift_quest_away_answer(text,date,text,text)",
   "shift_quest_admin_away(text)",
   "shift_quest_admin_away_reveal(text,uuid)",
+  // 20261130110000_shift_quest_plot_builds.
+  "shift_quest_builds(text)",
+  "shift_quest_build_place(text,text)",
+  "shift_quest_build_undo(text)",
 ];
 
 /**
@@ -519,6 +524,10 @@ async function main(): Promise<void> {
       [NOBODY, "2026-11-01", null, null], "not_started"],
     ["admin_away", "select public.shift_quest_admin_away($1::text)", [NOBODY], "not_authorized"],
     ["admin_away_reveal", "select public.shift_quest_admin_away_reveal($1::text, $2::uuid)", [NOBODY, randomUUID()], "not_authorized"],
+    // 20261130110000_shift_quest_plot_builds: an unknown caller is refused.
+    ["builds", "select public.shift_quest_builds($1::text)", [NOBODY], "not_started"],
+    ["build_place", "select public.shift_quest_build_place($1::text, $2::text)", [NOBODY, "flowers"], "not_started"],
+    ["build_undo", "select public.shift_quest_build_undo($1::text)", [NOBODY], "not_started"],
   ];
   check(allowCalls.length === WEB_ALLOWLIST.length, "every allowlisted function is called below");
   for (const [name, sql, args, expected] of allowCalls) {
@@ -614,6 +623,8 @@ async function main(): Promise<void> {
     ["reading shift_quest_voice_state", "select * from public.shift_quest_voice_state", []],
     ["reading shift_quest_deepfire_state", "select * from public.shift_quest_deepfire_state", []],
     ["reading shift_quest_away_answers", "select * from public.shift_quest_away_answers", []],
+    ["reading shift_quest_plot_builds", "select * from public.shift_quest_plot_builds", []],
+    ["helper shift_quest__build_json", "select public.shift_quest__build_json($1)", [randomUUID()]],
     ["helper shift_quest__fail", "select public.shift_quest__fail('x')", []],
     ["helper shift_quest__side_open", "select public.shift_quest__side_open($1, $2, true)", [A, randomUUID()]],
     ["helper shift_quest__side_missing", "select public.shift_quest__side_missing(null, null::public.shift_quest_templates)", []],
