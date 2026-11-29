@@ -4,6 +4,8 @@ import type { ReactElement } from "react";
 import { IslandApp } from "@/components/shift/island/IslandApp";
 import { IslandGate } from "@/components/shift/island/IslandGate";
 import { IslandInvite } from "@/components/shift/island/IslandInvite";
+import { InstallNudge } from "@/components/shift/island/install/InstallNudge";
+import { IslandSeenMark } from "@/components/shift/island/islandSeen";
 import { StartCard } from "@/components/shift/island/StartCard";
 import type { IslandViewer as InviteViewer } from "@/lib/shift/islandInvite";
 import type { IslandViewer as GameViewer } from "@/lib/supabase/shift-quests/types";
@@ -16,6 +18,11 @@ jest.mock("@/lib/supabase/shift-island-viewer", () => ({ loadIslandViewer: () =>
 jest.mock("@/lib/supabase/shift-quests/viewer", () => ({ resolveIslandViewer: () => resolveIslandViewer() }));
 jest.mock("@/lib/supabase/shift-quests/page", () => ({ getIslandPage: (v: unknown, o: unknown) => getIslandPage(v, o) }));
 jest.mock("@/lib/shift-island/picture", () => ({ islandPicture: () => null }));
+/** The request's cookies: only the island's seen flag matters here. */
+const mockCookies = new Map<string, string>();
+jest.mock("next/headers", () => ({
+  cookies: async () => ({ get: (name: string) => (mockCookies.has(name) ? { name, value: mockCookies.get(name) } : undefined) }),
+}));
 
 import Page from "../page";
 
@@ -44,14 +51,24 @@ async function find(params: Record<string, string> = {}) {
     if (typeof node.type === "function" && node.type.name === "Invitation") {
       node = (node.type as (p: unknown) => ReactElement<Record<string, unknown>>)(node.props);
     } else {
-      node = node.props.children as ReactElement<Record<string, unknown>>;
+      // A frame may hold small helpers (IslandSeenMark, InstallNudge) beside the screen itself.
+      const kids = node.props.children as ReactElement<Record<string, unknown>> | ReactElement<Record<string, unknown>>[];
+      node = Array.isArray(kids) ? (kids.find((kid) => wanted.has(kid?.type)) ?? kids[kids.length - 1]) : kids;
     }
   }
   return node;
 }
 
+/** The frame's children around the screen (the game's helpers), for the page's game states. */
+async function frameKids(params: Record<string, string> = {}) {
+  const frame = (await Page({ searchParams: Promise.resolve(params) })) as ReactElement<{ children: ReactElement[] | ReactElement }>;
+  const kids = frame.props.children;
+  return (Array.isArray(kids) ? kids : [kids]).map((kid) => kid?.type);
+}
+
 beforeEach(() => {
   jest.clearAllMocks();
+  mockCookies.clear();
   jest.spyOn(console, "error").mockImplementation(() => {});
 });
 
@@ -137,5 +154,48 @@ describe("/shift/island: one page for the invitation and the game", () => {
     expect(node.props.authError).toBe("discord_auth");
     // An unknown code is ignored: the invitation, with its door.
     expect((await find({ auth_error: "made_up" })).type).toBe(IslandInvite);
+  });
+
+  it("marks the browser as one that has been in the game, and mounts the install nudge with the island", async () => {
+    invite(going);
+    game({ state: "ready", me, actor: "a", userId: "u1", session: {} } as GameViewer);
+    getIslandPage.mockResolvedValue({ me, island: { project: null }, board: null, map: null });
+    expect(await frameKids()).toEqual(expect.arrayContaining([IslandSeenMark, InstallNudge, IslandApp]));
+    game({ state: "not_started", me, actor: "a", userId: "u1" } as GameViewer);
+    expect(await frameKids()).toEqual(expect.arrayContaining([IslandSeenMark, StartCard]));
+  });
+});
+
+describe("/shift/island: the door for a signed-out player who has been on the island", () => {
+  it("opens at the one Discord button for ?at=door, with a way to the story", async () => {
+    invite({ kind: "signedOut" });
+    const node = await find({ at: "door" });
+    expect(node.type).toBe(IslandGate);
+    expect(node.props.viewer).toEqual({ state: "signed_out" });
+    expect(node.props.next).toBe("/shift/island");
+    expect(node.props.storyHref).toBe("/shift/island?at=story");
+    expect(resolveIslandViewer).not.toHaveBeenCalled();
+  });
+
+  it("keeps a deep link for after sign-in", async () => {
+    invite({ kind: "signedOut" });
+    expect((await find({ do: "today" })).props.next).toBe("/shift/island?do=today");
+    expect((await find({ at: "board" })).props.next).toBe("/shift/island?at=board");
+  });
+
+  it("opens at the door from the home screen, and for a browser with the seen cookie", async () => {
+    invite({ kind: "signedOut" });
+    expect((await find({ src: "home" })).type).toBe(IslandGate);
+    mockCookies.set("shift_island_seen", "1");
+    expect((await find()).type).toBe(IslandGate);
+  });
+
+  it("keeps the story for ?at=story, and for everyone who is signed in", async () => {
+    mockCookies.set("shift_island_seen", "1");
+    invite({ kind: "signedOut" });
+    expect((await find({ at: "story" })).type).toBe(IslandInvite);
+    invite({ kind: "canRsvp" });
+    game({ state: "no_discord", accountLabel: null } as GameViewer);
+    expect((await find({ at: "door" })).type).toBe(IslandInvite);
   });
 });

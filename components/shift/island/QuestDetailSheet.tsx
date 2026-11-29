@@ -39,6 +39,7 @@ import type { BoardRef } from "@/lib/supabase/shift-quests/board";
 import { TEXT_LIMITS, type QuestBoard, type QuestSubmitResult } from "@/lib/supabase/shift-quests/types";
 import { SHIFT_CARDS } from "@/lib/whiteboard/shift-cards";
 
+import { signalInstallMoment } from "./install/installMoment";
 import { refreshIsland } from "./useIslandRefresh";
 import { QuestCardComposer, useQuestCanvas, type CardStep } from "./canvas";
 import { SUBMIT } from "./canvas/copy";
@@ -215,6 +216,8 @@ export function QuestDetailSheet({
     if (!quest) return;
     setSent({ ref: refKey(quest.ref), result });
     setCompose(null);
+    // Work went to a mentor: the home-screen install may be offered once the island is clear (InstallNudge).
+    signalInstallMoment();
   }
 
   return (
@@ -377,19 +380,13 @@ function QuestDetailBody({
   const working = !!quest.instanceId && !!quest.mine && (quest.status === "active" || quest.status === "clarification");
   // The fold keeps what is neither the task nor how to do it: the details, the words, the lore.
   const hasMore = !!more || !!flavor || terms.length > 0;
+  const [firstExample, ...moreExamples] = examples.map((line) => line.trim()).filter(Boolean);
+  // ดูเพิ่ม: closed on every new quest (the body is keyed by the quest's state).
+  const [moreOpen, setMoreOpen] = useState(false);
+  const foldId = useId();
 
   return (
     <div className={styles.detail}>
-      <QuestHeader
-        quest={quest}
-        board={board}
-        badge={badgeText(quest, total)}
-        chip={chip}
-        keynote={keynote}
-        help={quest.help ? BOARD.help : null}
-        stage={questStage(quest)}
-      />
-
       {/* What a mentor said comes first: it is the reason the student is here. */}
       {feedback ? (
         <blockquote className={styles.feedback}>
@@ -397,7 +394,7 @@ function QuestDetailBody({
         </blockquote>
       ) : null}
 
-      {/* A proposed quest's goal is the student's own words: never cut. */}
+      {/* The to-do line. A proposed quest's goal is the student's own words: never cut. */}
       {why ? (
         <div className={styles.detailLead}>
           <p className={styles.detailWhy} data-full={quest.kind === "proposed" ? "true" : undefined}>
@@ -408,81 +405,102 @@ function QuestDetailBody({
 
       {/* The tick hint only means something once notes can light it: a linked canvas, or the ownership checklist. */}
       <DoneWhen guide={guide} hints={hints} evidence={quest.evidence} hinting={(hasZones && !!ready) || !!ownRows} peer={peer} />
-
-      {/*
-        How to do it, open under the checklist: a skill quest's picture and
-        steps, work that passed, the pitfalls and the way around them, then
-        the side quests that help and (first act) the safety line. Season 1's
-        students never opened the fold this used to sit in.
-      */}
-      <StakeholderMap slug={quest.kind === "side" ? quest.slug : null} />
-      <Steps steps={steps} />
-      <Examples lines={examples} />
-      <Pitfalls pitfalls={pitfalls} />
       {ownership ? <OwnershipBox ownership={ownership} /> : null}
-      <Helpers board={board} quest={quest} onOpenQuest={onOpenQuest} />
 
-      {canAsk ? (
-        <button type="button" className={`${styles.linkButton} ${styles.stuckLine}`} aria-haspopup="dialog" onClick={onStuck}>
-          {DETAIL.stuckLine}
-        </button>
-      ) : null}
-
-      {working && quest.instanceId ? <DayIntention instanceId={quest.instanceId} viewerKey={viewerKey} /> : null}
-
-      {/* The work this student sent, with its photos (schema 14); more can go on until a mentor looks. */}
-      {photos && quest.instanceId && quest.mine?.latest_submission ? <QuestPhotos instanceId={quest.instanceId} own /> : null}
-      {/* What peers said about it (schema 15): feedback only, the mentor decides. */}
-      {peer && quest.instanceId && quest.mine?.latest_submission ? (
-        <PeerChecks instanceId={quest.instanceId} quest={{ kind: quest.kind, slug: quest.slug, criteria: quest.evidence }} />
-      ) : null}
-
-      {showProblem && team ? (
-        <TeamProblem
-          ambition={team.ambition}
-          planted={team.planted}
-          onPlant={onPlant}
-          editor={
-            photos && projectId && team.ambition?.trim() ? <ProblemEditor projectId={projectId} current={team.ambition.trim()} /> : null
-          }
-        />
-      ) : null}
-
-      {/* The canvas is a reference on every quest, never a gate: the team's notes when linked, else one quiet row. */}
-      {hasZones ? (
-        <CanvasBoundary fallback={<p className={styles.hint}>{QUEST.context.error}</p>}>
-          <CanvasContextBox context={canvas.context} loading={canvas.loading} onLink={onLinkCanvas} />
-        </CanvasBoundary>
-      ) : null}
-      {/* On every quest: open the linked canvas, else (where the notes box does not already ask) link one. */}
-      {openHref ? (
-        // A new tab: the quest, its drafts and the island stay as they are.
-        <a className={styles.canvasRow} href={openHref} target="_blank" rel="noopener">
-          <HintIcon name={HELPER_ICONS.canvas} size={20} />
-          <span>{CANVAS.open}</span>
-        </a>
-      ) : !hasZones ? (
-        <CanvasLinkRow onLink={onLinkCanvas} />
-      ) : null}
+      {/* One piece of work that passed, open; the rest wait under ดูเพิ่ม. */}
+      <Examples lines={firstExample ? [firstExample] : []} />
 
       <DetailNotice quest={quest} action={action} onSend={onSend} />
 
-      {/* What is neither the task nor how to do it, folded: one tap away, never in the way. */}
-      {hasMore ? (
-        <details className={styles.more}>
-          <summary className={styles.moreSummary}>
-            <span>{DETAIL.helpers}</span>
-            <ChevronDown className={styles.moreCaret} aria-hidden="true" />
-          </summary>
-          <div className={`${styles.moreBody} ${styles.helpersBody}`}>
+      {/*
+        On a phone the page stops here: the to-do line, เสร็จเมื่อ, one
+        example and the sticky bar's one button. Everything else (where the
+        quest sits, help, the day's line, sent work, the team's problem, how
+        to do it, the canvas, the words and the lore) folds under one ดูเพิ่ม.
+        A wide screen has room, so it shows the fold open and no toggle.
+      */}
+      <button
+        type="button"
+        className={styles.foldToggle}
+        aria-expanded={moreOpen}
+        aria-controls={foldId}
+        onClick={() => setMoreOpen((current) => !current)}
+      >
+        <span>{moreOpen ? DETAIL.less : DETAIL.more}</span>
+        <ChevronDown className={styles.moreCaret} data-open={moreOpen ? "true" : undefined} aria-hidden="true" />
+      </button>
+      <div id={foldId} className={styles.fold} data-open={moreOpen ? "true" : undefined} data-quest-fold="">
+        <QuestHeader
+          quest={quest}
+          board={board}
+          badge={badgeText(quest, total)}
+          chip={chip}
+          keynote={keynote}
+          help={quest.help ? BOARD.help : null}
+          stage={questStage(quest)}
+        />
+
+        {canAsk ? (
+          <button type="button" className={`${styles.linkButton} ${styles.stuckLine}`} aria-haspopup="dialog" onClick={onStuck}>
+            {DETAIL.stuckLine}
+          </button>
+        ) : null}
+
+        {working && quest.instanceId ? <DayIntention instanceId={quest.instanceId} viewerKey={viewerKey} /> : null}
+
+        {/* The work this student sent, with its photos (schema 14); more can go on until a mentor looks. */}
+        {photos && quest.instanceId && quest.mine?.latest_submission ? <QuestPhotos instanceId={quest.instanceId} own /> : null}
+        {/* What peers said about it (schema 15): feedback only, the mentor decides. */}
+        {peer && quest.instanceId && quest.mine?.latest_submission ? (
+          <PeerChecks instanceId={quest.instanceId} quest={{ kind: quest.kind, slug: quest.slug, criteria: quest.evidence }} />
+        ) : null}
+
+        {showProblem && team ? (
+          <TeamProblem
+            ambition={team.ambition}
+            planted={team.planted}
+            onPlant={onPlant}
+            editor={
+              photos && projectId && team.ambition?.trim() ? <ProblemEditor projectId={projectId} current={team.ambition.trim()} /> : null
+            }
+          />
+        ) : null}
+
+        {/* How to do it: a skill quest's picture and steps, more work that passed, the pitfalls (closed), ตัวช่วย. */}
+        <StakeholderMap slug={quest.kind === "side" ? quest.slug : null} />
+        <Steps steps={steps} />
+        <Examples lines={moreExamples} heading={QUEST.examplesMore} />
+        <Pitfalls pitfalls={pitfalls} folded />
+        <Helpers board={board} quest={quest} onOpenQuest={onOpenQuest} />
+
+        {/* The canvas is a reference on every quest, never a gate: the team's notes when linked, else one quiet row. */}
+        {hasZones ? (
+          <CanvasBoundary fallback={<p className={styles.hint}>{QUEST.context.error}</p>}>
+            <CanvasContextBox context={canvas.context} loading={canvas.loading} onLink={onLinkCanvas} />
+          </CanvasBoundary>
+        ) : null}
+        {/* On every quest: open the linked canvas, else (where the notes box does not already ask) link one. */}
+        {openHref ? (
+          // A new tab: the quest, its drafts and the island stay as they are.
+          <a className={styles.canvasRow} href={openHref} target="_blank" rel="noopener">
+            <HintIcon name={HELPER_ICONS.canvas} size={20} />
+            <span>{CANVAS.open}</span>
+          </a>
+        ) : !hasZones ? (
+          <CanvasLinkRow onLink={onLinkCanvas} />
+        ) : null}
+
+        {/* What is neither the task nor how to do it: the details, the lore, the words. */}
+        {hasMore ? (
+          <section className={`${styles.moreBody} ${styles.helpersBody}`} aria-label={DETAIL.helpers}>
             {more}
             {/* DRAFT lore: one quiet line on why the quest matters on the island (none on a proposed quest). */}
             {flavor ? <p className={styles.detailFlavor}>{flavor}</p> : null}
             {/* The English words the quest uses, each one tap from its meaning. */}
             <Terms terms={terms} />
-          </div>
-        </details>
-      ) : null}
+          </section>
+        ) : null}
+      </div>
     </div>
   );
 }

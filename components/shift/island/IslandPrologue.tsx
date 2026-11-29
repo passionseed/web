@@ -22,9 +22,12 @@ import { useReducedMotion } from "./useReducedMotion";
 export function IslandPrologue({
   lines,
   onDone,
+  returning,
 }: {
   lines: readonly string[];
   onDone: () => void;
+  /** Signed out: a quiet way past the story for a player already on the island (the door, lib/shift/islandDoor). */
+  returning?: { href: string; label: string };
 }) {
   const reduced = useReducedMotion();
   const [shown, setShown] = useState(1);
@@ -108,6 +111,11 @@ export function IslandPrologue({
               {SHORE.next}
             </button>
           </div>
+          {returning ? (
+            <a href={returning.href} className={styles.returningLink}>
+              {returning.label}
+            </a>
+          ) : null}
         </div>
       </div>
 

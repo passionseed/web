@@ -29,6 +29,7 @@ import { DailyLineSheet } from "./daily/DailyLineSheet";
 import { ConsentSheet } from "./consent/ConsentSheet";
 import { AWAY, CAMPFIRE, COMMON, GATE, HUD, MENU, NO_PROJECT, RESULTS, TODAY } from "./copy";
 import { DeepFireSheet } from "./DeepFireSheet";
+import { ISLAND_ENTRIES } from "./entries";
 import { FestivalSheet } from "./FestivalSheet";
 import { BoardSheet, MenuFoot, MenuSheet, type MenuItem } from "./HudSheets";
 import { NewsSheet } from "./news/NewsSheet";
@@ -49,6 +50,7 @@ import { NextStepCard } from "./NextStepCard";
 import { nextStep, type NextStep } from "./nextStep";
 import { NoProject } from "./NoProject";
 import { InviteFriends } from "./InviteFriends";
+import { signalInstallMoment } from "./install/installMoment";
 import { PlotSheet } from "./PlotSheet";
 import { ProposeSheet } from "./ProposeSheet";
 import { QuestBoard } from "./QuestBoard";
@@ -162,12 +164,13 @@ function sharedItems(
   settings: MenuItem[];
 } {
   const admin: MenuItem[] = page.me.admin ? [{ id: "admin", icon: "eye", label: MENU.admin, onClick: () => onPanel("admin") }] : [];
+  // The shop and the news only while their way in is on (entries.ts).
   const places: MenuItem[] = [
-    { id: "shop", icon: "coin", label: SHOP.heading, onClick: () => onPanel("shop") },
+    ...(ISLAND_ENTRIES.shop ? [{ id: "shop", icon: "coin", label: SHOP.heading, onClick: () => onPanel("shop") } satisfies MenuItem] : []),
     { id: "guide", icon: "signpost", label: MENU.guide, href: "/shift/island/guide" },
     { id: "story", icon: "book", label: MENU.story, onClick: story },
   ];
-  if (page.news?.enabled) places.push({ id: "news", icon: "news", label: NEWS.menu, onClick: () => onPanel("news") });
+  if (ISLAND_ENTRIES.news && page.news?.enabled) places.push({ id: "news", icon: "news", label: NEWS.menu, onClick: () => onPanel("news") });
   // Folded under ตั้งค่า (MenuFoot): nobody needs it every day.
   const settings: MenuItem[] = [{
     id: "sound",
@@ -334,7 +337,7 @@ function Unclaimed({
   const campfire = useCampfire(page.campfire ?? null, !paused);
   // Today's visitors, anonymous: without a plot the viewer has no check-in and no team of their own.
   const visitors = useMemo(() => visitorsNow(page.visitors, { me: false, counted: false }), [page.visitors]);
-  const deepfire = page.deepfire ?? null;
+  const deepfire = ISLAND_ENTRIES.deepfire ? (page.deepfire ?? null) : null;
   const plaza = useMemo(
     () => plazaProps(festival, null, campfire.summary, undefined, visitors, deepfire),
     [festival, campfire.summary, visitors, deepfire],
@@ -346,8 +349,8 @@ function Unclaimed({
   // Nothing on this island is tapped yet (no plot, no plaza spots), so the coins and the prizes are lines here.
   const unclaimedItems: MenuItem[] = [
     ...shared.admin,
-    ...(showCoinPill(page.character) ? [{ id: "coins", icon: "coin", label: MENU.coins, onClick: () => onPanel("wallet") } satisfies MenuItem] : []),
-    { id: "prizes", icon: "trophy", label: PRIZES_UI.menu, onClick: () => onPanel("prizes") },
+    ...(ISLAND_ENTRIES.wallet && showCoinPill(page.character) ? [{ id: "coins", icon: "coin", label: MENU.coins, onClick: () => onPanel("wallet") } satisfies MenuItem] : []),
+    ...(ISLAND_ENTRIES.prizes ? [{ id: "prizes", icon: "trophy", label: PRIZES_UI.menu, onClick: () => onPanel("prizes") } satisfies MenuItem] : []),
     ...shared.places,
   ];
 
@@ -520,8 +523,8 @@ function IslandHome({
     staff: page.me.staff,
     voyageOpen: voyage.open,
     storyOpen,
-    // Anything opened or tapped first (the check-in included, and a quest the card's เริ่มเลย is
-    // still starting) passes the card for this page.
+    // Never the first screen: it waits for the first action (anything opened, or the check-in tap),
+    // and never opens over a sheet, the work, or a quest the card's เริ่มเลย is still starting.
     busy:
       quest.pending ||
       (panel != null && panel !== "return") ||
@@ -530,8 +533,8 @@ function IslandHome({
       proposing ||
       plot != null ||
       linking ||
-      peerOpen ||
-      tappedHere,
+      peerOpen,
+    acted: tappedHere,
     onOpen: () => setPanel("return"),
     decided: returnDecided,
   });
@@ -570,7 +573,7 @@ function IslandHome({
   const campfire = useCampfire(page.campfire ?? null, !paused);
   const { loadNames } = campfire;
   // The deep fire (schema 22): the lobby's link and whether its keeper, the bot, is there. Null: none drawn.
-  const deepfire = page.deepfire ?? null;
+  const deepfire = ISLAND_ENTRIES.deepfire ? (page.deepfire ?? null) : null;
   // The lobby went away (cleared by staff, or a read that failed on a refresh) while its sheet was open: the sheet
   // closes with its place, so the island never stays paused behind a sheet that is gone.
   if (!deepfire && panel === "deepfire") setPanel(null);
@@ -628,8 +631,11 @@ function IslandHome({
     setTappedHere(true);
     void checkIn({ instanceId: next.instanceId }).then((result) => {
       // The dust puff only for a check-in that is in; a failed one leaves the next tap to try again.
-      if (result.ok) puffQueued.current = true;
-      else setTappedHere(false);
+      if (result.ok) {
+        puffQueued.current = true;
+        // A win the student made: the home-screen install may be offered now (InstallNudge).
+        signalInstallMoment();
+      } else setTappedHere(false);
     });
   }
 
@@ -847,7 +853,7 @@ function IslandHome({
         project={project}
         tree={page.tree ?? null}
         consent={page.consent}
-        onOpenWallet={() => setPanel("wallet")}
+        onOpenWallet={ISLAND_ENTRIES.wallet ? () => setPanel("wallet") : undefined}
         onOpenConsent={() => setPanel("consent")}
         onOpenTree={tree ? openTree : undefined}
         showName={project}

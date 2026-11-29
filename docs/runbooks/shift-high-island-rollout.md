@@ -384,7 +384,7 @@ The bot runs on its own host (`bot/deploy.sh`), not on Vercel.
 - [ ] Season:
 
       ```
-      /admin season name:Season 1 starts:2026-11-14 ends:2026-11-28 demo_day:<Demo Day, YYYY-MM-DD> activate:true
+      /admin season name:Season 1 starts:2026-11-14 ends:2026-12-06 demo_day:<Demo Day, YYYY-MM-DD> activate:true
       ```
 
       The name and dates are the invitation's (`ISLAND_SEASON` in

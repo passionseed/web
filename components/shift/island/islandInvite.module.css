@@ -225,7 +225,8 @@
 
 .sampleTag {
   position: absolute;
-  top: 22px;
+  /* Clear of the status bar when the island runs from the home screen (black-translucent). */
+  top: calc(22px + env(safe-area-inset-top, 0px));
   left: var(--isl-gutter);
   padding: 2px 10px;
   border-radius: 999px;
@@ -238,7 +239,7 @@
 
 .skip {
   position: absolute;
-  top: 10px;
+  top: calc(10px + env(safe-area-inset-top, 0px));
   right: var(--isl-gutter);
 }
 
@@ -306,6 +307,25 @@
 .progress {
   display: flex;
   gap: 8px;
+}
+
+/* Under the story's controls: a player already on the island goes to the door, past the story. */
+.returningLink {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  color: var(--isl-text);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.returningLink:focus-visible {
+  outline: 3px solid var(--isl-gold);
+  outline-offset: 3px;
 }
 
 /* Square dots, in keeping with the pixel island. */
@@ -784,7 +804,7 @@
 /* Fold the letter away: top right, clear of the paper. */
 .skip.mapFold {
   position: fixed;
-  top: 14px;
+  top: calc(14px + env(safe-area-inset-top, 0px));
   right: var(--isl-gutter);
   z-index: 3;
 }
