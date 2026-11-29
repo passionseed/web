@@ -13,6 +13,7 @@ import type { IslandPageData, MyTree } from "@/lib/supabase/shift-quests/types";
 import { IDS, MAIN_TITLES, makeBoard } from "../__fixtures__/board";
 import { AWAY, DEEPFIRE, HUD, MENU, NEXT_STEP, NO_PROJECT, PLOT, RESULTS, STUCK, TODAY, TREE } from "../copy";
 import { ARRIVAL_MS } from "../away/useReturnArrival";
+import { INSTALL_MOMENT } from "../install/installMoment";
 import { IslandApp } from "../IslandApp";
 import type { IslandViewport } from "../IslandViewport";
 import { CHARACTER as CHARACTER_COPY, PLAYER, PLAYER_MENU, SHOP, WALLET } from "../player/copy";
@@ -504,6 +505,16 @@ describe("IslandApp HUD", () => {
     await waitFor(() => expect(viewport()).toHaveAttribute("data-puff", "1"), { timeout: 2000 });
     fireEvent.click(cardButton());
     expect(checkIn).toHaveBeenCalledTimes(1);
+  });
+
+  it("marks a check-in that went in as the moment the home-screen install may be offered", async () => {
+    const moment = jest.fn();
+    window.addEventListener(INSTALL_MOMENT, moment);
+    render(<IslandApp page={page({ island: { ...page().island, taps_today: 0 } })} picture={null} />);
+    expect(moment).not.toHaveBeenCalled();
+    fireEvent.click(cardButton());
+    await waitFor(() => expect(moment).toHaveBeenCalledTimes(1));
+    window.removeEventListener(INSTALL_MOMENT, moment);
   });
 
   it("never checks in again once today's check-in is in", () => {

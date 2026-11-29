@@ -39,6 +39,7 @@ import type { BoardRef } from "@/lib/supabase/shift-quests/board";
 import { TEXT_LIMITS, type QuestBoard, type QuestSubmitResult } from "@/lib/supabase/shift-quests/types";
 import { SHIFT_CARDS } from "@/lib/whiteboard/shift-cards";
 
+import { signalInstallMoment } from "./install/installMoment";
 import { refreshIsland } from "./useIslandRefresh";
 import { QuestCardComposer, useQuestCanvas, type CardStep } from "./canvas";
 import { SUBMIT } from "./canvas/copy";
@@ -215,6 +216,8 @@ export function QuestDetailSheet({
     if (!quest) return;
     setSent({ ref: refKey(quest.ref), result });
     setCompose(null);
+    // Work went to a mentor: the home-screen install may be offered once the island is clear (InstallNudge).
+    signalInstallMoment();
   }
 
   return (

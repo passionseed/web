@@ -49,6 +49,7 @@ import { NextStepCard } from "./NextStepCard";
 import { nextStep, type NextStep } from "./nextStep";
 import { NoProject } from "./NoProject";
 import { InviteFriends } from "./InviteFriends";
+import { signalInstallMoment } from "./install/installMoment";
 import { PlotSheet } from "./PlotSheet";
 import { ProposeSheet } from "./ProposeSheet";
 import { QuestBoard } from "./QuestBoard";
@@ -622,8 +623,11 @@ function IslandHome({
     setTappedHere(true);
     void checkIn({ instanceId: next.instanceId }).then((result) => {
       // The dust puff only for a check-in that is in; a failed one leaves the next tap to try again.
-      if (result.ok) puffQueued.current = true;
-      else setTappedHere(false);
+      if (result.ok) {
+        puffQueued.current = true;
+        // A win the student made: the home-screen install may be offered now (InstallNudge).
+        signalInstallMoment();
+      } else setTappedHere(false);
     });
   }
 

@@ -5,12 +5,14 @@ import { QuestError } from "@/bot/src/quests/api";
 import { IslandApp } from "@/components/shift/island/IslandApp";
 import { IslandGate, type GateViewer } from "@/components/shift/island/IslandGate";
 import { IslandInvite } from "@/components/shift/island/IslandInvite";
+import { InstallNudge } from "@/components/shift/island/install/InstallNudge";
 import { IslandSeenMark } from "@/components/shift/island/islandSeen";
 import { IslandShell } from "@/components/shift/island/IslandShell";
 import { StartCard } from "@/components/shift/island/StartCard";
 import { VOYAGE_PARAM } from "@/components/shift/island/voyage/link";
 import { SHIFT_ISLAND } from "@/lib/content/shift-island";
 import { festivalLine } from "@/lib/content/shift-island-invite";
+import { ISLAND_APP_SHORT_NAME, ISLAND_ICONS, ISLAND_MANIFEST_PATH, ISLAND_THEME_COLOR } from "@/lib/shift-island/app-manifest";
 import { bangkokPhaseNow } from "@/lib/shift-island/live/lighting";
 import { islandPicture } from "@/lib/shift-island/picture";
 import { isShiftDiscordAuthError } from "@/lib/shift/discordAuth";
@@ -44,6 +46,16 @@ const TITLE = "SHIFT High Island | เทศกาลเปิดเกาะ";
 export const metadata: Metadata = {
   title: TITLE,
   robots: { index: false, follow: false },
+  // On the phone's home screen the island is its own app (lib/shift-island/app-manifest.ts), not the site's "PSeed".
+  manifest: ISLAND_MANIFEST_PATH,
+  appleWebApp: { capable: true, title: ISLAND_APP_SHORT_NAME, statusBarStyle: "black-translucent" },
+  icons: {
+    icon: [
+      { url: ISLAND_ICONS.any192, sizes: "192x192", type: "image/png" },
+      { url: ISLAND_ICONS.any512, sizes: "512x512", type: "image/png" },
+    ],
+    apple: [{ url: ISLAND_ICONS.apple, sizes: "180x180", type: "image/png" }],
+  },
   openGraph: {
     title: TITLE,
     type: "website",
@@ -59,7 +71,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#000006",
+  themeColor: ISLAND_THEME_COLOR,
   colorScheme: "dark",
   // The island fills the screen edge to edge; the HUD keeps clear of the notch with env(safe-area-inset-*).
   viewportFit: "cover",
@@ -194,6 +206,7 @@ export default async function Page({
       return (
         <IslandShell immersive={immersive}>
           <IslandSeenMark />
+          <InstallNudge />
           <IslandApp
             page={{ ...result.page, me: card(result.page.me) }}
             picture={islandPicture(result.page.map)}
