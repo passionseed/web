@@ -122,11 +122,17 @@ export const ISLAND_DAILY = {
   ] satisfies IslandAction[],
 } as const;
 
-/** Season 1: two weeks, first day to last day. ISO dates, Bangkok. */
+/**
+ * Season 1, first day to last day. ISO dates, Bangkok. It ran two weeks to
+ * 28 Nov and was extended one week to 6 Dec (founder, 2026-11-29; the season
+ * row in the database already ends then). `extendedFrom` is the old last day:
+ * the days after it read as one more week, never as a season that is over.
+ */
 export const ISLAND_SEASON = {
   name: "Season 1",
   kickoff: "2026-11-14",
-  lastDay: "2026-11-28",
+  lastDay: "2026-12-06",
+  extendedFrom: "2026-11-28",
 } as const;
 
 export type IslandSeasonPhase = "before" | "running" | "after";
@@ -134,6 +140,12 @@ export type IslandSeasonPhase = "before" | "running" | "after";
 /** Today's date in Bangkok as YYYY-MM-DD, so it compares with the ISO dates. */
 function bangkokDay(now: Date): string {
   return new Date(now.getTime() + 7 * 3600 * 1000).toISOString().slice(0, 10);
+}
+
+/** True in the extra week: the season is running and past its first last day. */
+export function islandSeasonExtended(now: Date = new Date()): boolean {
+  const today = bangkokDay(now);
+  return islandSeasonPhase(now) === "running" && today > ISLAND_SEASON.extendedFrom;
 }
 
 export function islandSeasonPhase(now: Date = new Date()): IslandSeasonPhase {
@@ -150,6 +162,8 @@ export function islandSeasonLine(now: Date = new Date()): string {
   const lastDay = formatThaiDate(ISLAND_SEASON.lastDay, false);
   const phase = islandSeasonPhase(now);
   if (phase === "before") return `${name} ของเกาะเริ่ม ${kickoff} ถึง ${lastDay}`;
+  // DRAFT: the extra week reads as more time, not as a season that ran out.
+  if (phase === "running" && islandSeasonExtended(now)) return `${name} ของเกาะเปิดต่ออีกหนึ่งสัปดาห์ ถึง ${lastDay}`;
   if (phase === "running") return `${name} ของเกาะเปิดอยู่ตอนนี้ ถึง ${lastDay}`;
   return `${name} ของเกาะจบเมื่อ ${lastDay} ต้นไม้ทุกต้นยังอยู่บนเกาะ`;
 }
