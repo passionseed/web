@@ -46,6 +46,11 @@ const HELPERS = [
   "shift_quest__line_days(uuid)",
   "shift_quest__island_turnout(date)",
   "shift_quest__island_opens_totals(date,date)",
+  // 20261130130000_shift_quest_island_glue: the social hooks filled, the shared line-day list.
+  "shift_quest__visited_on(uuid,date)",
+  "shift_quest__lanterns(date)",
+  "shift_quest__line_day_list(uuid)",
+  "shift_quest__build_line_days(uuid,date,date)",
 ];
 const LINE = "วันนี้คุยกับลูกค้า 2 คน";
 const SHORT = "สั้นไป";
@@ -225,6 +230,9 @@ async function main(): Promise<void> {
   check(await scalar<number>(db, "select public.shift_quest__line_days(gen_random_uuid())") === 0,
     "an unknown member has 0 line days");
 
+  check(await scalar(db, "select public.shift_quest__lanterns(public.shift_quest__bkk_today())") === null,
+    "glue: no active season, no lanterns for the daily DM");
+
   // --- Turnout (the lanterns) ------------------------------------------------------------------------
   // Demo day 3 days from today: this week is demo day and the 6 days before it, so today and
   // the last 3 days are in it (the season started 30 days ago).
@@ -257,6 +265,28 @@ async function main(): Promise<void> {
   const out = JSON.stringify(await daily(A));
   const leaks = [...Object.values(NAMES), A, B, C, R, p1, "Daily One", LINE].filter((s) => out.includes(s));
   check(leaks.length === 0, "the daily read carries no id, name, project or text", out);
+
+  // --- Glue (20261130130000): the social hooks and the builds count ---------------------------------
+  const visited = async (who: string, offset: number) =>
+    scalar<boolean>(db, "select public.shift_quest__visited_on($1, public.shift_quest__bkk_today() + $2::int)", [await memberId(who), offset]);
+  check(await visited(A, 0) === true, "glue: visited_on is true on a day the member opened the island");
+  check(await visited(C, 0) === false, "glue: false for a member who never opened it");
+  check(await visited(A, -1) === false, "glue: false on a day without an open");
+  const lanterns = await scalar<Json>(db, "select public.shift_quest__lanterns(public.shift_quest__bkk_today())");
+  check(JSON.stringify(lanterns) === JSON.stringify({ lit: turnout.count, target: 32 }),
+    "glue: the DM's lanterns are this season week's turnout, target 32", { lanterns, turnout });
+  const dmIsland = await scalar<Json>(db, "select public.shift_quest__daily_island(public.shift_quest__bkk_today())");
+  check(JSON.stringify(dmIsland) === JSON.stringify({ lanterns: { lit: turnout.count, target: 32 } }),
+    "glue: the daily DM reads those lanterns", dmIsland);
+  const buildDays = async (from: number | null, to: number | null) =>
+    scalar<number>(db,
+      "select public.shift_quest__build_line_days($1, public.shift_quest__bkk_today() + $2::int, public.shift_quest__bkk_today() + $3::int)",
+      [await memberId(A), from, to]);
+  check(await buildDays(-1, 0) === 2, "glue: build pieces count line days only inside the bounds (today, yesterday)");
+  check(await buildDays(-3, 0) === 3, "glue: and every line day the bounds cover");
+  check(await buildDays(null, 0) === 0, "glue: no bound, no pieces");
+  check(await scalar<number>(db, "select public.shift_quest__line_days($1)", [await memberId(A)]) === 3,
+    "glue: line_days still counts every day ever");
 
   // --- Admin totals ----------------------------------------------------------------------------------
   check(await code(totals(A)) === "not_authorized", "a student cannot read the admin totals");

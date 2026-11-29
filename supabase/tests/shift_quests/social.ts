@@ -221,6 +221,10 @@ async function main(): Promise<void> {
   // S8 visited today (the data lane's hook).
   await db.query(`create or replace function public.shift_quest__visited_on(p_member uuid, p_day date) returns boolean
     language sql stable security definer set search_path = public as $$ select p_member = '${ids[S8]}'::uuid $$`);
+  // The lanterns' real body (20261130130000_shift_quest_island_glue) is island_daily.ts's to test; here the
+  // DM's fallback, the students active today, is under test, so the island counts no lanterns.
+  await db.query(`create or replace function public.shift_quest__lanterns(p_day date) returns jsonb
+    language sql stable security definer set search_path = public as $$ select null::jsonb $$`);
 
   // --- The state and the choice ------------------------------------------------------------------------
   let st = await call<Json>(web, "shift_quest_daily_state", S1);
