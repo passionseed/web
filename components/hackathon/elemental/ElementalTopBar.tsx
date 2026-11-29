@@ -8,6 +8,7 @@ import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 
 import styles from "./elemental-cinema.module.css";
 import { Arrow } from "./share/Arrow";
+import { TopBarJoinLink } from "./StickyJoinBar";
 
 /**
  * The Elemental top bar: The Next Decade × PassionSeed, as on the poster, and
@@ -15,6 +16,9 @@ import { Arrow } from "./share/Arrow";
  * the photo) and once scrolled past it ("ground": cream on black). The share,
  * teacher, editor and board pages use "ground"; the cream pay page uses
  * "paper" (ink on cream).
+ *
+ * On the landing page, pass `join` for the sign-up link at the far right
+ * (data-cta="topbar", counted as a cta_click), after anything in `right`.
  */
 
 export type TopBarTone = "sky" | "ground" | "paper";
@@ -43,6 +47,7 @@ export function ElementalTopBar({
   homeLabel = `${ELEMENTAL.series}: หน้า Elemental Hackathon`,
   back,
   right,
+  join,
   ref,
 }: {
   tone: TopBarTone;
@@ -54,6 +59,8 @@ export function ElementalTopBar({
   /** Shows "← หน้าของฉัน" on the right (ignored when right is given). */
   back?: { href: string; label?: string };
   right?: ReactNode;
+  /** The landing's sign-up link (or "ปิดรับสมัครแล้ว" when closed), shown after `right`. */
+  join?: { href: string; open: boolean };
   ref?: Ref<HTMLElement>;
 }) {
   const t = TONE[tone];
@@ -96,7 +103,14 @@ export function ElementalTopBar({
           </Link>
         </div>
 
-        {right ?? (back ? <TopBarBack href={back.href} label={back.label} /> : null)}
+        {join ? (
+          <div className="flex items-center gap-6">
+            {right}
+            <TopBarJoinLink href={join.href} open={join.open} />
+          </div>
+        ) : (
+          (right ?? (back ? <TopBarBack href={back.href} label={back.label} /> : null))
+        )}
       </div>
     </header>
   );

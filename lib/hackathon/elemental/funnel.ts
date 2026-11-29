@@ -54,6 +54,11 @@ export type FunnelStep = (typeof FUNNEL_STEPS)[number]["key"];
 /** quiz_start, quiz_done (detail: the element) and quiz_shared (detail: how): the Elemental quiz. */
 /** board_view and board_open (detail: the tile, "water" or "water:owner_id"): the problem board. */
 /** parent_shared: an unpaid page sent to a parent (detail: line, share or copy); parent_opened: a parent opened it (?for=parent). */
+/**
+ * cta_click: a sign-up button on the landing page was tapped. The detail is
+ * which one (hero, sticky, steps, teaser, price, closing, topbar, or
+ * sheet_<element>), so the admin page can see which buttons send people on.
+ */
 export type FunnelDetailEvent =
   | "invalid"
   | "submit_failed"
@@ -66,7 +71,8 @@ export type FunnelDetailEvent =
   | "board_view"
   | "board_open"
   | "parent_shared"
-  | "parent_opened";
+  | "parent_opened"
+  | "cta_click";
 
 export type FunnelEventData = {
   sid: string;
@@ -96,6 +102,7 @@ const STEP_KEYS: [string, ...string[]] = [
   "board_open",
   "parent_shared",
   "parent_opened",
+  "cta_click",
   ...FUNNEL_STEPS.map((s) => s.key),
 ];
 
@@ -171,6 +178,8 @@ export type FunnelSummary = {
   parentShared: { how: string; count: number }[];
   /** People who opened a pay page in the parent's view (?for=parent). */
   parentOpened: number;
+  /** Landing sign-up buttons (hero, sticky, price ...) by the people who tapped each, most first. */
+  ctaClicks: { cta: string; people: number }[];
   /** People by source (ig, line, team = a friend's invite link, ...) who opened sign-up. */
   sources: { source: string; people: number }[];
 };
@@ -207,6 +216,7 @@ export function summarizeFunnel(rows: FunnelRow[], truth?: FunnelTruth | null): 
   const invites = new Map<string, number>();
   const parentShares = new Map<string, number>();
   const bySource = new Map<string, Set<string>>();
+  const ctas = new Map<string, Set<string>>();
 
   // When the three-screen form went live: its first event. Shares into and out of it count only
   // people seen since then, so the old form's sign-ups in the same window don't skew them.
@@ -227,6 +237,10 @@ export function summarizeFunnel(rows: FunnelRow[], truth?: FunnelTruth | null): 
     if (!e) continue;
     if (e.step === "invalid") {
       for (const f of (e.detail ?? "").split(",").filter(Boolean)) add(invalid, f, e.sid);
+      continue;
+    }
+    if (e.step === "cta_click") {
+      if (e.detail) add(ctas, e.detail, e.sid);
       continue;
     }
     if (e.step === "slip_result" || e.step === "invite_shared" || e.step === "parent_shared") {
@@ -275,6 +289,7 @@ export function summarizeFunnel(rows: FunnelRow[], truth?: FunnelTruth | null): 
     invitesShared: ranked(invites).map(([how, count]) => ({ how, count })),
     parentShared: ranked(parentShares).map(([how, count]) => ({ how, count })),
     parentOpened: people.get("parent_opened")?.size ?? 0,
+    ctaClicks: ranked(new Map([...ctas].map(([cta, ids]) => [cta, ids.size]))).map(([cta, people]) => ({ cta, people })),
     sources: [...bySource.entries()]
       .map(([source, ids]) => ({ source, people: ids.size }))
       .sort((a, b) => b.people - a.people || a.source.localeCompare(b.source)),

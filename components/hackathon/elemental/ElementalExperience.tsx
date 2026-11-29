@@ -2,49 +2,34 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { motion, useReducedMotion, useTransform } from "framer-motion";
+import { motion, useTransform } from "framer-motion";
 
 import { BACKGROUND, EL, EL_FONT, EL_GROUND } from "@/components/hackathon/poster/elemental/brand";
-import { ELEMENTAL, prizeTotal } from "@/components/hackathon/poster/elemental/facts";
+import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 
 import { BeginnerJourneySection } from "./BeginnerJourneySection";
+import { deadlineLineTh } from "./countdown";
 import styles from "./elemental-cinema.module.css";
 import { ElementalHero } from "./ElementalHero";
-import { EditorialLink } from "./share/ui";
 import { ElementalTopBar } from "./ElementalTopBar";
 import { ElementalPlacesShowcase } from "./ElementalPlacesShowcase";
+import { JoinSection } from "./JoinSection";
 import { JourneySteps } from "./JourneySteps";
 import { ELEMENT_CHAPTERS, KEY_VISUAL_MEDIA } from "./media";
-import { ScrollHookStatement } from "./ScrollHookStatement";
-import { SponsorSection } from "./SponsorSection";
-import { ElementalSoundProvider, useElementalSound } from "./sound-context";
+import { Arrow } from "./share/Arrow";
+import { ElementalSoundProvider } from "./sound-context";
+import { SponsorCredits } from "./SponsorSection";
+import { StickyJoinBar } from "./StickyJoinBar";
 import { TeaserScreening } from "./TeaserTheater";
+import { trackCtaClick } from "./track";
 import { useSectionScroll } from "./use-section-scroll";
-import { Wordmark } from "@/components/brand/Wordmark";
-
-function GlobalSoundControl() {
-  const { soundOn, audioUnlocked, toggleSound } = useElementalSound();
-  const label = !soundOn ? "เสียง ปิด" : audioUnlocked ? "เสียง เปิด" : "แตะเพื่อเปิดเสียง";
-  return (
-    <button
-      type="button"
-      onClick={toggleSound}
-      aria-pressed={soundOn}
-      aria-label={soundOn ? "ปิดเสียงวิดีโอ" : "เปิดเสียงวิดีโอ"}
-      className="fixed bottom-5 right-5 z-40 cursor-pointer border-0 bg-[#0c0d0c]/85 px-2.5 py-1 text-[11px] tracking-[0.14em] text-[#faf8f4] transition-opacity hover:opacity-100"
-      style={{ fontFamily: EL_FONT.mono }}
-    >
-      {label}
-    </button>
-  );
-}
+import { useReducedMotionSafe } from "./use-reduced-motion";
 
 function ClosingPoster({ joinHref, open }: { joinHref: string; open: boolean }) {
   const sectionRef = useRef<HTMLElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const linkRef = useRef<HTMLAnchorElement>(null);
-  const reduceMotion = useReducedMotion();
-  const [isPortraitScreen, setIsPortraitScreen] = useState(false);
+  const reduceMotion = useReducedMotionSafe();
   const [linkInView, setLinkInView] = useState(false);
   // The poster sits at the bottom of the page: load nothing until it's near.
   const [nearViewport, setNearViewport] = useState(false);
@@ -54,14 +39,6 @@ function ClosingPoster({ joinHref, open }: { joinHref: string; open: boolean }) 
     offset: ["start end", "center center"],
   });
   const posterScale = useTransform(scrollYProgress, [0, 1], [0.93, 1]);
-
-  useEffect(() => {
-    const mq = window.matchMedia("(max-aspect-ratio: 3/4)");
-    setIsPortraitScreen(mq.matches);
-    const onChange = (e: MediaQueryListEvent) => setIsPortraitScreen(e.matches);
-    mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
-  }, []);
 
   useEffect(() => {
     const section = sectionRef.current;
@@ -109,7 +86,8 @@ function ClosingPoster({ joinHref, open }: { joinHref: string; open: boolean }) 
     return () => observer.disconnect();
   }, []);
 
-  const posterSrc = isPortraitScreen ? KEY_VISUAL_MEDIA.posterVertical : KEY_VISUAL_MEDIA.poster;
+  // The loop is 4:5 and the box is now 4:5 on every screen, so the 4:5 still matches it.
+  const posterSrc = KEY_VISUAL_MEDIA.poster;
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLVideoElement>) => {
     if (e.key === " " || e.key.toLowerCase() === "k") {
@@ -122,13 +100,15 @@ function ClosingPoster({ joinHref, open }: { joinHref: string; open: boolean }) 
   };
 
   return (
-    <section
-      ref={sectionRef}
-      className="flex min-h-[100svh] flex-col items-center justify-center bg-[#0c0d0c] px-4 py-12"
-    >
+    <section ref={sectionRef} className="flex flex-col items-center bg-[#0c0d0c] px-4 py-12">
+      {/*
+        Sized by width, never by height: at a fixed 82svh the 4:5 box was
+        narrower than its height wanted on phones, and object-cover cut off
+        the "Elemental / Hackathon" title. Now the whole poster always shows.
+      */}
       <motion.div
         style={reduceMotion ? undefined : { scale: posterScale }}
-        className="will-change-transform"
+        className="w-full max-w-[calc(82svh*0.8)] will-change-transform"
       >
         <video
           ref={videoRef}
@@ -141,20 +121,27 @@ function ClosingPoster({ joinHref, open }: { joinHref: string; open: boolean }) 
           tabIndex={0}
           aria-label="โปสเตอร์เคลื่อนไหว Elemental Hackathon กด Space หรือ K เพื่อหยุดหรือเล่น"
           onKeyDown={handleKeyDown}
-          className="block h-[82svh] max-w-full aspect-[4/5] object-cover sm:h-[88svh]"
+          className="block aspect-[4/5] h-auto w-full object-contain"
         />
       </motion.div>
 
-      <div className="mt-8">
+      <div className="mt-8 flex flex-col items-center text-center">
         {open ? (
-          <Link
-            ref={linkRef}
-            href={joinHref}
-            className={`${styles.textLink} ${linkInView ? styles.textLinkInView : ""} text-[2rem] italic`}
-            style={{ fontFamily: EL_FONT.display, fontWeight: 300, color: EL.flameCore }}
-          >
-            สมัคร →
-          </Link>
+          <>
+            <Link
+              ref={linkRef}
+              href={joinHref}
+              data-cta="closing"
+              onClick={() => trackCtaClick("closing")}
+              className={`${styles.textLink} ${linkInView ? styles.textLinkInView : ""} text-[2rem] italic`}
+              style={{ fontFamily: EL_FONT.display, fontWeight: 300, color: EL.flameCore }}
+            >
+              สมัคร <Arrow />
+            </Link>
+            <p className="mt-3 text-[15px]" style={{ fontFamily: EL_FONT.body, color: EL_GROUND.secondary }}>
+              {deadlineLineTh()}
+            </p>
+          </>
         ) : (
           <span
             className="text-xl text-[#f3efe6]/40"
@@ -223,36 +210,16 @@ function ElementalExperienceInner({
         homeHref="#top"
         homeLabel={`${ELEMENTAL.series}: กลับขึ้นด้านบน`}
         right={
-          <div className="flex items-center gap-6">
-            <Link
-              href={boardHref}
-              className={`${styles.textLink} hidden text-[15px] sm:inline-block`}
-              style={{ fontFamily: EL_FONT.display, fontWeight: 300 }}
-            >
-              บอร์ดโจทย์
-            </Link>
-            {open ? (
-              <Link
-                href={joinHref}
-                className={`${styles.textLink} text-[15px] italic`}
-                style={{ fontFamily: EL_FONT.display, fontWeight: 300 }}
-              >
-                สมัคร →
-              </Link>
-            ) : (
-              <span
-                className="text-[14px] opacity-50"
-                style={{ fontFamily: EL_FONT.display, fontWeight: 300 }}
-              >
-                ปิดรับสมัครแล้ว
-              </span>
-            )}
-          </div>
+          <Link
+            href={boardHref}
+            className={`${styles.textLink} hidden text-[15px] sm:inline-block`}
+            style={{ fontFamily: EL_FONT.display, fontWeight: 300 }}
+          >
+            บอร์ดโจทย์
+          </Link>
         }
+        join={{ href: joinHref, open }}
       />
-
-      {/* Single subtle sound control (default ON) */}
-      <GlobalSoundControl />
 
       {/* ACT 1: THE VALLEY (STICKY PARALLAX HERO) */}
       <ElementalHero joinHref={joinHref} open={open} />
@@ -260,206 +227,42 @@ function ElementalExperienceInner({
       {/* What a student does, in six steps, with the help for each (Big, 2026-11-26: students didn't know what to do). */}
       <JourneySteps boardHref={boardHref} joinHref={open ? joinHref : undefined} />
 
-      {/* ACT 2: SCROLL-DRIVEN HOOK ("ธรรมชาติไม่ได้พังเอง ... ตรงที่ไม่มีใครมอง") */}
-      <ScrollHookStatement />
-
-      {/* ACT 3: THE SCREENING (FULL TEASER WITH PARALLAX + DEFAULT-ON SOUND) */}
-      <TeaserScreening joinHref={joinHref} open={open} />
-
-      {/* ACT 4: FIVE PLACES (APPLE-STYLE SCROLL-SCRUBBED 60FPS CANVAS CHAPTERS) */}
+      {/* ACT 2: THE FIVE ELEMENTS (what problem I could pick) */}
       <ElementalPlacesShowcase joinHref={joinHref} open={open} />
 
-      {/* After the five places: every problem, and each problem owner's, on one board. */}
+      {/* After the five elements: every problem, and each problem owner's, on one board. */}
       <section className="flex flex-col items-center gap-5 bg-[#0c0d0c] px-5 py-16 sm:py-20">
         <Link
           href={boardHref}
           className={`${styles.textLink} text-[1.6rem] italic text-[#faf8f4] sm:text-[2rem]`}
           style={{ fontFamily: EL_FONT.display, fontWeight: 300 }}
         >
-          ดูบอร์ดโจทย์ →
+          ดูโจทย์ทั้งหมด <Arrow />
         </Link>
-        {/* The element quiz, quietly: nothing linked to it since it went live (24 Nov). src=landing counts its plays from here. */}
-        <div style={{ color: EL_GROUND.secondary }}>
-          <EditorialLink href="/hackathon/elemental/quiz?src=landing" size="sm">
-            {/* PLACEHOLDER copy (Angpao) */}
-            คุณคือธาตุอะไร ลองทำ quiz 1 นาที
-          </EditorialLink>
-        </div>
       </section>
 
-      {/* ACT 5: BEGINNER PITCH, WORKSHOPS, MENTOR SUPPORT & 3-DAY SCHEDULE */}
+      {/* ACT 3: THE SCREENING (why it matters; the page's sound switch lives here) */}
+      <TeaserScreening joinHref={joinHref} open={open} />
+
+      {/* ACT 4: BEGINNER PITCH, WORKSHOPS, MENTOR SUPPORT & SCHEDULE */}
       <BeginnerJourneySection />
 
-      {/* ACT 6: JOIN (PAPER BREAK) */}
-      <section className="py-24 sm:py-32" style={{ backgroundColor: EL.cream, color: EL.ink }}>
-        <div className="mx-auto max-w-5xl px-5 sm:px-10">
-          <h2
-            className="text-4xl sm:text-6xl"
-            style={{ fontFamily: EL_FONT.display, fontWeight: 200, lineHeight: 1.12 }}
-          >
-            สมัครครั้งเดียว จ่ายครั้งเดียว ทั้งกลุ่ม
-          </h2>
+      {/* ACT 5: JOIN (PAPER BREAK): the decision block, no glitch */}
+      <JoinSection joinHref={joinHref} open={open} shareLive={shareLive} />
 
-          {/* Two monumental numerals separated by one 1px ink rule */}
-          <div className="mt-12 grid grid-cols-1 border-y border-[#1d211f]/20 md:grid-cols-2">
-            <div className="py-8 md:pr-10">
-              <p
-                style={{
-                  fontFamily: EL_FONT.display,
-                  fontSize: "clamp(5rem, 13vw, 9.5rem)",
-                  fontWeight: 200,
-                  lineHeight: 0.95,
-                }}
-              >
-                ฿{ELEMENTAL.groupPriceBaht}
-              </p>
-              <p
-                className="mt-3 text-base"
-                style={{ fontFamily: "var(--font-bai-jamjuree), sans-serif", color: EL.inkSoft }}
-              >
-                ต่อคน เมื่อมากับเพื่อน 2–{ELEMENTAL.maxGroupSize} คน โอนรวมกันครั้งเดียว
-              </p>
-            </div>
-
-            <div className="border-t border-[#1d211f]/20 py-8 md:border-l md:border-t-0 md:pl-10">
-              <p
-                style={{
-                  fontFamily: EL_FONT.display,
-                  fontSize: "clamp(4.2rem, 11vw, 8rem)",
-                  fontWeight: 200,
-                  lineHeight: 0.95,
-                  color: EL.inkSoft,
-                }}
-              >
-                ฿{ELEMENTAL.priceBaht}
-              </p>
-              <p
-                className="mt-3 text-base"
-                style={{ fontFamily: "var(--font-bai-jamjuree), sans-serif", color: EL.inkSoft }}
-              >
-                สมัครคนเดียว เราช่วยจับคู่เข้าทีมให้ก่อนเริ่มแข่ง
-              </p>
-            </div>
-          </div>
-
-          {/* Where the fee goes (Big, 2026-11-22): all of it, after the hackathon's costs, hosts Request for Winners. */}
-          <p
-            className="mt-6 max-w-2xl text-base leading-relaxed"
-            style={{ fontFamily: "var(--font-bai-jamjuree), sans-serif", color: EL.inkSoft }}
-          >
-            เราไม่เก็บกำไรจากงานนี้ ค่าสมัครที่เหลือหลังหักค่าจัดงาน นำไปจัด{" "}
-            <Link href="/request-for-winners" className="underline underline-offset-4" style={{ color: EL.ink }}>
-              Request for Winners
-            </Link>{" "}
-            ทั้งหมด ให้ผลงานที่ดีที่สุดได้ไปต่อจนเป็นธุรกิจจริง
-          </p>
-
-          {/*
-            Who can join and the prizes (Angpao, 2026-11-24: "update hackathon
-            info include participant education level and also prize"). The
-            same facts as Instagram slide 2, all from facts.ts.
-          */}
-          <div className="mt-12 grid grid-cols-1 border-y border-[#1d211f]/20 md:grid-cols-[1fr_1.5fr]" id="who-and-prizes">
-            <div className="py-8 md:pr-10">
-              <p className="text-sm" style={{ fontFamily: EL_FONT.mono, color: EL.inkSoft }}>
-                [ใครสมัครได้]
-              </p>
-              <p className="mt-2 text-5xl sm:text-6xl" style={{ fontFamily: EL_FONT.display, fontWeight: 200, lineHeight: 1.05 }}>
-                {ELEMENTAL.gradesTh}
-              </p>
-              <p className="mt-3 text-base" style={{ fontFamily: "var(--font-bai-jamjuree), sans-serif", color: EL.inkSoft }}>
-                นักเรียนจากทั่วประเทศ ทีมละ {ELEMENTAL.teamMin}–{ELEMENTAL.teamMax} คน
-              </p>
-            </div>
-            <div className="border-t border-[#1d211f]/20 py-8 md:border-l md:border-t-0 md:pl-10">
-              <p className="text-sm" style={{ fontFamily: EL_FONT.mono, color: EL.inkSoft }}>
-                [รางวัลรวมมูลค่า {prizeTotal()} บาท]
-              </p>
-              <dl
-                className="mt-3 grid grid-cols-[auto_1fr] gap-x-5 gap-y-2 text-base sm:text-lg"
-                style={{ fontFamily: "var(--font-bai-jamjuree), sans-serif" }}
-              >
-                {ELEMENTAL.prizes.map((p) => (
-                  <div key={p.place} className="contents">
-                    <dt className="font-semibold">ที่ {p.place}</dt>
-                    <dd style={{ color: EL.inkSoft }}>
-                      {[p.cashBaht ? `เงินสด ฿${p.cashBaht.toLocaleString("en-US")}` : null, `เครดิต Claude ฿${p.creditBaht.toLocaleString("en-US")}`]
-                        .filter(Boolean)
-                        .join(" + ")}
-                    </dd>
-                  </div>
-                ))}
-                <dt className="font-semibold">ผู้ชนะแต่ละธาตุ</dt>
-                <dd style={{ color: EL.inkSoft }}>เครดิต Claude ฿{ELEMENTAL.elementPrizeCreditBaht.toLocaleString("en-US")}</dd>
-              </dl>
-            </div>
-          </div>
-
-          {/* 3-step editorial list */}
-          <ol className="mt-14 grid gap-8 sm:grid-cols-3">
-            {[
-              [
-                "กรอกชื่อทุกคนในกลุ่ม",
-                `มาได้ ${ELEMENTAL.maxGroupSize} คนต่อการสมัคร หรือมาคนเดียวก็ได้ เราหาทีมให้`,
-              ],
-              ["สแกน QR พร้อมเพย์", "คนเดียวจ่ายให้ทั้งกลุ่มได้เลย ในการโอนครั้งเดียว"],
-              ["อัปโหลดสลิป", "ระบบตรวจสลิปให้ทันที แล้วยืนยันที่นั่งบนหน้าเว็บ"],
-            ].map(([title, body], i) => (
-              <li key={title} className="border-t border-[#1d211f]/20 pt-5">
-                <p className="text-sm" style={{ fontFamily: EL_FONT.mono, color: EL.flame }}>
-                  0{i + 1}
-                </p>
-                <p
-                  className="mt-2 text-xl font-semibold"
-                  style={{ fontFamily: "var(--font-bai-jamjuree), sans-serif" }}
-                >
-                  {title}
-                </p>
-                <p
-                  className="mt-1.5 text-sm leading-relaxed"
-                  style={{ fontFamily: "var(--font-bai-jamjuree), sans-serif", color: EL.inkSoft }}
-                >
-                  {body}
-                </p>
-              </li>
-            ))}
-          </ol>
-
-          {/* While sharing runs: the team board, as proof other students are in. */}
-          {shareLive && (
-            <div className="mt-10">
-              <EditorialLink href="/hackathon/elemental/leaderboard">กระดานทีม</EditorialLink>
-            </div>
-          )}
-
-          {/* Policy: three plain lines, no box, no icon */}
-          <div
-            className="mt-12 space-y-2 border-t border-[#1d211f]/15 pt-8 text-sm leading-relaxed"
-            style={{ fontFamily: "var(--font-bai-jamjuree), sans-serif", color: EL.inkSoft }}
-          >
-            <p>
-              <strong className="font-semibold text-[#1d211f]">อายุต่ำกว่า 20 ปี</strong> ต้องได้รับความยินยอมจากผู้ปกครอง
-              เราขอชื่อและเบอร์ผู้ปกครองตอนสมัคร
-            </p>
-            <p>
-              <strong className="font-semibold text-[#1d211f]">ไม่มีการคืนเงิน</strong> หลังชำระค่าสมัครแล้ว
-            </p>
-            <p>
-              <strong className="font-semibold text-[#1d211f]">ขอแค่ชื่อโรงเรียน</strong> เราไม่ขอสำเนาบัตรประชาชน
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* ACT 7: THE POSTER */}
+      {/* ACT 6: THE POSTER */}
       <ClosingPoster joinHref={joinHref} open={open} />
 
-      {/* For grown-ups, after the students' story: become a sponsor */}
-      <SponsorSection />
-
-      {/* Footer with attribution */}
-      <footer className="border-t border-[#f3efe6]/16 bg-[#0c0d0c] py-12 text-sm text-[#e0dad0]">
+      {/* Footer with attribution. Below 640px the sign-up bar is fixed to the bottom: leave room for it under the credits. */}
+      <footer
+        className={`border-t border-[#f3efe6]/16 bg-[#0c0d0c] pt-12 text-sm text-[#e0dad0] ${
+          open ? "pb-[calc(120px+env(safe-area-inset-bottom))] sm:pb-12" : "pb-12"
+        }`}
+      >
         <div className="mx-auto max-w-7xl px-5 sm:px-10">
+          {/* The signed sponsors' credit (promised to RDCW, PR #391). The package pitch is on the sponsor page. */}
+          <SponsorCredits className="mb-10" />
+
           <div
             className="flex flex-wrap items-center justify-between gap-4"
             style={{ fontFamily: "var(--font-bai-jamjuree), sans-serif" }}
@@ -490,6 +293,9 @@ function ElementalExperienceInner({
           </p>
         </div>
       </footer>
+
+      {/* Phones: the sign-up, one thumb away once the hero has scrolled past. */}
+      <StickyJoinBar joinHref={joinHref} open={open} show={pastHero} />
     </main>
   );
 }

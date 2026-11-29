@@ -1,0 +1,97 @@
+/*
+ * The hero title's glyph intro (GlyphTitle.tsx). Pure CSS, so it plays from
+ * the first paint, before hydration, with no JS.
+ *
+ * Each of the four letters gets --t (its start time). Its cells are split into
+ * three frames (<g data-b="0|1|2">), shown in steps 70ms apart:
+ *   t        frame 0 pixels in
+ *   t+70ms   frame 1 pixels in, the real letter goes see-through, and the
+ *            letter tears 0.048em to the right (the only tear)
+ *   t+140ms  frame 2 pixels in and the tear snaps back
+ * After the last letter it rests in the poster's all-glyph state.
+ *
+ * Tune the glyphs' seat on the baseline with --glyph-lift (set it in the
+ * component's style prop; inline wins over the default below).
+ */
+
+.root {
+  /* 0.215em on the poster (line-height 1.02) minus (1.02 - 0.92) / 2 for the hero's 0.92. */
+  --glyph-lift: 0.165em;
+  --frame: 70ms;
+  /* The glyph letters are inline-blocks; keep the word on one line. */
+  white-space: nowrap;
+}
+
+/* The svg box always shows; its frames are what pixel in. */
+.root [data-glyph-pixels] {
+  visibility: visible;
+}
+
+/*
+ * Both keyframes hold the end value and the fill is forwards only: before its
+ * delay a frame keeps the base (hidden), after it the fill holds visible. A
+ * from/to pair with steps() and fill both can land at progress 0.99999 in
+ * Chrome (1ms duration plus ms delays), which steps back to the hidden start.
+ */
+.root [data-glyph] g {
+  visibility: hidden;
+  animation: glyph-show 1ms linear forwards;
+}
+
+.root [data-glyph] g[data-b="0"] {
+  animation-delay: var(--t);
+}
+
+.root [data-glyph] g[data-b="1"] {
+  animation-delay: calc(var(--t) + var(--frame));
+}
+
+.root [data-glyph] g[data-b="2"] {
+  animation-delay: calc(var(--t) + 2 * var(--frame));
+}
+
+.root [data-glyph-letter] {
+  animation: glyph-letter-out 1ms linear calc(var(--t) + var(--frame)) forwards;
+}
+
+.root [data-glyph] {
+  animation: glyph-tear var(--frame) steps(1, end) calc(var(--t) + var(--frame)) none;
+}
+
+@keyframes glyph-show {
+  from,
+  to {
+    visibility: visible;
+  }
+}
+
+@keyframes glyph-letter-out {
+  from,
+  to {
+    color: transparent;
+  }
+}
+
+@keyframes glyph-tear {
+  from,
+  to {
+    transform: translateX(0.048em);
+  }
+}
+
+/* Reduced motion: the final state, still. */
+@media (prefers-reduced-motion: reduce) {
+  .root [data-glyph],
+  .root [data-glyph] g,
+  .root [data-glyph-letter] {
+    animation: none;
+  }
+
+  .root [data-glyph] g {
+    visibility: visible;
+  }
+
+  .root [data-glyph-letter] {
+    color: transparent;
+  }
+}

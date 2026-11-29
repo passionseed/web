@@ -1,0 +1,96 @@
+/*
+ * The one-time pixel pass over a section heading (PixelPassHeading.tsx).
+ * The real text is never touched: the pixels are an absolute, aria-hidden
+ * layer over it. Four stepped frames of 80ms, each covering at most 30% of the
+ * heading, then nothing. Plays once when the heading is 40% in view
+ * (data-run). Reduced motion: no layer at all.
+ */
+
+.root {
+  position: relative;
+  display: inline-block;
+}
+
+.overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+
+.overlay g {
+  visibility: hidden;
+}
+
+.root[data-run] .overlay g {
+  animation: pass-frame 80ms steps(1, end) none;
+}
+
+.root[data-run] .overlay g[data-f="1"] {
+  animation-delay: 80ms;
+}
+
+.root[data-run] .overlay g[data-f="2"] {
+  animation-delay: 160ms;
+}
+
+.root[data-run] .overlay g[data-f="3"] {
+  animation-delay: 240ms;
+}
+
+@keyframes pass-frame {
+  from,
+  to {
+    visibility: visible;
+  }
+}
+
+/*
+ * The five element icons beside "โจทย์ 5 ธาตุ" pixel in over the same 320ms.
+ * The server draws them whole; data-armed (set after mount, motion allowed)
+ * hides their frames until data-run.
+ */
+.icons {
+  display: inline-flex;
+  align-items: center;
+}
+
+.icons[data-armed] g[data-f] {
+  visibility: hidden;
+}
+
+.icons[data-armed][data-run] g[data-f] {
+  /* Same keyframe at both ends, forwards only: see glyph-title.module.css. */
+  animation: icon-frame 1ms linear forwards;
+}
+
+.icons[data-armed][data-run] g[data-f="1"] {
+  animation-delay: 80ms;
+}
+
+.icons[data-armed][data-run] g[data-f="2"] {
+  animation-delay: 160ms;
+}
+
+.icons[data-armed][data-run] g[data-f="3"] {
+  animation-delay: 240ms;
+}
+
+@keyframes icon-frame {
+  from,
+  to {
+    visibility: visible;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .overlay {
+    display: none;
+  }
+
+  .icons g[data-f],
+  .icons[data-armed] g[data-f] {
+    visibility: visible;
+    animation: none;
+  }
+}

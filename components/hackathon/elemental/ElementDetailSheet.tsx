@@ -8,6 +8,7 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/
 
 import { ANY_PROBLEM_NOTE, type CaseImage, type ElementCase, type ElementDetail } from "./challenges";
 import { buildDayCount } from "./journey-steps";
+import { trackCtaClick } from "./track";
 import { buildLearnPrompt, ELEMENT_KEYWORDS } from "./learn";
 import { LearnDeeper } from "./LearnDeeper";
 import { elementLabel, type ElementChapter } from "./media";
@@ -291,6 +292,8 @@ export function ElementDetailSheet({
           <div className="sticky bottom-0 bg-gradient-to-t from-[#0c0d0c] via-[#0c0d0c]/95 to-transparent px-6 pb-5 pt-10 sm:px-10">
             <a
               href={joinHref}
+              data-cta={`sheet_${chapter.key}`}
+              onClick={() => trackCtaClick(`sheet_${chapter.key}`)}
               className="flex w-full items-center justify-center gap-2 rounded-full px-5 py-3.5 text-base text-[#0c0d0c] transition-opacity hover:opacity-90"
               style={{ fontFamily: BODY_FONT, backgroundColor: chapter.color }}
             >

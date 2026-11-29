@@ -15,11 +15,13 @@ import { useSectionScroll } from "./use-section-scroll";
 const BODY_FONT = "var(--font-bai-jamjuree), sans-serif";
 
 /**
- * Sponsors who have signed, shown above the packages. RDCW Slip Verify
- * gave slip-check credits for Elemental sign-ups (RDCW email, 2026-11-23;
- * company-brain private/hackathon-ops/sponsors.md).
+ * Sponsors who have signed, shown above the packages and in the landing's
+ * credit row (SponsorCredits). RDCW Slip Verify gave slip-check credits for
+ * Elemental sign-ups (RDCW email, 2026-11-23; company-brain
+ * private/hackathon-ops/sponsors.md) and was promised credit on the landing
+ * page (PR #391).
  */
-const SIGNED_SPONSORS = [
+export const SIGNED_SPONSORS = [
   {
     name: "RDCW Slip Verify",
     gives: "ตรวจสลิปค่าสมัครให้อัตโนมัติ",
@@ -141,6 +143,45 @@ function SponsorPackage({ baht, index, last }: { baht: number; index: number; la
         </svg>
       </div>
     </motion.li>
+  );
+}
+
+/**
+ * The signed sponsors as one compact row, for the landing page's footer: logo,
+ * name and what they give. The package pitch (SponsorSection) left the
+ * students' flow in the 2026-11 remake (big ฿ numerals read as fees); this
+ * row keeps the credit we promised. Sits on the dark ground.
+ */
+export function SponsorCredits({ className }: { className?: string }) {
+  if (SIGNED_SPONSORS.length === 0) return null;
+  return (
+    <div className={className}>
+      <p className="text-[13px]" style={{ fontFamily: BODY_FONT, color: EL.creamSoft }}>
+        ผู้สนับสนุน
+      </p>
+      <ul className="mt-3 flex flex-wrap gap-x-8 gap-y-4">
+        {SIGNED_SPONSORS.map((s) => (
+          <li key={s.name}>
+            <a
+              href={s.href}
+              target="_blank"
+              rel="noopener noreferrer sponsored"
+              className="flex min-h-11 items-center gap-3 hover:opacity-90"
+            >
+              <Image src={s.logo} alt={s.name} width={40} height={40} className="h-10 w-10 rounded-lg" />
+              <span>
+                <span className="block text-[15px]" style={{ fontFamily: BODY_FONT, color: EL.cream }}>
+                  {s.name}
+                </span>
+                <span className="block text-[13px]" style={{ fontFamily: BODY_FONT, color: EL.creamSoft }}>
+                  {s.gives}
+                </span>
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 

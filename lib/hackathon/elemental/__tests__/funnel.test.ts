@@ -183,6 +183,37 @@ describe("parent handoff", () => {
   });
 });
 
+describe("landing sign-up buttons", () => {
+  it("counts people per button apart from the steps", () => {
+    const s = summarizeFunnel([
+      row("a", "cta_click", { detail: "hero" }),
+      row("a", "cta_click", { detail: "hero" }),
+      row("b", "cta_click", { detail: "hero" }),
+      row("b", "cta_click", { detail: "sticky" }),
+      row("c", "cta_click", { detail: "sheet_water" }),
+      row("d", "cta_click"),
+    ]);
+    expect(s.ctaClicks).toEqual([
+      { cta: "hero", people: 2 },
+      { cta: "sheet_water", people: 1 },
+      { cta: "sticky", people: 1 },
+    ]);
+    expect(s.stages.every((st) => st.people === 0)).toBe(true);
+  });
+
+  it("accepts cta_click from the browser, sheet buttons included", () => {
+    const sid = "6f1c2d3e-4b5a-4c6d-8e7f-9a0b1c2d3e4f";
+    expect(cleanFunnelEvent({ sid, step: "cta_click", detail: "hero", source: "ig" }, "passionseed.org")).toEqual({
+      sid,
+      step: "cta_click",
+      detail: "hero",
+      source: "ig",
+      host: "passionseed.org",
+    });
+    expect(cleanFunnelEvent({ sid, step: "cta_click", detail: "sheet_aether" }, "passionseed.org")?.detail).toBe("sheet_aether");
+  });
+});
+
 describe("worstDrop", () => {
   it("finds the step that loses the most once enough people arrive", () => {
     const rows = [

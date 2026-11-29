@@ -1,12 +1,16 @@
 "use client";
 
 import { useRef } from "react";
-import { motion, useReducedMotion, useTransform } from "framer-motion";
+import { motion, useTransform } from "framer-motion";
 
 import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
 import { ELEMENTAL, type ElementalSlotKind } from "@/components/hackathon/poster/elemental/facts";
 import { formatThaiDate } from "@/lib/content/shift-cohort";
+import { PixelPassHeading } from "./PixelPassHeading";
 import { useSectionScroll } from "./use-section-scroll";
+import { useReducedMotionSafe } from "./use-reduced-motion";
+
+const BODY_FONT = "var(--font-bai-jamjuree), sans-serif";
 
 const SCHEDULE_TIME_COLOR: Record<ElementalSlotKind, string> = {
   open: EL.creamSoft,
@@ -25,7 +29,7 @@ const SCHEDULE_TIME_COLOR: Record<ElementalSlotKind, string> = {
  */
 export function BeginnerJourneySection() {
   const headRef = useRef<HTMLDivElement>(null);
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useReducedMotionSafe();
   const scrollYProgress = useSectionScroll({
     target: headRef,
     offset: ["start 90%", "start 35%"],
@@ -52,7 +56,9 @@ export function BeginnerJourneySection() {
               lineHeight: 1.12,
             }}
           >
-            มือใหม่ก็สร้างของจริงได้
+            <PixelPassHeading id="beginner" palette="cyan">
+              มือใหม่ก็สร้างของจริงได้
+            </PixelPassHeading>
             <span className="mt-1 block italic" style={{ fontWeight: 300, color: EL.flameCore }}>
               เราช่วยคุณเดินไปด้วยกันทุกก้าว
             </span>
@@ -75,10 +81,7 @@ export function BeginnerJourneySection() {
             >
               ตาราง {ELEMENTAL.days} วัน
             </h3>
-            <p
-              className="text-sm text-[#d4cec2]"
-              style={{ fontFamily: "var(--font-bai-jamjuree), sans-serif" }}
-            >
+            <p className="text-[15px] text-[#d4cec2]" style={{ fontFamily: BODY_FONT }}>
               ทีมละ {ELEMENTAL.teamMin}–{ELEMENTAL.teamMax} คน · {ELEMENTAL.venueTh}
             </p>
           </div>
@@ -97,11 +100,18 @@ export function BeginnerJourneySection() {
                   >
                     {formatThaiDate(slot.date, false)}
                   </span>
-                  <span
-                    className="text-xs tracking-[0.06em]"
-                    style={{ fontFamily: EL_FONT.mono, color: SCHEDULE_TIME_COLOR[slot.kind] }}
-                  >
-                    {slot.time ? `${slot.time} น.` : null}
+                  {/* Mono for the digits only: Space Mono has no Thai, so "น." is set in the body font. */}
+                  <span className="text-sm" style={{ color: SCHEDULE_TIME_COLOR[slot.kind] }}>
+                    {slot.time ? (
+                      <>
+                        <span className="tracking-[0.06em]" style={{ fontFamily: EL_FONT.mono }}>
+                          {slot.time}
+                        </span>{" "}
+                        <span className="text-[15px]" style={{ fontFamily: BODY_FONT }}>
+                          น.
+                        </span>
+                      </>
+                    ) : null}
                   </span>
                   <span
                     className="text-base sm:text-lg"

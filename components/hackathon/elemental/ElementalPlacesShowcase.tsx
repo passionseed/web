@@ -1,14 +1,16 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Image from "next/image";
-import { motion, useReducedMotion, useTransform } from "framer-motion";
+import { motion, useTransform } from "framer-motion";
 
-import { EL_FONT } from "@/components/hackathon/poster/elemental/brand";
+import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
+import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 
 import { ELEMENT_DETAILS } from "./challenges";
 import { ElementDetailSheet } from "./ElementDetailSheet";
 import { MoreButton } from "./MoreButton";
+import { PixelPassHeading, PixelPassIcons } from "./PixelPassHeading";
 import {
   ELEMENT_CHAPTERS,
   ELEMENT_KEYFRAMES,
@@ -19,11 +21,36 @@ import {
 } from "./media";
 import { blockThresholds, DISSOLVE_BLOCK_PX, keyframeBlend, seedFromKey } from "./scrub-dissolve";
 import { useSectionScroll } from "./use-section-scroll";
+import { useReducedMotionSafe } from "./use-reduced-motion";
 
 const HASH_PREFIX = "#element-";
 
 const CANVAS_W = 600;
 const CANVAS_H = 750;
+
+const BODY_FONT = "var(--font-bai-jamjuree), sans-serif";
+
+/**
+ * The scroll-scrubbed chapters are desktop only (Tailwind's lg). Below it,
+ * phones get static cards, and the scrub never loads its frames or starts its
+ * canvas loop: about 1.25 MB of pictures and a rAF loop per chapter that a
+ * phone on 4G shouldn't pay for. False on the server and on phones.
+ */
+const DESKTOP_QUERY = "(min-width: 1024px)";
+
+function subscribeDesktop(onChange: () => void) {
+  const query = window.matchMedia(DESKTOP_QUERY);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
+function useIsDesktop(): boolean {
+  return useSyncExternalStore(
+    subscribeDesktop,
+    () => window.matchMedia(DESKTOP_QUERY).matches,
+    () => false
+  );
+}
 
 /**
  * Thai has no spaces between words, so the browser can break inside one
@@ -63,16 +90,19 @@ function drawCover(ctx: CanvasRenderingContext2D, img: HTMLImageElement) {
 function ScrubbedElementChapter({
   chapter,
   mediaOnRight,
+  active,
   onOpenDetail,
 }: {
   chapter: ElementChapter;
   mediaOnRight: boolean;
+  /** Only on desktop: until then nothing loads and no loop runs. */
+  active: boolean;
   onOpenDetail: () => void;
 }) {
   const runwayRef = useRef<HTMLElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const progressBarRef = useRef<HTMLDivElement>(null);
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useReducedMotionSafe();
 
   const scrollYProgress = useSectionScroll({
     target: runwayRef,
@@ -88,7 +118,7 @@ function ScrubbedElementChapter({
   const examplesOpacity = useTransform(scrollYProgress, [0.14, 0.36], [0.65, 1]);
 
   useEffect(() => {
-    if (reduceMotion) return;
+    if (reduceMotion || !active) return;
     const runway = runwayRef.current;
     const canvas = canvasRef.current;
     if (!runway || !canvas) return;
@@ -191,7 +221,7 @@ function ScrubbedElementChapter({
       loaderObserver.disconnect();
       window.cancelAnimationFrame(rafId);
     };
-  }, [chapter.key, reduceMotion, scrollYProgress]);
+  }, [active, chapter.key, reduceMotion, scrollYProgress]);
 
   if (reduceMotion) {
     return (
@@ -215,7 +245,7 @@ function ScrubbedElementChapter({
               mediaOnRight ? "lg:items-end lg:text-right" : "lg:items-start lg:text-left"
             }`}
           >
-            <h2
+            <h3
               className="whitespace-nowrap"
               style={{
                 fontFamily: EL_FONT.display,
@@ -229,7 +259,7 @@ function ScrubbedElementChapter({
               }}
             >
               {chapter.th}
-            </h2>
+            </h3>
             <p className="mt-6 text-2xl text-[#faf8f4] sm:text-3xl" style={{ fontFamily: EL_FONT.display, fontWeight: 300 }}>
               <Phrases text={chapter.subtitleTh} separator=" " />
             </p>
@@ -284,7 +314,7 @@ function ScrubbedElementChapter({
               mediaOnRight ? "lg:items-end lg:text-right" : "lg:items-start lg:text-left"
             }`}
           >
-            <motion.h2
+            <motion.h3
               style={{
                 y: wordY,
                 fontFamily: EL_FONT.display,
@@ -299,7 +329,7 @@ function ScrubbedElementChapter({
               className="select-none whitespace-nowrap will-change-transform"
             >
               {chapter.th}
-            </motion.h2>
+            </motion.h3>
 
 
             <motion.p
@@ -342,6 +372,75 @@ function ScrubbedElementChapter({
   );
 }
 
+/**
+ * One chapter on a phone: a static card built from the reduced-motion layout,
+ * so the five elements take a few screens instead of eleven. The picture is
+ * the damaged place, lazy-loaded; no canvas, no frames. The full story is one
+ * tap away in the element's sheet, so "what happens" is left to it.
+ */
+function ElementChapterCard({ chapter, onOpenDetail }: { chapter: ElementChapter; onOpenDetail: () => void }) {
+  return (
+    <article className="border-t border-[#f3efe6]/10 bg-[#0c0d0c]">
+      <div className="relative aspect-[16/10] w-full bg-black">
+        <Image
+          src={chapter.after}
+          alt={`${chapter.th}: ${chapter.subtitleTh}`}
+          fill
+          loading="lazy"
+          sizes="100vw"
+          className="object-cover"
+        />
+      </div>
+      <div className="px-5 pb-12 pt-6 sm:px-10">
+        <h3
+          className="whitespace-nowrap"
+          style={{
+            fontFamily: EL_FONT.display,
+            fontSize: "clamp(3.5rem, 16vw, 6rem)",
+            fontWeight: 200,
+            color: chapter.color,
+            lineHeight: 0.94,
+          }}
+        >
+          {chapter.th}
+        </h3>
+        <p className="mt-3 text-[22px] text-[#faf8f4]" style={{ fontFamily: EL_FONT.display, fontWeight: 300, lineHeight: 1.3 }}>
+          <Phrases text={chapter.subtitleTh} separator=" " />
+        </p>
+        <p className="mt-3 text-[14px] leading-relaxed text-[#cfc9bd]" style={{ fontFamily: BODY_FONT }}>
+          <Phrases text={chapter.examplesTh} separator=" · " />
+        </p>
+        <MoreButton chapter={chapter} onOpen={onOpenDetail} />
+      </div>
+    </article>
+  );
+}
+
+/** "โจทย์ 5 ธาตุ": the section's title, the five element icons and how to pick. */
+function ElementsHeader() {
+  return (
+    <header className="border-t border-[#f3efe6]/15 bg-[#0c0d0c] px-5 pb-12 pt-20 sm:px-10 sm:pb-16 sm:pt-28">
+      <div className="mx-auto max-w-6xl">
+        <h2
+          id="elements-title"
+          className="text-5xl text-[#faf8f4] sm:text-6xl"
+          style={{ fontFamily: EL_FONT.display, fontWeight: 200, lineHeight: 1.1 }}
+        >
+          <PixelPassHeading id="elements" palette="earth">
+            โจทย์ {ELEMENTAL.elements.length} ธาตุ
+          </PixelPassHeading>
+        </h2>
+        <div data-element-icons="" className="mt-5">
+          <PixelPassIcons size={18} gap={12} />
+        </div>
+        <p className="mt-4 text-lg sm:text-xl" style={{ fontFamily: BODY_FONT, color: EL.flameCore }}>
+          เลือก 1 ธาตุ เลือกปัญหาไหนก็ได้ในธาตุนั้น
+        </p>
+      </div>
+    </header>
+  );
+}
+
 function isElementKey(value: string): value is ElementKey {
   return ELEMENT_CHAPTERS.some((c) => c.key === value);
 }
@@ -352,6 +451,7 @@ function isElementKey(value: string): value is ElementKey {
  */
 export function ElementalPlacesShowcase({ joinHref, open }: { joinHref: string; open: boolean }) {
   const [activeKey, setActiveKey] = useState<ElementKey | null>(null);
+  const desktop = useIsDesktop();
 
   useEffect(() => {
     const fromHash = () => {
@@ -378,15 +478,26 @@ export function ElementalPlacesShowcase({ joinHref, open }: { joinHref: string; 
   }, []);
 
   return (
-    <section id="elements" aria-label="ห้าธาตุ Elemental Hackathon">
-      {ELEMENT_CHAPTERS.map((chapter, i) => (
-        <ScrubbedElementChapter
-          key={chapter.key}
-          chapter={chapter}
-          mediaOnRight={i % 2 === 1}
-          onOpenDetail={() => openDetail(chapter.key)}
-        />
-      ))}
+    <section id="elements" aria-labelledby="elements-title">
+      <ElementsHeader />
+      {/* Phones and tablets: static cards. CSS picks the layout, so nothing jumps after hydration. */}
+      <div className="lg:hidden">
+        {ELEMENT_CHAPTERS.map((chapter) => (
+          <ElementChapterCard key={chapter.key} chapter={chapter} onOpenDetail={() => openDetail(chapter.key)} />
+        ))}
+      </div>
+      {/* Desktop: the scroll-scrubbed chapters, unchanged. */}
+      <div className="hidden lg:block">
+        {ELEMENT_CHAPTERS.map((chapter, i) => (
+          <ScrubbedElementChapter
+            key={chapter.key}
+            chapter={chapter}
+            mediaOnRight={i % 2 === 1}
+            active={desktop}
+            onOpenDetail={() => openDetail(chapter.key)}
+          />
+        ))}
+      </div>
       {ELEMENT_CHAPTERS.map((chapter) => (
         <ElementDetailSheet
           key={chapter.key}

@@ -1,21 +1,26 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import Image from "next/image";
-import { motion, useReducedMotion, useTransform } from "framer-motion";
+import Link from "next/link";
+import { motion, useTransform } from "framer-motion";
 
-import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
-import { ELEMENTAL, prizeTotal, thaiDateLine } from "@/components/hackathon/poster/elemental/facts";
-import { formatThaiDate } from "@/lib/content/shift-cohort";
+import { EL, EL_FONT, EL_GROUND } from "@/components/hackathon/poster/elemental/brand";
+import { ELEMENTAL, prizeTotal, thaiDayRange } from "@/components/hackathon/poster/elemental/facts";
 
-import { EditorialLink } from "./EditorialLink";
+import { deadlineLineTh } from "./countdown";
+import { GlyphTitle } from "./GlyphTitle";
 import { KEY_VISUAL_MEDIA } from "./media";
+import { Arrow } from "./share/Arrow";
+import { trackCtaClick } from "./track";
+import { useRegistrationCountdown } from "./use-countdown";
 import { useSectionScroll } from "./use-section-scroll";
+import { useReducedMotionSafe } from "./use-reduced-motion";
 
 export function ElementalHero({ joinHref, open }: { joinHref: string; open: boolean }) {
   const runwayRef = useRef<HTMLElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useReducedMotionSafe();
   const [corrupted, setCorrupted] = useState(false);
 
   const scrollYProgress = useSectionScroll({
@@ -52,7 +57,11 @@ export function ElementalHero({ joinHref, open }: { joinHref: string; open: bool
 
   return (
     <section ref={runwayRef} id="top" className="relative h-[130svh] w-full" style={{ backgroundColor: "#0c0d0c" }}>
-      <div className="sticky top-0 flex h-[100svh] flex-col justify-between overflow-hidden">
+      {/*
+        At least one screen tall. On short phones (375x667) the facts run a little
+        past the fold into the scroll runway instead of shrinking the type.
+      */}
+      <div className="sticky top-0 flex min-h-[100svh] flex-col justify-between overflow-hidden">
         {/* Full-bleed valley with scroll parallax */}
         <motion.div
           className="absolute inset-0 will-change-transform"
@@ -85,16 +94,6 @@ export function ElementalHero({ joinHref, open }: { joinHref: string; open: bool
           )}
         </motion.div>
 
-        {/* Solid-anchored bottom fade so the quiet fact strip always has crisp contrast */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-[38svh]"
-          style={{
-            background:
-              "linear-gradient(to top, #0c0d0c 0%, rgba(12,13,12,0.95) 48%, rgba(12,13,12,0.45) 78%, transparent 100%)",
-          }}
-        />
-
         {/* Ink title sitting directly on the pale blue sky, rising in parallax on scroll */}
         <motion.div
           style={reduceMotion ? undefined : { y: titleY, opacity: titleOpacity }}
@@ -102,8 +101,21 @@ export function ElementalHero({ joinHref, open }: { joinHref: string; open: bool
         >
           {/* Sized by height too, so on short screens the title stays above the smoke. */}
           <h1 style={{ fontFamily: EL_FONT.display, color: EL.ink, lineHeight: 0.92 }}>
-            <span className="block tracking-tight" style={{ fontSize: "clamp(4rem, min(13vw, 15svh), 9.5rem)", fontWeight: 200 }}>
-              {ELEMENTAL.edition}
+            <span
+              className="block"
+              style={
+                {
+                  fontSize: "clamp(62px, min(13vw, 15svh), 9.5rem)",
+                  fontWeight: 200,
+                  letterSpacing: "-0.01em",
+                } as CSSProperties
+              }
+            >
+              {/*
+                Where the glyph letters' feet sit at this line-height (see GlyphLetter).
+                0.128em puts them on the Trirong baseline, measured at 390 and 1440.
+              */}
+              <GlyphTitle style={{ "--glyph-lift": "0.128em" } as CSSProperties} />
             </span>
             <span
               className="block italic tracking-tight"
@@ -112,94 +124,145 @@ export function ElementalHero({ joinHref, open }: { joinHref: string; open: bool
               Hackathon
             </span>
           </h1>
+
+          <HeroIntro />
         </motion.div>
 
-        {/* No tagline here: the page's line (หาทางออกให้ธรรมชาติ) lands once, in TeaserTheater. */}
         <div className="relative z-10 w-full">
-          {/* Quiet bottom detail strip: Space Mono [tags], hairlines only, no card */}
-          <div className="relative z-10 w-full border-t border-[#f3efe6]/20 bg-[#0c0d0c]/80">
-            <div className="mx-auto grid max-w-7xl grid-cols-2 md:grid-cols-4">
-              <div className="border-b border-r border-[#f3efe6]/18 px-5 py-4 sm:px-8 sm:py-5 md:border-b-0">
-                <p className="text-[11px] text-[#d6d0c4]" style={{ fontFamily: EL_FONT.mono }}>
-                  [วันที่]
-                </p>
-                <p
-                  className="mt-1 text-lg text-[#faf8f4] sm:text-2xl"
-                  style={{ fontFamily: EL_FONT.display, fontWeight: 300 }}
-                >
-                  {thaiDateLine()}
-                </p>
-                <p
-                  className="mt-0.5 text-xs text-[#e0dad0]"
-                  style={{ fontFamily: "var(--font-bai-jamjuree), sans-serif" }}
-                >
-                  ออนไลน์ · Demo Day {formatThaiDate(ELEMENTAL.demoDay.date, false)} ที่{ELEMENTAL.demoDay.venueTh}
-                </p>
-              </div>
-
-              <div className="border-b border-[#f3efe6]/18 px-5 py-4 sm:px-8 sm:py-5 md:border-b-0 md:border-r">
-                <p className="text-[11px] text-[#d6d0c4]" style={{ fontFamily: EL_FONT.mono }}>
-                  [รางวัลรวม]
-                </p>
-                <p
-                  className="mt-1 text-lg text-[#faf8f4] sm:text-2xl"
-                  style={{ fontFamily: EL_FONT.display, fontWeight: 300 }}
-                >
-                  {prizeTotal()} บาท
-                </p>
-                <p
-                  className="mt-0.5 text-xs text-[#e0dad0]"
-                  style={{ fontFamily: "var(--font-bai-jamjuree), sans-serif" }}
-                >
-                  มือใหม่แข่งได้ มีเวิร์กช็อปและพี่เลี้ยง
-                </p>
-              </div>
-
-              <div className="border-r border-[#f3efe6]/18 px-5 py-4 sm:px-8 sm:py-5">
-                <p className="text-[11px] text-[#d6d0c4]" style={{ fontFamily: EL_FONT.mono }}>
-                  [ค่าสมัคร]
-                </p>
-                <p
-                  className="mt-1 text-lg text-[#faf8f4] sm:text-2xl"
-                  style={{ fontFamily: EL_FONT.display, fontWeight: 300 }}
-                >
-                  ฿{ELEMENTAL.groupPriceBaht} / คน
-                </p>
-                <p
-                  className="mt-0.5 text-xs text-[#e0dad0]"
-                  style={{ fontFamily: "var(--font-bai-jamjuree), sans-serif" }}
-                >
-                  มากับเพื่อน · คนเดียว ฿{ELEMENTAL.priceBaht}
-                </p>
-              </div>
-
-              <div className="flex flex-col justify-between px-5 py-4 sm:px-8 sm:py-5">
-                <p className="text-[11px] text-[#d6d0c4]" style={{ fontFamily: EL_FONT.mono }}>
-                  [ปิดรับสมัคร {formatThaiDate(ELEMENTAL.registrationClosesOn, false)}]
-                </p>
-                <div className="mt-1">
-                  {open ? (
-                    <EditorialLink
-                      href={joinHref}
-                      className="text-xl italic sm:text-2xl"
-                      style={{ fontFamily: EL_FONT.display, fontWeight: 300, color: EL.flameCore }}
-                    >
-                      สมัคร →
-                    </EditorialLink>
-                  ) : (
-                    <span
-                      className="text-lg text-[#f3efe6]/40"
-                      style={{ fontFamily: EL_FONT.display, fontWeight: 300 }}
-                    >
-                      ปิดรับสมัครแล้ว
-                    </span>
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
+          <HeroFacts joinHref={joinHref} open={open} />
         </div>
       </div>
     </section>
   );
 }
+
+/**
+ * What it is, in the reader's language, right under the title: the poster's
+ * line, then one plain sentence (Angpao's CampHub description). Ink on a
+ * solid pale scrim so it stays readable over the sky and smoke.
+ */
+function HeroIntro() {
+  return (
+    <div className="mt-5 max-w-xl px-4 py-3 sm:mt-7 sm:px-5 sm:py-4" style={{ backgroundColor: EL.creamSoft, color: EL.ink }}>
+      <p className="text-[20px] sm:text-[22px]" style={{ fontFamily: EL_FONT.display, fontWeight: 300, lineHeight: 1.3 }}>
+        {ELEMENTAL.taglineTh.map((half, i) => (
+          <span key={half} className="inline-block">
+            {half}
+            {i < ELEMENTAL.taglineTh.length - 1 ? " " : ""}
+          </span>
+        ))}
+      </p>
+      <p className="mt-2 text-[16px]" style={{ fontFamily: EL_FONT.body, lineHeight: 1.6 }}>
+        แฮกกาธอนออนไลน์สำหรับ {ELEMENTAL.gradesTh} เลือกปัญหาสิ่งแวดล้อมจาก {ELEMENTAL.elements.length} ธาตุ มือใหม่แข่งได้ มีเวิร์กช็อปและพี่เลี้ยง
+      </p>
+    </div>
+  );
+}
+
+/** A poster tag: mono brackets around a Thai label in the body font (Space Mono has no Thai). */
+function FactTag({ children }: { children: string }) {
+  return (
+    <p className="text-[13px]" style={{ fontFamily: EL_FONT.body, color: EL_GROUND.secondary }}>
+      <span style={{ fontFamily: EL_FONT.mono, opacity: 0.7 }}>[ </span>
+      {children}
+      <span style={{ fontFamily: EL_FONT.mono, opacity: 0.7 }}> ]</span>
+    </p>
+  );
+}
+
+function Fact({ tag, value, sub, className }: { tag: string; value: ReactNode; sub: string; className: string }) {
+  return (
+    <div className={`px-5 py-3.5 sm:px-8 sm:py-5 ${className}`}>
+      <FactTag>{tag}</FactTag>
+      <p className="mt-1 text-[20px] sm:text-2xl" style={{ fontFamily: EL_FONT.display, fontWeight: 300, color: EL_GROUND.number }}>
+        {value}
+      </p>
+      <p className="mt-0.5 text-[14px] leading-[1.45]" style={{ fontFamily: EL_FONT.body, color: EL_GROUND.secondary }}>
+        {sub}
+      </p>
+    </div>
+  );
+}
+
+/**
+ * The quiet strip at the bottom, as on the poster: when, who, how much, the
+ * prize, then the deadline and the one solid sign-up button. Every value
+ * comes from ELEMENTAL (facts.ts).
+ */
+function HeroFacts({ joinHref, open }: { joinHref: string; open: boolean }) {
+  const rule = `1px solid ${EL_GROUND.rule}`;
+  return (
+    <div className="w-full" style={{ backgroundColor: EL_GROUND.bar, borderTop: rule, "--hero-rule": EL_GROUND.rule } as CSSProperties}>
+      <div className="mx-auto grid max-w-7xl grid-cols-2 md:grid-cols-4">
+        <Fact
+          tag="วันแข่ง"
+          value={thaiDayRange()}
+          sub={ELEMENTAL.formatShortTh}
+          className="border-b border-r border-[color:var(--hero-rule)] md:border-b-0"
+        />
+        <Fact
+          tag="ใครสมัครได้"
+          value={ELEMENTAL.gradesTh}
+          sub="มาคนเดียวได้ เราหาทีมให้"
+          className="border-b border-[color:var(--hero-rule)] md:border-b-0 md:border-r"
+        />
+        <Fact
+          tag="ค่าสมัคร"
+          value={`฿${ELEMENTAL.groupPriceBaht} / คน`}
+          sub={`มากับเพื่อน · คนเดียว ฿${ELEMENTAL.priceBaht}`}
+          className="border-r border-[color:var(--hero-rule)]"
+        />
+        <Fact tag="รางวัลรวม" value={`${prizeTotal()} บาท`} sub="มือใหม่แข่งได้ มีเวิร์กช็อปและพี่เลี้ยง" className="" />
+      </div>
+      <div style={{ borderTop: rule }}>
+        <HeroDeadline joinHref={joinHref} open={open} />
+      </div>
+    </div>
+  );
+}
+
+/** "ปิดรับสมัคร ศ. 4 ธ.ค. 23:59", the live count (filled in after mount), and the solid button. */
+function HeroDeadline({ joinHref, open }: { joinHref: string; open: boolean }) {
+  const countdown = useRegistrationCountdown();
+
+  if (!open) {
+    return (
+      <div className="mx-auto max-w-7xl px-5 py-4 sm:px-8">
+        <p className="text-[16px]" style={{ fontFamily: EL_FONT.body, color: EL_GROUND.secondary }}>
+          ปิดรับสมัครแล้ว
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-3 sm:px-8 sm:py-4">
+      <div className="min-w-0" style={{ fontFamily: EL_FONT.body }}>
+        <p className="text-[15px] sm:text-[16px]" style={{ color: EL_GROUND.text }}>
+          {deadlineLineTh()}
+        </p>
+        {/* Reserve the line so the row doesn't jump when the count arrives. */}
+        <p className="min-h-[1.4em] text-[14px]" style={{ color: EL_GROUND.action }}>
+          {countdown ?? ""}
+        </p>
+      </div>
+      <Link
+        href={joinHref}
+        data-cta="hero"
+        onClick={() => trackCtaClick("hero")}
+        className="inline-flex min-h-12 shrink-0 items-center justify-center bg-[var(--hero-cta)] px-6 text-[17px] font-semibold transition-colors duration-150 [@media(hover:hover)]:hover:bg-[var(--hero-cta-pressed)] active:bg-[var(--hero-cta-pressed)]"
+        style={
+          {
+            fontFamily: EL_FONT.body,
+            color: EL_GROUND.actionInk,
+            "--hero-cta": EL_GROUND.action,
+            "--hero-cta-pressed": EL_GROUND.actionPressed,
+          } as CSSProperties
+        }
+      >
+        สมัคร <Arrow weight="bold" className="ml-1.5" />
+      </Link>
+    </div>
+  );
+}
+

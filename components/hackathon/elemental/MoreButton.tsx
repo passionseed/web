@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
-import { EL } from "@/components/hackathon/poster/elemental/brand";
+import { EL, EL_GROUND } from "@/components/hackathon/poster/elemental/brand";
 
 import { ELEMENT_DETAILS } from "./challenges";
 import { elementLabel, type ElementChapter, type ElementKey } from "./media";
@@ -8,16 +8,18 @@ import styles from "./more-button.module.css";
 import { blockThresholds, seedFromKey } from "./scrub-dissolve";
 
 /**
- * Each element starts clean and gets poisoned on hover, the same story as its
- * chapter: blue water turns green, green land turns rust, clear sky turns to
- * smog, a warm flame turns hazard red, plain light turns violet static.
+ * Every button starts in the page's own quiet line colour and gets poisoned
+ * on hover, the same story as its chapter: water turns green, land turns
+ * rust, sky turns to smog, fire turns hazard red, light turns violet static.
+ * Only brand tokens, so the buttons sit with the poster.
  */
-const CORRUPTION: Record<ElementKey, { clean: string; toxic: string }> = {
-  water: { clean: "#4a9fe0", toxic: EL.toxicGreen },
-  earth: { clean: "#6e9a3e", toxic: EL.toxicRust },
-  air: { clean: "#8fd0f0", toxic: EL.toxicYellow },
-  fire: { clean: EL.flameCore, toxic: EL.ember },
-  aether: { clean: EL.cream, toxic: EL.aetherViolet },
+const CLEAN = EL_GROUND.secondary;
+const TOXIC: Record<ElementKey, string> = {
+  water: EL.toxicGreen,
+  earth: EL.toxicRust,
+  air: EL.toxicYellow,
+  fire: EL.ember,
+  aether: EL.aetherViolet,
 };
 
 /** The fill is a grid of blocks, like the chapter pictures' block dissolve. */
@@ -46,15 +48,16 @@ function useBlocks(key: ElementKey) {
 
 /**
  * Opens the element's full brief. Lives in each chapter, under its examples.
- * It says "ดูโจทย์", with a small question from one of that element's cases
- * under it, so each chapter still has its own hook. Hover (or, on touch screens, scrolling it into view)
- * corrupts it block by block from the clean colour to the toxic one.
+ * Its main line is a question from one of that element's cases (the hook),
+ * with "ดูโจทย์ →" under it. Hover (or, on touch screens, scrolling it into
+ * view) corrupts it block by block from the clean colour to the toxic one.
+ * Square, like everything else on the page.
  */
 export function MoreButton({ chapter, onOpen }: { chapter: ElementChapter; onOpen: () => void }) {
   const buttonRef = useRef<HTMLButtonElement>(null);
   const [inView, setInView] = useState(false);
   const blocks = useBlocks(chapter.key);
-  const { clean, toxic } = CORRUPTION[chapter.key];
+  const toxic = TOXIC[chapter.key];
   const hook = ELEMENT_DETAILS[chapter.key].ctaTh;
 
   useEffect(() => {
@@ -79,10 +82,10 @@ export function MoreButton({ chapter, onOpen }: { chapter: ElementChapter; onOpe
       type="button"
       onClick={onOpen}
       data-element={chapter.key}
-      className={`${styles.button} ${inView ? styles.inView : ""} pointer-events-auto mt-4 inline-flex flex-col items-start rounded-2xl border px-4 py-2 text-left text-[#faf8f4] sm:px-5 sm:py-2.5 lg:mt-7`}
+      className={`${styles.button} ${inView ? styles.inView : ""} pointer-events-auto mt-4 inline-flex min-h-12 max-w-full flex-col items-start border px-4 py-2.5 text-left text-[#faf8f4] sm:px-5 sm:py-3 lg:mt-7`}
       style={
         {
-          "--clean": clean,
+          "--clean": CLEAN,
           "--toxic": toxic,
           fontFamily: "var(--font-bai-jamjuree), sans-serif",
         } as CSSProperties
@@ -95,13 +98,13 @@ export function MoreButton({ chapter, onOpen }: { chapter: ElementChapter; onOpe
           <span key={i} style={{ "--d": `${b.delay}ms`, "--a": b.alpha } as CSSProperties} />
         ))}
       </span>
-      <span className="inline-flex items-center gap-2.5 text-sm sm:text-base">
+      <span className={`${styles.label} text-[17px] leading-snug`}>{hook}</span>
+      <span className="mt-1 inline-flex items-center gap-2 text-[14px] text-[#e6e1d7]">
         <span className={styles.label}>ดูโจทย์</span>
         <span aria-hidden="true" className={styles.arrow}>
           →
         </span>
       </span>
-      <span className={`${styles.label} text-xs text-[#e6e1d7]`}>{hook}</span>
     </button>
   );
 }

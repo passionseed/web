@@ -2,21 +2,47 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { motion, useReducedMotion, useTransform } from "framer-motion";
+import { motion, useTransform } from "framer-motion";
 
-import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
+import { EL, EL_FONT, EL_GROUND } from "@/components/hackathon/poster/elemental/brand";
+import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 
 import styles from "./elemental-cinema.module.css";
 import { TEASER_4X5_START_S, TEASER_MEDIA } from "./media";
+import { Arrow } from "./share/Arrow";
 import { useElementalSound } from "./sound-context";
+import { trackCtaClick } from "./track";
 import { useSectionScroll } from "./use-section-scroll";
+import { useReducedMotionSafe } from "./use-reduced-motion";
 
 const VIDEO_ID = "teaser";
+
+/**
+ * The page's one sound switch, beside the only video with sound. It used to
+ * be a fixed pill in the corner, over the text and the thumb zone; now it
+ * sits under the teaser, in the flow. Same labels as before, 44px tall.
+ */
+function SoundToggle() {
+  const { soundOn, audioUnlocked, toggleSound } = useElementalSound();
+  const label = !soundOn ? "เสียง ปิด" : audioUnlocked ? "เสียง เปิด" : "แตะเพื่อเปิดเสียง";
+  return (
+    <button
+      type="button"
+      onClick={toggleSound}
+      aria-pressed={soundOn}
+      aria-label={soundOn ? "ปิดเสียงวิดีโอ" : "เปิดเสียงวิดีโอ"}
+      className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center border bg-transparent px-3 text-[14px] transition-opacity hover:opacity-100"
+      style={{ fontFamily: EL_FONT.body, color: EL_GROUND.secondary, borderColor: EL_GROUND.rule }}
+    >
+      {label}
+    </button>
+  );
+}
 
 export function TeaserScreening({ joinHref, open }: { joinHref: string; open: boolean }) {
   const sectionRef = useRef<HTMLElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useReducedMotionSafe();
   const {
     soundOn,
     audioUnlocked,
@@ -28,6 +54,7 @@ export function TeaserScreening({ joinHref, open }: { joinHref: string; open: bo
 
   const [isPortraitScreen, setIsPortraitScreen] = useState(false);
   const [nearViewport, setNearViewport] = useState(false);
+  // Only stops a sound change from restarting a finished teaser; the CTA no longer waits for it.
   const [ended, setEnded] = useState(false);
   const hasPlayedInViewRef = useRef(false);
 
@@ -179,27 +206,29 @@ export function TeaserScreening({ joinHref, open }: { joinHref: string; open: bo
             onEnded={() => setEnded(true)}
             className={
               isPortraitScreen
-                ? "block h-[100svh] w-full cursor-pointer object-cover"
+                ? // Capped at 70% of the screen, at the reel's own 9:16, so the CTA and the line below stay in reach.
+                  "mx-auto block aspect-[9/16] h-[70svh] w-auto max-w-full cursor-pointer object-cover"
                 : `${styles.mediaColumn} cursor-pointer`
             }
           />
 
-          {/* Payoff CTA fades in beneath the column once the teaser finishes on the poster frame */}
-          {open && (
-            <div
-              className={`px-5 py-6 transition-opacity duration-700 md:px-0 ${
-                ended ? "opacity-100" : "pointer-events-none opacity-0"
-              }`}
-            >
+          {/* Under the column, from the start: the CTA and the sound switch. */}
+          <div className="flex flex-wrap items-center justify-between gap-4 px-5 py-6 md:px-0">
+            {open ? (
               <Link
                 href={joinHref}
+                data-cta="teaser"
+                onClick={() => trackCtaClick("teaser")}
                 className={`${styles.textLink} text-2xl italic`}
                 style={{ fontFamily: EL_FONT.display, fontWeight: 300, color: EL.flameCore }}
               >
-                สมัคร →
+                สมัคร <Arrow />
               </Link>
-            </div>
-          )}
+            ) : (
+              <span />
+            )}
+            <SoundToggle />
+          </div>
         </motion.div>
 
         {/* Counter-parallax editorial hook beside the full teaser (crisp contrast on solid black) */}
@@ -218,7 +247,7 @@ export function TeaserScreening({ joinHref, open }: { joinHref: string; open: bo
           >
             <span className="block">หาทางออกให้ธรรมชาติ</span>
             <span className="block italic" style={{ fontWeight: 300, color: EL.flameCore }}>
-              ก่อนมันจะให้เราออก
+              {ELEMENTAL.taglineTh[1]}
             </span>
           </h2>
         </motion.div>

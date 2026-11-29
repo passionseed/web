@@ -1,9 +1,11 @@
 /*
  * The chapter button that opens an element's brief (MoreButton.tsx).
- * Idle: the element's clean colour. Hover: toxic blocks take over one by one,
+ * Square with a 1px border, like the rest of the page.
+ * Idle: the page's quiet line colour. Hover: toxic blocks take over one by one,
  * spreading from the left, then the label glitches once. Mouse-out snaps back.
  * Touch: the same plays once when the button scrolls into view.
- * Colours come from inline vars: --clean and --toxic. Each block gets --d
+ * Colours come from inline vars, brand tokens only: --clean (EL_GROUND.secondary)
+ * and --toxic (the element's toxic colour). Each block gets --d
  * (its delay) and --a (its strength).
  */
 
@@ -14,6 +16,8 @@
   position: relative;
   isolation: isolate;
   overflow: hidden;
+  border-radius: 0;
+  border-width: 1px;
   border-color: var(--clean);
   background-color: color-mix(in srgb, var(--clean) 16%, transparent);
   transition:
