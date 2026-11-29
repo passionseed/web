@@ -63,7 +63,8 @@ export const SUBMIT = {
   openCanvas: "เปิดแคนวาส",
   reviewHint: "นี่คือการ์ดที่พี่เลี้ยงจะได้รับ จะเพิ่มข้อความสั้นๆ หรือลิงก์ก็ได้",
   sentTitle: "ส่งถึงพี่เลี้ยงแล้ว",
-  sentWhere: "พี่เลี้ยงจะดูใน Discord แล้วแจ้งผลในกล่องข้อความของบอท",
+  /** DRAFT (2026-11-29): a reply time the team commits to, and the result shows on the island, not only in a DM. */
+  sentWhere: "พี่เลี้ยงจะตอบภายใน 24 ชั่วโมง ผลจะขึ้นบนเกาะนี้ และบอทจะแจ้งใน Discord ด้วย",
   backToIsland: "กลับไปที่เกาะ",
   seeTree: "ดูต้นไม้ของทีม",
 };

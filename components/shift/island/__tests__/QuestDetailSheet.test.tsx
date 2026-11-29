@@ -17,6 +17,7 @@ import type { MyTree, QuestBoard, QuestSubmitResult } from "@/lib/supabase/shift
 
 import { IDS, MAIN_SLUGS, MAIN_TITLES, makeBoard } from "../__fixtures__/board";
 import { QuestCardComposer, useQuestCanvas } from "../canvas";
+import { SUBMIT } from "../canvas/copy";
 import { DETAIL, HELPERS, QUEST, QUEST_FLAVOR } from "../copy";
 import { clearAllDrafts } from "../drafts";
 import { QuestDetailSheet } from "../QuestDetailSheet";
@@ -854,7 +855,7 @@ describe("QuestDetailSheet: the action bar", () => {
     expect(onClose).not.toHaveBeenCalled();
     expect(screen.queryByTestId("composer")).toBeNull();
     expect(within(body()).getByRole("heading", { name: "ส่งถึงพี่เลี้ยงแล้ว" })).toHaveFocus();
-    expect(within(body()).getByText("พี่เลี้ยงจะดูใน Discord แล้วแจ้งผลในกล่องข้อความของบอท")).toBeInTheDocument();
+    expect(within(body()).getByText(SUBMIT.sentWhere)).toBeInTheDocument();
     expect(toast.success).not.toHaveBeenCalled();
   });
 
@@ -932,7 +933,7 @@ describe("QuestDetailSheet: the sent screen", () => {
   it("after the written form, says where the result arrives, with กลับไปที่เกาะ closing the sheet", async () => {
     const { onClose } = await sendWritten();
     expect(mocked.submitMainQuest).toHaveBeenCalledTimes(1);
-    expect(within(body()).getByText("พี่เลี้ยงจะดูใน Discord แล้วแจ้งผลในกล่องข้อความของบอท")).toBeInTheDocument();
+    expect(within(body()).getByText(SUBMIT.sentWhere)).toBeInTheDocument();
     expect(within(body()).queryByRole("textbox")).toBeNull();
     // No tree below schema 13: no gift and no link to it.
     expect(screen.queryByRole("group", { name: /เลือกลุค/ })).toBeNull();
