@@ -62,6 +62,10 @@ import { todayQuest } from "./model";
 import { questResults } from "./results";
 import { ResultsList } from "./ResultsList";
 import { RootsLine } from "./RootsLine";
+import { SOCIAL } from "./social/copy";
+import { MentorSeen } from "./social/MentorSeen";
+import { SocialPills } from "./social/SocialPills";
+import { useDailyDm, type DailyDm } from "./social/useDailyDm";
 import { treeWaiting } from "./tree/TreePill";
 import { TreeSheet } from "./tree/TreeSheet";
 import { PeerSheet } from "./peer/PeerSheet";
@@ -159,6 +163,7 @@ function sharedItems(
   story: () => void,
   sound: CampfireSoundState,
   away: AwayDm,
+  daily?: DailyDm,
 ): {
   admin: MenuItem[];
   places: MenuItem[];
@@ -191,6 +196,18 @@ function sharedItems(
       pressed: away.dm === true,
       disabled: away.pending,
       onClick: () => away.set(away.dm !== true),
+    });
+  }
+  // 20261130120000: the daily fact DM, on by default, one tap off (a student on a database that has it).
+  if (daily?.shown) {
+    settings.push({
+      id: "daily",
+      icon: "mail",
+      label: SOCIAL.dailySetting,
+      state: daily.on ? MENU.on : MENU.off,
+      pressed: daily.on,
+      disabled: daily.pending,
+      onClick: () => daily.set(!daily.on),
     });
   }
   return { admin, places, settings };
@@ -310,6 +327,7 @@ function Unclaimed({
   const [storyKey, setStoryKey] = useState(0);
   const sound = useCampfireSound();
   const awayDm = useAwayDm(page.away, page.me.staff);
+  const dailyDm = useDailyDm(page.social?.daily);
   const [claiming, setClaiming] = useState(false);
   const [panel, setPanel] = useState<UnclaimedPanel>(null);
   const [whole, setWhole] = useState(page.me.admin === true);
@@ -346,7 +364,7 @@ function Unclaimed({
   const shared = sharedItems(page, onPanel, () => {
     setPanel(null);
     setStoryKey((key) => key + 1);
-  }, sound, awayDm);
+  }, sound, awayDm, dailyDm);
   // Nothing on this island is tapped yet (no plot, no plaza spots), so the coins and the prizes are lines here.
   const unclaimedItems: MenuItem[] = [
     ...shared.admin,
@@ -368,6 +386,7 @@ function Unclaimed({
             onOpen={() => setPanel("menu")}
           />
         }
+        pill={<SocialPills social={page.social} daily={dailyDm} />}
         buttons={
           <>
             <StoryLauncher
@@ -485,6 +504,7 @@ function IslandHome({
   const [storyKey, setStoryKey] = useState(0);
   const sound = useCampfireSound();
   const awayDm = useAwayDm(page.away, page.me.staff);
+  const dailyDm = useDailyDm(page.social?.daily);
   const [panel, setPanel] = useState<Panel>(initialPanel === "board" || initialPanel === "today" ? initialPanel : null);
   // ช่วยเพื่อนเช็ก (schema 15) opens over the board, so the board stays where it was.
   const [peerOpen, setPeerOpen] = useState(false);
@@ -744,7 +764,7 @@ function IslandHome({
   const shared = sharedItems(page, setPanel, () => {
     setPanel(null);
     setStoryKey((key) => key + 1);
-  }, sound, awayDm);
+  }, sound, awayDm, dailyDm);
   // Consent itself has its banner at the top of the sheet; only the AI news line needs a line here.
   const consent = consentRow(page, setPanel);
   const aiConsent: MenuItem[] =
@@ -773,6 +793,15 @@ function IslandHome({
             stage={project.stage}
             waiting={chipWaiting}
             onOpen={openCharacter}
+          />
+        }
+        // 20261130120000: people up front (peers' works waiting, a check on yours today, the daily DM's off).
+        pill={
+          <SocialPills
+            social={page.social}
+            daily={dailyDm}
+            onPeer={page.peer === true ? () => setPeerOpen(true) : undefined}
+            onBoard={() => setPanel("board")}
           />
         }
         buttons={
@@ -818,6 +847,7 @@ function IslandHome({
       />
 
       <BoardSheet open={panel === "board"} onClose={() => setPanel(null)}>
+        <MentorSeen social={page.social}>
         <QuestBoard
           board={board}
           stage={project.stage}
@@ -830,6 +860,7 @@ function IslandHome({
           // Schema 15: ช่วยเพื่อนเช็ก opens the peer check over the board.
           onPeerCheck={page.peer === true ? () => setPeerOpen(true) : undefined}
         />
+        </MentorSeen>
       </BoardSheet>
       {page.peer === true ? <PeerSheet open={peerOpen} onClose={() => setPeerOpen(false)} /> : null}
       {tree ? (

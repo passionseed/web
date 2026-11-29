@@ -17,6 +17,7 @@ import { questApi } from "./db";
 import { deepfireOf } from "./deepfire";
 import { suggestUrlOf } from "./links";
 import { newsOf } from "./news";
+import { socialOf } from "./social";
 import { visitorsOf } from "./visitors";
 import type {
   CampfireNames,
@@ -178,7 +179,7 @@ async function canvasLinkOf(api: QuestApi, actor: string, userId: string): Promi
 export async function getIslandPage(viewer: ReadyViewer, options: { src?: OpenSource | null } = {}): Promise<IslandPageData> {
   const api = questApi();
   recordIslandOpen(api, viewer.actor, options.src ?? null);
-  const [islandRaw, mapRaw, suggestUrl, character, consent, news, roots, styles, visitors, deepfire, away, daily, builds] = await Promise.all([
+  const [islandRaw, mapRaw, suggestUrl, character, consent, news, roots, styles, visitors, deepfire, away, daily, builds, social] = await Promise.all([
     api.call<IslandView>("shift_quest_island", viewer.actor),
     api.call<IslandMapData>("shift_quest_island_map", viewer.actor),
     suggestUrlOf(api, viewer.actor),
@@ -200,6 +201,8 @@ export async function getIslandPage(viewer: ReadyViewer, options: { src?: OpenSo
     soft(dailyOf(api, viewer.actor)),
     // 20261130110000: pieces built on plots. Null before it or on any failure: no build button, no pieces.
     soft(readBuilds(api, viewer.actor)),
+    // 20261130120000_shift_quest_social: falls back to null (nothing extra shows).
+    soft(socialOf(api, viewer.actor)),
   ]);
   const island = normalizeIsland(islandRaw);
   // The database checks the application role again. Fail closed if unavailable.
@@ -283,6 +286,7 @@ export async function getIslandPage(viewer: ReadyViewer, options: { src?: OpenSo
     away,
     daily,
     builds,
+    social,
   };
 }
 

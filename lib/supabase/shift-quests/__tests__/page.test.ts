@@ -178,6 +178,8 @@ describe("getIslandPage", () => {
       ["shift_quest_away_state", [ACTOR]],
       // Builds (20261130110000): read straight away too; unanswered here, so none.
       ["shift_quest_builds", [ACTOR]],
+      // People on the island (20261130120000): read straight away too; unanswered here, so none.
+      ["shift_quest_social", [ACTOR]],
       // Tree styles (schema 13): the same unanswered version read, retried by each optional reader.
       ["shift_quest_schema_version", []],
       // Photos (schema 14): asked once more; unanswered, so no photos.

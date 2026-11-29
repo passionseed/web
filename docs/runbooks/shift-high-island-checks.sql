@@ -46,7 +46,9 @@ WITH fns0 AS (
       OR p.proname IN ('shift_quest_island_open', 'shift_quest_island_daily', 'shift_quest_day_gift',
         'shift_quest_admin_island_opens')
       -- 20261130110000_shift_quest_plot_builds: the plot's pieces are the website's.
-      OR p.proname IN ('shift_quest_builds', 'shift_quest_build_place', 'shift_quest_build_undo') AS web_only
+      OR p.proname IN ('shift_quest_builds', 'shift_quest_build_place', 'shift_quest_build_undo')
+      -- 20261130120000_shift_quest_social: the mentor-seen mark and the island's social read.
+      OR p.proname IN ('shift_quest_review_seen', 'shift_quest_social') AS web_only
   FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
   WHERE n.nspname = 'public' AND p.proname LIKE 'shift\_quest\_%'
 ), fns AS (
@@ -203,7 +205,12 @@ web_allow(sig) AS (VALUES
   -- 20261130110000_shift_quest_plot_builds.
   ('shift_quest_builds(text)'),
   ('shift_quest_build_place(text,text)'),
-  ('shift_quest_build_undo(text)')
+  ('shift_quest_build_undo(text)'),
+  -- 20261130120000_shift_quest_social.
+  ('shift_quest_daily_state(text)'),
+  ('shift_quest_daily_set(text,boolean)'),
+  ('shift_quest_review_seen(text,uuid)'),
+  ('shift_quest_social(text)')
 )
 -- The schema: 24 is every migration on this branch (the bot's DMs on by
 -- default, 20261126100000). run-local.sh runs this file on its

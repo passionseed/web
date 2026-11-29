@@ -182,6 +182,11 @@ const WEB_ALLOWLIST = [
   "shift_quest_builds(text)",
   "shift_quest_build_place(text,text)",
   "shift_quest_build_undo(text)",
+  // 20261130120000_shift_quest_social.
+  "shift_quest_daily_state(text)",
+  "shift_quest_daily_set(text,boolean)",
+  "shift_quest_review_seen(text,uuid)",
+  "shift_quest_social(text)",
 ];
 
 let failures = 0;

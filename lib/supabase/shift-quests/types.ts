@@ -5,6 +5,7 @@
  * public.shift_quest_* functions return (migrations 2026111109*); the
  * database stays the only place where rules live.
  */
+import type { SocialState } from "@/lib/shift-island/social";
 import type { Session } from "@/bot/src/quests/api";
 import type { CanvasLinkState } from "@/lib/shift-island/quest-canvas";
 import type { BuildState, PlotPiece } from "@/lib/shift-island/builds";
@@ -375,6 +376,13 @@ export interface IslandPageData {
   daily?: import("@/lib/shift-island/daily").IslandDaily | null;
   /** Build on your plot (20261130110000): earned pieces and the plot's pieces. Null before it, on failure: no build button. */
   builds?: BuildState | null;
+  /**
+   * People on the island (shift_quest_social, 20261130120000): mentor-seen
+   * quests, peer checks on the viewer's work, peers' works waiting, the daily
+   * DM switch. Optional so older fixtures keep compiling; null: an older
+   * database or a failed read, nothing extra shows.
+   */
+  social?: SocialState | null;
 }
 
 /**

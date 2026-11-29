@@ -201,6 +201,11 @@ const WEB_ALLOWLIST = [
   "shift_quest_builds(text)",
   "shift_quest_build_place(text,text)",
   "shift_quest_build_undo(text)",
+  // 20261130120000_shift_quest_social.
+  "shift_quest_daily_state(text)",
+  "shift_quest_daily_set(text,boolean)",
+  "shift_quest_review_seen(text,uuid)",
+  "shift_quest_social(text)",
 ];
 
 /**
@@ -539,6 +544,11 @@ async function main(): Promise<void> {
     ["builds", "select public.shift_quest_builds($1::text)", [NOBODY], "not_started"],
     ["build_place", "select public.shift_quest_build_place($1::text, $2::text)", [NOBODY, "flowers"], "not_started"],
     ["build_undo", "select public.shift_quest_build_undo($1::text)", [NOBODY], "not_started"],
+    // 20261130120000_shift_quest_social: an unknown caller is refused; the seen mark is staff's.
+    ["daily_state", "select public.shift_quest_daily_state($1::text)", [NOBODY], "not_started"],
+    ["daily_set", "select public.shift_quest_daily_set($1::text, $2::boolean)", [NOBODY, true], "not_started"],
+    ["review_seen", "select public.shift_quest_review_seen($1::text, $2::uuid)", [NOBODY, randomUUID()], "not_authorized"],
+    ["social", "select public.shift_quest_social($1::text)", [NOBODY], "not_started"],
   ];
   check(allowCalls.length === WEB_ALLOWLIST.length, "every allowlisted function is called below");
   for (const [name, sql, args, expected] of allowCalls) {
