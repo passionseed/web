@@ -8,6 +8,7 @@ import { IslandShell } from "@/components/shift/island/IslandShell";
 import { StartCard } from "@/components/shift/island/StartCard";
 import { VOYAGE_PARAM } from "@/components/shift/island/voyage/link";
 import { SHIFT_ISLAND } from "@/lib/content/shift-island";
+import { DO_TODAY, openSource } from "@/lib/shift-island/daily";
 import { festivalLine } from "@/lib/content/shift-island-invite";
 import { bangkokPhaseNow } from "@/lib/shift-island/live/lighting";
 import { islandPicture } from "@/lib/shift-island/picture";
@@ -91,9 +92,12 @@ function questCode(error: unknown): string | null {
 type PageResult = { ok: true; page: IslandPageData } | { ok: false; notStarted: boolean };
 
 /** Loads the island; a refusal or database failure becomes a gate, never a crash. */
-async function loadIsland(viewer: Parameters<typeof getIslandPage>[0]): Promise<PageResult> {
+async function loadIsland(
+  viewer: Parameters<typeof getIslandPage>[0],
+  options?: Parameters<typeof getIslandPage>[1],
+): Promise<PageResult> {
   try {
-    return { ok: true, page: await getIslandPage(viewer) };
+    return { ok: true, page: await getIslandPage(viewer, options) };
   } catch (error) {
     const code = questCode(error);
     if (code === "not_started") return { ok: false, notStarted: true };
@@ -122,9 +126,9 @@ function Invitation({ viewer, at, door }: { viewer: InviteViewer; at: unknown; d
 export default async function Page({
   searchParams,
 }: {
-  searchParams: Promise<{ auth_error?: string | string[]; at?: string | string[] }>;
+  searchParams: Promise<{ auth_error?: string | string[]; at?: string | string[]; do?: string | string[]; src?: string | string[] }>;
 }) {
-  const [{ auth_error: rawAuthError, at }, { viewer: invite }] = await Promise.all([searchParams, loadIslandViewer()]);
+  const [{ auth_error: rawAuthError, at, do: doParam, src }, { viewer: invite }] = await Promise.all([searchParams, loadIslandViewer()]);
   const authError = typeof rawAuthError === "string" && isShiftDiscordAuthError(rawAuthError) ? rawAuthError : null;
   const viewer = needsGameViewer(invite) ? await resolveIslandViewer() : SIGNED_OUT;
 
@@ -161,7 +165,8 @@ export default async function Page({
         </IslandShell>
       );
     case "ready": {
-      const result = await loadIsland(viewer);
+      // `?src=` says where the open came from (home, reminder, link); getIslandPage records it.
+      const result = await loadIsland(viewer, { src: openSource(src) });
       if (!result.ok) {
         return (
           <IslandShell>
@@ -184,7 +189,8 @@ export default async function Page({
             initialPhase={bangkokPhaseNow()}
             discordUrl={shiftDiscordUrls().server}
             // The bot's 🌐 board link (bot/src/quests/weblink.ts) opens the quest board sheet.
-            initialPanel={at === "board" || at === "canvas" ? at : undefined}
+            // `?do=today` (the daily DM, the home-screen icon) opens today's line.
+            initialPanel={doParam === DO_TODAY ? "today" : at === "board" || at === "canvas" ? at : undefined}
             // The ticket's "ขึ้นเรือไปเกาะ" (`?at=voyage`): the crossing plays even if this browser has seen it.
             voyage={at === VOYAGE_PARAM}
           />

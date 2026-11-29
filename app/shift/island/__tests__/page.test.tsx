@@ -14,7 +14,7 @@ const getIslandPage = jest.fn();
 
 jest.mock("@/lib/supabase/shift-island-viewer", () => ({ loadIslandViewer: () => loadIslandViewer() }));
 jest.mock("@/lib/supabase/shift-quests/viewer", () => ({ resolveIslandViewer: () => resolveIslandViewer() }));
-jest.mock("@/lib/supabase/shift-quests/page", () => ({ getIslandPage: (v: unknown) => getIslandPage(v) }));
+jest.mock("@/lib/supabase/shift-quests/page", () => ({ getIslandPage: (v: unknown, o: unknown) => getIslandPage(v, o) }));
 jest.mock("@/lib/shift-island/picture", () => ({ islandPicture: () => null }));
 
 import Page from "../page";
@@ -90,6 +90,18 @@ describe("/shift/island: one page for the invitation and the game", () => {
     expect((await find({ at: "board" })).props.initialPanel).toBe("board");
     expect((await find()).props.initialPanel).toBeUndefined();
     expect((await find({ at: "seal" })).props.initialPanel).toBeUndefined();
+  });
+
+  it("opens today's line from the daily DM and the home-screen icon (?do=today), and passes ?src= to the loader", async () => {
+    invite(going);
+    game({ state: "ready", me, actor: "a", userId: "u1", session: {} } as GameViewer);
+    getIslandPage.mockResolvedValue({ me, island: { project: null }, board: null, map: null });
+    expect((await find({ do: "today", src: "reminder" })).props.initialPanel).toBe("today");
+    expect(getIslandPage).toHaveBeenLastCalledWith(expect.anything(), { src: "reminder" });
+    // ?do=today wins over ?at=; anything else is ignored, and an unknown src is recorded as none.
+    expect((await find({ do: "today", at: "board" })).props.initialPanel).toBe("today");
+    expect((await find({ do: "tomorrow", src: "spam" })).props.initialPanel).toBeUndefined();
+    expect(getIslandPage).toHaveBeenLastCalledWith(expect.anything(), { src: null });
   });
 
   it("lets staff into the game without an RSVP", async () => {
