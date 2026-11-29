@@ -10,8 +10,11 @@ import { GATE } from "@/components/shift/island/copy";
  * page's metadata. No service worker on purpose: the site's public/sw.js
  * caches everything, and a push-only worker is a later step.
  *
- * `?src=home` marks a launch from the home screen: signed out, it opens at the
- * door (lib/shift/islandDoor), never the invitation's story.
+ * `?do=today&src=home`: a launch from the home screen opens on today's line
+ * (the same deep link as the daily DM, which says `src=reminder`), and the
+ * open is recorded as from home. Signed out, it opens at the door
+ * (lib/shift/islandDoor), never the invitation's story, and the deep link
+ * survives sign-in.
  */
 export const ISLAND_MANIFEST_PATH = "/shift/island/manifest.webmanifest";
 export const ISLAND_APP_NAME = "SHIFT High Island";
@@ -35,7 +38,7 @@ export function islandManifest(): MetadataRoute.Manifest {
     description: GATE.signedOut.body,
     lang: "th",
     dir: "ltr",
-    start_url: "/shift/island?src=home",
+    start_url: "/shift/island?do=today&src=home",
     scope: "/shift/island",
     display: "standalone",
     orientation: "portrait",

@@ -11,7 +11,7 @@ describe("the island's home-screen manifest", () => {
     const manifest = islandManifest();
     expect(manifest.name).toBe("SHIFT High Island");
     expect(manifest.short_name).toBe("เกาะ SHIFT");
-    expect(manifest.start_url).toBe("/shift/island?src=home");
+    expect(manifest.start_url).toBe("/shift/island?do=today&src=home");
     expect(manifest.scope).toBe("/shift/island");
     // The start address must sit inside the scope, or browsers ignore the manifest.
     expect(manifest.start_url!.startsWith(manifest.scope!)).toBe(true);
