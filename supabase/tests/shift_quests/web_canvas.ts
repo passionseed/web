@@ -173,6 +173,11 @@ const WEB_ALLOWLIST = [
   "shift_quest_away_answer(text,date,text,text)",
   "shift_quest_admin_away(text)",
   "shift_quest_admin_away_reveal(text,uuid)",
+  // 20261130120000_shift_quest_social.
+  "shift_quest_daily_state(text)",
+  "shift_quest_daily_set(text,boolean)",
+  "shift_quest_review_seen(text,uuid)",
+  "shift_quest_social(text)",
 ];
 
 let failures = 0;
