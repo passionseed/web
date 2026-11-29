@@ -259,6 +259,18 @@ jest.mock("../voyage/IslandVoyage", () => {
   };
 });
 
+/**
+ * The side places' ways in (entries.ts). The tests below were written with
+ * every one on, so they run that way; "this week's entries" turns them off.
+ */
+const mockEntries = { shop: true, wallet: true, prizes: true, news: true, deepfire: true };
+jest.mock("../entries", () => ({
+  get ISLAND_ENTRIES() {
+    return mockEntries;
+  },
+}));
+beforeEach(() => Object.assign(mockEntries, { shop: true, wallet: true, prizes: true, news: true, deepfire: true }));
+
 // Every test but the crossing's own starts on a browser that has crossed already.
 beforeEach(() => window.localStorage.setItem(VOYAGE_SEEN_KEY, "seen"));
 afterEach(() => window.localStorage.clear());
@@ -1234,6 +1246,43 @@ describe("IslandApp: the player", () => {
     expect(screen.getByRole("dialog", { name: PRIZES_UI.title })).toBeInTheDocument();
     fireEvent.click(within(openMenu()).getByRole("button", { name: MENU.coins }));
     expect(screen.getByRole("dialog", { name: WALLET.title })).toBeInTheDocument();
+  });
+
+  describe("this week's entries (entries.ts): no coins, no shop, no prizes, no news, no deep fire", () => {
+    const LOBBY = "https://discord.com/channels/444444444444444444/666666666666666666";
+    beforeEach(() => Object.assign(mockEntries, { shop: false, wallet: false, prizes: false, news: false, deepfire: false }));
+
+    it("keeps the prize board, the merchant ship and the deep fire out of the plaza", () => {
+      mockViewport.props = null;
+      render(<IslandApp page={page({ character: stats(), news, deepfire: { joinUrl: LOBBY, live: true } })} picture={null} />);
+      const plaza = mockViewport.props!.plaza!;
+      expect(plaza.input.prizes).toBe(false);
+      expect(plaza.input.ship).toBe(false);
+      expect(plaza.input.deepfire).toBeNull();
+      expect(plaza.names.prizes).toBeUndefined();
+      expect(plaza.names.ship).toBeUndefined();
+      expect(plaza.names.deepfire).toBeUndefined();
+      expect(screen.queryByRole("button", { name: SHOP.shipSpot })).toBeNull();
+      expect(screen.queryByRole("button", { name: PRIZES_UI.spot })).toBeNull();
+    });
+
+    it("keeps the coin row, the shop and the news out of the chip's sheet; the board stays", () => {
+      render(<IslandApp page={page({ me: ME, character: stats(), news })} picture={null} />);
+      const sheet = openMenu();
+      expect(within(sheet).queryByText(CHARACTER_COPY.coinOpen)).toBeNull();
+      expect(within(sheet).queryByRole("button", { name: SHOP.heading })).toBeNull();
+      expect(within(sheet).queryByRole("button", { name: "ข่าวเกาะ" })).toBeNull();
+      expect(within(sheet).getByRole("button", { name: MENU.board })).toBeInTheDocument();
+    });
+
+    it("gives a student without a plot no coins, prizes or news lines either", () => {
+      render(<IslandApp page={unclaimed({ me: ME, news, character: stats() })} picture={null} />);
+      const menu = openMenu();
+      expect(within(menu).queryByRole("button", { name: MENU.coins })).toBeNull();
+      expect(within(menu).queryByRole("button", { name: PRIZES_UI.menu })).toBeNull();
+      expect(within(menu).queryByRole("button", { name: "ข่าวเกาะ" })).toBeNull();
+      expect(within(menu).queryByRole("button", { name: SHOP.heading })).toBeNull();
+    });
   });
 
   it("puts an opted-in team's AI news on its plot, and nothing on a plot without news", () => {
