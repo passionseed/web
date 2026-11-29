@@ -92,8 +92,18 @@ export function FunnelSection({ summary, days }: { summary: FunnelSummary | null
               empty="Not sent to a parent yet"
             />
             <MiniList title="Opened sign-up from" rows={summary.sources.map((s) => [s.source, s.people])} empty="No sign-ups opened yet" />
-            {/* Which landing button sent them (cta_click): hero, sticky, steps, teaser, price, closing, topbar, sheet_<element>. */}
-            <MiniList title="Sign-up button tapped" rows={summary.ctaClicks.map((c) => [c.cta, c.people])} empty="No sign-up taps yet" limit={8} />
+            {/*
+              Which landing button sent them (cta_click): hero, sticky, steps, teaser, price, closing, topbar, sheet_<element>.
+              Only the remake (B) sends these; the old page (A) in the A/B test has no tap tracking, and sheet_ taps
+              also come from the problem board. So never compare these counts between A and B.
+            */}
+            <MiniList
+              title="Sign-up button tapped"
+              note="Remake (B) only, plus problem board sheets. A isn't tracked."
+              rows={summary.ctaClicks.map((c) => [c.cta, c.people])}
+              empty="No sign-up taps yet"
+              limit={8}
+            />
           </div>
         </div>
       )}
@@ -101,10 +111,24 @@ export function FunnelSection({ summary, days }: { summary: FunnelSummary | null
   );
 }
 
-function MiniList({ title, rows, empty, limit = 6 }: { title: string; rows: [string, number][]; empty: string; limit?: number }) {
+function MiniList({
+  title,
+  note,
+  rows,
+  empty,
+  limit = 6,
+}: {
+  title: string;
+  /** A short line under the title about what the list covers. */
+  note?: string;
+  rows: [string, number][];
+  empty: string;
+  limit?: number;
+}) {
   return (
     <div className="min-w-0 rounded-md border bg-background/40 px-3 py-2.5">
-      <h3 className="mb-1.5 text-xs text-muted-foreground">{title}</h3>
+      <h3 className={cn("text-xs text-muted-foreground", !note && "mb-1.5")}>{title}</h3>
+      {note && <p className="mb-1.5 text-[11px] leading-snug text-muted-foreground/80">{note}</p>}
       {rows.length ? (
         <ul className="space-y-1 text-sm">
           {rows.slice(0, limit).map(([label, n]) => (

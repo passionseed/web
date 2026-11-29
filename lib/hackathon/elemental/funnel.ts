@@ -84,6 +84,16 @@ export type FunnelEventData = {
   source?: string;
   /** The site it was sent to, set by the server from the request (never trusted from the browser). */
   host?: string;
+  /**
+   * The landing page A/B test half the browser is in, set by the server from
+   * the el_ab cookie (never trusted from the browser). See ./ab.ts.
+   */
+  variant?: "a" | "b";
+  /**
+   * Set by the server when the el_ab cookie is a ?ab= preview (never trusted
+   * from the browser). The admin A/B table leaves such a browser out. See ./ab.ts.
+   */
+  preview?: true;
 };
 
 /** Only these sites count; previews and local dev don't. */

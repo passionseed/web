@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { AbTestSection } from "@/components/admin/hackathon/elemental/AbTestSection";
 import { AudienceSection } from "@/components/admin/hackathon/elemental/AudienceSection";
 import { AutoRefresh } from "@/components/admin/hackathon/elemental/AutoRefresh";
 import { CopyLineButton } from "@/components/admin/hackathon/elemental/CopyLineButton";
@@ -20,8 +21,10 @@ import {
   summarizeRegistrations,
   type RegistrationTotalsRow,
 } from "@/lib/hackathon/elemental/seats";
+import { summarizeAbTest } from "@/lib/hackathon/elemental/ab-summary";
 import { summarizeAudience, type AudienceSummary } from "@/lib/hackathon/elemental/audience";
 import { summarizeFunnel, type FunnelRow } from "@/lib/hackathon/elemental/funnel";
+import { elementalRegistrationOpen } from "@/lib/hackathon/elemental/registration";
 import { dailySummary } from "@/lib/hackathon/elemental/summary";
 import { ELEMENTAL_TARGETS } from "@/lib/hackathon/elemental/targets";
 import { buildTodayRows } from "@/lib/hackathon/elemental/today";
@@ -108,6 +111,8 @@ export default async function AdminHackathonElementalPage() {
     ? { paidPeople: totals.paidSeats, signedUpPeople: totals.paidSeats + totals.reviewPeople + totals.unpaidPeople }
     : null;
   const funnel = funnelRows ? summarizeFunnel(funnelRows, funnelTruth) : null;
+  // The A/B table's one call waits for the plan or for sign-up to close.
+  const abTest = funnelRows ? summarizeAbTest(funnelRows, { closed: !elementalRegistrationOpen(now) }) : null;
   const items = pipeline.status === "ok" ? pipeline.items : null;
   const progress = items ? pipelineProgress(items) : null;
   const { start, end } = ELEMENTAL_TARGETS.event;
@@ -161,6 +166,7 @@ export default async function AdminHackathonElementalPage() {
       <SeatsSection totals={totals} pace={pace} line={line} today={today} />
       <AudienceSection summary={audience} />
       <FunnelSection summary={funnel} days={FUNNEL_DAYS} />
+      <AbTestSection summary={abTest} />
       <TasksSection state={tasks} today={today} />
       <PipelineSection state={pipeline} today={today} loadedAt={now.toISOString()} />
     </div>
