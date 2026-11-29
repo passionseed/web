@@ -191,6 +191,11 @@ const WEB_ALLOWLIST = [
   "shift_quest_away_answer(text,date,text,text)",
   "shift_quest_admin_away(text)",
   "shift_quest_admin_away_reveal(text,uuid)",
+  // 20261130100000_shift_quest_island_daily.
+  "shift_quest_island_open(text,text)",
+  "shift_quest_island_daily(text)",
+  "shift_quest_day_gift(text)",
+  "shift_quest_admin_island_opens(text,date,date)",
 ];
 
 /**
@@ -519,6 +524,12 @@ async function main(): Promise<void> {
       [NOBODY, "2026-11-01", null, null], "not_started"],
     ["admin_away", "select public.shift_quest_admin_away($1::text)", [NOBODY], "not_authorized"],
     ["admin_away_reveal", "select public.shift_quest_admin_away_reveal($1::text, $2::uuid)", [NOBODY, randomUUID()], "not_authorized"],
+    // 20261130100000_shift_quest_island_daily: an unknown caller is refused; the totals are admins'.
+    ["island_open", "select public.shift_quest_island_open($1::text, $2::text)", [NOBODY, null], "not_started"],
+    ["island_daily", "select public.shift_quest_island_daily($1::text)", [NOBODY], "not_started"],
+    ["day_gift", "select public.shift_quest_day_gift($1::text)", [NOBODY], "not_started"],
+    ["admin_island_opens", "select public.shift_quest_admin_island_opens($1::text, $2::date, $3::date)",
+      [NOBODY, null, null], "not_authorized"],
   ];
   check(allowCalls.length === WEB_ALLOWLIST.length, "every allowlisted function is called below");
   for (const [name, sql, args, expected] of allowCalls) {
