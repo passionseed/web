@@ -1408,6 +1408,15 @@ describe("the come-back DM and the return card (schema 23)", () => {
   const card = () => screen.queryByRole("dialog", { name: AWAY.card.title });
   /** The arrival's beat, on the fake clock. */
   const beat = () => act(() => jest.advanceTimersByTime(ARRIVAL_MS + 50));
+  /** The student's first action this visit: open the next step's quest, then come back to the island. */
+  const firstAction = () => {
+    fireEvent.click(cardButton());
+    fireEvent.click(screen.getByRole("button", { name: "close-detail" }));
+  };
+  /** Without a plot: open the menu, then close it. */
+  const firstActionUnclaimed = () => {
+    fireEvent.keyDown(openMenu(), { key: "Escape" });
+  };
 
   beforeEach(() => {
     jest.useFakeTimers();
@@ -1420,8 +1429,16 @@ describe("the come-back DM and the return card (schema 23)", () => {
     jest.useRealTimers();
   });
 
-  it("opens the card once on arrival, a beat after the island shows, and pauses the island under it", () => {
+  it("is never the first screen: it waits for the first action, opens a beat after the island is back, and pauses it", () => {
     render(<IslandApp page={page({ away: away() })} picture={null} />);
+    beat();
+    beat();
+    expect(card()).toBeNull();
+    fireEvent.click(cardButton());
+    beat();
+    // Never over the work.
+    expect(card()).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "close-detail" }));
     expect(card()).toBeNull();
     beat();
     expect(card()).not.toBeNull();
@@ -1430,6 +1447,7 @@ describe("the come-back DM and the return card (schema 23)", () => {
 
   it("counts closing it as a skip and never reopens it on this page", () => {
     render(<IslandApp page={page({ away: away() })} picture={null} />);
+    firstAction();
     beat();
     fireEvent.keyDown(card() as HTMLElement, { key: "Escape" });
     expect(answerAway).toHaveBeenCalledWith({ gapFrom: GAP, reason: null, line: null });
@@ -1443,6 +1461,7 @@ describe("the come-back DM and the return card (schema 23)", () => {
   it("waits for the story on a browser that has not seen it", () => {
     window.localStorage.removeItem(STORY_SEEN_KEY);
     render(<IslandApp page={page({ away: away() })} picture={null} />);
+    firstAction();
     beat();
     expect(card()).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "story-open" }));
@@ -1457,6 +1476,7 @@ describe("the come-back DM and the return card (schema 23)", () => {
     // The ticket's ?at=voyage sails across even on a browser that has crossed before.
     render(<IslandApp page={page({ away: away() })} picture={null} voyage />);
     expect(screen.getByTestId("voyage")).toBeInTheDocument();
+    firstAction();
     beat();
     expect(card()).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "voyage-done" }));
@@ -1464,15 +1484,16 @@ describe("the come-back DM and the return card (schema 23)", () => {
     expect(card()).not.toBeNull();
   });
 
-  it("never opens between the check-in tap and the work", () => {
+  it("never opens between the check-in tap and the work, only once the student is back on the island", () => {
     const fresh = page({ away: away() });
     fresh.island = { ...fresh.island, taps_today: 0 };
     render(<IslandApp page={fresh} picture={null} />);
     fireEvent.click(cardButton());
-    fireEvent.click(screen.getByRole("button", { name: "close-detail" }));
-    beat();
     beat();
     expect(card()).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "close-detail" }));
+    beat();
+    expect(card()).not.toBeNull();
   });
 
   it("never opens while the quest the student tapped เริ่มเลย on is still starting", async () => {
@@ -1497,6 +1518,7 @@ describe("the come-back DM and the return card (schema 23)", () => {
 
   it("closes an open card quietly when the refreshed page no longer asks (answered in another tab)", () => {
     const { rerender } = render(<IslandApp page={page({ away: away() })} picture={null} />);
+    firstAction();
     beat();
     expect(card()).not.toBeNull();
     rerender(<IslandApp page={page({ away: away({ askReturn: null }) })} picture={null} />);
@@ -1504,13 +1526,13 @@ describe("the come-back DM and the return card (schema 23)", () => {
     expect(answerAway).not.toHaveBeenCalled();
   });
 
-  it("never opens over a sheet the page opened with", () => {
+  it("never opens over a sheet the page opened with, only after it closes", () => {
     render(<IslandApp page={page({ away: away() })} picture={null} initialPanel="board" />);
     beat();
     expect(card()).toBeNull();
     fireEvent.keyDown(screen.getByRole("dialog", { name: "กระดานเควสต์" }), { key: "Escape" });
     beat();
-    expect(card()).toBeNull();
+    expect(card()).not.toBeNull();
   });
 
   it.each([
@@ -1519,12 +1541,14 @@ describe("the come-back DM and the return card (schema 23)", () => {
     ["the viewer is staff", { away: away(), me: { name: "พี่บิ๊ก", avatarUrl: null, staff: true } }],
   ])("stays shut when %s", (_label, over) => {
     render(<IslandApp page={page(over)} picture={null} />);
+    firstAction();
     beat();
     expect(card()).toBeNull();
   });
 
   it("opens the group help after stuck", async () => {
     render(<IslandApp page={page({ away: away() })} picture={null} />);
+    firstAction();
     beat();
     const sheet = card() as HTMLElement;
     fireEvent.click(within(sheet).getByRole("radio", { name: AWAY.card.reasons.stuck }));
@@ -1541,6 +1565,9 @@ describe("the come-back DM and the return card (schema 23)", () => {
     unclaimed.board = null;
     render(<IslandApp page={unclaimed} picture={null} />);
     beat();
+    expect(card()).toBeNull();
+    firstActionUnclaimed();
+    beat();
     const sheet = card() as HTMLElement;
     expect(viewport()).toHaveAttribute("data-paused", "true");
     fireEvent.click(within(sheet).getByRole("radio", { name: AWAY.card.reasons.stuck }));
@@ -1555,6 +1582,9 @@ describe("the come-back DM and the return card (schema 23)", () => {
     unclaimed.board = null;
     render(<IslandApp page={unclaimed} picture={null} />);
     beat();
+    expect(card()).toBeNull();
+    firstActionUnclaimed();
+    beat();
     const sheet = card() as HTMLElement;
     fireEvent.click(within(sheet).getByRole("radio", { name: AWAY.card.reasons.break }));
     fireEvent.click(within(sheet).getByRole("button", { name: AWAY.card.send }));
@@ -1565,6 +1595,7 @@ describe("the come-back DM and the return card (schema 23)", () => {
 
   it("points a break to ขอพัก on the claimed island", async () => {
     render(<IslandApp page={page({ away: away() })} picture={null} />);
+    firstAction();
     beat();
     const sheet = card() as HTMLElement;
     fireEvent.click(within(sheet).getByRole("radio", { name: AWAY.card.reasons.break }));

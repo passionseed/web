@@ -515,8 +515,8 @@ function IslandHome({
     staff: page.me.staff,
     voyageOpen: voyage.open,
     storyOpen,
-    // Anything opened or tapped first (the check-in included, and a quest the card's เริ่มเลย is
-    // still starting) passes the card for this page.
+    // Never the first screen: it waits for the first action (anything opened, or the check-in tap),
+    // and never opens over a sheet, the work, or a quest the card's เริ่มเลย is still starting.
     busy:
       quest.pending ||
       (panel != null && panel !== "return") ||
@@ -525,8 +525,8 @@ function IslandHome({
       proposing ||
       plot != null ||
       linking ||
-      peerOpen ||
-      tappedHere,
+      peerOpen,
+    acted: tappedHere,
     onOpen: () => setPanel("return"),
     decided: returnDecided,
   });
