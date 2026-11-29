@@ -1,5 +1,7 @@
+import { act } from "react";
 import { render } from "@testing-library/react";
-import { renderToStaticMarkup } from "react-dom/server";
+import { hydrateRoot } from "react-dom/client";
+import { renderToString } from "react-dom/server";
 
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 
@@ -37,8 +39,21 @@ describe("GlyphTitle", () => {
     }
   });
 
-  it("renders the same markup on the server every time (no hydration mismatch)", () => {
-    expect(renderToStaticMarkup(<GlyphTitle />)).toBe(renderToStaticMarkup(<GlyphTitle />));
+  it("hydrates the server markup without a mismatch", async () => {
+    const container = document.createElement("div");
+    container.innerHTML = renderToString(<GlyphTitle />);
+    document.body.appendChild(container);
+    const errors = jest.spyOn(console, "error").mockImplementation(() => {});
+    const recoverable: unknown[] = [];
+    let root: ReturnType<typeof hydrateRoot> | undefined;
+    await act(async () => {
+      root = hydrateRoot(container, <GlyphTitle />, { onRecoverableError: (e) => recoverable.push(e) });
+    });
+    expect(recoverable).toEqual([]);
+    expect(errors).not.toHaveBeenCalled();
+    act(() => root?.unmount());
+    errors.mockRestore();
+    container.remove();
   });
 
   it("passes className and style through, so the lift can be tuned", () => {

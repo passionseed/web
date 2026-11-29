@@ -21,7 +21,8 @@ export const GLYPH_FRAMES = 3;
  * state. Pure CSS (glyph-title.module.css), so it plays before hydration;
  * reduced motion shows the final state. Screen readers get the real word; the
  * visual is aria-hidden. The real letters keep their boxes, so nothing shifts.
- * Tune the glyphs' seat on the baseline with style={{ "--glyph-lift": "0.165em" }}.
+ * The default --glyph-lift (0.128em, glyph-title.module.css) is measured for
+ * line-height 0.92; at another line-height, tune it with style={{ "--glyph-lift": "…" }}.
  */
 export function GlyphTitle({ className, style }: { className?: string; style?: CSSProperties }) {
   return (

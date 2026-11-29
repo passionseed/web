@@ -384,7 +384,8 @@ function ElementChapterCard({ chapter, onOpenDetail }: { chapter: ElementChapter
       <div className="relative aspect-[16/10] w-full bg-black">
         <Image
           src={chapter.after}
-          alt={`${chapter.th}: ${chapter.subtitleTh}`}
+          // Decorative: the element's name and subtitle are the heading right under it.
+          alt=""
           fill
           loading="lazy"
           sizes="100vw"

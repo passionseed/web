@@ -4,6 +4,7 @@ import Link from "next/link";
 
 import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
 import { ELEMENTAL, prizeTotal } from "@/components/hackathon/poster/elemental/facts";
+import { ADULT_AGE } from "@/lib/hackathon/elemental/registration";
 
 import { deadlineLineTh } from "./countdown";
 import { elementalFaq } from "./elemental-faq";
@@ -31,7 +32,7 @@ function Tag({ children }: { children: React.ReactNode }) {
 /** What to have ready before pressing sign-up, each with a pixel bullet in an element colour. */
 const CHECKLIST: { text: string; color: string }[] = [
   { text: "ชื่อ ชั้น อายุ โรงเรียน อีเมล และเบอร์โทร", color: EL.toxicCyan },
-  { text: "ถ้าอายุต่ำกว่า 20 ปี: ชื่อและเบอร์ผู้ปกครอง", color: EL.burnt },
+  { text: `ถ้าอายุต่ำกว่า ${ADULT_AGE} ปี: ชื่อและเบอร์ผู้ปกครอง`, color: EL.burnt },
   { text: "มากับเพื่อน หรือมาคนเดียว", color: EL.smoke },
   {
     text: "ผู้ปกครองเป็นคนจ่าย? สมัครเสร็จแล้วส่งหน้าจ่ายเงินให้ผู้ปกครองได้ ไม่ต้องสมัครใหม่",
@@ -54,9 +55,14 @@ export function JoinSection({ joinHref, open, shareLive = false }: { joinHref: s
   const countdown = useRegistrationCountdown();
   const faq = elementalFaq();
 
+  // The last line of steps 01 and 02 is the form's own (join/steps.tsx team card and review screen),
+  // so nobody puts off signing up waiting for friends or for the money.
   const steps: [string, string][] = [
-    ["สมัครของตัวเอง", "สร้างทีม แล้วส่งลิงก์ให้เพื่อนสมัครเอง หรือมาคนเดียวก็ได้ เราหาทีมให้"],
-    ["สแกน QR พร้อมเพย์", `แต่ละคนจ่ายเอง คนละ ฿${ELEMENTAL.groupPriceBaht} (มาคนเดียว ฿${ELEMENTAL.priceBaht})`],
+    ["สมัครของตัวเอง", "สร้างทีม แล้วส่งลิงก์ให้เพื่อนสมัครเอง หรือมาคนเดียวก็ได้ เราหาทีมให้ เพื่อนยังไม่ต้องสมัครตอนนี้"],
+    [
+      "สแกน QR พร้อมเพย์",
+      `แต่ละคนจ่ายเอง คนละ ฿${ELEMENTAL.groupPriceBaht} (มาคนเดียว ฿${ELEMENTAL.priceBaht}) สมัครก่อน จ่ายทีหลังได้ ที่นั่งยืนยันเมื่อจ่ายแล้ว`,
+    ],
     ["อัปโหลดสลิป", "ระบบตรวจสลิปให้ทันที แล้วยืนยันที่นั่งบนหน้าเว็บ"],
   ];
 
@@ -84,7 +90,7 @@ export function JoinSection({ joinHref, open, shareLive = false }: { joinHref: s
               ฿{ELEMENTAL.groupPriceBaht}
             </p>
             <p className="mt-3 text-base leading-relaxed" style={{ fontFamily: BODY, color: EL.inkSoft }}>
-              ต่อคน เมื่อมากับเพื่อน {ELEMENTAL.teamMin}–{ELEMENTAL.maxGroupSize} คน แต่ละคนจ่ายเอง
+              ต่อคน ทีม {ELEMENTAL.teamMin}–{ELEMENTAL.teamMax} คน แต่ละคนจ่ายเอง
             </p>
           </div>
 
@@ -164,7 +170,8 @@ export function JoinSection({ joinHref, open, shareLive = false }: { joinHref: s
         <ol className="mt-14 grid gap-8 sm:grid-cols-3">
           {steps.map(([title, body], i) => (
             <li key={title} className={`border-t ${RULE} pt-5`}>
-              <p className="text-sm" style={{ fontFamily: EL_FONT.mono, color: EL.flame }}>
+              {/* Ember, not flame: flame on cream is under 3:1 (brand.ts). */}
+              <p className="text-sm" style={{ fontFamily: EL_FONT.mono, color: EL.ember }}>
                 0{i + 1}
               </p>
               <p className="mt-2 text-xl font-semibold" style={{ fontFamily: BODY }}>
@@ -207,6 +214,7 @@ export function JoinSection({ joinHref, open, shareLive = false }: { joinHref: s
               <Link
                 href={joinHref}
                 data-cta="price"
+                data-cta-solid
                 onClick={() => trackCtaClick("price")}
                 className={`inline-flex min-h-12 items-center justify-center gap-2 px-8 py-3 text-lg font-semibold transition-opacity hover:opacity-90 ${FOCUS_INK}`}
                 style={{ fontFamily: BODY, backgroundColor: EL.ink, color: EL.cream }}

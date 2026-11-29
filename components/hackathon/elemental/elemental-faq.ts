@@ -1,4 +1,5 @@
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
+import { ADULT_AGE } from "@/lib/hackathon/elemental/registration";
 
 import { thaiDayDate } from "./journey-steps";
 
@@ -42,6 +43,13 @@ export function workshopTimesTh(): string {
     .join(", ");
 }
 
+/** "ศ. 4 ธ.ค. 19:00": the opening on Discord, which every team joins. */
+export function openingTh(): string {
+  const open = ofKind("open")[0];
+  if (!open) throw new Error("elemental-faq: ELEMENTAL.schedule needs an opening");
+  return [thaiDayDate(open.date), open.time].filter(Boolean).join(" ");
+}
+
 /** "พฤ. 10 ธ.ค. 23:00": the final hand-in, the last deadline in the programme. */
 export function handInTh(): string {
   const handIn = ofKind("due").at(-1);
@@ -68,7 +76,7 @@ export function elementalFaq(): FaqItem[] {
     },
     {
       q: "ต้องว่างทุกวันไหม",
-      a: `มีเวิร์กช็อปสด ${workshops.length} ครั้ง (${workshopTimesTh()}) นอกนั้นทีมนัดทำงานกันเอง ส่งผลงานภายใน ${handInTh()}`,
+      a: `เปิดงาน ${openingTh()} ทาง Discord มีเวิร์กช็อปสด ${workshops.length} ครั้ง (${workshopTimesTh()}) นอกนั้นทีมนัดทำงานกันเอง ส่งผลงานภายใน ${handInTh()}`,
     },
     {
       q: "ต้องไปจุฬาฯ ไหม",
@@ -76,7 +84,7 @@ export function elementalFaq(): FaqItem[] {
     },
     {
       q: "ผู้ปกครองต้องทำอะไร",
-      a: "ถ้าอายุต่ำกว่า 20 ปี ต้องได้รับความยินยอมจากผู้ปกครอง เราขอชื่อและเบอร์ผู้ปกครองตอนสมัคร ผู้ปกครองจ่ายแทนได้ ไม่ต้องสมัครใหม่",
+      a: `ถ้าอายุต่ำกว่า ${ADULT_AGE} ปี ต้องได้รับความยินยอมจากผู้ปกครอง เราขอชื่อและเบอร์ผู้ปกครองตอนสมัคร ผู้ปกครองจ่ายแทนได้ ไม่ต้องสมัครใหม่`,
     },
   ];
 }

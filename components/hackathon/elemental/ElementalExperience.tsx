@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { motion, useTransform } from "framer-motion";
 
-import { BACKGROUND, EL, EL_FONT, EL_GROUND } from "@/components/hackathon/poster/elemental/brand";
+import { BACKGROUND, EL_FONT, EL_GROUND } from "@/components/hackathon/poster/elemental/brand";
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 
 import { BeginnerJourneySection } from "./BeginnerJourneySection";
@@ -28,9 +28,7 @@ import { useReducedMotionSafe } from "./use-reduced-motion";
 function ClosingPoster({ joinHref, open }: { joinHref: string; open: boolean }) {
   const sectionRef = useRef<HTMLElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
-  const linkRef = useRef<HTMLAnchorElement>(null);
   const reduceMotion = useReducedMotionSafe();
-  const [linkInView, setLinkInView] = useState(false);
   // The poster sits at the bottom of the page: load nothing until it's near.
   const [nearViewport, setNearViewport] = useState(false);
 
@@ -75,17 +73,6 @@ function ClosingPoster({ joinHref, open }: { joinHref: string; open: boolean }) 
     return () => observer.disconnect();
   }, [reduceMotion]);
 
-  useEffect(() => {
-    const node = linkRef.current;
-    if (!node) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => setLinkInView(entry.isIntersecting),
-      { threshold: 0.6 }
-    );
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, []);
-
   // The loop is 4:5 and the box is now 4:5 on every screen, so the 4:5 still matches it.
   const posterSrc = KEY_VISUAL_MEDIA.poster;
 
@@ -104,11 +91,15 @@ function ClosingPoster({ joinHref, open }: { joinHref: string; open: boolean }) 
       {/*
         Sized by width, never by height: at a fixed 82svh the 4:5 box was
         narrower than its height wanted on phones, and object-cover cut off
-        the "Elemental / Hackathon" title. Now the whole poster always shows.
+        the "Elemental / Hackathon" title. Now the title always shows.
+        The window stops at row 1240 of the poster's 1350: the loop and the
+        still have the old "5–7 ธ.ค." facts band baked into their bottom rows
+        (from 1244), which contradicts facts.ts. Re-render both, then go back
+        to aspect-[4/5] and max-w 82svh*0.8.
       */}
       <motion.div
         style={reduceMotion ? undefined : { scale: posterScale }}
-        className="w-full max-w-[calc(82svh*0.8)] will-change-transform"
+        className="aspect-[1080/1240] w-full max-w-[calc(82svh*1080/1240)] overflow-hidden will-change-transform"
       >
         <video
           ref={videoRef}
@@ -128,15 +119,23 @@ function ClosingPoster({ joinHref, open }: { joinHref: string; open: boolean }) 
       <div className="mt-8 flex flex-col items-center text-center">
         {open ? (
           <>
+            {/* The last decision point gets the hero's solid button, not a text link. */}
             <Link
-              ref={linkRef}
               href={joinHref}
               data-cta="closing"
+              data-cta-solid
               onClick={() => trackCtaClick("closing")}
-              className={`${styles.textLink} ${linkInView ? styles.textLinkInView : ""} text-[2rem] italic`}
-              style={{ fontFamily: EL_FONT.display, fontWeight: 300, color: EL.flameCore }}
+              className="inline-flex min-h-12 items-center justify-center bg-[var(--cta)] px-8 text-[17px] font-semibold transition-colors duration-150 [@media(hover:hover)]:hover:bg-[var(--cta-pressed)] active:bg-[var(--cta-pressed)]"
+              style={
+                {
+                  fontFamily: EL_FONT.body,
+                  color: EL_GROUND.actionInk,
+                  "--cta": EL_GROUND.action,
+                  "--cta-pressed": EL_GROUND.actionPressed,
+                } as CSSProperties
+              }
             >
-              สมัคร <Arrow />
+              สมัคร <Arrow weight="bold" className="ml-1.5" />
             </Link>
             <p className="mt-3 text-[15px]" style={{ fontFamily: EL_FONT.body, color: EL_GROUND.secondary }}>
               {deadlineLineTh()}
@@ -168,8 +167,10 @@ function ElementalExperienceInner({
   shareLive?: boolean;
 }) {
   const [pastHero, setPastHero] = useState(false);
+  const [factsUnderBar, setFactsUnderBar] = useState(false);
   const mainRef = useRef<HTMLElement>(null);
   const headerRef = useRef<HTMLElement>(null);
+  const factsRef = useRef<HTMLDivElement>(null);
 
   // Sticky sections read the top bar's height from --el-header-h, so they pin under it.
   useEffect(() => {
@@ -184,7 +185,14 @@ function ElementalExperienceInner({
   }, []);
 
   useEffect(() => {
-    const onScroll = () => setPastHero(window.scrollY > window.innerHeight * 0.95);
+    const onScroll = () => {
+      setPastHero(window.scrollY > window.innerHeight * 0.95);
+      // The top bar turns solid as soon as the dark fact strip reaches it, so its ink logo
+      // and link never sit on the near-black strip. The sticky bar still waits for pastHero.
+      const facts = factsRef.current;
+      const header = headerRef.current;
+      setFactsUnderBar(!!facts && !!header && facts.getBoundingClientRect().top <= header.offsetHeight);
+    };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
@@ -205,24 +213,24 @@ function ElementalExperienceInner({
       {/* Minimal Header: ink on sky over hero, solid black + cream once past */}
       <ElementalTopBar
         ref={headerRef}
-        tone={pastHero ? "ground" : "sky"}
+        tone={pastHero || factsUnderBar ? "ground" : "sky"}
         position="fixed"
         homeHref="#top"
         homeLabel={`${ELEMENTAL.series}: กลับขึ้นด้านบน`}
         right={
-          <Link
-            href={boardHref}
-            className={`${styles.textLink} hidden text-[15px] sm:inline-block`}
-            style={{ fontFamily: EL_FONT.display, fontWeight: 300 }}
-          >
-            บอร์ดโจทย์
-          </Link>
+          // Desktop only. The wrapper carries the display toggle: .textLink sets display and
+          // loads after Tailwind, so `hidden` on the link itself loses.
+          <span className="hidden sm:inline-block">
+            <Link href={boardHref} className={`${styles.textLink} text-[15px]`} style={{ fontFamily: EL_FONT.display, fontWeight: 300 }}>
+              บอร์ดโจทย์
+            </Link>
+          </span>
         }
         join={{ href: joinHref, open }}
       />
 
       {/* ACT 1: THE VALLEY (STICKY PARALLAX HERO) */}
-      <ElementalHero joinHref={joinHref} open={open} />
+      <ElementalHero joinHref={joinHref} open={open} factsRef={factsRef} />
 
       {/* What a student does, in six steps, with the help for each (Big, 2026-11-26: students didn't know what to do). */}
       <JourneySteps boardHref={boardHref} joinHref={open ? joinHref : undefined} />

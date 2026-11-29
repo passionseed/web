@@ -13,14 +13,15 @@ import { trackCtaClick } from "./track";
 
 /**
  * The fixed sign-up bar on phones (below 640px), once the hero is behind
- * the reader. It steps aside whenever another sign-up button is already half
- * on screen, so there are never two buttons at once, and while an element's
- * panel (#element-water) is open. The top bar's link is left out of that
- * check because the top bar is always on screen.
+ * the reader. It steps aside whenever another solid sign-up button is already
+ * half on screen, so there are never two buttons at once, and while an
+ * element's panel (#element-water) is open. Text links (the top bar, the
+ * teaser) don't count: the bar stays up beside them, since it is the
+ * stronger button.
  */
 
-/** Every other sign-up button on the page. */
-const OTHER_CTAS = '[data-cta]:not([data-cta="sticky"]):not([data-cta="topbar"])';
+/** Every other solid sign-up button on the page (hero, steps, price, closing, the sheet's). */
+const OTHER_CTAS = "[data-cta-solid]";
 const SHEET_HASH = "#element-";
 
 /** An element's panel is open: its hash is set, or a dialog is open. */
@@ -147,10 +148,13 @@ export function TopBarJoinLink({ href, open }: { href: string; open: boolean }) 
       href={href}
       data-cta="topbar"
       onClick={() => trackCtaClick("topbar")}
-      className={`${styles.textLink} text-[15px] italic`}
+      // A 44px tap target; the underline stays on the inner span, under the text.
+      className="-mr-2 inline-flex min-h-11 items-center px-2 text-[15px] italic"
       style={{ fontFamily: EL_FONT.display, fontWeight: 300 }}
     >
-      สมัคร <Arrow />
+      <span className={styles.textLink}>
+        สมัคร <Arrow />
+      </span>
     </Link>
   );
 }

@@ -92,6 +92,8 @@ export function FunnelSection({ summary, days }: { summary: FunnelSummary | null
               empty="Not sent to a parent yet"
             />
             <MiniList title="Opened sign-up from" rows={summary.sources.map((s) => [s.source, s.people])} empty="No sign-ups opened yet" />
+            {/* Which landing button sent them (cta_click): hero, sticky, steps, teaser, price, closing, topbar, sheet_<element>. */}
+            <MiniList title="Sign-up button tapped" rows={summary.ctaClicks.map((c) => [c.cta, c.people])} empty="No sign-up taps yet" limit={8} />
           </div>
         </div>
       )}

@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { ArrowUpRight, ChevronDown } from "lucide-react";
 
-import { EL_FONT } from "@/components/hackathon/poster/elemental/brand";
+import { EL_FONT, EL_GROUND } from "@/components/hackathon/poster/elemental/brand";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 
 import { ANY_PROBLEM_NOTE, type CaseImage, type ElementCase, type ElementDetail } from "./challenges";
@@ -12,6 +12,7 @@ import { trackCtaClick } from "./track";
 import { buildLearnPrompt, ELEMENT_KEYWORDS } from "./learn";
 import { LearnDeeper } from "./LearnDeeper";
 import { elementLabel, type ElementChapter } from "./media";
+import { Arrow } from "./share/Arrow";
 
 const BODY_FONT = "var(--font-bai-jamjuree), sans-serif";
 /** A case shows at most this many numbers up front; the rest of the story folds away. */
@@ -199,7 +200,7 @@ export function ElementDetailSheet({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="right"
-        className="w-full overflow-y-auto border-l border-[#f3efe6]/15 bg-[#0c0d0c] p-0 text-[#faf8f4] sm:max-w-xl [&>button]:right-5 [&>button]:top-5 [&>button]:z-10 [&>button]:rounded-full [&>button]:bg-black/50 [&>button]:p-1.5 [&>button]:text-[#faf8f4] [&>button]:opacity-90 [&>button]:ring-offset-0 [&>button]:focus:ring-[#f3efe6]/40"
+        className="w-full overflow-y-auto border-l border-[#f3efe6]/15 bg-[#0c0d0c] p-0 text-[#faf8f4] sm:max-w-xl [&>button]:right-5 [&>button]:top-5 [&>button]:z-10 [&>button]:rounded-none [&>button]:bg-black/50 [&>button]:p-1.5 [&>button]:text-[#faf8f4] [&>button]:opacity-90 [&>button]:ring-offset-0 [&>button]:focus:ring-[#f3efe6]/40"
       >
         {/* The chapter's own wrecked-place still: the page's art, so it needs no outside license. */}
         <CasePhoto
@@ -289,16 +290,21 @@ export function ElementDetailSheet({
 
         {/* Always in reach: the sign-up stays pinned to the bottom of the panel. */}
         {registrationOpen ? (
-          <div className="sticky bottom-0 bg-gradient-to-t from-[#0c0d0c] via-[#0c0d0c]/95 to-transparent px-6 pb-5 pt-10 sm:px-10">
+          <div
+            className="sticky bottom-0 px-6 pb-5 pt-4 sm:px-10"
+            style={{ backgroundColor: EL_GROUND.bar, borderTop: `1px solid ${EL_GROUND.rule}` }}
+          >
+            {/* Square, in the landing's action colours, like every other sign-up button. */}
             <a
               href={joinHref}
               data-cta={`sheet_${chapter.key}`}
+              data-cta-solid
               onClick={() => trackCtaClick(`sheet_${chapter.key}`)}
-              className="flex w-full items-center justify-center gap-2 rounded-full px-5 py-3.5 text-base text-[#0c0d0c] transition-opacity hover:opacity-90"
-              style={{ fontFamily: BODY_FONT, backgroundColor: chapter.color }}
+              className="flex min-h-12 w-full items-center justify-center px-5 text-base font-semibold transition-opacity hover:opacity-90"
+              style={{ fontFamily: BODY_FONT, backgroundColor: EL_GROUND.action, color: EL_GROUND.actionInk }}
             >
               สมัครเข้าร่วม
-              <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
+              <Arrow weight="bold" className="ml-1.5" />
             </a>
           </div>
         ) : null}

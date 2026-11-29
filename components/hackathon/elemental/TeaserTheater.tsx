@@ -29,8 +29,8 @@ function SoundToggle() {
     <button
       type="button"
       onClick={toggleSound}
-      aria-pressed={soundOn}
-      aria-label={soundOn ? "ปิดเสียงวิดีโอ" : "เปิดเสียงวิดีโอ"}
+      // The visible label is the name (no aria-label), and it is "pressed" only when sound really plays.
+      aria-pressed={soundOn && audioUnlocked}
       className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center border bg-transparent px-3 text-[14px] transition-opacity hover:opacity-100"
       style={{ fontFamily: EL_FONT.body, color: EL_GROUND.secondary, borderColor: EL_GROUND.rule }}
     >
@@ -219,10 +219,12 @@ export function TeaserScreening({ joinHref, open }: { joinHref: string; open: bo
                 href={joinHref}
                 data-cta="teaser"
                 onClick={() => trackCtaClick("teaser")}
-                className={`${styles.textLink} text-2xl italic`}
+                className="inline-flex min-h-11 items-center text-2xl italic"
                 style={{ fontFamily: EL_FONT.display, fontWeight: 300, color: EL.flameCore }}
               >
-                สมัคร <Arrow />
+                <span className={styles.textLink}>
+                  สมัคร <Arrow />
+                </span>
               </Link>
             ) : (
               <span />

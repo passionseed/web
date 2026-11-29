@@ -6,6 +6,7 @@ import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
 import { PixelIcon, type PixelIconName } from "@/components/hackathon/poster/elemental/pixel-art";
 
 import { PixelPassHeading } from "./PixelPassHeading";
+import { Arrow } from "./share/Arrow";
 import { journeySteps, type JourneyStep, type StepIcon } from "./journey-steps";
 import { trackCtaClick } from "./track";
 
@@ -26,7 +27,7 @@ const ICONS: Record<StepIcon, PixelIconName> = {
 export const BEGINNER_LINE_TH = "มือใหม่ก็ทำได้ มีตัวช่วยทุกขั้นตอน";
 
 /** Under the promise: what a beginner can build, so "I can't code" is never the reason not to sign up. */
-export const NO_CODING_LINE_TH = "ทำเป็นอะไรก็ได้ AI, no-code, LINE bot หรือกระดาษแผ่นเดียว เขียนโค้ดไม่เป็นก็แข่งได้";
+export const NO_CODING_LINE_TH = "ทำเป็นอะไรก็ได้: AI, no-code, LINE bot หรือกระดาษแผ่นเดียว เขียนโค้ดไม่เป็นก็แข่งได้";
 
 type Links = { boardHref?: string; joinHref?: string };
 
@@ -90,6 +91,7 @@ function StepCard({ step, index, href }: { step: JourneyStep; index: number; hre
         <Link
           href={href}
           data-cta={isJoin ? "steps" : undefined}
+          data-cta-solid={isJoin ? "" : undefined}
           onClick={isJoin ? () => trackCtaClick("steps") : undefined}
           className={`${box} group transition-[background-color,transform] duration-150 hover:bg-[#161715] active:scale-[0.985]`}
         >
@@ -192,7 +194,7 @@ export function JourneyStepsCompact({ joinHref, stepsHref }: { joinHref?: string
         <span aria-hidden="true" className="shrink-0">
           <PixelIcon name="workshop" size={18} color={EL.flameCore} />
         </span>
-        {BEGINNER_LINE_TH} →
+        {BEGINNER_LINE_TH} <Arrow />
       </Link>
     </div>
   );

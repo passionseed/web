@@ -15,8 +15,12 @@
  */
 
 .root {
-  /* 0.215em on the poster (line-height 1.02) minus (1.02 - 0.92) / 2 for the hero's 0.92. */
-  --glyph-lift: 0.165em;
+  /*
+   * Measured, not derived: at the hero's line-height 0.92 this puts the glyph
+   * feet on the Trirong baseline at 390 and 1440 wide. (The derived 0.165em,
+   * the poster's 0.215em minus the line-height delta, left them 0.038em high.)
+   */
+  --glyph-lift: 0.128em;
   --frame: 70ms;
   /* The glyph letters are inline-blocks; keep the word on one line. */
   white-space: nowrap;

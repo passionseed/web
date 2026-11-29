@@ -95,7 +95,8 @@ describe("PixelPassHeading", () => {
 });
 
 describe("PixelPassIcons", () => {
-  it("draws all five icons whole on the server render and arms them after mount", () => {
+  it("draws all five icons whole on the server render and arms them after mount when below the fold", () => {
+    jest.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ top: window.innerHeight + 200 } as DOMRect);
     const { container } = render(<PixelPassIcons />);
     const root = container.firstElementChild as HTMLElement;
     expect(root.getAttribute("aria-hidden")).toBe("true");
@@ -103,6 +104,13 @@ describe("PixelPassIcons", () => {
     expect(root.hasAttribute("data-armed")).toBe(true);
     act(() => intersectCallbacks[0].cb([{ isIntersecting: true }]));
     expect(root.hasAttribute("data-run")).toBe(true);
+  });
+
+  it("stays whole and unarmed when already on screen at mount (no blink off and back in)", () => {
+    jest.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ top: 100 } as DOMRect);
+    const { container } = render(<PixelPassIcons />);
+    expect((container.firstElementChild as HTMLElement).hasAttribute("data-armed")).toBe(false);
+    expect(intersectCallbacks).toHaveLength(0);
   });
 
   it("stays whole and unarmed for reduced motion", () => {

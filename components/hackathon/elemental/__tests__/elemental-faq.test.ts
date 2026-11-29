@@ -1,6 +1,8 @@
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 
-import { demoDayTh, elementalFaq, handInTh, workshopSlots, workshopTimesTh } from "../elemental-faq";
+import { ADULT_AGE } from "@/lib/hackathon/elemental/registration";
+
+import { demoDayTh, elementalFaq, handInTh, openingTh, workshopSlots, workshopTimesTh } from "../elemental-faq";
 import { thaiDayDate } from "../journey-steps";
 
 describe("elementalFaq", () => {
@@ -40,6 +42,19 @@ describe("elementalFaq", () => {
     const busy = faq.find((f) => f.q === "ต้องว่างทุกวันไหม");
     expect(busy?.a).toContain(`มีเวิร์กช็อปสด ${workshops.length} ครั้ง (${workshopTimesTh()})`);
     expect(busy?.a).toContain(`ส่งผลงานภายใน ${handInTh()}`);
+  });
+
+  it("starts the time answer with the opening night from the schedule", () => {
+    const open = ELEMENTAL.schedule.find((s) => s.kind === "open")!;
+    expect(openingTh()).toBe(`${thaiDayDate(open.date)} ${open.time}`);
+    expect(openingTh()).toBe("ศ. 4 ธ.ค. 19:00");
+    const busy = faq.find((f) => f.q === "ต้องว่างทุกวันไหม");
+    expect(busy?.a.startsWith(`เปิดงาน ${openingTh()} ทาง Discord`)).toBe(true);
+  });
+
+  it("takes the guardian age from the sign-up form's rule", () => {
+    const parent = faq.find((f) => f.q === "ผู้ปกครองต้องทำอะไร");
+    expect(parent?.a).toContain(`ต่ำกว่า ${ADULT_AGE} ปี`);
   });
 
   it("takes the hand-in from the last deadline in the schedule", () => {

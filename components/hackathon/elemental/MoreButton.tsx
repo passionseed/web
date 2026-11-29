@@ -6,6 +6,7 @@ import { ELEMENT_DETAILS } from "./challenges";
 import { elementLabel, type ElementChapter, type ElementKey } from "./media";
 import styles from "./more-button.module.css";
 import { blockThresholds, seedFromKey } from "./scrub-dissolve";
+import { Arrow } from "./share/Arrow";
 
 /**
  * Every button starts in the page's own quiet line colour and gets poisoned
@@ -101,8 +102,8 @@ export function MoreButton({ chapter, onOpen }: { chapter: ElementChapter; onOpe
       <span className={`${styles.label} text-[17px] leading-snug`}>{hook}</span>
       <span className="mt-1 inline-flex items-center gap-2 text-[14px] text-[#e6e1d7]">
         <span className={styles.label}>ดูโจทย์</span>
-        <span aria-hidden="true" className={styles.arrow}>
-          →
+        <span aria-hidden="true" className={`${styles.arrow} inline-flex`}>
+          <Arrow />
         </span>
       </span>
     </button>

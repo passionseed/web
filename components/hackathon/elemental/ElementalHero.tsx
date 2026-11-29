@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { motion, useTransform } from "framer-motion";
@@ -17,7 +17,16 @@ import { useRegistrationCountdown } from "./use-countdown";
 import { useSectionScroll } from "./use-section-scroll";
 import { useReducedMotionSafe } from "./use-reduced-motion";
 
-export function ElementalHero({ joinHref, open }: { joinHref: string; open: boolean }) {
+export function ElementalHero({
+  joinHref,
+  open,
+  factsRef,
+}: {
+  joinHref: string;
+  open: boolean;
+  /** The fact strip, so the top bar can turn solid when the strip scrolls under it. */
+  factsRef?: Ref<HTMLDivElement>;
+}) {
   const runwayRef = useRef<HTMLElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const reduceMotion = useReducedMotionSafe();
@@ -44,6 +53,19 @@ export function ElementalHero({ joinHref, open }: { joinHref: string; open: bool
     }, 600);
     return () => window.clearTimeout(timer);
   }, [reduceMotion]);
+
+  // Once it has started, the loop plays only while the hero is on screen, not for the rest of the page.
+  useEffect(() => {
+    const section = runwayRef.current;
+    const video = videoRef.current;
+    if (reduceMotion || !corrupted || !section || !video) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) video.play().catch(() => {});
+      else video.pause();
+    });
+    observer.observe(section);
+    return () => observer.disconnect();
+  }, [reduceMotion, corrupted]);
 
   const handleVideoKeyDown = (e: React.KeyboardEvent<HTMLVideoElement>) => {
     if (e.key === " " || e.key.toLowerCase() === "k") {
@@ -83,7 +105,8 @@ export function ElementalHero({ joinHref, open }: { joinHref: string; open: bool
               muted
               loop
               playsInline
-              preload="auto"
+              // Nothing downloads before the 600ms beat, or on the server render a reduced-motion reader gets.
+              preload={corrupted ? "auto" : "none"}
               tabIndex={0}
               aria-label="ภาพเคลื่อนไหวหุบเขา Elemental Hackathon กด Space หรือ K เพื่อหยุดหรือเล่น"
               onKeyDown={handleVideoKeyDown}
@@ -111,11 +134,8 @@ export function ElementalHero({ joinHref, open }: { joinHref: string; open: bool
                 } as CSSProperties
               }
             >
-              {/*
-                Where the glyph letters' feet sit at this line-height (see GlyphLetter).
-                0.128em puts them on the Trirong baseline, measured at 390 and 1440.
-              */}
-              <GlyphTitle style={{ "--glyph-lift": "0.128em" } as CSSProperties} />
+              {/* GlyphTitle's default lift is measured for this line-height (0.92). */}
+              <GlyphTitle />
             </span>
             <span
               className="block italic tracking-tight"
@@ -128,13 +148,16 @@ export function ElementalHero({ joinHref, open }: { joinHref: string; open: bool
           <HeroIntro />
         </motion.div>
 
-        <div className="relative z-10 w-full">
+        <div ref={factsRef} className="relative z-10 w-full">
           <HeroFacts joinHref={joinHref} open={open} />
         </div>
       </div>
     </section>
   );
 }
+
+/** EL.cream at 92%: solid enough that the moving pixel smoke doesn't read through the Thai marks. */
+const SCRIM = "rgba(243,239,230,0.92)";
 
 /**
  * What it is, in the reader's language, right under the title: the poster's
@@ -143,7 +166,7 @@ export function ElementalHero({ joinHref, open }: { joinHref: string; open: bool
  */
 function HeroIntro() {
   return (
-    <div className="mt-5 max-w-xl px-4 py-3 sm:mt-7 sm:px-5 sm:py-4" style={{ backgroundColor: EL.creamSoft, color: EL.ink }}>
+    <div className="mt-5 max-w-xl px-4 py-3 sm:mt-7 sm:px-5 sm:py-4" style={{ backgroundColor: SCRIM, color: EL.ink }}>
       <p className="text-[20px] sm:text-[22px]" style={{ fontFamily: EL_FONT.display, fontWeight: 300, lineHeight: 1.3 }}>
         {ELEMENTAL.taglineTh.map((half, i) => (
           <span key={half} className="inline-block">
@@ -170,7 +193,7 @@ function FactTag({ children }: { children: string }) {
   );
 }
 
-function Fact({ tag, value, sub, className }: { tag: string; value: ReactNode; sub: string; className: string }) {
+function Fact({ tag, value, sub, className }: { tag: string; value: ReactNode; sub: ReactNode; className: string }) {
   return (
     <div className={`px-5 py-3.5 sm:px-8 sm:py-5 ${className}`}>
       <FactTag>{tag}</FactTag>
@@ -181,6 +204,21 @@ function Fact({ tag, value, sub, className }: { tag: string; value: ReactNode; s
         {sub}
       </p>
     </div>
+  );
+}
+
+/**
+ * "ออนไลน์ + Demo Day ที่จุฬาฯ" with its last part kept on one line, so a
+ * narrow column never leaves "จุฬาฯ" alone on the next line.
+ */
+function KeepLastTogether({ text }: { text: string }) {
+  const cut = text.lastIndexOf(" + ");
+  if (cut < 0) return <span className="whitespace-nowrap">{text}</span>;
+  return (
+    <>
+      {text.slice(0, cut + 3)}
+      <span className="whitespace-nowrap">{text.slice(cut + 3)}</span>
+    </>
   );
 }
 
@@ -197,7 +235,7 @@ function HeroFacts({ joinHref, open }: { joinHref: string; open: boolean }) {
         <Fact
           tag="วันแข่ง"
           value={thaiDayRange()}
-          sub={ELEMENTAL.formatShortTh}
+          sub={<KeepLastTogether text={ELEMENTAL.formatShortTh} />}
           className="border-b border-r border-[color:var(--hero-rule)] md:border-b-0"
         />
         <Fact
@@ -209,7 +247,11 @@ function HeroFacts({ joinHref, open }: { joinHref: string; open: boolean }) {
         <Fact
           tag="ค่าสมัคร"
           value={`฿${ELEMENTAL.groupPriceBaht} / คน`}
-          sub={`มากับเพื่อน · คนเดียว ฿${ELEMENTAL.priceBaht}`}
+          sub={
+            <>
+              มากับเพื่อน · <span className="whitespace-nowrap">คนเดียว ฿{ELEMENTAL.priceBaht}</span>
+            </>
+          }
           className="border-r border-[color:var(--hero-rule)]"
         />
         <Fact tag="รางวัลรวม" value={`${prizeTotal()} บาท`} sub="มือใหม่แข่งได้ มีเวิร์กช็อปและพี่เลี้ยง" className="" />
@@ -249,6 +291,7 @@ function HeroDeadline({ joinHref, open }: { joinHref: string; open: boolean }) {
       <Link
         href={joinHref}
         data-cta="hero"
+        data-cta-solid
         onClick={() => trackCtaClick("hero")}
         className="inline-flex min-h-12 shrink-0 items-center justify-center bg-[var(--hero-cta)] px-6 text-[17px] font-semibold transition-colors duration-150 [@media(hover:hover)]:hover:bg-[var(--hero-cta-pressed)] active:bg-[var(--hero-cta-pressed)]"
         style={

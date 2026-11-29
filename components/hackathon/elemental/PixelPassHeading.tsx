@@ -152,6 +152,9 @@ export function PixelPassIcons({ size = 18, gap = 10, className }: { size?: 9 | 
   useEffect(() => {
     const node = ref.current;
     if (!node || prefersReducedMotion() || typeof IntersectionObserver === "undefined") return;
+    // Already on screen at mount (an #elements link, a restored scroll): leave the icons whole
+    // rather than blink them off and back in.
+    if (node.getBoundingClientRect().top < window.innerHeight) return;
     setArmed(true);
     const observer = new IntersectionObserver(
       (entries) => {
