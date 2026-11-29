@@ -1,23 +1,11 @@
-'use client';
+import { redirect } from "next/navigation";
 
-import { useEffect } from 'react';
-
-export default function DiscordRedirect() {
-  useEffect(() => {
-    window.location.href = 'https://discord.gg/t3tgYRhzj';
-  }, []);
-
-  return (
-    <div style={{
-      minHeight: '100vh',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: '#03050a',
-      color: '#91C4E3',
-      fontFamily: 'system-ui, sans-serif'
-    }}>
-      <p>Redirecting to Discord...</p>
-    </div>
-  );
+/**
+ * Old short link from the 2026 healthcare hackathon. Its Discord invite
+ * expired, and the current event's invite is shown only on a paid
+ * participant's own sign-up page (lib/hackathon/elemental/community-links.ts),
+ * so this sends visitors to the current hackathon instead of a dead invite.
+ */
+export default function HackathonDiscordRedirect() {
+  redirect("/hackathon/elemental");
 }
