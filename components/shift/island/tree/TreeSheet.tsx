@@ -2,6 +2,7 @@
 
 import { useId, useState, type ReactNode } from "react";
 
+import type { PlotPiece } from "@/lib/shift-island/builds";
 import { openGifts } from "@/lib/shift-island/tree-style";
 import type { MyTree } from "@/lib/supabase/shift-quests/types";
 
@@ -32,6 +33,10 @@ interface TreeSheetProps {
   roots?: ReactNode;
   /** ชวนเพื่อน (InviteFriends): the team's own place, so a teammate can be invited where the team lives. */
   invite?: ReactNode;
+  /** The pieces built around the tree (20261130110000), drawn in the close-up. */
+  pieces?: readonly PlotPiece[];
+  /** สร้างบนแปลง (build/BuildEntry): under the close-up, the way in to building. */
+  build?: ReactNode;
 }
 
 /**
@@ -40,7 +45,7 @@ interface TreeSheetProps {
  * wardrobe. A pick or a new look shows at once from the action's answer; a
  * newer tree from the page (after a refresh) replaces it.
  */
-export function TreeSheet({ open, onClose, tree: given, onBoard, projectId = null, today = null, roots = null, invite = null }: TreeSheetProps) {
+export function TreeSheet({ open, onClose, tree: given, onBoard, projectId = null, today = null, roots = null, invite = null, pieces, build = null }: TreeSheetProps) {
   const giftHeadingId = useId();
   const [tree, setTree] = useState(given);
   const [last, setLast] = useState(given);
@@ -104,6 +109,7 @@ export function TreeSheet({ open, onClose, tree: given, onBoard, projectId = nul
               input={closeup}
               scale={2}
               grow
+              pieces={pieces}
               label={planted ? `${stageLine} ${TREE.closeup.roots(closeup.roots.count)}` : stageLine}
             />
           </div>
@@ -112,6 +118,8 @@ export function TreeSheet({ open, onClose, tree: given, onBoard, projectId = nul
             {planted ? <p className={styles.roots}>{TREE.closeup.roots(closeup.roots.count)}</p> : null}
           </figcaption>
         </figure>
+
+        {build}
 
         {roots}
 

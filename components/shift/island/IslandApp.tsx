@@ -47,6 +47,7 @@ import { plazaProps } from "./plazaProps";
 import { NextStepCard } from "./NextStepCard";
 import { nextStep, type NextStep } from "./nextStep";
 import { NoProject } from "./NoProject";
+import { BuildEntry } from "./build/BuildEntry";
 import { InviteFriends } from "./InviteFriends";
 import { PlotSheet } from "./PlotSheet";
 import { ProposeSheet } from "./ProposeSheet";
@@ -825,6 +826,8 @@ function IslandHome({
           projectId={page.photos === true ? (project?.id ?? null) : null}
           roots={<RootsLine instanceId={dayQuest?.instanceId ?? null} />}
           invite={project && !page.me.staff ? <InviteFriends key={project.id} projectId={project.id} /> : null}
+          pieces={page.builds?.pieces}
+          build={<BuildEntry builds={page.builds} tree={tree} />}
         />
       ) : null}
       {/* From the chip: the one door to everything that is not the next step. */}

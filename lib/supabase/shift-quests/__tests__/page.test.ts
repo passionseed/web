@@ -168,6 +168,8 @@ describe("getIslandPage", () => {
       ["shift_quest_deepfire", [ACTOR]],
       // The away state (schema 23): read straight away too; unanswered here, so none.
       ["shift_quest_away_state", [ACTOR]],
+      // Builds (20261130110000): read straight away too; unanswered here, so none.
+      ["shift_quest_builds", [ACTOR]],
       // Tree styles (schema 13): the same unanswered version read, retried by each optional reader.
       ["shift_quest_schema_version", []],
       // Photos (schema 14): asked once more; unanswered, so no photos.
@@ -185,6 +187,7 @@ describe("getIslandPage", () => {
     expect(page.campfire).toEqual({ count: 2, joinUrl: JOIN_URL });
     expect(page.deepfire).toBeNull();
     expect(page.away).toBeNull();
+    expect(page.builds).toBeNull();
     expect(page.cohortWeek).toBe(false);
     expect(page.suggestUrl).toBe(SUGGEST_URL);
     expect(page.character).toEqual(CHARACTER);
@@ -461,6 +464,59 @@ describe("getIslandPage", () => {
       expect(page.away).toBeNull();
       expect(page.board).toEqual(board);
       expect(page.campfire).toEqual({ count: 2, joinUrl: JOIN_URL });
+    });
+  });
+
+  describe("builds (pieces on the plots)", () => {
+    const board = { project: { id: "p1", route: "software", stage: 1, milestones_done: [] }, main: [], side: [], proposed: [], help_open: [] };
+    const twoPlots = {
+      ...map,
+      plots: [
+        ...map.plots,
+        { slot: 7, stage: 0, visitor: false, key: false, helper: false, lantern: false, name: null, mine: false, plain: true },
+      ],
+    };
+    const withProject = {
+      shift_quest_island: { project, milestones: [], taps_today: 0, resting: false, season: null },
+      shift_quest_island_map: twoPlots,
+      shift_quest_board: board,
+      shift_quest_canvas_get: null,
+      shift_quest_campfire: FIRE,
+    };
+    const STATE = {
+      open: true,
+      project: true,
+      spots: 6,
+      earned: 3,
+      placed: 1,
+      pieces: [{ piece: "flowers", level: 1, spot: 1 }],
+      undo: { piece: "flowers", level: 1 },
+      // A plain plot never draws pieces, even if a read ever sent some.
+      island: [
+        { slot: 4, pieces: [{ piece: "flowers", level: 1, spot: 1 }] },
+        { slot: 7, pieces: [{ piece: "hut", level: 2, spot: 1 }] },
+      ],
+    };
+
+    it("carries the counts and merges each shown plot's pieces into the map, never on a plain plot", async () => {
+      respond({ ...withProject, shift_quest_builds: STATE });
+      const page = await getIslandPage(viewer);
+      expect(call).toHaveBeenCalledWith("shift_quest_builds", ACTOR);
+      expect(page.builds).toMatchObject({ open: true, project: true, earned: 3, placed: 1, undo: { piece: "flowers", level: 1 } });
+      expect(page.map.plots.find((p) => p.slot === 4)?.builds).toEqual([{ piece: "flowers", level: 1, spot: 1 }]);
+      expect(page.map.plots.find((p) => p.slot === 7)?.builds).toBeUndefined();
+    });
+
+    it.each([
+      ["the function missing (before the migration)", new QuestDbError("shift_quest_builds", "42883")],
+      ["a refusal", new QuestError("not_started")],
+      ["malformed data", "not an object"],
+    ])("is null on %s, and the rest of the page still loads", async (_label, failure) => {
+      respond({ ...withProject, shift_quest_builds: failure });
+      const page = await getIslandPage(viewer);
+      expect(page.builds).toBeNull();
+      expect(page.map.plots.every((p) => p.builds === undefined)).toBe(true);
+      expect(page.board).toEqual(board);
     });
   });
 

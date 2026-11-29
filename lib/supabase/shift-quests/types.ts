@@ -7,6 +7,7 @@
  */
 import type { Session } from "@/bot/src/quests/api";
 import type { CanvasLinkState } from "@/lib/shift-island/quest-canvas";
+import type { BuildState, PlotPiece } from "@/lib/shift-island/builds";
 import type { TreeStyle } from "@/lib/shift-island/tree-style";
 
 import type { AwayState, CharacterStats, IslandConsent, IslandNews } from "./playerTypes";
@@ -133,6 +134,8 @@ export interface IslandMapPlot {
   style?: TreeStyle;
   /** A seed is planted (stage 0 draws a planted seed instead of bare soil). */
   seeded?: boolean;
+  /** The pieces built around the tree (shift_quest_builds, merged by slot). Only where the viewer may see the tree; never on a plain plot. */
+  builds?: PlotPiece[];
 }
 
 /** shift_quest_tree_get(actor): the caller's team tree (schema 13). */
@@ -363,6 +366,8 @@ export interface IslandPageData {
    * older database or a failed read; no strip, no settings line, no card.
    */
   away?: AwayState | null;
+  /** Build on your plot (20261130110000): earned pieces and the plot's pieces. Null before it, on failure: no build button. */
+  builds?: BuildState | null;
 }
 
 /**
