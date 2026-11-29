@@ -30,6 +30,13 @@ export function missingFunction(error: unknown): boolean {
   return error instanceof QuestDbError && error.sqlstate === UNDEFINED_FUNCTION;
 }
 
+/** The SQLSTATE or the refusal's code only: never a database message. */
+function failureCode(error: unknown): string {
+  if (error instanceof QuestDbError) return `SQLSTATE ${error.sqlstate}`;
+  if (error instanceof QuestError) return `sq:${error.code}`;
+  return "unknown";
+}
+
 /**
  * The delivery loop's minute step for this file: queues today's daily DMs
  * and the overdue post when they are due. The database checks the hour, the
@@ -45,10 +52,7 @@ export function socialStep(api: QuestApi, log: (line: string) => void = console.
       try {
         await api.call<number>(fn);
       } catch (error) {
-        if (missingFunction(error)) continue;
-        // The SQLSTATE or the refusal's code only: never a database message.
-        reason =
-          error instanceof QuestDbError ? `${fn} SQLSTATE ${error.sqlstate}` : error instanceof QuestError ? `${fn} sq:${error.code}` : `${fn} unknown`;
+        if (!missingFunction(error)) reason = `${fn} ${failureCode(error)}`;
       }
     }
     if (reason && reason !== problem) log(`[shift-quests] daily DMs or overdue post not queued this minute: ${reason}`);

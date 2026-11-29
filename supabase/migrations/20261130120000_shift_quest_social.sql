@@ -541,9 +541,7 @@ BEGIN
   SELECT public.shift_quest__daily_key(m.id, v_today), 'dm', m.id, 'daily',
          v_island || public.shift_quest__daily_mine(m.id, v_today)
   FROM public.shift_quest_members m
-  WHERE m.daily_dm IS DISTINCT FROM false AND m.erased_at IS NULL AND m.discord_user_id IS NOT NULL
-    AND m.onboarded_at IS NOT NULL AND cardinality(m.roles) = 0
-    AND public.shift_quest__consent_ok(m.id)
+  WHERE public.shift_quest__daily_member(m.id)
     AND NOT public.shift_quest__daily_active(m.id, v_today)
     AND NOT public.shift_quest__daily_comeback_today(m.id, v_today)
   ORDER BY m.id

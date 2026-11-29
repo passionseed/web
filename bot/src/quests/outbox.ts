@@ -324,16 +324,46 @@ export async function awayParams(api: QuestApi, userId: string | null): Promise<
   }
 }
 
+/** What a delivery says, read at send time for the kinds that need it; the queued params for the rest. */
+async function sendTimeParams(api: QuestApi, msg: Claimed): Promise<Record<string, unknown>> {
+  if (msg.kind === "tree_grew") return treeGrewParams(api, msg.params);
+  if (msg.kind === "away") return awayParams(api, msg.dm_user_id);
+  if (REVIEW_PINGED.has(msg.kind)) return reviewParams(api, msg.kind, msg.params);
+  return msg.params;
+}
+
+/**
+ * A DM's rows. Every DM points at the island, where the work is (the bot is
+ * notify-only). The come-back and daily DMs are nothing without the link, so
+ * they fail without an address; the others go without one.
+ */
+function dmRows(kind: string): Row[] {
+  switch (kind) {
+    case "away":
+      return awayRows();
+    case "daily":
+      return dailyRows();
+    default:
+      return islandRows();
+  }
+}
+
+/** A channel post's rows: the island link under tree_grew, the web review link under review_needed. */
+function channelRows(kind: string, params: Record<string, unknown>): Row[] {
+  switch (kind) {
+    case "tree_grew":
+      return islandRows();
+    case "review_needed":
+      return reviewRows(params);
+    default:
+      return [];
+  }
+}
+
 /** Sends one claimed delivery as a card and returns the Discord message ID. */
 export async function deliver(client: Client, api: QuestApi, msg: Claimed): Promise<string> {
   const tree = msg.kind === "tree_grew";
-  const params = tree
-    ? await treeGrewParams(api, msg.params)
-    : msg.kind === "away"
-      ? await awayParams(api, msg.dm_user_id)
-      : REVIEW_PINGED.has(msg.kind)
-        ? await reviewParams(api, msg.kind, msg.params)
-        : msg.params;
+  const params = await sendTimeParams(api, msg);
   const post = renderDelivery(msg.kind, params, msg.member_user_id, msg.peer_user_id);
   if (!post) throw Object.assign(new Error(`unknown kind ${msg.kind}`), { permanent: true });
   const island = msg.kind === "island_weekly" ? await islandPost(api) : null;
@@ -343,9 +373,7 @@ export async function deliver(client: Client, api: QuestApi, msg: Claimed): Prom
   if (msg.kind === "daily" && !msg.dm_user_id) throw Object.assign(new Error("daily without a DM target"), { permanent: true });
 
   if (msg.dm_user_id) {
-    // Every DM points at the island, where the work is (the bot is notify-only). The come-back DM
-    // is nothing without the link, so it fails without an address; the others go without one.
-    const rows = msg.kind === "away" ? awayRows() : msg.kind === "daily" ? dailyRows() : islandRows();
+    const rows = dmRows(msg.kind);
     const user = await client.users.fetch(msg.dm_user_id);
     // Pings nobody (renderView's default).
     const sent = await user.send(
@@ -357,7 +385,7 @@ export async function deliver(client: Client, api: QuestApi, msg: Claimed): Prom
   const channel = await client.channels.fetch(msg.channel_id);
   if (!channel || !channel.isSendable()) throw new Error("channel not sendable");
   const sent = await channel.send(
-    renderView(outboxView(msg.kind, post, island, tree ? islandRows() : msg.kind === "review_needed" ? reviewRows(params) : []), {
+    renderView(outboxView(msg.kind, post, island, channelRows(msg.kind, params)), {
       ephemeral: false,
       action: msg.kind,
       // Only the people the post is about (help, celebration, a named team), and on staff review posts the
