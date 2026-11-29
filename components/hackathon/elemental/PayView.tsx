@@ -216,7 +216,13 @@ const DISCORD_OUTCOME_COPY: Partial<Record<ElementalDiscordOutcome, string>> = {
   error: DISCORD_FAILED,
 };
 
-/** Joined: a way back into the server. Otherwise: sign in with Discord, with the invite as a fallback. */
+/**
+ * Joined: a way back into the server. Otherwise: sign in with Discord, the
+ * main step, because only that gives the event role that opens the channels.
+ * The plain invite lets people in with no role, so they saw only the ticket
+ * channel (2026-11-29: 0 of 45 paid had linked). It shows only after a
+ * Discord round trip that didn't add them.
+ */
 function DiscordStep({ token, reg, links, discordOutcome, demo }: Props) {
   if (reg.discordJoined) {
     return links.discord ? (
@@ -230,13 +236,13 @@ function DiscordStep({ token, reg, links, discordOutcome, demo }: Props) {
   const message = discordOutcome ? DISCORD_OUTCOME_COPY[discordOutcome] : undefined;
   return (
     <div className="space-y-2">
-      <ConnectDiscord token={token} className={`${primary} w-full`} style={outline} demo={demo} />
+      <ConnectDiscord token={token} className={`${primary} w-full`} style={filled} demo={demo} />
       {message && (
         <p className="text-sm" style={{ color: EL.flame }} role="status">
           {message}
         </p>
       )}
-      {links.discord && (
+      {links.discord && message && (
         <a href={links.discord} target="_blank" rel="noopener noreferrer" className="block text-center text-sm underline underline-offset-4" style={{ color: EL.inkSoft }}>
           หรือเข้าด้วยลิงก์เชิญ
         </a>
@@ -317,12 +323,12 @@ function PaidSection(props: Props) {
         <div className="space-y-3">
           <p className="text-lg">ขั้นต่อไป เข้ากลุ่มของงาน ประกาศ ทีม และงานทั้งหมดอยู่ที่นี่</p>
           <div className="grid items-start gap-2 sm:grid-cols-2">
+            <DiscordStep {...props} />
             {links.line && (
-              <a href={links.line} target="_blank" rel="noopener noreferrer" className={primary} style={filled}>
+              <a href={links.line} target="_blank" rel="noopener noreferrer" className={primary} style={outline}>
                 เข้ากลุ่ม LINE
               </a>
             )}
-            <DiscordStep {...props} />
           </div>
           {!reg.discordJoined && (
             <p className="text-sm" style={{ color: EL.inkSoft }}>
