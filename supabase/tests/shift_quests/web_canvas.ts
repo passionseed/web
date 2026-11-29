@@ -178,6 +178,10 @@ const WEB_ALLOWLIST = [
   "shift_quest_island_daily(text)",
   "shift_quest_day_gift(text)",
   "shift_quest_admin_island_opens(text,date,date)",
+  // 20261130110000_shift_quest_plot_builds.
+  "shift_quest_builds(text)",
+  "shift_quest_build_place(text,text)",
+  "shift_quest_build_undo(text)",
 ];
 
 let failures = 0;

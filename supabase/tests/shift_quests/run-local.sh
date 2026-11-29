@@ -101,6 +101,11 @@
 #             (20261130100000: island opens, the daily line and its day gift,
 #             line days, the lanterns' turnout, the admin totals, staff never
 #             counted, the grants)
+#   builds    every migration applied twice, then builds.ts
+#             (20261130110000: the plot's pieces: one earned per Bangkok day
+#             with a daily line in the season, the lowest free spot, levels,
+#             six spots, undo the same day, who sees which plot, the grants),
+#             with consent off
 #
 #   supabase/tests/shift_quests/run-local.sh       # or: pnpm test:db:quests
 #   PG_BIN=/usr/lib/postgresql/15/bin supabase/tests/shift_quests/run-local.sh
@@ -300,7 +305,9 @@ WITH fns0 AS (
       OR p.proname IN ('shift_quest_away_answer', 'shift_quest_admin_away', 'shift_quest_admin_away_reveal')
       -- 20261130100000_shift_quest_island_daily: opens, the daily line and its gift, the turnout, the admin totals.
       OR p.proname IN ('shift_quest_island_open', 'shift_quest_island_daily', 'shift_quest_day_gift',
-        'shift_quest_admin_island_opens') AS web_only
+        'shift_quest_admin_island_opens')
+      -- 20261130110000_shift_quest_plot_builds: the plot's pieces are the website's.
+      OR p.proname IN ('shift_quest_builds', 'shift_quest_build_place', 'shift_quest_build_undo') AS web_only
   FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
   WHERE n.nspname = 'public' AND p.proname LIKE 'shift\_quest\_%'
 ), fns AS (
@@ -452,7 +459,11 @@ web_allow(sig) AS (VALUES
   ('shift_quest_island_open(text,text)'),
   ('shift_quest_island_daily(text)'),
   ('shift_quest_day_gift(text)'),
-  ('shift_quest_admin_island_opens(text,date,date)')
+  ('shift_quest_admin_island_opens(text,date,date)'),
+  -- 20261130110000_shift_quest_plot_builds.
+  ('shift_quest_builds(text)'),
+  ('shift_quest_build_place(text,text)'),
+  ('shift_quest_build_undo(text)')
 ), web_applied AS (
   SELECT to_regprocedure('public.shift_quest_board(text)') IS NOT NULL AS yes
 )
@@ -515,7 +526,7 @@ echo "# migrations"
 for f in "${MIGRATIONS[@]}"; do echo "apply $(basename "$f")"; done
 new_db once
 apply once "single pass" "${MIGRATIONS[@]}"
-for DB in rules island flows islandflows board canvas campfire live player roots tree reset evidence peer treepost webeverything visitors news newsmissed campfirecall deepfire away nudges daily; do
+for DB in rules island flows islandflows board canvas campfire live player roots tree reset evidence peer treepost webeverything visitors news newsmissed campfirecall deepfire away nudges daily builds; do
   new_db "$DB"
   apply "$DB" "first pass" "${MIGRATIONS[@]}"
   apply "$DB" "second pass" "${MIGRATIONS[@]}"
@@ -613,6 +624,7 @@ suite "deep fire" deepfire deepfire.ts
 suite "come-back DM and return card" away away.ts
 suite "DMs on by default" nudges nudges.ts
 suite "island opens, daily line, gift and turnout" daily island_daily.ts
+suite "plot builds" builds builds.ts
 # island_rules.ts runs against wave 1 alone once it knows to skip season cases.
 if [ "${#WAVE1[@]}" -lt "${#MIGRATIONS[@]}" ] && grep -q SHIFT_QUESTS_WAVE "$HERE/island_rules.ts"; then
   export SHIFT_QUESTS_WAVE=1

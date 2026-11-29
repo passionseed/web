@@ -7,6 +7,7 @@ import type { CanvasLinkState } from "@/lib/shift-island/quest-canvas";
 import { roundsInSession } from "@/lib/shift/voiceWindow";
 
 import { readAwayState } from "./away";
+import { readBuilds, withBuilds } from "./builds";
 import { campfireOf } from "./campfire";
 import { linkedCanvasAvailable } from "./canvas";
 import { characterOf } from "./character";
@@ -177,7 +178,7 @@ async function canvasLinkOf(api: QuestApi, actor: string, userId: string): Promi
 export async function getIslandPage(viewer: ReadyViewer, options: { src?: OpenSource | null } = {}): Promise<IslandPageData> {
   const api = questApi();
   recordIslandOpen(api, viewer.actor, options.src ?? null);
-  const [islandRaw, mapRaw, suggestUrl, character, consent, news, roots, styles, visitors, deepfire, away, daily] = await Promise.all([
+  const [islandRaw, mapRaw, suggestUrl, character, consent, news, roots, styles, visitors, deepfire, away, daily, builds] = await Promise.all([
     api.call<IslandView>("shift_quest_island", viewer.actor),
     api.call<IslandMapData>("shift_quest_island_map", viewer.actor),
     suggestUrlOf(api, viewer.actor),
@@ -197,6 +198,8 @@ export async function getIslandPage(viewer: ReadyViewer, options: { src?: OpenSo
     soft(readAwayState(api, viewer.actor)),
     // 20261130100000: today's line and the lanterns' turnout. Null before it or on any failure.
     soft(dailyOf(api, viewer.actor)),
+    // 20261130110000: pieces built on plots. Null before it or on any failure: no build button, no pieces.
+    soft(readBuilds(api, viewer.actor)),
   ]);
   const island = normalizeIsland(islandRaw);
   // The database checks the application role again. Fail closed if unavailable.
@@ -251,14 +254,16 @@ export async function getIslandPage(viewer: ReadyViewer, options: { src?: OpenSo
     fire = campfireRead;
   }
 
+  const map = normalizeMap(visibleMap, roots, island.project && visibleMap?.plots?.some((p) => p.mine && !p.plain)
+    ? await readMyRoots(api, viewer.actor, ROOTS_LOG) : null, styles, tree);
+
   return {
     me: viewer.me,
     memberId: viewer.session.member_id ?? null,
     adminOverview,
     unread: Number(viewer.session.unread) || 0,
     island,
-    map: normalizeMap(visibleMap, roots, island.project && visibleMap?.plots?.some((p) => p.mine && !p.plain)
-      ? await readMyRoots(api, viewer.actor, ROOTS_LOG) : null, styles, tree),
+    map: { ...map, plots: withBuilds(map.plots, builds?.island) },
     tree,
     board,
     invites,
@@ -277,6 +282,7 @@ export async function getIslandPage(viewer: ReadyViewer, options: { src?: OpenSo
     cohortWeek: roundsInSession().size > 0,
     away,
     daily,
+    builds,
   };
 }
 
