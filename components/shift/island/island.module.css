@@ -2875,6 +2875,67 @@ a.canvasRow:focus-visible,
   }
 }
 
+/*
+ * The quest page's one fold (ดูเพิ่ม). On a phone only the to-do line,
+ * เสร็จเมื่อ, one example and the bar show; the rest opens with one tap.
+ * A wide screen shows it all, without the toggle.
+ */
+.foldToggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 4px;
+  border: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: none;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.foldToggle:focus-visible {
+  outline: 2px solid var(--action-soft);
+  outline-offset: -2px;
+}
+
+.foldToggle:active {
+  background: rgba(255, 241, 214, 0.06);
+}
+
+.foldToggle .moreCaret[data-open="true"] {
+  transform: rotate(180deg);
+}
+
+.fold {
+  display: none;
+  gap: 20px;
+}
+
+.fold[data-open="true"] {
+  display: grid;
+}
+
+@media (min-width: 768px) {
+  .foldToggle {
+    display: none;
+  }
+
+  .fold {
+    display: grid;
+  }
+}
+
+/* The pitfalls, closed inside the fold: the heading is the row that opens them. */
+.moreSummary > .sectionLabel {
+  margin: 0;
+}
+
 /* Collapsed rows (รายละเอียดและตัวช่วย, the day's intention), one tap each. */
 .more + .more {
   border-top: 1px solid rgba(255, 255, 255, 0.08);

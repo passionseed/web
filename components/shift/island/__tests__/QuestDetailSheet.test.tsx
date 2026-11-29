@@ -17,7 +17,7 @@ import type { MyTree, QuestBoard, QuestSubmitResult } from "@/lib/supabase/shift
 
 import { IDS, MAIN_SLUGS, MAIN_TITLES, makeBoard } from "../__fixtures__/board";
 import { QuestCardComposer, useQuestCanvas } from "../canvas";
-import { DETAIL, HELPERS, QUEST_FLAVOR } from "../copy";
+import { DETAIL, HELPERS, QUEST, QUEST_FLAVOR } from "../copy";
 import { clearAllDrafts } from "../drafts";
 import { QuestDetailSheet } from "../QuestDetailSheet";
 
@@ -461,29 +461,43 @@ describe("QuestDetailSheet: the quest page", () => {
     expect(within(list).queryByText("ติ๊กให้จากโน้ตในแคนวาส พี่เลี้ยงเป็นคนดูและตัดสิน")).toBeNull();
   });
 
-  it("puts how to do it open under the checklist, and folds only the details, the words and the lore", () => {
+  it("keeps the to-do line, เสร็จเมื่อ and one example open, and folds the rest under one ดูเพิ่ม", () => {
     open({ kind: "main", milestone: 1 });
     const guide = questGuide({ kind: "main", slug: MAIN_SLUGS[0] });
-    const details = within(body()).getByText(DETAIL.helpers).closest("details") as HTMLElement;
-    expect(details).not.toHaveAttribute("open");
+    const toggle = within(body()).getByRole("button", { name: DETAIL.more });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    const fold = document.getElementById(toggle.getAttribute("aria-controls")!) as HTMLElement;
+    expect(fold).not.toHaveAttribute("data-open");
+    // Open on the page: the checklist and the first example, before the toggle.
     const done = within(body()).getByRole("heading", { name: "เสร็จเมื่อ" });
-    // How to do it is open, never folded: work that passed, the pitfalls and the way around them, ตัวช่วย.
+    expect(fold).not.toContainElement(done);
     const examples = within(body()).getByRole("heading", { name: "ตัวอย่างที่ผ่าน" }).closest("section") as HTMLElement;
-    expect(examples.closest("details")).toBeNull();
+    expect(fold).not.toContainElement(examples);
+    expect(within(examples).getAllByRole("listitem")).toHaveLength(1);
     expect(within(examples).getByText(guide.examples[0])).toBeInTheDocument();
-    const pitfalls = within(body()).getByRole("heading", { name: "หลุมพราง" }).closest("section") as HTMLElement;
-    expect(pitfalls.closest("details")).toBeNull();
-    expect(within(body()).getByText(HELPERS.safety).closest("details")).toBeNull();
-    // Right under the checklist, before anything optional.
     expect(done.compareDocumentPosition(examples) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(pitfalls.compareDocumentPosition(details) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    // The checklist stays out of the fold: it is the task.
-    expect(done.closest("details")).toBeNull();
-    expect(within(details).getByRole("heading", { name: /คำศัพท์/ })).toBeInTheDocument();
-    expect(within(details).getByRole("heading", { name: "ส่งอะไร" })).toBeInTheDocument();
-    expect(within(details).getByText("หลักฐานของขั้นที่ 1")).toBeInTheDocument();
-    expect(within(details).getByRole("heading", { name: "คำถามหนึ่งข้อ" })).toBeInTheDocument();
-    expect(within(details).getByText("คำถามของขั้นที่ 1")).toBeInTheDocument();
+    expect(examples.compareDocumentPosition(toggle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // Under ดูเพิ่ม: the dots, help, the other examples, the pitfalls (closed), ตัวช่วย, the canvas, words and details.
+    expect(within(fold).getByText("เริ่ม")).toBeInTheDocument();
+    expect(within(fold).getByRole("button", { name: DETAIL.stuckLine })).toBeInTheDocument();
+    if (guide.examples.length > 1) {
+      expect(within(fold).getByRole("heading", { name: QUEST.examplesMore })).toBeInTheDocument();
+    }
+    const pitfalls = within(fold).getByRole("heading", { name: "หลุมพราง" }).closest("details") as HTMLElement;
+    expect(pitfalls).not.toHaveAttribute("open");
+    expect(within(fold).getByText(HELPERS.safety)).toBeInTheDocument();
+    expect(within(fold).getByRole("heading", { name: "แคนวาสของทีม" })).toBeInTheDocument();
+    expect(within(fold).getByRole("heading", { name: /คำศัพท์/ })).toBeInTheDocument();
+    expect(within(fold).getByRole("heading", { name: "ส่งอะไร" })).toBeInTheDocument();
+    expect(within(fold).getByText("หลักฐานของขั้นที่ 1")).toBeInTheDocument();
+    expect(within(fold).getByRole("heading", { name: "คำถามหนึ่งข้อ" })).toBeInTheDocument();
+    // One tap opens it, another closes it.
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(toggle).toHaveTextContent(DETAIL.less);
+    expect(fold).toHaveAttribute("data-open", "true");
+    fireEvent.click(toggle);
+    expect(fold).not.toHaveAttribute("data-open");
   });
 
   it("uses the board's examples for a side quest", () => {
@@ -587,7 +601,7 @@ describe("QuestDetailSheet: less repeated text", () => {
         onLinkCanvas={jest.fn()}
       />,
     );
-    const details = within(body()).getByText(DETAIL.helpers).closest("details") as HTMLElement;
+    const details = within(body()).getByRole("region", { name: DETAIL.helpers });
     expect(within(details).getByRole("heading", { name: "ทำไมเควสต์นี้" })).toBeInTheDocument();
     expect(within(details).getByText(long)).toBeInTheDocument();
   });
