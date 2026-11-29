@@ -30,6 +30,17 @@ export function safe(text: string | null | undefined, max = 300): string {
     .join("");
 }
 
+/**
+ * A student's title for a staff post, where a link could be mistaken for the
+ * team's own: square brackets become full-width look-alikes (web addresses
+ * included, which safe() leaves as written, and a backslash cannot undo
+ * them), then safe(). No masked link can open or close inside it. Callers
+ * keep the title out of any link's text too.
+ */
+export function inertTitle(text: string | null | undefined, max = 80): string {
+  return safe(text?.replace(/\[/g, "\uff3b").replace(/\]/g, "\uff3d"), max);
+}
+
 export function clip(text: string, max = 1900): string {
   return text.length > max ? `${text.slice(0, max - 1)}…` : text;
 }
@@ -698,6 +709,12 @@ const ERRORS: Record<string, string> = {
   item_not_owned: "ทีมยังไม่มีลุคนี้ ลุคใหม่มาจากของขวัญ",
   help_consent:
     "ห้องช่วยเหลือของชุมชนเปิดเมื่อผู้ปกครองยินยอมแล้ว หรือยืนยันอายุเองแล้ว ระหว่างนี้เลือกส่งถึงพี่เลี้ยงได้เลย ยังไม่มีอะไรถูกโพสต์",
+  // Build on your plot (20261130110000), website only. Same words as lib/supabase/shift-quests/errors.ts. DRAFT.
+  build_closed: "ซีซันนี้ปิดแล้ว ยังวางของใหม่ไม่ได้ ของที่สร้างไว้ยังอยู่ครบ",
+  no_pieces: "ยังไม่มีชิ้นส่วนรอวาง เขียนบรรทัดของวันนี้ก่อน แล้วกลับมาสร้าง",
+  piece_maxed: "ชิ้นนี้ต่อเติมเต็มระดับแล้ว ลองเลือกชิ้นอื่น",
+  plot_full: "ทั้ง 6 จุดบนแปลงมีของแล้ว ยังต่อเติมของที่มีให้ใหญ่ขึ้นได้",
+  nothing_to_undo: "ไม่มีชิ้นที่ย้อนได้ ย้อนได้เฉพาะชิ้นล่าสุดที่คุณวางวันนี้",
 };
 
 export function errorText(code: string): string {
@@ -867,8 +884,9 @@ export function dailyLines(p: Record<string, any>): string[] {
 export const REVIEW_ALERT = {
   overdueTitle: "⏰ งานรอรีวิวเกิน 1 วัน",
   overdueCount: (n: number) => `รออยู่ **${n}** งาน รีวิวได้ที่ /review queue หรือเปิดลิงก์ด้านล่าง`,
-  overdueItem: (title: string, days: number, url: string | null) =>
-    `• ${url ? `[${title}](${url})` : `**${title}**`} · รอ ${days} วัน`,
+  /** title is the raw submission title: escaped here and kept out of the link, so it cannot carry a link of its own. */
+  overdueItem: (title: string | null | undefined, days: number, url: string | null) =>
+    `• **${inertTitle(title)}**${url ? ` · [เปิด](${url})` : ""} · รอ ${days} วัน`,
   overdueMore: (n: number) => `และอีก ${n} งาน`,
   overdueNote: "โพสต์ทุกเช้า 9 โมง จนกว่าจะรีวิวครบ",
 };
@@ -960,7 +978,7 @@ export function renderOutbox(
       const pings = pingLine(params);
       return {
         title: params.appeal ? "📝 อุทธรณ์ใหม่" : "📝 งานรอรีวิว",
-        body: `**${safe(params.title, 80)}** · ครั้งที่ ${params.revision}${pings.line ? `\n${pings.line}` : ""}`,
+        body: `**${inertTitle(params.title)}** · ครั้งที่ ${params.revision}${pings.line ? `\n${pings.line}` : ""}`,
         note: "เปิดด้วย /review queue",
         mentionUserIds: pings.users,
         mentionRoleIds: pings.roles,
@@ -973,7 +991,7 @@ export function renderOutbox(
       const total = count(params.total, 1, 10000) ?? items.length;
       const lines = items.map((item) =>
         REVIEW_ALERT.overdueItem(
-          safe(item?.title, 80),
+          typeof item?.title === "string" ? item.title : null,
           count(item?.days, 1, 10000) ?? 1,
           typeof params.urls?.[item?.submission_id] === "string" ? params.urls[item.submission_id] : null,
         ),

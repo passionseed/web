@@ -196,6 +196,39 @@ describe("reviewer alerts (20261130120000)", () => {
     expect(body).toContain(`<@${REVIEWER}>`);
   });
 
+  it("never lets a title carry a masked link into the staff channel", async () => {
+    const { client, channelSend } = fakeClient();
+    const api = fakeApi({ shift_quest_reviewer_pings: { role_id: null, user_ids: [] } });
+    const crafted = [
+      "x](https://evil.example/login) [y",
+      "https://a.example/[ตรวจงาน](https://evil.example)",
+      "\\[ตรวจงาน](https://evil.example)",
+    ];
+    await deliver(
+      client,
+      api,
+      claimed({
+        kind: "review_overdue",
+        channel_id: "900",
+        dm_user_id: null,
+        params: { total: 3, items: crafted.map((title, n) => ({ submission_id: n === 0 ? SUB : `bad${n}`, title, days: 2 })) },
+      }),
+    );
+    const body = bodyText(sent(channelSend));
+    // The only link is the team's own, with its own text.
+    expect(body.match(/\]\(/g)).toHaveLength(1);
+    expect(body).toContain(`· [เปิด](${WEB}/review/${SUB}) · รอ 2 วัน`);
+    expect(body).not.toMatch(/\[[^\]]*\]\(https:\/\/evil/);
+    expect(body).toContain("\uff3bตรวจงาน\uff3d");
+  });
+
+  it("keeps a review card's title out of any link too", () => {
+    const view = renderOutbox("review_needed", { title: "[ตรวจ](https://evil.example)", revision: 1 }, null, "900");
+    expect(view?.body).not.toContain("[ตรวจ](");
+    expect(REVIEW_ALERT.overdueItem("a [b] c", 1, null)).toBe("• **a \uff3bb\uff3d c** · รอ 1 วัน");
+    expect(REVIEW_ALERT.overdueItem("งาน", 4, "https://x.example/review/1")).toBe("• **งาน** · [เปิด](https://x.example/review/1) · รอ 4 วัน");
+  });
+
   it("keeps only snowflakes, at most 10", () => {
     const many = Array.from({ length: 12 }, (_, n) => `1000000000000000${String(n).padStart(2, "0")}`);
     expect(reviewerPingsFrom({ role_id: "x", user_ids: [...many, 5, "a"] })).toEqual({ roleId: null, userIds: many.slice(0, 10) });
