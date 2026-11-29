@@ -308,6 +308,25 @@
   gap: 8px;
 }
 
+/* Under the story's controls: a player already on the island goes to the door, past the story. */
+.returningLink {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  color: var(--isl-text);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.returningLink:focus-visible {
+  outline: 3px solid var(--isl-gold);
+  outline-offset: 3px;
+}
+
 /* Square dots, in keeping with the pixel island. */
 .progressDot {
   width: 8px;

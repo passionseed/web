@@ -113,6 +113,10 @@ export const GATE = {
     action: "เข้าสู่ระบบด้วย Discord",
     fine: "ใช้บัญชี Discord เดียวกับที่อยู่ในเซิร์ฟเวอร์ SHIFT",
   },
+  /** DRAFT: under the door's one Discord button (lib/shift/islandDoor), for a first-timer sent the door link. */
+  door: {
+    story: "ยังไม่เคยมาเกาะ? อ่านจดหมายเชิญก่อน",
+  },
   authError: {
     heading: "เข้าสู่ระบบไม่สำเร็จ",
     body: {

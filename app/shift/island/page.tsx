@@ -1,9 +1,11 @@
 import type { Metadata, Viewport } from "next";
+import { cookies } from "next/headers";
 
 import { QuestError } from "@/bot/src/quests/api";
 import { IslandApp } from "@/components/shift/island/IslandApp";
 import { IslandGate, type GateViewer } from "@/components/shift/island/IslandGate";
 import { IslandInvite } from "@/components/shift/island/IslandInvite";
+import { IslandSeenMark } from "@/components/shift/island/islandSeen";
 import { IslandShell } from "@/components/shift/island/IslandShell";
 import { StartCard } from "@/components/shift/island/StartCard";
 import { VOYAGE_PARAM } from "@/components/shift/island/voyage/link";
@@ -13,6 +15,7 @@ import { bangkokPhaseNow } from "@/lib/shift-island/live/lighting";
 import { islandPicture } from "@/lib/shift-island/picture";
 import { isShiftDiscordAuthError } from "@/lib/shift/discordAuth";
 import { shiftDiscordUrls } from "@/lib/shift/discordGuild";
+import { deepLinkNext, ISLAND_PATH, opensAtDoor, SEEN_COOKIE } from "@/lib/shift/islandDoor";
 import { islandEntry, needsGameViewer, type IslandDoor } from "@/lib/shift/islandEntry";
 import type { IslandViewer as InviteViewer } from "@/lib/shift/islandInvite";
 import { loadIslandViewer } from "@/lib/supabase/shift-island-viewer";
@@ -122,9 +125,9 @@ function Invitation({ viewer, at, door }: { viewer: InviteViewer; at: unknown; d
 export default async function Page({
   searchParams,
 }: {
-  searchParams: Promise<{ auth_error?: string | string[]; at?: string | string[] }>;
+  searchParams: Promise<{ auth_error?: string | string[]; at?: string | string[]; do?: string | string[]; src?: string | string[] }>;
 }) {
-  const [{ auth_error: rawAuthError, at }, { viewer: invite }] = await Promise.all([searchParams, loadIslandViewer()]);
+  const [{ auth_error: rawAuthError, at, do: doing, src }, { viewer: invite }] = await Promise.all([searchParams, loadIslandViewer()]);
   const authError = typeof rawAuthError === "string" && isShiftDiscordAuthError(rawAuthError) ? rawAuthError : null;
   const viewer = needsGameViewer(invite) ? await resolveIslandViewer() : SIGNED_OUT;
 
@@ -140,6 +143,17 @@ export default async function Page({
           <IslandGate viewer={gateViewer(viewer)} authError={authError} discordUrls={shiftDiscordUrls()} />
         </IslandShell>
       );
+    }
+    // Signed out but back (or sent a deep link): one Discord button, not the story again (lib/shift/islandDoor).
+    if (invite.kind === "signedOut") {
+      const seen = (await cookies()).get(SEEN_COOKIE)?.value === "1";
+      if (opensAtDoor({ at, do: doing, src, seen })) {
+        return (
+          <IslandShell>
+            <IslandGate viewer={{ state: "signed_out" }} next={deepLinkNext({ at, do: doing })} storyHref={`${ISLAND_PATH}?at=story`} />
+          </IslandShell>
+        );
+      }
     }
     return <Invitation viewer={invite} at={at} door={entry.door} />;
   }
@@ -157,6 +171,7 @@ export default async function Page({
     case "not_started":
       return (
         <IslandShell>
+          <IslandSeenMark />
           <StartCard me={card(viewer.me)} />
         </IslandShell>
       );
@@ -178,6 +193,7 @@ export default async function Page({
       const immersive = !result.page.island.project || result.page.board != null;
       return (
         <IslandShell immersive={immersive}>
+          <IslandSeenMark />
           <IslandApp
             page={{ ...result.page, me: card(result.page.me) }}
             picture={islandPicture(result.page.map)}
