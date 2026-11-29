@@ -21,13 +21,13 @@ import { PassionSeedWordmark } from "@/components/hackathon/PassionSeedWordmark"
  */
 
 /**
- * The one deadline on the page: Mon 30 November. company-brain
- * private/hackathon-ops/voices-and-speakers.md: "Done when: 5 element videos
- * live by Mon 30 Nov". (The 2026-11-25 emails said "ideally by Sun 29 Nov".)
+ * The one deadline on the page: Wed 2 December. Moved from Mon 30 Nov by Big on
+ * 2026-11-29 (the Breathe Bangkok call deck asked for the clip by Wed 2 Dec,
+ * and the 2026-11-28 Living River email said the same).
  */
-const DUE = "2026-11-30";
-/** The interview workshop owners may join for 20 minutes. */
-const WORKSHOP = ELEMENTAL.schedule.find((s) => s.kind === "workshop" && s.time?.startsWith("10:00"));
+const DUE = "2026-12-02";
+/** Mentor slots: owners open whatever time suits them on these days and student teams book it (Big, 2026-11-29). */
+const MENTOR_DAYS = "6 ถึง 9 ธ.ค.";
 
 /** PassionSeed's public help channels, the same ones the SHIFT pages and emails use. */
 const HELP = {
@@ -91,12 +91,19 @@ function Help() {
   );
 }
 
-/** The four questions the owner answers out loud; someone off camera asks them. */
+/**
+ * What the owner talks through; someone off camera can ask them one by one.
+ * Open on purpose (Big, 2026-11-29): no wrong answers, owners tell what they
+ * really see, students pick their own angle. 3 and 4 follow how owners on the
+ * 2026-11-29 Breathe Bangkok call framed problems: people's constraints, and
+ * looking for the root cause instead of the symptom.
+ */
 const QUESTIONS = [
-  { h: "คุณคือใคร ทำงานอะไร", p: "ชื่อ องค์กร อยู่ที่ไหน" },
-  { h: "ปัญหาที่เห็นทุกวันคืออะไร", p: "เกิดกับใคร เห็นได้จากอะไร" },
-  { h: "ลองแก้อะไรไปแล้ว", p: "ติดอยู่ตรงไหน" },
-  { h: "อยากให้น้อง ๆ ช่วยคิดเรื่องอะไร", p: "“อยากให้น้อง ๆ ช่วยคิดว่า...”" },
+  { h: "คุณคือใคร", p: "ชื่อ องค์กร ทำงานอะไร อยู่ที่ไหน" },
+  { h: "ใครเจอปัญหานี้", p: "คนกลุ่มไหนที่อยู่กับปัญหานี้ทุกวัน" },
+  { h: "ทำไมเขายังต้องทำแบบเดิม", p: "ข้อจำกัดของเขาคืออะไร เช่น ต้นทุน แรงงาน เครื่องมือ" },
+  { h: "มองลึกไปถึงต้นเหตุ", p: "อะไรในระบบทำให้ปัญหากลับมาซ้ำ ลองแก้อะไรไปแล้วบ้าง" },
+  { h: "อยากชวนน้อง ๆ คิดเรื่องอะไร", p: "เปิดกว้างได้เลย น้อง ๆ จะเลือกมุมที่สนใจเอง" },
 ];
 
 const TALK_TIPS = [
@@ -179,8 +186,12 @@ export function OwnerKit({
     { k: "ชื่อ ตำแหน่ง และรูปคนเล่า", v: upload ? "ไว้ใส่ใต้คลิปให้ถูก พิมพ์ในช่องข้อความตอนอัปโหลดได้" : "ไว้ใส่ใต้คลิปให้ถูก" },
     { k: "โลโก้และลิงก์เพจ", v: "ให้เราแท็กในโพสต์" },
     {
-      k: "เวิร์กช็อปออนไลน์ 20 นาที",
-      v: `${WORKSHOP ? `${formatThaiDate(WORKSHOP.date)} ${WORKSHOP.time} ` : ""}ให้ทีมได้ฟังโจทย์จริงและถามคำถาม และร่วมตัดสินรอบสุดท้ายแบบออนไลน์`,
+      k: "เปิดเวลาเป็นพี่เลี้ยง",
+      v: `ช่วง ${MENTOR_DAYS} เปิดเวลาเท่าที่สะดวก ไม่ต้องทุกวัน ทีมน้อง ๆ จองมาคุยกับคุณในห้องกลุ่มออนไลน์`,
+    },
+    {
+      k: "ร่วมตัดสินโจทย์ของคุณ",
+      v: "ดูคลิปผลงานที่คัดมาเฉพาะโจทย์ของคุณ และมาดูผลงานจริงที่ Demo Day ส. 12 ธ.ค. ตึก CSII จุฬาฯ ได้",
     },
   ];
 
@@ -287,8 +298,11 @@ export function OwnerKit({
         </Section>
 
         <Section tag="02" title="คลิปเล่าโจทย์ ราว 1 นาที" sub="ถ่ายด้วยมือถือได้เลย ไม่ต้องตัดต่อ เกินนิดหน่อยไม่เป็นไร เราตัดให้" accent={accent}>
-          <p className="text-[19px] leading-[1.55]" style={{ fontWeight: 400 }}>ตอบ 4 คำถามนี้ ทีละข้อ</p>
-          <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-4">
+          <p className="text-[19px] leading-[1.55]" style={{ fontWeight: 400 }}>ไม่มีผิดถูก เล่าแบบที่คุณเห็นจริงได้เลย</p>
+          <p className="mt-1 text-[17px] leading-[1.55]" style={{ fontWeight: 300, color: EL.creamSoft }}>
+            ถ้าเล่าครบ {QUESTIONS.length} เรื่องนี้ น้อง ๆ จะเข้าใจโจทย์ได้เร็วมาก
+          </p>
+          <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-5">
             {QUESTIONS.map((q, i) => (
               <div key={q.h} style={{ borderTop: `2px solid ${EL.cream}`, paddingTop: 12 }}>
                 <Tag color={accent}>{i + 1}</Tag>
@@ -297,6 +311,9 @@ export function OwnerKit({
               </div>
             ))}
           </div>
+          <p className="mt-6 text-[17px] leading-[1.55]" style={{ fontWeight: 300, color: EL.creamSoft, borderLeft: `3px solid ${accent}`, paddingLeft: 14 }}>
+            ถ้ามีคนหรือพื้นที่ที่น้อง ๆ ไปคุยด้วยได้ บอกไว้ด้วยจะดีมาก น้อง ๆ มาจากทั่วประเทศ ปัญหาที่เจอได้หลายพื้นที่จะช่วยให้น้อง ๆ ได้ลองจริง
+          </p>
           <TipBlock tag="ถ่าย" tips={TALK_TIPS} accent={accent} />
           <p className="mt-6 text-[17px] leading-[1.55]" style={{ fontWeight: 300, color: EL.creamSoft, borderLeft: `3px solid ${accent}`, paddingLeft: 14 }}>
             เล่าที่ตัวปัญหา ไม่ต้องเอ่ยชื่อหรือกล่าวหาบริษัท หน่วยงาน หรือบุคคลใด
