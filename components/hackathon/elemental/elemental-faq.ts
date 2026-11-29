@@ -9,8 +9,8 @@ import { thaiDayDate } from "./journey-steps";
  * (scratchpad plan.md, section 6), built from approved sources. Every date,
  * time, price and place comes from ELEMENTAL (facts.ts), so a schedule change
  * there changes the answers here. No 1:1 contact between adults and students
- * is offered in any answer: help happens in workshops and with mentors on the
- * shared Discord.
+ * is offered in any answer: help happens in workshops and the Q&A room on the
+ * shared Discord (no mentors are promised until Big names them).
  */
 
 export interface FaqItem {
@@ -68,7 +68,7 @@ export function elementalFaq(): FaqItem[] {
   return [
     {
       q: "เขียนโค้ดไม่เป็น สมัครได้ไหม",
-      a: "ได้ ใช้ AI, no-code, LINE bot หรือกระดาษแผ่นเดียวก็ได้ มีเวิร์กช็อปและพี่เลี้ยงช่วยจนส่งงาน",
+      a: "ได้ ใช้ AI, no-code, LINE bot หรือกระดาษแผ่นเดียวก็ได้ มีเวิร์กช็อปสด ติดตรงไหนถามได้ในห้องถามตอบบน Discord",
     },
     {
       q: "มาคนเดียวได้ไหม",

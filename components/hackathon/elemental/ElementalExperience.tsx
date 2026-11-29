@@ -252,7 +252,7 @@ function ElementalExperienceInner({
       {/* ACT 3: THE SCREENING (why it matters; the page's sound switch lives here) */}
       <TeaserScreening joinHref={joinHref} open={open} />
 
-      {/* ACT 4: BEGINNER PITCH, WORKSHOPS, MENTOR SUPPORT & SCHEDULE */}
+      {/* ACT 4: BEGINNER PITCH, WORKSHOPS, Q&A ROOM & SCHEDULE */}
       <BeginnerJourneySection />
 
       {/* ACT 5: JOIN (PAPER BREAK): the decision block, no glitch */}

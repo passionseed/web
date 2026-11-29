@@ -68,7 +68,7 @@ export function BeginnerJourneySection() {
             className="mt-6 max-w-2xl text-base leading-relaxed text-[#e8e3d9] sm:text-xl"
             style={{ fontFamily: "var(--font-bai-jamjuree), sans-serif" }}
           >
-            เริ่มจากศูนย์ได้เลย ทำงานบน Discord มีเวิร์กช็อปและพี่เลี้ยงช่วยจนส่งงาน
+            เริ่มจากศูนย์ได้เลย ทำงานบน Discord มีเวิร์กช็อปสด ติดตรงไหนถามได้ในห้องถามตอบ
           </p>
         </motion.div>
 

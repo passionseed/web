@@ -152,7 +152,7 @@ export function ElementalHero({ joinHref, open }: { joinHref: string; open: bool
                   className="mt-0.5 text-xs text-[#e0dad0]"
                   style={{ fontFamily: "var(--font-bai-jamjuree), sans-serif" }}
                 >
-                  มือใหม่แข่งได้ มีเวิร์กช็อปและพี่เลี้ยง
+                  มือใหม่แข่งได้ มีเวิร์กช็อปและห้องถามตอบ
                 </p>
               </div>
 

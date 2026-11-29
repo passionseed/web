@@ -288,7 +288,7 @@ function ElementalExperienceInner({
         </div>
       </section>
 
-      {/* ACT 5: BEGINNER PITCH, WORKSHOPS, MENTOR SUPPORT & 3-DAY SCHEDULE */}
+      {/* ACT 5: BEGINNER PITCH, WORKSHOPS, Q&A ROOM & 3-DAY SCHEDULE */}
       <BeginnerJourneySection />
 
       {/* ACT 6: JOIN (PAPER BREAK) */}

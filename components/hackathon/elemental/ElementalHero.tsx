@@ -176,7 +176,7 @@ function HeroIntro() {
         ))}
       </p>
       <p className="mt-2 text-[16px]" style={{ fontFamily: EL_FONT.body, lineHeight: 1.6 }}>
-        แฮกกาธอนออนไลน์สำหรับ {ELEMENTAL.gradesTh} เลือกปัญหาสิ่งแวดล้อมจาก {ELEMENTAL.elements.length} ธาตุ มือใหม่แข่งได้ มีเวิร์กช็อปและพี่เลี้ยง
+        แฮกกาธอนออนไลน์สำหรับ {ELEMENTAL.gradesTh} เลือกปัญหาสิ่งแวดล้อมจาก {ELEMENTAL.elements.length} ธาตุ มือใหม่แข่งได้ มีเวิร์กช็อปและห้องถามตอบ
       </p>
     </div>
   );
@@ -254,7 +254,7 @@ function HeroFacts({ joinHref, open }: { joinHref: string; open: boolean }) {
           }
           className="border-r border-[color:var(--hero-rule)]"
         />
-        <Fact tag="รางวัลรวม" value={`${prizeTotal()} บาท`} sub="มือใหม่แข่งได้ มีเวิร์กช็อปและพี่เลี้ยง" className="" />
+        <Fact tag="รางวัลรวม" value={`${prizeTotal()} บาท`} sub="มือใหม่แข่งได้ มีเวิร์กช็อปและห้องถามตอบ" className="" />
       </div>
       <div style={{ borderTop: rule }}>
         <HeroDeadline joinHref={joinHref} open={open} />
