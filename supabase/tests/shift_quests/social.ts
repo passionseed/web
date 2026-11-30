@@ -187,6 +187,8 @@ async function main(): Promise<void> {
 
   // --- Fixtures -----------------------------------------------------------------------------------------
   await db.query("update public.shift_quest_settings set consent_required = false, reminders_enabled = false where id");
+  // The update round's fact in the DM (20261130140000) follows the real clock: update_round.ts tests it, so it is off here.
+  await db.query("update public.shift_quest_settings set update_round_enabled = false where id");
   await call(db, "shift_quest_bootstrap_admin", ADMIN, "Social Admin");
   await call(bot, "shift_quest_admin_role", ADMIN, R1, "Social Reviewer", "reviewer", true);
   for (const id of STUDENTS) await call(web, "shift_quest_start", id, `Social ${id.slice(-2)}`, null);

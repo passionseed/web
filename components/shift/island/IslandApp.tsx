@@ -26,6 +26,7 @@ import { useCampfireSound, type CampfireSoundState } from "./CampfireSound";
 import { CampfireSheet } from "./CampfireSheet";
 import { CanvasLinkSheet } from "./canvas";
 import { DailyLineSheet } from "./daily/DailyLineSheet";
+import { TodaySheet } from "./daily/TodaySheet";
 import { ConsentSheet } from "./consent/ConsentSheet";
 import { AWAY, CAMPFIRE, COMMON, GATE, HUD, MENU, NO_PROJECT, RESULTS, TODAY } from "./copy";
 import { DeepFireSheet } from "./DeepFireSheet";
@@ -68,6 +69,8 @@ import { SocialPills } from "./social/SocialPills";
 import { useDailyDm, type DailyDm } from "./social/useDailyDm";
 import { treeWaiting } from "./tree/TreePill";
 import { TreeSheet } from "./tree/TreeSheet";
+import { EncounterSheet } from "./encounter/EncounterSheet";
+import { hasChest } from "@/lib/shift-island/encounter";
 import { PeerSheet } from "./peer/PeerSheet";
 import { useBangkokDay } from "./useBangkokDay";
 import { useCampfire } from "./useCampfire";
@@ -117,8 +120,12 @@ type Panel =
   | "news"
   | "consent"
   | "tree"
-  /** Today's line (20261130100000): from the next-step card, or `?do=today` on arrival. */
+  /** P'Seed's chest on the team's plot (20261130160000): the reveal. */
+  | "encounter"
+  /** Today (20261130100000): from the next-step card, or `?do=today` on arrival. Leads with the update round when there is one. */
   | "today"
+  /** The daily note itself (20261130140000): the update round sheet's small second way. */
+  | "todayNote"
   /** The return card (schema 23): opened once on arrival after a stretch away, never from a menu. */
   | "return"
   | null;
@@ -487,9 +494,11 @@ function IslandHome({
   const fresh = useFreshResults(results, memberId);
   const approved = useFreshApproval(results, memberId);
   const lineToday = page.daily?.lineToday === true;
+  // 20261130140000: the update round, when there is one tonight or to book; else "today" is the daily note as before.
+  const round = page.round ?? null;
   const step = useMemo(
-    () => nextStep(board, { tapsToday, resting: page.island.resting, approved: approved?.ref ?? null, lineToday }),
-    [board, tapsToday, page.island.resting, approved, lineToday],
+    () => nextStep(board, { tapsToday, resting: page.island.resting, approved: approved?.ref ?? null, lineToday, round }),
+    [board, tapsToday, page.island.resting, approved, lineToday, round],
   );
   // The quest page's ไปเควสต์ถัดไป: the student's work, never a result to look at or work waiting on a mentor.
   const nextWork = useMemo(() => {
@@ -519,6 +528,8 @@ function IslandHome({
   const [plot, setPlot] = useState<IslandHotspot | null>(null);
   // The team's tree (schema 13); null below it, and then the own plot opens the plot sheet as before.
   const tree = page.tree ?? null;
+  // P'Seed's encounter (20261130160000): the viewer's own waiting encounters and the team's chests; null before it.
+  const encounter = page.me.staff ? null : (page.encounter ?? null);
   // The plot sheet keeps its last plot while it slides closed; its team card stays with it.
   const [lastPlot, setLastPlot] = useState<IslandHotspot | null>(null);
   if (plot && plot !== lastPlot) setLastPlot(plot);
@@ -844,7 +855,22 @@ function IslandHome({
         initialPhase={initialPhase}
         plaza={plaza}
         me={page.me}
+        together={page.together?.live === true}
+        chest={
+          encounter && hasChest(encounter)
+            ? { count: encounter.chests.length + (encounter.kept ? 0 : encounter.mine), onOpen: () => setPanel("encounter") }
+            : null
+        }
       />
+      {encounter ? (
+        <EncounterSheet
+          open={panel === "encounter"}
+          onClose={() => setPanel(null)}
+          state={encounter}
+          tree={tree}
+          onTree={tree ? openTree : undefined}
+        />
+      ) : null}
 
       <BoardSheet open={panel === "board"} onClose={() => setPanel(null)}>
         <MentorSeen social={page.social}>
@@ -982,8 +1008,19 @@ function IslandHome({
           suggestUrl={page.suggestUrl ?? null}
         />
       ) : null}
+      {round ? (
+        <TodaySheet
+          open={panel === "today"}
+          onClose={() => setPanel(null)}
+          round={round}
+          together={page.together ?? null}
+          campfireUrl={page.campfire?.joinUrl ?? null}
+          staff={page.me.staff === true}
+          onNote={() => setPanel("todayNote")}
+        />
+      ) : null}
       <DailyLineSheet
-        open={panel === "today"}
+        open={panel === (round ? "todayNote" : "today")}
         onClose={() => setPanel(null)}
         instanceId={dayQuest?.instanceId ?? null}
         lineToday={lineToday}

@@ -427,3 +427,89 @@ export async function getMentorTeamAssignments(mentorId: string): Promise<Mentor
     .eq("mentor_id", mentorId);
   return (data ?? []) as MentorTeamAssignment[];
 }
+
+// --- Elemental problem owners as mentors (owner page, 2026-11-30) ---
+
+const MENTOR_PUBLIC_COLUMNS =
+  "id, user_id, full_name, email, profession, institution, bio, photo_url, line_user_id, instagram_url, linkedin_url, website_url, max_hours_per_week, session_type, is_approved, is_accepting_bookings, created_at, updated_at";
+
+/**
+ * A mentor profile for a problem owner, who never logs in with a password:
+ * they use the owner page. mentor_profiles needs an auth user and a password
+ * hash, so this makes an auth user on a made-up noreply address (so it can't
+ * clash with, or take over, a real account with their email) and stores a
+ * hash of a random password nobody knows. The profile keeps the owner's real
+ * email for booking emails. session_type "healthcare" is the type the student
+ * app lists for every team (group mentors only show to assigned teams).
+ */
+export async function createOwnerMentorProfile(params: {
+  full_name: string;
+  email: string;
+  profession: string;
+  institution: string;
+  bio: string;
+  is_approved: boolean;
+  org: string;
+}): Promise<MentorProfile> {
+  const client = getClient();
+  const { data: auth, error: authError } = await client.auth.admin.createUser({
+    email: `elemental-owner-${crypto.randomBytes(8).toString("hex")}@noreply.passionseed.org`,
+    password: crypto.randomBytes(24).toString("hex"),
+    email_confirm: true,
+    user_metadata: { kind: "elemental-owner-mentor", org: params.org },
+  });
+  if (authError || !auth.user) throw authError ?? new Error("No auth user");
+
+  const { data, error } = await client
+    .from("mentor_profiles")
+    .insert({
+      user_id: auth.user.id,
+      full_name: params.full_name,
+      email: params.email.toLowerCase(),
+      password_hash: hashMentorPassword(crypto.randomBytes(32).toString("hex")),
+      profession: params.profession,
+      institution: params.institution,
+      bio: params.bio,
+      session_type: "healthcare",
+      is_approved: params.is_approved,
+    })
+    .select(MENTOR_PUBLIC_COLUMNS)
+    .single();
+  if (error) {
+    await client.auth.admin.deleteUser(auth.user.id).catch(() => undefined);
+    throw error;
+  }
+  return data as MentorProfile;
+}
+
+export async function setMentorAcceptingBookings(mentorId: string, accepting: boolean): Promise<void> {
+  const { error } = await getClient().from("mentor_profiles").update({ is_accepting_bookings: accepting }).eq("id", mentorId);
+  if (error) throw error;
+}
+
+/** For the admin owner list: approval, open hours and bookings per mentor id. */
+export async function getMentorSummaries(
+  ids: string[]
+): Promise<Map<string, { approved: boolean; availabilityRows: number; bookings: number }>> {
+  const out = new Map<string, { approved: boolean; availabilityRows: number; bookings: number }>();
+  if (ids.length === 0) return out;
+  const client = getClient();
+  const [profiles, availability, bookings] = await Promise.all([
+    client.from("mentor_profiles").select("id, is_approved").in("id", ids),
+    client.from("mentor_availability").select("mentor_id").in("mentor_id", ids),
+    client.from("mentor_bookings").select("mentor_id").in("mentor_id", ids).neq("status", "cancelled"),
+  ]);
+  if (profiles.error) throw profiles.error;
+  for (const p of (profiles.data ?? []) as { id: string; is_approved: boolean }[]) {
+    out.set(p.id, { approved: p.is_approved, availabilityRows: 0, bookings: 0 });
+  }
+  for (const a of (availability.data ?? []) as { mentor_id: string }[]) {
+    const s = out.get(a.mentor_id);
+    if (s) s.availabilityRows += 1;
+  }
+  for (const b of (bookings.data ?? []) as { mentor_id: string }[]) {
+    const s = out.get(b.mentor_id);
+    if (s) s.bookings += 1;
+  }
+  return out;
+}

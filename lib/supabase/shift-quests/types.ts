@@ -383,6 +383,26 @@ export interface IslandPageData {
    * database or a failed read, nothing extra shows.
    */
   social?: SocialState | null;
+  /**
+   * The peer update round (shift_quest_update_round, 20261130140000): tonight's
+   * round, the caller's seat and the total booked (never who), and tomorrow's
+   * booking after tonight's round time. Optional so older fixtures keep
+   * compiling; null: no round tonight and none bookable, an older database or
+   * a failed read; the today sheet is the daily line as before.
+   */
+  round?: import("@/lib/shift-island/updateRound").UpdateRoundState | null;
+  /**
+   * Time together in Discord voice (shift_quest_together, 20261130150000): the
+   * viewer's own and their team's minutes today, and whether the team is in
+   * voice now. Optional so older fixtures keep compiling; null: nothing shows.
+   */
+  together?: import("@/lib/shift-island/together").TogetherState | null;
+  /**
+   * P'Seed's encounter (shift_quest_encounters, 20261130160000): the viewer's
+   * own waiting encounters and the team's unopened chests. Optional so older
+   * fixtures keep compiling; null: no chest shows.
+   */
+  encounter?: import("@/lib/shift-island/encounter").EncounterState | null;
 }
 
 /**

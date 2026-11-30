@@ -12,7 +12,8 @@ const LONG_REST = 10;
 export const R = {
   focusTitle: `🔥 รอบโฟกัส ${FOCUS_MINUTES} นาที`,
   focus: (end: number) => `ตั้งเป้าไว้หนึ่งอย่าง แล้วลงมือเลย\nพักตอน <t:${end}:t> (<t:${end}:R>)`,
-  focusFine: "ทำพร้อมกันรอบกองไฟ · ไม่มีใครนับเวลาของคุณ · ทุกอย่างที่เขียนเห็นแค่คุณ",
+  // DRAFT (2026-11-30, 20261130150000): time together in voice counts now, so "nobody counts your time" went.
+  focusFine: "ทำพร้อมกันรอบกองไฟ · นั่งกับเพื่อนครบ 15 นาทีนับเป็นวันที่ลงมือ · ทุกอย่างที่เขียนเห็นแค่คุณ",
   /**
    * The focus line in a SHIFT cohort week (rounds.ts roundView): shift-voice
    * records voice time in every voice channel for that round's students, the
@@ -53,7 +54,8 @@ export const R = {
   closeLearned: "ได้เรียนรู้อะไรจากรอบนี้",
   closeLearnedHint: `ลองอะไรแล้วพบอะไร หรือเพิ่งเข้าใจอะไร อย่างน้อย ${REFLECTION_MIN_CHARS} ตัวอักษร`,
   closeStuck: "ติดตรงไหน (ไม่บังคับ)",
-  closeStuckHint: "เขียนไว้ก่อน แล้วค่อยส่งให้พี่เลี้ยงช่วยดูได้",
+  // DRAFT (2026-11-30).
+  closeStuckHint: "เขียนไว้ก่อน แล้วค่อยส่งให้พี่บิ๊กหรือพี่เปาช่วยดูได้",
   /** The journal entry's "what changed" when no intention was set this round. */
   changedDefault: "รอบกองไฟ",
   closedTitle: "🌱 บันทึกแล้ว",
@@ -91,9 +93,11 @@ export const R = {
     },
     {
       key: "mentor",
-      text: "🧭 พี่เลี้ยงคนหนึ่งเดินผ่านกองไฟ แวะปักโน้ตเควสต์เสริมไว้บนกระดาน\nพักให้เต็มที่ก่อน แล้วค่อยดูก็ได้",
+      // DRAFT (2026-11-30): no generic mentor figure on the island; P'Seed, the host, leaves the note (founder).
+      // The key stays "mentor" so encounterAt picks the same rests as before.
+      text: "🌱 P'Seed เดินผ่านกองไฟ แวะปักโน้ตเควสต์เสริมไว้บนกระดาน\nพักให้เต็มที่ก่อน แล้วค่อยดูก็ได้",
       button: "📜 ดูโน้ต",
-      found: "🧭 โน้ตที่พี่เลี้ยงปักไว้",
+      found: "🌱 โน้ตที่ P'Seed ปักไว้",
     },
   ],
   encounterFine: "ทุกคนรอบกองไฟเห็นเรื่องเดียวกัน · โน้ตที่กดดูเห็นแค่คุณ · จะรับเควสต์หรือไม่ก็ได้",
@@ -101,7 +105,8 @@ export const R = {
   encounterEmptyTitle: "📜 ยังไม่มีเควสต์เสริมให้คุณรับ",
   encounterNoPlot: "เควสต์เสริมผูกกับโปรเจกต์ จับจองที่ดินก่อน แล้วมาดูว่ามีเควสต์ไหนเปิดให้รับบ้าง",
   encounterNone: "ดูสถานะของเควสต์ทุกใบได้บนกระดานเควสต์ 📜",
-  encounterNoteFine: "เจอที่กองไฟรอบนี้ · นั่งที่กองไฟไม่ได้เหรียญ และไม่ได้ทำให้เควสต์ผ่าน · เควสต์ผ่านเมื่อพี่เลี้ยงยืนยันแล้วเท่านั้น",
+  // DRAFT (2026-11-30): no coin talk (the island hides coins), and พี่บิ๊ก or พี่เปา confirm.
+  encounterNoteFine: "เจอที่กองไฟรอบนี้ · นั่งที่กองไฟไม่ได้ทำให้เควสต์ผ่าน · เควสต์ผ่านเมื่อพี่บิ๊กหรือพี่เปายืนยันแล้วเท่านั้น",
 } as const;
 
 export type Encounter = (typeof R.encounters)[number];

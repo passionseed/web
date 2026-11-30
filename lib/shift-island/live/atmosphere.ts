@@ -175,8 +175,8 @@ export function webSeaRects<R>(base: (R | undefined)[][], rects: ReadonlyMap<str
 
 /**
  * The web's sprite set: every island sprite, the breeze, the island's small
- * life, the plots' signposts, the foam round the merchant ship, the open
- * sea's extra looks, and no dotted lantern ring.
+ * life, the plots' signposts, the plots' build pieces, the foam round the
+ * merchant ship, the open sea's extra looks, and no dotted lantern ring.
  */
 export function webSprites(): Record<string, string[]> {
   return {

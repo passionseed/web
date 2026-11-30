@@ -10,7 +10,8 @@ import { formatThaiDate } from "@/lib/content/shift-cohort";
  *
  * Every date and time comes from ELEMENTAL (facts.ts). The help lines reuse
  * what the page already promises: a starter brief that finishes in the
- * hackathon's days, solo sign-ups matched into teams, mentors throughout,
+ * hackathon's days, solo sign-ups matched into teams, a Q&A room on Discord
+ * (no mentors are promised until Big names them),
  * and the three workshops (their times once facts.ts has them).
  */
 
@@ -108,7 +109,7 @@ export function journeySteps(): JourneyStep[] {
       icon: "discord",
       doTh: "เข้า Discord ร่วมเปิดงาน",
       whenTh: `${thaiDayDate(opening.date)} ${opening.time}`,
-      helpTh: "มีพี่เลี้ยงช่วยตลอดงาน",
+      helpTh: "ติดตรงไหน ถามได้ในห้องถามตอบ",
     },
     {
       icon: "talk",
@@ -126,7 +127,7 @@ export function journeySteps(): JourneyStep[] {
       icon: "submit",
       doTh: "อัดคลิป ส่งผลงาน",
       whenTh: `${thaiDayDate(handIn.date)} ภายใน ${handIn.time}`,
-      helpTh: workshopHelp("เวิร์กช็อปการนำเสนอ", pitch, true),
+      helpTh: workshopHelp("เวิร์กช็อปการนำเสนอ โดย DooDee Future", pitch, true),
     },
   ];
 }

@@ -8,6 +8,7 @@ import {
 } from "discord.js";
 
 import { DEEPFIRE_ADMIN } from "./deepfireCopy";
+import { WORKROOMS_ADMIN } from "./workroomsCopy";
 
 /**
  * SHIFT High quest slash commands, registered per guild. Staff commands are
@@ -37,6 +38,9 @@ const FEATURES = [
   // Schema 23: the come-back DM and the island's return card. Off by default; below 23 the database refuses it.
   // DRAFT for the Thai review.
   { name: "away (ชวนกลับเกาะ: DM และการ์ดตอนกลับมา)", value: "away" },
+  // 20261130140000: the peer update round (booking on the island, the bot's round at the campfire). On by default.
+  // DRAFT for the Thai review.
+  { name: "update_round (วงเล่าความคืบหน้าที่กองไฟ)", value: "update_round" },
 ];
 
 export function questCommands(): RESTPostAPIChatInputApplicationCommandsJSONBody[] {
@@ -59,7 +63,8 @@ export function questCommands(): RESTPostAPIChatInputApplicationCommandsJSONBody
     .addSubcommand((s) => s.setName("ownership").setDescription("เช็กลิสต์: ทำงานนี้ต่อได้เองหลังจบแคมป์"))
     .addSubcommand((s) => s.setName("leave").setDescription("ออกจากโปรเจกต์ปัจจุบัน"));
 
-  const work = guildCommand("work", "นั่งทำงาน (ไม่บังคับ ไม่มีการนับเวลา)")
+  // DRAFT (2026-11-30): time together in voice counts now (20261130150000), so "nothing is timed" went.
+  const work = guildCommand("work", "ตั้งใจก่อนเริ่มทำงาน แล้วสะท้อนสั้นๆ ตอนจบ (ไม่บังคับ)")
     .addSubcommand((s) =>
       s
         .setName("start")
@@ -99,7 +104,8 @@ export function questCommands(): RESTPostAPIChatInputApplicationCommandsJSONBody
     )
     .addSubcommand((s) => s.setName("view").setDescription("ดูสควอดและคำชวน"));
 
-  const help = guildCommand("help", "ขอความช่วยเหลือในห้องกลุ่ม ไม่ต้องใช้เหรียญ");
+  // DRAFT (2026-11-30): no coin talk; the island hides coins and the shop.
+  const help = guildCommand("help", "ขอความช่วยเหลือในห้องกลุ่ม จากเพื่อน พี่บิ๊ก หรือพี่เปา");
   const celebrate = guildCommand("celebrate", "แชร์ความสำเร็จ หรือขอบคุณเพื่อน (ดูตัวอย่างก่อนโพสต์)").addUserOption((o) =>
     o.setName("peer").setDescription("เพื่อนที่อยากขอบคุณ (เขาต้องตอบรับก่อนโพสต์)")
   );
@@ -177,6 +183,25 @@ export function questCommands(): RESTPostAPIChatInputApplicationCommandsJSONBody
         .setName("reviewer-role")
         .setDescription("บทบาทพี่เลี้ยงที่ถูกแท็กเมื่อมีงานรอรีวิว (เว้นว่างไว้เพื่อล้างค่า)")
         .addRoleOption((o) => o.setName("role").setDescription("บทบาทพี่เลี้ยง"))
+    )
+    // The work rooms (handlers/workrooms.ts): a voice category for working together, and P'Seed's pinned post.
+    // preview changes nothing. DRAFT for the Thai review.
+    .addSubcommand((s) =>
+      s
+        .setName("workrooms")
+        .setDescription("ห้องเสียงทำงานด้วยกัน และประกาศปักหมุดของ P'Seed (preview ไม่เปลี่ยนอะไร)")
+        .addStringOption((o) =>
+          o
+            .setName("action")
+            .setDescription("ทำอะไร (ค่าเริ่มต้น preview)")
+            .addChoices(
+              { name: WORKROOMS_ADMIN.choicePreview, value: "preview" },
+              { name: WORKROOMS_ADMIN.choiceCreate, value: "create" },
+              { name: WORKROOMS_ADMIN.choicePost, value: "post" }
+            )
+        )
+        .addChannelOption((o) => o.setName("channel").setDescription("ห้องข้อความที่จะโพสต์ประกาศ (สำหรับ post)").addChannelTypes(ChannelType.GuildText))
+        .addRoleOption((o) => o.setName("staff_role").setDescription("บทบาททีมงานที่เห็นห้องใหม่ด้วย (ไม่บังคับ สำหรับ create)"))
     )
     .addSubcommand((s) =>
       s
@@ -340,12 +365,18 @@ export function questCommands(): RESTPostAPIChatInputApplicationCommandsJSONBody
         .addUserOption((o) => o.setName("user").setDescription("คน").setRequired(true))
     );
 
-  return [start, island, project, squad, work, help, celebrate, inbox, coins, rewards, settings, data, review, fulfill, admin].map(
-    (c) => c.toJSON()
-  );
+  // /coins and /rewards stay built (their handlers too) but are not registered while the island hides the wallet and
+  // the shop (components/shift/island/entries.ts, PR #448): Discord should never send students to a hidden place.
+  // To bring them back, take them out of HIDDEN_COMMANDS; registering again adds them.
+  const all = [start, island, project, squad, work, help, celebrate, inbox, coins, rewards, settings, data, review, fulfill, admin];
+  return all.filter((c) => !HIDDEN_COMMANDS.includes(c.name)).map((c) => c.toJSON());
 }
 
-const RETIRED_COMMANDS = ["quest", "progress"];
+/** Built but not registered: the island hides the wallet (/coins) and the shop (/rewards) this season. */
+export const HIDDEN_COMMANDS: readonly string[] = ["coins", "rewards"];
+
+/** Removed from the guild on registration: retired for good, or hidden for now (HIDDEN_COMMANDS). */
+const RETIRED_COMMANDS = ["quest", "progress", ...HIDDEN_COMMANDS];
 
 /**
  * Creates or updates each command in the SHIFT server. One POST per command

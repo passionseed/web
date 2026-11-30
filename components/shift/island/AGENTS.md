@@ -17,7 +17,12 @@ table). These rules never bend:
   One exception to "random prizes", approved by the founder on 2026-11-18:
   the campfire guest's nightly drop (one 1-in-2 roll per team per night, a
   cosmetic tree look with no cash value, nothing to buy, nothing lost for
-  skipping). No other random prize.
+  skipping). A second exception, asked for by the founder on 2026-11-30:
+  P'Seed's encounter (`20261130160000_shift_quest_encounter`): every 30
+  minutes together in Discord voice earns one free roll, at most 2 a student
+  a day, with fixed odds always shown, a cosmetic tree look for the team, no
+  currency, nothing to buy, never a loss, no streak and no list of who rolled
+  what. No other random prize.
 - **Minors.** No private channel between an adult and a student. A mentor's
   words never travel in a DM. Bot DMs are on by default with an off switch,
   and may name the student's own quest, its result and their next step

@@ -1,5 +1,8 @@
 {
   "fluid": true,
+  "git": {
+    "deploymentEnabled": false
+  },
   "headers": [
     {
       "source": "/data/hackathon/problems/(.*)",

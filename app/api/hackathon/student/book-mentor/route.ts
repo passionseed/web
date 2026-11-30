@@ -3,6 +3,8 @@ import { createClient } from "@supabase/supabase-js";
 import { getSessionParticipant } from "@/lib/hackathon/db";
 import { sendMentorBookingNotification } from "@/lib/hackathon/line";
 import { sendMentorBookingCalendarInvite } from "@/lib/hackathon/calendar";
+import { isOpenSlot } from "@/lib/hackathon/mentor-slots";
+import { loadOpenSlots, ownerMentorDates } from "@/lib/hackathon/mentor-slots-server";
 import type { MentorBooking, MentorProfile } from "@/types/mentor";
 
 function getClient() {
@@ -34,7 +36,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
   }
 
-  const { mentor_id, slot_datetime, notes } = body;
+  const { mentor_id, notes } = body;
+  let { slot_datetime } = body;
 
   if (!slot_datetime) {
     return NextResponse.json({ error: "slot_datetime is required" }, { status: 400 });
@@ -64,6 +67,23 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Mentor is not available for booking" }, { status: 400 });
     }
     mentor = data;
+
+    // An Elemental problem owner's hours are bookable on 6 to 9 Dec only, one
+    // team per 30 minutes: the time must be one of their open slots right now.
+    const ownerDates = await ownerMentorDates(mentor.id);
+    if (ownerDates) {
+      let open: string[];
+      try {
+        open = await loadOpenSlots(supabase, mentor.id, new Date(), ownerDates);
+      } catch (err) {
+        console.error("Owner mentor slots failed:", err);
+        return NextResponse.json({ error: "Failed to check the time" }, { status: 500 });
+      }
+      if (!isOpenSlot(slot_datetime, open)) {
+        return NextResponse.json({ error: "เวลานี้จองไม่ได้แล้ว เลือกเวลาอื่น" }, { status: 409 });
+      }
+      slot_datetime = new Date(slot_datetime).toISOString();
+    }
   }
 
   // Insert booking — duration always 30 min
