@@ -4,6 +4,7 @@ import type { ReactElement } from "react";
 import { IslandApp } from "@/components/shift/island/IslandApp";
 import { IslandGate } from "@/components/shift/island/IslandGate";
 import { IslandInvite } from "@/components/shift/island/IslandInvite";
+import { InstallGate } from "@/components/shift/island/install/InstallGate";
 import { InstallNudge } from "@/components/shift/island/install/InstallNudge";
 import { IslandSeenMark } from "@/components/shift/island/islandSeen";
 import { StartCard } from "@/components/shift/island/StartCard";
@@ -20,9 +21,15 @@ jest.mock("@/lib/supabase/shift-quests/page", () => ({ getIslandPage: (v: unknow
 jest.mock("@/lib/shift-island/picture", () => ({ islandPicture: () => null }));
 /** The request's cookies: only the island's seen flag matters here. */
 const mockCookies = new Map<string, string>();
+/** The request's user agent: a desktop browser unless a test says a phone (the install wall). */
+const mockHeaders = new Map<string, string>();
 jest.mock("next/headers", () => ({
   cookies: async () => ({ get: (name: string) => (mockCookies.has(name) ? { name, value: mockCookies.get(name) } : undefined) }),
+  headers: async () => ({ get: (name: string) => mockHeaders.get(name) ?? null }),
 }));
+const hasHackathonRegistration = jest.fn();
+jest.mock("@/lib/hackathon/elemental/onboardExempt", () => ({ hasHackathonRegistration: () => hasHackathonRegistration() }));
+jest.mock("@/utils/supabase/server", () => ({ createClient: async () => ({}) }));
 
 import Page from "../page";
 
@@ -45,7 +52,7 @@ function game(viewer: Partial<GameViewer> & { state: GameViewer["state"] }) {
 /** Walks the page's server tree down to the invitation, the game or one of its cards. */
 async function find(params: Record<string, string> = {}) {
   let node = (await Page({ searchParams: Promise.resolve(params) })) as ReactElement<Record<string, unknown>>;
-  const wanted = new Set<unknown>([IslandInvite, IslandApp, IslandGate, StartCard]);
+  const wanted = new Set<unknown>([IslandInvite, IslandApp, IslandGate, StartCard, InstallGate]);
   for (let i = 0; i < 6 && !wanted.has(node.type); i++) {
     // The page's own Invitation wrapper is rendered; frames (IslandShell) are looked into.
     if (typeof node.type === "function" && node.type.name === "Invitation") {
@@ -69,6 +76,8 @@ async function frameKids(params: Record<string, string> = {}) {
 beforeEach(() => {
   jest.clearAllMocks();
   mockCookies.clear();
+  mockHeaders.clear();
+  hasHackathonRegistration.mockResolvedValue(false);
   jest.spyOn(console, "error").mockImplementation(() => {});
 });
 
@@ -197,5 +206,56 @@ describe("/shift/island: the door for a signed-out player who has been on the is
     invite({ kind: "canRsvp" });
     game({ state: "no_discord", accountLabel: null } as GameViewer);
     expect((await find({ at: "door" })).type).toBe(IslandInvite);
+  });
+});
+
+const ANDROID_PHONE = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36";
+const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1";
+
+describe("/shift/island: install first on an Android phone", () => {
+  beforeEach(() => {
+    invite(going);
+    game({ state: "ready", me, actor: "a", userId: "u1", session: {} } as GameViewer);
+    getIslandPage.mockResolvedValue({ me, island: { project: null }, board: null, map: null });
+    jest.spyOn(console, "info").mockImplementation(() => {});
+  });
+
+  it("shows the wall in a phone browser, before the island loads (no open recorded)", async () => {
+    mockHeaders.set("user-agent", ANDROID_PHONE);
+    const node = await find({ do: "today", src: "reminder" });
+    expect(node.type).toBe(InstallGate);
+    expect(node.props.platform).toBe("android");
+    expect(getIslandPage).not.toHaveBeenCalled();
+  });
+
+  it("opens the island from the home-screen icon, and on a desktop", async () => {
+    mockHeaders.set("user-agent", ANDROID_PHONE);
+    expect((await find({ do: "today", src: "home" })).type).toBe(IslandApp);
+    mockHeaders.clear();
+    expect((await find()).type).toBe(IslandApp);
+  });
+
+  it("keeps iPhones on the island while the iOS flag is off", async () => {
+    mockHeaders.set("user-agent", IPHONE);
+    expect((await find()).type).toBe(IslandApp);
+  });
+
+  it("lets hackathon sign-ups, staff and ?gate=off through", async () => {
+    mockHeaders.set("user-agent", ANDROID_PHONE);
+    hasHackathonRegistration.mockResolvedValue(true);
+    expect((await find()).type).toBe(IslandApp);
+    hasHackathonRegistration.mockResolvedValue(false);
+    expect((await find({ gate: "off" })).type).toBe(IslandApp);
+    mockCookies.set("shift_island_gate", "off");
+    expect((await find()).type).toBe(IslandApp);
+    mockCookies.clear();
+    game({ state: "ready", me: { ...me, staff: true }, actor: "a", userId: "u1", session: {} } as GameViewer);
+    expect((await find()).type).toBe(IslandApp);
+  });
+
+  it("opens the island when the hackathon check fails, rather than walling or crashing", async () => {
+    mockHeaders.set("user-agent", ANDROID_PHONE);
+    hasHackathonRegistration.mockRejectedValue(new Error("down"));
+    expect((await find()).type).toBe(IslandApp);
   });
 });

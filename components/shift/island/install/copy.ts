@@ -26,4 +26,33 @@ export const INSTALL = {
   copy: "คัดลอกลิงก์",
   copied: "คัดลอกแล้ว",
   copyFailed: "คัดลอกไม่ได้ กดค้างที่ลิงก์เพื่อคัดลอกเอง",
+  /**
+   * The install wall on a phone (InstallGate, 2026-11-30): the island opens
+   * from its icon, so the browser shows the install step first. Statements,
+   * no guilt words. New, for review.
+   */
+  gate: {
+    heading: "ติดตั้งเกาะไว้บนหน้าจอ",
+    body: "บนโทรศัพท์ เกาะเปิดจากไอคอนบนหน้าจอ ติดตั้งครั้งเดียว แล้วแตะไอคอนเข้าเกาะได้ทุกวัน",
+    install: "ติดตั้งเกาะ",
+    menuLead: "ไม่มีปุ่มติดตั้ง ใช้เมนูของเบราว์เซอร์แทน",
+    /** Chrome's own menu label, drawn in the picture. */
+    menuItem: "ติดตั้งแอป",
+    customTab: "ถ้าเปิดจากแอปอื่นแล้วเมนูไม่มี \"ติดตั้งแอป\" แตะ ⋮ แล้วเลือก \"เปิดใน Chrome\" ก่อน",
+    alreadyInstalled: "ติดตั้งไว้แล้ว เปิดจากไอคอนบนหน้าจอได้เลย",
+    installed: {
+      heading: "เปิดจากไอคอนบนหน้าจอ",
+      body: (name: string) => `ไอคอน "${name}" อยู่บนหน้าจอโทรศัพท์แล้ว แตะเพื่อเข้าเกาะ`,
+    },
+    inApp: {
+      heading: "เปิดเกาะใน Chrome",
+      body: "เบราว์เซอร์ในแอปนี้ติดตั้งเกาะไม่ได้ เปิดใน Chrome แล้วติดตั้งจากที่นั่น",
+      open: "เปิดใน Chrome",
+      copyHint: "ถ้าปุ่มไม่ทำงาน คัดลอกลิงก์ไปวางใน Chrome",
+    },
+    otherBrowser: "เบราว์เซอร์นี้อาจไม่มีปุ่มติดตั้ง เปิดใน Chrome จะง่ายกว่า",
+    ios: {
+      inAppHeading: "เปิดเกาะใน Safari",
+    },
+  },
 } as const;
