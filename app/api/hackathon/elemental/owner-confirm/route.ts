@@ -1,4 +1,8 @@
+import { createHash } from "node:crypto";
+
 import { NextRequest, NextResponse } from "next/server";
+
+import { checkRateLimit } from "@/lib/expert-interview/rate-limiter";
 
 import {
   CONFIRM_TERMS,
@@ -10,6 +14,8 @@ import { findOwnerByEmail, loadOwnerConfirm, saveOwnerConfirm, saveOwnerEmail } 
 import { parseOwnerElement, verifyOwnerLink } from "@/lib/hackathon/elemental/owner-link";
 import { isTrustedAdminRequest } from "@/lib/security/request-origin";
 import { safeServerError } from "@/lib/security/route-guards";
+
+const SAVES_PER_ORG_PER_HOUR = 20;
 
 /**
  * POST /api/hackathon/elemental/owner-confirm
@@ -35,6 +41,13 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "ลิงก์นี้ใช้ไม่ได้" }, { status: 403 });
   }
   const org = body.o as string;
+
+  // Owners save a handful of times; the cap also stops a link from being used
+  // to test many emails against the "used by another org" answer below.
+  const limitKey = createHash("sha256").update(`elemental-owner-confirm:${org}`).digest("hex");
+  if (!(await checkRateLimit(limitKey, SAVES_PER_ORG_PER_HOUR)).allowed) {
+    return NextResponse.json({ error: "บันทึกบ่อยเกินไป รอสักครู่แล้วลองใหม่" }, { status: 429 });
+  }
 
   const check = checkOwnerConfirm(body);
   if (!check.ok) return NextResponse.json({ error: check.error }, { status: 400 });
