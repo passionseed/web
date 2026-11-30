@@ -1,6 +1,7 @@
 import { randomBytes } from "crypto";
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 
+import { notifyElementalPaid } from "@/lib/hackathon/elemental/notify";
 import { MAX_SLIP_BYTES } from "@/lib/hackathon/elemental/slip-image";
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 import { safeServerError } from "@/lib/security/route-guards";
@@ -25,7 +26,7 @@ const EXTENSION: Record<string, string> = {
  * see it), then RDCW checks it (SlipOK when RDCW isn't configured):
  * - paid: the seat is confirmed on the spot
  * - rejected / retry: the person sees why and can upload again
- * - unverified (checker down, quota, not configured): status "review", a person checks it
+ * - unverified (checker down, quota on every SlipOK account, not configured): status "review", a person checks it
  * Every slip reference read is claimed in payment_slip_refs, so a slip used by
  * one registration is rejected as a duplicate on any other.
  */
@@ -69,6 +70,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       provider,
       kind: verdict.kind,
       code: "code" in verdict ? verdict.code : undefined,
+      // The SlipOK account that answered, kept even when the verdict is replaced below (a duplicate slip).
+      account: checked.account,
       checkedAt: new Date().toISOString(),
       raw: verdict.raw,
     };
@@ -82,6 +85,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         paidBy: provider,
       });
       if (saved === "duplicate") return NextResponse.json({ result: "rejected", reason: "duplicate" });
+      if (saved === "saved") after(() => notifyElementalPaid(registration.id, "slip"));
       return NextResponse.json({ result: "paid" });
     }
 

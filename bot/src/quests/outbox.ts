@@ -2,13 +2,17 @@ import fs from "node:fs";
 
 import { ActionRowBuilder, AttachmentBuilder, DiscordAPIError, type ButtonBuilder, type Client, type Message } from "discord.js";
 
+import { openQuests, starterQuest } from "@/lib/supabase/shift-quests/board";
+import type { QuestBoard } from "@/lib/supabase/shift-quests/types";
+
 import { QuestDbError, QuestError, type QuestApi } from "./api";
 import { enqueueAway } from "./away";
+import { readReviewerPings, socialStep } from "./daily";
 import { TREE_GREW, renderOutbox, safePost, type OutboxRender } from "./copy";
 import { I, STAGE_NAMES, stageBar } from "./island/copy";
 import { renderIsland, type IslandPlot } from "./island/render";
 import { renderView, type Block, type Row, type Tone, type View } from "./view";
-import { islandLinkButton } from "./weblink";
+import { islandLinkButton, reviewLinkButton, reviewWebUrl, todayLinkButton } from "./weblink";
 
 /**
  * Delivers queued channel posts and DMs. The database decides what is due,
@@ -80,6 +84,9 @@ const OUTBOX_TONE: Record<string, Tone> = {
   island_weekly: "island",
   // The come-back DM (schema 23): about the island, nothing else.
   away: "island",
+  // 20261130120000_shift_quest_social: the 09:00 overdue list, and the daily fact DM.
+  review_overdue: "staff",
+  daily: "island",
 };
 
 export interface IslandPost {
@@ -203,7 +210,7 @@ export function renderDelivery(
   return kind === "tree_grew" ? renderTreeGrew(params) : renderOutbox(kind, params, memberUserId, peerUserId);
 }
 
-/** "🌐 เปิดเกาะบนเว็บ" under a tree_grew post and in the come-back DM, when the island has an address. */
+/** "🌐 เปิดเกาะบนเว็บ" under a tree_grew post and in every DM, when the island has an address. */
 function islandRows(): Row[] {
   const button = islandLinkButton();
   return button ? [new ActionRowBuilder<ButtonBuilder>().addComponents(button)] : [];
@@ -219,6 +226,43 @@ export function awayRows(): Row[] {
   const rows = islandRows();
   if (!rows.length) throw Object.assign(new Error("no island address"), { permanent: true });
   return rows;
+}
+
+/**
+ * The daily fact DM's only row: the island's link opened on today's step
+ * (?do=today&src=reminder). Without an island address the DM would point
+ * nowhere, so it fails permanently and nothing is sent.
+ */
+export function dailyRows(): Row[] {
+  const button = todayLinkButton();
+  if (!button) throw Object.assign(new Error("no island address"), { permanent: true });
+  return [new ActionRowBuilder<ButtonBuilder>().addComponents(button)];
+}
+
+/** Staff review posts that ping the reviewers (20261130120000). */
+const REVIEW_PINGED = new Set(["review_needed", "review_overdue"]);
+
+/**
+ * A staff review post's params plus who it pings, read at send time
+ * (shift_quest_reviewer_pings), and for the overdue list each item's web
+ * review link. A failed read pings nobody; the post still goes.
+ */
+export async function reviewParams(api: QuestApi, kind: string, params: Record<string, unknown>): Promise<Record<string, unknown>> {
+  const pings = await readReviewerPings(api);
+  if (kind !== "review_overdue") return { ...params, pings };
+  const urls: Record<string, string> = {};
+  for (const item of Array.isArray(params.items) ? params.items : []) {
+    const id = (item as Record<string, unknown> | null)?.submission_id;
+    const url = typeof id === "string" ? reviewWebUrl(id) : null;
+    if (url && typeof id === "string") urls[id] = url;
+  }
+  return { ...params, pings, urls };
+}
+
+/** The review_needed card's web link (photos and peer checks), when the island has an address. */
+function reviewRows(params: Record<string, unknown>): Row[] {
+  const button = typeof params.submission_id === "string" ? reviewLinkButton(params.submission_id) : null;
+  return button ? [new ActionRowBuilder<ButtonBuilder>().addComponents(button)] : [];
 }
 
 /**
@@ -252,19 +296,84 @@ export function outboxView(kind: string, post: OutboxRender, island: IslandPost 
   return { tone: OUTBOX_TONE[kind] ?? "neutral", title: post.title, blocks, rows, files: island?.files ?? [] };
 }
 
+/**
+ * The come-back DM's next quest, from the student's own board: the open quest
+ * that needs them (a mentor asked for more, active, or paused), else the first
+ * main quest they can start. Null when there is neither (all done, or only
+ * work waiting on a mentor, which the database never sends a come-back DM for).
+ */
+export function awayNext(board: QuestBoard): { next: string; begin: boolean } | null {
+  const open = openQuests(board).find((q) => q.status === "clarification" || q.status === "active" || q.status === "paused");
+  if (open) return { next: open.title, begin: false };
+  const ref = starterQuest(board);
+  const main = ref?.kind === "main" ? board.main.find((m) => m.milestone === ref.milestone) : undefined;
+  return main ? { next: main.title, begin: true } : null;
+}
+
+/**
+ * The come-back DM's params, read at send time with the student as the actor.
+ * A failed read is the plain DM (no params): the island's first card names the
+ * step anyway, and the DM still goes.
+ */
+export async function awayParams(api: QuestApi, userId: string | null): Promise<Record<string, unknown>> {
+  if (!userId) return {};
+  try {
+    return awayNext(await api.call<QuestBoard>("shift_quest_board", userId)) ?? {};
+  } catch {
+    return {};
+  }
+}
+
+/** What a delivery says, read at send time for the kinds that need it; the queued params for the rest. */
+async function sendTimeParams(api: QuestApi, msg: Claimed): Promise<Record<string, unknown>> {
+  if (msg.kind === "tree_grew") return treeGrewParams(api, msg.params);
+  if (msg.kind === "away") return awayParams(api, msg.dm_user_id);
+  if (REVIEW_PINGED.has(msg.kind)) return reviewParams(api, msg.kind, msg.params);
+  return msg.params;
+}
+
+/**
+ * A DM's rows. Every DM points at the island, where the work is (the bot is
+ * notify-only). The come-back and daily DMs are nothing without the link, so
+ * they fail without an address; the others go without one.
+ */
+function dmRows(kind: string): Row[] {
+  switch (kind) {
+    case "away":
+      return awayRows();
+    case "daily":
+      return dailyRows();
+    default:
+      return islandRows();
+  }
+}
+
+/** A channel post's rows: the island link under tree_grew, the web review link under review_needed. */
+function channelRows(kind: string, params: Record<string, unknown>): Row[] {
+  switch (kind) {
+    case "tree_grew":
+      return islandRows();
+    case "review_needed":
+      return reviewRows(params);
+    default:
+      return [];
+  }
+}
+
 /** Sends one claimed delivery as a card and returns the Discord message ID. */
 export async function deliver(client: Client, api: QuestApi, msg: Claimed): Promise<string> {
   const tree = msg.kind === "tree_grew";
-  const params = tree ? await treeGrewParams(api, msg.params) : msg.params;
+  const params = await sendTimeParams(api, msg);
   const post = renderDelivery(msg.kind, params, msg.member_user_id, msg.peer_user_id);
   if (!post) throw Object.assign(new Error(`unknown kind ${msg.kind}`), { permanent: true });
   const island = msg.kind === "island_weekly" ? await islandPost(api) : null;
   // The come-back DM is a DM or nothing: never a channel post.
   if (msg.kind === "away" && !msg.dm_user_id) throw Object.assign(new Error("away without a DM target"), { permanent: true });
+  // So is the daily fact DM (20261130120000).
+  if (msg.kind === "daily" && !msg.dm_user_id) throw Object.assign(new Error("daily without a DM target"), { permanent: true });
 
   if (msg.dm_user_id) {
-    // The come-back DM carries the island's link; every other DM no button at all.
-    const rows = msg.kind === "away" ? awayRows() : [];
+    const rows = dmRows(msg.kind);
     const user = await client.users.fetch(msg.dm_user_id);
     // Pings nobody (renderView's default).
     const sent = await user.send(
@@ -276,11 +385,14 @@ export async function deliver(client: Client, api: QuestApi, msg: Claimed): Prom
   const channel = await client.channels.fetch(msg.channel_id);
   if (!channel || !channel.isSendable()) throw new Error("channel not sendable");
   const sent = await channel.send(
-    renderView(outboxView(msg.kind, post, island, tree ? islandRows() : []), {
+    renderView(outboxView(msg.kind, post, island, channelRows(msg.kind, params)), {
       ephemeral: false,
       action: msg.kind,
-      // Only the people the post is about (help, celebration, a named team); never everyone or a role.
-      allowedMentions: { users: post.mentionUserIds, parse: [] },
+      // Only the people the post is about (help, celebration, a named team), and on staff review posts the
+      // reviewer role (20261130120000); never everyone.
+      allowedMentions: post.mentionRoleIds?.length
+        ? { users: post.mentionUserIds, roles: post.mentionRoleIds, parse: [] }
+        : { users: post.mentionUserIds, parse: [] },
     })
   );
   if (tree) await addReactions(sent, TREE_GREW_REACTIONS);
@@ -313,6 +425,7 @@ export function startOutbox(client: Client, api: QuestApi, isConnected: () => bo
   let lastMinute = 0;
   let stopped = false;
   const away = awayStep(api);
+  const social = socialStep(api);
 
   async function tick(): Promise<void> {
     if (!isConnected() || stopped) return;
@@ -324,6 +437,8 @@ export function startOutbox(client: Client, api: QuestApi, isConnected: () => bo
       await api.call("shift_quest_outbox_unblock");
       // The come-back DMs (schema 23): below it, only the version is read again, each minute.
       await away();
+      // The daily fact DM and the 09:00 overdue post (20261130120000): nothing on an older database.
+      await social();
     }
     const due = await api.rows<Claimed>("shift_quest_outbox_claim", BATCH);
     try {

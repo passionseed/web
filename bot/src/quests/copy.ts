@@ -30,6 +30,17 @@ export function safe(text: string | null | undefined, max = 300): string {
     .join("");
 }
 
+/**
+ * A student's title for a staff post, where a link could be mistaken for the
+ * team's own: square brackets become full-width look-alikes (web addresses
+ * included, which safe() leaves as written, and a backslash cannot undo
+ * them), then safe(). No masked link can open or close inside it. Callers
+ * keep the title out of any link's text too.
+ */
+export function inertTitle(text: string | null | undefined, max = 80): string {
+  return safe(text?.replace(/\[/g, "\uff3b").replace(/\]/g, "\uff3d"), max);
+}
+
 export function clip(text: string, max = 1900): string {
   return text.length > max ? `${text.slice(0, max - 1)}…` : text;
 }
@@ -474,13 +485,22 @@ export const T = {
    * away_after_days (left out when unknown). Never asked by DM; the island asks first. DRAFT for the Thai review.
    */
   awayOn: (days: number | null) =>
-    `🌱 DM ชวนกลับเกาะ${days ? ` เมื่อห่างเกาะ ${days} วัน` : ""}: **เปิด** (ครั้งเดียว มีแค่ลิงก์เปิดเกาะ)`,
+    `🌱 DM ชวนกลับเกาะ${days ? ` เมื่อห่างเกาะ ${days} วัน` : ""}: **เปิด** (ส่งครั้งเดียวต่อช่วงที่ห่าง)`,
   /** Off, or never chosen: either way no DM goes. DRAFT. */
   awayOff: (days: number | null) => `🌱 DM ชวนกลับเกาะ${days ? ` เมื่อห่างเกาะ ${days} วัน` : ""}: **ปิด**`,
   /** DRAFT. */
   btnAwayOn: "🌱 เปิด DM ชวนกลับเกาะ",
   /** DRAFT. */
   btnAwayOff: "ปิด DM ชวนกลับเกาะ",
+  /**
+   * The daily fact DM's line in /settings (20261130120000): on by default, off in one tap. hour is the database's
+   * daily_hour (left out when unknown). Thai reviewed 2026-11-30.
+   */
+  dailyOn: (hour: number | null) => `🏝️ สรุปเกาะทาง DM วันละครั้ง${hour !== null ? ` (${hour}:00 น.)` : ""}: **เปิด**`,
+  dailyOff: (hour: number | null) => `🏝️ สรุปเกาะทาง DM วันละครั้ง${hour !== null ? ` (${hour}:00 น.)` : ""}: **ปิด**`,
+  dailyPaused: "ทีมงานพักสรุปเกาะรายวันไว้ชั่วคราว",
+  btnDailyOn: "🏝️ เปิดสรุปเกาะรายวัน",
+  btnDailyOff: "ปิดสรุปเกาะรายวัน",
   remindersTitle: "ตั้งการเตือน",
   remindersDays: "วัน",
   remindersHour: "เวลา (เวลาไทย)",
@@ -520,11 +540,12 @@ export const T = {
   requestSent: "ส่งคำขอแล้ว ทีมจะติดต่อกลับผ่าน /inbox",
 
   // Reminders and nudges (DM: broadcast only, never a conversation). Each is one small card.
-  dmNudgeTitle: "🔔 มีอัปเดตใหม่ใน SHIFT High quests",
-  dmNudge: "ดูได้ด้วย /inbox ในเซิร์ฟเวอร์",
+  // Each DM carries the island's link button (outbox.ts): the island is where the work is. DRAFT for the Thai review.
+  dmNudgeTitle: "🔔 มีอัปเดตใหม่บนเกาะ",
+  dmNudge: "เปิดเกาะดูได้เลย",
   dmReminderTitle: "⏰ ถึงเวลาที่คุณตั้งไว้แล้ว",
   dmReminder: (open: number) =>
-    `${open ? `มีเควสต์เปิดอยู่ **${open}** อัน\n` : ""}เริ่มด้วย /work start ในเซิร์ฟเวอร์ได้เลย`,
+    `${open ? `มีเควสต์เปิดอยู่ **${open}** อัน\n` : ""}เปิดเกาะแล้วเริ่มจากการ์ดด้านล่างได้เลย`,
   dmReminderOff: "ปิดการเตือนได้ที่ /settings",
   dmNoReplies: "บอทนี้ไม่อ่านหรือตอบข้อความส่วนตัว",
 
@@ -688,6 +709,12 @@ const ERRORS: Record<string, string> = {
   item_not_owned: "ทีมยังไม่มีลุคนี้ ลุคใหม่มาจากของขวัญ",
   help_consent:
     "ห้องช่วยเหลือของชุมชนเปิดเมื่อผู้ปกครองยินยอมแล้ว หรือยืนยันอายุเองแล้ว ระหว่างนี้เลือกส่งถึงพี่เลี้ยงได้เลย ยังไม่มีอะไรถูกโพสต์",
+  // Build on your plot (20261130110000), website only. Same words as lib/supabase/shift-quests/errors.ts. Thai reviewed 2026-11-30.
+  build_closed: "ซีซันนี้ปิดแล้ว ยังวางของใหม่ไม่ได้ ของที่สร้างไว้ยังอยู่ครบ",
+  no_pieces: "ยังไม่มีชิ้นส่วนรอวาง เขียนบันทึกวันนี้ก่อน แล้วกลับมาสร้าง",
+  piece_maxed: "ชิ้นนี้เต็มระดับแล้ว ลองเลือกชิ้นอื่น",
+  plot_full: "ทั้ง 6 จุดบนแปลงมีของแล้ว ยังต่อเติมของที่มีให้ใหญ่ขึ้นได้",
+  nothing_to_undo: "ไม่มีชิ้นให้เก็บคืน เก็บคืนได้เฉพาะชิ้นล่าสุดที่คุณวางวันนี้",
 };
 
 export function errorText(code: string): string {
@@ -728,6 +755,8 @@ export interface OutboxRender {
   /** Small grey fine print, one line each; may be empty. */
   note: string;
   mentionUserIds: string[];
+  /** Roles the post may ping (staff review posts only, 20261130120000). Absent: none. */
+  mentionRoleIds?: string[];
 }
 
 const mention = (id: string | null | undefined) => (id ? `<@${id}>` : "ใครบางคน");
@@ -778,20 +807,162 @@ export const TREE_GREW = {
 
 /**
  * The come-back DM (kind 'away', schema 23, 20261121090000_shift_quest_away),
- * sent only to a student who chose it, after a stretch away from the island.
- * Safeguarding section 4: broadcast only. It asks nothing (no question mark,
- * no question word), counts nothing (no digits: never how many days), names
- * nothing (no project, team or quest) and carries no guilt (never ยังไม่ได้,
- * พลาด, หายไป, เมื่อวาน, สตรีค or ติดต่อกัน). Its only button is the island's
- * link (outbox.ts), never an interaction; the question about why is asked on
- * the island. DRAFT for the three-model Thai review.
+ * sent after a stretch away from the island. On by default since schema 24
+ * (20261126100000_shift_quest_nudges_on); off in /settings or on the island.
+ * It names the student's own next quest when the bot can read their board at
+ * send time (outbox.ts awayParams): the open quest to carry on, or the first
+ * main quest to start. Safeguarding section 4: broadcast only, so it asks
+ * nothing (no question mark, no question word), and it carries no guilt
+ * (never ยังไม่ได้, พลาด, หายไป, เมื่อวาน, สตรีค or ติดต่อกัน, never a day
+ * count). Its only button is the island's link. DRAFT for the three-model
+ * Thai review.
  */
 export const AWAY_DM = {
-  title: "🏝️ เกาะ SHIFT เปิดอยู่เสมอ",
-  body: "แวะมาได้เมื่อพร้อม",
-  /** Why this DM came, and where to turn it off (plain text in a DM: commands there cannot run). */
-  why: "ส่งมาเพราะคุณเปิดรับข้อความนี้ไว้ ปิดได้ในตั้งค่าบนเกาะ หรือ /settings ในเซิร์ฟเวอร์",
+  title: "🌱 ก้าวต่อไปรออยู่บนเกาะแล้ว",
+  /** When the board could not be read: the island's first card names the step. */
+  body: "เปิดเกาะได้เลย การ์ดด้านล่างจะบอกว่าทำอะไรต่อ",
+  /** An open quest of theirs (active, paused, or a mentor asked for more). */
+  carryOn: (title: string) => `ทำต่อได้เลย: **${title}**`,
+  /** Nothing open: the first main quest they can start. */
+  begin: (title: string) => `เริ่มได้เลย: **${title}**`,
+  /** Why it came and how to stop it (plain text in a DM: commands there cannot run). */
+  why: "บอทส่งข้อความชวนกลับแบบนี้เมื่อห่างเกาะไปสักพัก ปิดได้ในตั้งค่าบนเกาะ หรือพิมพ์ /settings ในเซิร์ฟเวอร์",
 };
+
+/**
+ * The daily fact DM (kind 'daily', 20261130120000_shift_quest_social;
+ * founder decision 2026-11-29 "A"): sent at 19:00 to a student who has not
+ * been on the island that day, on by default, off on the island or in
+ * /settings. Island facts only: the lanterns (or how many students were on
+ * the island today), a gift waiting at the team's tree, teammates who wrote
+ * today. Safeguarding section 4: it asks nothing (no question mark, no
+ * question word), names nobody, carries no guilt (never ยังไม่ได้, พลาด,
+ * หายไป, เมื่อวาน, สตรีค or ติดต่อกัน, never the student's own day count). Its
+ * only button is the island's link. Thai reviewed 2026-11-30: the daily
+ * action is บันทึกวันนี้, as on the island.
+ */
+export const DAILY_DM = {
+  title: "🏝️ วันนี้บนเกาะ",
+  lanterns: (lit: number, target: number) => `🏮 โคมที่ลานสว่างแล้ว **${lit}** จาก ${target} ดวง`,
+  active: (n: number) => `👣 วันนี้มีเพื่อนแวะเกาะแล้ว **${n}** คน`,
+  /** No one yet today: still a fact, never a nudge about the reader. */
+  quiet: "🌅 เกาะเปิดรออยู่ วันนี้ยังเงียบๆ",
+  gift: "🎁 มีของขวัญรออยู่ที่ต้นไม้ของทีม",
+  team: (n: number) => `✍️ เพื่อนร่วมทีมเขียนบันทึกวันนี้แล้ว **${n}** คน`,
+  /** Why it came and how to stop it (plain text in a DM: commands there cannot run). */
+  why: "บอทส่งสรุปเกาะวันละครั้ง ปิดได้ในตั้งค่าบนเกาะ หรือพิมพ์ /settings ในเซิร์ฟเวอร์",
+};
+
+/** A whole number in [min, max], else null. */
+function count(value: unknown, min: number, max: number): number | null {
+  const n = Number(value);
+  return typeof value === "number" && Number.isInteger(n) && n >= min && n <= max ? n : null;
+}
+
+/** The daily DM's lines from its params (numbers and one flag only; anything else is ignored). */
+export function dailyLines(p: Record<string, any>): string[] {
+  const lines: string[] = [];
+  const target = count(p.lanterns?.target, 1, 10000);
+  const lit = target ? count(p.lanterns?.lit, 0, target) : null;
+  if (target && lit !== null) {
+    lines.push(DAILY_DM.lanterns(lit, target));
+  } else {
+    const active = count(p.active, 0, 10000);
+    lines.push(active ? DAILY_DM.active(active) : DAILY_DM.quiet);
+  }
+  if (p.gift === true) lines.push(DAILY_DM.gift);
+  const team = count(p.team, 1, 50);
+  if (team) lines.push(DAILY_DM.team(team));
+  return lines;
+}
+
+/**
+ * Staff channel review posts (20261130120000): the review_needed card and
+ * the 09:00 list of work waiting over a day. They ping the reviewer role and
+ * the reviewers (shift_quest_reviewer_pings, read at send time). Titles only,
+ * never a student's name. Thai reviewed 2026-11-30.
+ */
+export const REVIEW_ALERT = {
+  overdueTitle: "⏰ งานรอรีวิวเกิน 1 วัน",
+  overdueCount: (n: number) => `รออยู่ **${n}** งาน รีวิวได้ที่ /review queue หรือเปิดลิงก์ด้านล่าง`,
+  /** title is the raw submission title: escaped here and kept out of the link, so it cannot carry a link of its own. */
+  overdueItem: (title: string | null | undefined, days: number, url: string | null) =>
+    `• **${inertTitle(title)}**${url ? ` · [เปิด](${url})` : ""} · รอ ${days} วัน`,
+  overdueMore: (n: number) => `และอีก ${n} งาน`,
+  overdueNote: "โพสต์ทุกเช้า 9 โมง จนกว่าจะรีวิวครบ",
+};
+
+/**
+ * The update DM (kind 'nudge'): from schema 24 it says what happened. The
+ * database passes the notice kind and a few fields (shift_quest__notify): the
+ * quest title, the milestone, who invited the student to which project. A
+ * mentor's own words never come in it; the DM sends the student to the island
+ * to read them. Anything else, or an older row with no fields, is the plain
+ * "something new" line. DRAFT for the three-model Thai review.
+ */
+export const NUDGE_DM = {
+  approvedTitle: "✅ พี่เลี้ยงให้ผ่านแล้ว",
+  approved: (title: string, grew: boolean) =>
+    `**${title}**${grew ? " ผ่านแล้ว ต้นไม้ของทีมโตขึ้นอีกขั้น" : " ผ่านแล้ว"}\nไปดูความเห็นพี่เลี้ยงบนเกาะได้เลย`,
+  clarificationTitle: "💬 พี่เลี้ยงขอรายละเอียดเพิ่ม",
+  clarification: (title: string) => `เรื่อง **${title}**\nอ่านแล้วตอบบนเกาะได้เลย`,
+  declinedTitle: "↩️ พี่เลี้ยงตรวจงานแล้ว",
+  declined: (title: string) => `**${title}** ยังไม่ผ่านรอบนี้\nดูความเห็นพี่เลี้ยงบนเกาะแล้วลองอีกรอบได้เลย`,
+  /** 20261130120000: a mentor opened the work's review page. No mentor name. Thai reviewed 2026-11-30. */
+  seenTitle: "👀 พี่เลี้ยงเห็นงานแล้ว",
+  seen: (title: string) => `**${title}**\nพี่เลี้ยงเปิดดูงานแล้ว ผลจะขึ้นบนเกาะ`,
+  /** 20261130120000: a peer checked the work. No peer name, never their line. Thai reviewed 2026-11-30. */
+  peerTitle: "✅ เพื่อนเช็กงานแล้ว",
+  peer: (title: string) => `**${title}**\nอ่านสิ่งที่เพื่อนฝากไว้บนเกาะได้เลย`,
+  inviteTitle: "👋 มีคนชวนเข้าทีม",
+  invite: (from: string, project: string) => `**${from}** ชวนเข้าทีม **${project}**\nตอบรับบนเกาะได้เลย`,
+  /** How to stop it. */
+  off: "ปิดข้อความแบบนี้ได้โดยพิมพ์ /settings ในเซิร์ฟเวอร์",
+};
+
+/** The update DM's heading and lines from its whitelisted fields (NUDGE_DM); the plain line when they are missing. */
+function nudgeDm(p: Record<string, any>): { title: string; body: string } {
+  const title = typeof p.title === "string" && p.title.trim() ? safe(p.title, 80) : null;
+  switch (p.notice) {
+    case "review_approved":
+      if (title) return { title: NUDGE_DM.approvedTitle, body: NUDGE_DM.approved(title, typeof p.milestone === "number") };
+      break;
+    case "review_clarification":
+      if (title) return { title: NUDGE_DM.clarificationTitle, body: NUDGE_DM.clarification(title) };
+      break;
+    case "review_declined":
+      if (title) return { title: NUDGE_DM.declinedTitle, body: NUDGE_DM.declined(title) };
+      break;
+    case "review_seen":
+      if (title) return { title: NUDGE_DM.seenTitle, body: NUDGE_DM.seen(title) };
+      break;
+    case "peer_checked":
+      if (title) return { title: NUDGE_DM.peerTitle, body: NUDGE_DM.peer(title) };
+      break;
+    case "project_invite":
+      if (typeof p.from === "string" && typeof p.project_name === "string") {
+        return { title: NUDGE_DM.inviteTitle, body: NUDGE_DM.invite(safe(p.from, 60), safe(p.project_name, 80)) };
+      }
+      break;
+  }
+  return { title: T.dmNudgeTitle, body: T.dmNudge };
+}
+
+const PING_ID = /^\d{15,22}$/;
+
+/**
+ * The ping line of a staff review post: the role and the reviewers that
+ * outbox.ts put in params.pings at send time (shift_quest_reviewer_pings).
+ * Only snowflakes pass; nothing when there are none.
+ */
+function pingLine(params: Record<string, any>): { line: string; users: string[]; roles: string[] } {
+  const role = typeof params.pings?.roleId === "string" && PING_ID.test(params.pings.roleId) ? params.pings.roleId : null;
+  const users: string[] = Array.isArray(params.pings?.userIds)
+    ? params.pings.userIds.filter((id: unknown): id is string => typeof id === "string" && PING_ID.test(id)).slice(0, 10)
+    : [];
+  const roles = role ? [role] : [];
+  return { line: [...roles.map((r) => `<@&${r}>`), ...users.map((u) => `<@${u}>`)].join(" "), users, roles };
+}
 
 /** Renders a queued message. Returns null for an unknown kind (it fails permanently). */
 export function renderOutbox(
@@ -803,13 +974,40 @@ export function renderOutbox(
   const m = mention(memberUserId);
   const users = [memberUserId, peerUserId].filter((x): x is string => Boolean(x));
   switch (kind) {
-    case "review_needed":
+    case "review_needed": {
+      // 20261130120000: pings the reviewer role and the reviewers (outbox.ts adds them at send time).
+      const pings = pingLine(params);
       return {
         title: params.appeal ? "📝 อุทธรณ์ใหม่" : "📝 งานรอรีวิว",
-        body: `**${safe(params.title, 80)}** · ครั้งที่ ${params.revision}`,
+        body: `**${inertTitle(params.title)}** · ครั้งที่ ${params.revision}${pings.line ? `\n${pings.line}` : ""}`,
         note: "เปิดด้วย /review queue",
-        mentionUserIds: [],
+        mentionUserIds: pings.users,
+        mentionRoleIds: pings.roles,
       };
+    }
+    case "review_overdue": {
+      // The 09:00 staff post (20261130120000): titles and links only, never a student's name.
+      const pings = pingLine(params);
+      const items: Record<string, any>[] = Array.isArray(params.items) ? params.items.slice(0, 10) : [];
+      const total = count(params.total, 1, 10000) ?? items.length;
+      const lines = items.map((item) =>
+        REVIEW_ALERT.overdueItem(
+          typeof item?.title === "string" ? item.title : null,
+          count(item?.days, 1, 10000) ?? 1,
+          typeof params.urls?.[item?.submission_id] === "string" ? params.urls[item.submission_id] : null,
+        ),
+      );
+      if (total > items.length) lines.push(REVIEW_ALERT.overdueMore(total - items.length));
+      return {
+        title: REVIEW_ALERT.overdueTitle,
+        body: [REVIEW_ALERT.overdueCount(total), ...lines, ...(pings.line ? [pings.line] : [])].join("\n"),
+        note: REVIEW_ALERT.overdueNote,
+        mentionUserIds: pings.users,
+        mentionRoleIds: pings.roles,
+      };
+    }
+    case "daily":
+      return { title: DAILY_DM.title, body: dailyLines(params).join("\n"), note: `${DAILY_DM.why}\n${T.dmNoReplies}`, mentionUserIds: [] };
     case "proposal_needs_agreement":
       return {
         title: "🧭 เควสต์ที่นักเรียนเสนอ",
@@ -877,10 +1075,13 @@ export function renderOutbox(
         mentionUserIds: [],
       };
     case "nudge":
-      return { title: T.dmNudgeTitle, body: T.dmNudge, note: T.dmNoReplies, mentionUserIds: [] };
-    case "away":
-      // Params are '{}': the same few words for everyone, nothing about the student.
-      return { title: AWAY_DM.title, body: AWAY_DM.body, note: `${AWAY_DM.why}\n${T.dmNoReplies}`, mentionUserIds: [] };
+      return { ...nudgeDm(params), note: `${NUDGE_DM.off}\n${T.dmNoReplies}`, mentionUserIds: [] };
+    case "away": {
+      // Only the next quest the bot read from the student's own board (outbox.ts awayParams); nothing else passes.
+      const next = typeof params.next === "string" && params.next.trim() ? safe(params.next, 80) : null;
+      const body = next ? (params.begin === true ? AWAY_DM.begin(next) : AWAY_DM.carryOn(next)) : AWAY_DM.body;
+      return { title: AWAY_DM.title, body, note: `${AWAY_DM.why}\n${T.dmNoReplies}`, mentionUserIds: [] };
+    }
     case "reminder":
       return {
         title: T.dmReminderTitle,
@@ -972,6 +1173,11 @@ export function renderInbox(kind: string, p: Record<string, any>): string {
         quoted(`เหตุผล: ${p.reason ?? ""}`, 310),
         "-# ถ้าไม่เห็นด้วย ใช้ /help ส่งถึงทีมพี่เลี้ยงได้"
       );
+    // 20261130120000: a mentor opened the work; a peer checked it. No names, never a peer's line. Thai reviewed 2026-11-30.
+    case "review_seen":
+      return `👀 พี่เลี้ยงเปิดดูงาน **${safe(p.title, 80)}** แล้ว ผลจะขึ้นบนเกาะ`;
+    case "peer_checked":
+      return noticeLines(`✅ มีเพื่อนเช็กงาน **${safe(p.title, 80)}** แล้ว`, "-# อ่านสิ่งที่เพื่อนฝากไว้บนเกาะ ในหน้าเควสต์");
     case "project_invite":
       return `👋 ${safe(p.from, 60)} ชวนคุณเข้าโปรเจกต์ **${safe(p.project_name, 80)}**`;
     case "contribution_requested":

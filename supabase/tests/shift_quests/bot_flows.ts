@@ -315,9 +315,10 @@ async function main(): Promise<void> {
 
   // Settings and data.
   r = await run("command", { ...S, command: "settings" });
-  r = await run("button", { ...S, customId: find(r, (c) => c.label === T.btnRemindersOn).custom_id });
-  r = await run("modal", { ...S, customId: r.modal!.custom_id, fields: { days: ["1", "3"], hour: ["19"] } });
-  check(r.content.includes("19:00"), "reminders set", r.content);
+  // 20261130120000: the daily fact DM takes the old reminder line's place, on by default, one tap off.
+  check(r.content.includes(T.dailyOn(19)), "the daily DM shows on by default", r.content);
+  r = await run("button", { ...S, customId: find(r, (c) => c.label === T.btnDailyOff).custom_id });
+  check(r.content.includes(T.dailyOff(19)), "the daily DM turns off in one tap", r.content);
   r = await run("command", { ...S, command: "data" });
   r = await run("button", { ...S, customId: find(r, (c) => c.label === T.btnExport).custom_id });
   check(r.files === 1, "export attaches a file");

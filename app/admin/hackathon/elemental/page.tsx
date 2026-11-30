@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 
+import { AudienceSection } from "@/components/admin/hackathon/elemental/AudienceSection";
 import { AutoRefresh } from "@/components/admin/hackathon/elemental/AutoRefresh";
 import { CopyLineButton } from "@/components/admin/hackathon/elemental/CopyLineButton";
+import { FunnelSection } from "@/components/admin/hackathon/elemental/FunnelSection";
 import { PipelineSection, type PipelineState } from "@/components/admin/hackathon/elemental/PipelineSection";
 import { SeatsSection } from "@/components/admin/hackathon/elemental/SeatsSection";
 import { TasksSection, type TasksState } from "@/components/admin/hackathon/elemental/TasksSection";
@@ -18,10 +20,13 @@ import {
   summarizeRegistrations,
   type RegistrationTotalsRow,
 } from "@/lib/hackathon/elemental/seats";
+import { summarizeAudience, type AudienceSummary } from "@/lib/hackathon/elemental/audience";
+import { summarizeFunnel, type FunnelRow } from "@/lib/hackathon/elemental/funnel";
 import { dailySummary } from "@/lib/hackathon/elemental/summary";
 import { ELEMENTAL_TARGETS } from "@/lib/hackathon/elemental/targets";
 import { buildTodayRows } from "@/lib/hackathon/elemental/today";
-import { listRegistrationTotals } from "@/lib/supabase/hackathon-event-registrations";
+import { listElementalFunnelRows } from "@/lib/supabase/elemental-funnel";
+import { listAudienceRows, listRegistrationTotals } from "@/lib/supabase/hackathon-event-registrations";
 import {
   listPipeline,
   PIPELINE_MIGRATION,
@@ -38,6 +43,27 @@ async function loadSeatRows(): Promise<RegistrationTotalsRow[] | null> {
     return await listRegistrationTotals(ELEMENTAL.slug);
   } catch (error) {
     console.error("[admin/hackathon/elemental] sign-ups failed to load", error);
+    return null;
+  }
+}
+
+async function loadAudience(): Promise<AudienceSummary | null> {
+  try {
+    return summarizeAudience(await listAudienceRows(ELEMENTAL.slug));
+  } catch (error) {
+    console.error("[admin/hackathon/elemental] audience failed to load", error);
+    return null;
+  }
+}
+
+const FUNNEL_DAYS = 30;
+
+async function loadFunnelRows(now: Date): Promise<FunnelRow[] | null> {
+  try {
+    const since = new Date(now.getTime() - FUNNEL_DAYS * 24 * 60 * 60 * 1000).toISOString();
+    return await listElementalFunnelRows(since);
+  } catch (error) {
+    console.error("[admin/hackathon/elemental] funnel failed to load", error);
     return null;
   }
 }
@@ -66,11 +92,22 @@ export default async function AdminHackathonElementalPage() {
   await requireAdmin();
   const now = new Date();
   const today = bangkokDate(now);
-  const [seatRows, tasks, pipeline] = await Promise.all([loadSeatRows(), loadTasks(today), loadPipelineState()]);
+  const [seatRows, tasks, pipeline, funnelRows, audience] = await Promise.all([
+    loadSeatRows(),
+    loadTasks(today),
+    loadPipelineState(),
+    loadFunnelRows(now),
+    loadAudience(),
+  ]);
 
   const totals = seatRows ? summarizeRegistrations(seatRows, now) : null;
   const pace = totals ? seatPace(totals.paidSeats, today) : null;
   const line = seatRows && totals ? paceLine(seatRows, totals.paidSeats, now) : null;
+  // Paid comes from the sign-ups table, not from browsers that opened the paid page.
+  const funnelTruth = totals
+    ? { paidPeople: totals.paidSeats, signedUpPeople: totals.paidSeats + totals.reviewPeople + totals.unpaidPeople }
+    : null;
+  const funnel = funnelRows ? summarizeFunnel(funnelRows, funnelTruth) : null;
   const items = pipeline.status === "ok" ? pipeline.items : null;
   const progress = items ? pipelineProgress(items) : null;
   const { start, end } = ELEMENTAL_TARGETS.event;
@@ -122,6 +159,8 @@ export default async function AdminHackathonElementalPage() {
       </div>
       <TodayStrip rows={todayRows} today={today} partial={!seatRows || !tasks.ok || !items} />
       <SeatsSection totals={totals} pace={pace} line={line} today={today} />
+      <AudienceSection summary={audience} />
+      <FunnelSection summary={funnel} days={FUNNEL_DAYS} />
       <TasksSection state={tasks} today={today} />
       <PipelineSection state={pipeline} today={today} loadedAt={now.toISOString()} />
     </div>

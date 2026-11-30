@@ -87,3 +87,58 @@ describe("normalizeSource", () => {
     expect(normalizeSource("")).toBeUndefined();
   });
 });
+
+describe("registrationSchema heardFrom", () => {
+  it("accepts each listed answer", () => {
+    for (const heardFrom of ["passion_seed", "next_decade", "doodee_future", "contester", "camp_hub", "other"]) {
+      expect(registrationSchema.safeParse({ ...base, members: [adult], heardFrom }).success).toBe(true);
+    }
+  });
+
+  it("rejects an answer that is not listed", () => {
+    expect(registrationSchema.safeParse({ ...base, members: [adult], heardFrom: "tiktok" }).success).toBe(false);
+  });
+
+  it("still accepts a sign-up without it (older cached forms)", () => {
+    expect(registrationSchema.safeParse({ ...base, members: [adult] }).success).toBe(true);
+  });
+});
+
+describe("registrationSchema buddy mode", () => {
+  it("needs a well-formed pass code", () => {
+    expect(registrationSchema.safeParse({ ...base, members: [adult], teamMode: "buddy" }).success).toBe(false);
+    expect(
+      registrationSchema.safeParse({ ...base, members: [adult], teamMode: "buddy", passCode: "x" }).success,
+    ).toBe(false);
+    expect(
+      registrationSchema.safeParse({ ...base, members: [adult], teamMode: "buddy", passCode: "0123456789ab" }).success,
+    ).toBe(true);
+  });
+
+  it("is for exactly one person", () => {
+    expect(
+      registrationSchema.safeParse({ ...base, members: [adult, adult], teamMode: "buddy", passCode: "0123456789ab" })
+        .success,
+    ).toBe(false);
+  });
+
+  it("turns an unknown owe into boba", () => {
+    const r = registrationSchema.parse({
+      ...base,
+      members: [adult],
+      teamMode: "buddy",
+      passCode: "0123456789ab",
+      buddyOwe: "gold",
+    });
+    expect(r.buddyOwe).toBe("boba");
+  });
+});
+
+describe("registrationSchema grade", () => {
+  it("takes M.3 to M.6 or other, and is optional for forms opened before the question", () => {
+    expect(registrationSchema.parse({ ...base, members: [{ ...adult, grade: "m5" }] }).members[0].grade).toBe("m5");
+    expect(registrationSchema.parse({ ...base, members: [{ ...adult, grade: "other" }] }).members[0].grade).toBe("other");
+    expect(registrationSchema.parse({ ...base, members: [adult] }).members[0].grade).toBeUndefined();
+    expect(registrationSchema.safeParse({ ...base, members: [{ ...adult, grade: "m2" }] }).success).toBe(false);
+  });
+});

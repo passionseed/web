@@ -1,23 +1,26 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { motion, useReducedMotion, useTransform } from "framer-motion";
 
-import { BACKGROUND, EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
-import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
+import { BACKGROUND, EL, EL_FONT, EL_GROUND } from "@/components/hackathon/poster/elemental/brand";
+import { ELEMENTAL, prizeTotal } from "@/components/hackathon/poster/elemental/facts";
 
 import { BeginnerJourneySection } from "./BeginnerJourneySection";
 import styles from "./elemental-cinema.module.css";
 import { ElementalHero } from "./ElementalHero";
+import { EditorialLink } from "./share/ui";
+import { ElementalTopBar } from "./ElementalTopBar";
 import { ElementalPlacesShowcase } from "./ElementalPlacesShowcase";
+import { JourneySteps } from "./JourneySteps";
 import { ELEMENT_CHAPTERS, KEY_VISUAL_MEDIA } from "./media";
 import { ScrollHookStatement } from "./ScrollHookStatement";
 import { SponsorSection } from "./SponsorSection";
 import { ElementalSoundProvider, useElementalSound } from "./sound-context";
 import { TeaserScreening } from "./TeaserTheater";
 import { useSectionScroll } from "./use-section-scroll";
+import { Wordmark } from "@/components/brand/Wordmark";
 
 function GlobalSoundControl() {
   const { soundOn, audioUnlocked, toggleSound } = useElementalSound();
@@ -169,10 +172,13 @@ function ElementalExperienceInner({
   joinHref,
   open,
   fontClassName,
+  shareLive = false,
 }: {
   joinHref: string;
   open: boolean;
   fontClassName: string;
+  /** Sharing and the team board are live (shareOpen()): link the board and the teacher page. */
+  shareLive?: boolean;
 }) {
   const [pastHero, setPastHero] = useState(false);
   const mainRef = useRef<HTMLElement>(null);
@@ -197,6 +203,9 @@ function ElementalExperienceInner({
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  // The board keeps the tracked link (?src=ig) the same way the sign-up does.
+  const boardHref = `/hackathon/elemental/problems${joinHref.includes("?") ? joinHref.slice(joinHref.indexOf("?")) : ""}`;
+
   const credits = Array.from(
     new Set([`Key visual: ${BACKGROUND.credit}`, ...ELEMENT_CHAPTERS.map((c) => c.credit)])
   );
@@ -207,68 +216,49 @@ function ElementalExperienceInner({
       <div className={styles.filmGrain} aria-hidden="true" />
 
       {/* Minimal Header: ink on sky over hero, solid black + cream once past */}
-      <header
+      <ElementalTopBar
         ref={headerRef}
-        className="fixed inset-x-0 top-0 z-40 transition-colors duration-200"
-        style={{
-          backgroundColor: pastHero ? "#0c0d0c" : "transparent",
-          color: pastHero ? EL.cream : EL.ink,
-          borderBottom: pastHero ? "1px solid rgba(243,239,230,0.12)" : "1px solid transparent",
-        }}
-      >
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 sm:px-10">
-          {/* Who runs it: The Next Decade × PassionSeed, as on the poster */}
-          <div className="flex items-center gap-2.5 sm:gap-3">
-            <a href="#top" aria-label={`${ELEMENTAL.series}: กลับขึ้นด้านบน`}>
-              <Image
-                src="/hackathon/HackLogo-header.png"
-                alt={ELEMENTAL.series}
-                width={70}
-                height={28}
-                priority
-                className="block h-6 w-auto sm:h-7"
-                style={{
-                  filter: pastHero ? "brightness(0) invert(1)" : "brightness(0)",
-                  opacity: 0.85,
-                  transition: "filter 200ms ease",
-                }}
-              />
-            </a>
-            <span className="text-[11px] opacity-60" style={{ fontFamily: EL_FONT.mono }} aria-hidden="true">
-              ×
-            </span>
-            <Link href="/" className="flex items-center gap-1.5">
-              <Image src="/passion-seed-logo-84.png" alt="" width={28} height={28} priority className="block h-6 w-6 sm:h-7 sm:w-7" />
-              <span className="text-[15px] sm:text-[17px]" style={{ fontFamily: EL_FONT.display, fontWeight: 400 }}>
-                PassionSeed
-              </span>
-            </Link>
-          </div>
-
-          {open ? (
+        tone={pastHero ? "ground" : "sky"}
+        position="fixed"
+        homeHref="#top"
+        homeLabel={`${ELEMENTAL.series}: กลับขึ้นด้านบน`}
+        right={
+          <div className="flex items-center gap-6">
             <Link
-              href={joinHref}
-              className={`${styles.textLink} text-[15px] italic`}
+              href={boardHref}
+              className={`${styles.textLink} hidden text-[15px] sm:inline-block`}
               style={{ fontFamily: EL_FONT.display, fontWeight: 300 }}
             >
-              สมัคร →
+              บอร์ดโจทย์
             </Link>
-          ) : (
-            <span
-              className="text-[14px] opacity-50"
-              style={{ fontFamily: EL_FONT.display, fontWeight: 300 }}
-            >
-              ปิดรับสมัครแล้ว
-            </span>
-          )}
-        </div>
-      </header>
+            {open ? (
+              <Link
+                href={joinHref}
+                className={`${styles.textLink} text-[15px] italic`}
+                style={{ fontFamily: EL_FONT.display, fontWeight: 300 }}
+              >
+                สมัคร →
+              </Link>
+            ) : (
+              <span
+                className="text-[14px] opacity-50"
+                style={{ fontFamily: EL_FONT.display, fontWeight: 300 }}
+              >
+                ปิดรับสมัครแล้ว
+              </span>
+            )}
+          </div>
+        }
+      />
 
       {/* Single subtle sound control (default ON) */}
       <GlobalSoundControl />
 
       {/* ACT 1: THE VALLEY (STICKY PARALLAX HERO) */}
       <ElementalHero joinHref={joinHref} open={open} />
+
+      {/* What a student does, in six steps, with the help for each (Big, 2026-11-26: students didn't know what to do). */}
+      <JourneySteps boardHref={boardHref} joinHref={open ? joinHref : undefined} />
 
       {/* ACT 2: SCROLL-DRIVEN HOOK ("ธรรมชาติไม่ได้พังเอง ... ตรงที่ไม่มีใครมอง") */}
       <ScrollHookStatement />
@@ -278,6 +268,24 @@ function ElementalExperienceInner({
 
       {/* ACT 4: FIVE PLACES (APPLE-STYLE SCROLL-SCRUBBED 60FPS CANVAS CHAPTERS) */}
       <ElementalPlacesShowcase joinHref={joinHref} open={open} />
+
+      {/* After the five places: every problem, and each problem owner's, on one board. */}
+      <section className="flex flex-col items-center gap-5 bg-[#0c0d0c] px-5 py-16 sm:py-20">
+        <Link
+          href={boardHref}
+          className={`${styles.textLink} text-[1.6rem] italic text-[#faf8f4] sm:text-[2rem]`}
+          style={{ fontFamily: EL_FONT.display, fontWeight: 300 }}
+        >
+          ดูบอร์ดโจทย์ →
+        </Link>
+        {/* The element quiz, quietly: nothing linked to it since it went live (24 Nov). src=landing counts its plays from here. */}
+        <div style={{ color: EL_GROUND.secondary }}>
+          <EditorialLink href="/hackathon/elemental/quiz?src=landing" size="sm">
+            {/* PLACEHOLDER copy (Angpao) */}
+            คุณคือธาตุอะไร ลองทำ quiz 1 นาที
+          </EditorialLink>
+        </div>
+      </section>
 
       {/* ACT 5: BEGINNER PITCH, WORKSHOPS, MENTOR SUPPORT & 3-DAY SCHEDULE */}
       <BeginnerJourneySection />
@@ -346,6 +354,47 @@ function ElementalExperienceInner({
             ทั้งหมด ให้ผลงานที่ดีที่สุดได้ไปต่อจนเป็นธุรกิจจริง
           </p>
 
+          {/*
+            Who can join and the prizes (Angpao, 2026-11-24: "update hackathon
+            info include participant education level and also prize"). The
+            same facts as Instagram slide 2, all from facts.ts.
+          */}
+          <div className="mt-12 grid grid-cols-1 border-y border-[#1d211f]/20 md:grid-cols-[1fr_1.5fr]" id="who-and-prizes">
+            <div className="py-8 md:pr-10">
+              <p className="text-sm" style={{ fontFamily: EL_FONT.mono, color: EL.inkSoft }}>
+                [ใครสมัครได้]
+              </p>
+              <p className="mt-2 text-5xl sm:text-6xl" style={{ fontFamily: EL_FONT.display, fontWeight: 200, lineHeight: 1.05 }}>
+                {ELEMENTAL.gradesTh}
+              </p>
+              <p className="mt-3 text-base" style={{ fontFamily: "var(--font-bai-jamjuree), sans-serif", color: EL.inkSoft }}>
+                นักเรียนจากทั่วประเทศ ทีมละ {ELEMENTAL.teamMin}–{ELEMENTAL.teamMax} คน
+              </p>
+            </div>
+            <div className="border-t border-[#1d211f]/20 py-8 md:border-l md:border-t-0 md:pl-10">
+              <p className="text-sm" style={{ fontFamily: EL_FONT.mono, color: EL.inkSoft }}>
+                [รางวัลรวมมูลค่า {prizeTotal()} บาท]
+              </p>
+              <dl
+                className="mt-3 grid grid-cols-[auto_1fr] gap-x-5 gap-y-2 text-base sm:text-lg"
+                style={{ fontFamily: "var(--font-bai-jamjuree), sans-serif" }}
+              >
+                {ELEMENTAL.prizes.map((p) => (
+                  <div key={p.place} className="contents">
+                    <dt className="font-semibold">ที่ {p.place}</dt>
+                    <dd style={{ color: EL.inkSoft }}>
+                      {[p.cashBaht ? `เงินสด ฿${p.cashBaht.toLocaleString("en-US")}` : null, `เครดิต Claude ฿${p.creditBaht.toLocaleString("en-US")}`]
+                        .filter(Boolean)
+                        .join(" + ")}
+                    </dd>
+                  </div>
+                ))}
+                <dt className="font-semibold">ผู้ชนะแต่ละธาตุ</dt>
+                <dd style={{ color: EL.inkSoft }}>เครดิต Claude ฿{ELEMENTAL.elementPrizeCreditBaht.toLocaleString("en-US")}</dd>
+              </dl>
+            </div>
+          </div>
+
           {/* 3-step editorial list */}
           <ol className="mt-14 grid gap-8 sm:grid-cols-3">
             {[
@@ -375,6 +424,13 @@ function ElementalExperienceInner({
               </li>
             ))}
           </ol>
+
+          {/* While sharing runs: the team board, as proof other students are in. */}
+          {shareLive && (
+            <div className="mt-10">
+              <EditorialLink href="/hackathon/elemental/leaderboard">กระดานทีม</EditorialLink>
+            </div>
+          )}
 
           {/* Policy: three plain lines, no box, no icon */}
           <div
@@ -415,6 +471,11 @@ function ElementalExperienceInner({
               <Link href="/hackathon/elemental/sponsor" className="underline underline-offset-4 hover:text-[#faf8f4]">
                 ข้อมูลสำหรับผู้สนับสนุน
               </Link>
+              {shareLive && (
+                <Link href="/hackathon/elemental/teacher" className="underline underline-offset-4 hover:text-[#faf8f4]">
+                  คุณครู: สร้างลิงก์แชร์
+                </Link>
+              )}
             </div>
             <span className="text-xs text-[#cfc9bd]" style={{ fontFamily: EL_FONT.mono }}>
               {ELEMENTAL.series} × PassionSeed · {ELEMENTAL.url}
@@ -437,14 +498,16 @@ export function ElementalExperience({
   joinHref,
   open,
   fontClassName,
+  shareLive = false,
 }: {
   joinHref: string;
   open: boolean;
   fontClassName: string;
+  shareLive?: boolean;
 }) {
   return (
     <ElementalSoundProvider>
-      <ElementalExperienceInner joinHref={joinHref} open={open} fontClassName={fontClassName} />
+      <ElementalExperienceInner joinHref={joinHref} open={open} fontClassName={fontClassName} shareLive={shareLive} />
     </ElementalSoundProvider>
   );
 }

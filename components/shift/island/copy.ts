@@ -113,6 +113,10 @@ export const GATE = {
     action: "เข้าสู่ระบบด้วย Discord",
     fine: "ใช้บัญชี Discord เดียวกับที่อยู่ในเซิร์ฟเวอร์ SHIFT",
   },
+  /** Under the door's one Discord button (lib/shift/islandDoor), for a first-timer sent the door link. Thai reviewed 2026-11-30. */
+  door: {
+    story: "มาเกาะครั้งแรก อ่านจดหมายเชิญก่อนได้",
+  },
   authError: {
     heading: "เข้าสู่ระบบไม่สำเร็จ",
     body: {
@@ -361,6 +365,8 @@ export const NEXT_STEP = {
   resting: "กำลังพัก",
   /** The line under the headline. */
   main: (milestone: number) => `เควสต์หลัก ${milestone} จาก 7`,
+  /** DRAFT: the small line under the quest's action (QUEST_TODO): which main quest, and what passing it does. */
+  payoff: (milestone: number) => `เควสต์หลัก ${milestone}/7 · พี่เลี้ยงให้ผ่าน ต้นไม้ทีมก็โต`,
   side: "เควสต์เสริม",
   proposed: "เควสต์ที่คุณเสนอ",
   said: (text: string) => `พี่เลี้ยงบอกว่า: ${text}`,
@@ -498,8 +504,18 @@ export const DETAIL = {
   /** Where the quest stands, as five dots under its title. */
   stepper: ["เริ่ม", "ทำ", "ส่ง", "พี่เลี้ยงดู", "ผ่าน"] as const,
   stepperLabel: (step: string) => `สถานะเควสต์นี้: ${step}`,
-  /** The one fold for everything that helps but is not the task (steps, examples, words, lore). */
-  helpers: "รายละเอียดและตัวช่วย",
+  /**
+   * DRAFT: inside ดูเพิ่ม, the block for what is neither the task nor how to
+   * do it (what to send, the question, words, lore). Its accessible name only.
+   */
+  helpers: "รายละเอียดเพิ่มเติม",
+  /**
+   * The quest page's one fold (2026-11-29 audit: the page was a wall; Thai reviewed 2026-11-30).
+   * Open on the page: the to-do line, เสร็จเมื่อ, one example and the bar's
+   * button. Everything else waits under it.
+   */
+  more: "ดูเพิ่ม",
+  less: "ย่อ",
   /** The bar's one button once this quest needs nothing more from the student. */
   next: "ไปเควสต์ถัดไป",
   toOpen: "ไปเควสต์ที่ทำได้ตอนนี้",
@@ -570,6 +586,8 @@ export const QUEST = {
     attached: "ตอนกดส่ง เช็กลิสต์ /project ownership จะแนบไปกับงานนี้ให้เอง",
   },
   examples: "ตัวอย่างที่ผ่าน",
+  /** The other examples, inside ดูเพิ่ม (the first one is open on the page). Thai reviewed 2026-11-30. */
+  examplesMore: "ตัวอย่างอื่นที่ผ่าน",
   /** A long purpose in full, under the details. */
   why: "ทำไมเควสต์นี้",
   /** The main action on every quest: write or show the work right here (the canvas card is optional). */
@@ -954,6 +972,34 @@ export const QUEST_FLAVOR: Readonly<Record<string, string>> = {
   "side-review-a-friend": "คำติชมที่ดี ช่วยให้ต้นของเพื่อนโตต่อได้",
   "side-share-a-lesson": "สิ่งที่คุณเพิ่งเรียนรู้ อาจเป็นทางลัดของคนถัดไป",
 };
+
+/**
+ * DRAFT: what each main quest asks the student to do in the real world, in
+ * one short line, for the next-step card (NextStepCard). The headline names
+ * the quest; this line says the action, so the card's one button is never a
+ * leap in the dark. From each quest's purpose
+ * (20261115090000_shift_quests_pitfall_map.sql), cut to fit the card;
+ * reviewed by Codex (logic) and Gemini (natural Thai) on 2026-11-26.
+ */
+export const QUEST_TODO: Readonly<Record<string, string>> = {
+  "meet-one-real-person": "คุยกับคนที่เจอปัญหานี้จริง 1 คน แค่ 10 นาที",
+  "real-stories-not-compliments": "คุยกับคนที่เจอปัญหานี้อีก 3 คน ถามเรื่องที่เขาเจอมาจริง",
+  "first-partner": "ชวน 1 คนตกลงลองอะไรด้วยกัน พร้อมนัดวัน",
+  "in-their-hands": "ทำชิ้นเล็กที่สุดที่แก้เรื่องที่เขาเล่า แล้วให้เขาลองเองใน 7 วัน",
+  "run-the-loop": "แก้จุดที่เขาติดบ่อยที่สุด แล้วให้คนเดิมลองใหม่ อย่างน้อย 2 รอบ",
+  "what-we-learned": "เขียน 3 บรรทัด: เคยเชื่อ เจอจริง จะทำอะไรต่อ แล้วเล่าให้ใครสักคนฟัง",
+  "beyond-the-first": "ให้คนที่ไม่รู้จักกันลองใช้เอง โดยไม่บอกวิธี",
+};
+
+/** A purpose this short fits the card as it is (side and proposed quests have no QUEST_TODO line). */
+const TODO_FROM_PURPOSE = 60;
+
+/** The card's action line for a quest: its QUEST_TODO line, else a purpose short enough to fit, else null. */
+export function questTodo(kind: "main" | "side" | "proposed", slug: string | null | undefined, purpose: string): string | null {
+  if (kind !== "proposed" && slug && Object.hasOwn(QUEST_TODO, slug)) return QUEST_TODO[slug];
+  const short = purpose.trim();
+  return short && short.length <= TODO_FROM_PURPOSE ? short : null;
+}
 
 /** The quest's flavor line, or null for a proposed quest or a slug without one. */
 export function questFlavor(kind: "main" | "side" | "proposed", slug: string | null | undefined): string | null {

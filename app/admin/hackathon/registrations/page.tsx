@@ -1,14 +1,19 @@
 import { Badge } from "@/components/ui/badge";
 import { RegistrationActions } from "@/components/admin/hackathon/RegistrationActions";
+import { ShareLinksPanel, shareSummary } from "@/components/admin/hackathon/ShareLinksPanel";
+import { StoryProofsPanel } from "@/components/admin/hackathon/StoryProofsPanel";
 import { AdminEmptyState, AdminErrorState } from "@/components/admin/shared/AdminStates";
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 import { formatBangkokDateTime } from "@/lib/admin/queue-tools/format";
 import { requireAdmin } from "@/lib/admin/requireAdmin";
-import { getClaimCounts, type ClaimCount } from "@/lib/supabase/elemental-claims";
+import { GRADE_LABEL_TH, type Grade } from "@/lib/hackathon/elemental/registration";
+import { linkSource } from "@/lib/hackathon/elemental/share";
 import {
   listRegistrations,
   type AdminRegistration,
 } from "@/lib/supabase/hackathon-event-registrations";
+import { listShareLinksForAdmin, type AdminShareLink } from "@/lib/supabase/hackathon-share-links";
+import { listStoryProofsForAdmin, type AdminStoryProof } from "@/lib/supabase/hackathon-story-proofs";
 import { cn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -21,28 +26,52 @@ const STATUS_LABEL: Record<AdminRegistration["status"], string> = {
 };
 
 function slipNote(check: unknown): string | null {
-  const c = check as { provider?: string; kind?: string; code?: number } | null;
+  const c = check as { provider?: string; kind?: string; code?: number; account?: number } | null;
   if (!c?.kind) return null;
   const name = c.provider === "rdcw" ? "RDCW" : "SlipOK";
-  return `${name}: ${c.kind}${c.code ? ` (${c.code})` : ""}`;
+  // SlipOK account 1 is the usual one; only say so when another account answered.
+  const account = c.account && c.account > 1 ? ` · account ${c.account}` : "";
+  return `${name}: ${c.kind}${c.code ? ` (${c.code})` : ""}${account}`;
+}
+
+function discordNote(d: AdminRegistration["discord"]): string {
+  if (!d) return "Discord: not linked yet";
+  const who = d.username ? `@${d.username}` : "linked";
+  if (d.joinedAt) return `Discord: ${who}, in the server since ${formatBangkokDateTime(d.joinedAt, { year: false })}`;
+  if (d.error === "not_in_server") return `Discord: ${who}, not in the server (bot could not add them)`;
+  if (d.error) return `Discord: ${who}, not in the server (${d.error})`;
+  return `Discord: ${who}, not in the server`;
 }
 
 /**
- * Discord /join codes used out of issued for one sign-up (E26). Paid sign-ups
- * always show it, so "0/0" means staff have not issued codes yet; others show
- * it only if codes exist (a sign-up cancelled after its codes went out).
+ * Buddy pass pairs: the friend's card names who sent the pass, and the
+ * sender's card names who used it, so the two land on one team.
  */
-function ClaimBadge({ r, count }: { r: AdminRegistration; count: ClaimCount | undefined }) {
-  if (r.status !== "paid" && !count) return null;
-  const c = count ?? { claimed: 0, issued: 0 };
+type BuddyLinks = { from: Map<string, string>; usedBy: Map<string, string> };
+
+function buddyLinks(rows: AdminRegistration[]): BuddyLinks {
+  const name = (r?: AdminRegistration) => r?.members[0]?.nickname || r?.members[0]?.fullName || "?";
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  const from = new Map<string, string>();
+  const usedBy = new Map<string, string>();
+  for (const r of rows) {
+    if (!r.buddyPassFromId) continue;
+    from.set(r.id, name(byId.get(r.buddyPassFromId)));
+    if (r.status !== "cancelled") usedBy.set(r.buddyPassFromId, name(r));
+  }
+  return { from, usedBy };
+}
+
+/** This sign-up's share link, in one line: the full row is in the Share links list above. */
+function ShareLinkLine({ l }: { l: AdminShareLink }) {
   return (
-    <Badge variant="outline" title="Discord /join codes used out of issued">
-      {c.claimed}/{c.issued} claimed
-    </Badge>
+    <p className="text-xs text-muted-foreground">
+      Share link {linkSource(l.kind, l.code)} · {l.schoolName} · {l.devices} devices · {l.paid} paid
+    </p>
   );
 }
 
-function RegistrationCard({ r, claims }: { r: AdminRegistration; claims: Map<string, ClaimCount> | null }) {
+function RegistrationCard({ r, buddy, link }: { r: AdminRegistration; buddy: BuddyLinks; link?: AdminShareLink }) {
   return (
     <li className="space-y-3 rounded-lg border bg-muted/30 p-4">
       <div className="flex flex-wrap items-center gap-2">
@@ -58,14 +87,20 @@ function RegistrationCard({ r, claims }: { r: AdminRegistration; claims: Map<str
         </span>
         {r.wantsTeamMatching && <Badge variant="outline">match with a team</Badge>}
         {r.source && <Badge variant="outline">src: {r.source}</Badge>}
-        {claims && <ClaimBadge r={r} count={claims.get(r.id)} />}
+        {buddy.from.has(r.id) && (
+          <Badge variant="outline">
+            buddy pass ฿{ELEMENTAL.buddyPriceBaht} from {buddy.from.get(r.id)}
+            {r.buddyPassOwe && ` · owes ${r.buddyPassOwe}`}
+          </Badge>
+        )}
+        {buddy.usedBy.has(r.id) && <Badge variant="outline">pass used by {buddy.usedBy.get(r.id)}</Badge>}
       </div>
 
       <ol className="space-y-1 text-sm">
         {r.members.map((m) => (
           <li key={m.position}>
             {m.fullName}
-            {m.nickname && ` (${m.nickname})`} · {m.age} · {m.school}
+            {m.nickname && ` (${m.nickname})`} · {m.grade && `${GRADE_LABEL_TH[m.grade as Grade] ?? m.grade} · `}{m.age} · {m.school}
             {m.age < 20 && (
               <span className="text-muted-foreground">
                 {" "}· parent {m.parentName} {m.parentPhone} {m.parentConsent ? "consented" : "NO CONSENT"}
@@ -83,6 +118,8 @@ function RegistrationCard({ r, claims }: { r: AdminRegistration; claims: Map<str
         {r.paidAt && ` · paid ${formatBangkokDateTime(r.paidAt, { year: false })} by ${r.paidBy}`}
       </p>
       {slipNote(r.slipCheck) && <p className="text-xs text-muted-foreground">{slipNote(r.slipCheck)}</p>}
+      {r.status === "paid" && <p className="text-xs text-muted-foreground">{discordNote(r.discord)}</p>}
+      {link && <ShareLinkLine l={link} />}
 
       <div className="flex flex-wrap items-start gap-4">
         {r.slipUrl && (
@@ -97,28 +134,30 @@ function RegistrationCard({ r, claims }: { r: AdminRegistration; claims: Map<str
   );
 }
 
-function claimTotal(claims: Map<string, ClaimCount>): ClaimCount {
-  let claimed = 0;
-  let issued = 0;
-  for (const c of claims.values()) {
-    claimed += c.claimed;
-    issued += c.issued;
-  }
-  return { claimed, issued };
-}
-
 export default async function AdminHackathonRegistrationsPage() {
   await requireAdmin();
   let rows: AdminRegistration[] | null = null;
-  // Claim counts never block the list: null (no migration yet, read failed) hides the badges.
-  const claimsRead = getClaimCounts();
   try {
     rows = await listRegistrations(ELEMENTAL.slug);
   } catch (error) {
     console.error("[admin/hackathon/registrations] failed to load", error);
   }
-  const claims = await claimsRead;
-  const claimSum = claims ? claimTotal(claims) : null;
+
+  // Share links and story proofs load on their own, so a missing table (migration not applied) can't break this page.
+  let links: AdminShareLink[] = [];
+  try {
+    links = await listShareLinksForAdmin(ELEMENTAL.slug);
+  } catch (error) {
+    console.error("[admin/hackathon/registrations] share links did not load", error);
+  }
+  let proofs: AdminStoryProof[] = [];
+  try {
+    proofs = await listStoryProofsForAdmin(ELEMENTAL.slug);
+  } catch (error) {
+    console.error("[admin/hackathon/registrations] story proofs did not load", error);
+  }
+  const linkFor = new Map<string, AdminShareLink>();
+  for (const l of links) if (l.registrationId) linkFor.set(l.registrationId, l);
 
   if (rows === null) {
     return (
@@ -129,8 +168,12 @@ export default async function AdminHackathonRegistrationsPage() {
     );
   }
 
+  const buddy = buddyLinks(rows);
   const order = { review: 0, pending: 1, paid: 2, cancelled: 3 } as const;
   const sorted = [...rows].sort((a, b) => order[a.status] - order[b.status]);
+  const share = shareSummary(links);
+  // Who uploaded each proof, from the sign-ups above (the newest 500); older ones show by code only.
+  const proofNames = new Map(rows.map((r) => [r.id, r.teamName || r.members[0]?.fullName || "Unnamed"]));
   const paid = rows.filter((r) => r.status === "paid");
   const seats = paid.reduce((n, r) => n + r.memberCount, 0);
   const baht = paid.reduce((n, r) => n + r.amountBaht, 0);
@@ -149,9 +192,14 @@ export default async function AdminHackathonRegistrationsPage() {
           <span className="font-medium">{ELEMENTAL.edition}:</span> {seats} paid seats in {paid.length} sign-ups,
           ฿{baht.toLocaleString()} in total. {rows.filter((r) => r.status === "review").length} slips need a check.
         </p>
-        {claimSum && (
+        <p className="mt-1 text-muted-foreground">
+          Discord: {paid.filter((r) => r.discord?.joinedAt).length} of {paid.length} paid sign-ups are in the server
+          through their sign-up page.
+        </p>
+        {links.length > 0 && (
           <p className="mt-1 text-muted-foreground">
-            Discord: {claimSum.claimed}/{claimSum.issued} codes claimed.
+            Share links: {share.links} ({share.students} students, {share.teachers} teachers) · {share.devices} devices · {share.paid} paid
+            through links · story proofs: {proofs.filter((p) => !p.revokedAt).length} live.
           </p>
         )}
         {sources.length > 0 && (
@@ -160,12 +208,14 @@ export default async function AdminHackathonRegistrationsPage() {
           </p>
         )}
       </div>
+      <StoryProofsPanel proofs={proofs} names={proofNames} />
+      <ShareLinksPanel links={links} />
       {sorted.length === 0 ? (
         <AdminEmptyState title="No sign-ups yet" description="Sign-ups from /hackathon appear here." />
       ) : (
         <ul className="space-y-3">
           {sorted.map((r) => (
-            <RegistrationCard key={r.id} r={r} claims={claims} />
+            <RegistrationCard key={r.id} r={r} buddy={buddy} link={linkFor.get(r.id)} />
           ))}
         </ul>
       )}

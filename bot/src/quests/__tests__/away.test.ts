@@ -113,6 +113,8 @@ describe("awayStep: the minute block's come-back step", () => {
 
 describe("the delivery loop's minute block", () => {
   const MINUTE = ["shift_quest_enqueue_reminders", "shift_quest_enqueue_island_post", "shift_quest_outbox_unblock"];
+  /** 20261130120000: the daily fact DM and the 09:00 overdue post, after the come-back step (../daily). */
+  const SOCIAL = ["shift_quest_enqueue_daily", "shift_quest_enqueue_review_overdue"];
   let health: jest.SpyInstance;
 
   beforeEach(() => {
@@ -135,7 +137,7 @@ describe("the delivery loop's minute block", () => {
   it("below schema 23 only reads the version again, and still claims", async () => {
     const api = fakeApi({ shift_quest_schema_version: 22 });
     await oneTick(api);
-    expect(names(api)).toEqual([...MINUTE, "shift_quest_schema_version"]);
+    expect(names(api)).toEqual([...MINUTE, "shift_quest_schema_version", ...SOCIAL]);
     expect(names(api)).not.toContain("shift_quest_enqueue_away");
     expect(api.rows).toHaveBeenCalledWith("shift_quest_outbox_claim", 10);
   });
@@ -143,7 +145,7 @@ describe("the delivery loop's minute block", () => {
   it("at schema 23 queues the come-back DMs each minute, before the claim", async () => {
     const api = fakeApi({ shift_quest_schema_version: 23, shift_quest_enqueue_away: 0 });
     await oneTick(api);
-    expect(names(api)).toEqual([...MINUTE, "shift_quest_schema_version", "shift_quest_enqueue_away"]);
+    expect(names(api)).toEqual([...MINUTE, "shift_quest_schema_version", "shift_quest_enqueue_away", ...SOCIAL]);
     expect(api.rows).toHaveBeenCalledWith("shift_quest_outbox_claim", 10);
   });
 

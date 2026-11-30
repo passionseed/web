@@ -43,6 +43,8 @@ const libreFranklin = Libre_Franklin({
      back to 400 for Latin while Thai renders true 500, so a mixed heading
      reads two different weights. */
   weight: ["400", "500", "700"],
+  /* Italic is for the wordmark's bold italic "passion" (components/brand/Wordmark.tsx). */
+  style: ["normal", "italic"],
   subsets: ["latin"],
   variable: "--font-libre-franklin",
 });
@@ -174,7 +176,8 @@ export const metadata: Metadata = {
       { url: "/favicon-32x32.webp", sizes: "32x32", type: "image/webp" },
     ],
     apple: [
-      { url: "/apple-touch-icon.webp", sizes: "180x180", type: "image/webp" },
+      // iOS takes PNG touch icons only.
+      { url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
     ],
     other: [
       {

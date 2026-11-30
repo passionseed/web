@@ -4,6 +4,7 @@ import { PixelIcon } from "@/components/shift/poster/pixel/PixelRects";
 import type { QuestBoard } from "@/lib/supabase/shift-quests/types";
 
 import { NEXT_STEP } from "./copy";
+import { DAILY_STEP } from "./daily/copy";
 import styles from "./island.module.css";
 import { questView } from "./model";
 import type { NextStep } from "./nextStep";
@@ -47,10 +48,24 @@ export function nextHeadline(step: NextStep): string {
       return NEXT_STEP.resting;
     case "reviewed":
       return NEXT_STEP.reviewed(step.title);
+    case "line":
+      return DAILY_STEP.headline;
   }
 }
 
-/** The one line under the headline: the mentor's words, where the quest stands, or which quest it is. */
+/** Which quest it is, in a few words: "เควสต์หลัก 1 จาก 7", "เควสต์เสริม", or the student's own. */
+function questLabel(step: NextStep): string | null {
+  if (step.milestone != null) return NEXT_STEP.main(step.milestone);
+  if (step.kindOfQuest === "side") return NEXT_STEP.side;
+  if (step.kindOfQuest === "proposed") return NEXT_STEP.proposed;
+  return null;
+}
+
+/**
+ * The one line under the headline: the mentor's words, where the quest
+ * stands, the day's aim, or what the quest asks the student to do in the
+ * real world (step.todo). Which quest it is only when there is nothing better.
+ */
 export function nextLine(step: NextStep, intended: string | null = null): string | null {
   switch (step.kind) {
     case "answer":
@@ -58,7 +73,11 @@ export function nextLine(step: NextStep, intended: string | null = null): string
       if (step.feedback) return NEXT_STEP.said(step.feedback);
       break;
     case "waiting":
-      return step.waitingTitle ? NEXT_STEP.sent(step.waitingTitle) : NEXT_STEP.sentOnly;
+      if (step.waitingTitle) return NEXT_STEP.sent(step.waitingTitle);
+      // Nothing to start meanwhile: the button is today's line, and the line says so until it is in.
+      return step.action === "line" && !step.lineToday ? DAILY_STEP.waitingLine : NEXT_STEP.sentOnly;
+    case "line":
+      return DAILY_STEP.line;
     case "resting":
       return NEXT_STEP.restingLine;
     case "reviewed":
@@ -69,15 +88,27 @@ export function nextLine(step: NextStep, intended: string | null = null): string
     case "start":
       break;
   }
-  if (step.milestone != null) return NEXT_STEP.main(step.milestone);
-  if (step.kindOfQuest === "side") return NEXT_STEP.side;
-  if (step.kindOfQuest === "proposed") return NEXT_STEP.proposed;
-  return null;
+  // The quest's action is for work to start or carry on; a mentor's question without words just names the quest.
+  const todo = step.kind === "start" || step.kind === "go" || step.kind === "retry" ? step.todo : null;
+  return todo ?? questLabel(step);
+}
+
+/**
+ * DRAFT: the small line under that one, on a quest to start or carry on:
+ * which quest it is and, for a main quest, what passing it does. Null where
+ * the line above already says which quest, and on every other kind of step.
+ */
+export function nextMeta(step: NextStep, intended: string | null = null): string | null {
+  if (step.kind !== "start" && step.kind !== "go" && step.kind !== "retry") return null;
+  const label = questLabel(step);
+  if (!label || nextLine(step, intended) === label) return null;
+  return step.milestone != null ? NEXT_STEP.payoff(step.milestone) : label;
 }
 
 /** The card's one button, in the student's words for what the tap does; null with nothing to tap. */
 export function nextAction(step: NextStep): string | null {
   if (!step.action) return null;
+  if (step.action === "line") return step.lineToday ? DAILY_STEP.actionMore : DAILY_STEP.action;
   switch (step.kind) {
     case "resting":
       return NEXT_STEP.action.wake;
@@ -91,21 +122,24 @@ export function nextAction(step: NextStep): string | null {
       return NEXT_STEP.action.go;
     case "start":
     case "waiting":
+    case "line":
       return step.action === "start" ? NEXT_STEP.action.start : NEXT_STEP.action.go;
   }
 }
 
 /**
  * The island's one gold element and its one main action, at the bottom of the
- * screen: the next step (nextStep), said in one headline and one line, with
- * one verb button that says what the tap does. With nothing to tap (work
- * waiting on a mentor, nothing else free) the card is plain words.
+ * screen: the next step (nextStep), said in one headline, one line (on a quest
+ * to start or carry on, what it asks the student to do) and a small line on
+ * what passing it does, with one verb button that says what the tap does. With work waiting on a
+ * mentor and nothing else free, or nothing left to do, the button opens today's line.
  */
 export function NextStepCard({ board, step, intended = null, pending = false, onTap }: NextStepCardProps) {
   const view = step.ref ? questView(board, step.ref) : null;
   const icon: IconKey = view?.icon ?? "moon";
   const grid = iconGrid(icon);
   const line = nextLine(step, intended);
+  const meta = nextMeta(step, intended);
   const label = nextAction(step);
 
   return (
@@ -117,14 +151,15 @@ export function NextStepCard({ board, step, intended = null, pending = false, on
         </span>
         <span className={styles.keynoteText}>
           <span className={styles.keynoteTitle}>{keepCounts(nextHeadline(step))}</span>
-          {line ? <span className={styles.keynoteLine}>{line}</span> : null}
+          {line ? <span className={styles.keynoteLine}>{keepCounts(line)}</span> : null}
+          {meta ? <span className={styles.keynoteMeta}>{meta}</span> : null}
         </span>
       </div>
       {label ? (
         <button
           type="button"
           className={`ei-button-dawn ${styles.primary}`}
-          aria-haspopup={step.ref && step.action !== "wake" ? "dialog" : undefined}
+          aria-haspopup={(step.ref && step.action !== "wake") || step.action === "line" ? "dialog" : undefined}
           disabled={pending}
           aria-busy={pending}
           onClick={() => onTap(step)}

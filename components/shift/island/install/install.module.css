@@ -1,0 +1,117 @@
+/*
+ * The home-screen install card (InstallNudge): under the HUD's chip, over the
+ * island, never over a sheet. The island's own surface: dark glass, a pixel
+ * notch, cream text. Lives inside IslandShell, so .page's colours apply.
+ */
+.nudge {
+  position: fixed;
+  top: calc(max(10px, env(safe-area-inset-top)) + 64px);
+  left: 50%;
+  z-index: 20;
+  width: min(calc(100% - 24px), 420px);
+  transform: translateX(-50%);
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  background: rgba(10, 14, 28, 0.94);
+  border: 1px solid rgba(255, 241, 214, 0.16);
+  clip-path: var(--notch);
+  color: var(--text);
+  box-shadow: 0 16px 40px -18px rgba(0, 0, 0, 0.8);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .nudge {
+    animation: nudge-in 220ms var(--ease-snap) both;
+  }
+}
+
+@keyframes nudge-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -8px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.title {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.4;
+  color: var(--text-hi);
+}
+
+.close {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -10px -10px 0 0;
+  border: 0;
+  background: none;
+  color: var(--text-dim);
+  cursor: pointer;
+}
+
+.close:focus-visible {
+  outline: 2px solid var(--action-soft);
+  outline-offset: -4px;
+}
+
+.body {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.steps {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  display: grid;
+  grid-template-columns: 40px 1fr;
+  align-items: center;
+  gap: 12px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.stepArt {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  background: rgba(255, 241, 214, 0.08);
+  clip-path: var(--notch);
+  color: var(--isl-cream);
+}
+
+.stepIcon {
+  width: 22px;
+  height: 22px;
+}
+
+.icon {
+  width: 18px;
+  height: 18px;
+}
+
+.copy {
+  justify-self: start;
+}
