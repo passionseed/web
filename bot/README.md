@@ -151,6 +151,7 @@ env, Discord setup, smoke test, rollback) is
 | `SHIFT_ROUND_CHIME` | shift-quests | Optional. `off` mutes the campfire chime. Otherwise, as each focus and rest round starts with someone at the fire, the bot joins the coworking voice channel for a few seconds, plays `bot/assets/sounds/{focus,rest}.ogg` and leaves. Needs Connect and Speak there |
 | `SHIFT_REST_MUSIC` | shift-quests | Optional. `off` mutes only the rest music (it fades in a minute before each rest and plays through it); the chimes stay |
 | `SHIFT_ENCOUNTERS` | shift-quests | Optional. `off` switches P'Seed's encounter off (no grant, no post); the island still shows chests already earned. Otherwise, every 2 minutes the bot asks `shift_quest_encounter_grant()` and posts each new encounter in the text chat of the student's voice channel (then the campfire room's chat, then the news channel), mentioning only those students. Needs View Channel, Send Messages and Attach Files in the voice channels' chat |
+| `SHIFT_BOT_IDENTITY` | shift-quests | Optional. `off` leaves the bot's server profile alone. Otherwise, once per start, when its nickname in the SHIFT server is not "P'Seed" or it has no server avatar there, the bot sets both (`PATCH /guilds/{guild}/members/@me`; `bot/src/quests/identity.ts`, avatar drawn from P'Seed's grids). Only that server; the global profile, other servers and DMs are never changed. Needs Change Nickname |
 | `SHIFT_ISLAND_URL_ALLOW_HTTP` | shift-quests | Optional. `1` lets the island link use `http://localhost` or `http://127.0.0.1` for local tries. Never set it in production |
 | `NEXT_PUBLIC_SITE_URL` | shift-quests | Optional. The site's address, e.g. `https://www.passionseed.org`; only read when `SHIFT_ISLAND_URL` is unset |
 | `NEXT_PUBLIC_SUPABASE_URL` | projectseed | |
@@ -258,8 +259,12 @@ The short version for whoever runs the bot:
 - Add `shift-quests` to `BOT_MODULES` and set `SHIFT_QUEST_DATABASE_URL`. It
   needs no extra intent: slash commands, buttons and modals arrive on the
   `Guilds` gateway connection.
-- `pnpm bot:register` creates or updates its 15 commands in the SHIFT server
-  (one upsert per command; other commands are left alone).
+- `pnpm bot:register` creates or updates its 13 commands in the SHIFT server
+  (one upsert per command; other commands are left alone). `/coins` and
+  `/rewards` are built but not registered while the island hides the wallet
+  and the shop (`HIDDEN_COMMANDS` in `bot/src/quests/commands.ts`); registering
+  removes them from the server, and taking them out of that list brings them
+  back.
 - Its delivery loop posts queued messages every 10 seconds and touches the
   same health file as shift-voice, so the Docker `HEALTHCHECK` covers it.
 - It never reads message content and never DMs anyone who did not opt in.
@@ -335,8 +340,10 @@ The short version for whoever runs the bot:
   a button panel. The first row is personal: "🏝️ ของฉัน" (the /island card),
   "📜 กระดานเควสต์" (the quest card, below; its 📋 งานที่ส่งไว้ button opens
   your own open and sent work, as before), "✍️ เช็กอิน" (the island's 🔨 check-in; without a plot it
-  offers 🌱 จับจองที่ดิน instead), "🆘 ขอช่วย" (the help form) and "🎁 รางวัล"
-  (the /rewards card). The second row has "📖 วิธีเล่น" (how the island works;
+  offers 🌱 จับจองที่ดิน instead) and "🆘 ขอช่วย" (the help form). "🎁 รางวัล"
+  (the /rewards card) is off the panel while the island hides the shop and
+  prizes (`PANEL_SHOWN` in `live.ts`); an older post's button still answers
+  until the post's next edit. The second row has "📖 วิธีเล่น" (how the island works;
   its 🌱 จับจองที่ดิน shows only to students without a project), then
   links: "🌐 เปิดเกาะบนเว็บ", "🔥 เข้ากองไฟ" (the coworking voice channel) and
   "💡 เสนอไอเดีย" (the suggestions channel, only once
@@ -555,6 +562,26 @@ The short version for whoever runs the bot:
     or bot messages in a room, and the evening guest never counts the rooms.
     In SHIFT cohort weeks shift-voice records voice time in every channel,
     these rooms included.
+- P'Seed, the island's host (`bot/src/quests/island/host.ts`, grids from
+  `lib/shift-island/seed-art.ts`, the same character as Career Radar's guide):
+  its portrait sits beside the first line of the cards it speaks in (the
+  update round, every DM, 📖 how the island works, the work rooms post), and
+  in the SHIFT server the bot's nickname and avatar are P'Seed
+  (`SHIFT_BOT_IDENTITY`). Cards use the cozy island's accent colours
+  (`TONE_COLORS` in `view.ts`): leaf green, lamp gold, walnut.
+- Work rooms (`bot/src/quests/handlers/workrooms.ts`, copy in
+  `workroomsCopy.ts`): time together in any voice room counts on the island
+  (`together.ts`), and `/admin workrooms` makes it easy to find a room.
+  `action:preview` (the default) shows what exists, what would be created and
+  P'Seed's pinned post, and changes nothing. `action:create` adds the
+  "ทำงานด้วยกัน" category and its voice rooms, each only when missing by name
+  (run it again and nothing is added; existing channels are never changed),
+  allowing the student roles (and an optional `staff_role:`) to see, join and
+  speak, never denying @everyone and with no user limit, so a room is never
+  private or 1:1. Needs Manage Channels, View Channel, Connect and Speak
+  server-wide. `action:post channel:<text channel>` posts the how-it-works card
+  and pins it, or edits the bot's own pinned card there (found by its marker
+  line). A new subcommand: run `pnpm bot:register` once after deploying.
 - The come-back DM (`bot/src/quests/away.ts`, copy `AWAY_DM` in `copy.ts`,
   schema 23, `20261121090000_shift_quest_away`; design in
   `docs/designs/shift-island-away.md`): a student who said yes (on the

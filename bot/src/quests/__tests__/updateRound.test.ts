@@ -386,6 +386,9 @@ describe("startUpdateRound", () => {
     await w.loop.poll();
     expect(m.edit).toHaveBeenCalledTimes(1);
     expect(m.edits[0].allowedMentions).toEqual({ parse: [] });
+    // P'Seed's portrait goes again with each edit, the old copy dropped, so the thumbnail always has its file.
+    expect((m.edits[0].files as { name?: string }[]).map((f) => f.name)).toEqual(["pseed.png"]);
+    expect(m.edits[0].attachments).toEqual([]);
     expect(bodyText({ components: m.edits[0].components })).toContain(UPDATE_ROUND.roundTitle);
     w.clock.now = at(6);
     await w.loop.poll();

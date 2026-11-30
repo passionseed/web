@@ -13,6 +13,7 @@ import type { QuestApi } from "../api";
 import { AWAY_DM, NUDGE_DM, T, TREE_GREW, renderOutbox } from "../copy";
 import { DIGEST } from "../digestCopy";
 import { STAGE_NAMES } from "../island/copy";
+import { HOST_PNG } from "../island/host";
 import { NEWS } from "../newsCopy";
 import type { IslandPlot } from "../island/render";
 import {
@@ -234,7 +235,7 @@ describe("deliver", () => {
     await deliver(client, fakeApi(), claimed({ kind: "reminder", params: { open_quests: 2 }, channel_id: null, dm_user_id: "111" }));
     const reminder = bodyText(sentPayload(userSend));
     expect(reminder).toBe(
-      "### ⏰ ถึงเวลาที่คุณตั้งไว้แล้ว\nมีเควสต์เปิดอยู่ **2** อัน\nเปิดเกาะแล้วเริ่มจากการ์ดด้านล่างได้เลย\n-# ปิดการเตือนได้ที่ /settings\n-# บอทนี้ไม่อ่านหรือตอบข้อความส่วนตัว"
+      "### ⏰ ถึงเวลาที่คุณตั้งไว้แล้ว\nมีเควสต์เปิดอยู่ **2** อัน\nเปิดเกาะแล้วเริ่มจากการ์ดด้านล่างได้เลย\n-# ปิดการเตือนได้ที่ /settings\n-# P'Seed เป็นบอท ไม่อ่านและไม่ตอบข้อความส่วนตัว"
     );
     expect(renderOutbox("reminder", { open_quests: 0 }, null, null)!.body).toBe("เปิดเกาะแล้วเริ่มจากการ์ดด้านล่างได้เลย");
   });
@@ -536,7 +537,10 @@ describe("away: the come-back DM (schema 23)", () => {
     const payload = sentPayload(userSend);
     expect(payload.flags).toBe(MessageFlags.IsComponentsV2);
     expect(payload.allowedMentions).toEqual(NO_MENTIONS);
-    expect(payload.files).toEqual([]);
+    // P'Seed's portrait is the one file, as the thumbnail beside the line (island/host.ts).
+    expect((payload.files as { name?: string }[]).map((f) => f.name)).toEqual([HOST_PNG]);
+    expect(mediaUrls(payload)).toEqual([]);
+    expect(JSON.stringify(cardsOf(payload))).toContain(`attachment://${HOST_PNG}`);
     expect(cardsOf(payload)).toHaveLength(1);
     expect(accentColor(payload)).toBe(TONE_COLORS.island);
     expect(bodyText(payload)).toBe(`### ${AWAY_DM.title}\n${AWAY_DM.body}\n-# ${AWAY_DM.why}\n-# ${T.dmNoReplies}`);

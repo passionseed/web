@@ -97,7 +97,7 @@ const LEDGER_KIND: Record<string, string> = {
   reversal: "ปรับคืน",
   redemption_hold: "แลกของ",
   redemption_release: "คืนจากการยกเลิก",
-  recognition: "คำชมจากทีมพี่เลี้ยง",
+  recognition: "คำชมจากพี่บิ๊กหรือพี่เปา",
 };
 
 const SEASON_UNLOCK = "ปลดล็อกของซีซัน";

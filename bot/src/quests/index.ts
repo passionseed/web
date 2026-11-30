@@ -18,6 +18,7 @@ import { review } from "./handlers/review";
 import { student } from "./handlers/student";
 import { tree } from "./handlers/tree";
 import { encounter } from "./handlers/encounter";
+import { workrooms } from "./handlers/workrooms";
 import type { ActionHandler, AutocompleteHandler, CommandHandler, HandlerSet } from "./handlers/types";
 import { parseCid } from "./ids";
 import { startCall, type CallLoop } from "./call";
@@ -30,13 +31,14 @@ import { encountersEnabled, startEncounters } from "./encounter";
 import { startTogether } from "./together";
 import { startUpdateRound } from "./updateRound";
 import { chimeEnabled, createCampfireVoice, restMusicEnabled } from "./chime";
+import { applyIdentity } from "./identity";
 import { warmStory } from "./story";
 import { commandIdMap, setCommandIds, showError } from "./ui";
 import { startOutbox } from "./outbox";
 
 export { registerQuestCommands } from "./commands";
 
-const SETS: HandlerSet[] = [student, project, quest, journal, review, admin, island, squad, panel, rounds, board, tree, encounter];
+const SETS: HandlerSet[] = [student, project, quest, journal, review, admin, island, squad, panel, rounds, board, tree, encounter, workrooms];
 
 function merge<T>(pick: (set: HandlerSet) => Record<string, T> | undefined): Map<string, T> {
   const map = new Map<string, T>();
@@ -234,6 +236,9 @@ export async function registerShiftQuests(client: Client, env: ShiftQuestsEnv): 
     void loadCommandIds(ready, env.guildId);
     // The story's pictures, drawn now so the first /start never waits on them.
     warmStory();
+    // In this server only, the bot is P'Seed: its guild nickname and avatar (identity.ts). SHIFT_BOT_IDENTITY=off
+    // leaves its server profile alone; the global profile is never changed.
+    void applyIdentity(ready, env.guildId);
   });
   client.on(Events.ShardReady, () => {
     connected = true;

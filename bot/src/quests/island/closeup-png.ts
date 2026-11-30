@@ -22,8 +22,9 @@ import { encodePng } from "./render";
 const PANEL = 96;
 /** Grid pixels between the panels and around them. */
 const GAP = 4;
-/** The frame between panels: the close-up's own deep soil. */
-const FRAME = "#4E3829";
+/** The frame between panels: the cozy island's walnut (--cz-wood-dk), with its dark outline (--cz-outline) at the edge. */
+const FRAME = "#5A3A24";
+const OUTLINE = "#2B1A10";
 /** Screen pixels per grid pixel in the side-by-side pictures. */
 const PREVIEW_SCALE = 3;
 
@@ -55,6 +56,9 @@ function sideBySide(panels: PixelGrid[]): PixelGrid {
     const left = GAP + k * (PANEL + GAP);
     panel.slice(0, PANEL).forEach((row, y) => row.slice(0, PANEL).forEach((pixel, x) => (out[GAP + y][left + x] = pixel)));
   });
+  // A one-pixel walnut outline around the whole picture, as the island's panels have.
+  const last = out.length - 1;
+  out.forEach((row, y) => row.forEach((_, x) => (y === 0 || y === last || x === 0 || x === width - 1) && (row[x] = OUTLINE)));
   return out;
 }
 

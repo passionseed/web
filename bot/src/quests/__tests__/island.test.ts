@@ -445,7 +445,7 @@ describe("island copy", () => {
         null
       ).join("\n");
       expect(text).toContain(PENDING_SLOT.table);
-      expect(text).toContain("รอพี่เลี้ยงยืนยัน");
+      expect(text).toContain("รอพี่บิ๊กหรือพี่เปายืนยัน");
       expect(text).not.toContain("✅");
     }
     // A confirmed table, and the stage once pending work is confirmed.
