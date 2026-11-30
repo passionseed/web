@@ -1,0 +1,74 @@
+/*
+ * The seed host (SeedHost.tsx): the pixel portrait and its line. The bubble
+ * is the island's speech bubble (world.module.css .bubble): cream on the
+ * walnut tag with a lit top lip and a 2px outline, notched corners, and a
+ * stepped pixel tail, here pointing left at the seed. The colours fall back
+ * to the island tokens' values, so it reads the same outside .page/.sheet.
+ */
+
+.host {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.portrait {
+  flex: none;
+  display: block;
+  image-rendering: pixelated;
+}
+
+.bubble {
+  display: flex;
+  align-items: center;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+/* The tail: two pixel steps out of the bubble's left edge, toward the seed. */
+.bubble::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 8px;
+  background: var(--cz-outline, #2b1a10);
+  clip-path: polygon(100% 0, 100% 100%, 50% 100%, 50% 75%, 0 75%, 0 25%, 50% 25%, 50% 0);
+}
+
+.bubbleText {
+  min-width: 0;
+  margin: 0;
+  padding: 8px 12px 8px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--isl-cream, #fff1d6);
+  background: var(--cz-board, #4a3122);
+  box-shadow:
+    inset 0 0 0 2px var(--cz-outline, #2b1a10),
+    inset 0 4px 0 0 var(--cz-wood, #79583f);
+  clip-path: var(
+    --notch,
+    polygon(2px 0, calc(100% - 2px) 0, calc(100% - 2px) 2px, 100% 2px, 100% calc(100% - 2px), calc(100% - 2px) calc(100% - 2px), calc(100% - 2px) 100%, 2px 100%, 2px calc(100% - 2px), 0 calc(100% - 2px), 0 2px, 2px 2px)
+  );
+}
+
+/* A short pop in two steps, like the island's bubbles; under reduced motion it is simply there. */
+@media (prefers-reduced-motion: no-preference) {
+  .bubble {
+    animation: seed-bubble-in 160ms steps(2, end) both;
+  }
+}
+
+@keyframes seed-bubble-in {
+  from {
+    opacity: 0;
+    transform: translateX(-2px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
