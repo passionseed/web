@@ -6,8 +6,8 @@
 
 .root {
   /* Sky and sea */
-  --isl-night: #0a0b1f;
-  --isl-deep: #101a3a;
+  --isl-night: #1a1210;
+  --isl-deep: #2a1c18;
   --isl-sea: #1d3a66;
   --isl-sea-light: #3f6f9e;
   --isl-violet: #3b2458;
@@ -23,13 +23,13 @@
   --isl-wax-lip: #d65446;
   /* Paper and sand */
   --isl-sand: #e8c98f;
-  --isl-paper: #f3e6c8;
-  --isl-ink: #2a1d2e;
+  --isl-paper: #e8d4a8;
+  --isl-ink: #3a2414;
   /* Text on the dark scenes */
   --isl-text: #f6efe2;
-  --isl-text-dim: #c9bfd6;
+  --isl-text-dim: #dcc9a8;
   --isl-line: rgba(255, 201, 107, 0.32);
-  --isl-glass: rgba(10, 11, 31, 0.55);
+  --isl-glass: rgba(26, 16, 12, 0.55);
   /* Motion */
   --isl-ease-tension: cubic-bezier(0.05, 0.7, 0.35, 0.99);
   --isl-ease-snap: cubic-bezier(0.4, 0, 0.2, 1);
@@ -57,84 +57,99 @@
 
 /* ---------- Buttons shared by every scene ---------- */
 
+/*
+ * The island's carved planks, as in the game (island.module.css): a walnut
+ * outline, a lit top row and a dark lip that the plank sinks into when
+ * pressed. "ต่อ" is lamp gold with ink letters (9:1); the quiet one is a
+ * walnut plaque with cream letters (10:1). Stepped corners, no glow, no blur.
+ */
 .next,
 .skip {
   min-height: 48px;
-  border-radius: 999px;
+  border: 0;
+  border-radius: 0;
+  clip-path: polygon(
+    2px 0,
+    calc(100% - 2px) 0,
+    calc(100% - 2px) 2px,
+    100% 2px,
+    100% calc(100% - 2px),
+    calc(100% - 2px) calc(100% - 2px),
+    calc(100% - 2px) 100%,
+    2px 100%,
+    2px calc(100% - 2px),
+    0 calc(100% - 2px),
+    0 2px,
+    2px 2px
+  );
   font: inherit;
   font-weight: 700;
   cursor: pointer;
   transition:
-    transform 160ms var(--isl-ease-snap),
-    box-shadow 160ms var(--isl-ease-snap),
+    transform 80ms var(--isl-ease-snap),
+    box-shadow 80ms var(--isl-ease-snap),
     background-color 160ms var(--isl-ease-snap);
 }
 
 .next {
   min-width: 120px;
-  padding: 0 28px;
-  border: 0;
-  background: linear-gradient(135deg, var(--isl-gold) 0%, #ffad5c 55%, var(--isl-ember) 100%);
-  color: var(--isl-ink);
+  padding: 0 28px 4px;
+  background: #f4c56a;
+  color: #3a2414;
   font-size: 18px;
   box-shadow:
-    0 0 0 1px rgba(255, 201, 107, 0.35),
-    0 8px 24px -10px rgba(255, 138, 76, 0.7);
+    inset 0 0 0 2px #2b1a10,
+    inset 0 4px 0 0 #fbe3a8,
+    inset 0 -6px 0 0 #b9832f;
 }
 
 .skip {
-  padding: 0 20px;
-  border: 1px solid rgba(246, 239, 226, 0.28);
-  background: var(--isl-glass);
-  color: var(--isl-text);
+  padding: 0 20px 4px;
+  background: #4a3122;
+  color: #fff1d6;
   font-size: 15px;
-  backdrop-filter: blur(8px);
+  box-shadow:
+    inset 0 0 0 2px #2b1a10,
+    inset 0 4px 0 0 #79583f,
+    inset 0 -6px 0 0 #2b1a10;
 }
 
 .next:focus-visible,
 .skip:focus-visible {
-  outline: 3px solid var(--isl-gold);
-  outline-offset: 3px;
+  outline: 2px solid #fff1d6;
+  outline-offset: -6px;
 }
 
 @media (hover: hover) {
   .next:hover {
-    animation: isl-charge 420ms var(--isl-ease-tension) forwards;
+    background-color: #f7d083;
   }
 
   .skip:hover {
-    background-color: rgba(10, 11, 31, 0.8);
-  }
-}
-
-/* Touch: no hover, so "ต่อ" rests in its charged state. */
-@media (hover: none) {
-  .next {
-    animation: isl-charge 420ms var(--isl-ease-tension) forwards;
-  }
-
-  /* Let the press transform through; a filled animation would hold it. */
-  .next:active {
-    animation: none;
+    background-color: #5a3c2a;
   }
 }
 
 .next:active {
-  transform: translateY(1px) scale(0.98);
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 0 0 2px #2b1a10,
+    inset 0 2px 0 0 #b9832f,
+    inset 0 -4px 0 0 #b9832f;
 }
 
-@keyframes isl-charge {
-  0% {
-    transform: translateY(0);
-    box-shadow:
-      0 0 0 1px rgba(255, 201, 107, 0.35),
-      0 8px 24px -10px rgba(255, 138, 76, 0.7);
-  }
-  100% {
-    transform: translateY(-2px);
-    box-shadow:
-      0 0 0 1px rgba(255, 201, 107, 0.6),
-      0 14px 34px -10px rgba(255, 138, 76, 0.95);
+.skip:active {
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 0 0 2px #2b1a10,
+    inset 0 2px 0 0 #2b1a10,
+    inset 0 -4px 0 0 #2b1a10;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .next,
+  .skip {
+    transition: none;
   }
 }
 
@@ -204,11 +219,11 @@
   background:
     linear-gradient(
       180deg,
-      rgba(10, 11, 31, 0.55) 0%,
-      rgba(10, 11, 31, 0) 16%,
-      rgba(10, 11, 31, 0) 30%,
+      rgba(26, 16, 12, 0.55) 0%,
+      rgba(26, 16, 12, 0) 16%,
+      rgba(26, 16, 12, 0) 30%,
       rgba(16, 26, 58, 0.82) 52%,
-      rgba(10, 11, 31, 0.96) 100%
+      rgba(26, 16, 12, 0.96) 100%
     ),
     linear-gradient(180deg, rgba(59, 36, 88, 0.55) 0%, rgba(122, 63, 110, 0.35) 40%, rgba(255, 138, 76, 0.18) 100%);
 }
@@ -217,8 +232,8 @@
 @media (min-width: 768px) {
   .prologueTint {
     background:
-      linear-gradient(90deg, rgba(10, 11, 31, 0.88) 0%, rgba(10, 11, 31, 0.6) 38%, rgba(10, 11, 31, 0) 62%),
-      linear-gradient(180deg, rgba(10, 11, 31, 0.55) 0%, rgba(10, 11, 31, 0) 16%, rgba(10, 11, 31, 0) 60%, rgba(10, 11, 31, 0.7) 100%),
+      linear-gradient(90deg, rgba(26, 16, 12, 0.88) 0%, rgba(26, 16, 12, 0.6) 38%, rgba(26, 16, 12, 0) 62%),
+      linear-gradient(180deg, rgba(26, 16, 12, 0.55) 0%, rgba(26, 16, 12, 0) 16%, rgba(26, 16, 12, 0) 60%, rgba(26, 16, 12, 0.7) 100%),
       linear-gradient(180deg, rgba(59, 36, 88, 0.55) 0%, rgba(122, 63, 110, 0.35) 40%, rgba(255, 138, 76, 0.18) 100%);
   }
 }
@@ -274,7 +289,7 @@
   font-weight: 600;
   line-height: 1.6;
   text-wrap: pretty;
-  text-shadow: 0 2px 12px rgba(10, 11, 31, 0.8);
+  text-shadow: 0 2px 12px rgba(26, 16, 12, 0.8);
   transition:
     opacity 900ms var(--isl-ease-tension),
     transform 900ms var(--isl-ease-tension),
@@ -439,7 +454,7 @@
   z-index: -1;
   height: var(--sand, 26%);
   background:
-    repeating-conic-gradient(rgba(42, 29, 46, 0.09) 0 25%, transparent 0 50%) 0 0 / 8px 8px,
+    repeating-conic-gradient(rgba(58, 36, 20, 0.09) 0 25%, transparent 0 50%) 0 0 / 8px 8px,
     linear-gradient(
       180deg,
       color-mix(in srgb, var(--isl-sand) 45%, var(--isl-dusk)) 0 12px,
@@ -485,7 +500,7 @@
   image-rendering: pixelated;
   transform: rotate(-7deg);
   transition: transform 160ms var(--isl-ease-snap);
-  filter: drop-shadow(0 6px 0 rgba(42, 29, 46, 0.35));
+  filter: drop-shadow(0 6px 0 rgba(58, 36, 20, 0.35));
 }
 
 /* Three bobs on the way in, then still on the sand. Kept off .bottleArt so a
@@ -519,7 +534,7 @@
   font-size: clamp(16px, 1vw + 12px, 19px);
   font-weight: 600;
   white-space: nowrap;
-  text-shadow: 0 2px 10px rgba(10, 11, 31, 0.85);
+  text-shadow: 0 2px 10px rgba(26, 16, 12, 0.85);
   opacity: 0;
   filter: blur(6px);
   animation: isl-hint-in 900ms var(--isl-ease-tension) 3200ms forwards;
@@ -793,7 +808,7 @@
 .backdropShade {
   position: absolute;
   inset: 0;
-  background: rgba(10, 11, 31, 0.5);
+  background: rgba(26, 16, 12, 0.5);
   transition: opacity 700ms var(--isl-ease-tension);
 }
 
@@ -856,8 +871,8 @@
   z-index: 1;
   height: 14px;
   margin: 0 -8px;
-  background: linear-gradient(180deg, #a8714a 0 3px, #7d4c30 3px 10px, #50301f 10px 14px);
-  box-shadow: 0 4px 0 rgba(10, 11, 31, 0.35);
+  background: linear-gradient(180deg, #2b1a10 0 2px, #c89561 2px 4px, #79583f 4px 10px, #5a3a24 10px 12px, #2b1a10 12px 14px);
+  box-shadow: 0 4px 0 rgba(26, 14, 8, 0.4);
   animation: isl-rod-in 520ms var(--isl-ease-tension) backwards;
 }
 
@@ -888,17 +903,18 @@
   position: relative;
   padding: 32px 20px 40px;
   color: var(--isl-ink);
+  /* Toned parchment with the game's pixel grain; aged at the edges in hard 2px steps, like a chart that has been at sea. */
   background:
-    repeating-conic-gradient(rgba(42, 29, 46, 0.035) 0 25%, transparent 0 50%) 0 0 / 6px 6px,
-    linear-gradient(180deg, #f8eed6 0%, var(--isl-paper) 45%, #e9d6ad 100%);
+    repeating-conic-gradient(rgba(122, 84, 52, 0.06) 0 25%, transparent 0 50%) 0 0 / 4px 4px,
+    var(--isl-paper);
   box-shadow:
-    0 28px 60px -28px rgba(0, 0, 0, 0.8),
-    inset 0 12px 16px -12px rgba(42, 29, 46, 0.4),
-    inset 0 -12px 16px -12px rgba(42, 29, 46, 0.4),
-    inset 1px 0 0 rgba(42, 29, 46, 0.12),
-    inset -1px 0 0 rgba(42, 29, 46, 0.12),
-    /* Aged at the edges, like a chart that has been at sea. */
-    inset 0 0 56px rgba(122, 74, 32, 0.3);
+    0 4px 0 rgba(26, 14, 8, 0.45),
+    inset 0 4px 0 0 #d6bd8c,
+    inset 0 -4px 0 0 #d6bd8c,
+    inset 2px 0 0 0 #c9ac78,
+    inset -2px 0 0 0 #c9ac78,
+    inset 4px 0 0 0 #dcc496,
+    inset -4px 0 0 0 #dcc496;
   /* Fill backwards only: once unrolled, nothing is left clipped or filtered. */
   animation: isl-unroll 1500ms cubic-bezier(0.45, 0, 0.2, 1) 180ms backwards;
 }
@@ -963,7 +979,7 @@
 .chapter + .chapter,
 .chapter + .reveal {
   padding-top: 28px;
-  background: repeating-linear-gradient(90deg, rgba(42, 29, 46, 0.3) 0 6px, transparent 6px 12px) top / 100% 2px no-repeat;
+  background: repeating-linear-gradient(90deg, rgba(58, 36, 20, 0.3) 0 6px, transparent 6px 12px) top / 100% 2px no-repeat;
 }
 
 .chapter {
@@ -1027,7 +1043,7 @@
 }
 
 .inkLine {
-  stroke: rgba(42, 29, 46, 0.78);
+  stroke: rgba(58, 36, 20, 0.78);
   stroke-width: 1.6;
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
@@ -1038,13 +1054,13 @@
 }
 
 .inkBeach {
-  stroke: rgba(42, 29, 46, 0.4);
+  stroke: rgba(58, 36, 20, 0.4);
   stroke-width: 1.2;
   stroke-dasharray: 2 4;
 }
 
 .inkTrail {
-  stroke: rgba(42, 29, 46, 0.7);
+  stroke: rgba(58, 36, 20, 0.7);
   stroke-width: 2.2;
   stroke-dasharray: 0.1 6;
 }
@@ -1055,7 +1071,7 @@
 }
 
 .inkLetter {
-  fill: rgba(42, 29, 46, 0.78);
+  fill: rgba(58, 36, 20, 0.78);
   font-size: 11px;
   font-weight: 700;
   text-anchor: middle;
@@ -1097,7 +1113,7 @@
 .chapterBody {
   max-width: 34rem;
   margin: 0;
-  color: rgba(42, 29, 46, 0.9);
+  color: rgba(58, 36, 20, 0.9);
   font-size: 17px;
   line-height: 1.75;
   text-wrap: pretty;
@@ -1129,7 +1145,7 @@
   align-items: flex-end;
   justify-content: space-between;
   padding-bottom: 3px;
-  background: repeating-linear-gradient(90deg, rgba(42, 29, 46, 0.45) 0 6px, transparent 6px 12px) bottom / 100% 3px
+  background: repeating-linear-gradient(90deg, rgba(58, 36, 20, 0.45) 0 6px, transparent 6px 12px) bottom / 100% 3px
     no-repeat;
 }
 
@@ -1166,7 +1182,7 @@
 .sealLine {
   max-width: 28rem;
   margin: 0;
-  color: rgba(42, 29, 46, 0.9);
+  color: rgba(58, 36, 20, 0.9);
   font-size: 16px;
   line-height: 1.7;
   text-wrap: pretty;
@@ -1235,13 +1251,13 @@
 }
 
 .sealCord {
-  filter: drop-shadow(0 2px 1px rgba(42, 29, 46, 0.22));
+  filter: drop-shadow(0 2px 1px rgba(58, 36, 20, 0.22));
 }
 
 /* The wax sits proud of the paper: a soft shadow below, not a hard block. */
 .sealWax {
   transform-origin: 50% 55%;
-  filter: drop-shadow(0 4px 3px rgba(42, 29, 46, 0.34));
+  filter: drop-shadow(0 4px 3px rgba(58, 36, 20, 0.34));
   transition: transform 160ms var(--isl-ease-snap);
 }
 
@@ -1460,7 +1476,7 @@
   background: linear-gradient(160deg, var(--isl-violet) 0%, var(--isl-deep) 55%, var(--isl-night) 100%);
   box-shadow:
     0 0 0 1px var(--isl-line),
-    0 18px 40px -20px rgba(10, 11, 31, 0.9);
+    0 18px 40px -20px rgba(26, 16, 12, 0.9);
   text-align: left;
   animation: isl-ticket-in 900ms var(--isl-ease-tension) backwards;
 }
@@ -1630,7 +1646,7 @@
   gap: 10px;
   margin-top: 28px;
   padding-top: 20px;
-  border-top: 1px dashed rgba(42, 29, 46, 0.25);
+  border-top: 1px dashed rgba(58, 36, 20, 0.25);
   text-align: center;
 }
 
