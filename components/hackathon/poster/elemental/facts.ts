@@ -22,7 +22,8 @@ export type ElementalSlot = {
  * 17:00 in the CSII building at Chula, for invited projects only (optional).
  * The workshop topics, in order interview, build, pitch, are from the
  * 2026-11-20 schedule (company-brain decisions/log.md); the poster gives no
- * topics. The hand-in time, 23:00, is Big's (2026-11-27); the poster says
+ * topics. DooDee Future runs the presenting workshop (Big, 2026-11-30).
+ * The hand-in time, 23:00, is Big's (2026-11-27); the poster says
  * only "the night of Thu 10 Dec".
  */
 const SCHEDULE: readonly ElementalSlot[] = [
@@ -30,7 +31,7 @@ const SCHEDULE: readonly ElementalSlot[] = [
   { date: "2026-12-04", time: "23:59", th: "ปิดรับสมัคร", en: "Sign-up closes", kind: "due" },
   { date: "2026-12-05", time: "10:00", th: "เวิร์กช็อป: สัมภาษณ์และหากลุ่มลูกค้า", en: "Workshop: interviews and finding users", kind: "workshop" },
   { date: "2026-12-05", time: "19:00", th: "เวิร์กช็อป: สร้างผลงาน", en: "Workshop: building", kind: "workshop" },
-  { date: "2026-12-06", time: "19:00", th: "เวิร์กช็อป: การนำเสนอ", en: "Workshop: pitching", kind: "workshop" },
+  { date: "2026-12-06", time: "19:00", th: "เวิร์กช็อป: การนำเสนอ (โดย DooDee Future)", en: "Workshop: presenting (by DooDee Future)", kind: "workshop" },
   { date: "2026-12-07", until: "2026-12-09", time: null, th: "สร้างผลงาน ถึง พ. 9 ธ.ค.", en: "Build, to Wed 9 Dec", kind: "build" },
   { date: "2026-12-10", time: "23:00", th: "ส่งผลงาน", en: "Hand-in", kind: "due" },
   { date: "2026-12-11", time: null, th: "กรรมการตรวจผลงาน", en: "Judges review the work", kind: "judge" },
