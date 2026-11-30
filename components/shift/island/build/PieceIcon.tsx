@@ -9,14 +9,14 @@ import type { BuildPieceKey } from "@/lib/shift-island/builds";
 import styles from "./build.module.css";
 
 /** Box every icon is drawn in, in sprite pixels: the widest and tallest close-up piece. */
-const BOX = { w: 12, h: 14 };
+const BOX = { w: 16, h: 20 };
 
 /**
  * One piece as the close-up draws it, at a level, on a small pixelated
  * canvas: bottom-aligned in a fixed box so a row of tiles lines up.
  * Decorative (the tile's text names it). Draws nothing without a 2D canvas.
  */
-export function PieceIcon({ piece, level, scale = 3 }: { piece: BuildPieceKey; level: number; scale?: number }) {
+export function PieceIcon({ piece, level, scale = 2 }: { piece: BuildPieceKey; level: number; scale?: number }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const element = canvas.current;

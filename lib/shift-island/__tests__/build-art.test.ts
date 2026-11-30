@@ -2,9 +2,9 @@ import { PALETTE } from "@/bot/assets/island/sprites";
 import { buildScene, type IslandPlot } from "@/bot/src/quests/island/scene";
 
 import { CLOSEUP_ART, MAP_ART, buildSprites, closeupArt, mapPieces, mapSprite, sceneBuilds, withPieces } from "../build-art";
-import { BUILD_PIECES, CLOSEUP_SPOT_W, CLOSEUP_SPOT_X, type PlotPiece } from "../builds";
+import { BUILD_PIECES, CLOSEUP_SPOT_FEET, CLOSEUP_SPOT_W, CLOSEUP_SPOT_X, type PlotPiece } from "../builds";
 import { webSprites } from "../live/atmosphere";
-import { CLOSEUP_SIZE, closeupGrid } from "../tree-closeup";
+import { closeupGrid } from "../tree-closeup";
 import { DEFAULT_STYLE } from "../tree-style";
 
 const KEYS = new Set([...Object.keys(PALETTE), "."]);
@@ -21,9 +21,9 @@ function checkArt(name: string, rows: readonly string[], maxW: number, maxH: num
 }
 
 describe("the art", () => {
-  it("has a close-up sprite for every piece at every level, in the island palette, at most 12 x 14", () => {
+  it("has a close-up sprite for every piece at every level, in the island palette, at most 16 x 20", () => {
     for (const { key, max } of BUILD_PIECES) {
-      for (let level = 1; level <= max; level++) checkArt(`${key}_${level}`, CLOSEUP_ART[`${key}_${level}`] ?? [], CLOSEUP_SPOT_W, 14);
+      for (let level = 1; level <= max; level++) checkArt(`${key}_${level}`, CLOSEUP_ART[`${key}_${level}`] ?? [], CLOSEUP_SPOT_W, 20);
     }
     const expected = BUILD_PIECES.flatMap(({ key, max }) => Array.from({ length: max }, (_, i) => `${key}_${i + 1}`)).sort();
     expect(Object.keys(CLOSEUP_ART).sort()).toEqual(expected);
@@ -35,7 +35,7 @@ describe("the art", () => {
   });
 
   it("has a small map sprite for every piece, in the island palette", () => {
-    for (const { key } of BUILD_PIECES) checkArt(mapSprite(key), MAP_ART[mapSprite(key)] ?? [], 8, 10);
+    for (const { key } of BUILD_PIECES) checkArt(mapSprite(key), MAP_ART[mapSprite(key)] ?? [], 11, 12);
     expect(Object.keys(buildSprites()).sort()).toEqual(BUILD_PIECES.map((p) => mapSprite(p.key)).sort());
   });
 
@@ -52,7 +52,7 @@ describe("the close-up", () => {
     expect(withPieces(grid, [])).toBe(grid);
   });
 
-  it("draws each piece inside its spot's box, standing on the grass, and leaves the input alone", () => {
+  it("draws each piece inside its spot's box, standing on its grass row, and leaves the input alone", () => {
     const before = JSON.stringify(grid);
     const pieces: PlotPiece[] = [
       { piece: "hut", level: 3, spot: 1 },
@@ -62,14 +62,26 @@ describe("the close-up", () => {
     expect(JSON.stringify(grid)).toBe(before);
     const changed: [number, number][] = [];
     out.forEach((row, y) => row.forEach((c, x) => c !== grid[y][x] && changed.push([x, y])));
-    expect(changed.length).toBeGreaterThan(40);
+    expect(changed.length).toBeGreaterThan(80);
     const inBox = (x: number, spot: number) => x >= CLOSEUP_SPOT_X[spot - 1] && x < CLOSEUP_SPOT_X[spot - 1] + CLOSEUP_SPOT_W;
     for (const [x, y] of changed) {
       expect(inBox(x, 1) || inBox(x, 6)).toBe(true);
-      expect(y).toBeLessThanOrEqual(CLOSEUP_SIZE.ground + 1);
+      expect(y).toBeLessThanOrEqual(CLOSEUP_SPOT_FEET[0]);
     }
-    // The hut is 14 rows tall: its roof starts 13 rows above its feet.
-    expect(Math.min(...changed.filter(([x]) => inBox(x, 1)).map(([, y]) => y))).toBe(CLOSEUP_SIZE.ground + 1 - 13);
+    // The level-3 hut is 19 rows tall, about two thirds of a grown trunk: its flag starts 18 rows above its feet.
+    expect(Math.min(...changed.filter(([x]) => inBox(x, 1)).map(([, y]) => y))).toBe(CLOSEUP_SPOT_FEET[0] - 18);
+  });
+
+  it("draws the middle spots over their neighbours, a little lower", () => {
+    const both = withPieces(grid, [
+      { piece: "garden", level: 1, spot: 3 },
+      { piece: "flowers", level: 1, spot: 1 },
+    ]);
+    // Where the two boxes meet, the middle spot's garden wins, whatever order the pieces came in.
+    const x = CLOSEUP_SPOT_X[2];
+    const y = CLOSEUP_SPOT_FEET[2] - 1;
+    expect(both[y][x]).toBe(withPieces(grid, [{ piece: "garden", level: 1, spot: 3 }])[y][x]);
+    expect(both[y][x]).not.toBe(withPieces(grid, [{ piece: "flowers", level: 1, spot: 1 }])[y][x]);
   });
 });
 
