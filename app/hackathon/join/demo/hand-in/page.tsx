@@ -1,0 +1,37 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+
+import { HandInForm } from "@/components/hackathon/elemental/research/HandInForm";
+import { BackLink, Muted, Page, outline } from "@/components/hackathon/elemental/research/ui";
+import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
+import { HAND_IN_TH } from "@/lib/hackathon/elemental/research";
+
+export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "Hand-in demo", robots: { index: false, follow: false } };
+
+/**
+ * The hand-in page with made-up data. Local dev and Vercel previews only.
+ * ?waiting=1 shows it locked, waiting on two teammates.
+ */
+export default async function HandInDemoPage({ searchParams }: { searchParams: Promise<{ waiting?: string }> }) {
+  if (process.env.NODE_ENV !== "development" && process.env.VERCEL_ENV !== "preview") notFound();
+  const { waiting } = await searchParams;
+  return (
+    <Page eyebrow={`${ELEMENTAL.series} · ${ELEMENTAL.edition}`} title="ส่งผลงาน">
+      <p className="text-[15px] leading-relaxed">ทีมละ 1 ชิ้น ใครในทีมส่งก็ได้ ส่งแล้วแก้ได้จนถึง {HAND_IN_TH}</p>
+      {waiting === "1" ? (
+        <section className="space-y-3 rounded-2xl p-4" style={outline}>
+          <h2 className="text-lg font-semibold">ยังส่งไม่ได้ รอเพื่อนในทีมอีก 2 คน</h2>
+          <ul className="space-y-2 text-[15px]">
+            <li><span className="font-semibold">ต้น</span>: รอผู้ปกครองยืนยันในอีเมล</li>
+            <li><span className="font-semibold">ปราง</span>: ตอบคำถามก่อนเริ่ม · ส่งอีเมลให้ผู้ปกครอง</li>
+          </ul>
+          <Muted>ทุกคนทำได้ที่หน้าของตัวเอง ในหัวข้อ ก่อนเริ่ม</Muted>
+        </section>
+      ) : (
+        <HandInForm token="demo" existing={null} demo />
+      )}
+      <BackLink href="/hackathon/join/demo?state=paid&start=done">กลับไปหน้าของเรา</BackLink>
+    </Page>
+  );
+}

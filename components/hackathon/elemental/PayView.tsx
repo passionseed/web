@@ -12,6 +12,7 @@ import { teamLabel } from "@/lib/hackathon/elemental/team-name";
 import type { PublicRegistration } from "@/lib/supabase/hackathon-event-registrations";
 
 import { BuddyPass, IouSlip } from "./BuddyPass";
+import { BeforeStart, type BeforeStartData } from "./research/BeforeStart";
 import { ConnectDiscord } from "./ConnectDiscord";
 import { PaidInvite } from "./PaidInvite";
 import { PaidElsewhere } from "./PaidElsewhere";
@@ -51,6 +52,8 @@ type Props = {
   forParent?: boolean;
   /** Unpaid, and the same email has paid on another sign-up: this page is a second copy, so the QR waits behind a question. */
   paidElsewhere?: boolean;
+  /** Paid and linked to an account: each member's questionnaire and parent sign-off, and the hand-in. */
+  beforeStart?: BeforeStartData | null;
   demo?: boolean;
 };
 
@@ -346,6 +349,7 @@ function PaidSection(props: Props) {
             </p>
           )}
         </div>
+        {props.beforeStart && <BeforeStart token={props.token} data={props.beforeStart} demo={demo} />}
         {props.shareHref && <ShareCard shareHref={props.shareHref} />}
         <Team {...props} linkAbove={invite === "invite"} />
         <BuddySection reg={reg} />

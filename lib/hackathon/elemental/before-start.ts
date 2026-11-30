@@ -1,0 +1,31 @@
+import "server-only";
+
+import type { BeforeStartData } from "@/components/hackathon/elemental/research/BeforeStart";
+import { getHandIn, getRegistrationForResearch } from "@/lib/supabase/hackathon-research";
+
+import { maskEmail, parentState, researchCounts, teamKey } from "./research";
+
+/** The paid page's "before you start" card, for one sign-up. Null when it can't be read. */
+export async function loadBeforeStart(payToken: string): Promise<BeforeStartData | null> {
+  try {
+    const reg = await getRegistrationForResearch(payToken);
+    if (!reg || reg.status !== "paid") return null;
+    const handIn = await getHandIn(reg.eventSlug, teamKey(reg.teamId, reg.id));
+    return {
+      members: reg.members.map((m) => ({
+        id: m.id,
+        position: m.position,
+        name: (m.nickname || m.full_name || "").trim().split(/\s+/)[0] ?? "",
+        parent: parentState(m),
+        parentEmailMasked: maskEmail(m.parent_email),
+        answered: Boolean(m.start_answered_at),
+        researchCounts: researchCounts(m),
+      })),
+      handedIn: Boolean(handIn),
+    };
+  } catch (error) {
+    // Before the migration runs, or a database hiccup: the rest of the page still works.
+    console.error("[elemental-research] before-start load failed:", error);
+    return null;
+  }
+}

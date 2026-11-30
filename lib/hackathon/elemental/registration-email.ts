@@ -32,7 +32,7 @@ export type RegistrationEmail = {
  * Where the email's links go: this deployment on a Vercel preview (so a test
  * sign-up comes back to the code being tested), passionseed.org otherwise.
  */
-function linkBase(): string {
+export function linkBase(): string {
   const branchUrl = process.env.VERCEL_BRANCH_URL;
   if (process.env.VERCEL_ENV === "preview" && branchUrl) return `https://${branchUrl}`;
   return siteUrl();

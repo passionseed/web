@@ -1,0 +1,106 @@
+import { z } from "zod";
+
+import { ADULT_AGE, contactEmailSchema } from "./registration";
+
+/**
+ * Elemental's "before you start" steps and the hand-in gate (Big, 2026-11-30).
+ *
+ * After paying and connecting Discord (which makes the PassionSeed account),
+ * every member answers the start questionnaire, and a parent of anyone under
+ * 20 signs from an emailed link. Neither step blocks Discord or the
+ * workshops; a team can hand in only when every paid member has done both.
+ *
+ * Research use is separate and optional: it needs a yes from the student and,
+ * under 20, from the parent too. Saying no changes nothing else.
+ *
+ * Bump RESEARCH_NOTICE_VERSION whenever the notice or the consent wording
+ * changes in substance.
+ */
+
+export const RESEARCH_NOTICE_VERSION = "2026-11-30";
+
+export const PARENT_RELATIONSHIPS = ["พ่อ", "แม่", "ผู้ปกครอง"] as const;
+
+/** Thu 10 Dec 2026, 23:00 Bangkok (ELEMENTAL_SCHEDULE "ส่งผลงาน"). */
+export const HAND_IN_DEADLINE = new Date("2026-12-10T23:00:00+07:00");
+
+/** For copy: "พฤ. 10 ธ.ค. 23:00 น." */
+export const HAND_IN_TH = "พฤ. 10 ธ.ค. 23:00 น.";
+
+export function handInOpen(now: Date = new Date()): boolean {
+  return now.getTime() <= HAND_IN_DEADLINE.getTime();
+}
+
+export type ParentState = "not_needed" | "not_sent" | "waiting" | "agreed" | "declined" | "withdrawn";
+
+/** The member columns these rules read (hackathon_event_registration_members). */
+export type MemberResearchRow = {
+  age: number;
+  parent_email: string | null;
+  parent_consented_at: string | null;
+  parent_declined_at: string | null;
+  parent_withdrawn_at: string | null;
+  parent_research_opt_in: boolean | null;
+  student_research_opt_in: boolean | null;
+  start_answered_at: string | null;
+};
+
+export function needsParent(age: number): boolean {
+  return !(Number.isFinite(age) && age >= ADULT_AGE);
+}
+
+/** The parent's answer wins over everything else. */
+export function parentState(m: MemberResearchRow): ParentState {
+  if (!needsParent(m.age)) return "not_needed";
+  if (m.parent_withdrawn_at) return "withdrawn";
+  if (m.parent_consented_at) return "agreed";
+  if (m.parent_declined_at) return "declined";
+  return m.parent_email ? "waiting" : "not_sent";
+}
+
+export function parentDone(m: MemberResearchRow): boolean {
+  const s = parentState(m);
+  return s === "not_needed" || s === "agreed";
+}
+
+/** Both steps done: this member doesn't hold up the team's hand-in. */
+export function memberReady(m: MemberResearchRow): boolean {
+  return parentDone(m) && Boolean(m.start_answered_at);
+}
+
+/** Whether this member's answers may be used for research. */
+export function researchCounts(m: MemberResearchRow): boolean {
+  if (m.student_research_opt_in !== true) return false;
+  if (!needsParent(m.age)) return true;
+  return parentState(m) === "agreed" && m.parent_research_opt_in === true;
+}
+
+export const parentEmailSchema = contactEmailSchema;
+
+const httpsUrl = z
+  .string()
+  .trim()
+  .max(500)
+  .url()
+  .refine((u) => /^https?:\/\//i.test(u), "ลิงก์ต้องขึ้นต้นด้วย https://");
+
+export const handInSchema = z.object({
+  projectName: z.string().trim().min(2, "ใส่ชื่อผลงาน").max(80),
+  videoUrl: httpsUrl,
+  description: z.string().trim().min(20, "เล่าอีกนิด อย่างน้อย 20 ตัวอักษร").max(800),
+  prototypeUrl: z.union([httpsUrl, z.literal("")]).optional(),
+});
+export type HandInInput = z.input<typeof handInSchema>;
+
+/** The team a hand-in belongs to: the team id, or the sign-up itself when alone. */
+export function teamKey(teamId: string | null, registrationId: string): string {
+  return teamId ?? `reg:${registrationId}`;
+}
+
+/** "a•••@gmail.com": enough for the student to recognise, nothing more. */
+export function maskEmail(email: string | null): string | null {
+  if (!email) return null;
+  const [user, domain] = email.split("@");
+  if (!user || !domain) return null;
+  return `${user[0]}•••@${domain}`;
+}

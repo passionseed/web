@@ -11,6 +11,7 @@ import { elementalPayQr } from "@/lib/hackathon/elemental/pay-qr";
 import { shareOpen } from "@/lib/hackathon/elemental/share";
 import { parseTeamCode } from "@/lib/hackathon/elemental/team-change";
 import { getRegistrationByToken, getTeamByCode, paidOnAnotherSignup } from "@/lib/supabase/hackathon-event-registrations";
+import { loadBeforeStart } from "@/lib/hackathon/elemental/before-start";
 
 export const dynamic = "force-dynamic";
 
@@ -56,9 +57,12 @@ export default async function ElementalPayPage({
         }
       : null;
 
+  // After connecting Discord (which makes the account): the questionnaire, parent sign-off and hand-in.
+  const beforeStart = reg.status === "paid" && reg.discordLinked ? await loadBeforeStart(token) : null;
+
   return (
     <div className={trirong.variable}>
-      <PayView token={token} reg={reg} qrSrc={qrSrc} links={links} teamUpUrl={teamUpUrl} discordOutcome={discordOutcome} shareHref={shareHref} joinOffer={joinOffer} forParent={isParentView(forWhom)} paidElsewhere={paidElsewhere} />
+      <PayView token={token} reg={reg} qrSrc={qrSrc} links={links} teamUpUrl={teamUpUrl} discordOutcome={discordOutcome} shareHref={shareHref} joinOffer={joinOffer} forParent={isParentView(forWhom)} paidElsewhere={paidElsewhere} beforeStart={beforeStart} />
     </div>
   );
 }
