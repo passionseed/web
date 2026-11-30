@@ -131,7 +131,7 @@ export const ISLAND_DAILY = {
 export const ISLAND_SEASON = {
   name: "Season 1",
   kickoff: "2026-11-14",
-  lastDay: "2026-12-06",
+  lastDay: "2026-12-07",
   extendedFrom: "2026-11-28",
 } as const;
 

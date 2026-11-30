@@ -16,7 +16,7 @@ const KICKOFF = new Date("2026-11-14T02:00:00Z");
 const RUNNING = new Date("2026-11-20T05:00:00Z");
 /** The extra week: past the first last day (28 Nov), before the new one (6 Dec). */
 const EXTRA = new Date("2026-11-30T05:00:00Z");
-const AFTER = new Date("2026-12-07T05:00:00Z");
+const AFTER = new Date("2026-12-08T05:00:00Z");
 
 function strings(value: unknown): string[] {
   if (typeof value === "string") return [value];
@@ -66,12 +66,12 @@ describe("shift island invite copy", () => {
   });
 
   it("festivalLine while running names the last day", () => {
-    expect(festivalLine(RUNNING)).toContain(formatThaiDate("2026-12-06", false));
+    expect(festivalLine(RUNNING)).toContain(formatThaiDate("2026-12-07", false));
   });
 
   it("festivalLine in the extra week reads as one more week, never over", () => {
     expect(festivalLine(EXTRA)).toContain("ต่ออีกหนึ่งสัปดาห์");
-    expect(festivalLine(EXTRA)).toContain(formatThaiDate("2026-12-06", false));
+    expect(festivalLine(EXTRA)).toContain(formatThaiDate("2026-12-07", false));
     expect(festivalLine(EXTRA)).not.toContain("จบ");
   });
 
