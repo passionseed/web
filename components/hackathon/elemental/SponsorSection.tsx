@@ -14,19 +14,50 @@ import { useSectionScroll } from "./use-section-scroll";
 
 const BODY_FONT = "var(--font-bai-jamjuree), sans-serif";
 
+type SignedSponsor = {
+  name: string;
+  gives: string;
+  logo: string;
+  /** The sponsor's own site. Without one, the sponsor shows without a link. */
+  href?: string;
+};
+
 /**
- * Sponsors who have signed, shown above the packages. RDCW Slip Verify
- * gave slip-check credits for Elemental sign-ups (RDCW email, 2026-11-23;
- * company-brain private/hackathon-ops/sponsors.md).
+ * Sponsors who have signed, shown above the packages (company-brain
+ * private/hackathon-ops/sponsors.md).
+ * - RDCW Slip Verify gave slip-check credits for Elemental sign-ups (RDCW email, 2026-11-23).
+ * - AI-Kid School gave ฿1,000 cash for the prize pool, paid 2026-11-30. Its logo comes from
+ *   AI-Kid School's own assets folder, set on a white tile. No website yet, so no link.
  */
-const SIGNED_SPONSORS = [
+const SIGNED_SPONSORS: SignedSponsor[] = [
   {
     name: "RDCW Slip Verify",
     gives: "ตรวจสลิปค่าสมัครให้อัตโนมัติ",
     logo: "/hackathon/sponsors/rdcw.png",
     href: "https://slip.rdcw.co.th",
   },
+  {
+    name: "AI-Kid School",
+    gives: "ร่วมสนับสนุนเงินรางวัล",
+    logo: "/hackathon/sponsors/aiks.png",
+  },
 ];
+
+function SponsorCard({ sponsor }: { sponsor: SignedSponsor }) {
+  return (
+    <>
+      <Image src={sponsor.logo} alt={sponsor.name} width={56} height={56} className="h-14 w-14 rounded-xl" />
+      <span>
+        <span className="block text-base" style={{ fontFamily: BODY_FONT, color: EL.cream }}>
+          {sponsor.name}
+        </span>
+        <span className="block text-sm" style={{ fontFamily: BODY_FONT, color: EL.creamSoft }}>
+          {sponsor.gives}
+        </span>
+      </span>
+    </>
+  );
+}
 
 /**
  * Pixel damage beside each package, drawn by hand as uneven patches
@@ -205,22 +236,20 @@ export function SponsorSection() {
           <ul className="mt-4 flex flex-wrap gap-6">
             {SIGNED_SPONSORS.map((s) => (
               <li key={s.name}>
-                <a
-                  href={s.href}
-                  target="_blank"
-                  rel="noopener noreferrer sponsored"
-                  className="flex items-center gap-3 hover:opacity-90"
-                >
-                  <Image src={s.logo} alt={s.name} width={56} height={56} className="h-14 w-14 rounded-xl" />
-                  <span>
-                    <span className="block text-base" style={{ fontFamily: BODY_FONT, color: EL.cream }}>
-                      {s.name}
-                    </span>
-                    <span className="block text-sm" style={{ fontFamily: BODY_FONT, color: EL.creamSoft }}>
-                      {s.gives}
-                    </span>
-                  </span>
-                </a>
+                {s.href ? (
+                  <a
+                    href={s.href}
+                    target="_blank"
+                    rel="noopener noreferrer sponsored"
+                    className="flex items-center gap-3 hover:opacity-90"
+                  >
+                    <SponsorCard sponsor={s} />
+                  </a>
+                ) : (
+                  <div className="flex items-center gap-3">
+                    <SponsorCard sponsor={s} />
+                  </div>
+                )}
               </li>
             ))}
           </ul>
