@@ -14,7 +14,7 @@ describe("checkOwnerConfirm", () => {
     const r = checkOwnerConfirm({ ...base, name: "  สมชาย   ใจดี ", roles: { clip: true } });
     expect(r).toEqual({
       ok: true,
-      value: { ...base, agree: undefined, name: "สมชาย ใจดี", roles: { clip: true, judge: false, demoDay: false, mentorSlots: [] } },
+      value: { ...base, agree: undefined, name: "สมชาย ใจดี", roles: { clip: true, judge: false, demoDay: false, mentorDays: [], mentorTime: "" } },
     } as unknown);
   });
 
@@ -22,14 +22,15 @@ describe("checkOwnerConfirm", () => {
     expect(checkOwnerConfirm({ ...base, name: "", roles: { clip: true } })).toMatchObject({ ok: false });
     expect(checkOwnerConfirm({ ...base, credit: " ", roles: { clip: true } })).toMatchObject({ ok: false });
     expect(checkOwnerConfirm({ ...base, agree: false, roles: { clip: true } })).toMatchObject({ ok: false });
-    expect(checkOwnerConfirm({ ...base, roles: { clip: false, judge: false, mentorSlots: [] } })).toEqual({ ok: false, error: "เลือกอย่างน้อย 1 อย่าง" });
+    expect(checkOwnerConfirm({ ...base, roles: { clip: false, judge: false, mentorDays: [] } })).toEqual({ ok: false, error: "เลือกอย่างน้อย 1 อย่าง" });
   });
 
-  it("keeps only real mentor slots, once each, sorted", () => {
-    const r = checkOwnerConfirm({ ...base, roles: { mentorSlots: ["2026-12-09@19-21", "2026-12-06@10-12", "2026-12-06@10-12"] } });
-    expect(r.ok && r.value.roles.mentorSlots).toEqual(["2026-12-06@10-12", "2026-12-09@19-21"]);
-    expect(checkOwnerConfirm({ ...base, roles: { mentorSlots: ["2026-12-10@19-21"] } })).toEqual({ ok: false, error: "วันหรือเวลาไม่ถูกต้อง" });
-    expect(checkOwnerConfirm({ ...base, roles: { mentorSlots: ["2026-12-06@08-09"] } })).toMatchObject({ ok: false });
+  it("keeps only real mentor days, sorted, and drops the time without days", () => {
+    const r = checkOwnerConfirm({ ...base, roles: { mentorDays: ["2026-12-09", "2026-12-06", "2026-12-06"], mentorTime: "19:00 ถึง 20:00" } });
+    expect(r.ok && r.value.roles.mentorDays).toEqual(["2026-12-06", "2026-12-09"]);
+    expect(checkOwnerConfirm({ ...base, roles: { mentorDays: ["2026-12-10"] } })).toEqual({ ok: false, error: "วันที่ไม่ถูกต้อง" });
+    const noDays = checkOwnerConfirm({ ...base, roles: { clip: true, mentorTime: "19:00" } });
+    expect(noDays.ok && noDays.value.roles.mentorTime).toBe("");
   });
 
   it("counts Demo Day only for a judge", () => {
@@ -51,7 +52,7 @@ describe("records", () => {
     name: "สมชาย ใจดี",
     title: "",
     credit: "สภาลมหายใจกรุงเทพฯ",
-    roles: { clip: true, judge: true, demoDay: true, mentorSlots: ["2026-12-06@10-12", "2026-12-06@19-21", "2026-12-08@13-15"] },
+    roles: { clip: true, judge: true, demoDay: true, mentorDays: ["2026-12-06"], mentorTime: "19:00" },
     terms: ["ไม่มีค่าใช้จ่ายทั้งสองฝ่าย"],
     savedAt: "2026-11-30T07:00:00.000Z",
   };
@@ -70,15 +71,10 @@ describe("records", () => {
   });
 
   it("summarises roles for the page and the team ping", () => {
-    expect(ownerRolesSummary(record.roles)).toEqual([
-      "คลิปเล่าโจทย์",
-      "ร่วมตัดสิน และมา Demo Day",
-      "Mentor อา. 6 ธ.ค. 10:00-12:00, 19:00-21:00",
-      "Mentor อ. 8 ธ.ค. 13:00-15:00",
-    ]);
+    expect(ownerRolesSummary(record.roles)).toEqual(["คลิปเล่าโจทย์", "ร่วมตัดสิน และมา Demo Day", "พี่เลี้ยง อา. 6 ธ.ค. เวลา 19:00"]);
     const msg = ownerConfirmMessage(record, true);
     expect(msg).toContain("**breathe-bkk** (air) updated their owner confirmation");
     expect(msg).toContain("judge ✓ + Demo Day");
-    expect(msg).toContain("mentor 6 Dec 10:00-12:00, 6 Dec 19:00-21:00, 8 Dec 13:00-15:00");
+    expect(msg).toContain("mentor 06 Dec, 19:00");
   });
 });

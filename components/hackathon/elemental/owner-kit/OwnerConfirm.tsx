@@ -5,9 +5,7 @@ import { useState, type ReactNode } from "react";
 import { EL } from "@/components/hackathon/poster/elemental/brand";
 import {
   CONFIRM_TERMS,
-  MENTOR_BLOCKS,
   MENTOR_DAYS,
-  mentorSlot,
   ownerRolesSummary,
   type OwnerConfirmRecord,
   type OwnerRoles,
@@ -54,7 +52,7 @@ export function OwnerConfirm({
 }) {
   const [record, setRecord] = useState(saved);
   const [roles, setRoles] = useState<OwnerRoles>(
-    saved?.roles ?? { clip: true, judge: false, demoDay: false, mentorSlots: [] }
+    saved?.roles ?? { clip: true, judge: false, demoDay: false, mentorDays: [], mentorTime: "" }
   );
   const [name, setName] = useState(saved?.name ?? "");
   const [title, setTitle] = useState(saved?.title ?? "");
@@ -64,16 +62,16 @@ export function OwnerConfirm({
   const [error, setError] = useState<string | null>(null);
 
   const set = (patch: Partial<OwnerRoles>) => setRoles((r) => ({ ...r, ...patch }));
-  const mentor = roles.mentorSlots.length > 0;
+  const mentor = roles.mentorDays.length > 0;
   const [mentorOpen, setMentorOpen] = useState(mentor);
 
-  const toggleSlot = (slot: string, on: boolean) =>
-    set({ mentorSlots: on ? [...roles.mentorSlots, slot].sort() : roles.mentorSlots.filter((x) => x !== slot) });
+  const toggleDay = (date: string, on: boolean) =>
+    set({ mentorDays: on ? [...roles.mentorDays, date].sort() : roles.mentorDays.filter((d) => d !== date) });
 
   async function save() {
     setError(null);
     if (mentorOpen && !mentor) {
-      setError("เลือกวันและเวลาที่สะดวกเป็น Mentor อย่างน้อย 1 ช่วง หรือเอาติ๊ก Mentor ออก");
+      setError("เลือกวันที่สะดวกเป็นพี่เลี้ยงอย่างน้อย 1 วัน หรือเอาติ๊กพี่เลี้ยงออก");
       return;
     }
     setBusy(true);
@@ -135,43 +133,42 @@ export function OwnerConfirm({
             checked={mentorOpen}
             onChange={(v) => {
               setMentorOpen(v);
-              if (!v) set({ mentorSlots: [] });
+              if (!v) set({ mentorDays: [], mentorTime: "" });
             }}
-            sub="เลือกวันและเวลาที่สะดวก ไม่ต้องทุกวัน ทีมน้อง ๆ จองมาคุยกับคุณในห้องกลุ่มออนไลน์"
+            sub="เปิดเวลาเท่าที่สะดวก ไม่ต้องทุกวัน ทีมน้อง ๆ จองมาคุยกับคุณในห้องกลุ่มออนไลน์"
           >
-            เป็น Mentor ให้ทีมน้อง ๆ
+            เปิดเวลาเป็นพี่เลี้ยง
           </Check>
           {mentorOpen && (
             <div className="ml-9 mt-2">
-              <div className="space-y-3">
-                {MENTOR_DAYS.map((d) => (
-                  <div key={d.date} className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-4">
-                    <span className="flex-none text-[17px] sm:w-[92px]" style={{ fontWeight: 400 }}>{d.label}</span>
-                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                      {MENTOR_BLOCKS.map((b) => {
-                        const slot = mentorSlot(d.date, b.id);
-                        const on = roles.mentorSlots.includes(slot);
-                        return (
-                          <button
-                            key={slot}
-                            type="button"
-                            aria-pressed={on}
-                            aria-label={`${d.label} ${b.label}`}
-                            onClick={() => toggleSlot(slot, !on)}
-                            className="min-h-[44px] px-2 text-[16px]"
-                            style={{ fontFamily: "inherit", border: `1px solid ${on ? accent : "rgba(243,239,230,0.45)"}`, background: on ? accent : "transparent", color: on ? EL.char : EL.cream, fontWeight: on ? 400 : 300 }}
-                          >
-                            {b.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ))}
+              <div className="flex flex-wrap gap-2">
+                {MENTOR_DAYS.map((d) => {
+                  const on = roles.mentorDays.includes(d.date);
+                  return (
+                    <button
+                      key={d.date}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => toggleDay(d.date, !on)}
+                      className="min-h-[44px] px-4 text-[17px]"
+                      style={{ border: `1px solid ${on ? accent : "rgba(243,239,230,0.45)"}`, background: on ? accent : "transparent", color: on ? EL.char : EL.cream, fontWeight: 400 }}
+                    >
+                      {d.label}
+                    </button>
+                  );
+                })}
               </div>
-              <p className="mt-3 text-[15px]" style={{ fontWeight: 300, color: EL.creamSoft }}>
-                เลือกได้หลายช่วง เปลี่ยนทีหลังได้ทุกเมื่อ กลับมาที่ลิงก์นี้แล้วกดบันทึกใหม่
-              </p>
+              <label className="mt-3 block">
+                <span className="text-[16px]" style={{ fontWeight: 300, color: EL.creamSoft }}>ช่วงเวลาที่สะดวก</span>
+                <input
+                  value={roles.mentorTime}
+                  onChange={(e) => set({ mentorTime: e.target.value })}
+                  maxLength={200}
+                  placeholder="เช่น 19:00 ถึง 20:00"
+                  className={FIELD_CLASS}
+                  style={FIELD}
+                />
+              </label>
             </div>
           )}
         </div>
