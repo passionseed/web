@@ -1,15 +1,25 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { isValidElement, useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { PixelIcon } from "@/components/shift/poster/pixel/PixelRects";
-import { SEED_INK, SEED_LOOP_TICKS, SEED_PORTRAIT_SIZE, SEED_TICK_MS, seedPortraitFrame, seedPortraitName, type SeedMood } from "@/lib/shift-island/seed-art";
+import {
+  HOST_GRID,
+  HOST_GRIDS,
+  HOST_IDLE_LOOP,
+  HOST_PALETTE,
+  SEED_MOUTH_FLAP_MS,
+  SEED_TALK_MS,
+  seedFrame,
+  seedHeldFrame,
+  type SeedMood,
+} from "@/lib/shift-island/seed-art";
 
 import { useReducedMotion } from "../useReducedMotion";
 import styles from "./seed.module.css";
 
 export interface SeedHostProps {
-  /** idle: the flame flickers and the eyes blink now and then; happy: "you came!"; thinking: eyes up, one brow raised. */
+  /** idle: P'Seed's idle loop (the flame sways, the eyes blink), talking while a line is new; happy: the cheer; thinking: the wink. */
   mood?: SeedMood;
   /**
    * The portrait's side in CSS px. It is drawn at the nearest whole multiple
@@ -17,38 +27,74 @@ export interface SeedHostProps {
    * 128 is 4x.
    */
   size?: number;
-  /** The seed's line, in a walnut speech bubble to its right. None: the seed alone. */
+  /** P'Seed's line, in a walnut speech bubble to its right. None: P'Seed alone. */
   children?: ReactNode;
   className?: string;
 }
 
-/** The island's tick while motion is allowed; still at 0 otherwise (and on the server). */
-function useSeedTick(animate: boolean): number {
-  const [tick, setTick] = useState(0);
-  useEffect(() => {
-    if (!animate) return;
-    const id = window.setInterval(() => setTick((t) => (t + 1) % SEED_LOOP_TICKS), SEED_TICK_MS);
-    return () => window.clearInterval(id);
-  }, [animate]);
-  return animate ? tick : 0;
+/** The words in a line (strings and numbers, through elements and arrays), so a new line can be told from a re-render. */
+function textOf(node: ReactNode): string {
+  if (typeof node === "string" || typeof node === "number") return String(node);
+  if (Array.isArray(node)) return node.map(textOf).join("");
+  if (isValidElement<{ children?: ReactNode }>(node)) return textOf(node.props.children);
+  return "";
 }
 
 /**
- * PassionSeed's seed as the island's host: the pixel portrait
- * (lib/shift-island/seed-art.ts) drawn as hard-edged SVG rects like every
- * island icon, with an optional speech bubble. Decoration only: the bubble's
- * words are the content. Under reduced motion it shows its still frame.
+ * True while `line` is new: from when it appears until SEED_TALK_MS later.
+ * The last line that finished talking is remembered, so a re-render with the
+ * same words stays quiet and a different line talks again.
+ */
+function useTalking(line: string, enabled: boolean): boolean {
+  const [doneLine, setDoneLine] = useState<string | null>(null);
+  useEffect(() => {
+    if (!enabled || !line) return;
+    const id = window.setTimeout(() => setDoneLine(line), SEED_TALK_MS);
+    return () => window.clearTimeout(id);
+  }, [line, enabled]);
+  return enabled && line !== "" && line !== doneLine;
+}
+
+/**
+ * P'Seed, Career Radar's guide, as the island's host: its pixel portrait
+ * (lib/shift-island/seed-art.ts, a copy of Radar's grids) drawn as hard-edged
+ * SVG rects, with an optional speech bubble. It plays like Radar's GuideNPC:
+ * quiet, the idle loop (the flame flickers, the eyes blink); a new line, the
+ * mouth flaps; happy and thinking hold the cheer and the wink. Decoration
+ * only: the bubble's words are the content. Under reduced motion it holds one
+ * still frame.
  */
 export function SeedHost({ mood = "idle", size = 64, children, className = "" }: SeedHostProps) {
   const reduced = useReducedMotion();
-  const name = seedPortraitName(mood, useSeedTick(!reduced));
-  const scale = Math.max(1, Math.round(size / SEED_PORTRAIT_SIZE));
-  // A new frame every few ticks: the same name reuses the same element, so React leaves the SVG alone.
-  const portrait = useMemo(() => <PixelIcon grid={[...seedPortraitFrame(name)]} palette={SEED_INK} scale={scale} className={styles.portrait} />, [name, scale]);
   const hasLine = children != null && children !== false && children !== "";
+  const held = seedHeldFrame(mood);
+  const talking = useTalking(hasLine ? textOf(children) : "", !reduced && held === null);
+  const idling = !reduced && held === null && !talking;
+
+  const [mouthOpen, setMouthOpen] = useState(false);
+  useEffect(() => {
+    if (!talking) return;
+    const id = window.setInterval(() => setMouthOpen((open) => !open), SEED_MOUTH_FLAP_MS);
+    return () => {
+      window.clearInterval(id);
+      setMouthOpen(false);
+    };
+  }, [talking]);
+
+  const [loopStep, setLoopStep] = useState(0);
+  useEffect(() => {
+    if (!idling) return;
+    const id = window.setTimeout(() => setLoopStep((i) => (i + 1) % HOST_IDLE_LOOP.length), HOST_IDLE_LOOP[loopStep].ms);
+    return () => window.clearTimeout(id);
+  }, [idling, loopStep]);
+
+  const frame = idling ? HOST_IDLE_LOOP[loopStep].frame : seedFrame(mood, talking && mouthOpen);
+  const scale = Math.max(1, Math.round(size / HOST_GRID.w));
+  // The same frame reuses the same element, so React leaves the SVG alone between frames.
+  const portrait = useMemo(() => <PixelIcon grid={[...HOST_GRIDS[frame]]} palette={HOST_PALETTE} scale={scale} className={styles.portrait} />, [frame, scale]);
 
   return (
-    <div className={`${styles.host} ${className}`} data-mood={mood}>
+    <div className={`${styles.host} ${className}`} data-mood={mood} data-frame={frame}>
       {portrait}
       {hasLine ? (
         <div className={styles.bubble}>

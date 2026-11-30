@@ -1,434 +1,448 @@
 /**
- * The seed: PassionSeed's own mascot (a black seed with big googly eyes,
- * wrapped in flame) as island pixel art. It hosts the daily peer round, so
- * it comes in two sizes:
+ * P'Seed, the island's seed host: the same pixel character as Career Radar's
+ * guide (GUIDE_HOST in lib/radar-guide/story.ts, "P'Seed"), in two sizes.
  *
- * - SEED_PORTRAIT: a 32 x 32 close-up for sheets and speech bubbles, in its
- *   own inks (SEED_INK), shown in the DOM by components/shift/island/seed.
- * - SEED_MAP_ART: a 13 x 14 sprite at the scale of the map's people (the
- *   visitor is 10 x 14), in the island palette with the people's "o"
- *   outline, so the live atlas grades it with the hour like everything else.
+ * 1. The portrait (32 x 32, its own palette), shown in the DOM by
+ *    components/shift/island/seed/SeedHost.tsx.
  *
- * The flame is the campfire's technique: no gradient, a lit edge on the left,
- * an orange (coral on the map) edge low on the right, one inner lick. Every
- * flicker frame moves only the tongue tips, so the face never jumps.
+ *    COPY. Everything between the "copied from" and "end of copy" lines below
+ *    is a byte-for-byte copy of components/radar/guide/story/pixel-art.ts
+ *    (HOST_GRID and the host section) and of HOST_IDLE_LOOP and
+ *    hostIdleFrameAt in components/radar/guide/story/story-logic.ts, from
+ *    passionseed/web PR #343 (branch feat/radar-careers, pixel-art.ts at
+ *    b929b1a3). #343 is not on main yet, so the island keeps its own copy
+ *    instead of importing an unmerged file. Once #343 lands on main, replace
+ *    the copy with a re-export from those two files. Do not edit the copy
+ *    here: change P'Seed in Radar and copy it again.
+ *    lib/shift-island/__tests__/seed-art.test.ts pins the copy (sizes and a
+ *    checksum of every row), so any drift fails a test.
+ *
+ * 2. The map sprite (13 x 14, the island palette), at the scale of the map's
+ *    people (the visitor is 10 x 14), with their "o" outline, so the live
+ *    atlas grades it with the hour like everything else.
  *
  * Pure data and pure functions; nothing here touches a canvas or the DOM.
  */
 
-type Art = readonly string[];
+// ---------------------------------------------------------------- copied from #343: pixel-art.ts
+export type PixelGrid = readonly string[];
+/** Grid character -> CSS colour. Characters missing from the map (and ".") are transparent. */
+export type PixelPalette = Readonly<Record<string, string>>;
 
-export type SeedMood = "idle" | "happy" | "thinking";
+/** Native host grid size; the webp is this grid scaled 2x (GUIDE_HOST.spriteSize 64x64). */
+export const HOST_GRID = { w: 32, h: 32 } as const;
 
+// ---------------------------------------------------------------- host (32x32)
 /**
- * The portrait's inks. The outline is the cozy set's walnut (--cz-outline)
- * and the mouth the island's coral (PALETTE "r"); the flame keeps the
- * mascot's own yellow and orange, because the island's lamp gold and coral
- * wash out to a pale peach on parchment and stop reading as fire.
+ * The host: the PassionSeed flame (our own logo) holding a mic, drawn from
+ * the founder's 32x32 pixel logo with the plum disc taken off. 32x32 cells.
+ * Legend: K outline, Y flame, B flame light, F flame orange (and feet),
+ * N face, E eyes and brows, M mouth, G mic head, g mic shade, h mic handle.
  */
-export const SEED_INK: Readonly<Record<string, string>> = {
-  o: "#2B1A10",
-  l: "#FFE58A",
-  Y: "#FFC43D",
-  O: "#F28A1E",
-  k: "#1E1918",
-  j: "#3E3436",
-  w: "#FFFDF5",
-  r: "#DE796C",
-};
+const HOST_IDLE: PixelGrid = [
+  "..................K...K.....K...",
+  ".................KFK.KYK...KYK..",
+  "...............KKKFYKYYK...KYYK.",
+  "..............KYYKKKYYYKKKK.KYYK",
+  "..........K...KYYYYYYYYYYBYKKYYK",
+  ".........KFK.KYYYBYYYYYBBFYKKYYK",
+  "........KFFK.KYYYBBYYYBBYYYYYYYK",
+  "........KFFYKYYYYYBBYYBBYYYYYYYK",
+  ".......KKFFYKYYYYYBBYYBBYYYYYYK.",
+  "......KYYFFYYYYYYYBBYYBBYBYYYK..",
+  "......KYYKFFYYYYYYBBYYYBBBYYK...",
+  ".....KYYKKKFYYYYYBBYYYYYYYKK....",
+  ".....KYYYYYYYYYYYYFYYYYYYYK.....",
+  ".....KYYYEYYYYYNNFYYYYYYYYK.KK..",
+  "..KKKKYYYYEEYNNNNNNYYYYYYYKKYYK.",
+  ".KgGGKYYYYYYENNNNNNEEYYYYYKKYYK.",
+  ".KGGgKYYYEEENNNNNNNNYEYYYKKYYK..",
+  ".KgGGKKYEENNENNNNNEEEYYYYKYYK...",
+  "..KhK.KYEENNENNNNEENNEYYKYYK....",
+  "..KhKKKYEEEEENNNNEENNEYYYYK.....",
+  "..KhYYYYYEEENNNNNEEEEEYKKK......",
+  "..KhYYYYYYYYNNNNNNEEEYYK........",
+  "..KhKKKKKYYYNNNNNNNYYYK.........",
+  "..KhK...KYYYYNNNNNYYYK..........",
+  "...K.....KYYYYYYYYYYK...........",
+  "..........KYYYYYYYYK............",
+  "...........KKYYYYKK.............",
+  "............KFKKKKFK............",
+  "............KFK..KFK............",
+  "...........KFFK..KFFK...........",
+  "............KK....KK............",
+  "................................",
+];
+const HOST_TALK: PixelGrid = [
+  "..................K...K.....K...",
+  ".................KFK.KYK...KYK..",
+  "...............KKKFYKYYK...KYYK.",
+  "..............KYYKKKYYYKKKK.KYYK",
+  "..........K...KYYYYYYYYYYBYKKYYK",
+  ".........KFK.KYYYBYYYYYBBFYKKYYK",
+  "........KFFK.KYYYBBYYYBBYYYYYYYK",
+  "........KFFYKYYYYYBBYYBBYYYYYYYK",
+  ".......KKFFYKYYYYYBBYYBBYYYYYYK.",
+  "......KYYFFYYYYYYYBBYYBBYBYYYK..",
+  "......KYYKFFYYYYYYBBYYYBBBYYK...",
+  ".....KYYKKKFYYYYYBBYYYYYYYKK....",
+  ".....KYYYYYYYYYYYYFYYYYYYYK.....",
+  ".....KYYYEYYYYYNNFYYYYYYYYK.KK..",
+  "..KKKKYYYYEEYNNNNNNYYYYYYYKKYYK.",
+  ".KgGGKYYYYYYENNNNNNEEYYYYYKKYYK.",
+  ".KGGgKYYYEEENNNNNNNNYEYYYKKYYK..",
+  ".KgGGKKYEENNENNNNNEEEYYYYKYYK...",
+  "..KhK.KYEENNENNNNEENNEYYKYYK....",
+  "..KhKKKYEEEEENNNNEENNEYYYYK.....",
+  "..KhYYYYYEEENNNNNEEEEEYKKK......",
+  "..KhYYYYYYYYNNNNNNEEEYYK........",
+  "..KhKKKKKYYYNNMMMNNYYYK.........",
+  "..KhK...KYYYYNNMNNYYYK..........",
+  "...K.....KYYYYYYYYYYK...........",
+  "..........KYYYYYYYYK............",
+  "...........KKYYYYKK.............",
+  "............KFKKKKFK............",
+  "............KFK..KFK............",
+  "...........KFFK..KFFK...........",
+  "............KK....KK............",
+  "................................",
+];
+const HOST_WINK: PixelGrid = [
+  "..................K...K.....K...",
+  ".................KFK.KYK...KYK..",
+  "...............KKKFYKYYK...KYYK.",
+  "..............KYYKKKYYYKKKK.KYYK",
+  "..........K...KYYYYYYYYYYBYKKYYK",
+  ".........KFK.KYYYBYYYYYBBFYKKYYK",
+  "........KFFK.KYYYBBYYYBBYYYYYYYK",
+  "........KFFYKYYYYYBBYYBBYYYYYYYK",
+  ".......KKFFYKYYYYYBBYYBBYYYYYYK.",
+  "......KYYFFYYYYYYYBBYYBBYBYYYK..",
+  "......KYYKFFYYYYYYBBYYYBBBYYK...",
+  ".....KYYKKKFYYYYYBBYYYYYYYKK....",
+  ".....KYYYYYYYYYYYYFYYYYYYYK.....",
+  ".....KYYYEYYYYYNNFYYYYYYYYK.KK..",
+  "..KKKKYYYYEEYNNNNNNYYYYYYYKKYYK.",
+  ".KgGGKYYYYYYENNNNNNEEYYYYYKKYYK.",
+  ".KGGgKYYYEEENNNNNNNNYEYYYKKYYK..",
+  ".KgGGKKYEENNENNNNNNNNYYYYKYYK...",
+  "..KhK.KYEENNENNNNNEEENYYKYYK....",
+  "..KhKKKYEEEEENNNNENNNEYYYYK.....",
+  "..KhYYYYYEEENNNNNENNNEYKKK......",
+  "..KhYYYYYYYYNNNNNNNNNYYK........",
+  "..KhKKKKKYYYNNNNNNNYYYK.........",
+  "..KhK...KYYYYNNNNNYYYK..........",
+  "...K.....KYYYYYYYYYYK...........",
+  "..........KYYYYYYYYK............",
+  "...........KKYYYYKK.............",
+  "............KFKKKKFK............",
+  "............KFK..KFK............",
+  "...........KFFK..KFFK...........",
+  "............KK....KK............",
+  "................................",
+];
+const HOST_CHEER: PixelGrid = [
+  "..................K...K.....K...",
+  ".................KFK.KYK...KYK..",
+  "...............KKKFYKYYK...KYYK.",
+  "..............KYYKKKYYYKKKK.KYYK",
+  "..........K...KYYYYYYYYYYBYKKYYK",
+  ".........KFK.KYYYBYYYYYBBFYKKYYK",
+  "........KFFK.KYYYBBYYYBBYYYYYYYK",
+  "........KFFYKYYYYYBBYYBBYYYYYYYK",
+  ".......KKFFYKYYYYYBBYYBBYYYYYYK.",
+  "......KYYFFYYYYYYYBBYYBBYBYYYK..",
+  "......KYYKFFYYYYYYBBYYYBBBYYK...",
+  ".....KYYKKKFYYYYYBBYYYYYYYKK....",
+  ".....KYYYYYYYYYYYYFYYYYYYYK.....",
+  ".....KYYYEYYYYYNNFYYYYYYYYK.KK..",
+  "..KKKKYYYYEEYNNNNNNYYYYYYYKKYYK.",
+  ".KgGGKYYYYYYENNNNNNEEYYYYYKKYYK.",
+  ".KGGgKYYYNNNNNNNNNNNYEYYYKKYYK..",
+  ".KgGGKKYNEEENNNNNNNNNYYYYKYYK...",
+  "..KhK.KYENNNENNNNNEEENYYKYYK....",
+  "..KhKKKYENNNENNNNENNNEYYYYK.....",
+  "..KhYYYYYNNNNNNNNENNNEYKKK......",
+  "..KhYYYYYYYYNNNNNNNNNYYK........",
+  "..KhKKKKKYYYNMMMMMNYYYK.........",
+  "..KhK...KYYYYNMMMNYYYK..........",
+  "...K.....KYYYYYYYYYYK...........",
+  "..........KYYYYYYYYK............",
+  "...........KKYYYYKK.............",
+  "............KFKKKKFK............",
+  "............KFK..KFK............",
+  "...........KFFK..KFFK...........",
+  "............KK....KK............",
+  "................................",
+];
 
-export const SEED_PORTRAIT_SIZE = 32;
-
-/** The centre of each googly eye in the portrait: a 5 x 5 white disc in a walnut ring. */
-export const SEED_EYES: readonly (readonly [number, number])[] = [
-  [11, 23],
-  [21, 23],
+/** Eyes shut for a blink, between idle frames. */
+const HOST_BLINK: PixelGrid = [
+  "..................K...K.....K...",
+  ".................KFK.KYK...KYK..",
+  "...............KKKFYKYYK...KYYK.",
+  "..............KYYKKKYYYKKKK.KYYK",
+  "..........K...KYYYYYYYYYYBYKKYYK",
+  ".........KFK.KYYYBYYYYYBBFYKKYYK",
+  "........KFFK.KYYYBBYYYBBYYYYYYYK",
+  "........KFFYKYYYYYBBYYBBYYYYYYYK",
+  ".......KKFFYKYYYYYBBYYBBYYYYYYK.",
+  "......KYYFFYYYYYYYBBYYBBYBYYYK..",
+  "......KYYKFFYYYYYYBBYYYBBBYYK...",
+  ".....KYYKKKFYYYYYBBYYYYYYYKK....",
+  ".....KYYYYYYYYYYYYFYYYYYYYK.....",
+  ".....KYYYEYYYYYNNFYYYYYYYYK.KK..",
+  "..KKKKYYYYEEYNNNNNNYYYYYYYKKYYK.",
+  ".KgGGKYYYYYYENNNNNNEEYYYYYKKYYK.",
+  ".KGGgKYYYYYYNNNNNNNNYEYYYKKYYK..",
+  ".KgGGKKYYNNNNNNNNNNNNYYYYKYYK...",
+  "..KhK.KYEEEEENNNNNNNNNYYKYYK....",
+  "..KhKKKYYNNNNNNNNEEEEEYYYYK.....",
+  "..KhYYYYYYYYNNNNNNNNNNYKKK......",
+  "..KhYYYYYYYYNNNNNNNNNYYK........",
+  "..KhKKKKKYYYNNNNNNNYYYK.........",
+  "..KhK...KYYYYNNNNNYYYK..........",
+  "...K.....KYYYYYYYYYYK...........",
+  "..........KYYYYYYYYK............",
+  "...........KKYYYYKK.............",
+  "............KFKKKKFK............",
+  "............KFK..KFK............",
+  "...........KFFK..KFFK...........",
+  "............KK....KK............",
+  "................................",
+];
+/** The flame tips sway a cell: idle alternates with this so the flame burns. */
+const HOST_FLICK: PixelGrid = [
+  "...................K...K.....K..",
+  "..................KFK.KYK...KYK.",
+  "...............KKKFYKYYK...KYYK.",
+  "..............KYYKKKYYYKKKK.KYYK",
+  ".........K....KYYYYYYYYYYBYKKYYK",
+  "........KFK..KYYYBYYYYYBBFYKKYYK",
+  "........KFFK.KYYYBBYYYBBYYYYYYYK",
+  "........KFFYKYYYYYBBYYBBYYYYYYYK",
+  ".......KKFFYKYYYYYBBYYBBYYYYYYK.",
+  "......KYYFFYYYYYYYBBYYBBYBYYYK..",
+  "......KYYKFFYYYYYYBBYYYBBBYYK...",
+  ".....KYYKKKFYYYYYBBYYYYYYYKK....",
+  ".....KYYYYYYYYYYYYFYYYYYYYK.....",
+  ".....KYYYEYYYYYNNFYYYYYYYYK.KK..",
+  "..KKKKYYYYEEYNNNNNNYYYYYYYKKYYK.",
+  ".KgGGKYYYYYYENNNNNNEEYYYYYKKYYK.",
+  ".KGGgKYYYEEENNNNNNNNYEYYYKKYYK..",
+  ".KgGGKKYEENNENNNNNEEEYYYYKYYK...",
+  "..KhK.KYEENNENNNNEENNEYYKYYK....",
+  "..KhKKKYEEEEENNNNEENNEYYYYK.....",
+  "..KhYYYYYEEENNNNNEEEEEYKKK......",
+  "..KhYYYYYYYYNNNNNNEEEYYK........",
+  "..KhKKKKKYYYNNNNNNNYYYK.........",
+  "..KhK...KYYYYNNNNNYYYK..........",
+  "...K.....KYYYYYYYYYYK...........",
+  "..........KYYYYYYYYK............",
+  "...........KKYYYYKK.............",
+  "............KFKKKKFK............",
+  "............KFK..KFK............",
+  "...........KFFK..KFFK...........",
+  "............KK....KK............",
+  "................................",
 ];
 
 /**
- * Close-up frames, 32 x 32 in SEED_INK. idle_0..2 are the flame's flicker
- * (eyes on the bubble to its right); happy_0..1 look up at the viewer with
- * raised brows and a grin, the flame taller; thinking_0 looks up and away
- * with one brow up.
+ * Frames: idle and talk flap while the host speaks; wink and cheer are moods;
+ * flick and blink animate the idle host (HOST_IDLE_LOOP in story-logic.ts).
  */
-export const SEED_PORTRAIT: Readonly<Record<string, Art>> = {
-  idle_0: [
-    ".........................o......",
-    "........................olo.....",
-    ".......................olYo.....",
-    "............o.........olYYo.....",
-    "...........olo.......olYYYlo....",
-    "..........olYo......olOYYYYo....",
-    "..........olYlo....olOYYYYYo....",
-    "....o....olYYYo...olOYYYYYYo....",
-    "...olo...olYYOlo.olYOYYYYYYlo...",
-    "...olYo.olYYOYYoolYOYYYYYYYYo...",
-    "....olYoolYYYYYYolYYYYYYYYYYo...",
-    "....olYYYYYYYYYYYYYYYYYYYYOOo...",
-    ".....olYYYYYYYYkkkkkYYYYYYoo....",
-    "....oYYYYYYYYkjkkkkkkkYYYYYo....",
-    "...oYYYYYYYYkjkkkkkkkkYYYYYo....",
-    "...oYYYYYYYkkkkkkkkkkkkYYYYOo...",
-    "..oYYYYYYYYkkkkkkkkkkkkYYYYOo...",
-    "..oYYYYYYYkkkkkkkkkkkkkYYYYOo...",
-    "..oYYYYYYYkkkkkkkkkkkkkYYYYOo...",
-    "..oYYYYYYYkkkkkkkkkkkkkYYYYOo...",
-    "..oYYYYYYYoookkkkkkkoooYYYYOo...",
-    "..oYYYYYYowwwokkkkkowwwoYYYOo...",
-    "..oYYYYYowwwwwokkkowwwwwoYYOo...",
-    "..oYYYYYowwwkkokkkowwwkkoYYOo...",
-    "..oYYYYYowwwkkokkkowwwkkoYYOo...",
-    "...oYYYYYowwwokkkkkowwwoYYOo....",
-    "...oYYYYYYoookkkkkkkoooYYYOo....",
-    "....oYYYYYYYYYYkkkkYYYYYYOo.....",
-    ".....ooYYYYYYYYYYYYYYYOOOo......",
-    ".......oooYYYOOOOOOOOOooo.......",
-    "..........oooooooooooo..........",
-    "................................",
-  ],
-  idle_1: [
-    "........................o.......",
-    ".......................olo......",
-    ".......................ollo.....",
-    "......................olYYo.....",
-    "............o........olYYYlo....",
-    "...........olo......olOYYYYo....",
-    "...o......olYo.....olOYYYYYo....",
-    "..olo....olYYlo...olOYYYYYYo....",
-    "...olo...olYYOlo.olYOYYYYYYlo...",
-    "...olYo.olYYOYYoolYOYYYYYYYYo...",
-    "....olYoolYYYYYYolYYYYYYYYYYo...",
-    "....olYYYYYYYYYYYYYYYYYYYYOOo...",
-    ".....olYYYYYYYYkkkkkYYYYYYoo....",
-    "....oYYYYYYYYkjkkkkkkkYYYYYo....",
-    "...oYYYYYYYYkjkkkkkkkkYYYYYo....",
-    "...oYYYYYYYkkkkkkkkkkkkYYYYOo...",
-    "..oYYYYYYYYkkkkkkkkkkkkYYYYOo...",
-    "..oYYYYYYYkkkkkkkkkkkkkYYYYOo...",
-    "..oYYYYYYYkkkkkkkkkkkkkYYYYOo...",
-    "..oYYYYYYYkkkkkkkkkkkkkYYYYOo...",
-    "..oYYYYYYYoookkkkkkkoooYYYYOo...",
-    "..oYYYYYYowwwokkkkkowwwoYYYOo...",
-    "..oYYYYYowwwwwokkkowwwwwoYYOo...",
-    "..oYYYYYowwwkkokkkowwwkkoYYOo...",
-    "..oYYYYYowwwkkokkkowwwkkoYYOo...",
-    "...oYYYYYowwwokkkkkowwwoYYOo....",
-    "...oYYYYYYoookkkkkkkoooYYYOo....",
-    "....oYYYYYYYYYYkkkkYYYYYYOo.....",
-    ".....ooYYYYYYYYYYYYYYYOOOo......",
-    ".......oooYYYOOOOOOOOOooo.......",
-    "..........oooooooooooo..........",
-    "................................",
-  ],
-  idle_2: [
-    "..........................o.....",
-    ".........................olo....",
-    "............o...........olOo....",
-    "...........olo........oolYo.....",
-    "...........ollo......ollYYlo....",
-    "..........olYYo.....olOYYYYo....",
-    "..........olYYo....olOYYYYYo....",
-    "....o....olYYYo...olOYYYYYYo....",
-    "...olo...olYYOlo.olYOYYYYYYlo...",
-    "...olYo.olYYOYYoolYOYYYYYYYYo...",
-    "....olYoolYYYYYYolYYYYYYYYYYo...",
-    "....olYYYYYYYYYYYYYYYYYYYYOOo...",
-    ".....olYYYYYYYYkkkkkYYYYYYoo....",
-    "....oYYYYYYYYkjkkkkkkkYYYYYo....",
-    "...oYYYYYYYYkjkkkkkkkkYYYYYo....",
-    "...oYYYYYYYkkkkkkkkkkkkYYYYOo...",
-    "..oYYYYYYYYkkkkkkkkkkkkYYYYOo...",
-    "..oYYYYYYYkkkkkkkkkkkkkYYYYOo...",
-    "..oYYYYYYYkkkkkkkkkkkkkYYYYOo...",
-    "..oYYYYYYYkkkkkkkkkkkkkYYYYOo...",
-    "..oYYYYYYYoookkkkkkkoooYYYYOo...",
-    "..oYYYYYYowwwokkkkkowwwoYYYOo...",
-    "..oYYYYYowwwwwokkkowwwwwoYYOo...",
-    "..oYYYYYowwwkkokkkowwwkkoYYOo...",
-    "..oYYYYYowwwkkokkkowwwkkoYYOo...",
-    "...oYYYYYowwwokkkkkowwwoYYOo....",
-    "...oYYYYYYoookkkkkkkoooYYYOo....",
-    "....oYYYYYYYYYYkkkkYYYYYYOo.....",
-    ".....ooYYYYYYYYYYYYYYYOOOo......",
-    ".......oooYYYOOOOOOOOOooo.......",
-    "..........oooooooooooo..........",
-    "................................",
-  ],
-  happy_0: [
-    "..........................o.....",
-    ".........................olo....",
-    "............o...........olOo....",
-    "...........olo........oolYo.....",
-    "...........ollo......ollYYlo....",
-    "..........olYYo.....olOYYYYo....",
-    "...o......olYYo....olOYYYYYo....",
-    "..olo....olYYYo...olOYYYYYYo....",
-    "...olo...olYYOlo.olYOYYYYYYlo...",
-    "...olYo.olYYOYYoolYOYYYYYYYYo...",
-    "....olYoolYYYYYYolYYYYYYYYYYo...",
-    "....olYYYYYYYYYYYYYYYYYYYYOOo...",
-    ".....olYYYYYYYYkkkkkYYYYYYoo....",
-    "....oYYYYYYYYkjkkkkkkkYYYYYo....",
-    "...oYYYYYYYYkjkkkkkkkkYYYYYo....",
-    "...oYYYYYYYkkkkkkkkkkkkYYYYOo...",
-    "..oYYYYYYYYwwkkkkkkkwwkYYYYOo...",
-    "..oYYYYYYYwkkwkkkkkwkkwYYYYOo...",
-    "..oYYYYYYYkkkkkkkkkkkkkYYYYOo...",
-    "..oYYYYYYYkkkkkkkkkkkkkYYYYOo...",
-    "..oYYYYYYYoookkkkkkkoooYYYYOo...",
-    "..oYYYYYYowwwokkkkkowwwoYYYOo...",
-    "..oYYYYYowwkkwokkkowwkkwoYYOo...",
-    "..oYYYYYowwkkwokkkowwkkwoYYOo...",
-    "..oYYYYYowwwwwokkkowwwwwoYYOo...",
-    "...oYYYYYowwworrrrrowwwoYYOo....",
-    "...oYYYYYYoookkrrrkkoooYYYOo....",
-    "....oYYYYYYYYYYkkkkYYYYYYOo.....",
-    ".....ooYYYYYYYYYYYYYYYOOOo......",
-    ".......oooYYYOOOOOOOOOooo.......",
-    "..........oooooooooooo..........",
-    "................................",
-  ],
-  happy_1: [
-    ".........................o......",
-    "........................olo.....",
-    ".......................olYo.....",
-    "............o.........olYYo.....",
-    "...........olo.......olYYYlo....",
-    "..........olYo......olOYYYYo....",
-    "..........olYlo....olOYYYYYo....",
-    "....o....olYYYo...olOYYYYYYo....",
-    "...olo...olYYOlo.olYOYYYYYYlo...",
-    "...olYo.olYYOYYoolYOYYYYYYYYo...",
-    "....olYoolYYYYYYolYYYYYYYYYYo...",
-    "....olYYYYYYYYYYYYYYYYYYYYOOo...",
-    ".....olYYYYYYYYkkkkkYYYYYYoo....",
-    "....oYYYYYYYYkjkkkkkkkYYYYYo....",
-    "...oYYYYYYYYkjkkkkkkkkYYYYYo....",
-    "...oYYYYYYYkkkkkkkkkkkkYYYYOo...",
-    "..oYYYYYYYYwwkkkkkkkwwkYYYYOo...",
-    "..oYYYYYYYwkkwkkkkkwkkwYYYYOo...",
-    "..oYYYYYYYkkkkkkkkkkkkkYYYYOo...",
-    "..oYYYYYYYkkkkkkkkkkkkkYYYYOo...",
-    "..oYYYYYYYoookkkkkkkoooYYYYOo...",
-    "..oYYYYYYowwwokkkkkowwwoYYYOo...",
-    "..oYYYYYowwkkwokkkowwkkwoYYOo...",
-    "..oYYYYYowwkkwokkkowwkkwoYYOo...",
-    "..oYYYYYowwwwwokkkowwwwwoYYOo...",
-    "...oYYYYYowwworrrrrowwwoYYOo....",
-    "...oYYYYYYoookkrrrkkoooYYYOo....",
-    "....oYYYYYYYYYYkkkkYYYYYYOo.....",
-    ".....ooYYYYYYYYYYYYYYYOOOo......",
-    ".......oooYYYOOOOOOOOOooo.......",
-    "..........oooooooooooo..........",
-    "................................",
-  ],
-  thinking_0: [
-    ".........................o......",
-    "........................olo.....",
-    ".......................olYo.....",
-    "......................olYYo.....",
-    "............o........olYYYlo....",
-    "...........olo......olOYYYYo....",
-    "..........olYo.....olOYYYYYo....",
-    "....o....olYYlo...olOYYYYYYo....",
-    "...olo...olYYOlo.olYOYYYYYYlo...",
-    "...olYo.olYYOYYoolYOYYYYYYYYo...",
-    "....olYoolYYYYYYolYYYYYYYYYYo...",
-    "....olYYYYYYYYYYYYYYYYYYYYOOo...",
-    ".....olYYYYYYYYkkkkkYYYYYYoo....",
-    "....oYYYYYYYYkjkkkkkkkYYYYYo....",
-    "...oYYYYYYYYkjkkkkkkkkYYYYYo....",
-    "...oYYYYYYYkkkkkkkkkkkkYYYYOo...",
-    "..oYYYYYYYYkkkkkkkkkwwkYYYYOo...",
-    "..oYYYYYYYkkkkkkkkkwkkwYYYYOo...",
-    "..oYYYYYYYkkkkkkkkkkkkkYYYYOo...",
-    "..oYYYYYYYkkkkkkkkkkkkkYYYYOo...",
-    "..oYYYYYYYoookkkkkkkoooYYYYOo...",
-    "..oYYYYYYowwwokkkkkowwwoYYYOo...",
-    "..oYYYYYowkkwwokkkowkkwwoYYOo...",
-    "..oYYYYYowkkwwokkkowkkwwoYYOo...",
-    "..oYYYYYowwwwwokkkowwwwwoYYOo...",
-    "...oYYYYYowwwokrrrkowwwoYYOo....",
-    "...oYYYYYYoookkkkkkkoooYYYOo....",
-    "....oYYYYYYYYYYkkkkYYYYYYOo.....",
-    ".....ooYYYYYYYYYYYYYYYOOOo......",
-    ".......oooYYYOOOOOOOOOooo.......",
-    "..........oooooooooooo..........",
-    "................................",
-  ],
+export const HOST_GRIDS = {
+  idle: HOST_IDLE,
+  talk: HOST_TALK,
+  wink: HOST_WINK,
+  cheer: HOST_CHEER,
+  flick: HOST_FLICK,
+  blink: HOST_BLINK,
+} as const satisfies Record<string, PixelGrid>;
+export type HostFrame = keyof typeof HOST_GRIDS;
+
+/** The logo's own colours, plus a mic. */
+export const HOST_PALETTE: PixelPalette = {
+  K: "#2a0d18",
+  Y: "#ffc33e",
+  B: "#ffe31e",
+  F: "#ff8f19",
+  N: "#000000",
+  E: "#ffffff",
+  M: "#ff6a3d",
+  G: "#ece6ee",
+  g: "#9a8fa0",
+  h: "#5a4a60",
 };
 
-/** The pixels of a 5 x 5 eye disc (its corners belong to the ring). */
-function inDisc(dx: number, dy: number): boolean {
-  return Math.abs(dx) <= 2 && Math.abs(dy) <= 2 && !(Math.abs(dx) === 2 && Math.abs(dy) === 2);
+// ---------------------------------------------------------------- copied from #343: story-logic.ts
+/** story-logic.ts names the frames separately; they are pixel-art.ts's HostFrame. */
+type HostFrameName = HostFrame;
+
+/** One step of an idle loop: a frame and how long it stays up. */
+export interface HostLoopStep {
+  frame: HostFrameName;
+  ms: number;
 }
 
 /**
- * The same frame with both eyes shut: each white disc (pupil and all) turns
- * to the seed's dark, with one white lid line across its middle. Size and
- * every other pixel stay, so it drops into any loop.
+ * The quiet host, about 3.5s round: the flame sways between idle and flick,
+ * with one quick blink. Steps run in order and the loop repeats.
  */
-export function blinkPortrait(rows: Art): string[] {
-  const grid = rows.map((row) => [...row]);
-  for (const [cx, cy] of SEED_EYES) {
-    for (let dy = -2; dy <= 2; dy++) {
-      for (let dx = -2; dx <= 2; dx++) {
-        if (inDisc(dx, dy)) grid[cy + dy][cx + dx] = dy === 0 ? "w" : "k";
-      }
-    }
+export const HOST_IDLE_LOOP: readonly HostLoopStep[] = [
+  { frame: "idle", ms: 420 },
+  { frame: "flick", ms: 420 },
+  { frame: "idle", ms: 420 },
+  { frame: "flick", ms: 420 },
+  { frame: "idle", ms: 420 },
+  { frame: "flick", ms: 420 },
+  { frame: "idle", ms: 300 },
+  { frame: "blink", ms: 130 },
+  { frame: "idle", ms: 420 },
+  { frame: "flick", ms: 420 },
+];
+
+/** The idle loop's frame `ms` into the loop (it repeats), for a host driven by a clock. */
+export function hostIdleFrameAt(ms: number): HostFrameName {
+  const total = HOST_IDLE_LOOP.reduce((sum, step) => sum + step.ms, 0);
+  let t = ((ms % total) + total) % total;
+  for (const step of HOST_IDLE_LOOP) {
+    if (t < step.ms) return step.frame;
+    t -= step.ms;
   }
-  return grid.map((row) => row.join(""));
+  return HOST_IDLE_LOOP[0].frame;
 }
 
+// ---------------------------------------------------------------- end of copy
+
+// ---------------------------------------------------------------- the island's use of the portrait
+export type SeedMood = "idle" | "happy" | "thinking";
+
 /**
- * Map sprites, 13 x 14, in the island palette (bot/assets/island/sprites.ts):
- * "o" the outline and the seed, "y" the flame, "i" its lit edge, "r" its
- * shade, "f" the eyes. Three flicker frames, a blink and a happy look.
+ * Moods that hold one frame instead of flapping or idling, like Radar's
+ * hostHeldFrame: happy holds the cheer, thinking the wink. Idle has none.
  */
-export const SEED_MAP_ART: Readonly<Record<string, Art>> = {
+export function seedHeldFrame(mood: SeedMood): HostFrame | null {
+  if (mood === "happy") return "cheer";
+  if (mood === "thinking") return "wink";
+  return null;
+}
+
+/** The frame for a mood when it is not idling: a held mood, else the mouth open (talk) or shut (idle). */
+export function seedFrame(mood: SeedMood, mouthOpen: boolean): HostFrame {
+  return seedHeldFrame(mood) ?? (mouthOpen ? "talk" : "idle");
+}
+
+/** The mouth flaps this fast while P'Seed talks (Radar's GuideNPC MOUTH_FLAP_MS). */
+export const SEED_MOUTH_FLAP_MS = 140;
+/** A new line in the bubble: P'Seed talks this long, then goes back to its idle loop. */
+export const SEED_TALK_MS = 1400;
+
+// ---------------------------------------------------------------- the map sprite (13 x 14)
+/**
+ * P'Seed at map scale, in the island palette (bot/assets/island/sprites.ts):
+ * "o" the outline and the face, "y" the flame, "i" its light stripes, "r" the
+ * orange (the left tongue's lick, the top tip, the feet, the mouth), "f" the
+ * eyes and brows, "a" and "z" the mic. Same silhouette as the portrait: the
+ * three tips, the left tongue, the raised right arm, the mic in the left hand
+ * and two short legs.
+ *
+ * Frames follow the portrait's: seed_host_0 is idle, seed_host_1 its flick
+ * (the tips and the left tongue sway a cell left), seed_host_blink shuts the
+ * eyes, seed_host_happy is the cheer (happy eyes, open mouth).
+ */
+export const SEED_MAP_ART: Readonly<Record<string, PixelGrid>> = {
   seed_host_0: [
-    "..........o..",
-    ".....o...oyo.",
-    "..o.oyo.oiyo.",
-    ".oyoiyooiyyo.",
-    ".oiyyyyyyyyo.",
-    ".oyyyoooyyyo.",
-    "oyyyoooooyyyo",
-    "oyyoooooooyyo",
-    "oyyoooooooyyo",
-    "oyyfffofffyro",
-    "oyyfofofofryo",
-    ".oyyoooooyro.",
-    "..oyyyyyrro..",
-    "...ooooooo...",
+    ".......o.o.o.",
+    "......oroyoyo",
+    "...o..oryyoyo",
+    "..oyo.oyiyiyo",
+    "..oryooyiyiyo",
+    ".oyyryyiyiyo.",
+    "oaoyfyoyyyoyo",
+    "oaofooooyfoyo",
+    "ozyffooofoyo.",
+    "ozoyyoooffo..",
+    ".oyyyyoyyyo..",
+    "..ooyyyyoo...",
+    "...orooro....",
+    "...oo..oo....",
   ],
   seed_host_1: [
-    ".........o...",
-    "..o.....oyo..",
-    ".oyo.o..oiyo.",
-    ".oyooyooiyyo.",
-    ".oiyyyyyyyyo.",
-    ".oyyyoooyyyo.",
-    "oyyyoooooyyyo",
-    "oyyoooooooyyo",
-    "oyyoooooooyyo",
-    "oyyfffofffyro",
-    "oyyfofofofryo",
-    ".oyyoooooyro.",
-    "..oyyyyyrro..",
-    "...ooooooo...",
-  ],
-  seed_host_2: [
-    ".....o.....o.",
-    "....oyo...oyo",
-    "..o.oyo.ooyyo",
-    ".oyoiyooiyyo.",
-    ".oiyyyyyyyyo.",
-    ".oyyyoooyyyo.",
-    "oyyyoooooyyyo",
-    "oyyoooooooyyo",
-    "oyyoooooooyyo",
-    "oyyfffofffyro",
-    "oyyfofofofryo",
-    ".oyyoooooyro.",
-    "..oyyyyyrro..",
-    "...ooooooo...",
+    "......o.o..o.",
+    ".....oroyooyo",
+    "..o..oryyyoyo",
+    ".oyoo.oyiyiyo",
+    "..oryooyiyiyo",
+    ".oyyryyiyiyo.",
+    "oaoyfyoyyyoyo",
+    "oaofooooyfoyo",
+    "ozyffooofoyo.",
+    "ozoyyoooffo..",
+    ".oyyyyoyyyo..",
+    "..ooyyyyoo...",
+    "...orooro....",
+    "...oo..oo....",
   ],
   seed_host_blink: [
-    "..........o..",
-    ".....o...oyo.",
-    "..o.oyo.oiyo.",
-    ".oyoiyooiyyo.",
-    ".oiyyyyyyyyo.",
-    ".oyyyoooyyyo.",
-    "oyyyoooooyyyo",
-    "oyyoooooooyyo",
-    "oyyoooooooyyo",
-    "oyyoooooooyro",
-    "oyyfffofffryo",
-    ".oyyoooooyro.",
-    "..oyyyyyrro..",
-    "...ooooooo...",
+    ".......o.o.o.",
+    "......oroyoyo",
+    "...o..oryyoyo",
+    "..oyo.oyiyiyo",
+    "..oryooyiyiyo",
+    ".oyyryyiyiyo.",
+    "oaoyfyoyyyoyo",
+    "oaoyooooyfoyo",
+    "ozyffoooyyyo.",
+    "ozoyyoooffo..",
+    ".oyyyyoyyyo..",
+    "..ooyyyyoo...",
+    "...orooro....",
+    "...oo..oo....",
   ],
   seed_host_happy: [
-    ".....o.....o.",
-    "..o.oyo...oyo",
-    ".oyooyo.ooyyo",
-    ".oyoiyooiyyo.",
-    ".oiyyyyyyyyo.",
-    ".oyyyoooyyyo.",
-    "oyyyoooooyyyo",
-    "oyyoooooooyyo",
-    "oyyoooooooyyo",
-    "oyyfofofofyro",
-    "oyyfffofffryo",
-    ".oyyoooooyro.",
-    "..oyyyyyrro..",
-    "...ooooooo...",
+    ".......o.o.o.",
+    "......oroyoyo",
+    "...o..oryyoyo",
+    "..oyo.oyiyiyo",
+    "..oryooyiyiyo",
+    ".oyyryyiyiyo.",
+    "oaoyfyoyyyoyo",
+    "oaoffoooyfoyo",
+    "ozyyooooffyo.",
+    "ozoyyrrryyo..",
+    ".oyyyyryyyo..",
+    "..ooyyyyoo...",
+    "...orooro....",
+    "...oo..oo....",
   ],
 };
 
 /** The map's palette keys that are the flame's own light: untinted at night, like the campfire's (live/atlas.ts LIT_KEYS). */
 export const SEED_LIT_KEYS = "yir";
 
-/** Every map sprite of the seed, for the web's atlas (atmosphere.ts webSprites). Built once. */
+/** Every map sprite of P'Seed, for the web's atlas (atmosphere.ts webSprites). Built once. */
 let sprites: Readonly<Record<string, string[]>> | null = null;
 export function seedSprites(): Readonly<Record<string, string[]>> {
   if (!sprites) sprites = Object.fromEntries(Object.entries(SEED_MAP_ART).map(([name, rows]) => [name, [...rows]]));
   return sprites;
 }
 
-// ------------------------------------------------------------------ timing
-
 /** One tick: the island's own (live/clock.ts TICK_MS). */
 export const SEED_TICK_MS = 125;
-/** The flame holds each flicker frame this many ticks. */
-const FLICKER_TICKS = 3;
-/** The flicker's order: still, lean, still, reach. */
-const FLICKER = [0, 1, 0, 2] as const;
-/** One loop, in ticks (5 s); the eyes shut for one tick of it. */
-export const SEED_LOOP_TICKS = 40;
-const BLINK_TICK = 29;
-/** Happy bounces between its two frames this often. */
-const HAPPY_TICKS = 2;
 
-const wrap = (tick: number) => ((Math.floor(tick) % SEED_LOOP_TICKS) + SEED_LOOP_TICKS) % SEED_LOOP_TICKS;
+const MAP_FRAME: Readonly<Partial<Record<HostFrame, string>>> = {
+  idle: "seed_host_0",
+  flick: "seed_host_1",
+  blink: "seed_host_blink",
+};
 
 /**
- * The portrait frame's name at a tick. Tick 0 is each mood's still frame
- * (what reduced motion shows). Idle flickers and blinks once a loop;
- * thinking holds still and blinks; happy bounces and never blinks.
+ * The map sprite's name at an island tick: happy holds the cheer; otherwise
+ * Radar's idle loop (HOST_IDLE_LOOP) on the island's clock, so the flame
+ * sways and the eyes blink at the portrait's pace.
  */
-export function seedPortraitName(mood: SeedMood, tick: number): string {
-  const t = wrap(tick);
-  if (mood === "happy") return `happy_${Math.floor(t / HAPPY_TICKS) % 2}`;
-  const blink = t === BLINK_TICK ? "_blink" : "";
-  if (mood === "thinking") return `thinking_0${blink}`;
-  return `idle_${FLICKER[Math.floor(t / FLICKER_TICKS) % FLICKER.length]}${blink}`;
-}
-
-const blinks = new Map<string, string[]>();
-
-/** The portrait at a tick: a frame from SEED_PORTRAIT, or its blink. */
-export function seedPortraitAt(mood: SeedMood, tick: number): Art {
-  return seedPortraitFrame(seedPortraitName(mood, tick));
-}
-
-/** A portrait frame by the name seedPortraitName gives (a SEED_PORTRAIT key, or one with "_blink" after it). */
-export function seedPortraitFrame(name: string): Art {
-  if (!name.endsWith("_blink")) return SEED_PORTRAIT[name];
-  let rows = blinks.get(name);
-  if (!rows) {
-    rows = blinkPortrait(SEED_PORTRAIT[name.slice(0, -"_blink".length)]);
-    blinks.set(name, rows);
-  }
-  return rows;
-}
-
-/** The map sprite's name at a tick, on the same clock: idle flickers and blinks, happy holds its look. */
-export function seedMapSprite(mood: Exclude<SeedMood, "thinking">, tick: number): string {
+export function seedMapSprite(mood: SeedMood, tick: number): string {
   if (mood === "happy") return "seed_host_happy";
-  const t = wrap(tick);
-  if (t === BLINK_TICK) return "seed_host_blink";
-  return `seed_host_${FLICKER[Math.floor(t / FLICKER_TICKS) % FLICKER.length]}`;
+  return MAP_FRAME[hostIdleFrameAt(tick * SEED_TICK_MS)] ?? "seed_host_0";
 }

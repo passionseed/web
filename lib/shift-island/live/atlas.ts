@@ -69,7 +69,7 @@ const LIT_KEYS: Readonly<Record<string, string>> = {
   // The merchant ship's lantern, portholes and the coin painted on its stern.
   merchant_ship_0: "y",
   merchant_ship_1: "y",
-  // The seed, the peer round's host: its flame burns at night like the campfire's; its eyes dim with the hour.
+  // P'Seed, the peer round's host: its flame burns at night like the campfire's; its eyes dim with the hour.
   ...Object.fromEntries(Object.keys(SEED_MAP_ART).map((name) => [name, SEED_LIT_KEYS])),
 };
 
