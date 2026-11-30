@@ -33,7 +33,8 @@ export async function GET(request: NextRequest) {
       const { record, meta, who } = done;
       if (record.roles.mentor) {
         // Best effort: the owner page makes the profile on their first saved times anyway.
-        await ensureOwnerMentor(who.org, record, { selfRegistered: true }).catch((error) =>
+        // Opening this link proved the email, so a 1st-edition mentor profile with it is theirs to reuse.
+        await ensureOwnerMentor(who.org, record, { selfRegistered: true, emailVerified: true }).catch((error) =>
           console.error("[elemental owner register] mentor profile failed", error instanceof Error ? error.message : error)
         );
       }

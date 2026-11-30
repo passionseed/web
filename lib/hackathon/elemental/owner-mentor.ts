@@ -103,6 +103,11 @@ export function mentorCellsSummary(cells: readonly string[]): string {
 }
 
 /** The team's Discord ping when an owner saves their mentor times. */
+/** How the team pings name an owner: bold org, then the element when there is one. */
+function ownerLabel(org: string, element: string | null): string {
+  return element ? `**${org}** (${element})` : `**${org}**`;
+}
+
 export function ownerMentorTimesMessage(input: {
   org: string;
   element: string | null;
@@ -111,7 +116,7 @@ export function ownerMentorTimesMessage(input: {
   adminUrl: string;
 }): string {
   const { org, element, cells, approved, adminUrl } = input;
-  const who = element ? `**${org}** (${element})` : `**${org}**`;
+  const who = ownerLabel(org, element);
   const perDay = MENTOR_DATES.map((d) => [d, cells.filter((c) => c.startsWith(d)).length] as const)
     .filter(([, n]) => n > 0)
     .map(([d, n]) => `${Number(d.slice(8))} Dec ${n}h`);
@@ -119,4 +124,13 @@ export function ownerMentorTimesMessage(input: {
   return [`🗓️ ${who} ${what}`, cells.length === 0 ? null : approved ? "approved ✓ students can book" : `needs approval: ${adminUrl}`]
     .filter(Boolean)
     .join(" · ");
+}
+
+/**
+ * The team ping when an owner's mentor email already belongs to another
+ * mentor profile (MentorEmailInUseError). Nothing was linked; someone checks
+ * it's the same person before linking by hand. No email in the message.
+ */
+export function ownerMentorEmailInUseMessage(input: { org: string; element: string | null; adminUrl: string }): string {
+  return `⚠️ ${ownerLabel(input.org, input.element)} tried to save mentor times with an email that already has a mentor profile. Not linked: check it's the same person, then link by hand. ${input.adminUrl}`;
 }

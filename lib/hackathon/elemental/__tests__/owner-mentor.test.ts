@@ -6,6 +6,7 @@ import {
   checkMentorCells,
   mentorCellsSummary,
   mondayFirstDay,
+  ownerMentorEmailInUseMessage,
   ownerMentorTimesMessage,
 } from "../owner-mentor";
 import { openMentorSlots } from "../../mentor-slots";
@@ -89,5 +90,14 @@ describe("ownerMentorTimesMessage", () => {
       "🗓️ **living-river-k3f9q** (water) saved mentor times: 9 Dec 1h · approved ✓ students can book"
     );
     expect(ownerMentorTimesMessage({ ...base, element: null, cells: [], approved: true })).toBe("🗓️ **living-river-k3f9q** cleared their mentor times");
+  });
+});
+
+describe("ownerMentorEmailInUseMessage", () => {
+  it("names the org for the team without the email", () => {
+    const message = ownerMentorEmailInUseMessage({ org: "test-org", element: "water", adminUrl: "https://example.test/admin" });
+    expect(message).toContain("**test-org** (water)");
+    expect(message).toContain("https://example.test/admin");
+    expect(message).not.toMatch(/@/);
   });
 });
