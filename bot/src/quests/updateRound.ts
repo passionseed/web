@@ -22,7 +22,7 @@ import { ISLAND_LINK_LABEL, islandWebUrl } from "./weblink";
  *
  * Students book a seat at tonight's round on the island (the website's
  * shift_quest_update_book; booking closes at the round time, 19:10 Bangkok by
- * default). The bot runs the round as PassionSeed's seed, in the news channel
+ * default). The bot runs the round as P'Seed (PassionSeed's pixel mascot), in the news channel
  * next to the 18:50 campfire call, with one message a night:
  *
  *   19:05  sent, mentioning each student who booked: the night's one ping.
@@ -208,7 +208,7 @@ function linkButton(url: string, label: string): ButtonBuilder {
 }
 
 /**
- * The round message at a stage. ping: the mentions, then the seed's line;
+ * The round message at a stage. ping: the mentions, then P'Seed's line;
  * round: the speaking order (mentions) and the 3 prompts; done: the close.
  * The fine print and the issue line always; links to the campfire voice room
  * (not when done) and the web island.

@@ -383,6 +383,14 @@ export interface IslandPageData {
    * database or a failed read, nothing extra shows.
    */
   social?: SocialState | null;
+  /**
+   * The peer update round (shift_quest_update_round, 20261130140000): tonight's
+   * round, the caller's seat and the total booked (never who), and tomorrow's
+   * booking after tonight's round time. Optional so older fixtures keep
+   * compiling; null: no round tonight and none bookable, an older database or
+   * a failed read; the today sheet is the daily line as before.
+   */
+  round?: import("@/lib/shift-island/updateRound").UpdateRoundState | null;
 }
 
 /**

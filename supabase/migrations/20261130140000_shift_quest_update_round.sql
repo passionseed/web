@@ -3,7 +3,7 @@
 -- Founder decisions, 2026-11-30: the island's daily action was a note typed
 -- into nothing ("dont just log content like this... book a p2p update"). Now
 -- a student books a seat at tonight's update round from the island, and the
--- Discord bot, speaking as PassionSeed's seed, runs that round at the
+-- Discord bot, speaking as P'Seed (PassionSeed's pixel mascot), runs that round at the
 -- campfire: each person says out loud what they did, what they will do next
 -- and where they are stuck. Peers, not mentors: there is no mentor booking.
 --

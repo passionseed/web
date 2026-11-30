@@ -4,6 +4,7 @@
  * in lib/supabase/shift-quests/board.ts.
  */
 import { keynoteQuest, mainTileStatus, starterQuest, type BoardRef } from "@/lib/supabase/shift-quests/board";
+import type { UpdateRoundState } from "@/lib/shift-island/updateRound";
 import type { QuestBoard } from "@/lib/supabase/shift-quests/types";
 
 import { questTodo } from "./copy";
@@ -61,6 +62,11 @@ export interface NextStep {
   checksIn: boolean;
   /** Today's line is already in (IslandDay.lineToday): the line button offers to write more. */
   lineToday?: boolean;
+  /**
+   * Tonight's update round time ('HH:MM') while it is open and the student may
+   * book but has no seat (20261130140000): the line button leads to it.
+   */
+  roundTime?: string | null;
 }
 
 export interface IslandDay {
@@ -77,6 +83,15 @@ export interface IslandDay {
    * as not yet: the card still offers it.
    */
   lineToday?: boolean;
+  /** The update round (shift_quest_update_round). Absent or null: none, the card is as before. */
+  round?: UpdateRoundState | null;
+}
+
+/** Tonight's round time while it is open and the student may book but has no seat, else null. */
+function roundInvite(day: IslandDay): string | null {
+  const r = day.round;
+  const t = r?.tonight;
+  return r && t && t.phase === "open" && !t.booked && r.canBook ? r.time : null;
 }
 
 /** The student's own declined main quest with the lowest milestone, if nothing else is open. */
@@ -150,8 +165,9 @@ function lineStep(): NextStep {
  * The one next step, first match wins:
  * resting → a fresh approval to see → a mentor asked for more → a quest in progress → waiting on a
  * mentor (and a main quest to start meanwhile; with none, today's line) → a declined main quest to try
- * again → the first main quest to start → today's line. Null when there is
- * nothing left to do and today's line is in: the page shows the board instead.
+ * again → the first main quest to start → today's line (tonight's update
+ * round first while it is open and not booked). Null when there is nothing
+ * left to do, today's line is in and no round waits: the page shows the board.
  */
 export function nextStep(board: QuestBoard, day: IslandDay): NextStep | null {
   const keynote = keynoteQuest(board);
@@ -188,7 +204,7 @@ export function nextStep(board: QuestBoard, day: IslandDay): NextStep | null {
       const meanwhile = starterQuest(board);
       if (meanwhile) return stepFor(board, meanwhile, "waiting", dayOpen, { waitingTitle: view.title });
       const waiting = stepFor(board, keynote, "waiting", false);
-      return waiting ? { ...waiting, lineToday: day.lineToday === true } : null;
+      return waiting ? { ...waiting, lineToday: day.lineToday === true, roundTime: roundInvite(day) } : null;
     }
     if (view) return stepFor(board, keynote, "go", dayOpen);
   }
@@ -198,5 +214,8 @@ export function nextStep(board: QuestBoard, day: IslandDay): NextStep | null {
 
   const start = starterQuest(board);
   if (start) return stepFor(board, start, "start", dayOpen);
+  // Tonight's update round, open and not booked yet, leads even after today's line is in.
+  const invite = roundInvite(day);
+  if (invite) return { ...lineStep(), roundTime: invite };
   return day.lineToday ? null : lineStep();
 }

@@ -26,6 +26,7 @@ import { useCampfireSound, type CampfireSoundState } from "./CampfireSound";
 import { CampfireSheet } from "./CampfireSheet";
 import { CanvasLinkSheet } from "./canvas";
 import { DailyLineSheet } from "./daily/DailyLineSheet";
+import { TodaySheet } from "./daily/TodaySheet";
 import { ConsentSheet } from "./consent/ConsentSheet";
 import { AWAY, CAMPFIRE, COMMON, GATE, HUD, MENU, NO_PROJECT, RESULTS, TODAY } from "./copy";
 import { DeepFireSheet } from "./DeepFireSheet";
@@ -117,8 +118,10 @@ type Panel =
   | "news"
   | "consent"
   | "tree"
-  /** Today's line (20261130100000): from the next-step card, or `?do=today` on arrival. */
+  /** Today (20261130100000): from the next-step card, or `?do=today` on arrival. Leads with the update round when there is one. */
   | "today"
+  /** The daily note itself (20261130140000): the update round sheet's small second way. */
+  | "todayNote"
   /** The return card (schema 23): opened once on arrival after a stretch away, never from a menu. */
   | "return"
   | null;
@@ -487,9 +490,11 @@ function IslandHome({
   const fresh = useFreshResults(results, memberId);
   const approved = useFreshApproval(results, memberId);
   const lineToday = page.daily?.lineToday === true;
+  // 20261130140000: the update round, when there is one tonight or to book; else "today" is the daily note as before.
+  const round = page.round ?? null;
   const step = useMemo(
-    () => nextStep(board, { tapsToday, resting: page.island.resting, approved: approved?.ref ?? null, lineToday }),
-    [board, tapsToday, page.island.resting, approved, lineToday],
+    () => nextStep(board, { tapsToday, resting: page.island.resting, approved: approved?.ref ?? null, lineToday, round }),
+    [board, tapsToday, page.island.resting, approved, lineToday, round],
   );
   // The quest page's ไปเควสต์ถัดไป: the student's work, never a result to look at or work waiting on a mentor.
   const nextWork = useMemo(() => {
@@ -982,8 +987,18 @@ function IslandHome({
           suggestUrl={page.suggestUrl ?? null}
         />
       ) : null}
+      {round ? (
+        <TodaySheet
+          open={panel === "today"}
+          onClose={() => setPanel(null)}
+          round={round}
+          campfireUrl={page.campfire?.joinUrl ?? null}
+          staff={page.me.staff === true}
+          onNote={() => setPanel("todayNote")}
+        />
+      ) : null}
       <DailyLineSheet
-        open={panel === "today"}
+        open={panel === (round ? "todayNote" : "today")}
         onClose={() => setPanel(null)}
         instanceId={dayQuest?.instanceId ?? null}
         lineToday={lineToday}

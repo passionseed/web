@@ -859,8 +859,8 @@ export const DAILY_DM = {
 
 /**
  * The peer update round (updateRound.ts, 20261130140000): one message a night
- * in the news channel, in the seed's voice (PassionSeed's mascot, the round's
- * host). Sent 5 minutes before the round with a mention of each student who
+ * in the news channel, in the voice of P'Seed (PassionSeed's pixel mascot, the
+ * round's host, the same character as Career Radar's guide). Sent 5 minutes before the round with a mention of each student who
  * booked (the one ping; edits never ping), edited into the round at its time
  * (the speaking order and the 3 things each person says out loud), then into
  * a short close. Statements only: no question to anyone, no guilt, no streak,
@@ -870,7 +870,7 @@ export const DAILY_DM = {
  */
 export const UPDATE_ROUND = {
   pingTitle: "🌱 อีก 5 นาที วงเล่าความคืบหน้าเริ่มที่กองไฟ",
-  ping: (at: number) => `ที่นั่งของคุณรออยู่ เริ่ม <t:${at}:t>\nเข้าห้องเสียงกองไฟได้เลย เมล็ดจะบอกลำดับให้ตอนเริ่ม`,
+  ping: (at: number) => `ที่นั่งของคุณรออยู่ เริ่ม <t:${at}:t>\nเข้าห้องเสียงกองไฟได้เลย P'Seed จะบอกลำดับให้ตอนเริ่ม`,
   roundTitle: "🔥 วงเล่าความคืบหน้าเริ่มแล้ว",
   orderHeading: "ลำดับคนเล่า",
   /** One line per speaker; the mention shows the server display name. */

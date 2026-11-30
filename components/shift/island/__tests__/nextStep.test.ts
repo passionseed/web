@@ -5,6 +5,7 @@ import { QUEST_TODO, questTodo } from "../copy";
 import { nextAction, nextLine, nextHeadline, nextMeta } from "../NextStepCard";
 import { DAILY_STEP } from "../daily/copy";
 import { nextStep } from "../nextStep";
+import { ROUND_BOOKED, ROUND_LIVE_LISTEN, ROUND_OPEN } from "../__fixtures__/updateRound";
 
 const OPEN_DAY = { tapsToday: 0, resting: false };
 const DONE_DAY = { tapsToday: 1, resting: false };
@@ -98,7 +99,7 @@ describe("nextStep", () => {
     const step = nextStep(board, OPEN_DAY);
     expect(step).toMatchObject({ kind: "waiting", ref: { kind: "main", milestone: 2 }, waitingTitle: MAIN_TITLES[0], checksIn: true });
     expect(nextHeadline(step!)).toBe(`ระหว่างรอ เริ่มที่: ${MAIN_TITLES[1]}`);
-    expect(nextLine(step!)).toBe(`ส่ง ${MAIN_TITLES[0]} แล้ว รอพี่เลี้ยงดู`);
+    expect(nextLine(step!)).toBe(`ส่ง ${MAIN_TITLES[0]} แล้ว รอพี่บิ๊กหรือพี่เปาดู`);
   });
 
   it("with nothing to start meanwhile, shows the waiting work and offers today's line, never a dead end", () => {
@@ -109,7 +110,7 @@ describe("nextStep", () => {
     expect(step).toMatchObject({
       kind: "waiting", ref: { kind: "main", milestone: 1 }, waitingTitle: null, checksIn: false, action: "line", lineToday: false,
     });
-    expect(nextHeadline(step!)).toBe(`รอพี่เลี้ยงดู: ${MAIN_TITLES[0]}`);
+    expect(nextHeadline(step!)).toBe(`รอพี่บิ๊กหรือพี่เปาดู: ${MAIN_TITLES[0]}`);
     expect(nextLine(step!)).toBe(DAILY_STEP.waitingLine);
     expect(nextAction(step!)).toBe(DAILY_STEP.action);
   });
@@ -167,6 +168,29 @@ describe("nextStep", () => {
     expect(nextAction(step!)).toBe(DAILY_STEP.action);
     expect(nextMeta(step!)).toBeNull();
     expect(nextStep(board, { ...OPEN_DAY, lineToday: true })).toBeNull();
+  });
+
+  it("tonight's update round, open and not booked, leads the line step, even after today's line is in", () => {
+    let board = fresh();
+    for (const m of [1, 2, 3, 4, 5, 6, 7]) board = withMain(board, m, { done: true });
+    const step = nextStep(board, { ...OPEN_DAY, lineToday: true, round: ROUND_OPEN });
+    expect(step).toMatchObject({ kind: "line", action: "line", roundTime: "19:10" });
+    expect(nextHeadline(step!)).toBe(DAILY_STEP.round.headline("19:10"));
+    expect(nextLine(step!)).toBe(DAILY_STEP.round.line);
+    expect(nextAction(step!)).toBe(DAILY_STEP.round.action);
+    // Booked, the round is on, or staff (cannot book): the card is as before.
+    expect(nextStep(board, { ...OPEN_DAY, lineToday: true, round: ROUND_BOOKED })).toBeNull();
+    expect(nextStep(board, { ...OPEN_DAY, lineToday: true, round: ROUND_LIVE_LISTEN })).toBeNull();
+    expect(nextStep(board, { ...OPEN_DAY, lineToday: true, round: { ...ROUND_OPEN, canBook: false } })).toBeNull();
+  });
+
+  it("waiting on a mentor with nothing to start: the line names the two mentors and tonight's round", () => {
+    let board = fresh();
+    for (const m of [2, 3, 4, 5, 6, 7]) board = withMain(board, m, { done: true });
+    board = active(board, 1, IDS.m5Instance, "submitted");
+    const step = nextStep(board, { ...OPEN_DAY, round: ROUND_OPEN });
+    expect(nextLine(step!)).toBe(DAILY_STEP.round.waitingLine("19:10"));
+    expect(nextAction(step!)).toBe(DAILY_STEP.round.action);
   });
 
   it("never puts today's line before work: a quest in progress stays the step", () => {
