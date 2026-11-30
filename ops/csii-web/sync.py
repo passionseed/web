@@ -9,7 +9,6 @@ import subprocess
 import sys
 import tempfile
 import time
-from urllib.error import URLError
 from urllib.request import Request, urlopen
 
 REPO = "passionseed/web"
@@ -120,7 +119,7 @@ def deploy(slot, sha):
                 with urlopen(f"{local_url}/robots.txt", timeout=3) as response:
                     if response.status == 200:
                         break
-            except (URLError, TimeoutError):
+            except OSError:
                 pass
             time.sleep(2)
         else:
