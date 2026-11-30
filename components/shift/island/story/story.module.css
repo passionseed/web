@@ -40,16 +40,32 @@
 
 /* ---------------------------------------------------------------- book button */
 
+/*
+ * The start card's book button sits on parchment: ink tokens, and the book
+ * on a small paper plate in a wood edge with a 4px lip, like a sand plank.
+ */
+.launcher,
+.startHead,
+.rulesFold {
+  --story-text-hi: #3a2414;
+  --story-text: #4a2f1a;
+  --story-text-dim: #6a4629;
+  --story-action-soft: #a0560a;
+}
+
 .launcher {
   flex: none;
   display: inline-grid;
   place-items: center;
   width: 44px;
   height: 44px;
-  padding: 0;
-  background: rgba(255, 255, 255, 0.04);
+  padding: 0 0 4px;
+  background: #f2e4c2;
   border: 0;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+  box-shadow:
+    inset 0 0 0 2px #79583f,
+    inset 0 -6px 0 0 #dcc496;
+  clip-path: var(--story-notch);
   cursor: pointer;
   transition:
     background-color var(--story-snap) var(--story-ease-snap),
@@ -57,16 +73,16 @@
 }
 
 .launcher:hover {
-  background: rgba(255, 255, 255, 0.1);
+  background: #f6ead0;
 }
 
 .launcher:active {
-  transform: translateY(1px);
+  transform: translateY(2px);
 }
 
 .launcher:focus-visible {
   outline: 2px solid var(--story-action-soft);
-  outline-offset: 2px;
+  outline-offset: -6px;
 }
 
 .launcher svg {
@@ -341,7 +357,7 @@
   min-height: 44px;
   font-size: 15px;
   font-weight: 600;
-  color: #e3f2dc;
+  color: #2f5a3c;
   cursor: pointer;
   list-style: none;
 }

@@ -15,7 +15,7 @@
   --voyage-text-hi: #fef9e7;
   --voyage-text-dim: #c9bfd6;
   --voyage-gold: #ffc96b;
-  --voyage-action-soft: #93c5fd;
+  --voyage-action-soft: #f4c56a;
   /* Pixel corners, as on the island: a 2px notch instead of a radius. */
   --voyage-notch: polygon(
     2px 0,

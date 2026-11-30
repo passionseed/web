@@ -4,8 +4,9 @@
  * One reading column, phone first: every grid sizes to the screen, never to
  * a wide child, and nothing scrolls sideways.
  *
- * Motion: the only glow is .ei-button-dawn (globals.css), which IslandShell
- * replays on touch through InViewAnimator. Cards are .ei-card--static.
+ * The whole guide is one parchment page in the walnut frame, over the island
+ * backdrop; each section is a paper card inset on it (ei-card's glass gives
+ * way). Ink on paper; no glow.
  */
 
 .guide {
@@ -13,8 +14,28 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 20px;
   width: min(100%, 640px);
-  margin: 0 auto;
-  padding-top: calc(32px + env(safe-area-inset-top));
+  margin: calc(16px + env(safe-area-inset-top)) auto 16px;
+  padding: 8px 12px 4px;
+  border: 10px solid transparent;
+  border-image: var(--cz-frame) 5 / 10px stretch;
+  background: var(--cz-grain) 0 0 / 32px 32px, var(--cz-paper);
+  background-clip: padding-box;
+  filter: drop-shadow(0 2px 0 rgba(26, 14, 8, 0.6)) drop-shadow(0 4px 0 rgba(26, 14, 8, 0.25));
+}
+
+:global(.ei-card).section {
+  border: 0;
+  border-radius: 0;
+  background: var(--cz-paper-hi);
+  box-shadow:
+    inset 0 0 0 2px var(--cz-paper-edge),
+    inset 0 -4px 0 0 var(--cz-paper-lo);
+  clip-path: var(--notch);
+  transform: none;
+}
+
+:global(.ei-card).section::before {
+  content: none;
 }
 
 /* ---------------------------------------------------------------- hero */
@@ -31,7 +52,7 @@
   font-family: var(--font-tiny5), monospace;
   font-size: 14px;
   letter-spacing: 0.12em;
-  color: var(--isl-lamp);
+  color: #8a4f0c;
 }
 
 .heroHeading {
@@ -95,10 +116,10 @@
   min-height: 44px;
   padding: 8px 14px;
   font-size: 15px;
-  color: #e3f2dc;
+  color: var(--cz-leaf-ink);
   text-decoration: none;
   background: rgba(120, 184, 128, 0.08);
-  box-shadow: inset 0 0 0 1px rgba(159, 209, 154, 0.3);
+  box-shadow: inset 0 0 0 2px #8fae78;
   clip-path: var(--notch);
   transition: background-color var(--snap) var(--ease-snap);
 }
@@ -116,7 +137,7 @@
 .tocNum {
   font-family: var(--font-tiny5), monospace;
   font-size: 12px;
-  color: var(--isl-lamp);
+  color: #8a4f0c;
 }
 
 /* ---------------------------------------------------------------- sections */
@@ -140,7 +161,7 @@
   flex: none;
   font-family: var(--font-tiny5), monospace;
   font-size: 16px;
-  color: var(--isl-lamp);
+  color: #8a4f0c;
 }
 
 .icon {
@@ -209,7 +230,7 @@
   line-height: 1.45;
   color: var(--text-hi);
   background: rgba(244, 197, 106, 0.1);
-  box-shadow: inset 0 0 0 1px rgba(244, 197, 106, 0.45);
+  box-shadow: inset 0 0 0 2px #c9a24a;
   clip-path: var(--notch);
 }
 
@@ -217,9 +238,9 @@
   margin: 0;
   padding: 10px 14px;
   font-size: 15px;
-  color: var(--isl-cream);
+  color: var(--text-hi);
   background: rgba(80, 151, 107, 0.16);
-  box-shadow: inset 0 0 0 1px rgba(120, 184, 128, 0.35);
+  box-shadow: inset 0 0 0 2px #8fae78;
   clip-path: var(--notch);
 }
 
@@ -284,7 +305,7 @@
   gap: 2px;
   padding: 8px 4px 6px;
   text-align: center;
-  background: rgba(67, 142, 172, 0.12);
+  background: var(--cz-shade-1);
   clip-path: var(--notch);
 }
 
@@ -457,20 +478,20 @@
 
 .chipQuiet {
   color: var(--text-hi);
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(74, 47, 26, 0.15);
 }
 
 .command {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   color: var(--isl-cream);
-  background: rgba(52, 68, 71, 0.85);
+  background: var(--cz-board);
 }
 
 .aside {
   display: grid;
   gap: 8px;
   padding: 14px;
-  background: rgba(255, 255, 255, 0.04);
+  background: rgba(74, 47, 26, 0.06);
   clip-path: var(--notch);
 }
 
@@ -502,10 +523,10 @@
   padding: 8px 16px;
   font-size: 15px;
   font-weight: 600;
-  color: #e3f2dc;
+  color: var(--cz-leaf-ink);
   text-decoration: none;
   background: rgba(120, 184, 128, 0.08);
-  box-shadow: inset 0 0 0 1px rgba(159, 209, 154, 0.3);
+  box-shadow: inset 0 0 0 2px #8fae78;
   clip-path: var(--notch);
   transition: background-color var(--snap) var(--ease-snap);
 }
@@ -573,7 +594,7 @@
   font-size: 14px;
   line-height: 1.5;
   color: var(--text-dim);
-  background: rgba(67, 142, 172, 0.12);
+  background: var(--cz-shade-1);
   clip-path: var(--notch);
 }
 

@@ -75,9 +75,11 @@
   margin: 0;
 }
 
+/* The close-up hangs in a small wood picture frame: walnut outline, a 2px wood band. */
 .closeupFrame {
-  padding: 2px;
-  background: var(--isl-ink);
+  padding: 4px;
+  background: var(--cz-wood);
+  box-shadow: inset 0 0 0 2px var(--cz-outline);
   clip-path: var(--notch);
 }
 
@@ -97,7 +99,7 @@
 
 .caption .roots {
   font-weight: 600;
-  color: var(--isl-cream);
+  color: var(--text-hi);
 }
 
 /* ---------------------------------------------------------------- cards */
@@ -107,8 +109,8 @@
   display: grid;
   gap: 12px;
   padding: 14px 12px;
-  background: linear-gradient(160deg, rgba(231, 205, 146, 0.1) 0%, rgba(231, 205, 146, 0.05) 60%, rgba(231, 205, 146, 0.02) 100%);
-  outline: 2px dashed rgba(231, 205, 146, 0.45);
+  background: var(--cz-shade-1);
+  outline: 2px dashed var(--cz-wood-mid);
   outline-offset: -2px;
 }
 
@@ -120,7 +122,7 @@
 .gone {
   margin: 0;
   font-size: 14px;
-  color: var(--isl-sand-hi);
+  color: var(--cz-heading);
 }
 
 /* ---------------------------------------------------------------- tiles */
@@ -147,9 +149,11 @@
   padding: 4px 2px 8px;
   font: inherit;
   color: var(--text-hi);
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--cz-paper-hi);
   border: 0;
-  box-shadow: inset 0 0 0 1px rgba(246, 228, 181, 0.22);
+  box-shadow:
+    inset 0 0 0 2px var(--cz-wood),
+    inset 0 -6px 0 0 var(--cz-paper-lo);
   clip-path: var(--notch);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -158,19 +162,19 @@
 
 .tile:focus-visible {
   /* The notch clips anything outside the box: the ring goes inside. */
-  outline: 2px solid var(--action-soft);
+  outline: 2px solid var(--focus);
   outline-offset: -4px;
 }
 
 /* Pointer devices brighten on hover; touch gets the same lift on press (:active below). */
 @media (hover: hover) {
   .tile:hover:not(:disabled) {
-    background: rgba(246, 228, 181, 0.1);
+    background: rgba(74, 47, 26, 0.15);
   }
 }
 
 .tile:active:not(:disabled) {
-  background: rgba(246, 228, 181, 0.1);
+  background: rgba(74, 47, 26, 0.15);
   transform: translateY(1px);
 }
 
@@ -184,8 +188,10 @@
 
 /* The look the tree wears now: the lamp outline. */
 .tile[aria-pressed="true"] {
-  background: rgba(244, 197, 106, 0.1);
-  box-shadow: inset 0 0 0 2px var(--isl-lamp);
+  background: #f6e2a8;
+  box-shadow:
+    inset 0 0 0 2px #8a5a12,
+    inset 0 0 0 4px var(--isl-lamp);
   cursor: default;
 }
 
@@ -214,13 +220,13 @@
   font-size: 11px;
   font-weight: 600;
   line-height: 1.7;
-  color: var(--isl-ink);
+  color: var(--cz-ink);
   background: var(--isl-lamp);
 }
 
 .tileTag[data-tone="busy"] {
   color: var(--text-hi);
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(74, 47, 26, 0.18);
 }
 
 .later {
@@ -262,8 +268,10 @@
   min-width: 0;
   padding: 8px 8px 10px;
   text-align: center;
-  background: rgba(255, 255, 255, 0.04);
-  box-shadow: inset 0 0 0 1px rgba(246, 228, 181, 0.22);
+  background: var(--cz-paper-hi);
+  box-shadow:
+    inset 0 0 0 2px var(--cz-wood),
+    inset 0 -6px 0 0 var(--cz-paper-lo);
   clip-path: var(--notch);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -272,7 +280,7 @@
 
 @media (hover: hover) {
   .seed:hover {
-    background: rgba(246, 228, 181, 0.1);
+    background: rgba(74, 47, 26, 0.15);
   }
 }
 
@@ -281,13 +289,15 @@
 }
 
 .seed:focus-within {
-  outline: 2px solid var(--action-soft);
+  outline: 2px solid var(--focus);
   outline-offset: -4px;
 }
 
 .seed[data-checked="true"] {
-  background: rgba(244, 197, 106, 0.12);
-  box-shadow: inset 0 0 0 2px var(--isl-lamp);
+  background: #f6e2a8;
+  box-shadow:
+    inset 0 0 0 2px #8a5a12,
+    inset 0 0 0 4px var(--isl-lamp);
 }
 
 /* The native radio stays for keyboards and screen readers; the whole card is its label. */
@@ -335,10 +345,10 @@
   font-size: 14px;
   font-weight: 600;
   line-height: 1.35;
-  color: var(--isl-sand-hi);
-  background: transparent;
+  color: var(--text-hi);
+  background: var(--cz-paper-lo);
   border: 0;
-  box-shadow: inset 0 0 0 1px rgba(246, 228, 181, 0.3);
+  box-shadow: inset 0 0 0 2px var(--cz-paper-edge);
   clip-path: var(--notch);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -346,13 +356,13 @@
 }
 
 .tab:focus-visible {
-  outline: 2px solid var(--action-soft);
+  outline: 2px solid var(--focus);
   outline-offset: -4px;
 }
 
 @media (hover: hover) {
   .tab:hover {
-    background: rgba(246, 228, 181, 0.08);
+    background: rgba(74, 47, 26, 0.12);
   }
 }
 
@@ -361,13 +371,16 @@
 }
 
 .tab[data-state="active"] {
-  color: var(--isl-ink);
-  background: var(--isl-cream);
-  box-shadow: inset 0 0 0 2px var(--isl-ink);
+  color: var(--isl-cream);
+  background: var(--cz-wood);
+  box-shadow:
+    inset 0 0 0 2px var(--cz-outline),
+    inset 0 4px 0 0 var(--cz-wood-mid),
+    inset 0 -4px 0 0 var(--cz-wood-dk);
 }
 
 .tab[data-state="active"]:focus-visible {
-  outline-color: #3b6a48;
+  outline-color: var(--cz-lamp);
 }
 
 .panel {
@@ -382,7 +395,7 @@
 }
 
 .panel:focus-visible {
-  outline: 2px solid var(--action-soft);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -405,9 +418,9 @@
   font: inherit;
   text-align: left;
   color: var(--text-hi);
-  background: linear-gradient(160deg, rgba(231, 205, 146, 0.14) 0%, rgba(231, 205, 146, 0.07) 60%, rgba(231, 205, 146, 0.03) 100%);
+  background: var(--cz-shade-1);
   border: 0;
-  outline: 2px dashed rgba(231, 205, 146, 0.55);
+  outline: 2px dashed var(--cz-wood-mid);
   outline-offset: -2px;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -416,17 +429,17 @@
 
 @media (hover: hover) {
   .seedCard:hover {
-    background: rgba(231, 205, 146, 0.18);
+    background: rgba(169, 121, 80, 0.29);
   }
 }
 
 .seedCard:active {
-  background: rgba(231, 205, 146, 0.18);
+  background: rgba(169, 121, 80, 0.29);
   transform: translateY(1px);
 }
 
 .seedCard:focus-visible {
-  outline: 2px solid var(--action-soft);
+  outline: 2px solid var(--focus);
   outline-offset: -2px;
 }
 
@@ -507,13 +520,13 @@
 }
 
 .pill:focus-visible .pillFace {
-  outline: 2px solid var(--isl-cream);
+  outline: 2px solid var(--cz-lamp);
   outline-offset: -4px;
 }
 
 @media (hover: hover) {
   .pill:hover .pillFace {
-    background: rgba(40, 32, 38, 0.86);
+    background: var(--cz-wood-dk);
   }
 }
 
