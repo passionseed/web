@@ -29,7 +29,7 @@ describe("mentor_profiles grants", () => {
     expect(body).toContain("revoke select on public.mentor_profiles from anon, authenticated;");
   });
 
-  it.each(["password_hash", "email", "user_id", "line_user_id", "discord_user_id", "max_hours_per_week"])(
+  it.each(["password_hash", "email", "line_user_id", "discord_user_id", "max_hours_per_week"])(
     "does not grant %s back",
     (column) => {
       expect(granted).not.toContain(column);
@@ -51,6 +51,11 @@ describe("mentor_profiles grants", () => {
         "is_accepting_bookings",
       ]),
     );
+  });
+
+  it("keeps user_id, which the mentor_availability, mentor_bookings and mentor_team_assignments row policies read", () => {
+    // Without it, signed-in queries on those tables fail with "permission denied for table mentor_profiles".
+    expect(granted).toContain("user_id");
   });
 
   it("ships a rollback", () => {
