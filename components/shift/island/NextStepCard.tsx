@@ -49,7 +49,7 @@ export function nextHeadline(step: NextStep): string {
     case "reviewed":
       return NEXT_STEP.reviewed(step.title);
     case "line":
-      return DAILY_STEP.headline;
+      return step.roundTime ? DAILY_STEP.round.headline(step.roundTime) : DAILY_STEP.headline;
   }
 }
 
@@ -75,9 +75,10 @@ export function nextLine(step: NextStep, intended: string | null = null): string
     case "waiting":
       if (step.waitingTitle) return NEXT_STEP.sent(step.waitingTitle);
       // Nothing to start meanwhile: the button is today's line, and the line says so until it is in.
+      if (step.action === "line" && step.roundTime) return DAILY_STEP.round.waitingLine(step.roundTime);
       return step.action === "line" && !step.lineToday ? DAILY_STEP.waitingLine : NEXT_STEP.sentOnly;
     case "line":
-      return DAILY_STEP.line;
+      return step.roundTime ? DAILY_STEP.round.line : DAILY_STEP.line;
     case "resting":
       return NEXT_STEP.restingLine;
     case "reviewed":
@@ -108,7 +109,10 @@ export function nextMeta(step: NextStep, intended: string | null = null): string
 /** The card's one button, in the student's words for what the tap does; null with nothing to tap. */
 export function nextAction(step: NextStep): string | null {
   if (!step.action) return null;
-  if (step.action === "line") return step.lineToday ? DAILY_STEP.actionMore : DAILY_STEP.action;
+  if (step.action === "line") {
+    if (step.roundTime) return DAILY_STEP.round.action;
+    return step.lineToday ? DAILY_STEP.actionMore : DAILY_STEP.action;
+  }
   switch (step.kind) {
     case "resting":
       return NEXT_STEP.action.wake;

@@ -21,7 +21,8 @@ export const NEWS = {
   /** Members who checked in during the card's window (a people count: floored). */
   checkedIn: (n: number) => (n >= PEOPLE_FLOOR ? `👣 แวะมาเช็กอิน **${n}** คน` : "👣 มีเพื่อนแวะมาเช็กอินแล้ว"),
   /** Quests a mentor approved (exact). */
-  approved: (n: number) => `✅ พี่เลี้ยงให้ผ่าน **${n}** เควสต์`,
+  // DRAFT (2026-11-30).
+  approved: (n: number) => `✅ พี่บิ๊กหรือพี่เปาให้ผ่าน **${n}** เควสต์`,
   /** Tree stages risen (exact), after the approvals on the same line. */
   grew: (n: number) => `🌱 ต้นไม้โตขึ้น **${n}** ขั้น`,
   /**

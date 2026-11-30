@@ -65,13 +65,30 @@ export interface ElementDetail {
   owner?: ProblemOwner;
 }
 
-/** A problem owner: an outside organisation that brings the real problem to the teams. */
+/**
+ * A problem owner: an outside organisation or person that brings the real
+ * problem to the teams. A person's name, title and photo are exactly as they
+ * sent them; never write them for them.
+ */
 export interface ProblemOwner {
   name: string;
-  /** Thai name and place, shown after the name. */
+  /** Thai name and place (an organisation) or their title (a person), shown after the name. */
   detailTh: string;
-  url: string;
+  /** Their own public page (https), when they have one. */
+  url?: string;
+  /** A person's English name, as they sent it. */
+  nameEn?: string;
+  /** A person's square photo (https), with their permission. */
+  photo?: string;
+  /**
+   * Their vertical (9:16) clip, with their permission. The panel shows the
+   * poster and loads the video only when someone presses play.
+   */
+  clip?: { src: string; poster: string; durationSec: number };
 }
+
+/** Where the problem owners' photos and clips live (Backblaze B2, immutable). */
+const OWNER_CDN = "https://cdn.passionseed.org/hackathon/elemental/owners";
 
 /** Under each challenge: the cases are examples, not the only problems (Angpao, 2026-11-20). */
 export const ANY_PROBLEM_NOTE = "ทีมเลือกปัญหาใดก็ได้ในธาตุนั้น หรือรวมหลายธาตุ";
@@ -483,6 +500,20 @@ export const ELEMENT_DETAILS: Record<ElementKey, ElementDetail> = {
   },
 
   aether: {
+    // Panthipa sent her photo, Thai and English name and title on 2026-11-30;
+    // Big: "put this on the web!" (2026-11-30). Clip: her owner-kit upload,
+    // cut in the RFS style (v8). Linear HAC-76.
+    owner: {
+      name: "พันธุ์ทิพา สุขสิริสรณ์ (พา)",
+      nameEn: "Panthipa Suksirisorn (Pa)",
+      detailTh: "นักวิจัยพฤติกรรมมนุษย์เชิงระบบ (Human Systems Researcher), Psyche Integration",
+      photo: `${OWNER_CDN}/aether/panthipa-photo-square.7a2724f6.jpg`,
+      clip: {
+        src: `${OWNER_CDN}/aether/panthipa-rfs-v8-720p.6e4e267b.mp4`,
+        poster: `${OWNER_CDN}/aether/panthipa-cover.86793291.jpg`,
+        durationSec: 53,
+      },
+    },
     ctaTh: "ผู้ประกาศข่าวที่ไม่เคยพูดประโยคนั้น",
     problemTh:
       "ภัยบางอย่างไม่มีควันและไม่มีกลิ่น: แอปที่ออกแบบให้เลื่อนไม่หยุด คลิป AI และข่าวปลอมในกลุ่มไลน์ครอบครัว ดีปเฟกที่ใช้หลอกเอาเงิน และไฟฟ้ามหาศาลที่ AI ใช้ เรามองไม่เห็นมัน จนมันทำร้ายเราไปแล้ว",

@@ -1,4 +1,6 @@
+import type { CSSProperties, ReactNode } from "react";
 import { EL } from "./brand";
+import { bucketCells } from "./pixel-dissolve";
 
 /**
  * Elemental pixel art, shared by the posters and the pages: the corrupted
@@ -71,17 +73,58 @@ export const TITLE_GLYPHS: Record<number, GlyphElement> = { 2: "water", 3: "eart
  * One letter that the pixels have taken over. The real letter stays in the
  * line, see-through, so spacing and the baseline don't move, and the glyph
  * sits on it. data-glyph lets the GIF script switch each one on and off.
+ *
+ * Two options for the page's animated title (GlyphTitle), both off by default
+ * so the posters render exactly as before:
+ * - buckets groups the cells into <g data-b={k}> frames (bucketCells), so CSS
+ *   can pixel the glyph in a frame at a time.
+ * - control="css" leaves the inline colour and visibility off, so a CSS module
+ *   drives them, and reads the lift from --glyph-lift (default 0.215em).
  */
-export function GlyphLetter({ ch, el, on, relative = false }: { ch: string; el: GlyphElement; on: boolean; relative?: boolean }) {
+export function GlyphLetter({
+  ch,
+  el,
+  on,
+  relative = false,
+  buckets,
+  control = "inline",
+  className,
+  style,
+}: {
+  ch: string;
+  el: GlyphElement;
+  on: boolean;
+  relative?: boolean;
+  buckets?: number;
+  control?: "inline" | "css";
+  className?: string;
+  style?: CSSProperties;
+}) {
   const g = GLYPHS[el];
   const cell = g.cell ?? 6;
   const w = g.rows[0].length;
   const h = g.rows.length;
+  const css = control === "css";
   // The cells were drawn for the poster's 124px title. relative sizes them in em, so the glyph fits any font size.
   const unit = (px: number) => (relative ? `${px / GLYPH_DRAWN_AT}em` : `${px}px`);
+  const cells = g.rows.flatMap((row, y) => Array.from(row).flatMap((c, x) => (g.fill[c] ? [{ x, y, fill: g.fill[c] }] : [])));
+  const rect = ({ x, y, fill }: (typeof cells)[number]) => <rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} fill={fill} />;
+  let pixels: ReactNode;
+  if (buckets) {
+    const bucketOf = bucketCells(cells.length, el, buckets);
+    pixels = Array.from({ length: buckets }, (_, k) => (
+      <g key={k} data-b={k}>
+        {cells.filter((_, i) => bucketOf[i] === k).map(rect)}
+      </g>
+    ));
+  } else {
+    pixels = cells.map(rect);
+  }
   return (
-    <span data-glyph={el} data-on={on ? "1" : "0"} style={{ position: "relative", display: "inline-block" }}>
-      <span data-glyph-letter style={{ color: on ? "transparent" : undefined }}>{ch}</span>
+    <span data-glyph={el} data-on={on ? "1" : "0"} className={className} style={{ position: "relative", display: "inline-block", ...style }}>
+      <span data-glyph-letter style={css ? undefined : { color: on ? "transparent" : undefined }}>
+        {ch}
+      </span>
       <svg
         data-glyph-pixels
         width={relative ? undefined : w * cell}
@@ -94,12 +137,12 @@ export function GlyphLetter({ ch, el, on, relative = false }: { ch: string; el: 
           left: "50%",
           width: relative ? unit(w * cell) : undefined,
           height: relative ? unit(h * cell) : undefined,
-          bottom: `calc(0.215em + ${unit((g.up ?? 0) * cell)})`,
+          bottom: css ? `calc(var(--glyph-lift, 0.215em) + ${unit((g.up ?? 0) * cell)})` : `calc(0.215em + ${unit((g.up ?? 0) * cell)})`,
           transform: "translateX(-50%)",
-          visibility: on ? "visible" : "hidden",
+          visibility: css ? undefined : on ? "visible" : "hidden",
         }}
       >
-        {g.rows.flatMap((row, y) => Array.from(row).map((c, x) => (g.fill[c] ? <rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} fill={g.fill[c]} /> : null)))}
+        {pixels}
       </svg>
     </span>
   );

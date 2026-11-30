@@ -1,4 +1,4 @@
-import { ownerEmailIndexKey, readOwnerToken, signOwnerToken } from "../owner-session";
+import { ownerEmailIndexKey, readOwnerToken, readRegisterToken, signOwnerToken, signRegisterToken } from "../owner-session";
 
 const KEY = "test-secret";
 const who = { org: "breathe-bkk", element: "air" as const };
@@ -31,5 +31,25 @@ describe("owner login tokens", () => {
     expect(key).toMatch(/^elemental-owners\/_emails\/[0-9a-f]{32}\.json$/);
     expect(key).not.toContain("example");
     expect(ownerEmailIndexKey("owner@example.org", "another-key")).not.toBe(key);
+  });
+});
+
+describe("registration tokens", () => {
+  const id = "0123456789abcdef0123456789abcdef";
+  const now = 1_700_000_000_000;
+
+  it("round-trips the pending id until it expires", () => {
+    const token = signRegisterToken(id, now + 1000, "k");
+    expect(readRegisterToken(token, now, "k")).toBe(id);
+    expect(readRegisterToken(token, now + 1000, "k")).toBeNull();
+  });
+
+  it("refuses a wrong key, a tampered id and a login token", () => {
+    const token = signRegisterToken(id, now + 1000, "k");
+    expect(readRegisterToken(token, now, "other")).toBeNull();
+    expect(readRegisterToken(token.replace(/^0/, "1"), now, "k")).toBeNull();
+    const login = signOwnerToken("login", { org: "zz-test", element: null }, now + 1000, "k");
+    expect(readRegisterToken(login, now, "k")).toBeNull();
+    expect(() => signRegisterToken("../x", now, "k")).toThrow();
   });
 });

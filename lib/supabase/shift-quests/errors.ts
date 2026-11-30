@@ -88,6 +88,8 @@ const ERRORS: Record<string, string> = {
   piece_maxed: "ชิ้นนี้เต็มระดับแล้ว ลองเลือกชิ้นอื่น",
   plot_full: "ทั้ง 6 จุดบนแปลงมีของแล้ว ยังต่อเติมของที่มีให้ใหญ่ขึ้นได้",
   nothing_to_undo: "ไม่มีชิ้นให้เก็บคืน เก็บคืนได้เฉพาะชิ้นล่าสุดที่คุณวางวันนี้",
+  // The peer update round (20261130140000). Same words as bot/src/quests/copy.ts ERRORS. DRAFT.
+  round_closed: "วงนี้ปิดจองแล้ว ดูรอบที่ยังเปิดอยู่บนเกาะได้เลย",
 
   // Squads (off in Season 1)
   not_squad_member: "คุณไม่ได้อยู่ในสควอดนี้",

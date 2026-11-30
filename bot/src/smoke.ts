@@ -72,6 +72,14 @@ async function main(): Promise<string> {
   const seeds = await step("render tree seeds", () => seedPreviewPng());
   if (!PNG_SIGNATURE.every((byte, k) => seeds[k] === byte)) throw new Error(`render tree seeds: unexpected output (${seeds.length} bytes)`);
 
+  // P'Seed's portrait and avatar come from lib/shift-island/seed-art.ts: it must be in the image.
+  const { hostPortraitPng, hostAvatarPng } = await step("load host pictures", () => import("./quests/island/host"));
+  const host = await step("render host portrait", () => hostPortraitPng());
+  const avatar = await step("render host avatar", () => hostAvatarPng());
+  if (![host, avatar].every((png) => PNG_SIGNATURE.every((byte, k) => png[k] === byte))) {
+    throw new Error(`render host pictures: unexpected output (${host.length} and ${avatar.length} bytes)`);
+  }
+
   let modules = "unchecked";
   let health = "unchecked";
   if (process.argv.includes("--env")) {
@@ -89,7 +97,7 @@ async function main(): Promise<string> {
   }
 
   const revision = existsSync("REVISION") ? readFileSync("REVISION", "utf8").trim() : "local";
-  return `smoke ok rev=${revision} modules=${modules} island=${island.width}x${island.height} png=${island.png.length}B gif=${moving.gif.length}B tree=${seeds.length}B health=${health}`;
+  return `smoke ok rev=${revision} modules=${modules} island=${island.width}x${island.height} png=${island.png.length}B gif=${moving.gif.length}B tree=${seeds.length}B host=${host.length}B health=${health}`;
 }
 
 main().then(

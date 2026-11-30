@@ -50,7 +50,7 @@ describe("journeySteps", () => {
     } else {
       expect(byIcon.talk.helpTh).toBe("มีเวิร์กช็อปสอนสัมภาษณ์");
       expect(byIcon.build.helpTh).toBe("มีเวิร์กช็อปพาทำ");
-      expect(byIcon.submit.helpTh).toBe("มีเวิร์กช็อปการนำเสนอ");
+      expect(byIcon.submit.helpTh).toBe("มีเวิร์กช็อปการนำเสนอ โดย DooDee Future");
     }
   });
 

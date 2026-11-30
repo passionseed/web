@@ -29,7 +29,7 @@
   font-size: 14px;
   font-weight: 600;
   line-height: 1.2;
-  color: var(--isl-cream);
+  color: var(--text-hi);
   white-space: nowrap;
 }
 
@@ -43,13 +43,13 @@
 
 .pill:focus-visible .face,
 .off:focus-visible {
-  outline: 2px solid var(--isl-cream);
+  outline: 2px solid var(--cz-lamp);
   outline-offset: -4px;
 }
 
 @media (hover: hover) {
   .pill:hover .face {
-    background: rgba(40, 32, 38, 0.86);
+    background: var(--cz-wood-dk);
   }
 }
 

@@ -49,7 +49,7 @@ describe("StuckSheet", () => {
     await waitFor(() =>
       expect(mockedAsk).toHaveBeenCalledWith({ summary: "deploy ไม่ขึ้น ลองล้าง cache แล้ว", visibility: "mentors", instanceId }),
     );
-    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("ส่งแล้ว ทีมพี่เลี้ยงจะตอบกลับในกล่องข้อความของบอท"));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("ส่งแล้ว พี่บิ๊กหรือพี่เปาจะตอบกลับในกล่องข้อความของบอท"));
     expect(onClose).toHaveBeenCalled();
   });
 

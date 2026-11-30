@@ -6,9 +6,9 @@ import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 import { checkRateLimit } from "@/lib/expert-interview/rate-limiter";
 
 import { linkBase } from "./registration-email";
-import { LOGIN_TTL_MS } from "./owner-session";
+import { LOGIN_TTL_MS, REGISTER_TTL_MS } from "./owner-session";
 
-/** Login emails one address can get in an hour. */
+/** Login and registration emails one address can get in an hour, together. */
 const EMAILS_PER_HOUR = 5;
 
 const escape = (s: string) =>
@@ -29,8 +29,34 @@ export function ownerLoginEmailContent(token: string) {
   };
 }
 
+export const ownerRegisterUrl = (token: string) =>
+  `${linkBase()}/hackathon/elemental/owner/register?t=${encodeURIComponent(token)}`;
+
+/** The email that finishes a registration on the owner page. Opening the link checks the address is theirs. */
+export function ownerRegisterEmailContent(token: string) {
+  const url = ownerRegisterUrl(token);
+  const hours = Math.round(REGISTER_TTL_MS / 3_600_000);
+  const subject = `ยืนยันอีเมลเพื่อลงทะเบียน ${ELEMENTAL.edition} Hackathon`;
+  const lead = `กดลิงก์นี้เพื่อยืนยันอีเมลและเข้าหน้าเจ้าของโจทย์ของคุณ ลิงก์ใช้ได้ ${hours} ชั่วโมง`;
+  const outro = "ถ้าไม่ได้ลงทะเบียน ไม่ต้องทำอะไร เราจะไม่บันทึกข้อมูลนี้";
+  return {
+    subject,
+    text: [lead, url, outro].join("\n\n"),
+    html: `<p>${lead}</p><p><a href="${escape(url)}">${escape(url)}</a></p><p>${outro}</p>`,
+  };
+}
+
 /** Best effort: a failed or rate-limited email only logs. */
 export async function sendOwnerLoginEmail(to: string, token: string): Promise<void> {
+  await sendOwnerEmail(to, ownerLoginEmailContent(token));
+}
+
+/** Best effort, like the login email, and under the same hourly limit per address. */
+export async function sendOwnerRegisterEmail(to: string, token: string): Promise<void> {
+  await sendOwnerEmail(to, ownerRegisterEmailContent(token));
+}
+
+async function sendOwnerEmail(to: string, content: { subject: string; text: string; html: string }): Promise<void> {
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) return;
   const from = process.env.RESEND_FROM_EMAIL || "hi@noreply.passionseed.org";
@@ -45,7 +71,7 @@ export async function sendOwnerLoginEmail(to: string, token: string): Promise<vo
       from: `PassionSeed <${from}>`,
       to: [to],
       replyTo: "hi@passionseed.org",
-      ...ownerLoginEmailContent(token),
+      ...content,
     });
     if (error) console.error("[elemental owner login] email failed", error.message);
   } catch (error) {

@@ -7,7 +7,7 @@ import { EL } from "@/components/hackathon/poster/elemental/brand";
 import { FIELD, FIELD_CLASS } from "./OwnerConfirm";
 
 /** Email in, login link out. Says the same thing whether or not the email belongs to an owner. */
-export function OwnerLogin({ expired }: { expired: boolean }) {
+export function OwnerLogin({ expired, onRegister }: { expired: boolean; onRegister?: () => void }) {
   const [email, setEmail] = useState("");
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -43,7 +43,7 @@ export function OwnerLogin({ expired }: { expired: boolean }) {
       {sentTo ? (
         <div className="px-4 py-3" style={{ border: `1px solid ${EL.toxicCyan}` }} role="status">
           <p className="text-[18px]" style={{ color: EL.toxicCyan, fontWeight: 400 }}>
-            ถ้า {sentTo} เป็นอีเมลที่ใส่ไว้ตอนยืนยัน เราส่งลิงก์เข้าระบบไปแล้ว
+            ถ้า {sentTo} เป็นอีเมลที่ลงทะเบียนไว้ เราส่งลิงก์เข้าระบบไปแล้ว
           </p>
           <p className="mt-1 text-[16px]" style={{ fontWeight: 300, color: EL.creamSoft }}>
             เช็กกล่องจดหมาย รวมถึงโฟลเดอร์ Junk หรือ Spam ลิงก์ใช้ได้ 30 นาที
@@ -56,7 +56,7 @@ export function OwnerLogin({ expired }: { expired: boolean }) {
         <form onSubmit={send}>
           <label className="block">
             <span className="text-[18px]" style={{ fontWeight: 400 }}>อีเมล</span>{" "}
-            <span className="text-[15px]" style={{ fontWeight: 300, color: EL.creamSoft }}>อีเมลที่ใส่ไว้ตอนยืนยันเป็นเจ้าของโจทย์</span>
+            <span className="text-[15px]" style={{ fontWeight: 300, color: EL.creamSoft }}>อีเมลที่ใช้ลงทะเบียนหรือยืนยันเป็นเจ้าของโจทย์</span>
             <input
               type="email"
               required
@@ -85,9 +85,14 @@ export function OwnerLogin({ expired }: { expired: boolean }) {
           </button>
         </form>
       )}
-      <p className="mt-6 text-[16px] leading-[1.6]" style={{ fontWeight: 300, color: EL.creamSoft }}>
-        ยังไม่เคยยืนยัน เปิดลิงก์ชุดเจ้าของโจทย์ที่ทีมงานส่งให้ แล้วใส่อีเมลในข้อ 05 ก่อน
-      </p>
+      {onRegister && (
+        <p className="mt-6 text-[16px] leading-[1.6]" style={{ fontWeight: 300, color: EL.creamSoft }}>
+          ยังไม่เคยลงทะเบียน{" "}
+          <button type="button" onClick={onRegister} className="min-h-[44px] underline underline-offset-4" style={{ color: EL.cream, fontWeight: 400 }}>
+            ลงทะเบียนที่นี่
+          </button>
+        </p>
+      )}
     </div>
   );
 }

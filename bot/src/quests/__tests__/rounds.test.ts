@@ -56,8 +56,10 @@ describe("roundAt, long", () => {
 });
 
 describe("roundView", () => {
-  it("focus in a SHIFT cohort week: never 'nobody counts your time' (shift-voice records voice time for that round's students)", () => {
-    expect(viewText(renderView(roundView(roundAt(TEN)), { ephemeral: false }))).toContain("ไม่มีใครนับเวลาของคุณ");
+  it("focus says time together counts (20261130150000); in a SHIFT cohort week it says nothing about time", () => {
+    const focus = viewText(renderView(roundView(roundAt(TEN)), { ephemeral: false }));
+    expect(focus).toContain("นั่งกับเพื่อนครบ 15 นาทีนับเป็นวันที่ลงมือ");
+    expect(focus).not.toContain("ไม่มีใครนับเวลาของคุณ");
     const cohort = viewText(renderView(roundView(roundAt(TEN), null, { cohortWeek: true }), { ephemeral: false }));
     expect(cohort).not.toContain("นับเวลา");
     expect(cohort).toContain("ทุกอย่างที่เขียนเห็นแค่คุณ");

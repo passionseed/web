@@ -4,7 +4,7 @@
  */
 import { cleanFunnelEvent, FUNNEL_EVENT_TYPE } from "@/lib/hackathon/elemental/funnel";
 
-import { trackElemental } from "../track";
+import { trackCtaClick, trackElemental } from "../track";
 
 // The quiz went live on 24 Nov with no plays counted. This checks the browser
 // side on the production host: starting the quiz sends one well-formed event.
@@ -40,5 +40,19 @@ describe("trackElemental on passionseed.org", () => {
     trackElemental({ step: "invite_shared", detail: "paid:line" }, { once: false });
     trackElemental({ step: "invite_shared", detail: "paid:line" }, { once: false });
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("sends every sign-up button tap with the page's tracked source", () => {
+    fetchMock.mockClear();
+    trackCtaClick("hero");
+    trackCtaClick("hero");
+    trackCtaClick("sheet_water");
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    const bodies = fetchMock.mock.calls.map((call) => JSON.parse(String((call as unknown as [string, RequestInit])[1].body)));
+    expect(cleanFunnelEvent(bodies[2].event_data, "passionseed.org")).toMatchObject({
+      step: "cta_click",
+      detail: "sheet_water",
+      source: "landing",
+    });
   });
 });

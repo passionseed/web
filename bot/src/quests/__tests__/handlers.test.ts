@@ -7,7 +7,7 @@ import path from "node:path";
 import { SPRITES } from "../../../assets/island/sprites";
 import { ACTION_HANDLERS, COMMAND_HANDLERS, REQUIRED_SCHEMA, checkQuestSchema } from "..";
 import { QuestDbError, QuestError, type QuestApi, type Session } from "../api";
-import { questCommands } from "../commands";
+import { HIDDEN_COMMANDS, questCommands } from "../commands";
 import type { Ctx } from "../context";
 import { STATE, T, errorText, renderInbox } from "../copy";
 import { renderIslandReport } from "../handlers/admin";
@@ -154,7 +154,7 @@ describe("/island", () => {
       ["sq|is_tap", "sq|is_ms", "sq|is_board", "sq|is_work", "sq|is_reflect"],
       ["sq|is_stuck", "sq|is_rest|on", "sq|is_name|p|on", "sq|inbox"],
     ]);
-    expect(card.accent_color).toBe(0x3ba55c);
+    expect(card.accent_color).toBe(0x50976b);
   });
 
   it("draws private roots for a quiet own tree, retaining outsider roots elsewhere", async () => {
@@ -182,7 +182,8 @@ describe("/island", () => {
     expect(ids).not.toContain("sq|browse");
     const { i, sent } = interaction("button");
     await ACTION_HANDLERS.get("is_how")!(i, c, []);
-    expect(bodyText(sent[0])).toBe(`### ${I.btnHow}\n${I.how}\n\n${I.howRounds}\n\n${I.howSeason}\n${I.howFine.split("\n").map((l) => `-# ${l}`).join("\n")}`);
+    // I.how sits in a section beside P'Seed's portrait, so the next block starts its own text display.
+    expect(bodyText(sent[0])).toBe(`### ${I.btnHow}\n${I.how}\n${I.howRounds}\n\n${I.howSeason}\n${I.howFine.split("\n").map((l) => `-# ${l}`).join("\n")}`);
   });
 
   it("asks for proof once, with the evidence criteria on the form", () => {
@@ -441,8 +442,8 @@ describe("startup schema check", () => {
 
 describe("coins", () => {
   it("names recognitions and season unlocks, never a raw key", () => {
-    expect(ledgerReason("recognition", "recognition", null)).toBe("คำชมจากทีมพี่เลี้ยง");
-    expect(ledgerReason("recognition", "recognition", null, "บทเรียนดีที่สุด")).toBe("คำชมจากทีมพี่เลี้ยง: บทเรียนดีที่สุด");
+    expect(ledgerReason("recognition", "recognition", null)).toBe("คำชมจากพี่บิ๊กหรือพี่เปา");
+    expect(ledgerReason("recognition", "recognition", null, "บทเรียนดีที่สุด")).toBe("คำชมจากพี่บิ๊กหรือพี่เปา: บทเรียนดีที่สุด");
     expect(ledgerReason("award", "season_unlock", null)).toBe("ปลดล็อกของซีซัน");
     expect(ledgerReason("award", "quest", "แอป")).toBe("ได้จากเควสต์: แอป");
     expect(ledgerReason("mystery_kind", "mystery_kind", null)).not.toContain("mystery");
@@ -492,7 +493,9 @@ describe("copy points only at registered commands", () => {
   }
 
   it("names no command Discord does not have", () => {
-    const registered = new Set(questCommands().map((c) => c.name));
+    // /coins and /rewards are built but hidden (HIDDEN_COMMANDS): only the coin and shop flows name them, and those
+    // show only while staff turn coins and redemption on.
+    const registered = new Set([...questCommands().map((c) => c.name), ...HIDDEN_COMMANDS]);
     const files = [
       path.join(QUEST_SRC, "copy.ts"),
       path.join(QUEST_SRC, "island", "copy.ts"),
@@ -519,8 +522,8 @@ describe("copy points only at registered commands", () => {
 
   it("shows the recognition's reason to the student", () => {
     const text = renderInbox("recognized", { category: "บทเรียนดีที่สุด", amount: 0, reason: "เปลี่ยนการทดสอบที่ล้มเป็นก้าวต่อไปที่ชัด" });
-    expect(text).toBe("🌟 ทีมพี่เลี้ยงชื่นชมงานของคุณ (บทเรียนดีที่สุด): เปลี่ยนการทดสอบที่ล้มเป็นก้าวต่อไปที่ชัด");
-    expect(renderInbox("recognized", { amount: 10 })).toBe("🌟 ทีมพี่เลี้ยงชื่นชมงานของคุณ พร้อม 10 Passioncoin");
+    expect(text).toBe("🌟 พี่บิ๊กหรือพี่เปาชื่นชมงานของคุณ (บทเรียนดีที่สุด): เปลี่ยนการทดสอบที่ล้มเป็นก้าวต่อไปที่ชัด");
+    expect(renderInbox("recognized", { amount: 10 })).toBe("🌟 พี่บิ๊กหรือพี่เปาชื่นชมงานของคุณ พร้อม 10 Passioncoin");
   });
 
   it("never tells a student an adult will collect an address privately", () => {

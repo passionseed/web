@@ -446,13 +446,15 @@ describe("the call's Thai copy", () => {
     expect(all).not.toMatch(/เหรียญ|coin/i);
   });
 
-  it("never counts anyone's minutes: the only minutes are the round lengths", () => {
+  it("never counts anyone's minutes: the only minutes are the round lengths and time together's 15", () => {
     const minutes = all.match(/\d+ นาที/g) ?? [];
-    expect(new Set(minutes)).toEqual(new Set([`${FOCUS_MINUTES} นาที`, `${REST_MINUTES} นาที`]));
+    expect(new Set(minutes)).toEqual(new Set([`${FOCUS_MINUTES} นาที`, `${REST_MINUTES} นาที`, "15 นาที"]));
   });
 
-  it("says a look never grows the tree, and nobody counts your time", () => {
-    expect(CALL.fine).toContain("ไม่มีใครนับเวลาของคุณ");
+  it("says a look never grows the tree, and that 15 minutes together count (20261130150000)", () => {
+    expect(CALL.fine).not.toContain("ไม่มีใครนับเวลาของคุณ");
+    expect(CALL.fine).toContain("นั่งกับเพื่อนครบ 15 นาทีนับเป็นวันที่ลงมือ");
+    expect(CALL.fine).toContain("พี่บิ๊กหรือพี่เปา");
     expect(CALL.fine).toContain("ลุคไม่ทำให้ต้นไม้โต");
     expect(REVEAL.fine).toContain("ลุคไม่ทำให้ต้นไม้โต");
   });
@@ -531,7 +533,9 @@ describe("the call's Thai copy", () => {
   it("records the three-model review, and every button fits Discord", () => {
     const file = readFileSync(join(__dirname, "..", "callCopy.ts"), "utf8");
     expect(file).toContain("Thai reviewed by three models, 2026-11-18");
-    expect(file).not.toContain("DRAFT");
+    // One line changed after the review: the fine print (time together counts, 2026-11-30), marked DRAFT.
+    expect(file.match(/DRAFT/g) ?? []).toHaveLength(1);
+    expect(file).toContain("DRAFT (2026-11-30, 20261130150000)");
     expect(CALL.btnCheck.length).toBeLessThanOrEqual(80);
   });
 });
