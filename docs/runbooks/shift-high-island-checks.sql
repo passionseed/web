@@ -52,7 +52,9 @@ WITH fns0 AS (
       -- 20261130140000_shift_quest_update_round: the island's round state, booking and cancelling.
       OR p.proname IN ('shift_quest_update_round', 'shift_quest_update_book', 'shift_quest_update_cancel')
       -- 20261130150000_shift_quest_voice_together: the island's read of time together.
-      OR p.proname = 'shift_quest_together' AS web_only
+      OR p.proname = 'shift_quest_together'
+      -- 20261130160000_shift_quest_encounter: the island's read of P'Seed's encounter.
+      OR p.proname = 'shift_quest_encounters' AS web_only
   FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
   WHERE n.nspname = 'public' AND p.proname LIKE 'shift\_quest\_%'
 ), fns AS (
@@ -220,7 +222,10 @@ web_allow(sig) AS (VALUES
   ('shift_quest_update_book(text,date)'),
   ('shift_quest_update_cancel(text,date)'),
   -- 20261130150000_shift_quest_voice_together.
-  ('shift_quest_together(text)')
+  ('shift_quest_together(text)'),
+  -- 20261130160000_shift_quest_encounter.
+  ('shift_quest_encounter_open(text)'),
+  ('shift_quest_encounters(text)')
 )
 -- The schema: 24 is every migration on this branch (the bot's DMs on by
 -- default, 20261126100000). run-local.sh runs this file on its

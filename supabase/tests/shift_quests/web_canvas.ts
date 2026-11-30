@@ -193,6 +193,9 @@ const WEB_ALLOWLIST = [
   "shift_quest_update_cancel(text,date)",
   // 20261130150000_shift_quest_voice_together.
   "shift_quest_together(text)",
+  // 20261130160000_shift_quest_encounter.
+  "shift_quest_encounter_open(text)",
+  "shift_quest_encounters(text)",
 ];
 
 let failures = 0;
