@@ -14,6 +14,7 @@ import { MOTION_SPRITES } from "@/bot/assets/island/motion-sprites";
 import { PALETTE, SPRITES } from "@/bot/assets/island/sprites";
 
 import { styleKey } from "@/bot/src/quests/island/tree";
+import { SEED_LIT_KEYS, SEED_MAP_ART } from "@/lib/shift-island/seed-art";
 import { mapTreeColor, type TreeStyle } from "@/lib/shift-island/tree-style";
 
 import { crowdSprites } from "./crowdSprites";
@@ -68,6 +69,8 @@ const LIT_KEYS: Readonly<Record<string, string>> = {
   // The merchant ship's lantern, portholes and the coin painted on its stern.
   merchant_ship_0: "y",
   merchant_ship_1: "y",
+  // The seed, the peer round's host: its flame burns at night like the campfire's; its eyes dim with the hour.
+  ...Object.fromEntries(Object.keys(SEED_MAP_ART).map((name) => [name, SEED_LIT_KEYS])),
 };
 
 /** The palette keys a sprite keeps untinted in every light (its lanterns, lamps and lit glyphs); "" for none. */
