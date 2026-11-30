@@ -156,7 +156,9 @@ async function main(): Promise<void> {
     // 20261130110000_shift_quest_plot_builds: the plot's pieces.
     ["shift_quest_builds", "shift_quest_build_place", "shift_quest_build_undo"].includes(f.proname) ||
     // 20261130120000_shift_quest_social: the mentor-seen mark and the island's social read.
-    ["shift_quest_review_seen", "shift_quest_social"].includes(f.proname);
+    ["shift_quest_review_seen", "shift_quest_social"].includes(f.proname) ||
+    // 20261130140000_shift_quest_update_round: the island's round state, booking and cancelling.
+    ["shift_quest_update_round", "shift_quest_update_book", "shift_quest_update_cancel"].includes(f.proname);
   const missing = fns.filter((f) => !internal(f) && !webOnly(f) && !f.bot).map((f) => f.sig);
   check(missing.length === 0, "the bot can execute every shift_quest entry point but the website-only ones", missing);
   const leaked = fns.filter((f) => internal(f) && f.bot).map((f) => f.sig);
