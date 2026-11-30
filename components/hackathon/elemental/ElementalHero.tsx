@@ -9,6 +9,7 @@ import { ELEMENTAL, prizeTotal, thaiDateLine } from "@/components/hackathon/post
 import { formatThaiDate } from "@/lib/content/shift-cohort";
 
 import { EditorialLink } from "./EditorialLink";
+import { GlyphTitle } from "./GlyphTitle";
 import { KEY_VISUAL_MEDIA } from "./media";
 import { useSectionScroll } from "./use-section-scroll";
 
@@ -102,8 +103,9 @@ export function ElementalHero({ joinHref, open }: { joinHref: string; open: bool
         >
           {/* Sized by height too, so on short screens the title stays above the smoke. */}
           <h1 style={{ fontFamily: EL_FONT.display, color: EL.ink, lineHeight: 0.92 }}>
-            <span className="block tracking-tight" style={{ fontSize: "clamp(4rem, min(13vw, 15svh), 9.5rem)", fontWeight: 200 }}>
-              {ELEMENTAL.edition}
+            <span className="block" style={{ fontSize: "clamp(4rem, min(13vw, 15svh), 9.5rem)", fontWeight: 200, letterSpacing: "-0.01em" }}>
+              {/* The poster's title: m, e, l and a turn into their element's pixel glyph. GlyphTitle's lift is measured for line-height 0.92. */}
+              <GlyphTitle />
             </span>
             <span
               className="block italic tracking-tight"
