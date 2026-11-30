@@ -77,16 +77,16 @@ export async function setHackathonTeamElement(
 }
 
 /**
- * A hackathon team's element, or null when it has none. Also null when the
- * column does not exist yet (migration not applied), so the pay page keeps
- * working either way.
+ * A hackathon team's element (null: none picked yet). available is false when
+ * it cannot be read, e.g. before the migration is applied, so the pay page
+ * hides the picker instead of offering one that would fail.
  */
-export async function getHackathonTeamElement(teamId: string): Promise<string | null> {
+export async function getHackathonTeamElement(teamId: string): Promise<{ available: boolean; element: string | null }> {
   const { data, error } = await createAdminClient()
     .from("hackathon_event_teams")
     .select("element")
     .eq("id", teamId)
     .maybeSingle();
-  if (error) return null;
-  return (data as { element?: string | null } | null)?.element ?? null;
+  if (error) return { available: false, element: null };
+  return { available: true, element: (data as { element?: string | null } | null)?.element ?? null };
 }

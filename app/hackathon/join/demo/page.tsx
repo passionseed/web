@@ -33,6 +33,7 @@ const STATES: RegistrationStatus[] = ["pending", "review", "paid", "cancelled"];
  * &join=full, &join=missing and &join=same show it when that team is full, not found, or already theirs.
  * &for=parent shows an unpaid page as a parent opens it from the student's link.
  * &elsewhere=1 shows an unpaid page whose email already paid on another sign-up (the QR waits behind a question).
+ * On a paid page in a team, the team's element picker shows; &element=fire (any element key) shows it already picked.
  */
 export default async function PayDemoPage({ searchParams }: { searchParams: SearchParams }) {
   if (process.env.NODE_ENV !== "development" && process.env.VERCEL_ENV !== "preview") notFound();
@@ -84,6 +85,7 @@ export default async function PayDemoPage({ searchParams }: { searchParams: Sear
         links={{ line: "https://line.me/ti/g/demo", discord: "https://discord.gg/demo" }}
         teamUpUrl={state === "pending" && needsTeammates({ memberCount: 1, team }, ELEMENTAL.teamMin) ? "https://line.me/ti/g2/demo" : null}
         discordOutcome={parseElementalDiscordOutcome(first(params.discord))}
+        teamElement={{ element: ELEMENTAL.elements.find((e) => e.key === first(params.element))?.key ?? null }}
       />
     </div>
   );
