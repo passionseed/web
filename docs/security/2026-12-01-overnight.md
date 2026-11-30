@@ -15,7 +15,7 @@ kind of fix only.
 | Critical | 0 | 0 | 0 | 0 |
 | High | 3 | 1 | 0 | 2 |
 | Medium | 14 | 4 | 2 | 8 |
-| Low | 13 | 1 | 0 | 12 |
+| Low | 13 | 2 | 0 | 11 |
 
 ## Findings
 
@@ -54,7 +54,7 @@ kind of fix only.
 | L2 | Badges: awarding should be decided on the server (cosmetic). | Open. Fix together with M7. |
 | L3 | Feedback forms: narrow column access for the public form read. | Open. |
 | L4 | Storage: remove write policies from an unused bucket. | Open. |
-| L5 | File uploads: extension allow-list and a size check before reading the body. | Open. |
+| L5 | File uploads: streamed upload read the whole body before checking its size; extension check is a blocklist. | Size check fixed in #488; extension allow-list open. |
 | L6 | Database functions: 134 without a fixed `search_path`. All 33 functions callable without signing in were reviewed; none writes or exposes personal data. | Open, hygiene. |
 | L7 | Auth: captcha and a shorter email code expiry. | Open, needs Big (dashboard). |
 | L8 | Cron routes: constant-time secret compare. | Accepted. |
@@ -74,7 +74,7 @@ kind of fix only.
 ## Merge order
 
 1. #483 dependencies (before Squad B's #476; both touch `pnpm-lock.yaml`).
-2. #478, #481, #482, #485 in any order. #487 after 3 Dec (or after its click test).
+2. #478, #481, #482, #485, #488 in any order. #487 after 3 Dec (or after its click test).
 3. #480 code, deploy, then `supabase db push` for its migration.
 4. #479, then `supabase db push`.
 
