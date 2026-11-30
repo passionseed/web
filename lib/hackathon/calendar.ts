@@ -229,7 +229,7 @@ export async function sendMentorBookingCalendarInvite(
             ${booking.notes ? `<p style="margin: 8px 0 0; color: #333; font-size: 14px;"><strong>Notes:</strong> ${booking.notes}</p>` : ""}
           </div>
           <p style="color: #666; font-size: 14px;">
-            A calendar invite is attached. Please confirm the booking in your dashboard.
+            A calendar invite is attached. Please confirm the booking in your dashboard (Elemental problem owners: passionseed.org/hackathon/elemental/owner).
           </p>
           <div style="margin: 20px 0; padding: 12px; background: #f9fafb; border-radius: 4px;">
             <p style="margin: 0 0 8px; color: #333; font-size: 13px;"><strong>Can not add to calendar?</strong> Use these links:</p>
@@ -241,7 +241,7 @@ export async function sendMentorBookingCalendarInvite(
           </p>
         </div>
       `,
-      text: `Hi ${mentor.full_name},\n\n${studentName} has booked a mentor session with you.\n\nDate: ${dateStr}\nTime: ${timeStr} (${booking.duration_minutes} minutes)\n${booking.notes ? `Notes: ${booking.notes}\n` : ""}\nA calendar invite is attached. Please confirm the booking in your dashboard.\n\nCan not add to calendar?\nGoogle Calendar: ${links.google}\nOutlook: ${links.outlook}\n\nThe Next Decade Hackathon 2026`,
+      text: `Hi ${mentor.full_name},\n\n${studentName} has booked a mentor session with you.\n\nDate: ${dateStr}\nTime: ${timeStr} (${booking.duration_minutes} minutes)\n${booking.notes ? `Notes: ${booking.notes}\n` : ""}\nA calendar invite is attached. Please confirm the booking in your dashboard (Elemental problem owners: passionseed.org/hackathon/elemental/owner).\n\nCan not add to calendar?\nGoogle Calendar: ${links.google}\nOutlook: ${links.outlook}\n\nThe Next Decade Hackathon 2026`,
       attachments: [
         {
           filename,

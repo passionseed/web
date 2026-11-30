@@ -8,5 +8,11 @@ import { trirong } from "./fonts";
  * schedule rows come strictly from ../poster/elemental/facts.ts.
  */
 export function ElementalLanding({ joinHref, open, shareLive = false }: { joinHref: string; open: boolean; shareLive?: boolean }) {
-  return <ElementalExperience joinHref={joinHref} open={open} fontClassName={trirong.variable} shareLive={shareLive} />;
+  // Variant B of the landing A/B test (lib/hackathon/elemental/ab.ts). The marker lets a
+  // plain fetch of the page tell the variants apart; display: contents keeps it out of layout.
+  return (
+    <div data-elemental-variant="b" style={{ display: "contents" }}>
+      <ElementalExperience joinHref={joinHref} open={open} fontClassName={trirong.variable} shareLive={shareLive} />
+    </div>
+  );
 }

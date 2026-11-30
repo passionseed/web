@@ -1,16 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 
-import {
-  OWNER_SESSION_COOKIE,
-  SESSION_TTL_MS,
-  readOwnerToken,
-  signOwnerToken,
-} from "@/lib/hackathon/elemental/owner-session";
+import { readOwnerToken } from "@/lib/hackathon/elemental/owner-session";
+import { setOwnerSessionCookie } from "@/lib/hackathon/elemental/owner-session-cookie";
 
 /**
  * GET /hackathon/elemental/owner/login?t=<login token>
  * The link in the login email. A good token sets the session cookie; either
- * way it lands on the dashboard, which asks for the email again if the link
+ * way it lands on the owner page, which asks for the email again if the link
  * had expired.
  */
 export function GET(request: NextRequest) {
@@ -20,14 +16,5 @@ export function GET(request: NextRequest) {
     target.searchParams.set("expired", "1");
     return NextResponse.redirect(target, 303);
   }
-  const expiresAt = Date.now() + SESSION_TTL_MS;
-  const response = NextResponse.redirect(target, 303);
-  response.cookies.set(OWNER_SESSION_COOKIE, signOwnerToken("session", owner, expiresAt), {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/",
-    expires: new Date(expiresAt),
-  });
-  return response;
+  return setOwnerSessionCookie(NextResponse.redirect(target, 303), owner);
 }

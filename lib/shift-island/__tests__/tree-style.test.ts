@@ -50,7 +50,8 @@ describe("catalog", () => {
   });
 
   it("has the evening guests' 10 looks at the end: 2 per guest (staff nights' 2 last), colours only, never a default or a seed's", () => {
-    const guests = TREE_ITEMS.filter((i) => i.guest);
+    // The evening guests' (P'Seed's own looks, guest "pseed", come after them: tested in encounter.test.ts).
+    const guests = TREE_ITEMS.filter((i) => i.guest && i.guest !== "pseed");
     expect(guests.map((i) => i.id)).toEqual([
       "leaf:seaglass",
       "bark:driftwood",
@@ -64,7 +65,7 @@ describe("catalog", () => {
       "bloom:starlit",
     ]);
     // After the 22 common items, in the database's sort order (20261118150000).
-    expect(TREE_ITEMS.slice(22)).toEqual(guests);
+    expect(TREE_ITEMS.slice(22, 32)).toEqual(guests);
     for (const key of ["boat", "gull", "fireflies", "turtle", "mentor"]) expect(guests.filter((i) => i.guest === key)).toHaveLength(2);
     // A staff night's looks are only theirs: no rotation guest brings them.
     expect(guests.filter((i) => i.guest === "mentor").map((i) => i.id)).toEqual(["leaf:ember", "bloom:starlit"]);

@@ -13,6 +13,9 @@ import { linkedCanvasAvailable } from "./canvas";
 import { characterOf } from "./character";
 import { consentOf } from "./consent";
 import { adminOpensOf, dailyOf, recordIslandOpen } from "./daily";
+import { togetherOf } from "./together";
+import { encounterOf } from "./encounter";
+import { updateRoundOf } from "./updateRound";
 import { questApi } from "./db";
 import { deepfireOf } from "./deepfire";
 import { suggestUrlOf } from "./links";
@@ -179,7 +182,7 @@ async function canvasLinkOf(api: QuestApi, actor: string, userId: string): Promi
 export async function getIslandPage(viewer: ReadyViewer, options: { src?: OpenSource | null } = {}): Promise<IslandPageData> {
   const api = questApi();
   recordIslandOpen(api, viewer.actor, options.src ?? null);
-  const [islandRaw, mapRaw, suggestUrl, character, consent, news, roots, styles, visitors, deepfire, away, daily, builds, social] = await Promise.all([
+  const [islandRaw, mapRaw, suggestUrl, character, consent, news, roots, styles, visitors, deepfire, away, daily, builds, social, round, together, encounter] = await Promise.all([
     api.call<IslandView>("shift_quest_island", viewer.actor),
     api.call<IslandMapData>("shift_quest_island_map", viewer.actor),
     suggestUrlOf(api, viewer.actor),
@@ -203,6 +206,12 @@ export async function getIslandPage(viewer: ReadyViewer, options: { src?: OpenSo
     soft(readBuilds(api, viewer.actor)),
     // 20261130120000_shift_quest_social: falls back to null (nothing extra shows).
     soft(socialOf(api, viewer.actor)),
+    // 20261130140000_shift_quest_update_round: tonight's round and the viewer's seat. Null before it or on any failure.
+    soft(updateRoundOf(api, viewer.actor)),
+    // 20261130150000_shift_quest_voice_together: the team's time together in voice. Null before it or on any failure.
+    soft(togetherOf(api, viewer.actor)),
+    // 20261130160000_shift_quest_encounter: own waiting encounters and the team's chests. Null before it or on any failure.
+    soft(encounterOf(api, viewer.actor)),
   ]);
   const island = normalizeIsland(islandRaw);
   // The database checks the application role again. Fail closed if unavailable.
@@ -287,6 +296,9 @@ export async function getIslandPage(viewer: ReadyViewer, options: { src?: OpenSo
     daily,
     builds,
     social,
+    round,
+    together,
+    encounter,
   };
 }
 

@@ -180,6 +180,12 @@ describe("getIslandPage", () => {
       ["shift_quest_builds", [ACTOR]],
       // People on the island (20261130120000): read straight away too; unanswered here, so none.
       ["shift_quest_social", [ACTOR]],
+      // The update round (20261130140000): read straight away too; unanswered here, so none.
+      ["shift_quest_update_round", [ACTOR]],
+      // Time together (20261130150000): read straight away too; unanswered here, so none.
+      ["shift_quest_together", [ACTOR]],
+      // P'Seed's encounter (20261130160000): read straight away too; unanswered here, so none.
+      ["shift_quest_encounters", [ACTOR]],
       // Tree styles (schema 13): the same unanswered version read, retried by each optional reader.
       ["shift_quest_schema_version", []],
       // Photos (schema 14): asked once more; unanswered, so no photos.
@@ -198,6 +204,7 @@ describe("getIslandPage", () => {
     expect(page.deepfire).toBeNull();
     expect(page.away).toBeNull();
     expect(page.builds).toBeNull();
+    expect(page.round).toBeNull();
     expect(page.cohortWeek).toBe(false);
     expect(page.suggestUrl).toBe(SUGGEST_URL);
     expect(page.character).toEqual(CHARACTER);

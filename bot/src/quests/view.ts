@@ -31,15 +31,29 @@ export type Row = ActionRowBuilder<ButtonBuilder> | ActionRowBuilder<StringSelec
 /** One accent colour per kind of screen. Pick by what the card is about, not by mood. */
 export type Tone = "island" | "season" | "coins" | "staff" | "success" | "warn" | "error" | "neutral";
 
+/**
+ * The cozy island's palette (components/shift/island/island.module.css, the
+ * --isl-* and --cz-* colours, PR #459): leaf green, lamp gold, walnut and
+ * parchment instead of Discord's blues. Each is still distinct from the others
+ * on Discord's light and dark themes.
+ */
 export const TONE_COLORS: Record<Tone, number> = {
-  island: 0x3ba55c,
-  season: 0xe3b341,
-  coins: 0xf0a020,
-  staff: 0x5865f2,
-  success: 0x57f287,
-  warn: 0xfaa61a,
-  error: 0xed4245,
-  neutral: 0x99aab5,
+  /** --isl-leaf */
+  island: 0x50976b,
+  /** --cz-lamp: the festival's lanterns */
+  season: 0xf4c56a,
+  /** --cz-wood-hi: brass */
+  coins: 0xc89561,
+  /** --cz-wood: walnut */
+  staff: 0x79583f,
+  /** --isl-leaf-hi */
+  success: 0x78b880,
+  /** --focus: amber */
+  warn: 0xa0560a,
+  /** --isl-coral */
+  error: 0xde796c,
+  /** --cz-paper-edge */
+  neutral: 0xc4a878,
 };
 
 /**

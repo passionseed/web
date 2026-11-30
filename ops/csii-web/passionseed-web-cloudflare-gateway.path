@@ -1,0 +1,8 @@
+[Unit]
+Description=Watch the CSII staging deployment record
+
+[Path]
+PathChanged=%h/passionseed/web-deploy/staging.json
+
+[Install]
+WantedBy=default.target

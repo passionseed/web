@@ -232,6 +232,8 @@ const FEATURES: { key: string; label: string; setting: string; optional?: boolea
   // 20261121090000_shift_quest_away (schema 23): the island's DM consent strip and settings line, the return card, and
   // the come-back DM, all at once. Off by default. DRAFT for the Thai review.
   { key: "away", label: "ชวนกลับเกาะ (DM และการ์ดตอนกลับมา)", setting: "away_enabled", optional: true },
+  // 20261130140000_shift_quest_update_round: booking on the island and the bot's round. On by default. DRAFT.
+  { key: "update_round", label: "วงเล่าความคืบหน้า (จองบนเกาะ)", setting: "update_round_enabled", optional: true },
 ];
 
 /**

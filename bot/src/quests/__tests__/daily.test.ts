@@ -87,9 +87,29 @@ describe("the daily fact DM (20261130120000)", () => {
     expect(dailyLines({ lanterns: { lit: 1.5, target: 32 }, active: 3, team: 1.2 })).toEqual([DAILY_DM.active(3)]);
   });
 
+  it("states tonight's update round (20261130140000) only before its own time, and only a real time", () => {
+    const until = Date.UTC(2026, 11, 1, 12, 10) / 1000; // 19:10 Bangkok
+    const round = { at: "19:10", until };
+    const before = until * 1000 - 60_000;
+    expect(dailyLines({ active: 4, round, gift: true }, before)).toEqual([DAILY_DM.active(4), DAILY_DM.round("19:10"), DAILY_DM.gift]);
+    // A DM sent late (the claim takes it until 21:59): the line is left out.
+    expect(dailyLines({ active: 4, round }, until * 1000)).toEqual([DAILY_DM.active(4)]);
+    for (const bad of [{ at: "7pm", until }, { at: "19:10" }, { at: "<@1>", until }, { at: "03:00", until }, "19:10", null]) {
+      expect(dailyLines({ active: 4, round: bad }, before)).toEqual([DAILY_DM.active(4)]);
+    }
+  });
+
+  it("states the team's minutes together in voice the day before (20261130150000), only when there were some", () => {
+    expect(dailyLines({ active: 2, together: 40 })).toEqual([DAILY_DM.active(2), DAILY_DM.together(40)]);
+    for (const bad of [0, -5, 2.5, "40", 5000]) expect(dailyLines({ active: 2, together: bad })).toEqual([DAILY_DM.active(2)]);
+    // The one line that may say เมื่อวาน: a positive total, never who was not there.
+    expect(DAILY_DM.together(40)).not.toMatch(/[?？]|ยังไม่ได้|พลาด|หายไป/);
+  });
+
   it("asks nothing and carries no guilt, in any of its lines", () => {
     const words = [
       DAILY_DM.title, DAILY_DM.lanterns(1, 32), DAILY_DM.active(3), DAILY_DM.quiet, DAILY_DM.gift, DAILY_DM.team(2), DAILY_DM.why,
+      DAILY_DM.round("19:10"),
     ].join("\n");
     expect(words).not.toMatch(/[?？]/);
     for (const banned of BANNED) expect([banned, words.includes(banned)]).toEqual([banned, false]);

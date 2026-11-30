@@ -19,6 +19,9 @@ export const CONFIRM_TERMS = [
   "เปลี่ยนสิ่งที่เลือก ขอให้ลบคลิปหรือชื่อออก หรือถอนตัวได้ทุกเมื่อ แค่บอกทีมงาน",
 ] as const;
 
+/** The registration form's element choice for someone with no problem of their own: a plain mentor. */
+export const NO_PROBLEM = "none";
+
 export type OwnerRoles = {
   clip: boolean;
   judge: boolean;

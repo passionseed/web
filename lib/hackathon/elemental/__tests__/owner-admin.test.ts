@@ -1,0 +1,42 @@
+jest.mock("@/lib/backblaze", () => ({ b2: {} }));
+jest.mock("@/lib/hackathon/mentor-db", () => ({ getMentorSummaries: jest.fn() }));
+
+import { groupOwnerFolders } from "../owner-admin";
+
+const at = (iso: string) => new Date(iso);
+
+describe("groupOwnerFolders", () => {
+  it("counts uploads and clips per org and finds the newest confirmation and the extra files", () => {
+    const folders = groupOwnerFolders([
+      { key: "elemental-owners/_emails/abc.json", lastModified: at("2026-11-30T01:00:00Z") },
+      { key: "elemental-owners/_pending/abc.json", lastModified: at("2026-11-30T01:00:00Z") },
+      { key: "elemental-owners/_mentors/0b2f.json", lastModified: at("2026-11-30T01:00:00Z") },
+      { key: "elemental-owners/breathe-bkk/2026-11-29/1764400000000_ab12cd_clip.mov", lastModified: at("2026-11-29T05:00:00Z") },
+      { key: "elemental-owners/breathe-bkk/2026-11-29/1764400000001_ab12ce_place.jpg", lastModified: at("2026-11-29T05:01:00Z") },
+      { key: "elemental-owners/breathe-bkk/_confirm/1764400000000_aa.json", lastModified: at("2026-11-29T06:00:00Z") },
+      { key: "elemental-owners/breathe-bkk/_confirm/1764500000000_bb.json", lastModified: at("2026-11-30T06:00:00Z") },
+      { key: "elemental-owners/river-k3f9q/_org.json", lastModified: at("2026-11-30T07:00:00Z") },
+      { key: "elemental-owners/river-k3f9q/_mentor.json", lastModified: at("2026-11-30T07:01:00Z") },
+    ]);
+    expect(folders).toEqual([
+      {
+        org: "breathe-bkk",
+        uploads: 2,
+        videos: 1,
+        newestConfirmKey: "elemental-owners/breathe-bkk/_confirm/1764500000000_bb.json",
+        hasMeta: false,
+        hasMentorLink: false,
+        lastActivity: "2026-11-30T06:00:00.000Z",
+      },
+      {
+        org: "river-k3f9q",
+        uploads: 0,
+        videos: 0,
+        newestConfirmKey: null,
+        hasMeta: true,
+        hasMentorLink: true,
+        lastActivity: "2026-11-30T07:01:00.000Z",
+      },
+    ]);
+  });
+});

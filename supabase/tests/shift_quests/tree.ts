@@ -231,10 +231,11 @@ async function main(): Promise<void> {
   const catalog: Json[] = (await db.query("select id, slot, is_default, guest from public.shift_quest_tree_items order by sort")).rows;
   check(same(catalog.map((r) => [r.id, r.slot]), TREE_ITEMS.map((i) => [i.id, i.slot])),
     "shift_quest_tree_items holds the code's items with their slots, in catalog order", catalog.map((r) => r.id));
-  const guestLooks = catalog.filter((r) => r.guest !== null);
-  check(catalog.length === 32 && guestLooks.length === 10 && guestLooks.filter((r) => r.guest === "mentor").length === 2,
-    "32 items: 22 common, 10 the evening guests' (2 of them only a staff night gives)",
-    { all: catalog.length, guests: guestLooks.map((r) => [r.id, r.guest]) });
+  const guestLooks = catalog.filter((r) => r.guest !== null && r.guest !== "pseed");
+  const pseedLooks = catalog.filter((r) => r.guest === "pseed");
+  check(catalog.length === 41 && guestLooks.length === 10 && guestLooks.filter((r) => r.guest === "mentor").length === 2 && pseedLooks.length === 9,
+    "41 items: 22 common, 10 the evening guests' (2 of them only a staff night gives), 9 only P'Seed's encounter gives (20261130160000)",
+    { all: catalog.length, guests: guestLooks.map((r) => [r.id, r.guest]), pseed: pseedLooks.map((r) => r.id) });
   check(same(sorted(catalog.filter((r) => r.is_default).map((r) => r.id)), sorted(DEFAULTS)),
     "the defaults are DEFAULT_STYLE's four items");
   for (const [seed, { style }] of Object.entries(SEEDS)) {

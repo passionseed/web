@@ -55,6 +55,7 @@
     "bot:register": "dotenv -e .env.local -o -- tsx bot/src/index.ts --register-commands",
     "bot:smoke": "tsx bot/src/smoke.ts",
     "island:render": "tsx scripts/island-render-preview.ts",
+    "encounter:render": "tsx scripts/encounter-render-preview.ts",
     "cleanup:self-comments": "dotenv -e .env.local -o -- tsx scripts/mark-self-comments-replied.ts",
     "build:extension": "tsc --noEmit -p extension/tsconfig.json && node scripts/build-extension.mjs",
     "typecheck:extension": "tsc --noEmit -p extension/tsconfig.json",

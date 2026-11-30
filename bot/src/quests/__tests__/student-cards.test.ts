@@ -215,9 +215,11 @@ describe("/start", () => {
     expect(a.sent[0].how).toBe("update");
     expectCard(a.sent[0].payload, V2);
     const text = viewText(a.sent[0].payload);
-    for (const fact of ["สมัครใจ", "ดูตัวอย่างและกดยืนยันก่อนเสมอ", "ไม่นับเวลาในห้องเสียง", "/help", "/data", "ยังไม่มีการให้เหรียญ"]) {
+    for (const fact of ["สมัครใจ", "ดูตัวอย่างและกดยืนยันก่อนเสมอ", "นาทีที่คุณอยู่ในห้องเสียงกับเพื่อน", "/help", "/data"]) {
       expect([fact, text.includes(fact)]).toEqual([fact, true]);
     }
+    // Coins off: no coin line at all (the island hides the wallet).
+    expect(text).not.toContain("เหรียญ");
     expect(customIds(a.sent[0].payload)).toEqual(["sq|start"]);
     expect(calls(before)).toEqual([]);
 

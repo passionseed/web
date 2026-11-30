@@ -58,6 +58,22 @@ describe("Elemental element details", () => {
     }
   });
 
+  it("serves owner photos and clips from our CDN over https", () => {
+    for (const detail of Object.values(ELEMENT_DETAILS)) {
+      const owner = detail.owner;
+      if (!owner) continue;
+      if (owner.url) expect(owner.url).toMatch(/^https:\/\//);
+      const media = [owner.photo, owner.clip?.src, owner.clip?.poster].filter(Boolean);
+      for (const src of media) {
+        expect(src).toMatch(/^https:\/\/cdn\.passionseed\.org\/hackathon\/elemental\/owners\//);
+      }
+      if (owner.clip) {
+        expect(owner.clip.src).toMatch(/\.mp4$/);
+        expect(owner.clip.durationSec).toBeGreaterThan(0);
+      }
+    }
+  });
+
   it("keeps em dashes out of user-facing copy", () => {
     for (const text of allCopy(ELEMENT_DETAILS)) {
       expect(text).not.toContain("—");
