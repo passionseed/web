@@ -113,6 +113,20 @@
 #             the claim's re-check; the overdue staff post and its 24 hours;
 #             the reviewer pings; the mentor-seen mark; the peer-check
 #             notice; the social read; the grants), with consent off
+#   update    every migration applied twice, then update_round.ts
+#             (20261130140000: the peer update round at fixed times: which
+#             nights have a round, the open night, the state's phases and
+#             totals (never who), booking and cancelling, the bot's read,
+#             claim and mark, attendance from 19:05 to 19:45, an attended
+#             round as an active day and a lantern, the daily DM's round
+#             fact, the grants), with consent off
+#   together  every migration applied twice, then voice_together.ts
+#             (20261130150000: time together in voice at fixed times: one row
+#             per student per day, only students stored, a retried batch
+#             applied once, the season and day bounds, 15 minutes as an
+#             active day (visited_on, the lanterns, the build pieces, never
+#             twice with a round), the team's minutes and live cue, the daily
+#             DM's minutes, retention, the grants), with consent off
 #
 #   supabase/tests/shift_quests/run-local.sh       # or: pnpm test:db:quests
 #   PG_BIN=/usr/lib/postgresql/15/bin supabase/tests/shift_quests/run-local.sh
@@ -316,7 +330,11 @@ WITH fns0 AS (
       -- 20261130110000_shift_quest_plot_builds: the plot's pieces are the website's.
       OR p.proname IN ('shift_quest_builds', 'shift_quest_build_place', 'shift_quest_build_undo')
       -- 20261130120000_shift_quest_social: the mentor-seen mark and the island's social read.
-      OR p.proname IN ('shift_quest_review_seen', 'shift_quest_social') AS web_only
+      OR p.proname IN ('shift_quest_review_seen', 'shift_quest_social')
+      -- 20261130140000_shift_quest_update_round: the island's round state, booking and cancelling.
+      OR p.proname IN ('shift_quest_update_round', 'shift_quest_update_book', 'shift_quest_update_cancel')
+      -- 20261130150000_shift_quest_voice_together: the island's read of time together.
+      OR p.proname = 'shift_quest_together' AS web_only
   FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
   WHERE n.nspname = 'public' AND p.proname LIKE 'shift\_quest\_%'
 ), fns AS (
@@ -477,7 +495,13 @@ web_allow(sig) AS (VALUES
   ('shift_quest_daily_state(text)'),
   ('shift_quest_daily_set(text,boolean)'),
   ('shift_quest_review_seen(text,uuid)'),
-  ('shift_quest_social(text)')
+  ('shift_quest_social(text)'),
+  -- 20261130140000_shift_quest_update_round.
+  ('shift_quest_update_round(text)'),
+  ('shift_quest_update_book(text,date)'),
+  ('shift_quest_update_cancel(text,date)'),
+  -- 20261130150000_shift_quest_voice_together.
+  ('shift_quest_together(text)')
 ), web_applied AS (
   SELECT to_regprocedure('public.shift_quest_board(text)') IS NOT NULL AS yes
 )
@@ -540,7 +564,7 @@ echo "# migrations"
 for f in "${MIGRATIONS[@]}"; do echo "apply $(basename "$f")"; done
 new_db once
 apply once "single pass" "${MIGRATIONS[@]}"
-for DB in rules island flows islandflows board canvas campfire live player roots tree reset evidence peer treepost webeverything visitors news newsmissed campfirecall deepfire away nudges daily builds social; do
+for DB in rules island flows islandflows board canvas campfire live player roots tree reset evidence peer treepost webeverything visitors news newsmissed campfirecall deepfire away nudges daily builds social update together; do
   new_db "$DB"
   apply "$DB" "first pass" "${MIGRATIONS[@]}"
   apply "$DB" "second pass" "${MIGRATIONS[@]}"
@@ -640,6 +664,8 @@ suite "DMs on by default" nudges nudges.ts
 suite "island opens, daily line, gift and turnout" daily island_daily.ts
 suite "plot builds" builds builds.ts
 suite "daily DM, reviewer alerts, mentor seen, peer up front" social social.ts
+suite "peer update round" update update_round.ts
+suite "time together in voice" together voice_together.ts
 # island_rules.ts runs against wave 1 alone once it knows to skip season cases.
 if [ "${#WAVE1[@]}" -lt "${#MIGRATIONS[@]}" ] && grep -q SHIFT_QUESTS_WAVE "$HERE/island_rules.ts"; then
   export SHIFT_QUESTS_WAVE=1

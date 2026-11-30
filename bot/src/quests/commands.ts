@@ -37,6 +37,9 @@ const FEATURES = [
   // Schema 23: the come-back DM and the island's return card. Off by default; below 23 the database refuses it.
   // DRAFT for the Thai review.
   { name: "away (ชวนกลับเกาะ: DM และการ์ดตอนกลับมา)", value: "away" },
+  // 20261130140000: the peer update round (booking on the island, the bot's round at the campfire). On by default.
+  // DRAFT for the Thai review.
+  { name: "update_round (วงเล่าความคืบหน้าที่กองไฟ)", value: "update_round" },
 ];
 
 export function questCommands(): RESTPostAPIChatInputApplicationCommandsJSONBody[] {

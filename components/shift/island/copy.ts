@@ -342,8 +342,8 @@ export const TODAY = {
 
 export const KEYNOTE = {
   next: (title: string) => `ทำต่อ: ${title}`,
-  /** DRAFT: the only open quest is with a mentor. */
-  waiting: (title: string) => `รอพี่เลี้ยงดู: ${title}`,
+  /** DRAFT: the only open quest is with a mentor. 2026-11-30: the two mentors by name (founder decision). */
+  waiting: (title: string) => `รอพี่บิ๊กหรือพี่เปาดู: ${title}`,
   /** DRAFT: nothing started yet; the first main quest that is free. */
   start: (title: string) => `เริ่มที่: ${title}`,
 };
@@ -370,7 +370,8 @@ export const NEXT_STEP = {
   side: "เควสต์เสริม",
   proposed: "เควสต์ที่คุณเสนอ",
   said: (text: string) => `พี่เลี้ยงบอกว่า: ${text}`,
-  sent: (title: string) => `ส่ง ${title} แล้ว รอพี่เลี้ยงดู`,
+  /** 2026-11-30: the two mentors by name (founder decision). DRAFT. */
+  sent: (title: string) => `ส่ง ${title} แล้ว รอพี่บิ๊กหรือพี่เปาดู`,
   sentOnly: "ส่งแล้ว รอดูผลตรงนี้ได้เลย",
   intended: (text: string) => `เป้าวันนี้: ${text}`,
   restingLine: "ต้นไม้ไม่เหี่ยว ไม่มีอะไรหาย",
@@ -520,8 +521,8 @@ export const DETAIL = {
   next: "ไปเควสต์ถัดไป",
   toOpen: "ไปเควสต์ที่ทำได้ตอนนี้",
   home: "กลับไปที่เกาะ",
-  /** The bar while the work is with a mentor: words, no button. */
-  waiting: "ส่งแล้ว รอพี่เลี้ยงดู",
+  /** The bar while the work is with a mentor: words, no button. 2026-11-30: the two mentors by name (founder decision). DRAFT. */
+  waiting: "ส่งแล้ว รอพี่บิ๊กหรือพี่เปาดู",
   /** A quiet line under the checklist, opens the stuck sheet (friends or mentors, in group spaces). */
   stuckLine: "ติดตรงไหน? ขอความช่วยเหลือ",
   /** The day's intention, optional, inside the quest (the card's tap is the check-in). */
@@ -614,7 +615,8 @@ export const STUCK = {
   /** DRAFT: mentor replies arrive as a bot inbox message (help_resolve). */
   sent: {
     community: "ส่งแล้ว เพื่อนๆ จะตอบในห้องช่วยเหลือ",
-    mentors: "ส่งแล้ว ทีมพี่เลี้ยงจะตอบกลับในกล่องข้อความของบอท",
+    /** 2026-11-30: the two mentors by name (founder decision). DRAFT. */
+    mentors: "ส่งแล้ว พี่บิ๊กหรือพี่เปาจะตอบกลับในกล่องข้อความของบอท",
   },
   required: "เล่าสั้นๆ ก่อนส่ง",
 };

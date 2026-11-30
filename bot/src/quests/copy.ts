@@ -715,6 +715,8 @@ const ERRORS: Record<string, string> = {
   piece_maxed: "ชิ้นนี้เต็มระดับแล้ว ลองเลือกชิ้นอื่น",
   plot_full: "ทั้ง 6 จุดบนแปลงมีของแล้ว ยังต่อเติมของที่มีให้ใหญ่ขึ้นได้",
   nothing_to_undo: "ไม่มีชิ้นให้เก็บคืน เก็บคืนได้เฉพาะชิ้นล่าสุดที่คุณวางวันนี้",
+  // The peer update round (20261130140000), website only. Same words as lib/supabase/shift-quests/errors.ts. DRAFT.
+  round_closed: "วงนี้ปิดจองแล้ว ดูรอบที่ยังเปิดอยู่บนเกาะได้เลย",
 };
 
 export function errorText(code: string): string {
@@ -849,8 +851,43 @@ export const DAILY_DM = {
   quiet: "🌅 เกาะเปิดรออยู่ วันนี้ยังเงียบๆ",
   gift: "🎁 มีของขวัญรออยู่ที่ต้นไม้ของทีม",
   team: (n: number) => `✍️ เพื่อนร่วมทีมเขียนบันทึกวันนี้แล้ว **${n}** คน`,
+  /** 20261130140000: tonight's update round, while it is still bookable. A fact, never a question. DRAFT. */
+  /**
+   * 20261130150000: the team's minutes together in Discord voice the day before (the longest any teammate spent with
+   * someone in voice). Only when at least 1: a fact about time together, never about who was not there. DRAFT.
+   */
+  together: (minutes: number) => `🎧 เมื่อวานทีมคุณคุยงานกันใน Discord **${minutes}** นาที`,
+  round: (at: string) => `🔥 คืนนี้ ${at} มีวงเล่าความคืบหน้าที่กองไฟ จองที่นั่งบนเกาะได้ถึง ${at}`,
   /** Why it came and how to stop it (plain text in a DM: commands there cannot run). */
   why: "บอทส่งสรุปเกาะวันละครั้ง ปิดได้ในตั้งค่าบนเกาะ หรือพิมพ์ /settings ในเซิร์ฟเวอร์",
+};
+
+/**
+ * The peer update round (updateRound.ts, 20261130140000): one message a night
+ * in the news channel, in the voice of P'Seed (PassionSeed's pixel mascot, the
+ * round's host, the same character as Career Radar's guide). Sent 5 minutes before the round with a mention of each student who
+ * booked (the one ping; edits never ping), edited into the round at its time
+ * (the speaking order and the 3 things each person says out loud), then into
+ * a short close. Statements only: no question to anyone, no guilt, no streak,
+ * no count of who did not come, no promise of a night that may not happen.
+ * Peers talk to peers; no mentor is promised. `at` is the round's time as a
+ * Discord timestamp (unix seconds). DRAFT for the three-model Thai review.
+ */
+export const UPDATE_ROUND = {
+  pingTitle: "🌱 อีก 5 นาที วงเล่าความคืบหน้าเริ่มที่กองไฟ",
+  ping: (at: number) => `ที่นั่งของคุณรออยู่ เริ่ม <t:${at}:t>\nเข้าห้องเสียงกองไฟได้เลย P'Seed จะบอกลำดับให้ตอนเริ่ม`,
+  roundTitle: "🔥 วงเล่าความคืบหน้าเริ่มแล้ว",
+  orderHeading: "ลำดับคนเล่า",
+  /** One line per speaker; the mention shows the server display name. */
+  orderLine: (n: number, mention: string) => `${n}. ${mention}`,
+  prompts: "แต่ละคนเล่าให้เพื่อนฟัง 3 อย่าง\n1. ทำอะไรไปแล้ว\n2. จะทำอะไรต่อ\n3. ติดตรงไหน",
+  rhythm: "คนละ 2 ถึง 3 นาที เพื่อนฟังจนจบแล้วค่อยถามหรือช่วยกันคิด มาช้าก็เข้ามาเล่าต่อท้ายได้",
+  doneTitle: "🌙 วงเล่าความคืบหน้าคืนนี้จบแล้ว",
+  done: "ขอบคุณที่มาเล่าให้เพื่อนฟัง",
+  /** The fine print: how to get a seat, and that the room is the shared one. */
+  fine: "จองที่นั่งได้บนเกาะ · คุยกันในห้องเสียงกองไฟที่ทุกคนเข้าได้",
+  /** The issue line: also how a restarted bot finds its own message of the night. */
+  dayLine: (day: string) => `🌱 วงเล่าความคืบหน้า · ${day}`,
 };
 
 /** A whole number in [min, max], else null. */
@@ -859,8 +896,17 @@ function count(value: unknown, min: number, max: number): number | null {
   return typeof value === "number" && Number.isInteger(n) && n >= min && n <= max ? n : null;
 }
 
-/** The daily DM's lines from its params (numbers and one flag only; anything else is ignored). */
-export function dailyLines(p: Record<string, any>): string[] {
+/** A round time as the database sends it ('HH:MI'), else null. */
+function roundTime(value: unknown): string | null {
+  return typeof value === "string" && /^(1[7-9]|2[01]):[0-5]\d$/.test(value) ? value : null;
+}
+
+/**
+ * The daily DM's lines from its params (numbers, one flag and the round's
+ * time only; anything else is ignored). The round line shows only before the
+ * round's own time (`until`, unix seconds), so a DM sent late leaves it out.
+ */
+export function dailyLines(p: Record<string, any>, nowMs: number = Date.now()): string[] {
   const lines: string[] = [];
   const target = count(p.lanterns?.target, 1, 10000);
   const lit = target ? count(p.lanterns?.lit, 0, target) : null;
@@ -870,9 +916,14 @@ export function dailyLines(p: Record<string, any>): string[] {
     const active = count(p.active, 0, 10000);
     lines.push(active ? DAILY_DM.active(active) : DAILY_DM.quiet);
   }
+  const at = roundTime(p.round?.at);
+  const until = Number(p.round?.until);
+  if (at && Number.isSafeInteger(until) && nowMs < until * 1000) lines.push(DAILY_DM.round(at));
   if (p.gift === true) lines.push(DAILY_DM.gift);
   const team = count(p.team, 1, 50);
   if (team) lines.push(DAILY_DM.team(team));
+  const together = count(p.together, 1, 1440);
+  if (together) lines.push(DAILY_DM.together(together));
   return lines;
 }
 

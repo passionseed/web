@@ -14,11 +14,16 @@ export const BUILD = {
   /** the sheet's title. */
   title: "สร้างบนแปลง",
   /** how pieces are earned, always shown. */
-  earn: `เขียนบันทึกวันนี้ (อย่างน้อย ${REFLECTION_MIN_CHARS} ตัวอักษร) ได้ชิ้นส่วนวันละ 1 ชิ้น`,
+  /**
+   * 20261130150000: a day also counts with an attended update round or 15+ minutes together in Discord voice
+   * (still 1 piece a day, whichever). DRAFT for the Thai review.
+   */
+  earn: `ได้ชิ้นส่วนวันละ 1 ชิ้น เมื่อเขียนบันทึกวันนี้ (อย่างน้อย ${REFLECTION_MIN_CHARS} ตัวอักษร) มาเล่าที่วงกองไฟ หรือคุยงานกับเพื่อนในห้องเสียง Discord 15 นาที`,
   /** pieces waiting to be placed. */
   left: (n: number) => (n > 0 ? `มีชิ้นส่วนรอวาง ${n} ชิ้น` : "ตอนนี้ยังไม่มีชิ้นส่วนรอวาง"),
   /** when none are waiting: what to do, no guilt. */
-  none: "เขียนบันทึกวันนี้ก่อน แล้วกลับมาเลือกว่าจะสร้างอะไร",
+  /** 20261130150000: any of the three ways. DRAFT. */
+  none: "เขียนบันทึกวันนี้ หรือคุยงานกับเพื่อนใน Discord ก่อน แล้วกลับมาเลือกว่าจะสร้างอะไร",
   /** after the season. */
   closed: "ซีซันนี้ปิดแล้ว ของที่สร้างไว้ยังอยู่ครบ",
   /** the team builds together. */

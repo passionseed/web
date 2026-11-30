@@ -25,6 +25,8 @@ import { digestFor, startDigestPost } from "./digest";
 import { liveFor, startLivePost } from "./live";
 import { newsFor, startNewsPost } from "./news";
 import { startRounds } from "./rounds";
+import { startTogether } from "./together";
+import { startUpdateRound } from "./updateRound";
 import { chimeEnabled, createCampfireVoice, restMusicEnabled } from "./chime";
 import { warmStory } from "./story";
 import { commandIdMap, setCommandIds, showError } from "./ui";
@@ -263,6 +265,13 @@ export async function registerShiftQuests(client: Client, env: ShiftQuestsEnv): 
   // The campfire call in the news channel and the evening guest (schema 21): one call a day, one role ping at most.
   // Started with the campfire; below schema 21 it only reads the version again each check.
   call = campfire ? startCall(client, api, { guildId: env.guildId, connected: () => connected, campfire, schema: version }) : null;
+  // The peer update round (20261130140000): one message a night in the news channel, pinging only the students who
+  // booked on the island, and attendance from the campfire room. Started with the campfire; before the migration it
+  // logs once and keeps checking (SQLSTATE 42883 reads as "not yet").
+  const updateRound = campfire ? startUpdateRound(client, api, { guildId: env.guildId, connected: () => connected, campfire }) : null;
+  // Time together in voice (20261130150000): every voice channel of the guild with 2+ people, totals per student per
+  // Bangkok day, flushed every 5 minutes. Before the migration it logs once and keeps nothing.
+  const together = startTogether(client, api, { guildId: env.guildId, connected: () => connected });
   // Started only on a database that has the live post functions (schema 8).
   const live = liveFor(version, () => startLivePost(client, api, env.guildId, () => connected));
   // Started only on a database that has the island news functions (schema 9): one post a day, no pings.
@@ -284,6 +293,10 @@ export async function registerShiftQuests(client: Client, env: ShiftQuestsEnv): 
       await deepfire.stop();
       // The campfire call: it waits for a running check, then sends and edits nothing more.
       await call?.stop();
+      // The update round: it waits for a running check, then sends and edits nothing more.
+      await updateRound?.stop();
+      // Time together: one last sample and flush, while the pool is still open.
+      await together.stop();
       // The nightly island news card: it waits for a running check, then sends nothing more.
       await news?.stop();
       // The island news post: it waits for a running check, then posts nothing more.
