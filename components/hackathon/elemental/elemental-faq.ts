@@ -50,7 +50,7 @@ export function openingTh(): string {
   return [thaiDayDate(open.date), open.time].filter(Boolean).join(" ");
 }
 
-/** "พฤ. 10 ธ.ค. 23:00": the final hand-in, the last deadline in the programme. */
+/** "พฤ. 10 ธ.ค. 18:00": the final hand-in, the last deadline in the programme. */
 export function handInTh(): string {
   const handIn = ofKind("due").at(-1);
   if (!handIn) throw new Error("elemental-faq: ELEMENTAL.schedule needs a hand-in");
