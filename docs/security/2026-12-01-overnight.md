@@ -45,7 +45,7 @@ kind of fix only.
 | M11 | Legacy hackathon: mentor-to-team assignment rules. | Open, product decision. |
 | M12 | SHIFT alumni board: what a member can do before approval. | Open, product decision (safeguarding). |
 | M13 | AI features: no per-user cap on paid AI calls. | Fixed in #485. |
-| M14 | Uploads: direct-to-storage links did not pin the approved file type. | Fixed in #487 (merge after 3 Dec, or after the owner-kit upload test). Also needs Big: a `nosniff` response-header rule on the CDN domain. |
+| M14 | Uploads: storage should enforce the file type the server approved. | Fixed in #487 (merge after 3 Dec, or after the owner-kit upload test). Also needs Big: one response-header rule on the CDN domain (details in the private notes). |
 | M15 | Auth: the redirect allow-list still lists legacy preview and development hosts. | Open, needs Big (dashboard): keep only current domains and the app schemes. |
 
 ### Low
@@ -56,7 +56,7 @@ kind of fix only.
 | L2 | Badges: awarding should be decided on the server (cosmetic). | Open. Fix together with M7. |
 | L3 | Feedback forms: narrow column access for the public form read. | Open. |
 | L4 | Storage: remove write policies from an unused bucket. | Open. |
-| L5 | File uploads: streamed upload read the whole body before checking its size; extension check is a blocklist. | Size check fixed in #488; extension allow-list open. |
+| L5 | File uploads: size check before reading a streamed body; extension allow-list. | Size check fixed in #488; extension allow-list open. |
 | L6 | Database functions: 134 without a fixed `search_path`. All 33 functions callable without signing in were reviewed; none writes or exposes personal data. | Open, hygiene. |
 | L7 | Auth: captcha and a shorter email code expiry. | Open, needs Big (dashboard). |
 | L8 | Cron routes: constant-time secret compare. | Accepted. |
