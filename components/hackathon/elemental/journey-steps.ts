@@ -127,7 +127,7 @@ export function journeySteps(): JourneyStep[] {
       icon: "submit",
       doTh: "อัดคลิป ส่งผลงาน",
       whenTh: `${thaiDayDate(handIn.date)} ภายใน ${handIn.time}`,
-      helpTh: workshopHelp("เวิร์กช็อปการนำเสนอ", pitch, true),
+      helpTh: workshopHelp("เวิร์กช็อปการนำเสนอ โดย DooDee Future", pitch, true),
     },
   ];
 }
