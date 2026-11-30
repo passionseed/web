@@ -171,7 +171,7 @@ describe("the map sprite", () => {
 
   it("keeps its eyes in the seed's dark and shuts them for the blink", () => {
     const eyes = (rows: readonly string[]) => rows.slice(9, 11).map((row) => row.slice(3, 10));
-    expect(eyes(SEED_MAP_ART.seed_host_0)).toEqual(["fffofff", "ffooffo"]);
+    expect(eyes(SEED_MAP_ART.seed_host_0)).toEqual(["fffofff", "fofofof"]);
     expect(eyes(SEED_MAP_ART.seed_host_blink)).toEqual(["ooooooo", "fffofff"]);
     expect(SEED_MAP_ART.seed_host_1.slice(5)).toEqual(SEED_MAP_ART.seed_host_0.slice(5));
   });
