@@ -8,6 +8,7 @@ import {
 } from "@/lib/hackathon/elemental/owner-confirm";
 import { loadOwnerConfirm, saveOwnerConfirm, saveOwnerEmail } from "@/lib/hackathon/elemental/owner-confirm-store";
 import { parseOwnerElement, verifyOwnerLink } from "@/lib/hackathon/elemental/owner-link";
+import { isTrustedAdminRequest } from "@/lib/security/request-origin";
 import { safeServerError } from "@/lib/security/route-guards";
 
 /**
@@ -21,6 +22,7 @@ import { safeServerError } from "@/lib/security/route-guards";
  * owner's dashboard (/hackathon/elemental/owner).
  */
 export async function POST(request: NextRequest) {
+  if (!isTrustedAdminRequest(request)) return NextResponse.json({ error: "forbidden" }, { status: 403 });
   let body: Record<string, unknown>;
   try {
     body = await request.json();

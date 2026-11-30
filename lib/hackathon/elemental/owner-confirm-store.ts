@@ -27,9 +27,19 @@ export async function saveOwnerConfirm(record: OwnerConfirmRecord): Promise<void
   await b2.putText(ownerConfirmKey(record.org, randomBytes(9).toString("hex")), JSON.stringify(record, null, 2));
 }
 
-/** Lets this email log in as this org. An email saved by an earlier confirmation keeps working. */
-export async function saveOwnerEmail(email: string, who: OwnerIdentity): Promise<void> {
+/**
+ * Lets this email log in as this org. An email saved by an earlier
+ * confirmation keeps working. An email already tied to another org is left
+ * alone: one org's link must not move another org's owner (returns false).
+ */
+export async function saveOwnerEmail(email: string, who: OwnerIdentity): Promise<boolean> {
+  const current = await findOwnerByEmail(email);
+  if (current && current.org !== who.org) {
+    console.warn("[elemental owner] email already belongs to another org; not moved", { org: who.org, existing: current.org });
+    return false;
+  }
   await b2.putText(ownerEmailIndexKey(email), JSON.stringify({ org: who.org, element: who.element }));
+  return true;
 }
 
 /** The org an email logs in as, or null if no confirmation gave this email. */
