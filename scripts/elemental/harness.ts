@@ -20,7 +20,8 @@
  *      auth.identities, the extensions schema with pgcrypto, and Supabase's default
  *      grants in public, so a missing REVOKE shows up here as it would in production).
  *   2. Every *whiteboard* migration, as scripts/whiteboard-sql-check.ts applies them.
- *   3. 20261120100519_hackathon_event_registrations.sql.
+ *   3. 20261120100519_hackathon_event_registrations.sql, then main's teams
+ *      (20261123130000_hackathon_event_teams.sql), which the identity bridge reads.
  *   4. Every *elemental*.sql migration, sorted.
  *   5. Steps 3 and 4 a second time: migrations must be safe to run twice.
  * Each file runs in one transaction, as `supabase db push` runs it. What was applied,
@@ -35,6 +36,8 @@ import { join, relative, sep } from "node:path";
 export const ROOT = join(__dirname, "..", "..");
 export const MIGRATIONS_DIR = join(ROOT, "supabase", "migrations");
 export const REGISTRATION_MIGRATION = "20261120100519_hackathon_event_registrations.sql";
+/** main's hackathon teams (registrations.team_id): the identity bridge and team import read them. */
+export const TEAMS_MIGRATION = "20261123130000_hackathon_event_teams.sql";
 /** The database applyAll() fills; test files run in copies of it. */
 export const DATABASE = "elemental";
 
@@ -375,12 +378,12 @@ export function dropDatabase(name: string): void {
 }
 
 /** The migrations applyAll() runs, in order (file names; the elemental ones run twice). */
-export function migrationPlan(): { whiteboard: string[]; registration: string; elemental: string[] } {
+export function migrationPlan(): { whiteboard: string[]; registration: string[]; elemental: string[] } {
   const files = readdirSync(MIGRATIONS_DIR).filter((f) => f.endsWith(".sql")).sort();
-  if (!files.includes(REGISTRATION_MIGRATION)) throw new Error(`${REGISTRATION_MIGRATION} is missing`);
+  for (const f of [REGISTRATION_MIGRATION, TEAMS_MIGRATION]) if (!files.includes(f)) throw new Error(`${f} is missing`);
   return {
     whiteboard: files.filter((f) => /whiteboard/.test(f)),
-    registration: REGISTRATION_MIGRATION,
+    registration: [REGISTRATION_MIGRATION, TEAMS_MIGRATION],
     elemental: files.filter((f) => /elemental/.test(f)),
   };
 }
@@ -400,9 +403,9 @@ export function applyAll(database: string = DATABASE): Applied {
   psql(ROLES, "postgres");
   createDatabase(database);
   psql(SUPABASE_DEFAULTS + WHITEBOARD_STUBS + ELEMENTAL_STUBS, database, { singleTransaction: true });
-  const first = [...plan.whiteboard, plan.registration, ...plan.elemental];
+  const first = [...plan.whiteboard, ...plan.registration, ...plan.elemental];
   for (const file of first) applyFile(database, file, 1);
-  const again = [plan.registration, ...plan.elemental];
+  const again = [...plan.registration, ...plan.elemental];
   for (const file of again) applyFile(database, file, 2);
   return { first, again };
 }
