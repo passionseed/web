@@ -411,7 +411,8 @@ function PendingSection(props: Props) {
             </p>
           </>
         }
-        handoff={<ParentHandoff token={token} amountBaht={reg.amountBaht} demo={demo} />}
+        // A second copy of a paid sign-up: no "send it to a parent to pay" either.
+        handoff={paidElsewhere ? undefined : <ParentHandoff token={token} amountBaht={reg.amountBaht} demo={demo} />}
         pay={
           <>
             {reg.buddyOf && (
