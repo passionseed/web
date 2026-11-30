@@ -7,7 +7,7 @@ import {
   type OwnerConfirmRecord,
 } from "../owner-confirm";
 
-const base = { name: "สมชาย ใจดี", title: "เลขานุการ", credit: "สภาลมหายใจกรุงเทพฯ", agree: true };
+const base = { name: "สมชาย ใจดี", title: "เลขานุการ", credit: "สภาลมหายใจกรุงเทพฯ", email: "owner@example.org", agree: true };
 
 describe("checkOwnerConfirm", () => {
   it("accepts a clip-only owner and trims the text", () => {
@@ -23,6 +23,13 @@ describe("checkOwnerConfirm", () => {
     expect(checkOwnerConfirm({ ...base, credit: " ", roles: { clip: true } })).toMatchObject({ ok: false });
     expect(checkOwnerConfirm({ ...base, agree: false, roles: { clip: true } })).toMatchObject({ ok: false });
     expect(checkOwnerConfirm({ ...base, roles: { clip: false, judge: false, mentor: false } })).toEqual({ ok: false, error: "เลือกอย่างน้อย 1 อย่าง" });
+  });
+
+  it("needs a real email, and stores it trimmed and lowercased", () => {
+    expect(checkOwnerConfirm({ ...base, email: "", roles: { clip: true } })).toEqual({ ok: false, error: "ใส่อีเมลของคุณ" });
+    expect(checkOwnerConfirm({ ...base, email: "not-an-email", roles: { clip: true } })).toEqual({ ok: false, error: "อีเมลไม่ถูกต้อง" });
+    const r = checkOwnerConfirm({ ...base, email: "  Owner@Example.ORG ", roles: { clip: true } });
+    expect(r.ok && r.value.email).toBe("owner@example.org");
   });
 
   it("accepts mentor on its own", () => {
@@ -49,6 +56,7 @@ describe("records", () => {
     name: "สมชาย ใจดี",
     title: "",
     credit: "สภาลมหายใจกรุงเทพฯ",
+    email: "owner@example.org",
     roles: { clip: true, judge: true, demoDay: true, mentor: true },
     terms: ["ไม่มีค่าใช้จ่ายทั้งสองฝ่าย"],
     savedAt: "2026-11-30T07:00:00.000Z",
@@ -57,6 +65,9 @@ describe("records", () => {
   it("round-trips a stored record and rejects junk", () => {
     expect(parseOwnerConfirmRecord(JSON.parse(JSON.stringify(record)))).toEqual(record);
     expect(parseOwnerConfirmRecord({ v: 2 })).toBeNull();
+    // Saved before the email field existed: still readable, with no email.
+    const { email: _email, ...older } = record;
+    expect(parseOwnerConfirmRecord(older)).toEqual({ ...record, email: "" });
     expect(parseOwnerConfirmRecord("nope")).toBeNull();
   });
 

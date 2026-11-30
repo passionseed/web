@@ -11,8 +11,8 @@ import {
 } from "@/lib/hackathon/elemental/owner-confirm";
 
 const RULE = "1px solid rgba(243,239,230,0.28)";
-const FIELD = { background: "rgba(30,28,26,0.6)", border: "1px solid rgba(243,239,230,0.45)", color: EL.cream, fontWeight: 300, outlineColor: EL.cream } as const;
-const FIELD_CLASS = "mt-2 block w-full px-3 py-2.5 text-[17px] leading-[1.5] placeholder:text-[rgba(243,239,230,0.45)] focus:outline focus:outline-2";
+export const FIELD = { background: "rgba(30,28,26,0.6)", border: "1px solid rgba(243,239,230,0.45)", color: EL.cream, fontWeight: 300, outlineColor: EL.cream } as const;
+export const FIELD_CLASS = "mt-2 block w-full px-3 py-2.5 text-[17px] leading-[1.5] placeholder:text-[rgba(243,239,230,0.45)] focus:outline focus:outline-2";
 
 const savedAtText = (iso: string) =>
   new Date(iso).toLocaleString("th-TH", { timeZone: "Asia/Bangkok", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -29,10 +29,14 @@ function Check({ checked, onChange, children, sub }: { checked: boolean; onChang
   );
 }
 
+/** Where owners log in with the email they give here. */
+export const OWNER_DASHBOARD_PATH = "/hackathon/elemental/owner";
+
 /**
- * The owner picks what they take on (clip, judging, mentor days), types their
- * name as a signature on the terms, and saves. Coming back to the same link
- * shows the last save, ready to change.
+ * The owner picks what they take on (clip, judging, mentor), types their name
+ * as a signature on the terms, gives the email they'll log in with, and saves.
+ * Used on the owner kit (signed link) and on the dashboard; both show the
+ * last save, ready to change.
  */
 export function OwnerConfirm({
   org,
@@ -56,6 +60,7 @@ export function OwnerConfirm({
   const [name, setName] = useState(saved?.name ?? "");
   const [title, setTitle] = useState(saved?.title ?? "");
   const [credit, setCredit] = useState(saved?.credit ?? "");
+  const [email, setEmail] = useState(saved?.email ?? "");
   const [agree, setAgree] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -69,7 +74,7 @@ export function OwnerConfirm({
       const res = await fetch("/api/hackathon/elemental/owner-confirm", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ o: org, el: element, s: signature, name, title, credit, roles, agree }),
+        body: JSON.stringify({ o: org, el: element, s: signature, name, title, credit, email, roles, agree }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(typeof data.error === "string" ? data.error : "บันทึกไม่สำเร็จ ลองอีกครั้ง");
@@ -95,6 +100,15 @@ export function OwnerConfirm({
             ))}
           </ul>
           <p className="mt-1 text-[15px]" style={{ fontWeight: 300, color: EL.creamSoft }}>เปลี่ยนได้ทุกเมื่อ แก้ข้างล่างแล้วกดบันทึกใหม่</p>
+          {record.email && (
+            <p className="mt-1 text-[15px]" style={{ fontWeight: 300, color: EL.creamSoft }}>
+              ครั้งหน้าเข้าได้ที่{" "}
+              <a href={OWNER_DASHBOARD_PATH} style={{ color: EL.cream, textDecoration: "underline", textUnderlineOffset: 4 }}>
+                passionseed.org{OWNER_DASHBOARD_PATH}
+              </a>{" "}
+              ด้วยอีเมล {record.email}
+            </p>
+          )}
         </div>
       )}
 
@@ -127,7 +141,7 @@ export function OwnerConfirm({
         </Check>
       </div>
       <p className="mt-4 text-[15px]" style={{ fontWeight: 300, color: EL.creamSoft }}>
-        เปลี่ยนทีหลังได้ทุกเมื่อ กลับมาที่ลิงก์นี้แล้วกดบันทึกใหม่
+        เปลี่ยนทีหลังได้ทุกเมื่อ แก้แล้วกดบันทึกใหม่
       </p>
 
       <div className="mt-8 grid gap-4 pt-6 sm:grid-cols-2" style={{ borderTop: RULE }}>
@@ -139,6 +153,20 @@ export function OwnerConfirm({
           <span className="text-[18px]" style={{ fontWeight: 400 }}>ตำแหน่ง</span>{" "}
           <span className="text-[15px]" style={{ fontWeight: 300, color: EL.creamSoft }}>ถ้ามี</span>
           <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} autoComplete="organization-title" className={FIELD_CLASS} style={FIELD} />
+        </label>
+        <label className="block sm:col-span-2">
+          <span className="text-[18px]" style={{ fontWeight: 400 }}>อีเมล</span>{" "}
+          <span className="text-[15px]" style={{ fontWeight: 300, color: EL.creamSoft }}>ใช้เข้าหน้าเจ้าของโจทย์ของคุณ</span>
+          <input
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            maxLength={200}
+            autoComplete="email"
+            inputMode="email"
+            className={FIELD_CLASS}
+            style={FIELD}
+          />
         </label>
         <label className="block sm:col-span-2">
           <span className="text-[18px]" style={{ fontWeight: 400 }}>ชื่อที่ให้แสดงเป็นเครดิต</span>

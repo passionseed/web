@@ -1,8 +1,9 @@
 /**
  * A problem owner's confirmation: which parts they take on (the clip,
  * judging, mentor time) and their typed name, which serves as their
- * e-signature on the terms below. They can come back to the same signed link
- * and save again; each save is a new record and the newest one counts.
+ * e-signature on the terms below. The email they give is how they log in to
+ * their dashboard later (/hackathon/elemental/owner). They can come back and
+ * save again; each save is a new record and the newest one counts.
  * Pure functions, shared by the API route, the page and the tests.
  */
 
@@ -27,7 +28,14 @@ export type OwnerRoles = {
   mentor: boolean;
 };
 
-export type OwnerConfirmInput = { name: string; title: string; credit: string; roles: OwnerRoles };
+export type OwnerConfirmInput = {
+  name: string;
+  title: string;
+  credit: string;
+  /** Lowercased. Logs the owner in to their dashboard. Records saved before 30 Nov 2026 have "". */
+  email: string;
+  roles: OwnerRoles;
+};
 
 export type OwnerConfirmRecord = OwnerConfirmInput & {
   v: 1;
@@ -37,7 +45,16 @@ export type OwnerConfirmRecord = OwnerConfirmInput & {
   savedAt: string;
 };
 
-const LIMIT = { name: 120, title: 120, credit: 120 };
+const LIMIT = { name: 120, title: 120, credit: 120, email: 200 };
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** A trimmed, lowercased email, or null if it doesn't look like one. */
+export function normalizeOwnerEmail(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const email = value.trim().toLowerCase();
+  return email.length <= LIMIT.email && EMAIL_PATTERN.test(email) ? email : null;
+}
 
 const text = (v: unknown, max: number): string | null => {
   if (v === undefined || v === null) return "";
@@ -48,14 +65,21 @@ const text = (v: unknown, max: number): string | null => {
 
 export type OwnerConfirmCheck = { ok: true; value: OwnerConfirmInput } | { ok: false; error: string };
 
-/** Checks what the form sent. Errors are Thai, shown to the owner as is. */
-export function checkOwnerConfirm(body: Record<string, unknown>): OwnerConfirmCheck {
+/**
+ * Checks what the form sent. Errors are Thai, shown to the owner as is.
+ * `requireEmail: false` only for reading back records saved before the email field.
+ */
+export function checkOwnerConfirm(body: Record<string, unknown>, { requireEmail = true } = {}): OwnerConfirmCheck {
   const name = text(body.name, LIMIT.name);
   const title = text(body.title, LIMIT.title);
   const credit = text(body.credit, LIMIT.credit);
   if (name === null || title === null || credit === null) return { ok: false, error: "ข้อความยาวเกินไป" };
   if (!name) return { ok: false, error: "ใส่ชื่อ-นามสกุลของคุณ" };
   if (!credit) return { ok: false, error: "ใส่ชื่อที่ให้แสดงเป็นเครดิต" };
+  const typedEmail = typeof body.email === "string" ? body.email.trim() : "";
+  const email = typedEmail ? normalizeOwnerEmail(typedEmail) : "";
+  if (email === null) return { ok: false, error: "อีเมลไม่ถูกต้อง" };
+  if (!email && requireEmail) return { ok: false, error: "ใส่อีเมลของคุณ" };
   if (body.agree !== true) return { ok: false, error: "ติ๊กยืนยันก่อนบันทึก" };
 
   const r = (typeof body.roles === "object" && body.roles !== null ? body.roles : {}) as Record<string, unknown>;
@@ -69,7 +93,7 @@ export function checkOwnerConfirm(body: Record<string, unknown>): OwnerConfirmCh
   if (!roles.clip && !roles.judge && !roles.mentor) {
     return { ok: false, error: "เลือกอย่างน้อย 1 อย่าง" };
   }
-  return { ok: true, value: { name, title, credit, roles } };
+  return { ok: true, value: { name, title, credit, email, roles } };
 }
 
 const PREFIX = (org: string) => `elemental-owners/${org}/_confirm/`;
@@ -88,7 +112,7 @@ export function parseOwnerConfirmRecord(raw: unknown): OwnerConfirmRecord | null
   if (typeof raw !== "object" || raw === null) return null;
   const r = raw as Record<string, unknown>;
   if (r.v !== 1 || typeof r.org !== "string" || typeof r.savedAt !== "string" || typeof r.roles !== "object" || r.roles === null) return null;
-  const check = checkOwnerConfirm({ ...r, agree: true });
+  const check = checkOwnerConfirm({ ...r, agree: true }, { requireEmail: false });
   if (!check.ok) return null;
   return {
     ...check.value,

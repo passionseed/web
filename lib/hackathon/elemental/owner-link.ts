@@ -31,7 +31,7 @@ export function parseOwnerElement(value: unknown): OwnerElement | null {
     : null;
 }
 
-function linkSecret(): string | null {
+export function linkSecret(): string | null {
   return process.env.ELEMENTAL_OWNER_LINK_SECRET || process.env.B2_APPLICATION_KEY || null;
 }
 

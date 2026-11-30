@@ -6,18 +6,19 @@ import {
   ownerConfirmMessage,
   type OwnerConfirmRecord,
 } from "@/lib/hackathon/elemental/owner-confirm";
-import { loadOwnerConfirm, saveOwnerConfirm } from "@/lib/hackathon/elemental/owner-confirm-store";
+import { loadOwnerConfirm, saveOwnerConfirm, saveOwnerEmail } from "@/lib/hackathon/elemental/owner-confirm-store";
 import { parseOwnerElement, verifyOwnerLink } from "@/lib/hackathon/elemental/owner-link";
 import { safeServerError } from "@/lib/security/route-guards";
 
 /**
  * POST /api/hackathon/elemental/owner-confirm
- * Body: { o, el, s, name, title, credit, roles, agree }
+ * Body: { o, el, s, name, title, credit, email, roles, agree }
  *
  * Saves a problem owner's confirmation (which parts they take on, and their
  * typed name as an e-signature on CONFIRM_TERMS) as a new JSON record in the
  * bucket, then pings the team's Discord channel. Saving again makes a newer
- * record; the page shows the newest.
+ * record; the page shows the newest. The email becomes a login for the
+ * owner's dashboard (/hackathon/elemental/owner).
  */
 export async function POST(request: NextRequest) {
   let body: Record<string, unknown>;
@@ -48,6 +49,7 @@ export async function POST(request: NextRequest) {
   try {
     const previous = await loadOwnerConfirm(org);
     await saveOwnerConfirm(record);
+    await saveOwnerEmail(record.email, { org, element });
 
     const webhook = process.env.ELEMENTAL_OWNER_UPLOADS_WEBHOOK_URL;
     if (webhook) {
