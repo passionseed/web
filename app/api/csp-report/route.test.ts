@@ -86,3 +86,11 @@ describe("POST /api/csp-report", () => {
     expect(response.status).toBe(400);
   });
 });
+
+describe("known third parties", () => {
+  it("allows the analytics beacon and the SHIFT pixel scripts", () => {
+    expect(CSP_DIRECTIVES["script-src"]).toEqual(
+      expect.arrayContaining(["https://static.cloudflareinsights.com", "https://connect.facebook.net"]),
+    );
+  });
+});
