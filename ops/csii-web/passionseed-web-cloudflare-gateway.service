@@ -1,0 +1,7 @@
+[Unit]
+Description=Synchronize local routes for the CSII Cloudflare preview tunnel
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/passionseed/web-deploy
+ExecStart=/usr/bin/python3 cloudflare-gateway.py
