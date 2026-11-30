@@ -184,6 +184,8 @@ describe("getIslandPage", () => {
       ["shift_quest_update_round", [ACTOR]],
       // Time together (20261130150000): read straight away too; unanswered here, so none.
       ["shift_quest_together", [ACTOR]],
+      // P'Seed's encounter (20261130160000): read straight away too; unanswered here, so none.
+      ["shift_quest_encounters", [ACTOR]],
       // Tree styles (schema 13): the same unanswered version read, retried by each optional reader.
       ["shift_quest_schema_version", []],
       // Photos (schema 14): asked once more; unanswered, so no photos.

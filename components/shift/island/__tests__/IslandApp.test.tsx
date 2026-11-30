@@ -79,6 +79,7 @@ jest.mock("@/app/shift/island/daily-actions", () => ({
 }));
 jest.mock("@/app/shift/island/build-actions", () => ({ placePiece: jest.fn(), undoPiece: jest.fn() }));
 jest.mock("@/app/shift/island/round-actions", () => ({ bookRound: jest.fn(), cancelRound: jest.fn() }));
+jest.mock("@/app/shift/island/encounter-actions", () => ({ openEncounter: jest.fn() }));
 // The close-up canvas (jsdom has no 2D canvas): only that it is there.
 jest.mock("../tree/TreeCanvas", () => {
   const { createElement } = jest.requireActual<typeof import("react")>("react");

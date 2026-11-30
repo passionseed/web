@@ -199,8 +199,8 @@ describe("startEncounters", () => {
   });
 
   it("SHIFT_ENCOUNTERS=off switches it off", async () => {
-    expect(encountersEnabled({ SHIFT_ENCOUNTERS: "off" } as NodeJS.ProcessEnv)).toBe(false);
-    expect(encountersEnabled({} as NodeJS.ProcessEnv)).toBe(true);
+    expect(encountersEnabled({ SHIFT_ENCOUNTERS: "off" } as unknown as NodeJS.ProcessEnv)).toBe(false);
+    expect(encountersEnabled({} as unknown as NodeJS.ProcessEnv)).toBe(true);
     const call = jest.fn();
     const loop = startEncounters({} as Client, { call } as unknown as QuestApi, { guildId: "1", enabled: false });
     loops.push(loop);

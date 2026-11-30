@@ -1,0 +1,284 @@
+/*
+ * P'Seed's encounter on the island (EncounterChest, EncounterSheet,
+ * RevealCanvas). Hard pixel edges only: the clip is a canvas scaled with
+ * image-rendering: pixelated, and every CSS animation moves in steps(), never
+ * a blur, a glow or a gradient. The cozy wood and parchment tokens fall back
+ * to their values, so it reads the same outside .page/.sheet. Under reduced
+ * motion nothing here moves: the sheet shows each result at once.
+ */
+
+.canvas {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+}
+
+/* ---------------------------------------------------------------- the chest on the plot */
+
+.chest {
+  position: absolute;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  min-width: 52px;
+  min-height: 44px;
+  padding: 4px;
+  transform: translate(-50%, -100%);
+  background: none;
+  border: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.chest:focus-visible {
+  outline: 2px solid var(--cz-lamp, #f4c56a);
+  outline-offset: 0;
+}
+
+.chest svg {
+  display: block;
+}
+
+.chestHop {
+  display: block;
+}
+
+.chestCount {
+  position: absolute;
+  top: 0;
+  right: 0;
+  min-width: 18px;
+  padding: 0 4px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 18px;
+  color: var(--isl-cream, #fff1d6);
+  background: var(--cz-board, #4a3122);
+  box-shadow: inset 0 0 0 2px var(--cz-outline, #2b1a10);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Every few seconds the chest gives a little hop and a wiggle, in hard steps. */
+  .chestHop {
+    animation: encounter-chest-hop 3.2s steps(1, end) infinite;
+  }
+}
+
+@keyframes encounter-chest-hop {
+  0%,
+  80% {
+    transform: none;
+  }
+  83% {
+    transform: translateY(-4px);
+  }
+  86% {
+    transform: translateY(-6px) translateX(-2px);
+  }
+  89% {
+    transform: translateY(-4px) translateX(2px);
+  }
+  92% {
+    transform: translateY(0) translateX(-2px);
+  }
+  95% {
+    transform: translateX(2px);
+  }
+  98% {
+    transform: none;
+  }
+}
+
+/* ---------------------------------------------------------------- the sheet */
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 14px;
+}
+
+.stage {
+  display: flex;
+  justify-content: center;
+}
+
+.odds {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: center;
+  color: var(--cz-ink-soft, #6a4629);
+}
+
+.note {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.6;
+  text-align: center;
+  color: var(--cz-ink, #3a2414);
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.reveal {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+/* ---------------------------------------------------------------- the landing */
+
+.landing {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+/* The rarity as a small carved tag in its own colour: green, blue or gold. */
+.rarityTag {
+  padding: 4px 12px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--cz-outline, #2b1a10);
+  background: var(--rarity, #5dbb63);
+  box-shadow:
+    inset 0 0 0 2px var(--cz-outline, #2b1a10),
+    inset 0 4px 0 0 var(--rarity-core, #c8f2b4);
+  clip-path: polygon(2px 0, calc(100% - 2px) 0, 100% 2px, 100% calc(100% - 2px), calc(100% - 2px) 100%, 2px 100%, 0 calc(100% - 2px), 0 2px);
+}
+
+/* The tree's frame keeps the reveal's rarity: a hard ring in its colour inside the walnut outline. */
+.treeFrame {
+  position: relative;
+  padding: 6px;
+  background: var(--cz-paper-hi, #f2e4c2);
+  box-shadow:
+    inset 0 0 0 2px var(--cz-outline, #2b1a10),
+    inset 0 0 0 6px var(--rarity, #5dbb63);
+}
+
+.treeAfter {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+}
+
+/* The look drops out of the sky into the canopy. */
+.flyer {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  display: block;
+  margin-left: -24px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.flyer svg {
+  display: block;
+}
+
+.cheer {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .flyer {
+    animation: encounter-fly 720ms steps(1, end) both;
+  }
+
+  /* The old look stays until the look lands, then the new one pops in two steps. */
+  .treeBefore {
+    animation: encounter-swap-out 720ms steps(1, end) forwards;
+  }
+
+  .treeAfter {
+    animation: encounter-swap-in 900ms steps(1, end) both;
+  }
+
+  .cheer {
+    animation: encounter-cheer-in 900ms steps(1, end) both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .treeBefore {
+    visibility: hidden;
+  }
+}
+
+/* Hard steps down the frame: big and high, smaller as it falls into the canopy, gone on landing. */
+@keyframes encounter-fly {
+  0% {
+    opacity: 1;
+    transform: translateY(-64px) scale(1.25);
+  }
+  16% {
+    transform: translateY(-36px) scale(1.15);
+  }
+  33% {
+    transform: translateY(-8px) scale(1);
+  }
+  50% {
+    transform: translateY(20px) scale(0.85);
+  }
+  66% {
+    transform: translateY(44px) scale(0.65);
+  }
+  83% {
+    transform: translateY(60px) scale(0.45);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(60px) scale(0.45);
+  }
+}
+
+@keyframes encounter-swap-out {
+  0%,
+  99% {
+    visibility: visible;
+  }
+  100% {
+    visibility: hidden;
+  }
+}
+
+@keyframes encounter-swap-in {
+  0%,
+  79% {
+    visibility: hidden;
+    transform: none;
+  }
+  80% {
+    visibility: visible;
+    transform: scale(1.06);
+  }
+  90%,
+  100% {
+    visibility: visible;
+    transform: none;
+  }
+}
+
+@keyframes encounter-cheer-in {
+  0%,
+  79% {
+    opacity: 0;
+  }
+  80%,
+  100% {
+    opacity: 1;
+  }
+}

@@ -26,6 +26,7 @@ import { HUD_RESERVE, scrollToCentre, worldLayout, type Insets } from "@/lib/shi
 
 import { COMMON, FIGURES, HUD, ISLAND, treeStageName } from "./copy";
 import { TOGETHER } from "./daily/copy";
+import { EncounterChest } from "./encounter/EncounterChest";
 import islandStyles from "./island.module.css";
 import { FigureBubble, useFigureTalk } from "./live/FigureBubble";
 import type { Today } from "./live/figureLine";
@@ -88,6 +89,11 @@ interface IslandViewportProps {
    * viewer's own plot. Never on another team's plot.
    */
   together?: boolean;
+  /**
+   * P'Seed's chests waiting on the viewer's own plot (20261130160000): a pixel
+   * chest button at the plot's foot that opens the reveal. Null: none.
+   */
+  chest?: { count: number; onOpen: () => void } | null;
 }
 
 /** The HUD's reserve over the world (top bar with the coin pill, bottom bar): the notice board under it does not count as seen. */
@@ -364,6 +370,7 @@ export function IslandViewport({
   onNoticeVisible,
   me,
   together = false,
+  chest = null,
 }: IslandViewportProps) {
   const world = useRef<HTMLDivElement>(null);
   const probe = useRef<HTMLDivElement>(null);
@@ -671,6 +678,9 @@ export function IslandViewport({
               />
             )}
             {together && mine ? <TogetherCue mine={mine} /> : null}
+            {chest && chest.count > 0 && mine && interactive ? (
+              <EncounterChest count={chest.count} left={mine.x + mine.w * 0.22} top={mine.y + mine.h * 0.92} onOpen={chest.onOpen} />
+            ) : null}
             {/* Your own picture over your own pin: decorative, never takes a tap. */}
             {me && mine ? <PlotMarker picture={picture} me={me} /> : null}
             {interactive ? (
