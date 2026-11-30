@@ -7,7 +7,7 @@ import { handleInteraction } from "..";
 import { QuestError, type QuestApi, type Session } from "../api";
 import { T } from "../copy";
 import { I, LIVE, QB } from "../island/copy";
-import { PANEL_TARGETS, liveView, panelId, type LivePostData } from "../live";
+import { PANEL_SHOWN, PANEL_TARGETS, liveView, panelId, type LivePostData } from "../live";
 import { TONE_COLORS, renderView } from "../ui";
 import { boardFixture } from "../test-helpers/board";
 import { accentColor, bodyText, customIds } from "../test-helpers/view";
@@ -335,7 +335,9 @@ describe("live post panel", () => {
 
   it("answers every button the live post carries", async () => {
     const ids = customIds({ components: livePost().components });
-    expect(ids).toEqual(PANEL_TARGETS.map(panelId));
+    // No 🎁 rewards on the post while the island hides the shop and prizes; old posts' rewards button still answers.
+    expect(ids).toEqual(PANEL_SHOWN.map(panelId));
+    expect(PANEL_TARGETS).toContain("rewards");
     for (const id of ids) {
       const { calls } = await run(id, session());
       expectPostUntouched(calls);
