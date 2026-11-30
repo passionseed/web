@@ -32,6 +32,21 @@ node for private HTTPS. It publishes each app container on loopback and moves
 its HTTPS route only after an HTTP health check. Slot JSON files under
 `~/passionseed/web-deploy/` identify the live commit and URL.
 
+## Cloudflare preview pilot
+
+The private gateway on CSII serves only the staging and PR 462 hostnames on
+loopback port `18447`. The `passionseed-web-cloudflare-gateway.path` user unit
+updates Nginx when the corresponding deployment record changes. The tunnel
+connector uses its own read-only credential file on CSII.
+
+Publish `staging.passionseed.org` and `pr-462.passionseed.org` only after each
+has a self-hosted Cloudflare Access application with a reviewer allowlist.
+Point both ingress rules to `http://127.0.0.1:18447` and require the
+corresponding Access JWT at the connector. The final ingress rule returns 404.
+Use proxied CNAME records pointing to the named `passionseed-csii-previews`
+tunnel. Verify that an unauthenticated request redirects to Access before
+sharing a link.
+
 ## Release
 
 Review the staged commit and check GitHub CI. From a trusted local checkout on

@@ -1,0 +1,9 @@
+[Unit]
+Description=Watch the CSII staging and pilot PR deployment records
+
+[Path]
+PathChanged=%h/passionseed/web-deploy/staging.json
+PathChanged=%h/passionseed/web-deploy/pr-462.json
+
+[Install]
+WantedBy=default.target
