@@ -115,7 +115,7 @@ const DRY_DAY = "2026-12-02";
  * redrawn on purpose: then run this file, check card.png from
  * ELEMENTAL_E2E_OUT by eye, and paste the new hash here.
  */
-const CARD_SHA256 = "59af4168ce12886d5795ff7f2c1f9bedc307eeb0158daa807617da6226556cb2";
+const CARD_SHA256 = "371ebed01af5f1d0bc4050abbfdeaa90ecc1b63b06ee7d32f93d1ac0593dc5b0";
 
 // ---------------------------------------------------------------------------
 // A fake Discord: REST for roles, posts, pins and threads; a channel port per guild.
