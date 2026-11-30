@@ -13,7 +13,7 @@ kind of fix only.
 | Severity | Found | Fixed in a PR | Needs db push | Open |
 |---|---|---|---|---|
 | Critical | 0 | 0 | 0 | 0 |
-| High | 2 | 1 | 0 | 1 |
+| High | 4 | 1 | 2 | 1 |
 | Medium | 15 | 4 | 2 | 9 |
 | Low | 13 | 2 | 0 | 11 |
 
@@ -25,6 +25,8 @@ kind of fix only.
 |---|---|---|
 | H1 | User profiles: some contact fields are readable more widely than needed. | Open, needs Big to schedule. Fix: read other users' profiles on the server and grant client roles only public columns (about 76 call sites). |
 | H2 | App beta sign-up: a public server action could post arbitrary content to the team Discord. | Fixed in #478. |
+| H3 | Mentor profiles: client roles had more access than the server-only mentor flows need. | Migration in #489, needs db push. **Merge before 3 Dec.** |
+| H4 | Talent directory: contact columns readable beyond staff. | Migration in #490, needs db push. **Merge before 3 Dec.** |
 
 ### Medium
 
@@ -76,7 +78,7 @@ kind of fix only.
 1. #483 dependencies (before Squad B's #476; both touch `pnpm-lock.yaml`).
 2. #478, #481, #482, #485, #488 in any order. #487 after 3 Dec (or after its click test).
 3. #480 code, deploy, then `supabase db push` for its migration.
-4. #479, then `supabase db push`.
+4. #479, #489 and #490 (each: merge, then `supabase db push`). #489 and #490 should go before 3 Dec.
 
 Each migration file ends with a read-only check to run after the push and a
 commented rollback.
