@@ -13,10 +13,13 @@
   display: grid;
   gap: 14px;
   min-width: 0;
-  padding: 18px;
-  background: var(--cz-paper-lo);
-  box-shadow: inset 0 0 0 2px var(--cz-paper-edge);
-  clip-path: var(--notch);
+  padding: 14px 12px;
+  /* A parchment panel in the walnut frame, over the island backdrop. */
+  border: 10px solid transparent;
+  border-image: var(--cz-frame) 5 / 10px stretch;
+  background: var(--cz-grain) 0 0 / 32px 32px, var(--cz-paper);
+  background-clip: padding-box;
+  filter: drop-shadow(0 2px 0 rgba(26, 14, 8, 0.6)) drop-shadow(0 4px 0 rgba(26, 14, 8, 0.25));
 }
 
 .title {
