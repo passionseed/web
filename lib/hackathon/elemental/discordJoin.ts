@@ -59,6 +59,24 @@ async function loadRow(token: string): Promise<LinkRow | null> {
   };
 }
 
+/** The sign-up, or null when it's missing or can't be read (logged). */
+async function readSignUp(token: string): Promise<LinkRow | null> {
+  try {
+    return await loadRow(token);
+  } catch (error) {
+    console.error("[elemental-discord] failed to load sign-up:", error instanceof Error ? error.message : error);
+    return null;
+  }
+}
+
+/** Why this sign-up can't be linked to `userId`, or null when it can. */
+function linkBlocker(row: LinkRow, userId: string): ElementalDiscordOutcome | null {
+  if (row.status === "cancelled") return "error";
+  if (row.status !== "paid") return "not_paid";
+  if (row.user_id && row.user_id !== userId) return "taken";
+  return null;
+}
+
 export async function joinElementalGuild(input: {
   discordUserId: string;
   accessToken: string | null;
@@ -85,22 +103,22 @@ export async function completeElementalDiscordLink(input: {
   user: User;
   providerToken: string | null | undefined;
 }): Promise<ElementalDiscordOutcome> {
-  let row: LinkRow | null;
-  try {
-    row = await loadRow(input.token);
-  } catch (error) {
-    console.error("[elemental-discord] failed to load sign-up:", error instanceof Error ? error.message : error);
-    return "error";
-  }
-  if (!row || row.status === "cancelled") return "error";
-  if (row.status !== "paid") return "not_paid";
-  if (row.user_id && row.user_id !== input.user.id) return "taken";
+  let row = await readSignUp(input.token);
+  if (!row) return "error";
+  const blocked = linkBlocker(row, input.user.id);
+  if (blocked) return blocked;
 
   const discord = extractDiscordIdentity(input.user);
   if (!discord) return "no_discord";
 
   const db = createAdminClient();
-  const { data: linked, error } = await db
+  // Compare-and-set on the row just read: the sign-up is still paid and
+  // still unclaimed (or already this account's, when they press it again), so
+  // two accounts can't both claim it. Plain eq/is filters only, never or=:
+  // PostgREST before 14.4 re-applies an or= filter to the RETURNING row and
+  // fails with 42703 "column hackathon_event_registrations.user_id does not
+  // exist" (supabase/supabase#47283). That broke every link 29-30 Nov 2026.
+  const claim = db
     .from("hackathon_event_registrations")
     .update({
       user_id: input.user.id,
@@ -109,14 +127,28 @@ export async function completeElementalDiscordLink(input: {
       linked_at: row.linked_at ?? new Date().toISOString(),
     })
     .eq("id", row.id)
-    .or(`user_id.is.null,user_id.eq.${input.user.id}`)
+    .eq("status", "paid");
+  const { data: linked, error } = await (row.user_id ? claim.eq("user_id", row.user_id) : claim.is("user_id", null))
     .select("id")
     .maybeSingle();
   if (error) {
     console.error("[elemental-discord] failed to link sign-up:", error.message);
     return "error";
   }
-  if (!linked) return "taken";
+  if (!linked) {
+    // The row changed between the read and the write. A second callback for
+    // this same account (two tabs, a double press) may have linked it first,
+    // which is fine; anything else gets the answer a fresh read gives.
+    const fresh = await readSignUp(input.token);
+    if (!fresh) return "error";
+    const lost = linkBlocker(fresh, input.user.id);
+    if (lost) return lost;
+    if (fresh.user_id !== input.user.id) {
+      console.error("[elemental-discord] link matched no row, yet the sign-up is still paid and unclaimed");
+      return "error";
+    }
+    row = fresh;
+  }
 
   const owner = await discordTokenOwner(input.providerToken);
   const result = await joinElementalGuild({
