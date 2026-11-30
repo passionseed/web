@@ -1,12 +1,19 @@
 "use client";
 
+import { useState } from "react";
 import Image from "next/image";
-import { ArrowUpRight, ChevronDown } from "lucide-react";
+import { ArrowUpRight, ChevronDown, Play } from "lucide-react";
 
 import { EL_FONT } from "@/components/hackathon/poster/elemental/brand";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 
-import { ANY_PROBLEM_NOTE, type CaseImage, type ElementCase, type ElementDetail } from "./challenges";
+import {
+  ANY_PROBLEM_NOTE,
+  type CaseImage,
+  type ElementCase,
+  type ElementDetail,
+  type ProblemOwner,
+} from "./challenges";
 import { buildDayCount } from "./journey-steps";
 import { buildLearnPrompt, ELEMENT_KEYWORDS } from "./learn";
 import { LearnDeeper } from "./LearnDeeper";
@@ -52,6 +59,127 @@ function CasePhoto({ image, priority }: { image: CaseImage; priority?: boolean }
         )}
       </figcaption>
     </figure>
+  );
+}
+
+/** "0:53" from 53 seconds. */
+function clipLength(sec: number): string {
+  return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
+}
+
+/**
+ * The owner's vertical clip. Until someone presses play it's only the
+ * poster (resized by next/image), so opening the panel doesn't pull the
+ * 7 MB video. The press is a user gesture, so it plays with sound.
+ */
+function OwnerClip({
+  ownerName,
+  clip,
+  color,
+}: {
+  ownerName: string;
+  clip: NonNullable<ProblemOwner["clip"]>;
+  color: string;
+}) {
+  const [playing, setPlaying] = useState(false);
+  const label = `คลิปจาก ${ownerName} (${clipLength(clip.durationSec)})`;
+  return (
+    <div className="relative mt-5 aspect-[9/16] w-full max-w-[280px] overflow-hidden bg-black">
+      {playing ? (
+        <video
+          src={clip.src}
+          poster={clip.poster}
+          controls
+          autoPlay
+          playsInline
+          aria-label={label}
+          className="absolute inset-0 h-full w-full object-cover"
+        />
+      ) : (
+        <button
+          type="button"
+          onClick={() => setPlaying(true)}
+          aria-label={`เล่น${label}`}
+          className="group absolute inset-0 h-full w-full focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2"
+          style={{ outlineColor: color }}
+        >
+          <Image src={clip.poster} alt="" fill sizes="280px" className="object-cover" />
+          <span
+            aria-hidden="true"
+            className="absolute left-1/2 top-1/2 flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-[#faf8f4] transition-transform group-hover:scale-105"
+          >
+            <Play className="ml-1 h-7 w-7" fill="currentColor" />
+          </span>
+          <span
+            aria-hidden="true"
+            className="absolute bottom-3 right-3 bg-black/60 px-2 py-0.5 text-xs text-[#faf8f4]"
+            style={{ fontFamily: EL_FONT.mono }}
+          >
+            {clipLength(clip.durationSec)}
+          </span>
+        </button>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Who owns this element's problem. A person gets their photo, names, title
+ * and clip; an organisation gets one line with its link.
+ */
+function OwnerBlock({ owner, elementTh, color }: { owner: ProblemOwner; elementTh: string; color: string }) {
+  const name = owner.url ? (
+    <a
+      href={owner.url}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="text-[#faf8f4] underline underline-offset-4 hover:opacity-80"
+    >
+      {owner.name}
+    </a>
+  ) : (
+    <span className="text-[#faf8f4]">{owner.name}</span>
+  );
+
+  if (!owner.photo && !owner.clip) {
+    return (
+      <p className="mt-3 text-sm text-[#cfc9bd]" style={{ fontFamily: BODY_FONT }}>
+        เจ้าของโจทย์: {name} ({owner.detailTh})
+      </p>
+    );
+  }
+
+  return (
+    <div className="mt-5">
+      <div className="flex items-start gap-4">
+        {owner.photo ? (
+          <Image
+            src={owner.photo}
+            alt={owner.name}
+            width={72}
+            height={72}
+            className="h-[72px] w-[72px] shrink-0 object-cover"
+          />
+        ) : null}
+        <div className="min-w-0">
+          <p className="text-xs" style={{ fontFamily: EL_FONT.mono, color }}>
+            เจ้าของโจทย์{elementTh}
+          </p>
+          <p className="mt-1 text-lg leading-snug" style={{ fontFamily: BODY_FONT }}>
+            {name}
+          </p>
+          {owner.nameEn ? (
+            <p className="text-xs text-[#cfc9bd]" style={{ fontFamily: EL_FONT.mono }}>
+              {owner.nameEn}
+            </p>
+          ) : null}
+          <p className="mt-1.5 text-sm leading-relaxed text-[#cfc9bd]" style={{ fontFamily: BODY_FONT }}>
+            {owner.detailTh}
+          </p>
+        </div>
+      </div>
+      {owner.clip ? <OwnerClip ownerName={owner.name} clip={owner.clip} color={color} /> : null}
+    </div>
   );
 }
 
@@ -239,18 +367,7 @@ export function ElementDetailSheet({
               {detail.howMightWeTh}
             </p>
             {detail.owner ? (
-              <p className="mt-3 text-sm text-[#cfc9bd]" style={{ fontFamily: BODY_FONT }}>
-                เจ้าของโจทย์:{" "}
-                <a
-                  href={detail.owner.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-[#faf8f4] underline underline-offset-4 hover:opacity-80"
-                >
-                  {detail.owner.name}
-                </a>{" "}
-                ({detail.owner.detailTh})
-              </p>
+              <OwnerBlock owner={detail.owner} elementTh={elementLabel(chapter.th)} color={chapter.color} />
             ) : null}
             <LearnDeeper
               prompt={buildLearnPrompt(chapter.key, elementLabel(chapter.th))}
