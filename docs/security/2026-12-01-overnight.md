@@ -13,8 +13,8 @@ kind of fix only.
 | Severity | Found | Fixed in a PR | Needs db push | Open |
 |---|---|---|---|---|
 | Critical | 0 | 0 | 0 | 0 |
-| High | 3 | 1 | 0 | 2 |
-| Medium | 14 | 4 | 2 | 8 |
+| High | 2 | 1 | 0 | 1 |
+| Medium | 15 | 4 | 2 | 9 |
 | Low | 13 | 2 | 0 | 11 |
 
 ## Findings
@@ -25,7 +25,6 @@ kind of fix only.
 |---|---|---|
 | H1 | User profiles: some contact fields are readable more widely than needed. | Open, needs Big to schedule. Fix: read other users' profiles on the server and grant client roles only public columns (about 76 call sites). |
 | H2 | App beta sign-up: a public server action could post arbitrary content to the team Discord. | Fixed in #478. |
-| H3 | Auth: the redirect allow-list should list only current domains. | Open, needs Big (dashboard). |
 
 ### Medium
 
@@ -45,6 +44,7 @@ kind of fix only.
 | M12 | SHIFT alumni board: what a member can do before approval. | Open, product decision (safeguarding). |
 | M13 | AI features: no per-user cap on paid AI calls. | Fixed in #485. |
 | M14 | Uploads: direct-to-storage links did not pin the approved file type. | Fixed in #487 (merge after 3 Dec, or after the owner-kit upload test). Also needs Big: a `nosniff` response-header rule on the CDN domain. |
+| M15 | Auth: the redirect allow-list still lists legacy preview and development hosts. | Open, needs Big (dashboard): keep only current domains and the app schemes. |
 
 ### Low
 
