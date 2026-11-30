@@ -2,14 +2,13 @@
 
 import { useEffect, useRef } from "react";
 
-import { PALETTE } from "@/bot/assets/island/sprites";
-import { closeupArt } from "@/lib/shift-island/build-art";
+import { CLOSEUP_INK, closeupArt } from "@/lib/shift-island/build-art";
 import type { BuildPieceKey } from "@/lib/shift-island/builds";
 
 import styles from "./build.module.css";
 
 /** Box every icon is drawn in, in sprite pixels: the widest and tallest close-up piece. */
-const BOX = { w: 16, h: 20 };
+const BOX = { w: 16, h: 21 };
 
 /**
  * One piece as the close-up draws it, at a level, on a small pixelated
@@ -28,8 +27,8 @@ export function PieceIcon({ piece, level, scale = 2 }: { piece: BuildPieceKey; l
     const y0 = BOX.h - art.length;
     art.forEach((line, j) => {
       for (let i = 0; i < line.length; i++) {
-        const hex = PALETTE[line[i]];
-        if (!hex || line[i] === ".") continue;
+        const hex = CLOSEUP_INK[line[i]];
+        if (!hex) continue;
         const n = parseInt(hex.slice(1), 16);
         const o = ((y0 + j) * BOX.w + x0 + i) * 4;
         if (o < 0 || o >= image.data.length) continue;

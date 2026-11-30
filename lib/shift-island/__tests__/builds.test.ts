@@ -171,25 +171,20 @@ describe("reading the database's answer", () => {
 });
 
 describe("the slot layout", () => {
-  it("has one close-up box per spot, inside the picture and clear of the trunk, the back row's boxes apart", () => {
+  it("stands every spot on the trunk's base row, inside the picture and clear of the trunk", () => {
     expect(CLOSEUP_SPOT_X).toHaveLength(BUILD_SPOTS);
-    expect(CLOSEUP_SPOT_FEET).toHaveLength(BUILD_SPOTS);
-    const boxes = CLOSEUP_SPOT_X.map((x, i) => ({ a: x, b: x + CLOSEUP_SPOT_W - 1, feet: CLOSEUP_SPOT_FEET[i] }));
-    for (const { a, b, feet } of boxes) {
+    // One ground line for every piece: the row the trunk's base stands on, just above the grass's top edge.
+    expect(CLOSEUP_SPOT_FEET).toEqual(Array(BUILD_SPOTS).fill(CLOSEUP_SIZE.ground - 1));
+    const boxes = CLOSEUP_SPOT_X.map((x) => ({ a: x, b: x + CLOSEUP_SPOT_W - 1 }));
+    for (const { a, b } of boxes) {
       expect(a).toBeGreaterThanOrEqual(0);
       expect(b).toBeLessThan(CLOSEUP_SIZE.w);
       // The trunk of the tallest tree stands at columns 44 to 52.
       expect(b < 44 || a > 52).toBe(true);
-      // On the grass strip (its four rows from the ground row down).
-      expect(feet).toBeGreaterThanOrEqual(CLOSEUP_SIZE.ground);
-      expect(feet).toBeLessThanOrEqual(CLOSEUP_SIZE.ground + 3);
     }
-    const back = boxes.filter((x) => x.feet === CLOSEUP_SIZE.ground).sort((p, q) => p.a - q.a);
-    expect(back).toHaveLength(4);
-    for (let i = 1; i < back.length; i++) expect(back[i].a).toBeGreaterThan(back[i - 1].b);
-    // The middle spots stand in front, lower, each between its side's far and near spots.
-    expect(CLOSEUP_SPOT_FEET[2]).toBeGreaterThan(CLOSEUP_SIZE.ground);
-    expect(CLOSEUP_SPOT_FEET[3]).toBeGreaterThan(CLOSEUP_SIZE.ground);
+    // The far and near spots never touch; the middle ones overlap their sides and are drawn in front.
+    const outer = [0, 1, 4, 5].map((i) => boxes[i]).sort((p, q) => p.a - q.a);
+    for (let i = 1; i < outer.length; i++) expect(outer[i].a).toBeGreaterThan(outer[i - 1].b);
   });
 
   it("fills far spots first, alternating sides, so a young plot keeps its tree in view", () => {

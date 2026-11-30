@@ -162,15 +162,15 @@ export function piecesKey(pieces: readonly PlotPiece[]): string {
 /**
  * Close-up spots: the left column of each spot's 16-pixel box on the 96-wide
  * close-up, in spot order (1 left far, 2 right far, 3 left middle, 4 right
- * middle, 5 left near, 6 right near). Six boxes of 16 do not fit one row
- * beside the trunk (columns 44 to 52), so the far and near spots stand on the
- * back of the grass and the middle ones a little lower, at its front edge,
- * drawn over their neighbours' sides. Far spots fill first, so a young plot
+ * middle, 5 left near, 6 right near). Every piece stands where the trunk
+ * does, on the grass's top edge; six boxes of 16 do not fit one row beside
+ * the trunk (columns 44 to 52), so the middle ones overlap their neighbours'
+ * sides and are drawn in front of them. Far spots fill first, so a young plot
  * never hides its tree.
  */
 export const CLOSEUP_SPOT_X: readonly number[] = [0, 80, 14, 66, 28, 53];
-/** The row each spot's piece stands on (its bottom row): the grass's back (96) or front (99). */
-export const CLOSEUP_SPOT_FEET: readonly number[] = [96, 96, 99, 99, 96, 96];
+/** The row each spot's piece stands on (its bottom row): the trunk's base row, just above the grass's top edge. */
+export const CLOSEUP_SPOT_FEET: readonly number[] = [95, 95, 95, 95, 95, 95];
 /** Each close-up spot's width: a piece narrower than this stands centred in it. */
 export const CLOSEUP_SPOT_W = 16;
 
