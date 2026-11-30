@@ -1281,3 +1281,60 @@
     animation: none;
   }
 }
+
+/*
+ * The team's own plot while a teammate is in Discord voice with someone
+ * (TogetherCue, 20261130150000): a tiny pixel campfire, two logs and a flame,
+ * in the island's own fire colours. It flickers by stepping (no smooth glow),
+ * and stands still under reduced motion. Never takes a tap.
+ */
+.together {
+  position: absolute;
+  width: 12px;
+  height: 14px;
+  transform: translate(-50%, -100%);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.togetherFlame {
+  position: absolute;
+  left: 3px;
+  top: 0;
+  width: 6px;
+  height: 9px;
+  background: #f4c56a;
+  box-shadow:
+    inset 2px 0 0 #e8762c,
+    inset -2px 0 0 #e8762c,
+    inset 0 -3px 0 #c8452a,
+    0 0 0 1px #2b1a10;
+  clip-path: polygon(33% 0, 67% 0, 67% 22%, 100% 22%, 100% 100%, 0 100%, 0 22%, 33% 22%);
+  animation: together-flicker 0.9s steps(2, jump-none) infinite;
+}
+
+.togetherLogs {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 12px;
+  height: 4px;
+  background: #79583f;
+  box-shadow: inset 0 0 0 1px #2b1a10, inset 0 1px 0 1px #a97950;
+}
+
+@keyframes together-flicker {
+  from {
+    transform: scaleY(1);
+  }
+  to {
+    transform: scaleY(0.82);
+    transform-origin: bottom;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .togetherFlame {
+    animation: none;
+  }
+}

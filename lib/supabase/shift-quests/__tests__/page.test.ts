@@ -182,6 +182,8 @@ describe("getIslandPage", () => {
       ["shift_quest_social", [ACTOR]],
       // The update round (20261130140000): read straight away too; unanswered here, so none.
       ["shift_quest_update_round", [ACTOR]],
+      // Time together (20261130150000): read straight away too; unanswered here, so none.
+      ["shift_quest_together", [ACTOR]],
       // Tree styles (schema 13): the same unanswered version read, retried by each optional reader.
       ["shift_quest_schema_version", []],
       // Photos (schema 14): asked once more; unanswered, so no photos.

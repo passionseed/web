@@ -391,6 +391,12 @@ export interface IslandPageData {
    * a failed read; the today sheet is the daily line as before.
    */
   round?: import("@/lib/shift-island/updateRound").UpdateRoundState | null;
+  /**
+   * Time together in Discord voice (shift_quest_together, 20261130150000): the
+   * viewer's own and their team's minutes today, and whether the team is in
+   * voice now. Optional so older fixtures keep compiling; null: nothing shows.
+   */
+  together?: import("@/lib/shift-island/together").TogetherState | null;
 }
 
 /**

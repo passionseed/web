@@ -25,6 +25,7 @@ import type { LightPhase } from "@/lib/shift-island/live/types";
 import { HUD_RESERVE, scrollToCentre, worldLayout, type Insets } from "@/lib/shift-island/live/world";
 
 import { COMMON, FIGURES, HUD, ISLAND, treeStageName } from "./copy";
+import { TOGETHER } from "./daily/copy";
 import islandStyles from "./island.module.css";
 import { FigureBubble, useFigureTalk } from "./live/FigureBubble";
 import type { Today } from "./live/figureLine";
@@ -81,6 +82,12 @@ interface IslandViewportProps {
    * itself never carries identity, and no other plot ever gets a picture.
    */
   me?: { name: string; avatarUrl: string | null };
+  /**
+   * Someone on the viewer's own team is in Discord voice with someone right
+   * now (shift_quest_together.live, 20261130150000): a small fire burns on the
+   * viewer's own plot. Never on another team's plot.
+   */
+  together?: boolean;
 }
 
 /** The HUD's reserve over the world (top bar with the coin pill, bottom bar): the notice board under it does not count as seen. */
@@ -325,6 +332,25 @@ const px = (r: Rect): CSSProperties => ({ left: r.x, top: r.y, width: r.w, heigh
  * drag or focus. The server-rendered PNG paints first and stays whenever the
  * canvas cannot draw. Each plot is a transparent button over the picture.
  */
+/**
+ * The team's own plot while a teammate is in Discord voice with someone (20261130150000): a tiny pixel campfire at
+ * the plot's top right, in the island's fire colours, flickering only without reduced motion. Never takes a tap.
+ */
+function TogetherCue({ mine }: { mine: IslandHotspot }) {
+  return (
+    <span
+      role="img"
+      aria-label={TOGETHER.plotCue}
+      title={TOGETHER.plotCue}
+      className={styles.together}
+      style={{ left: `${mine.x + mine.w * 0.85}%`, top: `${mine.y + mine.h * 0.2}%` }}
+    >
+      <span className={styles.togetherFlame} />
+      <span className={styles.togetherLogs} />
+    </span>
+  );
+}
+
 export function IslandViewport({
   picture,
   interactive = true,
@@ -337,6 +363,7 @@ export function IslandViewport({
   onLiveChange,
   onNoticeVisible,
   me,
+  together = false,
 }: IslandViewportProps) {
   const world = useRef<HTMLDivElement>(null);
   const probe = useRef<HTMLDivElement>(null);
@@ -643,6 +670,7 @@ export function IslandViewport({
                 posts={live && picture.scene ? { scene: picture.scene, phase: shade ?? "day", scale } : null}
               />
             )}
+            {together && mine ? <TogetherCue mine={mine} /> : null}
             {/* Your own picture over your own pin: decorative, never takes a tap. */}
             {me && mine ? <PlotMarker picture={picture} me={me} /> : null}
             {interactive ? (

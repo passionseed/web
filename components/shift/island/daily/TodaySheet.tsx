@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { Loader2 } from "lucide-react";
 
 import { bookRound, cancelRound } from "@/app/shift/island/round-actions";
+import { TOGETHER_COUNTS_MINUTES, type TogetherState } from "@/lib/shift-island/together";
 import { roundView, type RoundCard, type RoundResult, type UpdateRoundState } from "@/lib/shift-island/updateRound";
 
 import { COMMON } from "../copy";
@@ -18,6 +19,8 @@ interface TodaySheetProps {
   onClose: () => void;
   /** The update round as the page read it (shift_quest_update_round). */
   round: UpdateRoundState;
+  /** Time together in Discord voice today (shift_quest_together): P'Seed says it first. Null: nothing to say. */
+  together?: TogetherState | null;
   /** The campfire voice room in Discord (the page's campfire join link), or null. */
   campfireUrl: string | null;
   /** The viewer is staff: they see totals, booking is for students. */
@@ -38,7 +41,17 @@ interface TodaySheetProps {
  * the round time, tonight's result sits above tomorrow's booking, in neutral
  * words. The daily note stays as a small link under it.
  */
-export function TodaySheet({ open, onClose, round, campfireUrl, staff, onNote, book = bookRound, cancel = cancelRound }: TodaySheetProps) {
+export function TodaySheet({
+  open,
+  onClose,
+  round,
+  together = null,
+  campfireUrl,
+  staff,
+  onNote,
+  book = bookRound,
+  cancel = cancelRound,
+}: TodaySheetProps) {
   // The latest answer from an action, until the page reads the round again.
   const [seen, setSeen] = useState(round);
   const [local, setLocal] = useState<UpdateRoundState | null>(null);
@@ -76,6 +89,7 @@ export function TodaySheet({ open, onClose, round, campfireUrl, staff, onNote, b
       title={UPDATE_ROUND.title}
     >
       <div className={`${island.form} ${styles.round}`}>
+        <Together together={together} />
         <Result result={view.result} campfireUrl={campfireUrl} />
         {view.card ? (
           <Card
@@ -102,6 +116,31 @@ export function TodaySheet({ open, onClose, round, campfireUrl, staff, onNote, b
       </div>
     </IslandSheet>
   );
+}
+
+/**
+ * Time together in Discord voice today, the student's own team only, in whole
+ * minutes: P'Seed notices it. Once the student's own time reaches 15 minutes,
+ * it says the day counts (a build piece too). In voice now with nothing
+ * counted yet: that the team is talking now. Never who.
+ */
+function Together({ together }: { together: TogetherState | null }) {
+  if (!together) return null;
+  if (together.teamMinutes > 0) {
+    return (
+      <SeedHostSlot mood="wow" speaker={UPDATE_ROUND.host}>
+        {UPDATE_ROUND.together(together.teamMinutes)}
+        {together.todayMinutes >= TOGETHER_COUNTS_MINUTES ? (
+          <>
+            <br />
+            {UPDATE_ROUND.togetherCounted}
+          </>
+        ) : null}
+      </SeedHostSlot>
+    );
+  }
+  if (together.live) return <p className={styles.result}>{UPDATE_ROUND.togetherLive}</p>;
+  return null;
 }
 
 /** Tonight's result once the round time has come: on now (join, or listen), joined, or over. */

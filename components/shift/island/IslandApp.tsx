@@ -849,6 +849,7 @@ function IslandHome({
         initialPhase={initialPhase}
         plaza={plaza}
         me={page.me}
+        together={page.together?.live === true}
       />
 
       <BoardSheet open={panel === "board"} onClose={() => setPanel(null)}>
@@ -992,6 +993,7 @@ function IslandHome({
           open={panel === "today"}
           onClose={() => setPanel(null)}
           round={round}
+          together={page.together ?? null}
           campfireUrl={page.campfire?.joinUrl ?? null}
           staff={page.me.staff === true}
           onNote={() => setPanel("todayNote")}

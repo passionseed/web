@@ -85,6 +85,23 @@ describe("TodaySheet", () => {
     expect(onNote).toHaveBeenCalled();
   });
 
+  it("P'Seed notices the team's time together in Discord today, and says the day counts at 15 minutes of the student's own", () => {
+    sheet(ROUND_OPEN, { together: { todayMinutes: 16, teamMinutes: 42, live: false } });
+    expect(screen.getByText(UPDATE_ROUND.together(42), { exact: false })).toBeInTheDocument();
+    expect(screen.getByText(UPDATE_ROUND.togetherCounted, { exact: false })).toBeInTheDocument();
+  });
+
+  it("under 15 minutes of the student's own: the minutes, not yet the count; in voice now with nothing counted: the team is talking", () => {
+    sheet(ROUND_OPEN, { together: { todayMinutes: 5, teamMinutes: 30, live: true } });
+    expect(screen.getByText(UPDATE_ROUND.together(30), { exact: false })).toBeInTheDocument();
+    expect(screen.queryByText(UPDATE_ROUND.togetherCounted, { exact: false })).toBeNull();
+  });
+
+  it("in voice now with no minutes yet: a quiet line, no number", () => {
+    sheet(ROUND_OPEN, { together: { todayMinutes: 0, teamMinutes: 0, live: true } });
+    expect(screen.getByText(UPDATE_ROUND.togetherLive)).toBeInTheDocument();
+  });
+
   it("has no em or en dash in any of its words", () => {
     const words = JSON.stringify(UPDATE_ROUND) + UPDATE_ROUND.invite("19:10", true) + UPDATE_ROUND.count(2);
     expect(words).not.toMatch(/[—–]/);

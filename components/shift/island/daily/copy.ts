@@ -98,13 +98,25 @@ export const UPDATE_ROUND = {
   safety: "คุยกันในห้องเสียงกองไฟที่ทุกคนในเซิร์ฟเวอร์เข้าได้ ไม่มีแชตส่วนตัว",
   /** The daily note, kept as a small second way. */
   orNote: "หรือบันทึกสั้น ๆ แทน",
+  /**
+   * 20261130150000: time together in Discord voice today, the student's own team only (the longest any teammate
+   * spent with someone in voice), whole minutes. P'Seed says it first. Counts as today once it reaches 15 minutes.
+   */
+  together: (minutes: number) => `วันนี้ทีมคุณคุยกันใน Discord ${minutes} นาที`,
+  togetherCounted: "นับเป็นวันที่ลงมือแล้ว ได้ชิ้นส่วนสร้างบนแปลงด้วย",
+  togetherLive: "ตอนนี้มีคนในทีมคุยกันอยู่ใน Discord",
+};
+
+/** The map's cue on the team's own plot while a teammate is in voice with someone (20261130150000). DRAFT. */
+export const TOGETHER = {
+  plotCue: "ทีมกำลังคุยกันใน Discord",
 };
 
 /** The festival sheet's lantern line when the lanterns follow turnout. */
 export const DAILY_LANTERNS = {
-  /** 20261130140000: an attended update round lights one too (still one per student per day). DRAFT. */
+  /** 20261130140000 and 150000: an attended round or 15+ minutes together in voice light one too (one per student per day). DRAFT. */
   turnout: (count: number, target: number) =>
-    `โคมที่ลานสว่างขึ้นทีละดวง ทุกครั้งที่มีคนเขียนบันทึกวันนี้หรือมาเล่าที่วงกองไฟ (คนละดวงต่อวัน) สัปดาห์นี้ ${count}/${target}`,
+    `โคมที่ลานสว่างขึ้นทีละดวง ทุกครั้งที่มีคนเขียนบันทึกวันนี้ มาเล่าที่วงกองไฟ หรือคุยงานกับเพื่อนใน Discord 15 นาที (คนละดวงต่อวัน) สัปดาห์นี้ ${count}/${target}`,
 };
 
 /** The admin overview's opens section: counts only. */
