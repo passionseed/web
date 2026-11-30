@@ -31,7 +31,7 @@ describe("TodaySheet", () => {
     expect(screen.getByRole("list", { name: UPDATE_ROUND.threeLabel }).querySelectorAll("li")).toHaveLength(3);
     expect(screen.getByText(UPDATE_ROUND.count(3))).toBeInTheDocument();
     expect(screen.getByRole("button", { name: UPDATE_ROUND.book })).toBeInTheDocument();
-    expect(document.querySelector("[data-seed-host='placeholder']")).toHaveAttribute("data-mood", "idle");
+    expect(document.querySelector("[data-seed-host='pseed']")).toHaveAttribute("data-mood", "idle");
   });
 
   it("books the open night, then shows the seat: total, time, Discord room and cancel", async () => {

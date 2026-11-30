@@ -1,12 +1,12 @@
 import type { ReactNode } from "react";
 
-import styles from "./seedSlot.module.css";
+import { SeedHost } from "./SeedHost";
 
 /** P'Seed's moods, as Career Radar's guide has them (idle, talk, wink, wow). */
 export type SeedMood = "idle" | "talk" | "wink" | "wow";
 
 interface SeedHostSlotProps {
-  /** Which pose the real character takes; the placeholder only records it (data-mood). */
+  /** Which pose P'Seed takes. */
   mood: SeedMood;
   /** Who speaks, for screen readers ("P'Seed"). */
   speaker: string;
@@ -14,20 +14,18 @@ interface SeedHostSlotProps {
   children: ReactNode;
 }
 
+/** Radar's poses onto SeedHost's: talk is any new line (SeedHost flaps the mouth by itself), wink holds the wink, wow the cheer. */
+const HOST_MOOD = { idle: "idle", talk: "idle", wink: "thinking", wow: "happy" } as const;
+
 /**
- * PLACEHOLDER for P'Seed, PassionSeed's pixel mascot and the update round's
- * host (the same character as Career Radar's guide). Another branch draws it
- * (island-seed-host: lib/shift-island/seed-art.ts and
- * components/shift/island/seed/SeedHost.tsx). Until then this renders just
- * the speech bubble. To drop the real one in, swap the body for
- * `<SeedHost mood={mood}>{children}</SeedHost>` (one line); every caller keeps
- * passing mood, speaker and the bubble's words.
+ * P'Seed, PassionSeed's pixel mascot and the update round's host (the same
+ * character as Career Radar's guide), speaking one bubble.
  */
 export function SeedHostSlot({ mood, speaker, children }: SeedHostSlotProps) {
   return (
-    <figure className={styles.slot} data-seed-host="placeholder" data-mood={mood}>
+    <figure className="m-0" data-seed-host="pseed" data-mood={mood}>
       <figcaption className="sr-only">{speaker}</figcaption>
-      <p className={styles.bubble}>{children}</p>
+      <SeedHost mood={HOST_MOOD[mood]}>{children}</SeedHost>
     </figure>
   );
 }

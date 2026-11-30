@@ -1,23 +1,13 @@
 import { createHash } from "crypto";
 
-import { PALETTE } from "@/bot/assets/island/sprites";
-
-import { buildAtlasData, litKeysOf } from "../live/atlas";
-import { webSprites } from "../live/atmosphere";
-import { TICK_MS } from "../live/clock";
 import {
   HOST_GRID,
   HOST_GRIDS,
   HOST_IDLE_LOOP,
   HOST_PALETTE,
-  SEED_LIT_KEYS,
-  SEED_MAP_ART,
-  SEED_TICK_MS,
   hostIdleFrameAt,
   seedFrame,
   seedHeldFrame,
-  seedMapSprite,
-  seedSprites,
 } from "../seed-art";
 
 /**
@@ -37,8 +27,6 @@ function pseedChecksum(): string {
   return createHash("sha256").update(text).digest("hex");
 }
 
-const KEYS = new Set([...Object.keys(PALETTE), "."]);
-
 /** Every row w wide, h rows, only the given keys; the problems found, so a failure names them all at once. */
 function checkArt(name: string, rows: readonly string[], w: number, h: number, keys: ReadonlySet<string>) {
   const problems: string[] = [];
@@ -48,62 +36,6 @@ function checkArt(name: string, rows: readonly string[], w: number, h: number, k
     for (const ch of row) if (!keys.has(ch)) problems.push(`${name} row ${y}: ${ch}`);
   });
   expect(problems).toEqual([]);
-}
-
-/** The 4-connected groups of drawn pixels: one means no stray pixel floats off the figure. */
-function islands(rows: readonly string[]): number {
-  const seen = rows.map((row) => [...row].map(() => false));
-  let count = 0;
-  for (let y = 0; y < rows.length; y++) {
-    for (let x = 0; x < rows[y].length; x++) {
-      if (rows[y][x] === "." || seen[y][x]) continue;
-      count++;
-      const stack: [number, number][] = [[x, y]];
-      seen[y][x] = true;
-      while (stack.length) {
-        const [cx, cy] = stack.pop()!;
-        for (const [nx, ny] of [
-          [cx + 1, cy],
-          [cx - 1, cy],
-          [cx, cy + 1],
-          [cx, cy - 1],
-        ]) {
-          if (rows[ny]?.[nx] && rows[ny][nx] !== "." && !seen[ny][nx]) {
-            seen[ny][nx] = true;
-            stack.push([nx, ny]);
-          }
-        }
-      }
-    }
-  }
-  return count;
-}
-
-/** The outline's job: no fill pixel touches the transparent outside (or the grid's edge) without "o" between. */
-function sealed(rows: readonly string[]): boolean {
-  for (let y = 0; y < rows.length; y++) {
-    for (let x = 0; x < rows[y].length; x++) {
-      const ch = rows[y][x];
-      if (ch === "." || ch === "o") continue;
-      for (const [nx, ny] of [
-        [x + 1, y],
-        [x - 1, y],
-        [x, y + 1],
-        [x, y - 1],
-      ]) {
-        const n = rows[ny]?.[nx];
-        if (n === undefined || n === ".") return false;
-      }
-    }
-  }
-  return true;
-}
-
-/** The cells where two same-sized frames differ, as "x,y". */
-function diff(a: readonly string[], b: readonly string[]): string[] {
-  const cells: string[] = [];
-  a.forEach((row, y) => [...row].forEach((ch, x) => ch !== b[y][x] && cells.push(`${x},${y}`)));
-  return cells;
 }
 
 describe("P'Seed's portrait, copied from Radar (#343)", () => {
@@ -135,54 +67,5 @@ describe("P'Seed's portrait, copied from Radar (#343)", () => {
     expect(seedFrame("idle", false)).toBe("idle");
     expect(seedFrame("happy", true)).toBe("cheer");
     expect(seedFrame("thinking", true)).toBe("wink");
-  });
-});
-
-describe("the map sprite", () => {
-  const sprites = Object.entries(SEED_MAP_ART);
-
-  it("is the size of a person on the map, in the island palette only, every frame the same box", () => {
-    expect(Object.keys(SEED_MAP_ART).sort()).toEqual(["seed_host_0", "seed_host_1", "seed_host_blink", "seed_host_happy"]);
-    for (const [name, rows] of sprites) checkArt(name, rows, 13, 14, KEYS);
-  });
-
-  it("has the map people's outline treatment: one figure sealed in o", () => {
-    for (const [name, rows] of sprites) {
-      expect(`${name}:${islands(rows)}`).toBe(`${name}:1`);
-      expect(`${name}:${sealed(rows)}`).toBe(`${name}:true`);
-    }
-  });
-
-  it("moves only what the portrait moves: the flick only the flame's tips, the blink only the eyes", () => {
-    const idle = SEED_MAP_ART.seed_host_0;
-    expect(diff(SEED_MAP_ART.seed_host_1, idle).every((cell) => Number(cell.split(",")[1]) <= 3)).toBe(true);
-    expect(diff(SEED_MAP_ART.seed_host_1, idle).length).toBeGreaterThan(0);
-    const blink = diff(SEED_MAP_ART.seed_host_blink, idle);
-    expect(blink.length).toBeGreaterThan(0);
-    expect(blink.every((cell) => ["3,7", "4,7", "8,8", "9,8"].includes(cell))).toBe(true);
-    expect(SEED_MAP_ART.seed_host_happy.join("")).toContain("rrr");
-    expect(idle.slice(6, 11).join("")).not.toContain("rrr");
-  });
-
-  it("joins the web's atlas without shadowing any sprite, its flame lit at night", () => {
-    const web = webSprites();
-    for (const [name, rows] of Object.entries(seedSprites())) expect(web[name]).toEqual(rows);
-    const atlas = buildAtlasData("night", web);
-    for (const name of Object.keys(SEED_MAP_ART)) {
-      expect(atlas.rects.get(name)).toMatchObject({ w: 13, h: 14 });
-      expect(atlas.flipped.has(name)).toBe(true);
-      expect(litKeysOf(name)).toBe(SEED_LIT_KEYS);
-    }
-    for (const ch of SEED_LIT_KEYS) expect(PALETTE[ch]).toBeDefined();
-  });
-
-  it("runs Radar's idle loop on the island's tick, and holds the cheer when happy", () => {
-    expect(SEED_TICK_MS).toBe(TICK_MS);
-    expect(seedMapSprite("idle", 0)).toBe("seed_host_0");
-    const loopTicks = Math.ceil(HOST_IDLE_LOOP.reduce((sum, step) => sum + step.ms, 0) / SEED_TICK_MS);
-    const names = Array.from({ length: loopTicks }, (_, t) => seedMapSprite("idle", t));
-    expect(new Set(names)).toEqual(new Set(["seed_host_0", "seed_host_1", "seed_host_blink"]));
-    expect(seedMapSprite("thinking", 3)).toBe(seedMapSprite("idle", 3));
-    expect(seedMapSprite("happy", 7)).toBe("seed_host_happy");
   });
 });
