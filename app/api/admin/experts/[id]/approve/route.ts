@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin, safeServerError } from "@/lib/security/route-guards";
+import { createAdminClient } from "@/utils/supabase/admin";
 import { transformExpertDataToPathLabRequest } from "@/lib/expert-interview/pathlab-transformer";
 import { generatePathLabDraft } from "@/lib/ai/pathlab-generator";
 import { createPathLabDraftFromGeneration } from "@/lib/pathlab/generation-persistence";
@@ -19,7 +20,10 @@ export async function POST(
   if (!admin.ok) return admin.response;
 
   try {
-    const { supabase, userId } = admin.value;
+    const { userId } = admin.value;
+    // Client roles read only expert_profiles' public columns, so admin reads
+    // go through the service role after the admin check above.
+    const supabase = createAdminClient();
     const { id } = await params;
 
     const body = await request.json().catch(() => ({}));
