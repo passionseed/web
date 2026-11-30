@@ -13,6 +13,10 @@ import { createHmac, timingSafeEqual } from "node:crypto";
  * the server already has, so the feature needs no new env var. Rotating that
  * key breaks the links already sent; make new ones with
  * `pnpm elemental:owner-kit link <org> [element]`.
+ *
+ * ELEMENTAL_OWNER_LINK_LEGACY_SECRET, when set, is also accepted for checking
+ * (never for signing). On 28 to 29 Nov 2026 about 15 links went out signed with
+ * the dev B2 key from a stale local .env.production; this keeps them working.
  */
 
 export const OWNER_ELEMENTS = ["earth", "water", "air", "fire", "aether"] as const;
@@ -48,16 +52,23 @@ export function signOwnerLink(org: string, element: OwnerElement | null, secret 
   return digest(org, element, secret);
 }
 
+function verifySecrets(): string[] {
+  return [linkSecret(), process.env.ELEMENTAL_OWNER_LINK_LEGACY_SECRET || null].filter((s): s is string => Boolean(s));
+}
+
 export function verifyOwnerLink(
   org: unknown,
   element: OwnerElement | null,
   signature: unknown,
-  secret = linkSecret()
+  secrets: string | null | string[] = verifySecrets()
 ): org is string {
-  if (!secret || !isValidOrg(org) || typeof signature !== "string") return false;
-  const expected = Buffer.from(digest(org, element, secret));
+  const keys = (Array.isArray(secrets) ? secrets : [secrets]).filter((s): s is string => Boolean(s));
+  if (keys.length === 0 || !isValidOrg(org) || typeof signature !== "string") return false;
   const given = Buffer.from(signature);
-  return expected.length === given.length && timingSafeEqual(expected, given);
+  return keys.some((key) => {
+    const expected = Buffer.from(digest(org, element, key));
+    return expected.length === given.length && timingSafeEqual(expected, given);
+  });
 }
 
 export function ownerKitPath(org: string, element: OwnerElement | null, signature: string): string {
