@@ -44,6 +44,25 @@ export async function loadAccountRow(token: string): Promise<AccountRow | null> 
   };
 }
 
+/** Paid sign-ups made with this email, for signing in from the home without a pay link. */
+export async function paidRowsForEmail(eventSlug: string, email: string): Promise<AccountRow[]> {
+  const { data, error } = await createAdminClient()
+    .from("hackathon_event_registrations")
+    .select("id, status, user_id, contact_email, linked_at")
+    .eq("event_slug", eventSlug)
+    .eq("status", "paid")
+    .eq("contact_email", email.trim().toLowerCase())
+    .limit(5);
+  if (error) throw error;
+  return (data ?? []).map((d) => ({
+    id: d.id,
+    status: d.status,
+    userId: d.user_id,
+    contactEmail: d.contact_email ? String(d.contact_email).trim().toLowerCase() : null,
+    linkedAt: d.linked_at,
+  }));
+}
+
 export function accountCodeEmailContent(code: string) {
   const minutes = Math.round(CODE_WINDOW_MS / 60000);
   const subject = `รหัสเข้า ${ELEMENTAL.edition} Hackathon: ${code}`;

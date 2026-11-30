@@ -1,19 +1,23 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { EL } from "@/components/hackathon/poster/elemental/brand";
 import { SHIFT_PAYMENT } from "@/lib/content/shift-cohort";
 
 /**
- * "No Discord? Get a code by email": the backup way to make the account on a
- * paid sign-up page. The code goes to the email the sign-up was made with
- * (shown masked); the student types or pastes 6 digits and the page reloads
- * signed in and linked. Server side: app/api/hackathon/elemental/[token]/account/.
+ * The 6-digit email code, the backup to Discord one-tap. Two places use it:
+ * - the pay page (EmailCodeStep): the code goes to the sign-up's own email,
+ *   shown masked; server side app/api/hackathon/elemental/[token]/account/
+ * - the home's sign-in screen (HomeSignIn): the student types the email they
+ *   paid with; server side app/api/hackathon/elemental/account/
+ * The student types or pastes 6 digits and lands on the hackathon home,
+ * signed in and linked.
  */
 
 type Phase = "idle" | "entering" | "checking" | "done";
 
+// DRAFT copy
 const ASK_LINE = `ทักไลน์ ${SHIFT_PAYMENT.lineId}`;
 const ERROR_COPY: Record<string, string> = {
   rate_limited: "ขอรหัสหรือลองบ่อยไปหน่อย รอสักครู่แล้วลองใหม่",
@@ -22,8 +26,11 @@ const ERROR_COPY: Record<string, string> = {
   taken: `การสมัครนี้เชื่อมกับอีกบัญชีไปแล้ว ถ้าไม่ใช่เรา ${ASK_LINE}`,
   not_paid: "ใช้ได้หลังสลิปผ่านแล้ว",
   no_email: `ไม่พบอีเมลของการสมัครนี้ ${ASK_LINE}`,
+  invalid: "อีเมลนี้ดูไม่ถูก ลองพิมพ์ใหม่",
 };
 const FALLBACK_ERROR = `ไม่สำเร็จ ลองอีกครั้ง หรือ${ASK_LINE}`;
+
+export const HOME_PATH = "/hackathon/elemental/home";
 
 async function post(url: string, body?: unknown): Promise<{ ok: boolean; error?: string }> {
   try {
@@ -39,18 +46,33 @@ async function post(url: string, body?: unknown): Promise<{ ok: boolean; error?:
   }
 }
 
-export function EmailCodeStep({ token, maskedEmail, demo }: { token: string; maskedEmail: string; demo?: boolean }) {
+type CodeProps = {
+  sendUrl: string;
+  verifyUrl: string;
+  /** Sent with both requests (the home's sign-in sends the typed email). */
+  body?: Record<string, string>;
+  /** The line over the box, e.g. "ส่งรหัส 6 หลักไปที่ bu•••@gmail.com แล้ว". */
+  sentLine: React.ReactNode;
+  /** Where to go once linked. */
+  doneHref: string;
+  /** The idle link; without it the code is sent as soon as this shows. */
+  startLabel?: string;
+  demo?: boolean;
+};
+
+/** Ask for a code, then take 6 digits (typed or pasted) and check them. */
+export function EmailCode({ sendUrl, verifyUrl, body, sentLine, doneHref, startLabel, demo }: CodeProps) {
   const [phase, setPhase] = useState<Phase>("idle");
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const input = useRef<HTMLInputElement>(null);
-  const base = `/api/hackathon/elemental/${token}/account`;
+  const autoSent = useRef(false);
 
   async function send() {
     setError(null);
     setSending(true);
-    const res = demo ? { ok: true } : await post(`${base}/code`);
+    const res = demo ? { ok: true } : await post(sendUrl, body);
     setSending(false);
     // On a failed resend the box stays open: the earlier code may still work.
     if (!res.ok) {
@@ -62,18 +84,25 @@ export function EmailCodeStep({ token, maskedEmail, demo }: { token: string; mas
     requestAnimationFrame(() => input.current?.focus());
   }
 
+  useEffect(() => {
+    if (startLabel || autoSent.current) return;
+    autoSent.current = true;
+    void send();
+    // Once, when shown without a start link.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   async function check(value: string) {
     setError(null);
     setPhase("checking");
     if (demo) {
-      window.location.assign("/hackathon/join/demo?state=paid&account=email");
+      window.location.assign(doneHref);
       return;
     }
-    const res = await post(`${base}/verify`, { code: value });
+    const res = await post(verifyUrl, { ...body, code: value });
     if (res.ok) {
       setPhase("done");
-      // Reload without ?discord=…: the page now shows the hackathon home.
-      window.location.assign(window.location.pathname);
+      window.location.assign(doneHref);
       return;
     }
     setError(ERROR_COPY[res.error ?? ""] ?? FALLBACK_ERROR);
@@ -91,16 +120,15 @@ export function EmailCodeStep({ token, maskedEmail, demo }: { token: string; mas
   if (phase === "idle") {
     return (
       <div className="space-y-2 text-center">
-        <button
-          type="button"
-          onClick={send}
-          disabled={sending}
-          aria-busy={sending}
-          className="text-sm underline underline-offset-4"
-          style={{ color: EL.inkSoft }}
-        >
-          {sending ? "กำลังส่งรหัส…" : "ไม่มี Discord? รับรหัสทางอีเมล"}
-        </button>
+        {startLabel ? (
+          <button type="button" onClick={send} disabled={sending} aria-busy={sending} className="text-sm underline underline-offset-4" style={{ color: EL.inkSoft }}>
+            {sending ? "กำลังส่งรหัส…" : startLabel}
+          </button>
+        ) : (
+          <p className="text-sm" style={{ color: EL.inkSoft }}>
+            {sending ? "กำลังส่งรหัส…" : null}
+          </p>
+        )}
         {error && (
           <p className="text-sm" style={{ color: EL.flame }} role="alert">
             {error}
@@ -120,7 +148,7 @@ export function EmailCodeStep({ token, maskedEmail, demo }: { token: string; mas
       }}
     >
       <label htmlFor="account-code" className="block text-sm">
-        ส่งรหัส 6 หลักไปที่ <span className="font-semibold">{maskedEmail}</span> แล้ว เปิดอีเมลแล้วใส่รหัสตรงนี้
+        {sentLine}
       </label>
       <input
         ref={input}
@@ -150,5 +178,25 @@ export function EmailCodeStep({ token, maskedEmail, demo }: { token: string; mas
         </button>
       </p>
     </form>
+  );
+}
+
+/** The pay page's backup to Discord: a code to the sign-up's own email. */
+export function EmailCodeStep({ token, maskedEmail, demo }: { token: string; maskedEmail: string; demo?: boolean }) {
+  const base = `/api/hackathon/elemental/${token}/account`;
+  return (
+    <EmailCode
+      sendUrl={`${base}/code`}
+      verifyUrl={`${base}/verify`}
+      // DRAFT copy
+      startLabel="ไม่มี Discord? รับรหัสทางอีเมล"
+      sentLine={
+        <>
+          ส่งรหัส 6 หลักไปที่ <span className="font-semibold">{maskedEmail}</span> แล้ว เปิดอีเมลแล้วใส่รหัสตรงนี้
+        </>
+      }
+      doneHref={demo ? `${HOME_PATH}/demo?phase=before&step=discord` : HOME_PATH}
+      demo={demo}
+    />
   );
 }

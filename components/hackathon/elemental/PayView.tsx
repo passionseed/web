@@ -5,16 +5,12 @@ import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
 import { ELEMENTAL, teamChangeDeadlineTh, thaiDateLine } from "@/components/hackathon/poster/elemental/facts";
 import { SHIFT_PAYMENT } from "@/lib/content/shift-cohort";
 import type { ElementalDiscordOutcome } from "@/lib/hackathon/elemental/discordLink";
-import { elementalRegistrationOpen } from "@/lib/hackathon/elemental/registration";
 import { teamChangeOpen } from "@/lib/hackathon/elemental/team-change";
-import { paidInviteState } from "@/lib/hackathon/elemental/team-invite";
 import { teamLabel } from "@/lib/hackathon/elemental/team-name";
 import type { PublicRegistration } from "@/lib/supabase/hackathon-event-registrations";
 
 import { BuddyPass, IouSlip } from "./BuddyPass";
-import { BeforeStart, type BeforeStartData } from "./research/BeforeStart";
-import { AccountStep, HackathonHome } from "./PaidAccount";
-import { PaidInvite } from "./PaidInvite";
+import { AccountStep, GoHome } from "./PaidAccount";
 import { PaidElsewhere } from "./PaidElsewhere";
 import { ParentHandoff, TrackParentOpened } from "./ParentHandoff";
 import { PayWithSlip } from "./PayWithSlip";
@@ -31,6 +27,8 @@ import { ParentIntro, UnpaidLayout } from "./UnpaidPay";
  * One person's own page after signing up: pay, wait for a check, or the
  * seat. Shared by /hackathon/join/[token] and the dev demo.
  */
+
+export type PayViewProps = Props;
 
 type Props = {
   token: string;
@@ -52,8 +50,6 @@ type Props = {
   forParent?: boolean;
   /** Unpaid, and the same email has paid on another sign-up: this page is a second copy, so the QR waits behind a question. */
   paidElsewhere?: boolean;
-  /** Paid and linked to an account: each member's questionnaire and parent sign-off, and the hand-in. */
-  beforeStart?: BeforeStartData | null;
   demo?: boolean;
 };
 
@@ -85,7 +81,7 @@ function whoAndPeople(reg: Props["reg"]): { who: string; people: string } {
 }
 
 /** The buddy pass (for a ฿199 solo payer) or joke receipt (for a friend on a pass). */
-function BuddySection({ reg }: { reg: Props["reg"] }) {
+export function BuddySection({ reg }: { reg: Props["reg"] }) {
   return (
     <>
       {reg.buddyPass && <BuddyPass pass={reg.buddyPass} />}
@@ -110,7 +106,7 @@ const closedNoteFor = (until: string) => `ปิดการเปลี่ย�
 const priceFollowsTeam = (reg: Props["reg"]) => reg.status === "pending" && !reg.onBuddyPass && !reg.buddyOf;
 
 /** What joining a team does to a sign-up that has none: its price, its slip, its buddy pass. */
-function joinNotes(reg: Props["reg"]): string[] {
+export function joinNotes(reg: Props["reg"]): string[] {
   const priceFollows = priceFollowsTeam(reg);
   const notes = !priceFollows
     ? [reg.status === "pending" ? "ค่าสมัครของหน้านี้ไม่เปลี่ยน" : "ค่าสมัครที่จ่ายแล้วไม่เปลี่ยน ไม่มีคืนเงินและไม่ต้องจ่ายเพิ่ม"]
@@ -153,7 +149,7 @@ function offerActionable({ reg, joinOffer, teamChangeOpen: openProp }: Props): b
 }
 
 /** linkAbove: the paid page's invite already has the link buttons, so the team card leaves them out. */
-function Team(props: Props & { linkAbove?: boolean }) {
+export function Team(props: Props & { linkAbove?: boolean }) {
   const { token, reg, demo, teamChangeOpen: openProp } = props;
   const open = openProp ?? teamChangeOpen();
   const until = teamChangeDeadlineTh();
@@ -219,63 +215,23 @@ function TeamUp({ url }: { url: string }) {
 }
 
 /**
- * While sharing is open, the way from the seat to the share page and the
- * waiting room: a dark card like the ticket, not a text line at the bottom,
- * because the point is that paid students find it (Big, 2026-11-28: "need
- * more engagement"). Copy is a placeholder until Angpao rewrites it.
- */
-function ShareCard({ shareHref }: { shareHref: string }) {
-  return (
-    <section className="space-y-4 rounded-2xl p-5 sm:p-6" style={{ backgroundColor: EL.char, color: EL.cream }}>
-      <div className="space-y-1">
-        <p className="text-2xl" style={{ fontFamily: EL_FONT.display, fontWeight: 300, lineHeight: 1.25 }}>
-          custom ชื่อทีม ให้ขึ้นห้องรอ
-        </p>
-        <p className="text-sm" style={{ color: EL.creamSoft }}>
-          แชร์โปสเตอร์ของคุณ ทุกเครื่องที่เปิดลิงก์ช่วยปลดล็อกสี ฟอนต์ และเอฟเฟกต์ให้ชื่อทีม แล้วชื่อทีมไปโชว์ในห้องรอก่อนเปิดงาน
-        </p>
-      </div>
-      <div className="grid gap-2 sm:grid-cols-2">
-        <Link href={shareHref} className={primary} style={filled}>
-          แชร์โปสเตอร์ · custom ชื่อทีม
-        </Link>
-        <Link href="/hackathon/elemental/lobby" className={primary} style={{ boxShadow: `inset 0 0 0 1px ${EL.cream}` }}>
-          ดูห้องรอ
-        </Link>
-      </div>
-    </section>
-  );
-}
-
-/**
- * The seat, and the ask to bring two friends right under the title (the
- * sign-up push, Big 2026-11-28). On a phone: title, account step or hackathon
- * home, ticket, the rest.
- * On a wide screen the ticket holds the left column and everything else reads
- * down the right, so the page isn't a phone column in an empty screen.
- *
- * Until the sign-up has an account (Big, 2026-11-30: required after paying),
- * the account step leads and the rest waits behind it, so it is clearly the
- * one thing to do. Once linked, the hackathon home leads and the invite
- * follows it.
+ * The seat. Until the sign-up has an account (Big, 2026-11-30: required
+ * after paying), the account step is the one thing on the page. Once linked,
+ * the page keeps only the seat and the way to the hackathon home
+ * (/hackathon/elemental/home), where the team, Discord, the invite, sharing
+ * and #451's questionnaire live. On a wide screen the ticket holds the left
+ * column.
  */
 function PaidSection(props: Props) {
   const { reg, demo } = props;
   const { who, people } = whoAndPeople(reg);
-  const linked = reg.hasAccount;
-  // A friend's team link at the top is the offer; the invite would point the other way.
-  const invite =
-    !linked || offerActionable(props)
-      ? null
-      : paidInviteState({ team: reg.team, teamChangeOpen: props.teamChangeOpen ?? teamChangeOpen(), signUpOpen: elementalRegistrationOpen() });
-  const top = linked ? <HackathonHome {...props} /> : <AccountStep {...props} />;
   return (
     <section className="mt-6 grid gap-6 lg:mt-8 lg:grid-cols-[minmax(0,28rem)_minmax(0,1fr)] lg:grid-rows-[auto_auto_1fr] lg:gap-x-16 lg:gap-y-8">
       {!demo && <TrackStep step="paid" />}
       <div className="lg:col-span-2">
         <Title>ได้ที่นั่งแล้ว</Title>
       </div>
-      <div className="lg:col-start-2 lg:row-start-2">{top}</div>
+      <div className="lg:col-start-2 lg:row-start-2">{reg.hasAccount ? <GoHome demo={demo} /> : <AccountStep {...props} />}</div>
       <div className="lg:sticky lg:top-8 lg:col-start-1 lg:row-span-2 lg:row-start-2 lg:self-start">
         <Ticket
           who={who}
@@ -285,26 +241,10 @@ function PaidSection(props: Props) {
         />
       </div>
       <div className="space-y-6 lg:col-start-2 lg:row-start-3">
-        {linked ? (
-          <>
-            {props.beforeStart && <BeforeStart token={props.token} data={props.beforeStart} demo={demo} />}
-            {invite && (
-              <PaidInvite
-                token={props.token}
-                team={reg.team}
-                startNotes={joinNotes(reg)}
-                until={teamChangeDeadlineTh()}
-                buddyPassAvailable={reg.buddyPass?.state === "available"}
-                demo={demo}
-              />
-            )}
-            {props.shareHref && <ShareCard shareHref={props.shareHref} />}
-            <Team {...props} linkAbove={invite === "invite"} />
-            <BuddySection reg={reg} />
-          </>
-        ) : (
+        {!reg.hasAccount && (
+          // DRAFT copy
           <p className="text-sm" style={{ color: EL.inkSoft }}>
-            ทีม แชร์โปสเตอร์ และบัตรเพื่อน ขึ้นที่หน้านี้หลังเปิดบัญชีแล้ว
+            ทีม Discord และทุกอย่างของงาน อยู่ที่หน้าหลักหลังเปิดบัญชีแล้ว
           </p>
         )}
         <p className="text-sm" style={{ color: EL.inkSoft }}>

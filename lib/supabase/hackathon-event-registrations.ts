@@ -824,3 +824,30 @@ export async function listAudienceRows(eventSlug: string): Promise<AudienceRow[]
     if (!data || data.length < PAGE) return out;
   }
 }
+
+/**
+ * The pay token of the signed-in student's paid sign-up, for the hackathon
+ * home: linked to this account (user_id), or to this account's Discord
+ * (discord_user_id, when Discord came in as a second account after the email
+ * code). Newest first. Null when there is none.
+ */
+export async function homePayTokenFor(
+  eventSlug: string,
+  userId: string,
+  discordUserId: string | null,
+): Promise<string | null> {
+  const match = [`user_id.eq.${userId}`];
+  if (discordUserId && /^\d{5,25}$/.test(discordUserId)) match.push(`discord_user_id.eq.${discordUserId}`);
+  const { data, error } = await createAdminClient()
+    .from("hackathon_event_registrations")
+    .select("pay_token")
+    .eq("event_slug", eventSlug)
+    .eq("status", "paid")
+    .or(match.join(","))
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw error;
+  const token = data?.pay_token as string | undefined;
+  return token && isPayToken(token) ? token : null;
+}

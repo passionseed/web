@@ -29,6 +29,12 @@ export const SEND_LIMITS = { token: 3, email: 5, ip: 10 } as const;
  */
 export const VERIFY_LIMITS = { token: 8, ip: 30 } as const;
 
+/**
+ * What a code from the home's sign-in screen is bound to instead of a pay
+ * token: the student types their email there, so there is no token yet.
+ */
+export const SIGN_IN_SCOPE = "home-sign-in";
+
 export function accountCodeSecret(): string | null {
   return process.env.ELEMENTAL_ACCOUNT_CODE_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY || null;
 }

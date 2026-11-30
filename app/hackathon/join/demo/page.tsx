@@ -10,7 +10,6 @@ import { isParentView } from "@/lib/hackathon/elemental/parent-share";
 import { elementalPayQr } from "@/lib/hackathon/elemental/pay-qr";
 import { elementalPriceBaht } from "@/lib/hackathon/elemental/registration";
 import type { RegistrationStatus } from "@/lib/supabase/hackathon-event-registrations";
-import { demoBeforeStart } from "@/lib/hackathon/elemental/research-demo";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Pay page demo", robots: { index: false, follow: false } };
@@ -36,10 +35,8 @@ const ACCOUNTS = ["none", "email", "discord"] as const;
  * &for=parent shows an unpaid page as a parent opens it from the student's link.
  * &elsewhere=1 shows an unpaid page whose email already paid on another sign-up (the QR waits behind a question).
  * &account=none|email|discord shows the paid page before the account step (none: the "ขั้นสุดท้าย" card with
- * Discord and the email code; any 6 digits pass), linked by the email code (Discord still to connect), or linked
- * with Discord. Left out: "discord" with &discord=joined, else "none".
- * &start=new|waiting|done shows the "ก่อนเริ่ม" card on the paid page (questionnaire, parent sign-off, hand-in):
- * nothing done yet, parent emailed and waiting, or everything done and handed in.
+ * Discord and the email code; any 6 digits go on to the home demo), or once linked (the way to the home).
+ * Left out: "discord" with &discord=joined, else "none". The home itself: /hackathon/elemental/home/demo.
  */
 export default async function PayDemoPage({ searchParams }: { searchParams: SearchParams }) {
   if (process.env.NODE_ENV !== "development" && process.env.VERCEL_ENV !== "preview") notFound();
@@ -94,7 +91,6 @@ export default async function PayDemoPage({ searchParams }: { searchParams: Sear
         links={{ line: "https://line.me/ti/g/demo", discord: "https://discord.gg/demo" }}
         teamUpUrl={state === "pending" && needsTeammates({ memberCount: 1, team }, ELEMENTAL.teamMin) ? "https://line.me/ti/g2/demo" : null}
         discordOutcome={parseElementalDiscordOutcome(first(params.discord))}
-        beforeStart={state === "paid" && account !== "none" ? demoBeforeStart(first(params.start)) : null}
       />
     </div>
   );
