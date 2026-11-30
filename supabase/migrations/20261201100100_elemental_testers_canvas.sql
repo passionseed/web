@@ -33,9 +33,13 @@
 -- Schema
 -- ---------------------------------------------------------------------------
 
-/** When a hand-in turns late (Mon 7 Dec 23:00 Bangkok for the real edition). NULL: never late. */
+/**
+ * When a hand-in turns late (Thu 10 Dec 23:00 Bangkok for the real edition,
+ * ELEMENTAL.schedule hand-in in facts.ts). NULL: never late. Students hand in on
+ * the web (founder decision 2026-11-30); this only labels the staff fallback.
+ */
 ALTER TABLE public.elemental_editions ADD COLUMN IF NOT EXISTS handin_due_at timestamptz NULL;
-UPDATE public.elemental_editions SET handin_due_at = '2026-12-07 23:00:00+07'
+UPDATE public.elemental_editions SET handin_due_at = '2026-12-10 23:00:00+07'
 WHERE key = 'elemental-2026' AND handin_due_at IS NULL;
 
 /**
@@ -1197,7 +1201,7 @@ $$;
  * YouTube, Google Drive or TikTok, at most 500 characters). p_at is when the
  * student submitted (the interaction's time; NULL: now), so a queued retry is
  * judged by the press, not the retry. Late after the edition's handin_due_at
- * (Mon 7 Dec 23:00 Bangkok for the real edition); late hand-ins are kept and
+ * (Thu 10 Dec 23:00 Bangkok for the real edition); late hand-ins are kept and
  * flagged. A resubmission replaces the link; the 'ship' note's id is the team
  * id (elemental_bot_canvas_target with the team id). Returns {team_id, slot,
  * url, at, late, due_at, resubmitted, note_id, canvas_linked}. Errors:

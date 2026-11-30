@@ -38,7 +38,7 @@ import { requirePaid } from "../roles";
  *    and is never echoed; a button re-opens the form with it kept (memory only).
  * 3. elemental_bot_handin stores it with the time of the submit (the
  *    interaction's own timestamp, so a slow queue never makes a team late).
- *    After the edition's handin_due_at (Mon 7 Dec 23:00 Bangkok for the real
+ *    After the edition's handin_due_at (Thu 10 Dec 23:00 Bangkok for the real
  *    edition) it is still accepted and flagged late. A resubmission replaces
  *    the link.
  * 4. The reply comes at once; then the 'ship' note is written to the linked

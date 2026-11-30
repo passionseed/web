@@ -55,7 +55,7 @@ describe("seed: event dates", () => {
       "2026-12-05": { opening_at: "18:30", call_at: "20:00", card_at: "21:00" },
       "2026-12-06": { call_at: "20:00", card_at: "21:00" },
     });
-    expect(() => seedArgs(["--opening", "2026-12-09T19:00"])).toThrow(/must fall on one of --days/);
+    expect(() => seedArgs(["--opening", "2026-12-13T19:00"])).toThrow(/must fall on one of --days/);
     expect(() => seedArgs(["--card-at", "8pm"])).toThrow(UsageError);
     expect(() => seedArgs(["--days", "2026-12-07..2026-12-04"])).toThrow(/before the first/);
   });

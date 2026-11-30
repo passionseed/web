@@ -4,7 +4,7 @@
  * functions called as the elemental_bot role, the real note builder, and a
  * fixture board. Discord is a fake (no network).
  *
- * Proves: 22:59:59 Bangkok on Mon 7 Dec is on time and 23:00:01 is late
+ * Proves: 22:59:59 Bangkok on Thu 10 Dec is on time and 23:00:01 is late
  * (judged by SQL from the submit's own time); the 'ship' note lands in the
  * linked frame's Ship zone; a resubmission keeps both element ids and bumps
  * the version, with no duplicate.
@@ -149,9 +149,9 @@ describe("/handin on a real database", () => {
     const { i, sent } = modal(1, "https://youtu.be/firstCut", AT_2259_59);
     await handleElementalInteraction(rt, i as never);
     expect(String(sent.at(-1)?.content)).toBe(
-      [HANDIN.received("2026-12-07T15:59:59.000Z"), HANDIN.onTime, HANDIN.canvasWritten].join("\n")
+      [HANDIN.received("2026-12-10T15:59:59.000Z"), HANDIN.onTime, HANDIN.canvasWritten].join("\n")
     );
-    expect(team()).toBe("https://youtu.be/firstCut 2026-12-07 22:59:59 false");
+    expect(team()).toBe("https://youtu.be/firstCut 2026-12-10 22:59:59 false");
 
     const notes = boardNotes();
     const ids = noteIds(teamId);
@@ -170,9 +170,9 @@ describe("/handin on a real database", () => {
     const { i, sent } = modal(2, "https://vm.tiktok.com/ZMfinal/", AT_2300_01);
     await handleElementalInteraction(rt, i as never);
     expect(String(sent.at(-1)?.content)).toBe(
-      [HANDIN.received("2026-12-07T16:00:01.000Z"), HANDIN.late("2026-12-07T16:00:00+00:00"), HANDIN.resubmitted, HANDIN.canvasWritten].join("\n")
+      [HANDIN.received("2026-12-10T16:00:01.000Z"), HANDIN.late("2026-12-10T16:00:00+00:00"), HANDIN.resubmitted, HANDIN.canvasWritten].join("\n")
     );
-    expect(team()).toBe("https://vm.tiktok.com/ZMfinal/ 2026-12-07 23:00:01 true");
+    expect(team()).toBe("https://vm.tiktok.com/ZMfinal/ 2026-12-10 23:00:01 true");
 
     const after = boardNotes();
     expect(after.map((n) => n.id)).toEqual(before.map((n) => n.id));

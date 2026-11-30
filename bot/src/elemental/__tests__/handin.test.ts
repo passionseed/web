@@ -36,10 +36,10 @@ const OTHER_TEAM = "00000000-0000-4000-8000-00000000f002";
 
 const ENV = { guildIds: [GUILD], databaseUrl: "postgresql://stub:stub@127.0.0.1:5432/postgres", cardUrl: null, cardSecret: null };
 
-/** Mon 7 Dec 2026 23:00 Bangkok, as the real edition's handin_due_at. */
-const DUE = "2026-12-07T16:00:00.000Z";
-const AT_2259_59 = Date.UTC(2026, 11, 7, 15, 59, 59);
-const AT_2300_01 = Date.UTC(2026, 11, 7, 16, 0, 1);
+/** Thu 10 Dec 2026 23:00 Bangkok, as the real edition's handin_due_at. */
+const DUE = "2026-12-10T16:00:00.000Z";
+const AT_2259_59 = Date.UTC(2026, 11, 10, 15, 59, 59);
+const AT_2300_01 = Date.UTC(2026, 11, 10, 16, 0, 1);
 
 const VIDEO = "https://youtu.be/abcDEF12345";
 const VIDEO_2 = "https://www.youtube.com/watch?v=xyz98765432";
@@ -404,17 +404,17 @@ describe("the link is checked before any call", () => {
   });
 });
 
-describe("on time or late (Mon 7 Dec 23:00 Bangkok)", () => {
+describe("on time or late (Thu 10 Dec 23:00 Bangkok)", () => {
   test("22:59:59 is on time: the submit's own time is what SQL judges", async () => {
     const { run, calls, board } = setup();
     const { done, sent } = run("modal", { createdTimestamp: AT_2259_59 });
     await done;
     const call = calls.find((c) => c.fn === "elemental_bot_handin")!;
-    expect(call.args).toEqual([GUILD, FIRE_CHANNEL, VIDEO, "2026-12-07T15:59:59.000Z", USER]);
-    expect(last(sent)).toBe([HANDIN.received("2026-12-07T15:59:59.000Z"), HANDIN.onTime, HANDIN.canvasWritten].join("\n"));
-    expect(last(sent)).toContain("2026-12-07 22:59:59");
+    expect(call.args).toEqual([GUILD, FIRE_CHANNEL, VIDEO, "2026-12-10T15:59:59.000Z", USER]);
+    expect(last(sent)).toBe([HANDIN.received("2026-12-10T15:59:59.000Z"), HANDIN.onTime, HANDIN.canvasWritten].join("\n"));
+    expect(last(sent)).toContain("2026-12-10 22:59:59");
     const text = board.get(noteIds(TEAM).text)!;
-    expect(text.originalText).toBe(shipNoteText({ url: VIDEO, at: "2026-12-07T15:59:59.000Z", late: false }));
+    expect(text.originalText).toBe(shipNoteText({ url: VIDEO, at: "2026-12-10T15:59:59.000Z", late: false }));
     expect(String(text.originalText)).not.toContain(HANDIN.noteLate);
   });
 
@@ -422,19 +422,19 @@ describe("on time or late (Mon 7 Dec 23:00 Bangkok)", () => {
     const { run, calls, board } = setup();
     const { done, sent } = run("modal", { createdTimestamp: AT_2300_01 });
     await done;
-    expect(calls.find((c) => c.fn === "elemental_bot_handin")!.args[3]).toBe("2026-12-07T16:00:01.000Z");
-    expect(last(sent)).toBe([HANDIN.received("2026-12-07T16:00:01.000Z"), HANDIN.late(DUE), HANDIN.canvasWritten].join("\n"));
-    expect(last(sent)).toContain("2026-12-07 23:00:00");
+    expect(calls.find((c) => c.fn === "elemental_bot_handin")!.args[3]).toBe("2026-12-10T16:00:01.000Z");
+    expect(last(sent)).toBe([HANDIN.received("2026-12-10T16:00:01.000Z"), HANDIN.late(DUE), HANDIN.canvasWritten].join("\n"));
+    expect(last(sent)).toContain("2026-12-10 23:00:00");
     const text = String(board.get(noteIds(TEAM).text)!.originalText);
     expect(text.split("\n").at(-1)).toBe(HANDIN.noteLate);
-    expect(text).toContain("2026-12-07 23:00:01");
+    expect(text).toContain("2026-12-10 23:00:01");
   });
 
   test("the time sent is the press, not when the bot got round to it", () => {
-    expect(submittedAt({ createdTimestamp: AT_2259_59 }, AT_2300_01 + 60_000)).toBe("2026-12-07T15:59:59.000Z");
-    expect(submittedAt({}, AT_2300_01)).toBe("2026-12-07T16:00:01.000Z");
-    expect(bangkokStamp(AT_2259_59)).toBe("2026-12-07 22:59:59");
-    expect(bangkokStamp(AT_2300_01)).toBe("2026-12-07 23:00:01");
+    expect(submittedAt({ createdTimestamp: AT_2259_59 }, AT_2300_01 + 60_000)).toBe("2026-12-10T15:59:59.000Z");
+    expect(submittedAt({}, AT_2300_01)).toBe("2026-12-10T16:00:01.000Z");
+    expect(bangkokStamp(AT_2259_59)).toBe("2026-12-10 22:59:59");
+    expect(bangkokStamp(AT_2300_01)).toBe("2026-12-10 23:00:01");
   });
 });
 
@@ -483,7 +483,7 @@ describe("the ship note", () => {
     const { run, calls } = setup({ linked: false });
     const { done, sent } = run("modal");
     await done;
-    expect(last(sent)).toBe([HANDIN.received("2026-12-07T15:59:59.000Z"), HANDIN.onTime, HANDIN.canvasNotLinked].join("\n"));
+    expect(last(sent)).toBe([HANDIN.received("2026-12-10T15:59:59.000Z"), HANDIN.onTime, HANDIN.canvasNotLinked].join("\n"));
     expect(fns(calls)).not.toContain("elemental_bot_canvas_target");
     expect(fns(calls)).not.toContain("elemental_bot_canvas_write");
   });
@@ -492,8 +492,8 @@ describe("the ship note", () => {
     const { run } = setup({ write: () => ({ ok: false, status: null, reason: "bad_frame", ids: [], dropped: [], present: null }) });
     const { done, sent } = run("modal");
     await done;
-    expect(contents(sent)).toContain([HANDIN.received("2026-12-07T15:59:59.000Z"), HANDIN.onTime, HANDIN.canvasPending].join("\n"));
-    expect(last(sent)).toBe([HANDIN.received("2026-12-07T15:59:59.000Z"), HANDIN.onTime, HANDIN.canvasFailed].join("\n"));
+    expect(contents(sent)).toContain([HANDIN.received("2026-12-10T15:59:59.000Z"), HANDIN.onTime, HANDIN.canvasPending].join("\n"));
+    expect(last(sent)).toBe([HANDIN.received("2026-12-10T15:59:59.000Z"), HANDIN.onTime, HANDIN.canvasFailed].join("\n"));
   });
 
   test("after /canvas link, a team that handed in gets its note; a team that did not is left alone", async () => {

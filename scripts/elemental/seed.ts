@@ -27,6 +27,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
+import { ELEMENTAL } from "../../components/hackathon/poster/elemental/facts";
 import { ELEMENT_KEYS, isBangkokDay, isBangkokTime, addBangkokDays, type ElementKey } from "../../lib/elemental/core";
 
 import {
@@ -54,19 +55,27 @@ export const EDITIONS = {
 export type EditionKey = keyof typeof EDITIONS;
 
 /**
- * The event guild's posting schedule (Bangkok wall clock). Dates and the
- * opening time follow ELEMENTAL.schedule in facts.ts (the 'open' entry and the
- * first to the last programme day); call_at is the campfire call 5 minutes
- * before 20:00, card_at the nightly card (E19). Parity-tested.
+ * The event guild's posting schedule (Bangkok wall clock), read from
+ * ELEMENTAL.schedule in components/hackathon/poster/elemental/facts.ts: the
+ * opening is its 'open' entry, and the nightly campfire call and card run on
+ * every day from the first programme day to the last (ELEMENTAL.endDate,
+ * Demo Day). call_at is the campfire call 5 minutes before 20:00, card_at the
+ * nightly card (E19); those two are this script's own. Parity-tested.
  */
-export const EVENT_DEFAULTS = {
-  openingDay: "2026-12-04",
-  openingAt: "19:00",
-  firstDay: "2026-12-04",
-  lastDay: "2026-12-07",
-  callAt: "19:55",
-  cardAt: "20:30",
-} as const;
+function eventDefaults() {
+  const open = ELEMENTAL.schedule.find((item) => item.kind === "open");
+  if (!open?.time) throw new Error("facts.ts: ELEMENTAL.schedule has no timed 'open' entry");
+  const dates = ELEMENTAL.schedule.flatMap((item) => ("until" in item && item.until ? [item.date, item.until] : [item.date])).sort();
+  return {
+    openingDay: open.date,
+    openingAt: open.time,
+    firstDay: dates[0],
+    lastDay: dates[dates.length - 1],
+    callAt: "19:55",
+    cardAt: "20:30",
+  } as const;
+}
+export const EVENT_DEFAULTS = eventDefaults();
 
 export const ROLE_KEYS = ["host", "helper", "mentor", "judge", "safety", "paid", ...ELEMENT_KEYS] as const;
 /** bot/src/elemental/context.ts CHANNEL_KEYS. */
@@ -634,7 +643,7 @@ export async function run(argv: string[], deps: Deps): Promise<number> {
     if (!options.allowDateChange && !datesAreDefault(options.dates)) {
       throw new UsageError(
         "The event dates differ from components/hackathon/poster/elemental/facts.ts (ELEMENTAL.schedule). " +
-          "If the programme really changed, update facts.ts and EVENT_DEFAULTS in this script, or pass --allow-date-change.",
+          "If the programme really changed, update facts.ts (this script reads it), or pass --allow-date-change.",
       );
     }
     ({ config, warnings } = parseConfig(readConfigFile(options.configPath)));

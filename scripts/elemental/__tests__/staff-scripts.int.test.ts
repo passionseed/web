@@ -163,11 +163,12 @@ describe("seed.ts", () => {
 
     const real = after1.settings.find((s) => s.guild_id === REAL_GUILD)!;
     expect(real.edition).toBe("elemental-2026");
+    // Every night from the opening (Fri 4 Dec) to Demo Day (Sat 12 Dec), as facts.ts has it.
     expect(real.schedule).toEqual({
       "2026-12-04": { opening_at: "19:00", call_at: "19:55", card_at: "20:30" },
-      "2026-12-05": { call_at: "19:55", card_at: "20:30" },
-      "2026-12-06": { call_at: "19:55", card_at: "20:30" },
-      "2026-12-07": { call_at: "19:55", card_at: "20:30" },
+      ...Object.fromEntries(
+        ["05", "06", "07", "08", "09", "10", "11", "12"].map((d) => [`2026-12-${d}`, { call_at: "19:55", card_at: "20:30" }]),
+      ),
     });
     expect((real.team_create_opens_at as Date).toISOString()).toBe("2026-12-04T13:00:00.000Z");
     expect(real.team_create_closes_at).toBeNull();
