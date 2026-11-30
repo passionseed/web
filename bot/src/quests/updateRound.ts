@@ -13,6 +13,7 @@ import type { Campfire } from "./campfire";
 import { UPDATE_ROUND } from "./copy";
 import { missingFunction } from "./daily";
 import { LIVE } from "./island/copy";
+import { hostView } from "./island/host";
 import { cardSignature } from "./news";
 import { renderView, type Block, type View, type ViewPayload } from "./view";
 import { ISLAND_LINK_LABEL, islandWebUrl } from "./weblink";
@@ -247,7 +248,8 @@ export function roundView(d: RoundData, stage: RoundStage, o: RoundViewOptions):
   }
   if (o.webUrl) buttons.push(linkButton(o.webUrl, ISLAND_LINK_LABEL));
   const rows = buttons.length > 0 ? [new ActionRowBuilder<ButtonBuilder>().addComponents(...buttons)] : [];
-  return { tone: "island", title, blocks, rows };
+  // P'Seed hosts the round: its portrait beside the first line (cheering at the close).
+  return hostView({ tone: "island", title, blocks, rows }, stage === "done" ? "happy" : "idle");
 }
 
 /**
@@ -436,7 +438,9 @@ export function startUpdateRound(client: Client, api: QuestApi, options: UpdateR
         shown = { day: d.day, messageId: d.messageId, sig: current, at: 0, gone: false, message };
         if (current === sig) return;
       }
-      await message.edit({ components: payload.components, flags: payload.flags, allowedMentions: { parse: [] } });
+      // The portrait goes again with every edit (attachments: [] drops the old copy), so the thumbnail never points at
+      // a file the message lacks, also on a message an earlier release sent without it.
+      await message.edit({ components: payload.components, files: payload.files, attachments: [], flags: payload.flags, allowedMentions: { parse: [] } });
     } catch (error) {
       if (isUnknownMessage(error)) {
         shown = { day: d.day, messageId: d.messageId, sig, at: nowMs, gone: true };

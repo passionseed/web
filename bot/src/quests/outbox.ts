@@ -9,6 +9,7 @@ import { QuestDbError, QuestError, type QuestApi } from "./api";
 import { enqueueAway } from "./away";
 import { readReviewerPings, socialStep } from "./daily";
 import { TREE_GREW, renderOutbox, safePost, type OutboxRender } from "./copy";
+import { hostView } from "./island/host";
 import { I, STAGE_NAMES, stageBar } from "./island/copy";
 import { renderIsland, type IslandPlot } from "./island/render";
 import { renderView, type Block, type Row, type Tone, type View } from "./view";
@@ -376,8 +377,9 @@ export async function deliver(client: Client, api: QuestApi, msg: Claimed): Prom
     const rows = dmRows(msg.kind);
     const user = await client.users.fetch(msg.dm_user_id);
     // Pings nobody (renderView's default).
+    // Every DM is P'Seed's: its portrait beside the lines (a DM shows the bot's global profile, not its server one).
     const sent = await user.send(
-      renderView(outboxView(msg.kind, post, null, rows), { ephemeral: false, action: msg.kind, commands: NO_COMMAND_LINKS })
+      renderView(hostView(outboxView(msg.kind, post, null, rows)), { ephemeral: false, action: msg.kind, commands: NO_COMMAND_LINKS })
     );
     return sent.id;
   }

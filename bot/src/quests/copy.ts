@@ -96,11 +96,13 @@ export const OWNERSHIP_ICON: Record<string, string> = {
 
 export const T = {
   // Gates and the fallback error: what happened on the first line, what to do on the second.
-  generic: "มีบางอย่างผิดพลาด ลองใหม่อีกครั้งได้\nถ้ายังไม่ได้ บอกทีมพี่เลี้ยงในห้อง help ได้เลย",
+  // DRAFT (2026-11-30): the mentors are พี่บิ๊ก and พี่เปา, never a generic พี่เลี้ยง (founder).
+  generic: "มีบางอย่างผิดพลาด ลองใหม่อีกครั้งได้\nถ้ายังไม่ได้ บอกพี่บิ๊กหรือพี่เปาในห้อง help ได้เลย",
   /** Heading of a friendly "not yet" (a gate or an expected state), shown without the error colour. */
   notYetTitle: "✋ ยังทำไม่ได้",
   btnRetry: "🔁 ลองอีกครั้ง",
-  notEligible: "ตอนนี้ SHIFT High quests เปิดให้เฉพาะกลุ่มนำร่อง\nถ้าคิดว่าควรได้ใช้ ถามทีมพี่เลี้ยงในห้อง help ได้เลย",
+  // DRAFT (2026-11-30).
+  notEligible: "ตอนนี้ SHIFT High quests เปิดให้เฉพาะกลุ่มนำร่อง\nถ้าคิดว่าควรได้ใช้ ถามพี่บิ๊กหรือพี่เปาในห้อง help ได้เลย",
   pilotClosed: "ตอนนี้ SHIFT High quests ยังไม่เปิดให้ใช้",
   notStarted: "เริ่มด้วย /start ก่อนนะ ใช้เวลาไม่ถึงนาที",
   staffOnly: "คำสั่งนี้สำหรับทีมพี่เลี้ยงที่ได้รับสิทธิ์เท่านั้น",
@@ -153,7 +155,7 @@ export const T = {
     },
     {
       title: "🌳 โตทีละขั้น",
-      text: "ต้นไม้โตทีละขั้น\nเมื่อพี่เลี้ยงยืนยันงานแต่ละขั้น\n\nทั้งสิ่งที่คุณสร้างให้คนได้ลองใช้จริง\nและการช่วยเพื่อนบนเกาะ",
+      text: "ต้นไม้โตทีละขั้น\nเมื่อพี่บิ๊กหรือพี่เปายืนยันงานแต่ละขั้น\n\nทั้งสิ่งที่คุณสร้างให้คนได้ลองใช้จริง\nและการช่วยเพื่อนบนเกาะ",
       alt: "ต้นไม้ที่โตขึ้นแล้ว เจ้าของโปรเจกต์ยืนอยู่ข้างต้นไม้ อีกคนกำลังลองใช้งานบนโทรศัพท์",
     },
     {
@@ -174,11 +176,13 @@ export const T = {
     [
       "• **สมัครใจ** พัก ปรับ หรือเปลี่ยนเควสต์ได้ทุกเมื่อ ไม่มีการหักอะไร",
       "• **ส่วนตัวก่อน** บันทึกความคืบหน้าเป็นส่วนตัวเป็นค่าเริ่มต้น จะโพสต์อะไร ต้องให้คุณดูตัวอย่างและกดยืนยันก่อนเสมอ",
-      "• **ไม่จับเวลา** เควสต์ไม่นับเวลาในห้องเสียงหรือการแชร์จอ และไม่บันทึกเสียงหรือภาพหน้าจอ",
-      "• **ติดตรงไหน** ใช้ /help ได้ตลอด ไม่ต้องใช้เหรียญ",
-      coins
-        ? "• **Passioncoin** ได้จากงานที่ผ่านการรีวิวตามกติกาที่ประกาศไว้ ดูกติกาและยอดของคุณได้ที่ /coins"
-        : "• **Passioncoin** ระบบยังไม่เปิด ตอนนี้ยังไม่มีการให้เหรียญ",
+      // DRAFT (2026-11-30, 20261130150000): time together in voice counts now, so "nothing in voice is timed" no
+      // longer holds. What is kept is each student's minutes per day with someone, never a channel, audio or who.
+      "• **เวลาในห้องเสียง** บอทนับแค่นาทีที่คุณอยู่ในห้องเสียงกับเพื่อน ครบ 15 นาทีนับเป็นวันที่ลงมือ ไม่บันทึกเสียง ข้อความ หรือภาพหน้าจอ",
+      // DRAFT (2026-11-30): no coin talk; the island hides the shop and wallet (components/shift/island/entries.ts).
+      "• **ติดตรงไหน** ใช้ /help ได้ตลอด",
+      // Coins only while staff turn them on: the island hides the wallet and the shop this season.
+      ...(coins ? ["• **Passioncoin** ได้จากงานที่ผ่านการรีวิวตามกติกาที่ประกาศไว้ ดูกติกาและยอดของคุณได้ที่ /coins"] : []),
       "• **ข้อมูลของคุณ** ดู ส่งออก หรือขอลบได้ที่ /data",
     ].join("\n"),
   btnRules: "ℹ️ กติกาและความเป็นส่วนตัว",
@@ -235,13 +239,15 @@ export const T = {
   ownershipOf: (name: string, bar: string, done: number, total: number) =>
     `🌳 **${safe(name, 80)}** · ${bar} **${done}**/${total} ข้อ`,
   ownershipWhy: "ช่วยให้คุณทำงานนี้ต่อได้เองหลังจบแคมป์",
-  ownershipFine: "ข้อไหนติด เลือก 🆘 แล้วทีมพี่เลี้ยงจะเห็นในคิว ห้ามส่งรหัสผ่าน โทเคน หรือภาพหน้าจอบัญชีส่วนตัว",
+  // DRAFT (2026-11-30).
+  ownershipFine: "ข้อไหนติด เลือก 🆘 แล้วพี่บิ๊กหรือพี่เปาจะเห็นในคิว ห้ามส่งรหัสผ่าน โทเคน หรือภาพหน้าจอบัญชีส่วนตัว",
   ownershipPick: "เลือกข้อที่จะอัปเดต",
   ownershipNote: "เล่าสั้นๆ (ไม่ต้องใส่รหัสผ่านหรือข้อมูลบัญชี)",
   ownershipMentorHeld: "งานอยู่ในบัญชีที่พี่เลี้ยงถือ",
   ownershipContinuation: "ถ้าใช่ จะทำต่อเองได้ยังไง",
   ownershipSaved: "✅ บันทึกแล้ว",
-  ownershipHelp: "ส่งเรื่องเข้าคิวของทีมพี่เลี้ยงแล้ว ดูสถานะได้ใน /inbox",
+  // DRAFT (2026-11-30).
+  ownershipHelp: "ส่งเรื่องให้พี่บิ๊กหรือพี่เปาแล้ว ดูสถานะได้ใน /inbox",
   ownershipUpdateTitle: "อัปเดตเช็กลิสต์",
 
   // Quests
@@ -276,7 +282,7 @@ export const T = {
   proposeWhy: "ทำไมเรื่องนี้สำคัญกับคุณ",
   proposedTitle: "✅ บันทึกเควสต์แล้ว",
   proposed: "เริ่มทำได้เลย",
-  proposedCoins: "ถ้าอยากให้เควสต์นี้ได้เหรียญ ทีมพี่เลี้ยงจะตกลงขอบเขตและหลักฐานกับคุณก่อนส่งงาน",
+  proposedCoins: "ถ้าอยากให้เควสต์นี้ได้เหรียญ พี่บิ๊กหรือพี่เปาจะตกลงขอบเขตและหลักฐานกับคุณก่อนส่งงาน",
   statusEmpty: "ยังไม่มีงานที่เปิดอยู่ ถึงขั้นไหนแล้ว กด 🌟 ถึงขั้นต่อไปแล้ว ใน /island ได้เลย",
   statusPick: "เลือกเควสต์",
   overdue: "เลยวันที่ตั้งไว้แล้ว ไม่เป็นไร ปรับวัน ลดขนาด ขอความช่วยเหลือ หรือพักไว้ก่อนก็ได้",
@@ -297,7 +303,7 @@ export const T = {
   questNext: "ก้าวถัดไป",
   questCriteria: "หลักฐานที่ตกลง",
   questFeedback: "ความเห็นล่าสุด",
-  rewardNotAgreed: "ยังไม่ได้ตกลงเรื่องเหรียญกับทีมพี่เลี้ยง (ไม่บังคับ)",
+  rewardNotAgreed: "ยังไม่ได้ตกลงเรื่องเหรียญกับพี่บิ๊กหรือพี่เปา (ไม่บังคับ)",
   noAwardYet: (reason: string) => `ยังไม่มีเหรียญ: ${reason}`,
   resizeTitle: "ปรับเป้า",
   clearDate: "ล้างวันที่ (พิมพ์ - เพื่อล้าง)",
@@ -379,12 +385,13 @@ export const T = {
   helpSummary: "ติดอะไร อยากได้ความช่วยเหลือแบบไหน",
   helpVisibility: "ส่งไปที่ไหน",
   helpCommunity: "ห้อง help ของชุมชน (ทุกคนช่วยได้)",
-  helpMentors: "ทีมพี่เลี้ยงเท่านั้น",
+  // DRAFT (2026-11-30).
+  helpMentors: "พี่บิ๊กหรือพี่เปาเท่านั้น",
   helpSentTitle: "✅ ส่งคำขอแล้ว",
   helpSent: (community: boolean) =>
     community
-      ? "ส่งไปที่ห้อง help แล้ว เพื่อนในชุมชนและพี่เลี้ยงจะเห็น"
-      : "ส่งให้ทีมพี่เลี้ยงแล้ว เขาจะตอบในห้องกลุ่ม ไม่ใช่ทางแชทส่วนตัว",
+      ? "ส่งไปที่ห้อง help แล้ว เพื่อนในชุมชน พี่บิ๊ก และพี่เปาจะเห็น"
+      : "ส่งให้พี่บิ๊กหรือพี่เปาแล้ว จะตอบในห้องกลุ่ม ไม่ใช่ทางแชทส่วนตัว",
   helpMine: "🙋 คำขอความช่วยเหลือของคุณ",
   helpNone: "ไม่มีคำขอที่เปิดอยู่",
   btnNewHelp: "ขอความช่วยเหลือใหม่",
@@ -517,7 +524,7 @@ export const T = {
     "🔥 ไม่อยากได้รับแจ้งเตือนเรียกรวมกองไฟ (18:50): ปุ่มการเตือนตรงนี้ปิดไม่ได้ ให้กดชื่อเซิร์ฟเวอร์ เข้า **ตั้งค่าการแจ้งเตือน** (Notification Settings) แล้วเปิด **ระงับทุกตำแหน่ง @mentions** (Suppress All Role @mentions) ซึ่งจะปิดการแท็กบทบาททั้งเซิร์ฟเวอร์",
   dataTitle: "🔒 ข้อมูลของคุณ",
   dataBody:
-    "**เราเก็บเฉพาะสิ่งที่คุณบันทึกในบอทนี้**\nไม่เก็บข้อความแชท เสียง หรือหน้าจอ\nกองไฟบนเกาะเก็บแค่ว่าใครอยู่ในห้องกองไฟตอนนี้ และลบทันทีเมื่อออก\nตอนแขกแวะมาที่กองไฟ ระบบจะเก็บว่าทีมไหนมีคนนั่งช่วงพักนั้นและผลลุ้นของทีม แล้วลบในวันถัดไป ไม่เก็บว่าใครในทีมนั่งหรือนั่งตอนไหน (ถ้าทีมมีคุณคนเดียว ข้อมูลของทีมก็คือของคุณ) ลุคที่ทีมได้จะเป็นของขวัญของทีม เก็บไว้พร้อมวันที่ได้\nในรอบ SHIFT บอทบันทึกการเข้าห้องเสียง (เวลา ไมค์ กล้อง แชร์จอ) ตามนโยบายที่ประกาศไว้",
+    "**เราเก็บเฉพาะสิ่งที่คุณบันทึกในบอทนี้**\nไม่เก็บข้อความแชท เสียง หรือหน้าจอ\nกองไฟบนเกาะเก็บแค่ว่าใครอยู่ในห้องกองไฟตอนนี้ และลบทันทีเมื่อออก\nตอนแขกแวะมาที่กองไฟ ระบบจะเก็บว่าทีมไหนมีคนนั่งช่วงพักนั้นและผลลุ้นของทีม แล้วลบในวันถัดไป ไม่เก็บว่าใครในทีมนั่งหรือนั่งตอนไหน (ถ้าทีมมีคุณคนเดียว ข้อมูลของทีมก็คือของคุณ) ลุคที่ทีมได้จะเป็นของขวัญของทีม เก็บไว้พร้อมวันที่ได้\nเวลาที่อยู่ในห้องเสียงกับเพื่อน เก็บเป็นยอดนาทีต่อวันของคุณเท่านั้น ไม่เก็บว่าอยู่ห้องไหน อยู่กับใคร หรือพูดอะไร\nในรอบ SHIFT บอทบันทึกการเข้าห้องเสียง (เวลา ไมค์ กล้อง แชร์จอ) ตามนโยบายที่ประกาศไว้",
   /**
    * /data: the come-back DM's choice and the island's return card (schema 23). The answers are read by admins
    * without names, never by mentors, nobody replies, the short lines go after 90 days, and only an audited admin
@@ -547,7 +554,8 @@ export const T = {
   dmReminder: (open: number) =>
     `${open ? `มีเควสต์เปิดอยู่ **${open}** อัน\n` : ""}เปิดเกาะแล้วเริ่มจากการ์ดด้านล่างได้เลย`,
   dmReminderOff: "ปิดการเตือนได้ที่ /settings",
-  dmNoReplies: "บอทนี้ไม่อ่านหรือตอบข้อความส่วนตัว",
+  // DRAFT (2026-11-30): P'Seed is the bot's name in the server; saying it is a bot keeps the safeguarding signal.
+  dmNoReplies: "P'Seed เป็นบอท ไม่อ่านและไม่ตอบข้อความส่วนตัว",
 
   // /admin island, /admin award and the shop gates (schema 9, 20261111095000). DRAFT copy.
   adminNeedsPlayer: "ฐานข้อมูลยังไม่มีส่วนนี้ (ต้องใช้ schema 9) ให้ทีมเทคนิคอัปเดตฐานข้อมูลก่อน",
@@ -708,7 +716,7 @@ const ERRORS: Record<string, string> = {
   item_not_offered: "ลุคนี้ไม่อยู่ในสามแบบที่เลือกได้ เลือกจากสามแบบที่เห็นอีกครั้ง",
   item_not_owned: "ทีมยังไม่มีลุคนี้ ลุคใหม่มาจากของขวัญ",
   help_consent:
-    "ห้องช่วยเหลือของชุมชนเปิดเมื่อผู้ปกครองยินยอมแล้ว หรือยืนยันอายุเองแล้ว ระหว่างนี้เลือกส่งถึงพี่เลี้ยงได้เลย ยังไม่มีอะไรถูกโพสต์",
+    "ห้องช่วยเหลือของชุมชนเปิดเมื่อผู้ปกครองยินยอมแล้ว หรือยืนยันอายุเองแล้ว ระหว่างนี้เลือกส่งถึงพี่บิ๊กหรือพี่เปาได้เลย ยังไม่มีอะไรถูกโพสต์",
   // Build on your plot (20261130110000), website only. Same words as lib/supabase/shift-quests/errors.ts. Thai reviewed 2026-11-30.
   build_closed: "ซีซันนี้ปิดแล้ว ยังวางของใหม่ไม่ได้ ของที่สร้างไว้ยังอยู่ครบ",
   no_pieces: "ยังไม่มีชิ้นส่วนรอวาง เขียนบันทึกวันนี้ก่อน แล้วกลับมาสร้าง",
@@ -828,7 +836,8 @@ export const AWAY_DM = {
   /** Nothing open: the first main quest they can start. */
   begin: (title: string) => `เริ่มได้เลย: **${title}**`,
   /** Why it came and how to stop it (plain text in a DM: commands there cannot run). */
-  why: "บอทส่งข้อความชวนกลับแบบนี้เมื่อห่างเกาะไปสักพัก ปิดได้ในตั้งค่าบนเกาะ หรือพิมพ์ /settings ในเซิร์ฟเวอร์",
+  /** DRAFT (2026-11-30): in P'Seed's voice. */
+  why: "P'Seed ส่งข้อความชวนกลับแบบนี้เมื่อห่างเกาะไปสักพัก ปิดได้ในตั้งค่าบนเกาะ หรือพิมพ์ /settings ในเซิร์ฟเวอร์",
 };
 
 /**
@@ -844,7 +853,8 @@ export const AWAY_DM = {
  * action is บันทึกวันนี้, as on the island.
  */
 export const DAILY_DM = {
-  title: "🏝️ วันนี้บนเกาะ",
+  /** DRAFT (2026-11-30): P'Seed, the island's host, sends the day's summary (its portrait sits beside the lines). */
+  title: "🌱 P'Seed สรุปเกาะวันนี้",
   lanterns: (lit: number, target: number) => `🏮 โคมที่ลานสว่างแล้ว **${lit}** จาก ${target} ดวง`,
   active: (n: number) => `👣 วันนี้มีเพื่อนแวะเกาะแล้ว **${n}** คน`,
   /** No one yet today: still a fact, never a nudge about the reader. */
@@ -859,7 +869,8 @@ export const DAILY_DM = {
   together: (minutes: number) => `🎧 เมื่อวานทีมคุณคุยงานกันใน Discord **${minutes}** นาที`,
   round: (at: string) => `🔥 คืนนี้ ${at} มีวงเล่าความคืบหน้าที่กองไฟ จองที่นั่งบนเกาะได้ถึง ${at}`,
   /** Why it came and how to stop it (plain text in a DM: commands there cannot run). */
-  why: "บอทส่งสรุปเกาะวันละครั้ง ปิดได้ในตั้งค่าบนเกาะ หรือพิมพ์ /settings ในเซิร์ฟเวอร์",
+  /** DRAFT (2026-11-30). */
+  why: "P'Seed ส่งสรุปเกาะวันละครั้ง ปิดได้ในตั้งค่าบนเกาะ หรือพิมพ์ /settings ในเซิร์ฟเวอร์",
 };
 
 /**
@@ -888,6 +899,35 @@ export const UPDATE_ROUND = {
   fine: "จองที่นั่งได้บนเกาะ · คุยกันในห้องเสียงกองไฟที่ทุกคนเข้าได้",
   /** The issue line: also how a restarted bot finds its own message of the night. */
   dayLine: (day: string) => `🌱 วงเล่าความคืบหน้า · ${day}`,
+};
+
+/**
+ * P'Seed's encounter (20261130160000_shift_quest_encounter): free, earned by 30 minutes together in voice (at most 2 a
+ * Bangkok day), it gives the team one tree look. A fact and an invitation only: never a loss, a streak, a countdown or
+ * "don't miss out". DRAFT: every line waits for the three-model Thai review (root AGENTS.md).
+ */
+export const ENCOUNTER = {
+  arrivalTitle: "🎁 P'Seed เจออะไรบางอย่างระหว่างที่พวกคุณทำงาน",
+  /** Under the mentions of exactly the students who earned one. */
+  arrival: (minutes: number) => `อยู่ในห้องเสียงด้วยกันครบ ${minutes} นาที P'Seed เลยหยิบกล่องมาให้ กดเปิดได้เลย`,
+  open: "🎁 เปิดกล่อง",
+  /** Always on the card: the fixed odds, and that it is free. */
+  odds: (o: { common: number; rare: number; very_rare: number }) =>
+    `โอกาส: ธรรมดา ${o.common}% · หายาก ${o.rare}% · หายากมาก ${o.very_rare}% · ฟรี ไม่มีอะไรต้องซื้อ`,
+  /** Who the button is for. */
+  onlyYou: "ปุ่มนี้เปิดกล่องของคนที่ถูกแท็กเท่านั้น",
+  rarity: { common: "ธรรมดา", rare: "หายาก", very_rare: "หายากมาก" } as const,
+  openedTitle: (rarity: string) => `✨ ${rarity}!`,
+  opened: (look: string) => `ได้ **${look}** ให้ทีมคุณ`,
+  wear: "เปิดเกาะเพื่อใส่ให้ต้นไม้ของทีม",
+  more: (n: number) => `ยังมีกล่องรออีก ${n} กล่อง กดเปิดได้อีก`,
+  notYours: "ยังไม่ถึงตาคุณ อยู่ในห้องด้วยกันอีกสักพัก แล้ว P'Seed จะมาหา",
+  staff: "กล่องของ P'Seed มีไว้ให้นักเรียน",
+  noPlot: "กล่องรอคุณอยู่ เข้าทีมหรือจองแปลงบนเกาะก่อน แล้วกลับมาเปิดได้เลย",
+  kept: "ทีมคุณมีของทุกแบบที่ P'Seed มีแล้ว P'Seed เก็บกล่องไว้ให้ครั้งหน้า",
+  /** The reveal picture's alt text. */
+  revealAlt: (look: string) => `P'Seed เปิดกล่อง ได้ ${look}`,
+  arrivalAlt: "P'Seed ถือกล่องมาวางให้",
 };
 
 /** A whole number in [min, max], else null. */
@@ -952,16 +992,17 @@ export const REVIEW_ALERT = {
  * "something new" line. DRAFT for the three-model Thai review.
  */
 export const NUDGE_DM = {
-  approvedTitle: "✅ พี่เลี้ยงให้ผ่านแล้ว",
+  // DRAFT (2026-11-30): พี่บิ๊ก and พี่เปา review the work, never a generic พี่เลี้ยง (founder); still no single name.
+  approvedTitle: "✅ พี่บิ๊กหรือพี่เปาให้ผ่านแล้ว",
   approved: (title: string, grew: boolean) =>
-    `**${title}**${grew ? " ผ่านแล้ว ต้นไม้ของทีมโตขึ้นอีกขั้น" : " ผ่านแล้ว"}\nไปดูความเห็นพี่เลี้ยงบนเกาะได้เลย`,
-  clarificationTitle: "💬 พี่เลี้ยงขอรายละเอียดเพิ่ม",
+    `**${title}**${grew ? " ผ่านแล้ว ต้นไม้ของทีมโตขึ้นอีกขั้น" : " ผ่านแล้ว"}\nไปดูความเห็นบนเกาะได้เลย`,
+  clarificationTitle: "💬 พี่บิ๊กหรือพี่เปาขอรายละเอียดเพิ่ม",
   clarification: (title: string) => `เรื่อง **${title}**\nอ่านแล้วตอบบนเกาะได้เลย`,
-  declinedTitle: "↩️ พี่เลี้ยงตรวจงานแล้ว",
-  declined: (title: string) => `**${title}** ยังไม่ผ่านรอบนี้\nดูความเห็นพี่เลี้ยงบนเกาะแล้วลองอีกรอบได้เลย`,
+  declinedTitle: "↩️ พี่บิ๊กหรือพี่เปาตรวจงานแล้ว",
+  declined: (title: string) => `**${title}** ยังไม่ผ่านรอบนี้\nดูความเห็นบนเกาะแล้วลองอีกรอบได้เลย`,
   /** 20261130120000: a mentor opened the work's review page. No mentor name. Thai reviewed 2026-11-30. */
-  seenTitle: "👀 พี่เลี้ยงเห็นงานแล้ว",
-  seen: (title: string) => `**${title}**\nพี่เลี้ยงเปิดดูงานแล้ว ผลจะขึ้นบนเกาะ`,
+  seenTitle: "👀 พี่บิ๊กหรือพี่เปาเห็นงานแล้ว",
+  seen: (title: string) => `**${title}**\nเปิดดูงานแล้ว ผลจะขึ้นบนเกาะ`,
   /** 20261130120000: a peer checked the work. No peer name, never their line. Thai reviewed 2026-11-30. */
   peerTitle: "✅ เพื่อนเช็กงานแล้ว",
   peer: (title: string) => `**${title}**\nอ่านสิ่งที่เพื่อนฝากไว้บนเกาะได้เลย`,
@@ -1179,7 +1220,8 @@ export const STAFF_AWARD_LABEL: Record<string, string> = {
 
 /** What a parent's answer on the island means for the student. DRAFT copy. */
 const CONSENT_NOTICE: Record<string, string> = {
-  granted: "✅ ผู้ปกครองยินยอมแล้ว ชื่อทีมขึ้นบนเกาะได้ (ถ้าทีมเลือกไว้) และแลกของในร้านได้",
+  // DRAFT (2026-11-30): the shop is hidden on the island, so the notice no longer points to it.
+  granted: "✅ ผู้ปกครองยินยอมแล้ว ชื่อทีมขึ้นบนเกาะได้ (ถ้าทีมเลือกไว้)",
   declined: "ผู้ปกครองยังไม่ยินยอม คุณยังเล่นบนเกาะแบบส่วนตัวได้ตามปกติ",
   withdrawn: "ผู้ปกครองถอนความยินยอมแล้ว คุณยังเล่นบนเกาะแบบส่วนตัวได้ตามปกติ",
 };
@@ -1222,11 +1264,12 @@ export function renderInbox(kind: string, p: Record<string, any>): string {
       return noticeLines(
         `🪙 มีการปรับคืน **${p.amount}** Passioncoin`,
         quoted(`เหตุผล: ${p.reason ?? ""}`, 310),
-        "-# ถ้าไม่เห็นด้วย ใช้ /help ส่งถึงทีมพี่เลี้ยงได้"
+        "-# ถ้าไม่เห็นด้วย ใช้ /help ส่งถึงพี่บิ๊กหรือพี่เปาได้"
       );
     // 20261130120000: a mentor opened the work; a peer checked it. No names, never a peer's line. Thai reviewed 2026-11-30.
     case "review_seen":
-      return `👀 พี่เลี้ยงเปิดดูงาน **${safe(p.title, 80)}** แล้ว ผลจะขึ้นบนเกาะ`;
+      // DRAFT (2026-11-30).
+      return `👀 พี่บิ๊กหรือพี่เปาเปิดดูงาน **${safe(p.title, 80)}** แล้ว ผลจะขึ้นบนเกาะ`;
     case "peer_checked":
       return noticeLines(`✅ มีเพื่อนเช็กงาน **${safe(p.title, 80)}** แล้ว`, "-# อ่านสิ่งที่เพื่อนฝากไว้บนเกาะ ในหน้าเควสต์");
     case "project_invite":
@@ -1237,7 +1280,7 @@ export function renderInbox(kind: string, p: Record<string, any>): string {
       return noticeLines(`🙌 ${safe(p.from, 60)} อยากชื่นชมคุณในห้องสาธารณะ`, "-# ตอบได้ด้านล่าง");
     case "proposal_agreed":
       return noticeLines(
-        `🧭 ทีมพี่เลี้ยงตกลงขอบเขตเควสต์ **${safe(p.title, 80)}** แล้ว · ${p.amount ? `ผ่านรีวิวได้ **${p.amount}** Passioncoin` : "ไม่มีเหรียญ"}`,
+        `🧭 พี่บิ๊กหรือพี่เปาตกลงขอบเขตเควสต์ **${safe(p.title, 80)}** แล้ว · ${p.amount ? `ผ่านรีวิวได้ **${p.amount}** Passioncoin` : "ไม่มีเหรียญ"}`,
         p.note && quoted(`หมายเหตุ: ${p.note}`, 410)
       );
     case "help_claim":
@@ -1254,12 +1297,12 @@ export function renderInbox(kind: string, p: Record<string, any>): string {
       return `🎁 โปรเจกต์ของคุณถึงเป้าแล้ว ได้ **${safe(p.label, 80)}**${p.amount ? ` และ ${p.amount} Passioncoin` : ""}`;
     case "recognized":
       // The reason is what the admin was told the student sees (stored up to 500 characters).
-      return `🌟 ทีมพี่เลี้ยงชื่นชมงานของคุณ${p.category ? ` (${safe(p.category, 80)})` : ""}${p.reason ? `: ${safe(p.reason, 500)}` : ""}${p.amount ? ` พร้อม ${p.amount} Passioncoin` : ""}`;
+      return `🌟 พี่บิ๊กหรือพี่เปาชื่นชมงานของคุณ${p.category ? ` (${safe(p.category, 80)})` : ""}${p.reason ? `: ${safe(p.reason, 500)}` : ""}${p.amount ? ` พร้อม ${p.amount} Passioncoin` : ""}`;
     case "squad_invite":
       return `🤝 ${p.from ? safe(p.from, 60) : "เพื่อน"} ชวนคุณเข้าสควอด **${safe(p.name, 80)}** ตอบรับหรือปฏิเสธได้`;
     case "staff_award":
       return noticeLines(
-        `🏅 ทีมพี่เลี้ยงมอบรางวัล${STAFF_AWARD_LABEL[p.rule_key] ? ` **${STAFF_AWARD_LABEL[p.rule_key]}**` : ""} ให้คุณ · ได้ **${Number(p.amount ?? 0)}** Passioncoin`,
+        `🏅 พี่บิ๊กหรือพี่เปามอบรางวัล${STAFF_AWARD_LABEL[p.rule_key] ? ` **${STAFF_AWARD_LABEL[p.rule_key]}**` : ""} ให้คุณ · ได้ **${Number(p.amount ?? 0)}** Passioncoin`,
         p.reason && quoted(`เหตุผล: ${p.reason}`, 510)
       );
     case "consent_recorded":

@@ -234,9 +234,14 @@ describe("copy", () => {
     expect(read(path.join(MIGRATIONS, "20261111090500_shift_quests_starter_templates.sql")).includes("—")).toBe(false);
   });
 
-  it("never claims the quest bot records voice, screens or time", () => {
+  it("never claims the quest bot records voice or screens, and says what it counts in voice", () => {
     // The full agreement sits behind the ℹ️ button; the welcome card keeps the one-line promise.
-    expect(T.rules(false)).toContain("ไม่นับเวลาในห้องเสียง");
+    // 20261130150000: time together in voice counts, so the agreement says exactly what is counted.
+    expect(T.rules(false)).toContain("บอทนับแค่นาทีที่คุณอยู่ในห้องเสียงกับเพื่อน");
+    expect(T.rules(false)).toContain("ไม่บันทึกเสียง ข้อความ หรือภาพหน้าจอ");
+    expect(T.rules(false)).not.toContain("ไม่นับเวลาในห้องเสียง");
+    // No coin line while coins are off: the island hides the wallet.
+    expect(T.rules(false)).not.toContain("เหรียญ");
     expect(T.introPromise).toContain("ไม่บันทึกเสียงหรือภาพหน้าจอ");
     expect(DAY_NAMES).toHaveLength(7);
   });
@@ -267,7 +272,7 @@ describe("the player round (schema 9)", () => {
 
   it("tells a student about a staff award and a parent's answer, privately and without a name", () => {
     const award = renderInbox("staff_award", { amount: 3000, rule_key: "taught-next-shift", reason: "สอนเรื่อง **ทดสอบ**" });
-    expect(award.split("\n")[0]).toBe("🏅 ทีมพี่เลี้ยงมอบรางวัล **สอนใน SHIFT รอบถัดไป** ให้คุณ · ได้ **3000** Passioncoin");
+    expect(award.split("\n")[0]).toBe("🏅 พี่บิ๊กหรือพี่เปามอบรางวัล **สอนใน SHIFT รอบถัดไป** ให้คุณ · ได้ **3000** Passioncoin");
     expect(award).toContain("> เหตุผล: สอนเรื่อง \\*\\*ทดสอบ\\*\\*");
     expect(renderInbox("staff_award", { amount: 1000, rule_key: "helped-most" })).toContain("**ช่วยเพื่อนมากที่สุด**");
     expect(renderInbox("staff_award", { amount: 5, rule_key: "mystery" })).not.toContain("mystery");

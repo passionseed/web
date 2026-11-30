@@ -69,6 +69,8 @@ import { SocialPills } from "./social/SocialPills";
 import { useDailyDm, type DailyDm } from "./social/useDailyDm";
 import { treeWaiting } from "./tree/TreePill";
 import { TreeSheet } from "./tree/TreeSheet";
+import { EncounterSheet } from "./encounter/EncounterSheet";
+import { hasChest } from "@/lib/shift-island/encounter";
 import { PeerSheet } from "./peer/PeerSheet";
 import { useBangkokDay } from "./useBangkokDay";
 import { useCampfire } from "./useCampfire";
@@ -118,6 +120,8 @@ type Panel =
   | "news"
   | "consent"
   | "tree"
+  /** P'Seed's chest on the team's plot (20261130160000): the reveal. */
+  | "encounter"
   /** Today (20261130100000): from the next-step card, or `?do=today` on arrival. Leads with the update round when there is one. */
   | "today"
   /** The daily note itself (20261130140000): the update round sheet's small second way. */
@@ -524,6 +528,8 @@ function IslandHome({
   const [plot, setPlot] = useState<IslandHotspot | null>(null);
   // The team's tree (schema 13); null below it, and then the own plot opens the plot sheet as before.
   const tree = page.tree ?? null;
+  // P'Seed's encounter (20261130160000): the viewer's own waiting encounters and the team's chests; null before it.
+  const encounter = page.me.staff ? null : (page.encounter ?? null);
   // The plot sheet keeps its last plot while it slides closed; its team card stays with it.
   const [lastPlot, setLastPlot] = useState<IslandHotspot | null>(null);
   if (plot && plot !== lastPlot) setLastPlot(plot);
@@ -850,7 +856,21 @@ function IslandHome({
         plaza={plaza}
         me={page.me}
         together={page.together?.live === true}
+        chest={
+          encounter && hasChest(encounter)
+            ? { count: encounter.chests.length + (encounter.kept ? 0 : encounter.mine), onOpen: () => setPanel("encounter") }
+            : null
+        }
       />
+      {encounter ? (
+        <EncounterSheet
+          open={panel === "encounter"}
+          onClose={() => setPanel(null)}
+          state={encounter}
+          tree={tree}
+          onTree={tree ? openTree : undefined}
+        />
+      ) : null}
 
       <BoardSheet open={panel === "board"} onClose={() => setPanel(null)}>
         <MentorSeen social={page.social}>

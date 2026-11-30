@@ -397,6 +397,12 @@ export interface IslandPageData {
    * voice now. Optional so older fixtures keep compiling; null: nothing shows.
    */
   together?: import("@/lib/shift-island/together").TogetherState | null;
+  /**
+   * P'Seed's encounter (shift_quest_encounters, 20261130160000): the viewer's
+   * own waiting encounters and the team's unopened chests. Optional so older
+   * fixtures keep compiling; null: no chest shows.
+   */
+  encounter?: import("@/lib/shift-island/encounter").EncounterState | null;
 }
 
 /**

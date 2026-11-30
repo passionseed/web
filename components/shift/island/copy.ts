@@ -1509,3 +1509,35 @@ export const INVITE_FRIEND = {
   sent: "ส่งคำชวนแล้ว",
   next: "ให้เพื่อนเปิดหน้าเกาะแล้วกดเข้าร่วมในคำชวนเข้าทีม",
 } as const;
+
+/**
+ * P'Seed's encounter on the island (20261130160000_shift_quest_encounter): the chest on the team's plot and its
+ * reveal. Free, earned by time together in voice; never a loss, a streak or a countdown. DRAFT: every line waits for
+ * the three-model Thai review (root AGENTS.md).
+ */
+export const ENCOUNTER = {
+  title: "กล่องจาก P'Seed",
+  /** The plot's chest, for screen readers and the tooltip. */
+  chest: (n: number) => (n > 1 ? `กล่องจาก P'Seed ${n} กล่อง แตะเพื่อเปิด` : "กล่องจาก P'Seed แตะเพื่อเปิด"),
+  /** Before the reveal: where it came from. */
+  lead: "P'Seed เจอกล่องนี้ระหว่างที่ทีมคุณคุยงานกันใน Discord",
+  /** A teammate opened it in Discord, the look waits to be put on the tree. */
+  leadTeam: "เพื่อนในทีมเปิดกล่องนี้ใน Discord แล้ว ของรอใส่ให้ต้นไม้อยู่",
+  open: "เปิดกล่อง",
+  reveal: "ดูของในกล่อง",
+  rarity: { common: "ธรรมดา", rare: "หายาก", very_rare: "หายากมาก" } as const,
+  /** P'Seed's line once the look is on the tree. */
+  got: (look: string) => `ได้ ${look} ให้ทีม ใส่ให้ต้นไม้แล้ว`,
+  more: "เปิดกล่องต่อไป",
+  toTree: "ดูต้นไม้ของทีม",
+  done: "กลับไปที่เกาะ",
+  kept: "ทีมคุณมีของทุกแบบที่ P'Seed มีแล้ว P'Seed เก็บกล่องไว้ให้ครั้งหน้า",
+  noPlot: "กล่องรอคุณอยู่ เข้าทีมหรือจองแปลงก่อน แล้วกลับมาเปิดได้เลย",
+  none: "ยังไม่มีกล่องรอเปิด อยู่ในห้องเสียงกับเพื่อนครบ 30 นาที แล้ว P'Seed จะมาหา",
+  /** Always shown: the fixed odds, and that it is free. */
+  odds: (o: { common: number; rare: number; very_rare: number }) =>
+    `โอกาส: ธรรมดา ${o.common}% · หายาก ${o.rare}% · หายากมาก ${o.very_rare}% · ฟรี ไม่มีอะไรต้องซื้อ`,
+  /** The reveal canvas's label. */
+  revealAlt: (look: string, rarity: string) => `P'Seed เปิดกล่อง ได้ ${look} (${rarity})`,
+  arrivalAlt: "P'Seed ถือกล่องมาวางให้",
+} as const;

@@ -230,7 +230,8 @@ export const CALL = {
   /** Everyone at the fire now (staff too), floored: 1 or 2 could point at one person. Never a name. */
   people: (n: number) =>
     n >= PEOPLE_FLOOR ? `👥 ตอนนี้มีคนอยู่ที่กองไฟ **${n}** คน` : n > 0 ? "👥 มีคนนั่งอยู่ที่กองไฟแล้ว" : "👥 กองไฟยังว่าง มานั่งเป็นคนแรกได้",
-  fine: "ไม่บังคับ · ไม่มีใครนับเวลาของคุณ · ลุคไม่ทำให้ต้นไม้โต ต้นไม้โตเมื่อพี่เลี้ยงยืนยันเควสต์เท่านั้น",
+  // DRAFT (2026-11-30, 20261130150000): time together in voice counts now, and พี่บิ๊ก or พี่เปา confirm quests.
+  fine: "ไม่บังคับ · นั่งกับเพื่อนครบ 15 นาทีนับเป็นวันที่ลงมือ · ลุคไม่ทำให้ต้นไม้โต ต้นไม้โตเมื่อพี่บิ๊กหรือพี่เปายืนยันเควสต์เท่านั้น",
   /**
    * Only on a call that pinged: how to stop it, with the server setting
    * named as Thai-language Discord shows it and its English name in
