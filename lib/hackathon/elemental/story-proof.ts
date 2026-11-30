@@ -2,7 +2,7 @@ import { MAX_SLIP_BYTES } from "./slip-image";
 
 /**
  * Instagram Story proof (Big, 2026-11-27): a student posts their poster as an
- * Instagram Story and uploads a screenshot showing 200+ views. That unlocks
+ * Instagram Story and uploads a screenshot showing 150+ views (lowered from 200 on 2026-11-30). That unlocks
  * every team-name style for their team at once, with no staff check, since
  * it's only cosmetic. Staff can spot-check and revoke, which deletes the
  * file straight away; every remaining file and row is deleted after Demo Day
@@ -13,7 +13,7 @@ import { MAX_SLIP_BYTES } from "./slip-image";
  */
 
 /** Views the screenshot must show. Staff read it by eye; the server can't. */
-export const STORY_PROOF_MIN_VIEWS = 200;
+export const STORY_PROOF_MIN_VIEWS = 150;
 
 /** The private storage bucket (supabase/migrations/20261128130000_hackathon_story_proofs.sql). */
 export const STORY_PROOF_BUCKET = "hackathon-story-proofs";
