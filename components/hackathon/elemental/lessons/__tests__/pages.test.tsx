@@ -1,3 +1,6 @@
+// The lessons route is off unless ELEMENTAL_LESSONS=on (opening night); these tests cover it on.
+process.env.ELEMENTAL_LESSONS = "on";
+
 import { render, screen } from "@testing-library/react";
 
 import type { LessonViewer } from "@/lib/elemental/web/learn-actions";
@@ -71,5 +74,20 @@ describe("/hackathon/island/learn", () => {
       LessonPage({ params: Promise.resolve({ lessonId: "nope" }), searchParams: Promise.resolve({}) }),
     ).rejects.toThrow("NEXT_NOT_FOUND");
     expect(mockViewer).not.toHaveBeenCalled();
+  });
+});
+
+describe("lessons flag (off for opening night)", () => {
+  it("both pages answer 404 while ELEMENTAL_LESSONS is not on", async () => {
+    delete process.env.ELEMENTAL_LESSONS;
+    try {
+      await expect(LearnPage({ searchParams: Promise.resolve({}) })).rejects.toThrow("NEXT_NOT_FOUND");
+      await expect(
+        LessonPage({ params: Promise.resolve({ lessonId: LESSONS[0].id }), searchParams: Promise.resolve({}) }),
+      ).rejects.toThrow("NEXT_NOT_FOUND");
+      expect(mockViewer).not.toHaveBeenCalled();
+    } finally {
+      process.env.ELEMENTAL_LESSONS = "on";
+    }
   });
 });

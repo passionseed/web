@@ -7,6 +7,8 @@
  * canvas target and write functions (E11). The SQL itself is tested under
  * pnpm test:db:elemental.
  */
+// The lessons route is off unless ELEMENTAL_LESSONS=on (opening night); these tests cover it on.
+process.env.ELEMENTAL_LESSONS = "on";
 import type { Note } from "../canvas";
 import { saveLessonAnswer, getLessonViewer } from "../web/learn-actions";
 import {
@@ -18,6 +20,7 @@ import {
   type Lesson,
   lessonProblems,
   LESSONS,
+  lessonsOpen,
 } from "../web/lessons";
 
 // --- Session -----------------------------------------------------------------
@@ -468,5 +471,18 @@ describe("getLessonViewer", () => {
       },
     });
     expect(JSON.stringify(viewer)).not.toContain(MEMBER_A);
+  });
+});
+
+describe("lessons flag (off for opening night)", () => {
+  it("refuses to save while ELEMENTAL_LESSONS is not on", async () => {
+    delete process.env.ELEMENTAL_LESSONS;
+    try {
+      expect(lessonsOpen({})).toBe(false);
+      expect(lessonsOpen({ ELEMENTAL_LESSONS: "on" })).toBe(true);
+      await expect(saveLessonAnswer({ lessonId: LESSONS[0].id, part: 0, answer: "x" } as never)).resolves.toEqual({ ok: false, error: "bad_lesson" });
+    } finally {
+      process.env.ELEMENTAL_LESSONS = "on";
+    }
   });
 });

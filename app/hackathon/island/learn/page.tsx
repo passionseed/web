@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 
 import { trirong } from "@/components/hackathon/elemental/fonts";
 import { LEARN_COPY } from "@/components/hackathon/elemental/lessons/copy";
 import { LessonList } from "@/components/hackathon/elemental/lessons/LessonList";
 import { ISLAND_PATH, lessonPath, withEdition } from "@/components/hackathon/elemental/lessons/model";
 import { getLessonViewer } from "@/lib/elemental/web/learn-actions";
-import { LESSONS } from "@/lib/elemental/web/lessons";
+import { LESSONS, lessonsOpen } from "@/lib/elemental/web/lessons";
 import { ELEMENTAL_EVENT_EDITION, resolvePublicEdition } from "@/lib/supabase/elemental";
 
 /**
@@ -28,6 +29,8 @@ function first(value: string | string[] | undefined): string | undefined {
 }
 
 export default async function ElementalLearnPage({ searchParams }: { searchParams: SearchParams }) {
+  // Off for opening night (placeholder clips): 404 unless ELEMENTAL_LESSONS=on.
+  if (!lessonsOpen()) notFound();
   const params = await searchParams;
   const edition = resolvePublicEdition(first(params.edition));
   const viewer = await getLessonViewer({ edition });

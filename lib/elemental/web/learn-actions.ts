@@ -30,7 +30,7 @@ import { resolvePublicEdition, type ElementalPublicEdition } from "@/lib/supabas
 import { createAdminClient } from "@/utils/supabase/admin";
 import { createClient } from "@/utils/supabase/server";
 
-import { checkAnswer, currentPart, getLesson, isFinalPart, lessonNoteText, type Lesson } from "./lessons";
+import { checkAnswer, currentPart, getLesson, isFinalPart, lessonNoteText, lessonsOpen, type Lesson } from "./lessons";
 
 /** Why a viewer can only watch. */
 export type LessonWatchReason = "signed_out" | "no_discord" | "not_claimed" | "no_team" | "unavailable";
@@ -240,6 +240,8 @@ async function writeLessonNote(db: Admin, edition: ElementalPublicEdition, progr
  */
 export async function saveLessonAnswer(input: LessonSaveInput): Promise<LessonSaveResult> {
   const raw: Partial<Record<keyof LessonSaveInput, unknown>> = isObject(input) ? input : {};
+  // The lessons are off for opening night (ELEMENTAL_LESSONS): nothing to save to.
+  if (!lessonsOpen()) return { ok: false, error: "bad_lesson" };
   const lesson = getLesson(raw.lessonId);
   if (!lesson) return { ok: false, error: "bad_lesson" };
   const checked = checkAnswer(lesson, raw.part, raw.answer);

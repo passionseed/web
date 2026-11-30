@@ -274,3 +274,12 @@ export function isPartOpen(lesson: Lesson, part: number, answered: Iterable<numb
 export function lessonNoteText(lesson: Lesson, answer: string): string {
   return `${lesson.title}\n${answer}`;
 }
+
+/**
+ * The lessons route (/hackathon/island/learn) is off for opening night: the
+ * clips are still placeholders (founder decision 2026-11-30). It answers 404
+ * unless ELEMENTAL_LESSONS=on on the server; saving an answer is refused too.
+ */
+export function lessonsOpen(env: Record<string, string | undefined> = process.env): boolean {
+  return env.ELEMENTAL_LESSONS?.trim().toLowerCase() === "on";
+}

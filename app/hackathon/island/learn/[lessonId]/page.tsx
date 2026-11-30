@@ -6,7 +6,7 @@ import { LEARN_COPY } from "@/components/hackathon/elemental/lessons/copy";
 import { LessonPlayer } from "@/components/hackathon/elemental/lessons/LessonPlayer";
 import { ISLAND_PATH, LEARN_PATH, withEdition } from "@/components/hackathon/elemental/lessons/model";
 import { getLessonViewer } from "@/lib/elemental/web/learn-actions";
-import { getLesson } from "@/lib/elemental/web/lessons";
+import { getLesson, lessonsOpen } from "@/lib/elemental/web/lessons";
 import { ELEMENTAL_EVENT_EDITION, resolvePublicEdition } from "@/lib/supabase/elemental";
 
 /**
@@ -25,6 +25,8 @@ function first(value: string | string[] | undefined): string | undefined {
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { lessonId } = await params;
+  // Off for opening night (placeholder clips): 404 unless ELEMENTAL_LESSONS=on.
+  if (!lessonsOpen()) notFound();
   const lesson = getLesson(lessonId);
   return {
     title: lesson ? `${lesson.title} · ${LEARN_COPY.listTitle}` : LEARN_COPY.listTitle,
@@ -34,6 +36,8 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 
 export default async function ElementalLessonPage({ params, searchParams }: { params: Params; searchParams: SearchParams }) {
   const [{ lessonId }, query] = await Promise.all([params, searchParams]);
+  // Off for opening night (placeholder clips): 404 unless ELEMENTAL_LESSONS=on.
+  if (!lessonsOpen()) notFound();
   const lesson = getLesson(lessonId);
   if (!lesson) notFound();
   const edition = resolvePublicEdition(first(query.edition));
