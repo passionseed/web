@@ -179,7 +179,6 @@ suggestion against the copy rules above before applying it.
 
 ## Gotchas
 
-- `@/components/map/MapViewer` resolves to `components/map/MapViewer.tsx`. `MapViewer.original.tsx`, `MapViewer.refactored.tsx`, and the `MapViewer/` folder are not what the pages import.
 - When both `Foo.tsx` and `Foo/index.tsx` exist, grep the import statements to find which one is live before editing, and ask if it is still unclear.
 
 <!-- BEGIN:nextjs-agent-rules -->
