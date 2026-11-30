@@ -716,7 +716,7 @@
  */
 .glass {
   color: var(--isl-cream);
-  background: var(--cz-board);
+  background: var(--cz-woodgrain) 0 0 / 48px 16px, var(--cz-board);
   box-shadow:
     inset 0 0 0 2px var(--cz-outline),
     inset 0 4px 0 0 var(--cz-wood),
@@ -734,7 +734,7 @@
   border: 6px solid transparent;
   border-radius: 0;
   border-image: var(--wood-frame) 6 / 6px stretch;
-  background: var(--wood-board) padding-box;
+  background: var(--cz-woodgrain) 0 0 / 48px 16px padding-box, var(--wood-board) padding-box;
   /* The frame's lip casts a 2px shade onto the board under it. */
   box-shadow:
     inset 0 2px 0 rgba(10, 4, 0, 0.32),
