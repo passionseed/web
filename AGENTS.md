@@ -21,7 +21,8 @@ Where facts live:
 
 ## Making changes
 
-`main` is protected and every merge to it deploys to production on Vercel.
+`main` is protected. Merges update CSII staging, and production releases are explicit.
+See the [deployment runbook](docs/operations/DEPLOYMENT_SETUP.md).
 
 1. **Never push to `main`.** Create a branch (`fix/...`, `feat/...`, `docs/...`) and open a pull request.
    Write its description for a person reading on a phone, in the order of
@@ -30,7 +31,7 @@ Where facts live:
    why, what to look at closely, then everything else folded away. Say what changed for the
    person using it, not which files moved. No tool footer such as "Generated with Claude Code".
 2. **CI must pass before merging.** The `build` check runs lint, tests, and `pnpm build`. Run `pnpm lint && pnpm test && pnpm build` locally before pushing.
-3. **Check the Vercel preview** linked on the pull request for any UI change.
+3. **Check a CSII preview** for any UI change. Add `csii-preview` to a ready PR from this repository.
 4. **Squash-merge.** The branch is deleted automatically after merging.
 5. **Admin bypass is for emergencies only** (production down). Open a follow-up pull request explaining the bypass.
 

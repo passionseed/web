@@ -1,121 +1,69 @@
-# Vercel Resource Optimization - Deployment Setup
+# Web deployment
 
-## Changes Implemented
+| Trigger | Environment |
+| --- | --- |
+| Ready PR from a PassionSeed branch with the `csii-preview` label | Private CSII preview for its latest commit |
+| Merge to `main` | [Private CSII staging](https://shift-high-preview.lion-yo.ts.net:8447) |
+| Maintainer runs the release command with the staged SHA | Production on Vercel |
 
-This setup addresses your exceeded Vercel free tier limits:
+CSII checks for new work every five minutes after the previous sync finishes.
+The preview URL has the same hostname as staging and uses port `20000 + PR number`.
+For example, PR 500 would use `https://shift-high-preview.lion-yo.ts.net:20500`.
+Connect to the team tailnet to use these links. A closed, unlabeled, fork, or
+draft PR has no preview. Failed builds leave the last healthy deployment
+available. The deployments use placeholder backend settings for public-page
+review. Login, real data, and scheduled jobs require a separate test backend.
 
-### 1. Speed Insights Disabled (vercel.json)
-- **Problem**: 53K data points vs 10K limit (5.3x exceeded)
-- **Fix**: Disabled Speed Insights in `vercel.json`
-- **Impact**: Stops data point usage immediately
+## Operate CSII
 
-### 2. GitHub Actions Build Workflow (.github/workflows/deploy.yml)
-- **Problem**: 2h 6m build minutes vs 0s on free tier
-- **Fix**: Uses `vercel build` on GitHub Actions (free), deploys prebuilt artifacts
-- **Impact**: Zero Vercel build minutes used
-- **Note**: Uses `vercel build` (not `next build`) to produce correct `.vercel/output`
-
-### 3. API Route Caching (proxy.ts)
-- **Problem**: 1.6M Edge Requests, 1.4M Function Invocations
-- **Fix**: Added cache headers in proxy.ts (merged with existing session handling):
-  - `/api/maps/*` - 60s s-maxage, 300s stale-while-revalidate
-  - `/api/assignments/*` - 30s s-maxage, 120s stale-while-revalidate
-  - `/api/hero-galaxy` - 300s s-maxage, 600s stale-while-revalidate
-  - `/api/tcas/*` - 300s s-maxage, 600s stale-while-revalidate
-  - `*/search`, `*/list` endpoints - 300s s-maxage, 600s stale-while-revalidate
-- **Matcher scope**: Tight allowlist to avoid unnecessary edge executions
-- **Impact**: CDN caching reduces function invocations
-
-### 4. Data Folder Caching (vercel.json)
-- **Source**: `/data/hackathon/problems/*`
-- **Cache**: 3600s s-maxage, 86400s stale-while-revalidate
-
-## Required Setup
-
-### 1. CRITICAL: Disable Vercel Git Integration
-
-**This is mandatory** - otherwise Vercel will still build on every push:
-
-1. Go to Vercel Dashboard → Your Project
-2. Settings → Git
-3. **Uncheck** "Build every push" or disconnect the Git integration
-4. Only deploy via GitHub Actions CLI from now on
-
-### 2. GitHub Secrets
-
-Add these secrets (Settings → Secrets and variables → Actions):
-
-```
-VERCEL_TOKEN          # vercel tokens create
-VERCEL_ORG_ID         # cat .vercel/project.json
-VERCEL_PROJECT_ID     # cat .vercel/project.json
-NEXT_PUBLIC_SUPABASE_URL
-NEXT_PUBLIC_SUPABASE_ANON_KEY
-```
-
-Get credentials:
-```bash
-vercel login
-vercel tokens create
-cat .vercel/project.json
-```
-
-### 3. Verify Cache is Working (After Deployment)
-
-Test that caching actually reduces invocations:
+From a reviewed checkout, copy `Dockerfile` and `sync.py` from `ops/csii-web/`
+into `~/passionseed/web-deploy/` on CSII. Copy the systemd units in that
+directory to `~/.config/systemd/user/`. Run these commands on CSII:
 
 ```bash
-# Test an API endpoint
-curl -I https://your-app.vercel.app/api/maps
-
-# Check for these headers:
-# cache-control: public, s-maxage=60, stale-while-revalidate=300
-# x-vercel-cache: HIT (or STALE on first request)
+systemctl --user daemon-reload
+systemctl --user enable --now passionseed-web-sync.timer
+systemctl --user start passionseed-web-sync.service
+journalctl --user -u passionseed-web-sync.service -n 50 --no-pager
 ```
 
-If you see `x-vercel-cache: MISS` on repeat requests, caching isn't working.
+The sync process gets source from GitHub and uses the existing Tailscale Serve
+node for private HTTPS. It publishes each app container on loopback and moves
+its HTTPS route only after an HTTP health check. Slot JSON files under
+`~/passionseed/web-deploy/` identify the live commit and URL.
 
-## Expected Impact
+## Cloudflare preview pilot
 
-| Metric | Before | After | Reduction |
-|--------|--------|-------|-----------|
-| Build Minutes | 2h 6m | ~0 | 100% |
-| Speed Insights | 53K | 0 | 100% |
-| Edge Requests | 1.6M | Variable* | Depends on cache HIT rate |
-| Function Invocations | 1.4M | Variable* | Depends on cache HIT rate |
+The private gateway on CSII serves only the staging and PR 462 hostnames on
+loopback port `18447`. The `passionseed-web-cloudflare-gateway.path` user unit
+updates Nginx when the corresponding deployment record changes. The tunnel
+connector uses its own read-only credential file on CSII.
 
-*Cache effectiveness depends on traffic patterns and whether requests vary by cookies/auth.
+Publish `staging.passionseed.org` and `pr-462.passionseed.org` only after each
+has a self-hosted Cloudflare Access application with a reviewer allowlist.
+Point both ingress rules to `http://127.0.0.1:18447` and require the
+corresponding Access JWT at the connector. The final ingress rule returns 404.
+Use proxied CNAME records pointing to the named `passionseed-csii-previews`
+tunnel. Verify that an unauthenticated request redirects to Access before
+sharing a link.
 
-## Monitoring
+## Release
 
-Watch your Vercel usage dashboard:
-https://vercel.com/dashboard
+Review the staged commit and check GitHub CI. From a trusted local checkout on
+a machine with GitHub CLI access, CSII SSH access, and Vercel CLI access to the
+linked production project:
 
-Check for:
-- Build minutes stopped increasing
-- `x-vercel-cache: HIT` on repeat API requests
-- Reduced function invocation count
+```bash
+ops/csii-web/vercel-release.sh --check <full-tested-sha>
+ops/csii-web/vercel-release.sh <full-tested-sha>
+```
 
-## Troubleshooting
+The command requires the SHA to be on `main`, have successful CI, and match the
+commit currently on CSII staging. It deploys a clean archive with Vercel
+production settings. Verify the live URL after the deploy. If it fails after
+promotion, use the Vercel production rollback for the previous deployment.
 
-**Build minutes still increasing?**
-→ Vercel Git Integration not disabled. Check project settings.
-
-**Cache always showing MISS?**
-→ Requests may have cookies/auth headers that prevent caching. Check with `curl -I`.
-
-**Function invocations not decreasing?**
-→ Most traffic may be authenticated (can't be cached). Consider:
-- Reducing client-side polling intervals
-- Adding client-side caching (SWR with longer dedupe intervals)
-- Upgrading to Pro plan ($20/month)
-
-## Next Steps
-
-1. **Disable Vercel Git Integration** (critical)
-2. Add GitHub secrets
-3. Push to trigger GitHub Actions workflow
-4. Verify `x-vercel-cache: HIT` on API endpoints
-5. Monitor usage for 48 hours
-
-If still exceeding limits, the Pro plan ($20/month) may be necessary for your traffic volume.
+At initial cutover, disconnect the project's Git integration after confirming
+the live production project and the CSII workflow. This also stops builds from
+older branches whose commits lack `git.deploymentEnabled: false`. Keep the
+GitHub CI `build` check required.
