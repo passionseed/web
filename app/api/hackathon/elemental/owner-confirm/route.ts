@@ -6,7 +6,7 @@ import {
   ownerConfirmMessage,
   type OwnerConfirmRecord,
 } from "@/lib/hackathon/elemental/owner-confirm";
-import { loadOwnerConfirm, saveOwnerConfirm, saveOwnerEmail } from "@/lib/hackathon/elemental/owner-confirm-store";
+import { findOwnerByEmail, loadOwnerConfirm, saveOwnerConfirm, saveOwnerEmail } from "@/lib/hackathon/elemental/owner-confirm-store";
 import { parseOwnerElement, verifyOwnerLink } from "@/lib/hackathon/elemental/owner-link";
 import { isTrustedAdminRequest } from "@/lib/security/request-origin";
 import { safeServerError } from "@/lib/security/route-guards";
@@ -49,6 +49,16 @@ export async function POST(request: NextRequest) {
   };
 
   try {
+    // An email that already logs in to another org can't be used here: say so
+    // before saving, rather than showing "saved" with a login that won't work.
+    const emailOwner = await findOwnerByEmail(record.email);
+    if (emailOwner && emailOwner.org !== org) {
+      return NextResponse.json(
+        { error: "อีเมลนี้ใช้เข้าหน้าเจ้าของโจทย์ขององค์กรอื่นแล้ว ใช้อีเมลอื่น หรือทักทีมงาน" },
+        { status: 409 }
+      );
+    }
+
     const previous = await loadOwnerConfirm(org);
     await saveOwnerConfirm(record);
     await saveOwnerEmail(record.email, { org, element });
