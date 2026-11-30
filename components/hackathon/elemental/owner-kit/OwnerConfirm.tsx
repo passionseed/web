@@ -133,7 +133,8 @@ export function OwnerConfirm({
   const [name, setName] = useState(saved?.name ?? "");
   const [title, setTitle] = useState(saved?.title ?? "");
   const [credit, setCredit] = useState(saved?.credit ?? "");
-  const [email, setEmail] = useState(saved?.email ?? "");
+  // A new email waiting for its link shows in the field, so saving again keeps it waiting.
+  const [email, setEmail] = useState(saved?.pendingEmail ?? saved?.email ?? "");
   const [agree, setAgree] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -175,11 +176,17 @@ export function OwnerConfirm({
           <p className="mt-1 text-[15px]" style={{ fontWeight: 300, color: EL.creamSoft }}>เปลี่ยนได้ทุกเมื่อ แก้ข้างล่างแล้วกดบันทึกใหม่</p>
           {record.email && (
             <p className="mt-1 text-[15px]" style={{ fontWeight: 300, color: EL.creamSoft }}>
-              ครั้งหน้าเข้าได้ที่{" "}
+              {record.pendingEmail ? "ระหว่างนี้ยังเข้าได้ที่" : "ครั้งหน้าเข้าได้ที่"}{" "}
               <a href={OWNER_DASHBOARD_PATH} style={{ color: EL.cream, textDecoration: "underline", textUnderlineOffset: 4 }}>
                 passionseed.org{OWNER_DASHBOARD_PATH}
               </a>{" "}
               ด้วยอีเมล {record.email}
+            </p>
+          )}
+          {record.pendingEmail && (
+            <p className="mt-2 text-[15px]" style={{ fontWeight: 400, color: EL.cream }}>
+              ถ้าใช้อีเมล {record.pendingEmail} ได้ เราส่งลิงก์ยืนยันไปให้แล้ว กดลิงก์ในอีเมลภายใน 24 ชั่วโมง
+              อีเมลนี้จึงจะใช้เข้าหน้าเจ้าของโจทย์ได้ ถ้าไม่ได้รับ ทักทีมงาน
             </p>
           )}
         </div>
