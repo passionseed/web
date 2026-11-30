@@ -1,5 +1,5 @@
 -- Elemental hackathon (Dec 2026), part 2: /tester entries, team canvases and
--- the hand-in link. Follows 20261123100000_elemental_core.sql, whose tables,
+-- the hand-in link. Follows 20261201100000_elemental_core.sql, whose tables,
 -- helpers and conventions this file uses:
 --   * elemental_bot_* functions take the guild id first; the edition always
 --     comes from that guild's elemental_settings row. They are SECURITY

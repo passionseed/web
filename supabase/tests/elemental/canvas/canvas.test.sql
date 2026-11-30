@@ -431,7 +431,7 @@ CREATE TEMP TABLE before_defs AS
   WHERE n.nspname = 'public' AND (p.proname LIKE 'whiteboard\_%' OR p.proname LIKE 'shift\_quest\_%') AND p.prokind = 'f';
 CREATE TEMP TABLE before_merge AS
   SELECT pg_get_functiondef('public.whiteboard_merge_elements(uuid,jsonb)'::regprocedure) AS def;
-\ir ../../../migrations/20261123100100_elemental_testers_canvas.sql
+\ir ../../../migrations/20261201100100_elemental_testers_canvas.sql
 DO $$
 DECLARE
   changed text;

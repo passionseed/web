@@ -89,9 +89,9 @@ You should see `smoke ok ... modules=elemental ... health=file`.
 Three files, all additive, applied only by Big after the migrations-only PR
 (E16) merges to `main`:
 
-- `supabase/migrations/20261123100000_elemental_core.sql`
-- `supabase/migrations/20261123100100_elemental_testers_canvas.sql`
-- `supabase/migrations/20261123100200_elemental_lessons.sql`
+- `supabase/migrations/20261201100000_elemental_core.sql`
+- `supabase/migrations/20261201100100_elemental_testers_canvas.sql`
+- `supabase/migrations/20261201100200_elemental_lessons.sql`
 
 E16 renames them if `main` gains a later migration first; use the names in
 its PR body.

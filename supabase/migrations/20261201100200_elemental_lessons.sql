@@ -2,7 +2,7 @@
 --
 -- One function, elemental_web_lesson_answer, for the server action in
 -- lib/elemental/web/learn-actions.ts (service_role only). The table it writes,
--- elemental_lesson_progress, is in 20261123100000_elemental_core.sql, and so
+-- elemental_lesson_progress, is in 20261201100000_elemental_core.sql, and so
 -- is everything that reads it: elemental_bot_totals counts a final row with
 -- finished_at on a Bangkok day as that team checking in, and the 'lesson'
 -- badge this function awards shows in elemental_island_public.
@@ -13,7 +13,7 @@
 -- P0001) like the core file's; DETAIL names a field, never the typed answer.
 --
 -- No whiteboard_* or shift_quest_* object is created, altered or granted here.
--- The canvas link table (elemental_canvas_links, 20261123100100) is read
+-- The canvas link table (elemental_canvas_links, 20261201100100) is read
 -- through dynamic SQL, so this file also applies, and answers still save,
 -- where that file has not run.
 --

@@ -174,7 +174,7 @@ BEGIN
 END $$;
 
 -- Staff ops: rename, move, set element (re-slot, canvas link cleared), unteamed.
--- The real table comes from 20261123100100_elemental_testers_canvas.sql; a stand-in only without it.
+-- The real table comes from 20261201100100_elemental_testers_canvas.sql; a stand-in only without it.
 DO $$
 BEGIN
   IF to_regclass('public.elemental_canvas_links') IS NULL THEN
