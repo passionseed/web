@@ -113,7 +113,7 @@ export function formatFileSize(bytes: number): string {
 }
 
 /** The file's own name, without the folder, time and random parts. */
-const shortName = (key: string) => key.split("/").pop()!.replace(/^\d+_[a-z0-9]+_/, "");
+export const shortName = (key: string) => key.split("/").pop()!.replace(/^\d+_[a-z0-9]+_/, "");
 
 /** Discord caps a message at 2000 characters, so list at most this many files. */
 const LISTED = 12;

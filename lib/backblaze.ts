@@ -381,6 +381,11 @@ class BackblazeB2 {
     return getSignedUrl(this.s3Client, command, { expiresIn });
   }
 
+  /** Write a small text object (JSON records) straight from the server. */
+  async putText(key: string, body: string, contentType = "application/json; charset=utf-8"): Promise<void> {
+    await this.s3Client.send(new PutObjectCommand({ Bucket: this.bucketName, Key: key, Body: body, ContentType: contentType }));
+  }
+
   /** The object's size, or null when there is no such key. */
   async headObject(key: string): Promise<{ size: number } | null> {
     try {

@@ -1,24 +1,58 @@
+import { createHash } from "crypto";
+
 import { after, NextRequest, NextResponse } from "next/server";
 
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
+import { checkRateLimit } from "@/lib/expert-interview/rate-limiter";
 import { DEFAULT_BUDDY_OWE, isSameContact } from "@/lib/hackathon/elemental/buddy-pass";
+import { DUPLICATE_ANSWERS_PER_IP_PER_HOUR, phoneVariants } from "@/lib/hackathon/elemental/duplicate-signup";
+import { clientIp } from "@/lib/hackathon/elemental/link-views";
 import {
   elementalPriceBaht,
   elementalRegistrationOpen,
   normalizeSource,
   registrationSchema,
+  type Registration,
 } from "@/lib/hackathon/elemental/registration";
 import { notifyElementalSignup } from "@/lib/hackathon/elemental/notify";
-import { sendRegistrationEmail } from "@/lib/hackathon/elemental/registration-email";
+import { sendMyPageEmail, sendRegistrationEmail } from "@/lib/hackathon/elemental/registration-email";
 import { safeServerError } from "@/lib/security/route-guards";
 import {
   createRegistration,
   createTeam,
+  existingSignupEmails,
   getBuddyPass,
   getTeamById,
   getTeamByInviteCode,
   isUniqueViolation,
+  payTokensForEmail,
 } from "@/lib/supabase/hackathon-event-registrations";
+
+/**
+ * One person, one sign-up (lib/hackathon/elemental/duplicate-signup.ts). When
+ * the email or phone already has a sign-up, its page links go to the email it
+ * was made with, and the form says so, instead of making a second one. The
+ * links never come back in the answer: anyone can type anyone's phone.
+ */
+async function alreadySignedUp(request: NextRequest, input: Registration): Promise<NextResponse | null> {
+  const emails = await existingSignupEmails(ELEMENTAL.slug, input.contactEmail, phoneVariants(input.contactPhone));
+  if (!emails.length) return null;
+  const ipKey = createHash("sha256").update(`elemental-duplicate:ip:${clientIp(request.headers)}`).digest("hex");
+  const { allowed } = await checkRateLimit(ipKey, DUPLICATE_ANSWERS_PER_IP_PER_HOUR);
+  if (!allowed) return NextResponse.json({ error: "rate_limited" }, { status: 429 });
+  // From a friend's team link: the emailed page opens with that team ready to join.
+  const joinCode = input.teamMode === "join" ? (input.inviteCode ?? null) : null;
+  after(async () => {
+    for (const to of emails) {
+      try {
+        await sendMyPageEmail({ to, payTokens: await payTokensForEmail(ELEMENTAL.slug, to), joinCode });
+      } catch (error) {
+        console.error("[elemental register] page-link email failed", error instanceof Error ? error.message : error);
+      }
+    }
+  });
+  return NextResponse.json({ error: "already_signed_up" }, { status: 409 });
+}
 
 /**
  * Save an Elemental sign-up and return the pay page's token. Paying is a
@@ -30,6 +64,8 @@ import {
  *   price is set here, never taken from the client, and the database lets
  *   only one sign-up that isn't cancelled hold a pass. If the pass's holder
  *   has joined a team since, the friend joins it too while it has a seat.
+ * A second sign-up on the same email or phone is turned away unless the form
+ * says it is someone else (newPerson).
  */
 export async function POST(request: NextRequest) {
   if (!elementalRegistrationOpen()) {
@@ -48,6 +84,11 @@ export async function POST(request: NextRequest) {
   const input = { ...parsed.data, source: normalizeSource(parsed.data.source) };
 
   try {
+    if (!input.newPerson) {
+      const duplicate = await alreadySignedUp(request, input);
+      if (duplicate) return duplicate;
+    }
+
     if (input.teamMode === "buddy") {
       const pass = await getBuddyPass(ELEMENTAL.slug, input.passCode!);
       if (pass.state !== "available" || !pass.registrationId) {

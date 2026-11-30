@@ -33,7 +33,19 @@ async function main() {
       console.error(`Unknown element "${el}". Use earth, water, air, fire or aether.`);
       process.exit(1);
     }
-    console.log(`${SITE}${ownerKitPath(org, element, signOwnerLink(org, element))}&openExternalBrowser=1`);
+    const url = `${SITE}${ownerKitPath(org, element, signOwnerLink(org, element))}&openExternalBrowser=1`;
+    // A link signed with a key the live site doesn't have looks fine here but opens as
+    // "ลิงก์อัปโหลดนี้ไม่ครบ". On 28 Nov a stale .env.production (dev B2 key) sent ~15 dead
+    // links, so check the live page before anyone copies the link.
+    const page = await fetch(url).then((r) => r.text());
+    if (!page.includes('type="file"')) {
+      console.error(
+        `${url}\n\nThis link does NOT open the upload form on ${SITE}. The local B2_APPLICATION_KEY doesn't match production.\n` +
+          "Get the production key (`vercel env pull <tmpfile> --environment=production`), run again with it, and don't send this link."
+      );
+      process.exit(1);
+    }
+    console.log(url);
     return;
   }
 

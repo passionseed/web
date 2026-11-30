@@ -23,6 +23,13 @@ describe("owner links", () => {
     expect(verifyOwnerLink("mekong-school", "water", sig, "another-secret")).toBe(false);
   });
 
+  it("accepts a link signed with any of the given keys, so old links keep working", () => {
+    const old = signOwnerLink("breathe-bkk", "air", "old-key");
+    expect(verifyOwnerLink("breathe-bkk", "air", old, [SECRET, "old-key"])).toBe(true);
+    expect(verifyOwnerLink("breathe-bkk", "air", old, [SECRET])).toBe(false);
+    expect(verifyOwnerLink("breathe-bkk", "air", old, [])).toBe(false);
+  });
+
   it("rejects missing or malformed input without throwing", () => {
     expect(verifyOwnerLink(undefined, null, "x", SECRET)).toBe(false);
     expect(verifyOwnerLink("mekong-school", null, undefined, SECRET)).toBe(false);
