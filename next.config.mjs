@@ -1,4 +1,5 @@
 import bundleAnalyzer from "@next/bundle-analyzer";
+import { buildContentSecurityPolicy } from "./lib/security/csp.mjs";
 
 const withBundleAnalyzer = bundleAnalyzer({
   enabled: process.env.ANALYZE === "true",
@@ -197,6 +198,11 @@ const nextConfig = {
           {
             key: "Referrer-Policy",
             value: "origin-when-cross-origin",
+          },
+          {
+            // Report-only: blocks nothing, sends reports to /api/csp-report.
+            key: "Content-Security-Policy-Report-Only",
+            value: buildContentSecurityPolicy(),
           },
         ],
       },
