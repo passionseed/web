@@ -1,19 +1,19 @@
-# Elemental rehearsal checklist (Wed 2 Dec 2026)
+# Elemental rehearsal checklist (Thu 3 Dec 2026)
 
 The rehearsal runs in the **rehearsal server** (edition `elemental-dryrun`)
-with 30 or more people, on the deployed container
-`passionseed-discord-bot-elemental`, the production database and real
+with 30 or more people, on the shared bot (`passionseed-discord-bot`, with
+`elemental` in `BOT_MODULES`), the production database and real
 element boards made for the rehearsal. Nothing here touches the real server
 or `elemental-2026`. Setup and every command are in
 [`elemental-island.md`](elemental-island.md).
 
 Write **P** (pass) or **F** (fail) in the Result column and a short note.
-Every F goes on Thursday's fix list with its owner. The thresholds marked
+Every F goes on Thursday night's fix list with its owner. The thresholds marked
 "proposed" are a starting point; Big can change them before the rehearsal.
 
 ## Before 19:00 (Host)
 
-- [ ] Rehearsal server seeded with `"2026-12-02": {"opening_at": "19:00", "call_at": "19:55", "card_at": "20:30"}` and a `team_create_opens_at` before 19:30 (runbook G).
+- [ ] Rehearsal server seeded with `"2026-12-03": {"opening_at": "19:00", "call_at": "19:55", "card_at": "20:30"}` and a `team_create_opens_at` before 19:30 (runbook G).
 - [ ] 40 rehearsal codes: `/el test-codes n:40` in the rehearsal server; one per person, handed out by staff.
 - [ ] Rehearsal element boards exist (one per element at least) and their edit links are ready to post.
 - [ ] Roles given by hand: Host, Helper, Mentor, Judge, Safety to the staff taking part. Anyone playing a student holds **no** staff role: the bot refuses staff in every team (create, invite, Accept, `/el team-create`, `/el team-move-member`).
@@ -23,8 +23,9 @@ Every F goes on Thursday's fix list with its owner. The thresholds marked
 
 | # | Brain item | How to check | Pass when | Result (P/F) | Note |
 |---|---|---|---|---|---|
-| 1 | **Bot** | Big: `ssh <bot host> docker ps` at 18:55 and 21:00; everyone: every command below | Container `(healthy)` both times; no "The application did not respond" all evening; the SHIFT container's start time unchanged | | |
-| 2 | `/join` and picker | Each person runs `/join code:` in `#start-here`, then presses an element button | Everyone gets Paid and exactly one element role, and sees the event channels; a code used twice is refused | | |
+| 1 | **Bot** | Founder: `ssh <bot host> docker ps` at 18:55 and 21:00; everyone: every command below | `passionseed-discord-bot (healthy)` both times; no "The application did not respond" all evening; in the SHIFT server `/island` still answers | | |
+| 2 | `/join` (staff fallback) and picker | Each person runs `/join code:` in `#start-here`, then presses an element button. (The rehearsal server has no sign-ups, so this is how its people get in; real students connect on the web, item 2b) | Everyone gets Paid and exactly one element role, and sees the event channels; a code used twice is refused | | |
+| 2b | **Real server: connect on the web** | Before 19:00 the founder runs `scripts/elemental/sync-members.ts` and `import-teams.ts --dry-run` against production; one staff member who holds a paid test sign-up presses Connect Discord on its page | The sync counts match the admin page's "in the server" count; the staff member's `/el whois` shows the registration; teams with no element are listed | | |
 | 3 | Teams | Groups of 2 to 5 run `/team create`, teammates press Accept; Host makes one team with `/el team-create` | Each team gets a private `element-NN` channel with a pinned welcome; Judge and other teams cannot see it | | |
 | 4 | Canvas link | Each team makes a canvas (**+ แคนวาสโปรเจกต์**, tags teammates with **ทีม**), runs `/canvas link url:` in its channel | Reply says linked; the link is pinned in the team channel | | |
 | 5 | **`/tester` to three destinations** | Each team logs 3 testers with `/tester` (general words only) | For each entry: (a) the reply says counted n/10 and "canvas: written"; (b) the note is on the team's canvas in the Test zone; (c) the entry is in the element's thread in the staff channel, without the logger's name | | |
@@ -38,7 +39,7 @@ Every F goes on Thursday's fix list with its owner. The thresholds marked
 | 13 | **Card 20:30 ±1 min** | At 20:30 in news | The card (9:16 image) and caption arrive between 20:29 and 20:31; the numbers in the caption match `/el totals` | | |
 | 14 | `/checkin` | One person per team runs `/checkin` in the team channel; a teammate runs it again | First: a line in the team channel; second: a private "already" | | |
 | 15 | **`/report` reaches #reports only** | Two people run `/report` (one in `#start-here`, one in a team channel) | Each report appears once in `#reports`, pinging Safety; nowhere else; the reporter gets a private "received"; a Safety member's Handled button works | | |
-| 16 | **Lesson** | Three people open the lesson (the lesson player if shipped; otherwise the YouTube clip and the Google Form) | It opens on a phone and the answer is recorded (lesson player: the badge shows; form: the row is in the sheet) | | |
+| 16 | **Lessons are off** | Open `/hackathon/island/learn` on the preview or production | 404 (lessons stay off for the opening; `ELEMENTAL_LESSONS` unset) | | |
 | 17 | Missed-post note | Before 19:00 Big removes the bot's Send Messages in the rehearsal news channel, and puts it back at 19:20 | One note in the staff channel at about 19:15 pinging Host; after 19:20 the opening post goes by itself within a minute | | |
 | 3b | **Staff never on a team** | A Mentor tries `/team create`; a student invites a Judge; the Judge presses Accept on an invite made before they got the role; Host runs `/el team-create` and `/el team-move-member` with a Helper among the people | Every one is refused, naming the staff member; no team, invite acceptance or channel is made for them; no team channel lists a staff member as a member | | |
 | 18 | No DMs, no 1:1 space | Ask everyone: did the bot DM you? Check one team channel's member list | No DMs; every team channel has 2 or more students plus staff roles only | | |
@@ -46,7 +47,7 @@ Every F goes on Thursday's fix list with its owner. The thresholds marked
 
 ## Afterwards
 
-- [ ] Every F has an owner and a fix-by date (Thu 3 Dec).
+- [ ] Every F has an owner and a fix-by time (Fri 4 Dec 17:00).
 - [ ] Item 8's times and item 10's experience decide the boards per element
       (runbook F: at most 15 teams per board); write the decision down.
 - [ ] Remove the rehearsal roles from staff who will not be in the real event.

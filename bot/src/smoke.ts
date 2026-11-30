@@ -14,7 +14,8 @@
  * `smoke failed: <step>: <reason>` and exits 1. `health=none` means no chosen
  * module touches the Docker health file (projectseed alone), so deploy waits
  * for a steady container instead of a healthy one. elemental's heartbeat
- * touches it (health=file).
+ * touches it only when elemental runs alone; beside other modules it writes
+ * its own file (bot/src/elemental/heartbeat.ts).
  */
 import { existsSync, readFileSync } from "node:fs";
 
@@ -82,8 +83,9 @@ async function main(): Promise<string> {
       env.elemental && "elemental",
     ];
     modules = names.filter(Boolean).join(",");
-    // shift-voice's heartbeat, the quests delivery loop and elemental's heartbeat touch the health file.
-    health = env.shiftVoice || env.shiftQuests || env.elemental ? "file" : "none";
+    // shift-voice's heartbeat, the quests delivery loop and (alone) elemental's heartbeat touch the health file.
+    const elementalAlone = Boolean(env.elemental) && !env.shiftVoice && !env.shiftQuests && !env.projectseed;
+    health = env.shiftVoice || env.shiftQuests || elementalAlone ? "file" : "none";
   }
 
   const revision = existsSync("REVISION") ? readFileSync("REVISION", "utf8").trim() : "local";

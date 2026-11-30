@@ -11,11 +11,11 @@ One long-running process with up to four modules, chosen by `BOT_MODULES`:
   [`docs/features/shift-high-quests.md`](../docs/features/shift-high-quests.md).
 - **`projectseed`**: records who was in voice, reminds people about the hours
   they declared, and answers `/stats`. Linear: PS-213.
-- **`elemental`**: the Elemental hackathon (December 2026) in its own
-  container, `passionseed-discord-bot-elemental`, with its own Discord
-  application. It always runs alone: `BOT_MODULES=elemental` with
-  `shift-voice`, `shift-quests`, `projectseed` or `hackathon-ops` refuses to
-  start. See "Elemental hackathon" below.
+- **`elemental`**: the Elemental hackathon (December 2026), inside the same
+  process and with the same token as the SHIFT modules
+  (`BOT_MODULES=shift-voice,shift-quests,elemental`), serving only its own
+  servers. A bad `ELEMENTAL_*` value turns only it off. `BOT_MODULES=elemental`
+  alone still works for a rehearsal. See "Elemental hackathon" below.
 
 It is a gateway client, not a webhook or a serverless function. Discord sends
 voice state only over the gateway, a WebSocket the bot keeps open, so it needs
@@ -165,9 +165,10 @@ env, Discord setup, smoke test, rollback) is
 | `PSEED_COHORT_SLUG` | projectseed | Defaults to `alumni-mvp` |
 | `PSEED_VOICE_CHANNEL_IDS` | projectseed | Comma-separated. Empty means every voice channel |
 | `PSEED_REMINDER_INTERVAL_MS` | projectseed | Defaults to 60000 |
-| `BOT_MODULES=elemental` | elemental | Alone. Any other module next to it refuses to start, so the default `shift-voice` never rides along |
-| `ELEMENTAL_BOT_TOKEN` | elemental | The Elemental Discord application's token (its own rate limit). Falls back to `DISCORD_BOT_TOKEN` |
-| `ELEMENTAL_GUILD_IDS` | elemental | Comma-separated server IDs: the real hackathon server and the rehearsal server. Every other server is ignored. No edition variable: each server's `elemental_settings` row names its edition |
+| `BOT_MODULES=...,elemental` | elemental | Beside the SHIFT modules, with their token. Any problem with the values below turns only elemental off (one log line, no value printed) |
+| `ELEMENTAL_BOT_TOKEN` | elemental | Only when elemental runs alone (a rehearsal machine). Beside other modules leave it unset; a different token there turns elemental off |
+| `ELEMENTAL_GUILD_IDS` | elemental | Comma-separated server IDs: the real hackathon server and the rehearsal server. Every other server is ignored, and a SHIFT or ProjectSeed server id here is refused. No edition variable: each server's `elemental_settings` row names its edition |
+| `ELEMENTAL_STUDENT_HANDIN` | elemental | `on` registers `/handin`. Unset: students hand in on the web |
 | `ELEMENTAL_DATABASE_URL` | elemental | The `elemental_bot` login through the session pooler: `postgresql://elemental_bot.<project ref>:<password>@<pooler host>:5432/postgres`. Any other login name refuses to start. TLS is verified against `bot/supabase-ca.pem` |
 | `ELEMENTAL_CARD_URL` | elemental | Optional. The web 9:16 card endpoint (https); without it the nightly card is the pixel card |
 | `ELEMENTAL_CARD_SECRET` | elemental | Required when `ELEMENTAL_CARD_URL` is set; sent as the `x-elemental-card-secret` header (and `Authorization: Bearer`) on `GET <url>?edition=<edition>&day=<YYYY-MM-DD>` |
@@ -177,7 +178,8 @@ run two processes.
 
 ## Elemental hackathon
 
-`bot/src/elemental`, started by `BOT_MODULES=elemental` in its own container.
+`bot/src/elemental`, started by `elemental` in `BOT_MODULES`, beside the SHIFT
+modules in the same container (`docs/runbooks/elemental-island.md`, section H).
 
 - **Database.** Only `public.elemental_bot_*` functions, as the `elemental_bot`
   login, which may execute those and read no table. The bot refuses any other
@@ -187,9 +189,10 @@ run two processes.
   `elemental_settings` row (`elemental_bot_settings_get`), so the rehearsal
   server can never write into the real event.
 - **Health.** Every 60 seconds it reads each server's settings; when every
-  read reaches the database while the gateway is connected, it touches
-  `/tmp/shift-voice-healthy`, the file the image's `HEALTHCHECK` reads.
-  `pnpm bot:smoke --env` reports `health=file` for it.
+  read reaches the database while the gateway is connected, it touches a
+  health file: `/tmp/elemental-healthy` beside other modules (Docker does not
+  read it, so Elemental can neither fail nor mask SHIFT's health), or
+  `/tmp/shift-voice-healthy`, the image's `HEALTHCHECK` file, when alone.
 - **Every interaction is acknowledged first** (`deferReply`, ephemeral by
   default) before any database call, so a slow night never shows "The
   application did not respond". Channel creation and canvas writes run on
