@@ -16,6 +16,8 @@ import { thaiDayDate } from "./journey-steps";
 export interface FaqItem {
   q: string;
   a: string;
+  /** A page that answers more, linked under the answer. */
+  link?: { href: string; label: string };
 }
 
 type Slot = (typeof ELEMENTAL.schedule)[number];
@@ -69,6 +71,7 @@ export function elementalFaq(): FaqItem[] {
     {
       q: "เขียนโค้ดไม่เป็น สมัครได้ไหม",
       a: "ได้ ใช้ AI, no-code, LINE bot หรือกระดาษแผ่นเดียวก็ได้ มีเวิร์กช็อปสด ติดตรงไหนถามได้ในห้องถามตอบบน Discord",
+      link: { href: "/hackathon/elemental/ai-tools", label: "เครื่องมือ AI เขียนโค้ดฟรี แยกตามอายุ" },
     },
     {
       q: "มาคนเดียวได้ไหม",
