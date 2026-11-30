@@ -13,10 +13,10 @@ Every F goes on Thursday night's fix list with its owner. The thresholds marked
 
 ## Before 19:00 (Host)
 
-- [ ] Rehearsal server seeded with `"2026-12-03": {"opening_at": "19:00", "call_at": "19:55", "card_at": "20:30"}` and a `team_create_opens_at` before 19:30 (runbook G).
+- [ ] Rehearsal server seeded with `"2026-12-03": {"opening_at": "19:00", "call_at": "19:55", "card_at": "20:30", "nudge_at": "21:00"}` and a `team_create_opens_at` before 19:30 (runbook G).
 - [ ] 40 rehearsal codes: `/el test-codes n:40` in the rehearsal server; one per person, handed out by staff.
 - [ ] Rehearsal element boards exist (one per element at least) and their edit links are ready to post.
-- [ ] Roles given by hand: Host, Helper, Mentor, Judge, Safety to the staff taking part. Anyone playing a student holds **no** staff role: the bot refuses staff in every team (create, invite, Accept, `/el team-create`, `/el team-move-member`).
+- [ ] Roles given by hand: Host, Helper, Mentor, Judge, Safety to the staff taking part (the roles and channels themselves come from `setup-guild.ts`, runbook E). Anyone playing a student holds **no** staff role: the bot refuses staff in every team (create, invite, Accept, `/el team-create`, `/el team-move-member`).
 - [ ] A stopwatch (phone) and a laptop with Chrome or Safari for the browser checks.
 
 ## The checklist
@@ -38,6 +38,9 @@ Every F goes on Thursday night's fix list with its owner. The thresholds marked
 | 12 | **Campfire call** | At 19:55 in news | The call post with the campfire voice link arrives between 19:55:00 and 19:56:30, pinging nobody | | |
 | 13 | **Card 20:30 ±1 min** | At 20:30 in news | The card (9:16 image) and caption arrive between 20:29 and 20:31; the numbers in the caption match `/el totals` | | |
 | 14 | `/checkin` | One person per team runs `/checkin` in the team channel; a teammate runs it again | First: a line in the team channel; second: a private "already" | | |
+| 14b | **21:00 check-in nudge** | Leave at least one team with no `/checkin` and no `/tester` entry; wait for 21:00 | That team's own channel gets one line at 21:00 to 21:01, pinging nobody; teams that checked in get nothing; no DM | | |
+| 14d | Mentor rooms | A student, a Mentor and a Judge (with no other staff role) look for the "Mentor rooms" category | The student and the Mentor see and can join `mentor-1` to `mentor-6`; the Judge does not see them | | |
+| 14c | `/el` visible to staff only | A Helper and a student each type `/el` | The Helper sees the tools (Manage Events from `setup-guild.ts`); the student does not | | |
 | 15 | **`/report` reaches #reports only** | Two people run `/report` (one in `#start-here`, one in a team channel) | Each report appears once in `#reports`, pinging Safety; nowhere else; the reporter gets a private "received"; a Safety member's Handled button works | | |
 | 16 | **Lessons are off** | Open `/hackathon/island/learn` on the preview or production | 404 (lessons stay off for the opening; `ELEMENTAL_LESSONS` unset) | | |
 | 17 | Missed-post note | Before 19:00 Big removes the bot's Send Messages in the rehearsal news channel, and puts it back at 19:20 | One note in the staff channel at about 19:15 pinging Host; after 19:20 the opening post goes by itself within a minute | | |
