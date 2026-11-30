@@ -4,6 +4,7 @@ import { join } from "node:path";
 import {
   BUILD_PIECES,
   BUILD_SPOTS,
+  CLOSEUP_SPOT_FEET,
   CLOSEUP_SPOT_W,
   CLOSEUP_SPOT_X,
   MAP_SPOT_FEET,
@@ -170,16 +171,25 @@ describe("reading the database's answer", () => {
 });
 
 describe("the slot layout", () => {
-  it("has one close-up box per spot, inside the picture, apart from each other and from the trunk", () => {
+  it("has one close-up box per spot, inside the picture and clear of the trunk, the back row's boxes apart", () => {
     expect(CLOSEUP_SPOT_X).toHaveLength(BUILD_SPOTS);
-    const boxes = CLOSEUP_SPOT_X.map((x) => [x, x + CLOSEUP_SPOT_W - 1]).sort((a, b) => a[0] - b[0]);
-    for (const [a, b] of boxes) {
+    expect(CLOSEUP_SPOT_FEET).toHaveLength(BUILD_SPOTS);
+    const boxes = CLOSEUP_SPOT_X.map((x, i) => ({ a: x, b: x + CLOSEUP_SPOT_W - 1, feet: CLOSEUP_SPOT_FEET[i] }));
+    for (const { a, b, feet } of boxes) {
       expect(a).toBeGreaterThanOrEqual(0);
       expect(b).toBeLessThan(CLOSEUP_SIZE.w);
       // The trunk of the tallest tree stands at columns 44 to 52.
       expect(b < 44 || a > 52).toBe(true);
+      // On the grass strip (its four rows from the ground row down).
+      expect(feet).toBeGreaterThanOrEqual(CLOSEUP_SIZE.ground);
+      expect(feet).toBeLessThanOrEqual(CLOSEUP_SIZE.ground + 3);
     }
-    for (let i = 1; i < boxes.length; i++) expect(boxes[i][0]).toBeGreaterThan(boxes[i - 1][1]);
+    const back = boxes.filter((x) => x.feet === CLOSEUP_SIZE.ground).sort((p, q) => p.a - q.a);
+    expect(back).toHaveLength(4);
+    for (let i = 1; i < back.length; i++) expect(back[i].a).toBeGreaterThan(back[i - 1].b);
+    // The middle spots stand in front, lower, each between its side's far and near spots.
+    expect(CLOSEUP_SPOT_FEET[2]).toBeGreaterThan(CLOSEUP_SIZE.ground);
+    expect(CLOSEUP_SPOT_FEET[3]).toBeGreaterThan(CLOSEUP_SIZE.ground);
   });
 
   it("fills far spots first, alternating sides, so a young plot keeps its tree in view", () => {
@@ -193,8 +203,8 @@ describe("the slot layout", () => {
   });
 
   it("centres a narrow piece in its box", () => {
-    expect(closeupSpotX(1, 12)).toBe(CLOSEUP_SPOT_X[0]);
-    expect(closeupSpotX(2, 10)).toBe(CLOSEUP_SPOT_X[1] + 1);
+    expect(closeupSpotX(1, 16)).toBe(CLOSEUP_SPOT_X[0]);
+    expect(closeupSpotX(2, 14)).toBe(CLOSEUP_SPOT_X[1] + 1);
   });
 
   it("has a distinct map spot for every spot", () => {

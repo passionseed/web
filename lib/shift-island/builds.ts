@@ -160,14 +160,19 @@ export function piecesKey(pieces: readonly PlotPiece[]): string {
 // ------------------------------------------------------------------ layout
 
 /**
- * Close-up spots: the left column of each spot's 12-pixel box on the 96-wide
- * close-up, in spot order (1 left far, 2 right far, 3 left, 4 right, 5 left
- * near, 6 right near). The trunk stands at columns 44 to 52, between 5 and 6.
- * Far spots fill first, so a young plot never hides its tree.
+ * Close-up spots: the left column of each spot's 16-pixel box on the 96-wide
+ * close-up, in spot order (1 left far, 2 right far, 3 left middle, 4 right
+ * middle, 5 left near, 6 right near). Six boxes of 16 do not fit one row
+ * beside the trunk (columns 44 to 52), so the far and near spots stand on the
+ * back of the grass and the middle ones a little lower, at its front edge,
+ * drawn over their neighbours' sides. Far spots fill first, so a young plot
+ * never hides its tree.
  */
-export const CLOSEUP_SPOT_X: readonly number[] = [1, 83, 15, 69, 29, 55];
+export const CLOSEUP_SPOT_X: readonly number[] = [0, 80, 14, 66, 28, 53];
+/** The row each spot's piece stands on (its bottom row): the grass's back (96) or front (99). */
+export const CLOSEUP_SPOT_FEET: readonly number[] = [96, 96, 99, 99, 96, 96];
 /** Each close-up spot's width: a piece narrower than this stands centred in it. */
-export const CLOSEUP_SPOT_W = 12;
+export const CLOSEUP_SPOT_W = 16;
 
 /**
  * Island map spots, in native pixels from the tree sprite's top-left corner:
@@ -175,15 +180,16 @@ export const CLOSEUP_SPOT_W = 12;
  * soil mound on rows 30 to 38; the plot's signpost hangs below the sprite at
  * columns 10 to 22. Spots 3 and 4 stand on the mound beside the trunk, 1 and 2
  * in front of it either side of the signpost, 5 and 6 just outside the mound
- * (clear of the key flag above on the left and the visitor on the right).
+ * (under the key flag on the left and the visitor on the right). A piece is at
+ * most 11 pixels wide, so none reaches a neighbouring plot's spots.
  */
 export const MAP_SPOT_FEET: readonly { dx: number; dy: number }[] = [
-  { dx: 5, dy: 46 },
-  { dx: 27, dy: 46 },
+  { dx: 4, dy: 47 },
+  { dx: 28, dy: 47 },
   { dx: 8, dy: 39 },
   { dx: 24, dy: 39 },
-  { dx: -3, dy: 42 },
-  { dx: 35, dy: 42 },
+  { dx: -6, dy: 45 },
+  { dx: 38, dy: 45 },
 ];
 
 /** Where each spot's piece stands on the close-up: its box's left column (bottom row is the ground's). */
