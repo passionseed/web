@@ -14,7 +14,7 @@ kind of fix only.
 |---|---|---|---|---|
 | Critical | 0 | 0 | 0 | 0 |
 | High | 3 | 1 | 0 | 2 |
-| Medium | 13 | 2 | 2 | 9 |
+| Medium | 13 | 3 | 2 | 8 |
 | Low | 13 | 1 | 0 | 12 |
 
 ## Findings
@@ -43,7 +43,7 @@ kind of fix only.
 | M10 | Elemental problem-owner email linking. | In progress in #471 (Elemental lead). |
 | M11 | Legacy hackathon: mentor-to-team assignment rules. | Open, product decision. |
 | M12 | SHIFT alumni board: what a member can do before approval. | Open, product decision (safeguarding). |
-| M13 | AI features: add per-user limits. | Open. |
+| M13 | AI features: no per-user cap on paid AI calls. | Fixed in #485. |
 
 ### Low
 
@@ -73,7 +73,7 @@ kind of fix only.
 ## Merge order
 
 1. #483 dependencies (before Squad B's #476; both touch `pnpm-lock.yaml`).
-2. #478, #481, #482 in any order.
+2. #478, #481, #482, #485 in any order.
 3. #480 code, deploy, then `supabase db push` for its migration.
 4. #479, then `supabase db push`.
 
