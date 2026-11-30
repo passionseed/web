@@ -17,7 +17,7 @@ export const FIELD_CLASS = "mt-2 block w-full px-3 py-2.5 text-[17px] leading-[1
 const savedAtText = (iso: string) =>
   new Date(iso).toLocaleString("th-TH", { timeZone: "Asia/Bangkok", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
-function Check({ checked, onChange, children, sub }: { checked: boolean; onChange: (v: boolean) => void; children: ReactNode; sub?: ReactNode }) {
+export function Check({ checked, onChange, children, sub }: { checked: boolean; onChange: (v: boolean) => void; children: ReactNode; sub?: ReactNode }) {
   return (
     <label className="flex min-h-[44px] cursor-pointer items-start gap-3 py-1" style={{ fontSize: 19, fontWeight: 400, lineHeight: 1.45 }}>
       <input type="checkbox" className="mt-0.5 h-6 w-6 flex-none accent-[#f3efe6]" checked={checked} onChange={(e) => onChange(e.target.checked)} />
@@ -32,10 +32,80 @@ function Check({ checked, onChange, children, sub }: { checked: boolean; onChang
 /** Where owners log in with the email they give here. */
 export const OWNER_DASHBOARD_PATH = "/hackathon/elemental/owner";
 
+/** The three things an owner can take on. A plain mentor (no problem of their own) only sees mentor. */
+export function RoleChecks({
+  roles,
+  onChange,
+  due,
+  mentorOnly = false,
+}: {
+  roles: OwnerRoles;
+  onChange: (patch: Partial<OwnerRoles>) => void;
+  due: string;
+  mentorOnly?: boolean;
+}) {
+  return (
+    <div className="space-y-3">
+      {!mentorOnly && (
+        <>
+          <Check checked={roles.clip} onChange={(v) => onChange({ clip: v })} sub={`ราว 1 นาที ส่งภายใน ${due}`}>
+            คลิปเล่าโจทย์
+          </Check>
+          <div>
+            <Check
+              checked={roles.judge}
+              onChange={(v) => onChange({ judge: v, demoDay: v ? roles.demoDay : false })}
+              sub="ดูคลิปผลงานที่คัดมาเฉพาะโจทย์ของคุณ ทางออนไลน์"
+            >
+              ร่วมตัดสินโจทย์ของคุณ
+            </Check>
+            {roles.judge && (
+              <div className="ml-9">
+                <Check checked={roles.demoDay} onChange={(v) => onChange({ demoDay: v })} sub="ส. 12 ธ.ค. ตึก CSII จุฬาฯ">
+                  มาดูผลงานจริงที่ Demo Day ด้วย
+                </Check>
+              </div>
+            )}
+          </div>
+        </>
+      )}
+      <Check
+        checked={roles.mentor}
+        onChange={(v) => onChange({ mentor: v })}
+        sub="ช่วง 6 ถึง 9 ธ.ค. ทีมน้อง ๆ จองมาคุยกับคุณในห้องกลุ่มออนไลน์ เลือกเวลาได้ในหน้าเจ้าของโจทย์"
+      >
+        เป็น Mentor ให้ทีมน้อง ๆ
+      </Check>
+    </div>
+  );
+}
+
+/** The terms, word for word, and the tick that signs them with the typed name. */
+export function TermsAgree({ accent, credit, agree, onAgree }: { accent: string; credit: string; agree: boolean; onAgree: (v: boolean) => void }) {
+  return (
+    <div className="mt-8 pt-4" style={{ borderTop: RULE }}>
+      <p className="text-[18px]" style={{ fontWeight: 400 }}>ข้อตกลง</p>
+      <ul className="mt-2 space-y-1.5">
+        {CONFIRM_TERMS.map((t) => (
+          <li key={t} className="flex gap-3 text-[16px] leading-[1.55]" style={{ fontWeight: 300, color: EL.creamSoft }}>
+            <span className="mt-[0.6em] h-1.5 w-1.5 flex-none" style={{ background: accent }} aria-hidden="true" />
+            <span>{t}</span>
+          </li>
+        ))}
+      </ul>
+      <div className="mt-4">
+        <Check checked={agree} onChange={onAgree}>
+          ฉันยืนยันตามนี้ ในนามของ{credit.trim() ? ` ${credit.trim()}` : "ตัวเองหรือองค์กร"}
+        </Check>
+      </div>
+    </div>
+  );
+}
+
 /**
  * The owner picks what they take on (clip, judging, mentor), types their name
  * as a signature on the terms, gives the email they'll log in with, and saves.
- * Used on the owner kit (signed link) and on the dashboard; both show the
+ * Used on the owner kit (signed link) and on the owner page; both show the
  * last save, ready to change.
  */
 export function OwnerConfirm({
@@ -45,6 +115,7 @@ export function OwnerConfirm({
   due,
   saved,
   accent,
+  mentorOnly = false,
 }: {
   org: string;
   element: string | null;
@@ -52,6 +123,8 @@ export function OwnerConfirm({
   due: string;
   saved: OwnerConfirmRecord | null;
   accent: string;
+  /** A plain mentor with no problem of their own: only the mentor choice shows. */
+  mentorOnly?: boolean;
 }) {
   const [record, setRecord] = useState(saved);
   const [roles, setRoles] = useState<OwnerRoles>(
@@ -112,34 +185,7 @@ export function OwnerConfirm({
         </div>
       )}
 
-      <div className="space-y-3">
-        <Check checked={roles.clip} onChange={(v) => set({ clip: v })} sub={`ราว 1 นาที ส่งภายใน ${due} ตามข้อ 02`}>
-          คลิปเล่าโจทย์
-        </Check>
-        <div>
-          <Check
-            checked={roles.judge}
-            onChange={(v) => set({ judge: v, demoDay: v ? roles.demoDay : false })}
-            sub="ดูคลิปผลงานที่คัดมาเฉพาะโจทย์ของคุณ ทางออนไลน์"
-          >
-            ร่วมตัดสินโจทย์ของคุณ
-          </Check>
-          {roles.judge && (
-            <div className="ml-9">
-              <Check checked={roles.demoDay} onChange={(v) => set({ demoDay: v })} sub="ส. 12 ธ.ค. ตึก CSII จุฬาฯ">
-                มาดูผลงานจริงที่ Demo Day ด้วย
-              </Check>
-            </div>
-          )}
-        </div>
-        <Check
-          checked={roles.mentor}
-          onChange={(v) => set({ mentor: v })}
-          sub="ช่วง 6 ถึง 9 ธ.ค. ทีมน้อง ๆ จองมาคุยกับคุณในห้องกลุ่มออนไลน์ วันและเวลาค่อยเลือกทีหลัง"
-        >
-          เป็น Mentor ให้ทีมน้อง ๆ
-        </Check>
-      </div>
+      <RoleChecks roles={roles} onChange={set} due={due} mentorOnly={mentorOnly} />
       <p className="mt-4 text-[15px]" style={{ fontWeight: 300, color: EL.creamSoft }}>
         เปลี่ยนทีหลังได้ทุกเมื่อ แก้แล้วกดบันทึกใหม่
       </p>
@@ -181,22 +227,7 @@ export function OwnerConfirm({
         </label>
       </div>
 
-      <div className="mt-8 pt-4" style={{ borderTop: RULE }}>
-        <p className="text-[18px]" style={{ fontWeight: 400 }}>ข้อตกลง</p>
-        <ul className="mt-2 space-y-1.5">
-          {CONFIRM_TERMS.map((t) => (
-            <li key={t} className="flex gap-3 text-[16px] leading-[1.55]" style={{ fontWeight: 300, color: EL.creamSoft }}>
-              <span className="mt-[0.6em] h-1.5 w-1.5 flex-none" style={{ background: accent }} aria-hidden="true" />
-              <span>{t}</span>
-            </li>
-          ))}
-        </ul>
-        <div className="mt-4">
-          <Check checked={agree} onChange={setAgree}>
-            ฉันยืนยันตามนี้ ในนามของ{credit.trim() ? ` ${credit.trim()}` : "ตัวเองหรือองค์กร"}
-          </Check>
-        </div>
-      </div>
+      <TermsAgree accent={accent} credit={credit} agree={agree} onAgree={setAgree} />
 
       {error && (
         <p className="mt-3 text-[17px]" style={{ color: EL.flame, fontWeight: 400 }} role="alert">
