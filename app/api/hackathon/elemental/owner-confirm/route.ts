@@ -1,0 +1,65 @@
+import { NextRequest, NextResponse } from "next/server";
+
+import {
+  CONFIRM_TERMS,
+  checkOwnerConfirm,
+  ownerConfirmMessage,
+  type OwnerConfirmRecord,
+} from "@/lib/hackathon/elemental/owner-confirm";
+import { loadOwnerConfirm, saveOwnerConfirm } from "@/lib/hackathon/elemental/owner-confirm-store";
+import { parseOwnerElement, verifyOwnerLink } from "@/lib/hackathon/elemental/owner-link";
+import { safeServerError } from "@/lib/security/route-guards";
+
+/**
+ * POST /api/hackathon/elemental/owner-confirm
+ * Body: { o, el, s, name, title, credit, roles, agree }
+ *
+ * Saves a problem owner's confirmation (which parts they take on, and their
+ * typed name as an e-signature on CONFIRM_TERMS) as a new JSON record in the
+ * bucket, then pings the team's Discord channel. Saving again makes a newer
+ * record; the page shows the newest.
+ */
+export async function POST(request: NextRequest) {
+  let body: Record<string, unknown>;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "คำขอไม่ถูกต้อง" }, { status: 400 });
+  }
+
+  const element = parseOwnerElement(body.el);
+  if (!verifyOwnerLink(body.o, element, body.s)) {
+    return NextResponse.json({ error: "ลิงก์นี้ใช้ไม่ได้" }, { status: 403 });
+  }
+  const org = body.o as string;
+
+  const check = checkOwnerConfirm(body);
+  if (!check.ok) return NextResponse.json({ error: check.error }, { status: 400 });
+
+  const record: OwnerConfirmRecord = {
+    v: 1,
+    org,
+    element,
+    ...check.value,
+    terms: [...CONFIRM_TERMS],
+    savedAt: new Date().toISOString(),
+  };
+
+  try {
+    const previous = await loadOwnerConfirm(org);
+    await saveOwnerConfirm(record);
+
+    const webhook = process.env.ELEMENTAL_OWNER_UPLOADS_WEBHOOK_URL;
+    if (webhook) {
+      // The owner's save already worked; a failed ping must not tell them otherwise.
+      await fetch(webhook, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content: ownerConfirmMessage(record, previous !== null), allowed_mentions: { parse: [] } }),
+      }).catch((error) => console.error("Owner confirmation ping failed", error));
+    }
+    return NextResponse.json({ record });
+  } catch (error) {
+    return safeServerError("Couldn't save the confirmation", error);
+  }
+}

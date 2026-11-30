@@ -5,9 +5,11 @@ import { trirong } from "@/components/hackathon/elemental/fonts";
 import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 import { formatThaiDate } from "@/lib/content/shift-cohort";
+import type { OwnerConfirmRecord } from "@/lib/hackathon/elemental/owner-confirm";
 import type { OwnerElement } from "@/lib/hackathon/elemental/owner-link";
 
 import { ElementMark, PixelScene, VideoOverlay } from "./PixelArt";
+import { OwnerConfirm } from "./OwnerConfirm";
 import { OwnerUploader } from "./OwnerUploader";
 import { ALL_ELEMENTS, ELEMENT_MARKS, type SceneName } from "./scenes";
 import { PassionSeedWordmark } from "@/components/hackathon/PassionSeedWordmark";
@@ -164,11 +166,14 @@ export function OwnerKit({
   element,
   upload,
   linkBroken = false,
+  confirmed = null,
 }: {
   element: OwnerElement | null;
   upload: { org: string; signature: string } | null;
   /** The URL had an upload signature that didn't check out (cut short when copied, or the wrong element). */
   linkBroken?: boolean;
+  /** The org's newest saved confirmation (signed links only). */
+  confirmed?: OwnerConfirmRecord | null;
 }) {
   const shown = element ? [element] : ALL_ELEMENTS;
   const accent = element ? ELEMENT_MARKS[element].color : "#ffd067";
@@ -270,6 +275,15 @@ export function OwnerKit({
             style={{ background: EL.cream, color: EL.ink, fontWeight: 400 }}
           >
             {upload ? "อัปโหลดไฟล์" : "ส่งไฟล์"} ↓
+          </a>
+        )}
+        {upload && (
+          <a
+            href="#confirm"
+            className="mt-3 flex min-h-[56px] w-full items-center justify-center px-5 py-3 text-[20px] sm:w-auto sm:max-w-[360px]"
+            style={{ border: `1px solid ${EL.cream}`, color: EL.cream, fontWeight: 400 }}
+          >
+            {confirmed ? "ดูหรือเปลี่ยนสิ่งที่เลือกไว้" : "เลือกว่าจะร่วมแบบไหน"} ↓
           </a>
         )}
 
@@ -406,6 +420,12 @@ export function OwnerKit({
           )}
           <Help />
         </Section>
+
+        {upload && (
+          <Section id="confirm" tag="05" title="เลือกว่าจะร่วมแบบไหน" sub="เลือกได้หลายอย่าง กลับมาเปลี่ยนที่ลิงก์นี้ได้ทุกเมื่อ" accent={accent}>
+            <OwnerConfirm org={upload.org} element={element} signature={upload.signature} due={due} saved={confirmed} accent={accent} />
+          </Section>
+        )}
       </div>
     </main>
   );
