@@ -51,7 +51,7 @@ export const COPY = {
       `โปรเจกต์: **${project(name)}**`,
       `ธาตุหลัก: ${element ? el(element) : "ยังไม่เลือก"}`,
       `เพื่อนร่วมทีม: ${invitees.length ? invitees.map((id) => `<@${id}>`).join(" ") : "ยังไม่เลือก"} (1-4 คน)`,
-      "เลือกให้ครบแล้วกด \"ส่งคำชวน\" เพื่อนแต่ละคนจะได้ปุ่มตอบรับใน #start-here",
+      "เลือกให้ครบแล้วกด \"ส่งคำชวน\" แล้วเพื่อนแต่ละคนจะได้ปุ่มตอบรับใน #start-here",
     ].join("\n"),
   elementOption: (element: ElementKey) => `${el(element)} (${ELEMENT_LABELS[element]?.en ?? element})`,
   elementPlaceholder: "เลือกธาตุหลักของทีม",
