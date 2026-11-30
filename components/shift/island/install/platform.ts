@@ -26,9 +26,14 @@ export interface InstallEnv {
   maxTouchPoints?: number;
 }
 
+/** An app's own browser, which cannot install: open the island in Safari or Chrome first. */
+export function inAppBrowser(userAgent: string): boolean {
+  return IN_APP.test(userAgent);
+}
+
 export function installWay({ userAgent, standalone, canPrompt, maxTouchPoints = 0 }: InstallEnv): InstallWay {
   if (standalone) return "installed";
-  if (IN_APP.test(userAgent)) return "in_app";
+  if (inAppBrowser(userAgent)) return "in_app";
   if (canPrompt) return "prompt";
   const ipadOs = /Macintosh/.test(userAgent) && maxTouchPoints > 1;
   if (IOS.test(userAgent) || ipadOs) return "ios";

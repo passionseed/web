@@ -5,7 +5,9 @@ import { QuestError } from "@/bot/src/quests/api";
 import { IslandApp } from "@/components/shift/island/IslandApp";
 import { IslandGate, type GateViewer } from "@/components/shift/island/IslandGate";
 import { IslandInvite } from "@/components/shift/island/IslandInvite";
+import { InstallGate, InstallGateSwitch } from "@/components/shift/island/install/InstallGate";
 import { InstallNudge } from "@/components/shift/island/install/InstallNudge";
+import { InstallPromptCatcher } from "@/components/shift/island/install/promptCatcher";
 import { IslandSeenMark } from "@/components/shift/island/islandSeen";
 import { IslandShell } from "@/components/shift/island/IslandShell";
 import { StartCard } from "@/components/shift/island/StartCard";
@@ -14,6 +16,7 @@ import { SHIFT_ISLAND } from "@/lib/content/shift-island";
 import { DO_TODAY, openSource } from "@/lib/shift-island/daily";
 import { festivalLine } from "@/lib/content/shift-island-invite";
 import { ISLAND_APP_SHORT_NAME, ISLAND_ICONS, ISLAND_MANIFEST_PATH, ISLAND_THEME_COLOR } from "@/lib/shift-island/app-manifest";
+import { installWallFor } from "@/lib/shift-island/install-gate";
 import { bangkokPhaseNow } from "@/lib/shift-island/live/lighting";
 import { islandPicture } from "@/lib/shift-island/picture";
 import { isShiftDiscordAuthError } from "@/lib/shift/discordAuth";
@@ -141,9 +144,15 @@ function Invitation({ viewer, at, door }: { viewer: InviteViewer; at: unknown; d
 export default async function Page({
   searchParams,
 }: {
-  searchParams: Promise<{ auth_error?: string | string[]; at?: string | string[]; do?: string | string[]; src?: string | string[] }>;
+  searchParams: Promise<{
+    auth_error?: string | string[];
+    at?: string | string[];
+    do?: string | string[];
+    src?: string | string[];
+    gate?: string | string[];
+  }>;
 }) {
-  const [{ auth_error: rawAuthError, at, do: doParam, src }, { viewer: invite }] = await Promise.all([searchParams, loadIslandViewer()]);
+  const [{ auth_error: rawAuthError, at, do: doParam, src, gate }, { viewer: invite }] = await Promise.all([searchParams, loadIslandViewer()]);
   const authError = typeof rawAuthError === "string" && isShiftDiscordAuthError(rawAuthError) ? rawAuthError : null;
   const viewer = needsGameViewer(invite) ? await resolveIslandViewer() : SIGNED_OUT;
 
@@ -192,6 +201,16 @@ export default async function Page({
         </IslandShell>
       );
     case "ready": {
+      // On a phone browser: install first (components/shift/island/install/gate.ts), before the island loads.
+      const wall = await installWallFor(viewer, { src, gate });
+      if (wall) {
+        return (
+          <IslandShell>
+            <InstallPromptCatcher />
+            <InstallGate platform={wall} />
+          </IslandShell>
+        );
+      }
       // `?src=` says where the open came from (home, reminder, link); getIslandPage records it.
       const result = await loadIsland(viewer, { src: openSource(src) });
       if (!result.ok) {
@@ -211,6 +230,7 @@ export default async function Page({
       return (
         <IslandShell immersive={immersive}>
           <IslandSeenMark />
+          {gate ? <InstallGateSwitch value={gate} /> : null}
           <InstallNudge />
           <IslandApp
             page={{ ...result.page, me: card(result.page.me) }}

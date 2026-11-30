@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 
+import { ElementalLandingClassic } from "@/components/hackathon/elemental/classic/ElementalLandingClassic";
 import { ElementalLanding } from "@/components/hackathon/elemental/ElementalLanding";
 import { TrackLinkView } from "@/components/hackathon/elemental/TrackLinkView";
 import { TrackStep } from "@/components/hackathon/elemental/TrackStep";
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
+import { AB_COOKIE, abVariantToShow } from "@/lib/hackathon/elemental/ab";
 import { elementalRegistrationOpen, normalizeSource } from "@/lib/hackathon/elemental/registration";
 import posterBase from "@/lib/hackathon/elemental/share/poster-base.json";
 import {
@@ -115,19 +118,28 @@ function eventSchema(open: boolean) {
   };
 }
 
-/** ELEMENTAL's permanent home. /hackathon redirects here while it is the current hackathon (next.config.mjs). */
+/**
+ * ELEMENTAL's permanent home. /hackathon redirects here while it is the current hackathon (next.config.mjs).
+ * During the landing A/B test (lib/hackathon/elemental/ab.ts) the el_ab cookie, set by proxy.ts,
+ * picks the page body: A is the classic page, B the remake. Metadata, event data and tracking are shared.
+ */
 export default async function ElementalPage({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
   // Keep the tracked link (?src=ig, or utm_source) through to the sign-up form.
   const src = normalizeSource(first(params.src) ?? first(params.utm_source));
   const joinHref = src ? `/hackathon/join?src=${src}` : "/hackathon/join";
   const open = elementalRegistrationOpen();
+  const variant = abVariantToShow((await cookies()).get(AB_COOKIE)?.value);
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(eventSchema(open)) }} />
       <TrackStep step="landing" source={src} />
       <TrackLinkView source={src} />
-      <ElementalLanding joinHref={joinHref} open={open} shareLive={shareOpen()} />
+      {variant === "a" ? (
+        <ElementalLandingClassic joinHref={joinHref} open={open} shareLive={shareOpen()} />
+      ) : (
+        <ElementalLanding joinHref={joinHref} open={open} shareLive={shareOpen()} />
+      )}
     </>
   );
 }

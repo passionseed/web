@@ -83,7 +83,7 @@ export function EventSummary({ mode, className }: { mode: Mode; className?: stri
           </Row>
           <Row icon="workshop" tag="ได้อะไร">
             {/* PLACEHOLDER copy (Angpao): "เวิร์กช็อป N ครั้ง"; the rest is the landing's */}
-            เวิร์กช็อป {WORKSHOPS} ครั้ง มีพี่เลี้ยงช่วยตลอดงาน รางวัลรวม {prizeTotal()} บาท
+            เวิร์กช็อป {WORKSHOPS} ครั้ง ติดตรงไหนถามได้ในห้องถามตอบ รางวัลรวม {prizeTotal()} บาท
           </Row>
           {CLOSES?.time && (
             <Row icon="pin" tag="ปิดรับสมัคร">
