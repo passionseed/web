@@ -33,8 +33,8 @@ const acct = (suffix: string) => `00000000-0000-4000-8000-0000000003${suffix}`;
 const OWNER = acct("b0");
 const BOARD = acct("e1");
 const ZONE = { x: 40, y: 900, width: 1300, height: 420 };
-const AT_2259_59 = Date.UTC(2026, 11, 7, 15, 59, 59);
-const AT_2300_01 = Date.UTC(2026, 11, 7, 16, 0, 1);
+const AT_2259_59 = Date.UTC(2026, 11, 10, 15, 59, 59);
+const AT_2300_01 = Date.UTC(2026, 11, 10, 16, 0, 1);
 
 function modal(person: number, url: string, createdTimestamp: number) {
   const sent: Record<string, unknown>[] = [];
