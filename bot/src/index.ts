@@ -63,16 +63,11 @@ async function main(): Promise<void> {
     // Beside the SHIFT modules (founder decision 2026-11-30), elemental must
     // never take them down: a failed start logs and leaves only elemental off,
     // its heartbeat writes its own file (not the container's health file), and
-    // its handlers ignore other guilds and catch their own errors.
+    // its handlers, timers and queues catch their own errors. There is no
+    // process-wide unhandledRejection handler: a rejection nobody handled
+    // still ends the process and Docker restarts it, exactly as without
+    // elemental (bot/src/elemental/__tests__/isolation.test.ts holds both).
     const shared = Boolean(env.shiftVoice || env.shiftQuests || env.projectseed);
-    // A stray rejection in an elemental task (including one a feature's start
-    // leaves behind) must not end the process mid-event. With elemental on,
-    // this applies to the whole process: a rejection nobody handled is logged
-    // and the bot keeps running, where Node would otherwise exit and Docker
-    // would restart it.
-    process.on("unhandledRejection", (reason) => {
-      console.error("[bot] unhandled rejection, process kept running:", (reason as Error)?.name ?? "unknown");
-    });
     try {
       modules.push({
         name: "elemental",

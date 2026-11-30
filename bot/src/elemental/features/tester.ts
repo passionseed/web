@@ -724,9 +724,13 @@ export const feature: ElementalFeature = {
     const tick = () => {
       if (running) return;
       running = true;
-      void sweepCanvas(rt).finally(() => {
-        running = false;
-      });
+      // Caught here too: nobody awaits a timer, and the shared bot has no
+      // process-wide rejection handler.
+      void sweepCanvas(rt)
+        .catch((error) => console.error(`[elemental] canvas sweep failed: ${errStatus(error)}`))
+        .finally(() => {
+          running = false;
+        });
     };
     const first = setTimeout(tick, SWEEP_START_MS);
     first.unref?.();

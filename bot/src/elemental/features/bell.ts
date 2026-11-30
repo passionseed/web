@@ -256,9 +256,13 @@ export function createBell(rt: ElementalRuntime, deps: BellDeps = {}): Bell {
       if (timer || stopped) return;
       timer = setInterval(() => {
         if (running) return;
-        running = retryDue().finally(() => {
-          running = null;
-        });
+        // Caught here: this runs on a timer nobody awaits, and the shared bot
+        // has no process-wide rejection handler.
+        running = retryDue()
+          .catch((error) => console.error(`[elemental] bell: retry failed (${reasonOf(error)})`))
+          .finally(() => {
+            running = null;
+          });
       }, RETRY_POLL_MS);
       timer.unref?.();
     },
