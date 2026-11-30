@@ -24,16 +24,21 @@ export interface CaptionTotals {
   levels: Partial<Record<ElementKey, number>>;
 }
 
+/** Where a student gets in now: their own seat page on the web, not a /join code. */
+const LINK_TH = "กดเชื่อม Discord ในหน้าที่นั่งของคุณบนเว็บ (ลิงก์อยู่ในอีเมลยืนยันการสมัคร)";
+
 export const SCHEDULE = {
   // --- Opening post (news channel, Fri 4 Dec 19:00 by default). ---
-  // [TH-REVIEW] opening post: the event starts; first steps are /join, then the element picker, both in #start-here.
+  // [TH-REVIEW] opening post: the event starts. 1: can't see the rooms yet? connect Discord on your seat page
+  // (no code any more, founder decision 2026-11-30). 2: teams from the web already have a plot. 3: no team yet?
+  // pick an element in #start-here, then /team create.
   opening: (startHere: string | null) =>
     [
       "Elemental เริ่มแล้ว",
       "",
-      `1. ใช้ /join ตามด้วยรหัสของคุณ${startHere ? ` ในห้อง <#${startHere}>` : ""}`,
-      `2. กดปุ่มเลือกธาตุของคุณ${startHere ? ` ในห้อง <#${startHere}>` : ""}`,
-      "3. รวมทีมด้วย /team create",
+      `1. ยังเข้าห้องอื่นไม่ได้? ${LINK_TH}`,
+      "2. ทีมที่สมัครด้วยกันบนเว็บ มีที่บนเกาะให้แล้ว",
+      `3. ยังไม่มีทีม? กดปุ่มเลือกธาตุ${startHere ? ` ในห้อง <#${startHere}>` : ""} แล้วรวมทีมด้วย /team create`,
     ].join("\n"),
   // [TH-REVIEW] alt text of the island picture.
   islandAlt: "เกาะ Elemental",

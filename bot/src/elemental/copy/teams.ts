@@ -115,9 +115,12 @@ export const TEAM_ERRORS: Record<string, string | ((detail?: string) => string)>
   pii: COPY.namePii,
   bad_element: COPY.needElement,
   team_size: COPY.teamSize,
-  not_claimed: "ใช้ /join พร้อมรหัสของคุณก่อน แล้วค่อยตั้งทีม",
+  // [TH-REVIEW] not a member yet: connect Discord on the seat page first.
+  not_claimed: "กดเชื่อม Discord ในหน้าที่นั่งของคุณบนเว็บ (ลิงก์อยู่ในอีเมลยืนยันการสมัคร) แล้วค่อยตั้งทีม",
   already_teamed: "คุณอยู่ในทีมแล้ว",
-  invitee_not_claimed: (id) => (id ? `<@${id}> ยังไม่ได้ใช้ /join` : "เพื่อนบางคนยังไม่ได้ใช้ /join"),
+  // [TH-REVIEW] a friend has not connected Discord on their seat page yet.
+  invitee_not_claimed: (id) =>
+    id ? `<@${id}> ยังไม่ได้เชื่อม Discord ในหน้าที่นั่งบนเว็บ` : "เพื่อนบางคนยังไม่ได้เชื่อม Discord ในหน้าที่นั่งบนเว็บ",
   invitee_teamed: (id) => (id ? `<@${id}> อยู่ในทีมอื่นแล้ว` : "เพื่อนบางคนอยู่ในทีมอื่นแล้ว"),
   team_not_found: COPY.inviteClosed,
   team_archived: "ทีมนี้ถูกยกเลิกแล้ว",

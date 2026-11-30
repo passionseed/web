@@ -9,8 +9,8 @@ export const COMMON = {
   notSetUp: "เซิร์ฟเวอร์นี้ยังไม่ได้ตั้งค่าสำหรับกิจกรรม แจ้งทีมงานได้เลย",
   // [TH-REVIEW] a role gate refused (Host, Helper, Mentor, Safety tools).
   staffOnly: "คำสั่งนี้สำหรับทีมงานเท่านั้น",
-  // [TH-REVIEW] needs the Paid role (claimed with /join first).
-  paidOnly: "ใช้ /join พร้อมรหัสของคุณก่อน แล้วค่อยลองอีกครั้ง",
+  // [TH-REVIEW] needs the Paid role: connect Discord on the seat page first (no code any more), then try again.
+  paidOnly: "กดเชื่อม Discord ในหน้าที่นั่งของคุณบนเว็บ (ลิงก์อยู่ในอีเมลยืนยันการสมัคร) แล้วค่อยลองอีกครั้ง",
   // [TH-REVIEW] the database is busy or a lock timed out: safe to retry.
   busy: "ระบบกำลังยุ่ง ลองอีกครั้งในอีกสักครู่",
   // [TH-REVIEW] anything unexpected; details only go to the log (fn + SQLSTATE).

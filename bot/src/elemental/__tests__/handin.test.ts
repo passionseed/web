@@ -11,10 +11,10 @@ import { ElementalError, type ElementalApi } from "../api";
 import type { RepliableInteraction } from "../context";
 import { COMMON } from "../copy/common";
 import { HANDIN, bangkokStamp, shipNoteText } from "../copy/handin";
-import { ACTIONS, HANDIN_HOSTS, HANDIN_URL_MAX, feature, handinDrafts, onCanvasLinked, parseHandinUrl, submittedAt } from "../features/handin";
+import { ACTIONS, HANDIN_HOSTS, HANDIN_URL_MAX, feature, handinDrafts, onCanvasLinked, parseHandinUrl, studentHandinOn, submittedAt } from "../features/handin";
 import { createRuntime, handleElementalInteraction } from "../index";
 import { createKeyedQueue } from "../queue";
-import { registry } from "../registry";
+import { FEATURES, buildRegistry } from "../registry";
 
 // ---------------------------------------------------------------------------
 // Fixtures: made-up snowflakes and ids only, no names, no real guild.
@@ -265,8 +265,16 @@ afterEach(() => jest.restoreAllMocks());
 // ---------------------------------------------------------------------------
 
 describe("registration", () => {
-  test("/handin is a guild-only command anyone can see; its actions do not clash with other features", () => {
-    const reg = registry();
+  test("/handin is off by default: students hand in on the web", () => {
+    expect(studentHandinOn({})).toBe(false);
+    expect(studentHandinOn({ ELEMENTAL_STUDENT_HANDIN: "off" })).toBe(false);
+    expect(buildRegistry(FEATURES).commands.find((c) => c.name === "handin")).toBeUndefined();
+  });
+
+  test("with ELEMENTAL_STUDENT_HANDIN=on, /handin is a guild-only command anyone can see; its actions do not clash", () => {
+    process.env.ELEMENTAL_STUDENT_HANDIN = "on";
+    const reg = buildRegistry(FEATURES);
+    delete process.env.ELEMENTAL_STUDENT_HANDIN;
     const cmd = reg.commands.find((c) => c.name === "handin");
     expect(cmd).toBeDefined();
     expect(cmd!.contexts).toEqual([InteractionContextType.Guild]);

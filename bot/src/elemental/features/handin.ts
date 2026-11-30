@@ -328,9 +328,22 @@ export function handinDrafts(rt: ElementalRuntime): Map<string, { url: string; a
   return drafts(rt);
 }
 
+/**
+ * Students hand in on the web (founder decision 2026-11-30: passionseed.org,
+ * by Thu 10 Dec 23:00), so /handin is not registered unless
+ * ELEMENTAL_STUDENT_HANDIN=on. Off, the staff export (/el export) still reads
+ * any hand-in already stored, and the handlers stay for a re-enabled command.
+ */
+export function studentHandinOn(env: Record<string, string | undefined> = process.env): boolean {
+  return env.ELEMENTAL_STUDENT_HANDIN?.trim().toLowerCase() === "on";
+}
+
 export const feature: ElementalFeature = {
   name: "handin",
-  commands: [{ name: HANDIN_COMMAND, description: HANDIN.commandDescription.slice(0, 100) }],
+  // A getter: read when the registry is built (bot start or --register-commands), not at import.
+  get commands() {
+    return studentHandinOn() ? [{ name: HANDIN_COMMAND, description: HANDIN.commandDescription.slice(0, 100) }] : [];
+  },
   commandHandlers: {
     [HANDIN_COMMAND]: { ack: "modal", run: openHandin },
   },

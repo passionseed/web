@@ -443,7 +443,7 @@ describe("card sources", () => {
 });
 
 describe("opening and campfire call", () => {
-  test("opening at 19:00: the news post with the island and the /join and picker steps", async () => {
+  test("opening at 19:00: the news post with the island and the connect-on-the-web and picker steps", async () => {
     const s = setup();
     s.at(EVENT_DAY, "18:59", 59);
     const poller = s.scheduler();
@@ -454,7 +454,8 @@ describe("opening and campfire call", () => {
     expect(s.sent).toHaveLength(1);
     const post = s.sent[0];
     expect(post.channelId).toBe(CHANNEL.news);
-    expect(post.body.content).toContain("/join");
+    expect(post.body.content).not.toContain("/join");
+    expect(post.body.content).toContain("Discord");
     expect(post.body.content).toContain(`<#${CHANNEL.start_here}>`);
     expect(pngSize(post.files[0].data)).toEqual({ width: 1600, height: 896 });
   });

@@ -48,8 +48,9 @@ export const JOIN = {
   // [TH-REVIEW] claim done but the bot could not add the role; staff were told.
   rolePending: "ยืนยันตัวตนเรียบร้อย แต่ตอนนี้บอทยังเปิดห้องอื่นให้ไม่ได้ ทีมงานได้รับแจ้งแล้วและจะแก้ให้เร็วที่สุด",
 
-  // [TH-REVIEW] the public picker message in #start-here (no mentions).
-  pickerPost: "เลือกธาตุของคุณ (ต้องใช้ /join ก่อน) เปลี่ยนได้จนกว่าจะอยู่ในทีม",
+  // [TH-REVIEW] the public picker message in #start-here (no mentions): for people with no team yet;
+  // needs Discord connected on the seat page first.
+  pickerPost: "ยังไม่มีทีม? เลือกธาตุของคุณ (เชื่อม Discord ในหน้าที่นั่งบนเว็บก่อน) เปลี่ยนได้จนกว่าจะอยู่ในทีม",
   // [TH-REVIEW] picker button label.
   pickerButton: (element: ElementKey) => label(element),
   // [TH-REVIEW] staff: picker posted.
@@ -62,8 +63,8 @@ export const JOIN = {
   // [TH-REVIEW] element saved but the bot could not change roles; staff were told.
   pickRolePending: (element: ElementKey) =>
     `บันทึกธาตุ ${label(element)} แล้ว แต่ตอนนี้บอทยังเปลี่ยน role ให้ไม่ได้ ทีมงานได้รับแจ้งแล้ว`,
-  // [TH-REVIEW] picker click before /join.
-  notClaimed: "ใช้ /join พร้อมรหัสของคุณก่อน แล้วค่อยเลือกธาตุ",
+  // [TH-REVIEW] picker click before connecting Discord on the seat page.
+  notClaimed: "กดเชื่อม Discord ในหน้าที่นั่งของคุณบนเว็บ (ลิงก์อยู่ในอีเมลยืนยันการสมัคร) แล้วค่อยเลือกธาตุ",
   // [TH-REVIEW] picker click while on a team (staff can change it).
   onTeam: "คุณอยู่ในทีมแล้ว เปลี่ยนธาตุเองไม่ได้ ถ้าจำเป็นให้แจ้งทีมงาน",
 
