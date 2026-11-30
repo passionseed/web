@@ -1,7 +1,7 @@
 /*
  * The home-screen install card (InstallNudge): under the HUD's chip, over the
- * island, never over a sheet. The island's own surface: dark glass, a pixel
- * notch, cream text. Lives inside IslandShell, so .page's colours apply.
+ * island, never over a sheet. The island's own surface: parchment in the
+ * walnut frame, ink text. Lives inside IslandShell, so .page's colours apply.
  */
 .nudge {
   position: fixed;
@@ -12,12 +12,13 @@
   transform: translateX(-50%);
   display: grid;
   gap: 12px;
-  padding: 16px;
-  background: rgba(10, 14, 28, 0.94);
-  border: 1px solid rgba(255, 241, 214, 0.16);
-  clip-path: var(--notch);
+  padding: 12px 10px 12px 14px;
+  border: 10px solid transparent;
+  border-image: var(--cz-frame) 5 / 10px stretch;
+  background: var(--cz-grain) 0 0 / 32px 32px, var(--cz-paper);
+  background-clip: padding-box;
   color: var(--text);
-  box-shadow: 0 16px 40px -18px rgba(0, 0, 0, 0.8);
+  filter: drop-shadow(0 2px 0 rgba(26, 14, 8, 0.6)) drop-shadow(0 4px 0 rgba(26, 14, 8, 0.25));
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -51,22 +52,57 @@
   color: var(--text-hi);
 }
 
+/* The same small wood square as a sheet's close button, in a 44px target. */
 .close {
+  position: relative;
   flex: none;
   display: inline-grid;
   place-items: center;
   width: 44px;
   height: 44px;
-  margin: -10px -10px 0 0;
+  margin: -8px -6px 0 0;
   border: 0;
   background: none;
-  color: var(--text-dim);
+  color: var(--isl-cream);
   cursor: pointer;
 }
 
+.close::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  background: var(--cz-wood);
+  box-shadow:
+    inset 0 0 0 2px var(--cz-outline),
+    inset 0 2px 0 2px var(--cz-wood-mid),
+    inset 0 -4px 0 0 var(--cz-wood-dk);
+  clip-path: var(--notch);
+}
+
+/* The same 7x7 pixel cross as a sheet's close; lucide's X keeps the box. */
+.close > svg {
+  position: relative;
+  opacity: 0;
+}
+
+.close::after {
+  content: "";
+  position: absolute;
+  top: 13px;
+  left: 15px;
+  width: 14px;
+  height: 14px;
+  background: var(--cz-cross) 0 0 / 14px 14px;
+}
+
+.close:active::before,
+.close:active::after {
+  transform: translateY(2px);
+}
+
 .close:focus-visible {
-  outline: 2px solid var(--action-soft);
-  outline-offset: -4px;
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
 }
 
 .body {
@@ -97,9 +133,12 @@
   place-items: center;
   width: 40px;
   height: 40px;
-  background: rgba(255, 241, 214, 0.08);
+  background: var(--cz-paper-hi);
+  box-shadow:
+    inset 0 0 0 2px var(--cz-wood),
+    inset 0 -4px 0 0 var(--cz-paper-lo);
   clip-path: var(--notch);
-  color: var(--isl-cream);
+  color: var(--cz-ink);
 }
 
 .stepIcon {
