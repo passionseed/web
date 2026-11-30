@@ -113,6 +113,10 @@ export const GATE = {
     action: "เข้าสู่ระบบด้วย Discord",
     fine: "ใช้บัญชี Discord เดียวกับที่อยู่ในเซิร์ฟเวอร์ SHIFT",
   },
+  /** DRAFT: under the door's one Discord button (lib/shift/islandDoor), for a first-timer sent the door link. */
+  door: {
+    story: "ยังไม่เคยมาเกาะ? อ่านจดหมายเชิญก่อน",
+  },
   authError: {
     heading: "เข้าสู่ระบบไม่สำเร็จ",
     body: {
@@ -501,11 +505,17 @@ export const DETAIL = {
   stepper: ["เริ่ม", "ทำ", "ส่ง", "พี่เลี้ยงดู", "ผ่าน"] as const,
   stepperLabel: (step: string) => `สถานะเควสต์นี้: ${step}`,
   /**
-   * DRAFT: the one fold, for what is neither the task nor how to do it (what
-   * to send, the question, words, lore). How to do it (steps, examples,
-   * pitfalls, ตัวช่วย) sits open on the page.
+   * DRAFT: inside ดูเพิ่ม, the block for what is neither the task nor how to
+   * do it (what to send, the question, words, lore). Its accessible name only.
    */
   helpers: "รายละเอียดเพิ่มเติม",
+  /**
+   * DRAFT: the quest page's one fold (2026-11-29 audit: the page was a wall).
+   * Open on the page: the to-do line, เสร็จเมื่อ, one example and the bar's
+   * button. Everything else waits under it.
+   */
+  more: "ดูเพิ่ม",
+  less: "ย่อ",
   /** The bar's one button once this quest needs nothing more from the student. */
   next: "ไปเควสต์ถัดไป",
   toOpen: "ไปเควสต์ที่ทำได้ตอนนี้",
@@ -576,6 +586,8 @@ export const QUEST = {
     attached: "ตอนกดส่ง เช็กลิสต์ /project ownership จะแนบไปกับงานนี้ให้เอง",
   },
   examples: "ตัวอย่างที่ผ่าน",
+  /** DRAFT: the other examples, inside ดูเพิ่ม (the first one is open on the page). */
+  examplesMore: "ตัวอย่างอื่นที่ผ่าน",
   /** A long purpose in full, under the details. */
   why: "ทำไมเควสต์นี้",
   /** The main action on every quest: write or show the work right here (the canvas card is optional). */

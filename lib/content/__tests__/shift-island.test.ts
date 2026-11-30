@@ -12,6 +12,7 @@ import {
   ISLAND_STAGES,
   ISLAND_TREE,
   SHIFT_ISLAND,
+  islandSeasonExtended,
   islandSeasonLine,
   islandSeasonPhase,
   islandStageSprite,
@@ -45,7 +46,10 @@ describe("SHIFT High Island copy", () => {
     expect(islandSeasonPhase(bangkok("2026-11-13"))).toBe("before");
     expect(islandSeasonPhase(bangkok("2026-11-14"))).toBe("running");
     expect(islandSeasonPhase(bangkok("2026-11-28"))).toBe("running");
-    expect(islandSeasonPhase(bangkok("2026-11-29"))).toBe("after");
+    // Extended one week (2026-11-29): the extra days still run.
+    expect(islandSeasonPhase(bangkok("2026-11-29"))).toBe("running");
+    expect(islandSeasonPhase(bangkok("2026-12-06"))).toBe("running");
+    expect(islandSeasonPhase(bangkok("2026-12-07"))).toBe("after");
     // 23:30 on the 13th in UTC is already kickoff morning in Bangkok.
     expect(islandSeasonPhase(new Date("2026-11-13T23:30:00Z"))).toBe("running");
     expect(ISLAND_SEASON.kickoff < ISLAND_SEASON.lastDay).toBe(true);
@@ -54,8 +58,16 @@ describe("SHIFT High Island copy", () => {
   it("only names the kickoff date before it happens", () => {
     expect(islandSeasonLine(bangkok("2026-11-12"))).toContain("14 พ.ย.");
     expect(islandSeasonLine(bangkok("2026-11-20"))).not.toContain("14 พ.ย.");
-    expect(islandSeasonLine(bangkok("2026-11-20"))).toContain("28 พ.ย.");
-    expect(islandSeasonLine(bangkok("2026-12-05"))).toContain("จบเมื่อ");
+    expect(islandSeasonLine(bangkok("2026-11-20"))).toContain("6 ธ.ค.");
+    expect(islandSeasonLine(bangkok("2026-12-10"))).toContain("จบเมื่อ");
+  });
+
+  it("reads the extra week as one more week, not as over", () => {
+    expect(islandSeasonExtended(bangkok("2026-11-28"))).toBe(false);
+    expect(islandSeasonExtended(bangkok("2026-11-29"))).toBe(true);
+    expect(islandSeasonExtended(bangkok("2026-12-07"))).toBe(false);
+    expect(islandSeasonLine(bangkok("2026-11-30"))).toContain("ต่ออีกหนึ่งสัปดาห์");
+    expect(islandSeasonLine(bangkok("2026-11-30"))).not.toContain("จบ");
   });
 
   it("keeps Demo day for day 7 of SHIFT: the season line never uses the words", () => {
@@ -90,7 +102,7 @@ describe("one island: the invite, the game and the bot agree", () => {
 
   it("runs Season 1 on the dates the rollout runbook gives /admin season", () => {
     const runbook = readFileSync(join(process.cwd(), "docs/runbooks/shift-high-island-rollout.md"), "utf8");
-    expect(ISLAND_SEASON).toEqual({ name: "Season 1", kickoff: "2026-11-14", lastDay: "2026-11-28" });
+    expect(ISLAND_SEASON).toEqual({ name: "Season 1", kickoff: "2026-11-14", lastDay: "2026-12-06", extendedFrom: "2026-11-28" });
     expect(runbook).toContain(
       `/admin season name:${ISLAND_SEASON.name} starts:${ISLAND_SEASON.kickoff} ends:${ISLAND_SEASON.lastDay}`,
     );

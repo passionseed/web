@@ -7,6 +7,14 @@ jest.mock("../db", () => ({
   questApi: () => ({ call, rows: jest.fn() }),
 }));
 
+// 20261130100000's reads and the open record have their own tests (daily.test.ts): kept out of the call lists here.
+const recordIslandOpen = jest.fn();
+jest.mock("../daily", () => ({
+  recordIslandOpen: (...args: unknown[]) => recordIslandOpen(...args),
+  dailyOf: async () => null,
+  adminOpensOf: async () => null,
+}));
+
 // The SHIFT cohort calendar (shift-voice's): no round in session unless a test says so.
 const mockRounds = { live: new Set<string>() };
 jest.mock("@/lib/shift/voiceWindow", () => ({ roundsInSession: () => mockRounds.live }));
@@ -170,6 +178,8 @@ describe("getIslandPage", () => {
       ["shift_quest_away_state", [ACTOR]],
       // Builds (20261130110000): read straight away too; unanswered here, so none.
       ["shift_quest_builds", [ACTOR]],
+      // People on the island (20261130120000): read straight away too; unanswered here, so none.
+      ["shift_quest_social", [ACTOR]],
       // Tree styles (schema 13): the same unanswered version read, retried by each optional reader.
       ["shift_quest_schema_version", []],
       // Photos (schema 14): asked once more; unanswered, so no photos.
@@ -203,6 +213,23 @@ describe("getIslandPage", () => {
     expect(page.invites).toEqual([]);
     // plain defaults to false when the database leaves it out.
     expect(page.map.plots[0].plain).toBe(false);
+  });
+
+  it("records today's open with the link's src (once per load) and carries no daily state without the read", async () => {
+    respond({
+      shift_quest_island: { project: null, milestones: null, taps_today: 0, resting: false, season: null },
+      shift_quest_island_map: { plots: null, goal: null, season: null },
+      shift_quest_campfire: FIRE,
+      shift_quest_island_links: LINKS,
+      ...PLAYER,
+    });
+    const page = await getIslandPage(viewer, { src: "reminder" });
+    expect(recordIslandOpen).toHaveBeenCalledTimes(1);
+    expect(recordIslandOpen).toHaveBeenCalledWith(expect.anything(), ACTOR, "reminder");
+    expect(page.daily).toBeNull();
+    recordIslandOpen.mockClear();
+    await getIslandPage(viewer);
+    expect(recordIslandOpen).toHaveBeenCalledWith(expect.anything(), ACTOR, null);
   });
 
   it("keeps incoming invitations visible when the student already owns a plot", async () => {
@@ -795,7 +822,7 @@ describe("admin oversight privacy", () => {
   it("shows admin names and actual progress without mutating the shared map", async () => {
     respond(answers);
     const result = await getIslandPage({ ...viewer, me: { ...viewer.me, staff: true, admin: true } });
-    expect(result.adminOverview).toEqual(overview);
+    expect(result.adminOverview).toEqual({ ...overview, opens: null });
     expect(result.map.plots[0]).toMatchObject({ name: "Private team", stage: 2, plain: false, visitor: true });
     expect(privateMap.plots[0]).toMatchObject({ name: null, plain: true, stage: 0 });
     expect((await getIslandMap(ACTOR)).plots[0]).toMatchObject({ name: null, plain: true, stage: 0 });

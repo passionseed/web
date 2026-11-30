@@ -8,6 +8,7 @@
  * QuestDetailSheet composes them; each one returns null when it has nothing.
  */
 import { useId, type ReactNode } from "react";
+import { ChevronDown } from "lucide-react";
 
 import { PixelIcon } from "@/components/shift/poster/pixel/PixelRects";
 import type { BoardRef } from "@/lib/supabase/shift-quests/board";
@@ -315,15 +316,42 @@ export function Terms({ terms }: { terms: readonly QuestTerm[] }) {
  * rows that look different on purpose: the warning sign to check alone (an
  * eye, coral) and how to avoid it (a signpost, leaf).
  */
-export function Pitfalls({ pitfalls }: { pitfalls: readonly QuestPitfall[] }) {
+export function Pitfalls({ pitfalls, folded = false }: { pitfalls: readonly QuestPitfall[]; folded?: boolean }) {
   const headingId = useId();
   if (pitfalls.length === 0) return null;
+  const heading = (
+    <h3 id={headingId} className={styles.sectionLabel}>
+      <HintIcon name={PITFALL_ICONS.heading} size={20} />
+      <span>{PITFALL.heading}</span>
+    </h3>
+  );
+  // Folded: closed until tapped, the heading is the row that opens it.
+  if (folded) {
+    return (
+      <section className={styles.pitfalls} aria-labelledby={headingId}>
+        <details className={styles.more}>
+          <summary className={styles.moreSummary}>
+            {heading}
+            <ChevronDown className={styles.moreCaret} aria-hidden="true" />
+          </summary>
+          <div className={styles.pitfalls}>
+            <PitfallCards pitfalls={pitfalls} />
+          </div>
+        </details>
+      </section>
+    );
+  }
   return (
     <section className={styles.pitfalls} aria-labelledby={headingId}>
-      <h3 id={headingId} className={styles.sectionLabel}>
-        <HintIcon name={PITFALL_ICONS.heading} size={20} />
-        <span>{PITFALL.heading}</span>
-      </h3>
+      {heading}
+      <PitfallCards pitfalls={pitfalls} />
+    </section>
+  );
+}
+
+function PitfallCards({ pitfalls }: { pitfalls: readonly QuestPitfall[] }) {
+  return (
+    <>
       {pitfalls.map((pitfall) => (
         <article key={pitfall.name} className={styles.pitfall}>
           <div className={styles.pitfallTop}>
@@ -348,14 +376,14 @@ export function Pitfalls({ pitfalls }: { pitfalls: readonly QuestPitfall[] }) {
           </div>
         </article>
       ))}
-    </section>
+    </>
   );
 }
 
 // ---------------------------------------------------------------- examples
 
 /** ตัวอย่างที่ผ่าน, open: each line with its route's icon (or a bulb), the route name as a small tag. */
-export function Examples({ lines }: { lines: readonly string[] }) {
+export function Examples({ lines, heading = QUEST.examples }: { lines: readonly string[]; heading?: string }) {
   const headingId = useId();
   const items = lines.map((line) => line.trim()).filter(Boolean);
   if (items.length === 0) return null;
@@ -363,7 +391,7 @@ export function Examples({ lines }: { lines: readonly string[] }) {
     <section className={styles.examples} aria-labelledby={headingId}>
       <h3 id={headingId} className={styles.sectionLabel}>
         <HintIcon name="bulb" size={20} />
-        <span>{QUEST.examples}</span>
+        <span>{heading}</span>
       </h3>
       <ul className={styles.exampleList}>
         {items.map((line, i) => {

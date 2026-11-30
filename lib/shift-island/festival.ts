@@ -11,6 +11,8 @@
  */
 import type { IslandMapPlot, SeasonGoal, SeasonView } from "@/lib/supabase/shift-quests/types";
 
+import type { IslandTurnout } from "./daily";
+
 export type StageStep = 0 | 1 | 2 | 3;
 
 export interface FestivalBooth {
@@ -24,7 +26,23 @@ export interface FestivalLanterns {
   reached: boolean;
   count: number;
   target: number;
+  /**
+   * What the bulbs count: "turnout", student-days with a daily line this
+   * season week (20261130100000); absent, the island goal (projects with an
+   * approved milestone, which waits on mentors).
+   */
+  source?: "turnout";
 }
+
+export type LanternSource = "turnout" | "goal";
+
+/**
+ * The switch: what the lantern string follows when the page has both. Turnout
+ * since 2026-11-30, so the plaza looks different with 0 or 10 students
+ * around; set to "goal" to go back. Without a turnout read (before the
+ * migration, or it failed) the lanterns follow the goal either way.
+ */
+export const LANTERNS_FOLLOW: LanternSource = "turnout";
 
 export interface Festival {
   /** YYYY-MM-DD (Bangkok date, from the server). */
@@ -114,6 +132,22 @@ export function lanternsOf(goal: SeasonGoal | null): FestivalLanterns | null {
   return { total: LANTERNS, lit, reached, count, target };
 }
 
+/**
+ * The lantern string by turnout: 8 bulbs lit in proportion to student-days
+ * with a daily line this week, all 8 once the week's target is met. Nothing
+ * ever goes out during a week: the count only grows until the next week
+ * starts. null without a turnout.
+ */
+export function lanternsOfTurnout(turnout: IslandTurnout | null | undefined): FestivalLanterns | null {
+  if (!turnout) return null;
+  const count = Math.max(0, finite(turnout.count));
+  const target = Math.max(0, finite(turnout.target));
+  if (target === 0) return null;
+  const reached = count >= target;
+  const lit = reached ? LANTERNS : clamp(Math.floor((LANTERNS * count) / target), 0, LANTERNS - 1);
+  return { total: LANTERNS, lit, reached, count, target, source: "turnout" };
+}
+
 /** A bar applies only when it is a positive number; anything else never qualifies. */
 const reaches = (stage: number, bar: number) => Number.isFinite(bar) && bar > 0 && stage >= bar;
 
@@ -158,12 +192,17 @@ export function boothsOf(
  * step follow it, so a page left open rolls over at Bangkok midnight ("วันนี้"
  * on the day). Without it, or with a demo_day that does not parse, the
  * server's days_to_demo from page load stands.
+ *
+ * `turnout` (shift_quest_island_daily): with LANTERNS_FOLLOW "turnout" the
+ * lanterns follow it; without one they follow the goal as before.
  */
 export function festivalOf(
   season: SeasonView | null,
   mapGoal: SeasonGoal | null,
   plots: IslandMapPlot[],
   today: number | null = null,
+  turnout: IslandTurnout | null = null,
+  follow: LanternSource = LANTERNS_FOLLOW,
 ): Festival | null {
   if (!season) return null;
   const demo = dayNumber(season.demo_day);
@@ -174,7 +213,7 @@ export function festivalOf(
     stageStep: stageStepOf({ ...season, days_to_demo: daysToDemo }),
     tableBar: finite(season.table_bar),
     stageBar: finite(season.stage_bar),
-    lanterns: lanternsOf(season.goal ?? mapGoal),
+    lanterns: (follow === "turnout" ? lanternsOfTurnout(turnout) : null) ?? lanternsOf(season.goal ?? mapGoal),
     booths: boothsOf(plots, season),
   };
 }

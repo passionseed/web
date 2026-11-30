@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { ISLAND_DOOR, PROLOGUE, SHORE } from "@/lib/content/shift-island-invite";
+import { ISLAND_PATH } from "@/lib/shift/islandDoor";
 import type { IslandDoor } from "@/lib/shift/islandEntry";
 import type { IslandTicket as Ticket, IslandViewer } from "@/lib/shift/islandInvite";
 
@@ -10,11 +11,15 @@ import { BottleShore } from "./BottleShore";
 import { IslandDiscordButton } from "./IslandDiscordButton";
 import { InviteLetter } from "./InviteLetter";
 import { IslandPrologue } from "./IslandPrologue";
+import { goToDoor, readIslandSeen } from "./islandSeen";
 import { IslandTicket } from "./IslandTicket";
 import styles from "./islandInvite.module.css";
 import { WaxSeal } from "./WaxSeal";
 
 type Scene = "prologue" | "shore" | "letter";
+
+/** The door (lib/shift/islandDoor): one Discord button for a signed-out player who has been on the island. */
+const DOOR_HREF = `${ISLAND_PATH}?at=door`;
 
 /** A saved RSVP: what the ticket shows. */
 interface Going {
@@ -68,6 +73,15 @@ export function IslandInvite({
     target?.focus({ preventScroll: true });
   }, [scene]);
 
+  // Signed out on a browser that has been in the game, but the server had no cookie to say so (cleared, or
+  // only localStorage kept it): go to the door instead of replaying the story. `?at=story` asked for the story.
+  const signedOut = viewer.kind === "signedOut";
+  useEffect(() => {
+    if (!signedOut || initialScene) return;
+    if (new URLSearchParams(window.location.search).get("at") === "story") return;
+    if (readIslandSeen()) goToDoor(DOOR_HREF);
+  }, [signedOut, initialScene]);
+
   const goTo = (next: Scene) => {
     // Each scene starts at its own top; the prologue leaves the page scrolled.
     window.scrollTo(0, 0);
@@ -76,7 +90,13 @@ export function IslandInvite({
 
   return (
     <main ref={rootRef} className={styles.root} data-scene={scene} tabIndex={-1}>
-      {scene === "prologue" && <IslandPrologue lines={PROLOGUE} onDone={() => goTo("shore")} />}
+      {scene === "prologue" && (
+        <IslandPrologue
+          lines={PROLOGUE}
+          onDone={() => goTo("shore")}
+          returning={signedOut ? { href: DOOR_HREF, label: ISLAND_DOOR.returning } : undefined}
+        />
+      )}
       {scene === "shore" && <BottleShore onOpen={() => goTo("letter")} hint={SHORE.hint} />}
       {scene === "letter" && (
         <InviteLetter festival={festival}>

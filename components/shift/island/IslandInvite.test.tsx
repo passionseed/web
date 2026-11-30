@@ -7,6 +7,12 @@ import { VOYAGE_COPY } from "./voyage/copy";
 import { VOYAGE_HREF } from "./voyage/link";
 
 const FESTIVAL = "เทศกาลเปิดอยู่ตอนนี้";
+
+const goToDoor = jest.fn();
+jest.mock("./islandSeen", () => ({
+  ...jest.requireActual("./islandSeen"),
+  goToDoor: (href: string) => goToDoor(href),
+}));
 const scrollIntoView = jest.fn();
 let reducedMotion = false;
 
@@ -130,4 +136,41 @@ it("offers no ship on a ticket the page already has a door for", () => {
     />,
   );
   expect(screen.queryByRole("link", { name: VOYAGE_COPY.board })).toBeNull();
+});
+
+describe("the door for a player who has been on the island", () => {
+  beforeEach(() => {
+    goToDoor.mockReset();
+    window.localStorage.clear();
+    window.history.replaceState(null, "", "/shift/island");
+  });
+
+  afterEach(() => {
+    window.localStorage.clear();
+    window.history.replaceState(null, "", "/");
+  });
+
+  it("offers a first-time signed-out visitor the story, with a quiet way to the door", () => {
+    render(<IslandInvite viewer={{ kind: "signedOut" }} festival={FESTIVAL} />);
+    expect(screen.getByText(PROLOGUE[0])).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: ISLAND_DOOR.returning })).toHaveAttribute("href", "/shift/island?at=door");
+    expect(goToDoor).not.toHaveBeenCalled();
+  });
+
+  it("sends a signed-out browser that has been in the game straight to the door", () => {
+    window.localStorage.setItem("shift-island:seen", "1");
+    render(<IslandInvite viewer={{ kind: "signedOut" }} festival={FESTIVAL} />);
+    expect(goToDoor).toHaveBeenCalledWith("/shift/island?at=door");
+  });
+
+  it("keeps the story when it was asked for, or for a visitor who is signed in", () => {
+    window.localStorage.setItem("shift-island:seen", "1");
+    window.history.replaceState(null, "", "/shift/island?at=story");
+    render(<IslandInvite viewer={{ kind: "signedOut" }} festival={FESTIVAL} />);
+    render(<IslandInvite viewer={{ kind: "canRsvp" }} festival={FESTIVAL} />);
+    expect(goToDoor).not.toHaveBeenCalled();
+    expect(screen.getAllByText(PROLOGUE[0])).toHaveLength(2);
+    // Only the signed-out visitor is offered the door.
+    expect(screen.getAllByRole("link", { name: ISLAND_DOOR.returning })).toHaveLength(1);
+  });
 });

@@ -171,6 +171,13 @@ export function questCommands(): RESTPostAPIChatInputApplicationCommandsJSONBody
         )
         .addRoleOption((o) => o.setName("role").setDescription("บทบาท").setRequired(true))
     )
+    // 20261130120000: the role the staff channel's review posts ping. DRAFT for the Thai review.
+    .addSubcommand((s) =>
+      s
+        .setName("reviewer-role")
+        .setDescription("บทบาทพี่เลี้ยงที่โดนแท็กเมื่อมีงานรอรีวิว (เว้นว่างเพื่อล้าง)")
+        .addRoleOption((o) => o.setName("role").setDescription("บทบาทพี่เลี้ยง"))
+    )
     .addSubcommand((s) =>
       s
         .setName("terms")

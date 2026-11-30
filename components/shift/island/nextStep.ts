@@ -23,13 +23,16 @@ export type NextStepKind =
   /** The student is resting: a tap wakes them. */
   | "resting"
   /** A mentor passed the student's work since they last looked: a tap shows the result. */
-  | "reviewed";
+  | "reviewed"
+  /** Nothing else to do (all seven passed): today's line is the day's one action. */
+  | "line";
 
 /**
- * What the card's one button does: start the quest and open it, open it, or
- * wake the student. Null: nothing to do but wait (the card is plain text).
+ * What the card's one button does: start the quest and open it, open it,
+ * wake the student, or open today's line (work waiting on a mentor with
+ * nothing to start meanwhile, or nothing left to do). Null: nothing to tap.
  */
-export type NextAction = "start" | "open" | "wake";
+export type NextAction = "start" | "open" | "wake" | "line";
 
 export interface NextStep {
   kind: NextStepKind;
@@ -56,6 +59,8 @@ export interface NextStep {
    * at work that is waiting on a mentor or at a result.
    */
   checksIn: boolean;
+  /** Today's line is already in (IslandDay.lineToday): the line button offers to write more. */
+  lineToday?: boolean;
 }
 
 export interface IslandDay {
@@ -67,6 +72,11 @@ export interface IslandDay {
    * this browser yet (results.ts, useResultsSeen). Null or absent: none.
    */
   approved?: BoardRef | null;
+  /**
+   * The student wrote today's line (shift_quest_island_daily). Absent reads
+   * as not yet: the card still offers it.
+   */
+  lineToday?: boolean;
 }
 
 /** The student's own declined main quest with the lowest milestone, if nothing else is open. */
@@ -106,20 +116,42 @@ function stepFor(
   };
 }
 
-/** The card's button for a step: an untouched quest starts on the tap, waiting alone has none. */
+/**
+ * The card's button for a step: an untouched quest starts on the tap; work
+ * waiting on a mentor with nothing to start meanwhile offers today's line, so
+ * the card is never a dead end.
+ */
 function actionFor(view: QuestView, kind: NextStepKind, waitingTitle: string | null): NextAction | null {
   if (kind === "resting") return "wake";
-  if (kind === "waiting" && !waitingTitle) return null;
+  if (kind === "waiting" && !waitingTitle) return "line";
   if ((kind === "start" || kind === "waiting") && canStart(view)) return "start";
   return "open";
+}
+
+/** Nothing else to do: today's line, until it is in. */
+function lineStep(): NextStep {
+  return {
+    kind: "line",
+    ref: null,
+    kindOfQuest: null,
+    title: "",
+    todo: null,
+    milestone: null,
+    instanceId: null,
+    feedback: null,
+    waitingTitle: null,
+    action: "line",
+    checksIn: false,
+    lineToday: false,
+  };
 }
 
 /**
  * The one next step, first match wins:
  * resting → a fresh approval to see → a mentor asked for more → a quest in progress → waiting on a
- * mentor (and a main quest to start meanwhile) → a declined main quest to try
- * again → the first main quest to start. Null when there is nothing left to
- * do (all seven passed, nothing open): the page shows the board instead.
+ * mentor (and a main quest to start meanwhile; with none, today's line) → a declined main quest to try
+ * again → the first main quest to start → today's line. Null when there is
+ * nothing left to do and today's line is in: the page shows the board instead.
  */
 export function nextStep(board: QuestBoard, day: IslandDay): NextStep | null {
   const keynote = keynoteQuest(board);
@@ -155,7 +187,8 @@ export function nextStep(board: QuestBoard, day: IslandDay): NextStep | null {
     if (view?.status === "submitted") {
       const meanwhile = starterQuest(board);
       if (meanwhile) return stepFor(board, meanwhile, "waiting", dayOpen, { waitingTitle: view.title });
-      return stepFor(board, keynote, "waiting", false);
+      const waiting = stepFor(board, keynote, "waiting", false);
+      return waiting ? { ...waiting, lineToday: day.lineToday === true } : null;
     }
     if (view) return stepFor(board, keynote, "go", dayOpen);
   }
@@ -164,5 +197,6 @@ export function nextStep(board: QuestBoard, day: IslandDay): NextStep | null {
   if (retry != null) return stepFor(board, { kind: "main", milestone: retry }, "retry", dayOpen);
 
   const start = starterQuest(board);
-  return start ? stepFor(board, start, "start", dayOpen) : null;
+  if (start) return stepFor(board, start, "start", dayOpen);
+  return day.lineToday ? null : lineStep();
 }

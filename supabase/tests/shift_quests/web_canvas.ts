@@ -173,10 +173,20 @@ const WEB_ALLOWLIST = [
   "shift_quest_away_answer(text,date,text,text)",
   "shift_quest_admin_away(text)",
   "shift_quest_admin_away_reveal(text,uuid)",
+  // 20261130100000_shift_quest_island_daily.
+  "shift_quest_island_open(text,text)",
+  "shift_quest_island_daily(text)",
+  "shift_quest_day_gift(text)",
+  "shift_quest_admin_island_opens(text,date,date)",
   // 20261130110000_shift_quest_plot_builds.
   "shift_quest_builds(text)",
   "shift_quest_build_place(text,text)",
   "shift_quest_build_undo(text)",
+  // 20261130120000_shift_quest_social.
+  "shift_quest_daily_state(text)",
+  "shift_quest_daily_set(text,boolean)",
+  "shift_quest_review_seen(text,uuid)",
+  "shift_quest_social(text)",
 ];
 
 let failures = 0;

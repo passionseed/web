@@ -192,10 +192,20 @@ const WEB_ALLOWLIST = [
   "shift_quest_away_answer(text,date,text,text)",
   "shift_quest_admin_away(text)",
   "shift_quest_admin_away_reveal(text,uuid)",
+  // 20261130100000_shift_quest_island_daily.
+  "shift_quest_island_open(text,text)",
+  "shift_quest_island_daily(text)",
+  "shift_quest_day_gift(text)",
+  "shift_quest_admin_island_opens(text,date,date)",
   // 20261130110000_shift_quest_plot_builds.
   "shift_quest_builds(text)",
   "shift_quest_build_place(text,text)",
   "shift_quest_build_undo(text)",
+  // 20261130120000_shift_quest_social.
+  "shift_quest_daily_state(text)",
+  "shift_quest_daily_set(text,boolean)",
+  "shift_quest_review_seen(text,uuid)",
+  "shift_quest_social(text)",
 ];
 
 /**
@@ -524,10 +534,21 @@ async function main(): Promise<void> {
       [NOBODY, "2026-11-01", null, null], "not_started"],
     ["admin_away", "select public.shift_quest_admin_away($1::text)", [NOBODY], "not_authorized"],
     ["admin_away_reveal", "select public.shift_quest_admin_away_reveal($1::text, $2::uuid)", [NOBODY, randomUUID()], "not_authorized"],
+    // 20261130100000_shift_quest_island_daily: an unknown caller is refused; the totals are admins'.
+    ["island_open", "select public.shift_quest_island_open($1::text, $2::text)", [NOBODY, null], "not_started"],
+    ["island_daily", "select public.shift_quest_island_daily($1::text)", [NOBODY], "not_started"],
+    ["day_gift", "select public.shift_quest_day_gift($1::text)", [NOBODY], "not_started"],
+    ["admin_island_opens", "select public.shift_quest_admin_island_opens($1::text, $2::date, $3::date)",
+      [NOBODY, null, null], "not_authorized"],
     // 20261130110000_shift_quest_plot_builds: an unknown caller is refused.
     ["builds", "select public.shift_quest_builds($1::text)", [NOBODY], "not_started"],
     ["build_place", "select public.shift_quest_build_place($1::text, $2::text)", [NOBODY, "flowers"], "not_started"],
     ["build_undo", "select public.shift_quest_build_undo($1::text)", [NOBODY], "not_started"],
+    // 20261130120000_shift_quest_social: an unknown caller is refused; the seen mark is staff's.
+    ["daily_state", "select public.shift_quest_daily_state($1::text)", [NOBODY], "not_started"],
+    ["daily_set", "select public.shift_quest_daily_set($1::text, $2::boolean)", [NOBODY, true], "not_started"],
+    ["review_seen", "select public.shift_quest_review_seen($1::text, $2::uuid)", [NOBODY, randomUUID()], "not_authorized"],
+    ["social", "select public.shift_quest_social($1::text)", [NOBODY], "not_started"],
   ];
   check(allowCalls.length === WEB_ALLOWLIST.length, "every allowlisted function is called below");
   for (const [name, sql, args, expected] of allowCalls) {

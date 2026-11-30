@@ -258,6 +258,14 @@ export function statusView(s: Status, saved = false): View {
       ? `✅ บทบาทนักเรียน: ${st.student_role_ids.map((r) => `<@&${r}>`).join(" ")}`
       : "⚠️ บทบาทนักเรียน: ยังไม่ตั้ง นักเรียนยังใช้ไม่ได้ (/admin student-role)",
   ];
+  // 20261130120000: who review posts ping. Only whether it is set (the status never carries the id). DRAFT.
+  if ("reviewer_role_set" in st) {
+    setup.push(
+      st.reviewer_role_set === true
+        ? "✅ บทบาทพี่เลี้ยง: ตั้งแล้ว งานรอรีวิวจะแท็กบทบาทนี้"
+        : "⚪ บทบาทพี่เลี้ยง: ยังไม่ตั้ง งานรอรีวิวแท็กเฉพาะคนที่มีบทบาท reviewer ในแอป (/admin reviewer-role)"
+    );
+  }
   let channelMissing = false;
   for (const c of CHANNELS) {
     // A database older than the setting has no key for it: say nothing about it.
@@ -575,6 +583,13 @@ export const admin: HandlerSet = {
         i.options.getString("action", true) === "remove" ? "student_role_remove" : "student_role_add",
         i.options.getRole("role", true).id
       );
+      await show(i, statusView(status, true));
+    },
+
+    /** 20261130120000: the Discord role review posts ping (shift_quest_admin_set 'reviewer_role'); no role clears it. */
+    async "admin reviewer-role"(i, ctx) {
+      requireStaff(ctx, ADMIN);
+      const status = await ctx.api.call<Status>("shift_quest_admin_set", ctx.userId, "reviewer_role", i.options.getRole("role")?.id ?? "");
       await show(i, statusView(status, true));
     },
 
