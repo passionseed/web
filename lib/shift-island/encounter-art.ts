@@ -236,12 +236,12 @@ export function itemIcon(itemId: string): Icon | null {
     // Five round petals (petal colour, a highlight each), then the centre.
     for (let p = 0; p < 5; p++) {
       const a = -Math.PI / 2 + (p * 2 * Math.PI) / 5;
-      const px = 7.5 + Math.cos(a) * 4.1;
-      const py = 7.5 + Math.sin(a) * 4.1;
+      const px = 7.5 + Math.cos(a) * 4.6;
+      const py = 7.5 + Math.sin(a) * 4.6;
       for (let y = 0; y < ICON_SIZE; y++) {
         for (let x = 0; x < ICON_SIZE; x++) {
           const d = Math.hypot(x - px, y - py);
-          if (d <= 3.4) out[y][x] = d <= 1.2 && x <= px && y <= py ? c[0] : c[2];
+          if (d <= 2.75) out[y][x] = d <= 1.1 && x <= px && y <= py ? c[0] : c[2];
         }
       }
     }
