@@ -18,6 +18,7 @@ export const metadata: Metadata = { title: "Pay page demo", robots: { index: fal
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 const STATES: RegistrationStatus[] = ["pending", "review", "paid", "cancelled"];
+const ACCOUNTS = ["none", "email", "discord"] as const;
 
 /**
  * The pay page with made-up data, so the flow can be walked and screenshotted
@@ -34,6 +35,9 @@ const STATES: RegistrationStatus[] = ["pending", "review", "paid", "cancelled"];
  * &join=full, &join=missing and &join=same show it when that team is full, not found, or already theirs.
  * &for=parent shows an unpaid page as a parent opens it from the student's link.
  * &elsewhere=1 shows an unpaid page whose email already paid on another sign-up (the QR waits behind a question).
+ * &account=none|email|discord shows the paid page before the account step (none: the "ขั้นสุดท้าย" card with
+ * Discord and the email code; any 6 digits pass), linked by the email code (Discord still to connect), or linked
+ * with Discord. Left out: "discord" with &discord=joined, else "none".
  * &start=new|waiting|done shows the "ก่อนเริ่ม" card on the paid page (questionnaire, parent sign-off, hand-in):
  * nothing done yet, parent emailed and waiting, or everything done and handed in.
  */
@@ -59,6 +63,9 @@ export default async function PayDemoPage({ searchParams }: { searchParams: Sear
       }
     : null;
 
+  const discordParam = first(params.discord);
+  const account = ACCOUNTS.find((a) => a === first(params.account)) ?? (discordParam === "joined" ? "discord" : "none");
+
   const joinParam = first(params.join);
   const joinOffer = joinParam
     ? {
@@ -79,7 +86,7 @@ export default async function PayDemoPage({ searchParams }: { searchParams: Sear
         demo
         joinOffer={joinOffer}
         shareHref={state === "paid" ? "/hackathon/join/demo/share" : null}
-        reg={{ status: state, teamName: team?.name ?? null, memberCount: 1, amountBaht, memberNicknames: ["มิว"], team, isTeamStarter: mode === "create", teamPosition, discordJoined: first(params.discord) === "joined", buddyPass: first(params.pass) === "1" ? (state === "paid" ? { state: "available", code: "ba9876543210" } : { state: "locked" }) : null }}
+        reg={{ status: state, teamName: team?.name ?? null, memberCount: 1, amountBaht, memberNicknames: ["มิว"], team, isTeamStarter: mode === "create", teamPosition, hasAccount: account !== "none", discordLinked: account === "discord", discordJoined: account === "discord" && discordParam !== "not_member", contactEmailMasked: "mi•••@gmail.com", buddyPass: first(params.pass) === "1" ? (state === "paid" ? { state: "available", code: "ba9876543210" } : { state: "locked" }) : null }}
         teamChangeOpen={first(params.closed) !== "1"}
         forParent={isParentView(params.for)}
         paidElsewhere={state === "pending" && first(params.elsewhere) === "1"}
@@ -87,7 +94,7 @@ export default async function PayDemoPage({ searchParams }: { searchParams: Sear
         links={{ line: "https://line.me/ti/g/demo", discord: "https://discord.gg/demo" }}
         teamUpUrl={state === "pending" && needsTeammates({ memberCount: 1, team }, ELEMENTAL.teamMin) ? "https://line.me/ti/g2/demo" : null}
         discordOutcome={parseElementalDiscordOutcome(first(params.discord))}
-        beforeStart={state === "paid" ? demoBeforeStart(first(params.start)) : null}
+        beforeStart={state === "paid" && account !== "none" ? demoBeforeStart(first(params.start)) : null}
       />
     </div>
   );

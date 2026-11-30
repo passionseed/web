@@ -1,4 +1,5 @@
 import { createAdminClient } from "@/utils/supabase/admin";
+import { maskContactEmail } from "@/lib/hackathon/elemental/account-code";
 import { INVITE_CODE_RE, type Registration } from "@/lib/hackathon/elemental/registration";
 import { TEAM_CODE_LENGTH } from "@/lib/hackathon/elemental/team-change";
 import {
@@ -34,8 +35,12 @@ export type PublicRegistration = {
   isTeamStarter: boolean;
   /** 0 for the person who started the team, 1 for the next to sign up, and so on. Null when alone. */
   teamPosition: number | null;
-  /** Signed in with Discord from this page, which links the sign-up to a PassionSeed account. */
+  /** Linked to a PassionSeed account (user_id), by Discord or by the email code. */
+  hasAccount: boolean;
+  /** Connected a Discord account from this page (discord_user_id). An email-linked sign-up has an account but no Discord. */
   discordLinked: boolean;
+  /** The sign-up's email, masked ("bu•••@gmail.com"), for "we'll send a code to …". Never the full address. */
+  contactEmailMasked: string | null;
   /** The bot put them in the hackathon Discord server with the event role. */
   discordJoined: boolean;
   /** The pass this sign-up holds, if it is a solo sign-up at the solo price. */
@@ -444,7 +449,7 @@ export async function getRegistrationByToken(
   const { data, error } = await db
     .from("hackathon_event_registrations")
     .select(
-      "id, status, team_id, team_name, member_count, amount_baht, created_at, linked_at, discord_joined_at, buddy_pass_code, buddy_pass_from_registration_id, buddy_pass_owe, hackathon_event_registration_members(position, nickname, full_name)",
+      "id, status, team_id, team_name, member_count, amount_baht, created_at, user_id, discord_user_id, contact_email, discord_joined_at, buddy_pass_code, buddy_pass_from_registration_id, buddy_pass_owe, hackathon_event_registration_members(position, nickname, full_name)",
     )
     .eq("pay_token", token)
     .maybeSingle();
@@ -464,7 +469,9 @@ export async function getRegistrationByToken(
     team: data.team_id ? await loadTeam({ id: data.team_id }, maxTeamSize) : null,
     isTeamStarter: teamPosition === 0,
     teamPosition,
-    discordLinked: Boolean(data.linked_at),
+    hasAccount: Boolean(data.user_id),
+    discordLinked: Boolean(data.discord_user_id),
+    contactEmailMasked: maskContactEmail(data.contact_email),
     discordJoined: Boolean(data.discord_joined_at),
     buddyPass: await loadOwnBuddyPass(data),
     buddyOf: data.buddy_pass_from_registration_id

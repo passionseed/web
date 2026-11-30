@@ -57,8 +57,8 @@ export default async function ElementalPayPage({
         }
       : null;
 
-  // After connecting Discord (which makes the account): the questionnaire, parent sign-off and hand-in.
-  const beforeStart = reg.status === "paid" && reg.discordLinked ? await loadBeforeStart(token) : null;
+  // Once the sign-up has an account (Discord or the email code): the questionnaire, parent sign-off and hand-in.
+  const beforeStart = reg.status === "paid" && reg.hasAccount ? await loadBeforeStart(token) : null;
 
   return (
     <div className={trirong.variable}>

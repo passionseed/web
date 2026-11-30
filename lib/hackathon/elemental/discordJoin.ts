@@ -28,6 +28,7 @@ type LinkRow = {
   id: string;
   status: string;
   user_id: string | null;
+  discord_user_id: string | null;
   linked_at: string | null;
   discord_joined_at: string | null;
   nickname: string | null;
@@ -43,7 +44,7 @@ function elementalGuild() {
 async function loadRow(token: string): Promise<LinkRow | null> {
   const { data, error } = await createAdminClient()
     .from("hackathon_event_registrations")
-    .select("id, status, user_id, linked_at, discord_joined_at, hackathon_event_registration_members(position, nickname, full_name)")
+    .select("id, status, user_id, discord_user_id, linked_at, discord_joined_at, hackathon_event_registration_members(position, nickname, full_name)")
     .eq("pay_token", token)
     .maybeSingle();
   if (error) throw error;
@@ -53,6 +54,7 @@ async function loadRow(token: string): Promise<LinkRow | null> {
     id: data.id,
     status: data.status,
     user_id: data.user_id,
+    discord_user_id: data.discord_user_id,
     linked_at: data.linked_at,
     discord_joined_at: data.discord_joined_at,
     nickname: first ? first.nickname || first.full_name.split(" ")[0] : null,
@@ -94,24 +96,32 @@ export async function completeElementalDiscordLink(input: {
   }
   if (!row || row.status === "cancelled") return "error";
   if (row.status !== "paid") return "not_paid";
-  if (row.user_id && row.user_id !== input.user.id) return "taken";
+  // Made its account with the email code and has no Discord yet: Discord comes
+  // in as a second account (its email differs from the sign-up's), so it joins
+  // the server but the sign-up stays with the email account.
+  const discordOnly = Boolean(row.user_id && row.user_id !== input.user.id && !row.discord_user_id);
+  if (row.user_id && row.user_id !== input.user.id && !discordOnly) return "taken";
 
   const discord = extractDiscordIdentity(input.user);
   if (!discord) return "no_discord";
 
   const db = createAdminClient();
-  const { data: linked, error } = await db
-    .from("hackathon_event_registrations")
-    .update({
-      user_id: input.user.id,
-      discord_user_id: discord.userId,
-      discord_username: discord.username,
-      linked_at: row.linked_at ?? new Date().toISOString(),
-    })
-    .eq("id", row.id)
-    .or(`user_id.is.null,user_id.eq.${input.user.id}`)
-    .select("id")
-    .maybeSingle();
+  const discordFields = { discord_user_id: discord.userId, discord_username: discord.username };
+  const { data: linked, error } = discordOnly
+    ? await db
+        .from("hackathon_event_registrations")
+        .update(discordFields)
+        .eq("id", row.id)
+        .is("discord_user_id", null)
+        .select("id")
+        .maybeSingle()
+    : await db
+        .from("hackathon_event_registrations")
+        .update({ ...discordFields, user_id: input.user.id, linked_at: row.linked_at ?? new Date().toISOString() })
+        .eq("id", row.id)
+        .or(`user_id.is.null,user_id.eq.${input.user.id}`)
+        .select("id")
+        .maybeSingle();
   if (error) {
     console.error("[elemental-discord] failed to link sign-up:", error.message);
     return "error";
