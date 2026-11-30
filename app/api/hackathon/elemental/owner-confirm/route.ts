@@ -12,6 +12,8 @@ import {
 } from "@/lib/hackathon/elemental/owner-confirm";
 import { findOwnerByEmail, loadOwnerConfirm, saveOwnerConfirm, saveOwnerEmail } from "@/lib/hackathon/elemental/owner-confirm-store";
 import { parseOwnerElement, verifyOwnerLink } from "@/lib/hackathon/elemental/owner-link";
+import { closeOwnerMentor } from "@/lib/hackathon/elemental/owner-mentor-store";
+import { loadOwnerOrgMeta } from "@/lib/hackathon/elemental/owner-register-store";
 import { isTrustedAdminRequest } from "@/lib/security/request-origin";
 import { safeServerError } from "@/lib/security/route-guards";
 
@@ -25,7 +27,8 @@ const SAVES_PER_ORG_PER_HOUR = 20;
  * typed name as an e-signature on CONFIRM_TERMS) as a new JSON record in the
  * bucket, then pings the team's Discord channel. Saving again makes a newer
  * record; the page shows the newest. The email becomes a login for the
- * owner's dashboard (/hackathon/elemental/owner).
+ * owner page (/hackathon/elemental/owner). Turning mentor off closes the
+ * owner's mentor hours, so students stop seeing them.
  */
 export async function POST(request: NextRequest) {
   if (!isTrustedAdminRequest(request)) return NextResponse.json({ error: "forbidden" }, { status: 403 });
@@ -49,7 +52,10 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "บันทึกบ่อยเกินไป รอสักครู่แล้วลองใหม่" }, { status: 429 });
   }
 
-  const check = checkOwnerConfirm(body);
+  // A plain mentor (registered with no problem of their own) can't take on the clip or judging.
+  const meta = await loadOwnerOrgMeta(org).catch(() => null);
+  const roles = meta?.mentorOnly ? { clip: false, judge: false, demoDay: false, mentor: true } : body.roles;
+  const check = checkOwnerConfirm({ ...body, roles });
   if (!check.ok) return NextResponse.json({ error: check.error }, { status: 400 });
 
   const record: OwnerConfirmRecord = {
@@ -75,6 +81,7 @@ export async function POST(request: NextRequest) {
     const previous = await loadOwnerConfirm(org);
     await saveOwnerConfirm(record);
     await saveOwnerEmail(record.email, { org, element });
+    if (previous?.roles.mentor && !record.roles.mentor) await closeOwnerMentor(org);
 
     const webhook = process.env.ELEMENTAL_OWNER_UPLOADS_WEBHOOK_URL;
     if (webhook) {
