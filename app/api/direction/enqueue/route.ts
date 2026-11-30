@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/utils/supabase/server";
+import { AI_LIMIT_MESSAGE, allowAiCall } from "@/lib/ai/usage-limit";
 
 /**
  * POST /api/direction/enqueue
@@ -59,6 +60,9 @@ export async function POST(request: Request) {
         { error: "Unauthorized" },
         { status: 401 }
       );
+    }
+    if (!(await allowAiCall(userId, "direction-job"))) {
+      return NextResponse.json({ error: AI_LIMIT_MESSAGE }, { status: 429 });
     }
 
     // Parse request body
