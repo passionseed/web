@@ -56,16 +56,21 @@ export async function sendOwnerRegisterEmail(to: string, token: string): Promise
   await sendOwnerEmail(to, ownerRegisterEmailContent(token));
 }
 
-async function sendOwnerEmail(to: string, content: { subject: string; text: string; html: string }): Promise<void> {
+/**
+ * Sends one email to an owner through Resend, under the hourly limit per
+ * address. Never throws: a missing key, the limit or a failure only logs, and
+ * the result says whether it went (the digest records only sent ones).
+ */
+export async function sendOwnerEmail(to: string, content: { subject: string; text: string; html: string }): Promise<boolean> {
   const apiKey = process.env.RESEND_API_KEY;
-  if (!apiKey) return;
+  if (!apiKey) return false;
   const from = process.env.RESEND_FROM_EMAIL || "hi@noreply.passionseed.org";
   try {
     const key = createHash("sha256").update(`elemental-owner-login-email:${to}`).digest("hex");
     const { allowed } = await checkRateLimit(key, EMAILS_PER_HOUR);
     if (!allowed) {
       console.warn("[elemental owner login] email skipped: hourly limit for this address");
-      return;
+      return false;
     }
     const { error } = await new Resend(apiKey).emails.send({
       from: `PassionSeed <${from}>`,
@@ -73,8 +78,13 @@ async function sendOwnerEmail(to: string, content: { subject: string; text: stri
       replyTo: "hi@passionseed.org",
       ...content,
     });
-    if (error) console.error("[elemental owner login] email failed", error.message);
+    if (error) {
+      console.error("[elemental owner login] email failed", error.message);
+      return false;
+    }
+    return true;
   } catch (error) {
     console.error("[elemental owner login] email failed", error instanceof Error ? error.message : error);
+    return false;
   }
 }

@@ -109,6 +109,7 @@ export function OwnerHome({
   orgName,
   discordUrl,
   welcome,
+  teams = null,
 }: {
   org: string;
   element: OwnerElement | null;
@@ -122,6 +123,8 @@ export function OwnerHome({
   orgName: string | null;
   discordUrl: string | null;
   welcome: boolean;
+  /** "Your teams" (OwnerTeams), first once the event is on, else after the checklist. */
+  teams?: { node: ReactNode; first: boolean } | null;
 }) {
   const accent = element ? ELEMENT_MARKS[element].color : EL.flameCore;
   const elementTh = element ? ELEMENTAL.elements.find((e) => e.key === element)?.th : null;
@@ -249,6 +252,8 @@ export function OwnerHome({
         </p>
       )}
 
+      {teams?.first && teams.node}
+
       <div className="mt-8 flex items-baseline justify-between gap-4">
         <Tag color={accent}>{left === 0 ? "ครบแล้ว" : `เหลือ ${left} ข้อ`}</Tag>
         <span className="text-[15px]" style={{ fontWeight: 300, color: EL.creamSoft }}>ทำข้อไหนก่อนก็ได้ กลับมาทำทีหลังได้</span>
@@ -258,6 +263,8 @@ export function OwnerHome({
           <ChecklistItem key={item.id} item={item} accent={accent} />
         ))}
       </ul>
+
+      {teams && !teams.first && teams.node}
 
       <Help />
       <form action="/hackathon/elemental/owner/logout" method="post" className="mt-4">

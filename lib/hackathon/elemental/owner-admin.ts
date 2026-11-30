@@ -2,6 +2,7 @@ import { b2 } from "@/lib/backblaze";
 import { getMentorSummaries } from "@/lib/hackathon/mentor-db";
 
 import { parseOwnerConfirmRecord, type OwnerConfirmRecord } from "./owner-confirm";
+import { parseDigestRecordPath } from "./owner-digest-store";
 import { isValidOrg } from "./owner-link";
 import { parseOwnerOrgMeta, type OwnerOrgMeta } from "./owner-register";
 import { isOwnerUploadKey } from "./owner-upload";
@@ -22,6 +23,8 @@ export type OwnerFolder = {
   hasMeta: boolean;
   hasMentorLink: boolean;
   lastActivity: string | null;
+  /** Bangkok days a digest went to this owner (owner-digest-store.ts), oldest first. */
+  digestDays: string[];
 };
 
 /** Groups the bucket listing under elemental-owners/ by org. Pure, for the tests. */
@@ -30,10 +33,17 @@ export function groupOwnerFolders(objects: { key: string; lastModified: Date | n
   for (const o of objects) {
     const [root, org, ...rest] = o.key.split("/");
     if (root !== "elemental-owners" || !isValidOrg(org) || rest.length === 0) continue;
-    const f = byOrg.get(org) ?? { org, uploads: 0, videos: 0, newestConfirmKey: null, hasMeta: false, hasMentorLink: false, lastActivity: null };
+    const f = byOrg.get(org) ?? { org, uploads: 0, videos: 0, newestConfirmKey: null, hasMeta: false, hasMentorLink: false, lastActivity: null, digestDays: [] };
+    byOrg.set(org, f);
+    const rel = rest.join("/");
+    // A digest is our activity, not the owner's: it never moves lastActivity.
+    const digestDay = parseDigestRecordPath(rel);
+    if (digestDay) {
+      f.digestDays = [...f.digestDays, digestDay].sort();
+      continue;
+    }
     const at = o.lastModified?.toISOString() ?? null;
     if (at && (!f.lastActivity || at > f.lastActivity)) f.lastActivity = at;
-    const rel = rest.join("/");
     if (rel === "_org.json") f.hasMeta = true;
     else if (rel === "_mentor.json") f.hasMentorLink = true;
     else if (rel.startsWith("_confirm/") && rel.endsWith(".json")) {
@@ -42,7 +52,6 @@ export function groupOwnerFolders(objects: { key: string; lastModified: Date | n
       f.uploads += 1;
       if (VIDEO.test(o.key)) f.videos += 1;
     }
-    byOrg.set(org, f);
   }
   return [...byOrg.values()].sort((a, b) => a.org.localeCompare(b.org));
 }
@@ -61,7 +70,10 @@ export type OwnerAdminRow = {
   uploads: number;
   videos: number;
   mentor: { id: string; approved: boolean; openSlots: number; bookings: number } | null;
+  /** The org's mentor profile id, even when its summary couldn't be read. */
+  mentorId: string | null;
   lastActivity: string | null;
+  digestDays: string[];
 };
 
 async function readJson(key: string): Promise<unknown> {
@@ -106,7 +118,9 @@ export async function loadOwnerAdminRows(): Promise<OwnerAdminRow[]> {
       uploads: f.uploads,
       videos: f.videos,
       mentor: mentorId && s ? { id: mentorId, approved: s.approved, openSlots: s.availabilityRows, bookings: s.bookings } : null,
+      mentorId,
       lastActivity: f.lastActivity,
+      digestDays: f.digestDays,
     };
   });
 }

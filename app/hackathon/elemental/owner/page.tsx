@@ -5,15 +5,19 @@ import { DUE } from "@/components/hackathon/elemental/owner-kit/OwnerKit";
 import { OwnerEntry } from "@/components/hackathon/elemental/owner-kit/OwnerEntry";
 import { OwnerFrame } from "@/components/hackathon/elemental/owner-kit/OwnerFrame";
 import { OwnerHome } from "@/components/hackathon/elemental/owner-kit/OwnerHome";
+import { OwnerTeams } from "@/components/hackathon/elemental/owner-kit/OwnerTeams";
+import { ELEMENT_MARKS } from "@/components/hackathon/elemental/owner-kit/scenes";
 import { EL } from "@/components/hackathon/poster/elemental/brand";
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 import { formatThaiDate } from "@/lib/content/shift-cohort";
 import { elementalCommunityLinks } from "@/lib/hackathon/elemental/community-links";
 import { loadOwnerConfirm, loadOwnerUploads } from "@/lib/hackathon/elemental/owner-confirm-store";
 import { signOwnerLink } from "@/lib/hackathon/elemental/owner-link";
-import { loadOwnerMentorView } from "@/lib/hackathon/elemental/owner-mentor-store";
+import { feedOpensAt } from "@/lib/hackathon/elemental/owner-feed";
+import { loadOwnerMentorId, loadOwnerMentorView } from "@/lib/hackathon/elemental/owner-mentor-store";
 import { loadOwnerOrgMeta } from "@/lib/hackathon/elemental/owner-register-store";
 import { OWNER_SESSION_COOKIE, readOwnerToken } from "@/lib/hackathon/elemental/owner-session";
+import { loadOwnerFeed } from "@/lib/supabase/elemental-owner-feed";
 
 export const metadata: Metadata = {
   title: `${ELEMENTAL.edition} Hackathon: หน้าเจ้าของโจทย์`,
@@ -50,12 +54,27 @@ export default async function OwnerPage({ searchParams }: { searchParams: Promis
     );
   }
 
-  const [confirmed, uploads, mentor, meta] = await Promise.all([
+  const now = new Date();
+  const element = owner.element;
+  const [confirmed, uploads, mentor, meta, feed] = await Promise.all([
     loadOwnerConfirm(owner.org),
     loadOwnerUploads(owner.org),
     loadOwnerMentorView(owner.org),
     loadOwnerOrgMeta(owner.org).catch(() => null),
+    // "Your teams": only for an owner with an element. Bookings need the mentor id.
+    element
+      ? loadOwnerMentorId(owner.org)
+          .catch(() => null)
+          .then((mentorId) => loadOwnerFeed(element, mentorId, now))
+      : Promise.resolve(null),
   ]);
+  const opensAt = feedOpensAt();
+  const teams = element
+    ? {
+        first: now.getTime() >= opensAt.getTime(),
+        node: <OwnerTeams element={element} feed={feed} now={now} opensAt={opensAt} accent={ELEMENT_MARKS[element].color} />,
+      }
+    : null;
   return (
     <OwnerHome
       org={owner.org}
@@ -69,6 +88,7 @@ export default async function OwnerPage({ searchParams }: { searchParams: Promis
       orgName={meta?.name ?? null}
       discordUrl={elementalCommunityLinks().discord}
       welcome={params.welcome === "1"}
+      teams={teams}
     />
   );
 }
