@@ -852,6 +852,11 @@ export const DAILY_DM = {
   gift: "🎁 มีของขวัญรออยู่ที่ต้นไม้ของทีม",
   team: (n: number) => `✍️ เพื่อนร่วมทีมเขียนบันทึกวันนี้แล้ว **${n}** คน`,
   /** 20261130140000: tonight's update round, while it is still bookable. A fact, never a question. DRAFT. */
+  /**
+   * 20261130150000: the team's minutes together in Discord voice the day before (the longest any teammate spent with
+   * someone in voice). Only when at least 1: a fact about time together, never about who was not there. DRAFT.
+   */
+  together: (minutes: number) => `🎧 เมื่อวานทีมคุณคุยงานกันใน Discord **${minutes}** นาที`,
   round: (at: string) => `🔥 คืนนี้ ${at} มีวงเล่าความคืบหน้าที่กองไฟ จองที่นั่งบนเกาะได้ถึง ${at}`,
   /** Why it came and how to stop it (plain text in a DM: commands there cannot run). */
   why: "บอทส่งสรุปเกาะวันละครั้ง ปิดได้ในตั้งค่าบนเกาะ หรือพิมพ์ /settings ในเซิร์ฟเวอร์",
@@ -917,6 +922,8 @@ export function dailyLines(p: Record<string, any>, nowMs: number = Date.now()): 
   if (p.gift === true) lines.push(DAILY_DM.gift);
   const team = count(p.team, 1, 50);
   if (team) lines.push(DAILY_DM.team(team));
+  const together = count(p.together, 1, 1440);
+  if (together) lines.push(DAILY_DM.together(together));
   return lines;
 }
 

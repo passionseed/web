@@ -191,6 +191,8 @@ const WEB_ALLOWLIST = [
   "shift_quest_update_round(text)",
   "shift_quest_update_book(text,date)",
   "shift_quest_update_cancel(text,date)",
+  // 20261130150000_shift_quest_voice_together.
+  "shift_quest_together(text)",
 ];
 
 let failures = 0;

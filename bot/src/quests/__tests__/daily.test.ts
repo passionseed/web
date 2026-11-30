@@ -99,6 +99,13 @@ describe("the daily fact DM (20261130120000)", () => {
     }
   });
 
+  it("states the team's minutes together in voice the day before (20261130150000), only when there were some", () => {
+    expect(dailyLines({ active: 2, together: 40 })).toEqual([DAILY_DM.active(2), DAILY_DM.together(40)]);
+    for (const bad of [0, -5, 2.5, "40", 5000]) expect(dailyLines({ active: 2, together: bad })).toEqual([DAILY_DM.active(2)]);
+    // The one line that may say เมื่อวาน: a positive total, never who was not there.
+    expect(DAILY_DM.together(40)).not.toMatch(/[?？]|ยังไม่ได้|พลาด|หายไป/);
+  });
+
   it("asks nothing and carries no guilt, in any of its lines", () => {
     const words = [
       DAILY_DM.title, DAILY_DM.lanterns(1, 32), DAILY_DM.active(3), DAILY_DM.quiet, DAILY_DM.gift, DAILY_DM.team(2), DAILY_DM.why,

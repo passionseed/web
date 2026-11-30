@@ -210,6 +210,8 @@ const WEB_ALLOWLIST = [
   "shift_quest_update_round(text)",
   "shift_quest_update_book(text,date)",
   "shift_quest_update_cancel(text,date)",
+  // 20261130150000_shift_quest_voice_together.
+  "shift_quest_together(text)",
 ];
 
 /**
@@ -557,6 +559,8 @@ async function main(): Promise<void> {
     ["update_round", "select public.shift_quest_update_round($1::text)", [NOBODY], "not_started"],
     ["update_book", "select public.shift_quest_update_book($1::text, $2::date)", [NOBODY, "2026-12-01"], "not_started"],
     ["update_cancel", "select public.shift_quest_update_cancel($1::text, $2::date)", [NOBODY, "2026-12-01"], "not_started"],
+    // 20261130150000_shift_quest_voice_together: an unknown caller is refused.
+    ["together", "select public.shift_quest_together($1::text)", [NOBODY], "not_started"],
   ];
   check(allowCalls.length === WEB_ALLOWLIST.length, "every allowlisted function is called below");
   for (const [name, sql, args, expected] of allowCalls) {
