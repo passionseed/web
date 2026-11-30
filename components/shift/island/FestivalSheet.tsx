@@ -8,6 +8,7 @@ import type { Festival } from "@/lib/shift-island/festival";
 import type { SeasonGoal, SeasonView } from "@/lib/supabase/shift-quests/types";
 
 import { FESTIVAL, SEASON, thaiShortDate } from "./copy";
+import { DAILY_LANTERNS } from "./daily/copy";
 import styles from "./island.module.css";
 import { IslandSheet } from "./IslandSheet";
 import { PALETTE } from "./sprites";
@@ -37,11 +38,18 @@ interface LegendLine {
  */
 export function FestivalSheet({ open, onClose, season, festival, goal }: FestivalSheetProps) {
   const headingId = useId();
-  const lanterns = goal ?? (festival.lanterns ? { count: festival.lanterns.count, target: festival.lanterns.target } : null);
+  // Lanterns by turnout (daily lines this week) say so; otherwise they follow the island goal as before.
+  const turnout = festival.lanterns?.source === "turnout" ? festival.lanterns : null;
+  const lanterns = turnout ? null : goal ?? (festival.lanterns ? { count: festival.lanterns.count, target: festival.lanterns.target } : null);
+  const lanternText = turnout
+    ? DAILY_LANTERNS.turnout(turnout.count, turnout.target)
+    : lanterns
+      ? FESTIVAL.lanterns(lanterns.count, lanterns.target)
+      : null;
   const lines: LegendLine[] = [
     { key: "table", sprite: "booth_flag", scale: 2, text: `${FESTIVAL.table(festival.tableBar)} ${FESTIVAL.shownOnly}` },
     { key: "stage", sprite: "star_flag", scale: 2, text: `${FESTIVAL.stageRule(festival.stageBar)} ${FESTIVAL.shownOnly}` },
-    ...(lanterns ? [{ key: "lanterns", sprite: "goal_bulb" as const, scale: 4, text: FESTIVAL.lanterns(lanterns.count, lanterns.target) }] : []),
+    ...(lanternText ? [{ key: "lanterns", sprite: "goal_bulb" as const, scale: 4, text: lanternText }] : []),
   ];
   return (
     <IslandSheet

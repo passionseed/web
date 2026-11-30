@@ -4,6 +4,7 @@ import { useId, useState } from "react";
 import type { AdminIslandOverview, AdminIslandProject } from "@/lib/supabase/shift-quests/adminTypes";
 import { AwaySection, type AwayAdmin } from "./away/AwayAdmin";
 import { ADMIN_OVERVIEW } from "./copy";
+import { AdminOpens } from "./daily/AdminOpens";
 import { IslandSheet } from "./IslandSheet";
 import styles from "./island.module.css";
 import world from "./world.module.css";
@@ -51,6 +52,7 @@ export function AdminOverview({
         <p className={styles.hint}>{ADMIN_OVERVIEW.intro}</p>
         {data ? <>
           <p>{ADMIN_OVERVIEW.summary(data.projects.length, data.projects.reduce((n, p) => n + p.waitingReview, 0), data.projects.reduce((n, p) => n + p.openHelp, 0))}</p>
+          {data.opens ? <AdminOpens opens={data.opens} /> : null}
           <label htmlFor={inputId}>{ADMIN_OVERVIEW.search}</label>
           <input id={inputId} className={styles.input} type="search" value={query} onChange={(e) => setQuery(e.target.value)} />
           <div className={admin.projects}>

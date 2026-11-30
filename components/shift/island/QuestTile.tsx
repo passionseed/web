@@ -10,6 +10,7 @@ import type { NoticeKind } from "@/lib/shift-island/notice";
 import { BOARD, tileChip } from "./copy";
 import styles from "./island.module.css";
 import { COMMUNITY_QUESTS, sameRef, type QuestView } from "./model";
+import { useSeenLine } from "./social/MentorSeen";
 import { HELP_FLAG, PALETTE, SILHOUETTE, WEB_SPRITES, iconGrid, iconScale, type IconKey } from "./sprites";
 
 const HALO: ReadonlySet<TileStatus> = new Set(["active", "clarification"]);
@@ -35,6 +36,8 @@ export function QuestCard({
   hint?: string | null;
   onOpen: (ref: BoardRef) => void;
 }) {
+  // 20261130120000: the viewer's own waiting quest says a mentor opened it and how many peers checked it (no names).
+  const seen = useSeenLine(view.instanceId, view.status);
   return (
     <QuestTile
       layout="card"
@@ -47,7 +50,7 @@ export function QuestCard({
       pin={cardPin(view)}
       community={view.ref.kind === "side" && !!view.slug && COMMUNITY_QUESTS.has(view.slug)}
       note={view.status === "locked" && view.lockedBy.length > 0 ? BOARD.unlockWhen(view.lockedBy) : null}
-      hint={hint}
+      hint={hint ?? seen}
       onOpen={() => onOpen(view.ref)}
     />
   );

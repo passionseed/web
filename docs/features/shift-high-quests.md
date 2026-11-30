@@ -1373,6 +1373,41 @@ Tested in `supabase/tests/shift_quests/away.ts`,
 and `components/shift/island/__tests__/away.test.tsx` and
 `IslandApp.test.tsx`.
 
+### Opens, today's line and the lanterns (no schema bump)
+
+`20261130100000_shift_quest_island_daily.sql`, website-only. It does not
+raise the schema version: the website reads every function softly.
+
+- `shift_quest_island_opens` (RLS on, no policies): one row per member per
+  Bangkok day the island page loaded, with `src` (`home`, `reminder`, `link`
+  from `?src=`). `shift_quest_island_open(actor, src)` writes it; the page
+  loader (`getIslandPage`) calls it through `next/server` `after`, so the
+  page never waits on it.
+- A daily line is a journal note with at least 10 characters of learned
+  text (the roots rule). `shift_quest_island_daily(actor)` answers
+  `{line_today, line_days, turnout}`. `shift_quest_day_gift(actor)` gives the
+  team one gift per Bangkok day (source `day:<YYYY-MM-DD>`) through
+  `shift_quest__gift_create`; it never changes a stage.
+- Turnout: student-days with a daily line in the active season's current
+  week (weeks counted back from demo day), target 32. The lanterns follow it
+  (`LANTERNS_FOLLOW` in `lib/shift-island/festival.ts`; `"goal"` switches
+  back).
+- `shift_quest_admin_island_opens(actor, from, to)`: admins only, per day
+  opened and wrote counts, and students with 4+ days. The admin overview
+  shows the last 7 days.
+- `shift_quest__line_days(member uuid) RETURNS integer`: distinct Bangkok
+  days with a daily line, for other island rules to reuse.
+
+Staff (any application role) and erased members never count. The next-step
+card offers today's line while work waits on a mentor with nothing to start
+meanwhile, and when nothing else is left; `/shift/island?do=today` opens it
+directly. Tested in `supabase/tests/shift_quests/island_daily.ts`,
+`lib/shift-island/__tests__/daily.test.ts`,
+`lib/supabase/shift-quests/__tests__/daily.test.ts`,
+`app/shift/island/__tests__/daily-actions.test.ts`,
+`components/shift/island/__tests__/daily-line.test.tsx`, `nextStep.test.ts`
+and `IslandApp.test.tsx`.
+
 ## Admin: reset my own island (testing)
 
 `20261115120000_shift_quest_admin_reset_self.sql` adds

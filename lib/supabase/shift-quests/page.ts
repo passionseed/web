@@ -7,14 +7,17 @@ import type { CanvasLinkState } from "@/lib/shift-island/quest-canvas";
 import { roundsInSession } from "@/lib/shift/voiceWindow";
 
 import { readAwayState } from "./away";
+import { readBuilds, withBuilds } from "./builds";
 import { campfireOf } from "./campfire";
 import { linkedCanvasAvailable } from "./canvas";
 import { characterOf } from "./character";
 import { consentOf } from "./consent";
+import { adminOpensOf, dailyOf, recordIslandOpen } from "./daily";
 import { questApi } from "./db";
 import { deepfireOf } from "./deepfire";
 import { suggestUrlOf } from "./links";
 import { newsOf } from "./news";
+import { socialOf } from "./social";
 import { visitorsOf } from "./visitors";
 import type {
   CampfireNames,
@@ -32,6 +35,7 @@ import { schemaOf } from "@/bot/src/quests/schema";
 import { PEER_SCHEMA } from "@/lib/shift-island/peer";
 import { PHOTO_SCHEMA } from "@/lib/shift-island/photos";
 import type { AdminIslandOverview } from "./adminTypes";
+import type { OpenSource } from "@/lib/shift-island/daily";
 
 /** One row of shift_quest_project_list. */
 interface ProjectListRow {
@@ -166,10 +170,16 @@ async function canvasLinkOf(api: QuestApi, actor: string, userId: string): Promi
  * the away state (schema 23), which falls back to null (no DM strip, no
  * settings line, no return card). Own roots (schema 11) override only the
  * member plot, falling back to its outsider value.
+ *
+ * Loading the page also records today's open (20261130100000, with `src`
+ * from the page's `?src=`), after the response and never failing the page,
+ * and reads the daily line state and the lanterns' turnout, which fall back
+ * to null (the card still offers the line, the lanterns follow the goal).
  */
-export async function getIslandPage(viewer: ReadyViewer): Promise<IslandPageData> {
+export async function getIslandPage(viewer: ReadyViewer, options: { src?: OpenSource | null } = {}): Promise<IslandPageData> {
   const api = questApi();
-  const [islandRaw, mapRaw, suggestUrl, character, consent, news, roots, styles, visitors, deepfire, away] = await Promise.all([
+  recordIslandOpen(api, viewer.actor, options.src ?? null);
+  const [islandRaw, mapRaw, suggestUrl, character, consent, news, roots, styles, visitors, deepfire, away, daily, builds, social] = await Promise.all([
     api.call<IslandView>("shift_quest_island", viewer.actor),
     api.call<IslandMapData>("shift_quest_island_map", viewer.actor),
     suggestUrlOf(api, viewer.actor),
@@ -187,12 +197,23 @@ export async function getIslandPage(viewer: ReadyViewer): Promise<IslandPageData
     soft(deepfireOf(api, viewer.actor)),
     // Schema 23: the come-back DM choice and the return card. Null before it or on any failure: none of it shows.
     soft(readAwayState(api, viewer.actor)),
+    // 20261130100000: today's line and the lanterns' turnout. Null before it or on any failure.
+    soft(dailyOf(api, viewer.actor)),
+    // 20261130110000: pieces built on plots. Null before it or on any failure: no build button, no pieces.
+    soft(readBuilds(api, viewer.actor)),
+    // 20261130120000_shift_quest_social: falls back to null (nothing extra shows).
+    soft(socialOf(api, viewer.actor)),
   ]);
   const island = normalizeIsland(islandRaw);
   // The database checks the application role again. Fail closed if unavailable.
-  const adminOverview = viewer.me.admin === true
-    ? await soft(api.call<AdminIslandOverview>("shift_quest_admin_island", viewer.actor))
-    : null;
+  const [overview, opens] = viewer.me.admin === true
+    ? await Promise.all([
+        soft(api.call<AdminIslandOverview>("shift_quest_admin_island", viewer.actor)),
+        // 20261130100000: who opened the island and wrote a line, the last 7 days (counts only).
+        soft(adminOpensOf(api, viewer.actor)),
+      ])
+    : [null, null];
+  const adminOverview = overview ? { ...overview, opens } : null;
   let visibleMap = mapRaw;
   if (adminOverview && mapRaw?.plots) {
     const bySlot = new Map(adminOverview.projects.map((p) => [p.slot, p]));
@@ -236,14 +257,16 @@ export async function getIslandPage(viewer: ReadyViewer): Promise<IslandPageData
     fire = campfireRead;
   }
 
+  const map = normalizeMap(visibleMap, roots, island.project && visibleMap?.plots?.some((p) => p.mine && !p.plain)
+    ? await readMyRoots(api, viewer.actor, ROOTS_LOG) : null, styles, tree);
+
   return {
     me: viewer.me,
     memberId: viewer.session.member_id ?? null,
     adminOverview,
     unread: Number(viewer.session.unread) || 0,
     island,
-    map: normalizeMap(visibleMap, roots, island.project && visibleMap?.plots?.some((p) => p.mine && !p.plain)
-      ? await readMyRoots(api, viewer.actor, ROOTS_LOG) : null, styles, tree),
+    map: { ...map, plots: withBuilds(map.plots, builds?.island) },
     tree,
     board,
     invites,
@@ -261,6 +284,9 @@ export async function getIslandPage(viewer: ReadyViewer): Promise<IslandPageData
     // The deep fire's sheet says shift-voice records voice time only in a SHIFT cohort week.
     cohortWeek: roundsInSession().size > 0,
     away,
+    daily,
+    builds,
+    social,
   };
 }
 

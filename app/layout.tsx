@@ -176,7 +176,8 @@ export const metadata: Metadata = {
       { url: "/favicon-32x32.webp", sizes: "32x32", type: "image/webp" },
     ],
     apple: [
-      { url: "/apple-touch-icon.webp", sizes: "180x180", type: "image/webp" },
+      // iOS takes PNG touch icons only.
+      { url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
     ],
     other: [
       {

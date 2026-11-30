@@ -1,0 +1,56 @@
+<!doctype html><html><head><meta charset="utf-8">
+<style>
+body{margin:0;font-family:var(--font-sans);color:var(--foreground)}
+h2{font-size:15px;margin:18px 0 8px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.k{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:12px}
+.k b{display:block;font-size:24px}
+.k span{font-size:12px;color:var(--muted-foreground)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{border-bottom:1px solid var(--border);padding:7px 6px;text-align:left;vertical-align:top}
+th{color:var(--muted-foreground);font-weight:600;font-size:12px}
+.bad{color:var(--destructive)}
+.tag{display:inline-block;font-size:11px;padding:1px 6px;border-radius:4px;border:1px solid var(--border);color:var(--muted-foreground)}
+.go{color:var(--warning)}
+.bars{display:flex;align-items:flex-end;gap:4px;height:90px;margin-top:6px}
+.bars div{flex:1;background:var(--chart-1);border-radius:3px 3px 0 0;position:relative}
+.bars div i{position:absolute;top:-16px;left:0;right:0;text-align:center;font-style:normal;font-size:11px}
+.lbl{display:flex;gap:4px;font-size:10px;color:var(--muted-foreground)}
+.lbl span{flex:1;text-align:center}
+.target{border-top:2px dashed var(--warning);position:relative;margin-top:-1px}
+</style>
+</head><body>
+
+<div class="kpis">
+<div class="k"><b>16</b><span>real students RSVP'd (4 of the 19 were staff)</span></div>
+<div class="k"><b class="bad">1</b><span>student active 4+ days. Target: 8</span></div>
+<div class="k"><b class="bad">0</b><span>reminders ever sent. Switched off all season</span></div>
+<div class="k"><b class="bad">4/5</b><span>submissions never reviewed. 0 reviewers set</span></div>
+</div>
+
+<h2>Daily active students, 14–29 Nov (lower bound: in-game actions)</h2>
+<div class="bars">
+<div style="height:3%"><i>0</i></div><div style="height:60%"><i>6</i></div><div style="height:20%"><i>2</i></div><div style="height:10%"><i>1</i></div><div style="height:30%"><i>3</i></div><div style="height:30%"><i>3</i></div><div style="height:3%"><i>0</i></div><div style="height:10%"><i>1</i></div><div style="height:3%"><i>0</i></div><div style="height:10%"><i>1</i></div><div style="height:10%"><i>1</i></div><div style="height:3%"><i>0</i></div><div style="height:30%"><i>3</i></div>
+</div>
+<div class="lbl"><span>14</span><span>15</span><span>16</span><span>17</span><span>18</span><span>19</span><span>20</span><span>21</span><span>22–24</span><span>25</span><span>26</span><span>27–28</span><span>29</span></div>
+
+<h2>Why it died (5 pros agree)</h2>
+<table>
+<tr><th>Cause</th><th>Evidence</th></tr>
+<tr><td>Nothing pulled them back</td><td>Reminder + come-back settings OFF in prod. 0 reminder DMs. Web push never registered on the site.</td></tr>
+<tr><td>Nobody answered</td><td>0 people hold <code>reviewer</code>. Alerts pinged nobody. 4 submissions waiting 11 days.</td></tr>
+<tr><td>Nothing to do today</td><td>Quests take days. Check-in pays nothing. "Waiting for mentor" card has no button.</td></tr>
+<tr><td>Hard to get in</td><td>6 of 16 never joined. Signed-out return replays the story; Discord button buried below the fold.</td></tr>
+<tr><td>Rewards never on</td><td>0 reward rules, 0 shop items, 0 coins in prod. Site now says "Season 1 จบแล้ว".</td></tr>
+</table>
+
+<h2>Plan to 1 Dec</h2>
+<table>
+<tr><th>When</th><th>What</th><th>Type</th></tr>
+<tr><td>Tonight</td><td>Turn reminders on · grant reviewer to 2 mentors · clear the 4 waiting · season end → 6 Dec · hide the "help us improve" survey sheet</td><td><span class="tag go">prod, needs go</span></td></tr>
+<tr><td>30 Nov</td><td>Fix "season over" text · reminder link skips story → Discord button · fold quest page to 1 screen · hide shop/news/festival/deep-fire buttons · "mentor replies within 24h" promise · reviewer ping + daily overdue post · log one visit per student per day</td><td><span class="tag">code S</span></td></tr>
+<tr><td>1 Dec</td><td>Daily one-line "what did you do today" → small gift · lanterns light by active student-days (target 32 = 8×4) · peer-check on main screen + notify submitter · "mentor saw your work"</td><td><span class="tag">code S–M</span></td></tr>
+<tr><td>Not only trees</td><td>Flower bed that grows with days you showed up (never shrinks) · fruit per submitted quest, ripens on approval</td><td><span class="tag">code M</span></td></tr>
+<tr><td>Later</td><td>Web push on the site (new table, iOS needs home-screen install; 1–1.5 days) · decide on the web page</td><td><span class="tag">code M–L</span></td></tr>
+</table>
+</body></html>

@@ -69,6 +69,7 @@ import { bangkokPhase } from "./lighting";
 import { OutlineLayer, ringDirty, ringTickDirty, withRing, type Ring } from "./outline";
 import { livelyActors, partnerSprite } from "./people";
 import { paintSignposts, signposts, wholeUnit, type Signpost } from "./signposts";
+import { mapPieces, paintPieces, sceneBuilds } from "../build-art";
 import type { LightPhase, LiveActor } from "./types";
 
 export interface LiveIslandProps {
@@ -670,6 +671,8 @@ export class LiveIsland {
     this.overlayCanvas = this.sized(this.overlayCanvas, model.scene.width, model.scene.height);
     const overlay = context(this.overlayCanvas);
     overlay.clearRect(0, 0, model.scene.width, model.scene.height);
+    // The pieces built around each shown tree, behind its signpost: baked here, never per frame.
+    paintPieces(overlay as DrawContext<Img>, mapPieces(model.scene.trees, sceneBuilds(model.scene)), atlas.image, atlas.data.rects);
     paintSignposts(overlay as DrawContext<Img>, posts, atlas.image, atlas.data.rects);
     paintMarker(overlay as DrawContext<Img>, model, atlas.image, atlas.data.rects);
     this.layers = {
