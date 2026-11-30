@@ -45,8 +45,8 @@ interface IslandSheetProps {
   children: ReactNode;
 }
 
-/** The island stays in view behind a sheet, dimmed, so closing it feels like going back to the world. */
-const OVERLAY = "bg-black/45";
+/** The island stays in view behind a sheet, dimmed warm (walnut, not black), so closing it feels like going back to the world. */
+const OVERLAY = "bg-[rgba(26,14,8,0.5)]";
 
 /**
  * A bottom sheet on phones (vaul Drawer) and a centred dialog at 1024px and
