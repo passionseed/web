@@ -10,7 +10,6 @@ import { isParentView } from "@/lib/hackathon/elemental/parent-share";
 import { elementalPayQr } from "@/lib/hackathon/elemental/pay-qr";
 import { shareOpen } from "@/lib/hackathon/elemental/share";
 import { parseTeamCode } from "@/lib/hackathon/elemental/team-change";
-import { getHackathonTeamElement } from "@/lib/supabase/elemental-bridge";
 import { getRegistrationByToken, getTeamByCode, paidOnAnotherSignup } from "@/lib/supabase/hackathon-event-registrations";
 
 export const dynamic = "force-dynamic";
@@ -57,13 +56,9 @@ export default async function ElementalPayPage({
         }
       : null;
 
-  // The team's element picker (founder decision 2026-11-30): paid pages on a team only, and only once its column exists.
-  const element = reg.status === "paid" && reg.team ? await getHackathonTeamElement(reg.team.id) : null;
-  const teamElement = element?.available ? { element: element.element } : undefined;
-
   return (
     <div className={trirong.variable}>
-      <PayView token={token} reg={reg} qrSrc={qrSrc} links={links} teamUpUrl={teamUpUrl} discordOutcome={discordOutcome} shareHref={shareHref} joinOffer={joinOffer} forParent={isParentView(forWhom)} paidElsewhere={paidElsewhere} teamElement={teamElement} />
+      <PayView token={token} reg={reg} qrSrc={qrSrc} links={links} teamUpUrl={teamUpUrl} discordOutcome={discordOutcome} shareHref={shareHref} joinOffer={joinOffer} forParent={isParentView(forWhom)} paidElsewhere={paidElsewhere} />
     </div>
   );
 }

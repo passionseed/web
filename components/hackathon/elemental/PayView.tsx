@@ -19,7 +19,6 @@ import { ParentHandoff, TrackParentOpened } from "./ParentHandoff";
 import { PayWithSlip } from "./PayWithSlip";
 import { RememberMyPage } from "./RememberMyPage";
 import { placeFor, ticketNumber } from "./places";
-import { TeamElementPicker } from "./TeamElementPicker";
 import { TeamInvite } from "./TeamInvite";
 import { TeamJoin } from "./TeamJoin";
 import { TeamOffer, type TeamOfferTarget } from "./TeamOffer";
@@ -52,8 +51,6 @@ type Props = {
   forParent?: boolean;
   /** Unpaid, and the same email has paid on another sign-up: this page is a second copy, so the QR waits behind a question. */
   paidElsewhere?: boolean;
-  /** Paid and on a team: the team's element (null: not picked yet). Left out, no picker (e.g. before its migration). */
-  teamElement?: { element: string | null };
   demo?: boolean;
 };
 
@@ -351,7 +348,6 @@ function PaidSection(props: Props) {
         </div>
         {props.shareHref && <ShareCard shareHref={props.shareHref} />}
         <Team {...props} linkAbove={invite === "invite"} />
-        {reg.team && props.teamElement && <TeamElementPicker token={props.token} element={props.teamElement.element} demo={demo} />}
         <BuddySection reg={reg} />
         <p className="text-sm" style={{ color: EL.inkSoft }}>
           มีคำถามทักไลน์ {SHIFT_PAYMENT.lineId} ·{" "}
