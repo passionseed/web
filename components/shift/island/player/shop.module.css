@@ -21,11 +21,16 @@
    * base row.
    */
   --wood-outline: #24160f;
-  --wood-board: #2d211b;
-  --wood-board-hi: #3a2b22;
+  --wood-board: var(--cz-board);
+  --wood-board-hi: #5a3c2a;
+  /* On wood the text is cream again, and the focus ring is lamp gold. */
+  --text-hi: var(--isl-cream);
+  --text: #f6e4b5;
+  --text-dim: #dcc49a;
+  --focus: var(--cz-lamp);
   --wood-frame: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14' shape-rendering='crispEdges'%3E%3Crect x='2' y='0' width='10' height='2' fill='%2324160f'/%3E%3Crect x='0' y='2' width='2' height='2' fill='%2324160f'/%3E%3Crect x='2' y='2' width='10' height='2' fill='%23c89561'/%3E%3Crect x='12' y='2' width='2' height='2' fill='%2324160f'/%3E%3Crect x='0' y='4' width='2' height='2' fill='%2324160f'/%3E%3Crect x='2' y='4' width='10' height='2' fill='%238a6343'/%3E%3Crect x='12' y='4' width='2' height='2' fill='%2324160f'/%3E%3Crect x='0' y='6' width='2' height='2' fill='%2324160f'/%3E%3Crect x='2' y='6' width='4' height='2' fill='%238a6343'/%3E%3Crect x='8' y='6' width='4' height='2' fill='%238a6343'/%3E%3Crect x='12' y='6' width='2' height='2' fill='%2324160f'/%3E%3Crect x='0' y='8' width='2' height='2' fill='%2324160f'/%3E%3Crect x='2' y='8' width='10' height='2' fill='%238a6343'/%3E%3Crect x='12' y='8' width='2' height='2' fill='%2324160f'/%3E%3Crect x='0' y='10' width='2' height='2' fill='%2324160f'/%3E%3Crect x='2' y='10' width='10' height='2' fill='%235a3d2a'/%3E%3Crect x='12' y='10' width='2' height='2' fill='%2324160f'/%3E%3Crect x='2' y='12' width='10' height='2' fill='%2324160f'/%3E%3C/svg%3E");
-  /* A short contact shadow under each board: the sheet is already dark, so no wide drop. */
-  --wood-drop: 0 2px 3px rgba(8, 4, 2, 0.45);
+  /* A hard 2px drop under each board onto the paper. */
+  --wood-drop: 0 2px 0 rgba(26, 14, 8, 0.5);
 }
 
 /* A board in its wood frame: the board fills only inside it, so the cut corners stay open. */
@@ -335,9 +340,7 @@
 /*
  * The crate's one action is the HUD's painted green plank (world.module.css,
  * the next-step card's button): flat bands, the frame's ink outline, a lit
- * top row and a shaded base, the lamp light warming its top row on hover
- * (and on a touch screen, when it comes into view). Colours are literal: the
- * glow's keyframes interpolate plain values.
+ * top row and a shaded base. Colours are literal.
  */
 .crate :global(.ei-button-dawn) {
   background: var(--action);
@@ -347,30 +350,14 @@
     inset 0 -6px 0 0 #284c33;
 }
 
-/*
- * Only the glow (a module's animation names are its own, so the global
- * lift's keyframes are out of reach here), and none under reduced motion.
- */
-@media (prefers-reduced-motion: no-preference) {
-  .crate :global(.ei-button-dawn):hover:not(:disabled) {
-    animation: crateGlow 14000ms var(--ease-tension) forwards;
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) and (hover: none) {
-  .crate :global(.ei-button-dawn.in-view) {
-    animation: crateGlow 14000ms var(--ease-tension) forwards;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .crate :global(.ei-button-dawn),
-  .crate :global(.ei-button-dawn):hover:not(:disabled) {
-    animation: none;
-  }
+/* No glow: the plank only sinks when pressed, like every island button. */
+.crate :global(.ei-button-dawn):hover:not(:disabled),
+.crate :global(.ei-button-dawn.in-view) {
+  animation: none;
 }
 
 .crate :global(.ei-button-dawn):active:not(:disabled) {
+  transform: translateY(2px);
   box-shadow:
     inset 0 0 0 2px #24160f,
     inset 0 4px 0 0 #284c33,
@@ -378,26 +365,10 @@
 }
 
 .crate :global(.ei-button-dawn):focus-visible {
-  outline: 2px solid var(--isl-cream);
+  outline: 2px solid var(--cz-lamp);
   outline-offset: -6px;
 }
 
-@keyframes crateGlow {
-  0% {
-    filter: brightness(1);
-    box-shadow:
-      inset 0 0 0 2px #24160f,
-      inset 0 4px 0 0 #7aa862,
-      inset 0 -6px 0 0 #284c33;
-  }
-  100% {
-    filter: brightness(1.1);
-    box-shadow:
-      inset 0 0 0 2px #24160f,
-      inset 0 4px 0 0 rgba(246, 228, 181, 0.85),
-      inset 0 -6px 0 0 #284c33;
-  }
-}
 
 /* ---------------------------------------------------------------- orders */
 

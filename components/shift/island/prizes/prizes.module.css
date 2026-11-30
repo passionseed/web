@@ -26,14 +26,14 @@
   row-gap: 2px;
   align-items: center;
   padding: 10px 12px;
-  background: rgba(255, 241, 214, 0.05);
-  box-shadow: inset 0 0 0 1px rgba(184, 199, 191, 0.3);
+  background: rgba(74, 47, 26, 0.08);
+  box-shadow: inset 0 0 0 1px var(--cz-paper-edge);
   clip-path: var(--notch);
 }
 
 .row[data-money="true"] {
-  background: rgba(244, 197, 106, 0.07);
-  box-shadow: inset 0 0 0 1px rgba(244, 197, 106, 0.5);
+  background: rgba(244, 197, 106, 0.15);
+  box-shadow: inset 0 0 0 2px #c9a24a;
 }
 
 .emoji {
@@ -44,7 +44,7 @@
   height: 40px;
   font-size: 22px;
   line-height: 1;
-  background: rgba(231, 205, 146, 0.12);
+  background: rgba(169, 121, 80, 0.19);
   clip-path: var(--notch);
 }
 
@@ -60,12 +60,12 @@
   grid-column: 2;
   font-size: 14px;
   line-height: 1.45;
-  color: var(--isl-sand-hi);
+  color: var(--cz-heading);
 }
 
 .row[data-money="true"] .reward {
   font-weight: 600;
-  color: var(--isl-lamp);
+  color: #8a4f0c;
 }
 
 /* The 18+ note: always in view, right under the list it explains. */
@@ -75,7 +75,7 @@
   font-size: 14px;
   line-height: 1.6;
   color: var(--text-hi);
-  background: rgba(231, 205, 146, 0.08);
+  background: rgba(169, 121, 80, 0.13);
   border-left: 3px solid var(--isl-sand);
 }
 
