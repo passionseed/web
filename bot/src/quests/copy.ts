@@ -890,6 +890,35 @@ export const UPDATE_ROUND = {
   dayLine: (day: string) => `🌱 วงเล่าความคืบหน้า · ${day}`,
 };
 
+/**
+ * P'Seed's encounter (20261130160000_shift_quest_encounter): free, earned by 30 minutes together in voice (at most 2 a
+ * Bangkok day), it gives the team one tree look. A fact and an invitation only: never a loss, a streak, a countdown or
+ * "don't miss out". DRAFT: every line waits for the three-model Thai review (root AGENTS.md).
+ */
+export const ENCOUNTER = {
+  arrivalTitle: "🎁 P'Seed เจออะไรบางอย่างระหว่างที่พวกคุณทำงาน",
+  /** Under the mentions of exactly the students who earned one. */
+  arrival: (minutes: number) => `อยู่ในห้องเสียงด้วยกันครบ ${minutes} นาที P'Seed เลยหยิบกล่องมาให้ กดเปิดได้เลย`,
+  open: "🎁 เปิดกล่อง",
+  /** Always on the card: the fixed odds, and that it is free. */
+  odds: (o: { common: number; rare: number; very_rare: number }) =>
+    `โอกาส: ธรรมดา ${o.common}% · หายาก ${o.rare}% · หายากมาก ${o.very_rare}% · ฟรี ไม่มีอะไรต้องซื้อ`,
+  /** Who the button is for. */
+  onlyYou: "ปุ่มนี้เปิดกล่องของคนที่ถูกแท็กเท่านั้น",
+  rarity: { common: "ธรรมดา", rare: "หายาก", very_rare: "หายากมาก" } as const,
+  openedTitle: (rarity: string) => `✨ ${rarity}!`,
+  opened: (look: string) => `ได้ **${look}** ให้ทีมคุณ`,
+  wear: "เปิดเกาะเพื่อใส่ให้ต้นไม้ของทีม",
+  more: (n: number) => `ยังมีกล่องรออีก ${n} กล่อง กดเปิดได้อีก`,
+  notYours: "ยังไม่ถึงตาคุณ อยู่ในห้องด้วยกันอีกสักพัก แล้ว P'Seed จะมาหา",
+  staff: "กล่องของ P'Seed มีไว้ให้นักเรียน",
+  noPlot: "กล่องรอคุณอยู่ เข้าทีมหรือจองแปลงบนเกาะก่อน แล้วกลับมาเปิดได้เลย",
+  kept: "ทีมคุณมีของทุกแบบที่ P'Seed มีแล้ว P'Seed เก็บกล่องไว้ให้ครั้งหน้า",
+  /** The reveal picture's alt text. */
+  revealAlt: (look: string) => `P'Seed เปิดกล่อง ได้ ${look}`,
+  arrivalAlt: "P'Seed ถือกล่องมาวางให้",
+};
+
 /** A whole number in [min, max], else null. */
 function count(value: unknown, min: number, max: number): number | null {
   const n = Number(value);

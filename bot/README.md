@@ -150,6 +150,7 @@ env, Discord setup, smoke test, rollback) is
 | `SHIFT_ISLAND_URL` | shift-quests | Optional. Full URL of the island page, used as is, e.g. `https://www.passionseed.org/shift/island`. Falls back to `NEXT_PUBLIC_SITE_URL` + `/shift/island`. With neither set, the "🌐 เปิดเกาะบนเว็บ" button is left off. https only; http just for `localhost` and `127.0.0.1`, and only with `SHIFT_ISLAND_URL_ALLOW_HTTP=1` (Discord may refuse an http link button and fail the whole card, so to try the link locally prefer an https tunnel URL); a value that is set but refused also leaves the button off |
 | `SHIFT_ROUND_CHIME` | shift-quests | Optional. `off` mutes the campfire chime. Otherwise, as each focus and rest round starts with someone at the fire, the bot joins the coworking voice channel for a few seconds, plays `bot/assets/sounds/{focus,rest}.ogg` and leaves. Needs Connect and Speak there |
 | `SHIFT_REST_MUSIC` | shift-quests | Optional. `off` mutes only the rest music (it fades in a minute before each rest and plays through it); the chimes stay |
+| `SHIFT_ENCOUNTERS` | shift-quests | Optional. `off` switches P'Seed's encounter off (no grant, no post); the island still shows chests already earned. Otherwise, every 2 minutes the bot asks `shift_quest_encounter_grant()` and posts each new encounter in the text chat of the student's voice channel (then the campfire room's chat, then the news channel), mentioning only those students. Needs View Channel, Send Messages and Attach Files in the voice channels' chat |
 | `SHIFT_ISLAND_URL_ALLOW_HTTP` | shift-quests | Optional. `1` lets the island link use `http://localhost` or `http://127.0.0.1` for local tries. Never set it in production |
 | `NEXT_PUBLIC_SITE_URL` | shift-quests | Optional. The site's address, e.g. `https://www.passionseed.org`; only read when `SHIFT_ISLAND_URL` is unset |
 | `NEXT_PUBLIC_SUPABASE_URL` | projectseed | |
@@ -275,6 +276,7 @@ The short version for whoever runs the bot:
   rules and bot flows. CI runs it on Postgres 15, the production major, in the
   `shift-quests-db` job, with the bot typecheck and `pnpm bot:smoke`.
   `pnpm test bot/src` runs the unit tests.
+- P'Seed's encounter (`20261130160000_shift_quest_encounter`, `bot/src/quests/encounter.ts`): 30 minutes together in voice earns one encounter, at most 2 a Bangkok day; the เปิดกล่อง button (`handlers/encounter.ts`) opens the presser's own, rolled in the database, and answers privately with the reveal GIF. Preview the GIFs with `pnpm encounter:render` (to `/tmp/island-gacha`).
 - Preview: `pnpm island:render` draws the island with the bot's renderer, no
   Discord and no database, to `/tmp/shift-island-preview.png` and prints the
   path. `--fixture full|empty|overflow`, a saved `shift_quest_island_map`
