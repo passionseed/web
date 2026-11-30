@@ -157,7 +157,7 @@ export function linkGroup(raw: string | null): string {
   return k;
 }
 
-const NO_ANSWER = "Not asked yet";
+export const NO_ANSWER = "Not asked yet";
 
 export function heardGroup(raw: string | null): string {
   if (!raw) return NO_ANSWER;
@@ -179,15 +179,15 @@ export function schoolKey(raw: string): string {
 }
 
 export const AGE_GROUPS = ["14 or under", "15", "16", "17", "18", "19 or over"] as const;
-function ageGroup(age: number): (typeof AGE_GROUPS)[number] {
+export function ageGroup(age: number): (typeof AGE_GROUPS)[number] {
   if (age <= 14) return "14 or under";
   if (age >= 19) return "19 or over";
   return String(age) as (typeof AGE_GROUPS)[number];
 }
 
 const GRADE_LABEL: Record<string, string> = { m1: "M.1", m2: "M.2", m3: "M.3", m4: "M.4", m5: "M.5", m6: "M.6" };
-const GRADE_ORDER = ["M.1", "M.2", "M.3", "M.4", "M.5", "M.6", "Other", NO_ANSWER];
-function gradeGroup(raw: string | null): string {
+export const GRADE_ORDER = ["M.1", "M.2", "M.3", "M.4", "M.5", "M.6", "Other", NO_ANSWER];
+export function gradeGroup(raw: string | null): string {
   if (!raw) return NO_ANSWER;
   return GRADE_LABEL[raw.toLowerCase()] ?? "Other";
 }
@@ -462,6 +462,164 @@ export function keyFindings(a: ParticipantAnalysis, target: number): string[] {
   if (a.busiest) out.push(`Most sign-ups come ${a.busiest.weekday} ${a.busiest.block} Bangkok time (${a.busiest.n}). Time posts and reminders just before it.`);
   if (a.clusterSchools > 0) {
     out.push(`${a.clusterSchools} schools sent 3 or more people, and ${a.singlePersonSchools} sent one. Schools with a group are the ones to ask for a teacher contact.`);
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// Filters (the dashboard's filter row and click-to-filter on every chart)
+
+export type RangeKey = "all" | "7d" | "3d" | "1d";
+export type StatusKey = "all" | "paid" | "unpaid";
+
+export type ParticipantFilters = {
+  /** Sign-ups made in the last N Bangkok days, today included. */
+  range: RangeKey;
+  status: StatusKey;
+  links: string[];
+  heard: string[];
+  grades: string[];
+  ages: string[];
+  /** schoolKey() of one school. */
+  school: string | null;
+  /** One Bangkok date (YYYY-MM-DD). */
+  day: string | null;
+  /** One weekday × 3-hour block of the heatmap. */
+  slot: { weekday: number; block: number } | null;
+};
+
+export const NO_FILTERS: ParticipantFilters = {
+  range: "all",
+  status: "all",
+  links: [],
+  heard: [],
+  grades: [],
+  ages: [],
+  school: null,
+  day: null,
+  slot: null,
+};
+
+const RANGE_DAYS: Record<RangeKey, number | null> = { all: null, "7d": 7, "3d": 3, "1d": 1 };
+
+export function bangkokDay(iso: string): string {
+  return bangkok(iso).toISOString().slice(0, 10);
+}
+
+export function isFiltered(f: ParticipantFilters): boolean {
+  return (
+    f.range !== "all" ||
+    f.status !== "all" ||
+    f.links.length > 0 ||
+    f.heard.length > 0 ||
+    f.grades.length > 0 ||
+    f.ages.length > 0 ||
+    f.school !== null ||
+    f.day !== null ||
+    f.slot !== null
+  );
+}
+
+/**
+ * The rows that match every filter. Grade, age and school are about people,
+ * so a sign-up keeps only its matching members and is dropped when none
+ * match; the rest are about the sign-up as a whole.
+ */
+export function filterRows(rows: readonly ParticipantRow[], f: ParticipantFilters, now: Date): ParticipantRow[] {
+  const days = RANGE_DAYS[f.range];
+  const today = bangkokDay(now.toISOString());
+  const from = days ? new Date(Date.parse(`${today}T00:00:00Z`) - (days - 1) * DAY).toISOString().slice(0, 10) : null;
+  const memberFilter = f.grades.length > 0 || f.ages.length > 0 || f.school !== null;
+
+  const out: ParticipantRow[] = [];
+  for (const r of rows) {
+    if (r.status === "cancelled") continue;
+    if (f.status === "paid" && r.status !== "paid") continue;
+    if (f.status === "unpaid" && r.status === "paid") continue;
+    const d = bangkokDay(r.createdAt);
+    if (from && d < from) continue;
+    if (f.day && d !== f.day) continue;
+    if (f.links.length && !f.links.includes(linkGroup(r.source))) continue;
+    if (f.heard.length && !f.heard.includes(heardGroup(r.heardFrom))) continue;
+    if (f.slot) {
+      const b = bangkok(r.createdAt);
+      if ((b.getUTCDay() + 6) % 7 !== f.slot.weekday || Math.floor(b.getUTCHours() / 3) !== f.slot.block) continue;
+    }
+    if (!memberFilter) {
+      out.push(r);
+      continue;
+    }
+    const members = r.members.filter(
+      (m) =>
+        (!f.grades.length || f.grades.includes(gradeGroup(m.grade))) &&
+        (!f.ages.length || f.ages.includes(ageGroup(m.age))) &&
+        (f.school === null || schoolKey(m.school) === f.school),
+    );
+    if (members.length) out.push({ ...r, members });
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// Colour by: people per day split by one dimension
+
+export type ColorBy = "status" | "link" | "heard" | "grade";
+
+/** The group a person falls in for a colour-by dimension. */
+export function groupOf(by: ColorBy, r: ParticipantRow, m: ParticipantMember): string {
+  if (by === "status") return r.status === "paid" ? "Paid" : "Not paid yet";
+  if (by === "link") return linkGroup(r.source);
+  if (by === "heard") return heardGroup(r.heardFrom);
+  return gradeGroup(m.grade);
+}
+
+export type DayStack = { date: string; total: number; parts: Record<string, number> };
+
+/** People per Bangkok day, split into groups, with empty days filled in. */
+export function dailyBy(
+  rows: readonly ParticipantRow[],
+  by: ColorBy,
+  span: { from: string; to: string },
+): DayStack[] {
+  const byDay = new Map<string, DayStack>();
+  for (let t = Date.parse(`${span.from}T00:00:00Z`); t <= Date.parse(`${span.to}T00:00:00Z`); t += DAY) {
+    const date = new Date(t).toISOString().slice(0, 10);
+    byDay.set(date, { date, total: 0, parts: {} });
+  }
+  for (const r of rows) {
+    if (r.status === "cancelled") continue;
+    const day = byDay.get(bangkokDay(r.createdAt));
+    if (!day) continue;
+    for (const m of r.members) {
+      const g = groupOf(by, r, m);
+      day.parts[g] = (day.parts[g] ?? 0) + 1;
+      day.total += 1;
+    }
+  }
+  return [...byDay.values()];
+}
+
+export type CrossCell = { total: number; paid: number; parts: Record<string, number> };
+
+/** People per row key (age group, grade, school…), split by the colour-by dimension. */
+export function crossTab(
+  rows: readonly ParticipantRow[],
+  keyOf: (r: ParticipantRow, m: ParticipantMember) => string | null,
+  by: ColorBy,
+): Map<string, CrossCell> {
+  const out = new Map<string, CrossCell>();
+  for (const r of rows) {
+    if (r.status === "cancelled") continue;
+    for (const m of r.members) {
+      const k = keyOf(r, m);
+      if (!k) continue;
+      const cell = out.get(k) ?? { total: 0, paid: 0, parts: {} };
+      const g = groupOf(by, r, m);
+      cell.parts[g] = (cell.parts[g] ?? 0) + 1;
+      cell.total += 1;
+      if (r.status === "paid") cell.paid += 1;
+      out.set(k, cell);
+    }
   }
   return out;
 }

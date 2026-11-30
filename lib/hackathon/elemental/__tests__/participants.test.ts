@@ -1,5 +1,9 @@
 import {
   analyzeParticipants,
+  dailyBy,
+  filterRows,
+  isFiltered,
+  NO_FILTERS,
   heardGroup,
   keyFindings,
   linkGroup,
@@ -178,5 +182,59 @@ describe("keyFindings", () => {
   it("says the target is passed when the pace beats it", () => {
     const f = keyFindings(run([row()]), 1);
     expect(f[0]).toMatch(/we pass 1 paid/);
+  });
+});
+
+describe("filterRows", () => {
+  const rows = [
+    row({ source: "team", createdAt: "2026-11-29T05:00:00Z" }),
+    row({ source: "poster-8", status: "pending", paidAt: null, createdAt: "2026-11-20T05:00:00Z" }),
+    row({
+      source: null,
+      heardFrom: "camp_hub",
+      members: [
+        { age: 15, grade: "m4", school: "A" },
+        { age: 17, grade: "m6", school: "B" },
+      ],
+    }),
+    row({ status: "cancelled" }),
+  ];
+
+  it("with no filters keeps every live sign-up", () => {
+    expect(filterRows(rows, NO_FILTERS, NOW)).toHaveLength(3);
+    expect(isFiltered(NO_FILTERS)).toBe(false);
+  });
+
+  it("filters by status, link group and date range", () => {
+    expect(filterRows(rows, { ...NO_FILTERS, status: "unpaid" }, NOW)).toHaveLength(1);
+    expect(filterRows(rows, { ...NO_FILTERS, links: ["Poster"] }, NOW)).toHaveLength(1);
+    expect(filterRows(rows, { ...NO_FILTERS, range: "7d" }, NOW)).toHaveLength(2);
+    expect(filterRows(rows, { ...NO_FILTERS, day: "2026-11-20" }, NOW)).toHaveLength(1);
+  });
+
+  it("keeps only the matching people for grade, age and school filters", () => {
+    const out = filterRows(rows, { ...NO_FILTERS, grades: ["M.6"] }, NOW);
+    expect(out).toHaveLength(1);
+    expect(out[0].members).toEqual([{ age: 17, grade: "m6", school: "B" }]);
+    expect(filterRows(rows, { ...NO_FILTERS, school: schoolKey("โรงเรียนสตรีวิทยา") }, NOW)).toHaveLength(2);
+  });
+
+  it("filters to one heatmap cell", () => {
+    // 2026-11-29T05:00Z is Sun 12:00 Bangkok: weekday 6, block 4.
+    expect(filterRows(rows, { ...NO_FILTERS, slot: { weekday: 6, block: 4 } }, NOW)).toHaveLength(2);
+  });
+});
+
+describe("dailyBy", () => {
+  it("splits people per day by the chosen dimension and fills empty days", () => {
+    const d = dailyBy(
+      [row({ source: "team" }), row({ source: "poster", status: "pending", paidAt: null })],
+      "link",
+      { from: "2026-11-28", to: "2026-11-29" },
+    );
+    expect(d).toEqual([
+      { date: "2026-11-28", total: 0, parts: {} },
+      { date: "2026-11-29", total: 2, parts: { "Team invite link": 1, Poster: 1 } },
+    ]);
   });
 });
