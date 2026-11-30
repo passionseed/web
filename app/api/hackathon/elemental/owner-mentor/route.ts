@@ -5,8 +5,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { checkRateLimit } from "@/lib/expert-interview/rate-limiter";
 import { ownerAdminUrl } from "@/lib/hackathon/elemental/owner-admin-link";
 import { loadOwnerConfirm } from "@/lib/hackathon/elemental/owner-confirm-store";
-import { checkMentorCells, ownerMentorTimesMessage } from "@/lib/hackathon/elemental/owner-mentor";
-import { ensureOwnerMentor, saveOwnerMentorCells } from "@/lib/hackathon/elemental/owner-mentor-store";
+import { checkMentorCells, ownerMentorEmailInUseMessage, ownerMentorTimesMessage } from "@/lib/hackathon/elemental/owner-mentor";
+import { MentorEmailInUseError, ensureOwnerMentor, saveOwnerMentorCells } from "@/lib/hackathon/elemental/owner-mentor-store";
 import { pingOwnerChannel } from "@/lib/hackathon/elemental/owner-ping";
 import { loadOwnerOrgMeta } from "@/lib/hackathon/elemental/owner-register-store";
 import { OWNER_SESSION_COOKIE, readOwnerToken } from "@/lib/hackathon/elemental/owner-session";
@@ -48,7 +48,9 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "ใส่อีเมลในข้อ สิ่งที่คุณเลือก ก่อน" }, { status: 400 });
     }
     const meta = await loadOwnerOrgMeta(owner.org);
-    const profile = await ensureOwnerMentor(owner.org, record, { selfRegistered: meta !== null });
+    // The email here is whatever the confirmation form saved, not proven, so
+    // it never takes over an existing mentor profile (see ensureOwnerMentor).
+    const profile = await ensureOwnerMentor(owner.org, record, { selfRegistered: meta !== null, emailVerified: false });
     await saveOwnerMentorCells(profile.id, check.cells);
 
     await pingOwnerChannel(
@@ -62,6 +64,13 @@ export async function POST(request: NextRequest) {
     );
     return NextResponse.json({ cells: check.cells, approved: profile.is_approved });
   } catch (error) {
+    if (error instanceof MentorEmailInUseError) {
+      await pingOwnerChannel(ownerMentorEmailInUseMessage({ org: owner.org, element: owner.element, adminUrl: ownerAdminUrl() }));
+      return NextResponse.json(
+        { error: "อีเมลนี้มีโปรไฟล์ Mentor อยู่แล้ว ทีมงานจะตรวจแล้วเชื่อมให้ หรือทักทีมงาน" },
+        { status: 409 }
+      );
+    }
     return safeServerError("บันทึกเวลาไม่สำเร็จ ลองอีกครั้ง", error);
   }
 }

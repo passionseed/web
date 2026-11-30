@@ -48,16 +48,33 @@ function mentorBio(element: OwnerElement | null): string {
 }
 
 /**
+ * The email on an owner's confirmation already belongs to a mentor profile,
+ * and nothing proved the owner holds that email. The team links it by hand.
+ */
+export class MentorEmailInUseError extends Error {
+  constructor() {
+    super("This email already has a mentor profile and isn't verified for this org");
+    this.name = "MentorEmailInUseError";
+  }
+}
+
+/**
  * The org's mentor profile, made the first time it's needed (first saved
- * mentor times, or registration as a mentor). An existing mentor profile with
- * the owner's email (a 1st-edition mentor) is reused, approval and all.
- * A new one is approved straight away for an org the team invited (signed
- * owner-kit link) and waits for an admin for a self-registered org.
+ * mentor times, or registration as a mentor). A new one is approved straight
+ * away for an org the team invited (signed owner-kit link) and waits for an
+ * admin for a self-registered org.
+ *
+ * An existing mentor profile with the owner's email (a 1st-edition mentor) is
+ * reused, approval and all, only when `emailVerified`: the owner opened a
+ * link we sent to that email (registration). The confirmation form saves
+ * whatever email is typed, so reusing on it alone would let anyone with an
+ * owner page take over another mentor's hours and see their bookings. Then
+ * it throws MentorEmailInUseError instead.
  */
 export async function ensureOwnerMentor(
   org: string,
   record: OwnerConfirmRecord,
-  { selfRegistered }: { selfRegistered: boolean }
+  { selfRegistered, emailVerified }: { selfRegistered: boolean; emailVerified: boolean }
 ): Promise<MentorProfile> {
   const linked = await loadOwnerMentorId(org);
   if (linked) {
@@ -67,6 +84,7 @@ export async function ensureOwnerMentor(
   if (!record.email) throw new Error("The confirmation has no email");
 
   const byEmail = await findMentorByEmail(record.email);
+  if (byEmail && !emailVerified) throw new MentorEmailInUseError();
   const profile =
     (byEmail ? await findMentorById(byEmail.id) : null) ??
     (await createOwnerMentorProfile({
