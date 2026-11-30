@@ -142,6 +142,12 @@ def deploy(slot, sha):
     print(f"Ready: {site_url} ({sha})", flush=True)
 
 
+def publish_routes():
+    # Routing and DNS problems are logged by the gateway script and must not
+    # stop the next build.
+    subprocess.run([sys.executable, "cloudflare-gateway.py"], cwd=STATE, check=False)
+
+
 def sync():
     if not SOURCE.exists():
         git("init", "--bare", "-q")
@@ -161,6 +167,7 @@ def sync():
             docker_remove("container", previous["name"])
             docker_remove("image", previous["image"])
             file.unlink()
+    publish_routes()
 
     for slot, sha in previews.items():
         try:
@@ -168,6 +175,7 @@ def sync():
             git("fetch", "--quiet", "--no-tags", "origin", f"refs/pull/{number}/head")
             if git("rev-parse", "FETCH_HEAD", capture=True) == sha:
                 deploy(slot, sha)
+                publish_routes()
         except (subprocess.SubprocessError, RuntimeError) as error:
             print(f"{slot}: {error}", file=sys.stderr, flush=True)
 
