@@ -28,7 +28,7 @@ jest.mock("@/lib/projectseed/discord", () => ({
 jest.mock("@/utils/supabase/admin", () => ({
   createAdminClient: () => {
     const chain: Record<string, unknown> = {};
-    for (const m of ["from", "select", "update", "eq", "or"]) chain[m] = () => chain;
+    for (const m of ["from", "select", "update", "eq", "is", "or"]) chain[m] = () => chain;
     chain.maybeSingle = async () => ({ data: loaded ?? { id: REG_ID }, error: null });
     // The last update(...).eq(...) is awaited directly.
     chain.then = (resolve: (v: unknown) => void) => resolve({ error: null });

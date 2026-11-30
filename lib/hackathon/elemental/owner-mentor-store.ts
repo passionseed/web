@@ -10,10 +10,12 @@ import {
   setMentorAcceptingBookings,
 } from "@/lib/hackathon/mentor-db";
 import { ownerMentorMarkKey } from "@/lib/hackathon/mentor-slots-server";
+import { loadBookingTeams } from "@/lib/supabase/elemental-mentor-door";
 import type { MentorProfile } from "@/types/mentor";
 
 import type { OwnerConfirmRecord } from "./owner-confirm";
 import type { OwnerElement } from "./owner-link";
+import { bookingTeamLabel } from "./mentor-door";
 import { MENTOR_DATES, availabilityToCells, cellsToAvailability, type MentorCell } from "./owner-mentor";
 
 /**
@@ -143,21 +145,26 @@ export async function loadOwnerMentorView(org: string): Promise<OwnerMentorView>
       getMentorBookings(mentorId, "all"),
     ]);
     if (!profile) return empty;
+    const open = bookings.filter((b) => b.status === "pending" || b.status === "confirmed");
+    // Elemental teams book as a team (mentor_bookings.elemental_team_id): the owner sees the island team.
+    const islandTeams = await loadBookingTeams(open.map((b) => b.id)).catch(() => new Map());
     return {
       mentorId,
       approved: profile.is_approved,
       cells: availabilityToCells(availability),
-      bookings: bookings
-        .filter((b) => b.status === "pending" || b.status === "confirmed")
+      bookings: open
         .sort((a, b) => a.slot_datetime.localeCompare(b.slot_datetime))
-        .map((b) => ({
-          id: b.id,
-          slot: b.slot_datetime,
-          status: b.status as "pending" | "confirmed",
-          team: b.group_name ?? null,
-          notes: b.notes,
-          room: b.discord_room,
-        })),
+        .map((b) => {
+          const island = islandTeams.get(b.id);
+          return {
+            id: b.id,
+            slot: b.slot_datetime,
+            status: b.status as "pending" | "confirmed",
+            team: island ? bookingTeamLabel(island) : (b.group_name ?? null),
+            notes: b.notes,
+            room: b.discord_room,
+          };
+        }),
     };
   } catch (error) {
     console.error("[elemental owner] couldn't load mentor state", { org, error: error instanceof Error ? error.message : error });

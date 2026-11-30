@@ -18,7 +18,8 @@
  * What applyAll() puts in the `elemental` database, in order:
  *   1. Stubs of Supabase's own schemas (the whiteboard check's, plus storage.buckets,
  *      auth.identities, the extensions schema with pgcrypto, and Supabase's default
- *      grants in public, so a missing REVOKE shows up here as it would in production).
+ *      grants in public, so a missing REVOKE shows up here as it would in production),
+ *      and the first edition's mentor booking tables as production has them.
  *   2. Every *whiteboard* migration, as scripts/whiteboard-sql-check.ts applies them.
  *   3. 20261120100519_hackathon_event_registrations.sql, then main's teams
  *      (20261123130000_hackathon_event_teams.sql), which the identity bridge reads.
@@ -135,6 +136,57 @@ CREATE TABLE IF NOT EXISTS auth.identities (
   updated_at TIMESTAMPTZ DEFAULT now(),
   UNIQUE (provider_id, provider)
 );
+-- The first edition's mentor booking tables, as production has them (the repo's
+-- 2026-04 migrations plus columns added there since), for the mentor door
+-- (20261201101000_elemental_mentor_door.sql).
+DO $$ BEGIN
+  CREATE TYPE public.mentor_session_type AS ENUM ('healthcare', 'group');
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+DO $$ BEGIN
+  CREATE TYPE public.mentor_booking_status AS ENUM ('pending', 'confirmed', 'cancelled');
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+CREATE TABLE IF NOT EXISTS public.mentor_profiles (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL UNIQUE,
+  full_name TEXT NOT NULL,
+  email TEXT NOT NULL UNIQUE,
+  password_hash TEXT NOT NULL DEFAULT '',
+  profession TEXT NOT NULL DEFAULT '',
+  institution TEXT NOT NULL DEFAULT '',
+  bio TEXT NOT NULL DEFAULT '',
+  photo_url TEXT,
+  line_user_id TEXT,
+  session_type public.mentor_session_type NOT NULL DEFAULT 'healthcare',
+  is_approved BOOLEAN NOT NULL DEFAULT FALSE,
+  is_accepting_bookings BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS public.mentor_availability (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  mentor_id UUID NOT NULL REFERENCES public.mentor_profiles (id) ON DELETE CASCADE,
+  day_of_week INT NOT NULL CHECK (day_of_week BETWEEN 0 AND 6),
+  hour INT NOT NULL CHECK (hour BETWEEN 0 AND 23),
+  minute INT NOT NULL DEFAULT 0 CHECK (minute = 0 OR minute = 30),
+  CONSTRAINT mentor_availability_unique_slot UNIQUE (mentor_id, day_of_week, hour, minute)
+);
+CREATE TABLE IF NOT EXISTS public.mentor_bookings (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  mentor_id UUID NOT NULL REFERENCES public.mentor_profiles (id) ON DELETE CASCADE,
+  student_id UUID,
+  slot_datetime TIMESTAMPTZ NOT NULL,
+  duration_minutes INT NOT NULL DEFAULT 30,
+  status public.mentor_booking_status NOT NULL DEFAULT 'pending',
+  notes TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  discord_room INT,
+  cancellation_reason TEXT,
+  -- Production: REFERENCES public.hackathon_teams (the first edition's teams).
+  team_id UUID
+);
+ALTER TABLE public.mentor_profiles ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.mentor_availability ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.mentor_bookings ENABLE ROW LEVEL SECURITY;
 CREATE SCHEMA IF NOT EXISTS test_harness;
 CREATE TABLE IF NOT EXISTS test_harness.applied (
   seq SERIAL PRIMARY KEY,

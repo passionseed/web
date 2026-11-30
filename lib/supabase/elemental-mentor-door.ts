@@ -1,0 +1,106 @@
+import { parseMentorDoor, type MentorDoor } from "@/lib/elemental/core/mentor";
+import { createAdminClient } from "@/utils/supabase/admin";
+
+/**
+ * The web side of the Elemental mentor door
+ * (supabase/migrations/20261201101000_elemental_mentor_door.sql). Server
+ * only: every function here is service_role only, and each takes the
+ * signed-in account's id, never a team id from the browser, so a student can
+ * only see and book for their own team.
+ */
+
+/** Who is asking: ok, or why there's no door (no sign-up on this account, not paid, no island team yet). */
+export type MentorDoorState = "ok" | "no_signup" | "not_paid" | "no_team";
+
+export type MentorDoorResult = { state: Exclude<MentorDoorState, "ok"> } | { state: "ok"; door: MentorDoor };
+
+const STATES: readonly string[] = ["no_signup", "not_paid", "no_team"];
+
+/** The door for a signed-in account. Throws on a database error, including before the migration is applied. */
+export async function loadMentorDoor(userId: string): Promise<MentorDoorResult> {
+  const { data, error } = await createAdminClient().rpc("elemental_web_mentor_door", { p_user_id: userId });
+  if (error) throw new Error(`elemental_web_mentor_door: ${error.code ?? "error"}`);
+  const raw = (data ?? {}) as { state?: unknown };
+  if (raw.state !== "ok") {
+    return { state: (STATES.includes(String(raw.state)) ? raw.state : "no_team") as Exclude<MentorDoorState, "ok"> };
+  }
+  const door = parseMentorDoor(raw);
+  return door ? { state: "ok", door } : { state: "no_team" };
+}
+
+export type BookedTalk = { bookingId: string; mentorId: string; mentorName: string; slot: string; already: boolean };
+
+/** A refusal the SQL raised on purpose ('el:<code>'), or a database failure. */
+export class MentorBookError extends Error {
+  constructor(public readonly code: string) {
+    super(`mentor book: ${code}`);
+    this.name = "MentorBookError";
+  }
+}
+
+const RAISED = /^el:([a-z_]+)$/;
+
+/** Books a slot for the account's team. Throws MentorBookError with the SQL's code, or "failed". */
+export async function bookMentorTalk(userId: string, mentorId: string, slot: string): Promise<BookedTalk> {
+  const { data, error } = await createAdminClient().rpc("elemental_web_mentor_book", {
+    p_user_id: userId,
+    p_mentor_id: mentorId,
+    p_slot: slot,
+  });
+  if (error) {
+    const code = RAISED.exec(error.message ?? "")?.[1];
+    if (!code) console.error(`[mentor door] book failed: ${error.code ?? "error"}`);
+    throw new MentorBookError(code ?? "failed");
+  }
+  const row = (data ?? {}) as Record<string, unknown>;
+  if (typeof row.booking_id !== "string") throw new MentorBookError("failed");
+  return {
+    bookingId: row.booking_id,
+    mentorId: String(row.mentor_id ?? mentorId),
+    mentorName: String(row.mentor_name ?? ""),
+    slot: typeof row.slot === "string" ? new Date(row.slot).toISOString() : slot,
+    already: row.already === true,
+  };
+}
+
+/**
+ * Puts a mentor profile on the edition's mentor list with their problem's
+ * element (NULL for a mentor with no problem). Called when an owner saves
+ * mentor times, so the list follows the owner page. Best effort: logs and
+ * returns false (for example before the migration is applied).
+ */
+export async function listElementalMentor(mentorId: string, element: string | null, edition = "elemental-2026"): Promise<boolean> {
+  try {
+    const { error } = await createAdminClient()
+      .from("elemental_mentors")
+      .upsert({ edition, mentor_id: mentorId, element, updated_at: new Date().toISOString() }, { onConflict: "edition,mentor_id" });
+    if (error) throw new Error(error.code ?? "error");
+    return true;
+  } catch (error) {
+    console.error(`[mentor door] mentor list not updated: ${error instanceof Error ? error.message : "error"}`);
+    return false;
+  }
+}
+
+/** The island team behind an Elemental booking, as the mentor sees it: plot, element and project name. No people. */
+export type BookingTeam = { slot: number | null; element: string | null; projectName: string };
+
+/** Island teams by booking id, for the owner page's list. Empty on any error. */
+export async function loadBookingTeams(bookingIds: string[]): Promise<Map<string, BookingTeam>> {
+  const out = new Map<string, BookingTeam>();
+  if (bookingIds.length === 0) return out;
+  const { data, error } = await createAdminClient()
+    .from("mentor_bookings")
+    .select("id, elemental_teams(slot, element, project_name)")
+    .in("id", bookingIds)
+    .not("elemental_team_id", "is", null);
+  if (error) {
+    // Before the migration there is no elemental_team_id: nothing to add.
+    return out;
+  }
+  for (const row of (data ?? []) as unknown as { id: string; elemental_teams: { slot: number | null; element: string | null; project_name: string } | null }[]) {
+    const t = row.elemental_teams;
+    if (t) out.set(row.id, { slot: t.slot, element: t.element, projectName: t.project_name });
+  }
+  return out;
+}
