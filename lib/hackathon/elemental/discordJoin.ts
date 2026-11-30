@@ -7,6 +7,7 @@ import {
   type GuildJoinResult,
 } from "@/lib/discord/guildJoin";
 import { extractDiscordIdentity } from "@/lib/projectseed/discord";
+import { syncElementalMemberQuietly } from "@/lib/supabase/elemental-bridge";
 import { createAdminClient } from "@/utils/supabase/admin";
 
 import type { ElementalDiscordOutcome } from "./discordLink";
@@ -18,6 +19,9 @@ import type { ElementalDiscordOutcome } from "./discordLink";
  *      (hackathon_event_registrations.user_id), which is then exempt from
  *      the onboard (public.has_hackathon_registration)
  *   2. the bot adds them to the hackathon Discord server with the event role
+ *   3. that Discord account becomes an Elemental island member
+ *      (elemental_sync_member_from_registration), so they never type a
+ *      /join code. Best effort: it never fails the link.
  * Every step is idempotent, so pressing the button again is always safe.
  *
  * Env: ELEMENTAL_DISCORD_GUILD_ID and ELEMENTAL_DISCORD_ROLE_ID. Without
@@ -130,6 +134,9 @@ export async function completeElementalDiscordLink(input: {
     : { discord_error: result.state === "not_member" ? "not_in_server" : result.message.slice(0, 300) };
   const { error: saveError } = await db.from("hackathon_event_registrations").update(update).eq("id", row.id);
   if (saveError) console.error("[elemental-discord] failed to record Discord state:", saveError.message);
+
+  // The island member, whatever the guild join did: the Paid role comes from step 2 or staff.
+  await syncElementalMemberQuietly(row.id);
 
   if (result.ok) return "joined";
   if (result.state === "not_member") return "not_member";

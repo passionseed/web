@@ -1,0 +1,279 @@
+/**
+ * Mirrors main's hackathon teams (hackathon_event_teams, linked by
+ * hackathon_event_registrations.team_id) onto the Elemental island: each team
+ * with at least one paid, synced member becomes a live elemental_teams row
+ * (elemental_import_hackathon_team) and the bot's channel sweep makes its
+ * channel within minutes. Run scripts/elemental/sync-members.ts first.
+ *
+ * The element is pluggable:
+ *   - by default, the team's own pick from its paid page (hackathon_event_teams.element)
+ *   - --element <team id>=<element> (repeatable) or --elements FILE (JSON
+ *     {"<team id>": "<element>"}) is a staff assignment: it is saved on the
+ *     hackathon team first (elemental_set_team_element, 'staff'), so the paid
+ *     page shows it, then used for the import
+ * A team with neither is not mirrored ('no_element'); its members stay in
+ * /el unteamed until staff assign an element and run this again, or staff
+ * match them with /el team-create. Solo sign-ups (no team) are never touched.
+ *
+ * Safe to run again: a mirrored team only gains members who synced since; its
+ * element, name and slot change only through the /el tools after that.
+ *
+ *   read -rs ELEMENTAL_ADMIN_DATABASE_URL && export ELEMENTAL_ADMIN_DATABASE_URL
+ *   pnpm exec tsx scripts/elemental/import-teams.ts --dry-run
+ *   pnpm exec tsx scripts/elemental/import-teams.ts
+ *   pnpm exec tsx scripts/elemental/import-teams.ts --element 1b2c...=fire --name 1b2c...="Team Name"
+ *
+ * Prints one line per team: its hackathon team id, the state, element and
+ * slot, and member counts. No person's name, contact or Discord id is read or
+ * printed. The admin URL is never printed.
+ */
+import fs from "node:fs";
+
+import { ELEMENT_KEYS, isElementKey, type ElementKey } from "../../lib/elemental/core";
+import { candidateSlots } from "../../lib/elemental/island/sectors";
+
+import {
+  StopError,
+  UsageError,
+  describeError,
+  elCode,
+  readAdmin,
+  runMain,
+  usageFailure,
+  type DbClient,
+  type Deps,
+} from "./admin-db";
+
+export const EVENT_EDITION = "elemental-2026";
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export const USAGE = `usage: pnpm exec tsx scripts/elemental/import-teams.ts [--edition KEY] [--dry-run]
+         [--element TEAM_ID=ELEMENT]... [--elements FILE.json] [--name TEAM_ID=NAME]... [--team TEAM_ID]...
+
+  (no flag)                 mirror every hackathon team of ${EVENT_EDITION} that has a paid, synced member,
+                            using the element the team picked on its paid page
+  --element TEAM_ID=EL      staff element for one hackathon team (${ELEMENT_KEYS.join(", ")}); repeatable
+  --elements FILE.json      staff elements as {"TEAM_ID": "element", ...}
+  --name TEAM_ID=NAME       island project name for a team whose own name the island refuses (3 to 60 characters)
+  --team TEAM_ID            only these hackathon teams; repeatable
+  --dry-run                 run it in a transaction, print what would happen, roll back
+
+environment (never printed):
+  ELEMENTAL_ADMIN_DATABASE_URL  admin Postgres URL (the postgres user)`;
+
+export interface Options {
+  edition: string;
+  dryRun: boolean;
+  help: boolean;
+  elements: Map<string, ElementKey>;
+  names: Map<string, string>;
+  only: Set<string>;
+}
+
+function pair(flag: string, raw: string): [string, string] {
+  const eq = raw.indexOf("=");
+  const id = eq > 0 ? raw.slice(0, eq).trim().toLowerCase() : "";
+  const value = eq > 0 ? raw.slice(eq + 1).trim() : "";
+  if (!UUID.test(id) || !value) throw new UsageError(`${flag} takes TEAM_ID=VALUE with a hackathon team id`);
+  return [id, value];
+}
+
+function element(flag: string, value: string): ElementKey {
+  const v = value.toLowerCase();
+  if (!isElementKey(v)) throw new UsageError(`${flag}: "${value}" is not an element (${ELEMENT_KEYS.join(", ")})`);
+  return v;
+}
+
+export function parseArgs(argv: string[], readFile: (file: string) => string = (f) => fs.readFileSync(f, "utf8")): Options {
+  const options: Options = { edition: EVENT_EDITION, dryRun: false, help: false, elements: new Map(), names: new Map(), only: new Set() };
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    const eq = arg.indexOf("=");
+    const flag = arg.startsWith("--") && eq > 0 ? arg.slice(0, eq) : arg;
+    const value = () => {
+      const v = arg.startsWith("--") && eq > 0 ? arg.slice(eq + 1) : argv[++i];
+      if (v === undefined || v === "") throw new UsageError(`${flag} needs a value`);
+      return v;
+    };
+    if (flag === "--dry-run") options.dryRun = true;
+    else if (flag === "--help" || flag === "-h") options.help = true;
+    else if (flag === "--edition") {
+      const v = value();
+      if (!/^[a-z0-9][a-z0-9-]{2,39}$/.test(v)) throw new UsageError("--edition takes an edition key such as elemental-2026");
+      options.edition = v;
+    } else if (flag === "--element") {
+      const [id, v] = pair(flag, value());
+      options.elements.set(id, element(flag, v));
+    } else if (flag === "--elements") {
+      const file = value();
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(readFile(file));
+      } catch {
+        throw new UsageError(`--elements: ${file} is not readable JSON`);
+      }
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        throw new UsageError('--elements takes a JSON object {"TEAM_ID": "element"}');
+      }
+      for (const [id, v] of Object.entries(parsed as Record<string, unknown>)) {
+        if (!UUID.test(id) || typeof v !== "string") throw new UsageError(`--elements: bad entry for ${id}`);
+        options.elements.set(id.toLowerCase(), element("--elements", v));
+      }
+    } else if (flag === "--name") {
+      const [id, v] = pair(flag, value());
+      options.names.set(id, v);
+    } else if (flag === "--team") {
+      const v = value().trim().toLowerCase();
+      if (!UUID.test(v)) throw new UsageError("--team takes a hackathon team id");
+      options.only.add(v);
+    } else throw new UsageError(`unknown argument: ${arg}`);
+  }
+  return options;
+}
+
+export type ImportState = "new" | "existing" | "archived" | "no_element" | "no_members" | "bad_name";
+
+export interface ImportLine {
+  teamId: string;
+  state: ImportState;
+  element: string | null;
+  slot: number | null;
+  added: number;
+  skippedTeamed: number;
+  overCap: number;
+  elementDiffers: boolean;
+  staffElement: boolean;
+}
+
+/** Mirrors every team of the edition's event with at least one paid, linked sign-up. Caller owns the transaction. */
+export async function importAll(client: DbClient, options: Options): Promise<ImportLine[]> {
+  const { rows: editions } = await client.query("SELECT kind, event_slug FROM public.elemental_editions WHERE key = $1", [options.edition]);
+  if (!editions.length) throw new StopError(`Unknown edition ${options.edition}. Run scripts/elemental/seed.ts first.`);
+  if (editions[0].kind !== "event") throw new StopError(`Refused: ${options.edition} is a rehearsal edition; it has no hackathon teams.`);
+  const slug = String(editions[0].event_slug);
+
+  const { rows: teams } = await client.query(
+    `SELECT t.id::text AS id, t.element
+     FROM public.hackathon_event_teams t
+     WHERE t.event_slug = $1
+       AND EXISTS (SELECT 1 FROM public.hackathon_event_registrations r
+                   WHERE r.team_id = t.id AND r.status = 'paid' AND r.discord_user_id IS NOT NULL)
+     ORDER BY t.created_at, t.id`,
+    [slug],
+  );
+  const known = new Set(teams.map((t) => String(t.id)));
+  for (const id of [...options.elements.keys(), ...options.names.keys(), ...options.only]) {
+    if (!known.has(id)) throw new StopError(`Hackathon team ${id} is not a team of ${options.edition} with a paid, linked sign-up.`);
+  }
+
+  const lines: ImportLine[] = [];
+  for (const team of teams) {
+    const id = String(team.id);
+    if (options.only.size && !options.only.has(id)) continue;
+    const staff = options.elements.get(id) ?? null;
+    if (staff) {
+      await client.query("SELECT public.elemental_set_team_element($1::uuid, $2, 'staff')", [id, staff]);
+    }
+    const chosen = staff ?? (typeof team.element === "string" && isElementKey(team.element) ? team.element : null);
+    // Slots in the element's own sector first; the function skips taken ones.
+    const candidates = chosen ? candidateSlots(chosen) : null;
+    const { rows } = await client.query(
+      "SELECT public.elemental_import_hackathon_team($1, $2::uuid, NULL, $3, $4::integer[]) AS result",
+      [options.edition, id, options.names.get(id) ?? null, candidates],
+    );
+    const r = (rows[0]?.result ?? {}) as Record<string, unknown>;
+    lines.push({
+      teamId: id,
+      state: r.state as ImportState,
+      element: (r.element as string | null) ?? null,
+      slot: typeof r.slot === "number" ? r.slot : null,
+      added: Number(r.added ?? 0),
+      skippedTeamed: Number(r.skipped_teamed ?? 0),
+      overCap: Number(r.over_cap ?? 0),
+      elementDiffers: Boolean(r.element_differs),
+      staffElement: Boolean(staff),
+    });
+  }
+  return lines;
+}
+
+const STATE_TEXT: Record<ImportState, string> = {
+  new: "on the island",
+  existing: "already on the island",
+  archived: "archived by staff, left alone",
+  no_element: "NO ELEMENT: the team has not picked; assign one with --element",
+  no_members: "no synced member yet",
+  bad_name: "NAME REFUSED by the island (3 to 60 characters, no contacts): give one with --name",
+};
+
+export function formatLine(l: ImportLine): string {
+  const where = l.slot ? ` slot ${String(l.slot).padStart(2, "0")}` : "";
+  const el = l.element ? ` ${l.element}${l.staffElement ? " (staff)" : ""}` : "";
+  const counts = [
+    l.added ? `+${l.added} members` : "",
+    l.skippedTeamed ? `${l.skippedTeamed} already on another team` : "",
+    l.overCap ? `${l.overCap} over the 5-person cap` : "",
+    l.elementDiffers ? "element differs from the team's pick (changed with /el; left as is)" : "",
+  ].filter(Boolean);
+  return `  ${l.teamId}:${el}${where} ${STATE_TEXT[l.state] ?? l.state}${counts.length ? `; ${counts.join("; ")}` : ""}`;
+}
+
+/** Runs the script. Returns the exit code: 0 ok, 1 refused or failed, 2 usage. */
+export async function run(argv: string[], deps: Deps, readFile?: (file: string) => string): Promise<number> {
+  let options: Options;
+  let admin: ReturnType<typeof readAdmin>;
+  try {
+    options = parseArgs(argv, readFile);
+    if (options.help) {
+      deps.out(USAGE);
+      return 0;
+    }
+    admin = readAdmin(deps.env, "elemental-import-teams");
+  } catch (error) {
+    if (error instanceof UsageError) return usageFailure(deps, error, USAGE);
+    throw error;
+  }
+
+  let client: DbClient;
+  try {
+    client = await deps.connect(admin.config);
+  } catch (error) {
+    deps.err(`Could not connect as the admin user (${describeError(error, admin.secrets)})`);
+    return 1;
+  }
+
+  let lines: ImportLine[];
+  let open = false;
+  try {
+    await client.query("BEGIN");
+    open = true;
+    lines = await importAll(client, options);
+    await client.query(options.dryRun ? "ROLLBACK" : "COMMIT");
+    open = false;
+  } catch (error) {
+    if (open) await client.query("ROLLBACK").catch(() => undefined);
+    const code = elCode(error);
+    deps.err(
+      error instanceof StopError
+        ? error.message
+        : code === "island_full"
+          ? "Refused: the island is full (team_cap live teams). Raise team_cap in seed.json or archive teams."
+          : `Database call failed (${describeError(error, admin.secrets)})`,
+    );
+    deps.err("Nothing was imported.");
+    return 1;
+  } finally {
+    await client.end().catch(() => undefined);
+  }
+
+  const count = (s: ImportState) => lines.filter((l) => l.state === s).length;
+  deps.out(
+    `${options.dryRun ? "Dry run (rolled back): would import" : "Imported"} ${lines.length} hackathon teams of ${options.edition}: ` +
+      `${count("new")} new, ${count("existing")} already there, ${count("no_element")} without an element, ` +
+      `${count("no_members")} without a synced member, ${count("bad_name")} with a refused name.`,
+  );
+  for (const l of lines) deps.out(formatLine(l));
+  return 0;
+}
+
+if (require.main === module) runMain((argv, deps) => run(argv, deps));

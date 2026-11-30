@@ -1,0 +1,92 @@
+import { createAdminClient } from "@/utils/supabase/admin";
+
+/**
+ * The web side of the Elemental island bridge
+ * (supabase/migrations/20261201100300_elemental_team_element.sql and
+ * 20261201100400_elemental_registration_bridge.sql). Server only: both
+ * functions are service_role only.
+ */
+
+/** What elemental_sync_member_from_registration says it did. */
+export type SyncMemberState =
+  | "new"
+  | "existing"
+  | "linked"
+  | "relinked"
+  | "not_found"
+  | "no_edition"
+  | "not_paid"
+  | "no_discord"
+  | "no_member_row"
+  | "staff"
+  | "conflict";
+
+export type SyncMemberResult = { state: SyncMemberState; memberId: string | null; joinedTeam: boolean };
+
+/**
+ * Makes a paid, Discord-linked sign-up a member of the Elemental island (no
+ * /join code), and puts them on their team's island mirror when it exists.
+ * Throws on a database error, including before the migration is applied.
+ */
+export async function syncElementalMember(registrationId: string): Promise<SyncMemberResult> {
+  const { data, error } = await createAdminClient().rpc("elemental_sync_member_from_registration", {
+    p_registration_id: registrationId,
+  });
+  if (error) throw new Error(`elemental_sync_member_from_registration: ${error.code ?? "error"} ${error.message}`);
+  const row = (data ?? {}) as { state?: SyncMemberState; member_id?: string | null; joined_team?: boolean };
+  return { state: row.state ?? "not_found", memberId: row.member_id ?? null, joinedTeam: Boolean(row.joined_team) };
+}
+
+/**
+ * The best-effort call after a Discord link: logs and never throws, so the
+ * link itself never fails because of the island. Logs only the state, never
+ * an id or a name.
+ */
+export async function syncElementalMemberQuietly(registrationId: string): Promise<SyncMemberState | "error"> {
+  try {
+    const { state } = await syncElementalMember(registrationId);
+    if (state === "conflict" || state === "staff") {
+      console.warn(`[elemental-bridge] island member not synced: ${state} (staff: /el whois, /el link)`);
+    }
+    return state;
+  } catch (error) {
+    console.error("[elemental-bridge] island member sync failed:", error instanceof Error ? error.message : "error");
+    return "error";
+  }
+}
+
+export type TeamElementResult = { state: "set" | "same" | "taken"; element: string; setBy: "team" | "staff" | null };
+
+/**
+ * Sets a hackathon team's element: 'team' only while it has none (one pick
+ * per team), 'staff' always. Errors come back as el:<code> in the message.
+ */
+export async function setHackathonTeamElement(
+  teamId: string,
+  element: string,
+  by: "team" | "staff",
+): Promise<TeamElementResult> {
+  const { data, error } = await createAdminClient().rpc("elemental_set_team_element", {
+    p_team_id: teamId,
+    p_element: element,
+    p_by: by,
+  });
+  if (error) throw new Error(error.message);
+  const row = data as { state: TeamElementResult["state"]; element: string; set_by: TeamElementResult["setBy"] };
+  return { state: row.state, element: row.element, setBy: row.set_by ?? null };
+}
+
+/**
+ * A hackathon team's element, or null when it has none. Also null when the
+ * column does not exist yet (migration not applied), so the pay page keeps
+ * working either way.
+ */
+export async function getHackathonTeamElement(teamId: string): Promise<string | null> {
+  const { data, error } = await createAdminClient()
+    .from("hackathon_event_teams")
+    .select("element")
+    .eq("id", teamId)
+    .maybeSingle();
+  if (error) return null;
+  return (data as { element?: string | null } | null)?.element ?? null;
+}
