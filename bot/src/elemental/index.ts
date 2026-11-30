@@ -24,8 +24,9 @@ import { createKeyedQueue } from "./queue";
 import { registry, type Registry } from "./registry";
 
 /**
- * The Elemental hackathon module (BOT_MODULES=elemental, alone in container
- * passionseed-discord-bot-elemental). Serves every guild in
+ * The Elemental hackathon module. Runs inside the shared bot beside the SHIFT
+ * modules (BOT_MODULES=shift-voice,shift-quests,elemental; founder decision
+ * 2026-11-30), or alone for a rehearsal. Serves every guild in
  * ELEMENTAL_GUILD_IDS (the real guild and the rehearsal guild); each guild's
  * settings row says which edition it writes to.
  *
@@ -131,7 +132,11 @@ export async function startFeatures(rt: ElementalRuntime, reg: Registry = regist
  * keeps trying, interactions answer "busy", and the container stays
  * unhealthy until the database answers.
  */
-export async function startElemental(client: Client, env: ElementalEnv): Promise<{ stop: () => Promise<void> }> {
+export async function startElemental(
+  client: Client,
+  env: ElementalEnv,
+  options: { healthFile?: string } = {},
+): Promise<{ stop: () => Promise<void> }> {
   const pool = createRolePool(env.databaseUrl, "elemental");
   let connected = false;
   const rt = createRuntime({ client, api: createElementalApi(pool), env, connected: () => connected });
@@ -142,7 +147,7 @@ export async function startElemental(client: Client, env: ElementalEnv): Promise
   client.on(Events.ShardReconnecting, () => (connected = false));
   client.on(Events.InteractionCreate, (i) => void handleElementalInteraction(rt, i));
 
-  const heartbeat: Heartbeat = startHeartbeat({ ping: settingsPing(rt), connected: rt.connected });
+  const heartbeat: Heartbeat = startHeartbeat({ ping: settingsPing(rt), connected: rt.connected, healthFile: options.healthFile });
   const features = await startFeatures(rt);
   console.log(`[elemental] serving ${env.guildIds.length} guild(s); ${registry().commands.length} command(s) built`);
 

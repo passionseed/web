@@ -8,10 +8,15 @@ import fs from "node:fs";
  * reads its age (bot/Dockerfile) and bot/watchdog.py alerts on it, so a bot
  * that lost its database or its gateway turns unhealthy within 3 minutes.
  *
- * Same file as shift-voice: the image is shared, only one module set runs per
- * container, and elemental never runs beside shift-voice (env.ts).
+ * Alone (BOT_MODULES=elemental, a rehearsal container) it writes the image's
+ * health file, as shift-voice does. Beside the SHIFT modules in the shared
+ * bot (founder decision 2026-11-30) it writes ELEMENTAL_SHARED_HEALTH_FILE
+ * instead, which Docker does not read: an Elemental database outage then
+ * never marks the SHIFT container unhealthy, and it never masks a SHIFT one.
  */
 export const HEALTH_FILE = "/tmp/shift-voice-healthy";
+/** Elemental's own health file when it shares the process (bot/src/index.ts). */
+export const ELEMENTAL_SHARED_HEALTH_FILE = "/tmp/elemental-healthy";
 export const BEAT_MS = 60_000;
 
 export interface HeartbeatOptions {

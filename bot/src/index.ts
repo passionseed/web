@@ -7,6 +7,7 @@ import { startProjectSeed } from "./projectseed";
 import { registerShiftVoice } from "./shift/voice";
 import { registerQuestCommands, registerShiftQuests } from "./quests";
 import { registerElementalCommands, startElemental } from "./elemental";
+import { ELEMENTAL_SHARED_HEALTH_FILE } from "./elemental/heartbeat";
 
 async function main(): Promise<void> {
   const env = loadEnv();
@@ -59,16 +60,24 @@ async function main(): Promise<void> {
     modules.push({ name: "projectseed", ...(await startProjectSeed(client, db, env.projectseed)) });
   }
   if (env.elemental) {
-    // Runs alone in its own container (env.ts refuses company). A failure here
-    // logs and leaves the module off; the health file then never moves, so the
-    // deploy sees an unhealthy container and keeps the old one.
+    // Beside the SHIFT modules (founder decision 2026-11-30), elemental must
+    // never take them down: a failed start logs and leaves only elemental off,
+    // its heartbeat writes its own file (not the container's health file), and
+    // its handlers ignore other guilds and catch their own errors.
+    const shared = Boolean(env.shiftVoice || env.shiftQuests || env.projectseed);
     // A stray rejection in an elemental task (including one a feature's start
-    // leaves behind) must not take the process down mid-event.
+    // leaves behind) must not end the process mid-event. With elemental on,
+    // this applies to the whole process: a rejection nobody handled is logged
+    // and the bot keeps running, where Node would otherwise exit and Docker
+    // would restart it.
     process.on("unhandledRejection", (reason) => {
-      console.error("[elemental] unhandled rejection:", (reason as Error)?.name ?? "unknown");
+      console.error("[bot] unhandled rejection, process kept running:", (reason as Error)?.name ?? "unknown");
     });
     try {
-      modules.push({ name: "elemental", ...(await startElemental(client, env.elemental)) });
+      modules.push({
+        name: "elemental",
+        ...(await startElemental(client, env.elemental, shared ? { healthFile: ELEMENTAL_SHARED_HEALTH_FILE } : {})),
+      });
     } catch (error) {
       console.error("[elemental] failed to start; the module is off:", (error as Error)?.name ?? "error");
     }

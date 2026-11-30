@@ -19,7 +19,7 @@ import {
   type RepliableInteraction,
 } from "../context";
 import { COMMON } from "../copy/common";
-import { ELEMENTAL_EXCLUSIVE, parseElementalEnv } from "../env";
+import { parseElementalEnv } from "../env";
 import { startHeartbeat } from "../heartbeat";
 import { cid, parseCid } from "../ids";
 import { createRuntime, handleElementalInteraction, registerElementalCommands, settingsPing, startFeatures } from "../index";
@@ -169,19 +169,59 @@ describe("env", () => {
     });
   });
 
-  test.each(["elemental,shift-voice", "elemental,hackathon-ops", "elemental,projectseed", "shift-quests,elemental"])(
-    "BOT_MODULES=%s refuses with a clear message",
-    (modules) => {
-      withEnv({ ...SHIFT, BOT_MODULES: modules, ELEMENTAL_GUILD_IDS: GUILD, ELEMENTAL_DATABASE_URL: DB_URL }, () => {
-        expect(() => loadEnv()).toThrow(/elemental runs alone in its own container/);
-        const other = modules.split(",").find((m) => m !== "elemental")!;
-        expect(() => loadEnv()).toThrow(new RegExp(`Remove ${other}`));
-      });
-    }
-  );
+  test("BOT_MODULES=shift-voice,shift-quests,elemental: one process, the SHIFT token, elemental on", () => {
+    withEnv(
+      {
+        ...SHIFT,
+        SHIFT_QUEST_DATABASE_URL: "postgresql://shift_quest_bot:x@127.0.0.1/postgres",
+        BOT_MODULES: "shift-voice,shift-quests,elemental",
+        ELEMENTAL_GUILD_IDS: `${GUILD},${REHEARSAL}`,
+        ELEMENTAL_DATABASE_URL: DB_URL,
+      },
+      () => {
+        const env = loadEnv();
+        expect(env.core.discordToken).toBe("shared-token");
+        expect(env.shiftVoice).not.toBeNull();
+        expect(env.shiftQuests).not.toBeNull();
+        expect(env.elemental).toEqual({ guildIds: [GUILD, REHEARSAL], databaseUrl: DB_URL, cardUrl: null, cardSecret: null });
+      }
+    );
+  });
 
-  test("the exclusive list names every module that may not share the process", () => {
-    expect([...ELEMENTAL_EXCLUSIVE].sort()).toEqual(["hackathon-ops", "projectseed", "shift-quests", "shift-voice"]);
+  test("beside SHIFT, a bad elemental config turns only elemental off, and names no secret", () => {
+    const errors = jest.spyOn(console, "error").mockImplementation(() => undefined);
+    try {
+      const cases: Record<string, string>[] = [
+        { ELEMENTAL_GUILD_IDS: GUILD }, // no database URL
+        { ELEMENTAL_GUILD_IDS: GUILD, ELEMENTAL_DATABASE_URL: "postgresql://postgres:hunter2@db.example/postgres" },
+        { ELEMENTAL_GUILD_IDS: `${GUILD},${SHIFT.DISCORD_SHIFT_GUILD_ID}`, ELEMENTAL_DATABASE_URL: DB_URL },
+        { ELEMENTAL_GUILD_IDS: GUILD, ELEMENTAL_DATABASE_URL: DB_URL, ELEMENTAL_BOT_TOKEN: "another-bot-token" },
+      ];
+      for (const extra of cases) {
+        withEnv({ ...SHIFT, BOT_MODULES: "shift-voice,elemental", ...extra }, () => {
+          const env = loadEnv();
+          expect(env.elemental).toBeNull();
+          expect(env.shiftVoice).not.toBeNull();
+          expect(env.core.discordToken).toBe("shared-token");
+        });
+      }
+      const logged = JSON.stringify(errors.mock.calls);
+      expect(logged).toMatch(/not started; the other modules run as usual/);
+      expect(logged).not.toContain("hunter2");
+      expect(logged).not.toContain("another-bot-token");
+      expect(logged).not.toContain("shared-token");
+    } finally {
+      errors.mockRestore();
+    }
+  });
+
+  test("never serves the SHIFT or ProjectSeed guild, even alone", () => {
+    expect(() =>
+      parseElementalEnv({ ELEMENTAL_GUILD_IDS: GUILD, ELEMENTAL_DATABASE_URL: DB_URL, DISCORD_SHIFT_GUILD_ID: GUILD })
+    ).toThrow(/DISCORD_SHIFT_GUILD_ID/);
+    expect(() =>
+      parseElementalEnv({ ELEMENTAL_GUILD_IDS: `${REHEARSAL},${GUILD}`, ELEMENTAL_DATABASE_URL: DB_URL, DISCORD_GUILD_ID: GUILD })
+    ).toThrow(/DISCORD_GUILD_ID/);
   });
 
   test("BOT_MODULES=elemental: own token, guild list, role URL; nothing else loaded", () => {

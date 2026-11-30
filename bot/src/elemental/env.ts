@@ -22,12 +22,22 @@ export interface ElementalEnv {
 }
 
 /**
- * The modules that must never share a process with elemental. It runs alone
- * in its own container (passionseed-discord-bot-elemental) with its own token,
- * so a slow hackathon night can never stall SHIFT voice rows or quests.
- * "hackathon-ops" is PR #344's module, listed even before it merges.
+ * Where elemental runs (founder decision 2026-11-30): inside the existing bot
+ * process, with the same Discord application and token as the SHIFT modules
+ * (BOT_MODULES=shift-voice,shift-quests,elemental). That bot already serves
+ * the Elemental guild: the web's Connect Discord (lib/hackathon/elemental/
+ * discordJoin.ts) adds students there with it. BOT_MODULES=elemental alone
+ * still works, for a rehearsal on another machine.
+ *
+ * Sharing the process, elemental must never cost SHIFT anything:
+ * - a bad ELEMENTAL_* value turns elemental off and logs; the rest start
+ *   (bot/src/env.ts loadElementalShared)
+ * - its guilds may not include a SHIFT or ProjectSeed guild, so its commands
+ *   are never registered there (assertSeparateGuilds)
+ * - its heartbeat writes its own health file, never the container's
+ *   (bot/src/index.ts, heartbeat.ts ELEMENTAL_SHARED_HEALTH_FILE)
+ * - its handlers ignore every other guild and catch their own errors.
  */
-export const ELEMENTAL_EXCLUSIVE = ["shift-voice", "shift-quests", "projectseed", "hackathon-ops"] as const;
 
 const SNOWFLAKE = /^\d{17,20}$/;
 const LOCAL_HOSTS = new Set(["127.0.0.1", "localhost", "::1", "[::1]"]);
@@ -44,19 +54,21 @@ function required(source: Source, name: string): string {
   return value;
 }
 
-/** Throws when elemental is asked to share a process with another module. */
-export function assertElementalAlone(names: readonly string[]): void {
-  if (!names.includes("elemental")) return;
-  const others = [...new Set(names.filter((name) => name !== "elemental"))];
-  if (others.length === 0) return;
-  throw new Error(
-    `BOT_MODULES: elemental runs alone in its own container (passionseed-discord-bot-elemental), ` +
-      `never with ${ELEMENTAL_EXCLUSIVE.join(", ")}. Remove ${others.join(", ")} from BOT_MODULES, ` +
-      `or run them in the main bot container.`
-  );
+/**
+ * Throws when ELEMENTAL_GUILD_IDS names a guild another module serves
+ * (DISCORD_SHIFT_GUILD_ID, DISCORD_GUILD_ID): elemental's commands, posts and
+ * channel sweeps must never reach the SHIFT or ProjectSeed server.
+ */
+export function assertSeparateGuilds(guildIds: readonly string[], source: Source = process.env): void {
+  for (const name of ["DISCORD_SHIFT_GUILD_ID", "DISCORD_GUILD_ID"]) {
+    const other = optional(source, name);
+    if (other && guildIds.includes(other)) {
+      throw new Error(`ELEMENTAL_GUILD_IDS includes ${name}: elemental only ever serves its own servers`);
+    }
+  }
 }
 
-/** The token: its own Discord application (own rate limit), else the shared one. */
+/** The token when elemental runs alone (a rehearsal): ELEMENTAL_BOT_TOKEN, else the shared one. */
 export function elementalToken(source: Source = process.env): string {
   const token = optional(source, "ELEMENTAL_BOT_TOKEN") ?? optional(source, "DISCORD_BOT_TOKEN");
   if (!token) {
@@ -114,13 +126,15 @@ function checkCardUrl(raw: string): string {
 }
 
 export function parseElementalEnv(source: Source = process.env): ElementalEnv {
+  const guildIds = parseGuildIds(required(source, "ELEMENTAL_GUILD_IDS"));
+  assertSeparateGuilds(guildIds, source);
   const cardUrl = optional(source, "ELEMENTAL_CARD_URL");
   const cardSecret = optional(source, "ELEMENTAL_CARD_SECRET") ?? null;
   if (cardUrl && !cardSecret) {
     throw new Error("ELEMENTAL_CARD_URL is set without ELEMENTAL_CARD_SECRET; set both or neither");
   }
   return {
-    guildIds: parseGuildIds(required(source, "ELEMENTAL_GUILD_IDS")),
+    guildIds,
     databaseUrl: checkDatabaseUrl(required(source, "ELEMENTAL_DATABASE_URL")),
     cardUrl: cardUrl ? checkCardUrl(cardUrl) : null,
     cardSecret,
