@@ -89,7 +89,7 @@ BEGIN
     pg_temp.uid(6)), 'already_claimed');
 END $$;
 
--- The team's element: picked once by the team, overridden by staff.
+-- The team's element: a soft preference any member (or staff) may change at any time; the last one wins.
 DO $$
 DECLARE
   v_team uuid := pg_temp.hteam('River Lab');
@@ -99,11 +99,11 @@ BEGIN
   v := public.elemental_set_team_element(v_team, 'Water', 'team');
   ASSERT v ->> 'state' = 'set' AND v ->> 'element' = 'water', 'first pick';
   v := public.elemental_set_team_element(v_team, 'fire', 'team');
-  ASSERT v ->> 'state' = 'taken' AND v ->> 'element' = 'water', 'a second pick is refused and names the first';
-  ASSERT public.elemental_set_team_element(v_team, 'water', 'team') ->> 'state' = 'same', 'same pick';
+  ASSERT v ->> 'state' = 'set' AND v ->> 'element' = 'fire' AND v ->> 'previous' = 'water', 'a member changes it';
+  ASSERT public.elemental_set_team_element(v_team, 'fire', 'team') ->> 'state' = 'same', 'same pick';
   v := public.elemental_set_team_element(v_team, 'earth', 'staff');
-  ASSERT v ->> 'state' = 'set' AND v ->> 'set_by' = 'staff', 'staff override';
-  PERFORM public.elemental_set_team_element(v_team, 'water', 'staff');
+  ASSERT v ->> 'state' = 'set' AND v ->> 'set_by' = 'staff', 'staff set it';
+  ASSERT public.elemental_set_team_element(v_team, 'water', 'team') ->> 'set_by' = 'team', 'and a member may change it back';
   PERFORM pg_temp.expect_error(format('SELECT public.elemental_set_team_element(%L, %L, %L)', v_team, 'lava', 'team'), 'bad_element');
   PERFORM pg_temp.expect_error(format('SELECT public.elemental_set_team_element(%L, %L, %L)', v_team, 'fire', 'parent'), 'bad_actor');
   PERFORM pg_temp.expect_error(format('SELECT public.elemental_set_team_element(%L, %L, %L)',

@@ -11,11 +11,12 @@ import { getRegistrationByToken } from "@/lib/supabase/hackathon-event-registrat
 const body = z.object({ element: z.string().trim().toLowerCase() });
 
 /**
- * The team's element, picked once from a paid page (founder decision
- * 2026-11-30). Any paid member of the team may pick while the team has none;
- * after that the answer is the element already chosen (state 'taken'). Staff
- * change it with scripts/elemental/import-teams.ts --element, or /el after
- * the island import.
+ * The team's element: a soft preference any paid member of the team may set
+ * or change at any time (founder decisions 2026-11-30); the last one wins.
+ * Staff set it with scripts/elemental/import-teams.ts --element. Once the
+ * team is on the island, a change here is not applied there by itself: the
+ * import reports it and staff apply it with /el team-element.
+ * No page calls this yet: its UI comes with the post-pay journey redesign.
  */
 export async function POST(request: NextRequest, { params }: { params: Promise<{ token: string }> }) {
   try {

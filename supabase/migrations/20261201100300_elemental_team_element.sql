@@ -1,9 +1,13 @@
--- Elemental hackathon (Dec 2026): each team's element, picked by the team.
+-- Elemental hackathon (Dec 2026): each team's element, the team's own preference.
 --
--- Founder decision 2026-11-30: any member of a team picks its element once, on
--- their paid sign-up page, from the five elements. Staff may override, and
--- staff assign one to every team that has not picked by the opening (Fri 4 Dec).
--- The island import (elemental_import_hackathon_team, next migration) reads it.
+-- Founder decisions 2026-11-30: the element is the team's soft preference.
+-- Any member may set or change it at any time, from the five elements; staff
+-- may set it too, and assign one to every team with none by the opening
+-- (Fri 4 Dec). The island import (elemental_import_hackathon_team, next
+-- migration) reads it when it first puts the team on the island; after that
+-- the island's element changes only through /el team-element (it moves the
+-- plot, the channel's category and the canvas board), and the import reports
+-- any difference for staff. element_set_by records who set it last.
 --
 -- The column lives on main's hackathon_event_teams, which the sign-up flow
 -- owns, so the pay page reads and writes it without touching elemental_*.
@@ -37,10 +41,9 @@ END;
 $$;
 
 /**
- * Sets a hackathon team's element. p_by 'team': only while the team has none
- * (a member's one pick); a second pick returns state 'taken' with the element
- * already chosen. p_by 'staff': always (override or assignment). Returns
- * {state: 'set' | 'same' | 'taken', element, set_by}.
+ * Sets or changes a hackathon team's element. p_by: 'team' (a member, from
+ * their page) or 'staff'; either may change it at any time, and the last one
+ * wins. Returns {state: 'set' | 'same', element, set_by, previous}.
  * Errors: el:bad_element, el:bad_actor, el:team_not_found.
  * service_role only (the pay page's API route, staff scripts).
  */
@@ -62,15 +65,13 @@ BEGIN
     PERFORM public.elemental__fail('team_not_found');
   END IF;
   IF v_team.element = v_element THEN
-    RETURN jsonb_build_object('state', 'same', 'element', v_team.element, 'set_by', v_team.element_set_by);
-  END IF;
-  IF p_by = 'team' AND v_team.element IS NOT NULL THEN
-    RETURN jsonb_build_object('state', 'taken', 'element', v_team.element, 'set_by', v_team.element_set_by);
+    RETURN jsonb_build_object('state', 'same', 'element', v_team.element, 'set_by', v_team.element_set_by,
+      'previous', v_team.element);
   END IF;
   UPDATE public.hackathon_event_teams
   SET element = v_element, element_set_at = now(), element_set_by = p_by
   WHERE id = p_team_id;
-  RETURN jsonb_build_object('state', 'set', 'element', v_element, 'set_by', p_by);
+  RETURN jsonb_build_object('state', 'set', 'element', v_element, 'set_by', p_by, 'previous', v_team.element);
 END;
 $$;
 

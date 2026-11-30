@@ -55,11 +55,12 @@ export async function syncElementalMemberQuietly(registrationId: string): Promis
   }
 }
 
-export type TeamElementResult = { state: "set" | "same" | "taken"; element: string; setBy: "team" | "staff" | null };
+export type TeamElementResult = { state: "set" | "same"; element: string; setBy: "team" | "staff" | null; previous: string | null };
 
 /**
- * Sets a hackathon team's element: 'team' only while it has none (one pick
- * per team), 'staff' always. Errors come back as el:<code> in the message.
+ * Sets or changes a hackathon team's element: a soft preference any member
+ * ('team') or staff may change at any time; the last one wins. Errors come
+ * back as el:<code> in the message.
  */
 export async function setHackathonTeamElement(
   teamId: string,
@@ -72,8 +73,8 @@ export async function setHackathonTeamElement(
     p_by: by,
   });
   if (error) throw new Error(error.message);
-  const row = data as { state: TeamElementResult["state"]; element: string; set_by: TeamElementResult["setBy"] };
-  return { state: row.state, element: row.element, setBy: row.set_by ?? null };
+  const row = data as { state: TeamElementResult["state"]; element: string; set_by: TeamElementResult["setBy"]; previous?: string | null };
+  return { state: row.state, element: row.element, setBy: row.set_by ?? null, previous: row.previous ?? null };
 }
 
 /**

@@ -213,7 +213,9 @@ export function formatLine(l: ImportLine): string {
     l.added ? `+${l.added} members` : "",
     l.skippedTeamed ? `${l.skippedTeamed} already on another team` : "",
     l.overCap ? `${l.overCap} over the 5-person cap` : "",
-    l.elementDiffers ? "element differs from the team's pick (changed with /el; left as is)" : "",
+    l.elementDiffers
+      ? `the team's element on the web is now different; the island keeps ${l.element}. If staff agree, /el team-element slot:${l.slot} moves it`
+      : "",
   ].filter(Boolean);
   return `  ${l.teamId}:${el}${where} ${STATE_TEXT[l.state] ?? l.state}${counts.length ? `; ${counts.join("; ")}` : ""}`;
 }

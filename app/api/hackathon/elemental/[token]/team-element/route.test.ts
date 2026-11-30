@@ -33,18 +33,19 @@ beforeEach(() => {
   setHackathonTeamElement.mockResolvedValue({ state: "set", element: "fire", setBy: "team" });
 });
 
-it("a paid member on a team picks the team's element, as the team", async () => {
+it("a paid member on a team sets the team's element, as the team", async () => {
   const { status, json } = await pick({ element: " Fire " });
   expect(status).toBe(200);
   expect(json).toEqual({ state: "set", element: "fire" });
   expect(setHackathonTeamElement).toHaveBeenCalledWith("team-1", "fire", "team");
 });
 
-it("a second pick answers with the element already chosen", async () => {
-  setHackathonTeamElement.mockResolvedValue({ state: "taken", element: "water", setBy: "team" });
-  const { status, json } = await pick({ element: "fire" });
+it("a member may change it again later", async () => {
+  setHackathonTeamElement.mockResolvedValue({ state: "set", element: "water", setBy: "team", previous: "fire" });
+  const { status, json } = await pick({ element: "water" });
   expect(status).toBe(200);
-  expect(json).toEqual({ state: "taken", element: "water" });
+  expect(json).toEqual({ state: "set", element: "water" });
+  expect(setHackathonTeamElement).toHaveBeenCalledWith("team-1", "water", "team");
 });
 
 it.each(["pending", "review", "cancelled"])("refuses a %s sign-up", async (s) => {
