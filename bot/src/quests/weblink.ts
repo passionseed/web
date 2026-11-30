@@ -86,7 +86,7 @@ export function islandBoardUrl(env: NodeJS.ProcessEnv = process.env): string | n
 
 /** The daily fact DM's query (20261130120000): the island opens on today's step and knows the visit came from the DM. */
 export const TODAY_QUERY = "do=today&src=reminder";
-/** The daily fact DM's link button (DRAFT for the Thai review). */
+/** The daily fact DM's link button (Thai reviewed 2026-11-30; it opens บันทึกวันนี้ through ?do=today). */
 export const TODAY_LINK_LABEL = "🌐 เปิดเกาะ";
 
 /**

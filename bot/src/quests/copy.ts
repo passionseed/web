@@ -494,11 +494,11 @@ export const T = {
   btnAwayOff: "ปิด DM ชวนกลับเกาะ",
   /**
    * The daily fact DM's line in /settings (20261130120000): on by default, off in one tap. hour is the database's
-   * daily_hour (left out when unknown). DRAFT for the Thai review.
+   * daily_hour (left out when unknown). Thai reviewed 2026-11-30.
    */
   dailyOn: (hour: number | null) => `🏝️ สรุปเกาะทาง DM วันละครั้ง${hour !== null ? ` (${hour}:00 น.)` : ""}: **เปิด**`,
   dailyOff: (hour: number | null) => `🏝️ สรุปเกาะทาง DM วันละครั้ง${hour !== null ? ` (${hour}:00 น.)` : ""}: **ปิด**`,
-  dailyPaused: "ทีมพักสรุปเกาะรายวันไว้ชั่วคราว",
+  dailyPaused: "ทีมงานพักสรุปเกาะรายวันไว้ชั่วคราว",
   btnDailyOn: "🏝️ เปิดสรุปเกาะรายวัน",
   btnDailyOff: "ปิดสรุปเกาะรายวัน",
   remindersTitle: "ตั้งการเตือน",
@@ -709,12 +709,12 @@ const ERRORS: Record<string, string> = {
   item_not_owned: "ทีมยังไม่มีลุคนี้ ลุคใหม่มาจากของขวัญ",
   help_consent:
     "ห้องช่วยเหลือของชุมชนเปิดเมื่อผู้ปกครองยินยอมแล้ว หรือยืนยันอายุเองแล้ว ระหว่างนี้เลือกส่งถึงพี่เลี้ยงได้เลย ยังไม่มีอะไรถูกโพสต์",
-  // Build on your plot (20261130110000), website only. Same words as lib/supabase/shift-quests/errors.ts. DRAFT.
+  // Build on your plot (20261130110000), website only. Same words as lib/supabase/shift-quests/errors.ts. Thai reviewed 2026-11-30.
   build_closed: "ซีซันนี้ปิดแล้ว ยังวางของใหม่ไม่ได้ ของที่สร้างไว้ยังอยู่ครบ",
-  no_pieces: "ยังไม่มีชิ้นส่วนรอวาง เขียนบรรทัดของวันนี้ก่อน แล้วกลับมาสร้าง",
-  piece_maxed: "ชิ้นนี้ต่อเติมเต็มระดับแล้ว ลองเลือกชิ้นอื่น",
+  no_pieces: "ยังไม่มีชิ้นส่วนรอวาง เขียนบันทึกวันนี้ก่อน แล้วกลับมาสร้าง",
+  piece_maxed: "ชิ้นนี้เต็มระดับแล้ว ลองเลือกชิ้นอื่น",
   plot_full: "ทั้ง 6 จุดบนแปลงมีของแล้ว ยังต่อเติมของที่มีให้ใหญ่ขึ้นได้",
-  nothing_to_undo: "ไม่มีชิ้นที่ย้อนได้ ย้อนได้เฉพาะชิ้นล่าสุดที่คุณวางวันนี้",
+  nothing_to_undo: "ไม่มีชิ้นให้เก็บคืน เก็บคืนได้เฉพาะชิ้นล่าสุดที่คุณวางวันนี้",
 };
 
 export function errorText(code: string): string {
@@ -838,7 +838,8 @@ export const AWAY_DM = {
  * today. Safeguarding section 4: it asks nothing (no question mark, no
  * question word), names nobody, carries no guilt (never ยังไม่ได้, พลาด,
  * หายไป, เมื่อวาน, สตรีค or ติดต่อกัน, never the student's own day count). Its
- * only button is the island's link. DRAFT for the three-model Thai review.
+ * only button is the island's link. Thai reviewed 2026-11-30: the daily
+ * action is บันทึกวันนี้, as on the island.
  */
 export const DAILY_DM = {
   title: "🏝️ วันนี้บนเกาะ",
@@ -847,7 +848,7 @@ export const DAILY_DM = {
   /** No one yet today: still a fact, never a nudge about the reader. */
   quiet: "🌅 เกาะเปิดรออยู่ วันนี้ยังเงียบๆ",
   gift: "🎁 มีของขวัญรออยู่ที่ต้นไม้ของทีม",
-  team: (n: number) => `✍️ วันนี้เพื่อนร่วมทีมเขียนบันทึกแล้ว **${n}** คน`,
+  team: (n: number) => `✍️ เพื่อนร่วมทีมเขียนบันทึกวันนี้แล้ว **${n}** คน`,
   /** Why it came and how to stop it (plain text in a DM: commands there cannot run). */
   why: "บอทส่งสรุปเกาะวันละครั้ง ปิดได้ในตั้งค่าบนเกาะ หรือพิมพ์ /settings ในเซิร์ฟเวอร์",
 };
@@ -879,7 +880,7 @@ export function dailyLines(p: Record<string, any>): string[] {
  * Staff channel review posts (20261130120000): the review_needed card and
  * the 09:00 list of work waiting over a day. They ping the reviewer role and
  * the reviewers (shift_quest_reviewer_pings, read at send time). Titles only,
- * never a student's name. DRAFT for the Thai review.
+ * never a student's name. Thai reviewed 2026-11-30.
  */
 export const REVIEW_ALERT = {
   overdueTitle: "⏰ งานรอรีวิวเกิน 1 วัน",
@@ -907,10 +908,10 @@ export const NUDGE_DM = {
   clarification: (title: string) => `เรื่อง **${title}**\nอ่านแล้วตอบบนเกาะได้เลย`,
   declinedTitle: "↩️ พี่เลี้ยงตรวจงานแล้ว",
   declined: (title: string) => `**${title}** ยังไม่ผ่านรอบนี้\nดูความเห็นพี่เลี้ยงบนเกาะแล้วลองอีกรอบได้เลย`,
-  /** 20261130120000: a mentor opened the work's review page. No mentor name. DRAFT. */
+  /** 20261130120000: a mentor opened the work's review page. No mentor name. Thai reviewed 2026-11-30. */
   seenTitle: "👀 พี่เลี้ยงเห็นงานแล้ว",
   seen: (title: string) => `**${title}**\nพี่เลี้ยงเปิดดูงานแล้ว ผลจะขึ้นบนเกาะ`,
-  /** 20261130120000: a peer checked the work. No peer name, never their line. DRAFT. */
+  /** 20261130120000: a peer checked the work. No peer name, never their line. Thai reviewed 2026-11-30. */
   peerTitle: "✅ เพื่อนเช็กงานแล้ว",
   peer: (title: string) => `**${title}**\nอ่านสิ่งที่เพื่อนฝากไว้บนเกาะได้เลย`,
   inviteTitle: "👋 มีคนชวนเข้าทีม",
@@ -1172,7 +1173,7 @@ export function renderInbox(kind: string, p: Record<string, any>): string {
         quoted(`เหตุผล: ${p.reason ?? ""}`, 310),
         "-# ถ้าไม่เห็นด้วย ใช้ /help ส่งถึงทีมพี่เลี้ยงได้"
       );
-    // 20261130120000: a mentor opened the work; a peer checked it. No names, never a peer's line. DRAFT.
+    // 20261130120000: a mentor opened the work; a peer checked it. No names, never a peer's line. Thai reviewed 2026-11-30.
     case "review_seen":
       return `👀 พี่เลี้ยงเปิดดูงาน **${safe(p.title, 80)}** แล้ว ผลจะขึ้นบนเกาะ`;
     case "peer_checked":

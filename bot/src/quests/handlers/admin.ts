@@ -258,7 +258,7 @@ export function statusView(s: Status, saved = false): View {
       ? `✅ บทบาทนักเรียน: ${st.student_role_ids.map((r) => `<@&${r}>`).join(" ")}`
       : "⚠️ บทบาทนักเรียน: ยังไม่ตั้ง นักเรียนยังใช้ไม่ได้ (/admin student-role)",
   ];
-  // 20261130120000: who review posts ping. Only whether it is set (the status never carries the id). DRAFT.
+  // 20261130120000: who review posts ping. Only whether it is set (the status never carries the id). Thai reviewed 2026-11-30.
   if ("reviewer_role_set" in st) {
     setup.push(
       st.reviewer_role_set === true

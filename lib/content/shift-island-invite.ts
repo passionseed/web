@@ -132,7 +132,7 @@ export function festivalLine(now: Date = new Date()): string {
   if (phase === "before") {
     return `เทศกาลเปิดเกาะเริ่มในอีก ${days} วัน ${kickoff} ถึง ${lastDay}`;
   }
-  // DRAFT: the extra week after the first last day: more time, never "over".
+  // The extra week after the first last day: more time, never "over" (Thai reviewed 2026-11-30).
   if (islandSeasonExtended(now)) return `เกาะเปิดต่ออีกหนึ่งสัปดาห์ ทำเควสต์ต่อได้ถึง ${lastDay}`;
   return `เทศกาลเปิดอยู่ตอนนี้ ถึง ${lastDay}`;
 }

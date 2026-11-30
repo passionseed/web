@@ -162,7 +162,7 @@ export function islandSeasonLine(now: Date = new Date()): string {
   const lastDay = formatThaiDate(ISLAND_SEASON.lastDay, false);
   const phase = islandSeasonPhase(now);
   if (phase === "before") return `${name} ของเกาะเริ่ม ${kickoff} ถึง ${lastDay}`;
-  // DRAFT: the extra week reads as more time, not as a season that ran out.
+  // The extra week reads as more time, not as a season that ran out (Thai reviewed 2026-11-30).
   if (phase === "running" && islandSeasonExtended(now)) return `${name} ของเกาะเปิดต่ออีกหนึ่งสัปดาห์ ถึง ${lastDay}`;
   if (phase === "running") return `${name} ของเกาะเปิดอยู่ตอนนี้ ถึง ${lastDay}`;
   return `${name} ของเกาะจบเมื่อ ${lastDay} ต้นไม้ทุกต้นยังอยู่บนเกาะ`;

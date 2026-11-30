@@ -113,9 +113,9 @@ export const GATE = {
     action: "เข้าสู่ระบบด้วย Discord",
     fine: "ใช้บัญชี Discord เดียวกับที่อยู่ในเซิร์ฟเวอร์ SHIFT",
   },
-  /** DRAFT: under the door's one Discord button (lib/shift/islandDoor), for a first-timer sent the door link. */
+  /** Under the door's one Discord button (lib/shift/islandDoor), for a first-timer sent the door link. Thai reviewed 2026-11-30. */
   door: {
-    story: "ยังไม่เคยมาเกาะ? อ่านจดหมายเชิญก่อน",
+    story: "มาเกาะครั้งแรก อ่านจดหมายเชิญก่อนได้",
   },
   authError: {
     heading: "เข้าสู่ระบบไม่สำเร็จ",
@@ -510,7 +510,7 @@ export const DETAIL = {
    */
   helpers: "รายละเอียดเพิ่มเติม",
   /**
-   * DRAFT: the quest page's one fold (2026-11-29 audit: the page was a wall).
+   * The quest page's one fold (2026-11-29 audit: the page was a wall; Thai reviewed 2026-11-30).
    * Open on the page: the to-do line, เสร็จเมื่อ, one example and the bar's
    * button. Everything else waits under it.
    */
@@ -586,7 +586,7 @@ export const QUEST = {
     attached: "ตอนกดส่ง เช็กลิสต์ /project ownership จะแนบไปกับงานนี้ให้เอง",
   },
   examples: "ตัวอย่างที่ผ่าน",
-  /** DRAFT: the other examples, inside ดูเพิ่ม (the first one is open on the page). */
+  /** The other examples, inside ดูเพิ่ม (the first one is open on the page). Thai reviewed 2026-11-30. */
   examplesMore: "ตัวอย่างอื่นที่ผ่าน",
   /** A long purpose in full, under the details. */
   why: "ทำไมเควสต์นี้",
