@@ -110,6 +110,12 @@ export const registrationSchema = z.object({
   contactAfterConsent: z.boolean().default(false),
   /** Self-reported "where did you find the post". Optional so older cached forms still submit. */
   heardFrom: z.enum(HEARD_FROM_VALUES).optional(),
+  /**
+   * "This is someone else": sign up even though the email or phone already has
+   * a sign-up (siblings on a parent's email). Without it, a second sign-up on
+   * the same email or phone is turned away (see duplicate-signup.ts).
+   */
+  newPerson: z.boolean().optional(),
   source: optionalTrimmed(60),
   utm: z.record(z.string(), z.string().max(120)).optional(),
 }).superRefine((r, ctx) => {

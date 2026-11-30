@@ -10,25 +10,26 @@ import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 
 import styles from "./elemental-cinema.module.css";
 import { EditorialLink } from "./EditorialLink";
+import { SIGNED_SPONSORS, SponsorLink, type SignedSponsor } from "./sponsors";
 import { useSectionScroll } from "./use-section-scroll";
 
 const BODY_FONT = "var(--font-bai-jamjuree), sans-serif";
 
-/**
- * Sponsors who have signed, shown above the packages and in the landing's
- * credit row (SponsorCredits). RDCW Slip Verify gave slip-check credits for
- * Elemental sign-ups (RDCW email, 2026-11-23; company-brain
- * private/hackathon-ops/sponsors.md) and was promised credit on the landing
- * page (PR #391).
- */
-export const SIGNED_SPONSORS = [
-  {
-    name: "RDCW Slip Verify",
-    gives: "ตรวจสลิปค่าสมัครให้อัตโนมัติ",
-    logo: "/hackathon/sponsors/rdcw.png",
-    href: "https://slip.rdcw.co.th",
-  },
-];
+function SponsorCard({ sponsor }: { sponsor: SignedSponsor }) {
+  return (
+    <>
+      <Image src={sponsor.logo} alt={sponsor.name} width={56} height={56} className="h-14 w-14 rounded-xl" />
+      <span>
+        <span className="block text-base" style={{ fontFamily: BODY_FONT, color: EL.cream }}>
+          {sponsor.name}
+        </span>
+        <span className="block text-sm" style={{ fontFamily: BODY_FONT, color: EL.creamSoft }}>
+          {sponsor.gives}
+        </span>
+      </span>
+    </>
+  );
+}
 
 /**
  * Pixel damage beside each package, drawn by hand as uneven patches
@@ -162,12 +163,7 @@ export function SponsorCredits({ className }: { className?: string }) {
       <ul className="mt-3 flex flex-wrap gap-x-8 gap-y-4">
         {SIGNED_SPONSORS.map((s) => (
           <li key={s.name}>
-            <a
-              href={s.href}
-              target="_blank"
-              rel="noopener noreferrer sponsored"
-              className="flex min-h-11 items-center gap-3 hover:opacity-90"
-            >
+            <SponsorLink sponsor={s} className="flex min-h-11 items-center gap-3">
               <Image src={s.logo} alt={s.name} width={40} height={40} className="h-10 w-10 rounded-lg" />
               <span>
                 <span className="block text-[15px]" style={{ fontFamily: BODY_FONT, color: EL.cream }}>
@@ -177,7 +173,7 @@ export function SponsorCredits({ className }: { className?: string }) {
                   {s.gives}
                 </span>
               </span>
-            </a>
+            </SponsorLink>
           </li>
         ))}
       </ul>
@@ -246,22 +242,9 @@ export function SponsorSection() {
           <ul className="mt-4 flex flex-wrap gap-6">
             {SIGNED_SPONSORS.map((s) => (
               <li key={s.name}>
-                <a
-                  href={s.href}
-                  target="_blank"
-                  rel="noopener noreferrer sponsored"
-                  className="flex items-center gap-3 hover:opacity-90"
-                >
-                  <Image src={s.logo} alt={s.name} width={56} height={56} className="h-14 w-14 rounded-xl" />
-                  <span>
-                    <span className="block text-base" style={{ fontFamily: BODY_FONT, color: EL.cream }}>
-                      {s.name}
-                    </span>
-                    <span className="block text-sm" style={{ fontFamily: BODY_FONT, color: EL.creamSoft }}>
-                      {s.gives}
-                    </span>
-                  </span>
-                </a>
+                <SponsorLink sponsor={s} className="flex items-center gap-3">
+                  <SponsorCard sponsor={s} />
+                </SponsorLink>
               </li>
             ))}
           </ul>

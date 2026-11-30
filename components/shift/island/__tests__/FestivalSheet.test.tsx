@@ -3,6 +3,7 @@ import { render, screen, within } from "@testing-library/react";
 import { festivalOf } from "@/lib/shift-island/festival";
 import type { SeasonGoal, SeasonView } from "@/lib/supabase/shift-quests/types";
 
+import { DAILY_LANTERNS } from "../daily/copy";
 import { FestivalSheet } from "../FestivalSheet";
 
 // vaul needs layout APIs jsdom lacks; the sheet only has to show its content when open.
@@ -55,6 +56,16 @@ describe("FestivalSheet", () => {
     const lines = legend(sheet).map((line) => line.textContent);
     expect(lines).toContain("โต๊ะโชว์งาน: นับได้ 4 ขั้น และผ่านเควสต์ 2 เห็นเฉพาะทีมที่โชว์ชื่อบนเกาะ");
     expect(lines).toContain("ขึ้นเวที: นับได้ 6 ขั้น และผ่านเควสต์ 3 เห็นเฉพาะทีมที่โชว์ชื่อบนเกาะ");
+  });
+
+  it("says the lanterns follow this week's daily lines when they do", () => {
+    const view = season();
+    const festival = festivalOf(view, null, [], null, { count: 12, students: 5, target: 32, from: "2026-11-30", to: "2026-12-06" });
+    if (!festival) throw new Error("no festival");
+    render(<FestivalSheet open onClose={jest.fn()} season={view} festival={festival} goal={view.goal} />);
+    const lines = legend(screen.getByRole("dialog", { name: "เวที Demo Day" })).map((line) => line.textContent);
+    expect(lines).toContain(DAILY_LANTERNS.turnout(12, 32));
+    expect(lines.some((line) => line?.includes("เป้าหมายของทั้งเกาะ"))).toBe(false);
   });
 
   it("ties the lanterns to the island goal", () => {

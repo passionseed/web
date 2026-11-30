@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { OwnerKit } from "@/components/hackathon/elemental/owner-kit/OwnerKit";
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
+import { loadOwnerConfirm } from "@/lib/hackathon/elemental/owner-confirm-store";
 import { parseOwnerElement, verifyOwnerLink } from "@/lib/hackathon/elemental/owner-link";
 
 /**
@@ -24,5 +25,7 @@ export default async function OwnerKitPage({ searchParams }: { searchParams: Pro
   const upload = org && signature && verifyOwnerLink(org, element, signature) ? { org, signature } : null;
   // A link that tried to be signed but doesn't check out: say so, rather than quietly showing the public guide.
   const linkBroken = Boolean(org || signature) && !upload;
-  return <OwnerKit element={element} upload={upload} linkBroken={linkBroken} />;
+  // Only a signed link sees (and can change) the org's confirmation.
+  const confirmed = upload ? await loadOwnerConfirm(upload.org) : null;
+  return <OwnerKit element={element} upload={upload} linkBroken={linkBroken} confirmed={confirmed} />;
 }

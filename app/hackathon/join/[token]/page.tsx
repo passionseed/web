@@ -10,7 +10,7 @@ import { isParentView } from "@/lib/hackathon/elemental/parent-share";
 import { elementalPayQr } from "@/lib/hackathon/elemental/pay-qr";
 import { shareOpen } from "@/lib/hackathon/elemental/share";
 import { parseTeamCode } from "@/lib/hackathon/elemental/team-change";
-import { getRegistrationByToken, getTeamByCode } from "@/lib/supabase/hackathon-event-registrations";
+import { getRegistrationByToken, getTeamByCode, paidOnAnotherSignup } from "@/lib/supabase/hackathon-event-registrations";
 
 export const dynamic = "force-dynamic";
 
@@ -36,6 +36,8 @@ export default async function ElementalPayPage({
   if (!reg) notFound();
   const pending = reg.status === "pending";
   const qrSrc = pending ? await elementalPayQr(reg.amountBaht) : null;
+  // A second, unpaid copy of a sign-up that has already paid: don't invite a second payment.
+  const paidElsewhere = pending ? await paidOnAnotherSignup(reg.id) : false;
   // Only a paid page renders these.
   const links = reg.status === "paid" ? elementalCommunityLinks() : { line: null, discord: null };
   // Before paying, someone who still needs teammates gets the find-a-team OpenChat.
@@ -56,7 +58,7 @@ export default async function ElementalPayPage({
 
   return (
     <div className={trirong.variable}>
-      <PayView token={token} reg={reg} qrSrc={qrSrc} links={links} teamUpUrl={teamUpUrl} discordOutcome={discordOutcome} shareHref={shareHref} joinOffer={joinOffer} forParent={isParentView(forWhom)} />
+      <PayView token={token} reg={reg} qrSrc={qrSrc} links={links} teamUpUrl={teamUpUrl} discordOutcome={discordOutcome} shareHref={shareHref} joinOffer={joinOffer} forParent={isParentView(forWhom)} paidElsewhere={paidElsewhere} />
     </div>
   );
 }

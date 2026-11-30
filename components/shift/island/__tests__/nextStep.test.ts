@@ -3,6 +3,7 @@ import type { BoardMain, QuestBoard, QuestMine } from "@/lib/supabase/shift-ques
 import { IDS, MAIN_SLUGS, MAIN_TITLES, makeBoard } from "../__fixtures__/board";
 import { QUEST_TODO, questTodo } from "../copy";
 import { nextAction, nextLine, nextHeadline, nextMeta } from "../NextStepCard";
+import { DAILY_STEP } from "../daily/copy";
 import { nextStep } from "../nextStep";
 
 const OPEN_DAY = { tapsToday: 0, resting: false };
@@ -100,16 +101,34 @@ describe("nextStep", () => {
     expect(nextLine(step!)).toBe(`ส่ง ${MAIN_TITLES[0]} แล้ว รอพี่เลี้ยงดู`);
   });
 
-  it("with nothing to start meanwhile, shows the waiting work and asks no check-in to look at it", () => {
+  it("with nothing to start meanwhile, shows the waiting work and offers today's line, never a dead end", () => {
     let board = fresh();
     for (const m of [2, 3, 4, 5, 6, 7]) board = withMain(board, m, { done: true });
     board = active(board, 1, IDS.m5Instance, "submitted");
     const step = nextStep(board, OPEN_DAY);
-    expect(step).toMatchObject({ kind: "waiting", ref: { kind: "main", milestone: 1 }, waitingTitle: null, checksIn: false, action: null });
+    expect(step).toMatchObject({
+      kind: "waiting", ref: { kind: "main", milestone: 1 }, waitingTitle: null, checksIn: false, action: "line", lineToday: false,
+    });
     expect(nextHeadline(step!)).toBe(`รอพี่เลี้ยงดู: ${MAIN_TITLES[0]}`);
+    expect(nextLine(step!)).toBe(DAILY_STEP.waitingLine);
+    expect(nextAction(step!)).toBe(DAILY_STEP.action);
+  });
+
+  it("once today's line is in, the waiting card still has a button: write more", () => {
+    let board = fresh();
+    for (const m of [2, 3, 4, 5, 6, 7]) board = withMain(board, m, { done: true });
+    board = active(board, 1, IDS.m5Instance, "submitted");
+    const step = nextStep(board, { ...OPEN_DAY, lineToday: true });
+    expect(step).toMatchObject({ kind: "waiting", action: "line", lineToday: true });
     expect(nextLine(step!)).toBe("ส่งแล้ว รอดูผลตรงนี้ได้เลย");
-    // Nothing to do but wait: no button at all.
-    expect(nextAction(step!)).toBeNull();
+    expect(nextAction(step!)).toBe(DAILY_STEP.actionMore);
+  });
+
+  it("waiting with a quest to start meanwhile still starts that quest, not the line", () => {
+    let board = fresh();
+    board = active(board, 1, IDS.m5Instance, "submitted");
+    const step = nextStep(board, OPEN_DAY);
+    expect(step).toMatchObject({ kind: "waiting", action: "start" });
   });
 
   it("offers a declined main quest again before a new one, as a new round", () => {
@@ -138,10 +157,21 @@ describe("nextStep", () => {
     expect(nextStep(fresh(), { tapsToday: 0, resting: true })).toMatchObject({ kind: "resting", ref: null, action: "wake" });
   });
 
-  it("is null once all seven are passed and nothing is open", () => {
+  it("offers today's line once all seven are passed and nothing is open, then nothing once it is in", () => {
     let board = fresh();
     for (const m of [1, 2, 3, 4, 5, 6, 7]) board = withMain(board, m, { done: true });
-    expect(nextStep(board, OPEN_DAY)).toBeNull();
+    const step = nextStep(board, OPEN_DAY);
+    expect(step).toMatchObject({ kind: "line", ref: null, action: "line", checksIn: false, lineToday: false });
+    expect(nextHeadline(step!)).toBe(DAILY_STEP.headline);
+    expect(nextLine(step!)).toBe(DAILY_STEP.line);
+    expect(nextAction(step!)).toBe(DAILY_STEP.action);
+    expect(nextMeta(step!)).toBeNull();
+    expect(nextStep(board, { ...OPEN_DAY, lineToday: true })).toBeNull();
+  });
+
+  it("never puts today's line before work: a quest in progress stays the step", () => {
+    const step = nextStep(active(fresh(), 1, IDS.m2Instance), { ...DONE_DAY, lineToday: false });
+    expect(step).toMatchObject({ kind: "go", action: "open" });
   });
 
   it("names a side quest as one", () => {

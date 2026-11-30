@@ -10,11 +10,15 @@ import styles from "./island.module.css";
 
 const NEXT = "/shift/island";
 
-/** The OAuth return URL on this origin (0.0.0.0 and [::] become localhost, where the PKCE cookie lives). */
-export function islandCallbackUrl(origin: string): string {
+/**
+ * The OAuth return URL on this origin (0.0.0.0 and [::] become localhost, where the PKCE cookie lives).
+ * `next` is an island address (a deep link such as /shift/island?do=today); anything else falls back to the island.
+ */
+export function islandCallbackUrl(origin: string, next: string = NEXT): string {
   const url = new URL("/auth/callback", origin);
   if (url.hostname === "0.0.0.0" || url.hostname === "[::]") url.hostname = "localhost";
-  url.searchParams.set("next", NEXT);
+  const island = next === NEXT || next.startsWith(`${NEXT}?`) ? next : NEXT;
+  url.searchParams.set("next", island);
   return url.toString();
 }
 
@@ -25,6 +29,8 @@ interface IslandDiscordButtonProps {
   variant?: "primary" | "quiet";
   /** Replaces the primary button's classes: the invite's ticket wears its own (islandInvite.module.css). */
   className?: string;
+  /** Where on the island to land after sign-in (lib/shift/islandDoor deepLinkNext); the island itself by default. */
+  next?: string;
 }
 
 /**
@@ -36,6 +42,7 @@ export function IslandDiscordButton({
   switchAccount = false,
   variant = "primary",
   className,
+  next,
 }: IslandDiscordButtonProps) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -58,7 +65,7 @@ export function IslandDiscordButton({
       const { error: authError } = await supabase.auth.signInWithOAuth({
         provider: "discord",
         options: {
-          redirectTo: islandCallbackUrl(window.location.origin),
+          redirectTo: islandCallbackUrl(window.location.origin, next),
           scopes: "identify email",
           ...(switchAccount ? { queryParams: { prompt: "consent" } } : {}),
         },

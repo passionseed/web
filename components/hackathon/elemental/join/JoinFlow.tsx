@@ -29,6 +29,7 @@ import {
   type Mode,
   type StepKey,
 } from "./draft";
+import { AlreadyHaveSignup } from "./AlreadyHaveSignup";
 import { EventSummary } from "./EventSummary";
 import { LegalLine, STEP_VIEWS } from "./steps";
 import styles from "./join.module.css";
@@ -83,6 +84,7 @@ const SERVER_ERRORS: Record<string, string> = {
   pass_locked: "บัตรเพื่อนใบนี้ยังไม่ปลดล็อก เพื่อนยังจ่ายไม่เสร็จ รอสลิปผ่านแล้วค่อยลองใหม่",
   pass_invalid: "บัตรเพื่อนจากลิงก์นี้ใช้ไม่ได้ ย้อนกลับไปเลือกสมัครแบบปกติได้เลย",
   pass_self: "บัตรนี้ให้เพื่อนใช้ ใช้เองไม่ได้นะ ส่งต่อให้เพื่อนเลย",
+  rate_limited: "ลองหลายครั้งเกินไป รอสักครู่แล้วลองใหม่ หรือทักไลน์ @passionseed",
 };
 
 function buttonLabel(step: StepKey, mode: Mode, saving: boolean, teamName = ""): string {
@@ -107,6 +109,8 @@ export function JoinFlow({ source, utm, team, buddyPass, notice, backHref, demo 
   const [editing, setEditing] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
+  /** The email or phone already has a sign-up: its page link went by email (AlreadyHaveSignup). */
+  const [already, setAlready] = useState(false);
   const [restored, setRestored] = useState(false);
   const body = useRef<HTMLDivElement>(null);
   const shaker = useRef<HTMLDivElement>(null);
@@ -177,6 +181,7 @@ export function JoinFlow({ source, utm, team, buddyPass, notice, backHref, demo 
       return next;
     });
     setServerError(null);
+    setAlready(false);
   }, []);
 
   /** A box lost focus: check what was typed in it now, not only at "next". */
@@ -225,7 +230,8 @@ export function JoinFlow({ source, utm, team, buddyPass, notice, backHref, demo 
     track({ step: "invalid", detail: Object.keys(found).join(","), mode }, { once: false });
   };
 
-  const submit = async () => {
+  /** newPerson: "someone else on this email or phone", after the form said it already has a sign-up. */
+  const submit = async (newPerson = false) => {
     const bad = firstInvalidStep(draft);
     if (bad && bad !== "review") {
       goTo(bad, "back");
@@ -237,6 +243,12 @@ export function JoinFlow({ source, utm, team, buddyPass, notice, backHref, demo 
     try {
       if (demo) {
         await new Promise((r) => setTimeout(r, 700));
+        // ?already=1: the answer a second sign-up on the same email or phone gets.
+        if (!newPerson && new URLSearchParams(window.location.search).get("already") === "1") {
+          setAlready(true);
+          setSubmitting(false);
+          return;
+        }
         sessionStorage.removeItem(storageKey(team, buddyPass));
         router.push(`/hackathon/join/demo?state=pending&mode=${mode}`);
         return;
@@ -244,7 +256,10 @@ export function JoinFlow({ source, utm, team, buddyPass, notice, backHref, demo 
       const res = await fetch("/api/hackathon/elemental/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(registrationBody(draft, team?.inviteCode, source, utm, buddyPass)),
+        body: JSON.stringify({
+          ...registrationBody(draft, team?.inviteCode, source, utm, buddyPass),
+          ...(newPerson ? { newPerson: true } : {}),
+        }),
       });
       const data = (await res.json().catch(() => ({}))) as {
         payToken?: string;
@@ -258,7 +273,9 @@ export function JoinFlow({ source, utm, team, buddyPass, notice, backHref, demo 
         return; // keep the spinner until the pay page opens
       }
       track({ step: "submit_failed", detail: data.error ?? String(res.status) }, { once: false });
-      if (data.error === "invalid" && data.issues?.length) {
+      if (data.error === "already_signed_up") {
+        setAlready(true);
+      } else if (data.error === "invalid" && data.issues?.length) {
         const target = stepForServerPath(data.issues[0].path);
         goTo(target, "back");
         setServerError("ตรวจข้อมูลในหน้านี้อีกครั้ง");
@@ -304,6 +321,8 @@ export function JoinFlow({ source, utm, team, buddyPass, notice, backHref, demo 
   const detour = editing && STEPS.slice(index + 1).some((s) => s !== "review" && Object.keys(validateStep(s, draft)).length > 0);
   const View = STEP_VIEWS[step];
   const cta = buttonLabel(step, mode, editing && !detour, team?.name);
+  // Once the form says "already signed up", that answer's buttons replace the action bar: "sign up" again would only say it twice.
+  const showAlready = already && step === "review";
 
   return (
     <form onSubmit={onSubmit} noValidate>
@@ -333,6 +352,14 @@ export function JoinFlow({ source, utm, team, buddyPass, notice, backHref, demo 
                 />
               </div>
             </div>
+            {showAlready && (
+              <AlreadyHaveSignup
+                team={team}
+                busy={submitting}
+                onNewPerson={() => void submit(true)}
+                onEditContact={() => edit("contact")}
+              />
+            )}
             {serverError && (
               <p
                 role="alert"
@@ -342,37 +369,39 @@ export function JoinFlow({ source, utm, team, buddyPass, notice, backHref, demo 
                 {serverError}
               </p>
             )}
-            <ActionBar>
-              {step === "review" && <LegalLine />}
-              <div className="flex items-stretch gap-2">
-                {index > 0 && (
-                  <SecondaryButton onClick={back} className="w-[52px] shrink-0 !px-0" aria-label="ย้อนกลับ">
-                    <Arrow dir="left" weight="bold" />
-                  </SecondaryButton>
-                )}
-                <PrimaryButton
-                  type="submit"
-                  full
-                  disabled={submitting}
-                  aria-busy={submitting || undefined}
-                  arrow={!submitting && step !== "review" && (!editing || detour)}
-                  className={`min-w-0 flex-1 ${styles.busy}`}
-                >
-                  {submitting ? (
-                    <>
-                      กำลังสมัคร{" "}
-                      <span className={styles.dots} aria-hidden="true">
-                        <span />
-                        <span />
-                        <span />
-                      </span>
-                    </>
-                  ) : (
-                    cta
+            {!showAlready && (
+              <ActionBar>
+                {step === "review" && <LegalLine />}
+                <div className="flex items-stretch gap-2">
+                  {index > 0 && (
+                    <SecondaryButton onClick={back} className="w-[52px] shrink-0 !px-0" aria-label="ย้อนกลับ">
+                      <Arrow dir="left" weight="bold" />
+                    </SecondaryButton>
                   )}
-                </PrimaryButton>
-              </div>
-            </ActionBar>
+                  <PrimaryButton
+                    type="submit"
+                    full
+                    disabled={submitting}
+                    aria-busy={submitting || undefined}
+                    arrow={!submitting && step !== "review" && (!editing || detour)}
+                    className={`min-w-0 flex-1 ${styles.busy}`}
+                  >
+                    {submitting ? (
+                      <>
+                        กำลังสมัคร{" "}
+                        <span className={styles.dots} aria-hidden="true">
+                          <span />
+                          <span />
+                          <span />
+                        </span>
+                      </>
+                    ) : (
+                      cta
+                    )}
+                  </PrimaryButton>
+                </div>
+              </ActionBar>
+            )}
           </div>
           {/* Stays in view while the form scrolls, when the screen is tall enough to show all of it. */}
           <EventSummary mode={mode} className="hidden lg:block [@media(min-height:820px)]:sticky [@media(min-height:820px)]:top-24" />

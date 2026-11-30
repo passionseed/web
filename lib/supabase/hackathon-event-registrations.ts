@@ -391,6 +391,50 @@ export async function payTokensForEmail(eventSlug: string, email: string, limit 
   return (data ?? []).map((r) => r.pay_token as string).filter(isPayToken);
 }
 
+/**
+ * The emails of sign-ups that aren't cancelled and were made with this email
+ * or this phone (any form of it): empty when this is the person's first
+ * sign-up. Server only: the addresses are where the page links go, never
+ * back to the browser. See lib/hackathon/elemental/duplicate-signup.ts.
+ */
+export async function existingSignupEmails(eventSlug: string, email: string, phones: string[]): Promise<string[]> {
+  const db = createAdminClient();
+  const live = () =>
+    db.from("hackathon_event_registrations").select("contact_email").eq("event_slug", eventSlug).neq("status", "cancelled");
+  const [byEmail, byPhone] = await Promise.all([
+    live().eq("contact_email", email.trim().toLowerCase()).limit(5),
+    live().in("contact_phone", phones).limit(5),
+  ]);
+  if (byEmail.error) throw byEmail.error;
+  if (byPhone.error) throw byPhone.error;
+  const emails = [...(byEmail.data ?? []), ...(byPhone.data ?? [])].map((r) => String(r.contact_email).trim().toLowerCase());
+  return [...new Set(emails.filter(Boolean))];
+}
+
+/**
+ * Whether another sign-up made with this one's email has already paid, so
+ * this unpaid page is a second copy and paying here would pay twice.
+ */
+export async function paidOnAnotherSignup(registrationId: string): Promise<boolean> {
+  const db = createAdminClient();
+  const { data: self, error } = await db
+    .from("hackathon_event_registrations")
+    .select("event_slug, contact_email")
+    .eq("id", registrationId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!self?.contact_email) return false;
+  const { count, error: countError } = await db
+    .from("hackathon_event_registrations")
+    .select("id", { count: "exact", head: true })
+    .eq("event_slug", self.event_slug)
+    .eq("contact_email", String(self.contact_email).trim().toLowerCase())
+    .eq("status", "paid")
+    .neq("id", registrationId);
+  if (countError) throw countError;
+  return (count ?? 0) > 0;
+}
+
 export async function getRegistrationByToken(
   token: string,
   maxTeamSize = 5,

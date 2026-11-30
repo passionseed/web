@@ -32,6 +32,7 @@ const STATES: RegistrationStatus[] = ["pending", "review", "paid", "cancelled"];
  * &join=demo shows the card for a friend's team link at the top: "join" when mode=solo, "move" in a team.
  * &join=full, &join=missing and &join=same show it when that team is full, not found, or already theirs.
  * &for=parent shows an unpaid page as a parent opens it from the student's link.
+ * &elsewhere=1 shows an unpaid page whose email already paid on another sign-up (the QR waits behind a question).
  */
 export default async function PayDemoPage({ searchParams }: { searchParams: SearchParams }) {
   if (process.env.NODE_ENV !== "development" && process.env.VERCEL_ENV !== "preview") notFound();
@@ -78,6 +79,7 @@ export default async function PayDemoPage({ searchParams }: { searchParams: Sear
         reg={{ status: state, teamName: team?.name ?? null, memberCount: 1, amountBaht, memberNicknames: ["มิว"], team, isTeamStarter: mode === "create", teamPosition, discordJoined: first(params.discord) === "joined", buddyPass: first(params.pass) === "1" ? (state === "paid" ? { state: "available", code: "ba9876543210" } : { state: "locked" }) : null }}
         teamChangeOpen={first(params.closed) !== "1"}
         forParent={isParentView(params.for)}
+        paidElsewhere={state === "pending" && first(params.elsewhere) === "1"}
         qrSrc={state === "pending" ? await elementalPayQr(amountBaht) : null}
         links={{ line: "https://line.me/ti/g/demo", discord: "https://discord.gg/demo" }}
         teamUpUrl={state === "pending" && needsTeammates({ memberCount: 1, team }, ELEMENTAL.teamMin) ? "https://line.me/ti/g2/demo" : null}
