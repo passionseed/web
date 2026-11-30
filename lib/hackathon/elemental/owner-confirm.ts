@@ -6,14 +6,6 @@
  * Pure functions, shared by the API route, the page and the tests.
  */
 
-/** Mentor days: owners open time that student teams book (Big, 2026-11-29). */
-export const MENTOR_DAYS = [
-  { date: "2026-12-06", label: "อา. 6 ธ.ค." },
-  { date: "2026-12-07", label: "จ. 7 ธ.ค." },
-  { date: "2026-12-08", label: "อ. 8 ธ.ค." },
-  { date: "2026-12-09", label: "พ. 9 ธ.ค." },
-] as const;
-
 /**
  * What the owner agrees to by saving. Stored word for word with each record,
  * so a later edit here doesn't change what an earlier owner agreed to.
@@ -31,9 +23,8 @@ export type OwnerRoles = {
   judge: boolean;
   /** Also comes to Demo Day, Sat 12 Dec at CSII. Only counts with judge. */
   demoDay: boolean;
-  /** ISO dates from MENTOR_DAYS. Empty means no mentor time. */
-  mentorDays: string[];
-  mentorTime: string;
+  /** Will mentor student teams. Days and times come later, not on this form (Big, 2026-11-30). */
+  mentor: boolean;
 };
 
 export type OwnerConfirmInput = { name: string; title: string; credit: string; roles: OwnerRoles };
@@ -46,7 +37,7 @@ export type OwnerConfirmRecord = OwnerConfirmInput & {
   savedAt: string;
 };
 
-const LIMIT = { name: 120, title: 120, credit: 120, mentorTime: 200 };
+const LIMIT = { name: 120, title: 120, credit: 120 };
 
 const text = (v: unknown, max: number): string | null => {
   if (v === undefined || v === null) return "";
@@ -68,20 +59,14 @@ export function checkOwnerConfirm(body: Record<string, unknown>): OwnerConfirmCh
   if (body.agree !== true) return { ok: false, error: "ติ๊กยืนยันก่อนบันทึก" };
 
   const r = (typeof body.roles === "object" && body.roles !== null ? body.roles : {}) as Record<string, unknown>;
-  const allowed = new Set<string>(MENTOR_DAYS.map((d) => d.date));
-  const days = Array.isArray(r.mentorDays) ? [...new Set(r.mentorDays)] : [];
-  if (!days.every((d): d is string => typeof d === "string" && allowed.has(d))) return { ok: false, error: "วันที่ไม่ถูกต้อง" };
-  const mentorTime = text(r.mentorTime, LIMIT.mentorTime);
-  if (mentorTime === null) return { ok: false, error: "ช่วงเวลายาวเกินไป" };
 
   const roles: OwnerRoles = {
     clip: r.clip === true,
     judge: r.judge === true,
     demoDay: r.judge === true && r.demoDay === true,
-    mentorDays: [...days].sort(),
-    mentorTime: days.length > 0 ? mentorTime : "",
+    mentor: r.mentor === true,
   };
-  if (!roles.clip && !roles.judge && roles.mentorDays.length === 0) {
+  if (!roles.clip && !roles.judge && !roles.mentor) {
     return { ok: false, error: "เลือกอย่างน้อย 1 อย่าง" };
   }
   return { ok: true, value: { name, title, credit, roles } };
@@ -115,16 +100,12 @@ export function parseOwnerConfirmRecord(raw: unknown): OwnerConfirmRecord | null
   };
 }
 
-const dayLabel = (date: string) => MENTOR_DAYS.find((d) => d.date === date)?.label ?? date;
-
 /** One line per role, in Thai, for the saved summary on the page. */
 export function ownerRolesSummary(roles: OwnerRoles): string[] {
   const lines: string[] = [];
   if (roles.clip) lines.push("คลิปเล่าโจทย์");
   if (roles.judge) lines.push(roles.demoDay ? "ร่วมตัดสิน และมา Demo Day" : "ร่วมตัดสินทางออนไลน์");
-  if (roles.mentorDays.length > 0) {
-    lines.push(`พี่เลี้ยง ${roles.mentorDays.map(dayLabel).join(", ")}${roles.mentorTime ? ` เวลา ${roles.mentorTime}` : ""}`);
-  }
+  if (roles.mentor) lines.push("Mentor ให้ทีมน้อง ๆ");
   return lines;
 }
 
@@ -135,7 +116,7 @@ export function ownerConfirmMessage(record: OwnerConfirmRecord, isUpdate: boolea
   const parts = [
     `clip ${roles.clip ? "✓" : "✗"}`,
     `judge ${roles.judge ? (roles.demoDay ? "✓ + Demo Day" : "✓ online") : "✗"}`,
-    roles.mentorDays.length > 0 ? `mentor ${roles.mentorDays.map((d) => d.slice(8)).join(", ")} Dec${roles.mentorTime ? `, ${roles.mentorTime}` : ""}` : "mentor ✗",
+    `mentor ${roles.mentor ? "✓" : "✗"}`,
   ];
   return [
     `✍️ ${who} ${isUpdate ? "updated their" : "signed the"} owner confirmation`,

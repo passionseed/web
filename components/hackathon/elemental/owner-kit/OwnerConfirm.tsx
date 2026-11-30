@@ -5,7 +5,6 @@ import { useState, type ReactNode } from "react";
 import { EL } from "@/components/hackathon/poster/elemental/brand";
 import {
   CONFIRM_TERMS,
-  MENTOR_DAYS,
   ownerRolesSummary,
   type OwnerConfirmRecord,
   type OwnerRoles,
@@ -52,7 +51,7 @@ export function OwnerConfirm({
 }) {
   const [record, setRecord] = useState(saved);
   const [roles, setRoles] = useState<OwnerRoles>(
-    saved?.roles ?? { clip: true, judge: false, demoDay: false, mentorDays: [], mentorTime: "" }
+    saved?.roles ?? { clip: true, judge: false, demoDay: false, mentor: false }
   );
   const [name, setName] = useState(saved?.name ?? "");
   const [title, setTitle] = useState(saved?.title ?? "");
@@ -62,18 +61,9 @@ export function OwnerConfirm({
   const [error, setError] = useState<string | null>(null);
 
   const set = (patch: Partial<OwnerRoles>) => setRoles((r) => ({ ...r, ...patch }));
-  const mentor = roles.mentorDays.length > 0;
-  const [mentorOpen, setMentorOpen] = useState(mentor);
-
-  const toggleDay = (date: string, on: boolean) =>
-    set({ mentorDays: on ? [...roles.mentorDays, date].sort() : roles.mentorDays.filter((d) => d !== date) });
 
   async function save() {
     setError(null);
-    if (mentorOpen && !mentor) {
-      setError("เลือกวันที่สะดวกเป็นพี่เลี้ยงอย่างน้อย 1 วัน หรือเอาติ๊กพี่เลี้ยงออก");
-      return;
-    }
     setBusy(true);
     try {
       const res = await fetch("/api/hackathon/elemental/owner-confirm", {
@@ -128,51 +118,17 @@ export function OwnerConfirm({
             </div>
           )}
         </div>
-        <div>
-          <Check
-            checked={mentorOpen}
-            onChange={(v) => {
-              setMentorOpen(v);
-              if (!v) set({ mentorDays: [], mentorTime: "" });
-            }}
-            sub="เปิดเวลาเท่าที่สะดวก ไม่ต้องทุกวัน ทีมน้อง ๆ จองมาคุยกับคุณในห้องกลุ่มออนไลน์"
-          >
-            เปิดเวลาเป็นพี่เลี้ยง
-          </Check>
-          {mentorOpen && (
-            <div className="ml-9 mt-2">
-              <div className="flex flex-wrap gap-2">
-                {MENTOR_DAYS.map((d) => {
-                  const on = roles.mentorDays.includes(d.date);
-                  return (
-                    <button
-                      key={d.date}
-                      type="button"
-                      aria-pressed={on}
-                      onClick={() => toggleDay(d.date, !on)}
-                      className="min-h-[44px] px-4 text-[17px]"
-                      style={{ border: `1px solid ${on ? accent : "rgba(243,239,230,0.45)"}`, background: on ? accent : "transparent", color: on ? EL.char : EL.cream, fontWeight: 400 }}
-                    >
-                      {d.label}
-                    </button>
-                  );
-                })}
-              </div>
-              <label className="mt-3 block">
-                <span className="text-[16px]" style={{ fontWeight: 300, color: EL.creamSoft }}>ช่วงเวลาที่สะดวก</span>
-                <input
-                  value={roles.mentorTime}
-                  onChange={(e) => set({ mentorTime: e.target.value })}
-                  maxLength={200}
-                  placeholder="เช่น 19:00 ถึง 20:00"
-                  className={FIELD_CLASS}
-                  style={FIELD}
-                />
-              </label>
-            </div>
-          )}
-        </div>
+        <Check
+          checked={roles.mentor}
+          onChange={(v) => set({ mentor: v })}
+          sub="ช่วง 6 ถึง 9 ธ.ค. ทีมน้อง ๆ จองมาคุยกับคุณในห้องกลุ่มออนไลน์ วันและเวลาค่อยเลือกทีหลัง"
+        >
+          เป็น Mentor ให้ทีมน้อง ๆ
+        </Check>
       </div>
+      <p className="mt-4 text-[15px]" style={{ fontWeight: 300, color: EL.creamSoft }}>
+        เปลี่ยนทีหลังได้ทุกเมื่อ กลับมาที่ลิงก์นี้แล้วกดบันทึกใหม่
+      </p>
 
       <div className="mt-8 grid gap-4 pt-6 sm:grid-cols-2" style={{ borderTop: RULE }}>
         <label className="block">
