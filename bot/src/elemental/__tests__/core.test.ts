@@ -607,6 +607,17 @@ describe("settings and roles", () => {
     expect(normalizeSettings(rawSettings(REHEARSAL), REHEARSAL)!.editionKind).toBe("rehearsal");
   });
 
+  test("channel_ids.mentor_rooms: room N is entry N - 1; one bad id drops them all rather than shifting rooms", () => {
+    const rooms = ["450000000000000001", "450000000000000002", "450000000000000003"];
+    const base = rawSettings();
+    const withRooms = (list: unknown) => ({ ...base, channels: { ...(base.channels as object), mentor_rooms: list } });
+    expect(normalizeSettings(withRooms(rooms), GUILD)!.mentorRooms).toEqual(rooms);
+    expect(normalizeSettings(withRooms([rooms[0], "nope", rooms[2]]), GUILD)!.mentorRooms).toEqual([]);
+    expect(normalizeSettings(base, GUILD)!.mentorRooms).toEqual([]);
+    // Not an event channel key: channels stays the five event channels.
+    expect(Object.keys(normalizeSettings(withRooms(rooms), GUILD)!.channels)).not.toContain("mentor_rooms");
+  });
+
   test("invalidate wins over a read that started before the change", async () => {
     let edition = "old-edition";
     const releases: (() => void)[] = [];

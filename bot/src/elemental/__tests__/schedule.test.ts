@@ -9,7 +9,8 @@ import { SECTOR_ORDER, candidateSlots } from "../../../../lib/elemental/island/s
 import type { ElementalApi } from "../api";
 import type { ElementalRuntime, RepliableInteraction } from "../context";
 import { COMMON } from "../copy/common";
-import { SCHEDULE } from "../copy/schedule";
+import { DEMO_DAY, SCHEDULE } from "../copy/schedule";
+import { ELEMENTAL } from "../../../../components/hackathon/poster/elemental/facts";
 import {
   CARD_OVERRIDE,
   GROUP_KIND,
@@ -59,10 +60,19 @@ const ENV = { guildIds: [GUILD, REHEARSAL], databaseUrl: "postgresql://stub:stub
 
 type Schedule = Record<string, Record<string, string>>;
 
+const DEMO_DAY_DATE = "2026-12-12";
 const EVENT_SCHEDULE: Schedule = {
   [EVENT_DAY]: { opening_at: "19:00", call_at: "19:55", card_at: "20:30" },
-  [NEXT_DAY]: { call_at: "19:55", card_at: "20:30" },
+  [NEXT_DAY]: { call_at: "19:55", card_at: "20:30", nudge_at: "21:00" },
+  [DEMO_DAY_DATE]: { demo_at: "12:00" },
 };
+/** Team channels for the nudge (fixture ids). */
+const TEAM_CHANNEL = ["500000000000000001", "500000000000000002", "500000000000000003"];
+const NUDGE_ROWS = TEAM_CHANNEL.map((channel_id, k) => ({
+  team_id: `00000000-0000-4000-8000-00000000d00${k}`,
+  slot: k + 1,
+  channel_id,
+}));
 
 function settingsRow(guildId: string, over: Record<string, unknown> = {}): Record<string, unknown> {
   const rehearsal = guildId === REHEARSAL;
@@ -111,7 +121,7 @@ interface PostRow {
 }
 
 /** In-memory elemental_bot_* functions with the SQL claim semantics (edition-scoped, lease takeover). */
-function fakeDb(clock: { now: number }, opts: { teams?: number; names?: (k: number) => string } = {}) {
+function fakeDb(clock: { now: number }, opts: { teams?: number; names?: (k: number) => string; nudge?: typeof NUDGE_ROWS } = {}) {
   const settings = new Map<string, Record<string, unknown>>([
     [GUILD, settingsRow(GUILD)],
     [REHEARSAL, settingsRow(REHEARSAL)],
@@ -133,6 +143,8 @@ function fakeDb(clock: { now: number }, opts: { teams?: number; names?: (k: numb
         return rows;
       case "elemental_bot_totals":
         return { ...TOTALS, edition: args[0], day: args[1] };
+      case "elemental_bot_teams_to_nudge":
+        return opts.nudge ?? NUDGE_ROWS;
       case "elemental_bot_post_claim": {
         const key = `${edition(args[0])}|${args[1]}|${args[2]}`;
         const lease = args[3] as number | null;
@@ -211,7 +223,7 @@ function pngResponse(bytes: Buffer, type = "image/png"): Response {
   return new Response(new Uint8Array(bytes), { status: 200, headers: { "content-type": type, "content-length": String(bytes.length) } });
 }
 
-function setup(opts: { teams?: number; names?: (k: number) => string; env?: Partial<typeof ENV> & { cardUrl?: string | null; cardSecret?: string | null }; fetch?: FetchLike } = {}) {
+function setup(opts: { teams?: number; names?: (k: number) => string; nudge?: typeof NUDGE_ROWS; env?: Partial<typeof ENV> & { cardUrl?: string | null; cardSecret?: string | null }; fetch?: FetchLike } = {}) {
   const clock = { now: atBangkok(EVENT_DAY, "18:00").getTime() };
   const db = fakeDb(clock, opts);
   const discord = fakeDiscord();
@@ -496,6 +508,124 @@ describe("opening and campfire call", () => {
     await poller.tick();
     expect(inChannel(s.sent, CHANNEL.news).filter((m) => m.body.content === SCHEDULE.call(CHANNEL.campfire))).toHaveLength(1);
     expect(inChannel(s.sent, CHANNEL.campfire).filter((m) => m.files.some((f) => f.name.startsWith("island")))).toHaveLength(1);
+  });
+});
+
+describe("the 21:00 check-in nudge (founder decision 2026-11-30)", () => {
+  const nudges = (sent: Sent[]) => sent.filter((m) => m.body.content === SCHEDULE.nudge);
+
+  test("21:00 on a nudge night: one line in each team channel with no check-in, none in news, no mentions; once across polls and a restart", async () => {
+    const s = setup();
+    const poller = s.scheduler();
+    s.at(NEXT_DAY, "20:59", 59);
+    await poller.tick();
+    expect(nudges(s.sent)).toHaveLength(0);
+
+    s.at(NEXT_DAY, "21:00");
+    await poller.tick();
+    expect(nudges(s.sent).map((m) => m.channelId)).toEqual(TEAM_CHANNEL);
+    expect(s.calls.find((c) => c.fn === "elemental_bot_teams_to_nudge")?.args).toEqual([GUILD, NEXT_DAY]);
+    for (const m of nudges(s.sent)) {
+      expect(m.body.allowed_mentions).toEqual({ parse: [] });
+      expect(m.body.content).not.toMatch(/<@/);
+      expect(m.body.enforce_nonce).toBe(true);
+      expect(m.body.nonce!.length).toBeLessThanOrEqual(25);
+    }
+    expect(nudges(inChannel(s.sent, CHANNEL.news))).toHaveLength(0);
+
+    const restarted = s.scheduler(s.runtime());
+    for (const time of ["21:01", "21:16", "22:00"]) {
+      s.at(NEXT_DAY, time);
+      await poller.tick();
+      await restarted.tick();
+    }
+    expect(nudges(s.sent)).toHaveLength(3);
+    // No missed-post note for the nudge (this test skipped the 19:55 call, which gets its own note).
+    expect(inChannel(s.sent, CHANNEL.mirror).filter((m) => m.body.content!.includes(SCHEDULE.postName.nudge))).toHaveLength(0);
+    expect(s.createDM).not.toHaveBeenCalled();
+  });
+
+  test("the opening night has no nudge, and nobody is nudged when every team checked in", async () => {
+    const s = setup({ nudge: [] });
+    const poller = s.scheduler();
+    for (const time of ["21:00", "21:30"]) {
+      s.at(EVENT_DAY, time);
+      await poller.tick();
+    }
+    expect(s.calls.some((c) => c.fn === "elemental_bot_teams_to_nudge")).toBe(false);
+    s.at(NEXT_DAY, "21:00");
+    await poller.tick();
+    expect(s.calls.filter((c) => c.fn === "elemental_bot_teams_to_nudge")).toHaveLength(1);
+    expect(nudges(s.sent)).toHaveLength(0);
+    expect(s.posts.get(`elemental-2026|${GROUP_KIND.nudge}|${NEXT_DAY}`)?.status).toBe("sent");
+  });
+
+  test("a team channel that failed is retried alone; the others are not nudged twice", async () => {
+    const s = setup();
+    const poller = s.scheduler();
+    s.failing.add(TEAM_CHANNEL[1]);
+    s.at(NEXT_DAY, "21:00");
+    await poller.tick();
+    expect(nudges(s.sent).map((m) => m.channelId)).toEqual([TEAM_CHANNEL[0], TEAM_CHANNEL[2]]);
+    s.failing.delete(TEAM_CHANNEL[1]);
+    s.at(NEXT_DAY, "21:00", 30);
+    await poller.tick();
+    expect(nudges(s.sent).map((m) => m.channelId)).toEqual([TEAM_CHANNEL[0], TEAM_CHANNEL[2], TEAM_CHANNEL[1]]);
+  });
+
+  test("the nudge goes even with no news channel set", async () => {
+    const s = setup();
+    s.settings.set(GUILD, settingsRow(GUILD, { channel_ids: { ...CHANNEL, news: null } }));
+    s.at(NEXT_DAY, "21:00");
+    await s.scheduler().tick();
+    expect(nudges(s.sent)).toHaveLength(3);
+  });
+
+  test("/el post-now kind:nudge tells Host how many teams it reached", async () => {
+    const s = setup();
+    s.scheduler();
+    s.at(NEXT_DAY, "18:00");
+    const { i, replies } = staffInteraction(POST_NOW, { kind: "nudge" }, [ROLE.host]);
+    await handleElementalInteraction(s.rt, i as never);
+    expect(text(replies[0])).toBe(SCHEDULE.nudgeNowDone(3, 0));
+    expect(nudges(s.sent)).toHaveLength(3);
+  });
+});
+
+describe("Demo Day (founder decision 2026-11-30)", () => {
+  test("12:00 on Sat 12 Dec: one post in news with the final card and the Demo Day caption; no call, card or nudge that day", async () => {
+    const s = setup();
+    const poller = s.scheduler();
+    s.at(DEMO_DAY_DATE, "11:59", 59);
+    await poller.tick();
+    expect(s.sent).toHaveLength(0);
+    for (const time of ["12:00", "12:01", "19:55", "20:30", "21:00"]) {
+      s.at(DEMO_DAY_DATE, time);
+      await poller.tick();
+    }
+    expect(s.sent).toHaveLength(1);
+    const post = s.sent[0];
+    expect(post.channelId).toBe(CHANNEL.news);
+    expect(post.body.content).toBe(SCHEDULE.demo({ helped: 1234, helpedToday: 56, checkedIn: 27, teamsTotal: 30, topElement: "fire", levels: TOTALS.levels }));
+    expect(post.body.content).toContain("1234");
+    expect(pngSize(post.files[0].data)).toEqual({ width: CARD_WIDTH, height: CARD_HEIGHT });
+    expect(s.posts.get(`elemental-2026|${GROUP_KIND.demo}|${DEMO_DAY_DATE}`)?.status).toBe("sent");
+  });
+
+  test("Thu 11 Dec, between hand-in and Demo Day, is silent", async () => {
+    const s = setup();
+    const poller = s.scheduler();
+    for (const time of ["12:00", "19:55", "20:30", "21:00"]) {
+      s.at("2026-12-11", time);
+      await poller.tick();
+    }
+    expect(s.sent).toHaveLength(0);
+  });
+
+  test("the Demo Day venue and hours are facts.ts's", () => {
+    expect(DEMO_DAY.venueTh).toBe(ELEMENTAL.demoDay.venueTh);
+    expect(ELEMENTAL.demoDay.time).toBe(`${DEMO_DAY.from}–${DEMO_DAY.to}`);
+    expect(SCHEDULE.demo({ helped: 1, helpedToday: 0, checkedIn: 0, teamsTotal: 2, topElement: null, levels: {} })).not.toMatch(/\u2014/);
   });
 });
 

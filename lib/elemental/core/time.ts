@@ -17,11 +17,17 @@ export type BangkokDay = string;
 /** A Bangkok wall-clock time, "HH:MM" (24-hour). */
 export type BangkokTime = string;
 
-/** One day of elemental_settings.schedule; every time is Bangkok "HH:MM". */
+/**
+ * One day of elemental_settings.schedule; every time is Bangkok "HH:MM". A
+ * nightly day has call_at and card_at (and nudge_at, the 21:00 check-in
+ * nudge in each team channel); the Demo Day has demo_at alone.
+ */
 export interface ScheduleDay {
   opening_at?: BangkokTime;
-  call_at: BangkokTime;
-  card_at: BangkokTime;
+  call_at?: BangkokTime;
+  card_at?: BangkokTime;
+  nudge_at?: BangkokTime;
+  demo_at?: BangkokTime;
 }
 
 /** elemental_settings.schedule: Bangkok day "YYYY-MM-DD" to that day's posts. */
@@ -105,8 +111,9 @@ export function isEventDay(
 }
 
 /**
- * When a scheduled post is due: the instant of that day's opening_at, call_at
- * or card_at, or null when the day or the time is missing or malformed.
+ * When a scheduled post is due: the instant of that day's opening_at, call_at,
+ * card_at, nudge_at or demo_at, or null when the day or the time is missing
+ * or malformed.
  */
 export function scheduledAt(
   schedule: ElementalSchedule | null | undefined,

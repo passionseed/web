@@ -60,6 +60,48 @@ BEGIN
   PERFORM pg_temp.expect_error($q$SELECT public.elemental_bot_totals('no-such-edition', DATE '2026-12-04')$q$, 'unknown_edition');
 END $$;
 
+-- The 21:00 nudge: live teams with a channel and no check-in that day, by the totals' definition
+-- (a /checkin, any tester entry, a finished lesson). water1 has no channel yet, so it is never listed.
+UPDATE public.elemental_teams SET discord_channel_id = pg_temp.chan(41) WHERE id = (SELECT id FROM t WHERE name = 'fire1');
+UPDATE public.elemental_teams SET discord_channel_id = pg_temp.chan(42) WHERE id = (SELECT id FROM t WHERE name = 'fire2');
+UPDATE public.elemental_teams SET discord_channel_id = pg_temp.chan(44) WHERE id = (SELECT id FROM t WHERE name = 'air1');
+UPDATE public.elemental_teams SET discord_channel_id = pg_temp.chan(45) WHERE id = (SELECT id FROM t WHERE name = 'dry1');
+DO $$
+DECLARE
+  cols text[];
+BEGIN
+  -- 3 Dec: nobody checked in; water1 has no channel.
+  ASSERT (SELECT array_agg(channel_id ORDER BY slot) FROM public.elemental_bot_teams_to_nudge(pg_temp.g_real(), DATE '2026-12-03'))
+    = ARRAY[pg_temp.chan(41), pg_temp.chan(42), pg_temp.chan(44)], 'nudge 3 Dec';
+  -- 4 Dec: fire1 and water1 (entries), air1 (/checkin) checked in; only fire2 is nudged.
+  ASSERT (SELECT array_agg(channel_id) FROM public.elemental_bot_teams_to_nudge(pg_temp.g_real(), DATE '2026-12-04'))
+    = ARRAY[pg_temp.chan(42)], 'nudge 4 Dec';
+  -- 5 Dec: fire2 (00:01 entry), air1 (an uncounted entry still checks in) and water1 (lesson); only fire1.
+  ASSERT (SELECT array_agg(channel_id) FROM public.elemental_bot_teams_to_nudge(pg_temp.g_real(), DATE '2026-12-05'))
+    = ARRAY[pg_temp.chan(41)], 'nudge 5 Dec';
+  -- The rehearsal guild sees only its own team; the real guild never sees it.
+  ASSERT (SELECT array_agg(channel_id) FROM public.elemental_bot_teams_to_nudge(pg_temp.g_dry(), DATE '2026-12-05'))
+    = ARRAY[pg_temp.chan(45)], 'nudge rehearsal';
+  -- Only ids come back: no member, Discord user or name.
+  SELECT array_agg(name) INTO cols
+  FROM pg_proc p, unnest(p.proargnames, p.proargmodes) AS a(name, mode)
+  WHERE p.oid = 'public.elemental_bot_teams_to_nudge(text, date)'::regprocedure AND a.mode = 't';
+  ASSERT cols = ARRAY['team_id', 'slot', 'channel_id'], 'nudge columns: ' || cols::text;
+  ASSERT has_function_privilege('elemental_bot', 'public.elemental_bot_teams_to_nudge(text, date)', 'EXECUTE'), 'bot may call it';
+  ASSERT NOT has_function_privilege('authenticated', 'public.elemental_bot_teams_to_nudge(text, date)', 'EXECUTE'), 'authenticated may not';
+  PERFORM pg_temp.expect_error($q$SELECT * FROM public.elemental_bot_teams_to_nudge('800000000000000099', DATE '2026-12-05')$q$, 'unknown_guild');
+END $$;
+
+-- The schedule check: nights need call_at and card_at; the Demo Day post may stand alone.
+DO $$
+BEGIN
+  ASSERT public.elemental__valid_schedule('{"2026-12-05": {"call_at": "19:55", "card_at": "20:30", "nudge_at": "21:00"}}'), 'a nudge night';
+  ASSERT public.elemental__valid_schedule('{"2026-12-12": {"demo_at": "12:00"}}'), 'Demo Day alone';
+  ASSERT NOT public.elemental__valid_schedule('{"2026-12-05": {"nudge_at": "21:00"}}'), 'a nudge alone is not a night';
+  ASSERT NOT public.elemental__valid_schedule('{"2026-12-12": {"demo_at": "25:00"}}'), 'a bad demo time';
+  ASSERT NOT public.elemental__valid_schedule('{"2026-12-12": {"demo_at": "12:00", "party_at": "20:00"}}'), 'an unknown key';
+END $$;
+
 -- Today's Bangkok day is the default, decided in Asia/Bangkok, not UTC.
 DO $$
 BEGIN
