@@ -9,6 +9,12 @@
 -- Merge the code first, then push this migration: before the code change the
 -- admin expert queue reads through the admin's own session.
 --
+-- user_id stays readable: the mentor_sessions policy experts_view_own_sessions
+-- looks up expert_profiles.user_id as the calling user, so without it every
+-- signed-in query on mentor_sessions fails with "permission denied for table
+-- expert_profiles" (SeedSettings, /api/mentor-sessions/*). It is an account
+-- id, not contact data.
+--
 -- Additive and idempotent: safe to run twice.
 
 begin;
@@ -17,6 +23,7 @@ revoke select on public.expert_profiles from anon, authenticated;
 
 grant select (
   id,
+  user_id,
   name,
   title,
   company,

@@ -32,13 +32,17 @@ describe("expert_profiles column grants", () => {
     "interview_data",
     "interview_transcript",
     "admin_notes",
-    "user_id",
   ])("does not grant %s back", (column) => {
     expect(granted).not.toContain(column);
   });
 
   it("keeps what ps_app's expert card reads", () => {
     expect(granted).toEqual(expect.arrayContaining(["id", "name", "title", "company", "status"]));
+  });
+
+  it("keeps user_id, which the mentor_sessions row policy experts_view_own_sessions reads", () => {
+    // Without it, signed-in queries on mentor_sessions fail with "permission denied for table expert_profiles".
+    expect(granted).toContain("user_id");
   });
 
   it("ships a rollback", () => {
