@@ -14,6 +14,7 @@ import type { PublicRegistration } from "@/lib/supabase/hackathon-event-registra
 import { BuddyPass, IouSlip } from "./BuddyPass";
 import { ConnectDiscord } from "./ConnectDiscord";
 import { PaidInvite } from "./PaidInvite";
+import { PaidElsewhere } from "./PaidElsewhere";
 import { ParentHandoff, TrackParentOpened } from "./ParentHandoff";
 import { PayWithSlip } from "./PayWithSlip";
 import { RememberMyPage } from "./RememberMyPage";
@@ -48,6 +49,8 @@ type Props = {
   joinOffer?: { code: string; target: TeamOfferTarget } | null;
   /** Opened from the link a student sends a parent (?for=parent): an unpaid page shows only whose it is and the payment. */
   forParent?: boolean;
+  /** Unpaid, and the same email has paid on another sign-up: this page is a second copy, so the QR waits behind a question. */
+  paidElsewhere?: boolean;
   demo?: boolean;
 };
 
@@ -166,13 +169,7 @@ function Team(props: Props & { linkAbove?: boolean }) {
     if (offerActionable(props)) return null;
     return <TeamJoin token={token} notes={joinNotes(reg)} until={until} demo={demo} />;
   }
-  const leaveNotes =
-    priceFollows && alone
-      ? [
-          `ออกแล้ว ค่าสมัครกลับเป็น ฿${ELEMENTAL.priceBaht} ราคามาคนเดียว`,
-          `ถ้าโอน ฿${ELEMENTAL.groupPriceBaht} ไปแล้ว ส่งสลิปก่อน แล้วค่อยออกจากทีม`,
-        ]
-      : [];
+  const leaveNotes = leaveNotesFor(reg, priceFollows && alone);
   return (
     <TeamInvite
       team={reg.team}
@@ -183,6 +180,19 @@ function Team(props: Props & { linkAbove?: boolean }) {
       demo={demo}
     />
   );
+}
+
+/** What leaving the team does to this sign-up, asked before it happens. */
+function leaveNotesFor(reg: Props["reg"], priceGoesSolo: boolean): string[] {
+  if (priceGoesSolo) {
+    return [
+      `ออกแล้ว ค่าสมัครกลับเป็น ฿${ELEMENTAL.priceBaht} ราคามาคนเดียว`,
+      `ถ้าโอน ฿${ELEMENTAL.groupPriceBaht} ไปแล้ว ส่งสลิปก่อน แล้วค่อยออกจากทีม`,
+    ];
+  }
+  // 2026-11-29: a student saw their name twice in the team and left from the paid copy.
+  if (reg.status === "paid") return ["หน้านี้จ่ายแล้ว ถ้าเห็นชื่อตัวเองซ้ำในทีม ให้ออกจากอีกหน้าที่ยังไม่จ่ายแทน"];
+  return [];
 }
 
 /**
@@ -377,8 +387,9 @@ function CancelledSection() {
 
 /** Unpaid: the payment, a way to hand it to a parent, and the team. Laid out by UnpaidLayout (UnpaidPay.tsx). */
 function PendingSection(props: Props) {
-  const { token, reg, qrSrc, demo, teamUpUrl, forParent } = props;
-  const pay = <PayWithSlip token={token} amountBaht={reg.amountBaht} qrSrc={qrSrc} demo={demo} forParent={forParent} />;
+  const { token, reg, qrSrc, demo, teamUpUrl, forParent, paidElsewhere } = props;
+  const slip = <PayWithSlip token={token} amountBaht={reg.amountBaht} qrSrc={qrSrc} demo={demo} forParent={forParent} />;
+  const pay = paidElsewhere ? <PaidElsewhere>{slip}</PaidElsewhere> : slip;
   if (forParent) {
     return (
       <>
@@ -400,7 +411,8 @@ function PendingSection(props: Props) {
             </p>
           </>
         }
-        handoff={<ParentHandoff token={token} amountBaht={reg.amountBaht} demo={demo} />}
+        // A second copy of a paid sign-up: no "send it to a parent to pay" either.
+        handoff={paidElsewhere ? undefined : <ParentHandoff token={token} amountBaht={reg.amountBaht} demo={demo} />}
         pay={
           <>
             {reg.buddyOf && (
