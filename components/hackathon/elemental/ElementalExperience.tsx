@@ -92,14 +92,12 @@ function ClosingPoster({ joinHref, open }: { joinHref: string; open: boolean }) 
         Sized by width, never by height: at a fixed 82svh the 4:5 box was
         narrower than its height wanted on phones, and object-cover cut off
         the "Elemental / Hackathon" title. Now the title always shows.
-        The window stops at row 1240 of the poster's 1350: the loop and the
-        still have the old "5–7 ธ.ค." facts band baked into their bottom rows
-        (from 1244), which contradicts facts.ts. Re-render both, then go back
-        to aspect-[4/5] and max-w 82svh*0.8.
+        The loop and the still were made again from the live poster on
+        2026-11-30, so the whole 4:5 poster shows, bottom band included.
       */}
       <motion.div
         style={reduceMotion ? undefined : { scale: posterScale }}
-        className="aspect-[1080/1240] w-full max-w-[calc(82svh*1080/1240)] overflow-hidden will-change-transform"
+        className="aspect-[4/5] w-full max-w-[calc(82svh*0.8)] overflow-hidden will-change-transform"
       >
         <video
           ref={videoRef}

@@ -127,9 +127,10 @@ function ClosingPoster({ joinHref, open }: { joinHref: string; open: boolean }) 
       ref={sectionRef}
       className="flex min-h-[100svh] flex-col items-center justify-center bg-[#0c0d0c] px-4 py-12"
     >
+      {/* Sized by width (at most 82svh tall), so object-cover never cuts the poster's sides on a phone. */}
       <motion.div
         style={reduceMotion ? undefined : { scale: posterScale }}
-        className="will-change-transform"
+        className="w-full max-w-[calc(82svh*0.8)] will-change-transform sm:max-w-[calc(88svh*0.8)]"
       >
         <video
           ref={videoRef}
@@ -142,7 +143,7 @@ function ClosingPoster({ joinHref, open }: { joinHref: string; open: boolean }) 
           tabIndex={0}
           aria-label="โปสเตอร์เคลื่อนไหว Elemental Hackathon กด Space หรือ K เพื่อหยุดหรือเล่น"
           onKeyDown={handleKeyDown}
-          className="block h-[82svh] max-w-full aspect-[4/5] object-cover sm:h-[88svh]"
+          className="block aspect-[4/5] h-auto w-full object-cover"
         />
       </motion.div>
 
