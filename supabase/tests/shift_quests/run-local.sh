@@ -591,10 +591,20 @@ echo "# migrations"
 for f in "${MIGRATIONS[@]}"; do echo "apply $(basename "$f")"; done
 new_db once
 apply once "single pass" "${MIGRATIONS[@]}"
+# The first database gets every migration twice. The rest start as a template
+# copy of it: the same catalog and rows as applying twice again, in a fraction
+# of the time (no migration touches pg_database or per-database settings,
+# which a copy would not carry).
+TWICE=""
 for DB in rules island flows islandflows board canvas campfire live player roots tree reset evidence peer treepost webeverything visitors news newsmissed campfirecall deepfire away nudges daily builds social update together encounter talk; do
-  new_db "$DB"
-  apply "$DB" "first pass" "${MIGRATIONS[@]}"
-  apply "$DB" "second pass" "${MIGRATIONS[@]}"
+  if [ -z "$TWICE" ]; then
+    new_db "$DB"
+    apply "$DB" "first pass" "${MIGRATIONS[@]}"
+    apply "$DB" "second pass" "${MIGRATIONS[@]}"
+    TWICE="$DB"
+  else
+    "${PSQL[@]}" -d postgres -c "CREATE DATABASE $DB TEMPLATE $TWICE"
+  fi
 done
 # The suites written before consent (20261111095000) expect names and shares
 # without it: they run with consent_required off. player.ts tests both.

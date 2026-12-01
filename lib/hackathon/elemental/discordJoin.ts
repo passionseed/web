@@ -9,6 +9,7 @@ import {
 import { extractDiscordIdentity } from "@/lib/projectseed/discord";
 import { createAdminClient } from "@/utils/supabase/admin";
 
+import { consumeDiscordLinkState } from "./discord-link-state";
 import type { ElementalDiscordOutcome } from "./discordLink";
 
 /**
@@ -28,6 +29,7 @@ type LinkRow = {
   id: string;
   status: string;
   user_id: string | null;
+  discord_user_id: string | null;
   linked_at: string | null;
   discord_joined_at: string | null;
   nickname: string | null;
@@ -43,7 +45,7 @@ function elementalGuild() {
 async function loadRow(token: string): Promise<LinkRow | null> {
   const { data, error } = await createAdminClient()
     .from("hackathon_event_registrations")
-    .select("id, status, user_id, linked_at, discord_joined_at, hackathon_event_registration_members(position, nickname, full_name)")
+    .select("id, status, user_id, discord_user_id, linked_at, discord_joined_at, hackathon_event_registration_members(position, nickname, full_name)")
     .eq("pay_token", token)
     .maybeSingle();
   if (error) throw error;
@@ -53,6 +55,7 @@ async function loadRow(token: string): Promise<LinkRow | null> {
     id: data.id,
     status: data.status,
     user_id: data.user_id,
+    discord_user_id: data.discord_user_id,
     linked_at: data.linked_at,
     discord_joined_at: data.discord_joined_at,
     nickname: first ? first.nickname || first.full_name.split(" ")[0] : null,
@@ -69,12 +72,51 @@ async function readSignUp(token: string): Promise<LinkRow | null> {
   }
 }
 
+/**
+ * The sign-up made its account with the email code and has no Discord yet:
+ * Discord comes in as a second account (its email differs from the
+ * sign-up's), so it joins the server but the sign-up stays with the email
+ * account. That second account then counts as the sign-up's owner
+ * (research-owner.ts), so it's only allowed when the owner started it
+ * (discord-link-state.ts): never on the pay link alone.
+ */
+function discordJoinsSecondAccount(row: LinkRow, userId: string): boolean {
+  return Boolean(row.user_id && row.user_id !== userId && !row.discord_user_id);
+}
+
 /** Why this sign-up can't be linked to `userId`, or null when it can. */
 function linkBlocker(row: LinkRow, userId: string): ElementalDiscordOutcome | null {
   if (row.status === "cancelled") return "error";
   if (row.status !== "paid") return "not_paid";
-  if (row.user_id && row.user_id !== userId) return "taken";
+  if (row.user_id && row.user_id !== userId && !discordJoinsSecondAccount(row, userId)) return "taken";
   return null;
+}
+
+/**
+ * Compare-and-set on the row just read, so two accounts can't both claim it.
+ * Plain eq/is filters only, never or=: PostgREST before 14.4 re-applies an
+ * or= filter to the RETURNING row and fails with 42703 "column
+ * hackathon_event_registrations.user_id does not exist" (supabase/supabase#47283).
+ * That broke every link 29-30 Nov 2026.
+ */
+function claimSignUp(row: LinkRow, userId: string, discord: { userId: string; username: string | null }) {
+  const table = createAdminClient().from("hackathon_event_registrations");
+  const discordFields = { discord_user_id: discord.userId, discord_username: discord.username };
+  if (discordJoinsSecondAccount(row, userId)) {
+    // The sign-up stays with its email account; only the Discord fields are added.
+    return table
+      .update(discordFields)
+      .eq("id", row.id)
+      .eq("status", "paid")
+      .eq("user_id", row.user_id as string)
+      .is("discord_user_id", null);
+  }
+  // Still unclaimed, or already this account's when they press it again.
+  const claim = table
+    .update({ ...discordFields, user_id: userId, linked_at: row.linked_at ?? new Date().toISOString() })
+    .eq("id", row.id)
+    .eq("status", "paid");
+  return row.user_id ? claim.eq("user_id", row.user_id) : claim.is("user_id", null);
 }
 
 export async function joinElementalGuild(input: {
@@ -97,11 +139,17 @@ export async function joinElementalGuild(input: {
   });
 }
 
-/** Called from /auth/callback right after the Discord OAuth exchange. */
+/**
+ * Called from /auth/callback right after the Discord OAuth exchange.
+ * `linkState` is the owner's one-time state from the httpOnly cookie
+ * (discord-link-state.ts); a sign-up that already has an account accepts a
+ * Discord on a different account only with it.
+ */
 export async function completeElementalDiscordLink(input: {
   token: string;
   user: User;
   providerToken: string | null | undefined;
+  linkState?: string | null;
 }): Promise<ElementalDiscordOutcome> {
   let row = await readSignUp(input.token);
   if (!row) return "error";
@@ -112,25 +160,12 @@ export async function completeElementalDiscordLink(input: {
   if (!discord) return "no_discord";
 
   const db = createAdminClient();
-  // Compare-and-set on the row just read: the sign-up is still paid and
-  // still unclaimed (or already this account's, when they press it again), so
-  // two accounts can't both claim it. Plain eq/is filters only, never or=:
-  // PostgREST before 14.4 re-applies an or= filter to the RETURNING row and
-  // fails with 42703 "column hackathon_event_registrations.user_id does not
-  // exist" (supabase/supabase#47283). That broke every link 29-30 Nov 2026.
-  const claim = db
-    .from("hackathon_event_registrations")
-    .update({
-      user_id: input.user.id,
-      discord_user_id: discord.userId,
-      discord_username: discord.username,
-      linked_at: row.linked_at ?? new Date().toISOString(),
-    })
-    .eq("id", row.id)
-    .eq("status", "paid");
-  const { data: linked, error } = await (row.user_id ? claim.eq("user_id", row.user_id) : claim.is("user_id", null))
-    .select("id")
-    .maybeSingle();
+  const secondAccount = discordJoinsSecondAccount(row, input.user.id);
+  // Spent before any write: the owner started this, for this sign-up, in the last ten minutes, once.
+  if (secondAccount && !(await consumeDiscordLinkState(input.linkState, row.id, row.user_id as string))) {
+    return "owner_session";
+  }
+  const { data: linked, error } = await claimSignUp(row, input.user.id, discord).select("id").maybeSingle();
   if (error) {
     console.error("[elemental-discord] failed to link sign-up:", error.message);
     return "error";
@@ -141,9 +176,11 @@ export async function completeElementalDiscordLink(input: {
     // which is fine; anything else gets the answer a fresh read gives.
     const fresh = await readSignUp(input.token);
     if (!fresh) return "error";
-    const lost = linkBlocker(fresh, input.user.id);
-    if (lost) return lost;
-    if (fresh.user_id !== input.user.id) {
+    if (fresh.status !== "paid") return linkBlocker(fresh, input.user.id) ?? "error";
+    const mine = secondAccount ? fresh.discord_user_id === discord.userId : fresh.user_id === input.user.id;
+    if (!mine) {
+      const lost = linkBlocker(fresh, input.user.id);
+      if (lost) return lost;
       console.error("[elemental-discord] link matched no row, yet the sign-up is still paid and unclaimed");
       return "error";
     }

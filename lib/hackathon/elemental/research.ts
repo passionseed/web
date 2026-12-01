@@ -1,0 +1,235 @@
+import { z } from "zod";
+
+import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
+import { formatThaiDate } from "@/lib/content/shift-cohort";
+
+import { ADULT_AGE, contactEmailSchema } from "./registration";
+
+/**
+ * Elemental's "before you start" steps and the hand-in gate (Big, 2026-11-30).
+ *
+ * After paying and connecting Discord (which makes the PassionSeed account),
+ * every member answers the start questionnaire, and a parent of anyone under
+ * 20 signs from an emailed link. Neither step blocks Discord or the
+ * workshops; a team can hand in only when every paid member has done both.
+ *
+ * Research use is separate and optional: it needs a yes from the student and,
+ * under 20, from the parent too. Saying no changes nothing else.
+ *
+ * Bump RESEARCH_NOTICE_VERSION whenever the notice or the consent wording
+ * changes in substance.
+ */
+
+export const RESEARCH_NOTICE_VERSION = "2026-12-01";
+
+export const PARENT_RELATIONSHIPS = ["พ่อ", "แม่", "ผู้ปกครอง"] as const;
+
+/**
+ * The hand-in slot in facts.ts: the last deadline in ELEMENTAL.schedule (the
+ * first is sign-up closing), the same rule as the home (home-phase.ts). The
+ * time lives only there, so changing it in facts.ts moves the lock and every
+ * line of copy here.
+ */
+function handInSlot() {
+  const slot = ELEMENTAL.schedule.filter((s) => s.kind === "due").at(-1);
+  if (!slot?.time) throw new Error("ELEMENTAL.schedule has no timed hand-in");
+  return { date: slot.date, time: slot.time };
+}
+
+const HAND_IN = handInSlot();
+
+/** When hand-ins close, Bangkok time. */
+export const HAND_IN_DEADLINE = new Date(`${HAND_IN.date}T${HAND_IN.time}:00+07:00`);
+
+/** For copy, e.g. "พฤ. 10 ธ.ค. 18:00 น." */
+export const HAND_IN_TH = `${formatThaiDate(HAND_IN.date)} ${HAND_IN.time} น.`;
+
+export function handInOpen(now: Date = new Date()): boolean {
+  return now.getTime() <= HAND_IN_DEADLINE.getTime();
+}
+
+/**
+ * How long a parent's emailed link works. Long enough to cover the event and
+ * the hand-in; after that the student sends a new link, and a parent who
+ * already agreed contacts the team to change or withdraw.
+ */
+export const PARENT_LINK_DAYS = 14;
+
+export function parentLinkExpiry(now: Date = new Date()): Date {
+  return new Date(now.getTime() + PARENT_LINK_DAYS * 24 * 60 * 60 * 1000);
+}
+
+/** False when there is no link, or it has expired. */
+export function parentLinkLive(expiresAt: string | null | undefined, now: Date = new Date()): boolean {
+  if (!expiresAt) return false;
+  const t = new Date(expiresAt).getTime();
+  return Number.isFinite(t) && t > now.getTime();
+}
+
+/** For copy: "15 ธ.ค." in Bangkok time. */
+export function thaiShortDate(iso: string): string {
+  return new Date(iso).toLocaleDateString("th-TH", { day: "numeric", month: "short", timeZone: "Asia/Bangkok" });
+}
+
+/**
+ * agreed_offline: the parent never answered the email but confirmed by LINE
+ * or on paper, and staff recorded it on /admin/hackathon/before-start. It
+ * unlocks the hand-in like "agreed" but is never a research yes.
+ */
+export type ParentState =
+  | "not_needed"
+  | "not_sent"
+  | "waiting"
+  | "agreed"
+  | "agreed_offline"
+  | "declined"
+  | "withdrawn";
+
+/** The parent states that don't hold up the team's hand-in. */
+export function parentStateDone(s: ParentState): boolean {
+  return s === "not_needed" || s === "agreed" || s === "agreed_offline";
+}
+
+/** The member columns these rules read (hackathon_event_registration_members). */
+export type MemberResearchRow = {
+  age: number;
+  parent_email: string | null;
+  parent_consented_at: string | null;
+  parent_declined_at: string | null;
+  parent_withdrawn_at: string | null;
+  parent_research_opt_in: boolean | null;
+  student_research_opt_in: boolean | null;
+  start_answered_at: string | null;
+  /** Staff recorded a sign-off received by LINE or on paper. */
+  parent_offline_consent_at: string | null;
+};
+
+/** What the parent and readiness rules read: never the research choices. */
+export type ParentRow = Pick<
+  MemberResearchRow,
+  | "age"
+  | "parent_email"
+  | "parent_consented_at"
+  | "parent_declined_at"
+  | "parent_withdrawn_at"
+  | "parent_offline_consent_at"
+>;
+
+export function needsParent(age: number): boolean {
+  return !(Number.isFinite(age) && age >= ADULT_AGE);
+}
+
+/**
+ * The parent's own answer on the link wins over everything else, including a
+ * sign-off staff recorded from LINE or paper.
+ */
+export function parentState(m: ParentRow): ParentState {
+  if (!needsParent(m.age)) return "not_needed";
+  if (m.parent_withdrawn_at) return "withdrawn";
+  if (m.parent_consented_at) return "agreed";
+  if (m.parent_declined_at) return "declined";
+  if (m.parent_offline_consent_at) return "agreed_offline";
+  return m.parent_email ? "waiting" : "not_sent";
+}
+
+export function parentDone(m: ParentRow): boolean {
+  return parentStateDone(parentState(m));
+}
+
+/**
+ * Staff may record a sign-off received another way only while the parent
+ * hasn't answered on the link: never over a decline or a withdrawal.
+ */
+export function offlineConsentAllowed(s: ParentState): boolean {
+  return s === "not_sent" || s === "waiting";
+}
+
+export const OFFLINE_CONSENT_VIA = ["line", "paper"] as const;
+export type OfflineConsentVia = (typeof OFFLINE_CONSENT_VIA)[number];
+
+/** What staff type when recording it: how it came in and a short note. */
+export const offlineConsentSchema = z.object({
+  memberId: z.string().uuid(),
+  via: z.enum(OFFLINE_CONSENT_VIA),
+  note: z.string().trim().min(3, "Write a short note (at least 3 characters).").max(300),
+});
+export type OfflineConsentInput = z.input<typeof offlineConsentSchema>;
+
+/**
+ * Whose answers the signed-in account may give (security review of #451).
+ * The questionnaire and the research choice belong to one person, so only
+ * that person's own verified account may make them. Today the only such
+ * account is the sign-up's own, on a sign-up of one person (most sign-ups,
+ * member_count 1). On a group sign-up the account belongs to whoever made it,
+ * and nothing says which member that is, so nobody answers for anyone: no
+ * member answers the questionnaire, every research choice stays no, and the
+ * account can't read one. The parent sign-off still counts for everyone.
+ */
+export function soloSignUp(reg: { memberCount: number; members: readonly unknown[] }): boolean {
+  return reg.memberCount === 1 && reg.members.length === 1;
+}
+
+/** The signed-in owner of `reg` is this member: answering and the research choice are theirs. */
+export function actsAsSelf(reg: { memberCount: number; members: readonly { id: string }[] }, memberId: string): boolean {
+  return soloSignUp(reg) && reg.members[0]?.id === memberId;
+}
+
+/**
+ * Both steps done: this member doesn't hold up the team's hand-in. The
+ * questionnaire only counts where the member can answer it (a one-person
+ * sign-up); in a group, the parent's sign-off is the only step.
+ */
+export function memberReady(
+  m: ParentRow & Pick<MemberResearchRow, "start_answered_at">,
+  questionnaireRequired: boolean,
+): boolean {
+  return parentDone(m) && (!questionnaireRequired || Boolean(m.start_answered_at));
+}
+
+/** One member's "before you start" card is done: the questionnaire where they owe it, and the parent. */
+export function beforeStartMemberDone(m: { answered: boolean; needsAnswers: boolean; parent: ParentState }): boolean {
+  return (!m.needsAnswers || m.answered) && parentStateDone(m.parent);
+}
+
+/**
+ * Whether this member's answers may be used for research. Only the parent's
+ * own yes on the link counts: a sign-off staff recorded from LINE or paper
+ * never does. Never on a group sign-up, where nobody could say yes for
+ * themselves (`solo` false).
+ */
+export function researchCounts(m: MemberResearchRow, solo: boolean): boolean {
+  if (!solo) return false;
+  if (m.student_research_opt_in !== true) return false;
+  if (!needsParent(m.age)) return true;
+  return parentState(m) === "agreed" && m.parent_research_opt_in === true;
+}
+
+export const parentEmailSchema = contactEmailSchema;
+
+const httpsUrl = z
+  .string()
+  .trim()
+  .max(500)
+  .url()
+  .refine((u) => /^https?:\/\//i.test(u), "ลิงก์ต้องขึ้นต้นด้วย https://");
+
+export const handInSchema = z.object({
+  projectName: z.string().trim().min(2, "ใส่ชื่อผลงาน").max(80),
+  videoUrl: httpsUrl,
+  description: z.string().trim().min(20, "เล่าอีกนิด อย่างน้อย 20 ตัวอักษร").max(800),
+  prototypeUrl: z.union([httpsUrl, z.literal("")]).optional(),
+});
+export type HandInInput = z.input<typeof handInSchema>;
+
+/** The team a hand-in belongs to: the team id, or the sign-up itself when alone. */
+export function teamKey(teamId: string | null, registrationId: string): string {
+  return teamId ?? `reg:${registrationId}`;
+}
+
+/** "a•••@gmail.com": enough for the student to recognise, nothing more. */
+export function maskEmail(email: string | null): string | null {
+  if (!email) return null;
+  const [user, domain] = email.split("@");
+  if (!user || !domain) return null;
+  return `${user[0]}•••@${domain}`;
+}
