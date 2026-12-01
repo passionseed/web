@@ -28,6 +28,8 @@ export const COPY = {
   // [TH-REVIEW] slash command descriptions (Discord shows these in the picker).
   commandDescription: "ทีมของคุณในกิจกรรม Elemental",
   createDescription: "ตั้งทีม: ชื่อโปรเจกต์ ธาตุหลัก และเพื่อนร่วมทีม 1-4 คน",
+  // [TH-REVIEW] the /team invites subcommand.
+  invitesDescription: "ดูคำชวนเข้าทีมที่ส่งถึงคุณ แล้วกดตอบรับหรือปฏิเสธ",
 
   // [TH-REVIEW] the project-name form.
   modalTitle: "ตั้งทีมใหม่",
@@ -51,7 +53,7 @@ export const COPY = {
       `โปรเจกต์: **${project(name)}**`,
       `ธาตุหลัก: ${element ? el(element) : "ยังไม่เลือก"}`,
       `เพื่อนร่วมทีม: ${invitees.length ? invitees.map((id) => `<@${id}>`).join(" ") : "ยังไม่เลือก"} (1-4 คน)`,
-      "เลือกให้ครบแล้วกด \"ส่งคำชวน\" แล้วเพื่อนแต่ละคนจะได้ปุ่มตอบรับใน #start-here",
+      "เลือกให้ครบแล้วกด \"ส่งคำชวน\" จากนั้นบอกเพื่อนให้พิมพ์ /team invites เพื่อตอบรับ",
     ].join("\n"),
   elementOption: (element: ElementKey) => `${el(element)} (${ELEMENT_LABELS[element]?.en ?? element})`,
   elementPlaceholder: "เลือกธาตุหลักของทีม",
@@ -62,21 +64,22 @@ export const COPY = {
   teamSize: "ทีมต้องมีเพื่อนร่วมทีม 1-4 คน (รวมคุณเป็น 2-5 คน)",
   noBots: "เลือกได้เฉพาะเพื่อนร่วมทีม ไม่ใช่บอท",
 
-  // [TH-REVIEW] after the team is created (pending until one teammate accepts).
+  // [TH-REVIEW] after the team is created (pending until one teammate accepts). Private to the creator.
   created: (o: { name: string; invitees: readonly string[] }) =>
-    `ส่งคำชวนสำหรับ **${project(o.name)}** ไปที่ #start-here แล้ว (${o.invitees
+    `ส่งคำชวนเข้าทีม **${project(o.name)}** แล้ว บอกเพื่อน (${o.invitees
       .map((id) => `<@${id}>`)
-      .join(" ")}) ทีมจะเริ่มเมื่อมีเพื่อนกดยอมรับอย่างน้อย 1 คน แล้วบอทจะเปิดห้องทีมให้`,
-  invitesNotPosted: "บันทึกทีมไว้แล้ว แต่ส่งคำชวนไม่สำเร็จ ใช้ /report แจ้งทีมงานได้เลย",
+      .join(" ")}) ให้พิมพ์ /team invites แล้วกดตอบรับภายใน 24 ชั่วโมง มีแค่คนที่ถูกชวนที่เห็นคำชวนนี้ พอมีเพื่อนกดตอบรับอย่างน้อย 1 คน บอทจะเปิดห้องทีมให้`,
 
-  // [TH-REVIEW] the public invite in #start-here, one per invitee.
-  invite: (o: { inviteeId: string; creatorId: string; name: string; element: ElementKey }) =>
-    `<@${o.inviteeId}> <@${o.creatorId}> ชวนคุณเข้าทีม **${project(o.name)}** (ธาตุ${el(o.element)}) ตอบภายใน 24 ชั่วโมง`,
-  acceptButton: "ยอมรับ",
+  // /team invites: a private list only the invitee sees, never a channel post.
+  // Reviewed 2026-12-01 by Gemini and Codex (Cursor is off on CSII); what both flagged is applied.
+  invitesHeader: "คำชวนเข้าทีมที่ส่งถึงคุณ (มีแค่คุณที่เห็น):",
+  inviteLine: (o: { n: number | null; creatorId: string | null; name: string; element: ElementKey; expiresAt: number | null }) =>
+    `${o.n === null ? "" : `${o.n}. `}${o.creatorId ? `<@${o.creatorId}> ชวนคุณเข้าทีม` : "คำชวนเข้าทีม"} **${project(o.name)}** (ธาตุ${el(o.element)})${
+      o.expiresAt === null ? "" : ` หมดอายุ <t:${o.expiresAt}:R>`
+    }`,
+  noInvites: "ตอนนี้ยังไม่มีคำชวนเข้าทีมถึงคุณ",
+  acceptButton: "ตอบรับ",
   declineButton: "ปฏิเสธ",
-  // [TH-REVIEW] the invite message after the answer (buttons removed).
-  inviteAccepted: (inviteeId: string, name: string) => `<@${inviteeId}> ยอมรับคำชวนเข้าทีม **${project(name)}** แล้ว`,
-  inviteDeclined: (inviteeId: string) => `<@${inviteeId}> ปฏิเสธคำชวนนี้แล้ว`,
   inviteClosed: "คำชวนนี้ปิดแล้ว",
   notYours: "ปุ่มนี้สำหรับคนที่ถูกชวนเท่านั้น",
 

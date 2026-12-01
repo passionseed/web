@@ -17,8 +17,7 @@ const body = z.object({ element: z.string().trim().toLowerCase() });
  * teamElementLocksAt); the last one wins. After that only staff change it
  * (founder decision 2026-11-30): import-teams.ts --element for a team not yet
  * on the island, /el team-set-element for one that is. This answers 409
- * "locked" then. No page calls this yet: its UI comes with the post-pay
- * journey redesign.
+ * "locked" then. The pay page's TeamElementPicker calls this.
  */
 export async function POST(request: NextRequest, { params }: { params: Promise<{ token: string }> }) {
   try {

@@ -68,6 +68,15 @@ export function assertSeparateGuilds(guildIds: readonly string[], source: Source
   }
 }
 
+/**
+ * The guilds other modules serve (DISCORD_SHIFT_GUILD_ID, DISCORD_GUILD_ID),
+ * read where elemental is about to do something destructive, so it refuses
+ * there even if a setting or a stored id pointed at one.
+ */
+export function otherModuleGuildIds(source: Source = process.env): string[] {
+  return ["DISCORD_SHIFT_GUILD_ID", "DISCORD_GUILD_ID"].map((name) => optional(source, name)).filter((id): id is string => Boolean(id));
+}
+
 /** The token when elemental runs alone (a rehearsal): ELEMENTAL_BOT_TOKEN, else the shared one. */
 export function elementalToken(source: Source = process.env): string {
   const token = optional(source, "ELEMENTAL_BOT_TOKEN") ?? optional(source, "DISCORD_BOT_TOKEN");
@@ -77,15 +86,45 @@ export function elementalToken(source: Source = process.env): string {
   return token;
 }
 
-export function parseGuildIds(raw: string): string[] {
-  const ids = [...new Set(raw.split(",").map((id) => id.trim()).filter(Boolean))];
-  if (ids.length === 0) throw new Error("ELEMENTAL_GUILD_IDS is empty");
-  for (const id of ids) {
-    if (!SNOWFLAKE.test(id)) {
-      throw new Error("ELEMENTAL_GUILD_IDS must be Discord IDs (17 to 20 digits), comma-separated");
+/** One ELEMENTAL_GUILD_IDS entry: a server id, and the edition it is bound to when written as edition:ID. */
+export interface GuildEntry {
+  id: string;
+  edition: string | null;
+}
+
+const EDITION_LABEL = /^[a-z0-9][a-z0-9-]{0,39}$/;
+
+/**
+ * ELEMENTAL_GUILD_IDS, entry by entry. Each entry is a server id, or the id
+ * bound to its edition: "elemental-2026:<real id>,elemental-dryrun:<rehearsal id>".
+ * scripts/elemental/setup-guild.ts takes only bound entries, so the rehearsal
+ * setup can never be pointed at the real server. The bot itself reads each
+ * server's edition from its elemental_settings row and only needs the ids.
+ */
+export function parseGuildEntries(raw: string): GuildEntry[] {
+  const entries: GuildEntry[] = [];
+  for (const part of raw.split(",").map((p) => p.trim()).filter(Boolean)) {
+    const colon = part.indexOf(":");
+    const edition = colon >= 0 ? part.slice(0, colon).trim() : null;
+    const id = (colon >= 0 ? part.slice(colon + 1) : part).trim();
+    if (!SNOWFLAKE.test(id) || (edition !== null && !EDITION_LABEL.test(edition))) {
+      throw new Error("ELEMENTAL_GUILD_IDS must be Discord IDs (17 to 20 digits), comma-separated, each one ID or edition:ID");
     }
+    entries.push({ id, edition });
   }
-  return ids;
+  if (entries.length === 0) throw new Error("ELEMENTAL_GUILD_IDS is empty");
+  const editionOf = new Map<string, string>();
+  for (const e of entries) {
+    if (!e.edition) continue;
+    const seen = editionOf.get(e.id);
+    if (seen && seen !== e.edition) throw new Error("ELEMENTAL_GUILD_IDS binds one server to two editions");
+    editionOf.set(e.id, e.edition);
+  }
+  return entries;
+}
+
+export function parseGuildIds(raw: string): string[] {
+  return [...new Set(parseGuildEntries(raw).map((e) => e.id))];
 }
 
 /**

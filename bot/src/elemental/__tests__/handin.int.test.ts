@@ -4,7 +4,7 @@
  * functions called as the elemental_bot role, the real note builder, and a
  * fixture board. Discord is a fake (no network).
  *
- * Proves: 22:59:59 Bangkok on Thu 10 Dec is on time and 23:00:01 is late
+ * Proves: 17:59:59 Bangkok on Thu 10 Dec is on time and 18:00:01 is late
  * (judged by SQL from the submit's own time); the 'ship' note lands in the
  * linked frame's Ship zone; a resubmission keeps both element ids and bumps
  * the version, with no duplicate.
@@ -33,8 +33,8 @@ const acct = (suffix: string) => `00000000-0000-4000-8000-0000000003${suffix}`;
 const OWNER = acct("b0");
 const BOARD = acct("e1");
 const ZONE = { x: 40, y: 900, width: 1300, height: 420 };
-const AT_2259_59 = Date.UTC(2026, 11, 10, 15, 59, 59);
-const AT_2300_01 = Date.UTC(2026, 11, 10, 16, 0, 1);
+const AT_1759_59 = Date.UTC(2026, 11, 10, 10, 59, 59);
+const AT_1800_01 = Date.UTC(2026, 11, 10, 11, 0, 1);
 
 function modal(person: number, url: string, createdTimestamp: number) {
   const sent: Record<string, unknown>[] = [];
@@ -145,13 +145,13 @@ describe("/handin on a real database", () => {
                  (handin_at > (SELECT handin_due_at FROM public.elemental_editions WHERE key = 'elemental-2026'))::text
           FROM public.elemental_teams WHERE id = '${teamId}'`);
 
-  it("22:59:59 Bangkok is on time and the ship note lands in the Ship zone", async () => {
-    const { i, sent } = modal(1, "https://youtu.be/firstCut", AT_2259_59);
+  it("17:59:59 Bangkok is on time and the ship note lands in the Ship zone", async () => {
+    const { i, sent } = modal(1, "https://youtu.be/firstCut", AT_1759_59);
     await handleElementalInteraction(rt, i as never);
     expect(String(sent.at(-1)?.content)).toBe(
-      [HANDIN.received("2026-12-10T15:59:59.000Z"), HANDIN.onTime, HANDIN.canvasWritten].join("\n")
+      [HANDIN.received("2026-12-10T10:59:59.000Z"), HANDIN.onTime, HANDIN.canvasWritten].join("\n")
     );
-    expect(team()).toBe("https://youtu.be/firstCut 2026-12-10 22:59:59 false");
+    expect(team()).toBe("https://youtu.be/firstCut 2026-12-10 17:59:59 false");
 
     const notes = boardNotes();
     const ids = noteIds(teamId);
@@ -165,14 +165,14 @@ describe("/handin on a real database", () => {
     expect(text.originalText).not.toContain(HANDIN.noteLate);
   });
 
-  it("23:00:01 Bangkok is accepted and late; the resubmission keeps the ids with a higher version", async () => {
+  it("18:00:01 Bangkok is accepted and late; the resubmission keeps the ids with a higher version", async () => {
     const before = boardNotes();
-    const { i, sent } = modal(2, "https://vm.tiktok.com/ZMfinal/", AT_2300_01);
+    const { i, sent } = modal(2, "https://vm.tiktok.com/ZMfinal/", AT_1800_01);
     await handleElementalInteraction(rt, i as never);
     expect(String(sent.at(-1)?.content)).toBe(
-      [HANDIN.received("2026-12-10T16:00:01.000Z"), HANDIN.late("2026-12-10T16:00:00+00:00"), HANDIN.resubmitted, HANDIN.canvasWritten].join("\n")
+      [HANDIN.received("2026-12-10T11:00:01.000Z"), HANDIN.late("2026-12-10T11:00:00+00:00"), HANDIN.resubmitted, HANDIN.canvasWritten].join("\n")
     );
-    expect(team()).toBe("https://vm.tiktok.com/ZMfinal/ 2026-12-10 23:00:01 true");
+    expect(team()).toBe("https://vm.tiktok.com/ZMfinal/ 2026-12-10 18:00:01 true");
 
     const after = boardNotes();
     expect(after.map((n) => n.id)).toEqual(before.map((n) => n.id));
@@ -186,7 +186,7 @@ describe("/handin on a real database", () => {
 
   it("a link SQL would refuse never reaches it", async () => {
     const before = team();
-    const { i, sent } = modal(1, "https://example.com/video", AT_2259_59);
+    const { i, sent } = modal(1, "https://example.com/video", AT_1759_59);
     await handleElementalInteraction(rt, i as never);
     expect(String(sent.at(-1)?.content)).toBe(HANDIN.url.host);
     expect(team()).toBe(before);

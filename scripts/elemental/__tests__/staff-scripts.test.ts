@@ -36,7 +36,7 @@ describe("seed: event dates", () => {
     expect(EVENT_DEFAULTS.openingDay).toBe(open[0].date);
     expect(EVENT_DEFAULTS.openingAt).toBe(open[0].time);
 
-    // Nights from the opening to hand-in (the last 'due' entry, Thu 10 Dec 23:00), then Demo Day.
+    // Nights from the opening to hand-in (the last 'due' entry, Thu 10 Dec 18:00), then Demo Day.
     const handIn = ELEMENTAL.schedule.filter((item) => item.kind === "due").map((item) => item.date).sort().pop();
     expect(handIn).toBe("2026-12-10");
     expect(EVENT_DEFAULTS.firstDay).toBe(open[0].date);
@@ -50,8 +50,10 @@ describe("seed: event dates", () => {
     expect(schedule).toEqual({
       "2026-12-04": { opening_at: "19:00", call_at: "19:55", card_at: "20:30" },
       ...Object.fromEntries(
-        ["05", "06", "07", "08", "09", "10"].map((d) => [`2026-12-${d}`, { call_at: "19:55", card_at: "20:30", nudge_at: "21:00" }]),
+        ["05", "06", "07", "08", "09"].map((d) => [`2026-12-${d}`, { call_at: "19:55", card_at: "20:30", nudge_at: "21:00" }]),
       ),
+      // Hand-in closes at 18:00 on Thu 10 Dec, so that night has no 21:00 check-in nudge.
+      "2026-12-10": { call_at: "19:55", card_at: "20:30" },
       "2026-12-12": { demo_at: "12:00" },
     });
     expect(scheduleProblems(schedule)).toEqual([]);
@@ -59,13 +61,15 @@ describe("seed: event dates", () => {
 
   it("takes the dates as flags", () => {
     const { dates } = seedArgs([
-      "--opening", "2026-12-05T18:30", "--days", "2026-12-05,2026-12-06", "--call-at=20:00", "--card-at", "21:00",
-      "--nudge-at", "21:30", "--demo", "2026-12-07T11:00",
+      "--opening", "2026-12-05T18:30", "--days", "2026-12-05,2026-12-06,2026-12-07", "--call-at=20:00", "--card-at", "21:00",
+      "--nudge-at", "21:30", "--demo", "2026-12-08T11:00",
     ]);
+    // The nudge skips the opening night and the last (hand-in) night.
     expect(eventSchedule(dates)).toEqual({
       "2026-12-05": { opening_at: "18:30", call_at: "20:00", card_at: "21:00" },
       "2026-12-06": { call_at: "20:00", card_at: "21:00", nudge_at: "21:30" },
-      "2026-12-07": { demo_at: "11:00" },
+      "2026-12-07": { call_at: "20:00", card_at: "21:00" },
+      "2026-12-08": { demo_at: "11:00" },
     });
     expect(() => seedArgs(["--demo", "2026-12-12"])).toThrow(/--demo takes/);
     expect(() => seedArgs(["--opening", "2026-12-13T19:00"])).toThrow(/must fall on one of --days/);
@@ -212,7 +216,7 @@ describe("set-role-password with a fake database", () => {
   const BOT_PW = "b".repeat(16) + "0123456789abcdef0123456789abcdef";
   const ADMIN = `postgresql://postgres:${PW}@db.example.invalid:5432/postgres`;
 
-  function fake(opts: { canLogin?: boolean; exposed?: number; loginFails?: boolean } = {}) {
+  function fake(opts: { canLogin?: boolean; exposed?: number; anonToo?: number; loginFails?: boolean } = {}) {
     const out: string[] = [];
     const err: string[] = [];
     const statements: string[] = [];
@@ -226,10 +230,15 @@ describe("set-role-password with a fake database", () => {
           async query(sql: string) {
             statements.push(sql);
             if (asBot) return { rows: [{ who: "elemental_bot", settings_ok: true, reads_claims: false, functions: 30 }] };
-            if (sql.includes("pg_roles")) return { rows: [{ rolname: "elemental_bot", rolcanlogin: canLogin, rolconnlimit: 10 }] };
+            if (sql.includes("rolcanlogin")) return { rows: [{ rolname: "elemental_bot", rolcanlogin: canLogin, rolconnlimit: 10 }] };
             if (sql.includes("granted")) return { rows: [{ total: 30, granted: 30 }] };
             if (sql.includes("definer function")) {
-              return { rows: Array.from({ length: opts.exposed ?? 0 }, () => ({ kind: "definer function", object: "public.f()" })) };
+              return {
+                rows: [
+                  ...Array.from({ length: opts.exposed ?? 0 }, () => ({ kind: "definer function", object: "public.f()", anon_too: false })),
+                  ...Array.from({ length: opts.anonToo ?? 0 }, (_, k) => ({ kind: "definer function", object: `public.is_admin_${k}()`, anon_too: true })),
+                ],
+              };
             }
             if (/^ALTER ROLE/.test(sql)) canLogin = true;
             return { rows: [] };
@@ -258,6 +267,25 @@ describe("set-role-password with a fake database", () => {
     expect(await setRolePassword([], f.deps)).toBe(1);
     expect(f.statements.some((s) => s.startsWith("ALTER ROLE"))).toBe(false);
     expect(await setRolePassword(["--accept-exposure"], fake({ exposed: 1 }).deps)).toBe(0);
+  });
+
+  it("definer functions anon can run too (PUBLIC) are a warning list, never a refusal", async () => {
+    const f = fake({ anonToo: 26 });
+    expect(await setRolePassword([], f.deps)).toBe(0);
+    expect(f.statements.some((s) => s.startsWith("ALTER ROLE"))).toBe(true);
+    expect(f.out.join("\n")).toMatch(/exposure outside elemental_bot_\*: none/);
+    expect(f.out.join("\n")).toMatch(/warning: 26 definer function\(s\) outside elemental_bot_\* that anon can execute too/);
+    expect(f.out.join("\n")).toContain("public.is_admin_0()");
+    expect(f.err).toEqual([]);
+
+    const check = fake({ canLogin: true, anonToo: 26 });
+    expect(await setRolePassword(["--check"], check.deps)).toBe(0);
+    expect(check.out.join("\n")).toMatch(/Check passed\./);
+
+    // Mixed: only the bot-only one counts, and it still refuses.
+    const mixed = fake({ exposed: 1, anonToo: 3 });
+    expect(await setRolePassword([], mixed.deps)).toBe(1);
+    expect(mixed.err.join("\n")).toMatch(/exposure outside elemental_bot_\*: 1 object\(s\)/);
   });
 
   it("--check changes nothing and blanks the password in a failed login", async () => {

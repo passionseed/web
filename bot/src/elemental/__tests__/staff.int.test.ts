@@ -7,7 +7,7 @@
  *
  *   pnpm test:elemental:integration bot/src/elemental/__tests__/staff.int.test.ts
  */
-import { Routes, type Client as DiscordClient } from "discord.js";
+import { ChannelType, Routes, type Client as DiscordClient } from "discord.js";
 import { Client } from "pg";
 
 import { noteIds } from "../../../../lib/elemental/canvas";
@@ -41,6 +41,8 @@ function fakeDiscord() {
   const rest = {
     get: jest.fn(async (route: string) => {
       log.push({ method: "get", route });
+      // The rehearsal team's channel, as Discord describes it (dryrun-cleanup reads it before deleting).
+      if (route === Routes.channel(chan(5))) return { id: chan(5), guild_id: DRY, type: ChannelType.GuildText, parent_id: FIRE_CAT };
       return route.includes("/pins") ? { items: [] } : { threads: [] };
     }),
     post: jest.fn(async (route: string, o?: { body?: unknown }) => {
@@ -153,7 +155,8 @@ describe("staff tools on a real database", () => {
         END LOOP;
         team := public.elemental_bot_team_create_staff('${DRY}', '${STAFFER}', 'Dry Run', 'fire',
           ARRAY['900000000000000011', '900000000000000012'], '{5}');
-        PERFORM public.elemental_bot_team_set_channel('${DRY}', (team ->> 'team_id')::uuid, '${chan(5)}');
+        -- Made by the bot (p_created): the creation record dryrun-cleanup checks.
+        PERFORM public.elemental_bot_team_set_channel('${DRY}', (team ->> 'team_id')::uuid, '${chan(5)}', NULL, NULL, true);
       END $$;
 
       -- A fire board with a project canvas and its Test zone.

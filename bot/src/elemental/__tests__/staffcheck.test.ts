@@ -5,7 +5,7 @@ import { Routes, type Client } from "discord.js";
 
 import { ElementalError } from "../api";
 import { normalizeSettings, type ElementalRuntime } from "../context";
-import { discordMemberRolesPort, setMemberRolesPortFactory, staffIdsAmong } from "../staffcheck";
+import { classifyMembers, discordMemberRolesPort, setMemberRolesPortFactory, staffIdsAmong } from "../staffcheck";
 
 // Made-up snowflakes only.
 const GUILD = "100000000000000001";
@@ -67,6 +67,30 @@ describe("staff check", () => {
     const quiet = jest.spyOn(console, "error").mockImplementation(() => undefined);
     await expect(staffIdsAmong(rt, GUILD, settings, [user(1)])).rejects.toEqual(new ElementalError("roles_unavailable"));
     quiet.mockRestore();
+  });
+
+  test("classifyMembers: staff, not in the server, no Paid, and the students who count, each in order", async () => {
+    const roles: Record<string, string[] | null> = {
+      [user(1)]: [ROLE.paid, ROLE.fire],
+      [user(2)]: null,
+      [user(3)]: [ROLE.paid, ROLE.judge],
+      [user(4)]: [ROLE.fire],
+      [user(5)]: [ROLE.paid],
+    };
+    const rt = runtime(async () => {
+      throw new Error("Discord should not be called");
+    });
+    setMemberRolesPortFactory(rt, () => ({ roles: async (id) => roles[id] ?? null }));
+    expect(await classifyMembers(rt, GUILD, settings, [user(1), user(2), user(3), user(4), user(5), user(1)])).toEqual({
+      staff: [user(3)],
+      absent: [user(2)],
+      unpaid: [user(4)],
+      students: [user(1), user(5)],
+    });
+    // A guild with no Paid role set: everyone present and not staff counts.
+    const noPaid = normalizeSettings({ guild_id: GUILD, edition: "elemental-dryrun", edition_kind: "rehearsal", roles: { ...ROLE, paid: undefined } }, GUILD)!;
+    expect((await classifyMembers(rt, GUILD, noPaid, [user(4)])).students).toEqual([user(4)]);
+    setMemberRolesPortFactory(rt, null);
   });
 
   test("a test port replaces Discord", async () => {

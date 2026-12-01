@@ -8,7 +8,7 @@ import { isElementKey, type ElementKey } from "./elements";
  *
  * Pure and shared by the bot (bot/src/elemental/features/mentor.ts) and the
  * web page, so both read the database's answer the same way. The rules live
- * in SQL (supabase/migrations/20261201211000_elemental_mentor_door.sql).
+ * in SQL (supabase/migrations/20261201231000_elemental_mentor_door.sql).
  */
 
 /** The mentor days, Bangkok dates. = elemental__mentor_days() and owner-mentor.ts MENTOR_DATES. */

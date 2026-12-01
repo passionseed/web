@@ -35,6 +35,7 @@ describe("sign-up page paths", () => {
 
   it("accepts only known outcomes from the query string", () => {
     expect(parseElementalDiscordOutcome("joined")).toBe("joined");
+    expect(parseElementalDiscordOutcome("conflict")).toBe("conflict");
     expect(parseElementalDiscordOutcome("<script>")).toBeNull();
     expect(parseElementalDiscordOutcome(undefined)).toBeNull();
   });

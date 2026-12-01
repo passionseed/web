@@ -1,4 +1,5 @@
 import {
+  buildIslandConflictPayload,
   buildPaidPayload,
   buildSignupPayload,
   crossedCheckpoint,
@@ -111,5 +112,30 @@ describe("buildPaidPayload", () => {
     );
     expect(p.embeds[0].title).toBe("🎉 Elemental ทะลุ 50 ที่นั่งแล้ว!");
     expect(p.embeds[0].footer.text).toBe("แอดมินยืนยันสลิป");
+  });
+});
+
+describe("buildIslandConflictPayload", () => {
+  const REG = "11111111-1111-4111-8111-111111111111";
+  const now = new Date("2026-12-02T03:00:00.000Z");
+
+  it("names the registration id only: no name, no Discord id, pings nobody", () => {
+    const payload = buildIslandConflictPayload(REG, now);
+    expect(payload.allowed_mentions).toEqual({ parse: [] });
+    const text = JSON.stringify(payload);
+    expect(text).toContain(REG);
+    expect(text).not.toMatch(/\b\d{17,20}\b/);
+    expect(text).toContain("/el whois");
+    expect(payload.embeds[0].timestamp).toBe(now.toISOString());
+  });
+
+  it("never echoes something that is not a registration id", () => {
+    const text = JSON.stringify(buildIslandConflictPayload("someone@example.com", now));
+    expect(text).not.toContain("someone@example.com");
+    expect(buildIslandConflictPayload("not-an-id", now).embeds[0].fields[0].value).toBe("-");
+  });
+
+  it("has no em dash", () => {
+    expect(JSON.stringify(buildIslandConflictPayload(REG, now))).not.toContain("\u2014");
   });
 });

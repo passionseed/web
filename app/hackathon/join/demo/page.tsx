@@ -4,7 +4,9 @@ import { notFound } from "next/navigation";
 import { trirong } from "@/components/hackathon/elemental/fonts";
 import { PayView } from "@/components/hackathon/elemental/PayView";
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
+import { isElementKey } from "@/lib/elemental/core/elements";
 import { needsTeammates } from "@/lib/hackathon/elemental/community-links";
+import { demoPagesAllowed } from "@/lib/hackathon/elemental/demo-gate";
 import { parseElementalDiscordOutcome } from "@/lib/hackathon/elemental/discordLink";
 import { isParentView } from "@/lib/hackathon/elemental/parent-share";
 import { elementalPayQr } from "@/lib/hackathon/elemental/pay-qr";
@@ -17,11 +19,12 @@ export const metadata: Metadata = { title: "Pay page demo", robots: { index: fal
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 const STATES: RegistrationStatus[] = ["pending", "review", "paid", "cancelled"];
+const ACCOUNTS = ["none", "email", "discord"] as const;
 
 /**
  * The pay page with made-up data, so the flow can be walked and screenshotted
- * without saving a sign-up or a slip. Local dev and Vercel preview deployments
- * only (so a reviewer can open it from a pull request); 404 on production.
+ * without saving a sign-up or a slip. Local dev and Vercel or CSII pull request
+ * previews only (so a reviewer can open it from a pull request, demoPagesAllowed); 404 on production and staging.
  * /hackathon/join/demo?state=pending|review|paid|cancelled&mode=solo|create|join&n=0..4
  * (n: the place in sign-up order inside the team, so each teammate's ticket can be seen)
  * &discord=joined|not_member|taken|error shows each Discord state on the paid page.
@@ -33,9 +36,15 @@ const STATES: RegistrationStatus[] = ["pending", "review", "paid", "cancelled"];
  * &join=full, &join=missing and &join=same show it when that team is full, not found, or already theirs.
  * &for=parent shows an unpaid page as a parent opens it from the student's link.
  * &elsewhere=1 shows an unpaid page whose email already paid on another sign-up (the QR waits behind a question).
+ * &account=none|email|discord shows the paid page before the account step (none: the "ขั้นสุดท้าย" card with
+ * Discord and the email code; any 6 digits go on to the home demo), or once linked (the way to the home).
+ * Left out: "discord" with &discord=joined, else "none". The home itself: /hackathon/elemental/home/demo.
+ * &conflict=1 (with an account) shows a Discord account that already holds another sign-up's island seat, as stored.
+ * A paid page in a team, once linked, shows the team element picker: &element=earth|water|air|fire|aether starts
+ * it with that element picked, and &locked=1 shows it after the lock (Fri 4 Dec 18:00), with or without &element.
  */
 export default async function PayDemoPage({ searchParams }: { searchParams: SearchParams }) {
-  if (process.env.NODE_ENV !== "development" && process.env.VERCEL_ENV !== "preview") notFound();
+  if (!demoPagesAllowed()) notFound();
   const params = await searchParams;
   const state = STATES.find((s) => s === first(params.state)) ?? "pending";
   const mode = first(params.mode) ?? "create";
@@ -55,6 +64,12 @@ export default async function PayDemoPage({ searchParams }: { searchParams: Sear
         spotsLeft: ELEMENTAL.maxGroupSize - (first(params.alone) === "1" ? 1 : 2),
       }
     : null;
+
+  const discordParam = first(params.discord);
+  const account = ACCOUNTS.find((a) => a === first(params.account)) ?? (discordParam === "joined" ? "discord" : "none");
+  const elementParam = first(params.element);
+  const teamElement =
+    state === "paid" && team ? { element: isElementKey(elementParam) ? elementParam : null, locked: first(params.locked) === "1" } : null;
 
   const joinParam = first(params.join);
   const joinOffer = joinParam
@@ -76,10 +91,11 @@ export default async function PayDemoPage({ searchParams }: { searchParams: Sear
         demo
         joinOffer={joinOffer}
         shareHref={state === "paid" ? "/hackathon/join/demo/share" : null}
-        reg={{ status: state, teamName: team?.name ?? null, memberCount: 1, amountBaht, memberNicknames: ["มิว"], team, isTeamStarter: mode === "create", teamPosition, discordJoined: first(params.discord) === "joined", buddyPass: first(params.pass) === "1" ? (state === "paid" ? { state: "available", code: "ba9876543210" } : { state: "locked" }) : null }}
+        reg={{ status: state, teamName: team?.name ?? null, memberCount: 1, amountBaht, memberNicknames: ["มิว"], team, isTeamStarter: mode === "create", teamPosition, hasAccount: account !== "none", discordLinked: account === "discord", discordJoined: account === "discord" && discordParam !== "not_member", discordConflict: first(params.conflict) === "1", contactEmailMasked: "mi•••@gmail.com", buddyPass: first(params.pass) === "1" ? (state === "paid" ? { state: "available", code: "ba9876543210" } : { state: "locked" }) : null }}
         teamChangeOpen={first(params.closed) !== "1"}
         forParent={isParentView(params.for)}
         paidElsewhere={state === "pending" && first(params.elsewhere) === "1"}
+        teamElement={teamElement}
         qrSrc={state === "pending" ? await elementalPayQr(amountBaht) : null}
         links={{ line: "https://line.me/ti/g/demo", discord: "https://discord.gg/demo" }}
         teamUpUrl={state === "pending" && needsTeammates({ memberCount: 1, team }, ELEMENTAL.teamMin) ? "https://line.me/ti/g2/demo" : null}

@@ -1,6 +1,8 @@
 import { createAdminClient } from "@/utils/supabase/admin";
+import { maskContactEmail } from "@/lib/hackathon/elemental/account-code";
 import { INVITE_CODE_RE, type Registration } from "@/lib/hackathon/elemental/registration";
 import { TEAM_CODE_LENGTH } from "@/lib/hackathon/elemental/team-change";
+import { ISLAND_CONFLICT_ERROR } from "@/lib/hackathon/elemental/discordLink";
 import {
   BUDDY_PASS_CODE_RE,
   buddyPassState,
@@ -34,10 +36,20 @@ export type PublicRegistration = {
   isTeamStarter: boolean;
   /** 0 for the person who started the team, 1 for the next to sign up, and so on. Null when alone. */
   teamPosition: number | null;
-  /** Signed in with Discord from this page, which links the sign-up to a PassionSeed account. */
+  /** Linked to a PassionSeed account (user_id), by Discord or by the email code. */
+  hasAccount: boolean;
+  /** Connected a Discord account from this page (discord_user_id). An email-linked sign-up has an account but no Discord. */
   discordLinked: boolean;
+  /** The sign-up's email, masked ("bu•••@gmail.com"), for "we'll send a code to …". Never the full address. */
+  contactEmailMasked: string | null;
   /** The bot put them in the hackathon Discord server with the event role. */
   discordJoined: boolean;
+  /**
+   * Their Discord account already holds another sign-up's island seat
+   * (discord_error 'island_conflict'): the page says to ask staff and never
+   * shows success, whatever the URL says.
+   */
+  discordConflict: boolean;
   /** The pass this sign-up holds, if it is a solo sign-up at the solo price. */
   buddyPass: PublicBuddyPass | null;
   /** First name of whoever's pass this sign-up used. */
@@ -444,7 +456,7 @@ export async function getRegistrationByToken(
   const { data, error } = await db
     .from("hackathon_event_registrations")
     .select(
-      "id, status, team_id, team_name, member_count, amount_baht, created_at, linked_at, discord_joined_at, buddy_pass_code, buddy_pass_from_registration_id, buddy_pass_owe, hackathon_event_registration_members(position, nickname, full_name)",
+      "id, status, team_id, team_name, member_count, amount_baht, created_at, user_id, discord_user_id, contact_email, discord_joined_at, discord_error, buddy_pass_code, buddy_pass_from_registration_id, buddy_pass_owe, hackathon_event_registration_members(position, nickname, full_name)",
     )
     .eq("pay_token", token)
     .maybeSingle();
@@ -464,8 +476,11 @@ export async function getRegistrationByToken(
     team: data.team_id ? await loadTeam({ id: data.team_id }, maxTeamSize) : null,
     isTeamStarter: teamPosition === 0,
     teamPosition,
-    discordLinked: Boolean(data.linked_at),
+    hasAccount: Boolean(data.user_id),
+    discordLinked: Boolean(data.discord_user_id),
+    contactEmailMasked: maskContactEmail(data.contact_email),
     discordJoined: Boolean(data.discord_joined_at),
+    discordConflict: (data as { discord_error?: string | null }).discord_error === ISLAND_CONFLICT_ERROR,
     buddyPass: await loadOwnBuddyPass(data),
     buddyOf: data.buddy_pass_from_registration_id
       ? await loadBuddySender(data.buddy_pass_from_registration_id, data.buddy_pass_owe)
@@ -816,4 +831,31 @@ export async function listAudienceRows(eventSlug: string): Promise<AudienceRow[]
     }
     if (!data || data.length < PAGE) return out;
   }
+}
+
+/**
+ * The pay token of the signed-in student's paid sign-up, for the hackathon
+ * home: linked to this account (user_id), or to this account's Discord
+ * (discord_user_id, when Discord came in as a second account after the email
+ * code). Newest first. Null when there is none.
+ */
+export async function homePayTokenFor(
+  eventSlug: string,
+  userId: string,
+  discordUserId: string | null,
+): Promise<string | null> {
+  const match = [`user_id.eq.${userId}`];
+  if (discordUserId && /^\d{5,25}$/.test(discordUserId)) match.push(`discord_user_id.eq.${discordUserId}`);
+  const { data, error } = await createAdminClient()
+    .from("hackathon_event_registrations")
+    .select("pay_token")
+    .eq("event_slug", eventSlug)
+    .eq("status", "paid")
+    .or(match.join(","))
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw error;
+  const token = data?.pay_token as string | undefined;
+  return token && isPayToken(token) ? token : null;
 }

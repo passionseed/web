@@ -15,18 +15,19 @@ import {
 import { refusePii } from "../../../../lib/elemental/core";
 import { candidateSlots } from "../../../../lib/elemental/island/sectors";
 import { ElementalError } from "../api";
-import { SWEEP_INTERVAL_MS, channelPort, enqueueTeamChannel, onTeamLive, sweepPendingTeams, type TeamJson } from "../channels";
+import { AUDIT_INTERVAL_MS, SWEEP_INTERVAL_MS, auditTeamChannels, enqueueTeamChannel, onTeamLive, sweepPendingTeams, type TeamJson } from "../channels";
 import { notify, say, type ComponentOrModal, type ElCtx, type ElementalFeature, type ElementalSettings } from "../context";
 import { COPY, teamErrorText } from "../copy/teams";
 import { cid, isSnowflake, isUuid } from "../ids";
-import { withRetry } from "../queue";
 import { ELEMENTS, elementOf, isElement, isStaff, requirePaid, type ElementKey } from "../roles";
 import { staffIdsAmong } from "../staffcheck";
 
 /**
- * /team create (E13): a student makes a PENDING team, each teammate gets an
- * Accept/Decline message in #start-here, and the first Accept takes the team
- * live (SQL picks the slot from candidateSlots). The private channel is then
+ * /team create (E13): a student makes a PENDING team, each teammate finds the
+ * invite with /team invites (a private reply only they see, with Accept and
+ * Decline), and the first Accept takes the team live (SQL picks the slot from
+ * candidateSlots). Invites are never posted in a channel: a public post would
+ * name two students to everyone in the server. The private channel is then
  * made on the channel queue (channels.ts), which also retries after 429s and
  * restarts.
  *
@@ -44,6 +45,9 @@ import { staffIdsAmong } from "../staffcheck";
 
 const CMD = "team";
 const SUB_CREATE = "create";
+const SUB_INVITES = "invites";
+/** Discord's cap on button rows in one message: one row per invite. */
+export const MAX_INVITES_SHOWN = 5;
 
 /** Custom-id actions. Invite buttons carry ids only: el|tacc|<team uuid>|<invitee>|<element>. */
 export const ACTIONS = {
@@ -208,14 +212,70 @@ function draftView(d: Draft) {
   return { content: COPY.draft(d.name, d.element, d.invitees), components: rows };
 }
 
-function inviteRow(teamId: string, inviteeId: string, element: ElementKey): Row {
+function inviteRow(teamId: string, inviteeId: string, element: ElementKey, n: number | null): Row {
+  const label = (text: string) => (n === null ? text : `${text} ${n}`);
   return {
     type: ComponentType.ActionRow,
     components: [
-      { type: ComponentType.Button, custom_id: cid(ACTIONS.accept, teamId, inviteeId, element), label: COPY.acceptButton, style: ButtonStyle.Success },
-      { type: ComponentType.Button, custom_id: cid(ACTIONS.decline, teamId, inviteeId, element), label: COPY.declineButton, style: ButtonStyle.Secondary },
+      { type: ComponentType.Button, custom_id: cid(ACTIONS.accept, teamId, inviteeId, element), label: label(COPY.acceptButton), style: ButtonStyle.Success },
+      { type: ComponentType.Button, custom_id: cid(ACTIONS.decline, teamId, inviteeId, element), label: label(COPY.declineButton), style: ButtonStyle.Secondary },
     ],
   };
+}
+
+/** One open invite, as elemental_bot_invites_for returns it. */
+export interface OpenInvite {
+  team_id: string;
+  project_name: string;
+  element: ElementKey;
+  creator_id: string | null;
+  expires_at: string;
+}
+
+function unixSeconds(iso: string): number | null {
+  const ms = Date.parse(iso);
+  return Number.isFinite(ms) ? Math.floor(ms / 1000) : null;
+}
+
+/**
+ * The private list behind /team invites: one line and one Accept/Decline row
+ * per open invite. Only the invitee ever sees it (an ephemeral reply), so the
+ * creator's mention and the project name never reach a channel.
+ */
+export function invitesView(inviteeId: string, invites: readonly OpenInvite[], lead: string | null = null) {
+  const lines = lead ? [lead] : [];
+  const shown = invites.slice(0, MAX_INVITES_SHOWN);
+  if (!shown.length) {
+    lines.push(COPY.noInvites);
+    return { content: lines.join("\n"), components: [] as Row[] };
+  }
+  const numbered = shown.length > 1;
+  lines.push(COPY.invitesHeader);
+  shown.forEach((inv, k) =>
+    lines.push(
+      COPY.inviteLine({
+        n: numbered ? k + 1 : null,
+        creatorId: inv.creator_id && isSnowflake(inv.creator_id) ? inv.creator_id : null,
+        name: inv.project_name,
+        element: inv.element,
+        expiresAt: unixSeconds(inv.expires_at),
+      })
+    )
+  );
+  return {
+    content: lines.join("\n"),
+    components: shown.map((inv, k) => inviteRow(inv.team_id, inviteeId, inv.element, numbered ? k + 1 : null)),
+  };
+}
+
+/** The person's own open invites in this guild's edition (read only). */
+async function openInvites(ctx: Pick<ElCtx, "api" | "guildId" | "userId">): Promise<OpenInvite[]> {
+  const list = await ctx.api.call<unknown>("elemental_bot_invites_for", ctx.guildId, ctx.userId);
+  if (!Array.isArray(list)) return [];
+  return list.filter(
+    (x): x is OpenInvite =>
+      !!x && typeof x === "object" && isUuid((x as OpenInvite).team_id) && isElement((x as OpenInvite).element) && typeof (x as OpenInvite).project_name === "string"
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -295,47 +355,6 @@ async function answerRefusal(i: ComponentOrModal | ChatInputCommandInteraction, 
     }
   }
   return false;
-}
-
-// ---------------------------------------------------------------------------
-// Posting the invites
-// ---------------------------------------------------------------------------
-
-const INVITE_POST_KIND = "team_invite";
-
-/** One message per pending invitee in #start-here, once each (elemental_posts claim). Returns how many failed. */
-async function postInvites(ctx: ElCtx, team: TeamJson, creatorId: string, invitees: readonly string[]): Promise<number> {
-  const channelId = ctx.settings.channels.start_here;
-  if (!channelId) return invitees.length;
-  const port = channelPort(ctx.rt, ctx.guildId);
-  let failed = 0;
-  for (const inviteeId of invitees) {
-    const key = `${team.team_id}:${inviteeId}`;
-    try {
-      const claimed = await ctx.api.call<boolean>("elemental_bot_post_claim", ctx.guildId, INVITE_POST_KIND, key, 300);
-      if (!claimed) continue;
-      try {
-        const sent = await withRetry(
-          () =>
-            port.send(channelId, {
-              content: COPY.invite({ inviteeId, creatorId, name: team.project_name, element: team.element }),
-              // Only the invitee is pinged; the creator's mention stays silent.
-              allowedMentions: { parse: [], users: [inviteeId] },
-              components: [inviteRow(team.team_id, inviteeId, team.element)],
-            }),
-          { maxAttempts: 3 }
-        );
-        await ctx.api.call("elemental_bot_post_mark", ctx.guildId, INVITE_POST_KIND, key, "sent", sent.id);
-      } catch (error) {
-        await ctx.api.call("elemental_bot_post_mark", ctx.guildId, INVITE_POST_KIND, key, "failed", null).catch(() => undefined);
-        throw error;
-      }
-    } catch (error) {
-      failed += 1;
-      console.error(`[elemental] team invite not posted: ${(error as { status?: number })?.status ?? (error as Error)?.name ?? "error"}`);
-    }
-  }
-  return failed;
 }
 
 // ---------------------------------------------------------------------------
@@ -423,9 +442,8 @@ async function onCreate(i: ComponentOrModal, ctx: ElCtx): Promise<void> {
       staffIds
     );
     drafts.delete(draftKey(ctx));
-    const pending = team.invites.filter((inv) => !inv.is_creator && inv.state === "pending").map((inv) => inv.discord_user_id);
-    const failed = await postInvites(ctx, team, ctx.userId, pending.length ? pending : invitees);
-    await say(i, { content: failed ? COPY.invitesNotPosted : COPY.created({ name: team.project_name, invitees }), components: [] });
+    // Nothing is posted: each teammate sees the invite only in their own /team invites.
+    await say(i, { content: COPY.created({ name: team.project_name, invitees }), components: [] });
   } catch (error) {
     if (!(await answerRefusal(i, error))) throw error;
   }
@@ -439,6 +457,13 @@ async function closeInvite(i: ComponentOrModal, content: string): Promise<void> 
   await i.editReply({ content, components: [], allowedMentions: { parse: [] } }).catch(() => undefined);
 }
 
+/** /team invites: the person's open invites, in a reply only they see. */
+async function showInvites(i: ChatInputCommandInteraction, ctx: ElCtx): Promise<void> {
+  requirePaid(ctx);
+  if (isStaff(ctx.memberRoleIds, ctx.settings)) return notify(i, COPY.staffNoTeam);
+  await say(i, invitesView(ctx.userId, await openInvites(ctx)));
+}
+
 async function onAnswer(i: ComponentOrModal, ctx: ElCtx, args: string[], accept: boolean): Promise<void> {
   const [teamId, inviteeId, elementArg] = args;
   // Only the invitee's click counts: anyone else gets a private line and nothing changes.
@@ -447,8 +472,9 @@ async function onAnswer(i: ComponentOrModal, ctx: ElCtx, args: string[], accept:
   try {
     if (!accept) {
       await ctx.api.call("elemental_bot_team_decline", ctx.guildId, teamId, ctx.userId);
-      await closeInvite(i, COPY.inviteDeclined(ctx.userId));
-      await notify(i, COPY.declined);
+      // The private list again, without the declined one, so the other invites stay answerable.
+      const rest = await openInvites(ctx).catch(() => []);
+      await say(i, invitesView(ctx.userId, rest, COPY.declined));
       return;
     }
     // A staff member never joins a team, whoever invited them; SQL refuses too.
@@ -468,15 +494,15 @@ async function onAnswer(i: ComponentOrModal, ctx: ElCtx, args: string[], accept:
       slots,
       staff
     );
-    await closeInvite(i, COPY.inviteAccepted(ctx.userId, team.project_name));
+    // Joining a team closes the person's other invites, so the private list closes too.
     if (team.activated) {
       void onTeamLive(ctx.rt, ctx.guildId, ctx.settings.edition, team);
-      await notify(i, COPY.activated(team.slot ?? 0));
+      await closeInvite(i, COPY.activated(team.slot ?? 0));
     } else if (team.joined || (team.repeated && team.slot)) {
       void enqueueTeamChannel(ctx.rt, ctx.guildId, team.team_id);
-      await notify(i, COPY.joined(team.slot));
+      await closeInvite(i, COPY.joined(team.slot));
     } else {
-      await notify(i, COPY.acceptedWaiting);
+      await closeInvite(i, COPY.acceptedWaiting);
     }
   } catch (error) {
     if (error instanceof ElementalError && CLOSED_CODES.has(error.code)) {
@@ -492,11 +518,15 @@ export const feature: ElementalFeature = {
     {
       name: CMD,
       description: COPY.commandDescription,
-      options: [{ type: ApplicationCommandOptionType.Subcommand, name: SUB_CREATE, description: COPY.createDescription }],
+      options: [
+        { type: ApplicationCommandOptionType.Subcommand, name: SUB_CREATE, description: COPY.createDescription },
+        { type: ApplicationCommandOptionType.Subcommand, name: SUB_INVITES, description: COPY.invitesDescription },
+      ],
     },
   ],
   commandHandlers: {
     [`${CMD} ${SUB_CREATE}`]: { ack: "modal", run: (i, ctx) => openForm(i, ctx, false) },
+    [`${CMD} ${SUB_INVITES}`]: { ack: "ephemeral", run: (i, ctx) => showInvites(i, ctx) },
   },
   actions: {
     [ACTIONS.reopen]: {
@@ -524,6 +554,22 @@ export const feature: ElementalFeature = {
     }
     const timer = setInterval(sweep, SWEEP_INTERVAL_MS);
     timer.unref?.();
-    return () => clearInterval(timer);
+    // Who left the server or changed staff role or Paid: no member events reach the bot, so look (one run at a time).
+    let auditing = false;
+    const audit = () => {
+      if (auditing) return;
+      auditing = true;
+      void auditTeamChannels(rt)
+        .catch(() => undefined)
+        .finally(() => {
+          auditing = false;
+        });
+    };
+    const auditTimer = setInterval(audit, AUDIT_INTERVAL_MS);
+    auditTimer.unref?.();
+    return () => {
+      clearInterval(timer);
+      clearInterval(auditTimer);
+    };
   },
 };

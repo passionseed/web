@@ -114,11 +114,20 @@ DECLARE
 BEGIN
   r := public.elemental_bot_team_create(pg_temp.g_real(), pg_temp.uid(13), 'Leaf Counter', 'earth', ARRAY[pg_temp.uid(14), pg_temp.uid(15)]);
   team := (r ->> 'team_id')::uuid;
+  -- /team invites: each invitee sees their own open invite, privately; the creator sees none.
+  r := public.elemental_bot_invites_for(pg_temp.g_real(), pg_temp.uid(14));
+  ASSERT jsonb_array_length(r) = 1 AND (r -> 0 ->> 'team_id')::uuid = team AND r -> 0 ->> 'project_name' = 'Leaf Counter'
+    AND r -> 0 ->> 'element' = 'earth' AND r -> 0 ->> 'creator_id' = pg_temp.uid(13), 'invites_for: ' || r::text;
+  ASSERT public.elemental_bot_invites_for(pg_temp.g_real(), pg_temp.uid(13)) = '[]'::jsonb, 'the creator has no invite to answer';
+  ASSERT public.elemental_bot_invites_for(pg_temp.g_dry(), pg_temp.uid(14)) = '[]'::jsonb, 'another edition sees no invite';
+  PERFORM pg_temp.expect_error(format('SELECT public.elemental_bot_invites_for(%L, %L)', pg_temp.g_real(), 'nobody'), 'bad_user');
   r := public.elemental_bot_team_decline(pg_temp.g_real(), team, pg_temp.uid(14));
+  ASSERT public.elemental_bot_invites_for(pg_temp.g_real(), pg_temp.uid(14)) = '[]'::jsonb, 'a declined invite is gone';
   ASSERT (SELECT state FROM public.elemental_team_invites WHERE team_id = team AND discord_user_id = pg_temp.uid(14)) = 'declined', 'decline';
   PERFORM pg_temp.expect_error(format('SELECT public.elemental_bot_team_accept(%L, %L, %L)', pg_temp.g_real(), team, pg_temp.uid(14)), 'invite_closed');
   UPDATE public.elemental_team_invites SET expires_at = now() - interval '1 second' WHERE team_id = team AND discord_user_id = pg_temp.uid(15);
   PERFORM pg_temp.expect_error(format('SELECT public.elemental_bot_team_accept(%L, %L, %L)', pg_temp.g_real(), team, pg_temp.uid(15)), 'invite_expired');
+  ASSERT public.elemental_bot_invites_for(pg_temp.g_real(), pg_temp.uid(15)) = '[]'::jsonb, 'an expired invite is gone';
   ASSERT (SELECT status FROM public.elemental_teams WHERE id = team) = 'pending', 'expired team should stay pending';
 
   -- A new create by the same creator withdraws the old pending team.
@@ -174,7 +183,7 @@ BEGIN
 END $$;
 
 -- Staff ops: rename, move, set element (re-slot, canvas link cleared), unteamed.
--- The real table comes from 20261201210100_elemental_testers_canvas.sql; a stand-in only without it.
+-- The real table comes from 20261201230100_elemental_testers_canvas.sql; a stand-in only without it.
 DO $$
 BEGIN
   IF to_regclass('public.elemental_canvas_links') IS NULL THEN

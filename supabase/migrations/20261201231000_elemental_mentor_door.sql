@@ -40,7 +40,7 @@
 -- the web; the bot gets channel ids only.
 --
 -- Prod-first apply (AGENTS.md): additive and idempotent, safe to run twice.
--- Needs 20261201210000_elemental_core.sql and the mentor booking tables.
+-- Needs 20261201230000_elemental_core.sql and the mentor booking tables.
 
 -- ---------------------------------------------------------------------------
 -- Columns and the mentor list

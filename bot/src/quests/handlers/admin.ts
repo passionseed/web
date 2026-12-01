@@ -14,6 +14,7 @@ import { DEEPFIRE_SCHEMA, lobbyProblem, refreshDeepFire, type LobbyGuild } from 
 import { DEEPFIRE_ADMIN } from "../deepfireCopy";
 import { cid, isUuid } from "../ids";
 import { I, stageBar } from "../island/copy";
+import { TALK_ADMIN } from "../talkCopy";
 import { ButtonStyle, GateError, button, buttonRows, modal, parseDate, selectRow, show, textValue, type Block, type View } from "../ui";
 import { ledgerReason } from "./student";
 import { picked, type HandlerSet } from "./types";
@@ -114,6 +115,8 @@ interface Status {
   staff: Record<string, number>;
   outbox: { pending: number; blocked: number; failed: number };
   data_requests_open: number;
+  /** 20261201220000_shift_quest_talk: the last 7 days of "คุยกับพี่"; absent on an older database. */
+  talk?: { asked: number; answered: number; median_minutes: number | string | null };
 }
 
 /** ✅ configured, ⚠️ missing. */
@@ -234,6 +237,8 @@ const FEATURES: { key: string; label: string; setting: string; optional?: boolea
   { key: "away", label: "ชวนกลับเกาะ (DM และการ์ดตอนกลับมา)", setting: "away_enabled", optional: true },
   // 20261130140000_shift_quest_update_round: booking on the island and the bot's round. On by default. DRAFT.
   { key: "update_round", label: "วงเล่าความคืบหน้า (จองบนเกาะ)", setting: "update_round_enabled", optional: true },
+  // 20261201220000_shift_quest_talk: "คุยกับพี่" on the island. Off by default. DRAFT. Hours and the log: /admin talk.
+  { key: "talk", label: TALK_ADMIN.feature, setting: "talk_enabled", optional: true },
 ];
 
 /**
@@ -295,6 +300,10 @@ export function statusView(s: Status, saved = false): View {
     `ทีม: admin ${s.staff.admin} · reviewer ${s.staff.reviewer} · fulfillment ${s.staff.fulfillment}`,
     `ข้อความรอส่ง ${s.outbox.pending} · รอตั้งห้อง/รอเปิดแชร์ ${s.outbox.blocked} · ส่งไม่สำเร็จ ${s.outbox.failed}`,
     `คำขอเรื่องข้อมูลที่เปิดอยู่: ${s.data_requests_open}${s.data_requests_open > 0 ? " · ดูที่ /admin data" : ""}`,
+    // 20261201220000: requests, answers and the median minutes to ไปเลย, the last 7 days (counts only).
+    ...(s.talk
+      ? [TALK_ADMIN.statusLine(Number(s.talk.asked) || 0, Number(s.talk.answered) || 0, s.talk.median_minutes == null ? null : Number(s.talk.median_minutes))]
+      : []),
   ];
 
   // Missing terms already show under the switch they hold back, with their command.

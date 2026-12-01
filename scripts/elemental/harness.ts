@@ -138,7 +138,7 @@ CREATE TABLE IF NOT EXISTS auth.identities (
 );
 -- The first edition's mentor booking tables, as production has them (the repo's
 -- 2026-04 migrations plus columns added there since), for the mentor door
--- (20261201211000_elemental_mentor_door.sql).
+-- (20261201231000_elemental_mentor_door.sql).
 DO $$ BEGIN
   CREATE TYPE public.mentor_session_type AS ENUM ('healthcare', 'group');
 EXCEPTION WHEN duplicate_object THEN NULL; END $$;
@@ -159,9 +159,19 @@ CREATE TABLE IF NOT EXISTS public.mentor_profiles (
   session_type public.mentor_session_type NOT NULL DEFAULT 'healthcare',
   is_approved BOOLEAN NOT NULL DEFAULT FALSE,
   is_accepting_bookings BOOLEAN NOT NULL DEFAULT TRUE,
+  instagram_url TEXT,
+  linkedin_url TEXT,
+  website_url TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+-- 20261201200200_mentor_profiles_server_only_writes.sql: client roles write
+-- nothing and read the public card columns only, so the mentor door has to
+-- work through its own functions and the service role.
+REVOKE INSERT, UPDATE, DELETE, TRUNCATE, SELECT ON public.mentor_profiles FROM anon, authenticated;
+GRANT SELECT (id, user_id, full_name, profession, institution, bio, photo_url, session_type, is_approved,
+  is_accepting_bookings, instagram_url, linkedin_url, website_url, created_at, updated_at)
+  ON public.mentor_profiles TO anon, authenticated;
 CREATE TABLE IF NOT EXISTS public.mentor_availability (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   mentor_id UUID NOT NULL REFERENCES public.mentor_profiles (id) ON DELETE CASCADE,

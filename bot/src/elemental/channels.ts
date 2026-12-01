@@ -13,6 +13,7 @@ import { COPY } from "./copy/teams";
 import type { ElementalRuntime, ElementalSettings } from "./context";
 import { isSnowflake } from "./ids";
 import { TEAM_CHANNEL_STAFF, isElement, roleId, type ElementKey } from "./roles";
+import { classifyMembers } from "./staffcheck";
 
 /**
  * Team channels: one private text channel per live team, named
@@ -31,6 +32,21 @@ import { TEAM_CHANNEL_STAFF, isElement, roleId, type ElementKey } from "./roles"
  * or a second request converges on the same channel. E34 (staff team ops)
  * reuses syncTeamChannel after a rename, element change, move or archive.
  *
+ * Every sync reads each member's Discord roles first (classifyMembers):
+ * someone holding a staff role (Host, Helper, Mentor, Judge, Safety) is
+ * staff, never a student, even without the island's is_staff flag, so they
+ * never get a member overwrite (a Judge must not see team chat). Only
+ * students who are in the server and hold Paid count and get an overwrite.
+ * A channel with fewer than 2 of them is locked to staff roles and the bot
+ * (or not made yet), never kept as one student alone with staff.
+ *
+ * Every sync sets the full overwrite list, so it also revokes: an account
+ * that was relinked away, or a member who left or stopped being paid, loses
+ * its overwrite. SQL flags such a team (reconcile_at, roster_version) and the
+ * sweep runs it. What SQL cannot see (someone left the server, or gained or
+ * lost a staff role or Paid; the bot has no member events without a
+ * privileged intent) the audit finds (auditTeamChannels) and flags the same way.
+ *
  * Server permissions the bot's role needs: Manage Channels (create, rename,
  * move), Manage Roles (Discord requires it to change a channel's overwrites,
  * so every sync after creation, e.g. a teammate joining, fails without it),
@@ -44,6 +60,8 @@ export const CATEGORY_LIMIT = 50;
 export const MIN_CHANNEL_MEMBERS = 2;
 /** How often pending teams are looked for again (after a restart, a 403, a full category). */
 export const SWEEP_INTERVAL_MS = 3 * 60_000;
+/** How often active teams' channels are checked against the server (auditTeamChannels). */
+export const AUDIT_INTERVAL_MS = 5 * 60_000;
 /** posts kind for the pinned welcome (elemental_bot_post_claim). */
 export const WELCOME_POST_KIND = "team_welcome";
 /** A welcome claimed but never marked (a crash mid-send) can be taken over after this. */
@@ -116,6 +134,17 @@ export interface OverwriteInput {
  * The full overwrite list for a team channel. Throws ChannelPlanError when it
  * would break the safeguarding rule: no Host role, or fewer than 2 members.
  */
+/** Staff roles and the bot only: a channel left with fewer than 2 students (never one alone with staff). */
+export function lockedOverwrites(input: Omit<OverwriteInput, "memberIds">): PlannedOverwrite[] {
+  if (!isSnowflake(input.botUserId)) throw new ChannelPlanError("no_bot_user");
+  const staff = teamStaffRoleIds(input.settings);
+  return [
+    { id: input.guildId, type: "role", allow: NONE, deny: EVERYONE_DENY },
+    ...staff.map((id): PlannedOverwrite => ({ id, type: "role", allow: MEMBER_ALLOW, deny: NONE })),
+    { id: input.botUserId, type: "member", allow: BOT_ALLOW, deny: NONE },
+  ];
+}
+
 export function teamOverwrites(input: OverwriteInput): PlannedOverwrite[] {
   if (!isSnowflake(input.botUserId)) throw new ChannelPlanError("no_bot_user");
   const staff = teamStaffRoleIds(input.settings);
@@ -173,6 +202,11 @@ export interface GuildChannelPort {
   edit(channelId: string, input: ChannelEdit): Promise<void>;
   send(channelId: string, payload: MessageCreateOptions): Promise<{ id: string }>;
   pin(channelId: string, messageId: string): Promise<void>;
+  /**
+   * The member (person) overwrites on a channel, from the gateway cache, or
+   * null when the channel is not there. Optional: without it the audit skips.
+   */
+  memberOverwriteIds?(channelId: string): Promise<string[] | null>;
 }
 
 function infoOf(c: GuildBasedChannel): ChannelInfo {
@@ -234,6 +268,12 @@ export function discordGuildPort(client: Client, guildId: string): GuildChannelP
       const channel = await textChannel(channelId);
       await channel.messages.pin(messageId);
     },
+    async memberOverwriteIds(channelId) {
+      const gd = await g();
+      const channel = gd.channels.cache.get(channelId) ?? (await gd.channels.fetch(channelId).catch(() => null));
+      if (!channel || channel.isThread() || !("permissionOverwrites" in channel)) return null;
+      return [...channel.permissionOverwrites.cache.values()].filter((o) => o.type === OverwriteType.Member).map((o) => o.id);
+    },
   };
 }
 
@@ -273,6 +313,12 @@ export interface TeamJson {
   /** Empty unless the team is live. */
   member_ids: string[];
   invites: TeamInvite[];
+  /** Set when the team's people changed after its channel was made; passed back to clear it. */
+  reconcile_at?: string | null;
+  /** Bumped on every roster change; passed back so a change during the sync keeps the team flagged. */
+  roster_version?: number;
+  /** The bot's creation record says it made channel_id for this team. */
+  channel_created?: boolean;
 }
 
 export function isLive(status: unknown): boolean {
@@ -328,13 +374,32 @@ export async function syncTeamChannel(rt: ElementalRuntime, guildId: string, tea
   const botUserId = port.botUserId();
   if (!botUserId) throw new ChannelPlanError("no_bot_user");
   const name = teamChannelName(live.element, live.slot);
-  const overwrites = teamOverwrites({ guildId, settings, memberIds: live.member_ids, botUserId });
+  // A staff role holder is staff, never a student, with or without is_staff;
+  // only students in the server with Paid count (throws when roles cannot be read: the sweep retries).
+  const people = await classifyMembers(rt, guildId, settings, live.member_ids);
+  if (people.staff.length) console.error(`[elemental] team channel: ${people.staff.length} member(s) hold a staff role and get no member overwrite`);
+  if (people.absent.length || people.unpaid.length) {
+    console.warn(`[elemental] team channel: ${people.absent.length} member(s) not in the server, ${people.unpaid.length} without Paid; not counted`);
+  }
+  const students = people.students;
+  const seen = live.reconcile_at ?? null;
+  // The roster this sync applies; SQL keeps the team flagged if it moved meanwhile.
+  const version = typeof live.roster_version === "number" ? live.roster_version : null;
   const channels = await port.list();
   const categories = elementCategoryIds(settings, live.element);
   const reason = COPY.auditReason(live.slot);
 
   const current = live.channel_id ? channels.find((c) => c.id === live.channel_id) : undefined;
   if (current) {
+    let overwrites: PlannedOverwrite[];
+    try {
+      overwrites = teamOverwrites({ guildId, settings, memberIds: students, botUserId });
+    } catch (error) {
+      if (!(error instanceof ChannelPlanError && error.code === "too_few_members")) throw error;
+      // Never one student alone with staff: the channel keeps staff and the bot only until staff move or archive the team.
+      console.error("[elemental] team channel locked: fewer than 2 students left (staff: /el team-move-member or /el team-archive)");
+      overwrites = lockedOverwrites({ guildId, settings, botUserId });
+    }
     const parentOk = current.parentId !== null && categories.includes(current.parentId);
     await port.edit(current.id, {
       ...(current.name !== name ? { name } : {}),
@@ -342,10 +407,12 @@ export async function syncTeamChannel(rt: ElementalRuntime, guildId: string, tea
       overwrites,
       reason,
     });
-    if (live.status !== "active") await rt.api.call("elemental_bot_team_set_channel", guildId, live.team_id, current.id);
+    // Always: it records the roster version applied, and clears the flag only if nothing moved.
+    await rt.api.call("elemental_bot_team_set_channel", guildId, live.team_id, current.id, seen, version, false);
     await ensureWelcome(rt, guildId, port, live, current.id);
     return "synced";
   }
+  const overwrites = teamOverwrites({ guildId, settings, memberIds: students, botUserId });
 
   let outcome: SyncOutcome = "linked";
   let channel = channels.find((c) => c.kind === "text" && c.name === name && c.parentId !== null && categories.includes(c.parentId));
@@ -363,7 +430,8 @@ export async function syncTeamChannel(rt: ElementalRuntime, guildId: string, tea
     channel = await port.createText({ name, parentId: pickCategory(settings, live.element, channels), overwrites, reason });
     outcome = "created";
   }
-  await rt.api.call("elemental_bot_team_set_channel", guildId, live.team_id, channel.id);
+  // created: the creation record /el dryrun-cleanup needs before it deletes anything.
+  await rt.api.call("elemental_bot_team_set_channel", guildId, live.team_id, channel.id, seen, version, outcome === "created");
   await ensureWelcome(rt, guildId, port, live, channel.id);
   return outcome;
 }
@@ -417,7 +485,10 @@ interface PendingRow {
   element: string;
 }
 
-/** Re-queues every channel_pending team of every guild (start, then every few minutes). */
+/**
+ * Re-queues every channel_pending team, and every active team SQL flagged
+ * for a reconcile (reconcile_at), of every guild (start, then every few minutes).
+ */
 export async function sweepPendingTeams(rt: ElementalRuntime, port?: (guildId: string) => GuildChannelPort): Promise<number> {
   let queued = 0;
   for (const guildId of rt.env.guildIds) {
@@ -436,4 +507,67 @@ export async function sweepPendingTeams(rt: ElementalRuntime, port?: (guildId: s
     }
   }
   return queued;
+}
+
+interface ChannelTeamRow {
+  team_id: string;
+  channel_id: string;
+  member_ids: string[];
+}
+
+/** The member overwrites a sync would set now: the students, or none when fewer than 2 (locked). */
+function expectedMemberIds(students: readonly string[], botUserId: string): Set<string> {
+  const ids = students.filter((id) => id !== botUserId);
+  return new Set(ids.length >= MIN_CHANNEL_MEMBERS ? ids : []);
+}
+
+function sameSet(a: ReadonlySet<string>, b: ReadonlySet<string>): boolean {
+  return a.size === b.size && [...a].every((x) => b.has(x));
+}
+
+/**
+ * The bot gets no member events (no privileged intent), so it cannot hear a
+ * staff role change or someone leaving the server. Every AUDIT_INTERVAL_MS
+ * this reads the roles of each active team's members (one GET each, as every
+ * sync does) and compares the students it would let in with the member
+ * overwrites on the channel. A team that differs (someone left, gained or
+ * lost a staff role or Paid, or came back) gets the same reconcile flag SQL
+ * sets on a roster change (elemental_bot_team_flag_reconcile), and its sync
+ * is queued. A team whose roles cannot be read is skipped until next time.
+ * Returns how many teams it flagged.
+ */
+export async function auditTeamChannels(rt: ElementalRuntime, port?: (guildId: string) => GuildChannelPort): Promise<number> {
+  let flagged = 0;
+  for (const guildId of rt.env.guildIds) {
+    const settings = await rt.settings.get(guildId).catch(() => null);
+    if (!settings) continue;
+    const guild = port?.(guildId) ?? channelPort(rt, guildId);
+    const botUserId = guild.botUserId();
+    if (!guild.memberOverwriteIds || !botUserId) continue;
+    let rows: ChannelTeamRow[];
+    try {
+      rows = await rt.api.rows<ChannelTeamRow>("elemental_bot_teams_with_channel", guildId);
+    } catch (error) {
+      if (!(error instanceof ElementalError && error.code === "unknown_guild")) {
+        console.error(`[elemental] channel audit failed (${logFailure(error)})`);
+      }
+      continue;
+    }
+    for (const row of rows) {
+      try {
+        const people = await classifyMembers(rt, guildId, settings, row.member_ids ?? []);
+        const expected = expectedMemberIds(people.students, botUserId);
+        const actual = await guild.memberOverwriteIds(row.channel_id);
+        if (actual && sameSet(expected, new Set(actual.filter((id) => id !== botUserId)))) continue;
+        if (await rt.api.call<boolean>("elemental_bot_team_flag_reconcile", guildId, row.team_id)) {
+          flagged += 1;
+          void enqueueTeamChannel(rt, guildId, row.team_id, port?.(guildId));
+        }
+      } catch (error) {
+        console.error(`[elemental] channel audit: team skipped (${logFailure(error)})`);
+      }
+    }
+  }
+  if (flagged) console.warn(`[elemental] channel audit: ${flagged} team channel(s) out of step with the server; re-syncing`);
+  return flagged;
 }

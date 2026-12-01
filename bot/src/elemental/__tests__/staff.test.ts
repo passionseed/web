@@ -3,7 +3,7 @@
  */
 import { randomUUID } from "node:crypto";
 
-import { ApplicationCommandOptionType, MessageFlags, PermissionFlagsBits, Routes, type Client } from "discord.js";
+import { ApplicationCommandOptionType, ChannelType, MessageFlags, PermissionFlagsBits, Routes, type Client } from "discord.js";
 
 import { ElementalError, type ElementalApi } from "../api";
 import { MAX_SUBCOMMANDS, buildRegistry, registry } from "../registry";
@@ -23,7 +23,9 @@ import {
   SUB,
   TESTER_GATE,
   WHOIS_GATE,
+  cleanupTargets,
   feature,
+  isDeletableTeamChannel,
   shouldRetry,
   whoisText,
 } from "../features/staff";
@@ -86,6 +88,8 @@ interface FakeTeam {
   live: boolean;
   lit: boolean;
   linked: boolean;
+  /** The bot's creation record for channelId (false: a person's channel, or one adopted by name). */
+  created?: boolean;
 }
 
 interface FakeEntry {
@@ -328,7 +332,10 @@ class FakeDb {
         const teams = [...this.teams.values()].filter((t) => t.live);
         for (const t of teams) t.live = false;
         for (const e of this.entries.values()) e.counted = false;
-        return { edition: this.settings.edition, teams: teams.map((t) => ({ team_id: t.id, slot: t.slot, channel_id: t.channelId })) };
+        return {
+          edition: this.settings.edition,
+          teams: teams.map((t) => ({ team_id: t.id, slot: t.slot, channel_id: t.channelId, created: t.created !== false && t.channelId !== null })),
+        };
       }
       default:
         throw new Error(`unexpected ${fn}`);
@@ -397,9 +404,17 @@ const snow = () => String(++nextId);
 
 function fakeRest() {
   const log: { method: string; route: string; body?: unknown }[] = [];
+  /** GET /channels/<id> answers: what Discord says each channel is. */
+  const channels = new Map<string, { id: string; guild_id: string; type: number; parent_id: string | null }>();
   const rest = {
     get: jest.fn(async (route: string) => {
       log.push({ method: "get", route });
+      const id = /^\/channels\/(\d+)$/.exec(route)?.[1];
+      if (id) {
+        const channel = channels.get(id);
+        if (!channel) throw Object.assign(new Error("Unknown Channel"), { status: 404 });
+        return channel;
+      }
       return route.includes("/pins") ? { items: [] } : { threads: [] };
     }),
     post: jest.fn(async (route: string, o?: { body?: unknown }) => {
@@ -419,7 +434,10 @@ function fakeRest() {
       return undefined;
     }),
   };
-  return { rest, log };
+  /** A team channel as the bot makes it: text, in this guild, in the element's category. */
+  const teamChannel = (id: string, element: ElementKey, over: Partial<{ guild_id: string; type: number; parent_id: string | null }> = {}) =>
+    void channels.set(id, { id, guild_id: GUILD, type: ChannelType.GuildText, parent_id: CATS[element][0], ...over });
+  return { rest, log, channels, teamChannel };
 }
 
 function setup(kind: Kind = "event") {
@@ -1103,8 +1121,10 @@ describe("/el dryrun-cleanup", () => {
     const { db, rt, discord } = setup("rehearsal");
     const a = db.team("fire", 12);
     const b = db.team("water", 3);
+    discord.teamChannel(a.channelId!, "fire");
+    discord.teamChannel(b.channelId!, "water");
     db.team("air", 30, { channelId: null });
-    // A team row pointing at a shared channel must never get it deleted.
+    // A team row pointing at a shared channel must never get it deleted (skipped and counted).
     db.team("earth", 20, { channelId: MIRROR });
     db.entry(a);
     // The first channel is already gone (404): counted as deleted.
@@ -1118,13 +1138,51 @@ describe("/el dryrun-cleanup", () => {
     expect([...db.teams.values()].every((t) => !t.live)).toBe(true);
     const deleted = discord.log.filter((l) => l.method === "delete").map((l) => l.route);
     expect(deleted.sort()).toEqual([Routes.channel(a.channelId!), Routes.channel(b.channelId!)].sort());
-    expect(last(sent)).toBe(STAFF.cleanupDone({ teams: 4, deleted: 2, failed: 0 }));
+    expect(last(sent)).toBe(STAFF.cleanupDone({ teams: 4, deleted: 2, failed: 0, skipped: 1 }));
+  });
+
+  test("a channel with no creation record for its team is skipped and counted, never read or deleted", async () => {
+    const { db, rt, discord } = setup("rehearsal");
+    const made = db.team("fire", 12);
+    // In a valid rehearsal category and a text channel, but the bot did not make it for this team
+    // (a person's channel, or one adopted by name): only the creation record allows a delete.
+    const adopted = db.team("water", 3, { created: false });
+    discord.teamChannel(made.channelId!, "fire");
+    discord.teamChannel(adopted.channelId!, "water");
+    const quiet = jest.spyOn(console, "error").mockImplementation(() => undefined);
+    const { sent } = await el(rt, SUB.cleanup, { confirm: "elemental-dryrun" });
+    quiet.mockRestore();
+    expect(discord.log.filter((l) => l.method === "delete").map((l) => l.route)).toEqual([Routes.channel(made.channelId!)]);
+    expect(discord.log.some((l) => l.route === Routes.channel(adopted.channelId!))).toBe(false);
+    expect(last(sent)).toBe(STAFF.cleanupDone({ teams: 2, deleted: 1, failed: 0, skipped: 1 }));
+    expect(last(sent)).not.toContain(`<#${adopted.channelId}>`);
+  });
+
+  test("cleanupTargets: only created, not shared; the rest skipped once", () => {
+    const keep = new Set([MIRROR]);
+    const a = chan(1);
+    const b = chan(2);
+    expect(
+      cleanupTargets(
+        [
+          { team_id: "t1", slot: 1, channel_id: a, created: true },
+          { team_id: "t2", slot: 2, channel_id: b },
+          { team_id: "t3", slot: 3, channel_id: b, created: false },
+          { team_id: "t4", slot: 4, channel_id: MIRROR, created: true },
+          { team_id: "t5", slot: 5, channel_id: null, created: true },
+          { team_id: "t6", slot: 6, channel_id: "not-an-id", created: true },
+        ],
+        keep,
+      ),
+    ).toEqual({ deletable: [a], skipped: [b, MIRROR] });
   });
 
   test("a channel that cannot be deleted is named, since a second run no longer lists it", async () => {
     const { db, rt, discord } = setup("rehearsal");
     const a = db.team("fire", 12);
     const b = db.team("water", 3);
+    discord.teamChannel(a.channelId!, "fire");
+    discord.teamChannel(b.channelId!, "water");
     discord.rest.delete.mockImplementation(async (route: string) => {
       discord.log.push({ method: "delete", route });
       if (route === Routes.channel(b.channelId!)) throw Object.assign(new Error("Missing Permissions"), { status: 403 });
@@ -1134,5 +1192,61 @@ describe("/el dryrun-cleanup", () => {
     expect(last(sent)).toBe(STAFF.cleanupDone({ teams: 2, deleted: 1, failed: 1, failedIds: [b.channelId!] }));
     expect(last(sent)).toContain(`<#${b.channelId}>`);
     expect(last(sent)).not.toContain(`<#${a.channelId}>`);
+  });
+
+  test("a stored id that is not a team channel in this rehearsal server is skipped, never deleted", async () => {
+    const { db, rt, discord } = setup("rehearsal");
+    const SHIFT_GUILD = "100000000000000099";
+    const good = db.team("fire", 12);
+    const otherGuild = db.team("water", 3);
+    const voice = db.team("air", 30);
+    const outside = db.team("earth", 20);
+    const noParent = db.team("aether", 40);
+    discord.teamChannel(good.channelId!, "fire");
+    // The same kind of channel, but in another server (the SHIFT one, say).
+    discord.teamChannel(otherGuild.channelId!, "water", { guild_id: SHIFT_GUILD });
+    // In the right category, but a voice channel.
+    discord.teamChannel(voice.channelId!, "air", { type: ChannelType.GuildVoice });
+    // A text channel in this server but outside every Elemental category.
+    discord.teamChannel(outside.channelId!, "earth", { parent_id: "600000000000000001" });
+    discord.teamChannel(noParent.channelId!, "aether", { parent_id: null });
+    const quiet = jest.spyOn(console, "error").mockImplementation(() => undefined);
+    const { sent } = await el(rt, SUB.cleanup, { confirm: "elemental-dryrun" });
+    quiet.mockRestore();
+    const deleted = discord.log.filter((l) => l.method === "delete").map((l) => l.route);
+    expect(deleted).toEqual([Routes.channel(good.channelId!)]);
+    expect(last(sent)).toBe(STAFF.cleanupDone({ teams: 5, deleted: 1, failed: 0, failedIds: [], skipped: 4 }));
+    // Skipped channels are not named: they may not be this server's at all.
+    for (const t of [otherGuild, voice, outside, noParent]) expect(last(sent)).not.toContain(`<#${t.channelId}>`);
+  });
+
+  test("never in the SHIFT server, even with a rehearsal settings row and the right confirm", async () => {
+    const before = process.env.DISCORD_SHIFT_GUILD_ID;
+    process.env.DISCORD_SHIFT_GUILD_ID = GUILD;
+    try {
+      const { db, rt, discord } = setup("rehearsal");
+      const a = db.team("fire", 12);
+      discord.teamChannel(a.channelId!, "fire");
+      const { sent } = await el(rt, SUB.cleanup, { confirm: "elemental-dryrun" });
+      expect(last(sent)).toBe(STAFF.rehearsalOnly);
+      expect(db.fns()).toEqual([]);
+      expect(discord.log.filter((l) => l.method === "delete")).toEqual([]);
+    } finally {
+      if (before === undefined) delete process.env.DISCORD_SHIFT_GUILD_ID;
+      else process.env.DISCORD_SHIFT_GUILD_ID = before;
+    }
+  });
+
+  test("isDeletableTeamChannel: right guild, text, Elemental category, and not another module's guild", () => {
+    const scope = { guildId: GUILD, categoryIds: new Set([CATS.fire[0]]), forbiddenGuildIds: new Set<string>() };
+    const ok = { guild_id: GUILD, type: ChannelType.GuildText, parent_id: CATS.fire[0] };
+    expect(isDeletableTeamChannel(ok, scope)).toBe(true);
+    expect(isDeletableTeamChannel({ ...ok, guild_id: "100000000000000099" }, scope)).toBe(false);
+    expect(isDeletableTeamChannel({ ...ok, type: ChannelType.GuildCategory }, scope)).toBe(false);
+    expect(isDeletableTeamChannel({ ...ok, type: ChannelType.GuildVoice }, scope)).toBe(false);
+    expect(isDeletableTeamChannel({ ...ok, parent_id: CATS.water[0] }, scope)).toBe(false);
+    expect(isDeletableTeamChannel({ ...ok, parent_id: null }, scope)).toBe(false);
+    expect(isDeletableTeamChannel(null, scope)).toBe(false);
+    expect(isDeletableTeamChannel(ok, { ...scope, forbiddenGuildIds: new Set([GUILD]) })).toBe(false);
   });
 });

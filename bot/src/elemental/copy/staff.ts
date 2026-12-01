@@ -161,10 +161,12 @@ export const STAFF = {
   // [TH-REVIEW] the typed confirm did not match.
   cleanupBadConfirm: (edition: string) => `พิมพ์ confirm เป็น ${edition} ให้ตรงทุกตัวเพื่อยืนยัน ยังไม่มีอะไรถูกลบ`,
   // [TH-REVIEW] done; a channel that could not be deleted is named (a mention), since a second run no longer lists it.
-  cleanupDone: (o: { teams: number; deleted: number; failed: number; failedIds?: readonly string[] }) =>
+  // [TH-REVIEW] skipped: a stored id that is not a team channel in this rehearsal server; never deleted, and not named.
+  cleanupDone: (o: { teams: number; deleted: number; failed: number; failedIds?: readonly string[]; skipped?: number }) =>
     [
       `ยกเลิก ${o.teams} ทีมแล้ว (ออกจากเกาะและยอดรวม สมาชิกตั้งทีมใหม่ได้)`,
       `ลบห้องทีม ${o.deleted} ห้อง${o.failed ? `, ลบไม่สำเร็จ ${o.failed} ห้อง (ลบเองใน Discord)` : ""}`,
+      o.skipped ? `ไม่ลบ ${o.skipped} ห้อง เพราะบอทไม่ได้สร้างให้ทีมนั้น หรือไม่ใช่ห้องทีมในหมวดธาตุของเซิร์ฟเวอร์ซ้อมนี้ (ตรวจเองใน Discord)` : null,
       o.failedIds?.length ? `ห้องที่ต้องลบเอง: ${o.failedIds.slice(0, 40).map((id) => `<#${id}>`).join(" ")}${o.failedIds.length > 40 ? " ..." : ""}` : null,
     ]
       .filter(Boolean)

@@ -2,8 +2,8 @@ import { createAdminClient } from "@/utils/supabase/admin";
 
 /**
  * The web side of the Elemental island bridge
- * (supabase/migrations/20261201210300_elemental_team_element.sql and
- * 20261201210400_elemental_registration_bridge.sql). Server only: both
+ * (supabase/migrations/20261201230300_elemental_team_element.sql and
+ * 20261201230400_elemental_registration_bridge.sql). Server only: both
  * functions are service_role only.
  */
 
@@ -19,7 +19,8 @@ export type SyncMemberState =
   | "no_discord"
   | "no_member_row"
   | "staff"
-  | "conflict";
+  | "conflict"
+  | "revoked";
 
 export type SyncMemberResult = { state: SyncMemberState; memberId: string | null; joinedTeam: boolean };
 
@@ -52,6 +53,26 @@ export async function syncElementalMemberQuietly(registrationId: string): Promis
   } catch (error) {
     console.error("[elemental-bridge] island member sync failed:", error instanceof Error ? error.message : "error");
     return "error";
+  }
+}
+
+/**
+ * Records the island conflict on a sign-up (discord_error 'island_conflict')
+ * in one conditional update, elemental_claim_island_conflict. True only for
+ * the call that changed the row, so concurrent Discord callbacks ping staff
+ * once. On a database error it logs and returns true: a second ping is better
+ * than none.
+ */
+export async function claimIslandConflict(registrationId: string): Promise<boolean> {
+  try {
+    const { data, error } = await createAdminClient().rpc("elemental_claim_island_conflict", {
+      p_registration_id: registrationId,
+    });
+    if (error) throw new Error(`${error.code ?? "error"} ${error.message}`);
+    return data === true;
+  } catch (error) {
+    console.error("[elemental-bridge] island conflict not recorded:", error instanceof Error ? error.message : "error");
+    return true;
   }
 }
 

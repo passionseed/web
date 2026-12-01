@@ -38,7 +38,7 @@ import { requirePaid } from "../roles";
  *    and is never echoed; a button re-opens the form with it kept (memory only).
  * 3. elemental_bot_handin stores it with the time of the submit (the
  *    interaction's own timestamp, so a slow queue never makes a team late).
- *    After the edition's handin_due_at (Thu 10 Dec 23:00 Bangkok for the real
+ *    After the edition's handin_due_at (Thu 10 Dec 18:00 Bangkok for the real
  *    edition) it is still accepted and flagged late. A resubmission replaces
  *    the link.
  * 4. The reply comes at once; then the 'ship' note is written to the linked
@@ -58,7 +58,7 @@ export const HANDIN_FN = "elemental_bot_handin";
 export const ACTIONS = { save: "hdsave", fix: "hdfix" } as const;
 export const URL_FIELD = "url";
 
-/** The same limit and hosts as elemental_bot_handin (supabase/migrations/20261201210100_elemental_testers_canvas.sql). */
+/** The same limit and hosts as elemental_bot_handin (supabase/migrations/20261201230100_elemental_testers_canvas.sql). */
 export const HANDIN_URL_MAX = 500;
 export const HANDIN_HOSTS: ReadonlySet<string> = new Set([
   "youtube.com",
@@ -330,7 +330,7 @@ export function handinDrafts(rt: ElementalRuntime): Map<string, { url: string; a
 
 /**
  * Students hand in on the web (founder decision 2026-11-30: passionseed.org,
- * by Thu 10 Dec 23:00), so /handin is not registered unless
+ * by Thu 10 Dec 18:00), so /handin is not registered unless
  * ELEMENTAL_STUDENT_HANDIN=on. Off, the staff export (/el export) still reads
  * any hand-in already stored, and the handlers stay for a re-enabled command.
  */

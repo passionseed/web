@@ -15,8 +15,8 @@ DO $$
 DECLARE
   bad text;
 BEGIN
-  -- 14 here; elemental_canvas_links (20261201210100_elemental_testers_canvas.sql) and
-  -- elemental_mentors (20261201211000_elemental_mentor_door.sql) are checked by these rules too.
+  -- 14 here; elemental_canvas_links (20261201230100_elemental_testers_canvas.sql) and
+  -- elemental_mentors (20261201231000_elemental_mentor_door.sql) are checked by these rules too.
   ASSERT (SELECT count(*) FROM el_tables WHERE relname NOT IN ('elemental_canvas_links', 'elemental_mentors')) = 14,
     'expected 14 core elemental tables, got ' || (SELECT count(*) FROM el_tables WHERE relname NOT IN ('elemental_canvas_links', 'elemental_mentors'));
   SELECT string_agg(relname, ', ') INTO bad FROM el_tables t
@@ -141,7 +141,7 @@ CREATE TEMP TABLE before_defs AS
   SELECT p.oid::regprocedure::text AS sig, md5(pg_get_functiondef(p.oid)) AS def, coalesce(p.proacl::text, '') AS acl
   FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
   WHERE n.nspname = 'public' AND (p.proname LIKE 'whiteboard\_%' OR p.proname LIKE 'shift\_quest\_%') AND p.prokind = 'f';
-\ir ../../../migrations/20261201210000_elemental_core.sql
+\ir ../../../migrations/20261201230000_elemental_core.sql
 DO $$
 DECLARE
   changed text;

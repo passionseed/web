@@ -3,11 +3,14 @@
 import { GET } from "./route";
 import { createServerClient } from "@supabase/ssr";
 import { completeShiftJoin } from "@/lib/shift/join";
+import { completeElementalDiscordLink } from "@/lib/hackathon/elemental/discordJoin";
 
 jest.mock("@supabase/ssr", () => ({ createServerClient: jest.fn() }));
+let mockRequestCookies: { name: string; value: string }[] = [];
 jest.mock("next/headers", () => ({
-  cookies: jest.fn(async () => ({ getAll: () => [], set: jest.fn() })),
+  cookies: jest.fn(async () => ({ getAll: () => mockRequestCookies, set: jest.fn() })),
 }));
+jest.mock("@/lib/hackathon/elemental/discordJoin", () => ({ completeElementalDiscordLink: jest.fn() }));
 jest.mock("@/lib/supabase/funnel-tracking", () => ({
   trackAppRegister: jest.fn(), assignUserToCohort: jest.fn(),
 }));
@@ -16,7 +19,10 @@ jest.mock("@/lib/shift/join", () => ({ completeShiftJoin: jest.fn() }));
 const token = "abcdefghijklmnopqrstuvwx";
 const joinPath = `/shift/join/${token}`;
 
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockRequestCookies = [];
+});
 
 function callback(params: Record<string, string>) {
   const url = new URL("https://passionseed.org/auth/callback");
@@ -78,3 +84,38 @@ it.each(["//evil.invalid", "/\\evil.invalid", "/\t/evil.invalid"])(
     expect(target.searchParams.get("next")).toBe("/me");
   }
 );
+
+describe("Elemental Discord connect (security review of #451)", () => {
+  const payToken = "0123456789abcdef0123456789abcdef";
+  const user = { id: "discord-account", created_at: "2025-01-01T00:00:00Z" };
+
+  function signedIn() {
+    (createServerClient as jest.Mock).mockImplementation(() => ({
+      auth: {
+        exchangeCodeForSession: jest.fn(async () => ({ data: { user, session: { provider_token: "p" } }, error: null })),
+      },
+    }));
+  }
+
+  it("hands the owner's one-time state from its cookie to the link, then drops the cookie", async () => {
+    signedIn();
+    mockRequestCookies = [{ name: "el_discord_link", value: "owner-state-value" }];
+    (completeElementalDiscordLink as jest.Mock).mockResolvedValue("joined");
+    const response = await callback({ next: `/hackathon/join/${payToken}`, code: "c" });
+    expect(completeElementalDiscordLink).toHaveBeenCalledWith(
+      expect.objectContaining({ token: payToken, user, linkState: "owner-state-value" }),
+    );
+    expect(response.headers.get("location")).toBe(`https://passionseed.org/hackathon/join/${payToken}?discord=joined`);
+    const cookie = response.headers.get("set-cookie") ?? "";
+    expect(cookie).toContain("el_discord_link=;");
+    expect(cookie).toContain("Max-Age=0");
+  });
+
+  it("passes no state when there is no cookie, and shows the refusal", async () => {
+    signedIn();
+    (completeElementalDiscordLink as jest.Mock).mockResolvedValue("owner_session");
+    const response = await callback({ next: `/hackathon/join/${payToken}`, code: "c" });
+    expect(completeElementalDiscordLink).toHaveBeenCalledWith(expect.objectContaining({ linkState: null }));
+    expect(response.headers.get("location")).toBe(`https://passionseed.org/hackathon/join/${payToken}?discord=owner_session`);
+  });
+});

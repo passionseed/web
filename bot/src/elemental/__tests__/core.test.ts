@@ -268,6 +268,18 @@ describe("env", () => {
       expect(String((error as Error).message)).not.toContain("hunter2");
     }
   });
+
+  test("ELEMENTAL_GUILD_IDS may bind each id to its edition (setup-guild.ts needs it); the bot uses the ids", () => {
+    const base = { ELEMENTAL_DATABASE_URL: DB_URL };
+    expect(parseElementalEnv({ ...base, ELEMENTAL_GUILD_IDS: `elemental-2026:${GUILD}, elemental-dryrun:${REHEARSAL}` }).guildIds).toEqual([GUILD, REHEARSAL]);
+    expect(parseElementalEnv({ ...base, ELEMENTAL_GUILD_IDS: `elemental-2026:${GUILD},${REHEARSAL}` }).guildIds).toEqual([GUILD, REHEARSAL]);
+    expect(() => parseElementalEnv({ ...base, ELEMENTAL_GUILD_IDS: `Elemental 2026:${GUILD}` })).toThrow(/edition:ID/);
+    expect(() => parseElementalEnv({ ...base, ELEMENTAL_GUILD_IDS: `elemental-2026:${GUILD},elemental-dryrun:${GUILD}` })).toThrow(/two editions/);
+    // The SHIFT guild is refused bound or not.
+    withEnv({ ...SHIFT, BOT_MODULES: "elemental", ELEMENTAL_BOT_TOKEN: "t", ...base, ELEMENTAL_GUILD_IDS: `elemental-dryrun:${SHIFT.DISCORD_SHIFT_GUILD_ID}` }, () => {
+      expect(() => parseElementalEnv(process.env)).toThrow(/DISCORD_SHIFT_GUILD_ID/);
+    });
+  });
 });
 
 // ---------------------------------------------------------------------------

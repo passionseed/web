@@ -42,6 +42,8 @@ describe("TodaySheet", () => {
     expect(screen.getByText(UPDATE_ROUND.count(4))).toBeInTheDocument();
     expect(screen.getByText(UPDATE_ROUND.when("19:10"))).toBeInTheDocument();
     expect(screen.getByRole("link", { name: UPDATE_ROUND.discord })).toHaveAttribute("href", FIRE);
+    // The seat can show before the booking transition settles; cancel stays disabled until it does.
+    await waitFor(() => expect(screen.getByRole("button", { name: UPDATE_ROUND.cancel })).toBeEnabled());
     fireEvent.click(screen.getByRole("button", { name: UPDATE_ROUND.cancel }));
     await waitFor(() => expect(screen.getByRole("button", { name: UPDATE_ROUND.book })).toBeInTheDocument());
     expect(cancel).toHaveBeenCalledWith({ day: "2026-12-01" });

@@ -3,7 +3,7 @@ import { createAdminClient } from "@/utils/supabase/admin";
 
 /**
  * The web side of the Elemental mentor door
- * (supabase/migrations/20261201211000_elemental_mentor_door.sql). Server
+ * (supabase/migrations/20261201231000_elemental_mentor_door.sql). Server
  * only: every function here is service_role only, and each takes the
  * signed-in account's id, never a team id from the browser, so a student can
  * only see and book for their own team.

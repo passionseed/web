@@ -11,6 +11,7 @@ import os from "node:os";
 import path from "node:path";
 import pixelmatch from "pixelmatch";
 import { PNG } from "pngjs";
+import sharp from "sharp";
 import { buildCertificateContent } from "../content";
 import { FIXTURE_PUBLIC_ID, FIXTURE_SNAPSHOTS } from "../fixtures";
 import { renderCertificatePng } from "../render";
@@ -25,6 +26,14 @@ const UPDATE = process.env.UPDATE_GOLDEN === "1";
 const MAX_DIFF_RATIO = 0.004;
 const BASE = "https://www.passionseed.org";
 
+// pngjs decodes in plain JavaScript, which runs about 30 times slower inside
+// Jest's sandbox (2 to 3 s per image, most of this suite's time); sharp
+// decodes natively to the same RGBA bytes.
+async function decodePng(png: Buffer): Promise<{ width: number; height: number; data: Buffer }> {
+  const { data, info } = await sharp(png).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  return { width: info.width, height: info.height, data };
+}
+
 const cases: [string, ImageFormat][] = Object.keys(FIXTURE_SNAPSHOTS).flatMap((name) =>
   (["story", "square"] as ImageFormat[]).map((format): [string, ImageFormat] => [name, format])
 );
@@ -33,7 +42,7 @@ describe("certificate renderer golden images", () => {
   it.each(cases)("%s / %s matches its golden PNG", async (name, format) => {
     const content = buildCertificateContent(FIXTURE_SNAPSHOTS[name], FIXTURE_PUBLIC_ID, BASE);
     const png = await renderCertificatePng(content, format);
-    const actual = PNG.sync.read(png);
+    const actual = await decodePng(png);
     expect(actual.width).toBe(IMAGE_FORMATS[format].width);
     expect(actual.height).toBe(IMAGE_FORMATS[format].height);
 
@@ -46,7 +55,7 @@ describe("certificate renderer golden images", () => {
     if (!existsSync(goldenPath)) {
       throw new Error(`Missing golden ${goldenPath}. Run with UPDATE_GOLDEN=1 and review the image.`);
     }
-    const expected = PNG.sync.read(readFileSync(goldenPath));
+    const expected = await decodePng(readFileSync(goldenPath));
     const diff = new PNG({ width: actual.width, height: actual.height });
     const changed = pixelmatch(expected.data, actual.data, diff.data, actual.width, actual.height, {
       threshold: 0.1,
@@ -63,8 +72,8 @@ describe("certificate renderer golden images", () => {
     if (UPDATE) return;
     const other = { ...FIXTURE_SNAPSHOTS.handle, holder: { handle: "ฝั่งปี่", legal_name: null, display: "handle" as const } };
     const png = await renderCertificatePng(buildCertificateContent(other, FIXTURE_PUBLIC_ID, BASE), "square");
-    const actual = PNG.sync.read(png);
-    const expected = PNG.sync.read(readFileSync(path.join(GOLDEN_DIR, "handle-square.png")));
+    const actual = await decodePng(png);
+    const expected = await decodePng(readFileSync(path.join(GOLDEN_DIR, "handle-square.png")));
     const changed = pixelmatch(expected.data, actual.data, null, actual.width, actual.height, { threshold: 0.1 });
     expect(changed / (actual.width * actual.height)).toBeGreaterThan(MAX_DIFF_RATIO);
   });

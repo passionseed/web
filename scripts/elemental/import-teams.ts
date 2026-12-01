@@ -167,12 +167,77 @@ export interface ImportLine {
   added: number;
   skippedTeamed: number;
   overCap: number;
+  /** Synced members who hold a staff role in Discord: staff, never imported as students. */
+  skippedStaff: number;
   elementDiffers: boolean;
   staffElement: boolean;
 }
 
+/** The Discord ids among ids that hold a staff role in the edition's server. Throws when it cannot tell. */
+export type StaffCheck = (discordIds: readonly string[]) => Promise<string[]>;
+
+const STAFF_ROLE_KEYS = ["host", "helper", "mentor", "judge", "safety"] as const;
+const DISCORD_API = "https://discord.com/api/v10";
+
+/**
+ * Reads each person's roles in the edition's server (the seeded settings:
+ * guild id and the Host, Helper, Mentor, Judge and Safety role ids) with the
+ * bot token, one GET guild member each. Someone not in the server holds no
+ * role. Any other failure stops the import: an unchecked person is never put
+ * on a team as a student.
+ */
+export async function discordStaffCheck(client: DbClient, edition: string, deps: Pick<Deps, "env" | "fetch">): Promise<StaffCheck> {
+  const { rows } = await client.query("SELECT guild_id, role_ids FROM public.elemental_settings WHERE edition = $1", [edition]);
+  if (!rows.length) throw new StopError(`No server is seeded for ${edition}. Run scripts/elemental/seed.ts first.`);
+  const guildId = String(rows[0].guild_id);
+  const roleIds = (rows[0].role_ids ?? {}) as Record<string, unknown>;
+  const staffRoles = new Set(STAFF_ROLE_KEYS.map((k) => roleIds[k]).filter((v): v is string => typeof v === "string" && /^\d{17,20}$/.test(v)));
+  if (!staffRoles.size) throw new StopError(`The ${edition} server has no staff role ids in its settings. Run scripts/elemental/seed.ts first.`);
+  const token = deps.env.DISCORD_BOT_TOKEN?.trim() || deps.env.ELEMENTAL_BOT_TOKEN?.trim();
+  if (!token) {
+    throw new StopError(
+      "Set DISCORD_BOT_TOKEN (run with: pnpm exec dotenv -e .env.local -- tsx scripts/elemental/import-teams.ts ...): " +
+        "the import reads each member's Discord roles so staff are never imported as students.",
+    );
+  }
+  const get = deps.fetch ?? fetch;
+  const cache = new Map<string, boolean>();
+  async function isStaff(id: string): Promise<boolean> {
+    const known = cache.get(id);
+    if (known !== undefined) return known;
+    const res = await get(`${DISCORD_API}/guilds/${guildId}/members/${id}`, { headers: { Authorization: `Bot ${token}` } });
+    let staff = false;
+    if (res.status === 404) staff = false;
+    else if (res.ok) {
+      const member = (await res.json()) as { roles?: unknown };
+      staff = Array.isArray(member.roles) && member.roles.some((r) => typeof r === "string" && staffRoles.has(r));
+    } else throw new StopError(`Could not read Discord roles (HTTP ${res.status}); nothing was imported. Check the bot token and try again.`);
+    cache.set(id, staff);
+    return staff;
+  }
+  return async (ids) => {
+    const out: string[] = [];
+    for (const id of ids) if (await isStaff(id)) out.push(id);
+    return out;
+  };
+}
+
+/** The synced, paid, non-staff-flagged members of one hackathon team: the people the import may put on it. */
+async function candidates(client: DbClient, edition: string, hackathonTeamId: string): Promise<string[]> {
+  const { rows } = await client.query(
+    `SELECT m.discord_user_id
+     FROM public.elemental_members m
+     JOIN public.hackathon_event_registration_members rm ON rm.id = m.registration_member_id
+     JOIN public.hackathon_event_registrations reg ON reg.id = rm.registration_id
+     WHERE reg.team_id = $1::uuid AND reg.status = 'paid' AND m.edition = $2
+       AND m.discord_user_id IS NOT NULL AND NOT m.is_staff`,
+    [hackathonTeamId, edition],
+  );
+  return rows.map((r) => String(r.discord_user_id));
+}
+
 /** Mirrors every team of the edition's event with at least one paid, linked sign-up. Caller owns the transaction. */
-export async function importAll(client: DbClient, options: Options): Promise<ImportLine[]> {
+export async function importAll(client: DbClient, options: Options, staffCheck: StaffCheck): Promise<ImportLine[]> {
   const { rows: editions } = await client.query("SELECT kind, event_slug FROM public.elemental_editions WHERE key = $1", [options.edition]);
   if (!editions.length) throw new StopError(`Unknown edition ${options.edition}. Run scripts/elemental/seed.ts first.`);
   if (editions[0].kind !== "event") throw new StopError(`Refused: ${options.edition} is a rehearsal edition; it has no hackathon teams.`);
@@ -202,10 +267,12 @@ export async function importAll(client: DbClient, options: Options): Promise<Imp
     }
     const chosen = staff ?? (typeof team.element === "string" && isElementKey(team.element) ? team.element : null);
     // Slots in the element's own sector first; the function skips taken ones.
-    const candidates = chosen ? candidateSlots(chosen) : null;
+    const slots = chosen ? candidateSlots(chosen) : null;
+    // Staff (a Host, Helper, Mentor, Judge or Safety role in Discord) are never put on a team, flag or not.
+    const staffIds = await staffCheck(await candidates(client, options.edition, id));
     const { rows } = await client.query(
-      "SELECT public.elemental_import_hackathon_team($1, $2::uuid, NULL, $3, $4::integer[]) AS result",
-      [options.edition, id, options.names.get(id) ?? null, candidates],
+      "SELECT public.elemental_import_hackathon_team($1, $2::uuid, NULL, $3, $4::integer[], $5::text[]) AS result",
+      [options.edition, id, options.names.get(id) ?? null, slots, staffIds],
     );
     const r = (rows[0]?.result ?? {}) as Record<string, unknown>;
     lines.push({
@@ -216,6 +283,7 @@ export async function importAll(client: DbClient, options: Options): Promise<Imp
       added: Number(r.added ?? 0),
       skippedTeamed: Number(r.skipped_teamed ?? 0),
       overCap: Number(r.over_cap ?? 0),
+      skippedStaff: Number(r.skipped_staff ?? 0),
       elementDiffers: Boolean(r.element_differs),
       staffElement: Boolean(staff),
     });
@@ -270,6 +338,7 @@ export function formatLine(l: ImportLine): string {
     l.added ? `+${l.added} members` : "",
     l.skippedTeamed ? `${l.skippedTeamed} already on another team` : "",
     l.overCap ? `${l.overCap} over the 5-person cap` : "",
+    l.skippedStaff ? `${l.skippedStaff} hold a staff role in Discord, so not on the team` : "",
     l.elementDiffers
       ? `the team's element on the web is now different; the island keeps ${l.element}. If staff agree, /el team-set-element slot:${l.slot} moves it`
       : "",
@@ -312,7 +381,7 @@ export async function run(
   try {
     await client.query("BEGIN");
     open = true;
-    lines = await importAll(client, options);
+    lines = await importAll(client, options, await discordStaffCheck(client, options.edition, deps));
     if (lines.some((l) => l.state === "no_element")) counts = await liveCounts(client, options.edition);
     await client.query(options.dryRun ? "ROLLBACK" : "COMMIT");
     open = false;

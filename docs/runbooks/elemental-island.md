@@ -39,10 +39,11 @@ and project canvases). The rehearsal checklist is
   `import-teams.ts --dry-run` proposes it (section I).
 - **Nights.** The campfire call (19:55) and the nightly card (20:30) run every
   night from the opening to hand-in, Fri 4 to Thu 10 Dec. From Sat 5 to
-  Thu 10 Dec, at 21:00, each team with no check-in that day gets one line in
-  its **own team channel** (never a DM, never a mention). Then one Demo Day
+  Wed 9 Dec, at 21:00, each team with no check-in that day gets one line in
+  its **own team channel** (never a DM, never a mention). No nudge on Thu
+  10 Dec: hand-in has closed at 18:00 by then. Then one Demo Day
   post in news on Sat 12 Dec at 12:00. Nothing on Fri 11 Dec.
-- **Hand-in** is on the web (by Thu 10 Dec 23:00). The bot's `/handin` is not
+- **Hand-in** is on the web (by Thu 10 Dec 18:00). The bot's `/handin` is not
   registered (`ELEMENTAL_STUDENT_HANDIN` unset). **Lessons**
   (`/hackathon/island/learn`) are off (`ELEMENTAL_LESSONS` unset).
   **Healing** stays off. The **web card** is not built; the nightly card is
@@ -69,7 +70,7 @@ read -rs NAME && export NAME     # paste, press Enter
 | Sat 5 Dec 10:15 | agent | One more sync and import: web team changes close at 10:00 (`facts.ts` `teamChangeClosesAt`); it only adds | I |
 | Fri 4 to Thu 10 Dec, 19:30 | Host | Pre-flight and fallbacks, every night | M |
 | Fri 4 to Thu 10 Dec, 19:55 and 20:30 | bot | Campfire call with the legend; the nightly card | L |
-| Sat 5 to Thu 10 Dec, 21:00 | bot | Check-in nudge in each team channel with no check-in that day | L |
+| Sat 5 to Wed 9 Dec, 21:00 | bot | Check-in nudge in each team channel with no check-in that day | L |
 | Sat 12 Dec 12:00 | bot | The Demo Day post in news | L |
 | After `retention_until` | founder | Purge | N |
 
@@ -120,13 +121,14 @@ ELEMENTAL_DATABASE_URL=postgresql://elemental_bot:stub@127.0.0.1:5432/postgres \
 ## B. Migrations (production, Wed 2 Dec, only after the founder says go)
 
 Five files, all additive and idempotent, all after `main`'s newest
-(`20261201200300`). CI's `elemental-sql` job checks the order.
+(`20261201220000_shift_quest_talk.sql` on 1 Dec; renamed from `202612012100xx`
+when it landed). CI's `elemental-sql` job checks the order.
 
-- `20261201210000_elemental_core.sql`
-- `20261201210100_elemental_testers_canvas.sql` (`handin_due_at` Thu 10 Dec 23:00)
-- `20261201210200_elemental_lessons.sql`
-- `20261201210300_elemental_team_element.sql` (a nullable `element` on `hackathon_event_teams`)
-- `20261201210400_elemental_registration_bridge.sql` (member sync and team import)
+- `20261201230000_elemental_core.sql`
+- `20261201230100_elemental_testers_canvas.sql` (`handin_due_at` Thu 10 Dec 18:00)
+- `20261201230200_elemental_lessons.sql`
+- `20261201230300_elemental_team_element.sql` (a nullable `element` on `hackathon_event_teams`)
+- `20261201230400_elemental_registration_bridge.sql` (member sync and team import)
 
 If `main` gains a later migration before the merge, rename these to sort
 after it (CI fails until you do).
@@ -142,10 +144,14 @@ supabase db push
 
 Anything else listed: stop, unless it is another main migration still
 waiting for its own push. On 1 Dec those were `20261201200000` to
-`20261201200300` (#479, #480, #489, #490, "needs db push"); they push first
-under their own go, or together only if Big says so. The web works the same before and after: the
-member sync after a Discord link is best effort and only logs until these
-exist.
+`20261201200300` (#479, #480, #489, #490, "needs db push"), and possibly
+`20261201205000` (#451) and `20261201220000` (#496); they push first
+under their own go, or together only if Big says so. **Push before the web
+release** (the Wed plan's order: merge, migrations, release): Connect Discord
+now waits for the island's answer before it adds anyone to the server, so a
+production web with this code and without these five says "try again or
+contact staff" and adds nobody (pressing again after the push works). Once
+they exist and before `seed.ts` (no edition yet), it adds students as before.
 
 ## C. The bot's database login (right after B)
 
@@ -162,7 +168,11 @@ pnpm exec tsx scripts/elemental/set-role-password.ts --check   # "Check passed."
 ```
 
 - [ ] The output says `exposure outside elemental_bot_*: none` and the two
-      function counts are equal.
+      function counts are equal. A `warning:` list of definer functions that
+      anon can execute too (main's `is_admin`, `can_access_classroom` and
+      others, 26 on 1 Dec, all through PUBLIC) is expected and does not
+      block: `elemental_bot` gains nothing from them that anon lacks.
+      Revoking them is main's own follow-up, never this step.
 - [ ] The URL for `bot.env`:
       `postgresql://elemental_bot.<project ref>:<password>@<session pooler host>:5432/postgres`.
 
@@ -174,8 +184,9 @@ roles), so a bug in it can only call `elemental_bot_*` functions.
 The SHIFT bot's application is already in the real Elemental server. Invite
 it to the **rehearsal** server too (OAuth2 URL generator, scopes `bot` and
 `applications.commands`). No privileged intent is needed. In **both**
-servers it needs these permissions (integer `2252120057302096`;
-`scripts/elemental/setup-guild.ts` holds the same list and checks it):
+servers it needs these permissions (integer `2252188813478992`;
+`scripts/elemental/setup-guild.ts` holds the same list, prints it in
+`--help`, and changes nothing while one is missing):
 
 | Bot permission (server-wide) | Why |
 |---|---|
@@ -185,6 +196,8 @@ servers it needs these permissions (integer `2252120057302096`;
 | View Channels, Send Messages, Read Message History | Posts, invites, the picker; re-reading pins and card-override images |
 | Embed Links, Attach Files | `/report` embeds; the island, card and legend file |
 | Create Public Threads, Send Messages in Threads | One `/tester` mirror thread per element in the staff channel |
+| Create Private Threads | `#start-here` and `#news` deny it to students; a channel overwrite may only deny what the bot holds |
+| Connect, Speak, Use Voice Activity | The campfire call and the mentor rooms: their overwrites allow these to Paid and staff |
 | Pin Messages | The team welcome and the canvas link pins |
 | Add Reactions, Use Application Commands | A channel overwrite may only grant what the bot holds |
 
@@ -199,14 +212,23 @@ None of this changes anything in the SHIFT server.
 
 `scripts/elemental/setup-guild.ts` does this section through the bot's own
 API access. It is a **dry run unless `--apply`**, it refuses the SHIFT server
-(`DISCORD_SHIFT_GUILD_ID`, and refuses to run when that is unset), it only
-creates what is missing and sets the overwrites below, never deletes or
-renames anything, and prints the ids `seed.json` needs. Run it from a
-checkout with `.env.local` (the bot token and `DISCORD_SHIFT_GUILD_ID`):
+(`DISCORD_SHIFT_GUILD_ID`, and refuses to run when that is unset), it takes
+only a `--guild` listed in `ELEMENTAL_GUILD_IDS` (the same value as
+`bot.env`), with each server **bound to its edition**
+(`elemental-2026:<real id>,elemental-dryrun:<rehearsal id>`). `--edition` is
+required and must match that binding, the web's real server
+(`ELEMENTAL_DISCORD_GUILD_ID`) is never set up as the rehearsal, and the event
+edition is only ever that server, so a rehearsal setup cannot reach the live
+server. It changes nothing while the bot lacks a section D permission
+(`refused: The bot's role is missing: ...`), it only creates what is missing
+and sets the overwrites below, never deletes or renames anything, and prints
+the ids `seed.json` needs. Run it from a checkout with `.env.local` (the bot
+token and `DISCORD_SHIFT_GUILD_ID`):
 
 ```bash
+export ELEMENTAL_GUILD_IDS=elemental-2026:<real id>,elemental-dryrun:<rehearsal id>
 pnpm exec dotenv -e .env.local -- tsx scripts/elemental/setup-guild.ts --guild <rehearsal id> --edition elemental-dryrun
-pnpm exec dotenv -e .env.local -- tsx scripts/elemental/setup-guild.ts --guild <real id> --paid-role <the web's ELEMENTAL_DISCORD_ROLE_ID>
+pnpm exec dotenv -e .env.local -- tsx scripts/elemental/setup-guild.ts --guild <real id> --edition elemental-2026 --paid-role <the web's ELEMENTAL_DISCORD_ROLE_ID>
 # after Big's go, the same with --apply; run it again: it should plan nothing
 ```
 
@@ -215,7 +237,8 @@ KEY=ID`, `--category ELEMENT=ID` adopt one by id). For the real server it never
 makes a Paid role: Paid is the web's `ELEMENTAL_DISCORD_ROLE_ID` (from
 `--paid-role`, or from that env when `ELEMENTAL_DISCORD_GUILD_ID` is the same
 server), otherwise students connect on the web, get one role, and the bot
-checks another. Its warnings say what section D still misses.
+checks another. A `refused:` line names any section D permission still
+missing; a warning says when the bot's role is below Paid.
 
 **Roles.**
 
@@ -282,8 +305,8 @@ what `setup-guild.ts` printed for it (`guild_id`, `edition`, `role_ids`,
 
 The real server's schedule is read from `facts.ts` (founder decisions
 2026-11-30): opening Fri 4 Dec 19:00; the 19:55 call and 20:30 card every
-night from Fri 4 to Thu 10 Dec (hand-in); the 21:00 nudge from Sat 5 to
-Thu 10 Dec; one Demo Day post on Sat 12 Dec at 12:00 (`--demo` moves it,
+night from Fri 4 to Thu 10 Dec (hand-in, 18:00); the 21:00 nudge from Sat 5
+to Wed 9 Dec (none on the hand-in night); one Demo Day post on Sat 12 Dec at 12:00 (`--demo` moves it,
 `--nudge-at` the nudge). Different dates need `--allow-date-change`.
 
 ```bash
@@ -298,7 +321,7 @@ host, **change one line and add three**:
 
 ```
 BOT_MODULES=shift-voice,shift-quests,elemental
-ELEMENTAL_GUILD_IDS=<real server id>,<rehearsal server id>
+ELEMENTAL_GUILD_IDS=elemental-2026:<real server id>,elemental-dryrun:<rehearsal server id>
 ELEMENTAL_DATABASE_URL=postgresql://elemental_bot.<project ref>:<password>@<session pooler host>:5432/postgres
 ```
 
@@ -353,14 +376,35 @@ member right after linking. The backfill catches those who linked before the
 migration:
 
 ```bash
-pnpm exec tsx scripts/elemental/sync-members.ts --dry-run
-pnpm exec tsx scripts/elemental/sync-members.ts
+pnpm exec dotenv -e .env.local -- tsx scripts/elemental/sync-members.ts --dry-run
+pnpm exec dotenv -e .env.local -- tsx scripts/elemental/sync-members.ts
 ```
+
+(`.env.local` gives it the bot token for the Paid role step below.)
 
 - [ ] It prints `N new, M already members`, how many paid sign-ups have no
       Discord linked yet (email sign-in, or not connected: chase them to
       press Connect Discord), and the registration ids of any conflict
       (one Discord account on two sign-ups) for `/el whois` and `/el link`.
+- [ ] It also revokes: a sign-up with an island seat that is no longer paid
+      (cancelled or reopened) loses the seat (`N no longer paid and taken off
+      the island`), and the bot's sweep drops it from its team channel. After
+      the sync is saved it takes the **Paid role** off every Discord account
+      whose sign-up is no longer paid (never one that also holds a paid
+      sign-up, never staff) and records each one, so it is done once:
+      `Paid role: taken off N ...`. Without the bot token it removes nothing,
+      says so and exits 1; a failed removal is named and tried again on the
+      next run. The admin page's status change syncs the seat at once; the
+      Paid role comes off on the next `sync-members.ts`.
+- [ ] A relinked Discord account, or a member added after the team channel
+      exists, flags the team (`reconcile_at`); the sweep sets the channel's
+      people again within 3 minutes (the old account loses access). A change
+      while the bot is making the first channel is not lost either (the
+      team's `roster_version`). What SQL cannot see (someone left the server,
+      or gained or lost a staff role or Paid) the bot's audit finds within 5
+      minutes and flags the same way. Only students who are in the server and
+      hold Paid count toward a channel's two; with fewer, it is locked to
+      staff roles (or not made yet).
 
 **Teams.** Each web team's element is the team's own pick
 (`hackathon_event_teams.element`), free to change until **Fri 4 Dec 18:00**
@@ -371,18 +415,24 @@ team with no element goes, in turn, to the element with the fewest live
 island teams. It writes the proposal to
 `scripts/elemental/local/proposed-elements.json` and prints the command:
 
+The import reads each member's roles in the real server with the bot token
+(`DISCORD_BOT_TOKEN` from `.env.local`): anyone holding Host, Helper, Mentor,
+Judge or Safety is staff and never goes on a team, even without the island's
+staff flag. Without the token it refuses.
+
 ```bash
-pnpm exec tsx scripts/elemental/import-teams.ts --dry-run
+pnpm exec dotenv -e .env.local -- tsx scripts/elemental/import-teams.ts --dry-run
 # review or edit the proposal, then:
-pnpm exec tsx scripts/elemental/import-teams.ts --elements scripts/elemental/local/proposed-elements.json
+pnpm exec dotenv -e .env.local -- tsx scripts/elemental/import-teams.ts --elements scripts/elemental/local/proposed-elements.json
 # or one team at a time:
-pnpm exec tsx scripts/elemental/import-teams.ts --element <hackathon team id>=fire
+pnpm exec dotenv -e .env.local -- tsx scripts/elemental/import-teams.ts --element <hackathon team id>=fire
 ```
 
 - [ ] One line per team: `on the island` with its element and slot, `NO
       ELEMENT` (in the proposal), `no synced member yet` (nobody on it has
       connected Discord), or `NAME REFUSED` (give `--name <id>="..."`, 3 to
-      60 characters).
+      60 characters). `N hold a staff role in Discord, so not on the team`
+      names nobody: check the team with `/el whois` if it looks wrong.
 - [ ] The bot makes each new team's channel within 3 minutes (its sweep).
 - [ ] Safe to run again: it adds members who connected since and never
       changes a team already on the island. Run it once more on **Sat 5 Dec
@@ -415,7 +465,10 @@ says "already claimed".
       sign-ups).
 - [ ] Run [the checklist](elemental-dry-run.md) with 30+ people.
 - [ ] After: `/el dryrun-cleanup confirm:elemental-dryrun` in the rehearsal
-      server. It touches no `elemental-2026` row.
+      server. It touches no `elemental-2026` row, and deletes only team
+      channels the bot itself made for that team (its creation record); any
+      other stored channel is skipped and counted (`ไม่ลบ N ห้อง`): check
+      those by hand.
 
 ## L. Event nights (Fri 4 to Thu 10 Dec, and Demo Day Sat 12 Dec)
 
@@ -424,9 +477,9 @@ says "already claimed".
 | Fri 4 19:00 | Opening post in news: the island, "connect Discord on your seat page", teams from the web already have a plot, solos pick an element and `/team create` |
 | 19:55, Fri 4 to Thu 10 | News: the campfire call with the voice link. Campfire chat: the island and the legend. Not sent if more than an hour late |
 | 20:30, Fri 4 to Thu 10 | The pixel card in news (or that day's `/el card-override`), totals in the caption |
-| 21:00, Sat 5 to Thu 10 | One line in each live team's own channel that has no check-in that day (a `/checkin`, a tester entry or a finished lesson count). No DM, no mention. Teams that checked in get nothing |
+| 21:00, Sat 5 to Wed 9 | One line in each live team's own channel that has no check-in that day (a `/checkin`, a tester entry or a finished lesson count). No DM, no mention. Teams that checked in get nothing |
 | Fri 11 | Nothing (judges review) |
-| Sat 12 12:00 | The Demo Day post in news: the final card, how many people the island helped, invited teams see you at CSII 13:00 to 17:00 |
+| Sat 12 12:00 | The Demo Day post in news: the final card, how many times the island tested with real people (tester entries), invited teams see you at CSII 13:00 to 17:00 |
 | post time + 15 min | If a post is still unsent: one note in the staff channel pinging Host |
 
 ## M. 19:30 every night: pre-flight and fallbacks
@@ -464,8 +517,9 @@ Decided by Big on 2026-11-30 (in the code now):
 
 - A team's element is free to change until the import on Fri 4 Dec 18:00,
   then staff only.
-- The nightly call and card run every night through hand-in (Thu 10 Dec),
-  then one Demo Day post on Sat 12 Dec.
+- The nightly call and card run every night through hand-in (Thu 10 Dec,
+  18:00), then one Demo Day post on Sat 12 Dec. The 21:00 nudge stops a night
+  earlier, on Wed 9 Dec.
 - Teams with no element at Fri 18:00 get one from staff, balancing team
   counts across elements (`import-teams.ts --dry-run` proposes it).
 

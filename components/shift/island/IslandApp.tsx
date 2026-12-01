@@ -59,6 +59,8 @@ import { QuestBoard } from "./QuestBoard";
 import { QuestDetailSheet } from "./QuestDetailSheet";
 import { StoryLauncher } from "./story/StoryLauncher";
 import { StuckSheet, type StuckTarget } from "./StuckSheet";
+import { TalkButton } from "./talk/TalkButton";
+import { useTalkState } from "./talk/useTalk";
 import { todayQuest } from "./model";
 import { questResults } from "./results";
 import { ResultsList } from "./ResultsList";
@@ -520,10 +522,13 @@ function IslandHome({
   const [detail, setDetail] = useState<BoardRef | null>(null);
   // A quest opened from the board goes back to the board when it closes.
   const [detailFromBoard, setDetailFromBoard] = useState(false);
-  const [stuck, setStuck] = useState<{ open: boolean; target: StuckTarget }>({
+  // talk: opened from the HUD's คุยกับพี่ (20261201220000), the sheet's talk mode; else the help form.
+  const [stuck, setStuck] = useState<{ open: boolean; target: StuckTarget; talk?: boolean }>({
     open: false,
     target: { instanceId: null, title: null },
   });
+  // คุยกับพี่: the page's read, or a newer answer from the sheet. Null (off, staff, before it): no button.
+  const [talk, setTalk] = useTalkState(page.me.staff ? null : (page.talk ?? null));
   const [proposing, setProposing] = useState(false);
   const [plot, setPlot] = useState<IslandHotspot | null>(null);
   // The team's tree (schema 13); null below it, and then the own plot opens the plot sheet as before.
@@ -743,11 +748,16 @@ function IslandHome({
     else setPlot(hotspot);
   }
 
-  function openStuck(target: StuckTarget) {
+  function openStuck(target: StuckTarget, asTalk = false) {
     setPanel(null);
     setDetail(null);
     setDetailFromBoard(false);
-    setStuck({ open: true, target });
+    setStuck({ open: true, target, talk: asTalk });
+  }
+
+  /** คุยกับพี่ from the HUD: the talk mode, filed under the day's quest when the student has one open. */
+  function openTalk() {
+    openStuck({ instanceId: dayQuest?.instanceId ?? null, title: dayQuest?.instanceId ? dayQuest.title : null }, true);
   }
 
   function openPropose() {
@@ -827,6 +837,7 @@ function IslandHome({
               openKey={storyKey}
             />
             <IslandAutoRefresh />
+            {talk ? <TalkButton talk={talk} onOpen={openTalk} /> : null}
           </>
         }
         bottom={
@@ -1029,6 +1040,8 @@ function IslandHome({
         open={stuck.open}
         target={stuck.target}
         onClose={() => setStuck((current) => ({ ...current, open: false }))}
+        talk={stuck.talk ? talk : null}
+        onTalk={setTalk}
       />
       <ProposeSheet open={proposing} onClose={() => setProposing(false)} />
       <PlotSheet

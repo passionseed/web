@@ -1,4 +1,4 @@
--- Elemental mentor door (20261201211000): open slots on 6 to 9 Dec, the
+-- Elemental mentor door (20261201231000): open slots on 6 to 9 Dec, the
 -- team's element owners first, bookings for the team, the booking limits,
 -- the team channel updates, the nudge list, the totals and the web door.
 -- The booking rules run with a fixed clock (Sat 5 Dec), so this file stays
@@ -257,4 +257,7 @@ BEGIN
   ASSERT has_function_privilege('service_role', 'public.elemental_web_mentor_notify_claim(text, integer, uuid)', 'EXECUTE'), 'web: claim';
   ASSERT NOT has_table_privilege('anon', 'public.elemental_mentors', 'SELECT'), 'anon: no mentor list';
   ASSERT NOT has_table_privilege('elemental_bot', 'public.elemental_mentors', 'SELECT'), 'bot: no table';
+  -- 20261201200200_mentor_profiles_server_only_writes.sql still holds: the door re-grants nothing.
+  ASSERT NOT has_table_privilege('authenticated', 'public.mentor_profiles', 'UPDATE'), 'mentor_profiles: no client writes';
+  ASSERT NOT has_column_privilege('anon', 'public.mentor_profiles', 'email', 'SELECT'), 'mentor_profiles: card columns only';
 END $$;
