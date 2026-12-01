@@ -14,8 +14,9 @@ import { paidInviteState } from "@/lib/hackathon/elemental/team-invite";
 import { CONNECT_DISCORD_LABEL, ConnectDiscord } from "../ConnectDiscord";
 import { DISCORD_OUTCOME_COPY, DiscordOutcomeNote } from "../PaidAccount";
 import { PaidInvite } from "../PaidInvite";
-import { BuddySection, joinNotes, Team } from "../PayView";
-import { ticketNumber } from "../places";
+import { BuddySection, joinNotes, Team, whoAndPeople } from "../PayView";
+import { placeFor, ticketNumber } from "../places";
+import { Ticket } from "../Ticket";
 import { BeforeStart } from "../research/BeforeStart";
 import { Countdown } from "./Countdown";
 import { ElementChip } from "./ElementChip";
@@ -359,7 +360,6 @@ function SmallLinks({ data, showIsland }: { data: HomeData; showIsland: boolean 
     { href: "/hackathon/elemental/problems", label: "บอร์ดโจทย์" },
     ...(data.shareHref ? [{ href: data.shareHref, label: "แชร์โปสเตอร์" }] : []),
     ...(showIsland && data.islandUrl ? [{ href: data.islandUrl, label: "เกาะ Elemental" }] : []),
-    { href: `/hackathon/join/${data.token}`, label: "ที่นั่งและใบเสร็จ" },
   ];
   return (
     <nav aria-label="ลิงก์ของงาน" className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
@@ -382,8 +382,12 @@ export function HomeView({ data, now, discordOutcome, demo }: Props) {
   // The stored conflict, not the URL, decides (a revisit never shows an old success).
   const shown = shownDiscordOutcome(reg, discordOutcome);
 
+  const { who, people } = whoAndPeople(reg);
+
   return (
     <HomeShell>
+      {/* The seat, first: the pay page now sends paid, signed-up students straight here. */}
+      <Ticket who={who} people={people} place={placeFor(token, reg.teamPosition)} number={ticketNumber(token)} />
       <header className="space-y-2">
         <p className="text-sm" style={{ color: EL.inkSoft }}>
           {ELEMENTAL.edition} Hackathon · ที่นั่ง #{ticketNumber(token)}
