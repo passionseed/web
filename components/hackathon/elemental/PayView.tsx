@@ -2,9 +2,10 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
-import { ELEMENTAL, teamChangeDeadlineTh, thaiDateLine } from "@/components/hackathon/poster/elemental/facts";
+import { ELEMENTAL, teamChangeDeadlineTh, teamElementLockTh, thaiDateLine } from "@/components/hackathon/poster/elemental/facts";
 import { SHIFT_PAYMENT } from "@/lib/content/shift-cohort";
-import type { ElementalDiscordOutcome } from "@/lib/hackathon/elemental/discordLink";
+import type { ElementKey } from "@/lib/elemental/core/elements";
+import { shownDiscordOutcome, type ElementalDiscordOutcome } from "@/lib/hackathon/elemental/discordLink";
 import { teamChangeOpen } from "@/lib/hackathon/elemental/team-change";
 import { teamLabel } from "@/lib/hackathon/elemental/team-name";
 import type { PublicRegistration } from "@/lib/supabase/hackathon-event-registrations";
@@ -16,6 +17,7 @@ import { ParentHandoff, TrackParentOpened } from "./ParentHandoff";
 import { PayWithSlip } from "./PayWithSlip";
 import { RememberMyPage } from "./RememberMyPage";
 import { placeFor, ticketNumber } from "./places";
+import { TeamElementPicker } from "./TeamElementPicker";
 import { TeamInvite } from "./TeamInvite";
 import { TeamJoin } from "./TeamJoin";
 import { TeamOffer, type TeamOfferTarget } from "./TeamOffer";
@@ -33,7 +35,7 @@ export type PayViewProps = Props;
 type Props = {
   token: string;
   reg: Pick<PublicRegistration, "status" | "teamName" | "memberCount" | "amountBaht" | "memberNicknames" | "team" | "isTeamStarter" | "teamPosition" | "hasAccount" | "discordLinked" | "discordJoined" | "contactEmailMasked"> &
-    Partial<Pick<PublicRegistration, "buddyPass" | "buddyOf" | "onBuddyPass">>;
+    Partial<Pick<PublicRegistration, "buddyPass" | "buddyOf" | "onBuddyPass" | "discordConflict">>;
   qrSrc: string | null;
   links: { line: string | null; discord: string | null };
   /** The find-a-team OpenChat, set only on an unpaid page that still needs teammates. */
@@ -50,6 +52,14 @@ type Props = {
   forParent?: boolean;
   /** Unpaid, and the same email has paid on another sign-up: this page is a second copy, so the QR waits behind a question. */
   paidElsewhere?: boolean;
+  /**
+   * A paid page in a team: the team's element (null: none picked yet) and
+   * whether the team can still change it. Left out, the picker is hidden
+   * (e.g. the element can't be read before its migration). It shows once the
+   * sign-up has an account, next to the way to the home, until the home's
+   * own element chip is wired (lib/hackathon/elemental/team-element.ts).
+   */
+  teamElement?: { element: ElementKey | null; locked: boolean } | null;
   demo?: boolean;
 };
 
@@ -236,7 +246,8 @@ function PaidSection(props: Props) {
           <div className="space-y-2">
             <GoHome demo={demo} />
             {/* "joined" and "not_member" went straight to the home; any other answer from Discord shows here. */}
-            <DiscordOutcomeNote links={props.links} discordOutcome={props.discordOutcome} />
+            {/* A stored island conflict shows on every visit, whatever the URL says. */}
+            <DiscordOutcomeNote links={props.links} discordOutcome={shownDiscordOutcome(reg, props.discordOutcome)} />
           </div>
         ) : (
           <AccountStep {...props} />
@@ -251,6 +262,15 @@ function PaidSection(props: Props) {
         />
       </div>
       <div className="space-y-6 lg:col-start-2 lg:row-start-3">
+        {reg.hasAccount && props.teamElement && reg.team && (
+          <TeamElementPicker
+            token={props.token}
+            element={props.teamElement.element}
+            locked={props.teamElement.locked}
+            until={teamElementLockTh()}
+            demo={demo}
+          />
+        )}
         {!reg.hasAccount && (
           // DRAFT copy
           <p className="text-sm" style={{ color: EL.inkSoft }}>

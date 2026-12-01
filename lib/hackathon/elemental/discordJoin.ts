@@ -7,10 +7,12 @@ import {
   type GuildJoinResult,
 } from "@/lib/discord/guildJoin";
 import { extractDiscordIdentity } from "@/lib/projectseed/discord";
+import { claimIslandConflict, syncElementalMemberQuietly } from "@/lib/supabase/elemental-bridge";
 import { createAdminClient } from "@/utils/supabase/admin";
 
 import { consumeDiscordLinkState } from "./discord-link-state";
 import type { ElementalDiscordOutcome } from "./discordLink";
+import { notifyElementalIslandConflict } from "./notify";
 
 /**
  * Server side of "Connect Discord" on a paid Elemental sign-up page. Right
@@ -19,6 +21,18 @@ import type { ElementalDiscordOutcome } from "./discordLink";
  *      (hackathon_event_registrations.user_id), which is then exempt from
  *      the onboard (public.has_hackathon_registration)
  *   2. the bot adds them to the hackathon Discord server with the event role
+ *   3. that Discord account becomes an Elemental island member
+ *      (elemental_sync_member_from_registration), so they never type a
+ *      /join code. It runs before the guild join, and the join waits for its
+ *      answer:
+ *      - state 'conflict' (the Discord account already holds another paid
+ *        sign-up's seat): no join, the page says to ask staff (never
+ *        success), and staff get one ping with the registration id only,
+ *        claimed in one conditional update (elemental_claim_island_conflict)
+ *        so concurrent callbacks ping once;
+ *      - a database error: not confirmed, so no join either; the page says
+ *        to try again or contact staff ("error"). Pressing the button again
+ *        retries it.
  * Every step is idempotent, so pressing the button again is always safe.
  *
  * Env: ELEMENTAL_DISCORD_GUILD_ID and ELEMENTAL_DISCORD_ROLE_ID. Without
@@ -32,8 +46,11 @@ type LinkRow = {
   discord_user_id: string | null;
   linked_at: string | null;
   discord_joined_at: string | null;
+  discord_error: string | null;
   nickname: string | null;
 };
+
+export { ISLAND_CONFLICT_ERROR } from "./discordLink";
 
 function elementalGuild() {
   const botToken = discordBotToken();
@@ -45,7 +62,7 @@ function elementalGuild() {
 async function loadRow(token: string): Promise<LinkRow | null> {
   const { data, error } = await createAdminClient()
     .from("hackathon_event_registrations")
-    .select("id, status, user_id, discord_user_id, linked_at, discord_joined_at, hackathon_event_registration_members(position, nickname, full_name)")
+    .select("id, status, user_id, discord_user_id, linked_at, discord_joined_at, discord_error, hackathon_event_registration_members(position, nickname, full_name)")
     .eq("pay_token", token)
     .maybeSingle();
   if (error) throw error;
@@ -58,6 +75,7 @@ async function loadRow(token: string): Promise<LinkRow | null> {
     discord_user_id: data.discord_user_id,
     linked_at: data.linked_at,
     discord_joined_at: data.discord_joined_at,
+    discord_error: (data as { discord_error?: string | null }).discord_error ?? null,
     nickname: first ? first.nickname || first.full_name.split(" ")[0] : null,
   };
 }
@@ -185,6 +203,18 @@ export async function completeElementalDiscordLink(input: {
       return "error";
     }
     row = fresh;
+  }
+
+  // The island seat first: an account that already holds another sign-up's
+  // seat must not be told it worked, and must not be added again.
+  const island = await syncElementalMemberQuietly(row.id);
+  // Unconfirmed is not success: without the island's answer this could be a
+  // second sign-up's account, so no guild join and a neutral "try again".
+  if (island === "error") return "error";
+  if (island === "conflict") {
+    // One ping per sign-up, not one per press or per concurrent callback.
+    if (await claimIslandConflict(row.id)) await notifyElementalIslandConflict(row.id);
+    return "conflict";
   }
 
   const owner = await discordTokenOwner(input.providerToken);

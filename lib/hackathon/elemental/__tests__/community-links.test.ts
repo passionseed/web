@@ -78,4 +78,17 @@ describe("demoPagesAllowed", () => {
     expect(demoPagesAllowed(env({ NODE_ENV: "production", NEXT_PUBLIC_SITE_URL: "https://staging.passionseed.org" }))).toBe(false);
     expect(demoPagesAllowed(env({ NODE_ENV: "production", NEXT_PUBLIC_SITE_URL: "https://pr-451.passionseed.org.evil.example" }))).toBe(false);
   });
+  it("allows a CSII preview built with its tailnet origin (ops/csii-web/sync.py), never staging's port there", () => {
+    const site = (url: string) => env({ NODE_ENV: "production", NEXT_PUBLIC_SITE_URL: url });
+    expect(demoPagesAllowed(site("https://preview-host.example-tailnet.ts.net:20456"))).toBe(true);
+    expect(demoPagesAllowed(site("https://preview-host.example-tailnet.ts.net:20456/"))).toBe(true);
+    // Staging: the same host on STAGING_PORT (8447), or no port at all.
+    expect(demoPagesAllowed(site("https://preview-host.example-tailnet.ts.net:8447"))).toBe(false);
+    expect(demoPagesAllowed(site("https://preview-host.example-tailnet.ts.net"))).toBe(false);
+    expect(demoPagesAllowed(site("https://preview-host.example-tailnet.ts.net:20000"))).toBe(false);
+    expect(demoPagesAllowed(site("http://preview-host.example-tailnet.ts.net:20456"))).toBe(false);
+    expect(demoPagesAllowed(site("https://ts.net.passionseed.org"))).toBe(false);
+    expect(demoPagesAllowed(site("https://evil.ts.net.example.com:20456"))).toBe(false);
+    expect(demoPagesAllowed(site("https://preview-host.example-tailnet.ts.net:20456/path"))).toBe(false);
+  });
 });

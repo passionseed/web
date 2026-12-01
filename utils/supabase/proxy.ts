@@ -7,7 +7,6 @@ import {
   PROFILE_COMPLETION_SELECT,
 } from '@/lib/profile-completion'
 import { isShiftPath } from '@/lib/shift/joinLink'
-import { isHackathonPath } from '@/lib/hackathon/elemental/discordLink'
 import { hasHackathonRegistration } from '@/lib/hackathon/elemental/onboardExempt'
 import { isPublicRoute } from './public-routes'
 
@@ -21,9 +20,6 @@ function shouldSkipOnboardGate(pathname: string): boolean {
     // also covers the school proposal forwarded to teachers and parents who
     // may hold a half-finished account.
     isShiftPath(pathname) ||
-    // Hackathon participants come in through their sign-up page and Discord,
-    // not the PassionSeed onboard.
-    isHackathonPath(pathname) ||
     // Career Radar is public, and its links carry utm tags the page reads in
     // the browser: a bounce to /onboard would drop them. /r/ short links
     // return early in proxy.ts; they are listed here too as a second guard.
@@ -31,8 +27,30 @@ function shouldSkipOnboardGate(pathname: string): boolean {
     pathname.startsWith('/radar/') ||
     pathname.startsWith('/r/') ||
     pathname.startsWith('/api/') ||
-    pathname.startsWith('/_next/')
+    pathname.startsWith('/_next/') ||
+    // Hackathon participants come in through their sign-up page and Discord,
+    // not the PassionSeed onboard. This also covers main's isHackathonPath
+    // (lib/hackathon/elemental/discordLink.ts), with a dot-segment guard.
+    isBoardOrHackathonPath(pathname)
   )
+}
+
+/**
+ * Whiteboards and hackathon pages, including share and join links. Students
+ * arrive here from a Discord or chat link, often with a fresh account and no
+ * profile row; a bounce to /onboard drops the link they came for. Pages under
+ * these prefixes check access themselves (board membership, hackathon
+ * session), so the onboard gate only got in the way. This also stops the
+ * bounce for SHIFT students opening a whiteboard.
+ *
+ * Matches the decoded routing path (see routingPathname) and refuses dot
+ * segments, so an escaped look-alike such as /whiteboard/%2e%2e/dashboard
+ * still meets the gate. /hackathon-old is a different prefix and stays gated.
+ */
+function isBoardOrHackathonPath(pathname: string): boolean {
+  const path = routingPathname(pathname)
+  if (!/^\/(?:whiteboard|hackathon)(?:\/|$)/.test(path)) return false
+  return !path.split('/').some((segment) => segment === '.' || segment === '..')
 }
 
 function copySessionCookies(
