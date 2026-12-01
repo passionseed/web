@@ -13,6 +13,7 @@ import { formatFileSize, shortName } from "@/lib/hackathon/elemental/owner-uploa
 
 import { OpenItemLink } from "./OpenItemLink";
 import { OwnerConfirm } from "./OwnerConfirm";
+import { OwnerEmailNotice, type OwnerEmailStatus } from "./OwnerEmailNotice";
 import { OwnerFrame, RULE, Tag } from "./OwnerFrame";
 import { DUE, Help, MENTOR_DAYS } from "./OwnerKit";
 import { OwnerMentorPicker } from "./OwnerMentorPicker";
@@ -110,6 +111,7 @@ export function OwnerHome({
   discordUrl,
   welcome,
   teams = null,
+  emailStatus = null,
 }: {
   org: string;
   element: OwnerElement | null;
@@ -125,6 +127,8 @@ export function OwnerHome({
   welcome: boolean;
   /** "Your teams" (OwnerTeams), first once the event is on, else after the checklist. */
   teams?: { node: ReactNode; first: boolean } | null;
+  /** Back from the link that confirms a new login email. */
+  emailStatus?: OwnerEmailStatus | null;
 }) {
   const accent = element ? ELEMENT_MARKS[element].color : EL.flameCore;
   const elementTh = element ? ELEMENTAL.elements.find((e) => e.key === element)?.th : null;
@@ -251,6 +255,7 @@ export function OwnerHome({
           ลงทะเบียนเรียบร้อย ขอบคุณที่มาร่วมกับเรา
         </p>
       )}
+      {emailStatus && <OwnerEmailNotice status={emailStatus} />}
 
       {teams?.first && teams.node}
 

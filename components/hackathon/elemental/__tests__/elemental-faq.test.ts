@@ -24,6 +24,12 @@ describe("elementalFaq", () => {
     }
   });
 
+  it("links the no-code answer to the free AI tools page", () => {
+    const noCode = faq.find((f) => f.q === "เขียนโค้ดไม่เป็น สมัครได้ไหม");
+    expect(noCode?.link?.href).toBe("/hackathon/elemental/ai-tools");
+    expect(noCode?.link?.label).not.toContain("—");
+  });
+
   it("takes the solo price from facts.ts", () => {
     const solo = faq.find((f) => f.q === "มาคนเดียวได้ไหม");
     expect(solo?.a).toContain(`฿${ELEMENTAL.priceBaht}`);
@@ -61,7 +67,7 @@ describe("elementalFaq", () => {
     const handIn = ELEMENTAL.schedule.filter((s) => s.kind === "due").at(-1)!;
     expect(handIn.th).toBe("ส่งผลงาน");
     expect(handInTh()).toBe(`${thaiDayDate(handIn.date)} ${handIn.time}`);
-    expect(handInTh()).toBe("พฤ. 10 ธ.ค. 23:00");
+    expect(handInTh()).toBe("พฤ. 10 ธ.ค. 18:00");
   });
 
   it("takes the Demo Day date, time, venue and who from facts.ts", () => {

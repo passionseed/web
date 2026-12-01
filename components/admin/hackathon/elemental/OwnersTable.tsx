@@ -123,6 +123,7 @@ export function OwnersTable({ rows }: { rows: OwnerAdminRow[] }) {
                     <p>{r.contactName ?? "-"}</p>
                     {r.contactTitle && <p className="text-xs text-muted-foreground">{r.contactTitle}</p>}
                     {r.email && <p className="text-xs text-muted-foreground">{r.email}</p>}
+                    {r.pendingEmail && <p className="text-xs text-muted-foreground">{r.pendingEmail} (waiting for its link)</p>}
                     {r.confirmedAt && <p className="text-xs text-muted-foreground">saved {when(r.confirmedAt)}</p>}
                   </td>
                   <td className="p-3">

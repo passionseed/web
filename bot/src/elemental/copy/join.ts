@@ -33,24 +33,24 @@ export const JOIN = {
   // [TH-REVIEW] code belongs to another event's registration.
   wrongEvent: "รหัสนี้เป็นของกิจกรรมอื่น ใช้กับเซิร์ฟเวอร์นี้ไม่ได้",
   // [TH-REVIEW] registration is no longer paid (cancelled or pending).
-  notPaid: "การลงทะเบียนของรหัสนี้ยังไม่ได้รับการยืนยัน แจ้งทีมงานได้เลย",
+  notPaid: "การสมัครของรหัสนี้ยังไม่ได้จ่ายเงิน หรือถูกยกเลิกไปแล้ว แจ้งทีมงานได้เลย",
   // [TH-REVIEW] the registration behind the code is gone.
   registrationNotFound: "ไม่พบการลงทะเบียนของรหัสนี้ แจ้งทีมงานได้เลย",
   // [TH-REVIEW] this Discord account already joined (with another code, or staff linked it).
   alreadyClaimed: "บัญชีนี้ยืนยันตัวตนไว้แล้ว ไม่ต้องใช้รหัสอีก",
 
   // [TH-REVIEW] claim done and the Paid role is on.
-  joined: "ยืนยันตัวตนเรียบร้อย ขั้นต่อไป: กดปุ่มเลือกธาตุของคุณในห้อง start-here",
+  joined: "ยืนยันตัวตนเรียบร้อย ถ้ายังไม่มีทีม ไปกดปุ่มเลือกธาตุในห้อง start-here ได้เลย",
   // [TH-REVIEW] same person ran /join again with the same code.
-  joinedAgain: "คุณยืนยันตัวตนไว้แล้ว ถ้ายังไม่ได้เลือกธาตุ กดปุ่มเลือกธาตุในห้อง start-here",
+  joinedAgain: "ยืนยันตัวตนไว้แล้ว ถ้ายังไม่มีทีม ไปกดปุ่มเลือกธาตุในห้อง start-here ได้เลย",
   // [TH-REVIEW] appended when the member already picked an element.
   currentElement: (element: ElementKey) => `ธาตุของคุณตอนนี้: ${label(element)}`,
   // [TH-REVIEW] claim done but the bot could not add the role; staff were told.
-  rolePending: "ยืนยันตัวตนเรียบร้อย แต่ตอนนี้บอทยังเปิดห้องอื่นให้ไม่ได้ ทีมงานได้รับแจ้งแล้วและจะแก้ให้เร็วที่สุด",
+  rolePending: "ยืนยันตัวตนเรียบร้อย แต่ตอนนี้บอทยังเปิดห้องอื่นให้ไม่ได้ แจ้งทีมงานไปแล้ว",
 
   // [TH-REVIEW] the public picker message in #start-here (no mentions): for people with no team yet;
   // needs Discord connected on the seat page first.
-  pickerPost: "ยังไม่มีทีม? เลือกธาตุของคุณ (เชื่อม Discord ในหน้าที่นั่งบนเว็บก่อน) เปลี่ยนได้จนกว่าจะอยู่ในทีม",
+  pickerPost: "ยังไม่มีทีม? เลือกธาตุไว้ก่อนได้เลย (ต้องกดปุ่ม \"เข้า Discord ด้วยบัญชีของเรา\" ในหน้าที่นั่งบน passionseed.org ก่อน) เปลี่ยนได้จนกว่าจะมีทีม",
   // [TH-REVIEW] picker button label.
   pickerButton: (element: ElementKey) => label(element),
   // [TH-REVIEW] staff: picker posted.
@@ -64,7 +64,7 @@ export const JOIN = {
   pickRolePending: (element: ElementKey) =>
     `บันทึกธาตุ ${label(element)} แล้ว แต่ตอนนี้บอทยังเปลี่ยน role ให้ไม่ได้ ทีมงานได้รับแจ้งแล้ว`,
   // [TH-REVIEW] picker click before connecting Discord on the seat page.
-  notClaimed: "กดเชื่อม Discord ในหน้าที่นั่งของคุณบนเว็บ (ลิงก์อยู่ในอีเมลยืนยันการสมัคร) แล้วค่อยเลือกธาตุ",
+  notClaimed: "ไปกดปุ่ม \"เข้า Discord ด้วยบัญชีของเรา\" ในหน้าที่นั่งของคุณบน passionseed.org ก่อน (ลิงก์อยู่ในอีเมลยืนยันการสมัคร) แล้วค่อยมาเลือกธาตุ",
   // [TH-REVIEW] picker click while on a team (staff can change it).
   onTeam: "คุณอยู่ในทีมแล้ว เปลี่ยนธาตุเองไม่ได้ ถ้าจำเป็นให้แจ้งทีมงาน",
 

@@ -25,7 +25,7 @@ export const BELL = {
   post: (f: BellFacts) =>
     [
       `${slotLabel(f.slot)} · ${ELEMENT_LABELS[f.element].th} · ${escapeMarkdown(oneLine(f.projectName)) || "-"}`,
-      "มีคนลองใช้งานโปรเจกต์นี้เป็นคนแรกแล้ว ตะเกียงที่แปลงนี้ติดแล้ว",
+      "บันทึกคนลองใช้คนแรกของโปรเจกต์นี้แล้ว ตะเกียงแปลงนี้จุดติดแล้ว!",
     ].join("\n"),
   // [TH-REVIEW] alt text of the island picture with the plot lit.
   islandAlt: (slot: number) => `เกาะ Elemental แปลง ${slotLabel(slot)} ตะเกียงติด`,

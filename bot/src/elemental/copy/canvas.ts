@@ -46,7 +46,7 @@ export const CANVAS = {
   // [TH-REVIEW] the team already pointed at this exact canvas.
   alreadyLinked: "แคนวาสนี้เชื่อมกับทีมคุณอยู่แล้ว",
   // [TH-REVIEW] a relink replaced the team's previous canvas.
-  replaced: "แทนแคนวาสเดิมแล้ว บันทึก /tester ของทีมจะไปอยู่บนแคนวาสนี้",
+  replaced: "เปลี่ยนมาใช้แคนวาสนี้แทนอันเดิมแล้ว ต่อไปโน้ตใหม่จาก /tester ของทีมจะขึ้นบนแคนวาสนี้",
   // [TH-REVIEW] the board only shows notes the bot wrote after a page reload.
   reload: "โน้ตใหม่จากบอทจะเห็นบนบอร์ดหลังจากรีโหลดหน้าบอร์ด",
   // [TH-REVIEW] where the link was pinned (pinned, kept), or that pinning failed (the link itself still stands).
@@ -77,8 +77,8 @@ export const CANVAS_ERRORS: Record<string, string | ((detail?: string) => string
   wrong_element_board: (element) =>
     `ลิงก์นี้อยู่บนบอร์ดธาตุ${elementName(element)} ซึ่งไม่ใช่ธาตุของทีมคุณ สร้างแคนวาสบนบอร์ดธาตุของทีม แล้วส่งลิงก์ใหม่`,
   frame_not_found: `ไม่พบแคนวาสนี้บนบอร์ด (อาจถูกลบไปแล้ว) ${HOW_TO_COPY}`,
-  not_project_frame: "ลิงก์นี้ไม่ได้ชี้ไปที่แคนวาสโปรเจกต์ เพิ่มแคนวาสด้วย + แคนวาสโปรเจกต์ บนบอร์ด แล้วส่งลิงก์ของแคนวาสนั้น",
-  not_team_canvas: "ล็อกอิน PassionSeed ด้วย Discord ก่อน แล้วแท็กเพื่อนร่วมทีมในแคนวาสด้วย ทีม จากนั้นใช้ /canvas link อีกครั้ง",
+  not_project_frame: "ลิงก์นี้ไม่ใช่แคนวาสโปรเจกต์ กด \"+ แคนวาสโปรเจกต์\" บนบอร์ดเพื่อสร้างก่อน แล้วใช้ลิงก์แคนวาสนั้นกับ /canvas link",
+  not_team_canvas: "ล็อกอิน PassionSeed ด้วย Discord ก่อน แล้วแท็กเพื่อนร่วมทีมในแคนวาสด้วย \"ทีม\" จากนั้นลองใช้ /canvas link อีกที",
   frame_linked: "แคนวาสนี้เชื่อมกับทีมอื่นอยู่แล้ว ทีมของคุณต้องใช้แคนวาสของตัวเอง",
   team_not_found: "ไม่พบทีมที่ยังเล่นอยู่ในแปลงนี้",
   unknown_guild: COMMON.notSetUp,

@@ -6,9 +6,9 @@ import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 import { checkRateLimit } from "@/lib/expert-interview/rate-limiter";
 
 import { linkBase } from "./registration-email";
-import { LOGIN_TTL_MS, REGISTER_TTL_MS } from "./owner-session";
+import { EMAIL_CHANGE_TTL_MS, LOGIN_TTL_MS, REGISTER_TTL_MS } from "./owner-session";
 
-/** Login and registration emails one address can get in an hour, together. */
+/** Login, registration and email-change emails one address can get in an hour, together. */
 const EMAILS_PER_HOUR = 5;
 
 const escape = (s: string) =>
@@ -46,6 +46,23 @@ export function ownerRegisterEmailContent(token: string) {
   };
 }
 
+export const ownerEmailChangeUrl = (token: string) =>
+  `${linkBase()}/hackathon/elemental/owner/verify-email?t=${encodeURIComponent(token)}`;
+
+/** The email that confirms a new login email from the confirmation form. Opening the link checks the address is theirs. */
+export function ownerEmailChangeEmailContent(token: string) {
+  const url = ownerEmailChangeUrl(token);
+  const hours = Math.round(EMAIL_CHANGE_TTL_MS / 3_600_000);
+  const subject = `ยืนยันอีเมลสำหรับหน้าเจ้าของโจทย์ ${ELEMENTAL.edition} Hackathon`;
+  const lead = `กดลิงก์นี้เพื่อยืนยันว่าอีเมลนี้เป็นของคุณ แล้วใช้อีเมลนี้เข้าหน้าเจ้าของโจทย์ได้ ลิงก์ใช้ได้ครั้งเดียว ภายใน ${hours} ชั่วโมง`;
+  const outro = "ถ้าไม่ได้ขอ ไม่ต้องทำอะไร เราจะไม่ใช้อีเมลนี้";
+  return {
+    subject,
+    text: [lead, url, outro].join("\n\n"),
+    html: `<p>${lead}</p><p><a href="${escape(url)}">${escape(url)}</a></p><p>${outro}</p>`,
+  };
+}
+
 /** Best effort: a failed or rate-limited email only logs. */
 export async function sendOwnerLoginEmail(to: string, token: string): Promise<void> {
   await sendOwnerEmail(to, ownerLoginEmailContent(token));
@@ -54,6 +71,11 @@ export async function sendOwnerLoginEmail(to: string, token: string): Promise<vo
 /** Best effort, like the login email, and under the same hourly limit per address. */
 export async function sendOwnerRegisterEmail(to: string, token: string): Promise<void> {
   await sendOwnerEmail(to, ownerRegisterEmailContent(token));
+}
+
+/** Best effort, under the same hourly limit per address. */
+export async function sendOwnerEmailChangeEmail(to: string, token: string): Promise<void> {
+  await sendOwnerEmail(to, ownerEmailChangeEmailContent(token));
 }
 
 /**

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 
 import { DUE } from "@/components/hackathon/elemental/owner-kit/OwnerKit";
+import { OwnerEmailNotice, type OwnerEmailStatus } from "@/components/hackathon/elemental/owner-kit/OwnerEmailNotice";
 import { OwnerEntry } from "@/components/hackathon/elemental/owner-kit/OwnerEntry";
 import { OwnerFrame } from "@/components/hackathon/elemental/owner-kit/OwnerFrame";
 import { OwnerHome } from "@/components/hackathon/elemental/owner-kit/OwnerHome";
@@ -33,6 +34,8 @@ export const metadata: Metadata = {
 export default async function OwnerPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const params = await searchParams;
   const owner = readOwnerToken("session", (await cookies()).get(OWNER_SESSION_COOKIE)?.value);
+  // Set by ./verify-email, the link that confirms a new login email.
+  const emailStatus: OwnerEmailStatus | null = params.email === "changed" || params.email === "failed" ? params.email : null;
 
   if (!owner) {
     return (
@@ -49,6 +52,7 @@ export default async function OwnerPage({ searchParams }: { searchParams: Promis
             ลงทะเบียนไม่สำเร็จ ลองกดลิงก์ในอีเมลอีกครั้ง หรือทักทีมงาน
           </p>
         )}
+        {emailStatus && <OwnerEmailNotice status={emailStatus} />}
         <OwnerEntry expired={params.expired === "1"} startWith={params.new === "1" ? "register" : "login"} due={formatThaiDate(DUE)} />
       </OwnerFrame>
     );
@@ -89,6 +93,7 @@ export default async function OwnerPage({ searchParams }: { searchParams: Promis
       discordUrl={elementalCommunityLinks().discord}
       welcome={params.welcome === "1"}
       teams={teams}
+      emailStatus={emailStatus}
     />
   );
 }

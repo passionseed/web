@@ -10,12 +10,12 @@
  */
 export const REPORT = {
   // [TH-REVIEW] /report command description (max 100 characters).
-  commandDescription: "แจ้งเรื่องที่ไม่โอเคให้ทีมงานดูแลรู้ (เห็นเฉพาะทีมงานดูแล)",
+  commandDescription: "แจ้งเรื่องที่ไม่สบายใจหรือไม่โอเคให้ทีมดูแลความปลอดภัย (เห็นเฉพาะทีมนี้)",
 
   // [TH-REVIEW] modal title (max 45 characters).
-  modalTitle: "แจ้งทีมงานดูแล",
+  modalTitle: "แจ้งทีมดูแลความปลอดภัย",
   // [TH-REVIEW] note above the fields: only Safety staff see it, no names needed.
-  modalNote: "เฉพาะทีมงานดูแลเท่านั้นที่เห็นเรื่องนี้ ไม่ต้องใส่ชื่อใครก็ได้",
+  modalNote: "เรื่องนี้จะเห็นเฉพาะทีมดูแลความปลอดภัยเท่านั้น ไม่ต้องใส่ชื่อใครก็ได้",
   // [TH-REVIEW] required field label (max 45 characters).
   textLabel: "เกิดอะไรขึ้น",
   // [TH-REVIEW] required field placeholder (max 100 characters).
@@ -28,11 +28,11 @@ export const REPORT = {
   // [TH-REVIEW] ephemeral answer to the reporter: received; Angpao follows up in the group space or with the parent.
   received: "ได้รับเรื่องแล้ว ขอบคุณที่บอกเรา Angpao จะติดตามเรื่องนี้ในพื้นที่ของกลุ่ม หรือกับผู้ปกครองของคุณ",
   // [TH-REVIEW] saved in the database but the staff channel could not be reached: send the same text again soon.
-  savedNotPosted: "บันทึกเรื่องแล้ว แต่ยังส่งถึงทีมงานดูแลไม่ได้ ส่งข้อความเดิมอีกครั้งในอีกสักครู่ หรือบอกทีมงานในช่องของกลุ่ม",
+  savedNotPosted: "บันทึกเรื่องไว้แล้ว แต่ยังส่งถึงทีมดูแลความปลอดภัยไม่ได้ อีกสักครู่ลองส่งด้วย /report อีกครั้งได้เลย",
   // [TH-REVIEW] the "what happened" field was empty after trimming.
   emptyText: "ช่วยเล่าสั้น ๆ ว่าเกิดอะไรขึ้น แล้วส่งอีกครั้ง",
   // [TH-REVIEW] more than 10 reports in an hour from one person.
-  rateLimited: "ส่งหลายเรื่องในชั่วโมงนี้แล้ว ถ้าเร่งด่วนให้บอกทีมงานในช่องของกลุ่ม",
+  rateLimited: "ชั่วโมงนี้ส่งเรื่องครบจำนวนแล้ว ถ้ามีเรื่องด่วน ทักทีมงานในห้องของกลุ่มได้เลย ไม่ต้องเล่ารายละเอียดในห้อง",
 
   // --- The staff-only #reports post (Safety reads these). ---
   // [TH-REVIEW] post title.

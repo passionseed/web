@@ -28,7 +28,7 @@ export interface CaptionTotals {
 export const DEMO_DAY = { venueTh: "ตึก CSII จุฬาฯ", from: "13:00", to: "17:00" } as const;
 
 /** Where a student gets in now: their own seat page on the web, not a /join code. */
-const LINK_TH = "กดเชื่อม Discord ในหน้าที่นั่งของคุณบนเว็บ (ลิงก์อยู่ในอีเมลยืนยันการสมัคร)";
+const LINK_TH = "กดปุ่ม \"เข้า Discord ด้วยบัญชีของเรา\" ในหน้าที่นั่งของคุณบน passionseed.org (ลิงก์อยู่ในอีเมลยืนยันการสมัคร)";
 
 export const SCHEDULE = {
   // --- Opening post (news channel, Fri 4 Dec 19:00 by default). ---
@@ -40,8 +40,8 @@ export const SCHEDULE = {
       "Elemental เริ่มแล้ว",
       "",
       `1. ยังเข้าห้องอื่นไม่ได้? ${LINK_TH}`,
-      "2. ทีมที่สมัครด้วยกันบนเว็บ มีที่บนเกาะให้แล้ว",
-      `3. ยังไม่มีทีม? กดปุ่มเลือกธาตุ${startHere ? ` ในห้อง <#${startHere}>` : ""} แล้วรวมทีมด้วย /team create`,
+      "2. ทีมที่ตั้งไว้บนเว็บ มีแปลงบนเกาะให้แล้ว",
+      `3. ยังไม่มีทีม? กดปุ่มเลือกธาตุ${startHere ? ` ในห้อง <#${startHere}>` : " ในห้อง #start-here"} แล้วตั้งทีมด้วย /team create`,
     ].join("\n"),
   // [TH-REVIEW] alt text of the island picture.
   islandAlt: "เกาะ Elemental",
@@ -77,7 +77,7 @@ export const SCHEDULE = {
   // --- Check-in nudge (each team's OWN channel, 21:00 from Sat 5 to Thu 10 Dec). ---
   // [TH-REVIEW] the nudge, only for a team with no check-in today; mentions nobody, never a DM.
   // "Your team hasn't checked in today. Type /checkin before midnight; logging someone you talked to with /tester counts too."
-  nudge: "วันนี้ทีมนี้ยังไม่ได้เช็กอิน พิมพ์ /checkin ก่อนเที่ยงคืน หรือบันทึกคนที่ได้คุยด้วยวันนี้ด้วย /tester ก็นับเหมือนกัน",
+  nudge: "วันนี้ทีมยังไม่ได้เช็กอิน ก่อนเที่ยงคืนพิมพ์ /checkin หรือใช้ /tester บันทึกคนที่ได้คุยวันนี้ ทั้งสองอย่างนับเป็นเช็กอิน",
   // [TH-REVIEW] staff only: /el post-now kind:nudge result.
   nudgeNowDone: (sent: number, failed: number) =>
     sent === 0 && failed === 0

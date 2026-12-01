@@ -33,7 +33,6 @@
     "**/*.ts",
     "**/*.tsx",
     ".next/types/**/*.ts",
-    "app/me/reflection/page.tsx.bak",
     ".next/dev/types/**/*.ts"
   ],
   "exclude": [

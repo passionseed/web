@@ -10,7 +10,7 @@ export const COMMON = {
   // [TH-REVIEW] a role gate refused (Host, Helper, Mentor, Safety tools).
   staffOnly: "คำสั่งนี้สำหรับทีมงานเท่านั้น",
   // [TH-REVIEW] needs the Paid role: connect Discord on the seat page first (no code any more), then try again.
-  paidOnly: "กดเชื่อม Discord ในหน้าที่นั่งของคุณบนเว็บ (ลิงก์อยู่ในอีเมลยืนยันการสมัคร) แล้วค่อยลองอีกครั้ง",
+  paidOnly: "ไปกดปุ่ม \"เข้า Discord ด้วยบัญชีของเรา\" ในหน้าที่นั่งของคุณบน passionseed.org ก่อน (ลิงก์อยู่ในอีเมลยืนยันการสมัคร) แล้วค่อยลองใหม่",
   // [TH-REVIEW] the database is busy or a lock timed out: safe to retry.
   busy: "ระบบกำลังยุ่ง ลองอีกครั้งในอีกสักครู่",
   // [TH-REVIEW] anything unexpected; details only go to the log (fn + SQLSTATE).
