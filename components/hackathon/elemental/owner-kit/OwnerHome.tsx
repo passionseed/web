@@ -6,70 +6,52 @@ import { formatThaiDate } from "@/lib/content/shift-cohort";
 import type { OwnerConfirmRecord } from "@/lib/hackathon/elemental/owner-confirm";
 import type { OwnerUploadedFile } from "@/lib/hackathon/elemental/owner-confirm-store";
 import { ownerKitPath, type OwnerElement } from "@/lib/hackathon/elemental/owner-link";
-import { mentorCellsSummary } from "@/lib/hackathon/elemental/owner-mentor";
 import type { OwnerMentorView } from "@/lib/hackathon/elemental/owner-mentor-store";
 import { ownerChoicesLine, UPLOADS_WAIT_FOR_APPROVAL } from "@/lib/hackathon/elemental/owner-register";
 import { formatFileSize, shortName } from "@/lib/hackathon/elemental/owner-upload";
 
+import { Fold } from "./Fold";
+import { FoldHashOpener } from "./FoldHashOpener";
+import { DoneBox, doneMark } from "./kit-ui";
 import { OpenItemLink } from "./OpenItemLink";
 import { OwnerConfirm } from "./OwnerConfirm";
 import { OwnerEmailNotice, type OwnerEmailStatus } from "./OwnerEmailNotice";
 import { OwnerFrame, RULE, Tag } from "./OwnerFrame";
 import { DUE, Help, MENTOR_DAYS } from "./OwnerKit";
 import { OwnerMentorPicker } from "./OwnerMentorPicker";
+import { clipsSentLine, IMAGE, mentorStatusLine, ownerHomeOpenItem, VIDEO, type OwnerHomeItem } from "./owner-progress";
 import { OwnerUploader } from "./OwnerUploader";
 import { ElementMark } from "./PixelArt";
 import { ELEMENT_MARKS } from "./scenes";
-
-const VIDEO = /\.(mp4|mov|m4v|webm|3gp)$/i;
-const IMAGE = /\.(jpe?g|png|webp|heic|heif)$/i;
 
 const dayText = (iso: string) =>
   new Date(iso).toLocaleString("th-TH", { timeZone: "Asia/Bangkok", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
 type Item = {
-  id: string;
+  id: OwnerHomeItem | "place";
   title: string;
   when: string;
   done: boolean;
   optional?: boolean;
   status: string;
-  open?: boolean;
   body: ReactNode;
 };
 
 /** One checklist row: a tick box, the task and its state, opening to the tool for it. */
-function ChecklistItem({ item, accent }: { item: Item; accent: string }) {
-  const mark = item.done ? "ทำแล้ว" : item.optional ? "ไม่บังคับ" : "ยังไม่ได้ทำ";
+function ChecklistItem({ item, accent, open }: { item: Item; accent: string; open: boolean }) {
   return (
-    <li style={{ borderTop: RULE }}>
-      <details id={item.id} open={item.open} className="group scroll-mt-6">
-        <summary className="flex min-h-[64px] cursor-pointer list-none items-start gap-3 py-4 [&::-webkit-details-marker]:hidden">
-          <span
-            className="mt-1 flex h-6 w-6 flex-none items-center justify-center text-[15px] leading-none"
-            style={{ border: `1.5px solid ${item.done ? accent : "rgba(243,239,230,0.6)"}`, background: item.done ? accent : "transparent", color: EL.ink }}
-            aria-hidden="true"
-          >
-            {item.done ? "✓" : ""}
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-[20px] leading-[1.35] sm:text-[22px]" style={{ fontWeight: 400 }}>
-              {item.title} <span style={{ fontWeight: 300, color: EL.creamSoft }}>({item.when})</span>
-            </span>
-            <span className="mt-0.5 block text-[16px] leading-[1.5]" style={{ fontWeight: 300, color: EL.creamSoft }}>
-              <span className="sr-only">{mark}: </span>
-              {item.status}
-            </span>
-          </span>
-          <span className="mt-1 flex-none text-[15px] underline underline-offset-4 group-open:hidden" style={{ fontWeight: 300, color: EL.cream }}>
-            เปิด
-          </span>
-          <span className="mt-1 hidden flex-none text-[15px] underline underline-offset-4 group-open:inline" style={{ fontWeight: 300, color: EL.creamSoft }}>
-            ปิด
-          </span>
-        </summary>
-        <div className="pb-8 sm:pl-9">{item.body}</div>
-      </details>
+    <li>
+      <Fold
+        id={item.id}
+        defaultOpen={open}
+        lead={<DoneBox mark={doneMark(item)} accent={accent} />}
+        title={item.title}
+        when={item.when}
+        summary={item.status}
+        indent
+      >
+        {item.body}
+      </Fold>
     </li>
   );
 }
@@ -153,23 +135,16 @@ export function OwnerHome({
     </a>
   );
 
+  const waitingBookings = mentor.bookings.filter((b) => b.status === "pending").length;
   const items: Item[] = [];
   if (roles?.mentor) {
-    const waitingBookings = mentor.bookings.filter((b) => b.status === "pending").length;
     const awaitingApproval = mentor.mentorId ? !mentor.approved : selfRegistered;
     items.push({
       id: "mentor",
       title: "เลือกเวลา Mentor",
       when: MENTOR_DAYS,
       done: mentor.cells.length > 0,
-      status: [
-        mentorCellsSummary(mentor.cells),
-        waitingBookings > 0 ? `มีนัดรอคุณรับ ${waitingBookings} นัด` : null,
-        mentor.cells.length > 0 && awaitingApproval ? "รอทีมงานยืนยัน" : null,
-      ]
-        .filter(Boolean)
-        .join(" · "),
-      open: waitingBookings > 0,
+      status: mentorStatusLine({ cells: mentor.cells, waiting: waitingBookings, awaitingApproval }),
       body: (
         <OwnerMentorPicker
           initialCells={mentor.cells}
@@ -187,7 +162,7 @@ export function OwnerHome({
       title: "ส่งคลิปเล่าโจทย์",
       when: `ภายใน ${due}`,
       done: videos.length > 0,
-      status: videos.length > 0 ? `ส่งแล้ว ${videos.length} คลิป ส่งเพิ่มได้` : "ราว 1 นาที แนวตั้ง ถ่ายด้วยมือถือได้เลย",
+      status: videos.length > 0 ? clipsSentLine(videos.length) : "ราว 1 นาที แนวตั้ง ถ่ายด้วยมือถือได้เลย",
       body: (
         <>
           <p className="text-[17px] leading-[1.55]" style={{ fontWeight: 300, color: EL.creamSoft }}>
@@ -238,15 +213,23 @@ export function OwnerHome({
     when: "เปลี่ยนได้ทุกเมื่อ",
     done: Boolean(confirmed),
     status: roles ? ownerChoicesLine(roles) : "ยังไม่ได้เลือก เลือกว่าจะร่วมแบบไหน",
-    open: !confirmed,
     body: <OwnerConfirm org={org} element={element} signature={signature} due={due} saved={confirmed} accent={accent} mentorOnly={mentorOnly} />,
   });
 
   const title = confirmed?.credit ?? orgName ?? "หน้าเจ้าของโจทย์";
   const left = items.filter((i) => !i.done && !i.optional).length;
+  // One item open on arrival, picked by what's left (Big, 2026-12-01); a #link opens its own.
+  const open = ownerHomeOpenItem({
+    roles: roles ?? null,
+    clips: videos.length,
+    uploadsOpen,
+    mentorCells: mentor.cells.length,
+    mentorWaiting: waitingBookings,
+  });
 
   return (
     <OwnerFrame tag={elementTh ? `ธาตุ${elementTh}` : mentorOnly ? "Mentor" : "เจ้าของโจทย์"}>
+      <FoldHashOpener />
       <div className="mt-10 flex items-center gap-4">
         {element && <ElementMark element={element} size={40} />}
         <div className="min-w-0">
@@ -270,11 +253,11 @@ export function OwnerHome({
 
       <div className="mt-8 flex items-baseline justify-between gap-4">
         <Tag color={accent}>{left === 0 ? "ครบแล้ว" : `เหลือ ${left} ข้อ`}</Tag>
-        <span className="text-[15px]" style={{ fontWeight: 300, color: EL.creamSoft }}>ทำข้อไหนก่อนก็ได้ กลับมาทำทีหลังได้</span>
+        <span className="text-[16px]" style={{ fontWeight: 300, color: EL.creamSoft }}>ทำข้อไหนก่อนก็ได้ กลับมาทำทีหลังได้</span>
       </div>
       <ul className="mt-3" style={{ borderBottom: RULE }}>
         {items.map((item) => (
-          <ChecklistItem key={item.id} item={item} accent={accent} />
+          <ChecklistItem key={item.id} item={item} accent={accent} open={item.id === open} />
         ))}
       </ul>
 
