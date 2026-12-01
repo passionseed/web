@@ -1,6 +1,13 @@
 import { cookies, headers } from "next/headers";
 
-import { GATE_OFF_COOKIE, installGate, type GatePlatform } from "@/components/shift/island/install/gate";
+import {
+  GATE_OFF_COOKIE,
+  GATE_SKIP_COOKIE,
+  installGate,
+  skippedWall,
+  type GateInput,
+  type GatePlatform,
+} from "@/components/shift/island/install/gate";
 import { hasHackathonRegistration } from "@/lib/hackathon/elemental/onboardExempt";
 import type { ReadyViewer } from "@/lib/supabase/shift-quests/types";
 import { createClient } from "@/utils/supabase/server";
@@ -14,21 +21,26 @@ import { createClient } from "@/utils/supabase/server";
  * players are exempt). Any failure means no wall: the island never breaks
  * because of it.
  *
- * Each wall shown is logged as one line with the platform only, so Vercel's
- * logs count walls shown; installed launches are the opens recorded with
- * `src=home`.
+ * Each wall shown, and each "play in the browser for now" tap (the
+ * `?gate=skip` open), is logged as one line with the platform only, so the
+ * server logs count walls shown against skips; installed launches are the
+ * opens recorded with `src=home`.
  */
 export async function installWallFor(viewer: ReadyViewer, params: { src?: unknown; gate?: unknown }): Promise<GatePlatform | null> {
   try {
     const [head, jar] = await Promise.all([headers(), cookies()]);
-    const platform = installGate({
+    const input: GateInput = {
       userAgent: head.get("user-agent") ?? "",
       src: params.src,
       gate: params.gate,
       gateOff: jar.get(GATE_OFF_COOKIE)?.value === "off",
+      skipped: jar.get(GATE_SKIP_COOKIE)?.value === "skip",
       staff: viewer.me.staff,
       admin: viewer.me.admin === true,
-    });
+    };
+    const skipped = skippedWall(input);
+    if (skipped) console.info("[shift-island] install wall skipped:", skipped);
+    const platform = installGate(input);
     if (!platform) return null;
     if (await hasHackathonRegistration(await createClient())) return null;
     console.info("[shift-island] install wall shown:", platform);
