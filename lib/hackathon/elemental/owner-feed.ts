@@ -295,4 +295,4 @@ export function unmatchedBookingsLine(n: number): string | null {
   return n > 0 ? `อีก ${n} นัดเป็นของทีมนอกรายการนี้ ดูเวลาได้ที่หัวข้อเลือกเวลา Mentor` : null;
 }
 
-export const FEED_PRIVACY_LINE = "แสดงเฉพาะความคืบหน้าของงานใน 2 วันล่าสุด ไม่มีชื่อ ช่องทางติดต่อ หรือโรงเรียนของน้อง ๆ";
+export const FEED_PRIVACY_LINE = "แสดงเฉพาะความคืบหน้าของงานใน 2 วันล่าสุด ไม่มีชื่อ ช่องทางติดต่อ หรือโรงเรียนของนักเรียน";

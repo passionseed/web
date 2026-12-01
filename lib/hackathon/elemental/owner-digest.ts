@@ -110,7 +110,7 @@ export function ownerDigestContent(input: { orgName: string; feed: OwnerFeed; da
   const footer = [
     `เราส่งอัปเดตนี้ทุก 2 วันระหว่างงาน (${DIGEST_DAYS.map((d) => formatThaiDate(d, false)).join(", ")})`,
     FEED_PRIVACY_LINE,
-    "น้อง ๆ ส่วนใหญ่ยังไม่บรรลุนิติภาวะ ขอความกรุณาไม่ส่งต่ออีเมลนี้",
+    "นักเรียนส่วนใหญ่ยังไม่บรรลุนิติภาวะ ขอความกรุณาไม่ส่งต่ออีเมลนี้",
   ];
   const unmatched = unmatchedBookingsLine(feed.unmatchedBookings);
 
