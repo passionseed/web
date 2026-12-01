@@ -1,7 +1,10 @@
 import { demoBeforeStart } from "./research-demo";
-import type { HomeData } from "./home-facts";
+import type { HomeData, HomeNameStyle } from "./home-facts";
 import { homeMoments } from "./home-phase";
+import type { StoryProofStatus } from "./story-proof";
 import { parseElement } from "./team-element";
+import { DEFAULT_STYLE } from "./team-style";
+import { presetById } from "./team-style-presets";
 
 /**
  * Made-up homes for /hackathon/elemental/home/demo, one per phase and step,
@@ -18,7 +21,31 @@ import { parseElement } from "./team-element";
  * &island=1 and &mentors=1 turn on the island and the mentors page, so the
  * next-steps cards under the main card show. &conflict=1 shows a Discord account
  * that already holds another sign-up's island seat (only the line to ask staff).
+ * The waiting-room preview and its style buttons:
+ * &story=none (default: premium styles locked) | pending (a screenshot waiting
+ * for staff) | unlocked (staff approved it: every style open, ไฟป่า saved) |
+ * revoked (staff rejected it); &share=0: sharing closed (locked styles hide);
+ * &look=off: no preview (the board hasn't launched). step=name shows an
+ * unnamed team's placeholder.
  */
+
+const STORY_STATES: readonly StoryProofStatus[] = ["none", "pending", "unlocked", "revoked"];
+
+/** The made-up team's name style for the preview, by &story=. */
+export function demoNameStyle(q: DemoQuery, boardName: string | null): HomeNameStyle | null {
+  if (q.look === "off") return null;
+  const storyProof = STORY_STATES.find((s) => s === q.story) ?? "none";
+  const storyUnlocked = storyProof === "unlocked";
+  return {
+    key: "tdemo0home",
+    boardName,
+    style: storyUnlocked ? presetById("wildfire")!.style : DEFAULT_STYLE,
+    devices: 3,
+    storyUnlocked,
+    storyProof,
+    editable: true,
+  };
+}
 
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
@@ -85,12 +112,13 @@ export function demoHome(q: DemoQuery): HomeData {
     },
     links: { line: "https://line.me/ti/g/demo", discord: "https://discord.gg/demo" },
     teamUpUrl: "https://line.me/ti/g2/demo",
-    shareHref: before ? "/hackathon/join/demo/share" : null,
+    shareHref: before && q.share !== "0" ? "/hackathon/join/demo/share?s=early" : null,
     islandUrl: q.island === "1" ? "/hackathon/elemental" : null,
     mentorsUrl: q.mentors === "1" ? "/hackathon/elemental/mentors" : null,
     boardName: unnamed ? null : "ไฟป่าลุกโชน",
     canName: true,
     beforeStart,
     element: q.element === "none" ? null : (parseElement(q.element) ?? "fire"),
+    nameStyle: demoNameStyle(q, unnamed ? null : "ไฟป่าลุกโชน"),
   };
 }

@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { EL } from "@/components/hackathon/poster/elemental/brand";
 import { linkUrl } from "@/lib/hackathon/elemental/share";
 import { prepareSlip } from "@/lib/hackathon/elemental/slip-image";
-import { STORY_PROOF_MIN_VIEWS, type StoryProofStatus } from "@/lib/hackathon/elemental/story-proof";
+import { STORY_PROOF_MIN_VIEWS, STORY_SECTION_ID, type StoryProofStatus } from "@/lib/hackathon/elemental/story-proof";
 
 import { lineHelp } from "./copy-shared";
 import { Body, Fine, H2, ItemTitle, PixelIcon, SecondaryButton, Tag, v } from "./ui";
@@ -13,16 +13,18 @@ import { Body, Fine, H2, ItemTitle, PixelIcon, SecondaryButton, Tag, v } from ".
 /**
  * The second way to share (Big, 2026-11-27): post the 9:16 poster as an
  * Instagram Story, put the link in IG's link sticker, and once it has
- * STORY_PROOF_MIN_VIEWS views, upload a screenshot. That unlocks every
- * name style for the whole team at once (no staff check; staff can revoke).
- * The screenshot should show only the view count: IG's viewer list is other
- * people's names.
+ * STORY_PROOF_MIN_VIEWS views, upload a screenshot. Staff check it; once they
+ * approve it, every name style unlocks for the whole team at once (Big,
+ * 2026-12-01: never trusted on upload). While it waits, a new screenshot can
+ * replace it. The screenshot should show only the view count: IG's viewer
+ * list is other people's names. The section's id is STORY_SECTION_ID, so the
+ * home links straight to it.
  */
 
 // copy: placeholder — Angpao rewrites
 const COPY = {
   heading: "ลงสตอรี่ IG",
-  lead: `ลงโปสเตอร์ในสตอรี่ ครบ ${STORY_PROOF_MIN_VIEWS} วิว ส่งภาพหน้าจอ ปลดล็อก custom ชื่อทีมทุกแบบให้ทั้งทีมทันที`,
+  lead: `ลงโปสเตอร์ในสตอรี่ IG ให้ครบ ${STORY_PROOF_MIN_VIEWS} วิว แล้วส่งภาพหน้าจอ ทีมงานตรวจผ่านแล้วจะปลดล็อก custom ชื่อทีมทุกแบบให้ทั้งทีม`,
   leadDone: "ทีมปลดล็อกครบแล้ว ลงสตอรี่ช่วยชวนเพื่อนมาสมัครได้อีก",
   storyAlt: "โปสเตอร์ขนาดสตอรี่ IG",
   step1: "บันทึกรูปสตอรี่",
@@ -34,11 +36,13 @@ const COPY = {
   copied: "คัดลอกแล้ว",
   step3: `ครบ ${STORY_PROOF_MIN_VIEWS} วิว ส่งภาพหน้าจอ`,
   step3Hint: "ครอปให้เห็นแค่ตัวเลขวิว รายชื่อคนดูเป็นชื่อของคนอื่น ไม่ต้องให้ติดมา",
-  privacy: "ทีมงานเท่านั้นที่เห็นรูปนี้ และสุ่มตรวจ · ลบทั้งหมดหลัง Demo Day",
+  privacy: "มีแค่ทีมงานที่เห็นภาพหน้าจอนี้ · ลบภาพหน้าจอทั้งหมดหลัง Demo Day",
   upload: "ส่งภาพหน้าจอ",
   uploadAgain: "ส่งภาพใหม่",
   uploading: "กำลังส่ง…",
-  unlocked: "ปลดล็อกทุกแบบให้ทีมแล้ว",
+  unlocked: "ทีมงานตรวจผ่านแล้ว ปลดล็อกทุกแบบให้ทั้งทีม",
+  pending: "ส่งแล้ว รอทีมงานตรวจ ผ่านแล้วปลดล็อกให้ทั้งทีม",
+  pendingReplace: "ส่งภาพใหม่แทนได้ระหว่างรอ",
   revoked: "ทีมงานตรวจแล้วไม่ผ่าน ส่งใหม่ได้",
   errors: {
     no_file: "เลือกรูปก่อน",
@@ -48,6 +52,7 @@ const COPY = {
     closed: "ตอนนี้ปิดรับแล้ว",
     cancelled: "การสมัครนี้ถูกยกเลิก",
     rate_limited: "ส่งถี่เกินไป ลองใหม่ในอีก 1 ชั่วโมง",
+    approved: "ทีมงานตรวจผ่านแล้ว ไม่ต้องส่งใหม่",
     other: `ยังส่งไม่ได้ ลองอีกครั้ง หรือ${lineHelp}`,
   } as Record<string, string>,
 };
@@ -127,7 +132,7 @@ export function StoryShare({
     try {
       if (demo) {
         await new Promise((r) => setTimeout(r, 1200));
-        onStatus("unlocked");
+        onStatus("pending");
         return;
       }
       const file = await prepareSlip(picked);
@@ -136,7 +141,7 @@ export function StoryShare({
       form.append("proof", file);
       const res = await fetch(`/api/hackathon/elemental/${token}/story-proof`, { method: "POST", body: form });
       const data = (await res.json().catch(() => ({}))) as { storyProof?: StoryProofStatus; error?: string };
-      if (res.ok && data.storyProof === "unlocked") return onStatus("unlocked");
+      if (res.ok && data.storyProof === "pending") return onStatus("pending");
       setError(COPY.errors[data.error ?? ""] ?? COPY.errors.other);
     } catch {
       setError(COPY.errors.other);
@@ -179,9 +184,15 @@ export function StoryShare({
             {COPY.revoked}
           </p>
         )}
+        {status === "pending" && !error && (
+          <div role="status" className="space-y-1">
+            <Body>{COPY.pending}</Body>
+            <Fine>{COPY.pendingReplace}</Fine>
+          </div>
+        )}
         <input ref={input} type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" className="hidden" onChange={(e) => upload(e.target.files?.[0])} />
         <SecondaryButton icon={busy ? undefined : "share"} full disabled={busy} aria-busy={busy} onClick={() => input.current?.click()}>
-          {busy ? COPY.uploading : status === "revoked" ? COPY.uploadAgain : COPY.upload}
+          {busy ? COPY.uploading : status === "revoked" || status === "pending" ? COPY.uploadAgain : COPY.upload}
         </SecondaryButton>
         <Fine>{COPY.step3Hint}</Fine>
         <Fine>{COPY.privacy}</Fine>
@@ -195,7 +206,7 @@ export function StoryShare({
   }
 
   return (
-    <section aria-labelledby="story-heading" className="border-t pt-6" style={{ borderColor: v.rule }}>
+    <section id={STORY_SECTION_ID} aria-labelledby="story-heading" className="scroll-mt-6 border-t pt-6" style={{ borderColor: v.rule }}>
       <div className="flex gap-4">
         {/* eslint-disable-next-line @next/next/no-img-element -- the generated Story image, cached by its version */}
         <img src={src} alt={COPY.storyAlt} width={1080} height={1920} loading="lazy" className="h-40 w-[90px] shrink-0 rounded-[2px] object-cover" style={{ backgroundColor: EL.char }} />

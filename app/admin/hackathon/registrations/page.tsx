@@ -199,7 +199,8 @@ export default async function AdminHackathonRegistrationsPage() {
         {links.length > 0 && (
           <p className="mt-1 text-muted-foreground">
             Share links: {share.links} ({share.students} students, {share.teachers} teachers) · {share.devices} devices · {share.paid} paid
-            through links · story proofs: {proofs.filter((p) => !p.revokedAt).length} live.
+            through links · story proofs: {proofs.filter((p) => p.status === "unlocked").length} approved,{" "}
+            {proofs.filter((p) => p.status === "pending").length} waiting for a check.
           </p>
         )}
         {sources.length > 0 && (
