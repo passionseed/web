@@ -43,9 +43,10 @@ export const TALK_GO = {
 
 /** The help channel's post when a mentor goes (outbox kind talk_answered). */
 export const TALK_ANSWERED = {
-  title: "💬 พี่มาแล้ว",
+  // Tapping ไปเลย means a พี่ is on the way, not yet in the room (Codex), so no "มาแล้ว" or "รออยู่".
+  title: "💬 พี่กำลังไป",
   waiting: (staffId: string | null, roomId: string | null) =>
-    `${staffId ? `พี่ <@${staffId}>` : "พี่เลี้ยง"} รออยู่${roomId ? `ที่ <#${roomId}> ` : "ในห้องทำงานด้วยกัน"}แล้ว`,
+    `${staffId ? `พี่ <@${staffId}>` : "พี่เลี้ยง"} กำลังไป${roomId ? `ที่ <#${roomId}>` : "ห้องทำงานด้วยกัน"}`,
   team: "เข้าห้องมาคุยพร้อมกันทั้งทีมได้เลย",
   // Both reviewers: a softer ending, and ห้องเสียงรวม (Gemini's wording, which keeps the safeguard line).
   bringTeam: "เข้าห้องได้เลย ชวนเพื่อนในทีมเข้ามาด้วยกันได้",
