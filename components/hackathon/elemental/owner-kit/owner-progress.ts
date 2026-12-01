@@ -39,7 +39,8 @@ export type OwnerKitFold = "confirm" | "upload";
  * 2026-12-01: not one long page). A signed link that isn't confirmed opens
  * the confirm form, the one thing the 6 Dec owner email waits on. Confirmed
  * with the clip still to send opens the upload. A broken link opens the
- * fallback (send by LINE). Reference sections never open by themselves.
+ * fallback (send by LINE). Reference sections stay closed, except the
+ * filming guide (ownerKitGuideOpen).
  */
 export function ownerKitOpenFold(s: {
   signed: boolean;
@@ -53,6 +54,17 @@ export function ownerKitOpenFold(s: {
   if (!s.roles) return "confirm";
   if (s.roles.clip && s.clips === 0 && s.uploadsOpen) return "upload";
   return null;
+}
+
+/**
+ * Whether the filming guide (02, #clip) also starts open, next to the confirm
+ * form or the upload: on a signed link while the clip is on their list
+ * (ticked by default before they confirm) and none has arrived. Closed, the
+ * page read as if there were no filming guide at all (2026-12-01). Waiting
+ * for staff approval doesn't close it: they can film meanwhile.
+ */
+export function ownerKitGuideOpen(s: { signed: boolean; roles: OwnerRoles | null; clips: number }): boolean {
+  return s.signed && clipAsked(s.roles) && s.clips === 0;
 }
 
 export type OwnerHomeItem = "choices" | "clip" | "mentor";

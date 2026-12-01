@@ -1,6 +1,6 @@
 import type { OwnerRoles } from "@/lib/hackathon/elemental/owner-confirm";
 
-import { clipAsked, countClips, mentorStatusLine, ownerHomeOpenItem, ownerKitOpenFold, rolesLine } from "../owner-progress";
+import { clipAsked, countClips, mentorStatusLine, ownerHomeOpenItem, ownerKitGuideOpen, ownerKitOpenFold, rolesLine } from "../owner-progress";
 
 const roles = (patch: Partial<OwnerRoles> = {}): OwnerRoles => ({ clip: true, judge: false, demoDay: false, mentor: false, ...patch });
 
@@ -31,6 +31,23 @@ describe("ownerKitOpenFold: the one owner-kit section open on arrival", () => {
 
   it("keeps the upload closed while staff haven't approved a self-registered org", () => {
     expect(ownerKitOpenFold({ ...signed, roles: roles(), uploadsOpen: false })).toBeNull();
+  });
+});
+
+describe("ownerKitGuideOpen: the filming guide open until the clip is in", () => {
+  it("opens on a signed link before they confirm, since the clip starts ticked", () => {
+    expect(ownerKitGuideOpen({ signed: true, roles: null, clips: 0 })).toBe(true);
+  });
+
+  it("opens once confirmed with the clip and nothing sent", () => {
+    expect(ownerKitGuideOpen({ signed: true, roles: roles(), clips: 0 })).toBe(true);
+  });
+
+  it("stays closed once a clip is in, when they didn't pick the clip, or on the public guide", () => {
+    expect(ownerKitGuideOpen({ signed: true, roles: roles(), clips: 1 })).toBe(false);
+    expect(ownerKitGuideOpen({ signed: true, roles: null, clips: 1 })).toBe(false);
+    expect(ownerKitGuideOpen({ signed: true, roles: roles({ clip: false, mentor: true }), clips: 0 })).toBe(false);
+    expect(ownerKitGuideOpen({ signed: false, roles: null, clips: 0 })).toBe(false);
   });
 });
 

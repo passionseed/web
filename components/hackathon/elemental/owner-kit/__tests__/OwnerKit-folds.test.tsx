@@ -43,9 +43,9 @@ afterEach(() => {
 });
 
 describe("OwnerKit: which section is open on arrival", () => {
-  it("signed, not confirmed: only the confirm form is open", () => {
+  it("signed, not confirmed: the confirm form and the filming guide are open", () => {
     const { container } = render(<OwnerKit element="water" upload={SIGNED} confirmed={null} progress={progress()} />);
-    expect(openIds(container)).toEqual(["confirm"]);
+    expect(openIds(container)).toEqual(["confirm", "clip"]);
     expect(screen.getByRole("button", { name: "ยืนยันและบันทึก" })).toBeInTheDocument();
     // Status on top: confirm and the clip both still to do.
     const status = container.querySelector<HTMLElement>("[data-owner-status]")!;
@@ -54,9 +54,9 @@ describe("OwnerKit: which section is open on arrival", () => {
     expect(within(status).getByText("ส่งคลิปเล่าโจทย์").closest("a")).toHaveAttribute("href", "#upload");
   });
 
-  it("confirmed with the clip and nothing uploaded: only the upload is open", () => {
+  it("confirmed with the clip and nothing uploaded: the upload and the filming guide are open", () => {
     const { container } = render(<OwnerKit element="water" upload={SIGNED} confirmed={record()} progress={progress()} />);
-    expect(openIds(container)).toEqual(["upload"]);
+    expect(openIds(container)).toEqual(["upload", "clip"]);
     // The closed confirm shows the chosen roles in one line, ticked.
     const confirm = fold(container, "confirm")!;
     expect(within(confirm.querySelector("summary")!).getByText("คลิปเล่าโจทย์")).toBeInTheDocument();
@@ -79,9 +79,14 @@ describe("OwnerKit: which section is open on arrival", () => {
     expect(within(status).getByText("ส่งแล้ว 1 คลิป ส่งเพิ่มได้")).toBeInTheDocument();
   });
 
-  it("self-registered and waiting for approval: upload closed and says why", () => {
-    const { container } = render(<OwnerKit element="water" upload={SIGNED} confirmed={record()} progress={progress({ uploadsOpen: false })} />);
+  it("didn't pick the clip: the filming guide stays closed", () => {
+    const { container } = render(<OwnerKit element="water" upload={SIGNED} confirmed={record({ clip: false, mentor: true })} progress={progress()} />);
     expect(openIds(container)).toEqual([]);
+  });
+
+  it("self-registered and waiting for approval: upload closed and says why, the filming guide open to film meanwhile", () => {
+    const { container } = render(<OwnerKit element="water" upload={SIGNED} confirmed={record()} progress={progress({ uploadsOpen: false })} />);
+    expect(openIds(container)).toEqual(["clip"]);
     expect(fold(container, "upload")!.textContent).toContain("ส่งไฟล์ได้หลังทีมงานยืนยัน");
     expect(fold(container, "upload")!.querySelector("input[type=file]")).toBeNull();
   });
@@ -129,6 +134,21 @@ describe("OwnerKit: deep links open their section", () => {
       window.dispatchEvent(new HashChangeEvent("hashchange"));
     });
     expect(fold(container, "upload")!.open).toBe(true);
+  });
+
+  it("the upload points back to the filming guide, and the tap opens it", () => {
+    const { container } = render(<OwnerKit element="water" upload={SIGNED} confirmed={record()} progress={progress({ clips: 1 })} />);
+    expect(fold(container, "clip")!.open).toBe(false);
+    const pointer = within(fold(container, "upload")!).getByRole("link", { name: "ดูวิธีถ่ายที่ข้อ 02" });
+    expect(pointer).toHaveAttribute("href", "#clip");
+    expect(pointer.parentElement).toHaveTextContent("ยังไม่ได้ถ่าย ดูวิธีถ่ายที่ข้อ 02");
+    fireEvent.click(pointer);
+    expect(fold(container, "clip")!.open).toBe(true);
+  });
+
+  it("the broken-link fallback points to the filming guide too", () => {
+    const { container } = render(<OwnerKit element="water" upload={null} linkBroken />);
+    expect(within(fold(container, "upload")!).getByRole("link", { name: "ดูวิธีถ่ายที่ข้อ 02" })).toHaveAttribute("href", "#clip");
   });
 
   it("tapping a status line opens its section", () => {

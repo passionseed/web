@@ -19,7 +19,7 @@ import {
   UploadLead,
   UploadSummary,
 } from "./OwnerKitProgress";
-import { mentorStatusLine, ownerKitOpenFold } from "./owner-progress";
+import { mentorStatusLine, ownerKitGuideOpen, ownerKitOpenFold } from "./owner-progress";
 import { ElementMark, PixelScene, VideoOverlay } from "./PixelArt";
 import { ALL_ELEMENTS, ELEMENT_MARKS, type SceneName } from "./scenes";
 
@@ -33,8 +33,9 @@ import { ALL_ELEMENTS, ELEMENT_MARKS, type SceneName } from "./scenes";
  * Not one long page (Big, 2026-12-01): every section opens and closes. A
  * signed link starts with what's left to do, then the confirm form and the
  * upload, then the reading (01 to 03), closed. Which one starts open depends
- * on what they've done (ownerKitOpenFold). The public guide and a broken
- * link keep the old order, 01 to 04.
+ * on what they've done (ownerKitOpenFold); the filming guide (02) also starts
+ * open until their clip is in (ownerKitGuideOpen). The public guide and a
+ * broken link keep the old order, 01 to 04.
  */
 
 /**
@@ -284,6 +285,18 @@ function ScenesBody({ accent, shown }: { accent: string; shown: readonly OwnerEl
   );
 }
 
+/** Top of the upload: back to the filming guide for anyone who hasn't filmed yet (FoldHashOpener opens 02 on the tap). */
+function FilmGuidePointer() {
+  return (
+    <p className="mb-4 text-[17px] leading-[1.55]" style={{ fontWeight: 300, color: EL.creamSoft }}>
+      ยังไม่ได้ถ่าย{" "}
+      <a href="#clip" className="underline underline-offset-4" style={{ color: EL.cream, fontWeight: 400 }}>
+        ดูวิธีถ่ายที่ข้อ 02
+      </a>
+    </p>
+  );
+}
+
 /** 04 without a signed link: send by LINE instead. */
 function LineFallback() {
   return (
@@ -336,6 +349,7 @@ export function OwnerKit({
   const clips = progress?.clips ?? 0;
   const uploadsOpen = progress?.uploadsOpen ?? true;
   const open = ownerKitOpenFold({ signed: Boolean(upload), linkBroken, roles: confirmed?.roles ?? null, clips, uploadsOpen });
+  const guideOpen = ownerKitGuideOpen({ signed: Boolean(upload), roles: confirmed?.roles ?? null, clips });
 
   /** What the 2026-11-25 invitation emails promised owners, nothing more. */
   const gets = [
@@ -345,14 +359,21 @@ export function OwnerKit({
     "สรุปผลงานของทีมที่ทำโจทย์ของคุณหลังจบงาน",
   ];
 
-  // Reading for later: closed until opened, numbered 01 to 03 as the copy refers to them.
+  // Reading for later, numbered 01 to 03 as the copy refers to them: closed until opened,
+  // except 02, the filming guide, on a signed link until their clip is in.
   const reference = (
     <>
       <Fold lead={<Tag color={accent}>01</Tag>} title="สิ่งที่เราขอ" summary="คลิปเล่าโจทย์ 1 คลิป ส่งแค่นี้ก็พอแล้ว">
         <AsksBody accent={accent} upload={Boolean(upload)} />
         <TipBlock tag="ได้อะไร" tips={gets} accent={accent} />
       </Fold>
-      <Fold lead={<Tag color={accent}>02</Tag>} title="คลิปเล่าโจทย์ ราว 1 นาที" summary="ถ่ายด้วยมือถือได้เลย ไม่ต้องตัดต่อ เกินนิดหน่อยไม่เป็นไร เราตัดให้">
+      <Fold
+        id="clip"
+        defaultOpen={guideOpen}
+        lead={<Tag color={accent}>02</Tag>}
+        title="คลิปเล่าโจทย์ ราว 1 นาที"
+        summary="ถ่ายด้วยมือถือได้เลย ไม่ต้องตัดต่อ เกินนิดหน่อยไม่เป็นไร เราตัดให้"
+      >
         <FilmBody accent={accent} shown={shown} />
       </Fold>
       <Fold lead={<Tag color={accent}>03</Tag>} title="คลิปและรูปของพื้นที่" summary="ถ้ามีเวลา ส่งไฟล์ต้นฉบับจากมือถือ ไม่ต้องแต่ง ไม่ต้องใส่ข้อความ">
@@ -415,6 +436,7 @@ export function OwnerKit({
               summary={<UploadSummary due={due} uploadsOpen={uploadsOpen} waitForApproval={UPLOADS_WAIT_FOR_APPROVAL} />}
               indent
             >
+              <FilmGuidePointer />
               {uploadsOpen ? (
                 <ProgressUploader org={upload.org} element={element} signature={upload.signature} due={due} />
               ) : (
@@ -472,6 +494,7 @@ export function OwnerKit({
       <div className="mt-12" style={{ borderBottom: RULE }}>
         {reference}
         <Fold id="upload" defaultOpen={open === "upload"} lead={<Tag color={accent}>04</Tag>} title="อัปโหลดไฟล์" summary={`ส่งภายใน ${due}`}>
+          <FilmGuidePointer />
           {!linkBroken && (
             <p className="mb-4 text-[19px] leading-[1.6]" style={{ fontWeight: 300 }}>
               ใช้ลิงก์อัปโหลดที่ทีมงานส่งให้องค์กรของคุณ
