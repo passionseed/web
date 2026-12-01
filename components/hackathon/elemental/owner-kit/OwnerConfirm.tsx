@@ -9,6 +9,7 @@ import {
   type OwnerConfirmRecord,
   type OwnerRoles,
 } from "@/lib/hackathon/elemental/owner-confirm";
+import type { OwnerPrefill } from "@/lib/hackathon/elemental/owner-prefill";
 import { OWNER_QA_ROLE_DETAIL, OWNER_QA_ROLE_LABEL } from "@/lib/hackathon/elemental/owner-qa";
 
 const RULE = "1px solid rgba(243,239,230,0.28)";
@@ -107,7 +108,8 @@ export function TermsAgree({ accent, credit, agree, onAgree }: { accent: string;
  * The owner picks what they take on (clip, judging, mentor), types their name
  * as a signature on the terms, gives the email they'll log in with, and saves.
  * Used on the owner kit (signed link) and on the owner page; both show the
- * last save, ready to change.
+ * last save, ready to change. With nothing saved, the owner kit can start it
+ * from what staff already know (prefill), never the email.
  */
 export function OwnerConfirm({
   org,
@@ -117,6 +119,7 @@ export function OwnerConfirm({
   saved,
   accent,
   mentorOnly = false,
+  prefill = null,
   onSaved,
 }: {
   org: string;
@@ -127,16 +130,19 @@ export function OwnerConfirm({
   accent: string;
   /** A plain mentor with no problem of their own: only the mentor choice shows. */
   mentorOnly?: boolean;
+  /** What staff already know (owner-prefill.ts). Only used when nothing is saved: a saved record always wins. */
+  prefill?: OwnerPrefill | null;
   /** Told each saved record, so a status line above can tick itself. */
   onSaved?: (record: OwnerConfirmRecord) => void;
 }) {
   const [record, setRecord] = useState(saved);
+  const start = saved ?? prefill;
   const [roles, setRoles] = useState<OwnerRoles>(
-    saved?.roles ?? { clip: true, judge: false, demoDay: false, mentor: false }
+    start?.roles ?? { clip: true, judge: false, demoDay: false, mentor: false }
   );
-  const [name, setName] = useState(saved?.name ?? "");
-  const [title, setTitle] = useState(saved?.title ?? "");
-  const [credit, setCredit] = useState(saved?.credit ?? "");
+  const [name, setName] = useState(start?.name ?? "");
+  const [title, setTitle] = useState(start?.title ?? "");
+  const [credit, setCredit] = useState(start?.credit ?? "");
   // A new email waiting for its link shows in the field, so saving again keeps it waiting.
   const [email, setEmail] = useState(saved?.pendingEmail ?? saved?.email ?? "");
   const [agree, setAgree] = useState(false);
@@ -168,6 +174,11 @@ export function OwnerConfirm({
 
   return (
     <div>
+      {prefill && !record && (
+        <p className="mb-6 text-[17px] leading-[1.55]" style={{ fontWeight: 400, color: EL.cream }}>
+          เรากรอกข้อมูลที่รู้ไว้ให้แล้ว แก้ได้ทุกช่อง
+        </p>
+      )}
       {record && (
         <div className="mb-8 px-4 py-3" style={{ border: `1px solid ${EL.toxicCyan}` }} role="status">
           <p className="text-[18px]" style={{ color: EL.toxicCyan, fontWeight: 400 }}>

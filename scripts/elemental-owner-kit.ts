@@ -11,17 +11,100 @@
  *   pnpm elemental:owner-kit list [org]
  *     Lists what owners have uploaded, newest last, with public URLs.
  *
+ *   pnpm elemental:owner-kit prefill <org> [--name "..."] [--title "..."] [--credit "..."] [--roles clip,judge,demoDay,mentor] [--dry-run]
+ *     Starts the org's confirm form with what we already know, so the owner
+ *     only checks it, adds their email, ticks the terms and saves. Stored per
+ *     org, so links already sent pick it up. Each run replaces the whole
+ *     record. Roles named are ticked, the rest not; without --roles the form
+ *     keeps its default (clip ticked). Never takes an email. Once the owner
+ *     has saved, the form shows their answers instead. --dry-run prints the
+ *     record and writes nothing.
+ *
+ *   pnpm elemental:owner-kit prefill <org> --show
+ *   pnpm elemental:owner-kit prefill <org> --clear
+ *     Prints the org's prefill, or deletes it.
+ *
  * Links are signed with the production B2 key, so the script reads
  * .env.production (see package.json). A link made with another key won't
  * open the upload form on passionseed.org.
  */
+import { parseArgs } from "node:util";
+
 import { b2 } from "../lib/backblaze";
+import { ownerConfirmPrefix } from "../lib/hackathon/elemental/owner-confirm";
 import { isValidOrg, ownerKitPath, parseOwnerElement, signOwnerLink } from "../lib/hackathon/elemental/owner-link";
+import { checkOwnerPrefill, ownerPrefillPrefix, prefillRolesFromList } from "../lib/hackathon/elemental/owner-prefill";
+import { clearOwnerPrefill, loadOwnerPrefill, saveOwnerPrefill } from "../lib/hackathon/elemental/owner-prefill-store";
 
 const SITE = "https://www.passionseed.org";
 
+const PREFILL_USAGE =
+  'Usage: prefill <org> [--name "..."] [--title "..."] [--credit "..."] [--roles clip,judge,demoDay,mentor] [--dry-run]\n' +
+  "       prefill <org> --show | --clear";
+
+function fail(message: string): never {
+  console.error(message);
+  process.exit(1);
+}
+
+async function prefill(args: string[]) {
+  const { values, positionals } = parseArgs({
+    args,
+    allowPositionals: true,
+    options: {
+      name: { type: "string" },
+      title: { type: "string" },
+      credit: { type: "string" },
+      roles: { type: "string" },
+      show: { type: "boolean" },
+      clear: { type: "boolean" },
+      "dry-run": { type: "boolean" },
+    },
+  });
+  const [org, ...extra] = positionals;
+  if (!isValidOrg(org) || extra.length > 0) fail(PREFILL_USAGE);
+  const writing = [values.name, values.title, values.credit, values.roles].some((v) => v !== undefined);
+  if ([writing, values.show, values.clear].filter(Boolean).length !== 1) fail(PREFILL_USAGE);
+  if (values["dry-run"] && !writing) fail("--dry-run only goes with --name, --title, --credit or --roles.");
+
+  if (values.show) {
+    const record = await loadOwnerPrefill(org);
+    console.log(record ? JSON.stringify(record, null, 2) : `No prefill for ${org}.`);
+    return;
+  }
+  if (values.clear) {
+    const removed = await clearOwnerPrefill(org);
+    console.log(removed > 0 ? `Deleted the prefill for ${org}.` : `No prefill for ${org}.`);
+    return;
+  }
+
+  const rolesCheck = values.roles === undefined ? null : prefillRolesFromList(values.roles);
+  if (rolesCheck && !rolesCheck.ok) fail(rolesCheck.error);
+  const check = checkOwnerPrefill(
+    { name: values.name, title: values.title, credit: values.credit, roles: rolesCheck?.roles },
+    new Date().toISOString()
+  );
+  if (!check.ok) fail(check.error);
+  const json = JSON.stringify(check.value, null, 2);
+  if (values["dry-run"]) {
+    console.log(`Dry run, nothing written. The prefill for ${org} would be:\n${json}`);
+    return;
+  }
+
+  const others = (await b2.listObjects(`elemental-owners/${org}/`)).filter((o) => !o.key.startsWith(ownerPrefillPrefix(org)));
+  await saveOwnerPrefill(org, check.value);
+  console.log(`Saved the prefill for ${org}:\n${json}`);
+  if (others.some((o) => o.key.startsWith(ownerConfirmPrefix(org)))) {
+    console.log(`Note: ${org} has already confirmed, so their form shows their own answers, not this.`);
+  } else if (others.length === 0) {
+    console.log(`Note: nothing else is stored for ${org} yet. Check that "${org}" is the o= part of the link you sent.`);
+  }
+}
+
 async function main() {
   const [command, org, el] = process.argv.slice(2);
+
+  if (command === "prefill") return prefill(process.argv.slice(3));
 
   if (command === "link") {
     if (!isValidOrg(org)) {
@@ -66,7 +149,7 @@ async function main() {
     return;
   }
 
-  console.error("Usage: pnpm elemental:owner-kit link <org> [element] | list [org]");
+  console.error("Usage: pnpm elemental:owner-kit link <org> [element] | list [org] | prefill <org> [...]");
   process.exit(1);
 }
 

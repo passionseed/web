@@ -54,7 +54,8 @@ export type OwnerConfirmRecord = OwnerConfirmInput & {
   pendingEmail?: string;
 };
 
-const LIMIT = { name: 120, title: 120, credit: 120, email: 200 };
+/** Longest text each field takes. The staff prefill (owner-prefill.ts) uses the same. */
+export const OWNER_FIELD_LIMIT = { name: 120, title: 120, credit: 120, email: 200 } as const;
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -62,10 +63,11 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export function normalizeOwnerEmail(value: unknown): string | null {
   if (typeof value !== "string") return null;
   const email = value.trim().toLowerCase();
-  return email.length <= LIMIT.email && EMAIL_PATTERN.test(email) ? email : null;
+  return email.length <= OWNER_FIELD_LIMIT.email && EMAIL_PATTERN.test(email) ? email : null;
 }
 
-const text = (v: unknown, max: number): string | null => {
+/** Trimmed, with runs of spaces made one; "" when missing, null when not text or longer than max. */
+export const ownerFieldText = (v: unknown, max: number): string | null => {
   if (v === undefined || v === null) return "";
   if (typeof v !== "string") return null;
   const t = v.trim().replace(/\s+/g, " ");
@@ -79,9 +81,9 @@ export type OwnerConfirmCheck = { ok: true; value: OwnerConfirmInput } | { ok: f
  * `requireEmail: false` only for reading back records saved before the email field.
  */
 export function checkOwnerConfirm(body: Record<string, unknown>, { requireEmail = true } = {}): OwnerConfirmCheck {
-  const name = text(body.name, LIMIT.name);
-  const title = text(body.title, LIMIT.title);
-  const credit = text(body.credit, LIMIT.credit);
+  const name = ownerFieldText(body.name, OWNER_FIELD_LIMIT.name);
+  const title = ownerFieldText(body.title, OWNER_FIELD_LIMIT.title);
+  const credit = ownerFieldText(body.credit, OWNER_FIELD_LIMIT.credit);
   if (name === null || title === null || credit === null) return { ok: false, error: "ข้อความยาวเกินไป" };
   if (!name) return { ok: false, error: "ใส่ชื่อ-นามสกุลของคุณ" };
   if (!credit) return { ok: false, error: "ใส่ชื่อที่ให้แสดงเป็นเครดิต" };

@@ -6,6 +6,7 @@ import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 import { loadOwnerConfirm, loadOwnerUploads } from "@/lib/hackathon/elemental/owner-confirm-store";
 import { parseOwnerElement, verifyOwnerLink } from "@/lib/hackathon/elemental/owner-link";
 import { loadOwnerMentorView } from "@/lib/hackathon/elemental/owner-mentor-store";
+import { loadOwnerPrefill } from "@/lib/hackathon/elemental/owner-prefill-store";
 import { ownerUploadsAllowed } from "@/lib/hackathon/elemental/owner-register-store";
 
 /**
@@ -30,8 +31,13 @@ export default async function OwnerKitPage({ searchParams }: { searchParams: Pro
   const linkBroken = Boolean(org || signature) && !upload;
   // Only a signed link sees (and can change) the org's confirmation, and what's done and left.
   if (!upload) return <OwnerKit element={element} upload={null} linkBroken={linkBroken} />;
-  const [confirmed, uploads, mentor, uploadsOpen] = await Promise.all([
+  const [confirmed, prefill, uploads, mentor, uploadsOpen] = await Promise.all([
     loadOwnerConfirm(upload.org),
+    // What staff already know, to start the confirm form with. The page opens without it.
+    loadOwnerPrefill(upload.org).catch((error) => {
+      console.error("Couldn't load the owner prefill", error);
+      return null;
+    }),
     loadOwnerUploads(upload.org),
     loadOwnerMentorView(upload.org),
     // If the bucket can't say, show the uploader: the upload route checks again and refuses.
@@ -46,5 +52,6 @@ export default async function OwnerKitPage({ searchParams }: { searchParams: Pro
       awaitingApproval: mentor.mentorId !== null && !mentor.approved,
     },
   };
-  return <OwnerKit element={element} upload={upload} confirmed={confirmed} progress={progress} />;
+  // A saved confirmation always wins: the prefill only starts a form nobody has saved yet.
+  return <OwnerKit element={element} upload={upload} confirmed={confirmed} prefill={confirmed ? null : prefill} progress={progress} />;
 }
