@@ -48,8 +48,8 @@ stay off it:
    `node_modules`, a pnpm store and the Turbopack cache. It outlives the build,
    so the next build of that slot only reinstalls what the lockfile changed
    and only recompiles what the commit changed. A new preview starts from a
-   copy of staging's cache and hard links to its pnpm store, so its first build
-   is warm too.
+   copy of staging's Turbopack cache, so its first build is warm too. Slots
+   share no files, so a PR build cannot change what staging runs.
 2. **Within a budget.** All work directories together stay under 20 GiB, and a
    build starts in RAM only if `/dev/shm` and the machine's available memory
    both keep 16 GiB free for others. Otherwise the least recently used work
@@ -58,15 +58,21 @@ stay off it:
    slower, same result. A `.next/cache` past 3 GiB starts again empty.
 3. **In a throwaway container** (`passionseed-csii-build-<slot>`, 16 CPUs,
    20 GB memory, no capabilities) that sees only that slot's work directory.
+   A cold build peaks at about 12.5 GiB of memory, a warm one at about 6.5.
    It runs `pnpm install --frozen-lockfile` and `pnpm build` with
    `CSII_STANDALONE=1`, which makes `next.config.mjs` emit a standalone server.
    A build that fails with a warm cache runs once more from an empty one.
 4. **Served from disk.** Only the standalone server (`server.js` and the
-   files it traces, about 200 MB instead of all of `node_modules`), `public/`
-   and `.next/static` are copied to `~/passionseed/web-deploy/runtime/<slot>-<sha>-<time>/`.
-   The slot's container (`passionseed-csii-<slot>-<sha>`) runs `node server.js`
-   from there. A branch that is behind `main` and has no standalone output
-   still deploys: its whole app is copied instead, which is slower.
+   files it traces), `public/` and `.next/static` go to
+   `~/passionseed/web-deploy/runtime/<slot>-<sha>-<time>/`: about 480 MB in
+   20,000 files, against 1.5 GB in 100,000 files for an image with all of
+   `node_modules`. Files unchanged since the slot's current deployment are hard
+   links to it, so a warm deploy writes only what changed. The slot's container
+   (`passionseed-csii-<slot>-<sha>`) runs `node server.js` from there, mounted
+   read-only (Next's data cache goes to a small tmpfs). A runtime with a
+   symlink that leads outside it is refused. A branch that is behind `main`
+   and has no standalone output still deploys: its whole app is copied
+   instead, which is slower.
 5. **Switched when healthy.** The new container must answer `/robots.txt`
    before the HTTPS route and slot JSON (`staging.json`, `pr-<number>.json`)
    move to it. Then the old container stops; its runtime stays on disk as the
