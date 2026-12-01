@@ -120,15 +120,35 @@ export async function accountLoginFor(email: string): Promise<{ userId: string; 
  * Link the sign-up to the account, as the Discord callback does: only when it
  * has no account yet or already has this one. False means another account
  * holds it.
+ *
+ * Compare-and-set on the row as read, with plain eq/is filters only, never
+ * or=: PostgREST before 14.4 re-applies an or= filter to the RETURNING row
+ * and fails with 42703 (supabase/supabase#47283), which broke every Discord
+ * link on 29-30 Nov 2026 (#464).
  */
-export async function linkRegistrationToUser(row: Pick<AccountRow, "id" | "linkedAt">, userId: string): Promise<boolean> {
-  const { data, error } = await createAdminClient()
+export async function linkRegistrationToUser(
+  row: Pick<AccountRow, "id" | "linkedAt" | "userId">,
+  userId: string,
+): Promise<boolean> {
+  if (row.userId && row.userId !== userId) return false;
+  const db = createAdminClient();
+  const claim = db
     .from("hackathon_event_registrations")
     .update({ user_id: userId, linked_at: row.linkedAt ?? new Date().toISOString() })
     .eq("id", row.id)
-    .or(`user_id.is.null,user_id.eq.${userId}`)
+    .eq("status", "paid");
+  const { data, error } = await (row.userId ? claim.eq("user_id", row.userId) : claim.is("user_id", null))
     .select("id")
     .maybeSingle();
   if (error) throw error;
-  return Boolean(data);
+  if (data) return true;
+  // The row changed between the read and the write: a second request for this
+  // same account (two tabs) may have linked it first, which is fine.
+  const { data: fresh, error: freshError } = await db
+    .from("hackathon_event_registrations")
+    .select("user_id, status")
+    .eq("id", row.id)
+    .maybeSingle();
+  if (freshError) throw freshError;
+  return fresh?.status === "paid" && fresh.user_id === userId;
 }
