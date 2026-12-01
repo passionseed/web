@@ -34,6 +34,8 @@ const openIds = (container: HTMLElement) => Array.from(container.querySelectorAl
 beforeAll(() => {
   // jsdom has no layout, so no scrolling.
   Element.prototype.scrollIntoView = jest.fn();
+  // The Q&A picker loads taken times on mount; these tests only check folds, so it never answers.
+  global.fetch = jest.fn(() => new Promise<Response>(() => {})) as typeof fetch;
 });
 
 afterEach(() => {
@@ -73,7 +75,7 @@ describe("OwnerKit: which section is open on arrival", () => {
     expect(openIds(container)).toEqual([]);
     const status = container.querySelector<HTMLElement>("[data-owner-status]")!;
     expect(within(status).getByText("[ครบแล้ว]")).toBeInTheDocument();
-    expect(within(status).getByText("เลือกเวลา Mentor").closest("a")).toHaveAttribute("href", "/hackathon/elemental/owner");
+    expect(within(status).getByText("เลือกเวลา Q&A").closest("a")).toHaveAttribute("href", "/hackathon/elemental/owner");
     expect(within(status).getByText("ส่งแล้ว 1 คลิป ส่งเพิ่มได้")).toBeInTheDocument();
   });
 

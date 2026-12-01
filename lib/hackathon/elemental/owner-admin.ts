@@ -24,6 +24,8 @@ export type OwnerFolder = {
   /** Staff approved this self-registered org's uploads (_approved.json). */
   hasApproval: boolean;
   hasMentorLink: boolean;
+  /** The owner picked a group Q&A (_qa.json, owner-qa-store.ts). */
+  hasQa: boolean;
   lastActivity: string | null;
   /** Bangkok days a digest went to this owner (owner-digest-store.ts), oldest first. */
   digestDays: string[];
@@ -35,7 +37,7 @@ export function groupOwnerFolders(objects: { key: string; lastModified: Date | n
   for (const o of objects) {
     const [root, org, ...rest] = o.key.split("/");
     if (root !== "elemental-owners" || !isValidOrg(org) || rest.length === 0) continue;
-    const f = byOrg.get(org) ?? { org, uploads: 0, videos: 0, newestConfirmKey: null, hasMeta: false, hasApproval: false, hasMentorLink: false, lastActivity: null, digestDays: [] };
+    const f = byOrg.get(org) ?? { org, uploads: 0, videos: 0, newestConfirmKey: null, hasMeta: false, hasApproval: false, hasMentorLink: false, hasQa: false, lastActivity: null, digestDays: [] };
     byOrg.set(org, f);
     const rel = rest.join("/");
     // A digest is our activity, not the owner's: it never moves lastActivity.
@@ -49,6 +51,7 @@ export function groupOwnerFolders(objects: { key: string; lastModified: Date | n
     if (rel === "_org.json") f.hasMeta = true;
     else if (rel === "_approved.json") f.hasApproval = true;
     else if (rel === "_mentor.json") f.hasMentorLink = true;
+    else if (rel === "_qa.json") f.hasQa = true;
     else if (rel.startsWith("_confirm/") && rel.endsWith(".json")) {
       if (!f.newestConfirmKey || o.key.localeCompare(f.newestConfirmKey) > 0) f.newestConfirmKey = o.key;
     } else if (isOwnerUploadKey(org, o.key)) {

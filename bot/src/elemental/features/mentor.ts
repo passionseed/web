@@ -24,6 +24,7 @@ import { notify, say, type ComponentOrModal, type ElCtx, type ElementalFeature, 
 import { MENTOR, MENTOR_STAFF } from "../copy/mentor";
 import { cid, isSnowflake, isUuid } from "../ids";
 import { realSleep, withRetry } from "../queue";
+import { createOwnerQaPoller } from "./ownerqa";
 
 /**
  * The mentor door (HAC-104). Goal: every team talks to a mentor at least
@@ -42,6 +43,8 @@ import { realSleep, withRetry } from "../queue";
  *   pointing to /mentor. Each post is claimed in elemental_posts before it is
  *   sent (no lease: a crash between send and mark never posts twice).
  * - /el totals gets the staff numbers (mentorTotalsText; staff.ts).
+ * - The problem owners' group Q&A posts run beside it (features/ownerqa.ts),
+ *   started and stopped with this feature so registry.ts stays untouched.
  *
  * Never a DM. Logs carry codes only, never names, ids of people or text.
  */
@@ -355,9 +358,12 @@ export const feature: ElementalFeature = {
         });
     }, POLL_MS);
     timer.unref?.();
+    const ownerQa = createOwnerQaPoller(rt);
+    ownerQa.start();
     return async () => {
       clearInterval(timer);
       await running;
+      await ownerQa.stop();
     };
   },
 };

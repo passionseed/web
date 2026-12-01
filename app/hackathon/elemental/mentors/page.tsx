@@ -2,9 +2,13 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
 import { MentorDoorPicker } from "@/components/hackathon/elemental/mentors/MentorDoorPicker";
+import { QaSchedule, type QaLinkAccess } from "@/components/hackathon/elemental/mentors/QaSchedule";
 import { Body, Fine, H1, H2, ItemTitle, MeterTitle, Page, PrimaryButton, SkyBand, v } from "@/components/hackathon/elemental/share/ui";
+import { isElementKey } from "@/lib/elemental/core/elements";
 import { MENTOR_DOOR_PATH, mentorTimeLabel } from "@/lib/elemental/core/mentor";
+import { sortQaForElement } from "@/lib/elemental/core/qa";
 import { DOOR_COPY, bookingTeamLabel, elementTh, groupDoor } from "@/lib/hackathon/elemental/mentor-door";
+import { loadStudentQa } from "@/lib/hackathon/elemental/owner-qa-store";
 import { loadMentorDoor, type MentorDoorResult } from "@/lib/supabase/elemental-mentor-door";
 import { createClient } from "@/utils/supabase/server";
 
@@ -48,11 +52,28 @@ async function loadFor(userId: string): Promise<MentorDoorResult | "error"> {
 }
 
 /**
+ * The owners' group Q&A list, under whatever the page shows above it. The
+ * Meet link is read (and shown) only for a signed-in paid student, and only
+ * inside a session's window (10 minutes before to the end).
+ */
+async function OwnerQa({ element, access }: { element: string | null; access: QaLinkAccess }) {
+  const now = Date.now();
+  try {
+    const sessions = await loadStudentQa(now, access === "student");
+    return <QaSchedule sessions={sortQaForElement(sessions, isElementKey(element) ? element : null)} element={element} access={access} now={now} />;
+  } catch (error) {
+    console.error(`[mentor door] Q&A list failed: ${error instanceof Error ? error.message.split(":")[0] : "error"}`);
+    return <QaSchedule sessions={[]} element={element} access={access} now={now} failed />;
+  }
+}
+
+/**
  * /hackathon/elemental/mentors (HAC-104): a signed-in paid student books a
  * problem owner's or mentor's open time on 6 to 9 Dec for their whole team,
  * the same door as /mentor in the team's Discord channel. The account is the
  * one the student linked on their paid page (Connect Discord); the server
- * finds the team from it.
+ * finds the team from it. Under it, every problem owner's group Q&A
+ * (owner-qa.ts), open to all teams without booking.
  */
 export default async function ElementalMentorsPage() {
   const supabase = await createClient();
@@ -73,6 +94,7 @@ export default async function ElementalMentorsPage() {
           <ItemTitle as="p">{DOOR_COPY.signInTitle}</ItemTitle>
           <Body className="mt-1">{DOOR_COPY.signIn}</Body>
         </Note>
+        <OwnerQa element={null} access="signed_out" />
       </Shell>
     );
   }
@@ -82,6 +104,8 @@ export default async function ElementalMentorsPage() {
     return (
       <Shell>
         <Note>{DOOR_COPY.unavailable}</Note>
+        {/* Whether this account is a paid student is unknown, so no Meet links: Discord still posts them. */}
+        <OwnerQa element={null} access="unknown" />
       </Shell>
     );
   }
@@ -90,6 +114,7 @@ export default async function ElementalMentorsPage() {
     return (
       <Shell>
         <Note>{why}</Note>
+        <OwnerQa element={null} access={result.state === "no_team" ? "student" : "not_student"} />
       </Shell>
     );
   }
@@ -125,6 +150,8 @@ export default async function ElementalMentorsPage() {
       <MentorDoorPicker owners={owners} others={others} ownerHead={DOOR_COPY.ownerHead(elementTh(door.team.element))} canBook={door.canBook} />
 
       <Fine className="mt-10">{DOOR_COPY.discordHint}</Fine>
+
+      <OwnerQa element={door.team.element} access="student" />
     </Shell>
   );
 }

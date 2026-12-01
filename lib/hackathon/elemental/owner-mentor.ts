@@ -12,7 +12,13 @@
  * never repeat into later weeks.
  *
  * Pure functions, shared by the API routes, the page and the tests.
+ *
+ * Since 2026-12-01 problem owners no longer open hours: they pick one group
+ * Q&A (owner-qa.ts). The dates and the hour window here are still the Q&A's.
+ * The hour-cell code stays for the tests and for regular mentors' booking.
  */
+
+import { qaTimeLabel, type QaMinutes } from "@/lib/elemental/core/qa";
 
 /** The mentor days, Bangkok dates. */
 export const MENTOR_DATES = ["2026-12-06", "2026-12-07", "2026-12-08", "2026-12-09"] as const;
@@ -95,9 +101,31 @@ export function bookingTimeLabel(iso: string): string {
   return `${label ? `${label.day} ${label.date}` : date} ${hhmm}`;
 }
 
-/** "4 ชั่วโมง ใน 2 วัน" for the checklist line. */
+/**
+ * Owners now pick one group Q&A instead of hours (owner-qa.ts). The owner
+ * page's checklist (OwnerHome, and the owner kit) still reads
+ * OwnerMentorView.cells, so a picked session travels as one "cell":
+ * "2026-12-06T14:30/60" (Bangkok date, start, minutes). It still fits
+ * MentorCell's `${date}T...` shape, and mentorCellsSummary reads it back.
+ */
+const QA_CELL = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})\/(30|60)$/;
+
+export function qaSessionCell(s: { startsAt: string; minutes: QaMinutes }): MentorCell {
+  const t = new Date(Date.parse(s.startsAt) + 7 * 60 * 60 * 1000).toISOString();
+  return `${t.slice(0, 10)}T${t.slice(11, 16)}/${s.minutes}` as MentorCell;
+}
+
+/** The session a qaSessionCell stands for, or null for an hour cell or anything else. */
+export function parseQaSessionCell(cell: string): { startsAt: string; minutes: QaMinutes } | null {
+  const m = QA_CELL.exec(cell);
+  return m ? { startsAt: `${m[1]}T${m[2]}:00+07:00`, minutes: Number(m[3]) as QaMinutes } : null;
+}
+
+/** "4 ชั่วโมง ใน 2 วัน" for the checklist line, or "Q&A อา. 6 ธ.ค. 14:30 ถึง 15:30" for a picked session. */
 export function mentorCellsSummary(cells: readonly string[]): string {
   if (cells.length === 0) return "ยังไม่ได้เลือกเวลา";
+  const qa = parseQaSessionCell(cells[0]);
+  if (qa) return `Q&A ${qaTimeLabel(qa)}`;
   const days = new Set(cells.map((c) => c.split("T")[0])).size;
   return `เลือกแล้ว ${cells.length} ชั่วโมง ใน ${days} วัน`;
 }

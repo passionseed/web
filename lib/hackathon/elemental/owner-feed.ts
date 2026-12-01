@@ -292,7 +292,7 @@ export function bookingLine(b: FeedBooking): string {
 }
 
 export function unmatchedBookingsLine(n: number): string | null {
-  return n > 0 ? `อีก ${n} นัดเป็นของทีมนอกรายการนี้ ดูเวลาได้ที่หัวข้อเลือกเวลา Mentor` : null;
+  return n > 0 ? `อีก ${n} นัดเป็นของทีมนอกรายการนี้ ดูเวลาได้ที่หัวข้อเลือกเวลา Q&A` : null;
 }
 
 export const FEED_PRIVACY_LINE = "ความคืบหน้าแสดงเฉพาะ 2 วันล่าสุด ไม่แสดงชื่อ ช่องทางติดต่อ หรือโรงเรียนของนักเรียน";

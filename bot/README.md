@@ -174,6 +174,8 @@ env, Discord setup, smoke test, rollback) is
 | `ELEMENTAL_DATABASE_URL` | elemental | The `elemental_bot` login through the session pooler: `postgresql://elemental_bot.<project ref>:<password>@<pooler host>:5432/postgres`. Any other login name refuses to start. TLS is verified against `bot/supabase-ca.pem` |
 | `ELEMENTAL_CARD_URL` | elemental | Optional. The web 9:16 card endpoint (https); without it the nightly card is the pixel card |
 | `ELEMENTAL_CARD_SECRET` | elemental | Required when `ELEMENTAL_CARD_URL` is set; sent as the `x-elemental-card-secret` header (and `Authorization: Bearer`) on `GET <url>?edition=<edition>&day=<YYYY-MM-DD>` |
+| `ELEMENTAL_QA_URL` | elemental | Optional. The web's owner Q&A feed, `https://www.passionseed.org/api/hackathon/elemental/owner-qa/feed`. Without it the bot posts no owner Q&A. Set it with `ELEMENTAL_QA_SECRET`; a bad or lone value turns off only the Q&A posts (one log line) |
+| `ELEMENTAL_QA_SECRET` | elemental | The same value as the web's `ELEMENTAL_QA_SECRET` (Vercel). Sent as the `x-elemental-qa-secret` header; never in the URL or a log |
 
 Both modules in one process need the same token; with two different bots,
 run two processes.
@@ -236,6 +238,17 @@ modules in the same container (`docs/runbooks/elemental-island.md`, section H).
   per team (`elemental_bot_post_claim`, kind `bell`), so it rings once per
   team. If staff removed the entry before the post went, nothing is sent; a
   failed send is retried after 1, 5 and 15 minutes.
+- **Owner Q&A** (`features/ownerqa.ts`, started with the mentor door): each
+  problem owner with the mentor role picks one group Q&A (30 or 60 minutes, 6
+  to 9 Dec) on the web; staff host it on Google Meet. Every minute the bot
+  reads the web feed (`ELEMENTAL_QA_URL`, `ELEMENTAL_QA_SECRET`; unset: off)
+  and, in the event server only (never the rehearsal server), posts in every
+  live team channel of the session's element (a plain mentor's session goes
+  to news): at 09:00 Bangkok that day the element's sessions, and 10 minutes
+  before each session its Meet link (up to 15 minutes after the start if the
+  bot was down). No Meet link yet: skipped and logged once, sent once staff
+  add it. Each message is claimed (`elemental_bot_post_claim`, kinds `qa_day`
+  and `qa_soon`), so restarts never post twice. No mentions, no DMs.
 - **Mentor door** (`features/mentor.ts`, HAC-104): `/mentor` in a team
   channel (members only) shows the team's accepted talks and its talks still
   to come, and books an open problem-owner or mentor time on 6 to 9 Dec for

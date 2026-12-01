@@ -60,6 +60,28 @@ export const DOOR_COPY = {
   signedOut: "เข้าสู่ระบบใหม่อีกครั้ง",
 } as const;
 
+/**
+ * The owners' group Q&A on the same page (Big, 2026-12-01): every session,
+ * the team's element first. Nobody books; the Meet link shows from 10
+ * minutes before to the end, for a signed-in student. A staff member admits
+ * people from the Meet waiting room. No em dashes.
+ */
+export const QA_COPY = {
+  head: "Q&A กับเจ้าของโจทย์",
+  lead: "เจ้าของโจทย์เปิดช่วงถามตอบออนไลน์ ทุกทีมเข้าได้ ไม่ต้องจอง ฟังและถามพร้อมกันบน Google Meet มีทีมงานอยู่ด้วยทุกครั้ง",
+  joinHow: "เข้าด้วยชื่อเล่น หรือเข้าแบบผู้เยี่ยมชม (guest) ก็ได้ ทีมงานจะกดรับเข้าจากห้องรอ",
+  ownElement: "ธาตุของทีม",
+  join: "เข้า Google Meet",
+  linkLater: "ลิงก์จะขึ้นที่นี่ 10 นาทีก่อนเริ่ม และในช่องทีมบน Discord",
+  linkSoon: "ทีมงานกำลังใส่ลิงก์ รีเฟรชอีกครั้งในอีกสักครู่",
+  signInForLink: "เข้าสู่ระบบเพื่อดูลิงก์",
+  studentsOnly: "ลิงก์สำหรับผู้เข้าแข่งขันที่ชำระเงินแล้ว",
+  linkOnDiscord: "ดูลิงก์ได้ในช่องทีมบน Discord 10 นาทีก่อนเริ่ม",
+  ended: "จบแล้ว",
+  none: "ยังไม่มีช่วง Q&A เจ้าของโจทย์กำลังเลือกเวลา",
+  unavailable: "โหลดตาราง Q&A ไม่สำเร็จ ลองรีเฟรชอีกครั้ง",
+} as const;
+
 export function elementTh(element: string | null): string | null {
   return isElementKey(element) ? ELEMENT_LABELS[element].th : null;
 }

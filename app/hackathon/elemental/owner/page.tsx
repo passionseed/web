@@ -22,7 +22,7 @@ import { loadOwnerFeed } from "@/lib/supabase/elemental-owner-feed";
 
 export const metadata: Metadata = {
   title: `${ELEMENTAL.edition} Hackathon: หน้าเจ้าของโจทย์`,
-  description: "ลงทะเบียนเป็นเจ้าของโจทย์หรือ Mentor เลือกเวลา Mentor ส่งคลิป และดูสิ่งที่เลือกไว้",
+  description: "ลงทะเบียนเป็นเจ้าของโจทย์หรือ Mentor เลือกเวลา Q&A ส่งคลิป และดูสิ่งที่เลือกไว้",
   robots: { index: false, follow: false },
 };
 
@@ -45,7 +45,7 @@ export default async function OwnerPage({ searchParams }: { searchParams: Promis
         </h1>
         <p className="mt-3 max-w-[560px] text-[18px] leading-[1.6]" style={{ fontWeight: 300, color: EL.creamSoft }}>
           สำหรับองค์กรเจ้าของโจทย์และ Mentor ของ <span style={{ fontStyle: "italic" }}>{ELEMENTAL.edition}</span> Hackathon
-          เลือกเวลา Mentor ส่งคลิป และเปลี่ยนสิ่งที่เลือกไว้ได้ที่นี่ ไม่ต้องใช้รหัสผ่าน
+          เลือกเวลา Q&A ส่งคลิป และเปลี่ยนสิ่งที่เลือกไว้ได้ที่นี่ ไม่ต้องใช้รหัสผ่าน
         </p>
         {params.failed === "1" && (
           <p className="mt-6 max-w-[560px] px-4 py-3 text-[17px]" style={{ border: `1px solid ${EL.flame}`, color: EL.cream, fontWeight: 300 }} role="alert">

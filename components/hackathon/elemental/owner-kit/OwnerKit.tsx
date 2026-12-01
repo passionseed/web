@@ -4,6 +4,7 @@ import { formatThaiDate } from "@/lib/content/shift-cohort";
 import type { OwnerConfirmRecord } from "@/lib/hackathon/elemental/owner-confirm";
 import type { OwnerElement } from "@/lib/hackathon/elemental/owner-link";
 import { UPLOADS_WAIT_FOR_APPROVAL } from "@/lib/hackathon/elemental/owner-register";
+import { OWNER_QA_ROLE_DETAIL, OWNER_QA_ROLE_LABEL } from "@/lib/hackathon/elemental/owner-qa";
 
 import { Fold } from "./Fold";
 import { FoldHashOpener } from "./FoldHashOpener";
@@ -42,7 +43,7 @@ import { ALL_ELEMENTS, ELEMENT_MARKS, type SceneName } from "./scenes";
  * and the 2026-11-28 Living River email said the same).
  */
 export const DUE = "2026-12-02";
-/** Mentor slots: owners open whatever time suits them on these days and student teams book it (Big, 2026-11-29). */
+/** Q&A days: each owner picks one 30 to 60 minute group session on these days (Big, 2026-12-01; replaces bookable mentor hours of 2026-11-29). */
 export const MENTOR_DAYS = "6 ถึง 9 ธ.ค.";
 
 /** PassionSeed's public help channels, the same ones the SHIFT pages and emails use. */
@@ -160,8 +161,8 @@ function AsksBody({ accent, upload }: { accent: string; upload: boolean }) {
     { k: "ชื่อ ตำแหน่ง และรูปคนเล่า", v: upload ? "ไว้ใส่ใต้คลิปให้ถูก พิมพ์ในช่องข้อความตอนอัปโหลดได้" : "ไว้ใส่ใต้คลิปให้ถูก" },
     { k: "โลโก้และลิงก์เพจ", v: "ให้เราแท็กในโพสต์" },
     {
-      k: "เป็น Mentor ให้ทีมน้อง ๆ",
-      v: `ช่วง ${MENTOR_DAYS} เปิดเวลาเท่าที่สะดวก ไม่ต้องทุกวัน ทีมน้อง ๆ จองมาคุยกับคุณในห้องกลุ่มออนไลน์`,
+      k: OWNER_QA_ROLE_LABEL,
+      v: OWNER_QA_ROLE_DETAIL,
     },
     {
       k: "ร่วมตัดสินโจทย์ของคุณ",
@@ -325,7 +326,7 @@ export function OwnerKit({
   linkBroken?: boolean;
   /** The org's newest saved confirmation (signed links only). */
   confirmed?: OwnerConfirmRecord | null;
-  /** Uploads, approval and mentor hours (signed links only). */
+  /** Uploads, approval and the Q&A time (signed links only). */
   progress?: OwnerKitProgressData | null;
 }) {
   const shown = element ? [element] : ALL_ELEMENTS;
