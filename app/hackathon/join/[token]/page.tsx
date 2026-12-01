@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
 import { trirong } from "@/components/hackathon/elemental/fonts";
 import { PayView } from "@/components/hackathon/elemental/PayView";
@@ -70,6 +70,11 @@ export default async function ElementalPayPage({
             : null,
         }
       : null;
+
+  // Just linked with Discord (Big, 2026-11-30): straight on to the hackathon home, which says how Discord went.
+  if (reg.status === "paid" && reg.hasAccount && (discordOutcome === "joined" || discordOutcome === "not_member")) {
+    redirect(`/hackathon/elemental/home?discord=${discordOutcome}`);
+  }
 
   return (
     <div className={trirong.variable}>
