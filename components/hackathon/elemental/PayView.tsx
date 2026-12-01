@@ -220,6 +220,8 @@ const DISCORD_FAILED = "เชื่อม Discord ไม่สำเร็จ �
 const DISCORD_OUTCOME_COPY: Partial<Record<ElementalDiscordOutcome, string>> = {
   not_member: "เชื่อมบัญชีแล้ว แต่ยังพาเข้ากลุ่มให้ไม่ได้ เข้าด้วยลิงก์เชิญด้านล่างแทนได้เลย",
   taken: "หน้านี้เชื่อมกับ Discord อีกบัญชีไปแล้ว ถ้าไม่ใช่เรา ทักไลน์ทีมงาน",
+  // One Discord account on two paid sign-ups: never shown as success; staff were pinged.
+  conflict: "บัญชี Discord นี้ใช้กับอีกใบสมัครไปแล้ว เลยเชื่อมกับหน้านี้ไม่ได้ ทักทีมงานในห้องช่วยเหลือบน Discord ของงาน ทีมงานจะช่วยแก้ให้",
   not_paid: "ปุ่มนี้ใช้ได้หลังสลิปผ่านแล้ว",
   no_discord: DISCORD_FAILED,
   auth: DISCORD_FAILED,
@@ -234,7 +236,8 @@ const DISCORD_OUTCOME_COPY: Partial<Record<ElementalDiscordOutcome, string>> = {
  * Discord round trip that didn't add them.
  */
 function DiscordStep({ token, reg, links, discordOutcome, demo }: Props) {
-  if (reg.discordJoined) {
+  // A conflict is never shown as "in Discord already", even on a sign-up that joined before.
+  if (reg.discordJoined && discordOutcome !== "conflict") {
     return links.discord ? (
       <a href={links.discord} target="_blank" rel="noopener noreferrer" className={primary} style={outline}>
         อยู่ใน Discord แล้ว เปิดเลย
@@ -252,7 +255,7 @@ function DiscordStep({ token, reg, links, discordOutcome, demo }: Props) {
           {message}
         </p>
       )}
-      {links.discord && message && (
+      {links.discord && message && discordOutcome !== "conflict" && (
         <a href={links.discord} target="_blank" rel="noopener noreferrer" className="block text-center text-sm underline underline-offset-4" style={{ color: EL.inkSoft }}>
           หรือเข้าด้วยลิงก์เชิญ
         </a>

@@ -42,6 +42,7 @@ export type ElementalDiscordOutcome =
   | "joined"
   | "not_member"
   | "taken"
+  | "conflict"
   | "not_paid"
   | "no_discord"
   | "auth"
@@ -51,6 +52,7 @@ const OUTCOMES: readonly ElementalDiscordOutcome[] = [
   "joined",
   "not_member",
   "taken",
+  "conflict",
   "not_paid",
   "no_discord",
   "auth",
