@@ -28,6 +28,7 @@ import {
 } from "./draft";
 import { AlreadySignedUp } from "./AlreadySignedUp";
 import { CheckRow } from "./fields";
+import { FindMyPageLink } from "./FindMyPageLink";
 import { SchoolField } from "./SchoolField";
 import styles from "./join.module.css";
 
@@ -385,9 +386,7 @@ function AboutStep(p: StepProps) {
       )}
       {!team && !buddyPass && (
         <div className="mt-6">
-          <EditorialLink href={demo ? "/hackathon/join/find?demo=1" : "/hackathon/join/find"} size="sm">
-            สมัครไว้แล้ว? หาหน้าของฉัน
-          </EditorialLink>
+          <FindMyPageLink demo={demo} />
         </div>
       )}
     </>
