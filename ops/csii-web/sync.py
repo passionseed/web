@@ -33,6 +33,7 @@ from pathlib import Path
 import re
 import shutil
 import signal
+import stat
 import subprocess
 import sys
 import threading
@@ -307,6 +308,35 @@ def remove_tree(path):
         quiet("rm", "-rf", "--", path)
 
 
+def real_dir(base, *parts):
+    """`base/parts...` if each step below `base` is a real directory, else None.
+
+    A build can leave anything in its work directory, symlinks to the host's
+    files included, so the host never follows a path there without this."""
+    path = Path(base)
+    for part in parts:
+        path = path / part
+        try:
+            if not stat.S_ISDIR(os.lstat(path).st_mode):
+                return None
+        except FileNotFoundError:
+            return None
+    return path
+
+
+def escaping_link(root):
+    """The first symlink under `root` that resolves outside it, or None."""
+    root = os.path.realpath(root)
+    for directory, dirs, files in os.walk(root):
+        for name in dirs + files:
+            path = os.path.join(directory, name)
+            if os.path.islink(path) and os.path.commonpath(
+                [os.path.realpath(path), root]
+            ) != root:
+                return path
+    return None
+
+
 def disk_usage(path):
     """Bytes under `path`, counting each hard-linked file once."""
     result = subprocess.run(
@@ -372,9 +402,11 @@ class Workspaces:
             needed = RAM_PER_BUILD * (building + 1)
             if used + needed <= RAM_BUDGET and room >= RAM_PER_BUILD:
                 return RAM_WORK / slot
+            # A preview never pushes out staging, which must stay warm.
             idle = [
                 work for work in RAM_WORK.iterdir()
-                if work.name != slot and work.name not in self.active
+                if work.name not in (slot, *self.active)
+                and (slot == "staging" or work.name != "staging")
             ]
             if not idle:
                 log(
@@ -383,37 +415,27 @@ class Workspaces:
                     error=True,
                 )
                 return None
-            # Previews go before staging, and the longest unused first.
-            victim = min(idle, key=lambda work: (work.name == "staging", work.stat().st_mtime))
+            victim = min(idle, key=lambda work: work.stat().st_mtime)  # longest unused
             log(f"{slot}: freeing RAM: removing {victim.name}'s work directory")
             remove_tree(victim)
 
     def _seed(self, work):
-        """Start a new work directory from an idle one beside it, so a new PR's
-        first build is warm too: the pnpm store as hard links (pnpm never
-        rewrites a stored file) and a copy of the Turbopack cache. Every build
-        sees its work directory at /w, so the cache's paths still match."""
+        """Start a new preview's work directory with a copy of staging's
+        Turbopack cache, so its first build is warm too. Every build sees its
+        work directory at /w, so the cache's paths still match. Nothing flows
+        the other way, and nothing is shared: a PR cannot reach staging's files."""
         work.mkdir(mode=0o700, parents=True)
-        donors = sorted(
-            (
-                other for other in work.parent.iterdir()
-                if other != work and other.name not in self.active
-                and (other / "app" / ".next" / "cache").is_dir()
-            ),
-            key=lambda other: (other.name != "staging", -other.stat().st_mtime),
-        )
-        if not donors:
+        donor = work.parent / "staging"
+        cache = real_dir(donor, "app", ".next", "cache")
+        if work.name == "staging" or "staging" in self.active or cache is None:
             return
-        donor = donors[0]
         try:
-            if (donor / "store").is_dir():
-                run("cp", "-al", donor / "store", work / "store")
             (work / "app" / ".next").mkdir(parents=True)
-            run("cp", "-a", donor / "app" / ".next" / "cache", work / "app" / ".next" / "cache")
+            run("cp", "-a", cache, work / "app" / ".next" / "cache")
         except BaseException:
             remove_tree(work)
             raise
-        log(f"{work.name}: new work directory seeded from {donor.name}")
+        log(f"{work.name}: new work directory starts from staging's build cache")
 
 
 WORKSPACES = Workspaces()
@@ -423,8 +445,8 @@ def refresh_source(work, sha):
     """Replace the source in `work/app` with the commit's tracked tree, keeping
     node_modules and .next/cache."""
     app, fresh = work / "app", work / "app.new"
-    remove_tree(fresh)
-    remove_tree(work / "cache.kept")  # left by an interrupted retry
+    for leftover in (fresh, work / "cache.kept", work / "runtime"):
+        remove_tree(leftover)
     fresh.mkdir()
     # Only the tracked tree enters the build. Dockerfile and deployment scripts
     # are installed by the operator, outside the tree a PR can change.
@@ -433,14 +455,19 @@ def refresh_source(work, sha):
         subprocess.run(["tar", "-xf", "-", "-C", str(fresh)], stdin=archive.stdout, check=True)
     if archive.returncode != 0:
         raise subprocess.CalledProcessError(archive.returncode, command)
-    cache = app / ".next" / "cache"
-    if cache.is_dir() and disk_usage(cache) > CACHE_MAX:
-        log(f"{work.name}: .next/cache passed {CACHE_MAX // GIB} GiB; starting it again")
-        remove_tree(cache)
-    for kept in ("node_modules", ".next/cache"):
-        if (app / kept).is_dir():
-            (fresh / kept).parent.mkdir(parents=True, exist_ok=True)
-            (app / kept).rename(fresh / kept)
+    # Tracked files never stand where the build's own directories go.
+    remove_tree(fresh / "node_modules")
+    remove_tree(fresh / ".next")
+    for kept in (("node_modules",), (".next", "cache")):
+        source = real_dir(work, "app", *kept)
+        if source is None:
+            continue
+        if kept[-1] == "cache" and disk_usage(source) > CACHE_MAX:
+            log(f"{work.name}: .next/cache passed {CACHE_MAX // GIB} GiB; starting it again")
+            continue
+        if len(kept) > 1:
+            (fresh / kept[0]).mkdir(exist_ok=True)
+        source.rename(fresh.joinpath(*kept))
     remove_tree(app)
     fresh.rename(app)
     for directory in ("home", "tmp"):
@@ -465,42 +492,68 @@ def build(slot, work, site_url):
     )
 
 
-def install_runtime(app, slot, sha):
+def install_runtime(work, slot, sha, current):
     """Copy what the server needs to disk and return its deployment record.
 
     With standalone output that is server.js and the traced files, plus
-    public/ and .next/static. A commit from before next.config.mjs knew
-    CSII_STANDALONE has none, so its whole app is copied: slow, but it runs."""
-    runtime = RUNTIMES / f"{slot}-{sha[:12]}-{int(time.time())}"
+    public/ and .next/static. Files unchanged since the slot's current
+    deployment are hard links to it, so a warm deploy writes megabytes to the
+    slow disk, not the whole server. A commit from before next.config.mjs knew
+    CSII_STANDALONE has no standalone output, so its whole app is copied:
+    slow, but it runs."""
+    runtime = RUNTIMES / f"{slot}-{sha[:12]}-{time.time_ns()}"
     partial = runtime.with_name(f"{runtime.name}.partial")
+    staged = work / "runtime"
     RUNTIMES.mkdir(mode=0o700, exist_ok=True)
     remove_tree(partial)
-    standalone = app / ".next" / "standalone"
+    remove_tree(staged)
+    link = []
+    if current and current.get("runtime"):
+        previous = Path(current["runtime"])
+        if previous.parent == RUNTIMES and real_dir(previous):
+            link = ["--link-dest", str(previous)]
+    standalone = real_dir(work, "app", ".next", "standalone")
     try:
-        if (standalone / "server.js").is_file():
-            run("cp", "-a", standalone, partial)
-            if (app / "public").is_dir():
-                run("cp", "-a", app / "public", partial / "public")
-            run("cp", "-a", app / ".next" / "static", partial / ".next" / "static")
+        if standalone and os.path.isfile(standalone / "server.js") \
+                and not os.path.islink(standalone / "server.js"):
+            # Assemble the runtime in RAM by renaming, then copy it once.
+            standalone.rename(staged)
+            for part in (("public",), (".next", "static")):
+                source = real_dir(work, "app", *part)
+                parent = real_dir(staged, *part[:-1])
+                if source is None:
+                    continue
+                if parent is None:
+                    raise RuntimeError(f"Unexpected standalone layout at {'/'.join(part)}")
+                remove_tree(parent / part[-1])
+                source.rename(parent / part[-1])
+            source, exclude = staged, []
             command = ["node", "server.js"]
         else:
             log(f"{slot}: no standalone output (branch is behind main); copying the whole app")
-            partial.mkdir()
-            with subprocess.Popen(
-                ["tar", "-C", str(app), "--exclude=./.next/cache", "-cf", "-", "."],
-                stdout=subprocess.PIPE,
-            ) as pack:
-                subprocess.run(["tar", "-C", str(partial), "-xf", "-"], stdin=pack.stdout, check=True)
-            if pack.returncode != 0:
-                raise subprocess.CalledProcessError(pack.returncode, "tar")
+            source, exclude = work / "app", ["--exclude", "/.next/cache"]
             command = ["node", "node_modules/next/dist/bin/next", "start"]
+        run("rsync", "-a", "--checksum", *link, *exclude, f"{source}/", f"{partial}/")
+        # The next deploy hard-links against this runtime, so nothing in it may
+        # point at the host's files.
+        escape = escaping_link(partial)
+        if escape:
+            raise RuntimeError(f"Build output links outside its runtime: {escape}")
+        if not real_dir(partial, ".next"):
+            raise RuntimeError("Build output has no .next directory")
+        (partial / ".next" / "cache").mkdir(exist_ok=True)  # a tmpfs in the container
         partial.rename(runtime)
     except BaseException:
         remove_tree(partial)
         raise
+    finally:
+        remove_tree(staged)
+    # "image" names the image the container runs. The runtime is what makes
+    # this deployment; the field keeps the record readable by the previous
+    # sync.py if CSII ever goes back to it.
     return {
         "sha": sha, "name": f"{NAME}-{slot}-{sha[:12]}",
-        "runtime": str(runtime), "command": command,
+        "runtime": str(runtime), "command": command, "image": node_image(),
     }
 
 
@@ -512,7 +565,12 @@ def start_container(record, site_url):
     if "runtime" in record:
         source = [
             "--user", f"{os.getuid()}:{os.getgid()}",
-            "--mount", f"type=bind,src={record['runtime']},dst=/app", "--workdir", "/app",
+            # Read-only: a deployment cannot change its own files, or files a
+            # later deploy hard-links to. Next keeps ISR pages in memory when it
+            # cannot write them, and writes its data cache to the tmpfs.
+            "--mount", f"type=bind,src={record['runtime']},dst=/app,readonly",
+            "--mount", "type=tmpfs,dst=/app/.next/cache,tmpfs-size=268435456",
+            "--workdir", "/app",
             "--env", "HOME=/tmp", "--env", "NODE_ENV=production",
             "--env", "HOSTNAME=0.0.0.0", "--env", "PORT=3000",
             node_image(), *record["command"],
@@ -527,14 +585,15 @@ def start_container(record, site_url):
         *source, capture=True,
     )
     local_url = f"http://{run('docker', 'port', name, '3000/tcp', capture=True)}"
-    for _ in range(60):
+    deadline = time.monotonic() + 60
+    while time.monotonic() < deadline:
         try:
             with urlopen(f"{local_url}/robots.txt", timeout=3) as response:
                 if response.status == 200:
                     return local_url
         except OSError:
             pass
-        time.sleep(1)
+        time.sleep(0.25)
     logs = subprocess.run(
         ["docker", "logs", "--tail", "40", name], text=True, errors="replace",
         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=False,
@@ -556,7 +615,7 @@ def same_artifact(a, b):
 
 
 def delete_artifact(record):
-    if record.get("runtime"):
+    if record.get("runtime"):  # its image is the shared node image: keep it
         runtime = Path(record["runtime"])
         if runtime.parent == RUNTIMES:
             remove_tree(runtime)
@@ -615,7 +674,7 @@ def deploy(slot, sha):
         prepared = time.monotonic()
         build(slot, work, site_url_for(slot))
         built = time.monotonic()
-        record = install_runtime(work / "app", slot, sha)
+        record = install_runtime(work, slot, sha, served(slot))
     finally:
         WORKSPACES.release(slot)
     copied = time.monotonic()

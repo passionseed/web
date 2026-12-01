@@ -8,9 +8,10 @@
 
 CSII checks GitHub every 15 seconds and starts a build as soon as `main` or a
 labeled PR has a new commit. Staging builds on its own worker and never waits
-for a preview; up to two previews build beside it. A slot that already serves
-a commit is not rebuilt, and a build that fails is retried after 15 minutes or
-on the next commit, whichever comes first. A preview lives at `https://pr-<number>.passionseed.org`, for example
+for a preview; one preview builds beside it. A merge is usually live on staging
+about two minutes later. A slot that already serves a commit is not rebuilt, and
+a build that fails is retried after 15 minutes or on the next commit, whichever
+comes first. A preview lives at `https://pr-<number>.passionseed.org`, for example
 `https://pr-500.passionseed.org`. The same preview also answers on the team
 tailnet at `https://shift-high-preview.lion-yo.ts.net:<20000 + number>`. A
 closed, unlabeled, fork, or draft PR has no preview. Failed builds leave the last healthy deployment
@@ -19,45 +20,115 @@ review. Login, real data, and scheduled jobs require a separate test backend.
 
 ## Operate CSII
 
-From a reviewed checkout, copy `Dockerfile`, `sync.py` and `cloudflare-gateway.py` from `ops/csii-web/`
-into `~/passionseed/web-deploy/` on CSII. Copy the systemd units in that
-directory to `~/.config/systemd/user/`. Run these commands on CSII:
+The files in `ops/csii-web/` run from `~/passionseed/web-deploy/` on CSII, and
+the systemd unit from `~/.config/systemd/user/`. A PR cannot change what runs:
+the operator copies reviewed files from `main` (see [Install or update](#install-or-update)).
+
+`passionseed-web-sync.service` runs `sync.py --watch` and stays up:
 
 ```bash
-systemctl --user daemon-reload
-systemctl --user enable passionseed-web-sync.service
-systemctl --user restart passionseed-web-sync.service
+systemctl --user status passionseed-web-sync.service
 journalctl --user -u passionseed-web-sync.service -f
 ```
 
-`passionseed-web-sync.service` runs `sync.py --watch` and stays up. A restart
-lets builds in progress finish first, so it can take a few minutes. Every build
-logs its lines tagged with the slot (`staging | ...`, `pr-500 | ...`) and ends
-with `Ready: <url> (<sha>) build Ns, total Ns` and `<slot>: <sha> live Ns after
-it was first seen`. To make one pass by hand, stop the service and run
-`python3 sync.py` (or `python3 sync.py --staging-only`) in
-`~/passionseed/web-deploy/`; it refuses to run while the service holds
-`deploy.lock`.
+Every build logs its lines tagged with the slot (`staging | ...`,
+`pr-500 | ...`) and ends with `Ready: <url> (<sha>) built in RAM: source Ns,
+build Ns, copy Ns, start Ns, total Ns` and `<slot>: <sha> live Ns after it was
+first seen`. A restart lets builds in progress finish first, so it can take a
+few minutes.
 
-The sync process gets source from GitHub and uses the existing Tailscale Serve
-node for private HTTPS. It publishes each app container on loopback and moves
-its HTTPS route only after an HTTP health check. The old container keeps
-serving until the routes point at the new one. Slot JSON files under
-`~/passionseed/web-deploy/` identify the live commit and URL.
+### How a build runs
 
-The build context is the commit's tracked tree without `output/` (marketing
-renders the app never reads). If app code ever reads a file under `output/`,
-remove that exclusion in `sync.py`.
+CSII's disk is a spinning disk shared by everyone on the machine, so builds
+stay off it:
 
-Docker on CSII lives on a spinning disk, which is the slowest part of a build,
-so the Dockerfile avoids copying `node_modules` between stages. Two BuildKit
-cache mounts outlive builds: `passionseed-csii-pnpm-store` (the pnpm store) and
-`passionseed-csii-turbopack` (Turbopack's build cache; each concurrent build
-gets its own copy). Deleting them only makes the next build slower:
+1. **In RAM.** Each slot (`staging`, `pr-<number>`) has a work directory in
+   `/dev/shm/passionseed-csii-<uid>/<slot>/` (mode 700) with the commit's
+   tracked tree (without `output/`, marketing renders the app never reads),
+   `node_modules`, a pnpm store and the Turbopack cache. It outlives the build,
+   so the next build of that slot only reinstalls what the lockfile changed
+   and only recompiles what the commit changed. A new preview starts from a
+   copy of staging's cache and hard links to its pnpm store, so its first build
+   is warm too.
+2. **Within a budget.** All work directories together stay under 20 GiB, and a
+   build starts in RAM only if `/dev/shm` and the machine's available memory
+   both keep 16 GiB free for others. Otherwise the least recently used work
+   directories go first (a preview never pushes out staging), and if it still
+   does not fit the build runs in `~/passionseed/web-deploy/work/` on disk:
+   slower, same result. A `.next/cache` past 3 GiB starts again empty.
+3. **In a throwaway container** (`passionseed-csii-build-<slot>`, 16 CPUs,
+   20 GB memory, no capabilities) that sees only that slot's work directory.
+   It runs `pnpm install --frozen-lockfile` and `pnpm build` with
+   `CSII_STANDALONE=1`, which makes `next.config.mjs` emit a standalone server.
+   A build that fails with a warm cache runs once more from an empty one.
+4. **Served from disk.** Only the standalone server (`server.js` and the
+   files it traces, about 200 MB instead of all of `node_modules`), `public/`
+   and `.next/static` are copied to `~/passionseed/web-deploy/runtime/<slot>-<sha>-<time>/`.
+   The slot's container (`passionseed-csii-<slot>-<sha>`) runs `node server.js`
+   from there. A branch that is behind `main` and has no standalone output
+   still deploys: its whole app is copied instead, which is slower.
+5. **Switched when healthy.** The new container must answer `/robots.txt`
+   before the HTTPS route and slot JSON (`staging.json`, `pr-<number>.json`)
+   move to it. Then the old container stops; its runtime stays on disk as the
+   slot's previous deployment, and the one before it is deleted.
+
+Both images and containers come from `Dockerfile`, a Node image with pnpm
+that `sync.py` builds once as `passionseed-csii-node:<hash of the file>`.
+
+A reboot empties `/dev/shm`. The containers come back from their runtimes on
+disk, and the next build of each slot is cold (about a minute slower). If a
+slot's container is not running, the next poll rebuilds that slot.
+
+### Roll a slot back
+
+To put a slot's previous deployment back (for example, staging after a bad
+merge), stop the service, roll back, and start it again:
 
 ```bash
-docker buildx du --verbose | grep -B3 -A8 'passionseed-csii-'   # sizes and IDs
-docker buildx prune --force --filter id=<ID>                     # one entry
+cd ~/passionseed/web-deploy
+systemctl --user stop passionseed-web-sync.service
+python3 sync.py --rollback staging        # or pr-<number>
+systemctl --user start passionseed-web-sync.service
+```
+
+The commit it rolled back from is held: the service does not rebuild it, and
+the next commit on `main` (or the PR) replaces the rollback as usual.
+
+### One pass by hand
+
+Stop the service and run `python3 sync.py` (or `python3 sync.py
+--staging-only`) in `~/passionseed/web-deploy/`. It refuses to run while the
+service holds `deploy.lock`.
+
+### Free the RAM
+
+The work directories are only caches. To give the RAM back at once (the next
+build of each slot is then cold):
+
+```bash
+systemctl --user stop passionseed-web-sync.service
+rm -rf /dev/shm/passionseed-csii-$(id -u)
+systemctl --user start passionseed-web-sync.service
+```
+
+### Install or update
+
+Run on CSII. Copy only from `main`, and only when no build is running:
+
+```bash
+cd ~/passionseed/web-deploy
+git --git-dir source.git fetch --quiet origin main:refs/csii/install
+for file in Dockerfile sync.py cloudflare-gateway.py; do
+  git --git-dir source.git show refs/csii/install:ops/csii-web/$file > $file.new
+done
+git --git-dir source.git show refs/csii/install:ops/csii-web/passionseed-web-sync.service \
+  > ~/.config/systemd/user/passionseed-web-sync.service.new
+systemctl --user stop passionseed-web-sync.service   # waits for running builds
+for file in Dockerfile sync.py cloudflare-gateway.py; do mv $file.new $file; done
+mv ~/.config/systemd/user/passionseed-web-sync.service.new \
+  ~/.config/systemd/user/passionseed-web-sync.service
+systemctl --user daemon-reload
+systemctl --user enable --now passionseed-web-sync.service
 ```
 
 ## Cloudflare preview links
