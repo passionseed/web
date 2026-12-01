@@ -25,6 +25,15 @@ describe("ps internal tables migration", () => {
     },
   );
 
+  it.each(["ps_project_members", "ps_tasks", "ps_requests"])(
+    "scopes %s's team-only policy to signed-in users",
+    (table) => {
+      expect(body).toMatch(
+        new RegExp(`create policy ${table}_team_only on public\\.${table}\\s+as restrictive\\s+for all\\s+to authenticated`),
+      );
+    },
+  );
+
   it("checks the same role as ps_projects, for both reads and writes", () => {
     const checks = body.match(/r\.role = 'passion-seed-team'/g) ?? [];
     expect(checks).toHaveLength(6);

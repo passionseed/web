@@ -10,13 +10,18 @@
 --
 -- Additive and idempotent: safe to run twice.
 
+-- Scoped to authenticated: user_roles is readable only by signed-in users, so a
+-- restrictive policy for anon would turn anon's empty results into
+-- "permission denied for table user_roles". anon is already denied by the
+-- existing permissive policies.
+--
 begin;
 
 drop policy if exists ps_project_members_team_only on public.ps_project_members;
 create policy ps_project_members_team_only on public.ps_project_members
   as restrictive
   for all
-  to public
+  to authenticated
   using (
     exists (
       select 1 from public.user_roles r
@@ -34,7 +39,7 @@ drop policy if exists ps_requests_team_only on public.ps_requests;
 create policy ps_requests_team_only on public.ps_requests
   as restrictive
   for all
-  to public
+  to authenticated
   using (
     exists (
       select 1 from public.user_roles r
@@ -52,7 +57,7 @@ drop policy if exists ps_tasks_team_only on public.ps_tasks;
 create policy ps_tasks_team_only on public.ps_tasks
   as restrictive
   for all
-  to public
+  to authenticated
   using (
     exists (
       select 1 from public.user_roles r
