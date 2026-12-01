@@ -15,7 +15,10 @@ export function elementalParentUrl(token: string): string {
  * The email a parent gets: who it's about, what we ask, and the link. The
  * details (what we keep, research yes or no) are on the linked page.
  */
-export function buildElementalParentEmail(input: { nickname: string; url: string }): { subject: string; html: string } {
+export function buildElementalParentEmail(input: { nickname: string; url: string; until: string }): {
+  subject: string;
+  html: string;
+} {
   const who = escapeHtml(input.nickname);
   const url = escapeHtml(input.url);
   return {
@@ -27,7 +30,7 @@ export function buildElementalParentEmail(input: { nickname: string; url: string
         งานจัดออนไลน์ทาง Discord วันที่ ${thaiDayRange()}</p>
         <p>${who} อายุยังไม่ถึง 20 ปี กฎหมาย PDPA จึงขอให้ผู้ปกครองยินยอมด้วยค่ะ
         ในลิงก์มีรายละเอียดว่าเราเก็บข้อมูลอะไร และมีคำถามแยกว่ายินยอมให้ใช้คำตอบในงานวิจัยหรือไม่ (เลือกได้ ไม่มีผลกับการแข่ง)</p>
-        <p><a href="${url}" style="color:#235b84">อ่านรายละเอียดและยืนยัน</a></p>
+        <p><a href="${url}" style="color:#235b84">อ่านรายละเอียดและยืนยัน</a> (ลิงก์ใช้ได้ถึง ${escapeHtml(input.until)})</p>
         <p>${who} ส่งผลงานได้เมื่อผู้ปกครองยืนยันแล้ว ส่งผลงานภายใน ${HAND_IN_TH}</p>
         <p style="font-size:13px;color:#6b625b">ไม่ได้เป็นผู้ปกครองของ ${who}? ไม่ต้องทำอะไร หรือแจ้งเราทางไลน์ ${escapeHtml(SHIFT_PAYMENT.lineId)}</p>
       </div>

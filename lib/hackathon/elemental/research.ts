@@ -31,6 +31,29 @@ export function handInOpen(now: Date = new Date()): boolean {
   return now.getTime() <= HAND_IN_DEADLINE.getTime();
 }
 
+/**
+ * How long a parent's emailed link works. Long enough to cover the event and
+ * the hand-in; after that the student sends a new link, and a parent who
+ * already agreed contacts the team to change or withdraw.
+ */
+export const PARENT_LINK_DAYS = 14;
+
+export function parentLinkExpiry(now: Date = new Date()): Date {
+  return new Date(now.getTime() + PARENT_LINK_DAYS * 24 * 60 * 60 * 1000);
+}
+
+/** False when there is no link, or it has expired. */
+export function parentLinkLive(expiresAt: string | null | undefined, now: Date = new Date()): boolean {
+  if (!expiresAt) return false;
+  const t = new Date(expiresAt).getTime();
+  return Number.isFinite(t) && t > now.getTime();
+}
+
+/** For copy: "15 ธ.ค." in Bangkok time. */
+export function thaiShortDate(iso: string): string {
+  return new Date(iso).toLocaleDateString("th-TH", { day: "numeric", month: "short", timeZone: "Asia/Bangkok" });
+}
+
 export type ParentState = "not_needed" | "not_sent" | "waiting" | "agreed" | "declined" | "withdrawn";
 
 /** The member columns these rules read (hackathon_event_registration_members). */
@@ -45,12 +68,18 @@ export type MemberResearchRow = {
   start_answered_at: string | null;
 };
 
+/** What the parent and readiness rules read: never the research choices. */
+export type ParentRow = Pick<
+  MemberResearchRow,
+  "age" | "parent_email" | "parent_consented_at" | "parent_declined_at" | "parent_withdrawn_at"
+>;
+
 export function needsParent(age: number): boolean {
   return !(Number.isFinite(age) && age >= ADULT_AGE);
 }
 
 /** The parent's answer wins over everything else. */
-export function parentState(m: MemberResearchRow): ParentState {
+export function parentState(m: ParentRow): ParentState {
   if (!needsParent(m.age)) return "not_needed";
   if (m.parent_withdrawn_at) return "withdrawn";
   if (m.parent_consented_at) return "agreed";
@@ -58,13 +87,13 @@ export function parentState(m: MemberResearchRow): ParentState {
   return m.parent_email ? "waiting" : "not_sent";
 }
 
-export function parentDone(m: MemberResearchRow): boolean {
+export function parentDone(m: ParentRow): boolean {
   const s = parentState(m);
   return s === "not_needed" || s === "agreed";
 }
 
 /** Both steps done: this member doesn't hold up the team's hand-in. */
-export function memberReady(m: MemberResearchRow): boolean {
+export function memberReady(m: ParentRow & Pick<MemberResearchRow, "start_answered_at">): boolean {
   return parentDone(m) && Boolean(m.start_answered_at);
 }
 

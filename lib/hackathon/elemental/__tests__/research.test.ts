@@ -3,11 +3,14 @@ import {
   handInSchema,
   maskEmail,
   memberReady,
+  parentLinkExpiry,
+  parentLinkLive,
   parentState,
   researchCounts,
   teamKey,
   type MemberResearchRow,
 } from "@/lib/hackathon/elemental/research";
+import { buildElementalParentEmail } from "@/lib/hackathon/elemental/research-email";
 import { answersSchema, itemsFor } from "@/lib/hackathon/elemental/research-questionnaire";
 
 const base: MemberResearchRow = {
@@ -106,5 +109,24 @@ describe("maskEmail", () => {
   it("keeps the first letter and the domain", () => {
     expect(maskEmail("parent@gmail.com")).toBe("p•••@gmail.com");
     expect(maskEmail(null)).toBeNull();
+  });
+});
+
+describe("parent link", () => {
+  const now = new Date("2026-12-02T03:00:00Z");
+  it("works for 14 days from when it is sent", () => {
+    const expires = parentLinkExpiry(now).toISOString();
+    expect(expires).toBe("2026-12-16T03:00:00.000Z");
+    expect(parentLinkLive(expires, new Date("2026-12-16T02:59:59Z"))).toBe(true);
+    expect(parentLinkLive(expires, new Date("2026-12-16T03:00:00Z"))).toBe(false);
+  });
+  it("is dead with no expiry or a bad one", () => {
+    expect(parentLinkLive(null, now)).toBe(false);
+    expect(parentLinkLive("not a date", now)).toBe(false);
+  });
+  it("tells the parent until when the link works, and escapes the name", () => {
+    const email = buildElementalParentEmail({ nickname: "<b>มิว</b>", url: "https://example.com/x", until: "16 ธ.ค." });
+    expect(email.html).toContain("16 ธ.ค.");
+    expect(email.html).not.toContain("<b>มิว</b>");
   });
 });

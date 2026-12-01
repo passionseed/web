@@ -1,9 +1,12 @@
 import "server-only";
 
 import { generateParentLinkToken, sha256Hex } from "@/lib/seedstack/tokens";
+import type { BeforeStartAdminReg } from "@/lib/hackathon/elemental/before-start-admin";
 import {
   RESEARCH_NOTICE_VERSION,
   memberReady,
+  parentLinkExpiry,
+  parentLinkLive,
   parentState,
   type MemberResearchRow,
   type ParentState,
@@ -18,7 +21,7 @@ import { createAdminClient } from "@/utils/supabase/admin";
  */
 
 const MEMBER_RESEARCH_COLUMNS =
-  "id, position, nickname, full_name, age, parent_email, parent_email_sent_at, parent_consented_at, parent_declined_at, parent_withdrawn_at, parent_research_opt_in, student_research_opt_in, start_answered_at, end_answered_at";
+  "id, position, nickname, full_name, age, parent_email, parent_email_sent_at, parent_token_expires_at, parent_consented_at, parent_declined_at, parent_withdrawn_at, parent_research_opt_in, student_research_opt_in, start_answered_at, end_answered_at";
 
 export type ResearchMember = MemberResearchRow & {
   id: string;
@@ -26,6 +29,7 @@ export type ResearchMember = MemberResearchRow & {
   nickname: string | null;
   full_name: string;
   parent_email_sent_at: string | null;
+  parent_token_expires_at: string | null;
   end_answered_at: string | null;
 };
 
@@ -107,21 +111,31 @@ export function parentEmailCapReached(sentToday: number): boolean {
 }
 
 /**
- * Sets the parent's address and a fresh link (an old link stops working).
- * Refused once the parent has agreed or withdrawn: those answers stand.
- * Returns the raw token for the email, or null when refused.
+ * Sets the parent's address and a fresh link that works for PARENT_LINK_DAYS
+ * (an old link stops working). Refused once the parent has agreed or
+ * withdrawn: those answers stand. Returns the raw token for the email and
+ * when it expires, or null when refused.
  */
-export async function setParentLink(memberId: string, parentEmail: string): Promise<string | null> {
+export async function setParentLink(
+  memberId: string,
+  parentEmail: string,
+): Promise<{ token: string; expiresAt: string } | null> {
   const token = generateParentLinkToken();
+  const expiresAt = parentLinkExpiry().toISOString();
   const { data, error } = await createAdminClient()
     .from("hackathon_event_registration_members")
-    .update({ parent_email: parentEmail, parent_token_hash: sha256Hex(token), parent_email_sent_at: null })
+    .update({
+      parent_email: parentEmail,
+      parent_token_hash: sha256Hex(token),
+      parent_token_expires_at: expiresAt,
+      parent_email_sent_at: null,
+    })
     .eq("id", memberId)
     .is("parent_consented_at", null)
     .is("parent_withdrawn_at", null)
     .select("id");
   if (error) throw new Error(`parent link update failed: ${error.message}`);
-  return (data?.length ?? 0) > 0 ? token : null;
+  return (data?.length ?? 0) > 0 ? { token, expiresAt } : null;
 }
 
 export async function markParentEmailSent(memberId: string): Promise<void> {
@@ -134,12 +148,18 @@ export async function markParentEmailSent(memberId: string): Promise<void> {
 
 export type ParentTarget = ResearchMember & { registrationId: string; eventSlug: string; registrationStatus: string };
 
+function plausibleToken(rawToken: unknown): rawToken is string {
+  return typeof rawToken === "string" && rawToken.length >= 32 && rawToken.length <= 100;
+}
+
+/** The member a live parent link points to. Null when the link is unknown, replaced or expired. */
 export async function findParentTarget(rawToken: string): Promise<ParentTarget | null> {
-  if (typeof rawToken !== "string" || rawToken.length < 32 || rawToken.length > 100) return null;
+  if (!plausibleToken(rawToken)) return null;
   const { data, error } = await createAdminClient()
     .from("hackathon_event_registration_members")
     .select(`${MEMBER_RESEARCH_COLUMNS}, registration_id, hackathon_event_registrations(event_slug, status)`)
     .eq("parent_token_hash", sha256Hex(rawToken))
+    .gt("parent_token_expires_at", new Date().toISOString())
     .maybeSingle();
   if (error) throw new Error(`parent link lookup failed: ${error.message}`);
   if (!data) return null;
@@ -169,6 +189,7 @@ export async function recordParentDecision(
   { agree, researchOptIn }: { agree: boolean; researchOptIn: boolean },
   signature: ParentSignature,
 ): Promise<boolean> {
+  if (!plausibleToken(rawToken)) return false;
   const now = new Date().toISOString();
   const { data, error } = await createAdminClient()
     .from("hackathon_event_registration_members")
@@ -183,6 +204,7 @@ export async function recordParentDecision(
       research_notice_version: RESEARCH_NOTICE_VERSION,
     })
     .eq("parent_token_hash", sha256Hex(rawToken))
+    .gt("parent_token_expires_at", now)
     .is("parent_consented_at", null)
     .is("parent_withdrawn_at", null)
     .select("id");
@@ -196,10 +218,13 @@ export async function recordParentDecision(
  * record of what was agreed until now.
  */
 export async function withdrawParentConsent(rawToken: string): Promise<boolean> {
+  if (!plausibleToken(rawToken)) return false;
+  const now = new Date().toISOString();
   const { data, error } = await createAdminClient()
     .from("hackathon_event_registration_members")
-    .update({ parent_withdrawn_at: new Date().toISOString(), parent_research_opt_in: false })
+    .update({ parent_withdrawn_at: now, parent_research_opt_in: false })
     .eq("parent_token_hash", sha256Hex(rawToken))
+    .gt("parent_token_expires_at", now)
     .not("parent_consented_at", "is", null)
     .is("parent_withdrawn_at", null)
     .select("id");
@@ -209,10 +234,12 @@ export async function withdrawParentConsent(rawToken: string): Promise<boolean> 
 
 /** The parent's research choice on its own, after they agreed. */
 export async function setParentResearchChoice(rawToken: string, researchOptIn: boolean): Promise<boolean> {
+  if (!plausibleToken(rawToken)) return false;
   const { data, error } = await createAdminClient()
     .from("hackathon_event_registration_members")
     .update({ parent_research_opt_in: researchOptIn })
     .eq("parent_token_hash", sha256Hex(rawToken))
+    .gt("parent_token_expires_at", new Date().toISOString())
     .not("parent_consented_at", "is", null)
     .is("parent_withdrawn_at", null)
     .select("id");
@@ -331,4 +358,61 @@ export async function saveHandIn(input: {
       { onConflict: "event_slug,team_key" },
     );
   if (error) throw new Error(`hand-in save failed: ${error.message}`);
+}
+
+/**
+ * Staff view (/admin/hackathon/before-start): every paid sign-up and where
+ * each member is on the two steps before the hand-in. Reads no answers and no
+ * research choices, and returns no parent email, only whether a link went out.
+ */
+const ADMIN_MEMBER_COLUMNS =
+  "position, nickname, full_name, age, parent_email, parent_email_sent_at, parent_token_expires_at, parent_consented_at, parent_declined_at, parent_withdrawn_at, start_answered_at";
+
+type AdminMemberRow = {
+  position: number;
+  nickname: string | null;
+  full_name: string;
+  age: number;
+  parent_email: string | null;
+  parent_email_sent_at: string | null;
+  parent_token_expires_at: string | null;
+  parent_consented_at: string | null;
+  parent_declined_at: string | null;
+  parent_withdrawn_at: string | null;
+  start_answered_at: string | null;
+};
+
+export async function listBeforeStartForAdmin(
+  eventSlug: string,
+  now: Date = new Date(),
+): Promise<{ regs: BeforeStartAdminReg[]; handIns: number }> {
+  const db = createAdminClient();
+  const [regsResult, handInsResult] = await Promise.all([
+    db
+      .from("hackathon_event_registrations")
+      .select(`id, team_id, team_name, paid_at, linked_at, hackathon_event_registration_members(${ADMIN_MEMBER_COLUMNS})`)
+      .eq("event_slug", eventSlug)
+      .eq("status", "paid"),
+    db.from("hackathon_event_handins").select("id", { count: "exact", head: true }).eq("event_slug", eventSlug),
+  ]);
+  if (regsResult.error) throw new Error(`before-start admin lookup failed: ${regsResult.error.message}`);
+  if (handInsResult.error) throw new Error(`hand-in count failed: ${handInsResult.error.message}`);
+  const regs = (regsResult.data ?? []).map((r) => ({
+    id: r.id as string,
+    teamId: (r.team_id as string | null) ?? null,
+    teamName: (r.team_name as string | null) ?? null,
+    paidAt: (r.paid_at as string | null) ?? null,
+    linkedAt: (r.linked_at as string | null) ?? null,
+    members: [...((r.hackathon_event_registration_members ?? []) as AdminMemberRow[])]
+      .sort((a, b) => a.position - b.position)
+      .map((m) => ({
+        name: (m.nickname || m.full_name || "").trim().split(/\s+/)[0] ?? "",
+        parent: parentState(m),
+        parentLinkLive: parentLinkLive(m.parent_token_expires_at, now),
+        parentEmailedAt: m.parent_email_sent_at,
+        parentDecidedAt: m.parent_withdrawn_at ?? m.parent_declined_at,
+        answered: Boolean(m.start_answered_at),
+      })),
+  }));
+  return { regs, handIns: handInsResult.count ?? 0 };
 }

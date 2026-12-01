@@ -8,13 +8,16 @@
 -- paid member of the team has finished both steps (Big, 2026-11-30).
 --
 -- The parent has no account: the emailed link token is the credential, and
--- only its sha256 is stored (same pattern as shift_applications).
+-- only its sha256 is stored (same pattern as shift_applications). The link
+-- stops working at parent_token_expires_at (14 days after it is sent); a new
+-- link replaces the old one.
 -- Nobody reads these from the browser: pages go through the service role.
 -- Additive and idempotent: safe to apply straight to production.
 
 alter table public.hackathon_event_registration_members
   add column if not exists parent_email text,
   add column if not exists parent_token_hash text,
+  add column if not exists parent_token_expires_at timestamptz,
   add column if not exists parent_email_sent_at timestamptz,
   add column if not exists parent_signed_name text,
   add column if not exists parent_relationship text,

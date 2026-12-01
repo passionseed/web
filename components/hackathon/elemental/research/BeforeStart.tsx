@@ -14,6 +14,8 @@ export type BeforeStartMember = {
   parent: ParentState;
   /** "a•••@gmail.com" once a link was sent. */
   parentEmailMasked: string | null;
+  /** The link sent to the parent no longer works: send a new one. */
+  parentLinkExpired: boolean;
   answered: boolean;
   researchCounts: boolean;
 };
@@ -40,6 +42,14 @@ function ParentStep({ token, m, demo }: { token: string; m: BeforeStartMember; d
     case "agreed":
       return <Step done>ผู้ปกครองยืนยันแล้ว</Step>;
     case "waiting":
+      if (m.parentLinkExpired) {
+        return (
+          <Step done={false}>
+            <p>ลิงก์ที่ส่งไปที่ {m.parentEmailMasked} หมดอายุแล้ว ส่งลิงก์ใหม่ได้เลย</p>
+            <ParentEmailForm token={token} memberId={m.id} demo={demo} />
+          </Step>
+        );
+      }
       return (
         <Step done={false}>
           <p>ส่งลิงก์ไปที่ {m.parentEmailMasked} แล้ว รอผู้ปกครองกดยืนยันในอีเมล</p>
@@ -49,7 +59,8 @@ function ParentStep({ token, m, demo }: { token: string; m: BeforeStartMember; d
     case "declined":
       return (
         <Step done={false}>
-          <p>ผู้ปกครองยังไม่ยินยอม ส่งผลงานไม่ได้จนกว่าจะยินยอม ผู้ปกครองเปลี่ยนใจได้ที่ลิงก์เดิมในอีเมล</p>
+          <p>ผู้ปกครองยังไม่ยินยอม ส่งผลงานไม่ได้จนกว่าจะยินยอม ผู้ปกครองเปลี่ยนใจได้ที่ลิงก์เดิมในอีเมล หรือส่งลิงก์ใหม่</p>
+          <ParentEmailForm token={token} memberId={m.id} resend demo={demo} />
         </Step>
       );
     case "withdrawn":
@@ -92,7 +103,15 @@ export function BeforeStart({ token, data, demo }: { token: string; data: Before
           <ul className="space-y-3">
             <Step done={m.answered}>
               {m.answered ? (
-                <p>ตอบคำถามก่อนเริ่มแล้ว{m.researchCounts ? " · ร่วมงานวิจัย" : ""}</p>
+                <p>
+                  ตอบคำถามก่อนเริ่มแล้ว{m.researchCounts ? " · ร่วมงานวิจัย" : ""}{" "}
+                  <Link
+                    href={demo ? "/hackathon/join/demo/questions?done=1" : `/hackathon/join/${token}/questions?m=${m.position}`}
+                    className="text-sm font-semibold underline underline-offset-4"
+                  >
+                    เปลี่ยนเรื่องงานวิจัย
+                  </Link>
+                </p>
               ) : (
                 <Link href={demo ? "/hackathon/join/demo/questions" : `/hackathon/join/${token}/questions?m=${m.position}`} className={primaryClass} style={filled}>
                   ตอบคำถามก่อนเริ่ม

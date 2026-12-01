@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { ParentView } from "@/components/hackathon/elemental/research/ParentView";
+import { parentLinkExpiry, thaiShortDate } from "@/lib/hackathon/elemental/research";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Parent sign-off demo", robots: { index: false, follow: false } };
@@ -17,6 +18,7 @@ export default async function ParentDemoPage({ searchParams }: { searchParams: P
       fullName="ตัวอย่าง ทดสอบ"
       state={state === "agreed" ? "agreed" : "waiting"}
       research={state === "agreed" ? true : null}
+      linkUntil={thaiShortDate(parentLinkExpiry().toISOString())}
       demo
     />
   );

@@ -37,7 +37,7 @@ let mockTeam: { name: string; ready: boolean; parent: string; answered: boolean 
 
 const mockSaveHandIn = jest.fn(async () => undefined);
 const mockSaveResponse = jest.fn(async () => undefined);
-const mockSetParentLink = jest.fn(async () => "a".repeat(43));
+const mockSetParentLink = jest.fn(async () => ({ token: "a".repeat(43), expiresAt: "2026-12-15T10:00:00.000Z" }));
 jest.mock("@/lib/supabase/hackathon-research", () => ({
   getRegistrationForResearch: async () => mockReg,
   teamReadiness: async () => mockTeam,

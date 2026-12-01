@@ -9,6 +9,7 @@ import {
   submitElementalParentDecision,
   withdrawElementalParentDecision,
 } from "@/app/hackathon/elemental/parent/actions";
+import { SHIFT_PAYMENT } from "@/lib/content/shift-cohort";
 import { PARENT_RELATIONSHIPS } from "@/lib/hackathon/elemental/research";
 
 import { ErrorText, Muted, YesNo, fieldClass, fieldStyle, filled, outline, primaryClass } from "./ui";
@@ -28,6 +29,7 @@ export function ElementalParentForm({
   research: initialResearch,
   nickname,
   fullName,
+  linkUntil,
   children,
   demo,
 }: {
@@ -36,6 +38,8 @@ export function ElementalParentForm({
   research: boolean | null;
   nickname: string;
   fullName: string;
+  /** When this link stops working, for copy: "15 ธ.ค." */
+  linkUntil: string | null;
   children?: ReactNode;
   /** Preview only: nothing is saved. */
   demo?: boolean;
@@ -99,7 +103,7 @@ export function ElementalParentForm({
   if (decision) {
     const done: Record<ParentDecision, string> = {
       agreed: `บันทึกความยินยอมแล้วค่ะ ${nickname} ส่งผลงานได้แล้ว`,
-      declined: `บันทึกแล้วค่ะ ${nickname} จะส่งผลงานไม่ได้ ถ้าเปลี่ยนใจ กลับมาที่ลิงก์นี้ได้`,
+      declined: `บันทึกแล้วค่ะ ${nickname} จะส่งผลงานไม่ได้ ถ้าเปลี่ยนใจ กลับมาที่ลิงก์นี้ได้${linkUntil ? `ถึง ${linkUntil}` : ""}`,
       withdrawn: "ถอนความยินยอมแล้วค่ะ ทีมงานจะติดต่อกลับ",
     };
     return (
@@ -131,7 +135,10 @@ export function ElementalParentForm({
         )}
         {decision === "agreed" && (
           <div>
-            <Muted>ถอนความยินยอมได้ทุกเมื่อที่ลิงก์นี้ การถอนจะหยุดการใช้ข้อมูลในงานวิจัยด้วยค่ะ</Muted>
+            <Muted>
+              ถอนความยินยอมได้ทุกเมื่อ ที่ลิงก์นี้{linkUntil ? `ถึง ${linkUntil}` : ""} หรือทักไลน์ {SHIFT_PAYMENT.lineId}
+              การถอนจะหยุดการใช้ข้อมูลในงานวิจัยด้วยค่ะ
+            </Muted>
             <button type="button" onClick={withdraw} disabled={pending} className={linkButton} style={{ color: EL.inkSoft }}>
               ถอนความยินยอม
             </button>
@@ -196,7 +203,8 @@ export function ElementalParentForm({
           style={{ accentColor: EL.flame }}
         />
         ข้าพเจ้าเป็นผู้ปกครองของ {fullName} อ่านรายละเอียดด้านบนแล้ว ยินยอมให้เข้าร่วมงานแข่ง และให้ PassionSeed
-        ใช้ข้อมูลตามที่แจ้ง การพิมพ์ชื่อและกดยินยอมนี้ถือเป็นการลงลายมือชื่ออิเล็กทรอนิกส์
+        ใช้ข้อมูลเพื่อจัดงานตามที่แจ้ง ส่วนงานวิจัยเป็นไปตามที่เลือกไว้ด้านบน
+        การพิมพ์ชื่อและกดยินยอมนี้ถือเป็นการลงลายมือชื่ออิเล็กทรอนิกส์
       </label>
       <button
         type="button"

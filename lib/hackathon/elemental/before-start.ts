@@ -3,7 +3,7 @@ import "server-only";
 import type { BeforeStartData } from "@/components/hackathon/elemental/research/BeforeStart";
 import { getHandIn, getRegistrationForResearch } from "@/lib/supabase/hackathon-research";
 
-import { maskEmail, parentState, researchCounts, teamKey } from "./research";
+import { maskEmail, parentLinkLive, parentState, researchCounts, teamKey } from "./research";
 
 /** The paid page's "before you start" card, for one sign-up. Null when it can't be read. */
 export async function loadBeforeStart(payToken: string): Promise<BeforeStartData | null> {
@@ -18,6 +18,7 @@ export async function loadBeforeStart(payToken: string): Promise<BeforeStartData
         name: (m.nickname || m.full_name || "").trim().split(/\s+/)[0] ?? "",
         parent: parentState(m),
         parentEmailMasked: maskEmail(m.parent_email),
+        parentLinkExpired: Boolean(m.parent_email) && !parentLinkLive(m.parent_token_expires_at),
         answered: Boolean(m.start_answered_at),
         researchCounts: researchCounts(m),
       })),

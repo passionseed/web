@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { NotOwner } from "@/components/hackathon/elemental/research/NotOwner";
 import { QuestionnaireForm } from "@/components/hackathon/elemental/research/QuestionnaireForm";
+import { StudentResearchChoice } from "@/components/hackathon/elemental/research/StudentResearchChoice";
 import { BackLink, Muted, Notice, Page } from "@/components/hackathon/elemental/research/ui";
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 import { teamKey } from "@/lib/hackathon/elemental/research";
@@ -61,6 +62,9 @@ export default async function QuestionsPage({
     return (
       <Page eyebrow={EYEBROW} title="ตอบแล้ว ขอบคุณ">
         <Muted>{many ? `${who} ตอบคำถามชุดนี้แล้ว` : "ตอบคำถามชุดนี้แล้ว"}</Muted>
+        {phase === "start" && (
+          <StudentResearchChoice token={token} memberId={member.id} optIn={member.student_research_opt_in} />
+        )}
         <BackLink href={backHref}>กลับไปหน้าของเรา</BackLink>
       </Page>
     );

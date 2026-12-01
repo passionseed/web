@@ -18,6 +18,7 @@ export function ParentView({
   fullName,
   state,
   research,
+  linkUntil,
   demo,
 }: {
   token: string;
@@ -25,9 +26,10 @@ export function ParentView({
   fullName: string;
   state: ParentState;
   research: boolean | null;
+  /** When this link stops working, for copy: "15 ธ.ค." */
+  linkUntil: string | null;
   demo?: boolean;
 }) {
-
   if (state === "not_needed") {
     return (
       <Page eyebrow={EYEBROW} title="ไม่ต้องใช้ลิงก์นี้แล้วค่ะ">
@@ -44,6 +46,7 @@ export function ParentView({
         research={state === "agreed" ? research === true : null}
         nickname={who}
         fullName={fullName}
+        linkUntil={linkUntil}
         demo={demo}
       >
         <p className="text-[15px] leading-relaxed">
