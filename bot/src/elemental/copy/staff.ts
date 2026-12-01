@@ -166,7 +166,7 @@ export const STAFF = {
     [
       `ยกเลิก ${o.teams} ทีมแล้ว (ออกจากเกาะและยอดรวม สมาชิกตั้งทีมใหม่ได้)`,
       `ลบห้องทีม ${o.deleted} ห้อง${o.failed ? `, ลบไม่สำเร็จ ${o.failed} ห้อง (ลบเองใน Discord)` : ""}`,
-      o.skipped ? `ไม่ลบ ${o.skipped} ห้อง เพราะไม่ใช่ห้องทีมในหมวดธาตุของเซิร์ฟเวอร์ซ้อมนี้ (ตรวจเองใน Discord)` : null,
+      o.skipped ? `ไม่ลบ ${o.skipped} ห้อง เพราะบอทไม่ได้สร้างให้ทีมนั้น หรือไม่ใช่ห้องทีมในหมวดธาตุของเซิร์ฟเวอร์ซ้อมนี้ (ตรวจเองใน Discord)` : null,
       o.failedIds?.length ? `ห้องที่ต้องลบเอง: ${o.failedIds.slice(0, 40).map((id) => `<#${id}>`).join(" ")}${o.failedIds.length > 40 ? " ..." : ""}` : null,
     ]
       .filter(Boolean)

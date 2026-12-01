@@ -10,6 +10,7 @@ import type { ElementalApi } from "../api";
 import type { ElementalRuntime, RepliableInteraction } from "../context";
 import { COMMON } from "../copy/common";
 import { DEMO_DAY, SCHEDULE } from "../copy/schedule";
+import type { ElementalEnv } from "../env";
 import { ELEMENTAL } from "../../../../components/hackathon/poster/elemental/facts";
 import {
   CARD_OVERRIDE,
@@ -56,7 +57,7 @@ const PNG_SIG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 const WEB_PNG = Buffer.concat([PNG_SIG, Buffer.from("web-card")]);
 const OVERRIDE_PNG = Buffer.concat([PNG_SIG, Buffer.from("hand-drawn")]);
 
-const ENV = { guildIds: [GUILD, REHEARSAL], databaseUrl: "postgresql://stub:stub@127.0.0.1:5432/postgres", cardUrl: null, cardSecret: null };
+const ENV: ElementalEnv = { guildIds: [GUILD, REHEARSAL], databaseUrl: "postgresql://stub:stub@127.0.0.1:5432/postgres", cardUrl: null, cardSecret: null };
 
 type Schedule = Record<string, Record<string, string>>;
 
@@ -223,13 +224,13 @@ function pngResponse(bytes: Buffer, type = "image/png"): Response {
   return new Response(new Uint8Array(bytes), { status: 200, headers: { "content-type": type, "content-length": String(bytes.length) } });
 }
 
-function setup(opts: { teams?: number; names?: (k: number) => string; nudge?: typeof NUDGE_ROWS; env?: Partial<typeof ENV> & { cardUrl?: string | null; cardSecret?: string | null }; fetch?: FetchLike } = {}) {
+function setup(opts: { teams?: number; names?: (k: number) => string; nudge?: typeof NUDGE_ROWS; env?: Partial<ElementalEnv>; fetch?: FetchLike } = {}) {
   const clock = { now: atBangkok(EVENT_DAY, "18:00").getTime() };
   const db = fakeDb(clock, opts);
   const discord = fakeDiscord();
   const fetchFn: jest.Mock = jest.fn(opts.fetch ?? (async () => new Response("nope", { status: 500 })));
   function runtime(): ElementalRuntime {
-    return createRuntime({ client: discord.client, api: db.api, env: { ...ENV, ...opts.env } as typeof ENV });
+    return createRuntime({ client: discord.client, api: db.api, env: { ...ENV, ...opts.env } });
   }
   const rt = runtime();
   const scheduler = (r: ElementalRuntime = rt): Scheduler =>

@@ -13,6 +13,7 @@ import {
   ChannelPlanError,
   EVERYONE_DENY,
   MEMBER_ALLOW,
+  auditTeamChannels,
   enqueueTeamChannel,
   onTeamLive,
   pickCategory,
@@ -102,6 +103,11 @@ interface FakeTeam {
   invites: { id: string; state: string; creator: boolean }[];
   /** SQL's reconcile_at: the team's people changed after its channel was made. */
   reconcileAt?: string | null;
+  /** SQL's roster_version (bumped by the members trigger) and the version the bot last applied. */
+  rosterVersion?: number;
+  appliedVersion?: number | null;
+  /** SQL's channel_created_id: the channel the bot itself created for this team. */
+  createdChannelId?: string | null;
 }
 
 class FakeDb {
@@ -135,7 +141,16 @@ class FakeDb {
       member_ids: live ? [...this.teamOf].filter(([, team]) => team === t.id).map(([u]) => u) : [],
       invites: t.invites.map((i) => ({ discord_user_id: i.id, state: i.state, is_creator: i.creator, expires_at: "2026-12-05T00:00:00Z" })),
       reconcile_at: t.reconcileAt ?? null,
+      roster_version: t.rosterVersion ?? 0,
+      channel_created: Boolean(t.createdChannelId) && t.createdChannelId === t.channelId,
     };
+  }
+
+  /** As the members trigger: someone joined or left a live team. */
+  rosterChange(t: FakeTeam, change: () => void) {
+    change();
+    t.rosterVersion = (t.rosterVersion ?? 0) + 1;
+    if (t.status === "active" && t.channelId) t.reconcileAt = new Date().toISOString();
   }
 
   liveTeam(u: string): FakeTeam | null {
@@ -242,9 +257,24 @@ class FakeDb {
         if ([...this.teams.values()].some((x) => x !== t && x.channelId === a2)) throw new ElementalError("channel_in_use");
         t.channelId = a2;
         t.status = "active";
-        // As SQL: clear the flag only when the sync read it (or something later).
-        if (a3 && t.reconcileAt && Date.parse(String(t.reconcileAt)) <= Date.parse(String(a3))) t.reconcileAt = null;
+        const [version, created] = (args as unknown[]).slice(4, 6) as [number | null | undefined, boolean | undefined];
+        if (created) t.createdChannelId = a2;
+        const moved = typeof version === "number" && (t.rosterVersion ?? 0) > version;
+        if (typeof version === "number") {
+          t.appliedVersion = version;
+          // As SQL: the roster changed after the bot read it, so the sweep runs it again.
+          if (moved) t.reconcileAt ??= new Date().toISOString();
+        }
+        // As SQL: clear the flag only when the sync read it (or something later) and the roster did not move.
+        if (a3 && !moved && t.reconcileAt && Date.parse(String(t.reconcileAt)) <= Date.parse(String(a3))) t.reconcileAt = null;
         return this.json(t);
+      }
+      case "elemental_bot_team_flag_reconcile": {
+        this.writes.push(fn);
+        const t = this.teams.get(a1);
+        if (!t || t.status !== "active" || !t.channelId) return false;
+        t.reconcileAt ??= new Date().toISOString();
+        return true;
       }
       case "elemental_bot_post_claim": {
         const key = `${a1}:${a2}`;
@@ -265,9 +295,18 @@ class FakeDb {
 
   rows(fn: string): unknown[] {
     this.calls.push(fn);
+    if (fn === "elemental_bot_teams_with_channel") {
+      return [...this.teams.values()]
+        .filter((t) => t.status === "active" && t.channelId && !t.reconcileAt)
+        .map((t) => ({ team_id: t.id, channel_id: t.channelId, member_ids: this.json(t).member_ids }));
+    }
     if (fn !== "elemental_bot_teams_channel_pending") throw new Error(`unexpected ${fn}`);
     return [...this.teams.values()]
-      .filter((t) => t.status === "channel_pending" || (t.status === "active" && Boolean(t.reconcileAt)))
+      .filter(
+        (t) =>
+          t.status === "channel_pending" ||
+          (t.status === "active" && (Boolean(t.reconcileAt) || (typeof t.appliedVersion === "number" && t.appliedVersion < (t.rosterVersion ?? 0)))),
+      )
       .map((t) => ({ team_id: t.id, slot: t.slot, element: t.element, project_name: t.name, member_ids: this.json(t).member_ids }));
   }
 
@@ -296,6 +335,8 @@ class FakeGuild implements GuildChannelPort {
   creates = 0;
   /** Return an error to throw it from that create call (1-based). */
   failCreate: (n: number) => unknown = () => null;
+  /** Runs inside each create call, before the channel exists (a roster change mid-creation). */
+  duringCreate: () => void = () => undefined;
   failSend: (n: number) => unknown = () => null;
   sends = 0;
 
@@ -314,6 +355,7 @@ class FakeGuild implements GuildChannelPort {
     this.creates += 1;
     const err = this.failCreate(this.creates);
     if (err) throw err;
+    this.duringCreate();
     const ch: FakeChannel = { id: snow(), name: input.name, parentId: input.parentId, kind: "text", overwrites: input.overwrites, messages: [] };
     this.channels.push(ch);
     return { id: ch.id, name: ch.name, parentId: ch.parentId, kind: ch.kind };
@@ -335,6 +377,10 @@ class FakeGuild implements GuildChannelPort {
   async pin(channelId: string, messageId: string) {
     this.byId(channelId).messages.find((m) => m.id === messageId)!.pinned = true;
   }
+  async memberOverwriteIds(channelId: string) {
+    const ch = this.channels.find((c) => c.id === channelId);
+    return ch ? ch.overwrites.filter((o) => o.type === "member").map((o) => o.id) : null;
+  }
   byId(id: string): FakeChannel {
     const ch = this.channels.find((c) => c.id === id);
     if (!ch) throw Object.assign(new Error("Unknown Channel"), { status: 404 });
@@ -348,11 +394,14 @@ class FakeGuild implements GuildChannelPort {
 /** Each person's Discord roles, as the staff check reads them (GET guild member). */
 class FakeMembers {
   roles = new Map<string, string[]>();
+  /** People not in the server (left, or never joined): Discord's Unknown Member. */
+  gone = new Set<string>();
   reads: string[] = [];
   fail = false;
   async read(userId: string): Promise<string[] | null> {
     this.reads.push(userId);
     if (this.fail) throw Object.assign(new Error("Service Unavailable"), { status: 503 });
+    if (this.gone.has(userId)) return null;
     return this.roles.get(userId) ?? [ROLE.paid];
   }
 }
@@ -828,7 +877,11 @@ describe("invite answers", () => {
     expect(guild.teamChannels()).toHaveLength(1);
     expect(channel.overwrites.filter((o) => o.type === "member" && o.id !== BOT)).toHaveLength(3);
     expect(channel.messages).toHaveLength(1);
-    expect(db.writes.filter((w) => w === "elemental_bot_team_set_channel")).toHaveLength(1);
+    // One channel made (with the creation record); the later sync only records the roster it applied.
+    expect(guild.creates).toBe(1);
+    const setChannel = db.args.get("elemental_bot_team_set_channel")!;
+    expect(setChannel.map((a) => a[4])).toEqual([true, false]);
+    expect(team.createdChannelId).toBe(channel.id);
   });
 
   test("an invitee who holds a staff role cannot Accept: refused before SQL, the team stays pending", async () => {
@@ -1077,7 +1130,7 @@ describe("channel queue", () => {
     expect(people()).toEqual([A, NEW_B].sort());
     expect(channel.overwrites.map((o) => o.id)).not.toContain(B);
     // The flag the sync read is handed back (as read, never re-parsed) and cleared; no second sweep.
-    expect(db.args.get("elemental_bot_team_set_channel")!.at(-1)).toEqual([t.id, channel.id, "2026-12-04T12:00:00.123456+00:00"]);
+    expect(db.args.get("elemental_bot_team_set_channel")!.at(-1)).toEqual([t.id, channel.id, "2026-12-04T12:00:00.123456+00:00", 0, false]);
     expect(t.reconcileAt).toBeNull();
     expect(await sweepPendingTeams(rt)).toBe(0);
     expect(guild.teamChannels()).toHaveLength(1);
@@ -1146,5 +1199,112 @@ describe("channel queue", () => {
     t.status = "archived";
     expect(await enqueueTeamChannel(rt, GUILD, t.id)).toBe("skipped");
     expect(guild.teamChannels()).toHaveLength(0);
+  });
+
+  const memberIds = (ch: { overwrites: PlannedOverwrite[] }) => ch.overwrites.filter((o) => o.type === "member" && o.id !== BOT).map((o) => o.id).sort();
+  const quietly = async <T,>(work: () => Promise<T>): Promise<T> => {
+    const err = jest.spyOn(console, "error").mockImplementation(() => undefined);
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => undefined);
+    try {
+      return await work();
+    } finally {
+      err.mockRestore();
+      warn.mockRestore();
+    }
+  };
+
+  test("a roster change while the first channel is being made is not lost: the team stays flagged and the sweep adds them", async () => {
+    const { db, rt, guild } = setup();
+    const C = user(41);
+    const t = db.liveTeamFixture("fire", [A, B]);
+    // C joins (the members trigger bumps roster_version) after the bot read the team, before set_channel.
+    guild.duringCreate = () => db.rosterChange(t, () => db.teamOf.set(C, t.id));
+    expect(await enqueueTeamChannel(rt, GUILD, t.id)).toBe("created");
+    guild.duringCreate = () => undefined;
+    const channel = guild.byId(t.channelId!);
+    expect(memberIds(channel)).toEqual([A, B].sort());
+    // set_channel got the version the bot read (0), older than SQL's (1): still flagged.
+    expect(db.args.get("elemental_bot_team_set_channel")!.at(-1)!.slice(3)).toEqual([0, true]);
+    expect(t.reconcileAt).toBeTruthy();
+    expect(await sweepPendingTeams(rt)).toBe(1);
+    await rt.queues.channels.idle();
+    expect(memberIds(channel)).toEqual([A, B, C].sort());
+    expect(t.appliedVersion).toBe(1);
+    expect(t.reconcileAt).toBeNull();
+    expect(await sweepPendingTeams(rt)).toBe(0);
+    expect(guild.creates).toBe(1);
+  });
+
+  test("only students in the server who hold Paid count: no channel for one present student, then one once they are back", async () => {
+    const { db, rt, guild, members } = setup();
+    const C = user(42);
+    const t = db.liveTeamFixture("air", [A, B, C]);
+    members.gone.add(B); // left the server
+    members.roles.set(C, []); // Paid taken off
+    expect(await quietly(() => enqueueTeamChannel(rt, GUILD, t.id))).toBe("failed");
+    expect(guild.teamChannels()).toHaveLength(0);
+    expect(t.status).toBe("channel_pending");
+    members.gone.delete(B);
+    expect(await quietly(async () => {
+      const n = await sweepPendingTeams(rt);
+      await rt.queues.channels.idle();
+      return n;
+    })).toBe(1);
+    // A and B count now; C, still without Paid, gets no overwrite.
+    expect(memberIds(guild.byId(t.channelId!))).toEqual([A, B].sort());
+  });
+
+  test("the audit flags what SQL cannot see (left the server, a staff role, lost Paid) and the sweep fixes the channel", async () => {
+    const { db, rt, guild, members } = setup();
+    const C = user(43);
+    const t = db.liveTeamFixture("water", [A, B, C]);
+    expect(await enqueueTeamChannel(rt, GUILD, t.id)).toBe("created");
+    const channel = guild.byId(t.channelId!);
+    const audit = () =>
+      quietly(async () => {
+        const n = await auditTeamChannels(rt);
+        await rt.queues.channels.idle();
+        return n;
+      });
+
+    // In step with the server: nothing flagged, nothing written.
+    const writes = db.writes.length;
+    expect(await audit()).toBe(0);
+    expect(db.writes.length).toBe(writes);
+
+    // C left the server: flagged, and the channel drops them.
+    members.gone.add(C);
+    expect(await audit()).toBe(1);
+    expect(db.writes).toContain("elemental_bot_team_flag_reconcile");
+    expect(memberIds(channel)).toEqual([A, B].sort());
+    expect(t.reconcileAt).toBeNull();
+
+    // B became a Mentor: staff, never a student, so A would be alone: locked to staff roles and the bot.
+    members.roles.set(B, [ROLE.paid, ROLE.mentor]);
+    expect(await audit()).toBe(1);
+    expect(channel.overwrites).toEqual(lockedOverwrites({ guildId: GUILD, settings: settingsOf(), botUserId: BOT }));
+
+    // B is a student again and C is back, but C's Paid was taken off: A and B only.
+    members.roles.delete(B);
+    members.gone.delete(C);
+    members.roles.set(C, []);
+    expect(await audit()).toBe(1);
+    expect(memberIds(channel)).toEqual([A, B].sort());
+
+    // C gets Paid back: in again; then nothing more to do.
+    members.roles.delete(C);
+    expect(await audit()).toBe(1);
+    expect(memberIds(channel)).toEqual([A, B, C].sort());
+    expect(await audit()).toBe(0);
+  });
+
+  test("the audit skips a team whose roles cannot be read, and never flags it blind", async () => {
+    const { db, rt, members } = setup();
+    const t = db.liveTeamFixture("earth", [A, B]);
+    expect(await enqueueTeamChannel(rt, GUILD, t.id)).toBe("created");
+    members.fail = true;
+    expect(await quietly(() => auditTeamChannels(rt))).toBe(0);
+    expect(db.writes).not.toContain("elemental_bot_team_flag_reconcile");
+    expect(t.reconcileAt ?? null).toBeNull();
   });
 });

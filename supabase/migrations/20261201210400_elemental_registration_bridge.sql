@@ -18,9 +18,21 @@
 --     elemental_teams.hackathon_team_id, so running it again only adds members
 --     who synced since. Used by scripts/elemental/import-teams.ts.
 --
--- Both are SECURITY DEFINER, service_role only. They read main's registration
--- tables and write only elemental_* rows. No name, school or contact is read
--- or returned: only ids, states and counts.
+--   elemental_claim_island_conflict(registration id)
+--     Records the island conflict on a sign-up (discord_error) in one
+--     conditional update; true only for the call that set it, so the web
+--     pings staff once however many Discord callbacks arrive together.
+--
+--   elemental_paid_role_removals_due(edition), elemental_record_paid_role_removed(...)
+--     The Discord accounts whose sign-up stopped being paid and that still
+--     need the Paid role taken off; sync-members.ts removes it and records it
+--     (elemental_audit 'paid_role_removed'), so it is done once and a failed
+--     removal is tried again on the next sync.
+--
+-- All SECURITY DEFINER, service_role only. They read main's registration
+-- tables and write only elemental_* rows, except the conflict claim, which
+-- sets discord_error as the web already did. No name, school or contact is
+-- read or returned: only ids, states and counts.
 --
 -- Prod-first apply (AGENTS.md): additive and idempotent, safe to run twice.
 -- Needs 20261123130000_hackathon_event_teams.sql,
@@ -382,8 +394,120 @@ BEGIN
 END;
 $$;
 
+/**
+ * The web found that this sign-up's Discord account already holds another
+ * sign-up's island seat (elemental_sync_member_from_registration state
+ * 'conflict'). Records it as discord_error 'island_conflict' (the paid page
+ * shows it from there) in one conditional update, and returns true only for
+ * the call that changed the row: two Discord callbacks at once ping staff
+ * once. A successful guild join clears discord_error, so a later conflict
+ * pings again. service_role only.
+ */
+CREATE OR REPLACE FUNCTION public.elemental_claim_island_conflict(p_registration_id uuid)
+RETURNS boolean
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+  WITH claimed AS (
+    UPDATE public.hackathon_event_registrations
+    SET discord_error = 'island_conflict'
+    WHERE id = p_registration_id AND discord_error IS DISTINCT FROM 'island_conflict'
+    RETURNING 1
+  )
+  SELECT EXISTS (SELECT 1 FROM claimed);
+$$;
+
+/**
+ * Whether the Paid role was already taken off p_discord for this sign-up
+ * since it was last synced as paid: an elemental_audit 'paid_role_removed'
+ * row with no later 'sync_member' row for the sign-up (a sign-up paid again,
+ * synced, and stopped again needs it once more).
+ */
+CREATE OR REPLACE FUNCTION public.elemental__paid_role_removed(p_edition text, p_registration_id uuid, p_discord text)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SET search_path = public, pg_temp
+AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.elemental_audit a
+    WHERE a.edition = p_edition AND a.action = 'paid_role_removed'
+      AND a.target = p_discord AND a.detail ->> 'registration_id' = p_registration_id::text
+      AND NOT EXISTS (SELECT 1 FROM public.elemental_audit s
+                      WHERE s.edition = p_edition AND s.action = 'sync_member'
+                        AND s.detail ->> 'registration_id' = p_registration_id::text AND s.at > a.at));
+$$;
+
+/**
+ * Discord accounts that still hold, or may hold, the Paid role although
+ * their sign-up is no longer paid (cancelled, refunded, reopened): a sign-up
+ * of the edition's event linked to Discord on its paid page, which is the
+ * only way the web gives Paid. Left out: an account that also holds a paid
+ * sign-up of the event, one that is a staff member of the edition, and one
+ * already done (elemental_record_paid_role_removed).
+ * scripts/elemental/sync-members.ts takes the role off, then records it.
+ * Ids only. Errors: el:unknown_edition, el:edition_not_event.
+ */
+CREATE OR REPLACE FUNCTION public.elemental_paid_role_removals_due(p_edition text)
+RETURNS TABLE (registration_id uuid, discord_user_id text)
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v_edition public.elemental_editions := public.elemental__edition(p_edition);
+BEGIN
+  IF v_edition.kind <> 'event' THEN
+    PERFORM public.elemental__fail('edition_not_event');
+  END IF;
+  RETURN QUERY
+  SELECT r.id, r.discord_user_id
+  FROM public.hackathon_event_registrations r
+  WHERE r.event_slug = v_edition.event_slug
+    AND r.status <> 'paid'
+    AND coalesce(public.elemental__is_snowflake(r.discord_user_id), false)
+    AND NOT EXISTS (SELECT 1 FROM public.hackathon_event_registrations p
+                    WHERE p.event_slug = r.event_slug AND p.status = 'paid' AND p.discord_user_id = r.discord_user_id)
+    AND NOT EXISTS (SELECT 1 FROM public.elemental_members m
+                    WHERE m.edition = v_edition.key AND m.discord_user_id = r.discord_user_id AND m.is_staff)
+    AND NOT public.elemental__paid_role_removed(v_edition.key, r.id, r.discord_user_id)
+  ORDER BY r.created_at, r.id;
+END;
+$$;
+
+/**
+ * sync-members.ts took the Paid role off p_discord_user_id (or found the
+ * account no longer in the server) for a sign-up that is no longer paid.
+ * Records it in elemental_audit (target the Discord id, detail the
+ * registration id: what a purge clears), so it is not done twice. Returns
+ * false when it was already recorded. Errors: el:unknown_edition, el:bad_user.
+ */
+CREATE OR REPLACE FUNCTION public.elemental_record_paid_role_removed(
+  p_edition text, p_registration_id uuid, p_discord_user_id text)
+RETURNS boolean
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v_edition public.elemental_editions := public.elemental__edition(p_edition);
+BEGIN
+  IF NOT coalesce(public.elemental__is_snowflake(p_discord_user_id), false) THEN
+    PERFORM public.elemental__fail('bad_user');
+  END IF;
+  IF public.elemental__paid_role_removed(v_edition.key, p_registration_id, p_discord_user_id) THEN
+    RETURN false;
+  END IF;
+  PERFORM public.elemental__audit(v_edition.key, NULL, 'paid_role_removed', p_discord_user_id,
+    jsonb_build_object('registration_id', p_registration_id));
+  RETURN true;
+END;
+$$;
+
 -- Grants, as every elemental migration does for its functions: nothing for
--- PUBLIC, anon, authenticated or elemental_bot; helpers for no one; the two
+-- PUBLIC, anon, authenticated or elemental_bot; helpers for no one; the
 -- entry points for service_role only.
 REVOKE ALL ON FUNCTION public.elemental__event_edition(text) FROM PUBLIC, anon, authenticated, elemental_bot, service_role;
 REVOKE ALL ON FUNCTION public.elemental__join_mirrored_team(public.elemental_members, uuid) FROM PUBLIC, anon, authenticated, elemental_bot, service_role;
@@ -391,3 +515,10 @@ REVOKE ALL ON FUNCTION public.elemental_sync_member_from_registration(uuid) FROM
 GRANT EXECUTE ON FUNCTION public.elemental_sync_member_from_registration(uuid) TO service_role;
 REVOKE ALL ON FUNCTION public.elemental_import_hackathon_team(text, uuid, text, text, integer[], text[]) FROM PUBLIC, anon, authenticated, elemental_bot;
 GRANT EXECUTE ON FUNCTION public.elemental_import_hackathon_team(text, uuid, text, text, integer[], text[]) TO service_role;
+REVOKE ALL ON FUNCTION public.elemental__paid_role_removed(text, uuid, text) FROM PUBLIC, anon, authenticated, elemental_bot, service_role;
+REVOKE ALL ON FUNCTION public.elemental_claim_island_conflict(uuid) FROM PUBLIC, anon, authenticated, elemental_bot;
+GRANT EXECUTE ON FUNCTION public.elemental_claim_island_conflict(uuid) TO service_role;
+REVOKE ALL ON FUNCTION public.elemental_paid_role_removals_due(text) FROM PUBLIC, anon, authenticated, elemental_bot;
+GRANT EXECUTE ON FUNCTION public.elemental_paid_role_removals_due(text) TO service_role;
+REVOKE ALL ON FUNCTION public.elemental_record_paid_role_removed(text, uuid, text) FROM PUBLIC, anon, authenticated, elemental_bot;
+GRANT EXECUTE ON FUNCTION public.elemental_record_paid_role_removed(text, uuid, text) TO service_role;

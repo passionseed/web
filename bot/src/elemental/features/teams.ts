@@ -15,7 +15,7 @@ import {
 import { refusePii } from "../../../../lib/elemental/core";
 import { candidateSlots } from "../../../../lib/elemental/island/sectors";
 import { ElementalError } from "../api";
-import { SWEEP_INTERVAL_MS, enqueueTeamChannel, onTeamLive, sweepPendingTeams, type TeamJson } from "../channels";
+import { AUDIT_INTERVAL_MS, SWEEP_INTERVAL_MS, auditTeamChannels, enqueueTeamChannel, onTeamLive, sweepPendingTeams, type TeamJson } from "../channels";
 import { notify, say, type ComponentOrModal, type ElCtx, type ElementalFeature, type ElementalSettings } from "../context";
 import { COPY, teamErrorText } from "../copy/teams";
 import { cid, isSnowflake, isUuid } from "../ids";
@@ -554,6 +554,22 @@ export const feature: ElementalFeature = {
     }
     const timer = setInterval(sweep, SWEEP_INTERVAL_MS);
     timer.unref?.();
-    return () => clearInterval(timer);
+    // Who left the server or changed staff role or Paid: no member events reach the bot, so look (one run at a time).
+    let auditing = false;
+    const audit = () => {
+      if (auditing) return;
+      auditing = true;
+      void auditTeamChannels(rt)
+        .catch(() => undefined)
+        .finally(() => {
+          auditing = false;
+        });
+    };
+    const auditTimer = setInterval(audit, AUDIT_INTERVAL_MS);
+    auditTimer.unref?.();
+    return () => {
+      clearInterval(timer);
+      clearInterval(auditTimer);
+    };
   },
 };

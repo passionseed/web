@@ -56,6 +56,26 @@ export async function syncElementalMemberQuietly(registrationId: string): Promis
   }
 }
 
+/**
+ * Records the island conflict on a sign-up (discord_error 'island_conflict')
+ * in one conditional update, elemental_claim_island_conflict. True only for
+ * the call that changed the row, so concurrent Discord callbacks ping staff
+ * once. On a database error it logs and returns true: a second ping is better
+ * than none.
+ */
+export async function claimIslandConflict(registrationId: string): Promise<boolean> {
+  try {
+    const { data, error } = await createAdminClient().rpc("elemental_claim_island_conflict", {
+      p_registration_id: registrationId,
+    });
+    if (error) throw new Error(`${error.code ?? "error"} ${error.message}`);
+    return data === true;
+  } catch (error) {
+    console.error("[elemental-bridge] island conflict not recorded:", error instanceof Error ? error.message : "error");
+    return true;
+  }
+}
+
 export type TeamElementResult = { state: "set" | "same"; element: string; setBy: "team" | "staff" | null; previous: string | null };
 
 /**

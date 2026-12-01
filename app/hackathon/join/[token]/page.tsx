@@ -72,7 +72,8 @@ export default async function ElementalPayPage({
       : null;
 
   // Just linked with Discord (Big, 2026-11-30): straight on to the hackathon home, which says how Discord went.
-  if (reg.status === "paid" && reg.hasAccount && (discordOutcome === "joined" || discordOutcome === "not_member")) {
+  // Never over a stored island conflict: this page says to ask staff instead.
+  if (reg.status === "paid" && reg.hasAccount && !reg.discordConflict && (discordOutcome === "joined" || discordOutcome === "not_member")) {
     redirect(`/hackathon/elemental/home?discord=${discordOutcome}`);
   }
 

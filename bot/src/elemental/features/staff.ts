@@ -802,7 +802,28 @@ async function runTestCodes(i: ChatInputCommandInteraction, ctx: ElCtx): Promise
 
 interface CleanupReply {
   edition: string;
-  teams: { team_id: string; slot: number | null; channel_id: string | null }[];
+  /** created: the bot itself made channel_id for this team (elemental_teams.channel_created_id). */
+  teams: { team_id: string; slot: number | null; channel_id: string | null; created?: boolean }[];
+}
+
+/**
+ * Which stored team channels dryrun-cleanup may try to delete: only one the
+ * bot's creation record says it made for that very team (SQL's created flag,
+ * channel_created_id equal to the stored channel), and never a shared channel
+ * or a category from settings. Every other stored channel is skipped and
+ * counted, so a channel a person made, or adopted by name, in a valid
+ * rehearsal category is never deleted.
+ */
+export function cleanupTargets(teams: CleanupReply["teams"], keep: ReadonlySet<string>): { deletable: string[]; skipped: string[] } {
+  const deletable = new Set<string>();
+  const skipped = new Set<string>();
+  for (const t of teams) {
+    if (!isSnowflake(t.channel_id)) continue;
+    if (t.created === true && !keep.has(t.channel_id)) deletable.add(t.channel_id);
+    else skipped.add(t.channel_id);
+  }
+  for (const id of deletable) skipped.delete(id);
+  return { deletable: [...deletable], skipped: [...skipped] };
 }
 
 export type DeleteOutcome = "deleted" | "failed" | "skipped";
@@ -881,13 +902,14 @@ async function runCleanup(i: ChatInputCommandInteraction, ctx: ElCtx): Promise<v
 
   const reply = await ctx.api.call<CleanupReply>(FN.cleanup, ctx.guildId, ctx.userId, confirm);
   const teams = Array.isArray(reply?.teams) ? reply.teams : [];
-  // Only team channels SQL named; never a shared channel or a category from settings.
+  // Only team channels SQL named and the bot made; never a shared channel or a category from settings.
   const keep = new Set<string>([...Object.values(ctx.settings.channels), ...Object.values(ctx.settings.elementCategories).flat()].filter(Boolean) as string[]);
-  const channelIds = [...new Set(teams.map((t) => t.channel_id).filter((id): id is string => isSnowflake(id) && !keep.has(id)))];
+  const { deletable: channelIds, skipped: unowned } = cleanupTargets(teams, keep);
+  if (unowned.length) console.error(`[elemental] dry-run cleanup: ${unowned.length} channel(s) skipped (no creation record for that team)`);
   const outcomes = await Promise.all(channelIds.map((id) => deleteChannel(ctx.rt, scope, id)));
   // The teams are archived now, so a second run will not list these again: name them.
   const failedIds = channelIds.filter((_, k) => outcomes[k] === "failed");
-  const skippedIds = channelIds.filter((_, k) => outcomes[k] === "skipped");
+  const skippedIds = [...unowned, ...channelIds.filter((_, k) => outcomes[k] === "skipped")];
   await sayQuietly(
     i,
     STAFF.cleanupDone({

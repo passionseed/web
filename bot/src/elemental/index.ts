@@ -133,12 +133,15 @@ export async function startFeatures(rt: ElementalRuntime, reg: Registry = regist
  * against an unreachable pooler waits for the OS (minutes), and shutdown waits
  * on that heartbeat. With it, a checkout fails in a few seconds.
  */
-export const ELEMENTAL_POOL_TIMEOUTS = { connectionTimeoutMillis: 5_000, idleTimeoutMillis: 30_000 } as const;
+export type ElementalPoolTimeouts = Pick<pg.PoolConfig, "connectionTimeoutMillis" | "idleTimeoutMillis">;
+
+/** Plain numbers (not `as const`): callers and tests pass their own, such as 200 or 0. */
+export const ELEMENTAL_POOL_TIMEOUTS: Readonly<Required<ElementalPoolTimeouts>> = { connectionTimeoutMillis: 5_000, idleTimeoutMillis: 30_000 };
 
 /** The longest the shared bot's shutdown waits for elemental to stop. */
 export const ELEMENTAL_STOP_TIMEOUT_MS = 5_000;
 
-export function createElementalPool(databaseUrl: string, timeouts: Partial<typeof ELEMENTAL_POOL_TIMEOUTS> = {}): pg.Pool {
+export function createElementalPool(databaseUrl: string, timeouts: ElementalPoolTimeouts = {}): pg.Pool {
   return createRolePool(databaseUrl, "elemental", { ...ELEMENTAL_POOL_TIMEOUTS, ...timeouts });
 }
 
@@ -181,7 +184,7 @@ export async function boundedStop(stop: () => Promise<void>, ms: number): Promis
 export async function startElemental(
   client: Client,
   env: ElementalEnv,
-  options: { healthFile?: string; stopTimeoutMs?: number; poolTimeouts?: Partial<typeof ELEMENTAL_POOL_TIMEOUTS> } = {},
+  options: { healthFile?: string; stopTimeoutMs?: number; poolTimeouts?: ElementalPoolTimeouts } = {},
 ): Promise<{ stop: () => Promise<void> }> {
   const pool = createElementalPool(env.databaseUrl, options.poolTimeouts);
   let connected = false;

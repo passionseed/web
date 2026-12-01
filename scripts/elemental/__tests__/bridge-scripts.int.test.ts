@@ -22,12 +22,27 @@ const discord = (n: number) => `9000000000000000${String(n).padStart(2, "0")}`;
 
 const GUILD = "800000000000000101";
 const STAFF_ROLES = { host: "300000000000000101", helper: "300000000000000102", mentor: "300000000000000103", judge: "300000000000000104", safety: "300000000000000105" };
+const PAID = "300000000000000106";
 /** Discord roles by person in the fake server; anyone not listed is not in it (404). */
 const discordRoles = new Map<string, string[]>();
 const discordReads: string[] = [];
+/** Paid role removals the script asked for (person ids). */
+const paidRemovals: string[] = [];
 let discordDown = false;
-const fakeDiscord = (async (url: string | URL | Request) => {
+/** A status for DELETE role calls instead of doing them (403: the bot lacks Manage Roles). */
+let roleDeleteStatus: number | null = null;
+const fakeDiscord = (async (url: string | URL | Request, init?: RequestInit) => {
   const u = String(url);
+  if (init?.method === "DELETE") {
+    const d = /\/guilds\/(\d+)\/members\/(\d+)\/roles\/(\d+)$/.exec(u);
+    if (!d || d[1] !== GUILD || d[3] !== PAID) return new Response(JSON.stringify({ code: 10011 }), { status: 404 });
+    if (roleDeleteStatus) return new Response("{}", { status: roleDeleteStatus });
+    paidRemovals.push(d[2]);
+    const roles = discordRoles.get(d[2]);
+    if (!roles) return new Response(JSON.stringify({ code: 10007, message: "Unknown Member" }), { status: 404 });
+    discordRoles.set(d[2], roles.filter((r) => r !== PAID));
+    return new Response(null, { status: 204 });
+  }
   discordReads.push(u);
   if (discordDown) return new Response("{}", { status: 503 });
   const m = /\/guilds\/(\d+)\/members\/(\d+)$/.exec(u);
@@ -84,7 +99,7 @@ beforeAll(async () => {
   tmp = fs.mkdtempSync(path.join(os.tmpdir(), "elemental-bridge-"));
   // The real server's seeded settings: the import reads the staff role ids from here.
   psql(`INSERT INTO public.elemental_settings (guild_id, edition, role_ids)
-        VALUES ('${GUILD}', 'elemental-2026', '${JSON.stringify(STAFF_ROLES)}'::jsonb)
+        VALUES ('${GUILD}', 'elemental-2026', '${JSON.stringify({ ...STAFF_ROLES, paid: PAID })}'::jsonb)
         ON CONFLICT (guild_id) DO NOTHING;`);
   picked = team("Fixture Squad Picked", "fire");
   unpicked = team("Fixture Squad Unpicked");
@@ -125,21 +140,82 @@ describe("sync-members.ts", () => {
     for (const n of [1, 2, 4, 5]) expect(first.all()).not.toContain(discord(n));
   });
 
-  it("a sign-up that stops being paid loses its island seat on the next sync, and is named for staff", async () => {
+  it("a sign-up that stops being paid loses its island seat and its Discord Paid role on the next sync, once", async () => {
     const reg = signup("paid", discord(9), null);
+    discordRoles.set(discord(9), [PAID]);
     expect(await syncMembers([], deps().d)).toBe(0);
     expect(count(`SELECT count(*) FROM public.elemental_members WHERE discord_user_id = '${discord(9)}'`)).toBe(1);
     psql(`UPDATE public.hackathon_event_registrations SET status = 'cancelled' WHERE id = '${reg}'`);
+
+    // A dry run says so and touches nothing, in SQL or in Discord.
+    const dry = deps();
+    paidRemovals.length = 0;
+    expect(await syncMembers(["--dry-run"], dry.d)).toBe(0);
+    expect(dry.all()).toMatch(/Paid role: 1 Discord account\(s\) whose sign-up is no longer paid would lose it/);
+    expect(paidRemovals).toEqual([]);
+    expect(discordRoles.get(discord(9))).toEqual([PAID]);
+
     const run = deps();
     expect(await syncMembers([], run.d)).toBe(0);
     expect(run.out[0]).toMatch(/1 no longer paid and taken off the island/);
-    expect(run.err.join("\n")).toContain(`registration ${reg}: revoked (no longer paid); take the Paid role off that Discord account`);
+    expect(run.err.join("\n")).toContain(`registration ${reg}: revoked (no longer paid); its Paid role comes off below`);
+    expect(run.all()).toMatch(/Paid role: taken off 1 Discord account/);
+    expect(discordRoles.get(discord(9))).toEqual([]);
     expect(count(`SELECT count(*) FROM public.elemental_members WHERE discord_user_id = '${discord(9)}'`)).toBe(0);
+    // Recorded (Discord id as the target, the registration id in detail), so it is not done again.
+    expect(count(`SELECT count(*) FROM public.elemental_audit WHERE action = 'paid_role_removed' AND target = '${discord(9)}' AND detail ->> 'registration_id' = '${reg}'`)).toBe(1);
     expect(run.all()).not.toContain(discord(9));
-    // Nothing left to revoke.
+    // Nothing left to revoke or remove.
+    paidRemovals.length = 0;
     const again = deps();
     expect(await syncMembers([], again.d)).toBe(0);
     expect(again.out[0]).toMatch(/0 no longer paid/);
+    expect(again.all()).toMatch(/Paid role: nobody left/);
+    expect(paidRemovals).toEqual([]);
+  });
+
+  it("without a bot token it removes nothing, says so and fails; a failed removal is not recorded and the next run retries", async () => {
+    const reg = signup("paid", discord(11), null);
+    discordRoles.set(discord(11), [PAID]);
+    expect(await syncMembers([], deps().d)).toBe(0);
+    psql(`UPDATE public.hackathon_event_registrations SET status = 'cancelled' WHERE id = '${reg}'`);
+
+    const noToken = deps({ DISCORD_BOT_TOKEN: undefined, DISCORD_SHIFT_BOT_TOKEN: undefined });
+    expect(await syncMembers([], noToken.d)).toBe(1);
+    expect(noToken.err.join("\n")).toMatch(/1 account\(s\) whose sign-up is no longer paid may still hold the Paid role.*no bot token/);
+    expect(discordRoles.get(discord(11))).toEqual([PAID]);
+
+    roleDeleteStatus = 403;
+    const denied = deps();
+    expect(await syncMembers([], denied.d)).toBe(1);
+    expect(denied.err.join("\n")).toContain(`registration ${reg}: Paid role not taken off (Discord 403); the next run tries again`);
+    roleDeleteStatus = null;
+    expect(count(`SELECT count(*) FROM public.elemental_audit WHERE action = 'paid_role_removed' AND detail ->> 'registration_id' = '${reg}'`)).toBe(0);
+
+    expect(await syncMembers([], deps().d)).toBe(0);
+    expect(discordRoles.get(discord(11))).toEqual([]);
+    expect(count(`SELECT count(*) FROM public.elemental_audit WHERE action = 'paid_role_removed' AND detail ->> 'registration_id' = '${reg}'`)).toBe(1);
+  });
+
+  it("never takes Paid off an account that also holds a paid sign-up, or a staff account", async () => {
+    // One Discord account on a cancelled copy and a paid sign-up.
+    signup("cancelled", discord(12), null);
+    signup("paid", discord(12), null);
+    discordRoles.set(discord(12), [PAID]);
+    // A staff account (is_staff) linked on a sign-up that was cancelled.
+    psql(`INSERT INTO public.elemental_members (edition, discord_user_id, is_staff) VALUES ('elemental-2026', '${discord(13)}', true)`);
+    signup("cancelled", discord(13), null);
+    discordRoles.set(discord(13), [PAID]);
+    paidRemovals.length = 0;
+    const run = deps();
+    expect(await syncMembers([], run.d)).toBe(0);
+    expect(paidRemovals).not.toContain(discord(12));
+    expect(paidRemovals).not.toContain(discord(13));
+    expect(discordRoles.get(discord(12))).toEqual([PAID]);
+    expect(discordRoles.get(discord(13))).toEqual([PAID]);
+    // Leave the island as the import tests expect it.
+    psql(`DELETE FROM public.elemental_members WHERE discord_user_id IN ('${discord(12)}', '${discord(13)}');
+          DELETE FROM public.hackathon_event_registrations WHERE discord_user_id IN ('${discord(12)}', '${discord(13)}');`);
   });
 
   it("refuses the rehearsal edition", async () => {

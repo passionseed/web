@@ -155,7 +155,8 @@ describe("staff tools on a real database", () => {
         END LOOP;
         team := public.elemental_bot_team_create_staff('${DRY}', '${STAFFER}', 'Dry Run', 'fire',
           ARRAY['900000000000000011', '900000000000000012'], '{5}');
-        PERFORM public.elemental_bot_team_set_channel('${DRY}', (team ->> 'team_id')::uuid, '${chan(5)}');
+        -- Made by the bot (p_created): the creation record dryrun-cleanup checks.
+        PERFORM public.elemental_bot_team_set_channel('${DRY}', (team ->> 'team_id')::uuid, '${chan(5)}', NULL, NULL, true);
       END $$;
 
       -- A fire board with a project canvas and its Test zone.

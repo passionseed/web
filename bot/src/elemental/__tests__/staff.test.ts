@@ -23,6 +23,7 @@ import {
   SUB,
   TESTER_GATE,
   WHOIS_GATE,
+  cleanupTargets,
   feature,
   isDeletableTeamChannel,
   shouldRetry,
@@ -87,6 +88,8 @@ interface FakeTeam {
   live: boolean;
   lit: boolean;
   linked: boolean;
+  /** The bot's creation record for channelId (false: a person's channel, or one adopted by name). */
+  created?: boolean;
 }
 
 interface FakeEntry {
@@ -329,7 +332,10 @@ class FakeDb {
         const teams = [...this.teams.values()].filter((t) => t.live);
         for (const t of teams) t.live = false;
         for (const e of this.entries.values()) e.counted = false;
-        return { edition: this.settings.edition, teams: teams.map((t) => ({ team_id: t.id, slot: t.slot, channel_id: t.channelId })) };
+        return {
+          edition: this.settings.edition,
+          teams: teams.map((t) => ({ team_id: t.id, slot: t.slot, channel_id: t.channelId, created: t.created !== false && t.channelId !== null })),
+        };
       }
       default:
         throw new Error(`unexpected ${fn}`);
@@ -1118,7 +1124,7 @@ describe("/el dryrun-cleanup", () => {
     discord.teamChannel(a.channelId!, "fire");
     discord.teamChannel(b.channelId!, "water");
     db.team("air", 30, { channelId: null });
-    // A team row pointing at a shared channel must never get it deleted.
+    // A team row pointing at a shared channel must never get it deleted (skipped and counted).
     db.team("earth", 20, { channelId: MIRROR });
     db.entry(a);
     // The first channel is already gone (404): counted as deleted.
@@ -1132,7 +1138,43 @@ describe("/el dryrun-cleanup", () => {
     expect([...db.teams.values()].every((t) => !t.live)).toBe(true);
     const deleted = discord.log.filter((l) => l.method === "delete").map((l) => l.route);
     expect(deleted.sort()).toEqual([Routes.channel(a.channelId!), Routes.channel(b.channelId!)].sort());
-    expect(last(sent)).toBe(STAFF.cleanupDone({ teams: 4, deleted: 2, failed: 0 }));
+    expect(last(sent)).toBe(STAFF.cleanupDone({ teams: 4, deleted: 2, failed: 0, skipped: 1 }));
+  });
+
+  test("a channel with no creation record for its team is skipped and counted, never read or deleted", async () => {
+    const { db, rt, discord } = setup("rehearsal");
+    const made = db.team("fire", 12);
+    // In a valid rehearsal category and a text channel, but the bot did not make it for this team
+    // (a person's channel, or one adopted by name): only the creation record allows a delete.
+    const adopted = db.team("water", 3, { created: false });
+    discord.teamChannel(made.channelId!, "fire");
+    discord.teamChannel(adopted.channelId!, "water");
+    const quiet = jest.spyOn(console, "error").mockImplementation(() => undefined);
+    const { sent } = await el(rt, SUB.cleanup, { confirm: "elemental-dryrun" });
+    quiet.mockRestore();
+    expect(discord.log.filter((l) => l.method === "delete").map((l) => l.route)).toEqual([Routes.channel(made.channelId!)]);
+    expect(discord.log.some((l) => l.route === Routes.channel(adopted.channelId!))).toBe(false);
+    expect(last(sent)).toBe(STAFF.cleanupDone({ teams: 2, deleted: 1, failed: 0, skipped: 1 }));
+    expect(last(sent)).not.toContain(`<#${adopted.channelId}>`);
+  });
+
+  test("cleanupTargets: only created, not shared; the rest skipped once", () => {
+    const keep = new Set([MIRROR]);
+    const a = chan(1);
+    const b = chan(2);
+    expect(
+      cleanupTargets(
+        [
+          { team_id: "t1", slot: 1, channel_id: a, created: true },
+          { team_id: "t2", slot: 2, channel_id: b },
+          { team_id: "t3", slot: 3, channel_id: b, created: false },
+          { team_id: "t4", slot: 4, channel_id: MIRROR, created: true },
+          { team_id: "t5", slot: 5, channel_id: null, created: true },
+          { team_id: "t6", slot: 6, channel_id: "not-an-id", created: true },
+        ],
+        keep,
+      ),
+    ).toEqual({ deletable: [a], skipped: [b, MIRROR] });
   });
 
   test("a channel that cannot be deleted is named, since a second run no longer lists it", async () => {

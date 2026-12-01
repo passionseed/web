@@ -144,9 +144,12 @@ supabase db push
 Anything else listed: stop, unless it is another main migration still
 waiting for its own push. On 1 Dec those were `20261201200000` to
 `20261201200300` (#479, #480, #489, #490, "needs db push"); they push first
-under their own go, or together only if Big says so. The web works the same before and after: the
-member sync after a Discord link is best effort and only logs until these
-exist.
+under their own go, or together only if Big says so. **Push right after the
+merge:** Connect Discord now waits for the island's answer before it adds
+anyone to the server, so until these five exist a student who presses it sees
+"try again or contact staff" and is not added (pressing again after the push
+works). Once they exist and before `seed.ts` (no edition yet), it adds
+students as before.
 
 ## C. The bot's database login (right after B)
 
@@ -209,16 +212,21 @@ None of this changes anything in the SHIFT server.
 API access. It is a **dry run unless `--apply`**, it refuses the SHIFT server
 (`DISCORD_SHIFT_GUILD_ID`, and refuses to run when that is unset), it takes
 only a `--guild` listed in `ELEMENTAL_GUILD_IDS` (the same value as
-`bot.env`), it changes nothing while the bot lacks a section D permission
+`bot.env`), with each server **bound to its edition**
+(`elemental-2026:<real id>,elemental-dryrun:<rehearsal id>`). `--edition` is
+required and must match that binding, the web's real server
+(`ELEMENTAL_DISCORD_GUILD_ID`) is never set up as the rehearsal, and the event
+edition is only ever that server, so a rehearsal setup cannot reach the live
+server. It changes nothing while the bot lacks a section D permission
 (`refused: The bot's role is missing: ...`), it only creates what is missing
 and sets the overwrites below, never deletes or renames anything, and prints
 the ids `seed.json` needs. Run it from a checkout with `.env.local` (the bot
 token and `DISCORD_SHIFT_GUILD_ID`):
 
 ```bash
-export ELEMENTAL_GUILD_IDS=<real id>,<rehearsal id>
+export ELEMENTAL_GUILD_IDS=elemental-2026:<real id>,elemental-dryrun:<rehearsal id>
 pnpm exec dotenv -e .env.local -- tsx scripts/elemental/setup-guild.ts --guild <rehearsal id> --edition elemental-dryrun
-pnpm exec dotenv -e .env.local -- tsx scripts/elemental/setup-guild.ts --guild <real id> --paid-role <the web's ELEMENTAL_DISCORD_ROLE_ID>
+pnpm exec dotenv -e .env.local -- tsx scripts/elemental/setup-guild.ts --guild <real id> --edition elemental-2026 --paid-role <the web's ELEMENTAL_DISCORD_ROLE_ID>
 # after Big's go, the same with --apply; run it again: it should plan nothing
 ```
 
@@ -311,7 +319,7 @@ host, **change one line and add three**:
 
 ```
 BOT_MODULES=shift-voice,shift-quests,elemental
-ELEMENTAL_GUILD_IDS=<real server id>,<rehearsal server id>
+ELEMENTAL_GUILD_IDS=elemental-2026:<real server id>,elemental-dryrun:<rehearsal server id>
 ELEMENTAL_DATABASE_URL=postgresql://elemental_bot.<project ref>:<password>@<session pooler host>:5432/postgres
 ```
 
@@ -366,9 +374,11 @@ member right after linking. The backfill catches those who linked before the
 migration:
 
 ```bash
-pnpm exec tsx scripts/elemental/sync-members.ts --dry-run
-pnpm exec tsx scripts/elemental/sync-members.ts
+pnpm exec dotenv -e .env.local -- tsx scripts/elemental/sync-members.ts --dry-run
+pnpm exec dotenv -e .env.local -- tsx scripts/elemental/sync-members.ts
 ```
+
+(`.env.local` gives it the bot token for the Paid role step below.)
 
 - [ ] It prints `N new, M already members`, how many paid sign-ups have no
       Discord linked yet (email sign-in, or not connected: chase them to
@@ -376,12 +386,23 @@ pnpm exec tsx scripts/elemental/sync-members.ts
       (one Discord account on two sign-ups) for `/el whois` and `/el link`.
 - [ ] It also revokes: a sign-up with an island seat that is no longer paid
       (cancelled or reopened) loses the seat (`N no longer paid and taken off
-      the island`), and the bot's sweep drops it from its team channel. Its
-      registration id is printed: take the Paid role off that Discord
-      account. The admin page's status change does the same sync at once.
+      the island`), and the bot's sweep drops it from its team channel. After
+      the sync is saved it takes the **Paid role** off every Discord account
+      whose sign-up is no longer paid (never one that also holds a paid
+      sign-up, never staff) and records each one, so it is done once:
+      `Paid role: taken off N ...`. Without the bot token it removes nothing,
+      says so and exits 1; a failed removal is named and tried again on the
+      next run. The admin page's status change syncs the seat at once; the
+      Paid role comes off on the next `sync-members.ts`.
 - [ ] A relinked Discord account, or a member added after the team channel
       exists, flags the team (`reconcile_at`); the sweep sets the channel's
-      people again within 3 minutes (the old account loses access).
+      people again within 3 minutes (the old account loses access). A change
+      while the bot is making the first channel is not lost either (the
+      team's `roster_version`). What SQL cannot see (someone left the server,
+      or gained or lost a staff role or Paid) the bot's audit finds within 5
+      minutes and flags the same way. Only students who are in the server and
+      hold Paid count toward a channel's two; with fewer, it is locked to
+      staff roles (or not made yet).
 
 **Teams.** Each web team's element is the team's own pick
 (`hackathon_event_teams.element`), free to change until **Fri 4 Dec 18:00**
@@ -442,7 +463,10 @@ says "already claimed".
       sign-ups).
 - [ ] Run [the checklist](elemental-dry-run.md) with 30+ people.
 - [ ] After: `/el dryrun-cleanup confirm:elemental-dryrun` in the rehearsal
-      server. It touches no `elemental-2026` row.
+      server. It touches no `elemental-2026` row, and deletes only team
+      channels the bot itself made for that team (its creation record); any
+      other stored channel is skipped and counted (`ไม่ลบ N ห้อง`): check
+      those by hand.
 
 ## L. Event nights (Fri 4 to Thu 10 Dec, and Demo Day Sat 12 Dec)
 

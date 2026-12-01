@@ -32,6 +32,11 @@ import {
 } from "../setup-guild";
 
 const GUILD = "810000000000000001";
+const OTHER = "810000000000000002";
+/** ELEMENTAL_GUILD_IDS with GUILD as the rehearsal server, OTHER as the real one. */
+const AS_REHEARSAL = `elemental-dryrun:${GUILD},elemental-2026:${OTHER}`;
+/** ELEMENTAL_GUILD_IDS with GUILD as the real server. */
+const AS_REAL = `elemental-2026:${GUILD},elemental-dryrun:${OTHER}`;
 const SHIFT = "810000000000000099";
 const BOT = "820000000000000001";
 const BOT_ROLE = "830000000000000001";
@@ -105,7 +110,7 @@ function deps(rest: Rest, env: Record<string, string | undefined> = {}) {
   const err: string[] = [];
   const tokens: string[] = [];
   const d: SetupDeps = {
-    env: { DISCORD_SHIFT_GUILD_ID: SHIFT, DISCORD_BOT_TOKEN: TOKEN, ELEMENTAL_GUILD_IDS: `${GUILD},810000000000000002`, ...env },
+    env: { DISCORD_SHIFT_GUILD_ID: SHIFT, DISCORD_BOT_TOKEN: TOKEN, ELEMENTAL_GUILD_IDS: AS_REHEARSAL, ...env },
     out: (l) => out.push(l),
     err: (l) => err.push(l),
     rest: (t) => {
@@ -133,10 +138,10 @@ describe("setup-guild.ts", () => {
   it("refuses the SHIFT server, and refuses to run without knowing which that is", async () => {
     const s = fakeServer();
     const shift = deps(s.rest);
-    expect(await run(["--guild", SHIFT, "--apply"], shift.d)).toBe(1);
+    expect(await run(["--guild", SHIFT, "--edition", "elemental-dryrun", "--apply"], shift.d)).toBe(1);
     expect(shift.all()).toMatch(/Refused: that is the SHIFT server/);
     const unknown = deps(s.rest, { DISCORD_SHIFT_GUILD_ID: undefined });
-    expect(await run(["--guild", GUILD, "--apply"], unknown.d)).toBe(1);
+    expect(await run(["--guild", GUILD, "--edition", "elemental-dryrun", "--apply"], unknown.d)).toBe(1);
     expect(unknown.all()).toMatch(/DISCORD_SHIFT_GUILD_ID is not set/);
     expect(shift.tokens).toEqual([]);
     expect(unknown.tokens).toEqual([]);
@@ -148,8 +153,9 @@ describe("setup-guild.ts", () => {
     const cases: [Record<string, string | undefined>, RegExp][] = [
       [{ ELEMENTAL_GUILD_IDS: undefined }, /ELEMENTAL_GUILD_IDS is not set/],
       [{ ELEMENTAL_GUILD_IDS: " , " }, /ELEMENTAL_GUILD_IDS is not set/],
-      [{ ELEMENTAL_GUILD_IDS: "810000000000000002" }, /--guild is not in ELEMENTAL_GUILD_IDS/],
-      [{ ELEMENTAL_GUILD_IDS: `${GUILD},${SHIFT}` }, /ELEMENTAL_GUILD_IDS includes the SHIFT server/],
+      [{ ELEMENTAL_GUILD_IDS: `elemental-dryrun:${OTHER}` }, /--guild is not in ELEMENTAL_GUILD_IDS/],
+      [{ ELEMENTAL_GUILD_IDS: `elemental-dryrun:${GUILD},${SHIFT}` }, /ELEMENTAL_GUILD_IDS includes the SHIFT server/],
+      [{ ELEMENTAL_GUILD_IDS: `elemental-dryrun:${GUILD},elemental-2026:${SHIFT}` }, /ELEMENTAL_GUILD_IDS includes the SHIFT server/],
     ];
     for (const [env, message] of cases) {
       const r = deps(s.rest, env);
@@ -159,6 +165,45 @@ describe("setup-guild.ts", () => {
       expect(r.tokens).toEqual([]);
     }
     expect(s.writes).toEqual([]);
+  });
+
+  it("--edition is required, and --guild must be bound to that edition: a rehearsal setup never reaches the live server", async () => {
+    const s = fakeServer({ paid: true });
+    // No --edition: a usage error before anything is read.
+    const missing = deps(s.rest, { ELEMENTAL_GUILD_IDS: AS_REAL });
+    expect(await run(["--guild", GUILD, "--apply"], missing.d)).toBe(2);
+    expect(missing.all()).toMatch(/--edition is required/);
+
+    const cases: [Record<string, string | undefined>, string[], RegExp][] = [
+      // The live server (bound to elemental-2026) asked to be set up as the rehearsal.
+      [{ ELEMENTAL_GUILD_IDS: AS_REAL }, ["--edition", "elemental-dryrun"], /--guild is bound to elemental-2026 in ELEMENTAL_GUILD_IDS, not to --edition elemental-dryrun/],
+      // The rehearsal server asked to be set up as the live event.
+      [{ ELEMENTAL_GUILD_IDS: AS_REHEARSAL }, ["--edition", "elemental-2026", "--paid-role", WEB_PAID], /--guild is bound to elemental-dryrun/],
+      // Bare ids say nothing about which server is which.
+      [{ ELEMENTAL_GUILD_IDS: `${GUILD},${OTHER}` }, ["--edition", "elemental-dryrun"], /does not say which edition --guild is/],
+      // One server bound to two editions, an edition bound to two servers, an unknown edition.
+      [{ ELEMENTAL_GUILD_IDS: `elemental-dryrun:${GUILD},elemental-2026:${GUILD}` }, ["--edition", "elemental-dryrun"], /binds one server to two editions/],
+      [{ ELEMENTAL_GUILD_IDS: `elemental-dryrun:${GUILD},elemental-dryrun:${OTHER}` }, ["--edition", "elemental-dryrun"], /binds elemental-dryrun to more than one server/],
+      [{ ELEMENTAL_GUILD_IDS: `elemental-test:${GUILD}` }, ["--edition", "elemental-dryrun"], /not an edition/],
+      [{ ELEMENTAL_GUILD_IDS: `elemental-dryrun:${GUILD}:x` }, ["--edition", "elemental-dryrun"], /edition:ID/],
+      // Bound as the rehearsal by mistake, but it is the web's real server: still refused.
+      [{ ELEMENTAL_GUILD_IDS: AS_REHEARSAL, ELEMENTAL_DISCORD_GUILD_ID: GUILD }, ["--edition", "elemental-dryrun"], /the web's real Elemental server/],
+      // The event edition is only ever the web's real server.
+      [{ ELEMENTAL_GUILD_IDS: AS_REAL, ELEMENTAL_DISCORD_GUILD_ID: OTHER }, ["--edition", "elemental-2026", "--paid-role", WEB_PAID], /not the web's real Elemental server/],
+    ];
+    for (const [env, flags, message] of cases) {
+      const r = deps(s.rest, env);
+      expect(await run(["--guild", GUILD, ...flags, "--apply"], r.d)).toBe(1);
+      expect(r.all()).toMatch(message);
+      // Refused before the token is used or the server is read.
+      expect(r.tokens).toEqual([]);
+    }
+    expect(s.writes).toEqual([]);
+
+    // Bound right, the same server goes through.
+    const ok = deps(s.rest, { ELEMENTAL_GUILD_IDS: AS_REAL, ELEMENTAL_DISCORD_GUILD_ID: GUILD });
+    expect(await run(["--guild", GUILD, "--edition", "elemental-2026", "--paid-role", WEB_PAID], ok.d)).toBe(0);
+    expect(ok.all()).toMatch(/as elemental-2026/);
   });
 
   it("is a dry run by default: it reads the server, prints the plan and changes nothing", async () => {
@@ -263,27 +308,27 @@ describe("setup-guild.ts", () => {
 
   it("the real server never gets a new Paid role: it uses the web's, from --paid-role or the web's env", async () => {
     const none = fakeServer();
-    const refused = deps(none.rest);
-    expect(await run(["--guild", GUILD, "--apply"], refused.d)).toBe(1);
+    const refused = deps(none.rest, { ELEMENTAL_GUILD_IDS: AS_REAL });
+    expect(await run(["--guild", GUILD, "--edition", "elemental-2026", "--apply"], refused.d)).toBe(1);
     expect(refused.all()).toMatch(/Paid role must be the web's ELEMENTAL_DISCORD_ROLE_ID/);
     expect(none.writes).toEqual([]);
 
     const s = fakeServer({ paid: true });
-    const viaEnv = deps(s.rest, { ELEMENTAL_DISCORD_GUILD_ID: GUILD, ELEMENTAL_DISCORD_ROLE_ID: WEB_PAID });
-    expect(await run(["--guild", GUILD, "--apply"], viaEnv.d)).toBe(0);
+    const viaEnv = deps(s.rest, { ELEMENTAL_GUILD_IDS: AS_REAL, ELEMENTAL_DISCORD_GUILD_ID: GUILD, ELEMENTAL_DISCORD_ROLE_ID: WEB_PAID });
+    expect(await run(["--guild", GUILD, "--edition", "elemental-2026", "--apply"], viaEnv.d)).toBe(0);
     expect(fragment(viaEnv.out).role_ids.paid).toBe(WEB_PAID);
     expect(s.roles.filter((r) => r.name === "Paid")).toHaveLength(0);
 
     const t = fakeServer({ paid: true });
-    const viaFlag = deps(t.rest);
-    expect(await run(["--guild", GUILD, "--paid-role", WEB_PAID], viaFlag.d)).toBe(0);
+    const viaFlag = deps(t.rest, { ELEMENTAL_GUILD_IDS: AS_REAL });
+    expect(await run(["--guild", GUILD, "--edition", "elemental-2026", "--paid-role", WEB_PAID], viaFlag.d)).toBe(0);
     expect(fragment(viaFlag.out).role_ids.paid).toBe(WEB_PAID);
   });
 
   it("says what a person must fix in section D: missing bot permissions refuse, the bot's role below Paid warns", async () => {
     const s = fakeServer({ paid: true, botPerms: P.ManageRoles | P.ManageChannels, botPosition: 1 });
-    const r = deps(s.rest);
-    expect(await run(["--guild", GUILD, "--paid-role", WEB_PAID], r.d)).toBe(1);
+    const r = deps(s.rest, { ELEMENTAL_GUILD_IDS: AS_REAL });
+    expect(await run(["--guild", GUILD, "--edition", "elemental-2026", "--paid-role", WEB_PAID], r.d)).toBe(1);
     expect(r.all()).toMatch(/refused: The bot's role is missing: Manage Events, Read Message History/);
     expect(r.all()).toMatch(/Drag the bot's role above Elemental 2026/);
     expect(s.writes).toEqual([]);
@@ -340,8 +385,10 @@ describe("setup-guild.ts", () => {
   it("parses its flags", () => {
     expect(() => parseArgs([])).toThrow(/--guild is required/);
     expect(() => parseArgs(["--guild", "abc"])).toThrow(/server id/);
-    expect(() => parseArgs(["--guild", GUILD, "--role", "boss=830000000000000009"])).toThrow(/KEY=ID/);
-    const o = parseArgs(["--guild", GUILD, "--role", "host=830000000000000009", "--channel=news=860000000000000001", "--category", "fire=870000000000000001"]);
+    expect(() => parseArgs(["--guild", GUILD])).toThrow(/--edition is required/);
+    expect(() => parseArgs(["--guild", GUILD, "--edition", "elemental-live"])).toThrow(/--edition takes/);
+    expect(() => parseArgs(["--guild", GUILD, "--edition", "elemental-dryrun", "--role", "boss=830000000000000009"])).toThrow(/KEY=ID/);
+    const o = parseArgs(["--guild", GUILD, "--edition", "elemental-dryrun", "--role", "host=830000000000000009", "--channel=news=860000000000000001", "--category", "fire=870000000000000001"]);
     expect(o.roles.get("host")).toBe("830000000000000009");
     expect(o.channels.get("news")).toBe("860000000000000001");
     expect(o.categories.get("fire")).toBe("870000000000000001");

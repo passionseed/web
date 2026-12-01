@@ -169,7 +169,7 @@ env, Discord setup, smoke test, rollback) is
 | `PSEED_REMINDER_INTERVAL_MS` | projectseed | Defaults to 60000 |
 | `BOT_MODULES=...,elemental` | elemental | Beside the SHIFT modules, with their token. Any problem with the values below turns only elemental off (one log line, no value printed) |
 | `ELEMENTAL_BOT_TOKEN` | elemental | Only when elemental runs alone (a rehearsal machine). Beside other modules leave it unset; a different token there turns elemental off |
-| `ELEMENTAL_GUILD_IDS` | elemental | Comma-separated server IDs: the real hackathon server and the rehearsal server. Every other server is ignored, and a SHIFT or ProjectSeed server id here is refused. No edition variable: each server's `elemental_settings` row names its edition |
+| `ELEMENTAL_GUILD_IDS` | elemental | Comma-separated server IDs: the real hackathon server and the rehearsal server, each written `edition:ID` (`elemental-2026:<real>,elemental-dryrun:<rehearsal>`; a bare ID still works for the bot, but `scripts/elemental/setup-guild.ts` needs the edition). Every other server is ignored, and a SHIFT or ProjectSeed server id here is refused. The bot reads each server's edition from its `elemental_settings` row |
 | `ELEMENTAL_STUDENT_HANDIN` | elemental | `on` registers `/handin`. Unset: students hand in on the web |
 | `ELEMENTAL_DATABASE_URL` | elemental | The `elemental_bot` login through the session pooler: `postgresql://elemental_bot.<project ref>:<password>@<pooler host>:5432/postgres`. Any other login name refuses to start. TLS is verified against `bot/supabase-ca.pem` |
 | `ELEMENTAL_CARD_URL` | elemental | Optional. The web 9:16 card endpoint (https); without it the nightly card is the pixel card |

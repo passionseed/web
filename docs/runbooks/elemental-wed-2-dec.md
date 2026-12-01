@@ -33,7 +33,7 @@ REAL=<real Elemental server id>            # the web's ELEMENTAL_DISCORD_GUILD_I
 DRY=<rehearsal server id>
 PAID=<the web's ELEMENTAL_DISCORD_ROLE_ID> # Paid in the real server
 OPS=~/dev/passionseed/web-worktrees/elemental-ops   # a clean checkout of main
-export ELEMENTAL_GUILD_IDS="$REAL,$DRY"    # setup-guild.ts takes only these servers
+export ELEMENTAL_GUILD_IDS="elemental-2026:$REAL,elemental-dryrun:$DRY"   # setup-guild.ts takes only these, each as its edition
 ```
 
 ## 0. Pre-checks (agent, any time Wed morning, no words needed)
@@ -43,7 +43,7 @@ gh pr view 456 --json state,isDraft,mergeable,statusCheckRollup   # every check 
 ssh csii docker ps --filter name=passionseed-discord-bot          # Up ... (healthy)
 cd <a worktree of the PR branch>
 pnpm exec dotenv -e .env.local -- tsx scripts/elemental/setup-guild.ts --guild "$DRY" --edition elemental-dryrun
-pnpm exec dotenv -e .env.local -- tsx scripts/elemental/setup-guild.ts --guild "$REAL" --paid-role "$PAID"
+pnpm exec dotenv -e .env.local -- tsx scripts/elemental/setup-guild.ts --guild "$REAL" --edition elemental-2026 --paid-role "$PAID"
 ```
 
 - The two dry runs print `plan` lines and **no `refused:`**. A `refused: The
@@ -74,8 +74,8 @@ In `$OPS`, rehearsal server first:
 ```bash
 pnpm exec dotenv -e .env.local -- tsx scripts/elemental/setup-guild.ts --guild "$DRY" --edition elemental-dryrun --apply
 pnpm exec dotenv -e .env.local -- tsx scripts/elemental/setup-guild.ts --guild "$DRY" --edition elemental-dryrun   # plans nothing
-pnpm exec dotenv -e .env.local -- tsx scripts/elemental/setup-guild.ts --guild "$REAL" --paid-role "$PAID" --apply
-pnpm exec dotenv -e .env.local -- tsx scripts/elemental/setup-guild.ts --guild "$REAL" --paid-role "$PAID"         # plans nothing
+pnpm exec dotenv -e .env.local -- tsx scripts/elemental/setup-guild.ts --guild "$REAL" --edition elemental-2026 --paid-role "$PAID" --apply
+pnpm exec dotenv -e .env.local -- tsx scripts/elemental/setup-guild.ts --guild "$REAL" --edition elemental-2026 --paid-role "$PAID"         # plans nothing
 ```
 
 - Each `--apply` ends with `Done. For seed.json:` and a JSON block. Keep both
@@ -173,8 +173,8 @@ The real server's schedule printed must be `2026-12-04, ..., 2026-12-10,
 **3e. Member backfill (section I).**
 
 ```bash
-admin pnpm exec tsx scripts/elemental/sync-members.ts --dry-run
-admin pnpm exec tsx scripts/elemental/sync-members.ts     # "N new, M already members"; send Big the counts
+admin pnpm exec dotenv -e .env.local -- tsx scripts/elemental/sync-members.ts --dry-run
+admin pnpm exec dotenv -e .env.local -- tsx scripts/elemental/sync-members.ts     # "N new, M already members", "Paid role: ..."; send Big the counts
 ```
 
 ## 4. Release (agent, after "go release")
@@ -198,7 +198,7 @@ ssh csii 'cd ~/passionseed/discord-bot && cp bot.env bot.env.bak-20261202 &&
   (grep -q "^BOT_MODULES=.*elemental" bot.env || sed -i "s/^BOT_MODULES=\(.*\)$/BOT_MODULES=\1,elemental/" bot.env) &&
   grep "^BOT_MODULES=" bot.env'                       # ...,elemental
 ssh csii 'grep -q "^ELEMENTAL_GUILD_IDS=" ~/passionseed/discord-bot/bot.env' ||
-  printf 'ELEMENTAL_GUILD_IDS=%s,%s\n' "$REAL" "$DRY" | ssh csii 'cat >> ~/passionseed/discord-bot/bot.env'
+  printf 'ELEMENTAL_GUILD_IDS=elemental-2026:%s,elemental-dryrun:%s\n' "$REAL" "$DRY" | ssh csii 'cat >> ~/passionseed/discord-bot/bot.env'
 ssh csii 'grep -q "^ELEMENTAL_DATABASE_URL=" ~/passionseed/discord-bot/bot.env' ||
   ssh csii 'cat >> ~/passionseed/discord-bot/bot.env' < ~/.elemental-ops/bot-db-line
 ssh csii 'grep -c "^ELEMENTAL_" ~/passionseed/discord-bot/bot.env'   # 2

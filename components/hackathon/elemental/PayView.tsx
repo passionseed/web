@@ -5,7 +5,7 @@ import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
 import { ELEMENTAL, teamChangeDeadlineTh, teamElementLockTh, thaiDateLine } from "@/components/hackathon/poster/elemental/facts";
 import { SHIFT_PAYMENT } from "@/lib/content/shift-cohort";
 import type { ElementKey } from "@/lib/elemental/core/elements";
-import type { ElementalDiscordOutcome } from "@/lib/hackathon/elemental/discordLink";
+import { shownDiscordOutcome, type ElementalDiscordOutcome } from "@/lib/hackathon/elemental/discordLink";
 import { teamChangeOpen } from "@/lib/hackathon/elemental/team-change";
 import { teamLabel } from "@/lib/hackathon/elemental/team-name";
 import type { PublicRegistration } from "@/lib/supabase/hackathon-event-registrations";
@@ -35,7 +35,7 @@ export type PayViewProps = Props;
 type Props = {
   token: string;
   reg: Pick<PublicRegistration, "status" | "teamName" | "memberCount" | "amountBaht" | "memberNicknames" | "team" | "isTeamStarter" | "teamPosition" | "hasAccount" | "discordLinked" | "discordJoined" | "contactEmailMasked"> &
-    Partial<Pick<PublicRegistration, "buddyPass" | "buddyOf" | "onBuddyPass">>;
+    Partial<Pick<PublicRegistration, "buddyPass" | "buddyOf" | "onBuddyPass" | "discordConflict">>;
   qrSrc: string | null;
   links: { line: string | null; discord: string | null };
   /** The find-a-team OpenChat, set only on an unpaid page that still needs teammates. */
@@ -246,7 +246,8 @@ function PaidSection(props: Props) {
           <div className="space-y-2">
             <GoHome demo={demo} />
             {/* "joined" and "not_member" went straight to the home; any other answer from Discord shows here. */}
-            <DiscordOutcomeNote links={props.links} discordOutcome={props.discordOutcome} />
+            {/* A stored island conflict shows on every visit, whatever the URL says. */}
+            <DiscordOutcomeNote links={props.links} discordOutcome={shownDiscordOutcome(reg, props.discordOutcome)} />
           </div>
         ) : (
           <AccountStep {...props} />
