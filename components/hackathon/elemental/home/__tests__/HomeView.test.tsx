@@ -58,3 +58,24 @@ describe("HomeView and a stored island conflict", () => {
     expect(screen.queryByText(DISCORD_OUTCOME_COPY.conflict!)).toBeNull();
   });
 });
+
+describe("HomeView: the team name as the waiting room shows it", () => {
+  it("shows the preview with the lobby's tile and the style buttons", () => {
+    renderHome({ phase: "before" });
+    const section = screen.getByRole("heading", { name: "ชื่อทีมในห้องรอ" }).closest("section")!;
+    expect(within(section).getByRole("list", { name: "ตัวอย่างในห้องรอ" })).toHaveTextContent("ไฟป่าลุกโชน");
+    expect(within(section).getAllByRole("radio").length).toBeGreaterThan(1);
+  });
+
+  it("an unnamed team's header uses the same placeholder as the room, never a nickname", () => {
+    renderHome({ phase: "before", step: "name" });
+    const header = screen.getByRole("banner");
+    expect(header).toHaveTextContent(/ทีมปริศนา [2-9A-Z]{4}/);
+    expect(header).not.toHaveTextContent("มิว");
+  });
+
+  it("has no preview before the board launches", () => {
+    renderHome({ phase: "before", look: "off" });
+    expect(screen.queryByRole("heading", { name: "ชื่อทีมในห้องรอ" })).toBeNull();
+  });
+});

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { trirong } from "@/components/hackathon/elemental/fonts";
+import { teamStyleFonts } from "@/components/hackathon/elemental/team-style/fonts";
 import { HomeNotFound, HomeSignedOut } from "@/components/hackathon/elemental/home/HomeGate";
 import { HomeView } from "@/components/hackathon/elemental/home/HomeView";
 import { parseElementalDiscordOutcome } from "@/lib/hackathon/elemental/discordLink";
@@ -17,7 +18,7 @@ export default async function HomeDemoPage({ searchParams }: { searchParams: Pro
   const raw = await searchParams;
   const q: DemoQuery = Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v]));
   return (
-    <div className={trirong.variable}>
+    <div className={`${trirong.variable} ${teamStyleFonts}`}>
       {q.state === "signedout" ? (
         <HomeSignedOut demo />
       ) : q.state === "notfound" ? (

@@ -3,29 +3,45 @@ import { formatBangkokDateTime } from "@/lib/admin/queue-tools/format";
 import { STORY_PROOF_MIN_VIEWS } from "@/lib/hackathon/elemental/story-proof";
 import type { AdminStoryProof } from "@/lib/supabase/hackathon-story-proofs";
 
-import { StoryProofRevoke } from "./StoryProofRevoke";
+import { StoryProofActions } from "./StoryProofActions";
+
+const ORDER: Record<AdminStoryProof["status"], number> = { pending: 0, unlocked: 1, revoked: 2 };
+
+/** Waiting first (oldest first, so nobody waits longest), then approved and revoked, newest first. */
+export function sortProofsForReview(proofs: readonly AdminStoryProof[]): AdminStoryProof[] {
+  return [...proofs].sort((a, b) => {
+    if (a.status !== b.status) return ORDER[a.status] - ORDER[b.status];
+    const at = (p: AdminStoryProof) => new Date(p.uploadedAt).getTime();
+    return a.status === "pending" ? at(a) - at(b) : at(b) - at(a);
+  });
+}
 
 /**
- * Instagram Story proofs: each live one already unlocked every team-name
- * style for its team, with no check first (it's only cosmetic). Staff
- * spot-check that the screenshot is the poster with STORY_PROOF_MIN_VIEWS+
- * views and revoke the ones that aren't; revoking deletes the screenshot
- * straight away. Thumbnails are signed URLs that stop working after a few
- * minutes: refresh to see them again. Every remaining proof is deleted after
- * Demo Day (scripts/delete-story-proofs.mjs).
+ * Instagram Story proofs, checked by staff (Big, 2026-12-01: never trusted on
+ * upload). Approve one that shows the poster with STORY_PROOF_MIN_VIEWS+
+ * views: every team-name style unlocks for the team. Reject one that doesn't
+ * (or that shows other students' names); rejecting or revoking deletes the
+ * screenshot straight away. Thumbnails are signed URLs that stop working
+ * after a few minutes: refresh to see them again. Every remaining proof is
+ * deleted after Demo Day (scripts/delete-story-proofs.mjs).
  */
 export function StoryProofsPanel({ proofs, names }: { proofs: AdminStoryProof[]; names: Map<string, string> }) {
   if (proofs.length === 0) return null;
-  const live = proofs.filter((p) => !p.revokedAt).length;
+  const count = (s: AdminStoryProof["status"]) => proofs.filter((p) => p.status === s).length;
+  const reviewable = proofs.every((p) => p.reviewable);
   return (
     <section className="space-y-2">
       <h2 className="text-base font-semibold">Story proofs</h2>
       <p className="text-xs text-muted-foreground">
-        {live} live, {proofs.length - live} revoked. A live proof unlocks every style for the team right away: check it shows the poster with{" "}
-        {STORY_PROOF_MIN_VIEWS}+ views, and revoke it if not (or if it shows other students&apos; names). Revoking deletes the screenshot.
+        {count("pending")} waiting for a check, {count("unlocked")} approved, {count("revoked")} rejected or revoked. Approve a screenshot that shows
+        the poster with {STORY_PROOF_MIN_VIEWS}+ views: every name style unlocks for the team. Reject anything else, or one that shows other
+        students&apos; names. Rejecting deletes the screenshot.
       </p>
+      {!reviewable && (
+        <p className="text-xs text-destructive">Approving needs migration 20261201232000 applied. Until then nothing unlocks.</p>
+      )}
       <ul className="space-y-2">
-        {proofs.map((p) => (
+        {sortProofsForReview(proofs).map((p) => (
           <li key={p.id} className="flex flex-wrap items-start gap-3 rounded-lg border p-3 text-sm">
             {p.imageUrl ? (
               <a href={p.imageUrl} target="_blank" rel="noopener noreferrer" title="Open the full screenshot">
@@ -43,13 +59,17 @@ export function StoryProofsPanel({ proofs, names }: { proofs: AdminStoryProof[];
                 <span className="text-muted-foreground">code {p.code.toUpperCase()}</span>
               </p>
               <p className="text-muted-foreground">uploaded {formatBangkokDateTime(p.uploadedAt, { year: false })}</p>
-              {p.revokedAt ? (
-                <Badge variant="outline">revoked {formatBangkokDateTime(p.revokedAt, { year: false })}</Badge>
+              {p.status === "revoked" ? (
+                <Badge variant="outline">{p.revokedAt ? `revoked ${formatBangkokDateTime(p.revokedAt, { year: false })}` : "revoked"}</Badge>
+              ) : p.status === "unlocked" ? (
+                <Badge variant="secondary">
+                  approved{p.approvedAt ? ` ${formatBangkokDateTime(p.approvedAt, { year: false })}` : ""}: all styles unlocked
+                </Badge>
               ) : (
-                <Badge variant="secondary">live: all styles unlocked</Badge>
+                <Badge>waiting for a check</Badge>
               )}
             </div>
-            {!p.revokedAt && <StoryProofRevoke id={p.id} />}
+            {p.status !== "revoked" && <StoryProofActions id={p.id} uploadedAt={p.uploadedAt} status={p.status} reviewable={p.reviewable} />}
           </li>
         ))}
       </ul>
