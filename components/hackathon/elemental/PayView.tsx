@@ -88,7 +88,7 @@ function LineButton({ label, style }: { label: string; style: typeof filled | ty
   );
 }
 
-function whoAndPeople(reg: Props["reg"]): { who: string; people: string } {
+export function whoAndPeople(reg: Props["reg"]): { who: string; people: string } {
   const who = reg.team ? reg.memberNicknames.join(", ") : (reg.teamName ?? reg.memberNicknames.join(", "));
   if (reg.team) return { who, people: teamLabel(reg.team.name) };
   if (reg.buddyOf) return { who, people: `บัตรเพื่อนจาก ${reg.buddyOf.name}` };

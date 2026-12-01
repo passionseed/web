@@ -91,6 +91,13 @@ export default async function ElementalPayPage({
   if (reg.status === "paid" && reg.hasAccount && !reg.discordConflict && (discordOutcome === "joined" || discordOutcome === "not_member")) {
     redirect(`/hackathon/elemental/home?discord=${discordOutcome}`);
   }
+  // Paid with an account (Angpao, 2026-12-01): the seat now sits on the home, so this page has nothing left to
+  // add. Straight there on a plain visit. Not for a Discord answer that went wrong (?discord=error and the
+  // like: this page says what happened and offers the invite), a friend's team link (?join=, which this page
+  // handles), the parent view, or a stored island conflict (this page sends the student to staff).
+  if (reg.status === "paid" && reg.hasAccount && !reg.discordConflict && !discordOutcome && !joinOffer && !isParentView(forWhom)) {
+    redirect("/hackathon/elemental/home");
+  }
 
   return (
     <div className={trirong.variable}>

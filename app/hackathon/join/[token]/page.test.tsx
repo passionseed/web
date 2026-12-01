@@ -105,7 +105,22 @@ describe("the pay page's Discord invite (security review of #451)", () => {
   });
 
   it("doesn't ask who is looking when there's no outcome to show", async () => {
-    expect(await inviteShown()).toBeNull();
+    // With an account and no outcome the page goes to the home (below); without one, the invite shows, no lookup.
+    mockReg = { ...mockReg, hasAccount: false };
+    expect(await inviteShown()).toBe(INVITE);
     expect(mockOwnedLookup).not.toHaveBeenCalled();
+  });
+});
+
+describe("paid with an account (Angpao, 2026-12-01)", () => {
+  it("goes straight to the hackathon home on a plain visit, without asking who is looking", async () => {
+    await expect(inviteShown()).rejects.toThrow("redirect /hackathon/elemental/home");
+    expect(mockOwnedLookup).not.toHaveBeenCalled();
+  });
+
+  it("stays on the pay page when a Discord answer went wrong, or with no account yet", async () => {
+    expect(await inviteShown("error")).toBeNull();
+    mockReg = { ...mockReg, hasAccount: false };
+    expect(await inviteShown()).toBe(INVITE);
   });
 });
