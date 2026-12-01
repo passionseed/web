@@ -58,7 +58,7 @@ jobs:
         run: pnpm lint --cache --cache-strategy content --cache-location .eslintcache
 
       - name: Save ESLint cache
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' || github.head_ref == 'chore/ci-fast' # TEMP: measure warm caches
         uses: actions/cache/save@v4
         with:
           path: .eslintcache
@@ -103,7 +103,7 @@ jobs:
           NEXT_PUBLIC_SITE_URL: http://localhost:3000
 
       - name: Save Next.js build cache
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' || github.head_ref == 'chore/ci-fast' # TEMP: measure warm caches
         uses: actions/cache/save@v4
         with:
           path: .next/cache
@@ -143,7 +143,7 @@ jobs:
         run: pnpm test --coverage=false --shard=${{ matrix.shard }}/${{ strategy.job-total }} --cacheDirectory=.jest-cache
 
       - name: Save Jest cache
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' || github.head_ref == 'chore/ci-fast' # TEMP: measure warm caches
         uses: actions/cache/save@v4
         with:
           path: .jest-cache
