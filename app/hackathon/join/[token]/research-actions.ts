@@ -1,11 +1,13 @@
 "use server";
 
+import type { User } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
 
 import { SHIFT_PAYMENT } from "@/lib/content/shift-cohort";
 import { configuredParentEmailTransport } from "@/lib/trials/parent-email";
 import { sha256Hex } from "@/lib/seedstack/tokens";
 import {
+  actsAsSelf,
   handInOpen,
   handInSchema,
   needsParent,
@@ -29,6 +31,7 @@ import {
   teamReadiness,
   type OwnedRegistration,
 } from "@/lib/supabase/hackathon-research";
+import { emailDomain, parentEmailIsStudents } from "@/lib/hackathon/elemental/parent-email-guard";
 import { ownsRegistration } from "@/lib/hackathon/elemental/research-owner";
 import { createClient } from "@/utils/supabase/server";
 
@@ -36,6 +39,10 @@ export type ActionResult = { ok: true } | { ok: false; error: string };
 
 const SYSTEM_ERROR = `ระบบขัดข้อง ลองใหม่อีกครั้ง หรือทักไลน์ ${SHIFT_PAYMENT.lineId}`;
 const NOT_YOURS = "หน้านี้เป็นของบัญชีอื่น เข้าด้วยบัญชีที่ใช้เข้างานก่อนนะ";
+// Reviewed by Gemini and Codex. Neutral on purpose: it doesn't say whose address it is.
+const PARENT_EMAIL_REFUSED = `ใช้อีเมลนี้เป็นอีเมลผู้ปกครองไม่ได้ ใส่อีเมลอื่นของผู้ปกครอง หรือทักไลน์ ${SHIFT_PAYMENT.lineId}`;
+// A group sign-up's account can't answer for a member (research.ts, soloSignUp).
+const NOT_SELF = "สมัครเป็นกลุ่ม ไม่ต้องตอบคำถามชุดนี้";
 
 /**
  * The pay token in the URL is shared freely (a parent may pay from it), so
@@ -44,7 +51,7 @@ const NOT_YOURS = "หน้านี้เป็นของบัญชีอ�
  */
 async function ownedPaidRegistration(
   token: unknown,
-): Promise<{ reg: OwnedRegistration; userId: string } | { error: string }> {
+): Promise<{ reg: OwnedRegistration; userId: string; user: User } | { error: string }> {
   if (typeof token !== "string") return { error: NOT_YOURS };
   const supabase = await createClient();
   const {
@@ -54,7 +61,7 @@ async function ownedPaidRegistration(
   const reg = await getRegistrationForResearch(token);
   if (!reg || reg.status !== "paid") return { error: "หน้านี้ยังไม่ได้ยืนยันที่นั่ง" };
   if (!reg.userId || !ownsRegistration(reg, user)) return { error: NOT_YOURS };
-  return { reg, userId: user.id };
+  return { reg, userId: user.id, user };
 }
 
 function memberOf(reg: OwnedRegistration, memberId: unknown) {
@@ -76,6 +83,10 @@ export async function sendParentLink(input: { token: string; memberId: string; p
     const parsed = parentEmailSchema.safeParse(input.parentEmail);
     if (!parsed.success) return { ok: false, error: "อีเมลผู้ปกครองไม่ถูกต้อง" };
     const email = parsed.data;
+    if (parentEmailIsStudents(email, owned.user, owned.reg)) {
+      console.info(`[elemental-parent] refused a student's own address as the parent's (domain ${emailDomain(email)})`);
+      return { ok: false, error: PARENT_EMAIL_REFUSED };
+    }
     if (parentEmailCapReached(await parentEmailsSentToday(email))) {
       return { ok: false, error: `วันนี้ส่งไปที่อีเมลนี้ครบ 3 ครั้งแล้ว ลองใหม่พรุ่งนี้ หรือทักไลน์ ${SHIFT_PAYMENT.lineId}` };
     }
@@ -93,6 +104,7 @@ export async function sendParentLink(input: { token: string; memberId: string; p
       return { ok: false, error: `ส่งอีเมลไม่สำเร็จ ลองใหม่ หรือทักไลน์ ${SHIFT_PAYMENT.lineId}` };
     }
     await markParentEmailSent(member.id);
+    console.info(`[elemental-parent] link sent (domain ${emailDomain(email)})`);
     revalidatePath(`/hackathon/join/${input.token}`);
     return { ok: true };
   } catch (error) {
@@ -114,6 +126,7 @@ export async function submitQuestionnaire(input: {
     if ("error" in owned) return { ok: false, error: owned.error };
     const member = memberOf(owned.reg, input.memberId);
     if (!member) return { ok: false, error: SYSTEM_ERROR };
+    if (!actsAsSelf(owned.reg, member.id)) return { ok: false, error: NOT_SELF };
     if (input.phase !== "start" && input.phase !== "end") return { ok: false, error: SYSTEM_ERROR };
     if (input.phase === "start" && typeof input.researchOptIn !== "boolean") {
       return { ok: false, error: "เลือกเรื่องงานวิจัยก่อนส่ง เลือก \"ไม่ให้ใช้\" ก็ส่งได้" };
@@ -157,6 +170,7 @@ export async function setStudentResearchChoice(input: {
     if (!member || !member.start_answered_at || typeof input.researchOptIn !== "boolean") {
       return { ok: false, error: SYSTEM_ERROR };
     }
+    if (!actsAsSelf(owned.reg, member.id)) return { ok: false, error: NOT_SELF };
     await setStudentResearchOptIn(member.id, input.researchOptIn);
     revalidatePath(`/hackathon/join/${input.token}`);
     return { ok: true };

@@ -1,40 +1,25 @@
-import { CODE_WINDOW_MS, checkAccountCode, makeAccountCode, maskContactEmail, normalizeCode } from "../account-code";
+import { codeDigest, codeSubject, maskContactEmail, newAccountCode, normalizeCode } from "../account-code";
 
 const SECRET = "test-secret";
 const TOKEN = "a".repeat(32);
-const OTHER = "b".repeat(32);
 const EMAIL = "mew@example.com";
-const NOW = Date.UTC(2026, 10, 30, 12, 0, 0);
-
-const code = (at = NOW, token = TOKEN, email = EMAIL) => makeAccountCode(token, email, at, SECRET);
 
 describe("account code", () => {
-  it("is six digits and the same for the same token, email and window", () => {
-    expect(code()).toMatch(/^\d{6}$/);
-    expect(code(NOW + 1000)).toBe(code());
-    expect(makeAccountCode(TOKEN, " MEW@Example.com ", NOW, SECRET)).toBe(code());
+  it("is six random digits", () => {
+    const codes = new Set(Array.from({ length: 50 }, () => newAccountCode()));
+    for (const c of codes) expect(c).toMatch(/^\d{6}$/);
+    expect(codes.size).toBeGreaterThan(40);
   });
 
-  it("works in its window and the next, then is expired, then wrong", () => {
-    const c = code();
-    expect(checkAccountCode(TOKEN, EMAIL, c, NOW, SECRET)).toBe("ok");
-    expect(checkAccountCode(TOKEN, EMAIL, c, NOW + CODE_WINDOW_MS, SECRET)).toBe("ok");
-    expect(checkAccountCode(TOKEN, EMAIL, c, NOW + 2 * CODE_WINDOW_MS, SECRET)).toBe("expired");
-    expect(checkAccountCode(TOKEN, EMAIL, c, NOW + 30 * CODE_WINDOW_MS, SECRET)).toBe("wrong");
-  });
-
-  it("refuses a code made for another sign-up, another email, or another key", () => {
-    expect(checkAccountCode(TOKEN, EMAIL, code(NOW, OTHER), NOW, SECRET)).toBe("wrong");
-    expect(checkAccountCode(TOKEN, EMAIL, code(NOW, TOKEN, "tan@example.com"), NOW, SECRET)).toBe("wrong");
-    expect(checkAccountCode(TOKEN, EMAIL, makeAccountCode(TOKEN, EMAIL, NOW, "other-key"), NOW, SECRET)).toBe("wrong");
-  });
-
-  it("says wrong for a near miss and never passes without a key", () => {
-    const c = code();
-    const miss = `${c.slice(0, 5)}${(Number(c[5]) + 1) % 10}`;
-    expect(checkAccountCode(TOKEN, EMAIL, miss, NOW, SECRET)).toBe("wrong");
-    expect(checkAccountCode(TOKEN, EMAIL, c, NOW, null)).toBe("wrong");
-    expect(() => makeAccountCode(TOKEN, EMAIL, NOW, null)).toThrow();
+  it("is stored as keyed hashes bound to the scope and the email, never as itself", () => {
+    const subject = codeSubject(TOKEN, EMAIL, SECRET);
+    expect(codeSubject(TOKEN, " MEW@Example.com ", SECRET)).toBe(subject);
+    expect(codeSubject("b".repeat(32), EMAIL, SECRET)).not.toBe(subject);
+    expect(codeSubject(TOKEN, "tan@example.com", SECRET)).not.toBe(subject);
+    expect(codeSubject(TOKEN, EMAIL, "other-key")).not.toBe(subject);
+    expect(subject).not.toContain(TOKEN);
+    expect(codeDigest(subject, "123456", SECRET)).not.toBe(codeDigest(subject, "123457", SECRET));
+    expect(codeDigest(subject, "123456", SECRET)).not.toContain("123456");
   });
 
   it("takes pasted codes with spaces or a dash, nothing else", () => {

@@ -37,3 +37,30 @@ export function buildElementalParentEmail(input: { nickname: string; url: string
     `,
   };
 }
+
+export type ParentNoticeKind = "answered" | "withdrew";
+
+/**
+ * The short notice to the sign-up's contact email when a parent answers or
+ * withdraws on the link (security review of #451): if a student signed as
+ * their own parent, whoever made the sign-up hears about it. It says only
+ * that the parent answered, never what.
+ */
+export function buildElementalParentNotice(input: { nickname: string; kind: ParentNoticeKind }): {
+  subject: string;
+  html: string;
+} {
+  const who = escapeHtml(input.nickname);
+  const did = input.kind === "answered" ? "ตอบแบบฟอร์มความยินยอม" : "ถอนความยินยอม";
+  const doer = input.kind === "answered" ? "เป็นคนตอบ" : "เป็นคนถอน";
+  return {
+    subject: `ผู้ปกครองของ ${input.nickname} ${did}แล้ว: ${ELEMENTAL.edition} Hackathon`,
+    html: `
+      <div style="font-family:Arial,sans-serif;line-height:1.6;color:#1f1a17">
+        <p>สวัสดีค่ะ</p>
+        <p>ผู้ปกครองของ ${who} ${did}สำหรับ ${ELEMENTAL.series} ${ELEMENTAL.edition} Hackathon แล้วค่ะ</p>
+        <p>ถ้าผู้ปกครองของ ${who} ไม่ได้${doer} ทักไลน์ทีมงาน ${escapeHtml(SHIFT_PAYMENT.lineId)} ได้เลยค่ะ</p>
+      </div>
+    `,
+  };
+}

@@ -22,6 +22,8 @@ function reg(id: string, members: BeforeStartAdminMember[], extra: Partial<Befor
     teamName: "ทีมดินดี",
     paidAt: "2026-11-30T01:00:00Z",
     linkedAt: "2026-11-30T02:00:00Z",
+    // Each test row stands for one-person sign-ups unless it says otherwise.
+    solo: true,
     members,
     ...extra,
   };
@@ -133,5 +135,29 @@ describe("summarizeBeforeStart", () => {
     const { rows, counts } = summarizeBeforeStart([reg("r1", [ready])], 1);
     expect(rows).toEqual([]);
     expect(counts.teamsLocked).toBe(0);
+  });
+});
+
+describe("a group sign-up (security review of #451)", () => {
+  it("owes no questionnaire: only the parent step holds it up", () => {
+    const { counts, rows } = summarizeBeforeStart(
+      [
+        reg("g1", [
+          { ...ready, id: "g-a", name: "มิว", answered: false },
+          { ...ready, id: "g-b", name: "ต้น", answered: false, parent: "waiting" },
+        ], { solo: false }),
+      ],
+      0,
+    );
+    expect(counts.needQuestionnaire).toBe(0);
+    expect(counts.ready).toBe(1);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ memberId: "g-b", steps: ["parent_waiting"], canMarkOffline: true });
+  });
+
+  it("still asks a one-person sign-up for the questionnaire", () => {
+    const { counts, rows } = summarizeBeforeStart([reg("s1", [{ ...ready, answered: false }])], 0);
+    expect(counts.needQuestionnaire).toBe(1);
+    expect(rows[0].steps).toEqual(["questionnaire"]);
   });
 });

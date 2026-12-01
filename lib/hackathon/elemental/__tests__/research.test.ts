@@ -1,5 +1,7 @@
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 import {
+  actsAsSelf,
+  beforeStartMemberDone,
   HAND_IN_DEADLINE,
   HAND_IN_TH,
   handInOpen,
@@ -13,6 +15,7 @@ import {
   parentLinkLive,
   parentState,
   researchCounts,
+  soloSignUp,
   teamKey,
   type MemberResearchRow,
 } from "@/lib/hackathon/elemental/research";
@@ -51,22 +54,22 @@ describe("parent sign-off staff recorded from LINE or paper", () => {
   it("unlocks the hand-in like the parent's own yes", () => {
     expect(parentState(offline)).toBe("agreed_offline");
     expect(parentDone(offline)).toBe(true);
-    expect(memberReady(offline)).toBe(true);
-    expect(memberReady({ ...offline, start_answered_at: null })).toBe(false);
+    expect(memberReady(offline, true)).toBe(true);
+    expect(memberReady({ ...offline, start_answered_at: null }, true)).toBe(false);
   });
 
   it("is never a research yes, whatever the opt-in columns say", () => {
-    expect(researchCounts({ ...offline, student_research_opt_in: true, parent_research_opt_in: true })).toBe(false);
+    expect(researchCounts({ ...offline, student_research_opt_in: true, parent_research_opt_in: true }, true)).toBe(false);
   });
 
   it("gives way to the parent's own answer on the link", () => {
     expect(parentState({ ...offline, parent_declined_at: at })).toBe("declined");
-    expect(memberReady({ ...offline, parent_declined_at: at })).toBe(false);
+    expect(memberReady({ ...offline, parent_declined_at: at }, true)).toBe(false);
     expect(parentState({ ...offline, parent_consented_at: at, parent_withdrawn_at: at })).toBe("withdrawn");
     // The parent signed online after all: now their research choice counts.
     const signed = { ...offline, parent_consented_at: at, student_research_opt_in: true, parent_research_opt_in: true };
     expect(parentState(signed)).toBe("agreed");
-    expect(researchCounts(signed)).toBe(true);
+    expect(researchCounts(signed, true)).toBe(true);
   });
 
   it("means nothing at 20 or older", () => {
@@ -94,30 +97,65 @@ describe("parent sign-off staff recorded from LINE or paper", () => {
 
 describe("memberReady", () => {
   it("needs both the questionnaire and, under 20, the parent's yes", () => {
-    expect(memberReady({ ...base, start_answered_at: at })).toBe(false);
-    expect(memberReady({ ...base, parent_consented_at: at })).toBe(false);
-    expect(memberReady({ ...base, parent_consented_at: at, start_answered_at: at })).toBe(true);
-    expect(memberReady({ ...base, age: 21, start_answered_at: at })).toBe(true);
+    expect(memberReady({ ...base, start_answered_at: at }, true)).toBe(false);
+    expect(memberReady({ ...base, parent_consented_at: at }, true)).toBe(false);
+    expect(memberReady({ ...base, parent_consented_at: at, start_answered_at: at }, true)).toBe(true);
+    expect(memberReady({ ...base, age: 21, start_answered_at: at }, true)).toBe(true);
   });
   it("is not ready once the parent withdraws", () => {
-    expect(memberReady({ ...base, parent_consented_at: at, parent_withdrawn_at: at, start_answered_at: at })).toBe(false);
+    expect(memberReady({ ...base, parent_consented_at: at, parent_withdrawn_at: at, start_answered_at: at }, true)).toBe(false);
+  });
+});
+
+describe("a group sign-up (security review of #451)", () => {
+  const solo = { memberCount: 1, members: [{ id: "m1" }] };
+  const group = { memberCount: 3, members: [{ id: "m1" }, { id: "m2" }, { id: "m3" }] };
+
+  it("only a one-person sign-up's account answers, and only for that person", () => {
+    expect(soloSignUp(solo)).toBe(true);
+    expect(soloSignUp(group)).toBe(false);
+    // member_count and the rows must agree: a short read is not one person.
+    expect(soloSignUp({ memberCount: 2, members: [{ id: "m1" }] })).toBe(false);
+    expect(actsAsSelf(solo, "m1")).toBe(true);
+    expect(actsAsSelf(solo, "m2")).toBe(false);
+    for (const id of ["m1", "m2", "m3"]) expect(actsAsSelf(group, id)).toBe(false);
+  });
+
+  it("never counts for research, whatever the columns say", () => {
+    const yes = { ...base, parent_consented_at: at, student_research_opt_in: true, parent_research_opt_in: true };
+    expect(researchCounts(yes, true)).toBe(true);
+    expect(researchCounts(yes, false)).toBe(false);
+  });
+
+  it("isn't held up by a questionnaire nobody on it can answer: the parent is the only step", () => {
+    expect(memberReady({ ...base, parent_consented_at: at }, false)).toBe(true);
+    expect(memberReady({ ...base, parent_offline_consent_at: at }, false)).toBe(true);
+    expect(memberReady({ ...base, parent_email: "p@x.com" }, false)).toBe(false);
+    expect(memberReady({ ...base, age: 21 }, false)).toBe(true);
+  });
+
+  it("is done on the card when the parent is", () => {
+    expect(beforeStartMemberDone({ answered: false, needsAnswers: false, parent: "agreed" })).toBe(true);
+    expect(beforeStartMemberDone({ answered: false, needsAnswers: false, parent: "waiting" })).toBe(false);
+    expect(beforeStartMemberDone({ answered: false, needsAnswers: true, parent: "agreed" })).toBe(false);
+    expect(beforeStartMemberDone({ answered: true, needsAnswers: true, parent: "not_needed" })).toBe(true);
   });
 });
 
 describe("researchCounts", () => {
   const agreed = { ...base, parent_consented_at: at, start_answered_at: at };
   it("needs the student's yes and, under 20, the parent's yes", () => {
-    expect(researchCounts({ ...agreed, student_research_opt_in: true, parent_research_opt_in: true })).toBe(true);
-    expect(researchCounts({ ...agreed, student_research_opt_in: true, parent_research_opt_in: false })).toBe(false);
-    expect(researchCounts({ ...agreed, student_research_opt_in: false, parent_research_opt_in: true })).toBe(false);
-    expect(researchCounts({ ...base, student_research_opt_in: true, parent_research_opt_in: true })).toBe(false);
+    expect(researchCounts({ ...agreed, student_research_opt_in: true, parent_research_opt_in: true }, true)).toBe(true);
+    expect(researchCounts({ ...agreed, student_research_opt_in: true, parent_research_opt_in: false }, true)).toBe(false);
+    expect(researchCounts({ ...agreed, student_research_opt_in: false, parent_research_opt_in: true }, true)).toBe(false);
+    expect(researchCounts({ ...base, student_research_opt_in: true, parent_research_opt_in: true }, true)).toBe(false);
   });
   it("needs only the student at 20 or older", () => {
-    expect(researchCounts({ ...base, age: 22, student_research_opt_in: true })).toBe(true);
+    expect(researchCounts({ ...base, age: 22, student_research_opt_in: true }, true)).toBe(true);
   });
   it("stops counting when the parent withdraws", () => {
     expect(
-      researchCounts({ ...agreed, parent_withdrawn_at: at, student_research_opt_in: true, parent_research_opt_in: true }),
+      researchCounts({ ...agreed, parent_withdrawn_at: at, student_research_opt_in: true, parent_research_opt_in: true }, true),
     ).toBe(false);
   });
 });

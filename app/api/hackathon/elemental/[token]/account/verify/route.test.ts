@@ -19,7 +19,11 @@ jest.mock("@/utils/supabase/server", () => ({
   createClient: async () => ({ auth: { verifyOtp: (...a: unknown[]) => verifyOtp(...a) } }),
 }));
 
-import { CODE_WINDOW_MS, makeAccountCode } from "@/lib/hackathon/elemental/account-code";
+jest.mock("@/lib/hackathon/elemental/account-code-store");
+const codeStore = jest.requireMock<typeof import("@/lib/hackathon/elemental/__mocks__/account-code-store")>(
+  "@/lib/hackathon/elemental/account-code-store",
+);
+import { CODE_TTL_MS } from "@/lib/hackathon/elemental/account-code";
 
 import { POST } from "./route";
 
@@ -38,10 +42,11 @@ async function verify(code: unknown, { token = TOKEN, origin = "http://localhost
   return { status: res.status, json: await res.json() };
 }
 
-const good = () => makeAccountCode(TOKEN, EMAIL);
+const good = () => codeStore.issueAccountCode(TOKEN, EMAIL);
 
 beforeEach(() => {
   jest.clearAllMocks();
+  codeStore.resetChallenges();
   process.env.ELEMENTAL_ACCOUNT_CODE_SECRET = "test-secret";
   loadAccountRow.mockResolvedValue(paid);
   checkRateLimit.mockResolvedValue({ allowed: true });
@@ -52,19 +57,34 @@ beforeEach(() => {
 
 describe("POST /api/hackathon/elemental/[token]/account/verify", () => {
   it("signs in and links the sign-up on the right code", async () => {
-    expect(await verify(good())).toEqual({ status: 200, json: { linked: true } });
+    expect(await verify(await good())).toEqual({ status: 200, json: { linked: true } });
     expect(accountLoginFor).toHaveBeenCalledWith(EMAIL);
     expect(verifyOtp).toHaveBeenCalledWith({ token_hash: "hash-1", type: "magiclink" });
     expect(linkRegistrationToUser).toHaveBeenCalledWith(paid, "user-1");
   });
 
+  it("works once: the same code again is expired, and makes no second session", async () => {
+    const c = await good();
+    expect((await verify(c)).status).toBe(200);
+    expect(await verify(c)).toEqual({ status: 400, json: { error: "expired" } });
+    expect(accountLoginFor).toHaveBeenCalledTimes(1);
+    expect(verifyOtp).toHaveBeenCalledTimes(1);
+  });
+
+  it("lets only one of two racing tries with the same code through", async () => {
+    const c = await good();
+    const results = await Promise.all([verify(c), verify(c)]);
+    expect(results.map((r) => r.status).sort()).toEqual([200, 400]);
+    expect(verifyOtp).toHaveBeenCalledTimes(1);
+  });
+
   it("takes a pasted code with a space", async () => {
-    const c = good();
+    const c = await good();
     expect((await verify(`${c.slice(0, 3)} ${c.slice(3)}`)).status).toBe(200);
   });
 
   it("refuses a wrong code without touching any account", async () => {
-    const c = good();
+    const c = await good();
     const wrong = `${c.slice(0, 5)}${(Number(c[5]) + 1) % 10}`;
     expect(await verify(wrong)).toEqual({ status: 400, json: { error: "wrong" } });
     expect(await verify("12ab")).toEqual({ status: 400, json: { error: "invalid" } });
@@ -73,57 +93,57 @@ describe("POST /api/hackathon/elemental/[token]/account/verify", () => {
   });
 
   it("says expired for an old code", async () => {
-    const old = makeAccountCode(TOKEN, EMAIL, Date.now() - 3 * CODE_WINDOW_MS);
+    const old = await codeStore.issueAccountCode(TOKEN, EMAIL, new Date(Date.now() - 2 * CODE_TTL_MS));
     expect(await verify(old)).toEqual({ status: 400, json: { error: "expired" } });
     expect(accountLoginFor).not.toHaveBeenCalled();
   });
 
   it("refuses a code made for another sign-up", async () => {
-    expect(await verify(makeAccountCode(OTHER, EMAIL))).toEqual({ status: 400, json: { error: "wrong" } });
+    expect(await verify(await codeStore.issueAccountCode(OTHER, EMAIL))).toEqual({ status: 400, json: { error: "wrong" } });
     expect(accountLoginFor).not.toHaveBeenCalled();
   });
 
   it("refuses an unpaid or cancelled sign-up", async () => {
     loadAccountRow.mockResolvedValueOnce({ ...paid, status: "review" });
-    expect(await verify(good())).toEqual({ status: 409, json: { error: "not_paid" } });
+    expect(await verify(await good())).toEqual({ status: 409, json: { error: "not_paid" } });
     loadAccountRow.mockResolvedValueOnce({ ...paid, status: "cancelled" });
-    expect((await verify(good())).status).toBe(404);
+    expect((await verify(await good())).status).toBe(404);
     expect(accountLoginFor).not.toHaveBeenCalled();
   });
 
   it("answers taken, before signing in, when the sign-up is linked to another account", async () => {
     loadAccountRow.mockResolvedValue({ ...paid, userId: "someone-else" });
-    expect(await verify(good())).toEqual({ status: 409, json: { error: "taken" } });
+    expect(await verify(await good())).toEqual({ status: 409, json: { error: "taken" } });
     expect(verifyOtp).not.toHaveBeenCalled();
     expect(linkRegistrationToUser).not.toHaveBeenCalled();
   });
 
   it("signs back in when the sign-up is already this account's", async () => {
     loadAccountRow.mockResolvedValue({ ...paid, userId: "user-1" });
-    expect((await verify(good())).status).toBe(200);
+    expect((await verify(await good())).status).toBe(200);
   });
 
   it("answers taken when another account wins the link race", async () => {
     linkRegistrationToUser.mockResolvedValue(false);
-    expect(await verify(good())).toEqual({ status: 409, json: { error: "taken" } });
+    expect(await verify(await good())).toEqual({ status: 409, json: { error: "taken" } });
   });
 
   it("counts every try per sign-up and per network, and stops at the limit", async () => {
-    await verify(good());
+    await verify(await good());
     expect(checkRateLimit.mock.calls.map((c) => c[1])).toEqual([8, 30]);
     checkRateLimit.mockResolvedValueOnce({ allowed: false }).mockResolvedValueOnce({ allowed: true });
-    expect(await verify(good())).toEqual({ status: 429, json: { error: "rate_limited" } });
+    expect(await verify(await good())).toEqual({ status: 429, json: { error: "rate_limited" } });
     expect(loadAccountRow).toHaveBeenCalledTimes(1);
   });
 
   it("refuses another site", async () => {
-    expect((await verify(good(), { origin: "https://evil.example" })).status).toBe(403);
+    expect((await verify(await good(), { origin: "https://evil.example" })).status).toBe(403);
     expect(checkRateLimit).not.toHaveBeenCalled();
   });
 
   it("reports a failed sign-in without linking", async () => {
     verifyOtp.mockResolvedValue({ error: { message: "bad token" } });
-    expect(await verify(good())).toEqual({ status: 500, json: { error: "error" } });
+    expect(await verify(await good())).toEqual({ status: 500, json: { error: "error" } });
     expect(linkRegistrationToUser).not.toHaveBeenCalled();
   });
 });

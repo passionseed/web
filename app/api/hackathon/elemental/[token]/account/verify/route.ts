@@ -3,7 +3,8 @@ import { createHash } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 
 import { checkRateLimit } from "@/lib/expert-interview/rate-limiter";
-import { checkAccountCode, normalizeCode, VERIFY_LIMITS } from "@/lib/hackathon/elemental/account-code";
+import { normalizeCode, VERIFY_LIMITS } from "@/lib/hackathon/elemental/account-code";
+import { consumeAccountCode } from "@/lib/hackathon/elemental/account-code-store";
 import { accountLoginFor, linkRegistrationToUser, loadAccountRow } from "@/lib/hackathon/elemental/account-link";
 import { clientIp } from "@/lib/hackathon/elemental/link-views";
 import { safeServerError } from "@/lib/security/route-guards";
@@ -40,7 +41,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (row.status !== "paid") return NextResponse.json({ error: "not_paid" }, { status: 409 });
     if (!row.contactEmail) return NextResponse.json({ error: "no_email" }, { status: 409 });
 
-    const check = checkAccountCode(token, row.contactEmail, code);
+    // Spent here, before any session: a code signs in once.
+    const check = await consumeAccountCode(token, row.contactEmail, code);
     if (check !== "ok") return NextResponse.json({ error: check }, { status: 400 });
 
     const login = await accountLoginFor(row.contactEmail);

@@ -6,9 +6,11 @@ import { createClient } from "@supabase/supabase-js";
 import { discordTokenOwner, joinGuildWithRoles } from "@/lib/discord/guildJoin";
 import { createAdminClient } from "@/utils/supabase/admin";
 
+import { consumeDiscordLinkState } from "../discord-link-state";
 import { completeElementalDiscordLink } from "../discordJoin";
 
 jest.mock("@/utils/supabase/admin", () => ({ createAdminClient: jest.fn() }));
+jest.mock("../discord-link-state", () => ({ consumeDiscordLinkState: jest.fn() }));
 jest.mock("@/lib/discord/guildJoin", () => ({
   ...jest.requireActual("@/lib/discord/guildJoin"),
   joinGuildWithRoles: jest.fn(),
@@ -120,8 +122,10 @@ function setup(row: Partial<Signup> = {}) {
   return server;
 }
 
-const link = (user = discordUser()) =>
-  completeElementalDiscordLink({ token: TOKEN, user, providerToken: "discord-access-token" });
+const OWNER_STATE = "owner-started-this-state-0123456789abcdef0123";
+
+const link = (user = discordUser(), linkState: string | null = null) =>
+  completeElementalDiscordLink({ token: TOKEN, user, providerToken: "discord-access-token", linkState });
 
 describe("completeElementalDiscordLink", () => {
   const originalEnv = { ...process.env };
@@ -134,6 +138,11 @@ describe("completeElementalDiscordLink", () => {
     delete process.env.DISCORD_SHIFT_BOT_TOKEN;
     (discordTokenOwner as jest.Mock).mockResolvedValue(DISCORD_ID);
     (joinGuildWithRoles as jest.Mock).mockResolvedValue({ ok: true, state: "joined" });
+    // Only the state the sign-up's owner was given, for this sign-up and owner, passes.
+    (consumeDiscordLinkState as jest.Mock).mockImplementation(
+      async (state: string | null, registrationId: string, owner: string) =>
+        state === OWNER_STATE && registrationId === SIGNUP && owner === OTHER_ACCOUNT,
+    );
     jest.spyOn(console, "error").mockImplementation(() => {});
   });
 
@@ -184,11 +193,12 @@ describe("completeElementalDiscordLink", () => {
     expect(joinGuildWithRoles).not.toHaveBeenCalled();
   });
 
-  it("adds Discord as a second account to a sign-up whose account came from the email code", async () => {
+  it("adds Discord as a second account when the sign-up's own account started it", async () => {
     const server = setup({ user_id: OTHER_ACCOUNT, linked_at: EARLIER });
 
-    await expect(link()).resolves.toBe("joined");
+    await expect(link(discordUser(), OWNER_STATE)).resolves.toBe("joined");
 
+    expect(consumeDiscordLinkState).toHaveBeenCalledWith(OWNER_STATE, SIGNUP, OTHER_ACCOUNT);
     const claim = server.claim()!;
     expect(claim.query.has("or")).toBe(false);
     expect(claim.query.get("user_id")).toBe(`eq.${OTHER_ACCOUNT}`);
@@ -196,6 +206,35 @@ describe("completeElementalDiscordLink", () => {
     expect(claim.body).toEqual({ discord_user_id: DISCORD_ID, discord_username: "tester" });
     expect(server.db.row.user_id).toBe(OTHER_ACCOUNT);
     expect(joinGuildWithRoles).toHaveBeenCalledTimes(1);
+  });
+
+  it("never lets the pay link alone add a second account to a sign-up that has one", async () => {
+    const server = setup({ user_id: OTHER_ACCOUNT, linked_at: EARLIER });
+
+    await expect(link()).resolves.toBe("owner_session");
+
+    expect(server.db.patches).toHaveLength(0);
+    expect(server.db.row.discord_user_id).toBeNull();
+    expect(joinGuildWithRoles).not.toHaveBeenCalled();
+  });
+
+  it("refuses a state that isn't this sign-up owner's, or was already spent", async () => {
+    const server = setup({ user_id: OTHER_ACCOUNT, linked_at: EARLIER });
+
+    await expect(link(discordUser(), "someone-elses-state-0123456789abcdef0123456")).resolves.toBe("owner_session");
+    (consumeDiscordLinkState as jest.Mock).mockResolvedValueOnce(false);
+    await expect(link(discordUser(), OWNER_STATE)).resolves.toBe("owner_session");
+
+    expect(server.db.patches).toHaveLength(0);
+    expect(joinGuildWithRoles).not.toHaveBeenCalled();
+  });
+
+  it("needs no state while the sign-up has no account (the pay page)", async () => {
+    setup();
+
+    await expect(link()).resolves.toBe("joined");
+
+    expect(consumeDiscordLinkState).not.toHaveBeenCalled();
   });
 
   it("refuses an unpaid sign-up, without writing", async () => {

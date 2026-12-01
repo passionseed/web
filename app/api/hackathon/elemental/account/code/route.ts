@@ -5,7 +5,8 @@ import { z } from "zod";
 
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 import { checkRateLimit } from "@/lib/expert-interview/rate-limiter";
-import { accountCodeSecret, makeAccountCode, SEND_LIMITS, SIGN_IN_SCOPE } from "@/lib/hackathon/elemental/account-code";
+import { accountCodeSecret, SEND_LIMITS, SIGN_IN_SCOPE } from "@/lib/hackathon/elemental/account-code";
+import { issueAccountCode } from "@/lib/hackathon/elemental/account-code-store";
 import { paidRowsForEmail, sendAccountCodeEmail } from "@/lib/hackathon/elemental/account-link";
 import { clientIp } from "@/lib/hackathon/elemental/link-views";
 import { safeServerError } from "@/lib/security/route-guards";
@@ -39,7 +40,7 @@ export async function POST(request: NextRequest) {
     after(async () => {
       try {
         const rows = await paidRowsForEmail(ELEMENTAL.slug, email);
-        if (rows.length) await sendAccountCodeEmail(email, makeAccountCode(SIGN_IN_SCOPE, email));
+        if (rows.length) await sendAccountCodeEmail(email, await issueAccountCode(SIGN_IN_SCOPE, email));
       } catch (error) {
         console.error("[elemental account] sign-in code failed", error instanceof Error ? error.message : error);
       }

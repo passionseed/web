@@ -3,7 +3,7 @@ import "server-only";
 import type { BeforeStartData } from "@/components/hackathon/elemental/research/BeforeStart";
 import { getHandIn, getRegistrationForResearch } from "@/lib/supabase/hackathon-research";
 
-import { maskEmail, parentLinkLive, parentState, researchCounts, teamKey } from "./research";
+import { maskEmail, parentLinkLive, parentState, researchCounts, soloSignUp, teamKey } from "./research";
 
 /** The paid page's "before you start" card, for one sign-up. Null when it can't be read. */
 export async function loadBeforeStart(payToken: string): Promise<BeforeStartData | null> {
@@ -11,7 +11,10 @@ export async function loadBeforeStart(payToken: string): Promise<BeforeStartData
     const reg = await getRegistrationForResearch(payToken);
     if (!reg || reg.status !== "paid") return null;
     const handIn = await getHandIn(reg.eventSlug, teamKey(reg.teamId, reg.id));
+    // A group's questionnaire and research choices aren't the account's to give or to read.
+    const solo = soloSignUp(reg);
     return {
+      solo,
       members: reg.members.map((m) => ({
         id: m.id,
         position: m.position,
@@ -19,8 +22,9 @@ export async function loadBeforeStart(payToken: string): Promise<BeforeStartData
         parent: parentState(m),
         parentEmailMasked: maskEmail(m.parent_email),
         parentLinkExpired: Boolean(m.parent_email) && !parentLinkLive(m.parent_token_expires_at),
-        answered: Boolean(m.start_answered_at),
-        researchCounts: researchCounts(m),
+        answered: solo && Boolean(m.start_answered_at),
+        needsAnswers: solo,
+        researchCounts: researchCounts(m, solo),
       })),
       handedIn: Boolean(handIn),
     };

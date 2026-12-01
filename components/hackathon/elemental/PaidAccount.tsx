@@ -3,7 +3,7 @@ import Link from "next/link";
 import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
 import type { ElementalDiscordOutcome } from "@/lib/hackathon/elemental/discordLink";
 
-import { CONNECT_DISCORD_LABEL, ConnectDiscord } from "./ConnectDiscord";
+import { CONNECT_DISCORD_LABEL, ConnectDiscord, OWNER_SESSION_COPY } from "./ConnectDiscord";
 import { EmailCodeStep, HOME_PATH } from "./EmailCodeStep";
 
 /**
@@ -35,6 +35,7 @@ const DISCORD_FAILED = "เชื่อม Discord ไม่สำเร็จ �
 export const DISCORD_OUTCOME_COPY: Partial<Record<ElementalDiscordOutcome, string>> = {
   not_member: "เชื่อมบัญชีแล้ว แต่พาเข้า Discord ของงานให้ไม่ได้ เข้าด้วยลิงก์เชิญด้านล่างแทนได้เลย",
   taken: "การสมัครนี้เชื่อมกับ Discord อีกบัญชีไปแล้ว ถ้าไม่ใช่บัญชีของเรา ทักไลน์ทีมงาน",
+  owner_session: OWNER_SESSION_COPY,
   not_paid: "ปุ่มนี้ใช้ได้หลังสลิปผ่านแล้ว",
   no_discord: DISCORD_FAILED,
   auth: DISCORD_FAILED,
@@ -50,7 +51,7 @@ export function DiscordOutcomeNote({ links, discordOutcome }: Pick<Common, "link
       <p className="text-sm" style={{ color: EL.flame }} role="status">
         {message}
       </p>
-      {links.discord && (
+      {links.discord && discordOutcome !== "owner_session" && (
         <a href={links.discord} target="_blank" rel="noopener noreferrer" className="block text-center text-sm underline underline-offset-4" style={{ color: EL.inkSoft }}>
           หรือเข้าด้วยลิงก์เชิญ
         </a>

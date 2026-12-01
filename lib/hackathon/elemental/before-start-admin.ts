@@ -38,6 +38,12 @@ export type BeforeStartAdminReg = {
   paidAt: string | null;
   /** When the sign-up connected Discord. Until then the student can't see the steps. */
   linkedAt: string | null;
+  /**
+   * A one-person sign-up. In a group nobody can answer the questionnaire for
+   * themselves yet (research.ts, soloSignUp), so only the parent step counts;
+   * staff unblock a parent who answered by LINE or paper here as for anyone.
+   */
+  solo: boolean;
   members: BeforeStartAdminMember[];
 };
 
@@ -121,7 +127,7 @@ function since(reg: BeforeStartAdminReg, m: BeforeStartAdminMember, parent: Pend
     return { since: m.parentDecidedAt, sinceLabel: parent === "parent_declined" ? "declined" : "withdrew" };
   }
   if (!reg.linkedAt) return { since: reg.paidAt, sinceLabel: "paid" };
-  if (!m.answered || parent === "parent_not_sent") return { since: reg.linkedAt, sinceLabel: "Discord connected" };
+  if ((reg.solo && !m.answered) || parent === "parent_not_sent") return { since: reg.linkedAt, sinceLabel: "Discord connected" };
   if (m.parentEmailedAt) return { since: m.parentEmailedAt, sinceLabel: "parent emailed" };
   return { since: reg.linkedAt, sinceLabel: "Discord connected" };
 }
@@ -161,21 +167,22 @@ export function summarizeBeforeStart(
         counts.parentOffline += 1;
         offline.push({ key: rowKey, memberId: m.id, team: reg.teamName, name: m.name, ...m.offline });
       }
-      if (!m.answered) counts.needQuestionnaire += 1;
+      const owesAnswers = reg.solo && !m.answered;
+      if (owesAnswers) counts.needQuestionnaire += 1;
       if (parent) {
         counts.needParent += 1;
         if (parent === "parent_not_sent") counts.parentNotSent += 1;
         else if (parent === "parent_declined" || parent === "parent_withdrawn") counts.parentDeclinedOrWithdrawn += 1;
         else counts.parentWaiting += 1;
       }
-      if (m.answered && !parent) {
+      if (!owesAnswers && !parent) {
         counts.ready += 1;
         return;
       }
       teams.set(key, true);
       const steps: PendingStep[] = [];
       if (!reg.linkedAt) steps.push("discord");
-      if (!m.answered) steps.push("questionnaire");
+      if (owesAnswers) steps.push("questionnaire");
       if (parent) steps.push(parent);
       rows.push({
         key: rowKey,

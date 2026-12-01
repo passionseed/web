@@ -5,7 +5,10 @@
 #   - it applies on top of every earlier hackathon_event migration,
 #   - a second run changes nothing (same catalog, same rows),
 #   - every new table has row level security, and the browser roles (anon,
-#     authenticated without the admin role) read no rows.
+#     authenticated without the admin role) read no rows,
+#   - an admin's own session can't write the consent columns or the answers,
+#     while the service role can (security review of #451),
+#   - a group sign-up can't hold a student's research yes.
 #
 # Supabase's pieces the migrations lean on (the three API roles, auth.users,
 # auth.uid(), storage.buckets, user_roles) are stubbed. Never touches the
@@ -148,6 +151,11 @@ WITH r AS (
 )
 INSERT INTO public.hackathon_event_handins (event_slug, team_key, registration_id, project_name, video_url, description)
 SELECT 'elemental-test', 'reg:' || id, id, 'Test', 'https://example.invalid', 'Test hand-in' FROM r;
+INSERT INTO public.hackathon_discord_link_states (state_hash, registration_id, owner_user_id, expires_at)
+SELECT 'test-state-hash', id, '00000000-0000-4000-8000-000000000001', now() + interval '10 minutes'
+FROM public.hackathon_event_registrations LIMIT 1;
+INSERT INTO public.hackathon_account_code_challenges (subject_hash, code_hash, expires_at)
+VALUES ('test-subject', 'test-code', now() + interval '10 minutes');
 SQL
 first="$(catalog)"
 apply "$TARGET" "second run"
@@ -161,9 +169,9 @@ echo "ok: applies twice, second run changes nothing ($(echo "$first" | wc -l | t
 
 "${PSQL[@]}" -d elemental -At <<'SQL' | sed 's/^/  /'
 SELECT 'rls on ' || relname || ': ' || relrowsecurity FROM pg_class
-WHERE relname IN ('hackathon_research_responses', 'hackathon_event_handins') ORDER BY 1;
+WHERE relname IN ('hackathon_research_responses', 'hackathon_event_handins', 'hackathon_discord_link_states', 'hackathon_account_code_challenges') ORDER BY 1;
 SQL
-rls_off="$("${PSQL[@]}" -d elemental -Atc "SELECT count(*) FROM pg_class WHERE relname IN ('hackathon_research_responses', 'hackathon_event_handins') AND NOT relrowsecurity")"
+rls_off="$("${PSQL[@]}" -d elemental -Atc "SELECT count(*) FROM pg_class WHERE relname IN ('hackathon_research_responses', 'hackathon_event_handins', 'hackathon_discord_link_states', 'hackathon_account_code_challenges') AND NOT relrowsecurity")"
 [ "$rls_off" = 0 ] || { echo "FAIL: a new table has RLS off" >&2; exit 1; }
 
 # The browser roles: anon, a signed-in student, then an admin.
@@ -188,6 +196,75 @@ for t in hackathon_research_responses hackathon_event_handins; do
   fi
 done
 echo "ok: RLS on both new tables; only admins (and the service role) read them"
+
+for t in hackathon_discord_link_states hackathon_account_code_challenges; do
+  anon="$(count_as anon '' "$t" | tail -n 1)"
+  student="$(count_as authenticated 00000000-0000-4000-8000-000000000001 "$t" | tail -n 1)"
+  admin="$(count_as authenticated 00000000-0000-4000-8000-000000000002 "$t" | tail -n 1)"
+  echo "  $t: anon reads $anon, a student reads $student, an admin reads $admin"
+  if [ "$anon" != 0 ] || [ "$student" != 0 ] || [ "$admin" != 0 ]; then
+    echo "FAIL: $t is readable from the browser" >&2
+    exit 1
+  fi
+done
+echo "ok: the Discord link states and email code challenges are server-only"
+
+# Runs one statement as a role; exit status says whether it went through.
+run_as() {
+  local role="$1" sub="$2" sql="$3"
+  "${PSQL[@]}" -d elemental >/dev/null 2>&1 <<SQL
+BEGIN;
+SET LOCAL ROLE $role;
+SELECT set_config('request.jwt.claim.sub', '$sub', true);
+$sql;
+COMMIT;
+SQL
+}
+ADMIN=00000000-0000-4000-8000-000000000002
+MEMBERS=public.hackathon_event_registration_members
+for col in "parent_consented_at = now()" "parent_research_opt_in = true" "student_research_opt_in = true" \
+  "start_answered_at = now()" "parent_offline_consent_at = now()" "parent_email = 'x@example.invalid'"; do
+  if run_as authenticated "$ADMIN" "UPDATE $MEMBERS SET $col"; then
+    echo "FAIL: an admin's own session changed a consent column ($col)" >&2
+    exit 1
+  fi
+done
+if ! run_as authenticated "$ADMIN" "UPDATE $MEMBERS SET school = 'Renamed School'"; then
+  echo "FAIL: the guard blocked an admin editing a column that isn't consent evidence" >&2
+  exit 1
+fi
+if run_as authenticated "$ADMIN" "INSERT INTO $MEMBERS (registration_id, position, full_name, age, school, parent_consent, parent_name, parent_phone, parent_consented_at) SELECT registration_id, 9, 'Forged', 16, 'School', true, 'P', '0', now() FROM $MEMBERS LIMIT 1"; then
+  echo "FAIL: an admin's own session inserted a member with consent set" >&2
+  exit 1
+fi
+if run_as authenticated "$ADMIN" "UPDATE public.hackathon_research_responses SET answers = '{\"forged\": true}'::jsonb"; then
+  updated="$("${PSQL[@]}" -d elemental -Atc "SELECT count(*) FROM public.hackathon_research_responses WHERE answers ? 'forged'")"
+  [ "$updated" = 0 ] || { echo "FAIL: an admin's own session rewrote an answer" >&2; exit 1; }
+fi
+if ! run_as service_role "" "UPDATE $MEMBERS SET parent_consented_at = now(), student_research_opt_in = true"; then
+  echo "FAIL: the service role couldn't write the consent columns" >&2
+  exit 1
+fi
+echo "ok: only the server writes consent evidence; admins edit the rest and read answers only"
+
+"${PSQL[@]}" -d elemental >/dev/null <<'SQL'
+WITH r AS (
+  INSERT INTO public.hackathon_event_registrations (event_slug, status, member_count, amount_baht, contact_email, contact_phone)
+  VALUES ('elemental-test-group', 'paid', 2, 0, 'group@example.invalid', '000') RETURNING id
+)
+INSERT INTO public.hackathon_event_registration_members
+  (registration_id, position, full_name, age, school, parent_consent, parent_name, parent_phone)
+SELECT id, p, 'Group Member ' || p, 16, 'Test School', true, 'Test Parent', '000' FROM r, generate_series(1, 2) p;
+SQL
+if run_as service_role "" "UPDATE $MEMBERS m SET student_research_opt_in = true FROM public.hackathon_event_registrations r WHERE r.id = m.registration_id AND r.member_count = 2"; then
+  echo "FAIL: a group sign-up took a research yes" >&2
+  exit 1
+fi
+if ! run_as service_role "" "UPDATE $MEMBERS m SET student_research_opt_in = false, start_answered_at = now() FROM public.hackathon_event_registrations r WHERE r.id = m.registration_id AND r.member_count = 2"; then
+  echo "FAIL: a group sign-up couldn't record a research no" >&2
+  exit 1
+fi
+echo "ok: a group sign-up holds no research yes"
 
 # Staff-recorded parent sign-off (LINE or paper): nullable columns, only the
 # two known ways, a note of 3 to 300 characters.

@@ -24,7 +24,6 @@ const linkButton = "min-h-12 text-sm font-semibold underline underline-offset-4"
  * separately, and either answer is fine.
  */
 export function ElementalParentForm({
-  token,
   decision: initialDecision,
   research: initialResearch,
   nickname,
@@ -33,7 +32,6 @@ export function ElementalParentForm({
   children,
   demo,
 }: {
-  token: string;
   decision: ParentDecision | null;
   research: boolean | null;
   nickname: string;
@@ -60,7 +58,6 @@ export function ElementalParentForm({
     }
     startTransition(async () => {
       const result = await submitElementalParentDecision({
-        token,
         agree,
         parentName: name,
         relationship,
@@ -79,7 +76,7 @@ export function ElementalParentForm({
       return;
     }
     startTransition(async () => {
-      const result = await changeElementalParentResearch(token, value);
+      const result = await changeElementalParentResearch(value);
       if (result.ok) setResearch(value);
       else setError(result.error);
     });
@@ -92,7 +89,7 @@ export function ElementalParentForm({
       return;
     }
     startTransition(async () => {
-      const result = await withdrawElementalParentDecision(token);
+      const result = await withdrawElementalParentDecision();
       if (result.ok) {
         setDecision("withdrawn");
         setResearch(false);

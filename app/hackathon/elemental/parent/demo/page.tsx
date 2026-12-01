@@ -14,7 +14,6 @@ export default async function ParentDemoPage({ searchParams }: { searchParams: P
   const { state } = await searchParams;
   return (
     <ParentView
-      token="demo"
       who="มิว"
       fullName="ตัวอย่าง ทดสอบ"
       state={state === "agreed" ? "agreed" : "waiting"}

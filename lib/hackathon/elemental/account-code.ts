@@ -1,31 +1,31 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHmac, randomInt } from "node:crypto";
 
 /**
  * The 6-digit email code a paid Elemental student can use instead of Discord
  * to make their PassionSeed account (Big, 2026-11-30: Discord one-tap first,
  * an email code as the backup).
  *
- * Stateless, so no table: the code is an HMAC of the pay token, the sign-up's
- * email and a 10-minute window, signed with a server key. A code works in the
- * window it was made and the next one (10 to 20 minutes). A code from an older
- * window, up to two hours back, is "expired" so the page can say so; anything
- * else is "wrong". Guessing is held off by the verify route's rate limits, not
- * by the code length.
+ * Each code is random and works once (security review of #451). Sending one
+ * stores a challenge (account-code-store.ts, hackathon_account_code_challenges):
+ * a keyed hash of the code, bound to the sign-up (or the home's sign-in
+ * screen) and the email, good for CODE_TTL_MS. The first right try spends it
+ * in one conditional UPDATE, before any session is made; a spent or
+ * expired code answers "expired" so the page can say so, anything else is
+ * "wrong". Guessing is held off by the verify routes' rate limits.
  *
  * The key is ELEMENTAL_ACCOUNT_CODE_SECRET when set, else the Supabase service
  * role key the server already has, so the feature needs no new env var.
  */
 
-export const CODE_WINDOW_MS = 10 * 60 * 1000;
-/** Windows older than the last two that still answer "expired" rather than "wrong". */
-const EXPIRED_LOOKBACK = 12;
+export const CODE_TTL_MS = 10 * 60 * 1000;
 
 /** Codes one sign-up, one address and one network can ask for in an hour. */
 export const SEND_LIMITS = { token: 3, email: 5, ip: 10 } as const;
 
 /**
- * Tries one sign-up and one network get in an hour, right or wrong. With a
- * code good for at most 20 minutes, a guesser has about 8 in a million.
+ * Tries one sign-up and one network get in an hour, right or wrong. With at
+ * most three live codes, each good for ten minutes, a guesser has about 24 in
+ * a million.
  */
 export const VERIFY_LIMITS = { token: 8, ip: 30 } as const;
 
@@ -39,18 +39,20 @@ export function accountCodeSecret(): string | null {
   return process.env.ELEMENTAL_ACCOUNT_CODE_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY || null;
 }
 
-const windowOf = (now: number) => Math.floor(now / CODE_WINDOW_MS);
-
-function codeFor(token: string, email: string, window: number, secret: string): string {
-  const mac = createHmac("sha256", secret)
-    .update(`elemental-account-code:v1:${token}:${email.trim().toLowerCase()}:${window}`)
-    .digest();
-  return String(mac.readUInt32BE(0) % 1_000_000).padStart(6, "0");
+export function newAccountCode(): string {
+  return String(randomInt(0, 1_000_000)).padStart(6, "0");
 }
 
-export function makeAccountCode(token: string, email: string, now = Date.now(), secret = accountCodeSecret()): string {
-  if (!secret) throw new Error("Missing ELEMENTAL_ACCOUNT_CODE_SECRET or SUPABASE_SERVICE_ROLE_KEY");
-  return codeFor(token, email, windowOf(now), secret);
+const mac = (secret: string, message: string) => createHmac("sha256", secret).update(message).digest("hex");
+
+/** Who a code is for: the scope (pay token or SIGN_IN_SCOPE) and the email, keyed so the table reveals neither. */
+export function codeSubject(scope: string, email: string, secret: string): string {
+  return mac(secret, `elemental-account-code:v2:subject:${scope}:${email.trim().toLowerCase()}`);
+}
+
+/** The stored form of one code for one subject. */
+export function codeDigest(subject: string, code: string, secret: string): string {
+  return mac(secret, `elemental-account-code:v2:code:${subject}:${code}`);
 }
 
 /** Digits only: people paste "123 456" or "123-456" from the email. */
@@ -60,31 +62,7 @@ export function normalizeCode(input: unknown): string | null {
   return /^\d{6}$/.test(digits) ? digits : null;
 }
 
-const same = (a: string, b: string) => {
-  const x = Buffer.from(a);
-  const y = Buffer.from(b);
-  return x.length === y.length && timingSafeEqual(x, y);
-};
-
 export type CodeCheck = "ok" | "expired" | "wrong";
-
-export function checkAccountCode(
-  token: string,
-  email: string,
-  code: string,
-  now = Date.now(),
-  secret = accountCodeSecret(),
-): CodeCheck {
-  if (!secret) return "wrong";
-  const current = windowOf(now);
-  if (same(code, codeFor(token, email, current, secret)) || same(code, codeFor(token, email, current - 1, secret))) {
-    return "ok";
-  }
-  for (let back = 2; back < 2 + EXPIRED_LOOKBACK; back++) {
-    if (same(code, codeFor(token, email, current - back, secret))) return "expired";
-  }
-  return "wrong";
-}
 
 /** "b•••@gmail.com": enough to recognise the address, not enough to read it. */
 export function maskContactEmail(email: string | null | undefined): string | null {

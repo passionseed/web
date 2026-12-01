@@ -3,7 +3,7 @@ import { Circle, CircleCheck } from "lucide-react";
 
 import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
 import { SHIFT_PAYMENT } from "@/lib/content/shift-cohort";
-import { HAND_IN_TH, parentStateDone, type ParentState } from "@/lib/hackathon/elemental/research";
+import { HAND_IN_TH, beforeStartMemberDone, type ParentState } from "@/lib/hackathon/elemental/research";
 
 import { ParentEmailForm } from "./ParentEmailForm";
 import { filled, outline, primaryClass } from "./ui";
@@ -18,13 +18,21 @@ export type BeforeStartMember = {
   /** The link sent to the parent no longer works: send a new one. */
   parentLinkExpired: boolean;
   answered: boolean;
+  /** The member answers the questionnaire: only on a one-person sign-up (research.ts, soloSignUp). */
+  needsAnswers: boolean;
   researchCounts: boolean;
 };
 
 export type BeforeStartData = {
+  /** One person on the sign-up. A group answers no questionnaire and never counts for research. */
+  solo: boolean;
   members: BeforeStartMember[];
   handedIn: boolean;
 };
+
+// Reviewed by Gemini and Codex.
+export const GROUP_NOTE =
+  "สมัครเป็นกลุ่ม ไม่ต้องตอบคำถามก่อนเริ่ม และเราจะไม่ใช้ข้อมูลของกลุ่มนี้ในงานวิจัย เหลือแค่ให้ผู้ปกครองของคนที่อายุยังไม่ถึง 20 ปียืนยันทางอีเมล";
 
 function Step({ done, children }: { done: boolean; children: React.ReactNode }) {
   const Icon = done ? CircleCheck : Circle;
@@ -90,7 +98,7 @@ function ParentStep({ token, m, quiet, demo }: { token: string; m: BeforeStartMe
 /** quiet: outline buttons only, on the hackathon home, where the big card holds the one bright button. */
 export function BeforeStart({ token, data, quiet, demo }: { token: string; data: BeforeStartData; quiet?: boolean; demo?: boolean }) {
   const many = data.members.length > 1;
-  const allDone = data.members.every((m) => m.answered && parentStateDone(m.parent));
+  const allDone = data.members.every(beforeStartMemberDone);
   return (
     <section className="space-y-5 rounded-2xl p-5 sm:p-6" style={outline} aria-labelledby="before-start">
       <div className="space-y-1">
@@ -100,28 +108,36 @@ export function BeforeStart({ token, data, quiet, demo }: { token: string; data:
         <p className="text-sm" style={{ color: EL.inkSoft }}>
           ต้องครบทุกคนในทีมก่อนส่งผลงาน ({HAND_IN_TH}) ระหว่างนี้เข้า Discord และเวิร์กช็อปได้ตามปกติ
         </p>
+        {!data.solo && (
+          <p className="text-sm" style={{ color: EL.inkSoft }}>
+            {GROUP_NOTE}
+          </p>
+        )}
       </div>
-      {data.members.map((m) => (
+      {/* A group member of 20 or older has no step here at all. */}
+      {data.members.filter((m) => m.needsAnswers || m.parent !== "not_needed").map((m) => (
         <div key={m.id} className="space-y-3">
           {many && <p className="font-semibold">{m.name}</p>}
           <ul className="space-y-3">
-            <Step done={m.answered}>
-              {m.answered ? (
-                <p>
-                  ตอบคำถามก่อนเริ่มแล้ว{m.researchCounts ? " · ให้ใช้ในงานวิจัย" : ""}{" "}
-                  <Link
-                    href={demo ? "/hackathon/join/demo/questions?done=1" : `/hackathon/join/${token}/questions?m=${m.position}`}
-                    className="text-sm font-semibold underline underline-offset-4"
-                  >
-                    เปลี่ยนคำตอบเรื่องงานวิจัย
+            {m.needsAnswers && (
+              <Step done={m.answered}>
+                {m.answered ? (
+                  <p>
+                    ตอบคำถามก่อนเริ่มแล้ว{m.researchCounts ? " · ให้ใช้ในงานวิจัย" : ""}{" "}
+                    <Link
+                      href={demo ? "/hackathon/join/demo/questions?done=1" : `/hackathon/join/${token}/questions`}
+                      className="text-sm font-semibold underline underline-offset-4"
+                    >
+                      เปลี่ยนคำตอบเรื่องงานวิจัย
+                    </Link>
+                  </p>
+                ) : (
+                  <Link href={demo ? "/hackathon/join/demo/questions" : `/hackathon/join/${token}/questions`} className={primaryClass} style={quiet ? outline : filled}>
+                    ตอบคำถามก่อนเริ่ม
                   </Link>
-                </p>
-              ) : (
-                <Link href={demo ? "/hackathon/join/demo/questions" : `/hackathon/join/${token}/questions?m=${m.position}`} className={primaryClass} style={quiet ? outline : filled}>
-                  ตอบคำถามก่อนเริ่ม
-                </Link>
-              )}
-            </Step>
+                )}
+              </Step>
+            )}
             <ParentStep token={token} m={m} quiet={quiet} demo={demo} />
           </ul>
         </div>

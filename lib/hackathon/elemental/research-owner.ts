@@ -18,7 +18,9 @@ export type OwnerView =
  * The signed-in account owns the sign-up: it is the linked account, or it
  * signs in with the Discord linked to the sign-up. The second case is #455's
  * fallback, when Discord couldn't be added to the email-code account and came
- * in as its own account; the home finds the sign-up the same way.
+ * in as its own account; the home finds the sign-up the same way. That
+ * Discord is attached only when the sign-up's own account started the
+ * connect (discord-link-state.ts), never on the pay link alone.
  */
 export function ownsRegistration(reg: Pick<OwnedRegistration, "userId" | "discordUserId">, user: User): boolean {
   if (reg.userId && reg.userId === user.id) return true;

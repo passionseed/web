@@ -13,7 +13,10 @@ jest.mock("@/lib/hackathon/elemental/account-link", () => ({
 }));
 jest.mock("@/lib/expert-interview/rate-limiter", () => ({ checkRateLimit: (...a: unknown[]) => checkRateLimit(...a) }));
 
-import { checkAccountCode } from "@/lib/hackathon/elemental/account-code";
+jest.mock("@/lib/hackathon/elemental/account-code-store");
+const codeStore = jest.requireMock<typeof import("@/lib/hackathon/elemental/__mocks__/account-code-store")>(
+  "@/lib/hackathon/elemental/account-code-store",
+);
 
 import { POST } from "./route";
 
@@ -28,6 +31,7 @@ async function send(token = TOKEN, headers: Record<string, string> = { origin: "
 
 beforeEach(() => {
   jest.clearAllMocks();
+  codeStore.resetChallenges();
   process.env.ELEMENTAL_ACCOUNT_CODE_SECRET = "test-secret";
   loadAccountRow.mockResolvedValue(paid);
   checkRateLimit.mockResolvedValue({ allowed: true });
@@ -39,7 +43,9 @@ describe("POST /api/hackathon/elemental/[token]/account/code", () => {
     expect(await send()).toEqual({ status: 200, json: { sent: true, to: "m•••@example.com" } });
     const [to, code] = sendAccountCodeEmail.mock.calls[0];
     expect(to).toBe("mew@example.com");
-    expect(checkAccountCode(TOKEN, "mew@example.com", code)).toBe("ok");
+    await expect(codeStore.consumeAccountCode(TOKEN, "mew@example.com", code)).resolves.toBe("ok");
+    // A code works once.
+    await expect(codeStore.consumeAccountCode(TOKEN, "mew@example.com", code)).resolves.toBe("expired");
   });
 
   it("limits per sign-up, per address and per network", async () => {

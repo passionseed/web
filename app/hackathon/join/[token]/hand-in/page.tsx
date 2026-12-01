@@ -5,7 +5,7 @@ import { HandInForm } from "@/components/hackathon/elemental/research/HandInForm
 import { NotOwner } from "@/components/hackathon/elemental/research/NotOwner";
 import { BackLink, Muted, Page, outline, primaryClass } from "@/components/hackathon/elemental/research/ui";
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
-import { HAND_IN_TH, handInOpen, teamKey } from "@/lib/hackathon/elemental/research";
+import { HAND_IN_TH, handInOpen, soloSignUp, teamKey } from "@/lib/hackathon/elemental/research";
 import { ownerView } from "@/lib/hackathon/elemental/research-owner";
 import { itemsFor } from "@/lib/hackathon/elemental/research-questionnaire";
 import { getHandIn, teamReadiness, type TeammateReadiness } from "@/lib/supabase/hackathon-research";
@@ -22,7 +22,7 @@ const EYEBROW = `${ELEMENTAL.series} · ${ELEMENTAL.edition}`;
 
 function waitingFor(m: TeammateReadiness): string {
   const steps = [
-    !m.answered && "ตอบคำถามก่อนเริ่ม",
+    m.needsAnswers && !m.answered && "ตอบคำถามก่อนเริ่ม",
     m.parent === "not_sent" && "ส่งอีเมลให้ผู้ปกครอง",
     m.parent === "waiting" && "รอผู้ปกครองตอบในอีเมล",
     m.parent === "declined" && "ผู้ปกครองไม่ยินยอมให้เข้าร่วมงาน",
@@ -44,7 +44,9 @@ export default async function HandInPage({ params }: { params: Promise<{ token: 
   ]);
   const waiting = team.filter((m) => !m.ready);
   const open = handInOpen();
-  const endOpen = Boolean(existing) && itemsFor("end").length > 0;
+  // The end questionnaire is the student's own, so only on a one-person sign-up (research.ts, soloSignUp).
+  const self = soloSignUp(view.reg) ? view.reg.members[0] : null;
+  const endOpen = Boolean(existing) && itemsFor("end").length > 0 && Boolean(self?.start_answered_at) && !self?.end_answered_at;
 
   return (
     <Page eyebrow={EYEBROW} title="ส่งผลงาน">
@@ -81,19 +83,10 @@ export default async function HandInPage({ params }: { params: Promise<{ token: 
 
       {endOpen && (
         <section className="space-y-3">
-          <p className="text-[15px]">ส่งแล้ว ตอบคำถามหลังจบอีกชุด แต่ละคนตอบเองที่หน้าของตัวเอง</p>
-          {view.reg.members
-            .filter((m) => !m.end_answered_at && m.start_answered_at)
-            .map((m) => (
-              <Link
-                key={m.id}
-                href={`/hackathon/join/${token}/questions?m=${m.position}&phase=end`}
-                className={primaryClass}
-                style={outline}
-              >
-                คำถามหลังจบ{view.reg.members.length > 1 ? `: ${m.nickname || m.full_name}` : ""}
-              </Link>
-            ))}
+          <p className="text-[15px]">ส่งผลงานแล้ว เหลือตอบคำถามหลังจบอีกชุด</p>
+          <Link href={`/hackathon/join/${token}/questions?phase=end`} className={primaryClass} style={outline}>
+            คำถามหลังจบ
+          </Link>
         </section>
       )}
 

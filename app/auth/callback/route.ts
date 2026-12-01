@@ -12,6 +12,10 @@ import { shiftDiscordAuthError } from "@/lib/shift/discordAuth";
 import { safeRedirectPath } from "@/lib/security/redirects";
 import { completeElementalDiscordLink } from "@/lib/hackathon/elemental/discordJoin";
 import {
+  DISCORD_LINK_STATE_COOKIE,
+  discordLinkStateCookieOptions,
+} from "@/lib/hackathon/elemental/discord-link-state";
+import {
   elementalJoinPath,
   isHackathonPath,
   tokenFromElementalJoinPath,
@@ -120,9 +124,12 @@ export async function GET(request: Request) {
           token: elementalToken,
           user: data.user,
           providerToken: data.session.provider_token,
+          linkState: cookieStore.getAll().find((c) => c.name === DISCORD_LINK_STATE_COOKIE)?.value ?? null,
         });
         const target = new URL(elementalJoinPath(elementalToken), origin);
         target.searchParams.set("discord", outcome);
+        // The state is single use either way: drop the cookie.
+        pendingCookies.push({ name: DISCORD_LINK_STATE_COOKIE, value: "", options: discordLinkStateCookieOptions(0) });
         return redirectWithCookies(target, pendingCookies);
       }
 

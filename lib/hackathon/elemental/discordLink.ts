@@ -42,6 +42,8 @@ export type ElementalDiscordOutcome =
   | "joined"
   | "not_member"
   | "taken"
+  /** The sign-up has an account: adding Discord must start from that account, signed in. */
+  | "owner_session"
   | "not_paid"
   | "no_discord"
   | "auth"
@@ -51,6 +53,7 @@ const OUTCOMES: readonly ElementalDiscordOutcome[] = [
   "joined",
   "not_member",
   "taken",
+  "owner_session",
   "not_paid",
   "no_discord",
   "auth",

@@ -155,17 +155,50 @@ export const offlineConsentSchema = z.object({
 });
 export type OfflineConsentInput = z.input<typeof offlineConsentSchema>;
 
-/** Both steps done: this member doesn't hold up the team's hand-in. */
-export function memberReady(m: ParentRow & Pick<MemberResearchRow, "start_answered_at">): boolean {
-  return parentDone(m) && Boolean(m.start_answered_at);
+/**
+ * Whose answers the signed-in account may give (security review of #451).
+ * The questionnaire and the research choice belong to one person, so only
+ * that person's own verified account may make them. Today the only such
+ * account is the sign-up's own, on a sign-up of one person (most sign-ups,
+ * member_count 1). On a group sign-up the account belongs to whoever made it,
+ * and nothing says which member that is, so nobody answers for anyone: no
+ * member answers the questionnaire, every research choice stays no, and the
+ * account can't read one. The parent sign-off still counts for everyone.
+ */
+export function soloSignUp(reg: { memberCount: number; members: readonly unknown[] }): boolean {
+  return reg.memberCount === 1 && reg.members.length === 1;
+}
+
+/** The signed-in owner of `reg` is this member: answering and the research choice are theirs. */
+export function actsAsSelf(reg: { memberCount: number; members: readonly { id: string }[] }, memberId: string): boolean {
+  return soloSignUp(reg) && reg.members[0]?.id === memberId;
+}
+
+/**
+ * Both steps done: this member doesn't hold up the team's hand-in. The
+ * questionnaire only counts where the member can answer it (a one-person
+ * sign-up); in a group, the parent's sign-off is the only step.
+ */
+export function memberReady(
+  m: ParentRow & Pick<MemberResearchRow, "start_answered_at">,
+  questionnaireRequired: boolean,
+): boolean {
+  return parentDone(m) && (!questionnaireRequired || Boolean(m.start_answered_at));
+}
+
+/** One member's "before you start" card is done: the questionnaire where they owe it, and the parent. */
+export function beforeStartMemberDone(m: { answered: boolean; needsAnswers: boolean; parent: ParentState }): boolean {
+  return (!m.needsAnswers || m.answered) && parentStateDone(m.parent);
 }
 
 /**
  * Whether this member's answers may be used for research. Only the parent's
  * own yes on the link counts: a sign-off staff recorded from LINE or paper
- * never does.
+ * never does. Never on a group sign-up, where nobody could say yes for
+ * themselves (`solo` false).
  */
-export function researchCounts(m: MemberResearchRow): boolean {
+export function researchCounts(m: MemberResearchRow, solo: boolean): boolean {
+  if (!solo) return false;
   if (m.student_research_opt_in !== true) return false;
   if (!needsParent(m.age)) return true;
   return parentState(m) === "agreed" && m.parent_research_opt_in === true;

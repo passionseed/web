@@ -5,7 +5,8 @@ import { z } from "zod";
 
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 import { checkRateLimit } from "@/lib/expert-interview/rate-limiter";
-import { checkAccountCode, normalizeCode, SIGN_IN_SCOPE, VERIFY_LIMITS } from "@/lib/hackathon/elemental/account-code";
+import { normalizeCode, SIGN_IN_SCOPE, VERIFY_LIMITS } from "@/lib/hackathon/elemental/account-code";
+import { consumeAccountCode } from "@/lib/hackathon/elemental/account-code-store";
 import { accountLoginFor, linkRegistrationToUser, paidRowsForEmail } from "@/lib/hackathon/elemental/account-link";
 import { clientIp } from "@/lib/hackathon/elemental/link-views";
 import { safeServerError } from "@/lib/security/route-guards";
@@ -39,7 +40,8 @@ export async function POST(request: NextRequest) {
     ]);
     if (!byEmail.allowed || !byIp.allowed) return NextResponse.json({ error: "rate_limited" }, { status: 429 });
 
-    const check = checkAccountCode(SIGN_IN_SCOPE, email, code);
+    // Spent here, before any session: a code signs in once.
+    const check = await consumeAccountCode(SIGN_IN_SCOPE, email, code);
     if (check !== "ok") return NextResponse.json({ error: check }, { status: 400 });
 
     // A right code was only ever sent to an address with a paid sign-up; if it's gone since, it's just wrong.

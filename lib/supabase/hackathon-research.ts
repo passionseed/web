@@ -10,6 +10,7 @@ import {
   parentLinkExpiry,
   parentLinkLive,
   parentState,
+  soloSignUp,
   type MemberResearchRow,
   type OfflineConsentVia,
   type ParentState,
@@ -44,6 +45,9 @@ export type OwnedRegistration = {
   userId: string | null;
   /** The Discord linked to the sign-up, which may sit on a second account (#455). */
   discordUserId: string | null;
+  /** How many people the sign-up is for: 1 is the simple path (research.ts, soloSignUp). */
+  memberCount: number;
+  contactEmail: string | null;
   members: ResearchMember[];
 };
 
@@ -55,7 +59,7 @@ export async function getRegistrationForResearch(payToken: string): Promise<Owne
   const { data, error } = await createAdminClient()
     .from("hackathon_event_registrations")
     .select(
-      `id, event_slug, status, team_id, user_id, discord_user_id, hackathon_event_registration_members(${MEMBER_RESEARCH_COLUMNS})`,
+      `id, event_slug, status, team_id, user_id, discord_user_id, member_count, contact_email, hackathon_event_registration_members(${MEMBER_RESEARCH_COLUMNS})`,
     )
     .eq("pay_token", payToken)
     .maybeSingle();
@@ -71,11 +75,20 @@ export async function getRegistrationForResearch(payToken: string): Promise<Owne
     teamId: data.team_id,
     userId: data.user_id,
     discordUserId: data.discord_user_id ?? null,
+    memberCount: data.member_count,
+    contactEmail: data.contact_email ? String(data.contact_email).trim().toLowerCase() : null,
     members,
   };
 }
 
-export type TeammateReadiness = { name: string; ready: boolean; parent: ParentState; answered: boolean };
+export type TeammateReadiness = {
+  name: string;
+  ready: boolean;
+  parent: ParentState;
+  answered: boolean;
+  /** False for a member of a group sign-up, who can't answer for themselves (research.ts, soloSignUp). */
+  needsAnswers: boolean;
+};
 
 /**
  * Every paid member of the team (or of this sign-up when alone): who is still
@@ -85,19 +98,22 @@ export async function teamReadiness(teamId: string | null, registrationId: strin
   const db = createAdminClient();
   let query = db
     .from("hackathon_event_registrations")
-    .select(`id, hackathon_event_registration_members(${MEMBER_RESEARCH_COLUMNS})`)
+    .select(`id, member_count, hackathon_event_registration_members(${MEMBER_RESEARCH_COLUMNS})`)
     .eq("status", "paid");
   query = teamId ? query.eq("team_id", teamId) : query.eq("id", registrationId);
   const { data, error } = await query;
   if (error) throw new Error(`team readiness lookup failed: ${error.message}`);
-  return (data ?? []).flatMap((r) =>
-    ((r.hackathon_event_registration_members ?? []) as ResearchMember[]).map((m) => ({
+  return (data ?? []).flatMap((r) => {
+    const members = (r.hackathon_event_registration_members ?? []) as ResearchMember[];
+    const solo = soloSignUp({ memberCount: r.member_count as number, members });
+    return members.map((m) => ({
       name: (m.nickname || m.full_name || "").trim().split(/\s+/)[0] ?? "",
-      ready: memberReady(m),
+      ready: memberReady(m, solo),
       parent: parentState(m),
       answered: Boolean(m.start_answered_at),
-    })),
-  );
+      needsAnswers: solo,
+    }));
+  });
 }
 
 /** The apply form is public, so cap how often one parent address is emailed. */
@@ -154,7 +170,13 @@ export async function markParentEmailSent(memberId: string): Promise<void> {
   if (error) console.error("[elemental-parent] failed to record email sent:", error.message);
 }
 
-export type ParentTarget = ResearchMember & { registrationId: string; eventSlug: string; registrationStatus: string };
+export type ParentTarget = ResearchMember & {
+  registrationId: string;
+  eventSlug: string;
+  registrationStatus: string;
+  /** Where the "your parent answered" notice goes (security review of #451). */
+  contactEmail: string | null;
+};
 
 function plausibleToken(rawToken: unknown): rawToken is string {
   return typeof rawToken === "string" && rawToken.length >= 32 && rawToken.length <= 100;
@@ -165,13 +187,17 @@ export async function findParentTarget(rawToken: string): Promise<ParentTarget |
   if (!plausibleToken(rawToken)) return null;
   const { data, error } = await createAdminClient()
     .from("hackathon_event_registration_members")
-    .select(`${MEMBER_RESEARCH_COLUMNS}, registration_id, hackathon_event_registrations(event_slug, status)`)
+    .select(`${MEMBER_RESEARCH_COLUMNS}, registration_id, hackathon_event_registrations(event_slug, status, contact_email)`)
     .eq("parent_token_hash", sha256Hex(rawToken))
     .gt("parent_token_expires_at", new Date().toISOString())
     .maybeSingle();
   if (error) throw new Error(`parent link lookup failed: ${error.message}`);
   if (!data) return null;
-  const reg = data.hackathon_event_registrations as unknown as { event_slug: string; status: string } | null;
+  const reg = data.hackathon_event_registrations as unknown as {
+    event_slug: string;
+    status: string;
+    contact_email: string | null;
+  } | null;
   if (!reg) return null;
   const { registration_id, hackathon_event_registrations: _reg, ...member } = data as typeof data & {
     registration_id: string;
@@ -181,6 +207,7 @@ export async function findParentTarget(rawToken: string): Promise<ParentTarget |
     registrationId: registration_id,
     eventSlug: reg.event_slug,
     registrationStatus: reg.status,
+    contactEmail: reg.contact_email ? String(reg.contact_email).trim().toLowerCase() : null,
   };
 }
 
@@ -424,7 +451,7 @@ export async function listBeforeStartForAdmin(
   const [regsResult, handInsResult] = await Promise.all([
     db
       .from("hackathon_event_registrations")
-      .select(`id, team_id, team_name, paid_at, linked_at, hackathon_event_registration_members(${ADMIN_MEMBER_COLUMNS})`)
+      .select(`id, team_id, team_name, paid_at, linked_at, member_count, hackathon_event_registration_members(${ADMIN_MEMBER_COLUMNS})`)
       .eq("event_slug", eventSlug)
       .eq("status", "paid"),
     db.from("hackathon_event_handins").select("id", { count: "exact", head: true }).eq("event_slug", eventSlug),
@@ -443,6 +470,10 @@ export async function listBeforeStartForAdmin(
     teamName: (r.team_name as string | null) ?? null,
     paidAt: (r.paid_at as string | null) ?? null,
     linkedAt: (r.linked_at as string | null) ?? null,
+    solo: soloSignUp({
+      memberCount: r.member_count as number,
+      members: (r.hackathon_event_registration_members ?? []) as AdminMemberRow[],
+    }),
     members: [...((r.hackathon_event_registration_members ?? []) as AdminMemberRow[])]
       .sort((a, b) => a.position - b.position)
       .map((m) => ({

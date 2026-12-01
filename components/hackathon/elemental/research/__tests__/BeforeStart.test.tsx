@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 
 import { SHIFT_PAYMENT } from "@/lib/content/shift-cohort";
 
-import { BeforeStart, type BeforeStartMember } from "../BeforeStart";
+import { BeforeStart, GROUP_NOTE, type BeforeStartMember } from "../BeforeStart";
 
 jest.mock("next/navigation", () => ({ useRouter: () => ({ push: jest.fn(), refresh: jest.fn() }) }));
 // The parent email form's server action: never called here.
@@ -16,11 +16,12 @@ const member: BeforeStartMember = {
   parentEmailMasked: "p•••@gmail.com",
   parentLinkExpired: false,
   answered: true,
+  needsAnswers: true,
   researchCounts: false,
 };
 
 function renderWith(m: Partial<BeforeStartMember>) {
-  return render(<BeforeStart token={"a".repeat(32)} data={{ members: [{ ...member, ...m }], handedIn: false }} />);
+  return render(<BeforeStart token={"a".repeat(32)} data={{ solo: true, members: [{ ...member, ...m }], handedIn: false }} />);
 }
 
 describe("BeforeStart", () => {
@@ -34,5 +35,27 @@ describe("BeforeStart", () => {
   it("renders a withdrawal with the LINE contact", () => {
     renderWith({ parent: "withdrawn" });
     expect(screen.getByText(new RegExp(`ผู้ปกครองถอนความยินยอม.*${SHIFT_PAYMENT.lineId}`))).toBeInTheDocument();
+  });
+
+  it("on a group sign-up, shows no questionnaire or research choice for anyone, only the parents", () => {
+    const teammate = { ...member, needsAnswers: false, answered: false };
+    render(
+      <BeforeStart
+        token={"a".repeat(32)}
+        data={{
+          solo: false,
+          members: [
+            { ...teammate, id: "m1", name: "มิว", parent: "agreed", researchCounts: false },
+            { ...teammate, id: "m2", position: 2, name: "ต้น", parent: "not_sent", parentEmailMasked: null },
+          ],
+          handedIn: false,
+        }}
+      />,
+    );
+    expect(screen.getByText(GROUP_NOTE)).toBeInTheDocument();
+    expect(screen.queryByText("ตอบคำถามก่อนเริ่ม")).toBeNull();
+    expect(screen.queryByText(/งานวิจัย/, { selector: "a" })).toBeNull();
+    expect(screen.queryByText(/ให้ใช้ในงานวิจัย/)).toBeNull();
+    expect(screen.getByText("ผู้ปกครองยินยอมแล้ว")).toBeInTheDocument();
   });
 });

@@ -9,6 +9,7 @@ import {
 import { extractDiscordIdentity } from "@/lib/projectseed/discord";
 import { createAdminClient } from "@/utils/supabase/admin";
 
+import { consumeDiscordLinkState } from "./discord-link-state";
 import type { ElementalDiscordOutcome } from "./discordLink";
 
 /**
@@ -75,7 +76,9 @@ async function readSignUp(token: string): Promise<LinkRow | null> {
  * The sign-up made its account with the email code and has no Discord yet:
  * Discord comes in as a second account (its email differs from the
  * sign-up's), so it joins the server but the sign-up stays with the email
- * account.
+ * account. That second account then counts as the sign-up's owner
+ * (research-owner.ts), so it's only allowed when the owner started it
+ * (discord-link-state.ts): never on the pay link alone.
  */
 function discordJoinsSecondAccount(row: LinkRow, userId: string): boolean {
   return Boolean(row.user_id && row.user_id !== userId && !row.discord_user_id);
@@ -136,11 +139,17 @@ export async function joinElementalGuild(input: {
   });
 }
 
-/** Called from /auth/callback right after the Discord OAuth exchange. */
+/**
+ * Called from /auth/callback right after the Discord OAuth exchange.
+ * `linkState` is the owner's one-time state from the httpOnly cookie
+ * (discord-link-state.ts); a sign-up that already has an account accepts a
+ * Discord on a different account only with it.
+ */
 export async function completeElementalDiscordLink(input: {
   token: string;
   user: User;
   providerToken: string | null | undefined;
+  linkState?: string | null;
 }): Promise<ElementalDiscordOutcome> {
   let row = await readSignUp(input.token);
   if (!row) return "error";
@@ -152,6 +161,10 @@ export async function completeElementalDiscordLink(input: {
 
   const db = createAdminClient();
   const secondAccount = discordJoinsSecondAccount(row, input.user.id);
+  // Spent before any write: the owner started this, for this sign-up, in the last ten minutes, once.
+  if (secondAccount && !(await consumeDiscordLinkState(input.linkState, row.id, row.user_id as string))) {
+    return "owner_session";
+  }
   const { data: linked, error } = await claimSignUp(row, input.user.id, discord).select("id").maybeSingle();
   if (error) {
     console.error("[elemental-discord] failed to link sign-up:", error.message);

@@ -10,7 +10,7 @@ import { teamLabel } from "@/lib/hackathon/elemental/team-name";
 import type { PublicRegistration } from "@/lib/supabase/hackathon-event-registrations";
 
 import { BuddyPass, IouSlip } from "./BuddyPass";
-import { AccountStep, GoHome } from "./PaidAccount";
+import { AccountStep, DiscordOutcomeNote, GoHome } from "./PaidAccount";
 import { PaidElsewhere } from "./PaidElsewhere";
 import { ParentHandoff, TrackParentOpened } from "./ParentHandoff";
 import { PayWithSlip } from "./PayWithSlip";
@@ -231,7 +231,17 @@ function PaidSection(props: Props) {
       <div className="lg:col-span-2">
         <Title>ได้ที่นั่งแล้ว</Title>
       </div>
-      <div className="lg:col-start-2 lg:row-start-2">{reg.hasAccount ? <GoHome demo={demo} /> : <AccountStep {...props} />}</div>
+      <div className="lg:col-start-2 lg:row-start-2">
+        {reg.hasAccount ? (
+          <div className="space-y-2">
+            <GoHome demo={demo} />
+            {/* "joined" and "not_member" went straight to the home; any other answer from Discord shows here. */}
+            <DiscordOutcomeNote links={props.links} discordOutcome={props.discordOutcome} />
+          </div>
+        ) : (
+          <AccountStep {...props} />
+        )}
+      </div>
       <div className="lg:sticky lg:top-8 lg:col-start-1 lg:row-span-2 lg:row-start-2 lg:self-start">
         <Ticket
           who={who}

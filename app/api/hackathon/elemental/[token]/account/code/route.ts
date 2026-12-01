@@ -3,7 +3,8 @@ import { createHash } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 
 import { checkRateLimit } from "@/lib/expert-interview/rate-limiter";
-import { accountCodeSecret, makeAccountCode, maskContactEmail, SEND_LIMITS } from "@/lib/hackathon/elemental/account-code";
+import { accountCodeSecret, maskContactEmail, SEND_LIMITS } from "@/lib/hackathon/elemental/account-code";
+import { issueAccountCode } from "@/lib/hackathon/elemental/account-code-store";
 import { loadAccountRow, sendAccountCodeEmail } from "@/lib/hackathon/elemental/account-link";
 import { clientIp } from "@/lib/hackathon/elemental/link-views";
 import { safeServerError } from "@/lib/security/route-guards";
@@ -39,7 +40,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       return NextResponse.json({ error: "rate_limited" }, { status: 429 });
     }
 
-    const sent = await sendAccountCodeEmail(row.contactEmail, makeAccountCode(token, row.contactEmail));
+    const sent = await sendAccountCodeEmail(row.contactEmail, await issueAccountCode(token, row.contactEmail));
     if (sent === "unavailable") return NextResponse.json({ error: "unavailable" }, { status: 503 });
     if (sent === "failed") return NextResponse.json({ error: "send_failed" }, { status: 502 });
     return NextResponse.json({ sent: true, to: maskContactEmail(row.contactEmail) }, { headers: noStore });

@@ -2,12 +2,12 @@
 
 import { HAND_IN_DEADLINE } from "@/lib/hackathon/elemental/research";
 
-import { sendParentLink, submitHandIn, submitQuestionnaire } from "./research-actions";
+import { sendParentLink, setStudentResearchChoice, submitHandIn, submitQuestionnaire } from "./research-actions";
 
 jest.mock("server-only", () => ({}));
 jest.mock("next/cache", () => ({ revalidatePath: jest.fn() }));
 
-let mockUser: { id: string; identities?: unknown[] } | null = { id: "user-1" };
+let mockUser: { id: string; email?: string; identities?: unknown[] } | null = { id: "user-1" };
 jest.mock("@/utils/supabase/server", () => ({
   createClient: async () => ({ auth: { getUser: async () => ({ data: { user: mockUser } }) } }),
 }));
@@ -39,6 +39,7 @@ let mockTeam: { name: string; ready: boolean; parent: string; answered: boolean 
 
 const mockSaveHandIn = jest.fn(async () => undefined);
 const mockSaveResponse = jest.fn(async () => undefined);
+const mockSetStudentResearchOptIn = jest.fn(async () => undefined);
 const mockSetParentLink = jest.fn(async () => ({ token: "a".repeat(43), expiresAt: "2026-12-15T10:00:00.000Z" }));
 jest.mock("@/lib/supabase/hackathon-research", () => ({
   getRegistrationForResearch: async () => mockReg,
@@ -47,7 +48,7 @@ jest.mock("@/lib/supabase/hackathon-research", () => ({
   saveHandIn: (...a: unknown[]) => mockSaveHandIn(...(a as [])),
   saveResponse: (...a: unknown[]) => mockSaveResponse(...(a as [])),
   setParentLink: (...a: unknown[]) => mockSetParentLink(...(a as [])),
-  setStudentResearchOptIn: async () => undefined,
+  setStudentResearchOptIn: (...a: unknown[]) => mockSetStudentResearchOptIn(...(a as [])),
   markParentEmailSent: async () => undefined,
   parentEmailsSentToday: async () => 0,
   parentEmailCapReached: (n: number) => n >= 3,
@@ -58,7 +59,17 @@ const handIn = { token: TOKEN, projectName: "ดินดี", videoUrl: "https:
 
 beforeEach(() => {
   mockUser = { id: "user-1" };
-  mockReg = { id: "r1", eventSlug: "elemental-2026", status: "paid", teamId: "t1", userId: "user-1", discordUserId: null, members: [member] };
+  mockReg = {
+    id: "r1",
+    eventSlug: "elemental-2026",
+    status: "paid",
+    teamId: "t1",
+    userId: "user-1",
+    discordUserId: null,
+    memberCount: 1,
+    contactEmail: "contact@example.com",
+    members: [member],
+  };
   mockTeam = [{ name: "มิว", ready: true, parent: "agreed", answered: true }];
   jest.useFakeTimers({ now: new Date("2026-12-08T12:00:00Z"), doNotFake: ["nextTick", "setImmediate"] });
 });
@@ -132,5 +143,83 @@ describe("sendParentLink", () => {
     mockReg = { ...mockReg!, members: [{ ...member, age: 20 }] };
     expect(await sendParentLink({ token: TOKEN, memberId: "m1", parentEmail: "p@example.com" })).toMatchObject({ ok: false });
     expect(mockSend).not.toHaveBeenCalled();
+  });
+});
+
+describe("a group sign-up (security review of #451)", () => {
+  const answers = { hackathons: "1", shipped: "one", aiBuild: "often", pastProject: "แอปจองคิวโรงอาหาร", pastCustomer: "เพื่อนในโรงเรียน" };
+  const teammate = { ...member, id: "m2", position: 2, nickname: "ต้น", start_answered_at: "2026-12-01T00:00:00Z" };
+
+  beforeEach(() => {
+    mockReg = { ...mockReg!, memberCount: 2, members: [{ ...member, start_answered_at: "2026-12-01T00:00:00Z" }, teammate] };
+  });
+
+  it("can't answer the questionnaire for anyone, the lead included", async () => {
+    for (const memberId of ["m1", "m2"]) {
+      const result = await submitQuestionnaire({ token: TOKEN, memberId, phase: "start", answers, researchOptIn: true });
+      expect(result).toMatchObject({ ok: false });
+    }
+    expect(mockSaveResponse).not.toHaveBeenCalled();
+  });
+
+  it("can't opt anyone into research", async () => {
+    for (const memberId of ["m1", "m2"]) {
+      expect(await setStudentResearchChoice({ token: TOKEN, memberId, researchOptIn: true })).toMatchObject({ ok: false });
+    }
+    expect(mockSetStudentResearchOptIn).not.toHaveBeenCalled();
+  });
+
+  it("still sends a teammate's parent the sign-off link", async () => {
+    expect(await sendParentLink({ token: TOKEN, memberId: "m2", parentEmail: "parent@example.com" })).toEqual({ ok: true });
+  });
+
+  it("refuses the group's contact email as a teammate's parent: it belongs to whoever signed the group up", async () => {
+    expect(await sendParentLink({ token: TOKEN, memberId: "m2", parentEmail: "Contact@Example.com" })).toMatchObject({ ok: false });
+    expect(mockSend).not.toHaveBeenCalled();
+  });
+});
+
+describe("a one-person sign-up answers for themselves", () => {
+  it("may change their own research choice", async () => {
+    mockReg = { ...mockReg!, members: [{ ...member, start_answered_at: "2026-12-01T00:00:00Z" }] };
+    expect(await setStudentResearchChoice({ token: TOKEN, memberId: "m1", researchOptIn: true })).toEqual({ ok: true });
+    expect(mockSetStudentResearchOptIn).toHaveBeenCalledWith("m1", true);
+  });
+});
+
+describe("sendParentLink refuses the student's own address (security review of #451)", () => {
+  const refused = expect.objectContaining({ ok: false, error: expect.stringContaining("ใช้อีเมลนี้เป็นอีเมลผู้ปกครองไม่ได้") });
+
+  it("the email they signed in with", async () => {
+    mockUser = { id: "user-1", email: "Mew@Example.com" };
+    expect(await sendParentLink({ token: TOKEN, memberId: "m1", parentEmail: "mew@example.com" })).toEqual(refused);
+    expect(mockSetParentLink).not.toHaveBeenCalled();
+    expect(mockSend).not.toHaveBeenCalled();
+  });
+
+  it("their Discord's email", async () => {
+    mockUser = { id: "user-1", email: "mew@example.com", identities: [{ provider: "discord", identity_data: { email: "mew.discord@example.com" } }] };
+    expect(await sendParentLink({ token: TOKEN, memberId: "m1", parentEmail: "mew.discord@example.com" })).toEqual(refused);
+  });
+
+  it("the contact email, when they're on Discord's second account and the sign-up's account came from it", async () => {
+    const discordAccount = { id: "discord-account", email: "d@example.com", identities: [{ provider: "discord", id: "100000000000000001", identity_data: {} }] };
+    mockReg = { ...mockReg!, discordUserId: "100000000000000001" };
+    mockUser = discordAccount;
+    expect(await sendParentLink({ token: TOKEN, memberId: "m1", parentEmail: "contact@example.com" })).toEqual(refused);
+  });
+
+  it("but takes a one-person sign-up's contact email when it isn't theirs (a parent filled in the form)", async () => {
+    mockUser = { id: "user-1", email: "mew@example.com" };
+    expect(await sendParentLink({ token: TOKEN, memberId: "m1", parentEmail: "contact@example.com" })).toEqual({ ok: true });
+  });
+
+  it("logs only the parent address's domain", async () => {
+    const info = jest.spyOn(console, "info").mockImplementation(() => {});
+    await sendParentLink({ token: TOKEN, memberId: "m1", parentEmail: "parent@example.com" });
+    const logged = info.mock.calls.flat().join(" ");
+    expect(logged).toContain("example.com");
+    expect(logged).not.toContain("parent@");
+    info.mockRestore();
   });
 });

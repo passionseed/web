@@ -1,25 +1,40 @@
 "use server";
 
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 
 import { SHIFT_PAYMENT } from "@/lib/content/shift-cohort";
+import { emailDomain } from "@/lib/hackathon/elemental/parent-email-guard";
+import { PARENT_PAGE_PATH, parentTokenFrom } from "@/lib/hackathon/elemental/parent-session";
 import { PARENT_RELATIONSHIPS, parentState } from "@/lib/hackathon/elemental/research";
-import { ELEMENTAL_PARENT_PREFIX } from "@/lib/hackathon/elemental/research-email";
+import { buildElementalParentNotice, type ParentNoticeKind } from "@/lib/hackathon/elemental/research-email";
 import {
   findParentTarget,
   recordParentDecision,
   setParentResearchChoice,
   withdrawParentConsent,
   type ParentSignature,
+  type ParentTarget,
 } from "@/lib/supabase/hackathon-research";
+import { configuredParentEmailTransport } from "@/lib/trials/parent-email";
 
 type Result = { ok: true } | { ok: false; error: string };
 
 const LINK_DEAD = `ลิงก์นี้ใช้ไม่ได้แล้วค่ะ ถ้ายังไม่ได้ตอบ ขอลิงก์ใหม่จากนักเรียนได้เลยค่ะ ถ้าตอบไปแล้ว ทักไลน์ ${SHIFT_PAYMENT.lineId} ได้เลยค่ะ`;
+// The page sat open past the cookie's hour.
+const REOPEN = "เปิดลิงก์จากอีเมลอีกครั้งนะคะ แล้วลองใหม่ค่ะ";
 const ALREADY_AGREED = "บันทึกความยินยอมไว้แล้วค่ะ";
 const SYSTEM_ERROR = `ระบบขัดข้อง ลองใหม่อีกครั้ง หรือทักไลน์ ${SHIFT_PAYMENT.lineId} ได้เลยค่ะ`;
 const RELATIONSHIPS = new Set<string>(PARENT_RELATIONSHIPS);
+
+/**
+ * The parent's link token, from the short-lived httpOnly cookie the emailed
+ * link set (lib/hackathon/elemental/parent-session.ts). Never from the
+ * client: the page holds no token.
+ */
+async function parentToken(): Promise<string | null> {
+  return parentTokenFrom((await cookies()).getAll());
+}
 
 /** Where the parent answered from, kept with their typed name as the signature record. */
 async function requestOrigin(): Promise<Pick<ParentSignature, "ip" | "userAgent">> {
@@ -28,9 +43,29 @@ async function requestOrigin(): Promise<Pick<ParentSignature, "ip" | "userAgent"
   return { ip, userAgent: h.get("user-agent")?.slice(0, 400) ?? null };
 }
 
+/**
+ * Tells the sign-up's contact email that a parent answered or withdrew, so a
+ * student who signs as their own parent is seen by whoever made the sign-up
+ * (security review of #451). Skipped when the contact is the parent's own
+ * address. A failed notice never fails the parent's answer.
+ */
+async function noticeToContact(target: ParentTarget, kind: ParentNoticeKind): Promise<void> {
+  const to = target.contactEmail;
+  if (!to || to === target.parent_email?.trim().toLowerCase()) return;
+  try {
+    const result = await configuredParentEmailTransport().send({
+      to,
+      ...buildElementalParentNotice({ nickname: target.nickname || target.full_name, kind }),
+      idempotencyKey: `elemental-parent-notice-${kind}-${target.id}-${new Date().toISOString().slice(0, 16)}`,
+    });
+    if (!result.ok) console.error(`[elemental-parent] contact notice not sent: ${result.code}`);
+  } catch (error) {
+    console.error("[elemental-parent] contact notice failed:", error instanceof Error ? error.message : error);
+  }
+}
+
 /** The parent's answer from their emailed link. No account: the link token is the credential. */
 export async function submitElementalParentDecision(input: {
-  token: string;
   agree: boolean;
   parentName: string;
   relationship: string;
@@ -39,7 +74,7 @@ export async function submitElementalParentDecision(input: {
   researchOptIn: boolean | null;
 }): Promise<Result> {
   // Server actions are callable directly, so don't trust the client's types.
-  if (typeof input?.token !== "string" || typeof input.agree !== "boolean") return { ok: false, error: LINK_DEAD };
+  if (typeof input?.agree !== "boolean") return { ok: false, error: LINK_DEAD };
   const parentName = typeof input.parentName === "string" ? input.parentName.trim().slice(0, 120) : "";
   if (parentName.length < 2) return { ok: false, error: "พิมพ์ชื่อ-นามสกุลผู้ปกครองก่อนนะคะ" };
   if (!RELATIONSHIPS.has(input.relationship)) return { ok: false, error: "เลือกความเกี่ยวข้องก่อนนะคะ" };
@@ -49,20 +84,24 @@ export async function submitElementalParentDecision(input: {
   }
 
   try {
-    const target = await findParentTarget(input.token);
+    const token = await parentToken();
+    if (!token) return { ok: false, error: REOPEN };
+    const target = await findParentTarget(token);
     if (!target) return { ok: false, error: LINK_DEAD };
     const state = parentState(target);
     if (state === "agreed") return { ok: false, error: ALREADY_AGREED };
     if (state === "withdrawn" || state === "not_needed") return { ok: false, error: LINK_DEAD };
 
     const saved = await recordParentDecision(
-      input.token,
+      token,
       { agree: input.agree, researchOptIn: input.agree && input.researchOptIn === true },
       { parentName, relationship: input.relationship, ...(await requestOrigin()) },
     );
     // The update itself refuses an already-agreed row, so a racing answer lands here too.
     if (!saved) return { ok: false, error: ALREADY_AGREED };
-    revalidatePath(`${ELEMENTAL_PARENT_PREFIX}${input.token}`);
+    console.info(`[elemental-parent] answer recorded (domain ${emailDomain(target.parent_email)})`);
+    await noticeToContact(target, "answered");
+    revalidatePath(PARENT_PAGE_PATH);
     return { ok: true };
   } catch (error) {
     console.error("[elemental-parent] decision failed:", error);
@@ -71,12 +110,14 @@ export async function submitElementalParentDecision(input: {
 }
 
 /** After agreeing, the parent may change the research choice alone. */
-export async function changeElementalParentResearch(token: string, researchOptIn: boolean): Promise<Result> {
-  if (typeof token !== "string" || typeof researchOptIn !== "boolean") return { ok: false, error: LINK_DEAD };
+export async function changeElementalParentResearch(researchOptIn: boolean): Promise<Result> {
+  if (typeof researchOptIn !== "boolean") return { ok: false, error: LINK_DEAD };
   try {
+    const token = await parentToken();
+    if (!token) return { ok: false, error: REOPEN };
     const changed = await setParentResearchChoice(token, researchOptIn);
     if (!changed) return { ok: false, error: LINK_DEAD };
-    revalidatePath(`${ELEMENTAL_PARENT_PREFIX}${token}`);
+    revalidatePath(PARENT_PAGE_PATH);
     return { ok: true };
   } catch (error) {
     console.error("[elemental-parent] research choice failed:", error);
@@ -85,12 +126,17 @@ export async function changeElementalParentResearch(token: string, researchOptIn
 }
 
 /** Withdraws everything, research included. */
-export async function withdrawElementalParentDecision(token: string): Promise<Result> {
-  if (typeof token !== "string") return { ok: false, error: LINK_DEAD };
+export async function withdrawElementalParentDecision(): Promise<Result> {
   try {
+    const token = await parentToken();
+    if (!token) return { ok: false, error: REOPEN };
+    const target = await findParentTarget(token);
+    if (!target) return { ok: false, error: LINK_DEAD };
     const withdrawn = await withdrawParentConsent(token);
     if (!withdrawn) return { ok: false, error: LINK_DEAD };
-    revalidatePath(`${ELEMENTAL_PARENT_PREFIX}${token}`);
+    console.info(`[elemental-parent] withdrawal recorded (domain ${emailDomain(target.parent_email)})`);
+    await noticeToContact(target, "withdrew");
+    revalidatePath(PARENT_PAGE_PATH);
     return { ok: true };
   } catch (error) {
     console.error("[elemental-parent] withdraw failed:", error);

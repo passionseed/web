@@ -13,7 +13,6 @@ function decisionOf(state: ParentState): ParentDecision | null {
 
 /** The parent's page body. Also used by the demo at /hackathon/elemental/parent/demo. */
 export function ParentView({
-  token,
   who,
   fullName,
   state,
@@ -21,7 +20,6 @@ export function ParentView({
   linkUntil,
   demo,
 }: {
-  token: string;
   who: string;
   fullName: string;
   state: ParentState;
@@ -41,7 +39,6 @@ export function ParentView({
   return (
     <Page eyebrow={EYEBROW} title={`ขอความยินยอมจากผู้ปกครองของ ${who}`}>
       <ElementalParentForm
-        token={token}
         decision={decisionOf(state)}
         research={state === "agreed" ? research === true : null}
         nickname={who}

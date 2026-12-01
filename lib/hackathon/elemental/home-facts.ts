@@ -3,7 +3,7 @@ import type { BeforeStartData } from "@/components/hackathon/elemental/research/
 import type { PublicRegistration } from "@/lib/supabase/hackathon-event-registrations";
 
 import { needsTeammates } from "./community-links";
-import { parentStateDone } from "./research";
+import { beforeStartMemberDone } from "./research";
 import type { HomeFacts } from "./home-phase";
 import { teamChangeOpen } from "./team-change";
 import type { ElementKey } from "./team-element";
@@ -37,9 +37,7 @@ export function homeFacts(data: HomeData, now: Date = new Date()): HomeFacts {
     needsTeammates: needsTeammates(reg, ELEMENTAL.teamMin),
     teamChangeOpen: teamChangeOpen(now),
     boardNamed: data.canName ? Boolean(data.boardName) : null,
-    beforeStartDone: beforeStart
-      ? beforeStart.members.every((m) => m.answered && parentStateDone(m.parent))
-      : null,
+    beforeStartDone: beforeStart ? beforeStart.members.every(beforeStartMemberDone) : null,
     handedIn: Boolean(beforeStart?.handedIn),
     islandOpen: Boolean(data.islandUrl),
   };
