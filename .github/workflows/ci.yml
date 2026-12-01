@@ -13,90 +13,157 @@ concurrency:
 permissions:
   contents: read
 
+# How the run stays short: every job starts at once and the slowest one sets
+# the wall time, so each job is kept near the same length.
+# - Checkouts skip the marketing renders in output/ (images and video, more
+#   than half the repo's bytes). No check reads them.
+# - node_modules is cached on the lockfile (.github/actions/setup), so most
+#   jobs skip the install.
+# - Lint, `next build` and the Jest shards each have their own runner and
+#   restore their own cache. Those caches are saved from main only: pull
+#   requests restore main's newest and skip the upload.
 jobs:
-  # Lint, audit and `next build` run beside the test shards instead of after them.
-  lint-and-build:
+  # Audit and ESLint. The ESLint cache is keyed on the lockfile and the config,
+  # so a plugin upgrade or a rule change lints every file again.
+  lint:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
-      - uses: pnpm/action-setup@v4
         with:
-          version: 10
+          sparse-checkout-cone-mode: false
+          # ESLint ignores public/, so this job leaves it out as well.
+          sparse-checkout: |
+            /*
+            !/output/**/*.png
+            !/output/**/*.jpg
+            !/output/**/*.mp4
+            !/public/
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/setup
 
       # Existing non-critical advisories are tracked in the security report.
       # Block new critical production dependencies while that debt is resolved.
       - name: Audit production dependencies
         run: pnpm audit --prod --audit-level critical
 
+      - name: Restore ESLint cache
+        uses: actions/cache/restore@v4
+        with:
+          path: .eslintcache
+          key: eslint-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'eslint.config.mjs') }}-${{ github.sha }}
+          restore-keys: |
+            eslint-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'eslint.config.mjs') }}-
+
+      # --cache-strategy content: a fresh checkout gives every file a new
+      # mtime, so unchanged files are recognised by their contents.
       - name: Lint
-        run: pnpm lint
+        run: pnpm lint --cache --cache-strategy content --cache-location .eslintcache
+
+      - name: Save ESLint cache
+        if: github.ref == 'refs/heads/main'
+        uses: actions/cache/save@v4
+        with:
+          path: .eslintcache
+          key: eslint-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'eslint.config.mjs') }}-${{ github.sha }}
+
+  # Catches build-time failures (e.g. prerender reads of missing files)
+  # before Vercel does.
+  next-build:
+    name: next build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/output/**/*.png
+            !/output/**/*.jpg
+            !/output/**/*.mp4
+
+      - uses: ./.github/actions/setup
 
       # Turbopack keeps its build cache in .next/cache; reusing it skips work
-      # that did not change since the last run.
+      # that did not change since the last run. A dependency bump falls back
+      # to main's newest cache: Turbopack rebuilds whatever the new versions
+      # touched.
       - name: Restore Next.js build cache
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: .next/cache
           key: nextjs-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
           restore-keys: |
             nextjs-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
+            nextjs-${{ runner.os }}-
 
-      # Catches build-time failures (e.g. prerender reads of missing files)
-      # before Vercel does. Env vars are dummies: the build must not depend
-      # on real services.
+      # Env vars are dummies: the build must not depend on real services.
       - name: Build
         run: pnpm build
         env:
           NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
           NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder-anon-key
           NEXT_PUBLIC_SITE_URL: http://localhost:3000
+          NEXT_TELEMETRY_DISABLED: 1
 
-  # The Jest suite, split across three runners. Coverage is off here: it is
-  # not reported anywhere in CI and was most of the test time.
+      - name: Save Next.js build cache
+        if: github.ref == 'refs/heads/main'
+        uses: actions/cache/save@v4
+        with:
+          path: .next/cache
+          key: nextjs-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+
+  # The Jest suite, split across five runners. Coverage is off here: it is
+  # not reported anywhere in CI and was most of the test time. Each shard
+  # keeps Jest's cache, which holds how long every suite took last time, so
+  # the slowest suites start first instead of last.
   test:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@v4
-
-      - uses: pnpm/action-setup@v4
         with:
-          version: 10
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/output/**/*.png
+            !/output/**/*.jpg
+            !/output/**/*.mp4
 
-      - uses: actions/setup-node@v4
+      - uses: ./.github/actions/setup
+
+      - name: Restore Jest cache
+        uses: actions/cache/restore@v4
         with:
-          node-version: 22
-          cache: pnpm
+          path: .jest-cache
+          key: jest-${{ runner.os }}-${{ matrix.shard }}of${{ strategy.job-total }}-${{ github.sha }}
+          restore-keys: |
+            jest-${{ runner.os }}-${{ matrix.shard }}of${{ strategy.job-total }}-
 
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+      - name: Test (shard ${{ matrix.shard }} of ${{ strategy.job-total }})
+        run: pnpm test --coverage=false --shard=${{ matrix.shard }}/${{ strategy.job-total }} --cacheDirectory=.jest-cache
 
-      - name: Test (shard ${{ matrix.shard }} of 3)
-        run: pnpm test --coverage=false --shard=${{ matrix.shard }}/3
+      - name: Save Jest cache
+        if: github.ref == 'refs/heads/main'
+        uses: actions/cache/save@v4
+        with:
+          path: .jest-cache
+          key: jest-${{ runner.os }}-${{ matrix.shard }}of${{ strategy.job-total }}-${{ github.sha }}
 
   # The check that `main`'s ruleset requires. It passes only when lint, the
   # build and every test shard passed, so the ruleset does not need changing.
   build:
     if: always()
-    needs: [lint-and-build, test]
+    needs: [lint, next-build, test]
     runs-on: ubuntu-latest
     steps:
       - name: All checks passed
         run: |
-          echo "lint-and-build: ${{ needs.lint-and-build.result }}, test: ${{ needs.test.result }}"
-          test "${{ needs.lint-and-build.result }}" = success
+          echo "lint: ${{ needs.lint.result }}, next build: ${{ needs.next-build.result }}, test: ${{ needs.test.result }}"
+          test "${{ needs.lint.result }}" = success
+          test "${{ needs.next-build.result }}" = success
           test "${{ needs.test.result }}" = success
 
   # The whiteboard merge function runs against a throwaway Postgres in Docker,
@@ -106,18 +173,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
-      - uses: pnpm/action-setup@v4
         with:
-          version: 10
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/output/**/*.png
+            !/output/**/*.jpg
+            !/output/**/*.mp4
 
-      - uses: actions/setup-node@v4
+      # The shortest job saves node_modules for a new lockfile, off the
+      # critical path.
+      - uses: ./.github/actions/setup
         with:
-          node-version: 22
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+          save: "true"
 
       - name: Check whiteboard SQL
         run: pnpm test:whiteboard-sql
@@ -137,13 +205,19 @@ jobs:
         with:
           # The pull request's merge commit and its first parent, main's tip.
           fetch-depth: 2
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/output/**/*.png
+            !/output/**/*.jpg
+            !/output/**/*.mp4
 
       - name: Did quest files change?
         id: changes
         run: |
           if [ "${{ github.event_name }}" != pull_request ] || ! git rev-parse -q --verify HEAD^2 >/dev/null; then
             echo "quests=true" >> "$GITHUB_OUTPUT"
-          elif grep -qE '^(supabase/migrations/[^/]*shift_quest|supabase/tests/shift_quests/|bot/|scripts/island-render-preview\.ts$|lib/content/shift-cohort\.ts$|lib/shift/voiceWindow\.ts$|package\.json$|pnpm-lock\.yaml$|\.github/workflows/ci\.yml$)' <<<"$(git diff --name-only HEAD^1 HEAD)"; then
+          elif grep -qE '^(supabase/migrations/[^/]*shift_quest|supabase/tests/shift_quests/|bot/|scripts/island-render-preview\.ts$|lib/content/shift-cohort\.ts$|lib/shift/voiceWindow\.ts$|package\.json$|pnpm-lock\.yaml$|\.github/workflows/ci\.yml$|\.github/actions/setup/)' <<<"$(git diff --name-only HEAD^1 HEAD)"; then
             echo "quests=true" >> "$GITHUB_OUTPUT"
           else
             echo "No quest files changed; skipping."
@@ -175,31 +249,34 @@ jobs:
           done
           echo "ok: $(echo ${added:-no new shift_quest migrations}) after $newest"
 
-      - name: Install PostgreSQL 15
+      # apt runs in the background while Node and the packages install;
+      # "Wait for PostgreSQL 15" joins it before the tests.
+      - name: Start installing PostgreSQL 15
         if: steps.changes.outputs.quests == 'true'
         run: |
-          sudo apt-get install -y -qq postgresql-common
-          # Binaries only: run-local.sh makes its own throwaway cluster.
-          echo 'create_main_cluster = false' | sudo tee -a /etc/postgresql-common/createcluster.conf >/dev/null
-          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq postgresql-15
+          (
+            bash -ec '
+              sudo apt-get install -y -qq postgresql-common
+              # Binaries only: run-local.sh makes its own throwaway cluster.
+              echo "create_main_cluster = false" | sudo tee -a /etc/postgresql-common/createcluster.conf >/dev/null
+              sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+              sudo apt-get update -qq
+              sudo apt-get install -y -qq postgresql-15
+            ' >"$RUNNER_TEMP/pg-install.log" 2>&1
+            echo $? >"$RUNNER_TEMP/pg-install.status"
+          ) >/dev/null 2>&1 &
+
+      - uses: ./.github/actions/setup
+        if: steps.changes.outputs.quests == 'true'
+
+      - name: Wait for PostgreSQL 15
+        if: steps.changes.outputs.quests == 'true'
+        timeout-minutes: 5
+        run: |
+          until [ -f "$RUNNER_TEMP/pg-install.status" ]; do sleep 1; done
+          cat "$RUNNER_TEMP/pg-install.log"
+          test "$(cat "$RUNNER_TEMP/pg-install.status")" = 0
           /usr/lib/postgresql/15/bin/postgres --version
-
-      - uses: pnpm/action-setup@v4
-        if: steps.changes.outputs.quests == 'true'
-        with:
-          version: 10
-
-      - uses: actions/setup-node@v4
-        if: steps.changes.outputs.quests == 'true'
-        with:
-          node-version: 22
-          cache: pnpm
-
-      - name: Install dependencies
-        if: steps.changes.outputs.quests == 'true'
-        run: pnpm install --frozen-lockfile
 
       - name: Quest database tests on Postgres 15
         if: steps.changes.outputs.quests == 'true'
