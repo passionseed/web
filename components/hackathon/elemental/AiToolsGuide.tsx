@@ -164,7 +164,7 @@ function AgeGroupBlock({ group }: { group: AgeGroup }) {
 export function AiToolsGuide() {
   const [everyone, adults] = AGE_GROUPS;
   return (
-    <Page surface="paper" back={{ href: "/hackathon/elemental", label: ELEMENTAL.edition }} wide>
+    <Page surface="paper" back={{ href: "/hackathon/elemental", label: ELEMENTAL.edition }} wide wordmark={false}>
       <H1>{COPY.title}</H1>
 
       <section aria-labelledby="rules" className="mt-10">
