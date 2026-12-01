@@ -16,9 +16,9 @@ import {
 
 type Result = { ok: true } | { ok: false; error: string };
 
-const LINK_DEAD = `ลิงก์นี้ใช้ไม่ได้แล้วค่ะ ขอลิงก์ใหม่จากนักเรียน หรือทักไลน์ ${SHIFT_PAYMENT.lineId}`;
+const LINK_DEAD = `ลิงก์นี้ใช้ไม่ได้แล้วค่ะ ถ้ายังไม่ได้ตอบ ขอลิงก์ใหม่จากนักเรียนได้เลยค่ะ ถ้าตอบไปแล้ว ทักไลน์ ${SHIFT_PAYMENT.lineId} ได้เลยค่ะ`;
 const ALREADY_AGREED = "บันทึกความยินยอมไว้แล้วค่ะ";
-const SYSTEM_ERROR = `ระบบขัดข้อง ลองใหม่อีกครั้ง หรือทักไลน์ ${SHIFT_PAYMENT.lineId}`;
+const SYSTEM_ERROR = `ระบบขัดข้อง ลองใหม่อีกครั้ง หรือทักไลน์ ${SHIFT_PAYMENT.lineId} ได้เลยค่ะ`;
 const RELATIONSHIPS = new Set<string>(PARENT_RELATIONSHIPS);
 
 /** Where the parent answered from, kept with their typed name as the signature record. */
@@ -45,7 +45,7 @@ export async function submitElementalParentDecision(input: {
   if (!RELATIONSHIPS.has(input.relationship)) return { ok: false, error: "เลือกความเกี่ยวข้องก่อนนะคะ" };
   if (input.agree && input.confirmed !== true) return { ok: false, error: "ติ๊กยืนยันว่าอ่านรายละเอียดแล้วก่อนนะคะ" };
   if (input.agree && typeof input.researchOptIn !== "boolean") {
-    return { ok: false, error: "เลือกเรื่องงานวิจัยก่อนนะคะ ใช่หรือไม่ใช่ก็ได้" };
+    return { ok: false, error: "เลือกคำตอบเรื่องงานวิจัยก่อนนะคะ เลือกไม่ยินยอมก็ยังให้เข้าร่วมงานได้ค่ะ" };
   }
 
   try {

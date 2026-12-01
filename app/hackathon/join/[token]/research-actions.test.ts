@@ -72,14 +72,14 @@ describe("the signed-in account", () => {
   });
   it("must be the one linked to the sign-up, not just anyone with the pay link", async () => {
     mockUser = { id: "someone-else" };
-    expect(await submitHandIn(handIn)).toMatchObject({ ok: false, error: expect.stringContaining("อีกบัญชี") });
+    expect(await submitHandIn(handIn)).toMatchObject({ ok: false, error: expect.stringContaining("บัญชีอื่น") });
     expect(mockSaveHandIn).not.toHaveBeenCalled();
   });
   it("may be the sign-up's Discord when it came in as a second account", async () => {
     const discordUser = (id: string) => ({ id: "discord-account", identities: [{ provider: "discord", id, identity_data: {} }] });
     mockReg = { ...mockReg!, discordUserId: "100000000000000001" };
     mockUser = discordUser("100000000000000002");
-    expect(await submitHandIn(handIn)).toMatchObject({ ok: false, error: expect.stringContaining("อีกบัญชี") });
+    expect(await submitHandIn(handIn)).toMatchObject({ ok: false, error: expect.stringContaining("บัญชีอื่น") });
     mockUser = discordUser("100000000000000001");
     expect(await submitHandIn(handIn)).toEqual({ ok: true });
   });

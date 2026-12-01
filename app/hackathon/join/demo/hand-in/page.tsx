@@ -22,9 +22,9 @@ export default async function HandInDemoPage({ searchParams }: { searchParams: P
       <p className="text-[15px] leading-relaxed">ทีมละ 1 ชิ้น ใครในทีมส่งก็ได้ ส่งแล้วแก้ได้จนถึง {HAND_IN_TH}</p>
       {waiting === "1" ? (
         <section className="space-y-3 rounded-2xl p-4" style={outline}>
-          <h2 className="text-lg font-semibold">ยังส่งไม่ได้ รอเพื่อนในทีมอีก 2 คน</h2>
+          <h2 className="text-lg font-semibold">ยังส่งไม่ได้ เหลืออีก 2 คนที่ยังทำขั้นก่อนเริ่มไม่ครบ</h2>
           <ul className="space-y-2 text-[15px]">
-            <li><span className="font-semibold">ต้น</span>: รอผู้ปกครองยืนยันในอีเมล</li>
+            <li><span className="font-semibold">ต้น</span>: รอผู้ปกครองตอบในอีเมล</li>
             <li><span className="font-semibold">ปราง</span>: ตอบคำถามก่อนเริ่ม · ส่งอีเมลให้ผู้ปกครอง</li>
           </ul>
           <Muted>ทุกคนทำได้ที่หน้าของตัวเอง ในหัวข้อ ก่อนเริ่ม</Muted>

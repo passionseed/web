@@ -33,7 +33,7 @@ export function ParentView({
   if (state === "not_needed") {
     return (
       <Page eyebrow={EYEBROW} title="ไม่ต้องใช้ลิงก์นี้แล้วค่ะ">
-        <p>{who} อายุครบ 20 ปีแล้ว ตามกฎหมาย PDPA ความยินยอมของ {who} เองก็เพียงพอค่ะ</p>
+        <p>{who} อายุครบ 20 ปีแล้ว จึงไม่ต้องให้ผู้ปกครองยืนยันค่ะ</p>
       </Page>
     );
   }
@@ -54,12 +54,13 @@ export function ParentView({
           แล้ว งานจัดวันที่ {thaiDayRange()} {ELEMENTAL.venueTh} นักเรียนทำโปรเจกต์เป็นทีมเพื่อแก้ปัญหาจริง
         </p>
         <p className="text-[15px] leading-relaxed">
-          {who} อายุยังไม่ถึง 20 ปี กฎหมาย PDPA จึงขอให้ผู้ปกครองยินยอมด้วยค่ะ ระหว่างรอ {who} เข้า Discord
-          และเวิร์กช็อปได้ตามปกติ แต่ทีมจะส่งผลงานได้เมื่อผู้ปกครองยืนยันแล้ว ส่งผลงานภายใน {HAND_IN_TH}
+          {who} อายุยังไม่ถึง 20 ปี เราจึงขอความยินยอมจากผู้ปกครองด้วยค่ะ ระหว่างรอ {who} เข้า Discord
+          และเวิร์กช็อปได้ตามปกติ ทีมจะส่งผลงานได้เมื่อทุกคนในทีมทำขั้นก่อนเริ่มครบ ซึ่งรวมความยินยอมของผู้ปกครองด้วย
+          ส่งผลงานภายใน {HAND_IN_TH} ค่ะ
         </p>
         <Notice title={ELEMENTAL_NOTICE.title} rows={ELEMENTAL_NOTICE.rows} />
       </ElementalParentForm>
-      <Muted>มีคำถาม ทักไลน์ {SHIFT_PAYMENT.lineId}</Muted>
+      <Muted>มีคำถาม ทักไลน์ {SHIFT_PAYMENT.lineId} ได้เลยค่ะ</Muted>
     </Page>
   );
 }

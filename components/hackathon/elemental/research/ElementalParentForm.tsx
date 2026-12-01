@@ -102,9 +102,9 @@ export function ElementalParentForm({
 
   if (decision) {
     const done: Record<ParentDecision, string> = {
-      agreed: `บันทึกความยินยอมแล้วค่ะ ${nickname} ส่งผลงานได้แล้ว`,
-      declined: `บันทึกแล้วค่ะ ${nickname} จะส่งผลงานไม่ได้ ถ้าเปลี่ยนใจ กลับมาที่ลิงก์นี้ได้${linkUntil ? `ถึง ${linkUntil}` : ""}`,
-      withdrawn: "ถอนความยินยอมแล้วค่ะ ทีมงานจะติดต่อกลับ",
+      agreed: `บันทึกความยินยอมให้ ${nickname} เข้าร่วมงานแล้วค่ะ`,
+      declined: `บันทึกคำตอบแล้วค่ะ ${nickname} จะยังส่งผลงานไม่ได้ ถ้าเปลี่ยนใจ กลับมาที่ลิงก์นี้ได้${linkUntil ? `จนถึง ${linkUntil} ` : ""}นะคะ`,
+      withdrawn: `ถอนความยินยอมเรียบร้อยแล้วค่ะ มีคำถามทักไลน์ ${SHIFT_PAYMENT.lineId} ได้เลยค่ะ`,
     };
     return (
       <div className="space-y-6">
@@ -115,7 +115,10 @@ export function ElementalParentForm({
         {decision === "agreed" && (
           <section className="space-y-3">
             <p className="font-semibold">งานวิจัย: {research ? "ยินยอม" : "ไม่ยินยอม"}</p>
-            <Muted>เปลี่ยนได้ทุกเมื่อ ไม่มีผลกับการแข่ง</Muted>
+            <Muted>
+              เปลี่ยนคำตอบได้ที่ลิงก์นี้{linkUntil ? `จนถึง ${linkUntil}` : ""} หลังจากนั้นทักไลน์ {SHIFT_PAYMENT.lineId}
+              ไม่มีผลกับการแข่งค่ะ
+            </Muted>
             <button
               type="button"
               onClick={() => changeResearch(!research)}
@@ -136,17 +139,17 @@ export function ElementalParentForm({
         {decision === "agreed" && (
           <div>
             <Muted>
-              ถอนความยินยอมได้ทุกเมื่อ ที่ลิงก์นี้{linkUntil ? `ถึง ${linkUntil}` : ""} หรือทักไลน์ {SHIFT_PAYMENT.lineId}
-              การถอนจะหยุดการใช้ข้อมูลในงานวิจัยด้วยค่ะ
+              ถอนความยินยอมให้เข้าร่วมงานได้ทุกเมื่อ ที่ลิงก์นี้{linkUntil ? `จนถึง ${linkUntil}` : ""} หรือทักไลน์{" "}
+              {SHIFT_PAYMENT.lineId} เมื่อถอนแล้ว ทีมจะส่งหรือแก้ผลงานไม่ได้ และคำตอบเรื่องงานวิจัยจะเปลี่ยนเป็นไม่ยินยอมค่ะ
             </Muted>
             <button type="button" onClick={withdraw} disabled={pending} className={linkButton} style={{ color: EL.inkSoft }}>
-              ถอนความยินยอม
+              ถอนความยินยอมให้เข้าร่วมงาน
             </button>
           </div>
         )}
         {decision === "declined" && (
           <button type="button" onClick={() => setDecision(null)} className={linkButton} style={{ color: EL.inkSoft }}>
-            เปลี่ยนใจ ยินยอม
+            เปลี่ยนเป็นยินยอม
           </button>
         )}
         {error && <ErrorText>{error}</ErrorText>}
@@ -161,7 +164,7 @@ export function ElementalParentForm({
         <h2 className="text-lg font-semibold">งานวิจัย (เลือกได้ ไม่มีผลกับการแข่ง)</h2>
         <p className="text-[15px] leading-relaxed">
           ยินยอมให้ใช้คำตอบแบบสอบถามและผลงานของ {nickname} ในงานวิจัยตามรายละเอียดด้านบนไหมคะ
-          ใช้เมื่อ {nickname} ตอบว่าใช่ด้วยเท่านั้น
+          จะใช้ก็ต่อเมื่อ {nickname} ยินยอมด้วยค่ะ
         </p>
         <YesNo
           value={research}
@@ -215,11 +218,11 @@ export function ElementalParentForm({
         style={filled}
       >
         {pending && <Loader2 className="h-5 w-5 motion-safe:animate-spin" aria-hidden="true" />}
-        ยินยอม
+        ยินยอมให้เข้าร่วมงาน
       </button>
-      {research === null && <Muted>เลือกเรื่องงานวิจัยก่อน ใช่หรือไม่ใช่ก็ได้</Muted>}
+      {research === null && <Muted>เลือกคำตอบเรื่องงานวิจัยด้านบนก่อนนะคะ เลือกไม่ยินยอมก็ยังให้เข้าร่วมงานได้ค่ะ</Muted>}
       <button type="button" onClick={() => decide(false)} disabled={pending} className={`${primaryClass} w-full`} style={outline}>
-        ไม่ยินยอม
+        ไม่ยินยอมให้เข้าร่วมงาน
       </button>
       {error && <ErrorText>{error}</ErrorText>}
     </div>

@@ -24,9 +24,9 @@ function waitingFor(m: TeammateReadiness): string {
   const steps = [
     !m.answered && "ตอบคำถามก่อนเริ่ม",
     m.parent === "not_sent" && "ส่งอีเมลให้ผู้ปกครอง",
-    m.parent === "waiting" && "รอผู้ปกครองยืนยันในอีเมล",
-    m.parent === "declined" && "ผู้ปกครองยังไม่ยินยอม",
-    m.parent === "withdrawn" && "ผู้ปกครองถอนความยินยอม",
+    m.parent === "waiting" && "รอผู้ปกครองตอบในอีเมล",
+    m.parent === "declined" && "ผู้ปกครองไม่ยินยอมให้เข้าร่วมงาน",
+    m.parent === "withdrawn" && "ผู้ปกครองถอนความยินยอมให้เข้าร่วมงาน",
   ].filter(Boolean);
   return steps.join(" · ");
 }
@@ -56,7 +56,7 @@ export default async function HandInPage({ params }: { params: Promise<{ token: 
 
       {open && waiting.length > 0 && (
         <section className="space-y-3 rounded-2xl p-4" style={outline}>
-          <h2 className="text-lg font-semibold">ยังส่งไม่ได้ รอเพื่อนในทีมอีก {waiting.length} คน</h2>
+          <h2 className="text-lg font-semibold">ยังส่งไม่ได้ เหลืออีก {waiting.length} คนที่ยังทำขั้นก่อนเริ่มไม่ครบ</h2>
           <ul className="space-y-2 text-[15px]">
             {waiting.map((m, i) => (
               <li key={`${m.name}-${i}`}>

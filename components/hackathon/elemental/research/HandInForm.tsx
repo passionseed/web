@@ -53,7 +53,7 @@ export function HandInForm({ token, existing, demo }: { token: string; existing:
       {field(
         "ลิงก์คลิป",
         <input value={videoUrl} onChange={(e) => { setVideoUrl(e.target.value); setSaved(false); }} inputMode="url" placeholder="https://" className={fieldClass} style={fieldStyle} />,
-        "YouTube (ไม่เป็นสาธารณะก็ได้) หรือ Google Drive ที่เปิดให้ทุกคนที่มีลิงก์ดูได้",
+        "YouTube แบบสาธารณะหรือไม่เป็นสาธารณะ (Unlisted) หรือ Google Drive ที่เปิดให้ทุกคนที่มีลิงก์ดูได้",
       )}
       {field(
         "ผลงานทำอะไร ให้ใคร",
@@ -66,7 +66,7 @@ export function HandInForm({ token, existing, demo }: { token: string; existing:
       )}
       <button type="button" onClick={submit} disabled={pending} aria-busy={pending} className={`${primaryClass} w-full`} style={filled}>
         {pending && <Loader2 className="h-5 w-5 motion-safe:animate-spin" aria-hidden="true" />}
-        {existing ? "บันทึกผลงานใหม่" : "ส่งผลงาน"}
+        {existing ? "บันทึกการแก้ไข" : "ส่งผลงาน"}
       </button>
       {saved && !pending && (
         <p className="flex items-center gap-2 font-semibold" role="status">

@@ -40,7 +40,7 @@ function ParentStep({ token, m, quiet, demo }: { token: string; m: BeforeStartMe
     case "not_needed":
       return null;
     case "agreed":
-      return <Step done>ผู้ปกครองยืนยันแล้ว</Step>;
+      return <Step done>ผู้ปกครองยินยอมแล้ว</Step>;
     case "waiting":
       if (m.parentLinkExpired) {
         return (
@@ -52,21 +52,21 @@ function ParentStep({ token, m, quiet, demo }: { token: string; m: BeforeStartMe
       }
       return (
         <Step done={false}>
-          <p>ส่งลิงก์ไปที่ {m.parentEmailMasked} แล้ว รอผู้ปกครองกดยืนยันในอีเมล</p>
+          <p>ส่งลิงก์ไปที่ {m.parentEmailMasked} แล้ว รอผู้ปกครองตอบในอีเมล</p>
           <ParentEmailForm token={token} memberId={m.id} resend quiet={quiet} demo={demo} />
         </Step>
       );
     case "declined":
       return (
         <Step done={false}>
-          <p>ผู้ปกครองยังไม่ยินยอม ส่งผลงานไม่ได้จนกว่าจะยินยอม ผู้ปกครองเปลี่ยนใจได้ที่ลิงก์เดิมในอีเมล หรือส่งลิงก์ใหม่</p>
+          <p>ผู้ปกครองไม่ยินยอมให้เข้าร่วมงาน ทีมเลยยังส่งผลงานไม่ได้ ถ้าผู้ปกครองเปลี่ยนใจ ใช้ลิงก์เดิมได้ถ้ายังไม่หมดอายุ หรือส่งลิงก์ใหม่ไปให้</p>
           <ParentEmailForm token={token} memberId={m.id} resend demo={demo} />
         </Step>
       );
     case "withdrawn":
       return (
         <Step done={false}>
-          <p>ผู้ปกครองถอนความยินยอมแล้ว ทีมงานจะติดต่อกลับ</p>
+          <p>ผู้ปกครองถอนความยินยอมให้เข้าร่วมงานแล้ว ทีมส่งหรือแก้ผลงานไม่ได้ มีคำถามทักไลน์ {SHIFT_PAYMENT.lineId}</p>
         </Step>
       );
     case "not_sent":
@@ -105,12 +105,12 @@ export function BeforeStart({ token, data, quiet, demo }: { token: string; data:
             <Step done={m.answered}>
               {m.answered ? (
                 <p>
-                  ตอบคำถามก่อนเริ่มแล้ว{m.researchCounts ? " · ร่วมงานวิจัย" : ""}{" "}
+                  ตอบคำถามก่อนเริ่มแล้ว{m.researchCounts ? " · ให้ใช้ในงานวิจัย" : ""}{" "}
                   <Link
                     href={demo ? "/hackathon/join/demo/questions?done=1" : `/hackathon/join/${token}/questions?m=${m.position}`}
                     className="text-sm font-semibold underline underline-offset-4"
                   >
-                    เปลี่ยนเรื่องงานวิจัย
+                    เปลี่ยนคำตอบเรื่องงานวิจัย
                   </Link>
                 </p>
               ) : (

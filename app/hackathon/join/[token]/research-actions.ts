@@ -35,7 +35,7 @@ import { createClient } from "@/utils/supabase/server";
 export type ActionResult = { ok: true } | { ok: false; error: string };
 
 const SYSTEM_ERROR = `ระบบขัดข้อง ลองใหม่อีกครั้ง หรือทักไลน์ ${SHIFT_PAYMENT.lineId}`;
-const NOT_YOURS = "หน้านี้เป็นของอีกบัญชี เข้าด้วยบัญชี Discord ที่ใช้เข้างานก่อนนะ";
+const NOT_YOURS = "หน้านี้เป็นของบัญชีอื่น เข้าด้วยบัญชีที่ใช้เข้างานก่อนนะ";
 
 /**
  * The pay token in the URL is shared freely (a parent may pay from it), so
@@ -50,7 +50,7 @@ async function ownedPaidRegistration(
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return { error: "เข้าด้วย Discord ก่อนนะ" };
+  if (!user) return { error: "เข้าสู่ระบบก่อนนะ" };
   const reg = await getRegistrationForResearch(token);
   if (!reg || reg.status !== "paid") return { error: "หน้านี้ยังไม่ได้ยืนยันที่นั่ง" };
   if (!reg.userId || !ownsRegistration(reg, user)) return { error: NOT_YOURS };
@@ -77,7 +77,7 @@ export async function sendParentLink(input: { token: string; memberId: string; p
     if (!parsed.success) return { ok: false, error: "อีเมลผู้ปกครองไม่ถูกต้อง" };
     const email = parsed.data;
     if (parentEmailCapReached(await parentEmailsSentToday(email))) {
-      return { ok: false, error: `ส่งอีเมลนี้ครบ 3 ครั้งแล้ววันนี้ ลองพรุ่งนี้ หรือทักไลน์ ${SHIFT_PAYMENT.lineId}` };
+      return { ok: false, error: `วันนี้ส่งไปที่อีเมลนี้ครบ 3 ครั้งแล้ว ลองใหม่พรุ่งนี้ หรือทักไลน์ ${SHIFT_PAYMENT.lineId}` };
     }
 
     const link = await setParentLink(member.id, email);
@@ -116,10 +116,10 @@ export async function submitQuestionnaire(input: {
     if (!member) return { ok: false, error: SYSTEM_ERROR };
     if (input.phase !== "start" && input.phase !== "end") return { ok: false, error: SYSTEM_ERROR };
     if (input.phase === "start" && typeof input.researchOptIn !== "boolean") {
-      return { ok: false, error: "ตอบข้อสุดท้ายก่อนนะ: ให้ใช้คำตอบในงานวิจัยไหม" };
+      return { ok: false, error: "เลือกเรื่องงานวิจัยก่อนส่ง เลือก \"ไม่ให้ใช้\" ก็ส่งได้" };
     }
     if (input.phase === "end") {
-      if (!member.start_answered_at) return { ok: false, error: "ตอบแบบสอบถามก่อนเริ่มก่อนนะ" };
+      if (!member.start_answered_at) return { ok: false, error: "ตอบคำถามก่อนเริ่มให้ครบก่อนนะ" };
       const handIn = await getHandIn(owned.reg.eventSlug, teamKey(owned.reg.teamId, owned.reg.id));
       if (!handIn) return { ok: false, error: "แบบสอบถามหลังจบเปิดหลังทีมส่งผลงาน" };
     }
@@ -187,7 +187,7 @@ export async function submitHandIn(input: {
     const team = await teamReadiness(owned.reg.teamId, owned.reg.id);
     const waiting = team.filter((m) => !m.ready).map((m) => m.name);
     if (waiting.length > 0) {
-      return { ok: false, error: `ยังส่งไม่ได้ รอ ${waiting.join(", ")} ทำขั้นก่อนเริ่มให้ครบ` };
+      return { ok: false, error: `ยังส่งไม่ได้ รอ ${waiting.join(", ")} ทำหัวข้อ "ก่อนเริ่ม" ให้ครบก่อน` };
     }
 
     await saveHandIn({

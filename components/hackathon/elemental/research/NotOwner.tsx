@@ -1,4 +1,5 @@
 import { SHIFT_PAYMENT } from "@/lib/content/shift-cohort";
+import { CONNECT_DISCORD_LABEL } from "@/components/hackathon/elemental/ConnectDiscord";
 import type { OwnerView } from "@/lib/hackathon/elemental/research-owner";
 
 import { BackLink, Page } from "./ui";
@@ -9,16 +10,16 @@ export function NotOwner({ view, backHref, eyebrow }: { view: Exclude<OwnerView,
     missing: { title: "ไม่พบหน้านี้", body: `ลิงก์อาจผิด ทักไลน์ ${SHIFT_PAYMENT.lineId} ได้เลย` },
     unpaid: { title: "ยังไม่ได้ยืนยันที่นั่ง", body: "ขั้นนี้เปิดหลังสลิปผ่าน" },
     not_linked: {
-      title: "เข้า Discord ก่อน",
-      body: "กลับไปหน้าของเรา แล้วกดเข้า Discord ด้วยบัญชีของเรา ระบบจะสร้างบัญชี PassionSeed ให้ แล้วค่อยกลับมาที่นี่",
+      title: "สร้างบัญชีก่อน",
+      body: `กลับไปหน้าของเรา แล้วกดปุ่ม "${CONNECT_DISCORD_LABEL}" หรือรับรหัสทางอีเมล ระบบจะสร้างบัญชี PassionSeed ให้ แล้วค่อยกลับมาหน้านี้`,
     },
     signed_out: {
       title: "เข้าสู่ระบบก่อน",
-      body: "กลับไปหน้าของเรา แล้วกดเข้า Discord ด้วยบัญชีเดิมที่ใช้เข้างาน แล้วค่อยกลับมาที่นี่",
+      body: "กลับไปหน้าของเรา แล้วเข้าด้วยบัญชีเดิมที่ใช้เข้างาน (Discord หรือรหัสทางอีเมล) แล้วค่อยกลับมาหน้านี้",
     },
     other_account: {
-      title: "หน้านี้เป็นของอีกบัญชี",
-      body: "บัญชีที่เข้าอยู่ตอนนี้ไม่ใช่บัญชีที่เชื่อมกับการสมัครนี้ ออกจากระบบแล้วเข้าด้วย Discord บัญชีที่ใช้เข้างาน",
+      title: "หน้านี้เป็นของบัญชีอื่น",
+      body: "บัญชีที่เข้าอยู่ตอนนี้ไม่ใช่บัญชีที่เชื่อมกับการสมัครนี้ ออกจากระบบ แล้วเข้าใหม่ด้วยบัญชีที่ใช้เข้างาน",
     },
   };
   const { title, body } = copy[view.kind];

@@ -20,7 +20,7 @@ import { ADULT_AGE, contactEmailSchema } from "./registration";
  * changes in substance.
  */
 
-export const RESEARCH_NOTICE_VERSION = "2026-11-30";
+export const RESEARCH_NOTICE_VERSION = "2026-12-01";
 
 export const PARENT_RELATIONSHIPS = ["พ่อ", "แม่", "ผู้ปกครอง"] as const;
 
