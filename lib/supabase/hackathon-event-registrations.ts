@@ -37,6 +37,11 @@ export type PublicRegistration = {
   isTeamStarter: boolean;
   /** 0 for the person who started the team, 1 for the next to sign up, and so on. Null when alone. */
   teamPosition: number | null;
+  /**
+   * The team with each sign-up's id, for the person who started it, so they can take someone out
+   * (Angpao, 2026-12-01). Null for everyone else: other people's ids never reach their pages.
+   */
+  teamMembers?: StarterTeamMember[] | null;
   /** Linked to a PassionSeed account (user_id), by Discord or by the email code. */
   hasAccount: boolean;
   /** Connected a Discord account from this page (discord_user_id). An email-linked sign-up has an account but no Discord. */
@@ -533,6 +538,7 @@ export async function getRegistrationByToken(
     team: data.team_id ? await loadTeam({ id: data.team_id }, maxTeamSize) : null,
     isTeamStarter: teamPosition === 0,
     teamPosition,
+    teamMembers: data.team_id && teamPosition === 0 ? await teamMembersForStarter(data.team_id, data.id) : null,
     hasAccount: Boolean(data.user_id),
     discordLinked: Boolean(data.discord_user_id),
     contactEmailMasked: maskContactEmail(data.contact_email),
@@ -586,6 +592,58 @@ async function loadBuddySender(id: string, owe: string | null): Promise<{ name: 
 }
 
 /** Where a sign-up falls in the order its team was joined (0 = started the team, or has been in it longest). */
+/** One sign-up in a team, as its starter sees it on their own page. */
+export type StarterTeamMember = { id: string; name: string; paid: boolean; you: boolean };
+
+/** A team's sign-ups that aren't cancelled, in the order they joined, with their ids (the starter's page only). */
+export async function teamMembersForStarter(teamId: string, selfId: string): Promise<StarterTeamMember[]> {
+  const db = createAdminClient();
+  const { data, error } = await withJoinedAt((joinedAt) =>
+    db
+      .from("hackathon_event_registrations")
+      .select(`${joinedAt ? "team_joined_at, " : ""}id, status, created_at, hackathon_event_registration_members(position, nickname, full_name)`)
+      .eq("team_id", teamId)
+      .neq("status", "cancelled"),
+  );
+  if (error) throw error;
+  const rows = (data ?? []) as unknown as {
+    id: string;
+    status: string;
+    created_at: string;
+    team_joined_at?: string | null;
+    hackathon_event_registration_members: MemberName[] | null;
+  }[];
+  return rows
+    .sort((a, b) => joinedTeamAt(a) - joinedTeamAt(b))
+    .map((r) => ({ id: r.id, name: leadName(r.hackathon_event_registration_members), paid: r.status === "paid", you: r.id === selfId }));
+}
+
+/** A sign-up the team starter wants to take out of the team, as the rules need it. */
+export async function getTeamMemberForRemoval(registrationId: string): Promise<{
+  id: string;
+  teamId: string | null;
+  status: RegistrationStatus;
+  memberCount: number;
+  amountBaht: number;
+  onBuddyPass: boolean;
+} | null> {
+  const { data, error } = await createAdminClient()
+    .from("hackathon_event_registrations")
+    .select("id, team_id, status, member_count, amount_baht, buddy_pass_from_registration_id")
+    .eq("id", registrationId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  return {
+    id: data.id,
+    teamId: data.team_id,
+    status: data.status as RegistrationStatus,
+    memberCount: data.member_count,
+    amountBaht: data.amount_baht,
+    onBuddyPass: Boolean(data.buddy_pass_from_registration_id),
+  };
+}
+
 async function positionInTeam(teamId: string, registrationId: string): Promise<number | null> {
   const db = createAdminClient();
   const { data, error } = await withJoinedAt((joinedAt) =>
