@@ -65,6 +65,19 @@ One-time Cloudflare setup, already done for `passionseed.org`:
   `cloudflare-dns.json` with `zone_id` and `target` (`<tunnel-id>.cfargotunnel.com`).
   Without these two files the script routes PRs but skips DNS.
 
+When a preview is live, `sync.py` keeps one comment on the PR with its link
+and the latest commit. It comments only after the route and DNS record exist,
+because a browser that opened the link earlier can cache "site not found" for up
+to 30 minutes. This needs `github.token` in `~/passionseed/web-deploy/` (mode 600,
+a fine-grained token for `passionseed/web` with Pull requests read and write).
+Without it, previews work and no comment is posted.
+
+The `Preview health` workflow opens staging through Cloudflare Access every 15
+minutes and fails after four tries over about three minutes. It uses an Access
+service token, with its ID and secret in the repository secrets
+`CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET`. The token has a policy on
+the staging and PR applications, so agent QA can use it too.
+
 The connector uses its own read-only credential file on CSII. Previews use
 placeholder backend settings, so login and real data do not work in them.
 
