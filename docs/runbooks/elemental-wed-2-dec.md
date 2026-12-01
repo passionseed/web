@@ -133,7 +133,9 @@ fs.writeFileSync(process.argv[3], `ELEMENTAL_DATABASE_URL=${u}\n`, { mode: 0o600
 console.log("bot.env line written");' "$ADMIN_FILE" ~/.elemental-ops/bot-pw ~/.elemental-ops/bot-db-line
 ```
 
-The check must say `exposure outside elemental_bot_*: none`.
+The check must say `exposure outside elemental_bot_*: none`. Its `warning:`
+list (definer functions anon can execute too, through PUBLIC) is expected and
+does not block; send Big the count, revoke nothing.
 
 **3d. Seed both servers and make the boards (sections F, G).** Write
 `$OPS/scripts/elemental/local/seed.json` (git-ignored) from step 2's two

@@ -452,6 +452,37 @@ describe("set-role-password.ts", () => {
     expect(wrong.all()).not.toContain("x".repeat(40));
   });
 
+  it("counts only what anon cannot run: a PUBLIC definer function is a warning, a grant to the bot alone is exposure", async () => {
+    // Like main's is_admin: SECURITY DEFINER, executable by PUBLIC (so by anon too).
+    psql(`CREATE FUNCTION public.zz_public_definer() RETURNS boolean LANGUAGE sql SECURITY DEFINER AS 'SELECT true';`);
+    try {
+      const warn = deps(env());
+      expect(await setRolePassword(["--check"], warn.d)).toBe(0);
+      const said = warn.out.join("\n");
+      expect(said).toMatch(/exposure outside elemental_bot_\*: none/);
+      expect(said).toMatch(/warning: 1 definer function\(s\) outside elemental_bot_\* that anon can execute too/);
+      expect(said).toContain("public.zz_public_definer()");
+      expect(said).toMatch(/Check passed\./);
+
+      // Something only the bot may run is real exposure: the password step refuses.
+      psql(`CREATE FUNCTION public.zz_bot_only_definer() RETURNS boolean LANGUAGE sql SECURITY DEFINER AS 'SELECT true';
+            REVOKE ALL ON FUNCTION public.zz_bot_only_definer() FROM PUBLIC, anon, authenticated;
+            GRANT EXECUTE ON FUNCTION public.zz_bot_only_definer() TO elemental_bot;`);
+      const refused = deps(env());
+      expect(await setRolePassword([], refused.d)).toBe(1);
+      expect(refused.err.join("\n")).toMatch(/exposure outside elemental_bot_\*: 1 object\(s\)/);
+      expect(refused.err.join("\n")).toContain("definer function  public.zz_bot_only_definer()");
+      expect(refused.err.join("\n")).not.toContain("zz_public_definer");
+      expect(refused.err.join("\n")).toMatch(/Refusing to give elemental_bot LOGIN/);
+      const check = deps(env());
+      expect(await setRolePassword(["--check"], check.d)).toBe(1);
+    } finally {
+      psql(`DROP FUNCTION IF EXISTS public.zz_public_definer(); DROP FUNCTION IF EXISTS public.zz_bot_only_definer();`);
+    }
+    const after = deps(env());
+    expect(await setRolePassword(["--check"], after.d)).toBe(0);
+  });
+
   it("prints no connection string or password as a real process", () => {
     const tsx = path.join(ROOT, "node_modules", ".bin", "tsx");
     const script = path.join(ROOT, "scripts", "elemental", "set-role-password.ts");

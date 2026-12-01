@@ -46,7 +46,10 @@ export const USAGE = `usage: pnpm exec tsx scripts/elemental/set-role-password.t
   --check            change nothing; report whether ${ROLE} can log in (and try a real
                      login when ${PASSWORD_ENV} is set)
   --accept-exposure  set the password even though ${ROLE} can reach functions or tables
-                     outside elemental_bot_* (read the list first)
+                     outside elemental_bot_* that anon cannot (read the list first)
+
+Definer functions that anon can execute as well (through PUBLIC) are listed as a
+warning and never block: ${ROLE} gains nothing from them that anon lacks.
 
 environment (never printed):
   ${ADMIN_URL_ENV}  admin Postgres URL (the postgres user): Supabase "Direct" or session pooler
@@ -85,10 +88,16 @@ where n.nspname = 'public'
 /**
  * What else the role could run or read: SECURITY DEFINER functions outside
  * elemental_bot_* it may execute (through PUBLIC or a grant), and tables or
- * views it may touch. Expect no rows before giving it LOGIN.
+ * views it may touch. anon_too marks a function the anon role (anyone with
+ * the public API key) can execute as well: the role inherits PUBLIC like
+ * anon does, so such a function gives it nothing anon lacks. Only rows with
+ * anon_too false count as exposure; the rest are printed as a warning.
  */
 export const EXPOSURE_SQL = `
-select p.oid::regprocedure::text as object, 'definer function' as kind
+select p.oid::regprocedure::text as object, 'definer function' as kind,
+       case when exists (select 1 from pg_catalog.pg_roles where rolname = 'anon')
+            then has_function_privilege('anon', p.oid, 'EXECUTE')
+            else false end as anon_too
 from pg_catalog.pg_proc p
 join pg_catalog.pg_namespace n on n.oid = p.pronamespace
 where n.nspname = 'public'
@@ -96,12 +105,26 @@ where n.nspname = 'public'
   and p.prosecdef
   and has_function_privilege($1, p.oid, 'EXECUTE')
 union all
-select c.oid::regclass::text, 'table or view'
+select c.oid::regclass::text, 'table or view', false
 from pg_catalog.pg_class c
 join pg_catalog.pg_namespace n on n.oid = c.relnamespace
 where n.nspname = 'public' and c.relkind in ('r', 'p', 'v', 'm', 'f')
   and has_table_privilege($1, c.oid, 'SELECT, INSERT, UPDATE, DELETE')
 order by 1`;
+
+export interface ExposureRow {
+  object: string;
+  kind: string;
+  anon_too: boolean;
+}
+
+/** Exposure is only what the role can reach and anon cannot; the rest is a warning. */
+export function splitExposure(rows: readonly Partial<ExposureRow>[]): { exposed: Partial<ExposureRow>[]; anonToo: Partial<ExposureRow>[] } {
+  return {
+    exposed: rows.filter((row) => row.anon_too !== true),
+    anonToo: rows.filter((row) => row.anon_too === true),
+  };
+}
 
 /**
  * Run as elemental_bot: who it is, that one of its functions answers (an
@@ -198,12 +221,21 @@ export async function run(argv: string[], deps: Deps): Promise<number> {
     const grantsOk = total > 0 && granted === total;
     (grantsOk ? deps.out : deps.err)(`  elemental_bot_* functions: ${total}, executable by ${ROLE}: ${granted}`);
 
-    const { rows: exposed } = await client.query(EXPOSURE_SQL, [ROLE]);
+    const { rows: reachable } = await client.query(EXPOSURE_SQL, [ROLE]);
+    const { exposed, anonToo } = splitExposure(reachable as Partial<ExposureRow>[]);
     if (exposed.length === 0) {
       deps.out("  exposure outside elemental_bot_*: none");
     } else {
       deps.err(`  exposure outside elemental_bot_*: ${exposed.length} object(s)`);
       for (const row of exposed) deps.err(`    ${String(row.kind)}  ${String(row.object)}`);
+    }
+    if (anonToo.length > 0) {
+      // Not a failure: anon (the public API key) can already execute these, so the role gains nothing.
+      deps.out(
+        `  warning: ${anonToo.length} definer function(s) outside elemental_bot_* that anon can execute too ` +
+          `(through PUBLIC); not counted as exposure, since ${ROLE} gains nothing anon lacks:`,
+      );
+      for (const row of anonToo) deps.out(`    ${String(row.object)}`);
     }
 
     if (options.check) {

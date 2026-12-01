@@ -163,7 +163,11 @@ pnpm exec tsx scripts/elemental/set-role-password.ts --check   # "Check passed."
 ```
 
 - [ ] The output says `exposure outside elemental_bot_*: none` and the two
-      function counts are equal.
+      function counts are equal. A `warning:` list of definer functions that
+      anon can execute too (main's `is_admin`, `can_access_classroom` and
+      others, 26 on 1 Dec, all through PUBLIC) is expected and does not
+      block: `elemental_bot` gains nothing from them that anon lacks.
+      Revoking them is main's own follow-up, never this step.
 - [ ] The URL for `bot.env`:
       `postgresql://elemental_bot.<project ref>:<password>@<session pooler host>:5432/postgres`.
 
