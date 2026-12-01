@@ -34,6 +34,8 @@ const openIds = (container: HTMLElement) => Array.from(container.querySelectorAl
 beforeAll(() => {
   // jsdom has no layout, so no scrolling.
   Element.prototype.scrollIntoView = jest.fn();
+  // The Q&A picker loads taken times on mount; these tests only check folds, so it never answers.
+  global.fetch = jest.fn(() => new Promise<Response>(() => {})) as typeof fetch;
 });
 
 afterEach(() => {
