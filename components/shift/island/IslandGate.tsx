@@ -111,11 +111,14 @@ export function GateCard({
   heading,
   body,
   fine,
+  footer,
   children,
 }: {
   heading: string;
   body: string;
   fine?: string;
+  /** Last in the card, under the fine print (the install wall's quiet skip link). */
+  footer?: ReactNode;
   children?: ReactNode;
 }) {
   return (
@@ -128,6 +131,7 @@ export function GateCard({
         <p className={styles.gateBody}>{body}</p>
         {children ? <div className={styles.gateActions}>{children}</div> : null}
         {fine ? <p className={styles.hint}>{fine}</p> : null}
+        {footer}
       </section>
     </div>
   );
