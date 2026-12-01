@@ -114,7 +114,8 @@ describe("awayStep: the minute block's come-back step", () => {
 describe("the delivery loop's minute block", () => {
   const MINUTE = ["shift_quest_enqueue_reminders", "shift_quest_enqueue_island_post", "shift_quest_outbox_unblock"];
   /** 20261130120000: the daily fact DM and the 09:00 overdue post, after the come-back step (../daily). */
-  const SOCIAL = ["shift_quest_enqueue_daily", "shift_quest_enqueue_review_overdue"];
+  // The daily DM and overdue post (20261130120000), then the talk sweep (20261201220000).
+  const SOCIAL = ["shift_quest_enqueue_daily", "shift_quest_enqueue_review_overdue", "shift_quest_talk_sweep"];
   let health: jest.SpyInstance;
 
   beforeEach(() => {
