@@ -12,8 +12,12 @@ import { createHash } from "crypto";
  * are what stop one person hammering the form.
  */
 
-/** Sign-ups per hour: from one network, and on one contact email (siblings on a parent's email fit easily). */
-export const SIGNUP_LIMITS = { ip: 30, email: 5 } as const;
+/**
+ * Sign-ups per hour: from one network, and on one contact email (siblings on a parent's email fit easily).
+ * 120 per network so a whole class signing up together on school wifi fits in the last push before
+ * sign-ups close; the per-email limit is what stops one person (Island lead, 1 Dec).
+ */
+export const SIGNUP_LIMITS = { ip: 120, email: 5 } as const;
 
 /** Slip uploads per hour: for one sign-up (a few retries when a slip is rejected), and from one network. */
 export const SLIP_LIMITS = { registration: 10, ip: 30 } as const;

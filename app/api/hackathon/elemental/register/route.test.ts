@@ -245,7 +245,7 @@ describe("limits and where the form posts from", () => {
     await post({ ...friend, teamMode: "solo" });
     const calls = jest.mocked(checkRateLimit).mock.calls;
     expect(calls.slice(0, 2)).toEqual([
-      [expect.stringMatching(/^[0-9a-f]{64}$/), 30],
+      [expect.stringMatching(/^[0-9a-f]{64}$/), 120],
       [expect.stringMatching(/^[0-9a-f]{64}$/), 5],
     ]);
     expect(JSON.stringify(calls)).not.toContain("mew@example.com");
