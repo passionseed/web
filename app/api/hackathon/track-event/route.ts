@@ -3,6 +3,9 @@ import { extractHackathonToken } from "@/lib/hackathon/auth";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/utils/supabase/server";
 import { createHash } from "crypto";
+import { cleanFunnelEvent, FUNNEL_EVENT_TYPE } from "@/lib/hackathon/elemental/funnel";
+import { AB_COOKIE, tagVariant } from "@/lib/hackathon/elemental/ab";
+import { isTrustedAdminRequest } from "@/lib/security/request-origin";
 
 /**
  * Track hackathon user events for analytics
@@ -13,17 +16,26 @@ export async function POST(request: NextRequest) {
     const supabase = await createClient();
     const body = await request.json();
 
-    const {
-      event_type,
-      event_data = {},
-      page_path = "/hackathon",
-    } = body;
+    const { event_type, page_path = "/hackathon" } = body;
+    let { event_data = {} } = body;
 
     if (!event_type) {
       return NextResponse.json(
         { success: false, error: "event_type is required" },
         { status: 400 }
       );
+    }
+
+    // Elemental funnel events feed the admin funnel: only well-formed events
+    // from our own pages, with the host taken from the request. The landing
+    // page A/B variant (or the preview mark) comes from the el_ab cookie,
+    // never from the body (cleanFunnelEvent drops what the browser sent).
+    if (event_type === FUNNEL_EVENT_TYPE) {
+      const clean = isTrustedAdminRequest(request) ? cleanFunnelEvent(event_data, request.headers.get("host")) : null;
+      if (!clean) {
+        return NextResponse.json({ success: false, error: "invalid event" }, { status: 400 });
+      }
+      event_data = tagVariant(clean, request.cookies.get(AB_COOKIE)?.value);
     }
 
     const token = extractHackathonToken(request);

@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode, type RefObject } from "react";
 
 import { PixelIcon } from "@/components/shift/poster/pixel/PixelRects";
 import type { ViewerCard } from "@/lib/supabase/shift-quests/types";
@@ -9,11 +9,41 @@ import { HUD, ISLAND } from "./copy";
 import island from "./island.module.css";
 import { PLAYER } from "./player/copy";
 import { PixelAvatar } from "./player/PixelAvatar";
-import { PALETTE, WEB_SPRITES, type WebIcon } from "./sprites";
+import { PALETTE, WEB_SPRITES } from "./sprites";
 import styles from "./world.module.css";
 
 /** Tree stages counted on the chip's meter. */
 const STAGES = 7;
+
+/** CSS px the HUD's bottom bar covers, from the screen's bottom edge: the world's scroll-padding reads it. */
+export const HUD_BOTTOM_VAR = "--isl-hud-bottom";
+
+/**
+ * Measures how much of the screen the bottom bar covers (the next-step card
+ * is taller than the world's fixed 96px reserve) into HUD_BOTTOM_VAR, so what
+ * the world scrolls to (a plot focused by keyboard, a person who speaks)
+ * lands above the card, not behind it.
+ */
+function useHudBottom(bar: RefObject<HTMLDivElement | null>) {
+  useEffect(() => {
+    const element = bar.current;
+    if (!element) return;
+    const root = document.documentElement;
+    const read = () => {
+      const covered = Math.max(0, Math.round(window.innerHeight - element.getBoundingClientRect().top));
+      root.style.setProperty(HUD_BOTTOM_VAR, `${covered}px`);
+    };
+    read();
+    const observer = typeof ResizeObserver === "function" ? new ResizeObserver(read) : null;
+    observer?.observe(element);
+    window.addEventListener("resize", read);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", read);
+      root.style.removeProperty(HUD_BOTTOM_VAR);
+    };
+  }, [bar]);
+}
 
 /**
  * The HUD over the full-screen island: a top row (the chip on the left, round
@@ -32,6 +62,8 @@ export function Hud({
   buttons: ReactNode;
   bottom: ReactNode;
 }) {
+  const bar = useRef<HTMLDivElement>(null);
+  useHudBottom(bar);
   return (
     <div className={styles.hud}>
       <header className={styles.hudTop}>
@@ -42,7 +74,9 @@ export function Hud({
         </div>
         <div className={`${styles.hudButtons} ${island.hudButtonsTight}`}>{buttons}</div>
       </header>
-      <div className={styles.hudBottom}>{bottom}</div>
+      <div ref={bar} className={styles.hudBottom}>
+        {bottom}
+      </div>
     </div>
   );
 }
@@ -56,7 +90,7 @@ export function HudChip({
   me,
   name,
   stage,
-  todayOpen = false,
+  waiting = null,
   onOpen,
 }: {
   /** The viewer's own card: their name and their own avatar URL only. */
@@ -64,8 +98,8 @@ export function HudChip({
   /** The project's name. */
   name: string;
   stage: number;
-  /** Today's check-in is still open (lives in the character sheet): a small lamp dot says so. */
-  todayOpen?: boolean;
+  /** What waits at the team's tree (a gift, the seed; its line is in the team sheet): a lamp dot, and these words. */
+  waiting?: string | null;
   onOpen: () => void;
 }) {
   const filled = Math.min(Math.max(Math.trunc(stage) || 0, 0), STAGES);
@@ -73,14 +107,14 @@ export function HudChip({
   return (
     <button
       type="button"
-      className={`${styles.chip} ${styles.glass} ${styles.press}`}
-      aria-label={todayOpen ? `${label}, ${HUD.chipTodayOpen}` : label}
+      className={`${styles.chip} ${styles.wood} ${styles.press}`}
+      aria-label={waiting ? `${label}, ${waiting}` : label}
       aria-haspopup="dialog"
       onClick={onOpen}
     >
       <span className={styles.chipFace} aria-hidden="true">
         <PixelAvatar name={me.name} url={me.avatarUrl} size={40} decorative />
-        {todayOpen ? <span className={styles.chipDot} data-testid="chip-today-open" /> : null}
+        {waiting ? <span className={styles.chipDot} data-testid="chip-dot" /> : null}
       </span>
       <span className={styles.chipText} aria-hidden="true">
         <span className={styles.chipName}>{name}</span>
@@ -94,60 +128,55 @@ export function HudChip({
   );
 }
 
-/** Top left before a plot is claimed: your picture and the island's line, nothing to open. */
-export function HudLabel({ me, text }: { me: Pick<ViewerCard, "name" | "avatarUrl">; text: string }) {
-  return (
-    <div className={`${styles.chip} ${styles.glass}`} data-static="true">
+/**
+ * Top left before a plot is claimed: your picture and the island's line. With
+ * `onOpen` it is the island's one door to the menu (the guide, the story, the
+ * consent step, who is signed in), with a lamp dot while consent waits.
+ */
+export function HudLabel({
+  me,
+  text,
+  label,
+  dot = false,
+  onOpen,
+}: {
+  me: Pick<ViewerCard, "name" | "avatarUrl">;
+  text: string;
+  /** The button's accessible name (what the tap opens). */
+  label?: string;
+  dot?: boolean;
+  onOpen?: () => void;
+}) {
+  const face = (
+    <>
       <span className={styles.chipFace} aria-hidden="true">
         <PixelAvatar name={me.name} url={me.avatarUrl} size={40} decorative />
+        {dot ? <span className={styles.chipDot} data-testid="chip-dot" /> : null}
       </span>
-      <span className={styles.chipText}>
+      <span className={styles.chipText} aria-hidden={onOpen ? "true" : undefined}>
         <span className={styles.chipName}>{text}</span>
       </span>
-    </div>
+    </>
   );
-}
-
-/** A round pixel button for the top right, with an optional count. */
-/** `dot`: a small lamp dot, as on the chip, for a next step waiting behind this button (the menu's consent row). */
-export function HudRound({
-  icon,
-  label,
-  badge,
-  dot = false,
-  onClick,
-}: {
-  icon: WebIcon;
-  label: string;
-  badge?: number;
-  dot?: boolean;
-  onClick: () => void;
-}) {
+  if (!onOpen) {
+    return (
+      <div className={`${styles.chip} ${styles.wood}`} data-static="true">
+        {face}
+      </div>
+    );
+  }
   return (
-    <button type="button" className={`${styles.round} ${styles.glass} ${styles.press}`} aria-label={label} aria-haspopup="dialog" onClick={onClick}>
-      <PixelIcon grid={WEB_SPRITES[icon]} palette={PALETTE} scale={2} />
-      {badge && badge > 0 ? (
-        <span className={styles.badge} aria-hidden="true">
-          {badge > 9 ? "9+" : badge}
-        </span>
-      ) : dot ? (
-        <span className={styles.chipDot} aria-hidden="true" data-testid="round-dot" />
-      ) : null}
+    <button
+      type="button"
+      className={`${styles.chip} ${styles.wood} ${styles.press}`}
+      aria-label={label ? `${text}, ${label}` : text}
+      aria-haspopup="dialog"
+      onClick={onOpen}
+    >
+      {face}
     </button>
   );
 }
-
-/** A round pixel link for the top right: leaves the island in a new tab (the canvas on the whiteboard). */
-export function HudLinkRound({ icon, label, href }: { icon: WebIcon; label: string; href: string }) {
-  return (
-    <a className={`${styles.round} ${styles.glass} ${styles.press}`} aria-label={label} title={label} href={href} target="_blank" rel="noopener">
-      <PixelIcon grid={WEB_SPRITES[icon]} palette={PALETTE} scale={2} />
-    </a>
-  );
-}
-
-/** The story book, the envelope and the menu share this look. */
-export const hudRoundClass = `${styles.round} ${styles.glass} ${styles.press}`;
 
 /**
  * Bottom: the quest board. Narrow beside the keynote, wide when there is no
@@ -158,7 +187,7 @@ export function BoardButton({ wide, concealed = false, onClick }: { wide: boolea
   return (
     <button
       type="button"
-      className={`${styles.boardButton} ${styles.glass} ${styles.press}${concealed ? ` ${island.concealed}` : ""}`}
+      className={`${styles.boardButton} ${styles.wood} ${styles.press}${concealed ? ` ${island.concealed}` : ""}`}
       data-wide={wide ? "true" : undefined}
       data-concealed={concealed ? "true" : undefined}
       aria-haspopup="dialog"

@@ -1,9 +1,23 @@
 /** @jest-environment node */
 const call = jest.fn();
+const available = jest.fn();
+jest.mock("../canvas", () => ({ linkedCanvasAvailable: (...args: unknown[]) => available(...args) }));
 
 jest.mock("../db", () => ({
   questApi: () => ({ call, rows: jest.fn() }),
 }));
+
+// 20261130100000's reads and the open record have their own tests (daily.test.ts): kept out of the call lists here.
+const recordIslandOpen = jest.fn();
+jest.mock("../daily", () => ({
+  recordIslandOpen: (...args: unknown[]) => recordIslandOpen(...args),
+  dailyOf: async () => null,
+  adminOpensOf: async () => null,
+}));
+
+// The SHIFT cohort calendar (shift-voice's): no round in session unless a test says so.
+const mockRounds = { live: new Set<string>() };
+jest.mock("@/lib/shift/voiceWindow", () => ({ roundsInSession: () => mockRounds.live }));
 
 // The SHIFT application lookup (service-role Supabase) behind consentOf: nothing new on file.
 const importShiftConsent = jest.fn();
@@ -123,6 +137,7 @@ function respond(responses: Record<string, unknown>) {
 
 beforeEach(() => {
   call.mockReset();
+  available.mockReset().mockResolvedValue(true);
   importShiftConsent.mockReset().mockResolvedValue(null);
   process.env.DISCORD_SHIFT_GUILD_ID = ENV_GUILD;
   jest.spyOn(console, "error").mockImplementation(() => undefined);
@@ -157,6 +172,20 @@ describe("getIslandPage", () => {
       ["shift_quest_island_news", [ACTOR]],
       // Roots (schema 10): the version first; this database does not answer it, so no roots are read.
       ["shift_quest_schema_version", []],
+      // The deep fire (schema 22): read straight away (no version check); unanswered here, so none.
+      ["shift_quest_deepfire", [ACTOR]],
+      // The away state (schema 23): read straight away too; unanswered here, so none.
+      ["shift_quest_away_state", [ACTOR]],
+      // Builds (20261130110000): read straight away too; unanswered here, so none.
+      ["shift_quest_builds", [ACTOR]],
+      // People on the island (20261130120000): read straight away too; unanswered here, so none.
+      ["shift_quest_social", [ACTOR]],
+      // The update round (20261130140000): read straight away too; unanswered here, so none.
+      ["shift_quest_update_round", [ACTOR]],
+      // Time together (20261130150000): read straight away too; unanswered here, so none.
+      ["shift_quest_together", [ACTOR]],
+      // P'Seed's encounter (20261130160000): read straight away too; unanswered here, so none.
+      ["shift_quest_encounters", [ACTOR]],
       // Tree styles (schema 13): the same unanswered version read, retried by each optional reader.
       ["shift_quest_schema_version", []],
       // Photos (schema 14): asked once more; unanswered, so no photos.
@@ -172,17 +201,42 @@ describe("getIslandPage", () => {
     expect(page.photos).toBe(false);
     expect(page.peer).toBe(false);
     expect(page.campfire).toEqual({ count: 2, joinUrl: JOIN_URL });
+    expect(page.deepfire).toBeNull();
+    expect(page.away).toBeNull();
+    expect(page.builds).toBeNull();
+    expect(page.round).toBeNull();
+    expect(page.cohortWeek).toBe(false);
     expect(page.suggestUrl).toBe(SUGGEST_URL);
     expect(page.character).toEqual(CHARACTER);
     expect(page.consent).toEqual(CONSENT);
     expect(page.news).toEqual(NEWS);
     expect(page.me).toBe(viewer.me);
+    // The member uuid keys the private day intention on this device; never the Discord id.
+    expect(page.memberId).toBe("m1");
+    expect(JSON.stringify(page)).not.toContain(ACTOR);
     expect(page.unread).toBe(3);
     expect(page.island.project?.name).toBe("Lamp");
     expect(page.board).toEqual(board);
     expect(page.invites).toEqual([]);
     // plain defaults to false when the database leaves it out.
     expect(page.map.plots[0].plain).toBe(false);
+  });
+
+  it("records today's open with the link's src (once per load) and carries no daily state without the read", async () => {
+    respond({
+      shift_quest_island: { project: null, milestones: null, taps_today: 0, resting: false, season: null },
+      shift_quest_island_map: { plots: null, goal: null, season: null },
+      shift_quest_campfire: FIRE,
+      shift_quest_island_links: LINKS,
+      ...PLAYER,
+    });
+    const page = await getIslandPage(viewer, { src: "reminder" });
+    expect(recordIslandOpen).toHaveBeenCalledTimes(1);
+    expect(recordIslandOpen).toHaveBeenCalledWith(expect.anything(), ACTOR, "reminder");
+    expect(page.daily).toBeNull();
+    recordIslandOpen.mockClear();
+    await getIslandPage(viewer);
+    expect(recordIslandOpen).toHaveBeenCalledWith(expect.anything(), ACTOR, null);
   });
 
   it("keeps incoming invitations visible when the student already owns a plot", async () => {
@@ -238,6 +292,17 @@ describe("getIslandPage", () => {
       shift_quest_island_map: map,
       shift_quest_board: board,
     };
+
+    it("offers reconnecting when the saved board or canvas is gone", async () => {
+      available.mockResolvedValue(false);
+      respond({ ...base, shift_quest_canvas_get: {
+        board_id: "deleted-board", frame_id: "deleted-frame", canvas_project: "proj-1", linked_at: "2026-11-11T08:00:00Z",
+      } });
+      const result = await getIslandPage(viewer);
+      expect(result.canvasLink).toEqual({ linked: false });
+      expect(result.board).toEqual(board);
+      expect(available).toHaveBeenCalledWith(USER_ID, expect.objectContaining({ board_id: "deleted-board" }));
+    });
 
     it("is linked with only the time, never the board, frame or canvas project id", async () => {
       const boardId = "9d1f2c3b-4a5e-4f60-8a7b-1c2d3e4f5a6b";
@@ -327,6 +392,165 @@ describe("getIslandPage", () => {
       expect(Object.keys(page.campfire ?? {}).sort()).toEqual(["count", "joinUrl"]);
       const json = JSON.stringify(page.campfire);
       for (const secret of ["Mint", "ครูพลอย", "333333333333333333", ACTOR]) expect(json).not.toContain(secret);
+    });
+  });
+
+  describe("deep fire", () => {
+    const board = { project: { id: "p1", route: "software", stage: 1, milestones_done: [] }, main: [], side: [], proposed: [], help_open: [] };
+    const LOBBY = "666666666666666666";
+    const DEEP = { channel_id: LOBBY, guild_id: GUILD, live: true };
+    const withProject = {
+      shift_quest_island: { project, milestones: [], taps_today: 0, resting: false, season: null },
+      shift_quest_island_map: map,
+      shift_quest_board: board,
+      shift_quest_canvas_get: null,
+      shift_quest_campfire: FIRE,
+    };
+    const noProject = {
+      shift_quest_island: { project: null, milestones: [], taps_today: 0, resting: false, season: null },
+      shift_quest_island_map: map,
+      shift_quest_project_list: [],
+      shift_quest_campfire: FIRE,
+    };
+
+    afterEach(() => {
+      mockRounds.live = new Set();
+    });
+
+    it.each([
+      ["with a project", withProject],
+      ["without a project", noProject],
+    ])("carries the lobby's link and whether its keeper is there %s, and nothing else", async (_label, base) => {
+      respond({ ...base, shift_quest_deepfire: { ...DEEP, member_id: "m9", discord_user_id: "333333333333333333" } });
+      const page = await getIslandPage(viewer);
+      expect(call).toHaveBeenCalledWith("shift_quest_deepfire", ACTOR);
+      expect(page.deepfire).toEqual({ joinUrl: `https://discord.com/channels/${GUILD}/${LOBBY}`, live: true });
+      const json = JSON.stringify(page.deepfire);
+      for (const secret of ["m9", "333333333333333333", ACTOR]) expect(json).not.toContain(secret);
+    });
+
+    it("keeps the fire, asleep, while the bot is away", async () => {
+      respond({ ...withProject, shift_quest_deepfire: { ...DEEP, live: false } });
+      expect((await getIslandPage(viewer)).deepfire).toEqual({ joinUrl: `https://discord.com/channels/${GUILD}/${LOBBY}`, live: false });
+    });
+
+    it("is null when no lobby is set", async () => {
+      respond({ ...withProject, shift_quest_deepfire: { channel_id: null, guild_id: null, live: false } });
+      expect((await getIslandPage(viewer)).deepfire).toBeNull();
+    });
+
+    it.each([
+      ["the function missing (before the migration)", new QuestDbError("shift_quest_deepfire", "42883")],
+      ["a refusal", new QuestError("not_started")],
+      ["malformed data", "not an object"],
+    ])("is null on %s, and the rest of the page still loads", async (_label, failure) => {
+      respond({ ...withProject, shift_quest_deepfire: failure });
+      const page = await getIslandPage(viewer);
+      expect(page.deepfire).toBeNull();
+      expect(page.board).toEqual(board);
+      expect(page.campfire).toEqual({ count: 2, joinUrl: JOIN_URL });
+    });
+
+    it("says whether a SHIFT cohort round is in session (shift-voice records voice time that week)", async () => {
+      respond({ ...withProject, shift_quest_deepfire: DEEP });
+      expect((await getIslandPage(viewer)).cohortWeek).toBe(false);
+      mockRounds.live = new Set(["SHIFT[3]"]);
+      expect((await getIslandPage(viewer)).cohortWeek).toBe(true);
+    });
+  });
+
+  describe("away (the come-back DM and the return card)", () => {
+    const board = { project: { id: "p1", route: "software", stage: 1, milestones_done: [] }, main: [], side: [], proposed: [], help_open: [] };
+    const withProject = {
+      shift_quest_island: { project, milestones: [], taps_today: 0, resting: false, season: null },
+      shift_quest_island_map: map,
+      shift_quest_board: board,
+      shift_quest_canvas_get: null,
+      shift_quest_campfire: FIRE,
+    };
+    const noProject = {
+      shift_quest_island: { project: null, milestones: [], taps_today: 0, resting: false, season: null },
+      shift_quest_island_map: map,
+      shift_quest_project_list: [],
+      shift_quest_campfire: FIRE,
+    };
+    const STATE = { enabled: true, days: 7, dm: null, ask_consent: true, ask_return: { gap_from: "2026-11-10" } };
+
+    it.each([
+      ["with a project", withProject],
+      ["without a project", noProject],
+    ])("carries the switch, the choice and what to ask %s, and nothing else", async (_label, base) => {
+      respond({ ...base, shift_quest_away_state: { ...STATE, member_id: "m9", last_active: "2026-11-10T08:00:00Z" } });
+      const page = await getIslandPage(viewer);
+      expect(call).toHaveBeenCalledWith("shift_quest_away_state", ACTOR);
+      expect(page.away).toEqual({ enabled: true, days: 7, dm: null, askConsent: true, askReturn: { gapFrom: "2026-11-10" } });
+      const json = JSON.stringify(page.away);
+      for (const secret of ["m9", "08:00", ACTOR]) expect(json).not.toContain(secret);
+    });
+
+    it.each([
+      ["the function missing (before the migration)", new QuestDbError("shift_quest_away_state", "42883")],
+      ["a refusal", new QuestError("not_started")],
+      ["malformed data", "not an object"],
+    ])("is null on %s, and the rest of the page still loads", async (_label, failure) => {
+      respond({ ...withProject, shift_quest_away_state: failure });
+      const page = await getIslandPage(viewer);
+      expect(page.away).toBeNull();
+      expect(page.board).toEqual(board);
+      expect(page.campfire).toEqual({ count: 2, joinUrl: JOIN_URL });
+    });
+  });
+
+  describe("builds (pieces on the plots)", () => {
+    const board = { project: { id: "p1", route: "software", stage: 1, milestones_done: [] }, main: [], side: [], proposed: [], help_open: [] };
+    const twoPlots = {
+      ...map,
+      plots: [
+        ...map.plots,
+        { slot: 7, stage: 0, visitor: false, key: false, helper: false, lantern: false, name: null, mine: false, plain: true },
+      ],
+    };
+    const withProject = {
+      shift_quest_island: { project, milestones: [], taps_today: 0, resting: false, season: null },
+      shift_quest_island_map: twoPlots,
+      shift_quest_board: board,
+      shift_quest_canvas_get: null,
+      shift_quest_campfire: FIRE,
+    };
+    const STATE = {
+      open: true,
+      project: true,
+      spots: 6,
+      earned: 3,
+      placed: 1,
+      pieces: [{ piece: "flowers", level: 1, spot: 1 }],
+      undo: { piece: "flowers", level: 1 },
+      // A plain plot never draws pieces, even if a read ever sent some.
+      island: [
+        { slot: 4, pieces: [{ piece: "flowers", level: 1, spot: 1 }] },
+        { slot: 7, pieces: [{ piece: "hut", level: 2, spot: 1 }] },
+      ],
+    };
+
+    it("carries the counts and merges each shown plot's pieces into the map, never on a plain plot", async () => {
+      respond({ ...withProject, shift_quest_builds: STATE });
+      const page = await getIslandPage(viewer);
+      expect(call).toHaveBeenCalledWith("shift_quest_builds", ACTOR);
+      expect(page.builds).toMatchObject({ open: true, project: true, earned: 3, placed: 1, undo: { piece: "flowers", level: 1 } });
+      expect(page.map.plots.find((p) => p.slot === 4)?.builds).toEqual([{ piece: "flowers", level: 1, spot: 1 }]);
+      expect(page.map.plots.find((p) => p.slot === 7)?.builds).toBeUndefined();
+    });
+
+    it.each([
+      ["the function missing (before the migration)", new QuestDbError("shift_quest_builds", "42883")],
+      ["a refusal", new QuestError("not_started")],
+      ["malformed data", "not an object"],
+    ])("is null on %s, and the rest of the page still loads", async (_label, failure) => {
+      respond({ ...withProject, shift_quest_builds: failure });
+      const page = await getIslandPage(viewer);
+      expect(page.builds).toBeNull();
+      expect(page.map.plots.every((p) => p.builds === undefined)).toBe(true);
+      expect(page.board).toEqual(board);
     });
   });
 
@@ -586,5 +810,82 @@ describe("tree styles on web", () => {
     expect(call).not.toHaveBeenCalledWith("shift_quest_tree_get", ACTOR);
     expect(page.tree).toBeNull();
     expect(page.map.plots.every((p) => !("style" in p) && !("seeded" in p))).toBe(true);
+  });
+});
+
+describe("admin oversight privacy", () => {
+  const privateMap = { ...map, plots: [{ ...map.plots[0], mine: false, plain: true, stage: 0 }] };
+  const overview = { projects: [{ slot: 4, name: "Private team", route: "software", ambition: "Build a lamp", milestones: [1, 3], members: ["Mint"], waitingReview: 1, openHelp: 0, checkinsWeek: 2, lastActivity: "2026-11-15T12:00:00Z" }] };
+  const answers = { shift_quest_island: {}, shift_quest_island_map: privateMap, shift_quest_admin_island: overview };
+
+  it.each([false, undefined])("never reads admin data for non-admins (%s)", async (admin) => {
+    respond(answers);
+    const result = await getIslandPage({ ...viewer, me: { ...viewer.me, staff: true, admin } });
+    expect(result.adminOverview).toBeNull();
+    expect(result.map.plots[0]).toMatchObject({ name: null, plain: true, stage: 0 });
+    expect(call).not.toHaveBeenCalledWith("shift_quest_admin_island", ACTOR);
+  });
+
+  it("shows admin names and actual progress without mutating the shared map", async () => {
+    respond(answers);
+    const result = await getIslandPage({ ...viewer, me: { ...viewer.me, staff: true, admin: true } });
+    expect(result.adminOverview).toEqual({ ...overview, opens: null });
+    expect(result.map.plots[0]).toMatchObject({ name: "Private team", stage: 2, plain: false, visitor: true });
+    expect(privateMap.plots[0]).toMatchObject({ name: null, plain: true, stage: 0 });
+    expect((await getIslandMap(ACTOR)).plots[0]).toMatchObject({ name: null, plain: true, stage: 0 });
+  });
+
+  it("keeps the restricted map if the database refuses the admin read", async () => {
+    respond({ ...answers, shift_quest_admin_island: new QuestError("not_authorized") });
+    const result = await getIslandPage({ ...viewer, me: { ...viewer.me, admin: true } });
+    expect(result.adminOverview).toBeNull();
+    expect(result.map.plots[0]).toMatchObject({ name: null, plain: true, stage: 0 });
+  });
+});
+
+describe("today's visitors (schema 18)", () => {
+  // No project: the island, the map, roots and styles answered, today's visitors on top.
+  const answers = {
+    shift_quest_island: {},
+    shift_quest_island_map: map,
+    shift_quest_island_roots: [],
+    shift_quest_island_styles: [],
+    shift_quest_campfire: FIRE,
+  };
+
+  it("reads the island's count and the team's for the viewer, two integers only", async () => {
+    respond({ ...answers, shift_quest_schema_version: 18, shift_quest_island_visitors: { count: 7, team: 2 } });
+    const page = await getIslandPage(viewer);
+    expect(call).toHaveBeenCalledWith("shift_quest_island_visitors", ACTOR);
+    expect(page.visitors).toEqual({ count: 7, team: 2 });
+    expect(JSON.stringify(page.visitors)).not.toContain(ACTOR);
+  });
+
+  it.each([15, 16, 17])("never asks before schema 18 (%s): no figures, and the page loads", async (version) => {
+    respond({ ...answers, shift_quest_schema_version: version });
+    const page = await getIslandPage(viewer);
+    expect(call).not.toHaveBeenCalledWith("shift_quest_island_visitors", ACTOR);
+    expect(page.visitors).toBeNull();
+    expect(page.campfire).toEqual({ count: 2, joinUrl: JOIN_URL });
+  });
+
+  it.each([
+    ["the function missing", new QuestDbError("shift_quest_island_visitors", "42883")],
+    ["no grant", new QuestDbError("shift_quest_island_visitors", "42501")],
+    ["a refusal", new QuestError("not_started")],
+    ["malformed data", { count: "seven" }],
+    ["no answer", null],
+  ])("is null on %s, and the rest of the page still loads", async (_, failure) => {
+    respond({ ...answers, shift_quest_schema_version: 18, shift_quest_island_visitors: failure });
+    const page = await getIslandPage(viewer);
+    expect(page.visitors).toBeNull();
+    expect(page.map.plots).toHaveLength(1);
+  });
+
+  it("is null when the schema version cannot be read", async () => {
+    respond({ ...answers, shift_quest_schema_version: new QuestDbError("shift_quest_schema_version", "08006") });
+    const page = await getIslandPage(viewer);
+    expect(call).not.toHaveBeenCalledWith("shift_quest_island_visitors", ACTOR);
+    expect(page.visitors).toBeNull();
   });
 });

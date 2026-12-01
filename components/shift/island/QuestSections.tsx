@@ -8,12 +8,14 @@
  * QuestDetailSheet composes them; each one returns null when it has nothing.
  */
 import { useId, type ReactNode } from "react";
+import { ChevronDown } from "lucide-react";
 
 import { PixelIcon } from "@/components/shift/poster/pixel/PixelRects";
 import type { BoardRef } from "@/lib/supabase/shift-quests/board";
 import type { QuestBoard } from "@/lib/supabase/shift-quests/types";
 
 import {
+  DETAIL,
   HELPERS,
   PITFALL,
   QUEST,
@@ -69,6 +71,7 @@ export function QuestHeader({
   chip,
   keynote,
   help,
+  stage = null,
 }: {
   quest: QuestView;
   board: QuestBoard;
@@ -76,6 +79,8 @@ export function QuestHeader({
   chip: string;
   keynote: boolean;
   help: string | null;
+  /** Where the student's work stands (questStage): five dots instead of the status chip. Null: the chip. */
+  stage?: number | null;
 }) {
   const milestone = quest.ref.kind === "main" ? quest.ref.milestone : null;
   const act = milestone != null ? QUEST_ACTS.find((a) => a.milestones.includes(milestone)) : null;
@@ -89,14 +94,37 @@ export function QuestHeader({
           <span className={styles.questBadge} data-kind={quest.kind}>
             {badge}
           </span>
-          <span className={styles.chip} data-status={quest.status} data-keynote={keynote ? "true" : undefined}>
-            {chip}
-          </span>
+          {stage == null ? (
+            <span className={styles.chip} data-status={quest.status} data-keynote={keynote ? "true" : undefined}>
+              {chip}
+            </span>
+          ) : null}
           {help ? <span className={styles.helpText}>{help}</span> : null}
         </div>
+        {stage != null ? <QuestStepper stage={stage} /> : null}
         {milestone != null && act ? <ActMeter board={board} current={milestone} act={act.title} /> : null}
       </div>
     </div>
+  );
+}
+
+/** Five dots under the title: เริ่ม · ทำ · ส่ง · พี่เลี้ยงดู · ผ่าน, the ones behind lit, this one bright. */
+export function QuestStepper({ stage }: { stage: number }) {
+  const current = Math.min(Math.max(stage, 0), DETAIL.stepper.length - 1);
+  return (
+    <ol className={styles.stepper} aria-label={DETAIL.stepperLabel(DETAIL.stepper[current])}>
+      {DETAIL.stepper.map((label, index) => (
+        <li
+          key={label}
+          className={styles.stepperStep}
+          data-state={index < current || stage >= DETAIL.stepper.length - 1 ? "done" : index === current ? "current" : undefined}
+          aria-current={index === current ? "step" : undefined}
+        >
+          <span className={styles.stepperDot} aria-hidden="true" />
+          <span className={styles.stepperLabel}>{label}</span>
+        </li>
+      ))}
+    </ol>
   );
 }
 
@@ -288,15 +316,42 @@ export function Terms({ terms }: { terms: readonly QuestTerm[] }) {
  * rows that look different on purpose: the warning sign to check alone (an
  * eye, coral) and how to avoid it (a signpost, leaf).
  */
-export function Pitfalls({ pitfalls }: { pitfalls: readonly QuestPitfall[] }) {
+export function Pitfalls({ pitfalls, folded = false }: { pitfalls: readonly QuestPitfall[]; folded?: boolean }) {
   const headingId = useId();
   if (pitfalls.length === 0) return null;
+  const heading = (
+    <h3 id={headingId} className={styles.sectionLabel}>
+      <HintIcon name={PITFALL_ICONS.heading} size={20} />
+      <span>{PITFALL.heading}</span>
+    </h3>
+  );
+  // Folded: closed until tapped, the heading is the row that opens it.
+  if (folded) {
+    return (
+      <section className={styles.pitfalls} aria-labelledby={headingId}>
+        <details className={styles.more}>
+          <summary className={styles.moreSummary}>
+            {heading}
+            <ChevronDown className={styles.moreCaret} aria-hidden="true" />
+          </summary>
+          <div className={styles.pitfalls}>
+            <PitfallCards pitfalls={pitfalls} />
+          </div>
+        </details>
+      </section>
+    );
+  }
   return (
     <section className={styles.pitfalls} aria-labelledby={headingId}>
-      <h3 id={headingId} className={styles.sectionLabel}>
-        <HintIcon name={PITFALL_ICONS.heading} size={20} />
-        <span>{PITFALL.heading}</span>
-      </h3>
+      {heading}
+      <PitfallCards pitfalls={pitfalls} />
+    </section>
+  );
+}
+
+function PitfallCards({ pitfalls }: { pitfalls: readonly QuestPitfall[] }) {
+  return (
+    <>
       {pitfalls.map((pitfall) => (
         <article key={pitfall.name} className={styles.pitfall}>
           <div className={styles.pitfallTop}>
@@ -321,14 +376,14 @@ export function Pitfalls({ pitfalls }: { pitfalls: readonly QuestPitfall[] }) {
           </div>
         </article>
       ))}
-    </section>
+    </>
   );
 }
 
 // ---------------------------------------------------------------- examples
 
 /** ตัวอย่างที่ผ่าน, open: each line with its route's icon (or a bulb), the route name as a small tag. */
-export function Examples({ lines }: { lines: readonly string[] }) {
+export function Examples({ lines, heading = QUEST.examples }: { lines: readonly string[]; heading?: string }) {
   const headingId = useId();
   const items = lines.map((line) => line.trim()).filter(Boolean);
   if (items.length === 0) return null;
@@ -336,7 +391,7 @@ export function Examples({ lines }: { lines: readonly string[] }) {
     <section className={styles.examples} aria-labelledby={headingId}>
       <h3 id={headingId} className={styles.sectionLabel}>
         <HintIcon name="bulb" size={20} />
-        <span>{QUEST.examples}</span>
+        <span>{heading}</span>
       </h3>
       <ul className={styles.exampleList}>
         {items.map((line, i) => {

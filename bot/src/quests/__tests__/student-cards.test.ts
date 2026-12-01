@@ -4,7 +4,7 @@
 import { MessageFlags } from "discord.js";
 
 import { ACTION_HANDLERS, COMMAND_HANDLERS } from "..";
-import type { QuestApi, Session } from "../api";
+import { QuestDbError, QuestError, type QuestApi, type Session } from "../api";
 import type { Ctx } from "../context";
 import { DAY_NAMES, T } from "../copy";
 import { I } from "../island/copy";
@@ -181,7 +181,7 @@ describe("/start", () => {
     const c = ctx(() => null, session({ onboarded: false }));
     const { i, sent } = interaction("button");
     await ACTION_HANDLERS.get("start")!(i, c, []);
-    expect(calls(c)).toEqual([["shift_quest_start", "1111111111", "x", false]]);
+    expect(calls(c)).toEqual([["shift_quest_start", "1111111111", "x", null]]);
     expect(sent[0].how).toBe("update");
     const p = sent[0].payload;
     expectCard(p, V2);
@@ -215,9 +215,11 @@ describe("/start", () => {
     expect(a.sent[0].how).toBe("update");
     expectCard(a.sent[0].payload, V2);
     const text = viewText(a.sent[0].payload);
-    for (const fact of ["สมัครใจ", "ดูตัวอย่างและกดยืนยันก่อนเสมอ", "ไม่นับเวลาในห้องเสียง", "/help", "/data", "ยังไม่มีการให้เหรียญ"]) {
+    for (const fact of ["สมัครใจ", "ดูตัวอย่างและกดยืนยันก่อนเสมอ", "นาทีที่คุณอยู่ในห้องเสียงกับเพื่อน", "/help", "/data"]) {
       expect([fact, text.includes(fact)]).toEqual([fact, true]);
     }
+    // Coins off: no coin line at all (the island hides the wallet).
+    expect(text).not.toContain("เหรียญ");
     expect(customIds(a.sent[0].payload)).toEqual(["sq|start"]);
     expect(calls(before)).toEqual([]);
 
@@ -269,7 +271,7 @@ describe("/start link to the website", () => {
     const c = ctx(() => null, session({ onboarded: false }));
     const a = interaction("button");
     await ACTION_HANDLERS.get("start")!(a.i, c, []);
-    expect(calls(c)).toEqual([["shift_quest_start", "1111111111", "x", false]]);
+    expect(calls(c)).toEqual([["shift_quest_start", "1111111111", "x", null]]);
     expectCard(a.sent[0].payload, V2);
     expect(rowsWithLinks(a.sent[0].payload)).toEqual([["sq|nav|project_new", "sq|nav|island", "sq|is_how", `link:${ISLAND_URL}`]]);
     expect(buttonOf(a.sent[0].payload, "sq|nav|project_new").style).toBe(3);
@@ -730,7 +732,189 @@ describe("/settings", () => {
     expect(body).toContain(`-# ${T.remindersPaused}`);
     expect(body).toContain(T.dmOn);
     expect(customIds(p)).toEqual(["sq|rem_on", "sq|rem_off", "sq|dm|off", "sq|is_view"]);
-    expect(calls(c)).toEqual([]);
+    // Two reads: whether the 18:50 campfire call pings now (schema 21), and whether the database has the come-back
+    // DM (schema 23). Below 23 nothing more, and no come-back line. And the daily DM's state (20261130120000): this
+    // database does not answer it, so the old reminder line stays.
+    expect(calls(c)).toEqual([["shift_quest_call_pings"], ["shift_quest_schema_version"], ["shift_quest_daily_state", "1111111111"]]);
+    expect(body).not.toContain("DM ชวนกลับเกาะ");
+  });
+
+  it("says how to stop the 18:50 campfire call's role ping only while the call pings", async () => {
+    const pings = ctx((fn) => (fn === "shift_quest_call_pings" ? true : null), session());
+    const shown = interaction("command");
+    await COMMAND_HANDLERS.get("settings")!(shown.i, pings);
+    expect(bodyText(shown.sent[0].payload)).toContain(`-# ${T.callPing}`);
+    expect(T.callPing).toContain("**ระงับทุกตำแหน่ง @mentions** (Suppress All Role @mentions)");
+    expect(T.callPing).not.toMatch(/[\u2014\u2013]/);
+
+    // The call or its ping switched off (or no student role): false. A database below schema 21: no such function.
+    // Any other failure: no line, and /settings still answers.
+    for (const answer of [false, new QuestDbError("shift_quest_call_pings", "42883"), new QuestDbError("shift_quest_call_pings", "08006")]) {
+      const c = ctx((fn) => {
+        if (fn !== "shift_quest_call_pings") return null;
+        if (answer instanceof Error) throw answer;
+        return answer;
+      }, session());
+      const { i, sent } = interaction("command");
+      await COMMAND_HANDLERS.get("settings")!(i, c);
+      expect(bodyText(sent[0].payload)).toContain(T.settingsTitle);
+      expect(bodyText(sent[0].payload)).not.toContain(T.callPing);
+    }
+  });
+
+  it("keeps the ping line after a reminder or DM change while the call pings", async () => {
+    const c = ctx((fn) => (fn === "shift_quest_call_pings" ? true : fn === "shift_quest_update_prefs" ? session() : null), session());
+    for (const [handler, args] of [["rem_off", []], ["dm", ["on"]]] as [string, string[]][]) {
+      const { i, sent } = interaction("button");
+      await ACTION_HANDLERS.get(handler)!(i, c, args);
+      expect(bodyText(sent[0].payload)).toContain(T.callPing);
+    }
+  });
+});
+
+describe("/settings: the come-back DM (schema 23)", () => {
+  const STATE = { enabled: true, days: 7, dm: null as boolean | null, ask_consent: true, ask_return: null };
+
+  /** A database at schema 23 whose shift_quest_away_state answers state (or throws it). */
+  function awayCtx(state: unknown, s: Session = session(), extra: Record<string, unknown> = {}): Ctx {
+    return ctx((fn) => {
+      if (fn === "shift_quest_schema_version") return 23;
+      if (fn === "shift_quest_away_state") {
+        if (state instanceof Error) throw state;
+        return state;
+      }
+      return fn in extra ? extra[fn] : null;
+    }, s);
+  }
+
+  async function settingsOf(c: Ctx): Promise<Payload> {
+    const { i, sent } = interaction("command");
+    await COMMAND_HANDLERS.get("settings")!(i, c);
+    expect(sent).toHaveLength(1);
+    expectCard(sent[0].payload);
+    return sent[0].payload;
+  }
+
+  it("shows one line and one button: off (or never asked) offers to turn it on", async () => {
+    for (const dm of [null, false]) {
+      const c = awayCtx({ ...STATE, dm });
+      const p = await settingsOf(c);
+      // Right after the update DM's line.
+      const body = bodyText(p);
+      expect(body).toContain(T.awayOff(7));
+      expect(body.indexOf(T.awayOff(7))).toBeGreaterThan(body.indexOf(T.dmOff));
+      expect(bodyText(p)).not.toContain(T.awayOn(7));
+      expect(T.awayOff(7)).toContain("**ปิด**");
+      expect(T.awayOff(7)).toContain("7 วัน");
+      // In the first row, after the update DM's button; the island button stays below.
+      expect(rowsOf(p)).toEqual([["sq|rem_on", "sq|rem_off", "sq|dm|on", "sq|away|on"], ["sq|is_view"]]);
+      expect(viewText(p)).toContain(T.btnAwayOn);
+      expect(calls(c)).toContainEqual(["shift_quest_away_state", "1111111111"]);
+    }
+  });
+
+  it("says on, with what the DM is, and offers to turn it off", async () => {
+    const p = await settingsOf(awayCtx({ ...STATE, dm: true, days: 10 }));
+    expect(bodyText(p)).toContain(T.awayOn(10));
+    expect(T.awayOn(10)).toContain("**เปิด**");
+    expect(customIds(p)).toContain("sq|away|off");
+    expect(customIds(p)).not.toContain("sq|away|on");
+    expect(viewText(p)).toContain(T.btnAwayOff);
+  });
+
+  it("leaves the day count out when the database gives none it trusts", async () => {
+    const p = await settingsOf(awayCtx({ ...STATE, days: 40 }));
+    expect(bodyText(p)).toContain(T.awayOff(null));
+    expect(T.awayOff(null)).not.toMatch(/[0-9]/);
+  });
+
+  it("is hidden below schema 23, while /admin feature away is off, for staff, and when the read fails", async () => {
+    const older = ctx((fn) => (fn === "shift_quest_schema_version" ? 22 : null));
+    const hidden: [string, Ctx][] = [
+      ["schema 22", older],
+      ["switched off, never asked", awayCtx({ ...STATE, enabled: false, dm: null })],
+      ["switched off, said no", awayCtx({ ...STATE, enabled: false, dm: false })],
+      ["staff", awayCtx({ ...STATE, dm: true }, session({ roles: ["reviewer"] }))],
+      ["not started", awayCtx(new QuestError("not_started"))],
+      ["database down", awayCtx(new QuestDbError("shift_quest_away_state", "08006"))],
+    ];
+    for (const [why, c] of hidden) {
+      const p = await settingsOf(c);
+      expect([why, bodyText(p).includes("DM ชวนกลับเกาะ")]).toEqual([why, false]);
+      expect([why, customIds(p).some((id) => id.startsWith("sq|away"))]).toEqual([why, false]);
+    }
+    // Below 23 and for staff the state is never read.
+    expect(calls(older).map((call) => call[0])).not.toContain("shift_quest_away_state");
+    expect(calls(hidden[3][1])).toEqual([["shift_quest_call_pings"]]);
+  });
+
+  it("keeps a yes reachable while /admin feature away is off: the line offers only off", async () => {
+    const p = await settingsOf(awayCtx({ ...STATE, enabled: false, dm: true }));
+    expect(bodyText(p)).toContain(T.awayOn(7));
+    expect(customIds(p)).toContain("sq|away|off");
+    expect(customIds(p)).not.toContain("sq|away|on");
+
+    // Turning it off then takes the line away until the switch is on again.
+    const c = awayCtx({ ...STATE, enabled: false, dm: true }, session(), { shift_quest_away_set: { ...STATE, enabled: false, dm: false } });
+    const { i, sent } = interaction("button");
+    await ACTION_HANDLERS.get("away")!(i, c, ["off"]);
+    expect(calls(c)).toContainEqual(["shift_quest_away_set", "1111111111", false]);
+    expect(bodyText(sent[0].payload)).not.toContain("DM ชวนกลับเกาะ");
+    expect(customIds(sent[0].payload).some((id) => id.startsWith("sq|away"))).toBe(false);
+  });
+
+  it("🌱 turns it on or off with shift_quest_away_set and redraws /settings in place from its answer", async () => {
+    for (const [arg, on] of [["on", true], ["off", false]] as const) {
+      const c = awayCtx({ ...STATE, dm: !on }, session(), { shift_quest_away_set: { ...STATE, dm: on } });
+      const { i, sent } = interaction("button");
+      await ACTION_HANDLERS.get("away")!(i, c, [arg]);
+      expect(calls(c)).toContainEqual(["shift_quest_away_set", "1111111111", on]);
+      // The answer is the new state: no second state read.
+      expect(calls(c).map((call) => call[0])).not.toContain("shift_quest_away_state");
+      expect(sent).toHaveLength(1);
+      expect(sent[0].how).toBe("update");
+      expect(bodyText(sent[0].payload)).toContain(on ? T.awayOn(7) : T.awayOff(7));
+      expect(customIds(sent[0].payload)).toContain(on ? "sq|away|off" : "sq|away|on");
+    }
+  });
+
+  it("follows the answer when the switch went off meanwhile, and ignores a forged argument", async () => {
+    // A no while it is off: no line.
+    const off = awayCtx(STATE, session(), { shift_quest_away_set: { ...STATE, enabled: false, dm: false } });
+    const a = interaction("button");
+    await ACTION_HANDLERS.get("away")!(a.i, off, ["off"]);
+    expect(bodyText(a.sent[0].payload)).not.toContain("DM ชวนกลับเกาะ");
+
+    // A yes that went in from an older card while it is off: the line stays, offering only off.
+    const yes = awayCtx(STATE, session(), { shift_quest_away_set: { ...STATE, enabled: false, dm: true } });
+    const y = interaction("button");
+    await ACTION_HANDLERS.get("away")!(y.i, yes, ["on"]);
+    expect(bodyText(y.sent[0].payload)).toContain(T.awayOn(7));
+    expect(customIds(y.sent[0].payload)).toContain("sq|away|off");
+    expect(customIds(y.sent[0].payload)).not.toContain("sq|away|on");
+
+    const forged = awayCtx(STATE);
+    const b = interaction("button");
+    await ACTION_HANDLERS.get("away")!(b.i, forged, ["maybe"]);
+    expect(calls(forged)).toEqual([]);
+    expect(b.sent).toEqual([]);
+  });
+
+  it("keeps the line after a reminder or update-DM change", async () => {
+    const c = awayCtx({ ...STATE, dm: true }, session(), { shift_quest_update_prefs: session() });
+    for (const [handler, args] of [["rem_off", []], ["dm", ["on"]]] as [string, string[]][]) {
+      const { i, sent } = interaction("button");
+      await ACTION_HANDLERS.get(handler)!(i, c, args);
+      expect(bodyText(sent[0].payload)).toContain(T.awayOn(7));
+      expect(customIds(sent[0].payload)).toContain("sq|away|off");
+    }
+  });
+
+  it("keeps the copy rules: no dashes, no talking down, no guilt", () => {
+    const words = [T.awayOn(7), T.awayOff(7), T.awayOn(null), T.awayOff(null), T.btnAwayOn, T.btnAwayOff, T.dataAway].join("\n");
+    for (const banned of ["—", "–", "น้องๆ", "เด็กๆ", "พรุ่งนี้", "ยังไม่ได้", "พลาด", "หายไป", "สตรีค", "ติดต่อกัน", "?"]) {
+      expect([banned, words.includes(banned)]).toEqual([banned, false]);
+    }
   });
 });
 
@@ -743,6 +927,11 @@ describe("/data", () => {
     expectCard(p);
     expect(viewText(p)).toContain(T.dataBody);
     expect(viewText(p)).toContain(T.dataRights);
+    // The come-back DM's choice and the return card's answers: who reads them, and when the short lines go.
+    expect(bodyText(p)).toContain(`-# ${T.dataAway.split("\n")[0]}`);
+    expect(T.dataAway).toContain("แบบไม่มีชื่อ");
+    expect(T.dataAway).toContain("พี่เลี้ยงไม่เห็น");
+    expect(T.dataAway).toContain("90 วัน");
     expect(customIds(p)).toEqual(["sq|data_export", "sq|data_fix", "sq|data_erase"]);
   });
 
@@ -785,6 +974,16 @@ describe("/data", () => {
   });
 });
 
+describe("/data's campfire line", () => {
+  it("is true about the evening guest: a team of one's result is that student's, and a won look stays with its date", () => {
+    expect(T.dataBody).not.toContain("เก็บแค่ว่าทีมไหนได้ลุ้น");
+    expect(T.dataBody).toContain("ถ้าทีมมีคุณคนเดียว");
+    expect(T.dataBody).toContain("พร้อมวันที่ได้");
+    expect(T.dataBody).toContain("ลบในวันถัดไป");
+    expect(T.dataBody).toContain("ไม่เก็บว่าใครในทีมนั่งหรือนั่งตอนไหน");
+  });
+});
+
 describe("student copy", () => {
   it("uses no em dashes and never writes น้องๆ", () => {
     const story = T.storyPages.flatMap((p) => [p.title, p.text, p.alt]);
@@ -805,5 +1004,58 @@ describe("student copy", () => {
 
   it("keeps the season's ending on the how card", () => {
     expect(I.howSeason.split("\n").at(-1)).toBe("🌅 ซีซันจบ ต้นไม้ยังอยู่ วันหนึ่งคุณกลับมาช่วยคนที่เพิ่งขึ้นเกาะได้");
+  });
+});
+
+describe("/settings: the daily fact DM (20261130120000)", () => {
+  function dailyCtx(state: unknown, extra: Record<string, unknown> = {}, s: Session = session()): Ctx {
+    return ctx((fn) => {
+      if (fn === "shift_quest_daily_state") return state;
+      return fn in extra ? extra[fn] : null;
+    }, s);
+  }
+
+  async function settingsOf(c: Ctx): Promise<Payload> {
+    const { i, sent } = interaction("command");
+    await COMMAND_HANDLERS.get("settings")!(i, c);
+    return sent[0].payload;
+  }
+
+  it("takes the old reminder line's place: on by default, one button off", async () => {
+    const p = await settingsOf(dailyCtx({ enabled: true, dm: true, hour: 19 }));
+    expect(bodyText(p)).toContain(T.dailyOn(19));
+    expect(bodyText(p)).not.toContain(T.remindersOff);
+    expect(customIds(p)).toContain("sq|daily|off");
+    expect(customIds(p)).not.toContain("sq|rem_on");
+    expect(T.dailyOn(19)).not.toMatch(/[?？—–]/);
+  });
+
+  it("says when the team paused it, and offers on after an off", async () => {
+    const paused = await settingsOf(dailyCtx({ enabled: false, dm: true, hour: 19 }));
+    expect(bodyText(paused)).toContain(`-# ${T.dailyPaused}`);
+    const off = await settingsOf(dailyCtx({ enabled: true, dm: false, hour: 19 }));
+    expect(bodyText(off)).toContain(T.dailyOff(19));
+    expect(customIds(off)).toContain("sq|daily|on");
+  });
+
+  it("🏝️ turns it off or on with shift_quest_daily_set and redraws in place; ignores a forged argument", async () => {
+    for (const [arg, on] of [["off", false], ["on", true]] as const) {
+      const c = dailyCtx({ enabled: true, dm: !on, hour: 19 }, { shift_quest_daily_set: { enabled: true, dm: on, hour: 19 } });
+      const { i, sent } = interaction("button");
+      await ACTION_HANDLERS.get("daily")!(i, c, [arg]);
+      expect(calls(c)).toContainEqual(["shift_quest_daily_set", "1111111111", on]);
+      expect(sent[0].how).toBe("update");
+      expect(bodyText(sent[0].payload)).toContain(on ? T.dailyOn(19) : T.dailyOff(19));
+    }
+    const forged = dailyCtx({ enabled: true, dm: true, hour: 19 });
+    const b = interaction("button");
+    await ACTION_HANDLERS.get("daily")!(b.i, forged, ["maybe"]);
+    expect(calls(forged)).toEqual([]);
+  });
+
+  it("is never read for staff", async () => {
+    const c = dailyCtx({ enabled: true, dm: true, hour: 19 }, {}, session({ roles: ["reviewer"] }));
+    await settingsOf(c);
+    expect(calls(c).map((call) => call[0])).not.toContain("shift_quest_daily_state");
   });
 });

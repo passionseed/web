@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { parsePositiveInt } from "@/lib/supabase/admin-list-params";
 import { requireAdmin, safeServerError } from "@/lib/security/route-guards";
+import { createAdminClient } from "@/utils/supabase/admin";
 
 const EXPERT_LIST_COLUMNS =
   "id, name, title, company, field_category, status, mentoring_preference, created_at, reviewed_at, admin_notes";
@@ -10,7 +11,9 @@ export async function GET(request: NextRequest) {
   if (!admin.ok) return admin.response;
 
   try {
-    const { supabase } = admin.value;
+    // Client roles read only expert_profiles' public columns, so admin reads
+    // go through the service role after the admin check above.
+    const supabase = createAdminClient();
     const { searchParams } = new URL(request.url);
     const status = searchParams.get("status") || "pending";
     const page = parsePositiveInt(searchParams.get("page"), 1);

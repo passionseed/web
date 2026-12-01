@@ -17,18 +17,28 @@ import { browse, proposeModal, quest } from "./handlers/quest";
 import { review } from "./handlers/review";
 import { student } from "./handlers/student";
 import { tree } from "./handlers/tree";
+import { encounter } from "./handlers/encounter";
+import { workrooms } from "./handlers/workrooms";
 import type { ActionHandler, AutocompleteHandler, CommandHandler, HandlerSet } from "./handlers/types";
 import { parseCid } from "./ids";
+import { startCall, type CallLoop } from "./call";
+import { startDeepFire } from "./deepfire";
 import { digestFor, startDigestPost } from "./digest";
 import { liveFor, startLivePost } from "./live";
+import { newsFor, startNewsPost } from "./news";
 import { startRounds } from "./rounds";
+import { encountersEnabled, startEncounters } from "./encounter";
+import { startTogether } from "./together";
+import { startUpdateRound } from "./updateRound";
+import { chimeEnabled, createCampfireVoice, restMusicEnabled } from "./chime";
+import { applyIdentity } from "./identity";
 import { warmStory } from "./story";
 import { commandIdMap, setCommandIds, showError } from "./ui";
 import { startOutbox } from "./outbox";
 
 export { registerQuestCommands } from "./commands";
 
-const SETS: HandlerSet[] = [student, project, quest, journal, review, admin, island, squad, panel, rounds, board, tree];
+const SETS: HandlerSet[] = [student, project, quest, journal, review, admin, island, squad, panel, rounds, board, tree, encounter, workrooms];
 
 function merge<T>(pick: (set: HandlerSet) => Record<string, T> | undefined): Map<string, T> {
   const map = new Map<string, T>();
@@ -119,6 +129,25 @@ export async function handleInteraction(api: QuestApi, guildId: string, i: Inter
  * 13 (20261114120000_shift_quest_tree_style) adds seeds, tree looks and gifts
  * (handlers/tree.ts); also optional: below 13 there are no tree buttons and
  * no gifts, and a round closes with shift_quest_round_close (TREE_SCHEMA).
+ * 19 (20261118130000_shift_quest_island_news_daily) adds the nightly island
+ * news card in the news channel; also optional: below 19 the bot runs without
+ * it (NEWS_SCHEMA).
+ * 20 (20261118140000_shift_quest_island_news_missed) adds the staff note when
+ * the card did not post by 22:30; also optional: below 20 the card runs
+ * without it, and reads the version again each check (NEWS_MISSED_SCHEMA).
+ * 21 (20261118150000_shift_quest_campfire_call) adds the 18:50 campfire call
+ * in the news channel and the evening guest's drop; also optional: below 21
+ * the call loop only reads the version again each check and starts by itself
+ * once the migration is applied (CALL_SCHEMA in call.ts).
+ * 22 (20261120120000_shift_quest_deep_fire) adds the deep fire: a lobby voice
+ * channel where joining builds a locked room of one's own; also optional:
+ * below 22 the module only reads the version again each heartbeat and starts
+ * by itself once the migration is applied (DEEPFIRE_SCHEMA in deepfire.ts).
+ * 23 (20261121090000_shift_quest_away) adds the come-back DM (outbox kind
+ * 'away') and its /settings line; also optional: below 23 the delivery loop
+ * only reads the version again each minute and starts queueing by itself once
+ * the migration is applied, and /settings shows no come-back line
+ * (AWAY_SCHEMA in away.ts).
  */
 export const REQUIRED_SCHEMA = 2;
 
@@ -175,9 +204,12 @@ export async function loadCommandIds(client: Client<true>, guildId: string): Pro
  * SHIFT High quests: slash commands, buttons and modals over the
  * shift_quest_* database functions, plus the delivery loop, from schema 7 the
  * island campfire, and from schema 8 the live island post (live.ts: one
- * message the bot keeps editing). The bot never reads message content and
- * never joins voice. The one thing it notices on its own is who is in the coworking voice
+ * message the bot keeps editing). The bot never reads message content. The
+ * one thing it notices on its own is who is in the coworking voice
  * channel right now (campfire.ts): never audio, deleted on leave, no history.
+ * From schema 22 it also keeps the deep fire's rooms (deepfire.ts): builds a
+ * locked room for whoever joins the lobby, disconnects anyone else who gets
+ * in, and deletes a room once it is empty, storing nothing per person.
  * Checks the database schema first and throws (starting nothing) when the
  * database is older than this bot.
  */
@@ -204,6 +236,9 @@ export async function registerShiftQuests(client: Client, env: ShiftQuestsEnv): 
     void loadCommandIds(ready, env.guildId);
     // The story's pictures, drawn now so the first /start never waits on them.
     warmStory();
+    // In this server only, the bot is P'Seed: its guild nickname and avatar (identity.ts). SHIFT_BOT_IDENTITY=off
+    // leaves its server profile alone; the global profile is never changed.
+    void applyIdentity(ready, env.guildId);
   });
   client.on(Events.ShardReady, () => {
     connected = true;
@@ -221,15 +256,62 @@ export async function registerShiftQuests(client: Client, env: ShiftQuestsEnv): 
   const outbox = startOutbox(client, api, () => connected);
   // Started only on a database that has the campfire functions (schema 7).
   campfire = campfireFor(version, () => startCampfire(client, api, env.guildId, () => connected));
+  /** The 18:50 campfire call; the rounds read tonight's evening guest from it. */
+  let call: CallLoop | null = null;
   // Focus and rest rounds in the campfire's chat, only while someone sits at it (rounds.ts).
-  const roundLoop = campfire ? startRounds(client, campfire) : null;
+  // Sound in the voice channel (chime.ts): a chime as each focus starts, and
+  // music that fades in before each rest. SHIFT_ROUND_CHIME=off mutes all of
+  // it, SHIFT_REST_MUSIC=off only the music.
+  const voice = chimeEnabled() ? createCampfireVoice(client, { music: restMusicEnabled() }) : null;
+  const roundLoop = campfire
+    ? startRounds(client, campfire, {
+        evening: (nowMs) => call?.evening(nowMs) ?? null,
+        ...(voice ? { chime: voice.chime, restMusic: voice.restMusic } : {}),
+      })
+    : null;
+  // The campfire call in the news channel and the evening guest (schema 21): one call a day, one role ping at most.
+  // Started with the campfire; below schema 21 it only reads the version again each check.
+  call = campfire ? startCall(client, api, { guildId: env.guildId, connected: () => connected, campfire, schema: version }) : null;
+  // The peer update round (20261130140000): one message a night in the news channel, pinging only the students who
+  // booked on the island, and attendance from the campfire room. Started with the campfire; before the migration it
+  // logs once and keeps checking (SQLSTATE 42883 reads as "not yet").
+  const updateRound = campfire ? startUpdateRound(client, api, { guildId: env.guildId, connected: () => connected, campfire }) : null;
+  // Time together in voice (20261130150000): every voice channel of the guild with 2+ people, totals per student per
+  // Bangkok day, flushed every 5 minutes. Before the migration it logs once and keeps nothing.
+  const together = startTogether(client, api, { guildId: env.guildId, connected: () => connected });
+  // P'Seed's encounter (20261130160000): every 2 minutes, the encounters time together just earned, posted in the
+  // students' own voice channel chat with their mentions only. Before the migration it logs once and keeps checking;
+  // SHIFT_ENCOUNTERS=off switches it off.
+  const encounters = startEncounters(client, api, { guildId: env.guildId, connected: () => connected, enabled: encountersEnabled() });
   // Started only on a database that has the live post functions (schema 8).
   const live = liveFor(version, () => startLivePost(client, api, env.guildId, () => connected));
   // Started only on a database that has the island news functions (schema 9): one post a day, no pings.
   const digest = digestFor(version, () => startDigestPost(client, api, { guildId: env.guildId, connected: () => connected }));
+  // Started only on a database that has the nightly island news functions (schema 19): one card a night, no pings.
+  // From schema 20 each check also queues the staff note for a missed night (it reads the version again until then).
+  const news = newsFor(version, () =>
+    startNewsPost(client, api, { guildId: env.guildId, connected: () => connected, schema: version })
+  );
+  // The deep fire (schema 22): a locked room of one's own for whoever joins the lobby. Below 22 it only reads the
+  // version again each heartbeat (no listener, no other call) and starts by itself once the migration is applied.
+  const deepfire = startDeepFire(client, api, { guildId: env.guildId, connected: () => connected, schema: version });
 
   return {
     async stop() {
+      // The deep fire: it waits for running work (a few seconds at most, so the modules below still stop before the
+      // deploy's kill) and leaves every room as it is (a restart picks them up), then tells the database it is not
+      // ready, so it still needs the pool.
+      await deepfire.stop();
+      // The campfire call: it waits for a running check, then sends and edits nothing more.
+      await call?.stop();
+      // The update round: it waits for a running check, then sends and edits nothing more.
+      await updateRound?.stop();
+      // Time together: one last sample and flush, while the pool is still open.
+      await together.stop();
+      // The encounter: it waits for a running check, then posts nothing more.
+      await encounters.stop();
+      // The nightly island news card: it waits for a running check, then sends nothing more.
+      await news?.stop();
       // The island news post: it waits for a running check, then posts nothing more.
       await digest?.stop();
       // The live post: it leaves its message as it is, so it only waits for a running edit.

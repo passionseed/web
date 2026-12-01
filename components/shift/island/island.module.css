@@ -1,12 +1,13 @@
 /*
- * SHIFT High Island (/shift/island). Dawn theme, pixel island as a lit
- * diorama in the night sky. Tokens live here because :root does not carry
+ * SHIFT High Island (/shift/island). The cozy set: the island's own wood and
+ * sand turned into furniture. Panels are toned parchment in a walnut frame
+ * (a pixel 9-slice with brass nails), text is warm ink, buttons are carved
+ * planks with a lip that presses down. Every edge sits on a 2px grid; shadows
+ * are hard, never blurred. Tokens live here because :root does not carry
  * them; sheets portal to <body>, so .sheet repeats them.
  *
- * Motion contract (docs/ui-design-system.md): glows animate clip-path,
- * opacity and filter together; charge in with keyframes on --ease-tension,
- * snap out with a short transition on --ease-snap. Touch replays glows once
- * through .in-view (InViewAnimator). prefers-reduced-motion turns all of it off.
+ * Motion: presses move 2px and snap back on --ease-snap.
+ * prefers-reduced-motion turns every animation off.
  */
 
 .page,
@@ -31,12 +32,64 @@
   --isl-stone-hi: #b8c7bf;
   --isl-coral: #de796c;
 
-  --text-hi: #fef9e7;
-  --text: #e2e8f0;
-  --text-dim: #94a3b8;
+  /*
+   * The cozy set. Wood steps from the palette's wood (b #79583f, c #a97950,
+   * e #c89561) down to a walnut outline; paper is toned sand, a step darker
+   * than the palette's cream so it never glares. Ink on paper: --cz-ink 10:1,
+   * --text 8.4:1, --text-dim 5.7:1 (4.9:1 on the inset paper).
+   */
+  --cz-outline: #2b1a10;
+  --cz-groove: #3a2416;
+  --cz-wood-dk: #5a3a24;
+  --cz-wood: #79583f;
+  --cz-wood-mid: #a97950;
+  --cz-wood-hi: #c89561;
+  --cz-board: #4a3122;
+  --cz-paper: #e8d4a8;
+  --cz-paper-hi: #f2e4c2;
+  --cz-paper-lo: #dcc496;
+  --cz-paper-edge: #c4a878;
+  --cz-ink: #3a2414;
+  --cz-ink-soft: #6a4629;
+  /* Small headings on paper: walnut, 7:1. */
+  --cz-heading: #5a3a24;
+  --cz-leaf-ink: #2f5a3c;
+  --cz-red-ink: #8a3a2e;
+  --cz-lamp: #f4c56a;
+  /* Ink at low alpha: the paper's own shading (wells, rules, hover). */
+  --cz-shade-1: rgba(74, 47, 26, 0.07);
+  --cz-shade-2: rgba(74, 47, 26, 0.14);
+  --cz-shade-3: rgba(74, 47, 26, 0.32);
+  /* Hard drop under a plaque or a panel: two stepped bands, no blur. */
+  --cz-drop: 0 2px 0 rgba(26, 14, 8, 0.55), 0 4px 0 rgba(26, 14, 8, 0.22);
+  /*
+   * The panel frame: a 14x14 pixel 9-slice (slice 5), drawn at 2px per pixel.
+   * Outside in: walnut outline, a lit edge (top and left) or a shaded one
+   * (bottom and right), two bands of wood, a dark groove against the paper.
+   * Stepped corners, a brass nail in each.
+   */
+  --cz-frame: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14' shape-rendering='crispEdges'%3E%3Crect x='1' y='0' width='12' height='1' fill='%232b1a10'/%3E%3Crect x='0' y='1' width='1' height='1' fill='%232b1a10'/%3E%3Crect x='1' y='1' width='12' height='1' fill='%23c89561'/%3E%3Crect x='13' y='1' width='1' height='1' fill='%232b1a10'/%3E%3Crect x='0' y='2' width='1' height='1' fill='%232b1a10'/%3E%3Crect x='1' y='2' width='1' height='1' fill='%23c89561'/%3E%3Crect x='2' y='2' width='1' height='1' fill='%23f6e4b5'/%3E%3Crect x='3' y='2' width='1' height='1' fill='%23f4c56a'/%3E%3Crect x='4' y='2' width='6' height='1' fill='%23a97950'/%3E%3Crect x='10' y='2' width='1' height='1' fill='%23f6e4b5'/%3E%3Crect x='11' y='2' width='1' height='1' fill='%23f4c56a'/%3E%3Crect x='12' y='2' width='1' height='1' fill='%235a3a24'/%3E%3Crect x='13' y='2' width='1' height='1' fill='%232b1a10'/%3E%3Crect x='0' y='3' width='1' height='1' fill='%232b1a10'/%3E%3Crect x='1' y='3' width='1' height='1' fill='%23c89561'/%3E%3Crect x='2' y='3' width='1' height='1' fill='%23f4c56a'/%3E%3Crect x='3' y='3' width='1' height='1' fill='%239a6a2c'/%3E%3Crect x='4' y='3' width='6' height='1' fill='%238a6343'/%3E%3Crect x='10' y='3' width='1' height='1' fill='%23f4c56a'/%3E%3Crect x='11' y='3' width='1' height='1' fill='%239a6a2c'/%3E%3Crect x='12' y='3' width='1' height='1' fill='%235a3a24'/%3E%3Crect x='13' y='3' width='1' height='1' fill='%232b1a10'/%3E%3Crect x='0' y='4' width='1' height='1' fill='%232b1a10'/%3E%3Crect x='1' y='4' width='1' height='1' fill='%23c89561'/%3E%3Crect x='2' y='4' width='1' height='1' fill='%23a97950'/%3E%3Crect x='3' y='4' width='1' height='1' fill='%238a6343'/%3E%3Crect x='4' y='4' width='6' height='1' fill='%233a2416'/%3E%3Crect x='10' y='4' width='1' height='1' fill='%236b4a33'/%3E%3Crect x='11' y='4' width='1' height='1' fill='%2379583f'/%3E%3Crect x='12' y='4' width='1' height='1' fill='%235a3a24'/%3E%3Crect x='13' y='4' width='1' height='1' fill='%232b1a10'/%3E%3Crect x='0' y='5' width='1' height='1' fill='%232b1a10'/%3E%3Crect x='1' y='5' width='1' height='1' fill='%23c89561'/%3E%3Crect x='2' y='5' width='1' height='1' fill='%23a97950'/%3E%3Crect x='3' y='5' width='1' height='1' fill='%238a6343'/%3E%3Crect x='4' y='5' width='1' height='1' fill='%233a2416'/%3E%3Crect x='9' y='5' width='1' height='1' fill='%233a2416'/%3E%3Crect x='10' y='5' width='1' height='1' fill='%236b4a33'/%3E%3Crect x='11' y='5' width='1' height='1' fill='%2379583f'/%3E%3Crect x='12' y='5' width='1' height='1' fill='%235a3a24'/%3E%3Crect x='13' y='5' width='1' height='1' fill='%232b1a10'/%3E%3Crect x='0' y='6' width='1' height='1' fill='%232b1a10'/%3E%3Crect x='1' y='6' width='1' height='1' fill='%23c89561'/%3E%3Crect x='2' y='6' width='1' height='1' fill='%23a97950'/%3E%3Crect x='3' y='6' width='1' height='1' fill='%238a6343'/%3E%3Crect x='4' y='6' width='1' height='1' fill='%233a2416'/%3E%3Crect x='9' y='6' width='1' height='1' fill='%233a2416'/%3E%3Crect x='10' y='6' width='1' height='1' fill='%236b4a33'/%3E%3Crect x='11' y='6' width='1' height='1' fill='%2379583f'/%3E%3Crect x='12' y='6' width='1' height='1' fill='%235a3a24'/%3E%3Crect x='13' y='6' width='1' height='1' fill='%232b1a10'/%3E%3Crect x='0' y='7' width='1' height='1' fill='%232b1a10'/%3E%3Crect x='1' y='7' width='1' height='1' fill='%23c89561'/%3E%3Crect x='2' y='7' width='1' height='1' fill='%23a97950'/%3E%3Crect x='3' y='7' width='1' height='1' fill='%238a6343'/%3E%3Crect x='4' y='7' width='1' height='1' fill='%233a2416'/%3E%3Crect x='9' y='7' width='1' height='1' fill='%233a2416'/%3E%3Crect x='10' y='7' width='1' height='1' fill='%236b4a33'/%3E%3Crect x='11' y='7' width='1' height='1' fill='%2379583f'/%3E%3Crect x='12' y='7' width='1' height='1' fill='%235a3a24'/%3E%3Crect x='13' y='7' width='1' height='1' fill='%232b1a10'/%3E%3Crect x='0' y='8' width='1' height='1' fill='%232b1a10'/%3E%3Crect x='1' y='8' width='1' height='1' fill='%23c89561'/%3E%3Crect x='2' y='8' width='1' height='1' fill='%23a97950'/%3E%3Crect x='3' y='8' width='1' height='1' fill='%238a6343'/%3E%3Crect x='4' y='8' width='1' height='1' fill='%233a2416'/%3E%3Crect x='9' y='8' width='1' height='1' fill='%233a2416'/%3E%3Crect x='10' y='8' width='1' height='1' fill='%236b4a33'/%3E%3Crect x='11' y='8' width='1' height='1' fill='%2379583f'/%3E%3Crect x='12' y='8' width='1' height='1' fill='%235a3a24'/%3E%3Crect x='13' y='8' width='1' height='1' fill='%232b1a10'/%3E%3Crect x='0' y='9' width='1' height='1' fill='%232b1a10'/%3E%3Crect x='1' y='9' width='1' height='1' fill='%23c89561'/%3E%3Crect x='2' y='9' width='1' height='1' fill='%23a97950'/%3E%3Crect x='3' y='9' width='1' height='1' fill='%238a6343'/%3E%3Crect x='4' y='9' width='6' height='1' fill='%233a2416'/%3E%3Crect x='10' y='9' width='1' height='1' fill='%236b4a33'/%3E%3Crect x='11' y='9' width='1' height='1' fill='%2379583f'/%3E%3Crect x='12' y='9' width='1' height='1' fill='%235a3a24'/%3E%3Crect x='13' y='9' width='1' height='1' fill='%232b1a10'/%3E%3Crect x='0' y='10' width='1' height='1' fill='%232b1a10'/%3E%3Crect x='1' y='10' width='1' height='1' fill='%23c89561'/%3E%3Crect x='2' y='10' width='1' height='1' fill='%23f6e4b5'/%3E%3Crect x='3' y='10' width='1' height='1' fill='%23f4c56a'/%3E%3Crect x='4' y='10' width='6' height='1' fill='%236b4a33'/%3E%3Crect x='10' y='10' width='1' height='1' fill='%23f6e4b5'/%3E%3Crect x='11' y='10' width='1' height='1' fill='%23f4c56a'/%3E%3Crect x='12' y='10' width='1' height='1' fill='%235a3a24'/%3E%3Crect x='13' y='10' width='1' height='1' fill='%232b1a10'/%3E%3Crect x='0' y='11' width='1' height='1' fill='%232b1a10'/%3E%3Crect x='1' y='11' width='1' height='1' fill='%23c89561'/%3E%3Crect x='2' y='11' width='1' height='1' fill='%23f4c56a'/%3E%3Crect x='3' y='11' width='1' height='1' fill='%239a6a2c'/%3E%3Crect x='4' y='11' width='6' height='1' fill='%2379583f'/%3E%3Crect x='10' y='11' width='1' height='1' fill='%23f4c56a'/%3E%3Crect x='11' y='11' width='1' height='1' fill='%239a6a2c'/%3E%3Crect x='12' y='11' width='1' height='1' fill='%235a3a24'/%3E%3Crect x='13' y='11' width='1' height='1' fill='%232b1a10'/%3E%3Crect x='0' y='12' width='1' height='1' fill='%232b1a10'/%3E%3Crect x='1' y='12' width='12' height='1' fill='%235a3a24'/%3E%3Crect x='13' y='12' width='1' height='1' fill='%232b1a10'/%3E%3Crect x='1' y='13' width='12' height='1' fill='%232b1a10'/%3E%3C/svg%3E");;
+  /* The small frame (HUD plaques): 8x8, slice 3, outline, lit or shaded edge, groove. */
+  --cz-plaque: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Crect x='1' y='0' width='6' height='1' fill='%232b1a10'/%3E%3Crect x='0' y='1' width='1' height='1' fill='%232b1a10'/%3E%3Crect x='1' y='1' width='6' height='1' fill='%23c89561'/%3E%3Crect x='7' y='1' width='1' height='1' fill='%232b1a10'/%3E%3Crect x='0' y='2' width='1' height='1' fill='%232b1a10'/%3E%3Crect x='1' y='2' width='1' height='1' fill='%23c89561'/%3E%3Crect x='2' y='2' width='4' height='1' fill='%233a2416'/%3E%3Crect x='6' y='2' width='1' height='1' fill='%235a3a24'/%3E%3Crect x='7' y='2' width='1' height='1' fill='%232b1a10'/%3E%3Crect x='0' y='3' width='1' height='1' fill='%232b1a10'/%3E%3Crect x='1' y='3' width='1' height='1' fill='%23c89561'/%3E%3Crect x='2' y='3' width='1' height='1' fill='%233a2416'/%3E%3Crect x='5' y='3' width='1' height='1' fill='%233a2416'/%3E%3Crect x='6' y='3' width='1' height='1' fill='%235a3a24'/%3E%3Crect x='7' y='3' width='1' height='1' fill='%232b1a10'/%3E%3Crect x='0' y='4' width='1' height='1' fill='%232b1a10'/%3E%3Crect x='1' y='4' width='1' height='1' fill='%23c89561'/%3E%3Crect x='2' y='4' width='1' height='1' fill='%233a2416'/%3E%3Crect x='5' y='4' width='1' height='1' fill='%233a2416'/%3E%3Crect x='6' y='4' width='1' height='1' fill='%235a3a24'/%3E%3Crect x='7' y='4' width='1' height='1' fill='%232b1a10'/%3E%3Crect x='0' y='5' width='1' height='1' fill='%232b1a10'/%3E%3Crect x='1' y='5' width='1' height='1' fill='%23c89561'/%3E%3Crect x='2' y='5' width='4' height='1' fill='%233a2416'/%3E%3Crect x='6' y='5' width='1' height='1' fill='%235a3a24'/%3E%3Crect x='7' y='5' width='1' height='1' fill='%232b1a10'/%3E%3Crect x='0' y='6' width='1' height='1' fill='%232b1a10'/%3E%3Crect x='1' y='6' width='6' height='1' fill='%235a3a24'/%3E%3Crect x='7' y='6' width='1' height='1' fill='%232b1a10'/%3E%3Crect x='1' y='7' width='6' height='1' fill='%232b1a10'/%3E%3C/svg%3E");;
+  /* Paper grain: a 16x16 tile of faint, scattered ink and light specks, 2px each (32px tile). */
+  --cz-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect x='7' y='8' width='1' height='1' fill='%237a5434' fill-opacity='0.08'/%3E%3Crect x='1' y='14' width='1' height='1' fill='%237a5434' fill-opacity='0.08'/%3E%3Crect x='4' y='12' width='1' height='1' fill='%23fff6dc' fill-opacity='0.22'/%3E%3Crect x='1' y='7' width='1' height='1' fill='%237a5434' fill-opacity='0.12'/%3E%3Crect x='2' y='8' width='1' height='1' fill='%237a5434' fill-opacity='0.08'/%3E%3Crect x='0' y='15' width='1' height='1' fill='%23fff6dc' fill-opacity='0.22'/%3E%3Crect x='15' y='3' width='1' height='1' fill='%237a5434' fill-opacity='0.12'/%3E%3Crect x='10' y='4' width='1' height='1' fill='%237a5434' fill-opacity='0.12'/%3E%3Crect x='7' y='3' width='1' height='1' fill='%237a5434' fill-opacity='0.08'/%3E%3Crect x='2' y='12' width='1' height='1' fill='%237a5434' fill-opacity='0.08'/%3E%3Crect x='3' y='14' width='1' height='1' fill='%237a5434' fill-opacity='0.08'/%3E%3Crect x='9' y='6' width='1' height='1' fill='%23fff6dc' fill-opacity='0.22'/%3E%3Crect x='10' y='2' width='1' height='1' fill='%237a5434' fill-opacity='0.08'/%3E%3Crect x='1' y='0' width='1' height='1' fill='%237a5434' fill-opacity='0.12'/%3E%3Crect x='10' y='15' width='1' height='1' fill='%237a5434' fill-opacity='0.08'/%3E%3Crect x='7' y='7' width='1' height='1' fill='%23fff6dc' fill-opacity='0.22'/%3E%3Crect x='4' y='3' width='1' height='1' fill='%23fff6dc' fill-opacity='0.22'/%3E%3Crect x='2' y='4' width='1' height='1' fill='%23fff6dc' fill-opacity='0.22'/%3E%3Crect x='13' y='15' width='1' height='1' fill='%23fff6dc' fill-opacity='0.22'/%3E%3Crect x='13' y='11' width='1' height='1' fill='%23fff6dc' fill-opacity='0.22'/%3E%3Crect x='8' y='0' width='1' height='1' fill='%237a5434' fill-opacity='0.08'/%3E%3Crect x='3' y='6' width='1' height='1' fill='%23fff6dc' fill-opacity='0.22'/%3E%3C/svg%3E");;;
+
+  /* Wood grain: a 24x8 tile of long dark and light streaks, 2px each, laid over any wood. */
+  --cz-woodgrain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='8' viewBox='0 0 24 8' shape-rendering='crispEdges'%3E%3Crect x='0' y='1' width='9' height='1' fill='%231a0e06' fill-opacity='0.16'/%3E%3Crect x='13' y='1' width='7' height='1' fill='%23ffe6c0' fill-opacity='0.07'/%3E%3Crect x='4' y='3' width='12' height='1' fill='%231a0e06' fill-opacity='0.16'/%3E%3Crect x='19' y='3' width='5' height='1' fill='%23ffe6c0' fill-opacity='0.07'/%3E%3Crect x='0' y='5' width='5' height='1' fill='%23ffe6c0' fill-opacity='0.07'/%3E%3Crect x='8' y='5' width='10' height='1' fill='%231a0e06' fill-opacity='0.16'/%3E%3Crect x='2' y='7' width='6' height='1' fill='%231a0e06' fill-opacity='0.16'/%3E%3Crect x='14' y='7' width='8' height='1' fill='%23ffe6c0' fill-opacity='0.07'/%3E%3C/svg%3E");
+
+  /* The close cross: 7x7 cream pixels, drawn at 2px. */
+  --cz-cross: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='7' viewBox='0 0 7 7' shape-rendering='crispEdges'%3E%3Crect x='0' y='0' width='1' height='1' fill='%23fff1d6'/%3E%3Crect x='6' y='0' width='1' height='1' fill='%23fff1d6'/%3E%3Crect x='1' y='1' width='1' height='1' fill='%23fff1d6'/%3E%3Crect x='5' y='1' width='1' height='1' fill='%23fff1d6'/%3E%3Crect x='2' y='2' width='1' height='1' fill='%23fff1d6'/%3E%3Crect x='4' y='2' width='1' height='1' fill='%23fff1d6'/%3E%3Crect x='3' y='3' width='1' height='1' fill='%23fff1d6'/%3E%3Crect x='4' y='4' width='1' height='1' fill='%23fff1d6'/%3E%3Crect x='2' y='4' width='1' height='1' fill='%23fff1d6'/%3E%3Crect x='5' y='5' width='1' height='1' fill='%23fff1d6'/%3E%3Crect x='1' y='5' width='1' height='1' fill='%23fff1d6'/%3E%3Crect x='6' y='6' width='1' height='1' fill='%23fff1d6'/%3E%3Crect x='0' y='6' width='1' height='1' fill='%23fff1d6'/%3E%3C/svg%3E");;
+
+  /* Text is ink on paper. Wood boards (the HUD) set these back to cream. */
+  --text-hi: #3a2414;
+  --text: #4a2f1a;
+  --text-dim: #6a4629;
+  /* Focus: a lamp ring. Deep amber on paper (3.8:1), lamp gold on wood and leaf. */
+  --focus: #a0560a;
   --action: #3b6a48;
   --action-hi: #55894f;
-  --action-soft: #9fd19a;
+  /* Leaf as text on paper (links, done lines): 5.4:1. */
+  --action-soft: #2f5a3c;
   /* One gold element per screen: the keynote quest. */
   --gold: #fed95c;
 
@@ -76,8 +129,81 @@
   padding: 0 16px calc(32px + env(safe-area-inset-bottom));
 }
 
+/*
+ * Behind the gates (IslandBackdrop): the island picture at a whole multiple
+ * (1x on phones and laptops, so the island shows round the card; 2x and 3x
+ * on large screens), nearest-neighbour, centred on the plaza. The
+ * light is two flat layers: a multiply in the phase's colour (the live
+ * island's PHASE_TINT, with day warmed toward late afternoon) and a flat warm
+ * dim, so the parchment is the brightest thing on screen.
+ */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  /* The picture's own open sea, so its edge never shows; the light layers tint both alike. */
+  background-color: var(--isl-water);
+}
+
+.backdropIsland,
+.backdropLight,
+.backdrop::after {
+  position: absolute;
+  inset: 0;
+}
+
+.backdropIsland {
+  background-repeat: no-repeat;
+  background-position: 50% 50%;
+  background-size: 1216px 704px;
+  image-rendering: pixelated;
+}
+
+/* 1x shows the whole island round the card up to a laptop; 2x on a large screen, 3x on a very large one. */
+@media (min-width: 1600px), (min-height: 1000px) {
+  .backdropIsland {
+    background-size: 2432px 1408px;
+  }
+}
+
+@media (min-width: 2400px), (min-height: 1400px) {
+  .backdropIsland {
+    background-size: 3648px 2112px;
+  }
+}
+
+/* The phase's light, multiplied over the picture: day leans to late afternoon, never noon. */
+.backdropLight {
+  mix-blend-mode: multiply;
+  background: rgb(255, 226, 190);
+}
+
+.backdrop[data-phase="dawn"] .backdropLight {
+  background: rgb(250, 214, 200);
+}
+
+.backdrop[data-phase="dusk"] .backdropLight {
+  background: rgb(250, 190, 150);
+}
+
+.backdrop[data-phase="night"] .backdropLight {
+  background: rgb(140, 122, 156);
+}
+
+/* Then a flat warm dim over both, so the parchment stays the brightest thing on screen. */
+.backdrop::after {
+  content: "";
+  background: rgba(40, 22, 12, 0.32);
+}
+
+.backdrop[data-phase="night"]::after {
+  background: rgba(24, 14, 18, 0.26);
+}
+
 :where(.page, .sheet) :focus-visible {
-  outline: 2px solid var(--action-soft);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -153,68 +279,73 @@
 }
 
 /*
- * The island's primary button: a leaf-green pixel slab with a lit top edge
- * and a dark leaf base, cream text (5.6:1 on #3b6a48). It keeps
- * ei-button-dawn's rise and touch replay; only the colours and the glow
- * change, so nothing on the island is blue. Gold stays the keynote's alone.
+ * The island's primary button: a carved leaf-green plank. A 2px walnut
+ * outline, a lit top row, and a 4px dark lip under it; cream text (5.6:1 on
+ * #3b6a48). Pressed, the plank sinks 2px into its lip. ei-button-dawn's blue,
+ * its blurred heat layers and its slow rise are all switched off here, so
+ * nothing on the island glows or is blue. Gold stays the keynote's alone.
  */
 :is(.page, .sheet) :global(.ei-button-dawn) {
+  --focus: var(--cz-lamp);
   color: var(--isl-cream);
-  background: linear-gradient(180deg, var(--action-hi) 0%, var(--action) 38%, var(--action) 100%);
+  background: var(--action);
   border: 0;
   border-radius: 0;
   clip-path: var(--notch);
+  text-shadow: 0 1px 0 rgba(20, 44, 28, 0.6);
   box-shadow:
-    inset 0 2px 0 0 rgba(178, 204, 126, 0.55),
-    inset 0 -3px 0 0 rgba(20, 44, 28, 0.55),
-    inset 0 0 0 1px rgba(20, 44, 28, 0.6);
+    inset 0 0 0 2px #1f3524,
+    inset 0 4px 0 0 #6a9f5c,
+    inset 0 -6px 0 0 #284c33;
+  transition:
+    transform var(--press) var(--ease-snap),
+    box-shadow var(--press) var(--ease-snap),
+    background-color var(--snap) var(--ease-snap);
 }
 
 :is(.page, .sheet) :global(.ei-button-dawn)::before,
 :is(.page, .sheet) :global(.ei-button-dawn)::after {
-  border-radius: 0;
+  content: none;
 }
 
-/* The rising heat inside: lamp light, not indigo. */
-:is(.page, .sheet) :global(.ei-button-dawn)::after {
-  background: radial-gradient(circle at center, rgba(244, 197, 106, 0.28) 0%, transparent 70%);
+:is(.page, .sheet) :global(.ei-button-dawn):hover:not(:disabled),
+:is(.page, .sheet) :global(.ei-button-dawn.in-view) {
+  animation: none;
 }
 
-:is(.page, .sheet) :global(.ei-button-dawn):hover:not(:disabled) {
-  animation:
-    dawn-btn-rise 10000ms var(--ease-tension) forwards,
-    islandButtonGlow 14000ms var(--ease-tension) forwards;
-}
-
-@media (hover: none) {
-  :is(.page, .sheet) :global(.ei-button-dawn.in-view) {
-    animation:
-      dawn-btn-rise 10000ms var(--ease-tension) forwards,
-      islandButtonGlow 14000ms var(--ease-tension) forwards;
+@media (hover: hover) {
+  :is(.page, .sheet) :global(.ei-button-dawn):hover:not(:disabled) {
+    background: #437852;
   }
 }
 
+/* Pressed: the plank sinks 2px, its lit row goes and the lip thins to 2px. */
 :is(.page, .sheet) :global(.ei-button-dawn):active:not(:disabled) {
+  transform: translateY(2px);
+  filter: none;
   box-shadow:
-    inset 0 2px 6px 0 rgba(20, 44, 28, 0.6),
-    inset 0 0 0 1px rgba(20, 44, 28, 0.6);
+    inset 0 0 0 2px #1f3524,
+    inset 0 2px 0 0 #284c33,
+    inset 0 -4px 0 0 #284c33;
 }
 
-@keyframes islandButtonGlow {
-  0% {
-    filter: brightness(1);
-    box-shadow:
-      inset 0 2px 0 0 rgba(178, 204, 126, 0.55),
-      inset 0 -3px 0 0 rgba(20, 44, 28, 0.55),
-      inset 0 0 0 1px rgba(20, 44, 28, 0.6);
-  }
-  100% {
-    filter: brightness(1.12);
-    box-shadow:
-      inset 0 2px 0 0 rgba(246, 228, 181, 0.7),
-      inset 0 -3px 0 0 rgba(20, 44, 28, 0.55),
-      inset 0 0 0 1px rgba(244, 197, 106, 0.55);
-  }
+/* The plank clips itself to its notch: the ring goes inside, clear of the outline. */
+:is(.page, .sheet) :global(.ei-button-dawn):focus-visible {
+  outline: 2px solid var(--cz-lamp);
+  outline-offset: -6px;
+}
+
+/* Disabled: bleached wood, no lip, no press. Visibly not a button you can use. */
+:is(.page, .sheet) :global(.ei-button-dawn):disabled,
+:is(.page, .sheet) :global(.ei-button-dawn)[aria-disabled="true"] {
+  opacity: 1;
+  color: #7d6a52;
+  text-shadow: none;
+  background: #cdbb95;
+  box-shadow:
+    inset 0 0 0 2px #a48c66,
+    inset 0 -2px 0 0 #b9a47c;
+  transform: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -222,44 +353,64 @@
   :is(.page, .sheet) :global(.ei-button-dawn)::before,
   :is(.page, .sheet) :global(.ei-button-dawn)::after {
     animation: none !important;
+    transition: none;
   }
 }
 
+/*
+ * The secondary button: a sand plank on the paper. Walnut outline, a pale
+ * top row, a 4px baked-sand lip; ink text (9.4:1). Same press as the primary.
+ */
 .quietButton {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   min-height: 44px;
-  padding: 8px 16px;
+  padding: 8px 16px 10px;
   font: inherit;
   font-size: 15px;
   font-weight: 600;
-  color: var(--isl-cream);
-  background: rgba(255, 241, 214, 0.06);
+  color: var(--cz-ink);
+  text-decoration: none;
+  background: var(--isl-sand);
   border: 0;
-  box-shadow: inset 0 0 0 1px rgba(255, 241, 214, 0.26);
+  box-shadow:
+    inset 0 0 0 2px var(--cz-wood-dk),
+    inset 0 4px 0 0 var(--isl-sand-hi),
+    inset 0 -6px 0 0 #c9a46a;
   clip-path: var(--notch);
   cursor: pointer;
-  transition: background-color var(--snap) var(--ease-snap), transform var(--press) var(--ease-snap);
+  transition:
+    background-color var(--snap) var(--ease-snap),
+    transform var(--press) var(--ease-snap),
+    box-shadow var(--press) var(--ease-snap);
 }
 
 .quietButton:focus-visible {
   /* The notch clips anything outside the box: the ring goes inside. */
-  outline: 2px solid var(--action-soft);
-  outline-offset: -4px;
+  outline: 2px solid var(--focus);
+  outline-offset: -6px;
 }
 
-.quietButton:hover:not(:disabled) {
-  background: rgba(255, 241, 214, 0.12);
+@media (hover: hover) {
+  .quietButton:hover:not(:disabled) {
+    background: #eed7a2;
+  }
 }
 
 .quietButton:active:not(:disabled) {
-  transform: translateY(1px);
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 0 0 2px var(--cz-wood-dk),
+    inset 0 2px 0 0 #c9a46a,
+    inset 0 -4px 0 0 #c9a46a;
 }
 
 .quietButton:disabled {
-  opacity: 0.5;
+  color: #8a7458;
+  background: #d8c7a2;
+  box-shadow: inset 0 0 0 2px #a48c66;
   cursor: not-allowed;
 }
 
@@ -268,12 +419,14 @@
   padding: 8px 0;
   font: inherit;
   font-size: 15px;
+  font-weight: 600;
   text-align: left;
   color: var(--action-soft);
   background: none;
   border: 0;
   text-decoration: underline;
-  text-underline-offset: 3px;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
   cursor: pointer;
 }
 
@@ -294,21 +447,58 @@
   min-height: 100svh;
   display: grid;
   place-items: center;
-  padding: 32px 0 calc(48px + env(safe-area-inset-bottom));
+  padding: calc(32px + env(safe-area-inset-top, 0px)) 0 calc(48px + env(safe-area-inset-bottom));
 }
 
 .gateCard {
   width: min(100%, 440px);
   display: grid;
   gap: 16px;
-  padding: 28px 22px;
+  padding: 22px 18px 20px;
 }
 
+/*
+ * A parchment panel in the walnut frame: the gate, the start card, the
+ * no-project card. ei-card's glass, radius, glow layer and hover lift give way
+ * to it (two classes, so it wins in any load order). The drop is a filter so
+ * it follows the frame's stepped corners.
+ */
+.panel,
+:global(.ei-card).gateCard,
+:global(.ei-card).card {
+  border: 10px solid transparent;
+  border-image: var(--cz-frame) 5 / 10px stretch;
+  border-radius: 0;
+  background: var(--cz-grain) 0 0 / 32px 32px, var(--cz-paper);
+  background-clip: padding-box;
+  box-shadow: none;
+  filter: drop-shadow(0 2px 0 rgba(26, 14, 8, 0.6)) drop-shadow(0 4px 0 rgba(26, 14, 8, 0.25));
+  transform: none;
+  transition: none;
+}
+
+:global(.ei-card).gateCard::before,
+:global(.ei-card).card::before {
+  content: none;
+}
+
+:global(.ei-card).gateCard:hover,
+:global(.ei-card).card:hover {
+  border-color: transparent;
+  box-shadow: none;
+  transform: none;
+}
+
+/* The heading reads like a line cut into the paper: ink, then a groove and its lit edge under it. */
 .gateHeading {
   margin: 0;
+  padding-bottom: 10px;
   font-size: 26px;
   line-height: 1.3;
   color: var(--text-hi);
+  box-shadow:
+    0 2px 0 0 var(--cz-paper-edge),
+    0 4px 0 0 var(--cz-paper-hi);
 }
 
 .gateBody {
@@ -333,6 +523,8 @@
   overflow: hidden;
   opacity: 0.2;
   pointer-events: none;
+  /* The real island is behind the card now (IslandBackdrop): the row of trees would only clutter it. */
+  display: none;
 }
 
 .rules {
@@ -386,7 +578,7 @@
 }
 
 .seasonFacts li[data-earned="true"] {
-  color: #b7e2bd;
+  color: var(--cz-leaf-ink);
 }
 
 .meter {
@@ -405,7 +597,7 @@
   position: relative;
   width: 10px;
   height: 10px;
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(74, 47, 26, 0.12);
   box-shadow: inset 0 0 0 1px var(--isl-stone);
 }
 
@@ -436,11 +628,6 @@
   gap: 12px;
 }
 
-.tapButton {
-  min-height: 56px;
-  font-size: 18px;
-}
-
 .todayDone {
   display: grid;
   gap: 4px;
@@ -469,21 +656,20 @@
 
 .keynote {
   position: relative;
-  display: flex;
-  align-items: center;
-  gap: 14px;
+  display: grid;
+  gap: 10px;
   width: 100%;
-  min-height: 76px;
   overflow: hidden;
   font: inherit;
   text-align: left;
   color: var(--text-hi);
-  cursor: pointer;
-  transition: transform var(--press) var(--ease-snap);
 }
 
-.keynote:active {
-  transform: translateY(1px);
+/* The headline row: the quest's icon and its words. */
+.keynoteHead {
+  display: flex;
+  align-items: center;
+  gap: 14px;
 }
 
 .keynote > :not(.keynoteGlow) {
@@ -503,14 +689,17 @@
   transition: clip-path var(--snap) var(--ease-snap), opacity var(--snap) var(--ease-snap), filter var(--snap) var(--ease-snap);
 }
 
+/* The quest's icon on a cream paper note pinned to the board: an ink edge and a 2px sand fold along its foot. */
 .keynoteIcon {
   flex: none;
   width: 48px;
   height: 48px;
   display: grid;
   place-items: center;
-  background: var(--isl-sand);
-  box-shadow: inset 0 0 0 2px var(--isl-ink);
+  background: var(--isl-sand-hi);
+  box-shadow:
+    inset 0 0 0 2px var(--wood-outline, var(--isl-ink)),
+    inset 0 -4px 0 0 var(--isl-sand);
   clip-path: var(--notch);
 }
 
@@ -533,13 +722,146 @@
   font-size: 17px;
   line-height: 1.4;
   color: var(--gold);
+  /* No word left alone on the second line ("... อีก 5 / คน"): the number goes down with its noun. */
+  text-wrap: pretty;
 }
 
-.keynoteArrow {
+/* The next-step card's one line under the headline: the mentor's words, where the quest stands, or which one it is. */
+.keynoteLine {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--isl-cream);
+  opacity: 0.86;
+}
+
+/* The small line under it: which quest, and what passing it does. Quieter than the line, never gold. */
+.keynoteMeta {
+  font-size: 12px;
+  /* If it wraps on a narrow phone, never a word alone on the second line. */
+  text-wrap: pretty;
+  line-height: 1.5;
+  color: var(--isl-cream);
+  opacity: 0.64;
+}
+
+/* ---------------------------------------------------------------- results (the envelope) */
+
+.results {
+  display: grid;
+  gap: 16px;
+}
+
+.resultList {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.result {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 12px;
+  font: inherit;
+  text-align: left;
+  color: var(--text);
+  background: rgba(74, 47, 26, 0.08);
+  border: 0;
+  box-shadow: inset 0 0 0 1px rgba(74, 47, 26, 0.18);
+  clip-path: var(--notch);
+  cursor: pointer;
+  transition: background-color var(--snap) var(--ease-snap);
+}
+
+.result:focus-visible {
+  outline: 2px solid var(--isl-lamp);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .result:hover {
+    background: rgba(74, 47, 26, 0.15);
+  }
+}
+
+.resultIcon {
   flex: none;
-  width: 20px;
-  height: 20px;
-  color: var(--gold);
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  background: var(--isl-sand);
+  box-shadow: inset 0 0 0 2px var(--isl-ink);
+  clip-path: var(--notch);
+}
+
+.resultText {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.resultTitle {
+  font-family: var(--font-kodchasan), var(--font-bai-jamjuree), sans-serif;
+  font-weight: 600;
+  font-size: 16px;
+  line-height: 1.4;
+  color: var(--text-hi);
+}
+
+.resultOutcome {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--text);
+}
+
+.result[data-outcome="approved"] .resultOutcome {
+  color: var(--cz-leaf-ink);
+}
+
+.resultFresh {
+  padding: 0 6px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 20px;
+  color: var(--isl-ink);
+  background: var(--isl-lamp);
+  clip-path: var(--notch);
+}
+
+.resultQuote {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--text-dim);
+}
+
+.resultArrow {
+  flex: none;
+  align-self: center;
+  width: 18px;
+  height: 18px;
+  color: var(--text-dim);
+}
+
+.resultsDiscord {
+  display: grid;
+  gap: 8px;
 }
 
 /* ---------------------------------------------------------------- board */
@@ -575,10 +897,10 @@
   font-size: 13px;
   font-weight: 600;
   line-height: 1.35;
-  color: var(--isl-sand-hi);
-  background: transparent;
+  color: var(--text-hi);
+  background: var(--cz-paper-lo);
   border: 0;
-  box-shadow: inset 0 0 0 1px rgba(246, 228, 181, 0.3);
+  box-shadow: inset 0 0 0 2px var(--cz-paper-edge);
   clip-path: var(--notch);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -587,12 +909,12 @@
 
 .laneButton:focus-visible {
   /* The notch clips anything outside the box: the ring goes inside. */
-  outline: 2px solid var(--action-soft);
+  outline: 2px solid var(--focus);
   outline-offset: -4px;
 }
 
 .laneButton:hover {
-  background: rgba(246, 228, 181, 0.08);
+  background: #d4b987;
 }
 
 .laneButton:active {
@@ -600,13 +922,16 @@
 }
 
 .laneButton[aria-pressed="true"] {
-  color: var(--isl-ink);
-  background: var(--isl-cream);
-  box-shadow: inset 0 0 0 2px var(--isl-ink);
+  color: var(--isl-cream);
+  background: var(--cz-wood);
+  box-shadow:
+    inset 0 0 0 2px var(--cz-outline),
+    inset 0 4px 0 0 var(--cz-wood-mid),
+    inset 0 -4px 0 0 var(--cz-wood-dk);
 }
 
 .laneButton[aria-pressed="true"]:focus-visible {
-  outline-color: #3b6a48;
+  outline-color: var(--cz-lamp);
 }
 
 .laneIcon {
@@ -634,13 +959,15 @@
   padding: 2px;
   background-color: var(--isl-wood);
   background-image: conic-gradient(
-    rgba(52, 68, 71, 0.18) 25%,
+    rgba(43, 26, 16, 0.18) 25%,
     transparent 0 50%,
-    rgba(52, 68, 71, 0.18) 0 75%,
+    rgba(43, 26, 16, 0.18) 0 75%,
     transparent 0
   );
   background-size: 4px 4px;
-  box-shadow: inset 0 0 0 2px var(--isl-ink);
+  box-shadow:
+    inset 0 0 0 2px var(--cz-outline),
+    inset 0 4px 0 0 var(--cz-groove);
   clip-path: var(--notch);
 }
 
@@ -715,8 +1042,8 @@
   min-height: 84px;
   padding: 2px 6px 6px 2px;
   color: var(--isl-cream);
-  background: rgba(52, 68, 71, 0.4);
-  box-shadow: inset 0 0 0 2px rgba(52, 68, 71, 0.8);
+  background: rgba(43, 26, 16, 0.4);
+  box-shadow: inset 0 0 0 2px rgba(43, 26, 16, 0.8);
   clip-path: var(--notch);
 }
 
@@ -751,7 +1078,7 @@
   font-size: 15px;
   font-weight: 600;
   color: var(--isl-cream);
-  background: rgba(52, 68, 71, 0.35);
+  background: rgba(43, 26, 16, 0.35);
   border: 2px dashed rgba(255, 241, 214, 0.6);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -759,7 +1086,7 @@
 }
 
 .laneAction:hover {
-  background: rgba(52, 68, 71, 0.55);
+  background: rgba(43, 26, 16, 0.55);
 }
 
 .laneAction:active {
@@ -767,7 +1094,7 @@
 }
 
 .laneAction:focus-visible {
-  outline: 2px solid var(--action-soft);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -841,7 +1168,7 @@
   font-size: 13px;
   font-weight: 600;
   color: var(--isl-cream);
-  background: rgba(52, 68, 71, 0.35);
+  background: rgba(43, 26, 16, 0.35);
   border: 0;
   border-radius: 0;
   box-shadow: inset 0 0 0 1px rgba(255, 241, 214, 0.45);
@@ -849,13 +1176,13 @@
 }
 
 .routeChips .routeChip:focus-visible {
-  outline: 2px solid var(--action-soft);
+  outline: 2px solid var(--focus);
   outline-offset: -4px;
 }
 
 .routeChips .routeChip:hover {
   color: var(--isl-cream);
-  background: rgba(52, 68, 71, 0.55);
+  background: rgba(43, 26, 16, 0.55);
 }
 
 .routeChips .routeChip:active {
@@ -892,7 +1219,7 @@
   line-height: 1.45;
   letter-spacing: 0;
   color: var(--isl-cream);
-  background: rgba(52, 68, 71, 0.55);
+  background: rgba(43, 26, 16, 0.55);
 }
 
 .branchIcon {
@@ -1074,6 +1401,7 @@
   font-size: 13px;
   font-weight: 600;
   line-height: 1.5;
+  /* On the cork (wood): sand, 7:1 on the board. */
   color: var(--isl-sand-hi);
 }
 
@@ -1092,8 +1420,8 @@
   gap: 10px;
   margin: 0;
   padding: 14px;
-  background: linear-gradient(180deg, rgba(222, 121, 108, 0.13) 0%, rgba(222, 121, 108, 0.05) 100%);
-  box-shadow: inset 0 0 0 1px rgba(222, 121, 108, 0.38);
+  background: #efd2bf;
+  box-shadow: inset 0 0 0 2px #c98272;
   clip-path: var(--notch);
 }
 
@@ -1110,8 +1438,8 @@
   place-items: center;
   width: 52px;
   height: 52px;
-  background: rgba(18, 14, 19, 0.6);
-  box-shadow: inset 0 0 0 2px rgba(222, 121, 108, 0.6);
+  background: var(--cz-paper-hi);
+  box-shadow: inset 0 0 0 2px #c98272;
   clip-path: var(--notch);
 }
 
@@ -1157,11 +1485,11 @@
 }
 
 .pitfallRow[data-tone="sign"] .pitfallLabel {
-  color: #f3b9b0;
+  color: var(--cz-red-ink);
 }
 
 .pitfallRow[data-tone="avoid"] .pitfallLabel {
-  color: #c4e8c9;
+  color: var(--cz-leaf-ink);
 }
 
 .pitfallText {
@@ -1172,7 +1500,7 @@
 }
 
 .tile:focus-visible {
-  outline: 2px solid var(--action-soft);
+  outline: 2px solid var(--focus);
   outline-offset: 4px;
 }
 
@@ -1404,13 +1732,17 @@
   font-size: 12px;
   font-weight: 600;
   line-height: 1.4;
-  color: var(--isl-lamp);
+  color: #8a4f0c;
 }
 
+/*
+ * A status chip on the paper: a small inked label with a 2px edge and square
+ * corners. Each tone pairs a pale fill with its own dark ink (AA at 12px).
+ */
 .chip {
   display: inline-block;
   max-width: 100%;
-  padding: 1px 8px;
+  padding: 2px 8px;
   font-size: 12px;
   font-weight: 600;
   line-height: 1.5;
@@ -1418,49 +1750,52 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  background: rgba(255, 255, 255, 0.06);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+  background: var(--cz-paper-hi);
+  box-shadow: inset 0 0 0 2px var(--cz-paper-edge);
 }
 
 .chip[data-status="available"] {
-  color: var(--isl-sand-hi);
-  box-shadow: inset 0 0 0 1px rgba(231, 205, 146, 0.4);
+  color: var(--cz-heading);
+  box-shadow: inset 0 0 0 2px var(--cz-wood-mid);
 }
 
 .chip[data-status="active"],
 .chip[data-status="clarification"] {
-  color: #f9d3a8;
-  background: rgba(232, 150, 80, 0.16);
-  box-shadow: inset 0 0 0 1px rgba(232, 150, 80, 0.55);
+  color: #7a3e12;
+  background: #f6dcb8;
+  box-shadow: inset 0 0 0 2px #c98a4e;
 }
 
 .chip[data-keynote="true"] {
-  color: var(--gold);
-  background: rgba(254, 217, 92, 0.1);
-  box-shadow: inset 0 0 0 1px rgba(254, 217, 92, 0.45);
+  color: var(--cz-ink);
+  background: var(--gold);
+  box-shadow: inset 0 0 0 2px #a8811f;
 }
 
 .chip[data-status="submitted"],
 .chip[data-status="appealed"] {
-  color: var(--isl-cream);
+  color: #1f5568;
+  background: #d8e8e4;
+  box-shadow: inset 0 0 0 2px #7fa7ab;
 }
 
 .chip[data-status="paused"],
 .chip[data-status="held"],
 .chip[data-status="locked"] {
   color: var(--text-dim);
+  background: var(--cz-paper-lo);
 }
 
 .chip[data-status="declined"] {
-  color: #f3b9b0;
-  background: rgba(222, 121, 108, 0.12);
-  box-shadow: inset 0 0 0 1px rgba(222, 121, 108, 0.5);
+  color: var(--cz-red-ink);
+  background: #f2d3c8;
+  box-shadow: inset 0 0 0 2px #c98272;
 }
 
 .chip[data-status="done"] {
-  color: #c4e8c9;
-  background: rgba(80, 151, 107, 0.2);
-  box-shadow: inset 0 0 0 1px rgba(120, 184, 128, 0.5);
+  color: var(--cz-leaf-ink);
+  background: #d3e0b4;
+  box-shadow: inset 0 0 0 2px #8fae78;
 }
 
 /*
@@ -1523,7 +1858,7 @@
 
 .form {
   display: grid;
-  gap: 16px;
+  gap: 22px;
 }
 
 .field {
@@ -1548,6 +1883,42 @@
   border-radius: 0;
 }
 
+/*
+ * Every field is inset paper: a lighter sheet laid into the page, a 2px wood
+ * edge, a shade along its top where the edge overhangs. Ink text (11.5:1),
+ * placeholder 4.8:1. Three classes beat ei-input's own theme rules (sheets
+ * portal out of .dawn-theme) in any load order.
+ */
+:is(.page, .sheet) :global(.ei-input).input {
+  color: var(--cz-ink);
+  background: var(--cz-paper-hi);
+  border: 2px solid var(--cz-wood);
+  border-radius: 0;
+  box-shadow: inset 0 2px 0 0 var(--cz-shade-2);
+  transition: border-color var(--snap) var(--ease-snap);
+}
+
+:is(.page, .sheet) :global(.ei-input).input::placeholder {
+  color: #7d5c3e;
+  opacity: 1;
+}
+
+:is(.page, .sheet) :global(.ei-input).input:hover {
+  background: var(--cz-paper-hi);
+  border-color: var(--cz-wood-dk);
+}
+
+:is(.page, .sheet) :global(.ei-input).input:focus {
+  background: #f6ead0;
+  border-color: var(--cz-groove);
+  box-shadow: inset 0 2px 0 0 var(--cz-shade-2);
+}
+
+:is(.page, .sheet) :global(.ei-input).input:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
 .textarea {
   min-height: 96px;
   resize: vertical;
@@ -1564,7 +1935,8 @@
 .fieldError {
   margin: 0;
   font-size: 14px;
-  color: #fca5a5;
+  font-weight: 600;
+  color: var(--cz-red-ink);
 }
 
 .choices {
@@ -1583,13 +1955,18 @@
   min-height: 48px;
   padding: 10px 14px;
   cursor: pointer;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+  background: var(--cz-paper-hi);
+  box-shadow:
+    inset 0 0 0 2px var(--cz-wood),
+    inset 0 -4px 0 0 var(--cz-paper-lo);
   clip-path: var(--notch);
 }
 
 .choice[data-checked="true"] {
-  background: rgba(120, 184, 128, 0.14);
-  box-shadow: inset 0 0 0 2px rgba(120, 184, 128, 0.75);
+  background: #d3e0b4;
+  box-shadow:
+    inset 0 0 0 2px var(--cz-leaf-ink),
+    inset 0 -4px 0 0 #b5c98f;
 }
 
 .choiceInput {
@@ -1615,13 +1992,16 @@
   font-weight: 600;
   text-align: center;
   cursor: pointer;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+  background: var(--cz-paper-hi);
+  box-shadow:
+    inset 0 0 0 2px var(--cz-wood),
+    inset 0 -4px 0 0 var(--cz-paper-lo);
   clip-path: var(--notch);
   transition: transform var(--press) var(--ease-snap);
 }
 
 .routeOption:active {
-  transform: translateY(1px);
+  transform: translateY(2px);
 }
 
 .routeOption .choiceInput {
@@ -1631,14 +2011,16 @@
 }
 
 .routeOption:focus-within {
-  outline: 2px solid var(--action-soft);
-  outline-offset: 2px;
+  outline: 2px solid var(--focus);
+  outline-offset: -6px;
 }
 
 .routeOption[data-checked="true"] {
-  color: #fff;
-  background: rgba(120, 184, 128, 0.2);
-  box-shadow: inset 0 0 0 2px rgba(120, 184, 128, 0.8);
+  color: var(--cz-ink);
+  background: #d3e0b4;
+  box-shadow:
+    inset 0 0 0 2px var(--cz-leaf-ink),
+    inset 0 -4px 0 0 #b5c98f;
 }
 
 /* ---------------------------------------------------------------- sheets */
@@ -1652,10 +2034,42 @@
   outline: none;
 }
 
-/* The warm Dawn glass, nearly opaque: long Thai text over the pixel island must stay readable. */
+/*
+ * A parchment page in the walnut frame (--cz-frame, 10px): solid paper with
+ * its grain, so long Thai text never has the island showing through. The
+ * drawer has no frame along its foot (the screen's edge is there); the dialog
+ * is framed all round. vaul's radius and its border give way (two classes beat
+ * the utilities in any order). The drop is a filter so it follows the corners.
+ */
 .sheet.sheetDrawer,
 .sheet.sheetDialog {
-  background: linear-gradient(165deg, rgba(34, 26, 20, 0.97) 0%, rgba(20, 16, 20, 0.98) 48%, rgba(12, 10, 18, 0.99) 100%);
+  border: 10px solid transparent;
+  border-image: var(--cz-frame) 5 / 10px stretch;
+  border-radius: 0;
+  background: var(--cz-grain) 0 0 / 32px 32px, var(--cz-paper);
+  background-clip: padding-box;
+  box-shadow: none;
+  filter: drop-shadow(0 -2px 0 rgba(26, 14, 8, 0.45));
+}
+
+.sheet.sheetDrawer {
+  border-bottom-width: 0;
+}
+
+.sheet.sheetDialog {
+  filter: drop-shadow(0 2px 0 rgba(26, 14, 8, 0.6)) drop-shadow(0 4px 0 rgba(26, 14, 8, 0.25));
+}
+
+/* vaul's handle, as a small wood tab pinned under the frame's top edge. */
+.sheet.sheetDrawer > div:first-child {
+  width: 48px;
+  height: 8px;
+  margin-top: 6px;
+  border-radius: 0;
+  background: var(--cz-wood-mid);
+  box-shadow:
+    inset 0 0 0 2px var(--cz-outline),
+    inset 0 -4px 0 0 var(--cz-wood);
 }
 
 /*
@@ -1673,8 +2087,6 @@
   gap: 0;
   padding: 0;
   overflow: hidden;
-  border: 0;
-  border-radius: 16px;
 }
 
 .sheetDialog > .sheetHead {
@@ -1685,46 +2097,130 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px 12px 4px 20px;
+  padding: 10px 8px 6px 14px;
 }
 
+.sheetDialog .sheetHead {
+  padding-top: 14px;
+}
+
+/*
+ * The title as a carved sign: a wood plank sized to its words, walnut
+ * outline, a lit top row and a dark lip, cream letters (5.7:1). Long quest
+ * titles wrap inside the plank.
+ */
 .sheetTitle {
-  flex: 1;
+  flex: 0 1 auto;
   min-width: 0;
   margin: 0;
+  padding: 6px 14px 10px;
   font-family: var(--font-kodchasan), var(--font-bai-jamjuree), sans-serif;
-  font-size: 20px;
+  font-size: 19px;
   font-weight: 600;
   line-height: 1.35;
   letter-spacing: -0.01em;
-  color: var(--text-hi);
+  color: var(--isl-cream);
+  text-shadow: 0 2px 0 var(--cz-groove);
+  background: var(--cz-woodgrain) 0 0 / 48px 16px, var(--cz-wood);
+  box-shadow:
+    inset 0 0 0 2px var(--cz-outline),
+    inset 0 4px 0 0 var(--cz-wood-mid),
+    inset 0 -6px 0 0 var(--cz-wood-dk);
+  clip-path: var(--notch);
 }
 
+/* The close button: a small wood square with a cream cross, in a 44px target. */
 .sheetClose {
   flex: none;
+  position: relative;
   display: grid;
   place-items: center;
   width: 44px;
   height: 44px;
-  color: var(--text-dim);
+  margin-left: auto;
+  color: var(--isl-cream);
   background: transparent;
   border: 0;
   cursor: pointer;
 }
 
+.sheetClose::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  background: var(--cz-woodgrain) 0 0 / 48px 16px, var(--cz-wood);
+  box-shadow:
+    inset 0 0 0 2px var(--cz-outline),
+    inset 0 2px 0 2px var(--cz-wood-mid),
+    inset 0 -4px 0 0 var(--cz-wood-dk);
+  clip-path: var(--notch);
+  transition: transform var(--press) var(--ease-snap);
+}
+
+/* lucide's smooth X gives way to a 7x7 pixel cross at 2px (the svg stays for its size and box). */
+.sheetClose > svg {
+  position: relative;
+  opacity: 0;
+}
+
+.sheetClose::after {
+  content: "";
+  position: absolute;
+  top: 13px;
+  left: 15px;
+  width: 14px;
+  height: 14px;
+  background: var(--cz-cross) 0 0 / 14px 14px;
+  transition: transform var(--press) var(--ease-snap);
+}
+
+@media (hover: hover) {
+  .sheetClose:hover::before {
+    background: #86624a;
+  }
+}
+
+.sheetClose:active::before,
+.sheetClose:active::after {
+  transform: translateY(2px);
+}
+
+.sheetClose:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
 .sheetDescription {
   margin: 0;
-  padding: 0 20px;
-  font-size: 13px;
+  padding: 2px 20px 0;
+  font-size: 14px;
   color: var(--text-dim);
 }
 
 .sheetBody {
   flex: 1;
   min-height: 0;
-  padding: 12px 20px 24px;
+  padding: 12px 18px 24px;
   overflow-y: auto;
   overscroll-behavior: contain;
+  scrollbar-color: var(--cz-wood) var(--cz-paper-lo);
+  scrollbar-width: thin;
+}
+
+/* The scrollbar: a wood thumb in a paper groove, square ends. */
+.sheetBody::-webkit-scrollbar {
+  width: 10px;
+}
+
+.sheetBody::-webkit-scrollbar-track {
+  background: var(--cz-paper-lo);
+  box-shadow: inset 2px 0 0 var(--cz-paper-edge);
+}
+
+.sheetBody::-webkit-scrollbar-thumb {
+  background: var(--cz-wood);
+  border: 2px solid var(--cz-outline);
+  border-radius: 0;
 }
 
 .detail {
@@ -1748,8 +2244,8 @@
   margin: 0;
   padding: 12px 14px;
   color: var(--text-hi);
-  background: rgba(231, 205, 146, 0.08);
-  border-left: 3px solid var(--isl-sand);
+  background: var(--cz-shade-1);
+  border-left: 4px solid var(--cz-wood-mid);
 }
 
 .feedback p {
@@ -1769,7 +2265,7 @@
   margin: 0;
   font-size: 15px;
   line-height: 1.5;
-  color: var(--isl-sand-hi);
+  color: var(--cz-heading);
 }
 
 .notice {
@@ -1780,7 +2276,7 @@
 }
 
 .notice[data-tone="done"] {
-  color: #d5f0d8;
+  color: var(--cz-leaf-ink);
   background: rgba(80, 151, 107, 0.14);
   box-shadow: inset 0 0 0 1px rgba(120, 184, 128, 0.5);
 }
@@ -1806,22 +2302,22 @@
   font-size: 13px;
   font-weight: 600;
   line-height: 1.4;
-  color: var(--isl-sand-hi);
-  background: rgba(231, 205, 146, 0.1);
-  box-shadow: inset 0 0 0 1px rgba(231, 205, 146, 0.4);
+  color: var(--cz-heading);
+  background: var(--cz-paper-hi);
+  box-shadow: inset 0 0 0 2px var(--cz-wood-mid);
   clip-path: var(--notch);
 }
 
 .questBadge[data-kind="side"] {
-  color: #c4e8c9;
-  background: rgba(80, 151, 107, 0.14);
-  box-shadow: inset 0 0 0 1px rgba(120, 184, 128, 0.45);
+  color: var(--cz-leaf-ink);
+  background: #d3e0b4;
+  box-shadow: inset 0 0 0 2px #8fae78;
 }
 
 .questBadge[data-kind="proposed"] {
-  color: var(--isl-cream);
-  background: rgba(255, 241, 214, 0.08);
-  box-shadow: inset 0 0 0 1px rgba(255, 241, 214, 0.3);
+  color: var(--text);
+  background: var(--cz-paper-lo);
+  box-shadow: inset 0 0 0 2px var(--cz-paper-edge);
 }
 
 /* The quest's lore line (QUEST_FLAVOR): quieter than the purpose under it. */
@@ -1858,23 +2354,74 @@
   place-items: center;
   width: 64px;
   height: 64px;
-  background: linear-gradient(180deg, var(--isl-sand-hi) 0%, var(--isl-sand) 100%);
-  box-shadow: inset 0 0 0 2px var(--isl-ink), inset 0 -4px 0 0 rgba(121, 88, 63, 0.35);
+  background: var(--isl-sand-hi);
+  box-shadow: inset 0 0 0 2px var(--cz-outline), inset 0 -6px 0 0 var(--isl-sand);
   clip-path: var(--notch);
 }
 
 .questTile[data-kind="side"] {
-  background: linear-gradient(180deg, #dcefcf 0%, #b2cc7e 100%);
+  background: #d3e0b4;
+  box-shadow: inset 0 0 0 2px var(--cz-outline), inset 0 -6px 0 0 #b2cc7e;
 }
 
 .questTile[data-kind="proposed"] {
-  background: linear-gradient(180deg, #fff8ea 0%, var(--isl-cream) 100%);
+  background: var(--isl-cream);
 }
 
 .questHeaderText {
   display: grid;
   gap: 8px;
   min-width: 0;
+}
+
+/* The quest page's five dots: where the student's own work stands. */
+.stepper {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stepperStep {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.stepperDot {
+  width: 12px;
+  height: 12px;
+  background: var(--cz-paper-lo);
+  box-shadow: inset 0 0 0 2px var(--cz-wood-mid);
+}
+
+.stepperStep[data-state="done"] .stepperDot {
+  background: var(--isl-leaf-hi);
+  box-shadow: inset 0 0 0 2px var(--cz-outline);
+}
+
+.stepperStep[data-state="current"] .stepperDot {
+  background: var(--isl-lamp);
+  box-shadow: inset 0 0 0 2px var(--cz-outline), 0 0 0 2px var(--cz-wood-mid);
+}
+
+.stepperLabel {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--text-dim);
+}
+
+.stepperStep[data-state="current"] .stepperLabel {
+  font-weight: 600;
+  color: var(--text-hi);
+  opacity: 1;
 }
 
 .actMeter {
@@ -1897,8 +2444,8 @@
 .actCell {
   width: 12px;
   height: 8px;
-  background: rgba(255, 255, 255, 0.08);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2);
+  background: rgba(74, 47, 26, 0.12);
+  box-shadow: inset 0 0 0 1px rgba(74, 47, 26, 0.3);
 }
 
 .actCell[data-done="true"] {
@@ -1908,14 +2455,14 @@
 
 .actCell[data-current="true"] {
   background: var(--isl-sand-hi);
-  box-shadow: inset 0 0 0 1px var(--isl-ink), 0 0 0 1px rgba(246, 228, 181, 0.5);
+  box-shadow: inset 0 0 0 1px var(--isl-ink), 0 0 0 1px rgba(74, 47, 26, 0.6);
 }
 
 .actName {
   font-size: 13px;
   font-weight: 600;
   line-height: 1.4;
-  color: var(--isl-sand-hi);
+  color: var(--cz-heading);
 }
 
 .detailLead {
@@ -1933,7 +2480,7 @@
   font-size: 16px;
   font-weight: 600;
   line-height: 1.4;
-  color: var(--isl-sand-hi);
+  color: var(--cz-heading);
 }
 
 /* ปัญหาที่ทีมเลือก: the planted line, leaf like growth. */
@@ -1953,8 +2500,8 @@
   place-items: center;
   width: 44px;
   height: 44px;
-  background: rgba(18, 14, 19, 0.55);
-  box-shadow: inset 0 0 0 2px rgba(120, 184, 128, 0.55);
+  background: var(--cz-paper-hi);
+  box-shadow: inset 0 0 0 2px #8fae78;
   clip-path: var(--notch);
 }
 
@@ -1969,7 +2516,7 @@
   font-size: 13px;
   font-weight: 700;
   line-height: 1.5;
-  color: #c4e8c9;
+  color: var(--cz-leaf-ink);
 }
 
 .teamProblemLine {
@@ -2048,7 +2595,7 @@
   padding: 12px;
   list-style: none;
   background: rgba(121, 88, 63, 0.35);
-  box-shadow: inset 0 0 0 1px rgba(246, 228, 181, 0.2);
+  box-shadow: inset 0 0 0 1px rgba(74, 47, 26, 0.3);
   clip-path: var(--notch);
 }
 
@@ -2060,8 +2607,8 @@
   min-width: 0;
   padding: 12px 8px 10px;
   text-align: center;
-  background: rgba(18, 14, 19, 0.45);
-  box-shadow: inset 0 0 0 1px rgba(255, 241, 214, 0.18);
+  background: var(--cz-paper-lo);
+  box-shadow: inset 0 0 0 2px var(--cz-paper-edge);
 }
 
 .mapRole[data-first="true"] {
@@ -2074,7 +2621,7 @@
   font-size: 13px;
   font-weight: 700;
   line-height: 1.4;
-  color: var(--isl-sand-hi);
+  color: var(--cz-heading);
 }
 
 .mapQuestion {
@@ -2147,8 +2694,8 @@
   place-items: center;
   width: 44px;
   height: 44px;
-  background: rgba(18, 14, 19, 0.6);
-  box-shadow: inset 0 0 0 2px rgba(120, 184, 128, 0.55);
+  background: var(--cz-paper-hi);
+  box-shadow: inset 0 0 0 2px #8fae78;
 }
 
 .stepNumber {
@@ -2199,7 +2746,7 @@
 }
 
 .termSummary:focus-visible {
-  outline: 2px solid var(--action-soft);
+  outline: 2px solid var(--focus);
   outline-offset: -2px;
 }
 
@@ -2219,7 +2766,7 @@
 .termThai {
   font-size: 14px;
   line-height: 1.45;
-  color: var(--isl-sand-hi);
+  color: var(--cz-heading);
 }
 
 .termMeaning {
@@ -2244,17 +2791,17 @@
   font-weight: 600;
   line-height: 1.45;
   text-align: left;
-  color: var(--isl-cream);
-  background: rgba(255, 241, 214, 0.05);
+  color: var(--text);
+  background: rgba(74, 47, 26, 0.08);
   border: 0;
-  box-shadow: inset 0 0 0 1px rgba(255, 241, 214, 0.18);
+  box-shadow: inset 0 0 0 1px rgba(74, 47, 26, 0.27);
   clip-path: var(--notch);
   cursor: pointer;
   transition: background-color var(--snap) var(--ease-snap), transform var(--press) var(--ease-snap);
 }
 
 .helperRow:hover {
-  background: rgba(255, 241, 214, 0.1);
+  background: rgba(74, 47, 26, 0.15);
 }
 
 .helperRow:active {
@@ -2262,7 +2809,7 @@
 }
 
 .helperRow:focus-visible {
-  outline: 2px solid var(--action-soft);
+  outline: 2px solid var(--focus);
   outline-offset: -4px;
 }
 
@@ -2286,7 +2833,7 @@
 }
 
 .helperState[data-state="done"] {
-  color: #c4e8c9;
+  color: var(--cz-leaf-ink);
 }
 
 .safetyLine {
@@ -2299,8 +2846,8 @@
   font-size: 14px;
   line-height: 1.55;
   color: var(--text);
-  background: rgba(231, 205, 146, 0.08);
-  box-shadow: inset 0 0 0 1px rgba(231, 205, 146, 0.3);
+  background: rgba(169, 121, 80, 0.13);
+  box-shadow: inset 0 0 0 1px rgba(169, 121, 80, 0.48);
 }
 
 /* Who checks the quest: one quiet line, its own slot (a peer check may come later). */
@@ -2330,8 +2877,8 @@
   font-weight: 600;
   color: var(--action-soft);
   text-decoration: none;
-  background: rgba(255, 255, 255, 0.03);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+  background: rgba(74, 47, 26, 0.04);
+  box-shadow: inset 0 0 0 1px rgba(74, 47, 26, 0.15);
 }
 
 .canvasRow[data-unlinked="true"] {
@@ -2345,13 +2892,12 @@
 }
 
 a.canvasRow:hover {
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(74, 47, 26, 0.09);
 }
 
 a.canvasRow:focus-visible,
-.canvasRowAction:focus-visible,
-.canvasRefresh:focus-visible {
-  outline: 2px solid var(--action-soft);
+.canvasRowAction:focus-visible {
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -2380,35 +2926,16 @@ a.canvasRow:focus-visible,
   font: inherit;
   font-size: 14px;
   font-weight: 600;
-  color: var(--isl-cream);
-  background: rgba(255, 241, 214, 0.06);
+  color: var(--text-hi);
+  background: rgba(74, 47, 26, 0.09);
   border: 0;
-  box-shadow: inset 0 0 0 1px rgba(255, 241, 214, 0.26);
+  box-shadow: inset 0 0 0 1px rgba(74, 47, 26, 0.39);
   clip-path: var(--notch);
   cursor: pointer;
 }
 
 .canvasRowAction:hover {
-  background: rgba(255, 241, 214, 0.12);
-}
-
-.canvasRefresh {
-  justify-self: start;
-  min-height: 40px;
-  padding: 6px 0;
-  font: inherit;
-  font-size: 13px;
-  color: var(--action-soft);
-  background: none;
-  border: 0;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-
-.canvasRefresh:disabled {
-  opacity: 0.6;
-  cursor: progress;
+  background: rgba(74, 47, 26, 0.18);
 }
 
 /* A proposed quest's goal is the student's own: shown whole. */
@@ -2430,8 +2957,8 @@ a.canvasRow:focus-visible,
 .contextStrip {
   min-width: 0;
   color: var(--isl-ink);
-  background: linear-gradient(180deg, #fff6e4 0%, var(--isl-cream) 55%, #fbe9c8 100%);
-  box-shadow: inset 0 0 0 2px var(--isl-ink), 3px 3px 0 0 rgba(0, 0, 0, 0.35);
+  background: var(--cz-paper-hi);
+  box-shadow: inset 0 0 0 2px var(--cz-wood), inset 0 -4px 0 0 var(--cz-paper-lo);
   clip-path: var(--notch);
 }
 
@@ -2453,7 +2980,7 @@ a.canvasRow:focus-visible,
 }
 
 .contextRow + .contextRow {
-  border-top: 1px dashed rgba(52, 68, 71, 0.28);
+  border-top: 1px dashed rgba(74, 47, 26, 0.28);
 }
 
 .contextRow::before {
@@ -2489,7 +3016,7 @@ a.canvasRow:focus-visible,
 }
 
 .contextRow[data-empty="true"] .contextText {
-  color: rgba(52, 68, 71, 0.7);
+  color: rgba(74, 47, 26, 0.85);
 }
 
 .contextTags {
@@ -2505,8 +3032,8 @@ a.canvasRow:focus-visible,
   font-size: 12px;
   line-height: 1.7;
   color: var(--isl-ink);
-  background: rgba(52, 68, 71, 0.1);
-  box-shadow: inset 0 0 0 1px rgba(52, 68, 71, 0.45);
+  background: rgba(74, 47, 26, 0.1);
+  box-shadow: inset 0 0 0 1px rgba(74, 47, 26, 0.45);
   white-space: nowrap;
 }
 
@@ -2519,12 +3046,12 @@ a.canvasRow:focus-visible,
   margin: 0;
   padding: 0 8px 0 20px;
   font-size: 13px;
-  border-top: 2px solid rgba(52, 68, 71, 0.22);
+  border-top: 2px solid rgba(74, 47, 26, 0.22);
 }
 
 .contextFrom {
   min-width: 0;
-  color: rgba(52, 68, 71, 0.75);
+  color: rgba(74, 47, 26, 0.85);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2555,8 +3082,8 @@ a.canvasRow:focus-visible,
   display: grid;
   gap: 8px;
   padding: 14px 14px 12px;
-  background: linear-gradient(160deg, rgba(231, 205, 146, 0.08) 0%, rgba(231, 205, 146, 0.04) 60%, rgba(231, 205, 146, 0.02) 100%);
-  outline: 2px dashed rgba(231, 205, 146, 0.45);
+  background: rgba(169, 121, 80, 0.1);
+  outline: 2px dashed rgba(169, 121, 80, 0.6);
   outline-offset: -2px;
 }
 
@@ -2575,7 +3102,7 @@ a.canvasRow:focus-visible,
   display: block;
   height: 12px;
   margin: 5px 0;
-  background: rgba(52, 68, 71, 0.2);
+  background: rgba(74, 47, 26, 0.2);
   animation: pixelBlink 1200ms steps(2, jump-none) infinite;
 }
 
@@ -2602,13 +3129,18 @@ a.canvasRow:focus-visible,
   gap: 10px;
   align-items: center;
   padding: 8px 10px 8px 8px;
-  background: rgba(255, 255, 255, 0.03);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  background: var(--cz-paper-hi);
+  box-shadow:
+    inset 0 0 0 2px var(--cz-paper-edge),
+    inset 0 -4px 0 0 var(--cz-paper-lo);
+  clip-path: var(--notch);
 }
 
 .doneItem[data-hinted="true"] {
-  background: rgba(80, 151, 107, 0.12);
-  box-shadow: inset 0 0 0 1px rgba(120, 184, 128, 0.35);
+  background: #dfe6c0;
+  box-shadow:
+    inset 0 0 0 2px #8fae78,
+    inset 0 -4px 0 0 #c9d5a4;
 }
 
 .doneIcon {
@@ -2616,7 +3148,9 @@ a.canvasRow:focus-visible,
   place-items: center;
   width: 36px;
   height: 36px;
-  background: rgba(255, 241, 214, 0.08);
+  background: var(--cz-paper-lo);
+  box-shadow: inset 0 0 0 2px var(--cz-paper-edge);
+  clip-path: var(--notch);
 }
 
 .doneText {
@@ -2636,7 +3170,7 @@ a.canvasRow:focus-visible,
   color: var(--text-dim);
 }
 
-/* The pixel check: an empty stone box, lit leaf-green with a cream tick when the canvas has a matching note. */
+/* The pixel check: an empty paper box in a wood edge, lit leaf-green with a cream tick when the canvas has a matching note. */
 .doneCheck {
   position: relative;
   isolation: isolate;
@@ -2644,8 +3178,8 @@ a.canvasRow:focus-visible,
   place-items: center;
   width: 20px;
   height: 20px;
-  background: rgba(255, 255, 255, 0.04);
-  box-shadow: inset 0 0 0 2px var(--isl-stone);
+  background: var(--cz-paper-hi);
+  box-shadow: inset 0 0 0 2px var(--cz-wood);
 }
 
 .doneCheck[data-lit="true"] {
@@ -2714,15 +3248,70 @@ a.canvasRow:focus-visible,
   }
 }
 
-/* Collapsed rows: examples and the full details, one tap each. */
-.moreRows {
-  display: grid;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+/*
+ * The quest page's one fold (ดูเพิ่ม). On a phone only the to-do line,
+ * เสร็จเมื่อ, one example and the bar show; the rest opens with one tap.
+ * A wide screen shows it all, without the toggle.
+ */
+.foldToggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 4px;
+  border: 0;
+  border-top: 2px solid var(--cz-paper-edge);
+  border-bottom: 2px solid var(--cz-paper-edge);
+  background: none;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
 }
 
+.foldToggle:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.foldToggle:active {
+  background: rgba(74, 47, 26, 0.09);
+}
+
+.foldToggle .moreCaret[data-open="true"] {
+  transform: rotate(180deg);
+}
+
+.fold {
+  display: none;
+  gap: 20px;
+}
+
+.fold[data-open="true"] {
+  display: grid;
+}
+
+@media (min-width: 768px) {
+  .foldToggle {
+    display: none;
+  }
+
+  .fold {
+    display: grid;
+  }
+}
+
+/* The pitfalls, closed inside the fold: the heading is the row that opens them. */
+.moreSummary > .sectionLabel {
+  margin: 0;
+}
+
+/* Collapsed rows (รายละเอียดและตัวช่วย, the day's intention), one tap each. */
 .more + .more {
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 2px solid var(--cz-paper-edge);
 }
 
 .moreSummary {
@@ -2770,7 +3359,7 @@ a.canvasRow:focus-visible,
 }
 
 .moreList li::marker {
-  color: var(--isl-sand);
+  color: var(--cz-wood-mid);
 }
 
 .moreBody {
@@ -2784,7 +3373,7 @@ a.canvasRow:focus-visible,
   font-size: 14px;
   font-weight: 600;
   line-height: 1.5;
-  color: var(--isl-sand-hi);
+  color: var(--cz-heading);
 }
 
 /* ---------------------------------------------------------------- quest sheet: action bar and compose */
@@ -2793,8 +3382,10 @@ a.canvasRow:focus-visible,
 .sheetFooter {
   flex: none;
   padding: 12px 20px calc(12px + env(safe-area-inset-bottom));
-  background: linear-gradient(180deg, rgba(18, 14, 19, 0.97) 0%, rgba(14, 11, 18, 0.985) 55%, rgba(12, 10, 18, 0.99) 100%);
-  box-shadow: 0 -1px 0 0 rgba(255, 255, 255, 0.08);
+  background: var(--cz-grain) 0 0 / 32px 32px, var(--cz-paper-lo);
+  box-shadow:
+    0 -2px 0 0 var(--cz-paper-edge),
+    0 -4px 0 0 var(--cz-paper-hi);
 }
 
 .sheetDialog .sheetFooter {
@@ -2817,8 +3408,33 @@ a.canvasRow:focus-visible,
   gap: 8px;
 }
 
+/* The sent screen's quiet second button (ดูต้นไม้ของทีม) beside its main one. */
 .barStuck {
   padding: 8px 18px;
+}
+
+/* The bar while the work is with a mentor: words where the button would be, never a dead end. */
+.barWaiting {
+  display: grid;
+  place-items: center;
+  min-height: 48px;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+  color: var(--cz-heading);
+}
+
+/* ติดตรงไหน? under the checklist: a quiet way to ask for help, not a second bar button. */
+.stuckLine {
+  justify-self: start;
+}
+
+/* Inside ตัวช่วย: the folded sections keep their own spacing. */
+.helpersBody {
+  display: grid;
+  gap: 16px;
 }
 
 .compose {
@@ -2880,37 +3496,95 @@ a.canvasRow:focus-visible,
   min-height: 48px;
 }
 
-/* เสร็จเมื่อ above a send form: one compact reminder, a line or two, never a gate. */
+/* เสร็จเมื่อ above a send form: a short checklist reminder, one item a line, never a gate. No box. */
 .doneLine {
+  display: grid;
+  gap: 6px;
   margin: 0;
-  padding: 8px 12px;
-  font-size: 13px;
-  line-height: 1.6;
+  font-size: 14px;
+  line-height: 1.55;
   color: var(--text);
-  background: rgba(231, 205, 146, 0.06);
-  box-shadow: inset 2px 0 0 0 var(--isl-sand);
 }
 
 .doneLineHeading {
-  margin-right: 8px;
+  font-size: 13px;
   font-weight: 600;
-  color: var(--isl-sand-hi);
+  color: var(--cz-heading);
 }
 
 .doneLineList {
-  display: inline;
+  display: grid;
+  gap: 4px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .doneLineList li {
-  display: inline;
+  display: grid;
+  grid-template-columns: 6px minmax(0, 1fr);
+  gap: 10px;
+  align-items: baseline;
 }
 
-.doneLineList li + li::before {
-  content: " · ";
+/* A pixel square, not a bullet. */
+.doneLineList li::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  background: var(--isl-sand);
+  transform: translateY(-2px);
+}
+
+/* The send form's link and photos: one quiet group under the required answers. */
+.formOptional {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.formOptionalHeading {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
   color: var(--text-dim);
+}
+
+/*
+ * The send form writes on a ruled line, not in a box: no fill, no frame, a
+ * pencil rule that turns leaf on focus. Beats the inset paper field above.
+ */
+.form .write.input,
+.form .write.input:hover,
+.form .write.input:focus {
+  padding: 8px 0;
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid var(--cz-paper-edge);
+  border-radius: 0;
+  box-shadow: 0 2px 0 0 var(--cz-paper-hi);
+}
+
+.form .write.input:hover {
+  border-bottom-color: var(--cz-wood-mid);
+}
+
+.form .write.input:focus {
+  border-bottom-color: var(--cz-leaf-ink);
+  box-shadow: 0 2px 0 0 var(--cz-leaf-ink);
+}
+
+/* The 4px leaf rule is the focus mark; a ring would put the box back. */
+.form .write.input:focus-visible {
+  outline: none;
+}
+
+/* Grows with the text where the browser can; rows set the start elsewhere. */
+.form .write.textarea {
+  min-height: calc(1.5em * 2 + 16px);
+  resize: none;
+  field-sizing: content;
 }
 
 /* ---------------------------------------------------------------- quest sheet: sent */
@@ -3031,7 +3705,7 @@ a.canvasRow:focus-visible,
   display: grid;
   gap: 6px;
   padding: 12px;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 0 0 1px rgba(74, 47, 26, 0.18);
 }
 
 .inviteTitle {
@@ -3079,12 +3753,55 @@ a.canvasRow:focus-visible,
   cursor: pointer;
 }
 
+/*
+ * The switch as a pixel toggle: a square inset track in a wood edge, and a
+ * small wood block that slides across; the track turns leaf when it is on.
+ * Two classes beat the shadcn utilities; the label beside it is the 44px target.
+ */
+.footer .switch {
+  width: 52px;
+  height: 28px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 0;
+  box-shadow:
+    inset 0 0 0 2px var(--cz-wood-dk),
+    inset 0 4px 0 0 var(--cz-shade-2);
+}
+
 .footer .switch[data-state="checked"] {
-  background-color: var(--action);
+  background-color: var(--isl-leaf);
 }
 
 .footer .switch[data-state="unchecked"] {
-  background-color: rgba(255, 255, 255, 0.2);
+  background-color: var(--cz-paper-lo);
+}
+
+.footer .switch > span {
+  width: 20px;
+  height: 20px;
+  border-radius: 0;
+  background: var(--cz-wood-mid);
+  box-shadow:
+    inset 0 0 0 2px var(--cz-outline),
+    inset 0 -4px 0 0 var(--cz-wood);
+}
+
+.footer .switch[data-state="checked"] > span {
+  transform: translateX(24px);
+}
+
+.footer .switch[data-state="unchecked"] > span {
+  transform: translateX(0);
+}
+
+.footer .switch:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.footer .switch:disabled {
+  opacity: 0.6;
 }
 
 .growth {
@@ -3092,7 +3809,7 @@ a.canvasRow:focus-visible,
   padding-top: 12px;
   font-size: 14px;
   color: var(--text-dim);
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 2px solid var(--cz-paper-edge);
 }
 
 /* ---------------------------------------------------------------- layout */
@@ -3288,7 +4005,7 @@ a.canvasRow:focus-visible,
 }
 
 .peerEntry:focus-visible {
-  outline: 2px solid var(--action-soft);
+  outline: 2px solid var(--focus);
   outline-offset: -4px;
 }
 

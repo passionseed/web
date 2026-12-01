@@ -127,13 +127,42 @@ async function main(): Promise<void> {
       "shift_quest_digest_inputs", "shift_quest_digest_save",
       // 20261115120000_shift_quest_admin_reset_self.
       "shift_quest_admin_reset_self",
+      "shift_quest_admin_island",
       "shift_quest_project_friends", "shift_quest_project_invite_friend",
       // 20261115130000_shift_quest_evidence_photos.
       "shift_quest_evidence_add", "shift_quest_evidence_remove", "shift_quest_evidence_list", "shift_quest_review_view",
       "shift_quest_storage_trash_claim", "shift_quest_storage_trash_done", "shift_quest_project_set_ambition",
     ].includes(f.proname) ||
     // 20261115140000_shift_quest_peer_check.
-    f.proname.startsWith("shift_quest_peer_");
+    f.proname.startsWith("shift_quest_peer_") ||
+    // 20261118100000_shift_quest_web_everything: the website's wrappers over member uuids.
+    ["shift_quest_project_teammates", "shift_quest_islanders", "shift_quest_share_draft",
+      "shift_quest_milestone_submit_team", "shift_quest_side_submit_team", "shift_quest_admin_web_status",
+      "shift_quest_admin_setting",
+      "shift_quest_admin_members", "shift_quest_admin_member", "shift_quest_admin_member_role",
+      "shift_quest_admin_member_recognize", "shift_quest_admin_member_award",
+      "shift_quest_admin_member_consent_reset", "shift_quest_admin_seasons",
+    ].includes(f.proname) ||
+    // 20261118110000_shift_quest_island_visitors.
+    f.proname === "shift_quest_island_visitors" ||
+    // 20261120120000_shift_quest_deep_fire: the island's read of the deep fire.
+    f.proname === "shift_quest_deepfire" ||
+    // 20261121090000_shift_quest_away: the return card's answer and the admin report and reveal
+    // (the state and the choice are the bot's too, for Discord /settings).
+    ["shift_quest_away_answer", "shift_quest_admin_away", "shift_quest_admin_away_reveal"].includes(f.proname) ||
+    // 20261130100000_shift_quest_island_daily: opens, the daily line and its gift, the turnout, the admin totals.
+    ["shift_quest_island_open", "shift_quest_island_daily", "shift_quest_day_gift",
+      "shift_quest_admin_island_opens"].includes(f.proname) ||
+    // 20261130110000_shift_quest_plot_builds: the plot's pieces.
+    ["shift_quest_builds", "shift_quest_build_place", "shift_quest_build_undo"].includes(f.proname) ||
+    // 20261130120000_shift_quest_social: the mentor-seen mark and the island's social read.
+    ["shift_quest_review_seen", "shift_quest_social"].includes(f.proname) ||
+    // 20261130140000_shift_quest_update_round: the island's round state, booking and cancelling.
+    ["shift_quest_update_round", "shift_quest_update_book", "shift_quest_update_cancel"].includes(f.proname) ||
+    // 20261130150000_shift_quest_voice_together: the island's read of time together.
+    f.proname === "shift_quest_together" ||
+    // 20261130160000_shift_quest_encounter: the island's read of P'Seed's encounter.
+    f.proname === "shift_quest_encounters";
   const missing = fns.filter((f) => !internal(f) && !webOnly(f) && !f.bot).map((f) => f.sig);
   check(missing.length === 0, "the bot can execute every shift_quest entry point but the website-only ones", missing);
   const leaked = fns.filter((f) => internal(f) && f.bot).map((f) => f.sig);

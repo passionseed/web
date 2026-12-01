@@ -76,7 +76,7 @@
 }
 
 .quietButton {
-  border-color: rgba(226, 232, 240, 0.28);
+  border-color: rgba(74, 47, 26, 0.42);
 }
 
 .textButton {
@@ -126,8 +126,8 @@
 .skeleton span {
   display: block;
   height: 72px;
-  border: 2px solid rgba(226, 232, 240, 0.12);
-  background: rgba(226, 232, 240, 0.06);
+  border: 2px solid rgba(74, 47, 26, 0.18);
+  background: rgba(74, 47, 26, 0.09);
 }
 
 .empty {
@@ -154,7 +154,7 @@
   gap: 8px;
   padding: 12px 14px;
   border: 2px solid var(--c-ink);
-  background: rgba(255, 241, 214, 0.06);
+  background: rgba(74, 47, 26, 0.09);
   box-shadow: var(--c-shadow);
 }
 
@@ -329,7 +329,7 @@
   place-items: center;
   width: 24px;
   height: 24px;
-  background: rgba(255, 255, 255, 0.7);
+  background: rgba(74, 47, 26, 0.6);
   box-shadow: inset 0 0 0 2px var(--c-ink);
 }
 
@@ -373,7 +373,7 @@
 .tag {
   padding: 0 6px;
   border: 2px solid var(--c-ink);
-  background: rgba(255, 255, 255, 0.55);
+  background: rgba(74, 47, 26, 0.6);
   font-size: 0.75rem;
   font-weight: 600;
   line-height: 1.5;

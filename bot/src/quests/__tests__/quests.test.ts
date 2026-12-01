@@ -10,6 +10,7 @@ import { questCommands } from "../commands";
 import { isEligible, type Ctx } from "../context";
 import { DAY_NAMES, T, errorText, renderInbox, renderOutbox, safe } from "../copy";
 import { dropDraft, getDraft, putDraft } from "../drafts";
+import { renderDelivery } from "../outbox";
 import { cid, isUuid, parseCid } from "../ids";
 import { parseDate } from "../ui";
 
@@ -186,15 +187,18 @@ describe("errors", () => {
 describe("copy", () => {
   it("renders every message kind the database queues", () => {
     const sql = questMigrations();
-    const kinds = new Set<string>(["celebration", "recognition", "intention", "nudge", "reminder"]);
+    // The DM kinds (nudge, reminder, and away from 20261121090000) are queued without shift_quest__post.
+    const kinds = new Set<string>(["celebration", "recognition", "intention", "nudge", "reminder", "away"]);
     for (const match of sql.matchAll(/shift_quest__post\(\s*[^,]+,\s*'[a-z]+',\s*'([a-z_]+)'\s*,/g)) kinds.add(match[1]);
     expect(kinds.has("review_needed")).toBe(true);
     for (const kind of kinds) {
-      const rendered = renderOutbox(kind, { title: "t", summary: "s", body: "b", item: "i", revision: 1 }, "111", "222");
+      // renderDelivery is what the outbox loop renders with (tree_grew is laid out in ../outbox).
+      const rendered = renderDelivery(kind, { title: "t", summary: "s", body: "b", item: "i", revision: 1 }, "111", "222");
       expect([kind, rendered?.title.length ?? 0]).not.toEqual([kind, 0]);
       expect([rendered!.title, rendered!.body, rendered!.note].join("\n").length).toBeLessThanOrEqual(2000);
     }
     expect(renderOutbox("mystery", {}, null, null)).toBeNull();
+    expect(renderDelivery("mystery", {}, null, null)).toBeNull();
   });
 
   it("renders every private notice the database writes", () => {
@@ -230,9 +234,14 @@ describe("copy", () => {
     expect(read(path.join(MIGRATIONS, "20261111090500_shift_quests_starter_templates.sql")).includes("—")).toBe(false);
   });
 
-  it("never claims the quest bot records voice, screens or time", () => {
+  it("never claims the quest bot records voice or screens, and says what it counts in voice", () => {
     // The full agreement sits behind the ℹ️ button; the welcome card keeps the one-line promise.
-    expect(T.rules(false)).toContain("ไม่นับเวลาในห้องเสียง");
+    // 20261130150000: time together in voice counts, so the agreement says exactly what is counted.
+    expect(T.rules(false)).toContain("บอทนับแค่นาทีที่คุณอยู่ในห้องเสียงกับเพื่อน");
+    expect(T.rules(false)).toContain("ไม่บันทึกเสียง ข้อความ หรือภาพหน้าจอ");
+    expect(T.rules(false)).not.toContain("ไม่นับเวลาในห้องเสียง");
+    // No coin line while coins are off: the island hides the wallet.
+    expect(T.rules(false)).not.toContain("เหรียญ");
     expect(T.introPromise).toContain("ไม่บันทึกเสียงหรือภาพหน้าจอ");
     expect(DAY_NAMES).toHaveLength(7);
   });
@@ -263,7 +272,7 @@ describe("the player round (schema 9)", () => {
 
   it("tells a student about a staff award and a parent's answer, privately and without a name", () => {
     const award = renderInbox("staff_award", { amount: 3000, rule_key: "taught-next-shift", reason: "สอนเรื่อง **ทดสอบ**" });
-    expect(award.split("\n")[0]).toBe("🏅 ทีมพี่เลี้ยงมอบรางวัล **สอนใน SHIFT รอบถัดไป** ให้คุณ · ได้ **3000** Passioncoin");
+    expect(award.split("\n")[0]).toBe("🏅 พี่บิ๊กหรือพี่เปามอบรางวัล **สอนใน SHIFT รอบถัดไป** ให้คุณ · ได้ **3000** Passioncoin");
     expect(award).toContain("> เหตุผล: สอนเรื่อง \\*\\*ทดสอบ\\*\\*");
     expect(renderInbox("staff_award", { amount: 1000, rule_key: "helped-most" })).toContain("**ช่วยเพื่อนมากที่สุด**");
     expect(renderInbox("staff_award", { amount: 5, rule_key: "mystery" })).not.toContain("mystery");

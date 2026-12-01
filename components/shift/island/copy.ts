@@ -24,6 +24,7 @@ import {
 import { REFLECTION_MIN_CHARS, REFLECTIONS_PER_DAY } from "@/lib/shift-island/rounds-rules";
 import type { ProjectRoute, SeasonUnlock, TileStatus } from "@/lib/supabase/shift-quests/types";
 
+import { COMPOSER } from "./canvas/copy";
 import type { IconKey } from "./sprites";
 import type { ShiftDiscordAuthError } from "@/lib/shift/discordAuth";
 
@@ -38,6 +39,8 @@ export const PLACES = {
   plaza: "ลานกลางเกาะ",
   board: "กระดานเควสต์",
   campfire: "กองไฟ",
+  /** DRAFT (2026-11-20): the small one-person fire; the bot builds a locked voice room for whoever lights it. */
+  deepfire: "กองไฟโฟกัส",
   stage: "เวที Demo Day",
 };
 
@@ -109,6 +112,10 @@ export const GATE = {
     body: "ต้นไม้ของคุณบนเกาะโตทุกครั้งที่พี่เลี้ยงยืนยันงานที่คุณทำได้จริง",
     action: "เข้าสู่ระบบด้วย Discord",
     fine: "ใช้บัญชี Discord เดียวกับที่อยู่ในเซิร์ฟเวอร์ SHIFT",
+  },
+  /** Under the door's one Discord button (lib/shift/islandDoor), for a first-timer sent the door link. Thai reviewed 2026-11-30. */
+  door: {
+    story: "มาเกาะครั้งแรก อ่านจดหมายเชิญก่อนได้",
   },
   authError: {
     heading: "เข้าสู่ระบบไม่สำเร็จ",
@@ -207,6 +214,8 @@ export const ISLAND = {
   viewClose: "ขยายดูใกล้ๆ",
   myPlot: (slot: number, stage: string) => `แปลงของคุณ #${slot}, ${stage}`,
   plot: (slot: number) => `แปลง #${slot}`,
+  /** A plot's tap target when its sign shows the project name: "แปลง #4, สวนผักดาดฟ้า". */
+  signed: (plot: string, name: string) => `${plot}, ${name}`,
   pictureAlt: "ภาพเกาะ SHIFT ที่มีต้นไม้ของแต่ละโปรเจกต์",
   pictureFailed: "ตอนนี้วาดภาพเกาะไม่ได้ งานของคุณยังอยู่ครบ",
   /** DRAFT */
@@ -243,11 +252,35 @@ export const ADMIN_RESET = {
   done: "รีเซ็ตแล้ว กำลังโหลดเกาะใหม่",
 };
 
+/**
+ * DRAFT: the admin overview of the whole island (admins only; Postgres checks
+ * the role again): every team's name, members and progress, from the HUD and
+ * the ⋯ menu.
+ */
+export const ADMIN_OVERVIEW = {
+  /** The sheet's title and the HUD / menu button that opens it. */
+  title: "ภาพรวมเกาะ · Admin",
+  intro: "ข้อมูลสำหรับแอดมิน: ชื่อทีม สมาชิก และความคืบหน้าของทุกแปลง",
+  summary: (teams: number, waiting: number, help: number) =>
+    `${teams} ทีม · ${waiting} งานรอตรวจ · ${help} คำขอความช่วยเหลือ`,
+  search: "ค้นหาทีม สมาชิก หรือเลขแปลง",
+  plot: (slot: number, name: string) => `แปลง ${slot} · ${name}`,
+  members: "สมาชิก:",
+  noMembers: "ยังไม่มีสมาชิก",
+  milestones: "ผ่านหมุดหมาย",
+  milestonesOf: (done: number) => `${done}/7`,
+  waitingReview: "รอตรวจงาน",
+  openHelp: "รอความช่วยเหลือ",
+  checkinsWeek: "เช็กอิน 7 วัน",
+  updated: "อัปเดตล่าสุด:",
+  noMatch: "ไม่พบทีมที่ค้นหา",
+  empty: "ยังไม่มีทีมบนเกาะ",
+  failed: "ยังโหลดข้อมูลแอดมินไม่ได้ ลองรีเฟรชหน้าอีกครั้ง",
+};
+
 export const HUD = {
   /** The top-left chip's accessible name: the project, its tree, and what the tap opens. */
   chip: (name: string, stage: string) => `${name}, ${stage}, ดูวันนี้ของโปรเจกต์`,
-  /** Read after the chip's name while today's check-in is still open. */
-  chipTodayOpen: "วันนี้ยังไม่ได้เช็กอิน",
   /** The chip before a plot is claimed. */
   noPlot: "ยังไม่มีที่ดิน",
   meter: (stage: number) => `ต้นไม้ขั้น ${stage} จาก 7`,
@@ -283,15 +316,20 @@ export const PLOT = {
 
 export const TODAY = {
   heading: "วันนี้",
-  /** DRAFT: the daily check-in; never "ทำต่อ", which belongs to the keynote card. */
-  tap: "เช็กอินวันนี้",
-  tapped: "วันนี้คุณลงมือแล้ว",
-  addNote: "เพิ่มโน้ตสั้นๆ",
-  noteHint: "เห็นแค่คุณ",
-  noteLabel: "โน้ตของวันนี้ (เห็นแค่คุณ)",
-  saveNote: "บันทึกโน้ต",
-  noteSaved: "บันทึกโน้ตแล้ว",
-  noteRequired: "เขียนโน้ตสั้นๆ ก่อนบันทึก",
+  /** DRAFT: above the question, the quest the student is on (KEYNOTE.waiting while it is with a mentor). */
+  about: (title: string) => `เควสต์ที่ทำอยู่: ${title}`,
+  /** DRAFT: the check-in comes before the work: what the student means to do today (optional, private). */
+  ask: "วันนี้จะลงมือทำอะไร",
+  askHint: "ไม่บังคับ · เห็นแค่คุณ",
+  tapped: "วันนี้เช็กอินแล้ว",
+  intended: (text: string) => `เป้าวันนี้: ${text}`,
+  /** DRAFT: after the work, one private line filed under the quest; long enough, it counts toward the roots. */
+  lineLabel: "ทำแล้วเป็นยังไง ได้เรียนรู้อะไร (ไม่บังคับ)",
+  lineHint: `อย่างน้อย ${REFLECTION_MIN_CHARS} ตัวอักษร ช่วยให้รากต้นไม้งอก · เห็นแค่คุณ`,
+  lineTooShort: `เขียนอีกนิด อย่างน้อย ${REFLECTION_MIN_CHARS} ตัวอักษร`,
+  lineSave: "เก็บไว้",
+  lineSaved: "เก็บไว้แล้ว",
+  lineAgain: "เขียนเพิ่ม",
   stuck: "ติด",
   rest: "ขอพัก",
   resting: "กำลังพัก ต้นไม้ไม่เหี่ยว ไม่มีอะไรหาย",
@@ -304,10 +342,92 @@ export const TODAY = {
 
 export const KEYNOTE = {
   next: (title: string) => `ทำต่อ: ${title}`,
-  /** DRAFT: the only open quest is with a mentor. */
-  waiting: (title: string) => `รอพี่เลี้ยงดู: ${title}`,
+  /** DRAFT: the only open quest is with a mentor. 2026-11-30: the two mentors by name (founder decision). */
+  waiting: (title: string) => `รอพี่บิ๊กหรือพี่เปาดู: ${title}`,
   /** DRAFT: nothing started yet; the first main quest that is free. */
   start: (title: string) => `เริ่มที่: ${title}`,
+};
+
+/**
+ * The next-step card, the island's one gold element (NextStepCard).
+ * The headline says what to do next; the line under it says why or where the
+ * quest stands, and its one button says what the tap does. The day's first
+ * tap that leads to work counts as the day's check-in.
+ */
+export const NEXT_STEP = {
+  start: KEYNOTE.start,
+  retry: (title: string) => `ลองอีกครั้ง: ${title}`,
+  go: KEYNOTE.next,
+  answer: (title: string) => `ตอบพี่เลี้ยง: ${title}`,
+  /** DRAFT: waiting on a mentor, with a main quest the student can start meanwhile. Its wording waits on the open waiting-state change. */
+  meanwhile: (title: string) => `ระหว่างรอ เริ่มที่: ${title}`,
+  waiting: KEYNOTE.waiting,
+  resting: "กำลังพัก",
+  /** The line under the headline. */
+  main: (milestone: number) => `เควสต์หลัก ${milestone} จาก 7`,
+  /** DRAFT: the small line under the quest's action (QUEST_TODO): which main quest, and what passing it does. */
+  payoff: (milestone: number) => `เควสต์หลัก ${milestone}/7 · พี่เลี้ยงให้ผ่าน ต้นไม้ทีมก็โต`,
+  side: "เควสต์เสริม",
+  proposed: "เควสต์ที่คุณเสนอ",
+  said: (text: string) => `พี่เลี้ยงบอกว่า: ${text}`,
+  /** 2026-11-30: the two mentors by name (founder decision). DRAFT. */
+  sent: (title: string) => `ส่ง ${title} แล้ว รอพี่บิ๊กหรือพี่เปาดู`,
+  sentOnly: "ส่งแล้ว รอดูผลตรงนี้ได้เลย",
+  intended: (text: string) => `เป้าวันนี้: ${text}`,
+  restingLine: "ต้นไม้ไม่เหี่ยว ไม่มีอะไรหาย",
+  /** A mentor passed the student's work since they last looked. */
+  reviewed: (title: string) => `ผ่านแล้ว: ${title}`,
+  /** Only a mentor's approval of a main quest grows the tree, one stage. */
+  grew: "พี่เลี้ยงให้ผ่านแล้ว ต้นไม้ของทีมโตขึ้นอีก 1 ขั้น",
+  passed: "พี่เลี้ยงให้ผ่านแล้ว",
+  /** The card's one button, per state. */
+  action: {
+    start: "เริ่มเลย",
+    go: "ทำต่อ",
+    answer: "ดูคอมเมนต์พี่เลี้ยง",
+    retry: "ลองอีกครั้ง",
+    reviewed: "ดูผล",
+    wake: "กลับมาทำต่อ",
+  },
+};
+
+/**
+ * ผลจากพี่เลี้ยง (ResultsList, in the chip's sheet): what mentors said about the student's
+ * own work, read from the board, newest first. Never a teammate's feedback.
+ */
+export const RESULTS = {
+  title: "ผลตรวจจากพี่เลี้ยง",
+  hud: (fresh: number) => (fresh > 0 ? `ผลตรวจจากพี่เลี้ยง (ใหม่ ${fresh} รายการ)` : "ผลตรวจจากพี่เลี้ยง"),
+  approved: "ผ่านแล้ว",
+  clarification: "พี่เลี้ยงขอข้อมูลเพิ่ม",
+  declined: "ยังไม่ผ่าน ลองใหม่ได้",
+  fresh: "ใหม่",
+  /** The bot's own inbox (invites, coins, help replies) still lives in Discord. */
+  discord: (count: number) => `ข้อความอื่นจากบอทอีก ${count} รายการ อ่านต่อใน Discord`,
+};
+
+/** The menu's short list (MenuFoot, at the foot of the chip's sheet): only what has no place on the island itself. */
+export const MENU = {
+  /**
+   * The whole quest board, first in the chip sheet's short list: the place's
+   * one name, as in the notice board's button, the sheet it opens and the bot.
+   */
+  board: PLACES.board,
+  story: "เรื่องเล่า",
+  guide: "คู่มือ",
+  /** The sound switch's line, and its state at the end of the line. */
+  sound: "เสียงกองไฟ",
+  on: "เปิดอยู่",
+  off: "ปิดอยู่",
+  rest: "ขอพัก",
+  /** Before a plot is claimed only; with a plot, coins live in the team sheet. */
+  coins: "เหรียญ",
+  consent: "ความยินยอม",
+  admin: "ภาพรวม (แอดมิน)",
+  /** The admin's reset, folded under this line. */
+  adminTools: "เครื่องมือแอดมิน",
+  /** The sound, the island view, suggestions and the account, folded under this line at the foot of the chip's sheet. */
+  settings: "ตั้งค่า",
 };
 
 export const BOARD = {
@@ -333,7 +453,7 @@ export const BOARD = {
   /** DRAFT: side quests may not be published yet. */
   sideNone: "เควสต์เสริมยังไม่เปิด ระหว่างนี้ทำเควสต์หลักต่อได้เลย",
   unlockWhen: (titles: string[]) => `ปลดล็อกเมื่อผ่าน ${titles.join(", ")}`,
-  proposedHeading: "เควสต์ที่ฉันเสนอ",
+  proposedHeading: "เควสต์ที่คุณเสนอ",
   proposedEmpty: "มีเรื่องที่อยากทำเองไหม เสนอเป็นเควสต์ของคุณได้",
   propose: "เสนอเควสต์ของฉัน",
   islandHeading: "ทั้งเกาะ",
@@ -350,7 +470,7 @@ export const BOARD = {
 };
 
 export const DETAIL = {
-  kind: { main: "เควสต์หลัก", side: "เควสต์เสริม", proposed: "เควสต์ที่ฉันเสนอ" },
+  kind: { main: "เควสต์หลัก", side: "เควสต์เสริม", proposed: "เควสต์ที่คุณเสนอ" },
   evidence: "ส่งอะไร",
   reflection: "คำถามหนึ่งข้อ",
   /** The reflection label for a quest with no prompt of its own (a proposed quest). */
@@ -364,20 +484,51 @@ export const DETAIL = {
   done: "ผ่านแล้ว",
   doneRepeat: "ผ่านแล้ว ส่งซ้ำเพื่อเรียนรู้ต่อได้",
   declinedProposed: "เควสต์นี้ปิดไปแล้ว เสนอเควสต์ใหม่ได้เสมอ",
-  proofLabel: "หลักฐาน (ลิงก์หรือเล่าสั้นๆ)",
+  /** DRAFT: the link has its own field now, so the label is just the noun; the placeholder still says a link works here too. */
+  proofLabel: "หลักฐาน",
   proofHint: "ไม่ต้องใส่ชื่อจริง เบอร์โทร หรือข้อมูลส่วนตัวของใคร",
   /** Thai reviewed (Cursor, Codex), 2026-11-14. */
   proofPlaceholder: "วางลิงก์ หรือเล่าสั้นๆ ว่าทำอะไรไป แล้วเจออะไร",
-  urlLabel: "ลิงก์งาน (ไม่บังคับ, ขึ้นต้นด้วย https://)",
+  /** DRAFT: the send form's optional group (link and photos), under the two required answers. */
+  optional: "แนบเพิ่ม (ไม่บังคับ)",
+  /** DRAFT: the link's label once opened; "ไม่บังคับ" lives in the group heading, the https rule stays in the label. */
+  urlShort: "ลิงก์งาน (ขึ้นต้นด้วย https://)",
+  /** DRAFT: the text button that opens the link field. */
+  addLink: "เพิ่มลิงก์",
   /** The bot's reviewed portfolio hint (bot/src/quests/island/copy.ts portfolioHint), word for word. */
   reflectionPlaceholder: "ตอบสั้นๆ ข้อเดียว เก็บไว้ใช้ในพอร์ตได้",
   submit: "ส่งให้พี่เลี้ยงดู",
   resubmit: "ส่งฉบับใหม่",
-  /** DRAFT */
-  submittedWaiting: "ส่งแล้ว รอพี่เลี้ยงดูอยู่ ถ้าแก้งานแล้วส่งฉบับใหม่ได้",
-  stuck: "ติด",
   start: "เริ่มเควสต์นี้",
-  started: "เริ่มแล้ว เควสต์นี้จะขึ้นในการ์ดทำต่อ",
+  /** Under an untouched quest, for work already done before starting it here. */
+  sendDone: "ทำเสร็จแล้ว? ส่งงานได้เลย",
+  /** Where the quest stands, as five dots under its title. */
+  stepper: ["เริ่ม", "ทำ", "ส่ง", "พี่เลี้ยงดู", "ผ่าน"] as const,
+  stepperLabel: (step: string) => `สถานะเควสต์นี้: ${step}`,
+  /**
+   * DRAFT: inside ดูเพิ่ม, the block for what is neither the task nor how to
+   * do it (what to send, the question, words, lore). Its accessible name only.
+   */
+  helpers: "รายละเอียดเพิ่มเติม",
+  /**
+   * The quest page's one fold (2026-11-29 audit: the page was a wall; Thai reviewed 2026-11-30).
+   * Open on the page: the to-do line, เสร็จเมื่อ, one example and the bar's
+   * button. Everything else waits under it.
+   */
+  more: "ดูเพิ่ม",
+  less: "ย่อ",
+  /** The bar's one button once this quest needs nothing more from the student. */
+  next: "ไปเควสต์ถัดไป",
+  toOpen: "ไปเควสต์ที่ทำได้ตอนนี้",
+  home: "กลับไปที่เกาะ",
+  /** The bar while the work is with a mentor: words, no button. 2026-11-30: the two mentors by name (founder decision). DRAFT. */
+  waiting: "ส่งแล้ว รอพี่บิ๊กหรือพี่เปาดู",
+  /** A quiet line under the checklist, opens the stuck sheet (friends or mentors, in group spaces). */
+  stuckLine: "ติดตรงไหน? ขอความช่วยเหลือ",
+  /** The day's intention, optional, inside the quest (the card's tap is the check-in). */
+  intention: "วันนี้จะลงมือทำอะไร (ไม่บังคับ)",
+  intentionSave: "จดไว้",
+  intentionSaved: "จดไว้แล้ว เห็นแค่คุณ",
   /** DRAFT */
   paused: "เควสต์นี้พักไว้อยู่ ทำต่อเมื่อพร้อม",
   resume: "ทำต่อเควสต์นี้",
@@ -436,13 +587,13 @@ export const QUEST = {
     attached: "ตอนกดส่ง เช็กลิสต์ /project ownership จะแนบไปกับงานนี้ให้เอง",
   },
   examples: "ตัวอย่างที่ผ่าน",
-  details: "รายละเอียดทั้งหมด",
+  /** The other examples, inside ดูเพิ่ม (the first one is open on the page). Thai reviewed 2026-11-30. */
+  examplesMore: "ตัวอย่างอื่นที่ผ่าน",
   /** A long purpose in full, under the details. */
   why: "ทำไมเควสต์นี้",
   /** The main action on every quest: write or show the work right here (the canvas card is optional). */
   send: "เขียนหรือแนบงาน",
   resend: "ส่งฉบับใหม่",
-  stuck: "ติด",
   writeInstead: "เขียนเองแทน",
   useCanvas: "ใช้โน้ตจากแคนวาส",
   back: "กลับ",
@@ -464,9 +615,111 @@ export const STUCK = {
   /** DRAFT: mentor replies arrive as a bot inbox message (help_resolve). */
   sent: {
     community: "ส่งแล้ว เพื่อนๆ จะตอบในห้องช่วยเหลือ",
-    mentors: "ส่งแล้ว ทีมพี่เลี้ยงจะตอบกลับในกล่องข้อความของบอท",
+    /** 2026-11-30: the two mentors by name (founder decision). DRAFT. */
+    mentors: "ส่งแล้ว พี่บิ๊กหรือพี่เปาจะตอบกลับในกล่องข้อความของบอท",
   },
   required: "เล่าสั้นๆ ก่อนส่ง",
+};
+
+/**
+ * DRAFT (2026-11-21, needs the three-model Thai review): the come-back DM and
+ * the return card (code name away, docs/designs/shift-island-away.md). The
+ * bot's DM is a link and asks nothing (safeguarding section 4); the one
+ * question is asked here, on the island, once per stretch away, and closing
+ * it is a skip. No guilt: never a day count on the card, no "you missed", no
+ * ยังไม่ได้ / พลาด / เมื่อวาน / หายไป / สตรีค / ติดต่อกัน
+ * (checked by __tests__/away.test.tsx). Only the consent strip says the
+ * setting's number of days, so the student knows what they agree to.
+ */
+export const AWAY = {
+  /** DRAFT: the one-line consent strip in the team sheet, asked once, with two equal buttons. */
+  strip: {
+    label: "DM ชวนกลับเกาะ",
+    ask: (days: number) => `ถ้าห่างเกาะไป ${days} วัน ให้บอทส่ง DM สั้นๆ พร้อมลิงก์กลับเกาะได้ไหม`,
+    yes: "ส่งได้",
+    no: "ไม่ต้อง",
+  },
+  /** DRAFT: the switch line in the ตั้งค่า fold (MENU.on / MENU.off at its end). */
+  setting: "DM ชวนกลับเกาะ",
+  /** DRAFT: after a choice, on the strip or the switch. */
+  saved: {
+    on: "บันทึกแล้ว ถ้าห่างเกาะสักพัก บอทจะส่ง DM สั้นๆ หนึ่งข้อความ เปลี่ยนได้ในตั้งค่า",
+    off: "บันทึกแล้ว บอทจะไม่ส่ง DM ชวนกลับเกาะ เปลี่ยนได้ในตั้งค่า",
+  },
+  /** DRAFT: the chip's lamp-dot words while the strip waits in the team sheet. */
+  chip: "มีเรื่อง DM ให้เลือก",
+  /** DRAFT: the return card, opened once on arrival after a stretch away. Never a day count here. */
+  card: {
+    title: "ช่วยเราปรับเกาะหน่อย",
+    intro: "ยินดีต้อนรับกลับ ช่วงที่ผ่านมา อะไรทำให้แวะเกาะยาก เลือกข้อที่ใกล้ที่สุด เราจะเอาไปปรับเกาะ",
+    legend: "ข้อที่ใกล้ที่สุด",
+    reasons: {
+      busy: "ช่วงนี้งานอื่นเยอะ",
+      stuck: "ติดอยู่ ไปต่อไม่ถูก",
+      unclear: "ไม่แน่ใจว่าต้องทำอะไรต่อ",
+      team: "รอเพื่อนในทีมอยู่",
+      island: "เกาะใช้ยาก หรือเจอบั๊ก",
+      break: "อยากพักสักหน่อย",
+    },
+    lineLabel: "อยากเล่าเพิ่มไหม (ไม่บังคับ)",
+    /** The quest form's own hint: forms never ask for a real name, a phone number or an address. */
+    lineHint: DETAIL.proofHint,
+    /** The quest card's warning, word for word, when the line looks like it carries contact details. */
+    pii: COMPOSER.piiLine,
+    safety: "ถ้ามีเรื่องหนักใจ คุยกับผู้ใหญ่ที่ไว้ใจ หรือโทร 1323\u00a0(24\u00a0ชม.)",
+    /**
+     * Never a promise of secrecy (safeguarding 7.3): the audited admin reveal is said here, where the student
+     * decides what to type, in the words of the notice's row and the bot's /data card.
+     */
+    who: "ทีมงานอ่านคำตอบแบบไม่มีชื่อ เพื่อเอาไปปรับเกาะ พี่เลี้ยงไม่เห็น และไม่มีใครตอบกลับ ถ้าห่วงเรื่องความปลอดภัยของใคร แอดมินเปิดดูได้ว่าใครเขียน และระบบบันทึกทุกครั้ง",
+    send: "ส่ง",
+    needReason: "เลือกหนึ่งข้อก่อนส่ง",
+    thanks: "ขอบคุณที่บอก เราจะเอาไปปรับเกาะ",
+    /** After Send: one line, and at most one way on. */
+    after: {
+      stuck: "ขอบคุณที่บอก ถ้าอยากได้ตัวช่วยตอนนี้ ขอจากเพื่อนในห้องช่วยเหลือ หรือจากทีมพี่เลี้ยงได้ ไม่มีแชตส่วนตัว",
+      stuckAction: "ขอตัวช่วย",
+      island: "ขอบคุณที่บอก ถ้าเจอบั๊กหรือมีไอเดีย เล่าในห้องเสนอไอเดียได้ ทีมงานและเพื่อนเห็นทุกโพสต์",
+      islandAction: HUD.suggest,
+      unclear: "ขอบคุณที่บอก ขั้นต่อไปอยู่ที่ปุ่มด้านล่างของเกาะ เริ่มจากตรงนั้นได้เลย",
+      unclearAction: "ดูขั้นต่อไป",
+      break: "ขอบคุณที่บอก พักได้เสมอ แตะชื่อทีมมุมบนแล้วกด ขอพัก งานและต้นไม้อยู่ครบ",
+      back: "กลับไปที่เกาะ",
+    },
+  },
+  /** DRAFT: the admins' overview section. Counts and nameless lines; the database masks one or two as "1-2". */
+  admin: {
+    heading: "คนที่ห่างเกาะ",
+    intro: "ไม่มีชื่อใคร นับรวมทั้งเกาะ จำนวน 1 หรือ 2 แสดงเป็น 1-2 ข้อความไม่มีชื่อ ไม่มีใครตอบกลับ และลบเองหลัง 90 วัน",
+    off: "ส่วนนี้ปิดอยู่ เปิดด้วย /admin feature away ใน Discord",
+    loading: "กำลังโหลด",
+    failed: "ยังโหลดส่วนนี้ไม่ได้ ลองเปิดภาพรวมใหม่อีกครั้ง",
+    consent: "DM ชวนกลับเกาะ",
+    consentYes: "ยินยอม",
+    consentNo: "ไม่ต้องการ",
+    consentUnasked: "ยังไม่ตอบ",
+    awayNow: "ห่างเกาะตอนนี้",
+    resting: "พักอยู่",
+    waiting: "รอพี่เลี้ยง",
+    other: "อื่นๆ",
+    dms: "DM",
+    queued: "รอส่ง",
+    sent: "ส่งแล้ว",
+    unreachable: "ส่งไม่ถึง",
+    dropped: "ไม่ส่ง (ตกเงื่อนไข)",
+    answers: "คำตอบตอนกลับมา",
+    skipped: "ปิดโดยไม่ตอบ",
+    cameByDm: "มาจาก DM",
+    lines: "ข้อความสั้น",
+    noLines: "ยังไม่มีข้อความ",
+    week: (date: string) => `สัปดาห์ที่เริ่ม ${date}`,
+    noReason: "ไม่ระบุข้อ",
+    reveal: "ดูว่าใครเขียน",
+    revealWhy: "เปิดดูชื่อเฉพาะเมื่อห่วงเรื่องความปลอดภัยของผู้เขียน ระบบบันทึกทุกครั้งที่เปิด",
+    revealConfirm: "เปิดดูชื่อ",
+    revealCancel: "ยกเลิก",
+    revealed: (name: string) => `เขียนโดย ${name}`,
+  },
 };
 
 export const PROPOSE = {
@@ -530,12 +783,15 @@ export const NOTICE = {
 };
 
 /**
- * DRAFT: Demo Day in the plaza: the sign, the stage that builds up, the
+ * DRAFT: Demo Day in the plaza: the countdown board, the stage that builds up, the
  * lanterns for the island goal, and the flags by the trees. No names, no
  * ranking; other teams' flags are read from the tree they already show.
  */
 export const FESTIVAL = {
-  /** The sign over the stage, two lines: "Demo Day 28 พ.ย." and "อีก 17 วัน". */
+  /**
+   * The date and the days, two lines: "Demo Day 28 พ.ย." and "อีก 17 วัน". The festival sheet's header
+   * (on one line); over the stage the pixel countdown board reads D-17 instead, with no words.
+   */
   sign: (date: string, days: number, separator = "\n") => `${SEASON.demoDay(date)}${separator}${SEASON.daysLeft(days)}`,
   /** The stage's accessible name, with the sign on one line. */
   stage: (sign: string) => `${PLACES.stage}: ${sign}`,
@@ -547,8 +803,6 @@ export const FESTIVAL = {
   lanterns: (count: number, target: number) => `โคมที่ลานสว่างขึ้นทีละดวง ตามเป้าหมายของทั้งเกาะ ${count}/${target}`,
   /** Appended to the table and stage legend lines: other teams' flags show only when they show their name. */
   shownOnly: "เห็นเฉพาะทีมที่โชว์ชื่อบนเกาะ",
-  /** To the project sheet, where the season's meter and unlocks live. */
-  unlocks: "ดูของปลดล็อกในหน้าตัวละครของฉัน",
 };
 
 /**
@@ -559,8 +813,8 @@ export const CAMPFIRE = {
   /** The campfire's accessible name on the island. */
   spot: (count: number) =>
     count > 0 ? `${PLACES.campfire}: ห้อง coworking มี ${count} คน` : `${PLACES.campfire}: ห้อง coworking`,
+  /** The sheet's count line: the island prints no count over the fire. */
   count: (count: number) => `${count} คนกำลังทำงานอยู่`,
-  more: (count: number) => `+${count}`,
   /** DRAFT (lore: the campfire is where builders keep each other company). */
   title: PLACES.campfire,
   /** DRAFT */
@@ -573,7 +827,117 @@ export const CAMPFIRE = {
   empty: "ตอนนี้ยังไม่มีใครในห้อง เข้าไปเริ่มก่อนได้",
   error: "ตอนนี้โหลดรายชื่อไม่ได้",
   join: "เข้าห้อง",
-  fine: "กองไฟบนเกาะเก็บแค่ว่าใครอยู่ในห้องตอนนี้ และลบทันทีเมื่อออก",
+  /**
+   * What the campfire keeps (20261118150000): the evening guest keeps
+   * which teams had someone at the fire during its rest and each team's roll
+   * (no member, no time, deleted the next day), which for a team of one is
+   * that student's; a won look is the team's gift, kept with its date. "ใคร
+   * ในทีม": on a night the founder or a mentor is the guest, their display
+   * name is kept until the next day (staff, never a team member). Thai
+   * reviewed (Gemini, Codex, Claude), 2026-11-18.
+   */
+  fine: "กองไฟบนเกาะเก็บแค่ว่าใครอยู่ในห้องตอนนี้ และลบทันทีเมื่อออก ส่วนตอนแขกแวะมาที่กองไฟ ระบบจะเก็บว่าทีมไหนมีคนนั่งช่วงพักนั้นและผลลุ้นของทีม แล้วลบในวันถัดไป ไม่เก็บว่าใครในทีมนั่งหรือนั่งตอนไหน (ถ้าทีมมีคุณคนเดียว ข้อมูลของทีมก็คือของคุณ) ลุคที่ทีมได้จะเป็นของขวัญของทีม เก็บไว้พร้อมวันที่ได้",
+};
+
+/**
+ * DRAFT (2026-11-20, needs the three-model Thai review): the deep fire, a
+ * small one-person fire on the plaza (docs/designs/shift-island-deep-fire.md).
+ * Its button opens the Discord lobby; joining it builds a voice room for that
+ * person alone, locked, visible to everyone who can see the lobby, deleted
+ * when they leave. No count and no names anywhere. Never "nobody counts your
+ * time": in a SHIFT cohort week shift-voice records voice time in every
+ * voice channel, so the sheet says so then (cohortWeek).
+ */
+export const DEEPFIRE = {
+  /** DRAFT: the fire's accessible name on the island while its keeper (the bot) is there. */
+  spot: `${PLACES.deepfire}: ห้องเงียบของคุณคนเดียว`,
+  /** DRAFT: the same while the bot is away (the fire drawn cold). */
+  spotAsleep: `${PLACES.deepfire}: ตอนนี้ไฟยังไม่ติด`,
+  title: PLACES.deepfire,
+  /** DRAFT: what happens, in one line. */
+  body: "กดจุดไฟ แล้วเข้าห้องเสียงใน Discord บอทจะสร้างห้องให้คุณคนเดียว ล็อกไว้ ไม่มีใครเข้ามาได้",
+  /** DRAFT: the one button. */
+  join: "จุดไฟ",
+  /** DRAFT: the bot is not beating ready; the button is greyed. Never a promise of when. */
+  asleep: "ตอนนี้คนดูแลไฟไม่อยู่ ลองใหม่อีกสักพัก",
+  /** DRAFT: who sees what, and what is kept (nothing). */
+  fine: "คนอื่นในเซิร์ฟเวอร์เห็นห้องนี้และเห็นว่าใครอยู่ข้างใน แต่ไม่มีใครเข้ามาได้ ห้องหายไปเมื่อคุณออก และเกาะไม่เก็บอะไรเกี่ยวกับห้องนี้เลย",
+  /** DRAFT: only in a SHIFT cohort week (lib/shift/voiceWindow.ts roundsInSession). */
+  cohort: "สัปดาห์นี้มีรอบ SHIFT ระบบของ SHIFT บันทึกเวลาในห้องเสียงทุกห้องของผู้เรียนรอบนี้ ห้องนี้ด้วย",
+};
+
+/**
+ * Today's visitors in the plaza (docs/designs/shift-island-plaza-visitors.md).
+ * The figures carry no names; the team line goes only to the viewer's own
+ * team, and the tag only over the viewer's own figure, on their own screen.
+ * No count is printed on the island: a tap on a person says it (FIGURES),
+ * and the people button carries it in its name.
+ */
+export const VISITORS = {
+  /** How many checked in on the Bangkok day (the viewer included): what the viewer and everyone else say after their line. */
+  count: (count: number) => `วันนี้มีคนเช็กอินบนเกาะแล้ว ${count} คน`,
+  /** The same for the viewer's own team only: what a teammate says after their line. */
+  team: (count: number) => `วันนี้เพื่อนร่วมทีมเช็กอินแล้ว ${count} คน`,
+  /** The small tag over the viewer's own figure: the only word over a person that stays. */
+  me: "คุณ",
+};
+
+/**
+ * What a person on the island says when tapped, in a small bubble over
+ * them (live/FigureBubble.tsx). One short, true line each: never a name, and
+ * nothing that points to a student. A figure is only a kind and a number
+ * (lib/shift-island/live/figures.ts) and its line is picked from those, so
+ * the same figure always says the same thing. Today's visitors add the day's
+ * count under their line (VISITORS.count, a teammate VISITORS.team): the
+ * island prints no count of its own. That count line owns "วันนี้" and
+ * "เช็กอิน", so the lines of the viewer, a teammate and anyone else say
+ * neither (read together, they would say it twice). A new kind (the
+ * campfire's evening guest) adds its lines here. Thai reviewed (Gemini,
+ * Codex, Claude), 2026-11-19.
+ */
+export const FIGURES = {
+  /** The viewer's own figure, drawn only once they checked in today. */
+  me: ["นี่คุณเอง มาถึงเกาะแล้ว"],
+  /** A teammate who checked in today (the viewer's own team only, in the team's colour). */
+  team: [
+    "สวัสดี เพื่อนร่วมทีมของคุณเอง",
+    "อยู่ทีมเดียวกับคุณ แวะมาที่เกาะแล้ว",
+    "เพื่อนร่วมทีมของคุณ มาที่เกาะแล้วนะ",
+  ],
+  /** Anyone else who checked in today: all the page knows is that they came. */
+  crowd: [
+    "สวัสดี แวะมาที่เกาะแล้ว",
+    "มาถึงแล้ว ขอให้เป็นวันที่ดีนะ",
+    "อีกหนึ่งคนที่มาถึงเกาะแล้ว",
+    "ทักทายกันหน่อยนะ",
+    "ดีใจที่ได้เจอกันบนเกาะนะ",
+  ],
+  /** Beside another team's tree: the team passed main quest 3, its first partner (ได้พันธมิตรคนแรก). */
+  partner: [
+    "ตัวแทนพันธมิตรคนแรก ที่ร่วมมือกับทีมนี้",
+    "ทีมนี้ได้พันธมิตรคนแรกแล้ว",
+  ],
+  /** The same, beside the viewer's own team's tree. */
+  partnerMine: [
+    "ตัวแทนพันธมิตรคนแรก ที่ร่วมมือกับทีมคุณ",
+    "ยินดีด้วย ทีมคุณได้พันธมิตรคนแรกแล้ว",
+  ],
+  /** The story's builder, hammer in hand beside the young tree. */
+  builder: ["คนที่ลงมือสร้างงานจริง ทีละชิ้น"],
+  /** The story's tester, phone in hand beside the grown tree. */
+  tester: ["คนนอกทีม มาลองใช้ของที่ทีมทำจริง"],
+  /** The plaza's people button (out of sight until a keyboard focuses it): each press greets the next of today's visitors. */
+  turn: "ทักทายทีละคน",
+  /** Its name without a day's count. */
+  people: "คนบนเกาะ",
+  /**
+   * Read before a line reached by that button. No total: some of the day's
+   * count sit at the campfire or are not drawn at all, so a total would never
+   * match the count the button names. Back at 1 means round again.
+   */
+  nth: (n: number) => `คนที่ ${n}`,
+  /** After a plot's name where its team's first partner stands by the tree: the keyboard's way to what a tap on that figure says. */
+  plotPartner: "มีพันธมิตรคนแรกแล้ว",
 };
 
 /**
@@ -610,6 +974,34 @@ export const QUEST_FLAVOR: Readonly<Record<string, string>> = {
   "side-review-a-friend": "คำติชมที่ดี ช่วยให้ต้นของเพื่อนโตต่อได้",
   "side-share-a-lesson": "สิ่งที่คุณเพิ่งเรียนรู้ อาจเป็นทางลัดของคนถัดไป",
 };
+
+/**
+ * DRAFT: what each main quest asks the student to do in the real world, in
+ * one short line, for the next-step card (NextStepCard). The headline names
+ * the quest; this line says the action, so the card's one button is never a
+ * leap in the dark. From each quest's purpose
+ * (20261115090000_shift_quests_pitfall_map.sql), cut to fit the card;
+ * reviewed by Codex (logic) and Gemini (natural Thai) on 2026-11-26.
+ */
+export const QUEST_TODO: Readonly<Record<string, string>> = {
+  "meet-one-real-person": "คุยกับคนที่เจอปัญหานี้จริง 1 คน แค่ 10 นาที",
+  "real-stories-not-compliments": "คุยกับคนที่เจอปัญหานี้อีก 3 คน ถามเรื่องที่เขาเจอมาจริง",
+  "first-partner": "ชวน 1 คนตกลงลองอะไรด้วยกัน พร้อมนัดวัน",
+  "in-their-hands": "ทำชิ้นเล็กที่สุดที่แก้เรื่องที่เขาเล่า แล้วให้เขาลองเองใน 7 วัน",
+  "run-the-loop": "แก้จุดที่เขาติดบ่อยที่สุด แล้วให้คนเดิมลองใหม่ อย่างน้อย 2 รอบ",
+  "what-we-learned": "เขียน 3 บรรทัด: เคยเชื่อ เจอจริง จะทำอะไรต่อ แล้วเล่าให้ใครสักคนฟัง",
+  "beyond-the-first": "ให้คนที่ไม่รู้จักกันลองใช้เอง โดยไม่บอกวิธี",
+};
+
+/** A purpose this short fits the card as it is (side and proposed quests have no QUEST_TODO line). */
+const TODO_FROM_PURPOSE = 60;
+
+/** The card's action line for a quest: its QUEST_TODO line, else a purpose short enough to fit, else null. */
+export function questTodo(kind: "main" | "side" | "proposed", slug: string | null | undefined, purpose: string): string | null {
+  if (kind !== "proposed" && slug && Object.hasOwn(QUEST_TODO, slug)) return QUEST_TODO[slug];
+  const short = purpose.trim();
+  return short && short.length <= TODO_FROM_PURPOSE ? short : null;
+}
 
 /** The quest's flavor line, or null for a proposed quest or a slug without one. */
 export function questFlavor(kind: "main" | "side" | "proposed", slug: string | null | undefined): string | null {
@@ -747,7 +1139,7 @@ export const QUEST_TERMS: Readonly<Record<string, readonly QuestTerm[]>> = {
     { term: "User interview", thai: "การคุยกับผู้ใช้", meaning: "ฟังเรื่องที่เกิดขึ้นจริงกับเขา ไม่ใช่ขอให้เขาชมไอเดีย" },
   ],
   "first-partner": [
-    { term: "Partner", thai: "พันธมิตร", meaning: "คนที่ยอมลงมือกับคุณ เช่น ให้ลองในร้าน ให้ข้อมูล หรือแนะนำคนต่อ" },
+    { term: "Partner", thai: "พันธมิตร", meaning: "คนที่ยอมลงมือทำกับคุณ เช่น ให้ลองในร้าน ให้ข้อมูล หรือแนะนำคนต่อ" },
   ],
   "in-their-hands": [
     { term: "Prototype", thai: "ต้นแบบ", meaning: "ชิ้นแรกที่หยาบแต่ลองได้จริง ทำมาเพื่อเรียนรู้ ไม่ใช่เพื่อให้สมบูรณ์" },
@@ -904,6 +1296,9 @@ export const TEAM_PROBLEM = {
 export const REVIEW_PAGE = {
   title: "งานที่ส่งมาให้ดู",
   staffOnly: "หน้านี้สำหรับพี่เลี้ยงและแอดมินเท่านั้น",
+  /** DRAFT: the reviewer is the student, a teammate (now or before) or a contributor (20261116080000). */
+  conflict:
+    "คุณเปิดงานนี้ไม่ได้ เพราะเป็นงานของคุณเอง ของคนที่อยู่หรือเคยอยู่ทีมเดียวกับคุณ หรืองานที่คุณมีส่วนร่วม ให้พี่เลี้ยงคนอื่นดูแทน",
   signIn: "เข้าสู่ระบบด้วยบัญชี Discord ที่ใช้บนเกาะก่อน",
   notFound: "ไม่พบงานนี้",
   unavailable: "หน้านี้ยังไม่เปิด ลองใหม่อีกครั้งภายหลัง",
@@ -935,6 +1330,8 @@ export const REVIEW_PAGE = {
  */
 export const PHOTOS = {
   label: "แนบรูปหรือภาพหน้าจอ (ไม่บังคับ)",
+  /** DRAFT: the photos' label inside the send form's optional group. */
+  formLabel: "รูปหรือภาพหน้าจอ",
   rulesLead: "ก่อนแนบ เช็กว่าในรูป",
   rules: ["ไม่มีหน้าคน", "ไม่มีชื่อจริง", "ไม่มีเบอร์โทรหรือที่อยู่"],
   crop: "ภาพหน้าจอ: ครอปให้เหลือแค่ส่วนที่เกี่ยวกับงาน",
@@ -1041,20 +1438,11 @@ export const QUEST_ACTS: readonly { title: string; milestones: readonly number[]
 export const PARTNER_MILESTONE = 3;
 export const PARTNER_FIRST = "แนะนำหลังได้พันธมิตร";
 
-// Thai reviewed (agy, Codex, Cursor), 2026-11-14. stuckHint and the form labels are the bot's rounds copy.
+// Thai reviewed (agy, Codex, Cursor), 2026-11-14. The day's line itself is TODAY.line*.
 export const REFLECT = {
-  entry: "✍️ ได้เรียนรู้อะไร",
+  /** The journal row's required "what changed", for a line written on the island. */
   changed: "บันทึกจากเกาะ",
-  learned: "ได้เรียนรู้อะไร",
-  learnedHint: `ลองอะไรแล้วพบอะไร หรือเพิ่งเข้าใจอะไร อย่างน้อย ${REFLECTION_MIN_CHARS} ตัวอักษร`,
-  stuck: "ติดตรงไหน (ไม่บังคับ)",
-  stuckHint: "เขียนไว้ก่อน แล้วค่อยส่งให้พี่เลี้ยงช่วยดูได้",
-  save: "บันทึกสิ่งที่ได้เรียนรู้",
-  saved: "เก็บสิ่งที่คุณได้เรียนรู้ไว้แล้ว",
-  again: "เขียนบันทึกเพิ่ม",
   private: `รากนับได้คนละไม่เกิน ${REFLECTIONS_PER_DAY} บันทึกต่อวัน · บันทึกนี้เป็นส่วนตัว`,
-  discordHelp: "อยากให้พี่เลี้ยงช่วยไหม? ใน Discord พิมพ์ /island แล้วกด 🧱 ติด",
-  tooShort: `เขียนว่าได้เรียนรู้อะไร อย่างน้อย ${REFLECTION_MIN_CHARS} ตัวอักษร`,
 };
 
 /** Island and canvas reads, on return or by request. */
@@ -1120,4 +1508,36 @@ export const INVITE_FRIEND = {
   invite: "ส่งคำชวน",
   sent: "ส่งคำชวนแล้ว",
   next: "ให้เพื่อนเปิดหน้าเกาะแล้วกดเข้าร่วมในคำชวนเข้าทีม",
+} as const;
+
+/**
+ * P'Seed's encounter on the island (20261130160000_shift_quest_encounter): the chest on the team's plot and its
+ * reveal. Free, earned by time together in voice; never a loss, a streak or a countdown. DRAFT: every line waits for
+ * the three-model Thai review (root AGENTS.md).
+ */
+export const ENCOUNTER = {
+  title: "กล่องจาก P'Seed",
+  /** The plot's chest, for screen readers and the tooltip. */
+  chest: (n: number) => (n > 1 ? `กล่องจาก P'Seed ${n} กล่อง แตะเพื่อเปิด` : "กล่องจาก P'Seed แตะเพื่อเปิด"),
+  /** Before the reveal: where it came from. */
+  lead: "P'Seed เจอกล่องนี้ระหว่างที่ทีมคุณคุยงานกันใน Discord",
+  /** A teammate opened it in Discord, the look waits to be put on the tree. */
+  leadTeam: "เพื่อนในทีมเปิดกล่องนี้ใน Discord แล้ว ของรอใส่ให้ต้นไม้อยู่",
+  open: "เปิดกล่อง",
+  reveal: "ดูของในกล่อง",
+  rarity: { common: "ธรรมดา", rare: "หายาก", very_rare: "หายากมาก" } as const,
+  /** P'Seed's line once the look is on the tree. */
+  got: (look: string) => `ได้ ${look} ให้ทีม ใส่ให้ต้นไม้แล้ว`,
+  more: "เปิดกล่องต่อไป",
+  toTree: "ดูต้นไม้ของทีม",
+  done: "กลับไปที่เกาะ",
+  kept: "ทีมคุณมีของทุกแบบที่ P'Seed มีแล้ว P'Seed เก็บกล่องไว้ให้ครั้งหน้า",
+  noPlot: "กล่องรอคุณอยู่ เข้าทีมหรือจองแปลงก่อน แล้วกลับมาเปิดได้เลย",
+  none: "ยังไม่มีกล่องรอเปิด อยู่ในห้องเสียงกับเพื่อนครบ 30 นาที แล้ว P'Seed จะมาหา",
+  /** Always shown: the fixed odds, and that it is free. */
+  odds: (o: { common: number; rare: number; very_rare: number }) =>
+    `โอกาส: ธรรมดา ${o.common}% · หายาก ${o.rare}% · หายากมาก ${o.very_rare}% · ฟรี ไม่มีอะไรต้องซื้อ`,
+  /** The reveal canvas's label. */
+  revealAlt: (look: string, rarity: string) => `P'Seed เปิดกล่อง ได้ ${look} (${rarity})`,
+  arrivalAlt: "P'Seed ถือกล่องมาวางให้",
 } as const;

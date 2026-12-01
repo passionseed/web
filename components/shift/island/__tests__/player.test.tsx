@@ -1,16 +1,22 @@
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
 import type { ComponentProps } from "react";
 
 import { cancelRedemption, loadWallet, redeemItem } from "@/app/shift/island/wallet-actions";
+import { MOTION_SPRITES } from "@/bot/assets/island/motion-sprites";
+import { PALETTE as MAP_PALETTE } from "@/bot/assets/island/sprites";
+import { SHIP_FOAM_AT, SHIP_WATERLINE, SHIP_WATER_SPRITES } from "@/lib/shift-island/live/shipWater";
 import type { CharacterStats, IslandConsent, ShopItem, WalletDetail } from "@/lib/supabase/shift-quests/playerTypes";
 
+import { FOOTER, MENU, TREE } from "../copy";
 import { HudChip } from "../IslandHud";
 import { CharacterSheet } from "../player/CharacterSheet";
 import { CoinPill, showCoinPill } from "../player/CoinPill";
 import { CHARACTER, coinNumber, PLAYER, SHOP, WALLET } from "../player/copy";
 import { PixelAvatar } from "../player/PixelAvatar";
 import { markerBox } from "../player/PlotMarker";
+import { SHOP_ICONS, shopIcon } from "../player/shopIcons";
 import { lockReason, ShopList } from "../player/ShopList";
+import { hourPalette, SHADE_KEY, ShopSheet, useOpenedHour, withFoam } from "../player/ShopSheet";
 import { WalletSheet } from "../player/WalletSheet";
 
 jest.mock("@/app/shift/island/wallet-actions", () => ({
@@ -203,10 +209,10 @@ describe("HudChip", () => {
     expect(chip.querySelectorAll("[data-filled='true']")).toHaveLength(7);
   });
 
-  it("says today's check-in is still open", () => {
-    render(<HudChip me={{ name: "มิ้นต์", avatarUrl: null }} name="ทีม" stage={1} todayOpen onOpen={jest.fn()} />);
-    expect(screen.getByRole("button", { name: /^มิ้นต์, ทีม, ต้นไม้ขั้น 1 จาก 7, ดูตัวละคร, / })).toBeInTheDocument();
-    expect(screen.getByTestId("chip-today-open")).toBeInTheDocument();
+  it("says what waits at the team's tree, with a lamp dot", () => {
+    render(<HudChip me={{ name: "มิ้นต์", avatarUrl: null }} name="ทีม" stage={1} waiting="มีของขวัญรออยู่" onOpen={jest.fn()} />);
+    expect(screen.getByRole("button", { name: `${PLAYER.chip("มิ้นต์", "ทีม", 1)}, มีของขวัญรออยู่` })).toBeInTheDocument();
+    expect(screen.getByTestId("chip-dot")).toBeInTheDocument();
   });
 });
 
@@ -261,8 +267,8 @@ describe("CharacterSheet", () => {
         me={me}
         stats={stats()}
         project={{ name: "แอปจองห้องสมุด", stage: 3 }}
-        season={null}
-        today={<p>today-card</p>}
+        results={<p>results-list</p>}
+        foot={<p>menu-foot</p>}
         {...handlers}
         {...props}
       />,
@@ -270,43 +276,53 @@ describe("CharacterSheet", () => {
     return handlers;
   }
 
-  it("shows who the student is, the tree as the level, and the real work as bars", () => {
+  it("is titled with the team, like the chip, and shows who the student is and the tree as one line of progress, then results, the tree, coins and the menu", () => {
     sheet();
-    const dialog = screen.getByRole("dialog", { name: CHARACTER.title });
-    for (const line of [
-      "มิ้นต์",
-      CHARACTER.level(3),
-      CHARACTER.teamVsMine,
-      CHARACTER.mainMine(2),
-      CHARACTER.sideTeam(4),
-      CHARACTER.communityTeam(1),
-      CHARACTER.communityMine(2),
-      CHARACTER.thanks(5),
-      CHARACTER.week(3),
-      CHARACTER.days(12),
-      CHARACTER.daysKept,
-    ]) {
-      expect(within(dialog).getByText(line)).toBeInTheDocument();
+    const dialog = screen.getByRole("dialog", { name: "แอปจองห้องสมุด" });
+    expect(within(dialog).getByText("มิ้นต์")).toBeInTheDocument();
+    expect(within(dialog).getByText(CHARACTER.level(3))).toBeInTheDocument();
+    // One line of progress: no stats grid (side quests, community, check-ins).
+    for (const gone of [CHARACTER.teamVsMine, CHARACTER.mainMine(2), CHARACTER.sideTeam(4), CHARACTER.week(3), CHARACTER.days(12)]) {
+      expect(within(dialog).queryByText(gone)).toBeNull();
     }
-    // The database's run (4 here) resets after missed days, so the sheet never shows it.
+    // The database's run resets after missed days, so the sheet never shows it.
     expect(within(dialog).queryByText(/จังหวะ/)).toBeNull();
-    // The team's main quests are the level; the main stat is the viewer's own share, and side shows theirs too.
-    expect(within(dialog).queryByText(CHARACTER.mainTeam(3))).toBeNull();
-    expect(within(dialog).getByText(CHARACTER.mine(1))).toBeInTheDocument();
-    // The bars: level 3/7, the viewer's main 2/7, community 1/2 pips (this week is text only).
-    const filled = [...dialog.querySelectorAll("[aria-hidden='true']")]
-      .filter((el) => el.children.length > 0 && [...el.children].every((cell) => cell.tagName === "SPAN" && cell.children.length === 0))
-      .map((bar) => [bar.querySelectorAll("[data-filled='true']").length, bar.children.length]);
-    expect(filled).toEqual([
-      [3, 7],
-      [2, 7],
-      [1, 2],
-    ]);
-    // Today's check-in right under the head, before the stats; the project underneath.
-    const todayCard = within(dialog).getByText("today-card");
-    expect(within(dialog).getByText("มิ้นต์").compareDocumentPosition(todayCard) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(todayCard.compareDocumentPosition(within(dialog).getByText(CHARACTER.teamVsMine)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(within(dialog).getByRole("heading", { name: "แอปจองห้องสมุด" })).toBeInTheDocument();
+    const order = [
+      within(dialog).getByText("มิ้นต์"),
+      within(dialog).getByText("results-list"),
+      within(dialog).getByText(/ต้นไม้ของคุณ/),
+      within(dialog).getByText(CHARACTER.coinRow(coinNumber(2300))),
+      within(dialog).getByText("menu-foot"),
+    ];
+    for (let i = 1; i < order.length; i++) {
+      expect(order[i - 1].compareDocumentPosition(order[i]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+  });
+
+  it("puts ขอพัก as quiet words under the tree's stage, before the results", () => {
+    const onRest = jest.fn();
+    sheet({ onRest });
+    const dialog = screen.getByRole("dialog", { name: "แอปจองห้องสมุด" });
+    const rest = within(dialog).getByRole("button", { name: MENU.rest });
+    expect(rest.compareDocumentPosition(within(dialog).getByText("results-list")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    fireEvent.click(rest);
+    expect(onRest).toHaveBeenCalledTimes(1);
+  });
+
+  it("has no ขอพัก while the team rests (no onRest)", () => {
+    sheet();
+    expect(screen.queryByRole("button", { name: MENU.rest })).toBeNull();
+  });
+
+  it("gives an admin the overview as the first line under who they are, and a student none", () => {
+    const onOpenAdmin = jest.fn();
+    sheet({ onOpenAdmin });
+    const dialog = screen.getByRole("dialog", { name: "แอปจองห้องสมุด" });
+    const admin = within(dialog).getByRole("button", { name: MENU.admin });
+    expect(within(dialog).getByText("มิ้นต์").compareDocumentPosition(admin) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(admin.compareDocumentPosition(within(dialog).getByText("results-list")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    fireEvent.click(admin);
+    expect(onOpenAdmin).toHaveBeenCalledTimes(1);
   });
 
   it("never ranks the student against anyone", () => {
@@ -327,18 +343,47 @@ describe("CharacterSheet", () => {
 
   it("shows the consent step first while consent is not on file", () => {
     const { onOpenConsent } = sheet({ consent: waiting });
-    const dialog = screen.getByRole("dialog", { name: CHARACTER.title });
+    const dialog = screen.getByRole("dialog", { name: "แอปจองห้องสมุด" });
     const banner = within(dialog).getByRole("region", { name: "ความยินยอม" });
     expect(banner.compareDocumentPosition(within(dialog).getByText("มิ้นต์")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     fireEvent.click(within(banner).getByRole("button"));
     expect(onOpenConsent).toHaveBeenCalledTimes(1);
   });
 
-  it("is the project sheet as before when the stats cannot be read", () => {
+  it("holds the team's tree line, with what waits there, and the show-name switch", () => {
+    const onOpenTree = jest.fn();
+    const tree = {
+      seed: "oak",
+      equipped: { shape: "shape:round", leaf: "leaf:forest", bark: "bark:oak", bloom: "bloom:cream" },
+      owned: [],
+      gifts: [],
+      roots: { count: 0, recent: 0 },
+      stage: 3,
+    };
+    sheet({ tree: { ...tree, seed: null }, onOpenTree, showName: { id: KEY, show_name: false, name_visible: false } });
+    const dialog = screen.getByRole("dialog", { name: "แอปจองห้องสมุด" });
+    const line = within(dialog).getByRole("button", { name: (name) => name.startsWith("ต้นไม้ของคุณ") && name.endsWith(TREE.seed.title) });
+    expect(within(line).getByTestId("tree-line-dot")).toBeInTheDocument();
+    fireEvent.click(line);
+    expect(onOpenTree).toHaveBeenCalledTimes(1);
+    expect(within(dialog).getByRole("switch", { name: FOOTER.showName })).not.toBeChecked();
+  });
+
+  it("keeps the tree a plain line and leaves the switch out when not given them", () => {
+    sheet();
+    const dialog = screen.getByRole("dialog", { name: "แอปจองห้องสมุด" });
+    expect(within(dialog).queryByRole("button", { name: /ต้นไม้ของคุณ/ })).toBeNull();
+    expect(within(dialog).getByText(/ต้นไม้ของคุณ/)).toBeInTheDocument();
+    expect(within(dialog).queryByRole("switch")).toBeNull();
+  });
+
+  it("keeps the tree, the results and the menu when the stats cannot be read, with no coin row", () => {
     sheet({ stats: null });
     const dialog = screen.getByRole("dialog", { name: "แอปจองห้องสมุด" });
-    expect(within(dialog).getByText("today-card")).toBeInTheDocument();
-    expect(within(dialog).queryByText(CHARACTER.level(3))).toBeNull();
+    expect(within(dialog).getByText(CHARACTER.level(3))).toBeInTheDocument();
+    expect(within(dialog).getByText("results-list")).toBeInTheDocument();
+    expect(within(dialog).getByText("menu-foot")).toBeInTheDocument();
+    expect(within(dialog).queryByText(CHARACTER.coinOpen)).toBeNull();
   });
 });
 
@@ -355,24 +400,24 @@ describe("lockReason", () => {
 
 describe("WalletSheet", () => {
   function open(props: Partial<ComponentProps<typeof WalletSheet>> = {}) {
-    const onOpenConsent = jest.fn();
-    render(<WalletSheet open onClose={jest.fn()} onOpenConsent={onOpenConsent} {...props} />);
-    return { onOpenConsent, dialog: screen.getByRole("dialog", { name: WALLET.title }) };
+    const onOpenShop = jest.fn();
+    render(<WalletSheet open onClose={jest.fn()} onOpenShop={onOpenShop} {...props} />);
+    return { onOpenShop, dialog: screen.getByRole("dialog", { name: WALLET.title }) };
   }
 
   it("reads the wallet when it opens, and not before", async () => {
     mockedLoad.mockResolvedValue({ ok: true, data: wallet() });
-    const { rerender } = render(<WalletSheet open={false} onClose={jest.fn()} onOpenConsent={jest.fn()} />);
+    const { rerender } = render(<WalletSheet open={false} onClose={jest.fn()} onOpenShop={jest.fn()} />);
     expect(mockedLoad).not.toHaveBeenCalled();
-    rerender(<WalletSheet open onClose={jest.fn()} onOpenConsent={jest.fn()} />);
+    rerender(<WalletSheet open onClose={jest.fn()} onOpenShop={jest.fn()} />);
     expect(screen.getByRole("status")).toHaveTextContent(WALLET.loading);
     expect(await screen.findByText(coinNumber(2300))).toBeInTheDocument();
     expect(mockedLoad).toHaveBeenCalledTimes(1);
   });
 
-  it("shows the balance, how coins are earned (never hours), recent lines and the shop", async () => {
+  it("shows the balance, how coins are earned (never hours), recent lines and the way to the ship", async () => {
     mockedLoad.mockResolvedValue({ ok: true, data: wallet() });
-    const { dialog } = open();
+    const { dialog, onOpenShop } = open();
     await within(dialog).findByText(coinNumber(2300));
     expect(within(dialog).getByText(WALLET.reserved("300"))).toBeInTheDocument();
     expect(within(dialog).getByText(WALLET.earnMain("300"))).toBeInTheDocument();
@@ -385,16 +430,13 @@ describe("WalletSheet", () => {
     expect(within(dialog).getByText("เควสต์หลักที่ผ่าน")).toBeInTheDocument();
     expect(within(dialog).getByText("+300")).toBeInTheDocument();
     expect(within(dialog).getByText("-300")).toBeInTheDocument();
-    const shop = within(dialog).getByRole("region", { name: SHOP.heading });
-    expect(within(shop).getByText("สติกเกอร์ SHIFT High", { selector: "p" })).toBeInTheDocument();
-    expect(within(shop).getByText(SHOP.lockStage(5))).toBeInTheDocument();
-    expect(within(shop).getByText(SHOP.lockStage(6))).toBeInTheDocument();
-    expect(within(shop).getByRole("button", { name: SHOP.redeemLabel("มัทฉะ") })).toBeDisabled();
-    expect(within(shop).getByRole("button", { name: SHOP.redeemLabel("มัทฉะ") })).toHaveAccessibleDescription(SHOP.lockStage(5));
-    expect(within(shop).getByRole("button", { name: SHOP.redeemLabel("สติกเกอร์ SHIFT High") })).toBeEnabled();
+    // The shop lives on the merchant ship now, one tap away.
+    expect(within(dialog).queryByRole("region", { name: SHOP.heading })).toBeNull();
+    fireEvent.click(within(dialog).getByRole("button", { name: SHOP.toShip }));
+    expect(onOpenShop).toHaveBeenCalledTimes(1);
   });
 
-  it("says coins are off this season and lists nothing while the shop is closed", async () => {
+  it("says coins are off this season", async () => {
     mockedLoad.mockResolvedValue({
       ok: true,
       data: wallet({ live: false, shopLive: false, balance: 0, reserved: 0, entries: [], shop: { live: false, terms: null, items: [], mine: [] } }),
@@ -402,7 +444,61 @@ describe("WalletSheet", () => {
     const { dialog } = open();
     expect(await within(dialog).findByText(WALLET.off)).toBeInTheDocument();
     expect(within(dialog).getByText(WALLET.recentEmpty)).toBeInTheDocument();
-    expect(within(dialog).getByText(SHOP.closed)).toBeInTheDocument();
+  });
+
+  it("shows the server's Thai error and reads again on retry", async () => {
+    mockedLoad.mockResolvedValueOnce({ ok: false, code: "unknown", error: "ระบบขัดข้อง" });
+    const { dialog } = open();
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("ระบบขัดข้อง");
+    mockedLoad.mockResolvedValueOnce({ ok: true, data: wallet() });
+    fireEvent.click(within(dialog).getByRole("button", { name: WALLET.retry }));
+    expect(await within(dialog).findByText(coinNumber(2300))).toBeInTheDocument();
+  });
+});
+
+describe("ShopSheet", () => {
+  function open(props: Partial<ComponentProps<typeof ShopSheet>> = {}) {
+    const onOpenConsent = jest.fn();
+    const onOpenWallet = jest.fn();
+    render(<ShopSheet open onClose={jest.fn()} onOpenConsent={onOpenConsent} onOpenWallet={onOpenWallet} {...props} />);
+    return { onOpenConsent, onOpenWallet, dialog: screen.getByRole("dialog", { name: SHOP.shipTitle }) };
+  }
+
+  it("reads the wallet when it opens, and not before", async () => {
+    mockedLoad.mockResolvedValue({ ok: true, data: wallet() });
+    const { rerender } = render(<ShopSheet open={false} onClose={jest.fn()} onOpenConsent={jest.fn()} onOpenWallet={jest.fn()} />);
+    expect(mockedLoad).not.toHaveBeenCalled();
+    rerender(<ShopSheet open onClose={jest.fn()} onOpenConsent={jest.fn()} onOpenWallet={jest.fn()} />);
+    expect(screen.getByRole("status")).toHaveTextContent(WALLET.loading);
+    expect(await screen.findByText(coinNumber(2300))).toBeInTheDocument();
+    expect(mockedLoad).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows the balance on deck and every crate with its price and what it waits for", async () => {
+    mockedLoad.mockResolvedValue({ ok: true, data: wallet() });
+    const { dialog, onOpenWallet } = open();
+    await within(dialog).findByText(coinNumber(2300));
+    expect(within(dialog).getByText(SHOP.balance)).toBeInTheDocument();
+    expect(within(dialog).getByText(WALLET.reserved("300"))).toBeInTheDocument();
+    const shop = within(dialog).getByRole("region", { name: SHOP.heading });
+    expect(within(shop).getByText("สติกเกอร์ SHIFT High", { selector: "p" })).toBeInTheDocument();
+    expect(within(shop).getByText(SHOP.lockStage(5))).toBeInTheDocument();
+    expect(within(shop).getByText(SHOP.lockStage(6))).toBeInTheDocument();
+    expect(within(shop).getByRole("button", { name: SHOP.redeemLabel("มัทฉะ") })).toBeDisabled();
+    expect(within(shop).getByRole("button", { name: SHOP.redeemLabel("มัทฉะ") })).toHaveAccessibleDescription(SHOP.lockStage(5));
+    expect(within(shop).getByRole("button", { name: SHOP.redeemLabel("สติกเกอร์ SHIFT High") })).toBeEnabled();
+    expect(within(shop).getByText(SHOP.ready)).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole("button", { name: SHOP.toWallet }));
+    expect(onOpenWallet).toHaveBeenCalledTimes(1);
+  });
+
+  it("lists nothing to redeem while the shop is closed", async () => {
+    mockedLoad.mockResolvedValue({
+      ok: true,
+      data: wallet({ live: false, shopLive: false, balance: 0, reserved: 0, entries: [], shop: { live: false, terms: null, items: [], mine: [] } }),
+    });
+    const { dialog } = open();
+    expect(await within(dialog).findByText(SHOP.closed)).toBeInTheDocument();
     expect(within(dialog).queryByRole("button", { name: /^แลก/ })).toBeNull();
   });
 
@@ -427,6 +523,57 @@ describe("WalletSheet", () => {
   });
 });
 
+describe("the harbour's ship", () => {
+  it("sits the hull in the water as the map does: the foam over its last plank and the waterline, its shade under the lap", () => {
+    const ship = MOTION_SPRITES.merchant_ship_0;
+    const foam = SHIP_WATER_SPRITES.ship_foam_0;
+    const deck = withFoam(ship, foam);
+    expect(deck).toHaveLength(ship.length);
+    deck.forEach((row, j) =>
+      [...row].forEach((ch, i) => {
+        const water = foam[j - SHIP_FOAM_AT.y]?.[i - SHIP_FOAM_AT.x];
+        // The water wins where there is any; above it, the ship as it is.
+        if (water && water !== ".") expect(ch).toBe(water);
+        else if (ship[j][i] !== ".") expect(ch).toBe(ship[j][i]);
+      }),
+    );
+    // Above the foam, the ship untouched.
+    expect(deck.slice(0, SHIP_FOAM_AT.y)).toEqual(ship.slice(0, SHIP_FOAM_AT.y));
+    // The waterline laps the hull's length; the shade lies under it, in a key of its own.
+    expect(deck[SHIP_WATERLINE]).toMatch(/[iu]/);
+    expect(deck[SHIP_WATERLINE + 1]).toContain(SHADE_KEY);
+    expect(Object.keys(MAP_PALETTE)).not.toContain(SHADE_KEY);
+  });
+
+  it("keeps the hour the sheet opened in while it closes: no flash of day over a night island", () => {
+    // 21:00 in Bangkok, then the next morning while the closed sheet stays put.
+    const now = jest.spyOn(Date, "now").mockReturnValue(Date.parse("2026-11-19T14:00:00Z"));
+    try {
+      const { result, rerender } = renderHook(({ open }) => useOpenedHour(open), { initialProps: { open: false } });
+      expect(result.current).toBe("day");
+      rerender({ open: true });
+      expect(result.current).toBe("night");
+      now.mockReturnValue(Date.parse("2026-11-20T03:00:00Z"));
+      // Closing: the drawer still shows the harbour while it slides away, in the night it opened in.
+      rerender({ open: false });
+      expect(result.current).toBe("night");
+      // Opened again the next morning: the morning's light.
+      rerender({ open: true });
+      expect(result.current).toBe("day");
+    } finally {
+      now.mockRestore();
+    }
+  });
+
+  it("draws the harbour in the hour's light, the ship's lantern still lit after dark", () => {
+    expect(hourPalette("day")).toBe(MAP_PALETTE);
+    const night = hourPalette("night", "y");
+    expect(night.y).toBe(MAP_PALETTE.y);
+    expect(night.w).not.toBe(MAP_PALETTE.w);
+    expect(hourPalette("night").y).not.toBe(MAP_PALETTE.y);
+  });
+});
+
 describe("ShopList", () => {
   const savedCrypto = globalThis.crypto;
   const randomUUID = jest.fn(() => KEY);
@@ -445,6 +592,28 @@ describe("ShopList", () => {
     render(<ShopList wallet={data} onChanged={onChanged} />);
     return { onChanged };
   }
+
+  it("draws what each live item is on its tag: the sticker sheet, the matcha, the tee, a lidded crate only for the unknown", () => {
+    const { container } = render(
+      <ShopList
+        wallet={wallet({ shop: { ...wallet().shop, items: [...wallet().shop.items, item({ id: KEY, name: "ของลับจากเรือ" })] } })}
+        onChanged={jest.fn()}
+      />,
+    );
+    const icons = [...container.querySelectorAll("[data-icon]")].map((el) => el.getAttribute("data-icon"));
+    expect(icons).toEqual(["sticker", "matcha", "tee", "crate"]);
+    // No two different items share one picture.
+    expect(new Set(icons.slice(0, 3)).size).toBe(3);
+    expect(shopIcon("PassionSeed Builder Sticker Sheet")).toBe("sticker");
+    expect(shopIcon("Matcha set")).toBe("matcha");
+    for (const rows of Object.values(SHOP_ICONS)) {
+      expect(rows).toHaveLength(14);
+      for (const row of rows) {
+        expect(row).toHaveLength(16);
+        for (const ch of row) if (ch !== ".") expect(Object.keys(MAP_PALETTE)).toContain(ch);
+      }
+    }
+  });
 
   it("asks to confirm with the item and the cost, making the request key when the step opens", async () => {
     mockedRedeem.mockResolvedValue({ ok: true, data: { redemptionId: HELD, status: "reserved", duplicate: false, balance: 2000 } });

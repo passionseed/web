@@ -10,6 +10,8 @@ import { QuestDbError, QuestError } from "../api";
 import { openToStudents } from "../campfire";
 import { requireStaff, type Ctx } from "../context";
 import { BLOCKER, STAFF_AWARD_LABEL, T, bkkDate, safe } from "../copy";
+import { DEEPFIRE_SCHEMA, lobbyProblem, refreshDeepFire, type LobbyGuild } from "../deepfire";
+import { DEEPFIRE_ADMIN } from "../deepfireCopy";
 import { cid, isUuid } from "../ids";
 import { I, stageBar } from "../island/copy";
 import { ButtonStyle, GateError, button, buttonRows, modal, parseDate, selectRow, show, textValue, type Block, type View } from "../ui";
@@ -133,9 +135,17 @@ const CHANNELS: { key: string; label: string; hint?: string; optional?: boolean 
   // Schema 8: the live island post (../live.ts) and the suggestions forum the web island links to.
   { key: "live_channel_id", label: "ห้องเกาะสด", hint: "บอทแก้โพสต์เดียวในห้องนี้ ไม่โพสต์ซ้ำ", optional: true },
   { key: "suggest_channel_id", label: "ห้องเสนอไอเดีย", hint: "ฟอรัมได้ ลิงก์อยู่ในเมนู ⋯ บนเว็บ", optional: true },
+  // Schema 19: the nightly island news card (../news.ts). DRAFT hint for the Thai review.
+  { key: "news_channel_id", label: "ห้องข่าวเกาะ", hint: "โพสต์ทุกคืน 2 ทุ่ม ห้องประกาศได้", optional: true },
+  // Schema 22: the deep fire's lobby (../deepfire.ts). DRAFT label and hint for the Thai review.
+  { key: "deepfire_channel_id", label: DEEPFIRE_ADMIN.label, hint: DEEPFIRE_ADMIN.hint, optional: true },
 ];
 
-/** What the bot needs in the live channel to keep its one post there: see it, post, attach the picture, find it again. */
+/**
+ * What the bot needs in the live channel to keep its one post there, and in
+ * the news channel for its nightly card: see it, post, attach the picture,
+ * find it again.
+ */
 const LIVE_PERMISSIONS = [
   PermissionFlagsBits.ViewChannel,
   PermissionFlagsBits.SendMessages,
@@ -158,13 +168,72 @@ function botCanKeepLivePost(i: ChatInputCommandInteraction, channelId: string): 
   return channel.permissionsFor(me)?.has(LIVE_PERMISSIONS) ?? false;
 }
 
-/** The switches /admin feature turns on and off, with the blocker list each one has. */
-const FEATURES: { key: string; label: string; setting: string }[] = [
+/**
+ * The database's island schema, read on every /admin channel kind:deepfire
+ * (not cached: the setting works as soon as the migration is applied, with no
+ * restart). A database without the version function is 0.
+ */
+async function schemaNow(ctx: Ctx): Promise<number> {
+  try {
+    return Number(await ctx.api.call<number>("shift_quest_schema_version"));
+  } catch (error) {
+    if (error instanceof QuestDbError && error.sqlstate === "42883") return 0;
+    throw error;
+  }
+}
+
+/** One saved setting as the database has it now (shift_quest_admin_status). */
+async function settingNow(ctx: Ctx, key: string): Promise<unknown> {
+  return (await ctx.api.call<Status>("shift_quest_admin_status", ctx.userId)).settings[key];
+}
+
+/**
+ * /admin channel kind:deepfire: the lobby must be a plain voice channel in a
+ * category where the bot can build rooms (lobbyProblem: View Channel,
+ * Connect, Manage Channels and Move Members on the channel and its category,
+ * and every permission a room sets on the category). Unknown (not cached) is
+ * refused: unlike the live post, the deep fire fails closed. Students must
+ * see and join it (openToStudents, as for coworking): the rooms copy the
+ * lobby's visibility, so a lobby students cannot see would build rooms only
+ * staff see, and the island's button would lead nowhere. It is never the
+ * campfire's coworking channel. Setting or clearing needs schema 22.
+ */
+async function checkDeepfire(i: ChatInputCommandInteraction, ctx: Ctx, chosen: { id: string; type: ChannelType } | null): Promise<void> {
+  if (chosen) {
+    if (chosen.type !== ChannelType.GuildVoice) throw new GateError(DEEPFIRE_ADMIN.notVoice);
+    const problem = lobbyProblem(i.guild as unknown as LobbyGuild | null, chosen.id);
+    if (problem === "no_category") throw new GateError(DEEPFIRE_ADMIN.noCategory);
+    if (problem === "bot_perms") throw new GateError(DEEPFIRE_ADMIN.botPerms);
+    if (problem === "not_voice") throw new GateError(DEEPFIRE_ADMIN.notVoice);
+    if (problem) throw new GateError(DEEPFIRE_ADMIN.unknown);
+    const full = i.guild?.channels.cache.get(chosen.id);
+    if (!openToStudents(full as never, ctx.session.settings.student_role_ids, i.guildId ?? "")) {
+      throw new GateError(DEEPFIRE_ADMIN.lobbyPrivate);
+    }
+  }
+  if (!((await schemaNow(ctx)) >= DEEPFIRE_SCHEMA)) throw new GateError(DEEPFIRE_ADMIN.needsSchema);
+  // Everyone who joins the lobby is moved into a room of their own: the campfire would never have anyone at it.
+  if (chosen && (await settingNow(ctx, "coworking_channel_id")) === chosen.id) throw new GateError(DEEPFIRE_ADMIN.notCampfire);
+}
+
+/**
+ * The switches /admin feature turns on and off, with the blocker list each
+ * one has. An optional switch is left out on a database too old to have it.
+ */
+const FEATURES: { key: string; label: string; setting: string; optional?: boolean }[] = [
   { key: "awards", label: "เหรียญ", setting: "awards_enabled" },
   { key: "redemption", label: "แลกของ", setting: "redemption_enabled" },
   { key: "sharing", label: "แชร์สาธารณะ", setting: "sharing_enabled" },
   { key: "reminders", label: "การเตือน", setting: "reminders_enabled" },
   { key: "squads", label: "สควอด", setting: "squads_enabled" },
+  // 20261118150000_shift_quest_campfire_call (schema 21). Thai reviewed (Gemini, Codex, Claude), 2026-11-18.
+  { key: "campfire_call", label: "เรียกรวมกองไฟ 18:50", setting: "campfire_call_enabled", optional: true },
+  { key: "campfire_call_ping", label: "แท็กนักเรียนตอนเรียกรวม", setting: "campfire_call_ping", optional: true },
+  // 20261121090000_shift_quest_away (schema 23): the island's DM consent strip and settings line, the return card, and
+  // the come-back DM, all at once. Off by default. DRAFT for the Thai review.
+  { key: "away", label: "ชวนกลับเกาะ (DM และการ์ดตอนกลับมา)", setting: "away_enabled", optional: true },
+  // 20261130140000_shift_quest_update_round: booking on the island and the bot's round. On by default. DRAFT.
+  { key: "update_round", label: "วงเล่าความคืบหน้า (จองบนเกาะ)", setting: "update_round_enabled", optional: true },
 ];
 
 /**
@@ -191,6 +260,14 @@ export function statusView(s: Status, saved = false): View {
       ? `✅ บทบาทนักเรียน: ${st.student_role_ids.map((r) => `<@&${r}>`).join(" ")}`
       : "⚠️ บทบาทนักเรียน: ยังไม่ตั้ง นักเรียนยังใช้ไม่ได้ (/admin student-role)",
   ];
+  // 20261130120000: who review posts ping. Only whether it is set (the status never carries the id). Thai reviewed 2026-11-30.
+  if ("reviewer_role_set" in st) {
+    setup.push(
+      st.reviewer_role_set === true
+        ? "✅ บทบาทพี่เลี้ยง: ตั้งแล้ว งานรอรีวิวจะแท็กบทบาทนี้"
+        : "⚪ บทบาทพี่เลี้ยง: ยังไม่ตั้ง งานรอรีวิวแท็กเฉพาะคนที่มีบทบาท reviewer ในแอป (/admin reviewer-role)"
+    );
+  }
   let channelMissing = false;
   for (const c of CHANNELS) {
     // A database older than the setting has no key for it: say nothing about it.
@@ -225,7 +302,7 @@ export function statusView(s: Status, saved = false): View {
   if (channelMissing) blocks.push({ kind: "subtext", text: "ตั้งห้อง: /admin channel" });
   blocks.push(
     { kind: "divider" },
-    { kind: "text", text: FEATURES.flatMap((f) => featureLines(s, f)).join("\n") },
+    { kind: "text", text: FEATURES.filter((f) => !f.optional || f.setting in st).flatMap((f) => featureLines(s, f)).join("\n") },
     { kind: "divider", line: false },
     { kind: "subtext", text: fine.join("\n") }
   );
@@ -349,12 +426,28 @@ export function reportView(r: Record<string, any>): View {
 /** shift_quest_admin_island_status (schema 9): counts and switches only, never a name of a person. */
 export interface IslandStatus {
   consent: { required: boolean; adult_age: number; granted: number; waiting: number; none: number };
-  digest: { enabled: boolean; channel: "live" | "celebrate" | null; last_day: string | null; hidden: { slot: number; name: string }[] };
+  digest: {
+    enabled: boolean;
+    /** 'news' from schema 19, while a news channel is set: the AI lines go into the nightly card. */
+    channel: "news" | "live" | "celebrate" | null;
+    last_day: string | null;
+    /** Schema 19: how many teams have an AI summary stored for today (absent on an older database). */
+    today_summaries?: number;
+    hidden: { slot: number; name: string }[];
+  };
 }
 
-/** /admin island: the consent switch and counts, then the AI island news switch, channel and hidden teams. */
+/**
+ * /admin island: the consent switch and counts, then (schema 19) the nightly
+ * island news card and today's stored AI summaries, then the AI island news
+ * switch, channel and hidden teams.
+ */
 export function islandStatusView(s: IslandStatus, saved = false): View {
   const hidden = s.digest.hidden.map((t) => `แปลง ${t.slot} ${safe(t.name, 40)}`).join(" · ");
+  const nightly =
+    typeof s.digest.today_summaries === "number"
+      ? [T.adminNewsLine(s.digest.channel === "news"), T.adminDigestToday(s.digest.today_summaries)]
+      : [];
   return {
     tone: "staff",
     title: saved ? "✅ บันทึกแล้ว" : T.adminIslandTitle,
@@ -370,9 +463,12 @@ export function islandStatusView(s: IslandStatus, saved = false): View {
       { kind: "divider" },
       {
         kind: "text",
-        text: [T.adminDigestLine(s.digest.enabled, s.digest.channel), T.adminDigestLast(s.digest.last_day), T.adminDigestHidden(hidden)].join(
-          "\n"
-        ),
+        text: [
+          ...nightly,
+          T.adminDigestLine(s.digest.enabled, s.digest.channel),
+          T.adminDigestLast(s.digest.last_day),
+          T.adminDigestHidden(hidden),
+        ].join("\n"),
       },
       { kind: "divider", line: false },
       { kind: "subtext", text: T.adminIslandFine },
@@ -426,18 +522,26 @@ export const admin: HandlerSet = {
       requireStaff(ctx, ADMIN);
       const kind = i.options.getString("kind", true);
       const chosen = i.options.getChannel("channel");
+      // The deep fire's lobby: a voice channel in a category the bot can build rooms in (checked first, on its own).
+      if (kind === "deepfire") await checkDeepfire(i, ctx, chosen);
+      if (chosen && chosen.type === ChannelType.GuildAnnouncement && kind !== "news") {
+        // Only news may be an announcement channel: students cannot post there, which the other kinds need.
+        throw new GateError(T.adminAnnouncementNewsOnly);
+      }
       if (chosen && chosen.type === ChannelType.GuildForum && kind !== "suggest") {
         // Only suggest may be a forum: the bot never posts there, the web only links to it.
         throw new GateError(T.adminForumSuggestOnly);
       }
-      if (chosen && chosen.type === ChannelType.GuildVoice) {
-        // Only coworking may be voice: its people sit at the island's campfire.
+      if (chosen && chosen.type === ChannelType.GuildVoice && kind !== "deepfire") {
+        // Only coworking (and the deep fire's lobby, checked above) may be voice: its people sit at the island's campfire.
         if (kind !== "coworking") throw new GateError(T.adminVoiceCoworkingOnly);
         // A private voice room is nobody's island news: refuse it before anyone sits at the campfire.
         const full = i.guild?.channels.cache.get(chosen.id) ?? chosen;
         if (!openToStudents(full as never, ctx.session.settings.student_role_ids, i.guildId ?? "")) {
           throw new GateError(T.adminCoworkingPrivate);
         }
+        // The deep fire's lobby moves everyone who joins into a room of their own: never the campfire's channel too.
+        if ((await settingNow(ctx, "deepfire_channel_id")) === chosen.id) throw new GateError(DEEPFIRE_ADMIN.notCampfire);
       }
       if (chosen && kind === "suggest") {
         if (chosen.type !== ChannelType.GuildForum && chosen.type !== ChannelType.GuildText) throw new GateError(T.adminSuggestType);
@@ -453,7 +557,23 @@ export const admin: HandlerSet = {
         if (chosen.type !== ChannelType.GuildText) throw new GateError(T.adminLiveText);
         if (!botCanKeepLivePost(i, chosen.id)) throw new GateError(T.adminLiveBotPerms);
       }
+      if (chosen && kind === "news") {
+        // The nightly island news card: a text or announcement channel every student can read, where the bot can
+        // post the card with its picture and find it again. The bot never publishes it to other servers.
+        if (chosen.type !== ChannelType.GuildText && chosen.type !== ChannelType.GuildAnnouncement) throw new GateError(T.adminNewsType);
+        // Read Message History too: without it a student sees only what is posted while they have the channel
+        // open, so a card posted at 20:00 is gone for anyone who opens the channel later.
+        const full = i.guild?.channels.cache.get(chosen.id) ?? chosen;
+        const seeAndRead = [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.ReadMessageHistory];
+        if (!openToStudents(full as never, ctx.session.settings.student_role_ids, i.guildId ?? "", seeAndRead)) {
+          throw new GateError(T.adminNewsPrivate);
+        }
+        if (!botCanKeepLivePost(i, chosen.id)) throw new GateError(T.adminNewsBotPerms);
+      }
       const status = await ctx.api.call<Status>("shift_quest_admin_set", ctx.userId, `${kind}_channel`, chosen?.id ?? "");
+      // The deep fire reads its lobby on a one-minute heartbeat: read it now, so the next join gets a room. Not
+      // awaited: the reply never waits for the database.
+      if (kind === "deepfire") void refreshDeepFire();
       await show(i, statusView(status, true));
     },
 
@@ -465,6 +585,13 @@ export const admin: HandlerSet = {
         i.options.getString("action", true) === "remove" ? "student_role_remove" : "student_role_add",
         i.options.getRole("role", true).id
       );
+      await show(i, statusView(status, true));
+    },
+
+    /** 20261130120000: the Discord role review posts ping (shift_quest_admin_set 'reviewer_role'); no role clears it. */
+    async "admin reviewer-role"(i, ctx) {
+      requireStaff(ctx, ADMIN);
+      const status = await ctx.api.call<Status>("shift_quest_admin_set", ctx.userId, "reviewer_role", i.options.getRole("role")?.id ?? "");
       await show(i, statusView(status, true));
     },
 

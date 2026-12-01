@@ -8,6 +8,7 @@ import { formatThaiDate } from "@/lib/content/shift-cohort";
 import {
   ISLAND_SEASON,
   ISLAND_STAGES,
+  islandSeasonExtended,
   islandSeasonPhase,
 } from "@/lib/content/shift-island";
 
@@ -55,7 +56,7 @@ export const LETTER_CHAPTERS: readonly {
   {
     id: "festival",
     title: `เทศกาลเปิดเกาะ ${ISLAND_SEASON.name}`,
-    body: "สองสัปดาห์แรกของเกาะ ทุกคนลงแปลงพร้อมกัน ช่วยกัน และดูต้นไม้ของกันและกันโต",
+    body: "ช่วงเปิดเกาะ ทุกคนลงแปลงพร้อมกัน ช่วยกัน และดูต้นไม้ของกันและกันโต",
   },
   {
     id: "rules",
@@ -70,8 +71,8 @@ export const SEAL = {
   notAlumni:
     "การตอบรับเปิดให้คนที่จบ SHIFT แล้ว ถ้ายังไม่เคยเข้า SHIFT เริ่มได้ที่นี่",
   applyCta: "สมัคร SHIFT",
-  alumniHint: "เคยผ่าน SHIFT แล้ว? ยืนยันตัวที่บอร์ดศิษย์เก่าก่อน แล้วกลับมาตอบรับ",
-  alumniCta: "ไปบอร์ดศิษย์เก่า",
+  alumniHint: "เคยผ่าน SHIFT แล้ว? ใส่ชื่อเล่นกับรุ่นก่อน แล้วกลับมาตอบรับ",
+  alumniCta: "ยืนยันศิษย์เก่า",
   pending: "กำลังประทับ...",
   error: "ประทับไม่ติด ลองกดอีกครั้ง",
   closed: "ซีซันนี้ปิดรับแล้ว ต้นไม้ทุกต้นยังอยู่บนเกาะ",
@@ -131,5 +132,7 @@ export function festivalLine(now: Date = new Date()): string {
   if (phase === "before") {
     return `เทศกาลเปิดเกาะเริ่มในอีก ${days} วัน ${kickoff} ถึง ${lastDay}`;
   }
+  // The extra week after the first last day: more time, never "over" (Thai reviewed 2026-11-30).
+  if (islandSeasonExtended(now)) return `เกาะเปิดต่ออีกหนึ่งสัปดาห์ ทำเควสต์ต่อได้ถึง ${lastDay}`;
   return `เทศกาลเปิดอยู่ตอนนี้ ถึง ${lastDay}`;
 }

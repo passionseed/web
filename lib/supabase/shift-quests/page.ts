@@ -4,13 +4,24 @@ import { QuestDbError, QuestError, type QuestApi } from "@/bot/src/quests/api";
 import { readMyRoots, readRoots, withRoots, type RootsBySlot } from "@/bot/src/quests/island/roots";
 import { readMyTree, readStyles, withStyles, type StylesBySlot } from "@/bot/src/quests/island/tree";
 import type { CanvasLinkState } from "@/lib/shift-island/quest-canvas";
+import { roundsInSession } from "@/lib/shift/voiceWindow";
 
+import { readAwayState } from "./away";
+import { readBuilds, withBuilds } from "./builds";
 import { campfireOf } from "./campfire";
+import { linkedCanvasAvailable } from "./canvas";
 import { characterOf } from "./character";
 import { consentOf } from "./consent";
+import { adminOpensOf, dailyOf, recordIslandOpen } from "./daily";
+import { togetherOf } from "./together";
+import { encounterOf } from "./encounter";
+import { updateRoundOf } from "./updateRound";
 import { questApi } from "./db";
+import { deepfireOf } from "./deepfire";
 import { suggestUrlOf } from "./links";
 import { newsOf } from "./news";
+import { socialOf } from "./social";
+import { visitorsOf } from "./visitors";
 import type {
   CampfireNames,
   IslandMapData,
@@ -26,6 +37,8 @@ import type {
 import { schemaOf } from "@/bot/src/quests/schema";
 import { PEER_SCHEMA } from "@/lib/shift-island/peer";
 import { PHOTO_SCHEMA } from "@/lib/shift-island/photos";
+import type { AdminIslandOverview } from "./adminTypes";
+import type { OpenSource } from "@/lib/shift-island/daily";
 
 /** One row of shift_quest_project_list. */
 interface ProjectListRow {
@@ -120,15 +133,16 @@ interface CanvasLinkRow {
 const UNLINKED: CanvasLinkState = { linked: false };
 
 /**
- * Whether the quest project is linked to a SHIFT canvas. Only the time leaves
+ * Whether the quest project is linked to an available SHIFT canvas. Only the time leaves
  * the server (never the board or frame id: the island opens the canvas through
  * CANVAS_ROUTE, which resolves the link on the server). Any failure reads as
  * unlinked and logs a code: the island never breaks because of the link.
  */
-async function canvasLinkOf(api: QuestApi, actor: string): Promise<CanvasLinkState> {
+async function canvasLinkOf(api: QuestApi, actor: string, userId: string): Promise<CanvasLinkState> {
   try {
     const row = await api.call<CanvasLinkRow | null>("shift_quest_canvas_get", actor);
     if (!row || typeof row !== "object" || typeof row.linked_at !== "string") return UNLINKED;
+    if (!(await linkedCanvasAvailable(userId, row))) return UNLINKED;
     return { linked: true, linkedAt: row.linked_at };
   } catch (error) {
     const code =
@@ -153,12 +167,22 @@ async function canvasLinkOf(api: QuestApi, actor: string): Promise<CanvasLinkSta
  * campfire and the suggestions link, which fall back to null (no campfire
  * drawn, no link in the menu), the character sheet, consent and island
  * news, which fall back to null too (no stats or coin pill, nothing gated,
- * no news), and public roots (schema 10), which fall back to none. Own roots (schema 11)
- * override only the member plot, falling back to its outsider value.
+ * no news), public roots (schema 10), which fall back to none, and today's
+ * visitors (schema 18), which fall back to null (no figures in the plaza), and
+ * the deep fire (schema 22), which falls back to null (no deep fire drawn), and
+ * the away state (schema 23), which falls back to null (no DM strip, no
+ * settings line, no return card). Own roots (schema 11) override only the
+ * member plot, falling back to its outsider value.
+ *
+ * Loading the page also records today's open (20261130100000, with `src`
+ * from the page's `?src=`), after the response and never failing the page,
+ * and reads the daily line state and the lanterns' turnout, which fall back
+ * to null (the card still offers the line, the lanterns follow the goal).
  */
-export async function getIslandPage(viewer: ReadyViewer): Promise<IslandPageData> {
+export async function getIslandPage(viewer: ReadyViewer, options: { src?: OpenSource | null } = {}): Promise<IslandPageData> {
   const api = questApi();
-  const [islandRaw, mapRaw, suggestUrl, character, consent, news, roots, styles] = await Promise.all([
+  recordIslandOpen(api, viewer.actor, options.src ?? null);
+  const [islandRaw, mapRaw, suggestUrl, character, consent, news, roots, styles, visitors, deepfire, away, daily, builds, social, round, together, encounter] = await Promise.all([
     api.call<IslandView>("shift_quest_island", viewer.actor),
     api.call<IslandMapData>("shift_quest_island_map", viewer.actor),
     suggestUrlOf(api, viewer.actor),
@@ -170,8 +194,47 @@ export async function getIslandPage(viewer: ReadyViewer): Promise<IslandPageData
     readRoots(api, ROOTS_LOG),
     // Schema 13: the shown trees' colours. Never throws: default trees on failure, logged once.
     readStyles(api, ROOTS_LOG),
+    // Schema 17: today's visitors for the plaza, two integers. Null before it or on any failure: no figures.
+    soft(visitorsOf(api, viewer.actor)),
+    // Schema 22: the deep fire's lobby link and whether its keeper is there. Null before it, unset or on any failure.
+    soft(deepfireOf(api, viewer.actor)),
+    // Schema 23: the come-back DM choice and the return card. Null before it or on any failure: none of it shows.
+    soft(readAwayState(api, viewer.actor)),
+    // 20261130100000: today's line and the lanterns' turnout. Null before it or on any failure.
+    soft(dailyOf(api, viewer.actor)),
+    // 20261130110000: pieces built on plots. Null before it or on any failure: no build button, no pieces.
+    soft(readBuilds(api, viewer.actor)),
+    // 20261130120000_shift_quest_social: falls back to null (nothing extra shows).
+    soft(socialOf(api, viewer.actor)),
+    // 20261130140000_shift_quest_update_round: tonight's round and the viewer's seat. Null before it or on any failure.
+    soft(updateRoundOf(api, viewer.actor)),
+    // 20261130150000_shift_quest_voice_together: the team's time together in voice. Null before it or on any failure.
+    soft(togetherOf(api, viewer.actor)),
+    // 20261130160000_shift_quest_encounter: own waiting encounters and the team's chests. Null before it or on any failure.
+    soft(encounterOf(api, viewer.actor)),
   ]);
   const island = normalizeIsland(islandRaw);
+  // The database checks the application role again. Fail closed if unavailable.
+  const [overview, opens] = viewer.me.admin === true
+    ? await Promise.all([
+        soft(api.call<AdminIslandOverview>("shift_quest_admin_island", viewer.actor)),
+        // 20261130100000: who opened the island and wrote a line, the last 7 days (counts only).
+        soft(adminOpensOf(api, viewer.actor)),
+      ])
+    : [null, null];
+  const adminOverview = overview ? { ...overview, opens } : null;
+  let visibleMap = mapRaw;
+  if (adminOverview && mapRaw?.plots) {
+    const bySlot = new Map(adminOverview.projects.map((p) => [p.slot, p]));
+    visibleMap = { ...mapRaw, plots: mapRaw.plots.map((plot) => {
+      const project = bySlot.get(plot.slot);
+      return project ? {
+        ...plot, name: project.name, stage: project.milestones.length, plain: false,
+        visitor: project.milestones.includes(3), key: project.milestones.includes(5),
+        helper: project.milestones.includes(6), lantern: project.milestones.includes(7),
+      } : plot;
+    }) };
+  }
   // Schema 14: photo evidence and the problem line's เปลี่ยน; schema 15: the peer check. A failed read means no.
   const schema = await schemaOf(api).catch(() => 0);
   const photos = schema >= PHOTO_SCHEMA;
@@ -186,7 +249,7 @@ export async function getIslandPage(viewer: ReadyViewer): Promise<IslandPageData
   if (island.project) {
     const [boardRaw, link, campfireRead, projectsRaw] = await Promise.all([
       api.call<QuestBoard>("shift_quest_board", viewer.actor),
-      canvasLinkOf(api, viewer.actor),
+      canvasLinkOf(api, viewer.actor, viewer.userId),
       campfireOf(api, viewer.actor, false),
       api.call<ProjectListRow[]>("shift_quest_project_list", viewer.actor),
     ]);
@@ -203,12 +266,16 @@ export async function getIslandPage(viewer: ReadyViewer): Promise<IslandPageData
     fire = campfireRead;
   }
 
+  const map = normalizeMap(visibleMap, roots, island.project && visibleMap?.plots?.some((p) => p.mine && !p.plain)
+    ? await readMyRoots(api, viewer.actor, ROOTS_LOG) : null, styles, tree);
+
   return {
     me: viewer.me,
+    memberId: viewer.session.member_id ?? null,
+    adminOverview,
     unread: Number(viewer.session.unread) || 0,
     island,
-    map: normalizeMap(mapRaw, roots, island.project && mapRaw?.plots?.some((p) => p.mine && !p.plain)
-      ? await readMyRoots(api, viewer.actor, ROOTS_LOG) : null, styles, tree),
+    map: { ...map, plots: withBuilds(map.plots, builds?.island) },
     tree,
     board,
     invites,
@@ -221,6 +288,17 @@ export async function getIslandPage(viewer: ReadyViewer): Promise<IslandPageData
     news,
     photos,
     peer,
+    visitors,
+    deepfire,
+    // The deep fire's sheet says shift-voice records voice time only in a SHIFT cohort week.
+    cohortWeek: roundsInSession().size > 0,
+    away,
+    daily,
+    builds,
+    social,
+    round,
+    together,
+    encounter,
   };
 }
 

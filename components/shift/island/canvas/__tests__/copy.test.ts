@@ -57,7 +57,9 @@ describe("canvas copy", () => {
     expect(copy.SUBMIT.sentWhere).toContain("Discord");
     expect(copy.SUBMIT.backToIsland).toBe("กลับไปที่เกาะ");
     expect(copy.SUBMIT.seeTree).toBe("ดูต้นไม้ของทีม");
-    expect(copy.SUBMIT.sentWhere).toContain("กล่องข้อความของบอท");
+    // A reply time, and the result on the island itself, not only in the bot's DM.
+    expect(copy.SUBMIT.sentWhere).toContain("24 ชั่วโมง");
+    expect(copy.SUBMIT.sentWhere).toContain("บนเกาะ");
   });
 
   it("prints Bangkok short dates and tolerates nothing", () => {

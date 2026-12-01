@@ -35,6 +35,7 @@ import { newProjectModal } from "./project";
 import { helpModal } from "./journal";
 import { reflectionModal, reflectionSavedView } from "./reflection";
 import { offerQuestGift, treeButtons } from "./tree";
+import { hostView } from "../island/host";
 import { picked, type HandlerSet } from "./types";
 
 /** The island picture's attachment name: an image block shows it with { kind: "image", name: ISLAND_PNG }. */
@@ -349,9 +350,10 @@ export const island: HandlerSet = {
       // and move the student's current project to it (the live post's 📖 reaches both).
       const back = button(cid("is_view"), I.btnBack);
       const guide = guideLinkButton();
+      // P'Seed explains the island: its portrait beside the rules.
       await show(
         i,
-        {
+        hostView({
           tone: "island",
           title: I.btnHow,
           blocks: [
@@ -364,8 +366,9 @@ export const island: HandlerSet = {
             ...(ctx.session.current_project_id ? [back] : [button(cid("is_claim"), I.btnClaim, ButtonStyle.Success), back]),
             ...(guide ? [guide] : []),
           ]),
-        },
-        { replace: true }
+        }),
+        // The island card's picture goes: the portrait is the only file on this screen.
+        { replace: true, clearFiles: true }
       );
     },
 

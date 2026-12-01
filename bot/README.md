@@ -148,6 +148,10 @@ env, Discord setup, smoke test, rollback) is
 | `DISCORD_SHIFT_GUILD_ID` | shift-quests | The SHIFT server (same variable as shift-voice) |
 | `SHIFT_QUEST_DATABASE_URL` | shift-quests | The `shift_quest_bot` login through the session pooler: `postgresql://shift_quest_bot.<project ref>:<password>@<pooler host>:5432/postgres`, no `?sslmode=` (migration `20261111090600`; password with `pnpm shift:role-passwords`, see Deploying) |
 | `SHIFT_ISLAND_URL` | shift-quests | Optional. Full URL of the island page, used as is, e.g. `https://www.passionseed.org/shift/island`. Falls back to `NEXT_PUBLIC_SITE_URL` + `/shift/island`. With neither set, the "🌐 เปิดเกาะบนเว็บ" button is left off. https only; http just for `localhost` and `127.0.0.1`, and only with `SHIFT_ISLAND_URL_ALLOW_HTTP=1` (Discord may refuse an http link button and fail the whole card, so to try the link locally prefer an https tunnel URL); a value that is set but refused also leaves the button off |
+| `SHIFT_ROUND_CHIME` | shift-quests | Optional. `off` mutes the campfire chime. Otherwise, as each focus and rest round starts with someone at the fire, the bot joins the coworking voice channel for a few seconds, plays `bot/assets/sounds/{focus,rest}.ogg` and leaves. Needs Connect and Speak there |
+| `SHIFT_REST_MUSIC` | shift-quests | Optional. `off` mutes only the rest music (it fades in a minute before each rest and plays through it); the chimes stay |
+| `SHIFT_ENCOUNTERS` | shift-quests | Optional. `off` switches P'Seed's encounter off (no grant, no post); the island still shows chests already earned. Otherwise, every 2 minutes the bot asks `shift_quest_encounter_grant()` and posts each new encounter in the text chat of the student's voice channel (then the campfire room's chat, then the news channel), mentioning only those students. Needs View Channel, Send Messages and Attach Files in the voice channels' chat |
+| `SHIFT_BOT_IDENTITY` | shift-quests | Optional. `off` leaves the bot's server profile alone. Otherwise, once per start, when its nickname in the SHIFT server is not "P'Seed" or it has no server avatar there, the bot sets both (`PATCH /guilds/{guild}/members/@me`; `bot/src/quests/identity.ts`, avatar drawn from P'Seed's grids). Only that server; the global profile, other servers and DMs are never changed. Needs Change Nickname |
 | `SHIFT_ISLAND_URL_ALLOW_HTTP` | shift-quests | Optional. `1` lets the island link use `http://localhost` or `http://127.0.0.1` for local tries. Never set it in production |
 | `NEXT_PUBLIC_SITE_URL` | shift-quests | Optional. The site's address, e.g. `https://www.passionseed.org`; only read when `SHIFT_ISLAND_URL` is unset |
 | `NEXT_PUBLIC_SUPABASE_URL` | projectseed | |
@@ -170,7 +174,9 @@ developer portal.
 
 Permissions: `View Channel` on the voice channels it should observe. It never
 connects to voice. projectseed also needs `Send Messages` and
-`Use Slash Commands` on the reminder channel.
+`Use Slash Commands` on the reminder channel. shift-quests' deep fire also
+needs `Manage Channels` and `Move Members` (and the permissions its rooms set)
+on the deep fire lobby's category: see "The deep fire" under SHIFT High quests.
 
 ## SHIFT voice participation
 
@@ -220,7 +226,7 @@ display.
 
 ## Safeguarding constraints — not optional
 
-`docs/project/PROJECTSEED-SAFEGUARDING.md` §3 permits bot DMs under three rules,
+`docs/project/PROJECTSEED-SAFEGUARDING.md` §4 permits bot DMs under three rules,
 and the code implements all three. Do not relax them without changing that
 policy first.
 
@@ -253,13 +259,19 @@ The short version for whoever runs the bot:
 - Add `shift-quests` to `BOT_MODULES` and set `SHIFT_QUEST_DATABASE_URL`. It
   needs no extra intent: slash commands, buttons and modals arrive on the
   `Guilds` gateway connection.
-- `pnpm bot:register` creates or updates its 15 commands in the SHIFT server
-  (one upsert per command; other commands are left alone).
+- `pnpm bot:register` creates or updates its 13 commands in the SHIFT server
+  (one upsert per command; other commands are left alone). `/coins` and
+  `/rewards` are built but not registered while the island hides the wallet
+  and the shop (`HIDDEN_COMMANDS` in `bot/src/quests/commands.ts`); registering
+  removes them from the server, and taking them out of that list brings them
+  back.
 - Its delivery loop posts queued messages every 10 seconds and touches the
   same health file as shift-voice, so the Docker `HEALTHCHECK` covers it.
-- It never reads message content and never DMs anyone who did not opt in in
-  `/settings`. DMs it does send are content-free nudges ("there is an update,
-  use /inbox"), which keeps the safeguarding rules below intact.
+- It never reads message content and never DMs anyone who did not opt in.
+  DMs it does send are content-free: the nudge ("there is an update, use
+  /inbox") and the reminder, both opted into in `/settings`, and from schema
+  23 the come-back DM (outbox kind `away`, below), opted into on the island
+  or in `/settings`. That keeps the safeguarding rules above intact.
 - Tests: `pnpm test:db:quests` needs Postgres 15 or newer, finds it on `PATH`
   or in the usual install folders (`PG_BIN=<folder>` picks one) and says how to
   install it when missing. On throwaway databases it applies every shift_quest
@@ -269,6 +281,7 @@ The short version for whoever runs the bot:
   rules and bot flows. CI runs it on Postgres 15, the production major, in the
   `shift-quests-db` job, with the bot typecheck and `pnpm bot:smoke`.
   `pnpm test bot/src` runs the unit tests.
+- P'Seed's encounter (`20261130160000_shift_quest_encounter`, `bot/src/quests/encounter.ts`): 30 minutes together in voice earns one encounter, at most 2 a Bangkok day; the เปิดกล่อง button (`handlers/encounter.ts`) opens the presser's own, rolled in the database, and answers privately with the reveal GIF. Preview the GIFs with `pnpm encounter:render` (to `/tmp/island-gacha`).
 - Preview: `pnpm island:render` draws the island with the bot's renderer, no
   Discord and no database, to `/tmp/shift-island-preview.png` and prints the
   path. `--fixture full|empty|overflow`, a saved `shift_quest_island_map`
@@ -327,8 +340,10 @@ The short version for whoever runs the bot:
   a button panel. The first row is personal: "🏝️ ของฉัน" (the /island card),
   "📜 กระดานเควสต์" (the quest card, below; its 📋 งานที่ส่งไว้ button opens
   your own open and sent work, as before), "✍️ เช็กอิน" (the island's 🔨 check-in; without a plot it
-  offers 🌱 จับจองที่ดิน instead), "🆘 ขอช่วย" (the help form) and "🎁 รางวัล"
-  (the /rewards card). The second row has "📖 วิธีเล่น" (how the island works;
+  offers 🌱 จับจองที่ดิน instead) and "🆘 ขอช่วย" (the help form). "🎁 รางวัล"
+  (the /rewards card) is off the panel while the island hides the shop and
+  prizes (`PANEL_SHOWN` in `live.ts`); an older post's button still answers
+  until the post's next edit. The second row has "📖 วิธีเล่น" (how the island works;
   its 🌱 จับจองที่ดิน shows only to students without a project), then
   links: "🌐 เปิดเกาะบนเว็บ", "🔥 เข้ากองไฟ" (the coworking voice channel) and
   "💡 เสนอไอเดีย" (the suggestions channel, only once
@@ -340,16 +355,19 @@ The short version for whoever runs the bot:
   polite "not yet", and someone in the pilot who has not started gets the
   /start story. The post is edited about 5 seconds after every gateway
   ready (so a new release puts its buttons on the existing post right away),
-  then within a minute of anything shown changing, and at least every 10
-  minutes; at most one edit a minute. It is not gated on sharing: setting the channel turns it
+  then only within a minute of something real changing on the island
+  (approvals, new plots, opt-ins, roots and looks, the goal, the campfire
+  count, the day count); never on a timer, and not for a new light of the
+  hour. At most one edit a minute. It is not gated on sharing: setting the channel turns it
   on, clearing it stops the edits and leaves the last message as it is.
   - Finding its message after a restart: the message id is stored in the
     database (`shift_quest_live_state`) with its channel, written with a
     compare-and-set (`shift_quest_live_mark`), so two overlapping processes
     during a deploy never leave two posts (the loser deletes its own). When
-    the stored message is gone (staff deleted it; noticed at the next edit,
-    within 10 minutes) or no id was stored, the bot first adopts its own
-    pinned message carrying the "🏝️ โพสต์นี้อัปเดตเองทุก 10 นาที" line, and only
+    the stored message is gone (staff deleted it; the bot reads, never
+    edits, the post every 10 minutes to notice) or no id was stored, the bot
+    first adopts its own pinned message carrying the "🏝️ โพสต์นี้อัปเดตเองเมื่อเกาะเปลี่ยน"
+    line (or an earlier release's "🏝️ โพสต์นี้อัปเดตเองทุก 10 นาที"), and only
     then posts and pins a new one. Moving the live channel posts once in the
     new channel and leaves the old message alone. A send or edit refused
     because of the picture (the bot lost Attach Files, Discord 50013, or the
@@ -391,8 +409,67 @@ The short version for whoever runs the bot:
     the live channel or the celebrate channel when live is unset, no pings,
     only teams that opted in and have consent, while `digest-on`. The
     summaries come from the website's cron (`/api/cron/shift-island-digest`,
-    20:00 Bangkok), which needs `CRON_SECRET`, `SHIFT_QUEST_DATABASE_URL` and
+    18:00 Bangkok), which needs `CRON_SECRET`, `SHIFT_QUEST_DATABASE_URL` and
     `ANTHROPIC_API_KEY` on Vercel. Below schema 9 the bot runs without it.
+    Once a news channel is set (schema 19) it posts nothing of its own.
+  - The nightly island news (`bot/src/quests/news.ts`, schema 19): one card
+    every evening at 20:00 Bangkok in the news channel (`/admin channel
+    kind:news`, a text or announcement channel): the night island picture,
+    island-wide totals (check-ins and campfire rounds with no number for 1 or
+    2, approvals and stages grown, never minutes), the Demo Day countdown, a
+    lore line, and the AI lines of eligible teams when there are any. It
+    needs no website, cron or key. Claimed, sent and marked once a day; the
+    AI lines are kept true for 7 days by edits that re-attach the same
+    picture. Never a ping, a DM or a crosspost. Below schema 19 the bot runs
+    without it. From schema 20, when no card is recorded by 22:30 Bangkok,
+    the database queues one note a night for the staff channel (outbox kind
+    `news_missed`, the day only), by about 22:40: what to check is the bot's
+    View Channel and Send Messages in the news channel, else the bot's
+    `nightly island news` log lines (the bot offline at 20:00). A failed
+    send is retried until midnight, so a fix before then may still post the
+    card. Below 20 the check re-reads the
+    schema every 5 minutes, so deploy the bot first, then apply
+    `20261118140000_shift_quest_island_news_missed.sql`; no restart needed.
+  - The campfire call (`bot/src/quests/call.ts`, copy in `callCopy.ts`,
+    schema 21, `20261118150000_shift_quest_campfire_call`): every day at
+    18:50 Bangkok, one call in the news channel: the fire lights at 19:00.
+    It pings the student roles once, on the send only (never users,
+    `@everyone` or `@here`; edits never ping), while `/admin feature
+    campfire_call_ping` is on; `/admin feature campfire_call` switches the
+    whole call off (both on by default). It is edited through the evening
+    (lit, the guest, embers) at most once a minute, and yesterday's call is
+    deleted when today's is recorded. Claimed, sent and marked once a day; a
+    stale claim it cannot check (no Read Message History) sends nothing, so
+    nobody is pinged twice. It posts only when students can see and join the
+    campfire voice channel and the bot can post in its chat. While a SHIFT
+    cohort round is in session (`roundsInSession` in
+    `lib/shift/voiceWindow.ts`) it sends no call and makes no drop, and the
+    latest call becomes the paused note. During a season an evening guest
+    comes for the 19:25 to 19:30 rest: every 30-second check in it that can
+    read the room passes the ids there (`campfire.present()`, the voice
+    cache; empty when nobody sits there) to `shift_quest_campfire_seen`, and
+    the database keeps which teams were there (no member, no time). The
+    first check from 19:30 calls `shift_quest_campfire_drop`, which settles
+    the night once: one roll per team, rows deleted the next day (when the
+    database is not at 19:30 yet, that check passes the room as the rest's
+    last). A night the bot missed more than a minute of answers a team it
+    never saw `unseen`, never `away`. When the
+    founder or a mentor (an admin or reviewer member) is in the room at any
+    check of the rest, they are that night's guest: the call and the round
+    messages name them (`คืนนี้ <name> มาเป็นแขกที่กองไฟ`, two at most) and
+    the drop gives the 2 staff-night looks; logs say only how many names.
+    The round
+    messages show the guest and how many teams got a look (never which); 🎁
+    (`rd_guest`) answers privately about the presser's own team. The send
+    carries a nonce Discord enforces (`callNonce`), so a POST discord.js
+    retries never posts or pings twice. `/admin feature campfire_call off`
+    edits the latest call into a paused note within 30 seconds. Below
+    schema 21 the loop only
+    re-reads the version each check, so deploy the bot first, then apply the
+    migration; no restart needed. The bot needs, in the news channel, View
+    Channel, Send Messages, Read Message History and (unless the student role
+    is mentionable) Mention @everyone, @here and All Roles; in the campfire
+    voice channel's chat, View Channel and Send Messages.
 - Campfire rounds (`bot/src/quests/rounds.ts`, buttons in
   `handlers/rounds.ts`, rules in `lib/shift-island/rounds-rules.ts`): while
   anyone sits in the coworking voice channel (the campfire), the bot keeps one
@@ -421,6 +498,118 @@ The short version for whoever runs the bot:
     the first one that person can take, on their project's route first.
     Nothing is stored, nothing pays for being there: a side quest pays only
     through its normal mentor review.
+- The deep fire, กองไฟโฟกัส (`bot/src/quests/deepfire.ts`, decisions in
+  `deepfire-state.ts`, copy in `deepfireCopy.ts`, schema 22,
+  `20261120120000_shift_quest_deep_fire`; design in
+  `docs/designs/shift-island-deep-fire.md`): a voice room built for one
+  person to work alone. Join to create: whoever joins the lobby gets a new
+  voice channel, "🔥 กองไฟโฟกัส" (never their name), in the lobby's category,
+  and is moved in. The room is deleted the moment it is empty; joining the
+  lobby while your room stands moves you back into it. At most 40 rooms at
+  once; at the cap people stay in the lobby.
+  - **Locked, but visible.** A room copies the lobby's role overwrites
+    (@everyone's too) with only View Channel kept, so whoever sees the lobby
+    sees the room and who sits in it. Connect and the room's chat (messages,
+    threads, voice messages, polls, reactions) are denied on every role and
+    for the owner too; only the owner and the bot may connect; user limit 1.
+    The lobby's member overwrites are not copied.
+  - **The bot is the lock.** Administrators, the server owner and anyone
+    with Move Members get past overwrites, so anyone other than the owner
+    and the bot who is in a room (other bots too) is disconnected at once,
+    straight from the voice update (never waiting behind a build or the
+    heartbeat) and on every reconcile, never moved anywhere else. When
+    Discord will not disconnect someone, the room is deleted, which
+    disconnects everyone in it; an owner is never moved back into a room
+    someone else is in. The owner leaving while someone else is inside
+    disconnects them and deletes the room. Moves and disconnects check the
+    voice cache first, so nobody is pulled out of wherever they went.
+  - **Nothing stored per person.** The bot recognises its rooms by a marker,
+    in any category: a voice channel, never a lobby, with user limit 1, a
+    member overwrite for the bot's own user allowing exactly View Channel,
+    Connect, Manage Channels and Move Members, and `@everyone` denied
+    Connect; the owner is the room's one other member overwrite allowing
+    Connect. A room stays guarded after the lobby moves, changes or is
+    cleared, across restarts. It reconciles on ready, resume, a lobby
+    change and every 5 minutes from the gateway caches (no new intent, no
+    member fetch), at most 5 new rooms per pass. Stopping leaves every room
+    as it is (it waits a few seconds at most); the next start picks them
+    up. Logs carry counts and short codes only.
+  - **Heartbeat.** Every 60 seconds `shift_quest_deepfire_beat(guild,
+    ready)` records whether rooms can be built and answers the lobby. The
+    web's จุดไฟ button is live only while the last beat named the current
+    lobby, said ready, and is under 3 minutes old. Never ready while the
+    gateway is disconnected. A Discord 50013 (missing permissions) stops
+    building, and the next beat says not ready, then checks again. The
+    heartbeat runs beside the work on the rooms and gives up on the
+    database after 20 seconds. Below schema 22 the module
+    only re-reads the version each beat (while connected), so deploy the bot
+    first, then apply the migration; no restart needed.
+  - **Setup.** Make a voice channel inside a category (for example
+    "🔥 จุดกองไฟโฟกัส"), visible and joinable by students, with no user limit.
+    Give the bot, on that category: View Channel, Connect, Manage Channels,
+    Move Members, plus every permission a room sets (Speak, Video, Use Voice
+    Activity, Send Messages, Send Messages in Threads, Create Public Threads,
+    Create Private Threads, Send Voice Messages, Create Polls, Add
+    Reactions; Discord lets a bot set only permissions it holds there), and
+    View Channel, Connect, Manage Channels and Move Members on the lobby
+    itself. Then `/admin channel kind:deepfire channel:<the lobby>`. It
+    refuses a channel that is not a plain voice channel, has no category,
+    where the bot lacks any of these (unknown counts as missing), that
+    students cannot see and join, or that is the campfire's coworking
+    channel. Clear
+    it with `/admin channel kind:deepfire` and no channel. Leave room for the
+    rooms: Discord allows 50 channels per category. No rounds, chimes, music
+    or bot messages in a room, and the evening guest never counts the rooms.
+    In SHIFT cohort weeks shift-voice records voice time in every channel,
+    these rooms included.
+- P'Seed, the island's host (`bot/src/quests/island/host.ts`, grids from
+  `lib/shift-island/seed-art.ts`, the same character as Career Radar's guide):
+  its portrait sits beside the first line of the cards it speaks in (the
+  update round, every DM, 📖 how the island works, the work rooms post), and
+  in the SHIFT server the bot's nickname and avatar are P'Seed
+  (`SHIFT_BOT_IDENTITY`). Cards use the cozy island's accent colours
+  (`TONE_COLORS` in `view.ts`): leaf green, lamp gold, walnut.
+- Work rooms (`bot/src/quests/handlers/workrooms.ts`, copy in
+  `workroomsCopy.ts`): time together in any voice room counts on the island
+  (`together.ts`), and `/admin workrooms` makes it easy to find a room.
+  `action:preview` (the default) shows what exists, what would be created and
+  P'Seed's pinned post, and changes nothing. `action:create` adds the
+  "ทำงานด้วยกัน" category and its voice rooms, each only when missing by name
+  (run it again and nothing is added; existing channels are never changed),
+  allowing the student roles (and an optional `staff_role:`) to see, join and
+  speak, never denying @everyone and with no user limit, so a room is never
+  private or 1:1. Needs Manage Channels, View Channel, Connect and Speak
+  server-wide. `action:post channel:<text channel>` posts the how-it-works card
+  and pins it, or edits the bot's own pinned card there (found by its marker
+  line). A new subcommand: run `pnpm bot:register` once after deploying.
+- The come-back DM (`bot/src/quests/away.ts`, copy `AWAY_DM` in `copy.ts`,
+  schema 23, `20261121090000_shift_quest_away`; design in
+  `docs/designs/shift-island-away.md`): a student who said yes (on the
+  island's one-line strip, its ตั้งค่า, or the 🌱 button in `/settings`) gets
+  one short DM after a stretch away from the island. It is a pointer, never a
+  question (safeguarding §4): a title, one line, one "🌐 เปิดเกาะบนเว็บ" link
+  button (no interaction), why it came and where to turn it off, and "the bot
+  does not read or answer private messages". No question, no day count, no
+  project. Without an island address (`SHIFT_ISLAND_URL` or
+  `NEXT_PUBLIC_SITE_URL`) it fails permanently and nothing is sent. The
+  question about why lives on the island, in a card the website opens once
+  when anyone comes back; its answers are read by admins without names,
+  never by mentors. The database decides everything: each minute the
+  delivery loop calls `shift_quest_enqueue_away()` (students only, onboarded,
+  never resting or waiting on a review of their own quest or their team's
+  milestone, at most one per stretch and per 14 days, queued at the set hour,
+  17:00 Bangkok by default, during a season; time on hold and the break
+  between seasons never count as time away, and a mentor's decision or the
+  end of a rest starts a fresh stretch), and the claim drops a come-back DM
+  outside 09:00 to 19:59 Bangkok or for someone who came back (or whose hold
+  ended) meanwhile. `/admin feature away` turns the whole
+  feature on (off by default; it shows in `/admin status` from schema 23).
+  Below schema 23 the loop only re-reads the version each minute and starts
+  by itself once the migration is applied; `/settings` shows the line only
+  from 23, while the switch is on (or, while it is off, to a student who said
+  yes, offering only "off", so a yes can always be taken back), and never to
+  staff. A new command choice:
+  run `pnpm bot:register` once after deploying.
 - Quest card (`bot/src/quests/handlers/board.ts`, copy `QB` in
   `island/copy.ts`): "📜 กระดานเควสต์" on the island card and the live post's
   panel shows the website's quest board in Discord, read with the same

@@ -14,7 +14,9 @@ import {
 const BEFORE = new Date("2026-11-11T05:00:00Z");
 const KICKOFF = new Date("2026-11-14T02:00:00Z");
 const RUNNING = new Date("2026-11-20T05:00:00Z");
-const AFTER = new Date("2026-11-29T05:00:00Z");
+/** The extra week: past the first last day (28 Nov), before the new one (6 Dec). */
+const EXTRA = new Date("2026-11-30T05:00:00Z");
+const AFTER = new Date("2026-12-08T05:00:00Z");
 
 function strings(value: unknown): string[] {
   if (typeof value === "string") return [value];
@@ -39,7 +41,7 @@ describe("shift island invite copy", () => {
       ...strings(SEAL),
       ...strings(TICKET),
       ...strings(ISLAND_DOOR),
-      ...[BEFORE, KICKOFF, RUNNING, AFTER].map((d) => festivalLine(d)),
+      ...[BEFORE, KICKOFF, RUNNING, EXTRA, AFTER].map((d) => festivalLine(d)),
     ];
     for (const s of all) {
       expect(s).not.toContain("—");
@@ -48,8 +50,8 @@ describe("shift island invite copy", () => {
   });
 
   it("has the alumni-board way in and the pending Discord line", () => {
-    expect(SEAL.alumniHint).toBe("เคยผ่าน SHIFT แล้ว? ยืนยันตัวที่บอร์ดศิษย์เก่าก่อน แล้วกลับมาตอบรับ");
-    expect(SEAL.alumniCta).toBe("ไปบอร์ดศิษย์เก่า");
+    expect(SEAL.alumniHint).toBe("เคยผ่าน SHIFT แล้ว? ใส่ชื่อเล่นกับรุ่นก่อน แล้วกลับมาตอบรับ");
+    expect(SEAL.alumniCta).toBe("ยืนยันศิษย์เก่า");
     expect(TICKET.pendingDiscord).toBe(
       "ทีมจะยืนยันว่าเราผ่าน SHIFT แล้ว จากนั้นส่งลิงก์ห้องเกาะให้ในกลุ่มรุ่น",
     );
@@ -64,7 +66,13 @@ describe("shift island invite copy", () => {
   });
 
   it("festivalLine while running names the last day", () => {
-    expect(festivalLine(RUNNING)).toContain(formatThaiDate("2026-11-28", false));
+    expect(festivalLine(RUNNING)).toContain(formatThaiDate("2026-12-07", false));
+  });
+
+  it("festivalLine in the extra week reads as one more week, never over", () => {
+    expect(festivalLine(EXTRA)).toContain("ต่ออีกหนึ่งสัปดาห์");
+    expect(festivalLine(EXTRA)).toContain(formatThaiDate("2026-12-07", false));
+    expect(festivalLine(EXTRA)).not.toContain("จบ");
   });
 
   it("festivalLine after the season keeps the trees", () => {

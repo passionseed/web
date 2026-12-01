@@ -106,13 +106,13 @@
 }
 
 .coinPill:focus-visible .coinFace {
-  outline: 2px solid var(--isl-cream);
+  outline: 2px solid var(--cz-lamp);
   outline-offset: -4px;
 }
 
 @media (hover: hover) {
   .coinPill:hover .coinFace {
-    background: rgba(40, 32, 38, 0.86);
+    background: var(--cz-wood-dk);
   }
 }
 
@@ -176,7 +176,7 @@
   margin: 0;
   font-size: 14px;
   line-height: 1.5;
-  color: var(--isl-sand-hi);
+  color: var(--cz-heading);
 }
 
 /* A pixel progress bar: one cell per step, like the HUD chip's meter. */
@@ -189,7 +189,7 @@
 .cell {
   width: 14px;
   height: 10px;
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(74, 47, 26, 0.18);
   box-shadow: inset 0 0 0 1px rgba(98, 111, 115, 0.9);
 }
 
@@ -219,8 +219,8 @@
   gap: 6px;
   padding: 10px 10px;
   min-width: 0;
-  background: rgba(255, 241, 214, 0.04);
-  box-shadow: inset 0 0 0 1px rgba(184, 199, 191, 0.25);
+  background: rgba(74, 47, 26, 0.06);
+  box-shadow: inset 0 0 0 1px var(--cz-paper-edge);
   clip-path: var(--notch);
 }
 
@@ -231,7 +231,7 @@
   margin: 0;
   font-size: 15px;
   line-height: 1.5;
-  color: var(--isl-sand-hi);
+  color: var(--cz-heading);
 }
 
 .statHeading svg {
@@ -265,16 +265,16 @@
   font: inherit;
   text-align: left;
   color: var(--text-hi);
-  background: rgba(244, 197, 106, 0.1);
+  background: rgba(244, 197, 106, 0.22);
   border: 0;
-  box-shadow: inset 0 0 0 1px rgba(244, 197, 106, 0.4);
+  box-shadow: inset 0 0 0 2px #c9a24a;
   clip-path: var(--notch);
   cursor: pointer;
   transition: background-color var(--snap) var(--ease-snap), transform var(--press) var(--ease-snap);
 }
 
 .coinRow:focus-visible {
-  outline: 2px solid var(--action-soft);
+  outline: 2px solid var(--focus);
   outline-offset: -4px;
 }
 
@@ -284,7 +284,7 @@
 
 @media (hover: hover) {
   .coinRow:hover {
-    background: rgba(244, 197, 106, 0.16);
+    background: rgba(244, 197, 106, 0.35);
   }
 }
 
@@ -307,11 +307,10 @@
   color: var(--action-soft);
 }
 
-.projectHeading {
-  margin: 0;
-  font-size: 15px;
-  line-height: 1.5;
-  color: var(--isl-sand-hi);
+/* ขอพัก under the tree's stage: quiet words, still a full-height tap target. */
+.restButton {
+  justify-self: start;
+  font-size: 14px;
 }
 
 /* ---------------------------------------------------------------- wallet */
@@ -330,7 +329,7 @@
   font-size: 30px;
   font-weight: 700;
   line-height: 1.2;
-  color: var(--isl-lamp);
+  color: #8a4f0c;
 }
 
 .balanceValue svg {
@@ -376,7 +375,7 @@
   flex: none;
   font-family: var(--font-space-mono), monospace;
   font-weight: 700;
-  color: var(--isl-lamp);
+  color: #8a4f0c;
   white-space: nowrap;
 }
 
@@ -394,11 +393,67 @@
 
 /* ---------------------------------------------------------------- shop */
 
+.merchPreviews {
+  display: grid;
+  gap: 28px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.merchPreview {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--cz-paper-edge);
+}
+
+.merchArtwork {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 3 / 2;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.merchArtwork img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.merchArtworkPortrait {
+  aspect-ratio: 3 / 4;
+}
+
+.merchCaption {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.merchStatus {
+  flex: none;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-dim);
+}
+
+.merchOffer {
+  display: grid;
+  justify-items: end;
+  flex: none;
+  gap: 2px;
+}
+
 .item {
   display: grid;
   gap: 8px;
   padding: 12px 14px;
-  box-shadow: inset 0 0 0 1px rgba(184, 199, 191, 0.3);
+  box-shadow: inset 0 0 0 1px var(--cz-paper-edge);
   clip-path: var(--notch);
 }
 
@@ -429,7 +484,7 @@
   margin: 0;
   font-size: 13px;
   line-height: 1.5;
-  color: var(--isl-sand-hi);
+  color: var(--cz-heading);
 }
 
 /* What an item needs: every line, a square lamp lit for the ones already met. */
@@ -447,7 +502,7 @@
   gap: 8px;
   font-size: 13px;
   line-height: 1.5;
-  color: var(--isl-sand-hi);
+  color: var(--cz-heading);
 }
 
 .need[data-met="true"] {
@@ -470,8 +525,8 @@
   display: grid;
   gap: 10px;
   padding: 12px;
-  background: rgba(244, 197, 106, 0.08);
-  box-shadow: inset 0 0 0 1px rgba(244, 197, 106, 0.35);
+  background: rgba(244, 197, 106, 0.18);
+  box-shadow: inset 0 0 0 2px #c9a24a;
   clip-path: var(--notch);
 }
 
@@ -500,11 +555,11 @@
 }
 
 .message[data-tone="error"] {
-  color: #f7b4ab;
+  color: var(--cz-red-ink);
 }
 
 .message[data-tone="ok"] {
-  color: var(--isl-leaf-hi);
+  color: var(--cz-leaf-ink);
 }
 
 @media (prefers-reduced-motion: reduce) {

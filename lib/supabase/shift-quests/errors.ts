@@ -27,6 +27,8 @@ const ERRORS: Record<string, string> = {
   // Students
   not_started: "กดเริ่มบนหน้าเกาะก่อน ใช้เวลาไม่ถึงนาที",
   not_authorized: "ส่วนนี้สำหรับทีมพี่เลี้ยงที่ได้รับสิทธิ์เท่านั้น",
+  // Staff on a students-only choice (20261121090000: shift_quest_away_set, the come-back DM). DRAFT.
+  not_allowed: "ส่วนนี้สำหรับนักเรียนเท่านั้น",
   bad_input: "ข้อมูลไม่ถูกต้อง ลองใหม่อีกครั้ง",
   // Raised only by the bot's voice presence writers (migration 093000).
   invalid: "ข้อมูลไม่ถูกต้อง ลองใหม่อีกครั้ง",
@@ -80,6 +82,14 @@ const ERRORS: Record<string, string> = {
   gift_gone: "ของขวัญชิ้นนี้ถูกเลือกไปแล้ว ดูลุคที่ทีมมีได้ในลุคของต้นไม้",
   item_not_offered: "ลุคนี้ไม่อยู่ในสามแบบที่เลือกได้ เลือกจากสามแบบที่เห็นอีกครั้ง",
   item_not_owned: "ทีมยังไม่มีลุคนี้ ลุคใหม่มาจากของขวัญ",
+  // Build on your plot (20261130110000). Thai reviewed 2026-11-30.
+  build_closed: "ซีซันนี้ปิดแล้ว ยังวางของใหม่ไม่ได้ ของที่สร้างไว้ยังอยู่ครบ",
+  no_pieces: "ยังไม่มีชิ้นส่วนรอวาง เขียนบันทึกวันนี้ก่อน แล้วกลับมาสร้าง",
+  piece_maxed: "ชิ้นนี้เต็มระดับแล้ว ลองเลือกชิ้นอื่น",
+  plot_full: "ทั้ง 6 จุดบนแปลงมีของแล้ว ยังต่อเติมของที่มีให้ใหญ่ขึ้นได้",
+  nothing_to_undo: "ไม่มีชิ้นให้เก็บคืน เก็บคืนได้เฉพาะชิ้นล่าสุดที่คุณวางวันนี้",
+  // The peer update round (20261130140000). Same words as bot/src/quests/copy.ts ERRORS. DRAFT.
+  round_closed: "วงนี้ปิดจองแล้ว ดูรอบที่ยังเปิดอยู่บนเกาะได้เลย",
 
   // Squads (off in Season 1)
   not_squad_member: "คุณไม่ได้อยู่ในสควอดนี้",
@@ -141,6 +151,10 @@ const ERRORS: Record<string, string> = {
   // The peer check (20261115140000)
   already_checked: "คุณเช็กงานนี้ไปแล้ว ขอบคุณที่ช่วยเพื่อน",
   peer_limit: "วันนี้เช็กงานเพื่อนครบ 10 งานแล้ว พรุ่งนี้มาช่วยต่อได้",
+
+  // The website does everything but Discord (20261118100000). Same words as the bot's (bot/src/quests/copy.ts ERRORS), reviewed 2026-11-18.
+  share_limit: "ร่างโพสต์ฉลองหรือขอบคุณครบ 5 ครั้งใน 24 ชั่วโมงที่ผ่านมาแล้ว โพสต์นี้ยังไม่ได้ส่ง ลองใหม่ได้เมื่อร่างแรกพ้น 24 ชั่วโมง",
+  help_conflict: "รับเรื่องนี้ไม่ได้ เพราะเป็นคำขอของคุณหรือทีมตัวเอง ให้พี่เลี้ยงคนอื่นช่วยดูแทน",
 };
 
 /** Thai, user-facing words for a refusal code; an unknown code gets the generic line. */

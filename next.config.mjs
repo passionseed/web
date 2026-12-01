@@ -19,6 +19,45 @@ try {
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  async redirects() {
+    return [
+      {
+        source: "/shift/alumni/board/:path*",
+        destination: "/shift/island",
+        permanent: false,
+      },
+      // /hackathon always means the current hackathon; each edition keeps a
+      // permanent page of its own. Temporary, so the next edition can take it.
+      // Query strings (?src=, utm_*) carry over.
+      {
+        source: "/hackathon",
+        destination: "/hackathon/elemental",
+        permanent: false,
+      },
+      // The CSII co-host proposal page was taken down (Big, 2026-11-27): it
+      // showed the old 5–7 December plan. The proposal now lives in a Word
+      // file. Anyone with the old link lands on the hackathon page.
+      {
+        source: "/hackathon/elemental/csii",
+        destination: "/hackathon/elemental",
+        permanent: false,
+      },
+      {
+        source: "/hackathon/sponsor",
+        destination: "/hackathon/elemental/sponsor",
+        permanent: false,
+      },
+      // The 1st edition's admin tools moved to the archive; old bookmarks follow.
+      // "participants" is not in this list: /admin/hackathon/participants is
+      // Elemental's own Participants tab now.
+      {
+        source:
+          "/admin/hackathon/:section(activities|analytics|email-sender|gallery|learning|mentors|push-sender|questionnaire|team-directions|team-finder|team-submissions|teams)/:rest*",
+        destination: "/admin/archive/hackathon-healthcare/:section/:rest*",
+        permanent: false,
+      },
+    ];
+  },
   // Dev only: Tailscale hosts, plus this Mac on the home Wi-Fi for phone previews.
   allowedDevOrigins: ["big.lion-yo.ts.net", "*.lion-yo.ts.net", "*.ts.net", "127.0.0.1", "192.168.1.137"],
   turbopack: {
@@ -53,6 +92,8 @@ const nextConfig = {
     "/api/shift/cert-health": ["./lib/shift-round/certificate/fonts/*.ttf"],
     // Code-authored Career Radar guides read clips.json and captions from disk (registry.server).
     "/radar/**": ["./lib/radar-guides/**/clips.json", "./lib/radar-guides/**/clips/*.vtt"],
+    // Elemental share page: the school list (search) and the poster without its QR code (poster maker).
+    "/api/hackathon/elemental/**": ["./lib/hackathon/elemental/schools/schools.json", "./lib/hackathon/elemental/share/poster-base.*"],
   },
   // Native Skia binding for the SHIFT certificate renderer: load from node_modules, never bundle.
   serverExternalPackages: ["@napi-rs/canvas"],
@@ -61,6 +102,7 @@ const nextConfig = {
   productionBrowserSourceMaps: false,
   // Optimize bundle splitting
   experimental: {
+    agentUpgrade: "security",
     optimizePackageImports: ["lucide-react"],
     webpackBuildWorker: true,
     parallelServerBuildTraces: true,
@@ -120,6 +162,15 @@ const nextConfig = {
         ],
       },
       {
+        source: "/hackathon/elemental/media/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=604800, stale-while-revalidate=86400",
+          },
+        ],
+      },
+      {
         source: "/:path*",
         headers: [
           {
@@ -146,6 +197,21 @@ const nextConfig = {
           {
             key: "Referrer-Policy",
             value: "origin-when-cross-origin",
+          },
+        ],
+      },
+      {
+        // Phone voice-over studio requires microphone capture on its own origin.
+        source: "/studio/radar-voice/:path*",
+        headers: [
+          {
+            key: "Permissions-Policy",
+            value:
+              "camera=(), microphone=(self), geolocation=(), payment=(), usb=(), interest-cohort=()",
+          },
+          {
+            key: "Cache-Control",
+            value: "private, no-store",
           },
         ],
       },

@@ -28,8 +28,13 @@
   /* Native panning, and pinch-zoom stays on for anyone who needs bigger text or art. */
   touch-action: pan-x pan-y pinch-zoom;
   scrollbar-width: none;
-  /* Focus and scrollIntoView keep a plot clear of the HUD bars (the chip and the coin pill under it). */
-  scroll-padding: calc(env(safe-area-inset-top) + 104px) 12px calc(env(safe-area-inset-bottom) + 96px);
+  /*
+   * Focus and scrollIntoView keep a plot (or a person who speaks) clear of the HUD bars: the chip and
+   * the coin pill above, and below whatever the bottom bar holds now (the next-step card is taller
+   * than 96px), as the HUD measures it in --isl-hud-bottom.
+   */
+  scroll-padding: calc(env(safe-area-inset-top) + 104px) 12px
+    max(calc(env(safe-area-inset-bottom) + 96px), calc(var(--isl-hud-bottom, 0px) + 8px));
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -82,8 +87,31 @@
   position: absolute;
 }
 
+/* The living island fades in over the picture once its first frame is drawn. */
 .canvasBox {
   pointer-events: none;
+  opacity: 0;
+  transition: opacity 360ms ease-out;
+}
+
+.canvasBox[data-ready="true"] {
+  opacity: 1;
+}
+
+/* The picture under it hides only after that fade, and comes back at once if the canvas goes. */
+.image[data-hidden="true"] {
+  visibility: hidden;
+  transition: visibility 0s linear 380ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .canvasBox {
+    transition: none;
+  }
+
+  .image[data-hidden="true"] {
+    transition: none;
+  }
 }
 
 .image {
@@ -126,6 +154,17 @@
   outline-offset: 0;
 }
 
+/*
+ * While the living island draws close up, a keyboard's focus shows as the
+ * interact outline round the plot's tree or the plaza piece itself
+ * (lib/shift-island/live/outline.ts), at least 2 CSS px there, so the box
+ * steps aside. On the whole island the outline is 1 native px, a single
+ * device pixel on a phone, and over the PNG there is none: the box stays.
+ */
+.world[data-live="true"]:not([data-whole="true"]) .hotspot:focus-visible:not(:active) {
+  outline: none;
+}
+
 /* The student's own plot needs no box of its own: the island already draws its pin. */
 
 /* Check-in: a 400ms puff of pixel dust at the tree's base. The tree does not change. */
@@ -160,9 +199,11 @@
 }
 
 /*
- * The plaza (live/PlazaLayer.tsx): the notice board, the stage and the
- * campfire as tap targets over the canvas, sized like .hotspot. The group
- * itself lets taps through to the plots under it.
+ * The plaza (live/PlazaLayer.tsx): the notice board, the stage, the prize
+ * board and the campfire as tap targets over the canvas, sized like .hotspot.
+ * The group itself lets taps through to the plots under it. The only word
+ * it prints is the viewer's small คุณ tag (the stage's countdown board is
+ * pixel art; the plot signs below are the plots', not the plaza's).
  */
 .plaza,
 .plazaLabels {
@@ -175,10 +216,86 @@
   pointer-events: auto;
 }
 
-/* A short line the canvas cannot draw crisply: cream on the dark notch, like the tap hint. */
+/* Plot signs (PlotSigns): the project name under a tree's number tag, close view only. */
+.plotSigns {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* One line in the plaza labels' notch; narrower than the gap to the next row's tree, a long name ends in "…". */
+.plotSign {
+  position: absolute;
+  max-width: 96px;
+  padding: 1px 6px;
+  overflow: hidden;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--isl-cream);
+  background: #4a3122;
+  box-shadow:
+    inset 0 0 0 1px #2b1a10,
+    inset 0 2px 0 0 #79583f;
+  clip-path: var(--notch);
+  transform: translate(-50%, 2px);
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/*
+ * Over the living island, a name is a board hanging from its plot's signpost (the canvas draws the
+ * post and the ropes). Measured in native pixels (--sign-px), in the post's own graded wood and paint
+ * (set inline per hour): a 1 px outline with notched corners, a lit top edge, 8 px of text. Placed by
+ * layout only, never a transform, so the text and edges stay on the device pixel grid.
+ */
+.signHang {
+  position: absolute;
+  display: flex;
+  justify-content: center;
+}
+
+.signBoard {
+  box-sizing: border-box;
+  display: block;
+  max-width: 100%;
+  height: calc(var(--sign-px) * 10);
+  padding: 0 calc(var(--sign-px) * 3);
+  overflow: hidden;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: calc(var(--sign-px) * 8);
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--sign-ink);
+  background: var(--sign-face);
+  border: var(--sign-px) solid var(--sign-edge);
+  box-shadow: inset 0 var(--sign-px) 0 var(--sign-lip);
+  clip-path: polygon(
+    var(--sign-px) 0,
+    calc(100% - var(--sign-px)) 0,
+    calc(100% - var(--sign-px)) var(--sign-px),
+    100% var(--sign-px),
+    100% calc(100% - var(--sign-px)),
+    calc(100% - var(--sign-px)) calc(100% - var(--sign-px)),
+    calc(100% - var(--sign-px)) 100%,
+    var(--sign-px) 100%,
+    var(--sign-px) calc(100% - var(--sign-px)),
+    0 calc(100% - var(--sign-px)),
+    0 var(--sign-px),
+    var(--sign-px) var(--sign-px)
+  );
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* A short line the canvas cannot draw crisply: cream on a walnut tag, like the tap hint. */
 .plazaLabel {
   position: absolute;
-  /* Two lines at most: the sign's "\n" splits date and days; a long count wraps instead of losing words. */
+  /* Two lines at most, should a longer label ever join the คุณ tag. */
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -193,7 +310,10 @@
   text-align: center;
   white-space: pre-line;
   color: var(--isl-cream);
-  background: rgba(18, 14, 20, 0.8);
+  background: #4a3122;
+  box-shadow:
+    inset 0 0 0 1px #2b1a10,
+    inset 0 2px 0 0 #79583f;
   clip-path: var(--notch);
   pointer-events: none;
   -webkit-user-select: none;
@@ -208,24 +328,236 @@
   transform: translate(0, -50%);
 }
 
-/* The light of the hour over the whole screen, on top of the tinted canvas. */
+/* The viewer's own figure: "คุณ" alone, small, one word over their head. */
+.plazaLabel[data-label="me"] {
+  padding: 0 5px;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+/* The tag waits for the arrival walk (its delay is set inline), then appears. */
+@media (prefers-reduced-motion: no-preference) {
+  .plazaLabel[data-delayed="true"] {
+    animation: plaza-tag-in 200ms steps(2, end) both;
+  }
+}
+
+@keyframes plaza-tag-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+/*
+ * The people button: out of sight until a keyboard reaches it, then over the
+ * plaza with the day's count. Each press has the next person say their line.
+ */
+.peopleHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.peopleHidden:focus-visible {
+  left: 50%;
+  top: 50%;
+  width: max-content;
+  max-width: min(240px, calc(100vw - 48px));
+  height: auto;
+  margin: 0;
+  padding: 6px 12px;
+  overflow: visible;
+  clip: auto;
+  white-space: normal;
+  text-align: center;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--isl-cream);
+  background: #4a3122;
+  clip-path: var(--notch);
+  outline: 2px solid var(--isl-cream);
+  outline-offset: -4px;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+}
+
+/*
+ * A person's line (live/FigureBubble.tsx): a small speech bubble over their
+ * head, cream on the dark notch like the labels, with a stepped pixel tail.
+ * Placed in percent of the picture by the bubble itself, which follows a
+ * walker. It never takes a tap.
+ */
+.bubble {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  justify-items: center;
+  width: max-content;
+  max-width: min(240px, calc(100vw - 48px));
+  transform: translate(-50%, calc(-100% - 2px));
+  pointer-events: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.bubbleText {
+  padding: 6px 10px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+  text-align: center;
+  /* The story overlay portals out of the island's tokens: its own notch, the same cream. */
+  color: var(--isl-cream, #fff1d6);
+  background: #4a3122;
+  box-shadow:
+    inset 0 0 0 2px #2b1a10,
+    inset 0 4px 0 0 #79583f;
+  clip-path: var(--notch, var(--story-notch));
+}
+
+/* Each sentence on its own line: the figure's line, then (today's visitors) the day's count, a little quieter. */
+.sentence {
+  display: block;
+}
+
+.sentence + .sentence {
+  font-size: 12px;
+  font-weight: 500;
+}
+
+/* A line breaks between its phrases only: Thai has no spaces inside a word, so a phrase never splits. */
+.phrase {
+  white-space: nowrap;
+}
+
+/* The tail: two pixel steps down to the speaker's head. */
+.bubble::after {
+  content: "";
+  width: 8px;
+  height: 6px;
+  background: #2b1a10;
+  clip-path: polygon(0 0, 100% 0, 100% 50%, 75% 50%, 75% 100%, 25% 100%, 25% 50%, 0 50%);
+}
+
+/* Not shown until it stands on its figure (a walker's list the engine has not drawn yet waits a frame). */
+.bubble:not([data-placed]) {
+  visibility: hidden;
+}
+
+/* No room over the head (the top of a story panel or of the screen): under the feet, the tail pointing up. */
+.bubble[data-below="true"] {
+  transform: translate(-50%, 2px);
+}
+
+.bubble[data-below="true"]::after {
+  order: -1;
+  clip-path: polygon(25% 0, 75% 0, 75% 50%, 100% 50%, 100% 100%, 0 100%, 0 50%, 25% 50%);
+}
+
+/* A short pop, in two steps like the rest of the island; under reduced motion it is simply there. */
+@media (prefers-reduced-motion: no-preference) {
+  .bubble {
+    animation: bubble-in 160ms steps(2, end) both;
+  }
+
+  .bubble[data-below="true"] {
+    animation-name: bubble-in-below;
+  }
+}
+
+@keyframes bubble-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -100%);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate(-50%, calc(-100% - 2px));
+  }
+}
+
+@keyframes bubble-in-below {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 0);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate(-50%, 2px);
+  }
+}
+
+/*
+ * The air of the hour over the whole screen, on top of the graded canvas:
+ * a sky haze at the top by day, a cool sky over a peach haze at dawn, amber
+ * over a violet edge at dusk, and at night a moonlit corner with a deep blue
+ * edge. A new hour fades in (the element is keyed by it); still under
+ * reduced motion.
+ *
+ * It lives inside the world, after the canvas and before the overlay, with
+ * no z-index of its own: it tints the picture, while the plot signs, labels
+ * and speech bubbles drawn after it (and the HUD outside the world) stay
+ * crisp above it. Fixed, so it covers the screen however the world scrolls.
+ */
 .shade {
   position: fixed;
   inset: 0;
-  z-index: 1;
   pointer-events: none;
+  animation: shade-in 2.4s ease-out both;
+}
+
+@keyframes shade-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shade {
+    animation: none;
+  }
+}
+
+.shade[data-phase="day"] {
+  background: linear-gradient(to bottom, rgba(236, 248, 255, 0.3) 0%, rgba(236, 248, 255, 0.1) 13%, rgba(236, 248, 255, 0) 28%);
 }
 
 .shade[data-phase="dawn"] {
-  background: linear-gradient(to bottom, rgba(236, 166, 178, 0.2) 0%, rgba(236, 166, 178, 0) 38%);
+  background: linear-gradient(
+    to bottom,
+    rgba(214, 232, 255, 0.34) 0%,
+    rgba(255, 220, 204, 0.16) 18%,
+    rgba(255, 220, 204, 0) 42%
+  );
 }
 
 .shade[data-phase="dusk"] {
-  background: linear-gradient(to bottom, rgba(222, 121, 108, 0.22) 0%, rgba(222, 121, 108, 0) 42%);
+  background:
+    linear-gradient(to bottom, rgba(255, 196, 150, 0.24) 0%, rgba(232, 150, 164, 0.1) 22%, rgba(232, 150, 164, 0) 46%),
+    radial-gradient(ellipse 90% 75% at 50% 45%, rgba(62, 30, 92, 0) 60%, rgba(62, 30, 92, 0.24) 100%);
 }
 
 .shade[data-phase="night"] {
-  background: radial-gradient(ellipse 80% 70% at 50% 48%, rgba(4, 6, 26, 0) 55%, rgba(4, 6, 26, 0.5) 100%);
+  background:
+    radial-gradient(circle at 84% 3%, rgba(196, 214, 255, 0.2) 0%, rgba(196, 214, 255, 0) 36%),
+    radial-gradient(ellipse 85% 72% at 50% 48%, rgba(8, 12, 40, 0) 58%, rgba(8, 12, 40, 0.42) 100%);
 }
 
 /* The picture failed: the sea stays, the line sits in the middle. */
@@ -244,8 +576,10 @@
   justify-items: center;
   gap: 12px;
   padding: 16px 20px;
-  background: rgba(18, 14, 20, 0.82);
-  clip-path: var(--notch);
+  border: 10px solid transparent;
+  border-image: var(--cz-frame) 5 / 10px stretch;
+  background: var(--cz-grain) 0 0 / 32px 32px, var(--cz-paper);
+  background-clip: padding-box;
   pointer-events: auto;
 }
 
@@ -268,7 +602,9 @@
   font-size: 14px;
   line-height: 1.4;
   color: var(--isl-cream);
-  background: rgba(52, 68, 71, 0.8);
+  /* The HUD's walnut board (--wood-board), a little see-through: the hint passes. */
+  background: rgba(74, 49, 34, 0.92);
+  box-shadow: inset 0 0 0 1px #2b1a10;
   clip-path: var(--notch);
   transform: translateX(-50%);
   pointer-events: none;
@@ -285,6 +621,33 @@
 /* ---------------------------------------------------------------- HUD */
 
 .hud {
+  /*
+   * The HUD's crafted set, in the island's own wood: a frame with pixel-cut
+   * corners round a walnut board, set down on the world with a hard shadow.
+   * The frame is a 9-slice border-image (slice 6, 6px wide), not a clip-path,
+   * so the shadow is not clipped away. --wood-frame is this 7x7 grid of 2px
+   * art pixels; its middle row and column stretch:
+   *
+   *   . O O O O O .    O ink outline   #24160f
+   *   O H H H H H O    H lit wood      #c89561 (the island's wood-hi)
+   *   O W W W W W O    W wood          #8a6343
+   *   O W W . W W O    L shaded wood   #5a3d2a
+   *   O W W W W W O    . open: the cut corners, and the board inside
+   *   O L L L L L O
+   *   . O O O O O .
+   */
+  --wood-outline: #24160f;
+  --wood-board: var(--cz-board);
+  --wood-board-hi: #5a3c2a;
+  /* On wood the text is cream again, and the focus ring is lamp gold. */
+  --text-hi: var(--isl-cream);
+  --text: #f6e4b5;
+  --text-dim: #dcc49a;
+  --focus: var(--cz-lamp);
+  --wood-frame: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14' shape-rendering='crispEdges'%3E%3Crect x='2' y='0' width='10' height='2' fill='%2324160f'/%3E%3Crect x='0' y='2' width='2' height='2' fill='%2324160f'/%3E%3Crect x='2' y='2' width='10' height='2' fill='%23c89561'/%3E%3Crect x='12' y='2' width='2' height='2' fill='%2324160f'/%3E%3Crect x='0' y='4' width='2' height='2' fill='%2324160f'/%3E%3Crect x='2' y='4' width='10' height='2' fill='%238a6343'/%3E%3Crect x='12' y='4' width='2' height='2' fill='%2324160f'/%3E%3Crect x='0' y='6' width='2' height='2' fill='%2324160f'/%3E%3Crect x='2' y='6' width='4' height='2' fill='%238a6343'/%3E%3Crect x='8' y='6' width='4' height='2' fill='%238a6343'/%3E%3Crect x='12' y='6' width='2' height='2' fill='%2324160f'/%3E%3Crect x='0' y='8' width='2' height='2' fill='%2324160f'/%3E%3Crect x='2' y='8' width='10' height='2' fill='%238a6343'/%3E%3Crect x='12' y='8' width='2' height='2' fill='%2324160f'/%3E%3Crect x='0' y='10' width='2' height='2' fill='%2324160f'/%3E%3Crect x='2' y='10' width='10' height='2' fill='%235a3d2a'/%3E%3Crect x='12' y='10' width='2' height='2' fill='%2324160f'/%3E%3Crect x='2' y='12' width='10' height='2' fill='%2324160f'/%3E%3C/svg%3E");
+  /* A hard drop onto the ground: two stepped bands falling down, never a blur. */
+  --wood-drop: 0 2px 0 rgba(26, 14, 8, 0.55), 0 4px 0 rgba(26, 14, 8, 0.25);
+
   position: fixed;
   inset: 0;
   z-index: 10;
@@ -346,15 +709,36 @@
   margin: 0 auto;
 }
 
-/* The warm glass every HUD control sits on: readable over sand, sea and night. */
+/*
+ * The small wood plaque every HUD pill sits on (coin, tree, people): the
+ * walnut board, an outline, a lit top row and a shaded foot, cut to the notch.
+ * Readable over sand, sea and night; no blur, no glass.
+ */
 .glass {
   color: var(--isl-cream);
-  background: rgba(18, 14, 20, 0.8);
+  background: var(--cz-woodgrain) 0 0 / 48px 16px, var(--cz-board);
   box-shadow:
-    inset 0 0 0 1px rgba(255, 241, 214, 0.14),
-    0 6px 18px rgba(2, 6, 23, 0.35);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
+    inset 0 0 0 2px var(--cz-outline),
+    inset 0 4px 0 0 var(--cz-wood),
+    inset 0 -4px 0 0 var(--cz-groove);
+}
+
+/*
+ * The wood set (tokens on .hud): the team chip, the bottom board button and
+ * the next-step card. The board fills only inside the frame, so the frame's
+ * cut corners stay open to the world; hover changes background-color only.
+ */
+.wood,
+.hudBottom :global(.dawn-keynote) {
+  color: var(--isl-cream);
+  border: 6px solid transparent;
+  border-radius: 0;
+  border-image: var(--wood-frame) 6 / 6px stretch;
+  background: var(--cz-woodgrain) 0 0 / 48px 16px padding-box, var(--wood-board) padding-box;
+  /* The frame's lip casts a 2px shade onto the board under it. */
+  box-shadow:
+    inset 0 2px 0 rgba(10, 4, 0, 0.32),
+    var(--wood-drop);
 }
 
 .press {
@@ -365,7 +749,7 @@
   transform: translateY(1px);
 }
 
-/* Top left: the project and its tree. */
+/* Top left: the project and its tree. The 6px frame is the old 6px inset; the picture sits in it like a portrait. */
 .chip {
   display: flex;
   align-items: center;
@@ -373,11 +757,9 @@
   min-width: 0;
   max-width: min(64vw, 340px);
   min-height: 48px;
-  padding: 6px 14px 6px 6px;
+  padding: 0 8px 0 0;
   font: inherit;
   text-align: left;
-  border: 0;
-  clip-path: var(--notch);
   cursor: pointer;
 }
 
@@ -390,6 +772,9 @@
  * still open: one lamp-gold pixel over its corner.
  */
 .chipFace {
+  /* The picture's own ink frame (PixelAvatar) in the wood set's warm outline. */
+  --isl-ink: var(--wood-outline);
+
   position: relative;
   flex: none;
   display: grid;
@@ -405,7 +790,7 @@
   width: 8px;
   height: 8px;
   background: var(--isl-lamp);
-  box-shadow: 0 0 0 2px var(--isl-ink);
+  box-shadow: 0 0 0 2px var(--wood-outline);
 }
 
 .chipText {
@@ -430,16 +815,17 @@
   gap: 2px;
 }
 
+/* The tree's seven stages as cells cut into the board: empty ones a lit wood rim (3.2:1 on the board), grown ones leaf. */
 .chipCell {
   width: 10px;
   height: 6px;
-  background: rgba(255, 255, 255, 0.12);
-  box-shadow: inset 0 0 0 1px rgba(98, 111, 115, 0.9);
+  background: rgba(255, 241, 214, 0.08);
+  box-shadow: inset 0 0 0 1px #8a6a50;
 }
 
 .chipCell[data-filled="true"] {
   background: var(--isl-leaf-hi);
-  box-shadow: inset 0 0 0 1px var(--isl-ink);
+  box-shadow: inset 0 0 0 1px var(--wood-outline);
 }
 
 /* Top right: round pixel buttons (stepped corners, not a smooth circle). */
@@ -508,7 +894,7 @@
 
   .chip {
     gap: 8px;
-    padding-right: 10px;
+    padding-right: 4px;
   }
 
   .chipCell {
@@ -517,21 +903,30 @@
 }
 
 /*
- * Every HUD control clips itself to its notch, which would clip an outline
- * drawn outside the box: the focus ring goes inside, clear of the corners.
+ * A round button clips itself to its stepped corners, which would clip an
+ * outline drawn outside the box: its focus ring goes inside. The wood set
+ * clips nothing, so its ring hugs the frame's ink outline from outside: cream
+ * against ink on any ground, sand or sea.
  */
-.chip:focus-visible,
-.round:focus-visible,
-.boardButton:focus-visible {
-  outline: 2px solid var(--isl-cream);
+.round:focus-visible {
+  outline: 2px solid var(--cz-lamp);
   outline-offset: -4px;
 }
 
+.chip:focus-visible,
+.boardButton:focus-visible {
+  outline: 2px solid var(--cz-lamp);
+  outline-offset: 0;
+}
+
 @media (hover: hover) {
-  .round:hover,
+  .round:hover {
+    background: var(--wood-board-hi);
+  }
+
   .chip:not([data-static="true"]):hover,
   .boardButton:hover {
-    background: rgba(40, 32, 38, 0.86);
+    background-color: var(--wood-board-hi);
   }
 }
 
@@ -553,15 +948,20 @@
   clip-path: var(--notch);
 }
 
-/* Bottom: the next quest (the one gold element) and the quest board. */
+/*
+ * Bottom: the next quest (the one gold element, its headline) and the quest
+ * board, as wood boards (.wood above). The frame stands in for the old inset,
+ * so the words keep their width; the gold left bar gives way to the frame.
+ */
 .hudBottom :global(.dawn-keynote) {
   flex: 1;
   min-width: 0;
   min-height: 64px;
-  padding: 10px 12px 10px 14px;
-  background: linear-gradient(135deg, rgba(58, 44, 20, 0.92) 0%, rgba(30, 22, 18, 0.92) 55%, rgba(20, 16, 24, 0.92) 100%);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
+  padding: 6px 8px;
+}
+
+.hudBottom :global(.dawn-keynote)::before {
+  content: none;
 }
 
 .boardButton {
@@ -572,15 +972,48 @@
   gap: 2px;
   width: 76px;
   min-height: 64px;
-  padding: 6px 4px;
+  padding: 0;
   font: inherit;
   font-size: 14px;
   font-weight: 600;
   line-height: 1.25;
   text-align: center;
-  border: 0;
-  clip-path: var(--notch);
   cursor: pointer;
+}
+
+/*
+ * The green action in the bottom bar (the card's button, the claim button
+ * before a plot) is a painted plank of the same set: flat pixel bands instead
+ * of a smooth gradient, the frame's ink outline, a lit top row and a 4px
+ * shaded base. The doubled .hud beats island.module.css in any load order.
+ * Its colours are literal (the outline is --wood-outline).
+ */
+.hud .hudBottom :global(.ei-button-dawn) {
+  background: var(--action);
+  box-shadow:
+    inset 0 0 0 2px #24160f,
+    inset 0 4px 0 0 #7aa862,
+    inset 0 -6px 0 0 #284c33;
+}
+
+.hud .hudBottom :global(.ei-button-dawn):hover:not(:disabled),
+.hud .hudBottom :global(.ei-button-dawn.in-view) {
+  animation: none;
+}
+
+/* Pressed into the board: the plank sinks 2px, the lit row goes dark and the base thins. */
+.hud .hudBottom :global(.ei-button-dawn):active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 0 0 2px #24160f,
+    inset 0 4px 0 0 #284c33,
+    inset 0 -4px 0 0 #284c33;
+}
+
+/* The plank clips itself to its notch: its focus ring goes inside, clear of the outline. */
+.hud .hudBottom :global(.ei-button-dawn):focus-visible {
+  outline: 2px solid var(--cz-lamp);
+  outline-offset: -6px;
 }
 
 /* No quest to point at: the board is the bottom action. */
@@ -600,6 +1033,15 @@
 .claim {
   flex: 1;
   min-height: 56px;
+}
+
+/*
+ * Before a plot the plank stands alone on the world: its bar casts the hard
+ * drop, because the plank clips itself to its notch and a filter of its own
+ * would be clipped with it.
+ */
+.hudBottom:has(> .claim) {
+  filter: drop-shadow(0 2px 0 rgba(26, 14, 8, 0.55)) drop-shadow(0 4px 0 rgba(26, 14, 8, 0.25));
 }
 
 /* ---------------------------------------------------------------- sheets opened from the HUD */
@@ -628,6 +1070,149 @@
   gap: 12px;
 }
 
+/*
+ * The menu: a short list, like a game's pause menu. One notched panel, one
+ * line per thing (pixel icon, words, then a switch's state or an arrow),
+ * hairlines between. The team's tree line in the team sheet uses the same line.
+ */
+.menuItems {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: var(--cz-paper-hi);
+  box-shadow:
+    inset 0 0 0 2px var(--cz-paper-edge),
+    inset 0 -4px 0 0 var(--cz-paper-lo);
+  clip-path: var(--notch);
+}
+
+.menuItems > li + li {
+  border-top: 2px solid var(--cz-paper-lo);
+}
+
+.menuItem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 14px;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: none;
+  color: var(--text-hi);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  transition: background-color var(--snap) var(--ease-snap);
+}
+
+.menuItem:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -3px;
+}
+
+.menuItem:active:not(:disabled) {
+  background: rgba(74, 47, 26, 0.15);
+}
+
+.menuItem:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+@media (hover: hover) {
+  .menuItem:hover:not(:disabled) {
+    background: rgba(74, 47, 26, 0.12);
+  }
+}
+
+.itemIcon {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  min-width: 28px;
+  min-height: 28px;
+}
+
+.itemIcon svg {
+  display: block;
+}
+
+.itemDot {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 8px;
+  height: 8px;
+  background: var(--isl-lamp);
+  box-shadow: 0 0 0 2px var(--isl-ink);
+}
+
+.itemLabel {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.itemState {
+  flex: none;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-dim);
+}
+
+.menuItem[aria-pressed="true"] .itemState {
+  color: var(--cz-leaf-ink);
+}
+
+.itemArrow {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--text-dim);
+}
+
+/* The tree line in the team sheet: one line on its own, in the same notched panel. */
+.treeLine {
+  background: var(--cz-paper-hi);
+  box-shadow:
+    inset 0 0 0 2px var(--cz-paper-edge),
+    inset 0 -4px 0 0 var(--cz-paper-lo);
+  clip-path: var(--notch);
+}
+
+/* Under the list: the island view and the suggestions link, as quiet words on one line. */
+.menuQuiet {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 20px;
+}
+
+/* The admin's own tools, folded under one quiet line. */
+/* A closed fold at the foot of a sheet (ตั้งค่า, the admin's tools): one quiet line until opened. */
+.fold > summary {
+  min-height: 44px;
+  padding: 10px 0;
+  font-size: 15px;
+  color: var(--text-dim);
+  cursor: pointer;
+}
+
+.fold[open] > summary {
+  margin-bottom: 8px;
+}
+
+.foldBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
 /* A menu row that opens another sheet: its pixel icon, then the words. */
 .menuRow {
   justify-content: flex-start;
@@ -650,8 +1235,8 @@
 /* ---------------------------------------------------------------- loading */
 
 .skeletonBlock {
-  background: rgba(255, 241, 214, 0.1);
-  box-shadow: inset 0 0 0 1px rgba(255, 241, 214, 0.12);
+  background: rgba(74, 47, 26, 0.15);
+  box-shadow: inset 0 0 0 1px rgba(74, 47, 26, 0.18);
   animation: skeleton 1600ms ease-in-out infinite;
 }
 
@@ -693,6 +1278,63 @@
 
   /* No fade: the hint just stays. */
   .tapHint {
+    animation: none;
+  }
+}
+
+/*
+ * The team's own plot while a teammate is in Discord voice with someone
+ * (TogetherCue, 20261130150000): a tiny pixel campfire, two logs and a flame,
+ * in the island's own fire colours. It flickers by stepping (no smooth glow),
+ * and stands still under reduced motion. Never takes a tap.
+ */
+.together {
+  position: absolute;
+  width: 12px;
+  height: 14px;
+  transform: translate(-50%, -100%);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.togetherFlame {
+  position: absolute;
+  left: 3px;
+  top: 0;
+  width: 6px;
+  height: 9px;
+  background: #f4c56a;
+  box-shadow:
+    inset 2px 0 0 #e8762c,
+    inset -2px 0 0 #e8762c,
+    inset 0 -3px 0 #c8452a,
+    0 0 0 1px #2b1a10;
+  clip-path: polygon(33% 0, 67% 0, 67% 22%, 100% 22%, 100% 100%, 0 100%, 0 22%, 33% 22%);
+  animation: together-flicker 0.9s steps(2, jump-none) infinite;
+}
+
+.togetherLogs {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 12px;
+  height: 4px;
+  background: #79583f;
+  box-shadow: inset 0 0 0 1px #2b1a10, inset 0 1px 0 1px #a97950;
+}
+
+@keyframes together-flicker {
+  from {
+    transform: scaleY(1);
+  }
+  to {
+    transform: scaleY(0.82);
+    transform-origin: bottom;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .togetherFlame {
     animation: none;
   }
 }

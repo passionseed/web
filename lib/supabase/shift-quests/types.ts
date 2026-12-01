@@ -5,11 +5,13 @@
  * public.shift_quest_* functions return (migrations 2026111109*); the
  * database stays the only place where rules live.
  */
+import type { SocialState } from "@/lib/shift-island/social";
 import type { Session } from "@/bot/src/quests/api";
 import type { CanvasLinkState } from "@/lib/shift-island/quest-canvas";
+import type { BuildState, PlotPiece } from "@/lib/shift-island/builds";
 import type { TreeStyle } from "@/lib/shift-island/tree-style";
 
-import type { CharacterStats, IslandConsent, IslandNews } from "./playerTypes";
+import type { AwayState, CharacterStats, IslandConsent, IslandNews } from "./playerTypes";
 
 export type { Session as QuestSession } from "@/bot/src/quests/api";
 
@@ -33,7 +35,8 @@ export const TEXT_LIMITS = {
   proof: 2000,
   reflection: 2000,
   artifactUrl: 500,
-  note: 300,
+  /** The check-in's intention (what the student means to do today); the database allows 500. */
+  intention: 300,
   projectName: 80,
   ambition: 500,
   helpSummary: 1000,
@@ -132,6 +135,8 @@ export interface IslandMapPlot {
   style?: TreeStyle;
   /** A seed is planted (stage 0 draws a planted seed instead of bare soil). */
   seeded?: boolean;
+  /** The pieces built around the tree (shift_quest_builds, merged by slot). Only where the viewer may see the tree; never on a plain plot. */
+  builds?: PlotPiece[];
 }
 
 /** shift_quest_tree_get(actor): the caller's team tree (schema 13). */
@@ -267,7 +272,16 @@ export type ReadyViewer = Extract<IslandViewer, { state: "ready" }>;
 // client component.
 
 export interface IslandPageData {
+  /** Loaded only for an application admin, with a second role check in Postgres. */
+  adminOverview?: import("./adminTypes").AdminIslandOverview | null;
   me: ViewerCard;
+  /**
+   * session.member_id: the quest member uuid (never the Discord id). The
+   * client keys this browser's private day intention on it, so a shared
+   * device never shows one student's intention to another. Optional so older
+   * fixtures keep compiling; absent or null keeps nothing on the device.
+   */
+  memberId?: string | null;
   /** session.unread */
   unread: number;
   island: IslandView;
@@ -325,6 +339,80 @@ export interface IslandPageData {
   photos?: boolean;
   /** The peer check (schema 15). False or absent on an older database or when the version read fails. */
   peer?: boolean;
+  /**
+   * Today's visitors for the plaza (shift_quest_island_visitors, schema 18):
+   * how many checked in on the Bangkok day and how many of the viewer's own
+   * team did. Two integers, never a name. Optional so older fixtures keep
+   * compiling. null: an older database or a failed read; no figures drawn.
+   */
+  visitors?: import("@/lib/shift-island/visitors").IslandVisitors | null;
+  /**
+   * The deep fire (กองไฟโฟกัส, shift_quest_deepfire, schema 22): the lobby's
+   * join link and whether the bot that builds the rooms is there. Optional so
+   * older fixtures keep compiling. null: no lobby set, an older database, a
+   * failed read or no guild known; the plaza then draws no deep fire.
+   */
+  deepfire?: DeepFire | null;
+  /**
+   * A SHIFT cohort round is in session on the server's Bangkok day
+   * (lib/shift/voiceWindow.ts roundsInSession): shift-voice records voice
+   * time in every voice channel that week, the deep fire's rooms included.
+   * The deep fire's sheet says so only then. Absent reads as false.
+   */
+  cohortWeek?: boolean;
+  /**
+   * The come-back DM and the return card (shift_quest_away_state, schema 23):
+   * the switch, the viewer's own DM choice, and whether to ask for it or open
+   * the return card. Optional so older fixtures keep compiling. null: an
+   * older database or a failed read; no strip, no settings line, no card.
+   */
+  away?: AwayState | null;
+  /**
+   * The daily line and the lanterns' turnout (20261130100000,
+   * shift_quest_island_daily). Optional so older fixtures keep compiling.
+   * null: before the migration or the read failed; the next-step card still
+   * offers today's line, and the lanterns follow the island goal.
+   */
+  daily?: import("@/lib/shift-island/daily").IslandDaily | null;
+  /** Build on your plot (20261130110000): earned pieces and the plot's pieces. Null before it, on failure: no build button. */
+  builds?: BuildState | null;
+  /**
+   * People on the island (shift_quest_social, 20261130120000): mentor-seen
+   * quests, peer checks on the viewer's work, peers' works waiting, the daily
+   * DM switch. Optional so older fixtures keep compiling; null: an older
+   * database or a failed read, nothing extra shows.
+   */
+  social?: SocialState | null;
+  /**
+   * The peer update round (shift_quest_update_round, 20261130140000): tonight's
+   * round, the caller's seat and the total booked (never who), and tomorrow's
+   * booking after tonight's round time. Optional so older fixtures keep
+   * compiling; null: no round tonight and none bookable, an older database or
+   * a failed read; the today sheet is the daily line as before.
+   */
+  round?: import("@/lib/shift-island/updateRound").UpdateRoundState | null;
+  /**
+   * Time together in Discord voice (shift_quest_together, 20261130150000): the
+   * viewer's own and their team's minutes today, and whether the team is in
+   * voice now. Optional so older fixtures keep compiling; null: nothing shows.
+   */
+  together?: import("@/lib/shift-island/together").TogetherState | null;
+  /**
+   * P'Seed's encounter (shift_quest_encounters, 20261130160000): the viewer's
+   * own waiting encounters and the team's unopened chests. Optional so older
+   * fixtures keep compiling; null: no chest shows.
+   */
+  encounter?: import("@/lib/shift-island/encounter").EncounterState | null;
+}
+
+/**
+ * The deep fire on the page: the lobby's link
+ * (https://discord.com/channels/<guild>/<lobby>) and whether the bot beat
+ * ready in the last 3 minutes. Nothing about anyone in a room.
+ */
+export interface DeepFire {
+  joinUrl: string;
+  live: boolean;
 }
 
 /** Page payload for the voice campfire: no names, no ids. */

@@ -9,17 +9,9 @@ import type { Festival } from "@/lib/shift-island/festival";
 import { allSprites } from "../atlas";
 import { lampRects, sceneModel } from "../draw";
 import { overlaps, union, type Rect } from "../geometry";
-import {
-  MAX_SEATS,
-  NO_PLAZA,
-  PLAZA_LAYOUT,
-  boothFlagAt,
-  plazaCentre,
-  plazaWorld,
-  type PlazaInput,
-  type PlazaLabel,
-  type PlazaWorld,
-} from "../plaza";
+import { CROWD_LAYOUT } from "../crowd";
+import { MAX_SEATS, NO_PLAZA, PLAZA_LAYOUT, boothFlagAt, plazaCentre, plazaWorld, type PlazaInput, type PlazaWorld } from "../plaza";
+import { signpostFor, wholeUnit } from "../signposts";
 import type { LiveActor } from "../types";
 
 const SIZES = [1, 3, 8, 12, 20, 40, 80, 150];
@@ -58,10 +50,10 @@ function festival(over: Partial<Festival> = {}): Festival {
   };
 }
 
-/** Everything at once: every booth, a full board, more people than seats, the prize board. */
+/** Everything at once: every booth, a full board, more people than seats, the prize board, the deep fire lit. */
 function fullInput(scene: IslandScene): PlazaInput {
   const booths = scene.trees.map((t) => ({ slot: t.slot, kind: t.slot % 2 ? ("stage" as const) : ("table" as const) }));
-  return { festival: festival({ booths }), pins: ["active", "main", "side"], campfire: { count: 12 }, prizes: true };
+  return { festival: festival({ booths }), pins: ["active", "main", "side"], campfire: { count: 12 }, prizes: true, deepfire: { lit: true } };
 }
 
 function actorRect(actor: LiveActor): Rect {
@@ -75,13 +67,6 @@ function nativeSpot(scene: IslandScene, spot: { x: number; y: number; w: number;
   const y = (spot.y / 100) * scene.height;
   // Shrink by a hair: rounding must not make a box that only touches look like it overlaps.
   return { x: x + 0.01, y: y + 0.01, w: (spot.w / 100) * scene.width - 0.02, h: (spot.h / 100) * scene.height - 0.02 };
-}
-
-/** A label's text box, conservatively: 64 native px wide (128 CSS px at 2x), two lines tall. */
-function labelBox(scene: IslandScene, label: PlazaLabel): Rect {
-  const x = (label.x / 100) * scene.width;
-  const y = (label.y / 100) * scene.height;
-  return label.anchor === "bottom" ? { x: x - 32, y: y - 20, w: 64, h: 20 } : { x, y: y - 10, w: 64, h: 20 };
 }
 
 function grow(r: Rect, min: number): Rect {
@@ -113,6 +98,11 @@ function obstacles(scene: IslandScene): Obstacle[] {
     out.push({ what: `tree ${slot}`, slot, rect: m.rect });
     const tags = tagsOf(scene, slot);
     tags.forEach((rect, i) => out.push({ what: `tag ${slot} (${i ? `glyph ${GLYPHS[i - 1]}` : "scene"})`, slot, rect }));
+    // The web's signposts in every view (close up, plain and with a board; the whole island), shadows at every lean.
+    for (const post of [signpostFor(tree, 1, false), signpostFor(tree, 1, true), signpostFor(tree, wholeUnit(scene), false)]) {
+      const shadow = { ...post.shadow, x: post.shadow.x - 2 * post.unit, w: post.shadow.w + 4 * post.unit };
+      out.push({ what: `signpost ${slot} (${post.sprite} x${post.unit})`, slot, rect: union(post.rect, shadow) });
+    }
     if (tree.key) out.push({ what: `key ${slot}`, slot, rect: { x: tree.key.x, y: tree.key.y, w: 10, h: 16 } });
     if (tree.visitor) out.push({ what: `visitor ${slot}`, slot, rect: { x: tree.visitor.x, y: tree.visitor.y, w: 10, h: 14 } });
     if (tree.lantern) out.push({ what: `lantern ${slot}`, slot, rect: { x: tree.lantern.x, y: tree.lantern.y, w: 8, h: 14 } });
@@ -201,21 +191,8 @@ describe("plazaWorld placement", () => {
       expect(spot.y + spot.h).toBeLessThanOrEqual(100 + 1e-9);
     }
 
-    const tags = list.filter((o) => o.what.startsWith("tag "));
-    const trees = list.filter((o) => o.what.startsWith("tree "));
-    for (const label of world.labels) {
-      const box = labelBox(scene, label);
-      const hit = hits(box, [...tags, ...trees]);
-      if (hit.length) problems.push(`label ${label.id}: ${hit.join(", ")}`);
-      // The point itself keeps about 40 native px from any tag.
-      const px = (label.x / 100) * scene.width;
-      const py = (label.y / 100) * scene.height;
-      for (const tag of tags) {
-        const dx = Math.max(tag.rect.x - px, 0, px - (tag.rect.x + tag.rect.w));
-        const dy = Math.max(tag.rect.y - py, 0, py - (tag.rect.y + tag.rect.h));
-        if (Math.hypot(dx, dy) < 40) problems.push(`label ${label.id} ${Math.round(Math.hypot(dx, dy))} px from ${tag.what}`);
-      }
-    }
+    // No words over a plaza without visitors: the countdown board draws its days, the rest is a tap away.
+    expect(world.labels).toEqual([]);
 
     expect(problems).toEqual([]);
   });
@@ -232,7 +209,7 @@ describe("plazaWorld placement", () => {
       ...obstacles(scene).filter((o) => o.what.startsWith("hotspot ") || o.what === "pin"),
     ];
     expect(others.filter((o) => overlaps(tap, o.rect)).map((o) => o.what)).toEqual([]);
-    // The board itself never covers another plaza sprite (notice board, stage, sign, flags, campfire, seats).
+    // The board itself never covers another plaza sprite (notice board, countdown, stage, flags, campfire, seats).
     const board = world.actors.find((a) => a.frames[0] === "prize_board")!;
     const covered = world.actors.filter((a) => a !== board && overlaps(actorRect(board), actorRect(a))).map((a) => a.frames[0]);
     expect(covered).toEqual([]);
@@ -260,14 +237,14 @@ describe("plazaWorld content", () => {
 
   it("is NO_PLAZA when there is nothing to show", () => {
     expect(plazaWorld(scene, { festival: null, pins: null, campfire: null })).toBe(NO_PLAZA);
-    expect(NO_PLAZA).toEqual({ actors: [], spots: [], labels: [] });
+    expect(NO_PLAZA).toEqual({ actors: [], spots: [], labels: [], figures: [] });
   });
 
   it("centres on the well", () => {
     expect(c).toEqual({ x: scene.well.x + 12, y: scene.well.y + 12 });
   });
 
-  it("draws in order: goal string, bulbs, stage, sign, board, notes, flags, pit, seats behind, flame, seats in front", () => {
+  it("draws in order: goal string, bulbs, countdown and its glyphs, stage, board, notes, flags, pit, seats behind, flame, seats in front", () => {
     const world = plazaWorld(scene, {
       festival: festival({ lanterns: { total: 8, lit: 2, reached: false, count: 3, target: 12 }, booths: [{ slot: 2, kind: "table" }], stageStep: 1 }),
       pins: ["active", "side"],
@@ -277,8 +254,12 @@ describe("plazaWorld content", () => {
       "goal_string",
       "goal_bulb",
       "goal_bulb",
+      "fest_count",
+      "count_d",
+      "count_dash",
+      "count_1",
+      "count_7",
       "fest_stage_1",
-      "fest_sign",
       "notice_board",
       "notice_note_active",
       "notice_note_side",
@@ -291,31 +272,36 @@ describe("plazaWorld content", () => {
       "sit_b_1",
     ]);
     expect(world.spots.map((s) => s.id)).toEqual(["notice", "stage", "campfire"]);
-    expect(world.labels.map((l) => [l.id, l.anchor])).toEqual([
-      ["sign", "bottom"],
-      ["campfireCount", "bottom"],
-    ]);
+    // No words: the countdown board draws its days, the notice board and the campfire are a tap away.
+    expect(world.labels).toEqual([]);
   });
 
-  it("puts the board, notes, stage, sign and campfire at their offsets from the plaza centre", () => {
+  it("puts the board, notes, countdown, stage and campfire at their offsets from the plaza centre", () => {
     const world = plazaWorld(scene, { festival: festival({ stageStep: 2 }), pins: ["main", "main", "active", "side"], campfire: { count: 1 } });
     const at = (name: string) => world.actors.filter((a) => a.frames[0] === name).map((a) => [a.x - c.x, a.y - c.y]);
-    expect(at("notice_board")).toEqual([[-38, -24]]);
+    expect(at("notice_board")).toEqual([[-68, -26]]);
     // At most three notes, in pin order.
     expect(world.actors.filter((a) => a.frames[0].startsWith("notice_note_")).map((a) => [a.frames[0], a.x - c.x, a.y - c.y])).toEqual([
-      ["notice_note_main", -35, -21],
-      ["notice_note_main", -29, -22],
-      ["notice_note_active", -22, -21],
+      ["notice_note_main", -65, -23],
+      ["notice_note_main", -59, -24],
+      ["notice_note_active", -52, -23],
     ]);
-    expect(at("fest_stage_2")).toEqual([[50, -16]]);
-    expect(at("fest_sign")).toEqual([[36, -12]]);
-    expect(at("campfire_pit")).toEqual([[-63, 46]]);
-    expect(at("campfire_flame_0")).toEqual([[-61, 38]]);
+    expect(at("fest_stage_2")).toEqual([[24, -22]]);
+    expect(at("fest_count")).toEqual([[24, -40]]);
+    // "D-17" centred on the board's face: four 6 px glyphs, 2 px apart.
+    expect(world.actors.filter((a) => a.frames[0].startsWith("count_")).map((a) => [a.frames[0], a.x - c.x, a.y - c.y])).toEqual([
+      ["count_d", 31, -37],
+      ["count_dash", 39, -37],
+      ["count_1", 47, -37],
+      ["count_7", 55, -37],
+    ]);
+    expect(at("campfire_pit")).toEqual([[-42, 26]]);
+    expect(at("campfire_flame_0")).toEqual([[-40, 18]]);
     expect(world.actors.find((a) => a.frames[0] === "campfire_flame_0")).toMatchObject({ frames: ACTOR_FRAMES.campfireFlame, frameMs: 250 });
   });
 
   it("gives spots and labels as percentages of the picture, like the plot hotspots", () => {
-    const world = plazaWorld(scene, { festival: festival(), pins: [], campfire: { count: 9 } });
+    const world = plazaWorld(scene, { festival: festival(), pins: [], campfire: { count: 9 }, visitors: { count: 1, team: 0, me: true } });
     const pct = (v: number, of: number) => Math.round((v / of) * 100 * 10_000) / 10_000;
     const notice = world.spots.find((s) => s.id === "notice")!;
     const box = PLAZA_LAYOUT.noticeSpot;
@@ -324,8 +310,9 @@ describe("plazaWorld content", () => {
     expect(notice.w).toBeCloseTo(pct(box.w, scene.width), 3);
     expect(notice.h).toBeCloseTo(pct(box.h, scene.height), 3);
     for (const v of [notice.x, notice.y, notice.w, notice.h]) expect(Math.round(v * 10_000) / 10_000).toBe(v);
-    const more = world.labels.find((l) => l.id === "campfireMore")!;
-    expect(more).toEqual({ id: "campfireMore", x: pct(c.x - 24, scene.width), y: pct(c.y + 46, scene.height), anchor: "left" });
+    // The one label: the viewer's คุณ tag over their head.
+    const [tx, ty] = CROWD_LAYOUT.meTag;
+    expect(world.labels).toEqual([{ id: "me", x: pct(c.x + tx, scene.width), y: pct(c.y + ty, scene.height), anchor: "bottom" }]);
     // An empty board still stands and can be tapped.
     expect(names(world)).toContain("notice_board");
   });
@@ -343,7 +330,7 @@ describe("plazaWorld content", () => {
     it("stands alone on an otherwise empty plaza, with its spot and no label", () => {
       const world = plazaWorld(scene, { festival: null, pins: null, campfire: null, prizes: true });
       expect(world).not.toBe(NO_PLAZA);
-      expect(world.actors).toEqual([{ frames: ["prize_board"], x: c.x + 15, y: c.y + 10 }]);
+      expect(world.actors).toEqual([{ frames: ["prize_board"], x: c.x + 50, y: c.y + 14 }]);
       expect(world.spots.map((s) => s.id)).toEqual(["prizes"]);
       expect(world.labels).toEqual([]);
     });
@@ -392,6 +379,7 @@ describe("plazaWorld content", () => {
       const world = plazaWorld(scene, { festival: null, pins: [], campfire: null });
       expect(names(world).some((n) => n.startsWith("campfire") || n.startsWith("sit_"))).toBe(false);
       expect(world.spots.map((s) => s.id)).toEqual(["notice"]);
+      // The board is a tap away, with no name printed over it.
       expect(world.labels).toEqual([]);
     });
 
@@ -414,12 +402,13 @@ describe("plazaWorld content", () => {
       expect(names(one)).toContain("campfire_flame_0");
     });
 
-    it("seats one figure per person, at most eight, then a +N label", () => {
+    it("seats one figure per person, at most eight, and prints no count (the campfire's sheet says it)", () => {
       for (const [count, drawn] of [[1, 1], [3, 3], [8, 8], [9, 8], [40, 8]]) {
         const world = plazaWorld(scene, { festival: null, pins: null, campfire: { count } });
-        expect(seats(world)).toHaveLength(drawn);
+        expect(seats(world)).toHaveLength(Math.min(drawn, MAX_SEATS));
         expect(world.actors.filter((a) => a.frames[0] === "campfire_flame_0")).toHaveLength(1);
-        expect(world.labels.map((l) => l.id)).toEqual(count > MAX_SEATS ? ["campfireCount", "campfireMore"] : ["campfireCount"]);
+        expect(world.labels).toEqual([]);
+        expect(world.spots.map((s) => s.id)).toEqual(["campfire"]);
       }
     });
 
@@ -441,8 +430,106 @@ describe("plazaWorld content", () => {
 
     it("turns the seats right of the fire to face it", () => {
       const world = plazaWorld(scene, { festival: null, pins: null, campfire: { count: 8 } });
-      for (const actor of seats(world)) expect([actor.x - c.x, actor.flip === true]).toEqual([actor.x - c.x, actor.x - c.x > -56]);
+      for (const actor of seats(world)) expect([actor.x - c.x, actor.flip === true]).toEqual([actor.x - c.x, actor.x - c.x > -35]);
       expect(seats(world).filter((a) => a.flip)).toHaveLength(4);
+    });
+  });
+
+  describe("deep fire", () => {
+    const deep = (world: PlazaWorld) => world.actors.filter((a) => a.frames[0].startsWith("deepfire_"));
+
+    it("draws nothing and has no spot without a lobby", () => {
+      for (const deepfire of [undefined, null]) {
+        const world = plazaWorld(scene, { festival: null, pins: ["main"], campfire: { count: 2 }, deepfire });
+        expect(deep(world)).toEqual([]);
+        expect(world.spots.map((s) => s.id)).not.toContain("deepfire");
+      }
+      expect(plazaWorld(scene, { festival: null, pins: null, campfire: null, deepfire: null })).toBe(NO_PLAZA);
+    });
+
+    it("stands alone on an otherwise empty plaza: the ring with its log, the flame on its back rim, one spot, no words", () => {
+      const world = plazaWorld(scene, { festival: null, pins: null, campfire: null, deepfire: { lit: true } });
+      expect(world).not.toBe(NO_PLAZA);
+      expect(world.actors).toEqual([
+        { frames: ["deepfire_pit"], x: c.x + 45, y: c.y + 56 },
+        { frames: ACTOR_FRAMES.deepfireFlame, x: c.x + 48, y: c.y + 50, frameMs: 250 },
+      ]);
+      expect(world.spots).toHaveLength(1);
+      expect(world.spots[0]).toMatchObject({ id: "deepfire", actors: [0, 1] });
+      // No count, no name, nobody at it: the one log stays empty.
+      expect(world.labels).toEqual([]);
+      expect(world.figures).toEqual([]);
+    });
+
+    it("sleeps while its keeper is away: the cold ring, no flame, and the spot still opens its sheet", () => {
+      const world = plazaWorld(scene, { festival: null, pins: null, campfire: null, deepfire: { lit: false } });
+      expect(names(world)).toEqual(["deepfire_pit_cold"]);
+      expect(world.spots).toEqual([expect.objectContaining({ id: "deepfire", actors: [0] })]);
+      // Nothing that glows at night: the cold ring keeps no embers.
+      expect(allSprites().deepfire_pit_cold.join("")).not.toMatch(/[yi]/);
+      expect(allSprites().deepfire_pit.join("")).toMatch(/[yi]/);
+    });
+
+    it("draws after the campfire's front seats and before today's visitors, its spot last", () => {
+      const world = plazaWorld(scene, { ...fullInput(scene), campfire: { count: 8 }, visitors: { count: 6, team: 1, me: true } });
+      const order = names(world);
+      const ring = order.indexOf("deepfire_pit");
+      expect(order[ring + 1]).toBe("deepfire_flame_0");
+      expect(order.slice(0, ring).filter((n) => n.startsWith("sit_"))).toHaveLength(MAX_SEATS);
+      expect(order.slice(ring + 2).every((n) => n.startsWith("crowd_"))).toBe(true);
+      expect(world.spots.map((s) => s.id)).toEqual(["notice", "stage", "prizes", "campfire", "deepfire"]);
+    });
+
+    it("keeps its ring and flame inside its spot, with a spot about a 48px tap wide", () => {
+      const world = plazaWorld(scene, { festival: null, pins: null, campfire: null, deepfire: { lit: true } });
+      const spot = nativeSpot(scene, world.spots[0]);
+      for (const actor of world.actors) {
+        const rect = actorRect(actor);
+        expect(rect.x).toBeGreaterThanOrEqual(spot.x - 0.02);
+        expect(rect.y).toBeGreaterThanOrEqual(spot.y - 0.02);
+        expect(rect.x + rect.w).toBeLessThanOrEqual(spot.x + spot.w + 0.02);
+        expect(rect.y + rect.h).toBeLessThanOrEqual(spot.y + spot.h + 0.02);
+      }
+      expect(PLAZA_LAYOUT.deepfireSpot.w).toBeGreaterThanOrEqual(TAP);
+      // A small fire for one: no wider than 20 native px.
+      expect(MOTION_SIZES.deepfire_pit[0]).toBeLessThanOrEqual(20);
+    });
+
+    // Every island size, every plot as the viewer's (the pin over any tree), plain and decorated.
+    const every: { n: number; mine: number; decorated: boolean }[] = [];
+    for (const n of SIZES) for (let mine = 0; mine <= n; mine++) for (const decorated of [true, false]) every.push({ n, mine, decorated });
+
+    it("keeps its spot's 48px floor off every other tap target and pin, and its art on land, whoever is looking", () => {
+      const problems = new Set<string>();
+      for (const { n, mine, decorated } of every) {
+        const scene1 = buildScene(plots(n, mine, mine, decorated), { markMine: true, festival: true });
+        const world = plazaWorld(scene1, { ...fullInput(scene1), visitors: { count: 40, team: 3, me: true } });
+        const spot = world.spots.find((s) => s.id === "deepfire")!;
+        const exact = nativeSpot(scene1, spot);
+        const tap = grow(exact, TAP);
+        const list = obstacles(scene1);
+        for (const o of list) {
+          if (overlaps(exact, o.rect)) problems.add(`spot on ${o.what.replace(/\d+/g, "#")}`);
+          if ((o.what.startsWith("hotspot ") || o.what === "pin") && overlaps(tap, o.rect)) problems.add(`48px spot on ${o.what.replace(/\d+/g, "#")}`);
+        }
+        for (const other of world.spots.filter((s) => s.id !== "deepfire")) {
+          if (overlaps(tap, nativeSpot(scene1, other))) problems.add(`48px spot on spot ${other.id}`);
+        }
+        for (const actor of deep(world)) {
+          for (const o of list) if (overlaps(actorRect(actor), o.rect)) problems.add(`${actor.frames[0]} on ${o.what.replace(/\d+/g, "#")}`);
+          if (!onLand(scene1, actorRect(actor))) problems.add(`${actor.frames[0]} over water (${n} plots)`);
+          // No other plaza piece and no person ever stands over it.
+          for (const other of world.actors.filter((a) => !a.frames[0].startsWith("deepfire_"))) {
+            const frames = Math.max(1, other.steps?.length ?? 0);
+            for (let f = 0; f < frames; f++) {
+              const step = other.steps?.[f] ?? { dx: 0, dy: 0 };
+              const [w, h] = MOTION_SIZES[other.frames[0] as MotionSpriteName] ?? [10, 14];
+              if (overlaps(actorRect(actor), { x: other.x + step.dx, y: other.y + step.dy, w, h })) problems.add(`${actor.frames[0]} under ${other.frames[0]}`);
+            }
+          }
+        }
+      }
+      expect([...problems]).toEqual([]);
     });
   });
 
@@ -452,7 +539,7 @@ describe("plazaWorld content", () => {
       const festive = names(world).filter((n) => n.startsWith("fest_") || n.startsWith("goal_") || FLAGS.has(n));
       expect(festive).toEqual([]);
       expect(world.spots.map((s) => s.id)).not.toContain("stage");
-      expect(world.labels.map((l) => l.id)).not.toContain("sign");
+      expect(names(world).filter((n) => n.startsWith("count_"))).toEqual([]);
     });
 
     it("lights as many bulbs as the goal says, on the string's own bulbs", () => {
@@ -533,10 +620,10 @@ describe("plazaWorld cost", () => {
     const scene = buildScene(plots(20, 3), { markMine: true, festival: true });
     const input = fullInput(scene);
     expect(plazaWorld(scene, input)).toEqual(plazaWorld(scene, JSON.parse(JSON.stringify(input))));
-    // Only the people and the flame animate; the board, stage, flags and bulbs are single frames.
+    // Only the people and the two flames animate; the board, stage, flags, bulbs and the deep fire's ring are single frames.
     const moving = plazaWorld(scene, input).actors.filter((a) => a.frames.length > 1).map((a) => a.frames[0]);
-    expect(moving.length).toBe(MAX_SEATS + 1);
-    expect(moving.every((n) => n.startsWith("sit_") || n === "campfire_flame_0")).toBe(true);
+    expect(moving.length).toBe(MAX_SEATS + 2);
+    expect(moving.every((n) => n.startsWith("sit_") || n === "campfire_flame_0" || n === "deepfire_flame_0")).toBe(true);
   });
 
   it("keeps the plaza's pieces inside the scene's festival room on the smallest island", () => {

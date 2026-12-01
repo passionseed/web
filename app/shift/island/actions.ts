@@ -25,11 +25,13 @@ import {
   type CanvasChoice,
   type QuestCanvasContext,
 } from "@/lib/shift-island/quest-canvas";
+import { answerAwaySchema, awayStateFrom, setAwayDmSchema } from "@/lib/supabase/shift-quests/away";
 import type { BoardRef } from "@/lib/supabase/shift-quests/board";
 import { CAMPFIRE_NONE, campfireRead } from "@/lib/supabase/shift-quests/campfire";
 import * as canvas from "@/lib/supabase/shift-quests/canvas";
 import { buildContext, buildSnapshot, canvasNotes, pickNotes, type CanvasLinkRow } from "@/lib/supabase/shift-quests/canvas-snapshot";
 import { questApi } from "@/lib/supabase/shift-quests/db";
+import type { AwayReason, AwayState } from "@/lib/supabase/shift-quests/playerTypes";
 import {
   TEXT_LIMITS,
   type CampfireNames,
@@ -45,6 +47,7 @@ import {
   chooseSideQuestSchema,
   createProjectSchema,
   findProjectFriendsSchema,
+  intentionSchema,
   inviteFriendSchema,
   linkCanvasSchema,
   loadQuestCanvasSchema,
@@ -148,7 +151,8 @@ export async function startIsland(): Promise<IslandActionResult> {
     noInput,
     undefined,
     async ({ actor, name }) => {
-      await questApi().call("shift_quest_start", actor, name, false);
+      // null: keep the DM choice (on by default for a new student, schema 24); a second start never changes it.
+      await questApi().call("shift_quest_start", actor, name, null);
       return null;
     },
     { allowNotStarted: true }
@@ -188,28 +192,70 @@ export async function respondInvite(input: { projectId: string; accept: boolean 
   });
 }
 
-/** The daily tap (no note), or a private one-line note. Neither grows the tree. */
+/**
+ * The day's check-in, made before the work: the day's tap and, when given, a
+ * private intention (what the student means to do), saved as the journal's
+ * next step under their own quest instance. It never grows the tree's stage.
+ *
+ * Two calls, not one transaction, so the order keeps a retry safe: the tap
+ * first, and the intention only once the tap is in. A refused tap saves
+ * nothing, so trying again cannot leave a stray or doubled intention. Once
+ * the tap is in, the check-in counts even if the intention then fails: that
+ * failure is logged by its code and answered as intentionSaved: false, which
+ * the card may ignore (the card shows the day as done, so there is no retry
+ * that could tap twice).
+ */
 export async function checkIn(input?: {
-  note?: string | null;
-}): Promise<IslandActionResult<{ kind: "tap" | "note"; tapsToday: number }>> {
+  intention?: string | null;
+  instanceId?: string | null;
+}): Promise<IslandActionResult<{ tapsToday: number; intentionSaved?: boolean }>> {
   return withReadyViewer("checkIn", checkInSchema, input, async ({ actor }, v) => {
-    const row = await questApi().call<{ kind: "tap" | "note"; taps_today: number }>(
-      "shift_quest_checkin",
-      actor,
-      v.note
-    );
-    return { kind: row.kind === "note" ? "note" : "tap", tapsToday: Number(row.taps_today) || 0 };
+    const api = questApi();
+    const row = await api.call<{ taps_today: number }>("shift_quest_checkin", actor, null);
+    const tapsToday = Number(row.taps_today) || 0;
+    if (!v.intention) return { tapsToday };
+    try {
+      await fileIntention(api, actor, v.intention, v.instanceId);
+      return { tapsToday, intentionSaved: true };
+    } catch (error) {
+      console.error(`[shift-island] checkIn: intention not saved, the tap stands (${failureCode(error)})`);
+      return { tapsToday, intentionSaved: false };
+    }
   });
 }
 
-/** A private reflection, counted toward roots by the existing Bangkok-day rules. */
+/**
+ * What the student means to do today, private, filed under their own quest
+ * instance: the optional box inside the quest. The next-step card's tap is
+ * the check-in itself, so this never taps again.
+ */
+export async function keepIntention(input: {
+  intention: string;
+  instanceId?: string | null;
+}): Promise<IslandActionResult> {
+  return withReadyViewer("keepIntention", intentionSchema, input, async ({ actor }, v) => {
+    await fileIntention(questApi(), actor, v.intention, v.instanceId ?? null);
+    return null;
+  });
+}
+
+/** The day's intention as a private note's next_step, under the caller's own instance (never counted toward roots). */
+async function fileIntention(api: QuestApi, actor: string, intention: string, instanceId: string | null): Promise<void> {
+  await api.call("shift_quest_progress_add", actor, REFLECT.changed, null, intention, null, null, "private", instanceId);
+}
+
+/**
+ * A private reflection, counted toward roots by the existing Bangkok-day rules,
+ * filed under the caller's own quest instance when one is given.
+ */
 export async function reflect(input: {
   learned: string;
   stuck?: string | null;
+  instanceId?: string | null;
 }): Promise<IslandActionResult> {
   return withReadyViewer("reflect", reflectSchema, input, async ({ actor }, v) => {
     await questApi().call(
-      "shift_quest_progress_add", actor, REFLECT.changed, v.learned, null, v.stuck, null, "private", null
+      "shift_quest_progress_add", actor, REFLECT.changed, v.learned, null, v.stuck, null, "private", v.instanceId
     );
     return null;
   });
@@ -219,6 +265,37 @@ export async function setResting(input: { on: boolean }): Promise<IslandActionRe
   return withReadyViewer("setResting", setRestingSchema, input, async ({ actor }, v) => {
     const row = await questApi().call<{ paused: number; resumed: number }>("shift_quest_rest", actor, v.on);
     return { paused: Number(row.paused) || 0, resumed: Number(row.resumed) || 0 };
+  });
+}
+
+/**
+ * The come-back DM (schema 23): whether the bot may send this student one
+ * short link DM after a stretch away. Students only (the database refuses
+ * staff); answers the new away state, or null when its shape is off (the
+ * choice is saved either way, and the refreshed page carries it). Turning it
+ * off drops any DM still waiting in the bot's outbox.
+ */
+export async function setAwayDm(on: boolean): Promise<IslandActionResult<AwayState | null>> {
+  return withReadyViewer("setAwayDm", setAwayDmSchema, { on }, async ({ actor }, v) =>
+    awayStateFrom(await questApi().call<unknown>("shift_quest_away_set", actor, v.on)),
+  );
+}
+
+/**
+ * The return card's answer (schema 23): one of six reasons and an optional
+ * line, or reason null for a closed card (a skip, saved so the card never
+ * reopens for that stretch). The database checks the stretch is the one due
+ * (not_found otherwise) and keeps the first answer only (saved: false after).
+ * The line never goes to a log.
+ */
+export async function answerAway(input: {
+  gapFrom: string;
+  reason: AwayReason | null;
+  line: string | null;
+}): Promise<IslandActionResult<{ saved: boolean }>> {
+  return withReadyViewer("answerAway", answerAwaySchema, input, async ({ actor }, v) => {
+    const row = await questApi().call<{ saved?: unknown } | null>("shift_quest_away_answer", actor, v.gapFrom, v.reason, v.line);
+    return { saved: row?.saved === true };
   });
 }
 

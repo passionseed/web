@@ -6,6 +6,8 @@
 import type { ButtonBuilder } from "discord.js";
 
 import type { Session } from "../api";
+import { awayLineShown, awaySettingFrom, readAwaySetting, type AwaySetting } from "../away";
+import { dailySettingFrom, readDailySetting, type DailySetting } from "../daily";
 import { isEligible, requireEligible, requireMember, requireStudent, type Ctx } from "../context";
 import { DAY_NAMES, STAFF_AWARD_LABEL, T, bkkDate, renderInbox, safe } from "../copy";
 import { cid, isUuid } from "../ids";
@@ -95,7 +97,7 @@ const LEDGER_KIND: Record<string, string> = {
   reversal: "ปรับคืน",
   redemption_hold: "แลกของ",
   redemption_release: "คืนจากการยกเลิก",
-  recognition: "คำชมจากทีมพี่เลี้ยง",
+  recognition: "คำชมจากพี่บิ๊กหรือพี่เปา",
 };
 
 const SEASON_UNLOCK = "ปลดล็อกของซีซัน";
@@ -433,6 +435,8 @@ function dataView(): View {
     title: T.dataTitle,
     blocks: [
       { kind: "text", text: T.dataBody },
+      // The come-back DM's choice and the island's return card (schema 23): written so it is true before either is on.
+      { kind: "subtext", text: T.dataAway },
       { kind: "subtext", text: T.dataRights },
     ],
     rows: buttonRows([
@@ -447,24 +451,83 @@ function ledgerLine(e: Coins["entries"][number]): string {
   return `\`${e.amount > 0 ? "+" : ""}${e.amount}\` ${ledgerReason(e.kind, e.reason, e.title, e.category, e.rule_key)} · ${bkkDate(e.created_at)}`;
 }
 
-function settingsView(prefs: Session["prefs"], remindersLive: boolean): View {
+/**
+ * Whether the 18:50 campfire call pings the student roles now
+ * (shift_quest_call_pings, schema 21): the call and its ping switched on and a
+ * student role set. False on an older database (the function is missing) or
+ * when the check fails: the /settings line on stopping the ping is shown only
+ * while there is a ping to stop, and a failed check never fails /settings.
+ */
+async function callPings(ctx: Ctx): Promise<boolean> {
+  try {
+    return (await ctx.api.call<boolean>("shift_quest_call_pings")) === true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The come-back DM's facts for /settings (schema 23, ../away): null, so no
+ * line and no button, for staff, below schema 23, while /admin feature away is
+ * off (except for a student who said yes, who can still turn it off), or when
+ * the read fails.
+ */
+function awaySetting(ctx: Ctx): Promise<AwaySetting | null> {
+  return readAwaySetting(ctx.api, ctx.userId, ctx.session.roles);
+}
+
+/**
+ * The daily fact DM's facts for /settings (20261130120000, ../daily): null,
+ * so the old reminder line instead, for staff, on a database without it, or
+ * when the read fails.
+ */
+function dailySetting(ctx: Ctx): Promise<DailySetting | null> {
+  return readDailySetting(ctx.api, ctx.userId, ctx.session.roles);
+}
+
+/** What /settings shows besides the saved preferences, read side by side. */
+async function settingsReads(ctx: Ctx): Promise<[boolean, AwaySetting | null, DailySetting | null]> {
+  return Promise.all([callPings(ctx), awaySetting(ctx), dailySetting(ctx)]);
+}
+
+function settingsView(
+  prefs: Session["prefs"],
+  remindersLive: boolean,
+  callPing: boolean,
+  away: AwaySetting | null = null,
+  daily: DailySetting | null = null
+): View {
   const blocks: Block[] = [{ kind: "subtext", text: T.onlyYou }];
-  if (prefs?.reminders_opt_in && prefs.reminder_hour !== null) {
+  if (daily) {
+    // 20261130120000: the daily fact DM takes the reminder line's place (on by default, one tap off). The old
+    // opt-in reminder keeps working for anyone who set it, but is no longer offered here.
+    blocks.push({ kind: "text", text: daily.dm ? T.dailyOn(daily.hour) : T.dailyOff(daily.hour) });
+    if (daily.dm && !daily.enabled) blocks.push({ kind: "subtext", text: T.dailyPaused });
+  } else if (prefs?.reminders_opt_in && prefs.reminder_hour !== null) {
     blocks.push({ kind: "text", text: T.remindersOn(prefs.reminder_days.map((d) => DAY_NAMES[d]).join(" "), prefs.reminder_hour) });
     if (!remindersLive) blocks.push({ kind: "subtext", text: T.remindersPaused });
   } else {
     blocks.push({ kind: "text", text: T.remindersOff });
   }
   blocks.push({ kind: "text", text: prefs?.notify_dm ? T.dmOn : T.dmOff });
+  // The come-back DM (schema 23): one line, on only when the student said yes; never asked here, only changed.
+  if (away) blocks.push({ kind: "text", text: away.dm === true ? T.awayOn(away.days) : T.awayOff(away.days) });
+  // The 18:50 campfire call's role ping is not a reminder: how to stop it (call.ts), only while it pings.
+  if (callPing) blocks.push({ kind: "subtext", text: T.callPing });
   return {
     tone: "neutral",
     title: T.settingsTitle,
     blocks,
     rows: [
       ...buttonRows([
-        button(cid("rem_on"), T.btnRemindersOn, ButtonStyle.Primary),
-        button(cid("rem_off"), T.btnRemindersOff, ButtonStyle.Secondary, !prefs?.reminders_opt_in),
+        ...(daily
+          ? [daily.dm ? button(cid("daily", "off"), T.btnDailyOff) : button(cid("daily", "on"), T.btnDailyOn, ButtonStyle.Primary)]
+          : [
+              button(cid("rem_on"), T.btnRemindersOn, ButtonStyle.Primary),
+              button(cid("rem_off"), T.btnRemindersOff, ButtonStyle.Secondary, !prefs?.reminders_opt_in),
+            ]),
         prefs?.notify_dm ? button(cid("dm", "off"), T.btnDmOff) : button(cid("dm", "on"), T.btnDmOn),
+        ...(away ? [away.dm === true ? button(cid("away", "off"), T.btnAwayOff) : button(cid("away", "on"), T.btnAwayOn)] : []),
       ]),
       ...buttonRows([islandButton()]),
     ],
@@ -514,7 +577,8 @@ export const student: HandlerSet = {
 
     async settings(i, ctx) {
       requireStudent(ctx);
-      await show(i, settingsView(ctx.session.prefs, ctx.session.settings.reminders));
+      const [callPing, away, daily] = await settingsReads(ctx);
+      await show(i, settingsView(ctx.session.prefs, ctx.session.settings.reminders, callPing, away, daily));
     },
 
     async data(i, ctx) {
@@ -526,7 +590,8 @@ export const student: HandlerSet = {
   actions: {
     async start(i, ctx) {
       requireEligible(ctx);
-      await ctx.api.call("shift_quest_start", ctx.userId, ctx.name, false);
+      // null: keep the DM choice (on by default for a new student, schema 24); a second start never changes it.
+      await ctx.api.call("shift_quest_start", ctx.userId, ctx.name, null);
       await show(i, startedView(ctx), { replace: true });
     },
 
@@ -693,7 +758,7 @@ export const student: HandlerSet = {
         const days = selectValues(i, "days").map(Number);
         const hour = Number(selectValues(i, "hour")[0]);
         const session = await ctx.api.call<Session>("shift_quest_update_prefs", ctx.userId, true, days, hour, null);
-        await show(i, settingsView(session.prefs, session.settings.reminders));
+        await show(i, settingsView(session.prefs, session.settings.reminders, ...(await settingsReads(ctx))));
         return;
       }
       const prefs = ctx.session.prefs;
@@ -724,13 +789,45 @@ export const student: HandlerSet = {
     async rem_off(i, ctx) {
       requireStudent(ctx);
       const session = await ctx.api.call<Session>("shift_quest_update_prefs", ctx.userId, false, null, null, null);
-      await show(i, settingsView(session.prefs, session.settings.reminders), { replace: true });
+      await show(i, settingsView(session.prefs, session.settings.reminders, ...(await settingsReads(ctx))), { replace: true });
     },
 
     async dm(i, ctx, [state]) {
       requireStudent(ctx);
       const session = await ctx.api.call<Session>("shift_quest_update_prefs", ctx.userId, null, null, null, state === "on");
-      await show(i, settingsView(session.prefs, session.settings.reminders), { replace: true });
+      await show(i, settingsView(session.prefs, session.settings.reminders, ...(await settingsReads(ctx))), { replace: true });
+    },
+
+    /**
+     * 🌱 in /settings: the come-back DM on or off (shift_quest_away_set, schema
+     * 23), which answers with the new state. The database refuses staff, and
+     * on off drops a come-back DM still waiting to go.
+     */
+    async away(i, ctx, [state]) {
+      requireStudent(ctx);
+      if (state !== "on" && state !== "off") return;
+      const away = awaySettingFrom(await ctx.api.call<unknown>("shift_quest_away_set", ctx.userId, state === "on"));
+      await show(
+        i,
+        settingsView(ctx.session.prefs, ctx.session.settings.reminders, await callPings(ctx), awayLineShown(away) ? away : null, await dailySetting(ctx)),
+        { replace: true }
+      );
+    },
+
+    /**
+     * 🏝️ in /settings: the daily fact DM on or off (shift_quest_daily_set,
+     * 20261130120000), which answers with the new state. The database refuses
+     * staff, and off drops a daily DM still waiting to go.
+     */
+    async daily(i, ctx, [state]) {
+      requireStudent(ctx);
+      if (state !== "on" && state !== "off") return;
+      const daily = dailySettingFrom(await ctx.api.call<unknown>("shift_quest_daily_set", ctx.userId, state === "on"));
+      await show(
+        i,
+        settingsView(ctx.session.prefs, ctx.session.settings.reminders, await callPings(ctx), await awaySetting(ctx), daily),
+        { replace: true }
+      );
     },
 
     // --- Personal data -------------------------------------------------------------

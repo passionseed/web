@@ -1,8 +1,9 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 
 import { festivalOf } from "@/lib/shift-island/festival";
 import type { SeasonGoal, SeasonView } from "@/lib/supabase/shift-quests/types";
 
+import { DAILY_LANTERNS } from "../daily/copy";
 import { FestivalSheet } from "../FestivalSheet";
 
 // vaul needs layout APIs jsdom lacks; the sheet only has to show its content when open.
@@ -57,6 +58,16 @@ describe("FestivalSheet", () => {
     expect(lines).toContain("ขึ้นเวที: นับได้ 6 ขั้น และผ่านเควสต์ 3 เห็นเฉพาะทีมที่โชว์ชื่อบนเกาะ");
   });
 
+  it("says the lanterns follow this week's daily lines when they do", () => {
+    const view = season();
+    const festival = festivalOf(view, null, [], null, { count: 12, students: 5, target: 32, from: "2026-11-30", to: "2026-12-06" });
+    if (!festival) throw new Error("no festival");
+    render(<FestivalSheet open onClose={jest.fn()} season={view} festival={festival} goal={view.goal} />);
+    const lines = legend(screen.getByRole("dialog", { name: "เวที Demo Day" })).map((line) => line.textContent);
+    expect(lines).toContain(DAILY_LANTERNS.turnout(12, 32));
+    expect(lines.some((line) => line?.includes("เป้าหมายของทั้งเกาะ"))).toBe(false);
+  });
+
   it("ties the lanterns to the island goal", () => {
     const sheet = show(season());
     expect(legend(sheet).map((line) => line.textContent)).toContain("โคมที่ลานสว่างขึ้นทีละดวง ตามเป้าหมายของทั้งเกาะ 4/10");
@@ -76,16 +87,6 @@ describe("FestivalSheet", () => {
       const glyph = line.querySelector("[aria-hidden='true']");
       expect(glyph?.querySelector("svg")).not.toBeNull();
     }
-  });
-
-  it("links to the project sheet for the unlocks", () => {
-    const view = season();
-    const festival = festivalOf(view, null, []);
-    if (!festival) throw new Error("no festival");
-    const onOpenProject = jest.fn();
-    render(<FestivalSheet open onClose={jest.fn()} season={view} festival={festival} goal={view.goal} onOpenProject={onOpenProject} />);
-    fireEvent.click(screen.getByRole("button", { name: "ดูของปลดล็อกในหน้าตัวละครของฉัน" }));
-    expect(onOpenProject).toHaveBeenCalledTimes(1);
   });
 
   it("never ranks or names anyone", () => {

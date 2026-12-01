@@ -1,0 +1,8 @@
+[Unit]
+Description=Build PassionSeed staging and opted-in PR previews
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/passionseed/web-deploy
+ExecStart=/usr/bin/flock -n deploy.lock /usr/bin/python3 sync.py
+TimeoutStartSec=2h

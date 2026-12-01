@@ -40,7 +40,9 @@ reply is ephemeral. Channel posts happen only for: help requests (the
 community help channel, or the staff channel for mentors-only requests),
 review and proposal notices (staff channel, title only), and celebrations,
 peer recognitions and coworking intentions after the author confirms a
-preview (and, for a recognition, after the peer accepts).
+preview (and, for a recognition, after the peer accepts). From schema 16 the
+celebrate channel also hears, unasked, when a mentor's approval of a main
+quest grows a team's tree (see "Tree grew post" below).
 
 The seven starter quests from the spec were seeded in Thai
 (`20261111090500_shift_quests_starter_templates.sql`) with no reward rule.
@@ -137,6 +139,19 @@ channel right now, for the island's campfire:
   make the channel private later, the campfire is synced empty at once,
   nothing per person is written while it stays closed, and the bot logs one
   warning with no names.
+- **The evening guest (schema 21)**: on every check of the guest's rest
+  (19:25 to 19:30 Bangkok) the bot passes the ids in the room to the
+  database; it keeps only which teams were there and, once settled, each
+  team's roll (one row per team and night: the team, the guest, the look or
+  none), never who sat there or when, and deletes those rows the next day
+  (for a team of one, the row is that student's until then). A won look is a
+  team gift kept with its date; an erasure that leaves the team empty deletes
+  both. `/data` exports the tree gifts the member earned, the team's guest
+  gifts (never a teammate's own gift) and its guest rows. On a
+  night the founder or a mentor sat at the fire during the rest, they are
+  the guest, and the night keeps up to two staff display names (never a
+  student's) until the next day or that staff member's erasure. See "The
+  campfire call and the evening guest" below.
 
 `/data` exports everything about the caller as JSON. An approved erasure
 (`/admin data`) deletes the journal, help requests, shares and notices,
@@ -148,6 +163,15 @@ say `quest_award`; the title is read from the quest, which erasure redacts),
 but reversal reasons are written by an admin and kept forever: never put a
 name or personal detail in one. Messages already posted in Discord are not
 deleted by the bot; an admin removes those by hand.
+
+The come-back DM and the return card (schema 23) store the member's choice
+(`away_dm`: yes, no or never asked, and `away_dm_at`) and one row per
+stretch away in `shift_quest_away_answers`: the day the stretch began, one
+of six reasons or none (a skip), an optional line of at most 140
+characters, and whether a come-back DM for that stretch was sent. Lines
+are cleared after 90 days; reasons and rows stay. No history of days away
+is stored: it is computed when read. `/data` exports the choice and the
+answers, and erasure deletes the answers and clears the choice.
 
 The last admin cannot be erased; grant another admin first.
 
@@ -206,9 +230,13 @@ race) are fixed and covered by the regression block in `db_rules.ts`.
 These are defaults, easy to change; flag any that are wrong.
 
 - **No DMs by default.** Private notices live in `/inbox` (ephemeral). A
-  student can opt in to a content-free DM nudge, and opt-in reminders are
-  DMs. The bot never reads DMs, matching the safeguarding rules in
-  `bot/README.md`.
+  student can opt in to a content-free DM nudge, opt-in reminders are DMs,
+  and from schema 23 a student who said yes on the island gets the
+  come-back DM (outbox kind `away`): one link to the island after a stretch
+  away, never a question (see "The come-back DM and the return card"
+  below). Those three are the only DM kinds; the outbox claim drops any
+  other kind addressed to a DM. The bot never reads DMs, matching the
+  safeguarding rules in `bot/README.md`.
 - **Submission previews are held in memory** for 30 minutes before the
   student picks who sees it. A bot restart loses an unconfirmed preview,
   never a submitted one.
@@ -293,8 +321,11 @@ post uses `shift_quest_island_post_map()`.
 
 **Check-ins.** `shift_quest_progress.kind` is `tap` (no words, one per member
 per Bangkok day, a second tap returns the first) or `note` (`changed`
-required). The journal (`/progress`) lists and edits notes only. The report
-counts taps; nothing else reads them.
+required). The journal (`/progress`) lists and edits notes only. Taps are
+only ever counted, never listed: by the report, by the plaza's visitors
+(schema 18) and by the nightly island news (schema 19), which shows how many
+members checked in island-wide, with no number for 1 or 2. A tap never grows
+a tree.
 
 **Season counting (wave 2).** One helper, `shift_quest__season_approvals`,
 decides every season number: demo-day bars, dated unlocks, the island goal,
@@ -457,9 +488,20 @@ counted from the progress journal at read time.
   a work session. It saves a private `shift_quest_progress_add` note; a filled
   blocker offers the separate help choice. A missing project at submit time
   shows the existing claim-plot card, so the note is not saved without a tree.
-  The web TodayCard remains a check-in only: `shift_quest_web` has no EXECUTE
-  grant for `shift_quest_progress_add` in the migration allowlists. Enabling
-  web reflections needs an explicit grant migration and privilege tests first.
+  On the web (`20261114100000_shift_quest_web_reflect` grants
+  `shift_quest_progress_add` to `shift_quest_web`), the check-in comes before
+  the work and is the next-step card's tap (`NextStepCard`, the island's gold
+  card): while the day is open, the first tap that leads to work saves the
+  day's tap quietly (`checkIn`) and opens the quest, with no screen in
+  between. Inside the quest the student is working on, a folded, optional
+  "วันนี้จะลงมือทำอะไร" (`DayIntention`, the `keepIntention` action) saves a
+  private intention as a note's `next_step` under their own quest instance
+  (not counted toward roots, and never a second tap). Back later the same day,
+  the card shows the intention (kept on the browser). One optional line on how
+  the work went (`RootsLine`), saved with `learned` so it counts toward roots,
+  sits in the tree sheet that tapping your own tree opens, under the roots.
+  ติดตรงไหน? is a quiet line under the quest page's checklist. A check-in never
+  changes the tree's stage.
 - **What is shown.** `shift_quest_island_roots()` (bot and website, no
   caller) returns `[{slot, roots}]` for drawn plots with roots above 0: level
   1 (1 to 4 counted), 2 (5 to 14) or 3 (15 or more). Never a count, a name,
@@ -480,6 +522,40 @@ counted from the progress journal at read time.
   read fails (logged once per cause); the page and the post never fail
   because of it. Tested in `supabase/tests/shift_quests/roots.ts` and
   `bot/src/quests/__tests__/roots.test.ts`.
+
+### Campfire chime (Discord voice)
+
+As each 🔥 focus and 🌊 rest starts (`bot/src/quests/rounds.ts`) while someone
+sits at the fire, the bot joins the coworking voice channel, plays a short
+chime (`bot/assets/sounds/focus.ogg` rising, `rest.ogg` falling) and leaves
+(`bot/src/quests/chime.ts`, `@discordjs/voice`). Ogg Opus goes to Discord as
+is, so the image needs no encoder or ffmpeg. It chimes only within a minute of
+a phase starting, so a late arrival or a restart mid-round stays silent, and
+one chime plays at a time. The bot is never counted as a sitter. It says
+nothing; the round message's 🎯 ตั้งเป้ารอบนี้ carries the goal. Needs Connect
+and Speak in the channel (warns once without them). `SHIFT_ROUND_CHIME=off`
+mutes it.
+
+**Rest music.** About 80 s before each rest the bot joins; a minute before the
+rest it starts `rest-short.ogg` (or `rest-long.ogg`), which fades in over that
+minute, plays through the rest and fades out. As the next focus starts it
+stops the music, plays the focus chime on the same connection and leaves. It
+leaves at once when nobody is left at the fire or the rhythm changes. The
+music is synthesised by `bot/scripts/make-campfire-music.mjs` (pad, plucks,
+bass, a little crackle), so there is no licence to track. If the track cannot
+start within 10 s of its time (someone sat down late, a slow join), that rest
+has no music, since the track would be cut off at full volume; the chimes
+still play. `SHIFT_REST_MUSIC=off` mutes only the music.
+
+**Long rounds (⏳).** Every round message has ⏳ รอบยาว 50 นาที: anyone at the
+fire switches the whole fire to 50 minutes of focus and 10 of rest (one round
+an hour, :00 to :50), and 🔥 switches back. One rhythm for everyone, held in
+the bot's memory only; a restart, or the fire staying empty for 5 minutes,
+goes back to 25 and 5; a press while the fire is empty restarts those 5
+minutes. Each button names the rhythm it asks for, so two quick presses agree.
+Switching redraws the round message without a chime, unless the switch moves
+the fire into another phase: then that phase's chime plays (with no music for
+a rest begun this way).
 
 ### Quest card and campfire encounters (Discord)
 
@@ -635,8 +711,9 @@ reads and writes through `20261111090900_shift_quests_board.sql` and
     refuses both keys with `bad_input`.
   - **The live post** (`bot/src/quests/live.ts`): one message in the live
     channel that the bot edits in place, about 5 seconds after every gateway
-    ready, then when something shown changes (checked once a minute) or
-    every 10 minutes. It shows the same outsider view of the island as the
+    ready, then only when something real changes on the island (checked once
+    a minute): never on a timer, and not for a new light of the hour. Every
+    10 minutes it reads the post (no edit) so one staff deleted comes back. It shows the same outsider view of the island as the
     weekly post (names and stages only for fully consented plots), tree and
     goal counts, the Demo Day countdown, and the campfire as a count only.
     The picture is a looping GIF in the light of the Bangkok hour
@@ -668,18 +745,33 @@ reads and writes through `20261111090900_shift_quests_board.sql` and
 **The web role.** `shift_quest_web` is a login like `shift_quest_bot`:
 `NOINHERIT`, `statement_timeout` 8s, 20 connections, `USAGE` on `public`, no
 table privilege, no helper. Among the `shift_quest_*` functions it executes
-exactly this allowlist: `shift_quest_schema_version`, `_session`, `_start`,
-`_island`, `_island_map`, `_board`, `_checkin`, `_rest`, `_resume`,
-`_island_optin`, `_milestone_start`, `_milestone_submit`, `_side_choose`,
-`_side_submit`, `_propose`, `_submit`, `_help_create`, `_project_create`,
-`_project_list`, `_project_respond`, `_canvas_get`, `_canvas_link`,
-`_canvas_unlink`, `_ownership_get`, `_campfire` (schema 7),
-`_island_links` (schema 8), the player functions (schema 9) and
-`_island_roots` (schema 10), and `_island_my_roots` (schema 11). No review, staff, admin, outbox or data
-function. The migrations revoke every `shift_quest_*` function from it, then
-grant the list by full signature and stop if one is missing. `run-local.sh`
-(`check_privileges`), `web_board.ts` and `web_canvas.ts` hold the same list
-and fail on any extra or missing grant.
+exactly an allowlist. Up to schema 11 that was the student board:
+`shift_quest_schema_version`, `_session`, `_start`, `_island`, `_island_map`,
+`_board`, `_checkin`, `_rest`, `_resume`, `_island_optin`, `_milestone_start`,
+`_milestone_submit`, `_side_choose`, `_side_submit`, `_propose`, `_submit`,
+`_help_create`, `_project_create`, `_project_list`, `_project_respond`,
+`_canvas_get`, `_canvas_link`, `_canvas_unlink`, `_ownership_get`,
+`_campfire` (schema 7), `_island_links` (schema 8), the player functions
+(schema 9), `_island_roots` (schema 10) and `_island_my_roots` (schema 11).
+Later files added the tree style, the admin's own reset and island overview,
+photos and the web review page, the peer check and project invitations. From
+schema 17 (`20261118100000_shift_quest_web_everything.sql`, below) it also
+runs the inbox, settings, sharing, data rights, review, help, fulfillment and
+admin functions: the website does every flow but Discord's. Schema 18 added
+`_island_visitors`, schema 22 `_deepfire` (the deep fire's lobby link and
+whether the bot is ready), and schema 23 the come-back DM and return card's
+five: `_away_state` and `_away_set` (also the bot's, for `/settings`), and
+the website-only `_away_answer`, `_admin_away` and `_admin_away_reveal`.
+Never: a helper
+(`shift_quest__*`), a raw function that takes someone else's Discord id, the
+outbox, the live and digest posts, voice presence, the campfire rounds, the
+deep fire's heartbeat (`shift_quest_deepfire_beat`) or the come-back DM's
+queue (`shift_quest_enqueue_away`).
+Each migration grants by full signature and stops if one is missing; the
+early ones revoked every `shift_quest_*` function from the role first, later
+ones grant only. `run-local.sh` (`check_privileges`), `web_board.ts`,
+`web_canvas.ts` and `docs/runbooks/shift-high-island-checks.sql` hold the
+same list and fail on any extra or missing grant.
 
 **Outside `shift_quest_*` it is not closed by default.** A LOGIN role is
 always a member of `PUBLIC`, and the role has `USAGE` on `public`, so it can
@@ -802,6 +894,520 @@ submission may see its photos. `shift_quest_review_view` and
 member's checks, erasure deletes them. Tested in
 `supabase/tests/shift_quests/peer.ts`.
 
+### Tree grew post (schema 16)
+
+`20261118090000_shift_quest_tree_grew_post.sql` replaces the hook
+`shift_quest__after_approval` (same body, plus one call) so that an approval
+of a main quest that grows the project's tree queues one `tree_grew` post to
+the celebrate channel: params `{project_id, instance_id, milestone, stage}`,
+dedupe key `tree:<project>:<milestone>`. "Needs more", "not passed", side
+quests, retries and repeats of a counted milestone queue nothing, and no
+mentor's words are ever in it. At send time the bot calls the bot-only
+`shift_quest_tree_post(project, instance)`, `{slot, title, name,
+team_user_ids}`, where the name and the members' Discord ids are there only
+while `shift_quest__name_visible` holds; otherwise the post says
+"ทีมปริศนา" with the plot number. A named team's members are pinged unless
+`PING_NAMED_TEAMS` (`bot/src/quests/outbox.ts`) is false. The bot adds 🎉 and
+🌱 under the post (it needs Add Reactions there). Held while sharing is off,
+like every celebrate post. **Deploy the bot before applying the migration.**
+Design and decisions:
+[`docs/designs/shift-island-tree-grew-post.md`](../designs/shift-island-tree-grew-post.md).
+Tested in `supabase/tests/shift_quests/tree_post.ts`.
+
+### The website does everything but Discord (schema 17)
+
+The founder decided (2026-11-16) that the SHIFT Island bot becomes
+notify-only and every student and staff flow moves to the website.
+`20261118100000_shift_quest_web_everything.sql` gives the website the database
+side of that; nothing changes for users until the pages ship. The website
+gates every new surface on `WEB_EVERYTHING_SCHEMA = 17`
+(`lib/shift-island/web-everything.ts`, `webEverythingAvailable(api)`);
+`REQUIRED_SCHEMA` in `lib/supabase/shift-quests/db.ts` stays the island's
+floor, so a missing migration hides the new pages instead of closing the
+island.
+
+- **Member uuids in, never Discord ids out.** The website only holds the
+  signed-in user's own Discord id. Every function that used to take someone
+  else's Discord id gets a website-only wrapper over the member uuid. Each
+  wrapper is `SECURITY DEFINER` with `search_path = public` and checks the
+  caller first (`shift_quest__student`, or `shift_quest__staff(actor,
+  ARRAY['admin'])`), so a stranger or a non-admin gets the same refusal for a
+  real and an unknown uuid. Two helpers nobody may call resolve the uuids:
+  `shift_quest__discord_of` (a live, linked member, else `not_found`) and
+  `shift_quest__contributors_of` (the caller and duplicates removed, then at
+  most 8 or `bad_input`, any miss `contributor_not_teammate`; 8 teammates
+  plus the caller's own uuid is accepted).
+- **Students.** `shift_quest_project_teammates` (the picker: active, started,
+  non-staff teammates of the current project, not the caller),
+  `shift_quest_islanders` (who to thank: started non-staff students, teammates
+  first, a 2 to 80 character search, 20 at most; staff callers are
+  `not_eligible`), `shift_quest_share_draft` (celebrate an approved quest or
+  thank a started student; `intention` stays with the campfire; 5
+  celebration or thank-you drafts in 24 hours, cancelled ones included, then
+  `share_limit`; the campfire's intentions from Discord do not count), `shift_quest_milestone_submit_team` and
+  `shift_quest_side_submit_team` (the caller's own part plus teammates who
+  helped: named teammates make the proof visible to the team, none means
+  reviewers only; on side quests only `side-help-a-builder` and
+  `side-improve-community` take teammates, else `bad_input`; proposed quests
+  keep the plain submit). Granted as they are: `_inbox_list`, `_help_mine`,
+  `_help_withdraw`, `_update_prefs`, `_contribution_respond`, `_share_get`,
+  `_share_confirm`, `_share_cancel`, `_share_respond`, `_data_export`,
+  `_data_request`.
+- **Reviewers and fulfillment.** `_review_queue`, `_review_get`,
+  `_review_decide`, `_proposal_get`, `_proposal_agree`, `_help_queue`,
+  `_help_update`, `_awards_pending`, `_issue_award`, `_fulfill_queue`,
+  `_fulfill_update`. The web review page calls `_review_get` first (it
+  refuses a conflicted reviewer and audits), then `_review_view`.
+- **Admins.** `shift_quest_admin_web_status` (`_admin_status` with every
+  Discord id in `settings` replaced: `help_channel_id` becomes
+  `help_channel: true|false`, and so on for each `*_channel_id`, and
+  `student_role_ids` becomes the count `student_roles`; the rest unchanged),
+  `shift_quest_admin_setting` (the switches `awards`,
+  `redemption`, `sharing`, `reminders` and the four published terms; channels
+  and Discord student roles stay with `/admin channel` and
+  `/admin student-role`, squads are dropped; anything else is `bad_input`,
+  after the admin check; it returns the web status),
+  `shift_quest_admin_members` (search, staff included, `{id, name, roles,
+  started}`), `shift_quest_admin_member` (roles, started, current project,
+  consent, balance and 25 ledger entries), `shift_quest_admin_member_role`
+  (members who already have a row; **new staff are added in Discord with
+  `/admin role`**, the only verified way to map a new Discord user),
+  `shift_quest_admin_member_recognize`, `shift_quest_admin_member_award`,
+  `shift_quest_admin_member_consent_reset` and `shift_quest_admin_seasons`
+  (draft and active seasons with their unlocks, for `_admin_unlock`, without
+  the island lock). Granted as they are: `_admin_reverse`, `_admin_report`,
+  `_admin_rule`, `_admin_rule_retire`, `_admin_templates`,
+  `_admin_template_state`, `_admin_template_rule`, `_admin_catalog_list`,
+  `_admin_catalog`, `_admin_catalog_gate`, `_admin_season`, `_admin_unlock`,
+  `_admin_island_status`, `_admin_island_set`, `_admin_data_requests`,
+  `_admin_data_close`, `_admin_erase`.
+- **Request keys.** The browser makes one uuid per form open (never per
+  click); the wrappers store `web-recog:<uuid>` (recognitions) and
+  `web-award:<uuid>` (staff awards, so `staff:web-award:<uuid>` in the
+  ledger), and the website sends `web-rev:<uuid>` to `_admin_reverse`. The
+  bot's keys (`recog:`, `award:`) never collide with them.
+- **Body changes, same signatures and grants.** `shift_quest_data_request`
+  keeps one open request per kind per member and returns it on a second
+  click, so staff get one alert. The note is checked first (a correction
+  still needs one), and a new note is added to the open request, separated
+  by `---`, and audited as `data_request_<kind>_more`; the same note twice
+  adds nothing, and notes that no longer fit in 1000 characters are
+  `text_too_long`. `shift_quest_help_queue` leaves out, and
+  `shift_quest_help_update` refuses to claim or resolve
+  (`help_conflict`, with its own words in `errors.ts` and the bot's
+  `ERRORS`), a help request from the reviewer's own team, now
+  or before (`shift_quest__help_conflicted`, the review rule); releasing stays
+  open. `shift_quest_contribution_respond`: when the last pending teammate
+  answers on an approved submission whose award waited for them
+  (`contributions_pending`), the award is issued then, as the approving
+  reviewer, in the approval's lock order, and audited as
+  `award_after_contributions`; another reason (no team split, awards paused)
+  is recorded on the quest as a staff retry would.
+- **Stays in Discord or the bot.** The raw Discord-id functions
+  (`_admin_set`, `_admin_role`, `_admin_recognize`, `_admin_staff_award`,
+  `_admin_ledger`, `_admin_consent_reset`, `_share_create`,
+  `_project_invite`), `_admin_status` (it carries channel and role ids; the
+  website reads `_admin_web_status`), the outbox and reminders, the live and digest posts,
+  voice presence, the campfire rounds and `_bootstrap_admin`. Dropped student
+  flows are not granted: ownership ticking (`_ownership_set`),
+  `_project_select`, `_project_leave`, `_set_state`, `_update`, `_appeal`,
+  `_withdraw`, `_progress_list`, `_progress_edit` and squads.
+- **The bot keeps every function it had**, so both work during the move. A
+  later migration revokes the moved ones from the bot once it only notifies;
+  it must move them into `run-local.sh`'s website-only list and `db_rules.ts`
+  in the same change. Any migration that repeats the bot's grant loop must
+  keep excluding the website-only wrappers above.
+
+Apply with `supabase db push` before any website page that calls these
+deploys, then run the runbook checks. Tested in
+`supabase/tests/shift_quests/web_everything.ts` (every wrapper as
+`shift_quest_web`) and the allowlists in `web_board.ts` and `web_canvas.ts`.
+
+### Plaza visitors (schema 18)
+
+`20261118110000_shift_quest_island_visitors.sql` adds website-only
+`shift_quest_island_visitors(actor)`: `{count, team}`, how many members have a
+check-in (a `tap`) on today's Bangkok date, and how many of the caller's
+active teammates on their current project did, the caller left out. Two
+integers, never an id, name, project or time; same gate as
+`shift_quest_campfire`; erased members never count. Schema 16 is #324's
+(`20261118090000_shift_quest_tree_grew_post.sql`) and 17 is #321's
+(`20261118100000_shift_quest_web_everything.sql`): apply those first, so the
+version only goes up. The plan is in
+[`docs/designs/shift-island-plaza-visitors.md`](../designs/shift-island-plaza-visitors.md).
+Tested in `supabase/tests/shift_quests/visitors.ts`.
+
+### Nightly island news (schema 19)
+
+`20261118130000_shift_quest_island_news_daily.sql` adds the nightly card the
+bot posts at 20:00 Bangkok in the news channel (`/admin channel kind:news`, a
+text or announcement channel; `settings.news_channel_id`). One card a night:
+the night island picture (the live post's outsider view), island-wide totals
+over 20:00 the day before to 20:00 (`shift_quest__news_totals`: members who
+checked in, quests approved, tree stages grown, campfire rounds started with
+an intention; people counts of 1 or 2 show without a number, and the round
+count shows only once 3 or more people made the rounds (`rounders`); **round
+counts only, never minutes**), the Demo Day countdown, a lore line and link
+buttons. When a team passes `shift_quest__digest_eligible`, the same card
+carries its AI line (`shift_quest__news_ai`). Approvals and growth count
+every team while sharing is on and name-visible teams only while it is off.
+The bot-only `shift_quest_news_post_next`, `_claim`, `_mark` and
+`_post_current` keep it to one message per Bangkok day (claim, send,
+compare-and-set mark; a new card only before 22:30, a stale claim recovered
+until midnight, never a catch-up) and re-check the AI lines for 7 days, by
+edit. The totals freeze at claim time. While a news channel is set,
+`shift_quest_digest_post_next` answers null, so the AI news appears only in
+the card. `/admin island` gains `today_summaries` (teams with an AI summary
+stored today). Never crossposted, never a DM, never a ping. The bot needs
+View Channel, Send Messages, Attach Files and Read Message History there;
+students need View Channel and Read Message History (without it they see only
+what is posted while they have the channel open).
+Decisions and copy:
+[`docs/designs/shift-island-daily-news.md`](../designs/shift-island-daily-news.md).
+Tested in `supabase/tests/shift_quests/news.ts` and
+`bot/src/quests/__tests__/news.test.ts`.
+
+### A missed night: the staff note (schema 20)
+
+`20261118140000_shift_quest_island_news_missed.sql` adds the bot-only
+`shift_quest_enqueue_news_missed()`, which the nightly news check calls every
+5 minutes after its own try at tonight's card, and the helper
+`shift_quest__news_missed(now)` (no login runs it). When a news channel and a
+staff channel are set, it is 22:30 to midnight Bangkok, no card is recorded
+for the day and no other bot process is sending one (no claim under 2
+minutes old: a failed send keeps its claim and is claimed again every 15 to
+20 minutes until midnight, just before the bot's own check), and the news
+channel was not set or changed from 22:24 that night (one 5-minute tick
+before 22:30, and a margin), it queues one
+outbox row for the staff channel slot: kind `news_missed`, params `{day}`,
+dedupe key `news_missed:<day>`, so at most one note per Bangkok day across
+restarts and bot processes. No student data, never a student channel. The
+outbox delivers it like every staff post, by about 22:40: tonight's card did
+not post, check the bot's View Channel and Send Messages in the news channel,
+else ask whoever runs the bot for its `nightly island news` log lines (the
+bot offline at 20:00); fixed before midnight, the stale retries may still
+post tonight's card. The bot
+renders the kind from the deploy before this file (an older bot fails an
+unknown kind permanently), so deploy the bot first, then apply this file;
+below schema 20 the bot reads the version again on each check, so no restart
+is needed. Tested in `supabase/tests/shift_quests/news_missed.ts`,
+`bot/src/quests/__tests__/news.test.ts` and `outbox.test.ts`.
+
+### The campfire call and the evening guest (schema 21)
+
+`20261118150000_shift_quest_campfire_call.sql` (not applied yet) adds the
+call the bot posts every day at 18:50 Bangkok in the news channel
+(`bot/src/quests/call.ts`), while `/admin feature campfire_call` is on (the
+default), a news and a coworking channel are set, and no SHIFT cohort round
+is in session (`cohortWeek`, from `lib/shift/voiceWindow.ts`
+`roundsInSession`: shift-voice counts voice time in every channel then, so
+the bot sends no call, makes no drop and edits the latest call into the
+paused note): the fire lights at 19:00, a live countdown, a floored count of
+who sits at the fire (everyone there, staff included, never a name) and a
+button into the voice channel.
+It pings the student roles (`settings.student_role_ids`, at most 5) once,
+when it is first sent, while `/admin feature campfire_call_ping` is on (the
+default): the send allows exactly those roles, never users, `@everyone` or
+`@here`; edits allow nothing. It is edited through the evening (invite, lit
+at 19:00, the guest at 19:25, embers at 21:00), at most once a minute and
+only when its text changes, and the previous day's call (the bot's own) is
+deleted once today's is recorded. One call a day without doubles:
+`shift_quest_call_claim` and `_mark` on `shift_quest_call_posts`; due only
+from 18:50 to 19:15 (a stale claim until 19:30), never a late one; after a
+stale claim the bot looks for its own call (`CALL.dayLine`) and sends nothing
+when it cannot read the channel, so nobody is pinged twice. Before sending,
+the bot checks that students can see and join the voice channel and that it
+can post in its chat. Below schema 21 the loop reads the version again on
+every 30-second check.
+
+During an active season an evening guest (boat, gull, fireflies, turtle, in a
+fixed rotation by season day, `shift_quest__guest_of`) comes for the first
+rest (19:25 to 19:30). On every check in that rest that can read the room,
+the bot passes the Discord ids in the campfire voice room
+(`campfire.present()`, the gateway voice cache, bots left out; empty when
+nobody sits there) to `shift_quest_campfire_seen`: anyone there at any check
+counts, so nobody is rewarded for sitting down first. The database links
+them to started, non-staff members and their current teams and keeps one
+row per team and night in `shift_quest_guest_drops` (no member, no time).
+A check the bot sent in the rest still counts when it reaches the database
+up to 15 seconds after 19:30, and the bot's first check from 19:30 passes
+the room too when the database is not at 19:30 yet. The night records the
+bot's latest check and whether it missed more than a minute of the rest
+(`gap`); then 🎁 tells a team it never saw `unseen` (the bot could not see
+the fire for a while), never `away`.
+The bot's first check at or after 19:30 calls `shift_quest_campfire_drop`,
+which settles the night once (a lock, `shift_quest_guest_nights.settled_at`):
+each team seen gets one roll (`shift_quest__guest_drop_chance()`, 1 in 2),
+however many teammates were there. A win is a one-option gift of one of the
+guest's two looks the team does not have (`source drop:<day>`, `member_id`
+null). Staff at the fire are the guest (founder decision, 2026-11-18): when
+an admin or reviewer member is among the ids of any check of the rest, the
+night's guest becomes `mentor` from that check on (never back), the call
+and the round messages name them by display name ("คืนนี้ <name>
+มาเป็นแขกที่กองไฟ", two at most), and the drop gives the 2 looks only staff
+nights give (`leaf:ember`, `bloom:starlit`), by the same rules; staff never
+win. `shift_quest_guest_nights.staff_names` keeps those names so edits and
+a restart show the same guest. Earlier days' rows (and staff names) are deleted the next day (the bot's reads, every
+presence check and drop call, and pg_cron's `shift_quest__voice_purge` every
+5 minutes, so no bot is needed): no member, no Discord id, no presence
+history. An approved erasure that leaves a team with no active member
+deletes its rows and drop gifts (`shift_quest__island_erase`). The round
+messages and the call always say how many teams got a look once the night
+is settled (`shift_quest__guest_reveal`; a friendly line for none), never
+which; 🎁 (`rd_guest`, `shift_quest_guest_status`) answers privately about
+the presser's own team. The send carries a nonce Discord enforces, so a
+retried POST never posts or pings twice. Switched off, the latest call is
+edited once into a paused note. `/settings` explains how to stop the ping
+only while the call pings (`shift_quest_call_pings`).
+Round and quest gifts never offer guest looks. No coins, no stage, no
+ledger. Design and the founder's decisions:
+[`docs/designs/shift-island-campfire-call.md`](../designs/shift-island-campfire-call.md).
+Tested in `supabase/tests/shift_quests/campfire_call.ts`,
+`bot/src/quests/__tests__/call.test.ts` and `rounds.test.ts`.
+
+### The deep fire (schema 22)
+
+`20261120120000_shift_quest_deep_fire.sql` (not applied yet; after schema 21
+and the bot deploy, on the founder's go) adds กองไฟโฟกัส: a voice room built
+for one person to work alone, locked so nobody else can stay in it. Join to
+create: staff set one voice channel inside a category as the lobby
+(`/admin channel kind:deepfire`, `settings.deepfire_channel_id`); whoever
+joins it gets a new voice channel of their own in the same category, named
+"🔥 กองไฟโฟกัส" (never their name), and is moved in
+(`bot/src/quests/deepfire.ts`). The room is deleted the moment it is empty;
+joining the lobby while your room still stands moves you back into it. At
+most 40 rooms at once; at the cap people stay in the lobby.
+
+- **Locked but visible.** A room copies the lobby's role overwrites
+  (`@everyone` included) with only View Channel kept, so everyone who can see
+  the lobby sees the room and who sits in it: the rules card's "ไม่มีห้องลับ"
+  stays true. Connect and the room's text chat (messages, threads, voice
+  messages, polls, reactions) are denied to every role and to `@everyone`;
+  the only member overwrites are the owner's and the bot's; user limit 1.
+- **The bot is the lock.** Administrators, the server owner and moderators
+  with Move Members get past overwrites, so on every voice update (straight
+  away, never waiting behind a build or the heartbeat) and every reconcile
+  the bot disconnects anyone in a room other than its owner and itself
+  (other bots too), never moving them elsewhere. When Discord will not
+  disconnect someone, the bot deletes the room, which disconnects everyone
+  in it; it never moves an owner back into a room someone else is in. An
+  adult and a student never stay alone in a locked room.
+- **Fail closed.** Rooms are built only while the bot holds View Channel,
+  Connect, Manage Channels and Move Members on the lobby and on its
+  category, plus every permission a room sets on the category (Speak, Video,
+  Use Voice Activity and the chat permissions), from the gateway cache
+  (unknown is no). Otherwise nothing is built, the lobby is an ordinary
+  shared voice channel, and the heartbeat says not ready; a Discord
+  "missing permissions" makes the next heartbeat say not ready too. `/admin
+  channel kind:deepfire` refuses the same cases, a lobby students cannot see
+  and join (rooms copy its visibility), the campfire's coworking channel
+  (and `kind:coworking` refuses the lobby), and a database below schema 22.
+- **Nothing per person.** No table of rooms, no times, no member or Discord
+  ids. The bot knows its rooms from the rooms themselves, in any category (a
+  voice channel, never a lobby, user limit 1, a member overwrite for the bot
+  allowing exactly View Channel, Connect, Manage Channels and Move Members,
+  and `@everyone` denied Connect; the owner is the one other member
+  overwrite allowing Connect), so a room stays guarded after the lobby moves,
+  changes or is cleared, across restarts. It reconciles on ready, resume, a
+  lobby change and every 5 minutes; the heartbeat runs beside that work,
+  bounded, so a slow database never holds up the lock. The database keeps the lobby setting
+  and one heartbeat row, `shift_quest_deepfire_state` (guild, lobby, ready,
+  beat time; RLS on, no policies, service role only).
+- **Silent.** No rounds, chimes, music or bot messages in a room, and the
+  rooms never count for the evening guest. In SHIFT cohort weeks the
+  separate shift-voice tracker records voice time in every channel, rooms
+  included; the island's fine print says so only then (`cohortWeek`, from
+  `roundsInSession`).
+- **Functions.** Bot-only `shift_quest_deepfire_beat(guild, ready)` records
+  the heartbeat and returns `{channel_id}` (a changed lobby tells the bot to
+  switch). Website-only `shift_quest_deepfire(actor)` (same gate as
+  `shift_quest_campfire`) returns `{channel_id, guild_id, live}`: `live`
+  only when the lobby is set, the last beat named that lobby, said ready,
+  and is under 3 minutes old. The bot re-reads the version every 60 seconds
+  below 22, so it starts by itself after the migration.
+- **On the island.** A small one-person fire on the grass off the plaza's
+  front right, shown only while a lobby is set (`deepfireOf`, which fails
+  soft: before the migration the place simply does not appear). Tapping it
+  opens `DeepFireSheet`: one button, จุดไฟ, to the lobby in a new tab; drawn
+  cold with the button greyed while the bot is not ready. No count, no
+  names.
+
+Design and decisions:
+[`docs/designs/shift-island-deep-fire.md`](../designs/shift-island-deep-fire.md).
+Tested in `supabase/tests/shift_quests/deepfire.ts`,
+`bot/src/quests/__tests__/deepfire.test.ts`, `deepfire-state.test.ts` and
+`lib/supabase/shift-quests/__tests__/deepfire.test.ts`.
+
+### The come-back DM and the return card (schema 23)
+
+`20261121090000_shift_quest_away.sql` (not applied yet; after schema 22, on
+the founder's go) answers the founder's ask to find out why students go
+quiet, with consent first. Safeguarding section 4
+(`docs/project/PROJECTSEED-SAFEGUARDING.md`) forbids a bot DM that asks a
+student anything or collects a reply, consent or not, so the DM is only a
+pointer and the question is asked on the island. Code name `away` (`quiet`
+already means a team hidden from the public view). Everything below is off
+while `settings.away_enabled` is false, the default: no strip, no settings
+line, no card, no DM. One exception: a student who said yes still sees the
+settings line, which then offers only "off", so a yes can always be taken
+back.
+
+- **Consent first, on the island.** Once, a one-line strip in the team
+  sheet (`components/shift/island/away/AwayStrip.tsx`, under the consent
+  banner and only when that shows nothing) asks whether the bot may send
+  one short DM after N days away, with two equal buttons, ส่งได้ and
+  ไม่ต้อง. It shows to a student (no role) who has written at least one
+  journal row and never chose (`away_dm` null); while it waits, the chip's
+  lamp dot names it last. The choice can be changed in the island's ตั้งค่า
+  fold ("DM ชวนกลับเกาะ", students only) and in Discord `/settings` (one line
+  and one button; never asked counts as off, so Discord only offers "on").
+  While the switch is off both show the line only to a student who said yes
+  (`useAwayDm`, `awayLineShown` in `bot/src/quests/away.ts`), offering only
+  "off".
+  It is never asked in a DM. `shift_quest_away_set(actor, on)` saves it
+  (staff are `not_allowed`), audits `away_dm_on` or `away_dm_off`, and a no
+  drops any come-back DM still queued.
+- **The DM asks nothing.** Kind `away`, params `{}`: a title, one line, the
+  note that it was sent because they turned it on (off in settings) and the
+  usual "the bot does not read or answer private messages" line, plus one
+  Link button to the island (`AWAY_DM` in `bot/src/quests/copy.ts`). No
+  question, no day count, no project, no guilt words. Without an island
+  address (`SHIFT_ISLAND_URL` or `NEXT_PUBLIC_SITE_URL`) it fails
+  permanently and nothing is sent; it is never posted to a channel.
+- **Who gets it, and when.** The bot calls `shift_quest_enqueue_away()`
+  every minute from schema 23 (below it, it only reads the version again,
+  so the migration is picked up without a restart). The database checks the
+  switch, the hour (`away_hour`, 17 Bangkok by default, 9 to 19) and an
+  active season (status active, today between its start and end) first,
+  then queues one DM for each student who said yes, is onboarded, not
+  erased and reachable on Discord, is neither resting (a paused quest and
+  none active) nor waiting on a mentor (a quest of theirs, or a milestone
+  quest of a team they are active on, submitted or appealed), has been away
+  `away_after_days` or more (7 by default, 3 to 21; time on hold and the
+  break between seasons never count, see Activity), has not
+  answered the card for that stretch, and got no come-back DM in 14 days.
+  The dedupe key `away:<member>:<last active day>` keeps it to one per
+  stretch. At send time `shift_quest_outbox_claim` checks again (consent,
+  the switch and season, a student, 09:00 to 19:59 Bangkok, still away on
+  the same stretch (no write and no end of a hold since), not resting or
+  waiting, no answer) and drops it as `opted_out` otherwise.
+- **Activity** is the Bangkok day of the member's latest write: a journal
+  row (a check-in tap or a note), a quest started, a submission, a work
+  session started or ended (its intention and reflection), a help request,
+  an evidence photo, a peer check; never before their onboarding day, nor
+  before the day before the active season started (the break between seasons
+  is never time away). The end of a hold starts a fresh stretch
+  (`shift_quest__away_hold_end`): a decision on work they waited on
+  (`submissions.decided_at`: a mentor's review or appeal decision, or a
+  withdrawal, on their own quests and their active team's milestone quests)
+  and a quest of theirs resumed or archived (the `quest_resume` and
+  `quest_archive` audit rows: the end of a rest). So the days spent waiting
+  on a mentor or resting never count as days away, and on the day a hold
+  ends there is no card and no DM. Browsing, voice and the deep fire leave
+  no record and do not count. It is computed when read; no history of days
+  away is stored.
+- **The return card.** When any student, DM or not, comes back after a
+  stretch of N days or more, `shift_quest_away_state` names the stretch
+  (`ask_return.gap_from`, the last active day before today) and the island
+  opens `ReturnSheet` once on arrival, after the crossing and the story,
+  unless something else was opened or tapped first (then it waits for the
+  next page load). "ช่วยเราปรับเกาะหน่อย": six one-tap reasons (busy, stuck,
+  unclear, team, island, break), an optional line of at most 140
+  characters with the quest form's privacy hint and contact-details
+  warning, the 1323 helpline, who reads the answers (including that an
+  admin can see who wrote a line if worried about someone's safety, and that
+  every look is recorded: never a promise of secrecy), and one Send.
+  Closing it saves a skip, so it never reopens for that stretch. After
+  Send, "stuck" offers the existing group help (`StuckSheet`), never a
+  private adult reply; "island" links to the suggestions channel; "unclear"
+  points to the next step; "break" points to ขอพัก where the screen has it
+  (with a plot; without one it thanks and closes). An answer already kept
+  from another tab (`{saved: false}`), or a refreshed page that no longer
+  names the stretch, closes the card without a word and without a skip. A
+  card passed before a claim stays passed on the claimed island (IslandApp
+  holds the page's latch), and a quest the next-step card is still starting
+  passes it too. Never shown to staff, to a student who is resting or
+  waiting on a mentor (their own quest or their team's milestone), on the
+  day a hold ends, or outside an active season that covers today.
+  `shift_quest_away_answer(actor, gap_from, reason, line)` refuses a
+  stretch that is not the one due (`not_found`, also outside a season),
+  keeps only the first
+  answer (`{saved: false}` after), records whether a come-back DM for that
+  stretch was sent, and audits `away_answer` without the reason or text.
+- **Who reads it.** Admins only, in the island's admin overview
+  ("คนที่ห่างเกาะ", `AwayAdmin.tsx`) through `shift_quest_admin_away(actor)`: counts of
+  consent, students away now (resting, waiting, other), DMs (queued, sent,
+  unreachable, dropped) and answers by reason, each an integer or "1-2"
+  when it is one or two, and the lines of the last 90 days grouped by
+  Monday week, without names, member ids, plots or exact dates. Mentors
+  (reviewers) are refused and never see answers, and nobody replies. Lines
+  are cleared after 90 days by the bot's minute call. Only
+  `shift_quest_admin_away_reveal(actor, answer)`, behind a confirm, shows
+  who wrote a line still in the report, for a safeguarding concern; every
+  reveal is audited (`away_reveal`, with the answer id).
+- **The switch.** `/admin feature away` (`shift_quest__set_feature`,
+  audited `settings_away`); `shift_quest_admin_status` reports
+  `away_enabled`. The website's settings control does not take it: the
+  switch stays in Discord. Keep it off until the new Thai copy (web and
+  bot, all marked DRAFT) has had the three-model review.
+- **Data rights.** `/data` exports `"away": {dm, decided_at, answers}` and
+  the bot's `/data` card says what is kept; erasure deletes the answers and
+  clears the choice; an admin's own reset clears theirs. The island notice
+  gained a row for the come-back DM and the return answers (version
+  `island-2026-11-21`; the bump asks nobody again and cancels no consent).
+- **Grants.** The bot: `shift_quest_enqueue_away`, `_away_state` and
+  `_away_set`. The website: `_away_state`, `_away_set`, `_away_answer`,
+  `_admin_away` and `_admin_away_reveal`. The helpers
+  (`shift_quest__away_*`): nobody. The answers table has RLS on, no
+  policies and no Data API access. The website reads the state through
+  `readAwayState` (`lib/supabase/shift-quests/away.ts`), which falls back to
+  null (nothing shows) before the migration, logging the missing function
+  once.
+
+Design and decisions:
+[`docs/designs/shift-island-away.md`](../designs/shift-island-away.md).
+Tested in `supabase/tests/shift_quests/away.ts`,
+`bot/src/quests/__tests__/away.test.ts` (with `outbox.test.ts`,
+`student-cards.test.ts` and `admin.test.ts`),
+`lib/supabase/shift-quests/__tests__/away.test.ts`, `away-actions.test.ts`,
+and `components/shift/island/__tests__/away.test.tsx` and
+`IslandApp.test.tsx`.
+
+### Opens, today's line and the lanterns (no schema bump)
+
+`20261130100000_shift_quest_island_daily.sql`, website-only. It does not
+raise the schema version: the website reads every function softly.
+
+- `shift_quest_island_opens` (RLS on, no policies): one row per member per
+  Bangkok day the island page loaded, with `src` (`home`, `reminder`, `link`
+  from `?src=`). `shift_quest_island_open(actor, src)` writes it; the page
+  loader (`getIslandPage`) calls it through `next/server` `after`, so the
+  page never waits on it.
+- A daily line is a journal note with at least 10 characters of learned
+  text (the roots rule). `shift_quest_island_daily(actor)` answers
+  `{line_today, line_days, turnout}`. `shift_quest_day_gift(actor)` gives the
+  team one gift per Bangkok day (source `day:<YYYY-MM-DD>`) through
+  `shift_quest__gift_create`; it never changes a stage.
+- Turnout: student-days with a daily line in the active season's current
+  week (weeks counted back from demo day), target 32. The lanterns follow it
+  (`LANTERNS_FOLLOW` in `lib/shift-island/festival.ts`; `"goal"` switches
+  back).
+- `shift_quest_admin_island_opens(actor, from, to)`: admins only, per day
+  opened and wrote counts, and students with 4+ days. The admin overview
+  shows the last 7 days.
+- `shift_quest__line_days(member uuid) RETURNS integer`: distinct Bangkok
+  days with a daily line, for other island rules to reuse.
+
+Staff (any application role) and erased members never count. The next-step
+card offers today's line while work waits on a mentor with nothing to start
+meanwhile, and when nothing else is left; `/shift/island?do=today` opens it
+directly. Tested in `supabase/tests/shift_quests/island_daily.ts`,
+`lib/shift-island/__tests__/daily.test.ts`,
+`lib/supabase/shift-quests/__tests__/daily.test.ts`,
+`app/shift/island/__tests__/daily-actions.test.ts`,
+`components/shift/island/__tests__/daily-line.test.tsx`, `nextStep.test.ts`
+and `IslandApp.test.tsx`.
+
 ## Admin: reset my own island (testing)
 
 `20261115120000_shift_quest_admin_reset_self.sql` adds
@@ -814,7 +1420,8 @@ start. Anyone else gets `not_authorized`. It only touches the caller's rows:
 - **Removed:** their quests and what hangs off them (submissions with their
   contributions, reviews, appeals), their help requests and shares, their
   own notices about those, their journal (taps, notes, the roots) and work
-  sessions. Queued messages about them are set to `dropped` with
+  sessions, and (schema 23) their return-card answers and come-back DM
+  choice. Queued messages about them are set to `dropped` with
   `last_error = 'reset'`; sent ones stay.
 - **Their current project, when they are its only active member:** they
   leave it, it is archived, its plot row is deleted (the slot is free), and

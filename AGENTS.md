@@ -13,23 +13,63 @@ Where facts live:
 
 | Need | Source |
 |---|---|
-| Company facts: programs, prices, numbers, team, decisions | [passionseed/company-brain](https://github.com/passionseed/company-brain) (Claude: the `company-brain` skill). Never hardcode a price or count from memory. |
+| Company facts: programs, prices, numbers, team, decisions, who our customers are and the job they hire us for | [passionseed/company-brain](https://github.com/passionseed/company-brain) through the `company-brain` skill (missing? `npx skills add https://brain.passionseed.org -g`). Never hardcode a price or count from memory. |
 | Product doctrine, audiences, tone | [`PRODUCT.md`](PRODUCT.md) |
+| How the team builds product: the feature workflow, prompts, which skill fits | the internal `seedwork` skill (PassionSeed team; company-brain `private/seedwork`) |
 | UI and animation rules | [`docs/ui-design-system.md`](docs/ui-design-system.md) |
 | Feature specs and plans | `docs/` (see [`docs/README.md`](docs/README.md)) |
 
 ## Making changes
 
-`main` is protected and every merge to it deploys to production on Vercel.
+`main` is protected. Merges update CSII staging, and production releases are explicit.
+See the [deployment runbook](docs/operations/DEPLOYMENT_SETUP.md).
 
 1. **Never push to `main`.** Create a branch (`fix/...`, `feat/...`, `docs/...`) and open a pull request.
+   Write its description for a person reading on a phone, in the order of
+   [`.github/pull_request_template.md`](.github/pull_request_template.md): a one-sentence **TL;DR**,
+   before → after, a **Preview** with the preview link and a direct link to each changed page,
+   why, what to look at closely, then everything else folded away. Say what changed for the
+   person using it, not which files moved. No tool footer such as "Generated with Claude Code".
 2. **CI must pass before merging.** The `build` check runs lint, tests, and `pnpm build`. Run `pnpm lint && pnpm test && pnpm build` locally before pushing.
-3. **Check the Vercel preview** linked on the pull request for any UI change.
+3. **Check a CSII preview** for any UI change. Add `csii-preview` to a ready PR from this repository. Within about 15 minutes it opens at `https://pr-<number>.passionseed.org` (sign in with a `@passionseed.org` email).
 4. **Squash-merge.** The branch is deleted automatically after merging.
 5. **Admin bypass is for emergencies only** (production down). Open a follow-up pull request explaining the bypass.
 
 CI builds with placeholder Supabase env vars, so the build must never depend on
 reaching a real service at build or prerender time.
+
+## Branches and worktrees
+
+Several agents work in this repo at the same time. Each one works in its own
+git worktree, so they never share a checkout or switch branches under each
+other. `scripts/worktree.sh` does the routine parts.
+
+**Starting work**
+
+1. Never edit in the main checkout (`~/dev/passionseed/web`). It stays on `main` with no changes, and it is where the other worktrees link their env files from.
+2. Start each task in a new worktree on a fresh branch from `origin/main`: `scripts/worktree.sh new feat/short-name`. This creates `../web-worktrees/feat-short-name`, links the env files, and runs `pnpm install`.
+3. A worktree made by a tool (T3 Code, `claude --worktree`, Superset) is fine. Run `scripts/worktree.sh setup` in it first if `.env.local` is missing.
+4. Worktrees do not copy ignored files. `.env`, `.env.local` and `.env.production` are links to the main checkout's files, so never edit them from a worktree, and never commit them.
+5. Name branches `feat/`, `fix/`, `docs/`, `chore/`, `perf/` or `proto/` plus a short slug. A multi-branch project uses one `proj/<name>` branch and merges its parts into it.
+
+**While working**
+
+6. Before you commit, run `git branch --show-current` and confirm it is your branch.
+7. Push early and open a draft pull request on the first push, so nobody mistakes the branch for abandoned work.
+8. One branch, one pull request. When a pull request is closed without merging, delete its branch the same day.
+
+**Finishing**
+
+9. After your pull request merges, run `scripts/worktree.sh done <branch>`. It removes the worktree and deletes the local branch, and it refuses if the branch is unmerged, the worktree has uncommitted changes, or a process is still running in it. GitHub deletes the remote branch on merge.
+10. To drop unmerged work, archive it first: `scripts/worktree.sh done <branch> --force-archive` keeps the commits as tag `archive/<branch>`.
+11. `scripts/worktree.sh sweep` lists merged branches and every worktree with its state. It changes nothing; use it to tidy up.
+
+**Never**
+
+- Delete a branch or worktree you did not create in this session without asking first.
+- Remove a worktree that has uncommitted changes or a running process (`lsof -d cwd | grep <path>`).
+- Delete a teammate's remote branch. Ask them on the pull request.
+- Put worktrees inside the repo: Next.js, Jest and TypeScript would scan them.
 
 ## Commands
 
@@ -75,6 +115,7 @@ between adults and students; work happens in visible group spaces.
 - `supabase/migrations/`: schema migrations.
 - `lib/supabase/__tests__/` and colocated `*.test.ts`: Jest tests.
 - `components/whiteboard/` and `app/whiteboard/`: the multiplayer whiteboard. Read [`docs/features/whiteboard.md`](docs/features/whiteboard.md) first; `pnpm whiteboard:read <id>` prints a board as Markdown.
+- `components/shift/island/`, `app/shift/island/`, `lib/supabase/shift-quests/` and `bot/src/quests/`: SHIFT High Island, the alumni quest game. Read [`components/shift/island/AGENTS.md`](components/shift/island/AGENTS.md) first.
 
 Keep code modular: split large components and functions into small, named
 pieces, and follow the patterns already in the neighbouring files.
@@ -138,7 +179,6 @@ suggestion against the copy rules above before applying it.
 
 ## Gotchas
 
-- `@/components/map/MapViewer` resolves to `components/map/MapViewer.tsx`. `MapViewer.original.tsx`, `MapViewer.refactored.tsx`, and the `MapViewer/` folder are not what the pages import.
 - When both `Foo.tsx` and `Foo/index.tsx` exist, grep the import statements to find which one is live before editing, and ask if it is still unclear.
 
 <!-- BEGIN:nextjs-agent-rules -->
