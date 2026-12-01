@@ -83,9 +83,13 @@ export function OwnersTable({ rows }: { rows: OwnerAdminRow[] }) {
           {rows.filter((r) => r.roles?.mentor).length} mentoring · {rows.filter(FILTERS[3].test).length} waiting for approval
         </p>
         <p className="mt-1 text-muted-foreground">
-          Approving a mentor lets students see and book their 6 to 9 Dec hours. Invited orgs (signed owner-kit link) are approved on their first saved times;
-          self-registered ones wait here. A self-registered org can&apos;t upload files (the bucket is public) until you approve its uploads. Owner page:
+          Owners with the mentor role pick one group Q&amp;A (no bookable hours since 1 Dec): add each one&apos;s host and Meet link on the Q&amp;A page.
+          A self-registered org can&apos;t upload files (the bucket is public), and students don&apos;t see its Q&amp;A, until you approve it. Owner page:
           /hackathon/elemental/owner ·{" "}
+          <Link className="underline underline-offset-4" href="/admin/hackathon/owners/qa">
+            Owner Q&amp;A sessions
+          </Link>{" "}
+          ·{" "}
           <Link className="underline underline-offset-4" href="/admin/hackathon/owners/digests">
             Team digests to owners
           </Link>
