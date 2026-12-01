@@ -32,6 +32,7 @@ describe("groupOwnerFolders", () => {
         hasApproval: false,
         hasMentorLink: false,
         hasQa: false,
+        hasPrefill: false,
         lastActivity: "2026-11-30T06:00:00.000Z",
         digestDays: [],
       },
@@ -44,6 +45,7 @@ describe("groupOwnerFolders", () => {
         hasApproval: false,
         hasMentorLink: true,
         hasQa: true,
+        hasPrefill: false,
         // Our digests are listed, and never count as the owner's activity.
         lastActivity: "2026-11-30T07:01:00.000Z",
         digestDays: ["2026-12-06", "2026-12-08"],
@@ -57,5 +59,18 @@ describe("groupOwnerFolders", () => {
       { key: "elemental-owners/river-k3f9q/_approved.json", lastModified: at("2026-12-01T07:00:00Z") },
     ]);
     expect(folder).toMatchObject({ org: "river-k3f9q", hasMeta: true, hasApproval: true, uploads: 0 });
+  });
+
+  it("sees a staff prefill, and never counts it as an upload or as the owner's activity", () => {
+    const folders = groupOwnerFolders([
+      { key: "elemental-owners/breathe-bkk/2026-11-29/1764400000000_ab12cd_clip.mov", lastModified: at("2026-11-29T05:00:00Z") },
+      { key: "elemental-owners/breathe-bkk/_prefill/1764600000000_9f8e7d.json", lastModified: at("2026-12-01T12:00:00Z") },
+      // Invited, link sent, nothing from the owner yet: only our prefill.
+      { key: "elemental-owners/living-river/_prefill/1764600000001_1a2b3c.json", lastModified: at("2026-12-01T12:00:01Z") },
+    ]);
+    expect(folders).toEqual([
+      expect.objectContaining({ org: "breathe-bkk", hasPrefill: true, uploads: 1, videos: 1, lastActivity: "2026-11-29T05:00:00.000Z" }),
+      expect.objectContaining({ org: "living-river", hasPrefill: true, uploads: 0, videos: 0, newestConfirmKey: null, lastActivity: null }),
+    ]);
   });
 });

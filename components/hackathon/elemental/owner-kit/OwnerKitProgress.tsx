@@ -5,6 +5,7 @@ import { createContext, useContext, useState, type ReactNode } from "react";
 import { EL } from "@/components/hackathon/poster/elemental/brand";
 import type { OwnerConfirmRecord } from "@/lib/hackathon/elemental/owner-confirm";
 import type { OwnerElement } from "@/lib/hackathon/elemental/owner-link";
+import type { OwnerPrefill } from "@/lib/hackathon/elemental/owner-prefill";
 
 import { DoneBox, doneMark, RULE, Tag, type DoneMark } from "./kit-ui";
 import { OWNER_DASHBOARD_PATH, OwnerConfirm } from "./OwnerConfirm";
@@ -163,7 +164,7 @@ export function UploadSummary({ due, uploadsOpen, waitForApproval }: { due: stri
 }
 
 /** The confirm form, ticking the status when it saves. */
-export function ProgressConfirm(props: { org: string; element: OwnerElement | null; signature: string; due: string; accent: string }) {
+export function ProgressConfirm(props: { org: string; element: OwnerElement | null; signature: string; due: string; accent: string; prefill?: OwnerPrefill | null }) {
   const { record, setRecord } = useProgress();
   return <OwnerConfirm {...props} saved={record} onSaved={setRecord} />;
 }

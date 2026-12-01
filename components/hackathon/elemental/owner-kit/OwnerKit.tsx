@@ -3,6 +3,7 @@ import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 import { formatThaiDate } from "@/lib/content/shift-cohort";
 import type { OwnerConfirmRecord } from "@/lib/hackathon/elemental/owner-confirm";
 import type { OwnerElement } from "@/lib/hackathon/elemental/owner-link";
+import type { OwnerPrefill } from "@/lib/hackathon/elemental/owner-prefill";
 import { UPLOADS_WAIT_FOR_APPROVAL } from "@/lib/hackathon/elemental/owner-register";
 import { OWNER_QA_ROLE_DETAIL, OWNER_QA_ROLE_LABEL } from "@/lib/hackathon/elemental/owner-qa";
 
@@ -332,6 +333,7 @@ export function OwnerKit({
   linkBroken = false,
   confirmed = null,
   progress = null,
+  prefill = null,
 }: {
   element: OwnerElement | null;
   upload: { org: string; signature: string } | null;
@@ -341,6 +343,8 @@ export function OwnerKit({
   confirmed?: OwnerConfirmRecord | null;
   /** Uploads, approval and the Q&A time (signed links only). */
   progress?: OwnerKitProgressData | null;
+  /** What staff already know, to start the confirm form with (only when nothing is saved yet). */
+  prefill?: OwnerPrefill | null;
 }) {
   const shown = element ? [element] : ALL_ELEMENTS;
   const accent = element ? ELEMENT_MARKS[element].color : "#ffd067";
@@ -426,7 +430,7 @@ export function OwnerKit({
               summary={<ConfirmSummary fallback="เลือกได้หลายอย่าง เปลี่ยนทีหลังได้ทุกเมื่อ" />}
               indent
             >
-              <ProgressConfirm org={upload.org} element={element} signature={upload.signature} due={due} accent={accent} />
+              <ProgressConfirm org={upload.org} element={element} signature={upload.signature} due={due} accent={accent} prefill={prefill} />
             </Fold>
             <Fold
               id="upload"

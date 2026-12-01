@@ -4,6 +4,7 @@ import { getMentorSummaries } from "@/lib/hackathon/mentor-db";
 import { parseOwnerConfirmRecord, type OwnerConfirmRecord } from "./owner-confirm";
 import { parseDigestRecordPath } from "./owner-digest-store";
 import { isValidOrg } from "./owner-link";
+import { PREFILL_DIR } from "./owner-prefill";
 import { ownerUploadsOpen, parseOwnerOrgMeta, type OwnerOrgMeta } from "./owner-register";
 import { isOwnerUploadKey } from "./owner-upload";
 
@@ -26,6 +27,8 @@ export type OwnerFolder = {
   hasMentorLink: boolean;
   /** The owner picked a group Q&A (_qa.json, owner-qa-store.ts). */
   hasQa: boolean;
+  /** Staff set a head start for the confirm form (_prefill/, owner-prefill.ts). */
+  hasPrefill: boolean;
   lastActivity: string | null;
   /** Bangkok days a digest went to this owner (owner-digest-store.ts), oldest first. */
   digestDays: string[];
@@ -37,13 +40,18 @@ export function groupOwnerFolders(objects: { key: string; lastModified: Date | n
   for (const o of objects) {
     const [root, org, ...rest] = o.key.split("/");
     if (root !== "elemental-owners" || !isValidOrg(org) || rest.length === 0) continue;
-    const f = byOrg.get(org) ?? { org, uploads: 0, videos: 0, newestConfirmKey: null, hasMeta: false, hasApproval: false, hasMentorLink: false, hasQa: false, lastActivity: null, digestDays: [] };
+    const f = byOrg.get(org) ?? { org, uploads: 0, videos: 0, newestConfirmKey: null, hasMeta: false, hasApproval: false, hasMentorLink: false, hasQa: false, hasPrefill: false, lastActivity: null, digestDays: [] };
     byOrg.set(org, f);
     const rel = rest.join("/");
     // A digest is our activity, not the owner's: it never moves lastActivity.
     const digestDay = parseDigestRecordPath(rel);
     if (digestDay) {
       f.digestDays = [...f.digestDays, digestDay].sort();
+      continue;
+    }
+    // So is a prefill: staff wrote it, so it never moves lastActivity and is never an upload.
+    if (rel.startsWith(PREFILL_DIR)) {
+      f.hasPrefill = true;
       continue;
     }
     const at = o.lastModified?.toISOString() ?? null;
