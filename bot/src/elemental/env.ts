@@ -68,6 +68,15 @@ export function assertSeparateGuilds(guildIds: readonly string[], source: Source
   }
 }
 
+/**
+ * The guilds other modules serve (DISCORD_SHIFT_GUILD_ID, DISCORD_GUILD_ID),
+ * read where elemental is about to do something destructive, so it refuses
+ * there even if a setting or a stored id pointed at one.
+ */
+export function otherModuleGuildIds(source: Source = process.env): string[] {
+  return ["DISCORD_SHIFT_GUILD_ID", "DISCORD_GUILD_ID"].map((name) => optional(source, name)).filter((id): id is string => Boolean(id));
+}
+
 /** The token when elemental runs alone (a rehearsal): ELEMENTAL_BOT_TOKEN, else the shared one. */
 export function elementalToken(source: Source = process.env): string {
   const token = optional(source, "ELEMENTAL_BOT_TOKEN") ?? optional(source, "DISCORD_BOT_TOKEN");

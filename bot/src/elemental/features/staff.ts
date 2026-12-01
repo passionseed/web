@@ -3,6 +3,7 @@ import {
   ApplicationCommandOptionType,
   ButtonBuilder,
   ButtonStyle,
+  ChannelType,
   LabelBuilder,
   MessageFlags,
   ModalBuilder,
@@ -20,6 +21,7 @@ import { ElementalError } from "../api";
 import { CANVAS_PENDING_FN, isWriting, tombstoneNote, writeNote, type PendingRow, type ResyncResult } from "../canvasWrite";
 import type { TeamJson } from "../channels";
 import { notify, say, type ComponentOrModal, type ElCtx, type ElementalFeature, type ElementalRuntime, type RepliableInteraction } from "../context";
+import { otherModuleGuildIds } from "../env";
 import { CANVAS } from "../copy/canvas";
 import { STAFF, staffErrorText } from "../copy/staff";
 import { TESTER, testerErrorText, type TesterField } from "../copy/tester";
@@ -803,19 +805,65 @@ interface CleanupReply {
   teams: { team_id: string; slot: number | null; channel_id: string | null }[];
 }
 
-export type DeleteOutcome = "deleted" | "failed";
+export type DeleteOutcome = "deleted" | "failed" | "skipped";
 
-/** Deletes one team channel on the guild's channel queue. A channel already gone counts as deleted. */
-function deleteChannel(rt: ElementalRuntime, guildId: string, channelId: string): Promise<DeleteOutcome> {
+/** Where dryrun-cleanup may delete: one rehearsal guild's Elemental team categories, never another module's guild. */
+export interface CleanupScope {
+  guildId: string;
+  categoryIds: ReadonlySet<string>;
+  forbiddenGuildIds: ReadonlySet<string>;
+}
+
+export function cleanupScope(ctx: Pick<ElCtx, "guildId" | "settings">, source: Record<string, string | undefined> = process.env): CleanupScope {
+  return {
+    guildId: ctx.guildId,
+    categoryIds: new Set(Object.values(ctx.settings.elementCategories).flat().filter((id): id is string => isSnowflake(id))),
+    forbiddenGuildIds: new Set(otherModuleGuildIds(source)),
+  };
+}
+
+/**
+ * A channel the bot read back from Discord may be deleted only when it is a
+ * text channel in this rehearsal guild, inside one of this guild's Elemental
+ * team categories, and the guild is not one another module serves (SHIFT,
+ * ProjectSeed). The stored id alone is never enough: a wrong or stale id must
+ * not delete a channel somewhere else.
+ */
+export function isDeletableTeamChannel(channel: unknown, scope: CleanupScope): boolean {
+  const c = channel as { guild_id?: unknown; type?: unknown; parent_id?: unknown } | null;
+  if (!c || typeof c !== "object") return false;
+  if (typeof c.guild_id !== "string" || c.guild_id !== scope.guildId) return false;
+  if (scope.forbiddenGuildIds.has(c.guild_id)) return false;
+  if (c.type !== ChannelType.GuildText) return false;
+  return typeof c.parent_id === "string" && scope.categoryIds.has(c.parent_id);
+}
+
+/**
+ * Deletes one team channel on the guild's channel queue, after reading it
+ * back and checking isDeletableTeamChannel. A channel already gone counts as
+ * deleted; one that fails the check is skipped and named.
+ */
+function deleteChannel(rt: ElementalRuntime, scope: CleanupScope, channelId: string): Promise<DeleteOutcome> {
   return rt.queues.channels
-    .run(guildId, async () => {
+    .run(scope.guildId, async (): Promise<DeleteOutcome> => {
+      let channel: unknown;
+      try {
+        channel = await rt.client.rest.get(Routes.channel(channelId));
+      } catch (error) {
+        if ((error as { status?: number } | null)?.status === 404) return "deleted";
+        throw error;
+      }
+      if (!isDeletableTeamChannel(channel, scope)) {
+        console.error("[elemental] dry-run cleanup: channel skipped (not a team channel in this rehearsal server)");
+        return "skipped";
+      }
       try {
         await rt.client.rest.delete(Routes.channel(channelId), { reason: STAFF.cleanupReason });
       } catch (error) {
-        if ((error as { status?: number } | null)?.status === 404) return "deleted" as const;
+        if ((error as { status?: number } | null)?.status === 404) return "deleted";
         throw error;
       }
-      return "deleted" as const;
+      return "deleted";
     })
     .catch((error: unknown): DeleteOutcome => {
       console.error(`[elemental] dry-run cleanup: channel not deleted (${errStatus(error)})`);
@@ -825,6 +873,9 @@ function deleteChannel(rt: ElementalRuntime, guildId: string, channelId: string)
 
 async function runCleanup(i: ChatInputCommandInteraction, ctx: ElCtx): Promise<void> {
   requireRehearsal(ctx);
+  const scope = cleanupScope(ctx);
+  // Never in a guild another module serves, whatever its settings row says.
+  if (scope.forbiddenGuildIds.has(ctx.guildId) || !ctx.rt.env.guildIds.includes(ctx.guildId)) throw new Refusal(STAFF.rehearsalOnly);
   const confirm = (i.options.getString(OPT.confirm, true) ?? "").trim();
   if (confirm !== ctx.settings.edition) throw new Refusal(STAFF.cleanupBadConfirm(ctx.settings.edition));
 
@@ -833,12 +884,19 @@ async function runCleanup(i: ChatInputCommandInteraction, ctx: ElCtx): Promise<v
   // Only team channels SQL named; never a shared channel or a category from settings.
   const keep = new Set<string>([...Object.values(ctx.settings.channels), ...Object.values(ctx.settings.elementCategories).flat()].filter(Boolean) as string[]);
   const channelIds = [...new Set(teams.map((t) => t.channel_id).filter((id): id is string => isSnowflake(id) && !keep.has(id)))];
-  const outcomes = await Promise.all(channelIds.map((id) => deleteChannel(ctx.rt, ctx.guildId, id)));
+  const outcomes = await Promise.all(channelIds.map((id) => deleteChannel(ctx.rt, scope, id)));
   // The teams are archived now, so a second run will not list these again: name them.
   const failedIds = channelIds.filter((_, k) => outcomes[k] === "failed");
+  const skippedIds = channelIds.filter((_, k) => outcomes[k] === "skipped");
   await sayQuietly(
     i,
-    STAFF.cleanupDone({ teams: teams.length, deleted: outcomes.filter((o) => o === "deleted").length, failed: failedIds.length, failedIds })
+    STAFF.cleanupDone({
+      teams: teams.length,
+      deleted: outcomes.filter((o) => o === "deleted").length,
+      failed: failedIds.length,
+      failedIds,
+      ...(skippedIds.length ? { skipped: skippedIds.length } : {}),
+    })
   );
 }
 

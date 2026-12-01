@@ -36,7 +36,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { Routes, type Client as DiscordClient, type MessageCreateOptions } from "discord.js";
+import { ChannelType, Routes, type Client as DiscordClient, type MessageCreateOptions } from "discord.js";
 import type pg from "pg";
 
 import { isValidIndex, noteIds } from "../../../../lib/elemental/canvas";
@@ -181,7 +181,10 @@ class FakeGuildPort implements GuildChannelPort {
   }
 }
 
-function fakeDiscord() {
+/** GET /channels/<id>: what Discord says a channel is, from the guild ports. */
+type ChannelLookup = (id: string) => { id: string; guild_id: string; type: number; parent_id: string | null } | null;
+
+function fakeDiscord(channelOf: ChannelLookup = () => null) {
   const roles = new Map<string, Set<string>>();
   const posts: Posted[] = [];
   const log: { method: string; route: string }[] = [];
@@ -200,6 +203,12 @@ function fakeDiscord() {
       if (member) return { user: { id: member[2] }, roles: [...held(member[1], member[2])] };
       if (route.endsWith("/threads/active")) return { threads };
       if (route.includes("/pins")) return { items: [] };
+      const channel = /^\/channels\/(\d+)$/.exec(route);
+      if (channel) {
+        const found = channelOf(channel[1]);
+        if (!found) throw Object.assign(new Error("Unknown Channel"), { status: 404 });
+        return found;
+      }
       return { threads: [] };
     }),
     post: jest.fn(async (route: string, o?: { body?: Record<string, unknown>; files?: { name: string; data: Buffer }[] }) => {
@@ -429,7 +438,13 @@ describe("Elemental end to end", () => {
         END LOOP;
       END $$;`);
 
-    discord = fakeDiscord();
+    discord = fakeDiscord((id) => {
+      for (const [guild, port] of ports) {
+        const c = port.channels.find((x) => x.id === id);
+        if (c) return { id, guild_id: guild, type: c.kind === "text" ? ChannelType.GuildText : c.kind === "category" ? ChannelType.GuildCategory : ChannelType.GuildVoice, parent_id: c.parentId };
+      }
+      return null;
+    });
     for (const guild of [REAL, DRY]) {
       ports.set(guild, new FakeGuildPort(guild));
       // The Host's role, given by a server admin.
