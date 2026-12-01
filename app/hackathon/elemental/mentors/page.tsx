@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { MentorDoorPicker } from "@/components/hackathon/elemental/mentors/MentorDoorPicker";
-import { DawnScene } from "@/components/projectseed/dawn-scene";
+import { Body, Fine, H1, H2, ItemTitle, MeterTitle, Page, PrimaryButton, SkyBand, v } from "@/components/hackathon/elemental/share/ui";
 import { MENTOR_DOOR_PATH, mentorTimeLabel } from "@/lib/elemental/core/mentor";
 import { DOOR_COPY, bookingTeamLabel, elementTh, groupDoor } from "@/lib/hackathon/elemental/mentor-door";
 import { loadMentorDoor, type MentorDoorResult } from "@/lib/supabase/elemental-mentor-door";
@@ -18,24 +17,21 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
+/** The Elemental student pages' dark ground, as the lobby and the share pages: the sky band with the title, then the column. */
 function Shell({ children }: { children: ReactNode }) {
   return (
-    <div className="dawn-theme relative min-h-screen overflow-hidden font-bai-jamjuree antialiased" lang="th">
-      <DawnScene />
-      <main className="relative z-10 mx-auto w-full max-w-xl px-4 pb-10 pt-8 sm:pt-12">
-        <h1 className="text-3xl font-semibold text-white sm:text-4xl">{DOOR_COPY.title}</h1>
-        <p className="mt-3 text-base leading-relaxed text-slate-300">{DOOR_COPY.lead}</p>
-        {children}
-      </main>
-    </div>
+    <Page surface="ground" sky={<SkyBand title={<H1>{DOOR_COPY.title}</H1>} lead={DOOR_COPY.lead} height={240} />}>
+      <div lang="th">{children}</div>
+    </Page>
   );
 }
 
+/** A hairline-ruled note, as the board's empty state. */
 function Note({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
-    <div className="mt-8 rounded-2xl border border-white/10 bg-slate-950/55 p-5 text-base leading-relaxed text-slate-200">
-      {children}
-      {action ? <div className="mt-4">{action}</div> : null}
+    <div className="mt-8 border-y py-5" style={{ borderColor: v.rule }}>
+      {typeof children === "string" ? <Body>{children}</Body> : children}
+      {action ? <div className="mt-5">{action}</div> : null}
     </div>
   );
 }
@@ -69,13 +65,13 @@ export default async function ElementalMentorsPage() {
       <Shell>
         <Note
           action={
-            <Link href={SIGN_IN_HREF} className="inline-flex min-h-12 items-center rounded-full bg-sky-400 px-6 text-base font-semibold text-slate-950 hover:bg-sky-300">
+            <PrimaryButton href={SIGN_IN_HREF} arrow>
               {DOOR_COPY.signInButton}
-            </Link>
+            </PrimaryButton>
           }
         >
-          <p className="font-semibold text-white">{DOOR_COPY.signInTitle}</p>
-          <p className="mt-1">{DOOR_COPY.signIn}</p>
+          <ItemTitle as="p">{DOOR_COPY.signInTitle}</ItemTitle>
+          <Body className="mt-1">{DOOR_COPY.signIn}</Body>
         </Note>
       </Shell>
     );
@@ -102,21 +98,21 @@ export default async function ElementalMentorsPage() {
   const { owners, others } = groupDoor(door);
   return (
     <Shell>
-      <section className="mt-8 border-l-2 border-[#fed95c] pl-4">
-        <p className="text-sm text-slate-400">{bookingTeamLabel(door.team)}</p>
-        <p className="mt-1 text-2xl font-semibold text-[#fed95c]">{DOOR_COPY.count(door.confirmed)}</p>
+      <section className="border-y py-5" style={{ borderColor: v.rule }}>
+        <MeterTitle>{DOOR_COPY.count(door.confirmed)}</MeterTitle>
+        <Fine className="mt-1">{bookingTeamLabel(door.team)}</Fine>
       </section>
 
       {door.bookings.length ? (
-        <section className="mt-8">
-          <h2 className="text-xl font-semibold text-white">{DOOR_COPY.upcomingHead}</h2>
-          <ul className="mt-3 space-y-2">
+        <section className="mt-10">
+          <H2>{DOOR_COPY.upcomingHead}</H2>
+          <ul className="mt-3">
             {door.bookings.map((b) => (
-              <li key={b.bookingId} className="rounded-xl border border-white/10 bg-slate-950/55 px-4 py-3">
-                <p className="font-semibold text-white">{b.mentorName}</p>
-                <p className="mt-0.5 text-sm tabular-nums text-slate-300">
+              <li key={b.bookingId} className="border-t py-3" style={{ borderColor: v.rule }}>
+                <ItemTitle as="p">{b.mentorName}</ItemTitle>
+                <Body secondary className="tabular-nums">
                   {mentorTimeLabel(b.slot)} · {b.status === "confirmed" ? DOOR_COPY.confirmed(b.room) : DOOR_COPY.pending}
-                </p>
+                </Body>
               </li>
             ))}
           </ul>
@@ -128,7 +124,7 @@ export default async function ElementalMentorsPage() {
 
       <MentorDoorPicker owners={owners} others={others} ownerHead={DOOR_COPY.ownerHead(elementTh(door.team.element))} canBook={door.canBook} />
 
-      <p className="text-sm text-slate-400">{DOOR_COPY.discordHint}</p>
+      <Fine className="mt-10">{DOOR_COPY.discordHint}</Fine>
     </Shell>
   );
 }
