@@ -384,7 +384,7 @@ jobs:
   # Elemental research and consent (20261201205000): applied on throwaway
   # Postgres 15 after the earlier hackathon_event migrations, once and twice,
   # then checks that the new tables have RLS and only admins read them. Then
-  # the re-check (20261201225000), after 205000 and before it. No
+  # the re-check (20261201230500), after 205000 and before it. No
   # secrets: it never touches a real database. Skips its steps when no
   # hackathon migration or this check changed. Kept at the end of the file so
   # it doesn't collide with #456's elemental-sql job.
