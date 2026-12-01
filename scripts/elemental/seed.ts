@@ -62,7 +62,8 @@ export type EditionKey = keyof typeof EDITIONS;
  * - the nightly campfire call and card run every night from the opening to
  *   hand-in (the last 'due' entry, Thu 10 Dec);
  * - the 21:00 check-in nudge, in each team channel with no check-in that
- *   day, runs on those nights except the opening night (Sat 5 to Thu 10 Dec);
+ *   day, runs on those nights except the opening night and the hand-in night
+ *   (Sat 5 to Wed 9 Dec): hand-in closes at 18:00 on Thu 10 Dec, before it;
  * - one Demo Day post (ELEMENTAL.demoDay.date, Sat 12 Dec) at 12:00, before
  *   Demo Day starts at 13:00.
  * call_at is the campfire call 5 minutes before 20:00, card_at the nightly
@@ -108,10 +109,10 @@ export const USAGE = `usage: pnpm exec tsx scripts/elemental/seed.ts [--config F
   --config FILE        the guild list (default scripts/elemental/local/seed.json, git-ignored)
   --dry-run            run everything in a transaction, print the result, roll it back
   --opening            event opening post, Bangkok time       (default ${EVENT_DEFAULTS.openingDay}T${EVENT_DEFAULTS.openingAt})
-  --days               event days with a campfire call and card (default ${EVENT_DEFAULTS.firstDay}..${EVENT_DEFAULTS.lastDay})
+  --days               event days with a campfire call and card, the last one hand-in (default ${EVENT_DEFAULTS.firstDay}..${EVENT_DEFAULTS.lastDay})
   --call-at            campfire call time each event day        (default ${EVENT_DEFAULTS.callAt})
   --card-at            nightly card time each event day          (default ${EVENT_DEFAULTS.cardAt})
-  --nudge-at           check-in nudge in team channels, each event day but the opening (default ${EVENT_DEFAULTS.nudgeAt})
+  --nudge-at           check-in nudge in team channels, each event day but the opening and the last (default ${EVENT_DEFAULTS.nudgeAt})
   --demo               the one Demo Day post, Bangkok time      (default ${EVENT_DEFAULTS.demoDay}T${EVENT_DEFAULTS.demoAt})
   --allow-date-change  accept event dates that differ from facts.ts (then update facts.ts too)
 
@@ -161,7 +162,11 @@ export type Schedule = Record<string, ScheduleDay>;
 export interface EventDates {
   openingDay: string;
   openingAt: string;
-  /** Nights with a campfire call and card (and, except the opening night, the nudge). */
+  /**
+   * Nights with a campfire call and card, the last one the hand-in night. The
+   * nudge runs on all of them but the opening night and the last: hand-in has
+   * closed by the nudge on the last night.
+   */
   days: string[];
   callAt: string;
   cardAt: string;
@@ -269,12 +274,14 @@ export function datesAreDefault(dates: EventDates): boolean {
 /** The event guild's elemental_settings.schedule: the nights, then the Demo Day post. */
 export function eventSchedule(dates: EventDates): Schedule {
   const schedule: Schedule = {};
+  const handInDay = dates.days[dates.days.length - 1];
   for (const day of dates.days) {
+    const nudge = day !== dates.openingDay && day !== handInDay;
     schedule[day] = {
       ...(day === dates.openingDay ? { opening_at: dates.openingAt } : {}),
       call_at: dates.callAt,
       card_at: dates.cardAt,
-      ...(day === dates.openingDay ? {} : { nudge_at: dates.nudgeAt }),
+      ...(nudge ? { nudge_at: dates.nudgeAt } : {}),
     };
   }
   schedule[dates.demoDay] = { ...schedule[dates.demoDay], demo_at: dates.demoAt };

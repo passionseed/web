@@ -304,6 +304,17 @@ describe("the 20:30 card", () => {
     expect(s.calls.find((c) => c.fn === "elemental_bot_totals")?.args).toEqual(["elemental-2026", EVENT_DAY]);
   });
 
+  test("the caption counts tester entries as tests, never as people helped", () => {
+    const totals = { helped: 1234, helpedToday: 56, checkedIn: 27, teamsTotal: 30, topElement: "fire" as const, levels: TOTALS.levels };
+    const caption = SCHEDULE.caption(totals).split("\n");
+    expect(caption[0]).toBe("ทดสอบกับคนจริงไปแล้ว 1234 ครั้ง (วันนี้ +56)");
+    const demo = SCHEDULE.demo(totals).split("\n");
+    expect(demo[1]).toBe("ทั้งเกาะทดสอบกับคนจริงไปแล้ว 1234 ครั้ง จาก 30 ทีม");
+    for (const text of [SCHEDULE.caption(totals), SCHEDULE.demo(totals)]) {
+      expect(text).not.toContain("ช่วยคน");
+    }
+  });
+
   test("a restart at 20:31 does not post the card again, and no missed note follows", async () => {
     const s = setup();
     s.at(EVENT_DAY, "20:30");

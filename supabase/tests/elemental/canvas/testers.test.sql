@@ -1,6 +1,6 @@
 -- Elemental /tester entries: add (cap, lantern, repeats), contacts refused in
 -- every field, edit (logger, 10 minutes), remove, review, sample, the staff
--- add, and the hand-in link (allowlisted hosts, late after 23:00 Bangkok).
+-- add, and the hand-in link (allowlisted hosts, late after 18:00 Bangkok).
 -- Two concurrent firsts lighting the lantern once: canvas.int.test.ts.
 \ir helpers.psql
 SELECT pg_temp.world();
@@ -241,26 +241,26 @@ BEGIN
 END $$;
 
 -- ---------------------------------------------------------------------------
--- Hand-in: allowlisted hosts; on time up to 23:00 Bangkok on Thu 10 Dec, late after.
+-- Hand-in: allowlisted hosts; on time up to 18:00 Bangkok on Thu 10 Dec, late after.
 DO $$
 DECLARE
   g text := pg_temp.g_real();
   r jsonb;
   u text;
 BEGIN
-  ASSERT (SELECT handin_due_at FROM public.elemental_editions WHERE key = 'elemental-2026') = '2026-12-10 16:00:00+00', 'due time';
+  ASSERT (SELECT handin_due_at FROM public.elemental_editions WHERE key = 'elemental-2026') = '2026-12-10 11:00:00+00', 'due time';
   ASSERT (SELECT handin_due_at FROM public.elemental_editions WHERE key = 'elemental-dryrun') IS NULL, 'rehearsal due time';
 
-  r := public.elemental_bot_handin(g, pg_temp.chan(1), 'https://www.youtube.com/watch?v=abc123', '2026-12-10 22:59:59+07', pg_temp.uid(1));
+  r := public.elemental_bot_handin(g, pg_temp.chan(1), 'https://www.youtube.com/watch?v=abc123', '2026-12-10 17:59:59+07', pg_temp.uid(1));
   ASSERT NOT (r ->> 'late')::boolean AND NOT (r ->> 'resubmitted')::boolean AND (r ->> 'slot')::integer = 12
-     AND (r ->> 'note_id')::uuid = pg_temp.team_id(12), '22:59:59: ' || r::text;
-  r := public.elemental_bot_handin(g, pg_temp.chan(1), 'https://drive.google.com/file/d/abc/view', '2026-12-10 23:00:01+07', pg_temp.uid(2));
-  ASSERT (r ->> 'late')::boolean AND (r ->> 'resubmitted')::boolean, '23:00:01: ' || r::text;
-  ASSERT (SELECT handin_url = 'https://drive.google.com/file/d/abc/view' AND handin_at = '2026-12-10 23:00:01+07'
+     AND (r ->> 'note_id')::uuid = pg_temp.team_id(12), '17:59:59: ' || r::text;
+  r := public.elemental_bot_handin(g, pg_temp.chan(1), 'https://drive.google.com/file/d/abc/view', '2026-12-10 18:00:01+07', pg_temp.uid(2));
+  ASSERT (r ->> 'late')::boolean AND (r ->> 'resubmitted')::boolean, '18:00:01: ' || r::text;
+  ASSERT (SELECT handin_url = 'https://drive.google.com/file/d/abc/view' AND handin_at = '2026-12-10 18:00:01+07'
           FROM public.elemental_teams WHERE id = pg_temp.team_id(12)), 'stored';
-  -- 23:00:00 sharp is still on time; the same instant written in UTC agrees.
-  ASSERT NOT (public.elemental_bot_handin(g, pg_temp.chan(1), 'https://youtu.be/x', '2026-12-10 16:00:00+00', pg_temp.uid(1)) ->> 'late')::boolean, '23:00:00';
-  ASSERT (public.elemental_bot_handin(g, pg_temp.chan(1), 'https://vt.tiktok.com/x/', '2026-12-10 16:00:01+00', pg_temp.uid(1)) ->> 'late')::boolean, 'UTC late';
+  -- 18:00:00 sharp is still on time; the same instant written in UTC agrees.
+  ASSERT NOT (public.elemental_bot_handin(g, pg_temp.chan(1), 'https://youtu.be/x', '2026-12-10 11:00:00+00', pg_temp.uid(1)) ->> 'late')::boolean, '18:00:00';
+  ASSERT (public.elemental_bot_handin(g, pg_temp.chan(1), 'https://vt.tiktok.com/x/', '2026-12-10 11:00:01+00', pg_temp.uid(1)) ->> 'late')::boolean, 'UTC late';
   -- No time given: now.
   ASSERT (public.elemental_bot_handin(g, pg_temp.chan(1), 'https://m.youtube.com/shorts/x', NULL, pg_temp.uid(1)) ->> 'at')::timestamptz
          BETWEEN now() - interval '1 minute' AND now() + interval '1 minute', 'default time';

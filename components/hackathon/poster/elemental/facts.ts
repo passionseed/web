@@ -78,8 +78,8 @@ const SCHEDULE: readonly ElementalSlot[] = [
  *   Fri 4 Dec 2026 at 18:00, then staff only (Big, 2026-11-30).
  * - The nightly campfire call and card run every night from the opening to
  *   hand-in (Thu 10 Dec), with a 21:00 check-in nudge in each team's own
- *   channel from Sat 5 to Thu 10 Dec; then one Demo Day post on Sat 12 Dec
- *   (Big, 2026-11-30).
+ *   channel from Sat 5 to Wed 9 Dec (none on Thu 10 Dec: hand-in has closed
+ *   at 18:00 by then); then one Demo Day post on Sat 12 Dec (Big, 2026-11-30).
  * Change a fact here, never in a poster.
  */
 export const ELEMENTAL = {

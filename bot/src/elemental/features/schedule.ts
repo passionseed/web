@@ -43,10 +43,10 @@ import { roleId } from "../roles";
  * - card (card_at): the nightly card in news: the override for that day, else
  *   ELEMENTAL_CARD_URL (secret header, 10 s timeout), else the E14 pixel card;
  *   the totals go in the caption as text.
- * - nudge (nudge_at, 21:00 from Sat 5 to Thu 10 Dec): one short line in each
- *   live team's OWN channel that has no check-in that day
- *   (elemental_bot_teams_to_nudge: no /checkin, tester entry or finished
- *   lesson). Never a DM and never a mention; each team's line is its own part
+ * - nudge (nudge_at, 21:00 from Sat 5 to Wed 9 Dec; none on Thu 10 Dec,
+ *   after the 18:00 hand-in): one short line in each live team's OWN
+ *   channel that has no check-in that day (elemental_bot_teams_to_nudge: no
+ *   /checkin, tester entry or finished lesson). Never a DM and never a mention; each team's line is its own part
  *   claim, so no team is nudged twice.
  * - demo (demo_at, Demo Day only): one post in news, the final card with a
  *   Demo Day caption.

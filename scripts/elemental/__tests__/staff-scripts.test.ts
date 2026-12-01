@@ -36,7 +36,7 @@ describe("seed: event dates", () => {
     expect(EVENT_DEFAULTS.openingDay).toBe(open[0].date);
     expect(EVENT_DEFAULTS.openingAt).toBe(open[0].time);
 
-    // Nights from the opening to hand-in (the last 'due' entry, Thu 10 Dec 23:00), then Demo Day.
+    // Nights from the opening to hand-in (the last 'due' entry, Thu 10 Dec 18:00), then Demo Day.
     const handIn = ELEMENTAL.schedule.filter((item) => item.kind === "due").map((item) => item.date).sort().pop();
     expect(handIn).toBe("2026-12-10");
     expect(EVENT_DEFAULTS.firstDay).toBe(open[0].date);
@@ -50,8 +50,10 @@ describe("seed: event dates", () => {
     expect(schedule).toEqual({
       "2026-12-04": { opening_at: "19:00", call_at: "19:55", card_at: "20:30" },
       ...Object.fromEntries(
-        ["05", "06", "07", "08", "09", "10"].map((d) => [`2026-12-${d}`, { call_at: "19:55", card_at: "20:30", nudge_at: "21:00" }]),
+        ["05", "06", "07", "08", "09"].map((d) => [`2026-12-${d}`, { call_at: "19:55", card_at: "20:30", nudge_at: "21:00" }]),
       ),
+      // Hand-in closes at 18:00 on Thu 10 Dec, so that night has no 21:00 check-in nudge.
+      "2026-12-10": { call_at: "19:55", card_at: "20:30" },
       "2026-12-12": { demo_at: "12:00" },
     });
     expect(scheduleProblems(schedule)).toEqual([]);
@@ -59,13 +61,15 @@ describe("seed: event dates", () => {
 
   it("takes the dates as flags", () => {
     const { dates } = seedArgs([
-      "--opening", "2026-12-05T18:30", "--days", "2026-12-05,2026-12-06", "--call-at=20:00", "--card-at", "21:00",
-      "--nudge-at", "21:30", "--demo", "2026-12-07T11:00",
+      "--opening", "2026-12-05T18:30", "--days", "2026-12-05,2026-12-06,2026-12-07", "--call-at=20:00", "--card-at", "21:00",
+      "--nudge-at", "21:30", "--demo", "2026-12-08T11:00",
     ]);
+    // The nudge skips the opening night and the last (hand-in) night.
     expect(eventSchedule(dates)).toEqual({
       "2026-12-05": { opening_at: "18:30", call_at: "20:00", card_at: "21:00" },
       "2026-12-06": { call_at: "20:00", card_at: "21:00", nudge_at: "21:30" },
-      "2026-12-07": { demo_at: "11:00" },
+      "2026-12-07": { call_at: "20:00", card_at: "21:00" },
+      "2026-12-08": { demo_at: "11:00" },
     });
     expect(() => seedArgs(["--demo", "2026-12-12"])).toThrow(/--demo takes/);
     expect(() => seedArgs(["--opening", "2026-12-13T19:00"])).toThrow(/must fall on one of --days/);

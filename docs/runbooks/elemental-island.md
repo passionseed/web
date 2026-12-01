@@ -39,10 +39,11 @@ and project canvases). The rehearsal checklist is
   `import-teams.ts --dry-run` proposes it (section I).
 - **Nights.** The campfire call (19:55) and the nightly card (20:30) run every
   night from the opening to hand-in, Fri 4 to Thu 10 Dec. From Sat 5 to
-  Thu 10 Dec, at 21:00, each team with no check-in that day gets one line in
-  its **own team channel** (never a DM, never a mention). Then one Demo Day
+  Wed 9 Dec, at 21:00, each team with no check-in that day gets one line in
+  its **own team channel** (never a DM, never a mention). No nudge on Thu
+  10 Dec: hand-in has closed at 18:00 by then. Then one Demo Day
   post in news on Sat 12 Dec at 12:00. Nothing on Fri 11 Dec.
-- **Hand-in** is on the web (by Thu 10 Dec 23:00). The bot's `/handin` is not
+- **Hand-in** is on the web (by Thu 10 Dec 18:00). The bot's `/handin` is not
   registered (`ELEMENTAL_STUDENT_HANDIN` unset). **Lessons**
   (`/hackathon/island/learn`) are off (`ELEMENTAL_LESSONS` unset).
   **Healing** stays off. The **web card** is not built; the nightly card is
@@ -69,7 +70,7 @@ read -rs NAME && export NAME     # paste, press Enter
 | Sat 5 Dec 10:15 | agent | One more sync and import: web team changes close at 10:00 (`facts.ts` `teamChangeClosesAt`); it only adds | I |
 | Fri 4 to Thu 10 Dec, 19:30 | Host | Pre-flight and fallbacks, every night | M |
 | Fri 4 to Thu 10 Dec, 19:55 and 20:30 | bot | Campfire call with the legend; the nightly card | L |
-| Sat 5 to Thu 10 Dec, 21:00 | bot | Check-in nudge in each team channel with no check-in that day | L |
+| Sat 5 to Wed 9 Dec, 21:00 | bot | Check-in nudge in each team channel with no check-in that day | L |
 | Sat 12 Dec 12:00 | bot | The Demo Day post in news | L |
 | After `retention_until` | founder | Purge | N |
 
@@ -123,7 +124,7 @@ Five files, all additive and idempotent, all after `main`'s newest
 (`20261201200300`). CI's `elemental-sql` job checks the order.
 
 - `20261201210000_elemental_core.sql`
-- `20261201210100_elemental_testers_canvas.sql` (`handin_due_at` Thu 10 Dec 23:00)
+- `20261201210100_elemental_testers_canvas.sql` (`handin_due_at` Thu 10 Dec 18:00)
 - `20261201210200_elemental_lessons.sql`
 - `20261201210300_elemental_team_element.sql` (a nullable `element` on `hackathon_event_teams`)
 - `20261201210400_elemental_registration_bridge.sql` (member sync and team import)
@@ -282,8 +283,8 @@ what `setup-guild.ts` printed for it (`guild_id`, `edition`, `role_ids`,
 
 The real server's schedule is read from `facts.ts` (founder decisions
 2026-11-30): opening Fri 4 Dec 19:00; the 19:55 call and 20:30 card every
-night from Fri 4 to Thu 10 Dec (hand-in); the 21:00 nudge from Sat 5 to
-Thu 10 Dec; one Demo Day post on Sat 12 Dec at 12:00 (`--demo` moves it,
+night from Fri 4 to Thu 10 Dec (hand-in, 18:00); the 21:00 nudge from Sat 5
+to Wed 9 Dec (none on the hand-in night); one Demo Day post on Sat 12 Dec at 12:00 (`--demo` moves it,
 `--nudge-at` the nudge). Different dates need `--allow-date-change`.
 
 ```bash
@@ -424,9 +425,9 @@ says "already claimed".
 | Fri 4 19:00 | Opening post in news: the island, "connect Discord on your seat page", teams from the web already have a plot, solos pick an element and `/team create` |
 | 19:55, Fri 4 to Thu 10 | News: the campfire call with the voice link. Campfire chat: the island and the legend. Not sent if more than an hour late |
 | 20:30, Fri 4 to Thu 10 | The pixel card in news (or that day's `/el card-override`), totals in the caption |
-| 21:00, Sat 5 to Thu 10 | One line in each live team's own channel that has no check-in that day (a `/checkin`, a tester entry or a finished lesson count). No DM, no mention. Teams that checked in get nothing |
+| 21:00, Sat 5 to Wed 9 | One line in each live team's own channel that has no check-in that day (a `/checkin`, a tester entry or a finished lesson count). No DM, no mention. Teams that checked in get nothing |
 | Fri 11 | Nothing (judges review) |
-| Sat 12 12:00 | The Demo Day post in news: the final card, how many people the island helped, invited teams see you at CSII 13:00 to 17:00 |
+| Sat 12 12:00 | The Demo Day post in news: the final card, how many times the island tested with real people (tester entries), invited teams see you at CSII 13:00 to 17:00 |
 | post time + 15 min | If a post is still unsent: one note in the staff channel pinging Host |
 
 ## M. 19:30 every night: pre-flight and fallbacks
@@ -464,8 +465,9 @@ Decided by Big on 2026-11-30 (in the code now):
 
 - A team's element is free to change until the import on Fri 4 Dec 18:00,
   then staff only.
-- The nightly call and card run every night through hand-in (Thu 10 Dec),
-  then one Demo Day post on Sat 12 Dec.
+- The nightly call and card run every night through hand-in (Thu 10 Dec,
+  18:00), then one Demo Day post on Sat 12 Dec. The 21:00 nudge stops a night
+  earlier, on Wed 9 Dec.
 - Teams with no element at Fri 18:00 get one from staff, balancing team
   counts across elements (`import-teams.ts --dry-run` proposes it).
 

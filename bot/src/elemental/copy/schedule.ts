@@ -61,9 +61,11 @@ export const SCHEDULE = {
 
   // --- Nightly card (news channel, 20:30). ---
   // [TH-REVIEW] the nightly caption: totals as text (the picture has digits only).
+  // The first line counts tester entries (elemental_bot_totals 'helped'), so it says tests, not people helped:
+  // "Tested with real people {helped} times (today +{helpedToday})". One person can be logged twice.
   caption: (t: CaptionTotals) => {
     const lines = [
-      `ช่วยคนไปแล้ว ${t.helped} คน (วันนี้ +${t.helpedToday})`,
+      `ทดสอบกับคนจริงไปแล้ว ${t.helped} ครั้ง (วันนี้ +${t.helpedToday})`,
       `ทีมที่เช็กอินวันนี้ ${t.checkedIn} จาก ${t.teamsTotal} ทีม`,
       t.topElement ? `ธาตุที่โตที่สุดวันนี้: ${label(t.topElement)}` : "วันนี้ยังไม่มีธาตุไหนโต",
     ];
@@ -74,7 +76,7 @@ export const SCHEDULE = {
   // [TH-REVIEW] alt text of the nightly card.
   cardAlt: "การ์ดประจำคืน Elemental",
 
-  // --- Check-in nudge (each team's OWN channel, 21:00 from Sat 5 to Thu 10 Dec). ---
+  // --- Check-in nudge (each team's OWN channel, 21:00 from Sat 5 to Wed 9 Dec). ---
   // [TH-REVIEW] the nudge, only for a team with no check-in today; mentions nobody, never a DM.
   // "Your team hasn't checked in today. Type /checkin before midnight; logging someone you talked to with /tester counts too."
   nudge: "วันนี้ทีมยังไม่ได้เช็กอิน ก่อนเที่ยงคืนพิมพ์ /checkin หรือใช้ /tester บันทึกคนที่ได้คุยวันนี้ ทั้งสองอย่างนับเป็นเช็กอิน",
@@ -86,12 +88,13 @@ export const SCHEDULE = {
 
   // --- Demo Day post (news channel, Sat 12 Dec, the one post after hand-in). ---
   // [TH-REVIEW] Demo Day: "It's Demo Day. Thank you, every team, for talking to real people all week." /
-  // "The whole island helped {helped} people, from {teams} teams." / "Invited teams: see you at {venue}, {from} to {to}."
+  // "The whole island tested with real people {helped} times, from {teams} teams." (tester entries, not people) /
+  // "Invited teams: see you at {venue}, {from} to {to}."
   // The venue and hours are facts.ts ELEMENTAL.demoDay (a parity test holds them equal).
   demo: (t: CaptionTotals) =>
     [
       "วันนี้ Demo Day แล้ว ขอบคุณทุกทีมที่ออกไปคุยกับคนจริงตลอดสัปดาห์",
-      `ทั้งเกาะช่วยคนไปแล้ว ${t.helped} คน จาก ${t.teamsTotal} ทีม`,
+      `ทั้งเกาะทดสอบกับคนจริงไปแล้ว ${t.helped} ครั้ง จาก ${t.teamsTotal} ทีม`,
       `ทีมที่ได้รับเชิญ เจอกันที่${DEMO_DAY.venueTh} ${DEMO_DAY.from} ถึง ${DEMO_DAY.to}`,
     ].join("\n"),
 
