@@ -42,6 +42,7 @@ const ACCOUNTS = ["none", "email", "discord"] as const;
  * &conflict=1 (with an account) shows a Discord account that already holds another sign-up's island seat, as stored.
  * A paid page in a team, once linked, shows the team element picker: &element=earth|water|air|fire|aether starts
  * it with that element picked, and &locked=1 shows it after the lock (Fri 4 Dec 18:00), with or without &element.
+ * A paid page before the opening night shows the save-the-date card; &kickoff=1 shows it after.
  */
 export default async function PayDemoPage({ searchParams }: { searchParams: SearchParams }) {
   if (!demoPagesAllowed()) notFound();
@@ -93,6 +94,7 @@ export default async function PayDemoPage({ searchParams }: { searchParams: Sear
         shareHref={state === "paid" ? "/hackathon/join/demo/share" : null}
         reg={{ status: state, teamName: team?.name ?? null, memberCount: 1, amountBaht, memberNicknames: ["มิว"], team, isTeamStarter: mode === "create", teamPosition, hasAccount: account !== "none", discordLinked: account === "discord", discordJoined: account === "discord" && discordParam !== "not_member", discordConflict: first(params.conflict) === "1", contactEmailMasked: "mi•••@gmail.com", buddyPass: first(params.pass) === "1" ? (state === "paid" ? { state: "available", code: "ba9876543210" } : { state: "locked" }) : null }}
         teamChangeOpen={first(params.closed) !== "1"}
+        beforeKickoff={first(params.kickoff) === "1" ? false : undefined}
         forParent={isParentView(params.for)}
         paidElsewhere={state === "pending" && first(params.elsewhere) === "1"}
         teamElement={teamElement}

@@ -9,10 +9,10 @@ const stepFor = (q: Record<string, string>) => {
 
 describe("home demo states land where they say", () => {
   it.each([
-    [{ phase: "before", step: "discord" }, "before", "connect-discord"],
+    [{ phase: "before", step: "discord" }, "before", "save-the-date"],
     [{ phase: "before", step: "team" }, "before", "team"],
     [{ phase: "before", step: "name" }, "before", "name"],
-    [{ phase: "before" }, "before", "countdown"],
+    [{ phase: "before" }, "before", "save-the-date"],
     [{ phase: "opening" }, "opening", "opening"],
     [{ phase: "workshops" }, "workshops", "workshop"],
     [{ phase: "workshops", live: "1" }, "workshops", "workshop"],

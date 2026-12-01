@@ -1,8 +1,14 @@
-import { checklist, currentWorkshop, homeMoments, homePhase, nextStep, phaseLineTh, timeLeftTh, type HomeFacts } from "../home-phase";
+import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
+
+import { checklist, currentWorkshop, handInShown, homeMoments, homePhase, nextStep, phaseLineTh, timeLeftTh, type HomeFacts } from "../home-phase";
+import { KICKOFF_AT, handInOpen, handInStarted } from "../research";
 
 const bkk = (s: string) => new Date(`${s}+07:00`);
 /** The hand-in moment from facts.ts, so a change of time there needs no edit here. */
 const HAND_IN_AT = homeMoments().handInAt;
+/** The opening slot in facts.ts, typed out once so a change there shows up here. */
+const OPENING = ELEMENTAL.schedule.find((s) => s.kind === "open")!;
+const OPEN_AT = new Date(`${OPENING.date}T${OPENING.time}:00+07:00`);
 
 const fresh: HomeFacts = {
   discordConnected: true,
@@ -37,23 +43,28 @@ describe("homePhase (dates from ELEMENTAL.schedule)", () => {
 
 describe("nextStep before the opening", () => {
   const now = bkk("2026-12-01T12:00:00");
-  it("asks for Discord first, then the team, then a board name, then counts down", () => {
-    expect(nextStep("before", { ...fresh, discordConnected: false, needsTeammates: true, boardNamed: false }, now).kind).toBe("connect-discord");
+  it("saves the date with the Discord step first, then the team, then a board name, then the date alone", () => {
+    expect(nextStep("before", { ...fresh, discordConnected: false, needsTeammates: true, boardNamed: false }, now)).toEqual({
+      kind: "save-the-date",
+      at: OPEN_AT,
+      connectDiscord: true,
+    });
     expect(nextStep("before", { ...fresh, needsTeammates: true, boardNamed: false }, now)).toEqual({
       kind: "team",
       closesAt: new Date("2026-12-05T10:00:00+07:00"),
     });
     expect(nextStep("before", { ...fresh, boardNamed: false }, now).kind).toBe("name");
-    expect(nextStep("before", fresh, now)).toEqual({ kind: "countdown", at: new Date("2026-12-04T19:00:00+07:00") });
+    expect(nextStep("before", fresh, now)).toEqual({ kind: "save-the-date", at: OPEN_AT, connectDiscord: false });
   });
 
   it("skips the team once team changes close, and a name that can't be set yet", () => {
-    expect(nextStep("before", { ...fresh, needsTeammates: true, teamChangeOpen: false }, now).kind).toBe("countdown");
-    expect(nextStep("before", { ...fresh, boardNamed: null }, now).kind).toBe("countdown");
+    expect(nextStep("before", { ...fresh, needsTeammates: true, teamChangeOpen: false }, now).kind).toBe("save-the-date");
+    expect(nextStep("before", { ...fresh, boardNamed: null }, now).kind).toBe("save-the-date");
   });
 
-  it("never puts the parent sign-off in the big card before hand-in week", () => {
-    expect(nextStep("before", { ...fresh, beforeStartDone: false }, now).kind).toBe("countdown");
+  it("never puts the parent sign-off or the hand-in in the big card before kickoff", () => {
+    expect(nextStep("before", { ...fresh, beforeStartDone: false }, now).kind).toBe("save-the-date");
+    expect(nextStep("before", { ...fresh, beforeStartDone: true }, now).kind).toBe("save-the-date");
   });
 });
 
@@ -89,6 +100,28 @@ describe("nextStep later on", () => {
   it("after hand-in: judging, then Demo Day", () => {
     expect(nextStep("after", fresh, bkk("2026-12-11T12:00:00")).kind).toBe("judging");
     expect(nextStep("after", fresh, bkk("2026-12-12T09:00:00")).kind).toBe("demo-day");
+  });
+});
+
+describe("the hand-in step waits for kickoff (Big, 2026-12-01)", () => {
+  it("reads kickoff from the opening slot in facts.ts, the moment the home's phases turn over", () => {
+    expect(KICKOFF_AT).toEqual(OPEN_AT);
+    expect(homeMoments().openAt).toEqual(OPEN_AT);
+  });
+
+  it("hides the hand-in step before kickoff and shows it from kickoff on", () => {
+    const justBefore = new Date(OPEN_AT.getTime() - 60_000);
+    expect(handInShown(homePhase(justBefore))).toBe(false);
+    expect(handInShown(homePhase(OPEN_AT))).toBe(true);
+    expect(handInShown(homePhase(HAND_IN_AT))).toBe(true);
+  });
+
+  it("takes hand-ins only from kickoff to the deadline", () => {
+    expect(handInStarted(new Date(OPEN_AT.getTime() - 1))).toBe(false);
+    expect(handInOpen(new Date(OPEN_AT.getTime() - 1))).toBe(false);
+    expect(handInOpen(OPEN_AT)).toBe(true);
+    expect(handInOpen(HAND_IN_AT)).toBe(true);
+    expect(handInOpen(new Date(HAND_IN_AT.getTime() + 1))).toBe(false);
   });
 });
 

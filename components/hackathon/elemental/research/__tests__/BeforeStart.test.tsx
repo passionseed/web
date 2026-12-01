@@ -21,7 +21,7 @@ const member: BeforeStartMember = {
 };
 
 function renderWith(m: Partial<BeforeStartMember>) {
-  return render(<BeforeStart token={"a".repeat(32)} data={{ solo: true, members: [{ ...member, ...m }], handedIn: false }} />);
+  return render(<BeforeStart token={"a".repeat(32)} data={{ solo: true, members: [{ ...member, ...m }], handedIn: false }} handIn />);
 }
 
 describe("BeforeStart", () => {
@@ -42,6 +42,7 @@ describe("BeforeStart", () => {
     render(
       <BeforeStart
         token={"a".repeat(32)}
+        handIn
         data={{
           solo: false,
           members: [
@@ -57,5 +58,17 @@ describe("BeforeStart", () => {
     expect(screen.queryByText(/งานวิจัย/, { selector: "a" })).toBeNull();
     expect(screen.queryByText(/ให้ใช้ในงานวิจัย/)).toBeNull();
     expect(screen.getByText("ผู้ปกครองยินยอมแล้ว")).toBeInTheDocument();
+  });
+});
+
+describe("BeforeStart's hand-in button (Big, 2026-12-01)", () => {
+  const data = { solo: true, members: [member], handedIn: false };
+  it("is left out before kickoff", () => {
+    render(<BeforeStart token={"a".repeat(32)} data={data} handIn={false} />);
+    expect(screen.queryByRole("link", { name: "ส่งผลงาน" })).toBeNull();
+  });
+  it("shows from kickoff on", () => {
+    render(<BeforeStart token={"a".repeat(32)} data={data} handIn />);
+    expect(screen.getByRole("link", { name: "ส่งผลงาน" })).toHaveAttribute("href", `/hackathon/join/${"a".repeat(32)}/hand-in`);
   });
 });

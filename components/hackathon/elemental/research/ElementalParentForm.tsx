@@ -10,66 +10,137 @@ import {
   withdrawElementalParentDecision,
 } from "@/app/hackathon/elemental/parent/actions";
 import { SHIFT_PAYMENT } from "@/lib/content/shift-cohort";
+import { PARENT_AGREE_LABEL } from "@/lib/hackathon/elemental/parent-summary";
 import { PARENT_RELATIONSHIPS } from "@/lib/hackathon/elemental/research";
+import { ELEMENTAL_NOTICE } from "@/lib/hackathon/elemental/research-notice";
 
 import { ErrorText, Muted, YesNo, fieldClass, fieldStyle, filled, outline, primaryClass } from "./ui";
 
 export type ParentDecision = "agreed" | "declined" | "withdrawn";
 
 const linkButton = "min-h-12 text-sm font-semibold underline underline-offset-4";
+const foldClass = "rounded-2xl p-4 text-[15px] leading-relaxed";
+const fold = { boxShadow: `inset 0 0 0 1px ${EL.ink}26` } as const;
+const summaryClass = "min-h-8 cursor-pointer font-semibold";
+
+/** What the one tap means, set right above the button (Electronic Transactions Act s.9, PDPA s.19). */
+function consentStatement(fullName: string, nickname: string): string {
+  return `การกดปุ่ม “${PARENT_AGREE_LABEL}” ด้านล่างหมายถึง ท่านยืนยันว่าเป็นผู้ปกครองของ ${fullName} ยินยอมให้ ${nickname} เข้าร่วมงาน และให้ PassionSeed ใช้ข้อมูลเพื่อจัดงานตามรายละเอียดในหน้านี้ค่ะ การกดปุ่มนี้ถือเป็นการลงลายมือชื่ออิเล็กทรอนิกส์ และท่านถอนความยินยอมได้ทุกเมื่อค่ะ`;
+}
+
+const RESEARCH_ROW = ELEMENTAL_NOTICE.rows.find((r) => r.lead.startsWith("งานวิจัย"));
+
+function researchLabel(research: boolean | null): string {
+  return research === null ? "ยังไม่ได้ตอบ" : research ? "ยินยอม" : "ไม่ยินยอม";
+}
 
 /**
- * The parent's typed full name, relationship and tick are their electronic
- * signature (Electronic Transactions Act s.9). The research choice is asked
- * separately, and either answer is fine.
+ * The optional research question, folded and never pre-selected (Big,
+ * 2026-12-01). Before agreeing, the answer goes with the one tap; after, it
+ * saves on its own.
+ */
+function ResearchChoice({
+  nickname,
+  research,
+  onChange,
+  disabled,
+  after,
+}: {
+  nickname: string;
+  research: boolean | null;
+  onChange: (value: boolean) => void;
+  disabled?: boolean;
+  after: ReactNode;
+}) {
+  return (
+    <details className={foldClass} style={fold}>
+      <summary className={summaryClass}>งานวิจัย (ไม่บังคับ): {researchLabel(research)}</summary>
+      <div className="space-y-3 pt-3">
+        {RESEARCH_ROW?.text && <p>{RESEARCH_ROW.text}</p>}
+        <p className="font-semibold">
+          ยินยอมให้ใช้คำตอบแบบสอบถามและผลงานของ {nickname} ในงานวิจัยไหมคะ จะใช้ก็ต่อเมื่อ {nickname} ยินยอมด้วยค่ะ
+        </p>
+        <fieldset disabled={disabled}>
+          <YesNo value={research} onChange={onChange} yes="ยินยอม" no="ไม่ยินยอม" label="ยินยอมให้ใช้ในงานวิจัยไหม" />
+        </fieldset>
+        {after}
+      </div>
+    </details>
+  );
+}
+
+/**
+ * The parent's page: one tap agrees (Big, 2026-12-01). The parent signs with
+ * the name given at sign-up, shown above the button, and may change it and
+ * add how they're related; the tap on the button after the statement is the
+ * deliberate act, and the server keeps the name, time, IP and browser as the
+ * electronic signature's evidence. Research is asked separately, folded,
+ * and either answer or none is fine.
  */
 export function ElementalParentForm({
   decision: initialDecision,
   research: initialResearch,
   nickname,
   fullName,
+  signerName,
   linkUntil,
   formId,
+  intro,
   children,
   demo,
 }: {
   decision: ParentDecision | null;
+  /** The saved research answer: null when not answered. */
   research: boolean | null;
   nickname: string;
   fullName: string;
+  /** The parent's name from the sign-up, or null when there is none and they type it. */
+  signerName: string | null;
   /** When this link stops working, for copy: "15 ธ.ค." */
   linkUntil: string | null;
   /** Which link this page was opened from; the actions refuse another child's (parent-session.ts). */
   formId: string;
+  /** Above the button before deciding: who this is about and the key facts. */
+  intro?: ReactNode;
+  /** The full details, folded behind "อ่านรายละเอียดทั้งหมด". */
   children?: ReactNode;
   /** Preview only: nothing is saved. */
   demo?: boolean;
 }) {
   const [decision, setDecision] = useState<ParentDecision | null>(initialDecision);
-  const [name, setName] = useState("");
-  const [relationship, setRelationship] = useState("");
-  const [confirmed, setConfirmed] = useState(false);
+  const [editing, setEditing] = useState(!signerName);
+  const [name, setName] = useState(signerName ?? "");
+  const [relationship, setRelationship] = useState<string | null>(null);
   const [research, setResearch] = useState<boolean | null>(initialResearch);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
+  const nameReady = !editing || name.trim().length >= 2;
+
   function decide(agree: boolean) {
     setError(null);
+    if (editing && !nameReady) {
+      setError("พิมพ์ชื่อ-นามสกุลผู้ปกครองก่อนนะคะ");
+      return;
+    }
     if (demo) {
       setDecision(agree ? "agreed" : "declined");
+      if (!agree) setResearch(null);
       return;
     }
     startTransition(async () => {
       const result = await submitElementalParentDecision({
         agree,
-        parentName: name,
+        // Left empty, the server signs with the name from the sign-up.
+        parentName: editing ? name : "",
         relationship,
-        confirmed,
-        researchOptIn: research,
+        researchOptIn: agree ? research : null,
         formId,
       });
-      if (result.ok) setDecision(agree ? "agreed" : "declined");
-      else setError(result.error);
+      if (result.ok) {
+        setDecision(agree ? "agreed" : "declined");
+        if (!agree) setResearch(null);
+      } else setError(result.error);
     });
   }
 
@@ -90,6 +161,7 @@ export function ElementalParentForm({
     setError(null);
     if (demo) {
       setDecision("withdrawn");
+      setResearch(false);
       return;
     }
     startTransition(async () => {
@@ -101,6 +173,13 @@ export function ElementalParentForm({
     });
   }
 
+  const details = children && (
+    <details className={foldClass} style={fold}>
+      <summary className={summaryClass}>อ่านรายละเอียดทั้งหมด</summary>
+      <div className="space-y-6 pt-3">{children}</div>
+    </details>
+  );
+
   if (decision) {
     const done: Record<ParentDecision, string> = {
       agreed: `บันทึกความยินยอมให้ ${nickname} เข้าร่วมงานแล้วค่ะ`,
@@ -108,35 +187,26 @@ export function ElementalParentForm({
       withdrawn: `ถอนความยินยอมเรียบร้อยแล้วค่ะ มีคำถามทักไลน์ ${SHIFT_PAYMENT.lineId} ได้เลยค่ะ`,
     };
     return (
-      <div className="space-y-6">
+      <div className="space-y-5">
         <p className="flex items-center gap-3 text-[17px] font-semibold leading-relaxed" role="status">
           {decision === "agreed" && <CircleCheck className="h-6 w-6 shrink-0" style={{ color: EL.flame }} aria-hidden="true" />}
           {done[decision]}
         </p>
         {decision === "agreed" && (
-          <section className="space-y-3">
-            <p className="font-semibold">งานวิจัย: {research ? "ยินยอม" : "ไม่ยินยอม"}</p>
-            <Muted>
-              เปลี่ยนคำตอบได้ที่ลิงก์นี้{linkUntil ? `จนถึง ${linkUntil}` : ""} หลังจากนั้นทักไลน์ {SHIFT_PAYMENT.lineId}
-              ไม่มีผลกับการแข่งค่ะ
-            </Muted>
-            <button
-              type="button"
-              onClick={() => changeResearch(!research)}
-              disabled={pending}
-              className={primaryClass}
-              style={outline}
-            >
-              {research ? "เปลี่ยนเป็น ไม่ยินยอมให้ใช้ในงานวิจัย" : "เปลี่ยนเป็น ยินยอมให้ใช้ในงานวิจัย"}
-            </button>
-          </section>
+          <ResearchChoice
+            nickname={nickname}
+            research={research}
+            onChange={changeResearch}
+            disabled={pending}
+            after={
+              <Muted>
+                เปลี่ยนคำตอบได้ที่ลิงก์นี้{linkUntil ? `จนถึง ${linkUntil}` : ""} หลังจากนั้นทักไลน์ {SHIFT_PAYMENT.lineId}{" "}
+                ไม่มีผลกับการแข่งค่ะ
+              </Muted>
+            }
+          />
         )}
-        {children && (
-          <details className="text-sm leading-relaxed">
-            <summary className="min-h-12 cursor-pointer py-3 font-semibold">อ่านรายละเอียดอีกครั้ง</summary>
-            <div className="space-y-6 pt-3">{children}</div>
-          </details>
-        )}
+        {details}
         {decision === "agreed" && (
           <div>
             <Muted>
@@ -160,70 +230,72 @@ export function ElementalParentForm({
 
   return (
     <div className="space-y-5">
-      {children}
-      <section className="space-y-3">
-        <h2 className="text-lg font-semibold">งานวิจัย (เลือกได้ ไม่มีผลกับการแข่ง)</h2>
-        <p className="text-[15px] leading-relaxed">
-          ยินยอมให้ใช้คำตอบแบบสอบถามและผลงานของ {nickname} ในงานวิจัยตามรายละเอียดด้านบนไหมคะ
-          จะใช้ก็ต่อเมื่อ {nickname} ยินยอมด้วยค่ะ
-        </p>
-        <YesNo
-          value={research}
-          onChange={setResearch}
-          yes="ยินยอม"
-          no="ไม่ยินยอม"
-          label="ยินยอมให้ใช้ในงานวิจัยไหม"
-        />
+      {intro}
+      <section className="space-y-4 rounded-2xl p-5 sm:p-6" style={{ boxShadow: `inset 0 0 0 2px ${EL.flame}` }} aria-label="ความยินยอม">
+        <p className="text-[15px] leading-relaxed">{consentStatement(fullName, nickname)}</p>
+        {editing ? (
+          <div className="space-y-3">
+            <input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="ชื่อ-นามสกุลผู้ปกครอง"
+              aria-label="ชื่อ-นามสกุลผู้ปกครอง"
+              autoComplete="name"
+              className={fieldClass}
+              style={fieldStyle}
+            />
+            <div className="space-y-2">
+              <p className="text-sm" style={{ color: EL.inkSoft }}>
+                ความเกี่ยวข้องกับ {nickname} (ไม่บังคับ)
+              </p>
+              <div className="flex flex-wrap gap-2" role="group" aria-label={`ความเกี่ยวข้องกับ ${nickname}`}>
+                {PARENT_RELATIONSHIPS.map((r) => (
+                  <button
+                    key={r}
+                    type="button"
+                    onClick={() => setRelationship(relationship === r ? null : r)}
+                    aria-pressed={relationship === r}
+                    className="min-h-12 rounded-full px-5 text-[15px] font-semibold"
+                    style={relationship === r ? { backgroundColor: EL.ink, color: EL.cream } : outline}
+                  >
+                    {r}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        ) : (
+          <p className="flex flex-wrap items-center gap-x-3 text-[15px]">
+            <span>
+              ลงชื่อโดย <span className="font-semibold">{name}</span>
+            </span>
+            <button type="button" onClick={() => setEditing(true)} className={linkButton} style={{ color: EL.inkSoft }}>
+              แก้ไข
+            </button>
+          </p>
+        )}
+        <button
+          type="button"
+          onClick={() => decide(true)}
+          disabled={pending || !nameReady}
+          aria-busy={pending}
+          className={`${primaryClass} min-h-14 w-full text-lg`}
+          style={filled}
+        >
+          {pending && <Loader2 className="h-5 w-5 motion-safe:animate-spin" aria-hidden="true" />}
+          {PARENT_AGREE_LABEL}
+        </button>
       </section>
-      <input
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-        placeholder="ชื่อ-นามสกุลผู้ปกครอง"
-        aria-label="ชื่อ-นามสกุลผู้ปกครอง"
-        autoComplete="name"
-        className={fieldClass}
-        style={fieldStyle}
+      <ResearchChoice
+        nickname={nickname}
+        research={research}
+        onChange={setResearch}
+        disabled={pending}
+        after={research !== null && <Muted>ระบบจะบันทึกคำตอบนี้เมื่อกด &ldquo;{PARENT_AGREE_LABEL}&rdquo; ด้านบนค่ะ</Muted>}
       />
-      <div className="flex flex-wrap gap-2" role="group" aria-label={`ความเกี่ยวข้องกับ ${nickname}`}>
-        {PARENT_RELATIONSHIPS.map((r) => (
-          <button
-            key={r}
-            type="button"
-            onClick={() => setRelationship(r)}
-            aria-pressed={relationship === r}
-            className="min-h-12 rounded-full px-5 text-[15px] font-semibold"
-            style={relationship === r ? { backgroundColor: EL.ink, color: EL.cream } : outline}
-          >
-            {r}
-          </button>
-        ))}
-      </div>
-      <label className="flex min-h-12 cursor-pointer items-start gap-3 rounded-2xl p-4 text-[15px] leading-relaxed" style={outline}>
-        <input
-          type="checkbox"
-          checked={confirmed}
-          onChange={(e) => setConfirmed(e.target.checked)}
-          className="mt-0.5 h-5 w-5 shrink-0"
-          style={{ accentColor: EL.flame }}
-        />
-        ข้าพเจ้าเป็นผู้ปกครองของ {fullName} อ่านรายละเอียดด้านบนแล้ว ยินยอมให้เข้าร่วมงานแข่ง และให้ PassionSeed
-        ใช้ข้อมูลเพื่อจัดงานตามที่แจ้ง ส่วนงานวิจัยเป็นไปตามที่เลือกไว้ด้านบน
-        การพิมพ์ชื่อและกดยินยอมนี้ถือเป็นการลงลายมือชื่ออิเล็กทรอนิกส์
-      </label>
-      <button
-        type="button"
-        onClick={() => decide(true)}
-        disabled={pending || !confirmed || research === null}
-        aria-busy={pending}
-        className={`${primaryClass} w-full`}
-        style={filled}
-      >
-        {pending && <Loader2 className="h-5 w-5 motion-safe:animate-spin" aria-hidden="true" />}
-        ยินยอมให้เข้าร่วมงาน
-      </button>
-      {research === null && <Muted>เลือกคำตอบเรื่องงานวิจัยด้านบนก่อนนะคะ เลือกไม่ยินยอมก็ยังให้เข้าร่วมงานได้ค่ะ</Muted>}
-      <button type="button" onClick={() => decide(false)} disabled={pending} className={`${primaryClass} w-full`} style={outline}>
-        ไม่ยินยอมให้เข้าร่วมงาน
+      {details}
+      <button type="button" onClick={() => decide(false)} disabled={pending || !nameReady} className={linkButton} style={{ color: EL.inkSoft }}>
+        ไม่ยินยอมให้เข้าร่วม
       </button>
       {error && <ErrorText>{error}</ErrorText>}
     </div>

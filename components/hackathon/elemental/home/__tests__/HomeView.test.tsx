@@ -4,6 +4,8 @@ import { demoHome, demoNow } from "@/lib/hackathon/elemental/home-demo";
 
 import { CONNECT_DISCORD_LABEL } from "../../ConnectDiscord";
 import { DISCORD_OUTCOME_COPY } from "../../PaidAccount";
+import { openingLongTh } from "../../elemental-faq";
+import { SAVE_THE_DATE_CONNECT } from "../../SaveTheDate";
 import { HomeView } from "../HomeView";
 
 jest.mock("next/navigation", () => ({ useRouter: () => ({ push: jest.fn(), refresh: jest.fn() }), usePathname: () => "/" }));
@@ -56,6 +58,37 @@ describe("HomeView and a stored island conflict", () => {
     renderHome({ phase: "opening" }, "joined");
     expect(screen.getByRole("link", { name: "เข้า Discord" })).toHaveAttribute("href", "https://discord.gg/demo");
     expect(screen.queryByText(DISCORD_OUTCOME_COPY.conflict!)).toBeNull();
+  });
+});
+
+describe("before kickoff: the save-the-date card, and no hand-in yet (Big, 2026-12-01)", () => {
+  const heading = () => screen.getByRole("heading", { name: `เปิดงานบน Discord ${openingLongTh()} น.` });
+
+  it("reads the opening from facts.ts", () => {
+    expect(openingLongTh()).toBe("ศุกร์ 4 ธ.ค. 19:00");
+  });
+
+  it("puts the Discord connect step on the card while Discord isn't connected", () => {
+    renderHome({ phase: "before", step: "discord" });
+    const card = heading().closest("section")!;
+    expect(within(card).getByRole("button", { name: CONNECT_DISCORD_LABEL })).toBeInTheDocument();
+    expect(within(card).getByText(SAVE_THE_DATE_CONNECT)).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "ส่งผลงาน" })).toBeNull();
+  });
+
+  it("keeps the date and the way into Discord once connected, still no hand-in", () => {
+    renderHome({ phase: "before" });
+    const card = heading().closest("section")!;
+    expect(within(card).getByRole("link", { name: "เข้า Discord รอไว้เลย" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "ส่งผลงาน" })).toBeNull();
+    // The before-you-start card is still there, without its hand-in button.
+    expect(screen.getByRole("heading", { name: "ก่อนเริ่ม" })).toBeInTheDocument();
+  });
+
+  it("shows the hand-in step from kickoff on, and the save-the-date is gone", () => {
+    renderHome({ phase: "opening" });
+    expect(screen.getByRole("link", { name: "ส่งผลงาน" })).toHaveAttribute("href", "/hackathon/join/demo/hand-in");
+    expect(screen.queryByRole("heading", { name: /เปิดงานบน Discord/ })).toBeNull();
   });
 });
 

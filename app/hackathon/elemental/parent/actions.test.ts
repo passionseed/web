@@ -44,10 +44,12 @@ const answer = {
   agree: true,
   parentName: "ผู้ปกครอง ทดสอบ",
   relationship: "แม่",
-  confirmed: true,
   researchOptIn: true,
   formId: FORM,
 };
+
+/** One tap on the page: nothing typed, nothing else picked. */
+const oneTap = { agree: true, formId: FORM };
 
 beforeEach(() => {
   mockCookies = [{ name: PARENT_COOKIE, value: TOKEN }];
@@ -57,6 +59,7 @@ beforeEach(() => {
     full_name: "มิว ทดสอบ",
     age: 16,
     parent_email: "p@example.com",
+    parent_name: "แม่ของมิว จากใบสมัคร",
     parent_consented_at: null,
     parent_declined_at: null,
     parent_withdrawn_at: null,
@@ -78,14 +81,35 @@ describe("submitElementalParentDecision", () => {
       { parentName: "ผู้ปกครอง ทดสอบ", relationship: "แม่", ip: "1.2.3.4", userAgent: "jest" },
     );
   });
-  it("needs a research answer to agree, either way", async () => {
-    expect(await submitElementalParentDecision({ ...answer, researchOptIn: null })).toMatchObject({ ok: false });
-    expect(await submitElementalParentDecision({ ...answer, researchOptIn: false })).toEqual({ ok: true });
+  it("agrees with one tap: signs with the parent's name from the sign-up, no relationship, research not answered", async () => {
+    expect(await submitElementalParentDecision(oneTap)).toEqual({ ok: true });
+    expect(mockRecord).toHaveBeenCalledWith(
+      TOKEN,
+      { agree: true, researchOptIn: null },
+      { parentName: "แม่ของมิว จากใบสมัคร", relationship: null, ip: "1.2.3.4", userAgent: "jest" },
+    );
   });
-  it("needs the tick to agree, but not to decline", async () => {
-    expect(await submitElementalParentDecision({ ...answer, confirmed: false })).toMatchObject({ ok: false });
-    expect(await submitElementalParentDecision({ ...answer, agree: false, confirmed: false, researchOptIn: null })).toEqual({ ok: true });
+  it("takes a research answer either way, and never makes one up", async () => {
+    expect(await submitElementalParentDecision({ ...oneTap, researchOptIn: false })).toEqual({ ok: true });
+    expect(mockRecord).toHaveBeenLastCalledWith(TOKEN, { agree: true, researchOptIn: false }, expect.anything());
+    expect(await submitElementalParentDecision({ ...oneTap, researchOptIn: "yes" as unknown as boolean })).toEqual({ ok: true });
+    expect(mockRecord).toHaveBeenLastCalledWith(TOKEN, { agree: true, researchOptIn: null }, expect.anything());
+  });
+  it("declines with one tap too, and a decline is never a research yes", async () => {
+    expect(await submitElementalParentDecision({ ...oneTap, agree: false, researchOptIn: true })).toEqual({ ok: true });
     expect(mockRecord).toHaveBeenLastCalledWith(TOKEN, { agree: false, researchOptIn: false }, expect.anything());
+  });
+  it("needs a name: the typed one, else the sign-up's", async () => {
+    expect(await submitElementalParentDecision({ ...oneTap, parentName: "x" })).toMatchObject({ ok: false });
+    mockTarget = { ...mockTarget!, parent_name: null };
+    expect(await submitElementalParentDecision(oneTap)).toEqual({ ok: false, error: "พิมพ์ชื่อ-นามสกุลผู้ปกครองก่อนนะคะ" });
+    expect(mockRecord).not.toHaveBeenCalled();
+    expect(await submitElementalParentDecision({ ...oneTap, parentName: "  พิมพ์ เอง  " })).toEqual({ ok: true });
+    expect(mockRecord).toHaveBeenLastCalledWith(TOKEN, expect.anything(), expect.objectContaining({ parentName: "พิมพ์ เอง" }));
+  });
+  it("refuses a relationship that isn't on the list", async () => {
+    expect(await submitElementalParentDecision({ ...oneTap, relationship: "เพื่อน" })).toMatchObject({ ok: false });
+    expect(mockRecord).not.toHaveBeenCalled();
   });
   it("refuses a dead link or one already agreed", async () => {
     mockTarget = null;

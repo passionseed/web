@@ -171,6 +171,8 @@ export async function markParentEmailSent(memberId: string): Promise<void> {
 }
 
 export type ParentTarget = ResearchMember & {
+  /** The parent's name as given at sign-up: the parent page signs with it unless they change it. */
+  parent_name: string | null;
   registrationId: string;
   eventSlug: string;
   registrationStatus: string;
@@ -187,7 +189,7 @@ export async function findParentTarget(rawToken: string): Promise<ParentTarget |
   if (!plausibleToken(rawToken)) return null;
   const { data, error } = await createAdminClient()
     .from("hackathon_event_registration_members")
-    .select(`${MEMBER_RESEARCH_COLUMNS}, registration_id, hackathon_event_registrations(event_slug, status, contact_email)`)
+    .select(`${MEMBER_RESEARCH_COLUMNS}, parent_name, registration_id, hackathon_event_registrations(event_slug, status, contact_email)`)
     .eq("parent_token_hash", sha256Hex(rawToken))
     .gt("parent_token_expires_at", new Date().toISOString())
     .maybeSingle();
@@ -203,7 +205,7 @@ export async function findParentTarget(rawToken: string): Promise<ParentTarget |
     registration_id: string;
   };
   return {
-    ...(member as unknown as ResearchMember),
+    ...(member as unknown as ResearchMember & { parent_name: string | null }),
     registrationId: registration_id,
     eventSlug: reg.event_slug,
     registrationStatus: reg.status,
@@ -211,17 +213,20 @@ export async function findParentTarget(rawToken: string): Promise<ParentTarget |
   };
 }
 
-export type ParentSignature = { parentName: string; relationship: string; ip: string | null; userAgent: string | null };
+/** relationship: optional on the one-tap page (Big, 2026-12-01), so null when the parent didn't say. */
+export type ParentSignature = { parentName: string; relationship: string | null; ip: string | null; userAgent: string | null };
 
 /**
- * Records the parent's answer with what they typed and where they answered
- * from, the evidence for an electronic signature. Open until they agree: a
- * parent who declined may change to agree; one who agreed withdraws instead.
- * False if the link is unusable or already agreed.
+ * Records the parent's answer with the name they signed with and where they
+ * answered from, the evidence for an electronic signature. researchOptIn is
+ * null when the parent agreed without answering the optional research
+ * question; only true ever counts (research.ts, researchCounts). Open until
+ * they agree: a parent who declined may change to agree; one who agreed
+ * withdraws instead. False if the link is unusable or already agreed.
  */
 export async function recordParentDecision(
   rawToken: string,
-  { agree, researchOptIn }: { agree: boolean; researchOptIn: boolean },
+  { agree, researchOptIn }: { agree: boolean; researchOptIn: boolean | null },
   signature: ParentSignature,
 ): Promise<boolean> {
   if (!plausibleToken(rawToken)) return false;

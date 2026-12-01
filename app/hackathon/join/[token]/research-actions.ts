@@ -9,7 +9,9 @@ import { sha256Hex } from "@/lib/seedstack/tokens";
 import {
   RESEARCH_VOICE_TH,
   actsAsSelf,
+  HAND_IN_NOT_YET_TH,
   handInOpen,
+  handInStarted,
   handInSchema,
   needsParent,
   parentEmailSchema,
@@ -202,6 +204,7 @@ export async function submitHandIn(input: {
   prototypeUrl?: string;
 }): Promise<ActionResult> {
   try {
+    if (!handInStarted()) return { ok: false, error: HAND_IN_NOT_YET_TH };
     if (!handInOpen()) return { ok: false, error: "ปิดรับผลงานแล้ว" };
     const owned = await ownedPaidRegistration(input?.token);
     if ("error" in owned) return { ok: false, error: owned.error };

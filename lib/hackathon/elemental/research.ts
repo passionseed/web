@@ -20,7 +20,8 @@ import { ADULT_AGE, contactEmailSchema } from "./registration";
  * changes in substance.
  */
 
-export const RESEARCH_NOTICE_VERSION = "2026-12-01";
+// 2026-12-01.2: one-tap parent page; the parent signs with the name from the sign-up, relationship and research optional.
+export const RESEARCH_NOTICE_VERSION = "2026-12-01.2";
 
 export const PARENT_RELATIONSHIPS = ["พ่อ", "แม่", "ผู้ปกครอง"] as const;
 
@@ -44,8 +45,38 @@ export const HAND_IN_DEADLINE = new Date(`${HAND_IN.date}T${HAND_IN.time}:00+07:
 /** For copy, e.g. "พฤ. 10 ธ.ค. 18:00 น." */
 export const HAND_IN_TH = `${formatThaiDate(HAND_IN.date)} ${HAND_IN.time} น.`;
 
+/**
+ * The opening night in facts.ts (the first "open" slot in ELEMENTAL.schedule).
+ * The hand-in step shows, and hand-ins are taken, only from here on; before
+ * it, the paid page and the home show a save-the-date card instead (Big,
+ * 2026-12-01). The home's phases turn over at the same moment
+ * (home-phase.ts, homeMoments().openAt).
+ */
+function kickoffSlot() {
+  const slot = ELEMENTAL.schedule.find((s) => s.kind === "open");
+  if (!slot?.time) throw new Error("ELEMENTAL.schedule has no timed opening");
+  return { date: slot.date, time: slot.time };
+}
+
+const KICKOFF = kickoffSlot();
+
+/** When the event opens on Discord, Bangkok time. */
+export const KICKOFF_AT = new Date(`${KICKOFF.date}T${KICKOFF.time}:00+07:00`);
+
+/** For copy, e.g. "ศ. 4 ธ.ค. 19:00 น." */
+export const KICKOFF_TH = `${formatThaiDate(KICKOFF.date)} ${KICKOFF.time} น.`;
+
+/** Before kickoff, on the hand-in page and from its action. */
+export const HAND_IN_NOT_YET_TH = `เริ่มส่งผลงานได้ตั้งแต่เปิดงาน ${KICKOFF_TH}`;
+
+/** The hand-in step shows from kickoff on, never before. */
+export function handInStarted(now: Date = new Date()): boolean {
+  return now.getTime() >= KICKOFF_AT.getTime();
+}
+
+/** Hand-ins are taken from kickoff until the deadline. */
 export function handInOpen(now: Date = new Date()): boolean {
-  return now.getTime() <= HAND_IN_DEADLINE.getTime();
+  return handInStarted(now) && now.getTime() <= HAND_IN_DEADLINE.getTime();
 }
 
 /**

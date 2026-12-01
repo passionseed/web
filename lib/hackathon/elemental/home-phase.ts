@@ -71,10 +71,13 @@ export type HomeFacts = {
 };
 
 export type NextStep =
-  | { kind: "connect-discord" }
+  /**
+   * Before kickoff: the opening night, and Discord if it isn't connected yet
+   * (Big, 2026-12-01). Nothing is handed in before kickoff, so no hand-in.
+   */
+  | { kind: "save-the-date"; at: Date; connectDiscord: boolean }
   | { kind: "team"; closesAt: Date }
   | { kind: "name" }
-  | { kind: "countdown"; at: Date }
   | { kind: "opening"; at: Date }
   | { kind: "workshop"; slot: ElementalSlot; at: Date; started: boolean }
   | { kind: "island"; handInAt: Date }
@@ -107,10 +110,10 @@ export function nextStep(phase: HomePhase, facts: HomeFacts, now: Date = new Dat
   const m = homeMoments();
   switch (phase) {
     case "before":
-      if (!facts.discordConnected) return { kind: "connect-discord" };
+      if (!facts.discordConnected) return { kind: "save-the-date", at: m.openAt, connectDiscord: true };
       if (facts.needsTeammates && facts.teamChangeOpen) return { kind: "team", closesAt: m.teamChangeClosesAt };
       if (facts.boardNamed === false) return { kind: "name" };
-      return { kind: "countdown", at: m.openAt };
+      return { kind: "save-the-date", at: m.openAt, connectDiscord: false };
     case "opening":
       return { kind: "opening", at: m.openAt };
     case "workshops": {
@@ -139,6 +142,14 @@ const CHECK_LABELS: Record<CheckKey, string> = {
   consent: "ก่อนเริ่ม",
   "hand-in": "ส่งผลงาน",
 };
+
+/**
+ * Whether the hand-in step (the "ส่งผลงาน" button on the before-you-start
+ * card) shows: from kickoff on, never before (Big, 2026-12-01).
+ */
+export function handInShown(phase: HomePhase): boolean {
+  return phase !== "before";
+}
 
 /** The ticks under the big card. Items that can't apply yet are left out. */
 export function checklist(phase: HomePhase, facts: HomeFacts): CheckItem[] {

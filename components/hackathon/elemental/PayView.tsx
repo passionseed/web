@@ -6,16 +6,19 @@ import { ELEMENTAL, teamChangeDeadlineTh, teamElementLockTh, thaiDateLine } from
 import { SHIFT_PAYMENT } from "@/lib/content/shift-cohort";
 import type { ElementKey } from "@/lib/elemental/core/elements";
 import { shownDiscordOutcome, type ElementalDiscordOutcome } from "@/lib/hackathon/elemental/discordLink";
+import { handInStarted } from "@/lib/hackathon/elemental/research";
 import { teamChangeOpen } from "@/lib/hackathon/elemental/team-change";
 import { teamLabel } from "@/lib/hackathon/elemental/team-name";
 import type { PublicRegistration } from "@/lib/supabase/hackathon-event-registrations";
 
 import { BuddyPass, IouSlip } from "./BuddyPass";
+import { CONNECT_DISCORD_LABEL, ConnectDiscord } from "./ConnectDiscord";
 import { AccountStep, DiscordOutcomeNote, GoHome } from "./PaidAccount";
 import { PaidElsewhere } from "./PaidElsewhere";
 import { ParentHandoff, TrackParentOpened } from "./ParentHandoff";
 import { PayWithSlip } from "./PayWithSlip";
 import { RememberMyPage } from "./RememberMyPage";
+import { SAVE_THE_DATE_CONNECT, SaveTheDate } from "./SaveTheDate";
 import { placeFor, ticketNumber } from "./places";
 import { TeamElementPicker } from "./TeamElementPicker";
 import { TeamInvite } from "./TeamInvite";
@@ -65,6 +68,8 @@ type Props = {
    * own element chip is wired (lib/hackathon/elemental/team-element.ts).
    */
   teamElement?: { element: ElementKey | null; locked: boolean } | null;
+  /** Before the opening night: the paid page shows the save-the-date card. Left out, it follows the clock (facts.ts). */
+  beforeKickoff?: boolean;
   demo?: boolean;
 };
 
@@ -231,6 +236,24 @@ function TeamUp({ url }: { url: string }) {
 }
 
 /**
+ * Before kickoff, under the account step: when the event opens (Big,
+ * 2026-12-01), and connecting Discord when the account has none yet. With no
+ * account at all, the account step above already is the Discord button.
+ */
+function PaidSaveTheDate({ token, reg, demo }: Props) {
+  const connect = reg.hasAccount && !reg.discordLinked;
+  return (
+    <SaveTheDate
+      action={
+        connect ? <ConnectDiscord token={token} className={`${primary} w-full`} style={outline} label={CONNECT_DISCORD_LABEL} demo={demo} /> : undefined
+      }
+    >
+      {connect && <p>{SAVE_THE_DATE_CONNECT}</p>}
+    </SaveTheDate>
+  );
+}
+
+/**
  * The seat. Until the sign-up has an account (Big, 2026-11-30: required
  * after paying), the account step is the one thing on the page. Once linked,
  * the page keeps only the seat and the way to the hackathon home
@@ -241,6 +264,7 @@ function TeamUp({ url }: { url: string }) {
 function PaidSection(props: Props) {
   const { reg, demo } = props;
   const { who, people } = whoAndPeople(reg);
+  const beforeKickoff = props.beforeKickoff ?? !handInStarted();
   return (
     <section className="mt-6 grid gap-6 lg:mt-8 lg:grid-cols-[minmax(0,28rem)_minmax(0,1fr)] lg:grid-rows-[auto_auto_1fr] lg:gap-x-16 lg:gap-y-8">
       {!demo && <TrackStep step="paid" />}
@@ -257,6 +281,11 @@ function PaidSection(props: Props) {
           </div>
         ) : (
           <AccountStep {...props} />
+        )}
+        {beforeKickoff && (
+          <div className="mt-6">
+            <PaidSaveTheDate {...props} />
+          </div>
         )}
       </div>
       <div className="lg:sticky lg:top-8 lg:col-start-1 lg:row-span-2 lg:row-start-2 lg:self-start">

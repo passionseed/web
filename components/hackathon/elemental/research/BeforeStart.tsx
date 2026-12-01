@@ -91,12 +91,28 @@ function ParentStep({ token, m, quiet, demo }: { token: string; m: BeforeStartMe
 }
 
 /**
- * The paid page's "before you start" card: each member's questionnaire and
+ * The home's "before you start" card: each member's questionnaire and
  * parent sign-off, then the hand-in. Neither step blocks Discord or the
  * workshops; the whole team needs both before handing in.
+ *
+ * quiet: outline buttons only, on the hackathon home, where the big card
+ * holds the one bright button. handIn: the "ส่งผลงาน" button, only from
+ * kickoff on (home-phase.ts, handInShown); before it, the big card is the
+ * save-the-date.
  */
-/** quiet: outline buttons only, on the hackathon home, where the big card holds the one bright button. */
-export function BeforeStart({ token, data, quiet, demo }: { token: string; data: BeforeStartData; quiet?: boolean; demo?: boolean }) {
+export function BeforeStart({
+  token,
+  data,
+  handIn,
+  quiet,
+  demo,
+}: {
+  token: string;
+  data: BeforeStartData;
+  handIn: boolean;
+  quiet?: boolean;
+  demo?: boolean;
+}) {
   const many = data.members.length > 1;
   const allDone = data.members.every(beforeStartMemberDone);
   return (
@@ -142,9 +158,11 @@ export function BeforeStart({ token, data, quiet, demo }: { token: string; data:
           </ul>
         </div>
       ))}
-      <Link href={demo ? "/hackathon/join/demo/hand-in" : `/hackathon/join/${token}/hand-in`} className={`${primaryClass} w-full`} style={allDone && !quiet ? filled : outline}>
-        {data.handedIn ? "ดูหรือแก้ผลงานที่ส่ง" : "ส่งผลงาน"}
-      </Link>
+      {handIn && (
+        <Link href={demo ? "/hackathon/join/demo/hand-in" : `/hackathon/join/${token}/hand-in`} className={`${primaryClass} w-full`} style={allDone && !quiet ? filled : outline}>
+          {data.handedIn ? "ดูหรือแก้ผลงานที่ส่ง" : "ส่งผลงาน"}
+        </Link>
+      )}
     </section>
   );
 }

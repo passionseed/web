@@ -57,6 +57,7 @@ export default async function ElementalParentPage() {
     <ParentView
       who={target.nickname || target.full_name}
       fullName={target.full_name}
+      signerName={target.parent_name?.trim() || null}
       state={parentState(target)}
       research={target.parent_research_opt_in}
       linkUntil={target.parent_token_expires_at ? thaiShortDate(target.parent_token_expires_at) : null}
