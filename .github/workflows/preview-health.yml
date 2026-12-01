@@ -1,0 +1,43 @@
+name: Preview health
+
+# Checks that CSII staging answers through Cloudflare Access, which also proves
+# the tunnel and the CSII gateway are up. Reviewers open PR previews through the
+# same path. A failing run emails whoever last edited this schedule.
+# Needs the repository secrets CF_ACCESS_CLIENT_ID and CF_ACCESS_CLIENT_SECRET
+# (an Access service token with a policy on the staging application).
+
+on:
+  schedule:
+    # Every 15 minutes.
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: preview-health
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  staging:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Open staging through Cloudflare Access
+        env:
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+        run: |
+          # CSII rebuilds staging after each merge, so allow a short gap.
+          for attempt in 1 2 3 4; do
+            status=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 \
+              -H "CF-Access-Client-Id: ${CF_ACCESS_CLIENT_ID}" \
+              -H "CF-Access-Client-Secret: ${CF_ACCESS_CLIENT_SECRET}" \
+              https://staging.passionseed.org/robots.txt || true)
+            echo "attempt ${attempt}: HTTP ${status}"
+            if [ "${status}" = "200" ]; then exit 0; fi
+            sleep 60
+          done
+          echo "::error::staging.passionseed.org did not answer 200 through Cloudflare Access"
+          exit 1

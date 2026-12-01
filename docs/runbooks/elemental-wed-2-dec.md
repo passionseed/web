@@ -99,11 +99,15 @@ production:
 
 ```bash
 cd ~/dev/passionseed/web && git status          # clean, on main, at $SHA
-supabase db push --dry-run                      # exactly the five 20261201100*_elemental_*.sql files
+supabase db push --dry-run                      # exactly the five 20261201210*_elemental_*.sql files
 supabase db push
 ```
 
-Anything else in the dry run: stop. All five are additive and idempotent.
+Anything else in the dry run: stop. One known exception: main's own
+migrations `20261201200000` to `20261201200300` (#479, #480, #489, #490, each
+marked "needs db push") if nobody has pushed them yet. Ask Big whether they go
+first, alone, or in this same push; never push them unasked. All five
+Elemental files are additive and idempotent.
 
 **3c. The bot's login (section C).** In `$OPS`; the password is made into a
 file and never shown:

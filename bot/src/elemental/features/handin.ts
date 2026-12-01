@@ -58,7 +58,7 @@ export const HANDIN_FN = "elemental_bot_handin";
 export const ACTIONS = { save: "hdsave", fix: "hdfix" } as const;
 export const URL_FIELD = "url";
 
-/** The same limit and hosts as elemental_bot_handin (supabase/migrations/20261201100100_elemental_testers_canvas.sql). */
+/** The same limit and hosts as elemental_bot_handin (supabase/migrations/20261201210100_elemental_testers_canvas.sql). */
 export const HANDIN_URL_MAX = 500;
 export const HANDIN_HOSTS: ReadonlySet<string> = new Set([
   "youtube.com",

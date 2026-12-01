@@ -2,8 +2,8 @@ import { createAdminClient } from "@/utils/supabase/admin";
 
 /**
  * The web side of the Elemental island bridge
- * (supabase/migrations/20261201100300_elemental_team_element.sql and
- * 20261201100400_elemental_registration_bridge.sql). Server only: both
+ * (supabase/migrations/20261201210300_elemental_team_element.sql and
+ * 20261201210400_elemental_registration_bridge.sql). Server only: both
  * functions are service_role only.
  */
 

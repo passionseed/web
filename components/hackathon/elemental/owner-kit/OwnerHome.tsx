@@ -13,6 +13,7 @@ import { formatFileSize, shortName } from "@/lib/hackathon/elemental/owner-uploa
 
 import { OpenItemLink } from "./OpenItemLink";
 import { OwnerConfirm } from "./OwnerConfirm";
+import { OwnerEmailNotice, type OwnerEmailStatus } from "./OwnerEmailNotice";
 import { OwnerFrame, RULE, Tag } from "./OwnerFrame";
 import { DUE, Help, MENTOR_DAYS } from "./OwnerKit";
 import { OwnerMentorPicker } from "./OwnerMentorPicker";
@@ -109,6 +110,7 @@ export function OwnerHome({
   orgName,
   discordUrl,
   welcome,
+  emailStatus = null,
 }: {
   org: string;
   element: OwnerElement | null;
@@ -122,6 +124,8 @@ export function OwnerHome({
   orgName: string | null;
   discordUrl: string | null;
   welcome: boolean;
+  /** Back from the link that confirms a new login email. */
+  emailStatus?: OwnerEmailStatus | null;
 }) {
   const accent = element ? ELEMENT_MARKS[element].color : EL.flameCore;
   const elementTh = element ? ELEMENTAL.elements.find((e) => e.key === element)?.th : null;
@@ -248,6 +252,7 @@ export function OwnerHome({
           ลงทะเบียนเรียบร้อย ขอบคุณที่มาร่วมกับเรา
         </p>
       )}
+      {emailStatus && <OwnerEmailNotice status={emailStatus} />}
 
       <div className="mt-8 flex items-baseline justify-between gap-4">
         <Tag color={accent}>{left === 0 ? "ครบแล้ว" : `เหลือ ${left} ข้อ`}</Tag>

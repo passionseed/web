@@ -120,13 +120,13 @@ ELEMENTAL_DATABASE_URL=postgresql://elemental_bot:stub@127.0.0.1:5432/postgres \
 ## B. Migrations (production, Wed 2 Dec, only after the founder says go)
 
 Five files, all additive and idempotent, all after `main`'s newest
-(`20261130130000`). CI's `elemental-sql` job checks the order.
+(`20261201200300`). CI's `elemental-sql` job checks the order.
 
-- `20261201100000_elemental_core.sql`
-- `20261201100100_elemental_testers_canvas.sql` (`handin_due_at` Thu 10 Dec 23:00)
-- `20261201100200_elemental_lessons.sql`
-- `20261201100300_elemental_team_element.sql` (a nullable `element` on `hackathon_event_teams`)
-- `20261201100400_elemental_registration_bridge.sql` (member sync and team import)
+- `20261201210000_elemental_core.sql`
+- `20261201210100_elemental_testers_canvas.sql` (`handin_due_at` Thu 10 Dec 23:00)
+- `20261201210200_elemental_lessons.sql`
+- `20261201210300_elemental_team_element.sql` (a nullable `element` on `hackathon_event_teams`)
+- `20261201210400_elemental_registration_bridge.sql` (member sync and team import)
 
 If `main` gains a later migration before the merge, rename these to sort
 after it (CI fails until you do).
@@ -140,7 +140,10 @@ supabase db push --dry-run       # must list exactly the five files above
 supabase db push
 ```
 
-Anything else listed: stop. The web works the same before and after: the
+Anything else listed: stop, unless it is another main migration still
+waiting for its own push. On 1 Dec those were `20261201200000` to
+`20261201200300` (#479, #480, #489, #490, "needs db push"); they push first
+under their own go, or together only if Big says so. The web works the same before and after: the
 member sync after a Discord link is best effort and only logs until these
 exist.
 

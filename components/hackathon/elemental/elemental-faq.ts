@@ -16,6 +16,8 @@ import { thaiDayDate } from "./journey-steps";
 export interface FaqItem {
   q: string;
   a: string;
+  /** A page that answers more, linked under the answer. */
+  link?: { href: string; label: string };
 }
 
 type Slot = (typeof ELEMENTAL.schedule)[number];
@@ -50,7 +52,7 @@ export function openingTh(): string {
   return [thaiDayDate(open.date), open.time].filter(Boolean).join(" ");
 }
 
-/** "พฤ. 10 ธ.ค. 23:00": the final hand-in, the last deadline in the programme. */
+/** "พฤ. 10 ธ.ค. 18:00": the final hand-in, the last deadline in the programme. */
 export function handInTh(): string {
   const handIn = ofKind("due").at(-1);
   if (!handIn) throw new Error("elemental-faq: ELEMENTAL.schedule needs a hand-in");
@@ -69,6 +71,7 @@ export function elementalFaq(): FaqItem[] {
     {
       q: "เขียนโค้ดไม่เป็น สมัครได้ไหม",
       a: "ได้ ใช้ AI, no-code, LINE bot หรือกระดาษแผ่นเดียวก็ได้ มีเวิร์กช็อปสด ติดตรงไหนถามได้ในห้องถามตอบบน Discord",
+      link: { href: "/hackathon/elemental/ai-tools", label: "เครื่องมือ AI เขียนโค้ดฟรี แยกตามอายุ" },
     },
     {
       q: "มาคนเดียวได้ไหม",

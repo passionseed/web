@@ -277,6 +277,13 @@ export function JoinSection({ joinHref, open, shareLive = false }: { joinHref: s
                 <p className="pb-5 pr-8 text-[15px]" style={{ fontFamily: BODY, color: EL.inkSoft, lineHeight: 1.6 }}>
                   {item.a}
                 </p>
+                {item.link && (
+                  <p className="-mt-2 pb-5">
+                    <EditorialLink href={item.link.href} size="sm" className={FOCUS_INK}>
+                      {item.link.label}
+                    </EditorialLink>
+                  </p>
+                )}
               </details>
             ))}
           </div>
