@@ -22,7 +22,14 @@ const OTHER_ACCOUNT = "33333333-3333-4333-8333-333333333333";
 const DISCORD_ID = "100000000000000001";
 const EARLIER = "2026-11-29T10:00:00.000Z";
 
-type Signup = { id: string; status: string; user_id: string | null; linked_at: string | null; discord_joined_at: string | null };
+type Signup = {
+  id: string;
+  status: string;
+  user_id: string | null;
+  discord_user_id: string | null;
+  linked_at: string | null;
+  discord_joined_at: string | null;
+};
 
 /**
  * A stand-in for PostgREST that keeps one sign-up row. It applies plain
@@ -99,6 +106,7 @@ function setup(row: Partial<Signup> = {}) {
     id: SIGNUP,
     status: "paid",
     user_id: null,
+    discord_user_id: null,
     linked_at: null,
     discord_joined_at: null,
     ...row,
@@ -168,12 +176,26 @@ describe("completeElementalDiscordLink", () => {
   });
 
   it("refuses a sign-up another account already holds, without writing", async () => {
-    const server = setup({ user_id: OTHER_ACCOUNT });
+    const server = setup({ user_id: OTHER_ACCOUNT, discord_user_id: "100000000000000002" });
 
     await expect(link()).resolves.toBe("taken");
 
     expect(server.db.patches).toHaveLength(0);
     expect(joinGuildWithRoles).not.toHaveBeenCalled();
+  });
+
+  it("adds Discord as a second account to a sign-up whose account came from the email code", async () => {
+    const server = setup({ user_id: OTHER_ACCOUNT, linked_at: EARLIER });
+
+    await expect(link()).resolves.toBe("joined");
+
+    const claim = server.claim()!;
+    expect(claim.query.has("or")).toBe(false);
+    expect(claim.query.get("user_id")).toBe(`eq.${OTHER_ACCOUNT}`);
+    expect(claim.query.get("discord_user_id")).toBe("is.null");
+    expect(claim.body).toEqual({ discord_user_id: DISCORD_ID, discord_username: "tester" });
+    expect(server.db.row.user_id).toBe(OTHER_ACCOUNT);
+    expect(joinGuildWithRoles).toHaveBeenCalledTimes(1);
   });
 
   it("refuses an unpaid sign-up, without writing", async () => {
@@ -188,6 +210,7 @@ describe("completeElementalDiscordLink", () => {
     const server = setup();
     server.raceBeforeClaim((row) => {
       row.user_id = OTHER_ACCOUNT;
+      row.discord_user_id = "100000000000000002";
     });
 
     await expect(link()).resolves.toBe("taken");
