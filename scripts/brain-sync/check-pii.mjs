@@ -60,6 +60,9 @@ const RULES = [
       const digits = m.replace(/\D/g, "");
       // 13 plain digits are already reported as an ID number.
       if (/^\d{13}$/.test(m)) return false;
+      // A migration timestamp (YYYYMMDDhhmmss) passes Luhn about 1 time in 10.
+      // 14-digit cards start with 30, 36 or 38, never 20.
+      if (/^20\d{2}(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])([01]\d|2[0-3])[0-5]\d[0-5]\d$/.test(m)) return false;
       return luhn(digits);
     },
   },
@@ -157,6 +160,7 @@ function selfTest() {
     "Price: ฿1,999 per student, 120 students as of 2026-10-01",
     "Round 3 runs 2026-11-01 to 2026-11-07.",
     "Order id 12345678 and version 1.0.254",
+    "adds migration 20261201230400_elemental_registration_bridge.sql",
     "See https://brain.passionseed.org/numbers for totals.",
   ];
   let failed = 0;

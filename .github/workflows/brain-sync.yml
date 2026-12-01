@@ -78,6 +78,12 @@ jobs:
               echo "found=false" >> "$GITHUB_OUTPUT"; exit 0
             fi
           fi
+          # Dependency bumps never change a company fact, so they cost a Claude
+          # run for nothing. A manual re-sync (pr_number) still goes through.
+          if [ -z "${PR_NUMBER:-}" ] && [ "$(jq -r '.user.login' "$RUNNER_TEMP/pr.json")" = "dependabot[bot]" ]; then
+            echo "::notice::Dependabot pull request; nothing to sync."
+            echo "found=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
           mkdir -p "$RUNNER_TEMP/pr"
           jq -r '.number' "$RUNNER_TEMP/pr.json" > "$RUNNER_TEMP/pr/number"
           jq -r '.title' "$RUNNER_TEMP/pr.json" > "$RUNNER_TEMP/pr/title"
@@ -170,6 +176,10 @@ jobs:
 
       - name: Update the brain with Claude
         if: steps.pr.outputs.found == 'true'
+        # Text in a merged PR could try to steer Claude. It may read the brain's
+        # rules but never change them (AGENTS.md, CLAUDE.md, .claude, .agents,
+        # skills), never opens private/ (pages kept off the public site), and
+        # cannot read its own process environment or credential files.
         # base-action runs Claude Code on any event; the full action only
         # accepts PR, issue, comment and dispatch events, not push.
         uses: anthropics/claude-code-action/base-action@db77d4d3c98f3f6380e7cd45ffba2342a3dbde3c # v1.0.254
@@ -179,7 +189,7 @@ jobs:
           claude_args: >-
             --max-turns 40
             --allowedTools "Read,Glob,Grep,Edit(brain/**),Write(brain/**)"
-            --disallowedTools "Bash,WebFetch,WebSearch,Task,NotebookEdit,Read(brain/.git/**),Read(brain/budgets/**),Edit(brain/.git/**),Write(brain/.git/**),Edit(brain/budgets/**),Write(brain/budgets/**)"
+            --disallowedTools "Bash,WebFetch,WebSearch,Task,NotebookEdit,Read(brain/.git/**),Read(brain/budgets/**),Edit(brain/.git/**),Write(brain/.git/**),Edit(brain/budgets/**),Write(brain/budgets/**),Read(brain/private/**),Edit(brain/private/**),Write(brain/private/**),Edit(brain/AGENTS.md),Write(brain/AGENTS.md),Edit(brain/CLAUDE.md),Write(brain/CLAUDE.md),Edit(brain/.claude/**),Write(brain/.claude/**),Edit(brain/.agents/**),Write(brain/.agents/**),Edit(brain/skills/**),Write(brain/skills/**),Read(//proc/**),Read(//home/runner/.claude/**),Read(//home/runner/.config/**)"
 
       - name: Check what changed in the brain
         id: changes
@@ -195,7 +205,9 @@ jobs:
           echo "Changed brain files:"; cat "$RUNNER_TEMP/brain-changed"
           # The bot only edits published Markdown pages.
           bad=$(grep -E -v '\.md$' "$RUNNER_TEMP/brain-changed" || true)
-          bad="$bad$(grep -E '^(budgets|scripts|\.github)/' "$RUNNER_TEMP/brain-changed" || true)"
+          # The same paths the Claude step denies, checked again here in case a
+          # rule is ever bypassed: the brain's own rules, skills and private pages.
+          bad="$bad$(grep -E '^(budgets|scripts|\.github|\.claude|\.agents|skills|private|worker|models)/|(^|/)(AGENTS|CLAUDE)\.md$' "$RUNNER_TEMP/brain-changed" || true)"
           if [ -n "$bad" ]; then
             echo "::error::Claude touched files the bot may not change:"; echo "$bad"; exit 1
           fi
