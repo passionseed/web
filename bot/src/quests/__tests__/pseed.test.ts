@@ -14,7 +14,7 @@ import { HOST_GRID, HOST_GRIDS, HOST_PALETTE } from "@/lib/shift-island/seed-art
 
 import { HIDDEN_COMMANDS, questCommands } from "../commands";
 import { DAILY_DM, T } from "../copy";
-import { HOST_NICK, applyIdentity, identityEnabled, identityPatch } from "../identity";
+import { HOST_NICK, applyIdentity, hostBannerPng, identityEnabled, identityPatch } from "../identity";
 import { AVATAR_SIDE, COZY, HOST_PNG, avatarFit, hostAvatarPng, hostPortraitPng, hostView } from "../island/host";
 import { roomOverwrites, workroomsPlan, workroomsPostView, type ChannelLike } from "../handlers/workrooms";
 import { TONE_COLORS, renderView } from "../ui";
@@ -85,12 +85,25 @@ describe("P'Seed's pictures", () => {
 
 describe("the server profile (identity.ts)", () => {
   const png = () => Buffer.from([1, 2, 3]);
+  const ban = () => Buffer.from([4, 5, 6]);
 
-  it("sets the nickname and a data-URI avatar only while they are not P'Seed yet", () => {
-    expect(identityPatch(null, png)).toEqual({ nick: HOST_NICK, avatar: "data:image/png;base64,AQID" });
-    expect(identityPatch({ nick: "bot", avatar: "abc" }, png)).toEqual({ nick: HOST_NICK });
-    expect(identityPatch({ nick: HOST_NICK, avatar: null }, png)).toEqual({ nick: HOST_NICK, avatar: "data:image/png;base64,AQID" });
-    expect(identityPatch({ nick: HOST_NICK, avatar: "abc" }, png)).toBeNull();
+  it("sets the nickname, a data-URI avatar and banner only while they are not P'Seed yet", () => {
+    expect(identityPatch(null, png, ban)).toEqual({ nick: HOST_NICK, avatar: "data:image/png;base64,AQID", banner: "data:image/png;base64,BAUG" });
+    expect(identityPatch({ nick: "bot", avatar: "abc", banner: "def" }, png, ban)).toEqual({ nick: HOST_NICK });
+    expect(identityPatch({ nick: HOST_NICK, avatar: null, banner: "def" }, png, ban)).toEqual({ nick: HOST_NICK, avatar: "data:image/png;base64,AQID" });
+    // Live today: nick and avatar set, no banner yet. Only the banner uploads.
+    expect(identityPatch({ nick: HOST_NICK, avatar: "abc", banner: null }, png, ban)).toEqual({ nick: HOST_NICK, banner: "data:image/png;base64,BAUG" });
+    expect(identityPatch({ nick: HOST_NICK, avatar: "abc", banner: "def" }, png, ban)).toBeNull();
+  });
+
+  it("ships a 5:2 island banner PNG that Discord accepts", () => {
+    const b = hostBannerPng();
+    expect(b.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a");
+    const w = b.readUInt32BE(16);
+    const h = b.readUInt32BE(20);
+    expect(w / h).toBeCloseTo(2.5, 1);
+    expect(w).toBeGreaterThanOrEqual(680);
+    expect(b.length).toBeLessThan(10 * 1024 * 1024);
   });
 
   it("switches off with SHIFT_BOT_IDENTITY=off", () => {
@@ -100,16 +113,17 @@ describe("the server profile (identity.ts)", () => {
 
   it("patches only the bot's own member in the one guild, never the global profile, and never throws", async () => {
     const patch = jest.fn(async () => ({}));
-    const me = { nickname: null, avatar: null };
+    const me = { nickname: null, avatar: null, banner: null };
     const client = { guilds: { cache: new Map([["123", { members: { me } }]]) }, rest: { patch } } as never;
     const log = jest.fn();
     await expect(applyIdentity(client, "123", { log, env: {} as NodeJS.ProcessEnv })).resolves.toBe("set");
     expect(patch).toHaveBeenCalledTimes(1);
-    const [route, opts] = patch.mock.calls[0] as unknown as [string, { body: { nick: string; avatar: string } }];
+    const [route, opts] = patch.mock.calls[0] as unknown as [string, { body: { nick: string; avatar: string; banner: string } }];
     // The same route discord.js's own GuildMemberManager#editMe uses (PATCH /guilds/{guild}/members/@me).
     expect(route).toBe(Routes.guildMember("123", "@me"));
     expect(opts.body.nick).toBe("P'Seed");
     expect(opts.body.avatar.startsWith("data:image/png;base64,iVBORw0KGgo")).toBe(true);
+    expect(opts.body.banner.startsWith("data:image/png;base64,iVBORw0KGgo")).toBe(true);
 
     const off = await applyIdentity(client, "123", { log, env: { SHIFT_BOT_IDENTITY: "off" } as unknown as NodeJS.ProcessEnv });
     expect(off).toBe("off");
