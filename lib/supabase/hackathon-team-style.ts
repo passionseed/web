@@ -60,6 +60,11 @@ async function readOwn(owner: Owner): Promise<{ style: unknown; boardName: strin
   return { style: data?.name_style ?? null, boardName: data?.board_name ?? null };
 }
 
+/** The board name, for the hackathon home's "name your team" step. Throws if the columns don't exist yet. */
+export async function readBoardName(owner: Owner): Promise<string | null> {
+  return (await readOwn(owner)).boardName?.trim() || null;
+}
+
 /** Save a style and/or a board name, for the team or for a sign-up without one. */
 export async function saveNameStyle(
   eventSlug: string,

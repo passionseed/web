@@ -52,3 +52,13 @@ export function needsTeammates(
 ): boolean {
   return (reg.team ? reg.team.roster.length : reg.memberCount) < teamMin;
 }
+
+/**
+ * The Elemental island, once it opens for teams: ELEMENTAL_ISLAND_URL, a path
+ * on this site ("/hackathon/elemental/island"). Unset, the home shows no
+ * island at all.
+ */
+export function elementalIslandUrl(env: NodeJS.ProcessEnv = process.env): string | null {
+  const raw = env.ELEMENTAL_ISLAND_URL?.trim();
+  return raw && /^\/[A-Za-z0-9/_-]*$/.test(raw) && !raw.startsWith("//") ? raw : null;
+}

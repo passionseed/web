@@ -13,12 +13,15 @@ export function ParentEmailForm({
   token,
   memberId,
   resend,
+  quiet,
   demo,
 }: {
   token: string;
   memberId: string;
   /** A link was sent already: offer to send again or to another address. */
   resend?: boolean;
+  /** An outline button: the hackathon home keeps one bright button, for the step that's next. */
+  quiet?: boolean;
   demo?: boolean;
 }) {
   const router = useRouter();
@@ -67,7 +70,7 @@ export function ParentEmailForm({
           disabled={pending || email.trim().length < 5}
           aria-busy={pending}
           className={`${primaryClass} shrink-0`}
-          style={resend ? outline : filled}
+          style={resend || quiet ? outline : filled}
         >
           {pending && <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden="true" />}
           ส่งลิงก์ให้ผู้ปกครอง

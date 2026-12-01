@@ -33,7 +33,7 @@ function Step({ done, children }: { done: boolean; children: React.ReactNode }) 
   );
 }
 
-function ParentStep({ token, m, demo }: { token: string; m: BeforeStartMember; demo?: boolean }) {
+function ParentStep({ token, m, quiet, demo }: { token: string; m: BeforeStartMember; quiet?: boolean; demo?: boolean }) {
   switch (m.parent) {
     case "not_needed":
       return null;
@@ -43,7 +43,7 @@ function ParentStep({ token, m, demo }: { token: string; m: BeforeStartMember; d
       return (
         <Step done={false}>
           <p>ส่งลิงก์ไปที่ {m.parentEmailMasked} แล้ว รอผู้ปกครองกดยืนยันในอีเมล</p>
-          <ParentEmailForm token={token} memberId={m.id} resend demo={demo} />
+          <ParentEmailForm token={token} memberId={m.id} resend quiet={quiet} demo={demo} />
         </Step>
       );
     case "declined":
@@ -62,7 +62,7 @@ function ParentStep({ token, m, demo }: { token: string; m: BeforeStartMember; d
       return (
         <Step done={false}>
           <p>อายุยังไม่ถึง 20 ปี ให้ผู้ปกครองยืนยันทางอีเมล</p>
-          <ParentEmailForm token={token} memberId={m.id} demo={demo} />
+          <ParentEmailForm token={token} memberId={m.id} quiet={quiet} demo={demo} />
         </Step>
       );
   }
@@ -73,7 +73,8 @@ function ParentStep({ token, m, demo }: { token: string; m: BeforeStartMember; d
  * parent sign-off, then the hand-in. Neither step blocks Discord or the
  * workshops; the whole team needs both before handing in.
  */
-export function BeforeStart({ token, data, demo }: { token: string; data: BeforeStartData; demo?: boolean }) {
+/** quiet: outline buttons only, on the hackathon home, where the big card holds the one bright button. */
+export function BeforeStart({ token, data, quiet, demo }: { token: string; data: BeforeStartData; quiet?: boolean; demo?: boolean }) {
   const many = data.members.length > 1;
   const allDone = data.members.every((m) => m.answered && (m.parent === "agreed" || m.parent === "not_needed"));
   return (
@@ -94,16 +95,16 @@ export function BeforeStart({ token, data, demo }: { token: string; data: Before
               {m.answered ? (
                 <p>ตอบคำถามก่อนเริ่มแล้ว{m.researchCounts ? " · ร่วมงานวิจัย" : ""}</p>
               ) : (
-                <Link href={demo ? "/hackathon/join/demo/questions" : `/hackathon/join/${token}/questions?m=${m.position}`} className={primaryClass} style={filled}>
+                <Link href={demo ? "/hackathon/join/demo/questions" : `/hackathon/join/${token}/questions?m=${m.position}`} className={primaryClass} style={quiet ? outline : filled}>
                   ตอบคำถามก่อนเริ่ม
                 </Link>
               )}
             </Step>
-            <ParentStep token={token} m={m} demo={demo} />
+            <ParentStep token={token} m={m} quiet={quiet} demo={demo} />
           </ul>
         </div>
       ))}
-      <Link href={demo ? "/hackathon/join/demo/hand-in" : `/hackathon/join/${token}/hand-in`} className={`${primaryClass} w-full`} style={allDone ? filled : outline}>
+      <Link href={demo ? "/hackathon/join/demo/hand-in" : `/hackathon/join/${token}/hand-in`} className={`${primaryClass} w-full`} style={allDone && !quiet ? filled : outline}>
         {data.handedIn ? "ดูหรือแก้ผลงานที่ส่ง" : "ส่งผลงาน"}
       </Link>
     </section>
