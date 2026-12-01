@@ -329,6 +329,17 @@ ELEMENTAL_DATABASE_URL=postgresql://elemental_bot.<project ref>:<password>@<sess
 `ELEMENTAL_BOT_TOKEN`: the module uses the SHIFT bot's token. Leave
 `ELEMENTAL_CARD_URL`, `ELEMENTAL_STUDENT_HANDIN` unset.
 
+For the owner Q&A posts (problem owners' group Q&A on Google Meet, posted in
+team channels at 09:00 and 10 minutes before each session), also add these
+two lines, with a new random secret that is **also** set as
+`ELEMENTAL_QA_SECRET` in the web's Vercel environment (production). Without
+them only the Q&A posts are off; the web page and the owner page still work.
+
+```
+ELEMENTAL_QA_URL=https://www.passionseed.org/api/hackathon/elemental/owner-qa/feed
+ELEMENTAL_QA_SECRET=<same random value as on Vercel>
+```
+
 What protects the SHIFT bot:
 
 - A missing or wrong `ELEMENTAL_*` value (an admin database login, a SHIFT

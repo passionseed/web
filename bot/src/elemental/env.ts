@@ -19,6 +19,14 @@ export interface ElementalEnv {
   cardUrl: string | null;
   /** Sent as a header to cardUrl; required when cardUrl is set. */
   cardSecret: string | null;
+  /**
+   * Optional: the web's owner Q&A feed (/api/hackathon/elemental/owner-qa/feed).
+   * Without it the bot posts no owner Q&A (features/ownerqa.ts). Absent, not
+   * null, when unset.
+   */
+  qaUrl?: string;
+  /** Sent as x-elemental-qa-secret to qaUrl; the web's ELEMENTAL_QA_SECRET. Required with qaUrl. */
+  qaSecret?: string;
 }
 
 /**
@@ -150,18 +158,36 @@ export function checkDatabaseUrl(raw: string): string {
   return raw;
 }
 
-function checkCardUrl(raw: string): string {
+function checkWebUrl(raw: string, name: string): string {
   let url: URL;
   try {
     url = new URL(raw);
   } catch {
-    throw new Error("ELEMENTAL_CARD_URL is not a valid URL");
+    throw new Error(`${name} is not a valid URL`);
   }
   const local = LOCAL_HOSTS.has(url.hostname);
   if (url.protocol !== "https:" && !(local && url.protocol === "http:")) {
-    throw new Error("ELEMENTAL_CARD_URL must be https (http only for localhost)");
+    throw new Error(`${name} must be https (http only for localhost)`);
   }
   return url.toString();
+}
+
+/**
+ * ELEMENTAL_QA_URL and ELEMENTAL_QA_SECRET, both or neither. A bad value
+ * turns off only the owner Q&A posts (one log line, no value printed), never
+ * the rest of elemental.
+ */
+export function parseQaFeedEnv(source: Source = process.env): { qaUrl?: string; qaSecret?: string } {
+  const qaUrl = optional(source, "ELEMENTAL_QA_URL");
+  const qaSecret = optional(source, "ELEMENTAL_QA_SECRET");
+  if (!qaUrl && !qaSecret) return {};
+  try {
+    if (!qaUrl || !qaSecret) throw new Error("Set ELEMENTAL_QA_URL and ELEMENTAL_QA_SECRET together, or neither");
+    return { qaUrl: checkWebUrl(qaUrl, "ELEMENTAL_QA_URL"), qaSecret };
+  } catch (error) {
+    console.error(`[elemental] owner Q&A posts are off: ${(error as Error).message}`);
+    return {};
+  }
 }
 
 export function parseElementalEnv(source: Source = process.env): ElementalEnv {
@@ -172,10 +198,12 @@ export function parseElementalEnv(source: Source = process.env): ElementalEnv {
   if (cardUrl && !cardSecret) {
     throw new Error("ELEMENTAL_CARD_URL is set without ELEMENTAL_CARD_SECRET; set both or neither");
   }
+  const qa = parseQaFeedEnv(source);
   return {
     guildIds,
     databaseUrl: checkDatabaseUrl(required(source, "ELEMENTAL_DATABASE_URL")),
-    cardUrl: cardUrl ? checkCardUrl(cardUrl) : null,
+    cardUrl: cardUrl ? checkWebUrl(cardUrl, "ELEMENTAL_CARD_URL") : null,
     cardSecret,
+    ...qa,
   };
 }
