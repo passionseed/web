@@ -229,7 +229,7 @@ const DISCORD_OUTCOME_COPY: Partial<Record<ElementalDiscordOutcome, string>> = {
   not_member: "เชื่อมบัญชีแล้ว แต่ยังพาเข้ากลุ่มให้ไม่ได้ เข้าด้วยลิงก์เชิญด้านล่างแทนได้เลย",
   taken: "หน้านี้เชื่อมกับ Discord อีกบัญชีไปแล้ว ถ้าไม่ใช่เรา ทักไลน์ทีมงาน",
   // One Discord account on two paid sign-ups: never shown as success; staff were pinged.
-  conflict: "บัญชี Discord นี้ใช้กับอีกใบสมัครไปแล้ว เลยเชื่อมกับหน้านี้ไม่ได้ ทักทีมงานในห้องช่วยเหลือบน Discord ของงาน ทีมงานจะช่วยแก้ให้",
+  conflict: "บัญชี Discord นี้เชื่อมกับใบสมัครอื่นไปแล้ว ทักทีมงานในห้องช่วยเหลือบน Discord ของงาน",
   not_paid: "ปุ่มนี้ใช้ได้หลังสลิปผ่านแล้ว",
   no_discord: DISCORD_FAILED,
   auth: DISCORD_FAILED,

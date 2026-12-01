@@ -68,16 +68,17 @@ export const COPY = {
   created: (o: { name: string; invitees: readonly string[] }) =>
     `ส่งคำชวนเข้าทีม **${project(o.name)}** แล้ว บอกเพื่อน (${o.invitees
       .map((id) => `<@${id}>`)
-      .join(" ")}) ให้พิมพ์ /team invites แล้วกดยอมรับภายใน 24 ชั่วโมง คำชวนเห็นแค่คนที่ถูกชวน ทีมจะเริ่มเมื่อมีเพื่อนกดยอมรับอย่างน้อย 1 คน แล้วบอทจะเปิดห้องทีมให้`,
+      .join(" ")}) ให้พิมพ์ /team invites แล้วกดตอบรับภายใน 24 ชั่วโมง มีแค่คนที่ถูกชวนที่เห็นคำชวนนี้ พอมีเพื่อนกดตอบรับอย่างน้อย 1 คน บอทจะเปิดห้องทีมให้`,
 
-  // [TH-REVIEW] /team invites: a private list only the invitee sees, never a channel post.
-  invitesHeader: "คำชวนเข้าทีมที่ส่งถึงคุณ (เห็นแค่คุณ):",
+  // /team invites: a private list only the invitee sees, never a channel post.
+  // Reviewed 2026-12-01 by Gemini and Codex (Cursor is off on CSII); what both flagged is applied.
+  invitesHeader: "คำชวนเข้าทีมที่ส่งถึงคุณ (มีแค่คุณที่เห็น):",
   inviteLine: (o: { n: number | null; creatorId: string | null; name: string; element: ElementKey; expiresAt: number | null }) =>
     `${o.n === null ? "" : `${o.n}. `}${o.creatorId ? `<@${o.creatorId}> ชวนคุณเข้าทีม` : "คำชวนเข้าทีม"} **${project(o.name)}** (ธาตุ${el(o.element)})${
-      o.expiresAt === null ? "" : ` หมดเวลา <t:${o.expiresAt}:R>`
+      o.expiresAt === null ? "" : ` หมดอายุ <t:${o.expiresAt}:R>`
     }`,
   noInvites: "ตอนนี้ยังไม่มีคำชวนเข้าทีมถึงคุณ",
-  acceptButton: "ยอมรับ",
+  acceptButton: "ตอบรับ",
   declineButton: "ปฏิเสธ",
   inviteClosed: "คำชวนนี้ปิดแล้ว",
   notYours: "ปุ่มนี้สำหรับคนที่ถูกชวนเท่านั้น",
