@@ -5,7 +5,7 @@ import { ParentView } from "@/components/hackathon/elemental/research/ParentView
 import { Page } from "@/components/hackathon/elemental/research/ui";
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 import { SHIFT_PAYMENT } from "@/lib/content/shift-cohort";
-import { parentTokenFrom } from "@/lib/hackathon/elemental/parent-session";
+import { parentFormId, parentTokenFrom } from "@/lib/hackathon/elemental/parent-session";
 import { parentState, thaiShortDate } from "@/lib/hackathon/elemental/research";
 import { findParentTarget } from "@/lib/supabase/hackathon-research";
 
@@ -23,7 +23,9 @@ const EYEBROW = `${ELEMENTAL.series} · ${ELEMENTAL.edition}`;
  * A parent's sign-off. No account: the emailed link
  * (/hackathon/elemental/parent/<token>, a route) puts its token in a
  * short-lived httpOnly cookie and comes here, so the address bar holds no
- * token (lib/hackathon/elemental/parent-session.ts).
+ * token (lib/hackathon/elemental/parent-session.ts). The form carries an id
+ * made from this token, so it only ever answers for this child, even after
+ * another child's link replaced the cookie (parentFormId).
  */
 export default async function ElementalParentPage() {
   const token = parentTokenFrom((await cookies()).getAll());
@@ -58,6 +60,7 @@ export default async function ElementalParentPage() {
       state={parentState(target)}
       research={target.parent_research_opt_in}
       linkUntil={target.parent_token_expires_at ? thaiShortDate(target.parent_token_expires_at) : null}
+      formId={parentFormId(token)}
     />
   );
 }

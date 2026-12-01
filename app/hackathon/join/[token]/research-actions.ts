@@ -7,6 +7,7 @@ import { SHIFT_PAYMENT } from "@/lib/content/shift-cohort";
 import { configuredParentEmailTransport } from "@/lib/trials/parent-email";
 import { sha256Hex } from "@/lib/seedstack/tokens";
 import {
+  RESEARCH_VOICE_TH,
   actsAsSelf,
   handInOpen,
   handInSchema,
@@ -32,7 +33,7 @@ import {
   type OwnedRegistration,
 } from "@/lib/supabase/hackathon-research";
 import { emailDomain, parentEmailIsStudents } from "@/lib/hackathon/elemental/parent-email-guard";
-import { ownsRegistration } from "@/lib/hackathon/elemental/research-owner";
+import { ownsRegistration, researchVoiceOf } from "@/lib/hackathon/elemental/research-owner";
 import { createClient } from "@/utils/supabase/server";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
@@ -113,7 +114,13 @@ export async function sendParentLink(input: { token: string; memberId: string; p
   }
 }
 
-/** One member's questionnaire for one phase. Start also records the research choice. */
+/**
+ * One member's questionnaire for one phase. The account answers it; the start
+ * phase also records the research choice, but only from the student's own
+ * Discord session (research.ts, researchVoice). From any other session the
+ * answers are saved and the research choice is left as it is: no, until the
+ * student chooses.
+ */
 export async function submitQuestionnaire(input: {
   token: string;
   memberId: string;
@@ -128,7 +135,8 @@ export async function submitQuestionnaire(input: {
     if (!member) return { ok: false, error: SYSTEM_ERROR };
     if (!actsAsSelf(owned.reg, member.id)) return { ok: false, error: NOT_SELF };
     if (input.phase !== "start" && input.phase !== "end") return { ok: false, error: SYSTEM_ERROR };
-    if (input.phase === "start" && typeof input.researchOptIn !== "boolean") {
+    const studentChooses = input.phase === "start" && (await researchVoiceOf(owned.reg, owned.user)) === "student";
+    if (studentChooses && typeof input.researchOptIn !== "boolean") {
       return { ok: false, error: "เลือกเรื่องงานวิจัยก่อนส่ง เลือก \"ไม่ให้ใช้\" ก็ส่งได้" };
     }
     if (input.phase === "end") {
@@ -147,7 +155,7 @@ export async function submitQuestionnaire(input: {
       phase: input.phase,
       version: QUESTIONNAIRE_VERSION,
       answers: parsed.data,
-      studentResearchOptIn: input.phase === "start" ? input.researchOptIn : undefined,
+      studentResearchOptIn: studentChooses ? input.researchOptIn : undefined,
     });
     revalidatePath(`/hackathon/join/${input.token}`);
     return { ok: true };
@@ -157,7 +165,7 @@ export async function submitQuestionnaire(input: {
   }
 }
 
-/** The student changes their own research choice later. */
+/** The student changes their own research choice later, from their own Discord session only. */
 export async function setStudentResearchChoice(input: {
   token: string;
   memberId: string;
@@ -171,6 +179,8 @@ export async function setStudentResearchChoice(input: {
       return { ok: false, error: SYSTEM_ERROR };
     }
     if (!actsAsSelf(owned.reg, member.id)) return { ok: false, error: NOT_SELF };
+    const voice = await researchVoiceOf(owned.reg, owned.user);
+    if (voice !== "student") return { ok: false, error: RESEARCH_VOICE_TH[voice] };
     await setStudentResearchOptIn(member.id, input.researchOptIn);
     revalidatePath(`/hackathon/join/${input.token}`);
     return { ok: true };
