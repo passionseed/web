@@ -196,6 +196,9 @@ const WEB_ALLOWLIST = [
   // 20261130160000_shift_quest_encounter.
   "shift_quest_encounter_open(text)",
   "shift_quest_encounters(text)",
+  // 20261201220000_shift_quest_talk.
+  "shift_quest_talk_state(text)",
+  "shift_quest_talk_ask(text,text,text,uuid)",
 ];
 
 let failures = 0;
