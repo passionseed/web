@@ -13,6 +13,7 @@ import {
 } from "@/lib/hackathon/elemental/buddy-pass";
 import type { AudienceRow } from "@/lib/hackathon/elemental/audience";
 import type { RegistrationTotalsRow } from "@/lib/hackathon/elemental/seats";
+import { teamSpotsLeft, type TeamSeatRow } from "@/lib/hackathon/elemental/team-seats";
 
 /**
  * Paid hackathon sign-ups (hackathon_event_registrations). Every call uses
@@ -233,6 +234,7 @@ type TeamRow = {
   invite_code: string;
   hackathon_event_registrations:
     | {
+        id: string;
         status: string;
         member_count: number;
         created_at: string;
@@ -252,7 +254,7 @@ async function loadTeam(
     const query = db
       .from("hackathon_event_teams")
       .select(
-        `id, name, invite_code, hackathon_event_registrations(${joinedAt ? "team_joined_at, " : ""}status, member_count, created_at, hackathon_event_registration_members(position, nickname, full_name))`,
+        `id, name, invite_code, hackathon_event_registrations(${joinedAt ? "team_joined_at, " : ""}id, status, member_count, created_at, hackathon_event_registration_members(position, nickname, full_name))`,
       );
     return (
       "id" in filter
@@ -272,15 +274,22 @@ async function loadTeam(
       .sort((a, b) => a.position - b.position)
       .map((m) => ({ name: firstName(m), paid: r.status === "paid" })),
   );
-  const seats = regs.reduce((n, r) => n + r.member_count, 0);
   return {
     id: data.id,
     name: data.name,
     inviteCode: data.invite_code,
     roster,
-    spotsLeft: Math.max(0, maxSize - seats),
+    // An unpaid seat held past its time counts as open (lib/hackathon/elemental/team-seats.ts).
+    spotsLeft: teamSpotsLeft(regs.map(toSeatRow), maxSize),
   };
 }
+
+const toSeatRow = (r: { id: string; status: string; member_count: number; created_at: string; team_joined_at?: string | null }): TeamSeatRow => ({
+  id: r.id,
+  status: r.status as RegistrationStatus,
+  memberCount: r.member_count,
+  joinedAt: r.team_joined_at ?? r.created_at,
+});
 
 export async function getTeamByInviteCode(
   eventSlug: string,
@@ -323,6 +332,54 @@ export async function teamSeatsTaken(teamId: string): Promise<number> {
     .neq("status", "cancelled");
   if (error) throw error;
   return (data ?? []).reduce((n, r) => n + r.member_count, 0);
+}
+
+/** A team's sign-ups that aren't cancelled, for the seat rules (lib/hackathon/elemental/team-seats.ts). */
+export async function teamSeatRows(teamId: string): Promise<TeamSeatRow[]> {
+  const db = createAdminClient();
+  const { data, error } = await withJoinedAt((joinedAt) =>
+    db
+      .from("hackathon_event_registrations")
+      .select(joinedAt ? "id, status, member_count, created_at, team_joined_at" : "id, status, member_count, created_at")
+      .eq("team_id", teamId)
+      .neq("status", "cancelled"),
+  );
+  if (error) throw error;
+  return ((data ?? []) as unknown as Parameters<typeof toSeatRow>[0][]).map(toSeatRow);
+}
+
+/**
+ * Give up the seats of unpaid sign-ups whose hold ran out, so someone else
+ * can join: each is taken out of the team, only while it is still unpaid
+ * with no slip waiting and still in this team. What it owes stays as it
+ * was, so nobody pays more because someone else took the seat.
+ */
+export async function releaseTeamSeats(teamId: string, registrationIds: string[]): Promise<void> {
+  if (!registrationIds.length) return;
+  const db = createAdminClient();
+  const { error } = await withJoinedAt((joinedAt) =>
+    db
+      .from("hackathon_event_registrations")
+      .update({ team_id: null, team_name: null, ...(joinedAt ? { team_joined_at: null } : {}) })
+      .in("id", registrationIds)
+      .eq("team_id", teamId)
+      .eq("status", "pending"),
+  );
+  if (error) throw error;
+}
+
+/**
+ * Delete a sign-up that was just made and never handed out (no page link
+ * sent yet): one that lost the last seat in a team to someone else. Its
+ * members go with it.
+ */
+export async function discardNewRegistration(registrationId: string): Promise<void> {
+  const { error } = await createAdminClient()
+    .from("hackathon_event_registrations")
+    .delete()
+    .eq("id", registrationId)
+    .eq("status", "pending");
+  if (error) throw error;
 }
 
 /** Save a new sign-up and its members. Returns the pay token. */
@@ -588,10 +645,10 @@ export async function renameTeam(teamId: string, name: string): Promise<void> {
   if (regError) throw regError;
 }
 
-export async function uploadSlip(file: File, path: string): Promise<void> {
+export async function uploadSlip(file: File, path: string, contentType: string = file.type): Promise<void> {
   const { error } = await createAdminClient()
     .storage.from(SLIP_BUCKET)
-    .upload(path, file, { contentType: file.type, upsert: false });
+    .upload(path, file, { contentType, upsert: false });
   if (error) throw error;
 }
 

@@ -13,7 +13,7 @@ import { elementalCommunityLinks } from "@/lib/hackathon/elemental/community-lin
 import { loadOwnerConfirm, loadOwnerUploads } from "@/lib/hackathon/elemental/owner-confirm-store";
 import { signOwnerLink } from "@/lib/hackathon/elemental/owner-link";
 import { loadOwnerMentorView } from "@/lib/hackathon/elemental/owner-mentor-store";
-import { loadOwnerOrgMeta } from "@/lib/hackathon/elemental/owner-register-store";
+import { loadOwnerOrgMeta, ownerUploadsAllowed } from "@/lib/hackathon/elemental/owner-register-store";
 import { OWNER_SESSION_COOKIE, readOwnerToken } from "@/lib/hackathon/elemental/owner-session";
 
 export const metadata: Metadata = {
@@ -54,11 +54,13 @@ export default async function OwnerPage({ searchParams }: { searchParams: Promis
     );
   }
 
-  const [confirmed, uploads, mentor, meta] = await Promise.all([
+  const [confirmed, uploads, mentor, meta, uploadsOpen] = await Promise.all([
     loadOwnerConfirm(owner.org),
     loadOwnerUploads(owner.org),
     loadOwnerMentorView(owner.org),
     loadOwnerOrgMeta(owner.org).catch(() => null),
+    // If the bucket can't say, show the uploader: the upload route checks again and refuses.
+    ownerUploadsAllowed(owner.org).catch(() => true),
   ]);
   return (
     <OwnerHome
@@ -69,6 +71,7 @@ export default async function OwnerPage({ searchParams }: { searchParams: Promis
       uploads={uploads}
       mentor={mentor}
       selfRegistered={meta !== null}
+      uploadsOpen={uploadsOpen}
       mentorOnly={meta?.mentorOnly ?? false}
       orgName={meta?.name ?? null}
       discordUrl={elementalCommunityLinks().discord}

@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { b2 } from "@/lib/backblaze";
 import { parseOwnerElement, verifyOwnerLink } from "@/lib/hackathon/elemental/owner-link";
+import { UPLOADS_WAIT_FOR_APPROVAL } from "@/lib/hackathon/elemental/owner-register";
+import { ownerUploadsAllowed } from "@/lib/hackathon/elemental/owner-register-store";
 import { checkOwnerUpload, ownerUploadKey } from "@/lib/hackathon/elemental/owner-upload";
 import { safeServerError } from "@/lib/security/route-guards";
 
@@ -12,6 +14,8 @@ import { safeServerError } from "@/lib/security/route-guards";
  * For a problem owner's signed link (lib/hackathon/elemental/owner-link.ts),
  * returns a presigned PUT so the browser sends the file straight to B2. The
  * file never passes through Vercel, so phone videos of any size up to 2 GB work.
+ * A self-registered org gets one only after staff approve it (ownerUploadsAllowed),
+ * since the bucket is public.
  */
 export async function POST(request: NextRequest) {
   let body: Record<string, unknown>;
@@ -33,6 +37,9 @@ export async function POST(request: NextRequest) {
   }
 
   try {
+    if (!(await ownerUploadsAllowed(org))) {
+      return NextResponse.json({ error: UPLOADS_WAIT_FOR_APPROVAL }, { status: 403 });
+    }
     const key = ownerUploadKey(org, body.fileName as string, check.extension);
     const uploadUrl = await b2.getPresignedPutUrl(key, check.contentType, 2 * 60 * 60);
     return NextResponse.json({ uploadUrl, key, contentType: check.contentType });

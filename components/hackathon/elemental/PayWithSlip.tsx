@@ -45,6 +45,13 @@ function message(r: Result, amount: string): string | null {
   }
 }
 
+/** What to say when the upload itself is refused, before any slip check. */
+const UPLOAD_ERRORS: Record<string, string> = {
+  rate_limited: `อัปโหลดหลายครั้งเกินไป รอสักครู่แล้วลองใหม่ หรือทักไลน์ ${SHIFT_PAYMENT.lineId}`,
+  file_type: "ไฟล์นี้ไม่ใช่รูปสลิป ใช้รูปสลิปแบบ JPG หรือ PNG จากแอปธนาคาร",
+  file_size: "รูปใหญ่เกินไป ใช้รูปสลิปจากแอปธนาคารโดยตรง",
+};
+
 /**
  * Save the QR to the phone's photos so a bank app can scan it. A plain
  * download link lands in Files on iOS browsers (Arc, Safari), where bank apps
@@ -142,7 +149,7 @@ export function PayWithSlip({ token, amountBaht, qrSrc, demo, forParent }: Props
           data = (await res.json().catch(() => ({}))) as Partial<Result> & { error?: string };
         }
         if (!ok || !data.result) {
-          setError("อัปโหลดไม่สำเร็จ ลองใหม่อีกครั้ง");
+          setError(UPLOAD_ERRORS[data.error ?? ""] ?? "อัปโหลดไม่สำเร็จ ลองใหม่อีกครั้ง");
           return;
         }
         const r = data as Result;

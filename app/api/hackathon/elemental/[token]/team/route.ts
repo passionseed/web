@@ -14,15 +14,20 @@ import {
   type TeamChanger,
 } from "@/lib/hackathon/elemental/team-change";
 import { isRudeTeamName } from "@/lib/hackathon/elemental/team-name";
+import { claimTeamSeats, type TeamSeatStore } from "@/lib/hackathon/elemental/team-seats";
 import { safeServerError } from "@/lib/security/route-guards";
 import { isTrustedAdminRequest } from "@/lib/security/request-origin";
 import {
   createTeam,
   getRegistrationByToken,
   getTeamByCode,
+  releaseTeamSeats,
   setRegistrationTeam,
+  teamSeatRows,
   teamSeatsTaken,
 } from "@/lib/supabase/hackathon-event-registrations";
+
+const seatStore: TeamSeatStore = { rows: teamSeatRows, release: releaseTeamSeats, taken: teamSeatsTaken };
 
 const body = z.discriminatedUnion("action", [
   // A code, or a whole pasted invite link.
@@ -93,32 +98,23 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     // A code that can't be a team code gets the same answer as one no team has.
     const team = code ? await getTeamByCode(ELEMENTAL.slug, code, ELEMENTAL.maxGroupSize) : null;
 
-    if (input.action === "switch") {
-      const error = switchTeamError(changer, team);
-      if (error || !team || !reg.team) return refuse(error ?? "team_not_found");
-      const from = { id: reg.team.id, name: reg.team.name };
-      // In a team before and after, so an unpaid sign-up keeps the group price and money sent stays as it is.
-      const amountBaht = amountAfterTeamChange(changer, true);
-      await setRegistrationTeam(reg.id, { id: team.id, name: team.name }, amountBaht);
-      // Same race as a join: if the new team is now over its size, go back to the old one.
-      if ((await teamSeatsTaken(team.id)) > ELEMENTAL.maxGroupSize) {
-        await setRegistrationTeam(reg.id, from, reg.amountBaht);
-        return refuse("team_full");
-      }
-      return NextResponse.json({ team: { name: team.name, inviteCode: team.inviteCode }, amountBaht });
-    }
-
-    const error = joinTeamError(changer, team);
+    const error = input.action === "switch" ? switchTeamError(changer, team) : joinTeamError(changer, team);
     if (error || !team) return refuse(error ?? "team_not_found");
+    // Where to go back to if the seat goes to someone else: the old team on a switch, no team on a join.
+    const from = input.action === "switch" && reg.team ? { id: reg.team.id, name: reg.team.name } : null;
+    // In a team after the change, so an unpaid sign-up pays the group price and money sent stays as it is.
     const amountBaht = amountAfterTeamChange(changer, true);
-    await setRegistrationTeam(reg.id, { id: team.id, name: team.name }, amountBaht);
-    // Someone else may have taken the last seat between the check and the
-    // save. Count again, and step back out if the team is now over its size:
-    // when two join at once, both may be turned away, never both let in.
-    if ((await teamSeatsTaken(team.id)) > ELEMENTAL.maxGroupSize) {
-      await setRegistrationTeam(reg.id, null, reg.amountBaht);
-      return refuse("team_full");
-    }
+    // Save, then count again (lib/hackathon/elemental/team-seats.ts): when
+    // two take the last seat at once, both may be turned away, never both let in.
+    const seat = await claimTeamSeats(seatStore, {
+      teamId: team.id,
+      seats: reg.memberCount,
+      maxSize: ELEMENTAL.maxGroupSize,
+      selfId: reg.id,
+      join: () => setRegistrationTeam(reg.id, { id: team.id, name: team.name }, amountBaht),
+      undo: () => setRegistrationTeam(reg.id, from, reg.amountBaht),
+    });
+    if (!seat.ok) return refuse("team_full");
     return NextResponse.json({ team: { name: team.name, inviteCode: team.inviteCode }, amountBaht });
   } catch (error) {
     return safeServerError("Could not change the team", error);
