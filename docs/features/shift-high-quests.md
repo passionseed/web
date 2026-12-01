@@ -1408,6 +1408,66 @@ directly. Tested in `supabase/tests/shift_quests/island_daily.ts`,
 `components/shift/island/__tests__/daily-line.test.tsx`, `nextStep.test.ts`
 and `IslandApp.test.tsx`.
 
+### คุยกับพี่: a mentor on demand (no schema bump)
+
+`20261201220000_shift_quest_talk.sql` (Linear HAC-104). A student taps the
+wood **คุยกับพี่** button at the top right of the island, picks
+อัปเดตความคืบหน้า (`progress`) or ติด อยากคุย (`stuck`), and may add one
+line. The mentors (app role `reviewer` or `admin`) get a card in the staff
+channel that pings the reviewer role, with one button, **ไปเลย**. The first
+mentor who taps it goes: the bot picks the emptiest work room under
+"ทำงานด้วยกัน", or, while no work room exists, the campfire's voice channel
+(the coworking channel, only when students can see and join it). The mentor
+who tapped gets the room's link in a reply only they see (no DM), the card's
+button turns into "<name> ไปแล้ว", and the community help channel gets the
+room, tagging the student, and the teammates only while the team shows its
+name. Nobody within 15 minutes: the help
+channel says so in neutral words and the request stays in the mentors' help
+queue. A request older than 3 hours can no longer be answered.
+
+- **Off by default.** `/admin talk state:on` (or `/admin feature talk`)
+  switches it on; `/admin talk from:HH:MM to:HH:MM` sets the hours (default
+  19:00 to 22:00 Bangkok, within 08:00 to 23:00). `/admin talk` alone shows
+  the switch, the hours, the last 7 days (asked, answered, answered late,
+  missed, waiting, median minutes to ไปเลย), who answered the 10 newest
+  requests and when, and what still blocks it (no staff or help channel, no
+  reviewer role, no work room or campfire). `/admin status` adds a one-line
+  count.
+- **It is a help request.** Each ask files a normal
+  `shift_quest_help_requests` row (visibility `mentors`) plus a
+  `shift_quest_talk_requests` row (kind, status, who answered, when, the
+  room; no text). It counts against the help caps, shows in `/review help`
+  and the web help queue, and is claimed by the first ไปเลย. Consent is
+  required when the island requires it (the answer is a public post naming
+  the student). Talk rows are not in `/data` exports; erasure deletes them
+  with the help request.
+- **Website.** `shift_quest_talk_state(actor)` (null when off or for staff)
+  and `shift_quest_talk_ask(actor, kind, summary, instance)`, website-only.
+  The page reads the state softly as `page.talk`
+  (`lib/supabase/shift-quests/talk.ts`, parser in `lib/shift-island/talk.ts`);
+  no state, no button. `app/shift/island/talk-actions.ts` has `askToTalk`
+  (the summary is the web's tag `คุยกับพี่ (<kind>)` plus the optional line,
+  because the database needs a non-empty summary) and `readTalk` (never
+  refreshes). The button opens the stuck sheet's talk mode
+  (`components/shift/island/talk/`): the choice and the line, then waiting
+  (asked again every 20 seconds while the sheet is open and the tab is
+  visible), answered (the room's link, `campfireJoinUrl(null, room)`), or
+  the neutral note when nobody came. Outside the hours it says when พี่ is
+  around and shows the usual help form. Refusals: `talk_off`, `talk_closed`
+  (both refresh the page), `talk_over` (a mentor's late tap).
+- **Bot.** `talk.ts` renders the three outbox kinds (`talk_request`,
+  `talk_answered`, `talk_missed`) and picks the room (`pickTalkRoom`);
+  `handlers/talk.ts` has `tk_go` and `/admin talk`. The delivery loop runs
+  `shift_quest_talk_sweep()` every minute.
+
+Group voice only: never a DM between a mentor and a student, never a 1:1
+call. Apply the migration with `supabase db push`, then deploy the bot,
+before switching it on. Tested in `supabase/tests/shift_quests/talk.ts`,
+`bot/src/quests/__tests__/talk.test.ts`, `lib/shift-island/__tests__/talk.test.ts`,
+`lib/supabase/shift-quests/__tests__/talk.test.ts`,
+`app/shift/island/__tests__/talk-actions.test.ts`,
+`components/shift/island/__tests__/talk.test.tsx` and `IslandApp.test.tsx`.
+
 ## Admin: reset my own island (testing)
 
 `20261115120000_shift_quest_admin_reset_self.sql` adds

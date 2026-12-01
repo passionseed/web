@@ -167,13 +167,15 @@ describe("seed.ts", () => {
 
     const real = after1.settings.find((s) => s.guild_id === REAL_GUILD)!;
     expect(real.edition).toBe("elemental-2026");
-    // Every night from the opening (Fri 4 Dec) to hand-in (Thu 10 Dec), the nudge from Sat 5 Dec,
-    // then one Demo Day post (Sat 12 Dec): founder decisions 2026-11-30, dates from facts.ts.
+    // Every night from the opening (Fri 4 Dec) to hand-in (Thu 10 Dec), the nudge Sat 5 to Wed 9 Dec
+    // (hand-in closes at 18:00 on Thu 10 Dec, before it), then one Demo Day post (Sat 12 Dec):
+    // founder decisions 2026-11-30, dates from facts.ts.
     expect(real.schedule).toEqual({
       "2026-12-04": { opening_at: "19:00", call_at: "19:55", card_at: "20:30" },
       ...Object.fromEntries(
-        ["05", "06", "07", "08", "09", "10"].map((d) => [`2026-12-${d}`, { call_at: "19:55", card_at: "20:30", nudge_at: "21:00" }]),
+        ["05", "06", "07", "08", "09"].map((d) => [`2026-12-${d}`, { call_at: "19:55", card_at: "20:30", nudge_at: "21:00" }]),
       ),
+      "2026-12-10": { call_at: "19:55", card_at: "20:30" },
       "2026-12-12": { demo_at: "12:00" },
     });
     expect((real.team_create_opens_at as Date).toISOString()).toBe("2026-12-04T13:00:00.000Z");
@@ -448,6 +450,38 @@ describe("set-role-password.ts", () => {
     expect(await setRolePassword(["--check"], wrong.d)).toBe(1);
     expect(wrong.all()).toMatch(/login FAILED/);
     expect(wrong.all()).not.toContain("x".repeat(40));
+  });
+
+  it("counts only what anon cannot run: a PUBLIC definer function is a warning, a grant to the bot alone is exposure", async () => {
+    // Like main's is_admin: SECURITY DEFINER, executable by PUBLIC (so by anon too).
+    psql(`CREATE FUNCTION public.zz_public_definer() RETURNS boolean LANGUAGE sql SECURITY DEFINER AS 'SELECT true';`);
+    try {
+      const warn = deps(env());
+      expect(await setRolePassword(["--check"], warn.d)).toBe(0);
+      const said = warn.out.join("\n");
+      expect(said).toMatch(/exposure outside elemental_bot_\*: none/);
+      expect(said).toMatch(/warning: 1 definer function\(s\) outside elemental_bot_\* that anon can execute too/);
+      // regprocedure drops the schema when public is on the search path.
+      expect(said).toMatch(/^ {4}(public\.)?zz_public_definer\(\)$/m);
+      expect(said).toMatch(/Check passed\./);
+
+      // Something only the bot may run is real exposure: the password step refuses.
+      psql(`CREATE FUNCTION public.zz_bot_only_definer() RETURNS boolean LANGUAGE sql SECURITY DEFINER AS 'SELECT true';
+            REVOKE ALL ON FUNCTION public.zz_bot_only_definer() FROM PUBLIC, anon, authenticated;
+            GRANT EXECUTE ON FUNCTION public.zz_bot_only_definer() TO elemental_bot;`);
+      const refused = deps(env());
+      expect(await setRolePassword([], refused.d)).toBe(1);
+      expect(refused.err.join("\n")).toMatch(/exposure outside elemental_bot_\*: 1 object\(s\)/);
+      expect(refused.err.join("\n")).toMatch(/definer function {2}(public\.)?zz_bot_only_definer\(\)/);
+      expect(refused.err.join("\n")).not.toContain("zz_public_definer");
+      expect(refused.err.join("\n")).toMatch(/Refusing to give elemental_bot LOGIN/);
+      const check = deps(env());
+      expect(await setRolePassword(["--check"], check.d)).toBe(1);
+    } finally {
+      psql(`DROP FUNCTION IF EXISTS public.zz_public_definer(); DROP FUNCTION IF EXISTS public.zz_bot_only_definer();`);
+    }
+    const after = deps(env());
+    expect(await setRolePassword(["--check"], after.d)).toBe(0);
   });
 
   it("prints no connection string or password as a real process", () => {

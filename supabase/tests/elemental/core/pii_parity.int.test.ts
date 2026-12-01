@@ -1,6 +1,6 @@
 /**
  * The SQL PII check (public.elemental__pii_kind, migration
- * 20261201210000_elemental_core.sql) and refusePii (lib/elemental/core/pii.ts)
+ * 20261201230000_elemental_core.sql) and refusePii (lib/elemental/core/pii.ts)
  * must agree on every case in lib/elemental/core/pii-cases.json, and on
  * variants and random strings built from the characters the rules care about.
  * They agree on refuse or pass, and on the kind too.

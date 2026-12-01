@@ -2,7 +2,7 @@
 const mockRpc = jest.fn();
 jest.mock("@/utils/supabase/admin", () => ({ createAdminClient: () => ({ rpc: (...a: unknown[]) => mockRpc(...a) }) }));
 
-import { syncElementalMember, syncElementalMemberQuietly } from "@/lib/supabase/elemental-bridge";
+import { claimIslandConflict, syncElementalMember, syncElementalMemberQuietly } from "@/lib/supabase/elemental-bridge";
 
 const REG = "11111111-1111-4111-8111-111111111111";
 
@@ -36,4 +36,23 @@ it("warns on a conflict without naming anyone", async () => {
   expect(warn).toHaveBeenCalledTimes(1);
   expect(JSON.stringify(warn.mock.calls)).not.toContain(REG);
   warn.mockRestore();
+});
+
+describe("claimIslandConflict", () => {
+  it("is one conditional update in SQL: true only for the call that set it", async () => {
+    mockRpc.mockResolvedValueOnce({ data: true, error: null }).mockResolvedValueOnce({ data: false, error: null });
+    await expect(claimIslandConflict(REG)).resolves.toBe(true);
+    await expect(claimIslandConflict(REG)).resolves.toBe(false);
+    expect(mockRpc).toHaveBeenCalledWith("elemental_claim_island_conflict", { p_registration_id: REG });
+  });
+
+  it("a database error still lets the ping go (a second ping beats none), and names no id", async () => {
+    const log = jest.spyOn(console, "error").mockImplementation(() => undefined);
+    mockRpc.mockResolvedValue({ data: null, error: { code: "PGRST202", message: "function not found" } });
+    await expect(claimIslandConflict(REG)).resolves.toBe(true);
+    mockRpc.mockRejectedValue(new Error("network"));
+    await expect(claimIslandConflict(REG)).resolves.toBe(true);
+    expect(JSON.stringify(log.mock.calls)).not.toContain(REG);
+    log.mockRestore();
+  });
 });

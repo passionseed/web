@@ -7,7 +7,6 @@ import path from "node:path";
 import { InteractionContextType, MessageFlags, Routes, type Client } from "discord.js";
 
 import { ElementalError, type ElementalApi } from "../api";
-import type { RepliableInteraction } from "../context";
 import { COMMON } from "../copy/common";
 import { REPORT } from "../copy/report";
 import { FIELD_TEXT, FIELD_WHERE, REPORT_POST_KIND, feature } from "../features/report";
@@ -156,7 +155,8 @@ function interaction(kind: Kind, over: Record<string, unknown> = {}) {
     deleteReply: jest.fn(async () => undefined),
     ...over,
   };
-  return { i: i as unknown as RepliableInteraction & Record<string, jest.Mock>, sent };
+  // Every field the tests read is a mock; pass it on as `i as never`.
+  return { i: i as unknown as Record<string, jest.Mock>, sent };
 }
 
 function setup(dbOpts: FakeDbOptions = {}, post?: jest.Mock) {

@@ -33,6 +33,7 @@ REAL=<real Elemental server id>            # the web's ELEMENTAL_DISCORD_GUILD_I
 DRY=<rehearsal server id>
 PAID=<the web's ELEMENTAL_DISCORD_ROLE_ID> # Paid in the real server
 OPS=~/dev/passionseed/web-worktrees/elemental-ops   # a clean checkout of main
+export ELEMENTAL_GUILD_IDS="elemental-2026:$REAL,elemental-dryrun:$DRY"   # setup-guild.ts takes only these, each as its edition
 ```
 
 ## 0. Pre-checks (agent, any time Wed morning, no words needed)
@@ -42,12 +43,14 @@ gh pr view 456 --json state,isDraft,mergeable,statusCheckRollup   # every check 
 ssh csii docker ps --filter name=passionseed-discord-bot          # Up ... (healthy)
 cd <a worktree of the PR branch>
 pnpm exec dotenv -e .env.local -- tsx scripts/elemental/setup-guild.ts --guild "$DRY" --edition elemental-dryrun
-pnpm exec dotenv -e .env.local -- tsx scripts/elemental/setup-guild.ts --guild "$REAL" --paid-role "$PAID"
+pnpm exec dotenv -e .env.local -- tsx scripts/elemental/setup-guild.ts --guild "$REAL" --edition elemental-2026 --paid-role "$PAID"
 ```
 
-- The two dry runs print `plan` lines and **no `refused:`**. A `warning:`
-  about missing bot permissions or the bot's role below Paid is Big's
-  section D: send Big the exact line and wait.
+- The two dry runs print `plan` lines and **no `refused:`**. A `refused: The
+  bot's role is missing: ...` line (permission integer `2252188813478992`) or
+  a `warning:` about the bot's role below Paid is Big's section D: send Big
+  the exact line and wait. While a permission is missing, `--apply` changes
+  nothing.
 - `Could not read the server` means the bot is not in that server (section D).
 
 ## 1. Merge (agent, after "go merge 456")
@@ -71,8 +74,8 @@ In `$OPS`, rehearsal server first:
 ```bash
 pnpm exec dotenv -e .env.local -- tsx scripts/elemental/setup-guild.ts --guild "$DRY" --edition elemental-dryrun --apply
 pnpm exec dotenv -e .env.local -- tsx scripts/elemental/setup-guild.ts --guild "$DRY" --edition elemental-dryrun   # plans nothing
-pnpm exec dotenv -e .env.local -- tsx scripts/elemental/setup-guild.ts --guild "$REAL" --paid-role "$PAID" --apply
-pnpm exec dotenv -e .env.local -- tsx scripts/elemental/setup-guild.ts --guild "$REAL" --paid-role "$PAID"         # plans nothing
+pnpm exec dotenv -e .env.local -- tsx scripts/elemental/setup-guild.ts --guild "$REAL" --edition elemental-2026 --paid-role "$PAID" --apply
+pnpm exec dotenv -e .env.local -- tsx scripts/elemental/setup-guild.ts --guild "$REAL" --edition elemental-2026 --paid-role "$PAID"         # plans nothing
 ```
 
 - Each `--apply` ends with `Done. For seed.json:` and a JSON block. Keep both
@@ -99,13 +102,14 @@ production:
 
 ```bash
 cd ~/dev/passionseed/web && git status          # clean, on main, at $SHA
-supabase db push --dry-run                      # exactly the five 20261201210*_elemental_*.sql files
+supabase db push --dry-run                      # exactly the five 20261201230*_elemental_*.sql files
 supabase db push
 ```
 
 Anything else in the dry run: stop. One known exception: main's own
 migrations `20261201200000` to `20261201200300` (#479, #480, #489, #490, each
-marked "needs db push") if nobody has pushed them yet. Ask Big whether they go
+marked "needs db push"), `20261201205000` (#451) and `20261201220000` (#496) if
+nobody has pushed them yet. Ask Big whether they go
 first, alone, or in this same push; never push them unasked. All five
 Elemental files are additive and idempotent.
 
@@ -133,7 +137,9 @@ fs.writeFileSync(process.argv[3], `ELEMENTAL_DATABASE_URL=${u}\n`, { mode: 0o600
 console.log("bot.env line written");' "$ADMIN_FILE" ~/.elemental-ops/bot-pw ~/.elemental-ops/bot-db-line
 ```
 
-The check must say `exposure outside elemental_bot_*: none`.
+The check must say `exposure outside elemental_bot_*: none`. Its `warning:`
+list (definer functions anon can execute too, through PUBLIC) is expected and
+does not block; send Big the count, revoke nothing.
 
 **3d. Seed both servers and make the boards (sections F, G).** Write
 `$OPS/scripts/elemental/local/seed.json` (git-ignored) from step 2's two
@@ -168,8 +174,8 @@ The real server's schedule printed must be `2026-12-04, ..., 2026-12-10,
 **3e. Member backfill (section I).**
 
 ```bash
-admin pnpm exec tsx scripts/elemental/sync-members.ts --dry-run
-admin pnpm exec tsx scripts/elemental/sync-members.ts     # "N new, M already members"; send Big the counts
+admin pnpm exec dotenv -e .env.local -- tsx scripts/elemental/sync-members.ts --dry-run
+admin pnpm exec dotenv -e .env.local -- tsx scripts/elemental/sync-members.ts     # "N new, M already members", "Paid role: ..."; send Big the counts
 ```
 
 ## 4. Release (agent, after "go release")
@@ -193,7 +199,7 @@ ssh csii 'cd ~/passionseed/discord-bot && cp bot.env bot.env.bak-20261202 &&
   (grep -q "^BOT_MODULES=.*elemental" bot.env || sed -i "s/^BOT_MODULES=\(.*\)$/BOT_MODULES=\1,elemental/" bot.env) &&
   grep "^BOT_MODULES=" bot.env'                       # ...,elemental
 ssh csii 'grep -q "^ELEMENTAL_GUILD_IDS=" ~/passionseed/discord-bot/bot.env' ||
-  printf 'ELEMENTAL_GUILD_IDS=%s,%s\n' "$REAL" "$DRY" | ssh csii 'cat >> ~/passionseed/discord-bot/bot.env'
+  printf 'ELEMENTAL_GUILD_IDS=elemental-2026:%s,elemental-dryrun:%s\n' "$REAL" "$DRY" | ssh csii 'cat >> ~/passionseed/discord-bot/bot.env'
 ssh csii 'grep -q "^ELEMENTAL_DATABASE_URL=" ~/passionseed/discord-bot/bot.env' ||
   ssh csii 'cat >> ~/passionseed/discord-bot/bot.env' < ~/.elemental-ops/bot-db-line
 ssh csii 'grep -c "^ELEMENTAL_" ~/passionseed/discord-bot/bot.env'   # 2
@@ -231,7 +237,7 @@ Elemental off.
 ## 6. Teams (agent, no words needed: a dry run only)
 
 ```bash
-admin pnpm exec tsx scripts/elemental/import-teams.ts --dry-run
+admin pnpm exec dotenv -e .env.local -- tsx scripts/elemental/import-teams.ts --dry-run   # reads Discord roles with the bot token
 ```
 
 It lists every team and, for teams with no element, a balanced proposal in

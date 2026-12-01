@@ -1,15 +1,18 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
 import { trirong } from "@/components/hackathon/elemental/fonts";
 import { PayView } from "@/components/hackathon/elemental/PayView";
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
+import { type ElementKey, isElementKey } from "@/lib/elemental/core/elements";
 import { elementalCommunityLinks, elementalTeamUpUrl, needsTeammates } from "@/lib/hackathon/elemental/community-links";
 import { parseElementalDiscordOutcome } from "@/lib/hackathon/elemental/discordLink";
 import { isParentView } from "@/lib/hackathon/elemental/parent-share";
 import { elementalPayQr } from "@/lib/hackathon/elemental/pay-qr";
 import { shareOpen } from "@/lib/hackathon/elemental/share";
 import { parseTeamCode } from "@/lib/hackathon/elemental/team-change";
+import { teamElementLocked } from "@/lib/hackathon/elemental/teamElementLock";
+import { getHackathonTeamElement } from "@/lib/supabase/elemental-bridge";
 import { getRegistrationByToken, getTeamByCode, paidOnAnotherSignup } from "@/lib/supabase/hackathon-event-registrations";
 
 export const dynamic = "force-dynamic";
@@ -20,6 +23,16 @@ export const metadata: Metadata = {
   // The URL holds the pay token: don't leak it to other sites.
   referrer: "no-referrer",
 };
+
+/**
+ * The team's element for the picker on a paid page, or null to hide it: the
+ * element can't be read (e.g. before its migration), so a pick would fail.
+ */
+async function teamElementFor(teamId: string): Promise<{ element: ElementKey | null; locked: boolean } | null> {
+  const { available, element } = await getHackathonTeamElement(teamId);
+  if (!available) return null;
+  return { element: isElementKey(element) ? element : null, locked: teamElementLocked() };
+}
 
 /** The pay page for one sign-up. The token in the URL is the only key. */
 export default async function ElementalPayPage({
@@ -43,6 +56,8 @@ export default async function ElementalPayPage({
   // Before paying, someone who still needs teammates gets the find-a-team OpenChat.
   const teamUpUrl = pending && needsTeammates(reg, ELEMENTAL.teamMin) ? elementalTeamUpUrl() : null;
   const shareHref = reg.status === "paid" && shareOpen() ? `/hackathon/join/${token}/share` : null;
+  // A paid member of a team picks the team's element (the problem it works on).
+  const teamElement = reg.status === "paid" && reg.team ? await teamElementFor(reg.team.id) : null;
   // From a friend's team link ("already signed up? join this team"): ?join=<team code or invite code>.
   const joinCode = parseTeamCode((Array.isArray(join) ? join[0] : join) ?? "");
   const joinTeam = joinCode && reg.status !== "cancelled" ? await getTeamByCode(ELEMENTAL.slug, joinCode, ELEMENTAL.maxGroupSize) : null;
@@ -56,9 +71,15 @@ export default async function ElementalPayPage({
         }
       : null;
 
+  // Just linked with Discord (Big, 2026-11-30): straight on to the hackathon home, which says how Discord went.
+  // Never over a stored island conflict: this page says to ask staff instead.
+  if (reg.status === "paid" && reg.hasAccount && !reg.discordConflict && (discordOutcome === "joined" || discordOutcome === "not_member")) {
+    redirect(`/hackathon/elemental/home?discord=${discordOutcome}`);
+  }
+
   return (
     <div className={trirong.variable}>
-      <PayView token={token} reg={reg} qrSrc={qrSrc} links={links} teamUpUrl={teamUpUrl} discordOutcome={discordOutcome} shareHref={shareHref} joinOffer={joinOffer} forParent={isParentView(forWhom)} paidElsewhere={paidElsewhere} />
+      <PayView token={token} reg={reg} qrSrc={qrSrc} links={links} teamUpUrl={teamUpUrl} discordOutcome={discordOutcome} shareHref={shareHref} joinOffer={joinOffer} forParent={isParentView(forWhom)} paidElsewhere={paidElsewhere} teamElement={teamElement} />
     </div>
   );
 }

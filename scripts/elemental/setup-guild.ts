@@ -4,13 +4,22 @@
  * private category per element, and every permission overwrite on them. Then
  * it prints the ids scripts/elemental/local/seed.json needs.
  *
- *   pnpm exec dotenv -e .env.local -- tsx scripts/elemental/setup-guild.ts --guild <id>            # dry run
- *   pnpm exec dotenv -e .env.local -- tsx scripts/elemental/setup-guild.ts --guild <id> --apply    # changes it
+ *   export ELEMENTAL_GUILD_IDS=elemental-2026:<real id>,elemental-dryrun:<rehearsal id>   # the bot.env value
+ *   pnpm exec dotenv -e .env.local -- tsx scripts/elemental/setup-guild.ts --guild <id> --edition <key>            # dry run
+ *   pnpm exec dotenv -e .env.local -- tsx scripts/elemental/setup-guild.ts --guild <id> --edition <key> --apply    # changes it
  *
  * Safe by default and safe to run again:
  * - without --apply it only reads the server and prints the plan;
  * - it refuses the SHIFT server (DISCORD_SHIFT_GUILD_ID), and refuses to run
  *   at all when that is unset, so it can never touch SHIFT by mistake;
+ * - --guild must also be listed in ELEMENTAL_GUILD_IDS (and that list must
+ *   not hold the SHIFT server), so a mistyped id is refused, not set up;
+ * - --edition is required, and --guild must be bound to that same edition in
+ *   ELEMENTAL_GUILD_IDS (edition:ID). The web's real server
+ *   (ELEMENTAL_DISCORD_GUILD_ID) is never set up as the rehearsal, and the
+ *   event edition is only ever that server, so a rehearsal setup can never
+ *   reach the live server;
+ * - it changes nothing while the bot lacks a section D permission;
  * - it finds what already exists (by id when given, else by name) and only
  *   creates what is missing and sets the overwrites it plans; it never
  *   deletes a role, a channel or an overwrite, and never renames anything;
@@ -33,13 +42,16 @@
  *
  * What it cannot do (section D, a person with the server's admin rights):
  * invite the bot, give its role the permissions in section D, and drag its
- * role above Paid. It checks those and says what is missing.
+ * role above Paid. It checks those first: a missing permission refuses the
+ * run before any change; the role order is a warning.
  *
  * Env (never printed): DISCORD_SHIFT_BOT_TOKEN or DISCORD_BOT_TOKEN (the bot
- * the web and the SHIFT bot already use), DISCORD_SHIFT_GUILD_ID.
+ * the web and the SHIFT bot already use), DISCORD_SHIFT_GUILD_ID,
+ * ELEMENTAL_GUILD_IDS (edition:ID entries).
  */
 import { PermissionFlagsBits } from "discord.js";
 
+import { parseGuildEntries } from "../../bot/src/elemental/env";
 import { ELEMENT_KEYS, type ElementKey } from "../../lib/elemental/core";
 
 import { UsageError, type Deps, type Env } from "./admin-db";
@@ -107,9 +119,14 @@ export const EL_VISIBLE = P.ManageEvents;
 export const EL_STAFF: readonly RoleKey[] = ["host", "helper", "mentor", "safety"];
 
 /**
- * What the bot itself must hold server-wide (runbook section D, integer
- * 2252120057302096): the section D list plus Manage Events, which it grants
- * to the staff roles (Discord lets a bot grant only what it holds).
+ * What the bot itself must hold server-wide (runbook section D; the integer
+ * is BOT_PERMISSION_INTEGER, printed in --help): the section D list plus
+ * Manage Events, which it grants to the staff roles. Discord lets a bot put
+ * in a channel overwrite, allowed or denied, only a permission it holds, so
+ * every bit any overwrite here or in bot/src/elemental/channels.ts uses is
+ * on this list too (a test holds that): Connect, Speak and Use Voice
+ * Activity for the voice rooms, Create Private Threads for the read-only
+ * channels' deny. The script refuses to change anything while one is missing.
  */
 export const BOT_NEEDS: { name: string; bit: bigint }[] = [
   { name: "Manage Roles", bit: P.ManageRoles },
@@ -121,10 +138,14 @@ export const BOT_NEEDS: { name: string; bit: bigint }[] = [
   { name: "Embed Links", bit: P.EmbedLinks },
   { name: "Attach Files", bit: P.AttachFiles },
   { name: "Create Public Threads", bit: P.CreatePublicThreads },
+  { name: "Create Private Threads", bit: P.CreatePrivateThreads },
   { name: "Send Messages in Threads", bit: P.SendMessagesInThreads },
   { name: "Pin Messages", bit: P.PinMessages },
   { name: "Add Reactions", bit: P.AddReactions },
   { name: "Use Application Commands", bit: P.UseApplicationCommands },
+  { name: "Connect", bit: P.Connect },
+  { name: "Speak", bit: P.Speak },
+  { name: "Use Voice Activity", bit: P.UseVAD },
 ];
 
 /** Section D's permission integer: BOT_NEEDS together. */
@@ -213,11 +234,12 @@ const PRIVATE: ReadonlySet<string> = new Set(["news", "campfire", "mirror", "rep
 const SNOWFLAKE = /^[0-9]{17,20}$/;
 
 export const USAGE = `usage: pnpm exec dotenv -e .env.local -- tsx scripts/elemental/setup-guild.ts --guild ID
-         [--edition elemental-2026|elemental-dryrun] [--paid-role ID] [--role KEY=ID]... [--channel KEY=ID]...
+         --edition elemental-2026|elemental-dryrun [--paid-role ID] [--role KEY=ID]... [--channel KEY=ID]...
          [--category ELEMENT=ID]... [--apply]
 
   --guild ID           the Elemental server (never the SHIFT server)
-  --edition KEY        elemental-2026 (the real server, default) or elemental-dryrun (the rehearsal server)
+  --edition KEY        required: elemental-2026 (the real server) or elemental-dryrun (the rehearsal server);
+                       must be what ELEMENTAL_GUILD_IDS binds --guild to
   --paid-role ID       the real server's Paid role: the web's ELEMENTAL_DISCORD_ROLE_ID
   --role KEY=ID        use this existing role for KEY (${ROLE_KEYS.join(", ")})
   --channel KEY=ID     use this existing channel for KEY (${CHANNEL_KEYS.join(", ")})
@@ -227,6 +249,8 @@ export const USAGE = `usage: pnpm exec dotenv -e .env.local -- tsx scripts/eleme
 environment (never printed):
   DISCORD_SHIFT_BOT_TOKEN or DISCORD_BOT_TOKEN   the bot's token (the one the web uses)
   DISCORD_SHIFT_GUILD_ID                         the SHIFT server, which this refuses
+  ELEMENTAL_GUILD_IDS                            the Elemental servers, each bound to its edition:
+                                                 elemental-2026:<real id>,elemental-dryrun:<rehearsal id>
   ELEMENTAL_DISCORD_GUILD_ID, ELEMENTAL_DISCORD_ROLE_ID   optional: the web's Paid role for that server
 
 Section D's permission integer for the bot's invite: ${BOT_PERMISSION_INTEGER}`;
@@ -251,9 +275,10 @@ function pair<K extends string>(flag: string, raw: string, keys: readonly K[]): 
 }
 
 export function parseArgs(argv: string[]): Options {
+  let edition: EditionKey | null = null;
   const options: Options = {
     guildId: "",
-    edition: "elemental-2026",
+    edition: "elemental-dryrun",
     apply: false,
     help: false,
     paidRole: null,
@@ -280,7 +305,7 @@ export function parseArgs(argv: string[]): Options {
     } else if (flag === "--edition") {
       const v = value();
       if (!(v in EDITIONS)) throw new UsageError(`--edition takes ${Object.keys(EDITIONS).join(" or ")}`);
-      options.edition = v as EditionKey;
+      edition = v as EditionKey;
     } else if (flag === "--paid-role") {
       const v = value().trim();
       if (!SNOWFLAKE.test(v)) throw new UsageError("--paid-role takes a role id");
@@ -297,6 +322,9 @@ export function parseArgs(argv: string[]): Options {
     } else throw new UsageError(`unknown argument: ${arg}`);
   }
   if (!options.help && !options.guildId) throw new UsageError("--guild is required");
+  // No default: the edition decides what is made (a Paid role or not), so it is always said out loud.
+  if (!options.help && !edition) throw new UsageError(`--edition is required: ${Object.keys(EDITIONS).join(" or ")}`);
+  if (edition) options.edition = edition;
   if (options.paidRole && options.roles.has("paid") && options.roles.get("paid") !== options.paidRole) {
     throw new UsageError("--paid-role and --role paid=... disagree");
   }
@@ -407,10 +435,12 @@ export function buildPlan(state: GuildState, options: Options, env: Env = {}): P
   const isAdmin = has(botPerms, P.Administrator);
   const real = EDITIONS[options.edition].kind === "event";
 
-  // Section D: the bot's own permissions.
+  // Section D: the bot's own permissions. Preflight: with one missing, a
+  // step would fail halfway (an overwrite may only use what the bot holds),
+  // so nothing is changed until section D is done.
   if (!isAdmin) {
     const missing = BOT_NEEDS.filter((p) => !has(botPerms, p.bit)).map((p) => p.name);
-    if (missing.length) plan.warnings.push(`The bot's role is missing: ${missing.join(", ")} (runbook D, integer ${BOT_PERMISSION_INTEGER}).`);
+    if (missing.length) plan.refusals.push(`The bot's role is missing: ${missing.join(", ")} (runbook D, integer ${BOT_PERMISSION_INTEGER}).`);
   }
   if (everyone && has(big(everyone.permissions), EL_VISIBLE)) {
     plan.warnings.push("@everyone has Manage Events, so every student would see /el (the tools still refuse them). Take it off @everyone.");
@@ -620,6 +650,48 @@ function errorText(error: unknown): string {
   return e?.status ? `Discord ${e.status}${e.code ? ` (code ${e.code})` : ""}` : (error as Error)?.name ?? "error";
 }
 
+const BIND_HINT = "ELEMENTAL_GUILD_IDS=elemental-2026:<real id>,elemental-dryrun:<rehearsal id>";
+
+/**
+ * Why --guild may not be set up as --edition, or null. An explicit allowlist
+ * (ELEMENTAL_GUILD_IDS, the bot.env value) in which every server is bound to
+ * its edition, so a rehearsal setup cannot reach the live server and the
+ * live setup cannot reach the rehearsal one. The web's real server
+ * (ELEMENTAL_DISCORD_GUILD_ID, when set) is checked too.
+ */
+export function guildRefusal(options: Pick<Options, "guildId" | "edition">, shift: string, env: SetupDeps["env"]): string | null {
+  const raw = env.ELEMENTAL_GUILD_IDS ?? "";
+  if (!raw.split(",").some((p) => p.trim())) {
+    return `ELEMENTAL_GUILD_IDS is not set. Give the Elemental servers (the bot.env value), each with its edition: ${BIND_HINT}`;
+  }
+  let entries: ReturnType<typeof parseGuildEntries>;
+  try {
+    entries = parseGuildEntries(raw);
+  } catch (error) {
+    return `${(error as Error).message}. Write it as ${BIND_HINT}`;
+  }
+  if (entries.some((e) => e.id === shift)) return "ELEMENTAL_GUILD_IDS includes the SHIFT server (DISCORD_SHIFT_GUILD_ID). Fix it first.";
+  const mine = entries.filter((e) => e.id === options.guildId);
+  if (!mine.length) return "--guild is not in ELEMENTAL_GUILD_IDS. This script only sets up the Elemental servers listed there.";
+  const bound = mine.find((e) => e.edition)?.edition ?? null;
+  if (!bound) return `ELEMENTAL_GUILD_IDS does not say which edition --guild is. Bind each server to its edition: ${BIND_HINT}`;
+  if (!(bound in EDITIONS)) return `ELEMENTAL_GUILD_IDS binds --guild to ${bound}, which is not an edition (${Object.keys(EDITIONS).join(", ")}).`;
+  if (bound !== options.edition) {
+    return `--guild is bound to ${bound} in ELEMENTAL_GUILD_IDS, not to --edition ${options.edition}. Check you have the right server.`;
+  }
+  const others = new Set(entries.filter((e) => e.edition === options.edition && e.id !== options.guildId).map((e) => e.id));
+  if (others.size) return `ELEMENTAL_GUILD_IDS binds ${options.edition} to more than one server. One server per edition.`;
+  const webReal = env.ELEMENTAL_DISCORD_GUILD_ID?.trim();
+  const kind = EDITIONS[options.edition].kind;
+  if (webReal && kind === "rehearsal" && webReal === options.guildId) {
+    return "--guild is the web's real Elemental server (ELEMENTAL_DISCORD_GUILD_ID); it is never set up as the rehearsal.";
+  }
+  if (webReal && kind === "event" && webReal !== options.guildId) {
+    return `--guild is not the web's real Elemental server (ELEMENTAL_DISCORD_GUILD_ID), so it is not set up as ${options.edition}.`;
+  }
+  return null;
+}
+
 export async function run(argv: string[], deps: SetupDeps): Promise<number> {
   let options: Options;
   try {
@@ -646,6 +718,11 @@ export async function run(argv: string[], deps: SetupDeps): Promise<number> {
   }
   if (shift === options.guildId) {
     deps.err("Refused: that is the SHIFT server (DISCORD_SHIFT_GUILD_ID). This script only sets up Elemental servers.");
+    return 1;
+  }
+  const refusal = guildRefusal(options, shift, deps.env);
+  if (refusal) {
+    deps.err(`Refused: ${refusal}`);
     return 1;
   }
   const token = deps.env.DISCORD_SHIFT_BOT_TOKEN || deps.env.DISCORD_BOT_TOKEN;

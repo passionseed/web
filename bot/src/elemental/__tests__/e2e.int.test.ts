@@ -36,7 +36,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { Routes, type Client as DiscordClient, type MessageCreateOptions } from "discord.js";
+import { ChannelType, Routes, type Client as DiscordClient, type MessageCreateOptions } from "discord.js";
 import type pg from "pg";
 
 import { isValidIndex, noteIds } from "../../../../lib/elemental/canvas";
@@ -181,7 +181,10 @@ class FakeGuildPort implements GuildChannelPort {
   }
 }
 
-function fakeDiscord() {
+/** GET /channels/<id>: what Discord says a channel is, from the guild ports. */
+type ChannelLookup = (id: string) => { id: string; guild_id: string; type: number; parent_id: string | null } | null;
+
+function fakeDiscord(channelOf: ChannelLookup = () => null) {
   const roles = new Map<string, Set<string>>();
   const posts: Posted[] = [];
   const log: { method: string; route: string }[] = [];
@@ -200,6 +203,12 @@ function fakeDiscord() {
       if (member) return { user: { id: member[2] }, roles: [...held(member[1], member[2])] };
       if (route.endsWith("/threads/active")) return { threads };
       if (route.includes("/pins")) return { items: [] };
+      const channel = /^\/channels\/(\d+)$/.exec(route);
+      if (channel) {
+        const found = channelOf(channel[1]);
+        if (!found) throw Object.assign(new Error("Unknown Channel"), { status: 404 });
+        return found;
+      }
       return { threads: [] };
     }),
     post: jest.fn(async (route: string, o?: { body?: Record<string, unknown>; files?: { name: string; data: Buffer }[] }) => {
@@ -336,7 +345,7 @@ describe("Elemental end to end", () => {
   const host = (guild: string, sub: string, options: Record<string, unknown> = {}) =>
     act("command", { guild, user: HOST_PERSON, channel: CHANNELS[guild].mirror, command: "el", sub, options });
 
-  /** /team create, the form, the element and teammates, send; then each invitee presses Accept. */
+  /** /team create, the form, the element and teammates, send; then each invitee opens /team invites and presses Accept. */
   async function makeTeam(guild: string, creator: string, invitees: string[], name: string, element: El): Promise<{ slot: number; channelId: string }> {
     const where = { guild, user: creator, channel: CHANNELS[guild].start_here };
     const opened = await act("command", { ...where, command: "team", sub: "create" });
@@ -347,12 +356,17 @@ describe("Elemental end to end", () => {
     const created = await act("button", { ...where, customId: `el|${TEAM_ACTIONS.create}` });
     expect(last(created)).toBe(TEAMS.created({ name, invitees }));
 
+    // Invites are never posted: no student is named in #start-here.
     const startHere = ports.get(guild)!.byId(CHANNELS[guild].start_here);
+    expect(startHere.messages.filter((m) => String(m.payload.content ?? "").includes(name))).toEqual([]);
     for (const invitee of invitees) {
-      const invite = startHere.messages.find((m) => JSON.stringify(m.payload.components ?? []).includes(`|${invitee}|`) && m.payload.content?.includes(name));
-      expect(invite).toBeDefined();
-      const row = (invite!.payload.components as unknown as { components: { custom_id: string }[] }[])[0];
-      const accept = row.components.find((c) => c.custom_id.startsWith(`el|${TEAM_ACTIONS.accept}|`))!.custom_id;
+      const listed = await act("command", { guild, user: invitee, channel: CHANNELS[guild].start_here, command: "team", sub: "invites" });
+      const reply = listed.at(-1)!;
+      expect(String(reply.payload.content ?? "")).toContain(name);
+      const rows = (reply.payload.components ?? []) as { components: { custom_id: string }[] }[];
+      const accept = rows
+        .flatMap((r) => r.components)
+        .find((c) => c.custom_id.startsWith(`el|${TEAM_ACTIONS.accept}|`) && c.custom_id.includes(`|${invitee}|`))!.custom_id;
       await act("button", { guild, user: invitee, channel: CHANNELS[guild].start_here, customId: accept });
     }
     const team = JSON.parse(
@@ -424,7 +438,13 @@ describe("Elemental end to end", () => {
         END LOOP;
       END $$;`);
 
-    discord = fakeDiscord();
+    discord = fakeDiscord((id) => {
+      for (const [guild, port] of ports) {
+        const c = port.channels.find((x) => x.id === id);
+        if (c) return { id, guild_id: guild, type: c.kind === "text" ? ChannelType.GuildText : c.kind === "category" ? ChannelType.GuildCategory : ChannelType.GuildVoice, parent_id: c.parentId };
+      }
+      return null;
+    });
     for (const guild of [REAL, DRY]) {
       ports.set(guild, new FakeGuildPort(guild));
       // The Host's role, given by a server admin.
