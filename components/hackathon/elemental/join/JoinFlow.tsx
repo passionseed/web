@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
@@ -10,7 +9,6 @@ import { SIGNUP_SCREENS } from "@/lib/hackathon/elemental/funnel";
 import { teamLabel } from "@/lib/hackathon/elemental/team-name";
 import type { PublicTeam } from "@/lib/supabase/hackathon-event-registrations";
 
-import { TopBarBack } from "../ElementalTopBar";
 import { Arrow, Page, PrimaryButton, SecondaryButton, Tag, v } from "../share/ui";
 import shell from "../share/shell.module.css";
 import { trackElemental } from "../track";
@@ -328,7 +326,7 @@ export function JoinFlow({ source, utm, team, buddyPass, notice, backHref, demo 
 
   return (
     <form onSubmit={onSubmit} noValidate>
-      <Page surface="paper" topBarRight={<TopBarLinks backHref={backHref} />} wide="split" mobileBar>
+      <Page surface="paper" back={{ href: backHref, label: ELEMENTAL.edition }} wide="split" mobileBar>
         <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-12 xl:grid-cols-[minmax(0,36rem)_24rem] xl:justify-between">
           <div className="min-w-0">
             <ProgressMeter index={index} total={STEPS.length} />
@@ -448,28 +446,6 @@ function ProgressMeter({ index, total }: { index: number; total: number }) {
           {index + 1}/{total}
         </Tag>
       </span>
-    </div>
-  );
-}
-
-/**
- * The sign-up form's top bar: "← Elemental" (hidden on a phone, where the logo already goes there)
- * and the dashboard button for people who already signed up. It opens the event home, which shows
- * the login (Discord, or a code to the email they paid with) when they are signed out.
- */
-function TopBarLinks({ backHref }: { backHref: string }) {
-  return (
-    <div className="flex items-center gap-3 sm:gap-5">
-      <span className="hidden sm:block">
-        <TopBarBack href={backHref} label={ELEMENTAL.edition} />
-      </span>
-      <Link
-        href="/hackathon/elemental/home"
-        className="inline-flex min-h-11 items-center rounded-full border px-4 text-[14px] font-semibold"
-        style={{ borderColor: EL.ink, color: EL.ink, fontFamily: EL_FONT.body }}
-      >
-        หน้าหลักของงาน
-      </Link>
     </div>
   );
 }

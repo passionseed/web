@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
+import Link from "next/link";
 
 import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
 import { ELEMENTAL, prizeTotal, thaiDateLine } from "@/components/hackathon/poster/elemental/facts";
@@ -358,7 +359,16 @@ function AboutStep(p: StepProps) {
       )}
 
       {(invite || pass) && <H2 className="mb-6 mt-10">ข้อมูลของคุณ</H2>}
-      <div className={invite || pass ? "" : "mt-8"}>
+      {/* Already signed up: the event home shows the login (Discord, or a code to the email they paid with) when signed out. */}
+      {!invite && !pass && (
+        <p className="mt-8" style={{ fontFamily: EL_FONT.body, fontSize: 15, lineHeight: "24px", color: v.secondary }}>
+          สมัครไว้แล้ว?{" "}
+          <Link href="/hackathon/elemental/home" className={styles.homePrompt}>
+            เข้าหน้าหลักของงาน →
+          </Link>
+        </p>
+      )}
+      <div className={invite || pass ? "" : "mt-6"}>
         <AboutFields {...p} />
       </div>
 
