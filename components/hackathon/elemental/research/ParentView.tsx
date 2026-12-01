@@ -18,6 +18,7 @@ export function ParentView({
   state,
   research,
   linkUntil,
+  formId,
   demo,
 }: {
   who: string;
@@ -26,6 +27,8 @@ export function ParentView({
   research: boolean | null;
   /** When this link stops working, for copy: "15 ธ.ค." */
   linkUntil: string | null;
+  /** Binds the form to the link this page was opened from (parent-session.ts, parentFormId). Unset in the demo. */
+  formId?: string;
   demo?: boolean;
 }) {
   if (state === "not_needed") {
@@ -44,6 +47,7 @@ export function ParentView({
         nickname={who}
         fullName={fullName}
         linkUntil={linkUntil}
+        formId={formId ?? ""}
         demo={demo}
       >
         <p className="text-[15px] leading-relaxed">
