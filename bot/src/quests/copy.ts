@@ -725,9 +725,9 @@ const ERRORS: Record<string, string> = {
   nothing_to_undo: "ไม่มีชิ้นให้เก็บคืน เก็บคืนได้เฉพาะชิ้นล่าสุดที่คุณวางวันนี้",
   // The peer update round (20261130140000), website only. Same words as lib/supabase/shift-quests/errors.ts. DRAFT.
   round_closed: "วงนี้ปิดจองแล้ว ดูรอบที่ยังเปิดอยู่บนเกาะได้เลย",
-  // "คุยกับพี่" (20261201220000). Same words as lib/supabase/shift-quests/errors.ts. DRAFT.
-  talk_off: "ตอนนี้ยังไม่เปิดคุยกับพี่ ฝากเรื่องถึงพี่เลี้ยงด้วยปุ่มขอความช่วยเหลือได้เลย",
-  talk_closed: "ตอนนี้นอกเวลาที่พี่อยู่ ฝากเรื่องไว้ก่อนได้ พี่จะตอบในคิวของพี่เลี้ยง",
+  // "คุยกับพี่" (20261201220000). Same words as lib/supabase/shift-quests/errors.ts (Thai review 2026-12-01). DRAFT.
+  talk_off: "ตอนนี้ยังไม่เปิดให้กดคุยกับพี่ ฝากเรื่องถึงพี่เลี้ยงผ่านปุ่มขอความช่วยเหลือได้เลย",
+  talk_closed: "ตอนนี้อยู่นอกเวลารับคำขอ ฝากเรื่องไว้ในคิวของพี่เลี้ยงได้",
   talk_over: "เรื่องนี้ปิดไปแล้ว หรือส่งมานานเกิน 3 ชั่วโมง ดูเรื่องที่ยังเปิดอยู่ใน /review help",
 };
 

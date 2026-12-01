@@ -90,9 +90,10 @@ const ERRORS: Record<string, string> = {
   nothing_to_undo: "ไม่มีชิ้นให้เก็บคืน เก็บคืนได้เฉพาะชิ้นล่าสุดที่คุณวางวันนี้",
   // The peer update round (20261130140000). Same words as bot/src/quests/copy.ts ERRORS. DRAFT.
   round_closed: "วงนี้ปิดจองแล้ว ดูรอบที่ยังเปิดอยู่บนเกาะได้เลย",
-  // "คุยกับพี่" (20261201220000). The bot's words without its slash command. DRAFT.
-  talk_off: "ตอนนี้ยังไม่เปิดคุยกับพี่ ฝากเรื่องถึงพี่เลี้ยงด้วยปุ่มขอความช่วยเหลือได้เลย",
-  talk_closed: "ตอนนี้นอกเวลาที่พี่อยู่ ฝากเรื่องไว้ก่อนได้ พี่จะตอบในคิวของพี่เลี้ยง",
+  // "คุยกับพี่" (20261201220000). Same words as the bot's ERRORS. Thai review 2026-12-01 (Gemini, Codex): both
+  // fixed talk_off (Gemini's wording) and talk_closed's promise (Codex's wording, no promise of an answer). DRAFT.
+  talk_off: "ตอนนี้ยังไม่เปิดให้กดคุยกับพี่ ฝากเรื่องถึงพี่เลี้ยงผ่านปุ่มขอความช่วยเหลือได้เลย",
+  talk_closed: "ตอนนี้อยู่นอกเวลารับคำขอ ฝากเรื่องไว้ในคิวของพี่เลี้ยงได้",
   // Raised only to a mentor's ไปเลย in Discord; kept so no refusal falls back to the generic line.
   talk_over: "เรื่องนี้ปิดไปแล้ว หรือส่งมานานเกิน 3 ชั่วโมง",
 

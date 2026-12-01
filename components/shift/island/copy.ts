@@ -622,56 +622,62 @@ export const STUCK = {
 };
 
 /**
- * DRAFT (2026-12-01, for the Thai review): "คุยกับพี่" (code name talk,
- * 20261201220000_shift_quest_talk, Linear HAC-104). The wood button in the
- * HUD and the talk mode of the stuck sheet. Group voice only: the words never
- * offer a 1:1 call or a DM. When nobody could come in time the words are
- * neutral (never "you missed", nobody is blamed), and the request is still
- * in the mentors' queue.
+ * "คุยกับพี่" (code name talk, 20261201220000_shift_quest_talk, Linear
+ * HAC-104): the wood button in the HUD and the talk mode of the stuck sheet.
+ * Thai review 2026-12-01 (Antigravity Gemini and Codex; Cursor is off on this
+ * server): lines both reviewers passed or both fixed the same way are marked
+ * "reviewed"; lines where they split stay DRAFT, with the other reading in the
+ * pull request. Group voice only: the words never offer a 1:1 call or a DM.
+ * When nobody could come in time the words are neutral (never "you missed",
+ * nobody is blamed), and the request is still in the mentors' queue.
  */
 export const TALK = {
-  /** DRAFT: the HUD button (the speech bubble is drawn beside it). */
+  /** Reviewed: the HUD button (the speech bubble is drawn beside it). */
   button: "คุยกับพี่",
-  /** DRAFT: the button's accessible name. */
-  buttonLabel: "คุยกับพี่ในห้องเสียงของ Discord",
+  /** Reviewed (both dropped ของ): the button's accessible name. */
+  buttonLabel: "คุยกับพี่ในห้องเสียง Discord",
   heading: "คุยกับพี่",
-  /** DRAFT: the two things a student can ask for. Same words as the bot's TALK_KIND. */
   kinds: {
+    /** Reviewed. Same words as the bot's TALK_KIND (the founder's names, 2026-11-30). */
     progress: "อัปเดตความคืบหน้า",
+    /** DRAFT: the founder's words; both reviewers find a bare ติด clipped (ติดปัญหา อยากคุย / ติดตรงไหนสักอย่าง อยากคุย). */
     stuck: "ติด อยากคุย",
   },
-  /** DRAFT: under each choice. */
   kindHints: {
+    /** Reviewed. */
     progress: "เล่าให้พี่ฟังว่าทำอะไรไปแล้ว แล้วจะไปต่อทางไหน",
+    /** DRAFT: reviewers split. */
     stuck: "ติดตรงไหน มาคุยกันให้ไปต่อได้",
   },
   choice: "อยากคุยเรื่องอะไร",
-  /** DRAFT: the optional line, shown to the mentors with the ping. */
+  /** DRAFT: reviewers split. The optional line, shown to the mentors with the ping. */
   line: "บอกพี่สั้นๆ ก่อนก็ได้ (ไม่บังคับ)",
-  /** DRAFT: who hears what, before it is sent. */
-  fine: "พี่จะคุยกับทีมในห้องเสียงที่ทุกคนเห็นใน Discord ไม่มีห้องส่วนตัว บอทจะแท็กคุณในห้องช่วยเหลือพร้อมลิงก์ห้อง",
-  send: "เรียกพี่",
-  /** The tag in front of the help request's summary, so the mentors' queue reads it as a talk. */
+  /** DRAFT: both dropped คุณ and said ห้องเสียงรวมบน Discord (applied); whether to add "ถ้าพี่กดรับ" is split. */
+  fine: "พี่จะคุยกับทีมในห้องเสียงรวมบน Discord ไม่มีห้องส่วนตัว บอทจะแท็กในห้องช่วยเหลือพร้อมลิงก์ห้อง",
+  /** Reviewed (both): asking, not summoning. */
+  send: "ขอคุยกับพี่",
+  /** Reviewed: the tag in front of the help request's summary, so the mentors' queue reads it as a talk. */
   tag: (kind: string) => `คุยกับพี่ (${kind})`,
-  /** DRAFT: after sending, until a mentor taps ไปเลย. */
-  waiting: "ส่งถึงพี่แล้ว รอพี่ที่ว่างกดรับสักครู่ บอทจะแท็กคุณในห้องช่วยเหลือพร้อมลิงก์ห้องเสียง",
+  /** DRAFT: both dropped คุณ (applied); whether to promise "สักครู่" is split. */
+  waiting: "ส่งถึงพี่แล้ว รอพี่ที่ว่างกดรับสักครู่ บอทจะแท็กในห้องช่วยเหลือพร้อมลิงก์ห้องเสียง",
+  /** DRAFT: both added จะ (applied); the rest is split. */
   waitingHint: (minutes: number) =>
-    `ถ้าใน ${minutes} นาทียังไม่มีพี่ว่าง เรื่องนี้ยังอยู่ในคิวของพี่เลี้ยง ไม่หายไปไหน ปิดหน้านี้ได้เลย`,
-  /** DRAFT: a mentor went; the room's link follows. */
+    `ถ้าใน ${minutes} นาทียังไม่มีพี่ว่าง เรื่องนี้จะยังอยู่ในคิวของพี่เลี้ยง ไม่หายไปไหน ปิดหน้านี้ได้เลย`,
+  /** DRAFT: reviewers split (Codex: ไปเลย is a tap, not proof that พี่ is in the room yet). */
   answered: "พี่รออยู่ในห้องเสียงแล้ว ชวนเพื่อนในทีมเข้าไปคุยด้วยกันได้เลย",
   join: "เข้าห้องใน Discord",
-  /** DRAFT: answered, but the page has no link (no guild known): the help channel has it. */
+  /** DRAFT: reviewers split. Answered, but the page has no link (no guild known): the help channel has it. */
   joinInHelp: "ลิงก์ห้องอยู่ในห้องช่วยเหลือของ Discord",
-  /** DRAFT: nobody could come within the wait. Neutral, never "you missed". */
-  missed: "รอบนี้ยังไม่มีพี่ว่างมาทัน เรื่องที่ส่งมาอยู่ในคิวของพี่เลี้ยงแล้ว ไม่ต้องส่งซ้ำ",
-  /** DRAFT: under a past answer or the missed note, inside the hours. */
+  /** Reviewed (both dropped มาทัน; Gemini's wording): nobody could come within the wait. Neutral, never "you missed". */
+  missed: "ตอนนี้ยังไม่มีพี่ว่าง เรื่องที่ส่งมาอยู่ในคิวของพี่เลี้ยงแล้ว ไม่ต้องส่งซ้ำ",
+  /** Reviewed: under a past answer or the missed note, inside the hours. */
   again: "ขอคุยอีกเรื่อง",
-  /** DRAFT: outside the hours. */
+  /** DRAFT: reviewers split. Outside the hours. */
   later: (from: string, to: string) => `พี่อยู่ช่วง ${from} ถึง ${to} เวลาไทย วันนี้กลับมากดได้ตอน ${from}`,
   after: (from: string, to: string) => `ตอนนี้นอกเวลาที่พี่อยู่ (${from} ถึง ${to} เวลาไทย) ไว้กลับมากดใหม่ช่วงนั้นได้`,
-  /** DRAFT: above the usual help form, outside the hours. */
+  /** Reviewed: above the usual help form, outside the hours. */
   leave: "ระหว่างนี้ฝากเรื่องไว้ก่อนได้",
-  /** DRAFT: the toast once sent. */
+  /** DRAFT: reviewers split. The toast once sent. */
   sent: "ส่งถึงพี่แล้ว",
 };
 
