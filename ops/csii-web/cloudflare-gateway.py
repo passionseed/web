@@ -6,6 +6,7 @@ When the DNS settings and token are installed, each deployed PR slot also gets
 a proxied CNAME to the preview tunnel, and the record goes away with the slot.
 """
 
+import fcntl
 import json
 from pathlib import Path
 import re
@@ -143,9 +144,13 @@ def sync_routes():
 
 
 def main():
-    # Routes first: a DNS problem must not leave a deployed preview unrouted.
-    sync_routes()
-    sync_dns()
+    # sync.py and the staging path unit can start this at the same moment;
+    # one run at a time, so routes.new and DNS changes never interleave.
+    with open(STATE / "gateway.lock", "a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        # Routes first: a DNS problem must not leave a deployed preview unrouted.
+        sync_routes()
+        sync_dns()
 
 
 if __name__ == "__main__":

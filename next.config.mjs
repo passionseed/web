@@ -19,6 +19,10 @@ try {
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // CSII staging and previews only (ops/csii-web/sync.py sets it): a trimmed
+  // server in .next/standalone, so CSII copies ~200 MB to its slow disk instead
+  // of all of node_modules. Vercel and GitHub CI never set it and build as before.
+  output: process.env.CSII_STANDALONE === "1" ? "standalone" : undefined,
   async redirects() {
     return [
       {
