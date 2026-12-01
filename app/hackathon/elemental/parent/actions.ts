@@ -5,7 +5,12 @@ import { revalidatePath } from "next/cache";
 
 import { SHIFT_PAYMENT } from "@/lib/content/shift-cohort";
 import { emailDomain } from "@/lib/hackathon/elemental/parent-email-guard";
-import { PARENT_PAGE_PATH, parentTokenFrom } from "@/lib/hackathon/elemental/parent-session";
+import {
+  OTHER_LINK_OPENED,
+  PARENT_PAGE_PATH,
+  parentFormMatches,
+  parentTokenFrom,
+} from "@/lib/hackathon/elemental/parent-session";
 import { PARENT_RELATIONSHIPS, parentState } from "@/lib/hackathon/elemental/research";
 import { buildElementalParentNotice, type ParentNoticeKind } from "@/lib/hackathon/elemental/research-email";
 import {
@@ -29,11 +34,16 @@ const RELATIONSHIPS = new Set<string>(PARENT_RELATIONSHIPS);
 
 /**
  * The parent's link token, from the short-lived httpOnly cookie the emailed
- * link set (lib/hackathon/elemental/parent-session.ts). Never from the
- * client: the page holds no token.
+ * link set (lib/hackathon/elemental/parent-session.ts), and only when it is
+ * the link this page was opened from: a parent with two children may have
+ * opened the other child's link since (parentFormId). Never from the client:
+ * the page holds no token.
  */
-async function parentToken(): Promise<string | null> {
-  return parentTokenFrom((await cookies()).getAll());
+async function parentTokenFor(formId: unknown): Promise<{ token: string } | { error: string }> {
+  const token = parentTokenFrom((await cookies()).getAll());
+  if (!token) return { error: REOPEN };
+  if (!parentFormMatches(token, formId)) return { error: OTHER_LINK_OPENED };
+  return { token };
 }
 
 /** Where the parent answered from, kept with their typed name as the signature record. */
@@ -72,6 +82,8 @@ export async function submitElementalParentDecision(input: {
   confirmed: boolean;
   /** Required either way when agreeing: research yes or no. */
   researchOptIn: boolean | null;
+  /** The page's link (parent-session.ts, parentFormId). */
+  formId: string;
 }): Promise<Result> {
   // Server actions are callable directly, so don't trust the client's types.
   if (typeof input?.agree !== "boolean") return { ok: false, error: LINK_DEAD };
@@ -84,8 +96,9 @@ export async function submitElementalParentDecision(input: {
   }
 
   try {
-    const token = await parentToken();
-    if (!token) return { ok: false, error: REOPEN };
+    const link = await parentTokenFor(input.formId);
+    if ("error" in link) return { ok: false, error: link.error };
+    const { token } = link;
     const target = await findParentTarget(token);
     if (!target) return { ok: false, error: LINK_DEAD };
     const state = parentState(target);
@@ -110,12 +123,12 @@ export async function submitElementalParentDecision(input: {
 }
 
 /** After agreeing, the parent may change the research choice alone. */
-export async function changeElementalParentResearch(researchOptIn: boolean): Promise<Result> {
+export async function changeElementalParentResearch(researchOptIn: boolean, formId: string): Promise<Result> {
   if (typeof researchOptIn !== "boolean") return { ok: false, error: LINK_DEAD };
   try {
-    const token = await parentToken();
-    if (!token) return { ok: false, error: REOPEN };
-    const changed = await setParentResearchChoice(token, researchOptIn);
+    const link = await parentTokenFor(formId);
+    if ("error" in link) return { ok: false, error: link.error };
+    const changed = await setParentResearchChoice(link.token, researchOptIn);
     if (!changed) return { ok: false, error: LINK_DEAD };
     revalidatePath(PARENT_PAGE_PATH);
     return { ok: true };
@@ -126,10 +139,11 @@ export async function changeElementalParentResearch(researchOptIn: boolean): Pro
 }
 
 /** Withdraws everything, research included. */
-export async function withdrawElementalParentDecision(): Promise<Result> {
+export async function withdrawElementalParentDecision(formId: string): Promise<Result> {
   try {
-    const token = await parentToken();
-    if (!token) return { ok: false, error: REOPEN };
+    const link = await parentTokenFor(formId);
+    if ("error" in link) return { ok: false, error: link.error };
+    const { token } = link;
     const target = await findParentTarget(token);
     if (!target) return { ok: false, error: LINK_DEAD };
     const withdrawn = await withdrawParentConsent(token);

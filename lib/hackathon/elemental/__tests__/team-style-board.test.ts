@@ -144,7 +144,7 @@ describe("building the team board", () => {
     expect(t1.style).toEqual({ ...DEFAULT_STYLE, color: "flame" });
   });
 
-  it("shows a team's whole style once any member has a live Story proof, and ranks it the same", () => {
+  it("shows a team's whole style once any member's Story proof is approved by staff, and ranks it the same", () => {
     const input = {
       teams,
       registrations,
@@ -155,9 +155,9 @@ describe("building the team board", () => {
     const withProof = buildBoard({
       ...input,
       storyProofs: [
-        // Member 2 of T1: live. The solo sign-up 4: revoked, so it unlocks nothing.
-        { registrationId: id(2), revokedAt: null },
-        { registrationId: id(4), revokedAt: "2026-12-01T10:00:00+07:00" },
+        // Member 2 of T1: approved. The solo sign-up 4: approved, then revoked, so it unlocks nothing.
+        { registrationId: id(2), revokedAt: null, approvedAt: "2026-12-01T09:00:00+07:00" },
+        { registrationId: id(4), revokedAt: "2026-12-01T10:00:00+07:00", approvedAt: "2026-12-01T09:00:00+07:00" },
       ],
     });
     const key = boardKey({ teamId: T1, registrationId: id(1) });
@@ -167,6 +167,14 @@ describe("building the team board", () => {
     expect(withProof.find((e) => e.key === soloKey)!.style).toEqual(plain.find((e) => e.key === soloKey)!.style);
     // Looks only: the ranking ignores proofs.
     expect(rankBoard(withProof).map((e) => [e.key, e.rank])).toEqual(rankBoard(plain).map((e) => [e.key, e.rank]));
+  });
+
+  it("never trusts a proof staff haven't approved: a pending screenshot unlocks nothing", () => {
+    const input = { teams, registrations, views: [...views(src(1), 8), ...views(src(2), 6)], endsAt: END };
+    const plain = buildBoard(input);
+    const pending = buildBoard({ ...input, storyProofs: [{ registrationId: id(2), revokedAt: null, approvedAt: null }] });
+    const key = boardKey({ teamId: T1, registrationId: id(1) });
+    expect(pending.find((e) => e.key === key)!.style).toEqual(plain.find((e) => e.key === key)!.style);
   });
 
   it("caps devices per network, the same way a single link is counted", () => {

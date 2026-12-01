@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createAdminClient } from "@/utils/supabase/admin";
+import { isMissingColumn } from "@/lib/supabase/missing-column";
 import { elementalCountingEndsAt } from "@/lib/hackathon/elemental/link-views-shared";
 import {
   buildBoard,
@@ -39,12 +40,6 @@ async function allRows<T>(page: (from: number, to: number) => Page<T>): Promise<
     out.push(...(data ?? []));
     if (!data || data.length < PAGE) return out;
   }
-}
-
-/** A column the query asked for isn't there yet (a migration not applied). */
-export function isMissingColumn(error: unknown): boolean {
-  const e = error as { code?: string; message?: string } | null;
-  return e?.code === "42703" || e?.code === "PGRST204" || /column .* does not exist|could not find .* column/i.test(e?.message ?? "");
 }
 
 /** Run with the newer columns; if they don't exist yet, run again without them. */
@@ -141,24 +136,25 @@ async function loadViews(eventSlug: string, endsAt: string): Promise<BoardView[]
 }
 
 /**
- * The live Instagram Story proofs (lib/hackathon/elemental/story-proof.ts): a
- * team with one shows its whole style. Never throws: before the
- * 20261128130000 migration (or on any error) there are none, so the board
- * only shows what devices unlock.
+ * The Instagram Story proofs staff approved (lib/hackathon/elemental/story-proof.ts):
+ * a team with one shows its whole style. Never throws: before the
+ * 20261128130000 and 20261201232000 migrations (or on any error) there are
+ * none, so the board only shows what devices unlock.
  */
-async function loadStoryProofs(eventSlug: string): Promise<{ registrationId: string; revokedAt: string | null }[]> {
+async function loadStoryProofs(eventSlug: string): Promise<{ registrationId: string; revokedAt: string | null; approvedAt: string | null }[]> {
   try {
     const db = createAdminClient();
-    const rows = await allRows<{ registration_id: string }>((from, to) =>
+    const rows = await allRows<{ registration_id: string; approved_at: string }>((from, to) =>
       db
         .from("hackathon_story_proofs")
-        .select("registration_id")
+        .select("registration_id, approved_at")
         .eq("event_slug", eventSlug)
         .is("revoked_at", null)
+        .not("approved_at", "is", null)
         .order("registration_id")
-        .range(from, to) as unknown as Page<{ registration_id: string }>,
+        .range(from, to) as unknown as Page<{ registration_id: string; approved_at: string }>,
     );
-    return rows.map((r) => ({ registrationId: r.registration_id, revokedAt: null }));
+    return rows.map((r) => ({ registrationId: r.registration_id, revokedAt: null, approvedAt: r.approved_at }));
   } catch (error) {
     console.error("[elemental leaderboard] no story proofs", error);
     return [];

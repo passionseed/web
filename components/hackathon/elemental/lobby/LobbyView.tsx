@@ -15,6 +15,7 @@ import shell from "../share/shell.module.css";
 import { Body, EditorialLink, Fine, H2, Page, PrimaryButton, RollingNumber, SkyBand, StickyBar, Tag, surfaceVars, v } from "../share/ui";
 import { StyledTeamName } from "../team-style/StyledTeamName";
 import { demoArrivals } from "./demo-lobby";
+import { LobbyTile } from "./LobbyTile";
 import styles from "./lobby.module.css";
 
 /**
@@ -46,7 +47,6 @@ const COPY = {
   you: "คุณ",
   youNoName: "ทีมคุณยังไม่มีชื่อในห้อง",
   youPlaceholder: (name: string) => `ทีมคุณอยู่ในห้องแล้ว ในชื่อ ${name}`,
-  placeholderLabel: (name: string) => `${name} (ยังไม่ตั้งชื่อ)`,
   youNoNameLead: "custom ชื่อทีมให้เท่ ทุกคนในห้องจะเห็นชื่อนี้",
   setName: "ตั้งชื่อทีมก่อนเข้าห้อง",
   signUp: "สมัคร",
@@ -202,39 +202,13 @@ function Counts({ teams, people, over, tv }: { teams: number; people: number; ov
   );
 }
 
-/** A paid team without a board name: its placeholder, plain and dim (no custom style). */
-function PlaceholderName({ name, size }: { name: string; size: number }) {
-  return (
-    <span aria-label={COPY.placeholderLabel(name)} style={{ fontFamily: EL_FONT.body, fontSize: size, lineHeight: 1.35, color: v.secondary, opacity: 0.7 }}>
-      {name}
-    </span>
-  );
-}
-
-/** One team's tile: its name in its own style, dark-board colours; a placeholder dimmed and dashed. */
-function Tile({ team, pop, delay, tv }: { team: LobbyTeam; pop: boolean; delay: number; tv: boolean }) {
-  const size = tv ? 40 : 22;
-  return (
-    <li
-      className={`${team.placeholder ? styles.placeholder : styles.tile} ${pop ? styles.pop : ""} inline-flex max-w-full items-center ${tv ? "px-5 py-3" : "px-3 py-2"}`}
-      style={pop ? { animationDelay: `${delay}ms` } : undefined}
-    >
-      {team.placeholder ? (
-        <PlaceholderName name={team.name} size={size} />
-      ) : (
-        <StyledTeamName name={team.name} style={team.style} sizeStyle={{ fontSize: size, lineHeight: 1.35 }} />
-      )}
-    </li>
-  );
-}
-
 function Tiles({ teams, fresh, tv }: { teams: LobbyTeam[]; fresh: Map<string, number>; tv: boolean }) {
   const shown = tv ? teams.slice(0, TV_LIMIT) : teams;
   const more = teams.length - shown.length;
   return (
     <ul className={`flex flex-wrap ${tv ? "justify-center gap-3" : "gap-2"}`} aria-label={COPY.label}>
       {shown.map((t) => (
-        <Tile key={t.key} team={t} pop={fresh.has(t.key)} delay={(fresh.get(t.key) ?? 0) * 60} tv={tv} />
+        <LobbyTile key={t.key} team={t} pop={fresh.has(t.key)} delay={(fresh.get(t.key) ?? 0) * 60} tv={tv} />
       ))}
       {more > 0 && (
         <li className={`${styles.ghost} inline-flex items-center ${tv ? "px-5 py-3" : "px-3 py-2"}`}>
