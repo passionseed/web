@@ -112,7 +112,7 @@ jobs:
           path: .next/cache
           key: nextjs-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
 
-  # The Jest suite, split across four runners. Coverage is off here: it is
+  # The Jest suite, split across five runners. Coverage is off here: it is
   # not reported anywhere in CI and was most of the test time. Each shard
   # keeps Jest's cache, which holds how long every suite took last time, so
   # the slowest suites start first instead of last.
@@ -121,7 +121,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@v4
         with:
