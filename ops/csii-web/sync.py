@@ -1,27 +1,40 @@
 #!/usr/bin/env python3
 """Build trusted PassionSeed web commits and serve them privately on CSII.
 
-The service runs `sync.py --watch`. Every few seconds it asks GitHub for the
+The service runs `sync.py --watch`. Every 15 seconds it asks GitHub for the
 current commits with one `git ls-remote`, and starts a build as soon as staging
-or an opted-in PR preview needs one: staging on its own worker, previews on two
-more, so at most three builds run at once and staging never waits for a preview.
-The GitHub API (which PRs carry the label) is read only when a PR ref moved or
-once a minute. A slot that already serves the wanted commit is never rebuilt.
+or an opted-in PR preview needs one. Staging has its own worker and previews
+share one more, so at most two builds run at once and staging never waits for
+a preview. The GitHub API (which PRs carry the label) is read only when a PR
+ref moved or once a minute. A slot that already serves the wanted commit is
+never rebuilt, unless its container stopped running.
+
+CSII's disk is a spinning disk, so a build happens in RAM: each slot keeps a
+work directory under /dev/shm with its source, node_modules, pnpm store and
+Turbopack cache, and the next build of that slot starts warm. All of them
+together stay within RAM_BUDGET; the least recently used are dropped first,
+and a build that still does not fit runs on disk instead. Only the trimmed
+standalone server (about 200 MB, not node_modules) is copied to disk, and the
+slot's container serves it from there, so a reboot that empties /dev/shm costs
+one cold build, never a deployment. The previous deployment of each slot is
+kept on disk for `--rollback`.
 
 `sync.py` without `--watch` makes one pass, waits for its builds, and exits.
-`--staging-only` skips previews.
+`--staging-only` skips previews. `sync.py --rollback <slot>` puts the slot's
+previous deployment back and holds the newer commit until another one lands.
 """
 
 from concurrent.futures import ThreadPoolExecutor
 import fcntl
+import hashlib
 import json
 import os
 from pathlib import Path
 import re
+import shutil
 import signal
 import subprocess
 import sys
-import tempfile
 import threading
 import time
 from urllib.error import HTTPError
@@ -40,9 +53,9 @@ STAGING_PORT = 8447
 PREVIEW_LABEL = "csii-preview"
 GITHUB_TOKEN = STATE / "github.token"
 COMMENT_MARKER = "<!-- csii-preview -->"
-NAME = "passionseed-csii"  # image repository and container name prefix
+NAME = "passionseed-csii"  # image, container and work directory prefix
 # Marketing renders (more than half the tree's bytes) that the app never
-# reads. CSII's disk is the slowest part of a build, so they stay out of it.
+# reads. They stay out of every build.
 ARCHIVE_EXCLUDE = (":(exclude)output",)
 
 POLL_SECONDS = 15
@@ -50,14 +63,48 @@ POLL_SECONDS = 15
 # re-read on a timer. Without a token GitHub allows 60 requests an hour.
 PULLS_REFRESH_SECONDS = 60
 PULLS_REFRESH_SECONDS_NO_TOKEN = 300
-PREVIEW_BUILDS = 2
+PREVIEW_BUILDS = 1  # beside staging's own worker: two builds at most
 RETRY_FAILED_SECONDS = 15 * 60
 RETRY_COMMENT_SECONDS = 5 * 60
 BUILD_TIMEOUT_SECONDS = 1800
 
+GIB = 2**30
+# /dev/shm is shared with everyone on CSII.
+RAM_WORK = Path("/dev/shm") / f"{NAME}-{os.getuid()}"
+RAM_BUDGET = 20 * GIB  # every work directory under RAM_WORK together
+RAM_PER_BUILD = 5 * GIB  # room one build may add (a cold build adds ~4 GiB)
+SHM_KEEP_FREE = 16 * GIB  # /dev/shm space and MemAvailable left for others
+CACHE_MAX = 3 * GIB  # a slot's .next/cache past this starts again empty
+DISK_WORK = STATE / "work"
+RUNTIMES = STATE / "runtime"
+BUILD_CPUS = "16"
+BUILD_MEMORY = "20g"
+RUNTIME_LIMITS = ("--cpus", "2", "--memory", "2g", "--pids-limit", "256")
+HARDENING = ("--cap-drop", "ALL", "--security-opt", "no-new-privileges")
+APP_ENV = (
+    "NEXT_PUBLIC_SUPABASE_URL=https://placeholder.invalid",
+    "NEXT_PUBLIC_SUPABASE_ANON_KEY=placeholder-anon-key",
+    "NEXT_TELEMETRY_DISABLED=1",
+)
+# Runs in the builder container, in the slot's work directory (/w). A build
+# that fails with a warm Turbopack cache runs once more from an empty one; if
+# that fails too, the commit is broken and the warm cache is kept for the next.
+BUILD_SCRIPT = """
+pnpm install --frozen-lockfile --prefer-offline --store-dir /w/store \
+    --config.confirmModulesPurge=false
+pnpm build && exit 0
+[ -d .next/cache ] || exit 1
+echo "Build failed with a warm cache; retrying from an empty one"
+rm -rf /w/cache.kept && mv .next/cache /w/cache.kept && rm -rf .next
+if pnpm build; then rm -rf /w/cache.kept; exit 0; fi
+rm -rf .next/cache && mkdir -p .next && mv /w/cache.kept .next/cache
+exit 1
+"""
+
 output_lock = threading.Lock()
 git_lock = threading.Lock()  # one fetch at a time in the shared bare repository
 ops_lock = threading.Lock()  # Tailscale Serve, slot records, routes and cleanup
+image_lock = threading.Lock()
 etags = {}
 routes_ready = False
 
@@ -70,17 +117,26 @@ def log(message, error=False):
 
 
 def run(*args, capture=False, **kwargs):
-    result = subprocess.run(args, check=True, text=True, capture_output=capture, **kwargs)
+    result = subprocess.run(
+        [str(arg) for arg in args], check=True, text=True, capture_output=capture, **kwargs,
+    )
     return result.stdout.strip() if capture else None
 
 
-def run_logged(prefix, *args, timeout):
+def run_logged(prefix, *args, timeout, on_timeout=None):
     """Run a command and copy its output to the journal, each line tagged with
     the slot, so concurrent builds stay readable."""
+    args = [str(arg) for arg in args]
     with subprocess.Popen(
         args, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace",
     ) as process:
-        killer = threading.Timer(timeout, process.kill)
+        def kill():
+            log(f"{prefix} | timed out after {timeout}s", error=True)
+            if on_timeout:
+                on_timeout()
+            process.kill()
+
+        killer = threading.Timer(timeout, kill)
         killer.start()
         try:
             for line in process.stdout:
@@ -91,8 +147,16 @@ def run_logged(prefix, *args, timeout):
             raise subprocess.CalledProcessError(process.returncode, args)
 
 
+def quiet(*args):
+    """Best effort: cleanup must never roll back a healthy deployment."""
+    return subprocess.run(
+        [str(arg) for arg in args], stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL, check=False,
+    ).returncode == 0
+
+
 def git(*args, **kwargs):
-    return run("git", "--git-dir", str(SOURCE), *args, **kwargs)
+    return run("git", "--git-dir", SOURCE, *args, **kwargs)
 
 
 def fetch(remote_ref, local_ref):
@@ -176,6 +240,10 @@ def port_for(slot):
     return port
 
 
+def site_url_for(slot):
+    return f"https://{TAILSCALE_HOST}:{port_for(slot)}"
+
+
 def remote_ref(slot):
     return "refs/heads/main" if slot == "staging" else f"refs/pull/{slot.removeprefix('pr-')}/head"
 
@@ -192,12 +260,16 @@ def served(slot):
         return None
 
 
-def docker_remove(kind, name):
-    # Cleanup is best effort. A failed cleanup must not roll back a healthy deployment.
-    subprocess.run(
-        ["docker", kind, "rm", "-f", name], stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL, check=False,
+def container_alive(name):
+    """False only when Docker says the container is gone, stopped or
+    restarting; an unreachable Docker daemon counts as alive."""
+    result = subprocess.run(
+        ["docker", "inspect", "--format", "{{.State.Status}}", name],
+        capture_output=True, text=True, check=False,
     )
+    if result.returncode != 0:
+        return "no such" not in result.stderr.lower()
+    return result.stdout.strip() == "running"
 
 
 def publish_routes():
@@ -209,88 +281,367 @@ def publish_routes():
     return routes_ready
 
 
-def deploy(slot, sha):
-    """Build, start and health-check `sha`, then move the slot to it.
+def node_image():
+    """The build and runtime image, tagged with a hash of the installed
+    Dockerfile and built once."""
+    dockerfile = STATE / "Dockerfile"
+    tag = f"{NAME}-node:{hashlib.sha256(dockerfile.read_bytes()).hexdigest()[:12]}"
+    with image_lock:
+        if not quiet("docker", "image", "inspect", tag):
+            log(f"Building {tag}")
+            with dockerfile.open("rb") as stdin:
+                subprocess.run(
+                    ["docker", "build", "--quiet", "--tag", tag, "-"], stdin=stdin,
+                    stdout=subprocess.DEVNULL, check=True, timeout=900,
+                )
+    return tag
 
-    The previous container keeps serving until the new one is healthy and the
-    routes point at it; only then is it removed.
-    """
-    if not re.fullmatch(r"[a-f0-9]{40}", sha):
-        raise ValueError("Expected a full commit SHA")
 
-    started = time.monotonic()
-    log(f"Building {slot} at {sha}")
-    port = port_for(slot)
-    site_url = f"https://{TAILSCALE_HOST}:{port}"
-    image = f"{NAME}:{slot}-{sha[:12]}"
-    name = f"{NAME}-{slot}-{sha[:12]}"
+def remove_tree(path):
+    path = Path(path)
+    if not path.exists() and not path.is_symlink():
+        return
+    if not quiet("rm", "-rf", "--", path):
+        # A package can ship read-only directories.
+        quiet("chmod", "-R", "u+rwX", path)
+        quiet("rm", "-rf", "--", path)
 
+
+def disk_usage(path):
+    """Bytes under `path`, counting each hard-linked file once."""
+    result = subprocess.run(
+        ["du", "-sx", "--block-size=1", str(path)],
+        capture_output=True, text=True, check=False,
+    )
+    # du exits 1 when a running build deletes a file under it; the total stands.
+    try:
+        return int(result.stdout.split()[0])
+    except (IndexError, ValueError):
+        return 0
+
+
+def memory_available():
+    with open("/proc/meminfo") as meminfo:
+        for line in meminfo:
+            if line.startswith("MemAvailable:"):
+                return int(line.split()[1]) * 1024
+    return 0
+
+
+class Workspaces:
+    """Where each slot builds: a directory in RAM when the budget allows, on
+    disk otherwise. A slot's directory outlives its build, so the next build of
+    that slot reuses node_modules, the pnpm store and the Turbopack cache."""
+
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.active = {}  # slot -> work directory of a build in progress
+
+    def claim(self, slot):
+        with self.lock:
+            work = self._ram(slot) or DISK_WORK / slot
+            # A slot keeps one work directory; a copy on the other side is stale.
+            remove_tree((DISK_WORK if work.parent == RAM_WORK else RAM_WORK) / slot)
+            if not work.exists():
+                self._seed(work)
+            os.utime(work)  # least recently used goes first
+            self.active[slot] = work
+            return work
+
+    def release(self, slot):
+        with self.lock:
+            self.active.pop(slot, None)
+
+    def remove(self, slot):
+        with self.lock:
+            if slot not in self.active:
+                remove_tree(RAM_WORK / slot)
+                remove_tree(DISK_WORK / slot)
+
+    def _ram(self, slot):
+        try:
+            RAM_WORK.mkdir(mode=0o700, exist_ok=True)
+            RAM_WORK.chmod(0o700)
+        except OSError as error:
+            log(f"{slot}: no RAM work directory ({error}); building on disk", error=True)
+            return None
+        building = sum(work.parent == RAM_WORK for work in self.active.values())
+        while True:
+            used = disk_usage(RAM_WORK)
+            room = min(shutil.disk_usage(RAM_WORK).free, memory_available()) - SHM_KEEP_FREE
+            needed = RAM_PER_BUILD * (building + 1)
+            if used + needed <= RAM_BUDGET and room >= RAM_PER_BUILD:
+                return RAM_WORK / slot
+            idle = [
+                work for work in RAM_WORK.iterdir()
+                if work.name != slot and work.name not in self.active
+            ]
+            if not idle:
+                log(
+                    f"{slot}: RAM budget full ({used / GIB:.1f} GiB used, "
+                    f"{room / GIB:.1f} GiB spare on the machine); building on disk",
+                    error=True,
+                )
+                return None
+            # Previews go before staging, and the longest unused first.
+            victim = min(idle, key=lambda work: (work.name == "staging", work.stat().st_mtime))
+            log(f"{slot}: freeing RAM: removing {victim.name}'s work directory")
+            remove_tree(victim)
+
+    def _seed(self, work):
+        """Start a new work directory from an idle one beside it, so a new PR's
+        first build is warm too: the pnpm store as hard links (pnpm never
+        rewrites a stored file) and a copy of the Turbopack cache. Every build
+        sees its work directory at /w, so the cache's paths still match."""
+        work.mkdir(mode=0o700, parents=True)
+        donors = sorted(
+            (
+                other for other in work.parent.iterdir()
+                if other != work and other.name not in self.active
+                and (other / "app" / ".next" / "cache").is_dir()
+            ),
+            key=lambda other: (other.name != "staging", -other.stat().st_mtime),
+        )
+        if not donors:
+            return
+        donor = donors[0]
+        try:
+            if (donor / "store").is_dir():
+                run("cp", "-al", donor / "store", work / "store")
+            (work / "app" / ".next").mkdir(parents=True)
+            run("cp", "-a", donor / "app" / ".next" / "cache", work / "app" / ".next" / "cache")
+        except BaseException:
+            remove_tree(work)
+            raise
+        log(f"{work.name}: new work directory seeded from {donor.name}")
+
+
+WORKSPACES = Workspaces()
+
+
+def refresh_source(work, sha):
+    """Replace the source in `work/app` with the commit's tracked tree, keeping
+    node_modules and .next/cache."""
+    app, fresh = work / "app", work / "app.new"
+    remove_tree(fresh)
+    remove_tree(work / "cache.kept")  # left by an interrupted retry
+    fresh.mkdir()
     # Only the tracked tree enters the build. Dockerfile and deployment scripts
     # are installed by the operator, outside the tree a PR can change.
-    with tempfile.TemporaryDirectory(dir=STATE) as context:
-        with tempfile.TemporaryFile() as archive:
-            subprocess.run(
-                ["git", "--git-dir", str(SOURCE), "archive", sha, "--", ".", *ARCHIVE_EXCLUDE],
-                stdout=archive, check=True,
-            )
-            archive.seek(0)
-            subprocess.run(["tar", "-xf", "-", "-C", context], stdin=archive, check=True)
-        run_logged(
-            slot, "docker", "build", "--progress=plain", "--file", str(STATE / "Dockerfile"),
-            "--tag", image, "--build-arg", f"SITE_URL={site_url}", context,
-            timeout=BUILD_TIMEOUT_SECONDS,
-        )
-    built = time.monotonic()
+    command = ["git", "--git-dir", str(SOURCE), "archive", sha, "--", ".", *ARCHIVE_EXCLUDE]
+    with subprocess.Popen(command, stdout=subprocess.PIPE) as archive:
+        subprocess.run(["tar", "-xf", "-", "-C", str(fresh)], stdin=archive.stdout, check=True)
+    if archive.returncode != 0:
+        raise subprocess.CalledProcessError(archive.returncode, command)
+    cache = app / ".next" / "cache"
+    if cache.is_dir() and disk_usage(cache) > CACHE_MAX:
+        log(f"{work.name}: .next/cache passed {CACHE_MAX // GIB} GiB; starting it again")
+        remove_tree(cache)
+    for kept in ("node_modules", ".next/cache"):
+        if (app / kept).is_dir():
+            (fresh / kept).parent.mkdir(parents=True, exist_ok=True)
+            (app / kept).rename(fresh / kept)
+    remove_tree(app)
+    fresh.rename(app)
+    for directory in ("home", "tmp"):
+        (work / directory).mkdir(exist_ok=True)
 
-    docker_remove("container", name)
+
+def build(slot, work, site_url):
+    """pnpm install and next build in a throwaway container that sees only
+    the slot's work directory."""
+    builder = f"{NAME}-build-{slot}"
+    quiet("docker", "rm", "-f", builder)
+    run_logged(
+        slot, "docker", "run", "--rm", "--name", builder,
+        "--user", f"{os.getuid()}:{os.getgid()}",
+        "--cpus", BUILD_CPUS, "--memory", BUILD_MEMORY, "--pids-limit", "8192", *HARDENING,
+        "--mount", f"type=bind,src={work},dst=/w", "--workdir", "/w/app",
+        "--env", "HOME=/w/home", "--env", "TMPDIR=/w/tmp", "--env", "CSII_STANDALONE=1",
+        "--env", "CIRCLE_NODE_TOTAL=7", "--env", f"NEXT_PUBLIC_SITE_URL={site_url}",
+        *(arg for env in APP_ENV for arg in ("--env", env)),
+        node_image(), "sh", "-ec", BUILD_SCRIPT,
+        timeout=BUILD_TIMEOUT_SECONDS, on_timeout=lambda: quiet("docker", "rm", "-f", builder),
+    )
+
+
+def install_runtime(app, slot, sha):
+    """Copy what the server needs to disk and return its deployment record.
+
+    With standalone output that is server.js and the traced files, plus
+    public/ and .next/static. A commit from before next.config.mjs knew
+    CSII_STANDALONE has none, so its whole app is copied: slow, but it runs."""
+    runtime = RUNTIMES / f"{slot}-{sha[:12]}-{int(time.time())}"
+    partial = runtime.with_name(f"{runtime.name}.partial")
+    RUNTIMES.mkdir(mode=0o700, exist_ok=True)
+    remove_tree(partial)
+    standalone = app / ".next" / "standalone"
     try:
-        run(
-            "docker", "run", "--detach", "--name", name, "--restart", "unless-stopped",
-            "--cpus", "2", "--memory", "2g", "--pids-limit", "256",
-            "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
-            "--publish", "127.0.0.1::3000", "--env", f"NEXT_PUBLIC_SITE_URL={site_url}",
-            "--env", "NEXT_PUBLIC_SUPABASE_URL=https://placeholder.invalid",
-            "--env", "NEXT_PUBLIC_SUPABASE_ANON_KEY=placeholder-anon-key", image,
-            capture=True,
-        )
-        bound = run("docker", "port", name, "3000/tcp", capture=True)
-        local_url = f"http://{bound}"
-        for _ in range(60):
-            try:
-                with urlopen(f"{local_url}/robots.txt", timeout=3) as response:
-                    if response.status == 200:
-                        break
-            except OSError:
-                pass
-            time.sleep(1)
+        if (standalone / "server.js").is_file():
+            run("cp", "-a", standalone, partial)
+            if (app / "public").is_dir():
+                run("cp", "-a", app / "public", partial / "public")
+            run("cp", "-a", app / ".next" / "static", partial / ".next" / "static")
+            command = ["node", "server.js"]
         else:
-            logs = subprocess.run(
-                ["docker", "logs", "--tail", "40", name], text=True, errors="replace",
-                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=False,
-            ).stdout
-            for line in logs.splitlines():
-                log(f"{slot} | {line}")
-            raise RuntimeError(f"{slot} did not pass the HTTP health check")
+            log(f"{slot}: no standalone output (branch is behind main); copying the whole app")
+            partial.mkdir()
+            with subprocess.Popen(
+                ["tar", "-C", str(app), "--exclude=./.next/cache", "-cf", "-", "."],
+                stdout=subprocess.PIPE,
+            ) as pack:
+                subprocess.run(["tar", "-C", str(partial), "-xf", "-"], stdin=pack.stdout, check=True)
+            if pack.returncode != 0:
+                raise subprocess.CalledProcessError(pack.returncode, "tar")
+            command = ["node", "node_modules/next/dist/bin/next", "start"]
+        partial.rename(runtime)
+    except BaseException:
+        remove_tree(partial)
+        raise
+    return {
+        "sha": sha, "name": f"{NAME}-{slot}-{sha[:12]}",
+        "runtime": str(runtime), "command": command,
+    }
 
+
+def start_container(record, site_url):
+    """Start a deployment record on a loopback port; return its URL once it
+    answers HTTP."""
+    name = record["name"]
+    quiet("docker", "rm", "-f", name)
+    if "runtime" in record:
+        source = [
+            "--user", f"{os.getuid()}:{os.getgid()}",
+            "--mount", f"type=bind,src={record['runtime']},dst=/app", "--workdir", "/app",
+            "--env", "HOME=/tmp", "--env", "NODE_ENV=production",
+            "--env", "HOSTNAME=0.0.0.0", "--env", "PORT=3000",
+            node_image(), *record["command"],
+        ]
+    else:  # an image built by the previous pipeline
+        source = [record["image"]]
+    run(
+        "docker", "run", "--detach", "--name", name, "--restart", "unless-stopped",
+        *RUNTIME_LIMITS, *HARDENING, "--publish", "127.0.0.1::3000",
+        "--env", f"NEXT_PUBLIC_SITE_URL={site_url}",
+        *(arg for env in APP_ENV for arg in ("--env", env)),
+        *source, capture=True,
+    )
+    local_url = f"http://{run('docker', 'port', name, '3000/tcp', capture=True)}"
+    for _ in range(60):
+        try:
+            with urlopen(f"{local_url}/robots.txt", timeout=3) as response:
+                if response.status == 200:
+                    return local_url
+        except OSError:
+            pass
+        time.sleep(1)
+    logs = subprocess.run(
+        ["docker", "logs", "--tail", "40", name], text=True, errors="replace",
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=False,
+    ).stdout
+    for line in logs.splitlines():
+        log(f"{name} | {line}")
+    raise RuntimeError(f"{name} did not pass the HTTP health check")
+
+
+ARTIFACT_KEYS = ("sha", "name", "runtime", "command", "image")
+
+
+def artifact(record):
+    return {key: record[key] for key in ARTIFACT_KEYS if key in record}
+
+
+def same_artifact(a, b):
+    return bool(a and b) and (a.get("runtime"), a.get("image")) == (b.get("runtime"), b.get("image"))
+
+
+def delete_artifact(record):
+    if record.get("runtime"):
+        runtime = Path(record["runtime"])
+        if runtime.parent == RUNTIMES:
+            remove_tree(runtime)
+    elif record.get("image"):
+        quiet("docker", "image", "rm", record["image"])
+
+
+def go_live(slot, record, held=None):
+    """Start `record`, and only once it answers move the slot to it. The old
+    container serves until then; afterwards it stops and its files stay as
+    the slot's previous deployment."""
+    site_url = site_url_for(slot)
+    switched = False
+    try:
+        local_url = start_container(record, site_url)
         with ops_lock:
-            previous = served(slot)
-            run(*TAILSCALE, "serve", "--bg", f"--https={port}", local_url)
+            current = served(slot)
+            run(*TAILSCALE, "serve", "--bg", f"--https={port_for(slot)}", local_url)
+            # A rebuild of the same commit keeps the older previous deployment.
+            if current and current["name"] != record["name"]:
+                previous = artifact(current)
+            else:
+                previous = (current or {}).get("previous")
+            if same_artifact(previous, record):
+                previous = None
+            state = {**artifact(record), "url": site_url, "previous": previous}
+            if held:
+                state["held"] = held
             pending = state_file(slot).with_suffix(".tmp")
-            pending.write_text(json.dumps({
-                "sha": sha, "url": site_url, "name": name, "image": image,
-            }) + "\n")
+            pending.write_text(json.dumps(state) + "\n")
             pending.replace(state_file(slot))
+            switched = True
             publish_routes()
-            if previous and previous["name"] != name:
-                docker_remove("container", previous["name"])
-                docker_remove("image", previous["image"])
-    except Exception:
-        docker_remove("container", name)
+            if current and current["name"] != record["name"]:
+                quiet("docker", "rm", "-f", current["name"])
+            for old in (current, (current or {}).get("previous")):
+                if old and not any(same_artifact(old, kept) for kept in (record, previous)):
+                    delete_artifact(old)
+    except BaseException:
+        if not switched:
+            quiet("docker", "rm", "-f", record["name"])
+        raise
+
+
+def deploy(slot, sha):
+    """Build `sha` in the slot's work directory, copy its server to disk, and
+    move the slot to it once it answers."""
+    if not re.fullmatch(r"[a-f0-9]{40}", sha):
+        raise ValueError("Expected a full commit SHA")
+    started = time.monotonic()
+    work = WORKSPACES.claim(slot)
+    place = "RAM" if work.parent == RAM_WORK else "disk"
+    log(f"Building {slot} at {sha} in {place}")
+    try:
+        refresh_source(work, sha)
+        prepared = time.monotonic()
+        build(slot, work, site_url_for(slot))
+        built = time.monotonic()
+        record = install_runtime(work / "app", slot, sha)
+    finally:
+        WORKSPACES.release(slot)
+    copied = time.monotonic()
+    try:
+        go_live(slot, record)
+    except BaseException:
+        if not same_artifact(served(slot), record):
+            delete_artifact(record)
         raise
     log(
-        f"Ready: {site_url} ({sha}) build {built - started:.0f}s, "
-        f"total {time.monotonic() - started:.0f}s"
+        f"Ready: {site_url_for(slot)} ({sha}) built in {place}: source {prepared - started:.0f}s, "
+        f"build {built - prepared:.0f}s, copy {copied - built:.0f}s, "
+        f"start {time.monotonic() - copied:.0f}s, total {time.monotonic() - started:.0f}s"
     )
+
+
+def rollback(slot):
+    """Serve the slot's previous deployment again. The commit it replaces is
+    held: the service does not rebuild it, only a newer commit."""
+    current = served(slot)
+    previous = current and current.get("previous")
+    if not previous:
+        sys.exit(f"{slot} has no previous deployment to go back to")
+    log(f"Rolling {slot} back from {current['sha'][:12]} to {previous['sha'][:12]}")
+    go_live(slot, previous, held=current["sha"])
+    log(f"{slot} serves {previous['sha']} again; {current['sha'][:12]} is held")
 
 
 def remove_preview(slot):
@@ -298,15 +649,31 @@ def remove_preview(slot):
     previous = served(slot)
     run(*TAILSCALE, "serve", f"--https={port_for(slot)}", "off")
     if previous:
-        docker_remove("container", previous["name"])
-        docker_remove("image", previous["image"])
+        quiet("docker", "rm", "-f", previous["name"])
+        delete_artifact(previous)
+        delete_artifact(previous.get("previous") or {})
     state_file(slot).unlink(missing_ok=True)
+    WORKSPACES.remove(slot)
     with git_lock:
-        subprocess.run(
-            ["git", "--git-dir", str(SOURCE), "update-ref", "-d", f"refs/csii/{slot}"],
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False,
-        )
+        quiet("git", "--git-dir", SOURCE, "update-ref", "-d", f"refs/csii/{slot}")
     log(f"Removed {slot}")
+
+
+def tidy():
+    """At startup, before any build: drop leftovers of an interrupted run."""
+    for name in run(
+        "docker", "ps", "--all", "--quiet", "--filter", f"name={NAME}-build-", capture=True,
+    ).split():
+        quiet("docker", "rm", "-f", name)
+    kept = set()
+    for file in STATE.glob("*.json"):
+        if re.fullmatch(r"staging|pr-[0-9]+", file.stem):
+            record = served(file.stem) or {}
+            kept.update(r.get("runtime") for r in (record, record.get("previous") or {}))
+    if RUNTIMES.is_dir():
+        for runtime in RUNTIMES.iterdir():
+            if str(runtime) not in kept:
+                remove_tree(runtime)
 
 
 def comment_preview(number, sha):
@@ -402,13 +769,14 @@ class Syncer:
 
     def submit(self, slot, sha):
         now = time.monotonic()
+        current = served(slot)
+        # A container that stopped (a lost runtime, say) is rebuilt, not left down.
+        live = bool(current) and current["sha"] == sha and container_alive(current["name"])
+        held = bool(current) and current.get("held") == sha
         with self.lock:
             if self.first_seen.get(slot, (None,))[0] != sha:
                 self.first_seen[slot] = (sha, now)
-            if slot in self.building:
-                return 0
-            current = served(slot)
-            if current and current["sha"] == sha:
+            if slot in self.building or live or held:
                 return 0
             failed = self.failed.get(slot)
             if failed and failed[0] == sha and now - failed[1] < RETRY_FAILED_SECONDS:
@@ -481,7 +849,7 @@ def hold_deploy_lock(wait):
         fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except BlockingIOError:
         if not wait:
-            sys.exit("Another sync holds deploy.lock")
+            sys.exit("Another sync holds deploy.lock (stop the service first)")
         log("Waiting for the running sync to finish")
         fcntl.flock(handle, fcntl.LOCK_EX)
     return handle
@@ -491,9 +859,13 @@ def main():
     os.umask(0o077)
     watch = "--watch" in sys.argv
     lock = hold_deploy_lock(wait=watch)  # noqa: F841 (held until exit)
+    if "--rollback" in sys.argv:
+        rollback(sys.argv[sys.argv.index("--rollback") + 1])
+        return
     if not SOURCE.exists():
         git("init", "--bare", "-q")
         git("remote", "add", "origin", REMOTE)
+    tidy()
 
     syncer = Syncer(previews_enabled="--staging-only" not in sys.argv)
     stop = threading.Event()

@@ -6,8 +6,11 @@
 | Merge to `main` | [Private CSII staging](https://staging.passionseed.org) |
 | Maintainer runs the release command with the staged SHA | Production on Vercel |
 
-CSII checks for new work every five minutes after the previous sync finishes.
-A preview lives at `https://pr-<number>.passionseed.org`, for example
+CSII checks GitHub every 15 seconds and starts a build as soon as `main` or a
+labeled PR has a new commit. Staging builds on its own worker and never waits
+for a preview; up to two previews build beside it. A slot that already serves
+a commit is not rebuilt, and a build that fails is retried after 15 minutes or
+on the next commit, whichever comes first. A preview lives at `https://pr-<number>.passionseed.org`, for example
 `https://pr-500.passionseed.org`. The same preview also answers on the team
 tailnet at `https://shift-high-preview.lion-yo.ts.net:<20000 + number>`. A
 closed, unlabeled, fork, or draft PR has no preview. Failed builds leave the last healthy deployment
@@ -22,15 +25,40 @@ directory to `~/.config/systemd/user/`. Run these commands on CSII:
 
 ```bash
 systemctl --user daemon-reload
-systemctl --user enable --now passionseed-web-sync.timer
-systemctl --user start passionseed-web-sync.service
-journalctl --user -u passionseed-web-sync.service -n 50 --no-pager
+systemctl --user enable passionseed-web-sync.service
+systemctl --user restart passionseed-web-sync.service
+journalctl --user -u passionseed-web-sync.service -f
 ```
+
+`passionseed-web-sync.service` runs `sync.py --watch` and stays up. A restart
+lets builds in progress finish first, so it can take a few minutes. Every build
+logs its lines tagged with the slot (`staging | ...`, `pr-500 | ...`) and ends
+with `Ready: <url> (<sha>) build Ns, total Ns` and `<slot>: <sha> live Ns after
+it was first seen`. To make one pass by hand, stop the service and run
+`python3 sync.py` (or `python3 sync.py --staging-only`) in
+`~/passionseed/web-deploy/`; it refuses to run while the service holds
+`deploy.lock`.
 
 The sync process gets source from GitHub and uses the existing Tailscale Serve
 node for private HTTPS. It publishes each app container on loopback and moves
-its HTTPS route only after an HTTP health check. Slot JSON files under
+its HTTPS route only after an HTTP health check. The old container keeps
+serving until the routes point at the new one. Slot JSON files under
 `~/passionseed/web-deploy/` identify the live commit and URL.
+
+The build context is the commit's tracked tree without `output/` (marketing
+renders the app never reads). If app code ever reads a file under `output/`,
+remove that exclusion in `sync.py`.
+
+Docker on CSII lives on a spinning disk, which is the slowest part of a build,
+so the Dockerfile avoids copying `node_modules` between stages. Two BuildKit
+cache mounts outlive builds: `passionseed-csii-pnpm-store` (the pnpm store) and
+`passionseed-csii-turbopack` (Turbopack's build cache; each concurrent build
+gets its own copy). Deleting them only makes the next build slower:
+
+```bash
+docker buildx du --verbose | grep -B3 -A8 'passionseed-csii-'   # sizes and IDs
+docker buildx prune --force --filter id=<ID>                     # one entry
+```
 
 ## Cloudflare preview links
 
