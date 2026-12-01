@@ -83,9 +83,9 @@ BUILD_MEMORY = "20g"
 RUNTIME_LIMITS = ("--cpus", "2", "--memory", "2g", "--pids-limit", "256")
 HARDENING = ("--cap-drop", "ALL", "--security-opt", "no-new-privileges")
 APP_ENV = (
-    "NEXT_PUBLIC_SUPABASE_URL=https://placeholder.invalid",
-    "NEXT_PUBLIC_SUPABASE_ANON_KEY=placeholder-anon-key",
-    "NEXT_TELEMETRY_DISABLED=1",
+    "--env", "NEXT_PUBLIC_SUPABASE_URL=https://placeholder.invalid",
+    "--env", "NEXT_PUBLIC_SUPABASE_ANON_KEY=placeholder-anon-key",
+    "--env", "NEXT_TELEMETRY_DISABLED=1",
 )
 # Runs in the builder container, in the slot's work directory (/w). A build
 # that fails with a warm Turbopack cache runs once more from an empty one; if
@@ -337,6 +337,57 @@ def escaping_link(root):
     return None
 
 
+MANIFEST = ".csii-files.json"  # relative path -> sha256 of every file in a runtime
+
+
+def copy_runtime(source, dest, previous=None, skip=()):
+    """Copy the tree at `source` (in RAM) to `dest` (on disk), symlinks as
+    symlinks. A file whose content matches the previous runtime's manifest
+    becomes a hard link to it, so a warm deploy writes only what changed and
+    never reads the previous runtime back from the slow disk. `skip` lists
+    relative directories to leave out."""
+    known = {}
+    if previous:
+        try:
+            known = json.loads((previous / MANIFEST).read_text())
+        except (OSError, ValueError):
+            known = {}
+    files, linked = {}, 0
+    dest.mkdir()
+    for directory, dirs, names in os.walk(source):
+        relative = os.path.relpath(directory, source)
+        target = dest / relative
+        for name in list(dirs):
+            path = os.path.join(directory, name)
+            if os.path.normpath(os.path.join(relative, name)) in skip:
+                dirs.remove(name)
+            elif os.path.islink(path):  # os.walk lists it here but never enters it
+                os.symlink(os.readlink(path), target / name)
+            else:
+                (target / name).mkdir()
+        for name in names:
+            path = os.path.join(directory, name)
+            mode = os.lstat(path).st_mode
+            if stat.S_ISLNK(mode):
+                os.symlink(os.readlink(path), target / name)
+                continue
+            if not stat.S_ISREG(mode):
+                continue
+            key = os.path.normpath(os.path.join(relative, name))
+            with open(path, "rb") as file:
+                files[key] = hashlib.file_digest(file, "sha256").hexdigest()
+            if known.get(key) == files[key]:
+                try:
+                    os.link(previous / key, target / name)
+                    linked += 1
+                    continue
+                except OSError:
+                    pass
+            shutil.copy2(path, target / name, follow_symlinks=False)
+    (dest / MANIFEST).write_text(json.dumps(files))
+    return linked, len(files)
+
+
 def disk_usage(path):
     """Bytes under `path`, counting each hard-linked file once."""
     result = subprocess.run(
@@ -486,7 +537,7 @@ def build(slot, work, site_url):
         "--mount", f"type=bind,src={work},dst=/w", "--workdir", "/w/app",
         "--env", "HOME=/w/home", "--env", "TMPDIR=/w/tmp", "--env", "CSII_STANDALONE=1",
         "--env", "CIRCLE_NODE_TOTAL=7", "--env", f"NEXT_PUBLIC_SITE_URL={site_url}",
-        *(arg for env in APP_ENV for arg in ("--env", env)),
+        *APP_ENV,
         node_image(), "sh", "-ec", BUILD_SCRIPT,
         timeout=BUILD_TIMEOUT_SECONDS, on_timeout=lambda: quiet("docker", "rm", "-f", builder),
     )
@@ -507,11 +558,11 @@ def install_runtime(work, slot, sha, current):
     RUNTIMES.mkdir(mode=0o700, exist_ok=True)
     remove_tree(partial)
     remove_tree(staged)
-    link = []
+    previous = None
     if current and current.get("runtime"):
         previous = Path(current["runtime"])
-        if previous.parent == RUNTIMES and real_dir(previous):
-            link = ["--link-dest", str(previous)]
+        if previous.parent != RUNTIMES or not real_dir(previous):
+            previous = None
     standalone = real_dir(work, "app", ".next", "standalone")
     try:
         if standalone and os.path.isfile(standalone / "server.js") \
@@ -527,13 +578,14 @@ def install_runtime(work, slot, sha, current):
                     raise RuntimeError(f"Unexpected standalone layout at {'/'.join(part)}")
                 remove_tree(parent / part[-1])
                 source.rename(parent / part[-1])
-            source, exclude = staged, []
+            source, skip = staged, ()
             command = ["node", "server.js"]
         else:
             log(f"{slot}: no standalone output (branch is behind main); copying the whole app")
-            source, exclude = work / "app", ["--exclude", "/.next/cache"]
+            source, skip = work / "app", (".next/cache",)
             command = ["node", "node_modules/next/dist/bin/next", "start"]
-        run("rsync", "-a", "--checksum", *link, *exclude, f"{source}/", f"{partial}/")
+        linked, total = copy_runtime(source, partial, previous, skip)
+        log(f"{slot}: runtime has {total} files, {linked} unchanged since the last deploy")
         # The next deploy hard-links against this runtime, so nothing in it may
         # point at the host's files.
         escape = escaping_link(partial)
@@ -581,7 +633,7 @@ def start_container(record, site_url):
         "docker", "run", "--detach", "--name", name, "--restart", "unless-stopped",
         *RUNTIME_LIMITS, *HARDENING, "--publish", "127.0.0.1::3000",
         "--env", f"NEXT_PUBLIC_SITE_URL={site_url}",
-        *(arg for env in APP_ENV for arg in ("--env", env)),
+        *APP_ENV,
         *source, capture=True,
     )
     local_url = f"http://{run('docker', 'port', name, '3000/tcp', capture=True)}"
@@ -705,12 +757,12 @@ def rollback(slot):
 
 def remove_preview(slot):
     """Take down a preview whose PR closed, lost its label, or became a draft."""
-    previous = served(slot)
+    current = served(slot)
     run(*TAILSCALE, "serve", f"--https={port_for(slot)}", "off")
-    if previous:
-        quiet("docker", "rm", "-f", previous["name"])
-        delete_artifact(previous)
-        delete_artifact(previous.get("previous") or {})
+    if current:
+        quiet("docker", "rm", "-f", current["name"])
+        delete_artifact(current)
+        delete_artifact(current.get("previous") or {})
     state_file(slot).unlink(missing_ok=True)
     WORKSPACES.remove(slot)
     with git_lock:
