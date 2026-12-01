@@ -140,3 +140,6 @@ __pycache__/
 
 # Radar Guide pipeline cache (radar:dump output, regenerated on demand)
 .cache/
+
+# Elemental owner digest drafts (scripts/elemental-owner-digest.ts): they hold student progress text
+/drafts/

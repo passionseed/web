@@ -111,6 +111,7 @@ export function OwnerHome({
   orgName,
   discordUrl,
   welcome,
+  teams = null,
   emailStatus = null,
 }: {
   org: string;
@@ -127,6 +128,8 @@ export function OwnerHome({
   orgName: string | null;
   discordUrl: string | null;
   welcome: boolean;
+  /** "Your teams" (OwnerTeams), first once the event is on, else after the checklist. */
+  teams?: { node: ReactNode; first: boolean } | null;
   /** Back from the link that confirms a new login email. */
   emailStatus?: OwnerEmailStatus | null;
 }) {
@@ -263,6 +266,8 @@ export function OwnerHome({
       )}
       {emailStatus && <OwnerEmailNotice status={emailStatus} />}
 
+      {teams?.first && teams.node}
+
       <div className="mt-8 flex items-baseline justify-between gap-4">
         <Tag color={accent}>{left === 0 ? "ครบแล้ว" : `เหลือ ${left} ข้อ`}</Tag>
         <span className="text-[15px]" style={{ fontWeight: 300, color: EL.creamSoft }}>ทำข้อไหนก่อนก็ได้ กลับมาทำทีหลังได้</span>
@@ -272,6 +277,8 @@ export function OwnerHome({
           <ChecklistItem key={item.id} item={item} accent={accent} />
         ))}
       </ul>
+
+      {teams && !teams.first && teams.node}
 
       <Help />
       <form action="/hackathon/elemental/owner/logout" method="post" className="mt-4">

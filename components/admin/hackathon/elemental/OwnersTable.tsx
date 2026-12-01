@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
@@ -84,7 +85,10 @@ export function OwnersTable({ rows }: { rows: OwnerAdminRow[] }) {
         <p className="mt-1 text-muted-foreground">
           Approving a mentor lets students see and book their 6 to 9 Dec hours. Invited orgs (signed owner-kit link) are approved on their first saved times;
           self-registered ones wait here. A self-registered org can&apos;t upload files (the bucket is public) until you approve its uploads. Owner page:
-          /hackathon/elemental/owner
+          /hackathon/elemental/owner ·{" "}
+          <Link className="underline underline-offset-4" href="/admin/hackathon/owners/digests">
+            Team digests to owners
+          </Link>
         </p>
       </div>
 

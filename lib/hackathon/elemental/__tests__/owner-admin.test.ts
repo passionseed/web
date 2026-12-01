@@ -17,6 +17,8 @@ describe("groupOwnerFolders", () => {
       { key: "elemental-owners/breathe-bkk/_confirm/1764500000000_bb.json", lastModified: at("2026-11-30T06:00:00Z") },
       { key: "elemental-owners/river-k3f9q/_org.json", lastModified: at("2026-11-30T07:00:00Z") },
       { key: "elemental-owners/river-k3f9q/_mentor.json", lastModified: at("2026-11-30T07:01:00Z") },
+      { key: "elemental-owners/river-k3f9q/_digest/2026-12-08.json", lastModified: at("2026-12-08T02:00:00Z") },
+      { key: "elemental-owners/river-k3f9q/_digest/2026-12-06.json", lastModified: at("2026-12-06T02:00:00Z") },
     ]);
     expect(folders).toEqual([
       {
@@ -28,6 +30,7 @@ describe("groupOwnerFolders", () => {
         hasApproval: false,
         hasMentorLink: false,
         lastActivity: "2026-11-30T06:00:00.000Z",
+        digestDays: [],
       },
       {
         org: "river-k3f9q",
@@ -37,7 +40,9 @@ describe("groupOwnerFolders", () => {
         hasMeta: true,
         hasApproval: false,
         hasMentorLink: true,
+        // Our digests are listed, and never count as the owner's activity.
         lastActivity: "2026-11-30T07:01:00.000Z",
+        digestDays: ["2026-12-06", "2026-12-08"],
       },
     ]);
   });
