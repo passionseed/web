@@ -25,7 +25,7 @@ export const JOIN = {
   codeLooksLikeContact: "ช่อง code ดูเหมือนมีข้อมูลติดต่อ ไม่ต้องใส่ข้อมูลส่วนตัว ใส่แค่รหัส 8 ตัวจากทีมงาน",
 
   // [TH-REVIEW] code not found (typo, or not 8 characters).
-  unknownCode: "ไม่พบรหัสนี้ ตรวจรหัส 8 ตัวอีกครั้ง ถ้ายังไม่ได้ให้แจ้งทีมงาน",
+  unknownCode: "ไม่พบรหัสนี้ ตรวจรหัส 8 ตัวอีกครั้ง ถ้ายังไม่ได้ ให้แจ้งทีมงาน",
   // [TH-REVIEW] code already used by another account.
   codeUsed: "รหัสนี้ถูกใช้ไปแล้ว ถ้าไม่ใช่คุณที่ใช้ แจ้งทีมงานได้เลย",
   // [TH-REVIEW] code belongs to another edition (e.g. a rehearsal code in the real server).

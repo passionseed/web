@@ -70,7 +70,11 @@ function guildConfig(guildId: string, edition: string, boardIds: string[], extra
     role_ids: Object.fromEntries(
       ["host", "helper", "mentor", "judge", "safety", "paid", ...ELEMENTS].map((key, i) => [key, id(100 + i + (edition === "elemental-2026" ? 0 : 50))]),
     ),
-    channel_ids: Object.fromEntries(["start_here", "news", "mirror", "reports", "campfire"].map((key, i) => [key, id(200 + i + (edition === "elemental-2026" ? 0 : 50))])),
+    channel_ids: {
+      ...Object.fromEntries(["start_here", "news", "mirror", "reports", "campfire"].map((key, i) => [key, id(200 + i + (edition === "elemental-2026" ? 0 : 50))])),
+      // setup-guild.ts's mentor-1 to mentor-6, in order.
+      mentor_rooms: [1, 2, 3, 4, 5, 6].map((n) => id(270 + n + (edition === "elemental-2026" ? 0 : 50))),
+    },
     element_category_ids: Object.fromEntries(ELEMENTS.map((el, i) => [el, [id(300 + i + (edition === "elemental-2026" ? 0 : 50))]])),
     boards: Object.fromEntries(ELEMENTS.map((el, i) => [el, [boardIds[i]]])),
     ...extra,
@@ -163,12 +167,14 @@ describe("seed.ts", () => {
 
     const real = after1.settings.find((s) => s.guild_id === REAL_GUILD)!;
     expect(real.edition).toBe("elemental-2026");
-    // Every night from the opening (Fri 4 Dec) to Demo Day (Sat 12 Dec), as facts.ts has it.
+    // Every night from the opening (Fri 4 Dec) to hand-in (Thu 10 Dec), the nudge from Sat 5 Dec,
+    // then one Demo Day post (Sat 12 Dec): founder decisions 2026-11-30, dates from facts.ts.
     expect(real.schedule).toEqual({
       "2026-12-04": { opening_at: "19:00", call_at: "19:55", card_at: "20:30" },
       ...Object.fromEntries(
-        ["05", "06", "07", "08", "09", "10", "11", "12"].map((d) => [`2026-12-${d}`, { call_at: "19:55", card_at: "20:30" }]),
+        ["05", "06", "07", "08", "09", "10"].map((d) => [`2026-12-${d}`, { call_at: "19:55", card_at: "20:30", nudge_at: "21:00" }]),
       ),
+      "2026-12-12": { demo_at: "12:00" },
     });
     expect((real.team_create_opens_at as Date).toISOString()).toBe("2026-12-04T13:00:00.000Z");
     expect(real.team_create_closes_at).toBeNull();
@@ -189,7 +195,7 @@ describe("seed.ts", () => {
         edition: "elemental-dryrun",
         edition_kind: "rehearsal",
         role_ids: { host: id(150), fire: id(159) },
-        channel_ids: { start_here: id(250) },
+        channel_ids: { start_here: id(250), mentor_rooms: [321, 322, 323, 324, 325, 326].map(id) },
         element_category_ids: { water: [id(350)] },
       });
     } finally {
@@ -284,6 +290,36 @@ describe("seed.ts", () => {
     expect(a.err.join("\n")).toMatch(/differ from components\/hackathon\/poster\/elemental\/facts\.ts/);
     const b = deps();
     expect(await seed(["--config", config, "--card-at", "21:00", "--allow-date-change", "--dry-run"], b.d)).toBe(0);
+  });
+
+  it('"boards": "auto" makes one board per element for an edition with none, then reuses them', async () => {
+    const count = (sql: string) => Number(psql(sql));
+    psql("DELETE FROM public.elemental_boards WHERE edition = 'elemental-dryrun';");
+    const config = baseConfig();
+    const auto = {
+      ...config,
+      board_owner: "00000000-0000-4000-8000-000000000001",
+      guilds: [config.guilds[0], { ...config.guilds[1], boards: "auto" }],
+    };
+    const file = writeConfig(auto, "seed-auto.json");
+    const dry = deps();
+    expect(await seed(["--config", file, "--dry-run"], dry.d)).toBe(0);
+    expect(count("SELECT count(*) FROM public.whiteboards WHERE title LIKE 'Elemental rehearsal %'")).toBe(0);
+
+    const first = deps();
+    expect(await seed(["--config", file], first.d)).toBe(0);
+    expect(first.out.join("\n")).toMatch(/boards: water 1, earth 1, air 1, fire 1, aether 1 \(5 added/);
+    expect(psql("SELECT string_agg(title || ':' || link_access, ',' ORDER BY title) FROM public.whiteboards WHERE title LIKE 'Elemental rehearsal %'")).toBe(
+      "Elemental rehearsal Aether 1:edit,Elemental rehearsal Air 1:edit,Elemental rehearsal Earth 1:edit,Elemental rehearsal Fire 1:edit,Elemental rehearsal Water 1:edit",
+    );
+    const second = deps();
+    expect(await seed(["--config", file], second.d)).toBe(0);
+    expect(second.out.join("\n")).toMatch(/0 added, 0 moved to another element, 5 unchanged/);
+    expect(count("SELECT count(*) FROM public.whiteboards WHERE title LIKE 'Elemental rehearsal %'")).toBe(5);
+
+    const noOwner = deps();
+    expect(await seed(["--config", writeConfig({ ...auto, board_owner: undefined }, "seed-no-owner.json"), "--dry-run"], noOwner.d)).toBe(2);
+    expect(noOwner.err.join("\n")).toMatch(/"auto" needs board_owner/);
   });
 });
 

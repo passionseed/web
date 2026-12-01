@@ -14,7 +14,7 @@ export const COMMON = {
   // [TH-REVIEW] the database is busy or a lock timed out: safe to retry.
   busy: "ระบบกำลังยุ่ง ลองอีกครั้งในอีกสักครู่",
   // [TH-REVIEW] anything unexpected; details only go to the log (fn + SQLSTATE).
-  failed: "มีบางอย่างผิดพลาด ลองอีกครั้ง ถ้ายังไม่ได้ให้ใช้ /report หรือแจ้งทีมงาน",
+  failed: "มีบางอย่างผิดพลาด ลองอีกครั้ง ถ้ายังไม่ได้ ให้ใช้ /report หรือแจ้งทีมงาน",
   // [TH-REVIEW] a command or button that is registered but not live yet.
   notAvailable: "ฟีเจอร์นี้ยังไม่เปิดใช้",
 } as const;

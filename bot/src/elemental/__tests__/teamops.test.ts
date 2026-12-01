@@ -487,7 +487,7 @@ describe("registration", () => {
       expect(registry().commandHandlers.get(`el ${sub}`)?.ack ?? "ephemeral").toBe("ephemeral");
     }
     expect(registry().actions.get(ARCHIVE_ACTION)?.gate).toEqual(["host"]);
-    expect(el.default_member_permissions).toBe(PermissionFlagsBits.ManageGuild.toString());
+    expect(el.default_member_permissions).toBe(PermissionFlagsBits.ManageEvents.toString());
   });
 
   test("descriptions fit Discord's 100 characters and slots are bounded 1-200", () => {

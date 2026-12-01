@@ -114,8 +114,13 @@ describe("sync-members.ts", () => {
 describe("import-teams.ts", () => {
   it("mirrors the team that picked, leaves the one that did not, and never touches solos", async () => {
     const dry = deps();
-    expect(await importTeams(["--dry-run"], dry.d)).toBe(0);
+    const proposal = path.join(tmp, "proposed.json");
+    expect(await importTeams(["--dry-run", "--propose-out", proposal], dry.d)).toBe(0);
     expect(count("SELECT count(*) FROM public.elemental_teams")).toBe(0);
+    // The team with no element gets a balanced proposal: fire already has the picked team, water is first of the empty ones.
+    expect(dry.all()).toMatch(/1 team\(s\) have no element\. Balanced proposal \(live island teams: water 0, earth 0, air 0, fire 1, aether 0 -> water 1,/);
+    expect(dry.all()).toContain(`${unpicked}: propose water`);
+    expect(JSON.parse(fs.readFileSync(proposal, "utf8"))).toEqual({ [unpicked]: "water" });
 
     const run = deps();
     expect(await importTeams([], run.d)).toBe(0);

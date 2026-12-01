@@ -41,6 +41,12 @@ export const FEATURES: readonly ElementalFeature[] = [
 
 /** The one staff command every feature's staff tools hang off: /el <tool>. */
 export const STAFF_COMMAND = "el";
+/**
+ * /el is shown to members with this permission. Manage Events, not Manage
+ * Server: scripts/elemental/setup-guild.ts can give it to the staff roles with
+ * the bot's own token, and it lets them do nothing else that matters here.
+ */
+export const EL_VISIBLE_PERMISSION = PermissionFlagsBits.ManageEvents;
 /** Discord's cap on subcommands per command. */
 export const MAX_SUBCOMMANDS = 25;
 
@@ -108,10 +114,11 @@ export function buildRegistry(features: readonly ElementalFeature[]): Registry {
         name: STAFF_COMMAND,
         // [TH-REVIEW] staff command description.
         description: "เครื่องมือทีมงาน Elemental",
-        // Hidden from members without Manage Server until a server admin
-        // shows it to Helper, Mentor and Safety (Server Settings > Integrations).
-        // Visibility is convenience only: every tool checks roles itself.
-        default_member_permissions: PermissionFlagsBits.ManageGuild.toString(),
+        // Visible only to members with Manage Events: scripts/elemental/setup-guild.ts
+        // gives it to Host, Helper, Mentor and Safety, so nobody has to open
+        // Server Settings > Integrations (a bot token cannot set command
+        // permissions). Visibility is convenience only: every tool checks roles itself.
+        default_member_permissions: EL_VISIBLE_PERMISSION.toString(),
         options: subcommands,
       })
     );

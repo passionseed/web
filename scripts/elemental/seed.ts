@@ -56,23 +56,35 @@ export type EditionKey = keyof typeof EDITIONS;
 
 /**
  * The event guild's posting schedule (Bangkok wall clock), read from
- * ELEMENTAL.schedule in components/hackathon/poster/elemental/facts.ts: the
- * opening is its 'open' entry, and the nightly campfire call and card run on
- * every day from the first programme day to the last (ELEMENTAL.endDate,
- * Demo Day). call_at is the campfire call 5 minutes before 20:00, card_at the
- * nightly card (E19); those two are this script's own. Parity-tested.
+ * ELEMENTAL.schedule in components/hackathon/poster/elemental/facts.ts
+ * (founder decisions 2026-11-30):
+ * - the opening is its 'open' entry;
+ * - the nightly campfire call and card run every night from the opening to
+ *   hand-in (the last 'due' entry, Thu 10 Dec);
+ * - the 21:00 check-in nudge, in each team channel with no check-in that
+ *   day, runs on those nights except the opening night (Sat 5 to Thu 10 Dec);
+ * - one Demo Day post (ELEMENTAL.demoDay.date, Sat 12 Dec) at 12:00, before
+ *   Demo Day starts at 13:00.
+ * call_at is the campfire call 5 minutes before 20:00, card_at the nightly
+ * card (E19), nudge_at and demo_at the times above; those four are this
+ * script's own. Parity-tested.
  */
 function eventDefaults() {
   const open = ELEMENTAL.schedule.find((item) => item.kind === "open");
   if (!open?.time) throw new Error("facts.ts: ELEMENTAL.schedule has no timed 'open' entry");
-  const dates = ELEMENTAL.schedule.flatMap((item) => ("until" in item && item.until ? [item.date, item.until] : [item.date])).sort();
+  const due = ELEMENTAL.schedule.filter((item) => item.kind === "due").map((item) => item.date).sort();
+  const handIn = due[due.length - 1];
+  if (!handIn || handIn < open.date) throw new Error("facts.ts: ELEMENTAL.schedule has no hand-in ('due') after the opening");
   return {
     openingDay: open.date,
     openingAt: open.time,
-    firstDay: dates[0],
-    lastDay: dates[dates.length - 1],
+    firstDay: open.date,
+    lastDay: handIn,
     callAt: "19:55",
     cardAt: "20:30",
+    nudgeAt: "21:00",
+    demoDay: ELEMENTAL.demoDay.date,
+    demoAt: "12:00",
   } as const;
 }
 export const EVENT_DEFAULTS = eventDefaults();
@@ -90,7 +102,8 @@ export const DEFAULT_CONFIG = path.join(LOCAL_DIR, "seed.json");
 
 export const USAGE = `usage: pnpm exec tsx scripts/elemental/seed.ts [--config FILE] [--dry-run]
          [--opening YYYY-MM-DDTHH:MM] [--days FIRST..LAST | --days D1,D2,...]
-         [--call-at HH:MM] [--card-at HH:MM] [--allow-date-change]
+         [--call-at HH:MM] [--card-at HH:MM] [--nudge-at HH:MM] [--demo YYYY-MM-DDTHH:MM]
+         [--allow-date-change]
 
   --config FILE        the guild list (default scripts/elemental/local/seed.json, git-ignored)
   --dry-run            run everything in a transaction, print the result, roll it back
@@ -98,6 +111,8 @@ export const USAGE = `usage: pnpm exec tsx scripts/elemental/seed.ts [--config F
   --days               event days with a campfire call and card (default ${EVENT_DEFAULTS.firstDay}..${EVENT_DEFAULTS.lastDay})
   --call-at            campfire call time each event day        (default ${EVENT_DEFAULTS.callAt})
   --card-at            nightly card time each event day          (default ${EVENT_DEFAULTS.cardAt})
+  --nudge-at           check-in nudge in team channels, each event day but the opening (default ${EVENT_DEFAULTS.nudgeAt})
+  --demo               the one Demo Day post, Bangkok time      (default ${EVENT_DEFAULTS.demoDay}T${EVENT_DEFAULTS.demoAt})
   --allow-date-change  accept event dates that differ from facts.ts (then update facts.ts too)
 
 environment (never printed):
@@ -106,16 +121,19 @@ environment (never printed):
 config (JSON):
   {
     "real_guild_id": "<the hackathon guild id>",
+    "board_owner": "<the staff account's user id or sign-in email; needed for \"boards\": \"auto\">",
     "guilds": [
       {
         "guild_id": "<snowflake>",
         "edition": "elemental-2026" | "elemental-dryrun",
         "role_ids": { "host": "<id>", "helper": "...", "mentor": "...", "judge": "...", "safety": "...",
                       "paid": "...", "water": "...", "earth": "...", "air": "...", "fire": "...", "aether": "..." },
-        "channel_ids": { "start_here": "<id>", "news": "...", "mirror": "...", "reports": "...", "campfire": "..." },
+        "channel_ids": { "start_here": "<id>", "news": "...", "mirror": "...", "reports": "...", "campfire": "...",
+                         "mentor_rooms": ["<mentor-1 id>", ..., "<mentor-6 id>"] },
         "element_category_ids": { "water": ["<category id>", ...], ... },
-        "boards": { "water": ["<whiteboard uuid>", ...], "earth": [...], "air": [...], "fire": [...], "aether": [...] },
-        "schedule": { "YYYY-MM-DD": { "opening_at"?: "HH:MM", "call_at": "HH:MM", "card_at": "HH:MM" } },
+        "boards": "auto" | { "water": ["<whiteboard uuid>", ...], "earth": [...], "air": [...], "fire": [...], "aether": [...] },
+        "schedule": { "YYYY-MM-DD": { "opening_at"?: "HH:MM", "call_at": "HH:MM", "card_at": "HH:MM", "nudge_at"?: "HH:MM" },
+                      "YYYY-MM-DD": { "demo_at": "HH:MM" } },
         "team_create_opens_at": "2026-12-04T20:00:00+07:00" | null,
         "team_create_closes_at": null,
         "retention_until": "2027-03-31T00:00:00+07:00",
@@ -124,6 +142,7 @@ config (JSON):
     ]
   }
   "schedule" is for a rehearsal guild only (the event guild's comes from the flags).
+  "boards": "auto" reuses each element's boards already seeded, else makes one per element ("Elemental Fire 1").
   Optional keys left out are left as they are in the database; null clears them.`;
 
 // ---------------------------------------------------------------------------
@@ -132,17 +151,23 @@ config (JSON):
 
 export interface ScheduleDay {
   opening_at?: string;
-  call_at: string;
-  card_at: string;
+  call_at?: string;
+  card_at?: string;
+  nudge_at?: string;
+  demo_at?: string;
 }
 export type Schedule = Record<string, ScheduleDay>;
 
 export interface EventDates {
   openingDay: string;
   openingAt: string;
+  /** Nights with a campfire call and card (and, except the opening night, the nudge). */
   days: string[];
   callAt: string;
   cardAt: string;
+  nudgeAt: string;
+  demoDay: string;
+  demoAt: string;
 }
 
 export interface Options {
@@ -185,6 +210,9 @@ export function parseArgs(argv: string[]): Options {
     days: dayRange(EVENT_DEFAULTS.firstDay, EVENT_DEFAULTS.lastDay),
     callAt: EVENT_DEFAULTS.callAt,
     cardAt: EVENT_DEFAULTS.cardAt,
+    nudgeAt: EVENT_DEFAULTS.nudgeAt,
+    demoDay: EVENT_DEFAULTS.demoDay,
+    demoAt: EVENT_DEFAULTS.demoAt,
   };
   const options: Options = { configPath: DEFAULT_CONFIG, dryRun: false, help: false, allowDateChange: false, dates };
   for (let i = 0; i < argv.length; i++) {
@@ -208,6 +236,13 @@ export function parseArgs(argv: string[]): Options {
     } else if (flag === "--days") dates.days = parseDays(value());
     else if (flag === "--call-at") dates.callAt = time(flag, value());
     else if (flag === "--card-at") dates.cardAt = time(flag, value());
+    else if (flag === "--nudge-at") dates.nudgeAt = time(flag, value());
+    else if (flag === "--demo") {
+      const m = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})$/.exec(value());
+      if (!m || !isBangkokDay(m[1]) || !isBangkokTime(m[2])) throw new UsageError("--demo takes YYYY-MM-DDTHH:MM (Bangkok time)");
+      dates.demoDay = m[1];
+      dates.demoAt = m[2];
+    }
     else throw new UsageError(`unknown argument: ${arg}`);
   }
   if (!dates.days.includes(dates.openingDay)) throw new UsageError("--opening must fall on one of --days");
@@ -223,12 +258,15 @@ export function datesAreDefault(dates: EventDates): boolean {
     dates.openingAt === d.openingAt &&
     dates.callAt === d.callAt &&
     dates.cardAt === d.cardAt &&
+    dates.nudgeAt === d.nudgeAt &&
+    dates.demoDay === d.demoDay &&
+    dates.demoAt === d.demoAt &&
     dates.days.length === days.length &&
     dates.days.every((day, i) => day === days[i])
   );
 }
 
-/** The event guild's elemental_settings.schedule. */
+/** The event guild's elemental_settings.schedule: the nights, then the Demo Day post. */
 export function eventSchedule(dates: EventDates): Schedule {
   const schedule: Schedule = {};
   for (const day of dates.days) {
@@ -236,8 +274,10 @@ export function eventSchedule(dates: EventDates): Schedule {
       ...(day === dates.openingDay ? { opening_at: dates.openingAt } : {}),
       call_at: dates.callAt,
       card_at: dates.cardAt,
+      ...(day === dates.openingDay ? {} : { nudge_at: dates.nudgeAt }),
     };
   }
+  schedule[dates.demoDay] = { ...schedule[dates.demoDay], demo_at: dates.demoAt };
   return schedule;
 }
 
@@ -250,9 +290,11 @@ export interface GuildSeed {
   edition: EditionKey;
   /** null when the key is absent from the JSON: the database value is kept. */
   roleIds: Record<string, string> | null;
-  channelIds: Record<string, string> | null;
+  /** The event channels, plus mentor_rooms: the ordered voice channel ids of "ห้อง Discord ที่ 1..N". */
+  channelIds: Record<string, string | string[]> | null;
   elementCategoryIds: Record<string, string[]> | null;
-  boards: Record<ElementKey, string[]>;
+  /** "auto": one board per element, reused or made (owned by board_owner), so nobody makes them by hand. */
+  boards: Record<ElementKey, string[]> | "auto";
   /** Rehearsal guilds only; the event guild's comes from the flags. */
   schedule: Schedule | null;
   /** Optional columns: a key that is absent is not written. */
@@ -261,6 +303,8 @@ export interface GuildSeed {
 
 export interface SeedConfig {
   realGuildId: string | null;
+  /** The staff account that owns boards made for "boards": "auto": its user id, or its sign-in email. */
+  boardOwner: string | null;
   guilds: GuildSeed[];
 }
 
@@ -294,11 +338,14 @@ export function scheduleProblems(schedule: unknown): string[] {
       problems.push(`${day}: must be an object`);
       continue;
     }
-    for (const key of ["call_at", "card_at"]) {
-      if (!(key in value)) problems.push(`${day}: ${key} is required`);
+    // A night needs its call and card; the Demo Day post (demo_at) may stand alone.
+    if (!("demo_at" in value)) {
+      for (const key of ["call_at", "card_at"]) {
+        if (!(key in value)) problems.push(`${day}: ${key} is required`);
+      }
     }
     for (const [key, at] of Object.entries(value)) {
-      if (!["opening_at", "call_at", "card_at"].includes(key)) problems.push(`${day}: unknown key ${key}`);
+      if (!["opening_at", "call_at", "card_at", "nudge_at", "demo_at"].includes(key)) problems.push(`${day}: unknown key ${key}`);
       else if (!isBangkokTime(at)) problems.push(`${day}.${key}: must be "HH:MM"`);
     }
   }
@@ -315,7 +362,14 @@ export function parseConfig(input: unknown): { config: SeedConfig; warnings: str
   if (!isObject(input)) throw new UsageError("config: must be a JSON object with a guilds list");
 
   for (const key of Object.keys(input)) {
-    if (key !== "real_guild_id" && key !== "guilds") problems.push(`config: unknown key ${key}`);
+    if (key !== "real_guild_id" && key !== "guilds" && key !== "board_owner") problems.push(`config: unknown key ${key}`);
+  }
+  let boardOwner: string | null = null;
+  if (input.board_owner !== undefined && input.board_owner !== null) {
+    const v = input.board_owner;
+    if (typeof v !== "string" || !(UUID.test(v) || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v))) {
+      problems.push("board_owner: must be the staff account's user id (uuid) or its sign-in email");
+    } else boardOwner = v.trim();
   }
   let realGuildId: string | null = null;
   if (input.real_guild_id !== undefined && input.real_guild_id !== null) {
@@ -367,9 +421,9 @@ export function parseConfig(input: unknown): { config: SeedConfig; warnings: str
       );
     }
 
-    const ids = (field: string, allowed: readonly string[]): Record<string, string> | null => {
+    const ids = (field: string, allowed: readonly string[], lists: readonly string[] = []): Record<string, string | string[]> | null => {
       const src = raw[field];
-      const out: Record<string, string> = {};
+      const out: Record<string, string | string[]> = {};
       if (src === undefined) {
         warnings.push(`${label}: no ${field} (left as it is in the database)`);
         return null;
@@ -379,7 +433,11 @@ export function parseConfig(input: unknown): { config: SeedConfig; warnings: str
         return out;
       }
       for (const [key, id] of Object.entries(src)) {
-        if (!allowed.includes(key)) problems.push(`${label}.${field}: unknown key ${key} (allowed: ${allowed.join(", ")})`);
+        if (lists.includes(key)) {
+          if (!Array.isArray(id) || !id.length || id.length > 20 || !id.every((v) => typeof v === "string" && SNOWFLAKE.test(v))) {
+            problems.push(`${label}.${field}.${key}: must be a list of 1 to 20 Discord id strings`);
+          } else out[key] = id as string[];
+        } else if (!allowed.includes(key)) problems.push(`${label}.${field}: unknown key ${key} (allowed: ${[...allowed, ...lists].join(", ")})`);
         else if (typeof id !== "string" || !SNOWFLAKE.test(id)) problems.push(`${label}.${field}.${key}: must be a Discord id string`);
         else out[key] = id;
       }
@@ -387,8 +445,8 @@ export function parseConfig(input: unknown): { config: SeedConfig; warnings: str
       if (missing.length) warnings.push(`${label}.${field}: not set yet: ${missing.join(", ")}`);
       return out;
     };
-    const roleIds = ids("role_ids", ROLE_KEYS);
-    const channelIds = ids("channel_ids", CHANNEL_KEYS);
+    const roleIds = ids("role_ids", ROLE_KEYS) as Record<string, string> | null;
+    const channelIds = ids("channel_ids", CHANNEL_KEYS, ["mentor_rooms"]);
 
     const cats = raw.element_category_ids;
     const elementCategoryIds: Record<string, string[]> | null = cats === undefined ? null : {};
@@ -405,10 +463,13 @@ export function parseConfig(input: unknown): { config: SeedConfig; warnings: str
     if (elementCategoryIds === null) warnings.push(`${label}: no element_category_ids (left as it is in the database)`);
     else if (noCats.length) warnings.push(`${label}.element_category_ids: no category yet for ${noCats.join(", ")}`);
 
-    // Boards: every element needs at least one.
-    const boards = {} as Record<ElementKey, string[]>;
+    // Boards: every element needs at least one, or "auto" (made or reused by this script).
+    let boards = {} as Record<ElementKey, string[]> | "auto";
     const rawBoards = raw.boards;
-    if (!isObject(rawBoards)) {
+    if (rawBoards === "auto") {
+      boards = "auto";
+      if (!boardOwner) problems.push(`${label}.boards: "auto" needs board_owner (the staff account that owns the boards)`);
+    } else if (!isObject(rawBoards)) {
       problems.push(`${label}.boards: missing; every element (${ELEMENT_KEYS.join(", ")}) needs at least one whiteboard id`);
     } else {
       for (const key of Object.keys(rawBoards)) {
@@ -432,7 +493,7 @@ export function parseConfig(input: unknown): { config: SeedConfig; warnings: str
           seenBoards.set(lower, `${label} ${element}`);
           clean.push(lower);
         }
-        boards[element] = clean;
+        (boards as Record<ElementKey, string[]>)[element] = clean;
       }
     }
 
@@ -475,7 +536,7 @@ export function parseConfig(input: unknown): { config: SeedConfig; warnings: str
   });
 
   if (problems.length) throw new UsageError(problems.join("\n"));
-  return { config: { realGuildId, guilds }, warnings };
+  return { config: { realGuildId, boardOwner, guilds }, warnings };
 }
 
 // ---------------------------------------------------------------------------
@@ -565,9 +626,43 @@ async function seedSettings(client: DbClient, guild: GuildSeed, schedule: Schedu
   return (rows[0].inserted ? "created" : "updated") + moved;
 }
 
-async function seedBoards(client: DbClient, guild: GuildSeed, warn: (line: string) => void): Promise<string> {
-  const ids = ELEMENT_KEYS.flatMap((el) => guild.boards[el]);
-  const elements = ELEMENT_KEYS.flatMap((el) => guild.boards[el].map(() => el));
+/**
+ * "boards": "auto": for each element, the edition's boards already on record,
+ * else one new whiteboard ("Elemental Fire 1", link access edit, as a staff
+ * member would make on /whiteboard) owned by board_owner. Idempotent.
+ */
+export async function autoBoards(client: DbClient, guild: GuildSeed, owner: string | null): Promise<Record<ElementKey, string[]>> {
+  const { rows: existing } = await client.query(
+    "SELECT board_id::text AS id, element FROM public.elemental_boards WHERE edition = $1 ORDER BY element, board_id",
+    [guild.edition],
+  );
+  const boards = Object.fromEntries(ELEMENT_KEYS.map((el) => [el, existing.filter((r) => r.element === el).map((r) => String(r.id))])) as Record<
+    ElementKey,
+    string[]
+  >;
+  const missing = ELEMENT_KEYS.filter((el) => !boards[el].length);
+  if (!missing.length) return boards;
+  if (!owner) throw new StopError(`guild ${guild.guildId}: "boards": "auto" needs board_owner to make boards.`);
+  const { rows: owners } = UUID.test(owner)
+    ? await client.query("SELECT id::text AS id FROM auth.users WHERE id = $1::uuid", [owner])
+    : await client.query("SELECT id::text AS id FROM auth.users WHERE lower(email) = lower($1)", [owner]);
+  if (owners.length !== 1) throw new StopError(`guild ${guild.guildId}: board_owner is not one account on passionseed.org.`);
+  const rehearsal = EDITIONS[guild.edition].kind === "rehearsal" ? " rehearsal" : "";
+  for (const el of missing) {
+    const title = `Elemental${rehearsal} ${el.charAt(0).toUpperCase()}${el.slice(1)} 1`;
+    const { rows } = await client.query(
+      "INSERT INTO public.whiteboards (owner_id, title, link_access) VALUES ($1::uuid, $2, 'edit') RETURNING id::text AS id",
+      [owners[0].id, title],
+    );
+    boards[el] = [String(rows[0].id)];
+  }
+  return boards;
+}
+
+async function seedBoards(client: DbClient, guild: GuildSeed, warn: (line: string) => void, owner: string | null = null): Promise<string> {
+  const byElement = guild.boards === "auto" ? await autoBoards(client, guild, owner) : guild.boards;
+  const ids = ELEMENT_KEYS.flatMap((el) => byElement[el]);
+  const elements = ELEMENT_KEYS.flatMap((el) => byElement[el].map(() => el));
 
   const { rows: missing } = await client.query(
     `SELECT b::text AS id FROM unnest($1::uuid[]) AS b
@@ -610,7 +705,7 @@ async function seedBoards(client: DbClient, guild: GuildSeed, warn: (line: strin
   }
   const added = written.filter((r) => r.inserted).length;
   const changed = written.length - added;
-  const counts = ELEMENT_KEYS.map((el) => `${el} ${guild.boards[el].length}`).join(", ");
+  const counts = ELEMENT_KEYS.map((el) => `${el} ${byElement[el].length}`).join(", ");
   return `${counts} (${added} added, ${changed} moved to another element, ${ids.length - written.length} unchanged)`;
 }
 
@@ -676,7 +771,7 @@ export async function run(argv: string[], deps: Deps): Promise<number> {
       const settings = await seedSettings(client, guild, schedule);
       deps.out(`  guild ${guild.guildId} -> ${guild.edition} (${kind}): settings ${settings}`);
       if (schedule) deps.out(`    schedule: ${Object.keys(schedule).sort().join(", ") || "no days"}`);
-      deps.out(`    boards: ${await seedBoards(client, guild, deps.err)}`);
+      deps.out(`    boards: ${await seedBoards(client, guild, deps.err, config.boardOwner)}`);
     }
     await client.query(options.dryRun ? "ROLLBACK" : "COMMIT");
     open = false;

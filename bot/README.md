@@ -201,10 +201,10 @@ modules in the same container (`docs/runbooks/elemental-island.md`, section H).
   keyed queues that wait out a 429's `retry_after`.
 - **Registering** (`--register-commands`) POSTs each command to each server
   in `ELEMENTAL_GUILD_IDS`, one command at a time; it never PUTs, so nothing
-  else is deleted. Staff tools are subcommands of `/el`, hidden from members
-  without Manage Server until a server admin shows `/el` to the Helper,
-  Mentor and Safety roles (Server Settings > Integrations). Every tool checks
-  roles itself.
+  else is deleted. Staff tools are subcommands of `/el`, visible only to
+  members with Manage Events, which `scripts/elemental/setup-guild.ts` gives
+  the Host, Helper, Mentor and Safety roles (no Server Settings > Integrations
+  step). Every tool checks roles itself.
 - **No DMs, ever.** A test fails if `createDM` or `user.send` appears under
   `bot/src/elemental`. Students reach staff with `/report`.
 - **Scheduled posts** (`features/schedule.ts`, legend in `legend.ts`): every
@@ -215,7 +215,12 @@ modules in the same container (`docs/runbooks/elemental-island.md`, section H).
   live team; a `legend.txt` past 6 messages) in the campfire voice channel's
   chat; not sent more than an hour late. `card_at`: the nightly card in news
   (that day's `/el card-override` image, else `ELEMENTAL_CARD_URL` with a
-  10-second timeout, else the pixel card), totals in the caption. Each post
+  10-second timeout, else the pixel card), totals in the caption.
+  `nudge_at` (21:00, Sat 5 to Thu 10 Dec): one line in each live team's own
+  channel that has no check-in that day (a `/checkin`, a tester entry or a
+  finished lesson), never a DM and never a mention. `demo_at` (Sat 12 Dec
+  12:00, the only post that day): the final card in news with a Demo Day
+  caption. Each post
   and each of its messages is claimed with `elemental_bot_post_claim`, so two
   bots or a restart never post twice. A post still unsent 15 minutes after
   its time gets one staff note (mirror channel, else #reports, pinging Host).

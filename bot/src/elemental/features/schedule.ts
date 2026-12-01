@@ -43,6 +43,13 @@ import { roleId } from "../roles";
  * - card (card_at): the nightly card in news: the override for that day, else
  *   ELEMENTAL_CARD_URL (secret header, 10 s timeout), else the E14 pixel card;
  *   the totals go in the caption as text.
+ * - nudge (nudge_at, 21:00 from Sat 5 to Thu 10 Dec): one short line in each
+ *   live team's OWN channel that has no check-in that day
+ *   (elemental_bot_teams_to_nudge: no /checkin, tester entry or finished
+ *   lesson). Never a DM and never a mention; each team's line is its own part
+ *   claim, so no team is nudged twice.
+ * - demo (demo_at, Demo Day only): one post in news, the final card with a
+ *   Demo Day caption.
  *
  * Exactly once, across pollers and restarts. Each post is a GROUP claim
  * (elemental_bot_post_claim, kind sch_<post>, key = Bangkok day, no lease),
@@ -66,16 +73,22 @@ import { roleId } from "../roles";
  * and /el card-override. Logs carry codes only, never project names.
  */
 
-export type PostKind = "opening" | "call" | "card";
-export const POST_KINDS: readonly PostKind[] = ["opening", "call", "card"];
+export type PostKind = "opening" | "call" | "card" | "nudge" | "demo";
+export const POST_KINDS: readonly PostKind[] = ["opening", "call", "card", "nudge", "demo"];
 /** What /el post-now can send: the posts, or the campfire picture and legend alone. */
 export type NowKind = PostKind | "legend";
-export const NOW_KINDS: readonly NowKind[] = ["opening", "call", "legend", "card"];
+export const NOW_KINDS: readonly NowKind[] = ["opening", "call", "legend", "card", "nudge", "demo"];
 
-const TIME_FIELD = { opening: "opening_at", call: "call_at", card: "card_at" } as const;
+const TIME_FIELD = { opening: "opening_at", call: "call_at", card: "card_at", nudge: "nudge_at", demo: "demo_at" } as const;
 
 /** elemental_posts kinds: one group claim per post and day. */
-export const GROUP_KIND: Record<PostKind, string> = { opening: "sch_opening", call: "sch_call", card: "sch_card" };
+export const GROUP_KIND: Record<PostKind, string> = {
+  opening: "sch_opening",
+  call: "sch_call",
+  card: "sch_card",
+  nudge: "sch_nudge",
+  demo: "sch_demo",
+};
 /** elemental_posts kinds: one claim per Discord message. */
 export const PART_KIND = {
   opening: "sch_opening_msg",
@@ -83,6 +96,8 @@ export const PART_KIND = {
   campfire: "sch_campfire_img",
   legend: "sch_legend",
   card: "sch_card_msg",
+  nudge: "sch_nudge_msg",
+  demo: "sch_demo_msg",
 } as const;
 export const MISSED_KIND = "sch_missed";
 
@@ -408,10 +423,32 @@ function campfireParts(settings: ElementalSettings, day: string, island: Island,
   return parts;
 }
 
+interface NudgeRow {
+  team_id: string;
+  slot: number;
+  channel_id: string;
+}
+
+/** One line per live team channel with no check-in that day. Mentions nobody. */
+async function nudgeParts(env: Env, settings: ElementalSettings, day: string): Promise<Part[]> {
+  const rows = await env.rt.api.rows<NudgeRow>("elemental_bot_teams_to_nudge", settings.guildId, day);
+  return rows
+    .filter((r) => isSnowflake(r.channel_id))
+    .map((r) => ({
+      kind: PART_KIND.nudge,
+      key: `${day}#${r.team_id}`,
+      nonce: nonceFor(settings.guildId, "nd", day, String(r.slot)),
+      channelId: r.channel_id,
+      content: SCHEDULE.nudge,
+      files: [],
+    }));
+}
+
 /** Builds a post's messages. Reads the database; never sends. */
 export async function buildParts(env: Env, settings: ElementalSettings, kind: NowKind, day: string): Promise<Part[]> {
   const news = settings.channels.news ?? null;
-  if (kind === "card") {
+  if (kind === "nudge") return nudgeParts(env, settings, day);
+  if (kind === "card" || kind === "demo") {
     const [rawTotals, island] = await Promise.all([env.rt.api.call<unknown>("elemental_bot_totals", settings.edition, day), loadIsland(env, settings)]);
     const totals = normalizeTotals(rawTotals);
     const img = (await overrideImage(env, settings, day)) ?? (await webCard(env, settings, day)) ?? pixelCard(island, totals, settings);
@@ -423,13 +460,14 @@ export async function buildParts(env: Env, settings: ElementalSettings, kind: No
       topElement: totals.top_element,
       levels: totals.levels,
     };
+    const demo = kind === "demo";
     return [
       {
-        kind: PART_KIND.card,
+        kind: demo ? PART_KIND.demo : PART_KIND.card,
         key: day,
-        nonce: nonceFor(settings.guildId, "cd", day),
+        nonce: nonceFor(settings.guildId, demo ? "dd" : "cd", day),
         channelId: news,
-        content: SCHEDULE.caption(caption),
+        content: demo ? SCHEDULE.demo(caption) : SCHEDULE.caption(caption),
         files: img ? [file("card", img, SCHEDULE.cardAlt)] : [],
       },
     ];
@@ -626,7 +664,8 @@ export function createScheduler(rt: ElementalRuntime, deps: ScheduleDeps = {}): 
       const windowEnd = kind === "call" ? Math.min(due.getTime() + CALL_LATE_MS, endOfDay(day)) : endOfDay(day);
       try {
         if (!done.has(id) && now < windowEnd) {
-          if (!settings.channels.news) {
+          // The nudge goes to team channels, so only it needs no news channel.
+          if (kind !== "nudge" && !settings.channels.news) {
             logOnce(`news|${guildId}`, `[elemental] schedule: no news channel set; ${kind} waits`);
           } else if ((await runScheduledPost(env, settings, kind, day)) === "sent") {
             done.add(id);
@@ -815,6 +854,7 @@ export const feature: ElementalFeature = {
         const env = envFor(ctx.rt);
         const result = await postNow(env, ctx.settings, kind, bangkokDay(env.now()));
         const name = SCHEDULE.postName[kind as SchedulePostName];
+        if (kind === "nudge") return say(i, SCHEDULE.nudgeNowDone(result.sent, result.failed));
         await say(i, result.failed === 0 && result.channelId ? SCHEDULE.postNowDone(name, result.channelId) : SCHEDULE.postNowFailed(name));
       },
     },
