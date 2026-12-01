@@ -38,6 +38,7 @@
     "test:db": "supabase test db",
     "test:db:race": "tsx supabase/tests/race/shift_round_race.ts",
     "test:db:quests": "supabase/tests/shift_quests/run-local.sh",
+    "test:db:elemental": "supabase/tests/elemental/research-migration.sh",
     "test:whiteboard-sql": "tsx scripts/whiteboard-sql-check.ts",
     "shift:seed": "tsx scripts/shift-round-seed.ts",
     "shift:role-passwords": "tsx scripts/shift-quests-set-role-passwords.ts",
