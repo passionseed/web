@@ -2,8 +2,9 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
-import { ELEMENTAL, teamChangeDeadlineTh, thaiDateLine } from "@/components/hackathon/poster/elemental/facts";
+import { ELEMENTAL, teamChangeDeadlineTh, teamElementLockTh, thaiDateLine } from "@/components/hackathon/poster/elemental/facts";
 import { SHIFT_PAYMENT } from "@/lib/content/shift-cohort";
+import type { ElementKey } from "@/lib/elemental/core/elements";
 import type { ElementalDiscordOutcome } from "@/lib/hackathon/elemental/discordLink";
 import { elementalRegistrationOpen } from "@/lib/hackathon/elemental/registration";
 import { teamChangeOpen } from "@/lib/hackathon/elemental/team-change";
@@ -19,6 +20,7 @@ import { ParentHandoff, TrackParentOpened } from "./ParentHandoff";
 import { PayWithSlip } from "./PayWithSlip";
 import { RememberMyPage } from "./RememberMyPage";
 import { placeFor, ticketNumber } from "./places";
+import { TeamElementPicker } from "./TeamElementPicker";
 import { TeamInvite } from "./TeamInvite";
 import { TeamJoin } from "./TeamJoin";
 import { TeamOffer, type TeamOfferTarget } from "./TeamOffer";
@@ -51,6 +53,12 @@ type Props = {
   forParent?: boolean;
   /** Unpaid, and the same email has paid on another sign-up: this page is a second copy, so the QR waits behind a question. */
   paidElsewhere?: boolean;
+  /**
+   * A paid page in a team: the team's element (null: none picked yet) and
+   * whether the team can still change it. Left out, the picker is hidden
+   * (e.g. the element can't be read before its migration).
+   */
+  teamElement?: { element: ElementKey | null; locked: boolean } | null;
   demo?: boolean;
 };
 
@@ -349,6 +357,15 @@ function PaidSection(props: Props) {
             </p>
           )}
         </div>
+        {props.teamElement && reg.team && (
+          <TeamElementPicker
+            token={props.token}
+            element={props.teamElement.element}
+            locked={props.teamElement.locked}
+            until={teamElementLockTh()}
+            demo={demo}
+          />
+        )}
         {props.shareHref && <ShareCard shareHref={props.shareHref} />}
         <Team {...props} linkAbove={invite === "invite"} />
         <BuddySection reg={reg} />

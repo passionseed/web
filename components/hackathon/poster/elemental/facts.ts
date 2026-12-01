@@ -200,10 +200,19 @@ export function thaiDateLine(): string {
   return `${s.day} ถึง ${formatThaiDate(ELEMENTAL.endDate, false)} ${e.year + 543}`;
 }
 
+/** "5 ธ.ค. 10:00 น." from a Bangkok "YYYY-MM-DDTHH:MM…+07:00" time. */
+function thaiDateTime(at: string): string {
+  return `${formatThaiDate(at.slice(0, 10), false)} ${at.slice(11, 16)} น.`;
+}
+
 /** "5 ธ.ค. 10:00 น.": when team changes close. */
 export function teamChangeDeadlineTh(): string {
-  const at = ELEMENTAL.teamChangeClosesAt;
-  return `${formatThaiDate(at.slice(0, 10), false)} ${at.slice(11, 16)} น.`;
+  return thaiDateTime(ELEMENTAL.teamChangeClosesAt);
+}
+
+/** "4 ธ.ค. 18:00 น.": when a team's own element choice locks. */
+export function teamElementLockTh(): string {
+  return thaiDateTime(ELEMENTAL.teamElementLocksAt);
 }
 
 /** "Demo Day 12 ธ.ค. ที่ ตึก CSII จุฬาฯ": the one onsite day. */

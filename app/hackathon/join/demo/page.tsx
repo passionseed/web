@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { trirong } from "@/components/hackathon/elemental/fonts";
 import { PayView } from "@/components/hackathon/elemental/PayView";
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
+import { isElementKey } from "@/lib/elemental/core/elements";
 import { needsTeammates } from "@/lib/hackathon/elemental/community-links";
 import { parseElementalDiscordOutcome } from "@/lib/hackathon/elemental/discordLink";
 import { isParentView } from "@/lib/hackathon/elemental/parent-share";
@@ -33,6 +34,8 @@ const STATES: RegistrationStatus[] = ["pending", "review", "paid", "cancelled"];
  * &join=full, &join=missing and &join=same show it when that team is full, not found, or already theirs.
  * &for=parent shows an unpaid page as a parent opens it from the student's link.
  * &elsewhere=1 shows an unpaid page whose email already paid on another sign-up (the QR waits behind a question).
+ * A paid page in a team shows the team element picker: &element=earth|water|air|fire|aether starts it with that
+ * element picked, and &locked=1 shows it after the lock (Fri 4 Dec 18:00), with or without &element.
  */
 export default async function PayDemoPage({ searchParams }: { searchParams: SearchParams }) {
   if (process.env.NODE_ENV !== "development" && process.env.VERCEL_ENV !== "preview") notFound();
@@ -55,6 +58,10 @@ export default async function PayDemoPage({ searchParams }: { searchParams: Sear
         spotsLeft: ELEMENTAL.maxGroupSize - (first(params.alone) === "1" ? 1 : 2),
       }
     : null;
+
+  const elementParam = first(params.element);
+  const teamElement =
+    state === "paid" && team ? { element: isElementKey(elementParam) ? elementParam : null, locked: first(params.locked) === "1" } : null;
 
   const joinParam = first(params.join);
   const joinOffer = joinParam
@@ -80,6 +87,7 @@ export default async function PayDemoPage({ searchParams }: { searchParams: Sear
         teamChangeOpen={first(params.closed) !== "1"}
         forParent={isParentView(params.for)}
         paidElsewhere={state === "pending" && first(params.elsewhere) === "1"}
+        teamElement={teamElement}
         qrSrc={state === "pending" ? await elementalPayQr(amountBaht) : null}
         links={{ line: "https://line.me/ti/g/demo", discord: "https://discord.gg/demo" }}
         teamUpUrl={state === "pending" && needsTeammates({ memberCount: 1, team }, ELEMENTAL.teamMin) ? "https://line.me/ti/g2/demo" : null}
