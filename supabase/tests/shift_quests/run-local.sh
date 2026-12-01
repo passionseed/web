@@ -135,6 +135,15 @@
 #             duplicates under many opens; the odds within tolerance over many
 #             rolls; the island's read; retention; RLS and the grants), with
 #             consent off
+#   talk      every migration applied twice, then talk.ts (20261201220000:
+#             "คุยกับพี่" at fixed times: the switch and the hours, the state,
+#             asking (students only, consent, inside the hours, one waiting
+#             at a time, the help caps, a help request in the mentors' queue
+#             and the staff card), the first "ไปเลย" wins (reviewers and
+#             admins only, the help claimed, the help channel post), the
+#             15-minute sweep and its note, the post's read (teammates only
+#             when the team shows its name), the week's counts and median,
+#             the admin view and hours, erasure, the grants)
 #
 #   supabase/tests/shift_quests/run-local.sh       # or: pnpm test:db:quests
 #   PG_BIN=/usr/lib/postgresql/15/bin supabase/tests/shift_quests/run-local.sh
@@ -344,7 +353,9 @@ WITH fns0 AS (
       -- 20261130150000_shift_quest_voice_together: the island's read of time together.
       OR p.proname = 'shift_quest_together'
       -- 20261130160000_shift_quest_encounter: the island's read of P'Seed's encounter.
-      OR p.proname = 'shift_quest_encounters' AS web_only
+      OR p.proname = 'shift_quest_encounters'
+      -- 20261201220000_shift_quest_talk: the island's talk state and ask.
+      OR p.proname IN ('shift_quest_talk_state', 'shift_quest_talk_ask') AS web_only
   FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
   WHERE n.nspname = 'public' AND p.proname LIKE 'shift\_quest\_%'
 ), fns AS (
@@ -514,7 +525,10 @@ web_allow(sig) AS (VALUES
   ('shift_quest_together(text)'),
   -- 20261130160000_shift_quest_encounter.
   ('shift_quest_encounter_open(text)'),
-  ('shift_quest_encounters(text)')
+  ('shift_quest_encounters(text)'),
+  -- 20261201220000_shift_quest_talk.
+  ('shift_quest_talk_state(text)'),
+  ('shift_quest_talk_ask(text,text,text,uuid)')
 ), web_applied AS (
   SELECT to_regprocedure('public.shift_quest_board(text)') IS NOT NULL AS yes
 )
@@ -577,7 +591,7 @@ echo "# migrations"
 for f in "${MIGRATIONS[@]}"; do echo "apply $(basename "$f")"; done
 new_db once
 apply once "single pass" "${MIGRATIONS[@]}"
-for DB in rules island flows islandflows board canvas campfire live player roots tree reset evidence peer treepost webeverything visitors news newsmissed campfirecall deepfire away nudges daily builds social update together encounter; do
+for DB in rules island flows islandflows board canvas campfire live player roots tree reset evidence peer treepost webeverything visitors news newsmissed campfirecall deepfire away nudges daily builds social update together encounter talk; do
   new_db "$DB"
   apply "$DB" "first pass" "${MIGRATIONS[@]}"
   apply "$DB" "second pass" "${MIGRATIONS[@]}"
@@ -680,6 +694,7 @@ suite "daily DM, reviewer alerts, mentor seen, peer up front" social social.ts
 suite "peer update round" update update_round.ts
 suite "time together in voice" together voice_together.ts
 suite "P'Seed's encounter" encounter encounter.ts
+suite "talk with a mentor" talk talk.ts
 # island_rules.ts runs against wave 1 alone once it knows to skip season cases.
 if [ "${#WAVE1[@]}" -lt "${#MIGRATIONS[@]}" ] && grep -q SHIFT_QUESTS_WAVE "$HERE/island_rules.ts"; then
   export SHIFT_QUESTS_WAVE=1

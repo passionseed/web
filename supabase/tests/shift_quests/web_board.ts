@@ -215,6 +215,9 @@ const WEB_ALLOWLIST = [
   // 20261130160000_shift_quest_encounter.
   "shift_quest_encounter_open(text)",
   "shift_quest_encounters(text)",
+  // 20261201220000_shift_quest_talk.
+  "shift_quest_talk_state(text)",
+  "shift_quest_talk_ask(text,text,text,uuid)",
 ];
 
 /**
@@ -567,6 +570,9 @@ async function main(): Promise<void> {
     // 20261130160000_shift_quest_encounter: an unknown caller is refused.
     ["encounter_open", "select public.shift_quest_encounter_open($1::text)", [NOBODY], "not_started"],
     ["encounters", "select public.shift_quest_encounters($1::text)", [NOBODY], "not_started"],
+    // 20261201220000_shift_quest_talk: an unknown caller is refused.
+    ["talk_state", "select public.shift_quest_talk_state($1::text)", [NOBODY], "not_started"],
+    ["talk_ask", "select public.shift_quest_talk_ask($1::text, $2, $3, $4::uuid)", [NOBODY, "stuck", "x", null], "not_started"],
   ];
   check(allowCalls.length === WEB_ALLOWLIST.length, "every allowlisted function is called below");
   for (const [name, sql, args, expected] of allowCalls) {
