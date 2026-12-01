@@ -461,7 +461,8 @@ describe("set-role-password.ts", () => {
       const said = warn.out.join("\n");
       expect(said).toMatch(/exposure outside elemental_bot_\*: none/);
       expect(said).toMatch(/warning: 1 definer function\(s\) outside elemental_bot_\* that anon can execute too/);
-      expect(said).toContain("public.zz_public_definer()");
+      // regprocedure drops the schema when public is on the search path.
+      expect(said).toMatch(/^ {4}(public\.)?zz_public_definer\(\)$/m);
       expect(said).toMatch(/Check passed\./);
 
       // Something only the bot may run is real exposure: the password step refuses.
@@ -471,7 +472,7 @@ describe("set-role-password.ts", () => {
       const refused = deps(env());
       expect(await setRolePassword([], refused.d)).toBe(1);
       expect(refused.err.join("\n")).toMatch(/exposure outside elemental_bot_\*: 1 object\(s\)/);
-      expect(refused.err.join("\n")).toContain("definer function  public.zz_bot_only_definer()");
+      expect(refused.err.join("\n")).toMatch(/definer function {2}(public\.)?zz_bot_only_definer\(\)/);
       expect(refused.err.join("\n")).not.toContain("zz_public_definer");
       expect(refused.err.join("\n")).toMatch(/Refusing to give elemental_bot LOGIN/);
       const check = deps(env());
