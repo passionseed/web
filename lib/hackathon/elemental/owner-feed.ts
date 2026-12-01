@@ -49,11 +49,11 @@ const MAX_TEXT = 200;
 /** Longest board name shown. */
 const MAX_NAME = 40;
 
-/** The hand-in deadline: Thu 10 Dec 23:00 Bangkok (facts.ts, kind "due"). */
+/** The hand-in deadline: Thu 10 Dec 18:00 Bangkok (facts.ts, kind "due"). */
 export function handinDue(): { day: string; time: string } {
   // The last "due" slot: the first one is sign-up closing.
   const slot = ELEMENTAL.schedule.filter((s) => s.kind === "due" && s.en === "Hand-in").pop();
-  return { day: slot?.date ?? "2026-12-10", time: slot?.time ?? "23:00" };
+  return { day: slot?.date ?? "2026-12-10", time: slot?.time ?? "18:00" };
 }
 
 /** The opening: Fri 4 Dec 19:00 Bangkok (facts.ts, kind "open"). Before it, the section waits. */
@@ -254,7 +254,7 @@ export function ownerDigestHeadline(feed: Pick<OwnerFeed, "total" | "active">): 
   return `ใน 2 วันที่ผ่านมา ${feed.active} จาก ${feed.total} ทีมมีความคืบหน้า`;
 }
 
-/** "ส่งงานภายใน พฤ. 10 ธ.ค. 23:00". */
+/** "ส่งงานภายใน พฤ. 10 ธ.ค. 18:00". */
 export function handinDueLabel(): string {
   const due = handinDue();
   return `ส่งงานภายใน ${formatThaiDate(due.day)} ${due.time}`;
