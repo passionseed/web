@@ -220,6 +220,12 @@ class FakeDb {
         inv.state = "declined";
         return this.json(this.teams.get(a1)!);
       }
+      case "elemental_bot_invites_for":
+        // (guild, user): their pending invites to teams that are not archived, newest first.
+        return [...this.teams.values()]
+          .filter((t) => t.status !== "archived" && t.invites.some((i) => i.id === a1 && !i.creator && i.state === "pending"))
+          .reverse()
+          .map((t) => ({ team_id: t.id, project_name: t.name, element: t.element, creator_id: t.creator, expires_at: "2026-12-05T00:00:00Z" }));
       case "elemental_bot_team_get": {
         // (guild, team_id, slot, channel_id): the first one given wins, as in SQL.
         const channelId = (args as unknown[])[3] as string | undefined;
@@ -376,7 +382,10 @@ function setup() {
 
 type Kind = "command" | "modal" | "button" | "string" | "users";
 
-function interaction(kind: Kind, o: { user?: string; customId?: string; values?: string[]; name?: string; bots?: string[]; roles?: string[] } = {}) {
+function interaction(
+  kind: Kind,
+  o: { user?: string; customId?: string; values?: string[]; name?: string; bots?: string[]; roles?: string[]; sub?: string } = {}
+) {
   const sent: { how: string; payload: unknown }[] = [];
   const i: Record<string, unknown> = {
     guildId: GUILD,
@@ -399,7 +408,7 @@ function interaction(kind: Kind, o: { user?: string; customId?: string; values?:
     isUserSelectMenu: () => kind === "users",
     isModalSubmit: () => kind === "modal",
     isFromMessage: () => false,
-    options: { getSubcommand: () => (kind === "command" ? "create" : null) },
+    options: { getSubcommand: () => (kind === "command" ? o.sub ?? "create" : null) },
     deferReply: jest.fn(async () => {
       i.deferred = true;
     }),
@@ -443,17 +452,28 @@ async function createTeam(rt: ElementalRuntime, invitees: string[], element: Ele
   return run(rt, "button", { customId: `el|${ACTIONS.create}` });
 }
 
-function inviteButtons(guild: FakeGuild): { inviteeId: string; accept: string; decline: string; content: string; mentions: unknown }[] {
-  return guild.byId(START_HERE).messages.map((m) => {
-    const row = (m.payload.components as unknown as { components: { custom_id: string }[] }[])[0];
-    return {
-      inviteeId: row.components[0].custom_id.split("|")[3],
+interface InviteView {
+  how: string;
+  content: string;
+  mentions: unknown;
+  rows: { accept: string; decline: string; labels: string[] }[];
+}
+
+/** /team invites as `who`: the private reply and its Accept/Decline rows. */
+async function myInvites(rt: ElementalRuntime, who: string, roles?: string[]): Promise<InviteView> {
+  const { sent } = await run(rt, "command", { user: who, sub: "invites", ...(roles ? { roles } : {}) });
+  const reply = sent.at(-1)!;
+  const payload = reply.payload as { content?: string; allowedMentions?: unknown; components?: { components: { custom_id: string; label: string }[] }[] };
+  return {
+    how: reply.how,
+    content: String(payload.content ?? ""),
+    mentions: payload.allowedMentions,
+    rows: (payload.components ?? []).map((row) => ({
       accept: row.components[0].custom_id,
       decline: row.components[1].custom_id,
-      content: m.content,
-      mentions: m.payload.allowedMentions,
-    };
-  });
+      labels: row.components.map((c) => c.label),
+    })),
+  };
 }
 
 beforeEach(() => clearDrafts());
@@ -701,22 +721,35 @@ describe("/team create", () => {
     expect(db.writes).toEqual([]);
   });
 
-  test("valid: one pending team, one invite per teammate in #start-here pinging only them", async () => {
+  test("valid: one pending team; nothing posted in any channel; each teammate sees only their own invite, privately", async () => {
     const { db, rt, guild, members } = setup();
-    db.claim(CREATOR, A, B);
+    db.claim(CREATOR, A, B, OUTSIDER);
     const { sent } = await createTeam(rt, [A, B]);
     expect(db.writes).toEqual(["elemental_bot_team_create"]);
     const [team] = [...db.teams.values()];
     expect(team.status).toBe("pending");
     expect(team.slot).toBeNull();
-    const invites = inviteButtons(guild);
-    expect(invites.map((x) => x.inviteeId)).toEqual([A, B]);
-    for (const x of invites) {
-      expect(x.mentions).toEqual({ parse: [], users: [x.inviteeId] });
-      expect(x.accept).toBe(`el|${ACTIONS.accept}|${team.id}|${x.inviteeId}|fire`);
-      expect(x.content).toContain(`<@${x.inviteeId}>`);
+    // No student is named in #start-here (or anywhere public): the invite is not posted at all.
+    expect(guild.channels.flatMap((c) => c.messages)).toEqual([]);
+    for (const who of [A, B]) {
+      const view = await myInvites(rt, who);
+      expect(view.how).toBe("editReply"); // after an ephemeral defer: only the clicker sees it
+      expect(view.mentions).toEqual({ parse: [] });
+      expect(view.rows).toEqual([
+        {
+          accept: `el|${ACTIONS.accept}|${team.id}|${who}|fire`,
+          decline: `el|${ACTIONS.decline}|${team.id}|${who}|fire`,
+          labels: [COPY.acceptButton, COPY.declineButton],
+        },
+      ]);
+      expect(view.content).toContain(`<@${CREATOR}>`);
+      expect(view.content).toContain("Water Filter Lab");
     }
+    const outsider = await myInvites(rt, OUTSIDER);
+    expect(outsider.rows).toEqual([]);
+    expect(outsider.content).toBe(COPY.noInvites);
     expect(text(sent.at(-1)!.payload)).toContain(`<@${A}>`);
+    expect(text(sent.at(-1)!.payload)).toContain("/team invites");
     // Every teammate's roles were checked, and SQL is told who is staff (nobody).
     expect(members.reads.sort()).toEqual([A, B].sort());
     expect(db.args.get("elemental_bot_team_create")![0]).toEqual([CREATOR, "Water Filter Lab", "fire", [A, B], []]);
@@ -732,7 +765,7 @@ describe("invite answers", () => {
     const s = setup();
     s.db.claim(CREATOR, A, B);
     await createTeam(s.rt, [A, B]);
-    const invites = inviteButtons(s.guild);
+    const invites = [(await myInvites(s.rt, A)).rows[0], (await myInvites(s.rt, B)).rows[0]];
     return { ...s, team: [...s.db.teams.values()][0], invites };
   }
 
@@ -829,8 +862,50 @@ describe("invite answers", () => {
     const { raw } = await run(rt, "button", { user: B, customId: invites[1].decline });
     expect(db.writes).toContain("elemental_bot_team_decline");
     expect(team.invites.find((x) => x.id === B)!.state).toBe("declined");
-    expect(raw.editReply).toHaveBeenCalledWith(expect.objectContaining({ components: [] }));
+    expect(raw.editReply).toHaveBeenCalledWith(expect.objectContaining({ content: `${COPY.declined}\n${COPY.noInvites}`, components: [] }));
     expect(team.status).toBe("pending");
+    expect((await myInvites(rt, B)).rows).toEqual([]);
+    expect((await myInvites(rt, A)).rows).toHaveLength(1);
+  });
+
+  test("two invites are numbered; declining one keeps the other answerable in the same private message", async () => {
+    const { db, rt } = setup();
+    const other = user(7);
+    db.claim(CREATOR, A, B, other);
+    await createTeam(rt, [A, B], "fire", "Water Filter Lab");
+    await run(rt, "modal", { user: other, customId: `el|${ACTIONS.name}`, name: "Rain Map" });
+    await run(rt, "string", { user: other, customId: `el|${ACTIONS.element}`, values: ["water"] });
+    await run(rt, "users", { user: other, customId: `el|${ACTIONS.members}`, values: [A] });
+    await run(rt, "button", { user: other, customId: `el|${ACTIONS.create}` });
+
+    const view = await myInvites(rt, A);
+    expect(view.rows).toHaveLength(2);
+    expect(view.rows.map((r) => r.labels)).toEqual([
+      [`${COPY.acceptButton} 1`, `${COPY.declineButton} 1`],
+      [`${COPY.acceptButton} 2`, `${COPY.declineButton} 2`],
+    ]);
+    expect(view.content).toMatch(/1\. .*Rain Map/);
+    expect(view.content).toMatch(/2\. .*Water Filter Lab/);
+
+    const { raw } = await run(rt, "button", { user: A, customId: view.rows[0].decline });
+    const after = raw.editReply.mock.calls.at(-1)![0] as { content: string; components: { components: { custom_id: string }[] }[] };
+    expect(after.content.startsWith(COPY.declined)).toBe(true);
+    expect(after.components.map((r) => r.components[0].custom_id)).toEqual([view.rows[1].accept]);
+  });
+
+  test("/team invites: staff get no invite list; an unpaid member is refused", async () => {
+    for (const role of [ROLE.host, ROLE.helper, ROLE.mentor, ROLE.judge, ROLE.safety]) {
+      const { db, rt } = setup();
+      db.claim(CREATOR, A);
+      await createTeam(rt, [A]);
+      const view = await myInvites(rt, A, [ROLE.paid, role]);
+      expect(view.content).toBe(COPY.staffNoTeam);
+      expect(view.rows).toEqual([]);
+    }
+    const { rt } = setup();
+    const unpaid = await myInvites(rt, A, []);
+    expect(unpaid.rows).toEqual([]);
+    expect(unpaid.content).not.toBe(COPY.noInvites);
   });
 
   test("an archived team's invite is closed, not an error", async () => {

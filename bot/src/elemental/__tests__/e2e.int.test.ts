@@ -336,7 +336,7 @@ describe("Elemental end to end", () => {
   const host = (guild: string, sub: string, options: Record<string, unknown> = {}) =>
     act("command", { guild, user: HOST_PERSON, channel: CHANNELS[guild].mirror, command: "el", sub, options });
 
-  /** /team create, the form, the element and teammates, send; then each invitee presses Accept. */
+  /** /team create, the form, the element and teammates, send; then each invitee opens /team invites and presses Accept. */
   async function makeTeam(guild: string, creator: string, invitees: string[], name: string, element: El): Promise<{ slot: number; channelId: string }> {
     const where = { guild, user: creator, channel: CHANNELS[guild].start_here };
     const opened = await act("command", { ...where, command: "team", sub: "create" });
@@ -347,12 +347,17 @@ describe("Elemental end to end", () => {
     const created = await act("button", { ...where, customId: `el|${TEAM_ACTIONS.create}` });
     expect(last(created)).toBe(TEAMS.created({ name, invitees }));
 
+    // Invites are never posted: no student is named in #start-here.
     const startHere = ports.get(guild)!.byId(CHANNELS[guild].start_here);
+    expect(startHere.messages.filter((m) => String(m.payload.content ?? "").includes(name))).toEqual([]);
     for (const invitee of invitees) {
-      const invite = startHere.messages.find((m) => JSON.stringify(m.payload.components ?? []).includes(`|${invitee}|`) && m.payload.content?.includes(name));
-      expect(invite).toBeDefined();
-      const row = (invite!.payload.components as unknown as { components: { custom_id: string }[] }[])[0];
-      const accept = row.components.find((c) => c.custom_id.startsWith(`el|${TEAM_ACTIONS.accept}|`))!.custom_id;
+      const listed = await act("command", { guild, user: invitee, channel: CHANNELS[guild].start_here, command: "team", sub: "invites" });
+      const reply = listed.at(-1)!;
+      expect(String(reply.payload.content ?? "")).toContain(name);
+      const rows = (reply.payload.components ?? []) as { components: { custom_id: string }[] }[];
+      const accept = rows
+        .flatMap((r) => r.components)
+        .find((c) => c.custom_id.startsWith(`el|${TEAM_ACTIONS.accept}|`) && c.custom_id.includes(`|${invitee}|`))!.custom_id;
       await act("button", { guild, user: invitee, channel: CHANNELS[guild].start_here, customId: accept });
     }
     const team = JSON.parse(

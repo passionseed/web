@@ -1799,6 +1799,39 @@ END;
 $$;
 
 /**
+ * /team invites: the person's own open invites (pending, not expired, on a
+ * team that is not archived), newest first, at most 5 (one button row each).
+ * Read only. The bot shows them only to that person, in a private reply:
+ * invites are never posted in a channel, so no student is named in public.
+ */
+CREATE OR REPLACE FUNCTION public.elemental_bot_invites_for(p_guild_id text, p_user text)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v_settings public.elemental_settings := public.elemental__settings(p_guild_id);
+  v_user text := public.elemental__user(p_user);
+BEGIN
+  RETURN coalesce((
+    SELECT jsonb_agg(x.j ORDER BY x.created_at DESC, x.team_id)
+    FROM (
+      SELECT i.created_at, t.id AS team_id, jsonb_build_object(
+        'team_id', t.id, 'project_name', t.project_name, 'element', t.element,
+        'creator_id', t.created_by, 'expires_at', i.expires_at) AS j
+      FROM public.elemental_team_invites i
+      JOIN public.elemental_teams t ON t.id = i.team_id
+      WHERE i.discord_user_id = v_user AND NOT i.is_creator AND i.state = 'pending'
+        AND i.expires_at > now() AND t.edition = v_settings.edition AND t.status <> 'archived'
+      ORDER BY i.created_at DESC, t.id
+      LIMIT 5
+    ) x
+  ), '[]'::jsonb);
+END;
+$$;
+
+/**
  * /el team-create: staff make a live team from 2-5 claimed, free members
  * (matched solos); everyone counts as accepted. Ignores the create window.
  * Never a staff account among them: an is_staff member row or a Discord id
