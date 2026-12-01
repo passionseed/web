@@ -297,7 +297,8 @@ jobs:
 
   # Elemental research and consent (20261201205000): applied on throwaway
   # Postgres 15 after the earlier hackathon_event migrations, once and twice,
-  # then checks that the new tables have RLS and only admins read them. No
+  # then checks that the new tables have RLS and only admins read them. Then
+  # the re-check (20261201205100), after 205000 and before it. No
   # secrets: it never touches a real database. Skips its steps when no
   # hackathon migration or this check changed. Kept at the end of the file so
   # it doesn't collide with #456's elemental-sql job.
@@ -332,5 +333,11 @@ jobs:
       - name: Elemental research migration on Postgres 15
         if: steps.changes.outputs.run == 'true'
         run: supabase/tests/elemental/research-migration.sh
+        env:
+          PG_BIN: /usr/lib/postgresql/15/bin
+
+      - name: Elemental consent re-check migration on Postgres 15
+        if: steps.changes.outputs.run == 'true'
+        run: supabase/tests/elemental/consent-recheck-migration.sh
         env:
           PG_BIN: /usr/lib/postgresql/15/bin

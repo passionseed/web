@@ -35,6 +35,11 @@ type Props = {
   reg: Pick<PublicRegistration, "status" | "teamName" | "memberCount" | "amountBaht" | "memberNicknames" | "team" | "isTeamStarter" | "teamPosition" | "hasAccount" | "discordLinked" | "discordJoined" | "contactEmailMasked"> &
     Partial<Pick<PublicRegistration, "buddyPass" | "buddyOf" | "onBuddyPass">>;
   qrSrc: string | null;
+  /**
+   * The event's group links. A paid page with an account gets the Discord
+   * invite only when its signed-in owner is looking (community-links.ts,
+   * payPageDiscordInvite); the page passes null otherwise.
+   */
   links: { line: string | null; discord: string | null };
   /** The find-a-team OpenChat, set only on an unpaid page that still needs teammates. */
   teamUpUrl?: string | null;

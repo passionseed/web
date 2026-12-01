@@ -175,6 +175,44 @@ export function actsAsSelf(reg: { memberCount: number; members: readonly { id: s
 }
 
 /**
+ * Who may give the student's own research yes or no (security review of
+ * #451). Owning the sign-up isn't enough: a parent who made it can sign into
+ * its account with the contact email's code. Students join Discord
+ * themselves, so the choice comes only from a session signed in with the
+ * Discord linked to the sign-up:
+ * - "student": that session. It may choose, yes or no.
+ * - "no_discord": no Discord is linked yet. The choice waits and stays no.
+ * - "other_session": signed in another way (the email code, another
+ *   provider) or as someone else. It can't choose.
+ * The questionnaire itself stays with the account (actsAsSelf).
+ */
+export type ResearchVoice = "student" | "no_discord" | "other_session";
+
+/**
+ * `session.viaOAuth` is the JWT's amr saying "oauth". Supabase doesn't say
+ * which provider, so it only counts on an account whose one OAuth sign-in is
+ * that Discord (`otherOAuth` false); anything less stays no.
+ */
+export function researchVoice(
+  linkedDiscordId: string | null,
+  session: { discordId: string | null; viaOAuth: boolean; otherOAuth: boolean },
+): ResearchVoice {
+  if (!linkedDiscordId) return "no_discord";
+  if (session.discordId !== linkedDiscordId) return "other_session";
+  return session.viaOAuth && !session.otherOAuth ? "student" : "other_session";
+}
+
+/** What a session that can't choose sees in place of the research choice. Student copy, reviewed by Gemini and Codex. */
+export const RESEARCH_VOICE_TH: Record<Exclude<ResearchVoice, "student">, string> = {
+  no_discord: "เชื่อม Discord ก่อน แล้วเลือกได้",
+  other_session: "เรื่องงานวิจัยต้องเลือกเองด้วย Discord ของเรา กดเข้าด้วย Discord แล้วเลือกได้เลย",
+};
+
+/** The same, under a questionnaire not sent yet: leaving for Discord would lose the answers. */
+export const RESEARCH_VOICE_LATER_TH =
+  "เรื่องงานวิจัยต้องเลือกเองด้วย Discord ของเรา ส่งคำตอบชุดนี้ได้เลย แล้วค่อยเข้าด้วย Discord มาเลือกทีหลัง";
+
+/**
  * Both steps done: this member doesn't hold up the team's hand-in. The
  * questionnaire only counts where the member can answer it (a one-person
  * sign-up); in a group, the parent's sign-off is the only step.

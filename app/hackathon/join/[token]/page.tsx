@@ -4,12 +4,18 @@ import { notFound, redirect } from "next/navigation";
 import { trirong } from "@/components/hackathon/elemental/fonts";
 import { PayView } from "@/components/hackathon/elemental/PayView";
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
-import { elementalCommunityLinks, elementalTeamUpUrl, needsTeammates } from "@/lib/hackathon/elemental/community-links";
+import {
+  elementalCommunityLinks,
+  elementalTeamUpUrl,
+  needsTeammates,
+  payPageDiscordInvite,
+} from "@/lib/hackathon/elemental/community-links";
 import { parseElementalDiscordOutcome } from "@/lib/hackathon/elemental/discordLink";
 import { isParentView } from "@/lib/hackathon/elemental/parent-share";
 import { elementalPayQr } from "@/lib/hackathon/elemental/pay-qr";
 import { shareOpen } from "@/lib/hackathon/elemental/share";
 import { parseTeamCode } from "@/lib/hackathon/elemental/team-change";
+import { viewerOwnsSignUp } from "@/lib/hackathon/elemental/research-owner";
 import { getRegistrationByToken, getTeamByCode, paidOnAnotherSignup } from "@/lib/supabase/hackathon-event-registrations";
 
 export const dynamic = "force-dynamic";
@@ -39,7 +45,12 @@ export default async function ElementalPayPage({
   // A second, unpaid copy of a sign-up that has already paid: don't invite a second payment.
   const paidElsewhere = pending ? await paidOnAnotherSignup(reg.id) : false;
   // Only a paid page renders these.
-  const links = reg.status === "paid" ? elementalCommunityLinks() : { line: null, discord: null };
+  const community = reg.status === "paid" ? elementalCommunityLinks() : { line: null, discord: null };
+  // The pay link is shared: once the sign-up has an account, the Discord invite is
+  // only for that account, signed in, and never for ?discord= alone (security review
+  // of #451). It only ever shows next to an outcome, so ask who is looking only then.
+  const viewerOwns = Boolean(reg.hasAccount && community.discord && discordOutcome) && (await viewerOwnsSignUp(token));
+  const links = { ...community, discord: payPageDiscordInvite(community.discord, { hasAccount: reg.hasAccount, viewerOwns }) };
   // Before paying, someone who still needs teammates gets the find-a-team OpenChat.
   const teamUpUrl = pending && needsTeammates(reg, ELEMENTAL.teamMin) ? elementalTeamUpUrl() : null;
   const shareHref = reg.status === "paid" && shareOpen() ? `/hackathon/join/${token}/share` : null;

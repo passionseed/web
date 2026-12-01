@@ -29,6 +29,7 @@ export function ElementalParentForm({
   nickname,
   fullName,
   linkUntil,
+  formId,
   children,
   demo,
 }: {
@@ -38,6 +39,8 @@ export function ElementalParentForm({
   fullName: string;
   /** When this link stops working, for copy: "15 ธ.ค." */
   linkUntil: string | null;
+  /** Which link this page was opened from; the actions refuse another child's (parent-session.ts). */
+  formId: string;
   children?: ReactNode;
   /** Preview only: nothing is saved. */
   demo?: boolean;
@@ -63,6 +66,7 @@ export function ElementalParentForm({
         relationship,
         confirmed,
         researchOptIn: research,
+        formId,
       });
       if (result.ok) setDecision(agree ? "agreed" : "declined");
       else setError(result.error);
@@ -76,7 +80,7 @@ export function ElementalParentForm({
       return;
     }
     startTransition(async () => {
-      const result = await changeElementalParentResearch(value);
+      const result = await changeElementalParentResearch(value, formId);
       if (result.ok) setResearch(value);
       else setError(result.error);
     });
@@ -89,7 +93,7 @@ export function ElementalParentForm({
       return;
     }
     startTransition(async () => {
-      const result = await withdrawElementalParentDecision();
+      const result = await withdrawElementalParentDecision(formId);
       if (result.ok) {
         setDecision("withdrawn");
         setResearch(false);
