@@ -1,16 +1,15 @@
-import Image from "next/image";
-import type { ReactNode } from "react";
 
-import { trirong } from "@/components/hackathon/elemental/fonts";
-import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
+import { EL } from "@/components/hackathon/poster/elemental/brand";
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 import { formatThaiDate } from "@/lib/content/shift-cohort";
+import type { OwnerConfirmRecord } from "@/lib/hackathon/elemental/owner-confirm";
 import type { OwnerElement } from "@/lib/hackathon/elemental/owner-link";
 
 import { ElementMark, PixelScene, VideoOverlay } from "./PixelArt";
+import { OwnerFrame, RULE, Section, Tag } from "./OwnerFrame";
+import { OwnerConfirm } from "./OwnerConfirm";
 import { OwnerUploader } from "./OwnerUploader";
 import { ALL_ELEMENTS, ELEMENT_MARKS, type SceneName } from "./scenes";
-import { PassionSeedWordmark } from "@/components/hackathon/PassionSeedWordmark";
 
 /**
  * The Elemental problem-owner kit: what we ask an organisation for (one short
@@ -25,9 +24,9 @@ import { PassionSeedWordmark } from "@/components/hackathon/PassionSeedWordmark"
  * 2026-11-29 (the Breathe Bangkok call deck asked for the clip by Wed 2 Dec,
  * and the 2026-11-28 Living River email said the same).
  */
-const DUE = "2026-12-02";
+export const DUE = "2026-12-02";
 /** Mentor slots: owners open whatever time suits them on these days and student teams book it (Big, 2026-11-29). */
-const MENTOR_DAYS = "6 ถึง 9 ธ.ค.";
+export const MENTOR_DAYS = "6 ถึง 9 ธ.ค.";
 
 /** PassionSeed's public help channels, the same ones the SHIFT pages and emails use. */
 const HELP = {
@@ -36,29 +35,8 @@ const HELP = {
   email: "hi@passionseed.org",
 };
 
-const PLATE = "/hackathon/poster/elemental/plate-key-blue.png";
-const RULE = "1px solid rgba(243,239,230,0.28)";
 
-function Tag({ children, color }: { children: ReactNode; color?: string }) {
-  return <span style={{ fontFamily: EL_FONT.mono, fontSize: 14, color: color ?? EL.creamSoft }}>[{children}]</span>;
-}
 
-function Section({ id, tag, title, sub, children, accent }: { id?: string; tag: string; title: string; sub?: string; children: ReactNode; accent: string }) {
-  return (
-    <section id={id} className="mt-16 scroll-mt-6 sm:mt-20">
-      <Tag color={accent}>{tag}</Tag>
-      <h2 className="mt-2 text-[38px] leading-[1.2] sm:text-[52px]" style={{ fontFamily: EL_FONT.display, fontWeight: 200 }}>
-        {title}
-      </h2>
-      {sub && (
-        <p className="mt-2 text-[18px] leading-[1.55] sm:text-[21px]" style={{ fontWeight: 300, color: EL.creamSoft }}>
-          {sub}
-        </p>
-      )}
-      <div className="mt-7">{children}</div>
-    </section>
-  );
-}
 
 /** A short list of how-to lines under a [tag]. */
 function TipBlock({ tag, lead, tips, accent }: { tag: string; lead?: string; tips: string[]; accent: string }) {
@@ -80,7 +58,7 @@ function TipBlock({ tag, lead, tips, accent }: { tag: string; lead?: string; tip
   );
 }
 
-function Help() {
+export function Help() {
   const link = { color: EL.cream, textDecoration: "underline", textUnderlineOffset: 4 } as const;
   return (
     <p className="mt-8 pt-4 text-[17px] leading-[1.6]" style={{ borderTop: RULE, fontWeight: 300, color: EL.creamSoft }}>
@@ -164,11 +142,14 @@ export function OwnerKit({
   element,
   upload,
   linkBroken = false,
+  confirmed = null,
 }: {
   element: OwnerElement | null;
   upload: { org: string; signature: string } | null;
   /** The URL had an upload signature that didn't check out (cut short when copied, or the wrong element). */
   linkBroken?: boolean;
+  /** The org's newest saved confirmation (signed links only). */
+  confirmed?: OwnerConfirmRecord | null;
 }) {
   const shown = element ? [element] : ALL_ELEMENTS;
   const accent = element ? ELEMENT_MARKS[element].color : "#ffd067";
@@ -186,7 +167,7 @@ export function OwnerKit({
     { k: "ชื่อ ตำแหน่ง และรูปคนเล่า", v: upload ? "ไว้ใส่ใต้คลิปให้ถูก พิมพ์ในช่องข้อความตอนอัปโหลดได้" : "ไว้ใส่ใต้คลิปให้ถูก" },
     { k: "โลโก้และลิงก์เพจ", v: "ให้เราแท็กในโพสต์" },
     {
-      k: "เปิดเวลาเป็นพี่เลี้ยง",
+      k: "เป็น Mentor ให้ทีมน้อง ๆ",
       v: `ช่วง ${MENTOR_DAYS} เปิดเวลาเท่าที่สะดวก ไม่ต้องทุกวัน ทีมน้อง ๆ จองมาคุยกับคุณในห้องกลุ่มออนไลน์`,
     },
     {
@@ -204,36 +185,7 @@ export function OwnerKit({
   ];
 
   return (
-    <main className={`${trirong.variable} relative min-h-screen overflow-x-hidden`} style={{ backgroundColor: EL.char, color: EL.cream, fontFamily: EL_FONT.display }}>
-      {/* The key plate behind a dark veil, then grain, fixed while the page scrolls. */}
-      <div className="pointer-events-none fixed inset-0" aria-hidden="true">
-        <Image src={PLATE} alt="" fill sizes="100vw" className="object-cover" />
-        <div className="absolute inset-0" style={{ backgroundColor: EL.char, opacity: 0.82 }} />
-        <svg className="absolute inset-0 h-full w-full" style={{ opacity: 0.16, mixBlendMode: "screen" }}>
-          <filter id="owner-kit-grain">
-            <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7" />
-            <feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1.4 -0.5" />
-          </filter>
-          <rect width="100%" height="100%" filter="url(#owner-kit-grain)" />
-        </svg>
-      </div>
-
-      <div className="relative mx-auto max-w-[920px] px-5 pb-24 pt-8 sm:px-10 sm:pt-12">
-        <header className="flex items-center justify-between gap-4">
-          <span className="flex items-center gap-3 sm:gap-4">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/hackathon/HackLogo.png" alt={ELEMENTAL.series} width={90} height={36} className="h-7 w-auto sm:h-9" style={{ filter: "brightness(0) invert(1)", opacity: 0.9 }} />
-            <span style={{ fontFamily: EL_FONT.mono, color: EL.creamSoft }}>×</span>
-            <span className="flex items-center gap-2">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/passion-seed-logo.png" alt="" width={34} height={34} />
-              <PassionSeedWordmark height={19} />
-            </span>
-          </span>
-          <span className="whitespace-nowrap">
-            <Tag>{elementTh ? `ธาตุ${elementTh}` : "เจ้าของโจทย์"}</Tag>
-          </span>
-        </header>
+    <OwnerFrame tag={elementTh ? `ธาตุ${elementTh}` : "เจ้าของโจทย์"}>
 
         <div className="mt-12 flex flex-wrap items-center gap-2">
           {shown.map((k) => (
@@ -270,6 +222,15 @@ export function OwnerKit({
             style={{ background: EL.cream, color: EL.ink, fontWeight: 400 }}
           >
             {upload ? "อัปโหลดไฟล์" : "ส่งไฟล์"} ↓
+          </a>
+        )}
+        {upload && (
+          <a
+            href="#confirm"
+            className="mt-3 flex min-h-[56px] w-full items-center justify-center px-5 py-3 text-[20px] sm:w-auto sm:max-w-[360px]"
+            style={{ border: `1px solid ${EL.cream}`, color: EL.cream, fontWeight: 400 }}
+          >
+            {confirmed ? "ดูหรือเปลี่ยนสิ่งที่เลือกไว้" : "เลือกว่าจะร่วมแบบไหน"} ↓
           </a>
         )}
 
@@ -406,7 +367,12 @@ export function OwnerKit({
           )}
           <Help />
         </Section>
-      </div>
-    </main>
+
+        {upload && (
+          <Section id="confirm" tag="05" title="เลือกว่าจะร่วมแบบไหน" sub="เลือกได้หลายอย่าง เปลี่ยนทีหลังได้ทุกเมื่อ" accent={accent}>
+            <OwnerConfirm org={upload.org} element={element} signature={upload.signature} due={due} saved={confirmed} accent={accent} />
+          </Section>
+        )}
+    </OwnerFrame>
   );
 }

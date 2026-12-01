@@ -48,9 +48,11 @@ const nextConfig = {
         permanent: false,
       },
       // The 1st edition's admin tools moved to the archive; old bookmarks follow.
+      // "participants" is not in this list: /admin/hackathon/participants is
+      // Elemental's own Participants tab now.
       {
         source:
-          "/admin/hackathon/:section(activities|analytics|email-sender|gallery|learning|mentors|participants|push-sender|questionnaire|team-directions|team-finder|team-submissions|teams)/:rest*",
+          "/admin/hackathon/:section(activities|analytics|email-sender|gallery|learning|mentors|push-sender|questionnaire|team-directions|team-finder|team-submissions|teams)/:rest*",
         destination: "/admin/archive/hackathon-healthcare/:section/:rest*",
         permanent: false,
       },

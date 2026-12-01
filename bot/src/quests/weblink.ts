@@ -84,6 +84,31 @@ export function islandBoardUrl(env: NodeJS.ProcessEnv = process.env): string | n
   return board.length > MAX_URL ? null : board;
 }
 
+/** The daily fact DM's query (20261130120000): the island opens on today's step and knows the visit came from the DM. */
+export const TODAY_QUERY = "do=today&src=reminder";
+/** The daily fact DM's link button (Thai reviewed 2026-11-30; it opens บันทึกวันนี้ through ?do=today). */
+export const TODAY_LINK_LABEL = "🌐 เปิดเกาะ";
+
+/**
+ * The island page opened on today's step from the daily DM
+ * (?do=today&src=reminder), or null when the island has no address, or its
+ * address already carries a query or a fragment.
+ */
+export function islandTodayUrl(env: NodeJS.ProcessEnv = process.env): string | null {
+  const base = islandWebUrl(env);
+  if (!base) return null;
+  const url = new URL(base);
+  if (url.search || url.hash) return null;
+  const today = `${base}?${TODAY_QUERY}`;
+  return today.length > MAX_URL ? null : today;
+}
+
+/** The daily DM's one button, or null when no address is configured. */
+export function todayLinkButton(env: NodeJS.ProcessEnv = process.env, label: string = TODAY_LINK_LABEL): ButtonBuilder | null {
+  const url = islandTodayUrl(env);
+  return url ? new ButtonBuilder().setStyle(ButtonStyle.Link).setURL(url).setLabel(label) : null;
+}
+
 /** "🌐 กระดานบนเว็บ" opening the island's quest board, or null when no address is configured. */
 export function boardLinkButton(env: NodeJS.ProcessEnv = process.env, label: string = BOARD_LINK_LABEL): ButtonBuilder | null {
   const url = islandBoardUrl(env);

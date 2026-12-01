@@ -1,0 +1,112 @@
+import { b2 } from "@/lib/backblaze";
+import { getMentorSummaries } from "@/lib/hackathon/mentor-db";
+
+import { parseOwnerConfirmRecord, type OwnerConfirmRecord } from "./owner-confirm";
+import { isValidOrg } from "./owner-link";
+import { parseOwnerOrgMeta, type OwnerOrgMeta } from "./owner-register";
+import { isOwnerUploadKey } from "./owner-upload";
+
+/**
+ * The admin list of problem owners (/admin/hackathon/owners): every org with
+ * a folder in the bucket, what they chose, whether the clip is in, and their
+ * mentor state. Admin only: it includes contact emails.
+ */
+
+const VIDEO = /\.(mp4|mov|m4v|webm|3gp)$/i;
+
+export type OwnerFolder = {
+  org: string;
+  uploads: number;
+  videos: number;
+  newestConfirmKey: string | null;
+  hasMeta: boolean;
+  hasMentorLink: boolean;
+  lastActivity: string | null;
+};
+
+/** Groups the bucket listing under elemental-owners/ by org. Pure, for the tests. */
+export function groupOwnerFolders(objects: { key: string; lastModified: Date | null }[]): OwnerFolder[] {
+  const byOrg = new Map<string, OwnerFolder>();
+  for (const o of objects) {
+    const [root, org, ...rest] = o.key.split("/");
+    if (root !== "elemental-owners" || !isValidOrg(org) || rest.length === 0) continue;
+    const f = byOrg.get(org) ?? { org, uploads: 0, videos: 0, newestConfirmKey: null, hasMeta: false, hasMentorLink: false, lastActivity: null };
+    const at = o.lastModified?.toISOString() ?? null;
+    if (at && (!f.lastActivity || at > f.lastActivity)) f.lastActivity = at;
+    const rel = rest.join("/");
+    if (rel === "_org.json") f.hasMeta = true;
+    else if (rel === "_mentor.json") f.hasMentorLink = true;
+    else if (rel.startsWith("_confirm/") && rel.endsWith(".json")) {
+      if (!f.newestConfirmKey || o.key.localeCompare(f.newestConfirmKey) > 0) f.newestConfirmKey = o.key;
+    } else if (isOwnerUploadKey(org, o.key)) {
+      f.uploads += 1;
+      if (VIDEO.test(o.key)) f.videos += 1;
+    }
+    byOrg.set(org, f);
+  }
+  return [...byOrg.values()].sort((a, b) => a.org.localeCompare(b.org));
+}
+
+export type OwnerAdminRow = {
+  org: string;
+  name: string;
+  element: string | null;
+  selfRegistered: boolean;
+  mentorOnly: boolean;
+  contactName: string | null;
+  contactTitle: string | null;
+  email: string | null;
+  confirmedAt: string | null;
+  roles: OwnerConfirmRecord["roles"] | null;
+  uploads: number;
+  videos: number;
+  mentor: { id: string; approved: boolean; openSlots: number; bookings: number } | null;
+  lastActivity: string | null;
+};
+
+async function readJson(key: string): Promise<unknown> {
+  const res = await fetch(b2.publicUrl(key), { cache: "no-store" });
+  if (!res.ok) return null;
+  return res.json().catch(() => null);
+}
+
+export async function loadOwnerAdminRows(): Promise<OwnerAdminRow[]> {
+  const folders = groupOwnerFolders(await b2.listObjects("elemental-owners/"));
+  const loaded = await Promise.all(
+    folders.map(async (f) => {
+      const [confirm, meta, link] = await Promise.all([
+        f.newestConfirmKey ? readJson(f.newestConfirmKey).then(parseOwnerConfirmRecord) : null,
+        f.hasMeta ? readJson(`elemental-owners/${f.org}/_org.json`).then(parseOwnerOrgMeta) : null,
+        f.hasMentorLink ? (readJson(`elemental-owners/${f.org}/_mentor.json`) as Promise<{ mentorId?: unknown } | null>) : null,
+      ]);
+      const mentorId = typeof link?.mentorId === "string" ? link.mentorId : null;
+      return { f, confirm: confirm as OwnerConfirmRecord | null, meta: meta as OwnerOrgMeta | null, mentorId };
+    })
+  );
+
+  const ids = loaded.map((l) => l.mentorId).filter((id): id is string => Boolean(id));
+  const summaries = await getMentorSummaries(ids).catch((error) => {
+    console.error("[admin owners] mentor summaries failed", error instanceof Error ? error.message : error);
+    return new Map<string, { approved: boolean; availabilityRows: number; bookings: number }>();
+  });
+
+  return loaded.map(({ f, confirm, meta, mentorId }) => {
+    const s = mentorId ? summaries.get(mentorId) : undefined;
+    return {
+      org: f.org,
+      name: confirm?.credit || meta?.name || f.org,
+      element: confirm?.element ?? meta?.element ?? null,
+      selfRegistered: Boolean(meta),
+      mentorOnly: meta?.mentorOnly ?? false,
+      contactName: confirm?.name ?? null,
+      contactTitle: confirm?.title || null,
+      email: confirm?.email || null,
+      confirmedAt: confirm?.savedAt ?? null,
+      roles: confirm?.roles ?? null,
+      uploads: f.uploads,
+      videos: f.videos,
+      mentor: mentorId && s ? { id: mentorId, approved: s.approved, openSlots: s.availabilityRows, bookings: s.bookings } : null,
+      lastActivity: f.lastActivity,
+    };
+  });
+}

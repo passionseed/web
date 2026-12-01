@@ -5,8 +5,10 @@
  * public.shift_quest_* functions return (migrations 2026111109*); the
  * database stays the only place where rules live.
  */
+import type { SocialState } from "@/lib/shift-island/social";
 import type { Session } from "@/bot/src/quests/api";
 import type { CanvasLinkState } from "@/lib/shift-island/quest-canvas";
+import type { BuildState, PlotPiece } from "@/lib/shift-island/builds";
 import type { TreeStyle } from "@/lib/shift-island/tree-style";
 
 import type { AwayState, CharacterStats, IslandConsent, IslandNews } from "./playerTypes";
@@ -133,6 +135,8 @@ export interface IslandMapPlot {
   style?: TreeStyle;
   /** A seed is planted (stage 0 draws a planted seed instead of bare soil). */
   seeded?: boolean;
+  /** The pieces built around the tree (shift_quest_builds, merged by slot). Only where the viewer may see the tree; never on a plain plot. */
+  builds?: PlotPiece[];
 }
 
 /** shift_quest_tree_get(actor): the caller's team tree (schema 13). */
@@ -363,6 +367,42 @@ export interface IslandPageData {
    * older database or a failed read; no strip, no settings line, no card.
    */
   away?: AwayState | null;
+  /**
+   * The daily line and the lanterns' turnout (20261130100000,
+   * shift_quest_island_daily). Optional so older fixtures keep compiling.
+   * null: before the migration or the read failed; the next-step card still
+   * offers today's line, and the lanterns follow the island goal.
+   */
+  daily?: import("@/lib/shift-island/daily").IslandDaily | null;
+  /** Build on your plot (20261130110000): earned pieces and the plot's pieces. Null before it, on failure: no build button. */
+  builds?: BuildState | null;
+  /**
+   * People on the island (shift_quest_social, 20261130120000): mentor-seen
+   * quests, peer checks on the viewer's work, peers' works waiting, the daily
+   * DM switch. Optional so older fixtures keep compiling; null: an older
+   * database or a failed read, nothing extra shows.
+   */
+  social?: SocialState | null;
+  /**
+   * The peer update round (shift_quest_update_round, 20261130140000): tonight's
+   * round, the caller's seat and the total booked (never who), and tomorrow's
+   * booking after tonight's round time. Optional so older fixtures keep
+   * compiling; null: no round tonight and none bookable, an older database or
+   * a failed read; the today sheet is the daily line as before.
+   */
+  round?: import("@/lib/shift-island/updateRound").UpdateRoundState | null;
+  /**
+   * Time together in Discord voice (shift_quest_together, 20261130150000): the
+   * viewer's own and their team's minutes today, and whether the team is in
+   * voice now. Optional so older fixtures keep compiling; null: nothing shows.
+   */
+  together?: import("@/lib/shift-island/together").TogetherState | null;
+  /**
+   * P'Seed's encounter (shift_quest_encounters, 20261130160000): the viewer's
+   * own waiting encounters and the team's unopened chests. Optional so older
+   * fixtures keep compiling; null: no chest shows.
+   */
+  encounter?: import("@/lib/shift-island/encounter").EncounterState | null;
 }
 
 /**

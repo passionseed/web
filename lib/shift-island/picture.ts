@@ -13,6 +13,8 @@ import {
   type PlotBox,
 } from "@/bot/src/quests/island/render";
 import { styleKey } from "@/bot/src/quests/island/tree";
+import type { SceneWithBuilds } from "@/lib/shift-island/build-art";
+import type { PlotPiece } from "@/lib/shift-island/builds";
 import { resolveStyle, type TreeStyle } from "@/lib/shift-island/tree-style";
 import type { IslandMapData, IslandMapPlot } from "@/lib/supabase/shift-quests/types";
 
@@ -43,6 +45,8 @@ export interface IslandHotspot {
   seeded?: boolean;
   /** Roots level 1..3, as the map shows it (absent is 0). Never on a plain plot: the close-up draws roots from this level only. */
   roots?: number;
+  /** The pieces built around the tree, as the map draws them. Never on a plain plot. */
+  builds?: PlotPiece[];
   name: string | null;
   /** Percent (0..100) of the picture box. */
   x: number;
@@ -150,6 +154,7 @@ function hotspot(box: PlotBox, plot: IslandMapPlot, width: number, height: numbe
     ...(!plain && plot.style ? { style: resolveStyle(plot.style) } : {}),
     ...(!plain && plot.seeded ? { seeded: true } : {}),
     ...(!plain && plot.roots ? { roots: plot.roots } : {}),
+    ...(!plain && plot.builds?.length ? { builds: plot.builds } : {}),
     name: plain ? null : plot.name,
     x: left,
     y: top,
@@ -161,7 +166,11 @@ function hotspot(box: PlotBox, plot: IslandMapPlot, width: number, height: numbe
 /** The scene for the living island, or null (logged like a picture failure) when it cannot be built. */
 function sceneFor(map: IslandMapData): IslandScene | null {
   try {
-    return buildScene(map.plots.map(toPlot), { markMine: true, festival: festivalFor(map) });
+    const scene: SceneWithBuilds = buildScene(map.plots.map(toPlot), { markMine: true, festival: festivalFor(map) });
+    // The web draws the pieces built around each tree (the bot's PNG does not): never on a plain plot.
+    const builds = map.plots.filter((p) => !p.plain && p.builds?.length).map((p) => ({ slot: p.slot, pieces: p.builds! }));
+    if (builds.length) scene.builds = builds;
+    return scene;
   } catch (error) {
     if (!(error instanceof RenderError)) throw error;
     console.error(`[shift-island] scene failed: ${error.code} (${error.detail})`);

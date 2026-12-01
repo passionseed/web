@@ -1,18 +1,27 @@
 import type { Metadata, Viewport } from "next";
+import { cookies } from "next/headers";
 
 import { QuestError } from "@/bot/src/quests/api";
 import { IslandApp } from "@/components/shift/island/IslandApp";
 import { IslandGate, type GateViewer } from "@/components/shift/island/IslandGate";
 import { IslandInvite } from "@/components/shift/island/IslandInvite";
+import { InstallGate, InstallGateSwitch } from "@/components/shift/island/install/InstallGate";
+import { InstallNudge } from "@/components/shift/island/install/InstallNudge";
+import { InstallPromptCatcher } from "@/components/shift/island/install/promptCatcher";
+import { IslandSeenMark } from "@/components/shift/island/islandSeen";
 import { IslandShell } from "@/components/shift/island/IslandShell";
 import { StartCard } from "@/components/shift/island/StartCard";
 import { VOYAGE_PARAM } from "@/components/shift/island/voyage/link";
 import { SHIFT_ISLAND } from "@/lib/content/shift-island";
+import { DO_TODAY, openSource } from "@/lib/shift-island/daily";
 import { festivalLine } from "@/lib/content/shift-island-invite";
+import { ISLAND_APP_SHORT_NAME, ISLAND_ICONS, ISLAND_MANIFEST_PATH, ISLAND_THEME_COLOR } from "@/lib/shift-island/app-manifest";
+import { installWallFor } from "@/lib/shift-island/install-gate";
 import { bangkokPhaseNow } from "@/lib/shift-island/live/lighting";
 import { islandPicture } from "@/lib/shift-island/picture";
 import { isShiftDiscordAuthError } from "@/lib/shift/discordAuth";
 import { shiftDiscordUrls } from "@/lib/shift/discordGuild";
+import { deepLinkNext, ISLAND_PATH, opensAtDoor, SEEN_COOKIE } from "@/lib/shift/islandDoor";
 import { islandEntry, needsGameViewer, type IslandDoor } from "@/lib/shift/islandEntry";
 import type { IslandViewer as InviteViewer } from "@/lib/shift/islandInvite";
 import { loadIslandViewer } from "@/lib/supabase/shift-island-viewer";
@@ -41,6 +50,16 @@ const TITLE = "SHIFT High Island | เทศกาลเปิดเกาะ";
 export const metadata: Metadata = {
   title: TITLE,
   robots: { index: false, follow: false },
+  // On the phone's home screen the island is its own app (lib/shift-island/app-manifest.ts), not the site's "PSeed".
+  manifest: ISLAND_MANIFEST_PATH,
+  appleWebApp: { capable: true, title: ISLAND_APP_SHORT_NAME, statusBarStyle: "black-translucent" },
+  icons: {
+    icon: [
+      { url: ISLAND_ICONS.any192, sizes: "192x192", type: "image/png" },
+      { url: ISLAND_ICONS.any512, sizes: "512x512", type: "image/png" },
+    ],
+    apple: [{ url: ISLAND_ICONS.apple, sizes: "180x180", type: "image/png" }],
+  },
   openGraph: {
     title: TITLE,
     type: "website",
@@ -56,7 +75,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#000006",
+  themeColor: ISLAND_THEME_COLOR,
   colorScheme: "dark",
   // The island fills the screen edge to edge; the HUD keeps clear of the notch with env(safe-area-inset-*).
   viewportFit: "cover",
@@ -91,9 +110,12 @@ function questCode(error: unknown): string | null {
 type PageResult = { ok: true; page: IslandPageData } | { ok: false; notStarted: boolean };
 
 /** Loads the island; a refusal or database failure becomes a gate, never a crash. */
-async function loadIsland(viewer: Parameters<typeof getIslandPage>[0]): Promise<PageResult> {
+async function loadIsland(
+  viewer: Parameters<typeof getIslandPage>[0],
+  options?: Parameters<typeof getIslandPage>[1],
+): Promise<PageResult> {
   try {
-    return { ok: true, page: await getIslandPage(viewer) };
+    return { ok: true, page: await getIslandPage(viewer, options) };
   } catch (error) {
     const code = questCode(error);
     if (code === "not_started") return { ok: false, notStarted: true };
@@ -122,9 +144,15 @@ function Invitation({ viewer, at, door }: { viewer: InviteViewer; at: unknown; d
 export default async function Page({
   searchParams,
 }: {
-  searchParams: Promise<{ auth_error?: string | string[]; at?: string | string[] }>;
+  searchParams: Promise<{
+    auth_error?: string | string[];
+    at?: string | string[];
+    do?: string | string[];
+    src?: string | string[];
+    gate?: string | string[];
+  }>;
 }) {
-  const [{ auth_error: rawAuthError, at }, { viewer: invite }] = await Promise.all([searchParams, loadIslandViewer()]);
+  const [{ auth_error: rawAuthError, at, do: doParam, src, gate }, { viewer: invite }] = await Promise.all([searchParams, loadIslandViewer()]);
   const authError = typeof rawAuthError === "string" && isShiftDiscordAuthError(rawAuthError) ? rawAuthError : null;
   const viewer = needsGameViewer(invite) ? await resolveIslandViewer() : SIGNED_OUT;
 
@@ -140,6 +168,17 @@ export default async function Page({
           <IslandGate viewer={gateViewer(viewer)} authError={authError} discordUrls={shiftDiscordUrls()} />
         </IslandShell>
       );
+    }
+    // Signed out but back (or sent a deep link): one Discord button, not the story again (lib/shift/islandDoor).
+    if (invite.kind === "signedOut") {
+      const seen = (await cookies()).get(SEEN_COOKIE)?.value === "1";
+      if (opensAtDoor({ at, do: doParam, src, seen })) {
+        return (
+          <IslandShell>
+            <IslandGate viewer={{ state: "signed_out" }} next={deepLinkNext({ at, do: doParam, src })} storyHref={`${ISLAND_PATH}?at=story`} />
+          </IslandShell>
+        );
+      }
     }
     return <Invitation viewer={invite} at={at} door={entry.door} />;
   }
@@ -157,11 +196,23 @@ export default async function Page({
     case "not_started":
       return (
         <IslandShell>
+          <IslandSeenMark />
           <StartCard me={card(viewer.me)} />
         </IslandShell>
       );
     case "ready": {
-      const result = await loadIsland(viewer);
+      // On a phone browser: install first (components/shift/island/install/gate.ts), before the island loads.
+      const wall = await installWallFor(viewer, { src, gate });
+      if (wall) {
+        return (
+          <IslandShell>
+            <InstallPromptCatcher />
+            <InstallGate platform={wall} />
+          </IslandShell>
+        );
+      }
+      // `?src=` says where the open came from (home, reminder, link); getIslandPage records it.
+      const result = await loadIsland(viewer, { src: openSource(src) });
       if (!result.ok) {
         return (
           <IslandShell>
@@ -178,13 +229,17 @@ export default async function Page({
       const immersive = !result.page.island.project || result.page.board != null;
       return (
         <IslandShell immersive={immersive}>
+          <IslandSeenMark />
+          {gate ? <InstallGateSwitch value={gate} /> : null}
+          <InstallNudge />
           <IslandApp
             page={{ ...result.page, me: card(result.page.me) }}
             picture={islandPicture(result.page.map)}
             initialPhase={bangkokPhaseNow()}
             discordUrl={shiftDiscordUrls().server}
             // The bot's 🌐 board link (bot/src/quests/weblink.ts) opens the quest board sheet.
-            initialPanel={at === "board" || at === "canvas" ? at : undefined}
+            // `?do=today` (the daily DM, the home-screen icon) opens today's line.
+            initialPanel={doParam === DO_TODAY ? "today" : at === "board" || at === "canvas" ? at : undefined}
             // The ticket's "ขึ้นเรือไปเกาะ" (`?at=voyage`): the crossing plays even if this browser has seen it.
             voyage={at === VOYAGE_PARAM}
           />

@@ -33,7 +33,8 @@ interface CharacterSheetProps {
   projectId?: string;
   invites?: IslandPageData["invites"];
   consent?: IslandConsent | null;
-  onOpenWallet: () => void;
+  /** The coin row opens the wallet; absent while coins are off this week (entries.ts), and the row goes too. */
+  onOpenWallet?: () => void;
   onOpenConsent: () => void;
   /** Opens the team's tree up close: the tree line becomes a button, with a lamp dot while a gift or the seed waits. */
   onOpenTree?: () => void;
@@ -130,7 +131,7 @@ export function CharacterSheet({
 
         <ProjectBody project={project} tree={tree} onTree={onOpenTree} waiting={waiting} />
 
-        {stats ? (
+        {stats && onOpenWallet ? (
           <button type="button" className={styles.coinRow} aria-haspopup="dialog" onClick={onOpenWallet}>
             <span className={styles.coinRowMain}>
               <PixelIcon grid={WEB_SPRITES.coin} palette={PALETTE} scale={2} />

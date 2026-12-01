@@ -70,7 +70,8 @@ function card(d: LivePostData, o: { webUrl?: string | null; picture?: boolean; g
 }
 
 /** The panel's custom ids, in order: the same on every live card, whatever else it shows. */
-const PANEL_IDS = ["sq|lp|me", "sq|lp|quests", "sq|lp|checkin", "sq|lp|help", "sq|lp|rewards", "sq|lp|how"];
+/** The buttons the post shows: no 🎁 rewards while the island hides the shop and prizes (PANEL_SHOWN). */
+const PANEL_IDS = ["sq|lp|me", "sq|lp|quests", "sq|lp|checkin", "sq|lp|help", "sq|lp|how"];
 
 interface SeenButton {
   label: string;
@@ -142,7 +143,7 @@ describe("liveView", () => {
     expect(customIds(p)).toEqual(PANEL_IDS);
   });
 
-  it("ends with the panel: five personal buttons, then how to play and the links", () => {
+  it("ends with the panel: four personal buttons, then how to play and the links", () => {
     const rows = rowsOf(card(data({ suggest_channel_id: SUGGEST })));
     expect(rows).toEqual([
       [
@@ -150,7 +151,6 @@ describe("liveView", () => {
         { label: "📜 กระดานเควสต์", style: ButtonStyle.Secondary, id: "sq|lp|quests" },
         { label: "✍️ เช็กอิน", style: ButtonStyle.Secondary, id: "sq|lp|checkin" },
         { label: "🆘 ขอช่วย", style: ButtonStyle.Secondary, id: "sq|lp|help" },
-        { label: "🎁 รางวัล", style: ButtonStyle.Secondary, id: "sq|lp|rewards" },
       ],
       [
         { label: "📖 วิธีเล่น", style: ButtonStyle.Secondary, id: "sq|lp|how" },
@@ -163,7 +163,8 @@ describe("liveView", () => {
 
   it("gives every panel button one sq|lp id a handler answers, inside Discord's limits", () => {
     const p = card(data({ suggest_channel_id: SUGGEST }));
-    expect(PANEL_TARGETS.map(panelId)).toEqual(PANEL_IDS);
+    // Every target stays answerable (an older post may still carry 🎁 rewards until its next edit).
+    expect(PANEL_TARGETS.map(panelId)).toEqual([...PANEL_IDS.slice(0, 4), "sq|lp|rewards", "sq|lp|how"]);
     expect(ACTION_HANDLERS.has("lp")).toBe(true);
     for (const id of customIds(p)) {
       expect(id.length).toBeLessThanOrEqual(100);
@@ -238,7 +239,7 @@ describe("liveView", () => {
     const p = card(data({ coworking_channel_id: null }), { webUrl: null, picture: false });
     expect(linkUrls(p)).toEqual([]);
     expect(customIds(p)).toEqual(PANEL_IDS);
-    expect(rowsOf(p).map((row) => row.length)).toEqual([5, 1]);
+    expect(rowsOf(p).map((row) => row.length)).toEqual([4, 1]);
     expect(mediaUrls(p)).toEqual([]);
     expect(bodyText(p)).toContain(`-# ${LIVE.pictureFailed}\n-# อัปเดตล่าสุด`);
     // A guild id that is not a snowflake never makes a join link.

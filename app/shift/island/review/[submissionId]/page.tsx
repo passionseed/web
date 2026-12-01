@@ -7,6 +7,7 @@ import { ReviewPeerChecks } from "@/components/shift/island/review/ReviewPeerChe
 import { ReviewSubmission } from "@/components/shift/island/review/ReviewSubmission";
 import styles from "@/components/shift/island/review/review.module.css";
 import { loadReview } from "@/lib/supabase/shift-quests/review";
+import { markReviewSeen } from "@/lib/supabase/shift-quests/social";
 import { resolveIslandViewer } from "@/lib/supabase/shift-quests/viewer";
 
 /**
@@ -16,7 +17,8 @@ import { resolveIslandViewer } from "@/lib/supabase/shift-quests/viewer";
  * admins only: the quest database refuses everyone else, so a student who
  * opens the link sees a short note and nothing of anyone's work, and so does a
  * reviewer too close to it (their own, a teammate's, one they contributed to). Decisions
- * stay in Discord. Reads the session, so it renders per request; nothing here
+ * stay in Discord. Opening it marks the work seen (20261130120000): the student's
+ * tile says a mentor saw it, never who. Reads the session, so it renders per request; nothing here
  * runs at build time.
  */
 export const dynamic = "force-dynamic";
@@ -55,6 +57,8 @@ export default async function ReviewPage({ params }: { params: Promise<{ submiss
   if (read.state === "not_authorized") return <Note text={REVIEW_PAGE.staffOnly} />;
   if (read.state === "conflict") return <Note text={REVIEW_PAGE.conflict} />;
   if (read.state === "unavailable") return <Note text={REVIEW_PAGE.unavailable} />;
+  // The first open of a waiting submission tells the student "พี่เลี้ยงเห็นงานแล้ว". Never throws or blocks the page.
+  if (read.view.status === "pending") await markReviewSeen(viewer.actor, read.view.submissionId);
 
   return (
     <IslandShell>

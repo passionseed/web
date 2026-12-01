@@ -707,7 +707,7 @@ async function main(): Promise<void> {
   r = await run("command", { ...S, command: "inbox" });
   // The reason is what the admin was told the student sees (review findings 6 and 12).
   check(
-    r.content.includes(`🌟 ทีมพี่เลี้ยงชื่นชมงานของคุณ (${category}): Turned a failed test into a clear next step`),
+    r.content.includes(`🌟 พี่บิ๊กหรือพี่เปาชื่นชมงานของคุณ (${category}): Turned a failed test into a clear next step`),
     "the student is told, with the category and the reason",
     r.content
   );

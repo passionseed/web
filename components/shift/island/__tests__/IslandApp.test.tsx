@@ -13,6 +13,8 @@ import type { IslandPageData, MyTree } from "@/lib/supabase/shift-quests/types";
 import { IDS, MAIN_TITLES, makeBoard } from "../__fixtures__/board";
 import { AWAY, DEEPFIRE, HUD, MENU, NEXT_STEP, NO_PROJECT, PLOT, RESULTS, STUCK, TODAY, TREE } from "../copy";
 import { ARRIVAL_MS } from "../away/useReturnArrival";
+import { DAILY_LINE, DAILY_STEP } from "../daily/copy";
+import { INSTALL_MOMENT } from "../install/installMoment";
 import { IslandApp } from "../IslandApp";
 import type { IslandViewport } from "../IslandViewport";
 import { CHARACTER as CHARACTER_COPY, PLAYER, PLAYER_MENU, SHOP, WALLET } from "../player/copy";
@@ -52,6 +54,9 @@ jest.mock("@/app/shift/island/actions", () => ({
   answerAway: jest.fn(async () => ({ ok: true, data: { saved: true } })),
   setAwayDm: jest.fn(async () => ({ ok: true, data: null })),
 }));
+jest.mock("@/app/shift/island/social-actions", () => ({
+  setDailyDm: jest.fn(async () => ({ ok: true, data: null })),
+}));
 jest.mock("@/app/shift/island/wallet-actions", () => ({
   loadWallet: jest.fn(),
   redeemItem: jest.fn(),
@@ -69,6 +74,12 @@ jest.mock("@/app/shift/island/admin-actions", () => ({
   revealAwayAnswer: jest.fn(),
 }));
 jest.mock("@/app/shift/island/tree-actions", () => ({ plantSeed: jest.fn(), pickGift: jest.fn(), equipItem: jest.fn() }));
+jest.mock("@/app/shift/island/daily-actions", () => ({
+  writeDailyLine: jest.fn(async () => ({ ok: true, data: { gift: null, tree: null } })),
+}));
+jest.mock("@/app/shift/island/build-actions", () => ({ placePiece: jest.fn(), undoPiece: jest.fn() }));
+jest.mock("@/app/shift/island/round-actions", () => ({ bookRound: jest.fn(), cancelRound: jest.fn() }));
+jest.mock("@/app/shift/island/encounter-actions", () => ({ openEncounter: jest.fn() }));
 // The close-up canvas (jsdom has no 2D canvas): only that it is there.
 jest.mock("../tree/TreeCanvas", () => {
   const { createElement } = jest.requireActual<typeof import("react")>("react");
@@ -258,6 +269,18 @@ jest.mock("../voyage/IslandVoyage", () => {
         : null,
   };
 });
+
+/**
+ * The side places' ways in (entries.ts). The tests below were written with
+ * every one on, so they run that way; "this week's entries" turns them off.
+ */
+const mockEntries = { shop: true, wallet: true, prizes: true, news: true, deepfire: true };
+jest.mock("../entries", () => ({
+  get ISLAND_ENTRIES() {
+    return mockEntries;
+  },
+}));
+beforeEach(() => Object.assign(mockEntries, { shop: true, wallet: true, prizes: true, news: true, deepfire: true }));
 
 // Every test but the crossing's own starts on a browser that has crossed already.
 beforeEach(() => window.localStorage.setItem(VOYAGE_SEEN_KEY, "seen"));
@@ -492,6 +515,16 @@ describe("IslandApp HUD", () => {
     await waitFor(() => expect(viewport()).toHaveAttribute("data-puff", "1"), { timeout: 2000 });
     fireEvent.click(cardButton());
     expect(checkIn).toHaveBeenCalledTimes(1);
+  });
+
+  it("marks a check-in that went in as the moment the home-screen install may be offered", async () => {
+    const moment = jest.fn();
+    window.addEventListener(INSTALL_MOMENT, moment);
+    render(<IslandApp page={page({ island: { ...page().island, taps_today: 0 } })} picture={null} />);
+    expect(moment).not.toHaveBeenCalled();
+    fireEvent.click(cardButton());
+    await waitFor(() => expect(moment).toHaveBeenCalledTimes(1));
+    window.removeEventListener(INSTALL_MOMENT, moment);
   });
 
   it("never checks in again once today's check-in is in", () => {
@@ -1015,7 +1048,8 @@ describe("IslandApp: the plaza", () => {
     board.main = board.main.map((m) => ({ ...m, done: true, in_flight: null, mine: null }));
     board.side = board.side.map((side) => ({ ...side, mine: null }));
     board.proposed = [];
-    render(<IslandApp page={page({ board })} picture={null} />);
+    // Nothing next includes today's line: once it is in (20261130100000), the board is the one action.
+    render(<IslandApp page={page({ board, daily: { lineToday: true, lineDays: 1, turnout: null } })} picture={null} />);
     expect(screen.queryByRole("region", { name: /./ })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "กระดานเควสต์" }));
     expect(screen.getByRole("dialog", { name: "กระดานเควสต์" })).toBeInTheDocument();
@@ -1236,6 +1270,43 @@ describe("IslandApp: the player", () => {
     expect(screen.getByRole("dialog", { name: WALLET.title })).toBeInTheDocument();
   });
 
+  describe("this week's entries (entries.ts): no coins, no shop, no prizes, no news, no deep fire", () => {
+    const LOBBY = "https://discord.com/channels/444444444444444444/666666666666666666";
+    beforeEach(() => Object.assign(mockEntries, { shop: false, wallet: false, prizes: false, news: false, deepfire: false }));
+
+    it("keeps the prize board, the merchant ship and the deep fire out of the plaza", () => {
+      mockViewport.props = null;
+      render(<IslandApp page={page({ character: stats(), news, deepfire: { joinUrl: LOBBY, live: true } })} picture={null} />);
+      const plaza = mockViewport.props!.plaza!;
+      expect(plaza.input.prizes).toBe(false);
+      expect(plaza.input.ship).toBe(false);
+      expect(plaza.input.deepfire).toBeNull();
+      expect(plaza.names.prizes).toBeUndefined();
+      expect(plaza.names.ship).toBeUndefined();
+      expect(plaza.names.deepfire).toBeUndefined();
+      expect(screen.queryByRole("button", { name: SHOP.shipSpot })).toBeNull();
+      expect(screen.queryByRole("button", { name: PRIZES_UI.spot })).toBeNull();
+    });
+
+    it("keeps the coin row, the shop and the news out of the chip's sheet; the board stays", () => {
+      render(<IslandApp page={page({ me: ME, character: stats(), news })} picture={null} />);
+      const sheet = openMenu();
+      expect(within(sheet).queryByText(CHARACTER_COPY.coinOpen)).toBeNull();
+      expect(within(sheet).queryByRole("button", { name: SHOP.heading })).toBeNull();
+      expect(within(sheet).queryByRole("button", { name: "ข่าวเกาะ" })).toBeNull();
+      expect(within(sheet).getByRole("button", { name: MENU.board })).toBeInTheDocument();
+    });
+
+    it("gives a student without a plot no coins, prizes or news lines either", () => {
+      render(<IslandApp page={unclaimed({ me: ME, news, character: stats() })} picture={null} />);
+      const menu = openMenu();
+      expect(within(menu).queryByRole("button", { name: MENU.coins })).toBeNull();
+      expect(within(menu).queryByRole("button", { name: PRIZES_UI.menu })).toBeNull();
+      expect(within(menu).queryByRole("button", { name: "ข่าวเกาะ" })).toBeNull();
+      expect(within(menu).queryByRole("button", { name: SHOP.heading })).toBeNull();
+    });
+  });
+
   it("puts an opted-in team's AI news on its plot, and nothing on a plot without news", () => {
     const { unmount } = render(<IslandApp page={page({ news })} picture={null} />);
     fireEvent.click(screen.getByRole("button", { name: "plot-4" }));
@@ -1359,6 +1430,15 @@ describe("the come-back DM and the return card (schema 23)", () => {
   const card = () => screen.queryByRole("dialog", { name: AWAY.card.title });
   /** The arrival's beat, on the fake clock. */
   const beat = () => act(() => jest.advanceTimersByTime(ARRIVAL_MS + 50));
+  /** The student's first action this visit: open the next step's quest, then come back to the island. */
+  const firstAction = () => {
+    fireEvent.click(cardButton());
+    fireEvent.click(screen.getByRole("button", { name: "close-detail" }));
+  };
+  /** Without a plot: open the menu, then close it. */
+  const firstActionUnclaimed = () => {
+    fireEvent.keyDown(openMenu(), { key: "Escape" });
+  };
 
   beforeEach(() => {
     jest.useFakeTimers();
@@ -1371,8 +1451,16 @@ describe("the come-back DM and the return card (schema 23)", () => {
     jest.useRealTimers();
   });
 
-  it("opens the card once on arrival, a beat after the island shows, and pauses the island under it", () => {
+  it("is never the first screen: it waits for the first action, opens a beat after the island is back, and pauses it", () => {
     render(<IslandApp page={page({ away: away() })} picture={null} />);
+    beat();
+    beat();
+    expect(card()).toBeNull();
+    fireEvent.click(cardButton());
+    beat();
+    // Never over the work.
+    expect(card()).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "close-detail" }));
     expect(card()).toBeNull();
     beat();
     expect(card()).not.toBeNull();
@@ -1381,6 +1469,7 @@ describe("the come-back DM and the return card (schema 23)", () => {
 
   it("counts closing it as a skip and never reopens it on this page", () => {
     render(<IslandApp page={page({ away: away() })} picture={null} />);
+    firstAction();
     beat();
     fireEvent.keyDown(card() as HTMLElement, { key: "Escape" });
     expect(answerAway).toHaveBeenCalledWith({ gapFrom: GAP, reason: null, line: null });
@@ -1394,6 +1483,7 @@ describe("the come-back DM and the return card (schema 23)", () => {
   it("waits for the story on a browser that has not seen it", () => {
     window.localStorage.removeItem(STORY_SEEN_KEY);
     render(<IslandApp page={page({ away: away() })} picture={null} />);
+    firstAction();
     beat();
     expect(card()).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "story-open" }));
@@ -1408,6 +1498,7 @@ describe("the come-back DM and the return card (schema 23)", () => {
     // The ticket's ?at=voyage sails across even on a browser that has crossed before.
     render(<IslandApp page={page({ away: away() })} picture={null} voyage />);
     expect(screen.getByTestId("voyage")).toBeInTheDocument();
+    firstAction();
     beat();
     expect(card()).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "voyage-done" }));
@@ -1415,15 +1506,16 @@ describe("the come-back DM and the return card (schema 23)", () => {
     expect(card()).not.toBeNull();
   });
 
-  it("never opens between the check-in tap and the work", () => {
+  it("never opens between the check-in tap and the work, only once the student is back on the island", () => {
     const fresh = page({ away: away() });
     fresh.island = { ...fresh.island, taps_today: 0 };
     render(<IslandApp page={fresh} picture={null} />);
     fireEvent.click(cardButton());
-    fireEvent.click(screen.getByRole("button", { name: "close-detail" }));
-    beat();
     beat();
     expect(card()).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "close-detail" }));
+    beat();
+    expect(card()).not.toBeNull();
   });
 
   it("never opens while the quest the student tapped เริ่มเลย on is still starting", async () => {
@@ -1448,6 +1540,7 @@ describe("the come-back DM and the return card (schema 23)", () => {
 
   it("closes an open card quietly when the refreshed page no longer asks (answered in another tab)", () => {
     const { rerender } = render(<IslandApp page={page({ away: away() })} picture={null} />);
+    firstAction();
     beat();
     expect(card()).not.toBeNull();
     rerender(<IslandApp page={page({ away: away({ askReturn: null }) })} picture={null} />);
@@ -1455,13 +1548,13 @@ describe("the come-back DM and the return card (schema 23)", () => {
     expect(answerAway).not.toHaveBeenCalled();
   });
 
-  it("never opens over a sheet the page opened with", () => {
+  it("never opens over a sheet the page opened with, only after it closes", () => {
     render(<IslandApp page={page({ away: away() })} picture={null} initialPanel="board" />);
     beat();
     expect(card()).toBeNull();
     fireEvent.keyDown(screen.getByRole("dialog", { name: "กระดานเควสต์" }), { key: "Escape" });
     beat();
-    expect(card()).toBeNull();
+    expect(card()).not.toBeNull();
   });
 
   it.each([
@@ -1470,12 +1563,14 @@ describe("the come-back DM and the return card (schema 23)", () => {
     ["the viewer is staff", { away: away(), me: { name: "พี่บิ๊ก", avatarUrl: null, staff: true } }],
   ])("stays shut when %s", (_label, over) => {
     render(<IslandApp page={page(over)} picture={null} />);
+    firstAction();
     beat();
     expect(card()).toBeNull();
   });
 
   it("opens the group help after stuck", async () => {
     render(<IslandApp page={page({ away: away() })} picture={null} />);
+    firstAction();
     beat();
     const sheet = card() as HTMLElement;
     fireEvent.click(within(sheet).getByRole("radio", { name: AWAY.card.reasons.stuck }));
@@ -1492,6 +1587,9 @@ describe("the come-back DM and the return card (schema 23)", () => {
     unclaimed.board = null;
     render(<IslandApp page={unclaimed} picture={null} />);
     beat();
+    expect(card()).toBeNull();
+    firstActionUnclaimed();
+    beat();
     const sheet = card() as HTMLElement;
     expect(viewport()).toHaveAttribute("data-paused", "true");
     fireEvent.click(within(sheet).getByRole("radio", { name: AWAY.card.reasons.stuck }));
@@ -1506,6 +1604,9 @@ describe("the come-back DM and the return card (schema 23)", () => {
     unclaimed.board = null;
     render(<IslandApp page={unclaimed} picture={null} />);
     beat();
+    expect(card()).toBeNull();
+    firstActionUnclaimed();
+    beat();
     const sheet = card() as HTMLElement;
     fireEvent.click(within(sheet).getByRole("radio", { name: AWAY.card.reasons.break }));
     fireEvent.click(within(sheet).getByRole("button", { name: AWAY.card.send }));
@@ -1516,6 +1617,7 @@ describe("the come-back DM and the return card (schema 23)", () => {
 
   it("points a break to ขอพัก on the claimed island", async () => {
     render(<IslandApp page={page({ away: away() })} picture={null} />);
+    firstAction();
     beat();
     const sheet = card() as HTMLElement;
     fireEvent.click(within(sheet).getByRole("radio", { name: AWAY.card.reasons.break }));
@@ -1600,5 +1702,36 @@ describe("the come-back DM and the return card (schema 23)", () => {
     });
     expect(setAwayDm).toHaveBeenCalledWith(false);
     expect(line).toHaveAttribute("aria-pressed", "false");
+  });
+});
+
+describe("IslandApp: today's line (20261130100000)", () => {
+  /** Every main quest passed and nothing open: the card's daily step. */
+  function allPassed(): IslandPageData["board"] {
+    const board = makeBoard();
+    return {
+      ...board,
+      main: board.main.map((m) => ({ ...m, done: true, in_flight: null, mine: null })),
+      side: board.side.map((s) => ({ ...s, mine: null })),
+      proposed: [],
+      help_open: [],
+    };
+  }
+
+  it("opens today's line on arrival from the daily DM or the home-screen icon (?do=today)", () => {
+    render(<IslandApp page={page()} picture={null} initialPanel="today" />);
+    expect(screen.getByRole("dialog", { name: DAILY_LINE.title })).toBeInTheDocument();
+    expect(viewport()).toHaveAttribute("data-paused", "true");
+  });
+
+  it("offers today's line on the card when nothing else waits, and opens it on the tap", () => {
+    render(<IslandApp page={page({ board: allPassed() })} picture={null} />);
+    fireEvent.click(cardButton(DAILY_STEP.headline));
+    expect(screen.getByRole("dialog", { name: DAILY_LINE.title })).toBeInTheDocument();
+  });
+
+  it("shows the board button instead once today's line is in", () => {
+    render(<IslandApp page={page({ board: allPassed(), daily: { lineToday: true, lineDays: 1, turnout: null } })} picture={null} />);
+    expect(screen.queryByRole("region", { name: DAILY_STEP.headline })).toBeNull();
   });
 });

@@ -5,6 +5,7 @@ import type { NoticePin } from "@/lib/shift-island/notice";
 import type { CampfireSummary, DeepFire } from "@/lib/supabase/shift-quests/types";
 
 import { CAMPFIRE, DEEPFIRE, FESTIVAL, NOTICE, SEASON, VISITORS, thaiShortDate } from "./copy";
+import { ISLAND_ENTRIES } from "./entries";
 import { SHOP } from "./player/copy";
 import { PRIZES_UI } from "./prizes/copy";
 
@@ -62,18 +63,18 @@ export function plazaProps(
     if (festival) names.stage = FESTIVAL.stage(`${date} · ${SEASON.daysLeft(festival.daysToDemo)}`);
     if (campfire) names.campfire = CAMPFIRE.spot(count);
     if (deepfire) names.deepfire = deepfire.live ? DEEPFIRE.spot : DEEPFIRE.spotAsleep;
-    names.prizes = PRIZES_UI.spot;
-    names.ship = SHOP.shipSpot;
+    if (ISLAND_ENTRIES.prizes) names.prizes = PRIZES_UI.spot;
+    if (ISLAND_ENTRIES.shop) names.ship = SHOP.shipSpot;
   }
   return {
-    // The Demo Day prize board always stands in the plaza, and the merchant ship always waits offshore.
+    // The Demo Day prize board stands in the plaza and the merchant ship waits offshore while their ways in are on (entries.ts).
     input: {
       festival,
       pins: pins ? pins.map((pin) => pin.kind) : null,
       campfire: campfire ? { count } : null,
-      prizes: true,
+      prizes: ISLAND_ENTRIES.prizes,
       visitors,
-      ship: true,
+      ship: ISLAND_ENTRIES.shop,
       deepfire: deepfire ? { lit: deepfire.live === true } : null,
     },
     labels,

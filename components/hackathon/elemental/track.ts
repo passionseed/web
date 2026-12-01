@@ -1,6 +1,7 @@
 "use client";
 
 import { FUNNEL_EVENT_TYPE, type FunnelEventData } from "@/lib/hackathon/elemental/funnel";
+import { normalizeSource } from "@/lib/hackathon/elemental/registration";
 
 /**
  * Send one funnel event (see lib/hackathon/elemental/funnel.ts). The id is a
@@ -45,4 +46,26 @@ export function trackElemental(event: Omit<FunnelEventData, "sid" | "host">, { o
     body,
     keepalive: true,
   }).catch(() => {});
+}
+
+/** Which sign-up button on the landing page: one per place, sheet_<element> for each element's panel. */
+export type CtaDetail = "hero" | "sticky" | "steps" | "teaser" | "price" | "closing" | "topbar" | `sheet_${string}`;
+
+/** The tracked link the page was opened from (?src=ig, or utm_source), as the landing page reads it. */
+function pageSource(): string | undefined {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    return normalizeSource(params.get("src") ?? params.get("utm_source"));
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Count a tap on a landing sign-up button (cta_click). Every tap counts, not
+ * only the first, and the request survives the page changing (keepalive).
+ */
+export function trackCtaClick(detail: CtaDetail): void {
+  if (typeof window === "undefined") return;
+  trackElemental({ step: "cta_click", detail, source: pageSource() }, { once: false });
 }

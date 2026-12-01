@@ -25,9 +25,12 @@ import { useReturnCard } from "./away/useReturnArrival";
 import { useCampfireSound, type CampfireSoundState } from "./CampfireSound";
 import { CampfireSheet } from "./CampfireSheet";
 import { CanvasLinkSheet } from "./canvas";
+import { DailyLineSheet } from "./daily/DailyLineSheet";
+import { TodaySheet } from "./daily/TodaySheet";
 import { ConsentSheet } from "./consent/ConsentSheet";
 import { AWAY, CAMPFIRE, COMMON, GATE, HUD, MENU, NO_PROJECT, RESULTS, TODAY } from "./copy";
 import { DeepFireSheet } from "./DeepFireSheet";
+import { ISLAND_ENTRIES } from "./entries";
 import { FestivalSheet } from "./FestivalSheet";
 import { BoardSheet, MenuFoot, MenuSheet, type MenuItem } from "./HudSheets";
 import { NewsSheet } from "./news/NewsSheet";
@@ -47,7 +50,9 @@ import { plazaProps } from "./plazaProps";
 import { NextStepCard } from "./NextStepCard";
 import { nextStep, type NextStep } from "./nextStep";
 import { NoProject } from "./NoProject";
+import { BuildEntry } from "./build/BuildEntry";
 import { InviteFriends } from "./InviteFriends";
+import { signalInstallMoment } from "./install/installMoment";
 import { PlotSheet } from "./PlotSheet";
 import { ProposeSheet } from "./ProposeSheet";
 import { QuestBoard } from "./QuestBoard";
@@ -58,8 +63,14 @@ import { todayQuest } from "./model";
 import { questResults } from "./results";
 import { ResultsList } from "./ResultsList";
 import { RootsLine } from "./RootsLine";
+import { SOCIAL } from "./social/copy";
+import { MentorSeen } from "./social/MentorSeen";
+import { SocialPills } from "./social/SocialPills";
+import { useDailyDm, type DailyDm } from "./social/useDailyDm";
 import { treeWaiting } from "./tree/TreePill";
 import { TreeSheet } from "./tree/TreeSheet";
+import { EncounterSheet } from "./encounter/EncounterSheet";
+import { hasChest } from "@/lib/shift-island/encounter";
 import { PeerSheet } from "./peer/PeerSheet";
 import { useBangkokDay } from "./useBangkokDay";
 import { useCampfire } from "./useCampfire";
@@ -78,8 +89,11 @@ interface IslandAppProps {
   initialPhase?: LightPhase;
   /** The SHIFT Discord server's URL (from the server's env), for the inbox's "open Discord". */
   discordUrl?: string | null;
-  /** A sheet to open on arrival: the quest board or the canvas picker for a stale link. Only with a plot. */
-  initialPanel?: "board" | "canvas";
+  /**
+   * A sheet to open on arrival: the quest board, the canvas picker for a stale link, or today's line
+   * (`?do=today`, from the daily DM and the home-screen icon). Only with a plot.
+   */
+  initialPanel?: "board" | "canvas" | "today";
   /** `?at=voyage` from the ticket: sail across even on a browser that has crossed before. */
   voyage?: boolean;
 }
@@ -106,6 +120,12 @@ type Panel =
   | "news"
   | "consent"
   | "tree"
+  /** P'Seed's chest on the team's plot (20261130160000): the reveal. */
+  | "encounter"
+  /** Today (20261130100000): from the next-step card, or `?do=today` on arrival. Leads with the update round when there is one. */
+  | "today"
+  /** The daily note itself (20261130140000): the update round sheet's small second way. */
+  | "todayNote"
   /** The return card (schema 23): opened once on arrival after a stretch away, never from a menu. */
   | "return"
   | null;
@@ -150,18 +170,20 @@ function sharedItems(
   story: () => void,
   sound: CampfireSoundState,
   away: AwayDm,
+  daily?: DailyDm,
 ): {
   admin: MenuItem[];
   places: MenuItem[];
   settings: MenuItem[];
 } {
   const admin: MenuItem[] = page.me.admin ? [{ id: "admin", icon: "eye", label: MENU.admin, onClick: () => onPanel("admin") }] : [];
+  // The shop and the news only while their way in is on (entries.ts).
   const places: MenuItem[] = [
-    { id: "shop", icon: "coin", label: SHOP.heading, onClick: () => onPanel("shop") },
+    ...(ISLAND_ENTRIES.shop ? [{ id: "shop", icon: "coin", label: SHOP.heading, onClick: () => onPanel("shop") } satisfies MenuItem] : []),
     { id: "guide", icon: "signpost", label: MENU.guide, href: "/shift/island/guide" },
     { id: "story", icon: "book", label: MENU.story, onClick: story },
   ];
-  if (page.news?.enabled) places.push({ id: "news", icon: "news", label: NEWS.menu, onClick: () => onPanel("news") });
+  if (ISLAND_ENTRIES.news && page.news?.enabled) places.push({ id: "news", icon: "news", label: NEWS.menu, onClick: () => onPanel("news") });
   // Folded under ตั้งค่า (MenuFoot): nobody needs it every day.
   const settings: MenuItem[] = [{
     id: "sound",
@@ -181,6 +203,18 @@ function sharedItems(
       pressed: away.dm === true,
       disabled: away.pending,
       onClick: () => away.set(away.dm !== true),
+    });
+  }
+  // 20261130120000: the daily fact DM, on by default, one tap off (a student on a database that has it).
+  if (daily?.shown) {
+    settings.push({
+      id: "daily",
+      icon: "mail",
+      label: SOCIAL.dailySetting,
+      state: daily.on ? MENU.on : MENU.off,
+      pressed: daily.on,
+      disabled: daily.pending,
+      onClick: () => daily.set(!daily.on),
     });
   }
   return { admin, places, settings };
@@ -300,6 +334,7 @@ function Unclaimed({
   const [storyKey, setStoryKey] = useState(0);
   const sound = useCampfireSound();
   const awayDm = useAwayDm(page.away, page.me.staff);
+  const dailyDm = useDailyDm(page.social?.daily);
   const [claiming, setClaiming] = useState(false);
   const [panel, setPanel] = useState<UnclaimedPanel>(null);
   const [whole, setWhole] = useState(page.me.admin === true);
@@ -328,7 +363,7 @@ function Unclaimed({
   const campfire = useCampfire(page.campfire ?? null, !paused);
   // Today's visitors, anonymous: without a plot the viewer has no check-in and no team of their own.
   const visitors = useMemo(() => visitorsNow(page.visitors, { me: false, counted: false }), [page.visitors]);
-  const deepfire = page.deepfire ?? null;
+  const deepfire = ISLAND_ENTRIES.deepfire ? (page.deepfire ?? null) : null;
   const plaza = useMemo(
     () => plazaProps(festival, null, campfire.summary, undefined, visitors, deepfire),
     [festival, campfire.summary, visitors, deepfire],
@@ -336,12 +371,12 @@ function Unclaimed({
   const shared = sharedItems(page, onPanel, () => {
     setPanel(null);
     setStoryKey((key) => key + 1);
-  }, sound, awayDm);
+  }, sound, awayDm, dailyDm);
   // Nothing on this island is tapped yet (no plot, no plaza spots), so the coins and the prizes are lines here.
   const unclaimedItems: MenuItem[] = [
     ...shared.admin,
-    ...(showCoinPill(page.character) ? [{ id: "coins", icon: "coin", label: MENU.coins, onClick: () => onPanel("wallet") } satisfies MenuItem] : []),
-    { id: "prizes", icon: "trophy", label: PRIZES_UI.menu, onClick: () => onPanel("prizes") },
+    ...(ISLAND_ENTRIES.wallet && showCoinPill(page.character) ? [{ id: "coins", icon: "coin", label: MENU.coins, onClick: () => onPanel("wallet") } satisfies MenuItem] : []),
+    ...(ISLAND_ENTRIES.prizes ? [{ id: "prizes", icon: "trophy", label: PRIZES_UI.menu, onClick: () => onPanel("prizes") } satisfies MenuItem] : []),
     ...shared.places,
   ];
 
@@ -358,6 +393,7 @@ function Unclaimed({
             onOpen={() => setPanel("menu")}
           />
         }
+        pill={<SocialPills social={page.social} daily={dailyDm} />}
         buttons={
           <>
             <StoryLauncher
@@ -457,9 +493,12 @@ function IslandHome({
   const results = useMemo(() => questResults(board), [board]);
   const fresh = useFreshResults(results, memberId);
   const approved = useFreshApproval(results, memberId);
+  const lineToday = page.daily?.lineToday === true;
+  // 20261130140000: the update round, when there is one tonight or to book; else "today" is the daily note as before.
+  const round = page.round ?? null;
   const step = useMemo(
-    () => nextStep(board, { tapsToday, resting: page.island.resting, approved: approved?.ref ?? null }),
-    [board, tapsToday, page.island.resting, approved],
+    () => nextStep(board, { tapsToday, resting: page.island.resting, approved: approved?.ref ?? null, lineToday, round }),
+    [board, tapsToday, page.island.resting, approved, lineToday, round],
   );
   // The quest page's ไปเควสต์ถัดไป: the student's work, never a result to look at or work waiting on a mentor.
   const nextWork = useMemo(() => {
@@ -474,7 +513,8 @@ function IslandHome({
   const [storyKey, setStoryKey] = useState(0);
   const sound = useCampfireSound();
   const awayDm = useAwayDm(page.away, page.me.staff);
-  const [panel, setPanel] = useState<Panel>(initialPanel === "board" ? "board" : null);
+  const dailyDm = useDailyDm(page.social?.daily);
+  const [panel, setPanel] = useState<Panel>(initialPanel === "board" || initialPanel === "today" ? initialPanel : null);
   // ช่วยเพื่อนเช็ก (schema 15) opens over the board, so the board stays where it was.
   const [peerOpen, setPeerOpen] = useState(false);
   const [detail, setDetail] = useState<BoardRef | null>(null);
@@ -488,6 +528,8 @@ function IslandHome({
   const [plot, setPlot] = useState<IslandHotspot | null>(null);
   // The team's tree (schema 13); null below it, and then the own plot opens the plot sheet as before.
   const tree = page.tree ?? null;
+  // P'Seed's encounter (20261130160000): the viewer's own waiting encounters and the team's chests; null before it.
+  const encounter = page.me.staff ? null : (page.encounter ?? null);
   // The plot sheet keeps its last plot while it slides closed; its team card stays with it.
   const [lastPlot, setLastPlot] = useState<IslandHotspot | null>(null);
   if (plot && plot !== lastPlot) setLastPlot(plot);
@@ -513,8 +555,8 @@ function IslandHome({
     staff: page.me.staff,
     voyageOpen: voyage.open,
     storyOpen,
-    // Anything opened or tapped first (the check-in included, and a quest the card's เริ่มเลย is
-    // still starting) passes the card for this page.
+    // Never the first screen: it waits for the first action (anything opened, or the check-in tap),
+    // and never opens over a sheet, the work, or a quest the card's เริ่มเลย is still starting.
     busy:
       quest.pending ||
       (panel != null && panel !== "return") ||
@@ -523,8 +565,8 @@ function IslandHome({
       proposing ||
       plot != null ||
       linking ||
-      peerOpen ||
-      tappedHere,
+      peerOpen,
+    acted: tappedHere,
     onOpen: () => setPanel("return"),
     decided: returnDecided,
   });
@@ -556,13 +598,14 @@ function IslandHome({
   // The countdown and the stage roll over at Bangkok midnight on a page left open.
   const today = useBangkokDay();
   const festival = useMemo(
-    () => festivalOf(season, page.map.goal, page.map.plots, today),
-    [season, page.map.goal, page.map.plots, today],
+    // The lanterns follow this week's daily lines (20261130100000) when the page has them, else the goal.
+    () => festivalOf(season, page.map.goal, page.map.plots, today, page.daily?.turnout ?? null),
+    [season, page.map.goal, page.map.plots, today, page.daily?.turnout],
   );
   const campfire = useCampfire(page.campfire ?? null, !paused);
   const { loadNames } = campfire;
   // The deep fire (schema 22): the lobby's link and whether its keeper, the bot, is there. Null: none drawn.
-  const deepfire = page.deepfire ?? null;
+  const deepfire = ISLAND_ENTRIES.deepfire ? (page.deepfire ?? null) : null;
   // The lobby went away (cleared by staff, or a read that failed on a refresh) while its sheet was open: the sheet
   // closes with its place, so the island never stays paused behind a sheet that is gone.
   if (!deepfire && panel === "deepfire") setPanel(null);
@@ -620,8 +663,11 @@ function IslandHome({
     setTappedHere(true);
     void checkIn({ instanceId: next.instanceId }).then((result) => {
       // The dust puff only for a check-in that is in; a failed one leaves the next tap to try again.
-      if (result.ok) puffQueued.current = true;
-      else setTappedHere(false);
+      if (result.ok) {
+        puffQueued.current = true;
+        // A win the student made: the home-screen install may be offered now (InstallNudge).
+        signalInstallMoment();
+      } else setTappedHere(false);
     });
   }
 
@@ -632,6 +678,7 @@ function IslandHome({
    */
   async function tapNext(next: NextStep) {
     if (next.action === "wake") return rest(false);
+    if (next.action === "line") return setPanel("today");
     if (!next.ref) return;
     // Seen up to this approval only: anything newer stays new in the chip's sheet.
     if (next.kind === "reviewed" && approved) markResultsSeen(memberId, Date.parse(approved.at));
@@ -728,7 +775,7 @@ function IslandHome({
   const shared = sharedItems(page, setPanel, () => {
     setPanel(null);
     setStoryKey((key) => key + 1);
-  }, sound, awayDm);
+  }, sound, awayDm, dailyDm);
   // Consent itself has its banner at the top of the sheet; only the AI news line needs a line here.
   const consent = consentRow(page, setPanel);
   const aiConsent: MenuItem[] =
@@ -757,6 +804,15 @@ function IslandHome({
             stage={project.stage}
             waiting={chipWaiting}
             onOpen={openCharacter}
+          />
+        }
+        // 20261130120000: people up front (peers' works waiting, a check on yours today, the daily DM's off).
+        pill={
+          <SocialPills
+            social={page.social}
+            daily={dailyDm}
+            onPeer={page.peer === true ? () => setPeerOpen(true) : undefined}
+            onBoard={() => setPanel("board")}
           />
         }
         buttons={
@@ -799,9 +855,25 @@ function IslandHome({
         initialPhase={initialPhase}
         plaza={plaza}
         me={page.me}
+        together={page.together?.live === true}
+        chest={
+          encounter && hasChest(encounter)
+            ? { count: encounter.chests.length + (encounter.kept ? 0 : encounter.mine), onOpen: () => setPanel("encounter") }
+            : null
+        }
       />
+      {encounter ? (
+        <EncounterSheet
+          open={panel === "encounter"}
+          onClose={() => setPanel(null)}
+          state={encounter}
+          tree={tree}
+          onTree={tree ? openTree : undefined}
+        />
+      ) : null}
 
       <BoardSheet open={panel === "board"} onClose={() => setPanel(null)}>
+        <MentorSeen social={page.social}>
         <QuestBoard
           board={board}
           stage={project.stage}
@@ -814,6 +886,7 @@ function IslandHome({
           // Schema 15: ช่วยเพื่อนเช็ก opens the peer check over the board.
           onPeerCheck={page.peer === true ? () => setPeerOpen(true) : undefined}
         />
+        </MentorSeen>
       </BoardSheet>
       {page.peer === true ? <PeerSheet open={peerOpen} onClose={() => setPeerOpen(false)} /> : null}
       {tree ? (
@@ -825,6 +898,8 @@ function IslandHome({
           projectId={page.photos === true ? (project?.id ?? null) : null}
           roots={<RootsLine instanceId={dayQuest?.instanceId ?? null} />}
           invite={project && !page.me.staff ? <InviteFriends key={project.id} projectId={project.id} /> : null}
+          pieces={page.builds?.pieces}
+          build={<BuildEntry builds={page.builds} tree={tree} />}
         />
       ) : null}
       {/* From the chip: the one door to everything that is not the next step. */}
@@ -838,7 +913,7 @@ function IslandHome({
         project={project}
         tree={page.tree ?? null}
         consent={page.consent}
-        onOpenWallet={() => setPanel("wallet")}
+        onOpenWallet={ISLAND_ENTRIES.wallet ? () => setPanel("wallet") : undefined}
         onOpenConsent={() => setPanel("consent")}
         onOpenTree={tree ? openTree : undefined}
         showName={project}
@@ -933,6 +1008,23 @@ function IslandHome({
           suggestUrl={page.suggestUrl ?? null}
         />
       ) : null}
+      {round ? (
+        <TodaySheet
+          open={panel === "today"}
+          onClose={() => setPanel(null)}
+          round={round}
+          together={page.together ?? null}
+          campfireUrl={page.campfire?.joinUrl ?? null}
+          staff={page.me.staff === true}
+          onNote={() => setPanel("todayNote")}
+        />
+      ) : null}
+      <DailyLineSheet
+        open={panel === (round ? "todayNote" : "today")}
+        onClose={() => setPanel(null)}
+        instanceId={dayQuest?.instanceId ?? null}
+        lineToday={lineToday}
+      />
       <StuckSheet
         open={stuck.open}
         target={stuck.target}
