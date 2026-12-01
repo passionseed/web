@@ -1,6 +1,7 @@
 import { createAdminClient } from "@/utils/supabase/admin";
 import { INVITE_CODE_RE, type Registration } from "@/lib/hackathon/elemental/registration";
 import { TEAM_CODE_LENGTH } from "@/lib/hackathon/elemental/team-change";
+import { teamSpotsLeft } from "@/lib/hackathon/elemental/team-invite";
 import {
   BUDDY_PASS_CODE_RE,
   buddyPassState,
@@ -260,13 +261,12 @@ async function loadTeam(
       .sort((a, b) => a.position - b.position)
       .map((m) => ({ name: firstName(m), paid: r.status === "paid" })),
   );
-  const seats = regs.reduce((n, r) => n + r.member_count, 0);
   return {
     id: data.id,
     name: data.name,
     inviteCode: data.invite_code,
     roster,
-    spotsLeft: Math.max(0, maxSize - seats),
+    spotsLeft: teamSpotsLeft(regs, maxSize),
   };
 }
 

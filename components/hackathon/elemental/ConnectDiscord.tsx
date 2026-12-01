@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 
 import { EL } from "@/components/hackathon/poster/elemental/brand";
-import { ELEMENTAL_DISCORD_SCOPES, elementalDiscordCallbackUrl } from "@/lib/hackathon/elemental/discordLink";
+import { ELEMENTAL_DISCORD_BUTTON_TH, ELEMENTAL_DISCORD_SCOPES, elementalDiscordCallbackUrl } from "@/lib/hackathon/elemental/discordLink";
 import { createClient } from "@/utils/supabase/client";
 
 /**
@@ -57,7 +57,7 @@ export function ConnectDiscord({
   return (
     <div className="space-y-2">
       <button type="button" onClick={connect} disabled={pending} aria-busy={pending} className={className} style={style}>
-        {pending ? "กำลังเปิด Discord…" : "เข้า Discord ด้วยบัญชีของเรา"}
+        {pending ? "กำลังเปิด Discord…" : ELEMENTAL_DISCORD_BUTTON_TH}
       </button>
       {failed && (
         <p className="text-sm" style={{ color: EL.flame }} role="alert">
