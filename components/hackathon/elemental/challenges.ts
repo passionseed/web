@@ -277,6 +277,19 @@ export const ELEMENT_DETAILS: Record<ElementKey, ElementDetail> = {
   },
 
   air: {
+    // Big, 2026-12-01: "udom's video is good. go public!" Name and roles are
+    // the ones Big gave on 2026-11-30, as on the clip's name card; the Thai
+    // role wording is our translation and still to be checked with him.
+    owner: {
+      name: "ดร.อุดม หงส์ชาติกุล",
+      detailTh: "ผู้จัดการและเลขานุการ สภาลมหายใจกรุงเทพ, ผู้ก่อตั้ง Social Lab (Thailand)",
+      photo: `${OWNER_CDN}/air/udom-square.886a75d1.jpg`,
+      clip: {
+        src: `${OWNER_CDN}/air/udom-rfs-v4-web.90b63b08.mp4`,
+        poster: `${OWNER_CDN}/air/udom-poster.0702df91.jpg`,
+        durationSec: 55,
+      },
+    },
     ctaTh: "ทำไมโรงเรียนกว่า 250 แห่งต้องปิด",
     problemTh:
       "ทุกหน้าแล้ง ภาคเหนือจมอยู่ในควันจากการเผา ในเมืองฝุ่นหนาจนโรงเรียนต้องปิด และบางที่ก็มีโรงงานแยกขยะตั้งอยู่ข้างบ้าน เพื่อนบ้านได้กลิ่นทุกวัน แต่พิสูจน์ไม่ได้ และไม่รู้จะแจ้งใคร",
