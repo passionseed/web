@@ -18,7 +18,7 @@ import {
   type OwnerQaState,
 } from "@/lib/hackathon/elemental/owner-qa";
 import { googleCalendarUrl } from "@/lib/hackathon/elemental/owner-qa-calendar";
-import { loadAllQaSessions, loadOwnerQa, loadQaStaff, ownerPageUrl, saveOwnerQa } from "@/lib/hackathon/elemental/owner-qa-store";
+import { loadTakenQaSessions, loadOwnerQa, loadQaStaff, ownerPageUrl, saveOwnerQa } from "@/lib/hackathon/elemental/owner-qa-store";
 import { OWNER_SESSION_COOKIE, readOwnerToken } from "@/lib/hackathon/elemental/owner-session";
 import { isTrustedAdminRequest } from "@/lib/security/request-origin";
 import { safeServerError } from "@/lib/security/route-guards";
@@ -26,7 +26,7 @@ import { safeServerError } from "@/lib/security/route-guards";
 const SAVES_PER_ORG_PER_HOUR = 30;
 
 async function stateFor(org: string, session: OwnerQaRecord | null, now: Date): Promise<OwnerQaState> {
-  const [all, staff] = await Promise.all([loadAllQaSessions(), session ? loadQaStaff(org).catch(() => null) : null]);
+  const [all, staff] = await Promise.all([loadTakenQaSessions(), session ? loadQaStaff(org).catch(() => null) : null]);
   return {
     open: qaPickOpen(now),
     closesAt: QA_PICK_CLOSES_AT.toISOString(),
@@ -92,7 +92,7 @@ export async function POST(request: NextRequest) {
     if (!confirm?.roles.mentor) {
       return NextResponse.json({ error: "เลือกเป็น Mentor ในข้อ สิ่งที่คุณเลือก ก่อน" }, { status: 400 });
     }
-    const [previous, all] = await Promise.all([loadOwnerQa(owner.org), loadAllQaSessions()]);
+    const [previous, all] = await Promise.all([loadOwnerQa(owner.org), loadTakenQaSessions()]);
     const others = all.filter((s) => s.org !== owner.org);
     if (findQaClash(check.value, others)) {
       return NextResponse.json(

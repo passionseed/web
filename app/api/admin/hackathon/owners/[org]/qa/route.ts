@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { loadOwnerConfirm } from "@/lib/hackathon/elemental/owner-confirm-store";
 import { isValidOrg, parseOwnerElement } from "@/lib/hackathon/elemental/owner-link";
 import { checkQaPick, checkQaStaff, findQaClash, type OwnerQaRecord } from "@/lib/hackathon/elemental/owner-qa";
-import { loadAllQaSessions, loadOwnerQa, saveOwnerQa, saveQaStaff } from "@/lib/hackathon/elemental/owner-qa-store";
+import { loadTakenQaSessions, loadOwnerQa, saveOwnerQa, saveQaStaff } from "@/lib/hackathon/elemental/owner-qa-store";
 import { isTrustedAdminRequest } from "@/lib/security/request-origin";
 import { requireAdmin, safeServerError } from "@/lib/security/route-guards";
 
@@ -36,7 +36,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       if (!check.ok) return NextResponse.json({ error: check.error }, { status: 400 });
       const confirm = await loadOwnerConfirm(org);
       if (!confirm) return NextResponse.json({ error: "not_found" }, { status: 404 });
-      const clash = findQaClash(check.value, (await loadAllQaSessions()).filter((s) => s.org !== org));
+      const clash = findQaClash(check.value, (await loadTakenQaSessions()).filter((s) => s.org !== org));
       if (clash) return NextResponse.json({ error: `Overlaps ${clash.org}'s session: move that one first` }, { status: 409 });
       const record: OwnerQaRecord = {
         v: 1,

@@ -60,13 +60,6 @@ async function listFolders(): Promise<OwnerFolder[]> {
   return groupOwnerFolders(await b2.listObjects("elemental-owners/"));
 }
 
-/** Every stored session, whoever's: what the overlap rule checks. Unreadable files are skipped. */
-export async function loadAllQaSessions(): Promise<OwnerQaRecord[]> {
-  const folders = (await listFolders()).filter((f) => f.hasQa);
-  const records = await Promise.all(folders.map((f) => loadOwnerQa(f.org).catch(() => null)));
-  return records.filter((r): r is OwnerQaRecord => r !== null).sort((a, b) => a.startsAt.localeCompare(b.startsAt));
-}
-
 export type QaBoardSession = OwnerQaRecord & {
   /** The credit name on the owner's confirmation (else the registered org name, else the slug). */
   name: string;
@@ -98,6 +91,18 @@ export async function loadQaBoard(): Promise<QaBoardSession[]> {
     })
   );
   return rows.filter((r): r is QaBoardSession => r !== null).sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+}
+
+/**
+ * The sessions that block a time: only ones students see (mentor role on,
+ * and a self-registered org approved by staff). Anyone can self-register an
+ * org, so an unapproved org's pick must not squat a slot for real owners;
+ * when staff approve it, a clash shows as the admin board's overlap warning.
+ */
+export async function loadTakenQaSessions(): Promise<OwnerQaRecord[]> {
+  return (await loadQaBoard())
+    .filter((s) => s.visible)
+    .map(({ v, org, element, startsAt, minutes, savedAt }) => ({ v, org, element, startsAt, minutes, savedAt }));
 }
 
 /** The board's sessions with their staff fields (admin, the bot's feed). */

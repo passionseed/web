@@ -3,7 +3,7 @@ import { b2 } from "@/lib/backblaze";
 
 import { closeOwnerMentor, loadOwnerMentorView } from "../owner-mentor-store";
 import { qaStaffKey } from "../owner-qa-key";
-import { deleteOwnerQa, loadAllQaSessions, loadQaBoard, loadQaFeed, loadStudentQa, qaKey, saveQaStaff } from "../owner-qa-store";
+import { deleteOwnerQa, loadTakenQaSessions, loadQaBoard, loadQaFeed, loadStudentQa, qaKey, saveQaStaff } from "../owner-qa-store";
 
 jest.mock("@/lib/backblaze", () => ({
   b2: {
@@ -69,8 +69,9 @@ describe("the board", () => {
       ["breathe-bkk", "Breathe Bangkok", true, false],
       ["gone-org", "Gone", false, false],
     ]);
-    // The overlap rule counts every stored session.
-    expect((await loadAllQaSessions()).map((s) => s.org)).toEqual(["river-k3f9q", "breathe-bkk", "gone-org"]);
+    // Only sessions students see block a time: an unapproved self-registered
+    // org (anyone can register one) or an owner with mentor off can't squat it.
+    expect((await loadTakenQaSessions()).map((s) => s.org)).toEqual(["breathe-bkk"]);
   });
 
   it("gives the bot's feed the Meet link from the HMAC-named staff file, and no contacts", async () => {

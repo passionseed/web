@@ -5,7 +5,7 @@ import { NextRequest } from "next/server";
 
 const requireAdmin = jest.fn();
 const loadOwnerQa = jest.fn();
-const loadAllQaSessions = jest.fn();
+const loadTakenQaSessions = jest.fn();
 const saveOwnerQa = jest.fn();
 const saveQaStaff = jest.fn(async (_org: string, value: object) => ({ ...value, updatedAt: "now" }));
 const loadOwnerConfirm = jest.fn();
@@ -16,7 +16,7 @@ jest.mock("@/lib/security/route-guards", () => ({
 }));
 jest.mock("@/lib/hackathon/elemental/owner-qa-store", () => ({
   loadOwnerQa: (...a: unknown[]) => loadOwnerQa(...a),
-  loadAllQaSessions: () => loadAllQaSessions(),
+  loadTakenQaSessions: () => loadTakenQaSessions(),
   saveOwnerQa: (...a: unknown[]) => saveOwnerQa(...a),
   saveQaStaff: (org: string, value: object) => saveQaStaff(org, value),
 }));
@@ -36,7 +36,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   requireAdmin.mockResolvedValue({ ok: true, value: { userId: "admin-1" } });
   loadOwnerQa.mockResolvedValue({ v: 1, org: ORG, element: "air", startsAt: "2026-12-07T14:00:00+07:00", minutes: 60, savedAt: "x" });
-  loadAllQaSessions.mockResolvedValue([{ org: "river-k3f9q", startsAt: "2026-12-08T10:00:00+07:00", minutes: 60 }]);
+  loadTakenQaSessions.mockResolvedValue([{ org: "river-k3f9q", startsAt: "2026-12-08T10:00:00+07:00", minutes: 60 }]);
   loadOwnerConfirm.mockResolvedValue({ element: "air", roles: { mentor: true } });
 });
 

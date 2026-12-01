@@ -3,7 +3,7 @@ import { NextRequest } from "next/server";
 
 import { loadOwnerConfirm } from "@/lib/hackathon/elemental/owner-confirm-store";
 import { pingOwnerChannel } from "@/lib/hackathon/elemental/owner-ping";
-import { loadAllQaSessions, loadOwnerQa, loadQaStaff, saveOwnerQa } from "@/lib/hackathon/elemental/owner-qa-store";
+import { loadTakenQaSessions, loadOwnerQa, loadQaStaff, saveOwnerQa } from "@/lib/hackathon/elemental/owner-qa-store";
 import { readOwnerToken } from "@/lib/hackathon/elemental/owner-session";
 
 import { GET, POST } from "./route";
@@ -15,7 +15,7 @@ jest.mock("@/lib/hackathon/elemental/owner-admin-link", () => ({ ownerAdminUrl: 
 jest.mock("@/lib/hackathon/elemental/owner-confirm-store", () => ({ loadOwnerConfirm: jest.fn() }));
 jest.mock("@/lib/hackathon/elemental/owner-ping", () => ({ pingOwnerChannel: jest.fn() }));
 jest.mock("@/lib/hackathon/elemental/owner-qa-store", () => ({
-  loadAllQaSessions: jest.fn(),
+  loadTakenQaSessions: jest.fn(),
   loadOwnerQa: jest.fn(),
   loadQaStaff: jest.fn(),
   saveOwnerQa: jest.fn(),
@@ -44,7 +44,7 @@ beforeEach(() => {
   (readOwnerToken as jest.Mock).mockReturnValue({ org: ORG, element: "air" });
   (loadOwnerConfirm as jest.Mock).mockResolvedValue({ element: "air", roles: { clip: true, judge: false, demoDay: false, mentor: true } });
   (loadOwnerQa as jest.Mock).mockResolvedValue(null);
-  (loadAllQaSessions as jest.Mock).mockResolvedValue([OTHER]);
+  (loadTakenQaSessions as jest.Mock).mockResolvedValue([OTHER]);
   (loadQaStaff as jest.Mock).mockResolvedValue(null);
 });
 
@@ -79,7 +79,7 @@ describe("POST /api/hackathon/elemental/owner-qa", () => {
   });
 
   it("doesn't count the owner's own old session as a clash", async () => {
-    (loadAllQaSessions as jest.Mock).mockResolvedValue([{ ...OTHER, org: ORG }]);
+    (loadTakenQaSessions as jest.Mock).mockResolvedValue([{ ...OTHER, org: ORG }]);
     expect((await post({ date: "2026-12-07", time: "15:30", minutes: 30 })).status).toBe(200);
   });
 
@@ -130,7 +130,7 @@ describe("POST /api/hackathon/elemental/owner-qa", () => {
 describe("GET /api/hackathon/elemental/owner-qa", () => {
   it("shows the owner's session, others' times without names, and the Meet link once staff add it", async () => {
     (loadOwnerQa as jest.Mock).mockResolvedValue({ v: 1, org: ORG, element: "air", startsAt: "2026-12-06T10:00:00+07:00", minutes: 30, savedAt: "2026-12-02T00:00:00.000Z" });
-    (loadAllQaSessions as jest.Mock).mockResolvedValue([OTHER, { ...OTHER, org: ORG, startsAt: "2026-12-06T10:00:00+07:00", minutes: 30 }]);
+    (loadTakenQaSessions as jest.Mock).mockResolvedValue([OTHER, { ...OTHER, org: ORG, startsAt: "2026-12-06T10:00:00+07:00", minutes: 30 }]);
     (loadQaStaff as jest.Mock).mockResolvedValue({ host: "Pim", meetUrl: "https://meet.google.com/abc-defg-hij", updatedAt: "x" });
     const res = await get();
     expect(res.status).toBe(200);
