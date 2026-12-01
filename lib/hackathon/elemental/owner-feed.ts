@@ -245,7 +245,7 @@ export function elementTh(element: OwnerElement): string {
 /** The owner's one line on the page: teams active today out of all. */
 export function ownerFeedHeadline(feed: Pick<OwnerFeed, "total" | "activeToday">): string {
   if (feed.total === 0) return "ยังไม่มีทีมที่ทำโจทย์ธาตุนี้";
-  return `วันนี้ ${feed.activeToday} จาก ${feed.total} ทีมลงมือทำแล้ว`;
+  return `วันนี้ ${feed.activeToday} จาก ${feed.total} ทีมมีความเคลื่อนไหว`;
 }
 
 /** The digest's line: teams that moved in the last two days, out of all. */
@@ -263,7 +263,7 @@ export function handinDueLabel(): string {
 function checkinText(team: FeedTeam): string {
   if (team.checkedInToday) return "เช็กอินวันนี้";
   if (team.checkedInYesterday) return "เช็กอินเมื่อวาน";
-  return "ยังไม่เช็กอินใน 2 วันนี้";
+  return "ยังไม่เช็กอินใน 2 วันที่ผ่านมา";
 }
 
 /** One team's status line: check-in, tester count, hand-in. */
@@ -283,7 +283,7 @@ export function feedTimeLabel(iso: string): string {
   return `${formatThaiDate(bangkokDay(at))} ${bangkokTime(at)}`;
 }
 
-export const NOTE_TRIED = "ลองให้ใช้";
+export const NOTE_TRIED = "สิ่งที่ลอง";
 export const NOTE_CHANGED = "สิ่งที่ปรับ";
 
 /** "อ. 8 ธ.ค. 14:30 ยืนยันแล้ว". */
@@ -295,4 +295,4 @@ export function unmatchedBookingsLine(n: number): string | null {
   return n > 0 ? `อีก ${n} นัดเป็นของทีมนอกรายการนี้ ดูเวลาได้ที่หัวข้อเลือกเวลา Mentor` : null;
 }
 
-export const FEED_PRIVACY_LINE = "แสดงเฉพาะความคืบหน้าของงานใน 2 วันล่าสุด ไม่มีชื่อ ช่องทางติดต่อ หรือโรงเรียนของนักเรียน";
+export const FEED_PRIVACY_LINE = "ความคืบหน้าแสดงเฉพาะ 2 วันล่าสุด ไม่แสดงชื่อ ช่องทางติดต่อ หรือโรงเรียนของนักเรียน";

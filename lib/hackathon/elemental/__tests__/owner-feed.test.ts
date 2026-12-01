@@ -119,7 +119,7 @@ describe("buildOwnerFeed", () => {
     expect(feed.unmatchedBookings).toBe(2);
     // Active today, then active in the window, then quiet.
     expect(feed.teams.map((t) => t.id)).toEqual(["b", "a", "c", "d"]);
-    expect(ownerFeedHeadline(feed)).toBe("วันนี้ 2 จาก 4 ทีมลงมือทำแล้ว");
+    expect(ownerFeedHeadline(feed)).toBe("วันนี้ 2 จาก 4 ทีมมีความเคลื่อนไหว");
     expect(ownerDigestHeadline(feed)).toBe("ใน 2 วันที่ผ่านมา 3 จาก 4 ทีมมีความคืบหน้า");
   });
 

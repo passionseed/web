@@ -35,7 +35,7 @@ function TeamRow({ team, accent }: { team: FeedTeam; accent: string }) {
             {team.label}
           </p>
           <p className="mt-0.5 text-[16px] leading-[1.5]" style={soft}>
-            {team.activeToday && <span className="sr-only">ลงมือทำวันนี้: </span>}
+            {team.activeToday && <span className="sr-only">มีความเคลื่อนไหววันนี้: </span>}
             {teamStatusLine(team)}
           </p>
 
@@ -113,7 +113,7 @@ function TeamsBody({ feed, open, opening, accent }: { feed: OwnerFeed | null; op
   if (!open && (!feed || feed.total === 0)) {
     return (
       <p className="mt-3 text-[17px] leading-[1.55]" style={soft}>
-        ทีมจะขึ้นที่นี่ตั้งแต่เปิดงาน {opening} อัปเดตทุกวัน และเราสรุปส่งให้ทางอีเมลทุก 2 วัน
+        ข้อมูลทีมจะแสดงที่นี่ตั้งแต่เปิดงาน {opening} และเราส่งสรุปให้ทางอีเมลทุก 2 วัน
       </p>
     );
   }

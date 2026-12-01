@@ -106,7 +106,7 @@ export function ownerDigestContent(input: { orgName: string; feed: OwnerFeed; da
   const lead = `นี่คือความคืบหน้าของทีมที่ทำโจทย์ธาตุ${th}ของคุณ`;
   const headline = ownerDigestHeadline(feed);
   const due = handinDueLabel();
-  const live = "ดูแบบสดได้ทุกเมื่อที่หน้าเจ้าของโจทย์ (เข้าด้วยอีเมลนี้)";
+  const live = "ดูข้อมูลล่าสุดได้ตลอดเวลาที่หน้าเจ้าของโจทย์ (เข้าด้วยอีเมลนี้)";
   const footer = [
     `เราส่งอัปเดตนี้ทุก 2 วันระหว่างงาน (${DIGEST_DAYS.map((d) => formatThaiDate(d, false)).join(", ")})`,
     FEED_PRIVACY_LINE,
