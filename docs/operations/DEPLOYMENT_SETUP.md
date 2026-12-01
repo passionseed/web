@@ -73,7 +73,7 @@ stay off it:
    symlink that leads outside it is refused. A branch that is behind `main`
    and has no standalone output still deploys: its whole app is copied
    instead, which is slower.
-5. **Switched when healthy.** The new container must answer `/robots.txt`
+5. **Switched when healthy.** The new container must answer `/robots.txt` (within 3 minutes)
    before the HTTPS route and slot JSON (`staging.json`, `pr-<number>.json`)
    move to it. Then the old container stops; its runtime stays on disk as the
    slot's previous deployment, and the one before it is deleted.

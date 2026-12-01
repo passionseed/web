@@ -68,6 +68,10 @@ PREVIEW_BUILDS = 1  # beside staging's own worker: two builds at most
 RETRY_FAILED_SECONDS = 15 * 60
 RETRY_COMMENT_SECONDS = 5 * 60
 BUILD_TIMEOUT_SECONDS = 1800
+# A just-built runtime is in the page cache and answers in seconds. An older
+# one (a rollback, say) is read back from the busy spinning disk first: 98 s
+# on 1 Dec under load.
+HEALTH_TIMEOUT_SECONDS = 180
 
 GIB = 2**30
 # /dev/shm is shared with everyone on CSII.
@@ -621,7 +625,7 @@ def start_container(record, site_url):
             # later deploy hard-links to. Next keeps ISR pages in memory when it
             # cannot write them, and writes its data cache to the tmpfs.
             "--mount", f"type=bind,src={record['runtime']},dst=/app,readonly",
-            "--mount", "type=tmpfs,dst=/app/.next/cache,tmpfs-size=268435456",
+            "--mount", "type=tmpfs,dst=/app/.next/cache,tmpfs-size=268435456,tmpfs-mode=1777",
             "--workdir", "/app",
             "--env", "HOME=/tmp", "--env", "NODE_ENV=production",
             "--env", "HOSTNAME=0.0.0.0", "--env", "PORT=3000",
@@ -637,7 +641,7 @@ def start_container(record, site_url):
         *source, capture=True,
     )
     local_url = f"http://{run('docker', 'port', name, '3000/tcp', capture=True)}"
-    deadline = time.monotonic() + 60
+    deadline = time.monotonic() + HEALTH_TIMEOUT_SECONDS
     while time.monotonic() < deadline:
         try:
             with urlopen(f"{local_url}/robots.txt", timeout=3) as response:
