@@ -35,7 +35,7 @@ export type PayViewProps = Props;
 type Props = {
   token: string;
   reg: Pick<PublicRegistration, "status" | "teamName" | "memberCount" | "amountBaht" | "memberNicknames" | "team" | "isTeamStarter" | "teamPosition" | "hasAccount" | "discordLinked" | "discordJoined" | "contactEmailMasked"> &
-    Partial<Pick<PublicRegistration, "buddyPass" | "buddyOf" | "onBuddyPass" | "discordConflict">>;
+    Partial<Pick<PublicRegistration, "buddyPass" | "buddyOf" | "onBuddyPass" | "discordConflict" | "teamMembers">>;
   qrSrc: string | null;
   /**
    * The event's group links. A paid page with an account gets the Discord
@@ -189,6 +189,7 @@ export function Team(props: Props & { linkAbove?: boolean }) {
       team={reg.team}
       renameToken={reg.isTeamStarter ? token : undefined}
       leave={open ? { token, notes: leaveNotes, until } : undefined}
+      remove={open && reg.isTeamStarter && reg.teamMembers ? { token, members: reg.teamMembers } : undefined}
       closedNote={closedNote}
       linkAbove={props.linkAbove}
       demo={demo}

@@ -8,6 +8,7 @@ import {
   joinTeamError,
   leaveTeamError,
   parseTeamCode,
+  removeMemberError,
   switchTeamError,
   teamChangeOpen,
   type TeamChangeError,
@@ -21,6 +22,7 @@ import {
   createTeam,
   getRegistrationByToken,
   getTeamByCode,
+  getTeamMemberForRemoval,
   releaseTeamSeats,
   setRegistrationTeam,
   teamSeatRows,
@@ -36,6 +38,8 @@ const body = z.discriminatedUnion("action", [
   z.object({ action: z.literal("leave") }),
   // Leave this team and join that one in one step (from a team's invite link).
   z.object({ action: z.literal("switch"), code: z.string().max(400) }),
+  // The person who started the team takes someone else out of it; they come alone after that.
+  z.object({ action: z.literal("remove"), memberId: z.string().uuid() }),
 ]);
 
 const STATUS: Record<TeamChangeError, number> = {
@@ -46,13 +50,16 @@ const STATUS: Record<TeamChangeError, number> = {
   same_team: 409,
   team_not_found: 404,
   team_full: 409,
+  not_starter: 403,
+  member_not_found: 404,
 };
 
 const refuse = (error: TeamChangeError) => NextResponse.json({ error }, { status: STATUS[error] });
 
 /**
  * Join a team with its code, start a team, or leave a team, from a person's
- * own page after signing up. The pay token in the URL is the only key, as for
+ * own page after signing up; the person who started a team can also take
+ * someone else out of it (they come alone after that). The pay token in the URL is the only key, as for
  * the slip and the team name. Rules: lib/hackathon/elemental/team-change.ts.
  * Closed after ELEMENTAL.teamChangeClosesAt.
  */
@@ -82,6 +89,16 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       const amountBaht = amountAfterTeamChange(changer, false);
       await setRegistrationTeam(reg.id, null, amountBaht);
       return NextResponse.json({ team: null, amountBaht });
+    }
+
+    if (input.action === "remove") {
+      const member = await getTeamMemberForRemoval(input.memberId);
+      const error = removeMemberError({ ...changer, id: reg.id, isTeamStarter: reg.isTeamStarter }, member);
+      if (error || !member) return refuse(error ?? "member_not_found");
+      // Same as leaving on their own: money already sent stays, an unpaid sign-up gets the solo price.
+      const amountBaht = amountAfterTeamChange({ ...member, teamId: member.teamId }, false);
+      await setRegistrationTeam(member.id, null, amountBaht);
+      return NextResponse.json({ removed: member.id });
     }
 
     if (input.action === "create") {

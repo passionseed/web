@@ -5,14 +5,16 @@ import type { User } from "@supabase/supabase-js";
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 import { extractDiscordIdentity } from "@/lib/projectseed/discord";
 import { getRegistrationByToken, homePayTokenFor } from "@/lib/supabase/hackathon-event-registrations";
-import { readBoardName } from "@/lib/supabase/hackathon-team-style";
+import { storyProofStatus } from "@/lib/supabase/hackathon-story-proofs";
+import { loadTeamStyleCard, readBoardName } from "@/lib/supabase/hackathon-team-style";
 
 import { loadBeforeStart } from "./before-start";
 import { elementalCommunityLinks, elementalIslandUrl, elementalMentorsUrl, elementalTeamUpUrl } from "./community-links";
-import type { HomeData } from "./home-facts";
+import type { HomeData, HomeNameStyle } from "./home-facts";
 import { shareOpen } from "./share";
 import { loadTeamElement } from "./team-element";
-import { teamStyleEditable } from "./team-style-phase";
+import { boardKey } from "./team-style-board";
+import { teamStyleEditable, type BoardYou } from "./team-style-phase";
 
 /** The signed-in student's hackathon home, or null when they have no paid sign-up. */
 export async function loadHome(user: User): Promise<HomeData | null> {
@@ -22,23 +24,77 @@ export async function loadHome(user: User): Promise<HomeData | null> {
   if (!reg || reg.status !== "paid") return null;
   const owner = { id: reg.id, teamId: reg.team?.id ?? null };
   const editable = teamStyleEditable();
-  const [named, beforeStart, element] = await Promise.all([
+  const shareHref = shareOpen() ? `/hackathon/join/${token}/share` : null;
+  const [named, beforeStart, element, nameStyle] = await Promise.all([
     // Before the board columns exist, or on a hiccup: no name step rather than a broken page.
     editable ? readBoardName(owner).then((name) => ({ ok: true, name }), () => ({ ok: false, name: null })) : { ok: false, name: null },
     loadBeforeStart(token),
     loadTeamElement({ registrationId: reg.id, teamId: owner.teamId }),
+    loadNameStyle(reg, shareHref),
   ]);
   return {
     token,
     reg,
     links: elementalCommunityLinks(),
     teamUpUrl: elementalTeamUpUrl(),
-    shareHref: shareOpen() ? `/hackathon/join/${token}/share` : null,
+    shareHref,
     islandUrl: elementalIslandUrl(),
     mentorsUrl: elementalMentorsUrl(),
     boardName: named.name,
     canName: named.ok,
     beforeStart,
     element,
+    nameStyle,
   };
+}
+
+/**
+ * The waiting-room preview's data: the same team row the pay page and the
+ * editor use (its style already clamped to what the team unlocked, as the
+ * lobby shows it), and this person's own Story proof. Null before the board
+ * launches or on any error, so the home never breaks because of it.
+ */
+async function loadNameStyle(reg: { id: string; team: { id: string } | null }, shareHref: string | null): Promise<HomeNameStyle | null> {
+  const [card, storyProof] = await Promise.all([loadTeamStyleCard(ELEMENTAL.slug, reg, shareHref), storyProofStatus(reg.id)]);
+  if (!card) return null;
+  return {
+    key: card.key,
+    boardName: card.boardName?.trim() || null,
+    style: card.style,
+    devices: card.devices,
+    storyUnlocked: Boolean(card.storyUnlocked),
+    storyProof,
+    editable: card.editable,
+  };
+}
+
+/**
+ * The signed-in student's own team, for the waiting room to pin with [คุณ]
+ * (Big, 2026-12-01: "the viewer's own team easy to spot"). Found by the
+ * account like the home, so it works from any tab or a link in Discord, not
+ * only after the pay page left its note. Only the team's public board key
+ * goes to the page, plus links back to their own home and editor. Null when
+ * they have no paid sign-up, or on any error: the lobby then falls back to
+ * the pay page's note in this tab.
+ */
+export async function loadLobbyYou(user: User): Promise<BoardYou | null> {
+  try {
+    const token = await homePayTokenFor(ELEMENTAL.slug, user.id, extractDiscordIdentity(user)?.userId ?? null);
+    if (!token) return null;
+    const reg = await getRegistrationByToken(token, ELEMENTAL.maxGroupSize);
+    if (!reg || reg.status !== "paid") return null;
+    const owner = { id: reg.id, teamId: reg.team?.id ?? null };
+    const name = await readBoardName(owner).catch(() => null);
+    return {
+      key: boardKey({ teamId: owner.teamId, registrationId: reg.id }),
+      shareHref: shareOpen() ? `/hackathon/join/${token}/share` : null,
+      payHref: "/hackathon/elemental/home",
+      editHref: `/hackathon/join/${token}/team`,
+      devices: 0,
+      named: Boolean(name),
+    };
+  } catch (error) {
+    console.error("[elemental lobby] could not find the viewer's team", error);
+    return null;
+  }
 }

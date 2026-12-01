@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { trirong } from "@/components/hackathon/elemental/fonts";
+import { teamStyleFonts } from "@/components/hackathon/elemental/team-style/fonts";
 import { HomeNotFound, HomeSignedOut } from "@/components/hackathon/elemental/home/HomeGate";
 import { HomeView } from "@/components/hackathon/elemental/home/HomeView";
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
@@ -28,14 +29,14 @@ export default async function ElementalHomePage({ searchParams }: { searchParams
   } = await (await createClient()).auth.getUser();
   if (!user || user.is_anonymous) {
     return (
-      <div className={trirong.variable}>
+      <div className={`${trirong.variable} ${teamStyleFonts}`}>
         <HomeSignedOut />
       </div>
     );
   }
   const data = await loadHome(user);
   return (
-    <div className={trirong.variable}>
+    <div className={`${trirong.variable} ${teamStyleFonts}`}>
       {data ? (
         <HomeView data={data} now={new Date()} discordOutcome={parseElementalDiscordOutcome(Array.isArray(discord) ? discord[0] : discord)} />
       ) : (

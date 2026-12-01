@@ -9,10 +9,20 @@ import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 import { formatTeamCode } from "@/lib/hackathon/elemental/team-change";
 import { lineShareUrl, teamInviteMessage, teamInviteUrl } from "@/lib/hackathon/elemental/team-invite";
 import { isRudeTeamName, teamLabel } from "@/lib/hackathon/elemental/team-name";
-import type { PublicTeam } from "@/lib/supabase/hackathon-event-registrations";
+import type { PublicTeam, StarterTeamMember } from "@/lib/supabase/hackathon-event-registrations";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 import { TEAM_NAME_RUDE } from "./join/draft";
 import { changeTeam } from "./TeamJoin";
+import styles from "./team-invite.module.css";
 import { trackElemental } from "./track";
 import { TextInput } from "./join/fields";
 
@@ -25,6 +35,7 @@ export function TeamInvite({
   team,
   renameToken,
   leave,
+  remove,
   closedNote,
   linkAbove = false,
   demo,
@@ -36,6 +47,8 @@ export function TeamInvite({
    * the slip, if anything. until: when team changes close, as shown.
    */
   leave?: { token: string; notes: string[]; until: string };
+  /** For the person who started the team, while team changes are open: everyone on it, so they can take someone out. */
+  remove?: { token: string; members: StarterTeamMember[] };
   /** Shown in place of the way out once team changes have closed. */
   closedNote?: string;
   /** The paid page's invite (PaidInvite) already has the link buttons, so the card keeps only the team code. */
@@ -77,14 +90,18 @@ export function TeamInvite({
     <section className="space-y-4 rounded-2xl border p-5 sm:p-6" style={{ borderColor: "rgba(29,33,31,0.18)" }}>
       <TeamName name={name} onRenamed={setName} renameToken={renameToken} demo={demo} count={team.roster.length} />
 
-      <ul className="space-y-1.5 text-sm">
-        {team.roster.map((m, i) => (
-          <li key={i} className="flex items-center justify-between gap-3">
-            <span>{m.name}</span>
-            <span style={{ color: m.paid ? EL.ink : EL.inkSoft }}>{m.paid ? "จ่ายแล้ว" : "ยังไม่จ่าย"}</span>
-          </li>
-        ))}
-      </ul>
+      {remove ? (
+        <StarterRoster token={remove.token} members={remove.members} demo={demo} />
+      ) : (
+        <ul className="space-y-1.5 text-sm">
+          {team.roster.map((m, i) => (
+            <li key={i} className="flex items-center justify-between gap-3">
+              <span>{m.name}</span>
+              <span style={{ color: m.paid ? EL.ink : EL.inkSoft }}>{m.paid ? "จ่ายแล้ว" : "ยังไม่จ่าย"}</span>
+            </li>
+          ))}
+        </ul>
+      )}
 
       {full ? (
         <p className="text-sm" style={{ color: EL.inkSoft }}>ทีมครบแล้ว</p>
@@ -162,6 +179,113 @@ export function TeamInvite({
         </p>
       )}
     </section>
+  );
+}
+
+/**
+ * The roster as the person who started the team sees it: everyone else has a
+ * quiet "เอาออก", and a pop-up asks before anything changes. The person taken
+ * out comes alone after that (Angpao, 2026-12-01). DRAFT copy.
+ */
+function StarterRoster({ token, members, demo }: { token: string; members: StarterTeamMember[]; demo?: boolean }) {
+  const router = useRouter();
+  const [shown, setShown] = useState(members);
+  const [asking, setAsking] = useState<StarterTeamMember | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => setShown(members), [members]);
+
+  const confirm = async () => {
+    if (!asking) return;
+    setBusy(true);
+    setError(null);
+    const failed = await changeTeam(token, { action: "remove", memberId: asking.id }, demo);
+    setBusy(false);
+    if (failed) return setError(failed);
+    setShown((list) => list.filter((m) => m.id !== asking.id));
+    setAsking(null);
+    if (!demo) router.refresh();
+  };
+
+  return (
+    <>
+      <ul className="space-y-1.5 text-sm">
+        {shown.map((m) => (
+          <li key={m.id} className="flex min-h-9 items-center justify-between gap-3">
+            <span>
+              {m.name}
+              {m.you && <span style={{ color: EL.inkSoft }}> (คุณ)</span>}
+            </span>
+            <span className="flex items-center gap-4">
+              <span style={{ color: m.paid ? EL.ink : EL.inkSoft }}>{m.paid ? "จ่ายแล้ว" : "ยังไม่จ่าย"}</span>
+              {!m.you && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setError(null);
+                    setAsking(m);
+                  }}
+                  className={`${styles.removeLink} inline-flex min-h-11 items-center underline underline-offset-4`}
+                  aria-label={`เอา ${m.name} ออกจากทีม`}
+                >
+                  เอาออก
+                </button>
+              )}
+            </span>
+          </li>
+        ))}
+      </ul>
+
+      <AlertDialog
+        open={asking !== null}
+        onOpenChange={(open) => {
+          if (!open && !busy) {
+            setAsking(null);
+            setError(null);
+          }
+        }}
+      >
+        <AlertDialogContent className="max-w-md rounded-2xl border-0" style={{ backgroundColor: EL.cream, color: EL.ink }}>
+          <AlertDialogHeader>
+            <AlertDialogTitle style={{ fontFamily: EL_FONT.display, fontWeight: 300 }} className="text-2xl">
+              เอา {asking?.name} ออกจากทีมใช่ไหม
+            </AlertDialogTitle>
+            <AlertDialogDescription asChild>
+              <div className="space-y-2 text-sm" style={{ color: EL.inkSoft }}>
+                <p>{asking?.name} จะกลายเป็นมาคนเดียว ยังมีที่นั่งในงานเหมือนเดิม</p>
+                <p>
+                  {asking?.paid
+                    ? "ค่าสมัครที่จ่ายแล้วไม่เปลี่ยน"
+                    : `ยังไม่ได้จ่าย ค่าสมัครของเขาจะเป็น ฿${ELEMENTAL.priceBaht} ราคามาคนเดียว`}
+                </p>
+                <p>ถ้าเอาออกผิดคน เขากลับเข้าทีมได้ด้วยรหัสทีม ถ้าทีมยังมีที่ว่าง</p>
+              </div>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          {error && (
+            <p role="alert" className="text-sm" style={{ color: EL.ember }}>
+              {error}
+            </p>
+          )}
+          <AlertDialogFooter className="gap-2 sm:gap-2">
+            <AlertDialogCancel disabled={busy} className="rounded-full border-0 px-5" style={{ ...outline, backgroundColor: "transparent" }}>
+              ยกเลิก
+            </AlertDialogCancel>
+            {/* Not AlertDialogAction: that closes the pop-up before the answer comes back. */}
+            <button
+              type="button"
+              onClick={confirm}
+              disabled={busy}
+              className="inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold disabled:opacity-70"
+              style={{ backgroundColor: EL.ember, color: EL.cream }}
+            >
+              {busy && <Loader2 className="h-4 w-4 animate-spin" />} เอาออกจากทีม
+            </button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
 }
 
