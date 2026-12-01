@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { b2 } from "@/lib/backblaze";
 import { parseOwnerElement, verifyOwnerLink } from "@/lib/hackathon/elemental/owner-link";
+import { UPLOADS_WAIT_FOR_APPROVAL } from "@/lib/hackathon/elemental/owner-register";
+import { ownerUploadsAllowed } from "@/lib/hackathon/elemental/owner-register-store";
 import { isOwnerUploadKey, ownerUploadsMessage } from "@/lib/hackathon/elemental/owner-upload";
 import { safeServerError } from "@/lib/security/route-guards";
 
@@ -40,6 +42,10 @@ export async function POST(request: NextRequest) {
   if (!webhook) return NextResponse.json({ notified: false });
 
   try {
+    // A self-registered org staff haven't approved can't upload, so it has nothing to report either.
+    if (!(await ownerUploadsAllowed(org))) {
+      return NextResponse.json({ error: UPLOADS_WAIT_FOR_APPROVAL }, { status: 403 });
+    }
     const heads = await Promise.all((keys as string[]).map(async (key) => ({ key, head: await b2.headObject(key) })));
     const files = heads.flatMap(({ key, head }) => (head ? [{ key, size: head.size, url: b2.publicUrl(key) }] : []));
     if (files.length === 0) return NextResponse.json({ error: "ไม่พบไฟล์" }, { status: 404 });

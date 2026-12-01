@@ -11,7 +11,7 @@ import type { BoardRef } from "@/lib/supabase/shift-quests/board";
 import type { IslandPageData, MyTree } from "@/lib/supabase/shift-quests/types";
 
 import { IDS, MAIN_TITLES, makeBoard } from "../__fixtures__/board";
-import { AWAY, DEEPFIRE, HUD, MENU, NEXT_STEP, NO_PROJECT, PLOT, RESULTS, STUCK, TODAY, TREE } from "../copy";
+import { AWAY, DEEPFIRE, HUD, MENU, NEXT_STEP, NO_PROJECT, PLOT, RESULTS, STUCK, TALK, TODAY, TREE } from "../copy";
 import { ARRIVAL_MS } from "../away/useReturnArrival";
 import { DAILY_LINE, DAILY_STEP } from "../daily/copy";
 import { INSTALL_MOMENT } from "../install/installMoment";
@@ -80,6 +80,7 @@ jest.mock("@/app/shift/island/daily-actions", () => ({
 jest.mock("@/app/shift/island/build-actions", () => ({ placePiece: jest.fn(), undoPiece: jest.fn() }));
 jest.mock("@/app/shift/island/round-actions", () => ({ bookRound: jest.fn(), cancelRound: jest.fn() }));
 jest.mock("@/app/shift/island/encounter-actions", () => ({ openEncounter: jest.fn() }));
+jest.mock("@/app/shift/island/talk-actions", () => ({ askToTalk: jest.fn(), readTalk: jest.fn() }));
 // The close-up canvas (jsdom has no 2D canvas): only that it is there.
 jest.mock("../tree/TreeCanvas", () => {
   const { createElement } = jest.requireActual<typeof import("react")>("react");
@@ -461,6 +462,26 @@ describe("IslandApp HUD", () => {
     expect(within(header).queryByRole("link", { name: "เปิดแคนวาส" })).toBeNull();
     expect(within(header).queryByRole("button", { name: /รีเฟรช/ })).toBeNull();
     expect(within(header).queryByRole("button", { name: /เสียงกองไฟ/ })).toBeNull();
+  });
+
+  it("adds คุยกับพี่ to the top bar while the page has a talk state, and opens the sheet's talk mode", () => {
+    const talk = { open: true, from: "19:00", to: "22:00", laterToday: false, waitMinutes: 15, latest: null };
+    render(<IslandApp page={page({ tree: null, talk })} picture={null} />);
+    const header = screen.getByRole("heading", { level: 1, name: "เกาะ SHIFT" }).closest("header")!;
+    const button = within(header).getByRole("button", { name: TALK.buttonLabel });
+    fireEvent.click(button);
+    const sheet = screen.getByRole("dialog", { name: TALK.heading });
+    expect(within(sheet).getByRole("button", { name: TALK.send })).toBeInTheDocument();
+    expect(viewport()).toHaveAttribute("data-paused", "true");
+  });
+
+  it("shows no คุยกับพี่ without a talk state, or to staff", () => {
+    const talk = { open: true, from: "19:00", to: "22:00", laterToday: false, waitMinutes: 15, latest: null };
+    const { unmount } = render(<IslandApp page={page({ tree: null, talk: null })} picture={null} />);
+    expect(screen.queryByRole("button", { name: TALK.buttonLabel })).toBeNull();
+    unmount();
+    render(<IslandApp page={page({ tree: null, talk, me: { name: "พี่บิ๊ก", avatarUrl: null, staff: true } })} picture={null} />);
+    expect(screen.queryByRole("button", { name: TALK.buttonLabel })).toBeNull();
   });
 
   it("shows two things to tap over the island: the chip and the card's one button", () => {

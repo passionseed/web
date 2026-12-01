@@ -359,3 +359,27 @@
     transition: none;
   }
 }
+
+/* "สมัครไว้แล้ว? เข้าหน้าหลักของงาน →" above the name field: ink, flame on hover. */
+.homePrompt {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  font-weight: 600;
+  color: var(--el-text);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  transition: color 160ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@media (hover: hover) {
+  .homePrompt:hover {
+    color: #ec6424;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .homePrompt {
+    transition: none;
+  }
+}

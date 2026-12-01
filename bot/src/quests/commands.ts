@@ -8,6 +8,7 @@ import {
 } from "discord.js";
 
 import { DEEPFIRE_ADMIN } from "./deepfireCopy";
+import { TALK_ADMIN } from "./talkCopy";
 import { WORKROOMS_ADMIN } from "./workroomsCopy";
 
 /**
@@ -41,6 +42,8 @@ const FEATURES = [
   // 20261130140000: the peer update round (booking on the island, the bot's round at the campfire). On by default.
   // DRAFT for the Thai review.
   { name: "update_round (วงเล่าความคืบหน้าที่กองไฟ)", value: "update_round" },
+  // 20261201220000: "คุยกับพี่" on the island (a ping to the mentors, a work room for the team). Off by default. DRAFT.
+  { name: `talk (${TALK_ADMIN.feature})`, value: "talk" },
 ];
 
 export function questCommands(): RESTPostAPIChatInputApplicationCommandsJSONBody[] {
@@ -202,6 +205,17 @@ export function questCommands(): RESTPostAPIChatInputApplicationCommandsJSONBody
         )
         .addChannelOption((o) => o.setName("channel").setDescription("ห้องข้อความที่จะโพสต์ประกาศ (สำหรับ post)").addChannelTypes(ChannelType.GuildText))
         .addRoleOption((o) => o.setName("staff_role").setDescription("บทบาททีมงานที่เห็นห้องใหม่ด้วย (ไม่บังคับ สำหรับ create)"))
+    )
+    // 20261201220000: "คุยกับพี่": the switch, the hours and the last 7 days (handlers/talk.ts). DRAFT for the Thai review.
+    .addSubcommand((s) =>
+      s
+        .setName("talk")
+        .setDescription(TALK_ADMIN.description)
+        .addStringOption((o) =>
+          o.setName("state").setDescription(TALK_ADMIN.stateOption).addChoices({ name: "on", value: "on" }, { name: "off", value: "off" })
+        )
+        .addStringOption((o) => o.setName("from").setDescription(TALK_ADMIN.fromOption).setMinLength(5).setMaxLength(5))
+        .addStringOption((o) => o.setName("to").setDescription(TALK_ADMIN.toOption).setMinLength(5).setMaxLength(5))
     )
     .addSubcommand((s) =>
       s

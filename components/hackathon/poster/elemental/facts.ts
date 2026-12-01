@@ -74,6 +74,12 @@ const SCHEDULE: readonly ElementalSlot[] = [
  *   registration.md) and pays on one slip.
  * - Joining, starting or leaving a team from a person's own page closes on
  *   Sat 5 Dec 2026 at 10:00 (Angpao, 2026-11-28).
+ * - A team's element is the team's to change until the island import on
+ *   Fri 4 Dec 2026 at 18:00, then staff only (Big, 2026-11-30).
+ * - The nightly campfire call and card run every night from the opening to
+ *   hand-in (Thu 10 Dec), with a 21:00 check-in nudge in each team's own
+ *   channel from Sat 5 to Wed 9 Dec (none on Thu 10 Dec: hand-in has closed
+ *   at 18:00 by then); then one Demo Day post on Sat 12 Dec (Big, 2026-11-30).
  * Change a fact here, never in a poster.
  */
 export const ELEMENTAL = {
@@ -121,6 +127,8 @@ export const ELEMENTAL = {
   registrationClosesOn: "2026-12-04",
   /** The last moment to join, start or leave a team from a person's own page, Bangkok time. */
   teamChangeClosesAt: "2026-12-05T10:00:00+07:00",
+  /** After this, a team's element changes only by staff (the island import runs then), Bangkok time. */
+  teamElementLocksAt: "2026-12-04T18:00:00+07:00",
   /** Where it happens: online until Demo Day, then onsite. */
   venueTh: "ออนไลน์ทาง Discord, Demo Day ที่ตึก CSII จุฬาฯ",
   /** The same, short enough for a ticket stub. */
@@ -192,10 +200,19 @@ export function thaiDateLine(): string {
   return `${s.day} ถึง ${formatThaiDate(ELEMENTAL.endDate, false)} ${e.year + 543}`;
 }
 
+/** "5 ธ.ค. 10:00 น." from a Bangkok "YYYY-MM-DDTHH:MM…+07:00" time. */
+function thaiDateTime(at: string): string {
+  return `${formatThaiDate(at.slice(0, 10), false)} ${at.slice(11, 16)} น.`;
+}
+
 /** "5 ธ.ค. 10:00 น.": when team changes close. */
 export function teamChangeDeadlineTh(): string {
-  const at = ELEMENTAL.teamChangeClosesAt;
-  return `${formatThaiDate(at.slice(0, 10), false)} ${at.slice(11, 16)} น.`;
+  return thaiDateTime(ELEMENTAL.teamChangeClosesAt);
+}
+
+/** "4 ธ.ค. 18:00 น.": when a team's own element choice locks. */
+export function teamElementLockTh(): string {
+  return thaiDateTime(ELEMENTAL.teamElementLocksAt);
 }
 
 /** "Demo Day 12 ธ.ค. ที่ ตึก CSII จุฬาฯ": the one onsite day. */

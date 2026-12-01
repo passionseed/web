@@ -1,0 +1,150 @@
+import { ELEMENT_LABELS, type ElementKey } from "../../../../lib/elemental/core/index";
+
+/**
+ * Scheduled posts (E19): the opening post, the campfire call with its legend,
+ * the nightly card, the staff note for a missed post, and the Host tools
+ * /el post-now and /el card-override.
+ *
+ * Functional placeholders only: every Thai line waits for a native review
+ * before the event ([TH-REVIEW]). No marketing copy, no names, no contacts.
+ * Element names come from facts.ts (ELEMENT_LABELS), not from this file.
+ */
+
+function label(element: ElementKey): string {
+  return ELEMENT_LABELS[element].th;
+}
+
+/** What the nightly caption shows: numbers only (elemental_bot_totals). */
+export interface CaptionTotals {
+  helped: number;
+  helpedToday: number;
+  checkedIn: number;
+  teamsTotal: number;
+  topElement: ElementKey | null;
+  levels: Partial<Record<ElementKey, number>>;
+}
+
+/** Copied from facts.ts ELEMENTAL.demoDay (the bot cannot import facts.ts); schedule.test.ts holds them equal. */
+export const DEMO_DAY = { venueTh: "ตึก CSII จุฬาฯ", from: "13:00", to: "17:00" } as const;
+
+/** Where a student gets in now: their own seat page on the web, not a /join code. */
+const LINK_TH = "กดปุ่ม \"เข้า Discord ด้วยบัญชีของเรา\" ในหน้าที่นั่งของคุณบน passionseed.org (ลิงก์อยู่ในอีเมลยืนยันการสมัคร)";
+
+export const SCHEDULE = {
+  // --- Opening post (news channel, Fri 4 Dec 19:00 by default). ---
+  // [TH-REVIEW] opening post: the event starts. 1: can't see the rooms yet? connect Discord on your seat page
+  // (no code any more, founder decision 2026-11-30). 2: teams from the web already have a plot. 3: no team yet?
+  // pick an element in #start-here, then /team create.
+  opening: (startHere: string | null) =>
+    [
+      "Elemental เริ่มแล้ว",
+      "",
+      `1. ยังเข้าห้องอื่นไม่ได้? ${LINK_TH}`,
+      "2. ทีมที่ตั้งไว้บนเว็บ มีแปลงบนเกาะให้แล้ว",
+      `3. ยังไม่มีทีม? กดปุ่มเลือกธาตุ${startHere ? ` ในห้อง <#${startHere}>` : " ในห้อง #start-here"} แล้วตั้งทีมด้วย /team create`,
+    ].join("\n"),
+  // [TH-REVIEW] alt text of the island picture.
+  islandAlt: "เกาะ Elemental",
+
+  // --- Campfire call (news channel, default 19:55 for 20:00). ---
+  // [TH-REVIEW] the call: the campfire starts soon; {voice} is a link to the campfire voice channel.
+  call: (voice: string | null) =>
+    voice ? `กองไฟกำลังจะเริ่ม เข้ามาที่ <#${voice}> ได้เลย` : "กองไฟกำลังจะเริ่ม",
+  // [TH-REVIEW] first line in the campfire chat, above the island: how many plots are on it.
+  campfireHeader: (teams: number) => `เกาะคืนนี้: ${teams} ทีม (เลขแปลง · ธาตุ · โปรเจกต์ อยู่ด้านล่าง)`,
+  // [TH-REVIEW] the island has no team yet.
+  campfireEmpty: "เกาะคืนนี้: ยังไม่มีทีม",
+  // [TH-REVIEW] the legend went as a .txt file because it is long.
+  legendFile: (teams: number) => `รายชื่อแปลงทั้ง ${teams} แปลงอยู่ในไฟล์นี้ (เลขแปลง · ธาตุ · โปรเจกต์)`,
+  /** The element as the legend shows it (facts.ts label). */
+  legendElement: (element: ElementKey) => label(element),
+
+  // --- Nightly card (news channel, 20:30). ---
+  // [TH-REVIEW] the nightly caption: totals as text (the picture has digits only).
+  // The first line counts tester entries (elemental_bot_totals 'helped'), so it says tests, not people helped:
+  // "Tested with real people {helped} times (today +{helpedToday})". One person can be logged twice.
+  caption: (t: CaptionTotals) => {
+    const lines = [
+      `ทดสอบกับคนจริงไปแล้ว ${t.helped} ครั้ง (วันนี้ +${t.helpedToday})`,
+      `ทีมที่เช็กอินวันนี้ ${t.checkedIn} จาก ${t.teamsTotal} ทีม`,
+      t.topElement ? `ธาตุที่โตที่สุดวันนี้: ${label(t.topElement)}` : "วันนี้ยังไม่มีธาตุไหนโต",
+    ];
+    const levels = (Object.keys(ELEMENT_LABELS) as ElementKey[]).map((e) => `${label(e)} ${t.levels[e] ?? 0}`);
+    lines.push(`ระดับธาตุ: ${levels.join(" · ")}`);
+    return lines.join("\n");
+  },
+  // [TH-REVIEW] alt text of the nightly card.
+  cardAlt: "การ์ดประจำคืน Elemental",
+
+  // --- Check-in nudge (each team's OWN channel, 21:00 from Sat 5 to Wed 9 Dec). ---
+  // [TH-REVIEW] the nudge, only for a team with no check-in today; mentions nobody, never a DM.
+  // "Your team hasn't checked in today. Type /checkin before midnight; logging someone you talked to with /tester counts too."
+  nudge: "วันนี้ทีมยังไม่ได้เช็กอิน ก่อนเที่ยงคืนพิมพ์ /checkin หรือใช้ /tester บันทึกคนที่ได้คุยวันนี้ ทั้งสองอย่างนับเป็นเช็กอิน",
+  // [TH-REVIEW] staff only: /el post-now kind:nudge result.
+  nudgeNowDone: (sent: number, failed: number) =>
+    sent === 0 && failed === 0
+      ? "ทุกทีมเช็กอินวันนี้แล้ว ไม่มีทีมไหนต้องเตือน"
+      : `เตือนเช็กอินแล้ว ${sent} ทีม${failed ? ` (ส่งไม่สำเร็จ ${failed} ทีม ลองใหม่ด้วย /el post-now)` : ""}`,
+
+  // --- Demo Day post (news channel, Sat 12 Dec, the one post after hand-in). ---
+  // [TH-REVIEW] Demo Day: "It's Demo Day. Thank you, every team, for talking to real people all week." /
+  // "The whole island tested with real people {helped} times, from {teams} teams." (tester entries, not people) /
+  // "Invited teams: see you at {venue}, {from} to {to}."
+  // The venue and hours are facts.ts ELEMENTAL.demoDay (a parity test holds them equal).
+  demo: (t: CaptionTotals) =>
+    [
+      "วันนี้ Demo Day แล้ว ขอบคุณทุกทีมที่ออกไปคุยกับคนจริงตลอดสัปดาห์",
+      `ทั้งเกาะทดสอบกับคนจริงไปแล้ว ${t.helped} ครั้ง จาก ${t.teamsTotal} ทีม`,
+      `ทีมที่ได้รับเชิญ เจอกันที่${DEMO_DAY.venueTh} ${DEMO_DAY.from} ถึง ${DEMO_DAY.to}`,
+    ].join("\n"),
+
+  // --- Staff note: a post still unsent 15 minutes after its time. ---
+  // [TH-REVIEW] staff note; {post} is the post's name below, {time} Bangkok HH:MM, {news} the news channel.
+  missed: (post: string, day: string, time: string, news: string | null) =>
+    `${post} ของวันที่ ${day} เวลา ${time} ยังส่งไม่สำเร็จหลังผ่านไป 15 นาที บอทยังลองส่งต่อ` +
+    `${news ? ` ดูในห้อง <#${news}>` : ""} ถ้ายังไม่มี ใช้ /el post-now`,
+  // [TH-REVIEW] post names in the staff note and in /el post-now's choices (max 100 characters).
+  postName: {
+    opening: "โพสต์เปิดงาน",
+    call: "ประกาศกองไฟ",
+    legend: "เกาะและรายชื่อแปลงในห้องกองไฟ",
+    card: "การ์ดประจำคืน",
+    nudge: "เตือนเช็กอินในห้องทีม",
+    demo: "โพสต์ Demo Day",
+  },
+
+  // --- /el post-now ---
+  // [TH-REVIEW] /el post-now description (staff tool, max 100 characters).
+  postNowDescription: "ส่งโพสต์ตามตารางตอนนี้เลย (เปิดงาน, กองไฟ, รายชื่อแปลง, การ์ด, เตือนเช็กอิน, Demo Day)",
+  // [TH-REVIEW] option description: which post.
+  postNowKind: "โพสต์ไหน",
+  // [TH-REVIEW] post-now done; {where} is a channel mention.
+  postNowDone: (post: string, where: string) => `ส่ง${post}แล้วใน <#${where}>`,
+  // [TH-REVIEW] post-now: some messages failed (Discord refused or no channel set).
+  postNowFailed: (post: string) => `ส่ง${post}ไม่สำเร็จ ตรวจว่าตั้งห้องไว้ใน elemental_settings และบอทโพสต์ในห้องนั้นได้`,
+
+  // --- /el card-override ---
+  // [TH-REVIEW] /el card-override description (staff tool, max 100 characters).
+  overrideDescription: "ใช้รูปที่วาดเองแทนเกาะในโพสต์เปิดงานและการ์ดของวันนั้น (ไม่ใส่รูป = ยกเลิก)",
+  // [TH-REVIEW] option: the image.
+  overrideImage: "รูป (png, jpg, gif, webp) ไม่ใส่ = ยกเลิกรูปที่ตั้งไว้",
+  // [TH-REVIEW] option: the Bangkok day, YYYY-MM-DD.
+  overrideDay: "วันที่ใช้รูปนี้ แบบ 2026-12-04 (ไม่ใส่ = วันนี้)",
+  // [TH-REVIEW] override set.
+  overrideSet: (day: string) => `ตั้งรูปสำหรับวันที่ ${day} แล้ว ใช้ในโพสต์เปิดงานและการ์ดของวันนั้นเท่านั้น`,
+  // [TH-REVIEW] override set, but kept only as Discord's link (no staff channel to keep it in): it may expire within a day.
+  overrideSetFragile: (day: string) =>
+    `ตั้งรูปสำหรับวันที่ ${day} แล้ว แต่ยังไม่ได้ตั้งห้องทีมงาน (mirror) ลิงก์รูปจึงอาจหมดอายุใน 1 วัน ตั้งใหม่ในวันนั้นอีกครั้ง`,
+  // [TH-REVIEW] override cleared.
+  overrideCleared: "ยกเลิกรูปที่ตั้งไว้แล้ว โพสต์จะใช้ภาพเกาะตามปกติ",
+  // [TH-REVIEW] the day is not YYYY-MM-DD.
+  overrideBadDay: "ใส่วันที่แบบ 2026-12-04",
+  // [TH-REVIEW] the file is not an image or is over 8 MB.
+  overrideBadImage: "ใช้ไฟล์รูป png, jpg, gif หรือ webp ขนาดไม่เกิน 8 MB",
+  // [TH-REVIEW] the image could not be downloaded or kept.
+  overrideFailed: "เก็บรูปนี้ไม่สำเร็จ ลองอีกครั้ง",
+  // [TH-REVIEW] the copy kept in the staff channel; {day} the day it applies to.
+  overrideKept: (day: string) => `รูปที่ใช้แทนเกาะสำหรับวันที่ ${day} (ตั้งด้วย /el card-override)`,
+} as const;
+
+export type SchedulePostName = keyof typeof SCHEDULE.postName;

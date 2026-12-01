@@ -106,6 +106,12 @@ const nextConfig = {
   productionBrowserSourceMaps: false,
   // Optimize bundle splitting
   experimental: {
+    // Vercel restores .next/cache from the previous deployment. Turbopack never
+    // prunes that cache by default, so it grows with every deploy; on Vercel's
+    // 8 GB build machine, loading it after a big dependency change ran out of
+    // memory (1 Dec 2026: killed after 12 min; the same commit built cold in
+    // 2.4 min). Build cold on Vercel; CI and CSII keep the cache.
+    turbopackFileSystemCacheForBuild: process.env.VERCEL !== "1",
     agentUpgrade: "security",
     optimizePackageImports: ["lucide-react"],
     webpackBuildWorker: true,
