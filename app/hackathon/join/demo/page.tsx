@@ -10,6 +10,7 @@ import { isParentView } from "@/lib/hackathon/elemental/parent-share";
 import { elementalPayQr } from "@/lib/hackathon/elemental/pay-qr";
 import { elementalPriceBaht } from "@/lib/hackathon/elemental/registration";
 import type { RegistrationStatus } from "@/lib/supabase/hackathon-event-registrations";
+import { demoPagesAllowed } from "@/lib/hackathon/elemental/demo-gate";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Pay page demo", robots: { index: false, follow: false } };
@@ -39,7 +40,7 @@ const ACCOUNTS = ["none", "email", "discord"] as const;
  * Left out: "discord" with &discord=joined, else "none". The home itself: /hackathon/elemental/home/demo.
  */
 export default async function PayDemoPage({ searchParams }: { searchParams: SearchParams }) {
-  if (process.env.NODE_ENV !== "development" && process.env.VERCEL_ENV !== "preview") notFound();
+  if (!demoPagesAllowed()) notFound();
   const params = await searchParams;
   const state = STATES.find((s) => s === first(params.state)) ?? "pending";
   const mode = first(params.mode) ?? "create";

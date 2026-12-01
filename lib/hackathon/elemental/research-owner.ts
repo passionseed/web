@@ -1,5 +1,8 @@
 import "server-only";
 
+import type { User } from "@supabase/supabase-js";
+
+import { extractDiscordIdentity } from "@/lib/projectseed/discord";
 import { getRegistrationForResearch, type OwnedRegistration } from "@/lib/supabase/hackathon-research";
 import { createClient } from "@/utils/supabase/server";
 
@@ -10,6 +13,18 @@ export type OwnerView =
   | { kind: "not_linked" }
   | { kind: "other_account" }
   | { kind: "owner"; reg: OwnedRegistration; userId: string };
+
+/**
+ * The signed-in account owns the sign-up: it is the linked account, or it
+ * signs in with the Discord linked to the sign-up. The second case is #455's
+ * fallback, when Discord couldn't be added to the email-code account and came
+ * in as its own account; the home finds the sign-up the same way.
+ */
+export function ownsRegistration(reg: Pick<OwnedRegistration, "userId" | "discordUserId">, user: User): boolean {
+  if (reg.userId && reg.userId === user.id) return true;
+  const discord = extractDiscordIdentity(user);
+  return Boolean(reg.discordUserId && discord && discord.userId === reg.discordUserId);
+}
 
 /**
  * Who is looking at a sign-up's questionnaire or hand-in page. Only the
@@ -25,6 +40,6 @@ export async function ownerView(token: string): Promise<OwnerView> {
   } = await (await createClient()).auth.getUser();
   if (!reg.userId) return { kind: "not_linked" };
   if (!user) return { kind: "signed_out" };
-  if (user.id !== reg.userId) return { kind: "other_account" };
+  if (!ownsRegistration(reg, user)) return { kind: "other_account" };
   return { kind: "owner", reg, userId: user.id };
 }

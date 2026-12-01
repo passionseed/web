@@ -15,6 +15,8 @@ import { parseElement } from "./team-element";
  * ?phase=handin&step=consent|handin|done
  * ?phase=after&step=judging|demo
  * ?state=signedout|notfound, &element=fire|water|earth|air|aether|none
+ * &island=1 and &mentors=1 turn on the island and the mentors page, so the
+ * next-steps cards under the main card show.
  */
 
 const HOUR = 60 * 60 * 1000;
@@ -82,6 +84,7 @@ export function demoHome(q: DemoQuery): HomeData {
     teamUpUrl: "https://line.me/ti/g2/demo",
     shareHref: before ? "/hackathon/join/demo/share" : null,
     islandUrl: q.island === "1" ? "/hackathon/elemental" : null,
+    mentorsUrl: q.mentors === "1" ? "/hackathon/elemental/mentors" : null,
     boardName: unnamed ? null : "ไฟป่าลุกโชน",
     canName: true,
     beforeStart,

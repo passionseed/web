@@ -3,7 +3,7 @@ import Link from "next/link";
 import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
 import type { ElementalDiscordOutcome } from "@/lib/hackathon/elemental/discordLink";
 
-import { ConnectDiscord } from "./ConnectDiscord";
+import { CONNECT_DISCORD_LABEL, ConnectDiscord } from "./ConnectDiscord";
 import { EmailCodeStep, HOME_PATH } from "./EmailCodeStep";
 
 /**
@@ -84,7 +84,7 @@ export function AccountStep({ token, reg, links, discordOutcome, demo }: Common)
         </p>
       </div>
       <div className="space-y-2">
-        <ConnectDiscord token={token} className={`${button} w-full`} style={filled} label="เข้าด้วย Discord" demo={demo} />
+        <ConnectDiscord token={token} className={`${button} w-full`} style={filled} label={CONNECT_DISCORD_LABEL} demo={demo} />
         <DiscordOutcomeNote links={links} discordOutcome={discordOutcome} />
       </div>
       {reg.contactEmailMasked && <EmailCodeStep token={token} maskedEmail={reg.contactEmailMasked} demo={demo} />}

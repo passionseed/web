@@ -1,11 +1,13 @@
 /** @jest-environment node */
 
+import { HAND_IN_DEADLINE } from "@/lib/hackathon/elemental/research";
+
 import { sendParentLink, submitHandIn, submitQuestionnaire } from "./research-actions";
 
 jest.mock("server-only", () => ({}));
 jest.mock("next/cache", () => ({ revalidatePath: jest.fn() }));
 
-let mockUser: { id: string } | null = { id: "user-1" };
+let mockUser: { id: string; identities?: unknown[] } | null = { id: "user-1" };
 jest.mock("@/utils/supabase/server", () => ({
   createClient: async () => ({ auth: { getUser: async () => ({ data: { user: mockUser } }) } }),
 }));
@@ -56,7 +58,7 @@ const handIn = { token: TOKEN, projectName: "ดินดี", videoUrl: "https:
 
 beforeEach(() => {
   mockUser = { id: "user-1" };
-  mockReg = { id: "r1", eventSlug: "elemental-2026", status: "paid", teamId: "t1", userId: "user-1", members: [member] };
+  mockReg = { id: "r1", eventSlug: "elemental-2026", status: "paid", teamId: "t1", userId: "user-1", discordUserId: null, members: [member] };
   mockTeam = [{ name: "มิว", ready: true, parent: "agreed", answered: true }];
   jest.useFakeTimers({ now: new Date("2026-12-08T12:00:00Z"), doNotFake: ["nextTick", "setImmediate"] });
 });
@@ -73,6 +75,14 @@ describe("the signed-in account", () => {
     expect(await submitHandIn(handIn)).toMatchObject({ ok: false, error: expect.stringContaining("อีกบัญชี") });
     expect(mockSaveHandIn).not.toHaveBeenCalled();
   });
+  it("may be the sign-up's Discord when it came in as a second account", async () => {
+    const discordUser = (id: string) => ({ id: "discord-account", identities: [{ provider: "discord", id, identity_data: {} }] });
+    mockReg = { ...mockReg!, discordUserId: "100000000000000001" };
+    mockUser = discordUser("100000000000000002");
+    expect(await submitHandIn(handIn)).toMatchObject({ ok: false, error: expect.stringContaining("อีกบัญชี") });
+    mockUser = discordUser("100000000000000001");
+    expect(await submitHandIn(handIn)).toEqual({ ok: true });
+  });
 });
 
 describe("submitHandIn", () => {
@@ -87,7 +97,7 @@ describe("submitHandIn", () => {
     expect(mockSaveHandIn).toHaveBeenCalledWith(expect.objectContaining({ key: "t1", userId: "user-1", projectName: "ดินดี" }));
   });
   it("closes after the deadline", async () => {
-    jest.setSystemTime(new Date("2026-12-10T16:30:00Z"));
+    jest.setSystemTime(new Date(HAND_IN_DEADLINE.getTime() + 60_000));
     expect(await submitHandIn(handIn)).toEqual({ ok: false, error: "ปิดรับผลงานแล้ว" });
   });
 });

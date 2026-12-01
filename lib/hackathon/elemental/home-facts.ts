@@ -18,6 +18,8 @@ export type HomeData = {
   shareHref: string | null;
   /** The Elemental island, once its flag is on. */
   islandUrl: string | null;
+  /** The mentors page (#474), once ELEMENTAL_MENTORS_LIVE is on. */
+  mentorsUrl: string | null;
   boardName: string | null;
   /** Board names can be set now (teamStyleEditable). */
   canName: boolean;

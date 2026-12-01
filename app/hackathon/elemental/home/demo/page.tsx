@@ -6,13 +6,14 @@ import { HomeNotFound, HomeSignedOut } from "@/components/hackathon/elemental/ho
 import { HomeView } from "@/components/hackathon/elemental/home/HomeView";
 import { parseElementalDiscordOutcome } from "@/lib/hackathon/elemental/discordLink";
 import { demoHome, demoNow, type DemoQuery } from "@/lib/hackathon/elemental/home-demo";
+import { demoPagesAllowed } from "@/lib/hackathon/elemental/demo-gate";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Hackathon home demo", robots: { index: false, follow: false } };
 
 /** The hackathon home with made-up data, every phase and step (see lib/hackathon/elemental/home-demo.ts). Dev and previews only. */
 export default async function HomeDemoPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  if (process.env.NODE_ENV !== "development" && process.env.VERCEL_ENV !== "preview") notFound();
+  if (!demoPagesAllowed()) notFound();
   const raw = await searchParams;
   const q: DemoQuery = Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v]));
   return (

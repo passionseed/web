@@ -5,6 +5,7 @@ import { HandInForm } from "@/components/hackathon/elemental/research/HandInForm
 import { BackLink, Muted, Page, outline } from "@/components/hackathon/elemental/research/ui";
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 import { HAND_IN_TH } from "@/lib/hackathon/elemental/research";
+import { demoPagesAllowed } from "@/lib/hackathon/elemental/demo-gate";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Hand-in demo", robots: { index: false, follow: false } };
@@ -14,7 +15,7 @@ export const metadata: Metadata = { title: "Hand-in demo", robots: { index: fals
  * ?waiting=1 shows it locked, waiting on two teammates.
  */
 export default async function HandInDemoPage({ searchParams }: { searchParams: Promise<{ waiting?: string }> }) {
-  if (process.env.NODE_ENV !== "development" && process.env.VERCEL_ENV !== "preview") notFound();
+  if (!demoPagesAllowed()) notFound();
   const { waiting } = await searchParams;
   return (
     <Page eyebrow={`${ELEMENTAL.series} · ${ELEMENTAL.edition}`} title="ส่งผลงาน">

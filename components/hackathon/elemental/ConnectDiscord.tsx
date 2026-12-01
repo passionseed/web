@@ -18,11 +18,17 @@ import { createClient } from "@/utils/supabase/client";
  * manual linking, it falls back to a plain Discord sign-in, and the callback
  * attaches the Discord to the sign-up without moving it.
  */
+/**
+ * The connect button's label. An email to students quotes it word for word,
+ * so every "connect Discord" button uses exactly this.
+ */
+export const CONNECT_DISCORD_LABEL = "เข้า Discord ด้วยบัญชีของเรา";
+
 export function ConnectDiscord({
   token,
   className,
   style,
-  label = "เข้า Discord ด้วยบัญชีของเรา",
+  label = CONNECT_DISCORD_LABEL,
   link,
   demo,
 }: {

@@ -39,6 +39,8 @@ export type OwnedRegistration = {
   status: string;
   teamId: string | null;
   userId: string | null;
+  /** The Discord linked to the sign-up, which may sit on a second account (#455). */
+  discordUserId: string | null;
   members: ResearchMember[];
 };
 
@@ -49,7 +51,9 @@ export async function getRegistrationForResearch(payToken: string): Promise<Owne
   if (!TOKEN_RE.test(payToken)) return null;
   const { data, error } = await createAdminClient()
     .from("hackathon_event_registrations")
-    .select(`id, event_slug, status, team_id, user_id, hackathon_event_registration_members(${MEMBER_RESEARCH_COLUMNS})`)
+    .select(
+      `id, event_slug, status, team_id, user_id, discord_user_id, hackathon_event_registration_members(${MEMBER_RESEARCH_COLUMNS})`,
+    )
     .eq("pay_token", payToken)
     .maybeSingle();
   if (error) throw new Error(`research registration lookup failed: ${error.message}`);
@@ -63,6 +67,7 @@ export async function getRegistrationForResearch(payToken: string): Promise<Owne
     status: data.status,
     teamId: data.team_id,
     userId: data.user_id,
+    discordUserId: data.discord_user_id ?? null,
     members,
   };
 }

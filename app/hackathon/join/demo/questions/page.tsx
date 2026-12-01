@@ -7,6 +7,7 @@ import { BackLink, Muted, Notice, Page } from "@/components/hackathon/elemental/
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 import { ELEMENTAL_NOTICE } from "@/lib/hackathon/elemental/research-notice";
 import { sectionsFor } from "@/lib/hackathon/elemental/research-questionnaire";
+import { demoPagesAllowed } from "@/lib/hackathon/elemental/demo-gate";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Questionnaire demo", robots: { index: false, follow: false } };
@@ -16,7 +17,7 @@ export const metadata: Metadata = { title: "Questionnaire demo", robots: { index
  * ?done=1 shows it after answering, where the student can change the research choice.
  */
 export default async function QuestionsDemoPage({ searchParams }: { searchParams: Promise<{ done?: string }> }) {
-  if (process.env.NODE_ENV !== "development" && process.env.VERCEL_ENV !== "preview") notFound();
+  if (!demoPagesAllowed()) notFound();
   const { done } = await searchParams;
   if (done === "1") {
     return (

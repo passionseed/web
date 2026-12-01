@@ -11,7 +11,7 @@ import { elementalRegistrationOpen } from "@/lib/hackathon/elemental/registratio
 import { TEAM_ELEMENT_READY } from "@/lib/hackathon/elemental/team-element";
 import { paidInviteState } from "@/lib/hackathon/elemental/team-invite";
 
-import { ConnectDiscord } from "../ConnectDiscord";
+import { CONNECT_DISCORD_LABEL, ConnectDiscord } from "../ConnectDiscord";
 import { DiscordOutcomeNote } from "../PaidAccount";
 import { PaidInvite } from "../PaidInvite";
 import { BuddySection, joinNotes, Team } from "../PayView";
@@ -58,7 +58,7 @@ function DiscordAction({ data, label, demo }: { data: HomeData; label: string; d
       token={token}
       className={bright}
       style={brightStyle}
-      label={reg.discordLinked ? label : "เชื่อม Discord"}
+      label={reg.discordLinked ? label : CONNECT_DISCORD_LABEL}
       link={!reg.discordLinked}
       demo={demo}
     />
@@ -305,6 +305,43 @@ function Checklist({ items, data, demo }: { items: ReturnType<typeof checklist>;
   );
 }
 
+/**
+ * What comes after Discord: the team's seat on the island, and a talk with
+ * the problem owner. Quiet cards under the main one; the main card keeps the
+ * only bright button. Each shows only once its page is live (its env flag).
+ */
+function NextSteps({ data, showIsland }: { data: HomeData; showIsland: boolean }) {
+  const cards = [
+    ...(showIsland && data.islandUrl
+      ? [{ key: "island", href: data.islandUrl, title: "ที่นั่งบนเกาะ Elemental", body: "แปลงของทีมเราบนเกาะ โตตามจำนวนคนที่ลองใช้ผลงาน", link: "ไปที่เกาะ" }]
+      : []),
+    ...(data.mentorsUrl
+      ? [{ key: "mentors", href: data.mentorsUrl, title: "คุยกับพี่เจ้าของโจทย์", body: "จองเวลาคุยทั้งทีมกับพี่เจ้าของโจทย์หรือพี่ mentor", link: "จองเวลาคุย" }]
+      : []),
+  ];
+  if (cards.length === 0) return null;
+  return (
+    <section aria-labelledby="next-title" className="space-y-3">
+      <h2 id="next-title" className="text-sm font-semibold" style={{ color: EL.inkSoft }}>
+        ขั้นต่อไป
+      </h2>
+      <ul className="space-y-3">
+        {cards.map((c) => (
+          <li key={c.key} className="space-y-1 rounded-2xl p-4" style={{ boxShadow: `inset 0 0 0 1px ${EL.ink}26` }}>
+            <p className="font-semibold">{c.title}</p>
+            <p className="text-sm" style={{ color: EL.inkSoft }}>
+              {c.body}
+            </p>
+            <Link href={c.href} className={`inline-block min-h-11 py-2 text-sm font-semibold ${textLink}`}>
+              {c.link}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 function SmallLinks({ data, showIsland }: { data: HomeData; showIsland: boolean }) {
   const items: { href: string; label: string }[] = [
     { href: "/hackathon/elemental/lobby", label: "ห้องรอ" },
@@ -354,8 +391,11 @@ export function HomeView({ data, now, discordOutcome, demo }: Props) {
         </div>
       )}
 
+      {facts.discordConnected && <NextSteps data={data} showIsland={step.kind !== "island"} />}
+
       <Checklist items={items} data={data} demo={demo} />
-      <SmallLinks data={data} showIsland={step.kind !== "island"} />
+      {/* With Discord connected the island is a next-step card above, so it isn't repeated here. */}
+      <SmallLinks data={data} showIsland={step.kind !== "island" && !facts.discordConnected} />
 
       <section id="team" aria-labelledby="team-title" className="scroll-mt-6 space-y-4 border-t pt-8" style={{ borderColor: "rgba(29,33,31,0.12)" }}>
         <h2 id="team-title" className="text-lg font-semibold">

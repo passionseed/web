@@ -8,7 +8,7 @@ import { getRegistrationByToken, homePayTokenFor } from "@/lib/supabase/hackatho
 import { readBoardName } from "@/lib/supabase/hackathon-team-style";
 
 import { loadBeforeStart } from "./before-start";
-import { elementalCommunityLinks, elementalIslandUrl, elementalTeamUpUrl } from "./community-links";
+import { elementalCommunityLinks, elementalIslandUrl, elementalMentorsUrl, elementalTeamUpUrl } from "./community-links";
 import type { HomeData } from "./home-facts";
 import { shareOpen } from "./share";
 import { loadTeamElement } from "./team-element";
@@ -35,6 +35,7 @@ export async function loadHome(user: User): Promise<HomeData | null> {
     teamUpUrl: elementalTeamUpUrl(),
     shareHref: shareOpen() ? `/hackathon/join/${token}/share` : null,
     islandUrl: elementalIslandUrl(),
+    mentorsUrl: elementalMentorsUrl(),
     boardName: named.name,
     canName: named.ok,
     beforeStart,

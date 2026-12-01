@@ -29,6 +29,7 @@ import {
   teamReadiness,
   type OwnedRegistration,
 } from "@/lib/supabase/hackathon-research";
+import { ownsRegistration } from "@/lib/hackathon/elemental/research-owner";
 import { createClient } from "@/utils/supabase/server";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
@@ -52,7 +53,7 @@ async function ownedPaidRegistration(
   if (!user) return { error: "เข้าด้วย Discord ก่อนนะ" };
   const reg = await getRegistrationForResearch(token);
   if (!reg || reg.status !== "paid") return { error: "หน้านี้ยังไม่ได้ยืนยันที่นั่ง" };
-  if (!reg.userId || reg.userId !== user.id) return { error: NOT_YOURS };
+  if (!reg.userId || !ownsRegistration(reg, user)) return { error: NOT_YOURS };
   return { reg, userId: user.id };
 }
 
