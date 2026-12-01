@@ -138,7 +138,7 @@ CREATE TABLE IF NOT EXISTS auth.identities (
 );
 -- The first edition's mentor booking tables, as production has them (the repo's
 -- 2026-04 migrations plus columns added there since), for the mentor door
--- (20261201231000_elemental_mentor_door.sql).
+-- (20261201233000_elemental_mentor_door.sql).
 DO $$ BEGIN
   CREATE TYPE public.mentor_session_type AS ENUM ('healthcare', 'group');
 EXCEPTION WHEN duplicate_object THEN NULL; END $$;

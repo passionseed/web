@@ -1,4 +1,4 @@
--- Elemental mentor door (20261201231000): open slots on 6 to 9 Dec, the
+-- Elemental mentor door (20261201233000): open slots on 6 to 9 Dec, the
 -- team's element owners first, bookings for the team, the booking limits,
 -- the team channel updates, the nudge list, the totals and the web door.
 -- The booking rules run with a fixed clock (Sat 5 Dec), so this file stays

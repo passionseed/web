@@ -16,7 +16,7 @@ DECLARE
   bad text;
 BEGIN
   -- 14 here; elemental_canvas_links (20261201230100_elemental_testers_canvas.sql) and
-  -- elemental_mentors (20261201231000_elemental_mentor_door.sql) are checked by these rules too.
+  -- elemental_mentors (20261201233000_elemental_mentor_door.sql) are checked by these rules too.
   ASSERT (SELECT count(*) FROM el_tables WHERE relname NOT IN ('elemental_canvas_links', 'elemental_mentors')) = 14,
     'expected 14 core elemental tables, got ' || (SELECT count(*) FROM el_tables WHERE relname NOT IN ('elemental_canvas_links', 'elemental_mentors'));
   SELECT string_agg(relname, ', ') INTO bad FROM el_tables t
