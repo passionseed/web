@@ -1,5 +1,8 @@
 import { z } from "zod";
 
+import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
+import { formatThaiDate } from "@/lib/content/shift-cohort";
+
 import { ADULT_AGE, contactEmailSchema } from "./registration";
 
 /**
@@ -21,11 +24,25 @@ export const RESEARCH_NOTICE_VERSION = "2026-11-30";
 
 export const PARENT_RELATIONSHIPS = ["พ่อ", "แม่", "ผู้ปกครอง"] as const;
 
-/** Thu 10 Dec 2026, 23:00 Bangkok (ELEMENTAL_SCHEDULE "ส่งผลงาน"). */
-export const HAND_IN_DEADLINE = new Date("2026-12-10T23:00:00+07:00");
+/**
+ * The hand-in slot in facts.ts: the last deadline in ELEMENTAL.schedule (the
+ * first is sign-up closing), the same rule as the home (home-phase.ts). The
+ * time lives only there, so changing it in facts.ts moves the lock and every
+ * line of copy here.
+ */
+function handInSlot() {
+  const slot = ELEMENTAL.schedule.filter((s) => s.kind === "due").at(-1);
+  if (!slot?.time) throw new Error("ELEMENTAL.schedule has no timed hand-in");
+  return { date: slot.date, time: slot.time };
+}
 
-/** For copy: "พฤ. 10 ธ.ค. 23:00 น." */
-export const HAND_IN_TH = "พฤ. 10 ธ.ค. 23:00 น.";
+const HAND_IN = handInSlot();
+
+/** When hand-ins close, Bangkok time. */
+export const HAND_IN_DEADLINE = new Date(`${HAND_IN.date}T${HAND_IN.time}:00+07:00`);
+
+/** For copy, e.g. "พฤ. 10 ธ.ค. 18:00 น." */
+export const HAND_IN_TH = `${formatThaiDate(HAND_IN.date)} ${HAND_IN.time} น.`;
 
 export function handInOpen(now: Date = new Date()): boolean {
   return now.getTime() <= HAND_IN_DEADLINE.getTime();

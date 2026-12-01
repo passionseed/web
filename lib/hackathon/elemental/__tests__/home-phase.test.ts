@@ -1,6 +1,8 @@
-import { checklist, currentWorkshop, homePhase, nextStep, phaseLineTh, timeLeftTh, type HomeFacts } from "../home-phase";
+import { checklist, currentWorkshop, homeMoments, homePhase, nextStep, phaseLineTh, timeLeftTh, type HomeFacts } from "../home-phase";
 
 const bkk = (s: string) => new Date(`${s}+07:00`);
+/** The hand-in moment from facts.ts, so a change of time there needs no edit here. */
+const HAND_IN_AT = homeMoments().handInAt;
 
 const fresh: HomeFacts = {
   discordConnected: true,
@@ -23,11 +25,13 @@ describe("homePhase (dates from ELEMENTAL.schedule)", () => {
     ["2026-12-07T00:00:00", "build"],
     ["2026-12-09T23:59:00", "build"],
     ["2026-12-10T00:00:00", "handin"],
-    ["2026-12-10T23:00:00", "handin"],
-    ["2026-12-10T23:01:00", "after"],
     ["2026-12-12T15:00:00", "after"],
   ])("%s is %s", (when, phase) => {
     expect(homePhase(bkk(when))).toBe(phase);
+  });
+  it("is hand-in day until the hand-in time in facts.ts, then after", () => {
+    expect(homePhase(HAND_IN_AT)).toBe("handin");
+    expect(homePhase(new Date(HAND_IN_AT.getTime() + 60_000))).toBe("after");
   });
 });
 
@@ -76,9 +80,9 @@ describe("nextStep later on", () => {
   });
 
   it("hand-in day puts a missing parent sign-off first, then the hand-in", () => {
-    const now = bkk("2026-12-10T12:00:00");
+    const now = bkk("2026-12-10T09:00:00");
     expect(nextStep("handin", { ...fresh, beforeStartDone: false }, now).kind).toBe("consent");
-    expect(nextStep("handin", fresh, now)).toEqual({ kind: "hand-in", at: new Date("2026-12-10T23:00:00+07:00"), handedIn: false });
+    expect(nextStep("handin", fresh, now)).toEqual({ kind: "hand-in", at: HAND_IN_AT, handedIn: false });
     expect(nextStep("handin", { ...fresh, beforeStartDone: null, handedIn: true }, now)).toMatchObject({ kind: "hand-in", handedIn: true });
   });
 

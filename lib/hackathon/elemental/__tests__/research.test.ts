@@ -1,4 +1,7 @@
+import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 import {
+  HAND_IN_DEADLINE,
+  HAND_IN_TH,
   handInOpen,
   handInSchema,
   maskEmail,
@@ -69,9 +72,13 @@ describe("researchCounts", () => {
 });
 
 describe("hand-in", () => {
-  it("closes after Thu 10 Dec 23:00 Bangkok", () => {
-    expect(handInOpen(new Date("2026-12-10T15:59:59Z"))).toBe(true);
-    expect(handInOpen(new Date("2026-12-10T16:00:01Z"))).toBe(false);
+  it("closes at the hand-in time in facts.ts", () => {
+    const due = ELEMENTAL.schedule.filter((s) => s.kind === "due").at(-1)!;
+    expect(due.th).toBe("ส่งผลงาน");
+    expect(HAND_IN_DEADLINE).toEqual(new Date(`${due.date}T${due.time}:00+07:00`));
+    expect(HAND_IN_TH).toBe(`พฤ. 10 ธ.ค. ${due.time} น.`);
+    expect(handInOpen(new Date(HAND_IN_DEADLINE.getTime() - 1000))).toBe(true);
+    expect(handInOpen(new Date(HAND_IN_DEADLINE.getTime() + 1000))).toBe(false);
   });
   it("needs a name, an http(s) video link and a description", () => {
     const ok = { projectName: "ดินดี", videoUrl: "https://youtu.be/x", description: "เครื่องวัดสารหนูราคาถูกสำหรับชุมชน", prototypeUrl: "" };
