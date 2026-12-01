@@ -9,6 +9,7 @@
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 
 import { adminClientConfig, describeError, elCode, UsageError, type DbClient, type Deps } from "../admin-db";
+import { parseArgs as importArgs, proposeElements } from "../import-teams";
 import { claimsCsv, claimsMessages, csvCell, parseArgs as issueArgs, type ClaimRow } from "../issue-claims";
 import { dayRange, EVENT_DEFAULTS, eventSchedule, parseArgs as seedArgs, parseConfig, scheduleProblems } from "../seed";
 import { roleClientConfig, run as setRolePassword } from "../set-role-password";
@@ -29,32 +30,44 @@ function guild(guildId: string, edition: string, extra: Record<string, unknown> 
 }
 
 describe("seed: event dates", () => {
-  it("defaults to the programme in facts.ts (ELEMENTAL.schedule)", () => {
+  it("defaults to the programme in facts.ts (ELEMENTAL.schedule), with the founder's nights (2026-11-30)", () => {
     const open = ELEMENTAL.schedule.filter((item) => item.kind === "open");
     expect(open).toHaveLength(1);
     expect(EVENT_DEFAULTS.openingDay).toBe(open[0].date);
     expect(EVENT_DEFAULTS.openingAt).toBe(open[0].time);
 
-    const dates = ELEMENTAL.schedule.map((item) => item.date).sort();
-    expect(EVENT_DEFAULTS.firstDay).toBe(dates[0]);
-    expect(EVENT_DEFAULTS.lastDay).toBe(dates[dates.length - 1]);
-    expect(EVENT_DEFAULTS.lastDay).toBe(ELEMENTAL.endDate);
+    // Nights from the opening to hand-in (the last 'due' entry, Thu 10 Dec 23:00), then Demo Day.
+    const handIn = ELEMENTAL.schedule.filter((item) => item.kind === "due").map((item) => item.date).sort().pop();
+    expect(handIn).toBe("2026-12-10");
+    expect(EVENT_DEFAULTS.firstDay).toBe(open[0].date);
+    expect(EVENT_DEFAULTS.lastDay).toBe(handIn);
+    expect(EVENT_DEFAULTS.demoDay).toBe(ELEMENTAL.demoDay.date);
+    expect(EVENT_DEFAULTS.demoDay).toBe(ELEMENTAL.endDate);
+    // The Demo Day post goes before Demo Day starts.
+    expect(EVENT_DEFAULTS.demoAt < ELEMENTAL.demoDay.time.slice(0, 5)).toBe(true);
 
     const schedule = eventSchedule(seedArgs([]).dates);
-    for (const date of dates) expect(schedule[date]).toBeDefined();
-    expect(Object.keys(schedule)).toEqual(dayRange(dates[0], dates[dates.length - 1]));
-    expect(Object.values(schedule).filter((day) => day.opening_at)).toEqual([
-      { opening_at: open[0].time, call_at: EVENT_DEFAULTS.callAt, card_at: EVENT_DEFAULTS.cardAt },
-    ]);
+    expect(schedule).toEqual({
+      "2026-12-04": { opening_at: "19:00", call_at: "19:55", card_at: "20:30" },
+      ...Object.fromEntries(
+        ["05", "06", "07", "08", "09", "10"].map((d) => [`2026-12-${d}`, { call_at: "19:55", card_at: "20:30", nudge_at: "21:00" }]),
+      ),
+      "2026-12-12": { demo_at: "12:00" },
+    });
     expect(scheduleProblems(schedule)).toEqual([]);
   });
 
   it("takes the dates as flags", () => {
-    const { dates } = seedArgs(["--opening", "2026-12-05T18:30", "--days", "2026-12-05,2026-12-06", "--call-at=20:00", "--card-at", "21:00"]);
+    const { dates } = seedArgs([
+      "--opening", "2026-12-05T18:30", "--days", "2026-12-05,2026-12-06", "--call-at=20:00", "--card-at", "21:00",
+      "--nudge-at", "21:30", "--demo", "2026-12-07T11:00",
+    ]);
     expect(eventSchedule(dates)).toEqual({
       "2026-12-05": { opening_at: "18:30", call_at: "20:00", card_at: "21:00" },
-      "2026-12-06": { call_at: "20:00", card_at: "21:00" },
+      "2026-12-06": { call_at: "20:00", card_at: "21:00", nudge_at: "21:30" },
+      "2026-12-07": { demo_at: "11:00" },
     });
+    expect(() => seedArgs(["--demo", "2026-12-12"])).toThrow(/--demo takes/);
     expect(() => seedArgs(["--opening", "2026-12-13T19:00"])).toThrow(/must fall on one of --days/);
     expect(() => seedArgs(["--card-at", "8pm"])).toThrow(UsageError);
     expect(() => seedArgs(["--days", "2026-12-07..2026-12-04"])).toThrow(/before the first/);
@@ -124,6 +137,13 @@ describe("seed: config", () => {
 
   it("mirrors the SQL schedule check", () => {
     expect(scheduleProblems({ "2026-12-02": { call_at: "19:55" } })).toEqual(["2026-12-02: card_at is required"]);
+    expect(scheduleProblems({ "2026-12-12": { demo_at: "12:00" } })).toEqual([]);
+    expect(scheduleProblems({ "2026-12-05": { call_at: "19:55", card_at: "20:30", nudge_at: "21:00" } })).toEqual([]);
+    expect(scheduleProblems({ "2026-12-05": { nudge_at: "21:00" } })).toEqual([
+      "2026-12-05: call_at is required",
+      "2026-12-05: card_at is required",
+    ]);
+    expect(scheduleProblems({ "2026-12-05": { demo_at: "12:00", party_at: "20:00" } })).toEqual(["2026-12-05: unknown key party_at"]);
     expect(scheduleProblems({ "2026-02-30": { call_at: "19:55", card_at: "24:00" } })).toEqual([
       "2026-02-30: not a YYYY-MM-DD day",
       '2026-02-30.card_at: must be "HH:MM"',
@@ -257,5 +277,29 @@ describe("set-role-password with a fake database", () => {
     f.deps.env.ELEMENTAL_BOT_PASSWORD = undefined;
     expect(await setRolePassword([], f.deps)).toBe(2);
     expect(f.all()).toMatch(/Missing required environment variable: ELEMENTAL_BOT_PASSWORD/);
+  });
+});
+
+describe("import-teams: the balanced element proposal (founder decision 2026-11-30)", () => {
+  const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+
+  it("fills the emptiest element first, ties in the fixed order", () => {
+    const p = proposeElements({ water: 3, earth: 1, air: 1, fire: 4, aether: 0 }, [id(1), id(2), id(3), id(4), id(5)]);
+    expect([...p.values()]).toEqual(["aether", "earth", "air", "aether", "earth"]);
+  });
+
+  it("evens out from nothing, and every team gets exactly one element", () => {
+    const ids = Array.from({ length: 12 }, (_, n) => id(n));
+    const p = proposeElements({}, ids);
+    expect([...p.keys()]).toEqual(ids);
+    const per = ELEMENTS.map((e) => [...p.values()].filter((v) => v === e).length);
+    expect(Math.max(...per) - Math.min(...per)).toBeLessThanOrEqual(1);
+    expect(per.reduce((a, b) => a + b, 0)).toBe(12);
+  });
+
+  it("proposes nothing for no team, and takes --propose-out", () => {
+    expect(proposeElements({ water: 1 }, []).size).toBe(0);
+    expect(importArgs(["--dry-run", "--propose-out", "/tmp/x.json"]).proposeOut).toBe("/tmp/x.json");
+    expect(importArgs([]).proposeOut).toMatch(/scripts\/elemental\/local\/proposed-elements\.json$/);
   });
 });

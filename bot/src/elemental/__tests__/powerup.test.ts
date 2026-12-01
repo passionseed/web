@@ -236,7 +236,7 @@ describe("registration", () => {
     const el = registry().commands.find((c) => c.name === "el")!;
     const sub = (el.options ?? []).find((o) => o.name === SUB) as { options?: { name: string; type: number; channel_types?: number[]; description: string }[] };
     expect(sub).toBeDefined();
-    expect(el.default_member_permissions).toBe(PermissionFlagsBits.ManageGuild.toString());
+    expect(el.default_member_permissions).toBe(PermissionFlagsBits.ManageEvents.toString());
     const handler = registry().commandHandlers.get(`el ${SUB}`)!;
     expect(handler.gate).toEqual(["host"]);
     expect(handler.ack ?? "ephemeral").toBe("ephemeral");

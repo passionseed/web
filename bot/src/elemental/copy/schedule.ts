@@ -24,6 +24,9 @@ export interface CaptionTotals {
   levels: Partial<Record<ElementKey, number>>;
 }
 
+/** Copied from facts.ts ELEMENTAL.demoDay (the bot cannot import facts.ts); schedule.test.ts holds them equal. */
+export const DEMO_DAY = { venueTh: "ตึก CSII จุฬาฯ", from: "13:00", to: "17:00" } as const;
+
 /** Where a student gets in now: their own seat page on the web, not a /join code. */
 const LINK_TH = "กดเชื่อม Discord ในหน้าที่นั่งของคุณบนเว็บ (ลิงก์อยู่ในอีเมลยืนยันการสมัคร)";
 
@@ -71,6 +74,27 @@ export const SCHEDULE = {
   // [TH-REVIEW] alt text of the nightly card.
   cardAlt: "การ์ดประจำคืน Elemental",
 
+  // --- Check-in nudge (each team's OWN channel, 21:00 from Sat 5 to Thu 10 Dec). ---
+  // [TH-REVIEW] the nudge, only for a team with no check-in today; mentions nobody, never a DM.
+  // "Your team hasn't checked in today. Type /checkin before midnight; logging someone you talked to with /tester counts too."
+  nudge: "วันนี้ทีมนี้ยังไม่ได้เช็กอิน พิมพ์ /checkin ก่อนเที่ยงคืน หรือบันทึกคนที่ได้คุยด้วยวันนี้ด้วย /tester ก็นับเหมือนกัน",
+  // [TH-REVIEW] staff only: /el post-now kind:nudge result.
+  nudgeNowDone: (sent: number, failed: number) =>
+    sent === 0 && failed === 0
+      ? "ทุกทีมเช็กอินวันนี้แล้ว ไม่มีทีมไหนต้องเตือน"
+      : `เตือนเช็กอินแล้ว ${sent} ทีม${failed ? ` (ส่งไม่สำเร็จ ${failed} ทีม ลองใหม่ด้วย /el post-now)` : ""}`,
+
+  // --- Demo Day post (news channel, Sat 12 Dec, the one post after hand-in). ---
+  // [TH-REVIEW] Demo Day: "It's Demo Day. Thank you, every team, for talking to real people all week." /
+  // "The whole island helped {helped} people, from {teams} teams." / "Invited teams: see you at {venue}, {from} to {to}."
+  // The venue and hours are facts.ts ELEMENTAL.demoDay (a parity test holds them equal).
+  demo: (t: CaptionTotals) =>
+    [
+      "วันนี้ Demo Day แล้ว ขอบคุณทุกทีมที่ออกไปคุยกับคนจริงตลอดสัปดาห์",
+      `ทั้งเกาะช่วยคนไปแล้ว ${t.helped} คน จาก ${t.teamsTotal} ทีม`,
+      `ทีมที่ได้รับเชิญ เจอกันที่${DEMO_DAY.venueTh} ${DEMO_DAY.from} ถึง ${DEMO_DAY.to}`,
+    ].join("\n"),
+
   // --- Staff note: a post still unsent 15 minutes after its time. ---
   // [TH-REVIEW] staff note; {post} is the post's name below, {time} Bangkok HH:MM, {news} the news channel.
   missed: (post: string, day: string, time: string, news: string | null) =>
@@ -82,11 +106,13 @@ export const SCHEDULE = {
     call: "ประกาศกองไฟ",
     legend: "เกาะและรายชื่อแปลงในห้องกองไฟ",
     card: "การ์ดประจำคืน",
+    nudge: "เตือนเช็กอินในห้องทีม",
+    demo: "โพสต์ Demo Day",
   },
 
   // --- /el post-now ---
   // [TH-REVIEW] /el post-now description (staff tool, max 100 characters).
-  postNowDescription: "ส่งโพสต์ตามตารางตอนนี้เลย (เปิดงาน, ประกาศกองไฟ, รายชื่อแปลง, การ์ด)",
+  postNowDescription: "ส่งโพสต์ตามตารางตอนนี้เลย (เปิดงาน, กองไฟ, รายชื่อแปลง, การ์ด, เตือนเช็กอิน, Demo Day)",
   // [TH-REVIEW] option description: which post.
   postNowKind: "โพสต์ไหน",
   // [TH-REVIEW] post-now done; {where} is a channel mention.

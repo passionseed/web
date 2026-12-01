@@ -32,6 +32,8 @@ export interface ScheduleDay {
   opening_at?: string;
   call_at?: string;
   card_at?: string;
+  nudge_at?: string;
+  demo_at?: string;
 }
 
 export interface ElementalSettings {
@@ -42,6 +44,12 @@ export interface ElementalSettings {
   /** Discord role IDs by key; a key staff have not set is absent. */
   roles: Partial<Record<RoleKey, string>>;
   channels: Partial<Record<ChannelKey, string>>;
+  /**
+   * channel_ids.mentor_rooms: the voice channels of booked mentor talks, in
+   * order, so "ห้อง Discord ที่ N" is mentorRooms[N - 1] (scripts/elemental/setup-guild.ts
+   * makes mentor-1 to mentor-6). Empty when not seeded.
+   */
+  mentorRooms: string[];
   /** Per element, its category IDs in order (a new one when one fills at 50 channels). */
   elementCategories: Partial<Record<ElementKey, string[]>>;
   /** Keyed by Bangkok day "YYYY-MM-DD". */
@@ -77,6 +85,13 @@ function str(value: unknown): string | null {
 function int(value: unknown, fallback: number): number {
   const n = typeof value === "string" ? Number(value) : value;
   return typeof n === "number" && Number.isInteger(n) ? n : fallback;
+}
+
+/** Room N is entry N - 1, so one bad id would shift every room after it: all valid, or none. */
+function mentorRoomIds(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  const ids = value.map(snowflake);
+  return ids.every((id): id is string => Boolean(id)) ? ids : [];
 }
 
 /**
@@ -119,7 +134,7 @@ export function normalizeSettings(input: unknown, guildId: string): ElementalSet
     if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) continue;
     const v = obj(value);
     const entry: ScheduleDay = {};
-    for (const k of ["opening_at", "call_at", "card_at"] as const) {
+    for (const k of ["opening_at", "call_at", "card_at", "nudge_at", "demo_at"] as const) {
       const t = str(v[k]);
       if (t) entry[k] = t;
     }
@@ -136,6 +151,7 @@ export function normalizeSettings(input: unknown, guildId: string): ElementalSet
     editionKind: kind === "rehearsal" ? "rehearsal" : "event",
     roles,
     channels,
+    mentorRooms: mentorRoomIds(channelSrc.mentor_rooms),
     elementCategories,
     schedule,
     teamCreateOpensAt: str(raw.team_create_opens_at),

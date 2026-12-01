@@ -221,8 +221,12 @@ BEGIN
   ASSERT NOT has_function_privilege('authenticated', f, 'EXECUTE'), 'authenticated can execute';
   ASSERT (SELECT prosecdef FROM pg_proc WHERE oid = f), 'not SECURITY DEFINER';
   -- E16's expected count is unchanged: this file adds no elemental_bot_* function.
+  -- Only two bot functions read lesson progress, both for "checked in today"
+  -- (a finished lesson counts): the totals, and the 21:00 nudge, which must
+  -- use the same definition so a team the card counts is never nudged.
   ASSERT NOT EXISTS (SELECT 1 FROM pg_proc WHERE proname LIKE 'elemental\_bot\_%'
-                     AND prosrc LIKE '%elemental_lesson_progress%' AND proname <> 'elemental_bot_totals'), 'a bot lesson function';
+                     AND prosrc LIKE '%elemental_lesson_progress%'
+                     AND proname NOT IN ('elemental_bot_totals', 'elemental_bot_teams_to_nudge')), 'a bot lesson function';
 END $$;
 
 SET ROLE service_role;

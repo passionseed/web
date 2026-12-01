@@ -73,6 +73,12 @@ const SCHEDULE: readonly ElementalSlot[] = [
  *   registration.md) and pays on one slip.
  * - Joining, starting or leaving a team from a person's own page closes on
  *   Sat 5 Dec 2026 at 10:00 (Angpao, 2026-11-28).
+ * - A team's element is the team's to change until the island import on
+ *   Fri 4 Dec 2026 at 18:00, then staff only (Big, 2026-11-30).
+ * - The nightly campfire call and card run every night from the opening to
+ *   hand-in (Thu 10 Dec), with a 21:00 check-in nudge in each team's own
+ *   channel from Sat 5 to Thu 10 Dec; then one Demo Day post on Sat 12 Dec
+ *   (Big, 2026-11-30).
  * Change a fact here, never in a poster.
  */
 export const ELEMENTAL = {
@@ -120,6 +126,8 @@ export const ELEMENTAL = {
   registrationClosesOn: "2026-12-04",
   /** The last moment to join, start or leave a team from a person's own page, Bangkok time. */
   teamChangeClosesAt: "2026-12-05T10:00:00+07:00",
+  /** After this, a team's element changes only by staff (the island import runs then), Bangkok time. */
+  teamElementLocksAt: "2026-12-04T18:00:00+07:00",
   /** Where it happens: online until Demo Day, then onsite. */
   venueTh: "ออนไลน์ทาง Discord, Demo Day ที่ตึก CSII จุฬาฯ",
   /** The same, short enough for a ticket stub. */

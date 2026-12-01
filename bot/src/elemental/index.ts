@@ -145,7 +145,14 @@ export async function startElemental(
   client.on(Events.ShardResume, () => (connected = true));
   client.on(Events.ShardDisconnect, () => (connected = false));
   client.on(Events.ShardReconnecting, () => (connected = false));
-  client.on(Events.InteractionCreate, (i) => void handleElementalInteraction(rt, i));
+  // The shared bot has no process-wide rejection handler, so nothing elemental
+  // starts may leave a rejection behind: this listener, the heartbeat, every
+  // feature timer and queue catch their own errors.
+  client.on(Events.InteractionCreate, (i) => {
+    handleElementalInteraction(rt, i).catch((error: unknown) =>
+      console.error(`[elemental] interaction failed: ${(error as Error)?.name ?? "error"}`),
+    );
+  });
 
   const heartbeat: Heartbeat = startHeartbeat({ ping: settingsPing(rt), connected: rt.connected, healthFile: options.healthFile });
   const features = await startFeatures(rt);

@@ -82,8 +82,10 @@ $$;
 
 /**
  * elemental_settings.schedule: {"YYYY-MM-DD": {"opening_at"?: "HH:MM",
- * "call_at": "HH:MM", "card_at": "HH:MM"}}, Bangkok wall clock
- * (lib/elemental/core/time.ts ScheduleDay).
+ * "call_at": "HH:MM", "card_at": "HH:MM", "nudge_at"?: "HH:MM"}}, or a
+ * Demo Day {"demo_at": "HH:MM"} alone, Bangkok wall clock
+ * (lib/elemental/core/time.ts ScheduleDay). A day needs call_at and card_at
+ * unless it has demo_at.
  */
 CREATE OR REPLACE FUNCTION public.elemental__valid_schedule(p_schedule jsonb)
 RETURNS boolean
@@ -107,11 +109,11 @@ BEGIN
     EXCEPTION WHEN others THEN
       RETURN false;
     END;
-    IF jsonb_typeof(v_value) <> 'object' OR NOT (v_value ? 'call_at' AND v_value ? 'card_at') THEN
+    IF jsonb_typeof(v_value) <> 'object' OR NOT ((v_value ? 'call_at' AND v_value ? 'card_at') OR v_value ? 'demo_at') THEN
       RETURN false;
     END IF;
     FOR v_key IN SELECT jsonb_object_keys(v_value) LOOP
-      IF v_key NOT IN ('opening_at', 'call_at', 'card_at')
+      IF v_key NOT IN ('opening_at', 'call_at', 'card_at', 'nudge_at', 'demo_at')
          OR jsonb_typeof(v_value -> v_key) <> 'string'
          OR (v_value ->> v_key) !~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' THEN
         RETURN false;
@@ -2181,6 +2183,41 @@ BEGIN
   ON CONFLICT (team_id, day) DO NOTHING
   RETURNING id INTO v_id;
   RETURN jsonb_build_object('team_id', v_team.id, 'slot', v_team.slot, 'day', v_day, 'already', v_id IS NULL);
+END;
+$$;
+
+/**
+ * The 21:00 check-in nudge: live teams with a channel and no check-in on the
+ * Bangkok day p_day (default today). A check-in is what elemental_bot_totals
+ * counts as one: a /checkin, a tester entry or a finished lesson that day, so
+ * a team the nightly card counts as checked in is never nudged. Returns only
+ * the team id, slot and channel id; no member, name or Discord user id.
+ */
+CREATE OR REPLACE FUNCTION public.elemental_bot_teams_to_nudge(p_guild_id text, p_day date DEFAULT NULL)
+RETURNS TABLE (team_id uuid, slot integer, channel_id text)
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v_settings public.elemental_settings := public.elemental__settings(p_guild_id);
+  v_day date := coalesce(p_day, (now() AT TIME ZONE 'Asia/Bangkok')::date);
+  v_start timestamptz := v_day::timestamp AT TIME ZONE 'Asia/Bangkok';
+  v_end timestamptz := (v_day + 1)::timestamp AT TIME ZONE 'Asia/Bangkok';
+BEGIN
+  RETURN QUERY
+  SELECT t.id, t.slot, t.discord_channel_id
+  FROM public.elemental_teams t
+  WHERE t.edition = v_settings.edition
+    AND public.elemental__is_live(t.status)
+    AND t.discord_channel_id IS NOT NULL
+    AND NOT EXISTS (SELECT 1 FROM public.elemental_checkins c WHERE c.team_id = t.id AND c.day = v_day)
+    AND NOT EXISTS (SELECT 1 FROM public.elemental_tester_entries e
+                    WHERE e.team_id = t.id AND e.removed_at IS NULL AND e.created_at >= v_start AND e.created_at < v_end)
+    AND NOT EXISTS (SELECT 1 FROM public.elemental_lesson_progress p
+                    WHERE p.team_id = t.id AND p.final AND p.finished_at >= v_start AND p.finished_at < v_end)
+  ORDER BY t.slot;
 END;
 $$;
 

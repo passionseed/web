@@ -4,7 +4,9 @@ How to set up, rehearse and run the Elemental island for the Elemental
 hackathon (opening Fri 4 Dec 2026 19:00, Demo Day Sat 12 Dec; dates in
 `components/hackathon/poster/elemental/facts.ts`) on Discord and
 passionseed.org. Do the steps in order and tick each box. Every step says
-what to run and what you should see.
+what to run and what you should see. The exact Wed 2 Dec sequence, with who
+runs each step and the words Big says first, is
+[`elemental-wed-2-dec.md`](elemental-wed-2-dec.md).
 
 Background: [`bot/README.md`](../../bot/README.md) ("Elemental hackathon",
 "Deploying"), [`docs/features/whiteboard.md`](../features/whiteboard.md) (boards
@@ -30,6 +32,16 @@ and project canvases). The rehearsal checklist is
   `elemental-2026`, and a rehearsal server, edition `elemental-dryrun`), never
   in the SHIFT server. It reaches the database only as `elemental_bot`, which
   may call `elemental_bot_*` functions and read no table.
+- **Elements lock at the import.** A team may change its own element until
+  Fri 4 Dec 18:00 (`facts.ts` `teamElementLocksAt`; the web route answers 409
+  after that), then staff only. Every team with no element at 18:00 gets one
+  from staff, balancing team counts across elements:
+  `import-teams.ts --dry-run` proposes it (section I).
+- **Nights.** The campfire call (19:55) and the nightly card (20:30) run every
+  night from the opening to hand-in, Fri 4 to Thu 10 Dec. From Sat 5 to
+  Thu 10 Dec, at 21:00, each team with no check-in that day gets one line in
+  its **own team channel** (never a DM, never a mention). Then one Demo Day
+  post in news on Sat 12 Dec at 12:00. Nothing on Fri 11 Dec.
 - **Hand-in** is on the web (by Thu 10 Dec 23:00). The bot's `/handin` is not
   registered (`ELEMENTAL_STUDENT_HANDIN` unset). **Lessons**
   (`/hackathon/island/learn`) are off (`ELEMENTAL_LESSONS` unset).
@@ -47,45 +59,34 @@ read -rs NAME && export NAME     # paste, press Enter
 
 | When | Who | What | Section |
 |---|---|---|---|
-| Tue 1 Dec | founder | Review the PR on its preview; Discord roles, channels and boards (no code needed) | E, F |
-| **Wed 2 Dec, only after the founder says go** | founder | Merge the PR; `supabase db push` the five migrations; the bot's database password | B, C |
-| Wed 2 Dec | founder | Seed both servers; `bot.env` lines; one redeploy of the SHIFT bot from `main`; register commands | G, H |
-| Wed 2 Dec | founder | Backfill members, then import teams (dry run first) | I |
+| Tue 1 Dec | Big | Section D only: the bot's permissions in both servers (and the invite click for the rehearsal server) | D |
+| Tue 1 Dec | agent | `setup-guild.ts` dry run on both servers; tell Big anything section D still misses | E |
+| **Wed 2 Dec, after Big's go** | agent | Merge; migrations; bot password; Discord setup; seed (boards made); `bot.env` and one redeploy; register commands; members and a team dry run; web release | B to I, [Wed plan](elemental-wed-2-dec.md) |
 | Thu 3 Dec 19:00 | Host + 30 people | Rehearsal in the rehearsal server, [checklist](elemental-dry-run.md), then `/el dryrun-cleanup` | K |
-| Thu 3 Dec night | founder | Fix list; teams with no element get one from staff; import again | I |
-| **Fri 4 Dec 18:00** | founder | Last `sync-members.ts` and `import-teams.ts` run | I |
+| Thu 3 Dec night | agent | Fix list; `sync-members.ts`, `import-teams.ts --dry-run` (balanced proposal for teams with no element) | I |
+| **Fri 4 Dec 18:00**, after Big's go | agent | Team elements lock; last sync and import, with the staff elements | I |
 | Fri 4 Dec 19:00 | bot | Opening post in news | L |
-| Fri 4 to Sat 12 Dec, 19:30 | Host | Pre-flight and fallbacks, every night | M |
-| Fri 4 to Sat 12 Dec, 19:55 and 20:30 | bot | Campfire call with the legend; the nightly card | L |
+| Sat 5 Dec 10:15 | agent | One more sync and import: web team changes close at 10:00 (`facts.ts` `teamChangeClosesAt`); it only adds | I |
+| Fri 4 to Thu 10 Dec, 19:30 | Host | Pre-flight and fallbacks, every night | M |
+| Fri 4 to Thu 10 Dec, 19:55 and 20:30 | bot | Campfire call with the legend; the nightly card | L |
+| Sat 5 to Thu 10 Dec, 21:00 | bot | Check-in nudge in each team channel with no check-in that day | L |
+| Sat 12 Dec 12:00 | bot | The Demo Day post in news | L |
 | After `retention_until` | founder | Purge | N |
 
 ## Founder's hands-on list
 
-Everything here needs a person with the account or the secret. Everything
-else is in the code.
+Only two things need Big's own hands. Agents do everything else, each
+outward step only after Big's go ([Wed plan](elemental-wed-2-dec.md)).
 
-1. **Discord: the existing bot in the Elemental server** (section D). It is
-   already there (the web adds students with it). Give it the permissions in
-   section D and drag its role above Paid and the five element roles, in the
-   real server and the rehearsal server (invite it to the rehearsal server
-   with the same application).
-2. **Roles and channels** in both servers (section E). The **Paid** role id
-   in `seed.json` must be the same id as the web's
-   `ELEMENTAL_DISCORD_ROLE_ID`.
-3. **Element boards** on passionseed.org (section F), at least one per
-   element per server.
-4. **`scripts/elemental/local/seed.json`** with the ids from 2 and 3
-   (section G), then `seed.ts`.
-5. **Migrations**, Wed 2 Dec, only after you say go: `supabase db push`
-   (section B).
-6. **The `elemental_bot` database password** (section C) and its URL.
-7. **`bot.env` on the bot host**: three lines added, one line changed
-   (section H). No new token: the SHIFT bot's token is reused.
-8. **One redeploy** of the SHIFT bot container from `main`, then register
-   commands (section H).
-9. **Backfill and import** (section I): `sync-members.ts`, then
-   `import-teams.ts`, with an element for every team that has none.
-10. **Thai review**: every `[TH-REVIEW]` line students see (listed in the PR).
+1. **Section D, in both Elemental servers.** Give the bot's role the
+   permissions in section D and drag it above Paid. In the rehearsal server,
+   first click the invite link (same application). Tue 1 Dec.
+2. **Paste one admin database URL** (Supabase **Connect** panel, session
+   pooler, user `postgres`) into the secret card an agent opens on Wed. It is
+   read from a file and never printed or saved in the repo.
+
+Big also says the go words in the Wed plan (merge, migrations, deploy,
+Discord setup, imports) and makes the calls at the end of this file.
 
 ## A. Local run (no Discord, no production)
 
@@ -165,31 +166,55 @@ pnpm exec tsx scripts/elemental/set-role-password.ts --check   # "Check passed."
 The module keeps its own least-privilege login (it never uses the SHIFT
 roles), so a bug in it can only call `elemental_bot_*` functions.
 
-## D. The bot in both Elemental servers
+## D. The bot in both Elemental servers (Big, Tue 1 Dec)
 
 The SHIFT bot's application is already in the real Elemental server. Invite
 it to the **rehearsal** server too (OAuth2 URL generator, scopes `bot` and
 `applications.commands`). No privileged intent is needed. In **both**
-servers it needs these permissions (integer `2252111467367504`):
+servers it needs these permissions (integer `2252120057302096`;
+`scripts/elemental/setup-guild.ts` holds the same list and checks it):
 
 | Bot permission (server-wide) | Why |
 |---|---|
 | Manage Roles | Paid and element roles; channel overwrites on team channels |
 | Manage Channels | Create, rename, move, lock and (rehearsal) delete team channels |
+| Manage Events | So it can give the staff roles Manage Events, which is what shows them `/el` (section E) |
 | View Channels, Send Messages, Read Message History | Posts, invites, the picker; re-reading pins and card-override images |
 | Embed Links, Attach Files | `/report` embeds; the island, card and legend file |
 | Create Public Threads, Send Messages in Threads | One `/tester` mirror thread per element in the staff channel |
 | Pin Messages | The team welcome and the canvas link pins |
 | Add Reactions, Use Application Commands | A channel overwrite may only grant what the bot holds |
 
+- [ ] **Drag the bot's role above Paid** (Server Settings > Roles). Roles the
+      bot makes itself (the element roles, and the staff roles if missing) land
+      below it on their own. The web already gives Paid with this bot, so in
+      the real server it may already be above.
+
 None of this changes anything in the SHIFT server.
 
-## E. Both servers: roles, channels, categories
+## E. Both servers: roles, channels, categories (an agent, by script)
 
-Do this in the **real** server and again in the **rehearsal** server. Turn
-on Developer Mode (User Settings > Advanced) to copy ids.
+`scripts/elemental/setup-guild.ts` does this section through the bot's own
+API access. It is a **dry run unless `--apply`**, it refuses the SHIFT server
+(`DISCORD_SHIFT_GUILD_ID`, and refuses to run when that is unset), it only
+creates what is missing and sets the overwrites below, never deletes or
+renames anything, and prints the ids `seed.json` needs. Run it from a
+checkout with `.env.local` (the bot token and `DISCORD_SHIFT_GUILD_ID`):
 
-**Roles.** Drag the bot's role **above Paid and the five element roles**.
+```bash
+pnpm exec dotenv -e .env.local -- tsx scripts/elemental/setup-guild.ts --guild <rehearsal id> --edition elemental-dryrun
+pnpm exec dotenv -e .env.local -- tsx scripts/elemental/setup-guild.ts --guild <real id> --paid-role <the web's ELEMENTAL_DISCORD_ROLE_ID>
+# after Big's go, the same with --apply; run it again: it should plan nothing
+```
+
+It finds an existing role or channel by name (`--role KEY=ID`, `--channel
+KEY=ID`, `--category ELEMENT=ID` adopt one by id). For the real server it never
+makes a Paid role: Paid is the web's `ELEMENTAL_DISCORD_ROLE_ID` (from
+`--paid-role`, or from that env when `ELEMENTAL_DISCORD_GUILD_ID` is the same
+server), otherwise students connect on the web, get one role, and the bot
+checks another. Its warnings say what section D still misses.
+
+**Roles.**
 
 | Role | Who | Sees |
 |---|---|---|
@@ -201,37 +226,43 @@ on Developer Mode (User Settings > Advanced) to copy ids.
 | Paid | Given by the web's Connect Discord (real server); by `/join` (rehearsal, staff fallback) | The event channels |
 | Water, Earth, Air, Fire, Aether | Given by the picker | Nothing extra; a label |
 
-**The real server's Paid role must be the web's `ELEMENTAL_DISCORD_ROLE_ID`**
-(and `seed.json`'s `role_ids.paid`). Otherwise students connect on the web,
-get one role, and the bot checks another.
+Host, Helper, Mentor and Safety get **Manage Events**: `/el` is registered
+visible only to members with it, so nobody opens Server Settings >
+Integrations. Every `/el` tool still checks the member's roles itself.
 
 **Channels** (keys are what `seed.json` calls them):
 
 | Key | Channel | Who sees it | The bot needs there |
 |---|---|---|---|
-| `start_here` | `#start-here` | @everyone | Send (picker) |
+| `start_here` | `#start-here` | @everyone (read only) | Send (picker) |
 | `news` | `#news` | Paid and staff; only staff and the bot post | View, Send, Attach Files |
-| `campfire` | the campfire **voice** channel | Paid and staff | View, Send, Attach Files |
+| `campfire` | `campfire` **voice** channel | Paid and staff | View, Send, Attach Files |
 | `mirror` | `#staff-testers` | **Host, Helper, Mentor only** | View, Send, Create Public Threads, Send in Threads, Read History, Attach Files |
 | `reports` | `#reports` | **Safety and Host only** | View, Send, Embed Links |
 
-**Categories.** One private category per element (deny @everyone View). The
-bot makes `fire-07`-style channels in them. A category holds 50 channels.
+**Mentor rooms.** A "Mentor rooms" category with voice channels `mentor-1` to
+`mentor-6`, for booked mentor talks (the owner page's "ห้อง Discord ที่ N" is
+`mentor-N`). Paid, Host, Helper and Mentor see and join them; a Judge alone
+does not; never a private room, since any Paid student can walk in. Their ids,
+in order, go in `seed.json` as `channel_ids.mentor_rooms`; the bot reads them
+as `settings.mentorRooms` (room N is entry N - 1).
 
-- [ ] Server Settings > Integrations > the bot: show `/el` to Helper, Mentor
-      and Safety.
+**Categories.** One private category per element, "Water teams" and so on
+(@everyone denied View). The bot makes `fire-07`-style channels in them, each
+with its own overwrites (the team, Host, Helper, Mentor). A category holds 50
+channels. The script warns if anyone outside this plan can see a private
+channel.
 
-## F. Element boards (passionseed.org)
+## F. Element boards (made by seed.ts)
 
-At most 15 teams per board; boards per element = expected teams in that
-element / 15, rounded up, at least 1.
+At most 15 teams per board. With `"boards": "auto"` in `seed.json`, `seed.ts`
+reuses each element's boards already seeded for that edition, else makes one
+whiteboard per element ("Elemental Fire 1", "Elemental rehearsal Fire 1"; link
+access edit), owned by `board_owner` (the staff account's user id or sign-in
+email). If an element passes 15 teams, make another board and list the ids for
+that element instead of `"auto"`.
 
-- [ ] Signed in as the staff account that will own them: "Elemental Water 1",
-      and so on, at least one per element for the real server, and a
-      separate set for the rehearsal server.
-- [ ] Each board: Share, link access "edit". Copy the board id into `seed.json`.
-
-## G. Seed both servers (Wed 2 Dec, after B; again after any id change)
+## G. Seed both servers (Wed 2 Dec, after B and E; again after any id change)
 
 `scripts/elemental/local/seed.json` is git-ignored. Start from `--help`:
 
@@ -239,20 +270,20 @@ element / 15, rounded up, at least 1.
 pnpm exec tsx scripts/elemental/seed.ts --help
 ```
 
-Fill in `real_guild_id`, then one entry per server: `guild_id`, `edition`,
-`role_ids` (`paid` = the web's `ELEMENTAL_DISCORD_ROLE_ID` for the real
-server), `channel_ids`, `element_category_ids`, `boards`,
+Fill in `real_guild_id` and `board_owner`, then one entry per server, pasting
+what `setup-guild.ts` printed for it (`guild_id`, `edition`, `role_ids`,
+`channel_ids`, `element_category_ids`), plus `"boards": "auto"`,
 `team_create_opens_at` (for solos' `/team create`; the founder decides),
-`retention_until`, and for the rehearsal server only a `schedule`:
-`{"2026-12-03": {"opening_at": "19:00", "call_at": "19:55", "card_at": "20:30"}}`.
+`retention_until`, and for the rehearsal server only a `schedule`, for example
+`{"2026-12-03": {"opening_at": "19:00", "call_at": "19:55", "card_at": "20:30", "nudge_at": "21:00"}}`.
 
-The real server's schedule is read from `facts.ts`: opening Fri 4 Dec 19:00,
-then the 19:55 call and 20:30 card every night from 4 to 12 Dec (Demo Day).
-To skip nights (for example after hand-in), pass `--days 2026-12-04..2026-12-10
---allow-date-change`.
+The real server's schedule is read from `facts.ts` (founder decisions
+2026-11-30): opening Fri 4 Dec 19:00; the 19:55 call and 20:30 card every
+night from Fri 4 to Thu 10 Dec (hand-in); the 21:00 nudge from Sat 5 to
+Thu 10 Dec; one Demo Day post on Sat 12 Dec at 12:00 (`--demo` moves it,
+`--nudge-at` the nudge). Different dates need `--allow-date-change`.
 
 ```bash
-read -rs ELEMENTAL_ADMIN_DATABASE_URL && export ELEMENTAL_ADMIN_DATABASE_URL
 pnpm exec tsx scripts/elemental/seed.ts --dry-run   # the plan; "rolled back, nothing changed"
 pnpm exec tsx scripts/elemental/seed.ts             # "Done."
 ```
@@ -280,9 +311,10 @@ What protects the SHIFT bot:
 - Elemental never answers, posts or registers commands in the SHIFT server.
 - Its heartbeat writes `/tmp/elemental-healthy`, not the container's health
   file, so the container's health and the deploy's health gate stay SHIFT's.
-- With elemental on, an unhandled promise rejection anywhere in the process is
-  logged and the bot keeps running (before, Node would exit and Docker would
-  restart it).
+- Elemental catches its own errors (every handler, timer, queue and its
+  heartbeat). It installs no process-wide `unhandledRejection` handler, so
+  the process crashes and restarts exactly as it did with SHIFT alone
+  (`bot/src/elemental/__tests__/isolation.test.ts`).
 
 Deploy from a **clean checkout of `main`** after the merge (never from a
 branch: this is the live SHIFT bot):
@@ -311,14 +343,13 @@ ssh <bot host> docker exec passionseed-discord-bot node --import tsx bot/src/ind
 To turn only Elemental off, take `,elemental` out of `BOT_MODULES` and
 redeploy (or `--rollback`). Migrations are additive, so either is safe.
 
-## I. Members and teams (Wed 2 Dec, again Thu night and Fri 18:00)
+## I. Members and teams (Wed 2 Dec, Thu night, Fri 18:00, Sat 10:15)
 
 **Members.** Every paid sign-up that pressed Connect Discord becomes a
 member right after linking. The backfill catches those who linked before the
 migration:
 
 ```bash
-read -rs ELEMENTAL_ADMIN_DATABASE_URL && export ELEMENTAL_ADMIN_DATABASE_URL
 pnpm exec tsx scripts/elemental/sync-members.ts --dry-run
 pnpm exec tsx scripts/elemental/sync-members.ts
 ```
@@ -328,29 +359,34 @@ pnpm exec tsx scripts/elemental/sync-members.ts
       press Connect Discord), and the registration ids of any conflict
       (one Discord account on two sign-ups) for `/el whois` and `/el link`.
 
-**Teams.** Each web team's element is the team's own soft preference
-(`hackathon_event_teams.element`); a member can change it at any time. Its
-picker UI comes with the post-pay journey redesign, so until then staff set
-it:
+**Teams.** Each web team's element is the team's own pick
+(`hackathon_event_teams.element`), free to change until **Fri 4 Dec 18:00**
+and staff only after that (founder decision 2026-11-30). Its picker UI comes
+with the post-pay journey redesign; until then, and for every team with none
+at 18:00, staff set it. The dry run proposes a **balanced** assignment: each
+team with no element goes, in turn, to the element with the fewest live
+island teams. It writes the proposal to
+`scripts/elemental/local/proposed-elements.json` and prints the command:
 
 ```bash
 pnpm exec tsx scripts/elemental/import-teams.ts --dry-run
-# every team the dry run lists as "NO ELEMENT" gets one from staff:
-pnpm exec tsx scripts/elemental/import-teams.ts --element <hackathon team id>=fire --element <id>=water
-# or a file {"<hackathon team id>": "fire", ...}:
-pnpm exec tsx scripts/elemental/import-teams.ts --elements elements.json
+# review or edit the proposal, then:
+pnpm exec tsx scripts/elemental/import-teams.ts --elements scripts/elemental/local/proposed-elements.json
+# or one team at a time:
+pnpm exec tsx scripts/elemental/import-teams.ts --element <hackathon team id>=fire
 ```
 
 - [ ] One line per team: `on the island` with its element and slot, `NO
-      ELEMENT` (assign one), `no synced member yet` (nobody on it has
+      ELEMENT` (in the proposal), `no synced member yet` (nobody on it has
       connected Discord), or `NAME REFUSED` (give `--name <id>="..."`, 3 to
       60 characters).
 - [ ] The bot makes each new team's channel within 3 minutes (its sweep).
 - [ ] Safe to run again: it adds members who connected since and never
-      changes a team already on the island. A team whose web element changed
-      after it is on the island is reported; if staff agree, `/el
-      team-set-element slot:<n> element:<x>` moves its plot, channel category
-      and canvas board (the team must link a canvas on the new board).
+      changes a team already on the island. Run it once more on **Sat 5 Dec
+      at 10:15**, after web team changes close at 10:00. A team whose web
+      element changed after it is on the island is reported; if staff agree,
+      `/el team-set-element slot:<n> element:<x>` moves its plot, channel
+      category and canvas board (the team must link a canvas on the new board).
 - [ ] Students with no team stay off every team: `/el unteamed`, then
       `/el team-create`.
 
@@ -378,13 +414,16 @@ says "already claimed".
 - [ ] After: `/el dryrun-cleanup confirm:elemental-dryrun` in the rehearsal
       server. It touches no `elemental-2026` row.
 
-## L. Event nights (Fri 4 to Sat 12 Dec)
+## L. Event nights (Fri 4 to Thu 10 Dec, and Demo Day Sat 12 Dec)
 
 | Time | Post |
 |---|---|
 | Fri 4 19:00 | Opening post in news: the island, "connect Discord on your seat page", teams from the web already have a plot, solos pick an element and `/team create` |
-| 19:55 nightly | News: the campfire call with the voice link. Campfire chat: the island and the legend. Not sent if more than an hour late |
-| 20:30 nightly | The pixel card in news (or that day's `/el card-override`), totals in the caption |
+| 19:55, Fri 4 to Thu 10 | News: the campfire call with the voice link. Campfire chat: the island and the legend. Not sent if more than an hour late |
+| 20:30, Fri 4 to Thu 10 | The pixel card in news (or that day's `/el card-override`), totals in the caption |
+| 21:00, Sat 5 to Thu 10 | One line in each live team's own channel that has no check-in that day (a `/checkin`, a tester entry or a finished lesson count). No DM, no mention. Teams that checked in get nothing |
+| Fri 11 | Nothing (judges review) |
+| Sat 12 12:00 | The Demo Day post in news: the final card, how many people the island helped, invited teams see you at CSII 13:00 to 17:00 |
 | post time + 15 min | If a post is still unsent: one note in the staff channel pinging Host |
 
 ## M. 19:30 every night: pre-flight and fallbacks
@@ -401,6 +440,8 @@ says "already claimed".
 | Student connected but `/team` or the picker says to connect first | Host | The member sync did not run: `sync-members.ts`, or `/el link` |
 | Team missing from the island | Host | `import-teams.ts --dry-run` says why (no element, nobody connected, name) |
 | Card missing at 20:30 | Host | `/el post-now kind:card`; a hand-drawn image: `/el card-override image: day:` |
+| Nudge missing at 21:00, or a staff note about it | Host | `/el post-now kind:nudge` (it nudges only teams still without a check-in and says how many) |
+| Demo Day post missing at 12:00 on Sat 12 | Host | `/el post-now kind:demo` |
 | Legend or campfire picture missing at 19:55 | Host | `/el post-now kind:legend` or `kind:call` |
 | Notes not on the canvas | Helper | Entries still count. `/el resync` |
 | Team channel not created | Host | The sweep retries every 3 minutes. Check Manage Channels, Manage Roles and that the category is not full |
@@ -416,16 +457,22 @@ says "already claimed".
 
 ## Calls only the founder can make
 
-- Whether a team's element stays free to change after the opening. The web
-  allows a change any time; on the island a change after the import is
-  applied only by staff with `/el team-set-element` (it moves the plot, the
-  channel's category and the canvas board, so the team relinks its canvas).
-  The smallest rule would be "free to change until the import on Fri 4 Dec
-  18:00, then staff only".
-- The element for every team with none by Fri 18:00.
+Decided by Big on 2026-11-30 (in the code now):
+
+- A team's element is free to change until the import on Fri 4 Dec 18:00,
+  then staff only.
+- The nightly call and card run every night through hand-in (Thu 10 Dec),
+  then one Demo Day post on Sat 12 Dec.
+- Teams with no element at Fri 18:00 get one from staff, balancing team
+  counts across elements (`import-teams.ts --dry-run` proposes it).
+
+Still open:
+
 - `team_create_opens_at` for solos.
-- Whether the nightly call and card run every night to 12 Dec or stop after
-  hand-in (section G).
-- How many boards per element.
 - `retention_until` and the purge date.
-- Every student-facing `[TH-REVIEW]` line (listed in the PR).
+- The Demo Day post time (12:00 by default, an agent's pick, before the
+  13:00 start) and whether the opening night also gets the 21:00 nudge (not by
+  default).
+- The `[TH-REVIEW]` lines the three-model review did not settle (listed in
+  the PR).
+

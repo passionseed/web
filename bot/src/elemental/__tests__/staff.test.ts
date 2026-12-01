@@ -588,7 +588,7 @@ describe("registration", () => {
     }
     for (const action of Object.values(ACTIONS)) expect(registry().actions.get(action)?.gate).toEqual(TESTER_GATE);
     // Hidden by default; every tool checks roles itself anyway.
-    expect(elCmd.default_member_permissions).toBe(PermissionFlagsBits.ManageGuild.toString());
+    expect(elCmd.default_member_permissions).toBe(PermissionFlagsBits.ManageEvents.toString());
   });
 
   test("no gate lists Judge", () => {

@@ -13,6 +13,8 @@ jest.mock("@/lib/supabase/elemental-bridge", () => ({
   setHackathonTeamElement: (...args: unknown[]) => setHackathonTeamElement(...args),
 }));
 
+import { teamElementLocked } from "@/lib/hackathon/elemental/teamElementLock";
+
 import { POST } from "./route";
 
 const TOKEN = "a".repeat(32);
@@ -29,6 +31,7 @@ async function pick(body: unknown, origin = "http://localhost") {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  jest.useRealTimers();
   getRegistrationByToken.mockResolvedValue({ id: "reg-1", status: "paid", team: { id: "team-1", name: "Test Team" } });
   setHackathonTeamElement.mockResolvedValue({ state: "set", element: "fire", setBy: "team" });
 });
@@ -62,4 +65,28 @@ it("refuses a solo sign-up, an unknown token, a bad element and another origin",
   expect((await pick({ element: "lava" })).status).toBe(400);
   expect((await pick({ element: "fire" }, "https://evil.example")).status).toBe(403);
   expect(setHackathonTeamElement).not.toHaveBeenCalled();
+});
+
+describe("the element lock (Fri 4 Dec 18:00 Bangkok)", () => {
+  afterEach(() => jest.useRealTimers());
+
+  it("is open one minute before and locked from 18:00 on", () => {
+    expect(teamElementLocked(Date.parse("2026-12-04T17:59:00+07:00"))).toBe(false);
+    expect(teamElementLocked(Date.parse("2026-12-04T18:00:00+07:00"))).toBe(true);
+    expect(teamElementLocked(Date.parse("2026-12-10T20:00:00+07:00"))).toBe(true);
+  });
+
+  it("refuses a member's change after the lock, before touching the database", async () => {
+    jest.useFakeTimers({ now: Date.parse("2026-12-04T18:00:00+07:00"), doNotFake: ["nextTick", "setImmediate"] });
+    const { status, json } = await pick({ element: "fire" });
+    expect(status).toBe(409);
+    expect(json).toEqual({ error: "locked" });
+    expect(getRegistrationByToken).not.toHaveBeenCalled();
+    expect(setHackathonTeamElement).not.toHaveBeenCalled();
+  });
+
+  it("still lets a member set it on the morning of the opening", async () => {
+    jest.useFakeTimers({ now: Date.parse("2026-12-04T09:00:00+07:00"), doNotFake: ["nextTick", "setImmediate"] });
+    expect((await pick({ element: "fire" })).status).toBe(200);
+  });
 });

@@ -1,11 +1,13 @@
 -- Elemental hackathon (Dec 2026): each team's element, the team's own preference.
 --
 -- Founder decisions 2026-11-30: the element is the team's soft preference.
--- Any member may set or change it at any time, from the five elements; staff
--- may set it too, and assign one to every team with none by the opening
--- (Fri 4 Dec). The island import (elemental_import_hackathon_team, next
+-- Any member may set or change it, from the five elements, until the island
+-- import on Fri 4 Dec 18:00 (facts.ts teamElementLocksAt; the pay page's API
+-- route refuses a member's change after that); then staff only. Staff assign
+-- one to every team with none at Fri 18:00, balancing team counts across
+-- elements (import-teams.ts --dry-run proposes it). The island import (elemental_import_hackathon_team, next
 -- migration) reads it when it first puts the team on the island; after that
--- the island's element changes only through /el team-element (it moves the
+-- the island's element changes only through /el team-set-element (it moves the
 -- plot, the channel's category and the canvas board), and the import reports
 -- any difference for staff. element_set_by records who set it last.
 --
@@ -42,8 +44,8 @@ $$;
 
 /**
  * Sets or changes a hackathon team's element. p_by: 'team' (a member, from
- * their page) or 'staff'; either may change it at any time, and the last one
- * wins. Returns {state: 'set' | 'same', element, set_by, previous}.
+ * their page, only until the lock the API route enforces) or 'staff'; the
+ * last one wins. Returns {state: 'set' | 'same', element, set_by, previous}.
  * Errors: el:bad_element, el:bad_actor, el:team_not_found.
  * service_role only (the pay page's API route, staff scripts).
  */

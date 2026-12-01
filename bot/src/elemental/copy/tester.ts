@@ -33,7 +33,7 @@ export const TESTER = {
   modalTitle: "บันทึกผู้ทดสอบ",
   modalTitleEdit: "แก้บันทึกผู้ทดสอบ",
   // [TH-REVIEW] the line above the fields: no names, contacts or photos.
-  modalNote: "ห้ามใส่ชื่อจริง ช่องทางติดต่อ หรือรูปของใคร ใช้คำกว้าง ๆ เช่น \"เพื่อนห้องข้าง ๆ\" หรือ \"น้องม.2\"",
+  modalNote: "ห้ามใส่ชื่อจริง ช่องทางติดต่อ หรือรูปของใคร ใช้คำกว้าง ๆ เช่น \"เพื่อนห้องข้าง ๆ\" หรือ \"เด็ก ม.2\"",
   // [TH-REVIEW] field labels (max 45 characters each).
   labels: {
     who: "ใครลอง (คำกว้าง ๆ ไม่ใช่ชื่อ)",

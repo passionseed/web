@@ -15,6 +15,15 @@
  * /el unteamed until staff assign an element and run this again, or staff
  * match them with /el team-create. Solo sign-ups (no team) are never touched.
  *
+ * Founder decisions 2026-11-30: a team may change its own element until
+ * Fri 4 Dec 18:00, then staff only; every team with none at 18:00 gets one
+ * from staff, balancing team counts across elements. When teams have no
+ * element, --dry-run proposes that balance (each in turn goes to the element
+ * with the fewest live island teams; ties in the fixed order) and writes it
+ * as an --elements file to scripts/elemental/local/proposed-elements.json
+ * (git-ignored; --propose-out to choose another path) for staff to review
+ * and pass back with --elements.
+ *
  * Safe to run again: a mirrored team only gains members who synced since; its
  * element, name and slot change only through the /el tools after that.
  *
@@ -28,11 +37,13 @@
  * printed. The admin URL is never printed.
  */
 import fs from "node:fs";
+import path from "node:path";
 
 import { ELEMENT_KEYS, isElementKey, type ElementKey } from "../../lib/elemental/core";
 import { candidateSlots } from "../../lib/elemental/island/sectors";
 
 import {
+  LOCAL_DIR,
   StopError,
   UsageError,
   describeError,
@@ -56,10 +67,14 @@ export const USAGE = `usage: pnpm exec tsx scripts/elemental/import-teams.ts [--
   --elements FILE.json      staff elements as {"TEAM_ID": "element", ...}
   --name TEAM_ID=NAME       island project name for a team whose own name the island refuses (3 to 60 characters)
   --team TEAM_ID            only these hackathon teams; repeatable
-  --dry-run                 run it in a transaction, print what would happen, roll back
+  --dry-run                 run it in a transaction, print what would happen, roll back; teams with no element
+                            get a balanced proposal, written as an --elements file
+  --propose-out FILE        where --dry-run writes that proposal (default scripts/elemental/local/proposed-elements.json)
 
 environment (never printed):
   ELEMENTAL_ADMIN_DATABASE_URL  admin Postgres URL (the postgres user)`;
+
+export const DEFAULT_PROPOSAL = path.join(LOCAL_DIR, "proposed-elements.json");
 
 export interface Options {
   edition: string;
@@ -68,6 +83,7 @@ export interface Options {
   elements: Map<string, ElementKey>;
   names: Map<string, string>;
   only: Set<string>;
+  proposeOut: string;
 }
 
 function pair(flag: string, raw: string): [string, string] {
@@ -85,7 +101,15 @@ function element(flag: string, value: string): ElementKey {
 }
 
 export function parseArgs(argv: string[], readFile: (file: string) => string = (f) => fs.readFileSync(f, "utf8")): Options {
-  const options: Options = { edition: EVENT_EDITION, dryRun: false, help: false, elements: new Map(), names: new Map(), only: new Set() };
+  const options: Options = {
+    edition: EVENT_EDITION,
+    dryRun: false,
+    help: false,
+    elements: new Map(),
+    names: new Map(),
+    only: new Set(),
+    proposeOut: DEFAULT_PROPOSAL,
+  };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     const eq = arg.indexOf("=");
@@ -122,6 +146,8 @@ export function parseArgs(argv: string[], readFile: (file: string) => string = (
     } else if (flag === "--name") {
       const [id, v] = pair(flag, value());
       options.names.set(id, v);
+    } else if (flag === "--propose-out") {
+      options.proposeOut = path.resolve(value());
     } else if (flag === "--team") {
       const v = value().trim().toLowerCase();
       if (!UUID.test(v)) throw new UsageError("--team takes a hackathon team id");
@@ -197,6 +223,37 @@ export async function importAll(client: DbClient, options: Options): Promise<Imp
   return lines;
 }
 
+export type ElementCounts = Record<ElementKey, number>;
+
+/**
+ * A balanced element for each team with none (founder decision 2026-11-30):
+ * in order, each goes to the element with the fewest teams so far, counting
+ * the live island teams (counts) and the proposals before it; ties go to the
+ * fixed order (water, earth, air, fire, aether). Pure.
+ */
+export function proposeElements(counts: Partial<ElementCounts>, teamIds: readonly string[]): Map<string, ElementKey> {
+  const tally = Object.fromEntries(ELEMENT_KEYS.map((e) => [e, counts[e] ?? 0])) as ElementCounts;
+  const out = new Map<string, ElementKey>();
+  for (const id of teamIds) {
+    const pick = ELEMENT_KEYS.reduce((best, e) => (tally[e] < tally[best] ? e : best), ELEMENT_KEYS[0]);
+    tally[pick] += 1;
+    out.set(id, pick);
+  }
+  return out;
+}
+
+/** Live island teams of the edition per element (inside the caller's transaction, so a dry run's imports count). */
+async function liveCounts(client: DbClient, edition: string): Promise<ElementCounts> {
+  const { rows } = await client.query(
+    `SELECT element, count(*)::int AS n FROM public.elemental_teams
+     WHERE edition = $1 AND status IN ('channel_pending', 'active') GROUP BY element`,
+    [edition],
+  );
+  const counts = Object.fromEntries(ELEMENT_KEYS.map((e) => [e, 0])) as ElementCounts;
+  for (const r of rows) if (isElementKey(r.element)) counts[r.element] = Number(r.n);
+  return counts;
+}
+
 const STATE_TEXT: Record<ImportState, string> = {
   new: "on the island",
   existing: "already on the island",
@@ -214,14 +271,19 @@ export function formatLine(l: ImportLine): string {
     l.skippedTeamed ? `${l.skippedTeamed} already on another team` : "",
     l.overCap ? `${l.overCap} over the 5-person cap` : "",
     l.elementDiffers
-      ? `the team's element on the web is now different; the island keeps ${l.element}. If staff agree, /el team-element slot:${l.slot} moves it`
+      ? `the team's element on the web is now different; the island keeps ${l.element}. If staff agree, /el team-set-element slot:${l.slot} moves it`
       : "",
   ].filter(Boolean);
   return `  ${l.teamId}:${el}${where} ${STATE_TEXT[l.state] ?? l.state}${counts.length ? `; ${counts.join("; ")}` : ""}`;
 }
 
 /** Runs the script. Returns the exit code: 0 ok, 1 refused or failed, 2 usage. */
-export async function run(argv: string[], deps: Deps, readFile?: (file: string) => string): Promise<number> {
+export async function run(
+  argv: string[],
+  deps: Deps,
+  readFile?: (file: string) => string,
+  writeFile: (file: string, text: string) => void = (f, t) => fs.writeFileSync(f, t, { mode: 0o600 }),
+): Promise<number> {
   let options: Options;
   let admin: ReturnType<typeof readAdmin>;
   try {
@@ -245,11 +307,13 @@ export async function run(argv: string[], deps: Deps, readFile?: (file: string) 
   }
 
   let lines: ImportLine[];
+  let counts: ElementCounts | null = null;
   let open = false;
   try {
     await client.query("BEGIN");
     open = true;
     lines = await importAll(client, options);
+    if (lines.some((l) => l.state === "no_element")) counts = await liveCounts(client, options.edition);
     await client.query(options.dryRun ? "ROLLBACK" : "COMMIT");
     open = false;
   } catch (error) {
@@ -275,6 +339,24 @@ export async function run(argv: string[], deps: Deps, readFile?: (file: string) 
       `${count("no_members")} without a synced member, ${count("bad_name")} with a refused name.`,
   );
   for (const l of lines) deps.out(formatLine(l));
+
+  const unassigned = lines.filter((l) => l.state === "no_element").map((l) => l.teamId);
+  if (counts && unassigned.length) {
+    const proposal = proposeElements(counts, unassigned);
+    const after = { ...counts };
+    for (const e of proposal.values()) after[e] += 1;
+    const show = (c: ElementCounts) => ELEMENT_KEYS.map((e) => `${e} ${c[e]}`).join(", ");
+    deps.out("");
+    deps.out(`${unassigned.length} team(s) have no element. Balanced proposal (live island teams: ${show(counts)} -> ${show(after)}):`);
+    for (const [id, e] of proposal) deps.out(`  ${id}: propose ${e}`);
+    if (options.dryRun) {
+      writeFile(options.proposeOut, `${JSON.stringify(Object.fromEntries(proposal), null, 2)}\n`);
+      deps.out(`Wrote it to ${options.proposeOut}. Review or edit it, then apply it with:`);
+      deps.out(`  pnpm exec tsx scripts/elemental/import-teams.ts --elements ${path.relative(process.cwd(), options.proposeOut) || options.proposeOut}`);
+    } else {
+      deps.out("Run with --dry-run to write this as an --elements file.");
+    }
+  }
   return 0;
 }
 
