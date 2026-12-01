@@ -24,6 +24,12 @@ describe("elementalFaq", () => {
     }
   });
 
+  it("links the no-code answer to the free AI tools page", () => {
+    const noCode = faq.find((f) => f.q === "เขียนโค้ดไม่เป็น สมัครได้ไหม");
+    expect(noCode?.link?.href).toBe("/hackathon/elemental/ai-tools");
+    expect(noCode?.link?.label).not.toContain("—");
+  });
+
   it("takes the solo price from facts.ts", () => {
     const solo = faq.find((f) => f.q === "มาคนเดียวได้ไหม");
     expect(solo?.a).toContain(`฿${ELEMENTAL.priceBaht}`);
