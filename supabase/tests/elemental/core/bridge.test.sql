@@ -209,6 +209,88 @@ BEGIN
   ASSERT public.elemental_import_hackathon_team('elemental-2026', t_big, 'lava') ->> 'state' = 'existing', 'existing ignores the element';
 END $$;
 
+-- Review fixes: a relink or a late member flags the team channel for the sweep;
+-- a sign-up that stops being paid loses its seat; staff role holders are never imported.
+DO $$
+DECLARE
+  v_team uuid := pg_temp.hteam('Reed Lab');
+  a uuid := pg_temp.signup('paid', pg_temp.uid(61), v_team);
+  b uuid := pg_temp.signup('paid', pg_temp.uid(62), v_team);
+  c uuid;
+  v jsonb;
+  v_island uuid;
+  v_seen timestamptz;
+  v_staff_team uuid := pg_temp.hteam('Staff Mix Lab');
+  s1 uuid := pg_temp.signup('paid', pg_temp.uid(71), v_staff_team);
+  s2 uuid := pg_temp.signup('paid', pg_temp.uid(72), v_staff_team);
+  s3 uuid := pg_temp.signup('paid', pg_temp.uid(73), v_staff_team);
+BEGIN
+  PERFORM pg_temp.sync(a);
+  PERFORM pg_temp.sync(b);
+  v := public.elemental_import_hackathon_team('elemental-2026', v_team, 'earth');
+  v_island := (v ->> 'team_id')::uuid;
+  ASSERT v ->> 'state' = 'new' AND (v ->> 'skipped_staff')::integer = 0, 'imported: ' || v::text;
+  -- No channel yet: nothing to reconcile, the sweep lists it as channel_pending.
+  ASSERT (SELECT reconcile_at FROM public.elemental_teams WHERE id = v_island) IS NULL, 'no flag before a channel';
+  PERFORM public.elemental_bot_team_set_channel(pg_temp.g_real(), v_island, pg_temp.chan(61));
+  ASSERT (SELECT status FROM public.elemental_teams WHERE id = v_island) = 'active', 'active';
+  ASSERT NOT EXISTS (SELECT 1 FROM public.elemental_bot_teams_channel_pending(pg_temp.g_real()) p WHERE p.team_id = v_island),
+    'an active team with no change is not swept';
+
+  -- The student links another Discord account: the old account's overwrite must go.
+  UPDATE public.hackathon_event_registrations SET discord_user_id = pg_temp.uid(63) WHERE id = a;
+  ASSERT pg_temp.sync(a) = 'relinked', 'relinked';
+  v_seen := (SELECT reconcile_at FROM public.elemental_teams WHERE id = v_island);
+  ASSERT v_seen IS NOT NULL, 'a relink flags the channel';
+  ASSERT (public.elemental_bot_team_get(pg_temp.g_real(), v_island) ->> 'reconcile_at') IS NOT NULL, 'the bot sees the flag';
+  ASSERT public.elemental_bot_team_get(pg_temp.g_real(), v_island) -> 'member_ids' ? pg_temp.uid(63), 'new account on the team';
+  ASSERT NOT (public.elemental_bot_team_get(pg_temp.g_real(), v_island) -> 'member_ids' ? pg_temp.uid(61)), 'old account gone';
+  ASSERT EXISTS (SELECT 1 FROM public.elemental_bot_teams_channel_pending(pg_temp.g_real()) p WHERE p.team_id = v_island),
+    'the sweep picks up a flagged active team';
+  -- A sync that read an older flag does not clear a newer one; the one that read it does.
+  PERFORM public.elemental_bot_team_set_channel(pg_temp.g_real(), v_island, pg_temp.chan(61), v_seen - interval '1 second');
+  ASSERT (SELECT reconcile_at FROM public.elemental_teams WHERE id = v_island) IS NOT NULL, 'an older read keeps the flag';
+  PERFORM public.elemental_bot_team_set_channel(pg_temp.g_real(), v_island, pg_temp.chan(61));
+  ASSERT (SELECT reconcile_at FROM public.elemental_teams WHERE id = v_island) IS NOT NULL, 'no read time keeps the flag';
+  PERFORM public.elemental_bot_team_set_channel(pg_temp.g_real(), v_island, pg_temp.chan(61), v_seen);
+  ASSERT (SELECT reconcile_at FROM public.elemental_teams WHERE id = v_island) IS NULL, 'cleared by the sync that saw it';
+  ASSERT NOT EXISTS (SELECT 1 FROM public.elemental_bot_teams_channel_pending(pg_temp.g_real()) p WHERE p.team_id = v_island), 'swept';
+
+  -- A member added after the channel exists flags it too.
+  c := pg_temp.signup('paid', pg_temp.uid(64), v_team);
+  v := public.elemental_sync_member_from_registration(c);
+  ASSERT v ->> 'state' = 'new' AND (v ->> 'joined_team')::boolean, 'late member joins the mirror: ' || v::text;
+  ASSERT (SELECT reconcile_at FROM public.elemental_teams WHERE id = v_island) IS NOT NULL, 'a late member flags the channel';
+  UPDATE public.elemental_teams SET reconcile_at = NULL WHERE id = v_island;
+
+  -- A sign-up that stops being paid loses its island seat on the next sync, and its team channel is flagged.
+  UPDATE public.hackathon_event_registrations SET status = 'cancelled' WHERE id = b;
+  ASSERT pg_temp.sync(b) = 'revoked', 'revoked';
+  ASSERT public.elemental_bot_member_get(pg_temp.g_real(), pg_temp.uid(62)) IS NULL, 'no longer a member';
+  ASSERT NOT (public.elemental_bot_team_get(pg_temp.g_real(), v_island) -> 'member_ids' ? pg_temp.uid(62)), 'off the team';
+  ASSERT (SELECT reconcile_at FROM public.elemental_teams WHERE id = v_island) IS NOT NULL, 'revoking flags the channel';
+  ASSERT EXISTS (SELECT 1 FROM public.elemental_audit a WHERE a.action = 'revoke_member' AND a.target = b::text), 'audited';
+  ASSERT pg_temp.sync(b) = 'not_paid', 'a second sync has nothing left to revoke';
+  -- Paid again: a fresh seat.
+  UPDATE public.hackathon_event_registrations SET status = 'paid' WHERE id = b;
+  ASSERT pg_temp.sync(b) = 'new', 'paid again';
+  -- A staff row is never removed by a revoke.
+  UPDATE public.hackathon_event_registrations SET status = 'cancelled' WHERE id = b;
+  UPDATE public.elemental_members SET team_id = NULL, is_staff = true WHERE discord_user_id = pg_temp.uid(62);
+  ASSERT pg_temp.sync(b) = 'not_paid', 'staff row untouched';
+  ASSERT EXISTS (SELECT 1 FROM public.elemental_members WHERE discord_user_id = pg_temp.uid(62)), 'staff row kept';
+
+  -- Someone the import script found holding a staff role in Discord is never imported as a student.
+  PERFORM pg_temp.sync(s1);
+  PERFORM pg_temp.sync(s2);
+  PERFORM pg_temp.sync(s3);
+  v := public.elemental_import_hackathon_team('elemental-2026', v_staff_team, 'air', NULL, NULL, ARRAY[pg_temp.uid(72)]);
+  ASSERT v ->> 'state' = 'new' AND (v ->> 'added')::integer = 2 AND (v ->> 'skipped_staff')::integer = 1, 'staff skipped: ' || v::text;
+  ASSERT NOT (public.elemental_bot_team_get(pg_temp.g_real(), (v ->> 'team_id')::uuid) -> 'member_ids' ? pg_temp.uid(72)), 'not on the team';
+  v := public.elemental_import_hackathon_team('elemental-2026', v_staff_team, NULL, NULL, NULL, ARRAY[pg_temp.uid(72)]);
+  ASSERT v ->> 'state' = 'existing' AND (v ->> 'added')::integer = 0 AND (v ->> 'skipped_staff')::integer = 1, 'still skipped: ' || v::text;
+END $$;
+
 -- Grants: service_role only; never the bot, never the browser.
 DO $$
 DECLARE
@@ -216,7 +298,7 @@ DECLARE
 BEGIN
   FOREACH s IN ARRAY ARRAY[
     'public.elemental_sync_member_from_registration(uuid)',
-    'public.elemental_import_hackathon_team(text,uuid,text,text,integer[])',
+    'public.elemental_import_hackathon_team(text,uuid,text,text,integer[],text[])',
     'public.elemental_set_team_element(uuid,text,text)'] LOOP
     ASSERT has_function_privilege('service_role', s::regprocedure, 'EXECUTE'), 'service_role on ' || s;
     ASSERT NOT has_function_privilege('elemental_bot', s::regprocedure, 'EXECUTE'), 'elemental_bot on ' || s;

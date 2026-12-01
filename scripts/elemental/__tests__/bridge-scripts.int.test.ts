@@ -20,14 +20,31 @@ import { run as syncMembers } from "../sync-members";
 const PERSONAL = ["Fixture Person", "Fixture School", "Fixture Parent", "0811111111", "fixture@example.invalid", "Fixture Squad"];
 const discord = (n: number) => `9000000000000000${String(n).padStart(2, "0")}`;
 
-function deps() {
+const GUILD = "800000000000000101";
+const STAFF_ROLES = { host: "300000000000000101", helper: "300000000000000102", mentor: "300000000000000103", judge: "300000000000000104", safety: "300000000000000105" };
+/** Discord roles by person in the fake server; anyone not listed is not in it (404). */
+const discordRoles = new Map<string, string[]>();
+const discordReads: string[] = [];
+let discordDown = false;
+const fakeDiscord = (async (url: string | URL | Request) => {
+  const u = String(url);
+  discordReads.push(u);
+  if (discordDown) return new Response("{}", { status: 503 });
+  const m = /\/guilds\/(\d+)\/members\/(\d+)$/.exec(u);
+  if (!m || m[1] !== GUILD) return new Response("{}", { status: 404 });
+  const roles = discordRoles.get(m[2]);
+  return roles ? new Response(JSON.stringify({ roles }), { status: 200 }) : new Response("{}", { status: 404 });
+}) as typeof fetch;
+
+function deps(env: Record<string, string | undefined> = {}) {
   const out: string[] = [];
   const err: string[] = [];
   const d: Deps = {
-    env: { ELEMENTAL_ADMIN_DATABASE_URL: connectionString() },
+    env: { ELEMENTAL_ADMIN_DATABASE_URL: connectionString(), DISCORD_BOT_TOKEN: "fixture-bot-token", ...env },
     connect: connectPg,
     out: (l) => out.push(l),
     err: (l) => err.push(l),
+    fetch: fakeDiscord,
   };
   return { d, out, err, all: () => [...out, ...err].join("\n") };
 }
@@ -65,6 +82,10 @@ beforeAll(async () => {
   await start();
   applyAll();
   tmp = fs.mkdtempSync(path.join(os.tmpdir(), "elemental-bridge-"));
+  // The real server's seeded settings: the import reads the staff role ids from here.
+  psql(`INSERT INTO public.elemental_settings (guild_id, edition, role_ids)
+        VALUES ('${GUILD}', 'elemental-2026', '${JSON.stringify(STAFF_ROLES)}'::jsonb)
+        ON CONFLICT (guild_id) DO NOTHING;`);
   picked = team("Fixture Squad Picked", "fire");
   unpicked = team("Fixture Squad Unpicked");
   signup("paid", discord(1), picked);
@@ -102,6 +123,23 @@ describe("sync-members.ts", () => {
     expect(count("SELECT count(*) FROM public.elemental_members")).toBe(4);
     for (const p of PERSONAL) expect(first.all() + second.all()).not.toContain(p);
     for (const n of [1, 2, 4, 5]) expect(first.all()).not.toContain(discord(n));
+  });
+
+  it("a sign-up that stops being paid loses its island seat on the next sync, and is named for staff", async () => {
+    const reg = signup("paid", discord(9), null);
+    expect(await syncMembers([], deps().d)).toBe(0);
+    expect(count(`SELECT count(*) FROM public.elemental_members WHERE discord_user_id = '${discord(9)}'`)).toBe(1);
+    psql(`UPDATE public.hackathon_event_registrations SET status = 'cancelled' WHERE id = '${reg}'`);
+    const run = deps();
+    expect(await syncMembers([], run.d)).toBe(0);
+    expect(run.out[0]).toMatch(/1 no longer paid and taken off the island/);
+    expect(run.err.join("\n")).toContain(`registration ${reg}: revoked (no longer paid); take the Paid role off that Discord account`);
+    expect(count(`SELECT count(*) FROM public.elemental_members WHERE discord_user_id = '${discord(9)}'`)).toBe(0);
+    expect(run.all()).not.toContain(discord(9));
+    // Nothing left to revoke.
+    const again = deps();
+    expect(await syncMembers([], again.d)).toBe(0);
+    expect(again.out[0]).toMatch(/0 no longer paid/);
   });
 
   it("refuses the rehearsal edition", async () => {
@@ -149,6 +187,41 @@ describe("import-teams.ts", () => {
     expect(await importTeams([], again.d)).toBe(0);
     expect(again.out[0]).toMatch(/0 new, 2 already there/);
     expect(count("SELECT count(*) FROM public.elemental_teams")).toBe(2);
+  });
+
+  it("never imports someone holding a staff role in Discord as a student, flag or not", async () => {
+    const staffed = team("Fixture Squad Staffed", "water");
+    for (const n of [6, 7, 8]) signup("paid", discord(n), staffed);
+    expect(await syncMembers([], deps().d)).toBe(0);
+    discordRoles.set(discord(7), ["300000000000000999", STAFF_ROLES.judge]);
+    discordReads.length = 0;
+    const run = deps();
+    expect(await importTeams(["--team", staffed], run.d)).toBe(0);
+    expect(run.all()).toContain(`${staffed}: water slot`);
+    expect(run.all()).toContain("1 hold a staff role in Discord, so not on the team");
+    const onTeam = psql(`SELECT string_agg(m.discord_user_id, ',' ORDER BY m.discord_user_id) FROM public.elemental_members m
+      JOIN public.elemental_teams t ON t.id = m.team_id WHERE t.hackathon_team_id = '${staffed}'`);
+    expect(onTeam).toBe([discord(6), discord(8)].join(","));
+    // One read per person, only in the seeded server, with the bot token.
+    expect(discordReads.every((u) => u.includes(`/guilds/${GUILD}/members/`))).toBe(true);
+    expect(run.all()).not.toContain("fixture-bot-token");
+    for (const n of [6, 7, 8]) expect(run.all()).not.toContain(discord(n));
+  });
+
+  it("refuses to import without a bot token, or when Discord cannot be read, and writes nothing", async () => {
+    const before = count("SELECT count(*) FROM public.elemental_teams");
+    const noToken = deps({ DISCORD_BOT_TOKEN: undefined });
+    expect(await importTeams([], noToken.d)).toBe(1);
+    expect(noToken.err.join("\n")).toMatch(/Set DISCORD_BOT_TOKEN/);
+    discordDown = true;
+    try {
+      const down = deps();
+      expect(await importTeams([], down.d)).toBe(1);
+      expect(down.err.join("\n")).toMatch(/Could not read Discord roles \(HTTP 503\)/);
+    } finally {
+      discordDown = false;
+    }
+    expect(count("SELECT count(*) FROM public.elemental_teams")).toBe(before);
   });
 
   it("refuses a team id that is not one of the event's teams, and bad elements", async () => {

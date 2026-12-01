@@ -7,6 +7,11 @@
  * before the migration was applied, or whose sync failed. Safe to run again:
  * a member already synced comes back as 'existing'.
  *
+ * It also revokes: a sign-up that has an island member but is no longer paid
+ * (cancelled, refunded, reopened) loses its seat (state 'revoked'), and its
+ * team channel drops it on the bot's next sweep. Staff then take the Paid
+ * role off that Discord account (the registration id is printed).
+ *
  *   read -rs ELEMENTAL_ADMIN_DATABASE_URL && export ELEMENTAL_ADMIN_DATABASE_URL
  *   pnpm exec tsx scripts/elemental/sync-members.ts --dry-run   # counts only, writes nothing
  *   pnpm exec tsx scripts/elemental/sync-members.ts
@@ -71,12 +76,13 @@ export type SyncState =
   | "no_discord"
   | "no_member_row"
   | "staff"
-  | "conflict";
+  | "conflict"
+  | "revoked";
 
 export interface SyncSummary {
   states: Partial<Record<SyncState, number>>;
   joinedTeam: number;
-  /** Registration ids staff must look at (conflict or staff). */
+  /** Registration ids staff must look at (conflict, staff, or revoked: take the Paid role off in Discord). */
   attention: { registrationId: string; state: SyncState }[];
   /** Paid sign-ups with no Discord linked (email-code sign-in, or not linked yet). */
   paidWithoutDiscord: number;
@@ -92,16 +98,21 @@ export async function syncAll(client: DbClient, edition: string): Promise<SyncSu
   if (editions[0].kind !== "event") throw new StopError(`Refused: ${edition} is a rehearsal edition; it has no sign-ups.`);
   const slug = String(editions[0].event_slug);
 
+  // Every paid sign-up, and every other one that still holds an island seat (to revoke it).
   const { rows } = await client.query(
-    `SELECT r.id::text AS id, (r.discord_user_id IS NOT NULL) AS linked
+    `SELECT r.id::text AS id, (r.discord_user_id IS NOT NULL) AS linked, (r.status = 'paid') AS paid
      FROM public.hackathon_event_registrations r
-     WHERE r.event_slug = $1 AND r.status = 'paid'
+     WHERE r.event_slug = $1
+       AND (r.status = 'paid' OR EXISTS (
+         SELECT 1 FROM public.hackathon_event_registration_members rm
+         JOIN public.elemental_members em ON em.registration_member_id = rm.id
+         WHERE rm.registration_id = r.id AND em.edition = $2 AND NOT em.is_staff))
      ORDER BY r.created_at, r.id`,
-    [slug],
+    [slug, edition],
   );
   const summary: SyncSummary = { states: {}, joinedTeam: 0, attention: [], paidWithoutDiscord: 0 };
   for (const row of rows) {
-    if (!row.linked) {
+    if (row.paid !== false && !row.linked) {
       summary.paidWithoutDiscord += 1;
       continue;
     }
@@ -113,7 +124,7 @@ export async function syncAll(client: DbClient, edition: string): Promise<SyncSu
     const state = result.state ?? "not_found";
     summary.states[state] = (summary.states[state] ?? 0) + 1;
     if (result.joined_team) summary.joinedTeam += 1;
-    if (state === "conflict" || state === "staff") summary.attention.push({ registrationId: String(row.id), state });
+    if (state === "conflict" || state === "staff" || state === "revoked") summary.attention.push({ registrationId: String(row.id), state });
   }
   return summary;
 }
@@ -170,11 +181,16 @@ export async function run(argv: string[], deps: Deps): Promise<number> {
   const prefix = options.dryRun ? "Dry run (rolled back): would sync" : "Synced";
   deps.out(
     `${prefix} ${options.edition}: ${n("new")} new, ${n("existing")} already members, ${n("linked")} linked to a staff-made row, ` +
-      `${n("relinked")} moved to a newly linked Discord account; ${summary.joinedTeam} put on their team's island mirror.`,
+      `${n("relinked")} moved to a newly linked Discord account; ${summary.joinedTeam} put on their team's island mirror; ` +
+      `${n("revoked")} no longer paid and taken off the island.`,
   );
   deps.out(`  ${summary.paidWithoutDiscord} paid sign-ups have no Discord linked yet (email sign-in, or not linked).`);
   for (const a of summary.attention) {
-    deps.err(`  registration ${a.registrationId}: ${a.state}; sort it out with /el whois and /el link`);
+    deps.err(
+      a.state === "revoked"
+        ? `  registration ${a.registrationId}: revoked (no longer paid); take the Paid role off that Discord account`
+        : `  registration ${a.registrationId}: ${a.state}; sort it out with /el whois and /el link`,
+    );
   }
   return 0;
 }

@@ -19,7 +19,8 @@ export type SyncMemberState =
   | "no_discord"
   | "no_member_row"
   | "staff"
-  | "conflict";
+  | "conflict"
+  | "revoked";
 
 export type SyncMemberResult = { state: SyncMemberState; memberId: string | null; joinedTeam: boolean };
 

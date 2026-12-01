@@ -102,6 +102,10 @@ $$;
  *              (a staff /el link without one, before is_staff); now tied to it
  *   relinked   the registration's member row now has the newly linked Discord
  *              account (the student linked another Discord on their page)
+ *   revoked    the registration is no longer paid (cancelled, refunded): its
+ *              member rows were removed, so the island no longer knows them;
+ *              a live team they were on gets reconcile_at (the core trigger)
+ *              and the bot's sweep drops them from its channel
  *   not_found, no_edition, not_paid, no_discord, no_member_row
  *              nothing changed
  *   staff      the Discord account is a staff account: nothing changed
@@ -126,6 +130,7 @@ DECLARE
   v_member public.elemental_members;
   v_state text;
   v_joined boolean := false;
+  v_revoked integer;
 BEGIN
   SELECT r.id, r.event_slug, r.status, r.discord_user_id, r.team_id INTO v_reg
   FROM public.hackathon_event_registrations r WHERE r.id = p_registration_id;
@@ -137,6 +142,21 @@ BEGIN
     RETURN jsonb_build_object('state', 'no_edition', 'member_id', NULL, 'joined_team', false);
   END IF;
   IF v_reg.status <> 'paid' THEN
+    -- No longer paid: the island seat goes on this sync. Staff rows are never touched.
+    PERFORM public.elemental__lock(v_edition.key);
+    WITH gone AS (
+      DELETE FROM public.elemental_members em
+      USING public.hackathon_event_registration_members rm
+      WHERE rm.registration_id = v_reg.id AND em.registration_member_id = rm.id
+        AND em.edition = v_edition.key AND NOT em.is_staff
+      RETURNING em.id
+    )
+    SELECT count(*) INTO v_revoked FROM gone;
+    IF v_revoked > 0 THEN
+      PERFORM public.elemental__audit(v_edition.key, NULL, 'revoke_member', v_reg.id::text,
+        jsonb_build_object('members', v_revoked, 'status', v_reg.status));
+      RETURN jsonb_build_object('state', 'revoked', 'member_id', NULL, 'joined_team', false);
+    END IF;
     RETURN jsonb_build_object('state', 'not_paid', 'member_id', NULL, 'joined_team', false);
   END IF;
   IF NOT coalesce(public.elemental__is_snowflake(v_reg.discord_user_id), false) THEN
@@ -206,20 +226,26 @@ $$;
  * 'bad_name' and changes nothing.
  * p_candidate_slots: lib/elemental/island/sectors.ts candidateSlots(element, ...),
  * as /el team-create passes; else the lowest free slot.
+ * p_staff_ids: Discord ids the import script found holding a staff role
+ * (Host, Helper, Mentor, Judge, Safety) in the server. They are staff even
+ * without is_staff, so they are never put on a team (counted in
+ * skipped_staff).
  *
  * Running it again for a team already mirrored adds members who synced since
  * (state 'existing') and never changes the island team's element, name or
  * slot: after the import those change only through the /el tools. An
  * archived mirror is left alone (state 'archived').
  *
- * Returns {state, team_id, slot, element, added, skipped_teamed, over_cap,
+ * Returns {state, team_id, slot, element, added, skipped_teamed, over_cap, skipped_staff,
  * element_differs}. Errors: el:unknown_edition, el:edition_not_event,
  * el:team_not_found, el:wrong_event, el:bad_element, el:island_full.
  * service_role only.
  */
+DROP FUNCTION IF EXISTS public.elemental_import_hackathon_team(text, uuid, text, text, integer[]);
 CREATE OR REPLACE FUNCTION public.elemental_import_hackathon_team(
   p_edition text, p_hackathon_team_id uuid, p_element text DEFAULT NULL,
-  p_project_name text DEFAULT NULL, p_candidate_slots integer[] DEFAULT NULL)
+  p_project_name text DEFAULT NULL, p_candidate_slots integer[] DEFAULT NULL,
+  p_staff_ids text[] DEFAULT NULL)
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -236,6 +262,8 @@ DECLARE
   v_over integer;
   v_added integer := 0;
   v_m public.elemental_members;
+  v_staff text[] := coalesce(p_staff_ids, '{}'::text[]);
+  v_skipped_staff integer;
 BEGIN
   IF v_edition.kind <> 'event' THEN
     PERFORM public.elemental__fail('edition_not_event');
@@ -250,13 +278,20 @@ BEGIN
 
   PERFORM public.elemental__lock(v_edition.key);
 
+  SELECT count(*) INTO v_skipped_staff
+  FROM public.elemental_members m
+  JOIN public.hackathon_event_registration_members rm ON rm.id = m.registration_member_id
+  JOIN public.hackathon_event_registrations reg ON reg.id = rm.registration_id
+  WHERE reg.team_id = p_hackathon_team_id AND reg.status = 'paid'
+    AND m.edition = v_edition.key AND NOT m.is_staff AND m.discord_user_id = ANY (v_staff);
+
   -- Already mirrored: add whoever synced since, change nothing else.
   SELECT * INTO v_team FROM public.elemental_teams
   WHERE edition = v_edition.key AND hackathon_team_id = p_hackathon_team_id FOR UPDATE;
   IF FOUND THEN
     IF NOT public.elemental__is_live(v_team.status) THEN
       RETURN jsonb_build_object('state', 'archived', 'team_id', v_team.id, 'slot', v_team.slot,
-        'element', v_team.element, 'added', 0, 'skipped_teamed', 0, 'over_cap', 0, 'element_differs', false);
+        'element', v_team.element, 'added', 0, 'skipped_teamed', 0, 'over_cap', 0, 'skipped_staff', v_skipped_staff, 'element_differs', false);
     END IF;
     v_teamed := 0;
     v_over := 0;
@@ -266,6 +301,7 @@ BEGIN
       JOIN public.hackathon_event_registrations reg ON reg.id = rm.registration_id
       WHERE reg.team_id = p_hackathon_team_id AND reg.status = 'paid'
         AND m.edition = v_edition.key AND NOT m.is_staff AND m.discord_user_id IS NOT NULL
+        AND NOT (m.discord_user_id = ANY (v_staff))
         AND (m.team_id IS DISTINCT FROM v_team.id)
       ORDER BY reg.created_at, reg.id
     LOOP
@@ -283,7 +319,7 @@ BEGIN
     END IF;
     RETURN jsonb_build_object('state', 'existing', 'team_id', v_team.id, 'slot', v_team.slot,
       'element', v_team.element, 'added', v_added, 'skipped_teamed', v_teamed, 'over_cap', v_over,
-      'element_differs', v_team.element IS DISTINCT FROM coalesce(lower(btrim(p_element)), v_source.element, v_team.element));
+      'skipped_staff', v_skipped_staff, 'element_differs', v_team.element IS DISTINCT FROM coalesce(lower(btrim(p_element)), v_source.element, v_team.element));
   END IF;
 
   IF p_element IS NOT NULL AND btrim(p_element) <> '' THEN
@@ -292,7 +328,7 @@ BEGIN
     v_element := public.elemental__element(v_source.element);
   ELSE
     RETURN jsonb_build_object('state', 'no_element', 'team_id', NULL, 'slot', NULL, 'element', NULL,
-      'added', 0, 'skipped_teamed', 0, 'over_cap', 0, 'element_differs', false);
+      'added', 0, 'skipped_teamed', 0, 'over_cap', 0, 'skipped_staff', v_skipped_staff, 'element_differs', false);
   END IF;
 
   -- Who goes on it: synced, paid, not staff, not on a live team; oldest sign-up first, 5 at most.
@@ -311,20 +347,21 @@ BEGIN
     JOIN public.hackathon_event_registrations reg ON reg.id = rm.registration_id
     WHERE reg.team_id = p_hackathon_team_id AND reg.status = 'paid'
       AND m.edition = v_edition.key AND NOT m.is_staff AND m.discord_user_id IS NOT NULL
+      AND NOT (m.discord_user_id = ANY (v_staff))
       AND public.elemental__live_team_of(m) IS NULL
   ) x;
   v_over := greatest(cardinality(v_people) - 5, 0);
   v_people := v_people[1:5];
   IF cardinality(v_people) = 0 THEN
     RETURN jsonb_build_object('state', 'no_members', 'team_id', NULL, 'slot', NULL, 'element', v_element,
-      'added', 0, 'skipped_teamed', v_teamed, 'over_cap', 0, 'element_differs', false);
+      'added', 0, 'skipped_teamed', v_teamed, 'over_cap', 0, 'skipped_staff', v_skipped_staff, 'element_differs', false);
   END IF;
 
   BEGIN
     v_name := public.elemental__project_name(coalesce(nullif(btrim(p_project_name), ''), v_source.name));
   EXCEPTION WHEN raise_exception THEN
     RETURN jsonb_build_object('state', 'bad_name', 'team_id', NULL, 'slot', NULL, 'element', v_element,
-      'added', 0, 'skipped_teamed', v_teamed, 'over_cap', v_over, 'element_differs', false);
+      'added', 0, 'skipped_teamed', v_teamed, 'over_cap', v_over, 'skipped_staff', v_skipped_staff, 'element_differs', false);
   END;
 
   INSERT INTO public.elemental_teams (edition, project_name, element, status, created_by, created_by_staff, hackathon_team_id)
@@ -341,7 +378,7 @@ BEGIN
     jsonb_build_object('hackathon_team_id', p_hackathon_team_id, 'element', v_element,
       'members', cardinality(v_people), 'element_from', CASE WHEN p_element IS NOT NULL AND btrim(p_element) <> '' THEN 'staff' ELSE 'team' END));
   RETURN jsonb_build_object('state', 'new', 'team_id', v_team.id, 'slot', v_team.slot, 'element', v_element,
-    'added', cardinality(v_people), 'skipped_teamed', v_teamed, 'over_cap', v_over, 'element_differs', false);
+    'added', cardinality(v_people), 'skipped_teamed', v_teamed, 'over_cap', v_over, 'skipped_staff', v_skipped_staff, 'element_differs', false);
 END;
 $$;
 
@@ -352,5 +389,5 @@ REVOKE ALL ON FUNCTION public.elemental__event_edition(text) FROM PUBLIC, anon, 
 REVOKE ALL ON FUNCTION public.elemental__join_mirrored_team(public.elemental_members, uuid) FROM PUBLIC, anon, authenticated, elemental_bot, service_role;
 REVOKE ALL ON FUNCTION public.elemental_sync_member_from_registration(uuid) FROM PUBLIC, anon, authenticated, elemental_bot;
 GRANT EXECUTE ON FUNCTION public.elemental_sync_member_from_registration(uuid) TO service_role;
-REVOKE ALL ON FUNCTION public.elemental_import_hackathon_team(text, uuid, text, text, integer[]) FROM PUBLIC, anon, authenticated, elemental_bot;
-GRANT EXECUTE ON FUNCTION public.elemental_import_hackathon_team(text, uuid, text, text, integer[]) TO service_role;
+REVOKE ALL ON FUNCTION public.elemental_import_hackathon_team(text, uuid, text, text, integer[], text[]) FROM PUBLIC, anon, authenticated, elemental_bot;
+GRANT EXECUTE ON FUNCTION public.elemental_import_hackathon_team(text, uuid, text, text, integer[], text[]) TO service_role;

@@ -45,6 +45,8 @@ export interface Deps {
   connect(config: pg.ClientConfig): Promise<DbClient>;
   out(line: string): void;
   err(line: string): void;
+  /** Discord REST for scripts that read roles (import-teams); tests pass a fake. Defaults to global fetch. */
+  fetch?: typeof fetch;
 }
 
 let cachedCa: string | null = null;

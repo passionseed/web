@@ -241,6 +241,10 @@ CREATE TABLE IF NOT EXISTS public.elemental_teams (
   lit_at timestamptz NULL,
   handin_url text NULL CHECK (handin_url IS NULL OR char_length(handin_url) <= 500),
   handin_at timestamptz NULL,
+  -- Set when a live team's people changed after its channel was made (a
+  -- relink, a late member, someone removed): the bot's channel sweep sets
+  -- the channel's overwrites again and clears it (elemental_bot_team_set_channel).
+  reconcile_at timestamptz NULL,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT elemental_teams_slot_key UNIQUE (edition, slot),
@@ -250,6 +254,8 @@ CREATE TABLE IF NOT EXISTS public.elemental_teams (
     OR status = 'archived'
   )
 );
+
+ALTER TABLE public.elemental_teams ADD COLUMN IF NOT EXISTS reconcile_at timestamptz NULL;
 
 DO $$
 BEGIN
@@ -691,6 +697,7 @@ AS $$
     'project_name', t.project_name,
     'channel_id', t.discord_channel_id,
     'lit', t.lit_at IS NOT NULL,
+    'reconcile_at', t.reconcile_at,
     'member_ids', coalesce((
       SELECT jsonb_agg(m.discord_user_id ORDER BY m.created_at, m.discord_user_id)
       FROM public.elemental_members m
@@ -932,6 +939,44 @@ DROP TRIGGER IF EXISTS elemental_members_staff_guard ON public.elemental_members
 CREATE TRIGGER elemental_members_staff_guard
   BEFORE INSERT OR UPDATE OF team_id, is_staff ON public.elemental_members
   FOR EACH ROW EXECUTE FUNCTION public.elemental__members_staff_guard();
+
+/**
+ * A live team whose channel already exists gets reconcile_at whenever its
+ * people change, on any path: a member's Discord account relinked (the old
+ * account's overwrite must go), a member added late (import, sync, accept,
+ * move) or removed (move, a sign-up that stopped being paid). The bot's
+ * channel sweep then sets the channel's overwrites from the current members,
+ * which revokes the old account and adds the new one, and clears the flag.
+ */
+CREATE OR REPLACE FUNCTION public.elemental__members_reconcile()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v_old uuid;
+  v_new uuid;
+BEGIN
+  IF TG_OP IN ('UPDATE', 'DELETE') THEN
+    v_old := OLD.team_id;
+  END IF;
+  IF TG_OP IN ('INSERT', 'UPDATE') THEN
+    v_new := NEW.team_id;
+  END IF;
+  IF TG_OP = 'UPDATE' AND v_old IS NOT DISTINCT FROM v_new
+     AND OLD.discord_user_id IS NOT DISTINCT FROM NEW.discord_user_id THEN
+    RETURN NULL;
+  END IF;
+  UPDATE public.elemental_teams SET reconcile_at = now()
+  WHERE id IN (v_old, v_new) AND status = 'active' AND discord_channel_id IS NOT NULL;
+  RETURN NULL;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS elemental_members_reconcile ON public.elemental_members;
+CREATE TRIGGER elemental_members_reconcile
+  AFTER INSERT OR DELETE OR UPDATE OF team_id, discord_user_id ON public.elemental_members
+  FOR EACH ROW EXECUTE FUNCTION public.elemental__members_reconcile();
 
 -- ---------------------------------------------------------------------------
 -- Service role: codes, public island, reset, purge
@@ -1869,8 +1914,14 @@ BEGIN
 END;
 $$;
 
-/** The team's Discord channel was made: channel_pending -> active. Same channel again is a no-op. */
-CREATE OR REPLACE FUNCTION public.elemental_bot_team_set_channel(p_guild_id text, p_team_id uuid, p_channel_id text)
+/**
+ * The team's Discord channel was made: channel_pending -> active. Same
+ * channel again is a no-op. p_reconciled_at: the team's reconcile_at the bot
+ * read before setting the overwrites; clears the flag unless it changed since.
+ */
+DROP FUNCTION IF EXISTS public.elemental_bot_team_set_channel(text, uuid, text);
+CREATE OR REPLACE FUNCTION public.elemental_bot_team_set_channel(
+  p_guild_id text, p_team_id uuid, p_channel_id text, p_reconciled_at timestamptz DEFAULT NULL)
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -1899,11 +1950,20 @@ BEGIN
       PERFORM public.elemental__fail('channel_in_use');
     END;
   END IF;
+  -- The overwrites the bot just set came from the members it read at
+  -- p_reconciled_at or later; a change after that keeps the flag for the next sweep.
+  IF p_reconciled_at IS NOT NULL THEN
+    UPDATE public.elemental_teams SET reconcile_at = NULL
+    WHERE id = v_team.id AND reconcile_at <= p_reconciled_at;
+  END IF;
   RETURN public.elemental__team_json(v_team.id);
 END;
 $$;
 
-/** Live teams still waiting for their channel (re-enqueued when the bot starts). */
+/**
+ * Live teams still waiting for their channel, and active teams whose people
+ * changed since (reconcile_at): the bot's sweep syncs each one's channel.
+ */
 CREATE OR REPLACE FUNCTION public.elemental_bot_teams_channel_pending(p_guild_id text)
 RETURNS TABLE (team_id uuid, slot integer, element text, project_name text, member_ids text[])
 LANGUAGE plpgsql
@@ -1918,7 +1978,8 @@ BEGIN
     coalesce((SELECT array_agg(m.discord_user_id ORDER BY m.created_at, m.discord_user_id)
               FROM public.elemental_members m WHERE m.team_id = t.id AND m.discord_user_id IS NOT NULL), '{}'::text[])
   FROM public.elemental_teams t
-  WHERE t.edition = v_settings.edition AND t.status = 'channel_pending'
+  WHERE t.edition = v_settings.edition
+    AND (t.status = 'channel_pending' OR (t.status = 'active' AND t.reconcile_at IS NOT NULL))
   ORDER BY t.activated_at, t.slot;
 END;
 $$;

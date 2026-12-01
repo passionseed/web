@@ -13,6 +13,7 @@ import { COPY } from "./copy/teams";
 import type { ElementalRuntime, ElementalSettings } from "./context";
 import { isSnowflake } from "./ids";
 import { TEAM_CHANNEL_STAFF, isElement, roleId, type ElementKey } from "./roles";
+import { staffIdsAmong } from "./staffcheck";
 
 /**
  * Team channels: one private text channel per live team, named
@@ -30,6 +31,17 @@ import { TEAM_CHANNEL_STAFF, isElement, roleId, type ElementKey } from "./roles"
  * 429-aware), and each run re-reads the team from SQL, so a retry, a restart
  * or a second request converges on the same channel. E34 (staff team ops)
  * reuses syncTeamChannel after a rename, element change, move or archive.
+ *
+ * Every sync reads each member's Discord roles first: someone holding a
+ * staff role (Host, Helper, Mentor, Judge, Safety) is staff, never a student,
+ * even without the island's is_staff flag, so they never get a member
+ * overwrite (a Judge must not see team chat). A channel that is left with
+ * fewer than 2 students is locked to staff roles and the bot, never kept as
+ * one student alone with staff.
+ *
+ * Every sync sets the full overwrite list, so it also revokes: an account
+ * that was relinked away, or a member who left or stopped being paid, loses
+ * its overwrite. SQL flags such a team (reconcile_at) and the sweep runs it.
  *
  * Server permissions the bot's role needs: Manage Channels (create, rename,
  * move), Manage Roles (Discord requires it to change a channel's overwrites,
@@ -116,6 +128,17 @@ export interface OverwriteInput {
  * The full overwrite list for a team channel. Throws ChannelPlanError when it
  * would break the safeguarding rule: no Host role, or fewer than 2 members.
  */
+/** Staff roles and the bot only: a channel left with fewer than 2 students (never one alone with staff). */
+export function lockedOverwrites(input: Omit<OverwriteInput, "memberIds">): PlannedOverwrite[] {
+  if (!isSnowflake(input.botUserId)) throw new ChannelPlanError("no_bot_user");
+  const staff = teamStaffRoleIds(input.settings);
+  return [
+    { id: input.guildId, type: "role", allow: NONE, deny: EVERYONE_DENY },
+    ...staff.map((id): PlannedOverwrite => ({ id, type: "role", allow: MEMBER_ALLOW, deny: NONE })),
+    { id: input.botUserId, type: "member", allow: BOT_ALLOW, deny: NONE },
+  ];
+}
+
 export function teamOverwrites(input: OverwriteInput): PlannedOverwrite[] {
   if (!isSnowflake(input.botUserId)) throw new ChannelPlanError("no_bot_user");
   const staff = teamStaffRoleIds(input.settings);
@@ -273,6 +296,8 @@ export interface TeamJson {
   /** Empty unless the team is live. */
   member_ids: string[];
   invites: TeamInvite[];
+  /** Set when the team's people changed after its channel was made; passed back to clear it. */
+  reconcile_at?: string | null;
 }
 
 export function isLive(status: unknown): boolean {
@@ -328,13 +353,26 @@ export async function syncTeamChannel(rt: ElementalRuntime, guildId: string, tea
   const botUserId = port.botUserId();
   if (!botUserId) throw new ChannelPlanError("no_bot_user");
   const name = teamChannelName(live.element, live.slot);
-  const overwrites = teamOverwrites({ guildId, settings, memberIds: live.member_ids, botUserId });
+  // A staff role holder is staff, never a student, with or without is_staff (throws when roles cannot be read: the sweep retries).
+  const staff = new Set(await staffIdsAmong(rt, guildId, settings, live.member_ids));
+  if (staff.size) console.error(`[elemental] team channel: ${staff.size} member(s) hold a staff role and get no member overwrite`);
+  const students = live.member_ids.filter((id) => !staff.has(id));
+  const seen = live.reconcile_at ?? null;
   const channels = await port.list();
   const categories = elementCategoryIds(settings, live.element);
   const reason = COPY.auditReason(live.slot);
 
   const current = live.channel_id ? channels.find((c) => c.id === live.channel_id) : undefined;
   if (current) {
+    let overwrites: PlannedOverwrite[];
+    try {
+      overwrites = teamOverwrites({ guildId, settings, memberIds: students, botUserId });
+    } catch (error) {
+      if (!(error instanceof ChannelPlanError && error.code === "too_few_members")) throw error;
+      // Never one student alone with staff: the channel keeps staff and the bot only until staff move or archive the team.
+      console.error("[elemental] team channel locked: fewer than 2 students left (staff: /el team-move-member or /el team-archive)");
+      overwrites = lockedOverwrites({ guildId, settings, botUserId });
+    }
     const parentOk = current.parentId !== null && categories.includes(current.parentId);
     await port.edit(current.id, {
       ...(current.name !== name ? { name } : {}),
@@ -342,10 +380,11 @@ export async function syncTeamChannel(rt: ElementalRuntime, guildId: string, tea
       overwrites,
       reason,
     });
-    if (live.status !== "active") await rt.api.call("elemental_bot_team_set_channel", guildId, live.team_id, current.id);
+    if (live.status !== "active" || seen) await rt.api.call("elemental_bot_team_set_channel", guildId, live.team_id, current.id, seen);
     await ensureWelcome(rt, guildId, port, live, current.id);
     return "synced";
   }
+  const overwrites = teamOverwrites({ guildId, settings, memberIds: students, botUserId });
 
   let outcome: SyncOutcome = "linked";
   let channel = channels.find((c) => c.kind === "text" && c.name === name && c.parentId !== null && categories.includes(c.parentId));
@@ -363,7 +402,7 @@ export async function syncTeamChannel(rt: ElementalRuntime, guildId: string, tea
     channel = await port.createText({ name, parentId: pickCategory(settings, live.element, channels), overwrites, reason });
     outcome = "created";
   }
-  await rt.api.call("elemental_bot_team_set_channel", guildId, live.team_id, channel.id);
+  await rt.api.call("elemental_bot_team_set_channel", guildId, live.team_id, channel.id, seen);
   await ensureWelcome(rt, guildId, port, live, channel.id);
   return outcome;
 }
@@ -417,7 +456,10 @@ interface PendingRow {
   element: string;
 }
 
-/** Re-queues every channel_pending team of every guild (start, then every few minutes). */
+/**
+ * Re-queues every channel_pending team, and every active team SQL flagged
+ * for a reconcile (reconcile_at), of every guild (start, then every few minutes).
+ */
 export async function sweepPendingTeams(rt: ElementalRuntime, port?: (guildId: string) => GuildChannelPort): Promise<number> {
   let queued = 0;
   for (const guildId of rt.env.guildIds) {

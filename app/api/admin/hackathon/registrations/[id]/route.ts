@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { notifyElementalPaid } from "@/lib/hackathon/elemental/notify";
 import { requireAdmin, safeServerError } from "@/lib/security/route-guards";
+import { syncElementalMemberQuietly } from "@/lib/supabase/elemental-bridge";
 import { setRegistrationStatus } from "@/lib/supabase/hackathon-event-registrations";
 
 const bodySchema = z.object({
@@ -25,6 +26,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   try {
     const becamePaid = await setRegistrationStatus(id, parsed.data.status, admin.value.userId, parsed.data.note);
     if (becamePaid) after(() => notifyElementalPaid(id, "admin"));
+    // The island follows the payment: a sign-up that stops being paid loses its seat (and team channel) now,
+    // one paid again with Discord linked gets it back. Best effort; never fails the admin's change.
+    after(() => syncElementalMemberQuietly(id));
     return NextResponse.json({ ok: true });
   } catch (error) {
     return safeServerError("Failed to update registration", error);

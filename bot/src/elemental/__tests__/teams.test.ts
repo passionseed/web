@@ -19,6 +19,7 @@ import {
   setChannelPortFactory,
   sweepPendingTeams,
   teamChannelName,
+  lockedOverwrites,
   teamOverwrites,
   type ChannelInfo,
   type GuildChannelPort,
@@ -99,6 +100,8 @@ interface FakeTeam {
   channelId: string | null;
   creator: string;
   invites: { id: string; state: string; creator: boolean }[];
+  /** SQL's reconcile_at: the team's people changed after its channel was made. */
+  reconcileAt?: string | null;
 }
 
 class FakeDb {
@@ -131,6 +134,7 @@ class FakeDb {
       lit: false,
       member_ids: live ? [...this.teamOf].filter(([, team]) => team === t.id).map(([u]) => u) : [],
       invites: t.invites.map((i) => ({ discord_user_id: i.id, state: i.state, is_creator: i.creator, expires_at: "2026-12-05T00:00:00Z" })),
+      reconcile_at: t.reconcileAt ?? null,
     };
   }
 
@@ -238,6 +242,8 @@ class FakeDb {
         if ([...this.teams.values()].some((x) => x !== t && x.channelId === a2)) throw new ElementalError("channel_in_use");
         t.channelId = a2;
         t.status = "active";
+        // As SQL: clear the flag only when the sync read it (or something later).
+        if (a3 && t.reconcileAt && Date.parse(String(t.reconcileAt)) <= Date.parse(String(a3))) t.reconcileAt = null;
         return this.json(t);
       }
       case "elemental_bot_post_claim": {
@@ -261,7 +267,7 @@ class FakeDb {
     this.calls.push(fn);
     if (fn !== "elemental_bot_teams_channel_pending") throw new Error(`unexpected ${fn}`);
     return [...this.teams.values()]
-      .filter((t) => t.status === "channel_pending")
+      .filter((t) => t.status === "channel_pending" || (t.status === "active" && Boolean(t.reconcileAt)))
       .map((t) => ({ team_id: t.id, slot: t.slot, element: t.element, project_name: t.name, member_ids: this.json(t).member_ids }));
   }
 
@@ -1050,6 +1056,78 @@ describe("channel queue", () => {
     expect(await sweepPendingTeams(rt)).toBe(1);
     await rt.queues.channels.idle();
     expect(t.status).toBe("active");
+  });
+
+  test("reconcile: a relinked account loses the channel and the new one gets it, through the sweep", async () => {
+    const { db, rt, guild } = setup();
+    const t = db.liveTeamFixture("fire", [A, B]);
+    expect(await enqueueTeamChannel(rt, GUILD, t.id)).toBe("created");
+    const channel = guild.byId(t.channelId!);
+    const people = () => channel.overwrites.filter((o) => o.type === "member" && o.id !== BOT).map((o) => o.id).sort();
+    expect(people()).toEqual([A, B].sort());
+    expect(await sweepPendingTeams(rt)).toBe(0);
+
+    // SQL relinked B's seat to a new Discord account and flagged the team (the members trigger).
+    const NEW_B = user(30);
+    db.teamOf.delete(B);
+    db.teamOf.set(NEW_B, t.id);
+    t.reconcileAt = "2026-12-04T12:00:00.123456+00:00";
+    expect(await sweepPendingTeams(rt)).toBe(1);
+    await rt.queues.channels.idle();
+    expect(people()).toEqual([A, NEW_B].sort());
+    expect(channel.overwrites.map((o) => o.id)).not.toContain(B);
+    // The flag the sync read is handed back (as read, never re-parsed) and cleared; no second sweep.
+    expect(db.args.get("elemental_bot_team_set_channel")!.at(-1)).toEqual([t.id, channel.id, "2026-12-04T12:00:00.123456+00:00"]);
+    expect(t.reconcileAt).toBeNull();
+    expect(await sweepPendingTeams(rt)).toBe(0);
+    expect(guild.teamChannels()).toHaveLength(1);
+  });
+
+  test("a member holding a staff role gets no member overwrite, even without is_staff", async () => {
+    for (const role of [ROLE.judge, ROLE.safety, ROLE.mentor]) {
+      const { db, rt, guild, members } = setup();
+      const C = user(40);
+      members.roles.set(C, [ROLE.paid, role]);
+      const t = db.liveTeamFixture("water", [A, B, C]);
+      const quiet = jest.spyOn(console, "error").mockImplementation(() => undefined);
+      expect(await enqueueTeamChannel(rt, GUILD, t.id)).toBe("created");
+      quiet.mockRestore();
+      const ids = guild.byId(t.channelId!).overwrites.map((o) => o.id);
+      expect(ids).not.toContain(C);
+      expect(ids).toEqual(expect.arrayContaining([A, B]));
+      expect(ids).not.toContain(ROLE.judge);
+      expect(members.reads.sort()).toEqual([A, B, C].sort());
+    }
+  });
+
+  test("when roles cannot be read, no channel is made or changed (the sweep retries)", async () => {
+    const { db, rt, guild, members } = setup();
+    members.fail = true;
+    const t = db.liveTeamFixture("air", [A, B]);
+    const quiet = jest.spyOn(console, "error").mockImplementation(() => undefined);
+    expect(await enqueueTeamChannel(rt, GUILD, t.id)).toBe("failed");
+    quiet.mockRestore();
+    expect(guild.teamChannels()).toHaveLength(0);
+    expect(t.status).toBe("channel_pending");
+  });
+
+  test("an existing channel left with one student is locked to staff roles and the bot, never kept as a 1:1", async () => {
+    const { db, rt, guild } = setup();
+    const t = db.liveTeamFixture("earth", [A, B]);
+    expect(await enqueueTeamChannel(rt, GUILD, t.id)).toBe("created");
+    const channel = guild.byId(t.channelId!);
+    // B stopped being paid: SQL removed the seat and flagged the team.
+    db.teamOf.delete(B);
+    t.reconcileAt = "2026-12-05T09:00:00+00:00";
+    const quiet = jest.spyOn(console, "error").mockImplementation(() => undefined);
+    expect(await sweepPendingTeams(rt)).toBe(1);
+    await rt.queues.channels.idle();
+    quiet.mockRestore();
+    expect(channel.overwrites.filter((o) => o.type === "member").map((o) => o.id)).toEqual([BOT]);
+    expect(channel.overwrites).toEqual(lockedOverwrites({ guildId: GUILD, settings: settingsOf(), botUserId: BOT }));
+    expect(channel.overwrites.map((o) => o.id)).toContain(ROLE.host);
+    expect(channel.overwrites.map((o) => o.id)).not.toContain(ROLE.judge);
+    expect(t.reconcileAt).toBeNull();
   });
 
   test("a team with one member left gets no channel (never one student alone with staff)", async () => {
