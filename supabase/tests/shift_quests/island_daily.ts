@@ -175,6 +175,8 @@ async function main(): Promise<void> {
 
   // --- Fixtures --------------------------------------------------------------------------------------
   await db.query("update public.shift_quest_settings set consent_required = false where id");
+  // The update round's fact in the daily island (20261130140000) follows the real clock: update_round.ts tests it, so it is off here.
+  await db.query("update public.shift_quest_settings set update_round_enabled = false where id");
   await call(db, "shift_quest_bootstrap_admin", ADMIN, NAMES[ADMIN]);
   for (const id of [A, B, C, R]) await call(bot, "shift_quest_start", id, NAMES[id], false);
   await db.query("update public.shift_quest_members set roles = array['reviewer'] where discord_user_id = $1", [R]);
