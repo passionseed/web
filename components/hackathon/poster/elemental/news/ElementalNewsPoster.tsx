@@ -106,8 +106,6 @@ export function ElementalNewsPoster({ id = "elemental-news" }: { id?: string }) 
           <img src="/hackathon/HackLogo.png" alt={ELEMENTAL.series} width={125} height={50} style={{ filter: "brightness(0)", opacity: 0.85 }} />
           <span style={{ fontFamily: EL_FONT.mono, fontSize: 20, color: EL.inkSoft }}>×</span>
           <span className="flex items-center gap-[10px]">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/passion-seed-logo.png" alt="" width={50} height={50} />
             <PassionSeedWordmark height={26} style={{ color: EL.ink }} />
           </span>
         </div>

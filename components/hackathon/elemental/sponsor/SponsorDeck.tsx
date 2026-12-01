@@ -357,8 +357,6 @@ export function SponsorDeck() {
               <img src="/hackathon/HackLogo.png" alt={ELEMENTAL.series} width={110} height={44} style={{ filter: "brightness(0)", opacity: 0.85 }} />
               <span style={{ fontFamily: EL_FONT.mono, fontSize: 18, color: EL.inkSoft }}>×</span>
               <span className="flex items-center gap-2">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/passion-seed-logo.png" alt="" width={40} height={40} />
                 <PassionSeedWordmark height={24} />
               </span>
             </div>

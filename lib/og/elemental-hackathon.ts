@@ -1,7 +1,8 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { createCanvas, GlobalFonts, loadImage, type Image, type SKRSContext2D } from "@napi-rs/canvas";
+import { createCanvas, GlobalFonts, loadImage, Path2D, type Image, type SKRSContext2D } from "@napi-rs/canvas";
 
+import { PASSIONSEED_WORDMARK_PATH } from "@/components/hackathon/PassionSeedWordmark";
 import { EL } from "@/components/hackathon/poster/elemental/brand";
 import { ELEMENTAL, prizeTotal, thaiDateLine } from "@/components/hackathon/poster/elemental/facts";
 
@@ -42,14 +43,12 @@ export function elementalOgAlt(): string {
 const TITLE = "Trirong ExtraLight (Elemental OG)";
 const TITLE_ITALIC = "Trirong Light Italic (Elemental OG)";
 const SANS = "IBM Plex Sans Thai (Elemental OG)";
-const WORDMARK = "Libre Franklin (Elemental OG)";
 const MONO = "Space Mono (Elemental OG)";
 
 const FONTS: readonly (readonly [string, string])[] = [
   ["Trirong-ExtraLight.ttf", TITLE],
   ["Trirong-LightItalic.ttf", TITLE_ITALIC],
   ["IBMPlexSansThai-Regular.ttf", SANS],
-  ["LibreFranklin-Regular.ttf", WORDMARK],
   ["SpaceMono-Regular.ttf", MONO],
 ];
 
@@ -64,17 +63,16 @@ function ensureFonts(): void {
 }
 
 /**
- * The photo plate and both logos. Each path is written out in full: the
+ * The photo plate and The Next Decade logo. Each path is written out in full: the
  * bundler traces literal paths, and a path built from a variable makes it
  * trace (and deploy) the whole project.
  */
-async function loadArt(): Promise<{ plate: Image; seriesLogo: Image; seedLogo: Image }> {
-  const [plate, seriesLogo, seedLogo] = await Promise.all([
+async function loadArt(): Promise<{ plate: Image; seriesLogo: Image }> {
+  const [plate, seriesLogo] = await Promise.all([
     readFile(path.join(process.cwd(), "lib/og/elemental/hackathon-plate.jpg")),
     readFile(path.join(process.cwd(), "public/hackathon/HackLogo.png")),
-    readFile(path.join(process.cwd(), "public/passion-seed-logo.png")),
   ]);
-  return { plate: await loadImage(plate), seriesLogo: await loadImage(seriesLogo), seedLogo: await loadImage(seedLogo) };
+  return { plate: await loadImage(plate), seriesLogo: await loadImage(seriesLogo) };
 }
 
 /** The strip's near-black, under the details. */
@@ -99,7 +97,7 @@ function fillText(ctx: SKRSContext2D, text: string, x: number, y: number, weight
 }
 
 /** The Next Decade × PassionSeed, top left, in ink on the sky. */
-function drawLockup(ctx: SKRSContext2D, seriesLogo: Image, seedLogo: Image) {
+function drawLockup(ctx: SKRSContext2D, seriesLogo: Image) {
   // The Next Decade in ink (the posters' brightness(0) at 0.85, a little darker for the Mac smoothing).
   const logo = createCanvas(86, 35);
   const lctx = logo.getContext("2d");
@@ -119,11 +117,15 @@ function drawLockup(ctx: SKRSContext2D, seriesLogo: Image, seedLogo: Image) {
   ctx.fillText("×", 170, 71);
   ctx.textAlign = "left";
 
-  ctx.imageSmoothingQuality = "high";
-  ctx.drawImage(seedLogo, 190, 48, 35, 35);
-  ctx.font = `23.9px "${WORDMARK}"`;
+  // The PassionSeed logotype from its drawing, never the seed icon beside typed text (brand rule).
+  // 26 px tall, its baseline on the old name's (y 74).
+  const scale = 26 / PASSIONSEED_WORDMARK_PATH.height;
+  ctx.save();
+  ctx.translate(190, 53);
+  ctx.scale(scale, scale);
   ctx.fillStyle = EL.ink;
-  fillText(ctx, "PassionSeed", 233, 74, 0.3);
+  ctx.fill(new Path2D(PASSIONSEED_WORDMARK_PATH.d));
+  ctx.restore();
 }
 
 /** "Elemental" upright, "Hackathon" in italic, on the sky. */
@@ -192,13 +194,13 @@ function drawDetails(ctx: SKRSContext2D, details: readonly string[]) {
 /** The preview as a JPEG (a photo: a PNG would be five times the size). */
 export async function renderElementalOg(details: readonly string[] = elementalOgDetails()): Promise<Buffer> {
   ensureFonts();
-  const { plate, seriesLogo, seedLogo } = await loadArt();
+  const { plate, seriesLogo } = await loadArt();
   const { width, height } = ELEMENTAL_OG_SIZE;
   const canvas = createCanvas(width, height);
   const ctx = canvas.getContext("2d");
   ctx.textBaseline = "alphabetic";
   ctx.drawImage(plate, 0, 0, width, height);
-  drawLockup(ctx, seriesLogo, seedLogo);
+  drawLockup(ctx, seriesLogo);
   drawTitle(ctx);
   drawStripShade(ctx);
   drawLine(ctx);

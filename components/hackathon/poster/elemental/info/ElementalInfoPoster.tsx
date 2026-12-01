@@ -137,8 +137,6 @@ export function ElementalInfoPoster({ id = "elemental-info", src }: { id?: strin
             <img src="/hackathon/HackLogo.png" alt={ELEMENTAL.series} width={110} height={44} style={{ filter: "brightness(0) invert(1)", opacity: 0.9 }} />
             <span>×</span>
             <span style={{ display: "flex", alignItems: "center", gap: 9 }}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/passion-seed-logo.png" alt="" width={44} height={44} />
               {/* The name as on slide 1: the PassionSeed wordmark (Angpao, 2026-11-26; it replaces Libre Franklin type). */}
               <PassionSeedWordmark height={24} style={{ color: EL.cream }} />
             </span>

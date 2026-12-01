@@ -97,9 +97,8 @@ export function ElementalTopBar({
           <span className="text-[11px] opacity-60" style={{ fontFamily: EL_FONT.mono }} aria-hidden="true">
             ×
           </span>
-          <Link href="/" className="flex items-center gap-1.5">
-            <Image src="/passion-seed-logo-84.png" alt="" width={28} height={28} priority className="block h-6 w-6 sm:h-7 sm:w-7" />
-            <Wordmark className="text-[15px] sm:text-[17px]" />
+          <Link href="/" className="flex min-h-11 items-center">
+            <Wordmark className="text-[17px] sm:text-[19px]" />
           </Link>
         </div>
 

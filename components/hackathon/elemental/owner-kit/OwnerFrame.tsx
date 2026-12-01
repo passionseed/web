@@ -2,7 +2,7 @@ import Image from "next/image";
 import type { ReactNode } from "react";
 
 import { trirong } from "@/components/hackathon/elemental/fonts";
-import { PassionSeedWordmark } from "@/components/hackathon/PassionSeedWordmark";
+import { Wordmark } from "@/components/brand/Wordmark";
 import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 
@@ -57,11 +57,8 @@ export function OwnerFrame({ tag, children }: { tag: string; children: ReactNode
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/hackathon/HackLogo.png" alt={ELEMENTAL.series} width={90} height={36} className="h-7 w-auto sm:h-9" style={{ filter: "brightness(0) invert(1)", opacity: 0.9 }} />
             <span style={{ fontFamily: EL_FONT.mono, color: EL.creamSoft }}>×</span>
-            <span className="flex items-center gap-2">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/passion-seed-logo.png" alt="" width={34} height={34} />
-              <PassionSeedWordmark height={19} />
-            </span>
+            {/* The logotype on its own, never the seed icon beside typed text (brand rule). */}
+            <Wordmark className="text-[20px] sm:text-[24px]" />
           </span>
           <span className="whitespace-nowrap">
             <Tag>{tag}</Tag>
