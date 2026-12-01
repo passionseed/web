@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Applies the Elemental consent re-check migration (20261201205100) to a
+# Applies the Elemental consent re-check migration (20261201225000) to a
 # throwaway Postgres cluster and checks it in two orders, since 205000 may or
 # may not have run when it does:
 #   - in order: the earlier hackathon_event migrations, 205000 (with a stale
-#     research yes on a group row, as if the guard had been off), then 205100
+#     research yes on a group row, as if the guard had been off), then 225000
 #     twice. The stale yes is cleared and the second run changes nothing.
-#   - 205100 first, then 205000: same end state.
+#   - 225000 first, then 205000: same end state.
 # In both it checks that:
 #   - a sign-up that becomes a group (member_count, or a member row added or
 #     moved onto it) loses every student research yes, whoever made the change,
@@ -29,7 +29,7 @@ ROOT="$(git rev-parse --show-toplevel)"
 . "$ROOT/supabase/tests/shift_quests/pg-preflight.sh"
 
 CONSENT="$ROOT/supabase/migrations/20261201205000_elemental_research_consent.sql"
-TARGET="$ROOT/supabase/migrations/20261201205100_elemental_consent_recheck.sql"
+TARGET="$ROOT/supabase/migrations/20261201225000_elemental_consent_recheck.sql"
 BASE=()
 for f in "$ROOT"/supabase/migrations/2026*.sql; do
   [ "$f" = "$CONSENT" ] || [ "$f" = "$TARGET" ] && continue
@@ -258,25 +258,25 @@ checks() {
 
 echo "applying ${#BASE[@]} earlier hackathon migrations to each database"
 
-# In order: 205000 (already holding a yes on a group row), then 205100 twice.
+# In order: 205000 (already holding a yes on a group row), then 225000 twice.
 new_db elemental_in_order
 apply "$CONSENT" "205000"
 stale="$(stale_group_yes "before-recheck")"
 apply "$TARGET" "first run"
-[ "$(yes_count "$stale")" = 0 ] || fail "205100 left a research yes on a group row it found"
+[ "$(yes_count "$stale")" = 0 ] || fail "225000 left a research yes on a group row it found"
 first="$(catalog)"
 apply "$TARGET" "second run"
 [ "$(catalog)" = "$first" ] || { diff <(echo "$first") <(catalog) >&2 || true; fail "a second run changed the catalog"; }
-echo "ok: 205000 then 205100 applies, clears a yes it finds on a group, and a second run changes nothing"
+echo "ok: 205000 then 225000 applies, clears a yes it finds on a group, and a second run changes nothing"
 checks
 echo "ok: in order"
 
-# 205100 first, then 205000.
+# 225000 first, then 205000.
 new_db elemental_reversed
 apply "$TARGET" "before 205000"
-apply "$CONSENT" "205000 after 205100"
+apply "$CONSENT" "205000 after 225000"
 checks
 reversed="$(catalog)"
 [ "$(DB=elemental_in_order catalog)" = "$reversed" ] \
   || { diff <(DB=elemental_in_order catalog) <(echo "$reversed") >&2 || true; fail "the two orders end in different catalogs"; }
-echo "ok: 205100 before 205000 ends in the same state"
+echo "ok: 225000 before 205000 ends in the same state"
