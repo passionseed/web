@@ -8,6 +8,8 @@ const getTeamByCode = jest.fn();
 const createTeam = jest.fn();
 const setRegistrationTeam = jest.fn();
 const teamSeatsTaken = jest.fn();
+const teamSeatRows = jest.fn();
+const releaseTeamSeats = jest.fn();
 const teamChangeOpen = jest.fn();
 
 jest.mock("@/lib/supabase/hackathon-event-registrations", () => ({
@@ -16,6 +18,8 @@ jest.mock("@/lib/supabase/hackathon-event-registrations", () => ({
   createTeam: (...args: unknown[]) => createTeam(...args),
   setRegistrationTeam: (...args: unknown[]) => setRegistrationTeam(...args),
   teamSeatsTaken: (...args: unknown[]) => teamSeatsTaken(...args),
+  teamSeatRows: (...args: unknown[]) => teamSeatRows(...args),
+  releaseTeamSeats: (...args: unknown[]) => releaseTeamSeats(...args),
 }));
 jest.mock("@/lib/hackathon/elemental/team-change", () => ({
   ...jest.requireActual("@/lib/hackathon/elemental/team-change"),
@@ -42,6 +46,7 @@ beforeEach(() => {
   getRegistrationByToken.mockResolvedValue(solo);
   getTeamByCode.mockResolvedValue(team);
   teamSeatsTaken.mockResolvedValue(2);
+  teamSeatRows.mockResolvedValue([]);
   teamChangeOpen.mockReturnValue(true);
   createTeam.mockResolvedValue({ id: "team-2", inviteCode: "ba9876543210" });
   setRegistrationTeam.mockResolvedValue(undefined);
@@ -79,6 +84,31 @@ describe("join", () => {
     expect(await post({ action: "join", code: CODE })).toEqual({ status: 409, json: { error: "team_full" } });
     getRegistrationByToken.mockResolvedValue({ ...solo, team: { ...team, id: "team-0" } });
     expect(await post({ action: "join", code: CODE })).toEqual({ status: 409, json: { error: "in_team" } });
+    expect(setRegistrationTeam).not.toHaveBeenCalled();
+  });
+
+  it("takes the seat of a sign-up that didn't pay within the hold, and only that one", async () => {
+    const long = new Date(Date.now() - 30 * 3_600_000).toISOString();
+    const recent = new Date(Date.now() - 3_600_000).toISOString();
+    teamSeatRows.mockResolvedValue([
+      { id: "starter", status: "paid", memberCount: 1, joinedAt: long },
+      { id: "p", status: "paid", memberCount: 1, joinedAt: long },
+      { id: "r", status: "review", memberCount: 1, joinedAt: long },
+      { id: "fresh", status: "pending", memberCount: 1, joinedAt: recent },
+      { id: "stale", status: "pending", memberCount: 1, joinedAt: long },
+    ]);
+    teamSeatsTaken.mockResolvedValue(5);
+    expect((await post({ action: "join", code: CODE })).status).toBe(200);
+    expect(releaseTeamSeats).toHaveBeenCalledWith("team-1", ["stale"]);
+  });
+
+  it("refuses a team full of paid and fresh seats without taking anyone's", async () => {
+    const recent = new Date(Date.now() - 3_600_000).toISOString();
+    teamSeatRows.mockResolvedValue(
+      ["a", "b", "c", "d", "e"].map((id) => ({ id, status: "pending", memberCount: 1, joinedAt: recent })),
+    );
+    expect(await post({ action: "join", code: CODE })).toEqual({ status: 409, json: { error: "team_full" } });
+    expect(releaseTeamSeats).not.toHaveBeenCalled();
     expect(setRegistrationTeam).not.toHaveBeenCalled();
   });
 
