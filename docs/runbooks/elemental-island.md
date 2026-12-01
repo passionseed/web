@@ -146,12 +146,12 @@ Anything else listed: stop, unless it is another main migration still
 waiting for its own push. On 1 Dec those were `20261201200000` to
 `20261201200300` (#479, #480, #489, #490, "needs db push"), and possibly
 `20261201205000` (#451) and `20261201220000` (#496); they push first
-under their own go, or together only if Big says so. **Push right after the
-merge:** Connect Discord now waits for the island's answer before it adds
-anyone to the server, so until these five exist a student who presses it sees
-"try again or contact staff" and is not added (pressing again after the push
-works). Once they exist and before `seed.ts` (no edition yet), it adds
-students as before.
+under their own go, or together only if Big says so. **Push before the web
+release** (the Wed plan's order: merge, migrations, release): Connect Discord
+now waits for the island's answer before it adds anyone to the server, so a
+production web with this code and without these five says "try again or
+contact staff" and adds nobody (pressing again after the push works). Once
+they exist and before `seed.ts` (no edition yet), it adds students as before.
 
 ## C. The bot's database login (right after B)
 
