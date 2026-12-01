@@ -1,4 +1,5 @@
-import { elementalCommunityLinks, elementalTeamUpUrl, needsTeammates } from "../community-links";
+import { elementalCommunityLinks, elementalMentorsUrl, elementalTeamUpUrl, needsTeammates } from "../community-links";
+import { demoPagesAllowed } from "../demo-gate";
 
 describe("elementalCommunityLinks", () => {
   it("returns the links without tracking params", () => {
@@ -49,5 +50,32 @@ describe("needsTeammates", () => {
   it("is true while a team is smaller than the minimum, false once it isn't", () => {
     expect(needsTeammates({ memberCount: 1, team: { roster: roster(1) } }, 2)).toBe(true);
     expect(needsTeammates({ memberCount: 1, team: { roster: roster(2) } }, 2)).toBe(false);
+  });
+});
+
+describe("elementalMentorsUrl", () => {
+  const env = (v?: string) => ({ ELEMENTAL_MENTORS_LIVE: v }) as unknown as NodeJS.ProcessEnv;
+  it("is off by default, so the home never links to a page that isn't live", () => {
+    expect(elementalMentorsUrl({} as NodeJS.ProcessEnv)).toBeNull();
+    expect(elementalMentorsUrl(env("0"))).toBeNull();
+    expect(elementalMentorsUrl(env("yes please"))).toBeNull();
+  });
+  it("links to the mentors page once the flag is on", () => {
+    expect(elementalMentorsUrl(env("1"))).toBe("/hackathon/elemental/mentors");
+    expect(elementalMentorsUrl(env(" TRUE "))).toBe("/hackathon/elemental/mentors");
+  });
+});
+
+describe("demoPagesAllowed", () => {
+  const env = (e: Record<string, string>) => e as unknown as NodeJS.ProcessEnv;
+  it("allows local dev, Vercel previews and CSII pull request previews", () => {
+    expect(demoPagesAllowed(env({ NODE_ENV: "development" }))).toBe(true);
+    expect(demoPagesAllowed(env({ NODE_ENV: "production", VERCEL_ENV: "preview" }))).toBe(true);
+    expect(demoPagesAllowed(env({ NODE_ENV: "production", NEXT_PUBLIC_SITE_URL: "https://pr-451.passionseed.org" }))).toBe(true);
+  });
+  it("refuses production and staging", () => {
+    expect(demoPagesAllowed(env({ NODE_ENV: "production", VERCEL_ENV: "production", NEXT_PUBLIC_SITE_URL: "https://passionseed.org" }))).toBe(false);
+    expect(demoPagesAllowed(env({ NODE_ENV: "production", NEXT_PUBLIC_SITE_URL: "https://staging.passionseed.org" }))).toBe(false);
+    expect(demoPagesAllowed(env({ NODE_ENV: "production", NEXT_PUBLIC_SITE_URL: "https://pr-451.passionseed.org.evil.example" }))).toBe(false);
   });
 });

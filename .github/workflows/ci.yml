@@ -294,3 +294,43 @@ jobs:
         run: |
           pnpm bot:smoke
           pnpm island:render --out "$RUNNER_TEMP/shift-island-preview.png"
+
+  # Elemental research and consent (20261201205000): applied on throwaway
+  # Postgres 15 after the earlier hackathon_event migrations, once and twice,
+  # then checks that the new tables have RLS and only admins read them. No
+  # secrets: it never touches a real database. Skips its steps when no
+  # hackathon migration or this check changed. Kept at the end of the file so
+  # it doesn't collide with #456's elemental-sql job.
+  elemental-research-db:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Did hackathon migrations change?
+        id: changes
+        run: |
+          if [ "${{ github.event_name }}" != pull_request ] || ! git rev-parse -q --verify HEAD^2 >/dev/null; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          elif grep -qE '^(supabase/migrations/[^/]*(hackathon|elemental)|supabase/tests/elemental/|\.github/workflows/ci\.yml$)' <<<"$(git diff --name-only HEAD^1 HEAD)"; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No hackathon migrations changed; skipping."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install PostgreSQL 15
+        if: steps.changes.outputs.run == 'true'
+        run: |
+          sudo apt-get install -y -qq postgresql-common
+          echo 'create_main_cluster = false' | sudo tee -a /etc/postgresql-common/createcluster.conf >/dev/null
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-15
+
+      - name: Elemental research migration on Postgres 15
+        if: steps.changes.outputs.run == 'true'
+        run: supabase/tests/elemental/research-migration.sh
+        env:
+          PG_BIN: /usr/lib/postgresql/15/bin
