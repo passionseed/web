@@ -157,7 +157,6 @@ export type QaStaffCheck = { ok: true; value: { host: string; meetUrl: string | 
 export function checkQaStaff(value: unknown): QaStaffCheck {
   const v = (value && typeof value === "object" ? value : {}) as Record<string, unknown>;
   const host = typeof v.host === "string" ? v.host.replace(/\s+/g, " ").trim() : "";
-  // eslint-disable-next-line no-control-regex
   if (host.length > 80 || /[\u0000-\u001f<>]/.test(host)) return { ok: false, error: "Host name: up to 80 characters, no < or >" };
   const rawUrl = typeof v.meetUrl === "string" ? v.meetUrl.trim() : "";
   if (!rawUrl) return { ok: true, value: { host, meetUrl: null } };
