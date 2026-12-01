@@ -1,5 +1,5 @@
 import type { ShareKind, SharePhase } from "./share";
-import type { StoryProofStatus } from "./story-proof";
+import { storyProofStatusOf, type StoryProofRow, type StoryProofStatus } from "./story-proof";
 
 /**
  * The rules for Elemental share links. Pure and safe to import in the
@@ -96,4 +96,27 @@ export function shareLinkView(input: {
     phase,
     storyProof: link.kind === "student" ? (input.storyProof ?? "none") : "none",
   };
+}
+
+/**
+ * The admin Share links list shows only Story shares (Big, 2026-11-30: "only
+ * story shares ... with 150 views proof"): student links whose sign-up has a
+ * live Instagram Story proof, the same proof that unlocks every team-name
+ * style (storyProofStatusOf "unlocked"). The view count isn't stored: the
+ * screenshot shows STORY_PROOF_MIN_VIEWS+ views and staff revoke the ones
+ * that don't, so a revoked proof never counts. Keeps the links' order;
+ * `hidden` is how many links it leaves out.
+ */
+export function storyShareLinks<
+  L extends { kind: ShareKind; registrationId: string | null },
+  P extends Pick<StoryProofRow, "registrationId" | "revokedAt">,
+>(links: readonly L[], proofs: readonly P[]): { shown: (L & { proof: P })[]; hidden: number } {
+  const live = new Map<string, P>();
+  for (const p of proofs) if (storyProofStatusOf(p) === "unlocked") live.set(p.registrationId, p);
+  const shown: (L & { proof: P })[] = [];
+  for (const l of links) {
+    const proof = l.kind === "student" && l.registrationId ? live.get(l.registrationId) : undefined;
+    if (proof) shown.push({ ...l, proof });
+  }
+  return { shown, hidden: links.length - shown.length };
 }
