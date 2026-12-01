@@ -21,6 +21,8 @@ TAILSCALE = (
 )
 STAGING_PORT = 8447
 PREVIEW_LABEL = "csii-preview"
+GITHUB_TOKEN = STATE / "github.token"
+COMMENT_MARKER = "<!-- csii-preview -->"
 
 
 def run(*args, capture=False, **kwargs):
@@ -79,7 +81,7 @@ def deploy(slot, sha):
     state_file = STATE / f"{slot}.json"
     previous = json.loads(state_file.read_text()) if state_file.exists() else None
     if previous and previous["sha"] == sha:
-        return
+        return False
 
     print(f"Building {slot} at {sha}", flush=True)
     port = port_for(slot)
@@ -140,12 +142,54 @@ def deploy(slot, sha):
         docker_remove("container", previous["name"])
         docker_remove("image", previous["image"])
     print(f"Ready: {site_url} ({sha})", flush=True)
+    return True
 
 
 def publish_routes():
     # Routing and DNS problems are logged by the gateway script and must not
-    # stop the next build.
-    subprocess.run([sys.executable, "cloudflare-gateway.py"], cwd=STATE, check=False)
+    # stop the next build. True means the routes and DNS records are in place.
+    result = subprocess.run([sys.executable, "cloudflare-gateway.py"], cwd=STATE, check=False)
+    return result.returncode == 0
+
+
+def github(method, path, payload=None):
+    token = GITHUB_TOKEN.read_text().strip()
+    request = Request(
+        f"https://api.github.com{path}", method=method,
+        data=json.dumps(payload).encode() if payload is not None else None,
+        headers={
+            "Accept": "application/vnd.github+json", "Authorization": f"Bearer {token}",
+            "Content-Type": "application/json", "User-Agent": "passionseed-csii-sync",
+        },
+    )
+    with urlopen(request, timeout=15) as response:
+        return json.load(response)
+
+
+def comment_preview(number, sha):
+    """Keep one comment on the PR with the preview link for its latest commit.
+
+    Only call this once the link works. Anyone who opens it earlier can get a
+    cached "site not found" for up to 30 minutes.
+    """
+    if not GITHUB_TOKEN.exists() or not (STATE / "cloudflare-dns.json").exists():
+        return
+    body = (
+        f"{COMMENT_MARKER}\n"
+        f"**Preview is ready** for `{sha[:8]}`: https://pr-{number}.passionseed.org/\n\n"
+        "Sign in with a `@passionseed.org` email and the code Cloudflare sends you. "
+        "If the browser says the site can't be found, wait a few minutes and reload."
+    )
+    login = github("GET", "/user")["login"]
+    comments = github("GET", f"/repos/{REPO}/issues/{number}/comments?per_page=100")
+    mine = next(
+        (c for c in comments if c["user"]["login"] == login and c["body"].startswith(COMMENT_MARKER)),
+        None,
+    )
+    if mine is None:
+        github("POST", f"/repos/{REPO}/issues/{number}/comments", {"body": body})
+    elif mine["body"] != body:
+        github("PATCH", f"/repos/{REPO}/issues/comments/{mine['id']}", {"body": body})
 
 
 def sync():
@@ -167,16 +211,18 @@ def sync():
             docker_remove("container", previous["name"])
             docker_remove("image", previous["image"])
             file.unlink()
-    publish_routes()
+    routes_ready = publish_routes()
 
     for slot, sha in previews.items():
         try:
             number = slot.removeprefix("pr-")
             git("fetch", "--quiet", "--no-tags", "origin", f"refs/pull/{number}/head")
             if git("rev-parse", "FETCH_HEAD", capture=True) == sha:
-                deploy(slot, sha)
-                publish_routes()
-        except (subprocess.SubprocessError, RuntimeError) as error:
+                if deploy(slot, sha):
+                    routes_ready = publish_routes()
+                if routes_ready:
+                    comment_preview(number, sha)
+        except (subprocess.SubprocessError, RuntimeError, OSError, KeyError) as error:
             print(f"{slot}: {error}", file=sys.stderr, flush=True)
 
 

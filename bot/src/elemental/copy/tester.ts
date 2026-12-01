@@ -25,7 +25,7 @@ function inert(text: string): string {
 
 export const TESTER = {
   // [TH-REVIEW] slash command descriptions (max 100 characters).
-  testerDescription: "บันทึกคนที่ลองใช้งานโปรเจกต์ของทีม (ใช้ในช่องของทีม)",
+  testerDescription: "บันทึกคนที่มาลองใช้โปรเจกต์ของทีม (ใช้ในห้องทีม)",
   editDescription: "แก้บันทึก /tester ล่าสุดของคุณ (ภายใน 10 นาที)",
   checkinDescription: "เช็กอินของทีมวันนี้ (วันละครั้งต่อทีม)",
 
@@ -62,11 +62,11 @@ export const TESTER = {
   missing: (field: string) => `ยังไม่ได้กรอกช่อง "${field}" กดปุ่มด้านล่างเพื่อกรอกต่อ`,
   tooLong: (field: string, max: number) => `ช่อง "${field}" ยาวเกิน ${max} ตัวอักษร กดปุ่มด้านล่างเพื่อแก้`,
   // [TH-REVIEW] the button that re-opens the form (max 80 characters).
-  fixButton: "แก้แล้วส่งอีกครั้ง",
+  fixButton: "กลับไปแก้บันทึก",
 
   // [TH-REVIEW] where /tester and /checkin work.
-  notTeamChannel: "ใช้คำสั่งนี้ได้เฉพาะในช่องของทีมคุณ",
-  notTeamMember: "คุณไม่ได้อยู่ในทีมของช่องนี้",
+  notTeamChannel: "ใช้คำสั่งนี้ได้เฉพาะในห้องทีมของคุณ",
+  notTeamMember: "คุณไม่ได้อยู่ในทีมของห้องนี้",
 
   // [TH-REVIEW] the answer right after /tester: counted n of the cap, or saved but over the cap.
   counted: (n: number, cap: number) => `บันทึกแล้ว นับเป็นผู้ทดสอบ ${n}/${cap}`,
@@ -75,7 +75,7 @@ export const TESTER = {
   // [TH-REVIEW] the canvas status line under it, edited when the write finishes.
   canvasPending: "แคนวาส: กำลังเขียนโน้ตลงแคนวาสของทีม…",
   canvasWritten: "แคนวาส: เขียนโน้ตแล้ว รีโหลดบอร์ดเพื่อดู",
-  canvasFailed: "แคนวาส: เขียนโน้ตไม่สำเร็จ ทีมงานจะลองใหม่ บันทึกนี้ยังนับอยู่",
+  canvasFailed: "แคนวาส: เขียนโน้ตไม่สำเร็จ บอทจะลองใหม่ให้เอง บันทึกนี้ยังอยู่",
   canvasNotLinked: "แคนวาส: ทีมยังไม่ได้เชื่อมแคนวาส ใช้ /canvas link แล้วโน้ตจะตามไปเอง",
   canvasRemoved: "แคนวาส: บันทึกนี้ถูกทีมงานลบแล้ว จึงไม่เขียนลงแคนวาส",
   // [TH-REVIEW] the Edit button on the /tester answer (max 80 characters).

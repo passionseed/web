@@ -1,7 +1,7 @@
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 
 import type { BoardEntry } from "./team-style-board";
-import type { TeamNameStyle } from "./team-style";
+import { DEFAULT_STYLE, type TeamNameStyle } from "./team-style";
 import { elementalCountingEndsAt } from "./link-views-shared";
 import { boardPhase, demoDayEndsAt } from "./team-style-phase";
 
@@ -10,10 +10,14 @@ import { boardPhase, demoDayEndsAt } from "./team-style-phase";
  * the one who signed up, to showoff their cool name"): a countdown to the
  * opening, how many teams and people are in, and every team's custom name as
  * it arrives. Not a ranking: no devices, no paid numbers, no schools.
- * Students are mostly minors, so a team shows only under a board name a
+ * Students are mostly minors, so a team's name is only ever a board name a
  * member typed (rude-word checked, staff can hide), never a nickname or the
- * sign-up's "ทีม<nickname>" default. Pure and safe in the browser; the
- * database side is lobbyPayload in lib/supabase/hackathon-leaderboard.ts.
+ * sign-up's "ทีม<nickname>" default.
+ * Founder, 2026-11-30: every paid team shows; unnamed ones under a neutral
+ * placeholder (placeholderName: "ทีมปริศนา" plus a code made from the
+ * team's key), never a nickname, a team name from the sign-up, or a school.
+ * Pure and safe in the browser; the database side is lobbyPayload in
+ * lib/supabase/hackathon-leaderboard.ts.
  */
 
 /** How often an open lobby asks for new names. */
@@ -60,8 +64,34 @@ export function lobbyState(env: NodeJS.ProcessEnv = process.env, now: Date = new
   return boardPhase(env, now) === "soon" ? "soon" : "waiting";
 }
 
-/** One team in the room: its key, its board name and its style. Nothing else. */
-export type LobbyTeam = { key: string; name: string; style: TeamNameStyle; solo: boolean };
+/**
+ * One team in the room: its key, its board name and its style. Nothing else.
+ * placeholder: a paid team without a board name yet; name is placeholderName(key)
+ * and style is the default, and the view shows it as "not named yet".
+ */
+export type LobbyTeam = { key: string; name: string; style: TeamNameStyle; solo: boolean; placeholder: boolean };
+
+/** Letters for the placeholder's code: no 0/O or 1/I/L, so it reads aloud cleanly. */
+const CODE_ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
+
+/**
+ * The neutral name an unnamed paid team shows under: "ทีมปริศนา" and a
+ * 4-character code hashed (FNV-1a) from the team's public key, so it never
+ * holds anything a student typed and stays the same on every poll.
+ */
+export function placeholderName(key: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < key.length; i++) {
+    h ^= key.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  let code = "";
+  for (let i = 0; i < 4; i++) {
+    code += CODE_ALPHABET[h % CODE_ALPHABET.length];
+    h = Math.floor(h / CODE_ALPHABET.length);
+  }
+  return `ทีมปริศนา ${code}`;
+}
 
 export type LobbyPayload = {
   state: LobbyState;
@@ -78,12 +108,14 @@ export type LobbyPayload = {
 /**
  * The room: every team with a board name that staff haven't hidden, whatever
  * its devices, newest arrival first (by when the name was FIRST set, so a
- * rename never bumps a team to the top; teams without a time go last, in key
- * order, so the order never shuffles between polls).
+ * rename never bumps a team to the top; teams without a time go after, in key
+ * order, so the order never shuffles between polls). Then every paid team
+ * without a board name, under its placeholder, last and in key order; once it
+ * sets a name it arrives as a named team.
  * - paidOnly (lobbyPaidOnly): only teams with a paid member, and paid people only;
  * - delayMinutes (the projector's ?delay=): only names set at least that long
  *   before now, so staff can screen them during the opening. Names without a
- *   time are old ones and stay.
+ *   time are old ones and stay. Placeholders hold nothing typed, so they stay too.
  */
 export function lobbyTeams(
   entries: readonly BoardEntry[],
@@ -91,12 +123,18 @@ export function lobbyTeams(
 ): { teams: LobbyTeam[]; people: number } {
   const at = (e: BoardEntry) => (e.nameSetAt ? new Date(e.nameSetAt).getTime() : Number.NEGATIVE_INFINITY);
   const cutoff = opts.delayMinutes ? (opts.now ?? new Date()).getTime() - opts.delayMinutes * 60_000 : Number.POSITIVE_INFINITY;
-  const shown = entries.filter(
-    (e): e is BoardEntry & { name: string } => Boolean(e.name) && !e.hidden && (!opts.paidOnly || (e.paidPeople ?? 0) > 0) && at(e) <= cutoff,
-  );
-  shown.sort((a, b) => at(b) - at(a) || a.key.localeCompare(b.key));
+  const paid = (e: BoardEntry) => (e.paidPeople ?? 0) > 0;
+  const visible = entries.filter((e) => !e.hidden && (!opts.paidOnly || paid(e)));
+  const named = visible.filter((e): e is BoardEntry & { name: string } => Boolean(e.name) && at(e) <= cutoff);
+  const unnamed = visible.filter((e) => !e.name && paid(e));
+  named.sort((a, b) => at(b) - at(a) || a.key.localeCompare(b.key));
+  unnamed.sort((a, b) => a.key.localeCompare(b.key));
+  const shown = [...named, ...unnamed];
   return {
-    teams: shown.map((e) => ({ key: e.key, name: e.name, style: e.style, solo: e.solo })),
+    teams: [
+      ...named.map((e) => ({ key: e.key, name: e.name, style: e.style, solo: e.solo, placeholder: false })),
+      ...unnamed.map((e) => ({ key: e.key, name: placeholderName(e.key), style: DEFAULT_STYLE, solo: e.solo, placeholder: true })),
+    ],
     people: shown.reduce((n, e) => n + (opts.paidOnly ? (e.paidPeople ?? 0) : (e.people ?? 1)), 0),
   };
 }

@@ -245,9 +245,10 @@ cd "$ROOT"
 DEPS=(discord.js @discordjs/voice @supabase/supabase-js pg tsx gifenc)
 # lib/shift-island/live: the web's living-island drawing code, which draws the bot's moving island GIF.
 # lib/shift-island/seed-art.ts: P'Seed's pixel grids, for the host portrait and the server avatar (bot/src/quests/island/host.ts).
+# lib/shift-island/encounter.ts, encounter-art.ts: the gacha encounter's pool, odds and reveal art (bot/src/quests/encounter.ts, handlers/encounter.ts).
 # components/shift/island/story/scenes.ts: the story's scenes, shared with the web story (bot/src/quests/story.ts).
 # lib/elemental: the Elemental hackathon module's pure core (bot/src/elemental).
-FILES=(bot lib/content/shift-cohort.ts lib/content/shift-island-economy.ts lib/supabase/shift-quests/board.ts lib/supabase/shift-quests/types.ts lib/shift/voiceWindow.ts lib/shift-island/live lib/shift-island/rounds-rules.ts lib/shift-island/tree-style.ts lib/shift-island/tree-copy.ts lib/shift-island/tree-closeup.ts lib/shift-island/seed-art.ts components/shift/island/story/scenes.ts lib/elemental tsconfig.json)
+FILES=(bot lib/content/shift-cohort.ts lib/content/shift-island-economy.ts lib/supabase/shift-quests/board.ts lib/supabase/shift-quests/types.ts lib/shift/voiceWindow.ts lib/shift-island/live lib/shift-island/rounds-rules.ts lib/shift-island/tree-style.ts lib/shift-island/tree-copy.ts lib/shift-island/tree-closeup.ts lib/shift-island/seed-art.ts lib/shift-island/encounter.ts lib/shift-island/encounter-art.ts components/shift/island/story/scenes.ts lib/elemental tsconfig.json)
 
 read -r -d '' REMOTE_DEPLOY <<'DEPLOY' || true
 ARCHIVE="$1"

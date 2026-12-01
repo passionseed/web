@@ -1,5 +1,5 @@
 /**
- * The Elemental tester and canvas migration (20261201100100) as the bot meets
+ * The Elemental tester and canvas migration (20261201210100) as the bot meets
  * it: several connections acting as elemental_bot at once, and notes built by
  * lib/elemental/canvas (the bot's own builder) written through
  * elemental_bot_canvas_write. Proves:
@@ -38,7 +38,7 @@ import {
   stop,
 } from "@/scripts/elemental/harness";
 
-const MIGRATION = "20261201100100_elemental_testers_canvas.sql";
+const MIGRATION = "20261201210100_elemental_testers_canvas.sql";
 const GUILD = "800000000000000001";
 /** Made-up Discord ids 9000000000000000nn (as strings: they pass 2^53). */
 const uid = (n: number) => `9${String(n).padStart(17, "0")}`;

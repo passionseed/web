@@ -2,8 +2,9 @@
  * A problem owner's confirmation: which parts they take on (the clip,
  * judging, mentor time) and their typed name, which serves as their
  * e-signature on the terms below. The email they give is how they log in to
- * their dashboard later (/hackathon/elemental/owner). They can come back and
- * save again; each save is a new record and the newest one counts.
+ * their dashboard later (/hackathon/elemental/owner), once they open the link
+ * we send to it. They can come back and save again; each save is a new record
+ * and the newest one counts.
  * Pure functions, shared by the API route, the page and the tests.
  */
 
@@ -46,6 +47,11 @@ export type OwnerConfirmRecord = OwnerConfirmInput & {
   element: string | null;
   terms: string[];
   savedAt: string;
+  /**
+   * A new email typed on the form, waiting for the owner to open the link we
+   * sent to it. Not a login yet: `email` stays the one that logs in until then.
+   */
+  pendingEmail?: string;
 };
 
 const LIMIT = { name: 120, title: 120, credit: 120, email: 200 };
@@ -117,6 +123,7 @@ export function parseOwnerConfirmRecord(raw: unknown): OwnerConfirmRecord | null
   if (r.v !== 1 || typeof r.org !== "string" || typeof r.savedAt !== "string" || typeof r.roles !== "object" || r.roles === null) return null;
   const check = checkOwnerConfirm({ ...r, agree: true }, { requireEmail: false });
   if (!check.ok) return null;
+  const pendingEmail = normalizeOwnerEmail(r.pendingEmail);
   return {
     ...check.value,
     v: 1,
@@ -124,6 +131,7 @@ export function parseOwnerConfirmRecord(raw: unknown): OwnerConfirmRecord | null
     element: typeof r.element === "string" ? r.element : null,
     terms: Array.isArray(r.terms) ? r.terms.filter((t): t is string => typeof t === "string") : [],
     savedAt: r.savedAt,
+    ...(pendingEmail ? { pendingEmail } : {}),
   };
 }
 

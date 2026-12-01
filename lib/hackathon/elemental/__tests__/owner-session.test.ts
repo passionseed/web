@@ -1,4 +1,12 @@
-import { ownerEmailIndexKey, readOwnerToken, readRegisterToken, signOwnerToken, signRegisterToken } from "../owner-session";
+import {
+  ownerEmailIndexKey,
+  readEmailChangeToken,
+  readOwnerToken,
+  readRegisterToken,
+  signEmailChangeToken,
+  signOwnerToken,
+  signRegisterToken,
+} from "../owner-session";
 
 const KEY = "test-secret";
 const who = { org: "breathe-bkk", element: "air" as const };
@@ -51,5 +59,23 @@ describe("registration tokens", () => {
     const login = signOwnerToken("login", { org: "zz-test", element: null }, now + 1000, "k");
     expect(readRegisterToken(login, now, "k")).toBeNull();
     expect(() => signRegisterToken("../x", now, "k")).toThrow();
+  });
+});
+
+describe("email change tokens", () => {
+  const id = "0123456789abcdef0123456789abcdef";
+  const now = 1_700_000_000_000;
+
+  it("round-trips the change id until it expires", () => {
+    const token = signEmailChangeToken(id, now + 1000, "k");
+    expect(readEmailChangeToken(token, now, "k")).toBe(id);
+    expect(readEmailChangeToken(token, now + 1000, "k")).toBeNull();
+  });
+
+  it("is never a registration link, and a registration link is never one", () => {
+    expect(readRegisterToken(signEmailChangeToken(id, now + 1000, "k"), now, "k")).toBeNull();
+    expect(readEmailChangeToken(signRegisterToken(id, now + 1000, "k"), now, "k")).toBeNull();
+    expect(readEmailChangeToken(signEmailChangeToken(id, now + 1000, "k"), now, "other")).toBeNull();
+    expect(() => signEmailChangeToken("../x", now, "k")).toThrow();
   });
 });

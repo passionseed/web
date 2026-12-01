@@ -47,11 +47,13 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "เลือกเป็น Mentor ในข้อ สิ่งที่คุณเลือก ก่อน" }, { status: 400 });
     }
     if (!record.email) {
-      return NextResponse.json({ error: "ใส่อีเมลในข้อ สิ่งที่คุณเลือก ก่อน" }, { status: 400 });
+      const error = record.pendingEmail ? "กดลิงก์ยืนยันในอีเมลที่เราส่งไปก่อน" : "ใส่อีเมลในข้อ สิ่งที่คุณเลือก ก่อน";
+      return NextResponse.json({ error }, { status: 400 });
     }
     const meta = await loadOwnerOrgMeta(owner.org);
-    // The email here is whatever the confirmation form saved, not proven, so
-    // it never takes over an existing mentor profile (see ensureOwnerMentor).
+    // New emails from the confirmation form are proven before they land here,
+    // but records saved before that weren't, so this email never takes over an
+    // existing mentor profile (see ensureOwnerMentor).
     const profile = await ensureOwnerMentor(owner.org, record, { selfRegistered: meta !== null, emailVerified: false });
     await saveOwnerMentorCells(profile.id, check.cells);
     // On the Elemental mentor list, so teams see these hours in /mentor and on the web

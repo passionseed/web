@@ -286,7 +286,7 @@ describe("registration", () => {
   });
 
   test("the bot's host list, length cap and link checks are exactly SQL's (elemental_bot_handin)", () => {
-    const sql = fs.readFileSync(path.join(__dirname, "../../../../supabase/migrations/20261201100100_elemental_testers_canvas.sql"), "utf8");
+    const sql = fs.readFileSync(path.join(__dirname, "../../../../supabase/migrations/20261201210100_elemental_testers_canvas.sql"), "utf8");
     const body = sql.slice(sql.indexOf("FUNCTION public.elemental_bot_handin("));
     const fnBody = body.slice(0, body.indexOf("\n$$;"));
     const list = /v_host NOT IN \(([^)]*)\)/.exec(fnBody)?.[1] ?? "";

@@ -2,7 +2,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { GET } from "./route";
 import { requireAdmin } from "@/lib/security/route-guards";
+import { createAdminClient } from "@/utils/supabase/admin";
 
+jest.mock("@/utils/supabase/admin", () => ({ createAdminClient: jest.fn() }));
 jest.mock("@/lib/security/route-guards", () => ({
   requireAdmin: jest.fn(),
   safeServerError: jest.fn(() => NextResponse.json({ error: "Server error" }, { status: 500 })),
@@ -28,10 +30,16 @@ const from = jest.fn((table: string) => {
 const get = (id: string) =>
   GET(new NextRequest(`https://example.invalid/api/admin/experts/${id}`), { params: Promise.resolve({ id }) });
 
+// The signed-in admin's own client must not be used for expert_profiles.
+const userClientFrom = jest.fn(() => {
+  throw new Error("expert_profiles must be read with the service role");
+});
+
 beforeEach(() => {
+  jest.mocked(createAdminClient).mockReturnValue({ from } as never);
   replies = {};
   for (const key of Object.keys(selects)) delete selects[key];
-  jest.mocked(requireAdmin).mockResolvedValue({ ok: true, value: { supabase: { from } as never, userId: "admin" } });
+  jest.mocked(requireAdmin).mockResolvedValue({ ok: true, value: { supabase: { from: userClientFrom } as never, userId: "admin" } });
 });
 
 test("selects named columns only, never the claim token or request metadata", async () => {

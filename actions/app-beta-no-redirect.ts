@@ -1,8 +1,11 @@
 "use server";
 
+import { headers } from "next/headers";
 import { createClient } from "@/utils/supabase/server";
 import { createAdminClient } from "@/utils/supabase/admin";
-import { sendBetaSignupNotification } from "./discord-notifications";
+import { checkRateLimit } from "@/lib/expert-interview/rate-limiter";
+import { postBetaSignupNotification } from "@/lib/beta/discord-webhook";
+import { BETA_FORM_TOKEN } from "@/lib/beta/form";
 
 type BetaFormField = {
   id: string;
@@ -17,8 +20,10 @@ type BetaForm = {
   ps_form_fields: BetaFormField[] | null;
 };
 
-const BETA_FORM_TOKEN = "2d1a7a73-e3dd-4c5a-b0d5-1b7f5a5c2e11";
 const BETA_FORM_TITLE = "Passion Seed App Beta Registration";
+
+/** Registrations allowed per network address per hour (the form is public). */
+const REGISTRATIONS_PER_IP_PER_HOUR = 5;
 
 const BETA_FIELDS = [
   {
@@ -245,6 +250,22 @@ export async function registerAppBetaUserNoRedirect(formData: FormData) {
   }
 
   try {
+    const requestHeaders = await headers();
+    const ip =
+      requestHeaders.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+      requestHeaders.get("x-real-ip") ||
+      "unknown";
+    const limit = await checkRateLimit(
+      `beta-register:${ip}`,
+      REGISTRATIONS_PER_IP_PER_HOUR,
+    );
+    if (!limit.allowed) {
+      return {
+        success: false,
+        error: "Too many registrations from this network. Please try again later.",
+      };
+    }
+
     const supabaseAdmin = createAdminClient();
     const form = await getOrCreateBetaForm(supabaseAdmin);
     const fields = (form.ps_form_fields || []).sort(
@@ -354,7 +375,7 @@ export async function registerAppBetaUserNoRedirect(formData: FormData) {
     }
 
     // Send Discord notification (non-blocking)
-    sendBetaSignupNotification({
+    postBetaSignupNotification({
       fullName,
       nickname,
       email,

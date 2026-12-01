@@ -67,7 +67,7 @@ export const COPY = {
     `ส่งคำชวนสำหรับ **${project(o.name)}** ไปที่ #start-here แล้ว (${o.invitees
       .map((id) => `<@${id}>`)
       .join(" ")}) ทีมจะเริ่มเมื่อมีเพื่อนกดยอมรับอย่างน้อย 1 คน แล้วบอทจะเปิดห้องทีมให้`,
-  invitesNotPosted: "สร้างทีมแล้ว แต่ส่งคำชวนไม่สำเร็จ แจ้งทีมงานด้วย /report",
+  invitesNotPosted: "บันทึกทีมไว้แล้ว แต่ส่งคำชวนไม่สำเร็จ ใช้ /report แจ้งทีมงานได้เลย",
 
   // [TH-REVIEW] the public invite in #start-here, one per invitee.
   invite: (o: { inviteeId: string; creatorId: string; name: string; element: ElementKey }) =>
@@ -93,7 +93,7 @@ export const COPY = {
       `ยินดีต้อนรับสู่แปลงที่ **${plot(o.slot)}** (ธาตุ${el(o.element)}) โปรเจกต์ **${project(o.project)}**`,
       "1. ล็อกอิน passionseed.org ด้วย Discord แล้วลิงก์แคนวาสของทีมด้วย /canvas link",
       "2. ทุกครั้งที่ลองให้คนจริงใช้ บันทึกด้วย /tester ในห้องนี้",
-      "3. ทุกวันกด /checkin ในห้องนี้",
+      "3. พิมพ์ /checkin ในห้องนี้ทุกวัน วันไหนบันทึกคนด้วย /tester แล้ว ก็นับเป็นเช็กอินเหมือนกัน",
       "โน้ตใหม่บนบอร์ดจะเห็นหลังจากรีโหลดหน้าบอร์ด",
     ].join("\n"),
 
@@ -116,7 +116,7 @@ export const TEAM_ERRORS: Record<string, string | ((detail?: string) => string)>
   bad_element: COPY.needElement,
   team_size: COPY.teamSize,
   // [TH-REVIEW] not a member yet: connect Discord on the seat page first.
-  not_claimed: "กดเชื่อม Discord ในหน้าที่นั่งของคุณบนเว็บ (ลิงก์อยู่ในอีเมลยืนยันการสมัคร) แล้วค่อยตั้งทีม",
+  not_claimed: "ไปกดปุ่ม \"เข้า Discord ด้วยบัญชีของเรา\" ในหน้าที่นั่งของคุณบน passionseed.org ก่อน (ลิงก์อยู่ในอีเมลยืนยันการสมัคร) แล้วค่อยมาตั้งทีม",
   already_teamed: "คุณอยู่ในทีมแล้ว",
   // [TH-REVIEW] a friend has not connected Discord on their seat page yet.
   invitee_not_claimed: (id) =>

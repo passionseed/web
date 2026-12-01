@@ -7,7 +7,7 @@ export const ISLAND_COPY = {
   // [TH-REVIEW] page title (browser tab and heading).
   title: "เกาะ Elemental",
   // [TH-REVIEW] one line under the heading: what the picture is.
-  lede: "ทุกแปลงคือโปรเจกต์ของหนึ่งทีม ต้นไม้โตขึ้นเมื่อมีคนลองใช้งาน",
+  lede: "ทุกแปลงคือโปรเจกต์ของแต่ละทีม ต้นไม้จะโตตามจำนวนคนลองใช้ที่ทีมบันทึกไว้",
   // [TH-REVIEW] alt text for the island picture with teams on it.
   pictureAlt: (teams: number) => `ภาพเกาะ Elemental มี ${teams} ทีม`,
   // [TH-REVIEW] alt text for the island picture before any team has a plot.
