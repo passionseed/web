@@ -25,6 +25,8 @@ import styles from "./lobby.module.css";
  * under prefers-reduced-motion). Opened from your own pages in this tab (the
  * sessionStorage note TeamLine leaves, never a token in the URL), your tile
  * is pinned with [คุณ], or, without a board name, a way to set one.
+ * A paid team without a board name shows under its neutral placeholder
+ * ("ทีมปริศนา" + a code), dimmed and dashed: in, but not named yet.
  * tv: the projector view for the opening stream (no top bar, bigger tiles).
  * Rules and data: lib/hackathon/elemental/lobby.ts. Needs trirong and teamStyleFonts on a wrapper.
  */
@@ -43,6 +45,8 @@ const COPY = {
   people: "คน",
   you: "คุณ",
   youNoName: "ทีมคุณยังไม่มีชื่อในห้อง",
+  youPlaceholder: (name: string) => `ทีมคุณอยู่ในห้องแล้ว ในชื่อ ${name}`,
+  placeholderLabel: (name: string) => `${name} (ยังไม่ตั้งชื่อ)`,
   youNoNameLead: "custom ชื่อทีมให้เท่ ทุกคนในห้องจะเห็นชื่อนี้",
   setName: "ตั้งชื่อทีมก่อนเข้าห้อง",
   signUp: "สมัคร",
@@ -198,14 +202,28 @@ function Counts({ teams, people, over, tv }: { teams: number; people: number; ov
   );
 }
 
-/** One team's tile: its name in its own style, dark-board colours. */
+/** A paid team without a board name: its placeholder, plain and dim (no custom style). */
+function PlaceholderName({ name, size }: { name: string; size: number }) {
+  return (
+    <span aria-label={COPY.placeholderLabel(name)} style={{ fontFamily: EL_FONT.body, fontSize: size, lineHeight: 1.35, color: v.secondary, opacity: 0.7 }}>
+      {name}
+    </span>
+  );
+}
+
+/** One team's tile: its name in its own style, dark-board colours; a placeholder dimmed and dashed. */
 function Tile({ team, pop, delay, tv }: { team: LobbyTeam; pop: boolean; delay: number; tv: boolean }) {
+  const size = tv ? 40 : 22;
   return (
     <li
-      className={`${styles.tile} ${pop ? styles.pop : ""} inline-flex max-w-full items-center ${tv ? "px-5 py-3" : "px-3 py-2"}`}
+      className={`${team.placeholder ? styles.placeholder : styles.tile} ${pop ? styles.pop : ""} inline-flex max-w-full items-center ${tv ? "px-5 py-3" : "px-3 py-2"}`}
       style={pop ? { animationDelay: `${delay}ms` } : undefined}
     >
-      <StyledTeamName name={team.name} style={team.style} sizeStyle={{ fontSize: tv ? 40 : 22, lineHeight: 1.35 }} />
+      {team.placeholder ? (
+        <PlaceholderName name={team.name} size={size} />
+      ) : (
+        <StyledTeamName name={team.name} style={team.style} sizeStyle={{ fontSize: size, lineHeight: 1.35 }} />
+      )}
     </li>
   );
 }
@@ -252,12 +270,12 @@ function YouTile({ team, you }: { team: LobbyTeam; you: BoardYou }) {
   );
 }
 
-/** Signed up, but no board name yet: nothing to show in the room. */
-function YouNoName({ you }: { you: BoardYou }) {
+/** Signed up, but no board name yet: nothing in the room, or (paid) only the placeholder. */
+function YouNoName({ you, team }: { you: BoardYou; team: LobbyTeam | null }) {
   return (
     <div className={`${styles.you} px-4 py-3`}>
       <div className="flex items-baseline justify-between gap-3">
-        <Body>{COPY.youNoName}</Body>
+        <Body>{team ? COPY.youPlaceholder(team.name) : COPY.youNoName}</Body>
         <Tag tone="action" className="shrink-0">
           {COPY.you}
         </Tag>
@@ -410,7 +428,9 @@ export function LobbyView({
     room = (
       <>
         <Counts teams={data.teams.length} people={data.people} over={over} tv={tv} />
-        {!tv && you && (youTeam || !you.named) && <div className="mt-8">{youTeam ? <YouTile team={youTeam} you={you} /> : <YouNoName you={you} />}</div>}
+        {!tv && you && (youTeam || !you.named) && (
+          <div className="mt-8">{youTeam && !youTeam.placeholder ? <YouTile team={youTeam} you={you} /> : <YouNoName you={you} team={youTeam} />}</div>
+        )}
         <div className={tv ? "mt-10" : "mt-8"}>{data.teams.length === 0 ? <EmptyRoom /> : <Tiles teams={others} fresh={fresh} tv={tv} />}</div>
       </>
     );
@@ -437,7 +457,7 @@ export function LobbyView({
 
   const editHref = you?.editHref ?? you?.payHref ?? null;
   const bar =
-    over || data.state === "unavailable" ? null : you && !you.named && editHref ? (
+    over || data.state === "unavailable" ? null : you && (!you.named || youTeam?.placeholder) && editHref ? (
       <StickyBar>
         <PrimaryButton href={editHref} full arrow>
           {COPY.setName}
