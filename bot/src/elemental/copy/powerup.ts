@@ -19,7 +19,7 @@ export const POWERUP = {
   // [TH-REVIEW] the session label has characters other than a-z 0-9 - _.
   badSession: "ชื่อรอบใช้ได้เฉพาะ a-z 0-9 - _ ไม่เกิน 40 ตัว",
   // [TH-REVIEW] the bot is reconnecting, so who is in voice is not known right now.
-  voiceUnknown: "บอทยังมองไม่เห็นห้องเสียงตอนนี้ ลองอีกครั้งในอีกสักครู่",
+  voiceUnknown: "ตอนนี้บอทยังเช็กไม่ได้ว่าใครอยู่ในห้องเสียง ลองใหม่อีกทีในอีกสักครู่",
   // [TH-REVIEW] nobody (except bots) is in the voice channel.
   empty: "ยังไม่มีใครอยู่ในห้องเสียงนี้",
 

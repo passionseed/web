@@ -45,8 +45,8 @@ export const HANDIN = {
   fixButton: "แก้ลิงก์แล้วส่งอีกครั้ง",
 
   // [TH-REVIEW] where /handin works.
-  notTeamChannel: "ใช้คำสั่งนี้ได้เฉพาะในช่องของทีมคุณ",
-  notTeamMember: "คุณไม่ได้อยู่ในทีมของช่องนี้",
+  notTeamChannel: "ใช้คำสั่งนี้ได้เฉพาะในห้องทีมของคุณ",
+  notTeamMember: "คุณไม่ได้อยู่ในทีมของห้องนี้",
 
   // [TH-REVIEW] the answer after a hand-in: on time or late (kept and flagged), and a resubmission.
   received: (atIso: string | null) => `รับลิงก์วิดีโอของทีมแล้ว${stamp(atIso) ? ` (ส่งเมื่อ ${stamp(atIso)} เวลาไทย)` : ""}`,

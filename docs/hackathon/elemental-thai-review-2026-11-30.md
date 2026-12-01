@@ -12,27 +12,123 @@ every placeholder and slash command).
 |---|---|---|
 | Antigravity (Gemini 4 Neon) | Natural Thai | 84 suggestions on 62 entries; 71 entries fine |
 | Cursor | Proofreading | 4 errors, 129 entries fine |
-| Codex (GPT 6.2 Sol) | Logic and term consistency | See "Codex" below |
+| Codex (GPT 6.2 Sol) | Logic and term consistency | 53 suggestions; 89 entries fine (run after its usage limit reset, 2026-12-01) |
 
-**Applied** (two or more reviewers flagged the same line):
+**Applied** (two or more reviewers flagged the same line). Where they
+proposed different wording, the line keeps both points, checked against the
+code and the copy rules:
 
-| ID | Where | Change |
-|---|---|---|
-| T005 | `copy/common.ts` `failed` | "ถ้ายังไม่ได้ให้ใช้" to "ถ้ายังไม่ได้ ให้ใช้" (read as "not allowed to") |
-| T012 | `copy/join.ts` `unknownCode` | "ถ้ายังไม่ได้ให้แจ้ง" to "ถ้ายังไม่ได้ ให้แจ้ง" (same) |
-| T038 | `copy/teams.ts` create modal | "กด \"ส่งคำชวน\" แล้วเพื่อนแต่ละคนจะได้ปุ่มตอบรับ" (a missing แล้ว) |
-| T049 | `copy/tester.ts` `modalNote` | "น้องม.2" to "เด็ก ม.2" (house rule) |
+| ID | Where | Reviewers | Change |
+|---|---|---|---|
+| T005 | `common.ts` `failed` | Cursor, Gemini | "ถ้ายังไม่ได้ ให้ใช้" (read as "not allowed to" without the space) |
+| T012 | `join.ts` `unknownCode` | Cursor, Gemini | same space fix |
+| T038 | `teams.ts` create modal | Cursor, Gemini | a missing แล้ว |
+| T049 | `tester.ts` `modalNote` | Cursor, Gemini, Codex | "เด็ก ม.2", never น้อง |
+| T003, T028, T045 | `common.ts` `paidOnly`, `join.ts` `notClaimed`, `teams.ts` `not_claimed` | Gemini, Codex | Name the real button and site: ไปกดปุ่ม "เข้า Discord ด้วยบัญชีของเรา" ในหน้าที่นั่งของคุณบน passionseed.org ก่อน ... แล้วค่อย... (Codex's "Connect Discord" is not the button's text; `ConnectDiscord.tsx` says "เข้า Discord ด้วยบัญชีของเรา") |
+| T023 | `join.ts` `pickerPost` | Gemini, Codex | same button and site; "จนกว่าจะมีทีม" |
+| T016 | `join.ts` `notPaid` | Gemini, Codex | says what happened: not paid, or cancelled |
+| T019, T020 | `join.ts` `joined`, `joinedAgain` | Gemini, Codex | the picker is only for students with no team ("ถ้ายังไม่มีทีม") |
+| T022 | `join.ts` `rolePending` | Gemini, Codex | active voice, no promise of a fast fix |
+| T039 | `teams.ts` `invitesNotPosted` | Gemini, Codex | "บันทึกทีมไว้แล้ว" (not live yet) |
+| T043 | `teams.ts` welcome line 3 | Gemini, Codex | "พิมพ์ /checkin" daily, and a /tester entry counts too |
+| T047 | `tester.ts` `testerDescription` | Gemini, Codex | "ห้องทีม", not "ช่องของทีม" |
+| T054 | `tester.ts` `fixButton` | Gemini, Codex | "กลับไปแก้บันทึก": the button opens the form, it does not send |
+| T055 | `tester.ts` and `handin.ts` `notTeamMember`, `notTeamChannel` | Gemini, Codex | "ห้อง", not "ช่อง" |
+| T057 | `tester.ts` `canvasFailed` | Gemini, Codex | the bot's sweep retries, not staff; "ยังอยู่", since an over-cap entry is not counted |
+| T073 | `canvas.ts` `replaced` | Gemini, Codex | only new notes go to the new canvas |
+| T077 | `canvas.ts` `not_project_frame`, `not_team_canvas` | Gemini, Codex | quote the controls; say where the link goes |
+| T083 | `powerup.ts` `voiceUnknown` | Gemini, Codex | the bot cannot tell who is in the voice channel right now |
+| T090, T092 | `report.ts` description and note | Gemini, Codex | name the recipient: ทีมดูแลความปลอดภัย |
+| T091 | `report.ts` `modalTitle` | Codex | the same term, so the report flow never switches names |
+| T098, T100 | `report.ts` `savedNotPosted`, `rateLimited` | Gemini, Codex | retry with /report; never tell a student to describe a report in a group channel |
+| T110 | `bell.ts` lamp line | Gemini, Codex | "บันทึกคนลองใช้คนแรก" (the bot knows a logged tester), "จุดติดแล้ว!" |
+| T112 | `schedule.ts` opening post | Gemini, Codex | "ทีมที่ตั้งไว้บนเว็บ มีแปลงบนเกาะ"; "ตั้งทีมด้วย /team create"; #start-here named even with no channel id |
+| T120 | `schedule.ts` `nudge` | Gemini, Codex | the midnight deadline covers both /checkin and /tester |
+| T123 | island page `lede` | Gemini, Codex | the tree grows with the testers a team logs |
 
-Everything else below had one reviewer only, so it is not applied; Big or a
-native reader decides. Gemini's recurring themes: "ห้อง" instead of "ช่อง" for
-Discord channels, "ตอบรับ" instead of "ยอมรับ" for invites, "ลองใหม่อีกที"
-instead of "ลองอีกครั้ง", and active voice instead of "ทีมงานได้รับแจ้งแล้ว".
+The opening post's "connect" line (`schedule.ts` `LINK_TH`, not flagged by
+two) now names the same button and site as T003, as a fact fix.
+
+**Flagged by two but not applied:** T011 and T013 (Codex's wording sends a
+student back to Connect Discord, but these lines belong to the `/join` code
+path, which stays the staff fallback and the rehearsal server's way in);
+T042 `acceptedWaiting` (Codex says one acceptance is enough, but this line
+only shows when the team still needs a second acceptance, per
+`elemental_bot_team_accept`).
+
+Everything else had one reviewer only and is not applied; Big or a native
+reader decides. Codex's largest one-reviewer points worth Big's eye: the
+caption's "ช่วยคนไปแล้ว N คน" counts tester logs, not people helped (T118),
+and the island bar's "คนลองใช้" is a count of logs (T128). Gemini's recurring
+themes: "ตอบรับ" instead of "ยอมรับ" for invites, "ลองใหม่อีกที" instead of
+"ลองอีกครั้ง".
 
 ## Codex (logic)
 
-Not run yet: Codex hit its usage limit on 2026-11-30 (reset 2026-12-01 00:32).
+| ID | Current Thai (exact) | Suggested Thai | Problem (one short line in English) |
+|---|---|---|---|
+| T003 | `กดเชื่อม Discord ในหน้าที่นั่งของคุณบนเว็บ (ลิงก์อยู่ในอีเมลยืนยันการสมัคร) แล้วค่อยลองอีกครั้ง` | `กด “Connect Discord” ในหน้าที่นั่งของคุณบน passionseed.org (ลิงก์อยู่ในอีเมลยืนยันการสมัคร) แล้วลองอีกครั้ง` | The recovery prompt omits the visible button label and site. |
+| T007 | `ยืนยันตัวตนด้วยรหัสของคุณ เพื่อเข้าห้องอื่น ๆ ของกิจกรรม` | `/join เป็นคำสั่งเดิม ให้กด Connect Discord ในหน้าที่นั่งบน passionseed.org เพื่อเข้าร่วม` | The description promises access through a code that students no longer use. |
+| T008 | `รหัส 8 ตัวที่ได้จากทีมงาน เช่น ABCD-EFGH` | `ช่องรหัส 8 ตัวเดิม เช่น ABCD-EFGH ตอนนี้ให้กด Connect Discord ในหน้าที่นั่ง` | This presents the old code as a current credential issued by staff. |
+| T010 | `ใช้ /join ในห้อง <#${channelId}> เท่านั้น` | `สำหรับเข้าร่วมกิจกรรม ให้กด Connect Discord ในหน้าที่นั่งบน passionseed.org แทนการใช้ /join ใน <#${channelId}>` | The message redirects students to the retired /join flow. |
+| T011 | `ช่อง code ดูเหมือนมีข้อมูลติดต่อ ไม่ต้องใส่ข้อมูลส่วนตัว ใส่แค่รหัส 8 ตัวจากทีมงาน` | `ช่อง code ดูเหมือนมีข้อมูลติดต่อ อย่าใส่ข้อมูลส่วนตัว ช่องรหัส 8 ตัวนี้เลิกใช้แล้ว ให้กด Connect Discord ในหน้าที่นั่ง` | The privacy warning sends students back to a retired 8-character code. |
+| T012 | `ไม่พบรหัสนี้ ตรวจรหัส 8 ตัวอีกครั้ง ถ้ายังไม่ได้ให้แจ้งทีมงาน` | `ไม่พบรหัส 8 ตัวนี้ ให้กด Connect Discord ในหน้าที่นั่งบน passionseed.org เพื่อเข้าร่วมกิจกรรม` | Checking the code again cannot get a student into the current event. |
+| T013 | `รหัสนี้ถูกใช้ไปแล้ว ถ้าไม่ใช่คุณที่ใช้ แจ้งทีมงานได้เลย` | `รหัสนี้ถูกใช้กับบัญชี Discord อื่นแล้ว ให้กด Connect Discord ในหน้าที่นั่งของคุณเพื่อเข้าร่วมกิจกรรม` | The error concerns a different account, which could also belong to the same student. |
+| T016 | `การลงทะเบียนของรหัสนี้ยังไม่ได้รับการยืนยัน แจ้งทีมงานได้เลย` | `ค่าสมัครที่ผูกกับรหัสนี้ยังชำระไม่สำเร็จ หรือการสมัครถูกยกเลิก แจ้งทีมงานได้เลย` | Generic registration confirmation hides the pending payment or cancellation. |
+| T018 | `บัญชีนี้ยืนยันตัวตนไว้แล้ว ไม่ต้องใช้รหัสอีก` | `บัญชี Discord นี้เชื่อมกับการสมัครแล้ว` | “This account” is ambiguous and “again” implies that codes are still part of entry. |
+| T019 | `ยืนยันตัวตนเรียบร้อย ขั้นต่อไป: กดปุ่มเลือกธาตุของคุณในห้อง start-here` | `ยืนยันตัวตนเรียบร้อย ถ้ายังไม่มีทีม ให้กดปุ่มเลือกธาตุในห้อง start-here แล้วใช้ /team create` | It directs students who already have a web team to the teamless path. |
+| T020 | `คุณยืนยันตัวตนไว้แล้ว ถ้ายังไม่ได้เลือกธาตุ กดปุ่มเลือกธาตุในห้อง start-here` | `คุณยืนยันตัวตนไว้แล้ว ถ้ายังไม่มีทีม ให้เลือกธาตุในห้อง start-here แล้วใช้ /team create` | A missing element alone does not tell students whether to use the picker. |
+| T022 | `ยืนยันตัวตนเรียบร้อย แต่ตอนนี้บอทยังเปิดห้องอื่นให้ไม่ได้ ทีมงานได้รับแจ้งแล้วและจะแก้ให้เร็วที่สุด` | `ยืนยันตัวตนเรียบร้อย แต่ตอนนี้บอทยังเปิดห้องอื่นให้ไม่ได้ ทีมงานได้รับแจ้งแล้ว` | The alert promises a fast fix when only staff notification is confirmed. |
+| T023 | `ยังไม่มีทีม? เลือกธาตุของคุณ (เชื่อม Discord ในหน้าที่นั่งบนเว็บก่อน) เปลี่ยนได้จนกว่าจะอยู่ในทีม` | `ยังไม่มีทีม? กด “Connect Discord” ในหน้าที่นั่งบน passionseed.org ก่อน แล้วเลือกธาตุที่นี่ เปลี่ยนได้จนกว่าจะอยู่ในทีม` | Students who are blocked need the actual button label and website. |
+| T028 | `กดเชื่อม Discord ในหน้าที่นั่งของคุณบนเว็บ (ลิงก์อยู่ในอีเมลยืนยันการสมัคร) แล้วค่อยเลือกธาตุ` | `กด “Connect Discord” ในหน้าที่นั่งของคุณบน passionseed.org (ลิงก์อยู่ในอีเมลยืนยันการสมัคร) แล้วค่อยเลือกธาตุ` | The picker error omits the exact button label and site. |
+| T031 | `บอทเพิ่มหรือถอด role ให้สมาชิกไม่สำเร็จ (Discord ขัดข้อง) ตรวจ role ของสมาชิกที่เพิ่งใช้ /join หรือกดเลือกธาตุ แล้วแก้ใน Server Settings` | `บอทเพิ่มหรือถอด role ใน Discord ไม่สำเร็จหลังลองใหม่แล้ว ตรวจ role ของสมาชิกที่เพิ่งใช้ /join หรือกดเลือกธาตุ แล้วแก้ใน Server Settings` | The message attributes every failure in this branch to a Discord outage. |
+| T039 | `สร้างทีมแล้ว แต่ส่งคำชวนไม่สำเร็จ แจ้งทีมงานด้วย /report` | `บันทึกทีมไว้แล้ว แต่ส่งคำชวนไม่สำเร็จ แจ้งทีมงานด้วย /report` | “Team created” can sound like the team is active before anyone accepts. |
+| T042 | `ยอมรับแล้ว รอเพื่อนอีกคนกดยอมรับ` | `ยอมรับคำชวนแล้ว ตอนนี้ทีมยังไม่พร้อมใช้งาน` | It tells the invitee to wait for an additional acceptance although one acceptance is enough. |
+| T043 | `1. ล็อกอิน passionseed.org ด้วย Discord แล้วลิงก์แคนวาสของทีมด้วย /canvas link` | `1. ล็อกอิน passionseed.org ด้วย Discord เปิดบอร์ดธาตุของทีม สร้างแคนวาสโปรเจกต์ แล้วคัดลอกลิงก์แคนวาสมาใช้กับ /canvas link ในห้องนี้` | The first step leaves out creating the canvas and supplying its link. |
+| T043 | `3. ทุกวันกด /checkin ในห้องนี้` | `3. เช็กอินวันละครั้งในห้องนี้ด้วย /checkin ถ้าบันทึกคนที่ได้คุยด้วยผ่าน /tester วันนี้ ก็นับเป็นเช็กอินแล้ว` | The welcome makes a separate daily /checkin sound mandatory even after /tester. |
+| T045 | `กดเชื่อม Discord ในหน้าที่นั่งของคุณบนเว็บ (ลิงก์อยู่ในอีเมลยืนยันการสมัคร) แล้วค่อยตั้งทีม` | `กด “Connect Discord” ในหน้าที่นั่งของคุณบน passionseed.org (ลิงก์อยู่ในอีเมลยืนยันการสมัคร) แล้วค่อยตั้งทีม` | It omits the visible button label and site in the team creation recovery step. |
+| T047 | `บันทึกคนที่ลองใช้งานโปรเจกต์ของทีม (ใช้ในช่องของทีม)` | `บันทึกคนที่ลองใช้งานโปรเจกต์ของทีม (ใช้ในห้องทีม)` | “ช่องของทีม” and “ห้องทีม” name the same place across the commands. |
+| T047 | `เช็กอินของทีมวันนี้ (วันละครั้งต่อทีม)` | `เช็กอินในห้องทีม วันละครั้งต่อทีม (ใช้ /tester ก็นับเป็นเช็กอิน)` | The description leaves out the team channel and the /tester route. |
+| T049 | `ห้ามใส่ชื่อจริง ช่องทางติดต่อ หรือรูปของใคร ใช้คำกว้าง ๆ เช่น "เพื่อนห้องข้าง ๆ" หรือ "น้องม.2"` | `ห้ามใส่ชื่อ ช่องทางติดต่อ หรือรูปของใคร ใช้คำกว้าง ๆ เช่น “เพื่อนห้องข้าง ๆ” หรือ “นักเรียน ม.2”` | “Real name” can be read as allowing identifying nicknames, and the example uses the banned student address. |
+| T050 | `ทีมเปลี่ยนอะไรหลังจากนั้น (ไม่ใส่ก็ได้)` | `ทีมแก้อะไรแล้วหรือจะแก้อะไร (ไม่ใส่ก็ได้)` | The label asks only about completed changes while T051 also invites planned changes. |
+| T054 | `แก้แล้วส่งอีกครั้ง` | `กลับไปแก้บันทึก` | The button opens the form and does not submit the entry. |
+| T055 | `ใช้คำสั่งนี้ได้เฉพาะในช่องของทีมคุณ` | `ใช้คำสั่งนี้ได้เฉพาะในห้องทีมของคุณ` | The location is called “ห้องทีม” in the team flow. |
+| T055 | `คุณไม่ได้อยู่ในทีมของช่องนี้` | `คุณไม่ได้อยู่ในทีมของห้องนี้` | “ช่องนี้” switches terminology for the same team channel. |
+| T056 | `บันทึกแล้ว นับเป็นผู้ทดสอบ ${n}/${cap}` | `บันทึกและนับแล้ว ยอดผู้ทดสอบของทีม ${n}/${cap} คน` | It is unclear whether the fraction is a team total or a label for this tester. |
+| T056 | `บันทึกแล้ว แต่ไม่นับเพิ่ม (ทีมครบ ${cap} คนแล้ว)` | `บันทึกแล้ว ถึงโควตาผู้ทดสอบ ${cap} คนของทีมแล้ว จึงไม่นับเพิ่ม` | The parenthetical reads as if the team roster has reached its limit. |
+| T057 | `แคนวาส: เขียนโน้ตไม่สำเร็จ ทีมงานจะลองใหม่ บันทึกนี้ยังนับอยู่` | `แคนวาส: เขียนโน้ตไม่สำเร็จ บันทึกนี้ยังอยู่` | A failed write can follow an over-cap entry, and a staff retry is unconfirmed. |
+| T070 | `ลิงก์นี้ไม่ใช่ลิงก์ไวท์บอร์ด ต้องเป็น passionseed.org/whiteboard/...?focus=...` | `ลิงก์นี้ไม่ใช่ลิงก์ไวท์บอร์ด ใช้ลิงก์แคนวาส เช่น passionseed.org/whiteboard/...?focus=...` | The sample is stated as mandatory even though the canvas can use ?element= too. |
+| T070 | `ส่วน ?focus= ของลิงก์นี้ไม่ถูกต้อง ${HOW_TO_COPY}` | `ส่วน ?focus= หรือ ?element= ของลิงก์นี้ไม่ถูกต้อง ${HOW_TO_COPY}` | The error refers only to ?focus= even though the parser also accepts ?element=. |
+| T073 | `แทนแคนวาสเดิมแล้ว บันทึก /tester ของทีมจะไปอยู่บนแคนวาสนี้` | `แทนแคนวาสเดิมแล้ว หลังจากนี้โน้ตใหม่จาก /tester ของทีมจะไปอยู่บนแคนวาสนี้` | The wording can be read as moving the team’s existing notes to the new canvas. |
+| T077 | `ลิงก์นี้อยู่บนบอร์ดธาตุ${elementName(element)} ซึ่งไม่ใช่ธาตุของทีมคุณ สร้างแคนวาสบนบอร์ดธาตุของทีม แล้วส่งลิงก์ใหม่` | `ลิงก์นี้อยู่บนบอร์ดธาตุ${elementName(element)} ซึ่งไม่ใช่ธาตุของทีมคุณ สร้างแคนวาสบนบอร์ดธาตุของทีม แล้วใช้ลิงก์แคนวาสนั้นกับ /canvas link` | “Send another link” could mean posting it as a regular message. |
+| T077 | `ลิงก์นี้ไม่ได้ชี้ไปที่แคนวาสโปรเจกต์ เพิ่มแคนวาสด้วย + แคนวาสโปรเจกต์ บนบอร์ด แล้วส่งลิงก์ของแคนวาสนั้น` | `ลิงก์นี้ไม่ได้ชี้ไปที่แคนวาสโปรเจกต์ กด “+ แคนวาสโปรเจกต์” บนบอร์ด แล้วใช้ลิงก์แคนวาสนั้นกับ /canvas link` | The recovery does not tell students where to submit the corrected link. |
+| T077 | `ล็อกอิน PassionSeed ด้วย Discord ก่อน แล้วแท็กเพื่อนร่วมทีมในแคนวาสด้วย ทีม จากนั้นใช้ /canvas link อีกครั้ง` | `ล็อกอิน PassionSeed ด้วย Discord แล้วใช้ “ทีม” ในแคนวาสเพื่อแท็กเพื่อนร่วมทีม จากนั้นใช้ /canvas link อีกครั้ง` | Bare “ทีม” can be read as prose rather than the control students must use. |
+| T078 | `ให้ป้าย Power-up กับทุกทีมที่มีคนอยู่ในห้องเสียงนี้ตอนนี้ (เฉพาะ Host)` | `ให้ป้าย Power-up กับทุกทีมที่มีคนอยู่ในห้องเสียงที่เลือกตอนนี้ (เฉพาะ Host)` | “This channel” sounds like the current channel even though the host selects one. |
+| T083 | `บอทยังมองไม่เห็นห้องเสียงตอนนี้ ลองอีกครั้งในอีกสักครู่` | `ตอนนี้บอทยังตรวจไม่ได้ว่าใครอยู่ในห้องเสียง ลองอีกครั้งในอีกสักครู่` | The bot lacks current attendance data, while the Thai says it cannot see the channel. |
+| T087 | `คนในห้องที่ยังไม่มีทีม: ${n} คน (ไม่ได้ป้าย)` | `คนในห้องเสียงที่ไม่ได้อยู่ในทีมที่ยังเล่นอยู่: ${n} คน (ไม่ได้ป้าย)` | It also counts people whose teams are archived, not just people who have never joined. |
+| T090 | `แจ้งเรื่องที่ไม่โอเคให้ทีมงานดูแลรู้ (เห็นเฉพาะทีมงานดูแล)` | `ส่งเรื่องให้ทีมดูแลความปลอดภัย ทีมนี้เท่านั้นที่เห็นรายงาน` | The generic staff label leaves the restricted recipient unclear. |
+| T091 | `แจ้งทีมงานดูแล` | `แจ้งทีมดูแลความปลอดภัย` | The modal uses a generic staff label for the designated Safety team. |
+| T092 | `เฉพาะทีมงานดูแลเท่านั้นที่เห็นเรื่องนี้ ไม่ต้องใส่ชื่อใครก็ได้` | `ทีมดูแลความปลอดภัยเท่านั้นที่เห็นรายงานนี้ ไม่ต้องใส่ชื่อใคร` | The privacy note should identify which staff can read the report. |
+| T098 | `บันทึกเรื่องแล้ว แต่ยังส่งถึงทีมงานดูแลไม่ได้ ส่งข้อความเดิมอีกครั้งในอีกสักครู่ หรือบอกทีมงานในช่องของกลุ่ม` | `บันทึกเรื่องแล้ว แต่ยังส่งถึงทีมดูแลความปลอดภัยไม่ได้ อีกสักครู่ใช้ /report ส่งข้อความเดิมอีกครั้ง` | It leaves the retry route unclear and can send sensitive details into a group channel. |
+| T100 | `ส่งหลายเรื่องในชั่วโมงนี้แล้ว ถ้าเร่งด่วนให้บอกทีมงานในช่องของกลุ่ม` | `ส่งรายงานถึงขีดจำกัดในชั่วโมงนี้แล้ว ถ้าเร่งด่วน ให้ขอความช่วยเหลือจากทีมดูแลความปลอดภัยในช่องของกลุ่ม โดยไม่ต้องเล่ารายละเอียดในช่อง` | It is unclear why submission stopped, and “tell staff” could prompt a public disclosure. |
+| T110 | `มีคนลองใช้งานโปรเจกต์นี้เป็นคนแรกแล้ว ตะเกียงที่แปลงนี้ติดแล้ว` | `นับผู้ทดสอบคนแรกของโปรเจกต์นี้แล้ว ตะเกียงที่แปลงนี้ติดแล้ว` | The bot knows when the first tester was counted, not who actually tried it first. |
+| T112 | `2. ทีมที่สมัครด้วยกันบนเว็บ มีที่บนเกาะให้แล้ว` | `2. ทีมที่ตั้งบนเว็บมีแปลงบนเกาะแล้ว` | “Registered together” and “a spot” obscure the existing web team and its assigned plot. |
+| T112 | ``3. ยังไม่มีทีม? กดปุ่มเลือกธาตุ${startHere ? ` ในห้อง <#${startHere}>` : ""} แล้วรวมทีมด้วย /team create`` | ``3. ยังไม่มีทีม? กดปุ่มเลือกธาตุ${startHere ? ` ในห้อง <#${startHere}>` : " ในห้อง #start-here"} แล้วตั้งทีมด้วย /team create`` | If the channel ID is missing, students lose the location of the required element picker. |
+| T118 | `ช่วยคนไปแล้ว ${t.helped} คน (วันนี้ +${t.helpedToday})` | `บันทึกผู้ทดสอบที่นับได้ ${t.helped} รายการ (วันนี้ +${t.helpedToday})` | The total counts tester logs and does not measure how many people the work helped. |
+| T118 | `ธาตุที่โตที่สุดวันนี้: ${label(t.topElement)}` | `ธาตุที่ระดับเพิ่มมากที่สุดวันนี้: ${label(t.topElement)}` | “Grew biggest” can be read as the highest level rather than the greatest increase today. |
+| T120 | `วันนี้ทีมนี้ยังไม่ได้เช็กอิน พิมพ์ /checkin ก่อนเที่ยงคืน หรือบันทึกคนที่ได้คุยด้วยวันนี้ด้วย /tester ก็นับเหมือนกัน` | `วันนี้ทีมยังไม่ได้เช็กอิน ก่อนเที่ยงคืนให้พิมพ์ /checkin หรือบันทึกคนที่ได้คุยด้วยวันนี้ผ่าน /tester ทั้งสองอย่างนับเป็นเช็กอิน` | The deadline appears to apply only to /checkin. |
+| T121 | `ทุกทีมเช็กอินวันนี้แล้ว ไม่มีทีมไหนต้องเตือน` | `วันนี้ไม่มีทีมที่ต้องเตือนให้เช็กอิน` | Zero reminders can also mean that there are no teams to remind. |
+| T123 | `ทุกแปลงคือโปรเจกต์ของหนึ่งทีม ต้นไม้โตขึ้นเมื่อมีคนลองใช้งาน` | `ทุกแปลงคือโปรเจกต์ของหนึ่งทีม ต้นไม้โตตามจำนวนผู้ทดสอบที่นับได้` | The sentence implies any unlogged or over-cap trial grows the tree. |
+| T128 | `${level} คนลองใช้ · ${teams} ทีม` | `บันทึกผู้ทดสอบที่นับได้ ${level} รายการ · ${teams} ทีม` | The label implies a headcount of trial users, while the bar counts eligible tester logs. |
 
-## Gemini (natural Thai), not applied
+Terms Codex asks to keep consistent:
+
+- Use **แปลง** for a team’s island plot (T042, T043, T071, T076, T110–T112, T115, T117, T123, T129–T130). T112 switches to “ที่บนเกาะ.”
+- Use **ห้องทีม** for the team’s Discord channel (T039, T042–T043, T047, T055, T067, T069). T047 and T055 use “ช่อง.”
+- Use **ทีมดูแลความปลอดภัย** for the staff who receive /report (T090–T092, T098, T100). “ทีมงานดูแล” and “ทีมงาน” leave the role unclear.
+- Use **บันทึกผู้ทดสอบที่นับได้** for aggregate tester-log totals (T118, T128). “คนลองใช้” implies a headcount and “ช่วยคน” claims impact.
+
+## Gemini (natural Thai)
 
 | ID | Current Thai (exact) | Suggested Thai | Why (one short line in English) |
 |---|---|---|---|
