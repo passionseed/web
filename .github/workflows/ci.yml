@@ -17,9 +17,11 @@ permissions:
 # the wall time, so each job is kept near the same length.
 # - Checkouts skip the marketing renders in output/ (images and video, more
 #   than half the repo's bytes). No check reads them.
+# - node_modules is cached on the lockfile (.github/actions/setup), so most
+#   jobs skip the install.
 # - Lint, `next build` and the Jest shards each have their own runner and
-#   restore their own cache. Caches are saved from main only: pull requests
-#   restore main's newest and skip the upload.
+#   restore their own cache. Those caches are saved from main only: pull
+#   requests restore main's newest and skip the upload.
 jobs:
   # Audit and ESLint. The ESLint cache is keyed on the lockfile and the config,
   # so a plugin upgrade or a rule change lints every file again.
@@ -58,7 +60,7 @@ jobs:
         run: pnpm lint --cache --cache-strategy content --cache-location .eslintcache
 
       - name: Save ESLint cache
-        if: github.ref == 'refs/heads/main' || github.head_ref == 'chore/ci-fast' # TEMP: measure warm caches
+        if: github.ref == 'refs/heads/main'
         uses: actions/cache/save@v4
         with:
           path: .eslintcache
@@ -104,7 +106,7 @@ jobs:
           NEXT_TELEMETRY_DISABLED: 1
 
       - name: Save Next.js build cache
-        if: github.ref == 'refs/heads/main' || github.head_ref == 'chore/ci-fast' # TEMP: measure warm caches
+        if: github.ref == 'refs/heads/main'
         uses: actions/cache/save@v4
         with:
           path: .next/cache
@@ -144,7 +146,7 @@ jobs:
         run: pnpm test --coverage=false --shard=${{ matrix.shard }}/${{ strategy.job-total }} --cacheDirectory=.jest-cache
 
       - name: Save Jest cache
-        if: github.ref == 'refs/heads/main' || github.head_ref == 'chore/ci-fast' # TEMP: measure warm caches
+        if: github.ref == 'refs/heads/main'
         uses: actions/cache/save@v4
         with:
           path: .jest-cache
