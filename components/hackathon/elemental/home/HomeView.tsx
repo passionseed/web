@@ -386,8 +386,6 @@ export function HomeView({ data, now, discordOutcome, demo }: Props) {
 
   return (
     <HomeShell>
-      {/* The seat, first: the pay page now sends paid, signed-up students straight here. */}
-      <Ticket who={who} people={people} place={placeFor(token, reg.teamPosition)} number={ticketNumber(token)} />
       <header className="space-y-2">
         <p className="text-sm" style={{ color: EL.inkSoft }}>
           {ELEMENTAL.edition} Hackathon · ที่นั่ง #{ticketNumber(token)}
@@ -400,6 +398,11 @@ export function HomeView({ data, now, discordOutcome, demo }: Props) {
           {phaseLineTh(phase, now)}
         </p>
       </header>
+
+      {/* The seat, under the countdown: the pay page now sends paid, signed-up students straight here. */}
+      <div className="flex justify-center">
+        <Ticket who={who} people={people} place={placeFor(token, reg.teamPosition)} number={ticketNumber(token)} />
+      </div>
 
       <NowCard step={step} data={data} now={now} demo={demo} />
       {shown && shown !== "joined" && (
