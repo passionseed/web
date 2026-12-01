@@ -6,6 +6,7 @@ import { PayView } from "@/components/hackathon/elemental/PayView";
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 import { isElementKey } from "@/lib/elemental/core/elements";
 import { needsTeammates } from "@/lib/hackathon/elemental/community-links";
+import { payDemoOpen } from "@/lib/hackathon/elemental/demo-open";
 import { parseElementalDiscordOutcome } from "@/lib/hackathon/elemental/discordLink";
 import { isParentView } from "@/lib/hackathon/elemental/parent-share";
 import { elementalPayQr } from "@/lib/hackathon/elemental/pay-qr";
@@ -21,8 +22,8 @@ const STATES: RegistrationStatus[] = ["pending", "review", "paid", "cancelled"];
 
 /**
  * The pay page with made-up data, so the flow can be walked and screenshotted
- * without saving a sign-up or a slip. Local dev and Vercel preview deployments
- * only (so a reviewer can open it from a pull request); 404 on production.
+ * without saving a sign-up or a slip. Local dev and Vercel or CSII previews
+ * only (so a reviewer can open it from a pull request, payDemoOpen); 404 on production.
  * /hackathon/join/demo?state=pending|review|paid|cancelled&mode=solo|create|join&n=0..4
  * (n: the place in sign-up order inside the team, so each teammate's ticket can be seen)
  * &discord=joined|not_member|taken|error shows each Discord state on the paid page.
@@ -38,7 +39,7 @@ const STATES: RegistrationStatus[] = ["pending", "review", "paid", "cancelled"];
  * element picked, and &locked=1 shows it after the lock (Fri 4 Dec 18:00), with or without &element.
  */
 export default async function PayDemoPage({ searchParams }: { searchParams: SearchParams }) {
-  if (process.env.NODE_ENV !== "development" && process.env.VERCEL_ENV !== "preview") notFound();
+  if (!payDemoOpen()) notFound();
   const params = await searchParams;
   const state = STATES.find((s) => s === first(params.state)) ?? "pending";
   const mode = first(params.mode) ?? "create";
