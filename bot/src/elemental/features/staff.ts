@@ -29,6 +29,7 @@ import { cid, isSnowflake, isUuid } from "../ids";
 import { withRetry } from "../queue";
 import { ELEMENTS, isElement, roleId, type ElementKey, type StaffRole } from "../roles";
 import { canvasRefusal, canvasUrl, FRAME_ID, parseCanvasUrl, syncCanvasPin, type CanvasLinkResult, type PinOutcome } from "./canvas";
+import { mentorTotalsText } from "./mentor";
 import {
   FIELD_MAX,
   FIELDS,
@@ -643,7 +644,8 @@ export function totalsText(t: Totals): string {
 async function runTotals(i: ChatInputCommandInteraction, ctx: ElCtx): Promise<void> {
   const totals = await ctx.api.call<Totals>(FN.totals, ctx.settings.edition);
   if (!totals) throw new ElementalError("failed", undefined, FN.totals);
-  await say(i, totalsText(totals));
+  // The mentor door's numbers (HAC-104): best effort, never fails the totals.
+  await say(i, `${totalsText(totals)}\n\n${await mentorTotalsText(ctx.api, ctx.guildId)}`);
 }
 
 // ---------------------------------------------------------------------------

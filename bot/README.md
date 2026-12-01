@@ -236,6 +236,19 @@ modules in the same container (`docs/runbooks/elemental-island.md`, section H).
   per team (`elemental_bot_post_claim`, kind `bell`), so it rings once per
   team. If staff removed the entry before the post went, nothing is sent; a
   failed send is retried after 1, 5 and 15 minutes.
+- **Mentor door** (`features/mentor.ts`, HAC-104): `/mentor` in a team
+  channel (members only) shows the team's accepted talks and its talks still
+  to come, and books an open problem-owner or mentor time on 6 to 9 Dec for
+  the TEAM (`elemental_bot_mentor_book`; the rules are in SQL: at most 2
+  talks not ended yet, 1 per mentor, none at the same time). The team's
+  element owners come first. Every minute the team channel gets "accepted",
+  "can't make it" and a reminder 1 hour before an accepted talk; on 7 and 8
+  Dec from 18:00 Bangkok, teams under 2 accepted talks get one nudge. Each
+  post is claimed (`elemental_bot_post_claim`, kinds `mentor_*`). `/el
+  totals` adds talks per team and the share of teams with 2 or more. The
+  talk happens in a group voice room with the whole team, never a DM. The
+  website tells mentors (calendar invite, LINE) from its cron
+  `/api/cron/elemental-mentor-notify`.
 - **Features** live in `bot/src/elemental/features/*.ts`, one file each, from
   a fixed list in `registry.ts`. A feature that fails to start is turned off
   alone; the module keeps running.

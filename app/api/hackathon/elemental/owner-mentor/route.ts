@@ -7,11 +7,13 @@ import { ownerAdminUrl } from "@/lib/hackathon/elemental/owner-admin-link";
 import { loadOwnerConfirm } from "@/lib/hackathon/elemental/owner-confirm-store";
 import { checkMentorCells, ownerMentorEmailInUseMessage, ownerMentorTimesMessage } from "@/lib/hackathon/elemental/owner-mentor";
 import { MentorEmailInUseError, ensureOwnerMentor, saveOwnerMentorCells } from "@/lib/hackathon/elemental/owner-mentor-store";
+import { parseOwnerElement } from "@/lib/hackathon/elemental/owner-link";
 import { pingOwnerChannel } from "@/lib/hackathon/elemental/owner-ping";
 import { loadOwnerOrgMeta } from "@/lib/hackathon/elemental/owner-register-store";
 import { OWNER_SESSION_COOKIE, readOwnerToken } from "@/lib/hackathon/elemental/owner-session";
 import { isTrustedAdminRequest } from "@/lib/security/request-origin";
 import { safeServerError } from "@/lib/security/route-guards";
+import { listElementalMentor } from "@/lib/supabase/elemental-mentor-door";
 
 const SAVES_PER_ORG_PER_HOUR = 60;
 
@@ -54,6 +56,9 @@ export async function POST(request: NextRequest) {
     // existing mentor profile (see ensureOwnerMentor).
     const profile = await ensureOwnerMentor(owner.org, record, { selfRegistered: meta !== null, emailVerified: false });
     await saveOwnerMentorCells(profile.id, check.cells);
+    // On the Elemental mentor list, so teams see these hours in /mentor and on the web
+    // (their own element's teams first). Best effort: the hours are already saved.
+    await listElementalMentor(profile.id, parseOwnerElement(record.element) ?? owner.element ?? null);
 
     await pingOwnerChannel(
       ownerMentorTimesMessage({
