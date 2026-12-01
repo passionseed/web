@@ -18,6 +18,7 @@ import { OwnerConfirm } from "./OwnerConfirm";
 import { OwnerEmailNotice, type OwnerEmailStatus } from "./OwnerEmailNotice";
 import { OwnerFrame, RULE, Tag } from "./OwnerFrame";
 import { DUE, Help, MENTOR_DAYS } from "./OwnerKit";
+import { OWNER_QA_PICK_TITLE } from "@/lib/hackathon/elemental/owner-qa";
 import { OwnerMentorPicker } from "./OwnerMentorPicker";
 import { clipsSentLine, IMAGE, mentorStatusLine, ownerHomeOpenItem, VIDEO, type OwnerHomeItem } from "./owner-progress";
 import { OwnerUploader } from "./OwnerUploader";
@@ -141,7 +142,7 @@ export function OwnerHome({
     const awaitingApproval = mentor.mentorId ? !mentor.approved : selfRegistered;
     items.push({
       id: "mentor",
-      title: "เลือกเวลา Mentor",
+      title: OWNER_QA_PICK_TITLE,
       when: MENTOR_DAYS,
       done: mentor.cells.length > 0,
       status: mentorStatusLine({ cells: mentor.cells, waiting: waitingBookings, awaitingApproval }),

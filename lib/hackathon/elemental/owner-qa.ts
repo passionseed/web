@@ -24,9 +24,15 @@ const ORG_PATTERN = /^[a-z0-9][a-z0-9-]{1,47}$/;
 
 export { QA_MINUTES, qaLengthLabel, qaTimeLabel, normalizeMeetUrl, type QaMinutes } from "@/lib/elemental/core/qa";
 
-/** The approved description of the role, word for word (Big, 2026-12-01): the confirmation form and the picker. */
-export const OWNER_QA_ROLE_TEXT =
-  "เปิด Q&A ให้น้อง ๆ: เลือก 1 ช่วง 30 นาทีถึง 1 ชั่วโมง ระหว่าง 6 ถึง 9 ธ.ค. น้อง ๆ หลายทีมเข้ามาฟังและถามพร้อมกันออนไลน์ มีทีมงานอยู่ด้วยทุกครั้ง";
+/** The role's name, the part of the approved text before the colon: the confirm tick and the kit's role list. */
+export const OWNER_QA_ROLE_LABEL = "เปิด Q&A ให้น้อง ๆ";
+/** The approved description after the colon, shown under the role's name. */
+export const OWNER_QA_ROLE_DETAIL =
+  "เลือก 1 ช่วง 30 นาทีถึง 1 ชั่วโมง ระหว่าง 6 ถึง 9 ธ.ค. น้อง ๆ หลายทีมเข้ามาฟังและถามพร้อมกันออนไลน์ มีทีมงานอยู่ด้วยทุกครั้ง";
+/** The approved description of the role, word for word (Big, 2026-12-01): the picker. */
+export const OWNER_QA_ROLE_TEXT = `${OWNER_QA_ROLE_LABEL}: ${OWNER_QA_ROLE_DETAIL}`;
+/** The owner's to-do line for the Q&A time, on the kit's status block and the owner page. */
+export const OWNER_QA_PICK_TITLE = "เลือกเวลา Q&A";
 
 export const QA_DATES = MENTOR_DATES;
 

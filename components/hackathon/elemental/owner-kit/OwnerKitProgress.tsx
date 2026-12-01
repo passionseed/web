@@ -10,6 +10,7 @@ import { DoneBox, doneMark, RULE, Tag, type DoneMark } from "./kit-ui";
 import { OWNER_DASHBOARD_PATH, OwnerConfirm } from "./OwnerConfirm";
 import { OwnerUploader } from "./OwnerUploader";
 import { clipAsked, clipsSentLine, countClips, rolesLine } from "./owner-progress";
+import { OWNER_QA_PICK_TITLE } from "@/lib/hackathon/elemental/owner-qa";
 
 /**
  * The signed owner kit's live progress: the saved confirmation and how many
@@ -51,8 +52,8 @@ function clipStatus(clips: number, uploadsOpen: boolean, waitForApproval: string
 
 /**
  * "What we need from you", at the top of a signed link: confirm, the clip if
- * it's on their list, and mentor hours if they're mentoring. Each line opens
- * its section; mentor hours live on the owner page, so that line goes there.
+ * it's on their list, and a Q&A time if they host one. Each line opens its
+ * section; the Q&A picker lives on the owner page, so that line goes there.
  */
 export function OwnerKitStatus({
   accent,
@@ -95,7 +96,7 @@ export function OwnerKitStatus({
     lines.push({
       key: "mentor",
       href: OWNER_DASHBOARD_PATH,
-      title: "เลือกเวลา Mentor",
+      title: OWNER_QA_PICK_TITLE,
       when: mentorDays,
       mark: doneMark({ done: mentor.done }),
       status: mentor.status,

@@ -75,7 +75,7 @@ describe("OwnerKit: which section is open on arrival", () => {
     expect(openIds(container)).toEqual([]);
     const status = container.querySelector<HTMLElement>("[data-owner-status]")!;
     expect(within(status).getByText("[ครบแล้ว]")).toBeInTheDocument();
-    expect(within(status).getByText("เลือกเวลา Mentor").closest("a")).toHaveAttribute("href", "/hackathon/elemental/owner");
+    expect(within(status).getByText("เลือกเวลา Q&A").closest("a")).toHaveAttribute("href", "/hackathon/elemental/owner");
     expect(within(status).getByText("ส่งแล้ว 1 คลิป ส่งเพิ่มได้")).toBeInTheDocument();
   });
 

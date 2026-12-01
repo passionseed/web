@@ -9,7 +9,7 @@ import {
   type OwnerConfirmRecord,
   type OwnerRoles,
 } from "@/lib/hackathon/elemental/owner-confirm";
-import { OWNER_QA_ROLE_TEXT } from "@/lib/hackathon/elemental/owner-qa";
+import { OWNER_QA_ROLE_DETAIL, OWNER_QA_ROLE_LABEL } from "@/lib/hackathon/elemental/owner-qa";
 
 const RULE = "1px solid rgba(243,239,230,0.28)";
 export const FIELD = { background: "rgba(30,28,26,0.6)", border: "1px solid rgba(243,239,230,0.45)", color: EL.cream, fontWeight: 300, outlineColor: EL.cream } as const;
@@ -73,9 +73,9 @@ export function RoleChecks({
       <Check
         checked={roles.mentor}
         onChange={(v) => onChange({ mentor: v })}
-        sub={OWNER_QA_ROLE_TEXT}
+        sub={OWNER_QA_ROLE_DETAIL}
       >
-        เป็น Mentor ให้ทีมน้อง ๆ
+        {OWNER_QA_ROLE_LABEL}
       </Check>
     </div>
   );
