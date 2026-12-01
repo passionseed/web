@@ -1,0 +1,22 @@
+name: Set up pnpm, Node and dependencies
+description: >
+  pnpm 10 and Node 22 with the pnpm store cached on the lockfile, then a
+  frozen-lockfile install. Every CI job that runs repo code starts with this.
+
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@v4
+      with:
+        version: 10
+
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 22
+        cache: pnpm
+
+    # --prefer-offline: take packages from the restored store without asking
+    # the registry first. The lockfile is still frozen.
+    - name: Install dependencies
+      shell: bash
+      run: pnpm install --frozen-lockfile --prefer-offline
