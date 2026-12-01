@@ -49,7 +49,7 @@ export function StudentResearchChoice({
       <p className="font-semibold">งานวิจัย: {optIn ? "ให้ใช้คำตอบได้" : "ไม่ให้ใช้"}</p>
       <Muted>เปลี่ยนได้ทุกเมื่อ ไม่มีผลกับการแข่งและการส่งผลงาน</Muted>
       <button type="button" onClick={change} disabled={pending} aria-busy={pending} className={primaryClass} style={outline}>
-        {optIn ? "เปลี่ยนเป็น ไม่ให้ใช้" : "เปลี่ยนเป็น ให้ใช้ได้"}
+        {optIn ? "เปลี่ยนเป็น: ไม่ให้ใช้คำตอบ" : "เปลี่ยนเป็น: ให้ใช้คำตอบได้"}
       </button>
       {error && <ErrorText>{error}</ErrorText>}
     </section>

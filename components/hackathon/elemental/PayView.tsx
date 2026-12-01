@@ -244,7 +244,7 @@ function PaidSection(props: Props) {
         {!reg.hasAccount && (
           // DRAFT copy
           <p className="text-sm" style={{ color: EL.inkSoft }}>
-            ทีม Discord และทุกอย่างของงาน อยู่ที่หน้าหลักหลังเปิดบัญชีแล้ว
+            ทีม โจทย์ และ Discord ของงาน อยู่ที่หน้าหลักหลังเปิดบัญชีเสร็จ
           </p>
         )}
         <p className="text-sm" style={{ color: EL.inkSoft }}>

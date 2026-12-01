@@ -157,7 +157,7 @@ function NowCard({ step, data, now, demo }: { step: NextStep; data: HomeData; no
             </Link>
           }
         >
-          <p>ชื่อทีมขึ้นในห้องรอ ให้ทุกทีมเห็นก่อนเปิดงาน</p>
+          <p>ชื่อทีมจะขึ้นในห้องรอ ให้ทุกทีมเห็นก่อนเปิดงาน</p>
         </Card>
       );
     case "countdown":
@@ -165,7 +165,7 @@ function NowCard({ step, data, now, demo }: { step: NextStep; data: HomeData; no
         <Card
           title={
             <>
-              อีก <Countdown at={step.at.toISOString()} frozenNow={frozen} doneText="ไม่กี่นาที" /> เปิดงาน
+              <Countdown at={step.at.toISOString()} frozenNow={frozen} prefix="อีก " suffix=" เปิดงาน" doneText="ถึงเวลาเปิดงานแล้ว" />
             </>
           }
           action={<DiscordAction data={data} label="เข้า Discord รอไว้เลย" demo={demo} />}
@@ -175,7 +175,7 @@ function NowCard({ step, data, now, demo }: { step: NextStep; data: HomeData; no
       );
     case "opening":
       return (
-        <Card title="เปิดงานแล้ว · เข้า Discord ตอนนี้" action={<DiscordAction data={data} label="เข้า Discord" demo={demo} />}>
+        <Card title="เปิดงานแล้ว · เข้า Discord ได้เลย" action={<DiscordAction data={data} label="เข้า Discord" demo={demo} />}>
           <p>เริ่ม {time(step.at)} ทาง Discord</p>
         </Card>
       );
@@ -183,10 +183,10 @@ function NowCard({ step, data, now, demo }: { step: NextStep; data: HomeData; no
       return (
         <Card title={step.slot.th} action={<DiscordAction data={data} label="เข้าเวิร์กช็อปใน Discord" demo={demo} />}>
           {step.started ? (
-            <p>เริ่มแล้ว {time(step.at)}</p>
+            <p>เริ่มตั้งแต่ {time(step.at)}</p>
           ) : (
             <p>
-              {thaiWhen(step.at)} · อีก <Countdown at={step.at.toISOString()} frozenNow={frozen} doneText="ไม่กี่นาที" />
+              {thaiWhen(step.at)} · <Countdown at={step.at.toISOString()} frozenNow={frozen} prefix="อีก " doneText="ถึงเวลาแล้ว" />
             </p>
           )}
         </Card>
@@ -194,7 +194,7 @@ function NowCard({ step, data, now, demo }: { step: NextStep; data: HomeData; no
     case "island":
       return (
         <Card
-          title="ทีมของเรารออยู่บนเกาะ Elemental"
+          title="แปลงของทีมรออยู่บนเกาะ Elemental"
           action={
             <Link href={data.islandUrl ?? "#now"} className={bright} style={brightStyle}>
               ไปที่เกาะ
@@ -213,20 +213,20 @@ function NowCard({ step, data, now, demo }: { step: NextStep; data: HomeData; no
     case "consent":
       return (
         <Card
-          title="ก่อนส่งงาน: แบบสอบถามและผู้ปกครอง"
+          title="ก่อนส่งงาน: แบบสอบถามและความยินยอมผู้ปกครอง"
           action={
             <a href="#consent" className={bright} style={brightStyle}>
               ทำให้ครบ
             </a>
           }
         >
-          <p>ต้องครบทุกคนในทีมก่อนส่งงาน ปิดรับ {time(step.handInAt)}</p>
+          <p>ทุกคนในทีมต้องตอบแบบสอบถาม คนที่อายุไม่ถึง 20 ปีต้องให้ผู้ปกครองยืนยันด้วย ปิดรับ {time(step.handInAt)}</p>
         </Card>
       );
     case "hand-in":
       return (
         <Card
-          title={step.handedIn ? "ส่งผลงานแล้ว" : "ส่งผลงานคืนนี้"}
+          title={step.handedIn ? "ส่งผลงานแล้ว" : "ส่งผลงานวันนี้"}
           action={
             <Link href={demo ? "/hackathon/join/demo/hand-in" : `/hackathon/join/${data.token}/hand-in`} className={bright} style={brightStyle}>
               {step.handedIn ? "ดูหรือแก้ผลงาน" : "ส่งผลงาน"}
@@ -234,7 +234,7 @@ function NowCard({ step, data, now, demo }: { step: NextStep; data: HomeData; no
           }
         >
           <p>
-            ปิดรับ {time(step.at)} · อีก <Countdown at={step.at.toISOString()} frozenNow={frozen} doneText="ปิดรับแล้ว" />
+            ปิดรับ {time(step.at)} · <Countdown at={step.at.toISOString()} frozenNow={frozen} prefix="อีก " doneText="ปิดรับแล้ว" />
             {step.handedIn ? " แก้ได้จนปิดรับ" : ""}
           </p>
         </Card>
@@ -313,10 +313,10 @@ function Checklist({ items, data, demo }: { items: ReturnType<typeof checklist>;
 function NextSteps({ data, showIsland }: { data: HomeData; showIsland: boolean }) {
   const cards = [
     ...(showIsland && data.islandUrl
-      ? [{ key: "island", href: data.islandUrl, title: "ที่นั่งบนเกาะ Elemental", body: "แปลงของทีมเราบนเกาะ โตตามจำนวนคนที่ลองใช้ผลงาน", link: "ไปที่เกาะ" }]
+      ? [{ key: "island", href: data.islandUrl, title: "แปลงของทีมบนเกาะ Elemental", body: "แปลงของทีมเราบนเกาะ โตตามจำนวนคนที่ลองใช้ผลงาน", link: "ไปที่เกาะ" }]
       : []),
     ...(data.mentorsUrl
-      ? [{ key: "mentors", href: data.mentorsUrl, title: "คุยกับพี่เจ้าของโจทย์", body: "จองเวลาคุยทั้งทีมกับพี่เจ้าของโจทย์หรือพี่ mentor", link: "จองเวลาคุย" }]
+      ? [{ key: "mentors", href: data.mentorsUrl, title: "คุยกับพี่เจ้าของโจทย์หรือพี่ mentor", body: "จองเวลาให้ทั้งทีมเข้าคุยพร้อมกัน", link: "จองเวลาคุย" }]
       : []),
   ];
   if (cards.length === 0) return null;
@@ -425,7 +425,7 @@ export function HomeFooter({ line }: { line?: string | null }) {
         </a>
       )}
       <a href={SHIFT_PAYMENT.lineUrl} target="_blank" rel="noopener noreferrer" className={textLink}>
-        ช่วยเหลือ ทักไลน์ {SHIFT_PAYMENT.lineId}
+        ติดปัญหา ทักไลน์ {SHIFT_PAYMENT.lineId}
       </a>
     </footer>
   );

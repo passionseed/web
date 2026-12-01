@@ -61,7 +61,7 @@ function EmailSignIn({ demo, startOpen }: { demo?: boolean; startOpen?: boolean 
           body={{ email: sentTo }}
           sentLine={
             <>
-              ถ้า <span className="font-semibold">{sentTo}</span> เป็นอีเมลที่ใช้จ่ายค่าสมัคร รหัส 6 หลักจะส่งไปที่นั่น ใส่รหัสตรงนี้
+              ถ้า <span className="font-semibold">{sentTo}</span> ตรงกับอีเมลที่ใช้สมัคร ระบบจะส่งรหัส 6 หลักไปให้ ใส่รหัสตรงนี้
             </>
           }
           doneHref={demo ? `${HOME_PATH}/demo` : HOME_PATH}
@@ -76,7 +76,7 @@ function EmailSignIn({ demo, startOpen }: { demo?: boolean; startOpen?: boolean 
   if (!open) {
     return (
       <button type="button" onClick={() => setOpen(true)} className="block w-full text-center text-sm underline underline-offset-4" style={{ color: EL.inkSoft }}>
-        ไม่มี Discord? ใช้อีเมลที่จ่ายค่าสมัคร
+        ไม่มี Discord? ใช้อีเมลที่ใช้สมัคร
       </button>
     );
   }
@@ -90,7 +90,7 @@ function EmailSignIn({ demo, startOpen }: { demo?: boolean; startOpen?: boolean 
       }}
     >
       <label htmlFor="signin-email" className="block text-sm">
-        อีเมลที่ใช้จ่ายค่าสมัคร
+        อีเมลที่ใช้สมัคร
       </label>
       <div className="flex gap-2">
         <input

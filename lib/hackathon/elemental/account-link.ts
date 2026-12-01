@@ -66,12 +66,12 @@ export async function paidRowsForEmail(eventSlug: string, email: string): Promis
 export function accountCodeEmailContent(code: string) {
   const minutes = Math.round(CODE_WINDOW_MS / 60000);
   const subject = `รหัสเข้า ${ELEMENTAL.edition} Hackathon: ${code}`;
-  const lead = `รหัสของคุณคือ ${code} ใส่ในหน้าของเราได้เลย ใช้ได้ ${minutes} นาที`;
+  const lead = `รหัสเข้างานคือ ${code} ใส่ในหน้าที่ขอรหัสได้เลย ใช้ได้ ${minutes} นาที`;
   const outro = `ถ้าไม่ได้ขอ ไม่ต้องทำอะไร มีคำถามทักไลน์ ${SHIFT_PAYMENT.lineId}`;
   return {
     subject,
     text: [lead, outro].join("\n\n"),
-    html: `<p>รหัสของคุณคือ</p><p style="font-size:28px;font-weight:700;letter-spacing:6px">${code}</p><p>ใส่ในหน้าของเราได้เลย ใช้ได้ ${minutes} นาที</p><p>${outro}</p>`,
+    html: `<p>รหัสเข้างานคือ</p><p style="font-size:28px;font-weight:700;letter-spacing:6px">${code}</p><p>ใส่ในหน้าที่ขอรหัสได้เลย ใช้ได้ ${minutes} นาที</p><p>${outro}</p>`,
   };
 }
 

@@ -43,7 +43,7 @@ function ParentStep({ token, m, quiet, demo }: { token: string; m: BeforeStartMe
     case "agreed":
       return <Step done>ผู้ปกครองยินยอมแล้ว</Step>;
     case "agreed_offline":
-      return <Step done>ทีมงานได้รับความยินยอมจากผู้ปกครองทางไลน์หรือเอกสารแล้ว</Step>;
+      return <Step done>ผู้ปกครองยินยอมให้เข้าร่วมงานแล้ว (แจ้งทีมงานทางไลน์หรือเอกสาร)</Step>;
     case "waiting":
       if (m.parentLinkExpired) {
         return (

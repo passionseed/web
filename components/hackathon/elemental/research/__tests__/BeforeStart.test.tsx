@@ -26,7 +26,7 @@ function renderWith(m: Partial<BeforeStartMember>) {
 describe("BeforeStart", () => {
   it("shows a parent sign-off staff recorded from LINE or paper as done", () => {
     renderWith({ parent: "agreed_offline" });
-    expect(screen.getByText("ทีมงานได้รับความยินยอมจากผู้ปกครองทางไลน์หรือเอกสารแล้ว")).toBeInTheDocument();
+    expect(screen.getByText("ผู้ปกครองยินยอมให้เข้าร่วมงานแล้ว (แจ้งทีมงานทางไลน์หรือเอกสาร)")).toBeInTheDocument();
     // Nothing left to send.
     expect(screen.queryByRole("textbox")).toBeNull();
   });

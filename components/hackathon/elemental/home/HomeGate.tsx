@@ -25,7 +25,7 @@ export function HomeSignedOut({ demo }: { demo?: boolean }) {
           {ELEMENTAL.edition} Hackathon
         </p>
         <Heading>เข้าหน้าหลักของงาน</Heading>
-        <p style={{ color: EL.inkSoft }}>ทีม Discord โจทย์ และสิ่งที่ต้องทำต่อ อยู่ที่นี่</p>
+        <p style={{ color: EL.inkSoft }}>Discord ของงาน ทีม โจทย์ และสิ่งที่ต้องทำต่อ อยู่ที่นี่</p>
       </div>
       <HomeSignIn demo={demo} />
       <HomeFooter />
@@ -40,13 +40,13 @@ export function HomeNotFound({ demo }: { demo?: boolean }) {
       <div className="space-y-3">
         <Heading>ไม่พบการสมัคร</Heading>
         <p style={{ color: EL.inkSoft }}>
-          บัญชีนี้ยังไม่มีการสมัครที่จ่ายแล้ว ถ้าจ่ายแล้ว ลองเข้าด้วยอีเมลที่ใช้จ่ายค่าสมัคร หรือเปิดหน้าของเราจากลิงก์ในอีเมล
+          บัญชีนี้ยังไม่มีการสมัครที่จ่ายแล้ว ถ้าจ่ายแล้ว ลองเข้าด้วยอีเมลที่ใช้สมัคร หรือเปิดหน้าการสมัครจากลิงก์ในอีเมล
         </p>
       </div>
       <HomeSignIn demo={demo} emailOnly />
       <p className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
         <Link href="/hackathon/join/find" className="underline underline-offset-4">
-          หาหน้าของเรา
+          หาหน้าการสมัคร
         </Link>
         <Link href="/hackathon/join" className="underline underline-offset-4">
           สมัคร {ELEMENTAL.edition} Hackathon

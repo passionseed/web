@@ -20,10 +20,10 @@ type Phase = "idle" | "entering" | "checking" | "done";
 // DRAFT copy
 const ASK_LINE = `ทักไลน์ ${SHIFT_PAYMENT.lineId}`;
 const ERROR_COPY: Record<string, string> = {
-  rate_limited: "ขอรหัสหรือลองบ่อยไปหน่อย รอสักครู่แล้วลองใหม่",
+  rate_limited: "ขอรหัสหรือกรอกรหัสบ่อยเกินไป รอสักครู่แล้วลองใหม่",
   wrong: "รหัสไม่ตรง ลองดูอีกที",
   expired: "รหัสนี้หมดเวลาแล้ว กดส่งรหัสใหม่",
-  taken: `การสมัครนี้เชื่อมกับอีกบัญชีไปแล้ว ถ้าไม่ใช่เรา ${ASK_LINE}`,
+  taken: `การสมัครนี้เชื่อมกับอีกบัญชีไปแล้ว ถ้าไม่ใช่บัญชีของเรา ${ASK_LINE}`,
   not_paid: "ใช้ได้หลังสลิปผ่านแล้ว",
   no_email: `ไม่พบอีเมลของการสมัครนี้ ${ASK_LINE}`,
   invalid: "อีเมลนี้ดูไม่ถูก ลองพิมพ์ใหม่",

@@ -33,8 +33,8 @@ const filled = { backgroundColor: EL.flame, color: EL.flameWhite };
 const DISCORD_FAILED = "เชื่อม Discord ไม่สำเร็จ ลองอีกครั้ง หรือทักไลน์ทีมงาน";
 
 export const DISCORD_OUTCOME_COPY: Partial<Record<ElementalDiscordOutcome, string>> = {
-  not_member: "เชื่อมบัญชีแล้ว แต่ยังพาเข้ากลุ่มให้ไม่ได้ เข้าด้วยลิงก์เชิญด้านล่างแทนได้เลย",
-  taken: "หน้านี้เชื่อมกับ Discord อีกบัญชีไปแล้ว ถ้าไม่ใช่เรา ทักไลน์ทีมงาน",
+  not_member: "เชื่อมบัญชีแล้ว แต่พาเข้า Discord ของงานให้ไม่ได้ เข้าด้วยลิงก์เชิญด้านล่างแทนได้เลย",
+  taken: "การสมัครนี้เชื่อมกับ Discord อีกบัญชีไปแล้ว ถ้าไม่ใช่บัญชีของเรา ทักไลน์ทีมงาน",
   not_paid: "ปุ่มนี้ใช้ได้หลังสลิปผ่านแล้ว",
   no_discord: DISCORD_FAILED,
   auth: DISCORD_FAILED,
@@ -80,7 +80,7 @@ export function AccountStep({ token, reg, links, discordOutcome, demo }: Common)
           เปิดบัญชีเข้างาน
         </h2>
         <p className="text-pretty" style={{ color: EL.inkSoft }}>
-          กดปุ่มเดียว ได้บัญชี PassionSeed และเข้ากลุ่ม Discord ของงานพร้อมกัน ห้องรอ โจทย์ และทีม อยู่ในบัญชีนี้
+          กดปุ่มเดียว ได้บัญชี PassionSeed และเข้า Discord ของงานพร้อมกัน จากนั้นดูห้องรอ โจทย์ และทีมได้ที่หน้าหลักของงาน
         </p>
       </div>
       <div className="space-y-2">
@@ -100,7 +100,7 @@ export function GoHome({ demo }: { demo?: boolean }) {
         บัญชีพร้อมแล้ว
       </h2>
       <p className="text-pretty" style={{ color: EL.inkSoft }}>
-        ทีม Discord โจทย์ และทุกอย่างของงานอยู่ที่หน้าหลัก เข้าจากเครื่องไหนก็ได้ด้วยบัญชีนี้
+        ทีม โจทย์ Discord ของงาน และสิ่งที่ต้องทำต่อ อยู่ที่หน้าหลัก เข้าจากเครื่องไหนก็ได้ด้วยบัญชีนี้
       </p>
       <Link href={demo ? `${HOME_PATH}/demo` : HOME_PATH} className={`${button} w-full`} style={filled}>
         ไปหน้าหลักของงาน

@@ -136,7 +136,7 @@ const CHECK_LABELS: Record<CheckKey, string> = {
   discord: "Discord",
   team: "ทีม",
   name: "ตั้งชื่อทีม",
-  consent: "ผู้ปกครอง+แบบสอบถาม",
+  consent: "ก่อนเริ่ม",
   "hand-in": "ส่งผลงาน",
 };
 
