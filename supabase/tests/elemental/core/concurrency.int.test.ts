@@ -16,7 +16,7 @@ import { Client } from "pg";
 
 import { applyAll, connectionString, MIGRATIONS_DIR, psql, start, stop } from "@/scripts/elemental/harness";
 
-const MIGRATION = "20261201210000_elemental_core.sql";
+const MIGRATION = "20261201230000_elemental_core.sql";
 const GUILD = "800000000000000001";
 /** Made-up Discord ids 9000000000000000nn (as strings: they pass 2^53). */
 const uid = (n: number) => `9${String(n).padStart(17, "0")}`;

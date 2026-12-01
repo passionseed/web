@@ -184,7 +184,7 @@ BEGIN
 END $$;
 
 -- The canvas target: the team's linked project canvas, with the board owner for updatedBy.
--- elemental_canvas_links comes from 20261201210100 (E11); a stand-in with its
+-- elemental_canvas_links comes from 20261201230100 (E11); a stand-in with its
 -- documented columns is made only where that file has not run.
 DO $$
 BEGIN

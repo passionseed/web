@@ -1,4 +1,4 @@
--- Elemental bridge (20261201210300, 20261201210400): a paid sign-up whose
+-- Elemental bridge (20261201230300, 20261201230400): a paid sign-up whose
 -- Discord is linked becomes an island member with no code; main's hackathon
 -- teams are mirrored onto the island by their own pick or a staff element.
 -- Every id and name here is made up.

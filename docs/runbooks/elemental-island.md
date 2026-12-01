@@ -121,13 +121,14 @@ ELEMENTAL_DATABASE_URL=postgresql://elemental_bot:stub@127.0.0.1:5432/postgres \
 ## B. Migrations (production, Wed 2 Dec, only after the founder says go)
 
 Five files, all additive and idempotent, all after `main`'s newest
-(`20261201200300`). CI's `elemental-sql` job checks the order.
+(`20261201220000_shift_quest_talk.sql` on 1 Dec; renamed from `202612012100xx`
+when it landed). CI's `elemental-sql` job checks the order.
 
-- `20261201210000_elemental_core.sql`
-- `20261201210100_elemental_testers_canvas.sql` (`handin_due_at` Thu 10 Dec 18:00)
-- `20261201210200_elemental_lessons.sql`
-- `20261201210300_elemental_team_element.sql` (a nullable `element` on `hackathon_event_teams`)
-- `20261201210400_elemental_registration_bridge.sql` (member sync and team import)
+- `20261201230000_elemental_core.sql`
+- `20261201230100_elemental_testers_canvas.sql` (`handin_due_at` Thu 10 Dec 18:00)
+- `20261201230200_elemental_lessons.sql`
+- `20261201230300_elemental_team_element.sql` (a nullable `element` on `hackathon_event_teams`)
+- `20261201230400_elemental_registration_bridge.sql` (member sync and team import)
 
 If `main` gains a later migration before the merge, rename these to sort
 after it (CI fails until you do).
@@ -143,7 +144,8 @@ supabase db push
 
 Anything else listed: stop, unless it is another main migration still
 waiting for its own push. On 1 Dec those were `20261201200000` to
-`20261201200300` (#479, #480, #489, #490, "needs db push"); they push first
+`20261201200300` (#479, #480, #489, #490, "needs db push"), and possibly
+`20261201205000` (#451) and `20261201220000` (#496); they push first
 under their own go, or together only if Big says so. **Push right after the
 merge:** Connect Discord now waits for the island's answer before it adds
 anyone to the server, so until these five exist a student who presses it sees

@@ -37,7 +37,7 @@
 -- Prod-first apply (AGENTS.md): additive and idempotent, safe to run twice.
 -- Needs 20261123130000_hackathon_event_teams.sql,
 -- 20261126090000_elemental_discord_link.sql (both on main) and
--- 20261201210000_elemental_core.sql.
+-- 20261201230000_elemental_core.sql.
 
 ALTER TABLE public.elemental_teams
   ADD COLUMN IF NOT EXISTS hackathon_team_id uuid NULL
