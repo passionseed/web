@@ -54,7 +54,8 @@ export const INSTALL = {
     /**
      * The quiet link at the bottom of every wall screen (2026-12-01): into
      * the island in this browser for a day, then the wall offers the install
-     * again. DRAFT until the three-model Thai review.
+     * again. Thai reviewed 2026-12-01 (Gemini, Cursor, Codex): no problems
+     * found; "ติดตั้งไม่ได้" framing rejected as a fail state.
      */
     skip: "เล่นในเบราว์เซอร์ไปก่อน",
     ios: {
