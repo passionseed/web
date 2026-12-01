@@ -115,7 +115,7 @@ describe("the notice to the sign-up's contact email (security review of #451)", 
     expect(mockSend).toHaveBeenCalledTimes(1);
     const sent = (mockSend.mock.calls[0] as unknown as [{ to: string; subject: string; html: string }])[0];
     expect(sent.to).toBe("contact@example.com");
-    expect(sent.subject).toContain("ผู้ปกครองของ มิว ตอบแบบฟอร์มความยินยอมแล้ว");
+    expect(sent.subject).toContain("มีการตอบแบบฟอร์มความยินยอมในนามผู้ปกครองของ มิว แล้ว");
     expect(sent.html).toContain("ถ้าผู้ปกครองของ มิว ไม่ได้เป็นคนตอบ");
     expect(sent.html).not.toMatch(/งานวิจัย|ไม่ยินยอม/);
   });
@@ -123,7 +123,7 @@ describe("the notice to the sign-up's contact email (security review of #451)", 
     mockTarget = { ...mockTarget!, parent_consented_at: "2026-12-01T00:00:00Z" };
     await withdrawElementalParentDecision();
     const sent = (mockSend.mock.calls[0] as unknown as [{ subject: string }])[0];
-    expect(sent.subject).toContain("ถอนความยินยอมแล้ว");
+    expect(sent.subject).toContain("มีการถอนความยินยอมในนามผู้ปกครองของ");
   });
   it("isn't sent to the parent's own address", async () => {
     mockTarget = { ...mockTarget!, contactEmail: "p@example.com" };

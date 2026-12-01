@@ -54,11 +54,12 @@ export function buildElementalParentNotice(input: { nickname: string; kind: Pare
   const did = input.kind === "answered" ? "ตอบแบบฟอร์มความยินยอม" : "ถอนความยินยอม";
   const doer = input.kind === "answered" ? "เป็นคนตอบ" : "เป็นคนถอน";
   return {
-    subject: `ผู้ปกครองของ ${input.nickname} ${did}แล้ว: ${ELEMENTAL.edition} Hackathon`,
+    // Says what happened in the parent's name, not that the parent did it: this notice exists in case they didn't.
+    subject: `มีการ${did}ในนามผู้ปกครองของ ${input.nickname} แล้ว: ${ELEMENTAL.edition} Hackathon`,
     html: `
       <div style="font-family:Arial,sans-serif;line-height:1.6;color:#1f1a17">
         <p>สวัสดีค่ะ</p>
-        <p>ผู้ปกครองของ ${who} ${did}สำหรับ ${ELEMENTAL.series} ${ELEMENTAL.edition} Hackathon แล้วค่ะ</p>
+        <p>มีการ${did}ในนามผู้ปกครองของ ${who} สำหรับ ${ELEMENTAL.series} ${ELEMENTAL.edition} Hackathon แล้วค่ะ</p>
         <p>ถ้าผู้ปกครองของ ${who} ไม่ได้${doer} ทักไลน์ทีมงาน ${escapeHtml(SHIFT_PAYMENT.lineId)} ได้เลยค่ะ</p>
       </div>
     `,
