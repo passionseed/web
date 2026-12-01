@@ -179,8 +179,9 @@ roles), so a bug in it can only call `elemental_bot_*` functions.
 The SHIFT bot's application is already in the real Elemental server. Invite
 it to the **rehearsal** server too (OAuth2 URL generator, scopes `bot` and
 `applications.commands`). No privileged intent is needed. In **both**
-servers it needs these permissions (integer `2252120057302096`;
-`scripts/elemental/setup-guild.ts` holds the same list and checks it):
+servers it needs these permissions (integer `2252188813478992`;
+`scripts/elemental/setup-guild.ts` holds the same list, prints it in
+`--help`, and changes nothing while one is missing):
 
 | Bot permission (server-wide) | Why |
 |---|---|
@@ -190,6 +191,8 @@ servers it needs these permissions (integer `2252120057302096`;
 | View Channels, Send Messages, Read Message History | Posts, invites, the picker; re-reading pins and card-override images |
 | Embed Links, Attach Files | `/report` embeds; the island, card and legend file |
 | Create Public Threads, Send Messages in Threads | One `/tester` mirror thread per element in the staff channel |
+| Create Private Threads | `#start-here` and `#news` deny it to students; a channel overwrite may only deny what the bot holds |
+| Connect, Speak, Use Voice Activity | The campfire call and the mentor rooms: their overwrites allow these to Paid and staff |
 | Pin Messages | The team welcome and the canvas link pins |
 | Add Reactions, Use Application Commands | A channel overwrite may only grant what the bot holds |
 
@@ -204,12 +207,16 @@ None of this changes anything in the SHIFT server.
 
 `scripts/elemental/setup-guild.ts` does this section through the bot's own
 API access. It is a **dry run unless `--apply`**, it refuses the SHIFT server
-(`DISCORD_SHIFT_GUILD_ID`, and refuses to run when that is unset), it only
-creates what is missing and sets the overwrites below, never deletes or
-renames anything, and prints the ids `seed.json` needs. Run it from a
-checkout with `.env.local` (the bot token and `DISCORD_SHIFT_GUILD_ID`):
+(`DISCORD_SHIFT_GUILD_ID`, and refuses to run when that is unset), it takes
+only a `--guild` listed in `ELEMENTAL_GUILD_IDS` (the same value as
+`bot.env`), it changes nothing while the bot lacks a section D permission
+(`refused: The bot's role is missing: ...`), it only creates what is missing
+and sets the overwrites below, never deletes or renames anything, and prints
+the ids `seed.json` needs. Run it from a checkout with `.env.local` (the bot
+token and `DISCORD_SHIFT_GUILD_ID`):
 
 ```bash
+export ELEMENTAL_GUILD_IDS=<real id>,<rehearsal id>
 pnpm exec dotenv -e .env.local -- tsx scripts/elemental/setup-guild.ts --guild <rehearsal id> --edition elemental-dryrun
 pnpm exec dotenv -e .env.local -- tsx scripts/elemental/setup-guild.ts --guild <real id> --paid-role <the web's ELEMENTAL_DISCORD_ROLE_ID>
 # after Big's go, the same with --apply; run it again: it should plan nothing
@@ -220,7 +227,8 @@ KEY=ID`, `--category ELEMENT=ID` adopt one by id). For the real server it never
 makes a Paid role: Paid is the web's `ELEMENTAL_DISCORD_ROLE_ID` (from
 `--paid-role`, or from that env when `ELEMENTAL_DISCORD_GUILD_ID` is the same
 server), otherwise students connect on the web, get one role, and the bot
-checks another. Its warnings say what section D still misses.
+checks another. A `refused:` line names any section D permission still
+missing; a warning says when the bot's role is below Paid.
 
 **Roles.**
 
@@ -366,6 +374,14 @@ pnpm exec tsx scripts/elemental/sync-members.ts
       Discord linked yet (email sign-in, or not connected: chase them to
       press Connect Discord), and the registration ids of any conflict
       (one Discord account on two sign-ups) for `/el whois` and `/el link`.
+- [ ] It also revokes: a sign-up with an island seat that is no longer paid
+      (cancelled or reopened) loses the seat (`N no longer paid and taken off
+      the island`), and the bot's sweep drops it from its team channel. Its
+      registration id is printed: take the Paid role off that Discord
+      account. The admin page's status change does the same sync at once.
+- [ ] A relinked Discord account, or a member added after the team channel
+      exists, flags the team (`reconcile_at`); the sweep sets the channel's
+      people again within 3 minutes (the old account loses access).
 
 **Teams.** Each web team's element is the team's own pick
 (`hackathon_event_teams.element`), free to change until **Fri 4 Dec 18:00**
@@ -376,18 +392,24 @@ team with no element goes, in turn, to the element with the fewest live
 island teams. It writes the proposal to
 `scripts/elemental/local/proposed-elements.json` and prints the command:
 
+The import reads each member's roles in the real server with the bot token
+(`DISCORD_BOT_TOKEN` from `.env.local`): anyone holding Host, Helper, Mentor,
+Judge or Safety is staff and never goes on a team, even without the island's
+staff flag. Without the token it refuses.
+
 ```bash
-pnpm exec tsx scripts/elemental/import-teams.ts --dry-run
+pnpm exec dotenv -e .env.local -- tsx scripts/elemental/import-teams.ts --dry-run
 # review or edit the proposal, then:
-pnpm exec tsx scripts/elemental/import-teams.ts --elements scripts/elemental/local/proposed-elements.json
+pnpm exec dotenv -e .env.local -- tsx scripts/elemental/import-teams.ts --elements scripts/elemental/local/proposed-elements.json
 # or one team at a time:
-pnpm exec tsx scripts/elemental/import-teams.ts --element <hackathon team id>=fire
+pnpm exec dotenv -e .env.local -- tsx scripts/elemental/import-teams.ts --element <hackathon team id>=fire
 ```
 
 - [ ] One line per team: `on the island` with its element and slot, `NO
       ELEMENT` (in the proposal), `no synced member yet` (nobody on it has
       connected Discord), or `NAME REFUSED` (give `--name <id>="..."`, 3 to
-      60 characters).
+      60 characters). `N hold a staff role in Discord, so not on the team`
+      names nobody: check the team with `/el whois` if it looks wrong.
 - [ ] The bot makes each new team's channel within 3 minutes (its sweep).
 - [ ] Safe to run again: it adds members who connected since and never
       changes a team already on the island. Run it once more on **Sat 5 Dec

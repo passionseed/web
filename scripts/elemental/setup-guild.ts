@@ -4,6 +4,7 @@
  * private category per element, and every permission overwrite on them. Then
  * it prints the ids scripts/elemental/local/seed.json needs.
  *
+ *   export ELEMENTAL_GUILD_IDS=<real id>,<rehearsal id>   # the bot.env value; --guild must be one
  *   pnpm exec dotenv -e .env.local -- tsx scripts/elemental/setup-guild.ts --guild <id>            # dry run
  *   pnpm exec dotenv -e .env.local -- tsx scripts/elemental/setup-guild.ts --guild <id> --apply    # changes it
  *
@@ -11,6 +12,9 @@
  * - without --apply it only reads the server and prints the plan;
  * - it refuses the SHIFT server (DISCORD_SHIFT_GUILD_ID), and refuses to run
  *   at all when that is unset, so it can never touch SHIFT by mistake;
+ * - --guild must also be listed in ELEMENTAL_GUILD_IDS (and that list must
+ *   not hold the SHIFT server), so a mistyped id is refused, not set up;
+ * - it changes nothing while the bot lacks a section D permission;
  * - it finds what already exists (by id when given, else by name) and only
  *   creates what is missing and sets the overwrites it plans; it never
  *   deletes a role, a channel or an overwrite, and never renames anything;
@@ -33,10 +37,12 @@
  *
  * What it cannot do (section D, a person with the server's admin rights):
  * invite the bot, give its role the permissions in section D, and drag its
- * role above Paid. It checks those and says what is missing.
+ * role above Paid. It checks those first: a missing permission refuses the
+ * run before any change; the role order is a warning.
  *
  * Env (never printed): DISCORD_SHIFT_BOT_TOKEN or DISCORD_BOT_TOKEN (the bot
- * the web and the SHIFT bot already use), DISCORD_SHIFT_GUILD_ID.
+ * the web and the SHIFT bot already use), DISCORD_SHIFT_GUILD_ID,
+ * ELEMENTAL_GUILD_IDS.
  */
 import { PermissionFlagsBits } from "discord.js";
 
@@ -107,9 +113,14 @@ export const EL_VISIBLE = P.ManageEvents;
 export const EL_STAFF: readonly RoleKey[] = ["host", "helper", "mentor", "safety"];
 
 /**
- * What the bot itself must hold server-wide (runbook section D, integer
- * 2252120057302096): the section D list plus Manage Events, which it grants
- * to the staff roles (Discord lets a bot grant only what it holds).
+ * What the bot itself must hold server-wide (runbook section D; the integer
+ * is BOT_PERMISSION_INTEGER, printed in --help): the section D list plus
+ * Manage Events, which it grants to the staff roles. Discord lets a bot put
+ * in a channel overwrite, allowed or denied, only a permission it holds, so
+ * every bit any overwrite here or in bot/src/elemental/channels.ts uses is
+ * on this list too (a test holds that): Connect, Speak and Use Voice
+ * Activity for the voice rooms, Create Private Threads for the read-only
+ * channels' deny. The script refuses to change anything while one is missing.
  */
 export const BOT_NEEDS: { name: string; bit: bigint }[] = [
   { name: "Manage Roles", bit: P.ManageRoles },
@@ -121,10 +132,14 @@ export const BOT_NEEDS: { name: string; bit: bigint }[] = [
   { name: "Embed Links", bit: P.EmbedLinks },
   { name: "Attach Files", bit: P.AttachFiles },
   { name: "Create Public Threads", bit: P.CreatePublicThreads },
+  { name: "Create Private Threads", bit: P.CreatePrivateThreads },
   { name: "Send Messages in Threads", bit: P.SendMessagesInThreads },
   { name: "Pin Messages", bit: P.PinMessages },
   { name: "Add Reactions", bit: P.AddReactions },
   { name: "Use Application Commands", bit: P.UseApplicationCommands },
+  { name: "Connect", bit: P.Connect },
+  { name: "Speak", bit: P.Speak },
+  { name: "Use Voice Activity", bit: P.UseVAD },
 ];
 
 /** Section D's permission integer: BOT_NEEDS together. */
@@ -227,6 +242,7 @@ export const USAGE = `usage: pnpm exec dotenv -e .env.local -- tsx scripts/eleme
 environment (never printed):
   DISCORD_SHIFT_BOT_TOKEN or DISCORD_BOT_TOKEN   the bot's token (the one the web uses)
   DISCORD_SHIFT_GUILD_ID                         the SHIFT server, which this refuses
+  ELEMENTAL_GUILD_IDS                            the Elemental servers (comma-separated); --guild must be one
   ELEMENTAL_DISCORD_GUILD_ID, ELEMENTAL_DISCORD_ROLE_ID   optional: the web's Paid role for that server
 
 Section D's permission integer for the bot's invite: ${BOT_PERMISSION_INTEGER}`;
@@ -407,10 +423,12 @@ export function buildPlan(state: GuildState, options: Options, env: Env = {}): P
   const isAdmin = has(botPerms, P.Administrator);
   const real = EDITIONS[options.edition].kind === "event";
 
-  // Section D: the bot's own permissions.
+  // Section D: the bot's own permissions. Preflight: with one missing, a
+  // step would fail halfway (an overwrite may only use what the bot holds),
+  // so nothing is changed until section D is done.
   if (!isAdmin) {
     const missing = BOT_NEEDS.filter((p) => !has(botPerms, p.bit)).map((p) => p.name);
-    if (missing.length) plan.warnings.push(`The bot's role is missing: ${missing.join(", ")} (runbook D, integer ${BOT_PERMISSION_INTEGER}).`);
+    if (missing.length) plan.refusals.push(`The bot's role is missing: ${missing.join(", ")} (runbook D, integer ${BOT_PERMISSION_INTEGER}).`);
   }
   if (everyone && has(big(everyone.permissions), EL_VISIBLE)) {
     plan.warnings.push("@everyone has Manage Events, so every student would see /el (the tools still refuse them). Take it off @everyone.");
@@ -646,6 +664,20 @@ export async function run(argv: string[], deps: SetupDeps): Promise<number> {
   }
   if (shift === options.guildId) {
     deps.err("Refused: that is the SHIFT server (DISCORD_SHIFT_GUILD_ID). This script only sets up Elemental servers.");
+    return 1;
+  }
+  // An explicit allowlist too: --guild must be one of the Elemental servers the bot serves.
+  const allowed = (deps.env.ELEMENTAL_GUILD_IDS ?? "").split(",").map((id) => id.trim()).filter(Boolean);
+  if (!allowed.length) {
+    deps.err("Refused: ELEMENTAL_GUILD_IDS is not set. Give the Elemental servers (the bot.env value): ELEMENTAL_GUILD_IDS=<real>,<rehearsal> pnpm exec dotenv -e .env.local -- tsx scripts/elemental/setup-guild.ts ...");
+    return 1;
+  }
+  if (allowed.includes(shift)) {
+    deps.err("Refused: ELEMENTAL_GUILD_IDS includes the SHIFT server (DISCORD_SHIFT_GUILD_ID). Fix it first.");
+    return 1;
+  }
+  if (!allowed.includes(options.guildId)) {
+    deps.err("Refused: --guild is not in ELEMENTAL_GUILD_IDS. This script only sets up the Elemental servers listed there.");
     return 1;
   }
   const token = deps.env.DISCORD_SHIFT_BOT_TOKEN || deps.env.DISCORD_BOT_TOKEN;

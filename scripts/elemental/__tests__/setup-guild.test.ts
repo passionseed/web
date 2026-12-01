@@ -11,6 +11,7 @@ import path from "node:path";
 
 import { PermissionFlagsBits as P } from "discord.js";
 
+import { BOT_ALLOW, EVERYONE_DENY, MEMBER_ALLOW } from "../../../bot/src/elemental/channels";
 import { EL_VISIBLE_PERMISSION } from "../../../bot/src/elemental/registry";
 import {
   BOT_PERMISSION_INTEGER,
@@ -19,6 +20,9 @@ import {
   MENTOR_ROOMS,
   ROLE_KEYS,
   categoryName,
+  categoryOverwrites,
+  channelOverwrites,
+  mentorRoomOverwrites,
   parseArgs,
   run,
   type ChannelInfo,
@@ -101,7 +105,7 @@ function deps(rest: Rest, env: Record<string, string | undefined> = {}) {
   const err: string[] = [];
   const tokens: string[] = [];
   const d: SetupDeps = {
-    env: { DISCORD_SHIFT_GUILD_ID: SHIFT, DISCORD_BOT_TOKEN: TOKEN, ...env },
+    env: { DISCORD_SHIFT_GUILD_ID: SHIFT, DISCORD_BOT_TOKEN: TOKEN, ELEMENTAL_GUILD_IDS: `${GUILD},810000000000000002`, ...env },
     out: (l) => out.push(l),
     err: (l) => err.push(l),
     rest: (t) => {
@@ -136,6 +140,24 @@ describe("setup-guild.ts", () => {
     expect(unknown.all()).toMatch(/DISCORD_SHIFT_GUILD_ID is not set/);
     expect(shift.tokens).toEqual([]);
     expect(unknown.tokens).toEqual([]);
+    expect(s.writes).toEqual([]);
+  });
+
+  it("refuses a --guild that is not in ELEMENTAL_GUILD_IDS, a missing list, and a list holding the SHIFT server", async () => {
+    const s = fakeServer();
+    const cases: [Record<string, string | undefined>, RegExp][] = [
+      [{ ELEMENTAL_GUILD_IDS: undefined }, /ELEMENTAL_GUILD_IDS is not set/],
+      [{ ELEMENTAL_GUILD_IDS: " , " }, /ELEMENTAL_GUILD_IDS is not set/],
+      [{ ELEMENTAL_GUILD_IDS: "810000000000000002" }, /--guild is not in ELEMENTAL_GUILD_IDS/],
+      [{ ELEMENTAL_GUILD_IDS: `${GUILD},${SHIFT}` }, /ELEMENTAL_GUILD_IDS includes the SHIFT server/],
+    ];
+    for (const [env, message] of cases) {
+      const r = deps(s.rest, env);
+      expect(await run(["--guild", GUILD, "--edition", "elemental-dryrun", "--apply"], r.d)).toBe(1);
+      expect(r.all()).toMatch(message);
+      // Refused before the token is used or the server is read.
+      expect(r.tokens).toEqual([]);
+    }
     expect(s.writes).toEqual([]);
   });
 
@@ -258,12 +280,40 @@ describe("setup-guild.ts", () => {
     expect(fragment(viaFlag.out).role_ids.paid).toBe(WEB_PAID);
   });
 
-  it("says what a person must fix in section D: missing bot permissions, the bot's role below Paid", async () => {
+  it("says what a person must fix in section D: missing bot permissions refuse, the bot's role below Paid warns", async () => {
     const s = fakeServer({ paid: true, botPerms: P.ManageRoles | P.ManageChannels, botPosition: 1 });
     const r = deps(s.rest);
-    expect(await run(["--guild", GUILD, "--paid-role", WEB_PAID], r.d)).toBe(0);
-    expect(r.all()).toMatch(/missing: Manage Events, Read Message History/);
+    expect(await run(["--guild", GUILD, "--paid-role", WEB_PAID], r.d)).toBe(1);
+    expect(r.all()).toMatch(/refused: The bot's role is missing: Manage Events, Read Message History/);
     expect(r.all()).toMatch(/Drag the bot's role above Elemental 2026/);
+    expect(s.writes).toEqual([]);
+  });
+
+  it("preflight: one missing permission (Create Private Threads, Connect) stops --apply before any change", async () => {
+    for (const lacking of [P.CreatePrivateThreads, P.Connect, P.Speak, P.UseVAD]) {
+      const s = fakeServer({ botPerms: BOT_PERMS & ~lacking });
+      const r = deps(s.rest);
+      expect(await run(["--guild", GUILD, "--edition", "elemental-dryrun", "--apply"], r.d)).toBe(1);
+      expect(r.all()).toMatch(/refused: The bot's role is missing/);
+      expect(r.all()).toMatch(/Nothing was changed\./);
+      expect(s.writes).toEqual([]);
+    }
+    // With all of them, the same run goes through.
+    const ok = fakeServer();
+    expect(await run(["--guild", GUILD, "--edition", "elemental-dryrun", "--apply"], deps(ok.rest).d)).toBe(0);
+  });
+
+  it("the permission integer covers every bit any overwrite uses, here and in the bot's team channels", () => {
+    let used = BigInt(0);
+    const add = (list: { allow: bigint; deny: bigint }[]) => list.forEach((o) => (used |= o.allow | o.deny));
+    for (const key of ["start_here", "news", "mirror", "reports", "campfire"] as const) add(channelOverwrites(key));
+    add(mentorRoomOverwrites());
+    add(categoryOverwrites());
+    used |= MEMBER_ALLOW | BOT_ALLOW | EVERYONE_DENY;
+    const integer = BigInt(BOT_PERMISSION_INTEGER);
+    expect(used & ~integer).toBe(BigInt(0));
+    expect(integer & P.CreatePrivateThreads).toBe(P.CreatePrivateThreads);
+    expect(BOT_PERMISSION_INTEGER).toBe("2252188813478992");
   });
 
   it("keeps what a person set on an existing channel, and warns when someone else can see a private one", async () => {

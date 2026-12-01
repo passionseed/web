@@ -33,6 +33,7 @@ REAL=<real Elemental server id>            # the web's ELEMENTAL_DISCORD_GUILD_I
 DRY=<rehearsal server id>
 PAID=<the web's ELEMENTAL_DISCORD_ROLE_ID> # Paid in the real server
 OPS=~/dev/passionseed/web-worktrees/elemental-ops   # a clean checkout of main
+export ELEMENTAL_GUILD_IDS="$REAL,$DRY"    # setup-guild.ts takes only these servers
 ```
 
 ## 0. Pre-checks (agent, any time Wed morning, no words needed)
@@ -45,9 +46,11 @@ pnpm exec dotenv -e .env.local -- tsx scripts/elemental/setup-guild.ts --guild "
 pnpm exec dotenv -e .env.local -- tsx scripts/elemental/setup-guild.ts --guild "$REAL" --paid-role "$PAID"
 ```
 
-- The two dry runs print `plan` lines and **no `refused:`**. A `warning:`
-  about missing bot permissions or the bot's role below Paid is Big's
-  section D: send Big the exact line and wait.
+- The two dry runs print `plan` lines and **no `refused:`**. A `refused: The
+  bot's role is missing: ...` line (permission integer `2252188813478992`) or
+  a `warning:` about the bot's role below Paid is Big's section D: send Big
+  the exact line and wait. While a permission is missing, `--apply` changes
+  nothing.
 - `Could not read the server` means the bot is not in that server (section D).
 
 ## 1. Merge (agent, after "go merge 456")
@@ -233,7 +236,7 @@ Elemental off.
 ## 6. Teams (agent, no words needed: a dry run only)
 
 ```bash
-admin pnpm exec tsx scripts/elemental/import-teams.ts --dry-run
+admin pnpm exec dotenv -e .env.local -- tsx scripts/elemental/import-teams.ts --dry-run   # reads Discord roles with the bot token
 ```
 
 It lists every team and, for teams with no element, a balanced proposal in
