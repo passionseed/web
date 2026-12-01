@@ -99,6 +99,7 @@ export function demoHome(q: DemoQuery): HomeData {
       team,
       isTeamStarter: true,
       teamPosition: 0,
+      teamMembers: team.roster.map((m, i) => ({ id: `demo-${i}`, name: m.name, paid: m.paid, you: i === 0 })),
       hasAccount: true,
       discordLinked: !noDiscord,
       discordJoined: !noDiscord,
