@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
@@ -13,7 +14,11 @@ const FILTERS: { key: Filter; label: string; test: (r: OwnerAdminRow) => boolean
   { key: "all", label: "All", test: () => true },
   { key: "judges", label: "ผู้ตัดสิน (judges)", test: (r) => Boolean(r.roles?.judge) },
   { key: "mentors", label: "Mentors", test: (r) => Boolean(r.roles?.mentor) },
-  { key: "approval", label: "Needs approval", test: (r) => Boolean(r.roles?.mentor && r.mentor && !r.mentor.approved) },
+  {
+    key: "approval",
+    label: "Needs approval",
+    test: (r) => Boolean(r.roles?.mentor && r.mentor && !r.mentor.approved) || !r.uploadsApproved,
+  },
   { key: "noclip", label: "Clip not in", test: (r) => Boolean(r.roles?.clip && r.videos === 0) },
 ];
 
@@ -30,16 +35,31 @@ function ClipCell({ row }: { row: OwnerAdminRow }) {
   return <span className="font-medium">sent ({row.videos})</span>;
 }
 
-/** The owner list with filters and an Approve button for mentors waiting on the team. */
+/** The owner list with filters, and Approve buttons for mentors and self-registered orgs waiting on the team. */
 export function OwnersTable({ rows }: { rows: OwnerAdminRow[] }) {
   const [filter, setFilter] = useState<Filter>("all");
   const [approved, setApproved] = useState<Set<string>>(new Set());
+  const [approvedOrgs, setApprovedOrgs] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const active = FILTERS.find((f) => f.key === filter)!;
   const shown = rows.filter(active.test);
   const judges = rows.filter((r) => r.roles?.judge);
+
+  async function approveUploads(org: string) {
+    setError(null);
+    setBusy(`org:${org}`);
+    try {
+      const res = await fetch(`/api/admin/hackathon/owners/${encodeURIComponent(org)}/approve`, { method: "POST" });
+      if (!res.ok) throw new Error(`Approve uploads failed (${res.status})`);
+      setApprovedOrgs((s) => new Set(s).add(org));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Approve uploads failed");
+    } finally {
+      setBusy(null);
+    }
+  }
 
   async function approve(id: string) {
     setError(null);
@@ -64,7 +84,11 @@ export function OwnersTable({ rows }: { rows: OwnerAdminRow[] }) {
         </p>
         <p className="mt-1 text-muted-foreground">
           Approving a mentor lets students see and book their 6 to 9 Dec hours. Invited orgs (signed owner-kit link) are approved on their first saved times;
-          self-registered ones wait here. Owner page: /hackathon/elemental/owner
+          self-registered ones wait here. A self-registered org can&apos;t upload files (the bucket is public) until you approve its uploads. Owner page:
+          /hackathon/elemental/owner ·{" "}
+          <Link className="underline underline-offset-4" href="/admin/hackathon/owners/digests">
+            Team digests to owners
+          </Link>
         </p>
       </div>
 
@@ -103,6 +127,7 @@ export function OwnersTable({ rows }: { rows: OwnerAdminRow[] }) {
           <tbody>
             {shown.map((r) => {
               const isApproved = r.mentor ? r.mentor.approved || approved.has(r.mentor.id) : false;
+              const uploadsApproved = r.uploadsApproved || approvedOrgs.has(r.org);
               return (
                 <tr key={r.org} className="border-t align-top">
                   <td className="p-3">
@@ -112,6 +137,7 @@ export function OwnersTable({ rows }: { rows: OwnerAdminRow[] }) {
                     </p>
                     <div className="mt-1 flex gap-1">
                       {r.selfRegistered && <Badge variant="outline">self-registered</Badge>}
+                      {!uploadsApproved && <Badge variant="destructive">uploads waiting for approval</Badge>}
                       {!r.roles && <Badge variant="outline">no choices yet</Badge>}
                     </div>
                   </td>
@@ -139,11 +165,18 @@ export function OwnersTable({ rows }: { rows: OwnerAdminRow[] }) {
                   <td className="p-3">{r.mentor ? r.mentor.openSlots : "-"}</td>
                   <td className="p-3">{r.mentor ? r.mentor.bookings : "-"}</td>
                   <td className="p-3">
-                    {r.mentor && !isApproved && (
-                      <Button size="sm" onClick={() => approve(r.mentor!.id)} disabled={busy !== null}>
-                        {busy === r.mentor.id ? "Approving" : "Approve"}
-                      </Button>
-                    )}
+                    <div className="flex flex-col items-start gap-2">
+                      {!uploadsApproved && (
+                        <Button size="sm" onClick={() => approveUploads(r.org)} disabled={busy !== null}>
+                          {busy === `org:${r.org}` ? "Approving" : "Approve uploads"}
+                        </Button>
+                      )}
+                      {r.mentor && !isApproved && (
+                        <Button size="sm" onClick={() => approve(r.mentor!.id)} disabled={busy !== null}>
+                          {busy === r.mentor.id ? "Approving" : "Approve mentor"}
+                        </Button>
+                      )}
+                    </div>
                   </td>
                 </tr>
               );

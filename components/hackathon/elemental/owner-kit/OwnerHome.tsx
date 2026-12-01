@@ -8,7 +8,7 @@ import type { OwnerUploadedFile } from "@/lib/hackathon/elemental/owner-confirm-
 import { ownerKitPath, type OwnerElement } from "@/lib/hackathon/elemental/owner-link";
 import { mentorCellsSummary } from "@/lib/hackathon/elemental/owner-mentor";
 import type { OwnerMentorView } from "@/lib/hackathon/elemental/owner-mentor-store";
-import { ownerChoicesLine } from "@/lib/hackathon/elemental/owner-register";
+import { ownerChoicesLine, UPLOADS_WAIT_FOR_APPROVAL } from "@/lib/hackathon/elemental/owner-register";
 import { formatFileSize, shortName } from "@/lib/hackathon/elemental/owner-upload";
 
 import { OpenItemLink } from "./OpenItemLink";
@@ -106,10 +106,12 @@ export function OwnerHome({
   uploads,
   mentor,
   selfRegistered,
+  uploadsOpen = true,
   mentorOnly,
   orgName,
   discordUrl,
   welcome,
+  teams = null,
   emailStatus = null,
 }: {
   org: string;
@@ -120,10 +122,14 @@ export function OwnerHome({
   uploads: OwnerUploadedFile[];
   mentor: OwnerMentorView;
   selfRegistered: boolean;
+  /** False for a self-registered org staff haven't approved yet: no uploads until they do. */
+  uploadsOpen?: boolean;
   mentorOnly: boolean;
   orgName: string | null;
   discordUrl: string | null;
   welcome: boolean;
+  /** "Your teams" (OwnerTeams), first once the event is on, else after the checklist. */
+  teams?: { node: ReactNode; first: boolean } | null;
   /** Back from the link that confirms a new login email. */
   emailStatus?: OwnerEmailStatus | null;
 }) {
@@ -134,7 +140,13 @@ export function OwnerHome({
   const guide = ownerKitPath(org, element, signature);
   const videos = uploads.filter((f) => VIDEO.test(f.key));
   const images = uploads.filter((f) => IMAGE.test(f.key));
-  const uploader = <OwnerUploader org={org} element={element} signature={signature} due={due} />;
+  const uploader = uploadsOpen ? (
+    <OwnerUploader org={org} element={element} signature={signature} due={due} />
+  ) : (
+    <p className="mt-3 px-4 py-3 text-[17px] leading-[1.55]" style={{ border: `1px solid ${EL.creamSoft}`, fontWeight: 300 }} role="status">
+      {UPLOADS_WAIT_FOR_APPROVAL}
+    </p>
+  );
   const guideLink = (
     <a href={guide} className="inline-block min-h-[44px] py-2 text-[17px] underline underline-offset-4" style={{ color: EL.cream, fontWeight: 400 }}>
       วิธีถ่ายคลิป
@@ -254,6 +266,8 @@ export function OwnerHome({
       )}
       {emailStatus && <OwnerEmailNotice status={emailStatus} />}
 
+      {teams?.first && teams.node}
+
       <div className="mt-8 flex items-baseline justify-between gap-4">
         <Tag color={accent}>{left === 0 ? "ครบแล้ว" : `เหลือ ${left} ข้อ`}</Tag>
         <span className="text-[15px]" style={{ fontWeight: 300, color: EL.creamSoft }}>ทำข้อไหนก่อนก็ได้ กลับมาทำทีหลังได้</span>
@@ -263,6 +277,8 @@ export function OwnerHome({
           <ChecklistItem key={item.id} item={item} accent={accent} />
         ))}
       </ul>
+
+      {teams && !teams.first && teams.node}
 
       <Help />
       <form action="/hackathon/elemental/owner/logout" method="post" className="mt-4">

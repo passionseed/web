@@ -5,6 +5,7 @@ import {
   joinTeamError,
   leaveTeamError,
   parseTeamCode,
+  removeMemberError,
   switchTeamError,
   teamChangeOpen,
   type TeamChanger,
@@ -123,5 +124,28 @@ describe("amountAfterTeamChange", () => {
   it("keeps a buddy pass price", () => {
     expect(amountAfterTeamChange({ ...solo, amountBaht: 99, onBuddyPass: true }, true)).toBe(99);
     expect(amountAfterTeamChange({ ...solo, amountBaht: 99, onBuddyPass: true, teamId: "t1" }, false)).toBe(99);
+  });
+});
+
+describe("removeMemberError", () => {
+  const starter = { ...solo, id: "r0", teamId: "t1", isTeamStarter: true };
+  const member = { id: "r1", teamId: "t1", status: "paid" as const };
+
+  it("lets the starter take someone else on the same team out", () => {
+    expect(removeMemberError(starter, member)).toBeNull();
+    expect(removeMemberError(starter, { ...member, status: "pending" })).toBeNull();
+  });
+
+  it("refuses anyone who didn't start the team", () => {
+    expect(removeMemberError({ ...starter, isTeamStarter: false }, member)).toBe("not_starter");
+    expect(removeMemberError({ ...starter, teamId: null }, member)).toBe("not_in_team");
+    expect(removeMemberError({ ...starter, status: "cancelled" }, member)).toBe("cancelled");
+  });
+
+  it("refuses themselves, another team's member, a cancelled sign-up, or nobody", () => {
+    expect(removeMemberError(starter, { ...member, id: "r0" })).toBe("member_not_found");
+    expect(removeMemberError(starter, { ...member, teamId: "t2" })).toBe("member_not_found");
+    expect(removeMemberError(starter, { ...member, status: "cancelled" })).toBe("member_not_found");
+    expect(removeMemberError(starter, null)).toBe("member_not_found");
   });
 });

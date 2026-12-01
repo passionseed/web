@@ -9,7 +9,6 @@ import {
   paidInviteState,
   teamInviteMessage,
   teamInviteUrl,
-  teamSpotsLeft,
 } from "../team-invite";
 
 describe("the team invite link", () => {
@@ -89,18 +88,5 @@ describe("inviteDetail", () => {
       expect(detail).toBe(`paid:${how}`);
       expect(cleanFunnelEvent({ sid, step: "invite_shared", detail }, "passionseed.org")?.detail).toBe(detail);
     }
-  });
-});
-
-describe("teamSpotsLeft", () => {
-  it("counts everyone on a sign-up that isn't cancelled, paid or not, and never goes below 0", () => {
-    const signUps = [
-      { status: "paid", member_count: 2 },
-      { status: "pending", member_count: 1 },
-      { status: "cancelled", member_count: 2 },
-    ];
-    expect(teamSpotsLeft(signUps, 5)).toBe(2);
-    expect(teamSpotsLeft([...signUps, { status: "review", member_count: 4 }], 5)).toBe(0);
-    expect(teamSpotsLeft([], 5)).toBe(5);
   });
 });

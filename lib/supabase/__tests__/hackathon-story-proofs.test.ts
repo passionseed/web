@@ -6,9 +6,17 @@ jest.mock("@/utils/supabase/admin", () => ({ createAdminClient: jest.fn() }));
 
 import { createAdminClient } from "@/utils/supabase/admin";
 
-import { revokeStoryProof } from "../hackathon-story-proofs";
+import { approveStoryProof, revokeStoryProof } from "../hackathon-story-proofs";
 
-type Row = { id: string; storage_path: string; revoked_at: string | null; revoked_by: string | null };
+type Row = {
+  id: string;
+  storage_path: string;
+  uploaded_at?: string;
+  revoked_at: string | null;
+  revoked_by: string | null;
+  approved_at?: string | null;
+  approved_by?: string | null;
+};
 
 const ID = "11111111-1111-4111-8111-111111111111";
 const PATH = "elemental-2026/reg/1-aaaaaaaaaaaa.png";
@@ -52,7 +60,8 @@ function fakeDb(rows: Row[], opts: { removeError?: unknown; onRemove?: () => voi
   return log;
 }
 
-const live = (): Row => ({ id: ID, storage_path: PATH, revoked_at: null, revoked_by: null });
+const UPLOADED = "2026-12-02T02:00:00.123456+00:00";
+const live = (): Row => ({ id: ID, storage_path: PATH, uploaded_at: UPLOADED, revoked_at: null, revoked_by: null, approved_at: null, approved_by: null });
 
 describe("revokeStoryProof: staff revoke deletes the screenshot straight away", () => {
   it("deletes the file first, then marks the row revoked (the row stays)", async () => {
@@ -91,6 +100,59 @@ describe("revokeStoryProof: staff revoke deletes the screenshot straight away", 
     const row = live();
     fakeDb([row], { onRemove: () => (row.storage_path = "elemental-2026/reg/2-bbbbbbbbbbbb.png") });
     expect(await revokeStoryProof(ID, "u1")).toBe("changed");
+    expect(row.revoked_at).toBeNull();
+  });
+});
+
+describe("approveStoryProof: staff approve before anything unlocks", () => {
+  it("approves the pending screenshot staff looked at, and records who", async () => {
+    const row = live();
+    const log = fakeDb([row]);
+    expect(await approveStoryProof(ID, "u1", UPLOADED)).toBe("approved");
+    expect(log).toEqual(["select", "update"]);
+    expect(row.approved_at).toEqual(expect.any(String));
+    expect(row.approved_by).toBe("admin:u1");
+    // Approving deletes nothing.
+    expect(log.some((l) => l.startsWith("remove"))).toBe(false);
+  });
+
+  it("never approves a screenshot uploaded after staff looked", async () => {
+    const row = { ...live(), uploaded_at: "2026-12-02T02:09:00Z", storage_path: "elemental-2026/reg/2-bbbbbbbbbbbb.png" };
+    const log = fakeDb([row]);
+    expect(await approveStoryProof(ID, "u1", UPLOADED)).toBe("changed");
+    expect(log).toEqual(["select"]);
+    expect(row.approved_at).toBeNull();
+  });
+
+  it("says so for one already approved, rejected, or gone, and changes nothing", async () => {
+    const approved = { ...live(), approved_at: "2026-12-02T03:00:00Z", approved_by: "admin:u0" };
+    fakeDb([approved]);
+    expect(await approveStoryProof(ID, "u1", UPLOADED)).toBe("already_approved");
+    expect(approved.approved_by).toBe("admin:u0");
+
+    const rejected = { ...live(), revoked_at: "2026-12-02T03:00:00Z" };
+    fakeDb([rejected]);
+    expect(await approveStoryProof(ID, "u1", UPLOADED)).toBe("revoked");
+    expect(rejected.approved_at).toBeNull();
+
+    fakeDb([]);
+    expect(await approveStoryProof(ID, "u1", UPLOADED)).toBe("not_found");
+  });
+});
+
+describe("revokeStoryProof with the time staff saw", () => {
+  it("rejects a pending proof: deletes its screenshot and marks it revoked", async () => {
+    const row = live();
+    const log = fakeDb([row]);
+    expect(await revokeStoryProof(ID, "u1", UPLOADED)).toBe("revoked");
+    expect(log).toEqual(["select", `remove ${PATH}`, "update"]);
+  });
+
+  it("leaves a screenshot uploaded after staff looked alone: nothing deleted", async () => {
+    const row = { ...live(), uploaded_at: "2026-12-02T02:09:00Z" };
+    const log = fakeDb([row]);
+    expect(await revokeStoryProof(ID, "u1", UPLOADED)).toBe("changed");
+    expect(log).toEqual(["select"]);
     expect(row.revoked_at).toBeNull();
   });
 });

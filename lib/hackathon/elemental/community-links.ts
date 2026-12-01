@@ -33,6 +33,20 @@ export function elementalCommunityLinks(env: NodeJS.ProcessEnv = process.env): {
 }
 
 /**
+ * The Discord invite a pay page may show (security review of #451). The pay
+ * link is shared freely (a parent pays from it), so once the sign-up has an
+ * account, only that account, signed in, sees the invite. Before that the
+ * page itself is the way in, as it always was. Never because of the page's
+ * ?discord= outcome alone: anyone can type that.
+ */
+export function payPageDiscordInvite(
+  invite: string | null,
+  { hasAccount, viewerOwns }: { hasAccount: boolean; viewerOwns: boolean },
+): string | null {
+  return invite && (!hasAccount || viewerOwns) ? invite : null;
+}
+
+/**
  * The find-a-team LINE OpenChat (Big, 2026-11-26). Unlike the links above it
  * shows before paying, to people who still need teammates, so they can find a
  * team from their own school or another one. It is a group space too, and is
@@ -51,4 +65,27 @@ export function needsTeammates(
   teamMin: number,
 ): boolean {
   return (reg.team ? reg.team.roster.length : reg.memberCount) < teamMin;
+}
+
+/**
+ * The Elemental island, once it opens for teams: ELEMENTAL_ISLAND_URL, a path
+ * on this site ("/hackathon/elemental/island"). Unset, the home shows no
+ * island at all.
+ */
+export function elementalIslandUrl(env: NodeJS.ProcessEnv = process.env): string | null {
+  const raw = env.ELEMENTAL_ISLAND_URL?.trim();
+  return raw && /^\/[A-Za-z0-9/_-]*$/.test(raw) && !raw.startsWith("//") ? raw : null;
+}
+
+/** Where teams book a talk with their problem owner or a mentor (#474). */
+export const ELEMENTAL_MENTORS_PATH = "/hackathon/elemental/mentors";
+
+/**
+ * The mentors page, once it is live: ELEMENTAL_MENTORS_LIVE=1 (or "true").
+ * Off by default, because the page arrives with #474; until then the home
+ * shows no mentor card rather than a link to a 404.
+ */
+export function elementalMentorsUrl(env: NodeJS.ProcessEnv = process.env): string | null {
+  const flag = env.ELEMENTAL_MENTORS_LIVE?.trim().toLowerCase();
+  return flag === "1" || flag === "true" ? ELEMENTAL_MENTORS_PATH : null;
 }

@@ -1,0 +1,17 @@
+/* "เอาออก" next to a teammate: quiet ink, ember on hover. */
+.removeLink {
+  color: rgba(29, 33, 31, 0.72);
+  transition: color 160ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@media (hover: hover) {
+  .removeLink:hover {
+    color: #b8301a;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .removeLink {
+    transition: none;
+  }
+}

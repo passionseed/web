@@ -1,6 +1,6 @@
 # PassionSeed Discord bot
 
-One long-running process with three modules, chosen by `BOT_MODULES`:
+One long-running process with up to four modules, chosen by `BOT_MODULES`:
 
 - **`shift-voice`** (default): records SHIFT students' voice participation in
   the SHIFT server (time in voice, mic open, screen share, camera, joins) and
@@ -11,6 +11,11 @@ One long-running process with three modules, chosen by `BOT_MODULES`:
   [`docs/features/shift-high-quests.md`](../docs/features/shift-high-quests.md).
 - **`projectseed`**: records who was in voice, reminds people about the hours
   they declared, and answers `/stats`. Linear: PS-213.
+- **`elemental`**: the Elemental hackathon (December 2026), inside the same
+  process and with the same token as the SHIFT modules
+  (`BOT_MODULES=shift-voice,shift-quests,elemental`), serving only its own
+  servers. A bad `ELEMENTAL_*` value turns only it off. `BOT_MODULES=elemental`
+  alone still works for a rehearsal. See "Elemental hackathon" below.
 
 It is a gateway client, not a webhook or a serverless function. Discord sends
 voice state only over the gateway, a WebSocket the bot keeps open, so it needs
@@ -25,7 +30,7 @@ so the host never holds the service role key. projectseed still uses
 ```bash
 pnpm bot:dev        # local, reads .env.local
 pnpm bot:start      # production
-pnpm bot:register   # projectseed and shift-quests: once, and after changing any slash command
+pnpm bot:register   # projectseed, shift-quests and elemental: once, and after changing any slash command
 pnpm bot:smoke      # loads every module and draws a tiny island: no Discord, no database
 ```
 
@@ -162,9 +167,91 @@ env, Discord setup, smoke test, rollback) is
 | `PSEED_COHORT_SLUG` | projectseed | Defaults to `alumni-mvp` |
 | `PSEED_VOICE_CHANNEL_IDS` | projectseed | Comma-separated. Empty means every voice channel |
 | `PSEED_REMINDER_INTERVAL_MS` | projectseed | Defaults to 60000 |
+| `BOT_MODULES=...,elemental` | elemental | Beside the SHIFT modules, with their token. Any problem with the values below turns only elemental off (one log line, no value printed) |
+| `ELEMENTAL_BOT_TOKEN` | elemental | Only when elemental runs alone (a rehearsal machine). Beside other modules leave it unset; a different token there turns elemental off |
+| `ELEMENTAL_GUILD_IDS` | elemental | Comma-separated server IDs: the real hackathon server and the rehearsal server, each written `edition:ID` (`elemental-2026:<real>,elemental-dryrun:<rehearsal>`; a bare ID still works for the bot, but `scripts/elemental/setup-guild.ts` needs the edition). Every other server is ignored, and a SHIFT or ProjectSeed server id here is refused. The bot reads each server's edition from its `elemental_settings` row |
+| `ELEMENTAL_STUDENT_HANDIN` | elemental | `on` registers `/handin`. Unset: students hand in on the web |
+| `ELEMENTAL_DATABASE_URL` | elemental | The `elemental_bot` login through the session pooler: `postgresql://elemental_bot.<project ref>:<password>@<pooler host>:5432/postgres`. Any other login name refuses to start. TLS is verified against `bot/supabase-ca.pem` |
+| `ELEMENTAL_CARD_URL` | elemental | Optional. The web 9:16 card endpoint (https); without it the nightly card is the pixel card |
+| `ELEMENTAL_CARD_SECRET` | elemental | Required when `ELEMENTAL_CARD_URL` is set; sent as the `x-elemental-card-secret` header (and `Authorization: Bearer`) on `GET <url>?edition=<edition>&day=<YYYY-MM-DD>` |
 
 Both modules in one process need the same token; with two different bots,
 run two processes.
+
+## Elemental hackathon
+
+`bot/src/elemental`, started by `elemental` in `BOT_MODULES`, beside the SHIFT
+modules in the same container (`docs/runbooks/elemental-island.md`, section H).
+
+- **Database.** Only `public.elemental_bot_*` functions, as the `elemental_bot`
+  login, which may execute those and read no table. The bot refuses any other
+  function name before it reaches the network.
+- **Servers.** It answers only in `ELEMENTAL_GUILD_IDS`. The edition, role
+  IDs, channel IDs, element categories and schedule come from each server's
+  `elemental_settings` row (`elemental_bot_settings_get`), so the rehearsal
+  server can never write into the real event.
+- **Health.** Every 60 seconds it reads each server's settings; when every
+  read reaches the database while the gateway is connected, it touches a
+  health file: `/tmp/elemental-healthy` beside other modules (Docker does not
+  read it, so Elemental can neither fail nor mask SHIFT's health), or
+  `/tmp/shift-voice-healthy`, the image's `HEALTHCHECK` file, when alone.
+- **Every interaction is acknowledged first** (`deferReply`, ephemeral by
+  default) before any database call, so a slow night never shows "The
+  application did not respond". Channel creation and canvas writes run on
+  keyed queues that wait out a 429's `retry_after`.
+- **Registering** (`--register-commands`) POSTs each command to each server
+  in `ELEMENTAL_GUILD_IDS`, one command at a time; it never PUTs, so nothing
+  else is deleted. Staff tools are subcommands of `/el`, visible only to
+  members with Manage Events, which `scripts/elemental/setup-guild.ts` gives
+  the Host, Helper, Mentor and Safety roles (no Server Settings > Integrations
+  step). Every tool checks roles itself.
+- **No DMs, ever.** A test fails if `createDM` or `user.send` appears under
+  `bot/src/elemental`. Students reach staff with `/report`.
+- **Scheduled posts** (`features/schedule.ts`, legend in `legend.ts`): every
+  30 seconds each server's `elemental_settings.schedule` (Bangkok "HH:MM" per
+  day) is checked. `opening_at`: the news post with the island and the /join
+  and picker steps. `call_at`: the news call with the campfire voice link,
+  then the island PNG and the legend (`NN · element · project`, one line per
+  live team; a `legend.txt` past 6 messages) in the campfire voice channel's
+  chat; not sent more than an hour late. `card_at`: the nightly card in news
+  (that day's `/el card-override` image, else `ELEMENTAL_CARD_URL` with a
+  10-second timeout, else the pixel card), totals in the caption.
+  `nudge_at` (21:00, Sat 5 to Thu 10 Dec): one line in each live team's own
+  channel that has no check-in that day (a `/checkin`, a tester entry or a
+  finished lesson), never a DM and never a mention. `demo_at` (Sat 12 Dec
+  12:00, the only post that day): the final card in news with a Demo Day
+  caption. Each post
+  and each of its messages is claimed with `elemental_bot_post_claim`, so two
+  bots or a restart never post twice. A post still unsent 15 minutes after
+  its time gets one staff note (mirror channel, else #reports, pinging Host).
+  A day with no schedule entry posts nothing. Host tools: `/el post-now
+  kind:` and `/el card-override image: day:` (no image clears it; the image is
+  kept as a message in the staff channel, so set a staff channel first). The
+  bot needs View Channel, Send Messages and Attach Files in news, the campfire
+  voice channel's chat and the staff channel, plus Read Message History in
+  the staff channel.
+- **First-person bell** (`features/bell.ts`): when a team's first tester is
+  counted, news gets one post, `NN · element · project` plus the island with
+  that plot's lantern lit. Nothing about the tester or who logged it. Claimed
+  per team (`elemental_bot_post_claim`, kind `bell`), so it rings once per
+  team. If staff removed the entry before the post went, nothing is sent; a
+  failed send is retried after 1, 5 and 15 minutes.
+- **Mentor door** (`features/mentor.ts`, HAC-104): `/mentor` in a team
+  channel (members only) shows the team's accepted talks and its talks still
+  to come, and books an open problem-owner or mentor time on 6 to 9 Dec for
+  the TEAM (`elemental_bot_mentor_book`; the rules are in SQL: at most 2
+  talks not ended yet, 1 per mentor, none at the same time). The team's
+  element owners come first. Every minute the team channel gets "accepted",
+  "can't make it" and a reminder 1 hour before an accepted talk; on 7 and 8
+  Dec from 18:00 Bangkok, teams under 2 accepted talks get one nudge. Each
+  post is claimed (`elemental_bot_post_claim`, kinds `mentor_*`). `/el
+  totals` adds talks per team and the share of teams with 2 or more. The
+  talk happens in a group voice room with the whole team, never a DM. The
+  website tells mentors (calendar invite, LINE) from its cron
+  `/api/cron/elemental-mentor-notify`.
+- **Features** live in `bot/src/elemental/features/*.ts`, one file each, from
+  a fixed list in `registry.ts`. A feature that fails to start is turned off
+  alone; the module keeps running.
 
 ## Discord setup
 

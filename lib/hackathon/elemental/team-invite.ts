@@ -26,17 +26,6 @@ export function lineShareUrl(text: string): string {
 /** The bet for the sign-up push (Big, 2026-11-28): every payer brings 2 friends. */
 export const INVITE_ASK = 2;
 
-/**
- * Seats a team has left before maxSize: everyone on its sign-ups that aren't
- * cancelled takes one, paid or not. The paid page (loadTeam in
- * lib/supabase/hackathon-event-registrations.ts) and the Discord nudge
- * (discord-nudge.ts) both count with this.
- */
-export function teamSpotsLeft(signUps: readonly { status: string; member_count: number }[], maxSize: number): number {
-  const seats = signUps.filter((r) => r.status !== "cancelled").reduce((n, r) => n + r.member_count, 0);
-  return Math.max(0, maxSize - seats);
-}
-
 /** How many friends the paid page asks for: two, or fewer when the team has fewer seats left. */
 export function inviteAsk(spotsLeft: number): number {
   return Math.max(0, Math.min(INVITE_ASK, spotsLeft));

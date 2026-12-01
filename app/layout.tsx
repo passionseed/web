@@ -1,7 +1,7 @@
 import type React from "react";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
-import { Analytics } from "@vercel/analytics/next";
+import { RedactedAnalytics } from "@/components/analytics/RedactedAnalytics";
 import {
   Space_Mono,
   Libre_Franklin,
@@ -281,7 +281,7 @@ export default async function RootLayout({
             </DirectionFinderProvider>
           </LanguageProvider>
         </ThemeProvider>
-        <Analytics />
+        <RedactedAnalytics />
         {process.env.NEXT_PUBLIC_CF_BEACON_TOKEN && (
           <script
             defer

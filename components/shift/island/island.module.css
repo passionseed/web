@@ -3854,6 +3854,16 @@ a.canvasRow:focus-visible,
     width: 48px;
     height: 48px;
   }
+
+  /* คุยกับพี่ (talk/TalkButton): a labelled plank, wider than a round; the grid sizes to it. */
+  .hudButtonsTight.hudButtonsTight:has(> [data-talk]) {
+    grid-template-columns: auto;
+  }
+
+  .hudButtonsTight.hudButtonsTight > [data-talk] {
+    width: auto;
+    height: auto;
+  }
 }
 
 /*

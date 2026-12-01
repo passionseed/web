@@ -22,7 +22,7 @@ export default async function FindMyPage({ searchParams }: { searchParams: Searc
   const params = await searchParams;
   const demo = demoPagesOn() && params.demo === "1";
   return (
-    <Page surface="paper" back={{ href: "/hackathon/elemental", label: ELEMENTAL.edition }}>
+    <Page surface="paper" back={{ href: "/hackathon/elemental", label: ELEMENTAL.edition }} wordmark={false}>
       <H1>หาหน้าของฉัน</H1>
       <div className="mt-3 mb-8" style={{ color: v.secondary }}>
         <Body>สมัครไว้แล้ว เปลี่ยนเครื่องหรือหาลิงก์ไม่เจอ ใส่อีเมลที่ใช้สมัคร เราส่งลิงก์หน้าของคุณไปให้</Body>

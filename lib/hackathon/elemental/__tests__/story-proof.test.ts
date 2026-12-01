@@ -1,6 +1,7 @@
 import { MAX_SLIP_BYTES } from "../slip-image";
 import {
-  anyLiveProof,
+  anyApprovedProof,
+  approvePlan,
   checkStoryProofBytes,
   checkStoryProofFile,
   MAX_STORY_PROOF_BYTES,
@@ -72,7 +73,7 @@ describe("replacing a proof", () => {
     expect(replacedProofPath({ storagePath: next }, next)).toBeNull();
   });
 
-  it("writes the new file live again, clearing a revoke", () => {
+  it("writes the new file waiting for staff, clearing a revoke and any earlier approval", () => {
     expect(storyProofUpsert({ eventSlug: "elemental-2026", registrationId: REG, storagePath: next, uploadedAt: "2026-12-01T03:00:00.000Z" })).toEqual({
       event_slug: "elemental-2026",
       registration_id: REG,
@@ -80,31 +81,64 @@ describe("replacing a proof", () => {
       uploaded_at: "2026-12-01T03:00:00.000Z",
       revoked_at: null,
       revoked_by: null,
+      approved_at: null,
+      approved_by: null,
     });
   });
 });
 
-describe("a proof's status", () => {
-  it("is none without a row, unlocked while live, revoked once staff took it back", () => {
+describe("a proof's status: staff approve before anything unlocks", () => {
+  it("is none without a row, pending until staff approve, unlocked once approved, revoked once staff took it back", () => {
     expect(storyProofStatusOf(null)).toBe("none");
-    expect(storyProofStatusOf({ revokedAt: null })).toBe("unlocked");
-    expect(storyProofStatusOf({ revokedAt: "2026-12-02T03:00:00Z" })).toBe("revoked");
+    expect(storyProofStatusOf({ revokedAt: null, approvedAt: null })).toBe("pending");
+    expect(storyProofStatusOf({ revokedAt: null, approvedAt: "2026-12-02T02:00:00Z" })).toBe("unlocked");
+    expect(storyProofStatusOf({ revokedAt: "2026-12-02T03:00:00Z", approvedAt: null })).toBe("revoked");
+    expect(storyProofStatusOf({ revokedAt: "2026-12-02T03:00:00Z", approvedAt: "2026-12-02T02:00:00Z" })).toBe("revoked");
   });
 });
 
-describe("anyLiveProof: one live proof from any member unlocks the team", () => {
+describe("anyApprovedProof: one approved proof from any member unlocks the team", () => {
   const rows = [
-    { registrationId: "a", revokedAt: null },
-    { registrationId: "b", revokedAt: "2026-12-02T03:00:00Z" },
+    { registrationId: "a", revokedAt: null, approvedAt: "2026-12-02T02:00:00Z" },
+    { registrationId: "b", revokedAt: "2026-12-02T03:00:00Z", approvedAt: "2026-12-02T02:00:00Z" },
+    { registrationId: "c", revokedAt: null, approvedAt: null },
   ];
-  it("is true when any member has a live proof", () => {
-    expect(anyLiveProof(rows, ["x", "a"])).toBe(true);
+  it("is true when any member has an approved proof", () => {
+    expect(anyApprovedProof(rows, ["x", "a"])).toBe(true);
   });
 
-  it("is false for revoked proofs, other teams' proofs, or no members", () => {
-    expect(anyLiveProof(rows, ["b"])).toBe(false);
-    expect(anyLiveProof(rows, ["x", "y"])).toBe(false);
-    expect(anyLiveProof(rows, [])).toBe(false);
+  it("is false for pending or revoked proofs, other teams' proofs, or no members", () => {
+    expect(anyApprovedProof(rows, ["c"])).toBe(false);
+    expect(anyApprovedProof(rows, ["b"])).toBe(false);
+    expect(anyApprovedProof(rows, ["x", "y"])).toBe(false);
+    expect(anyApprovedProof(rows, [])).toBe(false);
+  });
+});
+
+describe("approvePlan: staff approve only the screenshot they looked at", () => {
+  const at = "2026-12-02T02:00:00.123456+00:00";
+  it("approves a pending proof whose upload time matches what staff saw", () => {
+    expect(approvePlan({ uploadedAt: at, approvedAt: null, revokedAt: null }, "2026-12-02T02:00:00.123Z")).toEqual({ outcome: "approve" });
+  });
+
+  it("refuses when the student uploaded a new screenshot since, so staff look at that one first", () => {
+    expect(approvePlan({ uploadedAt: "2026-12-02T02:05:00Z", approvedAt: null, revokedAt: null }, at)).toEqual({ outcome: "changed" });
+  });
+
+  it("says so when it's already approved, rejected, or gone", () => {
+    expect(approvePlan({ uploadedAt: at, approvedAt: at, revokedAt: null }, at)).toEqual({ outcome: "already_approved" });
+    expect(approvePlan({ uploadedAt: at, approvedAt: null, revokedAt: at }, at)).toEqual({ outcome: "revoked" });
+    expect(approvePlan(null, at)).toEqual({ outcome: "not_found" });
+  });
+});
+
+describe("storyProofUploadBlock and the proof's own status", () => {
+  it("refuses a new upload once staff approved the proof, and while sharing is closed or the sign-up cancelled", () => {
+    expect(storyProofUploadBlock({ shareOpen: true, registrationStatus: "paid", proof: "unlocked" })).toBe("approved");
+    expect(storyProofUploadBlock({ shareOpen: true, registrationStatus: "paid", proof: "pending" })).toBeNull();
+    expect(storyProofUploadBlock({ shareOpen: true, registrationStatus: "paid", proof: "revoked" })).toBeNull();
+    expect(storyProofUploadBlock({ shareOpen: false, registrationStatus: "paid", proof: "none" })).toBe("closed");
+    expect(storyProofUploadBlock({ shareOpen: true, registrationStatus: "cancelled" })).toBe("cancelled");
   });
 });
 
@@ -120,6 +154,17 @@ describe("revokePlan: staff taking a proof back deletes its screenshot", () => {
 
   it("does nothing without a row", () => {
     expect(revokePlan(null)).toEqual({ outcome: "not_found", deletePath: null });
+  });
+
+  it("deletes nothing when the student uploaded a new screenshot after staff looked", () => {
+    expect(revokePlan({ storagePath: path, revokedAt: null, uploadedAt: "2026-12-02T02:05:00Z" }, "2026-12-02T02:00:00Z")).toEqual({
+      outcome: "changed",
+      deletePath: null,
+    });
+    expect(revokePlan({ storagePath: path, revokedAt: null, uploadedAt: "2026-12-02T02:00:00Z" }, "2026-12-02T02:00:00Z")).toEqual({
+      outcome: "revoke",
+      deletePath: path,
+    });
   });
 
   it("shows staff no image for a revoked proof, since its file is deleted", () => {

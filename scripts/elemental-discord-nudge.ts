@@ -85,7 +85,7 @@ async function readPaid(): Promise<NudgeRow[]> {
 async function readSignUps(): Promise<NudgeSignUp[]> {
   const { data, error } = await createAdminClient()
     .from("hackathon_event_registrations")
-    .select("status, member_count, team_id, buddy_pass_from_registration_id")
+    .select("id, status, member_count, created_at, team_joined_at, team_id, buddy_pass_from_registration_id")
     .eq("event_slug", ELEMENTAL.slug)
     .range(0, 4999);
   if (error) fail(`Could not read sign-ups: ${error.message}`);

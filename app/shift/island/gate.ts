@@ -67,6 +67,9 @@ export const STALE_CODES: ReadonlySet<string> = new Set([
   "gift_gone",
   "seed_planted",
   "item_not_owned",
+  // คุยกับพี่ (20261201220000): the switch went off or the hours ended under the sheet.
+  "talk_off",
+  "talk_closed",
 ]);
 
 export function refused(code: string, textCode: string = code): Failure {

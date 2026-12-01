@@ -7,11 +7,18 @@
  *
  * The process runs modules chosen by BOT_MODULES (comma-separated, default
  * "shift-voice"). Each module checks only the variables it needs.
+ * "elemental" (the hackathon module) runs beside the SHIFT modules in the same
+ * process with the same token (founder decision 2026-11-30), or alone for a
+ * rehearsal. Beside others, a bad elemental config turns only elemental off.
  */
 
-export type BotModule = "shift-voice" | "shift-quests" | "projectseed";
+import { elementalToken, parseElementalEnv, type ElementalEnv } from "./elemental/env";
 
-const KNOWN_MODULES: BotModule[] = ["shift-voice", "shift-quests", "projectseed"];
+export type { ElementalEnv } from "./elemental/env";
+
+export type BotModule = "shift-voice" | "shift-quests" | "projectseed" | "elemental";
+
+const KNOWN_MODULES: BotModule[] = ["shift-voice", "shift-quests", "projectseed", "elemental"];
 
 export interface CoreEnv {
   discordToken: string;
@@ -55,6 +62,8 @@ export interface LoadedEnv {
   projectseed: BotEnv | null;
   shiftVoice: ShiftVoiceEnv | null;
   shiftQuests: ShiftQuestsEnv | null;
+  /** The Elemental hackathon module (bot/src/elemental); null when off, or refused beside other modules. */
+  elemental: ElementalEnv | null;
 }
 
 function optional(name: string): string | undefined {
@@ -89,6 +98,8 @@ function parseModules(raw: string | undefined): Set<BotModule> {
  * the bot that hands out SHIFT roles is the bot that watches SHIFT voice.
  */
 function resolveToken(modules: Set<BotModule>): string {
+  // Elemental alone (a rehearsal) may use its own application; beside others it uses theirs.
+  if (modules.size === 1 && modules.has("elemental")) return elementalToken();
   const shared = optional("DISCORD_BOT_TOKEN");
   const shift = optional("DISCORD_SHIFT_BOT_TOKEN") ?? shared;
   const usesShift = modules.has("shift-voice") || modules.has("shift-quests");
@@ -139,5 +150,30 @@ export function loadEnv(): LoadedEnv {
     ? { guildId: required("DISCORD_SHIFT_GUILD_ID"), databaseUrl: required("SHIFT_QUEST_DATABASE_URL") }
     : null;
 
-  return { core, projectseed, shiftVoice, shiftQuests };
+  const alone = modules.size === 1 && modules.has("elemental");
+  const elemental: ElementalEnv | null = !modules.has("elemental")
+    ? null
+    : alone
+      ? parseElementalEnv()
+      : loadElementalShared(core.discordToken);
+
+  return { core, projectseed, shiftVoice, shiftQuests, elemental };
+}
+
+/**
+ * Elemental beside other modules: the same token, and never a reason for the
+ * others not to start. Any problem is logged (no value, no secret) and
+ * elemental stays off.
+ */
+function loadElementalShared(sharedToken: string): ElementalEnv | null {
+  try {
+    const own = optional("ELEMENTAL_BOT_TOKEN");
+    if (own && own !== sharedToken) {
+      throw new Error("ELEMENTAL_BOT_TOKEN is a different bot from the shared token; unset it to share the SHIFT bot");
+    }
+    return parseElementalEnv();
+  } catch (error) {
+    console.error(`[elemental] not started; the other modules run as usual: ${(error as Error).message}`);
+    return null;
+  }
 }

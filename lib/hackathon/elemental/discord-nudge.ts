@@ -2,7 +2,8 @@ import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 
 import { buddyPassState, type BuddyPassSender } from "./buddy-pass";
 import { ELEMENTAL_DISCORD_BUTTON_TH, elementalJoinPath } from "./discordLink";
-import { inviteAsk, teamSpotsLeft } from "./team-invite";
+import { inviteAsk } from "./team-invite";
+import { teamSpotsLeft, type TeamSeatRow } from "./team-seats";
 import { closesTh } from "./unpaid-reminder";
 
 /**
@@ -32,11 +33,22 @@ export type NudgeRow = {
 
 /** Every sign-up of the event, paid or not, as the seat and pass counts need it. No contact columns. */
 export type NudgeSignUp = {
+  id: string;
   status: string;
   member_count: number;
+  created_at: string;
+  team_joined_at: string | null;
   team_id: string | null;
   buddy_pass_from_registration_id: string | null;
 };
+
+/** The same seat row the paid page counts with (toSeatRow in lib/supabase/hackathon-event-registrations.ts). */
+const toSeatRow = (s: NudgeSignUp): TeamSeatRow => ({
+  id: s.id,
+  status: s.status as TeamSeatRow["status"],
+  memberCount: s.member_count,
+  joinedAt: s.team_joined_at ?? s.created_at,
+});
 
 /** What picks a sign-up's line, worked out from every sign-up of the event. */
 export type NudgeContext = {
@@ -46,14 +58,14 @@ export type NudgeContext = {
   claimedPasses: ReadonlySet<string>;
 };
 
-export function nudgeContext(signUps: readonly NudgeSignUp[], maxSize: number = ELEMENTAL.maxGroupSize): NudgeContext {
+export function nudgeContext(signUps: readonly NudgeSignUp[], maxSize: number = ELEMENTAL.maxGroupSize, now: Date = new Date()): NudgeContext {
   const byTeam = new Map<string, NudgeSignUp[]>();
   const claimedPasses = new Set<string>();
   for (const s of signUps) {
     if (s.team_id) byTeam.set(s.team_id, [...(byTeam.get(s.team_id) ?? []), s]);
     if (s.buddy_pass_from_registration_id && s.status !== "cancelled") claimedPasses.add(s.buddy_pass_from_registration_id);
   }
-  const spotsLeft = new Map([...byTeam].map(([id, team]) => [id, teamSpotsLeft(team, maxSize)]));
+  const spotsLeft = new Map([...byTeam].map(([id, team]) => [id, teamSpotsLeft(team.map(toSeatRow), maxSize, now)]));
   return { spotsLeft, claimedPasses };
 }
 

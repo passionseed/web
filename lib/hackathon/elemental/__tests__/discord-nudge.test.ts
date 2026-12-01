@@ -31,13 +31,19 @@ const row = (over: Partial<NudgeRow>): NudgeRow => ({
   ...over,
 });
 
+let nextId = 0;
+const JOINED = "2026-12-01T00:00:00Z";
 const signUp = (over: Partial<NudgeSignUp>): NudgeSignUp => ({
+  id: `reg-${++nextId}`,
   status: "paid",
   member_count: 1,
+  created_at: JOINED,
+  team_joined_at: null,
   team_id: null,
   buddy_pass_from_registration_id: null,
   ...over,
 });
+const hoursAfterJoin = (h: number) => new Date(Date.parse(JOINED) + h * 3_600_000);
 
 const ctx = (spots: Record<string, number> = {}, claimed: string[] = []): NudgeContext => ({
   spotsLeft: new Map(Object.entries(spots)),
@@ -75,16 +81,26 @@ describe("pickDiscordNudges", () => {
 });
 
 describe("nudgeContext", () => {
-  it("counts seats left like the paid page: every sign-up but cancelled ones, pending included", () => {
-    const { spotsLeft } = nudgeContext([
-      signUp({ team_id: "a", member_count: 2 }),
-      signUp({ team_id: "a", status: "pending" }),
-      signUp({ team_id: "a", status: "cancelled", member_count: 2 }),
-      signUp({ team_id: "b", member_count: 5 }),
-      signUp({ team_id: "c", member_count: 4 }),
-      signUp({}),
-    ]);
+  it("counts seats left like the paid page: every sign-up but cancelled ones, a fresh unpaid one included", () => {
+    const { spotsLeft } = nudgeContext(
+      [
+        signUp({ team_id: "a", member_count: 2 }),
+        signUp({ team_id: "a", status: "pending", team_joined_at: "2026-12-01T00:30:00Z" }),
+        signUp({ team_id: "a", status: "cancelled", member_count: 2 }),
+        signUp({ team_id: "b", member_count: 5 }),
+        signUp({ team_id: "c", member_count: 4 }),
+        signUp({}),
+      ],
+      undefined,
+      hoursAfterJoin(1)
+    );
     expect(Object.fromEntries(spotsLeft)).toEqual({ a: 2, b: 0, c: 1 });
+  });
+
+  it("frees an unpaid seat held past its time, as the paid page does", () => {
+    const team = [signUp({ team_id: "a", member_count: 2 }), signUp({ team_id: "a", status: "pending", team_joined_at: "2026-12-01T00:30:00Z" })];
+    expect(nudgeContext(team, undefined, hoursAfterJoin(1)).spotsLeft.get("a")).toBe(2);
+    expect(nudgeContext(team, undefined, hoursAfterJoin(8)).spotsLeft.get("a")).toBe(3);
   });
 
   it("marks a pass used only while the friend's sign-up isn't cancelled", () => {

@@ -37,6 +37,14 @@ export function thaiDayDate(iso: string): string {
   return `${weekday} ${formatThaiDate(iso, false)}`;
 }
 
+const WEEKDAY_LONG_TH = ["อาทิตย์", "จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์"] as const;
+
+/** "ศุกร์ 4 ธ.ค.": the weekday in full, for a date set large on its own. */
+export function thaiDayDateLong(iso: string): string {
+  const weekday = WEEKDAY_LONG_TH[new Date(`${iso}T00:00:00Z`).getUTCDay()];
+  return `${weekday} ${formatThaiDate(iso, false)}`;
+}
+
 /** "10:00–11:00" → "10:00". */
 const startTime = (time: string) => time.split("–")[0];
 
