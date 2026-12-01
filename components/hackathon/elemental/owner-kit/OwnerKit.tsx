@@ -40,11 +40,11 @@ import { ALL_ELEMENTS, ELEMENT_MARKS, type SceneName } from "./scenes";
  */
 
 /**
- * The one deadline on the page: Wed 2 December. Moved from Mon 30 Nov by Big on
- * 2026-11-29 (the Breathe Bangkok call deck asked for the clip by Wed 2 Dec,
- * and the 2026-11-28 Living River email said the same).
+ * The one deadline on the page: Thu 3 December. Moved from Wed 2 Dec by Big on
+ * 2026-12-02 ("due 3"): the owners who joined on 1 Dec were asked for Thu 3 Dec.
+ * Before that, Big moved it from Mon 30 Nov to Wed 2 Dec on 2026-11-29.
  */
-export const DUE = "2026-12-02";
+export const DUE = "2026-12-03";
 /** Q&A days: each owner picks one 30 to 60 minute group session on these days (Big, 2026-12-01; replaces bookable mentor hours of 2026-11-29). */
 export const MENTOR_DAYS = "6 ถึง 9 ธ.ค.";
 
