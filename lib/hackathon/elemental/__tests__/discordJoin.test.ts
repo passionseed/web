@@ -4,6 +4,7 @@ import type { User } from "@supabase/supabase-js";
 import { createClient } from "@supabase/supabase-js";
 
 import { discordTokenOwner, joinGuildWithRoles } from "@/lib/discord/guildJoin";
+import { syncElementalMemberQuietly } from "@/lib/supabase/elemental-bridge";
 import { createAdminClient } from "@/utils/supabase/admin";
 
 import { consumeDiscordLinkState } from "../discord-link-state";
@@ -11,6 +12,11 @@ import { completeElementalDiscordLink } from "../discordJoin";
 
 jest.mock("@/utils/supabase/admin", () => ({ createAdminClient: jest.fn() }));
 jest.mock("../discord-link-state", () => ({ consumeDiscordLinkState: jest.fn() }));
+// The island seat is confirmed before the guild join (discordJoin-bridge.test.ts covers the other answers).
+jest.mock("@/lib/supabase/elemental-bridge", () => ({
+  syncElementalMemberQuietly: jest.fn(),
+  claimIslandConflict: jest.fn(),
+}));
 jest.mock("@/lib/discord/guildJoin", () => ({
   ...jest.requireActual("@/lib/discord/guildJoin"),
   joinGuildWithRoles: jest.fn(),
@@ -143,6 +149,7 @@ describe("completeElementalDiscordLink", () => {
       async (state: string | null, registrationId: string, owner: string) =>
         state === OWNER_STATE && registrationId === SIGNUP && owner === OTHER_ACCOUNT,
     );
+    (syncElementalMemberQuietly as jest.Mock).mockResolvedValue("new");
     jest.spyOn(console, "error").mockImplementation(() => {});
   });
 

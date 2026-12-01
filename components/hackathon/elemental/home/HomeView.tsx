@@ -4,7 +4,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
 import { ELEMENTAL, demoDayLine, teamChangeDeadlineTh } from "@/components/hackathon/poster/elemental/facts";
 import { SHIFT_PAYMENT } from "@/lib/content/shift-cohort";
-import type { ElementalDiscordOutcome } from "@/lib/hackathon/elemental/discordLink";
+import { shownDiscordOutcome, type ElementalDiscordOutcome } from "@/lib/hackathon/elemental/discordLink";
 import { homeFacts, type HomeData } from "@/lib/hackathon/elemental/home-facts";
 import { checklist, homePhase, nextStep, phaseLineTh, thaiWhen, type CheckKey, type NextStep } from "@/lib/hackathon/elemental/home-phase";
 import { elementalRegistrationOpen } from "@/lib/hackathon/elemental/registration";
@@ -12,7 +12,7 @@ import { TEAM_ELEMENT_READY } from "@/lib/hackathon/elemental/team-element";
 import { paidInviteState } from "@/lib/hackathon/elemental/team-invite";
 
 import { CONNECT_DISCORD_LABEL, ConnectDiscord } from "../ConnectDiscord";
-import { DiscordOutcomeNote } from "../PaidAccount";
+import { DISCORD_OUTCOME_COPY, DiscordOutcomeNote } from "../PaidAccount";
 import { PaidInvite } from "../PaidInvite";
 import { BuddySection, joinNotes, Team } from "../PayView";
 import { ticketNumber } from "../places";
@@ -43,9 +43,20 @@ const bright = "inline-flex w-full items-center justify-center rounded-full px-6
 const brightStyle: CSSProperties = { backgroundColor: EL.flame, color: EL.flameWhite };
 const textLink = "underline underline-offset-4";
 
-/** The one bright button that goes to Discord: open it, or connect it first. */
+/**
+ * The one bright button that goes to Discord: open it, or connect it first.
+ * Never over a stored island conflict (this Discord account holds another
+ * sign-up's seat): then only the line saying to ask staff.
+ */
 function DiscordAction({ data, label, demo }: { data: HomeData; label: string; demo?: boolean }) {
   const { reg, links, token } = data;
+  if (reg.discordConflict) {
+    return (
+      <p className="text-sm" style={{ color: EL.flame }} role="status">
+        {DISCORD_OUTCOME_COPY.conflict}
+      </p>
+    );
+  }
   if (reg.discordJoined && links.discord) {
     return (
       <a href={links.discord} target="_blank" rel="noopener noreferrer" className={bright} style={brightStyle}>
@@ -368,6 +379,8 @@ export function HomeView({ data, now, discordOutcome, demo }: Props) {
   const step = nextStep(phase, facts, now);
   const items = checklist(phase, facts);
   const teamName = data.boardName ?? "ทีมปริศนา";
+  // The stored conflict, not the URL, decides (a revisit never shows an old success).
+  const shown = shownDiscordOutcome(reg, discordOutcome);
 
   return (
     <HomeShell>
@@ -385,9 +398,9 @@ export function HomeView({ data, now, discordOutcome, demo }: Props) {
       </header>
 
       <NowCard step={step} data={data} now={now} demo={demo} />
-      {discordOutcome && discordOutcome !== "joined" && (
+      {shown && shown !== "joined" && (
         <div className="space-y-1">
-          <DiscordOutcomeNote links={data.links} discordOutcome={discordOutcome} />
+          <DiscordOutcomeNote links={data.links} discordOutcome={shown} />
         </div>
       )}
 

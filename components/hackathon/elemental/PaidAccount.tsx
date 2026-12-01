@@ -36,6 +36,8 @@ export const DISCORD_OUTCOME_COPY: Partial<Record<ElementalDiscordOutcome, strin
   not_member: "เชื่อมบัญชีแล้ว แต่พาเข้า Discord ของงานให้ไม่ได้ เข้าด้วยลิงก์เชิญด้านล่างแทนได้เลย",
   taken: "การสมัครนี้เชื่อมกับ Discord อีกบัญชีไปแล้ว ถ้าไม่ใช่บัญชีของเรา ทักไลน์ทีมงาน",
   owner_session: OWNER_SESSION_COPY,
+  // One Discord account on two paid sign-ups: never shown as success; staff were pinged.
+  conflict: "บัญชี Discord นี้เชื่อมกับใบสมัครอื่นไปแล้ว ทักทีมงานในห้องช่วยเหลือบน Discord ของงาน",
   not_paid: "ปุ่มนี้ใช้ได้หลังสลิปผ่านแล้ว",
   no_discord: DISCORD_FAILED,
   auth: DISCORD_FAILED,
@@ -51,7 +53,8 @@ export function DiscordOutcomeNote({ links, discordOutcome }: Pick<Common, "link
       <p className="text-sm" style={{ color: EL.flame }} role="status">
         {message}
       </p>
-      {links.discord && discordOutcome !== "owner_session" && (
+      {/* No invite next to a conflict: staff sort it out first. */}
+      {links.discord && discordOutcome !== "owner_session" && discordOutcome !== "conflict" && (
         <a href={links.discord} target="_blank" rel="noopener noreferrer" className="block text-center text-sm underline underline-offset-4" style={{ color: EL.inkSoft }}>
           หรือเข้าด้วยลิงก์เชิญ
         </a>

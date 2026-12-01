@@ -16,7 +16,8 @@ import { parseElement } from "./team-element";
  * ?phase=after&step=judging|demo
  * ?state=signedout|notfound, &element=fire|water|earth|air|aether|none
  * &island=1 and &mentors=1 turn on the island and the mentors page, so the
- * next-steps cards under the main card show.
+ * next-steps cards under the main card show. &conflict=1 shows a Discord account
+ * that already holds another sign-up's island seat (only the line to ask staff).
  */
 
 const HOUR = 60 * 60 * 1000;
@@ -74,6 +75,8 @@ export function demoHome(q: DemoQuery): HomeData {
       hasAccount: true,
       discordLinked: !noDiscord,
       discordJoined: !noDiscord,
+      // &conflict=1: this Discord account already holds another sign-up's island seat.
+      discordConflict: q.conflict === "1",
       contactEmailMasked: "mi•••@gmail.com",
       buddyPass: null,
       buddyOf: null,

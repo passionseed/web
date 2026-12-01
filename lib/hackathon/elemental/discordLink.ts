@@ -37,11 +37,19 @@ export function elementalDiscordCallbackUrl(token: string, origin: string): stri
   return url.toString();
 }
 
+/**
+ * discord_error on a sign-up whose Discord account already holds another
+ * sign-up's island seat. The paid page reads it from the database, so a
+ * revisit shows the conflict, never an old success.
+ */
+export const ISLAND_CONFLICT_ERROR = "island_conflict";
+
 /** What the sign-up page says after the Discord round trip (?discord=…). */
 export type ElementalDiscordOutcome =
   | "joined"
   | "not_member"
   | "taken"
+  | "conflict"
   /** The sign-up has an account: adding Discord must start from that account, signed in. */
   | "owner_session"
   | "not_paid"
@@ -53,6 +61,7 @@ const OUTCOMES: readonly ElementalDiscordOutcome[] = [
   "joined",
   "not_member",
   "taken",
+  "conflict",
   "owner_session",
   "not_paid",
   "no_discord",
@@ -62,4 +71,21 @@ const OUTCOMES: readonly ElementalDiscordOutcome[] = [
 
 export function parseElementalDiscordOutcome(value: string | undefined): ElementalDiscordOutcome | null {
   return OUTCOMES.find((o) => o === value) ?? null;
+}
+
+/**
+ * The Discord outcome a page shows. The island conflict comes from the
+ * database (discordConflict: discord_error 'island_conflict'), not the URL,
+ * so a revisit or an old ?discord=joined link never shows success over it.
+ * The URL's ?discord=conflict counts only while nothing stored says joined
+ * (the redirect right after a callback whose record failed); a stale one on
+ * a sign-up the database says is fine shows nothing.
+ */
+export function shownDiscordOutcome(
+  reg: { discordJoined: boolean; discordConflict?: boolean },
+  outcome: ElementalDiscordOutcome | null | undefined,
+): ElementalDiscordOutcome | null {
+  if (reg.discordConflict === true) return "conflict";
+  if (outcome === "conflict") return reg.discordJoined ? null : "conflict";
+  return outcome ?? null;
 }

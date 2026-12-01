@@ -2,6 +2,7 @@ import { createAdminClient } from "@/utils/supabase/admin";
 import { maskContactEmail } from "@/lib/hackathon/elemental/account-code";
 import { INVITE_CODE_RE, type Registration } from "@/lib/hackathon/elemental/registration";
 import { TEAM_CODE_LENGTH } from "@/lib/hackathon/elemental/team-change";
+import { ISLAND_CONFLICT_ERROR } from "@/lib/hackathon/elemental/discordLink";
 import {
   BUDDY_PASS_CODE_RE,
   buddyPassState,
@@ -43,6 +44,12 @@ export type PublicRegistration = {
   contactEmailMasked: string | null;
   /** The bot put them in the hackathon Discord server with the event role. */
   discordJoined: boolean;
+  /**
+   * Their Discord account already holds another sign-up's island seat
+   * (discord_error 'island_conflict'): the page says to ask staff and never
+   * shows success, whatever the URL says.
+   */
+  discordConflict: boolean;
   /** The pass this sign-up holds, if it is a solo sign-up at the solo price. */
   buddyPass: PublicBuddyPass | null;
   /** First name of whoever's pass this sign-up used. */
@@ -449,7 +456,7 @@ export async function getRegistrationByToken(
   const { data, error } = await db
     .from("hackathon_event_registrations")
     .select(
-      "id, status, team_id, team_name, member_count, amount_baht, created_at, user_id, discord_user_id, contact_email, discord_joined_at, buddy_pass_code, buddy_pass_from_registration_id, buddy_pass_owe, hackathon_event_registration_members(position, nickname, full_name)",
+      "id, status, team_id, team_name, member_count, amount_baht, created_at, user_id, discord_user_id, contact_email, discord_joined_at, discord_error, buddy_pass_code, buddy_pass_from_registration_id, buddy_pass_owe, hackathon_event_registration_members(position, nickname, full_name)",
     )
     .eq("pay_token", token)
     .maybeSingle();
@@ -473,6 +480,7 @@ export async function getRegistrationByToken(
     discordLinked: Boolean(data.discord_user_id),
     contactEmailMasked: maskContactEmail(data.contact_email),
     discordJoined: Boolean(data.discord_joined_at),
+    discordConflict: (data as { discord_error?: string | null }).discord_error === ISLAND_CONFLICT_ERROR,
     buddyPass: await loadOwnBuddyPass(data),
     buddyOf: data.buddy_pass_from_registration_id
       ? await loadBuddySender(data.buddy_pass_from_registration_id, data.buddy_pass_owe)
