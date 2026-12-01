@@ -17,6 +17,44 @@
   color: var(--text-hi);
 }
 
+/*
+ * "Play in the browser for now": the last line of the card, quieter than the
+ * install (dim ink, no plank, 5.8:1 on the parchment) but a full-width 48px
+ * tap target. Pressed and hovered alike: the ink darkens.
+ */
+.skip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  margin-top: -4px;
+  padding: 8px 12px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+  color: var(--text-dim);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.skip:active {
+  color: var(--text-hi);
+}
+
+@media (hover: hover) {
+  .skip:hover {
+    color: var(--text-hi);
+  }
+}
+
+.skip:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
 /* A drawn Chrome top bar with its menu open: not a screenshot, so it never goes stale per phone. */
 .picture {
   position: relative;
