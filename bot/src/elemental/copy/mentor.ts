@@ -26,7 +26,7 @@ function statusLine(status: "pending" | "confirmed", room: number | null): strin
 /** Where the talk happens: the voice room the mentor's acceptance gave, or staff will say. */
 function roomLine(room: number | null): string {
   // [TH-REVIEW] where the call happens (the owner page shows "ห้อง Discord ที่ N").
-  return room ? `ห้องคุย: ห้อง Discord ที่ ${room} คุยกันทั้งทีม` : "ห้องคุย: ทีมงานจะบอกห้องเสียงในช่องนี้ คุยกันทั้งทีม";
+  return room ? `ห้องคุย: ห้อง Discord ที่ ${room} คุยกันทั้งทีม` : "ห้องคุย: ทีมงานจะแจ้งห้องเสียงในช่องนี้ คุยกันทั้งทีม";
 }
 
 export const MENTOR = {
@@ -35,15 +35,15 @@ export const MENTOR = {
 
   // [TH-REVIEW] the door's heading and the team's count.
   head: "**คุยกับ Mentor**",
-  count: (confirmed: number) => `ทีมนี้มีนัดคุยกับ Mentor ที่ตอบรับแล้ว ${confirmed} นัด`,
+  count: (confirmed: number) => `ทีมนี้มีนัดคุยที่ตอบรับแล้ว ${confirmed} นัด`,
   // [TH-REVIEW] the team's talks still to come.
   upcomingHead: "นัดของทีม:",
   upcoming: (slot: string, name: string, status: "pending" | "confirmed", room: number | null) =>
     `• ${mentorTimeLabel(slot)} กับ ${who(name)} · ${statusLine(status, room)}`,
   // [TH-REVIEW] how booking works, under the menus.
-  how: "เลือกเวลาจากเมนูด้านล่าง บอทจะจองให้ทั้งทีม แล้ว Mentor จะตอบรับ คุยกันทั้งทีมในห้องเสียงบน Discord ไม่มีคุยตัวต่อตัว",
+  how: "เลือกเวลาจากเมนูด้านล่าง บอทจะจองให้ทั้งทีม แล้วรอ Mentor ตอบรับ คุยกันทั้งทีมในห้องเสียงบน Discord ไม่มีการคุยตัวต่อตัว",
   // [TH-REVIEW] the team already holds the most talks it may hold at once.
-  atLimit: (limit: number) => `ทีมนี้มีนัดที่ยังไม่ถึงครบ ${limit} นัดแล้ว คุยนัดแรกให้จบก่อน แล้วค่อยจองเพิ่ม`,
+  atLimit: (limit: number) => `ทีมนี้มีนัดที่รอคุยครบ ${limit} นัดแล้ว คุยให้จบสักนัดก่อน แล้วค่อยจองเพิ่ม`,
   // [TH-REVIEW] nothing open right now.
   none: "ตอนนี้ยังไม่มีเวลาว่าง เจ้าของโจทย์กับ Mentor กำลังเปิดเวลาเพิ่ม ลองใช้ /mentor อีกครั้งพรุ่งนี้",
   // [TH-REVIEW] the web page with every time.
@@ -51,19 +51,19 @@ export const MENTOR = {
 
   // [TH-REVIEW] menu placeholders: the team's element owner(s), then everyone else.
   ownerMenu: (element: ElementKey | null, n: number) =>
-    `เจ้าของโจทย์ธาตุ${element ? ELEMENT_LABELS[element].th : "ของทีม"} (${n} เวลา)`,
-  otherMenu: (n: number) => `เจ้าของโจทย์และ Mentor คนอื่น (${n} เวลา)`,
+    `เจ้าของโจทย์ธาตุ${element ? ELEMENT_LABELS[element].th : "ของทีม"} (${n} ช่วงเวลา)`,
+  otherMenu: (n: number) => `เจ้าของโจทย์และ Mentor คนอื่น (${n} ช่วงเวลา)`,
   // An option: "จ. 7 ธ.ค. 14:00 · Name" (Discord caps it at 100 characters).
   option: (slot: string, name: string) => `${mentorTimeLabel(slot)} · ${oneLine(name) || "Mentor"}`.slice(0, 100),
   optionDescription: (title: string, org: string) => [oneLine(title), oneLine(org)].filter(Boolean).join(" · ").slice(0, 100),
 
   // [TH-REVIEW] the booker's private answer after picking a time.
   booked: (slot: string, name: string) =>
-    `จองคุยกับ ${who(name)} ${mentorTimeLabel(slot)} ให้ทีมแล้ว รอ Mentor ตอบรับ บอทจะแจ้งในช่องทีม`,
+    `จองเวลาคุยกับ ${who(name)} (${mentorTimeLabel(slot)}) ให้ทีมแล้ว รอ Mentor ตอบรับ แล้วบอทจะแจ้งในช่องทีม`,
   already: (slot: string, name: string) => `ทีมนี้จองคุยกับ ${who(name)} ${mentorTimeLabel(slot)} ไว้แล้ว`,
   // [TH-REVIEW] the team channel line after someone books (no ping).
   bookedPost: (userId: string, slot: string, name: string) =>
-    `📅 <@${userId}> จองคุยกับ **${who(name)}** ${mentorTimeLabel(slot)} ให้ทีมแล้ว รอ Mentor ตอบรับ`,
+    `📅 <@${userId}> จองเวลาคุยกับ **${who(name)}** (${mentorTimeLabel(slot)}) ให้ทีมแล้ว รอ Mentor ตอบรับ`,
 
   // [TH-REVIEW] team channel: the mentor accepted.
   yesPost: (slot: string, name: string, room: number | null) =>
@@ -75,23 +75,23 @@ export const MENTOR = {
     [
       `⏰ อีกไม่ถึง 1 ชั่วโมง ทีมนี้มีนัดคุยกับ **${who(name)}** ${mentorTimeLabel(slot)}`,
       roomLine(room),
-      "เข้าพร้อมกันทั้งทีม ถ้าไปไม่ได้ บอกทีมงานในช่องนี้ก่อนเวลา",
+      "เข้าห้องเสียงพร้อมทีม ถ้าทีมไม่สะดวก แจ้งทีมงานในช่องนี้ล่วงหน้า",
     ].join("\n"),
   // [TH-REVIEW] the 7 and 8 Dec 18:00 nudge, to teams with fewer than 2 accepted talks.
   nudgePost: (confirmed: number) =>
-    `ทีมนี้มีนัดคุยกับ Mentor ที่ตอบรับแล้ว ${confirmed} นัด ยังมีเวลาว่างของเจ้าของโจทย์และ Mentor ถึงวันพุธ 9 ธ.ค. จองให้ทีมได้ด้วย /mentor`,
+    `ทีมนี้มีนัดคุยที่ตอบรับแล้ว ${confirmed} นัด เจ้าของโจทย์และ Mentor เปิดเวลาให้จองถึงวันพุธ 9 ธ.ค. ใช้ /mentor ดูเวลาและจองให้ทีม`,
 
   // [TH-REVIEW] refusals.
-  notTeamChannel: "ใช้ /mentor ได้ในช่องของทีมคุณ",
+  notTeamChannel: "ใช้ /mentor ได้เฉพาะในช่องของทีมคุณ",
   notTeamMember: "คุณไม่ได้อยู่ในทีมของช่องนี้",
   errors: {
-    slot_taken: "เวลานี้มีทีมอื่นจองไปแล้ว ลองเวลาอื่น",
+    slot_taken: "เวลานี้มีทีมอื่นจองไปแล้ว ลองเลือกเวลาอื่น",
     mentor_limit: "ทีมนี้มีนัดกับคนนี้อยู่แล้ว เลือกคนอื่น หรือคุยนัดนี้ให้จบก่อน",
-    team_limit: "ทีมนี้มีนัดที่ยังไม่ถึงครบแล้ว คุยนัดแรกให้จบก่อน แล้วค่อยจองเพิ่ม",
+    team_limit: "ทีมนี้มีนัดที่รอคุยครบแล้ว คุยให้จบสักนัดก่อน แล้วค่อยจองเพิ่ม",
     team_busy: "ทีมนี้มีนัดอื่นเวลานี้แล้ว เลือกเวลาอื่น",
     bad_slot: "เวลานี้จองไม่ได้ ใช้ /mentor แล้วเลือกใหม่",
     no_team: "ยังไม่พบทีมของคุณบนเกาะ",
-    not_team_channel: "ใช้ /mentor ได้ในช่องของทีมคุณ",
+    not_team_channel: "ใช้ /mentor ได้เฉพาะในช่องของทีมคุณ",
     not_team_member: "คุณไม่ได้อยู่ในทีมของช่องนี้",
   } satisfies Record<MentorBookError, string>,
 } as const;
