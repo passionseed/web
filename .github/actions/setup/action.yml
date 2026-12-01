@@ -1,7 +1,12 @@
 name: Set up pnpm, Node and dependencies
 description: >
-  pnpm 10 and Node 22 with the pnpm store cached on the lockfile, then a
-  frozen-lockfile install. Every CI job that runs repo code starts with this.
+  pnpm 10, Node 22 and node_modules for the lockfile, then a frozen-lockfile
+  install. Every CI job that runs repo code starts with this.
+
+inputs:
+  save:
+    description: Save node_modules when the lockfile has no cache yet (one job per run does this).
+    default: "false"
 
 runs:
   using: composite
@@ -10,13 +15,32 @@ runs:
       with:
         version: 10
 
+    # node_modules itself, keyed on everything that decides its contents. A
+    # hit skips restoring the pnpm store and linking 1,700 packages from it.
+    - name: Restore node_modules
+      id: modules
+      uses: actions/cache/restore@v4
+      with:
+        path: node_modules
+        key: node-modules-${{ runner.os }}-${{ runner.arch }}-node22-${{ hashFiles('pnpm-lock.yaml', 'pnpm-workspace.yaml', 'package.json') }}
+
+    # On a miss, the pnpm store cache (keyed on the lockfile) feeds the install.
     - uses: actions/setup-node@v4
       with:
         node-version: 22
-        cache: pnpm
+        cache: ${{ steps.modules.outputs.cache-hit != 'true' && 'pnpm' || '' }}
 
+    # Still runs on a hit: it checks node_modules against the frozen lockfile
+    # and finishes in about a second when nothing differs.
     # --prefer-offline: take packages from the restored store without asking
-    # the registry first. The lockfile is still frozen.
+    # the registry first.
     - name: Install dependencies
       shell: bash
       run: pnpm install --frozen-lockfile --prefer-offline
+
+    - name: Save node_modules
+      if: inputs.save == 'true' && steps.modules.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v4
+      with:
+        path: node_modules
+        key: ${{ steps.modules.outputs.cache-primary-key }}

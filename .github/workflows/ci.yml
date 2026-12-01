@@ -178,7 +178,11 @@ jobs:
             !/output/**/*.jpg
             !/output/**/*.mp4
 
+      # The shortest job saves node_modules for a new lockfile, off the
+      # critical path.
       - uses: ./.github/actions/setup
+        with:
+          save: "true"
 
       - name: Check whiteboard SQL
         run: pnpm test:whiteboard-sql
