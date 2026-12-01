@@ -23,8 +23,8 @@ export type ElementalSlot = {
  * The workshop topics, in order interview, build, pitch, are from the
  * 2026-11-20 schedule (company-brain decisions/log.md); the poster gives no
  * topics. DooDee Future runs the presenting workshop (Big, 2026-11-30).
- * The hand-in time, 23:00, is Big's (2026-11-27); the poster says
- * only "the night of Thu 10 Dec".
+ * The hand-in time, 18:00, is Big's (2026-11-30; it replaces 23:00, Big,
+ * 2026-11-27); the poster says only "the night of Thu 10 Dec".
  */
 const SCHEDULE: readonly ElementalSlot[] = [
   { date: "2026-12-04", time: "19:00", th: "เปิดงาน (ออนไลน์ทาง Discord)", en: "Opening (online, Discord)", kind: "open" },
@@ -33,7 +33,7 @@ const SCHEDULE: readonly ElementalSlot[] = [
   { date: "2026-12-05", time: "19:00", th: "เวิร์กช็อป: สร้างผลงาน", en: "Workshop: building", kind: "workshop" },
   { date: "2026-12-06", time: "19:00", th: "เวิร์กช็อป: การนำเสนอ (โดย DooDee Future)", en: "Workshop: presenting (by DooDee Future)", kind: "workshop" },
   { date: "2026-12-07", until: "2026-12-09", time: null, th: "สร้างผลงาน ถึง พ. 9 ธ.ค.", en: "Build, to Wed 9 Dec", kind: "build" },
-  { date: "2026-12-10", time: "23:00", th: "ส่งผลงาน", en: "Hand-in", kind: "due" },
+  { date: "2026-12-10", time: "18:00", th: "ส่งผลงาน", en: "Hand-in", kind: "due" },
   { date: "2026-12-11", time: null, th: "กรรมการตรวจผลงาน", en: "Judges review the work", kind: "judge" },
   { date: "2026-12-12", time: "13:00", th: "Demo Day ถึง 17:00 ที่ตึก CSII จุฬาฯ (ทีมที่ได้รับเชิญ)", en: "Demo Day to 17:00, CSII building, Chula (invited teams)", kind: "demo" },
 ];
@@ -48,7 +48,8 @@ const SCHEDULE: readonly ElementalSlot[] = [
  *   This replaces 5 to 7 December, 3 days over the long weekend (Angpao,
  *   2026-11-19), and the video hand-in on Mon 7 Dec at 23:00. CSII said OK to
  *   BAScii for 12 Dec (told by Big, 2026-11-26; Linear HAC-74).
- * - The final hand-in is Thu 10 Dec at 23:00 (Big, 2026-11-27). It replaces
+ * - The final hand-in is Thu 10 Dec at 18:00 (Big, 2026-11-30; company-brain
+ *   decisions/log.md). It replaces 23:00 (Big, 2026-11-27), which replaced
  *   Fri 11 Dec at 23:59, so Constitution Day is the last build day.
  * - Sponsor logos are locked on Mon 7 Dec (Big, 2026-11-26).
  * - Prices: ฿199 alone (told by Angpao, 2026-11-20; it replaces ฿190) and

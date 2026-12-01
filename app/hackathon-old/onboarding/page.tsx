@@ -18,6 +18,7 @@ import {
 import { useRouter, useSearchParams } from "next/navigation";
 import { ChipInput } from "@/components/hackathon/chip-input";
 import { ProblemExplorer } from "@/components/hackathon/problem-explorer";
+import { safeRedirectPath } from "@/lib/security/redirects";
 
 type WizardStep = "step1" | "step2" | "step3";
 
@@ -85,7 +86,7 @@ export default function HackathonOnboardingPage() {
       .then((data) => {
         if (data.data) {
           // Questionnaire already completed, redirect to dashboard
-          const returnTo = searchParams.get("returnTo") || "/hackathon/dashboard";
+          const returnTo = safeRedirectPath(searchParams.get("returnTo"), "/hackathon/dashboard");
           router.replace(returnTo);
         }
       })
@@ -188,8 +189,8 @@ export default function HackathonOnboardingPage() {
       showToast("Questionnaire submitted successfully!", "success");
       setTimeout(() => {
         // Check for returnTo query param
-        const returnTo = searchParams.get("returnTo");
-        router.push(returnTo || "/hackathon/dashboard");
+        const returnTo = safeRedirectPath(searchParams.get("returnTo"), "/hackathon/dashboard");
+        router.push(returnTo);
       }, 1500);
     } catch (error) {
       console.error("Submit error:", error);

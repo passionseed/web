@@ -71,6 +71,12 @@ describe("records", () => {
     expect(parseOwnerConfirmRecord("nope")).toBeNull();
   });
 
+  it("reads back a new email waiting for its link, and drops one that isn't an email", () => {
+    const waiting = { ...record, pendingEmail: "new@example.org" };
+    expect(parseOwnerConfirmRecord(JSON.parse(JSON.stringify(waiting)))).toEqual(waiting);
+    expect(parseOwnerConfirmRecord({ ...record, pendingEmail: "nope" })).toEqual(record);
+  });
+
   it("keys sort by time under the org's _confirm folder", () => {
     const a = ownerConfirmKey("breathe-bkk", "abc", new Date(1000));
     const b = ownerConfirmKey("breathe-bkk", "abc", new Date(2000));

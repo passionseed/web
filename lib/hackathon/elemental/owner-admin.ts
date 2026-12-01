@@ -56,6 +56,8 @@ export type OwnerAdminRow = {
   contactName: string | null;
   contactTitle: string | null;
   email: string | null;
+  /** A new email typed on the confirmation, not a login until its link is opened. */
+  pendingEmail: string | null;
   confirmedAt: string | null;
   roles: OwnerConfirmRecord["roles"] | null;
   uploads: number;
@@ -101,6 +103,7 @@ export async function loadOwnerAdminRows(): Promise<OwnerAdminRow[]> {
       contactName: confirm?.name ?? null,
       contactTitle: confirm?.title || null,
       email: confirm?.email || null,
+      pendingEmail: confirm?.pendingEmail ?? null,
       confirmedAt: confirm?.savedAt ?? null,
       roles: confirm?.roles ?? null,
       uploads: f.uploads,
