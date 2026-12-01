@@ -51,6 +51,12 @@ export const INSTALL = {
       copyHint: "ถ้าปุ่มไม่ทำงาน คัดลอกลิงก์ไปวางใน Chrome",
     },
     otherBrowser: "เบราว์เซอร์นี้อาจไม่มีปุ่มติดตั้ง เปิดใน Chrome จะง่ายกว่า",
+    /**
+     * The quiet link at the bottom of every wall screen (2026-12-01): into
+     * the island in this browser for a day, then the wall offers the install
+     * again. DRAFT until the three-model Thai review.
+     */
+    skip: "เล่นในเบราว์เซอร์ไปก่อน",
     ios: {
       inAppHeading: "เปิดเกาะใน Safari",
     },
