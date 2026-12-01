@@ -1,4 +1,5 @@
 import { Events, REST, type Client, type Interaction } from "discord.js";
+import type pg from "pg";
 
 import { upsertGuildCommands, type CommandRest } from "../commands";
 import { createRolePool } from "../pg";
@@ -128,6 +129,51 @@ export async function startFeatures(rt: ElementalRuntime, reg: Registry = regist
 }
 
 /**
+ * Deadlines for the elemental pool. Without a connect deadline, a heartbeat
+ * against an unreachable pooler waits for the OS (minutes), and shutdown waits
+ * on that heartbeat. With it, a checkout fails in a few seconds.
+ */
+export const ELEMENTAL_POOL_TIMEOUTS = { connectionTimeoutMillis: 5_000, idleTimeoutMillis: 30_000 } as const;
+
+/** The longest the shared bot's shutdown waits for elemental to stop. */
+export const ELEMENTAL_STOP_TIMEOUT_MS = 5_000;
+
+export function createElementalPool(databaseUrl: string, timeouts: Partial<typeof ELEMENTAL_POOL_TIMEOUTS> = {}): pg.Pool {
+  return createRolePool(databaseUrl, "elemental", { ...ELEMENTAL_POOL_TIMEOUTS, ...timeouts });
+}
+
+/**
+ * Runs stop, but waits at most ms. The shared bot stops its modules one after
+ * another and then the gateway, so a slow elemental stop (a hung database
+ * round trip, a queue backing off) would hold the whole SHIFT shutdown.
+ * Never throws; whatever stop does after the deadline is left behind and
+ * caught.
+ */
+export async function boundedStop(stop: () => Promise<void>, ms: number): Promise<"stopped" | "failed" | "timed out"> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<"timed out">((resolve) => {
+    timer = setTimeout(() => resolve("timed out"), ms);
+    timer.unref?.();
+  });
+  const work = Promise.resolve()
+    .then(stop)
+    .then(
+      () => "stopped" as const,
+      (error: unknown) => {
+        console.error(`[elemental] stop failed: ${(error as Error)?.name ?? "error"}`);
+        return "failed" as const;
+      },
+    );
+  try {
+    const result = await Promise.race([work, deadline]);
+    if (result === "timed out") console.error(`[elemental] stop took over ${ms} ms; the shared bot goes on without it`);
+    return result;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
  * Starts the module. Never throws for a database that is down: the heartbeat
  * keeps trying, interactions answer "busy", and the container stays
  * unhealthy until the database answers.
@@ -135,9 +181,9 @@ export async function startFeatures(rt: ElementalRuntime, reg: Registry = regist
 export async function startElemental(
   client: Client,
   env: ElementalEnv,
-  options: { healthFile?: string } = {},
+  options: { healthFile?: string; stopTimeoutMs?: number; poolTimeouts?: Partial<typeof ELEMENTAL_POOL_TIMEOUTS> } = {},
 ): Promise<{ stop: () => Promise<void> }> {
-  const pool = createRolePool(env.databaseUrl, "elemental");
+  const pool = createElementalPool(env.databaseUrl, options.poolTimeouts);
   let connected = false;
   const rt = createRuntime({ client, api: createElementalApi(pool), env, connected: () => connected });
 
@@ -158,18 +204,22 @@ export async function startElemental(
   const features = await startFeatures(rt);
   console.log(`[elemental] serving ${env.guildIds.length} guild(s); ${registry().commands.length} command(s) built`);
 
+  async function stopAll(): Promise<void> {
+    for (const feature of features.reverse()) {
+      try {
+        await feature.stop();
+      } catch (error) {
+        console.error(`[elemental] feature ${feature.name} failed to stop: ${(error as Error)?.name ?? "error"}`);
+      }
+    }
+    await heartbeat.stop();
+    await Promise.all([rt.queues.channels.stop(), rt.queues.canvas.stop()]);
+    await pool.end();
+  }
+
   return {
     async stop() {
-      for (const feature of features.reverse()) {
-        try {
-          await feature.stop();
-        } catch (error) {
-          console.error(`[elemental] feature ${feature.name} failed to stop: ${(error as Error)?.name ?? "error"}`);
-        }
-      }
-      await heartbeat.stop();
-      await Promise.all([rt.queues.channels.stop(), rt.queues.canvas.stop()]);
-      await pool.end();
+      await boundedStop(stopAll, options.stopTimeoutMs ?? ELEMENTAL_STOP_TIMEOUT_MS);
     },
   };
 }
