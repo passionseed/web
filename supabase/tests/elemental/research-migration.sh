@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Applies the Elemental research and consent migration (20261201090000) to a
+# Applies the Elemental research and consent migration (20261201205000) to a
 # throwaway Postgres cluster, once and then again, as `supabase db push` would
 # in production, and checks that:
 #   - it applies on top of every earlier hackathon_event migration,
@@ -20,7 +20,7 @@ ROOT="$(git rev-parse --show-toplevel)"
 # shellcheck source=../shift_quests/pg-preflight.sh
 . "$ROOT/supabase/tests/shift_quests/pg-preflight.sh"
 
-TARGET="$ROOT/supabase/migrations/20261201090000_elemental_research_consent.sql"
+TARGET="$ROOT/supabase/migrations/20261201205000_elemental_research_consent.sql"
 BASE=()
 for f in "$ROOT"/supabase/migrations/2026*.sql; do
   [ "$f" = "$TARGET" ] && continue

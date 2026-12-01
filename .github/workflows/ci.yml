@@ -122,7 +122,7 @@ jobs:
       - name: Check whiteboard SQL
         run: pnpm test:whiteboard-sql
 
-  # Elemental research and consent (20261201090000): applied on throwaway
+  # Elemental research and consent (20261201205000): applied on throwaway
   # Postgres 15 after the earlier hackathon_event migrations, once and twice,
   # then checks that the new tables have RLS and only admins read them. No
   # secrets: it never touches a real database. Skips its steps when no

@@ -61,7 +61,7 @@ export default async function BeforeStartAdminPage() {
     return (
       <AdminErrorState
         title="Could not load the steps before the hand-in"
-        message="The sign-up tables didn't answer, or the 20261201090000 migration isn't applied yet. Reload in a minute."
+        message="The sign-up tables didn't answer, or the 20261201205000 migration isn't applied yet. Reload in a minute."
       />
     );
   }
