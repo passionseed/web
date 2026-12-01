@@ -6,19 +6,27 @@ import { Loader2 } from "lucide-react";
 
 import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
 import { submitQuestionnaire } from "@/app/hackathon/join/[token]/research-actions";
+import type { ResearchVoice } from "@/lib/hackathon/elemental/research";
 import type { Phase, Section } from "@/lib/hackathon/elemental/research-questionnaire";
 
+import { ResearchVoiceNote } from "./ResearchVoiceNote";
 import { ErrorText, Muted, YesNo, fieldClass, fieldStyle, filled, outline, primaryClass } from "./ui";
 
 type Answers = Record<string, string | number>;
 
-/** One member's questionnaire, one phase, on one page. */
+/**
+ * One member's questionnaire, one phase, on one page. The start phase asks
+ * the research question only of the student's own Discord session
+ * (research.ts, researchVoice); anyone else answers the rest, and research
+ * stays no until the student chooses.
+ */
 export function QuestionnaireForm({
   token,
   memberId,
   phase,
   sections,
   backHref,
+  researchVoice = "student",
   demo,
 }: {
   token: string;
@@ -26,6 +34,8 @@ export function QuestionnaireForm({
   phase: Phase;
   sections: readonly Section[];
   backHref: string;
+  /** Who is answering: only "student" is asked about research. */
+  researchVoice?: ResearchVoice;
   /** Preview only: nothing is saved. */
   demo?: boolean;
 }) {
@@ -42,7 +52,8 @@ export function QuestionnaireForm({
     if (i.kind === "text") return typeof v !== "string" || v.trim().length < i.min;
     return v === undefined;
   }).length;
-  const needsResearch = phase === "start" && research === null;
+  const asksResearch = phase === "start" && researchVoice === "student";
+  const needsResearch = asksResearch && research === null;
 
   function submit() {
     setError(null);
@@ -56,7 +67,7 @@ export function QuestionnaireForm({
         memberId,
         phase,
         answers,
-        researchOptIn: phase === "start" ? research ?? undefined : undefined,
+        researchOptIn: asksResearch ? research ?? undefined : undefined,
       });
       if (result.ok) {
         router.push(backHref);
@@ -131,7 +142,11 @@ export function QuestionnaireForm({
         </section>
       ))}
 
-      {phase === "start" && (
+      {phase === "start" && researchVoice !== "student" && (
+        <ResearchVoiceNote voice={researchVoice} optIn={false} later demo={demo} />
+      )}
+
+      {asksResearch && (
         <section className="space-y-3">
           <h2 className="text-2xl" style={{ fontFamily: EL_FONT.display, fontWeight: 300 }}>
             งานวิจัย

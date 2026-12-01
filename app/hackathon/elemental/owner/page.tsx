@@ -16,7 +16,7 @@ import { loadOwnerConfirm, loadOwnerUploads } from "@/lib/hackathon/elemental/ow
 import { signOwnerLink } from "@/lib/hackathon/elemental/owner-link";
 import { feedOpensAt } from "@/lib/hackathon/elemental/owner-feed";
 import { loadOwnerMentorId, loadOwnerMentorView } from "@/lib/hackathon/elemental/owner-mentor-store";
-import { loadOwnerOrgMeta } from "@/lib/hackathon/elemental/owner-register-store";
+import { loadOwnerOrgMeta, ownerUploadsAllowed } from "@/lib/hackathon/elemental/owner-register-store";
 import { OWNER_SESSION_COOKIE, readOwnerToken } from "@/lib/hackathon/elemental/owner-session";
 import { loadOwnerFeed } from "@/lib/supabase/elemental-owner-feed";
 
@@ -60,11 +60,13 @@ export default async function OwnerPage({ searchParams }: { searchParams: Promis
 
   const now = new Date();
   const element = owner.element;
-  const [confirmed, uploads, mentor, meta, feed] = await Promise.all([
+  const [confirmed, uploads, mentor, meta, uploadsOpen, feed] = await Promise.all([
     loadOwnerConfirm(owner.org),
     loadOwnerUploads(owner.org),
     loadOwnerMentorView(owner.org),
     loadOwnerOrgMeta(owner.org).catch(() => null),
+    // If the bucket can't say, show the uploader: the upload route checks again and refuses.
+    ownerUploadsAllowed(owner.org).catch(() => true),
     // "Your teams": only for an owner with an element. Bookings need the mentor id.
     element
       ? loadOwnerMentorId(owner.org)
@@ -88,6 +90,7 @@ export default async function OwnerPage({ searchParams }: { searchParams: Promis
       uploads={uploads}
       mentor={mentor}
       selfRegistered={meta !== null}
+      uploadsOpen={uploadsOpen}
       mentorOnly={meta?.mentorOnly ?? false}
       orgName={meta?.name ?? null}
       discordUrl={elementalCommunityLinks().discord}

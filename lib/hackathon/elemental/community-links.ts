@@ -33,6 +33,20 @@ export function elementalCommunityLinks(env: NodeJS.ProcessEnv = process.env): {
 }
 
 /**
+ * The Discord invite a pay page may show (security review of #451). The pay
+ * link is shared freely (a parent pays from it), so once the sign-up has an
+ * account, only that account, signed in, sees the invite. Before that the
+ * page itself is the way in, as it always was. Never because of the page's
+ * ?discord= outcome alone: anyone can type that.
+ */
+export function payPageDiscordInvite(
+  invite: string | null,
+  { hasAccount, viewerOwns }: { hasAccount: boolean; viewerOwns: boolean },
+): string | null {
+  return invite && (!hasAccount || viewerOwns) ? invite : null;
+}
+
+/**
  * The find-a-team LINE OpenChat (Big, 2026-11-26). Unlike the links above it
  * shows before paying, to people who still need teammates, so they can find a
  * team from their own school or another one. It is a group space too, and is

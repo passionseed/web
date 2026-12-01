@@ -1,4 +1,10 @@
-import { elementalCommunityLinks, elementalMentorsUrl, elementalTeamUpUrl, needsTeammates } from "../community-links";
+import {
+  elementalCommunityLinks,
+  elementalMentorsUrl,
+  elementalTeamUpUrl,
+  needsTeammates,
+  payPageDiscordInvite,
+} from "../community-links";
 import { demoPagesAllowed } from "../demo-gate";
 
 describe("elementalCommunityLinks", () => {
@@ -90,5 +96,21 @@ describe("demoPagesAllowed", () => {
     expect(demoPagesAllowed(site("https://ts.net.passionseed.org"))).toBe(false);
     expect(demoPagesAllowed(site("https://evil.ts.net.example.com:20456"))).toBe(false);
     expect(demoPagesAllowed(site("https://preview-host.example-tailnet.ts.net:20456/path"))).toBe(false);
+  });
+});
+
+describe("payPageDiscordInvite (security review of #451)", () => {
+  const invite = "https://discord.gg/xyz";
+  it("shows on a sign-up with no account yet: the page is the way in", () => {
+    expect(payPageDiscordInvite(invite, { hasAccount: false, viewerOwns: false })).toBe(invite);
+  });
+  it("shows to the signed-in owner of a sign-up with an account", () => {
+    expect(payPageDiscordInvite(invite, { hasAccount: true, viewerOwns: true })).toBe(invite);
+  });
+  it("never shows to anyone else holding the pay link", () => {
+    expect(payPageDiscordInvite(invite, { hasAccount: true, viewerOwns: false })).toBeNull();
+  });
+  it("is null when no invite is set up", () => {
+    expect(payPageDiscordInvite(null, { hasAccount: false, viewerOwns: true })).toBeNull();
   });
 });

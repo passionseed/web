@@ -8,7 +8,7 @@ import type { OwnerUploadedFile } from "@/lib/hackathon/elemental/owner-confirm-
 import { ownerKitPath, type OwnerElement } from "@/lib/hackathon/elemental/owner-link";
 import { mentorCellsSummary } from "@/lib/hackathon/elemental/owner-mentor";
 import type { OwnerMentorView } from "@/lib/hackathon/elemental/owner-mentor-store";
-import { ownerChoicesLine } from "@/lib/hackathon/elemental/owner-register";
+import { ownerChoicesLine, UPLOADS_WAIT_FOR_APPROVAL } from "@/lib/hackathon/elemental/owner-register";
 import { formatFileSize, shortName } from "@/lib/hackathon/elemental/owner-upload";
 
 import { OpenItemLink } from "./OpenItemLink";
@@ -106,6 +106,7 @@ export function OwnerHome({
   uploads,
   mentor,
   selfRegistered,
+  uploadsOpen = true,
   mentorOnly,
   orgName,
   discordUrl,
@@ -121,6 +122,8 @@ export function OwnerHome({
   uploads: OwnerUploadedFile[];
   mentor: OwnerMentorView;
   selfRegistered: boolean;
+  /** False for a self-registered org staff haven't approved yet: no uploads until they do. */
+  uploadsOpen?: boolean;
   mentorOnly: boolean;
   orgName: string | null;
   discordUrl: string | null;
@@ -137,7 +140,13 @@ export function OwnerHome({
   const guide = ownerKitPath(org, element, signature);
   const videos = uploads.filter((f) => VIDEO.test(f.key));
   const images = uploads.filter((f) => IMAGE.test(f.key));
-  const uploader = <OwnerUploader org={org} element={element} signature={signature} due={due} />;
+  const uploader = uploadsOpen ? (
+    <OwnerUploader org={org} element={element} signature={signature} due={due} />
+  ) : (
+    <p className="mt-3 px-4 py-3 text-[17px] leading-[1.55]" style={{ border: `1px solid ${EL.creamSoft}`, fontWeight: 300 }} role="status">
+      {UPLOADS_WAIT_FOR_APPROVAL}
+    </p>
+  );
   const guideLink = (
     <a href={guide} className="inline-block min-h-[44px] py-2 text-[17px] underline underline-offset-4" style={{ color: EL.cream, fontWeight: 400 }}>
       วิธีถ่ายคลิป

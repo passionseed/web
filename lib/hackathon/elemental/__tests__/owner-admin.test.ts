@@ -27,6 +27,7 @@ describe("groupOwnerFolders", () => {
         videos: 1,
         newestConfirmKey: "elemental-owners/breathe-bkk/_confirm/1764500000000_bb.json",
         hasMeta: false,
+        hasApproval: false,
         hasMentorLink: false,
         lastActivity: "2026-11-30T06:00:00.000Z",
         digestDays: [],
@@ -37,11 +38,20 @@ describe("groupOwnerFolders", () => {
         videos: 0,
         newestConfirmKey: null,
         hasMeta: true,
+        hasApproval: false,
         hasMentorLink: true,
         // Our digests are listed, and never count as the owner's activity.
         lastActivity: "2026-11-30T07:01:00.000Z",
         digestDays: ["2026-12-06", "2026-12-08"],
       },
     ]);
+  });
+
+  it("sees staff approval of a self-registered org, and never counts it as an upload", () => {
+    const [folder] = groupOwnerFolders([
+      { key: "elemental-owners/river-k3f9q/_org.json", lastModified: at("2026-11-30T07:00:00Z") },
+      { key: "elemental-owners/river-k3f9q/_approved.json", lastModified: at("2026-12-01T07:00:00Z") },
+    ]);
+    expect(folder).toMatchObject({ org: "river-k3f9q", hasMeta: true, hasApproval: true, uploads: 0 });
   });
 });

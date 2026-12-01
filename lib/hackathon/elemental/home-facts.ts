@@ -3,6 +3,8 @@ import type { BeforeStartData } from "@/components/hackathon/elemental/research/
 import type { PublicRegistration } from "@/lib/supabase/hackathon-event-registrations";
 
 import { needsTeammates } from "./community-links";
+import type { StoryProofStatus } from "./story-proof";
+import type { TeamNameStyle } from "./team-style";
 import { beforeStartMemberDone } from "./research";
 import type { HomeFacts } from "./home-phase";
 import { teamChangeOpen } from "./team-change";
@@ -27,6 +29,25 @@ export type HomeData = {
   /** #451's questionnaire and parent sign-off, with the hand-in. Null when it can't be read. */
   beforeStart: BeforeStartData | null;
   element: ElementKey | null;
+  /** The team's name as the waiting room draws it, and what its styles can be. Null before the board launches, or when it can't load. */
+  nameStyle: HomeNameStyle | null;
+};
+
+/** What the home's waiting-room preview and style buttons need (components/hackathon/elemental/home/TeamNamePreview.tsx). */
+export type HomeNameStyle = {
+  /** The team's public board key: the lobby's placeholder name is made from it. */
+  key: string;
+  boardName: string | null;
+  /** The saved style, as the lobby shows it (only what the team has unlocked). */
+  style: TeamNameStyle;
+  /** Devices over every member's share link, up to sign-up close. */
+  devices: number;
+  /** A member's Instagram Story proof was approved by staff: every style is open. */
+  storyUnlocked: boolean;
+  /** This person's own proof: none, waiting for staff, approved, or rejected. */
+  storyProof: StoryProofStatus;
+  /** Names and styles can still be changed (until the end of Demo Day). */
+  editable: boolean;
 };
 
 /** What the next-step picker and checklist need, from the loaded data. */

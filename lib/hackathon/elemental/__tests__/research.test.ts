@@ -15,6 +15,9 @@ import {
   parentLinkLive,
   parentState,
   researchCounts,
+  researchVoice,
+  RESEARCH_VOICE_LATER_TH,
+  RESEARCH_VOICE_TH,
   soloSignUp,
   teamKey,
   type MemberResearchRow,
@@ -224,5 +227,30 @@ describe("parent link", () => {
     const email = buildElementalParentEmail({ nickname: "<b>มิว</b>", url: "https://example.com/x", until: "16 ธ.ค." });
     expect(email.html).toContain("16 ธ.ค.");
     expect(email.html).not.toContain("<b>มิว</b>");
+  });
+});
+
+describe("researchVoice: the student's research choice comes from their own Discord session (security review of #451)", () => {
+  const D = "100000000000000001";
+  const discordSession = { discordId: D, viaOAuth: true, otherOAuth: false };
+  it("is the student's on a session signed in with the sign-up's Discord", () => {
+    expect(researchVoice(D, discordSession)).toBe("student");
+  });
+  it("waits, and stays no, until a Discord is linked", () => {
+    expect(researchVoice(null, discordSession)).toBe("no_discord");
+    expect(researchVoice(null, { discordId: null, viaOAuth: false, otherOAuth: false })).toBe("no_discord");
+  });
+  it("isn't the account's when it signed in with the email code, even with the Discord on it", () => {
+    expect(researchVoice(D, { ...discordSession, viaOAuth: false })).toBe("other_session");
+  });
+  it("isn't another Discord's, or an account's where OAuth could mean another provider", () => {
+    expect(researchVoice(D, { ...discordSession, discordId: "100000000000000009" })).toBe("other_session");
+    expect(researchVoice(D, { ...discordSession, discordId: null })).toBe("other_session");
+    expect(researchVoice(D, { ...discordSession, otherOAuth: true })).toBe("other_session");
+  });
+  it("has student copy with no em dashes and never น้อง", () => {
+    for (const line of [...Object.values(RESEARCH_VOICE_TH), RESEARCH_VOICE_LATER_TH]) {
+      expect(line).not.toMatch(/—|น้อง/);
+    }
   });
 });

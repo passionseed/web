@@ -1,7 +1,7 @@
 import { countDevices } from "./link-views";
 import { shareCode, shareSource } from "./share";
 import { paidAt } from "./share-rules";
-import { anyLiveProof, type StoryProofRow } from "./story-proof";
+import { anyApprovedProof, type StoryProofRow } from "./story-proof";
 import { clampStyle, readStyle, type TeamNameStyle } from "./team-style";
 
 /**
@@ -60,7 +60,7 @@ export type BoardEntry = {
   solo: boolean;
   /** Null until a member sets one; such a team is never listed. */
   name: string | null;
-  /** Clamped to what the team's devices unlock. */
+  /** Clamped to what the team's devices, or a staff-approved Story proof, unlock. */
   style: TeamNameStyle;
   schools: string[];
   devices: number;
@@ -122,8 +122,8 @@ export function buildBoard(input: {
   views: BoardView[];
   /** Counting stops here (elementalCountingEndsAt()). */
   endsAt: Date;
-  /** Instagram Story proofs: a live one from any member shows every part of the team's style. Ranking ignores them. */
-  storyProofs?: readonly Pick<StoryProofRow, "registrationId" | "revokedAt">[];
+  /** Instagram Story proofs: one staff approved, from any member, shows every part of the team's style. Ranking ignores them. */
+  storyProofs?: readonly Pick<StoryProofRow, "registrationId" | "revokedAt" | "approvedAt">[];
 }): BoardEntry[] {
   const proofs = input.storyProofs ?? [];
   const viewsBySource = new Map<string, { ipHash: string }[]>();
@@ -163,7 +163,7 @@ export function buildBoard(input: {
       id: r.id,
       solo: true,
       name: r.boardName?.trim() || null,
-      style: clampStyle(readStyle(r.style), devices, anyLiveProof(proofs, [r.id])),
+      style: clampStyle(readStyle(r.style), devices, anyApprovedProof(proofs, [r.id])),
       schools: teamSchools(r.schools),
       devices,
       paid,
@@ -187,7 +187,7 @@ export function buildBoard(input: {
       id: team.id,
       solo: false,
       name: team.boardName?.trim() || null,
-      style: clampStyle(readStyle(team.style), devices, anyLiveProof(proofs, regs.map((r) => r.id))),
+      style: clampStyle(readStyle(team.style), devices, anyApprovedProof(proofs, regs.map((r) => r.id))),
       schools: teamSchools(regs.flatMap((r) => r.schools)),
       devices,
       paid,

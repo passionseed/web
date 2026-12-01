@@ -6,6 +6,7 @@ import { ELEMENTAL, demoDayLine, teamChangeDeadlineTh } from "@/components/hacka
 import { SHIFT_PAYMENT } from "@/lib/content/shift-cohort";
 import { shownDiscordOutcome, type ElementalDiscordOutcome } from "@/lib/hackathon/elemental/discordLink";
 import { homeFacts, type HomeData } from "@/lib/hackathon/elemental/home-facts";
+import { placeholderName } from "@/lib/hackathon/elemental/lobby";
 import { checklist, homePhase, nextStep, phaseLineTh, thaiWhen, type CheckKey, type NextStep } from "@/lib/hackathon/elemental/home-phase";
 import { elementalRegistrationOpen } from "@/lib/hackathon/elemental/registration";
 import { TEAM_ELEMENT_READY } from "@/lib/hackathon/elemental/team-element";
@@ -19,14 +20,16 @@ import { ticketNumber } from "../places";
 import { BeforeStart } from "../research/BeforeStart";
 import { Countdown } from "./Countdown";
 import { ElementChip } from "./ElementChip";
+import { TeamNamePreview } from "./TeamNamePreview";
 
 /**
  * The signed-in hackathon home (Big, 2026-11-30), in one order for every
  * phase: a compact ticket line and where the event is; ONE big card with
  * the ONE bright button (the next thing to do, nextStep in
  * lib/hackathon/elemental/home-phase.ts); the checklist; small text links;
- * then the team, the buddy pass and #451's questionnaire card. LINE is only
- * a footer link: Discord is the main channel.
+ * the team name as the waiting room shows it, with a few styles to pick
+ * (TeamNamePreview); then the team, the buddy pass and #451's questionnaire
+ * card. LINE is only a footer link: Discord is the main channel.
  *
  * DRAFT copy: every Thai string in this file.
  */
@@ -378,7 +381,8 @@ export function HomeView({ data, now, discordOutcome, demo }: Props) {
   const facts = homeFacts(data, now);
   const step = nextStep(phase, facts, now);
   const items = checklist(phase, facts);
-  const teamName = data.boardName ?? "ทีมปริศนา";
+  // Unnamed: the same placeholder the waiting room shows ("ทีมปริศนา" + a code), never a nickname.
+  const teamName = data.boardName ?? (data.nameStyle ? placeholderName(data.nameStyle.key) : "ทีมปริศนา");
   // The stored conflict, not the URL, decides (a revisit never shows an old success).
   const shown = shownDiscordOutcome(reg, discordOutcome);
 
@@ -409,6 +413,17 @@ export function HomeView({ data, now, discordOutcome, demo }: Props) {
       <Checklist items={items} data={data} demo={demo} />
       {/* With Discord connected the island is a next-step card above, so it isn't repeated here. */}
       <SmallLinks data={data} showIsland={step.kind !== "island" && !facts.discordConnected} />
+
+      {data.nameStyle && (
+        <TeamNamePreview
+          token={token}
+          data={data.nameStyle}
+          shareHref={data.shareHref}
+          editHref={demo ? "/hackathon/join/demo/team?style=locked" : `/hackathon/join/${token}/team`}
+          lobbyHref={demo ? "/hackathon/elemental/lobby/demo?you=1" : "/hackathon/elemental/lobby"}
+          demo={demo}
+        />
+      )}
 
       <section id="team" aria-labelledby="team-title" className="scroll-mt-6 space-y-4 border-t pt-8" style={{ borderColor: "rgba(29,33,31,0.12)" }}>
         <h2 id="team-title" className="text-lg font-semibold">

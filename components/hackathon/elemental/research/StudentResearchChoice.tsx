@@ -4,22 +4,29 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 
 import { setStudentResearchChoice } from "@/app/hackathon/join/[token]/research-actions";
+import type { ResearchVoice } from "@/lib/hackathon/elemental/research";
 
+import { ResearchVoiceNote } from "./ResearchVoiceNote";
 import { ErrorText, Muted, outline, primaryClass } from "./ui";
 
 /**
  * The student's own research yes or no, after the start questionnaire. It can
- * change any time and never affects the hand-in.
+ * change any time and never affects the hand-in. Only the student's own
+ * Discord session may change it (research.ts, researchVoice); any other
+ * session sees the choice and how to make it.
  */
 export function StudentResearchChoice({
   token,
   memberId,
   optIn: initial,
+  voice = "student",
   demo,
 }: {
   token: string;
   memberId: string;
   optIn: boolean | null;
+  /** Who is looking: only "student" may change it. */
+  voice?: ResearchVoice;
   /** Preview only: nothing is saved. */
   demo?: boolean;
 }) {
@@ -43,6 +50,8 @@ export function StudentResearchChoice({
       } else setError(result.error);
     });
   }
+
+  if (voice !== "student") return <ResearchVoiceNote voice={voice} optIn={optIn} demo={demo} />;
 
   return (
     <section className="space-y-3">

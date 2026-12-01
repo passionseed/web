@@ -4,7 +4,7 @@ import { getMentorSummaries } from "@/lib/hackathon/mentor-db";
 import { parseOwnerConfirmRecord, type OwnerConfirmRecord } from "./owner-confirm";
 import { parseDigestRecordPath } from "./owner-digest-store";
 import { isValidOrg } from "./owner-link";
-import { parseOwnerOrgMeta, type OwnerOrgMeta } from "./owner-register";
+import { ownerUploadsOpen, parseOwnerOrgMeta, type OwnerOrgMeta } from "./owner-register";
 import { isOwnerUploadKey } from "./owner-upload";
 
 /**
@@ -21,6 +21,8 @@ export type OwnerFolder = {
   videos: number;
   newestConfirmKey: string | null;
   hasMeta: boolean;
+  /** Staff approved this self-registered org's uploads (_approved.json). */
+  hasApproval: boolean;
   hasMentorLink: boolean;
   lastActivity: string | null;
   /** Bangkok days a digest went to this owner (owner-digest-store.ts), oldest first. */
@@ -33,7 +35,7 @@ export function groupOwnerFolders(objects: { key: string; lastModified: Date | n
   for (const o of objects) {
     const [root, org, ...rest] = o.key.split("/");
     if (root !== "elemental-owners" || !isValidOrg(org) || rest.length === 0) continue;
-    const f = byOrg.get(org) ?? { org, uploads: 0, videos: 0, newestConfirmKey: null, hasMeta: false, hasMentorLink: false, lastActivity: null, digestDays: [] };
+    const f = byOrg.get(org) ?? { org, uploads: 0, videos: 0, newestConfirmKey: null, hasMeta: false, hasApproval: false, hasMentorLink: false, lastActivity: null, digestDays: [] };
     byOrg.set(org, f);
     const rel = rest.join("/");
     // A digest is our activity, not the owner's: it never moves lastActivity.
@@ -45,6 +47,7 @@ export function groupOwnerFolders(objects: { key: string; lastModified: Date | n
     const at = o.lastModified?.toISOString() ?? null;
     if (at && (!f.lastActivity || at > f.lastActivity)) f.lastActivity = at;
     if (rel === "_org.json") f.hasMeta = true;
+    else if (rel === "_approved.json") f.hasApproval = true;
     else if (rel === "_mentor.json") f.hasMentorLink = true;
     else if (rel.startsWith("_confirm/") && rel.endsWith(".json")) {
       if (!f.newestConfirmKey || o.key.localeCompare(f.newestConfirmKey) > 0) f.newestConfirmKey = o.key;
@@ -61,6 +64,8 @@ export type OwnerAdminRow = {
   name: string;
   element: string | null;
   selfRegistered: boolean;
+  /** Whether the org may upload: invited orgs always, self-registered ones once staff approve. */
+  uploadsApproved: boolean;
   mentorOnly: boolean;
   contactName: string | null;
   contactTitle: string | null;
@@ -111,6 +116,7 @@ export async function loadOwnerAdminRows(): Promise<OwnerAdminRow[]> {
       name: confirm?.credit || meta?.name || f.org,
       element: confirm?.element ?? meta?.element ?? null,
       selfRegistered: Boolean(meta),
+      uploadsApproved: ownerUploadsOpen({ selfRegistered: f.hasMeta, approved: f.hasApproval }),
       mentorOnly: meta?.mentorOnly ?? false,
       contactName: confirm?.name ?? null,
       contactTitle: confirm?.title || null,
