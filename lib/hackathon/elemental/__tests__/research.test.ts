@@ -6,6 +6,9 @@ import {
   handInSchema,
   maskEmail,
   memberReady,
+  offlineConsentAllowed,
+  offlineConsentSchema,
+  parentDone,
   parentLinkExpiry,
   parentLinkLive,
   parentState,
@@ -25,6 +28,7 @@ const base: MemberResearchRow = {
   parent_research_opt_in: null,
   student_research_opt_in: null,
   start_answered_at: null,
+  parent_offline_consent_at: null,
 };
 const at = "2026-12-01T10:00:00Z";
 
@@ -38,6 +42,53 @@ describe("parentState", () => {
     expect(parentState({ ...base, parent_email: "p@x.com", parent_declined_at: at })).toBe("declined");
     expect(parentState({ ...base, parent_consented_at: at })).toBe("agreed");
     expect(parentState({ ...base, parent_consented_at: at, parent_withdrawn_at: at })).toBe("withdrawn");
+  });
+});
+
+describe("parent sign-off staff recorded from LINE or paper", () => {
+  const offline = { ...base, parent_email: "p@x.com", parent_offline_consent_at: at, start_answered_at: at };
+
+  it("unlocks the hand-in like the parent's own yes", () => {
+    expect(parentState(offline)).toBe("agreed_offline");
+    expect(parentDone(offline)).toBe(true);
+    expect(memberReady(offline)).toBe(true);
+    expect(memberReady({ ...offline, start_answered_at: null })).toBe(false);
+  });
+
+  it("is never a research yes, whatever the opt-in columns say", () => {
+    expect(researchCounts({ ...offline, student_research_opt_in: true, parent_research_opt_in: true })).toBe(false);
+  });
+
+  it("gives way to the parent's own answer on the link", () => {
+    expect(parentState({ ...offline, parent_declined_at: at })).toBe("declined");
+    expect(memberReady({ ...offline, parent_declined_at: at })).toBe(false);
+    expect(parentState({ ...offline, parent_consented_at: at, parent_withdrawn_at: at })).toBe("withdrawn");
+    // The parent signed online after all: now their research choice counts.
+    const signed = { ...offline, parent_consented_at: at, student_research_opt_in: true, parent_research_opt_in: true };
+    expect(parentState(signed)).toBe("agreed");
+    expect(researchCounts(signed)).toBe(true);
+  });
+
+  it("means nothing at 20 or older", () => {
+    expect(parentState({ ...offline, age: 20 })).toBe("not_needed");
+  });
+
+  it("may be recorded only while the parent hasn't answered on the link", () => {
+    expect(offlineConsentAllowed("not_sent")).toBe(true);
+    expect(offlineConsentAllowed("waiting")).toBe(true);
+    for (const s of ["not_needed", "agreed", "agreed_offline", "declined", "withdrawn"] as const) {
+      expect(offlineConsentAllowed(s)).toBe(false);
+    }
+  });
+
+  it("needs LINE or paper and a short note", () => {
+    const ok = { memberId: "00000000-0000-4000-8000-000000000001", via: "line", note: "แม่ยืนยันในไลน์ 2 ธ.ค." };
+    expect(offlineConsentSchema.safeParse(ok).success).toBe(true);
+    expect(offlineConsentSchema.safeParse({ ...ok, via: "paper" }).success).toBe(true);
+    expect(offlineConsentSchema.safeParse({ ...ok, via: "email" }).success).toBe(false);
+    expect(offlineConsentSchema.safeParse({ ...ok, note: "  ok " }).success).toBe(false);
+    expect(offlineConsentSchema.safeParse({ ...ok, note: "x".repeat(301) }).success).toBe(false);
+    expect(offlineConsentSchema.safeParse({ ...ok, memberId: "m1" }).success).toBe(false);
   });
 });
 

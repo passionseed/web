@@ -2,7 +2,8 @@ import Link from "next/link";
 import { Circle, CircleCheck } from "lucide-react";
 
 import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
-import { HAND_IN_TH, type ParentState } from "@/lib/hackathon/elemental/research";
+import { SHIFT_PAYMENT } from "@/lib/content/shift-cohort";
+import { HAND_IN_TH, parentStateDone, type ParentState } from "@/lib/hackathon/elemental/research";
 
 import { ParentEmailForm } from "./ParentEmailForm";
 import { filled, outline, primaryClass } from "./ui";
@@ -41,6 +42,8 @@ function ParentStep({ token, m, quiet, demo }: { token: string; m: BeforeStartMe
       return null;
     case "agreed":
       return <Step done>ผู้ปกครองยินยอมแล้ว</Step>;
+    case "agreed_offline":
+      return <Step done>ทีมงานได้รับความยินยอมจากผู้ปกครองทางไลน์หรือเอกสารแล้ว</Step>;
     case "waiting":
       if (m.parentLinkExpired) {
         return (
@@ -87,7 +90,7 @@ function ParentStep({ token, m, quiet, demo }: { token: string; m: BeforeStartMe
 /** quiet: outline buttons only, on the hackathon home, where the big card holds the one bright button. */
 export function BeforeStart({ token, data, quiet, demo }: { token: string; data: BeforeStartData; quiet?: boolean; demo?: boolean }) {
   const many = data.members.length > 1;
-  const allDone = data.members.every((m) => m.answered && (m.parent === "agreed" || m.parent === "not_needed"));
+  const allDone = data.members.every((m) => m.answered && parentStateDone(m.parent));
   return (
     <section className="space-y-5 rounded-2xl p-5 sm:p-6" style={outline} aria-labelledby="before-start">
       <div className="space-y-1">

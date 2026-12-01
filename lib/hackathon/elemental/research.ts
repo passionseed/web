@@ -71,7 +71,24 @@ export function thaiShortDate(iso: string): string {
   return new Date(iso).toLocaleDateString("th-TH", { day: "numeric", month: "short", timeZone: "Asia/Bangkok" });
 }
 
-export type ParentState = "not_needed" | "not_sent" | "waiting" | "agreed" | "declined" | "withdrawn";
+/**
+ * agreed_offline: the parent never answered the email but confirmed by LINE
+ * or on paper, and staff recorded it on /admin/hackathon/before-start. It
+ * unlocks the hand-in like "agreed" but is never a research yes.
+ */
+export type ParentState =
+  | "not_needed"
+  | "not_sent"
+  | "waiting"
+  | "agreed"
+  | "agreed_offline"
+  | "declined"
+  | "withdrawn";
+
+/** The parent states that don't hold up the team's hand-in. */
+export function parentStateDone(s: ParentState): boolean {
+  return s === "not_needed" || s === "agreed" || s === "agreed_offline";
+}
 
 /** The member columns these rules read (hackathon_event_registration_members). */
 export type MemberResearchRow = {
@@ -83,38 +100,71 @@ export type MemberResearchRow = {
   parent_research_opt_in: boolean | null;
   student_research_opt_in: boolean | null;
   start_answered_at: string | null;
+  /** Staff recorded a sign-off received by LINE or on paper. */
+  parent_offline_consent_at: string | null;
 };
 
 /** What the parent and readiness rules read: never the research choices. */
 export type ParentRow = Pick<
   MemberResearchRow,
-  "age" | "parent_email" | "parent_consented_at" | "parent_declined_at" | "parent_withdrawn_at"
+  | "age"
+  | "parent_email"
+  | "parent_consented_at"
+  | "parent_declined_at"
+  | "parent_withdrawn_at"
+  | "parent_offline_consent_at"
 >;
 
 export function needsParent(age: number): boolean {
   return !(Number.isFinite(age) && age >= ADULT_AGE);
 }
 
-/** The parent's answer wins over everything else. */
+/**
+ * The parent's own answer on the link wins over everything else, including a
+ * sign-off staff recorded from LINE or paper.
+ */
 export function parentState(m: ParentRow): ParentState {
   if (!needsParent(m.age)) return "not_needed";
   if (m.parent_withdrawn_at) return "withdrawn";
   if (m.parent_consented_at) return "agreed";
   if (m.parent_declined_at) return "declined";
+  if (m.parent_offline_consent_at) return "agreed_offline";
   return m.parent_email ? "waiting" : "not_sent";
 }
 
 export function parentDone(m: ParentRow): boolean {
-  const s = parentState(m);
-  return s === "not_needed" || s === "agreed";
+  return parentStateDone(parentState(m));
 }
+
+/**
+ * Staff may record a sign-off received another way only while the parent
+ * hasn't answered on the link: never over a decline or a withdrawal.
+ */
+export function offlineConsentAllowed(s: ParentState): boolean {
+  return s === "not_sent" || s === "waiting";
+}
+
+export const OFFLINE_CONSENT_VIA = ["line", "paper"] as const;
+export type OfflineConsentVia = (typeof OFFLINE_CONSENT_VIA)[number];
+
+/** What staff type when recording it: how it came in and a short note. */
+export const offlineConsentSchema = z.object({
+  memberId: z.string().uuid(),
+  via: z.enum(OFFLINE_CONSENT_VIA),
+  note: z.string().trim().min(3, "Write a short note (at least 3 characters).").max(300),
+});
+export type OfflineConsentInput = z.input<typeof offlineConsentSchema>;
 
 /** Both steps done: this member doesn't hold up the team's hand-in. */
 export function memberReady(m: ParentRow & Pick<MemberResearchRow, "start_answered_at">): boolean {
   return parentDone(m) && Boolean(m.start_answered_at);
 }
 
-/** Whether this member's answers may be used for research. */
+/**
+ * Whether this member's answers may be used for research. Only the parent's
+ * own yes on the link counts: a sign-off staff recorded from LINE or paper
+ * never does.
+ */
 export function researchCounts(m: MemberResearchRow): boolean {
   if (m.student_research_opt_in !== true) return false;
   if (!needsParent(m.age)) return true;

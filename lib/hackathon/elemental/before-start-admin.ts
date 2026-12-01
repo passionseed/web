@@ -1,4 +1,4 @@
-import { teamKey, type ParentState } from "./research";
+import { offlineConsentAllowed, teamKey, type OfflineConsentVia, type ParentState } from "./research";
 
 /**
  * The staff view of the steps before the hand-in: counts first, then one row
@@ -7,7 +7,18 @@ import { teamKey, type ParentState } from "./research";
  * parent email.
  */
 
+/** A parent sign-off staff recorded from LINE or paper. */
+export type OfflineConsentRecord = {
+  at: string;
+  via: OfflineConsentVia | null;
+  note: string | null;
+  /** The staff member's name, or null when their account is gone. */
+  by: string | null;
+};
+
 export type BeforeStartAdminMember = {
+  /** hackathon_event_registration_members.id, for the staff override. */
+  id: string;
   /** First name or nickname only. */
   name: string;
   parent: ParentState;
@@ -17,6 +28,7 @@ export type BeforeStartAdminMember = {
   /** When the parent declined or withdrew. */
   parentDecidedAt: string | null;
   answered: boolean;
+  offline: OfflineConsentRecord | null;
 };
 
 export type BeforeStartAdminReg = {
@@ -50,13 +62,26 @@ export const PENDING_STEP_LABEL: Record<PendingStep, string> = {
 
 export type BeforeStartAdminRow = {
   key: string;
+  memberId: string;
   team: string | null;
   name: string;
   steps: PendingStep[];
+  /** The parent hasn't answered on the link, so staff may record a LINE or paper sign-off. */
+  canMarkOffline: boolean;
   /** When the oldest pending step started waiting, and what that moment was. */
   since: string | null;
   sinceLabel: string;
 };
+
+/** A student whose parent sign-off staff recorded from LINE or paper, still standing. */
+export type BeforeStartOfflineRow = OfflineConsentRecord & {
+  key: string;
+  memberId: string;
+  team: string | null;
+  name: string;
+};
+
+export const OFFLINE_VIA_LABEL: Record<OfflineConsentVia, string> = { line: "LINE", paper: "Paper" };
 
 export type BeforeStartAdminCounts = {
   students: number;
@@ -67,6 +92,8 @@ export type BeforeStartAdminCounts = {
   parentNotSent: number;
   parentWaiting: number;
   parentDeclinedOrWithdrawn: number;
+  /** Parent sign-offs staff recorded from LINE or paper. */
+  parentOffline: number;
   teams: number;
   teamsLocked: number;
   handIns: number;
@@ -76,6 +103,7 @@ function parentStep(m: BeforeStartAdminMember): PendingStep | null {
   switch (m.parent) {
     case "not_needed":
     case "agreed":
+    case "agreed_offline":
       return null;
     case "not_sent":
       return "parent_not_sent";
@@ -101,7 +129,7 @@ function since(reg: BeforeStartAdminReg, m: BeforeStartAdminMember, parent: Pend
 export function summarizeBeforeStart(
   regs: readonly BeforeStartAdminReg[],
   handIns: number,
-): { counts: BeforeStartAdminCounts; rows: BeforeStartAdminRow[] } {
+): { counts: BeforeStartAdminCounts; rows: BeforeStartAdminRow[]; offline: BeforeStartOfflineRow[] } {
   const counts: BeforeStartAdminCounts = {
     students: 0,
     ready: 0,
@@ -111,11 +139,13 @@ export function summarizeBeforeStart(
     parentNotSent: 0,
     parentWaiting: 0,
     parentDeclinedOrWithdrawn: 0,
+    parentOffline: 0,
     teams: 0,
     teamsLocked: 0,
     handIns,
   };
   const rows: BeforeStartAdminRow[] = [];
+  const offline: BeforeStartOfflineRow[] = [];
   const teams = new Map<string, boolean>();
 
   for (const reg of regs) {
@@ -126,6 +156,11 @@ export function summarizeBeforeStart(
     reg.members.forEach((m, i) => {
       counts.students += 1;
       const parent = parentStep(m);
+      const rowKey = `${reg.id}:${i}`;
+      if (m.parent === "agreed_offline" && m.offline) {
+        counts.parentOffline += 1;
+        offline.push({ key: rowKey, memberId: m.id, team: reg.teamName, name: m.name, ...m.offline });
+      }
       if (!m.answered) counts.needQuestionnaire += 1;
       if (parent) {
         counts.needParent += 1;
@@ -142,7 +177,15 @@ export function summarizeBeforeStart(
       if (!reg.linkedAt) steps.push("discord");
       if (!m.answered) steps.push("questionnaire");
       if (parent) steps.push(parent);
-      rows.push({ key: `${reg.id}:${i}`, team: reg.teamName, name: m.name, steps, ...since(reg, m, parent) });
+      rows.push({
+        key: rowKey,
+        memberId: m.id,
+        team: reg.teamName,
+        name: m.name,
+        steps,
+        canMarkOffline: offlineConsentAllowed(m.parent),
+        ...since(reg, m, parent),
+      });
     });
   }
 
@@ -150,5 +193,7 @@ export function summarizeBeforeStart(
   counts.teamsLocked = [...teams.values()].filter(Boolean).length;
   // Oldest first: the longest wait is the first to chase. Unknown times go last.
   rows.sort((a, b) => (a.since ?? "9999").localeCompare(b.since ?? "9999"));
-  return { counts, rows };
+  // Newest first: the one just recorded is the one to check or undo.
+  offline.sort((a, b) => b.at.localeCompare(a.at));
+  return { counts, rows, offline };
 }

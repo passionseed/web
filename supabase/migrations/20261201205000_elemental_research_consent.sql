@@ -11,6 +11,11 @@
 -- only its sha256 is stored (same pattern as shift_applications). The link
 -- stops working at parent_token_expires_at (14 days after it is sent); a new
 -- link replaces the old one.
+-- When a parent never answers the email but confirms by LINE or on paper,
+-- staff record that on /admin/hackathon/before-start (parent_offline_consent_*,
+-- with a required note and the staff account). It counts as the parent's
+-- sign-off for the hand-in only, never as a research yes; an online decline or
+-- withdrawal still wins.
 -- Nobody reads these from the browser: pages go through the service role.
 -- Additive and idempotent: safe to apply straight to production.
 
@@ -30,7 +35,14 @@ alter table public.hackathon_event_registration_members
   add column if not exists research_notice_version text,
   add column if not exists student_research_opt_in boolean,
   add column if not exists start_answered_at timestamptz,
-  add column if not exists end_answered_at timestamptz;
+  add column if not exists end_answered_at timestamptz,
+  add column if not exists parent_offline_consent_at timestamptz,
+  add column if not exists parent_offline_consent_via text
+    check (parent_offline_consent_via in ('line', 'paper')),
+  add column if not exists parent_offline_consent_note text
+    check (char_length(parent_offline_consent_note) between 3 and 300),
+  add column if not exists parent_offline_consent_by uuid
+    references auth.users(id) on delete set null;
 
 create unique index if not exists hackathon_event_members_parent_token_key
   on public.hackathon_event_registration_members (parent_token_hash)

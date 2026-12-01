@@ -188,3 +188,16 @@ for t in hackathon_research_responses hackathon_event_handins; do
   fi
 done
 echo "ok: RLS on both new tables; only admins (and the service role) read them"
+
+# Staff-recorded parent sign-off (LINE or paper): nullable columns, only the
+# two known ways, a note of 3 to 300 characters.
+offline_cols="$("${PSQL[@]}" -d elemental -Atc "SELECT count(*) FROM information_schema.columns WHERE table_name = 'hackathon_event_registration_members' AND column_name LIKE 'parent\_offline\_consent\_%' AND is_nullable = 'YES'")"
+[ "$offline_cols" = 4 ] || { echo "FAIL: expected 4 nullable parent_offline_consent_* columns, found $offline_cols" >&2; exit 1; }
+"${PSQL[@]}" -d elemental -c "UPDATE public.hackathon_event_registration_members SET parent_offline_consent_at = now(), parent_offline_consent_via = 'line', parent_offline_consent_note = 'test note', parent_offline_consent_by = '00000000-0000-4000-8000-000000000002'" >/dev/null
+for bad in "parent_offline_consent_via = 'email'" "parent_offline_consent_note = 'x'"; do
+  if "${PSQL[@]}" -d elemental -c "UPDATE public.hackathon_event_registration_members SET $bad" >/dev/null 2>&1; then
+    echo "FAIL: the offline sign-off columns accepted $bad" >&2
+    exit 1
+  fi
+done
+echo "ok: staff-recorded parent sign-off columns are nullable and checked"

@@ -1,14 +1,17 @@
 import "server-only";
 
 import { generateParentLinkToken, sha256Hex } from "@/lib/seedstack/tokens";
+import { ADULT_AGE } from "@/lib/hackathon/elemental/registration";
 import type { BeforeStartAdminReg } from "@/lib/hackathon/elemental/before-start-admin";
 import {
+  OFFLINE_CONSENT_VIA,
   RESEARCH_NOTICE_VERSION,
   memberReady,
   parentLinkExpiry,
   parentLinkLive,
   parentState,
   type MemberResearchRow,
+  type OfflineConsentVia,
   type ParentState,
 } from "@/lib/hackathon/elemental/research";
 import type { Phase } from "@/lib/hackathon/elemental/research-questionnaire";
@@ -21,7 +24,7 @@ import { createAdminClient } from "@/utils/supabase/admin";
  */
 
 const MEMBER_RESEARCH_COLUMNS =
-  "id, position, nickname, full_name, age, parent_email, parent_email_sent_at, parent_token_expires_at, parent_consented_at, parent_declined_at, parent_withdrawn_at, parent_research_opt_in, student_research_opt_in, start_answered_at, end_answered_at";
+  "id, position, nickname, full_name, age, parent_email, parent_email_sent_at, parent_token_expires_at, parent_consented_at, parent_declined_at, parent_withdrawn_at, parent_research_opt_in, student_research_opt_in, start_answered_at, end_answered_at, parent_offline_consent_at";
 
 export type ResearchMember = MemberResearchRow & {
   id: string;
@@ -371,9 +374,10 @@ export async function saveHandIn(input: {
  * research choices, and returns no parent email, only whether a link went out.
  */
 const ADMIN_MEMBER_COLUMNS =
-  "position, nickname, full_name, age, parent_email, parent_email_sent_at, parent_token_expires_at, parent_consented_at, parent_declined_at, parent_withdrawn_at, start_answered_at";
+  "id, position, nickname, full_name, age, parent_email, parent_email_sent_at, parent_token_expires_at, parent_consented_at, parent_declined_at, parent_withdrawn_at, start_answered_at, parent_offline_consent_at, parent_offline_consent_via, parent_offline_consent_note, parent_offline_consent_by";
 
 type AdminMemberRow = {
+  id: string;
   position: number;
   nickname: string | null;
   full_name: string;
@@ -385,7 +389,32 @@ type AdminMemberRow = {
   parent_declined_at: string | null;
   parent_withdrawn_at: string | null;
   start_answered_at: string | null;
+  parent_offline_consent_at: string | null;
+  parent_offline_consent_via: string | null;
+  parent_offline_consent_note: string | null;
+  parent_offline_consent_by: string | null;
 };
+
+function offlineVia(v: string | null): OfflineConsentVia | null {
+  return (OFFLINE_CONSENT_VIA as readonly string[]).includes(v ?? "") ? (v as OfflineConsentVia) : null;
+}
+
+/** Staff names for the offline sign-offs they recorded: full name, else username. */
+async function staffNames(ids: string[]): Promise<Map<string, string>> {
+  const names = new Map<string, string>();
+  if (ids.length === 0) return names;
+  const { data, error } = await createAdminClient().from("profiles").select("id, full_name, username").in("id", ids);
+  // A missing name shouldn't hide the page: the row still shows when and why.
+  if (error) {
+    console.error("[admin/before-start] staff name lookup failed:", error.message);
+    return names;
+  }
+  for (const p of data ?? []) {
+    const name = (p.full_name as string | null)?.trim() || (p.username as string | null)?.trim();
+    if (name) names.set(p.id as string, name);
+  }
+  return names;
+}
 
 export async function listBeforeStartForAdmin(
   eventSlug: string,
@@ -402,6 +431,12 @@ export async function listBeforeStartForAdmin(
   ]);
   if (regsResult.error) throw new Error(`before-start admin lookup failed: ${regsResult.error.message}`);
   if (handInsResult.error) throw new Error(`hand-in count failed: ${handInsResult.error.message}`);
+  const memberRows = (regsResult.data ?? []).flatMap(
+    (r) => (r.hackathon_event_registration_members ?? []) as AdminMemberRow[],
+  );
+  const names = await staffNames([
+    ...new Set(memberRows.map((m) => m.parent_offline_consent_by).filter((id): id is string => Boolean(id))),
+  ]);
   const regs = (regsResult.data ?? []).map((r) => ({
     id: r.id as string,
     teamId: (r.team_id as string | null) ?? null,
@@ -411,13 +446,74 @@ export async function listBeforeStartForAdmin(
     members: [...((r.hackathon_event_registration_members ?? []) as AdminMemberRow[])]
       .sort((a, b) => a.position - b.position)
       .map((m) => ({
+        id: m.id,
         name: (m.nickname || m.full_name || "").trim().split(/\s+/)[0] ?? "",
         parent: parentState(m),
         parentLinkLive: parentLinkLive(m.parent_token_expires_at, now),
         parentEmailedAt: m.parent_email_sent_at,
         parentDecidedAt: m.parent_withdrawn_at ?? m.parent_declined_at,
         answered: Boolean(m.start_answered_at),
+        offline: m.parent_offline_consent_at
+          ? {
+              at: m.parent_offline_consent_at,
+              via: offlineVia(m.parent_offline_consent_via),
+              note: m.parent_offline_consent_note,
+              by: m.parent_offline_consent_by ? (names.get(m.parent_offline_consent_by) ?? null) : null,
+            }
+          : null,
       })),
   }));
   return { regs, handIns: handInsResult.count ?? 0 };
+}
+
+/**
+ * Staff record a parent's sign-off that came by LINE or on paper (from
+ * /admin/hackathon/before-start). Compare-and-set: only for a member under
+ * 20 whose parent hasn't answered on the link and who has no such record
+ * yet, so it never overrides a decline or a withdrawal and never touches the
+ * research choices. False when the member isn't in that state.
+ */
+export async function recordOfflineParentConsent(input: {
+  memberId: string;
+  via: OfflineConsentVia;
+  note: string;
+  staffUserId: string;
+}): Promise<boolean> {
+  const { data, error } = await createAdminClient()
+    .from("hackathon_event_registration_members")
+    .update({
+      parent_offline_consent_at: new Date().toISOString(),
+      parent_offline_consent_via: input.via,
+      parent_offline_consent_note: input.note,
+      parent_offline_consent_by: input.staffUserId,
+    })
+    .eq("id", input.memberId)
+    .lt("age", ADULT_AGE)
+    .is("parent_consented_at", null)
+    .is("parent_declined_at", null)
+    .is("parent_withdrawn_at", null)
+    .is("parent_offline_consent_at", null)
+    .select("id");
+  if (error) throw new Error(`offline parent consent failed: ${error.message}`);
+  return (data?.length ?? 0) > 0;
+}
+
+/**
+ * Undoes a LINE or paper sign-off: recorded by mistake, or the parent took it
+ * back. The team's hand-in locks again until the parent signs.
+ */
+export async function clearOfflineParentConsent(memberId: string): Promise<boolean> {
+  const { data, error } = await createAdminClient()
+    .from("hackathon_event_registration_members")
+    .update({
+      parent_offline_consent_at: null,
+      parent_offline_consent_via: null,
+      parent_offline_consent_note: null,
+      parent_offline_consent_by: null,
+    })
+    .eq("id", memberId)
+    .not("parent_offline_consent_at", "is", null)
+    .select("id");
+  if (error) throw new Error(`offline parent consent undo failed: ${error.message}`);
+  return (data?.length ?? 0) > 0;
 }
