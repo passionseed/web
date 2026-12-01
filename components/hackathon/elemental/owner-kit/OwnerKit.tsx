@@ -1,22 +1,39 @@
-
 import { EL } from "@/components/hackathon/poster/elemental/brand";
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 import { formatThaiDate } from "@/lib/content/shift-cohort";
 import type { OwnerConfirmRecord } from "@/lib/hackathon/elemental/owner-confirm";
 import type { OwnerElement } from "@/lib/hackathon/elemental/owner-link";
+import { UPLOADS_WAIT_FOR_APPROVAL } from "@/lib/hackathon/elemental/owner-register";
 
+import { Fold } from "./Fold";
+import { FoldHashOpener } from "./FoldHashOpener";
+import { OwnerFrame, RULE, Tag } from "./OwnerFrame";
+import {
+  ConfirmLead,
+  ConfirmSummary,
+  OwnerKitProgress,
+  OwnerKitStatus,
+  ProgressConfirm,
+  ProgressUploader,
+  UploadLead,
+  UploadSummary,
+} from "./OwnerKitProgress";
+import { mentorStatusLine, ownerKitOpenFold } from "./owner-progress";
 import { ElementMark, PixelScene, VideoOverlay } from "./PixelArt";
-import { OwnerFrame, RULE, Section, Tag } from "./OwnerFrame";
-import { OwnerConfirm } from "./OwnerConfirm";
-import { OwnerUploader } from "./OwnerUploader";
 import { ALL_ELEMENTS, ELEMENT_MARKS, type SceneName } from "./scenes";
 
 /**
  * The Elemental problem-owner kit: what we ask an organisation for (one short
  * problem clip, and if they have time, clips and photos of the place), how to
- * film it, and where to upload. Short version first, how-to after. Looks like
- * the info poster (poster/elemental/info): the key plate behind a dark veil,
- * grain, cream Trirong, Space Mono [tags].
+ * film it, and where to upload. Looks like the info poster
+ * (poster/elemental/info): the key plate behind a dark veil, grain, cream
+ * Trirong, Space Mono [tags].
+ *
+ * Not one long page (Big, 2026-12-01): every section opens and closes. A
+ * signed link starts with what's left to do, then the confirm form and the
+ * upload, then the reading (01 to 03), closed. Which one starts open depends
+ * on what they've done (ownerKitOpenFold). The public guide and a broken
+ * link keep the old order, 01 to 04.
  */
 
 /**
@@ -34,8 +51,6 @@ const HELP = {
   lineUrl: "https://line.me/R/ti/p/@passionseed",
   email: "hi@passionseed.org",
 };
-
-
 
 
 /** A short list of how-to lines under a [tag]. */
@@ -138,30 +153,8 @@ function Frame({ scene, size, good, elements, accent }: { scene: SceneName; size
   );
 }
 
-export function OwnerKit({
-  element,
-  upload,
-  linkBroken = false,
-  confirmed = null,
-}: {
-  element: OwnerElement | null;
-  upload: { org: string; signature: string } | null;
-  /** The URL had an upload signature that didn't check out (cut short when copied, or the wrong element). */
-  linkBroken?: boolean;
-  /** The org's newest saved confirmation (signed links only). */
-  confirmed?: OwnerConfirmRecord | null;
-}) {
-  const shown = element ? [element] : ALL_ELEMENTS;
-  const accent = element ? ELEMENT_MARKS[element].color : "#ffd067";
-  const elementTh = element ? ELEMENTAL.elements.find((e) => e.key === element)?.th : null;
-  const due = formatThaiDate(DUE);
-
-  const steps = [
-    "ถ่ายคลิปเล่าปัญหาราว 1 นาที แนวตั้ง ด้วยมือถือ",
-    upload ? "กดอัปโหลดที่ข้อ 04 ท้ายหน้านี้" : "ส่งไฟล์ให้ทีมงานตามข้อ 04",
-    `ภายใน ${due} ส่งก่อนได้ยิ่งดี`,
-  ];
-
+/** 01: what we ask for, what's optional, and what the owner gets. */
+function AsksBody({ accent, upload }: { accent: string; upload: boolean }) {
   const optional = [
     { k: "คลิปสั้นและรูปของพื้นที่", v: "2 ถึง 3 คลิป คลิปละ 5 ถึง 15 วินาที ตามข้อ 03" },
     { k: "ชื่อ ตำแหน่ง และรูปคนเล่า", v: upload ? "ไว้ใส่ใต้คลิปให้ถูก พิมพ์ในช่องข้อความตอนอัปโหลดได้" : "ไว้ใส่ใต้คลิปให้ถูก" },
@@ -175,6 +168,173 @@ export function OwnerKit({
       v: "ดูคลิปผลงานที่คัดมาเฉพาะโจทย์ของคุณ และมาดูผลงานจริงที่ Demo Day ส. 12 ธ.ค. ตึก CSII จุฬาฯ ได้",
     },
   ];
+  return (
+    <>
+      <div className="flex flex-col gap-2 pb-4 sm:flex-row sm:gap-6">
+        <span className="flex-none sm:w-[110px]"><Tag color={accent}>ต้องมี</Tag></span>
+        <div>
+          <p className="text-[23px] leading-[1.4]" style={{ fontWeight: 400 }}>คลิปเล่าโจทย์ 1 คลิป</p>
+          <p className="mt-0.5 text-[17px] leading-[1.5]" style={{ fontWeight: 300, color: EL.creamSoft }}>
+            ราว 1 นาที ถ่ายตามข้อ 02 <span style={{ color: EL.cream, fontWeight: 400 }}>ส่งแค่นี้ก็พอแล้ว</span> ถ้ามีหลายเรื่อง ส่งได้ถึง 3 คลิป
+          </p>
+        </div>
+      </div>
+      <div className="flex flex-col gap-2 pt-4 sm:flex-row sm:gap-6" style={{ borderTop: RULE }}>
+        <span className="flex-none sm:w-[110px]"><Tag>ถ้ามีเวลา</Tag></span>
+        <ul className="space-y-3">
+          {optional.map((a) => (
+            <li key={a.k}>
+              <p className="text-[19px] leading-[1.4]" style={{ fontWeight: 400, color: EL.creamSoft }}>{a.k}</p>
+              <p className="mt-0.5 text-[16px] leading-[1.5]" style={{ fontWeight: 300, color: EL.creamSoft }}>{a.v}</p>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </>
+  );
+}
+
+/** 02: the problem clip: what to talk through, and how to film it. */
+function FilmBody({ accent, shown }: { accent: string; shown: readonly OwnerElement[] }) {
+  return (
+    <>
+      <p className="text-[19px] leading-[1.55]" style={{ fontWeight: 400 }}>ไม่มีผิดถูก เล่าแบบที่คุณเห็นจริงได้เลย</p>
+      <p className="mt-1 text-[17px] leading-[1.55]" style={{ fontWeight: 300, color: EL.creamSoft }}>
+        ถ้าเล่าครบ {QUESTIONS.length} เรื่องนี้ น้อง ๆ จะเข้าใจโจทย์ได้เร็วมาก
+      </p>
+      <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-5">
+        {QUESTIONS.map((q, i) => (
+          <div key={q.h} style={{ borderTop: `2px solid ${EL.cream}`, paddingTop: 12 }}>
+            <Tag color={accent}>{i + 1}</Tag>
+            <h3 className="mt-1 text-[21px] leading-[1.35]" style={{ fontWeight: 400 }}>{q.h}</h3>
+            <p className="mt-1 text-[16px] leading-[1.5]" style={{ fontWeight: 300, color: EL.creamSoft }}>{q.p}</p>
+          </div>
+        ))}
+      </div>
+      <p className="mt-6 text-[17px] leading-[1.55]" style={{ fontWeight: 300, color: EL.creamSoft, borderLeft: `3px solid ${accent}`, paddingLeft: 14 }}>
+        ถ้ามีคนหรือพื้นที่ที่น้อง ๆ ไปคุยด้วยได้ บอกไว้ด้วยจะดีมาก น้อง ๆ มาจากทั่วประเทศ ปัญหาที่เจอได้หลายพื้นที่จะช่วยให้น้อง ๆ ได้ลองจริง
+      </p>
+      <TipBlock tag="ถ่าย" tips={TALK_TIPS} accent={accent} />
+      <p className="mt-6 text-[17px] leading-[1.55]" style={{ fontWeight: 300, color: EL.creamSoft, borderLeft: `3px solid ${accent}`, paddingLeft: 14 }}>
+        เล่าที่ตัวปัญหา ไม่ต้องเอ่ยชื่อหรือกล่าวหาบริษัท หน่วยงาน หรือบุคคลใด
+      </p>
+      <p className="mt-3 text-[17px] leading-[1.55]" style={{ fontWeight: 300, color: EL.creamSoft, borderLeft: `3px solid ${EL.flame}`, paddingLeft: 14 }}>
+        <span style={{ color: EL.flame, fontWeight: 400 }}>ถ้ามีเด็กหรือนักเรียนในคลิป</span> รบกวนขออนุญาตผู้ปกครองเป็นลายลักษณ์อักษรก่อน หรือถ่ายแบบไม่เห็นหน้า
+      </p>
+
+      <h3 className="mt-12 text-[26px]" style={{ fontWeight: 400 }}>ถ่ายแบบนี้</h3>
+      <div className="mt-6 grid grid-cols-1 gap-x-8 gap-y-10 sm:grid-cols-2">
+        {PAIRS.map((p) => {
+          const no = p.noWide ? WIDE : TALL;
+          const ratio = TALL.w / TALL.h + no.w / no.h;
+          return (
+            <div key={p.ok}>
+              {/* Both frames at the same height; tall pairs capped so they don't fill the phone. */}
+              <div className="flex items-end gap-4" style={{ maxWidth: Math.round(230 * ratio) }}>
+                <Frame scene={p.ok} size={TALL} good elements={shown} accent={accent} />
+                <Frame scene={p.no} size={no} good={false} elements={shown} accent={accent} />
+              </div>
+              <p className="mt-4 text-[17px] leading-[1.5]" style={{ fontWeight: 300 }}>
+                <span style={{ color: EL.toxicCyan }}>✓ {p.yes}</span>
+                <span className="mx-2" style={{ color: EL.creamSoft }}>·</span>
+                <span style={{ color: EL.flame }}>✗ {p.nope}</span>
+              </p>
+            </div>
+          );
+        })}
+      </div>
+
+      <TipBlock tag="เสียง" lead="ภาพไม่สวยยังพอแก้ได้ แต่เสียงไม่ชัดแก้ไม่ได้" tips={SOUND_TIPS} accent={accent} />
+      <TipBlock tag="ไฟล์" tips={["ตั้งกล้องเป็น 1080p ก็พอ ไม่ต้อง 4K ไฟล์เล็กกว่ามาก อัปโหลดเร็วกว่า"]} accent={accent} />
+    </>
+  );
+}
+
+/** 03: the scenes guide, clips and photos of the place. */
+function ScenesBody({ accent, shown }: { accent: string; shown: readonly OwnerElement[] }) {
+  return (
+    <>
+      <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-4 sm:gap-x-6">
+        {SHOTS.map((s, i) => (
+          <div key={s.scene} className="min-w-0">
+            <div className="relative" style={{ outline: `2px solid ${EL.cream}`, outlineOffset: 3 }}>
+              <PixelScene scene={s.scene} width={180} height={320} cell={4} elements={shown} accent={accent} />
+              {s.video && <VideoOverlay time={s.video} />}
+            </div>
+            <div className="mt-4 flex items-baseline gap-2">
+              <Tag color={accent}>{i + 1}</Tag>
+              <Tag>{s.kind}</Tag>
+            </div>
+            <h3 className="mt-1 text-[20px] leading-[1.35]" style={{ fontWeight: 400 }}>{s.title}</h3>
+            <p className="mt-1 text-[16px] leading-[1.5]" style={{ fontWeight: 300, color: EL.creamSoft }}>{s.body}</p>
+          </div>
+        ))}
+      </div>
+      <div className="mt-10 flex flex-col gap-2 pt-4 sm:flex-row sm:gap-6" style={{ borderTop: RULE }}>
+        <span className="flex-none sm:w-[88px]"><Tag color={accent}>คลิปสั้น</Tag></span>
+        <p className="text-[18px] leading-[1.55]" style={{ fontWeight: 300 }}>
+          คลิปละ 5 ถึง 15 วินาที ถือมือถือนิ่ง ๆ ไม่ต้องพูดก็ได้ <span style={{ fontWeight: 400 }}>ทุกคลิปถ่ายแนวตั้ง</span> เราจะใช้ประกอบคลิปโจทย์และโพสต์
+        </p>
+      </div>
+      <p className="mt-4 pt-4 text-[18px] leading-[1.55]" style={{ borderTop: RULE, fontWeight: 300, color: EL.creamSoft }}>
+        <span style={{ color: EL.flame, fontWeight: 400 }}>ถ้ามีเด็กหรือนักเรียนในคลิปหรือรูป</span> รบกวนขออนุญาตผู้ปกครองก่อน หรือถ่ายแบบไม่เห็นหน้า
+      </p>
+    </>
+  );
+}
+
+/** 04 without a signed link: send by LINE instead. */
+function LineFallback() {
+  return (
+    <>
+      <p className="text-[19px] leading-[1.6]" style={{ fontWeight: 300 }}>
+        หรือส่งทาง LINE {HELP.lineId} แบบ <span style={{ fontWeight: 400 }}>“ไฟล์”</span> ไม่ใช่ส่งเป็นวิดีโอ ภาพจะได้ไม่แตก
+      </p>
+      <a
+        href={HELP.lineUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="mt-5 flex min-h-[56px] w-full items-center justify-center px-5 py-3 text-[20px] sm:w-auto sm:max-w-[360px]"
+        style={{ background: EL.cream, color: EL.ink, fontWeight: 400 }}
+      >
+        เปิด LINE {HELP.lineId}
+      </a>
+    </>
+  );
+}
+
+/** What the signed page knows about the org beyond its confirmation (page.tsx loads it). */
+export type OwnerKitProgressData = {
+  /** Problem clips (video files) already in the org's folder. */
+  clips: number;
+  /** False for a self-registered org staff haven't approved: no uploads until they do. */
+  uploadsOpen: boolean;
+  mentor: { cells: string[]; waiting: number; awaitingApproval: boolean };
+};
+
+export function OwnerKit({
+  element,
+  upload,
+  linkBroken = false,
+  confirmed = null,
+  progress = null,
+}: {
+  element: OwnerElement | null;
+  upload: { org: string; signature: string } | null;
+  /** The URL had an upload signature that didn't check out (cut short when copied, or the wrong element). */
+  linkBroken?: boolean;
+  /** The org's newest saved confirmation (signed links only). */
+  confirmed?: OwnerConfirmRecord | null;
+  /** Uploads, approval and mentor hours (signed links only). */
+  progress?: OwnerKitProgressData | null;
+}) {
+  const shown = element ? [element] : ALL_ELEMENTS;
+  const accent = element ? ELEMENT_MARKS[element].color : "#ffd067";
+  const elementTh = element ? ELEMENTAL.elements.find((e) => e.key === element)?.th : null;
+  const due = formatThaiDate(DUE);
+  const clips = progress?.clips ?? 0;
+  const uploadsOpen = progress?.uploadsOpen ?? true;
+  const open = ownerKitOpenFold({ signed: Boolean(upload), linkBroken, roles: confirmed?.roles ?? null, clips, uploadsOpen });
 
   /** What the 2026-11-25 invitation emails promised owners, nothing more. */
   const gets = [
@@ -184,195 +344,142 @@ export function OwnerKit({
     "สรุปผลงานของทีมที่ทำโจทย์ของคุณหลังจบงาน",
   ];
 
-  return (
-    <OwnerFrame tag={elementTh ? `ธาตุ${elementTh}` : "เจ้าของโจทย์"}>
+  // Reading for later: closed until opened, numbered 01 to 03 as the copy refers to them.
+  const reference = (
+    <>
+      <Fold lead={<Tag color={accent}>01</Tag>} title="สิ่งที่เราขอ" summary="คลิปเล่าโจทย์ 1 คลิป ส่งแค่นี้ก็พอแล้ว">
+        <AsksBody accent={accent} upload={Boolean(upload)} />
+        <TipBlock tag="ได้อะไร" tips={gets} accent={accent} />
+      </Fold>
+      <Fold lead={<Tag color={accent}>02</Tag>} title="คลิปเล่าโจทย์ ราว 1 นาที" summary="ถ่ายด้วยมือถือได้เลย ไม่ต้องตัดต่อ เกินนิดหน่อยไม่เป็นไร เราตัดให้">
+        <FilmBody accent={accent} shown={shown} />
+      </Fold>
+      <Fold lead={<Tag color={accent}>03</Tag>} title="คลิปและรูปของพื้นที่" summary="ถ้ามีเวลา ส่งไฟล์ต้นฉบับจากมือถือ ไม่ต้องแต่ง ไม่ต้องใส่ข้อความ">
+        <ScenesBody accent={accent} shown={shown} />
+      </Fold>
+    </>
+  );
 
-        <div className="mt-12 flex flex-wrap items-center gap-2">
-          {shown.map((k) => (
-            <ElementMark key={k} element={k} size={element ? 52 : 32} />
-          ))}
-        </div>
-        <h1 className="mt-5 text-[44px] leading-[1.15] sm:text-[72px]" style={{ fontWeight: 200 }}>
-          ชุดเจ้าของโจทย์
-          <br />
-          <span style={{ fontStyle: "italic", fontWeight: 300 }}>{ELEMENTAL.edition}</span> Hackathon
-        </h1>
-        <p className="mt-4 max-w-[640px] text-[19px] leading-[1.6] sm:text-[22px]" style={{ fontWeight: 300, color: EL.creamSoft }}>
-          ขอบคุณที่มาเป็นเจ้าของโจทย์ให้น้อง ๆ ม.3 ถึง ม.6 หน้านี้บอกทุกอย่างที่เราขอ ตัวอย่างวิธีถ่าย และที่อัปโหลดไฟล์
-        </p>
-        <p className="mt-6 inline-block px-4 py-2 text-[18px] sm:text-[20px]" style={{ border: `1px solid ${accent}`, color: accent, fontWeight: 400 }}>
-          ส่งภายใน {due}
-        </p>
+  const hero = (
+    <>
+      <div className="mt-12 flex flex-wrap items-center gap-2">
+        {shown.map((k) => (
+          <ElementMark key={k} element={k} size={element ? 52 : 32} />
+        ))}
+      </div>
+      <h1 className="mt-5 text-[44px] leading-[1.15] sm:text-[72px]" style={{ fontWeight: 200 }}>
+        ชุดเจ้าของโจทย์
+        <br />
+        <span style={{ fontStyle: "italic", fontWeight: 300 }}>{ELEMENTAL.edition}</span> Hackathon
+      </h1>
+      <p className="mt-4 max-w-[640px] text-[19px] leading-[1.6] sm:text-[22px]" style={{ fontWeight: 300, color: EL.creamSoft }}>
+        ขอบคุณที่มาเป็นเจ้าของโจทย์ให้น้อง ๆ ม.3 ถึง ม.6 หน้านี้บอกทุกอย่างที่เราขอ ตัวอย่างวิธีถ่าย และที่อัปโหลดไฟล์
+      </p>
+    </>
+  );
 
-        <ol className="mt-6 max-w-[640px]">
-          {steps.map((step, i) => (
-            <li key={step} className="flex items-baseline gap-4 py-2.5 text-[19px] leading-[1.5]" style={{ borderTop: RULE, fontWeight: i === 0 ? 400 : 300 }}>
-              <Tag color={accent}>{i + 1}</Tag>
-              <span>{step}</span>
-            </li>
-          ))}
-        </ol>
-        <p className="mt-2 max-w-[640px] text-[17px] leading-[1.55]" style={{ fontWeight: 300, color: EL.creamSoft }}>
-          คลิปเดียวก็ครบแล้ว ถ่ายเสร็จส่งมาก่อนได้เลย รูปและอย่างอื่นค่อยส่งตามมา
-        </p>
-        {(upload || linkBroken) && (
-          <a
-            href="#upload"
-            className="mt-6 flex min-h-[56px] w-full items-center justify-center px-5 py-3 text-[20px] sm:w-auto sm:max-w-[360px]"
-            style={{ background: EL.cream, color: EL.ink, fontWeight: 400 }}
-          >
-            {upload ? "อัปโหลดไฟล์" : "ส่งไฟล์"} ↓
-          </a>
-        )}
-        {upload && (
-          <a
-            href="#confirm"
-            className="mt-3 flex min-h-[56px] w-full items-center justify-center px-5 py-3 text-[20px] sm:w-auto sm:max-w-[360px]"
-            style={{ border: `1px solid ${EL.cream}`, color: EL.cream, fontWeight: 400 }}
-          >
-            {confirmed ? "ดูหรือเปลี่ยนสิ่งที่เลือกไว้" : "เลือกว่าจะร่วมแบบไหน"} ↓
-          </a>
-        )}
+  if (upload) {
+    // A signed link: what's left at the top, the two things to do, then the reading.
+    const mentor = progress?.mentor ?? { cells: [], waiting: 0, awaitingApproval: false };
+    return (
+      <OwnerFrame tag={elementTh ? `ธาตุ${elementTh}` : "เจ้าของโจทย์"}>
+        <FoldHashOpener />
+        <OwnerKitProgress record={confirmed} clips={clips}>
+          {hero}
+          <OwnerKitStatus
+            accent={accent}
+            due={due}
+            mentorDays={MENTOR_DAYS}
+            uploadsOpen={uploadsOpen}
+            waitForApproval={UPLOADS_WAIT_FOR_APPROVAL}
+            mentor={{ done: mentor.cells.length > 0, status: mentorStatusLine(mentor) }}
+          />
 
-        <Section tag="01" title="สิ่งที่เราขอ" accent={accent}>
-          <div className="flex flex-col gap-2 pb-4 sm:flex-row sm:gap-6">
-            <span className="flex-none sm:w-[110px]"><Tag color={accent}>ต้องมี</Tag></span>
-            <div>
-              <p className="text-[23px] leading-[1.4]" style={{ fontWeight: 400 }}>คลิปเล่าโจทย์ 1 คลิป</p>
-              <p className="mt-0.5 text-[17px] leading-[1.5]" style={{ fontWeight: 300, color: EL.creamSoft }}>
-                ราว 1 นาที ถ่ายตามข้อ 02 <span style={{ color: EL.cream, fontWeight: 400 }}>ส่งแค่นี้ก็พอแล้ว</span> ถ้ามีหลายเรื่อง ส่งได้ถึง 3 คลิป
-              </p>
-            </div>
-          </div>
-          <div className="flex flex-col gap-2 pt-4 sm:flex-row sm:gap-6" style={{ borderTop: RULE }}>
-            <span className="flex-none sm:w-[110px]"><Tag>ถ้ามีเวลา</Tag></span>
-            <ul className="space-y-3">
-              {optional.map((a) => (
-                <li key={a.k}>
-                  <p className="text-[19px] leading-[1.4]" style={{ fontWeight: 400, color: EL.creamSoft }}>{a.k}</p>
-                  <p className="mt-0.5 text-[16px] leading-[1.5]" style={{ fontWeight: 300, color: EL.creamSoft }}>{a.v}</p>
-                </li>
-              ))}
-            </ul>
-          </div>
-          <TipBlock tag="ได้อะไร" tips={gets} accent={accent} />
-        </Section>
-
-        <Section tag="02" title="คลิปเล่าโจทย์ ราว 1 นาที" sub="ถ่ายด้วยมือถือได้เลย ไม่ต้องตัดต่อ เกินนิดหน่อยไม่เป็นไร เราตัดให้" accent={accent}>
-          <p className="text-[19px] leading-[1.55]" style={{ fontWeight: 400 }}>ไม่มีผิดถูก เล่าแบบที่คุณเห็นจริงได้เลย</p>
-          <p className="mt-1 text-[17px] leading-[1.55]" style={{ fontWeight: 300, color: EL.creamSoft }}>
-            ถ้าเล่าครบ {QUESTIONS.length} เรื่องนี้ น้อง ๆ จะเข้าใจโจทย์ได้เร็วมาก
-          </p>
-          <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-5">
-            {QUESTIONS.map((q, i) => (
-              <div key={q.h} style={{ borderTop: `2px solid ${EL.cream}`, paddingTop: 12 }}>
-                <Tag color={accent}>{i + 1}</Tag>
-                <h3 className="mt-1 text-[21px] leading-[1.35]" style={{ fontWeight: 400 }}>{q.h}</h3>
-                <p className="mt-1 text-[16px] leading-[1.5]" style={{ fontWeight: 300, color: EL.creamSoft }}>{q.p}</p>
-              </div>
-            ))}
-          </div>
-          <p className="mt-6 text-[17px] leading-[1.55]" style={{ fontWeight: 300, color: EL.creamSoft, borderLeft: `3px solid ${accent}`, paddingLeft: 14 }}>
-            ถ้ามีคนหรือพื้นที่ที่น้อง ๆ ไปคุยด้วยได้ บอกไว้ด้วยจะดีมาก น้อง ๆ มาจากทั่วประเทศ ปัญหาที่เจอได้หลายพื้นที่จะช่วยให้น้อง ๆ ได้ลองจริง
-          </p>
-          <TipBlock tag="ถ่าย" tips={TALK_TIPS} accent={accent} />
-          <p className="mt-6 text-[17px] leading-[1.55]" style={{ fontWeight: 300, color: EL.creamSoft, borderLeft: `3px solid ${accent}`, paddingLeft: 14 }}>
-            เล่าที่ตัวปัญหา ไม่ต้องเอ่ยชื่อหรือกล่าวหาบริษัท หน่วยงาน หรือบุคคลใด
-          </p>
-          <p className="mt-3 text-[17px] leading-[1.55]" style={{ fontWeight: 300, color: EL.creamSoft, borderLeft: `3px solid ${EL.flame}`, paddingLeft: 14 }}>
-            <span style={{ color: EL.flame, fontWeight: 400 }}>ถ้ามีเด็กหรือนักเรียนในคลิป</span> รบกวนขออนุญาตผู้ปกครองเป็นลายลักษณ์อักษรก่อน หรือถ่ายแบบไม่เห็นหน้า
-          </p>
-
-          <h3 className="mt-12 text-[26px]" style={{ fontWeight: 400 }}>ถ่ายแบบนี้</h3>
-          <div className="mt-6 grid grid-cols-1 gap-x-8 gap-y-10 sm:grid-cols-2">
-            {PAIRS.map((p) => {
-              const no = p.noWide ? WIDE : TALL;
-              const ratio = TALL.w / TALL.h + no.w / no.h;
-              return (
-                <div key={p.ok}>
-                  {/* Both frames at the same height; tall pairs capped so they don't fill the phone. */}
-                  <div className="flex items-end gap-4" style={{ maxWidth: Math.round(230 * ratio) }}>
-                    <Frame scene={p.ok} size={TALL} good elements={shown} accent={accent} />
-                    <Frame scene={p.no} size={no} good={false} elements={shown} accent={accent} />
-                  </div>
-                  <p className="mt-4 text-[17px] leading-[1.5]" style={{ fontWeight: 300 }}>
-                    <span style={{ color: EL.toxicCyan }}>✓ {p.yes}</span>
-                    <span className="mx-2" style={{ color: EL.creamSoft }}>·</span>
-                    <span style={{ color: EL.flame }}>✗ {p.nope}</span>
-                  </p>
-                </div>
-              );
-            })}
-          </div>
-
-          <TipBlock tag="เสียง" lead="ภาพไม่สวยยังพอแก้ได้ แต่เสียงไม่ชัดแก้ไม่ได้" tips={SOUND_TIPS} accent={accent} />
-          <TipBlock tag="ไฟล์" tips={["ตั้งกล้องเป็น 1080p ก็พอ ไม่ต้อง 4K ไฟล์เล็กกว่ามาก อัปโหลดเร็วกว่า"]} accent={accent} />
-        </Section>
-
-        <Section tag="03" title="คลิปและรูปของพื้นที่" sub="ถ้ามีเวลา ส่งไฟล์ต้นฉบับจากมือถือ ไม่ต้องแต่ง ไม่ต้องใส่ข้อความ" accent={accent}>
-          <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-4 sm:gap-x-6">
-            {SHOTS.map((s, i) => (
-              <div key={s.scene} className="min-w-0">
-                <div className="relative" style={{ outline: `2px solid ${EL.cream}`, outlineOffset: 3 }}>
-                  <PixelScene scene={s.scene} width={180} height={320} cell={4} elements={shown} accent={accent} />
-                  {s.video && <VideoOverlay time={s.video} />}
-                </div>
-                <div className="mt-4 flex items-baseline gap-2">
-                  <Tag color={accent}>{i + 1}</Tag>
-                  <Tag>{s.kind}</Tag>
-                </div>
-                <h3 className="mt-1 text-[20px] leading-[1.35]" style={{ fontWeight: 400 }}>{s.title}</h3>
-                <p className="mt-1 text-[16px] leading-[1.5]" style={{ fontWeight: 300, color: EL.creamSoft }}>{s.body}</p>
-              </div>
-            ))}
-          </div>
-          <div className="mt-10 flex flex-col gap-2 pt-4 sm:flex-row sm:gap-6" style={{ borderTop: RULE }}>
-            <span className="flex-none sm:w-[88px]"><Tag color={accent}>คลิปสั้น</Tag></span>
-            <p className="text-[18px] leading-[1.55]" style={{ fontWeight: 300 }}>
-              คลิปละ 5 ถึง 15 วินาที ถือมือถือนิ่ง ๆ ไม่ต้องพูดก็ได้ <span style={{ fontWeight: 400 }}>ทุกคลิปถ่ายแนวตั้ง</span> เราจะใช้ประกอบคลิปโจทย์และโพสต์
-            </p>
-          </div>
-          <p className="mt-4 pt-4 text-[18px] leading-[1.55]" style={{ borderTop: RULE, fontWeight: 300, color: EL.creamSoft }}>
-            <span style={{ color: EL.flame, fontWeight: 400 }}>ถ้ามีเด็กหรือนักเรียนในคลิปหรือรูป</span> รบกวนขออนุญาตผู้ปกครองก่อน หรือถ่ายแบบไม่เห็นหน้า
-          </p>
-        </Section>
-
-        <Section id="upload" tag="04" title="อัปโหลดไฟล์" sub={`ส่งภายใน ${due}`} accent={accent}>
-          {upload ? (
-            <OwnerUploader org={upload.org} element={element} signature={upload.signature} due={due} />
-          ) : (
-            <>
-              {linkBroken ? (
-                <p className="text-[19px] leading-[1.6]" style={{ fontWeight: 400, color: EL.flame }}>
-                  ลิงก์อัปโหลดนี้ไม่ครบ ลองเปิดจากข้อความเดิมอีกครั้ง หรือทักทีมงานเพื่อขอลิงก์ใหม่
-                </p>
+          <div className="mt-10" style={{ borderBottom: RULE }}>
+            <Fold
+              id="confirm"
+              defaultOpen={open === "confirm"}
+              lead={<ConfirmLead accent={accent} />}
+              title="เลือกว่าจะร่วมแบบไหน"
+              summary={<ConfirmSummary fallback="เลือกได้หลายอย่าง เปลี่ยนทีหลังได้ทุกเมื่อ" />}
+              indent
+            >
+              <ProgressConfirm org={upload.org} element={element} signature={upload.signature} due={due} accent={accent} />
+            </Fold>
+            <Fold
+              id="upload"
+              defaultOpen={open === "upload"}
+              lead={<UploadLead accent={accent} />}
+              title="อัปโหลดไฟล์"
+              summary={<UploadSummary due={due} uploadsOpen={uploadsOpen} waitForApproval={UPLOADS_WAIT_FOR_APPROVAL} />}
+              indent
+            >
+              {uploadsOpen ? (
+                <ProgressUploader org={upload.org} element={element} signature={upload.signature} due={due} />
               ) : (
-                <p className="text-[19px] leading-[1.6]" style={{ fontWeight: 300 }}>
-                  ใช้ลิงก์อัปโหลดที่ทีมงานส่งให้องค์กรของคุณ
+                <p className="px-4 py-3 text-[17px] leading-[1.55]" style={{ border: `1px solid ${EL.creamSoft}`, fontWeight: 300 }} role="status">
+                  {UPLOADS_WAIT_FOR_APPROVAL}
                 </p>
               )}
-              <p className="mt-4 text-[19px] leading-[1.6]" style={{ fontWeight: 300 }}>
-                หรือส่งทาง LINE {HELP.lineId} แบบ <span style={{ fontWeight: 400 }}>“ไฟล์”</span> ไม่ใช่ส่งเป็นวิดีโอ ภาพจะได้ไม่แตก
-              </p>
-              <a
-                href={HELP.lineUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-5 flex min-h-[56px] w-full items-center justify-center px-5 py-3 text-[20px] sm:w-auto sm:max-w-[360px]"
-                style={{ background: EL.cream, color: EL.ink, fontWeight: 400 }}
-              >
-                เปิด LINE {HELP.lineId}
-              </a>
-            </>
-          )}
-          <Help />
-        </Section>
+            </Fold>
+          </div>
 
-        {upload && (
-          <Section id="confirm" tag="05" title="เลือกว่าจะร่วมแบบไหน" sub="เลือกได้หลายอย่าง เปลี่ยนทีหลังได้ทุกเมื่อ" accent={accent}>
-            <OwnerConfirm org={upload.org} element={element} signature={upload.signature} due={due} saved={confirmed} accent={accent} />
-          </Section>
-        )}
+          <div className="mt-14" style={{ borderBottom: RULE }}>
+            {reference}
+          </div>
+          <Help />
+        </OwnerKitProgress>
+      </OwnerFrame>
+    );
+  }
+
+  // No signed link: the public guide, or a link that came out broken (said first, then the LINE fallback opens).
+  const steps = ["ถ่ายคลิปเล่าปัญหาราว 1 นาที แนวตั้ง ด้วยมือถือ", "ส่งไฟล์ให้ทีมงานตามข้อ 04", `ภายใน ${due} ส่งก่อนได้ยิ่งดี`];
+  return (
+    <OwnerFrame tag={elementTh ? `ธาตุ${elementTh}` : "เจ้าของโจทย์"}>
+      <FoldHashOpener />
+      {hero}
+      {linkBroken && (
+        <div className="mt-6 max-w-[640px] px-4 py-4" style={{ border: `1px solid ${EL.flame}`, background: "rgba(30,28,26,0.6)" }} role="alert">
+          <p className="text-[19px] leading-[1.6]" style={{ fontWeight: 400, color: EL.flame }}>
+            ลิงก์อัปโหลดนี้ไม่ครบ ลองเปิดจากข้อความเดิมอีกครั้ง หรือทักทีมงานเพื่อขอลิงก์ใหม่
+          </p>
+          <a
+            href="#upload"
+            className="mt-4 flex min-h-[56px] w-full items-center justify-center px-5 py-3 text-[20px] sm:w-auto sm:max-w-[360px]"
+            style={{ background: EL.cream, color: EL.ink, fontWeight: 400 }}
+          >
+            ส่งไฟล์ ↓
+          </a>
+        </div>
+      )}
+      <p className="mt-6 inline-block px-4 py-2 text-[18px] sm:text-[20px]" style={{ border: `1px solid ${accent}`, color: accent, fontWeight: 400 }}>
+        ส่งภายใน {due}
+      </p>
+      <ol className="mt-6 max-w-[640px]">
+        {steps.map((step, i) => (
+          <li key={step} className="flex items-baseline gap-4 py-2.5 text-[19px] leading-[1.5]" style={{ borderTop: RULE, fontWeight: i === 0 ? 400 : 300 }}>
+            <Tag color={accent}>{i + 1}</Tag>
+            <span>{step}</span>
+          </li>
+        ))}
+      </ol>
+      <p className="mt-2 max-w-[640px] text-[17px] leading-[1.55]" style={{ fontWeight: 300, color: EL.creamSoft }}>
+        คลิปเดียวก็ครบแล้ว ถ่ายเสร็จส่งมาก่อนได้เลย รูปและอย่างอื่นค่อยส่งตามมา
+      </p>
+
+      <div className="mt-12" style={{ borderBottom: RULE }}>
+        {reference}
+        <Fold id="upload" defaultOpen={open === "upload"} lead={<Tag color={accent}>04</Tag>} title="อัปโหลดไฟล์" summary={`ส่งภายใน ${due}`}>
+          {!linkBroken && (
+            <p className="mb-4 text-[19px] leading-[1.6]" style={{ fontWeight: 300 }}>
+              ใช้ลิงก์อัปโหลดที่ทีมงานส่งให้องค์กรของคุณ
+            </p>
+          )}
+          <LineFallback />
+        </Fold>
+      </div>
+      <Help />
     </OwnerFrame>
   );
 }

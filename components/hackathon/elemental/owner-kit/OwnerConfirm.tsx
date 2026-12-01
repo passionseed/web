@@ -117,6 +117,7 @@ export function OwnerConfirm({
   saved,
   accent,
   mentorOnly = false,
+  onSaved,
 }: {
   org: string;
   element: string | null;
@@ -126,6 +127,8 @@ export function OwnerConfirm({
   accent: string;
   /** A plain mentor with no problem of their own: only the mentor choice shows. */
   mentorOnly?: boolean;
+  /** Told each saved record, so a status line above can tick itself. */
+  onSaved?: (record: OwnerConfirmRecord) => void;
 }) {
   const [record, setRecord] = useState(saved);
   const [roles, setRoles] = useState<OwnerRoles>(
@@ -154,6 +157,7 @@ export function OwnerConfirm({
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(typeof data.error === "string" ? data.error : "บันทึกไม่สำเร็จ ลองอีกครั้ง");
       setRecord(data.record);
+      onSaved?.(data.record);
       setAgree(false);
     } catch (e) {
       setError(e instanceof Error ? e.message : "บันทึกไม่สำเร็จ ลองอีกครั้ง");
@@ -174,9 +178,9 @@ export function OwnerConfirm({
               <li key={line}>· {line}</li>
             ))}
           </ul>
-          <p className="mt-1 text-[15px]" style={{ fontWeight: 300, color: EL.creamSoft }}>เปลี่ยนได้ทุกเมื่อ แก้ข้างล่างแล้วกดบันทึกใหม่</p>
+          <p className="mt-1 text-[16px]" style={{ fontWeight: 300, color: EL.creamSoft }}>เปลี่ยนได้ทุกเมื่อ แก้ข้างล่างแล้วกดบันทึกใหม่</p>
           {record.email && (
-            <p className="mt-1 text-[15px]" style={{ fontWeight: 300, color: EL.creamSoft }}>
+            <p className="mt-1 text-[16px]" style={{ fontWeight: 300, color: EL.creamSoft }}>
               {record.pendingEmail ? "ระหว่างนี้ยังเข้าได้ที่" : "ครั้งหน้าเข้าได้ที่"}{" "}
               <a href={OWNER_DASHBOARD_PATH} style={{ color: EL.cream, textDecoration: "underline", textUnderlineOffset: 4 }}>
                 passionseed.org{OWNER_DASHBOARD_PATH}
@@ -185,7 +189,7 @@ export function OwnerConfirm({
             </p>
           )}
           {record.pendingEmail && (
-            <p className="mt-2 text-[15px]" style={{ fontWeight: 400, color: EL.cream }}>
+            <p className="mt-2 text-[16px]" style={{ fontWeight: 400, color: EL.cream }}>
               ถ้าใช้อีเมล {record.pendingEmail} ได้ เราส่งลิงก์ยืนยันไปให้แล้ว กดลิงก์ในอีเมลภายใน 24 ชั่วโมง
               อีเมลนี้จึงจะใช้เข้าหน้าเจ้าของโจทย์ได้ ถ้าไม่ได้รับ ทักทีมงาน
             </p>
@@ -194,7 +198,7 @@ export function OwnerConfirm({
       )}
 
       <RoleChecks roles={roles} onChange={set} due={due} mentorOnly={mentorOnly} />
-      <p className="mt-4 text-[15px]" style={{ fontWeight: 300, color: EL.creamSoft }}>
+      <p className="mt-4 text-[16px]" style={{ fontWeight: 300, color: EL.creamSoft }}>
         เปลี่ยนทีหลังได้ทุกเมื่อ แก้แล้วกดบันทึกใหม่
       </p>
 
@@ -205,12 +209,12 @@ export function OwnerConfirm({
         </label>
         <label className="block">
           <span className="text-[18px]" style={{ fontWeight: 400 }}>ตำแหน่ง</span>{" "}
-          <span className="text-[15px]" style={{ fontWeight: 300, color: EL.creamSoft }}>ถ้ามี</span>
+          <span className="text-[16px]" style={{ fontWeight: 300, color: EL.creamSoft }}>ถ้ามี</span>
           <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} autoComplete="organization-title" className={FIELD_CLASS} style={FIELD} />
         </label>
         <label className="block sm:col-span-2">
           <span className="text-[18px]" style={{ fontWeight: 400 }}>อีเมล</span>{" "}
-          <span className="text-[15px]" style={{ fontWeight: 300, color: EL.creamSoft }}>ใช้เข้าหน้าเจ้าของโจทย์ของคุณ</span>
+          <span className="text-[16px]" style={{ fontWeight: 300, color: EL.creamSoft }}>ใช้เข้าหน้าเจ้าของโจทย์ของคุณ</span>
           <input
             type="email"
             value={email}
