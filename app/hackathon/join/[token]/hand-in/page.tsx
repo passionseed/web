@@ -5,7 +5,7 @@ import { HandInForm } from "@/components/hackathon/elemental/research/HandInForm
 import { NotOwner } from "@/components/hackathon/elemental/research/NotOwner";
 import { BackLink, Muted, Page, outline, primaryClass } from "@/components/hackathon/elemental/research/ui";
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
-import { HAND_IN_TH, handInOpen, soloSignUp, teamKey } from "@/lib/hackathon/elemental/research";
+import { HAND_IN_NOT_YET_TH, HAND_IN_TH, handInOpen, handInStarted, soloSignUp, teamKey } from "@/lib/hackathon/elemental/research";
 import { ownerView } from "@/lib/hackathon/elemental/research-owner";
 import { itemsFor } from "@/lib/hackathon/elemental/research-questionnaire";
 import { getHandIn, teamReadiness, type TeammateReadiness } from "@/lib/supabase/hackathon-research";
@@ -43,6 +43,7 @@ export default async function HandInPage({ params }: { params: Promise<{ token: 
     getHandIn(view.reg.eventSlug, teamKey(view.reg.teamId, view.reg.id)),
   ]);
   const waiting = team.filter((m) => !m.ready);
+  const started = handInStarted();
   const open = handInOpen();
   // The end questionnaire is the student's own, so only on a one-person sign-up (research.ts, soloSignUp).
   const self = soloSignUp(view.reg) ? view.reg.members[0] : null;
@@ -54,7 +55,8 @@ export default async function HandInPage({ params }: { params: Promise<{ token: 
         ทีมละ 1 ชิ้น ใครในทีมส่งก็ได้ ส่งแล้วแก้ได้จนถึง {HAND_IN_TH}
       </p>
 
-      {!open && <p className="font-semibold">ปิดรับผลงานแล้ว</p>}
+      {!started && <p className="font-semibold">{HAND_IN_NOT_YET_TH}</p>}
+      {started && !open && <p className="font-semibold">ปิดรับผลงานแล้ว</p>}
 
       {open && waiting.length > 0 && (
         <section className="space-y-3 rounded-2xl p-4" style={outline}>

@@ -74,26 +74,39 @@ async function noticeToContact(target: ParentTarget, kind: ParentNoticeKind): Pr
   }
 }
 
-/** The parent's answer from their emailed link. No account: the link token is the credential. */
+const NAME_NEEDED = "พิมพ์ชื่อ-นามสกุลผู้ปกครองก่อนนะคะ";
+
+/** The research answer as sent, or null: it is optional and never assumed (Big, 2026-12-01). */
+function researchAnswer(value: unknown): boolean | null {
+  return value === true ? true : value === false ? false : null;
+}
+
+/**
+ * The parent's answer from their emailed link: one tap on the page (Big,
+ * 2026-12-01). No account: the link token is the credential. The tap is the
+ * deliberate act; opening the emailed link records nothing, since mail
+ * scanners open links too. The parent signs with the name given at sign-up
+ * unless they type another; the relationship and the research answer are
+ * optional.
+ */
 export async function submitElementalParentDecision(input: {
   agree: boolean;
-  parentName: string;
-  relationship: string;
-  confirmed: boolean;
-  /** Required either way when agreeing: research yes or no. */
-  researchOptIn: boolean | null;
+  /** Only when the parent changed it: otherwise the parent's name from the sign-up. */
+  parentName?: string;
+  /** Optional: one of PARENT_RELATIONSHIPS, or left out. */
+  relationship?: string | null;
+  /** Optional, never pre-selected: null when not answered. */
+  researchOptIn?: boolean | null;
   /** The page's link (parent-session.ts, parentFormId). */
   formId: string;
 }): Promise<Result> {
   // Server actions are callable directly, so don't trust the client's types.
   if (typeof input?.agree !== "boolean") return { ok: false, error: LINK_DEAD };
-  const parentName = typeof input.parentName === "string" ? input.parentName.trim().slice(0, 120) : "";
-  if (parentName.length < 2) return { ok: false, error: "พิมพ์ชื่อ-นามสกุลผู้ปกครองก่อนนะคะ" };
-  if (!RELATIONSHIPS.has(input.relationship)) return { ok: false, error: "เลือกความเกี่ยวข้องก่อนนะคะ" };
-  if (input.agree && input.confirmed !== true) return { ok: false, error: "ติ๊กยืนยันว่าอ่านรายละเอียดแล้วก่อนนะคะ" };
-  if (input.agree && typeof input.researchOptIn !== "boolean") {
-    return { ok: false, error: "เลือกคำตอบเรื่องงานวิจัยก่อนนะคะ เลือกไม่ยินยอมก็ยังให้เข้าร่วมงานได้ค่ะ" };
-  }
+  const typedName = typeof input.parentName === "string" ? input.parentName.trim().slice(0, 120) : "";
+  if (typedName && typedName.length < 2) return { ok: false, error: NAME_NEEDED };
+  const relationship = typeof input.relationship === "string" && input.relationship ? input.relationship : null;
+  if (relationship !== null && !RELATIONSHIPS.has(relationship)) return { ok: false, error: "เลือกความเกี่ยวข้องอีกครั้งนะคะ" };
+  const research = researchAnswer(input.researchOptIn);
 
   try {
     const link = await parentTokenFor(input.formId);
@@ -104,11 +117,13 @@ export async function submitElementalParentDecision(input: {
     const state = parentState(target);
     if (state === "agreed") return { ok: false, error: ALREADY_AGREED };
     if (state === "withdrawn" || state === "not_needed") return { ok: false, error: LINK_DEAD };
+    const parentName = typedName || (target.parent_name ?? "").trim().slice(0, 120);
+    if (parentName.length < 2) return { ok: false, error: NAME_NEEDED };
 
     const saved = await recordParentDecision(
       token,
-      { agree: input.agree, researchOptIn: input.agree && input.researchOptIn === true },
-      { parentName, relationship: input.relationship, ...(await requestOrigin()) },
+      { agree: input.agree, researchOptIn: input.agree ? research : false },
+      { parentName, relationship, ...(await requestOrigin()) },
     );
     // The update itself refuses an already-agreed row, so a racing answer lands here too.
     if (!saved) return { ok: false, error: ALREADY_AGREED };

@@ -22,7 +22,9 @@ import {
   teamKey,
   type MemberResearchRow,
 } from "@/lib/hackathon/elemental/research";
-import { buildElementalParentEmail } from "@/lib/hackathon/elemental/research-email";
+import { handInTh, openingTh } from "@/components/hackathon/elemental/elemental-faq";
+import { PARENT_AGREE_LABEL, parentSummaryRows } from "@/lib/hackathon/elemental/parent-summary";
+import { PARENT_EMAIL_BUTTON, buildElementalParentEmail } from "@/lib/hackathon/elemental/research-email";
 import { answersSchema, itemsFor } from "@/lib/hackathon/elemental/research-questionnaire";
 
 const base: MemberResearchRow = {
@@ -227,6 +229,36 @@ describe("parent link", () => {
     const email = buildElementalParentEmail({ nickname: "<b>มิว</b>", url: "https://example.com/x", until: "16 ธ.ค." });
     expect(email.html).toContain("16 ธ.ค.");
     expect(email.html).not.toContain("<b>มิว</b>");
+  });
+});
+
+describe("the parent email: a short summary and one button (Big, 2026-12-01)", () => {
+  const email = buildElementalParentEmail({ nickname: "มิว", url: "https://example.com/hackathon/elemental/parent/x", until: "16 ธ.ค." });
+  const text = email.html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+
+  it("summarises the event with the dates from facts.ts", () => {
+    for (const row of parentSummaryRows("มิว")) {
+      expect(text).toContain(row.label);
+      expect(text).toContain(row.text);
+    }
+    expect(text).toContain(`เปิดงาน ${openingTh()} น.`);
+    expect(text).toContain(`ส่งผลงานภายใน ${handInTh()} น.`);
+    expect(text).toContain("Discord ในห้องกลุ่ม");
+    expect(text).toContain("ไม่มีการคุยส่วนตัวแบบ 1:1 กับผู้ใหญ่");
+  });
+
+  it("has exactly one link, the button to the page, which says opening it agrees to nothing", () => {
+    const links = [...email.html.matchAll(/<a\s[^>]*href="([^"]+)"[^>]*>([^<]*)<\/a>/g)];
+    expect(links.map((l) => [l[1], l[2]])).toEqual([["https://example.com/hackathon/elemental/parent/x", PARENT_EMAIL_BUTTON]]);
+    expect(email.html).toContain(`กด &ldquo;${PARENT_AGREE_LABEL}&rdquo; ครั้งเดียวก็เสร็จค่ะ`);
+    expect(text).toContain("การเปิดลิงก์อย่างเดียวยังไม่นับเป็นการยินยอม");
+  });
+
+  it("follows the parent copy rules: no em dash, never น้อง, ends in ค่ะ", () => {
+    expect(email.html).not.toContain("\u2014");
+    expect(email.subject).not.toContain("\u2014");
+    expect(text).not.toContain("น้อง");
+    expect(text).toContain("ค่ะ");
   });
 });
 

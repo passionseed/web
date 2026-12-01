@@ -1,6 +1,6 @@
 /** @jest-environment node */
 
-import { HAND_IN_DEADLINE, RESEARCH_VOICE_TH } from "@/lib/hackathon/elemental/research";
+import { HAND_IN_DEADLINE, HAND_IN_NOT_YET_TH, KICKOFF_AT, RESEARCH_VOICE_TH } from "@/lib/hackathon/elemental/research";
 
 import { sendParentLink, setStudentResearchChoice, submitHandIn, submitQuestionnaire } from "./research-actions";
 
@@ -127,6 +127,14 @@ describe("submitHandIn", () => {
   it("closes after the deadline", async () => {
     jest.setSystemTime(new Date(HAND_IN_DEADLINE.getTime() + 60_000));
     expect(await submitHandIn(handIn)).toEqual({ ok: false, error: "ปิดรับผลงานแล้ว" });
+  });
+  it("doesn't open before kickoff, and says when it does (Big, 2026-12-01)", async () => {
+    jest.setSystemTime(new Date(KICKOFF_AT.getTime() - 60_000));
+    expect(await submitHandIn(handIn)).toEqual({ ok: false, error: HAND_IN_NOT_YET_TH });
+    expect(HAND_IN_NOT_YET_TH).toBe("เริ่มส่งผลงานได้ตั้งแต่เปิดงาน ศ. 4 ธ.ค. 19:00 น.");
+    expect(mockSaveHandIn).not.toHaveBeenCalled();
+    jest.setSystemTime(KICKOFF_AT);
+    expect(await submitHandIn(handIn)).toEqual({ ok: true });
   });
 });
 

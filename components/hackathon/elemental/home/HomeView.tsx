@@ -6,7 +6,7 @@ import { ELEMENTAL, demoDayLine, teamChangeDeadlineTh } from "@/components/hacka
 import { SHIFT_PAYMENT } from "@/lib/content/shift-cohort";
 import { shownDiscordOutcome, type ElementalDiscordOutcome } from "@/lib/hackathon/elemental/discordLink";
 import { homeFacts, type HomeData } from "@/lib/hackathon/elemental/home-facts";
-import { checklist, homePhase, nextStep, phaseLineTh, thaiWhen, type CheckKey, type NextStep } from "@/lib/hackathon/elemental/home-phase";
+import { checklist, handInShown, homePhase, nextStep, phaseLineTh, thaiWhen, type CheckKey, type NextStep } from "@/lib/hackathon/elemental/home-phase";
 import { elementalRegistrationOpen } from "@/lib/hackathon/elemental/registration";
 import { TEAM_ELEMENT_READY } from "@/lib/hackathon/elemental/team-element";
 import { paidInviteState } from "@/lib/hackathon/elemental/team-invite";
@@ -17,6 +17,7 @@ import { PaidInvite } from "../PaidInvite";
 import { BuddySection, joinNotes, Team } from "../PayView";
 import { ticketNumber } from "../places";
 import { BeforeStart } from "../research/BeforeStart";
+import { SAVE_THE_DATE_CONNECT, SaveTheDate } from "../SaveTheDate";
 import { Countdown } from "./Countdown";
 import { ElementChip } from "./ElementChip";
 
@@ -150,11 +151,17 @@ function TeamCard({ data, closesAt, demo }: { data: HomeData; closesAt: Date; de
 function NowCard({ step, data, now, demo }: { step: NextStep; data: HomeData; now: Date; demo?: boolean }) {
   const frozen = demo ? now.toISOString() : undefined;
   switch (step.kind) {
-    case "connect-discord":
-      return (
-        <Card title="เข้า Discord ของงาน" action={<DiscordAction data={data} label="เข้า Discord" demo={demo} />}>
-          <p>ประกาศ เวิร์กช็อป และทีม อยู่ใน Discord ทั้งหมด กดแล้วระบบพาเข้ากลุ่มให้เลย</p>
-        </Card>
+    case "save-the-date":
+      return step.connectDiscord ? (
+        <SaveTheDate now action={<DiscordAction data={data} label="เข้า Discord" demo={demo} />}>
+          <p>{SAVE_THE_DATE_CONNECT}</p>
+        </SaveTheDate>
+      ) : (
+        <SaveTheDate now action={<DiscordAction data={data} label="เข้า Discord รอไว้เลย" demo={demo} />}>
+          <p>
+            <Countdown at={step.at.toISOString()} frozenNow={frozen} prefix="อีก " doneText="ถึงเวลาเปิดงานแล้ว" />
+          </p>
+        </SaveTheDate>
       );
     case "team":
       return <TeamCard data={data} closesAt={step.closesAt} demo={demo} />;
@@ -169,19 +176,6 @@ function NowCard({ step, data, now, demo }: { step: NextStep; data: HomeData; no
           }
         >
           <p>ชื่อทีมจะขึ้นในห้องรอ ให้ทุกทีมเห็นก่อนเปิดงาน</p>
-        </Card>
-      );
-    case "countdown":
-      return (
-        <Card
-          title={
-            <>
-              <Countdown at={step.at.toISOString()} frozenNow={frozen} prefix="อีก " suffix=" เปิดงาน" doneText="ถึงเวลาเปิดงานแล้ว" />
-            </>
-          }
-          action={<DiscordAction data={data} label="เข้า Discord รอไว้เลย" demo={demo} />}
-        >
-          <p>เปิดงาน {thaiWhen(step.at)} ทาง Discord</p>
         </Card>
       );
     case "opening":
@@ -420,7 +414,7 @@ export function HomeView({ data, now, discordOutcome, demo }: Props) {
 
       {data.beforeStart && (
         <div id="consent" className="scroll-mt-6">
-          <BeforeStart token={token} data={data.beforeStart} quiet demo={demo} />
+          <BeforeStart token={token} data={data.beforeStart} handIn={handInShown(phase)} quiet demo={demo} />
         </div>
       )}
 

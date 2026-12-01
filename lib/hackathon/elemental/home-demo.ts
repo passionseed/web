@@ -8,7 +8,7 @@ import { parseElement } from "./team-element";
  * so every state can be clicked through on a preview. The moment shown is
  * picked inside each phase from the programme (home-phase.ts), never typed.
  *
- * ?phase=before&step=discord|team|name|countdown
+ * ?phase=before&step=discord|team|name (left out: the save-the-date card)
  * ?phase=opening
  * ?phase=workshops&live=1
  * ?phase=build&island=1
