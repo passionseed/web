@@ -7,6 +7,7 @@ import { clearAllDrafts } from "../drafts";
 import { StuckSheet } from "../StuckSheet";
 
 jest.mock("@/app/shift/island/actions", () => ({ askForHelp: jest.fn() }));
+jest.mock("@/app/shift/island/talk-actions", () => ({ askToTalk: jest.fn(), readTalk: jest.fn() }));
 jest.mock("sonner", () => ({ toast: { success: jest.fn(), error: jest.fn() } }));
 jest.mock("../IslandSheet", () => {
   const { createElement } = jest.requireActual<typeof import("react")>("react");

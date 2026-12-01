@@ -15,7 +15,7 @@ export const TALK_KIND: Record<string, string> = {
 /** The staff channel's card (outbox kind talk_request), with the reviewer role's ping and one button. */
 export const TALK_CARD = {
   title: (kind: string) => `💬 คุยกับพี่: ${TALK_KIND[kind] ?? TALK_KIND.stuck}`,
-  note: "กดไปเลย แล้วบอทจะชวนทั้งทีมเข้าห้องทำงานที่ว่าง คุยกันเป็นกลุ่มในห้องเสียงเท่านั้น · ไม่มีใครกดใน 15 นาที เรื่องนี้ยังอยู่ใน /review help",
+  note: "กดไปเลย แล้วบอทจะชวนทั้งทีมเข้าห้องทำงานที่ว่าง (ถ้ายังไม่มีห้องทำงาน ใช้ห้องกองไฟ) คุยกันเป็นกลุ่มในห้องเสียงเท่านั้น · ไม่มีใครกดใน 15 นาที เรื่องนี้ยังอยู่ใน /review help",
   go: "🏃 ไปเลย",
   /** The button once someone went (disabled). Discord caps a label at 80 characters. */
   gone: (name: string) => `✅ ${name} ไปแล้ว`.slice(0, 80),
@@ -30,7 +30,9 @@ export const TALK_GO = {
   takenTitle: "✅ มีพี่ไปแล้ว",
   join: "🎧 เข้าห้อง",
   noGuild: "ใช้ปุ่มนี้ในเซิร์ฟเวอร์ SHIFT เท่านั้น",
-  noRoom: "ยังไม่มีห้องทำงานด้วยกัน ให้แอดมินสร้างก่อนด้วย /admin workrooms (action: create)",
+  /** The room is the campfire's voice channel because no work room exists yet (the mentor who went only). */
+  campfire: "ยังไม่มีห้องทำงานด้วยกัน เลยใช้ห้องกองไฟแทน ใครผ่านมาก็เข้ามาฟังได้",
+  noRoom: "ยังไม่มีห้องทำงานด้วยกันหรือห้องกองไฟที่นักเรียนเข้าได้ ให้แอดมินสร้างก่อนด้วย /admin workrooms (action: create)",
 };
 
 /** The help channel's post when a mentor goes (outbox kind talk_answered). */
@@ -76,7 +78,8 @@ export const TALK_ADMIN = {
   warnStaff: "⚠️ ยังไม่ได้ตั้งห้องทีมพี่เลี้ยง การ์ดแจ้งพี่จะรอจนกว่าจะตั้ง (/admin channel kind:staff)",
   warnHelp: "⚠️ ยังไม่ได้ตั้งห้อง help นักเรียนจะไม่ได้ยินว่าพี่มาแล้ว (/admin channel kind:help)",
   warnRole: "⚪ ยังไม่ได้ตั้งบทบาทพี่เลี้ยง การ์ดจะแท็กเฉพาะคนที่มีบทบาท reviewer ในแอป (/admin reviewer-role)",
-  warnRooms: "⚠️ ยังไม่มีห้องทำงานด้วยกัน ปุ่มไปเลยจะยังไม่มีห้องให้ไป (/admin workrooms action:create)",
+  warnRooms: "⚠️ ยังไม่มีห้องทำงานด้วยกันหรือห้องกองไฟ ปุ่มไปเลยจะยังไม่มีห้องให้ไป (/admin workrooms action:create)",
+  noteCampfire: "⚪ ยังไม่มีห้องทำงานด้วยกัน ไปเลยจะพาไปห้องกองไฟแทน (/admin workrooms action:create)",
   fine: "นักเรียนเห็นปุ่มคุยกับพี่บนเกาะ นอกเวลาปุ่มบอกว่าพี่อยู่ช่วงไหน และให้ฝากเรื่องไว้ก่อน · ตั้งเวลาด้วย from และ to",
   needsMigration: "ฐานข้อมูลยังไม่มีคุยกับพี่ (ต้อง apply 20261201220000_shift_quest_talk ก่อน)",
   statusLine: (asked: number, answered: number, minutes: number | null) =>

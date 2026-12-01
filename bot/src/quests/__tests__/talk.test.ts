@@ -15,7 +15,7 @@ import { talk, talkAdminView, talkWarnings, type TalkAdmin } from "../handlers/t
 import { WORKROOMS } from "../workroomsCopy";
 import { parseCid } from "../ids";
 import { renderDelivery, outboxView } from "../outbox";
-import { markGone, pickWorkRoom, renderTalk, roomUrl, talkAnswerFrom, talkAnsweredParams, talkRows, talkStep, type RoomLike } from "../talk";
+import { markGone, pickTalkRoom, pickWorkRoom, renderTalk, roomUrl, talkAnswerFrom, talkAnsweredParams, talkRows, talkStep, type RoomLike } from "../talk";
 import { TALK_ADMIN, TALK_ANSWERED, TALK_CARD, TALK_GO, TALK_MISSED } from "../talkCopy";
 import { renderView } from "../ui";
 import { QuestDbError, QuestError, type QuestApi } from "../api";
@@ -30,6 +30,13 @@ const CATEGORY = "300000000000000200";
 const ROOM1 = "300000000000000201";
 const ROOM2 = "300000000000000202";
 const TALK = "11111111-2222-4333-8444-555555555555";
+const CAMPFIRE = "300000000000000300";
+const STUDENT_ROLE = "300000000000000010";
+
+/** A voice channel that the given roles may see and join (permissionsFor as discord.js answers it). */
+function voice(id: string, open: string[], type: ChannelType = ChannelType.GuildVoice): RoomLike {
+  return { id, name: "กองไฟ", type, parentId: null, permissionsFor: (role) => ({ has: () => open.includes(role) }) };
+}
 
 function workrooms(people: [number, number]): RoomLike[] {
   return [
@@ -127,6 +134,28 @@ describe("the room", () => {
     expect(pickWorkRoom([{ id: ROOM1, name: "general", type: ChannelType.GuildVoice, parentId: null }])).toBeNull();
   });
 
+  it("goes to a work room whenever one exists, even with a campfire", () => {
+    const campfire = { id: CAMPFIRE, studentRoleIds: [STUDENT_ROLE], everyoneId: GUILD };
+    expect(pickTalkRoom([...workrooms([4, 4]), voice(CAMPFIRE, [STUDENT_ROLE])], campfire)).toEqual({ id: ROOM1, campfire: false });
+  });
+
+  it("falls back to the campfire's voice channel when no work room exists", () => {
+    const campfire = { id: CAMPFIRE, studentRoleIds: [STUDENT_ROLE], everyoneId: GUILD };
+    expect(pickTalkRoom([voice(CAMPFIRE, [STUDENT_ROLE])], campfire)).toEqual({ id: CAMPFIRE, campfire: true });
+    // A stage channel is a voice room too; @everyone counts while no student role is set.
+    expect(pickTalkRoom([voice(CAMPFIRE, [GUILD], ChannelType.GuildStageVoice)], { ...campfire, studentRoleIds: [] })).toEqual({ id: CAMPFIRE, campfire: true });
+  });
+
+  it("never falls back to a campfire students cannot open, a text channel, one the bot cannot see, or none", () => {
+    const campfire = { id: CAMPFIRE, studentRoleIds: [STUDENT_ROLE], everyoneId: GUILD };
+    expect(pickTalkRoom([voice(CAMPFIRE, ["staff-only"])], campfire)).toBeNull();
+    expect(pickTalkRoom([voice(CAMPFIRE, [STUDENT_ROLE], ChannelType.GuildText)], campfire)).toBeNull();
+    expect(pickTalkRoom([{ id: CAMPFIRE, name: "กองไฟ", type: ChannelType.GuildVoice, parentId: null }], campfire)).toBeNull();
+    expect(pickTalkRoom([], campfire)).toBeNull();
+    expect(pickTalkRoom([voice(CAMPFIRE, [STUDENT_ROLE])], { ...campfire, id: null })).toBeNull();
+    expect(pickTalkRoom([voice(CAMPFIRE, [STUDENT_ROLE])], null)).toBeNull();
+  });
+
   it("builds a Discord link only from ids", () => {
     expect(roomUrl(GUILD, ROOM1)).toBe(`https://discord.com/channels/${GUILD}/${ROOM1}`);
     expect(roomUrl(GUILD, "x")).toBeNull();
@@ -156,8 +185,15 @@ describe("ไปเลย (tk_go)", () => {
     return i;
   }
   const card = [{ type: 17, components: [{ type: 10, content: "card" }, { type: 1, components: [{ type: 2, custom_id: `sq|tk_go|${TALK}`, label: TALK_CARD.go, style: ButtonStyle.Success }] }] }];
-  const ctx = (api: QuestApi, roles: string[] = ["reviewer"]) =>
-    ({ api, userId: MENTOR, name: "พี่ทดสอบ", memberRoleIds: [], session: { roles, settings: { student_role_ids: [] } } }) as never;
+  const ctx = (api: QuestApi, roles: string[] = ["reviewer"], campfire: string | null = null) =>
+    ({
+      api,
+      userId: MENTOR,
+      name: "พี่ทดสอบ",
+      memberRoleIds: [],
+      session: { roles, settings: { student_role_ids: [STUDENT_ROLE] } },
+      campfire: () => ({ channel: campfire, sitters: 0 }),
+    }) as never;
 
   it("records the answer in the emptiest room, greys the button, and sends the mentor the room privately", async () => {
     const api = fakeApi({ shift_quest_talk_answer: { first: true, room_channel_id: ROOM2, answered_by_user_id: MENTOR, answered_at: 1 } });
@@ -182,13 +218,37 @@ describe("ไปเลย (tk_go)", () => {
     expect(viewText(reply)).toContain(TALK_GO.taken("300000000000000004", ROOM1));
   });
 
-  it("is for mentors only, and needs a work room", async () => {
+  it("is for mentors only, and needs a work room or an open campfire", async () => {
     const api = fakeApi({});
     await expect(talk.actions!.tk_go(interaction(card) as never, ctx(api, []), [TALK])).rejects.toThrow();
     const noRooms = interaction(card);
     noRooms.guild.channels.cache = new Map();
     await expect(talk.actions!.tk_go(noRooms as never, ctx(api), [TALK])).rejects.toThrow(TALK_GO.noRoom);
+    // A campfire students cannot open is no fallback.
+    const locked = interaction(card);
+    locked.guild.channels.cache = new Map([[CAMPFIRE, voice(CAMPFIRE, ["staff-only"])]]);
+    await expect(talk.actions!.tk_go(locked as never, ctx(api, ["reviewer"], CAMPFIRE), [TALK])).rejects.toThrow(TALK_GO.noRoom);
     expect(api.call).not.toHaveBeenCalled();
+  });
+
+  it("goes to the campfire's voice channel when no work room exists, and tells only the mentor why", async () => {
+    const api = fakeApi({ shift_quest_talk_answer: { first: true, room_channel_id: CAMPFIRE, answered_by_user_id: MENTOR, answered_at: 1 } });
+    const i = interaction(card);
+    i.guild.channels.cache = new Map([[CAMPFIRE, voice(CAMPFIRE, [STUDENT_ROLE])]]);
+    await talk.actions!.tk_go(i as never, ctx(api, ["reviewer"], CAMPFIRE), [TALK]);
+    expect(api.call).toHaveBeenCalledWith("shift_quest_talk_answer", MENTOR, TALK, CAMPFIRE);
+    const followUp = (i.followUp.mock.calls as unknown as [unknown][])[0][0];
+    expect(viewText(followUp)).toContain(`<#${CAMPFIRE}>`);
+    expect(viewText(followUp)).toContain(TALK_GO.campfire);
+  });
+
+  it("does not mention the campfire when a later tap is told about a work room", async () => {
+    const api = fakeApi({ shift_quest_talk_answer: { first: false, room_channel_id: ROOM1, answered_by_user_id: "300000000000000004" } });
+    const i = interaction(card);
+    i.guild.channels.cache = new Map([[CAMPFIRE, voice(CAMPFIRE, [STUDENT_ROLE])]]);
+    await talk.actions!.tk_go(i as never, ctx(api, ["reviewer"], CAMPFIRE), [TALK]);
+    const reply = (i.reply.mock.calls as unknown as [unknown][])[0][0];
+    expect(viewText(reply)).not.toContain(TALK_GO.campfire);
   });
 
   it("turns only the tapped button grey", () => {
@@ -230,6 +290,8 @@ describe("/admin talk", () => {
   it("lists what still blocks it", () => {
     expect(talkWarnings({}, [])).toEqual([TALK_ADMIN.warnStaff, TALK_ADMIN.warnHelp, TALK_ADMIN.warnRole, TALK_ADMIN.warnRooms]);
     expect(talkWarnings({ staff_channel_id: "1", help_channel_id: "2", reviewer_role_set: true }, workrooms([0, 0]))).toEqual([]);
+    // No work room but a campfire: a note that ไปเลย goes to the campfire, not a warning.
+    expect(talkWarnings({ staff_channel_id: "1", help_channel_id: "2", reviewer_role_set: true, coworking_channel_id: CAMPFIRE }, [])).toEqual([TALK_ADMIN.noteCampfire]);
   });
 
   it("is registered with state, from and to, and talk is a feature switch", () => {

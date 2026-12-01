@@ -5,13 +5,15 @@ import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { askForHelp } from "@/app/shift/island/actions";
+import type { TalkState } from "@/lib/shift-island/talk";
 import { TEXT_LIMITS } from "@/lib/supabase/shift-quests/types";
 
-import { COMMON, DETAIL, STUCK } from "./copy";
+import { COMMON, DETAIL, STUCK, TALK } from "./copy";
 import { useDraft } from "./drafts";
 import styles from "./island.module.css";
 import { IslandSheet } from "./IslandSheet";
 import { Field } from "./Field";
+import { TalkPanel } from "./talk/TalkPanel";
 
 export interface StuckTarget {
   /** The caller's own quest instance, or null for a general request. */
@@ -23,6 +25,15 @@ interface StuckSheetProps {
   open: boolean;
   target: StuckTarget;
   onClose: () => void;
+  /**
+   * "คุยกับพี่" (20261201220000): with a talk state, the sheet opens in talk
+   * mode (ask a mentor to come to a Discord voice room); outside the hours it
+   * shows the usual help form under when พี่ is around. Without one, the help
+   * form as before.
+   */
+  talk?: TalkState | null;
+  /** A newer talk state from the talk mode, lifted to the island. */
+  onTalk?: (next: TalkState | null) => void;
 }
 
 type Visibility = "community" | "mentors";
@@ -30,20 +41,22 @@ type Visibility = "community" | "mentors";
 /**
  * "ติด": a help request that goes to a group space only (the community help
  * channel or the mentors' queue). Never a private chat between an adult and a
- * student.
+ * student. In talk mode ("คุยกับพี่"), a mentor is pinged to come and talk
+ * with the team in a public Discord voice room.
  */
-export function StuckSheet({ open, target, onClose }: StuckSheetProps) {
+export function StuckSheet({ open, target, onClose, talk = null, onTalk }: StuckSheetProps) {
+  // Always rendered: the sheet unmounts it after closing, and it never slides closed empty.
+  const help = <StuckForm key={target.instanceId ?? "general"} target={target} onSent={onClose} />;
   return (
     <IslandSheet
       open={open}
       onOpenChange={(next) => {
         if (!next) onClose();
       }}
-      title={STUCK.heading}
+      title={talk ? TALK.heading : STUCK.heading}
       description={target.title ? STUCK.about(target.title) : undefined}
     >
-      {/* Always rendered: the sheet unmounts it after closing, and it never slides closed empty. */}
-      <StuckForm key={target.instanceId ?? "general"} target={target} onSent={onClose} />
+      {talk ? <TalkPanel talk={talk} onTalk={onTalk ?? (() => undefined)} instanceId={target.instanceId} fallback={help} /> : help}
     </IslandSheet>
   );
 }

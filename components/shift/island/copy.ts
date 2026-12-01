@@ -622,6 +622,60 @@ export const STUCK = {
 };
 
 /**
+ * DRAFT (2026-12-01, for the Thai review): "คุยกับพี่" (code name talk,
+ * 20261201220000_shift_quest_talk, Linear HAC-104). The wood button in the
+ * HUD and the talk mode of the stuck sheet. Group voice only: the words never
+ * offer a 1:1 call or a DM. When nobody could come in time the words are
+ * neutral (never "you missed", nobody is blamed), and the request is still
+ * in the mentors' queue.
+ */
+export const TALK = {
+  /** DRAFT: the HUD button (the speech bubble is drawn beside it). */
+  button: "คุยกับพี่",
+  /** DRAFT: the button's accessible name. */
+  buttonLabel: "คุยกับพี่ในห้องเสียงของ Discord",
+  heading: "คุยกับพี่",
+  /** DRAFT: the two things a student can ask for. Same words as the bot's TALK_KIND. */
+  kinds: {
+    progress: "อัปเดตความคืบหน้า",
+    stuck: "ติด อยากคุย",
+  },
+  /** DRAFT: under each choice. */
+  kindHints: {
+    progress: "เล่าให้พี่ฟังว่าทำอะไรไปแล้ว แล้วจะไปต่อทางไหน",
+    stuck: "ติดตรงไหน มาคุยกันให้ไปต่อได้",
+  },
+  choice: "อยากคุยเรื่องอะไร",
+  /** DRAFT: the optional line, shown to the mentors with the ping. */
+  line: "บอกพี่สั้นๆ ก่อนก็ได้ (ไม่บังคับ)",
+  /** DRAFT: who hears what, before it is sent. */
+  fine: "พี่จะคุยกับทีมในห้องเสียงที่ทุกคนเห็นใน Discord ไม่มีห้องส่วนตัว บอทจะแท็กคุณในห้องช่วยเหลือพร้อมลิงก์ห้อง",
+  send: "เรียกพี่",
+  /** The tag in front of the help request's summary, so the mentors' queue reads it as a talk. */
+  tag: (kind: string) => `คุยกับพี่ (${kind})`,
+  /** DRAFT: after sending, until a mentor taps ไปเลย. */
+  waiting: "ส่งถึงพี่แล้ว รอพี่ที่ว่างกดรับสักครู่ บอทจะแท็กคุณในห้องช่วยเหลือพร้อมลิงก์ห้องเสียง",
+  waitingHint: (minutes: number) =>
+    `ถ้าใน ${minutes} นาทียังไม่มีพี่ว่าง เรื่องนี้ยังอยู่ในคิวของพี่เลี้ยง ไม่หายไปไหน ปิดหน้านี้ได้เลย`,
+  /** DRAFT: a mentor went; the room's link follows. */
+  answered: "พี่รออยู่ในห้องเสียงแล้ว ชวนเพื่อนในทีมเข้าไปคุยด้วยกันได้เลย",
+  join: "เข้าห้องใน Discord",
+  /** DRAFT: answered, but the page has no link (no guild known): the help channel has it. */
+  joinInHelp: "ลิงก์ห้องอยู่ในห้องช่วยเหลือของ Discord",
+  /** DRAFT: nobody could come within the wait. Neutral, never "you missed". */
+  missed: "รอบนี้ยังไม่มีพี่ว่างมาทัน เรื่องที่ส่งมาอยู่ในคิวของพี่เลี้ยงแล้ว ไม่ต้องส่งซ้ำ",
+  /** DRAFT: under a past answer or the missed note, inside the hours. */
+  again: "ขอคุยอีกเรื่อง",
+  /** DRAFT: outside the hours. */
+  later: (from: string, to: string) => `พี่อยู่ช่วง ${from} ถึง ${to} เวลาไทย วันนี้กลับมากดได้ตอน ${from}`,
+  after: (from: string, to: string) => `ตอนนี้นอกเวลาที่พี่อยู่ (${from} ถึง ${to} เวลาไทย) ไว้กลับมากดใหม่ช่วงนั้นได้`,
+  /** DRAFT: above the usual help form, outside the hours. */
+  leave: "ระหว่างนี้ฝากเรื่องไว้ก่อนได้",
+  /** DRAFT: the toast once sent. */
+  sent: "ส่งถึงพี่แล้ว",
+};
+
+/**
  * DRAFT (2026-11-21, needs the three-model Thai review): the come-back DM and
  * the return card (code name away, docs/designs/shift-island-away.md). The
  * bot's DM is a link and asks nothing (safeguarding section 4); the one

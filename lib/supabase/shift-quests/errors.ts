@@ -90,6 +90,11 @@ const ERRORS: Record<string, string> = {
   nothing_to_undo: "ไม่มีชิ้นให้เก็บคืน เก็บคืนได้เฉพาะชิ้นล่าสุดที่คุณวางวันนี้",
   // The peer update round (20261130140000). Same words as bot/src/quests/copy.ts ERRORS. DRAFT.
   round_closed: "วงนี้ปิดจองแล้ว ดูรอบที่ยังเปิดอยู่บนเกาะได้เลย",
+  // "คุยกับพี่" (20261201220000). The bot's words without its slash command. DRAFT.
+  talk_off: "ตอนนี้ยังไม่เปิดคุยกับพี่ ฝากเรื่องถึงพี่เลี้ยงด้วยปุ่มขอความช่วยเหลือได้เลย",
+  talk_closed: "ตอนนี้นอกเวลาที่พี่อยู่ ฝากเรื่องไว้ก่อนได้ พี่จะตอบในคิวของพี่เลี้ยง",
+  // Raised only to a mentor's ไปเลย in Discord; kept so no refusal falls back to the generic line.
+  talk_over: "เรื่องนี้ปิดไปแล้ว หรือส่งมานานเกิน 3 ชั่วโมง",
 
   // Squads (off in Season 1)
   not_squad_member: "คุณไม่ได้อยู่ในสควอดนี้",

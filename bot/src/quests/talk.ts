@@ -2,6 +2,7 @@ import { ActionRowBuilder, ButtonBuilder, ButtonStyle, ChannelType } from "disco
 
 import { QuestDbError, QuestError, type QuestApi } from "./api";
 import { safePost, type OutboxRender } from "./copy";
+import { openToStudents, type Permissioned } from "./campfire";
 import { cid } from "./ids";
 import { TALK_ANSWERED, TALK_CARD, TALK_KIND, TALK_MISSED } from "./talkCopy";
 import type { Row, Tone } from "./view";
@@ -24,8 +25,9 @@ import { workroomsPlan, type ChannelLike } from "./handlers/workrooms";
  *   request stays in /review help. Pings only the student.
  *
  * Group voice only: the room is one of the public work rooms ("ทำงานด้วยกัน",
- * handlers/workrooms.ts) every student can see and join. Never a DM, never a
- * 1:1 call.
+ * handlers/workrooms.ts) every student can see and join, or, while no work
+ * room exists, the campfire's voice channel (the coworking channel, open to
+ * students: campfire.ts openToStudents). Never a DM, never a 1:1 call.
  */
 
 /** Delivery kinds this file renders. */
@@ -157,8 +159,11 @@ export async function talkAnsweredParams(api: QuestApi, params: Record<string, u
   return { ...params, team_user_ids: snowflakes(read.team_user_ids, MAX_TEAM_PINGS) };
 }
 
-/** A voice channel as the room pick reads it: its id, name, kind, category and how many sit in it now. */
-export interface RoomLike extends ChannelLike {
+/**
+ * A voice channel as the room pick reads it: its id, name, kind, category, how
+ * many sit in it now, and (for the campfire fallback) who may see and join it.
+ */
+export interface RoomLike extends ChannelLike, Permissioned {
   members?: { size: number };
 }
 
@@ -182,6 +187,36 @@ export function pickWorkRoom(channels: Iterable<RoomLike>): string | null {
     if (!best || people < best.people) best = { id: room.id, people };
   }
   return best?.id ?? null;
+}
+
+/** The campfire's voice channel as the fallback reads it: its id (campfire.ts status), the student roles and @everyone's id (the guild's). */
+export interface CampfireRoom {
+  id: string | null;
+  studentRoleIds: string[];
+  everyoneId: string;
+}
+
+/** Where "ไปเลย" sends the mentor and the team, and whether it is the campfire (no work room yet). */
+export interface TalkRoom {
+  id: string;
+  campfire: boolean;
+}
+
+/**
+ * The room for a talk: the emptiest work room (pickWorkRoom), else, while no
+ * work room exists, the campfire's voice channel, but only when it is a voice
+ * channel the bot can see that students can see and join (a public group
+ * space, never a locked room). Null when neither is there.
+ */
+export function pickTalkRoom(channels: Iterable<RoomLike>, campfire: CampfireRoom | null): TalkRoom | null {
+  const list = [...channels];
+  const work = pickWorkRoom(list);
+  if (work) return { id: work, campfire: false };
+  const id = campfire?.id;
+  if (!campfire || !id || !ROOM_ID.test(id)) return null;
+  const channel = list.find((c) => c.id === id);
+  if (!channel || (channel.type !== ChannelType.GuildVoice && channel.type !== ChannelType.GuildStageVoice)) return null;
+  return openToStudents(channel, campfire.studentRoleIds, campfire.everyoneId) ? { id, campfire: true } : null;
 }
 
 /** shift_quest_talk_answer's answer, checked. */
