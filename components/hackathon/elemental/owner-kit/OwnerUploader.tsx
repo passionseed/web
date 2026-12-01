@@ -138,7 +138,20 @@ function ShareLink() {
  * time, with a progress bar. A typed note goes up first as notes.txt through
  * the same flow, so the team's Discord ping lists it.
  */
-export function OwnerUploader({ org, element, signature, due }: { org: string; element: OwnerElement | null; signature: string; due: string }) {
+export function OwnerUploader({
+  org,
+  element,
+  signature,
+  due,
+  onUploaded,
+}: {
+  org: string;
+  element: OwnerElement | null;
+  signature: string;
+  due: string;
+  /** Told the keys that arrived after each run, so a status line above can count them. */
+  onUploaded?: (keys: string[]) => void;
+}) {
   const [items, setItems] = useState<Item[]>([]);
   const [note, setNote] = useState("");
   const [minors, setMinors] = useState(false);
@@ -239,6 +252,7 @@ export function OwnerUploader({ org, element, signature, due }: { org: string; e
     writeReceipt(signature, { ...current, unfinished: false });
     await lock?.release().catch(() => {});
     setBusy(false);
+    if (uploaded.length > 0) onUploaded?.(uploaded);
     // Tell the team on Discord. The owner's files are safe either way, so a failure here stays silent.
     if (uploaded.length > 0) {
       fetch("/api/hackathon/elemental/owner-upload/done", {
@@ -324,7 +338,7 @@ export function OwnerUploader({ org, element, signature, due }: { org: string; e
                         type="button"
                         onClick={() => remove(it.id)}
                         aria-label={`ลบ ${it.file.name}`}
-                        className="flex h-11 min-w-[44px] items-center justify-center px-2 text-[15px]"
+                        className="flex h-11 min-w-[44px] items-center justify-center px-2 text-[16px]"
                         style={{ color: EL.cream, textDecoration: "underline", textUnderlineOffset: 3 }}
                       >
                         ลบ
@@ -343,7 +357,7 @@ export function OwnerUploader({ org, element, signature, due }: { org: string; e
                 >
                   <div className="h-full transition-[width]" style={{ width: `${it.progress * 100}%`, background: it.status === "error" ? EL.flame : EL.cream }} />
                 </div>
-                {it.error && <p className="mt-1" style={{ fontSize: 15, color: EL.flame }}>{it.error}</p>}
+                {it.error && <p className="mt-1" style={{ fontSize: 16, color: EL.flame }}>{it.error}</p>}
               </li>
             );
           })}
@@ -352,7 +366,7 @@ export function OwnerUploader({ org, element, signature, due }: { org: string; e
 
       <label className="mt-7 block">
         <span className="text-[18px]" style={{ fontWeight: 400 }}>ข้อความถึงทีมงาน</span>{" "}
-        <span className="text-[15px]" style={{ fontWeight: 300, color: EL.creamSoft }}>ถ้ามี</span>
+        <span className="text-[16px]" style={{ fontWeight: 300, color: EL.creamSoft }}>ถ้ามี</span>
         <textarea
           value={note}
           onChange={(e) => setNote(e.target.value)}
@@ -369,7 +383,7 @@ export function OwnerUploader({ org, element, signature, due }: { org: string; e
         <input type="checkbox" className="mt-0.5 h-6 w-6 flex-none accent-[#f3efe6]" checked={minors} onChange={(e) => setMinors(e.target.checked)} />
         <span>
           มีเด็กหรือนักเรียนเห็นหน้าในคลิป และผู้ปกครองอนุญาตเป็นลายลักษณ์อักษรแล้ว
-          <span className="mt-0.5 block text-[15px]" style={{ color: EL.creamSoft }}>
+          <span className="mt-0.5 block text-[16px]" style={{ color: EL.creamSoft }}>
             ถ่ายรูปใบอนุญาตแล้วอัปโหลดมาพร้อมคลิปได้
           </span>
         </span>

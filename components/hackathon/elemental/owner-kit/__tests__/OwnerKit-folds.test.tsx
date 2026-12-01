@@ -1,0 +1,178 @@
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+
+import type { OwnerConfirmRecord, OwnerRoles } from "@/lib/hackathon/elemental/owner-confirm";
+import type { OwnerMentorView } from "@/lib/hackathon/elemental/owner-mentor-store";
+
+import { OwnerHome } from "../OwnerHome";
+import { OwnerKit, type OwnerKitProgressData } from "../OwnerKit";
+
+const SIGNED = { org: "test-org", signature: "sig" };
+
+const record = (roles: Partial<OwnerRoles> = {}): OwnerConfirmRecord => ({
+  v: 1,
+  org: SIGNED.org,
+  element: "water",
+  name: "ผู้ทดสอบ",
+  title: "",
+  credit: "องค์กรทดสอบ",
+  email: "owner@example.org",
+  roles: { clip: true, judge: false, demoDay: false, mentor: false, ...roles },
+  terms: [],
+  savedAt: "2026-12-01T03:00:00.000Z",
+});
+
+const progress = (patch: Partial<OwnerKitProgressData> = {}): OwnerKitProgressData => ({
+  clips: 0,
+  uploadsOpen: true,
+  mentor: { cells: [], waiting: 0, awaitingApproval: false },
+  ...patch,
+});
+
+const fold = (container: HTMLElement, id: string) => container.querySelector<HTMLDetailsElement>(`details#${id}`);
+const openIds = (container: HTMLElement) => Array.from(container.querySelectorAll<HTMLDetailsElement>("details")).filter((d) => d.open).map((d) => d.id || d.querySelector("h2")?.textContent);
+
+beforeAll(() => {
+  // jsdom has no layout, so no scrolling.
+  Element.prototype.scrollIntoView = jest.fn();
+});
+
+afterEach(() => {
+  window.history.replaceState(null, "", "/");
+});
+
+describe("OwnerKit: which section is open on arrival", () => {
+  it("signed, not confirmed: only the confirm form is open", () => {
+    const { container } = render(<OwnerKit element="water" upload={SIGNED} confirmed={null} progress={progress()} />);
+    expect(openIds(container)).toEqual(["confirm"]);
+    expect(screen.getByRole("button", { name: "ยืนยันและบันทึก" })).toBeInTheDocument();
+    // Status on top: confirm and the clip both still to do.
+    const status = container.querySelector<HTMLElement>("[data-owner-status]")!;
+    expect(within(status).getByText("[เหลือ 2 ข้อ]")).toBeInTheDocument();
+    expect(within(status).getByText("เลือกว่าจะร่วมแบบไหน").closest("a")).toHaveAttribute("href", "#confirm");
+    expect(within(status).getByText("ส่งคลิปเล่าโจทย์").closest("a")).toHaveAttribute("href", "#upload");
+  });
+
+  it("confirmed with the clip and nothing uploaded: only the upload is open", () => {
+    const { container } = render(<OwnerKit element="water" upload={SIGNED} confirmed={record()} progress={progress()} />);
+    expect(openIds(container)).toEqual(["upload"]);
+    // The closed confirm shows the chosen roles in one line, ticked.
+    const confirm = fold(container, "confirm")!;
+    expect(within(confirm.querySelector("summary")!).getByText("คลิปเล่าโจทย์")).toBeInTheDocument();
+    expect(within(confirm.querySelector("summary")!).getByText("ทำแล้ว:")).toBeInTheDocument();
+  });
+
+  it("confirmed and the clip sent: everything closed, mentor line goes to the owner page", () => {
+    const { container } = render(
+      <OwnerKit
+        element="water"
+        upload={SIGNED}
+        confirmed={record({ mentor: true })}
+        progress={progress({ clips: 1, mentor: { cells: ["2026-12-06T10"], waiting: 0, awaitingApproval: false } })}
+      />
+    );
+    expect(openIds(container)).toEqual([]);
+    const status = container.querySelector<HTMLElement>("[data-owner-status]")!;
+    expect(within(status).getByText("[ครบแล้ว]")).toBeInTheDocument();
+    expect(within(status).getByText("เลือกเวลา Mentor").closest("a")).toHaveAttribute("href", "/hackathon/elemental/owner");
+    expect(within(status).getByText("ส่งแล้ว 1 คลิป ส่งเพิ่มได้")).toBeInTheDocument();
+  });
+
+  it("self-registered and waiting for approval: upload closed and says why", () => {
+    const { container } = render(<OwnerKit element="water" upload={SIGNED} confirmed={record()} progress={progress({ uploadsOpen: false })} />);
+    expect(openIds(container)).toEqual([]);
+    expect(fold(container, "upload")!.textContent).toContain("ส่งไฟล์ได้หลังทีมงานยืนยัน");
+    expect(fold(container, "upload")!.querySelector("input[type=file]")).toBeNull();
+  });
+
+  it("broken link: says so at the top and opens the LINE fallback", () => {
+    const { container } = render(<OwnerKit element="water" upload={null} linkBroken />);
+    expect(screen.getByRole("alert")).toHaveTextContent("ลิงก์อัปโหลดนี้ไม่ครบ");
+    expect(openIds(container)).toEqual(["upload"]);
+    expect(container.querySelector("[data-owner-status]")).toBeNull();
+  });
+
+  it("public guide: everything closed, reference sections numbered 01 to 04", () => {
+    const { container } = render(<OwnerKit element={null} upload={null} />);
+    expect(openIds(container)).toEqual([]);
+    expect(Array.from(container.querySelectorAll("summary")).map((s) => s.textContent?.match(/\[(\d\d)\]/)?.[1])).toEqual(["01", "02", "03", "04"]);
+  });
+
+  it("gives every fold a real disclosure: summary toggles, at least 44px tall", () => {
+    const { container } = render(<OwnerKit element="water" upload={SIGNED} confirmed={null} progress={progress()} />);
+    for (const summary of Array.from(container.querySelectorAll("summary"))) {
+      expect(summary.parentElement?.tagName).toBe("DETAILS");
+      expect(summary.className).toContain("min-h-[64px]");
+    }
+  });
+});
+
+describe("OwnerKit: deep links open their section", () => {
+  it("#upload on arrival opens the upload, as links in emails and LINE messages do", () => {
+    window.history.replaceState(null, "", "/hackathon/elemental/owner-kit?o=test-org&s=sig#upload");
+    const { container } = render(<OwnerKit element="water" upload={SIGNED} confirmed={null} progress={progress()} />);
+    expect(fold(container, "upload")!.open).toBe(true);
+  });
+
+  it("#confirm on arrival opens the confirm form once they've confirmed", () => {
+    window.history.replaceState(null, "", "/hackathon/elemental/owner-kit?o=test-org&s=sig#confirm");
+    const { container } = render(<OwnerKit element="water" upload={SIGNED} confirmed={record()} progress={progress({ clips: 1 })} />);
+    expect(fold(container, "confirm")!.open).toBe(true);
+  });
+
+  it("a hash change opens the matching section", () => {
+    const { container } = render(<OwnerKit element="water" upload={SIGNED} confirmed={record()} progress={progress({ clips: 1 })} />);
+    expect(fold(container, "upload")!.open).toBe(false);
+    act(() => {
+      window.history.replaceState(null, "", "#upload");
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
+    });
+    expect(fold(container, "upload")!.open).toBe(true);
+  });
+
+  it("tapping a status line opens its section", () => {
+    const { container } = render(<OwnerKit element="water" upload={SIGNED} confirmed={record()} progress={progress({ clips: 1 })} />);
+    expect(fold(container, "confirm")!.open).toBe(false);
+    const status = container.querySelector<HTMLElement>("[data-owner-status]")!;
+    fireEvent.click(within(status).getByText("เลือกว่าจะร่วมแบบไหน"));
+    expect(fold(container, "confirm")!.open).toBe(true);
+  });
+});
+
+describe("OwnerHome: which item is open on arrival", () => {
+  const mentor = (patch: Partial<OwnerMentorView> = {}): OwnerMentorView => ({ mentorId: null, approved: false, cells: [], bookings: [], ...patch });
+  const home = (props: { confirmed: OwnerConfirmRecord | null; uploads?: { key: string }[]; mentorView?: OwnerMentorView; uploadsOpen?: boolean }) =>
+    render(
+      <OwnerHome
+        org={SIGNED.org}
+        element="water"
+        signature={SIGNED.signature}
+        confirmed={props.confirmed}
+        uploads={(props.uploads ?? []).map((u) => ({ key: u.key, url: `https://example.org/${u.key}`, size: 1, uploadedAt: null }))}
+        mentor={props.mentorView ?? mentor()}
+        selfRegistered={false}
+        uploadsOpen={props.uploadsOpen ?? true}
+        mentorOnly={false}
+        orgName="องค์กรทดสอบ"
+        discordUrl={null}
+        welcome={false}
+      />
+    );
+
+  it("not confirmed: their choices", () => {
+    expect(openIds(home({ confirmed: null }).container)).toEqual(["choices"]);
+  });
+
+  it("confirmed with the clip and nothing sent: the clip", () => {
+    expect(openIds(home({ confirmed: record({ mentor: true }) }).container)).toEqual(["clip"]);
+  });
+
+  it("clip sent, mentor hours not picked: mentor", () => {
+    expect(openIds(home({ confirmed: record({ mentor: true }), uploads: [{ key: "test-org/2026-12-01/1_a_talk.mp4" }] }).container)).toEqual(["mentor"]);
+  });
+
+  it("nothing left: all closed, and #place on arrival still opens its item", () => {
+    window.history.replaceState(null, "", "/hackathon/elemental/owner#place");
+    const { container } = home({ confirmed: record(), uploads: [{ key: "test-org/2026-12-01/1_a_talk.mp4" }] });
+    expect(openIds(container)).toEqual(["place"]);
+  });
+});
