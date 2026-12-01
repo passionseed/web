@@ -43,7 +43,8 @@ jobs:
               exit 0
             fi
             echo "attempt ${attempt}: no app robots.txt (got ${#body} bytes)"
-            sleep 60
+            # No wait after the last try, so the job ends inside its 5 minutes.
+            [ "${attempt}" = 4 ] || sleep 60
           done
           echo "::error::staging.passionseed.org did not serve the app's robots.txt through Cloudflare Access"
           exit 1

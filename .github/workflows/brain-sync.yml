@@ -112,6 +112,14 @@ jobs:
           # Claude can read files under brain/, so the token must not sit in
           # brain/.git/config. The push step passes it explicitly instead.
           persist-credentials: false
+          # private/ and budgets/ never reach the disk, so no search can surface
+          # them. Left-out files are skip-worktree: `git add -A` below does not
+          # stage them as deletions.
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/private/
+            !/budgets/
 
       - name: Self-test the PII check
         if: steps.pr.outputs.found == 'true'
@@ -178,7 +186,7 @@ jobs:
         if: steps.pr.outputs.found == 'true'
         # Text in a merged PR could try to steer Claude. It may read the brain's
         # rules but never change them (AGENTS.md, CLAUDE.md, .claude, .agents,
-        # skills), never opens private/ (pages kept off the public site), and
+        # skills), never sees private/ or budgets/ (not checked out), and
         # cannot read its own process environment or credential files.
         # base-action runs Claude Code on any event; the full action only
         # accepts PR, issue, comment and dispatch events, not push.
