@@ -8,7 +8,7 @@ import { BackLink, Muted, Notice, Page } from "@/components/hackathon/elemental/
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 import { soloSignUp, teamKey } from "@/lib/hackathon/elemental/research";
 import { ELEMENTAL_NOTICE } from "@/lib/hackathon/elemental/research-notice";
-import { ownerView } from "@/lib/hackathon/elemental/research-owner";
+import { ownerView, researchVoiceOf } from "@/lib/hackathon/elemental/research-owner";
 import { itemsFor, sectionsFor, type Phase } from "@/lib/hackathon/elemental/research-questionnaire";
 import { getHandIn } from "@/lib/supabase/hackathon-research";
 
@@ -32,6 +32,8 @@ function first(v: string | string[] | undefined): string | undefined {
  * sign-up, where the signed-in account is the member's own. On a group
  * sign-up the account can't answer, or read a choice, for anyone
  * (research.ts, soloSignUp), so this page says so and shows nothing else.
+ * The research choice is the student's alone: only their own Discord session
+ * makes it (research.ts, researchVoice).
  */
 export default async function QuestionsPage({
   params,
@@ -71,12 +73,13 @@ export default async function QuestionsPage({
   }
 
   const done = phase === "start" ? member.start_answered_at : member.end_answered_at;
+  const voice = phase === "start" ? await researchVoiceOf(view.reg, view.user) : "student";
   if (done) {
     return (
       <Page eyebrow={EYEBROW} title="ตอบแล้ว ขอบคุณ">
         <Muted>ตอบคำถามชุดนี้แล้ว</Muted>
         {phase === "start" && (
-          <StudentResearchChoice token={token} memberId={member.id} optIn={member.student_research_opt_in} />
+          <StudentResearchChoice token={token} memberId={member.id} optIn={member.student_research_opt_in} voice={voice} />
         )}
         <BackLink href={backHref}>กลับไปหน้าของเรา</BackLink>
       </Page>
@@ -97,6 +100,7 @@ export default async function QuestionsPage({
         phase={phase}
         sections={sectionsFor(phase)}
         backHref={backHref}
+        researchVoice={voice}
       />
       <BackLink href={backHref}>กลับไปหน้าของเรา</BackLink>
     </Page>

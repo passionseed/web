@@ -1,6 +1,6 @@
 /** @jest-environment node */
 
-import { HAND_IN_DEADLINE } from "@/lib/hackathon/elemental/research";
+import { HAND_IN_DEADLINE, RESEARCH_VOICE_TH } from "@/lib/hackathon/elemental/research";
 
 import { sendParentLink, setStudentResearchChoice, submitHandIn, submitQuestionnaire } from "./research-actions";
 
@@ -8,9 +8,25 @@ jest.mock("server-only", () => ({}));
 jest.mock("next/cache", () => ({ revalidatePath: jest.fn() }));
 
 let mockUser: { id: string; email?: string; identities?: unknown[] } | null = { id: "user-1" };
+// The session's verified JWT claims: amr says how it signed in.
+let mockClaims: { sub: string; amr: unknown } | null = null;
 jest.mock("@/utils/supabase/server", () => ({
-  createClient: async () => ({ auth: { getUser: async () => ({ data: { user: mockUser } }) } }),
+  createClient: async () => ({
+    auth: {
+      getUser: async () => ({ data: { user: mockUser } }),
+      getClaims: async () => ({ data: mockClaims ? { claims: mockClaims } : null, error: null }),
+    },
+  }),
 }));
+
+const STUDENT_DISCORD = "100000000000000001";
+const discordIdentity = (id: string) => ({ provider: "discord", id, identity_data: {} });
+/** The student, signed in with the sign-up's Discord (added to the sign-up's own account). */
+function studentDiscordSession() {
+  mockReg = { ...mockReg!, discordUserId: STUDENT_DISCORD };
+  mockUser = { id: "user-1", identities: [{ provider: "email", id: "user-1" }, discordIdentity(STUDENT_DISCORD)] };
+  mockClaims = { sub: "user-1", amr: [{ method: "oauth", timestamp: 1 }] };
+}
 
 const mockSend = jest.fn(async () => ({ ok: true }));
 jest.mock("@/lib/trials/parent-email", () => ({
@@ -59,6 +75,7 @@ const handIn = { token: TOKEN, projectName: "ดินดี", videoUrl: "https:
 
 beforeEach(() => {
   mockUser = { id: "user-1" };
+  mockClaims = { sub: "user-1", amr: [{ method: "magiclink", timestamp: 1 }] };
   mockReg = {
     id: "r1",
     eventSlug: "elemental-2026",
@@ -115,12 +132,14 @@ describe("submitHandIn", () => {
 
 describe("submitQuestionnaire", () => {
   const answers = { hackathons: "1", shipped: "one", aiBuild: "often", pastProject: "แอปจองคิวโรงอาหาร", pastCustomer: "เพื่อนในโรงเรียน" };
-  it("needs the research yes or no at the start", async () => {
+  it("needs the research yes or no at the start, from the student's Discord session", async () => {
+    studentDiscordSession();
     const result = await submitQuestionnaire({ token: TOKEN, memberId: "m1", phase: "start", answers });
     expect(result).toMatchObject({ ok: false });
     expect(mockSaveResponse).not.toHaveBeenCalled();
   });
   it("saves the answers and the student's research choice", async () => {
+    studentDiscordSession();
     const result = await submitQuestionnaire({ token: TOKEN, memberId: "m1", phase: "start", answers, researchOptIn: false });
     expect(result).toEqual({ ok: true });
     expect(mockSaveResponse).toHaveBeenCalledWith(
@@ -180,10 +199,85 @@ describe("a group sign-up (security review of #451)", () => {
 });
 
 describe("a one-person sign-up answers for themselves", () => {
-  it("may change their own research choice", async () => {
+  it("may change their own research choice from their Discord session", async () => {
     mockReg = { ...mockReg!, members: [{ ...member, start_answered_at: "2026-12-01T00:00:00Z" }] };
+    studentDiscordSession();
     expect(await setStudentResearchChoice({ token: TOKEN, memberId: "m1", researchOptIn: true })).toEqual({ ok: true });
     expect(mockSetStudentResearchOptIn).toHaveBeenCalledWith("m1", true);
+  });
+});
+
+describe("the research choice comes from the student's own Discord session (security review of #451)", () => {
+  const answers = { hackathons: "1", shipped: "one", aiBuild: "often", pastProject: "แอปจองคิวโรงอาหาร", pastCustomer: "เพื่อนในโรงเรียน" };
+  const answered = () => {
+    mockReg = { ...mockReg!, members: [{ ...member, start_answered_at: "2026-12-01T00:00:00Z" }] };
+  };
+
+  it("a parent signed in with the contact email's code can't opt the student in, even on the account the student's Discord was added to", async () => {
+    answered();
+    studentDiscordSession();
+    mockClaims = { sub: "user-1", amr: [{ method: "magiclink", timestamp: 2 }] }; // the email code, same account
+    for (const researchOptIn of [true, false]) {
+      expect(await setStudentResearchChoice({ token: TOKEN, memberId: "m1", researchOptIn })).toEqual({
+        ok: false,
+        error: RESEARCH_VOICE_TH.other_session,
+      });
+    }
+    expect(mockSetStudentResearchOptIn).not.toHaveBeenCalled();
+  });
+
+  it("the account still answers the questionnaire, and research is left alone", async () => {
+    mockReg = { ...mockReg!, discordUserId: STUDENT_DISCORD };
+    mockUser = { id: "user-1", identities: [discordIdentity(STUDENT_DISCORD)] };
+    const result = await submitQuestionnaire({ token: TOKEN, memberId: "m1", phase: "start", answers, researchOptIn: true });
+    expect(result).toEqual({ ok: true });
+    expect(mockSaveResponse).toHaveBeenCalledWith(expect.objectContaining({ memberId: "m1", studentResearchOptIn: undefined }));
+  });
+
+  it("with no Discord linked yet, the choice waits and stays no", async () => {
+    answered();
+    mockClaims = { sub: "user-1", amr: [{ method: "oauth", timestamp: 1 }] };
+    expect(await setStudentResearchChoice({ token: TOKEN, memberId: "m1", researchOptIn: true })).toEqual({
+      ok: false,
+      error: RESEARCH_VOICE_TH.no_discord,
+    });
+    expect(RESEARCH_VOICE_TH.no_discord).toBe("เชื่อม Discord ก่อน แล้วเลือกได้");
+    mockReg = { ...mockReg!, members: [member] };
+    expect(await submitQuestionnaire({ token: TOKEN, memberId: "m1", phase: "start", answers, researchOptIn: true })).toEqual({ ok: true });
+    expect(mockSaveResponse).toHaveBeenCalledWith(expect.objectContaining({ studentResearchOptIn: undefined }));
+    expect(mockSetStudentResearchOptIn).not.toHaveBeenCalled();
+  });
+
+  it("the student's Discord session chooses, yes or no, on one account or on Discord's second account (#455)", async () => {
+    answered();
+    studentDiscordSession();
+    expect(await setStudentResearchChoice({ token: TOKEN, memberId: "m1", researchOptIn: true })).toEqual({ ok: true });
+    expect(await setStudentResearchChoice({ token: TOKEN, memberId: "m1", researchOptIn: false })).toEqual({ ok: true });
+    mockUser = { id: "discord-account", identities: [discordIdentity(STUDENT_DISCORD)] };
+    mockClaims = { sub: "discord-account", amr: ["oauth"] };
+    expect(await setStudentResearchChoice({ token: TOKEN, memberId: "m1", researchOptIn: true })).toEqual({ ok: true });
+    expect(mockSetStudentResearchOptIn).toHaveBeenCalledTimes(3);
+  });
+
+  it("refuses another Discord, an account with another OAuth sign-in, and a session that isn't this user's", async () => {
+    answered();
+    studentDiscordSession();
+    mockUser = { id: "user-1", identities: [discordIdentity("100000000000000009")] };
+    expect(await setStudentResearchChoice({ token: TOKEN, memberId: "m1", researchOptIn: true })).toMatchObject({ ok: false });
+
+    studentDiscordSession();
+    // "oauth" could mean Google here, so it doesn't prove Discord.
+    mockUser = { ...mockUser!, identities: [...mockUser!.identities!, { provider: "google", id: "g-1", identity_data: {} }] };
+    expect(await setStudentResearchChoice({ token: TOKEN, memberId: "m1", researchOptIn: true })).toMatchObject({ ok: false });
+
+    studentDiscordSession();
+    mockClaims = { sub: "someone-else", amr: [{ method: "oauth", timestamp: 1 }] };
+    expect(await setStudentResearchChoice({ token: TOKEN, memberId: "m1", researchOptIn: true })).toMatchObject({ ok: false });
+
+    studentDiscordSession();
+    mockClaims = null;
+    expect(await setStudentResearchChoice({ token: TOKEN, memberId: "m1", researchOptIn: true })).toMatchObject({ ok: false });
+    expect(mockSetStudentResearchOptIn).not.toHaveBeenCalled();
   });
 });
 
