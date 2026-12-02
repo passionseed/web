@@ -1,0 +1,232 @@
+import "server-only";
+
+import { plotLabel } from "@/lib/elemental/board/contract";
+import { readTeamBoard } from "@/lib/elemental/board/read";
+import { elementIndex, isElementKey, type ElementKey } from "@/lib/elemental/core/elements";
+import type { TeamBoardRow } from "@/lib/hackathon/elemental/boards-overview";
+import { createAdminClient } from "@/utils/supabase/admin";
+
+/**
+ * Loads every live Elemental team's whiteboard progress for the staff overview
+ * (/admin/hackathon/elemental/boards). Uses the service role: callers must run
+ * requireAdmin() first.
+ *
+ * Privacy: selects only the columns needed for plot labels, board elements and
+ * tester entry counts. Never reads project names, student names, schools,
+ * Discord ids or tester free-text fields.
+ */
+
+type Db = ReturnType<typeof createAdminClient>;
+type DbError = { code?: string; message?: string } | null;
+
+export type ElementalBoardsLoadResult =
+  | {
+      status: "ok";
+      edition: string;
+      rows: TeamBoardRow[];
+      /** True when elemental_boards.team_id does not exist yet (PR #530 migration pending). */
+      boardsMigrationPending: boolean;
+    }
+  | {
+      status: "not_set_up";
+      edition: string;
+      reason: "teams_table" | "board_team_id";
+    }
+  | {
+      status: "failed";
+      edition: string;
+    };
+
+/** Postgres or PostgREST error for a table or column whose migration is not applied yet. */
+function isMissingSchema(error: DbError): boolean {
+  if (!error) return false;
+  return (
+    ["42P01", "PGRST205", "42703", "PGRST204"].includes(error.code ?? "") ||
+    /does not exist|could not find/i.test(error.message ?? "")
+  );
+}
+
+function chunk<T>(items: readonly T[], size: number): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < items.length; i += size) {
+    out.push(items.slice(i, i + size));
+  }
+  return out;
+}
+
+type RawTeam = {
+  id: string;
+  edition: string;
+  element: string;
+  slot: number | null;
+  status: string;
+};
+
+type LiveTeam = {
+  id: string;
+  element: ElementKey;
+  slot: number;
+};
+
+async function loadLiveTeams(db: Db, edition: string): Promise<LiveTeam[]> {
+  const { data, error } = await db
+    .from("elemental_teams")
+    .select("id, edition, element, slot, status")
+    .eq("edition", edition)
+    .in("status", ["channel_pending", "active"])
+    .not("slot", "is", null)
+    .order("slot", { ascending: true })
+    .range(0, 499);
+  if (error) throw error;
+
+  const teams: LiveTeam[] = [];
+  for (const row of (data ?? []) as RawTeam[]) {
+    if (!row || typeof row.id !== "string") continue;
+    if (!isElementKey(row.element)) continue;
+    if (typeof row.slot !== "number" || !Number.isInteger(row.slot) || row.slot < 1) continue;
+    teams.push({ id: row.id, element: row.element, slot: row.slot });
+  }
+  return teams.sort((a, b) => elementIndex(a.element) - elementIndex(b.element) || a.slot - b.slot);
+}
+
+async function loadTeamBoardsMap(
+  db: Db,
+  edition: string,
+): Promise<{ byTeamId: Map<string, string>; migrationPending: boolean }> {
+  const { data, error } = await db
+    .from("elemental_boards")
+    .select("board_id, team_id")
+    .eq("edition", edition)
+    .not("team_id", "is", null)
+    .range(0, 499);
+
+  if (error) {
+    if (isMissingSchema(error)) {
+      return { byTeamId: new Map(), migrationPending: true };
+    }
+    throw error;
+  }
+
+  const byTeamId = new Map<string, string>();
+  for (const row of (data ?? []) as { board_id: string | null; team_id: string | null }[]) {
+    if (typeof row.team_id === "string" && typeof row.board_id === "string") {
+      byTeamId.set(row.team_id, row.board_id);
+    }
+  }
+  return { byTeamId, migrationPending: false };
+}
+
+async function loadWhiteboardElements(db: Db, boardIds: readonly string[]): Promise<Map<string, unknown[]>> {
+  const out = new Map<string, unknown[]>();
+  if (boardIds.length === 0) return out;
+  for (const batch of chunk(boardIds, 50)) {
+    const { data, error } = await db.from("whiteboards").select("id, elements").in("id", batch);
+    if (error) throw error;
+    for (const row of (data ?? []) as { id: string; elements: unknown }[]) {
+      if (typeof row.id === "string") {
+        out.set(row.id, Array.isArray(row.elements) ? row.elements : []);
+      }
+    }
+  }
+  return out;
+}
+
+async function loadCountedTesters(db: Db, teamIds: readonly string[]): Promise<Map<string, number>> {
+  const counts = new Map<string, number>();
+  if (teamIds.length === 0) return counts;
+  for (const batch of chunk(teamIds, 100)) {
+    const { data, error } = await db
+      .from("elemental_tester_entries")
+      .select("team_id, counted, removed_at, created_at")
+      .in("team_id", batch)
+      .is("removed_at", null)
+      .range(0, 4999);
+    if (error) {
+      if (isMissingSchema(error)) return counts;
+      throw error;
+    }
+    for (const row of (data ?? []) as { team_id: string; counted: boolean | null; removed_at: string | null }[]) {
+      if (typeof row.team_id !== "string" || row.removed_at !== null || row.counted !== true) continue;
+      counts.set(row.team_id, (counts.get(row.team_id) ?? 0) + 1);
+    }
+  }
+  return counts;
+}
+
+export async function loadElementalTeamBoards(
+  edition: string,
+  now: Date = new Date(),
+): Promise<ElementalBoardsLoadResult> {
+  try {
+    const db = createAdminClient();
+    let teams: LiveTeam[];
+    try {
+      teams = await loadLiveTeams(db, edition);
+    } catch (error) {
+      if (isMissingSchema(error as DbError)) {
+        return { status: "not_set_up", edition, reason: "teams_table" };
+      }
+      throw error;
+    }
+
+    const [{ byTeamId, migrationPending }, testerCounts] = await Promise.all([
+      loadTeamBoardsMap(db, edition),
+      loadCountedTesters(
+        db,
+        teams.map((t) => t.id),
+      ),
+    ]);
+
+    if (migrationPending && teams.length === 0) {
+      return { status: "not_set_up", edition, reason: "board_team_id" };
+    }
+
+    const boardIds = [...new Set(teams.map((t) => byTeamId.get(t.id)).filter((id): id is string => Boolean(id)))];
+    const elementsByBoard = await loadWhiteboardElements(db, boardIds);
+    const nowMs = now.getTime();
+
+    const rows: TeamBoardRow[] = teams.map((team) => {
+      const boardId = byTeamId.get(team.id) ?? null;
+      const elements = boardId ? (elementsByBoard.get(boardId) ?? []) : [];
+      const read = readTeamBoard(elements, undefined, nowMs);
+      const countedTesters = testerCounts.get(team.id) ?? 0;
+
+      return {
+        teamId: team.id,
+        element: team.element,
+        slot: team.slot,
+        plot: plotLabel(team.element, team.slot),
+        boardId,
+        frameId: read.frame?.id ?? null,
+        notesByKind: {
+          interview: read.notesByKind.interview,
+          test: Math.max(read.notesByKind.test, countedTesters),
+          mentor: read.notesByKind.mentor,
+          pitch: read.notesByKind.pitch,
+        },
+        countedTesters,
+        topPainInterviews: read.opportunityMap.topPainInterviews,
+        painkillers: read.opportunityMap.painkillers,
+        vitamins: read.opportunityMap.vitamins,
+        lastEdited: read.lastEdited,
+        editorsLast24h: read.editorsLast24h,
+      };
+    });
+
+    return {
+      status: "ok",
+      edition,
+      rows,
+      boardsMigrationPending: migrationPending,
+    };
+  } catch (error) {
+    const code =
+      error && typeof error === "object" && "code" in error && typeof error.code === "string"
+        ? error.code
+        : error instanceof Error
+          ? error.name
+          : "unknown";
+    console.error(`[admin/hackathon/elemental/boards] load failed: ${code}`);
+    return { status: "failed", edition };
+  }
+}
