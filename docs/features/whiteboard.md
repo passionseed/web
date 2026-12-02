@@ -82,6 +82,11 @@ again afterwards.
   `realtime.messages`. Viewers may only send `cursor` events and presence, so cursors and the
   follow-mode viewport share the `cursor` event. Follow state lives in presence, one entry per
   browser tab.
+  The Elemental bot's notes, written through SQL, reach open boards the same way: after a write or
+  tombstone, `elemental_bot_canvas_broadcast` sends the saved note as `scene`, then `saved`, with
+  `realtime.send` (migration `20261202180000_elemental_canvas_broadcast.sql`). A `saved` notice
+  first sorts any scene that is still waiting for the next frame, so canvas notes sent with it are
+  fetched at once.
 - **Keeping it smooth:** every Excalidraw update re-renders the whole editor, and its
   `onChange` fires on every one (each cursor, each frame of a drag). So incoming cursors and
   edits are applied at most once per animation frame, the localStorage backup runs at most

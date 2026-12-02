@@ -838,6 +838,12 @@ export function useWhiteboardSync({
         .on("broadcast", { event: "saved" }, ({ payload }) => {
           // Someone's save is through: fetch their canvas edits, including ones this browser
           // stopped waiting for (a save that came late) as long as they touched a canvas.
+          // Sort a scene that came with this notice first (the Elemental bot's SQL sends both at
+          // once), so its canvas notes count as waiting below.
+          if (cancelRemote) {
+            cancelRemote();
+            applyRemote();
+          }
           const ids = (payload as { ids?: unknown } | null)?.ids;
           if (!Array.isArray(ids)) return scheduleVerify(0);
           const now = Date.now();
