@@ -54,13 +54,14 @@ export const ZONE_BOX: Record<EvidenceZone, EvidenceBox | null> = {
  * (docs/designs/elemental-evidence-loop.md, item 1). SQL picks the zone by
  * customData.zone = kind, so a kind's zone key must equal the kind.
  */
-export const NOTE_KIND_ZONE = {
+export const BOARD_NOTE_KINDS = ["test", "interview", "mentor", "pitch"] as const;
+export type BoardNoteKind = (typeof BOARD_NOTE_KINDS)[number];
+export const NOTE_KIND_ZONE: Record<BoardNoteKind, EvidenceZone> = {
   test: "test",
   interview: "interview",
   mentor: "mentor",
   pitch: "pitch",
-} as const satisfies Record<string, EvidenceZone>;
-export type BoardNoteKind = keyof typeof NOTE_KIND_ZONE;
+};
 
 export const FRAME_TAG = { team: "elementalTeam", label: "elementalLabel", header: "elementalHeader" } as const;
 
