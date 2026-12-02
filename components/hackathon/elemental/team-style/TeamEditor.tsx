@@ -26,8 +26,8 @@ import { STORY_PROOF_MIN_VIEWS } from "@/lib/hackathon/elemental/story-proof";
 import { BOARD_YOU_KEY } from "@/lib/hackathon/elemental/team-style-phase";
 
 import { TEAM_NAME_RUDE } from "../join/draft";
-import { BoardRow, RestHeader } from "../leaderboard/BoardRow";
 import { Body, EditorialLink, Fine, H1, ItemTitle, Page, PrimaryButton, SecondaryButton, StickyBar, Tag, TextInput, v } from "../share/ui";
+import { StyledTeamName } from "./StyledTeamName";
 import css from "./team-editor.module.css";
 
 /**
@@ -63,6 +63,8 @@ const COPY = {
   effect: "เอฟเฟกต์",
   pair: "คู่สี",
   lockTag: "ล็อกอยู่",
+  // The preview's one status (Big, 2026-12-02): posted the Story, and checked or not.
+  storyStatus: { none: "สตอรี่ IG: ยังไม่ได้ลง", pending: "สตอรี่ IG: ส่งแล้ว รอตรวจ", unlocked: "สตอรี่ IG: ตรวจผ่านแล้ว", revoked: "สตอรี่ IG: ยังไม่ผ่าน ส่งใหม่ได้" },
   tryOnly: "แบบนี้ยังล็อกอยู่ ดูตัวอย่างได้ แต่ยังบันทึกไม่ได้",
   save: "บันทึก",
   saving: "กำลังบันทึก…",
@@ -121,6 +123,8 @@ export function TeamEditor({
   const { devices, solo, editable } = data;
   // A member's live Instagram Story proof opens every part at once.
   const story = Boolean(data.storyUnlocked);
+  // The team's approved Story counts as checked even when another member posted it.
+  const storyState = story ? "unlocked" : (data.storyProof ?? "none");
   const unlocked = unlockedParts(devices, story);
   const trimmed = name.replace(/\s+/g, " ").trim();
   const locked = lockedChoices(draft, devices, story);
@@ -238,24 +242,20 @@ export function TeamEditor({
         )}
       </Body>
       {/* Still locked: the other way to open everything (the share page takes the Story screenshot). */}
-      {editable && !data.final && !story && data.shareHref && (
+      {editable && !data.final && !story && storyState !== "pending" && data.shareHref && (
         <EditorialLink href={data.shareHref} size="sm" tone="action" className="mt-2">
           {COPY.storyHint}
         </EditorialLink>
       )}
 
-      {/* The team's row as the board draws it, pinned while the options scroll. */}
+      {/* The name as the board draws it, pinned while the options scroll, and the one status that matters: the Story. */}
       <div className={`${css.preview} -mx-5 mt-6 border-y sm:-mx-8`} style={{ borderColor: v.rule }} aria-live="polite">
-        <div className="px-2 sm:px-4">
-          <RestHeader
-            as="div"
-            compact
-            label={locked.length ? COPY.previewLocked : COPY.preview}
-            labelTone={locked.length ? "action" : "secondary"}
-            columns={!(data.rank !== null && data.rank <= 3)}
-            noDevices
-          />
-          <BoardRow as="div" bare noDevices entry={{ key: data.key, rank: data.rank, name: trimmed || null, style: draft, schools: [], solo, paid: data.paid, devices }} />
+        <div className="px-5 py-3 sm:px-8">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+            <Tag tone={locked.length ? "action" : "secondary"}>{locked.length ? COPY.previewLocked : COPY.preview}</Tag>
+            <Tag tone={storyState === "unlocked" ? "action" : "secondary"}>{COPY.storyStatus[storyState]}</Tag>
+          </div>
+          <StyledTeamName name={trimmed || null} style={draft} className="mt-3 block" sizeStyle={{ fontSize: 26, lineHeight: 1.35 }} />
         </div>
       </div>
 

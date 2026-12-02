@@ -8,7 +8,7 @@ import { boardPhase, teamStyleEditable } from "@/lib/hackathon/elemental/team-st
 import { clampStyle, readStyle, type TeamNameStyle, type TeamStyleCardData } from "@/lib/hackathon/elemental/team-style";
 import { linkStats } from "@/lib/supabase/hackathon-link-views";
 import { forgetBoard, loadLeaderboard } from "@/lib/supabase/hackathon-leaderboard";
-import { teamHasStoryProof } from "@/lib/supabase/hackathon-story-proofs";
+import { storyProofStatus, teamHasStoryProof } from "@/lib/supabase/hackathon-story-proofs";
 
 /**
  * Team name styles and board names (service role). A team's live on
@@ -124,12 +124,13 @@ export async function loadTeamStyleCard(
     const owner = { id: reg.id, teamId: reg.team?.id ?? null };
     const ids = owner.teamId ? await teamMemberIds(owner.teamId) : [reg.id];
     // teamHasStoryProof never throws (false without the table), so the row still loads.
-    const [own, numbers, board, storyUnlocked, pending] = await Promise.all([
+    const [own, numbers, board, storyUnlocked, pending, storyProof] = await Promise.all([
       readOwn(owner),
       teamLinkNumbers(eventSlug, ids),
       loadLeaderboard(eventSlug),
       teamHasStoryProof(eventSlug, ids),
       payPending(reg.id),
+      storyProofStatus(reg.id),
     ]);
     const key = boardKey({ teamId: owner.teamId, registrationId: reg.id });
     const row = board.find((e) => e.key === key);
@@ -140,6 +141,7 @@ export async function loadTeamStyleCard(
       style: clampStyle(readStyle(own.style), numbers.devices, storyUnlocked),
       devices: numbers.devices,
       storyUnlocked,
+      storyProof,
       payPending: pending,
       paid: numbers.paid,
       rank: row?.rank ?? null,

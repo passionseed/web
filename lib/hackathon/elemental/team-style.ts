@@ -2,6 +2,8 @@ import type { CSSProperties } from "react";
 
 import { isRudeTeamName } from "./team-name";
 
+import type { StoryProofStatus } from "./story-proof";
+
 /**
  * Team name styles for Elemental (Big, 2026-11-27: "the web should show them
  * as like with discord nitro, the customizability of their name"). A style is
@@ -313,6 +315,8 @@ export type TeamStyleCardData = {
   devices: number;
   /** A member has a live Instagram Story proof: every style is open, whatever the devices. */
   storyUnlocked?: boolean;
+  /** This person's own Story proof: none, waiting for staff, approved, or rejected (the editor's status). */
+  storyProof?: StoryProofStatus;
   /** This person hasn't paid yet (no slip): the lobby links them back to the pay page. */
   payPending?: boolean;
   paid: number;
