@@ -16,8 +16,8 @@ function el(element: ElementKey): string {
 
 export const OPS = {
   // --- Slash command and option descriptions (max 100 characters each). ---
-  // [TH-REVIEW] /el unteamed.
-  unteamedDescription: "รายชื่อคนที่ /join แล้วแต่ยังไม่มีทีม (เฉพาะ Host)",
+  // [TH-REVIEW] /el unteamed. Members come in by connecting Discord on their seat page (or /join, the staff fallback).
+  unteamedDescription: "รายชื่อคนที่เข้ากิจกรรมแล้วแต่ยังไม่มีทีม (เฉพาะ Host)",
   // [TH-REVIEW] /el team-create.
   createDescription: "ตั้งทีมให้คนที่ยังไม่มีทีม 2-5 คน ทีมเริ่มทันที (เฉพาะ Host)",
   // [TH-REVIEW] /el team-set-element.
@@ -140,8 +140,10 @@ export const OPS_ERRORS: Record<string, string | ((detail?: string) => string)> 
   pii: OPS.namePii,
   bad_element: "ธาตุไม่ถูกต้อง",
   bad_user: "ไอดีผู้ใช้ไม่ถูกต้อง",
-  not_claimed: (id) => (id ? `<@${id}> ยังไม่ได้ใช้ /join` : "คนนี้ยังไม่ได้ใช้ /join"),
-  invitee_not_claimed: (id) => (id ? `<@${id}> ยังไม่ได้ใช้ /join` : "บางคนยังไม่ได้ใช้ /join"),
+  // [TH-REVIEW] not a member yet: has not connected Discord on their seat page (nor used a staff /join code).
+  not_claimed: (id) => (id ? `<@${id}> ยังไม่ได้เชื่อม Discord กับที่นั่ง (หรือใช้ /join)` : "คนนี้ยังไม่ได้เชื่อม Discord กับที่นั่ง (หรือใช้ /join)"),
+  invitee_not_claimed: (id) =>
+    id ? `<@${id}> ยังไม่ได้เชื่อม Discord กับที่นั่ง (หรือใช้ /join)` : "บางคนยังไม่ได้เชื่อม Discord กับที่นั่ง (หรือใช้ /join)",
   invitee_teamed: (id) => (id ? `<@${id}> อยู่ในทีมอื่นแล้ว ใช้ /el team-move-member แทน` : "บางคนอยู่ในทีมอื่นแล้ว"),
   team_archived: "ทีมนี้ถูกยกเลิกแล้ว",
   staff_member: (id) =>

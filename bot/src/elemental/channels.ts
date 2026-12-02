@@ -52,6 +52,16 @@ import { classifyMembers } from "./staffcheck";
  * so every sync after creation, e.g. a teammate joining, fails without it),
  * every permission in MEMBER_ALLOW (an overwrite may only grant what the bot
  * holds) and Pin Messages or Manage Messages for the welcome pin.
+ *
+ * Voice rooms: next to the text channel each team gets a voice channel of
+ * the same name in the same category, made, renamed, moved, synced and
+ * locked in the same runs. Only the team's students (at least 2) may
+ * connect. Host, Helper and Mentor may see it but are denied Connect: voice
+ * is presence-based, so one student alone in it with one adult would be a
+ * private 1:1 (adults meet teams in the open mentor-N rooms instead). With
+ * fewer than 2 students it holds no member at all. Every bit its overwrites
+ * use (Connect, Speak, Use Voice Activity) is in setup-guild.ts BOT_NEEDS,
+ * and a sync skips the room while the bot lacks one (botHas).
  */
 
 /** Discord's cap on channels in one category. */
@@ -85,6 +95,16 @@ export const MEMBER_ALLOW =
  */
 export const BOT_ALLOW = P.ViewChannel | P.SendMessages | P.ReadMessageHistory | P.EmbedLinks | P.AttachFiles;
 export const EVERYONE_DENY = P.ViewChannel;
+/** What a team's students may do in its voice room. */
+export const VOICE_MEMBER_ALLOW = P.ViewChannel | P.Connect | P.Speak | P.UseVAD | P.ReadMessageHistory | P.SendMessages;
+/** Host, Helper and Mentor see the room is there, and can never join it. */
+export const VOICE_STAFF_ALLOW = P.ViewChannel;
+export const VOICE_STAFF_DENY = P.Connect;
+export const VOICE_EVERYONE_DENY = P.ViewChannel | P.Connect;
+/** The bot in a voice room: Discord wants Connect there to manage the channel. */
+export const VOICE_BOT_ALLOW = BOT_ALLOW | P.Connect;
+/** Every bit a voice room's overwrites use: the bot must hold them all server-wide. */
+export const VOICE_NEEDS = VOICE_MEMBER_ALLOW | VOICE_STAFF_ALLOW | VOICE_STAFF_DENY | VOICE_EVERYONE_DENY | VOICE_BOT_ALLOW;
 /** BigInt(0), not 0n: the root tsconfig targets ES6, where bigint literals do not compile. */
 const NONE = BigInt(0);
 
@@ -145,11 +165,16 @@ export function lockedOverwrites(input: Omit<OverwriteInput, "memberIds">): Plan
   ];
 }
 
+/** The people a member overwrite may name: real ids, never the bot, a role or @everyone. */
+function studentIds(input: OverwriteInput): string[] {
+  const roleIds = new Set([input.guildId, ...Object.values(input.settings.roles)]);
+  return [...new Set(input.memberIds)].filter((id) => isSnowflake(id) && id !== input.botUserId && !roleIds.has(id));
+}
+
 export function teamOverwrites(input: OverwriteInput): PlannedOverwrite[] {
   if (!isSnowflake(input.botUserId)) throw new ChannelPlanError("no_bot_user");
   const staff = teamStaffRoleIds(input.settings);
-  const roleIds = new Set([input.guildId, ...Object.values(input.settings.roles)]);
-  const members = [...new Set(input.memberIds)].filter((id) => isSnowflake(id) && id !== input.botUserId && !roleIds.has(id));
+  const members = studentIds(input);
   if (members.length < MIN_CHANNEL_MEMBERS) throw new ChannelPlanError("too_few_members");
   return [
     { id: input.guildId, type: "role", allow: NONE, deny: EVERYONE_DENY },
@@ -159,11 +184,47 @@ export function teamOverwrites(input: OverwriteInput): PlannedOverwrite[] {
   ];
 }
 
+/**
+ * The full overwrite list for a team's voice room: @everyone denied; Host,
+ * Helper and Mentor (roles, never Judge) View only and Connect denied; the
+ * students only when at least 2 (fewer: nobody but the bot can connect);
+ * the bot. Throws ChannelPlanError without a Host role.
+ */
+export function voiceOverwrites(input: OverwriteInput): PlannedOverwrite[] {
+  if (!isSnowflake(input.botUserId)) throw new ChannelPlanError("no_bot_user");
+  return voicePlan(input, teamStaffRoleIds(input.settings));
+}
+
+/**
+ * A voice room that must hold no students (an archived team, or one person
+ * left): as voiceOverwrites with no members. Without a Host role it is still
+ * locked, to everyone but the bot.
+ */
+export function lockedVoiceOverwrites(guildId: string, settings: ElementalSettings, botUserId: string): PlannedOverwrite[] {
+  let staff: string[] = [];
+  try {
+    staff = teamStaffRoleIds(settings);
+  } catch {
+    // No Host role configured: lock it for everyone but the bot rather than not at all.
+  }
+  return voicePlan({ guildId, settings, memberIds: [], botUserId }, staff);
+}
+
+function voicePlan(input: OverwriteInput, staff: readonly string[]): PlannedOverwrite[] {
+  const members = studentIds(input);
+  return [
+    { id: input.guildId, type: "role", allow: NONE, deny: VOICE_EVERYONE_DENY },
+    ...staff.map((id): PlannedOverwrite => ({ id, type: "role", allow: VOICE_STAFF_ALLOW, deny: VOICE_STAFF_DENY })),
+    ...(members.length >= MIN_CHANNEL_MEMBERS ? members.map((id): PlannedOverwrite => ({ id, type: "member", allow: VOICE_MEMBER_ALLOW, deny: NONE })) : []),
+    { id: input.botUserId, type: "member", allow: VOICE_BOT_ALLOW, deny: NONE },
+  ];
+}
+
 export interface ChannelInfo {
   id: string;
   name: string;
   parentId: string | null;
-  kind: "category" | "text" | "other";
+  kind: "category" | "text" | "voice" | "other";
 }
 
 /** The element's categories that exist, in settings order. */
@@ -171,15 +232,42 @@ export function elementCategoryIds(settings: ElementalSettings, element: Element
   return settings.elementCategories[element] ?? [];
 }
 
-/** The element's first category with fewer than 50 channels. */
-export function pickCategory(settings: ElementalSettings, element: ElementKey, channels: readonly ChannelInfo[]): string {
+/**
+ * The element's first category with room for `room` more channels (a new
+ * team asks for 2: its text channel and its voice room), else the first with
+ * room for one, so a text channel is never refused for want of its voice room.
+ */
+export function pickCategory(settings: ElementalSettings, element: ElementKey, channels: readonly ChannelInfo[], room = 1): string {
   const categories = elementCategoryIds(settings, element);
   if (categories.length === 0) throw new ChannelPlanError("no_category");
   const counts = new Map<string, number>();
   for (const c of channels) if (c.parentId) counts.set(c.parentId, (counts.get(c.parentId) ?? 0) + 1);
-  const free = categories.find((id) => (counts.get(id) ?? 0) < CATEGORY_LIMIT);
-  if (!free) throw new ChannelPlanError("category_full");
-  return free;
+  const free = (n: number) => categories.find((id) => (counts.get(id) ?? 0) + n <= CATEGORY_LIMIT);
+  const found = free(Math.max(1, room)) ?? free(1);
+  if (!found) throw new ChannelPlanError("category_full");
+  return found;
+}
+
+/**
+ * Where a team's voice room belongs: its text channel's category while that
+ * has room, else where the room already is (if it is the element's), else
+ * the element's first category with room.
+ */
+export function voiceCategory(
+  settings: ElementalSettings,
+  element: ElementKey,
+  channels: readonly ChannelInfo[],
+  textParentId: string | null,
+  current?: ChannelInfo,
+): string {
+  const categories = elementCategoryIds(settings, element);
+  if (textParentId && categories.includes(textParentId)) {
+    if (current?.parentId === textParentId) return textParentId;
+    const used = channels.filter((c) => c.parentId === textParentId && c.id !== current?.id).length;
+    if (used < CATEGORY_LIMIT) return textParentId;
+  }
+  if (current?.parentId && categories.includes(current.parentId)) return current.parentId;
+  return pickCategory(settings, element, channels.filter((c) => c.id !== current?.id));
 }
 
 // ---------------------------------------------------------------------------
@@ -199,7 +287,13 @@ export interface GuildChannelPort {
   /** Every channel in the server (not threads). */
   list(): Promise<ChannelInfo[]>;
   createText(input: { name: string; parentId: string; overwrites: PlannedOverwrite[]; reason: string }): Promise<ChannelInfo>;
+  createVoice(input: { name: string; parentId: string; overwrites: PlannedOverwrite[]; reason: string }): Promise<ChannelInfo>;
   edit(channelId: string, input: ChannelEdit): Promise<void>;
+  /**
+   * Whether the bot holds every one of these permissions server-wide.
+   * Optional: without it the bot is taken to hold them.
+   */
+  botHas?(permissions: bigint): Promise<boolean>;
   send(channelId: string, payload: MessageCreateOptions): Promise<{ id: string }>;
   pin(channelId: string, messageId: string): Promise<void>;
   /**
@@ -209,9 +303,14 @@ export interface GuildChannelPort {
   memberOverwriteIds?(channelId: string): Promise<string[] | null>;
 }
 
+const KINDS: Partial<Record<ChannelType, ChannelInfo["kind"]>> = {
+  [ChannelType.GuildCategory]: "category",
+  [ChannelType.GuildText]: "text",
+  [ChannelType.GuildVoice]: "voice",
+};
+
 function infoOf(c: GuildBasedChannel): ChannelInfo {
-  const kind = c.type === ChannelType.GuildCategory ? "category" : c.type === ChannelType.GuildText ? "text" : "other";
-  return { id: c.id, name: c.name, parentId: c.parentId ?? null, kind };
+  return { id: c.id, name: c.name, parentId: c.parentId ?? null, kind: KINDS[c.type] ?? "other" };
 }
 
 function toDiscord(o: PlannedOverwrite) {
@@ -249,6 +348,22 @@ export function discordGuildPort(client: Client, guildId: string): GuildChannelP
         reason: input.reason,
       });
       return infoOf(made);
+    },
+    async createVoice(input) {
+      const gd = await g();
+      const made = await gd.channels.create({
+        name: input.name,
+        type: ChannelType.GuildVoice,
+        parent: input.parentId,
+        permissionOverwrites: input.overwrites.map(toDiscord),
+        reason: input.reason,
+      });
+      return infoOf(made);
+    },
+    async botHas(permissions) {
+      const gd = await g();
+      const me = gd.members.me ?? (await gd.members.fetchMe());
+      return me.permissions.has(permissions);
     },
     async edit(channelId, input) {
       const gd = await g();
@@ -319,6 +434,9 @@ export interface TeamJson {
   roster_version?: number;
   /** The bot's creation record says it made channel_id for this team. */
   channel_created?: boolean;
+  /** The team's voice room, next to channel_id; null until the bot made it. */
+  voice_channel_id?: string | null;
+  voice_created?: boolean;
 }
 
 export function isLive(status: unknown): boolean {
@@ -362,7 +480,8 @@ async function ensureWelcome(rt: ElementalRuntime, guildId: string, port: GuildC
  * - live with a channel that exists: name, category and overwrites set again;
  * - live without one (channel_pending, or the channel was deleted): reuse a
  *   channel of the right name in the element's categories (made before a
- *   crash), else create it; then _team_set_channel and the pinned welcome.
+ *   crash), else create it; then _team_set_channel and the pinned welcome;
+ * - either way, then the voice room next to it (syncVoiceRoom).
  */
 export async function syncTeamChannel(rt: ElementalRuntime, guildId: string, teamId: string, port: GuildChannelPort = channelPort(rt, guildId)): Promise<SyncOutcome> {
   const settings = await rt.settings.get(guildId);
@@ -401,39 +520,111 @@ export async function syncTeamChannel(rt: ElementalRuntime, guildId: string, tea
       overwrites = lockedOverwrites({ guildId, settings, botUserId });
     }
     const parentOk = current.parentId !== null && categories.includes(current.parentId);
+    const parentId = parentOk ? current.parentId! : pickCategory(settings, live.element, channels, 2);
     await port.edit(current.id, {
       ...(current.name !== name ? { name } : {}),
-      ...(parentOk ? {} : { parentId: pickCategory(settings, live.element, channels) }),
+      ...(parentOk ? {} : { parentId }),
       overwrites,
       reason,
     });
     // Always: it records the roster version applied, and clears the flag only if nothing moved.
     await rt.api.call("elemental_bot_team_set_channel", guildId, live.team_id, current.id, seen, version, false);
     await ensureWelcome(rt, guildId, port, live, current.id);
+    await syncVoiceRoom(rt, guildId, port, settings, live, students, botUserId, channels, { ...current, name, parentId });
     return "synced";
   }
   const overwrites = teamOverwrites({ guildId, settings, memberIds: students, botUserId });
 
   let outcome: SyncOutcome = "linked";
-  let channel = channels.find((c) => c.kind === "text" && c.name === name && c.parentId !== null && categories.includes(c.parentId));
-  if (channel) {
-    // Reuse only a channel no other team owns (one made before a crash). A
-    // same-named channel can still belong to another team, e.g. one re-slotted
-    // whose rename has not run yet: taking it over would replace that team's
-    // overwrites and show its history to this team.
-    const owner = await rt.api.call<TeamJson | null>("elemental_bot_team_get", guildId, null, null, channel.id);
-    if (owner && owner.team_id !== live.team_id) channel = undefined;
-  }
+  let channel = await unownedNamed(rt, guildId, live, channels, "text", name, categories);
   if (channel) {
     await port.edit(channel.id, { overwrites, reason });
   } else {
-    channel = await port.createText({ name, parentId: pickCategory(settings, live.element, channels), overwrites, reason });
+    channel = await port.createText({ name, parentId: pickCategory(settings, live.element, channels, 2), overwrites, reason });
     outcome = "created";
   }
   // created: the creation record /el dryrun-cleanup needs before it deletes anything.
   await rt.api.call("elemental_bot_team_set_channel", guildId, live.team_id, channel.id, seen, version, outcome === "created");
   await ensureWelcome(rt, guildId, port, live, channel.id);
+  await syncVoiceRoom(rt, guildId, port, settings, live, students, botUserId, channels, channel);
   return outcome;
+}
+
+/**
+ * A channel of this kind and name in the element's categories that no other
+ * team owns (one made before a crash). A same-named channel can still belong
+ * to another team, e.g. one re-slotted whose rename has not run yet: taking
+ * it over would replace that team's overwrites and show its history to this team.
+ */
+async function unownedNamed(
+  rt: ElementalRuntime,
+  guildId: string,
+  team: TeamJson,
+  channels: readonly ChannelInfo[],
+  kind: "text" | "voice",
+  name: string,
+  categories: readonly string[],
+): Promise<ChannelInfo | undefined> {
+  const found = channels.find((c) => c.kind === kind && c.name === name && c.parentId !== null && categories.includes(c.parentId));
+  if (!found) return undefined;
+  const owner = await rt.api.call<TeamJson | null>("elemental_bot_team_get", guildId, null, null, found.id);
+  return owner && owner.team_id !== team.team_id ? undefined : found;
+}
+
+/**
+ * The team's voice room, after its text channel (as it is now: name and
+ * category): rename, move and set its overwrites, or reuse a same-named
+ * room no team owns, or create it; then elemental_bot_team_set_voice. With
+ * fewer than 2 students it is kept, locked to the bot (staff View only).
+ * A plan error (a full category, no Host role) is logged and left to the
+ * audit; Discord errors are thrown, so the queue retries a 429 or 5xx.
+ */
+async function syncVoiceRoom(
+  rt: ElementalRuntime,
+  guildId: string,
+  port: GuildChannelPort,
+  settings: ElementalSettings,
+  live: TeamJson & { slot: number },
+  students: readonly string[],
+  botUserId: string,
+  before: readonly ChannelInfo[],
+  text: ChannelInfo,
+): Promise<void> {
+  if (port.botHas && !(await port.botHas(VOICE_NEEDS))) {
+    console.error("[elemental] team voice rooms skipped: the bot lacks Connect, Speak or Use Voice Activity (runbook D)");
+    return;
+  }
+  const channels = [...before.filter((c) => c.id !== text.id), text];
+  const reason = COPY.auditReason(live.slot);
+  try {
+    const overwrites = voiceOverwrites({ guildId, settings, memberIds: students, botUserId });
+    const current = live.voice_channel_id ? channels.find((c) => c.id === live.voice_channel_id) : undefined;
+    if (current) {
+      const parentId = voiceCategory(settings, live.element, channels, text.parentId, current);
+      await port.edit(current.id, {
+        ...(current.name !== text.name ? { name: text.name } : {}),
+        ...(current.parentId !== parentId ? { parentId } : {}),
+        overwrites,
+        reason,
+      });
+      return;
+    }
+    const categories = elementCategoryIds(settings, live.element);
+    const found = await unownedNamed(rt, guildId, live, channels, "voice", text.name, categories);
+    let room: ChannelInfo;
+    if (found) {
+      const parentId = voiceCategory(settings, live.element, channels, text.parentId, found);
+      await port.edit(found.id, { ...(found.parentId !== parentId ? { parentId } : {}), overwrites, reason });
+      room = found;
+    } else {
+      room = await port.createVoice({ name: text.name, parentId: voiceCategory(settings, live.element, channels, text.parentId), overwrites, reason });
+    }
+    // created: the creation record /el dryrun-cleanup needs before it deletes the room.
+    await rt.api.call("elemental_bot_team_set_voice", guildId, live.team_id, room.id, !found);
+  } catch (error) {
+    if (!(error instanceof ChannelPlanError)) throw error;
+    console.error(`[elemental] team voice room not made (${error.code}); the audit tries again`);
+  }
 }
 
 /** Waiting (not yet started) syncs per runtime, so a burst of joins makes one run, not five. */
@@ -512,6 +703,8 @@ export async function sweepPendingTeams(rt: ElementalRuntime, port?: (guildId: s
 interface ChannelTeamRow {
   team_id: string;
   channel_id: string;
+  /** NULL until the bot made the team's voice room. */
+  voice_channel_id: string | null;
   member_ids: string[];
 }
 
@@ -530,10 +723,13 @@ function sameSet(a: ReadonlySet<string>, b: ReadonlySet<string>): boolean {
  * staff role change or someone leaving the server. Every AUDIT_INTERVAL_MS
  * this reads the roles of each active team's members (one GET each, as every
  * sync does) and compares the students it would let in with the member
- * overwrites on the channel. A team that differs (someone left, gained or
- * lost a staff role or Paid, or came back) gets the same reconcile flag SQL
- * sets on a roster change (elemental_bot_team_flag_reconcile), and its sync
- * is queued. A team whose roles cannot be read is skipped until next time.
+ * overwrites on the channel and on its voice room. A team that differs
+ * (someone left, gained or lost a staff role or Paid, or came back), or has
+ * no voice room yet (a team from before voice rooms, or one whose room was
+ * deleted), gets the same reconcile flag SQL sets on a roster change
+ * (elemental_bot_team_flag_reconcile), and its sync is queued. A team whose
+ * roles cannot be read is skipped until next time. While the bot lacks the
+ * voice permissions, voice rooms are left out of the check.
  * Returns how many teams it flagged.
  */
 export async function auditTeamChannels(rt: ElementalRuntime, port?: (guildId: string) => GuildChannelPort): Promise<number> {
@@ -545,20 +741,25 @@ export async function auditTeamChannels(rt: ElementalRuntime, port?: (guildId: s
     const botUserId = guild.botUserId();
     if (!guild.memberOverwriteIds || !botUserId) continue;
     let rows: ChannelTeamRow[];
+    let voice: boolean;
     try {
-      rows = await rt.api.rows<ChannelTeamRow>("elemental_bot_teams_with_channel", guildId);
+      rows = await rt.api.rows<ChannelTeamRow>("elemental_bot_teams_with_rooms", guildId);
+      voice = guild.botHas ? await guild.botHas(VOICE_NEEDS) : true;
     } catch (error) {
       if (!(error instanceof ElementalError && error.code === "unknown_guild")) {
         console.error(`[elemental] channel audit failed (${logFailure(error)})`);
       }
       continue;
     }
+    const inStep = async (channelId: string | null, expected: ReadonlySet<string>) => {
+      const actual = channelId ? await guild.memberOverwriteIds!(channelId) : null;
+      return actual !== null && sameSet(expected, new Set(actual.filter((id) => id !== botUserId)));
+    };
     for (const row of rows) {
       try {
         const people = await classifyMembers(rt, guildId, settings, row.member_ids ?? []);
         const expected = expectedMemberIds(people.students, botUserId);
-        const actual = await guild.memberOverwriteIds(row.channel_id);
-        if (actual && sameSet(expected, new Set(actual.filter((id) => id !== botUserId)))) continue;
+        if ((await inStep(row.channel_id, expected)) && (!voice || (await inStep(row.voice_channel_id, expected)))) continue;
         if (await rt.api.call<boolean>("elemental_bot_team_flag_reconcile", guildId, row.team_id)) {
           flagged += 1;
           void enqueueTeamChannel(rt, guildId, row.team_id, port?.(guildId));

@@ -804,28 +804,49 @@ async function runTestCodes(i: ChatInputCommandInteraction, ctx: ElCtx): Promise
 
 interface CleanupReply {
   edition: string;
-  /** created: the bot itself made channel_id for this team (elemental_teams.channel_created_id). */
-  teams: { team_id: string; slot: number | null; channel_id: string | null; created?: boolean }[];
+  /**
+   * created: the bot itself made channel_id for this team (elemental_teams.channel_created_id);
+   * voice_created: the same for its voice room (voice_created_id).
+   */
+  teams: {
+    team_id: string;
+    slot: number | null;
+    channel_id: string | null;
+    created?: boolean;
+    voice_channel_id?: string | null;
+    voice_created?: boolean;
+  }[];
 }
 
 /**
- * Which stored team channels dryrun-cleanup may try to delete: only one the
- * bot's creation record says it made for that very team (SQL's created flag,
- * channel_created_id equal to the stored channel), and never a shared channel
- * or a category from settings. Every other stored channel is skipped and
- * counted, so a channel a person made, or adopted by name, in a valid
- * rehearsal category is never deleted.
+ * Which stored team channels and voice rooms dryrun-cleanup may try to
+ * delete: only one the bot's creation record says it made for that very team
+ * (SQL's created or voice_created flag, the record equal to the stored id),
+ * and never a shared channel or a category from settings. Every other stored
+ * channel is skipped and counted, so a channel a person made, or adopted by
+ * name, in a valid rehearsal category is never deleted.
  */
-export function cleanupTargets(teams: CleanupReply["teams"], keep: ReadonlySet<string>): { deletable: string[]; skipped: string[] } {
+export function cleanupTargets(
+  teams: CleanupReply["teams"],
+  keep: ReadonlySet<string>,
+): { deletable: string[]; skipped: string[]; voice: string[] } {
   const deletable = new Set<string>();
   const skipped = new Set<string>();
+  const voice = new Set<string>();
   for (const t of teams) {
-    if (!isSnowflake(t.channel_id)) continue;
-    if (t.created === true && !keep.has(t.channel_id)) deletable.add(t.channel_id);
-    else skipped.add(t.channel_id);
+    for (const [id, created, isVoice] of [
+      [t.channel_id, t.created, false],
+      [t.voice_channel_id, t.voice_created, true],
+    ] as const) {
+      if (!isSnowflake(id)) continue;
+      if (created === true && !keep.has(id)) {
+        deletable.add(id);
+        if (isVoice) voice.add(id);
+      } else skipped.add(id);
+    }
   }
   for (const id of deletable) skipped.delete(id);
-  return { deletable: [...deletable], skipped: [...skipped] };
+  return { deletable: [...deletable], skipped: [...skipped], voice: [...voice] };
 }
 
 export type DeleteOutcome = "deleted" | "failed" | "skipped";
@@ -847,17 +868,18 @@ export function cleanupScope(ctx: Pick<ElCtx, "guildId" | "settings">, source: R
 
 /**
  * A channel the bot read back from Discord may be deleted only when it is a
- * text channel in this rehearsal guild, inside one of this guild's Elemental
+ * text channel (a voice channel, for an id stored as a team's voice room) in
+ * this rehearsal guild, inside one of this guild's Elemental
  * team categories, and the guild is not one another module serves (SHIFT,
  * ProjectSeed). The stored id alone is never enough: a wrong or stale id must
  * not delete a channel somewhere else.
  */
-export function isDeletableTeamChannel(channel: unknown, scope: CleanupScope): boolean {
+export function isDeletableTeamChannel(channel: unknown, scope: CleanupScope, kind: "text" | "voice" = "text"): boolean {
   const c = channel as { guild_id?: unknown; type?: unknown; parent_id?: unknown } | null;
   if (!c || typeof c !== "object") return false;
   if (typeof c.guild_id !== "string" || c.guild_id !== scope.guildId) return false;
   if (scope.forbiddenGuildIds.has(c.guild_id)) return false;
-  if (c.type !== ChannelType.GuildText) return false;
+  if (c.type !== (kind === "voice" ? ChannelType.GuildVoice : ChannelType.GuildText)) return false;
   return typeof c.parent_id === "string" && scope.categoryIds.has(c.parent_id);
 }
 
@@ -866,7 +888,7 @@ export function isDeletableTeamChannel(channel: unknown, scope: CleanupScope): b
  * back and checking isDeletableTeamChannel. A channel already gone counts as
  * deleted; one that fails the check is skipped and named.
  */
-function deleteChannel(rt: ElementalRuntime, scope: CleanupScope, channelId: string): Promise<DeleteOutcome> {
+function deleteChannel(rt: ElementalRuntime, scope: CleanupScope, channelId: string, kind: "text" | "voice"): Promise<DeleteOutcome> {
   return rt.queues.channels
     .run(scope.guildId, async (): Promise<DeleteOutcome> => {
       let channel: unknown;
@@ -876,7 +898,7 @@ function deleteChannel(rt: ElementalRuntime, scope: CleanupScope, channelId: str
         if ((error as { status?: number } | null)?.status === 404) return "deleted";
         throw error;
       }
-      if (!isDeletableTeamChannel(channel, scope)) {
+      if (!isDeletableTeamChannel(channel, scope, kind)) {
         console.error("[elemental] dry-run cleanup: channel skipped (not a team channel in this rehearsal server)");
         return "skipped";
       }
@@ -906,9 +928,9 @@ async function runCleanup(i: ChatInputCommandInteraction, ctx: ElCtx): Promise<v
   const teams = Array.isArray(reply?.teams) ? reply.teams : [];
   // Only team channels SQL named and the bot made; never a shared channel or a category from settings.
   const keep = new Set<string>([...Object.values(ctx.settings.channels), ...Object.values(ctx.settings.elementCategories).flat()].filter(Boolean) as string[]);
-  const { deletable: channelIds, skipped: unowned } = cleanupTargets(teams, keep);
+  const { deletable: channelIds, skipped: unowned, voice } = cleanupTargets(teams, keep);
   if (unowned.length) console.error(`[elemental] dry-run cleanup: ${unowned.length} channel(s) skipped (no creation record for that team)`);
-  const outcomes = await Promise.all(channelIds.map((id) => deleteChannel(ctx.rt, scope, id)));
+  const outcomes = await Promise.all(channelIds.map((id) => deleteChannel(ctx.rt, scope, id, voice.includes(id) ? "voice" : "text")));
   // The teams are archived now, so a second run will not list these again: name them.
   const failedIds = channelIds.filter((_, k) => outcomes[k] === "failed");
   const skippedIds = [...unowned, ...channelIds.filter((_, k) => outcomes[k] === "skipped")];
