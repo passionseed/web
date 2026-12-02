@@ -57,17 +57,26 @@ type CodeProps = {
   doneHref: string;
   /** The idle link; without it the code is sent as soon as this shows. */
   startLabel?: string;
+  /** Words to show instead of the shared ones, by error code. */
+  errorCopy?: Partial<Record<string, string>>;
+  /** Told the error code of each failed send or check. */
+  onError?: (code: string) => void;
   demo?: boolean;
 };
 
 /** Ask for a code, then take 6 digits (typed or pasted) and check them. */
-export function EmailCode({ sendUrl, verifyUrl, body, sentLine, doneHref, startLabel, demo }: CodeProps) {
+export function EmailCode({ sendUrl, verifyUrl, body, sentLine, doneHref, startLabel, errorCopy, onError, demo }: CodeProps) {
   const [phase, setPhase] = useState<Phase>("idle");
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const autoSent = useRef(false);
+
+  function fail(code: string | undefined) {
+    setError(errorCopy?.[code ?? ""] ?? ERROR_COPY[code ?? ""] ?? FALLBACK_ERROR);
+    if (code) onError?.(code);
+  }
 
   async function send() {
     setError(null);
@@ -76,7 +85,7 @@ export function EmailCode({ sendUrl, verifyUrl, body, sentLine, doneHref, startL
     setSending(false);
     // On a failed resend the box stays open: the earlier code may still work.
     if (!res.ok) {
-      setError(ERROR_COPY[res.error ?? ""] ?? FALLBACK_ERROR);
+      fail(res.error);
       return;
     }
     setCode("");
@@ -105,7 +114,7 @@ export function EmailCode({ sendUrl, verifyUrl, body, sentLine, doneHref, startL
       window.location.assign(doneHref);
       return;
     }
-    setError(ERROR_COPY[res.error ?? ""] ?? FALLBACK_ERROR);
+    fail(res.error);
     setPhase("entering");
     if (res.error === "wrong") setCode("");
     requestAnimationFrame(() => input.current?.focus());

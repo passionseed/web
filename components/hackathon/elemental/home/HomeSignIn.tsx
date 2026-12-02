@@ -45,11 +45,18 @@ function DiscordSignIn({ demo }: { demo?: boolean }) {
   );
 }
 
+// DRAFT copy
+const LINKED_ELSEWHERE = "การสมัครนี้เข้าด้วย Discord ไว้แล้ว กดปุ่มข้างล่าง แล้วใช้ Discord บัญชีเดิม";
+
 /** "Use the email you paid with": type it, then the 6-digit code. Same answer whether or not it has paid. */
 function EmailSignIn({ demo, startOpen }: { demo?: boolean; startOpen?: boolean }) {
   const [open, setOpen] = useState(Boolean(startOpen));
   const [email, setEmail] = useState("");
   const [sentTo, setSentTo] = useState<string | null>(null);
+  // The right code, but the sign-up is already linked to another account:
+  // in practice one made with Discord on the pay page, so offer Discord here
+  // even while the home is email-only.
+  const [linkedElsewhere, setLinkedElsewhere] = useState(false);
 
   // DRAFT copy
   if (sentTo) {
@@ -65,9 +72,17 @@ function EmailSignIn({ demo, startOpen }: { demo?: boolean; startOpen?: boolean 
             </>
           }
           doneHref={demo ? `${HOME_PATH}/demo` : HOME_PATH}
+          errorCopy={{ taken: LINKED_ELSEWHERE }}
+          onError={(code) => setLinkedElsewhere(code === "taken")}
           demo={demo}
         />
-        <button type="button" onClick={() => setSentTo(null)} className="text-sm underline underline-offset-4" style={{ color: EL.inkSoft }}>
+        {linkedElsewhere && <DiscordSignIn demo={demo} />}
+        <button
+          type="button"
+          onClick={() => {
+            setSentTo(null);
+            setLinkedElsewhere(false);
+          }} className="text-sm underline underline-offset-4" style={{ color: EL.inkSoft }}>
           ใช้อีเมลอื่น
         </button>
       </div>

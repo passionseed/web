@@ -130,7 +130,7 @@ describe("POST /api/hackathon/elemental/[token]/account/verify", () => {
 
   it("counts every try per sign-up and per network, and stops at the limit", async () => {
     await verify(await good());
-    expect(checkRateLimit.mock.calls.map((c) => c[1])).toEqual([8, 30]);
+    expect(checkRateLimit.mock.calls.map((c) => c[1])).toEqual([8, 150]);
     checkRateLimit.mockResolvedValueOnce({ allowed: false }).mockResolvedValueOnce({ allowed: true });
     expect(await verify(await good())).toEqual({ status: 429, json: { error: "rate_limited" } });
     expect(loadAccountRow).toHaveBeenCalledTimes(1);
