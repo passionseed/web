@@ -1,7 +1,7 @@
 import { isValidIndex } from "../../canvas/fracIndex";
 import { EVIDENCE_ZONES, FRAME_TAG, plotLabel } from "../contract";
 import { BOARD_COPY } from "../copy";
-import { boardZones, buildTeamFrame, coversAllZones, FRAME_SIZE, teamFrameId } from "../frame";
+import { boardZones, buildTeamFrame, coversAllZones, FRAME_SIZE, teamFrameId, visibleLength } from "../frame";
 
 const TEAM = "0f8b7c1e-1111-4222-8333-444455556666";
 const OWNER = "00000000-0000-4000-8000-0000000000a0";
@@ -80,7 +80,7 @@ describe("zone labels", () => {
     for (const z of boardZones()) {
       const label = els.find((e) => (e.customData as Record<string, unknown>).zoneLabel === z.zone)!;
       const lines = String(label.text).split("\n");
-      expect(Math.max(...lines.map((l) => l.length)) * 20 * 0.62).toBeLessThanOrEqual(z.width - 48);
+      expect(Math.max(...lines.map(visibleLength)) * 20 * 0.62).toBeLessThanOrEqual(z.width - 48);
       // Title and question stay above where notes start (ZONE_HEADER, 96).
       expect(12 + lines.length * 20 * 1.35).toBeLessThanOrEqual(96);
     }

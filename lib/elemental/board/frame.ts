@@ -76,6 +76,11 @@ export const FRAME_SIZE = {
 /** The frame id for a team: stable, and within the canvas link's [A-Za-z0-9_-]{1,100}. */
 export const teamFrameId = (teamId: string) => `elemental-${teamId}`;
 
+/** Thai vowel and tone marks sit above or below the letter before them and take no width. */
+const THAI_MARKS = /[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]/g;
+/** How many characters wide a line looks. */
+export const visibleLength = (line: string) => line.replace(THAI_MARKS, "").length;
+
 /** FNV-1a folded into Excalidraw's 31-bit seed range (never 0), as lib/elemental/canvas/note.ts does. */
 function hash31(value: string): number {
   let h = 0x811c9dc5;
@@ -146,7 +151,7 @@ export function buildTeamFrame(input: FrameInput): BoardElement[] {
 
   const text = (id: string, x: number, y: number, value: string, fontSize: number, customData: Record<string, unknown>, opacity = 100) => {
     const lines = value.split("\n");
-    const width = Math.ceil(Math.max(...lines.map((l) => l.length)) * fontSize * CHAR_WIDTH);
+    const width = Math.ceil(Math.max(...lines.map(visibleLength)) * fontSize * CHAR_WIDTH);
     const height = Math.ceil(lines.length * fontSize * 1.35);
     return base(id, "text", { x, y, width, height }, {
       opacity,
@@ -169,7 +174,7 @@ export function buildTeamFrame(input: FrameInput): BoardElement[] {
     const lines: string[] = [];
     for (const word of value.split(" ")) {
       const last = lines[lines.length - 1];
-      if (last !== undefined && (last + " " + word).length <= max) lines[lines.length - 1] = `${last} ${word}`;
+      if (last !== undefined && visibleLength(last + " " + word) <= max) lines[lines.length - 1] = `${last} ${word}`;
       else lines.push(word);
     }
     return lines.join("\n");
