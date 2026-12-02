@@ -9,7 +9,7 @@ import { ChannelType, InteractionContextType, MessageFlags, Routes, type Client 
 import piiCases from "../../../../lib/elemental/core/pii-cases.json";
 import { isValidIndex, noteIds, type Note } from "../../../../lib/elemental/canvas";
 import { ElementalDbError, ElementalError, type ElementalApi } from "../api";
-import { AUTO_ATTEMPTS, planNote, resyncPending, writeNote, type CanvasTarget } from "../canvasWrite";
+import { AUTO_ATTEMPTS, CANVAS_BROADCAST_FN, planNote, resyncPending, tombstoneNote, writeNote, type CanvasTarget } from "../canvasWrite";
 import type { ElementalRuntime, RepliableInteraction } from "../context";
 import { COMMON } from "../copy/common";
 import { TESTER, noteText } from "../copy/tester";
@@ -240,6 +240,8 @@ function fakeDb(opts: FakeDbOptions = {}) {
       }
       case "elemental_bot_canvas_tombstone":
         return { ok: true, status: "tombstoned", reason: null, ids: [], dropped: [], present: false };
+      case "elemental_bot_canvas_broadcast":
+        return { ok: true, boards: 1, failed: 0 };
       case "elemental_bot_checkin": {
         const team = teams.get(String(args[1]));
         if (!team) throw new ElementalError("not_team_channel");
@@ -915,6 +917,75 @@ describe("canvasWrite", () => {
     expect(await writeNote(rt, GUILD, written.entry_id)).toMatchObject({ ok: true, already: true });
     (rt.api.call as jest.Mock).mockImplementation(async (fn: string) => (fn === "elemental_bot_canvas_target" ? target({ removed: true }) : null));
     expect(await writeNote(rt, GUILD, written.entry_id)).toEqual({ ok: false, status: "skipped", reason: "removed" });
+  });
+
+  describe("live broadcast after a write", () => {
+    const WRITTEN = { ok: true, status: "written", reason: null, ids: [], dropped: [], present: true };
+    const ENTRY = "00000000-0000-4000-8000-000000000001";
+
+    function wired(
+      rt: ElementalRuntime,
+      calls: { fn: string; args: unknown[] }[],
+      over: { target?: CanvasTarget; write?: unknown; tombstone?: unknown; broadcast?: () => unknown } = {},
+    ) {
+      (rt.api.call as jest.Mock).mockImplementation(async (fn: string, ...args: unknown[]) => {
+        calls.push({ fn, args });
+        if (fn === "elemental_bot_canvas_target") return over.target ?? target({ canvas_status: "pending" });
+        if (fn === "elemental_bot_canvas_write") return over.write ?? WRITTEN;
+        if (fn === "elemental_bot_canvas_tombstone") return over.tombstone ?? { ok: true, status: "tombstoned", reason: null, ids: [], dropped: [], present: false };
+        if (fn === CANVAS_BROADCAST_FN) return over.broadcast ? over.broadcast() : { ok: true, boards: 1, failed: 0 };
+        throw new Error(fn);
+      });
+    }
+
+    test("a landed write is broadcast once, after the write, by guild and note id", async () => {
+      const { rt, calls } = setup();
+      wired(rt, calls);
+      expect(await writeNote(rt, GUILD, ENTRY)).toEqual({ ok: true, status: "written", boardId: BOARD });
+      expect(fns(calls).filter((f) => f.startsWith("elemental_bot_canvas_w") || f === CANVAS_BROADCAST_FN)).toEqual([
+        "elemental_bot_canvas_write",
+        CANVAS_BROADCAST_FN,
+      ]);
+      expect(calls.find((c) => c.fn === CANVAS_BROADCAST_FN)?.args).toEqual([GUILD, ENTRY]);
+    });
+
+    test("a failed broadcast never changes the outcome, and its log carries a code only", async () => {
+      const { rt, calls } = setup();
+      wired(rt, calls, {
+        broadcast: () => {
+          throw Object.assign(new Error("who: a parent at the market"), { code: "57014" });
+        },
+      });
+      expect(await writeNote(rt, GUILD, ENTRY)).toEqual({ ok: true, status: "written", boardId: BOARD });
+      wired(rt, calls, { broadcast: () => ({ ok: false, boards: 0, failed: 1 }) });
+      expect(await writeNote(rt, GUILD, ENTRY)).toEqual({ ok: true, status: "written", boardId: BOARD });
+      const logged = errorSpy.mock.calls.map((c) => c.join(" "));
+      expect(logged).toContain("[elemental] canvas broadcast failed: 57014");
+      expect(logged).toContain("[elemental] canvas broadcast not sent: 1 board(s)");
+      expect(logged.join("\n")).not.toMatch(/parent|market/);
+    });
+
+    test("nothing is broadcast when nothing was written", async () => {
+      const { rt, calls } = setup();
+      const written = target({ canvas_status: "written", prev: planNote(target(), "x", 1), prev_on_frame: true, prev_deleted: false });
+      wired(rt, calls, { target: written });
+      expect(await writeNote(rt, GUILD, ENTRY)).toMatchObject({ ok: true, already: true });
+      wired(rt, calls, { write: { ok: false, status: "failed", reason: "dropped", ids: [], dropped: [{}], present: null } });
+      expect(await writeNote(rt, GUILD, ENTRY)).toMatchObject({ ok: false, status: "failed" });
+      wired(rt, calls, { target: target({ removed: true }) });
+      expect(await writeNote(rt, GUILD, ENTRY)).toMatchObject({ status: "skipped" });
+      expect(fns(calls)).not.toContain(CANVAS_BROADCAST_FN);
+    });
+
+    test("a landed tombstone is broadcast; a failed one is not", async () => {
+      const { rt, calls } = setup();
+      wired(rt, calls);
+      expect(await tombstoneNote(rt, GUILD, ENTRY)).toMatchObject({ ok: true });
+      expect(calls.filter((c) => c.fn === CANVAS_BROADCAST_FN).map((c) => c.args)).toEqual([[GUILD, ENTRY]]);
+      wired(rt, calls, { tombstone: { ok: false, status: "failed", reason: "merge_error", ids: [], dropped: [], present: false } });
+      expect(await tombstoneNote(rt, GUILD, ENTRY)).toMatchObject({ ok: false });
+      expect(calls.filter((c) => c.fn === CANVAS_BROADCAST_FN)).toHaveLength(1);
+    });
   });
 
   test("resyncPending writes and tombstones what SQL lists, and the sweep gives up after a few failures", async () => {

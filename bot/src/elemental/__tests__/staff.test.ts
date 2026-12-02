@@ -276,6 +276,8 @@ class FakeDb {
         e.canvas = "tombstoned";
         return { ok: true, status: "tombstoned", reason: null, ids: [], dropped: [], present: false };
       }
+      case "elemental_bot_canvas_broadcast":
+        return { ok: true, boards: 1, failed: 0 };
       case FN.totals:
         return {
           edition: a[0],
@@ -715,7 +717,7 @@ describe("Remove", () => {
 
     expect(e).toMatchObject({ removed: true, counted: false, canvas: "tombstoned" });
     expect(t.lit).toBe(false);
-    expect(db.fns()).toEqual([FN.remove, "elemental_bot_canvas_target", "elemental_bot_canvas_tombstone"]);
+    expect(db.fns()).toEqual([FN.remove, "elemental_bot_canvas_target", "elemental_bot_canvas_tombstone", "elemental_bot_canvas_broadcast"]);
     expect(db.calls.find((c) => c.fn === FN.remove)!.args).toEqual([GUILD, e.id, STAFFER, "not a real test"]);
     expect(db.calls.find((c) => c.fn === "elemental_bot_canvas_tombstone")!.args).toEqual([GUILD, e.id, STAFFER]);
 
