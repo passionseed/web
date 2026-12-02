@@ -15,28 +15,28 @@ export const BOARD_COPY: {
   staff: { quiet: string; nudges: string[] };
 } = {
   // [TH-REVIEW] the frame's one-line hint, under the header.
-  hint: "กด + เพิ่ม ในช่องไหนก็ได้ หรือลากโน้ตไปวาง ลากลูกศรจากคำสัมภาษณ์ไปหาความเจ็บ และจากฟีเจอร์ไปหาความเจ็บ",
+  hint: "กด + เพิ่ม ในช่องไหนก็ได้ หรือลากโน้ตไปวาง ลากลูกศรจากโน้ตสัมภาษณ์และจากฟีเจอร์ไปหาจุดเจ็บที่เกี่ยวข้อง",
   // [TH-REVIEW] header: label, then the seven boxes.
   header: (label: string) => `${label}   กล่องหลักฐาน  E1.1 · E1.2 · E1.3 · E2.1 · E2.2 · E3.1 · E3.2`,
   zones: {
-    // [TH-REVIEW] drafts by Gemini (Antigravity), 2 Dec; Cursor and Codex review next.
-    target: { title: "ลูกค้าของเรา", question: "เขียนให้ชัดใน 1 บรรทัด: \"ลูกค้าของเราคือ...\"" },
+    // [TH-REVIEW] Gemini drafts, 2 Dec, with the Cursor (proofread) and Codex (logic) fixes applied; Big signs off.
+    target: { title: "ลูกค้าเป้าหมาย", question: "เขียนให้ชัดใน 1 บรรทัด: \"ลูกค้าเป้าหมายของเราคือ...\"" },
     // [TH-REVIEW]
-    interview: { title: "คุยกับคนจริง", question: "จดจากที่คุย: ครั้งล่าสุดเกิดตอนไหน ตอนนี้เขาแก้ยังไงอยู่?" },
+    interview: { title: "คุยกับกลุ่มเป้าหมาย", question: "ครั้งล่าสุดที่เจอปัญหานี้ เกิดอะไรขึ้น แล้วตอนนั้นเขาทำอะไร?" },
     // [TH-REVIEW]
-    pain: { title: "จุดที่เจ็บจริง · Pain", question: "จัดกลุ่มแล้วโยงลูกศรจากโน้ต อันไหนคนยอมเสียเวลาหรือเงินแก้?" },
+    pain: { title: "จุดเจ็บ · Pain", question: "จัดกลุ่มโน้ตตามจุดเจ็บแล้วลากลูกศรไปหา จุดไหนคนเสียเวลาหรือเงินแก้อยู่แล้ว?" },
     // [TH-REVIEW]
     problem: { title: "สรุปปัญหา", question: "สรุปปัญหาให้จบใน 1 ประโยคตามแบบฟอร์มในกรอบ" },
     // [TH-REVIEW]
-    idea: { title: "ฟีเจอร์หลัก", question: "ไม่เกิน 3 ฟีเจอร์ โยงลูกศรไปจุดเจ็บทุกอัน ไม่งั้นเป็นวิตามิน" },
+    idea: { title: "ฟีเจอร์หลัก", question: "ใส่ไม่เกิน 3 ฟีเจอร์ ลากลูกศรจากแต่ละฟีเจอร์ไปหาจุดเจ็บ ไม่มีลูกศรคือวิตามิน" },
     // [TH-REVIEW]
-    test: { title: "ให้คนจริงลองใช้", question: "ตอนเขาลองใช้จริง ทำขั้นตอนหลักได้เองโดยไม่ต้องช่วยไหม?" },
+    test: { title: "ให้กลุ่มเป้าหมายลองใช้", question: "ให้เขาลองงานหลัก ทำจนเสร็จเองโดยไม่มีคนช่วยไหม?" },
     // [TH-REVIEW]
-    pivot: { title: "สิ่งที่เปลี่ยน · Pivot", question: "หลังได้ฟีดแบ็ก ทีมเปลี่ยนอะไรไปบ้าง? เขียนเทียบก่อนกับหลัง" },
+    pivot: { title: "สิ่งที่เปลี่ยน · Pivot", question: "ฟีดแบ็กข้อไหนทำให้ทีมเปลี่ยนอะไร? เขียนเทียบก่อนกับหลัง" },
     // [TH-REVIEW]
-    pitch: { title: "ลองเสนอให้ลูกค้า · Pitch", question: "ไม่เอาแค่คำพูด เขาทำอะไรต่อ (ขอใช้อีก บอกเพื่อน หรือเฉย ๆ)?" },
+    pitch: { title: "ลองเสนอให้ลูกค้า · Pitch", question: "เอาแค่คำพูดไม่ได้ เขาทำอะไรต่อ (ขอใช้อีก บอกเพื่อน หรือเฉย ๆ)?" },
     // [TH-REVIEW]
-    mentor: { title: "คุยกับเมนเทอร์", question: "เมนเทอร์บอกอะไรไว้ แล้วทีมจะทำอะไรต่อ?" },
+    mentor: { title: "คุยกับเมนเทอร์", question: "เมนเทอร์บอกอะไรบ้าง แล้วทีมจะทำอะไรต่อ?" },
   },
   // [TH-REVIEW] the problem sentence's template, an editable text under the problem zone's title.
   problemTemplate: "[ลูกค้า] ต้อง [งานที่ต้องทำ] แต่ [ปัญหาที่เจ็บ] ตอนนี้เขาแก้ด้วย [วิธีที่ใช้อยู่] ซึ่งยัง [ไม่ดีตรงไหน]",
@@ -44,9 +44,9 @@ export const BOARD_COPY: {
   vitamin: "ยังไม่โยงจุดเจ็บ · Vitamin",
   // [TH-REVIEW] staff page: a board with no edits for 24 hours, and two nudges staff may paste to the team.
   staff: {
-    quiet: "บอร์ดนิ่งเกิน 24 ชม.",
+    quiet: "ไม่มีการแก้ไขบอร์ดมาอย่างน้อย 24 ชม.",
     nudges: [
-      "บอร์ดนิ่งมาครบวันแล้ว ทีมติดตรงไหนอยู่ไหม? ทักมาคุยกันได้เลย",
+      "บอร์ดนิ่งมาครบวันแล้ว ทีมติดอยู่ตรงไหนไหม? ทักมาคุยกันได้เลย",
       "ถ้าทีมไปคุยหรือลองทำอะไรมาแล้ว โยนโน้ตคร่าว ๆ ลงบอร์ดได้เลย ไม่ต้องรอให้สวย",
     ],
   },
