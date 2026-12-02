@@ -253,8 +253,9 @@ export function TeamEditor({
             label={locked.length ? COPY.previewLocked : COPY.preview}
             labelTone={locked.length ? "action" : "secondary"}
             columns={!(data.rank !== null && data.rank <= 3)}
+            noDevices
           />
-          <BoardRow as="div" bare entry={{ key: data.key, rank: data.rank, name: trimmed || null, style: draft, schools: [], solo, paid: data.paid, devices }} />
+          <BoardRow as="div" bare noDevices entry={{ key: data.key, rank: data.rank, name: trimmed || null, style: draft, schools: [], solo, paid: data.paid, devices }} />
         </div>
       </div>
 

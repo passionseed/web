@@ -89,6 +89,7 @@ export function BoardRow({
   pinned = false,
   as: El = "li",
   bare = false,
+  noDevices = false,
 }: {
   entry: BoardRowEntry;
   you?: boolean;
@@ -97,6 +98,8 @@ export function BoardRow({
   as?: "li" | "div";
   /** No rule under it and no id (the editor's preview, which has its own frame). */
   bare?: boolean;
+  /** No device count (the editor's preview: devices no longer unlock anything there). */
+  noDevices?: boolean;
 }) {
   const top = entry.rank !== null && entry.rank <= 3;
   const first = entry.rank === 1;
@@ -129,7 +132,7 @@ export function BoardRow({
           </div>
           <div className="col-start-2 mt-3 flex items-baseline gap-6 sm:col-start-3 sm:mt-0 sm:flex-col sm:items-end sm:gap-2">
             <Stat value={entry.paid} label={ROW_COPY.paid} strong />
-            <Stat value={entry.devices} label={ROW_COPY.devices} />
+            {!noDevices && <Stat value={entry.devices} label={ROW_COPY.devices} />}
           </div>
         </div>
       </El>
@@ -154,7 +157,7 @@ export function BoardRow({
         <Schools entry={entry} you={you} />
       </div>
       <RollingNumber value={entry.paid} className="text-right" style={{ ...trirong(400, 20), color: "var(--el-number)" }} />
-      <RollingNumber value={entry.devices} className="text-right" style={{ ...trirong(300, 18), color: "var(--el-secondary)" }} />
+      {noDevices ? <span /> : <RollingNumber value={entry.devices} className="text-right" style={{ ...trirong(300, 18), color: "var(--el-secondary)" }} />}
     </El>
   );
 }
@@ -170,12 +173,15 @@ export function RestHeader({
   labelTone = "secondary",
   columns = true,
   compact = false,
+  noDevices = false,
 }: {
   as?: "li" | "div";
   label?: string;
   labelTone?: "secondary" | "action";
   columns?: boolean;
   compact?: boolean;
+  /** No "เครื่อง" column label (with BoardRow's noDevices). */
+  noDevices?: boolean;
 }) {
   return (
     <El
@@ -191,9 +197,7 @@ export function RestHeader({
           <span className="text-right">
             <Tag bracket={false}>{ROW_COPY.paidShort}</Tag>
           </span>
-          <span className="text-right">
-            <Tag bracket={false}>{ROW_COPY.devices}</Tag>
-          </span>
+          <span className="text-right">{!noDevices && <Tag bracket={false}>{ROW_COPY.devices}</Tag>}</span>
         </>
       )}
     </El>
