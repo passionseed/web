@@ -16,7 +16,7 @@ function Heading({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** Signed out: the email they paid with (Discord sign-in is off for now: drop `emailOnly` to bring it back). */
+/** Signed out: Discord one-tap, or a code to the email they paid with. */
 export function HomeSignedOut({ demo }: { demo?: boolean }) {
   return (
     <HomeShell>
@@ -27,7 +27,7 @@ export function HomeSignedOut({ demo }: { demo?: boolean }) {
         <Heading>เข้าหน้าหลักของงาน</Heading>
         <p style={{ color: EL.inkSoft }}>Discord ของงาน ทีม โจทย์ และสิ่งที่ต้องทำต่อ อยู่ที่นี่</p>
       </div>
-      <HomeSignIn demo={demo} emailOnly />
+      <HomeSignIn demo={demo} />
       <HomeFooter />
     </HomeShell>
   );
