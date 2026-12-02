@@ -1,7 +1,7 @@
 import { TRACKED_SOURCE_RE } from "../link-views";
 import { linkSource, linkUrl, SHARE_CODE_RE, shareCode } from "../share";
 import { newTeacherCode, newTeacherToken } from "../share-codes";
-import { codeIdRange, paidAt, parseOptionalPhone, parseTeacherContact, shareLinkView, TEACHER_TOKEN_RE } from "../share-rules";
+import { codeIdRange, paidAt, parseOptionalPhone, parseTeacherContact, shareLinkView, storyShareLinks, TEACHER_TOKEN_RE } from "../share-rules";
 
 const at = (minute: number) => new Date(Date.UTC(2026, 11, 1, 3, minute)).toISOString();
 
@@ -96,5 +96,42 @@ describe("paidAt: when a payment counts", () => {
   it("is the sign-up time when there's no slip (marked paid by hand)", () => {
     expect(paidAt({ slipPath: null, createdAt: at(7) })).toBe(at(7));
     expect(paidAt({ slipPath: "odd/name.jpg", createdAt: at(7) })).toBe(at(7));
+  });
+});
+
+describe("storyShareLinks: the admin Share links list shows only Story shares", () => {
+  const reg = (n: number) => `${String(n).padStart(8, "0")}-0000-4000-8000-000000000000`;
+  const link = (id: string, registrationId: string | null, kind: "student" | "teacher" = "student") => ({ id, kind, registrationId });
+  const proof = (registrationId: string, revokedAt: string | null = null) => ({ registrationId, revokedAt });
+
+  it("shows a link whose sign-up has a live (counting) Story proof, with that proof", () => {
+    const p = proof(reg(1));
+    expect(storyShareLinks([link("a", reg(1))], [p])).toEqual({ shown: [{ ...link("a", reg(1)), proof: p }], hidden: 0 });
+  });
+
+  it("hides a link whose proof staff revoked", () => {
+    expect(storyShareLinks([link("a", reg(1))], [proof(reg(1), at(5))])).toEqual({ shown: [], hidden: 1 });
+  });
+
+  it("hides a link whose screenshot is under the view threshold: the count isn't stored, so staff revoke it and it counts as revoked", () => {
+    const underThreshold = proof(reg(2), at(9));
+    expect(storyShareLinks([link("b", reg(2))], [underThreshold]).shown).toEqual([]);
+  });
+
+  it("hides a link with no proof, and a teacher link (teachers have no Story proof)", () => {
+    expect(storyShareLinks([link("a", reg(1)), link("t", null, "teacher")], [proof(reg(9))])).toEqual({ shown: [], hidden: 2 });
+  });
+
+  it("counts every hidden link and keeps the list's order (most devices first)", () => {
+    const links = [link("a", reg(1)), link("b", reg(2)), link("c", reg(3)), link("d", reg(4)), link("t", null, "teacher")];
+    const proofs = [proof(reg(3)), proof(reg(2), at(1)), proof(reg(1))];
+    const { shown, hidden } = storyShareLinks(links, proofs);
+    expect(shown.map((l) => l.id)).toEqual(["a", "c"]);
+    expect(hidden).toBe(3);
+    expect(shown.length + hidden).toBe(links.length);
+  });
+
+  it("shows nothing and hides nothing when there are no links", () => {
+    expect(storyShareLinks([], [proof(reg(1))])).toEqual({ shown: [], hidden: 0 });
   });
 });
