@@ -107,7 +107,13 @@ const WATER_BOARD = BOARDS[REAL][ELEMENTS.indexOf("water")];
 const ZONE = { x: 40, y: 300, width: 1300, height: 420 };
 
 const TODAY = bangkokDay(Date.now());
-const DRY_DAY = "2026-12-02";
+/**
+ * The rehearsal guild's one scheduled day. It must never be TODAY: on that day
+ * its 20:30 card fires too and lands in the dry-run news channel. A fixed date
+ * (it was "2026-12-02") broke this file on that real date, so take the day
+ * before today instead.
+ */
+const DRY_DAY = bangkokDay(atBangkok(TODAY, "12:00").getTime() - 24 * 60 * 60 * 1000);
 
 /**
  * The 20:30 card for exactly this run's fixtures (sha256 of the PNG the bot
