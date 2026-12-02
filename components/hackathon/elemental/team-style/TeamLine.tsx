@@ -29,10 +29,9 @@ const COPY = {
   noName: "ยังไม่มีชื่อบนกระดาน",
   rank: (rank: number, of: number) => `อันดับ ${rank} จาก ${of}`,
   finalRank: (rank: number, of: number) => `ผลสุดท้าย อันดับ ${rank} จาก ${of}`,
-  offBoard: "ยังไม่ขึ้นกระดาน",
+  offBoard: "ยังไม่มีอันดับ",
   setToJoin: "ตั้งชื่อเพื่อขึ้นกระดาน",
-  toBoard: (n: number) => `อีก ${n} เครื่องขึ้นกระดาน`,
-  unlockHow: "ปลดล็อกสี ฟอนต์ และเอฟเฟกต์ด้วยสตอรี่ IG",
+  unlockHow: "ลงสตอรี่ IG ให้ทีมได้อันดับ และปลดล็อกสี ฟอนต์ เอฟเฟกต์",
   story: "ปลดล็อกครบแล้ว จากสตอรี่ IG",
   frozen: "ปิดนับแล้ว custom ชื่อได้ถึงวัน Demo Day",
   closed: "ปิดแก้ไขแล้ว",
@@ -53,8 +52,7 @@ export function teamLineParts(
   let progress: string[];
   if (data.final) progress = [data.editable ? COPY.frozen : COPY.closed];
   else if (!named) progress = [COPY.setToJoin, ...(story ? [COPY.story] : [])];
-  else if (data.devices < 1) progress = [COPY.toBoard(1), ...(story ? [COPY.story] : [])];
-  // One way to unlock (Big, 2026-12-02): a member's Instagram Story.
+  // One way to rank and unlock (Big, 2026-12-02): a member's approved Instagram Story.
   else progress = [story ? COPY.story : COPY.unlockHow];
   return [...(rank ? [rank] : []), ...progress];
 }

@@ -24,19 +24,19 @@ describe("the team line's text", () => {
     expect(teamLineParts({ ...base, boardName: null, devices: 6 })).toEqual(["ตั้งชื่อเพื่อขึ้นกระดาน"]);
   });
 
-  it("says one device puts a named team on the board", () => {
-    expect(teamLineParts(base)).toEqual(["ยังไม่ขึ้นกระดาน", "อีก 1 เครื่องขึ้นกระดาน"]);
+  it("says a named team without an approved Story has no rank yet, and how to get one (no devices)", () => {
+    expect(teamLineParts(base)).toEqual(["ยังไม่มีอันดับ", "ลงสตอรี่ IG ให้ทีมได้อันดับ และปลดล็อกสี ฟอนต์ เอฟเฟกต์"]);
+    expect(teamLineParts({ ...base, devices: 500 })).toEqual(["ยังไม่มีอันดับ", "ลงสตอรี่ IG ให้ทีมได้อันดับ และปลดล็อกสี ฟอนต์ เอฟเฟกต์"]);
   });
 
   it("gives the rank and the one way to unlock styles, as text (no meter)", () => {
-    expect(teamLineParts({ ...base, rank: 5, devices: 31 })).toEqual(["อันดับ 5 จาก 23", "ปลดล็อกสี ฟอนต์ และเอฟเฟกต์ด้วยสตอรี่ IG"]);
-    expect(teamLineParts({ ...base, rank: 1, devices: 142 })).toEqual(["อันดับ 1 จาก 23", "ปลดล็อกสี ฟอนต์ และเอฟเฟกต์ด้วยสตอรี่ IG"]);
+    expect(teamLineParts({ ...base, rank: 5, devices: 31 })).toEqual(["อันดับ 5 จาก 23", "ลงสตอรี่ IG ให้ทีมได้อันดับ และปลดล็อกสี ฟอนต์ เอฟเฟกต์"]);
   });
 
   it("says a member's Instagram Story unlocked everything, instead of the device tiers", () => {
     expect(teamLineParts({ ...base, rank: 17, devices: 6, storyUnlocked: true })).toEqual(["อันดับ 17 จาก 23", "ปลดล็อกครบแล้ว จากสตอรี่ IG"]);
     expect(teamLineParts({ ...base, boardName: null, devices: 6, storyUnlocked: true })).toEqual(["ตั้งชื่อเพื่อขึ้นกระดาน", "ปลดล็อกครบแล้ว จากสตอรี่ IG"]);
-    expect(teamLineParts({ ...base, devices: 0, storyUnlocked: true })).toEqual(["ยังไม่ขึ้นกระดาน", "อีก 1 เครื่องขึ้นกระดาน", "ปลดล็อกครบแล้ว จากสตอรี่ IG"]);
+    expect(teamLineParts({ ...base, devices: 0, storyUnlocked: true })).toEqual(["ยังไม่มีอันดับ", "ปลดล็อกครบแล้ว จากสตอรี่ IG"]);
   });
 
   it("says final after close, and whether names can still change", () => {
@@ -65,10 +65,10 @@ describe("TeamLine", () => {
 });
 
 describe("the compact team line (the share page)", () => {
-  it("says only the rank, or what keeps the team off the board", () => {
+  it("says only the rank, or that the team has none yet", () => {
     expect(teamLineCompactText({ ...base, rank: 5 })).toBe("อันดับ 5 จาก 23");
     expect(teamLineCompactText({ ...base, rank: 1, final: true })).toBe("ผลสุดท้าย อันดับ 1 จาก 23");
-    expect(teamLineCompactText(base)).toBe("ยังไม่ขึ้นกระดาน");
+    expect(teamLineCompactText(base)).toBe("ยังไม่มีอันดับ");
     expect(teamLineCompactText({ ...base, boardName: null })).toBe("ตั้งชื่อเพื่อขึ้นกระดาน");
   });
 
