@@ -21,12 +21,21 @@ export const INTERNSHIP_ABOUT = {
   facts: "Founded 2025 · Thailand · EdTech · for Thai high school students",
 } as const;
 
-/** From numbers.md in the brain: "Almost 800" (interview answer, 2026-09-30) and 800 (Angpao, 2026-11-04). */
+/**
+ * Counted from the database or GitHub, as recorded in the brain's numbers.md:
+ * - 872 sign-ups: Supabase `hackathon_participants`, read 2026-11-04
+ * - 67 teams that handed in work, 22 mentor profiles: Supabase, read 2026-11-25
+ * - 594 TechSeed alumni (camps #2 to #5, May to October 2025): Supabase `techseed_alumni`, read 2026-11-01
+ * - 45 pull requests merged into passionseed/web, 17-23 November 2026: GitHub, read 2026-11-24
+ */
 export const INTERNSHIP_STATS = [
-  { value: "Almost 800", label: "students at Seed Camp & TechSeed" },
-  { value: "800", label: "participants in The Next Decade Hackathon 2026" },
-  { value: "7 days", label: "one SHIFT camp: build and test a real project" },
+  { value: "872", label: "sign-ups for The Next Decade × Passion Seed Hackathon 2026" },
+  { value: "67", label: "teams handed in work at that hackathon, with 22 mentors" },
+  { value: "594", label: "TechSeed alumni from our 4 camps in 2025" },
+  { value: "45", label: "pull requests merged into passionseed.org in one week (17⁠–⁠23 Nov 2026)" },
 ] as const;
+
+export const INTERNSHIP_STATS_NOTE = "Counted from our database and GitHub, November 2026.";
 
 export const INTERNSHIP_TERMS = [
   "Remote, online on Discord",

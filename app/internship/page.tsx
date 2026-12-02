@@ -7,6 +7,7 @@ import {
   INTERNSHIP_PROGRAMS,
   INTERNSHIP_QUESTS,
   INTERNSHIP_STATS,
+  INTERNSHIP_STATS_NOTE,
   INTERNSHIP_TERMS,
   type InternshipQuest,
 } from "@/lib/content/internship";
@@ -144,6 +145,7 @@ export default function InternshipPage() {
                 <div className={styles.statLabel}>{stat.label}</div>
               </div>
             ))}
+            <p className={styles.statsNote}>{INTERNSHIP_STATS_NOTE}</p>
           </div>
         </div>
       </section>
