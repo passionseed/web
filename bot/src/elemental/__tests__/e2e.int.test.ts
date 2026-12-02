@@ -159,6 +159,11 @@ class FakeGuildPort implements GuildChannelPort {
     this.channels.push(ch);
     return { id: ch.id, name: ch.name, parentId: ch.parentId, kind: ch.kind };
   }
+  async createVoice(input: { name: string; parentId: string; overwrites: PlannedOverwrite[] }) {
+    const ch: FakeChannel = { id: newId(), name: input.name, parentId: input.parentId, kind: "voice", overwrites: input.overwrites, messages: [] };
+    this.channels.push(ch);
+    return { id: ch.id, name: ch.name, parentId: ch.parentId, kind: ch.kind };
+  }
   async edit(channelId: string, input: { name?: string; parentId?: string; overwrites?: PlannedOverwrite[] }) {
     const ch = this.byId(channelId);
     if (input.name !== undefined) ch.name = input.name;
@@ -921,17 +926,21 @@ describe("Elemental end to end", () => {
     // Nothing from the rehearsal guild went to a real-guild channel.
     const realChannels = new Set([...Object.values(CHANNELS[REAL]), teamA.channelId, teamB.channelId]);
     const rehearsalTeamChannels = ports.get(DRY)!.channels.filter((c) => c.name.startsWith("earth-"));
-    expect(rehearsalTeamChannels.map((c) => c.id)).toEqual([dry.channelId]);
+    // Its text channel and, under the same name, its voice room (stored in SQL through the bot's own login).
+    const dryVoice = rehearsalTeamChannels.find((c) => c.kind === "voice")!;
+    expect(rehearsalTeamChannels.map((c) => c.id)).toEqual([dry.channelId, dryVoice.id]);
+    expect(dryVoice.name).toBe(ports.get(DRY)!.byId(dry.channelId).name);
+    expect(psql(`SELECT discord_voice_channel_id FROM public.elemental_teams WHERE discord_channel_id = '${dry.channelId}'`)).toBe(dryVoice.id);
 
     const snapshot = realEditionSnapshot();
     const deletesBefore = discord.log.filter((l) => l.method === "delete").length;
 
     expect(text(await host(REAL, SUB.cleanup, { confirm: "elemental-2026" }))).toBe(STAFF.rehearsalOnly);
     expect(text(await host(DRY, SUB.cleanup, { confirm: "elemental-2026" }))).toBe(STAFF.cleanupBadConfirm("elemental-dryrun"));
-    expect(text(await host(DRY, SUB.cleanup, { confirm: "elemental-dryrun" }))).toBe(STAFF.cleanupDone({ teams: 1, deleted: 1, failed: 0 }));
+    expect(text(await host(DRY, SUB.cleanup, { confirm: "elemental-dryrun" }))).toBe(STAFF.cleanupDone({ teams: 1, deleted: 2, failed: 0 }));
 
     const deleted = discord.log.filter((l) => l.method === "delete").slice(deletesBefore).map((l) => l.route);
-    expect(deleted).toEqual([Routes.channel(dry.channelId)]);
+    expect(deleted.sort()).toEqual([Routes.channel(dry.channelId), Routes.channel(dryVoice.id)].sort());
     for (const id of realChannels) expect(deleted).not.toContain(Routes.channel(id));
     expect(psql(`SELECT status || ',' || (slot IS NULL) FROM public.elemental_teams WHERE edition = 'elemental-dryrun'`)).toBe("archived,true");
     expect(psql(`SELECT count(*) FILTER (WHERE counted) FROM public.elemental_tester_entries WHERE edition = 'elemental-dryrun'`)).toBe("0");

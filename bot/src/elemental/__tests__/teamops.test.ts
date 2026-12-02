@@ -7,8 +7,21 @@ import { ApplicationCommandOptionType, MessageFlags, PermissionFlagsBits, type C
 
 import { candidateSlots, sectorOf } from "../../../../lib/elemental/island/sectors";
 import { ElementalError, type ElementalApi } from "../api";
-import { BOT_ALLOW, MEMBER_ALLOW, setChannelPortFactory, type ChannelInfo, type GuildChannelPort, type PlannedOverwrite, type TeamJson } from "../channels";
-import { createEvents, createSettingsCache, type ElementalRuntime } from "../context";
+import {
+  BOT_ALLOW,
+  MEMBER_ALLOW,
+  VOICE_BOT_ALLOW,
+  VOICE_MEMBER_ALLOW,
+  VOICE_STAFF_ALLOW,
+  VOICE_STAFF_DENY,
+  lockedVoiceOverwrites,
+  setChannelPortFactory,
+  type ChannelInfo,
+  type GuildChannelPort,
+  type PlannedOverwrite,
+  type TeamJson,
+} from "../channels";
+import { createEvents, createSettingsCache, normalizeSettings, type ElementalRuntime } from "../context";
 import { COMMON } from "../copy/common";
 import { OPS, opsErrorText } from "../copy/teamops";
 import { handleElementalInteraction } from "../index";
@@ -69,6 +82,7 @@ interface FakeTeam {
   element: ElementKey;
   name: string;
   channelId: string | null;
+  voiceId?: string | null;
   lit: boolean;
   counted: number;
 }
@@ -111,6 +125,7 @@ class FakeDb {
       element: t.element,
       project_name: t.name,
       channel_id: t.channelId,
+      voice_channel_id: t.voiceId ?? null,
       lit: t.lit,
       member_ids: this.isLive(t) ? this.memberIds(t) : [],
       invites: [],
@@ -167,8 +182,21 @@ class FakeDb {
       case "elemental_bot_team_get": {
         const [, teamId, slot, channelId] = a as [string, string | null, number | null, string | null];
         const all = [...this.teams.values()];
-        const t = teamId ? this.teams.get(teamId) : slot ? all.find((x) => x.slot === slot) : channelId ? all.find((x) => x.channelId === channelId) : undefined;
+        const t = teamId
+          ? this.teams.get(teamId)
+          : slot
+            ? all.find((x) => x.slot === slot)
+            : channelId
+              ? all.find((x) => x.channelId === channelId || x.voiceId === channelId)
+              : undefined;
         return t ? this.json(t) : null;
+      }
+      case "elemental_bot_team_set_voice": {
+        this.write(fn, a);
+        const t = this.teams.get(a[1] as string)!;
+        if (t.status !== "active") throw new ElementalError(t.status === "archived" ? "team_archived" : "team_not_found");
+        t.voiceId = a[2] as string;
+        return this.json(t);
       }
       case "elemental_bot_team_set_channel": {
         this.write(fn, a);
@@ -308,6 +336,11 @@ class FakeGuild implements GuildChannelPort {
     this.channels.push(ch);
     return { id: ch.id, name: ch.name, parentId: ch.parentId, kind: ch.kind };
   }
+  async createVoice(input: { name: string; parentId: string; overwrites: PlannedOverwrite[] }) {
+    const ch: FakeChannel = { id: snow(), name: input.name, parentId: input.parentId, kind: "voice", overwrites: input.overwrites, messages: [] };
+    this.channels.push(ch);
+    return { id: ch.id, name: ch.name, parentId: ch.parentId, kind: ch.kind };
+  }
   async edit(channelId: string, input: { name?: string; parentId?: string; overwrites?: PlannedOverwrite[] }) {
     if (this.failEdit) throw Object.assign(new Error("Missing Permissions"), { status: 403 });
     const ch = this.byId(channelId);
@@ -341,6 +374,21 @@ class FakeGuild implements GuildChannelPort {
     this.channels.push(ch);
     t.channelId = ch.id;
     t.status = "active";
+    return ch;
+  }
+  /** The team's voice room, next to its channel (channelFor first). */
+  voiceFor(db: FakeDb, t: FakeTeam): FakeChannel {
+    const text = this.byId(t.channelId!);
+    const ch: FakeChannel = {
+      id: snow(),
+      name: text.name,
+      parentId: text.parentId,
+      kind: "voice",
+      overwrites: db.memberIds(t).map((id) => ({ id, type: "member", allow: VOICE_MEMBER_ALLOW, deny: BigInt(0) })),
+      messages: [],
+    };
+    this.channels.push(ch);
+    t.voiceId = ch.id;
     return ch;
   }
 }
@@ -1024,5 +1072,112 @@ describe("/el team-archive", () => {
     const { button } = await ask(rt, t.slot!);
     await click(rt, button!);
     expect(people(guild.byId(orphan.id))).toEqual([]);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Voice rooms: every staff tool that touches the text channel touches the
+// team's voice room too (safeguarding: staff see it, never join it).
+// ---------------------------------------------------------------------------
+
+describe("team voice rooms", () => {
+  const isVoice = (c: FakeChannel) => c.kind === "voice";
+  const staffOf = (ch: FakeChannel) => ch.overwrites.filter((o) => o.type === "role" && o.id !== GUILD);
+
+  function expectStaffViewOnly(ch: FakeChannel) {
+    const staff = staffOf(ch);
+    expect(staff.map((o) => o.id)).toEqual([ROLE.host, ROLE.helper, ROLE.mentor]);
+    for (const o of staff) {
+      expect(o.allow).toBe(VOICE_STAFF_ALLOW);
+      expect(o.deny).toBe(VOICE_STAFF_DENY);
+      expect(o.allow & PermissionFlagsBits.Connect).toBe(BigInt(0));
+    }
+    expect(ch.overwrites.map((o) => o.id)).not.toContain(ROLE.judge);
+    expect(ch.overwrites.find((o) => o.id === BOT)?.allow).toBe(VOICE_BOT_ALLOW);
+  }
+
+  test("team-create makes the voice room next to the channel: same name and category, the team can talk, staff only see it", async () => {
+    const { db, guild, rt } = setup();
+    for (const k of [1, 2, 3]) db.claim(user(k));
+    await el(rt, SUB.create, { members: `<@${user(1)}> <@${user(2)}> <@${user(3)}>`, project: "Rain Catcher", element: "water" });
+    const [team] = [...db.teams.values()];
+    const text = guild.byId(team.channelId!);
+    const voice = guild.byId(team.voiceId!);
+    expect(voice.kind).toBe("voice");
+    expect(voice.name).toBe(text.name);
+    expect(voice.parentId).toBe(text.parentId);
+    expect(people(voice)).toEqual([user(1), user(2), user(3)]);
+    for (const o of voice.overwrites.filter((x) => x.type === "member" && x.id !== BOT)) expect(o.allow).toBe(VOICE_MEMBER_ALLOW);
+    expectStaffViewOnly(voice);
+    expect(guild.channels.filter(isVoice)).toHaveLength(1);
+  });
+
+  test("team-set-element renames and moves the voice room with the channel, keeping it", async () => {
+    const { db, guild, rt } = setup();
+    const t = db.liveTeam("fire", [user(1), user(2)]);
+    guild.channelFor(db, t);
+    const voice = guild.voiceFor(db, t);
+    await el(rt, SUB.setElement, { slot: t.slot, element: "water" });
+    expect(t.voiceId).toBe(voice.id);
+    expect(voice.name).toBe(`water-${String(t.slot).padStart(2, "0")}`);
+    expect(voice.parentId).toBe(CATS.water[0]);
+    expect(people(voice)).toEqual([user(1), user(2)]);
+    expect(guild.channels.filter(isVoice)).toHaveLength(1);
+  });
+
+  test("team-move-member: both voice rooms follow; the team left with one person has its room locked to nobody", async () => {
+    const { db, guild, rt } = setup();
+    const a = db.liveTeam("fire", [user(1), user(2), user(3)]);
+    const b = db.liveTeam("water", [user(4), user(5)]);
+    guild.channelFor(db, a);
+    guild.channelFor(db, b);
+    const voiceA = guild.voiceFor(db, a);
+    const voiceB = guild.voiceFor(db, b);
+    await el(rt, SUB.move, { member: { id: user(3) }, slot: b.slot });
+    expect(people(voiceA)).toEqual([user(1), user(2)]);
+    expect(people(voiceB)).toEqual([user(3), user(4), user(5)]);
+
+    await el(rt, SUB.move, { member: { id: user(2) }, slot: b.slot });
+    expect(people(voiceA)).toEqual([]);
+    expect(voiceA.overwrites).toEqual(lockedVoiceOverwrites(GUILD, rt.settings.peek(GUILD)!, BOT));
+    expectStaffViewOnly(voiceA);
+  });
+
+  test("team-archive locks the voice room too: no member, staff still only see it", async () => {
+    const { db, guild, rt } = setup();
+    const t = db.liveTeam("fire", [user(1), user(2), user(3)]);
+    guild.channelFor(db, t);
+    const voice = guild.voiceFor(db, t);
+    const made = await el(rt, SUB.archive, { slot: t.slot });
+    const payload = replies(made.sent).at(-1)!.payload as { components: { components: { custom_id: string }[] }[] };
+    const { sent } = await click(rt, payload.components[0].components[0].custom_id);
+    expect(last(sent)).toContain(OPS.channelLocked);
+    expect(people(voice)).toEqual([]);
+    expectStaffViewOnly(voice);
+    expect(voice.overwrites.find((o) => o.id === GUILD)?.deny).toBe(PermissionFlagsBits.ViewChannel | PermissionFlagsBits.Connect);
+  });
+
+  test("an orphan voice room made in a race with the archive is locked as well", async () => {
+    const { db, guild, rt } = setup();
+    const t = db.liveTeam("fire", [user(1), user(2)]);
+    const orphan = await guild.createVoice({
+      name: `fire-${String(t.slot).padStart(2, "0")}`,
+      parentId: CATS.fire[0],
+      overwrites: [
+        { id: user(1), type: "member", allow: VOICE_MEMBER_ALLOW, deny: BigInt(0) },
+        { id: user(2), type: "member", allow: VOICE_MEMBER_ALLOW, deny: BigInt(0) },
+      ],
+    });
+    const made = await el(rt, SUB.archive, { slot: t.slot });
+    const payload = replies(made.sent).at(-1)!.payload as { components: { components: { custom_id: string }[] }[] };
+    await click(rt, payload.components[0].components[0].custom_id);
+    expect(people(guild.byId(orphan.id))).toEqual([]);
+  });
+
+  test("with no Host role configured, a lock still takes everyone out of the voice room", () => {
+    const settings = normalizeSettings({ ...rawSettings(), roles: { ...ROLE, host: undefined } }, GUILD)!;
+    const ow = lockedVoiceOverwrites(GUILD, settings, BOT);
+    expect(ow.filter((o) => o.type === "member").map((o) => o.id)).toEqual([BOT]);
+    expect(ow.filter((o) => o.type === "role").map((o) => o.id)).toEqual([GUILD]);
   });
 });

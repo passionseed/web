@@ -11,14 +11,26 @@ import path from "node:path";
 
 import { PermissionFlagsBits as P } from "discord.js";
 
-import { BOT_ALLOW, EVERYONE_DENY, MEMBER_ALLOW } from "../../../bot/src/elemental/channels";
+import {
+  BOT_ALLOW,
+  EVERYONE_DENY,
+  MEMBER_ALLOW,
+  VOICE_BOT_ALLOW,
+  VOICE_EVERYONE_DENY,
+  VOICE_MEMBER_ALLOW,
+  VOICE_NEEDS,
+  VOICE_STAFF_ALLOW,
+  VOICE_STAFF_DENY,
+} from "../../../bot/src/elemental/channels";
 import { EL_VISIBLE_PERMISSION } from "../../../bot/src/elemental/registry";
 import {
   BOT_PERMISSION_INTEGER,
   CHANNEL_KEYS,
   MENTOR_CATEGORY,
   MENTOR_ROOMS,
+  QUESTION_TAGS,
   ROLE_KEYS,
+  SETUP_CHANNEL_KEYS,
   categoryName,
   categoryOverwrites,
   channelOverwrites,
@@ -80,6 +92,7 @@ function fakeServer(opts: { paid?: boolean; botPerms?: bigint; botPosition?: num
           type: Number(b.type),
           parent_id: (b.parent_id as string | undefined) ?? null,
           permission_overwrites: (b.permission_overwrites as ChannelInfo["permission_overwrites"]) ?? [],
+          ...(b.available_tags ? { available_tags: (b.available_tags as { name: string }[]).map((t) => ({ id: nextId(), name: t.name })) } : {}),
         };
         channels.push(ch);
         return ch;
@@ -97,6 +110,11 @@ function fakeServer(opts: { paid?: boolean; botPerms?: bigint; botPosition?: num
     async patch(route, { body }) {
       writes.push({ method: "PATCH", route, body });
       const id = route.split("/").pop();
+      if (route.startsWith("/channels/")) {
+        const ch = channels.find((c) => c.id === id)!;
+        ch.available_tags = (body as { available_tags: { id?: string; name: string }[] }).available_tags.map((t) => ({ id: t.id ?? nextId(), name: t.name }));
+        return ch;
+      }
       const role = roles.find((r) => r.id === id)!;
       role.permissions = String((body as { permissions: string }).permissions);
       return role;
@@ -230,6 +248,8 @@ describe("setup-guild.ts", () => {
         "reports",
         "staff-testers",
         "start-here",
+        "เวที",
+        "ถามเจ้าของโจทย์",
         ...["water", "earth", "air", "fire", "aether"].map((e) => categoryName(e as never)),
         MENTOR_CATEGORY,
         ...Array.from({ length: MENTOR_ROOMS }, (_, i) => `mentor-${i + 1}`),
@@ -351,10 +371,12 @@ describe("setup-guild.ts", () => {
   it("the permission integer covers every bit any overwrite uses, here and in the bot's team channels", () => {
     let used = BigInt(0);
     const add = (list: { allow: bigint; deny: bigint }[]) => list.forEach((o) => (used |= o.allow | o.deny));
-    for (const key of ["start_here", "news", "mirror", "reports", "campfire"] as const) add(channelOverwrites(key));
+    for (const key of SETUP_CHANNEL_KEYS) add(channelOverwrites(key));
     add(mentorRoomOverwrites());
     add(categoryOverwrites());
     used |= MEMBER_ALLOW | BOT_ALLOW | EVERYONE_DENY;
+    // The team voice rooms: every bit their overwrites allow or deny.
+    used |= VOICE_NEEDS | VOICE_MEMBER_ALLOW | VOICE_STAFF_ALLOW | VOICE_STAFF_DENY | VOICE_EVERYONE_DENY | VOICE_BOT_ALLOW;
     const integer = BigInt(BOT_PERMISSION_INTEGER);
     expect(used & ~integer).toBe(BigInt(0));
     expect(integer & P.CreatePrivateThreads).toBe(P.CreatePrivateThreads);
@@ -382,6 +404,93 @@ describe("setup-guild.ts", () => {
     expect(BigInt(BOT_PERMISSION_INTEGER) & EL_VISIBLE_PERMISSION).toBe(EL_VISIBLE_PERMISSION);
   });
 
+  it("the stage เวที and the forum ถามเจ้าของโจทย์: made in the event category, Paid and staff only, never in seed.json", async () => {
+    const s = fakeServer();
+    // Staff keep the event channels in a category of their own.
+    const EVENT = "850000000000000010";
+    s.channels.push({ id: EVENT, name: "Elemental", type: 4, permission_overwrites: [] });
+    s.channels.push({ id: "850000000000000011", name: "start-here", type: 0, parent_id: EVENT, permission_overwrites: [] });
+    const dry = deps(s.rest);
+    expect(await run(["--guild", GUILD, "--edition", "elemental-dryrun"], dry.d)).toBe(0);
+    expect(dry.all()).toMatch(/plan {2}create stage channel เวที \(stage\)/);
+    expect(dry.all()).toMatch(/plan {2}create forum ถามเจ้าของโจทย์ \(questions\)/);
+
+    const r = deps(s.rest);
+    expect(await run(["--guild", GUILD, "--edition", "elemental-dryrun", "--apply"], r.d)).toBe(0);
+    const ids = fragment(r.out);
+    expect(ids.channel_ids).not.toHaveProperty("stage");
+    expect(ids.channel_ids).not.toHaveProperty("questions");
+    const stage = s.channels.find((c) => c.name === "เวที")!;
+    const forum = s.channels.find((c) => c.name === "ถามเจ้าของโจทย์")!;
+    expect([stage.type, forum.type]).toEqual([13, 15]);
+    expect([stage.parent_id, forum.parent_id]).toEqual([EVENT, EVENT]);
+    expect(forum.available_tags!.map((t) => t.name)).toEqual(["น้ำ", "ดิน", "ลม", "ไฟ", "อีเธอร์"]);
+    expect(QUESTION_TAGS).toEqual(["น้ำ", "ดิน", "ลม", "ไฟ", "อีเธอร์"]);
+
+    const allow = (ch: ChannelInfo, id: string) => BigInt(overwrite(ch, id)?.allow ?? "0");
+    for (const ch of [stage, forum]) {
+      expect(BigInt(overwrite(ch, GUILD)!.deny) & P.ViewChannel).toBe(P.ViewChannel);
+      expect(ROLE_KEYS.filter((k) => sees(ch, ids.role_ids[k])).sort()).toEqual(["helper", "host", "judge", "mentor", "paid", "safety"]);
+      expect(sees(ch, BOT)).toBe(true);
+    }
+    // Stage: Paid listen, staff speak.
+    expect(allow(stage, ids.role_ids.paid)).toBe(P.ViewChannel | P.Connect);
+    for (const k of ["host", "helper", "mentor", "safety", "judge"]) expect(allow(stage, ids.role_ids[k])).toBe(P.ViewChannel | P.Connect | P.Speak);
+    // Forum: everyone in it reads, posts, answers and reacts.
+    const post = P.ViewChannel | P.ReadMessageHistory | P.SendMessages | P.SendMessagesInThreads | P.AddReactions;
+    for (const k of ["paid", "host", "helper", "mentor", "safety", "judge"]) expect(allow(forum, ids.role_ids[k])).toBe(post);
+
+    // Again: nothing to do.
+    const again = deps(s.rest);
+    const writes = s.writes.length;
+    expect(await run(["--guild", GUILD, "--edition", "elemental-dryrun", "--apply"], again.d)).toBe(0);
+    expect(s.writes.length).toBe(writes);
+    expect(again.all()).toMatch(/ok {4}stage: #เวที/);
+    expect(again.all()).toMatch(/ok {4}questions: #ถามเจ้าของโจทย์/);
+  });
+
+  it("adopts the hand-made stage and forum by name or --channel id: never renamed, moved or deleted; missing tags added, a person's tags kept", async () => {
+    const s = fakeServer();
+    const STAGE_ID = "850000000000000021";
+    const FORUM_ID = "850000000000000022";
+    const ELSEWHERE = "850000000000000023";
+    s.channels.push({ id: ELSEWHERE, name: "Other", type: 4, permission_overwrites: [] });
+    s.channels.push({ id: STAGE_ID, name: "Opening Stage", type: 13, parent_id: ELSEWHERE, permission_overwrites: [] });
+    s.channels.push({
+      id: FORUM_ID,
+      name: "ถามเจ้าของโจทย์",
+      type: 15,
+      parent_id: null,
+      permission_overwrites: [],
+      available_tags: [
+        { id: "850000000000000031", name: "น้ำ" },
+        { id: "850000000000000032", name: "ทั่วไป" },
+      ],
+    });
+    const r = deps(s.rest);
+    expect(await run(["--guild", GUILD, "--edition", "elemental-dryrun", "--channel", `stage=${STAGE_ID}`, "--apply"], r.d)).toBe(0);
+    expect(s.channels.filter((c) => c.type === 13 || c.type === 15)).toHaveLength(2);
+    const stage = s.channels.find((c) => c.id === STAGE_ID)!;
+    expect(stage.name).toBe("Opening Stage");
+    expect(stage.parent_id).toBe(ELSEWHERE);
+    expect(sees(stage, GUILD)).toBe(false);
+    const forum = s.channels.find((c) => c.id === FORUM_ID)!;
+    expect(forum.available_tags).toEqual([
+      { id: "850000000000000031", name: "น้ำ" },
+      { id: "850000000000000032", name: "ทั่วไป" },
+      ...["ดิน", "ลม", "ไฟ", "อีเธอร์"].map((name) => ({ id: expect.any(String), name })),
+    ]);
+    expect(r.all()).toMatch(/done {2}added tags ดิน, ลม, ไฟ, อีเธอร์ to questions/);
+    expect(s.writes.some((w) => w.method === "DELETE")).toBe(false);
+
+    // A --channel id of the wrong kind is refused, nothing changed.
+    const bad = deps(s.rest);
+    const before = s.writes.length;
+    expect(await run(["--guild", GUILD, "--edition", "elemental-dryrun", "--channel", `questions=${STAGE_ID}`, "--apply"], bad.d)).toBe(1);
+    expect(bad.all()).toMatch(/questions: 850000000000000021 is the wrong kind of channel/);
+    expect(s.writes.length).toBe(before);
+  });
+
   it("parses its flags", () => {
     expect(() => parseArgs([])).toThrow(/--guild is required/);
     expect(() => parseArgs(["--guild", "abc"])).toThrow(/server id/);
@@ -393,5 +502,8 @@ describe("setup-guild.ts", () => {
     expect(o.channels.get("news")).toBe("860000000000000001");
     expect(o.categories.get("fire")).toBe("870000000000000001");
     expect(o.apply).toBe(false);
+    const extra = parseArgs(["--guild", GUILD, "--edition", "elemental-dryrun", "--channel", "stage=860000000000000002", "--channel=questions=860000000000000003"]);
+    expect(extra.channels.get("stage")).toBe("860000000000000002");
+    expect(extra.channels.get("questions")).toBe("860000000000000003");
   });
 });

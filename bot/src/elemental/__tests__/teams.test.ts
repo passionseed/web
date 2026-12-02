@@ -21,7 +21,12 @@ import {
   sweepPendingTeams,
   teamChannelName,
   lockedOverwrites,
+  lockedVoiceOverwrites,
   teamOverwrites,
+  voiceCategory,
+  voiceOverwrites,
+  VOICE_EVERYONE_DENY,
+  VOICE_MEMBER_ALLOW,
   type ChannelInfo,
   type GuildChannelPort,
   type PlannedOverwrite,
@@ -108,6 +113,9 @@ interface FakeTeam {
   appliedVersion?: number | null;
   /** SQL's channel_created_id: the channel the bot itself created for this team. */
   createdChannelId?: string | null;
+  /** SQL's discord_voice_channel_id and voice_created_id. */
+  voiceId?: string | null;
+  createdVoiceId?: string | null;
 }
 
 class FakeDb {
@@ -143,6 +151,8 @@ class FakeDb {
       reconcile_at: t.reconcileAt ?? null,
       roster_version: t.rosterVersion ?? 0,
       channel_created: Boolean(t.createdChannelId) && t.createdChannelId === t.channelId,
+      voice_channel_id: t.voiceId ?? null,
+      voice_created: Boolean(t.createdVoiceId) && t.createdVoiceId === t.voiceId,
     };
   }
 
@@ -248,8 +258,22 @@ class FakeDb {
       case "elemental_bot_team_get": {
         // (guild, team_id, slot, channel_id): the first one given wins, as in SQL.
         const channelId = (args as unknown[])[3] as string | undefined;
-        const t = a1 ? this.teams.get(a1) : channelId ? [...this.teams.values()].find((x) => x.channelId === channelId) : undefined;
+        const t = a1
+          ? this.teams.get(a1)
+          : channelId
+            ? [...this.teams.values()].find((x) => x.channelId === channelId || x.voiceId === channelId)
+            : undefined;
         return t ? this.json(t) : null;
+      }
+      case "elemental_bot_team_set_voice": {
+        // (guild, team, channel, created), as SQL: only after the text channel, never another team's room.
+        this.writes.push(fn);
+        const t = this.teams.get(a1)!;
+        if (t.status !== "active") throw new ElementalError(t.status === "archived" ? "team_archived" : "team_not_found");
+        if ([...this.teams.values()].some((x) => x.channelId === a2 || (x !== t && x.voiceId === a2))) throw new ElementalError("channel_in_use");
+        t.voiceId = a2;
+        if (a3) t.createdVoiceId = a2;
+        return this.json(t);
       }
       case "elemental_bot_team_set_channel": {
         this.writes.push(fn);
@@ -295,10 +319,10 @@ class FakeDb {
 
   rows(fn: string): unknown[] {
     this.calls.push(fn);
-    if (fn === "elemental_bot_teams_with_channel") {
+    if (fn === "elemental_bot_teams_with_rooms") {
       return [...this.teams.values()]
         .filter((t) => t.status === "active" && t.channelId && !t.reconcileAt)
-        .map((t) => ({ team_id: t.id, channel_id: t.channelId, member_ids: this.json(t).member_ids }));
+        .map((t) => ({ team_id: t.id, channel_id: t.channelId, voice_channel_id: t.voiceId ?? null, member_ids: this.json(t).member_ids }));
     }
     if (fn !== "elemental_bot_teams_channel_pending") throw new Error(`unexpected ${fn}`);
     return [...this.teams.values()]
@@ -360,6 +384,23 @@ class FakeGuild implements GuildChannelPort {
     this.channels.push(ch);
     return { id: ch.id, name: ch.name, parentId: ch.parentId, kind: ch.kind };
   }
+  voiceCreates = 0;
+  /** Return an error to throw it from that voice room create call (1-based). */
+  failVoiceCreate: (n: number) => unknown = () => null;
+  /** What botHas answers; null: the port has no botHas at all. */
+  voicePermitted: boolean | null = true;
+  async createVoice(input: { name: string; parentId: string; overwrites: PlannedOverwrite[] }) {
+    this.voiceCreates += 1;
+    const err = this.failVoiceCreate(this.voiceCreates);
+    if (err) throw err;
+    const ch: FakeChannel = { id: snow(), name: input.name, parentId: input.parentId, kind: "voice", overwrites: input.overwrites, messages: [] };
+    this.channels.push(ch);
+    return { id: ch.id, name: ch.name, parentId: ch.parentId, kind: ch.kind };
+  }
+  get botHas() {
+    const permitted = this.voicePermitted;
+    return permitted === null ? undefined : async () => permitted;
+  }
   async edit(channelId: string, input: { name?: string; parentId?: string; overwrites?: PlannedOverwrite[] }) {
     const ch = this.byId(channelId);
     if (input.name !== undefined) ch.name = input.name;
@@ -388,6 +429,9 @@ class FakeGuild implements GuildChannelPort {
   }
   teamChannels() {
     return this.channels.filter((c) => c.kind === "text" && c.id !== START_HERE);
+  }
+  voiceRooms() {
+    return this.channels.filter((c) => c.kind === "voice");
   }
 }
 
@@ -1306,5 +1350,271 @@ describe("channel queue", () => {
     expect(await quietly(() => auditTeamChannels(rt))).toBe(0);
     expect(db.writes).not.toContain("elemental_bot_team_flag_reconcile");
     expect(t.reconcileAt ?? null).toBeNull();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Voice rooms: one per live team, next to its text channel
+// ---------------------------------------------------------------------------
+
+describe("team voice room overwrites", () => {
+  const settings = settingsOf();
+  const P = PermissionFlagsBits;
+
+  test("deny @everyone View and Connect; the students talk; Host, Helper, Mentor see it and are denied Connect; never Judge", () => {
+    const ow = voiceOverwrites({ guildId: GUILD, settings, memberIds: [A, B], botUserId: BOT });
+    expect(ow[0]).toEqual({ id: GUILD, type: "role", allow: BigInt(0), deny: VOICE_EVERYONE_DENY });
+    expect(VOICE_EVERYONE_DENY).toBe(P.ViewChannel | P.Connect);
+    const staff = ow.filter((o) => o.type === "role" && o.id !== GUILD);
+    expect(staff.map((o) => o.id)).toEqual([ROLE.host, ROLE.helper, ROLE.mentor]);
+    for (const o of staff) expect(o).toEqual({ id: o.id, type: "role", allow: P.ViewChannel, deny: P.Connect });
+    expect(ow.map((o) => o.id)).not.toContain(ROLE.judge);
+    const members = ow.filter((o) => o.type === "member" && o.id !== BOT);
+    expect(members.map((o) => o.id)).toEqual([A, B]);
+    for (const o of members) {
+      expect(o.allow).toBe(P.ViewChannel | P.Connect | P.Speak | P.UseVAD | P.ReadMessageHistory | P.SendMessages);
+      expect(o.deny).toBe(BigInt(0));
+    }
+    expect(ow.find((o) => o.id === BOT)).toEqual({ id: BOT, type: "member", allow: BOT_ALLOW | P.Connect, deny: BigInt(0) });
+  });
+
+  test("no adult is ever allowed to connect, whatever the team (property check)", () => {
+    for (let n = 0; n <= 5; n++) {
+      const members = Array.from({ length: n }, (_, k) => user(10 + k));
+      const ow = voiceOverwrites({ guildId: GUILD, settings, memberIds: members, botUserId: BOT });
+      for (const o of ow.filter((x) => x.type === "role")) {
+        expect(o.allow & P.Connect).toBe(BigInt(0));
+        if (o.id !== GUILD) expect(o.deny & P.Connect).toBe(P.Connect);
+      }
+      // Staff are only ever roles; people are only ever the team's students.
+      const people = ow.filter((o) => o.type === "member" && o.id !== BOT).map((o) => o.id);
+      expect(people).toEqual(n >= 2 ? members : []);
+    }
+  });
+
+  test("fewer than 2 students: locked to nobody but the bot, staff View only", () => {
+    for (const memberIds of [[], [A], [A, A], [A, ROLE.host], [A, BOT]]) {
+      const ow = voiceOverwrites({ guildId: GUILD, settings, memberIds, botUserId: BOT });
+      expect(ow.filter((o) => o.type === "member").map((o) => o.id)).toEqual([BOT]);
+      expect(ow).toEqual(lockedVoiceOverwrites(GUILD, settings, BOT));
+    }
+  });
+
+  test("no Host role refuses (as the text channel does); a Helper set to the Judge role is left out", () => {
+    expect(() => voiceOverwrites({ guildId: GUILD, settings: settingsOf({ roles: { ...ROLE, host: undefined } }), memberIds: [A, B], botUserId: BOT })).toThrow(
+      /no_host_role/,
+    );
+    const ow = voiceOverwrites({ guildId: GUILD, settings: settingsOf({ roles: { ...ROLE, helper: ROLE.judge } }), memberIds: [A, B], botUserId: BOT });
+    expect(ow.map((o) => o.id)).not.toContain(ROLE.judge);
+  });
+
+  test("a new team's text channel goes where its voice room fits too, else where the text channel fits", () => {
+    const filled = (cat: string, n: number): ChannelInfo[] =>
+      Array.from({ length: n }, (_, k) => ({ id: `${cat}-${k}`, name: `fire-${k}`, parentId: cat, kind: "text" as const }));
+    expect(pickCategory(settings, "fire", filled(CATS.fire[0], CATEGORY_LIMIT - 1), 2)).toBe(CATS.fire[1]);
+    expect(pickCategory(settings, "fire", filled(CATS.fire[0], CATEGORY_LIMIT - 2), 2)).toBe(CATS.fire[0]);
+    const allButOne = [...filled(CATS.fire[0], 49), ...filled(CATS.fire[1], 50), ...filled(CATS.fire[2], 50)];
+    expect(pickCategory(settings, "fire", allButOne, 2)).toBe(CATS.fire[0]);
+  });
+
+  test("the voice room sits in its text channel's category while that has room", () => {
+    const text: ChannelInfo = { id: "t", name: "fire-07", parentId: CATS.fire[0], kind: "text" };
+    expect(voiceCategory(settings, "fire", [text], CATS.fire[0])).toBe(CATS.fire[0]);
+    const full = Array.from({ length: CATEGORY_LIMIT }, (_, k): ChannelInfo => ({ id: `x${k}`, name: `x${k}`, parentId: CATS.fire[0], kind: "text" }));
+    expect(voiceCategory(settings, "fire", full, CATS.fire[0])).toBe(CATS.fire[1]);
+    // Already in the text channel's (full) category: it stays.
+    const room: ChannelInfo = { id: "x0", name: "fire-07", parentId: CATS.fire[0], kind: "voice" };
+    expect(voiceCategory(settings, "fire", full, CATS.fire[0], room)).toBe(CATS.fire[0]);
+  });
+});
+
+describe("team voice rooms in the channel sync", () => {
+  const quietly = async <T,>(work: () => Promise<T>): Promise<T> => {
+    const err = jest.spyOn(console, "error").mockImplementation(() => undefined);
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => undefined);
+    try {
+      return await work();
+    } finally {
+      err.mockRestore();
+      warn.mockRestore();
+    }
+  };
+  const memberIds = (ch: { overwrites: PlannedOverwrite[] }) => ch.overwrites.filter((o) => o.type === "member" && o.id !== BOT).map((o) => o.id).sort();
+  const settled = async (rt: ElementalRuntime, work: () => Promise<number>) =>
+    quietly(async () => {
+      const n = await work();
+      await rt.queues.channels.idle();
+      return n;
+    });
+
+  test("a new team gets its voice room next to its channel: same name, same category, stored with its creation record", async () => {
+    const { db, rt, guild } = setup();
+    const t = db.liveTeamFixture("fire", [A, B]);
+    expect(await enqueueTeamChannel(rt, GUILD, t.id)).toBe("created");
+    const text = guild.byId(t.channelId!);
+    const voice = guild.byId(t.voiceId!);
+    expect(voice.kind).toBe("voice");
+    expect(voice.name).toBe(text.name);
+    expect(voice.parentId).toBe(text.parentId);
+    expect(voice.overwrites).toEqual(voiceOverwrites({ guildId: GUILD, settings: settingsOf(), memberIds: [A, B], botUserId: BOT }));
+    expect(t.createdVoiceId).toBe(voice.id);
+    expect(db.args.get("elemental_bot_team_set_voice")).toEqual([[t.id, voice.id, true]]);
+    // The welcome goes in the text channel only.
+    expect(voice.messages).toEqual([]);
+
+    // Again: nothing new, the same room, nothing stored again.
+    expect(await enqueueTeamChannel(rt, GUILD, t.id)).toBe("synced");
+    expect(guild.voiceRooms()).toHaveLength(1);
+    expect(guild.voiceCreates).toBe(1);
+    expect(db.args.get("elemental_bot_team_set_voice")).toHaveLength(1);
+  });
+
+  test("a teammate joining or leaving changes both rooms in the same sync", async () => {
+    const { db, rt, guild } = setup();
+    const C = user(50);
+    const t = db.liveTeamFixture("water", [A, B]);
+    await enqueueTeamChannel(rt, GUILD, t.id);
+    db.rosterChange(t, () => db.teamOf.set(C, t.id));
+    expect(await settled(rt, () => sweepPendingTeams(rt))).toBe(1);
+    expect(memberIds(guild.byId(t.channelId!))).toEqual([A, B, C].sort());
+    expect(memberIds(guild.byId(t.voiceId!))).toEqual([A, B, C].sort());
+    db.rosterChange(t, () => db.teamOf.delete(C));
+    expect(await settled(rt, () => sweepPendingTeams(rt))).toBe(1);
+    expect(memberIds(guild.byId(t.voiceId!))).toEqual([A, B].sort());
+  });
+
+  test("left with one student, the voice room is locked to nobody but the bot; staff still only see it", async () => {
+    const { db, rt, guild } = setup();
+    const t = db.liveTeamFixture("earth", [A, B]);
+    await enqueueTeamChannel(rt, GUILD, t.id);
+    db.rosterChange(t, () => db.teamOf.delete(B));
+    expect(await settled(rt, () => sweepPendingTeams(rt))).toBe(1);
+    const voice = guild.byId(t.voiceId!);
+    expect(voice.overwrites).toEqual(lockedVoiceOverwrites(GUILD, settingsOf(), BOT));
+    expect(voice.overwrites.filter((o) => o.type === "member").map((o) => o.id)).toEqual([BOT]);
+  });
+
+  test("an element change renames and moves the voice room with the channel", async () => {
+    const { db, rt, guild } = setup();
+    const t = db.liveTeamFixture("fire", [A, B]);
+    await enqueueTeamChannel(rt, GUILD, t.id);
+    const voiceId = t.voiceId;
+    t.element = "water";
+    t.slot = candidateSlots("water")[0];
+    expect(await enqueueTeamChannel(rt, GUILD, t.id)).toBe("synced");
+    const voice = guild.byId(t.voiceId!);
+    expect(voice.id).toBe(voiceId);
+    expect(voice.name).toBe(teamChannelName("water", t.slot));
+    expect(voice.parentId).toBe(guild.byId(t.channelId!).parentId);
+    expect(CATS.water).toContain(voice.parentId);
+  });
+
+  test("a voice room made before a crash is reused; one another team owns never is", async () => {
+    const { db, rt, guild } = setup();
+    const t = db.liveTeamFixture("air", [A, B]);
+    const name = teamChannelName("air", t.slot!);
+    const orphan: FakeChannel = { id: snow(), name, parentId: CATS.air[0], kind: "voice", overwrites: [], messages: [] };
+    guild.channels.push(orphan);
+    expect(await enqueueTeamChannel(rt, GUILD, t.id)).toBe("created");
+    expect(t.voiceId).toBe(orphan.id);
+    expect(t.createdVoiceId ?? null).toBeNull();
+    expect(memberIds(orphan)).toEqual([A, B].sort());
+
+    const { db: db2, rt: rt2, guild: guild2 } = setup();
+    const other = db2.liveTeamFixture("water", [user(20), user(21)]);
+    const mine = db2.liveTeamFixture("air", [A, B]);
+    const theirs: FakeChannel = { id: snow(), name: teamChannelName("air", mine.slot!), parentId: CATS.air[0], kind: "voice", overwrites: [], messages: [] };
+    guild2.channels.push(theirs);
+    other.voiceId = theirs.id;
+    expect(await enqueueTeamChannel(rt2, GUILD, mine.id)).toBe("created");
+    expect(mine.voiceId).not.toBe(theirs.id);
+    expect(theirs.overwrites).toEqual([]);
+  });
+
+  test("a deleted voice room is made again by the next sync", async () => {
+    const { db, rt, guild } = setup();
+    const t = db.liveTeamFixture("aether", [A, B]);
+    await enqueueTeamChannel(rt, GUILD, t.id);
+    const gone = t.voiceId!;
+    guild.channels = guild.channels.filter((c) => c.id !== gone);
+    expect(await settled(rt, () => auditTeamChannels(rt))).toBe(1);
+    expect(t.voiceId).not.toBe(gone);
+    expect(guild.byId(t.voiceId!).kind).toBe("voice");
+  });
+
+  test("the audit backfills teams from before voice rooms, and fixes a room out of step", async () => {
+    const { db, rt, guild } = setup();
+    const t = db.liveTeamFixture("fire", [A, B]);
+    guild.voicePermitted = false;
+    await quietly(() => enqueueTeamChannel(rt, GUILD, t.id));
+    expect(t.voiceId ?? null).toBeNull();
+    // Without the voice permissions the audit leaves voice out: nothing flagged.
+    expect(await settled(rt, () => auditTeamChannels(rt))).toBe(0);
+    guild.voicePermitted = true;
+    expect(await settled(rt, () => auditTeamChannels(rt))).toBe(1);
+    const voice = guild.byId(t.voiceId!);
+    expect(memberIds(voice)).toEqual([A, B].sort());
+    expect(await settled(rt, () => auditTeamChannels(rt))).toBe(0);
+
+    // Someone put a stranger in the room by hand: flagged and set back.
+    voice.overwrites = [...voice.overwrites, { id: user(77), type: "member", allow: VOICE_MEMBER_ALLOW, deny: BigInt(0) }];
+    expect(await settled(rt, () => auditTeamChannels(rt))).toBe(1);
+    expect(memberIds(voice)).toEqual([A, B].sort());
+  });
+
+  test("without the voice permissions no room is made and the text channel is unaffected", async () => {
+    const { db, rt, guild } = setup();
+    guild.voicePermitted = false;
+    const t = db.liveTeamFixture("fire", [A, B]);
+    const err = jest.spyOn(console, "error").mockImplementation(() => undefined);
+    expect(await enqueueTeamChannel(rt, GUILD, t.id)).toBe("created");
+    expect(err.mock.calls.flat().join(" ")).toMatch(/voice rooms skipped/);
+    err.mockRestore();
+    expect(guild.voiceRooms()).toHaveLength(0);
+    expect(guild.teamChannels()).toHaveLength(1);
+  });
+
+  test("a 429 on the voice room retries the whole sync and ends with one of each", async () => {
+    const { db, rt, guild, sleeps } = setup();
+    guild.failVoiceCreate = (n) => (n === 1 ? rateLimited(0.5) : null);
+    const t = db.liveTeamFixture("water", [A, B]);
+    expect(await enqueueTeamChannel(rt, GUILD, t.id)).toBe("synced");
+    expect(sleeps).toContain(750);
+    expect(guild.teamChannels()).toHaveLength(1);
+    expect(guild.voiceRooms()).toHaveLength(1);
+    expect(guild.byId(t.channelId!).messages.filter((m) => m.pinned)).toHaveLength(1);
+  });
+
+  test("no category room for the voice room: the text channel stands, the failure is logged by code", async () => {
+    const { db, rt, guild } = setup();
+    const t = db.liveTeamFixture("earth", [A, B]);
+    for (const cat of CATS.earth) {
+      for (let k = 0; k < CATEGORY_LIMIT - (cat === CATS.earth[0] ? 1 : 0); k++) {
+        guild.channels.push({ id: snow(), name: `x-${k}`, parentId: cat, kind: "text", overwrites: [], messages: [] });
+      }
+    }
+    const err = jest.spyOn(console, "error").mockImplementation(() => undefined);
+    expect(await enqueueTeamChannel(rt, GUILD, t.id)).toBe("created");
+    expect(err.mock.calls.flat().join(" ")).toMatch(/voice room not made \(category_full\)/);
+    expect(err.mock.calls.flat().join(" ")).not.toContain(A);
+    err.mockRestore();
+    expect(t.status).toBe("active");
+    expect(guild.voiceRooms()).toHaveLength(0);
+  });
+
+  test("100 teams at once: every one ends with a text channel and a voice room of the same name", async () => {
+    const { db, rt, guild } = setup();
+    guild.failVoiceCreate = (n) => (n % 4 === 0 ? rateLimited(0.25) : null);
+    const teams = Array.from({ length: 100 }, (_, k) => db.liveTeamFixture(ELEMENTS[k % ELEMENTS.length], [user(3000 + k * 2), user(3001 + k * 2)]));
+    await Promise.all(teams.map((t) => onTeamLive(rt, GUILD, "elemental-dryrun", db.json(t))));
+    await rt.queues.channels.idle();
+    expect(guild.voiceRooms()).toHaveLength(100);
+    for (const t of teams) {
+      const text = guild.byId(t.channelId!);
+      const voice = guild.byId(t.voiceId!);
+      expect(voice.name).toBe(text.name);
+      expect(voice.parentId).toBe(text.parentId);
+      expect(memberIds(voice)).toEqual(memberIds(text));
+    }
   });
 });
