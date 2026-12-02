@@ -1,7 +1,6 @@
 import "server-only";
 
 import { createAdminClient } from "@/utils/supabase/admin";
-import { teamDisplayName } from "@/lib/hackathon/elemental/team-name";
 import { renameTeam } from "@/lib/supabase/hackathon-event-registrations";
 import { shareCode, shareSource } from "@/lib/hackathon/elemental/share";
 import { boardKey } from "@/lib/hackathon/elemental/team-style-board";
@@ -14,8 +13,9 @@ import { teamHasStoryProof } from "@/lib/supabase/hackathon-story-proofs";
 /**
  * Team name styles and board names (service role). A team's live on
  * hackathon_event_teams; a sign-up without a team keeps its own on its
- * registration. Any member may change them; the last save wins. A team
- * without a board name shows the name typed at sign-up (teamDisplayName).
+ * registration. Any member may change them; the last save wins. The name
+ * typed at sign-up is never shown publicly on its own: it had no "no real
+ * names or nicknames" rule, and students are minors.
  */
 
 /** The sign-ups on a team that aren't cancelled. */
@@ -56,12 +56,9 @@ async function payPending(registrationId: string): Promise<boolean> {
 /** The saved style and board name, read fresh. Throws if the columns don't exist yet. */
 async function readOwn(owner: Owner): Promise<{ style: unknown; boardName: string | null }> {
   const db = createAdminClient();
-  if (owner.teamId) {
-    const { data, error } = await db.from("hackathon_event_teams").select("name, name_style, board_name").eq("id", owner.teamId).maybeSingle();
-    if (error) throw error;
-    return { style: data?.name_style ?? null, boardName: teamDisplayName(data?.board_name, data?.name) };
-  }
-  const { data, error } = await db.from("hackathon_event_registrations").select("name_style, board_name").eq("id", owner.id).maybeSingle();
+  const { data, error } = owner.teamId
+    ? await db.from("hackathon_event_teams").select("name_style, board_name").eq("id", owner.teamId).maybeSingle()
+    : await db.from("hackathon_event_registrations").select("name_style, board_name").eq("id", owner.id).maybeSingle();
   if (error) throw error;
   return { style: data?.name_style ?? null, boardName: data?.board_name ?? null };
 }
@@ -76,6 +73,8 @@ export async function saveNameStyle(
   eventSlug: string,
   owner: Owner,
   change: { style?: TeamNameStyle; boardName?: string },
+  /** renameTeam: also make it the team's name. Only for the person who started the team (the same rule as the pay page's rename). */
+  opts: { renameTeam?: boolean } = {},
 ): Promise<void> {
   const update: Record<string, unknown> = {};
   if (change.style) update.name_style = change.style;
@@ -86,8 +85,8 @@ export async function saveNameStyle(
   const id = owner.teamId ?? owner.id;
   const { error } = await db.from(table).update(update).eq("id", id);
   if (error) throw error;
-  // One team name: the board name is the team's name too (the pay page's team card, the staff lists).
-  if (owner.teamId && change.boardName) await renameTeam(owner.teamId, change.boardName);
+  // One team name: when the team's starter sets the board name, it is the team's name too.
+  if (opts.renameTeam && owner.teamId && change.boardName) await renameTeam(owner.teamId, change.boardName);
   // When the name was FIRST set: the lobby's arrival order, so a rename never bumps a team to the top.
   if (change.boardName !== undefined) {
     const { error: firstError } = await db.from(table).update({ board_name_set_at: new Date().toISOString() }).eq("id", id).is("board_name_set_at", null);

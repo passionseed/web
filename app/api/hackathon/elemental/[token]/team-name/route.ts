@@ -32,7 +32,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (isRudeTeamName(parsed.data.name)) return NextResponse.json({ error: "rude" }, { status: 400 });
 
     const name = parsed.data.name;
-    if ([...name].length <= BOARD_NAME_MAX) await saveNameStyle(ELEMENTAL.slug, { id: reg.id, teamId: reg.team.id }, { boardName: name });
+    if ([...name].length <= BOARD_NAME_MAX) await saveNameStyle(ELEMENTAL.slug, { id: reg.id, teamId: reg.team.id }, { boardName: name }, { renameTeam: true });
     else await renameTeam(reg.team.id, name);
     return NextResponse.json({ name });
   } catch (error) {
