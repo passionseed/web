@@ -102,11 +102,15 @@ describe("paidAt: when a payment counts", () => {
 describe("storyShareLinks: the admin Share links list shows only Story shares", () => {
   const reg = (n: number) => `${String(n).padStart(8, "0")}-0000-4000-8000-000000000000`;
   const link = (id: string, registrationId: string | null, kind: "student" | "teacher" = "student") => ({ id, kind, registrationId });
-  const proof = (registrationId: string, revokedAt: string | null = null) => ({ registrationId, revokedAt });
+  const proof = (registrationId: string, revokedAt: string | null = null, approvedAt: string | null = at(2)) => ({ registrationId, revokedAt, approvedAt });
 
-  it("shows a link whose sign-up has a live (counting) Story proof, with that proof", () => {
+  it("shows a link whose sign-up has a live (staff-approved) Story proof, with that proof", () => {
     const p = proof(reg(1));
     expect(storyShareLinks([link("a", reg(1))], [p])).toEqual({ shown: [{ ...link("a", reg(1)), proof: p }], hidden: 0 });
+  });
+
+  it("hides a link whose screenshot staff haven't approved yet", () => {
+    expect(storyShareLinks([link("a", reg(1))], [proof(reg(1), null, null)])).toEqual({ shown: [], hidden: 1 });
   });
 
   it("hides a link whose proof staff revoked", () => {

@@ -102,14 +102,15 @@ export function shareLinkView(input: {
  * The admin Share links list shows only Story shares (Big, 2026-11-30: "only
  * story shares ... with 150 views proof"): student links whose sign-up has a
  * live Instagram Story proof, the same proof that unlocks every team-name
- * style (storyProofStatusOf "unlocked"). The view count isn't stored: the
- * screenshot shows STORY_PROOF_MIN_VIEWS+ views and staff revoke the ones
- * that don't, so a revoked proof never counts. Keeps the links' order;
- * `hidden` is how many links it leaves out.
+ * style (storyProofStatusOf "unlocked": approved by staff, not revoked). The
+ * view count isn't stored: staff approve a screenshot that shows
+ * STORY_PROOF_MIN_VIEWS+ views and revoke the ones that don't, so a pending or
+ * revoked proof never counts. Keeps the links' order; `hidden` is how many
+ * links it leaves out.
  */
 export function storyShareLinks<
   L extends { kind: ShareKind; registrationId: string | null },
-  P extends Pick<StoryProofRow, "registrationId" | "revokedAt">,
+  P extends Pick<StoryProofRow, "registrationId" | "revokedAt" | "approvedAt">,
 >(links: readonly L[], proofs: readonly P[]): { shown: (L & { proof: P })[]; hidden: number } {
   const live = new Map<string, P>();
   for (const p of proofs) if (storyProofStatusOf(p) === "unlocked") live.set(p.registrationId, p);
