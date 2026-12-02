@@ -397,14 +397,22 @@ function TeamHero({ data, teamName, named, editHref, demo }: { data: HomeData; t
           </span>
         )}
       </h1>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        {(TEAM_ELEMENT_READY || demo) && <ElementChip token={token} initial={data.element} demo={demo} dark />}
-        {!named && data.nameStyle?.editable && (
-          <Link href={editHref} className={`text-sm font-semibold ${textLink}`} style={{ color: EL_GROUND.text }}>
+      {/* No name yet: say so, and the way to set one, right under the placeholder. */}
+      {!named && data.nameStyle?.editable && (
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+          <p className="text-base" style={{ color: EL_GROUND.secondary }}>
+            ยังไม่ได้ตั้งชื่อทีม ตั้งไว้ก่อนเปิดงาน ชื่อทีมจะขึ้นในห้องรอให้ทุกทีมเห็น
+          </p>
+          <Link
+            href={editHref}
+            className="inline-flex min-h-11 items-center justify-center rounded-full px-5 text-sm font-semibold"
+            style={{ backgroundColor: EL.cream, color: EL.ink }}
+          >
             ตั้งชื่อทีม
           </Link>
-        )}
-      </div>
+        </div>
+      )}
+      {(TEAM_ELEMENT_READY || demo) && <ElementChip token={token} initial={data.element} demo={demo} dark />}
     </header>
   );
 }

@@ -28,7 +28,7 @@ export function qaEventDetails(ownerUrl: string): string {
 }
 
 /** 20261206T073000Z */
-function utcStamp(ms: number): string {
+export function utcStamp(ms: number): string {
   return new Date(ms).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
 }
 
@@ -46,12 +46,12 @@ export function googleCalendarUrl(e: QaCalendarEvent): string {
 }
 
 /** RFC 5545 text: backslash, semicolon, comma and newlines escaped. */
-function icsText(value: string): string {
+export function icsText(value: string): string {
   return value.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
 }
 
 /** Lines longer than 75 octets are folded (CRLF + space), never inside a UTF-8 character. */
-function fold(line: string): string {
+export function fold(line: string): string {
   const out: string[] = [];
   let current = "";
   let bytes = 0;
