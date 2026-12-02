@@ -61,7 +61,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       style = check.style;
     }
 
-    await saveNameStyle(ELEMENTAL.slug, { id: reg.id, teamId }, { style, boardName });
+    await saveNameStyle(ELEMENTAL.slug, { id: reg.id, teamId }, { style, boardName }, { renameTeam: Boolean(reg.isTeamStarter) });
     return NextResponse.json({ style: style ?? null, boardName: boardName ?? null, devices: devices ?? null });
   } catch (error) {
     return safeServerError("Could not save the team name style", error);

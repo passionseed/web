@@ -12,7 +12,7 @@ import {
   type BoardRegistrationRow,
   type BoardView,
 } from "../team-style-board";
-import { DEFAULT_STYLE, TEAM_STYLE_TIERS } from "../team-style";
+import { DEFAULT_STYLE } from "../team-style";
 
 const END = new Date("2026-12-04T23:59:59+07:00");
 const BEFORE = "2026-11-30T10:00:00+07:00";
@@ -138,10 +138,9 @@ describe("building the team board", () => {
     expect(solo).toMatchObject({ solo: true, name: "หมาป่าเดียวดาย", devices: 3, paid: 1, schools: ["บดินทรเดชา"] });
   });
 
-  it("shows only the part of a style the devices unlock", () => {
-    expect(t1.devices).toBeGreaterThanOrEqual(TEAM_STYLE_TIERS.color);
-    expect(t1.devices).toBeLessThan(TEAM_STYLE_TIERS.font);
-    expect(t1.style).toEqual({ ...DEFAULT_STYLE, color: "flame" });
+  it("shows only the plain style until a Story proof, whatever the devices", () => {
+    expect(t1.devices).toBeGreaterThan(0);
+    expect(t1.style).toEqual(DEFAULT_STYLE);
   });
 
   it("shows a team's whole style once any member's Story proof is approved by staff, and ranks it the same", () => {
@@ -163,7 +162,7 @@ describe("building the team board", () => {
     const key = boardKey({ teamId: T1, registrationId: id(1) });
     const soloKey = boardKey({ teamId: null, registrationId: id(4) });
     expect(withProof.find((e) => e.key === key)!.style).toEqual({ font: "chakra", color: "flame", effect: "solid", pair: DEFAULT_STYLE.pair });
-    expect(plain.find((e) => e.key === key)!.style).toEqual({ ...DEFAULT_STYLE, color: "flame" });
+    expect(plain.find((e) => e.key === key)!.style).toEqual(DEFAULT_STYLE);
     expect(withProof.find((e) => e.key === soloKey)!.style).toEqual(plain.find((e) => e.key === soloKey)!.style);
     // Looks only: the ranking ignores proofs.
     expect(rankBoard(withProof).map((e) => [e.key, e.rank])).toEqual(rankBoard(plain).map((e) => [e.key, e.rank]));

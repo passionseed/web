@@ -2,14 +2,7 @@
 
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 
-import {
-  nextUnlock,
-  STYLE_PART_TH,
-  STYLE_PARTS,
-  TEAM_STYLE_TIERS,
-  type NameSurface,
-  type TeamStyleCardData,
-} from "@/lib/hackathon/elemental/team-style";
+import type { NameSurface, TeamStyleCardData } from "@/lib/hackathon/elemental/team-style";
 import { BOARD_YOU_KEY, type BoardYou } from "@/lib/hackathon/elemental/team-style-phase";
 
 import { Body, EditorialLink } from "../share/ui";
@@ -39,9 +32,7 @@ const COPY = {
   offBoard: "ยังไม่ขึ้นกระดาน",
   setToJoin: "ตั้งชื่อเพื่อขึ้นกระดาน",
   toBoard: (n: number) => `อีก ${n} เครื่องขึ้นกระดาน`,
-  unlocked: (part: string) => `ปลดล็อก${part}แล้ว`,
-  next: (left: number, part: string) => `อีก ${left} เครื่อง ปลดล็อก${part}`,
-  allOpen: "ปลดล็อกครบแล้ว",
+  unlockHow: "ปลดล็อกสี ฟอนต์ และเอฟเฟกต์ด้วยสตอรี่ IG",
   story: "ปลดล็อกครบแล้ว จากสตอรี่ IG",
   frozen: "ปิดนับแล้ว custom ชื่อได้ถึงวัน Demo Day",
   closed: "ปิดแก้ไขแล้ว",
@@ -63,15 +54,8 @@ export function teamLineParts(
   if (data.final) progress = [data.editable ? COPY.frozen : COPY.closed];
   else if (!named) progress = [COPY.setToJoin, ...(story ? [COPY.story] : [])];
   else if (data.devices < 1) progress = [COPY.toBoard(1), ...(story ? [COPY.story] : [])];
-  // Every style is open, and this is why (the device tiers no longer matter).
-  else if (story) progress = [COPY.story];
-  else {
-    const next = nextUnlock(data.devices);
-    const last = [...STYLE_PARTS].reverse().find((p) => data.devices >= TEAM_STYLE_TIERS[p]);
-    progress = next
-      ? [...(last ? [COPY.unlocked(STYLE_PART_TH[last])] : []), COPY.next(next.left, STYLE_PART_TH[next.part])]
-      : [COPY.allOpen];
-  }
+  // One way to unlock (Big, 2026-12-02): a member's Instagram Story.
+  else progress = [story ? COPY.story : COPY.unlockHow];
   return [...(rank ? [rank] : []), ...progress];
 }
 
