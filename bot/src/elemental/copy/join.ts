@@ -12,8 +12,9 @@ function label(element: ElementKey): string {
 }
 
 export const JOIN = {
-  // [TH-REVIEW] /join command description (max 100 characters).
-  commandDescription: "ยืนยันตัวตนด้วยรหัสของคุณ เพื่อเข้าห้องอื่น ๆ ของกิจกรรม",
+  // [TH-REVIEW] /join command description (max 100 characters). Every student sees it, and most have no code:
+  // they connect Discord on their seat page. "Only if staff gave you a code: ..."
+  commandDescription: "สำหรับคนที่ได้รหัสจากทีมงานเท่านั้น ยืนยันตัวตนเพื่อเข้าห้องอื่น ๆ ของกิจกรรม",
   // [TH-REVIEW] the code option's description.
   codeDescription: "รหัส 8 ตัวที่ได้จากทีมงาน เช่น ABCD-EFGH",
   // [TH-REVIEW] /el picker description (staff tool).
