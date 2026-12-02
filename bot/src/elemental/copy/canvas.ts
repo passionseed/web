@@ -56,11 +56,15 @@ export const CANVAS = {
   pinFailed: "ปักหมุดลิงก์ในห้องนี้ไม่ได้ แต่แคนวาสเชื่อมแล้วตามปกติ",
 
   // [TH-REVIEW] the pinned message in the team channel; {who} is a mention that pings nobody.
-  pinPost: (o: { slot: number | null; url: string; who: string | null }) =>
+  pinPost: (o: { slot: number | null; url: string; who: string | null; teamBoard?: boolean }) =>
     [
       o.slot ? `แคนวาสของทีม แปลงที่ ${plot(o.slot)}` : "แคนวาสของทีม",
       `<${o.url}>`,
       ...(o.who ? [`เชื่อมโดย ${o.who}`] : []),
+      // [TH-REVIEW] the team's own board, made by the bot: only the team (and staff) can open it.
+      ...(o.teamBoard
+        ? ["บอร์ดนี้เป็นของทีมเราเท่านั้น เปิดได้เมื่อล็อกอิน passionseed.org ด้วยปุ่ม \"เข้า Discord ด้วยบัญชีของเรา\""]
+        : []),
       "โน้ตใหม่จากบอทจะเห็นบนบอร์ดหลังจากรีโหลดหน้าบอร์ด",
     ].join("\n"),
 } as const;

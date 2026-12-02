@@ -579,6 +579,17 @@ Sending canvases to Claude sends students' words to Anthropic. Commercial API da
 for training and is deleted within 30 days (longer only when flagged for a policy violation);
 see Anthropic's privacy center. Keep these pages to SHIFT staff, mentors and admins.
 
+## Elemental team boards
+
+Each Elemental team gets its own private board with one evidence frame (target customer,
+interviews, pains, problem sentence, features, tests, before and after, pitches, mentor talks),
+made and kept in step by the Discord bot. Contract: `lib/elemental/board/contract.ts`; layout:
+`lib/elemental/board/frame.ts`; access and setup: `docs/runbooks/elemental-island.md` (F2).
+Zones reuse SHIFT card kinds where one fits (target, interview, problem, idea, test, pivot), so
+**+ เพิ่ม**, note versions and `pnpm whiteboard:read` work unchanged; pain, pitch and mentor are
+Elemental-only zones. The opportunity map is arrows: interview notes to pain notes, feature
+notes to pain notes (a feature with no arrow is a vitamin).
+
 ## Safeguarding
 
 Boards are group spaces. Every member sees the full member list, comments are visible to

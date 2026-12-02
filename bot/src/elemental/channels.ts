@@ -14,6 +14,7 @@ import type { ElementalRuntime, ElementalSettings } from "./context";
 import { isSnowflake } from "./ids";
 import { TEAM_CHANNEL_STAFF, isElement, roleId, type ElementKey } from "./roles";
 import { classifyMembers } from "./staffcheck";
+import { closeDeadBoards, syncTeamBoard } from "./teamBoard";
 
 /**
  * Team channels: one private text channel per live team, named
@@ -531,6 +532,8 @@ export async function syncTeamChannel(rt: ElementalRuntime, guildId: string, tea
     await rt.api.call("elemental_bot_team_set_channel", guildId, live.team_id, current.id, seen, version, false);
     await ensureWelcome(rt, guildId, port, live, current.id);
     await syncVoiceRoom(rt, guildId, port, settings, live, students, botUserId, channels, { ...current, name, parentId });
+    // The team's private board lets in the same people as the channel (never throws).
+    await syncTeamBoard(rt, guildId, settings, { team_id: live.team_id, slot: live.slot, channel_id: current.id }, students);
     return "synced";
   }
   const overwrites = teamOverwrites({ guildId, settings, memberIds: students, botUserId });
@@ -547,6 +550,7 @@ export async function syncTeamChannel(rt: ElementalRuntime, guildId: string, tea
   await rt.api.call("elemental_bot_team_set_channel", guildId, live.team_id, channel.id, seen, version, outcome === "created");
   await ensureWelcome(rt, guildId, port, live, channel.id);
   await syncVoiceRoom(rt, guildId, port, settings, live, students, botUserId, channels, channel);
+  await syncTeamBoard(rt, guildId, settings, { team_id: live.team_id, slot: live.slot, channel_id: channel.id }, students);
   return outcome;
 }
 
@@ -755,9 +759,13 @@ export async function auditTeamChannels(rt: ElementalRuntime, port?: (guildId: s
       const actual = channelId ? await guild.memberOverwriteIds!(channelId) : null;
       return actual !== null && sameSet(expected, new Set(actual.filter((id) => id !== botUserId)));
     };
+    // Archived teams' boards lose everyone (never throws).
+    await closeDeadBoards(rt, guildId);
     for (const row of rows) {
       try {
         const people = await classifyMembers(rt, guildId, settings, row.member_ids ?? []);
+        // Boards also pick up people who signed in with Discord since the last run (never throws).
+        await syncTeamBoard(rt, guildId, settings, { team_id: row.team_id, channel_id: row.channel_id }, people.students);
         const expected = expectedMemberIds(people.students, botUserId);
         if ((await inStep(row.channel_id, expected)) && (!voice || (await inStep(row.voice_channel_id, expected)))) continue;
         if (await rt.api.call<boolean>("elemental_bot_team_flag_reconcile", guildId, row.team_id)) {
