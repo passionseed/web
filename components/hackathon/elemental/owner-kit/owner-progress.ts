@@ -1,5 +1,6 @@
 import { ownerRolesSummary, type OwnerRoles } from "@/lib/hackathon/elemental/owner-confirm";
 import { mentorCellsSummary } from "@/lib/hackathon/elemental/owner-mentor";
+import { ownerUploadSlot, type OwnerUploadSlot } from "@/lib/hackathon/elemental/owner-upload";
 
 /**
  * What an owner has done and what's left, shared by the owner kit (signed
@@ -12,6 +13,30 @@ export const VIDEO = /\.(mp4|mov|m4v|webm|3gp)$/i;
 export const IMAGE = /\.(jpe?g|png|webp|heic|heif)$/i;
 
 export const countClips = (keys: readonly string[]) => keys.filter((k) => VIDEO.test(k)).length;
+
+/** Photos of the place: images not sent through the portrait or logo slot. */
+export const placeImages = <T extends { key: string }>(files: readonly T[]) => files.filter((f) => IMAGE.test(f.key) && !ownerUploadSlot(f.key));
+
+/** Which of the portrait and logo have arrived, from stored keys. */
+export type PhotosSent = Record<OwnerUploadSlot, boolean>;
+export function photosSent(keys: readonly string[], before: PhotosSent = { portrait: false, logo: false }): PhotosSent {
+  const out = { ...before };
+  for (const k of keys) {
+    const slot = ownerUploadSlot(k);
+    if (slot) out[slot] = true;
+  }
+  return out;
+}
+
+/** The portrait and logo item is done once both are in. */
+export const photosDone = (p: PhotosSent) => p.portrait && p.logo;
+
+/** "รูปคนเล่า ✓ · โลโก้ยังไม่ได้ส่ง", the photos line on the kit and the home. */
+export function photosLine(p: PhotosSent): string {
+  if (photosDone(p)) return "ได้รับรูปคนเล่าและโลโก้แล้ว เปลี่ยนได้";
+  if (!p.portrait && !p.logo) return "รูปหน้าตรงของคนเล่า 1 รูป และโลโก้องค์กร";
+  return p.portrait ? "รูปคนเล่า ✓ · โลโก้ยังไม่ได้ส่ง" : "โลโก้ ✓ · รูปคนเล่ายังไม่ได้ส่ง";
+}
 
 /** The roles in one line, like ownerChoicesLine (owner-register), which a client component can't import. */
 export const rolesLine = (roles: OwnerRoles) => ownerRolesSummary(roles).join(" · ") || "ยังไม่ได้เลือก";
@@ -67,12 +92,12 @@ export function ownerKitGuideOpen(s: { signed: boolean; roles: OwnerRoles | null
   return s.signed && clipAsked(s.roles) && s.clips === 0;
 }
 
-export type OwnerHomeItem = "choices" | "clip" | "mentor";
+export type OwnerHomeItem = "choices" | "clip" | "mentor" | "photos";
 
 /**
  * The owner home item open on arrival, one at most: their choices until they
  * confirm, then student bookings waiting for them, then a clip not yet sent,
- * then mentor hours not yet picked.
+ * then the portrait and logo, then mentor hours not yet picked.
  */
 export function ownerHomeOpenItem(s: {
   roles: OwnerRoles | null;
@@ -80,10 +105,13 @@ export function ownerHomeOpenItem(s: {
   uploadsOpen: boolean;
   mentorCells: number;
   mentorWaiting: number;
+  /** Which of the portrait and logo have arrived; left out, that item never opens itself. */
+  photos?: PhotosSent;
 }): OwnerHomeItem | null {
   if (!s.roles) return "choices";
   if (s.roles.mentor && s.mentorWaiting > 0) return "mentor";
   if (s.roles.clip && s.clips === 0 && s.uploadsOpen) return "clip";
+  if (s.photos && !photosDone(s.photos) && s.uploadsOpen) return "photos";
   if (s.roles.mentor && s.mentorCells === 0) return "mentor";
   return null;
 }
