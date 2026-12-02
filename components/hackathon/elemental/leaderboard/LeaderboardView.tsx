@@ -3,11 +3,11 @@
 import { useEffect, useState } from "react";
 
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
-import { STYLE_PARTS, STYLE_PART_TH, TEAM_STYLE_TIERS } from "@/lib/hackathon/elemental/team-style";
+import { STORY_PROOF_MIN_VIEWS } from "@/lib/hackathon/elemental/story-proof";
 import { rankBoard, type LeaderboardPayload, type PublicBoardEntry } from "@/lib/hackathon/elemental/team-style-board";
 import { BOARD_POLL_MS, BOARD_YOU_KEY, type BoardYou } from "@/lib/hackathon/elemental/team-style-phase";
 
-import { Body, EditorialLink, FactStrip, Fine, H1, H2, Page, PrimaryButton, SkyBand, StickyBar, Tag } from "../share/ui";
+import { Body, EditorialLink, Fine, H1, H2, Page, PrimaryButton, SkyBand, StickyBar, Tag } from "../share/ui";
 import { BoardRow, RestHeader } from "./BoardRow";
 
 /**
@@ -42,10 +42,9 @@ const COPY = {
   soon: "กระดานนี้จะโชว์ทีมที่ชวนเพื่อนมาสมัครได้มากที่สุด นับจากลิงก์แชร์ของทุกคนในทีม",
   unavailable: "โหลดกระดานไม่ได้ตอนนี้ หน้านี้จะลองใหม่เอง",
   joinTitle: "อยากให้ทีมขึ้นกระดาน",
-  join: "ตั้งชื่อทีมบนกระดานที่หน้าของฉัน แล้วแชร์ลิงก์ของตัวเอง ทุกเครื่องที่เปิดลิงก์นับให้ทีม ยิ่งมากยิ่ง custom ชื่อทีมได้มาก",
-  joinYou: "แชร์ลิงก์ของตัวเองต่อ ทุกเครื่องที่เปิดลิงก์นับให้ทีม ยิ่งมากยิ่ง custom ชื่อทีมได้มาก",
-  joinStory: "หรือใครในทีมลงสตอรี่ IG ปลดล็อกทุกแบบทันที",
-  unlockTag: (n: number) => `${n} เครื่อง`,
+  join: "ตั้งชื่อทีมบนกระดานที่หน้าของฉัน แล้วแชร์ลิงก์ของตัวเอง ทุกเครื่องที่เปิดลิงก์นับให้ทีม",
+  joinYou: "แชร์ลิงก์ของตัวเองต่อ ทุกเครื่องที่เปิดลิงก์นับให้ทีม",
+  joinStory: `custom สี ฟอนต์ และเอฟเฟกต์ของชื่อทีม: ใครในทีมลงสตอรี่ IG ให้ครบ ${STORY_PROOF_MIN_VIEWS} วิว ปลดล็อกทุกแบบให้ทั้งทีม`,
   joinNote: "เปิดซ้ำจากเครื่องเดิมนับครั้งเดียว ทีมงานซ่อนชื่อที่ไม่เหมาะสมได้",
   finalNote: "ปิดรับสมัครแล้ว ตัวเลขหยุดนับ ทีมงานซ่อนชื่อที่ไม่เหมาะสมได้",
   back: `หน้า ${ELEMENTAL.edition} Hackathon`,
@@ -285,7 +284,6 @@ function HowToJoin({ you }: { you: BoardYou | null }) {
     <section className="mt-14 border-t pt-8" style={{ borderColor: "var(--el-rule)" }}>
       <H2>{COPY.joinTitle}</H2>
       <Body className="mt-3">{you?.shareHref ? COPY.joinYou : COPY.join}</Body>
-      <FactStrip className="mt-6" facts={STYLE_PARTS.map((part) => ({ tag: COPY.unlockTag(TEAM_STYLE_TIERS[part]), value: STYLE_PART_TH[part] }))} />
       <Body className="mt-4">{COPY.joinStory}</Body>
       <Body secondary className="mt-4">
         {COPY.explain}

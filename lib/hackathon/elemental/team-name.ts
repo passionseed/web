@@ -46,3 +46,12 @@ export function isRudeTeamName(name: string): boolean {
   const folded = foldName(name);
   return FOLDED.some((w) => folded.includes(w));
 }
+
+/**
+ * One team name (Big, 2026-12-02): the name the team set for the lobby and
+ * board, or else the name typed at sign-up. Both pass the rude-word check,
+ * and both rename paths now save the same name. Null when neither is set.
+ */
+export function teamDisplayName(boardName: string | null | undefined, teamName: string | null | undefined): string | null {
+  return boardName?.trim() || teamName?.trim() || null;
+}

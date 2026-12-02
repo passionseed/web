@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 
-import { DEFAULT_STYLE, TEAM_STYLE_TIERS, type TeamStyleCardData } from "@/lib/hackathon/elemental/team-style";
+import { DEFAULT_STYLE, type TeamStyleCardData } from "@/lib/hackathon/elemental/team-style";
 
 import { demoStyleCard } from "../demo";
 import { CompactTeamLine, TeamLine, teamLineCompactText, teamLineParts } from "../TeamLine";
@@ -28,14 +28,9 @@ describe("the team line's text", () => {
     expect(teamLineParts(base)).toEqual(["ยังไม่ขึ้นกระดาน", "อีก 1 เครื่องขึ้นกระดาน"]);
   });
 
-  it("gives the rank, the last unlock and what unlocks next, as text (no meter)", () => {
-    expect(teamLineParts({ ...base, rank: 5, devices: TEAM_STYLE_TIERS.font + 6 })).toEqual([
-      "อันดับ 5 จาก 23",
-      "ปลดล็อกฟอนต์แล้ว",
-      `อีก ${TEAM_STYLE_TIERS.effect - TEAM_STYLE_TIERS.font - 6} เครื่อง ปลดล็อกเอฟเฟกต์`,
-    ]);
-    expect(teamLineParts({ ...base, rank: 19, devices: 4 })).toEqual(["อันดับ 19 จาก 23", `อีก ${TEAM_STYLE_TIERS.color - 4} เครื่อง ปลดล็อกสี`]);
-    expect(teamLineParts({ ...base, rank: 1, devices: 142 })).toEqual(["อันดับ 1 จาก 23", "ปลดล็อกครบแล้ว"]);
+  it("gives the rank and the one way to unlock styles, as text (no meter)", () => {
+    expect(teamLineParts({ ...base, rank: 5, devices: 31 })).toEqual(["อันดับ 5 จาก 23", "ปลดล็อกสี ฟอนต์ และเอฟเฟกต์ด้วยสตอรี่ IG"]);
+    expect(teamLineParts({ ...base, rank: 1, devices: 142 })).toEqual(["อันดับ 1 จาก 23", "ปลดล็อกสี ฟอนต์ และเอฟเฟกต์ด้วยสตอรี่ IG"]);
   });
 
   it("says a member's Instagram Story unlocked everything, instead of the device tiers", () => {

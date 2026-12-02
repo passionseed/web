@@ -10,26 +10,20 @@ import { isRudeTeamName } from "./team-name";
  * colour pairs, never a free second colour. The server checks every save
  * with checkStyleSave().
  *
- * Sharing unlocks the lists, like a Nitro perk: the more real devices open the
- * share links of a team's members, the more of a style the team can change.
- * A live Instagram Story proof from any member (lib/hackathon/elemental/story-proof.ts)
- * unlocks every part at once (Big, 2026-11-27). Every unlock function takes it
- * as storyProof. Sharing earns looks only, never a seat.
+ * One way to unlock (Big, 2026-12-02): a live Instagram Story proof from any
+ * member (150 views, lib/hackathon/elemental/story-proof.ts) unlocks every
+ * part at once. Device counts no longer unlock anything (they still rank the
+ * board); the devices argument stays so callers and saved data don't change.
+ * Sharing earns looks only, never a seat.
  * Safe to import in the browser.
  */
 
-/** Devices (summed over every member's share link) that unlock each part. Same for teams and solo sign-ups. */
-export const TEAM_STYLE_TIERS = { color: 10, font: 25, effect: 50 } as const;
-
-export type StylePart = keyof typeof TEAM_STYLE_TIERS;
+export type StylePart = "color" | "font" | "effect";
 export const STYLE_PARTS: readonly StylePart[] = ["color", "font", "effect"];
 
 // copy: placeholder — Angpao rewrites
 /** What each unlock opens, in Thai (the team line, the editor and the board). */
 export const STYLE_PART_TH: Record<StylePart, string> = { color: "สี", font: "ฟอนต์", effect: "เอฟเฟกต์" };
-
-/** The team meter's length: the last unlock. */
-export const TEAM_METER_GOAL = TEAM_STYLE_TIERS.effect;
 
 /**
  * Fonts that carry Thai and Latin (next/font/google, see
@@ -159,24 +153,9 @@ export function parseStyle(raw: unknown): TeamNameStyle | null {
   return { font: r.font, color: r.color, effect: r.effect, pair: isPair(r.pair) ? r.pair : DEFAULT_STYLE.pair };
 }
 
-/** What a team can change: by its devices, or everything once a member has a live Story proof. */
+/** What a team can change: everything once a member has a live Story proof, otherwise only the plain style. */
 export function unlockedParts(devices: number, storyProof = false): Record<StylePart, boolean> {
-  if (storyProof) return { color: true, font: true, effect: true };
-  return {
-    color: devices >= TEAM_STYLE_TIERS.color,
-    font: devices >= TEAM_STYLE_TIERS.font,
-    effect: devices >= TEAM_STYLE_TIERS.effect,
-  };
-}
-
-/** The next part to unlock and how many more devices it needs, or null when everything is open (a Story proof opens it all). */
-export function nextUnlock(devices: number, storyProof = false): { part: StylePart; at: number; left: number } | null {
-  if (storyProof) return null;
-  for (const part of STYLE_PARTS) {
-    const at = TEAM_STYLE_TIERS[part];
-    if (devices < at) return { part, at, left: at - devices };
-  }
-  return null;
+  return { color: storyProof, font: storyProof, effect: storyProof };
 }
 
 /** The parts of a style that differ from the default but aren't unlocked yet. */

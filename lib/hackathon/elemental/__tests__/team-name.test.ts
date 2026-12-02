@@ -1,5 +1,5 @@
 import { registrationSchema } from "../registration";
-import { foldName, isRudeTeamName } from "../team-name";
+import { foldName, isRudeTeamName, teamDisplayName } from "../team-name";
 
 describe("isRudeTeamName", () => {
   it.each(["Fuck Yeah", "f.u.c.k", "fuuuuck", "SH1T team", "ทีมเหี้ย", "ค ว ย", "มึงอะ", "b1tch"])("blocks %s", (name) => {
@@ -35,5 +35,14 @@ describe("registrationSchema team name", () => {
 
   it("accepts an ordinary one", () => {
     expect(registrationSchema.safeParse({ ...base, teamName: "ไฟป่า" }).success).toBe(true);
+  });
+});
+
+describe("teamDisplayName: one team name (Big, 2026-12-02)", () => {
+  it("uses the lobby name, or else the name typed at sign-up", () => {
+    expect(teamDisplayName("ไฟป่า", "ทีม Big")).toBe("ไฟป่า");
+    expect(teamDisplayName(null, "ทีม Big")).toBe("ทีม Big");
+    expect(teamDisplayName("  ", " ทีม Big ")).toBe("ทีม Big");
+    expect(teamDisplayName(null, null)).toBeNull();
   });
 });

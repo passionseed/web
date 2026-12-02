@@ -1,5 +1,6 @@
 import "server-only";
 
+import { teamDisplayName } from "@/lib/hackathon/elemental/team-name";
 import { createAdminClient } from "@/utils/supabase/admin";
 import { isMissingColumn } from "@/lib/supabase/missing-column";
 import { elementalCountingEndsAt } from "@/lib/hackathon/elemental/link-views-shared";
@@ -52,7 +53,7 @@ async function withColumnFallback<T>(run: (full: boolean) => Promise<T>): Promis
   }
 }
 
-type TeamDbRow = { id: string; board_name?: string | null; board_name_set_at?: string | null; name_style?: unknown; leaderboard_hidden?: boolean | null };
+type TeamDbRow = { id: string; name?: string | null; board_name?: string | null; board_name_set_at?: string | null; name_style?: unknown; leaderboard_hidden?: boolean | null };
 type RegDbRow = {
   id: string;
   team_id: string | null;
@@ -74,7 +75,7 @@ async function loadTeams(eventSlug: string): Promise<BoardTeamRow[]> {
     allRows<TeamDbRow>((from, to) =>
       db
         .from("hackathon_event_teams")
-        .select(full ? "id, board_name, board_name_set_at, name_style, leaderboard_hidden" : "id")
+        .select(full ? "id, name, board_name, board_name_set_at, name_style, leaderboard_hidden" : "id")
         .eq("event_slug", eventSlug)
         .order("id")
         .range(from, to) as unknown as Page<TeamDbRow>,
@@ -82,7 +83,7 @@ async function loadTeams(eventSlug: string): Promise<BoardTeamRow[]> {
   );
   return rows.map((t) => ({
     id: t.id,
-    boardName: t.board_name ?? null,
+    boardName: teamDisplayName(t.board_name, t.name),
     nameSetAt: t.board_name_set_at ?? null,
     style: t.name_style ?? null,
     hidden: Boolean(t.leaderboard_hidden),

@@ -23,7 +23,6 @@ jest.mock("@/lib/supabase/hackathon-story-proofs", () => ({
 }));
 jest.mock("@/lib/hackathon/elemental/team-style-phase", () => ({ teamStyleEditable: () => editable }));
 
-import { TEAM_STYLE_TIERS } from "@/lib/hackathon/elemental/team-style";
 
 import { POST } from "./route";
 
@@ -51,7 +50,8 @@ beforeEach(() => {
 });
 
 it("saves a board name and a style the team has unlocked, for the whole team", async () => {
-  teamLinkNumbers.mockResolvedValue({ devices: TEAM_STYLE_TIERS.effect, paid: 2 });
+  teamLinkNumbers.mockResolvedValue({ devices: 50, paid: 2 });
+  teamHasStoryProof.mockResolvedValue(true);
   const { status, json } = await save({ style: FULL, boardName: "  ไฟป่า " });
   expect(status).toBe(200);
   expect(json).toMatchObject({ style: FULL, boardName: "ไฟป่า" });
@@ -66,11 +66,11 @@ it("saves a board name alone without counting devices", async () => {
   expect(saveNameStyle).toHaveBeenCalledWith("elemental-2026", { id: "reg-1", teamId: "team-1" }, { style: undefined, boardName: "ไฟป่า" });
 });
 
-it("refuses a part the team hadn't unlocked", async () => {
-  teamLinkNumbers.mockResolvedValue({ devices: TEAM_STYLE_TIERS.font, paid: 0 });
+it("refuses a part the team hadn't unlocked: devices alone open nothing", async () => {
+  teamLinkNumbers.mockResolvedValue({ devices: 500, paid: 0 });
   const { status, json } = await save({ style: FULL });
   expect(status).toBe(403);
-  expect(json).toMatchObject({ error: "locked", parts: ["effect"] });
+  expect(json).toMatchObject({ error: "locked", parts: ["color", "font", "effect"] });
   expect(saveNameStyle).not.toHaveBeenCalled();
 });
 
