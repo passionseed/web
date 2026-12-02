@@ -15,7 +15,7 @@ export const BOARD_COPY: {
   staff: { quiet: string; nudges: string[] };
 } = {
   // [TH-REVIEW] the frame's one-line hint, under the header.
-  hint: "กด + เพิ่ม ในช่องไหนก็ได้ หรือลากโน้ตไปวาง ลากลูกศรจากโน้ตสัมภาษณ์และจากฟีเจอร์ไปหาจุดเจ็บที่เกี่ยวข้อง",
+  hint: "กด + เพิ่ม ในช่องไหนก็ได้ หรือลากโน้ตไปวาง ลากลูกศรจากโน้ตสัมภาษณ์และจากฟีเจอร์ไปหาจุดปัญหาที่เกี่ยวข้อง",
   // [TH-REVIEW] header: label, then the seven boxes.
   header: (label: string) => `${label}   กล่องหลักฐาน  E1.1 · E1.2 · E1.3 · E2.1 · E2.2 · E3.1 · E3.2`,
   zones: {
@@ -24,11 +24,11 @@ export const BOARD_COPY: {
     // [TH-REVIEW]
     interview: { title: "คุยกับกลุ่มเป้าหมาย", question: "ครั้งล่าสุดที่เจอปัญหานี้ เกิดอะไรขึ้น แล้วตอนนั้นเขาทำอะไร?" },
     // [TH-REVIEW]
-    pain: { title: "จุดเจ็บ · Pain", question: "จัดกลุ่มโน้ตตามจุดเจ็บแล้วลากลูกศรไปหา จุดไหนคนเสียเวลาหรือเงินแก้อยู่แล้ว?" },
+    pain: { title: "จุดปัญหา · Pain", question: "จัดกลุ่มโน้ตตามจุดปัญหาแล้วลากลูกศรไปหา จุดไหนคนเสียเวลาหรือเงินแก้อยู่แล้ว?" },
     // [TH-REVIEW]
     problem: { title: "สรุปปัญหา", question: "สรุปปัญหาให้จบใน 1 ประโยคตามแบบฟอร์มในกรอบ" },
     // [TH-REVIEW]
-    idea: { title: "ฟีเจอร์หลัก", question: "ใส่ไม่เกิน 3 ฟีเจอร์ ลากลูกศรจากแต่ละฟีเจอร์ไปหาจุดเจ็บ ไม่มีลูกศรคือวิตามิน" },
+    idea: { title: "ฟีเจอร์หลัก", question: "ใส่ไม่เกิน 3 ฟีเจอร์ ลากลูกศรจากแต่ละฟีเจอร์ไปหาจุดปัญหา ไม่มีลูกศรคือวิตามิน" },
     // [TH-REVIEW]
     test: { title: "ให้กลุ่มเป้าหมายลองใช้", question: "ให้เขาลองงานหลัก ทำจนเสร็จเองโดยไม่มีคนช่วยไหม?" },
     // [TH-REVIEW]
@@ -41,7 +41,7 @@ export const BOARD_COPY: {
   // [TH-REVIEW] the problem sentence's template, an editable text under the problem zone's title.
   problemTemplate: "[ลูกค้า] ต้อง [งานที่ต้องทำ] แต่ [ปัญหาที่เจ็บ] ตอนนี้เขาแก้ด้วย [วิธีที่ใช้อยู่] ซึ่งยัง [ไม่ดีตรงไหน]",
   // [TH-REVIEW] the grey label on a feature with no arrow to a pain (staff page, later the board).
-  vitamin: "ยังไม่โยงจุดเจ็บ · Vitamin",
+  vitamin: "ยังไม่โยงจุดปัญหา · Vitamin",
   // [TH-REVIEW] staff page: a board with no edits for 24 hours, and two nudges staff may paste to the team.
   staff: {
     quiet: "ไม่มีการแก้ไขบอร์ดมาอย่างน้อย 24 ชม.",
