@@ -40,6 +40,8 @@ const PUBLIC_ROUTE_PREFIXES = [
   "/api/techseed",
   "/projectseed",
   "/talent",
+  // BAScii internship listing: students open it from the Year 1 group, signed out.
+  "/internship",
   "/map",
   "/pathlab",
   "/shift",
