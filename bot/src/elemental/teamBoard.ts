@@ -27,6 +27,7 @@ import { memberRolesPort } from "./staffcheck";
 export const BOARD_ENSURE_FN = "elemental_bot_board_ensure";
 export const BOARD_ACCESS_FN = "elemental_bot_board_access";
 export const STAFF_IDS_FN = "elemental_bot_staff_ids";
+export const BOARD_CLOSE_FN = "elemental_bot_board_close_dead";
 /** How long a guild's staff roles are reused before they are read again. */
 export const STAFF_TTL_MS = 5 * 60_000;
 
@@ -110,7 +111,22 @@ export interface BoardTeam {
 }
 
 /**
- * Makes (first time) or keeps team's board, then sets who is on it.
+ * Boards of teams that are no longer live (archived): everyone but the board
+ * owner is taken off, in SQL. Run once per audit. Never throws.
+ */
+export async function closeDeadBoards(rt: ElementalRuntime, guildId: string): Promise<number> {
+  if (rt.env?.teamBoards === false) return 0;
+  try {
+    return (await rt.api.call<number>(BOARD_CLOSE_FN, guildId)) ?? 0;
+  } catch (error) {
+    console.error(`[elemental] closed team boards not cleared (${code(error)})`);
+    return 0;
+  }
+}
+
+/**
+ * Makes (first time) or keeps team's board, then sets who is on it. Access is
+ * set even when making or keeping the board fails, so access never fails open.
  * `students` are the channel's students (classifyMembers' students).
  */
 export async function syncTeamBoard(
@@ -121,22 +137,39 @@ export async function syncTeamBoard(
   students: readonly string[],
 ): Promise<BoardOutcome> {
   if (rt.env?.teamBoards === false) return { ok: false, reason: "off" };
+  // Make or keep the board first; a failure here (a deleted frame, a slow query) must never
+  // stop access from being set below, so someone who left still loses the board.
+  let ensure: EnsureReply | null = null;
+  let ensureError: string | null = null;
   try {
-    let ensure = await rt.api.call<EnsureReply>(BOARD_ENSURE_FN, guildId, team.team_id, null);
+    ensure = await rt.api.call<EnsureReply>(BOARD_ENSURE_FN, guildId, team.team_id, null);
     if (ensure.needs_frame) {
-      if (!ensure.owner_id) return { ok: false, reason: "no_board_owner" };
+      if (!ensure.owner_id) throw Object.assign(new Error("no board owner"), { code: "no_board_owner" });
       const frame = buildTeamFrame({ teamId: team.team_id, label: ensure.label, ownerId: ensure.owner_id });
       ensure = await rt.api.call<EnsureReply>(BOARD_ENSURE_FN, guildId, team.team_id, JSON.stringify(frame));
     }
-    if (!ensure.board_id) return { ok: false, reason: "no_board" };
+  } catch (error) {
+    ensureError = code(error);
+    console.error(`[elemental] team board not kept (${ensureError})`);
+  }
 
+  let access: AccessReply;
+  try {
     const staff = await guildStaffAccess(rt, guildId, settings);
     const locked = students.length < 2;
     const editors = [...(locked ? [] : students), ...staff.edit];
     const viewers = [...(locked ? students : []), ...staff.view];
-    const access = await rt.api.call<AccessReply>(BOARD_ACCESS_FN, guildId, team.team_id, editors, viewers);
+    access = await rt.api.call<AccessReply>(BOARD_ACCESS_FN, guildId, team.team_id, editors, viewers);
     if (access.unlinked) console.warn(`[elemental] team board: ${access.unlinked} person(s) not signed in to PassionSeed with Discord yet`);
+  } catch (error) {
+    const reason = code(error);
+    // board_not_found: nothing to protect yet (the board was never made).
+    if (reason !== "board_not_found") console.error(`[elemental] team board access not set (${reason})`);
+    return { ok: false, reason: ensureError ?? reason };
+  }
+  if (ensureError || !ensure?.board_id) return { ok: false, reason: ensureError ?? "no_board" };
 
+  try {
     if (ensure.linked) {
       if (team.channel_id) {
         await syncCanvasPin(rt, team.channel_id, {
@@ -157,10 +190,8 @@ export async function syncTeamBoard(
         via: "staff",
       });
     }
-    return { ok: true, boardId: ensure.board_id, created: ensure.created, linked: ensure.linked, access };
   } catch (error) {
-    const reason = code(error);
-    console.error(`[elemental] team board not synced (${reason})`);
-    return { ok: false, reason };
+    console.error(`[elemental] team board link not announced (${code(error)})`);
   }
+  return { ok: true, boardId: ensure.board_id, created: ensure.created, linked: ensure.linked, access };
 }

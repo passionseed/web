@@ -127,12 +127,27 @@ BEGIN
   ASSERT (SELECT count(*) FROM public.elemental_boards WHERE team_id IS NULL) = 2, 'element boards untouched';
 END $$;
 
+-- An archived team's board is closed: every member taken off.
+DO $$
+DECLARE
+  g text := pg_temp.g_real();
+  t uuid := pg_temp.team_id(7);
+  b uuid := (SELECT board_id FROM public.elemental_boards WHERE team_id = pg_temp.team_id(7));
+BEGIN
+  PERFORM public.elemental_bot_board_access(g, t, ARRAY[pg_temp.uid(1), pg_temp.uid(3)], ARRAY[pg_temp.uid(50)]);
+  ASSERT public.elemental_bot_board_close_dead(g) = 0, 'live team boards are left alone';
+  PERFORM public.elemental_bot_team_archive(g, pg_temp.staff(), 7);
+  ASSERT public.elemental_bot_board_close_dead(g) = 3, 'archived board cleared';
+  ASSERT NOT EXISTS (SELECT 1 FROM public.whiteboard_members WHERE whiteboard_id = b), 'nobody left on it';
+END $$;
+
 -- Grants: the bot and service_role may call them; nobody else; helpers for no one.
 DO $$
 BEGIN
   ASSERT has_function_privilege('elemental_bot', 'public.elemental_bot_board_ensure(text, uuid, jsonb)', 'EXECUTE'), 'bot ensure';
   ASSERT has_function_privilege('elemental_bot', 'public.elemental_bot_board_access(text, uuid, text[], text[])', 'EXECUTE'), 'bot access';
   ASSERT has_function_privilege('elemental_bot', 'public.elemental_bot_staff_ids(text)', 'EXECUTE'), 'bot staff ids';
+  ASSERT has_function_privilege('elemental_bot', 'public.elemental_bot_board_close_dead(text)', 'EXECUTE'), 'bot close dead';
   ASSERT NOT has_function_privilege('authenticated', 'public.elemental_bot_board_access(text, uuid, text[], text[])', 'EXECUTE'), 'authenticated';
   ASSERT NOT has_function_privilege('anon', 'public.elemental_bot_board_ensure(text, uuid, jsonb)', 'EXECUTE'), 'anon';
   ASSERT NOT has_function_privilege('elemental_bot', 'public.elemental__save_as_owner(uuid, jsonb)', 'EXECUTE'), 'helper';

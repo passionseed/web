@@ -10,6 +10,7 @@
 --     frame the bot built (lib/elemental/board/frame.ts), or keeps it in step
 --     with the team (element, plot label), and links the frame as the team's
 --     canvas, so /tester notes land with no /canvas link.
+--   * elemental_bot_board_close_dead: takes everyone off archived teams' boards.
 --   * elemental_bot_board_access: sets who is on the board, the same people
 --     the team channel lets in: the team's students edit (view only while the
 --     team has fewer than 2), Host and Safety edit (to remove notes), Helper
@@ -319,6 +320,32 @@ BEGIN
 
   RETURN jsonb_build_object('editors', cardinality(v_edit), 'viewers', cardinality(v_view),
     'removed', v_removed, 'unlinked', v_unlinked);
+END;
+$$;
+
+/**
+ * Takes everyone but the owner off the boards of teams that are no longer
+ * live (archived), so a board never outlives its team's access. The bot runs
+ * it once per guild every audit (5 minutes). Returns how many members were
+ * removed. Site admins can still open the boards read-only.
+ */
+CREATE OR REPLACE FUNCTION public.elemental_bot_board_close_dead(p_guild_id text)
+RETURNS integer
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v_settings public.elemental_settings := public.elemental__settings(p_guild_id);
+  v_removed integer;
+BEGIN
+  DELETE FROM public.whiteboard_members m
+  USING public.elemental_boards b
+  JOIN public.elemental_teams t ON t.id = b.team_id
+  WHERE b.edition = v_settings.edition AND m.whiteboard_id = b.board_id
+    AND NOT public.elemental__is_live(t.status);
+  GET DIAGNOSTICS v_removed = ROW_COUNT;
+  RETURN v_removed;
 END;
 $$;
 

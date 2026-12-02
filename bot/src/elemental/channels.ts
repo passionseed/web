@@ -14,7 +14,7 @@ import type { ElementalRuntime, ElementalSettings } from "./context";
 import { isSnowflake } from "./ids";
 import { TEAM_CHANNEL_STAFF, isElement, roleId, type ElementKey } from "./roles";
 import { classifyMembers } from "./staffcheck";
-import { syncTeamBoard } from "./teamBoard";
+import { closeDeadBoards, syncTeamBoard } from "./teamBoard";
 
 /**
  * Team channels: one private text channel per live team, named
@@ -759,6 +759,8 @@ export async function auditTeamChannels(rt: ElementalRuntime, port?: (guildId: s
       const actual = channelId ? await guild.memberOverwriteIds!(channelId) : null;
       return actual !== null && sameSet(expected, new Set(actual.filter((id) => id !== botUserId)));
     };
+    // Archived teams' boards lose everyone (never throws).
+    await closeDeadBoards(rt, guildId);
     for (const row of rows) {
       try {
         const people = await classifyMembers(rt, guildId, settings, row.member_ids ?? []);

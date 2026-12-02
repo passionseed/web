@@ -98,6 +98,21 @@ describe("team board", () => {
     spy.mockRestore();
   });
 
+  test("access is still set when keeping the board fails (never fails open)", async () => {
+    const { rt, calls } = runtime([]);
+    const call = rt.api.call.bind(rt.api);
+    (rt.api as { call: unknown }).call = async (fn: string, ...args: unknown[]) => {
+      if (fn === BOARD_ENSURE_FN) throw Object.assign(new Error("el:frame_gone"), { code: "frame_gone" });
+      return call(fn, ...args);
+    };
+    const spy = jest.spyOn(console, "error").mockImplementation(() => undefined);
+    const out = await syncTeamBoard(rt, GUILD, settings, { team_id: TEAM }, [user(1), user(2)]);
+    expect(out).toEqual({ ok: false, reason: "frame_gone" });
+    expect(calls.find((c) => c.fn === BOARD_ACCESS_FN)?.args[2]).toEqual([user(1), user(2), user(90), user(91)]);
+    spy.mockRestore();
+    forgetStaffAccess(rt);
+  });
+
   test("staff roles are read once per few minutes, not per team", async () => {
     const { rt, calls } = runtime([made, made]);
     await syncTeamBoard(rt, GUILD, settings, { team_id: TEAM }, [user(1), user(2)]);
