@@ -207,21 +207,26 @@ done, 1 to 5. Weights are drafts and, with the box rule, still Big's call
 | Pitch | 10% | E3.2 |
 
 **Export for the judging sheet.** From Thu 10 Dec 18:00, staff download one
-CSV with one row per handed-in team, in exactly this column order, and paste
-it into the sheet's Teams tab:
+CSV with one row per handed-in team. It has these 17 columns in exactly this
+order. Staff paste the rows, without the header, into `Teams!B4`, which fills
+columns B to R:
 
-| Column | Value |
-|---|---|
-| team | Team code |
-| board | Board name (or ทีมปริศนา + code) |
-| element | water, earth, air, fire or aether |
-| video | Video link |
-| prototype | Prototype link |
-| task | The main task to try |
-| page | Hand-in page link |
-| before_after | The before-and-after line |
-| E1.1 … E3.2 | The seven boxes, 1 or 0, one column each, in table order |
-| retest | The retest pip, 1 or 0 |
+| # | Column | Value |
+|---|---|---|
+| 1 | team | Team code |
+| 2 | board | Board name (or ทีมปริศนา + code) |
+| 3 | project | Project name |
+| 4 | element | `Water`, `Earth`, `Air`, `Fire` or `Aether`, exactly as written: they're the sheet's dropdown values and prize lookup keys |
+| 5 | video | Video link |
+| 6 | prototype | Prototype link |
+| 7 | task | The main task to try |
+| 8 | page | Hand-in page link |
+| 9 | before_after | The before-and-after line |
+| 10–16 | E1.1, E1.2, E1.3, E2.1, E2.2, E3.1, E3.2 | The seven boxes, 1 or 0 |
+| 17 | retest | The retest pip, 1 or 0 |
+
+The gate checks ("In by 18:00", "fits the theme", "no hard line broken") are
+sheet columns T to V. Staff fill them by hand, so the export leaves them out.
 
 The export carries no names, schools, contacts or Discord ids, only what
 judges already see on the hand-in page.
