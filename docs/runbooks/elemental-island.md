@@ -129,6 +129,7 @@ when it landed). CI's `elemental-sql` job checks the order.
 - `20261201230200_elemental_lessons.sql`
 - `20261201230300_elemental_team_element.sql` (a nullable `element` on `hackathon_event_teams`)
 - `20261201230400_elemental_registration_bridge.sql` (member sync and team import)
+- `20261202190000_elemental_team_boards.sql` (one private board per team; PR #530, before the Fri 4 Dec import)
 
 If `main` gains a later migration before the merge, rename these to sort
 after it (CI fails until you do).
@@ -316,6 +317,38 @@ access edit), owned by `board_owner` (the staff account's user id or sign-in
 email). If an element passes 15 teams, make another board and list the ids for
 that element instead of `"auto"`.
 
+### F2. Team boards (made by the bot, from 20261202190000_elemental_team_boards.sql)
+
+Each live team gets its own private board, `Elemental water-03`, the first
+time the bot syncs its team channel (on the Fri 4 Dec import, or any later
+team). Nothing to run. The board holds one frame with the seven evidence
+sections (`lib/elemental/board/frame.ts`) and is linked as the team's canvas,
+so `/tester` notes land with no `/canvas link`; the link is pinned in the team
+channel. The element boards above stay: the first one's owner owns every team
+board, so seed must have run.
+
+Who is on a team board follows the team channel, re-checked every 5 minutes:
+
+| Who | Board |
+|---|---|
+| The team's students (in the server, with Paid), 2 or more | Edit |
+| The students of a team with fewer than 2 | View only |
+| Host, Safety | Edit (to remove a note) |
+| Helper, Mentor | View |
+| Judge, problem owners without a staff role, other teams | No access |
+
+- [ ] A person gets in only once they sign in to passionseed.org with Discord
+      (the seat page's "เข้า Discord ด้วยบัญชีของเรา"). Staff too: every Host,
+      Helper, Mentor and Safety needs that sign-in **and** an `is_staff`
+      member row (`/el link` as staff). The bot logs how many people it could
+      not map, never who.
+- [ ] Site admins can open any board read-only from `/admin`.
+- [ ] An element change (`/el team-set-element`, or the web until it closes)
+      keeps the same board: the bot renames it and its frame (`fire-12` to
+      `water-07`) and links it again. Nothing moves between boards.
+- [ ] A deleted frame is not remade: restore it from the board's version
+      history; the next sync links it again.
+
 ## G. Seed both servers (Wed 2 Dec, after B and E; again after any id change)
 
 `scripts/elemental/local/seed.json` is git-ignored. Start from `--help`:
@@ -489,7 +522,7 @@ pnpm exec dotenv -e .env.local -- tsx scripts/elemental/import-teams.ts --elemen
       at 10:15**, after web team changes close at 10:00. A team whose web
       element changed after it is on the island is reported; if staff agree,
       `/el team-set-element slot:<n> element:<x>` moves its plot, channel
-      category and canvas board (the team must link a canvas on the new board).
+      category and channel; the team keeps its own board, renamed (F2).
 - [ ] Students with no team stay off every team: `/el unteamed`, then
       `/el team-create`.
 
@@ -551,6 +584,7 @@ says "already claimed".
 | Demo Day post missing at 12:00 on Sat 12 | Host | `/el post-now kind:demo` |
 | Legend or campfire picture missing at 19:55 | Host | `/el post-now kind:legend` or `kind:call` |
 | Notes not on the canvas | Helper | Entries still count. `/el resync` |
+| Student cannot open the team board | Helper | They must sign in to passionseed.org with Discord; access follows within 5 minutes. A team under 2 students only views |
 | Team channel not created | Host | The sweep retries every 3 minutes. Check Manage Channels, Manage Roles and that the category is not full |
 | Staff role given to a student on a team | Host | Staff can never be on a team; take the role off, or archive and remake the team |
 | `/report` not reaching `#reports` | Safety | The pinned fallback; check `channels.reports` and the bot's View/Send there |

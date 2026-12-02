@@ -528,6 +528,8 @@ describe("Elemental end to end", () => {
     const env = parseElementalEnv({
       ELEMENTAL_GUILD_IDS: `${REAL},${DRY}`,
       ELEMENTAL_DATABASE_URL: connectionString(DATABASE, "elemental_bot", BOT_PASSWORD),
+      // This run walks the /canvas link flow on the shared element boards; team boards have their own tests.
+      ELEMENTAL_TEAM_BOARDS: "off",
     });
     pool = createRolePool(env.databaseUrl, "elemental-e2e");
     api = createElementalApi(pool);

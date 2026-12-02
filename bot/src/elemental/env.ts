@@ -27,6 +27,12 @@ export interface ElementalEnv {
   qaUrl?: string;
   /** Sent as x-elemental-qa-secret to qaUrl; the web's ELEMENTAL_QA_SECRET. Required with qaUrl. */
   qaSecret?: string;
+  /**
+   * Each team's private board (teamBoard.ts). On unless ELEMENTAL_TEAM_BOARDS=off:
+   * the release lead's switch if boards misbehave during the event (teams then
+   * use /canvas link on the element boards, as before). Absent when on.
+   */
+  teamBoards?: false;
 }
 
 /**
@@ -205,5 +211,7 @@ export function parseElementalEnv(source: Source = process.env): ElementalEnv {
     cardUrl: cardUrl ? checkWebUrl(cardUrl, "ELEMENTAL_CARD_URL") : null,
     cardSecret,
     ...qa,
+    // Absent (on) unless switched off.
+    ...(optional(source, "ELEMENTAL_TEAM_BOARDS")?.toLowerCase() === "off" ? { teamBoards: false } : {}),
   };
 }
