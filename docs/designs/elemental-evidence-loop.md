@@ -191,9 +191,40 @@ The hand-in becomes **one page per team plus a short video**:
 | Video | Up to 3 minutes, in this order: the problem (what they heard), demo, the change they made, what's next. A screen recording with voice is fine. |
 | Prototype | Link, with the main task written next to it so judges can try it |
 
-Judges see the seven boxes first, then the video, then the prototype. The
-judging rubric should be the same seven boxes plus quality; if a separate
-rubric exists, it is lined up with these before Fri 11 Dec.
+Judges see the seven boxes first, then the video, then the prototype.
+
+**Judging (Fri 11 Dec, online, decides every prize).** The judging sheet uses
+the 4 criteria Angpao set on 20 Nov. Each box counts under exactly one of
+them. The boxes show that a step happened, and judges score how well it was
+done, 1 to 5. Weights are drafts and, with the box rule, still Big's call
+(brain `private/hackathon-ops/judging.md#the-sheet`).
+
+| Criterion | Weight (draft) | Boxes |
+|---|---|---|
+| Does it work? | 35% | E2.1, E2.2 |
+| Evidence from real people | 30% | E1.2, E3.1 |
+| Understanding the problem, plus the next 4 weeks | 25% | E1.1, E1.3 |
+| Pitch | 10% | E3.2 |
+
+**Export for the judging sheet.** From Thu 10 Dec 18:00, staff download one
+CSV with one row per handed-in team, in exactly this column order, and paste
+it into the sheet's Teams tab:
+
+| Column | Value |
+|---|---|
+| team | Team code |
+| board | Board name (or ทีมปริศนา + code) |
+| element | water, earth, air, fire or aether |
+| video | Video link |
+| prototype | Prototype link |
+| task | The main task to try |
+| page | Hand-in page link |
+| before_after | The before-and-after line |
+| E1.1 … E3.2 | The seven boxes, 1 or 0, one column each, in table order |
+| retest | The retest pip, 1 or 0 |
+
+The export carries no names, schools, contacts or Discord ids, only what
+judges already see on the hand-in page.
 
 **Video privacy:** no faces or names of testers unless they agreed; most
 testers are students too. Hands, screens and the prototype are enough.
@@ -222,7 +253,7 @@ hand-in. That is the reason to report all week.
 | 3 | Board frames, and reports landing in them | Thu 3 Dec rehearsal |
 | 4 | Mentor brief, one-tap tick, open slots on the nightly card | Sat 5 Dec |
 | 5 | Questions for owner Q&A | Before the first owner Q&A session |
-| 6 | Hand-in page (boxes, before and after, video, prototype) | Tue 8 Dec |
+| 6 | Hand-in page (boxes, before and after, video, prototype), plus the staff CSV export for the judging sheet | Tue 8 Dec |
 
 Anything for the rehearsal that is not green by Thu 3 Dec 15:00 doesn't ship;
 the trees and `/tester` keep working as they are. Migrations are additive,
@@ -237,5 +268,7 @@ dry-run first, and applied before the web release that needs them.
 
 ## Open
 
-- The judging rubric for Fri 11 Dec, if one exists.
-- When the first owner Q&A session is, which sets item 5's date.
+- Judging weights and the box rule (Big's call). The sheet and the export
+  columns above are settled.
+- Item 5's date: owner Q&A sessions run 6 to 9 Dec (web PR #515), so the
+  questions are needed by Sun 6 Dec morning.
