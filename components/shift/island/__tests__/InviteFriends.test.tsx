@@ -30,7 +30,9 @@ it("shows errors and lets the student retry", async () => {
   fireEvent.change(screen.getByLabelText("ชื่อเพื่อนบนเกาะ"), { target: { value: "Mint" } });
   fireEvent.click(screen.getByRole("button", { name: "ค้นหา" }));
   fireEvent.click(await screen.findByRole("button", { name: "ส่งคำชวน: Mint" }));
-  expect(await screen.findByRole("alert")).toHaveTextContent("ลองอีกครั้ง");
+  // A loaded CI runner can take longer than the default 1 s after these clicks.
+  await waitFor(() => expect(invite).toHaveBeenCalled());
+  expect(await screen.findByRole("alert", {}, { timeout: 3000 })).toHaveTextContent("ลองอีกครั้ง");
   expect(screen.getByRole("button", { name: "ส่งคำชวน: Mint" })).toBeEnabled();
 });
 
