@@ -51,7 +51,9 @@ export const JOIN = {
 
   // [TH-REVIEW] the public picker message in #start-here (no mentions): for people with no team yet;
   // needs Discord connected on the seat page first.
-  pickerPost: "ยังไม่มีทีม? เลือกธาตุไว้ก่อนได้เลย (ต้องกดปุ่ม \"เข้า Discord ด้วยบัญชีของเรา\" ในหน้าที่นั่งบน passionseed.org ก่อน) เปลี่ยนได้จนกว่าจะมีทีม",
+  pickerPost:
+    "ยังไม่มีทีม? กดเลือกธาตุที่สนใจไว้ก่อนได้เลย ทีมงานจะใช้ช่วยจัดทีมให้ (ต้องกดปุ่ม \"เข้า Discord ด้วยบัญชีของเรา\" ในหน้าที่นั่งบน passionseed.org ก่อน)\n" +
+    "มีทีมแล้ว? ธาตุเป็นของทั้งทีม เปลี่ยนได้ที่หน้าทีมบน passionseed.org ปุ่มในห้องนี้ใช้เปลี่ยนไม่ได้",
   // [TH-REVIEW] picker button label.
   pickerButton: (element: ElementKey) => label(element),
   // [TH-REVIEW] staff: picker posted.
