@@ -63,7 +63,10 @@ async function listFolders(): Promise<OwnerFolder[]> {
 export type QaBoardSession = OwnerQaRecord & {
   /** The credit name on the owner's confirmation (else the registered org name, else the slug). */
   name: string;
-  /** Shown to students and posted on Discord: the owner still has the mentor role, and a self-registered org is approved. */
+  /**
+   * Shown to students and posted on Discord: the owner still has the mentor
+   * role, or staff gave the time (record.via), and a self-registered org is approved.
+   */
   visible: boolean;
   /** A self-registered org staff haven't approved yet. */
   awaitingApproval: boolean;
@@ -83,8 +86,9 @@ export async function loadQaBoard(): Promise<QaBoardSession[]> {
       const approved = ownerUploadsOpen({ selfRegistered: f.hasMeta, approved: f.hasApproval });
       const row: QaBoardSession = {
         ...record,
-        name: confirm?.credit?.trim() || meta?.name || f.org,
-        visible: Boolean(confirm?.roles.mentor) && approved,
+        name: confirm?.credit?.trim() || meta?.name || record.name || f.org,
+        // The owner ticked mentor, or staff gave the time (a Q&A link or the admin page).
+        visible: (Boolean(confirm?.roles.mentor) || Boolean(record.via)) && approved,
         awaitingApproval: !approved,
       };
       return row;
@@ -94,8 +98,8 @@ export async function loadQaBoard(): Promise<QaBoardSession[]> {
 }
 
 /**
- * The sessions that block a time: only ones students see (mentor role on,
- * and a self-registered org approved by staff). Anyone can self-register an
+ * The sessions that block a time: only ones students see (mentor role on or
+ * a time staff gave, and a self-registered org approved by staff). Anyone can self-register an
  * org, so an unapproved org's pick must not squat a slot for real owners;
  * when staff approve it, a clash shows as the admin board's overlap warning.
  */

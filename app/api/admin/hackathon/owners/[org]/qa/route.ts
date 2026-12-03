@@ -11,7 +11,8 @@ import { requireAdmin, safeServerError } from "@/lib/security/route-guards";
  * POST /api/admin/hackathon/owners/<org>/qa
  * Staff, from /admin/hackathon/owners/qa:
  *   { action: "staff", host, meetUrl }           who hosts, and the Google Meet link (empty clears it)
- *   { action: "move", date, time, minutes }      set or move the owner's session, also after the owners' deadline
+ *   { action: "move", date, time, minutes }      set or move the owner's session, also after the owners' deadline;
+ *                                                saved with via "staff", so students see it even with the mentor role off
  * A move that overlaps another owner's session is refused (one staff host at a time).
  */
 export async function POST(request: NextRequest, { params }: { params: Promise<{ org: string }> }) {
@@ -34,17 +35,21 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (body?.action === "move") {
       const check = checkQaPick(body);
       if (!check.ok) return NextResponse.json({ error: check.error }, { status: 400 });
-      const confirm = await loadOwnerConfirm(org);
-      if (!confirm) return NextResponse.json({ error: "not_found" }, { status: 404 });
+      // An org with a confirmation, or one that already has a session (from its Q&A link).
+      const [confirm, previous] = await Promise.all([loadOwnerConfirm(org), loadOwnerQa(org)]);
+      if (!confirm && !previous) return NextResponse.json({ error: "not_found" }, { status: 404 });
       const clash = findQaClash(check.value, (await loadTakenQaSessions()).filter((s) => s.org !== org));
       if (clash) return NextResponse.json({ error: `Overlaps ${clash.org}'s session: move that one first` }, { status: 409 });
+      // Staff gave this time, so students see it even with the owner's mentor role off (owner-qa.ts QaVia).
       const record: OwnerQaRecord = {
         v: 1,
         org,
-        element: parseOwnerElement(confirm.element),
+        element: parseOwnerElement(confirm?.element) ?? previous?.element ?? null,
         startsAt: check.value.startsAt,
         minutes: check.value.minutes,
         savedAt: new Date().toISOString(),
+        via: "staff",
+        ...(previous?.name ? { name: previous.name } : {}),
       };
       await saveOwnerQa(record);
       return NextResponse.json({ ok: true, session: record });

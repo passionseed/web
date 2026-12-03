@@ -93,6 +93,26 @@ describe("the board", () => {
   });
 });
 
+describe("sessions staff gave (a Q&A link or the admin page)", () => {
+  it("shows them to students and blocks the time, even with the mentor role off or no confirmation", async () => {
+    // Agreed a Q&A by email, but the confirmation has mentor off.
+    put("elemental-owners/cmu-air/_confirm/1_d.json", confirm("cmu-air", false, "CMU"));
+    put(qaKey("cmu-air"), { ...session("cmu-air", "2026-12-09T17:00:00+07:00"), via: "staff" });
+    // A sponsor with no confirmation: the name comes from its link.
+    put(qaKey("sponsor-co"), { ...session("sponsor-co", "2026-12-06T13:00:00+07:00"), via: "link", name: "Sponsor Co" });
+    const board = await loadQaBoard();
+    const row = (org: string) => board.find((s) => s.org === org);
+    expect([row("cmu-air")?.name, row("cmu-air")?.visible]).toEqual(["CMU", true]);
+    expect([row("sponsor-co")?.name, row("sponsor-co")?.visible]).toEqual(["Sponsor Co", true]);
+    expect((await loadTakenQaSessions()).map((s) => s.org)).toEqual(["sponsor-co", "breathe-bkk", "cmu-air"]);
+  });
+
+  it("still hides a link session of a self-registered org staff haven't approved", async () => {
+    put(qaKey("river-k3f9q"), { ...session("river-k3f9q", "2026-12-06T10:00:00+07:00", 30), via: "link" });
+    expect((await loadQaBoard()).find((s) => s.org === "river-k3f9q")?.visible).toBe(false);
+  });
+});
+
 describe("staff fields and deleting", () => {
   it("writes staff fields to the HMAC key, never under the org's folder", async () => {
     await saveQaStaff("breathe-bkk", { host: "Pim", meetUrl: null }, new Date("2026-12-02T00:00:00Z"));

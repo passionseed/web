@@ -135,15 +135,62 @@ export type OwnerQaState = {
   googleCalendarUrl: string | null;
 };
 
+/**
+ * How a session was saved, when it wasn't by the owner on the owner page:
+ * "link" from the org's signed Q&A link (owner-qa-link.ts), "staff" from the
+ * admin page. Either one is staff's say-so, so the session shows to students
+ * even when the owner's confirmation has the mentor role off (some owners
+ * agreed to a Q&A by email, and some orgs never filled the confirmation).
+ */
+export type QaVia = "link" | "staff";
+
 /** elemental-owners/<org>/_qa.json: public by URL, so nothing private (no Meet link, no host). */
-export type OwnerQaRecord = { v: 1; org: string; element: OwnerElement | null; startsAt: string; minutes: QaMinutes; savedAt: string };
+export type OwnerQaRecord = {
+  v: 1;
+  org: string;
+  element: OwnerElement | null;
+  startsAt: string;
+  minutes: QaMinutes;
+  savedAt: string;
+  via?: QaVia;
+  /** The name students see, from the signed Q&A link, for an org with no confirmation to take it from. */
+  name?: string;
+};
+
+/** The longest name a Q&A link may carry. */
+export const QA_NAME_MAX = 60;
+
+/** A name for students to see: trimmed, single spaces, 1 to 60 characters, no < > or control characters. Else null. */
+export function cleanQaName(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const name = value.replace(/\s+/g, " ").trim();
+  if (!name || name.length > QA_NAME_MAX || /[\u0000-\u001f<>]/.test(name)) return null;
+  return name;
+}
 
 export function parseOwnerQaRecord(raw: unknown): OwnerQaRecord | null {
   if (!raw || typeof raw !== "object") return null;
   const r = raw as Record<string, unknown>;
   if (r.v !== 1 || typeof r.org !== "string" || !ORG_PATTERN.test(r.org) || typeof r.startsAt !== "string" || Number.isNaN(Date.parse(r.startsAt))) return null;
   if (!isQaMinutes(r.minutes) || typeof r.savedAt !== "string") return null;
-  return { v: 1, org: r.org, element: isElementKey(r.element) ? r.element : null, startsAt: r.startsAt, minutes: r.minutes, savedAt: r.savedAt };
+  const via = r.via === "link" || r.via === "staff" ? r.via : null;
+  const name = cleanQaName(r.name);
+  return {
+    v: 1,
+    org: r.org,
+    element: isElementKey(r.element) ? r.element : null,
+    startsAt: r.startsAt,
+    minutes: r.minutes,
+    savedAt: r.savedAt,
+    ...(via ? { via } : {}),
+    ...(name ? { name } : {}),
+  };
+}
+
+/** "17:00 ถึง 18:00": a start "HH:MM" and its end, for the Q&A link's time buttons. */
+export function qaRangeLabel(time: string, minutes: QaMinutes): string {
+  const [h, m] = time.split(":").map(Number);
+  return `${time} ถึง ${hhmm(h * 60 + m + minutes)}`;
 }
 
 /** The staff side of a session, kept at an HMAC-named key (owner-qa-key.ts) and read only by the server. */
