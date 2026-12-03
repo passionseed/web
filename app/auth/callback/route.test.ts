@@ -118,4 +118,13 @@ describe("Elemental Discord connect (security review of #451)", () => {
     expect(completeElementalDiscordLink).toHaveBeenCalledWith(expect.objectContaining({ linkState: null }));
     expect(response.headers.get("location")).toBe(`https://passionseed.org/hackathon/join/${payToken}?discord=owner_session`);
   });
+
+  it.each([
+    [{ error: "server_error", error_description: "Error getting user email from external provider" }, "email"],
+    [{ error: "access_denied" }, "auth"],
+  ])("sends a failed Discord link back to the sign-up with its reason", async (failure, expected) => {
+    const response = await callback({ next: `/hackathon/join/${payToken}`, ...failure });
+    expect(response.headers.get("location")).toBe(`https://passionseed.org/hackathon/join/${payToken}?discord=${expected}`);
+    expect(completeElementalDiscordLink).not.toHaveBeenCalled();
+  });
 });

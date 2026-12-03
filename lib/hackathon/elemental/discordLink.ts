@@ -57,6 +57,8 @@ export type ElementalDiscordOutcome =
   | "owner_session"
   | "not_paid"
   | "no_discord"
+  /** Discord gave no verified email, so Supabase refused the sign-in. */
+  | "email"
   | "auth"
   | "error";
 
@@ -68,6 +70,7 @@ const OUTCOMES: readonly ElementalDiscordOutcome[] = [
   "owner_session",
   "not_paid",
   "no_discord",
+  "email",
   "auth",
   "error",
 ];
