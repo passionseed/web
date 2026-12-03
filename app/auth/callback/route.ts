@@ -222,7 +222,12 @@ export async function GET(request: Request) {
   const failedElementalToken = tokenFromElementalJoinPath(next);
   if (failedElementalToken) {
     const retry = new URL(elementalJoinPath(failedElementalToken), origin);
-    retry.searchParams.set("discord", "auth");
+    // A Discord account without a verified email is the common failure, and
+    // the student can fix it themselves, so it gets its own message.
+    retry.searchParams.set(
+      "discord",
+      shiftDiscordAuthError(searchParams) === "discord_email" ? "email" : "auth"
+    );
     return NextResponse.redirect(retry);
   }
 
