@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 
 import { prepareElementalDiscordLink } from "@/app/hackathon/join/[token]/discord-actions";
 import { EL } from "@/components/hackathon/poster/elemental/brand";
-import { ELEMENTAL_DISCORD_SCOPES, elementalDiscordCallbackUrl } from "@/lib/hackathon/elemental/discordLink";
+import { ELEMENTAL_DISCORD_BUTTON_TH, ELEMENTAL_DISCORD_SCOPES, elementalDiscordCallbackUrl } from "@/lib/hackathon/elemental/discordLink";
 import { createClient } from "@/utils/supabase/client";
 
 /**
@@ -27,7 +27,7 @@ import { createClient } from "@/utils/supabase/client";
  * The connect button's label. An email to students quotes it word for word,
  * so every "connect Discord" button uses exactly this.
  */
-export const CONNECT_DISCORD_LABEL = "เข้า Discord ด้วยบัญชีของเรา";
+export const CONNECT_DISCORD_LABEL = ELEMENTAL_DISCORD_BUTTON_TH;
 
 /** The sign-up has an account, and this browser isn't signed into it. Reviewed by Gemini and Codex. */
 export const OWNER_SESSION_COPY =
