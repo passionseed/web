@@ -1,3 +1,4 @@
+import { sentByBrevoAfterResendLimit } from "@/lib/email/brevo-fallback";
 import type {
   ClaimedParentUpdate,
   ParentEmailSendResult,
@@ -110,7 +111,11 @@ export function createParentEmailTransport(options: ParentEmailTransportOptions)
         ) => {
           const { Resend } = await import("resend");
           const resend = new Resend(options.apiKey);
-          return resend.emails.send(message, sendOptions);
+          const result = await resend.emails.send(message, sendOptions);
+          if (result.error && (await sentByBrevoAfterResendLimit(result.error, message))) {
+            return { error: null };
+          }
+          return result;
         }
       : null
   );
