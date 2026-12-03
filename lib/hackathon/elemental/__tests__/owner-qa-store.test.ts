@@ -3,7 +3,7 @@ import { b2 } from "@/lib/backblaze";
 
 import { closeOwnerMentor, loadOwnerMentorView } from "../owner-mentor-store";
 import { qaStaffDefaultKey, qaStaffKey } from "../owner-qa-key";
-import { deleteOwnerQa, loadTakenQaSessions, loadQaBoard, loadQaFeed, loadStudentQa, qaKey, saveQaStaff, saveQaStaffDefault } from "../owner-qa-store";
+import { deleteOwnerQa, loadTakenQaSessions, loadQaBoard, loadQaFeed, loadQaStaff, loadStudentQa, qaKey, saveQaStaff, saveQaStaffDefault } from "../owner-qa-store";
 
 jest.mock("@/lib/backblaze", () => ({
   b2: {
@@ -123,6 +123,12 @@ describe("the shared Meet room", () => {
     // breathe-bkk's own link wins, and its host stays.
     expect(feed.find((s) => s.org === "breathe-bkk")?.meetUrl).toBe("https://meet.google.com/abc-defg-hij");
     expect(qaStaffDefaultKey()).not.toContain("default");
+  });
+
+  it("leaves the default out when asked (a session students don't see)", async () => {
+    put(qaStaffDefaultKey(), { host: "", meetUrl: "https://meet.google.com/aaa-bbbb-ccc", updatedAt: "2026-12-03T00:00:00.000Z" });
+    expect(await loadQaStaff("river-k3f9q", { fallback: false })).toBeNull();
+    expect((await loadQaStaff("river-k3f9q"))?.meetUrl).toBe("https://meet.google.com/aaa-bbbb-ccc");
   });
 
   it("saves the default at its own private key", async () => {

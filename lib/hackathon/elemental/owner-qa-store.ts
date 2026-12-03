@@ -42,12 +42,15 @@ export async function saveOwnerQa(record: OwnerQaRecord): Promise<void> {
 /**
  * The staff's host name and Meet link for the org's session, or null when
  * staff haven't set them. A field the org's own record leaves empty comes
- * from the default (the one Meet room all owner Q&As share).
+ * from the default (the one Meet room all owner Q&As share), but only when
+ * `fallback` is true: pass false for a session students don't see (an
+ * unapproved self-registered org, or mentor off), so anyone who registers an
+ * org can't read the shared room.
  */
-export async function loadQaStaff(org: string): Promise<QaStaffRecord | null> {
+export async function loadQaStaff(org: string, { fallback: useDefault = true }: { fallback?: boolean } = {}): Promise<QaStaffRecord | null> {
   const [own, fallback] = await Promise.all([
     readJson(qaStaffKey(org)).then(parseQaStaffRecord),
-    readJson(qaStaffDefaultKey()).then(parseQaStaffRecord).catch(() => null),
+    useDefault ? readJson(qaStaffDefaultKey()).then(parseQaStaffRecord).catch(() => null) : null,
   ]);
   if (!own) return fallback;
   if (!fallback) return own;

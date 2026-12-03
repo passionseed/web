@@ -11,7 +11,10 @@ export const qaLinkUrl = (link: QaLink) => `${linkBase()}${qaLinkPath(link)}`;
 
 /** What the Q&A link page shows: the same state as the owner page's picker, for one org. */
 export async function loadQaLinkState(link: QaLink, session: OwnerQaRecord | null, now: Date): Promise<OwnerQaState> {
-  const [all, staff] = await Promise.all([loadTakenQaSessions(), session ? loadQaStaff(link.org).catch(() => null) : null]);
+  const all = await loadTakenQaSessions();
+  // The shared Meet room only for a session students see (loadTakenQaSessions has only those).
+  const visible = all.some((s) => s.org === link.org);
+  const staff = session ? await loadQaStaff(link.org, { fallback: visible }).catch(() => null) : null;
   return {
     open: qaPickOpen(now),
     closesAt: QA_PICK_CLOSES_AT.toISOString(),
