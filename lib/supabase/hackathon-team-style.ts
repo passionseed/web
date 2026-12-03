@@ -145,7 +145,8 @@ export async function loadTeamStyleCard(
       payPending: pending,
       paid: numbers.paid,
       rank: row?.rank ?? null,
-      teamsOnBoard: board.length,
+      // Ranked teams only (an approved Story proof); "อันดับ 3 จาก 7".
+      teamsOnBoard: board.filter((e) => e.rank !== null).length,
       editable: teamStyleEditable(),
       final: phase === "final",
       shareHref,

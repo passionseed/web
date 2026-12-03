@@ -12,7 +12,10 @@ export const metadata: Metadata = { title: "Elemental team board" };
 
 /**
  * Staff view of the public team board (/hackathon/elemental/leaderboard):
- * every team with at least one device, and hidden ones, with a Hide / Show
+ * every named team, and hidden ones, in board order (ranked by approved
+ * Instagram Story proof, Big 2026-12-02). Paid and devices are the old
+ * share-link numbers, for staff only: the public board no longer shows or
+ * ranks by them. With a Hide / Show
  * button for a name that slipped past the word check. Needs the
  * 20261128120000 migration for hiding to work.
  */
@@ -26,17 +29,18 @@ export default async function AdminLeaderboardPage() {
   }
   if (!entries) return <p className="text-sm text-muted-foreground">The board failed to load. Try again in a minute.</p>;
 
-  const ranks = new Map(rankBoard(entries).map((e) => [e.key, e.rank]));
-  const rows = entries
-    .filter((e) => e.devices > 0 || e.hidden)
-    .sort((a, b) => b.paid - a.paid || b.devices - a.devices);
+  const board = rankBoard(entries);
+  const order = new Map(board.map((e, i) => [e.key, i]));
+  const ranks = new Map(board.map((e) => [e.key, e.rank]));
+  const at = (e: BoardEntry) => order.get(e.key) ?? Number.MAX_SAFE_INTEGER;
+  const rows = entries.filter((e) => e.name || e.hidden).sort((a, b) => at(a) - at(b));
 
   return (
     <div className="min-w-0 space-y-4">
       <div>
         <h2 className="text-lg font-medium tracking-tight">Team board</h2>
         <p className="text-sm text-muted-foreground">
-          {rows.length} teams with share-link devices.{" "}
+          {rows.length} named teams, {board.filter((e) => e.rank !== null).length} ranked by an approved IG Story.{" "}
           <Link href="/hackathon/elemental/leaderboard" className="underline underline-offset-2">
             Open the public board
           </Link>
@@ -49,6 +53,7 @@ export default async function AdminLeaderboardPage() {
               <th className="py-2 pr-3 font-normal">Rank</th>
               <th className="py-2 pr-3 font-normal">Team</th>
               <th className="py-2 pr-3 font-normal">Schools</th>
+              <th className="py-2 pr-3 font-normal">Story</th>
               <th className="py-2 pr-3 text-right font-normal">Paid</th>
               <th className="py-2 pr-3 text-right font-normal">Devices</th>
               <th className="py-2" />
@@ -57,12 +62,13 @@ export default async function AdminLeaderboardPage() {
           <tbody>
             {rows.map((e) => (
               <tr key={e.key} className="border-t">
-                <td className="py-2 pr-3 tabular-nums">{e.hidden ? "hidden" : (ranks.get(e.key) ?? "")}</td>
+                <td className="py-2 pr-3 tabular-nums">{e.hidden ? "hidden" : (ranks.get(e.key) ?? "–")}</td>
                 <td className="py-2 pr-3">
                   {e.name ?? <span className="text-muted-foreground">(no board name yet, not listed)</span>}
                   {e.solo && <span className="ml-2 text-xs text-muted-foreground">solo</span>}
                 </td>
                 <td className="py-2 pr-3 text-muted-foreground">{e.schools.join(", ")}</td>
+                <td className="py-2 pr-3">{e.storyProofAt ? "approved" : ""}</td>
                 <td className="py-2 pr-3 text-right tabular-nums">{e.paid}</td>
                 <td className="py-2 pr-3 text-right tabular-nums">{e.devices}</td>
                 <td className="py-2 text-right">
