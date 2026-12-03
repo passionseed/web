@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 
 import { Resend } from "resend";
+import { sentByBrevoAfterResendLimit } from "@/lib/email/brevo-fallback";
 
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 import { checkRateLimit } from "@/lib/expert-interview/rate-limiter";
@@ -94,13 +95,14 @@ export async function sendOwnerEmail(to: string, content: { subject: string; tex
       console.warn("[elemental owner login] email skipped: hourly limit for this address");
       return false;
     }
-    const { error } = await new Resend(apiKey).emails.send({
+    const message = {
       from: `PassionSeed <${from}>`,
       to: [to],
       replyTo: "hi@passionseed.org",
       ...content,
-    });
-    if (error) {
+    };
+    const { error } = await new Resend(apiKey).emails.send(message);
+    if (error && !(await sentByBrevoAfterResendLimit(error, message))) {
       console.error("[elemental owner login] email failed", error.message);
       return false;
     }
