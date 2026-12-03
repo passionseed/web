@@ -1,6 +1,13 @@
 /**
  * The Elemental problem-owner kit, for the team.
  *
+ *   pnpm elemental:owner-kit qa-link <org> [element] [--name "Sponsor Co"]
+ *     Prints the org's own Q&A page (pick or move its group Q&A, no login).
+ *     --name is the name students see, for an org with no saved confirmation.
+ *
+ *   pnpm elemental:owner-kit qa-meet <https://meet.google.com/...>
+ *     Sets the one Meet room every owner Q&A uses (kept at a private key).
+ *
  *   pnpm elemental:owner-kit link <org> [earth|water|air|fire|aether]
  *     Prints the upload link to send one organisation. The org is a short
  *     slug (mekong-school); their files land under elemental-owners/<org>/.
@@ -33,6 +40,9 @@ import { parseArgs } from "node:util";
 import { b2 } from "../lib/backblaze";
 import { ownerConfirmPrefix } from "../lib/hackathon/elemental/owner-confirm";
 import { isValidOrg, ownerKitPath, parseOwnerElement, signOwnerLink } from "../lib/hackathon/elemental/owner-link";
+import { checkQaStaff, cleanQaName } from "../lib/hackathon/elemental/owner-qa";
+import { qaLinkPath, signQaLink } from "../lib/hackathon/elemental/owner-qa-link";
+import { saveQaStaffDefault } from "../lib/hackathon/elemental/owner-qa-store";
 import { checkOwnerPrefill, ownerPrefillPrefix, prefillRolesFromList } from "../lib/hackathon/elemental/owner-prefill";
 import { clearOwnerPrefill, loadOwnerPrefill, saveOwnerPrefill } from "../lib/hackathon/elemental/owner-prefill-store";
 
@@ -101,6 +111,28 @@ async function prefill(args: string[]) {
   }
 }
 
+/**
+ * `qa-link <org> [element] [--name "Sponsor Co"]`: the org's own Q&A page, no login
+ * (lib/hackathon/elemental/owner-qa-link.ts). --name is the name students see;
+ * leave it out when the org has saved its confirmation (its credit is used).
+ */
+async function qaLink(args: string[]) {
+  const { values, positionals } = parseArgs({ args, options: { name: { type: "string" } }, allowPositionals: true });
+  const [org, el] = positionals;
+  if (!isValidOrg(org)) fail('Usage: qa-link <org> [element] [--name "Sponsor Co"]. The org is lowercase letters, digits and dashes.');
+  const element = parseOwnerElement(el);
+  if (el && !element) fail(`Unknown element "${el}". Use earth, water, air, fire or aether.`);
+  const name = values.name === undefined ? null : cleanQaName(values.name);
+  if (values.name !== undefined && name !== values.name) fail(`--name must be 1 to 60 characters, single spaces, no < or >: "${values.name}"`);
+  const url = `${SITE}${qaLinkPath({ org, element, name, signature: signQaLink(org, element, name) })}&openExternalBrowser=1`;
+  // Same check as `link`: a link signed with a key the live site doesn't have opens as "ลิงก์นี้ไม่ครบ".
+  const page = await fetch(url).then((r) => r.text());
+  if (!page.includes('data-qa-link="ok"')) {
+    fail(`${url}\n\nThis link does NOT open the Q&A picker on ${SITE} (the page isn't live yet, or the local key doesn't match production). Don't send it.`);
+  }
+  console.log(url);
+}
+
 async function main() {
   const [command, org, el] = process.argv.slice(2);
 
@@ -132,6 +164,17 @@ async function main() {
     return;
   }
 
+  if (command === "qa-link") return qaLink(process.argv.slice(3));
+
+  if (command === "qa-meet") {
+    // The one Google Meet room every owner Q&A uses unless staff set its own on the admin page.
+    const check = checkQaStaff({ host: "", meetUrl: org });
+    if (!check.ok || !check.value.meetUrl) fail("Usage: qa-meet https://meet.google.com/abc-defg-hij");
+    await saveQaStaffDefault(check.value);
+    console.log("Saved the default Meet room for owner Q&As.");
+    return;
+  }
+
   if (command === "list") {
     if (org && !isValidOrg(org)) {
       console.error(`Invalid org "${org}".`);
@@ -149,7 +192,7 @@ async function main() {
     return;
   }
 
-  console.error("Usage: pnpm elemental:owner-kit link <org> [element] | list [org] | prefill <org> [...]");
+  console.error('Usage: pnpm elemental:owner-kit link <org> [element] | qa-link <org> [element] [--name "Sponsor Co"] | qa-meet <url> | list [org] | prefill <org> [...]');
   process.exit(1);
 }
 
