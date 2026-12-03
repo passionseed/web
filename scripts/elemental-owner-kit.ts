@@ -1,9 +1,12 @@
 /**
  * The Elemental problem-owner kit, for the team.
  *
- *   pnpm elemental:owner-kit qa-link <org> [element] [--name "Sponsor Co"]
- *     Prints the org's own Q&A page (pick or move its group Q&A, no login).
- *     --name is the name students see, for an org with no saved confirmation.
+ *   pnpm elemental:owner-kit qa-link <org> [element] [--name "..."] [--roles qj]
+ *     Prints the org's own page (roles, its Q&A and judging times, key dates;
+ *     no login). --name is the name shown, for an org with no confirmation.
+ *
+ *   pnpm elemental:owner-kit judge <org> <element> <HH:MM>
+ *     Staff set an org's judging slot on Fri 11 Dec.
  *
  *   pnpm elemental:owner-kit qa-meet <https://meet.google.com/...>
  *     Sets the one Meet room every owner Q&A uses (kept at a private key).
@@ -41,7 +44,9 @@ import { b2 } from "../lib/backblaze";
 import { ownerConfirmPrefix } from "../lib/hackathon/elemental/owner-confirm";
 import { isValidOrg, ownerKitPath, parseOwnerElement, signOwnerLink } from "../lib/hackathon/elemental/owner-link";
 import { checkQaStaff, cleanQaName } from "../lib/hackathon/elemental/owner-qa";
-import { qaLinkPath, signQaLink } from "../lib/hackathon/elemental/owner-qa-link";
+import { checkJudgePick, findJudgeClash, JUDGE_MINUTES } from "../lib/hackathon/elemental/owner-judge";
+import { loadJudgeSlots, saveJudge } from "../lib/hackathon/elemental/owner-judge-store";
+import { parseRolesCode, qaLinkPath, signQaLink } from "../lib/hackathon/elemental/owner-qa-link";
 import { saveQaStaffDefault } from "../lib/hackathon/elemental/owner-qa-store";
 import { checkOwnerPrefill, ownerPrefillPrefix, prefillRolesFromList } from "../lib/hackathon/elemental/owner-prefill";
 import { clearOwnerPrefill, loadOwnerPrefill, saveOwnerPrefill } from "../lib/hackathon/elemental/owner-prefill-store";
@@ -112,25 +117,42 @@ async function prefill(args: string[]) {
 }
 
 /**
- * `qa-link <org> [element] [--name "Sponsor Co"]`: the org's own Q&A page, no login
- * (lib/hackathon/elemental/owner-qa-link.ts). --name is the name students see;
- * leave it out when the org has saved its confirmation (its credit is used).
+ * `qa-link <org> [element] [--name "..."] [--roles qj]`: the org's own page,
+ * no login (lib/hackathon/elemental/owner-qa-link.ts). --name is the name
+ * shown, for an org with no saved confirmation. --roles are the roles staff
+ * agreed with them, letters in this order: o owner, q Q&A, j judge, d Demo Day
+ * (default q). Org "preview-demo" is a page that never saves: for previews.
  */
 async function qaLink(args: string[]) {
-  const { values, positionals } = parseArgs({ args, options: { name: { type: "string" } }, allowPositionals: true });
+  const { values, positionals } = parseArgs({ args, options: { name: { type: "string" }, roles: { type: "string" } }, allowPositionals: true });
   const [org, el] = positionals;
-  if (!isValidOrg(org)) fail('Usage: qa-link <org> [element] [--name "Sponsor Co"]. The org is lowercase letters, digits and dashes.');
+  if (!isValidOrg(org)) fail('Usage: qa-link <org> [element] [--name "..."] [--roles qj]. The org is lowercase letters, digits and dashes.');
   const element = parseOwnerElement(el);
   if (el && !element) fail(`Unknown element "${el}". Use earth, water, air, fire or aether.`);
   const name = values.name === undefined ? null : cleanQaName(values.name);
   if (values.name !== undefined && name !== values.name) fail(`--name must be 1 to 60 characters, single spaces, no < or >: "${values.name}"`);
-  const url = `${SITE}${qaLinkPath({ org, element, name, signature: signQaLink(org, element, name) })}&openExternalBrowser=1`;
+  const roles = parseRolesCode(values.roles ?? "q");
+  if (!roles || roles.length === 0) fail(`--roles must be letters from "oqjd" in that order, like qj: "${values.roles}"`);
+  const url = `${SITE}${qaLinkPath({ org, element, name, roles, signature: signQaLink(org, element, name, roles) })}&openExternalBrowser=1`;
   // Same check as `link`: a link signed with a key the live site doesn't have opens as "ลิงก์นี้ไม่ครบ".
   const page = await fetch(url).then((r) => r.text());
   if (!page.includes('data-qa-link="ok"')) {
-    fail(`${url}\n\nThis link does NOT open the Q&A picker on ${SITE} (the page isn't live yet, or the local key doesn't match production). Don't send it.`);
+    fail(`${url}\n\nThis link does NOT open the page on ${SITE} (the page isn't live yet, or the local key doesn't match production). Don't send it.`);
   }
   console.log(url);
+}
+
+/** `judge <org> <element> <HH:MM>`: staff set an org's judging slot on Fri 11 Dec, e.g. one agreed by email. */
+async function judgeSlot(args: string[]) {
+  const [org, el, time] = args;
+  const element = parseOwnerElement(el);
+  if (!isValidOrg(org) || !element) fail("Usage: judge <org> <element> <HH:MM>, like judge dr-jen fire 15:00");
+  const check = checkJudgePick({ time });
+  if (!check.ok) fail(check.error);
+  const clash = findJudgeClash({ startsAt: check.value.startsAt, element }, (await loadJudgeSlots()).filter((s) => s.org !== org));
+  if (clash) fail(`Overlaps ${clash.org} (${clash.element}) at ${clash.startsAt}. Move that one first.`);
+  await saveJudge({ v: 1, org, element, startsAt: check.value.startsAt, minutes: JUDGE_MINUTES, savedAt: new Date().toISOString(), via: "staff" });
+  console.log(`Saved: ${org} (${element}) judges on Fri 11 Dec at ${time}.`);
 }
 
 async function main() {
@@ -166,6 +188,8 @@ async function main() {
 
   if (command === "qa-link") return qaLink(process.argv.slice(3));
 
+  if (command === "judge") return judgeSlot(process.argv.slice(3));
+
   if (command === "qa-meet") {
     // The one Google Meet room every owner Q&A uses unless staff set its own on the admin page.
     const check = checkQaStaff({ host: "", meetUrl: org });
@@ -192,7 +216,7 @@ async function main() {
     return;
   }
 
-  console.error('Usage: pnpm elemental:owner-kit link <org> [element] | qa-link <org> [element] [--name "Sponsor Co"] | qa-meet <url> | list [org] | prefill <org> [...]');
+  console.error('Usage: pnpm elemental:owner-kit link <org> [element] | qa-link <org> [element] [--name ...] [--roles qj] | judge <org> <element> <HH:MM> | qa-meet <url> | list [org] | prefill <org> [...]');
   process.exit(1);
 }
 
