@@ -25,6 +25,8 @@ jest.mock("@/lib/hackathon/elemental/owner-qa-store", () => ({
   saveOwnerQa: jest.fn(),
 }));
 jest.mock("@/lib/hackathon/elemental/owner-judge-store", () => ({ loadJudge: jest.fn(), loadJudgeSlots: jest.fn(), saveJudge: jest.fn() }));
+const uploadsAllowed = jest.fn(async () => true);
+jest.mock("@/lib/hackathon/elemental/owner-register-store", () => ({ ownerUploadsAllowed: () => uploadsAllowed() }));
 
 const sign = (org: string, el: "earth" | "water" | null, n: string | null, r: ("owner" | "qa" | "judge" | "demo")[]) => signQaLink(org, el, n, r, "test-secret");
 const LINK = { o: "sponsor-co", el: "earth", n: "Sponsor Co", s: sign("sponsor-co", "earth", "Sponsor Co", ["qa"]) };
@@ -148,6 +150,19 @@ describe("the link itself", () => {
     expect(saveJudge).not.toHaveBeenCalled();
     expect(pingOwnerChannel).not.toHaveBeenCalled();
     expect(loadOwnerQa).not.toHaveBeenCalled();
+  });
+
+  it("never shows the real Meet room on the preview page", async () => {
+    const preview = { o: "preview-demo", r: "j", s: sign("preview-demo", null, null, ["judge"]) };
+    const body = await (await post({ ...preview, kind: "judge", time: "19:00" })).json();
+    expect(body.meetUrl).toBe("https://meet.google.com/");
+    expect(loadQaStaff).not.toHaveBeenCalled();
+  });
+
+  it("gives the shared room only to an approved org, as the owner page does", async () => {
+    uploadsAllowed.mockResolvedValueOnce(false);
+    await post({ ...LINK, kind: "qa", date: "2026-12-06", time: "13:00", minutes: 60 });
+    expect(loadQaStaff).toHaveBeenCalledWith("sponsor-co", { fallback: false });
   });
 
   it("GET returns the page state on a good link and 403 on a bad one", async () => {
