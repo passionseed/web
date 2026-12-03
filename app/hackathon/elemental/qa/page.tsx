@@ -1,17 +1,17 @@
 import type { Metadata } from "next";
 
-import { QaLinkPicker } from "@/components/hackathon/elemental/owner-kit/QaLinkPicker";
+import { OwnerLinkPage } from "@/components/hackathon/elemental/owner-kit/OwnerLinkPage";
 import { EL_FONT, EL_GROUND } from "@/components/hackathon/poster/elemental/brand";
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
-import { readQaLink } from "@/lib/hackathon/elemental/owner-qa-link";
-import { loadQaLinkOwner, loadQaLinkState } from "@/lib/hackathon/elemental/owner-qa-link-state";
+import { readQaLink, rolesCode } from "@/lib/hackathon/elemental/owner-qa-link";
+import { loadLinkPage } from "@/lib/hackathon/elemental/owner-qa-link-state";
 
 /**
- * /hackathon/elemental/qa?o=&el=&n=&s=: one org's group Q&A, from the signed
- * link staff send it (owner-qa-link.ts). No login. Not indexed.
+ * /hackathon/elemental/qa?o=&el=&n=&r=&s=: one org's own page, from the
+ * signed link staff send it (owner-qa-link.ts). No login. Not indexed.
  */
 export const metadata: Metadata = {
-  title: `${ELEMENTAL.edition} Hackathon: เลือกเวลา Q&A`,
+  title: `${ELEMENTAL.edition} Hackathon: เวลาของคุณ`,
   robots: { index: false, follow: false },
 };
 
@@ -23,11 +23,10 @@ function Shell({ children }: { children: React.ReactNode }) {
   );
 }
 
-export default async function QaLinkPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+export default async function OwnerLinkRoute({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const params = await searchParams;
   const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : undefined);
-  const raw = { o: one(params.o), el: one(params.el), n: one(params.n), s: one(params.s) };
-  const link = readQaLink(raw);
+  const link = readQaLink({ o: one(params.o), el: one(params.el), n: one(params.n), r: one(params.r), s: one(params.s) });
   if (!link) {
     return (
       <Shell>
@@ -42,13 +41,12 @@ export default async function QaLinkPage({ searchParams }: { searchParams: Promi
       </Shell>
     );
   }
-  const owner = await loadQaLinkOwner(link);
-  const state = await loadQaLinkState(link, owner.session, new Date());
+  const state = await loadLinkPage(link);
+  const code = rolesCode(link.roles);
   return (
     <Shell>
-      <QaLinkPicker
-        link={{ o: link.org, s: link.signature, ...(link.element ? { el: link.element } : {}), ...(link.name ? { n: link.name } : {}) }}
-        name={owner.name}
+      <OwnerLinkPage
+        link={{ o: link.org, s: link.signature, ...(link.element ? { el: link.element } : {}), ...(link.name ? { n: link.name } : {}), ...(code === "q" ? {} : { r: code }) }}
         initial={state}
       />
     </Shell>

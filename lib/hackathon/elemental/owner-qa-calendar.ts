@@ -16,6 +16,9 @@ export type QaCalendarEvent = {
   savedAt: string;
   /** The owner page, absolute (https://www.passionseed.org/hackathon/elemental/owner). */
   ownerUrl: string;
+  /** Another event than the Q&A (the judging slot): its title and details. */
+  title?: string;
+  details?: string;
 };
 
 export const QA_EVENT_TITLE = "Q&A กับน้อง ๆ Elemental Hackathon";
@@ -36,9 +39,9 @@ export function utcStamp(ms: number): string {
 export function googleCalendarUrl(e: QaCalendarEvent): string {
   const q = new URLSearchParams({
     action: "TEMPLATE",
-    text: QA_EVENT_TITLE,
+    text: e.title ?? QA_EVENT_TITLE,
     dates: `${utcStamp(qaStartMs(e))}/${utcStamp(qaEndMs(e))}`,
-    details: qaEventDetails(e.ownerUrl),
+    details: e.details ?? qaEventDetails(e.ownerUrl),
     location: e.ownerUrl,
     ctz: "Asia/Bangkok",
   });
