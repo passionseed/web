@@ -2,8 +2,8 @@
 import { b2 } from "@/lib/backblaze";
 
 import { closeOwnerMentor, loadOwnerMentorView } from "../owner-mentor-store";
-import { qaStaffKey } from "../owner-qa-key";
-import { deleteOwnerQa, loadTakenQaSessions, loadQaBoard, loadQaFeed, loadStudentQa, qaKey, saveQaStaff } from "../owner-qa-store";
+import { qaStaffDefaultKey, qaStaffKey } from "../owner-qa-key";
+import { deleteOwnerQa, loadTakenQaSessions, loadQaBoard, loadQaFeed, loadStudentQa, qaKey, saveQaStaff, saveQaStaffDefault } from "../owner-qa-store";
 
 jest.mock("@/lib/backblaze", () => ({
   b2: {
@@ -110,6 +110,24 @@ describe("sessions staff gave (a Q&A link or the admin page)", () => {
   it("still hides a link session of a self-registered org staff haven't approved", async () => {
     put(qaKey("river-k3f9q"), { ...session("river-k3f9q", "2026-12-06T10:00:00+07:00", 30), via: "link" });
     expect((await loadQaBoard()).find((s) => s.org === "river-k3f9q")?.visible).toBe(false);
+  });
+});
+
+describe("the shared Meet room", () => {
+  it("gives every session the default room unless staff set the org's own", async () => {
+    put(qaStaffDefaultKey(), { host: "", meetUrl: "https://meet.google.com/aaa-bbbb-ccc", updatedAt: "2026-12-03T00:00:00.000Z" });
+    put("elemental-owners/cmu-air/_confirm/1_d.json", confirm("cmu-air", true, "CMU"));
+    put(qaKey("cmu-air"), session("cmu-air", "2026-12-09T17:00:00+07:00"));
+    const feed = await loadQaFeed();
+    expect(feed.find((s) => s.org === "cmu-air")?.meetUrl).toBe("https://meet.google.com/aaa-bbbb-ccc");
+    // breathe-bkk's own link wins, and its host stays.
+    expect(feed.find((s) => s.org === "breathe-bkk")?.meetUrl).toBe("https://meet.google.com/abc-defg-hij");
+    expect(qaStaffDefaultKey()).not.toContain("default");
+  });
+
+  it("saves the default at its own private key", async () => {
+    await saveQaStaffDefault({ host: "", meetUrl: "https://meet.google.com/aaa-bbbb-ccc" }, new Date("2026-12-03T00:00:00Z"));
+    expect((b2.putText as jest.Mock).mock.calls[0][0]).toBe(qaStaffDefaultKey());
   });
 });
 

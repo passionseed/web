@@ -4,7 +4,7 @@ import { qaLinkOpen, type QaFeedSession } from "@/lib/elemental/core/qa";
 import { parseOwnerConfirmRecord } from "./owner-confirm";
 import { groupOwnerFolders, type OwnerFolder } from "./owner-admin";
 import { parseOwnerQaRecord, parseQaStaffRecord, type OwnerQaRecord, type QaStaffRecord } from "./owner-qa";
-import { qaStaffKey } from "./owner-qa-key";
+import { qaStaffDefaultKey, qaStaffKey } from "./owner-qa-key";
 import { ownerUploadsOpen, parseOwnerOrgMeta } from "./owner-register";
 import { linkBase } from "./registration-email";
 
@@ -13,7 +13,8 @@ import { linkBase } from "./registration-email";
  *   elemental-owners/<org>/_qa.json           { v, org, element, startsAt, minutes, savedAt }
  *                                             public by URL: nothing private in it
  *   elemental-owners/_qa-staff/<hmac>.json    { host, meetUrl, updatedAt }
- *                                             named by owner-qa-key.ts, read only here on the server
+ *                                             named by owner-qa-key.ts, read only here on the server;
+ *                                             one per org, plus the default every org falls back to
  */
 
 export const qaKey = (org: string) => `elemental-owners/${org}/_qa.json`;
@@ -38,9 +39,26 @@ export async function saveOwnerQa(record: OwnerQaRecord): Promise<void> {
   await b2.putText(qaKey(record.org), JSON.stringify(record, null, 2));
 }
 
-/** The staff's host name and Meet link for the org's session, or null when staff haven't set them. */
+/**
+ * The staff's host name and Meet link for the org's session, or null when
+ * staff haven't set them. A field the org's own record leaves empty comes
+ * from the default (the one Meet room all owner Q&As share).
+ */
 export async function loadQaStaff(org: string): Promise<QaStaffRecord | null> {
-  return parseQaStaffRecord(await readJson(qaStaffKey(org)));
+  const [own, fallback] = await Promise.all([
+    readJson(qaStaffKey(org)).then(parseQaStaffRecord),
+    readJson(qaStaffDefaultKey()).then(parseQaStaffRecord).catch(() => null),
+  ]);
+  if (!own) return fallback;
+  if (!fallback) return own;
+  return { host: own.host || fallback.host, meetUrl: own.meetUrl ?? fallback.meetUrl, updatedAt: own.updatedAt };
+}
+
+/** Sets the default staff fields: the Meet room (and host, if any) every session uses unless staff set its own. */
+export async function saveQaStaffDefault(value: { host: string; meetUrl: string | null }, now = new Date()): Promise<QaStaffRecord> {
+  const record: QaStaffRecord = { host: value.host, meetUrl: value.meetUrl, updatedAt: now.toISOString() };
+  await b2.putText(qaStaffDefaultKey(), JSON.stringify(record, null, 2));
+  return record;
 }
 
 export async function saveQaStaff(org: string, value: { host: string; meetUrl: string | null }, now = new Date()): Promise<QaStaffRecord> {

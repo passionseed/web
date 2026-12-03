@@ -163,6 +163,11 @@ export function QaLinkPicker({ link, name, initial }: { link: QaLinkParams; name
             >
               เข้า Google Meet
             </a>
+          ) : null}
+          {state.meetUrl ? (
+            <p className="mt-2 text-[16px] leading-[1.55]" style={{ color: G.secondary }}>
+              เปิดลิงก์แล้วกด ขอเข้าร่วม (Ask to join) รอทีมงานกดรับสักครู่
+            </p>
           ) : (
             <p className="mt-3 text-[17px] leading-[1.55]" style={{ color: G.secondary }}>
               ทีมงานจะใส่ลิงก์ Google Meet ที่นี่ก่อนวันจริง

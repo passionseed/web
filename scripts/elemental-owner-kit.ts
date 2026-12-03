@@ -5,6 +5,9 @@
  *     Prints the org's own Q&A page (pick or move its group Q&A, no login).
  *     --name is the name students see, for an org with no saved confirmation.
  *
+ *   pnpm elemental:owner-kit qa-meet <https://meet.google.com/...>
+ *     Sets the one Meet room every owner Q&A uses (kept at a private key).
+ *
  *   pnpm elemental:owner-kit link <org> [earth|water|air|fire|aether]
  *     Prints the upload link to send one organisation. The org is a short
  *     slug (mekong-school); their files land under elemental-owners/<org>/.
@@ -37,8 +40,9 @@ import { parseArgs } from "node:util";
 import { b2 } from "../lib/backblaze";
 import { ownerConfirmPrefix } from "../lib/hackathon/elemental/owner-confirm";
 import { isValidOrg, ownerKitPath, parseOwnerElement, signOwnerLink } from "../lib/hackathon/elemental/owner-link";
-import { cleanQaName } from "../lib/hackathon/elemental/owner-qa";
+import { checkQaStaff, cleanQaName } from "../lib/hackathon/elemental/owner-qa";
 import { qaLinkPath, signQaLink } from "../lib/hackathon/elemental/owner-qa-link";
+import { saveQaStaffDefault } from "../lib/hackathon/elemental/owner-qa-store";
 import { checkOwnerPrefill, ownerPrefillPrefix, prefillRolesFromList } from "../lib/hackathon/elemental/owner-prefill";
 import { clearOwnerPrefill, loadOwnerPrefill, saveOwnerPrefill } from "../lib/hackathon/elemental/owner-prefill-store";
 
@@ -162,6 +166,15 @@ async function main() {
 
   if (command === "qa-link") return qaLink(process.argv.slice(3));
 
+  if (command === "qa-meet") {
+    // The one Google Meet room every owner Q&A uses unless staff set its own on the admin page.
+    const check = checkQaStaff({ host: "", meetUrl: org });
+    if (!check.ok || !check.value.meetUrl) fail("Usage: qa-meet https://meet.google.com/abc-defg-hij");
+    await saveQaStaffDefault(check.value);
+    console.log("Saved the default Meet room for owner Q&As.");
+    return;
+  }
+
   if (command === "list") {
     if (org && !isValidOrg(org)) {
       console.error(`Invalid org "${org}".`);
@@ -179,7 +192,7 @@ async function main() {
     return;
   }
 
-  console.error('Usage: pnpm elemental:owner-kit link <org> [element] | qa-link <org> [element] [--name "Sponsor Co"] | list [org] | prefill <org> [...]');
+  console.error('Usage: pnpm elemental:owner-kit link <org> [element] | qa-link <org> [element] [--name "Sponsor Co"] | qa-meet <url> | list [org] | prefill <org> [...]');
   process.exit(1);
 }
 
