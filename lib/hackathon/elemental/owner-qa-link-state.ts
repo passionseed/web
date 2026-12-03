@@ -7,12 +7,27 @@ import type { OwnerQaRecord } from "./owner-qa";
 import { googleCalendarUrl } from "./owner-qa-calendar";
 import { LINK_ROLES, qaLinkPath, type LinkRole, type QaLink } from "./owner-qa-link";
 import { loadOwnerQa, loadQaStaff, loadTakenQaSessions } from "./owner-qa-store";
+import { ownerUploadsAllowed } from "./owner-register-store";
 import { linkBase } from "./registration-email";
 
 /** The page behind the org's own link: the calendar entries point back here, where the Meet link shows. */
 export const qaLinkUrl = (link: QaLink) => `${linkBase()}${qaLinkPath(link)}`;
 
 const JUDGE_EVENT_TITLE = "ตัดสินผลงาน Elemental Hackathon";
+
+/** The preview page shows where the Meet button goes, never the real room: its link may be shared. */
+export const PREVIEW_MEET_URL = "https://meet.google.com/";
+
+/**
+ * The Meet room for an org with a saved time. The shared default room only
+ * for an org students could see (invited, or a self-registered org staff
+ * approved), as on the owner page; an org's own staff record always counts.
+ */
+async function meetUrlFor(link: QaLink): Promise<string | null> {
+  if (link.org === PREVIEW_ORG) return PREVIEW_MEET_URL;
+  const approved = await ownerUploadsAllowed(link.org).catch(() => false);
+  return (await loadQaStaff(link.org, { fallback: approved }).catch(() => null))?.meetUrl ?? null;
+}
 
 function qaCalendar(link: QaLink, r: OwnerQaRecord): string {
   return googleCalendarUrl({ org: link.org, startsAt: r.startsAt, minutes: r.minutes, savedAt: r.savedAt, ownerUrl: qaLinkUrl(link) });
@@ -55,8 +70,7 @@ export async function loadLinkPage(link: QaLink): Promise<LinkPageState> {
   const element = parseOwnerElement(confirm?.element) ?? link.element ?? qa?.element ?? judge?.element ?? null;
   const qaSaved = roles.includes("qa") ? qa : null;
   const judgeSaved = roles.includes("judge") ? judge : null;
-  // Staff sent this link, so once a time is saved the holder gets the Meet room.
-  const staff = qaSaved || judgeSaved ? await loadQaStaff(link.org).catch(() => null) : null;
+  const meetUrl = qaSaved || judgeSaved ? await meetUrlFor(link) : null;
   const otherJudges = judgeSlots.filter((s) => s.org !== link.org);
 
   return {
@@ -79,7 +93,7 @@ export async function loadLinkPage(link: QaLink): Promise<LinkPageState> {
           calendarUrl: judgeSaved ? judgeCalendar(link, judgeSaved) : null,
         }
       : null,
-    meetUrl: staff?.meetUrl ?? null,
+    meetUrl,
   };
 }
 
@@ -89,7 +103,7 @@ export async function loadLinkPage(link: QaLink): Promise<LinkPageState> {
  * reading every org's times twice per click.
  */
 export async function withSaved(link: QaLink, page: LinkPageState, saved: { qa: OwnerQaRecord } | { judge: JudgeRecord }): Promise<LinkPageState> {
-  const meetUrl = page.meetUrl ?? (await loadQaStaff(link.org).catch(() => null))?.meetUrl ?? null;
+  const meetUrl = page.meetUrl ?? (await meetUrlFor(link));
   if ("qa" in saved && page.qa) {
     return { ...page, meetUrl, qa: { ...page.qa, session: { startsAt: saved.qa.startsAt, minutes: saved.qa.minutes }, calendarUrl: qaCalendar(link, saved.qa) } };
   }
