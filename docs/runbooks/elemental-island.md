@@ -478,6 +478,20 @@ redeploy (or `--rollback`). Migrations are additive, so either is safe.
 
 ## I. Members and teams (Wed 2 Dec, Thu night, Fri 18:00, Sat 10:15)
 
+**Automatic web team sync (Fri 4 Dec to Sat 5 Dec 10:00).** Once migration
+`20261204200000_elemental_web_team_sync.sql` is applied, the bot runs the
+member sync and the team import itself, on start and every 30 minutes, until
+web team changes close (`ELEMENTAL.teamChangeClosesAt`), then stops
+(`bot/src/elemental/webTeamSync.ts`). On top of what the scripts below do, it
+takes members off an island team when they left that web team, renames a
+team when its web name changed (if the island accepts the name), and gives a
+new team with no element the balanced one. It never touches a member staff
+moved with `/el team-move-member`, a team staff renamed with `/el team-rename`,
+staff accounts, or anyone holding a staff role. Each run logs one line of
+counts (`[elemental] web team sync: ...`). It does not take the Paid role
+off: run `sync-members.ts` for that. Switch it off with
+`ELEMENTAL_WEB_SYNC=off` and a bot restart; the scripts below still work.
+
 **Members.** Every paid sign-up that pressed Connect Discord becomes a
 member right after linking. The backfill catches those who linked before the
 migration:

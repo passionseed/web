@@ -34,6 +34,12 @@ export interface ElementalEnv {
    */
   teamBoards?: false;
   /**
+   * The web team sync (webTeamSync.ts): every 30 minutes until web team
+   * changes close, the bot mirrors web team joins, leaves and renames onto the
+   * island. On unless ELEMENTAL_WEB_SYNC=off. Absent when on.
+   */
+  webTeamSync?: false;
+  /**
    * The interview button (📝 บันทึกการคุย) under each team board's pin
    * (features/interview.ts): the servers it is on in, by id. From
    * ELEMENTAL_INTERVIEW_BUTTON (parseInterviewButton): edition keys from
@@ -222,6 +228,7 @@ export function parseElementalEnv(source: Source = process.env): ElementalEnv {
     ...qa,
     // Absent (on) unless switched off.
     ...(optional(source, "ELEMENTAL_TEAM_BOARDS")?.toLowerCase() === "off" ? { teamBoards: false } : {}),
+    ...(optional(source, "ELEMENTAL_WEB_SYNC")?.toLowerCase() === "off" ? { webTeamSync: false } : {}),
     ...parseInterviewButton(optional(source, "ELEMENTAL_INTERVIEW_BUTTON"), required(source, "ELEMENTAL_GUILD_IDS")),
   };
 }

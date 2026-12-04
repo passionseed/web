@@ -21,6 +21,7 @@ import { COPY, teamErrorText } from "../copy/teams";
 import { cid, isSnowflake, isUuid } from "../ids";
 import { ELEMENTS, elementOf, isElement, isStaff, requirePaid, type ElementKey } from "../roles";
 import { staffIdsAmong } from "../staffcheck";
+import { startWebTeamSync } from "../webTeamSync";
 
 /**
  * /team create (E13): a student makes a PENDING team, each teammate finds the
@@ -547,10 +548,14 @@ export const feature: ElementalFeature = {
     const sweep = () => void sweepPendingTeams(rt).catch(() => undefined);
     // The module starts before login: the first sweep waits for the gateway (the bot's own id, the channel cache).
     const client = rt.client as Partial<Pick<Client, "isReady" | "once">>;
+    // Web team joins, leaves and renames reach the island every 30 minutes until team changes close (webTeamSync.ts).
+    const onReady: (() => void)[] = [sweep];
+    const stopWebSync = startWebTeamSync(rt, { whenReady: (run) => void onReady.push(run) });
+    const ready = () => onReady.forEach((run) => run());
     if (typeof client.isReady === "function" && !client.isReady() && typeof client.once === "function") {
-      client.once(Events.ClientReady, sweep);
+      client.once(Events.ClientReady, ready);
     } else {
-      sweep();
+      ready();
     }
     const timer = setInterval(sweep, SWEEP_INTERVAL_MS);
     timer.unref?.();
@@ -570,6 +575,7 @@ export const feature: ElementalFeature = {
     return () => {
       clearInterval(timer);
       clearInterval(auditTimer);
+      void stopWebSync();
     };
   },
 };
