@@ -23,14 +23,14 @@ export const BOARD_COPY: {
   staff: { quiet: string; nudges: string[] };
 } = {
   // [TH-REVIEW] under the plot label: the order the week runs in.
-  flow: "เดาปัญหา → ฟังคน → สรุปปัญหา → คิดทางแก้ → ให้ลอง → ดูว่าเขาอยากได้ไหม",
+  flow: "ทำแผนที่ปัญหา → ฟังคน → สรุปปัญหา → คิดทางแก้ → ให้ลอง → ดูว่าเขาอยากได้ไหม",
   // The plot label only, never a project or a person.
   header: (label: string) => label,
   columns: {
     // [TH-REVIEW] Big, 4 Dec: "still don't know exactly what problem, and no system map of problem".
     map: {
       title: "แผนที่ปัญหา",
-      line: "สิ่งที่ทีมคิดว่าเกิดขึ้น ก่อนไปคุยกับคนจริง · เพิ่มโน้ตแล้วลากลูกศรต่อได้เลย",
+      line: "สิ่งที่ทีมคิดว่าเกิดขึ้น ก่อนไปคุยกับคนที่เจอปัญหา · ลากลูกศรจากสาเหตุไปหาผล",
       note: "สาเหตุ: …",
     },
     // [TH-REVIEW] title, the grey line under it, and the note "+ เพิ่ม" adds (also the starter note).
@@ -77,10 +77,10 @@ export const BOARD_COPY: {
   change: "ก่อนแก้ → หลังแก้ (เขียนหลังแก้เสร็จ)\nก่อนแก้: …\nหลังแก้: …\nแก้เพราะตอนลองเจอว่า: …",
   // [TH-REVIEW] the problem map's starters.
   map: {
-    core: "ปัญหา (ใคร เจออะไร): …",
+    core: "ปัญหา (คนกลุ่มไหน เจออะไร): …",
     cause: "สาเหตุ: …",
     effect: "ผลที่ตามมา: …",
-    others: "ใครเกี่ยวข้องอีก: …",
+    others: "มีกลุ่มไหนเกี่ยวข้องอีก: …",
   },
   // [TH-REVIEW] under the line in the features column.
   parked: "ไอเดียที่ยังไม่ทำ",
