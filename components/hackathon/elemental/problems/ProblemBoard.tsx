@@ -93,7 +93,12 @@ function StarterTile({ column, onOpen }: { column: BoardColumn; onOpen: () => vo
 
 function OwnerTile({ chapter, problem, index, onOpen }: { chapter: ElementChapter; problem: OwnerProblem; index: number; onOpen: () => void }) {
   return (
-    <button type="button" onClick={onOpen} className={OPEN_TILE} aria-label={`เจ้าของโจทย์ ${problem.ownerTh}: ${problem.titleTh}`}>
+    <button
+      type="button"
+      onClick={onOpen}
+      className={OPEN_TILE}
+      aria-label={`${problem.newsClip ? "คลิปจาก" : "เจ้าของโจทย์"} ${problem.ownerTh}: ${problem.titleTh}`}
+    >
       <TileTop icon={Megaphone} index={index} color={chapter.color} sample={problem.demo} />
       <span className="line-clamp-3 text-xl text-[#faf8f4]" style={{ fontFamily: EL_FONT.display, fontWeight: 300, lineHeight: 1.3 }}>
         {problem.titleTh}

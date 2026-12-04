@@ -1,4 +1,4 @@
-import { ELEMENT_DETAILS, type ElementDetail } from "./challenges";
+import { ELEMENT_DETAILS, OWNER_CDN, type ElementDetail } from "./challenges";
 import { ELEMENT_CHAPTERS, TEASER_MEDIA, type ElementChapter, type ElementKey } from "./media";
 
 /**
@@ -19,9 +19,12 @@ import { ELEMENT_CHAPTERS, TEASER_MEDIA, type ElementChapter, type ElementKey } 
  * - The owner said yes in writing, and the brain's voices page says so.
  * - Their name, role and problem are in their own words. Never write them for
  *   them, and never name or accuse a company (the hackathon's rule 1).
- * - A clip is used only with written permission, and stored under
- *   public/hackathon/elemental/owners/.
+ * - A clip is used only with written permission, and served from the CDN
+ *   folder OWNER_CDN (Backblaze B2, a content hash in each file name).
  * - No student, child or face of a minor in anything shown.
+ *
+ * The title, body and ask are the owner's own words from their clip,
+ * shortened, never reworded into ours.
  */
 export interface OwnerProblem {
   element: ElementKey;
@@ -40,14 +43,138 @@ export interface OwnerProblem {
   askTh?: string;
   /** A vertical clip, with written permission. */
   clip?: { src: string; poster?: string };
+  /** Their square photo (https), with their permission. */
+  photo?: string;
+  /**
+   * Someone else's clip about the problem (a news outlet), used with their
+   * permission. The tile and panel say "clip from", not "problem owner".
+   */
+  newsClip?: true;
   /** Who confirmed, and when (YYYY-MM-DD). Not shown; it's the paper trail. */
   confirmed: { by: string; on: string };
   /** Sample tiles for preview links only. Never in OWNER_PROBLEMS. */
   demo?: true;
 }
 
-/** Problem owners who said yes. Empty until the first one confirms. */
-export const OWNER_PROBLEMS: readonly OwnerProblem[] = [];
+const aetherOwner = ELEMENT_DETAILS.aether.owner;
+const airOwner = ELEMENT_DETAILS.air.owner;
+const earthNews = ELEMENT_DETAILS.earth.newsClip;
+
+/**
+ * Problem owners who said yes, in board order within each element. Big,
+ * 2026-12-04: "it's all ok", for every owner below and their latest clip.
+ * Status and permissions: company-brain private/hackathon-ops
+ * sponsors-and-speakers.md and voices-and-speakers.md (PRs #178, #188, #189).
+ */
+export const OWNER_PROBLEMS: readonly OwnerProblem[] = [
+  {
+    element: "aether",
+    id: "panthipa",
+    // Name and title as she sent them, 2026-11-30 (same as the Aether panel).
+    ownerTh: aetherOwner?.name ?? "พันธุ์ทิพา สุขสิริสรณ์ (พา)",
+    ownerRoleTh: aetherOwner?.detailTh,
+    titleTh: "AI ช่วยให้เราสะดวกขึ้น แต่ก็มีต้นทุนที่เราต้องเสียไป",
+    bodyTh:
+      "ทุกวันนี้ AI เข้ามามีบทบาทกับเรามากขึ้น ช่วยให้เราเข้าถึงข้อมูลได้สะดวกขึ้น แต่ก็มีต้นทุนที่เราต้องเสียไป เช่น สมาธิ การคิดเชิงลึก การมีสัมพันธ์กับผู้อื่น รวมถึงอคติจากข้อมูลและจาก AI ด้วย และทั้งหมดนี้ใช้พลังงานและทรัพยากรธรรมชาติในการประมวลผล",
+    askTh:
+      "มาออกแบบนวัตกรรมที่ช่วยให้มนุษย์ได้คิด เข้าใจ เรียนรู้ ใช้ชีวิตในสังคมได้ดียิ่งขึ้น เพราะความก้าวหน้าของเทคโนโลยี ไม่ได้วัดกันที่ AI จะไปไกลแค่ไหน แต่วัดกันที่โลกจะดีขึ้นอย่างไร และมนุษย์จะเป็นอะไรได้อีกบ้าง",
+    clip: aetherOwner?.clip,
+    photo: aetherOwner?.photo,
+    confirmed: { by: "Big", on: "2026-11-30" },
+  },
+  {
+    element: "air",
+    id: "udom",
+    // Name and roles as Big gave them, 2026-11-30 (same as the Air panel).
+    ownerTh: airOwner?.name ?? "ดร.อุดม หงส์ชาติกุล",
+    ownerRoleTh: airOwner?.detailTh,
+    titleTh: "ถอดรหัสฝุ่น PM2.5: มองเห็นในสิ่งที่เราอาจจะมองไม่เห็นด้วยตา",
+    bodyTh:
+      "อยากจะชวนน้อง ๆ มาร่วมถอดรหัส 3 เรื่องด้วยกัน\n\n1. เรื่องของฝุ่น PM2.5 มองเห็นในสิ่งที่เราอาจจะมองไม่เห็นด้วยตา เข้าใจที่มาอย่างแท้จริงของฝุ่น\n2. เปลี่ยนจุดคานงัดที่สำคัญในชีวิตประจำวันของพวกเราทุกคน\n3. เชื่อมเสียงคนรุ่นใหม่",
+    askTh:
+      "ทำอย่างไรให้พื้นที่รอบ ๆ ตัวเรา มีกติกาชุมชน หรือข้อตกลงอะไรบางอย่าง ที่จะลดฝุ่นอย่างยั่งยืน และทำอย่างไรให้คนรุ่นใหม่อย่างน้อง ๆ เข้ามามีส่วนร่วมกับการขับเคลื่อน",
+    clip: airOwner?.clip,
+    photo: airOwner?.photo,
+    confirmed: { by: "Big", on: "2026-12-01" },
+  },
+  {
+    element: "air",
+    id: "waraporn",
+    // Title as she typed it in the owner kit, 2026-11-30; Thai name as in the
+    // brain's speakers list. Photo from her email to Big, 2026-12-01.
+    ownerTh: "รศ.ดร.วราภรณ์ บุญเชียง",
+    ownerRoleTh: "คณบดี คณะสาธารณสุขศาสตร์ มช.",
+    titleTh: "ปิดมุ้งลวดแล้ว ฝุ่นก็ยังเข้ามาได้อยู่ดี",
+    bodyTh:
+      "เชียงใหม่และภาคเหนือมีปัญหาหมอกควัน PM2.5 พอฝุ่นมา ผู้ป่วยต้องรับประทานยามากขึ้น อาการกำเริบก็ต้องเรียกรถฉุกเฉินไปโรงพยาบาล\n\nส่วนใหญ่บอกว่าบ้านปิดมิดชิด ปิดมุ้งลวดแล้ว ไม่เจอฝุ่นควัน แต่จริง ๆ ฝุ่นก็ยังเข้ามาได้อยู่ดี เวลามีฝุ่นควัน อากาศในบ้านและอากาศนอกบ้านจะมีค่า PM ที่เท่ากัน บางคนคิดว่าเปิดเครื่องกรองอากาศแล้วอากาศจะดีขึ้น แต่เครื่องกรองอากาศต้องอยู่ในห้องที่ปิดมิดชิด การดูแลตัวเองจึงยังมีจุดบกพร่องอยู่",
+    askTh:
+      "เราจะทำอย่างไรให้ประชาชน หรือผู้ป่วย ได้เข้าใจเรื่องการดูแลตัวเองเมื่ออยู่ในภาวะฝุ่น PM2.5 ให้ดี แล้วก็ถูกต้อง",
+    clip: { src: `${OWNER_CDN}/air/waraporn-rfs-v4-web.b7895982.mp4`, poster: `${OWNER_CDN}/air/waraporn-poster.53ad6ce9.jpg` },
+    photo: `${OWNER_CDN}/air/waraporn-square.65106a96.jpg`,
+    confirmed: { by: "Big", on: "2026-12-04" },
+  },
+  {
+    element: "earth",
+    id: "prapat",
+    // Name and title from his department's staff page (Big's ask, 2026-12-04).
+    ownerTh: "ผศ.ดร.ประพัทธ์ พงษ์เกียรติกุล",
+    ownerRoleTh: "ภาควิชาวิศวกรรมสิ่งแวดล้อม คณะวิศวกรรมศาสตร์ มจธ.",
+    titleTh: "ปัญหาการปนเปื้อนโลหะหนักในดิน",
+    bodyTh:
+      "โรงงานอุตสาหกรรมมีสารเคมีเยอะขึ้น ทั้งกลุ่มโลหะหนัก และสารอินทรีย์ย่อยสลายยาก ที่ตกค้างในธรรมชาติอย่างยาวนาน ดินใกล้โรงงานที่หลอมโลหะปนเปื้อนโลหะหนักไปหมดเลย และเวลาน้ำท่วมที่เก็บขยะอุตสาหกรรม ขยะก็หลุดไปตามน้ำแล้วก็ปนเปื้อนดิน\n\nเราปลูกพืช สัตว์กิน สุดท้ายมันก็จะวนกลับมาที่มนุษย์อยู่ดี",
+    askTh:
+      "เทคนิคอะไร หรือวิธีอะไร ที่จะจัดการดินที่ปนเปื้อนสารเคมี อยากรอฟังไอเดียจากทุก ๆ คน",
+    clip: { src: `${OWNER_CDN}/earth/prapat-v2-web.1eaae289.mp4`, poster: `${OWNER_CDN}/earth/prapat-poster.78ce24e7.jpg` },
+    confirmed: { by: "Big", on: "2026-12-04" },
+  },
+  ...(earthNews
+    ? [
+        {
+          element: "earth",
+          id: "epigram",
+          // Event use only, never social (Big, 2026-12-02). Same clip as the Earth panel.
+          ownerTh: earthNews.by,
+          ownerRoleTh: `“${earthNews.titleTh}” (${earthNews.dateTh}) ตัดให้สั้นลง ใช้โดยได้รับอนุญาต`,
+          ownerUrl: earthNews.url,
+          titleTh: earthNews.captionTh,
+          bodyTh: "คลิปประกอบโจทย์ธาตุดิน จาก Epigram News",
+          clip: { src: earthNews.src, poster: earthNews.poster },
+          newsClip: true,
+          confirmed: { by: "Big", on: "2026-12-02" },
+        } satisfies OwnerProblem,
+      ]
+    : []),
+  {
+    element: "water",
+    id: "mekong",
+    // Name and title as มาลี sent them, 2026-12-04 (brain PR #188).
+    ownerTh: "มาลี พัฒนประสิทธิ์พร",
+    ownerRoleTh: "กระบวนกรและผู้ประสานงาน Mekong Youth Program, สถาบันองค์ความรู้ท้องถิ่นโฮงเฮียนแม่น้ำของ",
+    ownerUrl: "https://mekongschool.org/",
+    titleTh: "แม่น้ำของดูสวยงาม แต่ตอนนี้มันกำลังป่วยไข้",
+    bodyTh:
+      "ปัญหาที่หนักที่สุดคือการปนเปื้อนโลหะหนักในแม่น้ำ เริ่มต้นจากการทำเหมืองแร่ในเขตเมียนมา ซึ่งอยู่ต้นน้ำของแม่น้ำกก แม่น้ำสาย แล้วไหลลงแม่น้ำรวก และลงน้ำของ\n\nสารพิษไม่ได้อยู่แค่ในน้ำประปาเท่านั้น แต่ลงไปในห่วงโซ่อาหาร ทั้งปลา ข้าว และพืชผัก แต่การตรวจน้ำไม่ใช่เรื่องที่ง่ายต่อการเข้าถึง ทั้งด้วยราคาและด้วยวิธีการ",
+    askTh:
+      "ชุดตรวจวัดที่ง่ายต่อการเข้าถึงสำหรับคนทั่วไป นวัตกรรมในการกรองน้ำ และทำยังไงให้คนในประเทศเรารู้สึกว่าเรื่องนี้เป็นเรื่องของคนทุกคน อาจจะดูยาก แต่พี่คิดว่าไม่เกินความสามารถของคนรุ่นใหม่",
+    clip: { src: `${OWNER_CDN}/water/mekong-v2-web.055620b2.mp4`, poster: `${OWNER_CDN}/water/mekong-poster.d08a8593.jpg` },
+    confirmed: { by: "Big", on: "2026-12-04" },
+  },
+  {
+    element: "water",
+    id: "dulayachon",
+    // "อนุญาตครับ" (2026-12-03): their post, credited, for the event only.
+    // The words are from their post and reel, 30 Nov 2026.
+    ownerTh: "ดุลยชล",
+    ownerUrl: "https://www.facebook.com/watch/?v=977991975104543",
+    titleTh: "ทุ่งนารับน้ำแทนเมือง เมืองก็ควรช่วยดูแลคนในทุ่งด้วย",
+    bodyTh:
+      "ช่วงกันยายนถึงตุลาคม กรมชลประทานผันน้ำเข้าทุ่ง หน่วงน้ำไว้ไม่ให้ท่วมกรุงเทพมหานคร พอน้ำลดก็สูบน้ำออก คืนนาให้ชาวนา 11 ทุ่งในลุ่มเจ้าพระยา รวมกันรับน้ำได้ราว 1,700 ล้านลูกบาศก์เมตร\n\nแล้วชาวนาได้อะไร? ยังไม่มีค่าชดเชยประจำ คนเช่านาจ่ายค่าเช่าทั้งปี แต่ทำนาได้จริงราว 200 วัน",
+    askTh:
+      "อีกไม่กี่เดือน หลายพื้นที่จะเริ่มขาดน้ำ ถ้าเก็บน้ำบางส่วนไว้ในบางทุ่ง เป็นน้ำสำรองหน้าแล้ง จะคุ้มไหม และคนที่เสียพื้นที่ทำนา ควรได้อะไรตอบแทน",
+    clip: { src: `${OWNER_CDN}/water/dulayachon-v1-web.ad950c77.mp4`, poster: `${OWNER_CDN}/water/dulayachon-poster.ad7d04f3.jpg` },
+    confirmed: { by: "Big", on: "2026-12-03" },
+  },
+];
 
 /**
  * Two made-up owners, so a reviewer can see an unlocked tile and its panel on
