@@ -115,7 +115,7 @@ export interface ProblemOwner {
 }
 
 /** Where the problem owners' photos and clips live (Backblaze B2, immutable). */
-const OWNER_CDN = "https://cdn.passionseed.org/hackathon/elemental/owners";
+export const OWNER_CDN = "https://cdn.passionseed.org/hackathon/elemental/owners";
 
 /** Under each challenge: the cases are examples, not the only problems (Angpao, 2026-11-20). */
 export const ANY_PROBLEM_NOTE = "ทีมเลือกปัญหาใดก็ได้ในธาตุนั้น หรือรวมหลายธาตุ";
