@@ -1,14 +1,18 @@
 import type { Metadata } from "next";
 
 import { OwnerLinkPage } from "@/components/hackathon/elemental/owner-kit/OwnerLinkPage";
+import { OwnerEvidenceSection } from "@/components/hackathon/elemental/team-evidence/OwnerEvidenceSection";
 import { EL_FONT, EL_GROUND } from "@/components/hackathon/poster/elemental/brand";
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 import { readQaLink, rolesCode } from "@/lib/hackathon/elemental/owner-qa-link";
 import { loadLinkPage } from "@/lib/hackathon/elemental/owner-qa-link-state";
+import { evidenceElementFor } from "@/lib/hackathon/elemental/team-evidence";
 
 /**
  * /hackathon/elemental/qa?o=&el=&n=&r=&s=: one org's own page, from the
  * signed link staff send it (owner-qa-link.ts). No login. Not indexed.
+ * Problem owners and judges also see the teams on their element, read-only
+ * (team-evidence.ts).
  */
 export const metadata: Metadata = {
   title: `${ELEMENTAL.edition} Hackathon: เวลาของคุณ`,
@@ -43,12 +47,16 @@ export default async function OwnerLinkRoute({ searchParams }: { searchParams: P
   }
   const state = await loadLinkPage(link);
   const code = rolesCode(link.roles);
+  // The signed roles only (r=), never the ones the org's own confirmation adds: staff decide who reads teams.
+  const teamsElement = evidenceElementFor({ roles: link.roles, element: link.element ?? state.element });
   return (
     <Shell>
       <OwnerLinkPage
         link={{ o: link.org, s: link.signature, ...(link.element ? { el: link.element } : {}), ...(link.name ? { n: link.name } : {}), ...(code === "q" ? {} : { r: code }) }}
         initial={state}
-      />
+      >
+        {teamsElement && <OwnerEvidenceSection element={teamsElement} preview={state.preview} />}
+      </OwnerLinkPage>
     </Shell>
   );
 }

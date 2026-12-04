@@ -276,7 +276,8 @@ function TimeCard({
  * the key dates, and one line per role on what to prepare. Phone-first, big
  * type and tap targets, short Thai lines.
  */
-export function OwnerLinkPage({ link, initial }: { link: LinkParams; initial: LinkPageState }) {
+/** `children`: server-rendered sections under the page's own (the teams on the org's element, for owners and judges). */
+export function OwnerLinkPage({ link, initial, children }: { link: LinkParams; initial: LinkPageState; children?: ReactNode }) {
   const [state, setState] = useState<LinkPageState>(initial);
   const [open, setOpen] = useState<Kind | null>(null);
   const [busy, setBusy] = useState(false);
@@ -455,6 +456,8 @@ export function OwnerLinkPage({ link, initial }: { link: LinkParams; initial: Li
           </ul>
         </Section>
       )}
+
+      {children}
     </div>
   );
 }
