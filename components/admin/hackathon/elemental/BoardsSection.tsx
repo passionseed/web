@@ -21,6 +21,7 @@ import { DashSection, QuietNotice } from "./ProgressMeter";
 
 /** Short staff names for the board's six columns, left to right. */
 const COLUMN_LABEL: Record<EvidenceZone, string> = {
+  map: "map",
   target: "who",
   interview: "talks",
   problem: "problem",

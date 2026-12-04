@@ -2,7 +2,7 @@ import { isValidIndex } from "../../canvas/fracIndex";
 import { isPlacementObstacle, ZONE_HEADER, zoneFreeSlot } from "../../canvas/geometry";
 import { EVIDENCE_ZONES, FRAME_TAG, isUnwritten, plotLabel } from "../contract";
 import { BOARD_COPY } from "../copy";
-import { boardZones, buildTeamFrame, coversAllZones, FRAME_SIZE, LINE_LAYOUT, teamFrameId, visibleLength } from "../frame";
+import { boardZones, buildTeamFrame, coversAllZones, FRAME_SIZE, LINE_LAYOUT, lineWidth, teamFrameId, visibleLength } from "../frame";
 
 const TEAM = "0f8b7c1e-1111-4222-8333-444455556666";
 const OWNER = "00000000-0000-4000-8000-0000000000a0";
@@ -37,7 +37,7 @@ describe("Elemental team frame", () => {
 
   it("starts each column with its starter notes, inside the column, none overlapping", () => {
     const count = (zone: string) => starters.filter((s) => s.id.startsWith(`${teamFrameId(TEAM)}-zone-${zone}-`)).length;
-    expect(Object.fromEntries(EVIDENCE_ZONES.map((z) => [z, count(z)]))).toEqual({ target: 1, interview: 3, problem: 1, idea: 1, test: 3, pitch: 3 });
+    expect(Object.fromEntries(EVIDENCE_ZONES.map((z) => [z, count(z)]))).toEqual({ map: 6, target: 1, interview: 3, problem: 1, idea: 1, test: 3, pitch: 3 });
     for (const s of starters) {
       const zone = zones.find((z) => s.id.startsWith(`${z.id}-`))!;
       expect(inside(s, zone)).toBe(true);
@@ -64,7 +64,7 @@ describe("Elemental team frame", () => {
   it("binds each starter's text to it, starting as its template (unwritten)", () => {
     for (const s of starters) {
       const label = els.find((e) => e.containerId === s.id)!;
-      expect(s.boundElements).toEqual([{ id: label.id, type: "text" }]);
+      expect((s.boundElements as { id: string; type: string }[])[0]).toEqual({ id: label.id, type: "text" });
       expect(label.originalText).toBe(s.customData!.template);
       expect(isUnwritten(String(label.originalText), s.customData!.template)).toBe(true);
       expect(isUnwritten(`${label.originalText} แม่ค้าในตลาด`, s.customData!.template)).toBe(false);
@@ -144,7 +144,7 @@ describe("column labels", () => {
       const label = els.find((e) => e.id.endsWith(`-zone-${z.zone}-label`))!;
       const lines = String(label.text).split("\n");
       const max = Math.max(...lines.map(visibleLength));
-      expect(max * LINE_LAYOUT.fontSize * LINE_LAYOUT.charWidth).toBeLessThanOrEqual(LINE_LAYOUT.width);
+      expect(max * LINE_LAYOUT.fontSize * LINE_LAYOUT.charWidth).toBeLessThanOrEqual(lineWidth(z));
       expect(LINE_LAYOUT.top + lines.length * LINE_LAYOUT.fontSize * 1.35).toBeLessThanOrEqual(ZONE_HEADER);
     }
   });
@@ -152,5 +152,41 @@ describe("column labels", () => {
   it("counts Thai vowel and tone marks as no width", () => {
     expect(visibleLength("ที่")).toBe(1);
     expect(visibleLength("คนที่คุย")).toBe(5);
+  });
+});
+
+describe("the problem map", () => {
+  const els = buildTeamFrame({ teamId: TEAM, label: "water-03", ownerId: OWNER, now: 1 }) as unknown as El[];
+  const map = els.find((e) => e.customData?.zone === "map")!;
+  const starters = els.filter((e) => e.type === "rectangle" && e.id.startsWith(`${map.id}-starter-`));
+  const arrows = els.filter((e) => e.type === "arrow");
+
+  it("comes first, left of the six columns, and keeps its notes' own colours", () => {
+    const zones = els.filter((e) => typeof e.customData?.zone === "string");
+    expect(zones[0]).toBe(map);
+    expect(map.customData!.adopt).toBe(false);
+    expect(starters.map((s) => s.customData!.elementalStarter)).toEqual(["core", "cause", "cause", "effect", "effect", "others"]);
+  });
+
+  it("joins causes to the problem and the problem to its effects with bound arrows", () => {
+    const [core, c1, c2, e1, e2] = starters;
+    const pairs = arrows.map((a) => [(a.startBinding as { elementId: string }).elementId, (a.endBinding as { elementId: string }).elementId]);
+    expect(pairs).toEqual([
+      [c1.id, core.id],
+      [c2.id, core.id],
+      [core.id, e1.id],
+      [core.id, e2.id],
+    ]);
+    for (const a of arrows) {
+      const [from, to] = [els.find((e) => e.id === (a.startBinding as { elementId: string }).elementId)!, els.find((e) => e.id === (a.endBinding as { elementId: string }).elementId)!];
+      expect(from.boundElements).toContainEqual({ id: a.id, type: "arrow" });
+      expect(to.boundElements).toContainEqual({ id: a.id, type: "arrow" });
+      expect(a.x).toBeGreaterThan(from.x + from.width);
+      expect(a.x + (a.points as number[][])[1][0]).toBeLessThan(to.x);
+      expect(a.frameId).toBe(teamFrameId(TEAM));
+    }
+    // Arrows come after the notes they join, as Excalidraw indexes them.
+    const index = (id: string) => els.findIndex((e) => e.id === id);
+    for (const a of arrows) for (const s of starters) expect(index(a.id)).toBeGreaterThan(index(s.id));
   });
 });

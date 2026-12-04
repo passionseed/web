@@ -218,13 +218,18 @@ function VersionPanel(props: {
   const panel = useRef<HTMLDivElement>(null);
 
   // Focus moves into the panel when it opens: the reason field, else the save button, else close.
+  // On the next frame, not during React's commit: moving focus blurs Excalidraw's canvas or text
+  // editor, whose blur handler calls flushSync, which React refuses inside a lifecycle method.
   useEffect(() => {
-    const root = panel.current;
-    const target =
-      root?.querySelector<HTMLElement>("textarea") ??
-      root?.querySelector<HTMLElement>("[data-save]:not(:disabled)") ??
-      root?.querySelector<HTMLElement>("button");
-    target?.focus();
+    const frame = requestAnimationFrame(() => {
+      const root = panel.current;
+      const target =
+        root?.querySelector<HTMLElement>("textarea") ??
+        root?.querySelector<HTMLElement>("[data-save]:not(:disabled)") ??
+        root?.querySelector<HTMLElement>("button");
+      target?.focus();
+    });
+    return () => cancelAnimationFrame(frame);
   }, []);
 
   // Excalidraw catches Escape in text fields before React sees it (it only blurs the field),
