@@ -318,6 +318,8 @@ export function buildTeamFrame(input: FrameInput): BoardElement[] {
         editors,
         [FRAME_TAG.team]: input.teamId,
         [FRAME_TAG.label]: input.label,
+        // Cards keep their own versions: nobody presses "เก็บเวอร์ชัน" (lib/whiteboard/auto-versions.ts).
+        autoVersions: true,
       },
     }),
   );

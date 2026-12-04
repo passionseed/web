@@ -6,9 +6,11 @@ import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 import { useCallback, useEffect, useRef } from "react";
 
 import { accessOf, canEditCanvas, isProjectFrame } from "@/lib/whiteboard/canvas-access";
+import { keepsVersions } from "@/lib/whiteboard/auto-versions";
 import { type FitElement, fitCanvas } from "@/lib/whiteboard/canvas-fit";
 
 import { adoptZoneNotes } from "./adoptZoneNotes";
+import { autoSaveVersions } from "./autoSaveVersions";
 import { isBusy } from "./sceneMemo";
 
 /** Wait this long after an edit, so typing or a burst of changes refits once. */
@@ -66,13 +68,15 @@ function frameUnder(scene: ReadonlyMap<string, Placed & { id: string; type: stri
  */
 export function useCanvasFit(api: ExcalidrawImperativeAPI | null, meId: string, manager: boolean) {
   const pending = useRef(new Set<string>());
+  // Cards this person edited on canvases that keep versions by themselves, until their version is saved.
+  const edited = useRef(new Set<string>());
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const who = useRef({ meId, manager });
   who.current = { meId, manager };
 
   const run = useCallback(() => {
     timer.current = null;
-    if (!api || pending.current.size === 0) return;
+    if (!api || (pending.current.size === 0 && edited.current.size === 0)) return;
     // Not while something is being dragged or resized: refit once it is let go.
     if (isBusy(api.getAppState())) {
       timer.current = setTimeout(run, SETTLE_MS);
@@ -80,6 +84,8 @@ export function useCanvasFit(api: ExcalidrawImperativeAPI | null, meId: string, 
     }
     const frames = [...pending.current];
     pending.current.clear();
+    // Typing ends without an edit of its own, so look again until they leave the card.
+    if (autoSaveVersions(api, edited.current, who.current.meId)) timer.current = setTimeout(run, SETTLE_MS);
     // Stickies put in an Elemental column join it first, so the rows fit what they became.
     adoptZoneNotes(api, frames);
     fitCanvases(api, frames);
@@ -106,6 +112,10 @@ export function useCanvasFit(api: ExcalidrawImperativeAPI | null, meId: string, 
         const access = accessOf(frame);
         if (access && !canEditCanvas(access, who.current.meId, who.current.manager)) continue;
         pending.current.add(frame.id);
+        if (keepsVersions(frame)) {
+          const cardId = containerId ?? (el.type === "rectangle" && el.customData?.card ? el.id : null);
+          if (cardId) edited.current.add(cardId);
+        }
       }
       if (pending.current.size && !timer.current) timer.current = setTimeout(run, SETTLE_MS);
     },

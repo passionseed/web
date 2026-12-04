@@ -98,6 +98,7 @@ describe("Elemental team frame", () => {
       editors: ["u1", "u2"],
       [FRAME_TAG.team]: TEAM,
       [FRAME_TAG.label]: "water-03",
+      autoVersions: true,
     });
     expect(frame.frameId).toBeNull();
     expect(frame.width).toBe(FRAME_SIZE.width);
