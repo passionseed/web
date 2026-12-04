@@ -9,6 +9,7 @@ import {
   MessageCircle,
   MessagesSquare,
   PenLine,
+  Shapes,
   Share2,
   Target,
   Upload,
@@ -19,7 +20,7 @@ import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 
 import { EL, EL_FONT, EL_GROUND } from "@/components/hackathon/poster/elemental/brand";
-import { ELEMENTAL, demoDayLine, teamChangeDeadlineTh } from "@/components/hackathon/poster/elemental/facts";
+import { ELEMENTAL, demoDayLine, teamChangeDeadlineTh, teamElementLockTh } from "@/components/hackathon/poster/elemental/facts";
 import { SHIFT_PAYMENT } from "@/lib/content/shift-cohort";
 import { shownDiscordOutcome, type ElementalDiscordOutcome } from "@/lib/hackathon/elemental/discordLink";
 import { homeFacts, type HomeData } from "@/lib/hackathon/elemental/home-facts";
@@ -28,7 +29,7 @@ import { checklist, handInShown, homePhase, nextStep, phaseLineTh, thaiWhen, typ
 import { GUIDEBOOK_PATH } from "@/lib/hackathon/elemental/guidebook";
 import { ORIENTATION_PATH } from "@/lib/hackathon/elemental/orientation-form";
 import { elementalRegistrationOpen } from "@/lib/hackathon/elemental/registration";
-import { TEAM_ELEMENT_READY } from "@/lib/hackathon/elemental/team-element";
+import { TEAM_ELEMENT_READY, elementTh } from "@/lib/hackathon/elemental/team-element";
 import { paidInviteState } from "@/lib/hackathon/elemental/team-invite";
 
 import { CONNECT_DISCORD_LABEL, ConnectDiscord } from "../ConnectDiscord";
@@ -510,6 +511,17 @@ export function HomeView({ data, now, discordOutcome, lobby, demo }: Props) {
 
           {/* The guidebook, made to stand out, then the orientation form (Angpao, 2026-12-04): for everyone, Discord or not. DRAFT copy. */}
           <div className="space-y-3">
+            {/* The team's element (Big, 2026-12-04): students asked how to pick one. DRAFT copy [TH-REVIEW]. */}
+            {data.reg.team && (
+              <StepCard
+                standout
+                icon={Shapes}
+                href={demo ? "/hackathon/elemental/home/element/demo" : "/hackathon/elemental/home/element"}
+                title={data.element ? `ธาตุของทีม: ธาตุ${elementTh(data.element)}` : "เลือกธาตุของทีม"}
+                body={`ดูโจทย์ทั้ง 5 ธาตุ แล้วเลือกหรือเปลี่ยนธาตุของทีมได้ถึง ${teamElementLockTh()}`}
+                link={data.element ? "ดูหรือเปลี่ยนธาตุ" : "เลือกธาตุ"}
+              />
+            )}
             <StepCard
               standout
               icon={BookOpen}
