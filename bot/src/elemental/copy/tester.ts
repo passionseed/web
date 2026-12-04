@@ -96,10 +96,10 @@ export const TESTER = {
   // --- The canvas note (a 'test' sticky in the team board's ให้เขาลองใช้ column). ---
   // [TH-REVIEW] line labels on the sticky: the same lines as the board's own test note
   // (lib/elemental/board/copy.ts), so a /tester note and a "+ เพิ่ม" note read alike.
-  noteWho: "คนที่ลอง (เป็นคนแบบไหน ไม่ใส่ชื่อ)",
+  noteWho: "คนที่ลอง (กลุ่มไหน อาชีพอะไร ไม่ใส่ชื่อ)",
   noteTried: "งานหลักที่ให้ลอง",
-  // /tester doesn't ask this yet: the team deletes the answer that isn't true, on the board.
-  noteDone: "ทำเองจนเสร็จไหม (ลบคำที่ไม่ใช่): เสร็จ / ไม่เสร็จ",
+  // /tester doesn't ask this yet: the team answers it on the board.
+  noteDone: "ทำเองจนจบไหม: …",
   noteQuote: "เขาพูดว่า",
   noteChanged: "เราจะแก้",
 
