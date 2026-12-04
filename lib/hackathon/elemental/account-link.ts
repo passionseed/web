@@ -1,6 +1,7 @@
 import "server-only";
 
 import { Resend } from "resend";
+import { sendTransactional } from "@/lib/email/brevo-fallback";
 
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 import { SHIFT_PAYMENT } from "@/lib/content/shift-cohort";
@@ -81,12 +82,13 @@ export async function sendAccountCodeEmail(to: string, code: string): Promise<"s
   if (!apiKey) return "unavailable";
   const from = process.env.RESEND_FROM_EMAIL || "hi@noreply.passionseed.org";
   try {
-    const { error } = await new Resend(apiKey).emails.send({
+    const message = {
       from: `PassionSeed <${from}>`,
       to: [to],
       replyTo: "hi@passionseed.org",
       ...accountCodeEmailContent(code),
-    });
+    };
+    const { error } = await sendTransactional(message, () => new Resend(apiKey).emails.send(message));
     if (error) {
       console.error("[elemental account] code email failed", error.message);
       return "failed";

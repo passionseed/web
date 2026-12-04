@@ -8,6 +8,9 @@ export const ELEMENTAL_JOIN_PREFIX = "/hackathon/join/";
 
 const PAY_TOKEN = /^[0-9a-f]{32}$/;
 
+/** The Discord button on the sign-up page. Emails that say "press …" quote this, so they name the real button. */
+export const ELEMENTAL_DISCORD_BUTTON_TH = "เข้า Discord ด้วยบัญชีของเรา";
+
 /** Same scopes as the SHIFT join link: who they are, and leave to add them to the server. */
 export const ELEMENTAL_DISCORD_SCOPES = "identify,email,guilds.join";
 
@@ -54,6 +57,8 @@ export type ElementalDiscordOutcome =
   | "owner_session"
   | "not_paid"
   | "no_discord"
+  /** Discord gave no verified email, so Supabase refused the sign-in. */
+  | "email"
   | "auth"
   | "error";
 
@@ -65,6 +70,7 @@ const OUTCOMES: readonly ElementalDiscordOutcome[] = [
   "owner_session",
   "not_paid",
   "no_discord",
+  "email",
   "auth",
   "error",
 ];

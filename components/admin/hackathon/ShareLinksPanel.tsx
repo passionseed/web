@@ -1,14 +1,20 @@
 import { Badge } from "@/components/ui/badge";
 import { linkSource } from "@/lib/hackathon/elemental/share";
+import { storyShareLinks } from "@/lib/hackathon/elemental/share-rules";
+import { STORY_PROOF_MIN_VIEWS } from "@/lib/hackathon/elemental/story-proof";
 import type { AdminShareLink } from "@/lib/supabase/hackathon-share-links";
+import type { AdminStoryProof } from "@/lib/supabase/hackathon-story-proofs";
 
 import { ShareCopyTeacherLink } from "./ShareTeacherTools";
 
 /**
- * Every Elemental share link, students and teachers, with what it brought in:
+ * Elemental share links, students and teachers, with what they brought in:
  * devices and paid sign-ups, both counted up to sign-up close. A plain
- * tracking list: sharing earns no seats (Big, 2026-11-27). Staff only:
- * teachers' names and contacts show here and nowhere public.
+ * tracking list: sharing earns no seats (Big, 2026-11-27). The list shows
+ * only Story shares, links with a live Instagram Story proof of
+ * STORY_PROOF_MIN_VIEWS+ views (Big, 2026-11-30; storyShareLinks), and says
+ * how many it hides. Staff only: teachers' names and contacts show here and
+ * nowhere public.
  */
 
 export type ShareSummary = { links: number; students: number; teachers: number; devices: number; paid: number };
@@ -24,7 +30,7 @@ export function shareSummary(links: AdminShareLink[]): ShareSummary {
   };
 }
 
-function LinkRow({ l }: { l: AdminShareLink }) {
+function LinkRow({ l, proof }: { l: AdminShareLink; proof: AdminStoryProof }) {
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border p-3 text-sm">
       <Badge variant={l.kind === "teacher" ? "secondary" : "outline"}>{l.kind}</Badge>
@@ -37,6 +43,12 @@ function LinkRow({ l }: { l: AdminShareLink }) {
       <span className="tabular-nums">
         {l.devices} devices · {l.paid} paid
       </span>
+      <Badge variant="secondary">Story {STORY_PROOF_MIN_VIEWS}+ views</Badge>
+      {proof.imageUrl && (
+        <a href={proof.imageUrl} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2" title="Open the full screenshot">
+          proof
+        </a>
+      )}
       {l.registrationStatus === "cancelled" && <Badge variant="outline">sign-up cancelled</Badge>}
       {l.kind === "teacher" && (
         <span className="flex w-full flex-wrap items-center gap-2 text-muted-foreground">
@@ -48,17 +60,26 @@ function LinkRow({ l }: { l: AdminShareLink }) {
   );
 }
 
-export function ShareLinksPanel({ links }: { links: AdminShareLink[] }) {
+export function ShareLinksPanel({ links, proofs }: { links: AdminShareLink[]; proofs: AdminStoryProof[] }) {
   if (links.length === 0) return null;
+  const { shown, hidden } = storyShareLinks(links, proofs);
   return (
     <section className="space-y-2">
       <h2 className="text-base font-semibold">Share links</h2>
-      <p className="text-xs text-muted-foreground">Most devices first. Devices and paid sign-ups count up to sign-up close; paid by slip time.</p>
-      <ul className="space-y-2">
-        {links.map((l) => (
-          <LinkRow key={l.id} l={l} />
-        ))}
-      </ul>
+      {hidden > 0 && <p className="text-sm">ซ่อน {hidden} ลิงก์ที่ยังไม่มี Story</p>}
+      <p className="text-xs text-muted-foreground">
+        Only Story shares: links whose student has a live Story proof ({STORY_PROOF_MIN_VIEWS}+ views, see Story proofs above). Most devices
+        first. Devices and paid sign-ups count up to sign-up close; paid by slip time.
+      </p>
+      {shown.length === 0 ? (
+        <p className="text-sm text-muted-foreground">No Story shares yet.</p>
+      ) : (
+        <ul className="space-y-2">
+          {shown.map(({ proof, ...l }) => (
+            <LinkRow key={l.id} l={l} proof={proof} />
+          ))}
+        </ul>
+      )}
     </section>
   );
 }

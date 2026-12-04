@@ -12,8 +12,9 @@ function label(element: ElementKey): string {
 }
 
 export const JOIN = {
-  // [TH-REVIEW] /join command description (max 100 characters).
-  commandDescription: "ยืนยันตัวตนด้วยรหัสของคุณ เพื่อเข้าห้องอื่น ๆ ของกิจกรรม",
+  // [TH-REVIEW] /join command description (max 100 characters). Every student sees it, and most have no code:
+  // they connect Discord on their seat page. "Only if staff gave you a code: ..."
+  commandDescription: "สำหรับคนที่ได้รหัสจากทีมงานเท่านั้น ยืนยันตัวตนเพื่อเข้าห้องอื่น ๆ ของกิจกรรม",
   // [TH-REVIEW] the code option's description.
   codeDescription: "รหัส 8 ตัวที่ได้จากทีมงาน เช่น ABCD-EFGH",
   // [TH-REVIEW] /el picker description (staff tool).
@@ -50,7 +51,9 @@ export const JOIN = {
 
   // [TH-REVIEW] the public picker message in #start-here (no mentions): for people with no team yet;
   // needs Discord connected on the seat page first.
-  pickerPost: "ยังไม่มีทีม? เลือกธาตุไว้ก่อนได้เลย (ต้องกดปุ่ม \"เข้า Discord ด้วยบัญชีของเรา\" ในหน้าที่นั่งบน passionseed.org ก่อน) เปลี่ยนได้จนกว่าจะมีทีม",
+  pickerPost:
+    "ยังไม่มีทีม? กดเลือกธาตุที่สนใจไว้ก่อนได้เลย ทีมงานจะใช้ช่วยจัดทีมให้ (ต้องกดปุ่ม \"เข้า Discord ด้วยบัญชีของเรา\" ในหน้าที่นั่งบน passionseed.org ก่อน)\n" +
+    "มีทีมแล้ว? ธาตุเป็นของทั้งทีม เปลี่ยนได้ที่หน้าทีมบน passionseed.org ปุ่มในห้องนี้ใช้เปลี่ยนไม่ได้",
   // [TH-REVIEW] picker button label.
   pickerButton: (element: ElementKey) => label(element),
   // [TH-REVIEW] staff: picker posted.

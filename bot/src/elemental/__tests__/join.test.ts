@@ -1,13 +1,14 @@
 /**
  * @jest-environment node
  */
-import { MessageFlags, Routes, type Client } from "discord.js";
+import { ChannelType, MessageFlags, Routes, type Client } from "discord.js";
 
 import { ElementalError, type ElementalApi } from "../api";
 import type { ElementalRuntime } from "../context";
 import { COMMON } from "../copy/common";
 import { JOIN } from "../copy/join";
-import { CLAIM_FN, SET_ELEMENT_FN, feature, normalizeCode, pickerMessage } from "../features/join";
+import { WELCOME, WELCOME_HEADING } from "../copy/welcome";
+import { CLAIM_FN, SET_ELEMENT_FN, feature, normalizeCode, ownWelcomeId, pickerMessage, welcomeRooms } from "../features/join";
 import { createRuntime, handleElementalInteraction } from "../index";
 import { FEATURES, buildRegistry } from "../registry";
 
@@ -20,6 +21,7 @@ const OTHER_CHANNEL = "400000000000000009";
 const USER_A = "200000000000000001";
 const USER_B = "200000000000000002";
 const HOST = "200000000000000090";
+const BOT = "190000000000000001";
 
 const ROLE = {
   host: "300000000000000001",
@@ -183,13 +185,35 @@ function fakeDiscord() {
       posts.push({ channelId: m[1], body: opts.body });
       return { id: "700000000000000001" };
     }),
+    // The welcome: the server's channels, a channel's recent messages and pins, and message edits.
+    get: jest.fn(async (r: string) => {
+      if (r === Routes.guildChannels(GUILD)) return guildChannels;
+      if (r === Routes.user("@me")) return { id: BOT };
+      const pins = /^\/channels\/(\d+)\/messages\/pins$/.exec(r);
+      if (pins) return { items: (messages.get(pins[1]) ?? []).filter((m) => m.pinned).map((message) => ({ message })) };
+      const recent = /^\/channels\/(\d+)\/messages$/.exec(r);
+      if (recent) return (messages.get(recent[1]) ?? []).filter((m) => !m.old);
+      throw new Error(`unexpected route ${r}`);
+    }),
+    patch: jest.fn(async (r: string, opts: { body: Record<string, unknown> }) => {
+      const m = /^\/channels\/(\d+)\/messages\/(\d+)$/.exec(r);
+      if (!m) throw new Error(`unexpected route ${r}`);
+      edits.push({ channelId: m[1], messageId: m[2], body: opts.body });
+    }),
   };
+  const guildChannels: { id: string; name: string; type: number }[] = [];
+  /** By channel: newest first, as Discord lists them. old: past the latest 100 (only found through pins). */
+  const messages = new Map<string, { id: string; content: string; author: { id: string }; pinned?: boolean; old?: boolean }[]>();
+  const edits: { channelId: string; messageId: string; body: Record<string, unknown> }[] = [];
 
   return {
     rest,
     posts,
     ops,
     held,
+    guildChannels,
+    messages,
+    edits,
     failRolesWith(status: number | null) {
       failRoles = status === null ? null : { status };
     },
@@ -295,7 +319,7 @@ describe("registration", () => {
     const join = feature.commands?.find((c) => c.name === "join");
     expect(join?.options).toEqual([expect.objectContaining({ name: "code", required: true, max_length: 32 })]);
     expect(join?.description.length).toBeLessThanOrEqual(100);
-    expect(feature.staffSubcommands?.map((s) => s.name)).toEqual(["picker"]);
+    expect(feature.staffSubcommands?.map((s) => s.name)).toEqual(["picker", "welcome"]);
     expect(REG.commands.map((c) => c.name)).toEqual(["join", "el"]);
     expect(() => buildRegistry(FEATURES)).not.toThrow();
   });
@@ -525,5 +549,111 @@ describe("element picker", () => {
       expect(other.answer()).toEqual([COMMON.staffOnly]);
     }
     expect(ctx.discord.posts).toHaveLength(1);
+  });
+});
+
+describe("/el welcome", () => {
+  const ASK = "400000000000000021";
+  const STAGE = "400000000000000022";
+  const CAMPFIRE = "400000000000000023";
+  const OLD = "700000000000000050";
+  const OLDER = "700000000000000040";
+
+  function withRooms(ctx: ReturnType<typeof setup>) {
+    ctx.discord.guildChannels.push(
+      { id: ASK, name: "ถามทีมงาน", type: ChannelType.GuildText },
+      { id: STAGE, name: "เวที", type: ChannelType.GuildStageVoice },
+      { id: CAMPFIRE, name: "🔥 campfire", type: ChannelType.GuildVoice },
+      // Same names, wrong kinds of channel: never linked.
+      { id: "400000000000000031", name: "เวที", type: ChannelType.GuildText },
+      { id: "400000000000000032", name: "campfire", type: ChannelType.GuildText },
+    );
+  }
+
+  async function welcome(ctx: ReturnType<typeof setup>, roles: string[] = [ROLE.host], user = HOST) {
+    const it = interaction("command", ctx.discord.held, { command: "el", sub: "welcome", user, roles, channelId: OTHER_CHANNEL });
+    await handleElementalInteraction(ctx.rt, it.i as never, REG);
+    return it;
+  }
+
+  function setupWithBot() {
+    const ctx = setup();
+    (ctx.rt.client as unknown as { user: { id: string } }).user = { id: BOT };
+    return ctx;
+  }
+
+  test("edits the bot's own latest welcome in place; never someone else's, never another bot post", async () => {
+    const ctx = setupWithBot();
+    withRooms(ctx);
+    ctx.discord.messages.set(START_HERE, [
+      { id: "700000000000000090", content: "ยังไม่มีทีม? เลือกธาตุไว้ก่อนได้เลย", author: { id: BOT } },
+      { id: "700000000000000080", content: `${WELCOME_HEADING} (a copy by a person)`, author: { id: HOST } },
+      { id: OLD, content: `${WELCOME_HEADING} 🌱\nพิมพ์ /join code: ...`, author: { id: BOT } },
+      { id: OLDER, content: `${WELCOME_HEADING} 🌱\nolder`, author: { id: BOT } },
+    ]);
+    const it = await welcome(ctx);
+    expect(ctx.discord.edits).toEqual([
+      { channelId: START_HERE, messageId: OLD, body: { content: WELCOME.post({ ask: ASK, stage: STAGE, campfire: CAMPFIRE }), allowed_mentions: { parse: [] } } },
+    ]);
+    expect(ctx.discord.posts).toEqual([]);
+    expect(it.answer()).toEqual([WELCOME.edited(START_HERE)]);
+  });
+
+  test("finds a pinned welcome older than the latest 100 messages", async () => {
+    const ctx = setupWithBot();
+    withRooms(ctx);
+    ctx.discord.messages.set(START_HERE, [{ id: OLD, content: `${WELCOME_HEADING} 🌱`, author: { id: BOT }, pinned: true, old: true }]);
+    await welcome(ctx);
+    expect(ctx.discord.edits.map((e) => e.messageId)).toEqual([OLD]);
+  });
+
+  test("posts it when the bot has no welcome there, naming any room it could not find", async () => {
+    const ctx = setupWithBot();
+    ctx.discord.guildChannels.push({ id: ASK, name: "ถามทีมงาน", type: ChannelType.GuildText });
+    const it = await welcome(ctx);
+    expect(ctx.discord.posts).toEqual([
+      { channelId: START_HERE, body: { content: WELCOME.post({ ask: ASK, stage: null, campfire: null }), allowed_mentions: { parse: [] } } },
+    ]);
+    expect(ctx.discord.edits).toEqual([]);
+    expect(it.answer()).toEqual([`${WELCOME.posted(START_HERE)}\n${WELCOME.missingRooms(["เวที", "🔥 campfire"])}`]);
+  });
+
+  test("works out its own id when the client has none yet", async () => {
+    const ctx = setup();
+    withRooms(ctx);
+    ctx.discord.messages.set(START_HERE, [{ id: OLD, content: `${WELCOME_HEADING} 🌱`, author: { id: BOT } }]);
+    await welcome(ctx);
+    expect(ctx.discord.edits.map((e) => e.messageId)).toEqual([OLD]);
+  });
+
+  test("Host only: Helper, Mentor, Judge, Safety and students are refused and nothing changes", async () => {
+    const ctx = setupWithBot();
+    for (const roles of [[ROLE.helper], [ROLE.mentor], [ROLE.judge], [ROLE.safety], [ROLE.paid]]) {
+      const it = await welcome(ctx, roles, USER_B);
+      expect(it.answer()).toEqual([COMMON.staffOnly]);
+    }
+    expect(ctx.discord.posts).toEqual([]);
+    expect(ctx.discord.edits).toEqual([]);
+    expect(ctx.discord.rest.get).not.toHaveBeenCalled();
+  });
+
+  test("room names match without emoji, spaces or dashes; the first of a kind wins", () => {
+    expect(
+      welcomeRooms([
+        { id: ASK, name: "ถามทีมงาน", type: ChannelType.GuildText },
+        { id: STAGE, name: "เวที", type: ChannelType.GuildStageVoice },
+        { id: CAMPFIRE, name: "campfire", type: ChannelType.GuildVoice },
+      ]),
+    ).toEqual({ ask: ASK, stage: STAGE, campfire: CAMPFIRE });
+    expect(welcomeRooms([{ id: CAMPFIRE, name: "🔥-Campfire", type: ChannelType.GuildVoice }]).campfire).toBe(CAMPFIRE);
+    expect(welcomeRooms([])).toEqual({ ask: null, stage: null, campfire: null });
+  });
+
+  test("ownWelcomeId: the newest of the bot's own welcomes", () => {
+    const w = (id: string, author = BOT, content = `${WELCOME_HEADING} 🌱`) => ({ id, content, author: { id: author } });
+    expect(ownWelcomeId([w(OLDER), w(OLD)], BOT)).toBe(OLD);
+    expect(ownWelcomeId([w(OLD, HOST)], BOT)).toBeNull();
+    expect(ownWelcomeId([w(OLD, BOT, "hello")], BOT)).toBeNull();
+    expect(ownWelcomeId([], BOT)).toBeNull();
   });
 });

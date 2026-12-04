@@ -16,6 +16,9 @@ export type QaCalendarEvent = {
   savedAt: string;
   /** The owner page, absolute (https://www.passionseed.org/hackathon/elemental/owner). */
   ownerUrl: string;
+  /** Another event than the Q&A (the judging slot): its title and details. */
+  title?: string;
+  details?: string;
 };
 
 export const QA_EVENT_TITLE = "Q&A กับน้อง ๆ Elemental Hackathon";
@@ -28,7 +31,7 @@ export function qaEventDetails(ownerUrl: string): string {
 }
 
 /** 20261206T073000Z */
-function utcStamp(ms: number): string {
+export function utcStamp(ms: number): string {
   return new Date(ms).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
 }
 
@@ -36,9 +39,9 @@ function utcStamp(ms: number): string {
 export function googleCalendarUrl(e: QaCalendarEvent): string {
   const q = new URLSearchParams({
     action: "TEMPLATE",
-    text: QA_EVENT_TITLE,
+    text: e.title ?? QA_EVENT_TITLE,
     dates: `${utcStamp(qaStartMs(e))}/${utcStamp(qaEndMs(e))}`,
-    details: qaEventDetails(e.ownerUrl),
+    details: e.details ?? qaEventDetails(e.ownerUrl),
     location: e.ownerUrl,
     ctz: "Asia/Bangkok",
   });
@@ -46,12 +49,12 @@ export function googleCalendarUrl(e: QaCalendarEvent): string {
 }
 
 /** RFC 5545 text: backslash, semicolon, comma and newlines escaped. */
-function icsText(value: string): string {
+export function icsText(value: string): string {
   return value.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
 }
 
 /** Lines longer than 75 octets are folded (CRLF + space), never inside a UTF-8 character. */
-function fold(line: string): string {
+export function fold(line: string): string {
   const out: string[] = [];
   let current = "";
   let bytes = 0;

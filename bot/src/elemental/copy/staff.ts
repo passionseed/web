@@ -140,7 +140,7 @@ export const STAFF = {
 
   // --- /el whois ---
   // [TH-REVIEW] registration id and position only; contacts are looked up in the admin page.
-  whoisNotClaimed: (userId: string) => `<@${userId}> ยังไม่ได้ /join ในกิจกรรมของเซิร์ฟเวอร์นี้`,
+  whoisNotClaimed: (userId: string) => `<@${userId}> ยังไม่ได้เชื่อม Discord กับที่นั่ง (หรือใช้ /join) ในกิจกรรมของเซิร์ฟเวอร์นี้`,
   whoisStaff: (userId: string) => `<@${userId}> เป็นบัญชีทีมงาน ไม่มีใบสมัคร`,
   whoisRehearsal: (userId: string) => `<@${userId}> ใช้รหัสทดลอง ไม่มีใบสมัคร`,
   whois: (o: { userId: string; registrationId: string; position: number | null }) =>

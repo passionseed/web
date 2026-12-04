@@ -18,3 +18,15 @@ export function qaStaffKey(org: string, secret: string | null = linkSecret()): s
   const digest = createHmac("sha256", secret).update(`elemental-owner-qa-staff:v1:${org}`).digest("base64url").slice(0, 32);
   return `${QA_STAFF_PREFIX}${digest}.json`;
 }
+
+/**
+ * The staff fields every session falls back to (Big, 2026-12-03: one fixed
+ * Google Meet room for all owner Q&As; sessions never overlap). Also
+ * HMAC-named, so the room's link isn't in this public repo or at a guessable
+ * key. Set it with `pnpm elemental:owner-kit qa-meet <url>`.
+ */
+export function qaStaffDefaultKey(secret: string | null = linkSecret()): string {
+  if (!secret) throw new Error("Missing ELEMENTAL_OWNER_LINK_SECRET or B2_APPLICATION_KEY");
+  const digest = createHmac("sha256", secret).update("elemental-owner-qa-staff-default:v1").digest("base64url").slice(0, 32);
+  return `${QA_STAFF_PREFIX}${digest}.json`;
+}

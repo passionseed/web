@@ -434,6 +434,7 @@ describe("registration", () => {
       "teamops",
       "canvas",
       "tester",
+      "interview",
       "staff",
       "schedule",
       "bell",
@@ -442,6 +443,7 @@ describe("registration", () => {
       "powerup",
       "report",
       "mentor",
+      "teamroom",
     ]);
     const dir = path.join(__dirname, "..", "features");
     for (const f of FEATURES) expect(fs.existsSync(path.join(dir, `${f.name}.ts`))).toBe(true);

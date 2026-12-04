@@ -61,6 +61,8 @@ export function Layout({ children }: LayoutProps) {
     // Tips links are a pass-through to a PDF: spinner only, no site chrome
     pathname?.startsWith("/tips") ||
     pathname?.startsWith("/talent") ||
+    // BAScii internship listing is a standalone poster-style page with its own Apply buttons
+    pathname === "/internship" ||
     pathname?.startsWith("/pathlab") ||
     pathname?.startsWith("/plan") ||
     pathname?.includes("finish-profile") ||

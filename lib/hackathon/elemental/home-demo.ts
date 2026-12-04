@@ -116,6 +116,8 @@ export function demoHome(q: DemoQuery): HomeData {
     shareHref: before && q.share !== "0" ? "/hackathon/join/demo/share?s=early" : null,
     islandUrl: q.island === "1" ? "/hackathon/elemental" : null,
     mentorsUrl: q.mentors === "1" ? "/hackathon/elemental/mentors" : null,
+    // A preview never opens a real board.
+    teamBoardUrl: q.board === "1" ? "#" : null,
     boardName: unnamed ? null : "ไฟป่าลุกโชน",
     canName: true,
     beforeStart,

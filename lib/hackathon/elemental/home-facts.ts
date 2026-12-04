@@ -23,6 +23,8 @@ export type HomeData = {
   islandUrl: string | null;
   /** The mentors page (#474), once ELEMENTAL_MENTORS_LIVE is on. */
   mentorsUrl: string | null;
+  /** The team's own whiteboard, once the bot has made it and this account is on it. */
+  teamBoardUrl: string | null;
   boardName: string | null;
   /** Board names can be set now (teamStyleEditable). */
   canName: boolean;

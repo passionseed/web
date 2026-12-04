@@ -10,6 +10,7 @@ import { feature as join } from "./features/join";
 import { feature as teams } from "./features/teams";
 import { feature as teamops } from "./features/teamops";
 import { feature as canvas } from "./features/canvas";
+import { feature as interview } from "./features/interview";
 import { feature as tester } from "./features/tester";
 import { feature as staff } from "./features/staff";
 import { feature as schedule } from "./features/schedule";
@@ -19,6 +20,7 @@ import { feature as handin } from "./features/handin";
 import { feature as powerup } from "./features/powerup";
 import { feature as report } from "./features/report";
 import { feature as mentor } from "./features/mentor";
+import { feature as teamroom } from "./features/teamroom";
 
 /**
  * The fixed list of Elemental features. Each later ticket replaces its own
@@ -31,6 +33,7 @@ export const FEATURES: readonly ElementalFeature[] = [
   teamops,
   canvas,
   tester,
+  interview,
   staff,
   schedule,
   bell,
@@ -39,6 +42,7 @@ export const FEATURES: readonly ElementalFeature[] = [
   powerup,
   report,
   mentor,
+  teamroom,
 ];
 
 /** The one staff command every feature's staff tools hang off: /el <tool>. */

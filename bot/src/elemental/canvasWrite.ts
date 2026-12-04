@@ -8,6 +8,7 @@ import {
   type Note,
 } from "../../../lib/elemental/canvas";
 import type { ElementalRuntime } from "./context";
+import { interviewNoteText, type InterviewValues } from "./copy/interview";
 import { noteText } from "./copy/tester";
 
 /**
@@ -26,6 +27,9 @@ import { noteText } from "./copy/tester";
  * - Never throws for a write that cannot land: the outcome says why and SQL
  *   records 'failed' (or 'none') on the entry. /el resync and the periodic
  *   sweep (resyncPending) retry what is left.
+ * - After a write or tombstone lands, elemental_bot_canvas_broadcast sends the
+ *   saved note to every open copy of the board (broadcastNote), so it shows
+ *   without a reload. A failed broadcast never changes the outcome.
  * - Logs carry codes only, never note text.
  *
  * Note ids: a tester entry id ('test'), a lesson progress id ('reference',
@@ -37,6 +41,7 @@ export const CANVAS_TARGET_FN = "elemental_bot_canvas_target";
 export const CANVAS_WRITE_FN = "elemental_bot_canvas_write";
 export const CANVAS_TOMBSTONE_FN = "elemental_bot_canvas_tombstone";
 export const CANVAS_PENDING_FN = "elemental_bot_canvas_pending";
+export const CANVAS_BROADCAST_FN = "elemental_bot_canvas_broadcast";
 
 /** One element near the zone, as elemental_bot_canvas_target lists it. */
 export interface NearbyElement extends Box {
@@ -116,6 +121,7 @@ export function defaultNoteText(target: CanvasTarget): string {
   if (target.kind === "test") {
     return noteText({ who: str(f.who), tried: str(f.tried), quote: str(f.quote), changed: str(f.changed) });
   }
+  if (target.kind === "interview") return interviewNoteText(f as Partial<InterviewValues>);
   if (target.kind === "ship") return str(f.url) ?? "";
   return str(f.answer) ?? "";
 }
@@ -165,6 +171,23 @@ function fromResult(result: CanvasWriteResult | null, boardId: string | null): C
   return { ok: false, status: "failed", reason };
 }
 
+/**
+ * Tells every open copy of the note's boards about the saved note
+ * (elemental_bot_canvas_broadcast), so it shows without a reload. A separate
+ * call after the write has committed: it never changes the write's outcome
+ * and never rejects. Logs codes only.
+ */
+export async function broadcastNote(rt: ElementalRuntime, guildId: string, noteId: string): Promise<boolean> {
+  try {
+    const r = await rt.api.call<{ ok?: boolean; failed?: number } | null>(CANVAS_BROADCAST_FN, guildId, noteId);
+    if (!r?.ok) console.error(`[elemental] canvas broadcast not sent: ${r?.failed ?? "no_reply"} board(s)`);
+    return Boolean(r?.ok);
+  } catch (error) {
+    console.error(`[elemental] canvas broadcast failed: ${code(error)}`);
+    return false;
+  }
+}
+
 async function readTarget(rt: ElementalRuntime, guildId: string, noteId: string): Promise<CanvasTarget> {
   return rt.api.call<CanvasTarget>(CANVAS_TARGET_FN, guildId, noteId);
 }
@@ -206,7 +229,7 @@ export async function writeNote(rt: ElementalRuntime, guildId: string, noteId: s
       if (skip || !first.board_id) return skip ?? { ok: false, status: "failed", reason: "no_board" };
       const boardId = first.board_id;
       let note: Note | null = null;
-      return await rt.queues.canvas.run(boardId, async () => {
+      const outcome = await rt.queues.canvas.run(boardId, async () => {
         if (!note) {
           // Inside the queue: earlier notes on this board have landed, so after_index is current.
           const target = await readTarget(rt, guildId, noteId);
@@ -222,6 +245,9 @@ export async function writeNote(rt: ElementalRuntime, guildId: string, noteId: s
         if (!outcome.ok && outcome.status === "failed") console.error(`[elemental] canvas write not placed: ${outcome.reason}`);
         return outcome;
       });
+      // After the queue: a retried write is never broadcast twice, and the board's next note is not held up.
+      if (outcome.ok && !outcome.already) await broadcastNote(rt, guildId, noteId);
+      return outcome;
     } catch (error) {
       console.error(`[elemental] canvas write failed: ${code(error)}`);
       return { ok: false, status: "failed", reason: code(error) };
@@ -250,6 +276,7 @@ export async function tombstoneNote(rt: ElementalRuntime, guildId: string, noteI
       };
       const outcome = target.linked && target.board_id ? await rt.queues.canvas.run(target.board_id, run) : await run();
       if (!outcome.ok) console.error(`[elemental] canvas tombstone not placed: ${outcome.reason ?? "unknown"}`);
+      else await broadcastNote(rt, guildId, noteId);
       return outcome;
     } catch (error) {
       console.error(`[elemental] canvas tombstone failed: ${code(error)}`);

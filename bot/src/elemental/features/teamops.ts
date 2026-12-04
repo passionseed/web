@@ -20,9 +20,11 @@ import {
   elementCategoryIds,
   enqueueTeamChannel,
   isLive,
+  lockedVoiceOverwrites,
   onTeamLive,
   teamChannelName,
   teamStaffRoleIds,
+  type ChannelInfo,
   type GuildChannelPort,
   type PlannedOverwrite,
   type SyncOutcome,
@@ -33,6 +35,7 @@ import { OPS, opsErrorText } from "../copy/teamops";
 import { cid, isSnowflake, isUuid } from "../ids";
 import { ELEMENTS, isElement, type ElementKey, type StaffRole } from "../roles";
 import { staffIdsAmong } from "../staffcheck";
+import { teamRoomNames } from "../teamRoom";
 
 /**
  * Staff team tools (E34), all under /el, Host only, every answer ephemeral.
@@ -52,10 +55,12 @@ import { staffIdsAmong } from "../staffcheck";
  *   staff (AGENTS.md safeguarding).
  * - /el team-archive slot: a confirm button, then SQL takes the team off the
  *   island, legend and totals (un-counts entries, clears lit_at), and the
- *   channel is locked (members out, staff read-only).
+ *   channel is locked (members out, staff read-only), its voice room too
+ *   (members out, staff still see it and still cannot connect).
  *
  * Channel work reuses channels.ts (E13) and runs on rt.queues.channels, keyed
  * by guild, so it never interleaves with a channel creation or another sync.
+ * Every sync and lock covers the team's voice room with its text channel.
  *
  * Staff (Host, Helper, Mentor, Judge, Safety) are never put on a team:
  * team-create and team-move-member look up each person's roles first
@@ -306,25 +311,43 @@ function errorCode(error: unknown): string {
 }
 
 /**
- * The team's channel id, or a same-named channel in its element's categories
- * that no team owns (one made by a sync that lost the race with an archive).
+ * The team's text channel or voice room id, or a same-named one in its
+ * element's categories that no team owns (one made by a sync that lost the
+ * race with an archive).
  */
-async function findTeamChannel(rt: ElementalRuntime, guildId: string, settings: ElementalSettings, team: TeamJson, port: GuildChannelPort): Promise<string | null> {
-  const channels = await port.list();
-  if (team.channel_id) return channels.some((c) => c.id === team.channel_id) ? team.channel_id : null;
+async function findTeamChannel(
+  rt: ElementalRuntime,
+  guildId: string,
+  settings: ElementalSettings,
+  team: TeamJson,
+  channels: readonly ChannelInfo[],
+  kind: "text" | "voice",
+): Promise<string | null> {
+  const stored = kind === "text" ? team.channel_id : team.voice_channel_id ?? null;
+  if (stored) return channels.some((c) => c.id === stored) ? stored : null;
   if (typeof team.slot !== "number" || !isElement(team.element)) return null;
-  const name = teamChannelName(team.element, team.slot);
+  // The names a room of this team may carry: the plot name (rooms from before
+  // named rooms) and the project name's, bare or with the plot suffix.
+  const plotName = teamChannelName(team.element, team.slot);
+  const named = teamRoomNames({ team_id: team.team_id, slot: team.slot, element: team.element, project_name: team.project_name ?? "" }, []);
+  const suffix = `(${String(team.slot).padStart(2, "0")})`;
+  const names = new Set(
+    kind === "text"
+      ? [plotName, named.text, `${named.text}-${String(team.slot).padStart(2, "0")}`]
+      : [plotName, named.voice, `${named.voice} ${suffix}`],
+  );
   const categories = elementCategoryIds(settings, team.element);
-  const orphan = channels.find((c) => c.kind === "text" && c.name === name && c.parentId !== null && categories.includes(c.parentId));
+  const orphan = channels.find((c) => c.kind === kind && names.has(c.name) && c.parentId !== null && categories.includes(c.parentId));
   if (!orphan) return null;
   const owner = await rt.api.call<TeamJson | null>("elemental_bot_team_get", guildId, null, null, orphan.id);
   return owner ? null : orphan.id;
 }
 
 /**
- * Locks a team's channel when it must hold no students: the team is archived
- * or has fewer than 2 members. Re-reads the team on the queue, so a member who
- * joined meanwhile keeps the channel (then: "skipped"). Never rejects.
+ * Locks a team's channel and its voice room when they must hold no students:
+ * the team is archived or has fewer than 2 members. Re-reads the team on the
+ * queue, so a member who joined meanwhile keeps them (then: "skipped").
+ * Never rejects.
  */
 export function lockTeamChannel(rt: ElementalRuntime, guildId: string, teamId: string, port?: GuildChannelPort): Promise<LockOutcome> {
   return rt.queues.channels
@@ -337,9 +360,13 @@ export function lockTeamChannel(rt: ElementalRuntime, guildId: string, teamId: s
       const p = port ?? channelPort(rt, guildId);
       const botUserId = p.botUserId();
       if (!botUserId) throw new ElementalError("no_bot_user");
-      const channelId = await findTeamChannel(rt, guildId, settings, team, p);
-      if (!channelId) return "no_channel";
-      await p.edit(channelId, { overwrites: lockedOverwrites(guildId, settings, botUserId), reason: OPS.lockReason(team.slot ?? 0) });
+      const channels = await p.list();
+      const channelId = await findTeamChannel(rt, guildId, settings, team, channels, "text");
+      const voiceId = await findTeamChannel(rt, guildId, settings, team, channels, "voice");
+      if (!channelId && !voiceId) return "no_channel";
+      const reason = OPS.lockReason(team.slot ?? 0);
+      if (channelId) await p.edit(channelId, { overwrites: lockedOverwrites(guildId, settings, botUserId), reason });
+      if (voiceId) await p.edit(voiceId, { overwrites: lockedVoiceOverwrites(guildId, settings, botUserId), reason });
       return "locked";
     })
     .catch((error: unknown): LockOutcome => {
@@ -505,7 +532,7 @@ async function runRename(i: ChatInputCommandInteraction, ctx: ElCtx): Promise<vo
   const slot = checkSlot(i.options.getInteger(OPT.slot, true));
   const name = checkName(i.options.getString(OPT.project, true) ?? "");
   const team = await ctx.api.call<TeamJson>("elemental_bot_team_rename", ctx.guildId, ctx.userId, slot, name);
-  // The channel name carries no project name; the sync re-asserts name, category and overwrites.
+  // Rooms are named after the project: the sync renames both, and re-asserts category and overwrites.
   const channel = await within(enqueueTeamChannel(ctx.rt, ctx.guildId, team.team_id));
   await say(i, [OPS.renamed(slot, team.project_name), syncLine(channel)].join("\n"));
 }

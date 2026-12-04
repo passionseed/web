@@ -27,6 +27,21 @@ export interface ElementalEnv {
   qaUrl?: string;
   /** Sent as x-elemental-qa-secret to qaUrl; the web's ELEMENTAL_QA_SECRET. Required with qaUrl. */
   qaSecret?: string;
+  /**
+   * Each team's private board (teamBoard.ts). On unless ELEMENTAL_TEAM_BOARDS=off:
+   * the release lead's switch if boards misbehave during the event (teams then
+   * use /canvas link on the element boards, as before). Absent when on.
+   */
+  teamBoards?: false;
+  /**
+   * The interview button (📝 บันทึกการคุย) under each team board's pin
+   * (features/interview.ts): the servers it is on in, by id. From
+   * ELEMENTAL_INTERVIEW_BUTTON (parseInterviewButton): edition keys from
+   * ELEMENTAL_GUILD_IDS (e.g. "elemental-dryrun"), "on" for every server,
+   * unset, empty or "off" for none. It needs elemental_bot_interview_add in
+   * the database first. Absent when off everywhere.
+   */
+  interviewButton?: string[];
 }
 
 /**
@@ -205,5 +220,37 @@ export function parseElementalEnv(source: Source = process.env): ElementalEnv {
     cardUrl: cardUrl ? checkWebUrl(cardUrl, "ELEMENTAL_CARD_URL") : null,
     cardSecret,
     ...qa,
+    // Absent (on) unless switched off.
+    ...(optional(source, "ELEMENTAL_TEAM_BOARDS")?.toLowerCase() === "off" ? { teamBoards: false } : {}),
+    ...parseInterviewButton(optional(source, "ELEMENTAL_INTERVIEW_BUTTON"), required(source, "ELEMENTAL_GUILD_IDS")),
   };
+}
+
+/**
+ * ELEMENTAL_INTERVIEW_BUTTON → the server ids the interview button is on in.
+ * "on": every server in ELEMENTAL_GUILD_IDS; unset, empty or "off": none;
+ * otherwise comma-separated edition keys (or server ids) from
+ * ELEMENTAL_GUILD_IDS, so the live bot can show it in the rehearsal server
+ * only. An unknown key is skipped with one log line (never the value), and
+ * never turns elemental off.
+ */
+export function parseInterviewButton(raw: string | undefined, guildIdsRaw: string): { interviewButton?: string[] } {
+  const value = (raw ?? "").trim().toLowerCase();
+  if (!value || value === "off") return {};
+  const entries = parseGuildEntries(guildIdsRaw);
+  if (value === "on") return { interviewButton: [...new Set(entries.map((e) => e.id))] };
+  const ids = new Set<string>();
+  let unknown = 0;
+  for (const key of value.split(",").map((k) => k.trim()).filter(Boolean)) {
+    const hits = entries.filter((e) => e.edition === key || e.id === key);
+    if (!hits.length) unknown += 1;
+    for (const e of hits) ids.add(e.id);
+  }
+  if (unknown) console.error(`[elemental] ELEMENTAL_INTERVIEW_BUTTON: ${unknown} key(s) not in ELEMENTAL_GUILD_IDS, skipped`);
+  return ids.size ? { interviewButton: [...ids] } : {};
+}
+
+/** Whether the interview button is on in this server. */
+export function interviewButtonOn(env: { interviewButton?: readonly string[] } | null | undefined, guildId: string): boolean {
+  return Boolean(env?.interviewButton?.includes(guildId));
 }

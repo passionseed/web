@@ -47,9 +47,10 @@ describe("OwnerKit: which section is open on arrival", () => {
     const { container } = render(<OwnerKit element="water" upload={SIGNED} confirmed={null} progress={progress()} />);
     expect(openIds(container)).toEqual(["confirm", "clip"]);
     expect(screen.getByRole("button", { name: "ยืนยันและบันทึก" })).toBeInTheDocument();
-    // Status on top: confirm and the clip both still to do.
+    // Status on top: confirm, the clip, and the portrait and logo all still to do.
     const status = container.querySelector<HTMLElement>("[data-owner-status]")!;
-    expect(within(status).getByText("[เหลือ 2 ข้อ]")).toBeInTheDocument();
+    expect(within(status).getByText("[เหลือ 3 ข้อ]")).toBeInTheDocument();
+    expect(within(status).getByText("รูปคนเล่าและโลโก้").closest("a")).toHaveAttribute("href", "#upload");
     expect(within(status).getByText("เลือกว่าจะร่วมแบบไหน").closest("a")).toHaveAttribute("href", "#confirm");
     expect(within(status).getByText("ส่งคลิปเล่าโจทย์").closest("a")).toHaveAttribute("href", "#upload");
   });
@@ -69,7 +70,11 @@ describe("OwnerKit: which section is open on arrival", () => {
         element="water"
         upload={SIGNED}
         confirmed={record({ mentor: true })}
-        progress={progress({ clips: 1, mentor: { cells: ["2026-12-06T10"], waiting: 0, awaitingApproval: false } })}
+        progress={progress({
+          clips: 1,
+          slots: { portrait: "https://cdn.test/portrait-me.jpg", logo: "https://cdn.test/logo-org.png" },
+          mentor: { cells: ["2026-12-06T10"], waiting: 0, awaitingApproval: false },
+        })}
       />
     );
     expect(openIds(container)).toEqual([]);
@@ -77,6 +82,20 @@ describe("OwnerKit: which section is open on arrival", () => {
     expect(within(status).getByText("[ครบแล้ว]")).toBeInTheDocument();
     expect(within(status).getByText("เลือกเวลา Q&A").closest("a")).toHaveAttribute("href", "/hackathon/elemental/owner");
     expect(within(status).getByText("ส่งแล้ว 1 คลิป ส่งเพิ่มได้")).toBeInTheDocument();
+    expect(within(status).getByText("ได้รับรูปคนเล่าและโลโก้แล้ว เปลี่ยนได้")).toBeInTheDocument();
+  });
+
+  it("clip sent but no logo yet: the photos line is still to do", () => {
+    const { container } = render(
+      <OwnerKit element="water" upload={SIGNED} confirmed={record()} progress={progress({ clips: 1, slots: { portrait: "https://cdn.test/portrait-me.jpg" } })} />
+    );
+    const status = container.querySelector<HTMLElement>("[data-owner-status]")!;
+    expect(within(status).getByText("[เหลือ 1 ข้อ]")).toBeInTheDocument();
+    expect(within(status).getByText("รูปคนเล่า ✓ · โลโก้ยังไม่ได้ส่ง")).toBeInTheDocument();
+    // The upload fold has a picker for each, the portrait shown as sent.
+    const upload = fold(container, "upload")!;
+    expect(upload.querySelector('[data-owner-slot="portrait"]')).toHaveTextContent("ได้รับแล้ว");
+    expect(upload.querySelector('[data-owner-slot="logo"]')).toHaveTextContent("เลือกรูป");
   });
 
   it("didn't pick the clip: the filming guide stays closed", () => {
@@ -188,13 +207,31 @@ describe("OwnerHome: which item is open on arrival", () => {
     expect(openIds(home({ confirmed: record({ mentor: true }) }).container)).toEqual(["clip"]);
   });
 
-  it("clip sent, mentor hours not picked: mentor", () => {
-    expect(openIds(home({ confirmed: record({ mentor: true }), uploads: [{ key: "test-org/2026-12-01/1_a_talk.mp4" }] }).container)).toEqual(["mentor"]);
+  const CLIP = { key: "test-org/2026-12-01/1_a_talk.mp4" };
+  const PORTRAIT = { key: "test-org/2026-12-01/2_b_portrait-me.jpg" };
+  const LOGO = { key: "test-org/2026-12-01/3_c_logo-org.png" };
+
+  it("clip sent, no portrait or logo yet: the photos item, which has both pickers", () => {
+    const { container } = home({ confirmed: record({ mentor: true }), uploads: [CLIP] });
+    expect(openIds(container)).toEqual(["photos"]);
+    expect(fold(container, "photos")!.querySelectorAll("[data-owner-slot]")).toHaveLength(2);
+    // The clip's uploader leaves the slots to the photos item.
+    expect(fold(container, "clip")!.querySelector("[data-owner-slot]")).toBeNull();
+  });
+
+  it("clip, portrait and logo sent, mentor hours not picked: mentor", () => {
+    expect(openIds(home({ confirmed: record({ mentor: true }), uploads: [CLIP, PORTRAIT, LOGO] }).container)).toEqual(["mentor"]);
+  });
+
+  it("a portrait isn't counted as a photo of the place", () => {
+    const { container } = home({ confirmed: record(), uploads: [CLIP, PORTRAIT] });
+    expect(within(fold(container, "place")!.querySelector("summary")!).queryByText(/ส่งรูปแล้ว/)).toBeNull();
+    expect(within(fold(container, "photos")!.querySelector("summary")!).getByText("รูปคนเล่า ✓ · โลโก้ยังไม่ได้ส่ง")).toBeInTheDocument();
   });
 
   it("nothing left: all closed, and #place on arrival still opens its item", () => {
     window.history.replaceState(null, "", "/hackathon/elemental/owner#place");
-    const { container } = home({ confirmed: record(), uploads: [{ key: "test-org/2026-12-01/1_a_talk.mp4" }] });
+    const { container } = home({ confirmed: record(), uploads: [CLIP, PORTRAIT, LOGO] });
     expect(openIds(container)).toEqual(["place"]);
   });
 });

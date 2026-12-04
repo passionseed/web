@@ -29,12 +29,18 @@ async function pick(body: unknown, origin = "http://localhost") {
   return { status: res.status, json: await res.json() };
 }
 
+// Before the element lock (Fri 4 Dec 18:00 Bangkok), so these tests don't
+// start failing once the real clock passes it.
+const BEFORE_LOCK = Date.parse("2026-12-04T09:00:00+07:00");
+
 beforeEach(() => {
   jest.clearAllMocks();
-  jest.useRealTimers();
+  jest.useFakeTimers({ now: BEFORE_LOCK, doNotFake: ["nextTick", "setImmediate"] });
   getRegistrationByToken.mockResolvedValue({ id: "reg-1", status: "paid", team: { id: "team-1", name: "Test Team" } });
   setHackathonTeamElement.mockResolvedValue({ state: "set", element: "fire", setBy: "team" });
 });
+
+afterEach(() => jest.useRealTimers());
 
 it("a paid member on a team sets the team's element, as the team", async () => {
   const { status, json } = await pick({ element: " Fire " });

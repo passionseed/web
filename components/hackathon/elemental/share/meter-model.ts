@@ -1,6 +1,6 @@
 import { EL, EL_FIRE } from "@/components/hackathon/poster/elemental/brand";
 import type { ShareLinkView } from "@/lib/hackathon/elemental/share-rules";
-import { nextUnlock, STYLE_PART_TH, STYLE_PARTS, TEAM_STYLE_TIERS, type StylePart } from "@/lib/hackathon/elemental/team-style";
+import type { StylePart } from "@/lib/hackathon/elemental/team-style";
 
 import { seedFromKey } from "../scrub-dissolve";
 import { placeFor, type RecoveredPlace } from "../places";
@@ -8,9 +8,11 @@ import { placeFor, type RecoveredPlace } from "../places";
 /**
  * The MeterCard's numbers and words, pure (tested in __tests__/meter.test.ts).
  *
- * Sharing earns looks only (Big, 2026-11-27): the team's devices unlock its
- * name styles (TEAM_STYLE_TIERS: colours 10, fonts 25, effects 50), and a
- * live Instagram Story proof from any member unlocks them all at once. The
+ * Sharing earns looks only (Big, 2026-11-27). Since 2026-12-02 the one way
+ * to unlock the name styles is a live Instagram Story proof from any member
+ * (150 views): devices no longer unlock anything, so the model has no tiers
+ * and no "next"; the grid still counts the team's devices, and a Story heals
+ * it all. The
  * card is a 10×5 grid over a recovered place, one cell per team device,
  * filled column by column so the tiers are bands: 2 columns = colours, 5 =
  * fonts, all 10 = effects. A solo sign-up is a team of one. Without team data
@@ -60,17 +62,15 @@ export function meterModel(link: Pick<ShareLinkView, "devices" | "phase" | "stor
   const devices = Math.max(0, Math.floor(team.devices), linkDevices);
   // This person's own live proof counts at once (right after an upload, before the team data reloads).
   const story = Boolean(team.storyUnlocked) || link.storyProof === "unlocked";
-  const byDevices = devices >= TEAM_STYLE_TIERS.effect;
-  const tiers = STYLE_PARTS.map((part) => ({ part, at: TEAM_STYLE_TIERS[part], unlocked: story || devices >= TEAM_STYLE_TIERS[part] }));
   return {
     mode: "team",
     devices,
     linkDevices,
     cleared: Math.min(GRID_CELLS, devices),
-    tiers,
-    next: nextUnlock(devices, story),
-    allUnlocked: story || byDevices,
-    byStory: story && !byDevices,
+    tiers: [],
+    next: null,
+    allUnlocked: story,
+    byStory: story,
     solo: team.solo,
     frozen,
   };
@@ -81,8 +81,6 @@ const nb = (s: string) => s.replace(/ /g, " ");
 
 // copy: placeholder — Angpao rewrites
 const COPY = {
-  // Word joiners keep "ปลดล็อกเอฟเฟกต์" whole (Thai would break inside it, between words with no space).
-  next: (left: number, part: StylePart) => `${nb(`อีก ${left} เครื่อง`)} ปลด\u2060ล็อก\u2060${STYLE_PART_TH[part]}`,
   allUnlocked: "ปลดล็อกครบแล้ว",
   devices: (n: number) => nb(`${n} เครื่อง`),
   closed: "ปิดนับแล้ว",
@@ -93,8 +91,7 @@ const COPY = {
 export function meterHeadline(m: MeterModel): string {
   if (m.frozen) return m.devices ? COPY.closedWith(m.devices) : COPY.closed;
   if (m.mode === "count") return COPY.devices(m.devices);
-  if (m.next) return COPY.next(m.next.left, m.next.part);
-  return COPY.allUnlocked;
+  return m.allUnlocked ? COPY.allUnlocked : COPY.devices(m.devices);
 }
 
 /** mulberry32: a small seeded random. */

@@ -276,6 +276,8 @@ class FakeDb {
         e.canvas = "tombstoned";
         return { ok: true, status: "tombstoned", reason: null, ids: [], dropped: [], present: false };
       }
+      case "elemental_bot_canvas_broadcast":
+        return { ok: true, boards: 1, failed: 0 };
       case FN.totals:
         return {
           edition: a[0],
@@ -715,7 +717,7 @@ describe("Remove", () => {
 
     expect(e).toMatchObject({ removed: true, counted: false, canvas: "tombstoned" });
     expect(t.lit).toBe(false);
-    expect(db.fns()).toEqual([FN.remove, "elemental_bot_canvas_target", "elemental_bot_canvas_tombstone"]);
+    expect(db.fns()).toEqual([FN.remove, "elemental_bot_canvas_target", "elemental_bot_canvas_tombstone", "elemental_bot_canvas_broadcast"]);
     expect(db.calls.find((c) => c.fn === FN.remove)!.args).toEqual([GUILD, e.id, STAFFER, "not a real test"]);
     expect(db.calls.find((c) => c.fn === "elemental_bot_canvas_tombstone")!.args).toEqual([GUILD, e.id, STAFFER]);
 
@@ -1174,7 +1176,20 @@ describe("/el dryrun-cleanup", () => {
         ],
         keep,
       ),
-    ).toEqual({ deletable: [a], skipped: [b, MIRROR] });
+    ).toEqual({ deletable: [a], skipped: [b, MIRROR], voice: [] });
+  });
+
+  test("cleanupTargets: a voice room the bot made goes too, by its own creation record", () => {
+    const [text, made, adopted] = [chan(1), chan(11), chan(12)];
+    expect(
+      cleanupTargets(
+        [
+          { team_id: "t1", slot: 1, channel_id: text, created: true, voice_channel_id: made, voice_created: true },
+          { team_id: "t2", slot: 2, channel_id: null, voice_channel_id: adopted, voice_created: false },
+        ],
+        new Set(),
+      ),
+    ).toEqual({ deletable: [text, made], skipped: [adopted], voice: [made] });
   });
 
   test("a channel that cannot be deleted is named, since a second run no longer lists it", async () => {
@@ -1244,6 +1259,10 @@ describe("/el dryrun-cleanup", () => {
     expect(isDeletableTeamChannel({ ...ok, guild_id: "100000000000000099" }, scope)).toBe(false);
     expect(isDeletableTeamChannel({ ...ok, type: ChannelType.GuildCategory }, scope)).toBe(false);
     expect(isDeletableTeamChannel({ ...ok, type: ChannelType.GuildVoice }, scope)).toBe(false);
+    // A stored voice room: only a voice channel, under the same rules.
+    expect(isDeletableTeamChannel({ ...ok, type: ChannelType.GuildVoice }, scope, "voice")).toBe(true);
+    expect(isDeletableTeamChannel(ok, scope, "voice")).toBe(false);
+    expect(isDeletableTeamChannel({ ...ok, type: ChannelType.GuildVoice, parent_id: CATS.water[0] }, scope, "voice")).toBe(false);
     expect(isDeletableTeamChannel({ ...ok, parent_id: CATS.water[0] }, scope)).toBe(false);
     expect(isDeletableTeamChannel({ ...ok, parent_id: null }, scope)).toBe(false);
     expect(isDeletableTeamChannel(null, scope)).toBe(false);

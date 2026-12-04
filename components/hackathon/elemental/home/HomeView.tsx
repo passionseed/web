@@ -1,13 +1,35 @@
+import {
+  BookOpen,
+  ChevronRight,
+  CircleCheck,
+  ClipboardCheck,
+  ClipboardList,
+  DoorOpen,
+  type LucideIcon,
+  Map as MapIcon,
+  MessageCircle,
+  MessagesSquare,
+  PenLine,
+  Share2,
+  StickyNote,
+  Target,
+  Upload,
+  UserRound,
+  UsersRound,
+} from "lucide-react";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 
-import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
+import { EL, EL_FONT, EL_GROUND } from "@/components/hackathon/poster/elemental/brand";
 import { ELEMENTAL, demoDayLine, teamChangeDeadlineTh } from "@/components/hackathon/poster/elemental/facts";
 import { SHIFT_PAYMENT } from "@/lib/content/shift-cohort";
+import { BOARD_COPY } from "@/lib/elemental/board/copy";
 import { shownDiscordOutcome, type ElementalDiscordOutcome } from "@/lib/hackathon/elemental/discordLink";
 import { homeFacts, type HomeData } from "@/lib/hackathon/elemental/home-facts";
-import { placeholderName } from "@/lib/hackathon/elemental/lobby";
+import { placeholderName, type LobbyPayload } from "@/lib/hackathon/elemental/lobby";
 import { checklist, handInShown, homePhase, nextStep, phaseLineTh, thaiWhen, type CheckKey, type NextStep } from "@/lib/hackathon/elemental/home-phase";
+import { GUIDEBOOK_PATH } from "@/lib/hackathon/elemental/guidebook";
+import { ORIENTATION_PATH } from "@/lib/hackathon/elemental/orientation-form";
 import { elementalRegistrationOpen } from "@/lib/hackathon/elemental/registration";
 import { TEAM_ELEMENT_READY } from "@/lib/hackathon/elemental/team-element";
 import { paidInviteState } from "@/lib/hackathon/elemental/team-invite";
@@ -18,19 +40,24 @@ import { PaidInvite } from "../PaidInvite";
 import { BuddySection, joinNotes, Team, whoAndPeople } from "../PayView";
 import { placeFor, ticketNumber } from "../places";
 import { Ticket } from "../Ticket";
+import { LobbyPanel } from "../lobby/LobbyView";
 import { BeforeStart } from "../research/BeforeStart";
+import { surfaceVars } from "../share/ui";
+import { StyledTeamName } from "../team-style/StyledTeamName";
 import { SAVE_THE_DATE_CONNECT, SaveTheDate } from "../SaveTheDate";
 import { Countdown } from "./Countdown";
 import { ElementChip } from "./ElementChip";
 import { TeamNamePreview } from "./TeamNamePreview";
 
 /**
- * The signed-in hackathon home (Big, 2026-11-30), in one order for every
- * phase: a compact ticket line and where the event is; ONE big card with
- * the ONE bright button (the next thing to do, nextStep in
- * lib/hackathon/elemental/home-phase.ts); the checklist; small text links;
- * then the team, the buddy pass and #451's questionnaire card. LINE is only
- * a footer link: Discord is the main channel.
+ * The signed-in hackathon home (Big, 2026-11-30; laid out for computers
+ * 2026-12-02), in one order for every phase: the team's name as the
+ * headline; ONE big card with the ONE bright button (the next thing to do,
+ * nextStep in lib/hackathon/elemental/home-phase.ts); the checklist; #451's
+ * questionnaire card; the name preview, the team and the buddy pass. On a
+ * computer the live waiting room, the ticket and small links sit on the
+ * right; on a phone they come last. LINE is only a footer link: Discord is
+ * the main channel.
  *
  * DRAFT copy: every Thai string in this file.
  */
@@ -39,6 +66,8 @@ type Props = {
   data: HomeData;
   now: Date;
   discordOutcome?: ElementalDiscordOutcome | null;
+  /** The waiting room for the side panel (null: not loaded, no panel). */
+  lobby?: LobbyPayload | null;
   /** The demo: nothing saves, and the countdowns stand still at `now`. */
   demo?: boolean;
 };
@@ -282,17 +311,31 @@ function checkHref(key: CheckKey, data: HomeData, demo?: boolean): string | null
   }
 }
 
+/** Each step's own icon; a done step shows a tick instead. */
+const CHECK_ICON: Record<CheckKey, LucideIcon> = {
+  account: UserRound,
+  discord: MessagesSquare,
+  team: UsersRound,
+  name: PenLine,
+  consent: ClipboardCheck,
+  "hand-in": Upload,
+};
+
+/** The progress chips: done ones quiet with a tick, the ones left in ink with their own icon, each a way to the step. */
 function Checklist({ items, data, demo }: { items: ReturnType<typeof checklist>; data: HomeData; demo?: boolean }) {
   return (
-    <ul aria-label="ความคืบหน้า" className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
+    <ul aria-label="ความคืบหน้า" className="flex flex-wrap gap-2 text-sm">
       {items.map((item) => {
         const href = checkHref(item.key, data, demo);
+        const Icon = item.done ? CircleCheck : CHECK_ICON[item.key];
+        const chip = "inline-flex min-h-9 items-center gap-1.5 rounded-full px-3";
+        const look: CSSProperties = item.done
+          ? { color: EL.inkSoft, backgroundColor: `${EL.ink}0a` }
+          : { color: EL.ink, boxShadow: `inset 0 0 0 1px ${EL.ink}33`, fontWeight: 600 };
         const label = (
           <>
-            <span aria-hidden="true" style={{ color: item.done ? EL.flame : EL.inkSoft }}>
-              {item.done ? "✓" : "○"}
-            </span>{" "}
-            <span style={item.done ? { color: EL.inkSoft } : undefined}>{item.label}</span>
+            <Icon aria-hidden="true" className="h-4 w-4 shrink-0" strokeWidth={1.75} style={item.done ? { color: EL.flame } : undefined} />
+            <span>{item.label}</span>
             <span className="sr-only">{item.done ? " เสร็จแล้ว" : " ยังไม่เสร็จ"}</span>
           </>
         );
@@ -300,11 +343,18 @@ function Checklist({ items, data, demo }: { items: ReturnType<typeof checklist>;
         return (
           <li key={item.key}>
             {href ? (
-              <a href={href} {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})} className="hover:underline">
+              <a
+                href={href}
+                {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                className={`${chip} transition-colors hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2`}
+                style={look}
+              >
                 {label}
               </a>
             ) : (
-              label
+              <span className={chip} style={look}>
+                {label}
+              </span>
             )}
           </li>
         );
@@ -313,18 +363,55 @@ function Checklist({ items, data, demo }: { items: ReturnType<typeof checklist>;
   );
 }
 
+type StepCardProps = { icon: LucideIcon; href: string; title: string; body: string; link: string; standout?: boolean };
+
 /**
- * What comes after Discord: the team's seat on the island, and a talk with
- * the problem owner. Quiet cards under the main one; the main card keeps the
- * only bright button. Each shows only once its page is live (its env flag).
+ * A quiet card under the main one. The whole card is the link: one big
+ * target, its action said at the end. standout: filled with flame and ink
+ * text (cream on flame is too faint, brand.ts), for the one card that must
+ * catch the eye (the guidebook, Angpao 2026-12-04).
+ */
+function StepCard({ icon: Icon, href, title, body, link, standout }: StepCardProps) {
+  return (
+    <Link
+      href={href}
+      className={`group flex items-center gap-4 rounded-2xl p-4 transition-colors focus-visible:outline-none focus-visible:ring-2 ${standout ? "hover:brightness-105" : "hover:bg-black/[0.03]"}`}
+      style={standout ? { backgroundColor: EL.flame, color: EL.ink } : { boxShadow: `inset 0 0 0 1px ${EL.ink}26` }}
+    >
+      <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl" style={{ backgroundColor: standout ? `${EL.ink}1a` : `${EL.ink}0d` }}>
+        <Icon className="h-5 w-5" strokeWidth={1.75} />
+      </span>
+      <span className="min-w-0 flex-1 space-y-0.5">
+        <span className={`block font-semibold ${standout ? "text-lg" : ""}`}>{title}</span>
+        <span className="block text-sm" style={{ color: standout ? EL.ink : EL.inkSoft }}>
+          {body}
+        </span>
+        <span className={`block pt-1 text-sm font-semibold ${standout ? "underline underline-offset-4" : ""}`} style={{ color: standout ? EL.ink : EL.flame }}>
+          {link}
+        </span>
+      </span>
+      <ChevronRight aria-hidden="true" className="h-5 w-5 shrink-0 transition-transform group-hover:translate-x-0.5" style={{ color: standout ? EL.ink : EL.inkSoft }} />
+    </Link>
+  );
+}
+
+/**
+ * What comes after Discord: the team's own whiteboard, the team's seat on the
+ * island, and a talk with the problem owner. Quiet cards under the main one;
+ * the main card keeps the only bright button. Each shows only once its page
+ * is live (its env flag, or for the whiteboard, once the bot has made it).
  */
 function NextSteps({ data, showIsland }: { data: HomeData; showIsland: boolean }) {
   const cards = [
+    // [TH-REVIEW] the body is how a team uses the board, the same lines its pinned Discord message has (lib/elemental/board/copy.ts).
+    ...(data.teamBoardUrl
+      ? [{ key: "board", icon: StickyNote, href: data.teamBoardUrl, title: "ไวท์บอร์ดของทีม", body: BOARD_COPY.use.quote, link: "เปิดไวท์บอร์ด" }]
+      : []),
     ...(showIsland && data.islandUrl
-      ? [{ key: "island", href: data.islandUrl, title: "แปลงของทีมบนเกาะ Elemental", body: "แปลงของทีมเราบนเกาะ โตตามจำนวนคนที่ลองใช้ผลงาน", link: "ไปที่เกาะ" }]
+      ? [{ key: "island", icon: MapIcon, href: data.islandUrl, title: "แปลงของทีมบนเกาะ Elemental", body: "แปลงของทีมเราบนเกาะ โตตามจำนวนคนที่ลองใช้ผลงาน", link: "ไปที่เกาะ" }]
       : []),
     ...(data.mentorsUrl
-      ? [{ key: "mentors", href: data.mentorsUrl, title: "คุยกับพี่เจ้าของโจทย์หรือพี่ mentor", body: "จองเวลาให้ทั้งทีมเข้าคุยพร้อมกัน", link: "จองเวลาคุย" }]
+      ? [{ key: "mentors", icon: MessageCircle, href: data.mentorsUrl, title: "คุยกับพี่เจ้าของโจทย์หรือพี่ mentor", body: "จองเวลาให้ทั้งทีมเข้าคุยพร้อมกัน", link: "จองเวลาคุย" }]
       : []),
   ];
   if (cards.length === 0) return null;
@@ -335,14 +422,8 @@ function NextSteps({ data, showIsland }: { data: HomeData; showIsland: boolean }
       </h2>
       <ul className="space-y-3">
         {cards.map((c) => (
-          <li key={c.key} className="space-y-1 rounded-2xl p-4" style={{ boxShadow: `inset 0 0 0 1px ${EL.ink}26` }}>
-            <p className="font-semibold">{c.title}</p>
-            <p className="text-sm" style={{ color: EL.inkSoft }}>
-              {c.body}
-            </p>
-            <Link href={c.href} className={`inline-block min-h-11 py-2 text-sm font-semibold ${textLink}`}>
-              {c.link}
-            </Link>
+          <li key={c.key}>
+            <StepCard icon={c.icon} href={c.href} title={c.title} body={c.body} link={c.link} />
           </li>
         ))}
       </ul>
@@ -351,16 +432,22 @@ function NextSteps({ data, showIsland }: { data: HomeData; showIsland: boolean }
 }
 
 function SmallLinks({ data, showIsland }: { data: HomeData; showIsland: boolean }) {
-  const items: { href: string; label: string }[] = [
-    { href: "/hackathon/elemental/lobby", label: "ห้องรอ" },
-    { href: "/hackathon/elemental/problems", label: "บอร์ดโจทย์" },
-    ...(data.shareHref ? [{ href: data.shareHref, label: "แชร์โปสเตอร์" }] : []),
-    ...(showIsland && data.islandUrl ? [{ href: data.islandUrl, label: "เกาะ Elemental" }] : []),
+  const items: { href: string; label: string; icon: LucideIcon }[] = [
+    { href: "/hackathon/elemental/lobby", label: "ห้องรอ", icon: DoorOpen },
+    { href: "/hackathon/elemental/problems", label: "บอร์ดโจทย์", icon: Target },
+    ...(data.shareHref ? [{ href: data.shareHref, label: "แชร์โปสเตอร์", icon: Share2 }] : []),
+    ...(showIsland && data.islandUrl ? [{ href: data.islandUrl, label: "เกาะ Elemental", icon: MapIcon }] : []),
   ];
   return (
-    <nav aria-label="ลิงก์ของงาน" className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+    <nav aria-label="ลิงก์ของงาน" className="flex flex-wrap gap-2 text-sm">
       {items.map((i) => (
-        <Link key={i.label} href={i.href} className={textLink}>
+        <Link
+          key={i.label}
+          href={i.href}
+          className="inline-flex min-h-10 items-center gap-1.5 rounded-full px-3.5 transition-colors hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2"
+          style={{ boxShadow: `inset 0 0 0 1px ${EL.ink}26` }}
+        >
+          <i.icon aria-hidden="true" className="h-4 w-4" strokeWidth={1.75} />
           {i.label}
         </Link>
       ))}
@@ -368,76 +455,134 @@ function SmallLinks({ data, showIsland }: { data: HomeData; showIsland: boolean 
   );
 }
 
-export function HomeView({ data, now, discordOutcome, demo }: Props) {
+/**
+ * The team's name is the headline (Big, 2026-12-02): drawn in its own style
+ * on the lobby's dark ground, exactly as the room shows it. No board name
+ * yet: the placeholder, dimmed, with the way to set one.
+ */
+function TeamHero({ data, teamName, named, editHref, demo }: { data: HomeData; teamName: string; named: boolean; editHref: string; demo?: boolean }) {
+  const { token } = data;
+  const size = { fontSize: "clamp(40px, 7vw, 80px)", lineHeight: 1.1 };
+  return (
+    <header className="space-y-4 rounded-2xl px-5 py-6 sm:px-8 sm:py-8" style={{ ...surfaceVars("ground"), backgroundColor: EL_GROUND.bg, color: EL_GROUND.text }}>
+      <p className="text-sm" style={{ color: EL_GROUND.secondary }}>
+        {ELEMENTAL.edition} Hackathon · ที่นั่ง #{ticketNumber(token)}
+      </p>
+      <h1 className="min-w-0">
+        {named && data.nameStyle ? (
+          <StyledTeamName name={teamName} style={data.nameStyle.style} className="block" sizeStyle={size} />
+        ) : (
+          <span className="block" style={{ ...size, fontFamily: EL_FONT.display, fontWeight: 300, color: named ? EL_GROUND.text : EL_GROUND.fine }}>
+            {teamName}
+          </span>
+        )}
+      </h1>
+      {/* No name yet: say so, and the way to set one, right under the placeholder. */}
+      {!named && data.nameStyle?.editable && (
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+          <p className="text-base" style={{ color: EL_GROUND.secondary }}>
+            ยังไม่ได้ตั้งชื่อทีม ตั้งไว้ก่อนเปิดงาน ชื่อทีมจะขึ้นในห้องรอให้ทุกทีมเห็น
+          </p>
+          <Link
+            href={editHref}
+            className="inline-flex min-h-11 items-center justify-center rounded-full px-5 text-sm font-semibold"
+            style={{ backgroundColor: EL.cream, color: EL.ink }}
+          >
+            ตั้งชื่อทีม
+          </Link>
+        </div>
+      )}
+      {(TEAM_ELEMENT_READY || demo) && <ElementChip token={token} initial={data.element} demo={demo} dark />}
+    </header>
+  );
+}
+
+export function HomeView({ data, now, discordOutcome, lobby, demo }: Props) {
   const { reg, token } = data;
   const phase = homePhase(now);
   const facts = homeFacts(data, now);
   const step = nextStep(phase, facts, now);
   const items = checklist(phase, facts);
   // Unnamed: the same placeholder the waiting room shows ("ทีมปริศนา" + a code), never a nickname.
+  const named = Boolean(data.boardName);
   const teamName = data.boardName ?? (data.nameStyle ? placeholderName(data.nameStyle.key) : "ทีมปริศนา");
+  const editHref = demo ? "/hackathon/join/demo/team?style=locked" : `/hackathon/join/${token}/team`;
+  const lobbyHref = demo ? "/hackathon/elemental/lobby/demo?you=1" : "/hackathon/elemental/lobby";
   // The stored conflict, not the URL, decides (a revisit never shows an old success).
   const shown = shownDiscordOutcome(reg, discordOutcome);
 
   const { who, people } = whoAndPeople(reg);
 
   return (
-    <HomeShell>
-      <header className="space-y-2">
-        <p className="text-sm" style={{ color: EL.inkSoft }}>
-          {ELEMENTAL.edition} Hackathon · ที่นั่ง #{ticketNumber(token)}
-        </p>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <p className="text-xl font-semibold">{teamName}</p>
-          {(TEAM_ELEMENT_READY || demo) && <ElementChip token={token} initial={data.element} demo={demo} />}
-        </div>
-        <p className="text-4xl sm:text-5xl" style={{ fontFamily: EL_FONT.display, fontWeight: 200, lineHeight: 1.1 }}>
-          {phaseLineTh(phase, now)}
-        </p>
-      </header>
+    <HomeShell wide>
+      <TeamHero data={data} teamName={teamName} named={named} editHref={editHref} demo={demo} />
 
-      {/* The seat, under the countdown: the pay page now sends paid, signed-up students straight here. */}
-      <div className="flex justify-center">
-        <Ticket who={who} people={people} place={placeFor(token, reg.teamPosition)} number={ticketNumber(token)} />
+      {/* Computer: the work on the left, the live waiting room on the right. Phone: one column, the room last. */}
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-10">
+        <div className="min-w-0 space-y-8">
+          <p className="text-3xl sm:text-4xl" style={{ fontFamily: EL_FONT.display, fontWeight: 200, lineHeight: 1.15 }}>
+            {phaseLineTh(phase, now)}
+          </p>
+
+          <NowCard step={step} data={data} now={now} demo={demo} />
+          {shown && shown !== "joined" && (
+            <div className="space-y-1">
+              <DiscordOutcomeNote links={data.links} discordOutcome={shown} />
+            </div>
+          )}
+
+          <Checklist items={items} data={data} demo={demo} />
+
+          {/* The guidebook, made to stand out, then the orientation form (Angpao, 2026-12-04): for everyone, Discord or not. DRAFT copy. */}
+          <div className="space-y-3">
+            <StepCard
+              standout
+              icon={BookOpen}
+              href={demo ? `${GUIDEBOOK_PATH}/demo` : GUIDEBOOK_PATH}
+              title="คู่มือ Elemental Hackathon"
+              body="โจทย์ 5 ธาตุ รางวัล ตารางงาน เกณฑ์ตัดสิน และจะขอความช่วยเหลือยังไง"
+              link="เปิดคู่มือ"
+            />
+            <StepCard
+              icon={ClipboardList}
+              href={demo ? `${ORIENTATION_PATH}/demo` : ORIENTATION_PATH}
+              title="ฟอร์มหลัง orientation"
+              body="11 ข้อ ไม่ถึง 2 นาที ตอบแล้วกลับมาแก้ได้"
+              link="ตอบฟอร์ม"
+            />
+          </div>
+
+          {/* The questionnaire and the parent's OK, right under the main card: the step most students still owe. */}
+          {data.beforeStart && (
+            <div id="consent" className="scroll-mt-6">
+              <BeforeStart token={token} data={data.beforeStart} handIn={handInShown(phase)} quiet demo={demo} />
+            </div>
+          )}
+
+          {facts.discordConnected && <NextSteps data={data} showIsland={step.kind !== "island"} />}
+
+          {data.nameStyle && (
+            <TeamNamePreview token={token} data={data.nameStyle} shareHref={data.shareHref} editHref={editHref} lobbyHref={lobbyHref} demo={demo} />
+          )}
+
+          <section id="team" aria-labelledby="team-title" className="scroll-mt-6 space-y-4 border-t pt-8" style={{ borderColor: "rgba(29,33,31,0.12)" }}>
+            <h2 id="team-title" className="text-lg font-semibold">
+              ทีม
+            </h2>
+            <Team token={token} reg={reg} qrSrc={null} links={data.links} demo={demo} teamChangeOpen={facts.teamChangeOpen} />
+            <BuddySection reg={reg} />
+          </section>
+        </div>
+
+        <aside className="min-w-0 space-y-8 lg:self-start">
+          {lobby && <LobbyPanel initial={lobby} href={lobbyHref} simulate={demo} />}
+          <div className="flex justify-center">
+            <Ticket who={who} people={people} place={placeFor(token, reg.teamPosition)} number={ticketNumber(token)} />
+          </div>
+          {/* With Discord connected the island is a next-step card, so it isn't repeated here. */}
+          <SmallLinks data={data} showIsland={step.kind !== "island" && !facts.discordConnected} />
+        </aside>
       </div>
-
-      <NowCard step={step} data={data} now={now} demo={demo} />
-      {shown && shown !== "joined" && (
-        <div className="space-y-1">
-          <DiscordOutcomeNote links={data.links} discordOutcome={shown} />
-        </div>
-      )}
-
-      {facts.discordConnected && <NextSteps data={data} showIsland={step.kind !== "island"} />}
-
-      <Checklist items={items} data={data} demo={demo} />
-      {/* With Discord connected the island is a next-step card above, so it isn't repeated here. */}
-      <SmallLinks data={data} showIsland={step.kind !== "island" && !facts.discordConnected} />
-
-      {data.nameStyle && (
-        <TeamNamePreview
-          token={token}
-          data={data.nameStyle}
-          shareHref={data.shareHref}
-          editHref={demo ? "/hackathon/join/demo/team?style=locked" : `/hackathon/join/${token}/team`}
-          lobbyHref={demo ? "/hackathon/elemental/lobby/demo?you=1" : "/hackathon/elemental/lobby"}
-          demo={demo}
-        />
-      )}
-
-      <section id="team" aria-labelledby="team-title" className="scroll-mt-6 space-y-4 border-t pt-8" style={{ borderColor: "rgba(29,33,31,0.12)" }}>
-        <h2 id="team-title" className="text-lg font-semibold">
-          ทีม
-        </h2>
-        <Team token={token} reg={reg} qrSrc={null} links={data.links} demo={demo} teamChangeOpen={facts.teamChangeOpen} />
-        <BuddySection reg={reg} />
-      </section>
-
-      {data.beforeStart && (
-        <div id="consent" className="scroll-mt-6">
-          <BeforeStart token={token} data={data.beforeStart} handIn={handInShown(phase)} quiet demo={demo} />
-        </div>
-      )}
 
       <HomeFooter line={data.links.line} />
     </HomeShell>
@@ -448,21 +593,24 @@ export function HomeFooter({ line }: { line?: string | null }) {
   return (
     <footer className="flex flex-wrap gap-x-4 gap-y-1 border-t pt-6 text-sm" style={{ borderColor: "rgba(29,33,31,0.12)", color: EL.inkSoft }}>
       {line && (
-        <a href={line} target="_blank" rel="noopener noreferrer" className={textLink}>
+        <a href={line} target="_blank" rel="noopener noreferrer" className={`inline-flex items-center gap-1.5 ${textLink}`}>
+          <UsersRound aria-hidden="true" className="h-4 w-4" strokeWidth={1.75} />
           กลุ่ม LINE
         </a>
       )}
-      <a href={SHIFT_PAYMENT.lineUrl} target="_blank" rel="noopener noreferrer" className={textLink}>
+      <a href={SHIFT_PAYMENT.lineUrl} target="_blank" rel="noopener noreferrer" className={`inline-flex items-center gap-1.5 ${textLink}`}>
+        <MessageCircle aria-hidden="true" className="h-4 w-4" strokeWidth={1.75} />
         ติดปัญหา ทักไลน์ {SHIFT_PAYMENT.lineId}
       </a>
     </footer>
   );
 }
 
-export function HomeShell({ children }: { children: ReactNode }) {
+/** wide: the signed-in home, two columns on a computer. */
+export function HomeShell({ children, wide }: { children: ReactNode; wide?: boolean }) {
   return (
     <main className="min-h-[100dvh] px-4 py-10 sm:px-8 sm:py-14" style={{ backgroundColor: EL.cream, color: EL.ink }}>
-      <div className="mx-auto max-w-xl space-y-8">{children}</div>
+      <div className={`mx-auto space-y-8 ${wide ? "max-w-6xl" : "max-w-xl"}`}>{children}</div>
     </main>
   );
 }

@@ -114,6 +114,20 @@ CREATE OR REPLACE FUNCTION realtime.topic() RETURNS TEXT LANGUAGE sql STABLE AS 
  * provider 'discord'). Columns follow Supabase's own tables.
  */
 const ELEMENTAL_STUBS = `
+-- Supabase's realtime.send, as production defines it: one broadcast row in
+-- realtime.messages, and a failed insert only warns (for the canvas broadcast,
+-- 20261202180000_elemental_canvas_broadcast.sql).
+CREATE OR REPLACE FUNCTION realtime.send(payload JSONB, event TEXT, topic TEXT, private BOOLEAN DEFAULT true)
+RETURNS void LANGUAGE plpgsql AS $$
+BEGIN
+  BEGIN
+    INSERT INTO realtime.messages (payload, event, topic, private, extension)
+    VALUES (payload, event, topic, private, 'broadcast');
+  EXCEPTION WHEN OTHERS THEN
+    RAISE WARNING 'ErrorSendingBroadcastMessage: %', SQLERRM;
+  END;
+END;
+$$;
 CREATE SCHEMA IF NOT EXISTS storage;
 CREATE TABLE IF NOT EXISTS storage.buckets (
   id TEXT PRIMARY KEY,

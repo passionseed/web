@@ -11,8 +11,8 @@ import { EmailCode, HOME_PATH } from "../EmailCodeStep";
 const button = "inline-flex w-full items-center justify-center rounded-full px-6 py-3.5 text-base font-semibold";
 const filled = { backgroundColor: EL.flame, color: EL.flameWhite };
 
-/** Discord sign-in that comes back to the home. */
-function DiscordSignIn({ demo }: { demo?: boolean }) {
+/** Discord sign-in that comes back to the home (or to `next`). */
+function DiscordSignIn({ demo, next = HOME_PATH }: { demo?: boolean; next?: string }) {
   const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState(false);
   async function go() {
@@ -20,7 +20,7 @@ function DiscordSignIn({ demo }: { demo?: boolean }) {
     setPending(true);
     setFailed(false);
     const url = new URL("/auth/callback", window.location.origin);
-    url.searchParams.set("next", HOME_PATH);
+    url.searchParams.set("next", next);
     const { error } = await createClient().auth.signInWithOAuth({
       provider: "discord",
       options: { redirectTo: url.toString(), scopes: ELEMENTAL_DISCORD_SCOPES },
@@ -49,7 +49,7 @@ function DiscordSignIn({ demo }: { demo?: boolean }) {
 const LINKED_ELSEWHERE = "การสมัครนี้เข้าด้วย Discord ไว้แล้ว กดปุ่มข้างล่าง แล้วใช้ Discord บัญชีเดิม";
 
 /** "Use the email you paid with": type it, then the 6-digit code. Same answer whether or not it has paid. */
-function EmailSignIn({ demo, startOpen }: { demo?: boolean; startOpen?: boolean }) {
+function EmailSignIn({ demo, startOpen, next = HOME_PATH }: { demo?: boolean; startOpen?: boolean; next?: string }) {
   const [open, setOpen] = useState(Boolean(startOpen));
   const [email, setEmail] = useState("");
   const [sentTo, setSentTo] = useState<string | null>(null);
@@ -71,7 +71,7 @@ function EmailSignIn({ demo, startOpen }: { demo?: boolean; startOpen?: boolean 
               ถ้า <span className="font-semibold">{sentTo}</span> ตรงกับอีเมลที่ใช้สมัคร ระบบจะส่งรหัส 6 หลักไปให้ ใส่รหัสตรงนี้
             </>
           }
-          doneHref={demo ? `${HOME_PATH}/demo` : HOME_PATH}
+          doneHref={demo ? `${HOME_PATH}/demo` : next}
           errorCopy={{ taken: LINKED_ELSEWHERE }}
           onError={(code) => setLinkedElsewhere(code === "taken")}
           demo={demo}
@@ -127,12 +127,12 @@ function EmailSignIn({ demo, startOpen }: { demo?: boolean; startOpen?: boolean 
   );
 }
 
-/** The home's sign-in: Discord one-tap first, the email code as the backup. */
-export function HomeSignIn({ demo, emailOnly }: { demo?: boolean; emailOnly?: boolean }) {
+/** The home's sign-in: Discord one-tap first, the email code as the backup. `next`: where to land after (default the home). */
+export function HomeSignIn({ demo, emailOnly, next }: { demo?: boolean; emailOnly?: boolean; next?: string }) {
   return (
     <div className="space-y-4">
-      {!emailOnly && <DiscordSignIn demo={demo} />}
-      <EmailSignIn demo={demo} startOpen={emailOnly} />
+      {!emailOnly && <DiscordSignIn demo={demo} next={next} />}
+      <EmailSignIn demo={demo} startOpen={emailOnly} next={next} />
     </div>
   );
 }

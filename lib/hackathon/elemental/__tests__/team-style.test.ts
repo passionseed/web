@@ -12,65 +12,41 @@ import {
   NAME_FONTS,
   NAME_PAIRS,
   nameStyleCss,
-  nextUnlock,
   offsetShadowColor,
   pairColors,
   parseStyle,
   readStyle,
-  TEAM_STYLE_TIERS,
   unlockedParts,
   type TeamNameStyle,
 } from "../team-style";
 
 const FULL: TeamNameStyle = { font: "chakra", color: "water", effect: "gradient", pair: "river" };
 
-describe("team name style tiers", () => {
-  it("unlocks colours, then fonts, then effects as devices grow", () => {
-    expect(TEAM_STYLE_TIERS.color).toBeLessThan(TEAM_STYLE_TIERS.font);
-    expect(TEAM_STYLE_TIERS.font).toBeLessThan(TEAM_STYLE_TIERS.effect);
+describe("team name style unlocks: a Story proof is the only way (Big, 2026-12-02)", () => {
+  it("keeps every part locked without a Story proof, however many devices", () => {
     expect(unlockedParts(0)).toEqual({ color: false, font: false, effect: false });
-    expect(unlockedParts(TEAM_STYLE_TIERS.color - 1)).toEqual({ color: false, font: false, effect: false });
-    expect(unlockedParts(TEAM_STYLE_TIERS.color)).toEqual({ color: true, font: false, effect: false });
-    expect(unlockedParts(TEAM_STYLE_TIERS.font)).toEqual({ color: true, font: true, effect: false });
-    expect(unlockedParts(TEAM_STYLE_TIERS.effect)).toEqual({ color: true, font: true, effect: true });
-  });
-
-  it("says what unlocks next and how far away it is", () => {
-    expect(nextUnlock(0)).toEqual({ part: "color", at: TEAM_STYLE_TIERS.color, left: TEAM_STYLE_TIERS.color });
-    expect(nextUnlock(TEAM_STYLE_TIERS.color + 2)).toEqual({
-      part: "font",
-      at: TEAM_STYLE_TIERS.font,
-      left: TEAM_STYLE_TIERS.font - TEAM_STYLE_TIERS.color - 2,
-    });
-    expect(nextUnlock(TEAM_STYLE_TIERS.effect)).toBeNull();
-    expect(nextUnlock(TEAM_STYLE_TIERS.effect + 100)).toBeNull();
+    expect(unlockedParts(10_000)).toEqual({ color: false, font: false, effect: false });
   });
 
   it("lists only the changed parts that are still locked", () => {
     expect(lockedChoices(DEFAULT_STYLE, 0)).toEqual([]);
     expect(lockedChoices(FULL, 0)).toEqual(["color", "font", "effect"]);
-    expect(lockedChoices(FULL, TEAM_STYLE_TIERS.font)).toEqual(["effect"]);
-    expect(lockedChoices({ ...DEFAULT_STYLE, font: "sriracha" }, TEAM_STYLE_TIERS.color)).toEqual(["font"]);
-    expect(lockedChoices(FULL, TEAM_STYLE_TIERS.effect)).toEqual([]);
+    expect(lockedChoices({ ...DEFAULT_STYLE, font: "sriracha" }, 500)).toEqual(["font"]);
   });
 
-  it("opens every part at once with a live Instagram Story proof, whatever the devices", () => {
+  it("opens every part at once with a live Instagram Story proof", () => {
     expect(unlockedParts(0, true)).toEqual({ color: true, font: true, effect: true });
-    expect(nextUnlock(3, true)).toBeNull();
     expect(lockedChoices(FULL, 0, true)).toEqual([]);
     expect(clampStyle(FULL, 0, true)).toEqual(FULL);
     expect(checkStyleSave(FULL, 0, true)).toEqual({ ok: true, style: FULL });
-    // Without one, the device tiers still decide.
-    expect(checkStyleSave(FULL, 0, false)).toEqual({ ok: false, error: "locked", parts: ["color", "font", "effect"] });
+    expect(checkStyleSave(FULL, 500, false)).toEqual({ ok: false, error: "locked", parts: ["color", "font", "effect"] });
     // A proof doesn't let anything off the lists through.
     expect(checkStyleSave({ ...FULL, font: "charm" }, 0, true)).toEqual({ ok: false, error: "invalid" });
   });
 
-  it("shows a style only as far as the team has unlocked it", () => {
+  it("shows only the plain style until a Story proof", () => {
     expect(clampStyle(FULL, 0)).toEqual(DEFAULT_STYLE);
-    expect(clampStyle(FULL, TEAM_STYLE_TIERS.color)).toEqual({ ...DEFAULT_STYLE, color: "water" });
-    expect(clampStyle(FULL, TEAM_STYLE_TIERS.font)).toEqual({ ...DEFAULT_STYLE, color: "water", font: "chakra" });
-    expect(clampStyle(FULL, TEAM_STYLE_TIERS.effect)).toEqual(FULL);
+    expect(clampStyle(FULL, 500)).toEqual(DEFAULT_STYLE);
   });
 });
 
@@ -105,12 +81,12 @@ describe("team name style validation", () => {
   });
 
   it("refuses a save that uses a locked part, and says which", () => {
-    expect(checkStyleSave(FULL, TEAM_STYLE_TIERS.font)).toEqual({ ok: false, error: "locked", parts: ["effect"] });
-    expect(checkStyleSave({ ...FULL, effect: "solid" }, TEAM_STYLE_TIERS.font)).toEqual({
+    expect(checkStyleSave({ ...DEFAULT_STYLE, effect: FULL.effect }, 999)).toEqual({ ok: false, error: "locked", parts: ["effect"] });
+    expect(checkStyleSave({ ...FULL, effect: "solid" }, 0, true)).toEqual({
       ok: true,
-      style: { ...FULL, effect: "solid", pair: DEFAULT_STYLE.pair },
+      style: { ...FULL, effect: "solid" },
     });
-    expect(checkStyleSave(FULL, TEAM_STYLE_TIERS.effect)).toEqual({ ok: true, style: FULL });
+    expect(checkStyleSave(FULL, 0, true)).toEqual({ ok: true, style: FULL });
     expect(checkStyleSave({ font: "nope" }, 999)).toEqual({ ok: false, error: "invalid" });
     expect(checkStyleSave(DEFAULT_STYLE, 0)).toEqual({ ok: true, style: DEFAULT_STYLE });
   });

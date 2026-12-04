@@ -51,7 +51,8 @@ async function loadTeams(db: Db, element: OwnerElement): Promise<TeamRow[]> {
   return (data ?? []) as TeamRow[];
 }
 
-async function loadBoardNames(db: Db, ids: string[]): Promise<Map<string, { name: string | null; hidden: boolean }>> {
+/** Board names (and whether staff hid them) by hackathon_event_teams.id. Also read by the team evidence view. */
+export async function loadBoardNames(db: Db, ids: string[]): Promise<Map<string, { name: string | null; hidden: boolean }>> {
   const out = new Map<string, { name: string | null; hidden: boolean }>();
   if (ids.length === 0) return out;
   const { data, error } = await db.from("hackathon_event_teams").select("id, board_name, leaderboard_hidden").in("id", ids);

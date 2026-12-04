@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { EL } from "@/components/hackathon/poster/elemental/brand";
+import { EL, EL_GROUND } from "@/components/hackathon/poster/elemental/brand";
 import { ELEMENT_KEYS, ELEMENT_SAVE_PATH, elementTh, type ElementKey } from "@/lib/hackathon/elemental/team-element";
 
 /**
@@ -10,8 +10,9 @@ import { ELEMENT_KEYS, ELEMENT_SAVE_PATH, elementTh, type ElementKey } from "@/l
  * preference any member can change any time, never a step (Big, 2026-11-30).
  * Saving goes to the team-element API from its own pull request
  * (lib/hackathon/elemental/team-element.ts); the demo keeps it in the page.
+ * dark: on the lobby's dark ground (the home's team-name header).
  */
-export function ElementChip({ token, initial, demo }: { token: string; initial: ElementKey | null; demo?: boolean }) {
+export function ElementChip({ token, initial, demo, dark }: { token: string; initial: ElementKey | null; demo?: boolean; dark?: boolean }) {
   const [element, setElement] = useState(initial);
   const [open, setOpen] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -36,6 +37,9 @@ export function ElementChip({ token, initial, demo }: { token: string; initial: 
   }
 
   const chip = "inline-flex items-center rounded-full px-3 py-1 text-sm";
+  const line = (alpha: number) => `inset 0 0 0 1px ${dark ? `rgba(243,239,230,${alpha + 0.1})` : `rgba(29,33,31,${alpha})`}`;
+  const soft = dark ? EL_GROUND.secondary : EL.inkSoft;
+  const picked = dark ? { backgroundColor: EL.cream, color: EL.ink } : { backgroundColor: EL.ink, color: EL.cream };
   // DRAFT copy
   return (
     <div className="inline-flex flex-wrap items-center gap-2">
@@ -44,9 +48,9 @@ export function ElementChip({ token, initial, demo }: { token: string; initial: 
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         className={chip}
-        style={{ boxShadow: `inset 0 0 0 1px rgba(29,33,31,0.3)` }}
+        style={{ boxShadow: line(0.3) }}
       >
-        ธาตุ: {element ? elementTh(element) : "ยังไม่เลือก"} <span style={{ color: EL.inkSoft }}>&nbsp;· {element ? "เปลี่ยน" : "เลือก"}</span>
+        ธาตุ: {element ? elementTh(element) : "ยังไม่เลือก"} <span style={{ color: soft }}>&nbsp;· {element ? "เปลี่ยน" : "เลือก"}</span>
       </button>
       {open &&
         ELEMENT_KEYS.map((k) => (
@@ -56,7 +60,7 @@ export function ElementChip({ token, initial, demo }: { token: string; initial: 
             onClick={() => pick(k)}
             aria-pressed={k === element}
             className={chip}
-            style={k === element ? { backgroundColor: EL.ink, color: EL.cream } : { boxShadow: `inset 0 0 0 1px rgba(29,33,31,0.18)` }}
+            style={k === element ? picked : { boxShadow: line(0.18) }}
           >
             {elementTh(k)}
           </button>

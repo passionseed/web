@@ -40,6 +40,8 @@ export const DISCORD_OUTCOME_COPY: Partial<Record<ElementalDiscordOutcome, strin
   conflict: "บัญชี Discord นี้เชื่อมกับใบสมัครอื่นไปแล้ว ทักทีมงานในห้องช่วยเหลือบน Discord ของงาน",
   not_paid: "ปุ่มนี้ใช้ได้หลังสลิปผ่านแล้ว",
   no_discord: DISCORD_FAILED,
+  email:
+    "บัญชี Discord นี้ยังไม่ได้ยืนยันอีเมล เปิด Discord > ตั้งค่าผู้ใช้ > บัญชีของฉัน เพิ่มอีเมลและยืนยันให้เรียบร้อย แล้วกลับมาเชื่อม Discord อีกครั้ง หรือรับรหัสทางอีเมลแทน",
   auth: DISCORD_FAILED,
   error: DISCORD_FAILED,
 };
