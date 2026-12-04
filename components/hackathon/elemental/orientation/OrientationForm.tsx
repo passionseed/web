@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { useId, useState, type CSSProperties, type ReactNode } from "react";
 
@@ -228,22 +229,25 @@ export function OrientationForm({ initial, saved: savedBefore, demo }: { initial
       </Question>
 
       <Question n={5} label="อยู่จังหวัดไหน" htmlFor={`${id}-province`}>
-        <select
-          id={`${id}-province`}
-          value={d.province}
-          onChange={(e) => set("province", e.target.value)}
-          className={`${field} appearance-none`}
-          style={{ ...fieldStyle, color: d.province ? EL.ink : EL.inkSoft }}
-        >
-          <option value="" disabled>
-            เลือกจังหวัด
-          </option>
-          {THAI_PROVINCES.map((p) => (
-            <option key={p} value={p}>
-              {p}
+        <div className="relative">
+          <select
+            id={`${id}-province`}
+            value={d.province}
+            onChange={(e) => set("province", e.target.value)}
+            className={`${field} appearance-none pr-11`}
+            style={{ ...fieldStyle, color: d.province ? EL.ink : EL.inkSoft }}
+          >
+            <option value="" disabled>
+              เลือกจังหวัด
             </option>
-          ))}
-        </select>
+            {THAI_PROVINCES.map((p) => (
+              <option key={p} value={p}>
+                {p}
+              </option>
+            ))}
+          </select>
+          <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-4 top-1/2 h-5 w-5 -translate-y-1/2" style={{ color: EL.inkSoft }} />
+        </div>
       </Question>
 
       <Question n={6} label="อยู่ ม. อะไร">
