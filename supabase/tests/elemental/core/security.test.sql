@@ -15,10 +15,10 @@ DO $$
 DECLARE
   bad text;
 BEGIN
-  -- 14 here; elemental_canvas_links (20261201230100_elemental_testers_canvas.sql) and
+  -- 14 here (elemental_interview_entries: 20261204150000_elemental_interview_notes.sql); elemental_canvas_links (20261201230100_elemental_testers_canvas.sql) and
   -- elemental_mentors (20261201233000_elemental_mentor_door.sql) are checked by these rules too.
-  ASSERT (SELECT count(*) FROM el_tables WHERE relname NOT IN ('elemental_canvas_links', 'elemental_mentors')) = 14,
-    'expected 14 core elemental tables, got ' || (SELECT count(*) FROM el_tables WHERE relname NOT IN ('elemental_canvas_links', 'elemental_mentors'));
+  ASSERT (SELECT count(*) FROM el_tables WHERE relname NOT IN ('elemental_canvas_links', 'elemental_mentors', 'elemental_interview_entries')) = 14,
+    'expected 14 core elemental tables, got ' || (SELECT count(*) FROM el_tables WHERE relname NOT IN ('elemental_canvas_links', 'elemental_mentors', 'elemental_interview_entries'));
   SELECT string_agg(relname, ', ') INTO bad FROM el_tables t
   WHERE NOT (SELECT relrowsecurity FROM pg_class WHERE oid = t.oid);
   ASSERT bad IS NULL, 'RLS off on ' || bad;
