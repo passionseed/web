@@ -17,6 +17,7 @@ const SCHEDULE_TIME_COLOR: Record<ElementalSlotKind, string> = {
   workshop: EL.toxicCyan,
   build: EL.toxicCyan,
   due: EL.flame,
+  qualifier: EL.toxicCyan,
   judge: EL.creamSoft,
   demo: EL.flameCore,
 };
