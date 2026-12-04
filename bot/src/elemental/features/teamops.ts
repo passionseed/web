@@ -35,6 +35,7 @@ import { OPS, opsErrorText } from "../copy/teamops";
 import { cid, isSnowflake, isUuid } from "../ids";
 import { ELEMENTS, isElement, type ElementKey, type StaffRole } from "../roles";
 import { staffIdsAmong } from "../staffcheck";
+import { teamRoomNames } from "../teamRoom";
 
 /**
  * Staff team tools (E34), all under /el, Host only, every answer ephemeral.
@@ -325,9 +326,18 @@ async function findTeamChannel(
   const stored = kind === "text" ? team.channel_id : team.voice_channel_id ?? null;
   if (stored) return channels.some((c) => c.id === stored) ? stored : null;
   if (typeof team.slot !== "number" || !isElement(team.element)) return null;
-  const name = teamChannelName(team.element, team.slot);
+  // The names a room of this team may carry: the plot name (rooms from before
+  // named rooms) and the project name's, bare or with the plot suffix.
+  const plotName = teamChannelName(team.element, team.slot);
+  const named = teamRoomNames({ team_id: team.team_id, slot: team.slot, element: team.element, project_name: team.project_name ?? "" }, []);
+  const suffix = `(${String(team.slot).padStart(2, "0")})`;
+  const names = new Set(
+    kind === "text"
+      ? [plotName, named.text, `${named.text}-${String(team.slot).padStart(2, "0")}`]
+      : [plotName, named.voice, `${named.voice} ${suffix}`],
+  );
   const categories = elementCategoryIds(settings, team.element);
-  const orphan = channels.find((c) => c.kind === kind && c.name === name && c.parentId !== null && categories.includes(c.parentId));
+  const orphan = channels.find((c) => c.kind === kind && names.has(c.name) && c.parentId !== null && categories.includes(c.parentId));
   if (!orphan) return null;
   const owner = await rt.api.call<TeamJson | null>("elemental_bot_team_get", guildId, null, null, orphan.id);
   return owner ? null : orphan.id;
@@ -522,7 +532,7 @@ async function runRename(i: ChatInputCommandInteraction, ctx: ElCtx): Promise<vo
   const slot = checkSlot(i.options.getInteger(OPT.slot, true));
   const name = checkName(i.options.getString(OPT.project, true) ?? "");
   const team = await ctx.api.call<TeamJson>("elemental_bot_team_rename", ctx.guildId, ctx.userId, slot, name);
-  // The channel name carries no project name; the sync re-asserts name, category and overwrites.
+  // Rooms are named after the project: the sync renames both, and re-asserts category and overwrites.
   const channel = await within(enqueueTeamChannel(ctx.rt, ctx.guildId, team.team_id));
   await say(i, [OPS.renamed(slot, team.project_name), syncLine(channel)].join("\n"));
 }

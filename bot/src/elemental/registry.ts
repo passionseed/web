@@ -20,6 +20,7 @@ import { feature as handin } from "./features/handin";
 import { feature as powerup } from "./features/powerup";
 import { feature as report } from "./features/report";
 import { feature as mentor } from "./features/mentor";
+import { feature as teamroom } from "./features/teamroom";
 
 /**
  * The fixed list of Elemental features. Each later ticket replaces its own
@@ -41,6 +42,7 @@ export const FEATURES: readonly ElementalFeature[] = [
   powerup,
   report,
   mentor,
+  teamroom,
 ];
 
 /** The one staff command every feature's staff tools hang off: /el <tool>. */
