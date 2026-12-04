@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
 import { ArrowUpRight, BookOpen, Combine, Flag, Lightbulb, Lock, Megaphone, Play, UserRound } from "lucide-react";
@@ -104,9 +105,17 @@ function OwnerTile({ chapter, problem, index, onOpen }: { chapter: ElementChapte
         {problem.titleTh}
       </span>
       <span className={`flex items-center gap-3 text-xs ${CREAM_DIM}`} style={{ fontFamily: BODY_FONT }}>
-        <IconLabel icon={UserRound} className="min-w-0">
-          <span className="line-clamp-1">{problem.ownerTh}</span>
-        </IconLabel>
+        {problem.photo ? (
+          // The owner's face on the tile: the same square photo as their panel.
+          <span className="inline-flex min-w-0 items-center gap-2.5">
+            <Image src={problem.photo} alt="" width={40} height={40} className="h-10 w-10 shrink-0 object-cover" />
+            <span className="line-clamp-2 text-sm text-[#e6e1d7]">{problem.ownerTh}</span>
+          </span>
+        ) : (
+          <IconLabel icon={UserRound} className="min-w-0">
+            <span className="line-clamp-1">{problem.ownerTh}</span>
+          </IconLabel>
+        )}
         {problem.clip ? (
           <IconLabel icon={Play} color={chapter.color} className="shrink-0">
             คลิป

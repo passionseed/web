@@ -1,4 +1,5 @@
 import {
+  BookOpen,
   ChevronRight,
   CircleCheck,
   ClipboardCheck,
@@ -27,6 +28,7 @@ import { shownDiscordOutcome, type ElementalDiscordOutcome } from "@/lib/hackath
 import { homeFacts, type HomeData } from "@/lib/hackathon/elemental/home-facts";
 import { placeholderName, type LobbyPayload } from "@/lib/hackathon/elemental/lobby";
 import { checklist, handInShown, homePhase, nextStep, phaseLineTh, thaiWhen, type CheckKey, type NextStep } from "@/lib/hackathon/elemental/home-phase";
+import { GUIDEBOOK_PATH } from "@/lib/hackathon/elemental/guidebook";
 import { ORIENTATION_PATH } from "@/lib/hackathon/elemental/orientation-form";
 import { elementalRegistrationOpen } from "@/lib/hackathon/elemental/registration";
 import { TEAM_ELEMENT_READY } from "@/lib/hackathon/elemental/team-element";
@@ -361,29 +363,34 @@ function Checklist({ items, data, demo }: { items: ReturnType<typeof checklist>;
   );
 }
 
-type StepCardProps = { icon: LucideIcon; href: string; title: string; body: string; link: string };
+type StepCardProps = { icon: LucideIcon; href: string; title: string; body: string; link: string; standout?: boolean };
 
-/** A quiet card under the main one. The whole card is the link: one big target, its action said at the end. */
-function StepCard({ icon: Icon, href, title, body, link }: StepCardProps) {
+/**
+ * A quiet card under the main one. The whole card is the link: one big
+ * target, its action said at the end. standout: filled with flame and ink
+ * text (cream on flame is too faint, brand.ts), for the one card that must
+ * catch the eye (the guidebook, Angpao 2026-12-04).
+ */
+function StepCard({ icon: Icon, href, title, body, link, standout }: StepCardProps) {
   return (
     <Link
       href={href}
-      className="group flex items-center gap-4 rounded-2xl p-4 transition-colors hover:bg-black/[0.03] focus-visible:outline-none focus-visible:ring-2"
-      style={{ boxShadow: `inset 0 0 0 1px ${EL.ink}26` }}
+      className={`group flex items-center gap-4 rounded-2xl p-4 transition-colors focus-visible:outline-none focus-visible:ring-2 ${standout ? "hover:brightness-105" : "hover:bg-black/[0.03]"}`}
+      style={standout ? { backgroundColor: EL.flame, color: EL.ink } : { boxShadow: `inset 0 0 0 1px ${EL.ink}26` }}
     >
-      <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl" style={{ backgroundColor: `${EL.ink}0d` }}>
+      <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl" style={{ backgroundColor: standout ? `${EL.ink}1a` : `${EL.ink}0d` }}>
         <Icon className="h-5 w-5" strokeWidth={1.75} />
       </span>
       <span className="min-w-0 flex-1 space-y-0.5">
-        <span className="block font-semibold">{title}</span>
-        <span className="block text-sm" style={{ color: EL.inkSoft }}>
+        <span className={`block font-semibold ${standout ? "text-lg" : ""}`}>{title}</span>
+        <span className="block text-sm" style={{ color: standout ? EL.ink : EL.inkSoft }}>
           {body}
         </span>
-        <span className="block pt-1 text-sm font-semibold" style={{ color: EL.flame }}>
+        <span className={`block pt-1 text-sm font-semibold ${standout ? "underline underline-offset-4" : ""}`} style={{ color: standout ? EL.ink : EL.flame }}>
           {link}
         </span>
       </span>
-      <ChevronRight aria-hidden="true" className="h-5 w-5 shrink-0 transition-transform group-hover:translate-x-0.5" style={{ color: EL.inkSoft }} />
+      <ChevronRight aria-hidden="true" className="h-5 w-5 shrink-0 transition-transform group-hover:translate-x-0.5" style={{ color: standout ? EL.ink : EL.inkSoft }} />
     </Link>
   );
 }
@@ -526,14 +533,24 @@ export function HomeView({ data, now, discordOutcome, lobby, demo }: Props) {
 
           <Checklist items={items} data={data} demo={demo} />
 
-          {/* The orientation form (Angpao, 2026-12-04): for everyone, Discord or not. DRAFT copy. */}
-          <StepCard
-            icon={ClipboardList}
-            href={demo ? `${ORIENTATION_PATH}/demo` : ORIENTATION_PATH}
-            title="ฟอร์มหลัง orientation"
-            body="11 ข้อ ไม่ถึง 2 นาที ตอบแล้วกลับมาแก้ได้"
-            link="ตอบฟอร์ม"
-          />
+          {/* The guidebook, made to stand out, then the orientation form (Angpao, 2026-12-04): for everyone, Discord or not. DRAFT copy. */}
+          <div className="space-y-3">
+            <StepCard
+              standout
+              icon={BookOpen}
+              href={demo ? `${GUIDEBOOK_PATH}/demo` : GUIDEBOOK_PATH}
+              title="คู่มือ Elemental Hackathon"
+              body="โจทย์ 5 ธาตุ รางวัล ตารางงาน เกณฑ์ตัดสิน และจะขอความช่วยเหลือยังไง"
+              link="เปิดคู่มือ"
+            />
+            <StepCard
+              icon={ClipboardList}
+              href={demo ? `${ORIENTATION_PATH}/demo` : ORIENTATION_PATH}
+              title="ฟอร์มหลัง orientation"
+              body="11 ข้อ ไม่ถึง 2 นาที ตอบแล้วกลับมาแก้ได้"
+              link="ตอบฟอร์ม"
+            />
+          </div>
 
           {/* The questionnaire and the parent's OK, right under the main card: the step most students still owe. */}
           {data.beforeStart && (

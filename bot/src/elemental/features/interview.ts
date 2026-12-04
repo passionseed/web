@@ -4,7 +4,6 @@ import {
   ButtonStyle,
   LabelBuilder,
   ModalBuilder,
-  TextDisplayBuilder,
   TextInputBuilder,
   TextInputStyle,
   type ModalSubmitInteraction,
@@ -102,7 +101,6 @@ export function interviewModal(values: Partial<InterviewValues> | null = null): 
   return new ModalBuilder()
     .setCustomId(cid(INTERVIEW_ACTIONS.add))
     .setTitle(INTERVIEW.modalTitle.slice(0, 45))
-    .addTextDisplayComponents(new TextDisplayBuilder().setContent(INTERVIEW.modalNote))
     .addLabelComponents(...labels);
 }
 

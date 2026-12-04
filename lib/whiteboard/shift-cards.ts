@@ -201,6 +201,18 @@ export function zoneNoteSkeleton(kind: unknown, note: ZoneNote): ExcalidrawEleme
   } as ExcalidrawElementSkeleton;
 }
 
+/** The "…" a fill-in note marks each blank with. */
+export const FILL_IN_BLANK = "…";
+
+/**
+ * Where editing a fill-in note should start: its first "…" blank, selected so
+ * the first key replaces it, or null when every blank is filled in.
+ */
+export function fillInSelection(text: string): [number, number] | null {
+  const at = text.indexOf(FILL_IN_BLANK);
+  return at < 0 ? null : [at, at + FILL_IN_BLANK.length];
+}
+
 // ---------------------------------------------------------------------------
 // Project canvas: a frame laid out like a Business Model Canvas, one zone per kind.
 
