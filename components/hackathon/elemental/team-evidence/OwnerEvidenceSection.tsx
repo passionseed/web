@@ -1,5 +1,6 @@
 import { EL_GROUND } from "@/components/hackathon/poster/elemental/brand";
 import type { ElementKey } from "@/lib/elemental/core/elements";
+import { EVIDENCE_POLICY } from "@/lib/hackathon/elemental/team-evidence";
 import { EVIDENCE_COPY as C } from "@/lib/hackathon/elemental/team-evidence-copy";
 import { demoTeamEvidence } from "@/lib/hackathon/elemental/team-evidence-demo";
 import { ELEMENTAL_EVENT_EDITION } from "@/lib/supabase/elemental";
@@ -25,7 +26,7 @@ export async function OwnerEvidenceSection({ element, preview }: { element: Elem
         {C.ownerTitle(element)}
       </h2>
       <p className="mt-2 text-[16px] leading-[1.5]" style={{ color: G.secondary }}>
-        {C.ownerLead}
+        {EVIDENCE_POLICY.owner.noteText ? C.ownerLead : C.ownerLeadCounts}
       </p>
       <p className="mt-1 text-[15px] leading-[1.5]" style={{ color: G.fine }}>
         {C.privacy}

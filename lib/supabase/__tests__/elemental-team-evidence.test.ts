@@ -97,16 +97,28 @@ describe("loadTeamEvidence", () => {
     expect(testers.filters).toContainEqual(["in", "team_id", ["team-w1", "team-w2"]]);
   });
 
-  it("reads notes and tester entries but no author, team id or board link for owners", async () => {
+  it("gives owners counts only: no note or tester text, author, team id or board link", async () => {
     const res = await loadTeamEvidence({ edition: "elemental-2026", element: "water", audience: "owner", now: NOW });
     if (res.status !== "ok") throw new Error("not ok");
     const w1 = res.teams[0];
     expect(w1.label).toBe("Rainmakers");
+    expect(w1.blocks.find((b) => b.zone === "target")).toMatchObject({ count: 1, notes: [] });
+    expect(w1.testers).toEqual([]);
+    expect(w1.testerCount).toBe(1);
+    const json = JSON.stringify(res);
+    for (const leak of [AUTHOR, "team-w1", "hack-w1", "board-w1", "updatedBy", "แม่ค้าในตลาด", "ลองถังพับ"]) expect(json).not.toContain(leak);
+    expect(res.teams.every((t) => t.boardHref === null)).toBe(true);
+  });
+
+  it("reads notes and tester entries for mentors and staff, never the author", async () => {
+    const res = await loadTeamEvidence({ edition: "elemental-2026", element: "water", audience: "mentor", now: NOW });
+    if (res.status !== "ok") throw new Error("not ok");
+    const w1 = res.teams[0];
     expect(w1.blocks.find((b) => b.zone === "target")?.notes.map((n) => n.text)).toEqual(["แม่ค้าในตลาด"]);
     expect(w1.testers).toEqual([{ at: "2026-12-07T10:00:00Z", tried: "ลองถังพับ", changed: null }]);
     const json = JSON.stringify(res);
-    for (const leak of [AUTHOR, "team-w1", "hack-w1", "board-w1", "updatedBy"]) expect(json).not.toContain(leak);
-    expect(res.teams.every((t) => t.boardHref === null)).toBe(true);
+    // The mentors' board link names the frame (f-team-w1), so only the author and sign-up ids are checked here.
+    for (const leak of [AUTHOR, "hack-w1", "updatedBy"]) expect(json).not.toContain(leak);
   });
 
   it("links each real board for mentors and staff", async () => {
