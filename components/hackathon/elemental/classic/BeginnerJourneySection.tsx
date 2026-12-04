@@ -112,11 +112,22 @@ export function BeginnerJourneySection() {
                     }}
                   >
                     {slot.th}
+                    {slot.whoTh || slot.whereTh ? (
+                      <span className="mt-1 block text-[15px] text-[#d4cec2]">
+                        {[slot.whoTh, slot.whereTh].filter(Boolean).join(" · ")}
+                      </span>
+                    ) : null}
                   </span>
                 </li>
               );
             })}
           </ol>
+          <a
+            href="/hackathon/elemental/calendar"
+            className="mt-6 inline-block min-h-11 py-2 text-base font-semibold text-[#faf8f4] underline underline-offset-4"
+          >
+            ดูปฏิทินเต็ม พร้อม Q&amp;A กับเจ้าของโจทย์
+          </a>
         </div>
       </div>
     </section>
