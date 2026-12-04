@@ -1,3 +1,4 @@
+import { BOARD_COPY } from "../../../../lib/elemental/board/copy";
 import { ELEMENT_LABELS, type ElementKey } from "../../../../lib/elemental/core/index";
 import { COMMON } from "./common";
 import { plot } from "./teams";
@@ -57,16 +58,22 @@ export const CANVAS = {
 
   // [TH-REVIEW] the pinned message in the team channel; {who} is a mention that pings nobody.
   pinPost: (o: { slot: number | null; url: string; who: string | null; teamBoard?: boolean }) =>
-    [
-      o.slot ? `แคนวาสของทีม แปลงที่ ${plot(o.slot)}` : "แคนวาสของทีม",
-      `<${o.url}>`,
-      ...(o.who ? [`เชื่อมโดย ${o.who}`] : []),
-      // [TH-REVIEW] the team's own board, made by the bot: only the team (and staff) can open it.
-      ...(o.teamBoard
-        ? ["บอร์ดนี้เป็นของทีมเราเท่านั้น เปิดได้เมื่อล็อกอิน passionseed.org ด้วยปุ่ม \"เข้า Discord ด้วยบัญชีของเรา\""]
-        : []),
-      "โน้ตใหม่จากบอทจะเห็นบนบอร์ดหลังจากรีโหลดหน้าบอร์ด",
-    ].join("\n"),
+    o.teamBoard
+      ? // [TH-REVIEW] the team's own board, made by the bot: how to use it, and that only the team (and staff) can open it.
+        [
+          o.slot ? `ไวท์บอร์ดของทีม แปลงที่ ${plot(o.slot)}` : "ไวท์บอร์ดของทีม",
+          `<${o.url}>`,
+          BOARD_COPY.use.meeting,
+          BOARD_COPY.use.update,
+          BOARD_COPY.use.onsite,
+          "บอร์ดนี้เป็นของทีมเราเท่านั้น เปิดได้เมื่อล็อกอิน passionseed.org ด้วยปุ่ม \"เข้า Discord ด้วยบัญชีของเรา\" โน้ตจาก /tester ขึ้นบนบอร์ดเอง",
+        ].join("\n")
+      : [
+          o.slot ? `แคนวาสของทีม แปลงที่ ${plot(o.slot)}` : "แคนวาสของทีม",
+          `<${o.url}>`,
+          ...(o.who ? [`เชื่อมโดย ${o.who}`] : []),
+          "โน้ตใหม่จากบอทจะเห็นบนบอร์ดหลังจากรีโหลดหน้าบอร์ด",
+        ].join("\n"),
 } as const;
 
 /**

@@ -367,9 +367,9 @@ function Checklist({ items, data, demo }: { items: ReturnType<typeof checklist>;
  */
 function NextSteps({ data, showIsland }: { data: HomeData; showIsland: boolean }) {
   const cards = [
-    // [TH-REVIEW] the body is the board's own flow line (lib/elemental/board/copy.ts).
+    // [TH-REVIEW] the body is how a team uses the board, the same lines its pinned Discord message has (lib/elemental/board/copy.ts).
     ...(data.teamBoardUrl
-      ? [{ key: "board", icon: StickyNote, href: data.teamBoardUrl, title: "ไวท์บอร์ดของทีม", body: BOARD_COPY.flow, link: "เปิดไวท์บอร์ด" }]
+      ? [{ key: "board", icon: StickyNote, href: data.teamBoardUrl, title: "ไวท์บอร์ดของทีม", body: `${BOARD_COPY.use.meeting} ${BOARD_COPY.use.onsite}`, link: "เปิดไวท์บอร์ด" }]
       : []),
     ...(showIsland && data.islandUrl
       ? [{ key: "island", icon: MapIcon, href: data.islandUrl, title: "แปลงของทีมบนเกาะ Elemental", body: "แปลงของทีมเราบนเกาะ โตตามจำนวนคนที่ลองใช้ผลงาน", link: "ไปที่เกาะ" }]

@@ -16,6 +16,8 @@ export const BOARD_COPY: {
   prototype: string;
   change: string;
   parked: string;
+  /** How a team uses its board, said where they find it: the pinned message in their channel, and the home card. */
+  use: { meeting: string; update: string; onsite: string };
   staff: { quiet: string; nudges: string[] };
 } = {
   // [TH-REVIEW] under the plot label: the order the week runs in.
@@ -67,6 +69,12 @@ export const BOARD_COPY: {
   change: "ก่อนแก้ → หลังแก้ (เขียนหลังแก้เสร็จ)\nก่อนแก้: …\nหลังแก้: …\nแก้เพราะตอนลองเจอว่า: …",
   // [TH-REVIEW] under the line in the features column.
   parked: "ไอเดียที่ยังไม่ทำ",
+  // [TH-REVIEW] Big, 4 Dec: the board is the team's meeting place; teams who want to come onsite should keep it updated.
+  use: {
+    meeting: "ใช้บอร์ดนี้ตอนประชุมทีม เปิดพร้อมกันแล้วจดลงช่องได้เลย",
+    update: "อัปเดตบ่อย ๆ ยิ่งจดยิ่งเห็นว่าทีมไปถึงไหน ทีมงานกับพี่ mentor ก็ดูความคืบหน้าจากบอร์ดนี้",
+    onsite: "ทีมที่อยากมาออนไซต์ ยิ่งควรอัปเดตบอร์ดให้สม่ำเสมอ",
+  },
   // [TH-REVIEW] staff page: a board with no edits for 24 hours, and two nudges staff may paste to the team.
   staff: {
     quiet: "ไม่มีการแก้ไขบอร์ดมาอย่างน้อย 24 ชม.",

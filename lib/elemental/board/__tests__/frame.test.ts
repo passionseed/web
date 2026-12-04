@@ -130,6 +130,7 @@ describe("Elemental team frame", () => {
       BOARD_COPY.prototype,
       BOARD_COPY.change,
       BOARD_COPY.parked,
+      ...Object.values(BOARD_COPY.use),
       ...Object.values(BOARD_COPY.columns).flatMap((c) => [c.title, c.line, c.note]),
     ];
     for (const line of all) expect(line).not.toMatch(/—/);
