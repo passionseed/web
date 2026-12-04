@@ -521,6 +521,7 @@ export function HomeView({ data, now, discordOutcome, lobby, demo }: Props) {
             <TeamBoardCard
               href={data.teamBoardUrl}
               discordConnected={facts.discordConnected}
+              otherAccount={Boolean(data.teamBoardOtherAccount)}
               discordAction={<DiscordAction data={data} label={facts.discordConnected ? "เข้า Discord" : "ไปตั้งค่า Discord"} demo={demo} />}
             />
             <StepCard

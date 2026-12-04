@@ -60,6 +60,14 @@ describe("HomeView next steps", () => {
     expect(within(popup).getByRole("link", { name: "เข้า Discord" })).toBeInTheDocument();
   });
 
+  it("asks to sign in with Discord when the team's board is on the Discord account", () => {
+    renderHome({ phase: "before", board: "other" });
+    fireEvent.click(screen.getByRole("button", { name: /ไวท์บอร์ดของทีม/ }));
+    const popup = screen.getByRole("alertdialog");
+    expect(within(popup).getByText(BOARD_SETUP_COPY.otherAccount.title)).toBeInTheDocument();
+    expect(within(popup).getByRole("button", { name: BOARD_SETUP_COPY.otherAccount.button })).toBeInTheDocument();
+  });
+
   it("asks to set Discord up first when it isn't connected", () => {
     renderHome({ phase: "before", step: "discord" });
     fireEvent.click(screen.getByRole("button", { name: /ไวท์บอร์ดของทีม/ }));

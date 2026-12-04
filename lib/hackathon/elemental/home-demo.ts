@@ -118,6 +118,7 @@ export function demoHome(q: DemoQuery): HomeData {
     mentorsUrl: q.mentors === "1" ? "/hackathon/elemental/mentors" : null,
     // A preview never opens a real board.
     teamBoardUrl: q.board === "1" ? "#" : null,
+    teamBoardOtherAccount: q.board === "other",
     boardName: unnamed ? null : "ไฟป่าลุกโชน",
     canName: true,
     beforeStart,

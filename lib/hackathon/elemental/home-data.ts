@@ -5,7 +5,7 @@ import type { User } from "@supabase/supabase-js";
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 import { extractDiscordIdentity } from "@/lib/projectseed/discord";
 import { ELEMENTAL_EVENT_EDITION } from "@/lib/supabase/elemental";
-import { loadOwnTeamBoardHref } from "@/lib/supabase/elemental-boards";
+import { loadOwnTeamBoardHref, teamBoardOnOtherAccount } from "@/lib/supabase/elemental-boards";
 import { getRegistrationByToken, homePayTokenFor } from "@/lib/supabase/hackathon-event-registrations";
 import { storyProofStatus } from "@/lib/supabase/hackathon-story-proofs";
 import { loadTeamStyleCard, readBoardName } from "@/lib/supabase/hackathon-team-style";
@@ -35,6 +35,8 @@ export async function loadHome(user: User): Promise<HomeData | null> {
     loadNameStyle(reg, shareHref),
     loadOwnTeamBoardHref(user.id, ELEMENTAL_EVENT_EDITION),
   ]);
+  // No board on this account: is the team's board on the account that holds their Discord?
+  const teamBoardOtherAccount = teamBoardUrl ? false : await teamBoardOnOtherAccount(reg.id, ELEMENTAL_EVENT_EDITION);
   return {
     token,
     reg,
@@ -44,6 +46,7 @@ export async function loadHome(user: User): Promise<HomeData | null> {
     islandUrl: elementalIslandUrl(),
     mentorsUrl: elementalMentorsUrl(),
     teamBoardUrl,
+    teamBoardOtherAccount,
     boardName: named.name,
     canName: named.ok,
     beforeStart,

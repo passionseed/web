@@ -37,7 +37,7 @@ jest.mock("@/utils/supabase/admin", () => ({ createAdminClient: () => fakeClient
 jest.mock("server-only", () => ({}));
 
 import { FRAME_TAG } from "@/lib/elemental/board/contract";
-import { loadElementalTeamBoards, loadOwnTeamBoardHref } from "../elemental-boards";
+import { loadElementalTeamBoards, loadOwnTeamBoardHref, teamBoardOnOtherAccount } from "../elemental-boards";
 
 const NOW = new Date("2026-12-07T12:00:00Z");
 const NOW_MS = NOW.getTime();
@@ -185,6 +185,26 @@ describe("loadOwnTeamBoardHref", () => {
     failing = { elemental_boards: { code: "42703", message: "column elemental_boards.team_id does not exist" } };
     jest.spyOn(console, "error").mockImplementation(() => {});
     expect(await loadOwnTeamBoardHref("user-1", "elemental-2026")).toBeNull();
+  });
+});
+
+describe("teamBoardOnOtherAccount", () => {
+  it("is true when the sign-up's Discord team has a board", async () => {
+    tables.hackathon_event_registration_members = [{ id: "member-1" }];
+    tables.elemental_members = [{ team_id: "team-water" }];
+    tables.elemental_boards = [{ board_id: "board-water" }];
+    expect(await teamBoardOnOtherAccount("reg-1", "elemental-2026")).toBe(true);
+    const discord = queries.find((q) => q.table === "elemental_members")!;
+    expect(discord.filters).toContainEqual(["in", "registration_member_id", ["member-1"]]);
+  });
+
+  it("is false with no Discord team, and on any error", async () => {
+    tables.hackathon_event_registration_members = [{ id: "member-1" }];
+    tables.elemental_members = [];
+    expect(await teamBoardOnOtherAccount("reg-1", "elemental-2026")).toBe(false);
+    failing = { hackathon_event_registration_members: { code: "XX000", message: "down" } };
+    jest.spyOn(console, "error").mockImplementation(() => {});
+    expect(await teamBoardOnOtherAccount("reg-1", "elemental-2026")).toBe(false);
   });
 });
 
