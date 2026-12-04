@@ -71,7 +71,8 @@ export const NOTE_COLOR: Record<StarterKind, string> = {
 /** The SHIFT card kind each starter is (versions, whiteboard:read); none for pitch. */
 const STARTER_CARD: Record<StarterKind, string | null> = {
   map: null,
-  core: null,
+  // The map's problem keeps versions (a SHIFT problem card): Friday's guess, then each update after talking to people.
+  core: "problem",
   cause: null,
   effect: null,
   others: null,
