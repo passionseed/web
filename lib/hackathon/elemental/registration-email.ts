@@ -1,6 +1,6 @@
 import { createHash } from "crypto";
 import { Resend } from "resend";
-import { sentByBrevoAfterResendLimit } from "@/lib/email/brevo-fallback";
+import { sendTransactional } from "@/lib/email/brevo-fallback";
 
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 import { SHIFT_PAYMENT } from "@/lib/content/shift-cohort";
@@ -120,8 +120,8 @@ async function sendLimited(to: string, content: () => { subject: string; html: s
     }
     const { subject, html, text } = content();
     const message = { from: `PassionSeed <${from}>`, to: [to], subject, html, text };
-    const { error } = await new Resend(apiKey).emails.send(message);
-    if (error && !(await sentByBrevoAfterResendLimit(error, message))) {
+    const { error } = await sendTransactional(message, () => new Resend(apiKey).emails.send(message));
+    if (error) {
       console.error("[hackathon register] email failed", error.message);
     }
   } catch (error) {

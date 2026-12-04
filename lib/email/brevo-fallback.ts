@@ -10,6 +10,9 @@
  * Brevo sends from BREVO_FROM_EMAIL (default events@passionseed.org) because
  * Brevo has passionseed.org verified, not the noreply subdomain Resend uses.
  * Without BREVO_API_KEY the fallback is off and callers behave as before.
+ *
+ * EMAIL_PRIMARY=brevo flips the order: Brevo first, Resend only if Brevo
+ * fails. Use it while Resend's daily cap is used up (decided 4 Dec 2026).
  */
 
 export type FallbackMessage = {
@@ -78,4 +81,34 @@ export async function sentByBrevoAfterResendLimit(resendError: unknown, message:
   }
   console.error("[email] Resend over its limit and the Brevo fallback failed:", result.reason);
   return false;
+}
+
+/** True when EMAIL_PRIMARY=brevo and a Brevo key is set. */
+export function brevoIsPrimary(): boolean {
+  return process.env.EMAIL_PRIMARY === "brevo" && Boolean(process.env.BREVO_API_KEY);
+}
+
+type SendError = { message: string; statusCode?: number | null; name?: string };
+
+/**
+ * Sends one message with the provider order from EMAIL_PRIMARY. `resendSend`
+ * makes the Resend call. Returns `{ error: null }` once either provider took
+ * the message, otherwise the last error. Never throws for Brevo; a Resend
+ * throw is passed through as before.
+ */
+export async function sendTransactional(
+  message: FallbackMessage,
+  resendSend: () => Promise<{ error: SendError | null }>,
+): Promise<{ error: SendError | null }> {
+  if (brevoIsPrimary()) {
+    const brevo = await sendWithBrevo(message);
+    if (brevo.ok) return { error: null };
+    console.warn("[email] Brevo failed; trying Resend:", brevo.reason);
+    const { error } = await resendSend();
+    return { error: error ?? null };
+  }
+  const { error } = await resendSend();
+  if (!error) return { error: null };
+  if (await sentByBrevoAfterResendLimit(error, message)) return { error: null };
+  return { error };
 }
