@@ -30,7 +30,7 @@ describe("interview copy", () => {
   it("takes its labels from the board's interview starter, in order", () => {
     const lines = BOARD_COPY.columns.interview.note.split("\n");
     INTERVIEW_FIELDS.forEach((field, n) => expect(lines[n].startsWith(interviewNoteText({}).split("\n")[n].replace(/: .*$/, ""))).toBe(true));
-    expect(INTERVIEW.labels.who).toBe("คนที่คุย (เป็นคนแบบไหน ไม่ใส่ชื่อ)");
+    expect(INTERVIEW.labels.who).toBe("คนที่คุย (กลุ่มไหน อาชีพอะไร ไม่ใส่ชื่อ)");
     expect(INTERVIEW.labels.quote).toBe("เขาพูดว่า (ไม่ใส่ก็ได้)");
     for (const label of Object.values(INTERVIEW.labels)) expect(label.length).toBeLessThanOrEqual(45);
     expect(INTERVIEW.modalTitle.length).toBeLessThanOrEqual(45);
@@ -42,10 +42,10 @@ describe("interview copy", () => {
 
   it("fills the lines and keeps … for blanks", () => {
     expect(interviewNoteText({ who: "แม่ค้า", last: "เมื่อวาน" }).split("\n")).toEqual([
-      "คนที่คุย (เป็นคนแบบไหน ไม่ใส่ชื่อ): แม่ค้า",
+      "คนที่คุย (กลุ่มไหน อาชีพอะไร ไม่ใส่ชื่อ): แม่ค้า",
       "ครั้งล่าสุดที่เจอปัญหา: เมื่อวาน",
       "ตอนนี้แก้ยังไง: …",
-      "วิธีนี้เสียเวลาหรือเงินแค่ไหน: …",
+      "วิธีนี้ยุ่งยาก เสียเวลา หรือเสียเงินแค่ไหน: …",
       'เขาพูดว่า: "…"',
     ]);
   });

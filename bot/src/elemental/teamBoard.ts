@@ -1,5 +1,6 @@
 import { buildTeamFrame } from "../../../lib/elemental/board/frame";
 import type { ElementalRuntime, ElementalSettings } from "./context";
+import { interviewButtonOn } from "./env";
 import { addInterviewButton, canvasUrl, syncCanvasPin } from "./features/canvas";
 import { pseedIcon } from "./pseedIcon";
 import { roleId } from "./roles";
@@ -179,7 +180,7 @@ export async function syncTeamBoard(
           linkedBy: null,
           teamBoard: true,
           icon: await pseedIcon(rt, guildId),
-          interviewButton: rt.env?.interviewButton === true,
+          interviewButton: interviewButtonOn(rt.env, guildId),
         });
       }
       await rt.events.emit("canvas.linked", {
@@ -192,7 +193,7 @@ export async function syncTeamBoard(
         replaced: null,
         via: "staff",
       });
-    } else if (team.channel_id && rt.env?.interviewButton === true) {
+    } else if (team.channel_id && interviewButtonOn(rt.env, guildId)) {
       // Pins posted before the interview button: add it once per channel per process.
       await addInterviewButton(rt, team.channel_id);
     }

@@ -14,8 +14,10 @@ import { refusePii } from "../../../../lib/elemental/core";
 import { ElementalError } from "../api";
 import { writeNote, type CanvasOutcome } from "../canvasWrite";
 import { notify, say, type ComponentOrModal, type ElCtx, type ElementalFeature, type RepliableInteraction } from "../context";
+import { COMMON } from "../copy/common";
 import { INTERVIEW, INTERVIEW_FIELDS, interviewNoteText, type InterviewField, type InterviewValues } from "../copy/interview";
 import { TESTER, testerErrorText } from "../copy/tester";
+import { interviewButtonOn } from "../env";
 import { cid, isUuid } from "../ids";
 import { INTERVIEW_ACTIONS } from "../interviewButton";
 import { requirePaid } from "../roles";
@@ -182,6 +184,8 @@ async function sayQuietly(i: RepliableInteraction, content: string): Promise<voi
 
 async function openForm(i: ComponentOrModal, ctx: ElCtx): Promise<void> {
   if (i.isModalSubmit()) return;
+  // A stale or forged button in a server where it is off: no form, no call.
+  if (!interviewButtonOn(ctx.rt.env, ctx.guildId)) return notify(i, COMMON.notAvailable);
   requirePaid(ctx);
   if (!inTeamCategory(i, ctx)) return notify(i, TESTER.notTeamChannel);
   await i.showModal(interviewModal(takeDraft(ctx)));
@@ -189,6 +193,7 @@ async function openForm(i: ComponentOrModal, ctx: ElCtx): Promise<void> {
 
 async function submit(i: ComponentOrModal, ctx: ElCtx): Promise<void> {
   if (!i.isModalSubmit()) return;
+  if (!interviewButtonOn(ctx.rt.env, ctx.guildId)) return notify(i, COMMON.notAvailable);
   const values = readValues(i);
   const local = checkInterview(values);
   if (local) return refuse(i, ctx, values, local);
