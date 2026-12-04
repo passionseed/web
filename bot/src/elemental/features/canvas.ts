@@ -4,6 +4,7 @@ import { ElementalError } from "../api";
 import { notify, say, type ElCtx, type ElementalFeature, type ElementalRuntime } from "../context";
 import { CANVAS, canvasErrorText, type CanvasUrlProblem } from "../copy/canvas";
 import { isSnowflake, isUuid } from "../ids";
+import { INTERVIEW_OPEN_ID, interviewRow } from "../interviewButton";
 import { withRetry, type RetryOptions } from "../queue";
 import { requirePaid } from "../roles";
 
@@ -157,6 +158,7 @@ interface Rest {
   get(route: string, options?: unknown): Promise<unknown>;
   post(route: string, options?: unknown): Promise<unknown>;
   put(route: string, options?: unknown): Promise<unknown>;
+  patch(route: string, options?: unknown): Promise<unknown>;
   delete(route: string, options?: unknown): Promise<unknown>;
 }
 
@@ -178,10 +180,11 @@ interface PinnedMessage {
   id?: unknown;
   content?: unknown;
   author?: { id?: unknown; bot?: unknown };
+  components?: unknown;
 }
 
-/** The bot's own canvas pins in the channel (newest first, as Discord lists them). */
-async function canvasPins(rt: ElementalRuntime, channelId: string): Promise<CanvasPin[]> {
+/** The bot's own pinned messages in the channel (newest first, as Discord lists them). */
+async function botPins(rt: ElementalRuntime, channelId: string): Promise<(PinnedMessage & { id: string; content: string })[]> {
   const listed = (await withRetry(
     () => rest(rt).get(Routes.channelMessagesPins(channelId), { query: new URLSearchParams({ limit: "50" }) }),
     PIN_RETRY
@@ -190,14 +193,58 @@ async function canvasPins(rt: ElementalRuntime, channelId: string): Promise<Canv
     ? listed
     : (listed?.items ?? []).map((item) => item?.message).filter((m): m is PinnedMessage => Boolean(m));
   const botId = rt.client.user?.id ?? null;
-  const pins: CanvasPin[] = [];
-  for (const message of messages) {
+  return messages.filter((message): message is PinnedMessage & { id: string; content: string } => {
     const mine = botId ? message.author?.id === botId : message.author?.bot === true;
-    if (!mine || !isSnowflake(message.id) || typeof message.content !== "string") continue;
+    return mine && isSnowflake(message.id) && typeof message.content === "string";
+  });
+}
+
+/** The bot's own canvas pins in the channel (newest first, as Discord lists them). */
+async function canvasPins(rt: ElementalRuntime, channelId: string): Promise<CanvasPin[]> {
+  const pins: CanvasPin[] = [];
+  for (const message of await botPins(rt, channelId)) {
     const match = PINNED_LINK.exec(message.content);
     if (match) pins.push({ messageId: message.id, url: canvasUrl(match[1], match[2]) });
   }
   return pins;
+}
+
+/** Whether a message's components already hold the interview button. */
+function hasInterviewButton(components: unknown): boolean {
+  return JSON.stringify(components ?? []).includes(JSON.stringify(INTERVIEW_OPEN_ID));
+}
+
+const BUTTON_DONE = new WeakMap<ElementalRuntime, Set<string>>();
+
+/**
+ * Puts the interview button under the bot's team board pin(s) in a channel
+ * that does not have it yet (pins posted before the button existed). Edits
+ * only the bot's own team board pins; never posts or pins, so a channel
+ * without the pin stays as it is. Once per channel per process. Never throws.
+ */
+export async function addInterviewButton(rt: ElementalRuntime, channelId: string): Promise<number> {
+  let done = BUTTON_DONE.get(rt);
+  if (!done) BUTTON_DONE.set(rt, (done = new Set()));
+  const seen = done;
+  if (seen.has(channelId)) return 0;
+  return oneAtATime(rt, channelId, async () => {
+    let edited = 0;
+    try {
+      for (const message of await botPins(rt, channelId)) {
+        if (!PINNED_LINK.test(message.content) || !message.content.startsWith(CANVAS.teamBoardHead)) continue;
+        if (hasInterviewButton(message.components)) continue;
+        await withRetry(
+          () => rest(rt).patch(Routes.channelMessage(channelId, message.id), { body: { components: [interviewRow().toJSON()] } }),
+          PIN_RETRY
+        );
+        edited += 1;
+      }
+      seen.add(channelId);
+    } catch (error) {
+      console.warn(`[elemental] interview button not added: ${status(error)}`);
+    }
+    return edited;
+  });
 }
 
 /** One pin change per channel at a time, so two links in a row cannot unpin each other. */
@@ -231,12 +278,15 @@ export interface PinInput {
   teamBoard?: boolean;
   /** The PassionSeed emoji for the team board's pin (pseedIcon); 🌱 without it. */
   icon?: string;
+  /** The team board's pin carries the interview button (env interviewButton). */
+  interviewButton?: boolean;
 }
 
 export function pinBody(input: PinInput): RESTPostAPIChannelMessageJSONBody {
   const who = input.linkedBy && isSnowflake(input.linkedBy) ? `<@${input.linkedBy}>` : null;
   return {
     content: CANVAS.pinPost({ slot: input.slot, url: input.url, who, teamBoard: input.teamBoard, icon: input.icon }),
+    ...(input.teamBoard && input.interviewButton ? { components: [interviewRow().toJSON()] } : {}),
     allowed_mentions: { parse: [] },
   };
 }

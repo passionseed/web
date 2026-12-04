@@ -17,7 +17,7 @@ import { createAdminClient } from "@/utils/supabase/admin";
  * Discord ids or tester free-text fields.
  */
 
-type Db = ReturnType<typeof createAdminClient>;
+export type Db = ReturnType<typeof createAdminClient>;
 type DbError = { code?: string; message?: string } | null;
 
 export type ElementalBoardsLoadResult =
@@ -39,7 +39,7 @@ export type ElementalBoardsLoadResult =
     };
 
 /** Postgres or PostgREST error for a table or column whose migration is not applied yet. */
-function isMissingSchema(error: DbError): boolean {
+export function isMissingSchema(error: DbError): boolean {
   if (!error) return false;
   return (
     ["42P01", "PGRST205", "42703", "PGRST204"].includes(error.code ?? "") ||
@@ -47,7 +47,7 @@ function isMissingSchema(error: DbError): boolean {
   );
 }
 
-function chunk<T>(items: readonly T[], size: number): T[][] {
+export function chunk<T>(items: readonly T[], size: number): T[][] {
   const out: T[][] = [];
   for (let i = 0; i < items.length; i += size) {
     out.push(items.slice(i, i + size));
@@ -61,18 +61,22 @@ type RawTeam = {
   element: string;
   slot: number | null;
   status: string;
+  hackathon_team_id?: string | null;
 };
 
-type LiveTeam = {
+export type LiveTeam = {
   id: string;
   element: ElementKey;
   slot: number;
+  /** hackathon_event_teams.id when the team came from a web sign-up (its board name lives there). */
+  hackathonTeamId: string | null;
 };
 
-async function loadLiveTeams(db: Db, edition: string): Promise<LiveTeam[]> {
+/** Live teams with a plot (channel_pending or active, slot set), in element then slot order. */
+export async function loadLiveTeams(db: Db, edition: string): Promise<LiveTeam[]> {
   const { data, error } = await db
     .from("elemental_teams")
-    .select("id, edition, element, slot, status")
+    .select("id, edition, element, slot, status, hackathon_team_id")
     .eq("edition", edition)
     .in("status", ["channel_pending", "active"])
     .not("slot", "is", null)
@@ -85,12 +89,17 @@ async function loadLiveTeams(db: Db, edition: string): Promise<LiveTeam[]> {
     if (!row || typeof row.id !== "string") continue;
     if (!isElementKey(row.element)) continue;
     if (typeof row.slot !== "number" || !Number.isInteger(row.slot) || row.slot < 1) continue;
-    teams.push({ id: row.id, element: row.element, slot: row.slot });
+    teams.push({
+      id: row.id,
+      element: row.element,
+      slot: row.slot,
+      hackathonTeamId: typeof row.hackathon_team_id === "string" ? row.hackathon_team_id : null,
+    });
   }
   return teams.sort((a, b) => elementIndex(a.element) - elementIndex(b.element) || a.slot - b.slot);
 }
 
-async function loadTeamBoardsMap(
+export async function loadTeamBoardsMap(
   db: Db,
   edition: string,
 ): Promise<{ byTeamId: Map<string, string>; migrationPending: boolean }> {
@@ -117,7 +126,7 @@ async function loadTeamBoardsMap(
   return { byTeamId, migrationPending: false };
 }
 
-async function loadWhiteboardElements(db: Db, boardIds: readonly string[]): Promise<Map<string, unknown[]>> {
+export async function loadWhiteboardElements(db: Db, boardIds: readonly string[]): Promise<Map<string, unknown[]>> {
   const out = new Map<string, unknown[]>();
   if (boardIds.length === 0) return out;
   for (const batch of chunk(boardIds, 50)) {

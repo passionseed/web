@@ -10,6 +10,7 @@ import { feature as join } from "./features/join";
 import { feature as teams } from "./features/teams";
 import { feature as teamops } from "./features/teamops";
 import { feature as canvas } from "./features/canvas";
+import { feature as interview } from "./features/interview";
 import { feature as tester } from "./features/tester";
 import { feature as staff } from "./features/staff";
 import { feature as schedule } from "./features/schedule";
@@ -31,6 +32,7 @@ export const FEATURES: readonly ElementalFeature[] = [
   teamops,
   canvas,
   tester,
+  interview,
   staff,
   schedule,
   bell,
