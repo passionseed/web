@@ -40,12 +40,14 @@ describe("HomeView next steps", () => {
     expect(screen.queryByRole("link", { name: /จองเวลาคุย/ })).toBeNull();
   });
 
-  it("puts the team's whiteboard first once the bot has made it", () => {
+  it("puts the team's whiteboard right under the guidebook once the bot has made it", () => {
     renderHome({ phase: "before", mentors: "1", board: "1" });
+    const guide = screen.getByRole("link", { name: /เปิดคู่มือ/ });
+    const board = screen.getByRole("link", { name: /เปิดไวท์บอร์ด/ });
+    expect(board).toHaveTextContent("ไวท์บอร์ดของทีม");
+    expect(guide.nextElementSibling).toBe(board);
     const next = screen.getByRole("heading", { name: "ขั้นต่อไป" }).closest("section")!;
-    const links = within(next).getAllByRole("link");
-    expect(links[0]).toHaveTextContent("เปิดไวท์บอร์ด");
-    expect(within(next).getByText("ไวท์บอร์ดของทีม")).toBeInTheDocument();
+    expect(within(next).queryByText("ไวท์บอร์ดของทีม")).toBeNull();
   });
 
   it("has no whiteboard card before the team has a board", () => {
