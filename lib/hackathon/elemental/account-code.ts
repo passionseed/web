@@ -19,15 +19,19 @@ import { createHmac, randomInt } from "node:crypto";
 
 export const CODE_TTL_MS = 10 * 60 * 1000;
 
-/** Codes one sign-up, one address and one network can ask for in an hour. */
-export const SEND_LIMITS = { token: 3, email: 5, ip: 10 } as const;
+/**
+ * Codes one sign-up, one address and one network can ask for in an hour. A
+ * whole school on its wifi shares one network address, so the network limit
+ * fits a class signing in together (raised 2026-12-02 from 10 and 30).
+ */
+export const SEND_LIMITS = { token: 3, email: 5, ip: 60 } as const;
 
 /**
  * Tries one sign-up and one network get in an hour, right or wrong. With at
  * most three live codes, each good for ten minutes, a guesser has about 24 in
  * a million.
  */
-export const VERIFY_LIMITS = { token: 8, ip: 30 } as const;
+export const VERIFY_LIMITS = { token: 8, ip: 150 } as const;
 
 /**
  * What a code from the home's sign-in screen is bound to instead of a pay

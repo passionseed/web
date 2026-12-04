@@ -119,6 +119,34 @@ export async function accountLoginFor(email: string): Promise<{ userId: string; 
 }
 
 /**
+ * Why a code that checks out still can't sign in: the sign-up is held by an
+ * account with another email. "linked_discord" when that account signs in
+ * with Discord (a student who linked on the pay page, then tried the email
+ * code), so the page can point at the Discord button; "taken" otherwise.
+ * Null when the account for `email` itself holds it, or nobody does.
+ *
+ * Asked before accountLoginFor, which makes an account for the address when
+ * there is none: a sign-up held elsewhere must not leave an empty account behind.
+ */
+export async function heldElsewhere(holderIds: string[], email: string): Promise<"taken" | "linked_discord" | null> {
+  if (!holderIds.length) return null;
+  const admin = createAdminClient().auth.admin;
+  const holders = await Promise.all(
+    holderIds.map(async (id) => {
+      const { data, error } = await admin.getUserById(id);
+      // An account deleted since it linked holds nothing we can point at: "taken".
+      if (error?.status === 404) return null;
+      if (error) throw error;
+      return data.user;
+    }),
+  );
+  const target = email.trim().toLowerCase();
+  if (holders.some((u) => u?.email?.trim().toLowerCase() === target)) return null;
+  const discord = holders.some((u) => u?.identities?.some((i) => i.provider === "discord") || u?.app_metadata?.providers?.includes("discord"));
+  return discord ? "linked_discord" : "taken";
+}
+
+/**
  * Link the sign-up to the account, as the Discord callback does: only when it
  * has no account yet or already has this one. False means another account
  * holds it.

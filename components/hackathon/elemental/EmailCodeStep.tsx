@@ -24,6 +24,7 @@ const ERROR_COPY: Record<string, string> = {
   wrong: "รหัสไม่ตรง ลองดูอีกที",
   expired: "รหัสนี้หมดเวลาแล้ว กดส่งรหัสใหม่",
   taken: `การสมัครนี้เชื่อมกับอีกบัญชีไปแล้ว ถ้าไม่ใช่บัญชีของเรา ${ASK_LINE}`,
+  linked_discord: "การสมัครนี้เข้าด้วย Discord ไว้แล้ว กดเข้าด้วย Discord แล้วใช้ Discord บัญชีเดิม",
   not_paid: "ใช้ได้หลังสลิปผ่านแล้ว",
   no_email: `ไม่พบอีเมลของการสมัครนี้ ${ASK_LINE}`,
   invalid: "อีเมลนี้ดูไม่ถูก ลองพิมพ์ใหม่",
@@ -57,17 +58,26 @@ type CodeProps = {
   doneHref: string;
   /** The idle link; without it the code is sent as soon as this shows. */
   startLabel?: string;
+  /** Words to show instead of the shared ones, by error code. */
+  errorCopy?: Partial<Record<string, string>>;
+  /** Told the error code of each failed send or check. */
+  onError?: (code: string) => void;
   demo?: boolean;
 };
 
 /** Ask for a code, then take 6 digits (typed or pasted) and check them. */
-export function EmailCode({ sendUrl, verifyUrl, body, sentLine, doneHref, startLabel, demo }: CodeProps) {
+export function EmailCode({ sendUrl, verifyUrl, body, sentLine, doneHref, startLabel, errorCopy, onError, demo }: CodeProps) {
   const [phase, setPhase] = useState<Phase>("idle");
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const autoSent = useRef(false);
+
+  function fail(code: string | undefined) {
+    setError(errorCopy?.[code ?? ""] ?? ERROR_COPY[code ?? ""] ?? FALLBACK_ERROR);
+    if (code) onError?.(code);
+  }
 
   async function send() {
     setError(null);
@@ -76,7 +86,7 @@ export function EmailCode({ sendUrl, verifyUrl, body, sentLine, doneHref, startL
     setSending(false);
     // On a failed resend the box stays open: the earlier code may still work.
     if (!res.ok) {
-      setError(ERROR_COPY[res.error ?? ""] ?? FALLBACK_ERROR);
+      fail(res.error);
       return;
     }
     setCode("");
@@ -105,7 +115,7 @@ export function EmailCode({ sendUrl, verifyUrl, body, sentLine, doneHref, startL
       window.location.assign(doneHref);
       return;
     }
-    setError(ERROR_COPY[res.error ?? ""] ?? FALLBACK_ERROR);
+    fail(res.error);
     setPhase("entering");
     if (res.error === "wrong") setCode("");
     requestAnimationFrame(() => input.current?.focus());

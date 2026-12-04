@@ -51,7 +51,7 @@ describe("POST /api/hackathon/elemental/[token]/account/code", () => {
   it("limits per sign-up, per address and per network", async () => {
     await send();
     expect(checkRateLimit).toHaveBeenCalledTimes(3);
-    expect(checkRateLimit.mock.calls.map((c) => c[1])).toEqual([3, 5, 10]);
+    expect(checkRateLimit.mock.calls.map((c) => c[1])).toEqual([3, 5, 60]);
     checkRateLimit.mockResolvedValueOnce({ allowed: true }).mockResolvedValueOnce({ allowed: false }).mockResolvedValueOnce({ allowed: true });
     expect(await send()).toEqual({ status: 429, json: { error: "rate_limited" } });
     expect(sendAccountCodeEmail).toHaveBeenCalledTimes(1);
