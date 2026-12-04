@@ -23,6 +23,7 @@ import {
   zoneMinHeight,
   zoneNoteOf,
   zoneNoteSkeleton,
+  fillInSelection,
 } from "./shift-cards";
 import { CARD_KINDS } from "./cards";
 
@@ -316,5 +317,20 @@ describe("zones with their own note (Elemental columns)", () => {
     expect(zoneMinHeight(zone({ minHeight: 800 }))).toBe(800);
     expect(zoneMinHeight(zone({ minHeight: "800" }))).toBeNull();
     expect(zoneMinHeight(zone({}))).toBeNull();
+  });
+});
+
+describe("fillInSelection", () => {
+  it("selects the first blank, so typing fills it in and keeps the label", () => {
+    const text = "กลุ่มคน: …\nปัญหาที่เขาเจอ: …";
+    expect(fillInSelection(text)).toEqual([9, 10]);
+    expect(text.slice(...fillInSelection(text)!)).toBe("…");
+    const once = "กลุ่มคน: วัยรุ่น\nปัญหาที่เขาเจอ: …";
+    expect(once.slice(...fillInSelection(once)!)).toBe("…");
+    expect(fillInSelection(once)![0]).toBeGreaterThan(once.indexOf("วัยรุ่น"));
+  });
+
+  it("is null once every blank is filled in", () => {
+    expect(fillInSelection("กลุ่มคน: วัยรุ่น\nปัญหาที่เขาเจอ: ดูคลิปทั้งวัน")).toBeNull();
   });
 });
