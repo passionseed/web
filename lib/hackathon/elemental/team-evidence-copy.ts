@@ -19,6 +19,8 @@ export const EVIDENCE_COPY = {
   ownerTitle: (element: Parameters<typeof elementTh>[0]) => `ทีมที่ทำโจทย์ธาตุ${elementTh(element)}`,
   // [TH-REVIEW]
   ownerLead: "ดูสิ่งที่แต่ละทีมเขียนบนบอร์ดและผลการทดสอบกับคนจริง กดชื่อทีมเพื่อเปิดดู",
+  // [TH-REVIEW] the owners' lead when the page shows counts only (EVIDENCE_POLICY.owner.noteText false).
+  ownerLeadCounts: "ดูว่าแต่ละทีมเขียนบนบอร์ดไปแล้วกี่ช่อง และทดสอบกับคนจริงกี่ครั้ง กดชื่อทีมเพื่อเปิดดู",
   // [TH-REVIEW] Says only what the page guarantees: the contact filter is best-effort (Codex).
   privacy: "หน้านี้อ่านได้อย่างเดียว และไม่แสดงว่าใครเขียนโน้ต",
   // [TH-REVIEW]

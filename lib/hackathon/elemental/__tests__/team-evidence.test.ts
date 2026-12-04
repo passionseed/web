@@ -7,6 +7,7 @@ import { buildTeamFrame } from "@/lib/elemental/board/frame";
 import { noteTexts } from "@/lib/elemental/board/note-text";
 
 import {
+  EVIDENCE_POLICY,
   NOTE_MAX_CHARS,
   TESTER_ZONE,
   blockIsFilled,
@@ -84,7 +85,8 @@ const input = (over: Partial<TeamEvidenceInput> = {}): TeamEvidenceInput => ({
   elements: board([]),
   testers: [],
   boardId: null,
-  audience: "owner",
+  // Mentors see note text, so the redaction rules below have text to act on; owners see counts only.
+  audience: "mentor",
   nowMs: NOW_MS,
   ...over,
 });
@@ -160,7 +162,7 @@ describe("buildTeamEvidence", () => {
   });
 
   it("never lets authors, element ids, team ids or the board link through for an owner", () => {
-    const ev = buildTeamEvidence(input({ elements: board([{ id: "note-abc", zone: "problem", text: "ปัญหา" }]) }));
+    const ev = buildTeamEvidence(input({ audience: "owner", elements: board([{ id: "note-abc", zone: "problem", text: "ปัญหา" }]) }));
     const json = JSON.stringify(ev);
     for (const leak of [AUTHOR, TEAM_ID, HACK_ID, "note-abc", "frame-1", "updatedBy", "createdBy", "whiteboard"]) {
       expect(json).not.toContain(leak);
@@ -209,7 +211,7 @@ describe("buildTeamEvidence", () => {
     expect(EVIDENCE_COPY.noteTime(1e20)).toBe("");
   });
 
-  it("can show counts only (no note text), keeping the /tester lines", () => {
+  it("shows owners and judges counts only: no note text and no /tester lines", () => {
     const ev = buildTeamEvidence(
       input({
         elements: board([
@@ -217,14 +219,16 @@ describe("buildTeamEvidence", () => {
           { id: "n2", zone: "target", text: "ไลน์: x" },
         ]),
         testers: [{ at: "2026-12-07T10:00:00Z", tried: "ลองถัง", changed: null }],
+        audience: "owner",
       }),
-      { boardLink: false, noteText: false },
     );
+    expect(EVIDENCE_POLICY.owner.noteText).toBe(false);
     expect(ev.textShown).toBe(false);
     expect(ev.blocks.find((b) => b.zone === "target")!).toMatchObject({ count: 2, notes: [], held: 0, more: 0 });
     expect(ev.filled).toBe(2);
-    expect(ev.testers).toEqual([{ at: "2026-12-07T10:00:00Z", tried: "ลองถัง", changed: null }]);
-    expect(JSON.stringify(ev)).not.toContain("แม่ค้า");
+    expect(ev.testers).toEqual([]);
+    expect(ev.testerCount).toBe(1);
+    expect(JSON.stringify(ev)).not.toMatch(/แม่ค้า|ลองถัง/);
   });
 
   it("shows /tester entries as tried and changed only, newest first, PII-checked", () => {
@@ -318,8 +322,10 @@ describe("demoTeamEvidence", () => {
     const teams = demoTeamEvidence("water");
     expect(teams.map((t) => t.plot)).toEqual(["water-01", "water-02", "water-03"]);
     expect(teams[0].filled).toBeGreaterThan(2);
-    expect(teams[0].blocks.find((b) => b.zone === "interview")?.held).toBe(1);
-    expect(teams[0].testers.length).toBe(2);
+    // The preview shows what owners see: counts only.
+    expect(teams.every((t) => !t.textShown && t.testers.length === 0)).toBe(true);
+    expect(teams[0].blocks.find((b) => b.zone === "interview")?.count).toBeGreaterThan(0);
+    expect(teams[0].testerCount).toBe(2);
     expect(JSON.stringify(teams)).not.toContain("demo_line");
     expect(teams.every((t) => t.boardHref === null)).toBe(true);
     expect(teams[2].filled).toBe(0);

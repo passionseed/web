@@ -23,10 +23,10 @@ import type { LinkRole } from "./owner-qa-link";
  *    project name, a school or a member.
  * 2. A note shows its text and when it was last edited, when the audience's
  *    policy shows text at all (EVIDENCE_POLICY), else only how many notes
- *    each column holds. Never who wrote or edited it, no avatars, no element
- *    ids. Its lines about a person or quoting one are cut, and a note that
- *    seems to hold a contact is held back and only counted
- *    (note-redaction.ts, stricter than piiKind).
+ *    each column holds and how many tests the team logged. Never who wrote
+ *    or edited it, no avatars, no element ids. Its lines about a person or
+ *    quoting one are cut, and a note that seems to hold a contact is held
+ *    back and only counted (note-redaction.ts, stricter than piiKind).
  * 3. Notes the bot wrote (customData.source: /tester, lesson, hand-in) are
  *    skipped: the /tester entries come from their table instead, "tried" and
  *    "changed" only (OWNER_FEED_TEXT_FIELDS), each checked again. A bot note's
@@ -59,11 +59,12 @@ export function evidenceElementFor(page: { roles: readonly LinkRole[]; element: 
 
 /**
  * What each audience may read. Owners and judges read on a no-login link;
- * mentors and staff sign in and can open every board anyway. Showing owners
- * per-column counts only (no note text) is `owner.noteText: false`.
+ * mentors and staff sign in and can open every board anyway. `noteText:
+ * false` shows per-column note counts and the number of tests, never what a
+ * team wrote: Big chose that for owners and judges on 4 Dec ("counts only").
  */
 export const EVIDENCE_POLICY = {
-  owner: { boardLink: false, noteText: true },
+  owner: { boardLink: false, noteText: false },
   mentor: { boardLink: true, noteText: true },
 } as const satisfies Record<string, { boardLink: boolean; noteText: boolean }>;
 export type EvidenceAudience = keyof typeof EVIDENCE_POLICY;
@@ -215,7 +216,7 @@ export function buildTeamEvidence(
   const blocks = EVIDENCE_ZONES.map((zone) => buildBlock(zone, read.zones[zone], texts, policy.noteText));
 
   const entries = input.testers.filter((e) => Number.isFinite(Date.parse(e.at))).sort((a, b) => b.at.localeCompare(a.at));
-  const testers = entries
+  const testers = (policy.noteText ? entries : [])
     .map((e) => ({ at: e.at, tried: safeTesterText(e.tried), changed: safeTesterText(e.changed) }))
     .filter((e) => e.tried || e.changed)
     .slice(0, TESTERS_SHOWN);
