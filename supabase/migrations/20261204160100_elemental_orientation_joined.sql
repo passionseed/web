@@ -1,6 +1,7 @@
 -- Elemental orientation form, two more questions (Angpao, 2026-12-04):
 -- "เข้า Discord ยัง" and "เข้า LINE OpenChat ยัง". Follows
--- 20261204120000_elemental_orientation_answers.sql, already applied, so this
+-- 20261204160000_elemental_orientation_answers.sql (first applied to
+-- production as 20261204120000, before a rename to sort after main), so this
 -- file only adds.
 --
 -- Nullable: rows saved before these questions have none. The form requires
