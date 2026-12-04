@@ -256,3 +256,32 @@ export async function loadOwnTeamBoardHref(userId: string, edition: string): Pro
     return null;
   }
 }
+
+/**
+ * One whiteboard read the way the overview reads a team board, for staff to
+ * try the page before teams have boards (`?board=<id>` on
+ * /admin/hackathon/elemental/boards): its team frame's plot label gives the
+ * element and slot. Null when the board is missing or has no team frame.
+ */
+export async function loadBoardPreviewRow(boardId: string, now: Date = new Date()): Promise<TeamBoardRow | null> {
+  if (!/^[0-9a-f-]{36}$/i.test(boardId)) return null;
+  const elements = (await loadWhiteboardElements(createAdminClient(), [boardId])).get(boardId);
+  if (!elements) return null;
+  const read = readTeamBoard(elements, undefined, now.getTime());
+  const match = read.frame?.label?.match(/^([a-z]+)-(\d{2,3})$/);
+  if (!read.frame || !match || !isElementKey(match[1])) return null;
+  return {
+    teamId: read.frame.teamId ?? boardId,
+    element: match[1],
+    slot: Number(match[2]),
+    plot: read.frame.label!,
+    boardId,
+    frameId: read.frame.id,
+    columns: read.columns,
+    countedTesters: 0,
+    prototypeWritten: read.prototypeWritten,
+    changeWritten: read.changeWritten,
+    lastEdited: read.lastEdited,
+    editorsLast24h: read.editorsLast24h,
+  };
+}

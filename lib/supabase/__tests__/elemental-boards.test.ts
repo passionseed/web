@@ -187,3 +187,18 @@ describe("loadOwnTeamBoardHref", () => {
     expect(await loadOwnTeamBoardHref("user-1", "elemental-2026")).toBeNull();
   });
 });
+
+describe("loadBoardPreviewRow", () => {
+  it("reads one board as a team's row, from its frame's plot label", async () => {
+    const { loadBoardPreviewRow } = await import("../elemental-boards");
+    tables.whiteboards = [
+      {
+        id: "0f8b7c1e-1111-4222-8333-444455556666",
+        elements: [{ id: "fr", type: "frame", x: 0, y: 0, width: 100, height: 100, isDeleted: false, customData: { [FRAME_TAG.team]: "t1", [FRAME_TAG.label]: "water-03" } }],
+      },
+    ];
+    const row = await loadBoardPreviewRow("0f8b7c1e-1111-4222-8333-444455556666", NOW);
+    expect(row).toMatchObject({ element: "water", slot: 3, plot: "water-03", frameId: "fr", countedTesters: 0 });
+    expect(await loadBoardPreviewRow("not-a-uuid", NOW)).toBeNull();
+  });
+});

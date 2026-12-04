@@ -91,10 +91,14 @@ export function BoardsSection({
   rows,
   nowMs,
   boardsMigrationPending,
+  id = "team-boards",
+  title = "Team boards",
 }: {
   rows: TeamBoardRow[];
   nowMs: number;
   boardsMigrationPending: boolean;
+  id?: string;
+  title?: string;
 }) {
   const [filter, setFilter] = useState<BoardFilter>("all");
   const counts = filterCounts(rows, nowMs);
@@ -114,8 +118,8 @@ export function BoardsSection({
 
   return (
     <DashSection
-      id="team-boards"
-      title="Team boards"
+      id={id}
+      title={title}
       meta={
         <span className="tabular-nums">
           {counts.all} live {counts.all === 1 ? "team" : "teams"} · {counts.stuck} stuck 24h+
