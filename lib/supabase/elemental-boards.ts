@@ -1,6 +1,7 @@
 import "server-only";
 
 import { plotLabel } from "@/lib/elemental/board/contract";
+import { teamFrameId } from "@/lib/elemental/board/frame";
 import { readTeamBoard } from "@/lib/elemental/board/read";
 import { elementIndex, isElementKey, type ElementKey } from "@/lib/elemental/core/elements";
 import type { TeamBoardRow } from "@/lib/hackathon/elemental/boards-overview";
@@ -222,5 +223,36 @@ export async function loadElementalTeamBoards(
           : "unknown";
     console.error(`[admin/hackathon/elemental/boards] load failed: ${code}`);
     return { status: "failed", edition };
+  }
+}
+
+/**
+ * The link to this person's own team board, for the hackathon home: the team
+ * board they are a member of (whiteboard_members, kept in step with the team
+ * channel by the bot), focused on its frame. Null when they have none yet
+ * (teams not made, boards off, not signed in with the Discord the bot knows),
+ * or on any error, so the home never breaks because of it.
+ */
+export async function loadOwnTeamBoardHref(userId: string, edition: string): Promise<string | null> {
+  try {
+    const db = createAdminClient();
+    const { data: mine, error } = await db.from("whiteboard_members").select("board_id").eq("user_id", userId).range(0, 199);
+    if (error) throw error;
+    const boardIds = [...new Set((mine ?? []).map((m: { board_id: string | null }) => m.board_id).filter((id): id is string => typeof id === "string"))];
+    if (boardIds.length === 0) return null;
+    const { data: boards, error: boardError } = await db
+      .from("elemental_boards")
+      .select("board_id, team_id")
+      .eq("edition", edition)
+      .not("team_id", "is", null)
+      .in("board_id", boardIds)
+      .limit(1);
+    if (boardError) throw boardError;
+    const board = (boards ?? [])[0] as { board_id: string; team_id: string } | undefined;
+    return board ? `/whiteboard/${board.board_id}?focus=${encodeURIComponent(teamFrameId(board.team_id))}` : null;
+  } catch (error) {
+    const code = error && typeof error === "object" && "code" in error ? String((error as { code: unknown }).code) : "unknown";
+    console.error(`[elemental home] team board link failed: ${code}`);
+    return null;
   }
 }

@@ -40,6 +40,19 @@ describe("HomeView next steps", () => {
     expect(screen.queryByRole("link", { name: "จองเวลาคุย" })).toBeNull();
   });
 
+  it("puts the team's whiteboard first once the bot has made it", () => {
+    renderHome({ phase: "before", mentors: "1", board: "1" });
+    const next = screen.getByRole("heading", { name: "ขั้นต่อไป" }).closest("section")!;
+    const links = within(next).getAllByRole("link");
+    expect(links[0]).toHaveTextContent("เปิดไวท์บอร์ด");
+    expect(within(next).getByText("ไวท์บอร์ดของทีม")).toBeInTheDocument();
+  });
+
+  it("has no whiteboard card before the team has a board", () => {
+    renderHome({ phase: "before", mentors: "1" });
+    expect(screen.queryByText("ไวท์บอร์ดของทีม")).toBeNull();
+  });
+
   it("shows nothing extra when neither page is live", () => {
     renderHome({ phase: "before" });
     expect(screen.queryByRole("heading", { name: "ขั้นต่อไป" })).toBeNull();

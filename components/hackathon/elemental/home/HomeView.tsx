@@ -4,6 +4,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { EL, EL_FONT, EL_GROUND } from "@/components/hackathon/poster/elemental/brand";
 import { ELEMENTAL, demoDayLine, teamChangeDeadlineTh } from "@/components/hackathon/poster/elemental/facts";
 import { SHIFT_PAYMENT } from "@/lib/content/shift-cohort";
+import { BOARD_COPY } from "@/lib/elemental/board/copy";
 import { shownDiscordOutcome, type ElementalDiscordOutcome } from "@/lib/hackathon/elemental/discordLink";
 import { homeFacts, type HomeData } from "@/lib/hackathon/elemental/home-facts";
 import { placeholderName, type LobbyPayload } from "@/lib/hackathon/elemental/lobby";
@@ -321,12 +322,17 @@ function Checklist({ items, data, demo }: { items: ReturnType<typeof checklist>;
 }
 
 /**
- * What comes after Discord: the team's seat on the island, and a talk with
- * the problem owner. Quiet cards under the main one; the main card keeps the
- * only bright button. Each shows only once its page is live (its env flag).
+ * What comes after Discord: the team's own whiteboard, the team's seat on the
+ * island, and a talk with the problem owner. Quiet cards under the main one;
+ * the main card keeps the only bright button. Each shows only once its page
+ * is live (its env flag, or for the whiteboard, once the bot has made it).
  */
 function NextSteps({ data, showIsland }: { data: HomeData; showIsland: boolean }) {
   const cards = [
+    // [TH-REVIEW] the body is the board's own flow line (lib/elemental/board/copy.ts).
+    ...(data.teamBoardUrl
+      ? [{ key: "board", href: data.teamBoardUrl, title: "ไวท์บอร์ดของทีม", body: BOARD_COPY.flow, link: "เปิดไวท์บอร์ด" }]
+      : []),
     ...(showIsland && data.islandUrl
       ? [{ key: "island", href: data.islandUrl, title: "แปลงของทีมบนเกาะ Elemental", body: "แปลงของทีมเราบนเกาะ โตตามจำนวนคนที่ลองใช้ผลงาน", link: "ไปที่เกาะ" }]
       : []),

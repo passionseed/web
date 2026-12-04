@@ -16,7 +16,7 @@ function fakeClient() {
       const q: Query = { table, columns: "", filters: [] };
       queries.push(q);
       const chain: Record<string, unknown> = {};
-      for (const m of ["eq", "neq", "in", "is", "gte", "not", "order", "range"]) {
+      for (const m of ["eq", "neq", "in", "is", "gte", "not", "order", "range", "limit"]) {
         chain[m] = (...args: unknown[]) => {
           q.filters.push([m, ...args]);
           return chain;
@@ -37,7 +37,7 @@ jest.mock("@/utils/supabase/admin", () => ({ createAdminClient: () => fakeClient
 jest.mock("server-only", () => ({}));
 
 import { FRAME_TAG } from "@/lib/elemental/board/contract";
-import { loadElementalTeamBoards } from "../elemental-boards";
+import { loadElementalTeamBoards, loadOwnTeamBoardHref } from "../elemental-boards";
 
 const NOW = new Date("2026-12-07T12:00:00Z");
 const NOW_MS = NOW.getTime();
@@ -164,5 +164,26 @@ describe("loadElementalTeamBoards", () => {
     };
     const res = await loadElementalTeamBoards("elemental-2026", NOW);
     expect(res).toEqual({ status: "not_set_up", edition: "elemental-2026", reason: "teams_table" });
+  });
+});
+
+describe("loadOwnTeamBoardHref", () => {
+  it("links the team board this account is a member of, focused on the team's frame", async () => {
+    tables.whiteboard_members = [{ board_id: "board-water" }, { board_id: "some-shift-board" }];
+    expect(await loadOwnTeamBoardHref("user-1", "elemental-2026")).toBe("/whiteboard/board-water?focus=elemental-team-water");
+    const members = queries.find((q) => q.table === "whiteboard_members")!;
+    expect(members.filters).toContainEqual(["eq", "user_id", "user-1"]);
+    const boards = queries.find((q) => q.table === "elemental_boards")!;
+    expect(boards.filters).toContainEqual(["eq", "edition", "elemental-2026"]);
+    expect(boards.filters).toContainEqual(["in", "board_id", ["board-water", "some-shift-board"]]);
+  });
+
+  it("is null with no board yet, and on any error", async () => {
+    tables.whiteboard_members = [];
+    expect(await loadOwnTeamBoardHref("user-1", "elemental-2026")).toBeNull();
+    tables.whiteboard_members = [{ board_id: "board-water" }];
+    failing = { elemental_boards: { code: "42703", message: "column elemental_boards.team_id does not exist" } };
+    jest.spyOn(console, "error").mockImplementation(() => {});
+    expect(await loadOwnTeamBoardHref("user-1", "elemental-2026")).toBeNull();
   });
 });
