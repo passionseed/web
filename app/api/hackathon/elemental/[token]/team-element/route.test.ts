@@ -29,9 +29,13 @@ async function pick(body: unknown, origin = "http://localhost") {
   return { status: res.status, json: await res.json() };
 }
 
+// A fixed clock before the lock, so these tests don't start failing once the
+// real date passes Fri 4 Dec 18:00 Bangkok.
+const BEFORE_LOCK = Date.parse("2026-12-01T12:00:00+07:00");
+
 beforeEach(() => {
   jest.clearAllMocks();
-  jest.useRealTimers();
+  jest.useFakeTimers({ now: BEFORE_LOCK, doNotFake: ["nextTick", "setImmediate"] });
   getRegistrationByToken.mockResolvedValue({ id: "reg-1", status: "paid", team: { id: "team-1", name: "Test Team" } });
   setHackathonTeamElement.mockResolvedValue({ state: "set", element: "fire", setBy: "team" });
 });
@@ -67,9 +71,9 @@ it("refuses a solo sign-up, an unknown token, a bad element and another origin",
   expect(setHackathonTeamElement).not.toHaveBeenCalled();
 });
 
-describe("the element lock (Fri 4 Dec 18:00 Bangkok)", () => {
-  afterEach(() => jest.useRealTimers());
+afterEach(() => jest.useRealTimers());
 
+describe("the element lock (Fri 4 Dec 18:00 Bangkok)", () => {
   it("is open one minute before and locked from 18:00 on", () => {
     expect(teamElementLocked(Date.parse("2026-12-04T17:59:00+07:00"))).toBe(false);
     expect(teamElementLocked(Date.parse("2026-12-04T18:00:00+07:00"))).toBe(true);
