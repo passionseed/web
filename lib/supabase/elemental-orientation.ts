@@ -99,7 +99,8 @@ export async function loadOrientation(user: User): Promise<OrientationPageData |
     .select("team_name, full_name, experience, onsite, province, grade, faculty, workshop_wish, team_formed")
     .eq("registration_id", signup.id)
     .maybeSingle();
-  if (error) throw error;
+  // Before the migration lands (or on a hiccup) the form still opens, filled in from the sign-up.
+  if (error) console.error(`[elemental orientation] could not read saved answers: ${error.code ?? "error"}`);
   if (data) return { saved: true, initial: fromRow(data as AnswerRow) };
   const lead = [...(signup.hackathon_event_registration_members ?? [])].sort((a, b) => a.position - b.position)[0];
   return {
