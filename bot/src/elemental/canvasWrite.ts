@@ -8,6 +8,7 @@ import {
   type Note,
 } from "../../../lib/elemental/canvas";
 import type { ElementalRuntime } from "./context";
+import { interviewNoteText, type InterviewValues } from "./copy/interview";
 import { noteText } from "./copy/tester";
 
 /**
@@ -120,6 +121,7 @@ export function defaultNoteText(target: CanvasTarget): string {
   if (target.kind === "test") {
     return noteText({ who: str(f.who), tried: str(f.tried), quote: str(f.quote), changed: str(f.changed) });
   }
+  if (target.kind === "interview") return interviewNoteText(f as Partial<InterviewValues>);
   if (target.kind === "ship") return str(f.url) ?? "";
   return str(f.answer) ?? "";
 }

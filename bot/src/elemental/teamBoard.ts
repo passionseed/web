@@ -1,6 +1,6 @@
 import { buildTeamFrame } from "../../../lib/elemental/board/frame";
 import type { ElementalRuntime, ElementalSettings } from "./context";
-import { canvasUrl, syncCanvasPin } from "./features/canvas";
+import { addInterviewButton, canvasUrl, syncCanvasPin } from "./features/canvas";
 import { pseedIcon } from "./pseedIcon";
 import { roleId } from "./roles";
 import { memberRolesPort } from "./staffcheck";
@@ -179,6 +179,7 @@ export async function syncTeamBoard(
           linkedBy: null,
           teamBoard: true,
           icon: await pseedIcon(rt, guildId),
+          interviewButton: rt.env?.interviewButton === true,
         });
       }
       await rt.events.emit("canvas.linked", {
@@ -191,6 +192,9 @@ export async function syncTeamBoard(
         replaced: null,
         via: "staff",
       });
+    } else if (team.channel_id && rt.env?.interviewButton === true) {
+      // Pins posted before the interview button: add it once per channel per process.
+      await addInterviewButton(rt, team.channel_id);
     }
   } catch (error) {
     console.error(`[elemental] team board link not announced (${code(error)})`);

@@ -434,6 +434,7 @@ describe("registration", () => {
       "teamops",
       "canvas",
       "tester",
+      "interview",
       "staff",
       "schedule",
       "bell",

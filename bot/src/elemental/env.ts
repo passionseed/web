@@ -33,6 +33,12 @@ export interface ElementalEnv {
    * use /canvas link on the element boards, as before). Absent when on.
    */
   teamBoards?: false;
+  /**
+   * The interview button (📝 บันทึกการคุย) under each team board's pin
+   * (features/interview.ts). Off unless ELEMENTAL_INTERVIEW_BUTTON=on: it needs
+   * elemental_bot_interview_add in the database first. Absent when off.
+   */
+  interviewButton?: true;
 }
 
 /**
@@ -213,5 +219,7 @@ export function parseElementalEnv(source: Source = process.env): ElementalEnv {
     ...qa,
     // Absent (on) unless switched off.
     ...(optional(source, "ELEMENTAL_TEAM_BOARDS")?.toLowerCase() === "off" ? { teamBoards: false } : {}),
+    // Absent (off) unless switched on.
+    ...(optional(source, "ELEMENTAL_INTERVIEW_BUTTON")?.toLowerCase() === "on" ? { interviewButton: true } : {}),
   };
 }
