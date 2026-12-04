@@ -295,9 +295,14 @@ in order, go in `seed.json` as `channel_ids.mentor_rooms`; the bot reads them
 as `settings.mentorRooms` (room N is entry N - 1).
 
 **Categories.** One private category per element, "Water teams" and so on
-(@everyone denied View). The bot makes `fire-07`-style channels in them, each
-with its own overwrites (the team, Host, Helper, Mentor), and next to each a
-**voice room** of the same name: only the team's students may connect
+(@everyone denied View). The bot makes one text channel per team in them,
+named after the team's project (a lowercase slug, Thai kept, e.g.
+`rain-catcher`; two teams with the same name both get their plot as a suffix,
+`rocket-03`), with the plot name (`fire-07`) in the channel topic so staff can
+still find a team by plot. A rename (`/el team-rename`) renames both rooms at
+once; the 5-minute audit catches any other rename. Each channel has its own
+overwrites (the team, Host, Helper, Mentor), and next to it a **voice room**
+named after the project as typed: only the team's students may connect
 (at least 2; with fewer it is locked to the bot). Host, Helper and Mentor
 see it but are denied Connect, and a Judge does not see it: voice is
 presence-based, so one student alone in it with one adult would be a
@@ -307,6 +312,22 @@ element passes 25 teams, make a second category for it ("Fire teams 2",
 @everyone denied View, the bot's overwrite as the first) and add its id
 after the first in that element's `element_category_ids` (section G). The
 script warns if anyone outside this plan can see a private channel.
+
+**Team room panel (Big, 2026-12-04).** The bot pins one control panel in each
+team channel. Only that team's members (and Host or Safety) can press it;
+every answer is private.
+
+- 🔓/🔒 toggle: **Open** lets every Paid student read and post in the text
+  channel and join the voice room. Staff rules do not change: Host, Helper
+  and Mentor still see the voice room but cannot connect, Judges and Safety
+  see neither. Private is the default and what every team starts with. The
+  state is the Paid role's overwrite on the text channel (no database flag).
+  A staff account that also holds Paid gets a member overwrite that keeps it
+  out (Judge, Safety) or out of voice (Host, Helper, Mentor), but only if it
+  is linked as staff (`/el link`), so **staff accounts should not hold Paid**.
+- 🧭 element picker (optional): the same move as `/el team-set-element`
+  (new plot, category, board). It locks once the team has run `/handin`;
+  after that only `/el team-set-element` can change it.
 
 ## F. Element boards (made by seed.ts)
 

@@ -39,6 +39,10 @@ import { createKeyedQueue } from "../queue";
 import { buildRegistry } from "../registry";
 import { ELEMENTS, type ElementKey } from "../roles";
 import { setMemberRolesPortFactory } from "../staffcheck";
+import { canUsePanel, channelSlug, slotName, teamRoomNames, type NamedTeam } from "../teamRoom";
+import { feature as teamroomFeature } from "../features/teamroom";
+import { ROOM } from "../copy/teamRoom";
+import { openRoomPlan, VOICE_STAFF_ALLOW, VOICE_STAFF_DENY } from "../channels";
 import { ACTIONS, clearDrafts, createWindow, feature } from "../features/teams";
 
 // ---------------------------------------------------------------------------
@@ -123,6 +127,8 @@ class FakeDb {
   claimed = new Set<string>();
   /** Member rows marked is_staff (/el link with no registration). */
   staffRows = new Set<string>();
+  /** Teams that ran /handin (elemental_bot_canvas_target answers kind 'ship'). */
+  handedIn = new Set<string>();
   /** Each call's arguments after the guild id, by function. */
   args = new Map<string, unknown[][]>();
   teamOf = new Map<string, string>();
@@ -309,6 +315,21 @@ class FakeDb {
         }
         return false;
       }
+      case "elemental_bot_canvas_target": {
+        if (this.handedIn.has(a1)) return { kind: "ship", source: "handin" };
+        throw new ElementalError("entry_not_found");
+      }
+      case "elemental_bot_team_set_element": {
+        this.writes.push(fn);
+        const t = [...this.teams.values()].find((x) => x.slot === (a2 as unknown as number) && (x.status === "active" || x.status === "channel_pending"));
+        if (!t) throw new ElementalError("team_not_found");
+        const old = { old_slot: t.slot, old_element: t.element };
+        if (t.element === a3) return { ...this.json(t), ...old, changed: false };
+        const taken = new Set([...this.teams.values()].filter((x) => x !== t).map((x) => x.slot));
+        t.element = a3 as ElementKey;
+        t.slot = (a4 as number[]).find((n) => !taken.has(n)) ?? null;
+        return { ...this.json(t), ...old, changed: true };
+      }
       case "elemental_bot_post_mark":
         this.posts.set(`${a1}:${a2}`, a3 as string);
         return true;
@@ -319,6 +340,10 @@ class FakeDb {
 
   rows(fn: string): unknown[] {
     this.calls.push(fn);
+    if (fn === "elemental_bot_staff_ids") return [...this.staffRows].map((id) => ({ discord_user_id: id }));
+    if (fn === "elemental_bot_island_state") {
+      return [...this.teams.values()].map((t) => ({ team_id: t.id, slot: t.slot, element: t.element, project_name: t.name, status: t.status }));
+    }
     if (fn === "elemental_bot_teams_with_rooms") {
       return [...this.teams.values()]
         .filter((t) => t.status === "active" && t.channelId && !t.reconcileAt)
@@ -373,14 +398,21 @@ class FakeGuild implements GuildChannelPort {
     return BOT;
   }
   async list() {
-    return this.channels.map(({ id, name, parentId, kind }) => ({ id, name, parentId, kind }));
+    return this.channels.map(({ id, name, parentId, kind, topic, overwrites }) => ({
+      id,
+      name,
+      parentId,
+      kind,
+      ...(kind === "text" && topic !== undefined ? { topic } : {}),
+      roleOverwrites: overwrites.filter((o) => o.type === "role").map((o) => o.id),
+    }));
   }
-  async createText(input: { name: string; parentId: string; overwrites: PlannedOverwrite[] }) {
+  async createText(input: { name: string; topic?: string; parentId: string; overwrites: PlannedOverwrite[] }) {
     this.creates += 1;
     const err = this.failCreate(this.creates);
     if (err) throw err;
     this.duringCreate();
-    const ch: FakeChannel = { id: snow(), name: input.name, parentId: input.parentId, kind: "text", overwrites: input.overwrites, messages: [] };
+    const ch: FakeChannel = { id: snow(), name: input.name, topic: input.topic ?? null, parentId: input.parentId, kind: "text", overwrites: input.overwrites, messages: [] };
     this.channels.push(ch);
     return { id: ch.id, name: ch.name, parentId: ch.parentId, kind: ch.kind };
   }
@@ -401,9 +433,12 @@ class FakeGuild implements GuildChannelPort {
     const permitted = this.voicePermitted;
     return permitted === null ? undefined : async () => permitted;
   }
-  async edit(channelId: string, input: { name?: string; parentId?: string; overwrites?: PlannedOverwrite[] }) {
+  edits: { channelId: string; name?: string; topic?: string }[] = [];
+  async edit(channelId: string, input: { name?: string; topic?: string; parentId?: string; overwrites?: PlannedOverwrite[] }) {
     const ch = this.byId(channelId);
+    this.edits.push({ channelId, name: input.name, topic: input.topic });
     if (input.name !== undefined) ch.name = input.name;
+    if (input.topic !== undefined) ch.topic = input.topic;
     if (input.parentId !== undefined) ch.parentId = input.parentId;
     if (input.overwrites) ch.overwrites = input.overwrites;
   }
@@ -483,12 +518,12 @@ type Kind = "command" | "modal" | "button" | "string" | "users";
 
 function interaction(
   kind: Kind,
-  o: { user?: string; customId?: string; values?: string[]; name?: string; bots?: string[]; roles?: string[]; sub?: string } = {}
+  o: { user?: string; customId?: string; values?: string[]; name?: string; bots?: string[]; roles?: string[]; sub?: string; channelId?: string } = {}
 ) {
   const sent: { how: string; payload: unknown }[] = [];
   const i: Record<string, unknown> = {
     guildId: GUILD,
-    channelId: START_HERE,
+    channelId: o.channelId ?? START_HERE,
     user: { id: o.user ?? CREATOR },
     member: { roles: o.roles ?? [ROLE.paid] },
     commandName: "team",
@@ -898,16 +933,17 @@ describe("invite answers", () => {
     expect(events).toEqual([{ guildId: GUILD, edition: "elemental-dryrun", teamId: team.id, slot: team.slot, element: "fire" }]);
 
     const [channel] = guild.teamChannels();
-    expect(channel.name).toBe(`fire-${String(team.slot).padStart(2, "0")}`);
-    expect(channel.name).toMatch(/^fire-\d{2,3}$/);
+    // Named after the project (Big, 2026-12-04); the plot name stays in the topic.
+    expect(channel.name).toBe(channelSlug(team.name));
     expect(CATS.fire).toContain(channel.parentId);
     expect(team.channelId).toBe(channel.id);
     const people = channel.overwrites.filter((o) => o.type === "member" && o.id !== BOT).map((o) => o.id);
     expect(people.sort()).toEqual([CREATOR, A].sort());
     expect(channel.overwrites.map((o) => o.id)).not.toContain(ROLE.judge);
 
-    // Welcome: pinned once, plot number and the three steps.
-    expect(channel.messages).toHaveLength(1);
+    // Welcome: pinned once, plot number and the three steps; then the pinned control panel.
+    expect(channel.messages).toHaveLength(2);
+    expect(channel.messages[1]).toMatchObject({ content: ROOM.panel(false), pinned: true });
     expect(channel.messages[0].pinned).toBe(true);
     expect(channel.messages[0].content).toContain(String(team.slot).padStart(2, "0"));
     expect(channel.messages[0].content).toContain("/canvas link");
@@ -920,7 +956,7 @@ describe("invite answers", () => {
     await rt.queues.channels.idle();
     expect(guild.teamChannels()).toHaveLength(1);
     expect(channel.overwrites.filter((o) => o.type === "member" && o.id !== BOT)).toHaveLength(3);
-    expect(channel.messages).toHaveLength(1);
+    expect(channel.messages).toHaveLength(2);
     // One channel made (with the creation record); the later sync only records the roster it applied.
     expect(guild.creates).toBe(1);
     const setChannel = db.args.get("elemental_bot_team_set_channel")!;
@@ -1059,10 +1095,11 @@ describe("channel queue", () => {
     for (const t of teams) {
       expect(t.status).toBe("active");
       const ch = guild.byId(t.channelId!);
-      expect(ch.name).toBe(teamChannelName(t.element, t.slot!));
+      expect(ch.name).toBe(channelSlug(t.name));
       expect(CATS[t.element]).toContain(ch.parentId);
       expect(ch.overwrites).toEqual(teamOverwrites({ guildId: GUILD, settings: settingsOf(), memberIds: db.json(t).member_ids, botUserId: BOT }));
-      expect(ch.messages.filter((m) => m.pinned)).toHaveLength(1);
+      // The welcome and the control panel.
+      expect(ch.messages.filter((m) => m.pinned)).toHaveLength(2);
     }
   });
 
@@ -1080,7 +1117,7 @@ describe("channel queue", () => {
     const b = db.liveTeamFixture("water", [user(12), user(13), user(14)]);
     const c = db.liveTeamFixture("air", [user(15), user(16)]);
     // b's channel was created, then the bot died before _team_set_channel.
-    const orphan: FakeChannel = { id: snow(), name: teamChannelName("water", b.slot!), parentId: CATS.water[0], kind: "text", overwrites: [], messages: [] };
+    const orphan: FakeChannel = { id: snow(), name: channelSlug(b.name), parentId: CATS.water[0], kind: "text", overwrites: [], messages: [] };
     guild.channels.push(orphan);
     expect([a, b, c].every((t) => t.status === "channel_pending")).toBe(true);
 
@@ -1454,7 +1491,9 @@ describe("team voice rooms in the channel sync", () => {
     const text = guild.byId(t.channelId!);
     const voice = guild.byId(t.voiceId!);
     expect(voice.kind).toBe("voice");
-    expect(voice.name).toBe(text.name);
+    // The voice room carries the project name as typed; the text channel its slug.
+    expect(voice.name).toBe(t.name);
+    expect(channelSlug(voice.name)).toBe(text.name);
     expect(voice.parentId).toBe(text.parentId);
     expect(voice.overwrites).toEqual(voiceOverwrites({ guildId: GUILD, settings: settingsOf(), memberIds: [A, B], botUserId: BOT }));
     expect(t.createdVoiceId).toBe(voice.id);
@@ -1504,7 +1543,7 @@ describe("team voice rooms in the channel sync", () => {
     expect(await enqueueTeamChannel(rt, GUILD, t.id)).toBe("synced");
     const voice = guild.byId(t.voiceId!);
     expect(voice.id).toBe(voiceId);
-    expect(voice.name).toBe(teamChannelName("water", t.slot));
+    expect(voice.name).toBe(t.name);
     expect(voice.parentId).toBe(guild.byId(t.channelId!).parentId);
     expect(CATS.water).toContain(voice.parentId);
   });
@@ -1512,7 +1551,7 @@ describe("team voice rooms in the channel sync", () => {
   test("a voice room made before a crash is reused; one another team owns never is", async () => {
     const { db, rt, guild } = setup();
     const t = db.liveTeamFixture("air", [A, B]);
-    const name = teamChannelName("air", t.slot!);
+    const name = t.name;
     const orphan: FakeChannel = { id: snow(), name, parentId: CATS.air[0], kind: "voice", overwrites: [], messages: [] };
     guild.channels.push(orphan);
     expect(await enqueueTeamChannel(rt, GUILD, t.id)).toBe("created");
@@ -1523,7 +1562,7 @@ describe("team voice rooms in the channel sync", () => {
     const { db: db2, rt: rt2, guild: guild2 } = setup();
     const other = db2.liveTeamFixture("water", [user(20), user(21)]);
     const mine = db2.liveTeamFixture("air", [A, B]);
-    const theirs: FakeChannel = { id: snow(), name: teamChannelName("air", mine.slot!), parentId: CATS.air[0], kind: "voice", overwrites: [], messages: [] };
+    const theirs: FakeChannel = { id: snow(), name: mine.name, parentId: CATS.air[0], kind: "voice", overwrites: [], messages: [] };
     guild2.channels.push(theirs);
     other.voiceId = theirs.id;
     expect(await enqueueTeamChannel(rt2, GUILD, mine.id)).toBe("created");
@@ -1582,7 +1621,8 @@ describe("team voice rooms in the channel sync", () => {
     expect(sleeps).toContain(750);
     expect(guild.teamChannels()).toHaveLength(1);
     expect(guild.voiceRooms()).toHaveLength(1);
-    expect(guild.byId(t.channelId!).messages.filter((m) => m.pinned)).toHaveLength(1);
+    // One welcome and one control panel.
+    expect(guild.byId(t.channelId!).messages.filter((m) => m.pinned)).toHaveLength(2);
   });
 
   test("no category room for the voice room: the text channel stands, the failure is logged by code", async () => {
@@ -1612,9 +1652,236 @@ describe("team voice rooms in the channel sync", () => {
     for (const t of teams) {
       const text = guild.byId(t.channelId!);
       const voice = guild.byId(t.voiceId!);
-      expect(voice.name).toBe(text.name);
+      expect(channelSlug(voice.name)).toBe(text.name);
       expect(voice.parentId).toBe(text.parentId);
       expect(memberIds(voice)).toEqual(memberIds(text));
     }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Team rooms (Big, 2026-12-04): rooms named after the project, the pinned
+// panel's Private/Open toggle and its optional element picker.
+// ---------------------------------------------------------------------------
+
+describe("team room names", () => {
+  const memberIds = (ch: { overwrites: PlannedOverwrite[] }) => ch.overwrites.filter((o) => o.type === "member" && o.id !== BOT).map((o) => o.id).sort();
+  const named = (team_id: string, slot: number, project_name: string, element: ElementKey = "fire"): NamedTeam => ({ team_id, slot, element, project_name });
+
+  test("a Discord-safe slug: lowercased, Thai kept, anything else one dash", () => {
+    expect(channelSlug("Rain Catcher")).toBe("rain-catcher");
+    expect(channelSlug("  A/B  test!! ")).toBe("a-b-test");
+    expect(channelSlug("ระบบ น้ำสะอาด 2")).toBe("ระบบ-น้ำสะอาด-2");
+    expect(channelSlug("🔥🔥🔥")).toBe("");
+  });
+
+  test("text is the slug, voice the name as typed, the plot name in the topic", () => {
+    const names = teamRoomNames(named("a", 7, "Rain  Catcher"), []);
+    expect(names).toEqual({ text: "rain-catcher", voice: "Rain Catcher", topic: ROOM.topic(7, "fire", "fire-07") });
+  });
+
+  test("duplicate names: every team sharing the slug gets its plot as a suffix, whoever synced first", () => {
+    const a = named("a", 3, "Rocket");
+    const b = named("b", 12, "rocket!", "water");
+    const c = named("c", 20, "Other");
+    expect(teamRoomNames(a, [a, b, c])).toMatchObject({ text: "rocket-03", voice: "Rocket (03)" });
+    expect(teamRoomNames(b, [a, b, c])).toMatchObject({ text: "rocket-12", voice: "rocket! (12)" });
+    expect(teamRoomNames(c, [a, b, c]).text).toBe("other");
+    // A name equal to another team's suffixed name is suffixed too; a server channel's name is never taken.
+    expect(teamRoomNames(named("d", 9, "rocket-03"), [a, b, named("d", 9, "rocket-03")]).text).toBe("rocket-03-09");
+    expect(teamRoomNames(named("e", 4, "Start Here"), [], new Set(["start-here"])).text).toBe("start-here-04");
+  });
+
+  test("a name with nothing left after the slug falls back to the plot name", () => {
+    expect(teamRoomNames(named("a", 7, "🔥🔥🔥"), [])).toMatchObject({ text: slotName("fire", 7), voice: "🔥🔥🔥" });
+  });
+
+  test("a rename: the audit flags the team and the sync renames both rooms; a clash gets suffixes", async () => {
+    const { db, rt, guild } = setup();
+    const t = db.liveTeamFixture("fire", [A, B]);
+    const u = db.liveTeamFixture("water", [user(40), user(41)]);
+    await enqueueTeamChannel(rt, GUILD, t.id);
+    await enqueueTeamChannel(rt, GUILD, u.id);
+    expect(guild.byId(t.channelId!).name).toBe(channelSlug(t.name));
+    expect(guild.byId(t.channelId!).topic).toBe(ROOM.topic(t.slot!, "fire", teamChannelName("fire", t.slot!)));
+    expect(await auditTeamChannels(rt, () => guild)).toBe(0);
+
+    t.name = "Soil Sensor"; // as elemental_bot_team_rename (or the web) would
+    expect(await auditTeamChannels(rt, () => guild)).toBe(1);
+    await rt.queues.channels.idle();
+    expect(guild.byId(t.channelId!).name).toBe("soil-sensor");
+    expect(guild.byId(t.voiceId!).name).toBe("Soil Sensor");
+    expect(memberIds(guild.byId(t.channelId!))).toEqual([A, B].sort());
+
+    u.name = "soil sensor!";
+    expect(await auditTeamChannels(rt, () => guild)).toBe(2);
+    await rt.queues.channels.idle();
+    expect(guild.byId(t.channelId!).name).toBe(`soil-sensor-${String(t.slot).padStart(2, "0")}`);
+    expect(guild.byId(u.channelId!).name).toBe(`soil-sensor-${String(u.slot).padStart(2, "0")}`);
+    // In step again: nothing more to do, and no further renames.
+    const edits = guild.edits.length;
+    expect(await auditTeamChannels(rt, () => guild)).toBe(0);
+    expect(guild.edits.length).toBe(edits);
+  });
+});
+
+describe("team room Open/Private overwrite plan", () => {
+  const settings = () => settingsOf();
+  const JUDGE_PAID = user(90);
+  const MENTOR_PAID = user(91);
+  const guards = { hide: [JUDGE_PAID], noConnect: [MENTOR_PAID] };
+
+  test("Open adds the Paid role and keeps every staff rule exactly as Private; Judges never", () => {
+    const s = settings();
+    const priv = teamOverwrites({ guildId: GUILD, settings: s, memberIds: [A, B], botUserId: BOT });
+    const open = teamOverwrites({ guildId: GUILD, settings: s, memberIds: [A, B], botUserId: BOT, open: openRoomPlan(s, guards) });
+    const staffOf = (list: PlannedOverwrite[]) => list.filter((o) => [ROLE.host, ROLE.helper, ROLE.mentor, ROLE.judge, ROLE.safety, GUILD].includes(o.id));
+    expect(staffOf(open)).toEqual(staffOf(priv));
+    expect(open).toContainEqual({ id: ROLE.paid, type: "role", allow: MEMBER_ALLOW, deny: BigInt(0) });
+    expect(priv.map((o) => o.id)).not.toContain(ROLE.paid);
+    for (const list of [priv, open]) expect(list.map((o) => o.id)).not.toContain(ROLE.judge);
+    // A Judge who also holds Paid is shut out by a member deny (it beats the Paid role's allow).
+    expect(open).toContainEqual({ id: JUDGE_PAID, type: "member", allow: BigInt(0), deny: PermissionFlagsBits.ViewChannel });
+    expect(open.map((o) => o.id)).not.toContain(MENTOR_PAID);
+  });
+
+  test("Open voice: Paid students may connect; Host, Helper and Mentor still only see it; Judges never", () => {
+    const s = settings();
+    const priv = voiceOverwrites({ guildId: GUILD, settings: s, memberIds: [A, B], botUserId: BOT });
+    const open = voiceOverwrites({ guildId: GUILD, settings: s, memberIds: [A, B], botUserId: BOT, open: openRoomPlan(s, guards) });
+    for (const role of [ROLE.host, ROLE.helper, ROLE.mentor]) {
+      expect(open).toContainEqual({ id: role, type: "role", allow: VOICE_STAFF_ALLOW, deny: VOICE_STAFF_DENY });
+      expect(priv).toContainEqual({ id: role, type: "role", allow: VOICE_STAFF_ALLOW, deny: VOICE_STAFF_DENY });
+    }
+    expect(open).toContainEqual({ id: ROLE.paid, type: "role", allow: VOICE_MEMBER_ALLOW, deny: BigInt(0) });
+    expect(open.map((o) => o.id)).not.toContain(ROLE.judge);
+    expect(open).toContainEqual({ id: JUDGE_PAID, type: "member", allow: BigInt(0), deny: VOICE_EVERYONE_DENY });
+    expect(open).toContainEqual({ id: MENTOR_PAID, type: "member", allow: BigInt(0), deny: VOICE_STAFF_DENY });
+    // Fewer than 2 students: locked, Open or not.
+    const alone = voiceOverwrites({ guildId: GUILD, settings: s, memberIds: [A], botUserId: BOT, open: openRoomPlan(s, guards) });
+    expect(alone.map((o) => o.id)).not.toContain(ROLE.paid);
+    expect(() => teamOverwrites({ guildId: GUILD, settings: s, memberIds: [A], botUserId: BOT, open: openRoomPlan(s, guards) })).toThrow(/too_few_members/);
+  });
+
+  test("Open is refused when the Paid role is unset or is a staff role", () => {
+    const none = settingsOf({ roles: { ...ROLE, paid: undefined } });
+    expect(() => openRoomPlan(none, guards)).toThrow(/no_paid_role/);
+    const paidIsHost = settingsOf({ roles: { ...ROLE, paid: ROLE.host } });
+    expect(() => openRoomPlan(paidIsHost, guards)).toThrow(/no_paid_role/);
+  });
+});
+
+describe("team room panel", () => {
+  const reg2 = buildRegistry([feature, teamroomFeature]);
+  async function press(rt: ElementalRuntime, o: Parameters<typeof interaction>[1], kind: Kind = "button") {
+    const made = interaction(kind, o);
+    await handleElementalInteraction(rt, made.i, reg2);
+    return made;
+  }
+  const last = (sent: { payload: unknown }[]) => text(sent.at(-1)!.payload);
+
+  test("only the team's members, Host and Safety may press it", () => {
+    const s = settingsOf();
+    const team = { member_ids: [A, B] };
+    expect(canUsePanel({ userId: A, memberRoleIds: [ROLE.paid], settings: s }, team)).toBe(true);
+    expect(canUsePanel({ userId: user(50), memberRoleIds: [ROLE.paid], settings: s }, team)).toBe(false);
+    expect(canUsePanel({ userId: user(51), memberRoleIds: [ROLE.host], settings: s }, team)).toBe(true);
+    expect(canUsePanel({ userId: user(52), memberRoleIds: [ROLE.safety], settings: s }, team)).toBe(true);
+    expect(canUsePanel({ userId: user(53), memberRoleIds: [ROLE.mentor], settings: s }, team)).toBe(false);
+    expect(canUsePanel({ userId: user(54), memberRoleIds: [ROLE.judge, ROLE.paid], settings: s }, team)).toBe(false);
+    // A staff role holder on the roster is still staff.
+    expect(canUsePanel({ userId: A, memberRoleIds: [ROLE.judge, ROLE.paid], settings: s }, team)).toBe(false);
+  });
+
+  test("the sync pins one panel per team room, private to start", async () => {
+    const { db, rt, guild } = setup();
+    const t = db.liveTeamFixture("fire", [A, B]);
+    await enqueueTeamChannel(rt, GUILD, t.id);
+    await enqueueTeamChannel(rt, GUILD, t.id);
+    const pinned = guild.byId(t.channelId!).messages.filter((m) => m.pinned);
+    const panels = pinned.filter((m) => m.content === ROOM.panel(false));
+    expect(panels).toHaveLength(1);
+    expect(JSON.stringify(panels[0].payload.components)).toContain("el|trtoggle");
+  });
+
+  test("a member toggles Open and back; another team's student cannot; staff holding Paid stay guarded", async () => {
+    const { db, rt, guild, members } = setup();
+    const t = db.liveTeamFixture("fire", [A, B]);
+    const judge = user(95);
+    db.staffRows.add(judge);
+    members.roles.set(judge, [ROLE.judge, ROLE.paid]);
+    await enqueueTeamChannel(rt, GUILD, t.id);
+    const room = () => guild.byId(t.channelId!);
+    const voice = () => guild.byId(t.voiceId!);
+
+    const outsider = await press(rt, { user: user(60), customId: "el|trtoggle", channelId: t.channelId! });
+    expect(last(outsider.sent)).toBe(ROOM.notYourTeam);
+    expect(room().overwrites.map((o) => o.id)).not.toContain(ROLE.paid);
+
+    const opened = await press(rt, { user: A, customId: "el|trtoggle", channelId: t.channelId! });
+    expect(last(opened.sent)).toBe(ROOM.nowOpen);
+    expect(room().overwrites).toContainEqual({ id: ROLE.paid, type: "role", allow: MEMBER_ALLOW, deny: BigInt(0) });
+    expect(voice().overwrites).toContainEqual({ id: ROLE.paid, type: "role", allow: VOICE_MEMBER_ALLOW, deny: BigInt(0) });
+    expect(room().overwrites).toContainEqual({ id: judge, type: "member", allow: BigInt(0), deny: PermissionFlagsBits.ViewChannel });
+    for (const ch of [room(), voice()]) expect(ch.overwrites.map((o) => o.id)).not.toContain(ROLE.judge);
+    // The panel itself now shows the Open state.
+    expect(opened.sent.some((m) => m.how === "editReply" && text(m.payload) === ROOM.panel(true))).toBe(true);
+    // Open is kept by later syncs, and the audit sees it as in step (guards included).
+    await enqueueTeamChannel(rt, GUILD, t.id);
+    expect(room().overwrites.map((o) => o.id)).toContain(ROLE.paid);
+    expect(await auditTeamChannels(rt, () => guild)).toBe(0);
+
+    const closed = await press(rt, { user: B, customId: "el|trtoggle", channelId: t.channelId! });
+    expect(last(closed.sent)).toBe(ROOM.nowPrivate);
+    expect(room().overwrites.map((o) => o.id)).not.toContain(ROLE.paid);
+    expect(room().overwrites.map((o) => o.id)).not.toContain(judge);
+    expect(voice().overwrites.map((o) => o.id)).not.toContain(ROLE.paid);
+  });
+
+  test("the element picker is optional, changes the element like /el team-set-element, and locks after /handin", async () => {
+    const { db, rt, guild } = setup();
+    const t = db.liveTeamFixture("fire", [A, B]);
+    await enqueueTeamChannel(rt, GUILD, t.id);
+    const channelId = t.channelId!;
+
+    const ask = await press(rt, { user: A, customId: "el|trelem", channelId });
+    expect(last(ask.sent)).toBe(ROOM.pickElement("fire"));
+    const options = (ask.sent.at(-1)!.payload as { components: { components: { custom_id: string; options: { value: string }[] }[] }[] }).components[0].components[0];
+    expect(options.options.map((o) => o.value)).toEqual(ELEMENTS.filter((e) => e !== "fire"));
+
+    const outsider = await press(rt, { user: user(61), customId: options.custom_id, channelId, values: ["water"] }, "string");
+    expect(last(outsider.sent)).toBe(ROOM.notYourTeam);
+    expect(t.element).toBe("fire");
+
+    const picked = await press(rt, { user: B, customId: options.custom_id, channelId, values: ["water"] }, "string");
+    await rt.queues.channels.idle();
+    expect(t.element).toBe("water");
+    expect(db.args.get("elemental_bot_team_set_element")?.at(-1)?.[0]).toBe(B); // the student is the audited actor
+    expect(last(picked.sent)).toContain("แปลงใหม่");
+    expect(CATS.water).toContain(guild.byId(channelId).parentId);
+
+    db.handedIn.add(t.id);
+    const locked = await press(rt, { user: A, customId: "el|trelem", channelId });
+    expect(last(locked.sent)).toBe(ROOM.elementLocked);
+    const lockedPick = await press(rt, { user: A, customId: options.custom_id, channelId, values: ["air"] }, "string");
+    expect(last(lockedPick.sent)).toBe(ROOM.elementLocked);
+    expect(t.element).toBe("water");
+  });
+});
+
+describe("team room names Discord rewrites", () => {
+  test("a name Discord normalises its own way is asked for once, never in a loop", async () => {
+    const { db, rt, guild } = setup();
+    const t = db.liveTeamFixture("fire", [A, B]);
+    await enqueueTeamChannel(rt, GUILD, t.id);
+    t.name = "Sky Lab";
+    expect(await auditTeamChannels(rt, () => guild)).toBe(1);
+    await rt.queues.channels.idle();
+    // Discord stores something else than asked (its own normalisation).
+    guild.byId(t.channelId!).name = "sky_lab";
+    const edits = guild.edits.filter((e) => e.name !== undefined).length;
+    expect(await auditTeamChannels(rt, () => guild)).toBe(0);
+    await enqueueTeamChannel(rt, GUILD, t.id);
+    expect(guild.edits.filter((e) => e.name !== undefined).length).toBe(edits);
   });
 });

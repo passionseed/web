@@ -29,6 +29,7 @@ import { createKeyedQueue } from "../queue";
 import { buildRegistry, registry } from "../registry";
 import type { ElementKey } from "../roles";
 import { setMemberRolesPortFactory } from "../staffcheck";
+import { channelSlug } from "../teamRoom";
 import {
   ARCHIVE_ACTION,
   LOCKED_STAFF_ALLOW,
@@ -715,7 +716,7 @@ describe("/el team-create", () => {
     expect(sectorOf(team.slot!)).toBe("water");
     expect(team.status).toBe("active");
     const ch = guild.byId(team.channelId!);
-    expect(ch.name).toBe(`water-${String(team.slot).padStart(2, "0")}`);
+    expect(ch.name).toBe("rain-catcher");
     expect(CATS.water).toContain(ch.parentId);
     expect(people(ch)).toEqual([user(1), user(2), user(3)]);
     expect(ch.overwrites.map((o) => o.id)).not.toContain(ROLE.judge);
@@ -784,7 +785,7 @@ describe("/el team-set-element", () => {
     expect(db.canvasLinks.has(t.id)).toBe(false);
     // Same channel (history kept), new name, new category, same people.
     expect(t.channelId).toBe(ch.id);
-    expect(ch.name).toBe(`water-${String(t.slot).padStart(2, "0")}`);
+    expect(ch.name).toBe(channelSlug(t.name));
     expect(CATS.water).toContain(ch.parentId);
     expect(people(ch)).toEqual([user(1), user(2)]);
     expect(guild.channels.filter((c) => c.kind === "text")).toHaveLength(1);
@@ -818,14 +819,14 @@ describe("/el team-set-element", () => {
 // ---------------------------------------------------------------------------
 
 describe("/el team-rename", () => {
-  test("renames in SQL and keeps the channel's name and overwrites", async () => {
+  test("renames in SQL, renames both rooms after the project and keeps the overwrites", async () => {
     const { db, guild, rt } = setup();
     const t = db.liveTeam("earth", [user(1), user(2)]);
     const ch = guild.channelFor(db, t);
-    const name = ch.name;
+    expect(ch.name).not.toBe("soil-sensor");
     const { sent } = await el(rt, SUB.rename, { slot: t.slot, project: "Soil Sensor" });
     expect(t.name).toBe("Soil Sensor");
-    expect(ch.name).toBe(name);
+    expect(ch.name).toBe("soil-sensor");
     expect(people(ch)).toEqual([user(1), user(2)]);
     expect(last(sent)).toContain(OPS.renamed(t.slot!, "Soil Sensor"));
   });
@@ -1104,7 +1105,7 @@ describe("team voice rooms", () => {
     const text = guild.byId(team.channelId!);
     const voice = guild.byId(team.voiceId!);
     expect(voice.kind).toBe("voice");
-    expect(voice.name).toBe(text.name);
+    expect(channelSlug(voice.name)).toBe(text.name);
     expect(voice.parentId).toBe(text.parentId);
     expect(people(voice)).toEqual([user(1), user(2), user(3)]);
     for (const o of voice.overwrites.filter((x) => x.type === "member" && x.id !== BOT)) expect(o.allow).toBe(VOICE_MEMBER_ALLOW);
@@ -1119,7 +1120,7 @@ describe("team voice rooms", () => {
     const voice = guild.voiceFor(db, t);
     await el(rt, SUB.setElement, { slot: t.slot, element: "water" });
     expect(t.voiceId).toBe(voice.id);
-    expect(voice.name).toBe(`water-${String(t.slot).padStart(2, "0")}`);
+    expect(voice.name).toBe(t.name);
     expect(voice.parentId).toBe(CATS.water[0]);
     expect(people(voice)).toEqual([user(1), user(2)]);
     expect(guild.channels.filter(isVoice)).toHaveLength(1);
