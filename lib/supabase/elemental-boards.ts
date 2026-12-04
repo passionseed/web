@@ -267,6 +267,40 @@ export async function loadOwnTeamBoardHref(userId: string, edition: string): Pro
 }
 
 /**
+ * True when this sign-up's team has a board but the board is on another
+ * account: the bot adds the account that holds the student's Discord, and
+ * some students signed up (and sign in) with an email account that is not
+ * that one. The home then asks them to sign in with Discord. False on no
+ * board, or on any error.
+ */
+export async function teamBoardOnOtherAccount(registrationId: string, edition: string): Promise<boolean> {
+  try {
+    const db = createAdminClient();
+    const { data: rows, error } = await db.from("hackathon_event_registration_members").select("id").eq("registration_id", registrationId).limit(10);
+    if (error) throw error;
+    const memberIds = (rows ?? []).map((r: { id: string }) => r.id);
+    if (memberIds.length === 0) return false;
+    const { data: discordRows, error: discordError } = await db
+      .from("elemental_members")
+      .select("team_id")
+      .eq("edition", edition)
+      .in("registration_member_id", memberIds)
+      .not("team_id", "is", null)
+      .limit(1);
+    if (discordError) throw discordError;
+    const teamId = (discordRows ?? [])[0]?.team_id as string | undefined;
+    if (!teamId) return false;
+    const { data: boards, error: boardError } = await db.from("elemental_boards").select("board_id").eq("edition", edition).eq("team_id", teamId).limit(1);
+    if (boardError) throw boardError;
+    return (boards ?? []).length > 0;
+  } catch (error) {
+    const code = error && typeof error === "object" && "code" in error ? String((error as { code: unknown }).code) : "unknown";
+    console.error(`[elemental home] team board account check failed: ${code}`);
+    return false;
+  }
+}
+
+/**
  * One whiteboard read the way the overview reads a team board, for staff to
  * try the page before teams have boards (`?board=<id>` on
  * /admin/hackathon/elemental/boards): its team frame's plot label gives the

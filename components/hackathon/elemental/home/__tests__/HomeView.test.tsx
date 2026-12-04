@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 
 import { demoHome, demoNow } from "@/lib/hackathon/elemental/home-demo";
 
@@ -7,6 +7,7 @@ import { DISCORD_OUTCOME_COPY } from "../../PaidAccount";
 import { openingLongTh } from "../../elemental-faq";
 import { SAVE_THE_DATE_CONNECT } from "../../SaveTheDate";
 import { HomeView } from "../HomeView";
+import { BOARD_SETUP_COPY } from "../TeamBoardCard";
 
 jest.mock("next/navigation", () => ({ useRouter: () => ({ push: jest.fn(), refresh: jest.fn() }), usePathname: () => "/" }));
 jest.mock("@/utils/supabase/client", () => ({ createClient: jest.fn() }));
@@ -50,9 +51,29 @@ describe("HomeView next steps", () => {
     expect(within(next).queryByText("ไวท์บอร์ดของทีม")).toBeNull();
   });
 
-  it("has no whiteboard card before the team has a board", () => {
+  it("still shows the whiteboard card before the team has a board, and asks for Discord in a popup", () => {
     renderHome({ phase: "before", mentors: "1" });
-    expect(screen.queryByText("ไวท์บอร์ดของทีม")).toBeNull();
+    expect(screen.queryByRole("link", { name: /เปิดไวท์บอร์ด/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /ไวท์บอร์ดของทีม/ }));
+    const popup = screen.getByRole("alertdialog");
+    expect(within(popup).getByText(BOARD_SETUP_COPY.team.title)).toBeInTheDocument();
+    expect(within(popup).getByRole("link", { name: "เข้า Discord" })).toBeInTheDocument();
+  });
+
+  it("asks to sign in with Discord when the team's board is on the Discord account", () => {
+    renderHome({ phase: "before", board: "other" });
+    fireEvent.click(screen.getByRole("button", { name: /ไวท์บอร์ดของทีม/ }));
+    const popup = screen.getByRole("alertdialog");
+    expect(within(popup).getByText(BOARD_SETUP_COPY.otherAccount.title)).toBeInTheDocument();
+    expect(within(popup).getByRole("button", { name: BOARD_SETUP_COPY.otherAccount.button })).toBeInTheDocument();
+  });
+
+  it("asks to set Discord up first when it isn't connected", () => {
+    renderHome({ phase: "before", step: "discord" });
+    fireEvent.click(screen.getByRole("button", { name: /ไวท์บอร์ดของทีม/ }));
+    const popup = screen.getByRole("alertdialog");
+    expect(within(popup).getByText(BOARD_SETUP_COPY.connect.title)).toBeInTheDocument();
+    expect(within(popup).getByRole("button", { name: CONNECT_DISCORD_LABEL })).toBeInTheDocument();
   });
 
   it("shows nothing extra when neither page is live", () => {

@@ -25,6 +25,8 @@ export type HomeData = {
   mentorsUrl: string | null;
   /** The team's own whiteboard, once the bot has made it and this account is on it. */
   teamBoardUrl: string | null;
+  /** The team has a board, but on the account that holds their Discord, not this one (sign in with Discord to open it). */
+  teamBoardOtherAccount?: boolean;
   boardName: string | null;
   /** Board names can be set now (teamStyleEditable). */
   canName: boolean;
