@@ -245,9 +245,9 @@ export async function loadElementalTeamBoards(
 export async function loadOwnTeamBoardHref(userId: string, edition: string): Promise<string | null> {
   try {
     const db = createAdminClient();
-    const { data: mine, error } = await db.from("whiteboard_members").select("board_id").eq("user_id", userId).range(0, 199);
+    const { data: mine, error } = await db.from("whiteboard_members").select("whiteboard_id").eq("user_id", userId).range(0, 199);
     if (error) throw error;
-    const boardIds = [...new Set((mine ?? []).map((m: { board_id: string | null }) => m.board_id).filter((id): id is string => typeof id === "string"))];
+    const boardIds = [...new Set((mine ?? []).map((m: { whiteboard_id: string | null }) => m.whiteboard_id).filter((id): id is string => typeof id === "string"))];
     if (boardIds.length === 0) return null;
     const { data: boards, error: boardError } = await db
       .from("elemental_boards")

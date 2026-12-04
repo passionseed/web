@@ -396,17 +396,13 @@ function StepCard({ icon: Icon, href, title, body, link, standout }: StepCardPro
 }
 
 /**
- * What comes after Discord: the team's own whiteboard, the team's seat on the
- * island, and a talk with the problem owner. Quiet cards under the main one;
+ * What comes after Discord: the team's seat on the island and a talk with the
+ * problem owner (the team's whiteboard sits under the guidebook). Quiet cards under the main one;
  * the main card keeps the only bright button. Each shows only once its page
- * is live (its env flag, or for the whiteboard, once the bot has made it).
+ * is live (its env flag).
  */
 function NextSteps({ data, showIsland }: { data: HomeData; showIsland: boolean }) {
   const cards = [
-    // [TH-REVIEW] the body is how a team uses the board, the same lines its pinned Discord message has (lib/elemental/board/copy.ts).
-    ...(data.teamBoardUrl
-      ? [{ key: "board", icon: StickyNote, href: data.teamBoardUrl, title: "ไวท์บอร์ดของทีม", body: BOARD_COPY.use.quote, link: "เปิดไวท์บอร์ด" }]
-      : []),
     ...(showIsland && data.islandUrl
       ? [{ key: "island", icon: MapIcon, href: data.islandUrl, title: "แปลงของทีมบนเกาะ Elemental", body: "แปลงของทีมเราบนเกาะ โตตามจำนวนคนที่ลองใช้ผลงาน", link: "ไปที่เกาะ" }]
       : []),
@@ -543,6 +539,11 @@ export function HomeView({ data, now, discordOutcome, lobby, demo }: Props) {
               body="โจทย์ 5 ธาตุ รางวัล ตารางงาน เกณฑ์ตัดสิน และจะขอความช่วยเหลือยังไง"
               link="เปิดคู่มือ"
             />
+            {/* The team's own board, straight under the guidebook (Angpao, 2026-12-04). Only the team's members get a link: the bot keeps who is on the board in step with the team channel. */}
+            {/* [TH-REVIEW] the body is how a team uses the board, the same lines its pinned Discord message has (lib/elemental/board/copy.ts). */}
+            {data.teamBoardUrl && (
+              <StepCard icon={StickyNote} href={data.teamBoardUrl} title="ไวท์บอร์ดของทีม" body={BOARD_COPY.use.quote} link="เปิดไวท์บอร์ด" />
+            )}
             <StepCard
               icon={ClipboardList}
               href={demo ? `${ORIENTATION_PATH}/demo` : ORIENTATION_PATH}
