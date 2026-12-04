@@ -1,7 +1,7 @@
 /**
  * @jest-environment node
  */
-import { isResendLimitError, sentByBrevoAfterResendLimit, sendWithBrevo } from "../brevo-fallback";
+import { isResendLimitError, sendTransactional, sentByBrevoAfterResendLimit, sendWithBrevo } from "../brevo-fallback";
 
 const message = {
   from: "PassionSeed <hi@noreply.passionseed.org>",
@@ -18,6 +18,7 @@ let fetchMock: jest.Mock;
 beforeEach(() => {
   process.env = { ...env, BREVO_API_KEY: "test-key" };
   delete process.env.BREVO_FROM_EMAIL;
+  delete process.env.EMAIL_PRIMARY;
   fetchMock = jest.fn().mockResolvedValue({ ok: true, status: 201 });
   global.fetch = fetchMock as unknown as typeof fetch;
   jest.spyOn(console, "warn").mockImplementation(() => {});
@@ -80,5 +81,44 @@ describe("sentByBrevoAfterResendLimit", () => {
   it("returns false when Brevo also fails", async () => {
     fetchMock.mockResolvedValue({ ok: false, status: 500 });
     await expect(sentByBrevoAfterResendLimit({ statusCode: 429 }, message)).resolves.toBe(false);
+  });
+});
+
+describe("sendTransactional", () => {
+  const limit = { message: "You have reached your daily email sending quota.", statusCode: 429, name: "daily_quota_exceeded" };
+
+  it("by default tries Resend first and uses Brevo only on a limit error", async () => {
+    const resendOk = jest.fn().mockResolvedValue({ error: null });
+    await expect(sendTransactional(message, resendOk)).resolves.toEqual({ error: null });
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    const resendCapped = jest.fn().mockResolvedValue({ error: limit });
+    await expect(sendTransactional(message, resendCapped)).resolves.toEqual({ error: null });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("with EMAIL_PRIMARY=brevo skips Resend when Brevo sends", async () => {
+    process.env.EMAIL_PRIMARY = "brevo";
+    const resendSend = jest.fn();
+    await expect(sendTransactional(message, resendSend)).resolves.toEqual({ error: null });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(resendSend).not.toHaveBeenCalled();
+  });
+
+  it("with EMAIL_PRIMARY=brevo falls back to Resend when Brevo fails, and does not retry Brevo", async () => {
+    process.env.EMAIL_PRIMARY = "brevo";
+    fetchMock.mockResolvedValue({ ok: false, status: 429 });
+    const resendSend = jest.fn().mockResolvedValue({ error: limit });
+    await expect(sendTransactional(message, resendSend)).resolves.toEqual({ error: limit });
+    expect(resendSend).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("ignores EMAIL_PRIMARY=brevo without a Brevo key", async () => {
+    process.env.EMAIL_PRIMARY = "brevo";
+    delete process.env.BREVO_API_KEY;
+    const resendSend = jest.fn().mockResolvedValue({ error: null });
+    await expect(sendTransactional(message, resendSend)).resolves.toEqual({ error: null });
+    expect(resendSend).toHaveBeenCalledTimes(1);
   });
 });
