@@ -145,6 +145,22 @@ export const OWNER_PROBLEMS: readonly OwnerProblem[] = [
       ]
     : []),
   {
+    element: "fire",
+    id: "jen",
+    // Angpao's cut v8 (brain PR #178); Big, 2026-12-04: "fire is dr jain,
+    // already cut". Name and role as he says them in the clip; his surname
+    // isn't confirmed, so it stays off this tile.
+    ownerTh: "ดร.เจน",
+    ownerRoleTh: "ประธาน สภาลมหายใจกรุงเทพ",
+    titleTh: "ถ้าเขาไม่เผา เขาควรจะได้เงิน",
+    bodyTh:
+      "เรามีการเผาภาคเกษตร ได้แก่ การเผานา เผาไร่อ้อย ปีนึงประมาณ 7 ล้านไร่ เหตุผลหนึ่ง เนื่องจากมันง่าย สะดวก แล้วก็เป็นวิธีการที่มีต้นทุนที่ต่ำที่สุดอันหนึ่ง\n\nความทุกข์ก็ตกกับประชาชนที่อยู่ในพื้นที่ใกล้เคียง ก็คือจะต้องสูดควัน สูดฝุ่น ก็ไปทำให้มีปัญหาสุขภาพ มีอายุขัยที่สั้นลง",
+    askTh:
+      "อยากให้น้องช่วยกันดูว่า เราจะลดการเผาภาคเกษตรลงได้อย่างไร ต้องแอบบอกนิดนึงว่า ชาวนาก็เป็นอาชีพที่ยากจนมาก เพราะฉะนั้น ถ้าเขาไม่เผา เขาควรจะได้เงิน นี่คือคำตอบนะครับ ลองหาวิธีการแล้วกัน",
+    clip: { src: `${OWNER_CDN}/fire/jen-v8-web.b2e666a0.mp4`, poster: `${OWNER_CDN}/fire/jen-poster.53dde629.jpg` },
+    confirmed: { by: "Big", on: "2026-12-04" },
+  },
+  {
     element: "water",
     id: "mekong",
     // Name and title as มาลี sent them, 2026-12-04 (brain PR #188).
