@@ -24,10 +24,14 @@ export type ZoneSpec = Box & { zone: EvidenceZone };
 
 /** Two notes side by side, inside the zone's padding. */
 const COLUMN_WIDTH = 2 * SHIFT_CARD_WIDTH + SLOT_GAP + 2 * ZONE_PAD;
+/** The problem map's room for an arrow between its three rows of notes (causes, the problem, effects). */
+const MAP_ARROW_ROOM = 80;
+const MAP_WIDTH = 3 * SHIFT_CARD_WIDTH + 2 * MAP_ARROW_ROOM + 2 * ZONE_PAD;
 const COLUMN_GAP = 16;
 /** Room for three lines of notes: two above the features column's line and one of parked ideas below it. Columns grow as notes are added. */
 const COLUMN_HEIGHT = 800;
-const ROW_WIDTH = EVIDENCE_ZONES.length * COLUMN_WIDTH + (EVIDENCE_ZONES.length - 1) * COLUMN_GAP;
+const zoneWidth = (zone: EvidenceZone) => (zone === "map" ? MAP_WIDTH : COLUMN_WIDTH);
+const ROW_WIDTH = EVIDENCE_ZONES.reduce((sum, z) => sum + zoneWidth(z), 0) + (EVIDENCE_ZONES.length - 1) * COLUMN_GAP;
 const FRAME_PAD = 40;
 /** Room above the columns for the plot label, the flow line and the column titles. */
 const FRAME_TOP = 172;
@@ -42,10 +46,18 @@ const CHAR_WIDTH = 0.62;
 /** One line of notes: a note's height and the gap under it (zoneFreeSlot's step). */
 const NOTE_LINE = SHIFT_CARD_HEIGHT + SLOT_GAP;
 const COLUMN_TINT = "#f4f1ea";
+const ARROW_COLOR = "#868e96";
+/** Space between an arrow's end and the note it is bound to, as Excalidraw leaves it. */
+const ARROW_GAP = 4;
 const DIVIDER_COLOR = "#b9b2a2";
 
 /** Each column's note colour, from the SHIFT sticky colours where the column is a SHIFT kind. */
 export const NOTE_COLOR: Record<StarterKind, string> = {
+  map: "#fff3bf",
+  core: "#ffc9c9",
+  cause: "#fff3bf",
+  effect: "#c3fae8",
+  others: "#e5dbff",
   target: "#d7b8ff",
   interview: "#ffe680",
   problem: "#ffb3d1",
@@ -58,6 +70,11 @@ export const NOTE_COLOR: Record<StarterKind, string> = {
 
 /** The SHIFT card kind each starter is (versions, whiteboard:read); none for pitch. */
 const STARTER_CARD: Record<StarterKind, string | null> = {
+  map: null,
+  core: null,
+  cause: null,
+  effect: null,
+  others: null,
   target: "target",
   interview: "interview",
   problem: "problem",
@@ -70,13 +87,12 @@ const STARTER_CARD: Record<StarterKind, string | null> = {
 
 /** The columns, relative to the frame's inner top-left (below the titles). */
 export function boardZones(): ZoneSpec[] {
-  return EVIDENCE_ZONES.map((zone, i) => ({
-    zone,
-    x: i * (COLUMN_WIDTH + COLUMN_GAP),
-    y: 0,
-    width: COLUMN_WIDTH,
-    height: COLUMN_HEIGHT,
-  }));
+  let x = 0;
+  return EVIDENCE_ZONES.map((zone) => {
+    const spec = { zone, x, y: 0, width: zoneWidth(zone), height: COLUMN_HEIGHT };
+    x += spec.width + COLUMN_GAP;
+    return spec;
+  });
 }
 
 export const FRAME_SIZE = {
@@ -84,8 +100,9 @@ export const FRAME_SIZE = {
   height: FRAME_TOP + COLUMN_HEIGHT + FRAME_PAD,
 };
 
-/** Where the grey line wraps, and how many lines it may take above the notes. */
+/** Where a zone's grey line wraps, and how many lines it may take above the notes. */
 export const LINE_LAYOUT = { width: COLUMN_WIDTH - 2 * ZONE_PAD - ADD_BUTTON_ROOM, fontSize: LINE_SIZE, top: 16, charWidth: CHAR_WIDTH };
+export const lineWidth = (zone: { width: number }) => zone.width - 2 * ZONE_PAD - ADD_BUTTON_ROOM;
 
 /** The frame id for a team: stable, and within the canvas link's [A-Za-z0-9_-]{1,100}. */
 export const teamFrameId = (teamId: string) => `elemental-${teamId}`;
@@ -128,8 +145,18 @@ export type FrameInput = {
 
 export type BoardElement = Record<string, unknown> & { id: string; type: string; index: string };
 
-/** A starter note's place in its column: which of the two note columns, and its top from the zone's inner top. */
-type Slot = { col: 0 | 1; top: number };
+/** A starter note's place in its column: its left and top from the zone's inner top-left. */
+type Slot = { left: number; top: number };
+
+/** The problem map's three rows, left to right: causes, the problem, effects. */
+const MAP_ROW = [0, SHIFT_CARD_WIDTH + MAP_ARROW_ROOM, 2 * (SHIFT_CARD_WIDTH + MAP_ARROW_ROOM)];
+/** Arrows the map starts with: causes into the problem, the problem out to its effects (indexes into its starters). */
+const MAP_ARROWS: [number, number][] = [
+  [1, 0],
+  [2, 0],
+  [0, 3],
+  [0, 4],
+];
 
 /**
  * The starters in each column, in reading order, and where they sit: on
@@ -141,19 +168,29 @@ function starters(): Record<EvidenceZone, { kind: StarterKind; text: string; slo
     return Array.from({ length: BOARD_COPY.starterCount[zone] }, (_, i) => ({
       kind: zone as StarterKind,
       text,
-      slot: { col: (i % 2) as 0 | 1, top: Math.floor(i / 2) * NOTE_LINE },
+      slot: { left: (i % 2) * (SHIFT_CARD_WIDTH + SLOT_GAP), top: Math.floor(i / 2) * NOTE_LINE },
     }));
   };
+  const m = BOARD_COPY.map;
   return {
+    // The problem first (index 0, as MAP_ARROWS counts), then two causes, two effects, and who else is involved.
+    map: [
+      { kind: "core", text: m.core, slot: { left: MAP_ROW[1], top: NOTE_LINE / 2 } },
+      { kind: "cause", text: m.cause, slot: { left: MAP_ROW[0], top: 0 } },
+      { kind: "cause", text: m.cause, slot: { left: MAP_ROW[0], top: NOTE_LINE } },
+      { kind: "effect", text: m.effect, slot: { left: MAP_ROW[2], top: 0 } },
+      { kind: "effect", text: m.effect, slot: { left: MAP_ROW[2], top: NOTE_LINE } },
+      { kind: "others", text: m.others, slot: { left: MAP_ROW[1], top: NOTE_LINE / 2 + NOTE_LINE } },
+    ],
     target: copies("target"),
     interview: copies("interview"),
     problem: copies("problem"),
     idea: copies("idea"),
     // The prototype and the before → after sit above the test notes, so bot notes never land on them.
     test: [
-      { kind: "prototype", text: BOARD_COPY.prototype, slot: { col: 0, top: 0 } },
-      { kind: "change", text: BOARD_COPY.change, slot: { col: 1, top: 0 } },
-      ...copies("test").map((s) => ({ ...s, slot: { col: s.slot.col, top: s.slot.top + NOTE_LINE } })),
+      { kind: "prototype", text: BOARD_COPY.prototype, slot: { left: 0, top: 0 } },
+      { kind: "change", text: BOARD_COPY.change, slot: { left: SHIFT_CARD_WIDTH + SLOT_GAP, top: 0 } },
+      ...copies("test").map((s) => ({ ...s, slot: { left: s.slot.left, top: s.slot.top + NOTE_LINE } })),
     ],
     pitch: copies("pitch"),
   };
@@ -262,6 +299,32 @@ export function buildTeamFrame(input: FrameInput): BoardElement[] {
     return [rect, label];
   };
 
+  /** An arrow from one note's right edge to another's left edge, bound to both, so it follows them when they move. */
+  const arrow = (id: string, from: BoardElement, to: BoardElement): BoardElement => {
+    const box = (el: BoardElement) => el as unknown as Box;
+    const a = box(from);
+    const b = box(to);
+    const start = { x: a.x + a.width + ARROW_GAP, y: a.y + a.height / 2 };
+    const end = { x: b.x - ARROW_GAP, y: b.y + b.height / 2 };
+    for (const el of [from, to]) (el.boundElements as { id: string; type: string }[]).push({ id, type: "arrow" });
+    return base(id, "arrow", { x: start.x, y: start.y, width: Math.abs(end.x - start.x), height: Math.abs(end.y - start.y) }, {
+      strokeColor: ARROW_COLOR,
+      roundness: { type: 2 },
+      locked: false,
+      points: [
+        [0, 0],
+        [end.x - start.x, end.y - start.y],
+      ],
+      lastCommittedPoint: null,
+      startBinding: { elementId: from.id, focus: 0, gap: ARROW_GAP },
+      endBinding: { elementId: to.id, focus: 0, gap: ARROW_GAP },
+      startArrowhead: null,
+      endArrowhead: "arrow",
+      elbowed: false,
+      customData: { ...who },
+    });
+  };
+
   const fx = ORIGIN;
   const fy = ORIGIN;
   const ox = fx + FRAME_PAD;
@@ -280,10 +343,18 @@ export function buildTeamFrame(input: FrameInput): BoardElement[] {
         strokeColor: "transparent",
         backgroundColor: COLUMN_TINT,
         roundness: { type: 3 },
-        customData: { ...who, zone: z.zone, title: copy.title, minHeight: z.height, note: { text: copy.note, color: NOTE_COLOR[z.zone] } },
+        customData: {
+          ...who,
+          zone: z.zone,
+          title: copy.title,
+          minHeight: z.height,
+          note: { text: copy.note, color: NOTE_COLOR[z.zone] },
+          // The map's notes keep their own colours (cause, problem, effect): stickies put there are not recoloured.
+          ...(z.zone === "map" ? { adopt: false } : {}),
+        },
       }),
       text(`${zid}-title`, zx + ZONE_PAD, oy - TITLE_SIZE * 1.35 - 10, copy.title, TITLE_SIZE, { zoneLabel: z.zone }),
-      text(`${zid}-label`, zx + ZONE_PAD, oy + z.y + LINE_LAYOUT.top, wrapLabel(copy.line, LINE_LAYOUT.width, LINE_SIZE), LINE_SIZE, { zoneLabel: z.zone }, 60),
+      text(`${zid}-label`, zx + ZONE_PAD, oy + z.y + LINE_LAYOUT.top, wrapLabel(copy.line, lineWidth(z), LINE_SIZE), LINE_SIZE, { zoneLabel: z.zone }, 60),
     );
     const innerX = zx + ZONE_PAD;
     const innerY = oy + z.y + ZONE_HEADER;
@@ -299,10 +370,12 @@ export function buildTeamFrame(input: FrameInput): BoardElement[] {
         text(`${zid}-parked`, innerX, innerY + DIVIDER_TOP + 8, BOARD_COPY.parked, LINE_SIZE, { elementalDivider: true }, 60),
       );
     }
-    plan[z.zone].forEach((s, i) => {
-      const x = innerX + s.slot.col * (SHIFT_CARD_WIDTH + SLOT_GAP);
-      out.push(...note(`${zid}-starter-${i}`, x, innerY + s.slot.top, s.kind, s.text));
+    const notes = plan[z.zone].map((s, i) => {
+      const made = note(`${zid}-starter-${i}`, innerX + s.slot.left, innerY + s.slot.top, s.kind, s.text);
+      out.push(...made);
+      return made[0];
     });
+    if (z.zone === "map") for (const [from, to] of MAP_ARROWS) out.push(arrow(`${zid}-arrow-${from}-${to}`, notes[from], notes[to]));
   });
   const editors = [...new Set((input.editors ?? []).filter((id) => id !== input.ownerId))].sort();
   out.push(

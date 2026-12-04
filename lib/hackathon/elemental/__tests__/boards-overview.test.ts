@@ -21,7 +21,7 @@ function makeRow(overrides: Partial<TeamBoardRow> = {}): TeamBoardRow {
     plot: "water-01",
     boardId: "b1",
     frameId: "f1",
-    columns: { target: 1, interview: 2, problem: 1, idea: 1, test: 1, pitch: 0 },
+    columns: { map: 0, target: 1, interview: 2, problem: 1, idea: 1, test: 1, pitch: 0 },
     countedTesters: 1,
     prototypeWritten: false,
     changeWritten: false,

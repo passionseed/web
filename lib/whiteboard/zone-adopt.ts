@@ -66,6 +66,8 @@ export function zoneAdoptions(elements: readonly AdoptElement[], frameId: string
   if (!frame) return [];
   const zones = live
     .filter((el) => el.type === "rectangle" && el.frameId === frameId && typeof el.customData?.zone === "string" && zoneNoteOf(el))
+    // A zone may keep its notes as they are (the problem map, whose notes are causes, a problem and effects).
+    .filter((el) => el.customData?.adopt !== false)
     .sort((a, b) => a.width * a.height - b.width * b.height);
   if (zones.length === 0) return [];
   const byId = new Map(live.map((el) => [el.id, el]));

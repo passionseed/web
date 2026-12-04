@@ -104,7 +104,7 @@ describe("readTeamBoard", () => {
     expect(empty.frame).toBeNull();
     expect(empty.lastEdited).toBeNull();
     expect(empty.editorsLast24h).toBe(0);
-    expect(empty.columns).toEqual({ target: 0, interview: 0, problem: 0, idea: 0, test: 0, pitch: 0 });
+    expect(empty.columns).toEqual({ map: 0, target: 0, interview: 0, problem: 0, idea: 0, test: 0, pitch: 0 });
     expect(empty.changeWritten).toBe(false);
     expect(empty.prototypeWritten).toBe(false);
     for (const z of EVIDENCE_ZONES) {
@@ -201,7 +201,7 @@ describe("readTeamBoard", () => {
     expect(res.zones.test[0]).toMatchObject({ card: "test", source: "tester" });
     expect(res.zones.problem.map((n) => n.id)).toEqual(["text-note"]);
     expect(res.zones.pitch.map((n) => n.id)).toEqual(["pitch-edge-in"]);
-    expect(res.columns).toEqual({ target: 0, interview: 2, problem: 1, idea: 0, test: 1, pitch: 1 });
+    expect(res.columns).toEqual({ map: 0, target: 0, interview: 2, problem: 1, idea: 0, test: 1, pitch: 1 });
   });
 
   it("reads a fresh board as empty, and counts starters once the team writes on them", () => {
@@ -209,7 +209,7 @@ describe("readTeamBoard", () => {
     const fresh = buildTeamFrame({ teamId: TEAM, label: "water-03", ownerId: "owner", now: NOW }) as unknown as RawBoardElement[];
     const blank = readTeamBoard(fresh, undefined, NOW);
     expect(blank.frame?.label).toBe("water-03");
-    expect(blank.columns).toEqual({ target: 0, interview: 0, problem: 0, idea: 0, test: 0, pitch: 0 });
+    expect(blank.columns).toEqual({ map: 0, target: 0, interview: 0, problem: 0, idea: 0, test: 0, pitch: 0 });
     expect(blank.prototypeWritten).toBe(false);
     expect(blank.changeWritten).toBe(false);
 
@@ -222,10 +222,11 @@ describe("readTeamBoard", () => {
     // A cleared starter is still nothing.
     board = board.map((el) => (el.id === `elemental-${TEAM}-zone-pitch-starter-0-t` ? { ...el, originalText: "  " } : el));
     // A note added without a template (a plain sticky) counts as it is.
-    board.push(makeNote("plain", `elemental-${TEAM}`, 140 + 40 + 5 * 568 + 24, 172 + 100 + 96, { type: "rectangle" }));
+    const pitch = fresh.find((el) => (el.customData as { zone?: string } | null)?.zone === "pitch") as { x: number; y: number };
+    board.push(makeNote("plain", `elemental-${TEAM}`, pitch.x + 24, pitch.y + 96, { type: "rectangle" }));
 
     const read = readTeamBoard(board, undefined, NOW);
-    expect(read.columns).toEqual({ target: 0, interview: 1, problem: 0, idea: 0, test: 0, pitch: 1 });
+    expect(read.columns).toEqual({ map: 0, target: 0, interview: 1, problem: 0, idea: 0, test: 0, pitch: 1 });
     expect(read.zones.test.map((n) => n.starter)).toEqual(["prototype", "change"]);
     expect(read.prototypeWritten).toBe(true);
     expect(read.changeWritten).toBe(true);

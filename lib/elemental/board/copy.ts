@@ -15,21 +15,29 @@ export const BOARD_COPY: {
   starterCount: Record<EvidenceZone, number>;
   prototype: string;
   change: string;
+  /** The problem map's starters: the problem in the middle, causes before it, effects after it, and who else is involved. */
+  map: { core: string; cause: string; effect: string; others: string };
   parked: string;
   /** How a team uses its board, said where they find it: the pinned message in their channel, and the home card. */
   use: { quote: string; meeting: string; onsite: string };
   staff: { quiet: string; nudges: string[] };
 } = {
   // [TH-REVIEW] under the plot label: the order the week runs in.
-  flow: "ฟังคน → สรุปปัญหา → คิดทางแก้ → ให้ลอง → ดูว่าเขาอยากได้ไหม",
+  flow: "เดาปัญหา → ฟังคน → สรุปปัญหา → คิดทางแก้ → ให้ลอง → ดูว่าเขาอยากได้ไหม",
   // The plot label only, never a project or a person.
   header: (label: string) => label,
   columns: {
+    // [TH-REVIEW] Big, 4 Dec: "still don't know exactly what problem, and no system map of problem".
+    map: {
+      title: "แผนที่ปัญหา",
+      line: "สิ่งที่ทีมคิดว่าเกิดขึ้น ก่อนไปคุยกับคนจริง · เพิ่มโน้ตแล้วลากลูกศรต่อได้เลย",
+      note: "สาเหตุ: …",
+    },
     // [TH-REVIEW] title, the grey line under it, and the note "+ เพิ่ม" adds (also the starter note).
     target: {
       title: "คนที่เราช่วย",
       line: "ใคร เจอปัญหาตอนไหน (คนที่ใช้จริง ไม่ใช่คนให้โจทย์)",
-      note: "กลุ่มคน: …\nเจอปัญหาตอนไหน: …",
+      note: "กลุ่มคน: …\nปัญหาที่เขาเจอ: …\nเจอปัญหาตอนไหน: …",
     },
     // [TH-REVIEW]
     interview: {
@@ -62,11 +70,18 @@ export const BOARD_COPY: {
       note: "คนที่ดู (เป็นคนแบบไหน ไม่ใส่ชื่อ): …\nดูจบแล้ว เขาทำอะไร: …",
     },
   },
-  starterCount: { target: 1, interview: 3, problem: 1, idea: 1, test: 1, pitch: 3 },
+  starterCount: { map: 0, target: 1, interview: 3, problem: 1, idea: 1, test: 1, pitch: 3 },
   // [TH-REVIEW] the first starter in the test column: where the prototype is.
   prototype: "ต้นแบบที่ให้ลอง (ลิงก์หรือรูป): …",
   // [TH-REVIEW] the second: the change made after feedback.
   change: "ก่อนแก้ → หลังแก้ (เขียนหลังแก้เสร็จ)\nก่อนแก้: …\nหลังแก้: …\nแก้เพราะตอนลองเจอว่า: …",
+  // [TH-REVIEW] the problem map's starters.
+  map: {
+    core: "ปัญหา (ใคร เจออะไร): …",
+    cause: "สาเหตุ: …",
+    effect: "ผลที่ตามมา: …",
+    others: "ใครเกี่ยวข้องอีก: …",
+  },
   // [TH-REVIEW] under the line in the features column.
   parked: "ไอเดียที่ยังไม่ทำ",
   use: {

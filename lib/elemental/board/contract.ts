@@ -31,12 +31,14 @@
 export const EVIDENCE_BOXES = ["E1.1", "E1.2", "E1.3", "E2.1", "E2.2", "E3.1", "E3.2"] as const;
 export type EvidenceBox = (typeof EVIDENCE_BOXES)[number];
 
-/** The six columns, left to right. */
-export const EVIDENCE_ZONES = ["target", "interview", "problem", "idea", "test", "pitch"] as const;
+/** The sections, left to right: the problem map, then the six columns. */
+export const EVIDENCE_ZONES = ["map", "target", "interview", "problem", "idea", "test", "pitch"] as const;
 export type EvidenceZone = (typeof EVIDENCE_ZONES)[number];
 
 /** Which box each column is evidence for. The test column also holds E3.1: its before → after starter. */
 export const ZONE_BOX: Record<EvidenceZone, EvidenceBox> = {
+  // The team's first guess at the problem, before interviews; the problem column is the one after them.
+  map: "E1.3",
   target: "E1.1",
   interview: "E1.2",
   problem: "E1.3",
@@ -46,7 +48,7 @@ export const ZONE_BOX: Record<EvidenceZone, EvidenceBox> = {
 };
 
 /** The starter notes a board comes with, beyond one per column's own template. */
-export const STARTER_KINDS = ["prototype", "change"] as const;
+export const STARTER_KINDS = ["prototype", "change", "core", "cause", "effect", "others"] as const;
 export type StarterKind = EvidenceZone | (typeof STARTER_KINDS)[number];
 
 /**

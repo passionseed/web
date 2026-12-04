@@ -120,7 +120,7 @@ describe("loadElementalTeamBoards", () => {
       plot: "water-03",
       boardId: "board-water",
       frameId: "frame-w3",
-      columns: { target: 0, interview: 1, problem: 1, idea: 1, test: 2, pitch: 0 },
+      columns: { map: 0, target: 0, interview: 1, problem: 1, idea: 1, test: 2, pitch: 0 },
       countedTesters: 2,
       prototypeWritten: false,
       changeWritten: false,
@@ -133,7 +133,7 @@ describe("loadElementalTeamBoards", () => {
       plot: "fire-05",
       boardId: null,
       frameId: null,
-      columns: { target: 0, interview: 0, problem: 0, idea: 0, test: 0, pitch: 0 },
+      columns: { map: 0, target: 0, interview: 0, problem: 0, idea: 0, test: 0, pitch: 0 },
       lastEdited: null,
       editorsLast24h: 0,
     });
