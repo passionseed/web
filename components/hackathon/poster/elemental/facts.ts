@@ -127,8 +127,13 @@ export const ELEMENTAL = {
   registrationClosesOn: "2026-12-04",
   /** The last moment to join, start or leave a team from a person's own page, Bangkok time. */
   teamChangeClosesAt: "2026-12-05T10:00:00+07:00",
-  /** After this, a team's element changes only by staff (the island import runs then), Bangkok time. */
-  teamElementLocksAt: "2026-12-04T18:00:00+07:00",
+  /**
+   * After this, a team's element changes only by staff, Bangkok time: the
+   * hand-in (Big, 2026-12-04: "let them change until submission"; it replaces
+   * Fri 4 Dec 18:00, the island import). The Discord room panel stops a team
+   * the moment it hands in, so the page does too.
+   */
+  teamElementLocksAt: "2026-12-10T18:00:00+07:00",
   /** Where it happens: online until Demo Day, then onsite. */
   venueTh: "ออนไลน์ทาง Discord, Demo Day ที่ตึก CSII จุฬาฯ",
   /** The same, short enough for a ticket stub. */
