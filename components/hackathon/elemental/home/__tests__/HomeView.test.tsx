@@ -29,15 +29,15 @@ describe("HomeView next steps", () => {
   it("after Discord, shows the island seat and the mentor talk", () => {
     renderHome({ phase: "before", mentors: "1", island: "1" });
     const next = screen.getByRole("heading", { name: "ขั้นต่อไป" }).closest("section")!;
-    expect(within(next).getByRole("link", { name: "ไปที่เกาะ" })).toHaveAttribute("href", "/hackathon/elemental");
-    expect(within(next).getByRole("link", { name: "จองเวลาคุย" })).toHaveAttribute("href", "/hackathon/elemental/mentors");
+    expect(within(next).getByRole("link", { name: /ไปที่เกาะ/ })).toHaveAttribute("href", "/hackathon/elemental");
+    expect(within(next).getByRole("link", { name: /จองเวลาคุย/ })).toHaveAttribute("href", "/hackathon/elemental/mentors");
     expect(within(next).getByText("คุยกับพี่เจ้าของโจทย์หรือพี่ mentor")).toBeInTheDocument();
   });
 
   it("hides the mentor card while its flag is off", () => {
     renderHome({ phase: "before", island: "1" });
     expect(screen.queryByText("คุยกับพี่เจ้าของโจทย์หรือพี่ mentor")).toBeNull();
-    expect(screen.queryByRole("link", { name: "จองเวลาคุย" })).toBeNull();
+    expect(screen.queryByRole("link", { name: /จองเวลาคุย/ })).toBeNull();
   });
 
   it("puts the team's whiteboard first once the bot has made it", () => {
