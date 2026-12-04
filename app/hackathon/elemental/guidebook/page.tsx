@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 
 import { trirong } from "@/components/hackathon/elemental/fonts";
-import { GuidebookNotFound, GuidebookSignedOut } from "@/components/hackathon/elemental/guidebook/GuidebookGate";
 import { GuidebookView } from "@/components/hackathon/elemental/guidebook/GuidebookView";
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 import { elementalCommunityLinks } from "@/lib/hackathon/elemental/community-links";
@@ -17,21 +16,24 @@ export const metadata: Metadata = {
 };
 
 /**
- * The guidebook (Angpao, 2026-12-04): the orientation deck as one page, for
- * paid participants only, found by the account like the home. Signed in
- * because it carries the event's Discord invite, which is shown only to paid
- * participants (lib/hackathon/elemental/community-links.ts).
+ * The guidebook (Angpao, 2026-12-04): the orientation deck as one page, open
+ * to anyone, signed in or not, registered or not (Angpao, 2026-12-04). Only
+ * the event's Discord invite stays for paid participants, signed in
+ * (lib/hackathon/elemental/community-links.ts); everyone else sees the page
+ * without that button.
  */
 export default async function ElementalGuidebookPage() {
   const {
     data: { user },
   } = await (await createClient()).auth.getUser();
-  let body;
-  if (!user || user.is_anonymous) {
-    body = <GuidebookSignedOut />;
-  } else {
+  let discordUrl: string | null = null;
+  if (user && !user.is_anonymous) {
     const token = await homePayTokenFor(ELEMENTAL.slug, user.id, extractDiscordIdentity(user)?.userId ?? null);
-    body = token ? <GuidebookView discordUrl={elementalCommunityLinks().discord} /> : <GuidebookNotFound />;
+    if (token) discordUrl = elementalCommunityLinks().discord;
   }
-  return <div className={trirong.variable}>{body}</div>;
+  return (
+    <div className={trirong.variable}>
+      <GuidebookView discordUrl={discordUrl} />
+    </div>
+  );
 }
