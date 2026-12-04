@@ -125,6 +125,8 @@ export const OWNER_PROBLEMS: readonly OwnerProblem[] = [
     askTh:
       "เทคนิคอะไร หรือวิธีอะไร ที่จะจัดการดินที่ปนเปื้อนสารเคมี อยากรอฟังไอเดียจากทุก ๆ คน",
     clip: { src: `${OWNER_CDN}/earth/prapat-v2-web.1eaae289.mp4`, poster: `${OWNER_CDN}/earth/prapat-poster.78ce24e7.jpg` },
+    // A still from his own clip (no photo sent), cropped square.
+    photo: `${OWNER_CDN}/earth/prapat-square.f17ec2b7.jpg`,
     confirmed: { by: "Big", on: "2026-12-04" },
   },
   ...(earthNews
@@ -158,6 +160,8 @@ export const OWNER_PROBLEMS: readonly OwnerProblem[] = [
     askTh:
       "อยากให้น้องช่วยกันดูว่า เราจะลดการเผาภาคเกษตรลงได้อย่างไร ต้องแอบบอกนิดนึงว่า ชาวนาก็เป็นอาชีพที่ยากจนมาก เพราะฉะนั้น ถ้าเขาไม่เผา เขาควรจะได้เงิน นี่คือคำตอบนะครับ ลองหาวิธีการแล้วกัน",
     clip: { src: `${OWNER_CDN}/fire/jen-v8-web.b2e666a0.mp4`, poster: `${OWNER_CDN}/fire/jen-poster.53dde629.jpg` },
+    // The photo sent to Big on 2026-12-03.
+    photo: `${OWNER_CDN}/fire/jen-square.18e8388a.jpg`,
     confirmed: { by: "Big", on: "2026-12-04" },
   },
   {
@@ -173,6 +177,8 @@ export const OWNER_PROBLEMS: readonly OwnerProblem[] = [
     askTh:
       "ชุดตรวจวัดที่ง่ายต่อการเข้าถึงสำหรับคนทั่วไป นวัตกรรมในการกรองน้ำ และทำยังไงให้คนในประเทศเรารู้สึกว่าเรื่องนี้เป็นเรื่องของคนทุกคน อาจจะดูยาก แต่พี่คิดว่าไม่เกินความสามารถของคนรุ่นใหม่",
     clip: { src: `${OWNER_CDN}/water/mekong-v2-web.055620b2.mp4`, poster: `${OWNER_CDN}/water/mekong-poster.d08a8593.jpg` },
+    // A still from her own clip (no photo sent), cropped square.
+    photo: `${OWNER_CDN}/water/mekong-square.fdfc56ae.jpg`,
     confirmed: { by: "Big", on: "2026-12-04" },
   },
   {
