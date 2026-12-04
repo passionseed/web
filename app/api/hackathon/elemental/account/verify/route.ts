@@ -7,7 +7,7 @@ import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 import { checkRateLimit } from "@/lib/expert-interview/rate-limiter";
 import { normalizeCode, SIGN_IN_SCOPE, VERIFY_LIMITS } from "@/lib/hackathon/elemental/account-code";
 import { consumeAccountCode } from "@/lib/hackathon/elemental/account-code-store";
-import { accountLoginFor, linkRegistrationToUser, paidRowsForEmail } from "@/lib/hackathon/elemental/account-link";
+import { accountLoginFor, heldElsewhere, linkRegistrationToUser, paidRowsForEmail } from "@/lib/hackathon/elemental/account-link";
 import { clientIp } from "@/lib/hackathon/elemental/link-views";
 import { safeServerError } from "@/lib/security/route-guards";
 import { isTrustedAdminRequest } from "@/lib/security/request-origin";
@@ -21,8 +21,9 @@ const noStore = { "Cache-Control": "no-store" };
 /**
  * Check a code from the home's sign-in screen. On a match: sign into the
  * account for that email, and link each of its paid sign-ups that has no
- * account yet. If every one is linked to another account, "taken", and nobody
- * is signed in.
+ * account yet. If every one is linked to another account, "taken" (or
+ * "linked_discord" when that account uses Discord), nobody is signed in, and
+ * no account is made.
  */
 export async function POST(request: NextRequest) {
   try {
@@ -47,6 +48,12 @@ export async function POST(request: NextRequest) {
     // A right code was only ever sent to an address with a paid sign-up; if it's gone since, it's just wrong.
     const rows = await paidRowsForEmail(ELEMENTAL.slug, email);
     if (!rows.length) return NextResponse.json({ error: "wrong" }, { status: 400 });
+
+    // Every sign-up held by another account: say so before making one for this address.
+    if (rows.every((r) => r.userId)) {
+      const held = await heldElsewhere(rows.map((r) => r.userId as string), email);
+      if (held) return NextResponse.json({ error: held }, { status: 409 });
+    }
 
     const login = await accountLoginFor(email);
     const mine = rows.filter((r) => !r.userId || r.userId === login.userId);

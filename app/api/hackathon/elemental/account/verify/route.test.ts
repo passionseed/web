@@ -6,6 +6,7 @@ import { NextRequest } from "next/server";
 const paidRowsForEmail = jest.fn();
 const accountLoginFor = jest.fn();
 const linkRegistrationToUser = jest.fn();
+const heldElsewhere = jest.fn();
 const checkRateLimit = jest.fn();
 const verifyOtp = jest.fn();
 
@@ -13,6 +14,7 @@ jest.mock("@/lib/hackathon/elemental/account-link", () => ({
   paidRowsForEmail: (...a: unknown[]) => paidRowsForEmail(...a),
   accountLoginFor: (...a: unknown[]) => accountLoginFor(...a),
   linkRegistrationToUser: (...a: unknown[]) => linkRegistrationToUser(...a),
+  heldElsewhere: (...a: unknown[]) => heldElsewhere(...a),
 }));
 jest.mock("@/lib/expert-interview/rate-limiter", () => ({ checkRateLimit: (...a: unknown[]) => checkRateLimit(...a) }));
 jest.mock("@/utils/supabase/server", () => ({ createClient: async () => ({ auth: { verifyOtp: (...a: unknown[]) => verifyOtp(...a) } }) }));
@@ -44,6 +46,7 @@ beforeEach(() => {
   accountLoginFor.mockResolvedValue({ userId: "user-1", tokenHash: "hash-1" });
   verifyOtp.mockResolvedValue({ error: null });
   linkRegistrationToUser.mockResolvedValue(true);
+  heldElsewhere.mockResolvedValue(null);
 });
 
 describe("POST /api/hackathon/elemental/account/verify (home sign-in)", () => {
@@ -87,6 +90,20 @@ describe("POST /api/hackathon/elemental/account/verify (home sign-in)", () => {
     paidRowsForEmail.mockResolvedValue([{ ...row, userId: "someone-else" }]);
     expect(await verify({ email: EMAIL, code: await good() })).toEqual({ status: 409, json: { error: "taken" } });
     expect(verifyOtp).not.toHaveBeenCalled();
+  });
+
+  it("answers linked_discord, making no account, when a Discord account with another email holds the sign-up", async () => {
+    paidRowsForEmail.mockResolvedValue([{ ...row, userId: "discord-acct" }]);
+    heldElsewhere.mockResolvedValue("linked_discord");
+    expect(await verify({ email: EMAIL, code: await good() })).toEqual({ status: 409, json: { error: "linked_discord" } });
+    expect(heldElsewhere.mock.calls[0]).toEqual([["discord-acct"], EMAIL]);
+    expect(accountLoginFor).not.toHaveBeenCalled();
+    expect(verifyOtp).not.toHaveBeenCalled();
+  });
+
+  it("doesn't ask who holds a sign-up nobody holds", async () => {
+    await verify({ email: EMAIL, code: await good() });
+    expect(heldElsewhere).not.toHaveBeenCalled();
   });
 
   it("counts every try and stops at the limit", async () => {

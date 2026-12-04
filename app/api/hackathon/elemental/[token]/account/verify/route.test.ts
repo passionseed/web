@@ -6,6 +6,7 @@ import { NextRequest } from "next/server";
 const loadAccountRow = jest.fn();
 const accountLoginFor = jest.fn();
 const linkRegistrationToUser = jest.fn();
+const heldElsewhere = jest.fn();
 const checkRateLimit = jest.fn();
 const verifyOtp = jest.fn();
 
@@ -13,6 +14,7 @@ jest.mock("@/lib/hackathon/elemental/account-link", () => ({
   loadAccountRow: (...a: unknown[]) => loadAccountRow(...a),
   accountLoginFor: (...a: unknown[]) => accountLoginFor(...a),
   linkRegistrationToUser: (...a: unknown[]) => linkRegistrationToUser(...a),
+  heldElsewhere: (...a: unknown[]) => heldElsewhere(...a),
 }));
 jest.mock("@/lib/expert-interview/rate-limiter", () => ({ checkRateLimit: (...a: unknown[]) => checkRateLimit(...a) }));
 jest.mock("@/utils/supabase/server", () => ({
@@ -53,6 +55,7 @@ beforeEach(() => {
   accountLoginFor.mockResolvedValue({ userId: "user-1", tokenHash: "hash-1" });
   verifyOtp.mockResolvedValue({ error: null });
   linkRegistrationToUser.mockResolvedValue(true);
+  heldElsewhere.mockResolvedValue(null);
 });
 
 describe("POST /api/hackathon/elemental/[token]/account/verify", () => {
@@ -118,6 +121,20 @@ describe("POST /api/hackathon/elemental/[token]/account/verify", () => {
     expect(linkRegistrationToUser).not.toHaveBeenCalled();
   });
 
+  it("answers linked_discord, making no account, when a Discord account with another email holds the sign-up", async () => {
+    loadAccountRow.mockResolvedValue({ ...paid, userId: "discord-acct" });
+    heldElsewhere.mockResolvedValue("linked_discord");
+    expect(await verify(await good())).toEqual({ status: 409, json: { error: "linked_discord" } });
+    expect(heldElsewhere.mock.calls[0]).toEqual([["discord-acct"], EMAIL]);
+    expect(accountLoginFor).not.toHaveBeenCalled();
+    expect(verifyOtp).not.toHaveBeenCalled();
+  });
+
+  it("doesn't ask who holds a sign-up nobody holds", async () => {
+    await verify(await good());
+    expect(heldElsewhere).not.toHaveBeenCalled();
+  });
+
   it("signs back in when the sign-up is already this account's", async () => {
     loadAccountRow.mockResolvedValue({ ...paid, userId: "user-1" });
     expect((await verify(await good())).status).toBe(200);
@@ -130,7 +147,7 @@ describe("POST /api/hackathon/elemental/[token]/account/verify", () => {
 
   it("counts every try per sign-up and per network, and stops at the limit", async () => {
     await verify(await good());
-    expect(checkRateLimit.mock.calls.map((c) => c[1])).toEqual([8, 30]);
+    expect(checkRateLimit.mock.calls.map((c) => c[1])).toEqual([8, 150]);
     checkRateLimit.mockResolvedValueOnce({ allowed: false }).mockResolvedValueOnce({ allowed: true });
     expect(await verify(await good())).toEqual({ status: 429, json: { error: "rate_limited" } });
     expect(loadAccountRow).toHaveBeenCalledTimes(1);
