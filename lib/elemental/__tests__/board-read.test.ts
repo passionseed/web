@@ -1,4 +1,5 @@
 import { EVIDENCE_ZONES, FRAME_TAG, type EvidenceZone } from "../board/contract";
+import { buildTeamFrame } from "../board/frame";
 import { readTeamBoard, type RawBoardElement } from "../board/read";
 
 const NOW = Date.UTC(2026, 11, 7, 12, 0, 0); // 2026-12-07T12:00:00Z
@@ -103,13 +104,9 @@ describe("readTeamBoard", () => {
     expect(empty.frame).toBeNull();
     expect(empty.lastEdited).toBeNull();
     expect(empty.editorsLast24h).toBe(0);
-    expect(empty.opportunityMap).toEqual({
-      pains: [],
-      features: [],
-      topPainInterviews: 0,
-      painkillers: 0,
-      vitamins: 0,
-    });
+    expect(empty.columns).toEqual({ target: 0, interview: 0, problem: 0, idea: 0, test: 0, pitch: 0 });
+    expect(empty.changeWritten).toBe(false);
+    expect(empty.prototypeWritten).toBe(false);
     for (const z of EVIDENCE_ZONES) {
       expect(empty.zones[z]).toEqual([]);
     }
@@ -148,14 +145,14 @@ describe("readTeamBoard", () => {
     const frame = makeFrame("f1", "t1", "water-03");
     const interviewZone = makeZone("z-interview", "f1", "interview", 0, 0, 400, 300);
     const testZone = makeZone("z-test", "f1", "test", 450, 0, 400, 300);
-    const mentorZone = makeZone("z-mentor", "f1", "mentor", 900, 0, 400, 300);
+    const problemZone = makeZone("z-problem", "f1", "problem", 900, 0, 400, 300);
     const pitchZone = makeZone("z-pitch", "f1", "pitch", 1350, 0, 400, 300);
 
     const elements: RawBoardElement[] = [
       frame,
       interviewZone,
       testZone,
-      mentorZone,
+      problemZone,
       pitchZone,
       makeZoneLabel("lbl-1", "f1", 20, 20),
       // Frame header should be excluded
@@ -202,106 +199,36 @@ describe("readTeamBoard", () => {
     expect(res.zones.interview.map((n) => n.id)).toEqual(["rect-note", "ellipse-note"]);
     expect(res.zones.test.map((n) => n.id)).toEqual(["diamond-note"]);
     expect(res.zones.test[0]).toMatchObject({ card: "test", source: "tester" });
-    expect(res.zones.mentor.map((n) => n.id)).toEqual(["text-note"]);
+    expect(res.zones.problem.map((n) => n.id)).toEqual(["text-note"]);
     expect(res.zones.pitch.map((n) => n.id)).toEqual(["pitch-edge-in"]);
-    expect(res.notesByKind).toEqual({
-      interview: 2,
-      test: 1,
-      mentor: 1,
-      pitch: 1,
-    });
+    expect(res.columns).toEqual({ target: 0, interview: 2, problem: 1, idea: 0, test: 1, pitch: 1 });
   });
 
-  it("computes the opportunity map with bidirectional arrows, deduplication and painkiller/vitamin classification", () => {
-    const frame = makeFrame("f1", "t1", "earth-04");
-    const interviewZone = makeZone("z-int", "f1", "interview", 0, 0, 400, 400);
-    const painZone = makeZone("z-pain", "f1", "pain", 450, 0, 400, 400);
-    const ideaZone = makeZone("z-idea", "f1", "idea", 900, 0, 400, 400);
+  it("reads a fresh board as empty, and counts starters once the team writes on them", () => {
+    const TEAM = "0f8b7c1e-1111-4222-8333-444455556666";
+    const fresh = buildTeamFrame({ teamId: TEAM, label: "water-03", ownerId: "owner", now: NOW }) as unknown as RawBoardElement[];
+    const blank = readTeamBoard(fresh, undefined, NOW);
+    expect(blank.frame?.label).toBe("water-03");
+    expect(blank.columns).toEqual({ target: 0, interview: 0, problem: 0, idea: 0, test: 0, pitch: 0 });
+    expect(blank.prototypeWritten).toBe(false);
+    expect(blank.changeWritten).toBe(false);
 
-    const i1 = makeNote("i1", "f1", 50, 50);
-    const i2 = makeNote("i2", "f1", 50, 160);
-    const i3 = makeNote("i3", "f1", 200, 50);
-    const iDeleted = makeNote("i-del", "f1", 200, 160, { isDeleted: true });
+    // The team types into the first interview, the prototype and the before → after; a test note stays blank.
+    const write = (id: string, extra: string) =>
+      fresh.map((el) => (el.id === `${id}-t` ? { ...el, originalText: `${String(el.originalText)}\n${extra}`, text: "wrapped" } : el));
+    let board = write(`elemental-${TEAM}-zone-interview-starter-0`, "แม่ค้าในตลาด");
+    board = board.map((el) => (el.id === `elemental-${TEAM}-zone-test-starter-0-t` ? { ...el, originalText: "ต้นแบบที่ให้ลอง (ลิงก์หรือรูป): figma" } : el));
+    board = board.map((el) => (el.id === `elemental-${TEAM}-zone-test-starter-1-t` ? { ...el, originalText: "ก่อนแก้: ปุ่มเล็ก\nหลังแก้: ปุ่มใหญ่" } : el));
+    // A cleared starter is still nothing.
+    board = board.map((el) => (el.id === `elemental-${TEAM}-zone-pitch-starter-0-t` ? { ...el, originalText: "  " } : el));
+    // A note added without a template (a plain sticky) counts as it is.
+    board.push(makeNote("plain", `elemental-${TEAM}`, 140 + 40 + 5 * 568 + 24, 172 + 100 + 96, { type: "rectangle" }));
 
-    const p1 = makeNote("p1", "f1", 500, 50);
-    const p1Text: RawBoardElement = {
-      id: "p1-text",
-      type: "text",
-      x: 505,
-      y: 55,
-      width: 100,
-      height: 30,
-      isDeleted: false,
-      frameId: "f1",
-      containerId: "p1",
-    };
-    const p2 = makeNote("p2", "f1", 500, 160);
-
-    const featPainkillerForward = makeNote("f-pk-1", "f1", 950, 50);
-    const featPainkillerReverse = makeNote("f-pk-2", "f1", 950, 160);
-    const featVitaminUnlinked = makeNote("f-vit-1", "f1", 1100, 50);
-    const featVitaminToInterviewOnly = makeNote("f-vit-2", "f1", 1100, 160);
-
-    const arrows: RawBoardElement[] = [
-      // i1 -> p1 (forward)
-      makeArrow("a1", "i1", "p1"),
-      // duplicate i1 -> p1 (reverse) should not double-count i1
-      makeArrow("a2", "p1", "i1"),
-      // p1 -> i2 (reverse direction counts!)
-      makeArrow("a3", "p1", "i2"),
-      // i3 -> p1-text (bound text resolves to p1)
-      makeArrow("a4", "i3", "p1-text"),
-      // deleted interview -> p2 (ignored)
-      makeArrow("a5", "i-del", "p2"),
-      // deleted arrow i1 -> p2 (ignored)
-      makeArrow("a6", "i1", "p2", { isDeleted: true }),
-      // feature -> pain (forward -> painkiller)
-      makeArrow("a7", "f-pk-1", "p1"),
-      // pain -> feature (reverse -> painkiller)
-      makeArrow("a8", "p2", "f-pk-2"),
-      // feature -> interview only (not pain -> vitamin)
-      makeArrow("a9", "f-vit-2", "i1"),
-      // dangling arrow (ignored)
-      makeArrow("a10", "f-vit-1", null),
-    ];
-
-    const res = readTeamBoard(
-      [
-        frame,
-        interviewZone,
-        painZone,
-        ideaZone,
-        i1,
-        i2,
-        i3,
-        iDeleted,
-        p1,
-        p1Text,
-        p2,
-        featPainkillerForward,
-        featPainkillerReverse,
-        featVitaminUnlinked,
-        featVitaminToInterviewOnly,
-        ...arrows,
-      ],
-      undefined,
-      NOW,
-    );
-
-    expect(res.opportunityMap.pains).toEqual([
-      { id: "p1", interviewCount: 3, interviewIds: ["i1", "i2", "i3"] },
-      { id: "p2", interviewCount: 0, interviewIds: [] },
-    ]);
-    expect(res.opportunityMap.topPainInterviews).toBe(3);
-
-    expect(res.opportunityMap.features).toEqual([
-      { id: "f-pk-1", kind: "painkiller", painIds: ["p1"] },
-      { id: "f-pk-2", kind: "painkiller", painIds: ["p2"] },
-      { id: "f-vit-1", kind: "vitamin", painIds: [] },
-      { id: "f-vit-2", kind: "vitamin", painIds: [] },
-    ]);
-    expect(res.opportunityMap.painkillers).toBe(2);
-    expect(res.opportunityMap.vitamins).toBe(2);
+    const read = readTeamBoard(board, undefined, NOW);
+    expect(read.columns).toEqual({ target: 0, interview: 1, problem: 0, idea: 0, test: 0, pitch: 1 });
+    expect(read.zones.test.map((n) => n.starter)).toEqual(["prototype", "change"]);
+    expect(read.prototypeWritten).toBe(true);
+    expect(read.changeWritten).toBe(true);
   });
 
   it("tracks lastEdited and distinct updatedBy editors in the last 24h inside the frame only", () => {

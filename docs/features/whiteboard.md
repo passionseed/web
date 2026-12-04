@@ -586,14 +586,23 @@ see Anthropic's privacy center. Keep these pages to SHIFT staff, mentors and adm
 
 ## Elemental team boards
 
-Each Elemental team gets its own private board with one evidence frame (target customer,
-interviews, pains, problem sentence, features, tests, before and after, pitches, mentor talks),
-made and kept in step by the Discord bot. Contract: `lib/elemental/board/contract.ts`; layout:
-`lib/elemental/board/frame.ts`; access and setup: `docs/runbooks/elemental-island.md` (F2).
-Zones reuse SHIFT card kinds where one fits (target, interview, problem, idea, test, pivot), so
-**+ เพิ่ม**, note versions and `pnpm whiteboard:read` work unchanged; pain, pitch and mentor are
-Elemental-only zones. The opportunity map is arrows: interview notes to pain notes, feature
-notes to pain notes (a feature with no arrow is a vitamin).
+Each Elemental team gets its own private board, made and kept in step by the Discord bot. Contract:
+`lib/elemental/board/contract.ts`; layout: `lib/elemental/board/frame.ts`; copy:
+`lib/elemental/board/copy.ts`; access and setup: `docs/runbooks/elemental-island.md` (F2).
+
+The board is six columns read left to right, under the plot label and a one-line flow: คนที่เราช่วย
+(target), คุยกับคนจริง (interview), สรุปปัญหา (problem), ฟีเจอร์ที่จะทำ (idea, with a line
+for parked ideas), ให้เขาลองใช้ (test, where /tester notes land) and เขาอยากได้ไหม (pitch). No
+evidence codes are shown to students. Each column starts with fill-in notes ("…" blanks, tagged
+`customData.template`); a note still reading as its template counts for nothing.
+
+Generic pieces the columns use, for any project canvas:
+
+- A zone may carry its own note (`customData.note`: text and colour) and title. **+ เพิ่ม**
+  then adds that note, titled by the zone, even when the zone's key is not a SHIFT kind
+  (`zoneNoteOf`, `zoneNoteSkeleton` in `lib/whiteboard/shift-cards.ts`).
+- A zone may name its least height (`customData.minHeight`), which canvas fit keeps instead of
+  the SHIFT template's.
 
 ## Safeguarding
 

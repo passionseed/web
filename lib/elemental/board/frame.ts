@@ -1,77 +1,91 @@
 import { keyBetween } from "../canvas/fracIndex";
-import { ZONE_HEADER, ZONE_PAD } from "../canvas/geometry";
-import { EVIDENCE_ZONES, type EvidenceZone, FRAME_TAG } from "./contract";
+import { SHIFT_CARD_HEIGHT, SHIFT_CARD_WIDTH, SLOT_GAP, ZONE_HEADER, ZONE_PAD } from "../canvas/geometry";
+import { BOUND_TEXT_PADDING, layoutNoteText, NOTE_FONT_FAMILY, NOTE_LINE_HEIGHT, NOTE_TEXT_COLOR } from "../canvas/note";
+import { EVIDENCE_ZONES, type EvidenceZone, FRAME_TAG, type StarterKind } from "./contract";
 import { BOARD_COPY } from "./copy";
 
 /**
- * Builds the evidence frame a team's private board starts with: full
- * Excalidraw elements (not skeletons), so SQL can save them as they are when
- * the bot makes the board. Bot-safe: imports only lib/elemental.
+ * Builds the board a team starts with: full Excalidraw elements (not
+ * skeletons), so SQL can save them as they are when the bot makes the board.
+ * Bot-safe: imports only lib/elemental.
  *
- * The frame is a SHIFT project canvas (customData.project), owned by the board
- * owner with the team as its editors (elemental_bot_board_access keeps the
- * editors in step with the team), so the board's own canvas tools, +เพิ่ม and
- * the canvas link checks all work on it. Zones and their labels are locked so
- * notes can be dragged over them. Ids are derived from the team id, so
- * building twice gives the same elements.
+ * Six columns side by side, read left to right, under the plot label and a
+ * one-line flow. Each column is a locked, softly tinted rectangle (the zone)
+ * with its title above it and a grey line at its top, holding starter notes
+ * with "…" blanks for the team to type over. The frame is a SHIFT project
+ * canvas (customData.project), owned by the board owner with the team as its
+ * editors (elemental_bot_board_access keeps them in step), so the board's own
+ * "+ เพิ่ม", canvas fit and canvas link checks work on it. Ids come from the
+ * team id, so building twice gives the same elements.
  */
 
 export type Box = { x: number; y: number; width: number; height: number };
 export type ZoneSpec = Box & { zone: EvidenceZone };
 
-const ROW_WIDTH = 2224;
-const ROW_HEIGHT = 420;
-const ZONE_GAP = 16;
+/** Two notes side by side, inside the zone's padding. */
+const COLUMN_WIDTH = 2 * SHIFT_CARD_WIDTH + SLOT_GAP + 2 * ZONE_PAD;
+const COLUMN_GAP = 16;
+/** Room for three lines of notes: two above the features column's line and one of parked ideas below it. Columns grow as notes are added. */
+const COLUMN_HEIGHT = 800;
+const ROW_WIDTH = EVIDENCE_ZONES.length * COLUMN_WIDTH + (EVIDENCE_ZONES.length - 1) * COLUMN_GAP;
 const FRAME_PAD = 40;
-/** Room above the zones for the header and the hint. */
-const FRAME_TOP = 132;
+/** Room above the columns for the plot label, the flow line and the column titles. */
+const FRAME_TOP = 172;
 /** Excalidraw sizes a frame from its children when x or y is 0, so start away from the origin. */
 const ORIGIN = 100;
-/** Zone titles and questions: title and up to two question lines fit in ZONE_HEADER. */
-const LABEL_SIZE = 20;
+const TITLE_SIZE = 24;
+const LINE_SIZE = 16;
+/** The grey line leaves the column's top-right corner to the "+ เพิ่ม" button. */
+const ADD_BUTTON_ROOM = 96;
 /** A rough character width, as a share of the font size (Nunito, Thai and Latin mixed). */
 const CHAR_WIDTH = 0.62;
-/** Left zone, middle zone; the right zone takes what is left of the row. */
-const COLUMNS = [560, 840];
+/** One line of notes: a note's height and the gap under it (zoneFreeSlot's step). */
+const NOTE_LINE = SHIFT_CARD_HEIGHT + SLOT_GAP;
+const COLUMN_TINT = "#f4f1ea";
+const DIVIDER_COLOR = "#b9b2a2";
 
-const ROWS: EvidenceZone[][] = [
-  ["target", "interview", "pain"],
-  ["problem", "idea", "test"],
-  ["pivot", "pitch", "mentor"],
-];
-
-/** Tints, from the SHIFT sticky colours where the zone is a SHIFT kind. */
-export const ZONE_COLORS: Record<EvidenceZone, string> = {
+/** Each column's note colour, from the SHIFT sticky colours where the column is a SHIFT kind. */
+export const NOTE_COLOR: Record<StarterKind, string> = {
   target: "#d7b8ff",
   interview: "#ffe680",
-  pain: "#ffc9c9",
   problem: "#ffb3d1",
   idea: "#ffc58a",
   test: "#a8d8ff",
-  pivot: "#99e9f2",
   pitch: "#b5f0b0",
-  mentor: "#e3e3e3",
+  prototype: "#ffffff",
+  change: "#99e9f2",
 };
 
-/** The zones, relative to the frame's inner top-left (below the header). */
+/** The SHIFT card kind each starter is (versions, whiteboard:read); none for pitch. */
+const STARTER_CARD: Record<StarterKind, string | null> = {
+  target: "target",
+  interview: "interview",
+  problem: "problem",
+  idea: "idea",
+  test: "test",
+  pitch: null,
+  prototype: "ship",
+  change: "pivot",
+};
+
+/** The columns, relative to the frame's inner top-left (below the titles). */
 export function boardZones(): ZoneSpec[] {
-  const out: ZoneSpec[] = [];
-  ROWS.forEach((row, r) => {
-    let x = 0;
-    row.forEach((zone, i) => {
-      const last = i === row.length - 1;
-      const width = last ? ROW_WIDTH - x : COLUMNS[i];
-      out.push({ zone, x, y: r * (ROW_HEIGHT + ZONE_GAP), width, height: ROW_HEIGHT });
-      x += width + ZONE_GAP;
-    });
-  });
-  return out;
+  return EVIDENCE_ZONES.map((zone, i) => ({
+    zone,
+    x: i * (COLUMN_WIDTH + COLUMN_GAP),
+    y: 0,
+    width: COLUMN_WIDTH,
+    height: COLUMN_HEIGHT,
+  }));
 }
 
 export const FRAME_SIZE = {
   width: ROW_WIDTH + 2 * FRAME_PAD,
-  height: FRAME_TOP + ROWS.length * ROW_HEIGHT + (ROWS.length - 1) * ZONE_GAP + FRAME_PAD,
+  height: FRAME_TOP + COLUMN_HEIGHT + FRAME_PAD,
 };
+
+/** Where the grey line wraps, and how many lines it may take above the notes. */
+export const LINE_LAYOUT = { width: COLUMN_WIDTH - 2 * ZONE_PAD - ADD_BUTTON_ROOM, fontSize: LINE_SIZE, top: 16, charWidth: CHAR_WIDTH };
 
 /** The frame id for a team: stable, and within the canvas link's [A-Za-z0-9_-]{1,100}. */
 export const teamFrameId = (teamId: string) => `elemental-${teamId}`;
@@ -84,6 +98,21 @@ function hash31(value: string): number {
     h = Math.imul(h, 0x01000193);
   }
   return ((h >>> 0) % 0x7ffffffe) + 1;
+}
+
+/** Characters that take up width: Thai vowel and tone marks sit on the letter before them. */
+export const visibleLength = (s: string) => s.replace(/[ัิ-ฺ็-๎]/g, "").length;
+
+/** Breaks a line at spaces so it fits `width` at `fontSize` (Excalidraw does not wrap free text). */
+export function wrapLabel(value: string, width: number, fontSize: number): string {
+  const max = Math.max(8, Math.floor(width / (fontSize * CHAR_WIDTH)));
+  const lines: string[] = [];
+  for (const word of value.split(" ")) {
+    const last = lines[lines.length - 1];
+    if (last !== undefined && visibleLength(`${last} ${word}`) <= max) lines[lines.length - 1] = `${last} ${word}`;
+    else lines.push(word);
+  }
+  return lines.join("\n");
 }
 
 export type FrameInput = {
@@ -99,10 +128,45 @@ export type FrameInput = {
 
 export type BoardElement = Record<string, unknown> & { id: string; type: string; index: string };
 
+/** A starter note's place in its column: which of the two note columns, and its top from the zone's inner top. */
+type Slot = { col: 0 | 1; top: number };
+
 /**
- * The frame's elements in index order: header, hint, then each zone and its
- * label, then the frame itself (a frame's index is above its children's, as
- * Excalidraw writes a new frame).
+ * The starters in each column, in reading order, and where they sit: on
+ * zoneFreeSlot's grid, so "+ เพิ่ม" and bot notes fill the gaps after them.
+ */
+function starters(): Record<EvidenceZone, { kind: StarterKind; text: string; slot: Slot }[]> {
+  const copies = (zone: EvidenceZone) => {
+    const text = BOARD_COPY.columns[zone].note;
+    return Array.from({ length: BOARD_COPY.starterCount[zone] }, (_, i) => ({
+      kind: zone as StarterKind,
+      text,
+      slot: { col: (i % 2) as 0 | 1, top: Math.floor(i / 2) * NOTE_LINE },
+    }));
+  };
+  return {
+    target: copies("target"),
+    interview: copies("interview"),
+    problem: copies("problem"),
+    idea: copies("idea"),
+    // The prototype and the before → after sit above the test notes, so bot notes never land on them.
+    test: [
+      { kind: "prototype", text: BOARD_COPY.prototype, slot: { col: 0, top: 0 } },
+      { kind: "change", text: BOARD_COPY.change, slot: { col: 1, top: 0 } },
+      ...copies("test").map((s) => ({ ...s, slot: { col: s.slot.col, top: s.slot.top + NOTE_LINE } })),
+    ],
+    pitch: copies("pitch"),
+  };
+}
+
+/** The features column's line: below two lines of notes (room for three features), in the gap before the third. */
+export const DIVIDER_TOP = 2 * NOTE_LINE - SLOT_GAP / 2 - 1;
+
+/**
+ * The board's elements in index order: the plot label and flow line, then
+ * each column (its zone, title, grey line, any divider, and its starter
+ * notes, each rectangle before its text), then the frame itself (a frame's
+ * index is above its children's, as Excalidraw writes a new frame).
  */
 export function buildTeamFrame(input: FrameInput): BoardElement[] {
   if (!/^[0-9a-f-]{36}$/i.test(input.teamId)) throw new Error("buildTeamFrame: teamId must be a uuid");
@@ -146,7 +210,7 @@ export function buildTeamFrame(input: FrameInput): BoardElement[] {
 
   const text = (id: string, x: number, y: number, value: string, fontSize: number, customData: Record<string, unknown>, opacity = 100) => {
     const lines = value.split("\n");
-    const width = Math.ceil(Math.max(...lines.map((l) => l.length)) * fontSize * CHAR_WIDTH);
+    const width = Math.ceil(Math.max(...lines.map(visibleLength)) * fontSize * CHAR_WIDTH);
     const height = Math.ceil(lines.length * fontSize * 1.35);
     return base(id, "text", { x, y, width, height }, {
       opacity,
@@ -163,16 +227,39 @@ export function buildTeamFrame(input: FrameInput): BoardElement[] {
     });
   };
 
-  /** Breaks a line at spaces so it fits `width` at `fontSize` (Excalidraw does not wrap free text). */
-  const wrap = (value: string, width: number, fontSize: number) => {
-    const max = Math.max(8, Math.floor(width / (fontSize * CHAR_WIDTH)));
-    const lines: string[] = [];
-    for (const word of value.split(" ")) {
-      const last = lines[lines.length - 1];
-      if (last !== undefined && (last + " " + word).length <= max) lines[lines.length - 1] = `${last} ${word}`;
-      else lines.push(word);
-    }
-    return lines.join("\n");
+  /** A note as the editor makes one: a rectangle in its colour and its bound text, sized to the text. */
+  const note = (id: string, x: number, y: number, kind: StarterKind, value: string): BoardElement[] => {
+    // As bot notes are laid out: note-sized, the text a size smaller when it needs it, so starters stay on the slot grid.
+    const layout = layoutNoteText(value);
+    const height = layout.rectHeight;
+    const color = NOTE_COLOR[kind];
+    const card = STARTER_CARD[kind];
+    const rect = base(id, "rectangle", { x, y, width: SHIFT_CARD_WIDTH, height }, {
+      strokeColor: kind === "prototype" ? DIVIDER_COLOR : color,
+      backgroundColor: color,
+      strokeWidth: 1,
+      strokeStyle: kind === "prototype" ? "dashed" : "solid",
+      roundness: { type: 3, value: 10 },
+      boundElements: [{ id: `${id}-t`, type: "text" }],
+      locked: false,
+      customData: { ...(card ? { card } : {}), template: value, elementalStarter: kind, ...who },
+    });
+    const label = base(`${id}-t`, "text", { x: x + BOUND_TEXT_PADDING, y: y + BOUND_TEXT_PADDING, width: layout.textWidth, height: layout.textHeight }, {
+      strokeColor: NOTE_TEXT_COLOR,
+      roughness: 1,
+      locked: false,
+      text: layout.text,
+      fontSize: layout.fontSize,
+      fontFamily: NOTE_FONT_FAMILY,
+      textAlign: "left",
+      verticalAlign: "top",
+      containerId: id,
+      originalText: value,
+      autoResize: true,
+      lineHeight: NOTE_LINE_HEIGHT,
+      customData: { ...who },
+    });
+    return [rect, label];
   };
 
   const fx = ORIGIN;
@@ -180,28 +267,42 @@ export function buildTeamFrame(input: FrameInput): BoardElement[] {
   const ox = fx + FRAME_PAD;
   const oy = fy + FRAME_TOP;
   const out: BoardElement[] = [
-    text(`${frameId}-header`, ox, fy + 20, BOARD_COPY.header(input.label), 32, { [FRAME_TAG.header]: true }),
-    text(`${frameId}-hint`, ox, fy + 76, BOARD_COPY.hint, 20, { canvasHint: true }, 60),
+    text(`${frameId}-header`, ox, fy + 24, BOARD_COPY.header(input.label), 32, { [FRAME_TAG.header]: true }),
+    text(`${frameId}-flow`, ox, fy + 76, BOARD_COPY.flow, 20, { canvasHint: true }, 60),
   ];
+  const plan = starters();
   boardZones().forEach((z) => {
-    const copy = BOARD_COPY.zones[z.zone];
+    const copy = BOARD_COPY.columns[z.zone];
+    const zx = ox + z.x;
+    const zid = `${frameId}-zone-${z.zone}`;
     out.push(
-      base(`${frameId}-zone-${z.zone}`, "rectangle", { x: ox + z.x, y: oy + z.y, width: z.width, height: z.height }, {
+      base(zid, "rectangle", { x: zx, y: oy + z.y, width: z.width, height: z.height }, {
         strokeColor: "transparent",
-        backgroundColor: ZONE_COLORS[z.zone],
-        opacity: 35,
+        backgroundColor: COLUMN_TINT,
         roundness: { type: 3 },
-        customData: { ...who, zone: z.zone },
+        customData: { ...who, zone: z.zone, title: copy.title, minHeight: z.height, note: { text: copy.note, color: NOTE_COLOR[z.zone] } },
       }),
-      text(`${frameId}-zone-${z.zone}-label`, ox + z.x + ZONE_PAD, oy + z.y + 12, `${copy.title}\n${wrap(copy.question, z.width - 2 * ZONE_PAD, LABEL_SIZE)}`, LABEL_SIZE, {
-        zoneLabel: z.zone,
-      }),
+      text(`${zid}-title`, zx + ZONE_PAD, oy - TITLE_SIZE * 1.35 - 10, copy.title, TITLE_SIZE, { zoneLabel: z.zone }),
+      text(`${zid}-label`, zx + ZONE_PAD, oy + z.y + LINE_LAYOUT.top, wrapLabel(copy.line, LINE_LAYOUT.width, LINE_SIZE), LINE_SIZE, { zoneLabel: z.zone }, 60),
     );
-    if (z.zone === "problem") {
-      // The template, below the title, for the team to overwrite (unlocked; not a zone label).
-      const t = text(`${frameId}-problem-template`, ox + z.x + ZONE_PAD, oy + z.y + ZONE_HEADER, wrap(BOARD_COPY.problemTemplate, z.width - 2 * ZONE_PAD, 20), 20, {}, 60);
-      out.push({ ...t, locked: false });
+    const innerX = zx + ZONE_PAD;
+    const innerY = oy + z.y + ZONE_HEADER;
+    if (z.zone === "idea") {
+      // The line parked ideas go under: a thin locked bar, and its label as an obstacle so notes skip it.
+      const width = z.width - 2 * ZONE_PAD;
+      out.push(
+        base(`${zid}-divider`, "rectangle", { x: innerX, y: innerY + DIVIDER_TOP, width, height: 2 }, {
+          strokeColor: "transparent",
+          backgroundColor: DIVIDER_COLOR,
+          customData: { ...who, elementalDivider: true },
+        }),
+        text(`${zid}-parked`, innerX, innerY + DIVIDER_TOP + 8, BOARD_COPY.parked, LINE_SIZE, { elementalDivider: true }, 60),
+      );
     }
+    plan[z.zone].forEach((s, i) => {
+      const x = innerX + s.slot.col * (SHIFT_CARD_WIDTH + SLOT_GAP);
+      out.push(...note(`${zid}-starter-${i}`, x, innerY + s.slot.top, s.kind, s.text));
+    });
   });
   const editors = [...new Set((input.editors ?? []).filter((id) => id !== input.ownerId))].sort();
   out.push(
@@ -223,6 +324,5 @@ export function buildTeamFrame(input: FrameInput): BoardElement[] {
   return out;
 }
 
-/** Whether every zone the contract lists is drawn (a guard for the layout table). */
+/** Whether every column the contract lists is drawn (a guard for the layout table). */
 export const coversAllZones = () => EVIDENCE_ZONES.every((z) => boardZones().some((s) => s.zone === z));
-

@@ -5,7 +5,7 @@ import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 import { Plus } from "lucide-react";
 
 import { canvasAccessMap, mayEditFrame } from "@/lib/whiteboard/canvas-access";
-import { isShiftCardKind, isZone, zoneTitle } from "@/lib/whiteboard/shift-cards";
+import { isShiftCardKind, isZone, type ShiftCardKind, zoneTitle } from "@/lib/whiteboard/shift-cards";
 
 import { useViewportTick } from "../useViewportTick";
 import { WHEEL_THROUGH } from "../wheelBridge";
@@ -22,7 +22,8 @@ const COMPACT_BELOW = 240;
 /**
  * A "+ เพิ่ม" button at the top-right of every project canvas zone, for
  * editors. It adds an empty note of that zone's kind in the zone's next free
- * slot, so students never have to pick the right card type themselves.
+ * slot, so students never have to pick the right card type themselves. A zone
+ * with its own note (an Elemental column) adds that note, titled by the zone.
  */
 export function ZoneAddLayer({ api, meId, manager }: { api: ExcalidrawImperativeAPI; meId: string; manager: boolean }) {
   useViewportTick(api, { elements: true });
@@ -37,12 +38,14 @@ export function ZoneAddLayer({ api, meId, manager }: { api: ExcalidrawImperative
   const buttons = zones
     .flatMap((zone) => {
       const kind = zone.customData?.zone;
-      if (!isShiftCardKind(kind)) return [];
+      const ownTitle = typeof zone.customData?.title === "string" ? zone.customData.title : null;
+      if (!isShiftCardKind(kind) && !ownTitle) return [];
       const pos = sceneCoordsToViewportCoords({ sceneX: zone.x + zone.width - INSET, sceneY: zone.y + INSET }, appState);
       const offscreen = pos.x < 0 || pos.y < 0 || pos.x > appState.width + 200 || pos.y > appState.height;
       if (offscreen) return [];
       const day = typeof zone.customData?.day === "number" ? zone.customData.day : undefined;
-      return [{ id: zone.id, title: zoneTitle(kind, day), pos, compact: zone.width * appState.zoom.value < COMPACT_BELOW }];
+      const title = ownTitle ?? zoneTitle(kind as ShiftCardKind, day);
+      return [{ id: zone.id, title, pos, compact: zone.width * appState.zoom.value < COMPACT_BELOW }];
     });
 
   return (

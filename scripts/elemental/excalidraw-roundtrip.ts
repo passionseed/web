@@ -23,6 +23,10 @@
  *    --write-fixture writes that editor-made note, text replaced by 'x' and
  *    authors by placeholders, to lib/elemental/canvas/fixtures/shift-test-note.json
  *    for the Jest test.
+ * 4. Stores and restores a team board (buildTeamFrame): columns, labels and
+ *    starter notes keep their place, lock, tags, binding and text, starters
+ *    have the editor note's fields, and each column's "+ เพิ่ม" note
+ *    (zoneNoteSkeleton) comes out as a note holding its template.
  *
  * Text measuring is shimmed (10 px per character), so this checks structure,
  * not pixels. How a note looks is a browser check on the dry-run list.
@@ -37,7 +41,8 @@ import { isDeepStrictEqual } from "node:util";
 import { isValidIndex, keyBetween, lastIndex } from "../../lib/elemental/canvas/fracIndex";
 import { isPlacementObstacle } from "../../lib/elemental/canvas/geometry";
 import { buildNote, buildTombstone, type Note, rewriteNote } from "../../lib/elemental/canvas/note";
-import { projectCanvasSkeleton, shiftCardSkeleton } from "../../lib/whiteboard/shift-cards";
+import { buildTeamFrame } from "../../lib/elemental/board/frame";
+import { projectCanvasSkeleton, shiftCardSkeleton, zoneNoteOf, zoneNoteSkeleton } from "../../lib/whiteboard/shift-cards";
 
 type El = Record<string, unknown> & { id: string; type: string; index?: string | null; isDeleted?: boolean; customData?: Record<string, unknown> };
 type Excalidraw = {
@@ -283,6 +288,51 @@ function checkFields(ex: Excalidraw, note: Note, writeFixture: boolean) {
 }
 
 // ---------------------------------------------------------------------------
+// 4. A team board
+
+const KEPT = ["x", "y", "width", "height", "locked", "customData", "containerId", "boundElements", "frameId", "index", "text", "originalText", "strokeStyle"];
+
+function checkTeamBoard(ex: Excalidraw) {
+  const board = stored(buildTeamFrame({ teamId: "0f8b7c1e-1111-4222-8333-444455556666", label: "water-03", ownerId: OWNER, now: 1_790_000_000_000 }) as unknown as El[]);
+  checkIndices(board, "team board");
+  const back = new Map(ex.restoreElements(board, null).map((el) => [el.id, JSON.parse(JSON.stringify(el)) as El]));
+  for (const el of board) {
+    const after = back.get(el.id);
+    if (!after) {
+      fail(`team board: restoreElements dropped ${el.id}`);
+      continue;
+    }
+    for (const k of KEPT.filter((key) => key in el)) {
+      if (!isDeepStrictEqual(after[k], el[k])) fail(`team board: restoreElements changed ${el.id}.${k}: ${JSON.stringify(el[k])} -> ${JSON.stringify(after[k])}`);
+    }
+  }
+  const [rect, text] = editorNote(ex);
+  const starters = board.filter((el) => el.customData?.elementalStarter);
+  for (const starter of starters) {
+    const label = board.find((el) => el.containerId === starter.id)!;
+    for (const [what, ours, theirs] of [["starter", starter, rect], ["starter text", label, text]] as const) {
+      if (!isDeepStrictEqual(shape(ours), shape(theirs))) fail(`team board: ${what} ${ours.id} fields differ from the editor's note\n  ours   ${JSON.stringify(shape(ours))}\n  theirs ${JSON.stringify(shape(theirs))}`);
+    }
+  }
+  const zones = board.filter((el) => typeof el.customData?.zone === "string");
+  for (const zone of zones) {
+    const own = zoneNoteOf(zone);
+    if (!own) {
+      fail(`team board: column ${zone.id} has no note for "+ เพิ่ม"`);
+      continue;
+    }
+    const [made, madeText] = ex.convertToExcalidrawElements([zoneNoteSkeleton(zone.customData!.zone, own)]);
+    if (made?.type !== "rectangle" || madeText?.containerId !== made.id) fail(`team board: "+ เพิ่ม" in ${zone.id} did not make a note with bound text`);
+    else {
+      if (madeText.originalText !== own.text) fail(`team board: "+ เพิ่ม" in ${zone.id} lost its template text`);
+      if ((made.customData as Record<string, unknown>).template !== own.text) fail(`team board: "+ เพิ่ม" in ${zone.id} is not tagged with its template`);
+      if ((made.height as number) < (madeText.height as number)) fail(`team board: "+ เพิ่ม" in ${zone.id} made a note shorter than its text`);
+    }
+  }
+  console.log(`team board: ${board.length} elements (${zones.length} columns, ${starters.length} starters) restore as built; "+ เพิ่ม" makes each column's note`);
+}
+
+// ---------------------------------------------------------------------------
 
 async function main() {
   const writeFixture = process.argv.includes("--write-fixture");
@@ -298,6 +348,7 @@ async function main() {
   checkKeyBetween(fi);
   const note = checkRoundTrip(ex);
   checkFields(ex, note, writeFixture);
+  checkTeamBoard(ex);
 
   if (failures.length) {
     console.error(`\nFAILED (${failures.length}):\n- ${failures.slice(0, 40).join("\n- ")}`);

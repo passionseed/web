@@ -6,7 +6,7 @@ import {
   filterCounts,
   filterTeamBoards,
   HAS_BOX_STATE,
-  opportunitySummary,
+  testColumnSummary,
   type TeamBoardRow,
 } from "../boards-overview";
 
@@ -21,11 +21,10 @@ function makeRow(overrides: Partial<TeamBoardRow> = {}): TeamBoardRow {
     plot: "water-01",
     boardId: "b1",
     frameId: "f1",
-    notesByKind: { interview: 2, test: 1, mentor: 0, pitch: 0 },
+    columns: { target: 1, interview: 2, problem: 1, idea: 1, test: 1, pitch: 0 },
     countedTesters: 1,
-    topPainInterviews: 2,
-    painkillers: 1,
-    vitamins: 0,
+    prototypeWritten: false,
+    changeWritten: false,
     lastEdited: NOW - 2 * HOUR,
     editorsLast24h: 2,
     ...overrides,
@@ -50,16 +49,10 @@ describe("boards-overview", () => {
     expect(activityFor(null, NOW)).toEqual({ tone: "red", label: "No edits yet", stuck: true });
   });
 
-  it("formats opportunity summary without em dashes", () => {
-    expect(opportunitySummary({ topPainInterviews: 0, painkillers: 0, vitamins: 0 })).toBe(
-      "top pain: 0 interviews · features: 0 painkiller / 0 vitamin",
-    );
-    expect(opportunitySummary({ topPainInterviews: 1, painkillers: 2, vitamins: 1 })).toBe(
-      "top pain: 1 interview · features: 2 painkiller / 1 vitamin",
-    );
-    expect(opportunitySummary({ topPainInterviews: 4, painkillers: 3, vitamins: 2 })).toBe(
-      "top pain: 4 interviews · features: 3 painkiller / 2 vitamin",
-    );
+  it("summarises the test column's prototype and before → after without em dashes", () => {
+    expect(testColumnSummary({ prototypeWritten: false, changeWritten: false })).toBe("prototype: not yet · before → after: not yet");
+    expect(testColumnSummary({ prototypeWritten: true, changeWritten: true })).toBe("prototype: yes · before → after: yes");
+    expect(testColumnSummary({ prototypeWritten: true, changeWritten: false })).not.toMatch(/—/);
   });
 
   it("builds Open board hrefs with optional focus frame", () => {

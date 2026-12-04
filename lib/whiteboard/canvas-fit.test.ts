@@ -154,3 +154,24 @@ describe("fitCanvas", () => {
     });
   });
 });
+
+describe("zones that name their least height (Elemental columns)", () => {
+  const columns = (): FitElement[] => [
+    { id: "f", type: "frame", x: 0, y: 0, width: 700, height: 880, customData: { project: "p" } },
+    rect("zA", 40, 40, 300, 800, { customData: { zone: "pitch", note: { text: "x: …", color: "#b5f0b0" }, minHeight: 800 } }),
+    rect("zB", 356, 40, 300, 800, { customData: { zone: "test", note: { text: "y: …", color: "#a8d8ff" }, minHeight: 800 } }),
+    rect("n", 64, 136, 240, 200, { customData: { card: "test" } }),
+  ];
+
+  it("never shrinks a column below its minHeight", () => {
+    const moves = byId(fitCanvas(columns(), "f"));
+    expect(moves.zA).toBeUndefined();
+    expect(moves.zB).toBeUndefined();
+  });
+
+  it("grows the row past it when notes need the room", () => {
+    const moves = byId(fitCanvas([...columns(), rect("n2", 64, 700, 240, 200)], "f"));
+    expect(moves.zA?.height).toBe(700 + 200 + 24 - 40);
+    expect(moves.zB?.height).toBe(700 + 200 + 24 - 40);
+  });
+});

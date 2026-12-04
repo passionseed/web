@@ -93,11 +93,15 @@ export const TESTER = {
   checkedIn: (slot: number | null) => (slot ? `ทีมเช็กอินวันนี้แล้ว (แปลง ${plot(slot)})` : "ทีมเช็กอินวันนี้แล้ว"),
   alreadyCheckedIn: "ทีมของคุณเช็กอินวันนี้ไปแล้ว ไม่ต้องทำซ้ำ",
 
-  // --- The canvas note (a 'test' sticky on the team's project canvas). ---
-  // [TH-REVIEW] line labels on the sticky.
-  noteWho: "ใคร",
-  noteTried: "ลอง",
-  noteChanged: "เปลี่ยน",
+  // --- The canvas note (a 'test' sticky in the team board's ให้เขาลองใช้ column). ---
+  // [TH-REVIEW] line labels on the sticky: the same lines as the board's own test note
+  // (lib/elemental/board/copy.ts), so a /tester note and a "+ เพิ่ม" note read alike.
+  noteWho: "คนที่ลอง (เป็นคนแบบไหน ไม่ใส่ชื่อ)",
+  noteTried: "งานหลักที่ให้ลอง",
+  // /tester doesn't ask this yet: the team deletes the answer that isn't true, on the board.
+  noteDone: "ทำเองจนเสร็จไหม (ลบคำที่ไม่ใช่): เสร็จ / ไม่เสร็จ",
+  noteQuote: "เขาพูดว่า",
+  noteChanged: "เราจะแก้",
 
   // --- The staff mirror (Host, Helper, Mentor only). Never the logger. ---
   // [TH-REVIEW] one thread per element in the mirror channel (max 100 characters).
@@ -123,12 +127,19 @@ export interface TesterFields {
   changed?: string | null;
 }
 
-/** The sticky's text: plain lines, no markdown (Excalidraw shows it as typed). */
+/**
+ * The sticky's text: plain lines, no markdown (Excalidraw shows it as typed).
+ * Every line of the board's own test note, with "…" where /tester left a
+ * field empty, so the team can finish the note on the board.
+ */
 export function noteText(fields: TesterFields): string {
-  const lines = [`${TESTER.noteWho}: ${fields.who ?? ""}`, `${TESTER.noteTried}: ${fields.tried ?? ""}`];
-  if (fields.quote) lines.push(`"${fields.quote}"`);
-  if (fields.changed) lines.push(`${TESTER.noteChanged}: ${fields.changed}`);
-  return lines.join("\n");
+  return [
+    `${TESTER.noteWho}: ${fields.who ?? ""}`,
+    `${TESTER.noteTried}: ${fields.tried ?? ""}`,
+    TESTER.noteDone,
+    `${TESTER.noteQuote}: "${fields.quote || "…"}"`,
+    `${TESTER.noteChanged}: ${fields.changed || "…"}`,
+  ].join("\n");
 }
 
 /** The entry's text as staff read it in the mirror, made inert for markdown. */

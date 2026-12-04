@@ -1,38 +1,91 @@
 import { isValidIndex } from "../../canvas/fracIndex";
-import { EVIDENCE_ZONES, FRAME_TAG, plotLabel } from "../contract";
+import { isPlacementObstacle, ZONE_HEADER, zoneFreeSlot } from "../../canvas/geometry";
+import { EVIDENCE_ZONES, FRAME_TAG, isUnwritten, plotLabel } from "../contract";
 import { BOARD_COPY } from "../copy";
-import { boardZones, buildTeamFrame, coversAllZones, FRAME_SIZE, teamFrameId } from "../frame";
+import { boardZones, buildTeamFrame, coversAllZones, FRAME_SIZE, LINE_LAYOUT, teamFrameId, visibleLength } from "../frame";
 
 const TEAM = "0f8b7c1e-1111-4222-8333-444455556666";
 const OWNER = "00000000-0000-4000-8000-0000000000a0";
 
-describe("Elemental team frame", () => {
-  const els = buildTeamFrame({ teamId: TEAM, label: "water-03", ownerId: OWNER, editors: ["u2", OWNER, "u1", "u2"], now: 1 });
-  const frame = els.find((e) => e.type === "frame")!;
+type El = Record<string, unknown> & { id: string; type: string; x: number; y: number; width: number; height: number; customData?: Record<string, unknown> };
 
-  it("draws every evidence zone once, inside the frame", () => {
+describe("Elemental team frame", () => {
+  const els = buildTeamFrame({ teamId: TEAM, label: "water-03", ownerId: OWNER, editors: ["u2", OWNER, "u1", "u2"], now: 1 }) as unknown as El[];
+  const frame = els.find((e) => e.type === "frame")!;
+  const zones = els.filter((e) => typeof e.customData?.zone === "string");
+  const starters = els.filter((e) => e.type === "rectangle" && e.customData?.elementalStarter);
+  const inside = (b: El, box: El) => b.x >= box.x && b.y >= box.y && b.x + b.width <= box.x + box.width && b.y + b.height <= box.y + box.height;
+
+  it("draws the six columns left to right, once each, inside the frame", () => {
     expect(coversAllZones()).toBe(true);
-    const zones = els.filter((e) => e.type === "rectangle");
-    expect(zones.map((z) => (z.customData as { zone: string }).zone).sort()).toEqual([...EVIDENCE_ZONES].sort());
+    expect(zones.map((z) => z.customData!.zone)).toEqual([...EVIDENCE_ZONES]);
+    for (let i = 1; i < zones.length; i++) expect(zones[i].x).toBeGreaterThanOrEqual(zones[i - 1].x + zones[i - 1].width);
     for (const z of zones) {
-      const b = z as unknown as { x: number; y: number; width: number; height: number };
-      expect(b.x).toBeGreaterThanOrEqual(frame.x as number);
-      expect(b.y).toBeGreaterThanOrEqual(frame.y as number);
-      expect(b.x + b.width).toBeLessThanOrEqual((frame.x as number) + FRAME_SIZE.width);
-      expect(b.y + b.height).toBeLessThanOrEqual((frame.y as number) + FRAME_SIZE.height);
+      expect(inside(z, frame)).toBe(true);
       expect(z.frameId).toBe(teamFrameId(TEAM));
       expect(z.locked).toBe(true);
+      expect(z.customData).toMatchObject({ title: BOARD_COPY.columns[z.customData!.zone as "target"].title, minHeight: z.height });
     }
   });
 
-  it("zones do not overlap", () => {
-    const zs = boardZones();
-    for (const a of zs)
-      for (const b of zs) {
-        if (a === b) continue;
-        const apart = a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y;
+  it("gives every column the note + เพิ่ม adds there", () => {
+    for (const z of zones) {
+      const key = z.customData!.zone as (typeof EVIDENCE_ZONES)[number];
+      expect(z.customData!.note).toEqual({ text: BOARD_COPY.columns[key].note, color: expect.stringMatching(/^#[0-9a-f]{6}$/) });
+    }
+  });
+
+  it("starts each column with its starter notes, inside the column, none overlapping", () => {
+    const count = (zone: string) => starters.filter((s) => s.id.startsWith(`${teamFrameId(TEAM)}-zone-${zone}-`)).length;
+    expect(Object.fromEntries(EVIDENCE_ZONES.map((z) => [z, count(z)]))).toEqual({ target: 1, interview: 3, problem: 1, idea: 1, test: 3, pitch: 3 });
+    for (const s of starters) {
+      const zone = zones.find((z) => s.id.startsWith(`${z.id}-`))!;
+      expect(inside(s, zone)).toBe(true);
+      expect(s.y).toBeGreaterThanOrEqual(zone.y + ZONE_HEADER);
+      expect(s.locked).toBe(false);
+      for (const o of starters) {
+        if (o === s) continue;
+        const apart = s.x + s.width <= o.x || o.x + o.width <= s.x || s.y + s.height <= o.y || o.y + o.height <= s.y;
         expect(apart).toBe(true);
       }
+    }
+  });
+
+  it("keeps the prototype and before → after above the test notes, so /tester notes land after them", () => {
+    const test = zones.find((z) => z.customData!.zone === "test")!;
+    const kinds = starters.filter((s) => s.id.startsWith(`${test.id}-`)).map((s) => s.customData!.elementalStarter);
+    expect(kinds).toEqual(["prototype", "change", "test"]);
+    const obstacles = els.filter(isPlacementObstacle);
+    const slot = zoneFreeSlot(test, obstacles)!;
+    const tops = starters.filter((s) => s.id.startsWith(`${test.id}-`)).map((s) => s.y);
+    expect(slot.y).toBeGreaterThan(Math.max(...tops));
+  });
+
+  it("binds each starter's text to it, starting as its template (unwritten)", () => {
+    for (const s of starters) {
+      const label = els.find((e) => e.containerId === s.id)!;
+      expect(s.boundElements).toEqual([{ id: label.id, type: "text" }]);
+      expect(label.originalText).toBe(s.customData!.template);
+      expect(isUnwritten(String(label.originalText), s.customData!.template)).toBe(true);
+      expect(isUnwritten(`${label.originalText} แม่ค้าในตลาด`, s.customData!.template)).toBe(false);
+    }
+  });
+
+  it("leaves room for three features above the features line, and parked ideas below it", () => {
+    const idea = zones.find((z) => z.customData!.zone === "idea")!;
+    const divider = els.find((e) => e.id === `${idea.id}-divider`)!;
+    const parked = els.find((e) => e.id === `${idea.id}-parked`)!;
+    expect(parked.text).toBe(BOARD_COPY.parked);
+    // The starter takes the first slot; "+ เพิ่ม" fills three more above the line, then goes below it.
+    const taken: El[] = els.filter(isPlacementObstacle);
+    const add = () => {
+      const slot = zoneFreeSlot(idea, taken)!;
+      taken.push({ x: slot.x - 120, y: slot.y - 100, width: 240, height: 200 } as El);
+      return slot;
+    };
+    for (let i = 0; i < 3; i++) expect(add().y + 100).toBeLessThanOrEqual(divider.y);
+    expect(add().y - 100).toBeGreaterThan(divider.y);
+    expect(parked.y).toBeGreaterThan(divider.y);
   });
 
   it("tags the frame as the team's project canvas, owned by the board owner", () => {
@@ -47,10 +100,11 @@ describe("Elemental team frame", () => {
       [FRAME_TAG.label]: "water-03",
     });
     expect(frame.frameId).toBeNull();
+    expect(frame.width).toBe(FRAME_SIZE.width);
   });
 
   it("indexes every element validly, in order, with the frame last", () => {
-    const idx = els.map((e) => e.index);
+    const idx = els.map((e) => e.index as string);
     expect(idx.every(isValidIndex)).toBe(true);
     expect([...idx].sort()).toEqual(idx);
     expect(els[els.length - 1]).toBe(frame);
@@ -61,28 +115,40 @@ describe("Elemental team frame", () => {
     expect(buildTeamFrame({ teamId: TEAM, label: "water-03", ownerId: OWNER, editors: ["u1", "u2"], now: 1 })).toEqual(els);
   });
 
-  it("carries the plot label only, never a project or person", () => {
-    const header = els.find((e) => (e.customData as Record<string, unknown>)[FRAME_TAG.header]);
-    expect(header?.text).toBe(BOARD_COPY.header("water-03"));
+  it("carries the plot label only, never a project, a person or an evidence code", () => {
+    const header = els.find((e) => e.customData?.[FRAME_TAG.header]);
+    expect(header?.text).toBe("water-03");
     expect(() => buildTeamFrame({ teamId: TEAM, label: "Team Rocket", ownerId: OWNER })).toThrow(/plot label/);
     expect(plotLabel("fire", 7)).toBe("fire-07");
+    for (const e of els) if (typeof e.text === "string") expect(e.text).not.toMatch(/E\d\.\d/);
   });
 
   it("has no em dashes in its copy", () => {
-    const all = [BOARD_COPY.hint, BOARD_COPY.header("x-01"), ...Object.values(BOARD_COPY.zones).flatMap((z) => [z.title, z.question])];
+    const all = [
+      BOARD_COPY.flow,
+      BOARD_COPY.prototype,
+      BOARD_COPY.change,
+      BOARD_COPY.parked,
+      ...Object.values(BOARD_COPY.columns).flatMap((c) => [c.title, c.line, c.note]),
+    ];
     for (const line of all) expect(line).not.toMatch(/—/);
   });
 });
 
-describe("zone labels", () => {
-  it("wrap so no line runs past its zone", () => {
-    const els = buildTeamFrame({ teamId: "0f8b7c1e-1111-4222-8333-444455556666", label: "fire-01", ownerId: "o", now: 1 });
+describe("column labels", () => {
+  it("wrap so the grey line fits its column and stays above where notes start", () => {
+    const els = buildTeamFrame({ teamId: TEAM, label: "fire-01", ownerId: "o", now: 1 }) as unknown as El[];
     for (const z of boardZones()) {
-      const label = els.find((e) => (e.customData as Record<string, unknown>).zoneLabel === z.zone)!;
+      const label = els.find((e) => e.id.endsWith(`-zone-${z.zone}-label`))!;
       const lines = String(label.text).split("\n");
-      expect(Math.max(...lines.map((l) => l.length)) * 20 * 0.62).toBeLessThanOrEqual(z.width - 48);
-      // Title and question stay above where notes start (ZONE_HEADER, 96).
-      expect(12 + lines.length * 20 * 1.35).toBeLessThanOrEqual(96);
+      const max = Math.max(...lines.map(visibleLength));
+      expect(max * LINE_LAYOUT.fontSize * LINE_LAYOUT.charWidth).toBeLessThanOrEqual(LINE_LAYOUT.width);
+      expect(LINE_LAYOUT.top + lines.length * LINE_LAYOUT.fontSize * 1.35).toBeLessThanOrEqual(ZONE_HEADER);
     }
+  });
+
+  it("counts Thai vowel and tone marks as no width", () => {
+    expect(visibleLength("ที่")).toBe(1);
+    expect(visibleLength("คนที่คุย")).toBe(5);
   });
 });
