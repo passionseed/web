@@ -3,6 +3,7 @@ import type { HomeData, HomeNameStyle } from "./home-facts";
 import { homeMoments } from "./home-phase";
 import type { StoryProofStatus } from "./story-proof";
 import { parseElement } from "./team-element";
+import type { TeamRoom } from "./team-room";
 import { DEFAULT_STYLE } from "./team-style";
 import { presetById } from "./team-style-presets";
 
@@ -70,6 +71,15 @@ export function demoNow(q: DemoQuery): Date {
   }
 }
 
+/** &room=open|opening|waiting|alone|none; by default the waiting card (a teammate still has to connect Discord). */
+function demoTeamRoom(q: DemoQuery, needsTeam: boolean, noDiscord: boolean): TeamRoom | null {
+  if (q.room === "none") return null;
+  if (q.room === "alone" || needsTeam) return { state: "alone" };
+  if (q.room === "open") return { state: "open", url: "#" };
+  if (q.room === "opening") return { state: "opening" };
+  return { state: "waiting", inDiscord: noDiscord ? 0 : 1, waitingFor: ["ต้น"], youInDiscord: !noDiscord };
+}
+
 export function demoHome(q: DemoQuery): HomeData {
   const step = q.step;
   const before = !q.phase || q.phase === "before";
@@ -124,5 +134,6 @@ export function demoHome(q: DemoQuery): HomeData {
     beforeStart,
     element: q.element === "none" ? null : (parseElement(q.element) ?? "fire"),
     nameStyle: demoNameStyle(q, unnamed ? null : "ไฟป่าลุกโชน"),
+    teamRoom: demoTeamRoom(q, needsTeam, noDiscord),
   };
 }

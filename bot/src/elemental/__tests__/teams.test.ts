@@ -6,6 +6,7 @@ import { randomUUID } from "node:crypto";
 import { PermissionFlagsBits, type Client, type MessageCreateOptions } from "discord.js";
 
 import { candidateSlots } from "../../../../lib/elemental/island/sectors";
+import { ROOM_MIN_STUDENTS } from "../../../../lib/hackathon/elemental/team-room";
 import { ElementalError, type ElementalApi } from "../api";
 import {
   BOT_ALLOW,
@@ -17,6 +18,8 @@ import {
   enqueueTeamChannel,
   onTeamLive,
   pickCategory,
+  noteCategoryFull,
+  MIN_CHANNEL_MEMBERS,
   setChannelPortFactory,
   sweepPendingTeams,
   teamChannelName,
@@ -684,6 +687,34 @@ describe("team channel overwrites", () => {
     expect(pickCategory(settings, "fire", [...filled(CATS.fire[0], 50), ...filled(CATS.fire[1], 50)])).toBe(CATS.fire[2]);
     expect(() => pickCategory(settings, "fire", CATS.fire.flatMap((c) => filled(c, 50)))).toThrow(/category_full/);
     expect(() => pickCategory(settingsOf({ element_categories: {} }), "fire", [])).toThrow(/no_category/);
+  });
+
+  test("all full names the element, and staff get one note per element", async () => {
+    const filled = (cat: string, n: number): ChannelInfo[] =>
+      Array.from({ length: n }, (_, k) => ({ id: `${cat}-${k}`, name: `fire-${k}`, parentId: cat, kind: "text" as const }));
+    let thrown: unknown;
+    try {
+      pickCategory(settings, "fire", CATS.fire.flatMap((c) => filled(c, 50)));
+    } catch (error) {
+      thrown = error;
+    }
+    expect(thrown).toMatchObject({ code: "category_full", element: "fire" });
+    // The hackathon home explains the same rule (lib/hackathon/elemental/team-room.ts).
+    expect(MIN_CHANNEL_MEMBERS).toBe(ROOM_MIN_STUDENTS);
+
+    const { db, rt: base } = setup();
+    const reports = "600000000000000077";
+    db.settings = rawSettings({ channels: { start_here: START_HERE, reports } });
+    const post = jest.fn(async (_route: string, _options: { body: { content: string; allowed_mentions: unknown } }) => ({ id: "1" }));
+    const rt = { ...base, client: { rest: { post } } as unknown as Client };
+    expect(await noteCategoryFull(rt, GUILD, "fire")).toBe(true);
+    expect(await noteCategoryFull(rt, GUILD, "fire")).toBe(false);
+    expect(post).toHaveBeenCalledTimes(1);
+    const [route, options] = post.mock.calls[0];
+    expect(route).toBe(`/channels/${reports}/messages`);
+    expect(options.body.content).toContain(`<@&${ROLE.host}>`);
+    expect(options.body.content).toContain("element_category_ids.fire");
+    expect(options.body.allowed_mentions).toEqual({ parse: [], roles: [ROLE.host] });
   });
 });
 

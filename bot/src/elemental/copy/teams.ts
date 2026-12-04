@@ -105,6 +105,11 @@ export const COPY = {
 
   /** Discord audit-log reason (staff only, English is fine). */
   auditReason: (slot: number) => `Elemental team plot ${plot(slot)}`,
+  // Staff only (English is fine): an element's team categories are all full.
+  categoryFull: (element: ElementKey) =>
+    `Team rooms for ${el(element)} (${element}) can't be made: every category for this element is full (Discord allows 50 channels per category). ` +
+    "Make a new category with the same permissions as the element's first one, then append its id to " +
+    `elemental_settings.element_category_ids.${element}. Waiting teams get their rooms within 3 minutes after that.`,
 } as const;
 
 /**
