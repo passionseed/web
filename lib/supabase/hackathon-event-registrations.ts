@@ -141,7 +141,7 @@ export function isPayToken(token: string): boolean {
   return TOKEN_RE.test(token);
 }
 
-const firstName = (m: { nickname: string | null; full_name: string }) =>
+export const firstName = (m: { nickname: string | null; full_name: string }) =>
   m.nickname || m.full_name.split(" ")[0];
 
 type MemberName = { position: number; nickname: string | null; full_name: string };

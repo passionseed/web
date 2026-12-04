@@ -2,6 +2,7 @@ import {
   ChannelType,
   OverwriteType,
   PermissionFlagsBits,
+  Routes,
   type Client,
   type Guild,
   type GuildBasedChannel,
@@ -134,6 +135,8 @@ export interface PlannedOverwrite {
 export class ChannelPlanError extends Error {
   constructor(
     public readonly code: "no_host_role" | "no_paid_role" | "too_few_members" | "no_category" | "category_full" | "no_bot_user" | "bad_team",
+    /** category_full: the element whose categories are all full, for the staff note. */
+    public readonly element?: ElementKey,
   ) {
     super(`channel plan: ${code}`);
     this.name = "ChannelPlanError";
@@ -304,7 +307,7 @@ export function pickCategory(settings: ElementalSettings, element: ElementKey, c
   for (const c of channels) if (c.parentId) counts.set(c.parentId, (counts.get(c.parentId) ?? 0) + 1);
   const free = (n: number) => categories.find((id) => (counts.get(id) ?? 0) + n <= CATEGORY_LIMIT);
   const found = free(Math.max(1, room)) ?? free(1);
-  if (!found) throw new ChannelPlanError("category_full");
+  if (!found) throw new ChannelPlanError("category_full", element);
   return found;
 }
 
@@ -850,10 +853,44 @@ export function enqueueTeamChannel(rt: ElementalRuntime, guildId: string, teamId
     .catch((error: unknown): "failed" => {
       map.delete(key);
       console.error(`[elemental] team channel failed (${logFailure(error)}); the sweep tries again`);
+      if (error instanceof ChannelPlanError && error.code === "category_full" && error.element) void noteCategoryFull(rt, guildId, error.element);
       return "failed";
     });
   map.set(key, run);
   return run;
+}
+
+/** Elements whose full-category note this process already sent, per runtime ("guild:element"). */
+const CATEGORY_FULL_NOTED = new WeakMap<ElementalRuntime, Set<string>>();
+
+/**
+ * One staff note (mirror channel, else #reports, pinging Host) the first time
+ * an element's categories are all full, so staff add a category instead of
+ * the team waiting unseen (2026-12-05: a water team waited about 2 hours
+ * while the sweep logged category_full every 3 minutes). Once per element per
+ * process; a failed send is logged and tried again on the next failure.
+ */
+export async function noteCategoryFull(rt: ElementalRuntime, guildId: string, element: ElementKey): Promise<boolean> {
+  let noted = CATEGORY_FULL_NOTED.get(rt);
+  if (!noted) CATEGORY_FULL_NOTED.set(rt, (noted = new Set()));
+  const key = `${guildId}:${element}`;
+  if (noted.has(key)) return false;
+  noted.add(key);
+  try {
+    const settings = await rt.settings.get(guildId);
+    const channelId = settings ? (settings.channels.mirror ?? settings.channels.reports ?? null) : null;
+    if (!settings || !channelId) throw new ElementalError("no_staff_channel");
+    const host = roleId(settings, "host");
+    const content = `${host ? `<@&${host}> ` : ""}${COPY.categoryFull(element)}`;
+    await rt.client.rest.post(Routes.channelMessages(channelId), {
+      body: { content, allowed_mentions: { parse: [], roles: host ? [host] : [] } },
+    });
+    return true;
+  } catch (error) {
+    noted.delete(key);
+    console.error(`[elemental] category-full note not sent (${logFailure(error)})`);
+    return false;
+  }
 }
 
 /** A team just went live (accept or staff create): queue its channel and tell listeners. */
