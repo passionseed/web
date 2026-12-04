@@ -71,13 +71,13 @@ export function demoNow(q: DemoQuery): Date {
   }
 }
 
-/** &room=open|opening|waiting|alone|none; by default the waiting card (a teammate still has to connect Discord). */
+/** &room=open|opening|none; by default the open room, with a teammate who still has to connect Discord. */
 function demoTeamRoom(q: DemoQuery, needsTeam: boolean, noDiscord: boolean): TeamRoom | null {
   if (q.room === "none") return null;
-  if (q.room === "alone" || needsTeam) return { state: "alone" };
-  if (q.room === "open") return { state: "open", url: "#" };
-  if (q.room === "opening") return { state: "opening" };
-  return { state: "waiting", inDiscord: noDiscord ? 0 : 1, waitingFor: ["ต้น"], youInDiscord: !noDiscord };
+  if (noDiscord) return { state: "connect" };
+  const waitingFor = needsTeam ? [] : ["ต้น"];
+  if (q.room === "opening") return { state: "opening", waitingFor };
+  return { state: "open", url: "#", waitingFor };
 }
 
 export function demoHome(q: DemoQuery): HomeData {

@@ -51,8 +51,8 @@ import { teamRoomNames } from "../teamRoom";
  *   category, and the team is told to link a canvas on the new board.
  * - /el team-rename slot project.
  * - /el team-move-member member slot: both teams' channels are synced. A team
- *   left with one person has its channel locked: never one student alone with
- *   staff (AGENTS.md safeguarding).
+ *   left with one person keeps its room for that person, without staff roles
+ *   (channels.ts STAFF_MIN_STUDENTS); a team left with nobody is locked.
  * - /el team-archive slot: a confirm button, then SQL takes the team off the
  *   island, legend and totals (un-counts entries, clears lit_at), and the
  *   channel is locked (members out, staff read-only), its voice room too
@@ -345,7 +345,7 @@ async function findTeamChannel(
 
 /**
  * Locks a team's channel and its voice room when they must hold no students:
- * the team is archived or has fewer than 2 members. Re-reads the team on the
+ * the team is archived or has no members left. Re-reads the team on the
  * queue, so a member who joined meanwhile keeps them (then: "skipped").
  * Never rejects.
  */
@@ -563,7 +563,7 @@ async function runMove(i: ChatInputCommandInteraction, ctx: ElCtx): Promise<void
     if (from.member_ids.length >= MIN_CHANNEL_MEMBERS) {
       tasks.push(within(enqueueTeamChannel(ctx.rt, ctx.guildId, from.team_id)).then(syncLine));
     } else {
-      // One student left: take everyone out of that channel until staff move or archive them.
+      // Nobody left: take everyone out of that channel until staff archive it.
       if (typeof from.slot === "number") lines.push(OPS.leftAlone(from.slot));
       tasks.push(within(lockTeamChannel(ctx.rt, ctx.guildId, from.team_id)).then(lockLine));
     }

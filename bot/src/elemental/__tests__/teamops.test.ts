@@ -873,7 +873,7 @@ describe("/el team-move-member", () => {
     expect(people(chB)).toEqual([user(4), user(5), user(9)]);
   });
 
-  test("the team left with one person has its channel locked: no student alone with staff", async () => {
+  test("the team left with one person keeps its room for that person, without staff roles (no student alone with staff)", async () => {
     const { db, guild, rt } = setup();
     const a = db.liveTeam("fire", [user(1), user(2)]);
     const b = db.liveTeam("water", [user(4), user(5)]);
@@ -882,10 +882,10 @@ describe("/el team-move-member", () => {
 
     const { sent } = await el(rt, SUB.move, { member: { id: user(2) }, slot: b.slot });
 
-    expect(people(chA)).toEqual([]);
-    expect(chA.overwrites).toEqual(lockedOverwrites(GUILD, rt.settings.peek(GUILD)!, BOT));
-    expect(last(sent)).toContain(OPS.leftAlone(a.slot!));
-    expect(last(sent)).toContain(OPS.channelLocked);
+    expect(people(chA)).toEqual([user(1)]);
+    expect(chA.overwrites.map((o) => o.id)).not.toContain(ROLE.host);
+    expect(last(sent)).not.toContain(OPS.leftAlone(a.slot!));
+    expect(last(sent)).not.toContain(OPS.channelLocked);
   });
 
   test("a full team refuses the move (SQL team_full) and no channel changes", async () => {
@@ -1126,7 +1126,7 @@ describe("team voice rooms", () => {
     expect(guild.channels.filter(isVoice)).toHaveLength(1);
   });
 
-  test("team-move-member: both voice rooms follow; the team left with one person has its room locked to nobody", async () => {
+  test("team-move-member: both voice rooms follow; the team left with one person keeps its room for that person", async () => {
     const { db, guild, rt } = setup();
     const a = db.liveTeam("fire", [user(1), user(2), user(3)]);
     const b = db.liveTeam("water", [user(4), user(5)]);
@@ -1139,8 +1139,7 @@ describe("team voice rooms", () => {
     expect(people(voiceB)).toEqual([user(3), user(4), user(5)]);
 
     await el(rt, SUB.move, { member: { id: user(2) }, slot: b.slot });
-    expect(people(voiceA)).toEqual([]);
-    expect(voiceA.overwrites).toEqual(lockedVoiceOverwrites(GUILD, rt.settings.peek(GUILD)!, BOT));
+    expect(people(voiceA)).toEqual([user(1)]);
     expectStaffViewOnly(voiceA);
   });
 

@@ -96,9 +96,8 @@ export const OPS = {
     o.fromSlot === null
       ? `ย้าย <@${o.userId}> เข้าทีมแปลง ${plot(o.toSlot)} แล้ว`
       : `ย้าย <@${o.userId}> จากแปลง ${plot(o.fromSlot)} ไปแปลง ${plot(o.toSlot)} แล้ว`,
-  // [TH-REVIEW] the old team is down to one person: its channel was locked (never 1 student alone with staff).
-  leftAlone: (slot: number) =>
-    `แปลง ${plot(slot)} เหลือสมาชิก 1 คน บอทล็อกห้องทีมนั้นไว้ก่อน ย้ายคนที่เหลือไปทีมอื่น หรือใช้ /el team-archive`,
+  // [TH-REVIEW] the old team has nobody left: its channel was locked.
+  leftAlone: (slot: number) => `แปลง ${plot(slot)} ไม่มีสมาชิกเหลือแล้ว บอทล็อกห้องทีมนั้นไว้ ใช้ /el team-archive ถ้าจะปิดทีม`,
 
   // --- /el team-archive ---
   // [TH-REVIEW] confirm step (button).

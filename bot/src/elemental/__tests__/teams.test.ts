@@ -20,6 +20,7 @@ import {
   pickCategory,
   noteCategoryFull,
   MIN_CHANNEL_MEMBERS,
+  STAFF_MIN_STUDENTS,
   setChannelPortFactory,
   sweepPendingTeams,
   teamChannelName,
@@ -649,12 +650,22 @@ describe("team channel overwrites", () => {
     }
   });
 
-  test("never exactly 1 member plus 1 adult: a lone member is refused", () => {
-    expect(() => teamOverwrites({ guildId: GUILD, settings, memberIds: [A], botUserId: BOT })).toThrow(ChannelPlanError);
-    expect(() => teamOverwrites({ guildId: GUILD, settings, memberIds: [A, A], botUserId: BOT })).toThrow(/too_few_members/);
-    // Role ids, the bot or @everyone passed as a "member" do not count as people.
-    expect(() => teamOverwrites({ guildId: GUILD, settings, memberIds: [A, ROLE.host], botUserId: BOT })).toThrow(/too_few_members/);
-    expect(() => teamOverwrites({ guildId: GUILD, settings, memberIds: [A, BOT], botUserId: BOT })).toThrow(/too_few_members/);
+  test("never 1 student plus an adult: a lone student gets the room with the bot and no staff role", () => {
+    const solo = teamOverwrites({ guildId: GUILD, settings, memberIds: [A], botUserId: BOT });
+    expect(solo).toEqual([
+      { id: GUILD, type: "role", allow: BigInt(0), deny: EVERYONE_DENY },
+      { id: A, type: "member", allow: MEMBER_ALLOW, deny: BigInt(0) },
+      { id: BOT, type: "member", allow: BOT_ALLOW, deny: BigInt(0) },
+    ]);
+    // Role ids, the bot or @everyone passed as a "member" do not count as people: still one student.
+    for (const memberIds of [[A, A], [A, ROLE.host], [A, BOT], [A, GUILD]]) {
+      expect(teamOverwrites({ guildId: GUILD, settings, memberIds, botUserId: BOT })).toEqual(solo);
+    }
+    // Nobody: refused.
+    expect(() => teamOverwrites({ guildId: GUILD, settings, memberIds: [], botUserId: BOT })).toThrow(ChannelPlanError);
+    expect(() => teamOverwrites({ guildId: GUILD, settings, memberIds: [BOT, ROLE.host], botUserId: BOT })).toThrow(/too_few_members/);
+    // The second student brings the staff roles.
+    expect(teamOverwrites({ guildId: GUILD, settings, memberIds: [A, B], botUserId: BOT }).map((o) => o.id)).toContain(ROLE.host);
   });
 
   test("no Host role (or Host equal to Judge) refuses instead of a channel without Host", () => {
@@ -701,6 +712,7 @@ describe("team channel overwrites", () => {
     expect(thrown).toMatchObject({ code: "category_full", element: "fire" });
     // The hackathon home explains the same rule (lib/hackathon/elemental/team-room.ts).
     expect(MIN_CHANNEL_MEMBERS).toBe(ROOM_MIN_STUDENTS);
+    expect(STAFF_MIN_STUDENTS).toBe(2);
 
     const { db, rt: base } = setup();
     const reports = "600000000000000077";
@@ -1276,7 +1288,7 @@ describe("channel queue", () => {
     expect(t.status).toBe("channel_pending");
   });
 
-  test("an existing channel left with one student is locked to staff roles and the bot, never kept as a 1:1", async () => {
+  test("an existing channel left with one student keeps it for that student and the bot; staff roles leave (never a 1:1)", async () => {
     const { db, rt, guild } = setup();
     const t = db.liveTeamFixture("earth", [A, B]);
     expect(await enqueueTeamChannel(rt, GUILD, t.id)).toBe("created");
@@ -1288,20 +1300,33 @@ describe("channel queue", () => {
     expect(await sweepPendingTeams(rt)).toBe(1);
     await rt.queues.channels.idle();
     quiet.mockRestore();
-    expect(channel.overwrites.filter((o) => o.type === "member").map((o) => o.id)).toEqual([BOT]);
-    expect(channel.overwrites).toEqual(lockedOverwrites({ guildId: GUILD, settings: settingsOf(), botUserId: BOT }));
-    expect(channel.overwrites.map((o) => o.id)).toContain(ROLE.host);
+    expect(channel.overwrites.filter((o) => o.type === "member").map((o) => o.id)).toEqual([A, BOT]);
+    expect(channel.overwrites).toEqual(teamOverwrites({ guildId: GUILD, settings: settingsOf(), memberIds: [A], botUserId: BOT }));
+    expect(channel.overwrites.map((o) => o.id)).not.toContain(ROLE.host);
     expect(channel.overwrites.map((o) => o.id)).not.toContain(ROLE.judge);
     expect(t.reconcileAt).toBeNull();
   });
 
-  test("a team with one member left gets no channel (never one student alone with staff)", async () => {
+  test("a team with one member gets its room, for that student and the bot only (Big, 2026-12-05)", async () => {
     const { db, rt, guild } = setup();
     const t = db.liveTeamFixture("fire", [A, B]);
     db.teamOf.delete(B);
+    expect(await enqueueTeamChannel(rt, GUILD, t.id)).toBe("created");
+    const channel = guild.byId(t.channelId!);
+    expect(channel.overwrites.filter((o) => o.type === "member").map((o) => o.id)).toEqual([A, BOT]);
+    expect(channel.overwrites.map((o) => o.id)).not.toContain(ROLE.host);
+  });
+
+  test("a team with no student in the server gets no channel", async () => {
+    const { db, rt, guild, members } = setup();
+    const t = db.liveTeamFixture("fire", [A, B]);
+    members.gone.add(A);
+    members.gone.add(B);
     const spy = jest.spyOn(console, "error").mockImplementation(() => undefined);
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => undefined);
     expect(await enqueueTeamChannel(rt, GUILD, t.id)).toBe("failed");
     spy.mockRestore();
+    warn.mockRestore();
     expect(guild.teamChannels()).toHaveLength(0);
   });
 
@@ -1347,23 +1372,25 @@ describe("channel queue", () => {
     expect(guild.creates).toBe(1);
   });
 
-  test("only students in the server who hold Paid count: no channel for one present student, then one once they are back", async () => {
+  test("only students in the server who hold Paid count: a room for the one present student, the rest once they are back", async () => {
     const { db, rt, guild, members } = setup();
     const C = user(42);
     const t = db.liveTeamFixture("air", [A, B, C]);
     members.gone.add(B); // left the server
     members.roles.set(C, []); // Paid taken off
-    expect(await quietly(() => enqueueTeamChannel(rt, GUILD, t.id))).toBe("failed");
-    expect(guild.teamChannels()).toHaveLength(0);
-    expect(t.status).toBe("channel_pending");
+    expect(await quietly(() => enqueueTeamChannel(rt, GUILD, t.id))).toBe("created");
+    const channel = guild.byId(t.channelId!);
+    expect(memberIds(channel)).toEqual([A]);
+    expect(channel.overwrites.map((o) => o.id)).not.toContain(ROLE.host);
     members.gone.delete(B);
     expect(await quietly(async () => {
-      const n = await sweepPendingTeams(rt);
+      const n = await auditTeamChannels(rt);
       await rt.queues.channels.idle();
       return n;
     })).toBe(1);
-    // A and B count now; C, still without Paid, gets no overwrite.
-    expect(memberIds(guild.byId(t.channelId!))).toEqual([A, B].sort());
+    // A and B count now, so staff come in; C, still without Paid, gets no overwrite.
+    expect(memberIds(channel)).toEqual([A, B].sort());
+    expect(channel.overwrites.map((o) => o.id)).toContain(ROLE.host);
   });
 
   test("the audit flags what SQL cannot see (left the server, a staff role, lost Paid) and the sweep fixes the channel", async () => {
@@ -1391,10 +1418,10 @@ describe("channel queue", () => {
     expect(memberIds(channel)).toEqual([A, B].sort());
     expect(t.reconcileAt).toBeNull();
 
-    // B became a Mentor: staff, never a student, so A would be alone: locked to staff roles and the bot.
+    // B became a Mentor: staff, never a student, so A is the only student: A and the bot, no staff roles.
     members.roles.set(B, [ROLE.paid, ROLE.mentor]);
     expect(await audit()).toBe(1);
-    expect(channel.overwrites).toEqual(lockedOverwrites({ guildId: GUILD, settings: settingsOf(), botUserId: BOT }));
+    expect(channel.overwrites).toEqual(teamOverwrites({ guildId: GUILD, settings: settingsOf(), memberIds: [A], botUserId: BOT }));
 
     // B is a student again and C is back, but C's Paid was taken off: A and B only.
     members.roles.delete(B);
@@ -1456,15 +1483,19 @@ describe("team voice room overwrites", () => {
       }
       // Staff are only ever roles; people are only ever the team's students.
       const people = ow.filter((o) => o.type === "member" && o.id !== BOT).map((o) => o.id);
-      expect(people).toEqual(n >= 2 ? members : []);
+      expect(people).toEqual(n >= 1 ? members : []);
     }
   });
 
-  test("fewer than 2 students: locked to nobody but the bot, staff View only", () => {
-    for (const memberIds of [[], [A], [A, A], [A, ROLE.host], [A, BOT]]) {
+  test("no students: locked to nobody but the bot, staff View only; one student may connect alone", () => {
+    for (const memberIds of [[], [BOT], [ROLE.host], [BOT, GUILD]]) {
       const ow = voiceOverwrites({ guildId: GUILD, settings, memberIds, botUserId: BOT });
       expect(ow.filter((o) => o.type === "member").map((o) => o.id)).toEqual([BOT]);
       expect(ow).toEqual(lockedVoiceOverwrites(GUILD, settings, BOT));
+    }
+    for (const memberIds of [[A], [A, A], [A, ROLE.host], [A, BOT]]) {
+      const ow = voiceOverwrites({ guildId: GUILD, settings, memberIds, botUserId: BOT });
+      expect(ow.filter((o) => o.type === "member").map((o) => o.id)).toEqual([A, BOT]);
     }
   });
 
@@ -1553,15 +1584,15 @@ describe("team voice rooms in the channel sync", () => {
     expect(memberIds(guild.byId(t.voiceId!))).toEqual([A, B].sort());
   });
 
-  test("left with one student, the voice room is locked to nobody but the bot; staff still only see it", async () => {
+  test("left with one student, the voice room is that student's; staff still only see it", async () => {
     const { db, rt, guild } = setup();
     const t = db.liveTeamFixture("earth", [A, B]);
     await enqueueTeamChannel(rt, GUILD, t.id);
     db.rosterChange(t, () => db.teamOf.delete(B));
     expect(await settled(rt, () => sweepPendingTeams(rt))).toBe(1);
     const voice = guild.byId(t.voiceId!);
-    expect(voice.overwrites).toEqual(lockedVoiceOverwrites(GUILD, settingsOf(), BOT));
-    expect(voice.overwrites.filter((o) => o.type === "member").map((o) => o.id)).toEqual([BOT]);
+    expect(voice.overwrites).toEqual(voiceOverwrites({ guildId: GUILD, settings: settingsOf(), memberIds: [A], botUserId: BOT }));
+    expect(voice.overwrites.filter((o) => o.type === "member").map((o) => o.id)).toEqual([A, BOT]);
   });
 
   test("an element change renames and moves the voice room with the channel", async () => {
@@ -1788,10 +1819,12 @@ describe("team room Open/Private overwrite plan", () => {
     expect(open.map((o) => o.id)).not.toContain(ROLE.judge);
     expect(open).toContainEqual({ id: JUDGE_PAID, type: "member", allow: BigInt(0), deny: VOICE_EVERYONE_DENY });
     expect(open).toContainEqual({ id: MENTOR_PAID, type: "member", allow: BigInt(0), deny: VOICE_STAFF_DENY });
-    // Fewer than 2 students: locked, Open or not.
+    // One student: never Open, and no staff role in the text room.
     const alone = voiceOverwrites({ guildId: GUILD, settings: s, memberIds: [A], botUserId: BOT, open: openRoomPlan(s, guards) });
     expect(alone.map((o) => o.id)).not.toContain(ROLE.paid);
-    expect(() => teamOverwrites({ guildId: GUILD, settings: s, memberIds: [A], botUserId: BOT, open: openRoomPlan(s, guards) })).toThrow(/too_few_members/);
+    const aloneText = teamOverwrites({ guildId: GUILD, settings: s, memberIds: [A], botUserId: BOT, open: openRoomPlan(s, guards) });
+    expect(aloneText.map((o) => o.id)).not.toContain(ROLE.paid);
+    expect(aloneText.map((o) => o.id)).not.toContain(ROLE.host);
   });
 
   test("Open is refused when the Paid role is unset or is a staff role", () => {

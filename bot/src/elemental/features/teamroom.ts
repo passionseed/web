@@ -19,7 +19,7 @@ import { postNewBoardNotice, within } from "./teamops";
  *
  * - el|trtoggle: Private <-> Open, on the guild's channel queue
  *   (setTeamRoomOpen). The panel itself is updated to the state the room
- *   ended up in. A team with fewer than 2 students in the server stays locked.
+ *   ended up in. A team with fewer than 2 students in the server stays private.
  * - el|trelem: the element picker (optional). Refused once the team has
  *   handed in with /handin (the hand-in is the team's "ship" note:
  *   elemental_bot_canvas_target answers kind 'ship' only when handin_url is set).

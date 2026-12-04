@@ -514,7 +514,7 @@ export function HomeView({ data, now, discordOutcome, lobby, demo }: Props) {
           <div className="space-y-3">
             {/* The team's Discord room (Big, 2026-12-05): students asked why they can't see it. */}
             {data.reg.team && data.teamRoom && (
-              <TeamRoomCard room={data.teamRoom} teamUpUrl={data.teamUpUrl} />
+              <TeamRoomCard room={data.teamRoom} />
             )}
             {/* The team's element (Big, 2026-12-04): students asked how to pick one. DRAFT copy [TH-REVIEW]. */}
             {data.reg.team && (

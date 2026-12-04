@@ -150,14 +150,15 @@ describe("HomeView: the team name as the waiting room shows it", () => {
 });
 
 describe("HomeView team room card", () => {
-  test("waiting: says why the room isn't open and who still has to connect Discord", () => {
+  test("open: links straight to the team's channel and names who isn't in Discord yet", () => {
     render(<HomeView data={demoHome({ phase: "before" })} now={demoNow({ phase: "before" })} demo />);
-    expect(screen.getByText("ยังไม่เห็นห้องทีมใน Discord?")).toBeInTheDocument();
-    expect(screen.getByText(/ยังไม่ได้เข้า: ต้น/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /ห้องทีมใน Discord/ })).toHaveAttribute("href", "#");
+    expect(screen.getByText(/ต้น ยังไม่ได้เข้า Discord/)).toBeInTheDocument();
   });
 
-  test("open: links straight to the team's channel", () => {
-    render(<HomeView data={demoHome({ phase: "before", room: "open" })} now={demoNow({ phase: "before" })} demo />);
-    expect(screen.getByRole("link", { name: /ห้องทีมใน Discord/ })).toHaveAttribute("href", "#");
+  test("not in Discord yourself: points to the main card's button, adds none of its own", () => {
+    render(<HomeView data={demoHome({ phase: "before", step: "discord" })} now={demoNow({ phase: "before" })} demo />);
+    expect(screen.getByText(/ห้องทีมจะขึ้นให้คุณหลังจากกดปุ่ม/)).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /ห้องทีมใน Discord/ })).not.toBeInTheDocument();
   });
 });

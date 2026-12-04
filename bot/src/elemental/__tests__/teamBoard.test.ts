@@ -80,12 +80,12 @@ describe("team board", () => {
     forgetStaffAccess(rt);
   });
 
-  test("a team under 2 students: the student only views, as the channel locks", async () => {
+  test("a team with one student: the student edits, every staff role only views (no adult writes to a lone student)", async () => {
     const { rt, calls, emitted } = runtime([made]);
     await syncTeamBoard(rt, GUILD, settings, { team_id: TEAM }, [user(1)]);
     const access = calls.find((c) => c.fn === BOARD_ACCESS_FN)!;
-    expect(access.args[2]).toEqual([user(90), user(91)]);
-    expect(access.args[3]).toEqual([user(1), user(92), user(93), user(95)]);
+    expect(access.args[2]).toEqual([user(1)]);
+    expect(access.args[3]).toEqual([user(90), user(91), user(92), user(93), user(95)]);
     expect(emitted).toEqual([]);
   });
 
