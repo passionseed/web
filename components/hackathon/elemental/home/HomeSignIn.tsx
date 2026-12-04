@@ -46,17 +46,20 @@ function DiscordSignIn({ demo, next = HOME_PATH }: { demo?: boolean; next?: stri
 }
 
 // DRAFT copy
-const LINKED_ELSEWHERE = "การสมัครนี้เข้าด้วย Discord ไว้แล้ว กดปุ่มข้างล่าง แล้วใช้ Discord บัญชีเดิม";
+const LINKED_DISCORD = "การสมัครนี้เข้าด้วย Discord ไว้แล้ว กดปุ่มข้างล่าง แล้วใช้ Discord บัญชีเดิม";
 
-/** "Use the email you paid with": type it, then the 6-digit code. Same answer whether or not it has paid. */
-function EmailSignIn({ demo, startOpen, next = HOME_PATH }: { demo?: boolean; startOpen?: boolean; next?: string }) {
+/**
+ * "Use the email you paid with": type it, then the 6-digit code. Same answer whether or not it has paid.
+ * `offerDiscord`: the Discord button isn't on screen already (email-only), so show one when the
+ * sign-up turns out to be linked to a Discord account.
+ */
+function EmailSignIn({ demo, startOpen, offerDiscord, next = HOME_PATH }: { demo?: boolean; startOpen?: boolean; offerDiscord?: boolean; next?: string }) {
   const [open, setOpen] = useState(Boolean(startOpen));
   const [email, setEmail] = useState("");
   const [sentTo, setSentTo] = useState<string | null>(null);
-  // The right code, but the sign-up is already linked to another account:
-  // in practice one made with Discord on the pay page, so offer Discord here
-  // even while the home is email-only.
-  const [linkedElsewhere, setLinkedElsewhere] = useState(false);
+  // The right code, but the sign-up is linked to a Discord account with another
+  // email, in practice one made on the pay page.
+  const [linkedDiscord, setLinkedDiscord] = useState(false);
 
   // DRAFT copy
   if (sentTo) {
@@ -72,17 +75,20 @@ function EmailSignIn({ demo, startOpen, next = HOME_PATH }: { demo?: boolean; st
             </>
           }
           doneHref={demo ? `${HOME_PATH}/demo` : next}
-          errorCopy={{ taken: LINKED_ELSEWHERE }}
-          onError={(code) => setLinkedElsewhere(code === "taken")}
+          errorCopy={offerDiscord ? { linked_discord: LINKED_DISCORD } : undefined}
+          onError={(code) => setLinkedDiscord(code === "linked_discord")}
           demo={demo}
         />
-        {linkedElsewhere && <DiscordSignIn demo={demo} />}
+        {offerDiscord && linkedDiscord && <DiscordSignIn demo={demo} next={next} />}
         <button
           type="button"
           onClick={() => {
             setSentTo(null);
-            setLinkedElsewhere(false);
-          }} className="text-sm underline underline-offset-4" style={{ color: EL.inkSoft }}>
+            setLinkedDiscord(false);
+          }}
+          className="text-sm underline underline-offset-4"
+          style={{ color: EL.inkSoft }}
+        >
           ใช้อีเมลอื่น
         </button>
       </div>
@@ -132,7 +138,7 @@ export function HomeSignIn({ demo, emailOnly, next }: { demo?: boolean; emailOnl
   return (
     <div className="space-y-4">
       {!emailOnly && <DiscordSignIn demo={demo} next={next} />}
-      <EmailSignIn demo={demo} startOpen={emailOnly} next={next} />
+      <EmailSignIn demo={demo} startOpen={emailOnly} offerDiscord={emailOnly} next={next} />
     </div>
   );
 }

@@ -5,7 +5,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { checkRateLimit } from "@/lib/expert-interview/rate-limiter";
 import { normalizeCode, VERIFY_LIMITS } from "@/lib/hackathon/elemental/account-code";
 import { consumeAccountCode } from "@/lib/hackathon/elemental/account-code-store";
-import { accountLoginFor, linkRegistrationToUser, loadAccountRow } from "@/lib/hackathon/elemental/account-link";
+import { accountLoginFor, heldElsewhere, linkRegistrationToUser, loadAccountRow } from "@/lib/hackathon/elemental/account-link";
 import { clientIp } from "@/lib/hackathon/elemental/link-views";
 import { safeServerError } from "@/lib/security/route-guards";
 import { isTrustedAdminRequest } from "@/lib/security/request-origin";
@@ -44,6 +44,12 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     // Spent here, before any session: a code signs in once.
     const check = await consumeAccountCode(token, row.contactEmail, code);
     if (check !== "ok") return NextResponse.json({ error: check }, { status: 400 });
+
+    // Held by another account: say so before making one for this address.
+    if (row.userId) {
+      const held = await heldElsewhere([row.userId], row.contactEmail);
+      if (held) return NextResponse.json({ error: held }, { status: 409 });
+    }
 
     const login = await accountLoginFor(row.contactEmail);
     // Checked before signing in, so a code never swaps this browser into an account the sign-up isn't linked to.
