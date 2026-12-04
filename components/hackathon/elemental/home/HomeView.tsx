@@ -1,6 +1,5 @@
 import {
   BookOpen,
-  ChevronRight,
   CircleCheck,
   ClipboardCheck,
   ClipboardList,
@@ -11,7 +10,6 @@ import {
   MessagesSquare,
   PenLine,
   Share2,
-  StickyNote,
   Target,
   Upload,
   UserRound,
@@ -23,7 +21,6 @@ import type { CSSProperties, ReactNode } from "react";
 import { EL, EL_FONT, EL_GROUND } from "@/components/hackathon/poster/elemental/brand";
 import { ELEMENTAL, demoDayLine, teamChangeDeadlineTh } from "@/components/hackathon/poster/elemental/facts";
 import { SHIFT_PAYMENT } from "@/lib/content/shift-cohort";
-import { BOARD_COPY } from "@/lib/elemental/board/copy";
 import { shownDiscordOutcome, type ElementalDiscordOutcome } from "@/lib/hackathon/elemental/discordLink";
 import { homeFacts, type HomeData } from "@/lib/hackathon/elemental/home-facts";
 import { placeholderName, type LobbyPayload } from "@/lib/hackathon/elemental/lobby";
@@ -35,6 +32,8 @@ import { TEAM_ELEMENT_READY } from "@/lib/hackathon/elemental/team-element";
 import { paidInviteState } from "@/lib/hackathon/elemental/team-invite";
 
 import { CONNECT_DISCORD_LABEL, ConnectDiscord } from "../ConnectDiscord";
+import { StepCardBody, stepCardFrame, type StepCardContent } from "./StepCardBody";
+import { TeamBoardCard } from "./TeamBoardCard";
 import { DISCORD_OUTCOME_COPY, DiscordOutcomeNote } from "../PaidAccount";
 import { PaidInvite } from "../PaidInvite";
 import { BuddySection, joinNotes, Team, whoAndPeople } from "../PayView";
@@ -363,34 +362,14 @@ function Checklist({ items, data, demo }: { items: ReturnType<typeof checklist>;
   );
 }
 
-type StepCardProps = { icon: LucideIcon; href: string; title: string; body: string; link: string; standout?: boolean };
+type StepCardProps = StepCardContent & { href: string };
 
-/**
- * A quiet card under the main one. The whole card is the link: one big
- * target, its action said at the end. standout: filled with flame and ink
- * text (cream on flame is too faint, brand.ts), for the one card that must
- * catch the eye (the guidebook, Angpao 2026-12-04).
- */
-function StepCard({ icon: Icon, href, title, body, link, standout }: StepCardProps) {
+/** A quiet card under the main one. The whole card is the link: one big target, its action said at the end. */
+function StepCard({ href, ...content }: StepCardProps) {
+  const frame = stepCardFrame(content.standout);
   return (
-    <Link
-      href={href}
-      className={`group flex items-center gap-4 rounded-2xl p-4 transition-colors focus-visible:outline-none focus-visible:ring-2 ${standout ? "hover:brightness-105" : "hover:bg-black/[0.03]"}`}
-      style={standout ? { backgroundColor: EL.flame, color: EL.ink } : { boxShadow: `inset 0 0 0 1px ${EL.ink}26` }}
-    >
-      <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl" style={{ backgroundColor: standout ? `${EL.ink}1a` : `${EL.ink}0d` }}>
-        <Icon className="h-5 w-5" strokeWidth={1.75} />
-      </span>
-      <span className="min-w-0 flex-1 space-y-0.5">
-        <span className={`block font-semibold ${standout ? "text-lg" : ""}`}>{title}</span>
-        <span className="block text-sm" style={{ color: standout ? EL.ink : EL.inkSoft }}>
-          {body}
-        </span>
-        <span className={`block pt-1 text-sm font-semibold ${standout ? "underline underline-offset-4" : ""}`} style={{ color: standout ? EL.ink : EL.flame }}>
-          {link}
-        </span>
-      </span>
-      <ChevronRight aria-hidden="true" className="h-5 w-5 shrink-0 transition-transform group-hover:translate-x-0.5" style={{ color: standout ? EL.ink : EL.inkSoft }} />
+    <Link href={href} className={frame.className} style={frame.style}>
+      <StepCardBody {...content} />
     </Link>
   );
 }
@@ -539,11 +518,11 @@ export function HomeView({ data, now, discordOutcome, lobby, demo }: Props) {
               body="โจทย์ 5 ธาตุ รางวัล ตารางงาน เกณฑ์ตัดสิน และจะขอความช่วยเหลือยังไง"
               link="เปิดคู่มือ"
             />
-            {/* The team's own board, straight under the guidebook (Angpao, 2026-12-04). Only the team's members get a link: the bot keeps who is on the board in step with the team channel. */}
-            {/* [TH-REVIEW] the body is how a team uses the board, the same lines its pinned Discord message has (lib/elemental/board/copy.ts). */}
-            {data.teamBoardUrl && (
-              <StepCard icon={StickyNote} href={data.teamBoardUrl} title="ไวท์บอร์ดของทีม" body={BOARD_COPY.use.quote} link="เปิดไวท์บอร์ด" />
-            )}
+            <TeamBoardCard
+              href={data.teamBoardUrl}
+              discordConnected={facts.discordConnected}
+              discordAction={<DiscordAction data={data} label={facts.discordConnected ? "เข้า Discord" : "ไปตั้งค่า Discord"} demo={demo} />}
+            />
             <StepCard
               icon={ClipboardList}
               href={demo ? `${ORIENTATION_PATH}/demo` : ORIENTATION_PATH}
