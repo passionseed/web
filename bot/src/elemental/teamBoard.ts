@@ -12,9 +12,10 @@ import { memberRolesPort } from "./staffcheck";
  * every channel sync, with the students it let into the channel, so the board
  * and the channel always let in the same people:
  *
- * - the team's students (in the server, with Paid) edit; while the team has
- *   fewer than 2 they can only view, as the channel locks;
- * - Host and Safety edit (they remove notes); Helper and Mentor view;
+ * - the team's students (in the server, with Paid) edit, from the first one;
+ * - Host and Safety edit (they remove notes); Helper and Mentor view. While
+ *   the team has one student, every staff role only views: no adult writes
+ *   to a student who is alone (channels.ts STAFF_MIN_STUDENTS);
  * - nobody else: never Judge, never problem owners without a staff role.
  *
  * The board is made the first time (elemental_bot_board_ensure), with its
@@ -158,9 +159,10 @@ export async function syncTeamBoard(
   let access: AccessReply;
   try {
     const staff = await guildStaffAccess(rt, guildId, settings);
-    const locked = students.length < 2;
-    const editors = [...(locked ? [] : students), ...staff.edit];
-    const viewers = [...(locked ? students : []), ...staff.view];
+    // channels.ts STAFF_MIN_STUDENTS (not imported: channels.ts imports this file).
+    const solo = students.length < 2;
+    const editors = solo ? [...students] : [...students, ...staff.edit];
+    const viewers = solo ? [...staff.edit, ...staff.view] : [...staff.view];
     access = await rt.api.call<AccessReply>(BOARD_ACCESS_FN, guildId, team.team_id, editors, viewers);
     if (access.unlinked) console.warn(`[elemental] team board: ${access.unlinked} person(s) not signed in to PassionSeed with Discord yet`);
   } catch (error) {
