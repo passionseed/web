@@ -2,6 +2,7 @@ import {
   ChevronRight,
   CircleCheck,
   ClipboardCheck,
+  ClipboardList,
   DoorOpen,
   type LucideIcon,
   Map as MapIcon,
@@ -26,6 +27,7 @@ import { shownDiscordOutcome, type ElementalDiscordOutcome } from "@/lib/hackath
 import { homeFacts, type HomeData } from "@/lib/hackathon/elemental/home-facts";
 import { placeholderName, type LobbyPayload } from "@/lib/hackathon/elemental/lobby";
 import { checklist, handInShown, homePhase, nextStep, phaseLineTh, thaiWhen, type CheckKey, type NextStep } from "@/lib/hackathon/elemental/home-phase";
+import { ORIENTATION_PATH } from "@/lib/hackathon/elemental/orientation-form";
 import { elementalRegistrationOpen } from "@/lib/hackathon/elemental/registration";
 import { TEAM_ELEMENT_READY } from "@/lib/hackathon/elemental/team-element";
 import { paidInviteState } from "@/lib/hackathon/elemental/team-invite";
@@ -359,6 +361,33 @@ function Checklist({ items, data, demo }: { items: ReturnType<typeof checklist>;
   );
 }
 
+type StepCardProps = { icon: LucideIcon; href: string; title: string; body: string; link: string };
+
+/** A quiet card under the main one. The whole card is the link: one big target, its action said at the end. */
+function StepCard({ icon: Icon, href, title, body, link }: StepCardProps) {
+  return (
+    <Link
+      href={href}
+      className="group flex items-center gap-4 rounded-2xl p-4 transition-colors hover:bg-black/[0.03] focus-visible:outline-none focus-visible:ring-2"
+      style={{ boxShadow: `inset 0 0 0 1px ${EL.ink}26` }}
+    >
+      <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl" style={{ backgroundColor: `${EL.ink}0d` }}>
+        <Icon className="h-5 w-5" strokeWidth={1.75} />
+      </span>
+      <span className="min-w-0 flex-1 space-y-0.5">
+        <span className="block font-semibold">{title}</span>
+        <span className="block text-sm" style={{ color: EL.inkSoft }}>
+          {body}
+        </span>
+        <span className="block pt-1 text-sm font-semibold" style={{ color: EL.flame }}>
+          {link}
+        </span>
+      </span>
+      <ChevronRight aria-hidden="true" className="h-5 w-5 shrink-0 transition-transform group-hover:translate-x-0.5" style={{ color: EL.inkSoft }} />
+    </Link>
+  );
+}
+
 /**
  * What comes after Discord: the team's own whiteboard, the team's seat on the
  * island, and a talk with the problem owner. Quiet cards under the main one;
@@ -387,26 +416,7 @@ function NextSteps({ data, showIsland }: { data: HomeData; showIsland: boolean }
       <ul className="space-y-3">
         {cards.map((c) => (
           <li key={c.key}>
-            {/* The whole card is the link: one big target, its action said at the end. */}
-            <Link
-              href={c.href}
-              className="group flex items-center gap-4 rounded-2xl p-4 transition-colors hover:bg-black/[0.03] focus-visible:outline-none focus-visible:ring-2"
-              style={{ boxShadow: `inset 0 0 0 1px ${EL.ink}26` }}
-            >
-              <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl" style={{ backgroundColor: `${EL.ink}0d` }}>
-                <c.icon className="h-5 w-5" strokeWidth={1.75} />
-              </span>
-              <span className="min-w-0 flex-1 space-y-0.5">
-                <span className="block font-semibold">{c.title}</span>
-                <span className="block text-sm" style={{ color: EL.inkSoft }}>
-                  {c.body}
-                </span>
-                <span className="block pt-1 text-sm font-semibold" style={{ color: EL.flame }}>
-                  {c.link}
-                </span>
-              </span>
-              <ChevronRight aria-hidden="true" className="h-5 w-5 shrink-0 transition-transform group-hover:translate-x-0.5" style={{ color: EL.inkSoft }} />
-            </Link>
+            <StepCard icon={c.icon} href={c.href} title={c.title} body={c.body} link={c.link} />
           </li>
         ))}
       </ul>
@@ -515,6 +525,15 @@ export function HomeView({ data, now, discordOutcome, lobby, demo }: Props) {
           )}
 
           <Checklist items={items} data={data} demo={demo} />
+
+          {/* The orientation form (Angpao, 2026-12-04): for everyone, Discord or not. DRAFT copy. */}
+          <StepCard
+            icon={ClipboardList}
+            href={demo ? `${ORIENTATION_PATH}/demo` : ORIENTATION_PATH}
+            title="ฟอร์มหลัง orientation"
+            body="9 ข้อ ไม่ถึง 2 นาที ตอบแล้วกลับมาแก้ได้"
+            link="ตอบฟอร์ม"
+          />
 
           {/* The questionnaire and the parent's OK, right under the main card: the step most students still owe. */}
           {data.beforeStart && (
