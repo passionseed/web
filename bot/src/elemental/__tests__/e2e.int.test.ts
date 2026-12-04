@@ -50,6 +50,7 @@ import { run as setRolePassword } from "../../../../scripts/elemental/set-role-p
 import { createRolePool } from "../../pg";
 import { createElementalApi, type ElementalApi } from "../api";
 import { setChannelPortFactory, type ChannelInfo, type GuildChannelPort, type PlannedOverwrite } from "../channels";
+import { channelSlug } from "../teamRoom";
 import type { ElementalEventName, ElementalListener, ElementalRuntime } from "../context";
 import { CANVAS, canvasErrorText } from "../copy/canvas";
 import { JOIN } from "../copy/join";
@@ -632,16 +633,17 @@ describe("Elemental end to end", () => {
 
     const port = ports.get(REAL)!;
     const a = port.byId(teamA.channelId);
-    expect(a.name).toBe(`fire-${String(teamA.slot).padStart(2, "0")}`);
+    // Named after the project (Big, 2026-12-04); the plot name is in the topic.
+    expect(a.name).toBe("ember-watch");
     expect(a.parentId).toBe(CATEGORIES[REAL].fire);
     const allowed = a.overwrites.filter((o) => o.allow > BigInt(0)).map((o) => o.id);
     expect(allowed).toEqual(expect.arrayContaining([uid(1), uid(2), uid(3), ROLES[REAL].host, ROLES[REAL].helper, ROLES[REAL].mentor, BOT]));
     expect(allowed).not.toContain(ROLES[REAL].judge);
     expect(allowed).not.toContain(uid(4));
     expect(a.overwrites.find((o) => o.id === REAL)?.allow).toBe(BigInt(0));
-    // The welcome is posted and pinned in the team's own channel.
-    expect(a.messages.filter((m) => m.pinned)).toHaveLength(1);
-    expect(port.byId(teamB.channelId).name).toBe(`water-${String(teamB.slot).padStart(2, "0")}`);
+    // The welcome and the room's control panel are posted and pinned in the team's own channel.
+    expect(a.messages.filter((m) => m.pinned)).toHaveLength(2);
+    expect(port.byId(teamB.channelId).name).toBe("tide-map");
   });
 
   // -------------------------------------------------------------------------
@@ -911,7 +913,8 @@ describe("Elemental end to end", () => {
 
     expect(psql(`SELECT count(*) FROM public.elemental_teams`)).toBe(teamsBefore);
     expect(psql(`SELECT count(*) FROM public.elemental_team_invites`)).toBe(invitesBefore);
-    expect(ports.get(DRY)!.channels.filter((c) => c.name.startsWith("earth-"))).toHaveLength(0);
+    const dryCats = new Set<string>(Object.values(CATEGORIES[DRY]));
+    expect(ports.get(DRY)!.channels.filter((c) => c.kind !== "category" && c.parentId !== null && dryCats.has(c.parentId))).toHaveLength(0);
     discord.held(DRY, uid(13)).delete(ROLES[DRY].judge);
   });
 
@@ -927,11 +930,12 @@ describe("Elemental end to end", () => {
     expect(last(tester)).toBe(`${TESTER.counted(1, 10)}\n${TESTER.canvasNotLinked}`);
     // Nothing from the rehearsal guild went to a real-guild channel.
     const realChannels = new Set([...Object.values(CHANNELS[REAL]), teamA.channelId, teamB.channelId]);
-    const rehearsalTeamChannels = ports.get(DRY)!.channels.filter((c) => c.name.startsWith("earth-"));
-    // Its text channel and, under the same name, its voice room (stored in SQL through the bot's own login).
+    const dryCategories = new Set<string>(Object.values(CATEGORIES[DRY]));
+    const rehearsalTeamChannels = ports.get(DRY)!.channels.filter((c) => c.kind !== "category" && c.parentId !== null && dryCategories.has(c.parentId));
+    // Its text channel and, under the project's name, its voice room (stored in SQL through the bot's own login).
     const dryVoice = rehearsalTeamChannels.find((c) => c.kind === "voice")!;
     expect(rehearsalTeamChannels.map((c) => c.id)).toEqual([dry.channelId, dryVoice.id]);
-    expect(dryVoice.name).toBe(ports.get(DRY)!.byId(dry.channelId).name);
+    expect(channelSlug(dryVoice.name)).toBe(ports.get(DRY)!.byId(dry.channelId).name);
     expect(psql(`SELECT discord_voice_channel_id FROM public.elemental_teams WHERE discord_channel_id = '${dry.channelId}'`)).toBe(dryVoice.id);
 
     const snapshot = realEditionSnapshot();
