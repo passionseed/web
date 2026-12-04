@@ -37,7 +37,6 @@ export const INTERVIEW = {
   // [TH-REVIEW] the form's title (max 45 characters).
   modalTitle: "บันทึกการคุย",
   /** The line above the fields: the board column's own grey line. */
-  modalNote: BOARD_COPY.columns.interview.line,
   /** Field labels (max 45 characters): the starter's lines; the quote says it may stay empty. */
   labels: {
     ...STARTER_LABELS,

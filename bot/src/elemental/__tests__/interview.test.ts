@@ -84,7 +84,9 @@ describe("the form", () => {
     const text = JSON.stringify(json);
     for (const field of INTERVIEW_FIELDS) expect(text).toContain(`"custom_id":"${field}"`);
     expect(text).toContain("แม่ค้า");
-    expect(text).toContain(BOARD_COPY.columns.interview.line);
+    // Discord refuses a modal with more than 5 top-level components (50035), so no note above the inputs.
+    expect(json.components).toHaveLength(5);
+    expect(text).not.toContain(BOARD_COPY.columns.interview.line);
   });
 
   it("is routed by custom id, so the button survives a restart", () => {
