@@ -531,7 +531,7 @@ export function HomeView({ data, now, discordOutcome, lobby, demo }: Props) {
             icon={ClipboardList}
             href={demo ? `${ORIENTATION_PATH}/demo` : ORIENTATION_PATH}
             title="ฟอร์มหลัง orientation"
-            body="9 ข้อ ไม่ถึง 2 นาที ตอบแล้วกลับมาแก้ได้"
+            body="11 ข้อ ไม่ถึง 2 นาที ตอบแล้วกลับมาแก้ได้"
             link="ตอบฟอร์ม"
           />
 

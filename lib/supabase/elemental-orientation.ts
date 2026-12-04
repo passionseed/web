@@ -68,9 +68,12 @@ type AnswerRow = {
   faculty: string;
   workshop_wish: string | null;
   team_formed: OrientationAnswers["teamFormed"];
+  /** Null on rows saved before questions 10 and 11. */
+  discord_joined: OrientationAnswers["discordJoined"] | null;
+  line_openchat_joined: OrientationAnswers["lineOpenchatJoined"] | null;
 };
 
-function fromRow(row: AnswerRow): OrientationAnswers {
+function fromRow(row: AnswerRow): OrientationPrefill {
   return {
     teamName: row.team_name,
     fullName: row.full_name,
@@ -81,6 +84,8 @@ function fromRow(row: AnswerRow): OrientationAnswers {
     faculty: row.faculty,
     workshopWish: row.workshop_wish,
     teamFormed: row.team_formed,
+    discordJoined: row.discord_joined ?? undefined,
+    lineOpenchatJoined: row.line_openchat_joined ?? undefined,
   };
 }
 
@@ -96,7 +101,7 @@ export async function loadOrientation(user: User): Promise<OrientationPageData |
   if (!signup) return null;
   const { data, error } = await createAdminClient()
     .from(TABLE)
-    .select("team_name, full_name, experience, onsite, province, grade, faculty, workshop_wish, team_formed")
+    .select("team_name, full_name, experience, onsite, province, grade, faculty, workshop_wish, team_formed, discord_joined, line_openchat_joined")
     .eq("registration_id", signup.id)
     .maybeSingle();
   // Before the migration lands (or on a hiccup) the form still opens, filled in from the sign-up.
@@ -133,6 +138,8 @@ export async function saveOrientation(user: User, answers: OrientationAnswers): 
         faculty: answers.faculty,
         workshop_wish: answers.workshopWish,
         team_formed: answers.teamFormed,
+        discord_joined: answers.discordJoined,
+        line_openchat_joined: answers.lineOpenchatJoined,
         updated_at: new Date().toISOString(),
       },
       { onConflict: "registration_id" },

@@ -10,6 +10,8 @@ const valid = {
   faculty: "วิศวกรรมศาสตร์",
   workshopWish: "  ",
   teamFormed: "self_plus_event",
+  discordJoined: "yes",
+  lineOpenchatJoined: "no",
 };
 
 describe("orientation form", () => {
@@ -30,6 +32,15 @@ describe("orientation form", () => {
     expect(orientationAnswersSchema.safeParse({ ...valid, province: "Bangkok" }).success).toBe(false);
     expect(orientationAnswersSchema.safeParse({ ...valid, teamFormed: "other" }).success).toBe(false);
     expect(orientationAnswersSchema.safeParse({ ...valid, faculty: "   " }).success).toBe(false);
+  });
+
+  it("requires the Discord and LINE OpenChat answers, yes or no only", () => {
+    const { discordJoined: _d, ...noDiscord } = valid;
+    const { lineOpenchatJoined: _l, ...noLine } = valid;
+    expect(orientationAnswersSchema.safeParse(noDiscord).success).toBe(false);
+    expect(orientationAnswersSchema.safeParse(noLine).success).toBe(false);
+    expect(orientationAnswersSchema.safeParse({ ...valid, discordJoined: "maybe" }).success).toBe(false);
+    expect(orientationAnswersSchema.parse(valid).lineOpenchatJoined).toBe("no");
   });
 
   it("fills the grade from a sign-up only when it is ม.1 to ม.6", () => {

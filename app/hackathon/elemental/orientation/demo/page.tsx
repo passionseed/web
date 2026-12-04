@@ -33,6 +33,8 @@ export default async function OrientationDemoPage({ searchParams }: { searchPara
           faculty: "วิศวกรรมศาสตร์",
           workshopWish: null,
           teamFormed: "self",
+          discordJoined: "yes",
+          lineOpenchatJoined: "no",
         }}
       />
     );

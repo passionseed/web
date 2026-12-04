@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /**
- * The Elemental orientation form (Angpao, 2026-12-04): nine short questions
+ * The Elemental orientation form (Angpao, 2026-12-04): eleven short questions
  * every participant answers after the orientation call. The questions and
  * their order are Angpao's. Values are short English codes; labels are Thai.
  */
@@ -118,6 +118,11 @@ export const TEAM_FORMED_LABEL: Record<TeamFormed, string> = {
   self_plus_event: "มีทีมอยู่แล้ว หาในงานเพิ่ม",
 };
 
+/** Questions 10 and 11 (Angpao, 2026-12-04). DRAFT: Angpao gave no choices; these need their OK. */
+export const JOINED_VALUES = ["yes", "no"] as const;
+export type Joined = (typeof JOINED_VALUES)[number];
+export const JOINED_LABEL: Record<Joined, string> = { yes: "เข้าแล้ว", no: "ยังไม่เข้า" };
+
 export const EXPERIENCE_MIN = 0;
 export const EXPERIENCE_MAX = 10;
 
@@ -139,6 +144,8 @@ export const orientationAnswersSchema = z.object({
     .nullable()
     .transform((v) => (v ? v : null)),
   teamFormed: z.enum(TEAM_FORMED_VALUES),
+  discordJoined: z.enum(JOINED_VALUES),
+  lineOpenchatJoined: z.enum(JOINED_VALUES),
 });
 
 export type OrientationAnswers = z.output<typeof orientationAnswersSchema>;

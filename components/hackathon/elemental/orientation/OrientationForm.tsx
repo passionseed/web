@@ -8,6 +8,8 @@ import { EL } from "@/components/hackathon/poster/elemental/brand";
 import {
   EXPERIENCE_MAX,
   EXPERIENCE_MIN,
+  JOINED_LABEL,
+  JOINED_VALUES,
   ONSITE_LABEL,
   ONSITE_VALUES,
   ORIENTATION_GRADE_LABEL,
@@ -118,6 +120,8 @@ type Draft = {
   faculty: string;
   workshopWish: string;
   teamFormed?: (typeof TEAM_FORMED_VALUES)[number];
+  discordJoined?: (typeof JOINED_VALUES)[number];
+  lineOpenchatJoined?: (typeof JOINED_VALUES)[number];
 };
 
 /** The numbers of the questions still empty, for one line under the button. */
@@ -130,6 +134,8 @@ function missing(d: Draft): number[] {
     [6, !d.grade],
     [7, !d.faculty.trim()],
     [9, !d.teamFormed],
+    [10, !d.discordJoined],
+    [11, !d.lineOpenchatJoined],
   ];
   return empty.filter(([, isEmpty]) => isEmpty).map(([n]) => n);
 }
@@ -146,6 +152,8 @@ export function OrientationForm({ initial, saved: savedBefore, demo }: { initial
     faculty: initial.faculty ?? "",
     workshopWish: initial.workshopWish ?? "",
     teamFormed: initial.teamFormed,
+    discordJoined: initial.discordJoined,
+    lineOpenchatJoined: initial.lineOpenchatJoined,
   });
   const [status, setStatus] = useState<"idle" | "saving" | "saved">("idle");
   const [error, setError] = useState<string | null>(null);
@@ -264,6 +272,14 @@ export function OrientationForm({ initial, saved: savedBefore, demo }: { initial
 
       <Question n={9} label="ทีมเราจับกันเอง หรือมาจับในงาน">
         <Choices name="team-formed" values={TEAM_FORMED_VALUES} labels={TEAM_FORMED_LABEL} value={d.teamFormed} onChange={(v) => set("teamFormed", v)} columns="grid-cols-1" />
+      </Question>
+
+      <Question n={10} label="เข้า Discord ยัง">
+        <Choices name="discord-joined" values={JOINED_VALUES} labels={JOINED_LABEL} value={d.discordJoined} onChange={(v) => set("discordJoined", v)} columns="grid-cols-2" />
+      </Question>
+
+      <Question n={11} label="เข้า LINE OpenChat ยัง">
+        <Choices name="line-openchat-joined" values={JOINED_VALUES} labels={JOINED_LABEL} value={d.lineOpenchatJoined} onChange={(v) => set("lineOpenchatJoined", v)} columns="grid-cols-2" />
       </Question>
 
       <div className="space-y-3">

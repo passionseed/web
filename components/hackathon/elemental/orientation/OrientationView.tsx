@@ -34,7 +34,7 @@ export function OrientationPage({ initial, saved, demo }: { initial: Orientation
         lead={
           saved
             ? "ตอบไว้แล้ว แก้แล้วกดบันทึกได้เลย คำตอบเห็นแค่เรากับทีมงาน"
-            : "9 ข้อ ไม่ถึง 2 นาที ชื่อทีมกับชื่อจริงเติมไว้ให้แล้ว แก้ได้ คำตอบเห็นแค่เรากับทีมงาน"
+            : "11 ข้อ ไม่ถึง 2 นาที ชื่อทีมกับชื่อจริงเติมไว้ให้แล้ว แก้ได้ คำตอบเห็นแค่เรากับทีมงาน"
         }
       />
       <OrientationForm initial={initial} saved={saved} demo={demo} />
