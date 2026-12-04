@@ -2,11 +2,14 @@ import "server-only";
 
 import type { User } from "@supabase/supabase-js";
 
+import type { ElementKey } from "@/lib/elemental/core/elements";
+
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 import { extractDiscordIdentity } from "@/lib/projectseed/discord";
 import { ELEMENTAL_EVENT_EDITION } from "@/lib/supabase/elemental";
 import { loadOwnTeamBoardHref, teamBoardOnOtherAccount } from "@/lib/supabase/elemental-boards";
 import { getRegistrationByToken, homePayTokenFor } from "@/lib/supabase/hackathon-event-registrations";
+import { loadIslandTeam, loadWebTeamElement, teamElementNow } from "@/lib/supabase/elemental-team-element";
 import { storyProofStatus } from "@/lib/supabase/hackathon-story-proofs";
 import { loadTeamStyleCard, readBoardName } from "@/lib/supabase/hackathon-team-style";
 
@@ -14,7 +17,6 @@ import { loadBeforeStart } from "./before-start";
 import { elementalCommunityLinks, elementalIslandUrl, elementalMentorsUrl, elementalTeamUpUrl } from "./community-links";
 import type { HomeData, HomeNameStyle } from "./home-facts";
 import { shareOpen } from "./share";
-import { loadTeamElement } from "./team-element";
 import { boardKey } from "./team-style-board";
 import { teamStyleEditable, type BoardYou } from "./team-style-phase";
 
@@ -31,7 +33,7 @@ export async function loadHome(user: User): Promise<HomeData | null> {
     // Before the board columns exist, or on a hiccup: no name step rather than a broken page.
     editable ? readBoardName(owner).then((name) => ({ ok: true, name }), () => ({ ok: false, name: null })) : { ok: false, name: null },
     loadBeforeStart(token),
-    loadTeamElement({ registrationId: reg.id, teamId: owner.teamId }),
+    loadHomeElement(owner.teamId),
     loadNameStyle(reg, shareHref),
     loadOwnTeamBoardHref(user.id, ELEMENTAL_EVENT_EDITION),
   ]);
@@ -102,6 +104,17 @@ export async function loadLobbyYou(user: User): Promise<BoardYou | null> {
     };
   } catch (error) {
     console.error("[elemental lobby] could not find the viewer's team", error);
+    return null;
+  }
+}
+
+/** The team's element for the home's element card (island first); null when alone, none picked, or it can't be read. */
+async function loadHomeElement(teamId: string | null): Promise<ElementKey | null> {
+  if (!teamId) return null;
+  try {
+    const [island, web] = await Promise.all([loadIslandTeam(teamId), loadWebTeamElement(teamId)]);
+    return teamElementNow(island, web);
+  } catch {
     return null;
   }
 }

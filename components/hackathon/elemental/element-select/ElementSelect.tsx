@@ -27,9 +27,26 @@ import { SelectRow } from "./SelectRow";
 import { useStill, useWide } from "./useMedia";
 
 const HOME = "/hackathon/elemental/home";
+const TITLE_SEEN_KEY = "elemental-element-title-seen";
+
+function seenTitle(): boolean {
+  try {
+    return window.localStorage.getItem(TITLE_SEEN_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function markTitleSeen() {
+  try {
+    window.localStorage.setItem(TITLE_SEEN_KEY, "1");
+  } catch {
+    // Private mode: the title card shows again next time, which is fine.
+  }
+}
 const SWIPE_PX = 48;
 
-type Saved = { ok: true } | { ok: false; locked: boolean };
+type Saved = { ok: true } | { ok: false; locked: ElementSelectData["locked"] | null };
 
 async function saveElement(token: string, element: ElementKey): Promise<Saved> {
   try {
@@ -39,9 +56,11 @@ async function saveElement(token: string, element: ElementKey): Promise<Saved> {
       body: JSON.stringify({ element }),
     });
     if (res.ok) return { ok: true };
-    return { ok: false, locked: res.status === 409 };
+    if (res.status !== 409) return { ok: false, locked: null };
+    const body = (await res.json().catch(() => null)) as { error?: string } | null;
+    return { ok: false, locked: body?.error === "handed_in" ? "handedIn" : "deadline" };
   } catch {
-    return { ok: false, locked: false };
+    return { ok: false, locked: null };
   }
 }
 
@@ -57,7 +76,8 @@ async function saveElement(token: string, element: ElementKey): Promise<Saved> {
 export function ElementSelect({ data, demo }: { data: ElementSelectData; demo?: boolean }) {
   const wide = useWide();
   const still = useStill();
-  const [started, setStarted] = useState(false);
+  // The title card shows on the first visit only; null until the browser says which (it renders just the film).
+  const [started, setStarted] = useState<boolean | null>(null);
   const [focus, setFocus] = useState<ElementKey>(data.element ?? ELEMENT_CHAPTERS[0].key);
   const [current, setCurrent] = useState(data.element);
   const [setBy, setSetBy] = useState(data.setBy);
@@ -85,7 +105,10 @@ export function ElementSelect({ data, demo }: { data: ElementSelectData; demo?: 
   const chapter = column.chapter;
   const until = teamElementLockTh();
 
-  useEffect(() => () => stopMusic({ only: ELEMENT_CHAPTERS.map((c) => c.key) }), []);
+  useEffect(() => {
+    setStarted(seenTitle());
+    return () => stopMusic({ only: ELEMENT_CHAPTERS.map((c) => c.key) });
+  }, []);
 
   const choose = useCallback(
     (key: ElementKey) => {
@@ -114,6 +137,7 @@ export function ElementSelect({ data, demo }: { data: ElementSelectData; demo?: 
     play(sfxStart);
     startMusic(focus);
     setStarted(true);
+    markTitleSeen();
   }
 
   async function lockIn() {
@@ -123,7 +147,7 @@ export function ElementSelect({ data, demo }: { data: ElementSelectData; demo?: 
     setSaving(false);
     if (!result.ok) {
       stop("reveal");
-      if (result.locked) setLocked("deadline");
+      if (result.locked) setLocked(result.locked);
       else setFailed(true);
       return;
     }
@@ -169,7 +193,7 @@ export function ElementSelect({ data, demo }: { data: ElementSelectData; demo?: 
         <SoundToggle color="#e6e1d7" />
       </header>
 
-      {!started ? (
+      {started === null ? null : !started ? (
         <TitleCard data={{ ...data, element: current, setBy }} locked={locked !== "open"} wide={wide} onStart={begin} />
       ) : (
         <div className="relative z-10 flex h-full flex-col">

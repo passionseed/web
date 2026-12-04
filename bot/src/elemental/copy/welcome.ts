@@ -15,7 +15,7 @@
  * night (scripts/elemental/seed.ts EVENT_DEFAULTS.callAt).
  */
 export const WELCOME_FACTS = {
-  teamElementLocksAt: "2026-12-04T18:00:00+07:00",
+  teamElementLocksAt: "2026-12-10T18:00:00+07:00",
   opening: { date: "2026-12-04", time: "19:00" },
   callAt: "19:55",
 } as const;
