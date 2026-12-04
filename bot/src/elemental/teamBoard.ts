@@ -1,6 +1,7 @@
 import { buildTeamFrame } from "../../../lib/elemental/board/frame";
 import type { ElementalRuntime, ElementalSettings } from "./context";
 import { canvasUrl, syncCanvasPin } from "./features/canvas";
+import { pseedIcon } from "./pseedIcon";
 import { roleId } from "./roles";
 import { memberRolesPort } from "./staffcheck";
 
@@ -177,6 +178,7 @@ export async function syncTeamBoard(
           slot: ensure.slot ?? team.slot ?? null,
           linkedBy: null,
           teamBoard: true,
+          icon: await pseedIcon(rt, guildId),
         });
       }
       await rt.events.emit("canvas.linked", {

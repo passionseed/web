@@ -1,10 +1,11 @@
-import { BOARD_NOTE_KINDS, EVIDENCE_ZONES, FRAME_TAG, type BoardNoteKind, type EvidenceZone } from "./contract";
+import { EVIDENCE_ZONES, FRAME_TAG, isUnwritten, type EvidenceZone } from "./contract";
 
 /**
  * Pure reader for an Elemental team whiteboard (whiteboards.elements jsonb).
  *
  * Bot-safe: imports only ./contract so web pages, scripts and the Discord bot
- * read a team's board the exact same way. Never exposes student text or PII.
+ * read a team's board the exact same way. Never exposes student text or PII:
+ * note text is read only to tell a written note from an untouched template.
  */
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -28,6 +29,8 @@ export interface RawBoardElement {
   frameId?: unknown;
   containerId?: unknown;
   updated?: unknown;
+  text?: unknown;
+  originalText?: unknown;
   startBinding?: RawBinding | null;
   endBinding?: RawBinding | null;
   customData?: Record<string, unknown> | null;
@@ -43,6 +46,7 @@ interface LiveElement {
   frameId: string | null;
   containerId: string | null;
   updated: number | null;
+  text: string | null;
   startBindingId: string | null;
   endBindingId: string | null;
   customData: Record<string, unknown> | null;
@@ -66,33 +70,20 @@ export interface BoardNote {
   source: string | null;
   updated: number | null;
   updatedBy: string | null;
-}
-
-export interface PainNode {
-  id: string;
-  interviewCount: number;
-  interviewIds: string[];
-}
-
-export interface FeatureNode {
-  id: string;
-  kind: "painkiller" | "vitamin";
-  painIds: string[];
-}
-
-export interface OpportunityMap {
-  pains: PainNode[];
-  features: FeatureNode[];
-  topPainInterviews: number;
-  painkillers: number;
-  vitamins: number;
+  /** Which starter note it is (customData.elementalStarter: a column, "prototype" or "change"), or null. */
+  starter: string | null;
 }
 
 export interface TeamBoardRead {
   frame: TeamFrameInfo | null;
+  /** Written notes in each column. Starters and "+ เพิ่ม" notes nobody typed on are left out. */
   zones: Record<EvidenceZone, BoardNote[]>;
-  notesByKind: Record<BoardNoteKind, number>;
-  opportunityMap: OpportunityMap;
+  /** Written notes per column, the test column's prototype and before → after notes not counted. */
+  columns: Record<EvidenceZone, number>;
+  /** The prototype starter (link or picture) has been filled in. */
+  prototypeWritten: boolean;
+  /** The before → after starter (E3.1) has been filled in. */
+  changeWritten: boolean;
   /** Max `updated` (ms) over live elements inside the team frame, or null when none. */
   lastEdited: number | null;
   /** Distinct non-empty `customData.updatedBy` values inside the frame in the last 24h. */
@@ -121,6 +112,13 @@ function isNoteType(type: string): type is BoardNoteType {
   return NOTE_TYPES.has(type as BoardNoteType);
 }
 
+/** A text element's own words: originalText (unwrapped) when it has one, else text. */
+function textOf(el: RawBoardElement): string | null {
+  if (typeof el.originalText === "string") return el.originalText;
+  if (typeof el.text === "string") return el.text;
+  return null;
+}
+
 function toLiveElement(raw: unknown): LiveElement | null {
   const el = asRecord(raw) as RawBoardElement | null;
   if (!el || el.isDeleted === true) return null;
@@ -143,6 +141,7 @@ function toLiveElement(raw: unknown): LiveElement | null {
     frameId: asString(el.frameId),
     containerId: asString(el.containerId),
     updated: asFiniteNumber(el.updated),
+    text: textOf(el),
     startBindingId: asString(startBinding?.elementId),
     endBindingId: asString(endBinding?.elementId),
     customData: asRecord(el.customData),
@@ -165,16 +164,20 @@ function emptyZones(): Record<EvidenceZone, BoardNote[]> {
   return Object.fromEntries(EVIDENCE_ZONES.map((z) => [z, [] as BoardNote[]])) as Record<EvidenceZone, BoardNote[]>;
 }
 
-function emptyNotesByKind(): Record<BoardNoteKind, number> {
-  return Object.fromEntries(BOARD_NOTE_KINDS.map((k) => [k, 0])) as Record<BoardNoteKind, number>;
+function emptyColumns(): Record<EvidenceZone, number> {
+  return Object.fromEntries(EVIDENCE_ZONES.map((z) => [z, 0])) as Record<EvidenceZone, number>;
 }
+
+/** Starters that sit in a column but are not that column's own notes. */
+const SIDE_STARTERS = new Set(["prototype", "change"]);
 
 function emptyResult(): TeamBoardRead {
   return {
     frame: null,
     zones: emptyZones(),
-    notesByKind: emptyNotesByKind(),
-    opportunityMap: { pains: [], features: [], topPainInterviews: 0, painkillers: 0, vitamins: 0 },
+    columns: emptyColumns(),
+    prototypeWritten: false,
+    changeWritten: false,
     lastEdited: null,
     editorsLast24h: 0,
   };
@@ -187,7 +190,7 @@ function isFrame(el: LiveElement): boolean {
 function isLayoutElement(el: LiveElement): boolean {
   const cd = el.customData;
   if (!cd) return false;
-  return Boolean(cd.zone || cd.zoneLabel || cd[FRAME_TAG.header] || cd.canvasHint || cd.cardTitle);
+  return Boolean(cd.zone || cd.zoneLabel || cd[FRAME_TAG.header] || cd.canvasHint || cd.cardTitle || cd.elementalDivider);
 }
 
 /**
@@ -262,6 +265,9 @@ export function readTeamBoard(
     if (!match) continue;
 
     const boundTexts = boundTextByContainer.get(el.id) ?? [];
+    // A starter or "+ เพิ่ม" note still reading as its template has nothing in it yet.
+    const text = el.type === "text" ? el.text : boundTexts.map((bt) => bt.text ?? "").join("\n");
+    if ("template" in (el.customData ?? {}) && isUnwritten(text, el.customData?.template)) continue;
     let latestUpdated = el.updated;
     let latestUpdatedBy = asString(el.customData?.updatedBy);
     for (const bt of boundTexts) {
@@ -282,53 +288,21 @@ export function readTeamBoard(
       source: asString(el.customData?.source),
       updated: latestUpdated,
       updatedBy: latestUpdatedBy,
+      starter: asString(el.customData?.elementalStarter),
     });
   }
 
-  const notesByKind = emptyNotesByKind();
-  for (const kind of BOARD_NOTE_KINDS) {
-    notesByKind[kind] = zones[kind].length;
+  const columns = emptyColumns();
+  for (const zone of EVIDENCE_ZONES) {
+    columns[zone] = zones[zone].filter((n) => !SIDE_STARTERS.has(n.starter ?? "")).length;
   }
+  const written = (starter: string) => EVIDENCE_ZONES.some((z) => zones[z].some((n) => n.starter === starter));
 
-  // Opportunity map: undirected bindings across all live arrows.
+  // Arrows end on a note's text or the note itself; both mean the note.
   const resolveEndpoint = (id: string | null): string | null => {
     if (!id) return null;
     return containerByBoundText.get(id) ?? id;
   };
-  const neighbors = new Map<string, Set<string>>();
-  const addEdge = (a: string, b: string) => {
-    let set = neighbors.get(a);
-    if (!set) {
-      set = new Set<string>();
-      neighbors.set(a, set);
-    }
-    set.add(b);
-  };
-  for (const el of live) {
-    if (el.type !== "arrow") continue;
-    const a = resolveEndpoint(el.startBindingId);
-    const b = resolveEndpoint(el.endBindingId);
-    if (!a || !b || a === b) continue;
-    addEdge(a, b);
-    addEdge(b, a);
-  }
-
-  const interviewIds = new Set(zones.interview.map((n) => n.id));
-  const painIds = new Set(zones.pain.map((n) => n.id));
-
-  const pains: PainNode[] = zones.pain.map((p) => {
-    const linked = [...(neighbors.get(p.id) ?? [])].filter((id) => interviewIds.has(id));
-    return { id: p.id, interviewCount: linked.length, interviewIds: linked };
-  });
-
-  const features: FeatureNode[] = zones.idea.map((f) => {
-    const linked = [...(neighbors.get(f.id) ?? [])].filter((id) => painIds.has(id));
-    return { id: f.id, kind: linked.length > 0 ? "painkiller" : "vitamin", painIds: linked };
-  });
-
-  const topPainInterviews = pains.reduce((max, p) => Math.max(max, p.interviewCount), 0);
-  const painkillers = features.filter((f) => f.kind === "painkiller").length;
-  const vitamins = features.length - painkillers;
 
   // Live elements inside the team frame (for last edit time and 24h editors).
   const inFrameIds = new Set<string>();
@@ -382,8 +356,9 @@ export function readTeamBoard(
   return {
     frame,
     zones,
-    notesByKind,
-    opportunityMap: { pains, features, topPainInterviews, painkillers, vitamins },
+    columns,
+    prototypeWritten: written("prototype"),
+    changeWritten: written("change"),
     lastEdited,
     editorsLast24h: editors.size,
   };

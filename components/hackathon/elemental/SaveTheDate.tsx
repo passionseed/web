@@ -1,3 +1,4 @@
+import { CalendarPlus, Download } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
@@ -50,13 +51,15 @@ export function SaveTheDate({
 
 /** DRAFT copy. The opening into the calendar they already use: Google, or an .ics file for Apple and Outlook. */
 function AddToCalendar() {
-  const pill = "inline-flex min-h-11 items-center justify-center rounded-full px-5 text-sm font-semibold";
+  const pill = "inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold";
   return (
     <div className="flex flex-wrap gap-2">
       <a href={openingGoogleCalendarUrl()} target="_blank" rel="noopener noreferrer" className={pill} style={{ boxShadow: `inset 0 0 0 1px ${EL.ink}` }}>
+        <CalendarPlus aria-hidden="true" className="h-4 w-4" strokeWidth={1.75} />
         เพิ่มลง Google Calendar
       </a>
       <a href={OPENING_ICS_PATH} download className={pill} style={{ boxShadow: `inset 0 0 0 1px ${EL.ink}` }}>
+        <Download aria-hidden="true" className="h-4 w-4" strokeWidth={1.75} />
         เพิ่มลงปฏิทิน iPhone / Outlook
       </a>
     </div>

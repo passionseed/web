@@ -1,9 +1,27 @@
+import {
+  ChevronRight,
+  CircleCheck,
+  ClipboardCheck,
+  DoorOpen,
+  type LucideIcon,
+  Map as MapIcon,
+  MessageCircle,
+  MessagesSquare,
+  PenLine,
+  Share2,
+  StickyNote,
+  Target,
+  Upload,
+  UserRound,
+  UsersRound,
+} from "lucide-react";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 
 import { EL, EL_FONT, EL_GROUND } from "@/components/hackathon/poster/elemental/brand";
 import { ELEMENTAL, demoDayLine, teamChangeDeadlineTh } from "@/components/hackathon/poster/elemental/facts";
 import { SHIFT_PAYMENT } from "@/lib/content/shift-cohort";
+import { BOARD_COPY } from "@/lib/elemental/board/copy";
 import { shownDiscordOutcome, type ElementalDiscordOutcome } from "@/lib/hackathon/elemental/discordLink";
 import { homeFacts, type HomeData } from "@/lib/hackathon/elemental/home-facts";
 import { placeholderName, type LobbyPayload } from "@/lib/hackathon/elemental/lobby";
@@ -289,17 +307,31 @@ function checkHref(key: CheckKey, data: HomeData, demo?: boolean): string | null
   }
 }
 
+/** Each step's own icon; a done step shows a tick instead. */
+const CHECK_ICON: Record<CheckKey, LucideIcon> = {
+  account: UserRound,
+  discord: MessagesSquare,
+  team: UsersRound,
+  name: PenLine,
+  consent: ClipboardCheck,
+  "hand-in": Upload,
+};
+
+/** The progress chips: done ones quiet with a tick, the ones left in ink with their own icon, each a way to the step. */
 function Checklist({ items, data, demo }: { items: ReturnType<typeof checklist>; data: HomeData; demo?: boolean }) {
   return (
-    <ul aria-label="ความคืบหน้า" className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
+    <ul aria-label="ความคืบหน้า" className="flex flex-wrap gap-2 text-sm">
       {items.map((item) => {
         const href = checkHref(item.key, data, demo);
+        const Icon = item.done ? CircleCheck : CHECK_ICON[item.key];
+        const chip = "inline-flex min-h-9 items-center gap-1.5 rounded-full px-3";
+        const look: CSSProperties = item.done
+          ? { color: EL.inkSoft, backgroundColor: `${EL.ink}0a` }
+          : { color: EL.ink, boxShadow: `inset 0 0 0 1px ${EL.ink}33`, fontWeight: 600 };
         const label = (
           <>
-            <span aria-hidden="true" style={{ color: item.done ? EL.flame : EL.inkSoft }}>
-              {item.done ? "✓" : "○"}
-            </span>{" "}
-            <span style={item.done ? { color: EL.inkSoft } : undefined}>{item.label}</span>
+            <Icon aria-hidden="true" className="h-4 w-4 shrink-0" strokeWidth={1.75} style={item.done ? { color: EL.flame } : undefined} />
+            <span>{item.label}</span>
             <span className="sr-only">{item.done ? " เสร็จแล้ว" : " ยังไม่เสร็จ"}</span>
           </>
         );
@@ -307,11 +339,18 @@ function Checklist({ items, data, demo }: { items: ReturnType<typeof checklist>;
         return (
           <li key={item.key}>
             {href ? (
-              <a href={href} {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})} className="hover:underline">
+              <a
+                href={href}
+                {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                className={`${chip} transition-colors hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2`}
+                style={look}
+              >
                 {label}
               </a>
             ) : (
-              label
+              <span className={chip} style={look}>
+                {label}
+              </span>
             )}
           </li>
         );
@@ -321,17 +360,22 @@ function Checklist({ items, data, demo }: { items: ReturnType<typeof checklist>;
 }
 
 /**
- * What comes after Discord: the team's seat on the island, and a talk with
- * the problem owner. Quiet cards under the main one; the main card keeps the
- * only bright button. Each shows only once its page is live (its env flag).
+ * What comes after Discord: the team's own whiteboard, the team's seat on the
+ * island, and a talk with the problem owner. Quiet cards under the main one;
+ * the main card keeps the only bright button. Each shows only once its page
+ * is live (its env flag, or for the whiteboard, once the bot has made it).
  */
 function NextSteps({ data, showIsland }: { data: HomeData; showIsland: boolean }) {
   const cards = [
+    // [TH-REVIEW] the body is how a team uses the board, the same lines its pinned Discord message has (lib/elemental/board/copy.ts).
+    ...(data.teamBoardUrl
+      ? [{ key: "board", icon: StickyNote, href: data.teamBoardUrl, title: "ไวท์บอร์ดของทีม", body: BOARD_COPY.use.quote, link: "เปิดไวท์บอร์ด" }]
+      : []),
     ...(showIsland && data.islandUrl
-      ? [{ key: "island", href: data.islandUrl, title: "แปลงของทีมบนเกาะ Elemental", body: "แปลงของทีมเราบนเกาะ โตตามจำนวนคนที่ลองใช้ผลงาน", link: "ไปที่เกาะ" }]
+      ? [{ key: "island", icon: MapIcon, href: data.islandUrl, title: "แปลงของทีมบนเกาะ Elemental", body: "แปลงของทีมเราบนเกาะ โตตามจำนวนคนที่ลองใช้ผลงาน", link: "ไปที่เกาะ" }]
       : []),
     ...(data.mentorsUrl
-      ? [{ key: "mentors", href: data.mentorsUrl, title: "คุยกับพี่เจ้าของโจทย์หรือพี่ mentor", body: "จองเวลาให้ทั้งทีมเข้าคุยพร้อมกัน", link: "จองเวลาคุย" }]
+      ? [{ key: "mentors", icon: MessageCircle, href: data.mentorsUrl, title: "คุยกับพี่เจ้าของโจทย์หรือพี่ mentor", body: "จองเวลาให้ทั้งทีมเข้าคุยพร้อมกัน", link: "จองเวลาคุย" }]
       : []),
   ];
   if (cards.length === 0) return null;
@@ -342,13 +386,26 @@ function NextSteps({ data, showIsland }: { data: HomeData; showIsland: boolean }
       </h2>
       <ul className="space-y-3">
         {cards.map((c) => (
-          <li key={c.key} className="space-y-1 rounded-2xl p-4" style={{ boxShadow: `inset 0 0 0 1px ${EL.ink}26` }}>
-            <p className="font-semibold">{c.title}</p>
-            <p className="text-sm" style={{ color: EL.inkSoft }}>
-              {c.body}
-            </p>
-            <Link href={c.href} className={`inline-block min-h-11 py-2 text-sm font-semibold ${textLink}`}>
-              {c.link}
+          <li key={c.key}>
+            {/* The whole card is the link: one big target, its action said at the end. */}
+            <Link
+              href={c.href}
+              className="group flex items-center gap-4 rounded-2xl p-4 transition-colors hover:bg-black/[0.03] focus-visible:outline-none focus-visible:ring-2"
+              style={{ boxShadow: `inset 0 0 0 1px ${EL.ink}26` }}
+            >
+              <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl" style={{ backgroundColor: `${EL.ink}0d` }}>
+                <c.icon className="h-5 w-5" strokeWidth={1.75} />
+              </span>
+              <span className="min-w-0 flex-1 space-y-0.5">
+                <span className="block font-semibold">{c.title}</span>
+                <span className="block text-sm" style={{ color: EL.inkSoft }}>
+                  {c.body}
+                </span>
+                <span className="block pt-1 text-sm font-semibold" style={{ color: EL.flame }}>
+                  {c.link}
+                </span>
+              </span>
+              <ChevronRight aria-hidden="true" className="h-5 w-5 shrink-0 transition-transform group-hover:translate-x-0.5" style={{ color: EL.inkSoft }} />
             </Link>
           </li>
         ))}
@@ -358,16 +415,22 @@ function NextSteps({ data, showIsland }: { data: HomeData; showIsland: boolean }
 }
 
 function SmallLinks({ data, showIsland }: { data: HomeData; showIsland: boolean }) {
-  const items: { href: string; label: string }[] = [
-    { href: "/hackathon/elemental/lobby", label: "ห้องรอ" },
-    { href: "/hackathon/elemental/problems", label: "บอร์ดโจทย์" },
-    ...(data.shareHref ? [{ href: data.shareHref, label: "แชร์โปสเตอร์" }] : []),
-    ...(showIsland && data.islandUrl ? [{ href: data.islandUrl, label: "เกาะ Elemental" }] : []),
+  const items: { href: string; label: string; icon: LucideIcon }[] = [
+    { href: "/hackathon/elemental/lobby", label: "ห้องรอ", icon: DoorOpen },
+    { href: "/hackathon/elemental/problems", label: "บอร์ดโจทย์", icon: Target },
+    ...(data.shareHref ? [{ href: data.shareHref, label: "แชร์โปสเตอร์", icon: Share2 }] : []),
+    ...(showIsland && data.islandUrl ? [{ href: data.islandUrl, label: "เกาะ Elemental", icon: MapIcon }] : []),
   ];
   return (
-    <nav aria-label="ลิงก์ของงาน" className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+    <nav aria-label="ลิงก์ของงาน" className="flex flex-wrap gap-2 text-sm">
       {items.map((i) => (
-        <Link key={i.label} href={i.href} className={textLink}>
+        <Link
+          key={i.label}
+          href={i.href}
+          className="inline-flex min-h-10 items-center gap-1.5 rounded-full px-3.5 transition-colors hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2"
+          style={{ boxShadow: `inset 0 0 0 1px ${EL.ink}26` }}
+        >
+          <i.icon aria-hidden="true" className="h-4 w-4" strokeWidth={1.75} />
           {i.label}
         </Link>
       ))}
@@ -494,11 +557,13 @@ export function HomeFooter({ line }: { line?: string | null }) {
   return (
     <footer className="flex flex-wrap gap-x-4 gap-y-1 border-t pt-6 text-sm" style={{ borderColor: "rgba(29,33,31,0.12)", color: EL.inkSoft }}>
       {line && (
-        <a href={line} target="_blank" rel="noopener noreferrer" className={textLink}>
+        <a href={line} target="_blank" rel="noopener noreferrer" className={`inline-flex items-center gap-1.5 ${textLink}`}>
+          <UsersRound aria-hidden="true" className="h-4 w-4" strokeWidth={1.75} />
           กลุ่ม LINE
         </a>
       )}
-      <a href={SHIFT_PAYMENT.lineUrl} target="_blank" rel="noopener noreferrer" className={textLink}>
+      <a href={SHIFT_PAYMENT.lineUrl} target="_blank" rel="noopener noreferrer" className={`inline-flex items-center gap-1.5 ${textLink}`}>
+        <MessageCircle aria-hidden="true" className="h-4 w-4" strokeWidth={1.75} />
         ติดปัญหา ทักไลน์ {SHIFT_PAYMENT.lineId}
       </a>
     </footer>

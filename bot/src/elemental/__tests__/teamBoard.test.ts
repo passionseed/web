@@ -1,7 +1,9 @@
 /**
  * @jest-environment node
  */
+import { BOARD_COPY } from "../../../../lib/elemental/board/copy";
 import { normalizeSettings, type ElementalRuntime } from "../context";
+import { CANVAS } from "../copy/canvas";
 import { setMemberRolesPortFactory } from "../staffcheck";
 import { BOARD_ACCESS_FN, BOARD_ENSURE_FN, forgetStaffAccess, staffAccess, STAFF_IDS_FN, syncTeamBoard } from "../teamBoard";
 
@@ -118,5 +120,18 @@ describe("team board", () => {
     await syncTeamBoard(rt, GUILD, settings, { team_id: TEAM }, [user(1), user(2)]);
     await syncTeamBoard(rt, GUILD, settings, { team_id: TEAM }, [user(1), user(2)]);
     expect(calls.filter((c) => c.fn === STAFF_IDS_FN)).toHaveLength(1);
+  });
+});
+
+describe("the team board's pinned message", () => {
+  it("quotes Big's line under the PassionSeed icon, says how to use the board and who can open it", () => {
+    const post = CANVAS.pinPost({ slot: 3, url: "https://passionseed.org/whiteboard/x", who: null, teamBoard: true, icon: "<:pseed:123>" });
+    expect(post.split("\n")[0]).toMatch(/^\*\*ไวท์บอร์ดของทีม\*\*/);
+    expect(post).toContain(`> <:pseed:123> ${BOARD_COPY.use.quote}`);
+    for (const line of Object.values(BOARD_COPY.use)) expect(post).toContain(line);
+    expect(CANVAS.pinPost({ slot: 3, url: "u", who: null, teamBoard: true })).toContain(`> 🌱 ${BOARD_COPY.use.quote}`);
+    expect(post).toContain("เข้า Discord ด้วยบัญชีของเรา");
+    // Bot notes show live on an open board now, so no "reload" line.
+    expect(post).not.toContain("รีโหลด");
   });
 });

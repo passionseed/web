@@ -21,6 +21,7 @@ import {
   type ShiftCardKind,
 } from "@/lib/whiteboard/shift-cards";
 
+import { keepsVersions } from "@/lib/whiteboard/auto-versions";
 import { canvasAccessMap, mayEditFrame } from "@/lib/whiteboard/canvas-access";
 
 import { useViewportTick } from "../useViewportTick";
@@ -79,7 +80,9 @@ function saveVersion(api: ExcalidrawImperativeAPI, cardId: string, meId: string,
 /**
  * Version chips on SHIFT cards that keep versions (problem, target user, idea,
  * ship): a "v2" tag on each card with saved versions, a save button on the
- * selected card, and a panel with the card's history.
+ * selected card, and a panel with the card's history. On a canvas that keeps
+ * versions by itself (an Elemental team board) there is no save button: the
+ * chip appears once a version exists, and the panel only shows the history.
  */
 export function CardVersionsLayer({ api, meId, editable, manager, nameOf }: Props) {
   useViewportTick(api, { elements: true, selection: true });
@@ -104,6 +107,7 @@ export function CardVersionsLayer({ api, meId, editable, manager, nameOf }: Prop
   // Everything that depends only on the notes, worked out when they change, not on every pan frame.
   const cards = useSceneMemo(api, (elements) => {
     const access = canvasAccessMap(elements);
+    const autoFrames = new Set(elements.filter(keepsVersions).map((el) => el.id));
     const labels = new Map<string, ExcalidrawTextElement>();
     for (const el of elements) if (el.type === "text" && el.containerId) labels.set(el.containerId, el);
     return elements
@@ -118,6 +122,7 @@ export function CardVersionsLayer({ api, meId, editable, manager, nameOf }: Prop
           versions: readVersions(card.customData),
           text,
           edited: hasUnsavedEdit(card.customData, text),
+          auto: Boolean(card.frameId && autoFrames.has(card.frameId)),
           // Saving a version is an edit: only for people who may change the canvas the note is in.
           canSave: editable && mayEditFrame(access, card.frameId, meId, manager),
         };
@@ -132,7 +137,7 @@ export function CardVersionsLayer({ api, meId, editable, manager, nameOf }: Prop
   const chips = cards
     .flatMap((c) => {
       const selected = selectedId !== null && (c.card.id === selectedId || c.labelId === selectedId);
-      if (c.versions.length === 0 && !(selected && c.canSave)) return [];
+      if (c.versions.length === 0 && (c.auto || !(selected && c.canSave))) return [];
       const pos = sceneCoordsToViewportCoords({ sceneX: c.card.x + c.card.width, sceneY: c.card.y }, appState);
       return [{ ...c, selected, pos }];
     })
@@ -144,9 +149,10 @@ export function CardVersionsLayer({ api, meId, editable, manager, nameOf }: Prop
     <>
     {/* Chips sit under Excalidraw's own menus, like the other overlays. */}
     <div className="pointer-events-none absolute inset-0 z-[2] overflow-hidden" {...WHEEL_THROUGH}>
-      {chips.map(({ card, kind, versions, edited, selected, pos }) => {
+      {chips.map(({ card, kind, versions, edited, auto, selected, pos }) => {
         const latest = versions.at(-1);
-        const label = latest ? `v${latest.v}${edited ? " · แก้อยู่" : ""}` : "เก็บเวอร์ชัน";
+        // A board that saves its own versions never says one is waiting to be saved.
+        const label = latest ? `v${latest.v}${edited && !auto ? " · แก้อยู่" : ""}` : "เก็บเวอร์ชัน";
         return (
           <button
             key={card.id}
@@ -182,7 +188,7 @@ export function CardVersionsLayer({ api, meId, editable, manager, nameOf }: Prop
           kind={open.kind}
           versions={open.versions}
           text={open.text}
-          editable={open.canSave}
+          editable={open.canSave && !open.auto}
           nameOf={nameOf}
           onClose={close}
           onSave={(why) => {

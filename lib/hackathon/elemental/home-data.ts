@@ -4,6 +4,8 @@ import type { User } from "@supabase/supabase-js";
 
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 import { extractDiscordIdentity } from "@/lib/projectseed/discord";
+import { ELEMENTAL_EVENT_EDITION } from "@/lib/supabase/elemental";
+import { loadOwnTeamBoardHref } from "@/lib/supabase/elemental-boards";
 import { getRegistrationByToken, homePayTokenFor } from "@/lib/supabase/hackathon-event-registrations";
 import { storyProofStatus } from "@/lib/supabase/hackathon-story-proofs";
 import { loadTeamStyleCard, readBoardName } from "@/lib/supabase/hackathon-team-style";
@@ -25,12 +27,13 @@ export async function loadHome(user: User): Promise<HomeData | null> {
   const owner = { id: reg.id, teamId: reg.team?.id ?? null };
   const editable = teamStyleEditable();
   const shareHref = shareOpen() ? `/hackathon/join/${token}/share` : null;
-  const [named, beforeStart, element, nameStyle] = await Promise.all([
+  const [named, beforeStart, element, nameStyle, teamBoardUrl] = await Promise.all([
     // Before the board columns exist, or on a hiccup: no name step rather than a broken page.
     editable ? readBoardName(owner).then((name) => ({ ok: true, name }), () => ({ ok: false, name: null })) : { ok: false, name: null },
     loadBeforeStart(token),
     loadTeamElement({ registrationId: reg.id, teamId: owner.teamId }),
     loadNameStyle(reg, shareHref),
+    loadOwnTeamBoardHref(user.id, ELEMENTAL_EVENT_EDITION),
   ]);
   return {
     token,
@@ -40,6 +43,7 @@ export async function loadHome(user: User): Promise<HomeData | null> {
     shareHref,
     islandUrl: elementalIslandUrl(),
     mentorsUrl: elementalMentorsUrl(),
+    teamBoardUrl,
     boardName: named.name,
     canName: named.ok,
     beforeStart,

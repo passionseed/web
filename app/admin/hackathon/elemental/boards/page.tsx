@@ -9,7 +9,7 @@ import { requireAdmin } from "@/lib/admin/requireAdmin";
 import { bangkokDay, bangkokTime } from "@/lib/elemental/core/time";
 import { shortDate } from "@/lib/hackathon/elemental/bangkok-date";
 import { resolvePublicEdition } from "@/lib/supabase/elemental";
-import { loadElementalTeamBoards } from "@/lib/supabase/elemental-boards";
+import { loadBoardPreviewRow, loadElementalTeamBoards } from "@/lib/supabase/elemental-boards";
 
 // Reads Supabase on every request, never at build time.
 export const dynamic = "force-dynamic";
@@ -19,14 +19,19 @@ export const metadata: Metadata = { title: "Elemental team boards" };
 export default async function AdminHackathonElementalBoardsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ edition?: string | string[] }>;
+  searchParams: Promise<{ edition?: string | string[]; board?: string | string[] }>;
 }) {
   await requireAdmin();
   const sp = await searchParams;
   const editionParam = Array.isArray(sp.edition) ? sp.edition[0] : sp.edition;
   const edition = resolvePublicEdition(editionParam);
   const now = new Date();
-  const result = await loadElementalTeamBoards(edition, now);
+  // ?board=<whiteboard id>: one board read as a team's, to try the page before teams have boards.
+  const boardParam = Array.isArray(sp.board) ? sp.board[0] : sp.board;
+  const [result, preview] = await Promise.all([
+    loadElementalTeamBoards(edition, now),
+    boardParam ? loadBoardPreviewRow(boardParam, now).catch(() => null) : null,
+  ]);
 
   const today = bangkokDay(now);
   const time = bangkokTime(now);
@@ -50,6 +55,17 @@ export default async function AdminHackathonElementalBoardsPage({
           ← Back to progress
         </Link>
       </div>
+
+      {boardParam && (
+        <div className="space-y-2">
+          <QuietNotice>
+            {preview
+              ? "Preview: this one board read as if it were a team's, not a live team. Edit it and the row follows on the next refresh."
+              : "Preview: that board has no team frame (or does not exist)."}
+          </QuietNotice>
+          {preview && <BoardsSection id="board-preview" title="Board preview" rows={[preview]} nowMs={now.getTime()} boardsMigrationPending={false} />}
+        </div>
+      )}
 
       {result.status === "failed" ? (
         <DashSection id="team-boards" title="Team boards">

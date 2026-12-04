@@ -1,4 +1,4 @@
-import type { BoardNoteKind } from "@/lib/elemental/board/contract";
+import type { EvidenceZone } from "@/lib/elemental/board/contract";
 import { ELEMENT_KEYS, type ElementKey } from "@/lib/elemental/core/elements";
 
 /**
@@ -28,13 +28,14 @@ export interface TeamBoardRow {
   plot: string;
   boardId: string | null;
   frameId: string | null;
-  /** Notes by kind: interview, test, mentor, pitch. */
-  notesByKind: Record<BoardNoteKind, number>;
+  /** Written notes per board column; test is at least the counted /tester entries. */
+  columns: Record<EvidenceZone, number>;
   /** Counted /tester entries (not removed) from elemental_tester_entries. */
   countedTesters: number;
-  topPainInterviews: number;
-  painkillers: number;
-  vitamins: number;
+  /** The test column's prototype note is filled in. */
+  prototypeWritten: boolean;
+  /** The test column's before → after note (E3.1) is filled in. */
+  changeWritten: boolean;
   /** Max `updated` (ms) over live elements inside the team frame, or null. */
   lastEdited: number | null;
   /** Distinct `customData.updatedBy` values in the last 24h. */
@@ -82,11 +83,8 @@ export function isStuckBoard(lastEdited: number | null, nowMs: number): boolean 
   return activityFor(lastEdited, nowMs).stuck;
 }
 
-export function opportunitySummary(
-  row: Pick<TeamBoardRow, "topPainInterviews" | "painkillers" | "vitamins">,
-): string {
-  const interviewWord = row.topPainInterviews === 1 ? "interview" : "interviews";
-  return `top pain: ${row.topPainInterviews} ${interviewWord} · features: ${row.painkillers} painkiller / ${row.vitamins} vitamin`;
+export function testColumnSummary(row: Pick<TeamBoardRow, "prototypeWritten" | "changeWritten">): string {
+  return `prototype: ${row.prototypeWritten ? "yes" : "not yet"} · before → after: ${row.changeWritten ? "yes" : "not yet"}`;
 }
 
 export function boardOpenHref(boardId: string | null, frameId: string | null): string | null {

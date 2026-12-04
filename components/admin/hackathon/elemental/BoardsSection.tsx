@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { EVIDENCE_BOXES, type BoardNoteKind } from "@/lib/elemental/board/contract";
+import { EVIDENCE_BOXES, EVIDENCE_ZONES, type EvidenceZone } from "@/lib/elemental/board/contract";
 import { ELEMENT_KEYS, ELEMENT_LABELS } from "@/lib/elemental/core/elements";
 import {
   activityFor,
@@ -10,7 +10,7 @@ import {
   filterCounts,
   filterTeamBoards,
   HAS_BOX_STATE,
-  opportunitySummary,
+  testColumnSummary,
   type ActivityTone,
   type BoardFilter,
   type TeamBoardRow,
@@ -19,7 +19,15 @@ import { cn } from "@/lib/utils";
 
 import { DashSection, QuietNotice } from "./ProgressMeter";
 
-const NOTE_KIND_ORDER: readonly BoardNoteKind[] = ["interview", "test", "mentor", "pitch"];
+/** Short staff names for the board's six columns, left to right. */
+const COLUMN_LABEL: Record<EvidenceZone, string> = {
+  target: "who",
+  interview: "talks",
+  problem: "problem",
+  idea: "features",
+  test: "tests",
+  pitch: "pitch",
+};
 
 const ACTIVITY_DOT: Record<ActivityTone, string> = {
   green: "bg-emerald-500",
@@ -83,10 +91,14 @@ export function BoardsSection({
   rows,
   nowMs,
   boardsMigrationPending,
+  id = "team-boards",
+  title = "Team boards",
 }: {
   rows: TeamBoardRow[];
   nowMs: number;
   boardsMigrationPending: boolean;
+  id?: string;
+  title?: string;
 }) {
   const [filter, setFilter] = useState<BoardFilter>("all");
   const counts = filterCounts(rows, nowMs);
@@ -106,8 +118,8 @@ export function BoardsSection({
 
   return (
     <DashSection
-      id="team-boards"
-      title="Team boards"
+      id={id}
+      title={title}
       meta={
         <span className="tabular-nums">
           {counts.all} live {counts.all === 1 ? "team" : "teams"} · {counts.stuck} stuck 24h+
@@ -169,10 +181,10 @@ export function BoardsSection({
                   Boxes (E1.1 to E3.2)
                 </th>
                 <th scope="col" className="py-2 pr-3 font-normal">
-                  Notes by kind
+                  Notes per column
                 </th>
                 <th scope="col" className="py-2 pr-3 font-normal">
-                  Opportunity map
+                  Prototype · change
                 </th>
                 <th scope="col" className="py-2 pr-3 font-normal">
                   Board activity
@@ -196,16 +208,16 @@ export function BoardsSection({
                     </td>
                     <td className="whitespace-nowrap py-3 pr-3 tabular-nums">
                       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
-                        {NOTE_KIND_ORDER.map((kind) => (
-                          <span key={kind} className="inline-flex items-baseline gap-1">
-                            <span className="text-muted-foreground">{kind}</span>
+                        {EVIDENCE_ZONES.map((zone) => (
+                          <span key={zone} className="inline-flex items-baseline gap-1">
+                            <span className="text-muted-foreground">{COLUMN_LABEL[zone]}</span>
                             <span
                               className={cn(
                                 "font-medium",
-                                row.notesByKind[kind] > 0 ? "text-foreground" : "text-muted-foreground",
+                                row.columns[zone] > 0 ? "text-foreground" : "text-muted-foreground",
                               )}
                             >
-                              {row.notesByKind[kind]}
+                              {row.columns[zone]}
                             </span>
                           </span>
                         ))}
@@ -217,7 +229,7 @@ export function BoardsSection({
                       ) : !row.frameId ? (
                         <span>Team frame missing</span>
                       ) : (
-                        <span className="text-foreground">{opportunitySummary(row)}</span>
+                        <span className="text-foreground">{testColumnSummary(row)}</span>
                       )}
                     </td>
                     <td className="whitespace-nowrap py-3 pr-3 text-xs tabular-nums">

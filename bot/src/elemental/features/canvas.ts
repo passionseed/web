@@ -229,11 +229,16 @@ export interface PinInput {
   linkedBy: string | null;
   /** The team's own board the bot made (features/../teamBoard.ts): the pin says how to get in. */
   teamBoard?: boolean;
+  /** The PassionSeed emoji for the team board's pin (pseedIcon); 🌱 without it. */
+  icon?: string;
 }
 
 export function pinBody(input: PinInput): RESTPostAPIChannelMessageJSONBody {
   const who = input.linkedBy && isSnowflake(input.linkedBy) ? `<@${input.linkedBy}>` : null;
-  return { content: CANVAS.pinPost({ slot: input.slot, url: input.url, who, teamBoard: input.teamBoard }), allowed_mentions: { parse: [] } };
+  return {
+    content: CANVAS.pinPost({ slot: input.slot, url: input.url, who, teamBoard: input.teamBoard, icon: input.icon }),
+    allowed_mentions: { parse: [] },
+  };
 }
 
 /**

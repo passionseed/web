@@ -16,7 +16,7 @@ function fakeClient() {
       const q: Query = { table, columns: "", filters: [] };
       queries.push(q);
       const chain: Record<string, unknown> = {};
-      for (const m of ["eq", "neq", "in", "is", "gte", "not", "order", "range"]) {
+      for (const m of ["eq", "neq", "in", "is", "gte", "not", "order", "range", "limit"]) {
         chain[m] = (...args: unknown[]) => {
           q.filters.push([m, ...args]);
           return chain;
@@ -37,7 +37,7 @@ jest.mock("@/utils/supabase/admin", () => ({ createAdminClient: () => fakeClient
 jest.mock("server-only", () => ({}));
 
 import { FRAME_TAG } from "@/lib/elemental/board/contract";
-import { loadElementalTeamBoards } from "../elemental-boards";
+import { loadElementalTeamBoards, loadOwnTeamBoardHref } from "../elemental-boards";
 
 const NOW = new Date("2026-12-07T12:00:00Z");
 const NOW_MS = NOW.getTime();
@@ -68,7 +68,7 @@ beforeEach(() => {
             customData: { [FRAME_TAG.team]: "team-water", [FRAME_TAG.label]: "water-03" },
           },
           { id: "z-int", type: "rectangle", x: 0, y: 0, width: 300, height: 300, frameId: "frame-w3", customData: { zone: "interview" } },
-          { id: "z-pain", type: "rectangle", x: 350, y: 0, width: 300, height: 300, frameId: "frame-w3", customData: { zone: "pain" } },
+          { id: "z-pain", type: "rectangle", x: 350, y: 0, width: 300, height: 300, frameId: "frame-w3", customData: { zone: "problem" } },
           { id: "z-idea", type: "rectangle", x: 700, y: 0, width: 300, height: 300, frameId: "frame-w3", customData: { zone: "idea" } },
           { id: "i1", type: "rectangle", x: 50, y: 50, width: 100, height: 80, frameId: "frame-w3", updated: NOW_MS - 3600_000, customData: { updatedBy: "u1" } },
           { id: "p1", type: "rectangle", x: 400, y: 50, width: 100, height: 80, frameId: "frame-w3", updated: NOW_MS - 1800_000, customData: { updatedBy: "u2" } },
@@ -120,11 +120,10 @@ describe("loadElementalTeamBoards", () => {
       plot: "water-03",
       boardId: "board-water",
       frameId: "frame-w3",
-      notesByKind: { interview: 1, test: 2, mentor: 0, pitch: 0 },
+      columns: { target: 0, interview: 1, problem: 1, idea: 1, test: 2, pitch: 0 },
       countedTesters: 2,
-      topPainInterviews: 1,
-      painkillers: 1,
-      vitamins: 0,
+      prototypeWritten: false,
+      changeWritten: false,
       lastEdited: NOW_MS - 1800_000,
       editorsLast24h: 2,
     });
@@ -134,7 +133,7 @@ describe("loadElementalTeamBoards", () => {
       plot: "fire-05",
       boardId: null,
       frameId: null,
-      notesByKind: { interview: 0, test: 0, mentor: 0, pitch: 0 },
+      columns: { target: 0, interview: 0, problem: 0, idea: 0, test: 0, pitch: 0 },
       lastEdited: null,
       editorsLast24h: 0,
     });
@@ -165,5 +164,41 @@ describe("loadElementalTeamBoards", () => {
     };
     const res = await loadElementalTeamBoards("elemental-2026", NOW);
     expect(res).toEqual({ status: "not_set_up", edition: "elemental-2026", reason: "teams_table" });
+  });
+});
+
+describe("loadOwnTeamBoardHref", () => {
+  it("links the team board this account is a member of, focused on the team's frame", async () => {
+    tables.whiteboard_members = [{ board_id: "board-water" }, { board_id: "some-shift-board" }];
+    expect(await loadOwnTeamBoardHref("user-1", "elemental-2026")).toBe("/whiteboard/board-water?focus=elemental-team-water");
+    const members = queries.find((q) => q.table === "whiteboard_members")!;
+    expect(members.filters).toContainEqual(["eq", "user_id", "user-1"]);
+    const boards = queries.find((q) => q.table === "elemental_boards")!;
+    expect(boards.filters).toContainEqual(["eq", "edition", "elemental-2026"]);
+    expect(boards.filters).toContainEqual(["in", "board_id", ["board-water", "some-shift-board"]]);
+  });
+
+  it("is null with no board yet, and on any error", async () => {
+    tables.whiteboard_members = [];
+    expect(await loadOwnTeamBoardHref("user-1", "elemental-2026")).toBeNull();
+    tables.whiteboard_members = [{ board_id: "board-water" }];
+    failing = { elemental_boards: { code: "42703", message: "column elemental_boards.team_id does not exist" } };
+    jest.spyOn(console, "error").mockImplementation(() => {});
+    expect(await loadOwnTeamBoardHref("user-1", "elemental-2026")).toBeNull();
+  });
+});
+
+describe("loadBoardPreviewRow", () => {
+  it("reads one board as a team's row, from its frame's plot label", async () => {
+    const { loadBoardPreviewRow } = await import("../elemental-boards");
+    tables.whiteboards = [
+      {
+        id: "0f8b7c1e-1111-4222-8333-444455556666",
+        elements: [{ id: "fr", type: "frame", x: 0, y: 0, width: 100, height: 100, isDeleted: false, customData: { [FRAME_TAG.team]: "t1", [FRAME_TAG.label]: "water-03" } }],
+      },
+    ];
+    const row = await loadBoardPreviewRow("0f8b7c1e-1111-4222-8333-444455556666", NOW);
+    expect(row).toMatchObject({ element: "water", slot: 3, plot: "water-03", frameId: "fr", countedTesters: 0 });
+    expect(await loadBoardPreviewRow("not-a-uuid", NOW)).toBeNull();
   });
 });

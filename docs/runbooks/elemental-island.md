@@ -321,11 +321,18 @@ that element instead of `"auto"`.
 
 Each live team gets its own private board, `Elemental water-03`, the first
 time the bot syncs its team channel (on the Fri 4 Dec import, or any later
-team). Nothing to run. The board holds one frame with the seven evidence
-sections (`lib/elemental/board/frame.ts`) and is linked as the team's canvas,
-so `/tester` notes land with no `/canvas link`; the link is pinned in the team
-channel. The element boards above stay: the first one's owner owns every team
-board, so seed must have run.
+team). Nothing to run. The board holds one frame with six columns of
+fill-in notes, from finding the people the team helps to whether they want it
+(`lib/elemental/board/frame.ts`), and is linked as the team's canvas, so
+`/tester` notes land in its ให้เขาลองใช้ column with no `/canvas link`; the
+link is pinned in the team channel. The element boards above stay: the first
+one's owner owns every team board, so seed must have run.
+
+The layout is drawn once, when the bot makes a board. A board made by an older
+bot keeps its old layout, so turn team boards on only once the bot runs the
+layout you want: `ELEMENTAL_TEAM_BOARDS=off` in `bot.env` holds them (no
+boards made, no canvases auto-linked); remove the line and redeploy from `main`
+to turn them on, and boards appear within 5 minutes.
 
 Who is on a team board follows the team channel, re-checked every 5 minutes:
 

@@ -16,11 +16,10 @@ const ROWS: TeamBoardRow[] = [
     plot: "water-03",
     boardId: "board-1",
     frameId: "frame-1",
-    notesByKind: { interview: 4, test: 2, mentor: 1, pitch: 0 },
+    columns: { target: 1, interview: 4, problem: 1, idea: 2, test: 2, pitch: 0 },
     countedTesters: 2,
-    topPainInterviews: 3,
-    painkillers: 2,
-    vitamins: 1,
+    prototypeWritten: true,
+    changeWritten: false,
     lastEdited: NOW - 2 * HOUR,
     editorsLast24h: 3,
   },
@@ -31,18 +30,17 @@ const ROWS: TeamBoardRow[] = [
     plot: "fire-07",
     boardId: "board-2",
     frameId: "frame-2",
-    notesByKind: { interview: 1, test: 0, mentor: 0, pitch: 0 },
+    columns: { target: 0, interview: 1, problem: 0, idea: 0, test: 0, pitch: 0 },
     countedTesters: 0,
-    topPainInterviews: 0,
-    painkillers: 0,
-    vitamins: 2,
+    prototypeWritten: false,
+    changeWritten: false,
     lastEdited: NOW - 30 * HOUR,
     editorsLast24h: 0,
   },
 ];
 
 describe("BoardsSection", () => {
-  it("renders plot labels, seven empty evidence boxes, counts, opportunity summary, activity, and board links", () => {
+  it("renders plot labels, seven empty evidence boxes, column counts, the test column summary, activity, and board links", () => {
     render(<BoardsSection rows={ROWS} nowMs={NOW} boardsMigrationPending={false} />);
 
     expect(screen.getByText("water-03")).toBeInTheDocument();
@@ -52,8 +50,9 @@ describe("BoardsSection", () => {
       expect(screen.getAllByText(box)).toHaveLength(ROWS.length);
     }
 
-    expect(screen.getByText("top pain: 3 interviews · features: 2 painkiller / 1 vitamin")).toBeInTheDocument();
-    expect(screen.getByText("top pain: 0 interviews · features: 0 painkiller / 2 vitamin")).toBeInTheDocument();
+    expect(screen.getByText("prototype: yes · before → after: not yet")).toBeInTheDocument();
+    expect(screen.getByText("prototype: not yet · before → after: not yet")).toBeInTheDocument();
+    expect(screen.getAllByText("talks")).toHaveLength(ROWS.length);
 
     expect(screen.getByText("2h ago")).toBeInTheDocument();
     expect(screen.getByText("3 editors (24h)")).toBeInTheDocument();

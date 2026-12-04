@@ -1,47 +1,82 @@
 import type { EvidenceZone } from "./contract";
 
 /**
- * Thai copy drawn into each team's board frame. DRAFT: every line needs the
- * three-model Thai review in AGENTS.md before the event. Zone titles and
- * questions are drawn once, when the board is made; changing them here only
- * reaches boards made afterwards.
+ * Thai copy drawn into each team's board. Every line went through five rounds
+ * of student-persona testing and the Cursor (proofread) and Codex (logic)
+ * review in AGENTS.md (4 Dec); Big signs off. Columns, starters and templates are
+ * drawn once, when the board is made; changing them here only reaches boards
+ * made afterwards. "…" marks a blank for the team to type over.
  */
 export const BOARD_COPY: {
-  hint: string;
+  flow: string;
   header: (label: string) => string;
-  zones: Record<EvidenceZone, { title: string; question: string }>;
-  problemTemplate: string;
-  vitamin: string;
+  columns: Record<EvidenceZone, { title: string; line: string; note: string }>;
+  /** How many copies of the column's note the board starts with. */
+  starterCount: Record<EvidenceZone, number>;
+  prototype: string;
+  change: string;
+  parked: string;
+  /** How a team uses its board, said where they find it: the pinned message in their channel, and the home card. */
+  use: { quote: string; meeting: string; onsite: string };
   staff: { quiet: string; nudges: string[] };
 } = {
-  // [TH-REVIEW] the frame's one-line hint, under the header.
-  hint: "กด + เพิ่ม ในช่องไหนก็ได้ หรือลากโน้ตไปวาง ลากลูกศรจากโน้ตสัมภาษณ์และจากฟีเจอร์ไปหาจุดปัญหาที่เกี่ยวข้อง",
-  // [TH-REVIEW] header: label, then the seven boxes.
-  header: (label: string) => `${label}   กล่องหลักฐาน  E1.1 · E1.2 · E1.3 · E2.1 · E2.2 · E3.1 · E3.2`,
-  zones: {
-    // [TH-REVIEW] Gemini drafts, 2 Dec, with the Cursor (proofread) and Codex (logic) fixes applied; Big signs off.
-    target: { title: "ลูกค้าเป้าหมาย", question: "เขียนให้ชัดใน 1 บรรทัด: \"ลูกค้าเป้าหมายของเราคือ...\"" },
+  // [TH-REVIEW] under the plot label: the order the week runs in.
+  flow: "ฟังคน → สรุปปัญหา → คิดทางแก้ → ให้ลอง → ดูว่าเขาอยากได้ไหม",
+  // The plot label only, never a project or a person.
+  header: (label: string) => label,
+  columns: {
+    // [TH-REVIEW] title, the grey line under it, and the note "+ เพิ่ม" adds (also the starter note).
+    target: {
+      title: "คนที่เราช่วย",
+      line: "ใคร เจอปัญหาตอนไหน (คนที่ใช้จริง ไม่ใช่คนให้โจทย์)",
+      note: "กลุ่มคน: …\nเจอปัญหาตอนไหน: …",
+    },
     // [TH-REVIEW]
-    interview: { title: "คุยกับกลุ่มเป้าหมาย", question: "ครั้งล่าสุดที่เจอปัญหานี้ เกิดอะไรขึ้น แล้วตอนนั้นเขาทำอะไร?" },
+    interview: {
+      title: "คุยกับคนจริง",
+      line: "คุยกับคนกลุ่มนี้อย่างน้อย 3 คน · ไม่ใส่ชื่อ ชื่อเล่น หรือช่องทางติดต่อ · เขายังไม่มีวิธีแก้ก็จดตามจริง",
+      note: 'คนที่คุย (เป็นคนแบบไหน ไม่ใส่ชื่อ): …\nครั้งล่าสุดที่เจอปัญหา: …\nตอนนี้แก้ยังไง: …\nวิธีนี้เสียเวลาหรือเงินแค่ไหน: …\nเขาพูดว่า: "…"',
+    },
     // [TH-REVIEW]
-    pain: { title: "จุดปัญหา · Pain", question: "จัดกลุ่มโน้ตตามจุดปัญหาแล้วลากลูกศรไปหา จุดไหนคนเสียเวลาหรือเงินแก้อยู่แล้ว?" },
+    problem: {
+      title: "สรุปปัญหา",
+      line: "สรุปจากที่คุยมา เติมให้ครบทุกบรรทัด · เอาช่องนี้ไปคุยกับเมนเทอร์",
+      note: "กลุ่มคน: …\nต้องทำอะไร: …\nติดที่: …\nตอนนี้แก้ด้วย: …\nที่ยังไม่ดีคือ: …",
+    },
     // [TH-REVIEW]
-    problem: { title: "สรุปปัญหา", question: "สรุปปัญหาให้จบใน 1 ประโยคตามแบบฟอร์มในกรอบ" },
+    idea: {
+      title: "ฟีเจอร์ที่จะทำ",
+      line: "เหนือเส้นไม่เกิน 3 อย่าง 1 โน้ต = 1 อย่าง · ไอเดียที่ยังไม่ทำ ลากไปใต้เส้น · เอาช่องนี้ไปคุยกับเมนเทอร์",
+      note: "ฟีเจอร์: …\nแก้ปัญหาที่คนที่คุยเล่า: …",
+    },
+    // [TH-REVIEW] the note here matches the /tester note (bot/src/elemental/copy/tester.ts noteText).
+    test: {
+      title: "ให้เขาลองใช้",
+      line: "ให้คนที่เราช่วยลองงานหลักเองโดยไม่ช่วย · คนละ 1 โน้ต จาก + เพิ่ม หรือ /tester ใน Discord",
+      note: 'คนที่ลอง (เป็นคนแบบไหน ไม่ใส่ชื่อ): …\nงานหลักที่ให้ลอง: …\nทำเองจนเสร็จไหม (ลบคำที่ไม่ใช่): เสร็จ / ไม่เสร็จ\nเขาพูดว่า: "…"\nเราจะแก้: …',
+    },
     // [TH-REVIEW]
-    idea: { title: "ฟีเจอร์หลัก", question: "ใส่ไม่เกิน 3 ฟีเจอร์ ลากลูกศรจากแต่ละฟีเจอร์ไปหาจุดปัญหา ไม่มีลูกศรคือวิตามิน" },
-    // [TH-REVIEW]
-    test: { title: "ให้กลุ่มเป้าหมายลองใช้", question: "ให้เขาลองงานหลัก ทำจนเสร็จเองโดยไม่มีคนช่วยไหม?" },
-    // [TH-REVIEW]
-    pivot: { title: "สิ่งที่เปลี่ยน · Pivot", question: "ฟีดแบ็กข้อไหนทำให้ทีมเปลี่ยนอะไร? เขียนเทียบก่อนกับหลัง" },
-    // [TH-REVIEW]
-    pitch: { title: "ลองเสนอให้ลูกค้า · Pitch", question: "เอาแค่คำพูดไม่ได้ เขาทำอะไรต่อ (ขอใช้อีก บอกเพื่อน หรือเฉย ๆ)?" },
-    // [TH-REVIEW]
-    mentor: { title: "คุยกับเมนเทอร์", question: "เมนเทอร์บอกอะไรบ้าง แล้วทีมจะทำอะไรต่อ?" },
+    pitch: {
+      title: "เขาอยากได้ไหม",
+      line: "ให้ 3 คนที่น่าจะใช้ดูต้นแบบของเรา แล้วจดตามจริงว่าเขาทำอะไรต่อ",
+      note: "คนที่ดู (เป็นคนแบบไหน ไม่ใส่ชื่อ): …\nดูจบแล้ว เขาทำอะไร: …",
+    },
   },
-  // [TH-REVIEW] the problem sentence's template, an editable text under the problem zone's title.
-  problemTemplate: "[ลูกค้า] ต้อง [งานที่ต้องทำ] แต่ [ปัญหาที่เจ็บ] ตอนนี้เขาแก้ด้วย [วิธีที่ใช้อยู่] ซึ่งยัง [ไม่ดีตรงไหน]",
-  // [TH-REVIEW] the grey label on a feature with no arrow to a pain (staff page, later the board).
-  vitamin: "ยังไม่โยงจุดปัญหา · Vitamin",
+  starterCount: { target: 1, interview: 3, problem: 1, idea: 1, test: 1, pitch: 3 },
+  // [TH-REVIEW] the first starter in the test column: where the prototype is.
+  prototype: "ต้นแบบที่ให้ลอง (ลิงก์หรือรูป): …",
+  // [TH-REVIEW] the second: the change made after feedback.
+  change: "ก่อนแก้ → หลังแก้ (เขียนหลังแก้เสร็จ)\nก่อนแก้: …\nหลังแก้: …\nแก้เพราะตอนลองเจอว่า: …",
+  // [TH-REVIEW] under the line in the features column.
+  parked: "ไอเดียที่ยังไม่ทำ",
+  use: {
+    // Big's own words (4 Dec), shown as a quote under the PassionSeed icon.
+    quote: "ใช้บอร์ดนี้ทำงานและอัปเดตงานจะทำให้เราเข้าใจโจทย์และทำ Product ไปได้ทุกครั้งมากขึ้นครับ",
+    // [TH-REVIEW] Big, 4 Dec: the board is the team's meeting place; teams who want to come onsite should keep it updated.
+    meeting: "ประชุมทีมก็เปิดบอร์ดนี้ จดลงช่องไปพร้อมกันได้เลย",
+    // [TH-REVIEW]
+    onsite: "ทีมที่อยากมาออนไซต์ อัปเดตบอร์ดบ่อย ๆ นะ",
+  },
   // [TH-REVIEW] staff page: a board with no edits for 24 hours, and two nudges staff may paste to the team.
   staff: {
     quiet: "ไม่มีการแก้ไขบอร์ดมาอย่างน้อย 24 ชม.",
