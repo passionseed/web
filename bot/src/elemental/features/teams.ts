@@ -62,7 +62,7 @@ export const ACTIONS = {
 } as const;
 
 export const NAME_INPUT = "name";
-export const NAME_MIN = 3;
+export const NAME_MIN = 2;
 export const NAME_MAX = 60;
 export const MIN_INVITEES = 1;
 export const MAX_INVITEES = 4;
