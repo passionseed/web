@@ -4,7 +4,7 @@ import { ElementalWordmark } from "@/components/hackathon/elemental/share/ui";
 import { SPEAKER_QA } from "@/lib/hackathon/elemental/guidebook";
 import { QA_COPY } from "@/lib/hackathon/elemental/mentor-door";
 
-import { EL, EL_FONT } from "../brand";
+import { EL, EL_FONT, EL_GROUND } from "../brand";
 import { ELEMENT_ICON_COLOR, ElementIcon, type ElementIconKey } from "../element-icons";
 
 /**
@@ -30,7 +30,8 @@ export const FEED_H = 1350;
 export const STORY_H = 1920;
 const PAD = 64;
 const PLATE = "/hackathon/poster/elemental/plate-key-blue.png";
-const VEIL = 0.8;
+/** Darker than slide 2 (0.8) so the small type on the photo passes AA (Big, 2026-12-05). */
+const VEIL = 0.88;
 const HIGHLIGHT = "#ffd067";
 const MENTORS_URL = "passionseed.org/hackathon/elemental/mentors";
 
@@ -106,21 +107,31 @@ export function ElementalQaPoster({ session, story = false, id }: { session: QaS
         <rect width={W} height={H} filter={`url(#${id}-grain)`} opacity="0.12" style={{ mixBlendMode: "overlay" }} />
       </svg>
 
-      <div className="relative flex flex-1 flex-col" style={{ padding: `${story ? 230 : PAD}px ${PAD}px ${story ? 64 : 56}px` }}>
-        <div className="flex items-center justify-between" style={{ color: EL.cream }}>
+      {/*
+        The top band is solid cream with ink type (about 14:1), like the pale
+        sky the key poster's title sits on. The Elemental glyph letters were
+        drawn for that sky: on a dark band the Earth "m" (dark greys) vanishes
+        and "Elemental" reads as "El..ent" (Big, 2026-12-05).
+      */}
+      <header className="relative" style={{ background: EL.cream, color: EL.ink, padding: `${story ? 220 : 52}px ${PAD}px ${story ? 52 : 40}px` }}>
+        <div className="flex items-center">
           <span className="flex items-baseline whitespace-nowrap" style={{ gap: 14, fontFamily: EL_FONT.display }}>
             <ElementalWordmark size={story ? 76 : 72} />
             <span style={{ fontWeight: 300, fontStyle: "italic", fontSize: story ? 76 : 72, lineHeight: 1 }}>Hackathon</span>
           </span>
-          <PassionSeedWordmark height={30} style={{ color: EL.cream }} />
         </div>
+        {/* The passionseed logotype, at 1.7x its first size (Big, 2026-12-05), shares the second line so the first keeps the full width. */}
+        <div className="flex items-center justify-between" style={{ marginTop: story ? 40 : 28, gap: 24 }}>
+          <p className="m-0 whitespace-nowrap" style={{ fontFamily: EL_FONT.display, fontWeight: 400, fontSize: story ? 64 : 56, lineHeight: 1.3 }}>
+            {SPEAKER_QA.title}
+          </p>
+          <PassionSeedWordmark height={story ? 54 : 50} style={{ color: EL.ink }} />
+        </div>
+      </header>
 
+      <div className="relative flex flex-1 flex-col" style={{ padding: `${story ? 0 : 44}px ${PAD}px ${story ? 64 : 48}px` }}>
         {story ? <div className="flex-1" /> : null}
-        <p className="m-0" style={{ marginTop: story ? 0 : 56, fontFamily: EL_FONT.display, fontWeight: 300, fontSize: story ? 64 : 56, lineHeight: 1.3 }}>
-          {SPEAKER_QA.title}
-        </p>
-
-        <div style={{ marginTop: story ? 72 : 44, borderTop: "1px solid rgba(243,239,230,0.28)", paddingTop: story ? 56 : 40 }}>
+        <div>
           <div className="flex items-center" style={{ gap: 22 }}>
             <ElementIcon element={session.element} size={story ? 120 : 76} id={`${id}-icon`} />
             <span style={{ fontFamily: EL_FONT.display, fontWeight: 400, fontSize: story ? 52 : 38, lineHeight: 1.3, color }}>{session.elementTh}</span>
@@ -128,13 +139,13 @@ export function ElementalQaPoster({ session, story = false, id }: { session: QaS
           <h1 className="m-0" style={{ marginTop: story ? 36 : 24, fontFamily: EL_FONT.display, fontWeight: 300, fontSize: nameSize, lineHeight: 1.25, letterSpacing: "-0.01em" }}>
             {session.name}
           </h1>
-          <p className="m-0" style={{ marginTop: 10, fontFamily: EL_FONT.display, fontWeight: 300, fontSize: story ? 38 : 34, lineHeight: 1.4, color: EL.creamSoft }}>
+          <p className="m-0" style={{ marginTop: 10, fontFamily: EL_FONT.display, fontWeight: 300, fontSize: story ? 40 : 36, lineHeight: 1.4, color: EL_GROUND.secondary }}>
             {session.sub}
           </p>
         </div>
 
         <div className="flex items-baseline whitespace-nowrap" style={{ marginTop: story ? 96 : 52, gap: 28, fontFamily: EL_FONT.display }}>
-          <span style={{ fontWeight: 300, fontSize: story ? 84 : 60, lineHeight: 1.3 }}>{session.day}</span>
+          <span style={{ fontWeight: 400, fontSize: story ? 84 : 60, lineHeight: 1.3 }}>{session.day}</span>
           <span style={{ fontWeight: 400, fontSize: story ? 84 : 60, lineHeight: 1.3, color: HIGHLIGHT }}>{session.time} น.</span>
         </div>
 
@@ -143,9 +154,9 @@ export function ElementalQaPoster({ session, story = false, id }: { session: QaS
         <p className="m-0" style={{ fontFamily: EL_FONT.display, fontWeight: 400, fontSize: story ? 38 : 34, lineHeight: 1.4 }}>
           {SPEAKER_QA.lead}
         </p>
-        <p className="m-0" style={{ marginTop: 10, fontFamily: EL_FONT.display, fontWeight: 300, fontSize: story ? 30 : 27, lineHeight: 1.5, color: EL.creamSoft }}>
+        <p className="m-0" style={{ marginTop: 10, fontFamily: EL_FONT.display, fontWeight: 400, fontSize: story ? 32 : 30, lineHeight: 1.5, color: EL_GROUND.secondary }}>
           {LINK_LINE[0]}ที่{" "}
-          <span style={{ fontFamily: EL_FONT.mono, fontSize: story ? 26 : 23, color: HIGHLIGHT }}>{MENTORS_URL}</span>
+          <span style={{ fontFamily: EL_FONT.mono, fontSize: story ? 30 : 28, color: HIGHLIGHT }}>{MENTORS_URL}</span>
           <br />
           {LINK_LINE[1]?.trim()}
         </p>
