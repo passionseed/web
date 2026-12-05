@@ -182,10 +182,11 @@ describe("bot/deploy.sh remote variables", () => {
     expect(src).toContain('grep -qF "$APP/watchdog.py"');
   });
 
-  test("ships lib/elemental and keeps DEPS unchanged", () => {
+  test("ships lib/elemental and the leaderboard's fonts, and keeps DEPS as listed", () => {
     const src = fs.readFileSync(DEPLOY, "utf8");
-    expect(src).toMatch(/^FILES=\(bot .* lib\/elemental tsconfig\.json\)$/m);
-    expect(src).toContain("\nDEPS=(discord.js @discordjs/voice @supabase/supabase-js pg tsx gifenc)\n");
+    expect(src).toMatch(/^FILES=\(bot .* lib\/elemental lib\/shift-round\/certificate\/fonts\/BaiJamjuree-Medium\.ttf lib\/shift-round\/certificate\/fonts\/BaiJamjuree-Bold\.ttf tsconfig\.json\)$/m);
+    // @napi-rs/canvas draws the Thai labels on the nightly leaderboard GIF (bot/src/elemental/board.ts).
+    expect(src).toContain("\nDEPS=(discord.js @discordjs/voice @supabase/supabase-js pg tsx gifenc @napi-rs/canvas)\n");
   });
 });
 
