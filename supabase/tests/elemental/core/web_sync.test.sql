@@ -159,7 +159,8 @@ BEGIN
   ASSERT (SELECT project_name FROM public.elemental_teams WHERE id = c.id) = 'Staff Picked Name', 'the staff name stays';
 END $$;
 
--- Rename: a name the island accepts is applied and flags the rooms; a refused one changes nothing.
+-- Rename: a name the island accepts is applied and flags the rooms; a too-short one becomes ทีม + the name
+-- (20261205120000); a refused one changes nothing.
 DO $$
 DECLARE
   a public.elemental_teams := pg_temp.island((SELECT id FROM ids WHERE name = 'a'));
@@ -170,14 +171,15 @@ BEGIN
   UPDATE public.hackathon_event_teams SET name = '  River   Lab  Two ' WHERE id = (SELECT id FROM ids WHERE name = 'a');
   UPDATE public.hackathon_event_teams SET name = 'ab' WHERE id = (SELECT id FROM ids WHERE name = 'b');
   v := pg_temp.run();
-  ASSERT (v ->> 'renamed')::int = 1 AND (v ->> 'bad_name')::int = 1, 'one renamed, one refused: ' || v::text;
+  ASSERT (v ->> 'renamed')::int = 2 AND (v ->> 'bad_name')::int = 0, 'both renamed: ' || v::text;
   ASSERT (SELECT project_name FROM public.elemental_teams WHERE id = a.id) = 'River Lab Two', 'renamed, spaces collapsed';
   ASSERT (SELECT reconcile_at FROM public.elemental_teams WHERE id = a.id) IS NOT NULL, 'rooms flagged for the rename';
-  ASSERT (SELECT project_name FROM public.elemental_teams WHERE id = b.id) = 'Stone Works', 'a refused name changes nothing';
+  ASSERT (SELECT project_name FROM public.elemental_teams WHERE id = b.id) = 'ทีม ab', 'too short: ทีม + the name';
   -- A name with a contact in it is refused too.
   UPDATE public.hackathon_event_teams SET name = 'Line me 0812345678' WHERE id = (SELECT id FROM ids WHERE name = 'b');
   v := pg_temp.run();
-  ASSERT (v ->> 'renamed')::int = 0 AND (SELECT project_name FROM public.elemental_teams WHERE id = b.id) = 'Stone Works', 'contact refused';
+  ASSERT (v ->> 'renamed')::int = 0 AND (v ->> 'bad_name')::int = 1, 'contact refused and counted: ' || v::text;
+  ASSERT (SELECT project_name FROM public.elemental_teams WHERE id = b.id) = 'ทีม ab', 'a refused name changes nothing';
   -- And a second run of the good rename is a no-op.
   ASSERT (SELECT project_name FROM public.elemental_teams WHERE id = a.id) = 'River Lab Two', 'still renamed';
 END $$;
