@@ -35,6 +35,8 @@ const DISCORD_FAILED = "เชื่อม Discord ไม่สำเร็จ �
 
 export const DISCORD_OUTCOME_COPY: Partial<Record<ElementalDiscordOutcome, string>> = {
   not_member: "เชื่อมบัญชีแล้ว แต่พาเข้า Discord ของงานให้ไม่ได้ เข้าด้วยลิงก์เชิญด้านล่างแทนได้เลย",
+  server_limit:
+    "Discord ของคุณอยู่ครบ 100 เซิร์ฟเวอร์แล้ว จึงเข้าเซิร์ฟเวอร์ใหม่ไม่ได้ ออกจากเซิร์ฟเวอร์ที่ไม่ใช้แล้วสักอัน แล้วกดเชื่อม Discord อีกครั้ง",
   taken: "การสมัครนี้เชื่อมกับ Discord อีกบัญชีไปแล้ว ถ้าไม่ใช่บัญชีของเรา ทักไลน์ทีมงาน",
   owner_session: OWNER_SESSION_COPY,
   // One Discord account on two paid sign-ups: never shown as success; staff were pinged.
@@ -71,8 +73,9 @@ export function DiscordOutcomeNote({ links, discordOutcome, token, demo }: Pick<
           demo={demo}
         />
       )}
-      {/* No invite next to a conflict or someone else's Discord: the right account comes first. */}
-      {links.discord && discordOutcome !== "owner_session" && discordOutcome !== "conflict" && discordOutcome !== "identity_taken" && (
+      {/* No invite next to a conflict or someone else's Discord: the right account comes first.
+          None for a full Discord either: the invite fails the same way until they leave a server. */}
+      {links.discord && discordOutcome !== "owner_session" && discordOutcome !== "conflict" && discordOutcome !== "identity_taken" && discordOutcome !== "server_limit" && (
         <a href={links.discord} target="_blank" rel="noopener noreferrer" className="block text-center text-sm underline underline-offset-4" style={{ color: EL.inkSoft }}>
           หรือเข้าด้วยลิงก์เชิญ
         </a>
