@@ -12,10 +12,11 @@
  *
  * Pure and deterministic: the same plots and options give the same bytes.
  */
-import { campfireActors } from "../../../bot/src/quests/island/firepit";
 import { renderSceneGif } from "../../../bot/src/quests/island/gif";
 import { TILE, spriteSize, type IslandScene, type SceneTree } from "../../../bot/src/quests/island/scene";
 import { PixelImage } from "../../shift-island/live/pixelCanvas";
+import { plazaWorld } from "../../shift-island/live/plaza";
+import type { LiveActor } from "../../shift-island/live/types";
 
 import { paintHealth } from "./healing";
 import { elementalLayout, plazaCentrePx, type ElementalLayout, type Orientation } from "./layout";
@@ -37,6 +38,8 @@ export interface ElementalGifOptions {
   board?: Pick<Surface, "px" | "width" | "height">;
   /** People round the plaza's campfire (the web's figures, capped there); left out draws no campfire. */
   campfire?: number;
+  /** People strolling on the plaza (crowd.ts, anonymous, capped there); 0 or left out draws none. */
+  visitors?: number;
   /** Integer upscale to try (default 1); drops to fit Discord's width cap. */
   scale?: number;
 }
@@ -90,7 +93,16 @@ export function elementalShiftScene(layout: ElementalLayout, plots: readonly Plo
 /** Sea kept round the land when the card crops to it. */
 const CROP_MARGIN = TILE * 2;
 
-export function renderElementalGif(scene: Pick<ElementalScene, "plots">, options: ElementalGifOptions): RenderedElementalGif {
+/** Everything a GIF renderer needs for an Elemental island: SHIFT's scene, the plaza's people, and the per-frame overlay. */
+export interface ElementalFrames {
+  layout: ElementalLayout;
+  scene: IslandScene;
+  actors: LiveActor[];
+  /** Elemental's own pieces over a full-scene frame, then the crop and the board. */
+  decorate: (frame: PixelImage) => PixelImage;
+}
+
+export function elementalFrames(scene: Pick<ElementalScene, "plots">, options: ElementalGifOptions): ElementalFrames {
   const orientation: Orientation = options.layout === "portrait" ? "portrait" : "landscape";
   const layout = elementalLayout(orientation);
   const inputs = readPlots(scene);
@@ -128,8 +140,16 @@ export function renderElementalGif(scene: Pick<ElementalScene, "plots">, options
   };
 
   const shiftScene = elementalShiftScene(layout, plots);
-  const campfire = options.campfire === undefined ? null : { count: Math.max(Math.floor(options.campfire) || 0, 0) };
-  const actors = campfireActors(shiftScene, campfire);
-  const rendered = renderSceneGif(shiftScene, { scale: options.scale ?? 1, actors, decorate });
+  const whole = (n: number | undefined) => Math.max(Math.floor(n ?? 0) || 0, 0);
+  const campfire = options.campfire === undefined ? null : { count: whole(options.campfire) };
+  const visitors = options.visitors ? { count: whole(options.visitors), team: 0, me: false } : null;
+  const actors = plazaWorld(shiftScene, { festival: null, pins: null, campfire, visitors }).actors;
+  return { layout, scene: shiftScene, actors, decorate };
+}
+
+/** The island with the bot's plain tiles (the fallback when the web look cannot be drawn). */
+export function renderElementalGif(scene: Pick<ElementalScene, "plots">, options: ElementalGifOptions): RenderedElementalGif {
+  const f = elementalFrames(scene, options);
+  const rendered = renderSceneGif(f.scene, { scale: options.scale ?? 1, actors: f.actors, decorate: f.decorate });
   return { gif: rendered.gif, width: rendered.width, height: rendered.height, frames: rendered.frames };
 }

@@ -26,6 +26,7 @@ import { renderIsland } from "../../../../lib/elemental/island/render";
 import { buildElementalScene, type ElementalPlotInput } from "../../../../lib/elemental/island/scene";
 import { ElementalDbError, ElementalError } from "../api";
 import { drawBoard } from "../board";
+import { renderWebIslandGif } from "../webIsland";
 import { say, type ElCtx, type ElementalFeature, type ElementalRuntime, type ElementalSettings } from "../context";
 import { SCHEDULE, type CaptionTotals, type SchedulePostName } from "../copy/schedule";
 import { startDbWatch } from "../dbWatch";
@@ -271,13 +272,27 @@ function memoGif(inputs: unknown, draw: () => Buffer): Buffer {
 }
 
 /**
+ * The island GIF in the web's own look (webIsland.ts); when that cannot be
+ * drawn (the canvas module failed to load, say), the same island with the
+ * bot's plain tiles. Throws only when neither can be drawn.
+ */
+function islandGif(scene: Parameters<typeof renderElementalGif>[0], options: Parameters<typeof renderElementalGif>[1]): Buffer {
+  try {
+    return renderWebIslandGif(scene, options).gif;
+  } catch (error) {
+    console.error(`[elemental] schedule: web-look island not drawn, using plain tiles (${(error as Error)?.name ?? "error"}: ${(error as Error)?.message?.slice(0, 120) ?? ""})`);
+    return renderElementalGif(scene, options).gif;
+  }
+}
+
+/**
  * The moving landscape island for Discord (a GIF, like the main SHIFT server's),
  * with the plaza's campfire; the still PNG when the GIF cannot be drawn; null
  * (logged) when neither can.
  */
 export function islandImage(plots: readonly ElementalPlotInput[], health: ElementHealth): Img | null {
   try {
-    const data = memoGif(["island", plots, health], () => renderElementalGif(buildElementalScene(plots), { layout: "landscape", health, campfire: 0 }).gif);
+    const data = memoGif(["island", plots, health], () => islandGif(buildElementalScene(plots), { layout: "landscape", health, campfire: 0 }));
     return { data, contentType: "image/gif" };
   } catch (error) {
     console.error(`[elemental] schedule: island GIF not drawn, using the PNG (${(error as Error)?.name ?? "error"})`);
@@ -369,10 +384,11 @@ export async function webCard(env: Env, settings: ElementalSettings, day: string
  */
 function boardCard(island: Island, totals: Totals, settings: ElementalSettings): Img | null {
   try {
-    const gif = memoGif(["card", island.plots, totals, settings.healingEnabled, settings.healPerTeam, settings.healSteps], () => renderElementalGif(buildElementalScene(island.plots), {
+    const gif = memoGif(["card", island.plots, totals, settings.healingEnabled, settings.healPerTeam, settings.healSteps], () => islandGif(buildElementalScene(island.plots), {
       layout: "portrait",
       health: healthFor(healthTotalsFrom(totals), healthSettings(settings)),
       campfire: totals.checked_in,
+      visitors: totals.checked_in,
       board: drawBoard(
         {
           labels: SCHEDULE.board,
@@ -386,7 +402,7 @@ function boardCard(island: Island, totals: Totals, settings: ElementalSettings):
         },
         elementalLayout("portrait").width
       ),
-    }).gif);
+    }));
     return { data: gif, contentType: "image/gif" };
   } catch (error) {
     console.error(`[elemental] schedule: card GIF not drawn, using the pixel card (${(error as Error)?.name ?? "error"})`);

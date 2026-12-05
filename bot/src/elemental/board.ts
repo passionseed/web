@@ -84,7 +84,7 @@ let canvasModule: CanvasModule | null = null;
  * image failed to install throws here, inside the caller's try (the card falls
  * back to the still pixel card), instead of stopping the bot at startup.
  */
-function canvasLib(): CanvasModule {
+export function canvasLib(): CanvasModule {
   if (canvasModule) return canvasModule;
   const lib = createRequire(path.join(process.cwd(), "package.json"))("@napi-rs/canvas") as CanvasModule;
   const dir = path.join(process.cwd(), "lib/shift-round/certificate/fonts");
