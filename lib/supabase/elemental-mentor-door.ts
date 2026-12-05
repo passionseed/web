@@ -82,6 +82,45 @@ export async function listElementalMentor(mentorId: string, element: string | nu
   }
 }
 
+/**
+ * Puts a university-level mentor (no problem, no element) on the edition's
+ * mentor list, leaving a row that's already there alone, so an owner keeps
+ * their element. Called when a mentor signs up, saves open hours, or is
+ * approved. Best effort like listElementalMentor.
+ */
+export async function ensureElementalMentor(mentorId: string, edition = "elemental-2026"): Promise<boolean> {
+  try {
+    const { error } = await createAdminClient()
+      .from("elemental_mentors")
+      .upsert({ edition, mentor_id: mentorId, element: null }, { onConflict: "edition,mentor_id", ignoreDuplicates: true });
+    if (error) throw new Error(error.code ?? "error");
+    return true;
+  } catch (error) {
+    console.error(`[mentor door] mentor not listed: ${error instanceof Error ? error.message : "error"}`);
+    return false;
+  }
+}
+
+/** What a team sees about a mentor beyond name, specialty and university: their photo and short bio. */
+export type MentorCard = { photoUrl: string | null; bio: string };
+
+/** Photos and bios for the mentors on the door, approved ones only. Empty on any error: the list still works without them. */
+export async function loadMentorCards(mentorIds: string[]): Promise<Map<string, MentorCard>> {
+  const out = new Map<string, MentorCard>();
+  if (mentorIds.length === 0) return out;
+  const { data, error } = await createAdminClient()
+    .from("mentor_profiles")
+    .select("id, photo_url, bio")
+    .in("id", mentorIds)
+    .eq("is_approved", true);
+  if (error) return out;
+  for (const row of (data ?? []) as { id: string; photo_url: string | null; bio: string | null }[]) {
+    const photo = typeof row.photo_url === "string" && row.photo_url.startsWith("https://") ? row.photo_url : null;
+    out.set(row.id, { photoUrl: photo, bio: (row.bio ?? "").trim() });
+  }
+  return out;
+}
+
 /** The island team behind an Elemental booking, as the mentor sees it: plot, element and project name. No people. */
 export type BookingTeam = { slot: number | null; element: string | null; projectName: string };
 

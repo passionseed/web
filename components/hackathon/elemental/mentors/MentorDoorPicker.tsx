@@ -18,8 +18,21 @@ function MentorCard({ mentor, picked, onPick, disabled }: { mentor: DoorMentorVi
   const sub = [mentor.title, mentor.org].filter(Boolean).join(" · ");
   return (
     <li className="border-t py-5" style={{ borderColor: v.rule }}>
-      <ItemTitle as="p">{mentor.name}</ItemTitle>
-      {sub ? <Body secondary>{sub}</Body> : null}
+      <div className="flex items-start gap-4">
+        {mentor.photoUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={mentor.photoUrl} alt="" width={56} height={56} loading="lazy" className="h-14 w-14 shrink-0 rounded-full object-cover" />
+        ) : null}
+        <div className="min-w-0">
+          <ItemTitle as="p">{mentor.name}</ItemTitle>
+          {sub ? <Body secondary>{sub}</Body> : null}
+        </div>
+      </div>
+      {mentor.bio ? (
+        <Body secondary className="mt-2 whitespace-pre-line">
+          {mentor.bio}
+        </Body>
+      ) : null}
       <div className="mt-3 space-y-3">
         {mentor.days.map((day) => (
           <div key={day.day}>

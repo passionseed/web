@@ -7,6 +7,8 @@ import type {
   MentorTeamAssignment,
   MentorSessionType,
 } from "@/types/mentor";
+import { bookingTeamLabel } from "@/lib/hackathon/elemental/mentor-door";
+import { loadBookingTeams } from "@/lib/supabase/elemental-mentor-door";
 
 const SESSION_EXPIRY_DAYS = 7;
 export const MENTOR_SESSION_COOKIE = "hackathon_mentor_token";
@@ -313,7 +315,7 @@ export async function getMentorBookings(
   }
 
   const { data } = await query;
-  const bookings = (data ?? []) as MentorBooking[];
+  const bookings = await withElementalTeamNames((data ?? []) as MentorBooking[]);
 
   // Fetch participant names/group names for bookings that have a student_id
   const studentIds = [...new Set(bookings.map((b) => b.student_id).filter(Boolean) as string[])];
@@ -348,6 +350,21 @@ export async function getMentorBookings(
       student_name: nameMap.get(b.student_id) ?? null,
       group_name: teamMap.get(b.student_id) ?? null,
     };
+  });
+}
+
+/**
+ * An Elemental booking has no student, only the island team
+ * (elemental_team_id). Name it as the owner page does ("ทีม 07 · ธาตุไฟ ·
+ * <project>") so the mentor dashboard shows who booked. No people.
+ */
+async function withElementalTeamNames(bookings: MentorBooking[]): Promise<MentorBooking[]> {
+  const ids = bookings.filter((b) => b.elemental_team_id).map((b) => b.id);
+  if (ids.length === 0) return bookings;
+  const teams = await loadBookingTeams(ids);
+  return bookings.map((b) => {
+    const team = teams.get(b.id);
+    return team ? { ...b, group_name: bookingTeamLabel(team) } : b;
   });
 }
 
@@ -472,6 +489,53 @@ export async function createOwnerMentorProfile(params: {
       bio: params.bio,
       session_type: "healthcare",
       is_approved: params.is_approved,
+    })
+    .select(MENTOR_PUBLIC_COLUMNS)
+    .single();
+  if (error) {
+    await client.auth.admin.deleteUser(auth.user.id).catch(() => undefined);
+    throw error;
+  }
+  return data as MentorProfile;
+}
+
+/**
+ * A mentor who signs up themselves at /hackathon/mentor/register (university
+ * level mentors for Elemental, reopened 2026-12-05). Like an owner's profile,
+ * the auth user is on a made-up noreply address, so a typed email can never
+ * create, reuse or take over a real account with that email. They log in to
+ * the mentor pages with this email and password. Starts unapproved: students
+ * see nobody until staff approve them in /admin/hackathon/mentors.
+ */
+export async function createSelfServeMentorProfile(params: {
+  full_name: string;
+  email: string;
+  password_hash: string;
+  profession: string;
+  institution: string;
+  bio: string;
+}): Promise<MentorProfile> {
+  const client = getClient();
+  const { data: auth, error: authError } = await client.auth.admin.createUser({
+    email: `mentor-${crypto.randomBytes(8).toString("hex")}@noreply.passionseed.org`,
+    password: crypto.randomBytes(24).toString("hex"),
+    email_confirm: true,
+    user_metadata: { kind: "hackathon-mentor" },
+  });
+  if (authError || !auth.user) throw authError ?? new Error("No auth user");
+
+  const { data, error } = await client
+    .from("mentor_profiles")
+    .insert({
+      user_id: auth.user.id,
+      full_name: params.full_name,
+      email: params.email.toLowerCase(),
+      password_hash: params.password_hash,
+      profession: params.profession,
+      institution: params.institution,
+      bio: params.bio,
+      session_type: "healthcare",
+      is_approved: false,
     })
     .select(MENTOR_PUBLIC_COLUMNS)
     .single();
