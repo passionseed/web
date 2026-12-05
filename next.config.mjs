@@ -95,6 +95,8 @@ const nextConfig = {
     // SHIFT certificate images (@napi-rs/canvas reads these at runtime).
     "/c/**": ["./lib/shift-round/certificate/fonts/*.ttf"],
     "/api/shift/cert-health": ["./lib/shift-round/certificate/fonts/*.ttf"],
+    // Team names on the Elemental island picture (components/hackathon/elemental/island/picture.ts).
+    "/hackathon/island/png": ["./lib/shift-round/certificate/fonts/BaiJamjuree-Bold.ttf"],
     // Code-authored Career Radar guides read clips.json and captions from disk (registry.server).
     "/radar/**": ["./lib/radar-guides/**/clips.json", "./lib/radar-guides/**/clips/*.vtt"],
     // Elemental share page: the school list (search) and the poster without its QR code (poster maker).

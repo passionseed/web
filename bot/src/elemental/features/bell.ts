@@ -134,10 +134,11 @@ async function plotsLit(rt: ElementalRuntime, settings: ElementalSettings, targe
       counted: mine ? Math.max(1, counted) : counted,
       lit: mine || r.lit === true,
       badges: Array.isArray(r.badges) ? r.badges.length : 0,
+      name: mine && target.projectName ? target.projectName : l.projectName,
     };
   });
   if (!plots.some((p) => p.slot === target.slot)) {
-    plots.push({ slot: target.slot, element: target.element, counted: 1, lit: true, badges: 0 });
+    plots.push({ slot: target.slot, element: target.element, counted: 1, lit: true, badges: 0, name: target.projectName });
     plots.sort((a, b) => a.slot - b.slot);
   }
   return plots;

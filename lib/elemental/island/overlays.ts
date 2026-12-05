@@ -9,7 +9,9 @@
  * with a 32 px stagger; portrait columns are 48 px apart and rows 64 px):
  *
  *   flag (left, planted beside the trunk) | tree | lantern (right, on the soil)
- *   number tag (top edge on the soil line, 2 x digit pixels)
+ *   number tag (top edge on the soil line, 2 x digit pixels), or the team's
+ *   name label in its place (names.ts: wider than the cell, up to the gap to
+ *   the next plot on the row, so labels never touch each other)
  *   badge pips (one row under the tag)
  */
 import type { SceneRect } from "../../../bot/src/quests/island/scene";
@@ -17,6 +19,7 @@ import { flagSprite } from "../../../bot/assets/elemental/sprites";
 
 import { elementalLayout, treeBase, type ElementalLayout, type Orientation } from "./layout";
 import { MAX_BADGE_PIPS, MAX_STAGE, type ElementalScene } from "./scene";
+import { nameRect, type FittedName } from "./names";
 import { TAG_GLYPH, plotTag } from "./pixelFont";
 import type { SectorElement } from "./sectors";
 import { spriteBox } from "./surface";
@@ -39,7 +42,10 @@ export interface PlotDrawing {
   flag: PlacedSprite;
   /** Only a lit lantern is drawn. */
   lantern: PlacedSprite | null;
+  /** The number tag's rect, or the name label's when the plot has a name. */
   tag: SceneRect;
+  /** The team's name as drawn in tag, or null: the plot shows its number. */
+  name: FittedName | null;
   pips: PlacedSprite[];
   /** Everything above, as one box. */
   box: SceneRect;
@@ -86,10 +92,12 @@ export interface PlotPlacement {
   stage: number;
   lit: boolean;
   badges: number;
+  /** The team's project name (cleanName), or null. */
+  name?: string | null;
 }
 
-/** One plot's drawing in this layout. */
-export function placePlot(layout: ElementalLayout, plot: PlotPlacement): PlotDrawing {
+/** One plot's drawing in this layout; with a fitted name (names.ts), its label takes the number tag's place. */
+export function placePlot(layout: ElementalLayout, plot: PlotPlacement, name: FittedName | null = null): PlotDrawing {
   const { cx, baseY } = treeBase(layout, plot.slot);
   const stage = stageOf(plot.stage);
   const treeSprite = `stage_${stage}`;
@@ -106,7 +114,7 @@ export function placePlot(layout: ElementalLayout, plot: PlotPlacement): PlotDra
     lantern = { sprite: "lantern", x: tree.x + tree.w - l.w, y: baseY - LANTERN_LIFT - l.h };
   }
 
-  const tag = plotTag(plot.slot, cx, baseY, TAG_GLYPH);
+  const tag = name ? nameRect(name, cx, baseY) : plotTag(plot.slot, cx, baseY, TAG_GLYPH);
 
   const count = pipsOf(plot.badges);
   const pip = spriteBox("pip");
@@ -115,7 +123,7 @@ export function placePlot(layout: ElementalLayout, plot: PlotPlacement): PlotDra
   const pips = Array.from({ length: count }, (_, k) => ({ sprite: "pip", x: pipX + k * PIP_STEP, y: tag.y + tag.h + PIP_GAP }));
 
   const box = union([{ x: tree.x, y: tree.y, w: tree.w, h: tree.h }, rectOf(flag), tag, ...(lantern ? [rectOf(lantern)] : []), ...pips.map(rectOf)]);
-  return { slot: plot.slot, element: plot.element, sector: plot.sector, stage, tree, flag, lantern, tag, pips, box };
+  return { slot: plot.slot, element: plot.element, sector: plot.sector, stage, tree, flag, lantern, tag, name, pips, box };
 }
 
 /** Every plot's drawing, in slot order. */

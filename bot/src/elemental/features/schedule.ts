@@ -27,9 +27,10 @@ import { renderElementalGif } from "../../../../lib/elemental/island/gif";
 import { elementalLayout } from "../../../../lib/elemental/island/layout";
 import { healthFor, type ElementHealth, type HealthSettings, type HealthTotals } from "../../../../lib/elemental/island/healing";
 import { renderIsland } from "../../../../lib/elemental/island/render";
+import type { NameFont } from "../../../../lib/elemental/island/names";
 import { buildElementalScene, type ElementalPlotInput } from "../../../../lib/elemental/island/scene";
 import { ElementalDbError, ElementalError } from "../api";
-import { drawBoard } from "../board";
+import { canvasLib, drawBoard, FONT } from "../board";
 import { renderWebIslandGif } from "../webIsland";
 import { say, type ElCtx, type ElementalFeature, type ElementalRuntime, type ElementalSettings } from "../context";
 import { SCHEDULE, type CaptionTotals, type SchedulePostName } from "../copy/schedule";
@@ -197,7 +198,15 @@ async function loadIsland(env: Env, settings: ElementalSettings): Promise<Island
   const bySlot = new Map(rows.map((r) => [r.slot, r]));
   const plots = legend.map((l): ElementalPlotInput => {
     const r = bySlot.get(l.slot) ?? {};
-    return { slot: l.slot, element: l.element, counted: count(r.counted), lit: r.lit === true, badges: Array.isArray(r.badges) ? r.badges.length : 0 };
+    return {
+      slot: l.slot,
+      element: l.element,
+      counted: count(r.counted),
+      lit: r.lit === true,
+      badges: Array.isArray(r.badges) ? r.badges.length : 0,
+      // The team's project name, drawn on its plot in place of the number (Big, 2026-12-05).
+      name: l.projectName,
+    };
   });
   return { plots, legend };
 }
@@ -251,10 +260,24 @@ export function healthTotalsOfPlots(plots: readonly ElementalPlotInput[]): Healt
   return healthTotalsFrom({ levels, teams });
 }
 
+/**
+ * Bai Jamjuree Bold on @napi-rs/canvas for the team names on the plots
+ * (lib/elemental/island/names.ts); undefined when the canvas module cannot
+ * load, and the pictures show plot numbers instead.
+ */
+export function islandNames(): NameFont | undefined {
+  try {
+    const lib = canvasLib();
+    return { createCanvas: (w, h) => lib.createCanvas(w, h), family: FONT };
+  } catch {
+    return undefined;
+  }
+}
+
 /** The landscape island PNG for Discord, or null (logged) when it cannot be drawn. */
 export function islandPng(plots: readonly ElementalPlotInput[], health: ElementHealth): Buffer | null {
   try {
-    return renderIsland(buildElementalScene(plots), { layout: "landscape", health }).png;
+    return renderIsland(buildElementalScene(plots), { layout: "landscape", health, names: islandNames() }).png;
   } catch (error) {
     console.error(`[elemental] schedule: island not drawn (${(error as Error)?.name ?? "error"})`);
     return null;
@@ -282,7 +305,8 @@ function memoGif(inputs: unknown, draw: () => Buffer): Buffer {
  * drawn (the canvas module failed to load, say), the same island with the
  * bot's plain tiles. Throws only when neither can be drawn.
  */
-function islandGif(scene: Parameters<typeof renderElementalGif>[0], options: Parameters<typeof renderElementalGif>[1]): Buffer {
+function islandGif(scene: Parameters<typeof renderElementalGif>[0], base: Parameters<typeof renderElementalGif>[1]): Buffer {
+  const options = { ...base, names: base.names ?? islandNames() };
   try {
     return renderWebIslandGif(scene, options).gif;
   } catch (error) {
@@ -422,6 +446,7 @@ function pixelCard(island: Island, totals: Totals, settings: ElementalSettings):
       island: {
         plots: buildElementalScene(island.plots).plots,
         health: healthFor(healthTotalsFrom(totals), healthSettings(settings)),
+        names: islandNames(),
       },
       helped: totals.helped,
       checkedIn: totals.checked_in,

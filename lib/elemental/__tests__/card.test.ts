@@ -244,7 +244,8 @@ type NoFreeString<T> = [HasFreeString<T>] extends [never] ? true : false;
 
 const typeChecks: {
   keys: Equals<keyof CardProps, "island" | "helped" | "checkedIn" | "topElement" | "levels">;
-  noFreeText: NoFreeString<CardProps>;
+  // The one string on the island is each plot's team name (Big, 2026-12-05), and the names font's family.
+  noFreeText: NoFreeString<Omit<CardProps, "island"> & { island: Omit<CardProps["island"], "plots" | "names"> & { plots: Omit<CardProps["island"]["plots"][number], "name">[] } }>;
   control: Equals<keyof CardProps, "island" | "helped">;
 } = { keys: true, noFreeText: true, control: false };
 

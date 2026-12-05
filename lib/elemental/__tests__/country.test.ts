@@ -8,7 +8,7 @@
 import { createHash } from "node:crypto";
 
 import { buildScene, layoutFor } from "../../../bot/src/quests/island/scene";
-import { COUNTRY_PCX, COUNTRY_PCY, TERRAIN, buildCountry, country, footprint, isBuildable, isWet } from "../island/country";
+import { COUNTRY_PCX, COUNTRY_PCY, REGION_HEARTS, TERRAIN, buildCountry, country, footprint, isBuildable, isWet } from "../island/country";
 import { ELEMENTAL_SLOTS, SECTOR_ORDER, SLOT_POOL, sectorOf } from "../island/sectors";
 import { ORIENTATIONS, elementalLayout, sectorOfTile, spotFor, terrainAt } from "../island/layout";
 
@@ -62,11 +62,13 @@ describe("country map", () => {
 
   it("puts each element's lowest numbers nearest its region's heart", () => {
     for (const e of SECTOR_ORDER) {
-      const own = [...SLOT_POOL.sectors[e]].sort((a, b) => a - b);
-      const first = c.spots[own[0] - 1];
-      const last = c.spots[own[own.length - 1] - 1];
-      const d = (s: { x: number; y: number }) => Math.hypot(s.x, s.y);
-      if (e === "aether") expect(d(first)).toBeLessThan(d(last));
+      const h = REGION_HEARTS[e];
+      // A spot's squared distance from its heart, in country tiles (spots are offsets from the plaza centre), as country.ts sorts them.
+      const d = (s: { x: number; y: number }) => (COUNTRY_PCX + s.x + 1 - h.x) ** 2 + (COUNTRY_PCY + s.y - h.y) ** 2;
+      const own = [...SLOT_POOL.sectors[e]].sort((a, b) => a - b).map((slot) => d(c.spots[slot - 1]));
+      // Slot order never moves away from the heart and back: each number sits no nearer than the one before.
+      for (let k = 1; k < own.length; k++) expect(own[k]).toBeGreaterThanOrEqual(own[k - 1]);
+      expect(own[0]).toBeLessThan(own[own.length - 1]);
     }
   });
 

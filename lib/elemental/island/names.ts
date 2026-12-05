@@ -1,0 +1,228 @@
+/**
+ * Team names on the Elemental island, where the plot numbers were (Big,
+ * 2026-12-05: "แปลง numbers just put team name bro").
+ *
+ * The name is the team's project name (elemental_teams.project_name, 3 to 60
+ * characters, filtered by SQL's elemental__project_name and the bot's PII
+ * check): never a person's name. A plot with no team name keeps its number.
+ *
+ * Thai needs real shaping (stacked tone marks, upper and lower vowels), so the
+ * text is drawn by a 2D canvas the caller hands in (@napi-rs/canvas: the bot's
+ * canvasLib(), the web's picture.ts), in Bai Jamjuree Bold. Without one the
+ * picture keeps its pixel numbers. Nothing here imports the canvas: the bot
+ * image and the web route each load their own.
+ *
+ * The label: SHIFT's dark tag box with white text, its top edge on the soil
+ * line like the number tag, at most two lines of 12 px, as wide as the gap
+ * to the nearest plot on the same row allows (60 px landscape, 92 px
+ * portrait), so labels never touch each other. A name that does not fit
+ * breaks at a word (Thai word breaks from Intl.Segmenter) onto the second
+ * line; a word or last line up to a quarter too wide is drawn condensed, and
+ * a longer last line ends in an ellipsis. Breaks fall between
+ * graphemes, so a tone mark never leaves its consonant. The text's coverage is
+ * snapped to two ink levels, as on the leaderboard, so the GIFs keep their
+ * palette. Pure for the same canvas and fonts.
+ */
+import type { SceneRect } from "../../../bot/src/quests/island/scene";
+
+import type { Orientation } from "./layout";
+import type { RGBA, Surface } from "./surface";
+
+/** The 2D context calls the labels use (the @napi-rs/canvas and DOM contexts both have them). */
+export interface LabelContext {
+  font: string;
+  textAlign: string;
+  textBaseline: string;
+  fillStyle: unknown;
+  measureText(text: string): { width: number };
+  fillText(text: string, x: number, y: number, maxWidth?: number): void;
+  getImageData(x: number, y: number, w: number, h: number): { data: Uint8ClampedArray };
+}
+
+/** A canvas maker and the registered font family to draw names in (bold, 700). */
+export interface NameFont {
+  createCanvas(width: number, height: number): { getContext(kind: "2d"): unknown };
+  family: string;
+}
+
+/** A name fitted to its label: the lines as drawn and the label's size. */
+export interface FittedName {
+  lines: string[];
+  w: number;
+  h: number;
+  /** Ink per label pixel, row-major w x h: 0 none, 1 half, 2 full. */
+  ink: Uint8Array;
+}
+
+/** Text size and line step in px. */
+export const NAME_FONT_PX = 12;
+const LINE_STEP = 13;
+const PAD_X = 3;
+const PAD_Y = 3;
+export const MAX_NAME_LINES = 2;
+/** A word (or a last line) up to this much wider than the label is drawn condensed to fit, not cut. */
+const CONDENSE = 1.25;
+/** Space kept between two labels on the same row. */
+const LABEL_GAP = 4;
+/** Nearest plots on one row (layout.ts lattice): 64 px apart landscape, 96 px portrait. */
+const ROW_PITCH: Record<Orientation, number> = { landscape: 64, portrait: 96 };
+
+/** The widest label in this orientation. */
+export function maxLabelWidth(orientation: Orientation): number {
+  return ROW_PITCH[orientation] - LABEL_GAP;
+}
+
+export const NAME_FILL: RGBA = [24, 28, 38, 230];
+export const NAME_INK: RGBA = [255, 255, 255, 255];
+const ELLIPSIS = "…";
+/** Longest name read (SQL's elemental__project_name cap). */
+const MAX_NAME_CHARS = 60;
+
+/** A team name as drawn: a string with control characters and runs of spaces collapsed; empty is null. */
+export function cleanName(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const text = value.replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, " ").replace(/\s+/g, " ").trim();
+  if (!text) return null;
+  const chars = graphemes(text);
+  return chars.length > MAX_NAME_CHARS ? chars.slice(0, MAX_NAME_CHARS).join("").trim() : text;
+}
+
+const graphemeSegmenter = typeof Intl !== "undefined" && "Segmenter" in Intl ? new Intl.Segmenter("th", { granularity: "grapheme" }) : null;
+const wordSegmenter = typeof Intl !== "undefined" && "Segmenter" in Intl ? new Intl.Segmenter("th", { granularity: "word" }) : null;
+
+function graphemes(text: string): string[] {
+  return graphemeSegmenter ? [...graphemeSegmenter.segment(text)].map((s) => s.segment) : Array.from(text);
+}
+
+/** Pieces a line may break between: words (Thai included), each with its trailing space. */
+function words(text: string): string[] {
+  if (!wordSegmenter) return text.split(/(?<= )/);
+  const out: string[] = [];
+  for (const { segment } of wordSegmenter.segment(text)) {
+    if (/^\s+$/.test(segment) && out.length) out[out.length - 1] += segment;
+    else out.push(segment);
+  }
+  return out;
+}
+
+/** The longest run of `pieces` from the start that fits `max` px, at least one grapheme. */
+function takeFitting(pieces: string[], max: number, width: (t: string) => number): number {
+  let n = 0;
+  while (n < pieces.length && width(pieces.slice(0, n + 1).join("").trimEnd()) <= max) n++;
+  return n;
+}
+
+/** Lines for `text` in at most MAX_NAME_LINES of `max` px; the last line ellipsized when the name runs on. */
+export function breakName(text: string, max: number, width: (t: string) => number): string[] {
+  const lines: string[] = [];
+  let rest = text;
+  while (rest && lines.length < MAX_NAME_LINES) {
+    if (width(rest) <= max || (lines.length === MAX_NAME_LINES - 1 && width(rest) <= max * CONDENSE)) {
+      lines.push(rest);
+      rest = "";
+      break;
+    }
+    if (lines.length === MAX_NAME_LINES - 1) {
+      // The last line: as many graphemes as fit before the ellipsis.
+      const g = graphemes(rest);
+      let n = g.length;
+      while (n > 1 && width(g.slice(0, n).join("").trimEnd() + ELLIPSIS) > max) n--;
+      lines.push(g.slice(0, n).join("").trimEnd() + ELLIPSIS);
+      rest = "";
+      break;
+    }
+    const w = words(rest);
+    let n = takeFitting(w, max, width);
+    let line: string;
+    if (n > 0) line = w.slice(0, n).join("");
+    else if (width(w[0].trimEnd()) <= max * CONDENSE) line = w[0];
+    else {
+      // One word wider than the label: break it between graphemes.
+      const g = graphemes(rest);
+      n = Math.max(takeFitting(g, max, width), 1);
+      line = g.slice(0, n).join("");
+    }
+    lines.push(line.trimEnd());
+    rest = rest.slice(line.length).trimStart();
+  }
+  return lines;
+}
+
+/**
+ * Fits names to labels with one canvas: `fit(name)` gives the lines, size and
+ * ink of a label, or null for a missing name. Throws when the canvas cannot
+ * be made (callers draw numbers instead).
+ */
+export function nameFitter(font: NameFont, orientation: Orientation): (name: unknown) => FittedName | null {
+  const max = maxLabelWidth(orientation) - 2 * PAD_X;
+  const h = MAX_NAME_LINES * LINE_STEP + 2 * PAD_Y;
+  const scratch = font.createCanvas(maxLabelWidth(orientation), h).getContext("2d") as LabelContext;
+  const css = `700 ${NAME_FONT_PX}px "${font.family}"`;
+  scratch.font = css;
+  const width = (t: string) => scratch.measureText(t).width;
+  const memo = new Map<string, FittedName>();
+  return (value) => {
+    const name = cleanName(value);
+    if (!name) return null;
+    const hit = memo.get(name);
+    if (hit) return hit;
+    const lines = breakName(name, max, width);
+    const w = Math.min(Math.ceil(Math.max(...lines.map(width))) + 2 * PAD_X, maxLabelWidth(orientation));
+    const lh = lines.length * LINE_STEP + 2 * PAD_Y;
+    const ctx = font.createCanvas(w, lh).getContext("2d") as LabelContext;
+    ctx.font = css;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "#ffffff";
+    // maxWidth condenses a line a little wider than the label (CONDENSE) instead of cutting it.
+    lines.forEach((line, k) => ctx.fillText(line, w / 2, PAD_Y + k * LINE_STEP + LINE_STEP / 2, w - 2 * PAD_X));
+    const { data } = ctx.getImageData(0, 0, w, lh);
+    const ink = new Uint8Array(w * lh);
+    for (let i = 0; i < ink.length; i++) {
+      const a = data[i * 4 + 3];
+      ink[i] = a < 72 ? 0 : a < 176 ? 1 : 2;
+    }
+    const fitted = { lines, w, h: lh, ink };
+    memo.set(name, fitted);
+    return fitted;
+  };
+}
+
+/** The label's box: centred on cx, its top edge on the soil line (as the number tag's). */
+export function nameRect(name: FittedName, cx: number, baseY: number): SceneRect {
+  return { x: cx - Math.floor(name.w / 2), y: baseY, w: name.w, h: name.h };
+}
+
+/** Draws a name label in its rect (from nameRect): the dark box, then the white text. */
+export function drawName(surface: Surface, name: FittedName, rect: SceneRect): void {
+  surface.rect(rect.x, rect.y, rect.w, rect.h, NAME_FILL);
+  const half: RGBA = [NAME_INK[0], NAME_INK[1], NAME_INK[2], 128];
+  for (let j = 0; j < name.h; j++) {
+    for (let i = 0; i < name.w; i++) {
+      const v = name.ink[j * name.w + i];
+      if (v) surface.pixel(rect.x + i, rect.y + j, v === 2 ? NAME_INK : half);
+    }
+  }
+}
+
+/**
+ * The fitter for a picture, or null without a font. A canvas that fails here
+ * or on one name gives that plot (or every plot) its number instead: a name
+ * never stops the picture.
+ */
+export function namesFor(font: NameFont | undefined, orientation: Orientation): ((name: unknown) => FittedName | null) | null {
+  if (!font) return null;
+  let fit: (name: unknown) => FittedName | null;
+  try {
+    fit = nameFitter(font, orientation);
+  } catch {
+    return null;
+  }
+  return (name) => {
+    try {
+      return fit(name);
+    } catch {
+      return null;
+    }
+  };
+}

@@ -28,7 +28,7 @@ import { elementalFrames, type ElementalGifOptions, type RenderedElementalGif } 
 import type { ElementalScene } from "../../../lib/elemental/island/scene";
 import { LOOP_TICKS, encodeLoop, loopActor, loopMotion } from "../quests/island/gif";
 
-import { canvasLib } from "./board";
+import { canvasLib, FONT } from "./board";
 
 export interface WebIslandOptions extends ElementalGifOptions {
   /** The light of the hour (default day: the web's day grade is the plain palette). */
@@ -50,7 +50,9 @@ function sameWords(a: Uint32Array, b: Uint32Array): boolean {
 export function renderWebIslandGif(input: Pick<ElementalScene, "plots">, options: WebIslandOptions): RenderedElementalGif {
   const lib = canvasLib();
   const phase = options.phase ?? "day";
-  const { scene, actors: cast, decorate, land: paintCountry } = elementalFrames(input, options);
+  // Team names on the plots in Bai Jamjuree, from the same canvas module, unless the caller passed a font.
+  const names = options.names ?? { createCanvas: (w: number, h: number) => lib.createCanvas(w, h), family: FONT };
+  const { scene, actors: cast, decorate, land: paintCountry } = elementalFrames(input, { ...options, names });
   const actors = cast.map(loopActor);
   const model = sceneModel(scene);
   const { width, height } = scene;
@@ -77,11 +79,13 @@ export function renderWebIslandGif(input: Pick<ElementalScene, "plots">, options
   const landCanvas = newCanvas(width, height);
   const land = ctxOf(landCanvas);
   paintLand(land as DrawContext<Img>, model, atlas, data.rects);
-  fx.bakeLand(land, model, phase, actors, atlas, data.rects);
-  // The Elemental country's terrain over the web's baked ground, under the trees.
-  const ground = land.getImageData(0, 0, width, height);
-  paintCountry(new Uint32Array(ground.data.buffer, ground.data.byteOffset, width * height));
-  land.putImageData(ground, 0, 0);
+  // The Elemental country's terrain is the ground (in place of SHIFT's grass and its gusting tufts),
+  // laid after the shallows and before the trees' and figures' shadows.
+  fx.bakeLand(land, model, phase, actors, atlas, data.rects, [], (ctx) => {
+    const ground = ctx.getImageData(0, 0, width, height);
+    paintCountry(new Uint32Array(ground.data.buffer, ground.data.byteOffset, width * height));
+    ctx.putImageData(ground, 0, 0);
+  });
   const overlayCanvas = newCanvas(width, height);
   paintOverlay(ctxOf(overlayCanvas) as DrawContext<Img>, model, atlas, data.rects);
   const layers: Layers<Img> = {

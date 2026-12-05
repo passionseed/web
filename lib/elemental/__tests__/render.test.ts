@@ -253,7 +253,7 @@ describe("renderIsland", () => {
     expect(renderIslandPixels(scene, { layout: "landscape" }).plots.map((p) => p.tree.sprite)).toEqual(["stage_0", "stage_4", "stage_7"]);
   });
 
-  it("ignores fields outside the scene: extra strings never reach the picture", () => {
+  it("ignores fields outside the scene, and names without a font: extra strings never reach the picture", () => {
     const scene = fixture();
     const base = sha(renderIsland(scene, { layout: "landscape" }).png);
     const tainted = {
@@ -325,7 +325,8 @@ describe("sprites", () => {
   });
 });
 
-// ---- Type tests: no input type carries a free-text string. ----
+// ---- Type tests: no input type carries a free-text string but the team's name. ----
+// The one string is a plot's `name`, the team's project name drawn in place of its number (Big, 2026-12-05; names.ts).
 
 /** true when some field (at any depth) is typed as plain `string` rather than a fixed set of keys. */
 type HasFreeString<T> = T extends string
@@ -340,9 +341,9 @@ type HasFreeString<T> = T extends string
 type NoFreeString<T> = [HasFreeString<T>] extends [never] ? true : false;
 
 const typeChecks: {
-  scene: NoFreeString<ElementalScene>;
-  plotInput: NoFreeString<ElementalPlotInput>;
-  options: NoFreeString<ElementalRenderOptions>;
+  scene: NoFreeString<Omit<ElementalScene, "plots"> & { plots: Omit<ElementalScene["plots"][number], "name">[] }>;
+  plotInput: NoFreeString<Omit<ElementalPlotInput, "name">>;
+  options: NoFreeString<Omit<ElementalRenderOptions, "names">>;
   totals: NoFreeString<HealthTotals>;
   settings: NoFreeString<HealthSettings>;
   control: NoFreeString<{ a: { name: string } }>;

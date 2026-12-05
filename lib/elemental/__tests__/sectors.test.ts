@@ -294,8 +294,13 @@ describe("layouts", () => {
   });
 });
 
-/** Compile-time checks on the scene input type: no names, no Discord, no free text. */
-type InputKey = keyof ElementalPlotInput;
+/**
+ * Compile-time checks on the scene input type: no Discord, no people, no free
+ * text, except `name`: the team's project name, drawn on its plot in place of
+ * the number (Big, 2026-12-05; names.ts). It is checked apart, below.
+ */
+type InputKey = Exclude<keyof ElementalPlotInput, "name">;
+const teamName: "name" extends keyof ElementalPlotInput ? true : false = true;
 type Forbidden = Extract<InputKey, `${string}${"name" | "Name" | "discord" | "Discord" | "user" | "member" | "project" | "registration"}${string}`>;
 type StringKeys = { [K in InputKey]: ElementalPlotInput[K] extends string ? (string extends ElementalPlotInput[K] ? K : never) : never }[InputKey];
 const noForbiddenKeys: [Forbidden] extends [never] ? true : false = true;
@@ -309,8 +314,8 @@ const exactKeys: [InputKey] extends ["slot" | "element" | "counted" | "lit" | "b
 describe("scene", () => {
   const row = (slot: number, element: SectorElement, counted = 0, lit = false, badges = 0): ElementalPlotInput => ({ slot, element, counted, lit, badges });
 
-  it("has an input type with only slot, element, counted, lit and badges", () => {
-    expect([noForbiddenKeys, noFreeTextKeys, exactKeys]).toEqual([true, true, true]);
+  it("has an input type with only slot, element, counted, lit and badges, plus the team's name", () => {
+    expect([noForbiddenKeys, noFreeTextKeys, exactKeys, teamName]).toEqual([true, true, true, true]);
     // @ts-expect-error a name is not part of the input
     const named: ElementalPlotInput = { slot: 1, element: "fire", counted: 0, lit: false, badges: 0, project_name: "x" };
     // @ts-expect-error a Discord id is not part of the input

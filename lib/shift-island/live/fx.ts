@@ -278,7 +278,15 @@ export class IslandFx {
     actors: readonly LiveActor[],
     atlas: Img,
     rects: ReadonlyMap<string, AtlasRect>,
-    posts: readonly Signpost[] = []
+    posts: readonly Signpost[] = [],
+    /**
+     * A ground of the caller's own in place of the terrain's (the Elemental
+     * country, bot/src/elemental/webIsland.ts): painted on the land after the
+     * water and before every shadow, with none of the terrain's grass, hedges,
+     * rocks or the breeze's bent tufts (those are SHIFT's grass, and would
+     * flash over the caller's ground in a gust). Left out (SHIFT): the terrain, as always.
+     */
+    ground?: (land: Ctx) => void
   ): void {
     // The figures' shadows lean with the sun of the hour.
     if (phase !== this.phase) this.feet.clear();
@@ -295,7 +303,8 @@ export class IslandFx {
     this.pending = false;
     this.bakeWater(land, model, phase);
     // The terrain: its ground under every shadow, its hedges, fences, rocks and driftwood over their own.
-    const terrain = this.terrainOf(model, phase);
+    const terrain = ground ? null : this.terrainOf(model, phase);
+    ground?.(land);
     // The breeze's bent grass and flowers, over the land as it lies before the terrain's ground goes on it.
     const sway = terrain ? this.bakeSway(land, terrain.data, phase) : null;
     if (terrain?.ground) land.drawImage(terrain.ground.canvas, terrain.ground.box.x, terrain.ground.box.y);
