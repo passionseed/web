@@ -87,6 +87,12 @@ again afterwards.
   `realtime.send` (migration `20261202180000_elemental_canvas_broadcast.sql`). A `saved` notice
   first sorts any scene that is still waiting for the next frame, so canvas notes sent with it are
   fetched at once.
+- **When saves fail:** the browser keeps its localStorage backup and retries with exponential
+  backoff and full jitter (2 s base, doubling, 60 s cap, reset on success; `lib/whiteboard/save-retry.ts`),
+  so boards don't all retry in step after an outage. The save route gives up after 6 s, well inside
+  Vercel's 10 s limit, and answers 503 with `Retry-After` (also for statement timeouts, 57014, and
+  PostgREST pool timeouts, PGRST003); the browser waits at least that long, plus jitter. Ctrl+S
+  still saves at once.
 - **Keeping it smooth:** every Excalidraw update re-renders the whole editor, and its
   `onChange` fires on every one (each cursor, each frame of a drag). So incoming cursors and
   edits are applied at most once per animation frame, the localStorage backup runs at most

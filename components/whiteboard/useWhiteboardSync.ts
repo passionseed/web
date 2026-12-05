@@ -32,6 +32,7 @@ import {
 } from "@/lib/whiteboard/core";
 import { createCanvasGuard } from "@/lib/whiteboard/canvas-guard";
 import { fetchOrder, imageUrl } from "@/lib/whiteboard/images";
+import { nextSaveDelay, parseRetryAfter } from "@/lib/whiteboard/save-retry";
 import { exportBackgroundFor, loadBoardSettings } from "@/lib/whiteboard/settings";
 import { createClient } from "@/utils/supabase/client";
 
@@ -149,9 +150,24 @@ function whenIdle(cb: () => void, timeout: number): () => void {
   return () => clearTimeout(t);
 }
 
+/** A failed board request, with what the save retry needs: the status and any Retry-After. */
+export class BoardApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    readonly retryAfterMs: number | null,
+  ) {
+    super(message);
+    this.name = "BoardApiError";
+  }
+}
+
 export async function boardApi<T = unknown>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, { ...init, headers: { "Content-Type": "application/json", ...init?.headers } });
-  if (!res.ok) throw new Error((await res.json().catch(() => null))?.error ?? `Request failed (${res.status})`);
+  if (!res.ok) {
+    const message = (await res.json().catch(() => null))?.error ?? `Request failed (${res.status})`;
+    throw new BoardApiError(message, res.status, parseRetryAfter(res.headers.get("Retry-After")));
+  }
   return res.json();
 }
 
@@ -236,6 +252,8 @@ export function useWhiteboardSync({
   const following = useRef<string | null>(null);
   const listeners = useRef(new Map<BoardEvent, Set<(payload: unknown) => void>>());
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** Saves that failed in a row; sets how long the next retry waits. */
+  const failedSaves = useRef(0);
   const saving = useRef<Promise<void> | null>(null);
   const lastSceneVersion = useRef(-1);
   // Who may change each SHIFT canvas; Postgres enforces the same rule on save (canvas-access.ts).
@@ -437,13 +455,16 @@ export function useWhiteboardSync({
           // Others show canvas edits from the database: tell them this save is through.
           send("saved", changed.length <= 1000 ? { ids: changed.map((el) => el.id) } : {});
           writeBackup();
+          failedSaves.current = 0;
           const more = changedSince(allElements(), savedSeen.current).length > 0;
           setSaveState(more ? "unsaved" : "saved");
           if (more) scheduleSave();
-        } catch {
+        } catch (error) {
           writeBackup();
           setSaveState(navigator.onLine ? "error" : "offline");
-          scheduleSave(5000);
+          // Back off with jitter (lib/whiteboard/save-retry.ts) so boards don't all retry in step after an outage.
+          const failure = error instanceof BoardApiError ? error : undefined;
+          scheduleSave(nextSaveDelay(failedSaves.current++, failure));
         } finally {
           saving.current = null;
         }
@@ -461,6 +482,8 @@ export function useWhiteboardSync({
     if (saveTimer.current) clearTimeout(saveTimer.current);
     for (let i = 0; i < 5; i++) {
       await save();
+      // It failed: the backed-off retry is already scheduled, so don't hammer the server here.
+      if (failedSaves.current > 0) return false;
       if (changedSince(allElements(), savedSeen.current).length === 0) return true;
     }
     return false;
