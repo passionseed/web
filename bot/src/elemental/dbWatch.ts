@@ -4,6 +4,7 @@ import { ElementalDbError } from "./api";
 import type { ElementalRuntime, ElementalSettings, StopFn } from "./context";
 import { DB_WATCH } from "./copy/dbWatch";
 import { withRetry } from "./queue";
+import { roleId } from "./roles";
 
 /**
  * The database watchdog (Big, 2026-12-05). On 4 Dec prod Postgres stalled
@@ -11,7 +12,9 @@ import { withRetry } from "./queue";
  * a minute the bot reads the database's numbers (elemental_bot_db_health,
  * migration 20261205090000) and times that read. When a problem holds for 3
  * reads in a row it posts once to the staff channel, again only when a new
- * kind of problem appears, and once more when all is clear for 3 reads.
+ * kind of problem appears, and once more when all is clear for 3 reads. The
+ * ⚠️ notes tag the Host role (Big, 2026-12-05: "should tag staff"); the
+ * all-clear and the restart note don't.
  *
  * Before the migration is pushed the function is missing: the bot then times
  * a settings read instead, so "not answering" and "slow" still work.
@@ -196,17 +199,24 @@ export function noteText(post: NonNullable<Post>, samples: readonly Sample[]): s
   return [...lines, ...(numbers ? [numbers] : [])].join("\n");
 }
 
+export interface AlertTarget {
+  channelId: string;
+  /** That guild's Host role, tagged on every ⚠️ note; null when staff have not set it. */
+  hostRole: string | null;
+}
+
 /** Where the notes go: the first event guild's staff channel (else the first guild with one). */
-export async function alertChannel(rt: ElementalRuntime, channelFor: (s: ElementalSettings) => string | null): Promise<string | null> {
-  let fallback: string | null = null;
+export async function alertTarget(rt: ElementalRuntime, channelFor: (s: ElementalSettings) => string | null): Promise<AlertTarget | null> {
+  let fallback: AlertTarget | null = null;
   for (const guildId of rt.env.guildIds) {
     // In an outage longer than the settings cache, get() needs the database:
     // fall back to the last settings read, so the note still finds its channel.
     const settings = await rt.settings.get(guildId).catch(() => rt.settings.peek(guildId) ?? null);
-    const channel = settings ? channelFor(settings) : null;
-    if (!channel) continue;
-    if (settings!.editionKind === "event") return channel;
-    fallback ??= channel;
+    const channelId = settings ? channelFor(settings) : null;
+    if (!settings || !channelId) continue;
+    const target = { channelId, hostRole: roleId(settings, "host") };
+    if (settings.editionKind === "event") return target;
+    fallback ??= target;
   }
   return fallback;
 }
@@ -216,8 +226,8 @@ export interface DbWatchOptions {
   channelFor: (s: ElementalSettings) => string | null;
   now?: () => number;
   limits?: Limits;
-  /** Tests replace the Discord post. */
-  post?: (channelId: string, content: string) => Promise<void>;
+  /** Tests replace the Discord post. roles: the role IDs the post may ping. */
+  post?: (channelId: string, content: string, roles: string[]) => Promise<void>;
   sleep?: (ms: number) => Promise<void>;
 }
 
@@ -236,8 +246,8 @@ export function createDbWatch(rt: ElementalRuntime, opts: DbWatchOptions): DbWat
 
   const post =
     opts.post ??
-    (async (channelId: string, content: string) => {
-      await withRetry(() => rt.client.rest.post(Routes.channelMessages(channelId), { body: { content, allowed_mentions: { parse: [] } } }), {
+    (async (channelId: string, content: string, roles: string[]) => {
+      await withRetry(() => rt.client.rest.post(Routes.channelMessages(channelId), { body: { content, allowed_mentions: { parse: [], roles } } }), {
         maxAttempts: DISCORD_ATTEMPTS,
         sleep: opts.sleep,
       });
@@ -263,14 +273,16 @@ export function createDbWatch(rt: ElementalRuntime, opts: DbWatchOptions): DbWat
     }
   }
 
-  async function send(content: string, what: string): Promise<void> {
+  /** tagHost: ping the Host role (⚠️ notes); the restart note and the all-clear stay quiet. */
+  async function send(content: string, what: string, tagHost: boolean): Promise<void> {
     try {
-      const channelId = await alertChannel(rt, opts.channelFor);
-      if (!channelId) {
+      const target = await alertTarget(rt, opts.channelFor);
+      if (!target) {
         console.error(`[elemental] db watch: ${what} not posted (no staff channel)`);
         return;
       }
-      await post(channelId, content);
+      const host = tagHost ? target.hostRole : null;
+      await post(target.channelId, host ? `<@&${host}> ${content}` : content, host ? [host] : []);
       console.log(`[elemental] db watch: ${what} posted`);
     } catch (error) {
       console.error(`[elemental] db watch: ${what} not posted (${(error as Error)?.name ?? "error"})`);
@@ -288,13 +300,13 @@ export function createDbWatch(rt: ElementalRuntime, opts: DbWatchOptions): DbWat
       while (samples.length > keep) samples.shift();
 
       if (prev?.started_at && sample.health?.started_at && prev.started_at !== sample.health.started_at) {
-        await send(DB_WATCH.restarted, "restart note");
+        await send(DB_WATCH.restarted, "restart note", false);
       }
       const result = step(state, problemsIn(samples, limits), sample.at, limits);
       state = result.state;
       if (result.post) {
         const what = result.post.kind === "clear" ? "all-clear" : `${result.post.kind} (${result.post.problems.map((p) => p.key).join(", ")})`;
-        await send(noteText(result.post, samples), what);
+        await send(noteText(result.post, samples), what, result.post.kind !== "clear");
       }
     } catch (error) {
       console.error(`[elemental] db watch: read skipped (${(error as Error)?.name ?? "error"})`);

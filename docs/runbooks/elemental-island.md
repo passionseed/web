@@ -616,8 +616,9 @@ real server only) when one of these holds for 3 minutes: the database doesn't
 answer, a read takes over 3 s, connections reach 85% of the limit, 3 or more
 queries run over 30 s, or whiteboard saves average over 2 s across the last
 5 minutes. It posts again only for a new kind of problem, once when all is
-clear for 3 minutes, and once when Postgres restarts. No mention, numbers
-only. Before the migration is pushed it still reports "not answering" and
+clear for 3 minutes, and once when Postgres restarts. The ⚠️ problem notes
+tag the Host role (when it is set); the all-clear and the restart note don't.
+Numbers only. Before the migration is pushed it still reports "not answering" and
 "slow". Switch it off with `ELEMENTAL_DB_WATCH=off` and a bot restart.
 
 ## M. 19:30 every night: pre-flight and fallbacks
