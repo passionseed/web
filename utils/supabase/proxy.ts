@@ -149,6 +149,15 @@ export function routingPathname(pathname: string): string {
   return path.replace(/\/{2,}/g, '/')
 }
 
+/** The path escaped so it can travel in a header; "/" if it cannot be escaped at all. */
+export function headerSafePath(path: string): string {
+  try {
+    return encodeURI(path);
+  } catch {
+    return "/";
+  }
+}
+
 /**
  * /admin and everything under it, but not look-alikes such as /administrator.
  * Also /admin.rsc and similar suffixes, which Next's router can map back to
