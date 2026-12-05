@@ -623,14 +623,15 @@ Numbers only. Before the migration is pushed it still reports "not answering" an
 
 **Daily usage report (22:00).** Every night at 22:00 Bangkok time the bot posts
 one chart to the same staff channel: board saves per 10 minutes on this
-edition's Elemental boards (element boards and team boards) from 00:00, with a
-caption giving the day's saves, how many people saved on how many boards, the
-busiest 10 minutes, and how many ⚠️ watchdog notes the bot posted that day
-(counted in memory, so after a restart it says since when). No pings, numbers
-only. It reads `elemental_bot_usage_day` (migration
+edition's Elemental boards (element boards and team boards) over the 24 hours
+ending at that 22:00 (22:00 the day before to 22:00 today, with a dashed line at
+midnight), with a caption giving the saves, how many people saved on how many
+boards, the busiest 10 minutes, and how many ⚠️ watchdog notes the bot posted in
+those 24 hours (counted in memory, so after a restart it says since when). No
+pings, numbers only. It reads `elemental_bot_usage_window` (migration
 `20261205180000_elemental_bot_usage_day.sql`; `bot/src/elemental/usageReport.ts`)
 and posts nothing until that migration is pushed. A restart never re-posts a
-day. It runs to `ELEMENTAL_USAGE_REPORT_UNTIL` (YYYY-MM-DD), else the last day
+day; a timer that wakes more than 2 hours late skips that night. It runs to `ELEMENTAL_USAGE_REPORT_UNTIL` (YYYY-MM-DD), else the last day
 of the schedule, else Sat 12 Dec. Switch it off with `ELEMENTAL_USAGE_REPORT=off`
 and a bot restart.
 

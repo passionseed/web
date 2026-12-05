@@ -1,6 +1,5 @@
 import { Routes } from "discord.js";
 
-import { bangkokDay } from "../../../lib/elemental/core/time";
 import { ElementalDbError } from "./api";
 import type { ElementalRuntime, ElementalSettings, StopFn } from "./context";
 import { DB_WATCH } from "./copy/dbWatch";
@@ -32,17 +31,20 @@ const MISSING_FUNCTION = "42883";
 const DISCORD_ATTEMPTS = 3;
 
 /**
- * Problem notes (the ⚠️ alert and "more") posted per Bangkok day, read by the
- * daily usage report (usageReport.ts). Kept in memory only, so it resets
- * when the bot restarts: the report says since when it has been counting.
+ * When each problem note (the ⚠️ alert and "more") was posted, read by the
+ * daily usage report (usageReport.ts) for its 24 hours. Kept in memory only,
+ * so it resets when the bot restarts: the report says since when it has been
+ * counting. Notes older than two days are dropped.
  */
-const alertsByDay = new Map<string, number>();
-export function dbWatchAlerts(day: string): number {
-  return alertsByDay.get(day) ?? 0;
+const ALERT_KEEP_MS = 48 * 60 * 60_000;
+let alertTimes: number[] = [];
+/** Problem notes posted from `fromMs` (in) to `untilMs` (out). */
+export function dbWatchAlerts(fromMs: number, untilMs: number): number {
+  return alertTimes.filter((t) => t >= fromMs && t < untilMs).length;
 }
 /** Tests only. */
 export function resetDbWatchAlerts(): void {
-  alertsByDay.clear();
+  alertTimes = [];
 }
 
 export const LIMITS = {
@@ -299,8 +301,9 @@ export function createDbWatch(rt: ElementalRuntime, opts: DbWatchOptions): DbWat
       const host = tagHost ? target.hostRole : null;
       await post(target.channelId, host ? `<@&${host}> ${content}` : content, host ? [host] : []);
       if (tagHost) {
-        const day = bangkokDay(now());
-        alertsByDay.set(day, (alertsByDay.get(day) ?? 0) + 1);
+        const at = now();
+        alertTimes = alertTimes.filter((t) => t > at - ALERT_KEEP_MS);
+        alertTimes.push(at);
       }
       console.log(`[elemental] db watch: ${what} posted`);
     } catch (error) {
