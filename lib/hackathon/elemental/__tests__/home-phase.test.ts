@@ -51,7 +51,7 @@ describe("nextStep before the opening", () => {
     });
     expect(nextStep("before", { ...fresh, needsTeammates: true, boardNamed: false }, now)).toEqual({
       kind: "team",
-      closesAt: new Date("2026-12-05T10:00:00+07:00"),
+      closesAt: new Date("2026-12-06T23:59:59+07:00"),
     });
     expect(nextStep("before", { ...fresh, boardNamed: false }, now).kind).toBe("name");
     expect(nextStep("before", fresh, now)).toEqual({ kind: "save-the-date", at: OPEN_AT, connectDiscord: false });

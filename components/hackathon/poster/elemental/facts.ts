@@ -73,7 +73,10 @@ const SCHEDULE: readonly ElementalSlot[] = [
  *   A group is 2 or more people (Big's draft in hackathon-ops
  *   registration.md) and pays on one slip.
  * - Joining, starting or leaving a team from a person's own page closes on
- *   Sat 5 Dec 2026 at 10:00 (Angpao, 2026-11-28).
+ *   Sun 6 Dec 2026 at 23:59 (Big, 2026-12-05; it replaces Sat 5 Dec at
+ *   10:00, Angpao, 2026-11-28). Until then a friend can still sign up
+ *   through a team's invite link, only to join that team, though sign-up
+ *   itself has closed (Big, 2026-12-05).
  * - A team's element is the team's to change until the island import on
  *   Fri 4 Dec 2026 at 18:00, then staff only (Big, 2026-11-30).
  * - The nightly campfire call and card run every night from the opening to
@@ -125,8 +128,11 @@ export const ELEMENTAL = {
   slug: "elemental-2026",
   /** Last day to sign up, Bangkok time (inclusive). */
   registrationClosesOn: "2026-12-04",
-  /** The last moment to join, start or leave a team from a person's own page, Bangkok time. */
-  teamChangeClosesAt: "2026-12-05T10:00:00+07:00",
+  /**
+   * The last moment to join, start or leave a team from a person's own page,
+   * and to sign up through a team's invite link into that team, Bangkok time.
+   */
+  teamChangeClosesAt: "2026-12-06T23:59:59+07:00",
   /**
    * After this, a team's element changes only by staff, Bangkok time: the
    * hand-in (Big, 2026-12-04: "let them change until submission"; it replaces
