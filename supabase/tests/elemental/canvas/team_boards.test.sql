@@ -127,6 +127,33 @@ BEGIN
   ASSERT (SELECT count(*) FROM public.elemental_boards WHERE team_id IS NULL) = 2, 'element boards untouched';
 END $$;
 
+-- A 3-digit plot keeps every digit: lpad(slot, 2) used to cut slot 114 to "11",
+-- so a team moved to fire-114 had a board labelled fire-11.
+DO $$
+DECLARE
+  g text := pg_temp.g_real();
+  t uuid := pg_temp.team_id(7);
+  b uuid := (SELECT board_id FROM public.elemental_boards WHERE team_id = pg_temp.team_id(7));
+  r jsonb;
+BEGIN
+  ASSERT public.elemental__plot_label('water', 3) = 'water-03', 'one digit is padded';
+  ASSERT public.elemental__plot_label('air', 61) = 'air-61', 'two digits';
+  ASSERT public.elemental__plot_label('fire', 114) = 'fire-114', 'three digits kept: ' || public.elemental__plot_label('fire', 114);
+
+  PERFORM public.elemental_bot_team_set_element(g, pg_temp.staff(), 7, 'fire', ARRAY[114]);
+  r := public.elemental_bot_board_ensure(g, t, NULL);
+  ASSERT (r ->> 'board_id')::uuid = b AND (r ->> 'renamed')::boolean AND r ->> 'label' = 'fire-114', 'moved to 114: ' || r::text;
+  ASSERT (SELECT title FROM public.whiteboards WHERE id = b) = 'Elemental fire-114', 'title';
+  ASSERT pg_temp.el(b, 'elemental-' || t) ->> 'name' = 'fire-114', 'frame name';
+  ASSERT pg_temp.el(b, 'elemental-' || t) -> 'customData' ->> 'elementalLabel' = 'fire-114', 'frame label';
+  ASSERT pg_temp.el(b, 'elemental-' || t || '-header') ->> 'text' LIKE 'fire-114 %', 'header';
+
+  -- Back to water-07 for the tests below.
+  PERFORM public.elemental_bot_team_set_element(g, pg_temp.staff(), 114, 'water', ARRAY[7]);
+  r := public.elemental_bot_board_ensure(g, t, NULL);
+  ASSERT r ->> 'label' = 'water-07' AND pg_temp.el(b, 'elemental-' || t || '-header') ->> 'text' LIKE 'water-07 %', 'back: ' || r::text;
+END $$;
+
 -- An archived team's board is closed: every member taken off.
 DO $$
 DECLARE
