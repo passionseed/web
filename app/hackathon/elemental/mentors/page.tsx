@@ -7,9 +7,9 @@ import { Body, Fine, H1, H2, ItemTitle, MeterTitle, Page, PrimaryButton, SkyBand
 import { isElementKey } from "@/lib/elemental/core/elements";
 import { MENTOR_DOOR_PATH, mentorTimeLabel } from "@/lib/elemental/core/mentor";
 import { sortQaForElement } from "@/lib/elemental/core/qa";
-import { DOOR_COPY, bookingTeamLabel, elementTh, groupDoor } from "@/lib/hackathon/elemental/mentor-door";
+import { DOOR_COPY, bookingTeamLabel, elementTh, groupDoor, type DoorMentorView } from "@/lib/hackathon/elemental/mentor-door";
 import { loadStudentQa } from "@/lib/hackathon/elemental/owner-qa-store";
-import { loadMentorDoor, type MentorDoorResult } from "@/lib/supabase/elemental-mentor-door";
+import { loadMentorCards, loadMentorDoor, type MentorDoorResult } from "@/lib/supabase/elemental-mentor-door";
 import { createClient } from "@/utils/supabase/server";
 
 // Open times change by the minute and depend on who is signed in.
@@ -120,7 +120,11 @@ export default async function ElementalMentorsPage() {
   }
 
   const { door } = result;
-  const { owners, others } = groupDoor(door);
+  const grouped = groupDoor(door);
+  const cards = await loadMentorCards(door.mentors.map((m) => m.mentorId));
+  const withCard = (m: DoorMentorView): DoorMentorView => ({ ...m, ...cards.get(m.mentorId) });
+  const owners = grouped.owners.map(withCard);
+  const others = grouped.others.map(withCard);
   return (
     <Shell>
       <section className="border-y py-5" style={{ borderColor: v.rule }}>
