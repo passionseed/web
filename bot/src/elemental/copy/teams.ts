@@ -34,7 +34,7 @@ export const COPY = {
   // [TH-REVIEW] the project-name form.
   modalTitle: "ตั้งทีมใหม่",
   modalTitleRetry: "แก้ชื่อโปรเจกต์",
-  nameLabel: "ชื่อโปรเจกต์ (3-60 ตัวอักษร)",
+  nameLabel: "ชื่อโปรเจกต์ (2-60 ตัวอักษร)",
   // [TH-REVIEW] placeholder inside the field: what to type, not marketing.
   namePlaceholder: "ชื่อโปรเจกต์ของทีม ไม่ใส่ชื่อจริงหรือช่องทางติดต่อ",
 
@@ -43,7 +43,7 @@ export const COPY = {
   closed: "ปิดรับการตั้งทีมแล้ว ถ้ายังไม่มีทีม ใช้ /report แจ้งทีมงาน",
 
   // [TH-REVIEW] the name failed a check; the person re-opens the form. Never echoes the text.
-  nameLength: "ชื่อโปรเจกต์ต้องยาว 3-60 ตัวอักษร กดปุ่มด้านล่างเพื่อแก้",
+  nameLength: "ชื่อโปรเจกต์ต้องยาว 2-60 ตัวอักษร กดปุ่มด้านล่างเพื่อแก้",
   namePii: "ช่อง \"ชื่อโปรเจกต์\" ห้ามมีอีเมล ลิงก์ เบอร์โทร หรือไอดีโซเชียล กดปุ่มด้านล่างเพื่อแก้",
   retryButton: "แก้ชื่อโปรเจกต์",
 

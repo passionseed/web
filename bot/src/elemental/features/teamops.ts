@@ -92,7 +92,7 @@ export const OPT = {
   member: "member",
 } as const;
 
-export const NAME_MIN = 3;
+export const NAME_MIN = 2;
 export const NAME_MAX = 60;
 export const MIN_MEMBERS = 2;
 export const MAX_MEMBERS = 5;

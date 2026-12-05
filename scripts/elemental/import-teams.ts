@@ -65,7 +65,7 @@ export const USAGE = `usage: pnpm exec tsx scripts/elemental/import-teams.ts [--
                             using the element the team picked on its paid page
   --element TEAM_ID=EL      staff element for one hackathon team (${ELEMENT_KEYS.join(", ")}); repeatable
   --elements FILE.json      staff elements as {"TEAM_ID": "element", ...}
-  --name TEAM_ID=NAME       island project name for a team whose own name the island refuses (3 to 60 characters)
+  --name TEAM_ID=NAME       island project name for a team whose own name the island refuses (2 to 60 characters)
   --team TEAM_ID            only these hackathon teams; repeatable
   --dry-run                 run it in a transaction, print what would happen, roll back; teams with no element
                             get a balanced proposal, written as an --elements file
@@ -328,7 +328,7 @@ const STATE_TEXT: Record<ImportState, string> = {
   archived: "archived by staff, left alone",
   no_element: "NO ELEMENT: the team has not picked; assign one with --element",
   no_members: "no synced member yet",
-  bad_name: "NAME REFUSED by the island (3 to 60 characters, no contacts): give one with --name",
+  bad_name: "NAME REFUSED by the island (2 to 60 characters, no contacts): give one with --name",
 };
 
 export function formatLine(l: ImportLine): string {

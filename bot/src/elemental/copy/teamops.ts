@@ -35,7 +35,7 @@ export const OPS = {
   optSlot: "เลขแปลงของทีม (1-200)",
   optToSlot: "เลขแปลงของทีมที่จะย้ายไป (1-200)",
   // [TH-REVIEW] option: project name.
-  optProject: "ชื่อโปรเจกต์ (3-60 ตัวอักษร ไม่ใส่ชื่อจริงหรือช่องทางติดต่อ)",
+  optProject: "ชื่อโปรเจกต์ (2-60 ตัวอักษร ไม่ใส่ชื่อจริงหรือช่องทางติดต่อ)",
   // [TH-REVIEW] option: members as mentions.
   optMembers: "สมาชิก 2-5 คน พิมพ์ @ชื่อ เว้นวรรคระหว่างคน",
   // [TH-REVIEW] option: the person to move.
@@ -85,7 +85,7 @@ export const OPS = {
   // [TH-REVIEW] done.
   renamed: (slot: number, name: string) => `เปลี่ยนชื่อโปรเจกต์ของแปลง ${plot(slot)} เป็น **${project(name)}** แล้ว`,
   // [TH-REVIEW] bot-side checks on the name (nothing written; the text is never echoed).
-  nameLength: "ชื่อโปรเจกต์ต้องยาว 3-60 ตัวอักษร",
+  nameLength: "ชื่อโปรเจกต์ต้องยาว 2-60 ตัวอักษร",
   namePii: "ชื่อโปรเจกต์ห้ามมีอีเมล ลิงก์ เบอร์โทร หรือไอดีโซเชียล",
 
   // --- /el team-move-member ---

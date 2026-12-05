@@ -13,7 +13,7 @@ import { STAFF_IDS_FN, STAFF_TTL_MS } from "./teamBoard";
  * panel (features/teamroom.ts) with a Private/Open toggle and an optional
  * element picker.
  *
- * Names. Project names already pass the island's name check (3 to 60
+ * Names. Project names already pass the island's name check (2 to 60
  * characters, refusePii), so they may name a room. The text channel is a
  * Discord-safe slug of it (Thai kept, lowercased, anything else a dash); the
  * voice room is the name as typed. When two live teams share a slug, or a
