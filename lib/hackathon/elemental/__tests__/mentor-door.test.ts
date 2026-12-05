@@ -1,7 +1,7 @@
 /**
  * @jest-environment node
  */
-import { DOOR_COPY, bookingTeamLabel, groupDoor } from "../mentor-door";
+import { DOOR_COPY, bookingTeamLabel, groupDoor, noTeamNote, noTeamStep } from "../mentor-door";
 
 const M1 = "00000000-0000-4000-8000-0000000000a1";
 const M2 = "00000000-0000-4000-8000-0000000000b1";
@@ -31,6 +31,20 @@ describe("web mentor door", () => {
     expect(owners[0].days[0].slots[0].key).toBe(`${M1}|${at("2026-12-07T14:00")}`);
     expect(others.map((m) => m.name)).toEqual(["Plain"]);
     expect(others[0].days[0].label).toBe("อา. 6 ธ.ค.");
+  });
+
+  test("a paid account with no island team is told the step that is missing", () => {
+    expect(noTeamStep({ discordConnected: false, onWebTeam: true })).toBe("no_discord");
+    expect(noTeamStep({ discordConnected: false, onWebTeam: false })).toBe("no_discord");
+    expect(noTeamStep({ discordConnected: true, onWebTeam: false })).toBe("no_web_team");
+    expect(noTeamStep({ discordConnected: true, onWebTeam: true })).toBe("waiting");
+    expect(noTeamStep(null)).toBe("unknown");
+
+    expect(noTeamNote("no_discord")).toEqual({ text: DOOR_COPY.noDiscord, home: true });
+    expect(noTeamNote("no_web_team")).toEqual({ text: DOOR_COPY.noWebTeam, home: true });
+    expect(noTeamNote("waiting")).toEqual({ text: DOOR_COPY.teamOnTheWay, home: false });
+    expect(noTeamNote("unknown")).toEqual({ text: DOOR_COPY.noTeam, home: false });
+    for (const line of [DOOR_COPY.noDiscord, DOOR_COPY.noWebTeam, DOOR_COPY.teamOnTheWay]) expect(line).not.toMatch(/[\u2014\u2013]/);
   });
 
   test("the team as a mentor sees it: plot, element, project, never a person", () => {

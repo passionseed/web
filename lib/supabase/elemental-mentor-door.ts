@@ -28,6 +28,30 @@ export async function loadMentorDoor(userId: string): Promise<MentorDoorResult> 
   return door ? { state: "ok", door } : { state: "no_team" };
 }
 
+/**
+ * The account's paid sign-up, for naming the missing step when the door says
+ * no_team (noTeamStep): whether Discord is connected and whether it is on a
+ * web team. null when it can't be read; never throws, the page then keeps the
+ * general line.
+ */
+export async function loadNoTeamSignup(userId: string, eventSlug: string): Promise<{ discordConnected: boolean; onWebTeam: boolean } | null> {
+  try {
+    const { data, error } = await createAdminClient()
+      .from("hackathon_event_registrations")
+      .select("discord_user_id, team_id")
+      .eq("user_id", userId)
+      .eq("event_slug", eventSlug)
+      .eq("status", "paid")
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (error || !data) return null;
+    return { discordConnected: Boolean(data.discord_user_id), onWebTeam: Boolean(data.team_id) };
+  } catch {
+    return null;
+  }
+}
+
 export type BookedTalk = { bookingId: string; mentorId: string; mentorName: string; slot: string; already: boolean };
 
 /** A refusal the SQL raised on purpose ('el:<code>'), or a database failure. */

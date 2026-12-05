@@ -45,6 +45,11 @@ export const DOOR_COPY = {
   noSignup: "บัญชีนี้ยังไม่ได้เชื่อมกับการสมัคร Elemental เปิดลิงก์หน้าที่นั่งในอีเมลยืนยันการสมัคร แล้วกดเชื่อม Discord",
   notPaid: "การสมัครของบัญชีนี้ยังไม่ได้ยืนยันการชำระเงิน เปิดหน้าที่นั่งของคุณเพื่อดูสถานะ",
   noTeam: "ยังไม่พบทีมของคุณบนเกาะ ทีมงานกำลังจัดทีมขึ้นเกาะ ถ้าเกินวันเปิดงานแล้วยังไม่เห็น ทักทีมงานใน Discord",
+  // DRAFT: which step is missing when a paid account has no island team (noTeamStep). noTeam stays the fallback.
+  noDiscord: "ยังไม่ได้เชื่อม Discord กับที่นั่งของคุณ เปิดหน้าหลักแล้วกดเชื่อม Discord หลังจากนั้นทีมจะขึ้นเกาะภายใน 30 นาที แล้วกลับมาจองได้ที่นี่",
+  noWebTeam: "คุณยังไม่มีทีม การจองเป็นของทั้งทีม ตั้งทีมหรือใส่รหัสทีมของเพื่อนในหน้าหลักก่อน ถ้ารอทีมงานจับทีมให้ ทักทีมงานใน Discord",
+  teamOnTheWay: "ทีมของคุณกำลังขึ้นเกาะ ใช้เวลาไม่เกิน 30 นาที ลองรีเฟรชอีกครั้ง ถ้าเกินแล้วยังไม่ขึ้น ทักทีมงานใน Discord",
+  homeButton: "ไปหน้าหลักของคุณ",
   unavailable: "โหลดเวลาไม่สำเร็จ ลองรีเฟรชอีกครั้ง",
   errors: {
     slot_taken: "เวลานี้มีทีมอื่นจองไปแล้ว ลองเลือกเวลาอื่น",
@@ -81,6 +86,33 @@ export const QA_COPY = {
   none: "ยังไม่มีช่วง Q&A เจ้าของโจทย์กำลังเลือกเวลา",
   unavailable: "โหลดตาราง Q&A ไม่สำเร็จ ลองรีเฟรชอีกครั้ง",
 } as const;
+
+/** The student's home, where they connect Discord and make or join a team. */
+export const DOOR_HOME_PATH = "/hackathon/elemental/home";
+
+/** Why a paid account has no island team yet: the step that is still missing. */
+export type NoTeamStep = "no_discord" | "no_web_team" | "waiting" | "unknown";
+
+/**
+ * The missing step, from the account's paid sign-up. A web team reaches the
+ * island once a paid member has connected Discord (the bot's sync, every 30
+ * minutes), so Discord comes first, then the team, then the wait. null (no
+ * sign-up read) is "unknown": the page keeps the general line.
+ */
+export function noTeamStep(signup: { discordConnected: boolean; onWebTeam: boolean } | null): NoTeamStep {
+  if (!signup) return "unknown";
+  if (!signup.discordConnected) return "no_discord";
+  if (!signup.onWebTeam) return "no_web_team";
+  return "waiting";
+}
+
+/** The line for a missing step, and whether the home is where to fix it. */
+export function noTeamNote(step: NoTeamStep): { text: string; home: boolean } {
+  if (step === "no_discord") return { text: DOOR_COPY.noDiscord, home: true };
+  if (step === "no_web_team") return { text: DOOR_COPY.noWebTeam, home: true };
+  if (step === "waiting") return { text: DOOR_COPY.teamOnTheWay, home: false };
+  return { text: DOOR_COPY.noTeam, home: false };
+}
 
 export function elementTh(element: string | null): string | null {
   return isElementKey(element) ? ELEMENT_LABELS[element].th : null;
