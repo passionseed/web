@@ -29,10 +29,16 @@ export function homeMoments() {
   // The hand-in is the last deadline; the first is sign-up closing.
   const handIn = slot("due", "last");
   const judge = slot("judge");
+  // Teams may start building before the last workshop (presenting moved to
+  // Mon 7 Dec, 2026-12-04), but the home keeps showing workshops until the
+  // day after the last one, so the pitching workshop stays the next step.
+  const lastWorkshop = workshops[workshops.length - 1];
+  const dayAfterLastWorkshop = lastWorkshop ? new Date(at(lastWorkshop.date).getTime() + 24 * 60 * 60_000) : null;
+  const buildFrom = dayAfterLastWorkshop && dayAfterLastWorkshop > at(build.date) ? dayAfterLastWorkshop : at(build.date);
   return {
     openAt: at(open.date, open.time),
     workshopsFrom: at(workshops[0]?.date ?? build.date),
-    buildFrom: at(build.date),
+    buildFrom,
     handInFrom: at(handIn.date),
     handInAt: at(handIn.date, handIn.time),
     judgeFrom: at(judge.date),

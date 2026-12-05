@@ -1,7 +1,7 @@
 import { formatThaiDate } from "@/lib/content/shift-cohort";
 
-/** A kind of programme slot: opening, a live workshop, building, a deadline, judging, or Demo Day. */
-export type ElementalSlotKind = "open" | "workshop" | "build" | "due" | "judge" | "demo";
+/** A kind of programme slot: opening, a live workshop, building, the qualifier, a deadline, judging, or Demo Day. */
+export type ElementalSlotKind = "open" | "workshop" | "build" | "qualifier" | "due" | "judge" | "demo";
 
 /** One line of the programme. `time` is null when only the day is set. */
 export type ElementalSlot = {
@@ -12,6 +12,10 @@ export type ElementalSlot = {
   kind: ElementalSlotKind;
   /** Last day of a slot that runs over several days. */
   until?: string;
+  /** Who runs or speaks at it, in Thai, when known. */
+  whoTh?: string;
+  /** Where it happens, in Thai: "Discord", "Google Meet", a building. */
+  whereTh?: string;
 };
 
 /**
@@ -25,17 +29,25 @@ export type ElementalSlot = {
  * topics. DooDee Future runs the presenting workshop (Big, 2026-11-30).
  * The hand-in time, 18:00, is Big's (2026-11-30; it replaces 23:00, Big,
  * 2026-11-27); the poster says only "the night of Thu 10 Dec".
+ * Changed 2026-12-04 (company-brain PR #190, Angpao; who and where from
+ * Big, 2026-12-04): the presenting workshop moves to Mon 7 Dec 19:00, so
+ * building runs Sun 6 to Wed 9 Dec; a qualifier on Tue 8 Dec 19:00 to 21:00
+ * on Discord; the orientation is on Google Meet with ดร.อุดม (สภาลมหายใจ
+ * กรุงเทพ) and Sattakun as host; Angpao (พี่เปา) runs the interview
+ * workshop and Sattakun the building one. Owner Q&As are not here: owners
+ * book them (owner-qa-store), and /hackathon/elemental/calendar merges them in.
  */
 const SCHEDULE: readonly ElementalSlot[] = [
-  { date: "2026-12-04", time: "19:00", th: "เปิดงาน (ออนไลน์ทาง Discord)", en: "Opening (online, Discord)", kind: "open" },
+  { date: "2026-12-04", time: "19:00", th: "ปฐมนิเทศ", en: "Orientation", kind: "open", whoTh: "ดร.อุดม หงส์ชาติกุล (สภาลมหายใจกรุงเทพ) และเศรษฐ์ฐคุณ อมรรัตนศิริ (พิธีกรหลัก)", whereTh: "Google Meet" },
   { date: "2026-12-04", time: "23:59", th: "ปิดรับสมัคร", en: "Sign-up closes", kind: "due" },
-  { date: "2026-12-05", time: "10:00", th: "เวิร์กช็อป: สัมภาษณ์และหากลุ่มลูกค้า", en: "Workshop: interviews and finding users", kind: "workshop" },
-  { date: "2026-12-05", time: "19:00", th: "เวิร์กช็อป: สร้างผลงาน", en: "Workshop: building", kind: "workshop" },
-  { date: "2026-12-06", time: "19:00", th: "เวิร์กช็อป: การนำเสนอ (โดย DooDee Future)", en: "Workshop: presenting (by DooDee Future)", kind: "workshop" },
-  { date: "2026-12-07", until: "2026-12-09", time: null, th: "สร้างผลงาน ถึง พ. 9 ธ.ค.", en: "Build, to Wed 9 Dec", kind: "build" },
+  { date: "2026-12-05", time: "10:00", th: "เวิร์กช็อป: สัมภาษณ์และหากลุ่มลูกค้า", en: "Workshop: interviews and finding users", kind: "workshop", whoTh: "พี่เปา", whereTh: "Discord" },
+  { date: "2026-12-05", time: "19:00", th: "เวิร์กช็อป: สร้างผลงาน", en: "Workshop: building", kind: "workshop", whoTh: "เศรษฐ์ฐคุณ อมรรัตนศิริ", whereTh: "Discord" },
+  { date: "2026-12-06", until: "2026-12-09", time: null, th: "สร้างผลงาน ถึง พ. 9 ธ.ค.", en: "Build, to Wed 9 Dec", kind: "build", whereTh: "Discord" },
+  { date: "2026-12-07", time: "19:00", th: "เวิร์กช็อป: การนำเสนอ", en: "Workshop: presenting", kind: "workshop", whoTh: "DooDee Future", whereTh: "Discord" },
+  { date: "2026-12-08", time: "19:00", th: "รอบคัดเลือก ถึง 21:00", en: "Qualifier, to 21:00", kind: "qualifier", whereTh: "Discord" },
   { date: "2026-12-10", time: "18:00", th: "ส่งผลงาน", en: "Hand-in", kind: "due" },
-  { date: "2026-12-11", time: null, th: "กรรมการตรวจผลงาน", en: "Judges review the work", kind: "judge" },
-  { date: "2026-12-12", time: "13:00", th: "Demo Day ถึง 17:00 ที่ตึก CSII จุฬาฯ (ทีมที่ได้รับเชิญ)", en: "Demo Day to 17:00, CSII building, Chula (invited teams)", kind: "demo" },
+  { date: "2026-12-11", time: null, th: "กรรมการตรวจผลงาน", en: "Judges review the work", kind: "judge", whereTh: "ออนไลน์" },
+  { date: "2026-12-12", time: "13:00", th: "Demo Day ถึง 17:00 (ทีมที่ได้รับเชิญ)", en: "Demo Day to 17:00 (invited teams)", kind: "demo", whereTh: "ตึก CSII จุฬาฯ" },
 ];
 
 /**

@@ -42,8 +42,8 @@ describe("elementalFaq", () => {
       expect(workshopTimesTh()).toContain(thaiDayDate(w.date));
       if (w.time) expect(workshopTimesTh()).toContain(w.time);
     }
-    // Today's schedule (Angpao's poster, 2026-11-27).
-    expect(workshopTimesTh()).toBe("ส. 5 ธ.ค. 10:00 และ 19:00, อา. 6 ธ.ค. 19:00");
+    // Today's schedule (Angpao's poster, 2026-11-27; presenting moved to Mon 7 Dec, 2026-12-04).
+    expect(workshopTimesTh()).toBe("ส. 5 ธ.ค. 10:00 และ 19:00, จ. 7 ธ.ค. 19:00");
 
     const busy = faq.find((f) => f.q === "ต้องว่างทุกวันไหม");
     expect(busy?.a).toContain(`มีเวิร์กช็อปสด ${workshops.length} ครั้ง (${workshopTimesTh()})`);
@@ -55,7 +55,7 @@ describe("elementalFaq", () => {
     expect(openingTh()).toBe(`${thaiDayDate(open.date)} ${open.time}`);
     expect(openingTh()).toBe("ศ. 4 ธ.ค. 19:00");
     const busy = faq.find((f) => f.q === "ต้องว่างทุกวันไหม");
-    expect(busy?.a.startsWith(`เปิดงาน ${openingTh()} ทาง Discord`)).toBe(true);
+    expect(busy?.a.startsWith(`ปฐมนิเทศ ${openingTh()} ทาง Google Meet`)).toBe(true);
   });
 
   it("takes the guardian age from the sign-up form's rule", () => {
