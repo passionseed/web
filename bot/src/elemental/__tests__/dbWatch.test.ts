@@ -23,8 +23,9 @@ const REAL = "100000000000000001";
 const DRY = "100000000000000002";
 const STAFF_CH = "700000000000000001";
 const DRY_CH = "700000000000000002";
+const HOST = "800000000000000001";
 const SETTINGS: Record<string, ElementalSettings> = {
-  [REAL]: normalizeSettings({ guild_id: REAL, edition: "elemental-2026", edition_kind: "event", channels: { mirror: STAFF_CH } }, REAL)!,
+  [REAL]: normalizeSettings({ guild_id: REAL, edition: "elemental-2026", edition_kind: "event", channels: { mirror: STAFF_CH }, roles: { host: HOST } }, REAL)!,
   [DRY]: normalizeSettings({ guild_id: DRY, edition: "elemental-dryrun", edition_kind: "rehearsal", channels: { mirror: DRY_CH } }, DRY)!,
 };
 const channelFor = (s: ElementalSettings) => s.channels.mirror ?? s.channels.reports ?? null;
@@ -157,26 +158,29 @@ beforeEach(() => {
 afterEach(() => jest.restoreAllMocks());
 
 describe("createDbWatch", () => {
-  it("posts the alert and the all-clear to the event guild's staff channel, numbers only", async () => {
+  it("posts the alert (tagging Host) and the all-clear (quiet) to the event guild's staff channel, numbers only", async () => {
     const full = () => ({ ...health({ connections: 55 }) });
     const fine = () => ({ ...health() });
     const { rt } = runtime({ reads: [full, full, full, fine, fine, fine] });
-    const posts: { channel: string; content: string }[] = [];
+    const posts: { channel: string; content: string; roles: string[] }[] = [];
     // Each read takes 20 ms; reads are a minute apart.
     let clock = at(0);
     const watch = createDbWatch(rt, {
       channelFor,
       now: () => (clock += 20),
-      post: async (channel, content) => void posts.push({ channel, content }),
+      post: async (channel, content, roles) => void posts.push({ channel, content, roles }),
     });
     for (let n = 0; n < 6; n++) {
       await watch.tick();
       clock += 60_000;
     }
     expect(posts.map((p) => p.channel)).toEqual([STAFF_CH, STAFF_CH]);
+    expect(posts[0].content).toMatch(new RegExp(`^<@&${HOST}> ⚠️`));
+    expect(posts[0].roles).toEqual([HOST]);
     expect(posts[0].content).toContain("55 จาก 60");
     expect(posts[0].content).toContain("เชื่อมต่อ 55/60");
     expect(posts[1].content).toMatch(/^✅ .*3 นาที/);
+    expect(posts[1].roles).toEqual([]);
     expect(logs.join("\n")).not.toMatch(/\d{17,}/);
   });
 
@@ -206,7 +210,24 @@ describe("createDbWatch", () => {
     expect(posts[0].channel).toBe(STAFF_CH);
   });
 
-  it("notes a Postgres restart once", async () => {
+  it("posts untagged when the guild has no Host role set", async () => {
+    const down = () => {
+      throw new Error("timeout");
+    };
+    const { rt } = runtime({ reads: [down] });
+    const saved = SETTINGS[REAL];
+    SETTINGS[REAL] = { ...saved, roles: {} };
+    try {
+      const posts: { content: string; roles: string[] }[] = [];
+      const watch = createDbWatch(rt, { channelFor, post: async (_c, content, roles) => void posts.push({ content, roles }) });
+      for (let n = 0; n < 3; n++) await watch.tick();
+      expect(posts).toEqual([{ content: expect.stringMatching(/^⚠️/), roles: [] }]);
+    } finally {
+      SETTINGS[REAL] = saved;
+    }
+  });
+
+  it("notes a Postgres restart once, without a tag", async () => {
     const before = () => health();
     const after = () => health({ started_at: "2026-12-05T10:05:00Z", saves: 3, save_ms: 900 });
     const { rt } = runtime({ reads: [before, after, after] });
