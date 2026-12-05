@@ -18,15 +18,18 @@ export const ROOM = {
   topic: (slot: number, element: ElementKey, slotName: string) => `แปลงที่ ${plot(slot)} · ธาตุ${el(element)} · ${slotName}`,
 
   // [TH-REVIEW] the pinned panel in each team room.
-  panel: (open: boolean) =>
+  panel: (state: { open: boolean; voiceOpen: boolean }) =>
     [
       "**แผงควบคุมห้องทีม** (กดได้เฉพาะคนในทีม)",
-      open
-        ? "ตอนนี้: 🔓 **ห้องเปิด** นักเรียนทุกคนในเซิร์ฟเวอร์เข้ามาอ่าน พิมพ์ และเข้าห้องเสียงของทีมได้"
-        : "ตอนนี้: 🔒 **ห้องส่วนตัว** เห็นแค่คนในทีมกับทีมงาน",
+      state.open
+        ? "ห้องแชท: 🔓 **ห้องเปิด** นักเรียนทุกคนในเซิร์ฟเวอร์เข้ามาอ่านและพิมพ์ได้"
+        : "ห้องแชท: 🔒 **ห้องส่วนตัว** เห็นแค่คนในทีมกับทีมงาน",
+      state.voiceOpen
+        ? "ห้องเสียง: 🔓 **เปิด** นักเรียนทุกคนเข้าได้"
+        : "ห้องเสียง: 🔒 **ล็อก** เข้าได้แค่คนในทีม",
+      "มีคนนอกเข้ามาในห้องเสียง? กด 👢 เตะคนนอก บอทจะล็อกห้องเสียงและพาคนนอกออกให้",
       "ธาตุของทีมเปลี่ยนได้จนกว่าทีมจะส่งงาน ไม่ต้องรีบเลือก",
     ].join("\n"),
-  // [TH-REVIEW] panel buttons (max 80 characters).
   openButton: "เปิดห้องให้ทุกคน",
   closeButton: "กลับเป็นห้องส่วนตัว",
   elementButton: "เปลี่ยนธาตุ (ไม่บังคับ)",
@@ -48,6 +51,21 @@ export const ROOM = {
     `ย้ายจากธาตุ${el(o.from)} ไปธาตุ${el(o.to)} แล้ว ได้แปลงใหม่ที่ ${plot(o.slot)} ห้องจะย้ายไปหมวดธาตุใหม่ในอีกสักครู่`,
   stale: "ข้อมูลทีมเปลี่ยนไปแล้ว กดปุ่มในแผงควบคุมใหม่อีกครั้ง",
 
+  voiceLockButton: "ล็อกห้องเสียง",
+  voiceUnlockButton: "เปิดห้องเสียงให้ทุกคน",
+  kickButton: "เตะคนนอกออกจากห้องเสียง",
+  noVoice: "ทีมนี้ยังไม่มีห้องเสียง บอทกำลังสร้างให้ ลองอีกครั้งในอีกสักครู่",
+  cannotOpenVoice: "ตอนนี้ยังเปิดห้องเสียงไม่ได้ ทีมต้องมีสมาชิกในเซิร์ฟเวอร์อย่างน้อย 2 คน",
+  noOutsiders: "ไม่มีคนนอกอยู่ในห้องเสียง ห้องเสียงล็อกอยู่แล้ว เข้าได้แค่คนในทีม",
+  kickNoPermission: "บอทยังไม่มีสิทธิ์ Move Members จึงพาคนนอกออกไม่ได้ ห้องเสียงล็อกแล้ว แจ้งทีมงานได้เลย",
+  /** Posted in the team's text channel for everyone in it to see; mentions never ping (allowedMentions none). */
+  voiceLockedBy: (userId: string) => `🔒 <@${userId}> ล็อกห้องเสียงแล้ว ตอนนี้เข้าได้แค่คนในทีม`,
+  voiceOpenedBy: (userId: string) => `🔓 <@${userId}> เปิดห้องเสียงแล้ว นักเรียนทุกคนเข้าได้`,
+  kickedBy: (userId: string, n: number) => `👢 <@${userId}> เตะคนนอก ${n} คนออกจากห้องเสียง และล็อกห้องเสียงแล้ว`,
+  kickPartial: (userId: string, n: number, failed: number) =>
+    `👢 <@${userId}> เตะคนนอก ${n} คนออกจากห้องเสียง และล็อกห้องเสียงแล้ว (อีก ${failed} คนพาออกไม่ได้ แจ้งทีมงานได้)`,
+
   /** Discord audit-log reason (staff only, English is fine). */
+  kickReason: (slot: number) => `Elemental team plot ${plot(slot)}: not on the team (team panel kick)`,
   toggleReason: (slot: number, open: boolean) => `Elemental team plot ${plot(slot)}: ${open ? "open" : "private"} (team panel)`,
 } as const;
