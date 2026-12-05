@@ -1017,7 +1017,8 @@ export async function auditTeamChannels(rt: ElementalRuntime, port?: (guildId: s
       try {
         const people = await classifyMembers(rt, guildId, settings, row.member_ids ?? []);
         // Boards also pick up people who signed in with Discord since the last run (never throws).
-        await syncTeamBoard(rt, guildId, settings, { team_id: row.team_id, channel_id: row.channel_id }, people.students);
+        // audit: skipped while the board is known and its editors/viewers have not changed.
+        await syncTeamBoard(rt, guildId, settings, { team_id: row.team_id, channel_id: row.channel_id }, people.students, { audit: true });
         const text = byId.get(row.channel_id);
         const guards = isOpenRoom(settings, text) ? await guildStaffGuards(rt, guildId, settings) : null;
         const textExpected = expectedMemberIds(people.students, botUserId, guards?.hide ?? []);

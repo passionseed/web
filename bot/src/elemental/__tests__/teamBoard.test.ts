@@ -5,7 +5,7 @@ import { BOARD_COPY } from "../../../../lib/elemental/board/copy";
 import { normalizeSettings, type ElementalRuntime } from "../context";
 import { CANVAS } from "../copy/canvas";
 import { setMemberRolesPortFactory } from "../staffcheck";
-import { BOARD_ACCESS_FN, BOARD_ENSURE_FN, forgetStaffAccess, staffAccess, STAFF_IDS_FN, syncTeamBoard } from "../teamBoard";
+import { BOARD_ACCESS_FN, BOARD_ENSURE_FN, BOARD_RESYNC_MS, forgetBoardSyncs, forgetStaffAccess, staffAccess, STAFF_IDS_FN, syncTeamBoard } from "../teamBoard";
 
 // Made-up ids only.
 const GUILD = "100000000000000001";
@@ -120,6 +120,89 @@ describe("team board", () => {
     await syncTeamBoard(rt, GUILD, settings, { team_id: TEAM }, [user(1), user(2)]);
     await syncTeamBoard(rt, GUILD, settings, { team_id: TEAM }, [user(1), user(2)]);
     expect(calls.filter((c) => c.fn === STAFF_IDS_FN)).toHaveLength(1);
+  });
+});
+
+describe("team board: the audit skips boards that have not changed", () => {
+  const T0 = 1_000_000;
+  const boardCalls = (calls: { fn: string }[]) => calls.filter((c) => c.fn === BOARD_ENSURE_FN || c.fn === BOARD_ACCESS_FN).length;
+  const pair = [user(1), user(2)];
+
+  function audited(ensureReplies: unknown[]) {
+    const out = runtime(ensureReplies);
+    forgetStaffAccess(out.rt);
+    forgetBoardSyncs(out.rt);
+    return out;
+  }
+
+  test("same editors and viewers: the second audit makes no board call", async () => {
+    const { rt, calls } = audited([made, made]);
+    await syncTeamBoard(rt, GUILD, settings, { team_id: TEAM }, pair, { audit: true, now: T0 });
+    expect(boardCalls(calls)).toBe(2);
+    const out = await syncTeamBoard(rt, GUILD, settings, { team_id: TEAM }, [user(2), user(1)], { audit: true, now: T0 + 60_000 });
+    expect(out).toMatchObject({ ok: true, boardId: BOARD, skipped: true });
+    expect(boardCalls(calls)).toBe(2);
+  });
+
+  test("someone joins or leaves: the audit calls again", async () => {
+    const { rt, calls } = audited([made, made, made]);
+    await syncTeamBoard(rt, GUILD, settings, { team_id: TEAM }, pair, { audit: true, now: T0 });
+    await syncTeamBoard(rt, GUILD, settings, { team_id: TEAM }, [...pair, user(3)], { audit: true, now: T0 + 1 });
+    expect(boardCalls(calls)).toBe(4);
+    await syncTeamBoard(rt, GUILD, settings, { team_id: TEAM }, [user(1)], { audit: true, now: T0 + 2 });
+    expect(calls.filter((c) => c.fn === BOARD_ACCESS_FN).at(-1)?.args[2]).toEqual([user(1)]);
+  });
+
+  test("event-driven syncs always call, even when nothing changed", async () => {
+    const { rt, calls } = audited([made, made]);
+    await syncTeamBoard(rt, GUILD, settings, { team_id: TEAM }, pair, { audit: true, now: T0 });
+    await syncTeamBoard(rt, GUILD, settings, { team_id: TEAM }, pair);
+    expect(boardCalls(calls)).toBe(4);
+  });
+
+  test("after BOARD_RESYNC_MS the audit calls again as a safety net", async () => {
+    const { rt, calls } = audited([made, made]);
+    await syncTeamBoard(rt, GUILD, settings, { team_id: TEAM }, pair, { audit: true, now: T0 });
+    await syncTeamBoard(rt, GUILD, settings, { team_id: TEAM }, pair, { audit: true, now: T0 + BOARD_RESYNC_MS });
+    expect(boardCalls(calls)).toBe(4);
+  });
+
+  test("a failed sync is forgotten: the next audit calls (never fails open)", async () => {
+    const { rt, calls } = audited([made, made, made]);
+    await syncTeamBoard(rt, GUILD, settings, { team_id: TEAM }, pair, { audit: true, now: T0 });
+    const call = rt.api.call.bind(rt.api);
+    (rt.api as { call: unknown }).call = async (fn: string, ...args: unknown[]) => {
+      if (fn === BOARD_ACCESS_FN) throw Object.assign(new Error("timeout"), { code: "57014" });
+      return call(fn, ...args);
+    };
+    const spy = jest.spyOn(console, "error").mockImplementation(() => undefined);
+    await syncTeamBoard(rt, GUILD, settings, { team_id: TEAM }, pair);
+    spy.mockRestore();
+    (rt.api as { call: unknown }).call = call;
+    const before = boardCalls(calls);
+    const out = await syncTeamBoard(rt, GUILD, settings, { team_id: TEAM }, pair, { audit: true, now: T0 + 1 });
+    expect(out.ok && out.skipped).toBeFalsy();
+    expect(boardCalls(calls)).toBe(before + 2);
+  });
+
+  test("people not yet signed in with Discord: the audit keeps calling so they get in once they sign in", async () => {
+    const { rt, calls } = audited([made, made]);
+    const call = rt.api.call.bind(rt.api);
+    (rt.api as { call: unknown }).call = async (fn: string, ...args: unknown[]) =>
+      fn === BOARD_ACCESS_FN ? (calls.push({ fn, args }), { editors: 1, viewers: 0, removed: 0, unlinked: 1 }) : call(fn, ...args);
+    const spy = jest.spyOn(console, "warn").mockImplementation(() => undefined);
+    await syncTeamBoard(rt, GUILD, settings, { team_id: TEAM }, pair, { audit: true, now: T0 });
+    await syncTeamBoard(rt, GUILD, settings, { team_id: TEAM }, pair, { audit: true, now: T0 + 1 });
+    spy.mockRestore();
+    expect(calls.filter((c) => c.fn === BOARD_ACCESS_FN)).toHaveLength(2);
+  });
+
+  test("teams and guilds are remembered apart", async () => {
+    const OTHER = "0f8b7c1e-1111-4222-8333-777788889999";
+    const { rt, calls } = audited([made, made]);
+    await syncTeamBoard(rt, GUILD, settings, { team_id: TEAM }, pair, { audit: true, now: T0 });
+    await syncTeamBoard(rt, GUILD, settings, { team_id: OTHER }, pair, { audit: true, now: T0 + 1 });
+    expect(boardCalls(calls)).toBe(4);
   });
 });
 
