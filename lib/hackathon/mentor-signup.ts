@@ -47,7 +47,7 @@ export function checkMentorSignup(body: unknown): MentorSignupCheck {
 }
 
 /** Where staff approve self-serve mentors (the hackathon mentors admin, admin login required). */
-export const MENTOR_APPROVE_PATH = "/admin/archive/hackathon-healthcare/mentors";
+export const MENTOR_APPROVE_PATH = "/admin/hackathon/mentors";
 
 /** Typed text in a Discord post: one line, no markdown or links that could dress it up, capped. */
 function plain(s: string, max = 120): string {
