@@ -7,6 +7,8 @@ import {
   DOCS,
   GATE_COPY,
   KIT_COMMON,
+  KIT_PHOTO_CREDIT,
+  KIT_SPEC_NOTE,
   KITS,
   KITS_PHOTO,
   PAGE_PATH,
@@ -94,13 +96,34 @@ function Kits() {
               <ItemTitle>{k.name}</ItemTitle>
               <Tag>{`${k.where} × ${k.count}`}</Tag>
             </div>
-            <Body className="mt-1">{k.does}</Body>
+            <div className={`mt-3 grid gap-2 ${k.photos.length > 1 ? "sm:grid-cols-2" : ""}`}>
+              {k.photos.map((p) => (
+                <Image
+                  key={p.src}
+                  src={p.src}
+                  alt={p.alt}
+                  width={p.width}
+                  height={p.height}
+                  sizes={k.photos.length > 1 ? "(min-width: 640px) 280px, 100vw" : "(min-width: 640px) 560px, 100vw"}
+                  className="h-auto w-full rounded-[2px] bg-white"
+                />
+              ))}
+            </div>
+            <ul className="mt-3 list-disc space-y-1 pl-5">
+              {k.points.map((point) => (
+                <li key={point}>
+                  <Body as="span">{point}</Body>
+                </li>
+              ))}
+            </ul>
           </li>
         ))}
       </ul>
       <Body secondary className="mt-5">
         {KIT_COMMON}
       </Body>
+      <Fine>{KIT_SPEC_NOTE}</Fine>
+      <Fine>{KIT_PHOTO_CREDIT}</Fine>
     </Section>
   );
 }
