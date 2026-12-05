@@ -7,7 +7,10 @@ import {
   DOCS,
   GATE_COPY,
   KIT_COMMON,
+  KIT_PHOTO_CREDIT,
+  KIT_SPEC_NOTE,
   KITS,
+  KITS_PHOTO,
   PAGE_PATH,
   QA,
   RULES,
@@ -27,7 +30,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: `ขอบคุณ AirGradient | ${ELEMENTAL.edition} Hackathon`,
-  description: "เครื่องวัดคุณภาพอากาศ AirGradient 5 เครื่อง ให้ทีมธาตุลมยืมใช้สร้างงาน",
+  description: "เครื่องวัดคุณภาพอากาศ AirGradient 5 เครื่อง ให้ทีมยืมใช้สร้างงาน",
   robots: { index: false, follow: false },
 };
 
@@ -54,7 +57,7 @@ function ThankYou() {
     <section aria-labelledby="thanks-title">
       <LogoTile src={AIRGRADIENT_LOGO} alt="AirGradient" className="h-28 w-full sm:h-32" />
       <h2 id="thanks-title" className="mt-6 text-balance" style={{ fontFamily: EL_FONT.display, fontWeight: 300, fontSize: 26, lineHeight: 1.3 }}>
-        ขอบคุณ AirGradient ที่ส่งเครื่องวัดคุณภาพอากาศ 5 เครื่องมาให้ทีมธาตุลมใช้สร้างงานจริง
+        ขอบคุณ AirGradient ที่ส่งเครื่องวัดคุณภาพอากาศ 5 เครื่องมาให้ทีมใช้สร้างงานจริง
       </h2>
       <div className="mt-8">
         <Fine>ขอบคุณสปอนเซอร์</Fine>
@@ -73,6 +76,19 @@ function ThankYou() {
 function Kits() {
   return (
     <Section id="kits" title="เครื่องที่มี">
+      <figure className="mb-6">
+        <Image
+          src={KITS_PHOTO.src}
+          alt={KITS_PHOTO.alt}
+          width={1100}
+          height={1021}
+          sizes="(min-width: 640px) 576px, 100vw"
+          className="h-auto w-full rounded-[2px]"
+        />
+        <figcaption className="mt-2">
+          <Fine>{KITS_PHOTO.caption}</Fine>
+        </figcaption>
+      </figure>
       <ul className="space-y-5">
         {KITS.map((k) => (
           <li key={k.type} className="border-l-2 pl-4" style={{ borderColor: k.type === "outdoor" ? EL.toxicCyan : EL.ash }}>
@@ -80,13 +96,34 @@ function Kits() {
               <ItemTitle>{k.name}</ItemTitle>
               <Tag>{`${k.where} × ${k.count}`}</Tag>
             </div>
-            <Body className="mt-1">{k.does}</Body>
+            <div className={`mt-3 grid gap-2 ${k.photos.length > 1 ? "sm:grid-cols-2" : ""}`}>
+              {k.photos.map((p) => (
+                <Image
+                  key={p.src}
+                  src={p.src}
+                  alt={p.alt}
+                  width={p.width}
+                  height={p.height}
+                  sizes={k.photos.length > 1 ? "(min-width: 640px) 280px, 100vw" : "(min-width: 640px) 560px, 100vw"}
+                  className="h-auto w-full rounded-[2px] bg-white"
+                />
+              ))}
+            </div>
+            <ul className="mt-3 list-disc space-y-1 pl-5">
+              {k.points.map((point) => (
+                <li key={point}>
+                  <Body as="span">{point}</Body>
+                </li>
+              ))}
+            </ul>
           </li>
         ))}
       </ul>
       <Body secondary className="mt-5">
         {KIT_COMMON}
       </Body>
+      <Fine>{KIT_SPEC_NOTE}</Fine>
+      <Fine>{KIT_PHOTO_CREDIT}</Fine>
     </Section>
   );
 }
@@ -189,8 +226,6 @@ function RequestArea({ ctx }: { ctx: KitContext }) {
           }
         />
       );
-    case "not_air":
-      return <Note {...GATE_COPY.notAir} />;
     case "closed":
       return <Note {...GATE_COPY.closed} />;
     case "requested": {
@@ -233,7 +268,7 @@ export default async function ElementalAirGradientPage() {
   }
 
   return (
-    <Page surface="ground" sky={<SkyBand title={<H1>ขอบคุณ AirGradient</H1>} lead="เครื่องวัดคุณภาพอากาศสำหรับทีมธาตุลม" height={220} />}>
+    <Page surface="ground" sky={<SkyBand title={<H1>ขอบคุณ AirGradient</H1>} lead="เครื่องวัดคุณภาพอากาศให้ทุกทีมยืมใช้สร้างงาน" height={220} />}>
       <div lang="th">
         <ThankYou />
         <Kits />
