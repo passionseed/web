@@ -84,6 +84,8 @@ export interface TeamBoardRead {
   prototypeWritten: boolean;
   /** The before → after starter (E3.1) has been filled in. */
   changeWritten: boolean;
+  /** Arrows between two of the problem map's notes (causes into the problem, the problem into effects). */
+  mapArrows: number;
   /** Max `updated` (ms) over live elements inside the team frame, or null when none. */
   lastEdited: number | null;
   /** Distinct non-empty `customData.updatedBy` values inside the frame in the last 24h. */
@@ -171,6 +173,34 @@ function emptyColumns(): Record<EvidenceZone, number> {
 /** Starters that sit in a column but are not that column's own notes. */
 const SIDE_STARTERS = new Set(["prototype", "change"]);
 
+/** Starters (and copies of them) that belong to the problem map. */
+const MAP_STARTERS = new Set(["core", "cause", "effect", "others"]);
+
+/**
+ * The section a starter note (or a copy of one) belongs to when it sits in no
+ * column: its column was deleted, or the note was dragged or grown past it.
+ * Only for notes inside the team frame. Untagged stickies still count by position.
+ */
+function starterZone(el: LiveElement, frame: TeamFrameInfo): EvidenceZone | null {
+  const starter = asString(el.customData?.elementalStarter);
+  if (!starter) return null;
+  if (el.frameId !== frame.id && !(el.frameId === null && centreInBox(el, frame))) return null;
+  if (MAP_STARTERS.has(starter)) return "map";
+  if (SIDE_STARTERS.has(starter)) return "test";
+  return isEvidenceZone(starter) ? starter : null;
+}
+
+/** The column nearest a note's centre, side to side. */
+function nearestZone(el: LiveElement, zoneRects: readonly { el: LiveElement; zone: EvidenceZone }[]): EvidenceZone | null {
+  const c = centreOf(el);
+  let best: { zone: EvidenceZone; d: number } | null = null;
+  for (const z of zoneRects) {
+    const d = c.x < z.el.x ? z.el.x - c.x : c.x > z.el.x + z.el.width ? c.x - z.el.x - z.el.width : 0;
+    if (!best || d < best.d) best = { zone: z.zone, d };
+  }
+  return best?.zone ?? null;
+}
+
 function emptyResult(): TeamBoardRead {
   return {
     frame: null,
@@ -178,6 +208,7 @@ function emptyResult(): TeamBoardRead {
     columns: emptyColumns(),
     prototypeWritten: false,
     changeWritten: false,
+    mapArrows: 0,
     lastEdited: null,
     editorsLast24h: 0,
   };
@@ -261,8 +292,16 @@ export function readTeamBoard(
     if (zoneIds.has(el.id) || isLayoutElement(el)) continue;
     if (el.frameId !== null && el.frameId !== frame.id) continue;
 
-    const match = zoneRects.find((z) => centreInBox(el, z.el));
-    if (!match) continue;
+    // The section the save route stored on the note first (it survives a broken or moved column),
+    // then the column under it, then its starter kind, then the nearest column.
+    const tagged = el.customData?.section;
+    const inFrame = el.frameId === frame.id || centreInBox(el, frame);
+    const zone =
+      (inFrame && isEvidenceZone(tagged) ? tagged : null) ??
+      zoneRects.find((z) => centreInBox(el, z.el))?.zone ??
+      starterZone(el, frame) ??
+      (inFrame ? nearestZone(el, zoneRects) : null);
+    if (!zone) continue;
 
     const boundTexts = boundTextByContainer.get(el.id) ?? [];
     // A starter or "+ เพิ่ม" note still reading as its template has nothing in it yet.
@@ -280,10 +319,10 @@ export function readTeamBoard(
       }
     }
 
-    zones[match.zone].push({
+    zones[zone].push({
       id: el.id,
       type: el.type,
-      zone: match.zone,
+      zone,
       card: asString(el.customData?.card),
       source: asString(el.customData?.source),
       updated: latestUpdated,
@@ -337,6 +376,22 @@ export function readTeamBoard(
     }
   }
 
+  // Arrows join two map notes (written or not: the link itself is the team's work).
+  const mapNoteIds = new Set<string>();
+  for (const el of live) {
+    if (el.containerId || !isNoteType(el.type) || zoneIds.has(el.id) || isLayoutElement(el)) continue;
+    if (el.frameId !== frame.id && !(el.frameId === null && centreInBox(el, frame))) continue;
+    const z = (isEvidenceZone(el.customData?.section) ? el.customData?.section : null) ?? zoneRects.find((r) => centreInBox(el, r.el))?.zone ?? starterZone(el, frame);
+    if (z === "map") mapNoteIds.add(el.id);
+  }
+  let mapArrows = 0;
+  for (const el of live) {
+    if (el.type !== "arrow") continue;
+    const a = resolveEndpoint(el.startBindingId);
+    const b = resolveEndpoint(el.endBindingId);
+    if (a && b && a !== b && mapNoteIds.has(a) && mapNoteIds.has(b)) mapArrows += 1;
+  }
+
   let lastEdited: number | null = null;
   const cutoff = nowMs - DAY_MS;
   const editors = new Set<string>();
@@ -359,6 +414,7 @@ export function readTeamBoard(
     columns,
     prototypeWritten: written("prototype"),
     changeWritten: written("change"),
+    mapArrows,
     lastEdited,
     editorsLast24h: editors.size,
   };

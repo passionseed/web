@@ -52,6 +52,8 @@ export interface TeamBoardRow {
   prototypeWritten: boolean;
   /** The test column's before → after note (E3.1) is filled in. */
   changeWritten: boolean;
+  /** Arrows between two problem-map notes. */
+  mapArrows: number;
   /** Max `updated` (ms) over live elements inside the team frame, or null. */
   lastEdited: number | null;
   /** Distinct `customData.updatedBy` values in the last 24h. */

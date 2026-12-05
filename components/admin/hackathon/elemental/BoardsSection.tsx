@@ -227,6 +227,11 @@ export function BoardsSection({
                             >
                               {row.columns[zone]}
                             </span>
+                            {zone === "map" && row.mapArrows > 0 ? (
+                              <span className="text-muted-foreground" title="arrows between map notes">
+                                · {row.mapArrows} arrows
+                              </span>
+                            ) : null}
                           </span>
                         ))}
                       </div>
