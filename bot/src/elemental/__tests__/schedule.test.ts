@@ -4,7 +4,8 @@
 import { ApplicationCommandOptionType, MessageFlags, Routes, type Client } from "discord.js";
 
 import { ELEMENT_LABELS, atBangkok } from "../../../../lib/elemental/core/index";
-import { CARD_HEIGHT, CARD_WIDTH } from "../../../../lib/elemental/island/card";
+import { elementalLayout } from "../../../../lib/elemental/island/layout";
+import { BOARD_HEIGHT } from "../board";
 import { SECTOR_ORDER, candidateSlots } from "../../../../lib/elemental/island/sectors";
 import type { ElementalApi } from "../api";
 import type { ElementalRuntime, RepliableInteraction } from "../context";
@@ -241,10 +242,16 @@ function setup(opts: { teams?: number; names?: (k: number) => string; nudge?: ty
   return { clock, at, rt, runtime, scheduler, fetchFn, ...db, ...discord };
 }
 
+/** A PNG's or a GIF's size from its header. */
 function pngSize(data: Buffer): { width: number; height: number } {
+  if (data.subarray(0, 6).toString("latin1") === "GIF89a") return { width: data.readUInt16LE(6), height: data.readUInt16LE(8) };
   expect(data.subarray(0, 8).equals(PNG_SIG)).toBe(true);
   return { width: data.readUInt32BE(16), height: data.readUInt32BE(20) };
 }
+
+/** The nightly card GIF: the portrait island cropped to its land plus two sea tiles each side, then the leaderboard. */
+const PORTRAIT = elementalLayout("portrait");
+const CARD_GIF = { width: PORTRAIT.width, height: PORTRAIT.landBoxPx.h + 2 * 32 + BOARD_HEIGHT };
 
 const inChannel = (sent: Sent[], channelId: string) => sent.filter((s) => s.channelId === channelId);
 const cards = (sent: Sent[]) => sent.filter((s) => s.files.some((f) => f.name.startsWith("card.")));
@@ -275,7 +282,8 @@ describe("the 20:30 card", () => {
     expect(cards(s.sent)).toHaveLength(1);
     const card = cards(s.sent)[0];
     expect(card.channelId).toBe(CHANNEL.news);
-    expect(pngSize(card.files[0].data)).toEqual({ width: CARD_WIDTH, height: CARD_HEIGHT });
+    expect(pngSize(card.files[0].data)).toEqual(CARD_GIF);
+    expect(card.files[0].name).toBe("card.gif");
     expect(card.body.allowed_mentions).toEqual({ parse: [] });
     expect(card.body.enforce_nonce).toBe(true);
     expect(card.body.nonce!.length).toBeLessThanOrEqual(25);
@@ -432,7 +440,7 @@ describe("card sources", () => {
       s.at(EVENT_DAY, "20:30");
       await s.scheduler().tick();
       expect(s.fetchFn).toHaveBeenCalled();
-      expect(pngSize(cards(s.sent)[0].files[0].data)).toEqual({ width: CARD_WIDTH, height: CARD_HEIGHT });
+      expect(pngSize(cards(s.sent)[0].files[0].data)).toEqual(CARD_GIF);
     }
   });
 
@@ -441,7 +449,7 @@ describe("card sources", () => {
     s.at(EVENT_DAY, "20:30");
     await s.scheduler().tick();
     expect(s.fetchFn).not.toHaveBeenCalled();
-    expect(pngSize(cards(s.sent)[0].files[0].data)).toEqual({ width: CARD_WIDTH, height: CARD_HEIGHT });
+    expect(pngSize(cards(s.sent)[0].files[0].data)).toEqual(CARD_GIF);
   });
 
   test("the override applies to its day only (card and opening), re-reading the kept message for a fresh link", async () => {
@@ -462,7 +470,7 @@ describe("card sources", () => {
     s.at(NEXT_DAY, "20:30");
     await poller.tick();
     const next = cards(s.sent)[1];
-    expect(pngSize(next.files[0].data)).toEqual({ width: CARD_WIDTH, height: CARD_HEIGHT });
+    expect(pngSize(next.files[0].data)).toEqual(CARD_GIF);
   });
 });
 
@@ -493,6 +501,8 @@ describe("opening and campfire call", () => {
     expect(call).toBeDefined();
     const campfire = inChannel(s.sent, CHANNEL.campfire);
     expect(pngSize(campfire[0].files[0].data)).toEqual({ width: 1600, height: 896 });
+    expect(campfire[0].files[0].name).toBe("island.gif");
+    expect(campfire[0].body.content).toContain("https://passionseed.org/hackathon/island");
     const legend = campfire.slice(1).map((m) => m.body.content).join("\n");
     for (const row of s.rows) {
       expect(legend).toContain(`${String(row.slot).padStart(2, "0")} · ${ELEMENT_LABELS[row.element].th} · ${row.project_name}`);
@@ -620,7 +630,7 @@ describe("Demo Day (founder decision 2026-11-30)", () => {
     expect(post.channelId).toBe(CHANNEL.news);
     expect(post.body.content).toBe(SCHEDULE.demo({ helped: 1234, helpedToday: 56, checkedIn: 27, teamsTotal: 30, topElement: "fire", levels: TOTALS.levels }));
     expect(post.body.content).toContain("1234");
-    expect(pngSize(post.files[0].data)).toEqual({ width: CARD_WIDTH, height: CARD_HEIGHT });
+    expect(pngSize(post.files[0].data)).toEqual(CARD_GIF);
     expect(s.posts.get(`elemental-2026|${GROUP_KIND.demo}|${DEMO_DAY_DATE}`)?.status).toBe("sent");
   });
 

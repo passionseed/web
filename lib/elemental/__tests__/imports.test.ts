@@ -21,8 +21,9 @@ const REPO_ROOT = path.resolve(__dirname, "..", "..", "..");
 const GUARDED = ["core", "canvas", "island"] as const;
 const SOURCE_EXT = /\.(?:[cm]?[jt]sx?)$/;
 
-const ALLOWED_FILES = ["bot/src/quests/island/scene.ts", "bot/src/quests/island/render.ts"];
-const ALLOWED_DIRS = ["bot/assets/island/", "bot/assets/elemental/"];
+// gif.ts and firepit.ts: the moving island (island/gif.ts), which draws with lib/shift-island/live; both ship in the bot image (bot/deploy.sh FILES, gifenc in DEPS).
+const ALLOWED_FILES = ["bot/src/quests/island/scene.ts", "bot/src/quests/island/render.ts", "bot/src/quests/island/gif.ts", "bot/src/quests/island/firepit.ts"];
+const ALLOWED_DIRS = ["bot/assets/island/", "bot/assets/elemental/", "lib/shift-island/live/"];
 
 export interface Violation {
   file: string;

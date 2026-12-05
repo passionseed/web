@@ -72,7 +72,7 @@ function isElement(value: unknown): value is SectorElement {
 }
 
 /** The scene's plots, read field by field and checked, in slot order. Nothing else reaches the picture. */
-function readPlots(scene: Pick<ElementalScene, "plots">): PlotPlacement[] {
+export function readPlots(scene: Pick<ElementalScene, "plots">): PlotPlacement[] {
   const seen = new Set<number>();
   const plots = Array.isArray(scene?.plots) ? scene.plots : [];
   return plots

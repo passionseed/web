@@ -116,6 +116,13 @@ export const MEMBER_ALLOW =
  * (granting one it lacks is a 403); Manage Channels and pinning come from its
  * server role, which the @everyone deny does not touch.
  */
+/**
+ * What a team's own students may also do in their text room: pin messages
+ * (their plan, a link, a decision). Only when the bot holds Pin Messages
+ * server-wide (botHas), since an overwrite may only grant what the bot holds.
+ * Never to staff, and never to the Paid role of an Open room.
+ */
+export const STUDENT_EXTRA_ALLOW = P.PinMessages;
 export const BOT_ALLOW = P.ViewChannel | P.SendMessages | P.ReadMessageHistory | P.EmbedLinks | P.AttachFiles;
 export const EVERYONE_DENY = P.ViewChannel;
 /** What a team's students may do in its voice room. */
@@ -194,6 +201,8 @@ export interface OverwriteInput {
   botUserId: string;
   /** Open to every Paid student (teamRoom.ts); absent or null: private. */
   open?: OpenRoom | null;
+  /** The team's students may pin (STUDENT_EXTRA_ALLOW); only when the bot holds it. */
+  pin?: boolean;
 }
 
 /**
@@ -237,7 +246,7 @@ export function teamOverwrites(input: OverwriteInput): PlannedOverwrite[] {
     ...(withStaff ? staff.map((id): PlannedOverwrite => ({ id, type: "role", allow: MEMBER_ALLOW, deny: NONE })) : []),
     // Open: every Paid student may read and post (a role, never a person).
     ...(open ? [{ id: open.paidRoleId, type: "role" as const, allow: MEMBER_ALLOW, deny: NONE }] : []),
-    ...members.map((id): PlannedOverwrite => ({ id, type: "member", allow: MEMBER_ALLOW, deny: NONE })),
+    ...members.map((id): PlannedOverwrite => ({ id, type: "member", allow: input.pin ? MEMBER_ALLOW | STUDENT_EXTRA_ALLOW : MEMBER_ALLOW, deny: NONE })),
     // Judge-only or Safety-only staff who hold Paid: a member deny beats the Paid role's allow.
     ...(open ? guardIds(open.guards.hide, input, members).map((id): PlannedOverwrite => ({ id, type: "member", allow: NONE, deny: P.ViewChannel })) : []),
     { id: input.botUserId, type: "member", allow: BOT_ALLOW, deny: NONE },
@@ -374,8 +383,10 @@ export interface GuildChannelPort {
   /**
    * The member (person) overwrites on a channel, from the gateway cache, or
    * null when the channel is not there. Optional: without it the audit skips.
+   * With `studentExtra`, a text-room student's overwrite (one allowing Attach
+   * Files) that lacks those bits is left out, so the audit re-syncs the room.
    */
-  memberOverwriteIds?(channelId: string): Promise<string[] | null>;
+  memberOverwriteIds?(channelId: string, studentExtra?: bigint): Promise<string[] | null>;
 }
 
 const KINDS: Partial<Record<ChannelType, ChannelInfo["kind"]>> = {
@@ -465,11 +476,14 @@ export function discordGuildPort(client: Client, guildId: string): GuildChannelP
       const channel = await textChannel(channelId);
       await channel.messages.pin(messageId);
     },
-    async memberOverwriteIds(channelId) {
+    async memberOverwriteIds(channelId, studentExtra) {
       const gd = await g();
       const channel = gd.channels.cache.get(channelId) ?? (await gd.channels.fetch(channelId).catch(() => null));
       if (!channel || channel.isThread() || !("permissionOverwrites" in channel)) return null;
-      return [...channel.permissionOverwrites.cache.values()].filter((o) => o.type === OverwriteType.Member).map((o) => o.id);
+      return [...channel.permissionOverwrites.cache.values()]
+        .filter((o) => o.type === OverwriteType.Member)
+        .filter((o) => !studentExtra || !o.allow.has(P.AttachFiles) || o.allow.has(studentExtra))
+        .map((o) => o.id);
     },
   };
 }
@@ -685,6 +699,7 @@ export async function syncTeamChannel(
   const categories = elementCategoryIds(settings, live.element);
   const reason = COPY.auditReason(live.slot);
 
+  const pin = port.botHas ? await port.botHas(STUDENT_EXTRA_ALLOW) : false;
   const current = live.channel_id ? channels.find((c) => c.id === live.channel_id) : undefined;
   if (current) {
     const wantOpen = options.open ?? isOpenRoom(settings, current);
@@ -700,7 +715,7 @@ export async function syncTeamChannel(
           console.error(`[elemental] team room kept private: Open not possible (${logFailure(error)})`);
         }
       }
-      overwrites = teamOverwrites({ guildId, settings, memberIds: students, botUserId, open });
+      overwrites = teamOverwrites({ guildId, settings, memberIds: students, botUserId, open, pin });
     } catch (error) {
       if (!(error instanceof ChannelPlanError && error.code === "too_few_members")) throw error;
       // No student left in the server: the channel keeps staff and the bot only until someone comes back or staff archive the team.
@@ -731,7 +746,7 @@ export async function syncTeamChannel(
     await syncTeamBoard(rt, guildId, settings, { team_id: live.team_id, slot: live.slot, channel_id: current.id }, students);
     return "synced";
   }
-  const overwrites = teamOverwrites({ guildId, settings, memberIds: students, botUserId });
+  const overwrites = teamOverwrites({ guildId, settings, memberIds: students, botUserId, pin });
 
   let outcome: SyncOutcome = "linked";
   let channel = await unownedNamed(rt, guildId, live, channels, "text", name, categories);
@@ -994,10 +1009,12 @@ export async function auditTeamChannels(rt: ElementalRuntime, port?: (guildId: s
     if (!guild.memberOverwriteIds || !botUserId) continue;
     let rows: ChannelTeamRow[];
     let voice: boolean;
+    let pin: boolean;
     let channels: ChannelInfo[];
     try {
       rows = await rt.api.rows<ChannelTeamRow>("elemental_bot_teams_with_rooms", guildId);
       voice = guild.botHas ? await guild.botHas(VOICE_NEEDS) : true;
+      pin = guild.botHas ? await guild.botHas(STUDENT_EXTRA_ALLOW) : false;
       channels = await guild.list();
     } catch (error) {
       if (!(error instanceof ElementalError && error.code === "unknown_guild")) {
@@ -1008,7 +1025,8 @@ export async function auditTeamChannels(rt: ElementalRuntime, port?: (guildId: s
     const live = await liveNamedTeams(rt, settings);
     const byId = new Map(channels.map((c) => [c.id, c]));
     const inStep = async (channelId: string | null, expected: ReadonlySet<string>) => {
-      const actual = channelId ? await guild.memberOverwriteIds!(channelId) : null;
+      // Rooms from before student pinning come back short a student, so they re-sync once.
+      const actual = channelId ? await guild.memberOverwriteIds!(channelId, pin ? STUDENT_EXTRA_ALLOW : undefined) : null;
       return actual !== null && sameSet(expected, new Set(actual.filter((id) => id !== botUserId)));
     };
     // Archived teams' boards lose everyone (never throws).

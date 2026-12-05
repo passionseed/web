@@ -64,6 +64,13 @@ export interface SceneGifOptions {
   actors?: readonly LiveActor[];
   /** The part of the scene to show, in native pixels (default all of it). */
   view?: Rect;
+  /**
+   * Called on every native frame before the upscale: draws over it, or returns
+   * a new picture (another size is fine, the same for every frame). Must be
+   * pure, so equal frames stay equal. Elemental uses it for its flags, tags
+   * and its leaderboard panel.
+   */
+  decorate?: (frame: PixelImage) => PixelImage;
 }
 
 export interface RenderedGif {
@@ -249,7 +256,7 @@ export function renderSceneGif(scene: IslandScene, options: SceneGifOptions = {}
   if (view.w < 1 || view.h < 1) throw new RenderError("bad_plot", `empty view ${view.w}x${view.h}`);
   const actors = (options.actors ?? []).map(loopActor);
   const p = painter(scene, options.phase ?? "day");
-  const k = scaleFor(view.w, options.scale, options.maxWidth);
+  const decorate = options.decorate ?? ((frame: PixelImage) => frame);
 
   // Ticks grouped into frames: a new frame only where something changed.
   const runs: { motion: Motion; ticks: number }[] = [];
@@ -262,13 +269,15 @@ export function renderSceneGif(scene: IslandScene, options: SceneGifOptions = {}
     lastKey = key;
   }
 
-  const frames = runs.map((r) => upscale(paint(p, r.motion, view, actors), k));
+  const native = runs.map((r) => decorate(paint(p, r.motion, view, actors)));
+  const k = scaleFor(native[0].width, options.scale, options.maxWidth);
+  const frames = native.map((img) => upscale(img, k));
   const { palette, indexOf } = paletteFor(frames);
   // The free index after the island's colours; its own colour is never shown.
   const clear = palette.length;
   const indexed = indexFrames(frames, indexOf, clear);
-  const width = view.w * k;
-  const height = view.h * k;
+  const width = native[0].width * k;
+  const height = native[0].height * k;
   const gif = GIFEncoder();
   // GIF delays are whole centiseconds and a tick is 12.5: rounding where each frame
   // starts and ends (not each delay) keeps the loop exactly 6 seconds.

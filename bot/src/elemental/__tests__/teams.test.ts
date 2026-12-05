@@ -623,6 +623,16 @@ beforeEach(() => clearDrafts());
 describe("team channel overwrites", () => {
   const settings = settingsOf();
 
+  test("pin: the team's own students may pin; staff never get it from the room", () => {
+    const ow = teamOverwrites({ guildId: GUILD, settings, memberIds: [A, B], botUserId: BOT, pin: true });
+    for (const id of [A, B]) expect(ow.find((o) => o.id === id)!.allow).toBe(MEMBER_ALLOW | PermissionFlagsBits.PinMessages);
+    for (const o of ow.filter((x) => x.type === "role")) expect(o.allow & PermissionFlagsBits.PinMessages).toBe(BigInt(0));
+    expect(ow.find((o) => o.id === BOT)!.allow).toBe(BOT_ALLOW);
+    // Without the bot holding Pin Messages, nobody gets it (granting it would 403 every sync).
+    const off = teamOverwrites({ guildId: GUILD, settings, memberIds: [A, B], botUserId: BOT });
+    for (const o of off) expect(o.allow & PermissionFlagsBits.PinMessages).toBe(BigInt(0));
+  });
+
   test("deny @everyone; allow members, Host, Helper, Mentor and the bot; never Judge", () => {
     const ow = teamOverwrites({ guildId: GUILD, settings, memberIds: [A, B], botUserId: BOT });
     expect(ow[0]).toEqual({ id: GUILD, type: "role", allow: BigInt(0), deny: EVERYONE_DENY });
@@ -1143,7 +1153,7 @@ describe("channel queue", () => {
       const ch = guild.byId(t.channelId!);
       expect(ch.name).toBe(channelSlug(t.name));
       expect(CATS[t.element]).toContain(ch.parentId);
-      expect(ch.overwrites).toEqual(teamOverwrites({ guildId: GUILD, settings: settingsOf(), memberIds: db.json(t).member_ids, botUserId: BOT }));
+      expect(ch.overwrites).toEqual(teamOverwrites({ guildId: GUILD, settings: settingsOf(), memberIds: db.json(t).member_ids, botUserId: BOT, pin: true }));
       // The welcome and the control panel.
       expect(ch.messages.filter((m) => m.pinned)).toHaveLength(2);
     }
@@ -1304,7 +1314,7 @@ describe("channel queue", () => {
     await rt.queues.channels.idle();
     quiet.mockRestore();
     expect(channel.overwrites.filter((o) => o.type === "member").map((o) => o.id)).toEqual([A, BOT]);
-    expect(channel.overwrites).toEqual(teamOverwrites({ guildId: GUILD, settings: settingsOf(), memberIds: [A], botUserId: BOT }));
+    expect(channel.overwrites).toEqual(teamOverwrites({ guildId: GUILD, settings: settingsOf(), memberIds: [A], botUserId: BOT, pin: true }));
     expect(channel.overwrites.map((o) => o.id)).not.toContain(ROLE.host);
     expect(channel.overwrites.map((o) => o.id)).not.toContain(ROLE.judge);
     expect(t.reconcileAt).toBeNull();
@@ -1424,7 +1434,7 @@ describe("channel queue", () => {
     // B became a Mentor: staff, never a student, so A is the only student: A and the bot, no staff roles.
     members.roles.set(B, [ROLE.paid, ROLE.mentor]);
     expect(await audit()).toBe(1);
-    expect(channel.overwrites).toEqual(teamOverwrites({ guildId: GUILD, settings: settingsOf(), memberIds: [A], botUserId: BOT }));
+    expect(channel.overwrites).toEqual(teamOverwrites({ guildId: GUILD, settings: settingsOf(), memberIds: [A], botUserId: BOT, pin: true }));
 
     // B is a student again and C is back, but C's Paid was taken off: A and B only.
     members.roles.delete(B);

@@ -67,14 +67,17 @@ export function needsTeammates(
   return (reg.team ? reg.team.roster.length : reg.memberCount) < teamMin;
 }
 
+/** The public island page (app/hackathon/island): every team's plot, the element levels and the legend. */
+export const ELEMENTAL_ISLAND_PATH = "/hackathon/island";
+
 /**
- * The Elemental island, once it opens for teams: ELEMENTAL_ISLAND_URL, a path
- * on this site ("/hackathon/elemental/island"). Unset, the home shows no
- * island at all.
+ * The Elemental island on the home: the public island page, live since the
+ * event opened (the home never linked it before). ELEMENTAL_ISLAND_URL=off
+ * hides it. Any other value is ignored: the old setting named a path that has
+ * no page (/hackathon/elemental/island).
  */
 export function elementalIslandUrl(env: NodeJS.ProcessEnv = process.env): string | null {
-  const raw = env.ELEMENTAL_ISLAND_URL?.trim();
-  return raw && /^\/[A-Za-z0-9/_-]*$/.test(raw) && !raw.startsWith("//") ? raw : null;
+  return env.ELEMENTAL_ISLAND_URL?.trim().toLowerCase() === "off" ? null : ELEMENTAL_ISLAND_PATH;
 }
 
 /** Where teams book a talk with their problem owner or a mentor (#474). */
