@@ -1,15 +1,17 @@
 import Link from "next/link";
 
-import type { Lesson } from "@/lib/elemental/web/lessons";
+import type { Lesson, LessonGroup } from "@/lib/elemental/web/lessons";
 import type { LessonViewer } from "@/lib/elemental/web/learn-actions";
 
 import { LEARN_COPY } from "./copy";
 import styles from "./learn.module.css";
-import { lessonStatus, type LessonListStatus } from "./model";
+import { lessonSections, lessonStatus, type LessonListStatus } from "./model";
 import { ViewerBanner } from "./ViewerBanner";
 
 export interface LessonListProps {
   lessons: readonly Lesson[];
+  /** The workshops the lessons were cut from: one headed section each. None: one plain list. */
+  groups?: readonly LessonGroup[];
   viewer: LessonViewer;
   /** Each lesson's player link, by lesson id (the edition kept). */
   lessonHref: (lessonId: string) => string;
@@ -22,8 +24,12 @@ function statusText(status: LessonListStatus): string {
   return LEARN_COPY.statusNew;
 }
 
-/** The lesson list: one card per lesson with the viewer's own progress. Pulled, never pushed. */
-export function LessonList({ lessons, viewer, lessonHref, islandHref }: LessonListProps) {
+/**
+ * The lesson list: one section per workshop, one card per lesson with the
+ * viewer's own progress, numbered from 01 in each section. Pulled, never pushed.
+ */
+export function LessonList({ lessons, groups = [], viewer, lessonHref, islandHref }: LessonListProps) {
+  const sections = lessonSections(lessons, groups);
   return (
     <main className={styles.page}>
       <div className={styles.inner}>
@@ -40,26 +46,48 @@ export function LessonList({ lessons, viewer, lessonHref, islandHref }: LessonLi
         {lessons.length === 0 ? (
           <p className={styles.dim}>{LEARN_COPY.listEmpty}</p>
         ) : (
-          <ol className={styles.lessonList} data-testid="lesson-list">
-            {lessons.map((lesson, i) => {
-              const status = lessonStatus(lesson, viewer);
+          <div className={styles.sections} data-testid="lesson-list">
+            {sections.map((section, s) => {
+              const headingId = `lesson-section-${s}`;
               return (
-                <li key={lesson.id}>
-                  <Link href={lessonHref(lesson.id)} className={styles.lessonCard} data-status={status.kind}>
-                    <span className={styles.lessonNo} aria-hidden="true">
-                      {String(i + 1).padStart(2, "0")}
-                    </span>
-                    <span className={styles.lessonBody}>
-                      <span className={styles.lessonTitle}>{lesson.title}</span>
-                      <span className={styles.lessonMeta}>
-                        {LEARN_COPY.partsCount(lesson.parts.length)} · {statusText(status)}
-                      </span>
-                    </span>
-                  </Link>
-                </li>
+                <section
+                  key={section.group?.title ?? "rest"}
+                  className={styles.section}
+                  aria-labelledby={section.group ? headingId : undefined}
+                  data-testid="lesson-section"
+                >
+                  {section.group && (
+                    <header className={styles.sectionHeader}>
+                      <h2 id={headingId} className={styles.sectionTitle}>
+                        {section.group.title}
+                      </h2>
+                      <p className={styles.sectionWhen}>{section.group.when}</p>
+                    </header>
+                  )}
+                  <ol className={styles.lessonList}>
+                    {section.lessons.map((lesson, i) => {
+                      const status = lessonStatus(lesson, viewer);
+                      return (
+                        <li key={lesson.id}>
+                          <Link href={lessonHref(lesson.id)} className={styles.lessonCard} data-status={status.kind}>
+                            <span className={styles.lessonNo} aria-hidden="true">
+                              {String(i + 1).padStart(2, "0")}
+                            </span>
+                            <span className={styles.lessonBody}>
+                              <span className={styles.lessonTitle}>{lesson.title}</span>
+                              <span className={styles.lessonMeta}>
+                                {LEARN_COPY.partsCount(lesson.parts.length)} · {statusText(status)}
+                              </span>
+                            </span>
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                </section>
               );
             })}
-          </ol>
+          </div>
         )}
       </div>
     </main>

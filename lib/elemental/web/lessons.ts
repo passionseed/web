@@ -295,6 +295,31 @@ export const LESSONS: readonly Lesson[] = [
   },
 ];
 
+/** A section of the lesson list: the workshop its lessons were cut from. */
+export interface LessonGroup {
+  /** When and title exactly as the guidebook's WORKSHOPS has them (lib/hackathon/elemental/guidebook.ts). */
+  when: string;
+  title: string;
+  lessonIds: readonly string[];
+}
+
+/**
+ * The list's sections, one per workshop. Lessons keep LESSONS' order inside a
+ * section; a lesson in no group shows after them with no heading.
+ */
+export const LESSON_GROUPS: readonly LessonGroup[] = [
+  {
+    when: "ส. 5 ธ.ค. · 10:00",
+    title: "สัมภาษณ์ และหากลุ่มลูกค้า",
+    lessonIds: ["system-map", "three-circles", "mom-test", "people-to-ideas", "test-before-build", "six-steps"],
+  },
+  {
+    when: "ส. 5 ธ.ค. · 19:00",
+    title: "สร้างผลงาน ทำเว็บแอป",
+    lessonIds: ["tablet-storyboard", "install-seedstack", "make-it-yours"],
+  },
+];
+
 /** The lesson with this id (trimmed, lowercased like SQL), or null. */
 export function getLesson(id: unknown, lessons: readonly Lesson[] = LESSONS): Lesson | null {
   if (typeof id !== "string") return null;

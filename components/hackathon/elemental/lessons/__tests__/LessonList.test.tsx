@@ -46,6 +46,30 @@ describe("LessonList", () => {
     expect(screen.getAllByText(new RegExp(LEARN_COPY.statusNew))).toHaveLength(3);
   });
 
+  it("splits the lessons by workshop, numbered from 01 in each, the rest after them unheaded", () => {
+    render(
+      <LessonList
+        lessons={LESSONS}
+        groups={[
+          { when: "Sat 19:00", title: "Evening", lessonIds: ["two"] },
+          { when: "Sat 10:00", title: "Morning", lessonIds: ["one"] },
+        ]}
+        viewer={{ mode: "watch", reason: "signed_out", progress: {} }}
+        lessonHref={(id) => `/l/${id}`}
+        islandHref="/hackathon/island"
+      />,
+    );
+    const sections = screen.getAllByTestId("lesson-section");
+    expect(sections).toHaveLength(3);
+    expect(within(sections[0]).getByRole("heading", { level: 2 })).toHaveTextContent("Evening");
+    expect(sections[0]).toHaveTextContent("Sat 19:00");
+    expect(within(sections[0]).getAllByRole("link").map((c) => c.getAttribute("href"))).toEqual(["/l/two"]);
+    expect(within(sections[1]).getByRole("heading", { level: 2 })).toHaveTextContent("Morning");
+    expect(within(sections[1]).getByRole("link")).toHaveTextContent(/^01/);
+    expect(within(sections[2]).queryByRole("heading")).toBeNull();
+    expect(within(sections[2]).getAllByRole("link").map((c) => c.getAttribute("href"))).toEqual(["/l/three"]);
+  });
+
   it("links back to the island", () => {
     renderList({ mode: "watch", reason: "signed_out", progress: {} });
     expect(screen.getByRole("link", { name: LEARN_COPY.toIsland })).toHaveAttribute("href", "/hackathon/island");

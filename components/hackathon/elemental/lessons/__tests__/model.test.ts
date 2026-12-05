@@ -1,9 +1,10 @@
 /**
  * @jest-environment node
  */
-import { LESSONS, type Lesson } from "@/lib/elemental/web/lessons";
+import { WORKSHOPS } from "@/lib/hackathon/elemental/guidebook";
+import { LESSON_GROUPS, LESSONS, type Lesson } from "@/lib/elemental/web/lessons";
 
-import { clipUrl, learnCallbackUrl, lessonPath, lessonStatus, savedParts, stopCount, withEdition } from "../model";
+import { clipUrl, learnCallbackUrl, lessonPath, lessonSections, lessonStatus, savedParts, stopCount, withEdition } from "../model";
 
 const LESSON: Lesson = {
   id: "fixture",
@@ -65,5 +66,32 @@ describe("lesson player model", () => {
 
     const done = { mode: "save" as const, reason: null, progress: { fixture: { parts: [{ part: 2, answer: null }], finished: true } } };
     expect(lessonStatus(LESSON, done)).toEqual({ kind: "finished" });
+  });
+});
+
+describe("lesson sections", () => {
+  it("puts every lesson in exactly one workshop", () => {
+    const grouped = LESSON_GROUPS.flatMap((g) => g.lessonIds);
+    expect([...grouped].sort()).toEqual(LESSONS.map((l) => l.id).sort());
+    const sections = lessonSections(LESSONS, LESSON_GROUPS);
+    expect(sections.every((s) => s.group !== null)).toBe(true);
+    expect(sections.flatMap((s) => s.lessons.map((l) => l.id))).toEqual(LESSONS.map((l) => l.id));
+  });
+
+  it("names each workshop as the guidebook does", () => {
+    for (const group of LESSON_GROUPS) {
+      expect(WORKSHOPS.items.some((w) => w.when === group.when && w.title === group.title)).toBe(true);
+    }
+  });
+
+  it("keeps the lessons' order, drops empty groups and leaves the rest unheaded at the end", () => {
+    const sections = lessonSections([LESSON, { ...LESSON, id: "b" }, { ...LESSON, id: "c" }], [
+      { when: "w", title: "none here", lessonIds: ["zzz"] },
+      { when: "w", title: "two", lessonIds: ["c", "b"] },
+    ]);
+    expect(sections.map((s) => [s.group?.title ?? null, s.lessons.map((l) => l.id)])).toEqual([
+      ["two", ["b", "c"]],
+      [null, ["fixture"]],
+    ]);
   });
 });
