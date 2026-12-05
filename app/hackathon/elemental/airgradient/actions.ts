@@ -14,7 +14,7 @@ export type KitFormState =
 // [TH-REVIEW] DRAFT copy.
 const MESSAGES = {
   signedOut: "เข้าสู่ระบบก่อน แล้วส่งคำขออีกครั้ง",
-  notEligible: "คำขอนี้เปิดให้ทีมธาตุลมเท่านั้น",
+  notEligible: "ทีมต้องเลือกธาตุก่อน แล้วค่อยส่งคำขอ",
   requested: "ทีมของคุณส่งคำขอไปแล้ว ทีมละ 1 คำขอ",
   closed: "ปิดรับคำขอแล้ว (อาทิตย์ 6 ธ.ค. 09:00 น.)",
   fix: "ยังกรอกไม่ครบ ดูช่องที่มีข้อความสีส้ม",
@@ -24,7 +24,7 @@ const MESSAGES = {
 
 /**
  * A team asks for a kit. Everything is checked again here, on the server:
- * signed in, paid seat on an air team, no request yet, before the deadline,
+ * signed in, paid seat on a team with an element, no request yet, before the deadline,
  * and every field. The shipping fields go only to the database: never logged,
  * never returned.
  */

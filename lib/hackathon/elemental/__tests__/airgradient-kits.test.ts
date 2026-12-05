@@ -35,9 +35,9 @@ describe("kitGate", () => {
     expect(kitGate({ ...base, element: null }).kind).toBe("no_element");
   });
 
-  it("refuses every element but air", () => {
-    for (const element of ["earth", "water", "fire", "aether"] as const) {
-      expect(kitGate({ ...base, element })).toEqual({ kind: "not_air", element });
+  it("opens to every element (Big, 2026-12-05: \"Let other teams get too\")", () => {
+    for (const element of ["earth", "water", "air", "fire", "aether"] as const) {
+      expect(kitGate({ ...base, element }).kind).toBe("open");
     }
   });
 

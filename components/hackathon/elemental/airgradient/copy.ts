@@ -53,7 +53,7 @@ export const DOCS = [
 ] as const;
 
 export const RULES = [
-  "เปิดให้ทีมธาตุลมเท่านั้น ทีมละ 1 คำขอ",
+  "เปิดให้ทุกทีม ทุกธาตุ ทีมละ 1 คำขอ",
   "ทีมยืมเครื่องไปใช้ระหว่างสร้างงาน แล้วคืนให้ครบ ในกล่องเดิม",
   "หลังประกาศผล เครื่องจะเป็นรางวัลให้ทีมที่ชนะ",
   "รายละเอียดการส่งและการคืนเครื่อง ทีมงานจะแจ้งผู้ยืมโดยตรง",
@@ -99,8 +99,7 @@ export const GATE_COPY = {
   signedOut: { title: "เข้าสู่ระบบเพื่อขอยืมเครื่อง", body: "ใช้บัญชีเดียวกับที่สมัครงาน หรือเข้าด้วย Discord", button: "เข้าสู่ระบบ" },
   notFound: { title: "ไม่พบการสมัครที่จ่ายแล้วในบัญชีนี้", body: "ลองเข้าด้วยบัญชีที่ใช้สมัคร หรือเข้าด้วย Discord" },
   noTeam: { title: "คำขอเป็นของทีม", body: "เข้าทีมหรือตั้งทีมก่อน แล้วค่อยกลับมาขอยืม" },
-  noElement: { title: "ทีมยังไม่ได้เลือกธาตุ", body: "เครื่องนี้สำหรับทีมธาตุลม เลือกธาตุของทีมก่อน", link: "เลือกธาตุของทีม", href: "/hackathon/elemental/home/element" },
-  notAir: { title: "คำขอนี้เปิดให้ทีมธาตุลม", body: "ทีมของคุณอยู่ธาตุอื่น ยังเปิดดูเอกสารและโค้ดของ AirGradient ด้านบนได้เต็มที่" },
+  noElement: { title: "ทีมยังไม่ได้เลือกธาตุ", body: "เลือกธาตุของทีมก่อน แล้วค่อยกลับมาส่งคำขอ", link: "เลือกธาตุของทีม", href: "/hackathon/elemental/home/element" },
   closed: { title: "ปิดรับคำขอแล้ว", body: "ปิดรับเมื่ออาทิตย์ 6 ธ.ค. 09:00 น. ยังเปิดดูเอกสารด้านบนได้" },
 } as const;
 
@@ -111,3 +110,10 @@ export const STATUS_COPY = {
   declined: "รอบนี้ยังไม่ได้ยืม เครื่องมีแค่ 5 เครื่อง ขอบคุณที่ส่งไอเดียมา",
   kit: { outdoor: "Open Air (กลางแจ้ง)", indoor: "ONE (ในอาคาร)" },
 } as const;
+
+/** Big's photo of the box as it arrived (2026-12-03): 1 ONE and 4 Open Air. */
+export const KITS_PHOTO = {
+  src: "/hackathon/elemental/airgradient/kits-box.jpg",
+  alt: "กล่องจาก AirGradient: AirGradient ONE 1 กล่อง และ AirGradient Open Air 4 กล่อง",
+  caption: "ของจริงที่มาถึงแล้ว: ONE 1 ชุด และ Open Air 4 ชุด",
+};

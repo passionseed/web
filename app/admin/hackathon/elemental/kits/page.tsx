@@ -24,7 +24,7 @@ async function load(): Promise<Load> {
 }
 
 /**
- * AirGradient kit requests from Air teams (Big, 2026-12-05). Admin only: the
+ * AirGradient kit requests from Elemental teams, any element (Big, 2026-12-05). Admin only: the
  * shipping address shows here and nowhere else.
  */
 export default async function AdminElementalKitRequestsPage() {
