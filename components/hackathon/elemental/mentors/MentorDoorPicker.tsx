@@ -1,72 +1,187 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { EL_FONT } from "@/components/hackathon/poster/elemental/brand";
-import { DOOR_COPY, type DoorMentorView } from "@/lib/hackathon/elemental/mentor-door";
+import { DOOR_COPY, mentorBusy, type DoorMentorView, type MentorBusy } from "@/lib/hackathon/elemental/mentor-door";
 import { mentorTimeLabel } from "@/lib/elemental/core/mentor";
 
-import { Body, H2, ItemTitle, PrimaryButton, StickyBar, v } from "../share/ui";
+import { Arrow, Body, Fine, H2, ItemTitle, PrimaryButton, SecondaryButton, StickyBar, Tag, v } from "../share/ui";
 import shell from "../share/shell.module.css";
 
 type Picked = { key: string; slot: string; mentorName: string };
 type Result = { ok: boolean; text: string };
 
-/** One mentor: a hairline row, the name, then each day's open times as outline buttons; the picked one takes the action colour. */
-function MentorCard({ mentor, picked, onPick, disabled }: { mentor: DoorMentorView; picked: string | null; onPick: (p: Picked) => void; disabled: boolean }) {
-  const sub = [mentor.title, mentor.org].filter(Boolean).join(" · ");
+const BUSY_TEXT: Record<Exclude<MentorBusy, null>, string> = { busy: DOOR_COPY.busy, full: DOOR_COPY.full };
+
+/** The mentor's photo, or their first letter on a cell when they added none. */
+function Portrait({ mentor, className }: { mentor: DoorMentorView; className: string }) {
+  if (mentor.photoUrl) {
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={mentor.photoUrl} alt="" loading="lazy" className={`${className} object-cover`} />;
+  }
   return (
-    <li className="border-t py-5" style={{ borderColor: v.rule }}>
-      <div className="flex items-start gap-4">
-        {mentor.photoUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={mentor.photoUrl} alt="" width={56} height={56} loading="lazy" className="h-14 w-14 shrink-0 rounded-full object-cover" />
-        ) : null}
-        <div className="min-w-0">
-          <ItemTitle as="p">{mentor.name}</ItemTitle>
-          {sub ? <Body secondary>{sub}</Body> : null}
+    <div aria-hidden="true" className={`${className} flex items-center justify-center`} style={{ background: v.cell }}>
+      <span style={{ fontFamily: EL_FONT.display, fontWeight: 200, fontSize: 56, lineHeight: 1, color: v.secondary }}>{mentor.name.trim().charAt(0).toUpperCase() || "M"}</span>
+    </div>
+  );
+}
+
+/** Stamps on a card: the team's problem owner, and how taken the mentor's time is. */
+function Stamps({ mentor }: { mentor: DoorMentorView }) {
+  const busy = mentorBusy(mentor.open, mentor.booked ?? 0);
+  if (!mentor.owner && !busy) return null;
+  return (
+    <div className="flex flex-wrap gap-x-3 gap-y-1">
+      {mentor.owner ? <Tag tone="text">{DOOR_COPY.ownerTag}</Tag> : null}
+      {busy ? <Tag tone="action">{BUSY_TEXT[busy]}</Tag> : null}
+    </div>
+  );
+}
+
+/** Profile links, opened in a new tab. Each is 44px tall to tap. */
+function Links({ mentor }: { mentor: DoorMentorView }) {
+  if (!mentor.links?.length) return null;
+  return (
+    <ul className="flex flex-wrap gap-x-5">
+      {mentor.links.map((l) => (
+        <li key={l.kind}>
+          <a
+            href={l.url}
+            target="_blank"
+            rel="noopener noreferrer nofollow"
+            className="inline-flex min-h-11 items-center underline underline-offset-4"
+            style={{ fontFamily: EL_FONT.body, fontSize: 14, lineHeight: "22px", color: v.text }}
+          >
+            {DOOR_COPY.linkLabel[l.kind]}
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** One mentor in the gallery: who they are first, the times one tap away. */
+function GalleryCard({ mentor, onOpen }: { mentor: DoorMentorView; onOpen: () => void }) {
+  const sub = [mentor.title, mentor.org].filter(Boolean).join(" · ");
+  const full = mentor.open === 0;
+  return (
+    <li className="flex flex-col border" style={{ borderColor: v.rule }}>
+      <div className="relative">
+        <Portrait mentor={mentor} className="aspect-square w-full" />
+        {/* On the photo's corner, on its own dark plate, so it reads on any picture. */}
+        <div className="absolute bottom-0 left-0 empty:hidden px-3 py-1.5" style={{ background: "rgba(13,13,13,0.88)" }}>
+          <Stamps mentor={mentor} />
         </div>
       </div>
-      {mentor.bio ? (
-        <Body secondary className="mt-2 whitespace-pre-line">
-          {mentor.bio}
-        </Body>
-      ) : null}
-      <div className="mt-3 space-y-3">
-        {mentor.days.map((day) => (
-          <div key={day.day}>
-            <Body secondary>{day.label}</Body>
-            <div className="mt-1.5 flex flex-wrap gap-2">
-              {day.slots.map((s) => {
-                const on = picked === s.key;
-                return (
-                  <button
-                    key={s.key}
-                    type="button"
-                    disabled={disabled}
-                    aria-pressed={on}
-                    onClick={() => onPick({ key: s.key, slot: s.slot, mentorName: mentor.name })}
-                    className={`${shell.button} ${shell.secondary} min-h-11 min-w-[4.5rem] rounded-[2px] px-4 text-base tabular-nums`}
-                    style={{ fontFamily: EL_FONT.body, fontWeight: 600, ...(on ? { boxShadow: `inset 0 0 0 2px ${v.action}`, color: v.action } : {}) }}
-                  >
-                    {s.time}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        ))}
+      <div className="flex flex-1 flex-col gap-2 p-4">
+        <div>
+          <ItemTitle as="h3">{mentor.name}</ItemTitle>
+          {sub ? <Body secondary>{sub}</Body> : null}
+        </div>
+        {mentor.bio ? (
+          <Body secondary className="line-clamp-3 whitespace-pre-line">
+            {mentor.bio}
+          </Body>
+        ) : null}
+        <Links mentor={mentor} />
+        <div className="mt-auto pt-2">
+          <Fine className="mb-2 tabular-nums">{full ? DOOR_COPY.fullNote : DOOR_COPY.openCount(mentor.open)}</Fine>
+          <SecondaryButton onClick={onOpen} disabled={full} full arrow={!full}>
+            {full ? DOOR_COPY.full : DOOR_COPY.see}
+          </SecondaryButton>
+        </div>
       </div>
     </li>
   );
 }
 
+function Gallery({ title, mentors, onOpen }: { title: string; mentors: DoorMentorView[]; onOpen: (id: string) => void }) {
+  if (mentors.length === 0) return null;
+  return (
+    <section className="mt-10">
+      <H2>{title}</H2>
+      <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {mentors.map((m) => (
+          <GalleryCard key={m.mentorId} mentor={m} onOpen={() => onOpen(m.mentorId)} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** One mentor opened: the whole profile, then each day's open times; the picked one takes the action colour. */
+function MentorDetail({ mentor, picked, onPick, onBack, disabled }: { mentor: DoorMentorView; picked: string | null; onPick: (p: Picked) => void; onBack: () => void; disabled: boolean }) {
+  const top = useRef<HTMLDivElement>(null);
+  const sub = [mentor.title, mentor.org].filter(Boolean).join(" · ");
+  // The gallery can be long: bring the opened profile to the top and move focus to it.
+  useEffect(() => {
+    top.current?.scrollIntoView({ block: "start" });
+    top.current?.focus({ preventScroll: true });
+  }, [mentor.mentorId]);
+
+  return (
+    <section ref={top} tabIndex={-1} className="mt-8 scroll-mt-20 outline-none" aria-label={mentor.name}>
+      <button
+        type="button"
+        onClick={onBack}
+        className="inline-flex min-h-11 items-center gap-2 underline underline-offset-4"
+        style={{ fontFamily: EL_FONT.body, fontSize: 16, lineHeight: "26px", fontWeight: 600, color: v.text }}
+      >
+        <Arrow dir="left" weight="bold" />
+        {DOOR_COPY.backToAll}
+      </button>
+
+      <div className="mt-4 flex flex-col gap-5 border-t pt-6 sm:flex-row" style={{ borderColor: v.rule }}>
+        <Portrait mentor={mentor} className="h-40 w-40 shrink-0" />
+        <div className="min-w-0 space-y-2">
+          <Stamps mentor={mentor} />
+          <H2>{mentor.name}</H2>
+          {sub ? <Body secondary>{sub}</Body> : null}
+          {mentor.bio ? <Body className="whitespace-pre-line">{mentor.bio}</Body> : null}
+          <Links mentor={mentor} />
+        </div>
+      </div>
+
+      <div className="mt-8 border-t pt-6" style={{ borderColor: v.rule }}>
+        <ItemTitle as="h3">{DOOR_COPY.pickTime}</ItemTitle>
+        <div className="mt-3 space-y-4">
+          {mentor.days.map((day) => (
+            <div key={day.day}>
+              <Body secondary>{day.label}</Body>
+              <div className="mt-1.5 flex flex-wrap gap-2">
+                {day.slots.map((s) => {
+                  const on = picked === s.key;
+                  return (
+                    <button
+                      key={s.key}
+                      type="button"
+                      disabled={disabled}
+                      aria-pressed={on}
+                      onClick={() => onPick({ key: s.key, slot: s.slot, mentorName: mentor.name })}
+                      className={`${shell.button} ${shell.secondary} min-h-11 min-w-[4.5rem] rounded-[2px] px-4 text-base tabular-nums`}
+                      style={{ fontFamily: EL_FONT.body, fontWeight: 600, ...(on ? { boxShadow: `inset 0 0 0 2px ${v.action}`, color: v.action } : {}) }}
+                    >
+                      {s.time}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 /**
- * The open times, grouped by mentor and day, the team's element owners first.
- * Tap a time, then book it for the team. The server decides everything
- * (who the team is, whether the time is still open); this only sends the
- * picked "<mentor>|<start>" and shows the answer.
+ * The mentor door: a gallery of who a team can talk to (the team's element
+ * owners first), each with their profile, links and how taken their time is.
+ * Opening one shows their open times; tap a time, then book it for the team.
+ * The server decides everything (who the team is, whether the time is still
+ * open); this only sends the picked "<mentor>|<start>" and shows the answer.
  */
 export function MentorDoorPicker({
   owners,
@@ -80,6 +195,7 @@ export function MentorDoorPicker({
   canBook: boolean;
 }) {
   const router = useRouter();
+  const [openId, setOpenId] = useState<string | null>(null);
   const [picked, setPicked] = useState<Picked | null>(null);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
@@ -102,6 +218,8 @@ export function MentorDoorPicker({
         const name = data.mentorName || picked.mentorName;
         setResult({ ok: true, text: data.already ? DOOR_COPY.already(when, name) : DOOR_COPY.booked(when, name) });
         setPicked(null);
+        // Booked: back to the gallery, where the team's talks list now shows it.
+        setOpenId(null);
       }
       router.refresh();
     } catch {
@@ -111,7 +229,14 @@ export function MentorDoorPicker({
     }
   }
 
+  // The opened mentor can drop off the list after a refresh (their last time went): fall back to the gallery.
+  const opened = openId ? [...owners, ...others].find((m) => m.mentorId === openId && m.open > 0) ?? null : null;
   const disabled = busy || !canBook;
+  const close = () => {
+    setOpenId(null);
+    setPicked(null);
+  };
+
   return (
     <div>
       {result ? (
@@ -124,29 +249,21 @@ export function MentorDoorPicker({
         </p>
       ) : null}
 
-      {owners.length ? (
-        <section className="mt-10">
-          <H2>{ownerHead}</H2>
-          <ul className="mt-3">
-            {owners.map((m) => (
-              <MentorCard key={m.mentorId} mentor={m} picked={picked?.key ?? null} onPick={setPicked} disabled={disabled} />
-            ))}
-          </ul>
-        </section>
-      ) : null}
+      {opened ? (
+        <MentorDetail mentor={opened} picked={picked?.key ?? null} onPick={setPicked} onBack={close} disabled={disabled} />
+      ) : (
+        <>
+          {owners.length + others.length > 0 ? (
+            <Body secondary className="mt-8">
+              {DOOR_COPY.galleryLead}
+            </Body>
+          ) : null}
+          <Gallery title={ownerHead} mentors={owners} onOpen={setOpenId} />
+          <Gallery title={DOOR_COPY.otherHead} mentors={others} onOpen={setOpenId} />
+        </>
+      )}
 
-      {others.length ? (
-        <section className="mt-10">
-          <H2>{DOOR_COPY.otherHead}</H2>
-          <ul className="mt-3">
-            {others.map((m) => (
-              <MentorCard key={m.mentorId} mentor={m} picked={picked?.key ?? null} onPick={setPicked} disabled={disabled} />
-            ))}
-          </ul>
-        </section>
-      ) : null}
-
-      {picked ? (
+      {picked && opened ? (
         <>
           {/* Room for the pinned bar, so it never covers the last times. */}
           <div aria-hidden="true" className="h-28" />

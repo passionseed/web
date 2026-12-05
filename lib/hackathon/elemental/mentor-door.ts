@@ -33,6 +33,17 @@ export const DOOR_COPY = {
   none: "ตอนนี้ยังไม่มีเวลาว่าง เจ้าของโจทย์กับ Mentor กำลังเปิดเวลาเพิ่ม กลับมาดูใหม่พรุ่งนี้",
   ownerHead: (elementTh: string | null) => (elementTh ? `เจ้าของโจทย์ธาตุ${elementTh}` : "เจ้าของโจทย์ธาตุของทีม"),
   otherHead: "Mentor",
+  // DRAFT: the gallery (pick a person first, then a time).
+  galleryLead: "เลือกคนที่อยากคุยก่อน แล้วค่อยเลือกเวลา",
+  openCount: (n: number) => `ว่าง ${n} ช่วง`,
+  busy: "คิวแน่น",
+  full: "คิวเต็ม",
+  fullNote: "เวลาของคนนี้ถูกจองครบแล้ว",
+  see: "ดูเวลาและจอง",
+  backToAll: "Mentor ทั้งหมด",
+  pickTime: "เลือกเวลา",
+  ownerTag: "เจ้าของโจทย์",
+  linkLabel: { instagram: "Instagram", linkedin: "LinkedIn", website: "เว็บไซต์" },
   book: "จองเวลานี้",
   booking: "กำลังจอง",
   booked: (when: string, name: string) => `จองเวลาคุยกับ ${name} (${when}) ให้ทีมแล้ว รอ Mentor ตอบรับ แล้วบอทจะแจ้งในช่องทีมบน Discord`,
@@ -45,6 +56,11 @@ export const DOOR_COPY = {
   noSignup: "บัญชีนี้ยังไม่ได้เชื่อมกับการสมัคร Elemental เปิดลิงก์หน้าที่นั่งในอีเมลยืนยันการสมัคร แล้วกดเชื่อม Discord",
   notPaid: "การสมัครของบัญชีนี้ยังไม่ได้ยืนยันการชำระเงิน เปิดหน้าที่นั่งของคุณเพื่อดูสถานะ",
   noTeam: "ยังไม่พบทีมของคุณบนเกาะ ทีมงานกำลังจัดทีมขึ้นเกาะ ถ้าเกินวันเปิดงานแล้วยังไม่เห็น ทักทีมงานใน Discord",
+  // DRAFT: which step is missing when a paid account has no island team (noTeamStep). noTeam stays the fallback.
+  noDiscord: "ยังไม่ได้เชื่อม Discord กับที่นั่งของคุณ เปิดหน้าหลักแล้วกดเชื่อม Discord หลังจากนั้นทีมจะขึ้นเกาะภายใน 30 นาที แล้วกลับมาจองได้ที่นี่",
+  noWebTeam: "คุณยังไม่มีทีม การจองเป็นของทั้งทีม ตั้งทีมหรือใส่รหัสทีมของเพื่อนในหน้าหลักก่อน ถ้ารอทีมงานจับทีมให้ ทักทีมงานใน Discord",
+  teamOnTheWay: "ทีมของคุณกำลังขึ้นเกาะ ใช้เวลาไม่เกิน 30 นาที ลองรีเฟรชอีกครั้ง ถ้าเกินแล้วยังไม่ขึ้น ทักทีมงานใน Discord",
+  homeButton: "ไปหน้าหลักของคุณ",
   unavailable: "โหลดเวลาไม่สำเร็จ ลองรีเฟรชอีกครั้ง",
   errors: {
     slot_taken: "เวลานี้มีทีมอื่นจองไปแล้ว ลองเลือกเวลาอื่น",
@@ -82,25 +98,96 @@ export const QA_COPY = {
   unavailable: "โหลดตาราง Q&A ไม่สำเร็จ ลองรีเฟรชอีกครั้ง",
 } as const;
 
+/** The student's home, where they connect Discord and make or join a team. */
+export const DOOR_HOME_PATH = "/hackathon/elemental/home";
+
+/** Why a paid account has no island team yet: the step that is still missing. */
+export type NoTeamStep = "no_discord" | "no_web_team" | "waiting" | "unknown";
+
+/**
+ * The missing step, from the account's paid sign-up. A web team reaches the
+ * island once a paid member has connected Discord (the bot's sync, every 30
+ * minutes), so Discord comes first, then the team, then the wait. null (no
+ * sign-up read) is "unknown": the page keeps the general line.
+ */
+export function noTeamStep(signup: { discordConnected: boolean; onWebTeam: boolean } | null): NoTeamStep {
+  if (!signup) return "unknown";
+  if (!signup.discordConnected) return "no_discord";
+  if (!signup.onWebTeam) return "no_web_team";
+  return "waiting";
+}
+
+/** The line for a missing step, and whether the home is where to fix it. */
+export function noTeamNote(step: NoTeamStep): { text: string; home: boolean } {
+  if (step === "no_discord") return { text: DOOR_COPY.noDiscord, home: true };
+  if (step === "no_web_team") return { text: DOOR_COPY.noWebTeam, home: true };
+  if (step === "waiting") return { text: DOOR_COPY.teamOnTheWay, home: false };
+  return { text: DOOR_COPY.noTeam, home: false };
+}
+
 export function elementTh(element: string | null): string | null {
   return isElementKey(element) ? ELEMENT_LABELS[element].th : null;
 }
 
 export type DoorSlotView = { key: string; mentorId: string; slot: string; time: string };
 export type DoorDayView = { day: string; label: string; slots: DoorSlotView[] };
+export type MentorLinkKind = "instagram" | "linkedin" | "website";
+export type MentorLink = { kind: MentorLinkKind; url: string };
+
+/** A mentor's profile links for their card: https only, so a typed "javascript:" or bare word never becomes a link. */
+export function mentorLinks(row: { instagram_url?: string | null; linkedin_url?: string | null; website_url?: string | null }): MentorLink[] {
+  const pairs: [MentorLinkKind, string | null | undefined][] = [
+    ["instagram", row.instagram_url],
+    ["linkedin", row.linkedin_url],
+    ["website", row.website_url],
+  ];
+  const out: MentorLink[] = [];
+  for (const [kind, raw] of pairs) {
+    const url = (raw ?? "").trim();
+    if (!/^https:\/\/[^\s]+$/i.test(url)) continue;
+    try {
+      out.push({ kind, url: new URL(url).toString() });
+    } catch {
+      // Not a URL: leave it off the card.
+    }
+  }
+  return out;
+}
+
+/**
+ * How taken a mentor's remaining time is: "full" when teams hold every slot,
+ * "busy" when they hold more than half of what is left to book. Counts only:
+ * who booked is never read here.
+ */
+export type MentorBusy = "full" | "busy" | null;
+export function mentorBusy(open: number, booked: number): MentorBusy {
+  if (booked <= 0) return null;
+  if (open <= 0) return "full";
+  return booked > open ? "busy" : null;
+}
+
 export type DoorMentorView = MentorDoorMentor & {
   days: DoorDayView[];
+  /** Open slots this team can still book. */
+  open: number;
   /** From the mentor's profile (loadMentorCards), when they added one. */
   photoUrl?: string | null;
   bio?: string;
+  links?: MentorLink[];
+  /** Upcoming slots teams already hold with this mentor (loadMentorCards). */
+  booked?: number;
 };
 
 /** Slots grouped by mentor, then by Bangkok day; mentors in the door's order (owners first). */
-export function groupDoor(door: Pick<MentorDoor, "mentors" | "slots">): { owners: DoorMentorView[]; others: DoorMentorView[] } {
+export function groupDoor(
+  door: Pick<MentorDoor, "mentors" | "slots">,
+  /** keepEmpty: also return mentors with no open slot (the gallery shows a fully booked one as full). */
+  { keepEmpty = false }: { keepEmpty?: boolean } = {}
+): { owners: DoorMentorView[]; others: DoorMentorView[] } {
   const byMentor = new Map<string, MentorDoorSlot[]>();
   for (const s of door.slots) byMentor.set(s.mentorId, [...(byMentor.get(s.mentorId) ?? []), s]);
   const views: DoorMentorView[] = door.mentors
-    .filter((m) => byMentor.has(m.mentorId))
+    .filter((m) => keepEmpty || byMentor.has(m.mentorId))
     .map((m) => {
       const slots = [...(byMentor.get(m.mentorId) ?? [])].sort((a, b) => a.slot.localeCompare(b.slot));
       const days = MENTOR_DAYS.map((day) => ({
@@ -110,7 +197,7 @@ export function groupDoor(door: Pick<MentorDoor, "mentors" | "slots">): { owners
           .filter((s) => mentorDayOf(s.slot) === day)
           .map((s) => ({ key: slotKey(s.mentorId, s.slot), mentorId: s.mentorId, slot: s.slot, time: mentorClockLabel(s.slot) })),
       })).filter((d) => d.slots.length > 0);
-      return { ...m, days };
+      return { ...m, days, open: slots.length };
     });
   return { owners: views.filter((v) => v.owner), others: views.filter((v) => !v.owner) };
 }
