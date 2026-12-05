@@ -18,6 +18,13 @@ export function elementalJoinPath(token: string): string {
   return `${ELEMENTAL_JOIN_PREFIX}${token}`;
 }
 
+/** "ไม่ใช่ Discord ของคุณ?": the sign-up page's panel that undoes a Discord connected by mistake (discord-unlink.ts). */
+export const NOT_MINE_LINK_TH = "ไม่ใช่ Discord ของคุณ?";
+
+export function elementalNotMinePath(token: string): string {
+  return `${elementalJoinPath(token)}?fix=discord`;
+}
+
 /** The pay token when `path` is exactly a sign-up page, else null. */
 export function tokenFromElementalJoinPath(path: string): string | null {
   if (!path.startsWith(ELEMENTAL_JOIN_PREFIX)) return null;

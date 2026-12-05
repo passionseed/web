@@ -132,11 +132,11 @@ async function loadHomeElement(teamId: string | null): Promise<ElementKey | null
  * No seat on this account: is this email's paid seat on another account?
  * (Signed in with Google, seat on the Discord account.) Errors read as no.
  */
-export async function loadSeatElsewhere(user: User): Promise<{ email: string; discordUsername: string | null } | null> {
+export async function loadSeatElsewhere(user: User): Promise<{ email: string; discordUsername: string | null; discordLinked: boolean } | null> {
   if (!user.email) return null;
   try {
     const seat = await paidSeatOnOtherAccount(ELEMENTAL.slug, user);
-    return seat ? { email: user.email, discordUsername: seat.discordUsername } : null;
+    return seat ? { email: user.email, discordUsername: seat.discordUsername, discordLinked: seat.discordLinked } : null;
   } catch (error) {
     console.error("[elemental home] seat on another account", error);
     return null;

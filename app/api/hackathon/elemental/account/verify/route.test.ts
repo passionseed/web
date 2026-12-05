@@ -16,6 +16,11 @@ jest.mock("@/lib/hackathon/elemental/account-link", () => ({
   linkRegistrationToUser: (...a: unknown[]) => linkRegistrationToUser(...a),
   heldElsewhere: (...a: unknown[]) => heldElsewhere(...a),
 }));
+const issueUnlinkProof = jest.fn();
+jest.mock("@/lib/hackathon/elemental/discord-unlink-proof", () => ({
+  ...jest.requireActual("@/lib/hackathon/elemental/discord-unlink-proof"),
+  issueUnlinkProof: (...a: unknown[]) => issueUnlinkProof(...a),
+}));
 jest.mock("@/lib/expert-interview/rate-limiter", () => ({ checkRateLimit: (...a: unknown[]) => checkRateLimit(...a) }));
 jest.mock("@/utils/supabase/server", () => ({ createClient: async () => ({ auth: { verifyOtp: (...a: unknown[]) => verifyOtp(...a) } }) }));
 
@@ -33,7 +38,7 @@ const row = { id: "reg-1", status: "paid", userId: null as string | null, contac
 async function verify(payload: unknown, origin = "http://localhost") {
   const req = new NextRequest("http://localhost/api/hackathon/elemental/account/verify", { method: "POST", body: JSON.stringify(payload), headers: { origin } });
   const res = await POST(req);
-  return { status: res.status, json: await res.json() };
+  return { status: res.status, json: await res.json(), cookie: res.cookies.get("el_discord_unlink") };
 }
 const good = () => codeStore.issueAccountCode(SIGN_IN_SCOPE, EMAIL);
 
@@ -47,9 +52,26 @@ beforeEach(() => {
   verifyOtp.mockResolvedValue({ error: null });
   linkRegistrationToUser.mockResolvedValue(true);
   heldElsewhere.mockResolvedValue(null);
+  issueUnlinkProof.mockResolvedValue("p".repeat(43));
 });
 
 describe("POST /api/hackathon/elemental/account/verify (home sign-in)", () => {
+  it("for 'not my Discord', reveals the sign-up page and sets a proof only after the code checks out", async () => {
+    const token = "c".repeat(32);
+    paidRowsForEmail.mockResolvedValue([{ ...row, userId: "friend-account", discordUserId: "100000000000000001", payToken: token }]);
+    await good();
+    const wrong = await verify({ email: EMAIL, code: "000000", purpose: "unlink" });
+    expect(wrong.status).toBe(400);
+    expect(JSON.stringify(wrong.json)).not.toContain(token);
+    expect(wrong.cookie).toBeUndefined();
+
+    const res = await verify({ email: EMAIL, code: await good(), purpose: "unlink" });
+    expect(res.json).toEqual({ signedIn: true, next: `/hackathon/join/${token}?fix=discord` });
+    expect(issueUnlinkProof).toHaveBeenCalledWith("reg-1", "user-1");
+    expect(res.cookie).toMatchObject({ value: "p".repeat(43), httpOnly: true, path: "/hackathon/join" });
+    expect(linkRegistrationToUser).not.toHaveBeenCalled();
+  });
+
   it("signs in and links the paid sign-up", async () => {
     expect(await verify({ email: "Mew@example.com", code: await good() })).toEqual({ status: 200, json: { linked: true } });
     expect(verifyOtp).toHaveBeenCalledWith({ token_hash: "hash-1", type: "magiclink" });

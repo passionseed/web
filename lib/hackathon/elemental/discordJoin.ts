@@ -52,7 +52,7 @@ type LinkRow = {
 
 export { ISLAND_CONFLICT_ERROR } from "./discordLink";
 
-function elementalGuild() {
+export function elementalGuild() {
   const botToken = discordBotToken();
   const guildId = process.env.ELEMENTAL_DISCORD_GUILD_ID;
   const roleId = process.env.ELEMENTAL_DISCORD_ROLE_ID;

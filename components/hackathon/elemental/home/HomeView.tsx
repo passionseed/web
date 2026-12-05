@@ -22,7 +22,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { EL, EL_FONT, EL_GROUND } from "@/components/hackathon/poster/elemental/brand";
 import { ELEMENTAL, demoDayLine, teamChangeDeadlineTh, teamElementLockTh } from "@/components/hackathon/poster/elemental/facts";
 import { SHIFT_PAYMENT } from "@/lib/content/shift-cohort";
-import { shownDiscordOutcome, type ElementalDiscordOutcome } from "@/lib/hackathon/elemental/discordLink";
+import { NOT_MINE_LINK_TH, elementalNotMinePath, shownDiscordOutcome, type ElementalDiscordOutcome } from "@/lib/hackathon/elemental/discordLink";
 import { homeFacts, type HomeData } from "@/lib/hackathon/elemental/home-facts";
 import { placeholderName, type LobbyPayload } from "@/lib/hackathon/elemental/lobby";
 import { checklist, handInShown, homePhase, nextStep, phaseLineTh, thaiWhen, type CheckKey, type NextStep } from "@/lib/hackathon/elemental/home-phase";
@@ -507,6 +507,7 @@ export function HomeView({ data, now, discordOutcome, lobby, demo }: Props) {
               <DiscordOutcomeNote links={data.links} discordOutcome={shown} />
             </div>
           )}
+          {reg.discordLinked && <LinkedDiscordLine token={token} username={reg.discordUsername ?? null} demo={demo} />}
 
           <Checklist items={items} data={data} demo={demo} />
 
@@ -584,6 +585,23 @@ export function HomeView({ data, now, discordOutcome, lobby, demo }: Props) {
 
       <HomeFooter line={data.links.line} />
     </HomeShell>
+  );
+}
+
+/** Which Discord the sign-up is linked to, and the way out when it isn't theirs (a friend's Discord left signed in). DRAFT copy. */
+function LinkedDiscordLine({ token, username, demo }: { token: string; username: string | null; demo?: boolean }) {
+  return (
+    <p className="text-sm" style={{ color: EL.inkSoft }}>
+      {username ? (
+        <>
+          Discord ที่เชื่อมไว้: <span className="font-semibold">{username}</span>
+          {" · "}
+        </>
+      ) : null}
+      <Link href={demo ? "#" : elementalNotMinePath(token)} className={textLink}>
+        {NOT_MINE_LINK_TH}
+      </Link>
+    </p>
   );
 }
 

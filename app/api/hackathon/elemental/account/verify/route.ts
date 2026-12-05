@@ -8,12 +8,14 @@ import { checkRateLimit } from "@/lib/expert-interview/rate-limiter";
 import { normalizeCode, SIGN_IN_SCOPE, VERIFY_LIMITS } from "@/lib/hackathon/elemental/account-code";
 import { consumeAccountCode } from "@/lib/hackathon/elemental/account-code-store";
 import { accountLoginFor, heldElsewhere, linkRegistrationToUser, paidRowsForEmail } from "@/lib/hackathon/elemental/account-link";
+import { issueUnlinkProof, UNLINK_PROOF_COOKIE, unlinkProofCookieOptions } from "@/lib/hackathon/elemental/discord-unlink-proof";
+import { elementalNotMinePath } from "@/lib/hackathon/elemental/discordLink";
 import { clientIp } from "@/lib/hackathon/elemental/link-views";
 import { safeServerError } from "@/lib/security/route-guards";
 import { isTrustedAdminRequest } from "@/lib/security/request-origin";
 import { createClient } from "@/utils/supabase/server";
 
-const body = z.object({ email: z.string().trim().toLowerCase().email().max(200), code: z.unknown() });
+const body = z.object({ email: z.string().trim().toLowerCase().email().max(200), code: z.unknown(), purpose: z.unknown().optional() });
 
 const limitKey = (kind: string, value: string) => createHash("sha256").update(`elemental-account-verify:${kind}:${value}`).digest("hex");
 const noStore = { "Cache-Control": "no-store" };
@@ -24,6 +26,12 @@ const noStore = { "Cache-Control": "no-store" };
  * account yet. If every one is linked to another account, "taken" (or
  * "linked_discord" when that account uses Discord), nobody is signed in, and
  * no account is made.
+ *
+ * purpose "unlink" ("ไม่ใช่ Discord ของคุณ?" on the home, when this email's
+ * seat sits on another account): sign in to this email's account, link
+ * nothing, and hand back a one-use proof for the sign-up that has a Discord
+ * (discord-unlink-proof.ts) plus the way to its fix panel. Its pay link is
+ * only revealed here, after the code proved the mailbox.
  */
 export async function POST(request: NextRequest) {
   try {
@@ -48,6 +56,20 @@ export async function POST(request: NextRequest) {
     // A right code was only ever sent to an address with a paid sign-up; if it's gone since, it's just wrong.
     const rows = await paidRowsForEmail(ELEMENTAL.slug, email);
     if (!rows.length) return NextResponse.json({ error: "wrong" }, { status: 400 });
+
+    const unlinkRow = parsed.data.purpose === "unlink" ? rows.find((r) => r.discordUserId && r.payToken) : undefined;
+    if (unlinkRow?.payToken) {
+      const login = await accountLoginFor(email);
+      const { error } = await (await createClient()).auth.verifyOtp({ token_hash: login.tokenHash, type: "magiclink" });
+      if (error) {
+        console.error("[elemental account] verifyOtp failed:", error.message);
+        return NextResponse.json({ error: "error" }, { status: 500 });
+      }
+      const proof = await issueUnlinkProof(unlinkRow.id, login.userId);
+      const res = NextResponse.json({ signedIn: true, next: elementalNotMinePath(unlinkRow.payToken) }, { headers: noStore });
+      res.cookies.set(UNLINK_PROOF_COOKIE, proof, unlinkProofCookieOptions());
+      return res;
+    }
 
     // Every sign-up held by another account: say so before making one for this address.
     if (rows.every((r) => r.userId)) {

@@ -9,6 +9,8 @@ import { HOME_PATH } from "../EmailCodeStep";
 import { HomeSignIn } from "./HomeSignIn";
 import { ELEMENTAL_DISCORD_SCOPES } from "@/lib/hackathon/elemental/discordLink";
 
+import { HomeNotMine } from "../DiscordNotMine";
+
 /** DRAFT copy: every Thai string in this file. */
 
 function Heading({ children }: { children: React.ReactNode }) {
@@ -37,7 +39,7 @@ export function HomeSignedOut({ demo }: { demo?: boolean }) {
 }
 
 /** What the home knows when this account has no seat but its email's paid sign-up is on another account. */
-export type SeatElsewhere = { email: string; discordUsername: string | null };
+export type SeatElsewhere = { email: string; discordUsername: string | null; discordLinked?: boolean };
 
 /**
  * Signed in, but no paid sign-up on this account. When the account's email
@@ -70,6 +72,8 @@ export function HomeNotFound({ demo, elsewhere, next = HOME_PATH }: { demo?: boo
         <p className="text-sm" style={{ color: EL.inkSoft }}>
           ถ้า Discord ในเครื่องนี้เป็นของคนอื่น ออกจากระบบที่ discord.com ก่อน แล้วค่อยกดปุ่ม
         </p>
+        {/* The seat's Discord may be the one that isn't theirs (a friend's, left signed in): prove the email, then undo it. */}
+        {elsewhere.discordLinked && <HomeNotMine email={elsewhere.email} demo={demo} />}
         <HomeFooter />
       </HomeShell>
     );
