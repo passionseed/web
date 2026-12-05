@@ -82,7 +82,7 @@ describe("parent link expiry", () => {
   });
 
   it("every parent write needs a live link", async () => {
-    const queries = fakeDb();
+    const queries = fakeDb({ hackathon_event_registration_members: [{ data: [{ id: "m1" }] }] });
     const signature = { parentName: "ผู้ปกครอง ทดสอบ", relationship: "แม่", ip: null, userAgent: null };
     await recordParentDecision(TOKEN, { agree: true, researchOptIn: false }, signature);
     await withdrawParentConsent(TOKEN);
@@ -92,17 +92,40 @@ describe("parent link expiry", () => {
   });
 
   it("a parent who withdrew may be sent a new link and answer again; a standing yes may not be replaced (Big, 2026-12-05)", async () => {
+    // Neither member is unanswered, so each write falls through to the withdrawn branch, which matches.
+    const queries = fakeDb({ hackathon_event_registration_members: [{}, { data: [{ id: "m1" }] }, {}, { data: [{ id: "m1" }] }] });
+    const signature = { parentName: "ผู้ปกครอง ทดสอบ", relationship: null, ip: null, userAgent: null };
+    expect(await setParentLink("m1", "parent@example.com")).not.toBeNull();
+    expect(await recordParentDecision(TOKEN, { agree: true, researchOptIn: null }, signature)).toBe(true);
+    expect(queries).toHaveLength(4);
+    for (const [unanswered, withdrawn] of [[queries[0], queries[1]], [queries[2], queries[3]]]) {
+      expect(filters(unanswered, "is")).toEqual([["parent_consented_at", null]]);
+      expect(filters(unanswered, "not")).toEqual([]);
+      expect(filters(withdrawn, "is")).toEqual([]);
+      expect(filters(withdrawn, "not")).toEqual([["parent_withdrawn_at", "is", null]]);
+    }
+    // The new answer replaces the withdrawal.
+    const patch = filters(queries[3], "update")[0][0] as Record<string, unknown>;
+    expect(patch).toMatchObject({ parent_withdrawn_at: null, parent_consented_at: NOW.toISOString() });
+  });
+
+  it("a write stops at the first branch that changes a row, and is refused when neither does", async () => {
+    const signature = { parentName: "ผู้ปกครอง ทดสอบ", relationship: null, ip: null, userAgent: null };
+    let queries = fakeDb({ hackathon_event_registration_members: [{ data: [{ id: "m1" }] }] });
+    expect(await setParentLink("m1", "parent@example.com")).not.toBeNull();
+    expect(queries).toHaveLength(1);
+    queries = fakeDb();
+    expect(await setParentLink("m1", "parent@example.com")).toBeNull();
+    expect(await recordParentDecision(TOKEN, { agree: true, researchOptIn: null }, signature)).toBe(false);
+    expect(queries).toHaveLength(4);
+  });
+
+  it("parent writes never use .or(): PostgREST re-applies it to the changed rows (production, 2026-12-05)", async () => {
     const queries = fakeDb();
     const signature = { parentName: "ผู้ปกครอง ทดสอบ", relationship: null, ip: null, userAgent: null };
     await setParentLink("m1", "parent@example.com");
-    await recordParentDecision(TOKEN, { agree: true, researchOptIn: null }, signature);
-    const open = [["parent_consented_at.is.null,parent_withdrawn_at.not.is.null"]];
-    expect(filters(queries[0], "or")).toEqual(open);
-    expect(filters(queries[1], "or")).toEqual(open);
-    expect(filters(queries[0], "is")).toEqual([]);
-    // The new answer replaces the withdrawal.
-    const patch = filters(queries[1], "update")[0][0] as Record<string, unknown>;
-    expect(patch).toMatchObject({ parent_withdrawn_at: null, parent_consented_at: NOW.toISOString() });
+    await recordParentDecision(TOKEN, { agree: false, researchOptIn: null }, signature);
+    for (const q of queries) expect(filters(q, "or")).toEqual([]);
   });
 
   it("never queries with an implausible token", async () => {
