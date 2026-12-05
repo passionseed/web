@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 
 import { ElementalLandingClassic } from "@/components/hackathon/elemental/classic/ElementalLandingClassic";
 import { ElementalLanding } from "@/components/hackathon/elemental/ElementalLanding";
+import { TeamsHackingProvider } from "@/components/hackathon/elemental/ParticipantEntry";
 import { TrackLinkView } from "@/components/hackathon/elemental/TrackLinkView";
 import { TrackStep } from "@/components/hackathon/elemental/TrackStep";
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
@@ -18,6 +19,7 @@ import {
   type ShareKind,
 } from "@/lib/hackathon/elemental/share";
 import { CANONICAL_ORIGIN } from "@/lib/seo/canonical-origin";
+import { countTeamsHacking } from "@/lib/supabase/elemental-teams-hacking";
 import { findLinkKind } from "@/lib/supabase/hackathon-share-links";
 
 const TITLE = `${ELEMENTAL.edition} Hackathon | ${ELEMENTAL.series}`;
@@ -130,16 +132,20 @@ export default async function ElementalPage({ searchParams }: { searchParams: Se
   const joinHref = src ? `/hackathon/join?src=${src}` : "/hackathon/join";
   const open = elementalRegistrationOpen();
   const variant = abVariantToShow((await cookies()).get(AB_COOKIE)?.value);
+  // Sign-up closed: the page becomes the participants' way in, with a live team count.
+  const teamsHacking = open ? null : await countTeamsHacking(ELEMENTAL.slug);
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(eventSchema(open)) }} />
       <TrackStep step="landing" source={src} />
       <TrackLinkView source={src} />
-      {variant === "a" ? (
-        <ElementalLandingClassic joinHref={joinHref} open={open} shareLive={shareOpen()} />
-      ) : (
-        <ElementalLanding joinHref={joinHref} open={open} shareLive={shareOpen()} />
-      )}
+      <TeamsHackingProvider teams={teamsHacking}>
+        {variant === "a" ? (
+          <ElementalLandingClassic joinHref={joinHref} open={open} shareLive={shareOpen()} />
+        ) : (
+          <ElementalLanding joinHref={joinHref} open={open} shareLive={shareOpen()} />
+        )}
+      </TeamsHackingProvider>
     </>
   );
 }
