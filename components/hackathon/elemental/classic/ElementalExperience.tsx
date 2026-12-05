@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { PARTICIPANT_HOME_PATH, PARTICIPANT_SIGNIN_LABEL } from "../ParticipantEntry";
 import { motion, useTransform } from "framer-motion";
 
 import { BACKGROUND, EL, EL_FONT, EL_GROUND } from "@/components/hackathon/poster/elemental/brand";
@@ -242,12 +243,13 @@ function ElementalExperienceInner({
                 สมัคร →
               </Link>
             ) : (
-              <span
-                className="text-[14px] opacity-50"
+              <Link
+                href={PARTICIPANT_HOME_PATH}
+                className={`${styles.textLink} text-[15px] italic`}
                 style={{ fontFamily: EL_FONT.display, fontWeight: 300 }}
               >
-                ปิดรับสมัครแล้ว
-              </span>
+                {PARTICIPANT_SIGNIN_LABEL} →
+              </Link>
             )}
           </div>
         }
