@@ -11,6 +11,7 @@ import type { ElementalApi } from "../api";
 import type { ElementalRuntime, RepliableInteraction } from "../context";
 import { COMMON } from "../copy/common";
 import { DEMO_DAY, SCHEDULE } from "../copy/schedule";
+import { ACTIONS as TESTER_ACTIONS } from "../features/tester";
 import type { ElementalEnv } from "../env";
 import { ELEMENTAL } from "../../../../components/hackathon/poster/elemental/facts";
 import {
@@ -184,7 +185,7 @@ function fakeDb(clock: { now: number }, opts: { teams?: number; names?: (k: numb
 
 interface Sent {
   channelId: string;
-  body: { content?: string; allowed_mentions?: unknown; nonce?: string; enforce_nonce?: boolean; attachments?: unknown[] };
+  body: { content?: string; allowed_mentions?: unknown; nonce?: string; enforce_nonce?: boolean; attachments?: unknown[]; components?: unknown[] };
   files: { name: string; data: Buffer; contentType?: string }[];
 }
 
@@ -552,6 +553,9 @@ describe("the 21:00 check-in nudge (founder decision 2026-11-30)", () => {
       expect(m.body.content).not.toMatch(/<@/);
       expect(m.body.enforce_nonce).toBe(true);
       expect(m.body.nonce!.length).toBeLessThanOrEqual(25);
+      // One check-in button, the same action as /checkin.
+      expect(JSON.stringify(m.body.components)).toContain(`"custom_id":"el|${TESTER_ACTIONS.checkin}"`);
+      expect(JSON.stringify(m.body.components)).toContain(SCHEDULE.nudgeButton);
     }
     expect(nudges(inChannel(s.sent, CHANNEL.news))).toHaveLength(0);
 

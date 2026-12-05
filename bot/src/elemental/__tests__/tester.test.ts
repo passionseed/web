@@ -831,6 +831,20 @@ describe("/checkin", () => {
     expect(calls.filter((c) => c.fn === "elemental_bot_checkin")).toHaveLength(2);
   });
 
+  test("the nudge's button checks the team in the same way, publicly, and a repeat stays private", async () => {
+    const { run, calls } = setup();
+    const first = run("button", { customId: `el|${ACTIONS.checkin}` });
+    await first.done;
+    expect(first.i.deferReply).toHaveBeenCalledWith({});
+    expect(last(first.sent)).toBe(TESTER.checkedIn(7));
+    expect(TESTER.checkedIn(7)).toContain("/tester");
+
+    const second = run("button", { customId: `el|${ACTIONS.checkin}`, user: { id: TEAMMATE } });
+    await second.done;
+    expect(second.i.followUp).toHaveBeenCalledWith(expect.objectContaining({ content: TESTER.alreadyCheckedIn, flags: MessageFlags.Ephemeral }));
+    expect(calls.filter((c) => c.fn === "elemental_bot_checkin")).toHaveLength(2);
+  });
+
   test("outside a team channel it is refused privately", async () => {
     const { run } = setup();
     const { i, done } = run("command", { commandName: "checkin", channelId: GENERAL });

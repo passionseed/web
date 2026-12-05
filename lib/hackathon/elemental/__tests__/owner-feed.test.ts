@@ -123,6 +123,18 @@ describe("buildOwnerFeed", () => {
     expect(ownerDigestHeadline(feed)).toBe("ใน 2 วันที่ผ่านมา 3 จาก 4 ทีมมีความคืบหน้า");
   });
 
+  it("shows a team that logged a tester entry as checked in, like the nightly card", () => {
+    const [t] = buildOwnerFeed({
+      element: "earth",
+      now: NOW,
+      unmatchedBookings: 0,
+      // 01:00Z on 8 Dec is 08:00 on 8 Dec in Bangkok; no /checkin row.
+      teams: [team({ testers: [{ at: "2026-12-08T01:00:00Z", tried: "a", changed: null }] })],
+    }).teams;
+    expect(t.checkedInToday).toBe(true);
+    expect(teamStatusLine(t).startsWith("เช็กอินวันนี้")).toBe(true);
+  });
+
   it("says so when no team has the element", () => {
     const feed = buildOwnerFeed({ element: "aether", now: NOW, unmatchedBookings: 0, teams: [] });
     expect(ownerFeedHeadline(feed)).toBe("ยังไม่มีทีมที่ทำโจทย์ธาตุนี้");
