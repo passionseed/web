@@ -134,11 +134,42 @@ export function parentEmailCapReached(sentToday: number): boolean {
   return sentToday >= MAX_EMAILS_PER_ADDRESS_PER_DAY;
 }
 
+type MemberWrite = ReturnType<ReturnType<ReturnType<typeof createAdminClient>["from"]>["update"]>;
+
+/**
+ * Applies a parent write only while no yes stands: never answered, declined,
+ * or withdrew (a withdrawal keeps parent_consented_at). True when a row
+ * changed. Two updates, never one .or(): PostgREST applies an or= filter a
+ * second time to the rows an update returns, after the change, so it fails
+ * on select("id") and would hide a row the update just changed. That broke
+ * every parent link and answer on 2026-12-05 (#566). The second update runs
+ * only when the first changed nothing.
+ */
+async function updateWhileOpen(
+  patch: Record<string, unknown>,
+  scope: (query: MemberWrite) => MemberWrite,
+  failure: string,
+): Promise<boolean> {
+  const branches = [
+    (q: MemberWrite) => q.is("parent_consented_at", null),
+    (q: MemberWrite) => q.not("parent_withdrawn_at", "is", null),
+  ];
+  for (const open of branches) {
+    const query = scope(createAdminClient().from("hackathon_event_registration_members").update(patch));
+    const { data, error } = await open(query).select("id");
+    if (error) throw new Error(`${failure}: ${error.message}`);
+    if ((data?.length ?? 0) > 0) return true;
+  }
+  return false;
+}
+
 /**
  * Sets the parent's address and a fresh link that works for PARENT_LINK_DAYS
- * (an old link stops working). Refused once the parent has agreed or
- * withdrawn: those answers stand. Returns the raw token for the email and
- * when it expires, or null when refused.
+ * (an old link stops working). Refused while the parent's yes stands. After a
+ * withdrawal it is allowed, so a parent who withdrew by mistake can answer
+ * again (Big, 2026-12-05); the withdrawal stands until they do, and
+ * sendParentLink keeps the address the same. Returns the raw token for the
+ * email and when it expires, or null when refused.
  */
 export async function setParentLink(
   memberId: string,
@@ -146,20 +177,17 @@ export async function setParentLink(
 ): Promise<{ token: string; expiresAt: string } | null> {
   const token = generateParentLinkToken();
   const expiresAt = parentLinkExpiry().toISOString();
-  const { data, error } = await createAdminClient()
-    .from("hackathon_event_registration_members")
-    .update({
+  const changed = await updateWhileOpen(
+    {
       parent_email: parentEmail,
       parent_token_hash: sha256Hex(token),
       parent_token_expires_at: expiresAt,
       parent_email_sent_at: null,
-    })
-    .eq("id", memberId)
-    .is("parent_consented_at", null)
-    .is("parent_withdrawn_at", null)
-    .select("id");
-  if (error) throw new Error(`parent link update failed: ${error.message}`);
-  return (data?.length ?? 0) > 0 ? { token, expiresAt } : null;
+    },
+    (q) => q.eq("id", memberId),
+    "parent link update failed",
+  );
+  return changed ? { token, expiresAt } : null;
 }
 
 export async function markParentEmailSent(memberId: string): Promise<void> {
@@ -222,7 +250,8 @@ export type ParentSignature = { parentName: string; relationship: string | null;
  * null when the parent agreed without answering the optional research
  * question; only true ever counts (research.ts, researchCounts). Open until
  * they agree: a parent who declined may change to agree; one who agreed
- * withdraws instead. False if the link is unusable or already agreed.
+ * withdraws instead; one who withdrew may answer again, and that answer
+ * replaces the withdrawal. False if the link is unusable or already agreed.
  */
 export async function recordParentDecision(
   rawToken: string,
@@ -231,25 +260,21 @@ export async function recordParentDecision(
 ): Promise<boolean> {
   if (!plausibleToken(rawToken)) return false;
   const now = new Date().toISOString();
-  const { data, error } = await createAdminClient()
-    .from("hackathon_event_registration_members")
-    .update({
+  return updateWhileOpen(
+    {
       parent_signed_name: signature.parentName,
       parent_relationship: signature.relationship,
       parent_consented_at: agree ? now : null,
       parent_declined_at: agree ? null : now,
+      parent_withdrawn_at: null,
       parent_research_opt_in: agree ? researchOptIn : false,
       parent_consent_ip: signature.ip,
       parent_consent_user_agent: signature.userAgent,
       research_notice_version: RESEARCH_NOTICE_VERSION,
-    })
-    .eq("parent_token_hash", sha256Hex(rawToken))
-    .gt("parent_token_expires_at", now)
-    .is("parent_consented_at", null)
-    .is("parent_withdrawn_at", null)
-    .select("id");
-  if (error) throw new Error(`parent decision failed: ${error.message}`);
-  return (data?.length ?? 0) > 0;
+    },
+    (q) => q.eq("parent_token_hash", sha256Hex(rawToken)).gt("parent_token_expires_at", now),
+    "parent decision failed",
+  );
 }
 
 /**

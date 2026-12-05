@@ -3,6 +3,7 @@ import type { HomeData, HomeNameStyle } from "./home-facts";
 import { homeMoments } from "./home-phase";
 import type { StoryProofStatus } from "./story-proof";
 import { parseElement } from "./team-element";
+import type { TeamRoom } from "./team-room";
 import { DEFAULT_STYLE } from "./team-style";
 import { presetById } from "./team-style-presets";
 
@@ -70,6 +71,15 @@ export function demoNow(q: DemoQuery): Date {
   }
 }
 
+/** &room=open|opening|none; by default the open room, with a teammate who still has to connect Discord. */
+function demoTeamRoom(q: DemoQuery, needsTeam: boolean, noDiscord: boolean): TeamRoom | null {
+  if (q.room === "none") return null;
+  if (noDiscord) return { state: "connect" };
+  const waitingFor = needsTeam ? [] : ["ต้น"];
+  if (q.room === "opening") return { state: "opening", waitingFor };
+  return { state: "open", url: "#", waitingFor };
+}
+
 export function demoHome(q: DemoQuery): HomeData {
   const step = q.step;
   const before = !q.phase || q.phase === "before";
@@ -124,5 +134,6 @@ export function demoHome(q: DemoQuery): HomeData {
     beforeStart,
     element: q.element === "none" ? null : (parseElement(q.element) ?? "fire"),
     nameStyle: demoNameStyle(q, unnamed ? null : "ไฟป่าลุกโชน"),
+    teamRoom: demoTeamRoom(q, needsTeam, noDiscord),
   };
 }

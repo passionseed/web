@@ -68,8 +68,9 @@ export const JOIN = {
     `บันทึกธาตุ ${label(element)} แล้ว แต่ตอนนี้บอทยังเปลี่ยน role ให้ไม่ได้ ทีมงานได้รับแจ้งแล้ว`,
   // [TH-REVIEW] picker click before connecting Discord on the seat page.
   notClaimed: "ไปกดปุ่ม \"เข้า Discord ด้วยบัญชีของเรา\" ในหน้าที่นั่งของคุณบน passionseed.org ก่อน (ลิงก์อยู่ในอีเมลยืนยันการสมัคร) แล้วค่อยมาเลือกธาตุ",
-  // [TH-REVIEW] picker click while on a team (staff can change it).
-  onTeam: "คุณอยู่ในทีมแล้ว เปลี่ยนธาตุเองไม่ได้ ถ้าจำเป็นให้แจ้งทีมงาน",
+  // [TH-REVIEW] picker click while on a team: the team picks or switches its element itself until hand-in (#562).
+  onTeam:
+    "คุณอยู่ในทีมแล้ว ธาตุเป็นของทั้งทีม ทุกคนในทีมเลือกหรือเปลี่ยนได้ถึงก่อนส่งงาน ที่ https://www.passionseed.org/hackathon/elemental/home/element หรือปุ่มในห้องทีม",
 
   // [TH-REVIEW] staff alert: Discord refused a role change (role hierarchy, 403).
   staffRoleForbidden:

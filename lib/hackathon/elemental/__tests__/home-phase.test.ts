@@ -28,7 +28,9 @@ describe("homePhase (dates from ELEMENTAL.schedule)", () => {
     ["2026-12-04T23:59:00", "opening"],
     ["2026-12-05T00:00:00", "workshops"],
     ["2026-12-06T21:00:00", "workshops"],
-    ["2026-12-07T00:00:00", "build"],
+    // Presenting moved to Mon 7 Dec 19:00 (2026-12-04): workshops run through Monday.
+    ["2026-12-07T21:00:00", "workshops"],
+    ["2026-12-08T00:00:00", "build"],
     ["2026-12-09T23:59:00", "build"],
     ["2026-12-10T00:00:00", "handin"],
     ["2026-12-12T15:00:00", "after"],
@@ -51,7 +53,7 @@ describe("nextStep before the opening", () => {
     });
     expect(nextStep("before", { ...fresh, needsTeammates: true, boardNamed: false }, now)).toEqual({
       kind: "team",
-      closesAt: new Date("2026-12-05T10:00:00+07:00"),
+      closesAt: new Date("2026-12-06T23:59:59+07:00"),
     });
     expect(nextStep("before", { ...fresh, boardNamed: false }, now).kind).toBe("name");
     expect(nextStep("before", fresh, now)).toEqual({ kind: "save-the-date", at: OPEN_AT, connectDiscord: false });
@@ -81,8 +83,8 @@ describe("nextStep later on", () => {
     expect(at("2026-12-05T14:00:00")).toMatchObject({ kind: "workshop", started: true, slot: { time: "10:00" } });
     expect(at("2026-12-05T15:00:00")).toMatchObject({ kind: "workshop", started: false, slot: { time: "19:00", date: "2026-12-05" } });
     expect(at("2026-12-05T20:00:00")).toMatchObject({ kind: "workshop", started: true, slot: { time: "19:00", date: "2026-12-05" } });
-    expect(at("2026-12-06T09:00:00")).toMatchObject({ kind: "workshop", started: false, slot: { date: "2026-12-06" } });
-    expect(currentWorkshop(bkk("2026-12-06T22:00:00"))).toMatchObject({ started: true, slot: { date: "2026-12-06" } });
+    expect(at("2026-12-06T09:00:00")).toMatchObject({ kind: "workshop", started: false, slot: { date: "2026-12-07" } });
+    expect(currentWorkshop(bkk("2026-12-07T22:00:00"))).toMatchObject({ started: true, slot: { date: "2026-12-07" } });
   });
 
   it("build week is the island once it opens, else Discord", () => {

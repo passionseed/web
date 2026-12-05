@@ -101,7 +101,8 @@ function OwnerTile({ chapter, problem, index, onOpen }: { chapter: ElementChapte
       aria-label={`${problem.newsClip ? "คลิปจาก" : "เจ้าของโจทย์"} ${problem.ownerTh}: ${problem.titleTh}`}
     >
       <TileTop icon={Megaphone} index={index} color={chapter.color} sample={problem.demo} />
-      <span className="line-clamp-3 text-xl text-[#faf8f4]" style={{ fontFamily: EL_FONT.display, fontWeight: 300, lineHeight: 1.3 }}>
+      {/* line-clamp hides overflow, which clips stacked Thai marks (น้ำ) above line one; the padding gives them room, the margin keeps the layout. */}
+      <span className="-mt-[0.3em] line-clamp-3 pt-[0.3em] text-xl text-[#faf8f4]" style={{ fontFamily: EL_FONT.display, fontWeight: 300, lineHeight: 1.3 }}>
         {problem.titleTh}
       </span>
       <span className={`flex items-center gap-3 text-xs ${CREAM_DIM}`} style={{ fontFamily: BODY_FONT }}>

@@ -160,11 +160,35 @@ describe("submitQuestionnaire", () => {
   });
 });
 
+const withdrawnMember = {
+  ...member,
+  parent_email: "parent@example.com",
+  parent_consented_at: "2026-12-02T00:00:00Z",
+  parent_withdrawn_at: "2026-12-03T00:00:00Z",
+};
+
 describe("sendParentLink", () => {
   it("emails the parent of a student under 20", async () => {
     expect(await sendParentLink({ token: TOKEN, memberId: "m1", parentEmail: "Parent@Example.com" })).toEqual({ ok: true });
     expect(mockSetParentLink).toHaveBeenCalledWith("m1", "parent@example.com");
     expect(mockSend).toHaveBeenCalledWith(expect.objectContaining({ to: "parent@example.com" }));
+  });
+  it("after a withdrawal, resends to the saved address with nothing typed (Big, 2026-12-05)", async () => {
+    mockReg = { ...mockReg!, members: [withdrawnMember] };
+    expect(await sendParentLink({ token: TOKEN, memberId: "m1" })).toEqual({ ok: true });
+    expect(mockSetParentLink).toHaveBeenCalledWith("m1", "parent@example.com");
+    expect(mockSend).toHaveBeenCalledWith(expect.objectContaining({ to: "parent@example.com" }));
+  });
+  it("after a withdrawal, never sends to another address: it would overrule the parent's no", async () => {
+    mockReg = { ...mockReg!, members: [withdrawnMember] };
+    expect(await sendParentLink({ token: TOKEN, memberId: "m1", parentEmail: "someone-else@example.com" })).toMatchObject({ ok: false });
+    expect(mockSetParentLink).not.toHaveBeenCalled();
+    expect(mockSend).not.toHaveBeenCalled();
+  });
+  it("still refuses while the parent's yes stands", async () => {
+    mockReg = { ...mockReg!, members: [{ ...member, parent_email: "parent@example.com", parent_consented_at: "2026-12-02T00:00:00Z" }] };
+    expect(await sendParentLink({ token: TOKEN, memberId: "m1" })).toMatchObject({ ok: false });
+    expect(mockSend).not.toHaveBeenCalled();
   });
   it("isn't needed at 20 or older", async () => {
     mockReg = { ...mockReg!, members: [{ ...member, age: 20 }] };

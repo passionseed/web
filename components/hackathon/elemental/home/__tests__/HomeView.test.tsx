@@ -148,3 +148,17 @@ describe("HomeView: the team name as the waiting room shows it", () => {
     expect(screen.queryByRole("heading", { name: "ชื่อทีมในห้องรอ" })).toBeNull();
   });
 });
+
+describe("HomeView team room card", () => {
+  test("open: links straight to the team's channel and names who isn't in Discord yet", () => {
+    render(<HomeView data={demoHome({ phase: "before" })} now={demoNow({ phase: "before" })} demo />);
+    expect(screen.getByRole("link", { name: /ห้องทีมใน Discord/ })).toHaveAttribute("href", "#");
+    expect(screen.getByText(/ต้น ยังไม่ได้เข้า Discord/)).toBeInTheDocument();
+  });
+
+  test("not in Discord yourself: points to the main card's button, adds none of its own", () => {
+    render(<HomeView data={demoHome({ phase: "before", step: "discord" })} now={demoNow({ phase: "before" })} demo />);
+    expect(screen.getByText(/ห้องทีมจะขึ้นให้คุณหลังจากกดปุ่ม/)).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /ห้องทีมใน Discord/ })).not.toBeInTheDocument();
+  });
+});

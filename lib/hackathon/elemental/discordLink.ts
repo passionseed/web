@@ -57,6 +57,8 @@ export type ElementalDiscordOutcome =
   | "owner_session"
   | "not_paid"
   | "no_discord"
+  /** This Discord already belongs to another PassionSeed account (Supabase 422 identity_already_exists). */
+  | "identity_taken"
   /** Discord gave no verified email, so Supabase refused the sign-in. */
   | "email"
   | "auth"
@@ -70,6 +72,7 @@ const OUTCOMES: readonly ElementalDiscordOutcome[] = [
   "owner_session",
   "not_paid",
   "no_discord",
+  "identity_taken",
   "email",
   "auth",
   "error",

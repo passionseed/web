@@ -608,6 +608,18 @@ says "already claimed".
 | Sat 12 12:00 | The Demo Day post in news: the final card, how many times the island tested with real people (tester entries), invited teams see you at CSII 13:00 to 17:00 |
 | post time + 15 min | If a post is still unsent: one note in the staff channel pinging Host |
 
+**Database watchdog (from Sat 5 Dec).** Once a minute the bot reads the
+database's numbers (`elemental_bot_db_health`, migration
+`20261205090000_elemental_bot_db_health.sql`; `bot/src/elemental/dbWatch.ts`)
+and posts to the staff channel (the mirror channel, else #reports, in the
+real server only) when one of these holds for 3 minutes: the database doesn't
+answer, a read takes over 3 s, connections reach 85% of the limit, 3 or more
+queries run over 30 s, or whiteboard saves average over 2 s across the last
+5 minutes. It posts again only for a new kind of problem, once when all is
+clear for 3 minutes, and once when Postgres restarts. No mention, numbers
+only. Before the migration is pushed it still reports "not answering" and
+"slow". Switch it off with `ELEMENTAL_DB_WATCH=off` and a bot restart.
+
 ## M. 19:30 every night: pre-flight and fallbacks
 
 - [ ] `ssh <bot host> docker ps`: `passionseed-discord-bot (healthy)`; `docker

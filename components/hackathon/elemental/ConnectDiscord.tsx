@@ -84,7 +84,9 @@ export function ConnectDiscord({
     };
     if (link) {
       const { data } = await supabase.auth.getUser();
-      if (data.user) {
+      // An account that already has a Discord can't link one again (Supabase 422
+      // "Identity is already linked"): signing in with Discord reaches the same account.
+      if (data.user && !data.user.identities?.some((i) => i.provider === "discord")) {
         const linked = await supabase.auth.linkIdentity(credentials);
         if (!linked.error) return;
         console.warn("[elemental-discord] linking Discord to this account failed, signing in instead:", linked.error.message);

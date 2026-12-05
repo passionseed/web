@@ -116,7 +116,8 @@ export async function submitElementalParentDecision(input: {
     if (!target) return { ok: false, error: LINK_DEAD };
     const state = parentState(target);
     if (state === "agreed") return { ok: false, error: ALREADY_AGREED };
-    if (state === "withdrawn" || state === "not_needed") return { ok: false, error: LINK_DEAD };
+    // A parent who withdrew may answer again (Big, 2026-12-05).
+    if (state === "not_needed") return { ok: false, error: LINK_DEAD };
     const parentName = typedName || (target.parent_name ?? "").trim().slice(0, 120);
     if (parentName.length < 2) return { ok: false, error: NAME_NEEDED };
 

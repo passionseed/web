@@ -25,6 +25,8 @@ export default async function HomeDemoPage({ searchParams }: { searchParams: Pro
         <HomeSignedOut demo />
       ) : q.state === "notfound" ? (
         <HomeNotFound demo />
+      ) : q.state === "elsewhere" ? (
+        <HomeNotFound demo elsewhere={{ email: "mi•••@gmail.com", discordUsername: "miw_builds" }} />
       ) : (
         <HomeView data={demoHome(q)} now={demoNow(q)} lobby={demoRoom(demoNow(q))} discordOutcome={parseElementalDiscordOutcome(q.discord)} demo />
       )}

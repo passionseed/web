@@ -28,13 +28,14 @@ import { placeholderName, type LobbyPayload } from "@/lib/hackathon/elemental/lo
 import { checklist, handInShown, homePhase, nextStep, phaseLineTh, thaiWhen, type CheckKey, type NextStep } from "@/lib/hackathon/elemental/home-phase";
 import { GUIDEBOOK_PATH } from "@/lib/hackathon/elemental/guidebook";
 import { ORIENTATION_PATH } from "@/lib/hackathon/elemental/orientation-form";
-import { elementalRegistrationOpen } from "@/lib/hackathon/elemental/registration";
+import { elementalTeamSignupOpen } from "@/lib/hackathon/elemental/registration";
 import { TEAM_ELEMENT_READY, elementTh } from "@/lib/hackathon/elemental/team-element";
 import { paidInviteState } from "@/lib/hackathon/elemental/team-invite";
 
 import { CONNECT_DISCORD_LABEL, ConnectDiscord } from "../ConnectDiscord";
 import { StepCardBody, stepCardFrame, type StepCardContent } from "./StepCardBody";
 import { TeamBoardCard } from "./TeamBoardCard";
+import { TeamRoomCard } from "./TeamRoomCard";
 import { DISCORD_OUTCOME_COPY, DiscordOutcomeNote } from "../PaidAccount";
 import { PaidInvite } from "../PaidInvite";
 import { BuddySection, joinNotes, Team, whoAndPeople } from "../PayView";
@@ -135,7 +136,7 @@ const time = (d: Date) => thaiWhen(d).split(" ").slice(-2).join(" ");
 /** The team step: the invite (its LINE button is the bright one), the deadline and the find-a-team OpenChat. */
 function TeamCard({ data, closesAt, demo }: { data: HomeData; closesAt: Date; demo?: boolean }) {
   const { reg, token, teamUpUrl } = data;
-  const invite = paidInviteState({ team: reg.team, teamChangeOpen: true, signUpOpen: demo || elementalRegistrationOpen() });
+  const invite = paidInviteState({ team: reg.team, teamChangeOpen: true, signUpOpen: demo || elementalTeamSignupOpen() });
   const after = (
     <p className="text-sm" style={{ color: EL.inkSoft }}>
       ทีมละ {ELEMENTAL.teamMin}–{ELEMENTAL.teamMax} คน เปลี่ยนทีมได้ถึง {thaiWhen(closesAt)}
@@ -511,6 +512,10 @@ export function HomeView({ data, now, discordOutcome, lobby, demo }: Props) {
 
           {/* The guidebook, made to stand out, then the orientation form (Angpao, 2026-12-04): for everyone, Discord or not. DRAFT copy. */}
           <div className="space-y-3">
+            {/* The team's Discord room (Big, 2026-12-05): students asked why they can't see it. */}
+            {data.reg.team && data.teamRoom && (
+              <TeamRoomCard room={data.teamRoom} />
+            )}
             {/* The team's element (Big, 2026-12-04): students asked how to pick one. DRAFT copy [TH-REVIEW]. */}
             {data.reg.team && (
               <StepCard

@@ -8,7 +8,8 @@ import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 import { extractDiscordIdentity } from "@/lib/projectseed/discord";
 import { ELEMENTAL_EVENT_EDITION } from "@/lib/supabase/elemental";
 import { loadOwnTeamBoardHref, teamBoardOnOtherAccount } from "@/lib/supabase/elemental-boards";
-import { getRegistrationByToken, homePayTokenFor } from "@/lib/supabase/hackathon-event-registrations";
+import { loadTeamRoom } from "@/lib/supabase/elemental-team-room";
+import { getRegistrationByToken, homePayTokenFor, paidSeatOnOtherAccount } from "@/lib/supabase/hackathon-event-registrations";
 import { loadIslandTeam, loadWebTeamElement, teamElementNow } from "@/lib/supabase/elemental-team-element";
 import { storyProofStatus } from "@/lib/supabase/hackathon-story-proofs";
 import { loadTeamStyleCard, readBoardName } from "@/lib/supabase/hackathon-team-style";
@@ -29,13 +30,20 @@ export async function loadHome(user: User): Promise<HomeData | null> {
   const owner = { id: reg.id, teamId: reg.team?.id ?? null };
   const editable = teamStyleEditable();
   const shareHref = shareOpen() ? `/hackathon/join/${token}/share` : null;
-  const [named, beforeStart, element, nameStyle, teamBoardUrl] = await Promise.all([
+  const [named, beforeStart, element, nameStyle, teamBoardUrl, teamRoom] = await Promise.all([
     // Before the board columns exist, or on a hiccup: no name step rather than a broken page.
     editable ? readBoardName(owner).then((name) => ({ ok: true, name }), () => ({ ok: false, name: null })) : { ok: false, name: null },
     loadBeforeStart(token),
     loadHomeElement(owner.teamId),
     loadNameStyle(reg, shareHref),
     loadOwnTeamBoardHref(user.id, ELEMENTAL_EVENT_EDITION),
+    // On any error: no room card rather than a broken home.
+    owner.teamId
+      ? loadTeamRoom(owner.teamId, owner.id).catch((error: unknown) => {
+          console.error("[elemental home] team room", error);
+          return null;
+        })
+      : null,
   ]);
   // No board on this account: is the team's board on the account that holds their Discord?
   const teamBoardOtherAccount = teamBoardUrl ? false : await teamBoardOnOtherAccount(reg.id, ELEMENTAL_EVENT_EDITION);
@@ -54,6 +62,7 @@ export async function loadHome(user: User): Promise<HomeData | null> {
     beforeStart,
     element,
     nameStyle,
+    teamRoom,
   };
 }
 
@@ -115,6 +124,21 @@ async function loadHomeElement(teamId: string | null): Promise<ElementKey | null
     const [island, web] = await Promise.all([loadIslandTeam(teamId), loadWebTeamElement(teamId)]);
     return teamElementNow(island, web);
   } catch {
+    return null;
+  }
+}
+
+/**
+ * No seat on this account: is this email's paid seat on another account?
+ * (Signed in with Google, seat on the Discord account.) Errors read as no.
+ */
+export async function loadSeatElsewhere(user: User): Promise<{ email: string; discordUsername: string | null } | null> {
+  if (!user.email) return null;
+  try {
+    const seat = await paidSeatOnOtherAccount(ELEMENTAL.slug, user);
+    return seat ? { email: user.email, discordUsername: seat.discordUsername } : null;
+  } catch (error) {
+    console.error("[elemental home] seat on another account", error);
     return null;
   }
 }

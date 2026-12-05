@@ -2,6 +2,7 @@ import {
   ChannelType,
   OverwriteType,
   PermissionFlagsBits,
+  Routes,
   type Client,
   type Guild,
   type GuildBasedChannel,
@@ -37,8 +38,13 @@ import {
  * Who sees it (the safeguarding rule, AGENTS.md: no private 1:1 space
  * between an adult and a student):
  * - @everyone: denied;
- * - the team's members (at least 2, so never one student alone with staff);
- * - Host (required), Helper and Mentor, always as ROLES, never as a person;
+ * - the team's members: the room opens with the first student in the server
+ *   (Big, 2026-12-05: 31 teams sat with no room while their teammates had not
+ *   connected Discord yet);
+ * - Host (required), Helper and Mentor, always as ROLES, never as a person,
+ *   and only once at least 2 students are in (STAFF_MIN_STUDENTS): a room
+ *   with one student holds that student and the bot, never one student
+ *   alone with staff;
  * - the bot;
  * - never the Judge role.
  *
@@ -52,8 +58,8 @@ import {
  * staff, never a student, even without the island's is_staff flag, so they
  * never get a member overwrite (a Judge must not see team chat). Only
  * students who are in the server and hold Paid count and get an overwrite.
- * A channel with fewer than 2 of them is locked to staff roles and the bot
- * (or not made yet), never kept as one student alone with staff.
+ * A channel with one of them holds that student and the bot (no staff roles);
+ * with none it is locked to staff roles and the bot (or not made yet).
  *
  * Every sync sets the full overwrite list, so it also revokes: an account
  * that was relinked away, or a member who left or stopped being paid, loses
@@ -70,19 +76,21 @@ import {
  *
  * Voice rooms: next to the text channel each team gets a voice channel named
  * after the project as typed, in the same category, made, renamed, moved, synced and
- * locked in the same runs. Only the team's students (at least 2) may
- * connect. Host, Helper and Mentor may see it but are denied Connect: voice
+ * locked in the same runs. Only the team's students may connect, from the
+ * first one. Host, Helper and Mentor may see it but are denied Connect: voice
  * is presence-based, so one student alone in it with one adult would be a
  * private 1:1 (adults meet teams in the open mentor-N rooms instead). With
- * fewer than 2 students it holds no member at all. Every bit its overwrites
+ * no students it holds no member at all. Every bit its overwrites
  * use (Connect, Speak, Use Voice Activity) is in setup-guild.ts BOT_NEEDS,
  * and a sync skips the room while the bot lacks one (botHas).
  */
 
 /** Discord's cap on channels in one category. */
 export const CATEGORY_LIMIT = 50;
-/** Fewer members than this and a channel would be one student with staff: refused. */
-export const MIN_CHANNEL_MEMBERS = 2;
+/** A team's rooms open with this many students in the server (fewer: no room, or locked). */
+export const MIN_CHANNEL_MEMBERS = 1;
+/** Staff roles see a team's text room, and the room may be Open, only from this many students: never one student alone with staff. */
+export const STAFF_MIN_STUDENTS = 2;
 /** How often pending teams are looked for again (after a restart, a 403, a full category). */
 export const SWEEP_INTERVAL_MS = 3 * 60_000;
 /** How often active teams' channels are checked against the server (auditTeamChannels). */
@@ -134,6 +142,8 @@ export interface PlannedOverwrite {
 export class ChannelPlanError extends Error {
   constructor(
     public readonly code: "no_host_role" | "no_paid_role" | "too_few_members" | "no_category" | "category_full" | "no_bot_user" | "bad_team",
+    /** category_full: the element whose categories are all full, for the staff note. */
+    public readonly element?: ElementKey,
   ) {
     super(`channel plan: ${code}`);
     this.name = "ChannelPlanError";
@@ -188,9 +198,10 @@ export interface OverwriteInput {
 
 /**
  * The full overwrite list for a team channel. Throws ChannelPlanError when it
- * would break the safeguarding rule: no Host role, or fewer than 2 members.
+ * would break the safeguarding rule: no Host role, or no student. One student:
+ * that student and the bot, no staff roles (never one student alone with staff).
  */
-/** Staff roles and the bot only: a channel left with fewer than 2 students (never one alone with staff). */
+/** Staff roles and the bot only: a channel left with no student in the server. */
 export function lockedOverwrites(input: Omit<OverwriteInput, "memberIds">): PlannedOverwrite[] {
   if (!isSnowflake(input.botUserId)) throw new ChannelPlanError("no_bot_user");
   const staff = teamStaffRoleIds(input.settings);
@@ -218,10 +229,12 @@ export function teamOverwrites(input: OverwriteInput): PlannedOverwrite[] {
   const staff = teamStaffRoleIds(input.settings);
   const members = studentIds(input);
   if (members.length < MIN_CHANNEL_MEMBERS) throw new ChannelPlanError("too_few_members");
-  const open = input.open ?? null;
+  // One student: that student and the bot only; staff (and Open) come with the second.
+  const withStaff = members.length >= STAFF_MIN_STUDENTS;
+  const open = withStaff ? input.open ?? null : null;
   return [
     { id: input.guildId, type: "role", allow: NONE, deny: EVERYONE_DENY },
-    ...staff.map((id): PlannedOverwrite => ({ id, type: "role", allow: MEMBER_ALLOW, deny: NONE })),
+    ...(withStaff ? staff.map((id): PlannedOverwrite => ({ id, type: "role", allow: MEMBER_ALLOW, deny: NONE })) : []),
     // Open: every Paid student may read and post (a role, never a person).
     ...(open ? [{ id: open.paidRoleId, type: "role" as const, allow: MEMBER_ALLOW, deny: NONE }] : []),
     ...members.map((id): PlannedOverwrite => ({ id, type: "member", allow: MEMBER_ALLOW, deny: NONE })),
@@ -234,7 +247,7 @@ export function teamOverwrites(input: OverwriteInput): PlannedOverwrite[] {
 /**
  * The full overwrite list for a team's voice room: @everyone denied; Host,
  * Helper and Mentor (roles, never Judge) View only and Connect denied; the
- * students only when at least 2 (fewer: nobody but the bot can connect);
+ * students, from the first one (none: nobody but the bot can connect);
  * the bot. Throws ChannelPlanError without a Host role.
  */
 export function voiceOverwrites(input: OverwriteInput): PlannedOverwrite[] {
@@ -260,8 +273,8 @@ export function lockedVoiceOverwrites(guildId: string, settings: ElementalSettin
 function voicePlan(input: OverwriteInput, staff: readonly string[]): PlannedOverwrite[] {
   const members = studentIds(input);
   const enough = members.length >= MIN_CHANNEL_MEMBERS;
-  // Open only with at least 2 students: a locked room stays locked.
-  const open = enough ? input.open ?? null : null;
+  // Open only with at least 2 students. Staff never connect, so one student may use the room alone.
+  const open = members.length >= STAFF_MIN_STUDENTS ? input.open ?? null : null;
   return [
     { id: input.guildId, type: "role", allow: NONE, deny: VOICE_EVERYONE_DENY },
     ...staff.map((id): PlannedOverwrite => ({ id, type: "role", allow: VOICE_STAFF_ALLOW, deny: VOICE_STAFF_DENY })),
@@ -304,7 +317,7 @@ export function pickCategory(settings: ElementalSettings, element: ElementKey, c
   for (const c of channels) if (c.parentId) counts.set(c.parentId, (counts.get(c.parentId) ?? 0) + 1);
   const free = (n: number) => categories.find((id) => (counts.get(id) ?? 0) + n <= CATEGORY_LIMIT);
   const found = free(Math.max(1, room)) ?? free(1);
-  if (!found) throw new ChannelPlanError("category_full");
+  if (!found) throw new ChannelPlanError("category_full", element);
   return found;
 }
 
@@ -671,7 +684,7 @@ export async function syncTeamChannel(
     let open: OpenRoom | null = null;
     let overwrites: PlannedOverwrite[];
     try {
-      if (wantOpen && students.length >= MIN_CHANNEL_MEMBERS) {
+      if (wantOpen && students.length >= STAFF_MIN_STUDENTS) {
         try {
           open = openRoomPlan(settings, await guildStaffGuards(rt, guildId, settings));
         } catch (error) {
@@ -683,8 +696,8 @@ export async function syncTeamChannel(
       overwrites = teamOverwrites({ guildId, settings, memberIds: students, botUserId, open });
     } catch (error) {
       if (!(error instanceof ChannelPlanError && error.code === "too_few_members")) throw error;
-      // Never one student alone with staff: the channel keeps staff and the bot only until staff move or archive the team.
-      console.error("[elemental] team channel locked: fewer than 2 students left (staff: /el team-move-member or /el team-archive)");
+      // No student left in the server: the channel keeps staff and the bot only until someone comes back or staff archive the team.
+      console.error("[elemental] team channel locked: no students left (staff: /el team-move-member or /el team-archive)");
       open = null;
       overwrites = lockedOverwrites({ guildId, settings, botUserId });
     }
@@ -764,8 +777,8 @@ async function unownedNamed(
  * The team's voice room, after its text channel (as it is now: category):
  * rename (to the project name as typed), move and set its overwrites (Open
  * when the text channel is), or reuse a same-named room no team owns, or
- * create it; then elemental_bot_team_set_voice. With fewer than 2 students
- * it is kept, locked to the bot (staff View only).
+ * create it; then elemental_bot_team_set_voice. With no students it is
+ * kept, locked to the bot (staff View only).
  * A plan error (a full category, no Host role) is logged and left to the
  * audit; Discord errors are thrown, so the queue retries a 429 or 5xx.
  */
@@ -850,10 +863,44 @@ export function enqueueTeamChannel(rt: ElementalRuntime, guildId: string, teamId
     .catch((error: unknown): "failed" => {
       map.delete(key);
       console.error(`[elemental] team channel failed (${logFailure(error)}); the sweep tries again`);
+      if (error instanceof ChannelPlanError && error.code === "category_full" && error.element) void noteCategoryFull(rt, guildId, error.element);
       return "failed";
     });
   map.set(key, run);
   return run;
+}
+
+/** Elements whose full-category note this process already sent, per runtime ("guild:element"). */
+const CATEGORY_FULL_NOTED = new WeakMap<ElementalRuntime, Set<string>>();
+
+/**
+ * One staff note (mirror channel, else #reports, pinging Host) the first time
+ * an element's categories are all full, so staff add a category instead of
+ * the team waiting unseen (2026-12-05: a water team waited about 2 hours
+ * while the sweep logged category_full every 3 minutes). Once per element per
+ * process; a failed send is logged and tried again on the next failure.
+ */
+export async function noteCategoryFull(rt: ElementalRuntime, guildId: string, element: ElementKey): Promise<boolean> {
+  let noted = CATEGORY_FULL_NOTED.get(rt);
+  if (!noted) CATEGORY_FULL_NOTED.set(rt, (noted = new Set()));
+  const key = `${guildId}:${element}`;
+  if (noted.has(key)) return false;
+  noted.add(key);
+  try {
+    const settings = await rt.settings.get(guildId);
+    const channelId = settings ? (settings.channels.mirror ?? settings.channels.reports ?? null) : null;
+    if (!settings || !channelId) throw new ElementalError("no_staff_channel");
+    const host = roleId(settings, "host");
+    const content = `${host ? `<@&${host}> ` : ""}${COPY.categoryFull(element)}`;
+    await rt.client.rest.post(Routes.channelMessages(channelId), {
+      body: { content, allowed_mentions: { parse: [], roles: host ? [host] : [] } },
+    });
+    return true;
+  } catch (error) {
+    noted.delete(key);
+    console.error(`[elemental] category-full note not sent (${logFailure(error)})`);
+    return false;
+  }
 }
 
 /** A team just went live (accept or staff create): queue its channel and tell listeners. */
@@ -902,7 +949,7 @@ interface ChannelTeamRow {
   member_ids: string[];
 }
 
-/** The member overwrites a sync would set now: the students, or none when fewer than 2 (locked); plus an Open room's staff guards. */
+/** The member overwrites a sync would set now: the students, or none when there are none (locked); plus an Open room's staff guards. */
 export function expectedMemberIds(students: readonly string[], botUserId: string, guards: readonly string[] = []): Set<string> {
   const ids = students.filter((id) => id !== botUserId);
   if (ids.length < MIN_CHANNEL_MEMBERS) return new Set();

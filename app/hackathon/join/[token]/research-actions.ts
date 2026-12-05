@@ -71,8 +71,12 @@ function memberOf(reg: OwnedRegistration, memberId: unknown) {
   return typeof memberId === "string" ? reg.members.find((m) => m.id === memberId) ?? null : null;
 }
 
-/** Saves the parent's email and sends them the sign-off link. Also resends. */
-export async function sendParentLink(input: { token: string; memberId: string; parentEmail: string }): Promise<ActionResult> {
+/**
+ * Saves the parent's email and sends them the sign-off link. Also resends.
+ * Without parentEmail it resends to the address already saved: the page only
+ * ever shows that address masked.
+ */
+export async function sendParentLink(input: { token: string; memberId: string; parentEmail?: string }): Promise<ActionResult> {
   try {
     const owned = await ownedPaidRegistration(input?.token);
     if ("error" in owned) return { ok: false, error: owned.error };
@@ -81,11 +85,15 @@ export async function sendParentLink(input: { token: string; memberId: string; p
     if (!needsParent(member.age)) return { ok: false, error: "อายุ 20 ปีขึ้นไป ไม่ต้องให้ผู้ปกครองยืนยัน" };
     const state = parentState(member);
     if (state === "agreed") return { ok: false, error: "ผู้ปกครองยืนยันแล้ว" };
-    if (state === "withdrawn") return { ok: false, error: `ผู้ปกครองถอนความยินยอมแล้ว ทักไลน์ ${SHIFT_PAYMENT.lineId}` };
 
-    const parsed = parentEmailSchema.safeParse(input.parentEmail);
+    const parsed = parentEmailSchema.safeParse(input.parentEmail || member.parent_email);
     if (!parsed.success) return { ok: false, error: "อีเมลผู้ปกครองไม่ถูกต้อง" };
     const email = parsed.data;
+    // After a withdrawal only the same parent may be asked again: another
+    // address could be anyone's, and would overrule the parent's no.
+    if (state === "withdrawn" && email !== member.parent_email?.trim().toLowerCase()) {
+      return { ok: false, error: `ผู้ปกครองถอนความยินยอมแล้ว ส่งลิงก์ใหม่ได้ที่อีเมลเดิมเท่านั้น ถ้าจะเปลี่ยนอีเมล ทักไลน์ ${SHIFT_PAYMENT.lineId}` };
+    }
     if (parentEmailIsStudents(email, owned.user, owned.reg)) {
       console.info(`[elemental-parent] refused a student's own address as the parent's (domain ${emailDomain(email)})`);
       return { ok: false, error: PARENT_EMAIL_REFUSED };
