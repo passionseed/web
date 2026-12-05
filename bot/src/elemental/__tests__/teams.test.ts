@@ -76,6 +76,7 @@ const CATS: Record<ElementKey, string[]> = {
   fire: ["500000000000000040", "500000000000000041", "500000000000000042"],
   aether: ["500000000000000050", "500000000000000051"],
 };
+const ALL_CATS = Object.values(CATS).flat();
 
 const user = (n: number) => `2000000000000${String(n).padStart(5, "0")}`;
 const CREATOR = user(1);
@@ -696,7 +697,11 @@ describe("team channel overwrites", () => {
     expect(pickCategory(settings, "fire", filled(CATS.fire[0], CATEGORY_LIMIT - 1))).toBe(CATS.fire[0]);
     expect(pickCategory(settings, "fire", filled(CATS.fire[0], CATEGORY_LIMIT))).toBe(CATS.fire[1]);
     expect(pickCategory(settings, "fire", [...filled(CATS.fire[0], 50), ...filled(CATS.fire[1], 50)])).toBe(CATS.fire[2]);
-    expect(() => pickCategory(settings, "fire", CATS.fire.flatMap((c) => filled(c, 50)))).toThrow(/category_full/);
+    // Fire's own all full: it spills into the other elements' categories, in settings order.
+    const fireFull = CATS.fire.flatMap((c) => filled(c, 50));
+    expect(pickCategory(settings, "fire", fireFull)).toBe(CATS.water[0]);
+    expect(pickCategory(settings, "fire", [...fireFull, ...filled(CATS.water[0], 50)])).toBe(CATS.water[1]);
+    expect(() => pickCategory(settings, "fire", ALL_CATS.flatMap((c) => filled(c, 50)))).toThrow(/category_full/);
     expect(() => pickCategory(settingsOf({ element_categories: {} }), "fire", [])).toThrow(/no_category/);
   });
 
@@ -705,7 +710,7 @@ describe("team channel overwrites", () => {
       Array.from({ length: n }, (_, k) => ({ id: `${cat}-${k}`, name: `fire-${k}`, parentId: cat, kind: "text" as const }));
     let thrown: unknown;
     try {
-      pickCategory(settings, "fire", CATS.fire.flatMap((c) => filled(c, 50)));
+      pickCategory(settings, "fire", ALL_CATS.flatMap((c) => filled(c, 50)));
     } catch (error) {
       thrown = error;
     }
@@ -1512,7 +1517,7 @@ describe("team voice room overwrites", () => {
       Array.from({ length: n }, (_, k) => ({ id: `${cat}-${k}`, name: `fire-${k}`, parentId: cat, kind: "text" as const }));
     expect(pickCategory(settings, "fire", filled(CATS.fire[0], CATEGORY_LIMIT - 1), 2)).toBe(CATS.fire[1]);
     expect(pickCategory(settings, "fire", filled(CATS.fire[0], CATEGORY_LIMIT - 2), 2)).toBe(CATS.fire[0]);
-    const allButOne = [...filled(CATS.fire[0], 49), ...filled(CATS.fire[1], 50), ...filled(CATS.fire[2], 50)];
+    const allButOne = ALL_CATS.flatMap((c) => filled(c, c === CATS.fire[0] ? 49 : 50));
     expect(pickCategory(settings, "fire", allButOne, 2)).toBe(CATS.fire[0]);
   });
 
@@ -1595,7 +1600,7 @@ describe("team voice rooms in the channel sync", () => {
     expect(voice.overwrites.filter((o) => o.type === "member").map((o) => o.id)).toEqual([A, BOT]);
   });
 
-  test("an element change renames and moves the voice room with the channel", async () => {
+  test("an element change renames the voice room and keeps it with the channel (elements share categories)", async () => {
     const { db, rt, guild } = setup();
     const t = db.liveTeamFixture("fire", [A, B]);
     await enqueueTeamChannel(rt, GUILD, t.id);
@@ -1607,7 +1612,7 @@ describe("team voice rooms in the channel sync", () => {
     expect(voice.id).toBe(voiceId);
     expect(voice.name).toBe(t.name);
     expect(voice.parentId).toBe(guild.byId(t.channelId!).parentId);
-    expect(CATS.water).toContain(voice.parentId);
+    expect(voice.parentId).toBe(CATS.fire[0]);
   });
 
   test("a voice room made before a crash is reused; one another team owns never is", async () => {
@@ -1690,7 +1695,7 @@ describe("team voice rooms in the channel sync", () => {
   test("no category room for the voice room: the text channel stands, the failure is logged by code", async () => {
     const { db, rt, guild } = setup();
     const t = db.liveTeamFixture("earth", [A, B]);
-    for (const cat of CATS.earth) {
+    for (const cat of ALL_CATS) {
       for (let k = 0; k < CATEGORY_LIMIT - (cat === CATS.earth[0] ? 1 : 0); k++) {
         guild.channels.push({ id: snow(), name: `x-${k}`, parentId: cat, kind: "text", overwrites: [], messages: [] });
       }
@@ -1922,7 +1927,8 @@ describe("team room panel", () => {
     expect(t.element).toBe("water");
     expect(db.args.get("elemental_bot_team_set_element")?.at(-1)?.[0]).toBe(B); // the student is the audited actor
     expect(last(picked.sent)).toContain("แปลงใหม่");
-    expect(CATS.water).toContain(guild.byId(channelId).parentId);
+    // Elements share team categories: the room stays where it is.
+    expect(CATS.fire).toContain(guild.byId(channelId).parentId);
 
     db.handedIn.add(t.id);
     const locked = await press(rt, { user: A, customId: "el|trelem", channelId });
