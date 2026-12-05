@@ -9,7 +9,7 @@ import { extractDiscordIdentity } from "@/lib/projectseed/discord";
 import { ELEMENTAL_EVENT_EDITION } from "@/lib/supabase/elemental";
 import { loadOwnTeamBoardHref, teamBoardOnOtherAccount } from "@/lib/supabase/elemental-boards";
 import { loadTeamRoom } from "@/lib/supabase/elemental-team-room";
-import { getRegistrationByToken, homePayTokenFor } from "@/lib/supabase/hackathon-event-registrations";
+import { getRegistrationByToken, homePayTokenFor, paidSeatOnOtherAccount } from "@/lib/supabase/hackathon-event-registrations";
 import { loadIslandTeam, loadWebTeamElement, teamElementNow } from "@/lib/supabase/elemental-team-element";
 import { storyProofStatus } from "@/lib/supabase/hackathon-story-proofs";
 import { loadTeamStyleCard, readBoardName } from "@/lib/supabase/hackathon-team-style";
@@ -124,6 +124,21 @@ async function loadHomeElement(teamId: string | null): Promise<ElementKey | null
     const [island, web] = await Promise.all([loadIslandTeam(teamId), loadWebTeamElement(teamId)]);
     return teamElementNow(island, web);
   } catch {
+    return null;
+  }
+}
+
+/**
+ * No seat on this account: is this email's paid seat on another account?
+ * (Signed in with Google, seat on the Discord account.) Errors read as no.
+ */
+export async function loadSeatElsewhere(user: User): Promise<{ email: string; discordUsername: string | null } | null> {
+  if (!user.email) return null;
+  try {
+    const seat = await paidSeatOnOtherAccount(ELEMENTAL.slug, user);
+    return seat ? { email: user.email, discordUsername: seat.discordUsername } : null;
+  } catch (error) {
+    console.error("[elemental home] seat on another account", error);
     return null;
   }
 }

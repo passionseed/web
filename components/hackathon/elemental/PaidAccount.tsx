@@ -1,7 +1,8 @@
 import Link from "next/link";
 
+import { SwitchToDiscordButton } from "@/components/auth/SwitchToDiscordButton";
 import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
-import type { ElementalDiscordOutcome } from "@/lib/hackathon/elemental/discordLink";
+import { ELEMENTAL_DISCORD_SCOPES, type ElementalDiscordOutcome } from "@/lib/hackathon/elemental/discordLink";
 
 import { CONNECT_DISCORD_LABEL, ConnectDiscord, OWNER_SESSION_COPY } from "./ConnectDiscord";
 import { EmailCodeStep, HOME_PATH } from "./EmailCodeStep";
@@ -42,7 +43,7 @@ export const DISCORD_OUTCOME_COPY: Partial<Record<ElementalDiscordOutcome, strin
   no_discord: DISCORD_FAILED,
   // Usually a shared device still signed in to someone else's Discord.
   identity_taken:
-    "Discord ที่ใช้อยู่ผูกกับบัญชี PassionSeed อื่นไปแล้ว ถ้าเครื่องนี้ล็อกอิน Discord ของคนอื่นค้างไว้ ให้ออกจากระบบที่ discord.com แล้วล็อกอินด้วย Discord ของตัวเอง แล้วกดเชื่อมอีกครั้ง ถ้าเป็น Discord ของเราเอง ทักไลน์ทีมงาน",
+    "Discord ที่ใช้อยู่ผูกกับบัญชี PassionSeed อื่นไปแล้ว ถ้าเป็น Discord ของเราเอง กดปุ่มข้างล่างเพื่อเข้าด้วย Discord แทน ถ้าเป็นของคนอื่นที่ล็อกอินค้างในเครื่องนี้ ออกจากระบบที่ discord.com ก่อน แล้วกดเชื่อมอีกครั้ง",
   email:
     "บัญชี Discord นี้ยังไม่ได้ยืนยันอีเมล เปิด Discord > ตั้งค่าผู้ใช้ > บัญชีของฉัน เพิ่มอีเมลและยืนยันให้เรียบร้อย แล้วกลับมาเชื่อม Discord อีกครั้ง หรือรับรหัสทางอีเมลแทน",
   auth: DISCORD_FAILED,
@@ -58,6 +59,15 @@ export function DiscordOutcomeNote({ links, discordOutcome }: Pick<Common, "link
       <p className="text-sm" style={{ color: EL.flame }} role="status">
         {message}
       </p>
+      {discordOutcome === "identity_taken" && (
+        <SwitchToDiscordButton
+          next={HOME_PATH}
+          scopes={ELEMENTAL_DISCORD_SCOPES}
+          label="เข้าด้วย Discord แทน"
+          className="inline-flex w-full items-center justify-center rounded-full px-6 py-3 text-sm font-semibold"
+          style={{ boxShadow: `inset 0 0 0 2px ${EL.flame}`, color: EL.flame }}
+        />
+      )}
       {/* No invite next to a conflict or someone else's Discord: the right account comes first. */}
       {links.discord && discordOutcome !== "owner_session" && discordOutcome !== "conflict" && discordOutcome !== "identity_taken" && (
         <a href={links.discord} target="_blank" rel="noopener noreferrer" className="block text-center text-sm underline underline-offset-4" style={{ color: EL.inkSoft }}>

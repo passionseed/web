@@ -6,7 +6,7 @@ import { HomeNotFound, HomeSignedOut } from "@/components/hackathon/elemental/ho
 import { HomeView } from "@/components/hackathon/elemental/home/HomeView";
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 import { parseElementalDiscordOutcome } from "@/lib/hackathon/elemental/discordLink";
-import { loadHome } from "@/lib/hackathon/elemental/home-data";
+import { loadHome, loadSeatElsewhere } from "@/lib/hackathon/elemental/home-data";
 import { lobbyPayload } from "@/lib/supabase/hackathon-leaderboard";
 import { createClient } from "@/utils/supabase/server";
 
@@ -37,12 +37,13 @@ export default async function ElementalHomePage({ searchParams }: { searchParams
   }
   // The side panel's room; on any error the home loads without it.
   const [data, lobby] = await Promise.all([loadHome(user), lobbyPayload(ELEMENTAL.slug).catch(() => null)]);
+  const elsewhere = data ? null : await loadSeatElsewhere(user);
   return (
     <div className={`${trirong.variable} ${teamStyleFonts}`}>
       {data ? (
         <HomeView data={data} now={new Date()} lobby={lobby} discordOutcome={parseElementalDiscordOutcome(Array.isArray(discord) ? discord[0] : discord)} />
       ) : (
-        <HomeNotFound />
+        <HomeNotFound elsewhere={elsewhere} />
       )}
     </div>
   );
