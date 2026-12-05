@@ -212,6 +212,7 @@ export async function loadElementalTeamBoards(
         countedTesters,
         prototypeWritten: read.prototypeWritten,
         changeWritten: read.changeWritten,
+        mapArrows: read.mapArrows,
         lastEdited: read.lastEdited,
         editorsLast24h: read.editorsLast24h,
       };
@@ -324,6 +325,7 @@ export async function loadBoardPreviewRow(boardId: string, now: Date = new Date(
     countedTesters: 0,
     prototypeWritten: read.prototypeWritten,
     changeWritten: read.changeWritten,
+    mapArrows: read.mapArrows,
     lastEdited: read.lastEdited,
     editorsLast24h: read.editorsLast24h,
   };

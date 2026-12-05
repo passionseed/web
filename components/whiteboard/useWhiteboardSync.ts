@@ -392,7 +392,10 @@ export function useWhiteboardSync({
       const applied: OrderedExcalidrawElement[] = [];
       const next = allElements().map((el) => {
         const replacement = fix.get(el.id);
-        if (!replacement || el.version !== sentById.get(el.id)?.version) return el;
+        if (!replacement) return el;
+        // Something the server put right that this browser did not send (an Elemental board's layout): newer wins.
+        const sentVersion = sentById.get(el.id)?.version;
+        if (sentVersion === undefined ? replacement.version <= el.version : el.version !== sentVersion) return el;
         applied.push(replacement);
         return replacement;
       });

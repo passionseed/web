@@ -25,6 +25,7 @@ function makeRow(overrides: Partial<TeamBoardRow> = {}): TeamBoardRow {
     countedTesters: 1,
     prototypeWritten: false,
     changeWritten: false,
+    mapArrows: 0,
     lastEdited: NOW - 2 * HOUR,
     editorsLast24h: 2,
     ...overrides,

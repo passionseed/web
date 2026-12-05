@@ -186,7 +186,7 @@ describe("readTeamBoard", () => {
       makeNote("text-note", "f1", 950, 50, { type: "text" }),
       // Note straddling the edge of pitchZone whose centre (1360, 100) IS inside pitchZone (x: 1350..1750)
       makeNote("pitch-edge-in", "f1", 1300, 60, { width: 120, height: 80 }),
-      // Note overlapping pitchZone whose centre (1340, 100) is OUTSIDE pitchZone
+      // Note overlapping pitchZone whose centre (1340, 100) is outside every column: the nearest column (pitch) takes it
       makeNote("pitch-edge-out", "f1", 1280, 60, { width: 120, height: 80 }),
       // Deleted note inside interviewZone
       makeNote("deleted-note", "f1", 100, 100, { isDeleted: true }),
@@ -200,8 +200,8 @@ describe("readTeamBoard", () => {
     expect(res.zones.test.map((n) => n.id)).toEqual(["diamond-note"]);
     expect(res.zones.test[0]).toMatchObject({ card: "test", source: "tester" });
     expect(res.zones.problem.map((n) => n.id)).toEqual(["text-note"]);
-    expect(res.zones.pitch.map((n) => n.id)).toEqual(["pitch-edge-in"]);
-    expect(res.columns).toEqual({ map: 0, target: 0, interview: 2, problem: 1, idea: 0, test: 1, pitch: 1 });
+    expect(res.zones.pitch.map((n) => n.id)).toEqual(["pitch-edge-in", "pitch-edge-out"]);
+    expect(res.columns).toEqual({ map: 0, target: 0, interview: 2, problem: 1, idea: 0, test: 1, pitch: 2 });
   });
 
   it("reads a fresh board as empty, and counts starters once the team writes on them", () => {

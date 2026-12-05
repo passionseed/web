@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
 
 import { safeServerError } from "@/lib/security/route-guards";
-import { deleteBoard, patchBoard, removeMember } from "@/lib/supabase/whiteboards";
+import type { BoardEl } from "@/lib/elemental/board/layout";
+import { teamFrameIdsIn } from "@/lib/elemental/board/layout";
+import { guardSave, idsToLoad } from "@/lib/elemental/board/save-guard";
+import { deleteBoard, loadElements, patchBoard, removeMember } from "@/lib/supabase/whiteboards";
 import { compactElements } from "@/lib/whiteboard/compact";
 import { patchBoardSchema, stampAuthor } from "@/lib/whiteboard/core";
 import { guardBoard, readJson } from "@/lib/whiteboard/route-guard";
@@ -27,9 +30,25 @@ export async function PATCH(request: Request, { params }: Params) {
     // The server, not the client, says who last changed each element. Postgres answers with
     // what it kept differently or left out, so the saver's browser can put its copy right.
     // Strokes and lines are slimmed first (compact.ts): the same drawing, a fraction of the bytes.
-    const elements = patch.elements && compactElements(stampAuthor(patch.elements, guard.viewer.id));
+    let elements = patch.elements && compactElements(stampAuthor(patch.elements, guard.viewer.id));
+    // An Elemental team board's layout is fixed: whatever this save did to it is put back first (lib/elemental/board/layout.ts).
+    let layoutFixes: unknown[] = [];
+    if (elements?.length) {
+      const frameIds = teamFrameIdsIn(elements as { id?: unknown; frameId?: unknown }[]);
+      if (frameIds.length) {
+        const incoming = elements as unknown as BoardEl[];
+        const frames = (await loadElements(id, frameIds)) as BoardEl[];
+        const saved = (await loadElements(id, idsToLoad(frames, incoming))) as BoardEl[];
+        const guarded = guardSave(new Map(saved.map((el) => [el.id, el])), incoming);
+        elements = guarded.elements as unknown as typeof elements;
+        layoutFixes = guarded.corrected;
+      }
+    }
     const result = await patchBoard(id, elements ? { ...patch, elements } : patch);
-    return NextResponse.json({ ok: true, ...result });
+    // Postgres's own corrections win where both name an element: they are what it kept.
+    const settled = new Set(result.corrected.map((el) => (el as { id?: string }).id));
+    const corrected = [...result.corrected, ...layoutFixes.filter((el) => !settled.has((el as { id: string }).id))];
+    return NextResponse.json({ ok: true, ...result, corrected });
   } catch (error) {
     return safeServerError("Failed to save board", error);
   }
