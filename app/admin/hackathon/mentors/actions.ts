@@ -7,7 +7,7 @@ import { setElementalMentorApproved } from "@/lib/supabase/elemental-mentor-admi
 
 export type MentorAdminResult = { ok: true } | { ok: false; error: string };
 
-const PATH = "/admin/hackathon/elemental/mentors";
+const PATH = "/admin/hackathon/mentors";
 
 function isId(id: unknown): id is string {
   return typeof id === "string" && /^[0-9a-f-]{36}$/i.test(id);
