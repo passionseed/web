@@ -171,6 +171,23 @@ function emptyColumns(): Record<EvidenceZone, number> {
 /** Starters that sit in a column but are not that column's own notes. */
 const SIDE_STARTERS = new Set(["prototype", "change"]);
 
+/** Starters (and copies of them) that belong to the problem map. */
+const MAP_STARTERS = new Set(["core", "cause", "effect", "others"]);
+
+/**
+ * The section a starter note (or a copy of one) belongs to when it sits in no
+ * column: its column was deleted, or the note was dragged or grown past it.
+ * Only for notes inside the team frame. Untagged stickies still count by position.
+ */
+function starterZone(el: LiveElement, frame: TeamFrameInfo): EvidenceZone | null {
+  const starter = asString(el.customData?.elementalStarter);
+  if (!starter) return null;
+  if (el.frameId !== frame.id && !(el.frameId === null && centreInBox(el, frame))) return null;
+  if (MAP_STARTERS.has(starter)) return "map";
+  if (SIDE_STARTERS.has(starter)) return "test";
+  return isEvidenceZone(starter) ? starter : null;
+}
+
 function emptyResult(): TeamBoardRead {
   return {
     frame: null,
@@ -261,8 +278,8 @@ export function readTeamBoard(
     if (zoneIds.has(el.id) || isLayoutElement(el)) continue;
     if (el.frameId !== null && el.frameId !== frame.id) continue;
 
-    const match = zoneRects.find((z) => centreInBox(el, z.el));
-    if (!match) continue;
+    const zone = zoneRects.find((z) => centreInBox(el, z.el))?.zone ?? starterZone(el, frame);
+    if (!zone) continue;
 
     const boundTexts = boundTextByContainer.get(el.id) ?? [];
     // A starter or "+ เพิ่ม" note still reading as its template has nothing in it yet.
@@ -280,10 +297,10 @@ export function readTeamBoard(
       }
     }
 
-    zones[match.zone].push({
+    zones[zone].push({
       id: el.id,
       type: el.type,
-      zone: match.zone,
+      zone,
       card: asString(el.customData?.card),
       source: asString(el.customData?.source),
       updated: latestUpdated,

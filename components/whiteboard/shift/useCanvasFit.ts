@@ -11,6 +11,7 @@ import { type FitElement, fitCanvas } from "@/lib/whiteboard/canvas-fit";
 
 import { adoptZoneNotes } from "./adoptZoneNotes";
 import { autoSaveVersions } from "./autoSaveVersions";
+import { keepLayout } from "./keepLayout";
 import { isBusy } from "./sceneMemo";
 
 /** Wait this long after an edit, so typing or a burst of changes refits once. */
@@ -86,6 +87,8 @@ export function useCanvasFit(api: ExcalidrawImperativeAPI | null, meId: string, 
     pending.current.clear();
     // Typing ends without an edit of its own, so look again until they leave the card.
     if (autoSaveVersions(api, edited.current, who.current.meId)) timer.current = setTimeout(run, SETTLE_MS);
+    // An Elemental board's columns stay locked and in place ("Unlock all" then Delete removed one).
+    keepLayout(api, frames);
     // Stickies put in an Elemental column join it first, so the rows fit what they became.
     adoptZoneNotes(api, frames);
     fitCanvases(api, frames);
