@@ -85,10 +85,10 @@ export const OWNER_PROBLEMS: readonly OwnerProblem[] = [
   {
     element: "aether",
     id: "kuanruthai",
-    // Big sent her clip and photo, 2026-12-05: "cut it, put in web". Name as
-    // Big gave it; title from her LinkedIn. No Thai name yet.
-    ownerTh: "Dr. Kuanruthai Siripatthanakosol",
-    ownerRoleTh: "Assistant Vice President, Global Partnership for Sustainability and Communications",
+    // Big sent her clip and photo, 2026-12-05: "cut it, put in web". Thai
+    // name and role as Big gave them the same day.
+    ownerTh: "ดร.ขวัญฤทัย ศิริพัฒนโกศล",
+    ownerRoleTh: "รองเลขาธิการ สมาคมเครือข่ายโกลบอลคอมแพ็ก",
     titleTh: "ทุกวันนี้โลกออนไลน์เหมือนสนามประลองมิจฉาชีพ",
     bodyTh:
       "เราจะเจอทั้งคนดูดเงิน ส่งลิงก์มา ส่ง QR โค้ดมา เรายังเจอคนที่หน้าเหมือนเรา แต่ไม่ใช่เรา เสียงก็เหมือน\n\nในวันนี้มิจฉาชีพมีทั้งเครื่องมือ AI มีมือถือเครื่องเดียวก็หลอกคนได้",
