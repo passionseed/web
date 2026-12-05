@@ -53,7 +53,8 @@ const NAMES: Record<string, string> = { [A]: "Board Aye", [B]: "Board Bee", [C]:
  * through every later grant up to 20261118100000_shift_quest_web_everything.sql, the plaza visitors of
  * 20261118110000_shift_quest_island_visitors.sql, the deep fire read of
  * 20261120120000_shift_quest_deep_fire.sql and the come-back state, choice, answer and admin report
- * of 20261121090000_shift_quest_away.sql (regprocedure text).
+ * of 20261121090000_shift_quest_away.sql and the plot's pieces of
+ * 20261130110000_shift_quest_plot_builds.sql (regprocedure text).
  */
 const WEB_ALLOWLIST = [
   "shift_quest_board(text)",
@@ -191,6 +192,32 @@ const WEB_ALLOWLIST = [
   "shift_quest_away_answer(text,date,text,text)",
   "shift_quest_admin_away(text)",
   "shift_quest_admin_away_reveal(text,uuid)",
+  // 20261130100000_shift_quest_island_daily.
+  "shift_quest_island_open(text,text)",
+  "shift_quest_island_daily(text)",
+  "shift_quest_day_gift(text)",
+  "shift_quest_admin_island_opens(text,date,date)",
+  // 20261130110000_shift_quest_plot_builds.
+  "shift_quest_builds(text)",
+  "shift_quest_build_place(text,text)",
+  "shift_quest_build_undo(text)",
+  // 20261130120000_shift_quest_social.
+  "shift_quest_daily_state(text)",
+  "shift_quest_daily_set(text,boolean)",
+  "shift_quest_review_seen(text,uuid)",
+  "shift_quest_social(text)",
+  // 20261130140000_shift_quest_update_round.
+  "shift_quest_update_round(text)",
+  "shift_quest_update_book(text,date)",
+  "shift_quest_update_cancel(text,date)",
+  // 20261130150000_shift_quest_voice_together.
+  "shift_quest_together(text)",
+  // 20261130160000_shift_quest_encounter.
+  "shift_quest_encounter_open(text)",
+  "shift_quest_encounters(text)",
+  // 20261201220000_shift_quest_talk.
+  "shift_quest_talk_state(text)",
+  "shift_quest_talk_ask(text,text,text,uuid)",
 ];
 
 /**
@@ -519,6 +546,33 @@ async function main(): Promise<void> {
       [NOBODY, "2026-11-01", null, null], "not_started"],
     ["admin_away", "select public.shift_quest_admin_away($1::text)", [NOBODY], "not_authorized"],
     ["admin_away_reveal", "select public.shift_quest_admin_away_reveal($1::text, $2::uuid)", [NOBODY, randomUUID()], "not_authorized"],
+    // 20261130100000_shift_quest_island_daily: an unknown caller is refused; the totals are admins'.
+    ["island_open", "select public.shift_quest_island_open($1::text, $2::text)", [NOBODY, null], "not_started"],
+    ["island_daily", "select public.shift_quest_island_daily($1::text)", [NOBODY], "not_started"],
+    ["day_gift", "select public.shift_quest_day_gift($1::text)", [NOBODY], "not_started"],
+    ["admin_island_opens", "select public.shift_quest_admin_island_opens($1::text, $2::date, $3::date)",
+      [NOBODY, null, null], "not_authorized"],
+    // 20261130110000_shift_quest_plot_builds: an unknown caller is refused.
+    ["builds", "select public.shift_quest_builds($1::text)", [NOBODY], "not_started"],
+    ["build_place", "select public.shift_quest_build_place($1::text, $2::text)", [NOBODY, "flowers"], "not_started"],
+    ["build_undo", "select public.shift_quest_build_undo($1::text)", [NOBODY], "not_started"],
+    // 20261130120000_shift_quest_social: an unknown caller is refused; the seen mark is staff's.
+    ["daily_state", "select public.shift_quest_daily_state($1::text)", [NOBODY], "not_started"],
+    ["daily_set", "select public.shift_quest_daily_set($1::text, $2::boolean)", [NOBODY, true], "not_started"],
+    ["review_seen", "select public.shift_quest_review_seen($1::text, $2::uuid)", [NOBODY, randomUUID()], "not_authorized"],
+    ["social", "select public.shift_quest_social($1::text)", [NOBODY], "not_started"],
+    // 20261130140000_shift_quest_update_round: an unknown caller is refused.
+    ["update_round", "select public.shift_quest_update_round($1::text)", [NOBODY], "not_started"],
+    ["update_book", "select public.shift_quest_update_book($1::text, $2::date)", [NOBODY, "2026-12-01"], "not_started"],
+    ["update_cancel", "select public.shift_quest_update_cancel($1::text, $2::date)", [NOBODY, "2026-12-01"], "not_started"],
+    // 20261130150000_shift_quest_voice_together: an unknown caller is refused.
+    ["together", "select public.shift_quest_together($1::text)", [NOBODY], "not_started"],
+    // 20261130160000_shift_quest_encounter: an unknown caller is refused.
+    ["encounter_open", "select public.shift_quest_encounter_open($1::text)", [NOBODY], "not_started"],
+    ["encounters", "select public.shift_quest_encounters($1::text)", [NOBODY], "not_started"],
+    // 20261201220000_shift_quest_talk: an unknown caller is refused.
+    ["talk_state", "select public.shift_quest_talk_state($1::text)", [NOBODY], "not_started"],
+    ["talk_ask", "select public.shift_quest_talk_ask($1::text, $2, $3, $4::uuid)", [NOBODY, "stuck", "x", null], "not_started"],
   ];
   check(allowCalls.length === WEB_ALLOWLIST.length, "every allowlisted function is called below");
   for (const [name, sql, args, expected] of allowCalls) {
@@ -614,6 +668,8 @@ async function main(): Promise<void> {
     ["reading shift_quest_voice_state", "select * from public.shift_quest_voice_state", []],
     ["reading shift_quest_deepfire_state", "select * from public.shift_quest_deepfire_state", []],
     ["reading shift_quest_away_answers", "select * from public.shift_quest_away_answers", []],
+    ["reading shift_quest_plot_builds", "select * from public.shift_quest_plot_builds", []],
+    ["helper shift_quest__build_json", "select public.shift_quest__build_json($1)", [randomUUID()]],
     ["helper shift_quest__fail", "select public.shift_quest__fail('x')", []],
     ["helper shift_quest__side_open", "select public.shift_quest__side_open($1, $2, true)", [A, randomUUID()]],
     ["helper shift_quest__side_missing", "select public.shift_quest__side_missing(null, null::public.shift_quest_templates)", []],

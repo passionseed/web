@@ -50,7 +50,7 @@ const TROPHY = ["###########", "#.#h#####.#", "#.#h#####.#", ".#.h####.#.", "...
 const HIGHLIGHT = "#ffd067";
 const baht = (n: number) => `฿${n.toLocaleString("en-US")}`;
 
-const SLOT_COLOR: Record<ElementalSlotKind, string> = { open: EL.ash, workshop: EL.toxicCyan, build: EL.creamSoft, due: EL.flame, judge: EL.ash, demo: HIGHLIGHT };
+const SLOT_COLOR: Record<ElementalSlotKind, string> = { open: EL.ash, workshop: EL.toxicCyan, build: EL.creamSoft, qualifier: EL.toxicCyan, due: EL.flame, judge: EL.ash, demo: HIGHLIGHT };
 
 function Trophy({ cell }: { cell: number }) {
   return (

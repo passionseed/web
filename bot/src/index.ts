@@ -6,6 +6,8 @@ import { registerCommands } from "./commands";
 import { startProjectSeed } from "./projectseed";
 import { registerShiftVoice } from "./shift/voice";
 import { registerQuestCommands, registerShiftQuests } from "./quests";
+import { registerElementalCommands, startElemental } from "./elemental";
+import { ELEMENTAL_SHARED_HEALTH_FILE } from "./elemental/heartbeat";
 
 async function main(): Promise<void> {
   const env = loadEnv();
@@ -16,8 +18,10 @@ async function main(): Promise<void> {
   if (process.argv.includes("--register-commands")) {
     if (env.projectseed) await registerCommands(env.projectseed);
     if (env.shiftQuests) await registerQuestCommands(env.core.discordToken, env.shiftQuests.guildId);
-    if (!env.projectseed && !env.shiftQuests) {
-      console.log("No slash commands to register: only projectseed and shift-quests have any");
+    // One POST per command per guild (real and rehearsal); never a PUT.
+    if (env.elemental) await registerElementalCommands(env.core.discordToken, env.elemental.guildIds);
+    if (!env.projectseed && !env.shiftQuests && !env.elemental) {
+      console.log("No slash commands to register: only projectseed, shift-quests and elemental have any");
     }
     return;
   }
@@ -54,6 +58,24 @@ async function main(): Promise<void> {
   if (env.projectseed) {
     const db = createDb(env.projectseed);
     modules.push({ name: "projectseed", ...(await startProjectSeed(client, db, env.projectseed)) });
+  }
+  if (env.elemental) {
+    // Beside the SHIFT modules (founder decision 2026-11-30), elemental must
+    // never take them down: a failed start logs and leaves only elemental off,
+    // its heartbeat writes its own file (not the container's health file), and
+    // its handlers, timers and queues catch their own errors. There is no
+    // process-wide unhandledRejection handler: a rejection nobody handled
+    // still ends the process and Docker restarts it, exactly as without
+    // elemental (bot/src/elemental/__tests__/isolation.test.ts holds both).
+    const shared = Boolean(env.shiftVoice || env.shiftQuests || env.projectseed);
+    try {
+      modules.push({
+        name: "elemental",
+        ...(await startElemental(client, env.elemental, shared ? { healthFile: ELEMENTAL_SHARED_HEALTH_FILE } : {})),
+      });
+    } catch (error) {
+      console.error("[elemental] failed to start; the module is off:", (error as Error)?.name ?? "error");
+    }
   }
   console.log(`Bot starting with modules: ${modules.map((m) => m.name).join(", ")}`);
 

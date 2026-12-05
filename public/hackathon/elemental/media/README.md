@@ -2,7 +2,9 @@
 
 Video and stills for the Elemental Hackathon page, sized for the web (720 px wide video, H.264 with fast start, about 40 MB in all; the page doesn't need every version). Every video has a `.webp` still for the `poster` attribute: the frame it opens on, or for the teasers a frame of the poster at the end (for the flashback cuts, the first memory).
 
-The poster images and the teasers' last seconds show the dates, prize and prices as they were on 2026-11-20 (5–7 ธ.ค., ออนไลน์, รางวัลรวม 20,000 บาท, มากับเพื่อน ฿149). If any of those change, these have to be made again.
+The key visual (`key-visual*.webp`, `key-visual-loop.mp4`) and the email's `hero.gif` were made again on 2026-11-30 from the live poster (`/hackathon/poster/elemental`, `elemental-key-blue`), with `scripts/render-elemental-gif.mjs --sky blue --width 1080 --frames 72 --fps 24`, cut to one 3-second loop (H.264, CRF 30). `key-visual-9x16.webp` is that poster centred on the page's dark ground (#0c0d0c), so an object-cover 4:5 box shows the whole poster. If the poster changes, make them again.
+
+The teasers' last seconds still show the facts as they were on 2026-11-20 (5–7 ธ.ค., ออนไลน์, รางวัลรวม 20,000 บาท, มากับเพื่อน ฿149).
 
 ## Teasers (with sound)
 

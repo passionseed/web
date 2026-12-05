@@ -8,6 +8,15 @@ import {
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
+/**
+ * Options for every presigned PUT: Content-Type is part of the signature, so
+ * storage keeps the type the server validated. (The AWS presigner leaves it
+ * unsigned unless asked.)
+ */
+export function presignPutOptions(expiresIn: number) {
+  return { expiresIn, signableHeaders: new Set(["content-type"]) };
+}
+
 interface B2FileUploadResponse {
   fileId: string;
   fileName: string;
@@ -378,7 +387,12 @@ class BackblazeB2 {
       Key: fileKey,
       ContentType: contentType,
     });
-    return getSignedUrl(this.s3Client, command, { expiresIn });
+    return getSignedUrl(this.s3Client, command, presignPutOptions(expiresIn));
+  }
+
+  /** Write a small text object (JSON records) straight from the server. */
+  async putText(key: string, body: string, contentType = "application/json; charset=utf-8"): Promise<void> {
+    await this.s3Client.send(new PutObjectCommand({ Bucket: this.bucketName, Key: key, Body: body, ContentType: contentType }));
   }
 
   /** The object's size, or null when there is no such key. */
@@ -462,9 +476,7 @@ class BackblazeB2 {
         },
       });
 
-      const presignedUrl = await getSignedUrl(this.s3Client, command, {
-        expiresIn,
-      });
+      const presignedUrl = await getSignedUrl(this.s3Client, command, presignPutOptions(expiresIn));
 
       console.log("Presigned PUT URL generated successfully:", {
         url: presignedUrl.substring(0, 100) + "...",

@@ -82,7 +82,7 @@ describe("NextStepCard", () => {
   it("is plain words with nothing to tap while the work waits on a mentor", () => {
     const step: NextStep = { ...GO, kind: "waiting", action: null, checksIn: false };
     render(<NextStepCard board={makeBoard()} step={step} onTap={jest.fn()} />);
-    expect(screen.getByRole("region", { name: `รอพี่เลี้ยงดู: ${TITLE}` })).toHaveTextContent(NEXT_STEP.sentOnly);
+    expect(screen.getByRole("region", { name: `รอพี่บิ๊กหรือพี่เปาดู: ${TITLE}` })).toHaveTextContent(NEXT_STEP.sentOnly);
     expect(screen.queryByRole("button")).toBeNull();
   });
 

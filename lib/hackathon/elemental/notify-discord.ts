@@ -23,7 +23,8 @@ const BAR_CELLS = 20;
 export type SignupNotice = {
   /** Sign-ups so far that aren't cancelled, this one included. */
   signupNumber: number;
-  members: { name: string; school: string }[];
+  /** grade: "ม.5" and so on, when the form had the question. */
+  members: { name: string; school: string; grade?: string | null }[];
   teamMode: "solo" | "create" | "join" | "buddy";
   teamName: string | null;
   amountBaht: number;
@@ -96,7 +97,7 @@ function teamLine(mode: SignupNotice["teamMode"], teamName: string | null): stri
 
 export function buildSignupPayload(n: SignupNotice, now: Date = new Date()) {
   const people = n.members
-    .map((m) => `**${truncate(m.name, 60)}** · ${truncate(m.school, 80)}`)
+    .map((m) => `**${truncate(m.name, 60)}** · ${m.grade ? `${m.grade} · ` : ""}${truncate(m.school, 80)}`)
     .join("\n");
   const progress = [seatBar(n.paidSeats), nextCheckpointLine(n.paidSeats, now)].filter(Boolean).join("\n");
   return {
@@ -138,6 +139,33 @@ export function buildPaidPayload(n: PaidNotice, now: Date = new Date()) {
         description: `**${who}**${n.teamName ? ` · ทีม “${truncate(n.teamName, 80)}”` : ""} · ${baht(n.amountBaht)}`,
         fields: [{ name: "ที่นั่งที่จ่ายแล้ว", value: progress }],
         footer: { text: n.via === "admin" ? "แอดมินยืนยันสลิป" : "สลิปผ่านอัตโนมัติ" },
+        timestamp: now.toISOString(),
+      },
+    ],
+  };
+}
+
+const CONFLICT_COLOR = 0xeab308;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Staff ping: a paid sign-up tried to connect a Discord account that already
+ * holds another sign-up's island seat, so nothing was linked. No name and no
+ * Discord id, only the registration id (for the admin page and /el whois).
+ */
+export function buildIslandConflictPayload(registrationId: string, now: Date = new Date()) {
+  return {
+    allowed_mentions: { parse: [] as string[] },
+    embeds: [
+      {
+        title: "⚠️ Elemental: Discord นี้ผูกกับอีกใบสมัครอยู่แล้ว",
+        url: adminUrl(),
+        color: CONFLICT_COLOR,
+        description:
+          "ใบสมัครที่จ่ายแล้วกดเชื่อม Discord ด้วยบัญชีที่มีที่นั่งบนเกาะของอีกใบสมัครอยู่แล้ว ระบบยังไม่ผูกให้ " +
+          "ดูใบสมัครนี้ในหน้าแอดมิน แล้วแก้ด้วย /el whois และ /el link",
+        fields: [{ name: "ใบสมัคร", value: UUID.test(registrationId) ? `\`${registrationId}\`` : "-" }],
+        footer: { text: "หน้าใบสมัครบอกนักเรียนให้ทักทีมงานในห้องช่วยเหลือบน Discord" },
         timestamp: now.toISOString(),
       },
     ],

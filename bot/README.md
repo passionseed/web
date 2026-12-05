@@ -1,6 +1,6 @@
 # PassionSeed Discord bot
 
-One long-running process with three modules, chosen by `BOT_MODULES`:
+One long-running process with up to four modules, chosen by `BOT_MODULES`:
 
 - **`shift-voice`** (default): records SHIFT students' voice participation in
   the SHIFT server (time in voice, mic open, screen share, camera, joins) and
@@ -11,6 +11,11 @@ One long-running process with three modules, chosen by `BOT_MODULES`:
   [`docs/features/shift-high-quests.md`](../docs/features/shift-high-quests.md).
 - **`projectseed`**: records who was in voice, reminds people about the hours
   they declared, and answers `/stats`. Linear: PS-213.
+- **`elemental`**: the Elemental hackathon (December 2026), inside the same
+  process and with the same token as the SHIFT modules
+  (`BOT_MODULES=shift-voice,shift-quests,elemental`), serving only its own
+  servers. A bad `ELEMENTAL_*` value turns only it off. `BOT_MODULES=elemental`
+  alone still works for a rehearsal. See "Elemental hackathon" below.
 
 It is a gateway client, not a webhook or a serverless function. Discord sends
 voice state only over the gateway, a WebSocket the bot keeps open, so it needs
@@ -25,7 +30,7 @@ so the host never holds the service role key. projectseed still uses
 ```bash
 pnpm bot:dev        # local, reads .env.local
 pnpm bot:start      # production
-pnpm bot:register   # projectseed and shift-quests: once, and after changing any slash command
+pnpm bot:register   # projectseed, shift-quests and elemental: once, and after changing any slash command
 pnpm bot:smoke      # loads every module and draws a tiny island: no Discord, no database
 ```
 
@@ -150,6 +155,8 @@ env, Discord setup, smoke test, rollback) is
 | `SHIFT_ISLAND_URL` | shift-quests | Optional. Full URL of the island page, used as is, e.g. `https://www.passionseed.org/shift/island`. Falls back to `NEXT_PUBLIC_SITE_URL` + `/shift/island`. With neither set, the "🌐 เปิดเกาะบนเว็บ" button is left off. https only; http just for `localhost` and `127.0.0.1`, and only with `SHIFT_ISLAND_URL_ALLOW_HTTP=1` (Discord may refuse an http link button and fail the whole card, so to try the link locally prefer an https tunnel URL); a value that is set but refused also leaves the button off |
 | `SHIFT_ROUND_CHIME` | shift-quests | Optional. `off` mutes the campfire chime. Otherwise, as each focus and rest round starts with someone at the fire, the bot joins the coworking voice channel for a few seconds, plays `bot/assets/sounds/{focus,rest}.ogg` and leaves. Needs Connect and Speak there |
 | `SHIFT_REST_MUSIC` | shift-quests | Optional. `off` mutes only the rest music (it fades in a minute before each rest and plays through it); the chimes stay |
+| `SHIFT_ENCOUNTERS` | shift-quests | Optional. `off` switches P'Seed's encounter off (no grant, no post); the island still shows chests already earned. Otherwise, every 2 minutes the bot asks `shift_quest_encounter_grant()` and posts each new encounter in the text chat of the student's voice channel (then the campfire room's chat, then the news channel), mentioning only those students. Needs View Channel, Send Messages and Attach Files in the voice channels' chat |
+| `SHIFT_BOT_IDENTITY` | shift-quests | Optional. `off` leaves the bot's server profile alone. Otherwise, once per start, when its nickname in the SHIFT server is not "P'Seed" or it has no server avatar there, the bot sets both (`PATCH /guilds/{guild}/members/@me`; `bot/src/quests/identity.ts`, avatar drawn from P'Seed's grids). Only that server; the global profile, other servers and DMs are never changed. Needs Change Nickname |
 | `SHIFT_ISLAND_URL_ALLOW_HTTP` | shift-quests | Optional. `1` lets the island link use `http://localhost` or `http://127.0.0.1` for local tries. Never set it in production |
 | `NEXT_PUBLIC_SITE_URL` | shift-quests | Optional. The site's address, e.g. `https://www.passionseed.org`; only read when `SHIFT_ISLAND_URL` is unset |
 | `NEXT_PUBLIC_SUPABASE_URL` | projectseed | |
@@ -160,9 +167,105 @@ env, Discord setup, smoke test, rollback) is
 | `PSEED_COHORT_SLUG` | projectseed | Defaults to `alumni-mvp` |
 | `PSEED_VOICE_CHANNEL_IDS` | projectseed | Comma-separated. Empty means every voice channel |
 | `PSEED_REMINDER_INTERVAL_MS` | projectseed | Defaults to 60000 |
+| `BOT_MODULES=...,elemental` | elemental | Beside the SHIFT modules, with their token. Any problem with the values below turns only elemental off (one log line, no value printed) |
+| `ELEMENTAL_BOT_TOKEN` | elemental | Only when elemental runs alone (a rehearsal machine). Beside other modules leave it unset; a different token there turns elemental off |
+| `ELEMENTAL_GUILD_IDS` | elemental | Comma-separated server IDs: the real hackathon server and the rehearsal server, each written `edition:ID` (`elemental-2026:<real>,elemental-dryrun:<rehearsal>`; a bare ID still works for the bot, but `scripts/elemental/setup-guild.ts` needs the edition). Every other server is ignored, and a SHIFT or ProjectSeed server id here is refused. The bot reads each server's edition from its `elemental_settings` row |
+| `ELEMENTAL_STUDENT_HANDIN` | elemental | `on` registers `/handin`. Unset: students hand in on the web |
+| `ELEMENTAL_INTERVIEW_BUTTON` | elemental | Where the 📝 บันทึกการคุย button goes under each team board pin (new pins, and old pins once per channel per process): edition keys from `ELEMENTAL_GUILD_IDS`, comma-separated (`elemental-dryrun` = the rehearsal server only), or `on` for every server. Unset, empty or `off`: nowhere. The form refuses in servers where it is off. Needs `elemental_bot_interview_add` (migration `20261204150000_elemental_interview_notes.sql`) applied first |
+| `ELEMENTAL_DATABASE_URL` | elemental | The `elemental_bot` login through the session pooler: `postgresql://elemental_bot.<project ref>:<password>@<pooler host>:5432/postgres`. Any other login name refuses to start. TLS is verified against `bot/supabase-ca.pem` |
+| `ELEMENTAL_CARD_URL` | elemental | Optional. The web 9:16 card endpoint (https); without it the nightly card is the pixel card |
+| `ELEMENTAL_CARD_SECRET` | elemental | Required when `ELEMENTAL_CARD_URL` is set; sent as the `x-elemental-card-secret` header (and `Authorization: Bearer`) on `GET <url>?edition=<edition>&day=<YYYY-MM-DD>` |
+| `ELEMENTAL_QA_URL` | elemental | Optional. The web's owner Q&A feed, `https://www.passionseed.org/api/hackathon/elemental/owner-qa/feed`. Without it the bot posts no owner Q&A. Set it with `ELEMENTAL_QA_SECRET`; a bad or lone value turns off only the Q&A posts (one log line) |
+| `ELEMENTAL_QA_SECRET` | elemental | The same value as the web's `ELEMENTAL_QA_SECRET` (Vercel). Sent as the `x-elemental-qa-secret` header; never in the URL or a log |
 
 Both modules in one process need the same token; with two different bots,
 run two processes.
+
+## Elemental hackathon
+
+`bot/src/elemental`, started by `elemental` in `BOT_MODULES`, beside the SHIFT
+modules in the same container (`docs/runbooks/elemental-island.md`, section H).
+
+- **Database.** Only `public.elemental_bot_*` functions, as the `elemental_bot`
+  login, which may execute those and read no table. The bot refuses any other
+  function name before it reaches the network.
+- **Servers.** It answers only in `ELEMENTAL_GUILD_IDS`. The edition, role
+  IDs, channel IDs, element categories and schedule come from each server's
+  `elemental_settings` row (`elemental_bot_settings_get`), so the rehearsal
+  server can never write into the real event.
+- **Health.** Every 60 seconds it reads each server's settings; when every
+  read reaches the database while the gateway is connected, it touches a
+  health file: `/tmp/elemental-healthy` beside other modules (Docker does not
+  read it, so Elemental can neither fail nor mask SHIFT's health), or
+  `/tmp/shift-voice-healthy`, the image's `HEALTHCHECK` file, when alone.
+- **Every interaction is acknowledged first** (`deferReply`, ephemeral by
+  default) before any database call, so a slow night never shows "The
+  application did not respond". Channel creation and canvas writes run on
+  keyed queues that wait out a 429's `retry_after`.
+- **Registering** (`--register-commands`) POSTs each command to each server
+  in `ELEMENTAL_GUILD_IDS`, one command at a time; it never PUTs, so nothing
+  else is deleted. Staff tools are subcommands of `/el`, visible only to
+  members with Manage Events, which `scripts/elemental/setup-guild.ts` gives
+  the Host, Helper, Mentor and Safety roles (no Server Settings > Integrations
+  step). Every tool checks roles itself.
+- **No DMs, ever.** A test fails if `createDM` or `user.send` appears under
+  `bot/src/elemental`. Students reach staff with `/report`.
+- **Scheduled posts** (`features/schedule.ts`, legend in `legend.ts`): every
+  30 seconds each server's `elemental_settings.schedule` (Bangkok "HH:MM" per
+  day) is checked. `opening_at`: the news post with the island and the /join
+  and picker steps. `call_at`: the news call with the campfire voice link,
+  then the island PNG and the legend (`NN · element · project`, one line per
+  live team; a `legend.txt` past 6 messages) in the campfire voice channel's
+  chat; not sent more than an hour late. `card_at`: the nightly card in news
+  (that day's `/el card-override` image, else `ELEMENTAL_CARD_URL` with a
+  10-second timeout, else the pixel card), totals in the caption.
+  `nudge_at` (21:00, Sat 5 to Thu 10 Dec): one line in each live team's own
+  channel that has no check-in that day (a `/checkin`, a tester entry or a
+  finished lesson), never a DM and never a mention. `demo_at` (Sat 12 Dec
+  12:00, the only post that day): the final card in news with a Demo Day
+  caption. Each post
+  and each of its messages is claimed with `elemental_bot_post_claim`, so two
+  bots or a restart never post twice. A post still unsent 15 minutes after
+  its time gets one staff note (mirror channel, else #reports, pinging Host).
+  A day with no schedule entry posts nothing. Host tools: `/el post-now
+  kind:` and `/el card-override image: day:` (no image clears it; the image is
+  kept as a message in the staff channel, so set a staff channel first). The
+  bot needs View Channel, Send Messages and Attach Files in news, the campfire
+  voice channel's chat and the staff channel, plus Read Message History in
+  the staff channel.
+- **First-person bell** (`features/bell.ts`): when a team's first tester is
+  counted, news gets one post, `NN · element · project` plus the island with
+  that plot's lantern lit. Nothing about the tester or who logged it. Claimed
+  per team (`elemental_bot_post_claim`, kind `bell`), so it rings once per
+  team. If staff removed the entry before the post went, nothing is sent; a
+  failed send is retried after 1, 5 and 15 minutes.
+- **Owner Q&A** (`features/ownerqa.ts`, started with the mentor door): each
+  problem owner with the mentor role picks one group Q&A (30 or 60 minutes, 6
+  to 9 Dec) on the web; staff host it on Google Meet. Every minute the bot
+  reads the web feed (`ELEMENTAL_QA_URL`, `ELEMENTAL_QA_SECRET`; unset: off)
+  and, in the event server only (never the rehearsal server), posts in every
+  live team channel of the session's element (a plain mentor's session goes
+  to news): at 09:00 Bangkok that day the element's sessions, and 10 minutes
+  before each session its Meet link (up to 15 minutes after the start if the
+  bot was down). No Meet link yet: skipped and logged once, sent once staff
+  add it. Each message is claimed (`elemental_bot_post_claim`, kinds `qa_day`
+  and `qa_soon`), so restarts never post twice. No mentions, no DMs.
+- **Mentor door** (`features/mentor.ts`, HAC-104): `/mentor` in a team
+  channel (members only) shows the team's accepted talks and its talks still
+  to come, and books an open problem-owner or mentor time on 6 to 9 Dec for
+  the TEAM (`elemental_bot_mentor_book`; the rules are in SQL: at most 2
+  talks not ended yet, 1 per mentor, none at the same time). The team's
+  element owners come first. Every minute the team channel gets "accepted",
+  "can't make it" and a reminder 1 hour before an accepted talk; on 7 and 8
+  Dec from 18:00 Bangkok, teams under 2 accepted talks get one nudge. Each
+  post is claimed (`elemental_bot_post_claim`, kinds `mentor_*`). `/el
+  totals` adds talks per team and the share of teams with 2 or more. The
+  talk happens in a group voice room with the whole team, never a DM. The
+  website tells mentors (calendar invite, LINE) from its cron
+  `/api/cron/elemental-mentor-notify`.
+- **Features** live in `bot/src/elemental/features/*.ts`, one file each, from
+  a fixed list in `registry.ts`. A feature that fails to start is turned off
+  alone; the module keeps running.
 
 ## Discord setup
 
@@ -257,8 +360,12 @@ The short version for whoever runs the bot:
 - Add `shift-quests` to `BOT_MODULES` and set `SHIFT_QUEST_DATABASE_URL`. It
   needs no extra intent: slash commands, buttons and modals arrive on the
   `Guilds` gateway connection.
-- `pnpm bot:register` creates or updates its 15 commands in the SHIFT server
-  (one upsert per command; other commands are left alone).
+- `pnpm bot:register` creates or updates its 13 commands in the SHIFT server
+  (one upsert per command; other commands are left alone). `/coins` and
+  `/rewards` are built but not registered while the island hides the wallet
+  and the shop (`HIDDEN_COMMANDS` in `bot/src/quests/commands.ts`); registering
+  removes them from the server, and taking them out of that list brings them
+  back.
 - Its delivery loop posts queued messages every 10 seconds and touches the
   same health file as shift-voice, so the Docker `HEALTHCHECK` covers it.
 - It never reads message content and never DMs anyone who did not opt in.
@@ -275,6 +382,7 @@ The short version for whoever runs the bot:
   rules and bot flows. CI runs it on Postgres 15, the production major, in the
   `shift-quests-db` job, with the bot typecheck and `pnpm bot:smoke`.
   `pnpm test bot/src` runs the unit tests.
+- P'Seed's encounter (`20261130160000_shift_quest_encounter`, `bot/src/quests/encounter.ts`): 30 minutes together in voice earns one encounter, at most 2 a Bangkok day; the เปิดกล่อง button (`handlers/encounter.ts`) opens the presser's own, rolled in the database, and answers privately with the reveal GIF. Preview the GIFs with `pnpm encounter:render` (to `/tmp/island-gacha`).
 - Preview: `pnpm island:render` draws the island with the bot's renderer, no
   Discord and no database, to `/tmp/shift-island-preview.png` and prints the
   path. `--fixture full|empty|overflow`, a saved `shift_quest_island_map`
@@ -333,8 +441,10 @@ The short version for whoever runs the bot:
   a button panel. The first row is personal: "🏝️ ของฉัน" (the /island card),
   "📜 กระดานเควสต์" (the quest card, below; its 📋 งานที่ส่งไว้ button opens
   your own open and sent work, as before), "✍️ เช็กอิน" (the island's 🔨 check-in; without a plot it
-  offers 🌱 จับจองที่ดิน instead), "🆘 ขอช่วย" (the help form) and "🎁 รางวัล"
-  (the /rewards card). The second row has "📖 วิธีเล่น" (how the island works;
+  offers 🌱 จับจองที่ดิน instead) and "🆘 ขอช่วย" (the help form). "🎁 รางวัล"
+  (the /rewards card) is off the panel while the island hides the shop and
+  prizes (`PANEL_SHOWN` in `live.ts`); an older post's button still answers
+  until the post's next edit. The second row has "📖 วิธีเล่น" (how the island works;
   its 🌱 จับจองที่ดิน shows only to students without a project), then
   links: "🌐 เปิดเกาะบนเว็บ", "🔥 เข้ากองไฟ" (the coworking voice channel) and
   "💡 เสนอไอเดีย" (the suggestions channel, only once
@@ -553,6 +663,26 @@ The short version for whoever runs the bot:
     or bot messages in a room, and the evening guest never counts the rooms.
     In SHIFT cohort weeks shift-voice records voice time in every channel,
     these rooms included.
+- P'Seed, the island's host (`bot/src/quests/island/host.ts`, grids from
+  `lib/shift-island/seed-art.ts`, the same character as Career Radar's guide):
+  its portrait sits beside the first line of the cards it speaks in (the
+  update round, every DM, 📖 how the island works, the work rooms post), and
+  in the SHIFT server the bot's nickname and avatar are P'Seed
+  (`SHIFT_BOT_IDENTITY`). Cards use the cozy island's accent colours
+  (`TONE_COLORS` in `view.ts`): leaf green, lamp gold, walnut.
+- Work rooms (`bot/src/quests/handlers/workrooms.ts`, copy in
+  `workroomsCopy.ts`): time together in any voice room counts on the island
+  (`together.ts`), and `/admin workrooms` makes it easy to find a room.
+  `action:preview` (the default) shows what exists, what would be created and
+  P'Seed's pinned post, and changes nothing. `action:create` adds the
+  "ทำงานด้วยกัน" category and its voice rooms, each only when missing by name
+  (run it again and nothing is added; existing channels are never changed),
+  allowing the student roles (and an optional `staff_role:`) to see, join and
+  speak, never denying @everyone and with no user limit, so a room is never
+  private or 1:1. Needs Manage Channels, View Channel, Connect and Speak
+  server-wide. `action:post channel:<text channel>` posts the how-it-works card
+  and pins it, or edits the bot's own pinned card there (found by its marker
+  line). A new subcommand: run `pnpm bot:register` once after deploying.
 - The come-back DM (`bot/src/quests/away.ts`, copy `AWAY_DM` in `copy.ts`,
   schema 23, `20261121090000_shift_quest_away`; design in
   `docs/designs/shift-island-away.md`): a student who said yes (on the

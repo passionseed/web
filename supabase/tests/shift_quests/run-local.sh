@@ -97,6 +97,53 @@
 #             choice, a choice kept across starts, the update DM's whitelisted
 #             fields and never the mentor's words, three days to the come-back
 #             DM)
+#   daily     every migration applied twice, then island_daily.ts
+#             (20261130100000: island opens, the daily line and its day gift,
+#             line days, the lanterns' turnout, the admin totals, staff never
+#             counted, the grants)
+#   builds    every migration applied twice, then builds.ts
+#             (20261130110000: the plot's pieces: one earned per Bangkok day
+#             with a daily line in the season, the lowest free spot, levels,
+#             six spots, undo the same day, who sees which plot, the grants),
+#             with consent off
+#   social    every migration applied twice, then social.ts (20261130120000:
+#             the daily fact DM at fixed times: default on, an explicit off,
+#             staff, unstarted, no consent and erased members left out, the
+#             season bound, active-today and come-back-today skips, one a day;
+#             the claim's re-check; the overdue staff post and its 24 hours;
+#             the reviewer pings; the mentor-seen mark; the peer-check
+#             notice; the social read; the grants), with consent off
+#   update    every migration applied twice, then update_round.ts
+#             (20261130140000: the peer update round at fixed times: which
+#             nights have a round, the open night, the state's phases and
+#             totals (never who), booking and cancelling, the bot's read,
+#             claim and mark, attendance from 19:05 to 19:45, an attended
+#             round as an active day and a lantern, the daily DM's round
+#             fact, the grants), with consent off
+#   together  every migration applied twice, then voice_together.ts
+#             (20261130150000: time together in voice at fixed times: one row
+#             per student per day, only students stored, a retried batch
+#             applied once, the season and day bounds, 15 minutes as an
+#             active day (visited_on, the lanterns, the build pieces, never
+#             twice with a round), the team's minutes and live cue, the daily
+#             DM's minutes, retention, the grants), with consent off
+#   encounter every migration applied twice, then encounter.ts
+#             (20261130160000: P'Seed's encounter: the prize pool and its
+#             rarities, grants per 30 minutes together and at most 2 a day,
+#             idempotent, only students on a team in a season; the open:
+#             never an owned or waiting look, the fallbacks, kept, no
+#             duplicates under many opens; the odds within tolerance over many
+#             rolls; the island's read; retention; RLS and the grants), with
+#             consent off
+#   talk      every migration applied twice, then talk.ts (20261201220000:
+#             "คุยกับพี่" at fixed times: the switch and the hours, the state,
+#             asking (students only, consent, inside the hours, one waiting
+#             at a time, the help caps, a help request in the mentors' queue
+#             and the staff card), the first "ไปเลย" wins (reviewers and
+#             admins only, the help claimed, the help channel post), the
+#             15-minute sweep and its note, the post's read (teammates only
+#             when the team shows its name), the week's counts and median,
+#             the admin view and hours, erasure, the grants)
 #
 #   supabase/tests/shift_quests/run-local.sh       # or: pnpm test:db:quests
 #   PG_BIN=/usr/lib/postgresql/15/bin supabase/tests/shift_quests/run-local.sh
@@ -293,7 +340,22 @@ WITH fns0 AS (
       -- 20261120120000_shift_quest_deep_fire: the island's read of the deep fire.
       OR p.proname = 'shift_quest_deepfire'
       -- 20261121090000_shift_quest_away: the return card's answer, the admin report and its reveal.
-      OR p.proname IN ('shift_quest_away_answer', 'shift_quest_admin_away', 'shift_quest_admin_away_reveal') AS web_only
+      OR p.proname IN ('shift_quest_away_answer', 'shift_quest_admin_away', 'shift_quest_admin_away_reveal')
+      -- 20261130100000_shift_quest_island_daily: opens, the daily line and its gift, the turnout, the admin totals.
+      OR p.proname IN ('shift_quest_island_open', 'shift_quest_island_daily', 'shift_quest_day_gift',
+        'shift_quest_admin_island_opens')
+      -- 20261130110000_shift_quest_plot_builds: the plot's pieces are the website's.
+      OR p.proname IN ('shift_quest_builds', 'shift_quest_build_place', 'shift_quest_build_undo')
+      -- 20261130120000_shift_quest_social: the mentor-seen mark and the island's social read.
+      OR p.proname IN ('shift_quest_review_seen', 'shift_quest_social')
+      -- 20261130140000_shift_quest_update_round: the island's round state, booking and cancelling.
+      OR p.proname IN ('shift_quest_update_round', 'shift_quest_update_book', 'shift_quest_update_cancel')
+      -- 20261130150000_shift_quest_voice_together: the island's read of time together.
+      OR p.proname = 'shift_quest_together'
+      -- 20261130160000_shift_quest_encounter: the island's read of P'Seed's encounter.
+      OR p.proname = 'shift_quest_encounters'
+      -- 20261201220000_shift_quest_talk: the island's talk state and ask.
+      OR p.proname IN ('shift_quest_talk_state', 'shift_quest_talk_ask') AS web_only
   FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
   WHERE n.nspname = 'public' AND p.proname LIKE 'shift\_quest\_%'
 ), fns AS (
@@ -440,7 +502,33 @@ web_allow(sig) AS (VALUES
   ('shift_quest_away_set(text,boolean)'),
   ('shift_quest_away_answer(text,date,text,text)'),
   ('shift_quest_admin_away(text)'),
-  ('shift_quest_admin_away_reveal(text,uuid)')
+  ('shift_quest_admin_away_reveal(text,uuid)'),
+  -- 20261130100000_shift_quest_island_daily.
+  ('shift_quest_island_open(text,text)'),
+  ('shift_quest_island_daily(text)'),
+  ('shift_quest_day_gift(text)'),
+  ('shift_quest_admin_island_opens(text,date,date)'),
+  -- 20261130110000_shift_quest_plot_builds.
+  ('shift_quest_builds(text)'),
+  ('shift_quest_build_place(text,text)'),
+  ('shift_quest_build_undo(text)'),
+  -- 20261130120000_shift_quest_social.
+  ('shift_quest_daily_state(text)'),
+  ('shift_quest_daily_set(text,boolean)'),
+  ('shift_quest_review_seen(text,uuid)'),
+  ('shift_quest_social(text)'),
+  -- 20261130140000_shift_quest_update_round.
+  ('shift_quest_update_round(text)'),
+  ('shift_quest_update_book(text,date)'),
+  ('shift_quest_update_cancel(text,date)'),
+  -- 20261130150000_shift_quest_voice_together.
+  ('shift_quest_together(text)'),
+  -- 20261130160000_shift_quest_encounter.
+  ('shift_quest_encounter_open(text)'),
+  ('shift_quest_encounters(text)'),
+  -- 20261201220000_shift_quest_talk.
+  ('shift_quest_talk_state(text)'),
+  ('shift_quest_talk_ask(text,text,text,uuid)')
 ), web_applied AS (
   SELECT to_regprocedure('public.shift_quest_board(text)') IS NOT NULL AS yes
 )
@@ -503,10 +591,20 @@ echo "# migrations"
 for f in "${MIGRATIONS[@]}"; do echo "apply $(basename "$f")"; done
 new_db once
 apply once "single pass" "${MIGRATIONS[@]}"
-for DB in rules island flows islandflows board canvas campfire live player roots tree reset evidence peer treepost webeverything visitors news newsmissed campfirecall deepfire away nudges; do
-  new_db "$DB"
-  apply "$DB" "first pass" "${MIGRATIONS[@]}"
-  apply "$DB" "second pass" "${MIGRATIONS[@]}"
+# The first database gets every migration twice. The rest start as a template
+# copy of it: the same catalog and rows as applying twice again, in a fraction
+# of the time (no migration touches pg_database or per-database settings,
+# which a copy would not carry).
+TWICE=""
+for DB in rules island flows islandflows board canvas campfire live player roots tree reset evidence peer treepost webeverything visitors news newsmissed campfirecall deepfire away nudges daily builds social update together encounter talk; do
+  if [ -z "$TWICE" ]; then
+    new_db "$DB"
+    apply "$DB" "first pass" "${MIGRATIONS[@]}"
+    apply "$DB" "second pass" "${MIGRATIONS[@]}"
+    TWICE="$DB"
+  else
+    "${PSQL[@]}" -d postgres -c "CREATE DATABASE $DB TEMPLATE $TWICE"
+  fi
 done
 # The suites written before consent (20261111095000) expect names and shares
 # without it: they run with consent_required off. player.ts tests both.
@@ -600,6 +698,13 @@ suite "campfire call and evening guest" campfirecall campfire_call.ts
 suite "deep fire" deepfire deepfire.ts
 suite "come-back DM and return card" away away.ts
 suite "DMs on by default" nudges nudges.ts
+suite "island opens, daily line, gift and turnout" daily island_daily.ts
+suite "plot builds" builds builds.ts
+suite "daily DM, reviewer alerts, mentor seen, peer up front" social social.ts
+suite "peer update round" update update_round.ts
+suite "time together in voice" together voice_together.ts
+suite "P'Seed's encounter" encounter encounter.ts
+suite "talk with a mentor" talk talk.ts
 # island_rules.ts runs against wave 1 alone once it knows to skip season cases.
 if [ "${#WAVE1[@]}" -lt "${#MIGRATIONS[@]}" ] && grep -q SHIFT_QUESTS_WAVE "$HERE/island_rules.ts"; then
   export SHIFT_QUESTS_WAVE=1

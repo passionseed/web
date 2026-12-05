@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
 import { ArrowUpRight, BookOpen, Combine, Flag, Lightbulb, Lock, Megaphone, Play, UserRound } from "lucide-react";
@@ -93,15 +94,29 @@ function StarterTile({ column, onOpen }: { column: BoardColumn; onOpen: () => vo
 
 function OwnerTile({ chapter, problem, index, onOpen }: { chapter: ElementChapter; problem: OwnerProblem; index: number; onOpen: () => void }) {
   return (
-    <button type="button" onClick={onOpen} className={OPEN_TILE} aria-label={`เจ้าของโจทย์ ${problem.ownerTh}: ${problem.titleTh}`}>
+    <button
+      type="button"
+      onClick={onOpen}
+      className={OPEN_TILE}
+      aria-label={`${problem.newsClip ? "คลิปจาก" : "เจ้าของโจทย์"} ${problem.ownerTh}: ${problem.titleTh}`}
+    >
       <TileTop icon={Megaphone} index={index} color={chapter.color} sample={problem.demo} />
-      <span className="line-clamp-3 text-xl text-[#faf8f4]" style={{ fontFamily: EL_FONT.display, fontWeight: 300, lineHeight: 1.3 }}>
+      {/* line-clamp hides overflow, which clips stacked Thai marks (น้ำ) above line one; the padding gives them room, the margin keeps the layout. */}
+      <span className="-mt-[0.3em] line-clamp-3 pt-[0.3em] text-xl text-[#faf8f4]" style={{ fontFamily: EL_FONT.display, fontWeight: 300, lineHeight: 1.3 }}>
         {problem.titleTh}
       </span>
       <span className={`flex items-center gap-3 text-xs ${CREAM_DIM}`} style={{ fontFamily: BODY_FONT }}>
-        <IconLabel icon={UserRound} className="min-w-0">
-          <span className="line-clamp-1">{problem.ownerTh}</span>
-        </IconLabel>
+        {problem.photo ? (
+          // The owner's face on the tile: the same square photo as their panel.
+          <span className="inline-flex min-w-0 items-center gap-2.5">
+            <Image src={problem.photo} alt="" width={40} height={40} className="h-10 w-10 shrink-0 object-cover" />
+            <span className="line-clamp-2 text-sm text-[#e6e1d7]">{problem.ownerTh}</span>
+          </span>
+        ) : (
+          <IconLabel icon={UserRound} className="min-w-0">
+            <span className="line-clamp-1">{problem.ownerTh}</span>
+          </IconLabel>
+        )}
         {problem.clip ? (
           <IconLabel icon={Play} color={chapter.color} className="shrink-0">
             คลิป

@@ -1,10 +1,10 @@
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
-import type { Registration } from "@/lib/hackathon/elemental/registration";
+import { GRADE_LABEL_TH, type Registration } from "@/lib/hackathon/elemental/registration";
 import {
   getRegistrationForNotice,
   listRegistrationTotals,
 } from "@/lib/supabase/hackathon-event-registrations";
-import { buildPaidPayload, buildSignupPayload, postHackathonWebhook } from "./notify-discord";
+import { buildIslandConflictPayload, buildPaidPayload, buildSignupPayload, postHackathonWebhook } from "./notify-discord";
 import { summarizeRegistrations } from "./seats";
 
 /**
@@ -30,6 +30,7 @@ export async function notifyElementalSignup(
         signupNumber: t.signups,
         members: input.members.map((m) => ({
           name: m.nickname || m.fullName.split(" ")[0],
+          grade: m.grade ? GRADE_LABEL_TH[m.grade] : null,
           school: m.school,
         })),
         teamMode: input.teamMode,
@@ -41,6 +42,15 @@ export async function notifyElementalSignup(
     );
   } catch (error) {
     console.error("[elemental] sign-up ping failed", error);
+  }
+}
+
+/** One Discord account on two paid sign-ups: tell staff, with the registration id only. */
+export async function notifyElementalIslandConflict(registrationId: string): Promise<void> {
+  try {
+    await postHackathonWebhook(buildIslandConflictPayload(registrationId));
+  } catch (error) {
+    console.error("[elemental] island conflict ping failed", error);
   }
 }
 

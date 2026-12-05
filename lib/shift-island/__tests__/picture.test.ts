@@ -187,6 +187,23 @@ describe("the living island's scene", () => {
     expect(JSON.stringify(islandPicture(map(plots(12)))!.scene)).not.toContain("โปรเจกต์");
   });
 
+  it("carries the pieces of shown plots for the web to draw, never a plain plot's, and the PNG's version stays", () => {
+    const input = plots(3);
+    const before = pictureVersion(map(input));
+    input[0] = { ...input[0], builds: [{ piece: "hut", level: 2, spot: 1 }] };
+    input[1] = { ...input[1], plain: true, builds: [{ piece: "well", level: 1, spot: 1 }] };
+    const picture = islandPicture(map(input))!;
+    expect((picture.scene as { builds?: unknown }).builds).toEqual([{ slot: 1, pieces: [{ piece: "hut", level: 2, spot: 1 }] }]);
+    expect(picture.hotspots[0].builds).toEqual([{ piece: "hut", level: 2, spot: 1 }]);
+    expect(picture.hotspots[1].builds).toBeUndefined();
+    // The PNG never draws pieces, so its version ignores them.
+    expect(pictureVersion(map([input[0], ...plots(3).slice(1)]))).toBe(before);
+  });
+
+  it("carries no pieces when no plot has any", () => {
+    expect("builds" in islandPicture(map(plots(3)))!.scene!).toBe(false);
+  });
+
   it("is null, and the PNG picture stays, when the scene cannot be built", () => {
     buildScene.mockImplementationOnce(() => {
       throw new render.RenderError("missing_sprite", "well");

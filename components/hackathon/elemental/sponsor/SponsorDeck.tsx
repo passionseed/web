@@ -219,7 +219,7 @@ const DAYS: { day: string; events: [string | null, string, ElementalSlotKind][] 
     day: formatThaiDate(date),
     events: PROGRAM.filter((s) => s.date === date).map((s): [string | null, string, ElementalSlotKind] => [s.time ? `${s.time} น.` : null, s.th, s.kind]),
   }));
-const SLOT_COLOR: Record<ElementalSlotKind, string> = { open: EL.aetherGrey, workshop: EL.toxicCyan, build: EL.toxicCyan, due: EL.flame, demo: EL.toxicYellow };
+const SLOT_COLOR: Record<ElementalSlotKind, string> = { open: EL.aetherGrey, workshop: EL.toxicCyan, build: EL.toxicCyan, qualifier: EL.toxicCyan, due: EL.flame, demo: EL.toxicYellow };
 
 /** Why this hackathon is different: told by Angpao, 2026-11-20. */
 const SUPPORTS: [IconName, string, string][] = [
@@ -611,7 +611,7 @@ export function SponsorDeck() {
         <Tag n="05 JUDGING" light />
         <H2>เกณฑ์การตัดสิน</H2>
         <p className="m-0 mt-3 max-w-[900px] text-[16px] leading-[1.65]" style={{ fontFamily: EL_FONT.display, fontWeight: 300, color: EL.inkSoft }}>
-          ทุกทีมส่งผลงานรอบสุดท้ายภายในพฤหัสบดี 10 ธ.ค. 23:00 น. แต่ละเกณฑ์ตรงกับสิ่งที่สอนในเวิร์กช็อป มือใหม่จึงรู้ว่าต้องทำอะไรเพื่อให้ได้คะแนน
+          ทุกทีมส่งผลงานรอบสุดท้ายภายในพฤหัสบดี 10 ธ.ค. 18:00 น. แต่ละเกณฑ์ตรงกับสิ่งที่สอนในเวิร์กช็อป มือใหม่จึงรู้ว่าต้องทำอะไรเพื่อให้ได้คะแนน
           <Draft>เกณฑ์: Claude ร่าง</Draft>
         </p>
         <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-stretch" style={{ fontFamily: EL_FONT.display }}>

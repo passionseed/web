@@ -53,7 +53,16 @@ export function formatTeamCode(inviteCode: string): string {
   return inviteCode.slice(0, TEAM_CODE_LENGTH).replace(/(.{4})(?=.)/g, "$1 ");
 }
 
-export type TeamChangeError = "closed" | "cancelled" | "in_team" | "not_in_team" | "team_not_found" | "team_full";
+export type TeamChangeError =
+  | "closed"
+  | "cancelled"
+  | "in_team"
+  | "not_in_team"
+  | "same_team"
+  | "team_not_found"
+  | "team_full"
+  | "not_starter"
+  | "member_not_found";
 
 /** Why this sign-up can't join that team, or null when it can. */
 export function joinTeamError(
@@ -68,6 +77,24 @@ export function joinTeamError(
   return null;
 }
 
+/**
+ * Why this sign-up can't move from its team to that one, or null when it can.
+ * A move is a leave and a join in one step, asked for from a team's invite
+ * link by someone already in another team (Big, 2026-11-28: joining a team
+ * "when u alr reg as 199 alone or 149" didn't work).
+ */
+export function switchTeamError(
+  reg: TeamChanger,
+  team: { id: string; spotsLeft: number } | null,
+): TeamChangeError | null {
+  if (reg.status === "cancelled") return "cancelled";
+  if (!reg.teamId) return "not_in_team";
+  if (!team) return "team_not_found";
+  if (team.id === reg.teamId) return "same_team";
+  if (team.spotsLeft < reg.memberCount) return "team_full";
+  return null;
+}
+
 /** Why this sign-up can't start a team, or null when it can. */
 export function createTeamError(reg: TeamChanger): TeamChangeError | null {
   if (reg.status === "cancelled") return "cancelled";
@@ -78,6 +105,23 @@ export function createTeamError(reg: TeamChanger): TeamChangeError | null {
 export function leaveTeamError(reg: TeamChanger): TeamChangeError | null {
   if (reg.status === "cancelled") return "cancelled";
   return reg.teamId ? null : "not_in_team";
+}
+
+/**
+ * Why the person who started a team can't take that sign-up out of it, or null
+ * when they can (Angpao, 2026-12-01: the starter can remove someone, who then
+ * comes alone). Only from the starter's own page, only someone else on the same
+ * team, and never a cancelled sign-up.
+ */
+export function removeMemberError(
+  starter: TeamChanger & { id: string; isTeamStarter: boolean },
+  member: { id: string; teamId: string | null; status: TeamChanger["status"] } | null,
+): TeamChangeError | null {
+  if (starter.status === "cancelled") return "cancelled";
+  if (!starter.teamId) return "not_in_team";
+  if (!starter.isTeamStarter) return "not_starter";
+  if (!member || member.id === starter.id || member.teamId !== starter.teamId || member.status === "cancelled") return "member_not_found";
+  return null;
 }
 
 /**

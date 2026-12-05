@@ -707,7 +707,7 @@ async function main(): Promise<void> {
   r = await run("command", { ...S, command: "inbox" });
   // The reason is what the admin was told the student sees (review findings 6 and 12).
   check(
-    r.content.includes(`🌟 ทีมพี่เลี้ยงชื่นชมงานของคุณ (${category}): Turned a failed test into a clear next step`),
+    r.content.includes(`🌟 พี่บิ๊กหรือพี่เปาชื่นชมงานของคุณ (${category}): Turned a failed test into a clear next step`),
     "the student is told, with the category and the reason",
     r.content
   );
@@ -804,7 +804,12 @@ async function main(): Promise<void> {
     "the post names nobody and pings nobody",
     post?.payload
   );
-  const delivered = await db.query("select status, discord_message_id from public.shift_quest_outbox where kind = 'island_weekly'");
+  // Only the fixture's week (Monday 2026-11-09). The delivery tick enqueues with
+  // the real clock too, so a run after 18:00 on a real Monday adds a second,
+  // pending row for the current week.
+  const delivered = await db.query(
+    "select status, discord_message_id from public.shift_quest_outbox where kind = 'island_weekly' and dedupe_key = 'island:2026-W46'"
+  );
   check(delivered.rows[0]?.status === "sent" && Boolean(delivered.rows[0]?.discord_message_id), "the outbox row is marked sent", delivered.rows);
 
   r = await run("button", { ...S, customId: `sq|is_name|${projectId}|off` });

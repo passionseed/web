@@ -14,6 +14,7 @@ import { DEEPFIRE_SCHEMA, lobbyProblem, refreshDeepFire, type LobbyGuild } from 
 import { DEEPFIRE_ADMIN } from "../deepfireCopy";
 import { cid, isUuid } from "../ids";
 import { I, stageBar } from "../island/copy";
+import { TALK_ADMIN } from "../talkCopy";
 import { ButtonStyle, GateError, button, buttonRows, modal, parseDate, selectRow, show, textValue, type Block, type View } from "../ui";
 import { ledgerReason } from "./student";
 import { picked, type HandlerSet } from "./types";
@@ -114,6 +115,8 @@ interface Status {
   staff: Record<string, number>;
   outbox: { pending: number; blocked: number; failed: number };
   data_requests_open: number;
+  /** 20261201220000_shift_quest_talk: the last 7 days of "คุยกับพี่"; absent on an older database. */
+  talk?: { asked: number; answered: number; median_minutes: number | string | null };
 }
 
 /** ✅ configured, ⚠️ missing. */
@@ -232,6 +235,10 @@ const FEATURES: { key: string; label: string; setting: string; optional?: boolea
   // 20261121090000_shift_quest_away (schema 23): the island's DM consent strip and settings line, the return card, and
   // the come-back DM, all at once. Off by default. DRAFT for the Thai review.
   { key: "away", label: "ชวนกลับเกาะ (DM และการ์ดตอนกลับมา)", setting: "away_enabled", optional: true },
+  // 20261130140000_shift_quest_update_round: booking on the island and the bot's round. On by default. DRAFT.
+  { key: "update_round", label: "วงเล่าความคืบหน้า (จองบนเกาะ)", setting: "update_round_enabled", optional: true },
+  // 20261201220000_shift_quest_talk: "คุยกับพี่" on the island. Off by default. DRAFT. Hours and the log: /admin talk.
+  { key: "talk", label: TALK_ADMIN.feature, setting: "talk_enabled", optional: true },
 ];
 
 /**
@@ -258,6 +265,14 @@ export function statusView(s: Status, saved = false): View {
       ? `✅ บทบาทนักเรียน: ${st.student_role_ids.map((r) => `<@&${r}>`).join(" ")}`
       : "⚠️ บทบาทนักเรียน: ยังไม่ตั้ง นักเรียนยังใช้ไม่ได้ (/admin student-role)",
   ];
+  // 20261130120000: who review posts ping. Only whether it is set (the status never carries the id). Thai reviewed 2026-11-30.
+  if ("reviewer_role_set" in st) {
+    setup.push(
+      st.reviewer_role_set === true
+        ? "✅ บทบาทพี่เลี้ยง: ตั้งแล้ว งานรอรีวิวจะแท็กบทบาทนี้"
+        : "⚪ บทบาทพี่เลี้ยง: ยังไม่ตั้ง งานรอรีวิวแท็กเฉพาะคนที่มีบทบาท reviewer ในแอป (/admin reviewer-role)"
+    );
+  }
   let channelMissing = false;
   for (const c of CHANNELS) {
     // A database older than the setting has no key for it: say nothing about it.
@@ -285,6 +300,10 @@ export function statusView(s: Status, saved = false): View {
     `ทีม: admin ${s.staff.admin} · reviewer ${s.staff.reviewer} · fulfillment ${s.staff.fulfillment}`,
     `ข้อความรอส่ง ${s.outbox.pending} · รอตั้งห้อง/รอเปิดแชร์ ${s.outbox.blocked} · ส่งไม่สำเร็จ ${s.outbox.failed}`,
     `คำขอเรื่องข้อมูลที่เปิดอยู่: ${s.data_requests_open}${s.data_requests_open > 0 ? " · ดูที่ /admin data" : ""}`,
+    // 20261201220000: requests, answers and the median minutes to ไปเลย, the last 7 days (counts only).
+    ...(s.talk
+      ? [TALK_ADMIN.statusLine(Number(s.talk.asked) || 0, Number(s.talk.answered) || 0, s.talk.median_minutes == null ? null : Number(s.talk.median_minutes))]
+      : []),
   ];
 
   // Missing terms already show under the switch they hold back, with their command.
@@ -575,6 +594,13 @@ export const admin: HandlerSet = {
         i.options.getString("action", true) === "remove" ? "student_role_remove" : "student_role_add",
         i.options.getRole("role", true).id
       );
+      await show(i, statusView(status, true));
+    },
+
+    /** 20261130120000: the Discord role review posts ping (shift_quest_admin_set 'reviewer_role'); no role clears it. */
+    async "admin reviewer-role"(i, ctx) {
+      requireStaff(ctx, ADMIN);
+      const status = await ctx.api.call<Status>("shift_quest_admin_set", ctx.userId, "reviewer_role", i.options.getRole("role")?.id ?? "");
       await show(i, statusView(status, true));
     },
 

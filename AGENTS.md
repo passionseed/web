@@ -21,7 +21,8 @@ Where facts live:
 
 ## Making changes
 
-`main` is protected and every merge to it deploys to production on Vercel.
+`main` is protected. Merges update CSII staging, and production releases are explicit.
+See the [deployment runbook](docs/operations/DEPLOYMENT_SETUP.md).
 
 1. **Never push to `main`.** Create a branch (`fix/...`, `feat/...`, `docs/...`) and open a pull request.
    Write its description for a person reading on a phone, in the order of
@@ -30,7 +31,7 @@ Where facts live:
    why, what to look at closely, then everything else folded away. Say what changed for the
    person using it, not which files moved. No tool footer such as "Generated with Claude Code".
 2. **CI must pass before merging.** The `build` check runs lint, tests, and `pnpm build`. Run `pnpm lint && pnpm test && pnpm build` locally before pushing.
-3. **Check the Vercel preview** linked on the pull request for any UI change.
+3. **Check a CSII preview** for any UI change. Add `csii-preview` to a ready PR from this repository. Within about 15 minutes it opens at `https://pr-<number>.passionseed.org` (sign in with a `@passionseed.org` email).
 4. **Squash-merge.** The branch is deleted automatically after merging.
 5. **Admin bypass is for emergencies only** (production down). Open a follow-up pull request explaining the bypass.
 
@@ -178,7 +179,6 @@ suggestion against the copy rules above before applying it.
 
 ## Gotchas
 
-- `@/components/map/MapViewer` resolves to `components/map/MapViewer.tsx`. `MapViewer.original.tsx`, `MapViewer.refactored.tsx`, and the `MapViewer/` folder are not what the pages import.
 - When both `Foo.tsx` and `Foo/index.tsx` exist, grep the import statements to find which one is live before editing, and ask if it is still unclear.
 
 <!-- BEGIN:nextjs-agent-rules -->

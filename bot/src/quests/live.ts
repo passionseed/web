@@ -219,12 +219,19 @@ export function liveSignature(d: LivePostData, webUrl: string | null): string {
 }
 
 /**
- * The panel's personal buttons, in order: the first five fill the first row,
- * how to play opens the second. handlers/panel.ts answers each one.
+ * Every target a panel button may carry; handlers/panel.ts answers each one.
+ * "rewards" stays answerable for a post an earlier release drew, until its next edit.
  */
 export const PANEL_TARGETS = ["me", "quests", "checkin", "help", "rewards", "how"] as const;
 
 export type PanelTarget = (typeof PANEL_TARGETS)[number];
+
+/**
+ * The buttons the panel shows, in order: the first four fill the first row,
+ * how to play opens the second. No 🎁 rewards while the island hides the shop
+ * and prizes (components/shift/island/entries.ts, PR #448).
+ */
+export const PANEL_SHOWN: readonly PanelTarget[] = ["me", "quests", "checkin", "help", "how"];
 
 export function isPanelTarget(value: string | undefined): value is PanelTarget {
   return (PANEL_TARGETS as readonly string[]).includes(value ?? "");
@@ -252,8 +259,8 @@ function channelUrl(guildId: string, channelId: string): string {
  * The live card: the picture above the title (when it could be drawn), the
  * numbers, the signs every teammate opted in to show, then when it was
  * updated and the marker the bot finds its post by. Below it, always (with
- * or without the picture), the panel: five personal buttons on the first
- * row; how to play, then the web island, the coworking voice channel and the
+ * or without the picture), the panel: four personal buttons on the first
+ * row (PANEL_SHOWN); how to play, then the web island, the coworking voice channel and the
  * suggestions channel on the second, each link only when there is one.
  */
 export function liveView(d: LivePostData, o: { nowMs: number; guildId: string; webUrl: string | null; picture: boolean | string }): View {
@@ -281,11 +288,7 @@ export function liveView(d: LivePostData, o: { nowMs: number; guildId: string; w
   if (suggest && guild) links.push(linkButton(channelUrl(o.guildId, suggest), LIVE.suggest));
   const rows = [
     new ActionRowBuilder<ButtonBuilder>().addComponents(
-      panelButton("me", ButtonStyle.Primary),
-      panelButton("quests"),
-      panelButton("checkin"),
-      panelButton("help"),
-      panelButton("rewards")
+      ...PANEL_SHOWN.filter((t) => t !== "how").map((t) => panelButton(t, t === "me" ? ButtonStyle.Primary : ButtonStyle.Secondary))
     ),
     new ActionRowBuilder<ButtonBuilder>().addComponents(panelButton("how"), ...links),
   ];

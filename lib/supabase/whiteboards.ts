@@ -135,9 +135,13 @@ export type OpenedBoard = { viewer: Viewer; board: WhiteboardDetail };
  * a row: the sign-in check and the board's rows together, then the people's
  * profiles and admin flags (the viewer's included) together. Same answer as
  * getViewer + roleFor + loadBoard. Returns "signin" when nobody is signed in,
- * null when there is no board or the viewer has no access.
+ * null when there is no board, and `denied` (with the signed-in email) when the
+ * board exists but this account has no access, so the page can say which
+ * account is signed in instead of a bare 404.
  */
-export async function openBoard(boardId: string): Promise<OpenedBoard | "signin" | null> {
+export type BoardDenied = { denied: true; email: string | null };
+
+export async function openBoard(boardId: string): Promise<OpenedBoard | BoardDenied | "signin" | null> {
   const [auth, boardRes, members] = await Promise.all([
     createClient().then((supabase) => supabase.auth.getUser()),
     db()
@@ -169,7 +173,7 @@ export async function openBoard(boardId: string): Promise<OpenedBoard | "signin"
   const mine = members.find((m) => m.user_id === user.id);
   const role: WhiteboardRole | null =
     board.owner_id === user.id ? "owner" : mine ? (mine.role as MemberRole) : isAdmin ? "viewer" : null;
-  if (!role) return null;
+  if (!role) return { denied: true, email: user.email ?? null };
 
   if (mine) {
     // Bookkeeping only: do it after the page is sent.

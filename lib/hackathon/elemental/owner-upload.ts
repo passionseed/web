@@ -57,12 +57,53 @@ export function ownerUploadContentType(fileName: string, fileType: string | unde
   return BY_EXTENSION[ext] ?? null;
 }
 
+/**
+ * The two named photos the kit asks for (Big, 2026-12-02): the storyteller's
+ * portrait, for the name under their clip, and the org's logo, to tag them.
+ * Each has its own picker, and its file name starts "<slot>-" in the bucket so
+ * the team, the checklist and the Discord ping can tell them from photos of
+ * the place.
+ */
+export const OWNER_UPLOAD_SLOTS = ["portrait", "logo"] as const;
+export type OwnerUploadSlot = (typeof OWNER_UPLOAD_SLOTS)[number];
+
+export const OWNER_SLOT_LABEL: Record<OwnerUploadSlot, string> = { portrait: "รูปคนเล่า", logo: "โลโก้องค์กร" };
+
+/** The picker's `accept`: a portrait is a photo; a logo may also come as a PDF. */
+export const OWNER_SLOT_ACCEPT: Record<OwnerUploadSlot, string> = {
+  portrait: "image/*,.heic,.heif",
+  logo: "image/*,.heic,.heif,application/pdf,.pdf",
+};
+
+export function parseOwnerUploadSlot(value: unknown): OwnerUploadSlot | null {
+  return OWNER_UPLOAD_SLOTS.find((s) => s === value) ?? null;
+}
+
+/** The name a slot's file is stored under, so ownerUploadKey keeps the "<slot>-" mark. */
+export const slotFileName = (slot: OwnerUploadSlot | null, fileName: string) => (slot ? `${slot}-${fileName}` : fileName);
+
+/** Which slot a stored key was sent through, from its "<slot>-" mark; null for any other file. */
+export function ownerUploadSlot(key: string): OwnerUploadSlot | null {
+  const name = shortName(key);
+  return OWNER_UPLOAD_SLOTS.find((s) => name.startsWith(`${s}-`)) ?? null;
+}
+
+/** The newest file sent through each slot, from an org's uploads (keys sort by time within a day folder). */
+export function latestSlotFiles<T extends { key: string }>(files: readonly T[]): Partial<Record<OwnerUploadSlot, T>> {
+  const out: Partial<Record<OwnerUploadSlot, T>> = {};
+  for (const f of [...files].sort((a, b) => a.key.localeCompare(b.key))) {
+    const slot = ownerUploadSlot(f.key);
+    if (slot) out[slot] = f;
+  }
+  return out;
+}
+
 export type OwnerUploadCheck =
   | { ok: true; contentType: string; extension: string }
   | { ok: false; error: string };
 
-export function checkOwnerUpload(input: { fileName: unknown; fileType: unknown; fileSize: unknown }): OwnerUploadCheck {
-  const { fileName, fileType, fileSize } = input;
+export function checkOwnerUpload(input: { fileName: unknown; fileType: unknown; fileSize: unknown; slot?: OwnerUploadSlot | null }): OwnerUploadCheck {
+  const { fileName, fileType, fileSize, slot = null } = input;
   if (typeof fileName !== "string" || fileName.trim().length === 0 || fileName.length > 255) {
     return { ok: false, error: "ชื่อไฟล์ไม่ถูกต้อง" };
   }
@@ -78,6 +119,12 @@ export function checkOwnerUpload(input: { fileName: unknown; fileType: unknown; 
   }
   if (contentType === "text/plain" && fileSize > OWNER_NOTE_MAX_BYTES) {
     return { ok: false, error: "ข้อความยาวเกินไป" };
+  }
+  if (slot === "portrait" && !contentType.startsWith("image/")) {
+    return { ok: false, error: "รูปคนเล่าต้องเป็นไฟล์รูป" };
+  }
+  if (slot === "logo" && !contentType.startsWith("image/") && contentType !== "application/pdf") {
+    return { ok: false, error: "โลโก้ต้องเป็นไฟล์รูปหรือ PDF" };
   }
   return { ok: true, contentType, extension: TYPES[contentType] };
 }
@@ -113,7 +160,7 @@ export function formatFileSize(bytes: number): string {
 }
 
 /** The file's own name, without the folder, time and random parts. */
-const shortName = (key: string) => key.split("/").pop()!.replace(/^\d+_[a-z0-9]+_/, "");
+export const shortName = (key: string) => key.split("/").pop()!.replace(/^\d+_[a-z0-9]+_/, "");
 
 /** Discord caps a message at 2000 characters, so list at most this many files. */
 const LISTED = 12;

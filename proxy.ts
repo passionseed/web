@@ -2,6 +2,14 @@ import { NextResponse, type NextRequest } from "next/server";
 import { routingPathname, updateSession } from "@/utils/supabase/proxy";
 import { adminPreviewPath } from "@/lib/og/linkPreviewBots";
 import { isTrustedAdminRequest } from "@/lib/security/request-origin";
+import {
+  AB_COOKIE,
+  AB_COOKIE_MAX_AGE,
+  AB_PAGE_PATH,
+  AB_TEST_ON,
+  isAbPreview,
+  pickAbCookie,
+} from "@/lib/hackathon/elemental/ab";
 
 /**
  * Supabase Auth reports OAuth failures by redirecting to the project's Site URL
@@ -52,16 +60,63 @@ const PUBLIC_SEARCH_ROUTES = new Set([
  * (maps progress, assignments): the CDN would serve one user's data to the next.
  */
 function apiCacheControl(pathname: string): string | null {
-  if (pathname === '/api/admin' || pathname.startsWith('/api/admin/')) return 'private, no-store'
+  if (
+    pathname === '/api/admin' ||
+    pathname.startsWith('/api/admin/') ||
+    pathname === '/api/studio/radar-voice' ||
+    pathname.startsWith('/api/studio/radar-voice/')
+  ) return 'private, no-store'
   if (pathname.startsWith('/api/hero-galaxy')) return 'public, s-maxage=300, stale-while-revalidate=600'
   if (pathname.startsWith('/api/tcas')) return 'public, s-maxage=300, stale-while-revalidate=600'
   if (PUBLIC_SEARCH_ROUTES.has(pathname)) return 'public, s-maxage=300, stale-while-revalidate=600'
   return null
 }
 
+/** A random number in [0, 1) from the platform's secure generator. */
+function secureRandomUnit(): number {
+  const word = new Uint32Array(1);
+  crypto.getRandomValues(word);
+  return word[0] / 2 ** 32;
+}
+
+/**
+ * The Elemental landing A/B test cookie to set on this request, or null to
+ * leave it (lib/hackathon/elemental/ab.ts). Only page loads of exactly
+ * /hackathon/elemental get one, so other pages, assets and APIs never do.
+ */
+function elementalAbCookie(request: NextRequest, routePath: string): string | null {
+  if (!AB_TEST_ON) return null;
+  if (request.method !== "GET" && request.method !== "HEAD") return null;
+  if (routePath !== AB_PAGE_PATH) return null;
+  return pickAbCookie(
+    request.cookies.get(AB_COOKIE)?.value,
+    request.nextUrl.searchParams.get("ab"),
+    secureRandomUnit()
+  );
+}
+
+/** Set the el_ab cookie: 30 days for a real assignment, the browser session for a ?ab= preview. */
+function setElementalAbCookie(response: NextResponse, value: string): void {
+  response.cookies.set(AB_COOKIE, value, {
+    path: "/",
+    ...(isAbPreview(value) ? {} : { maxAge: AB_COOKIE_MAX_AGE }),
+    sameSite: "lax",
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+  });
+}
+
 export default async function proxy(request: NextRequest) {
+  // Route checks below use the decoded path, the one Next's router matches.
+  const routePath = routingPathname(request.nextUrl.pathname);
+
   // Cookie-authenticated admin mutations must reject cross-origin requests.
-  if (request.nextUrl.pathname.startsWith("/api/admin/") && !isTrustedAdminRequest(request)) {
+  if (
+    (routePath.startsWith("/api/admin/") ||
+      routePath === "/api/studio/radar-voice" ||
+      routePath.startsWith("/api/studio/radar-voice/")) &&
+    !isTrustedAdminRequest(request)
+  ) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
@@ -77,9 +132,6 @@ export default async function proxy(request: NextRequest) {
   if (request.nextUrl.pathname.startsWith('/go/') || request.nextUrl.pathname.startsWith('/r/')) {
     return NextResponse.next({ request });
   }
-
-  // Route checks below use the decoded path, the one Next's router matches.
-  const routePath = routingPathname(request.nextUrl.pathname)
 
   // Add caching headers for GET API requests
   if (request.method === 'GET' && routePath.startsWith('/api/')) {
@@ -97,8 +149,30 @@ export default async function proxy(request: NextRequest) {
   // The root layout reads this to set <html lang> (lib/i18n/page-language.ts).
   request.headers.set("x-page-path", routePath);
 
+  const abCookie = elementalAbCookie(request, routePath);
+
+  // Elemental A/B preview (?ab=a or ?ab=b): set the preview cookie and
+  // redirect to the same address without ?ab=, so a link copied from the
+  // address bar never forces a variant on whoever opens it.
+  if (abCookie && isAbPreview(abCookie)) {
+    const clean = request.nextUrl.clone();
+    clean.searchParams.delete("ab");
+    const redirect = NextResponse.redirect(clean);
+    redirect.headers.set("Cache-Control", "private, no-store");
+    setElementalAbCookie(redirect, abCookie);
+    return redirect;
+  }
+
+  // Elemental A/B test: set on the request too, so the page renders the
+  // visitor's variant on their very first visit. updateSession forwards the
+  // request's headers, cookie header included.
+  if (abCookie) request.cookies.set(AB_COOKIE, abCookie);
+
   // Handle Supabase session updates for page navigations only
-  return await updateSession(request);
+  const response = await updateSession(request);
+
+  if (abCookie) setElementalAbCookie(response, abCookie);
+  return response;
 }
 
 export const config = {
