@@ -17,7 +17,7 @@ const header = (gif: Buffer) => ({ magic: gif.subarray(0, 6).toString("latin1"),
 describe("renderWebIslandGif", () => {
   it("draws the landscape island in the web's look: a looping GIF of the same size, richer than the plain tiles", () => {
     const web = renderWebIslandGif(PLOTS, { layout: "landscape", campfire: 2, visitors: 3 });
-    expect(header(web.gif)).toEqual({ magic: "GIF89a", width: 1600, height: 896 });
+    expect(header(web.gif)).toEqual({ magic: "GIF89a", width: 1600, height: 1152 });
     expect(web.frames).toBeGreaterThan(1);
     const plain = renderElementalGif(PLOTS, { layout: "landscape", campfire: 2, visitors: 3 });
     expect(web.gif.equals(plain.gif)).toBe(false);

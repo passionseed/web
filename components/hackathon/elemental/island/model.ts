@@ -56,6 +56,6 @@ export function pictureVersion(plots: readonly ElementalPublicPlot[], health: Re
 
 /** The PNG's size at scale 1 per layout (lib/elemental/island/layout.ts; a picture test holds them equal). */
 export const PICTURE_SIZE: Readonly<Record<Orientation, { width: number; height: number }>> = {
-  landscape: { width: 1600, height: 896 },
-  portrait: { width: 896, height: 1600 },
+  landscape: { width: 1600, height: 1152 },
+  portrait: { width: 1152, height: 1600 },
 };

@@ -19,7 +19,7 @@ import { flagSprite } from "../../../bot/assets/elemental/sprites";
 
 import { elementalLayout, treeBase, type ElementalLayout, type Orientation } from "./layout";
 import { MAX_BADGE_PIPS, MAX_STAGE, type ElementalScene } from "./scene";
-import { LABEL_ROOM_MAX, LABEL_SPACING, NAME_FONT_PX, maxLabelWidth, nameRect, type FittedName } from "./names";
+import { LABEL_ROOM_MAX, LABEL_SPACING, labelHeight, nameRect, type FittedName, type LabelRoom } from "./names";
 import { TAG_GLYPH, plotTag } from "./pixelFont";
 import type { SectorElement } from "./sectors";
 import { bitmap, spriteBox } from "./surface";
@@ -97,7 +97,7 @@ export interface PlotPlacement {
 }
 
 /** One plot's drawing in this layout; with a fitted name (names.ts), its label takes the number tag's place. */
-export function placePlot(layout: ElementalLayout, plot: PlotPlacement, name: FittedName | null = null): PlotDrawing {
+export function placePlot(layout: ElementalLayout, plot: PlotPlacement, name: FittedName | null = null, room?: LabelRoom): PlotDrawing {
   const { cx, baseY } = treeBase(layout, plot.slot);
   const stage = stageOf(plot.stage);
   const treeSprite = `stage_${stage}`;
@@ -114,7 +114,7 @@ export function placePlot(layout: ElementalLayout, plot: PlotPlacement, name: Fi
     lantern = { sprite: "lantern", x: tree.x + tree.w - l.w, y: baseY - LANTERN_LIFT - l.h };
   }
 
-  const tag = name ? nameRect(name, cx, baseY) : plotTag(plot.slot, cx, baseY, TAG_GLYPH);
+  const tag = name ? nameRect(name, cx, baseY, room) : plotTag(plot.slot, cx, baseY, TAG_GLYPH);
 
   const count = pipsOf(plot.badges);
   const pip = spriteBox("pip");
@@ -145,9 +145,6 @@ export function plotBoxes(scene: Pick<ElementalScene, "plots">, orientation: Ori
   return placePlots(scene, elementalLayout(orientation)).map(({ slot, box }) => ({ slot, left: box.x, top: box.y, width: box.w, height: box.h }));
 }
 
-/** A label's height: one line (names.ts). */
-const LABEL_H = NAME_FONT_PX + 7;
-
 /** Each row's opaque columns of a sprite, [min, max] from its left edge, or null for an empty row. */
 const rowSpans = new Map<string, ([number, number] | null)[]>();
 function spansOf(sprite: string): ([number, number] | null)[] {
@@ -170,15 +167,15 @@ function spansOf(sprite: string): ([number, number] | null)[] {
 }
 
 /**
- * How wide each plot's name label may be, by the real free space around it
- * in this picture: half the gap to the nearest label it would share a line
- * with, and up to the nearest pixel of another plot's tree, flag or lantern
- * in the label's band, less LABEL_SPACING; never under maxLabelWidth (what
- * the lattice always leaves: country.ts spotsClash) and never over
- * LABEL_ROOM_MAX. Labels sized this way never touch, and a label wider than
- * the default never covers a tree.
+ * How far each plot's name label may reach on each side of its tree's
+ * centre, by the real free space around it in this picture: half the gap to
+ * the nearest label it would share a line with on that side, and up to the
+ * nearest pixel of another plot's tree, flag or lantern in the label's band,
+ * less LABEL_SPACING; never over LABEL_ROOM_MAX in all. A label wider than one side allows slides toward
+ * the other (names.ts nameRect). Labels placed this way never touch, and
+ * never cover a tree.
  */
-export function labelRooms(layout: ElementalLayout, plots: readonly Pick<PlotPlacement, "slot" | "stage" | "element" | "lit">[]): Map<number, number> {
+export function labelRooms(layout: ElementalLayout, plots: readonly Pick<PlotPlacement, "slot" | "stage" | "element" | "lit">[]): Map<number, LabelRoom> {
   const placed = plots.map((p) => {
     const { cx, baseY } = treeBase(layout, p.slot);
     const tree = `stage_${stageOf(p.stage)}`;
@@ -192,22 +189,27 @@ export function labelRooms(layout: ElementalLayout, plots: readonly Pick<PlotPla
     }
     return { slot: p.slot, cx, baseY, tree, treeX, treeY: baseY - size.h, boxes };
   });
-  const out = new Map<number, number>();
-  const floor = maxLabelWidth(layout.orientation);
+  const out = new Map<number, LabelRoom>();
+  const LABEL_H = labelHeight(layout.orientation);
   for (const a of placed) {
-    let half = LABEL_ROOM_MAX / 2;
+    let left = LABEL_ROOM_MAX;
+    let right = LABEL_ROOM_MAX;
     const top = a.baseY;
     const bottom = a.baseY + LABEL_H;
     // The room left by something spanning columns [lo, hi] in the label's band.
     const block = (lo: number, hi: number) => {
-      if (hi < a.cx) half = Math.min(half, a.cx - hi - 1 - LABEL_SPACING);
-      else if (lo > a.cx) half = Math.min(half, lo - a.cx - 1 - LABEL_SPACING);
-      else half = 0;
+      if (hi < a.cx) left = Math.min(left, a.cx - hi - 1 - LABEL_SPACING);
+      else if (lo > a.cx) right = Math.min(right, lo - a.cx - LABEL_SPACING);
+      else left = right = 0;
     };
     for (const b of placed) {
       if (b === a) continue;
       // Another label on the same line: each keeps to its half of the gap.
-      if (Math.abs(b.baseY - a.baseY) < LABEL_H + 1) half = Math.min(half, (Math.abs(b.cx - a.cx) - LABEL_SPACING) / 2);
+      if (Math.abs(b.baseY - a.baseY) < LABEL_H + 1) {
+        const half = (Math.abs(b.cx - a.cx) - LABEL_SPACING) / 2;
+        if (b.cx < a.cx) left = Math.min(left, half);
+        else right = Math.min(right, half);
+      }
       // Another plot's tree: its opaque pixels on the label's rows.
       const spans = spansOf(b.tree);
       for (let y = Math.max(top, b.treeY); y < Math.min(bottom, b.treeY + spans.length); y++) {
@@ -216,7 +218,16 @@ export function labelRooms(layout: ElementalLayout, plots: readonly Pick<PlotPla
       }
       for (const r of b.boxes) if (r.y < bottom && r.y + r.h > top) block(r.x, r.x + r.w - 1);
     }
-    out.set(a.slot, Math.max(floor, Math.min(LABEL_ROOM_MAX, Math.floor(half) * 2)));
+    // Both sides together at most LABEL_ROOM_MAX, the bigger side trimmed first. Hemmed in on both sides
+    // (a tall canopy below on each diagonal) the room may be under the lattice's floor: the label shrinks,
+    // or the plot keeps its number (names.ts), rather than covering a tree.
+    let l = Math.max(0, Math.floor(left));
+    let r = Math.max(0, Math.floor(right));
+    if (l + r > LABEL_ROOM_MAX) {
+      if (l >= r) l = Math.max(LABEL_ROOM_MAX / 2, LABEL_ROOM_MAX - r);
+      r = Math.min(r, LABEL_ROOM_MAX - l);
+    }
+    out.set(a.slot, { left: l, right: r });
   }
   return out;
 }

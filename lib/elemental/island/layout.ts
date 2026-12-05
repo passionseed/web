@@ -1,14 +1,15 @@
 /**
  * The Elemental island's two tile layouts, drawn from the Elemental country
  * (country.ts: a made-up country whose elements live on matching ground all
- * over it) on SHIFT's
- * 200-slot grid size, with SHIFT's tile art imported read-only from
+ * over it), with SHIFT's tile art imported read-only from
  * bot/src/quests/island/scene.ts:
  *
- * - landscape: 100 x 56 tiles (1600 x 896 px at scale 1), for Discord.
- * - portrait: the same tiles with (col, row) transposed, 56 x 100 tiles
- *   (896 x 1600 px at scale 1), so the island fills a 1080 x 1920 card at
- *   integer scale. Sprites stay upright: a shore tile's sprite is turned to
+ * - landscape: 100 x 72 tiles (1600 x 1152 px at scale 1), for Discord:
+ *   SHIFT's width, with 16 more rows so 200 plots leave room for real
+ *   geography and readable names.
+ * - portrait: the same tiles with (col, row) transposed, 72 x 100 tiles
+ *   (1152 x 1600 px at scale 1); its land box (at most 1080 x 1456) fills
+ *   the 1080 x 1920 card at scale 1. Sprites stay upright: a shore tile's sprite is turned to
  *   face the same water (north <-> west, south <-> east), and each tree's
  *   4 x 4 footprint (the tiles SHIFT checks for land) lands on the transposed
  *   footprint, so every tree stays on land.
@@ -145,16 +146,18 @@ function buildLandscape(): ElementalLayout {
       const kind = kindAt(x, y);
       let tile: TileKey;
       let over = ".";
+      // Beaches and sandy shores only on the sea coast (and so at river mouths); inland, lakes and rivers
+      // meet the region's own ground with no sand bank.
+      const coast = [-2, 2].some((d) => sea(x + d, y) || sea(x, y + d)) || [-1, 1].some((d) => sea(x + d, y + d) || sea(x + d, y - d));
+      const shore = (dx: number, dy: number) => wet(x + dx, y + dy) && (coast || sea(x + dx, y + dy));
       if (x >= p.x && x < p.x + p.w && y >= p.y && y < p.y + p.h) tile = "plaza";
       else if (wet(x, y)) tile = openWaterTile({ cols, rows }, x, y);
-      else if (wet(x, -1 + y)) tile = "shore_n";
-      else if (wet(x, y + 1)) tile = "shore_s";
-      else if (wet(x - 1, y)) tile = "shore_w";
-      else if (wet(x + 1, y)) tile = "shore_e";
+      else if (shore(0, -1)) tile = "shore_n";
+      else if (shore(0, 1)) tile = "shore_s";
+      else if (shore(-1, 0)) tile = "shore_w";
+      else if (shore(1, 0)) tile = "shore_e";
       else {
         const n = noise(x - COUNTRY_PCX + 1000, y - COUNTRY_PCY + 1000);
-        // Beaches only on the sea coast; lakes and rivers meet the region's own ground.
-        const coast = [-2, 2].some((d) => sea(x + d, y) || sea(x, y + d)) || [-1, 1].some((d) => sea(x + d, y + d) || sea(x + d, y - d));
         tile = coast ? (n < 0.3 ? "sand_b" : "sand") : n < 0.08 ? "grass_c" : n < 0.35 ? "grass_b" : "grass_a";
         if (!coast || kind === TERRAIN.mountain || kind === TERRAIN.lava || kind === TERRAIN.volcano) over = TERRAIN_CODES[TERRAIN_NAME_BY_KIND[kind]] ?? ".";
         // Fire's beaches are black sand.

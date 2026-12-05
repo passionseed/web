@@ -13,17 +13,19 @@
  * image and the web route each load their own.
  *
  * The label: SHIFT's dark tag box with white text, its top edge on the soil
- * line like the number tag, one line of 12 px (19 px tall, so it stays clear
- * of the canopies of the plots on the row below: two lines covered them), as
+ * line like the number tag, one line of 11 px on the landscape picture and
+ * 12 px on the portrait (18 and 19 px tall, so it stays clear of the
+ * canopies of the plots on the row below: two lines covered them), as
  * wide as the gap to the nearest plot on the same row allows (60 px
  * landscape, 76 px portrait), so labels never touch each other; where the
  * neighbours leave more room (overlays.ts labelRooms: no label beside it on
  * the same line, no canopy in the way) the label grows up to LABEL_ROOM_MAX,
  * so most names read whole. A name still too wide is never squeezed
  * (condensed Thai is hard to read): it is cut after its last whole word that
- * fits (Thai word breaks from Intl.Segmenter), then "…". Only
- * a first word too long on its own is cut between graphemes, so a tone mark
- * never leaves its consonant. The text's coverage is
+ * fits (Thai word breaks from Intl.Segmenter), then "…". A first word too
+ * long on its own is cut after a syllable-like piece (subwords), and only
+ * one with no piece that fits between graphemes, so a tone mark never
+ * leaves its consonant. The text's coverage is
  * snapped to two ink levels, as on the leaderboard, so the GIFs keep their
  * palette. Pure for the same canvas and fonts.
  */
@@ -58,9 +60,11 @@ export interface FittedName {
   ink: Uint8Array;
 }
 
-/** Text size and line step in px. */
-export const NAME_FONT_PX = 12;
-const LINE_STEP = 13;
+/** Text size and line step in px: 11 px on the wide Discord picture, 12 px on the phone-sized portrait. */
+export const NAME_FONT: Readonly<Record<Orientation, { px: number; step: number }>> = {
+  landscape: { px: 11, step: 12 },
+  portrait: { px: 12, step: 13 },
+};
 const PAD_X = 3;
 const PAD_Y = 3;
 export const MAX_NAME_LINES = 1;
@@ -74,8 +78,15 @@ export function maxLabelWidth(orientation: Orientation): number {
   return ROW_PITCH[orientation] - LABEL_GAP;
 }
 
+/** The narrowest label drawn: with less room than this a plot keeps its number. */
+export const LABEL_MIN = 40;
 /** The widest a label grows where its neighbours leave room. */
-export const LABEL_ROOM_MAX = 124;
+export const LABEL_ROOM_MAX = 144;
+
+/** A label's height in this orientation: one line and its padding (18 px landscape, 19 px portrait). */
+export function labelHeight(orientation: Orientation): number {
+  return MAX_NAME_LINES * NAME_FONT[orientation].step + 2 * PAD_Y;
+}
 /** The space kept between two labels, and between a label and a tree. */
 export const LABEL_SPACING = LABEL_GAP;
 
@@ -112,6 +123,42 @@ function words(text: string): string[] {
   return out;
 }
 
+const THAI_LEAD = /^[\u0e40-\u0e44]/;
+const THAI_OPEN_END = /[\u0e30\u0e32\u0e33]$/;
+
+/**
+ * A word's syllable-like pieces, where a word too long for its label may be
+ * cut before cutting letters: Thai before a leading vowel (เ แ โ ใ ไ) and
+ * after ะ, า or ำ; Latin at camelCase, after - _ . / & or a digit, and between a vowel
+ * and a consonant that starts a new syllable. Never inside a grapheme.
+ */
+export function subwords(word: string): string[] {
+  const g = graphemes(word);
+  const out: string[] = [];
+  let cur = "";
+  const vowel = (c: string | undefined) => !!c && /^[aeiouyAEIOUY]/.test(c);
+  const letter = (c: string | undefined) => !!c && /^[A-Za-z]/.test(c);
+  for (let i = 0; i < g.length; i++) {
+    const prev = g[i - 1];
+    const c = g[i];
+    const cut =
+      cur.length > 0 &&
+      (THAI_LEAD.test(c) ||
+        (THAI_OPEN_END.test(prev) && !THAI_OPEN_END.test(c)) ||
+        (/[a-z]$/.test(prev) && /^[A-Z]/.test(c)) ||
+        /[-_./&]$/.test(prev) ||
+        (/[0-9]$/.test(prev) && /^[A-Za-z]/.test(c)) ||
+        (cur.length >= 2 && vowel(prev) && letter(c) && !vowel(c) && vowel(g[i + 1])));
+    if (cut) {
+      out.push(cur);
+      cur = "";
+    }
+    cur += c;
+  }
+  if (cur) out.push(cur);
+  return out;
+}
+
 /** The longest run of `pieces` from the start that fits `max` px, at least one grapheme. */
 function takeFitting(pieces: string[], max: number, width: (t: string) => number): number {
   let n = 0;
@@ -121,14 +168,18 @@ function takeFitting(pieces: string[], max: number, width: (t: string) => number
 
 /**
  * `text` cut to fit `max` px with an ellipsis: after the last whole word that
- * fits, or between graphemes when not
- * even the first word fits.
+ * fits; when not even the first word fits, after its last syllable-like
+ * piece that fits (subwords), and only then between graphemes.
  */
 export function ellipsize(text: string, max: number, width: (t: string) => number): string {
   const w = words(text);
   let n = 0;
   while (n < w.length && width(w.slice(0, n + 1).join("").trimEnd() + ELLIPSIS) <= max) n++;
   if (n > 0) return w.slice(0, n).join("").trimEnd() + ELLIPSIS;
+  const parts = subwords(w[0] ?? text);
+  let p = 0;
+  while (p < parts.length && width(parts.slice(0, p + 1).join("").trimEnd() + ELLIPSIS) <= max) p++;
+  if (p > 0) return parts.slice(0, p).join("").trimEnd() + ELLIPSIS;
   const g = graphemes(text);
   let m = g.length;
   while (m > 1 && width(g.slice(0, m).join("").trimEnd() + ELLIPSIS) > max) m--;
@@ -168,34 +219,37 @@ export function breakName(text: string, max: number, width: (t: string) => numbe
 
 /**
  * Fits names to labels with one canvas: `fit(name, room)` gives the lines,
- * size and ink of a label at most `room` px wide (default and floor:
- * maxLabelWidth; cap: LABEL_ROOM_MAX), or null for a missing name. Throws
- * when the canvas cannot be made (callers draw numbers instead).
+ * size and ink of a label at most `room` px wide (default: maxLabelWidth;
+ * cap: LABEL_ROOM_MAX), or null for a missing name or a room under
+ * LABEL_MIN (the plot keeps its number). Throws when the canvas cannot be
+ * made (callers draw numbers instead).
  */
 export function nameFitter(font: NameFont, orientation: Orientation): (name: unknown, room?: number) => FittedName | null {
-  const h = MAX_NAME_LINES * LINE_STEP + 2 * PAD_Y;
+  const { px, step } = NAME_FONT[orientation];
+  const h = labelHeight(orientation);
   const scratch = font.createCanvas(LABEL_ROOM_MAX, h).getContext("2d") as LabelContext;
-  const css = `700 ${NAME_FONT_PX}px "${font.family}"`;
+  const css = `700 ${px}px "${font.family}"`;
   scratch.font = css;
   const width = (t: string) => scratch.measureText(t).width;
   const memo = new Map<string, FittedName>();
   return (value, room) => {
     const name = cleanName(value);
     if (!name) return null;
-    const cap = Math.floor(Math.min(LABEL_ROOM_MAX, Math.max(maxLabelWidth(orientation), room ?? 0)));
+    const cap = Math.floor(Math.min(LABEL_ROOM_MAX, room ?? maxLabelWidth(orientation)));
+    if (cap < LABEL_MIN) return null;
     const key = `${cap}|${name}`;
     const hit = memo.get(key);
     if (hit) return hit;
     const lines = breakName(name, cap - 2 * PAD_X, width);
     const w = Math.min(Math.ceil(Math.max(...lines.map(width))) + 2 * PAD_X, cap);
-    const lh = lines.length * LINE_STEP + 2 * PAD_Y;
+    const lh = lines.length * step + 2 * PAD_Y;
     const ctx = font.createCanvas(w, lh).getContext("2d") as LabelContext;
     ctx.font = css;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillStyle = "#ffffff";
     // maxWidth only guards against a font measuring differently; lines already fit.
-    lines.forEach((line, k) => ctx.fillText(line, w / 2, PAD_Y + k * LINE_STEP + LINE_STEP / 2, w - 2 * PAD_X));
+    lines.forEach((line, k) => ctx.fillText(line, w / 2, PAD_Y + k * step + step / 2, w - 2 * PAD_X));
     const { data } = ctx.getImageData(0, 0, w, lh);
     const ink = new Uint8Array(w * lh);
     for (let i = 0; i < ink.length; i++) {
@@ -208,9 +262,24 @@ export function nameFitter(font: NameFont, orientation: Orientation): (name: unk
   };
 }
 
-/** The label's box: centred on cx, its top edge on the soil line (as the number tag's). */
-export function nameRect(name: FittedName, cx: number, baseY: number): SceneRect {
-  return { x: cx - Math.floor(name.w / 2), y: baseY, w: name.w, h: name.h };
+/** The free space a label may take on each side of its tree's centre column, in px (overlays.ts labelRooms). */
+export interface LabelRoom {
+  left: number;
+  right: number;
+}
+
+/**
+ * The label's box, its top edge on the soil line (as the number tag's):
+ * centred on cx, or, given its room and too wide for one side, slid toward
+ * the side with more room, never past either edge of it.
+ */
+export function nameRect(name: FittedName, cx: number, baseY: number, room?: LabelRoom): SceneRect {
+  let x = cx - Math.floor(name.w / 2);
+  if (room) {
+    if (x + name.w > cx + room.right) x = cx + room.right - name.w;
+    if (x < cx - room.left) x = cx - room.left;
+  }
+  return { x, y: baseY, w: name.w, h: name.h };
 }
 
 /** Draws a name label in its rect (from nameRect): the dark box, then the white text. */

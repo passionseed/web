@@ -8,9 +8,9 @@
 import { createHash } from "node:crypto";
 
 import { buildScene, layoutFor } from "../../../bot/src/quests/island/scene";
-import { COUNTRY_PCX, COUNTRY_PCY, ELEMENT_GROUND, TERRAIN, buildCountry, country, footprint, isWet, spotGroups, spotsClash } from "../island/country";
+import { COUNTRY_PCX, COUNTRY_PCY, ELEMENT_GROUND, MAX_COAST_RUN, TERRAIN, buildCountry, country, footprint, isWet, spotsClash } from "../island/country";
 import { ELEMENTAL_SLOTS, SECTOR_ORDER, SLOT_POOL, candidateSlots, sectorOf, type SectorElement } from "../island/sectors";
-import { ORIENTATIONS, elementalLayout, sectorOfTile, spotFor, terrainAt } from "../island/layout";
+import { ORIENTATIONS, elementalLayout, sectorOfTile, spotFor, terrainAt, tileAt } from "../island/layout";
 
 const sha = (text: string) => createHash("sha256").update(text).digest("hex");
 const ALL_SLOTS = Array.from({ length: ELEMENTAL_SLOTS }, (_, k) => k + 1);
@@ -61,28 +61,77 @@ describe("country map", () => {
     expect([layoutFor(200).cols, layoutFor(200).rows]).toEqual([100, 56]);
   });
 
-  it("is an organic country, not a box: at least 3 tiles of open sea on every side, deep bays, and a coast that never runs along the margin", () => {
-    const land = (x: number, y: number) => c.kind[y * W + x] !== TERRAIN.sea;
+  it("is an organic country, not a box: open sea on every side, deep bays, and a coast that never runs along the margin", () => {
+    const land = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < H && c.kind[y * W + x] !== TERRAIN.sea;
     let tiles = 0;
     for (let k = 0; k < W * H; k++) if (c.kind[k] !== TERRAIN.sea) tiles++;
-    expect(tiles / (W * H)).toBeLessThan(0.74);
+    expect(tiles / (W * H)).toBeLessThan(0.7);
     for (let x = 0; x < W; x++) for (const y of [0, 1, 2, H - 3, H - 2, H - 1]) expect([x, y, land(x, y)]).toEqual([x, y, false]);
-    for (let y = 0; y < H; y++) for (const x of [0, 1, 2, 3, 4, 5, 94, 95, 96, 97, 98, 99]) expect(land(x, y)).toBe(false);
-    // The outermost land line on each side is at most half land: the coast is ragged along the margin.
+    for (let y = 0; y < H; y++) for (const x of [0, 1, 2, 3, 4, W - 4, W - 3, W - 2, W - 1]) expect([x, y, land(x, y)]).toEqual([x, y, false]);
+    // The outermost land line on each side is at most 40% land: the coast is ragged along the margin.
+    const box = elementalLayout("landscape").landBox;
     const share = (cells: [number, number][]) => cells.filter(([x, y]) => land(x, y)).length / cells.length;
-    expect(share(Array.from({ length: H }, (_, y) => [6, y]))).toBeLessThan(0.5);
-    expect(share(Array.from({ length: H }, (_, y) => [93, y]))).toBeLessThan(0.5);
-    expect(share(Array.from({ length: W }, (_, x) => [x, 3]))).toBeLessThan(0.5);
-    expect(share(Array.from({ length: W }, (_, x) => [x, H - 4]))).toBeLessThan(0.5);
-    expect(c.stats.islets).toBeGreaterThanOrEqual(2);
-    expect(c.stats.islets).toBeLessThanOrEqual(4);
-    // Deep bays: sea reaches at least 8 tiles in from the top and bottom edges, and from the east.
+    expect(share(Array.from({ length: H }, (_, y) => [box.x, y]))).toBeLessThanOrEqual(0.4);
+    expect(share(Array.from({ length: H }, (_, y) => [box.x + box.w - 1, y]))).toBeLessThanOrEqual(0.4);
+    expect(share(Array.from({ length: W }, (_, x) => [x, box.y]))).toBeLessThanOrEqual(0.4);
+    expect(share(Array.from({ length: W }, (_, x) => [x, box.y + box.h - 1]))).toBeLessThanOrEqual(0.4);
+    // Deep bays: sea reaches at least 10 tiles in from the top and bottom edges, and from the east.
     const seaDepth = (cells: [number, number][]) => cells.findIndex(([x, y]) => land(x, y));
-    expect(Math.max(...Array.from({ length: 80 }, (_, i) => seaDepth(Array.from({ length: H }, (_, y) => [10 + i, y]))))).toBeGreaterThanOrEqual(7);
-    expect(Math.max(...Array.from({ length: 80 }, (_, i) => seaDepth(Array.from({ length: H }, (_, y) => [10 + i, H - 1 - y]))))).toBeGreaterThanOrEqual(7);
-    expect(Math.max(...Array.from({ length: 40 }, (_, i) => seaDepth(Array.from({ length: W }, (_, x) => [W - 1 - x, 8 + i]))))).toBeGreaterThanOrEqual(10);
+    expect(Math.max(...Array.from({ length: 80 }, (_, i) => seaDepth(Array.from({ length: H }, (_, y) => [10 + i, y]))))).toBeGreaterThanOrEqual(10);
+    expect(Math.max(...Array.from({ length: 80 }, (_, i) => seaDepth(Array.from({ length: H }, (_, y) => [10 + i, H - 1 - y]))))).toBeGreaterThanOrEqual(10);
+    expect(Math.max(...Array.from({ length: 50 }, (_, i) => seaDepth(Array.from({ length: W }, (_, x) => [W - 1 - x, 10 + i]))))).toBeGreaterThanOrEqual(10);
   });
 
+  it(`never runs a straight stretch of coast longer than ${MAX_COAST_RUN} tiles along any side`, () => {
+    expect(MAX_COAST_RUN).toBe(8);
+    const land = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < H && c.kind[y * W + x] !== TERRAIN.sea;
+    const long: string[] = [];
+    // For each way the coast can face: runs of land tiles in a line, each with open sea on that side.
+    for (const [ox, oy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) {
+      const lines = ox === 0 ? H : W;
+      const len = ox === 0 ? W : H;
+      for (let a = 0; a < lines; a++) {
+        let run = 0;
+        for (let b = 0; b <= len; b++) {
+          const [x, y] = ox === 0 ? [b, a] : [a, b];
+          if (b < len && land(x, y) && !land(x + ox, y + oy)) run++;
+          else {
+            if (run > MAX_COAST_RUN) long.push(`facing ${ox},${oy}: ${run} tiles ending at ${x},${y}`);
+            run = 0;
+          }
+        }
+      }
+    }
+    expect(long).toEqual([]);
+  });
+
+  it("has 3 to 5 real islets offshore, each at least 6 tiles and cut off by open sea", () => {
+    const seen = new Uint8Array(W * H);
+    const sizes: number[] = [];
+    c.kind.forEach((k, i) => {
+      if (k === TERRAIN.sea || seen[i]) return;
+      let n = 0;
+      const stack = [i];
+      seen[i] = 1;
+      while (stack.length) {
+        const j = stack.pop()!;
+        n++;
+        const x = j % W;
+        for (const m of [x > 0 ? j - 1 : -1, x < W - 1 ? j + 1 : -1, j - W, j + W]) {
+          if (m < 0 || m >= W * H || seen[m] || c.kind[m] === TERRAIN.sea) continue;
+          seen[m] = 1;
+          stack.push(m);
+        }
+      }
+      sizes.push(n);
+    });
+    sizes.sort((a, b) => b - a);
+    const islets = sizes.slice(1);
+    expect(c.stats.islets).toBe(islets.length);
+    expect(islets.length).toBeGreaterThanOrEqual(3);
+    expect(islets.length).toBeLessThanOrEqual(5);
+    for (const n of islets) expect(n).toBeGreaterThanOrEqual(6);
+  });
   it("has real geography: two volcanoes with lava to the sea, mountain ranges, lakes, rivers that reach the sea, forest and farmland", () => {
     for (const kind of [TERRAIN.volcano, TERRAIN.mountain, TERRAIN.lake, TERRAIN.river, TERRAIN.lava, TERRAIN.farm, TERRAIN.forest, TERRAIN.marsh, TERRAIN.ash, TERRAIN.alpine, TERRAIN.highland]) {
       expect([kind, c.kind.includes(kind)]).toEqual([kind, true]);
@@ -162,35 +211,62 @@ describe("country map", () => {
     expect(c.stats.clusters.aether).toBe(1);
   });
 
-  it("gives out each element's slots in turns across its groups, so the live teams sit on every place their element lives on", () => {
+  it("gives out each element's slots in turns across the patches of its ground, so the live teams sit on every place their element lives on", () => {
     // The real team counts on 2026-12-05.
     const LIVE: Record<SectorElement, number> = { aether: 38, water: 32, fire: 22, air: 20, earth: 17 };
-    const short: string[] = [];
+    const uneven: string[] = [];
     for (const e of SECTOR_ORDER) {
+      // Patches, found here from the map alone: 4-connected tiles of this element's own ground.
+      const ground = new Set(ELEMENT_GROUND[e]);
+      const patch = new Int32Array(W * H).fill(-1);
+      let patches = 0;
+      c.kind.forEach((k, i) => {
+        if (!ground.has(k) || patch[i] >= 0) return;
+        const stack = [i];
+        patch[i] = patches;
+        while (stack.length) {
+          const j = stack.pop()!;
+          const x = j % W;
+          for (const m of [x > 0 ? j - 1 : -1, x < W - 1 ? j + 1 : -1, j - W, j + W]) {
+            if (m < 0 || m >= W * H || patch[m] >= 0 || !ground.has(c.kind[m])) continue;
+            patch[m] = patches;
+            stack.push(m);
+          }
+        }
+        patches++;
+      });
+      // Each slot's patch: the one under its tree (the footprint's own rows, above its tag row).
       const own = candidateSlots(e).slice(0, 40);
-      const list = own.map((slot) => c.spots[slot - 1]);
-      const groups = spotGroups(list);
-      expect(groups.flat().sort((a, b) => a - b)).toEqual(list.map((_, i) => i));
-      for (const count of [LIVE[e], 1, 5, 10, 30, 40]) {
-        const share = count / groups.length;
-        for (const g of groups) {
-          const n = g.filter((i) => i < count).length;
-          // Round robin: every group gets its turn before any gets a second, so each holds at least the even share (rounded down).
-          if (n < Math.min(g.length, Math.floor(share))) short.push(`${e} ${count}: a group of ${g.length} holds ${n}`);
-          if (count >= groups.length && n === 0) short.push(`${e} ${count}: a group of ${g.length} is empty`);
+      const of = own.map((slot) => patch[footprint(c.spots[slot - 1])![5]]);
+      expect([e, of.every((p) => p >= 0)]).toEqual([e, true]);
+      const used = [...new Set(of)];
+      const size = (p: number) => of.filter((q) => q === p).length;
+      for (const count of [LIVE[e], 1, 3, 5, 10, 20, 30, 40]) {
+        const held = (p: number) => of.slice(0, count).filter((q) => q === p).length;
+        // Round robin: the teams fill every patch to the same level (each patch holds floor or ceil of it)
+        // until a patch is full, then share the rest the same way.
+        let level = 0;
+        while (used.reduce((t, p) => t + Math.min(size(p), level), 0) < count) level++;
+        for (const p of used) {
+          const n = held(p);
+          if (n > Math.min(size(p), level) || n < Math.min(size(p), level - 1)) uneven.push(`${e} ${count}: a patch of ${size(p)} holds ${n}, level ${level}`);
+        }
+        // So with at least as many teams as patches, every patch has one; and none holds more than ceil(count / patches).
+        if (count >= used.length) for (const p of used) if (held(p) === 0) uneven.push(`${e} ${count}: a patch of ${size(p)} is empty`);
+        for (const p of used) if (held(p) > Math.max(Math.ceil(count / used.length), level)) uneven.push(`${e} ${count}: a patch holds ${held(p)}`);
+        if (used.every((p) => size(p) >= Math.ceil(count / used.length))) {
+          for (const p of used) if (held(p) > Math.ceil(count / used.length) || held(p) < Math.floor(count / used.length)) uneven.push(`${e} ${count}: a patch holds ${held(p)} of ceil ${Math.ceil(count / used.length)}`);
         }
       }
     }
-    expect(short).toEqual([]);
+    expect(uneven).toEqual([]);
   });
-
   it("sends an element's 41st team (overflow) to a plot on or right by its own element's ground", () => {
     for (const e of SECTOR_ORDER) {
       const d = distanceTo([...ELEMENT_GROUND[e]]);
       const slot = SLOT_POOL.preference[e][40];
       expect([e, sectorOf(slot) === e]).toEqual([e, false]);
-      expect([e, Math.min(...footprint(c.spots[slot - 1])!.map((k) => d[k]))]).toEqual([e, expect.any(Number)]);
-      expect(Math.min(...footprint(c.spots[slot - 1])!.map((k) => d[k]))).toBeLessThanOrEqual(1);
+      expect([e, Math.min(...footprint(c.spots[slot - 1])!.map((k) => d[k])) <= 1]).toEqual([e, true]);
     }
   });
 
@@ -218,10 +294,40 @@ describe("country map", () => {
     const full = systems.filter((s) => s.length >= 30 && near(s, TERRAIN.mountain) && near(s, TERRAIN.sea));
     expect(full.length).toBeGreaterThanOrEqual(3);
     expect(full.filter((s) => s.some((i) => c.kind[i] === TERRAIN.lake)).length).toBeGreaterThanOrEqual(3);
+    // Natural widths: every river narrows to 1 tile somewhere and widens to 3 at its mouth.
+    const across = (i: number) => {
+      const x = i % W;
+      const run = (d: number) => {
+        let n = 0;
+        while (c.kind[i + d * (n + 1)] === TERRAIN.river && Math.abs(((i + d * (n + 1)) % W) - x) <= n + 1) n++;
+        return n;
+      };
+      return Math.min(1 + run(1) + run(-1), 1 + run(W) + run(-W));
+    };
+    for (const sys of full) {
+      const widths = sys.filter((i) => c.kind[i] === TERRAIN.river).map(across);
+      expect(Math.min(...widths)).toBe(1);
+      expect(Math.max(...widths)).toBeGreaterThanOrEqual(3);
+    }
   });
 
-  it("keeps the plaza centre where SHIFT's was, on open ground in the Aether highland", () => {
-    expect([COUNTRY_PCX, COUNTRY_PCY]).toEqual([50, 28]);
+  it("puts sand only on the sea coast and at river mouths: inland, rivers and lakes meet their own ground", () => {
+    const land = elementalLayout("landscape");
+    const sea = distanceTo([TERRAIN.sea]);
+    const banks: string[] = [];
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const k = y * W + x;
+        if (isWet(c.kind[k]) || sea[k] <= 3) continue;
+        const tile = tileAt(land, x, y);
+        if (/^(shore|sand)/.test(tile)) banks.push(`${x},${y} ${tile}`);
+      }
+    }
+    expect(banks).toEqual([]);
+  });
+
+  it("keeps the plaza centre in the middle of the grid, on open ground in the Aether highland", () => {
+    expect([COUNTRY_PCX, COUNTRY_PCY]).toEqual([50, 36]);
     expect(c.kind[COUNTRY_PCY * c.cols + COUNTRY_PCX]).toBe(TERRAIN.plaza);
     expect(SECTOR_ORDER[c.region[COUNTRY_PCY * c.cols + COUNTRY_PCX]]).toBe("aether");
   });

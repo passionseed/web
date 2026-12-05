@@ -108,7 +108,10 @@ export function renderIslandPixels(scene: Pick<ElementalScene, "plots">, options
   const inputs = readPlots(scene);
   const fitName = namesFor(options?.names, orientation);
   const rooms = fitName ? labelRooms(layout, inputs) : null;
-  const plots = inputs.map((p) => placePlot(layout, p, fitName?.(p.name, rooms?.get(p.slot)) ?? null));
+  const plots = inputs.map((p) => {
+    const room = rooms?.get(p.slot);
+    return placePlot(layout, p, fitName?.(p.name, room && room.left + room.right) ?? null, room);
+  });
   const surface = new Surface(layout.width, layout.height);
   const t = layout.tile;
 

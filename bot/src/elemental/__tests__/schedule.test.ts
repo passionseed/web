@@ -490,7 +490,7 @@ describe("opening and campfire call", () => {
     expect(post.body.content).not.toContain("/join");
     expect(post.body.content).toContain("Discord");
     expect(post.body.content).toContain(`<#${CHANNEL.start_here}>`);
-    expect(pngSize(post.files[0].data)).toEqual({ width: 1600, height: 896 });
+    expect(pngSize(post.files[0].data)).toEqual({ width: 1600, height: 1152 });
   });
 
   test("call at 19:55: news call with the campfire link; island and legend in the campfire chat", async () => {
@@ -501,7 +501,7 @@ describe("opening and campfire call", () => {
     const call = inChannel(s.sent, CHANNEL.news).find((m) => m.body.content === SCHEDULE.call(CHANNEL.campfire));
     expect(call).toBeDefined();
     const campfire = inChannel(s.sent, CHANNEL.campfire);
-    expect(pngSize(campfire[0].files[0].data)).toEqual({ width: 1600, height: 896 });
+    expect(pngSize(campfire[0].files[0].data)).toEqual({ width: 1600, height: 1152 });
     expect(campfire[0].files[0].name).toBe("island.gif");
     expect(campfire[0].body.content).toContain("https://passionseed.org/hackathon/island");
     const legend = campfire.slice(1).map((m) => m.body.content).join("\n");

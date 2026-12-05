@@ -11,10 +11,11 @@ import path from "node:path";
 import { createCanvas, GlobalFonts } from "@napi-rs/canvas";
 
 import { elementalLayout, ORIENTATIONS, treeBase } from "../island/layout";
-import { breakName, cleanName, ellipsize, maxLabelWidth, MAX_NAME_LINES, nameFitter, nameRect, type NameFont } from "../island/names";
+import { breakName, cleanName, ellipsize, labelHeight, maxLabelWidth, MAX_NAME_LINES, NAME_FONT, nameFitter, nameRect, subwords, type NameFont } from "../island/names";
 import { renderIsland, renderIslandPixels } from "../island/render";
+import { bitmap } from "../island/surface";
 import { buildElementalScene, type ElementalPlotInput } from "../island/scene";
-import { ELEMENTAL_SLOTS } from "../island/sectors";
+import { ELEMENTAL_SLOTS, SECTOR_ORDER, sectorOf } from "../island/sectors";
 
 const FAMILY = "Elemental Names Test";
 beforeAll(() => {
@@ -67,8 +68,24 @@ describe("breakName", () => {
     }
     // Where "ปุ๋ยหมักชุมชนบ้า…" would fit, the cut falls before "บ้าน".
     expect(ellipsize("ปุ๋ยหมักชุมชนบ้านเรา", 82, width)).toBe("ปุ๋ยหมัก…");
-    // Only a first word too long on its own is cut between graphemes.
-    expect(ellipsize("Supercalifragilistic", 30, width)).toBe("Supe…");
+    // A first word too long on its own is cut after a syllable-like piece, before cutting letters.
+    expect(ellipsize("Supercalifragilistic", 30, width)).toBe("Su…");
+    expect(ellipsize("กระบวนการเรียนรู้", 60, width)).toBe("กระบวนการ…");
+    // Only a word with no piece that fits is cut between graphemes.
+    expect(ellipsize("MMMMMMMMMMMM", 30, width)).toBe("MMMM…");
+  });
+
+  it("splits a long word into syllable-like pieces, never inside a grapheme", () => {
+    expect(subwords("Hydroponics")).toEqual(["Hydro", "po", "nics"]);
+    expect(subwords("GreenPulse")).toEqual(["Green", "Pulse"]);
+    expect(subwords("Bike2School")).toEqual(["Bi", "ke2", "School"]);
+    expect(subwords("eco-loop")).toEqual(["eco-", "loop"]);
+    expect(subwords("แอปเตือนน้ำท่วม")).toEqual(["แอป", "เตือนน้ำ", "ท่วม"]);
+    for (const word of ["ปุ๋ยหมักชุมชน", "ห้องสมุดเคลื่อนที่", "ไฟป่าไม่มา", "Supercalifragilistic"]) {
+      const pieces = subwords(word);
+      expect(pieces.join("")).toBe(word);
+      for (const piece of pieces) expect(piece).not.toMatch(/^[\u0e31\u0e34-\u0e3a\u0e47-\u0e4e]/);
+    }
   });
 
   it("never splits a Thai tone mark or vowel from its consonant", () => {
@@ -119,6 +136,47 @@ describe("names on the island", () => {
         const a = rects[i];
         const b = rects[j];
         if (a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h) clash.push(`${i + 1}/${j + 1}`);
+      }
+    }
+    expect(clash).toEqual([]);
+  });
+});
+
+describe("label sizes", () => {
+  it("draws 11 px names on the landscape picture and 12 px on the portrait, one line each", () => {
+    expect(NAME_FONT.landscape.px).toBe(11);
+    expect(NAME_FONT.portrait.px).toBe(12);
+    expect([labelHeight("landscape"), labelHeight("portrait")]).toEqual([18, 19]);
+  });
+
+  it.each(ORIENTATIONS)("grows labels into the free space, but never touches another label or covers any plot's tree, flag or lantern (%s)", (orientation) => {
+    // Every other slot taken, full-grown trees, lanterns lit: labels grow where neighbours are free.
+    const names = ["Water Guardians of Chiang Mai Province", "ปุ๋ยหมักชุมชนบ้านเราเพื่อโลกที่ยั่งยืน", "Team Nova", "ห", "Night Market Recyclers"];
+    const rows: ElementalPlotInput[] = Array.from({ length: ELEMENTAL_SLOTS }, (_, k) => k + 1)
+      .filter((slot) => slot % 2 === 1 || slot % 7 === 0)
+      .map((slot, k) => ({ slot, element: sectorOf(slot) ?? SECTOR_ORDER[0], counted: 7, lit: slot % 3 === 0, badges: 0, name: names[k % names.length] }));
+    const drawn = renderIslandPixels(buildElementalScene(rows), { layout: orientation, names: font }).plots;
+    expect(drawn.some((p) => p.tag.w > maxLabelWidth(orientation))).toBe(true);
+    const clash: string[] = [];
+    const overlaps = (a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }) =>
+      a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+    // Opaque pixels of a sprite inside a rect.
+    const covers = (rect: { x: number; y: number; w: number; h: number }, sprite: string, sx: number, sy: number) => {
+      const b = bitmap(sprite);
+      for (let j = Math.max(0, rect.y - sy); j < Math.min(b.h, rect.y + rect.h - sy); j++) {
+        for (let i = Math.max(0, rect.x - sx); i < Math.min(b.w, rect.x + rect.w - sx); i++) if (b.px[j * b.w + i]) return true;
+      }
+      return false;
+    };
+    expect(drawn.filter((p) => p.name).length).toBeGreaterThan(drawn.length * 0.8);
+    for (const a of drawn) {
+      if (!a.name) continue;
+      for (const b of drawn) {
+        if (a === b) continue;
+        if (a.slot < b.slot && overlaps(a.tag, b.tag)) clash.push(`labels ${a.slot}/${b.slot}`);
+        if (covers(a.tag, b.tree.sprite, b.tree.x, b.tree.y)) clash.push(`label ${a.slot} on tree ${b.slot}`);
+        if (covers(a.tag, b.flag.sprite, b.flag.x, b.flag.y)) clash.push(`label ${a.slot} on flag ${b.slot}`);
+        if (b.lantern && covers(a.tag, b.lantern.sprite, b.lantern.x, b.lantern.y)) clash.push(`label ${a.slot} on lantern ${b.slot}`);
       }
     }
     expect(clash).toEqual([]);

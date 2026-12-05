@@ -22,8 +22,8 @@ import { bitmap, hexRgba } from "../island/surface";
  * Update only with a sprite or layout change you meant (and look at the PNG).
  */
 const PINNED: Record<Orientation, string> = {
-  landscape: "89fd5d1d67ae83a6e73ba946560fa04aab05289ccc3bc598b560586ec16099d6",
-  portrait: "994c55e2cf0f6ebbb29d9599615a9e7e6befb20a50a4ffb0bfc6fc3c2a4379a9",
+  landscape: "77a80f5077b4cc9a773ebc479c251da5399c1a113798547e69b071b0de66f7fb",
+  portrait: "12e120ee63a8ef8dfcc3605fd810dd213acb4db99b3a50a75a0f4cc6a140160a",
 };
 
 const sha = (b: Buffer | Uint8Array) => createHash("sha256").update(b).digest("hex");
@@ -93,12 +93,12 @@ describe("renderIsland", () => {
     expect(pixelHash(a.png)).toBe(PINNED[layout]);
   });
 
-  it("draws the two layouts at 1600 x 896 and 896 x 1600", () => {
+  it("draws the two layouts at 1600 x 1152 and 1152 x 1600", () => {
     const scene = fixture();
     const wide = renderIsland(scene, { layout: "landscape" });
     const tall = renderIsland(scene, { layout: "portrait" });
-    expect([wide.width, wide.height]).toEqual([1600, 896]);
-    expect([tall.width, tall.height]).toEqual([896, 1600]);
+    expect([wide.width, wide.height]).toEqual([1600, 1152]);
+    expect([tall.width, tall.height]).toEqual([1152, 1600]);
   });
 
   it.each(ORIENTATIONS)("%s: 175 teams with 60 in Fire draw with no overlapping plot boxes, inside the picture, in under 1.5 s", (layout) => {

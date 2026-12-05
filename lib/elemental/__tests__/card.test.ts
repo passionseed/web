@@ -19,7 +19,7 @@ import { hexRgba, pack } from "../island/surface";
  * sha256 of the decoded RGB pixels of cardPng(props()).
  * Update only with a layout, sprite or island change you meant (and look at the PNG).
  */
-const PINNED = "3d86c9107aa08530667ae8b07c831551a9916d2d9fd0d5544f37f436954c82da";
+const PINNED = "1bbcdab39a5472db8689ceafeaf0c969696fc144efc3152229fc851fd56ab869";
 
 const MAX_BYTES = 1.5 * 1024 * 1024;
 

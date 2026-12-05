@@ -146,7 +146,8 @@ function groundLayer(layout: ElementalLayout): Uint32Array {
             const [cx, cy] = portrait ? [py, px] : [px, py];
             let best = -Infinity;
             for (const g of seen) {
-              const n = smoothNoise(cx, cy, 12, 70 + g * 7) * 0.62 + smoothNoise(cx, cy, 5, 71 + g * 7) * 0.26;
+              // Plus a pixel dither, so two grounds blend over a few pixels instead of meeting on a line.
+              const n = smoothNoise(cx, cy, 12, 70 + g * 7) * 0.62 + smoothNoise(cx, cy, 5, 71 + g * 7) * 0.26 + rnd(cx, cy, 79 + g) * 0.3;
               if (weight[g] + n > best) {
                 best = weight[g] + n;
                 pick = g === ground[own] ? own : from[g];
