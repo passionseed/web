@@ -23,6 +23,91 @@ import {
   lessonsOpen,
 } from "../web/lessons";
 
+// The behaviour tests run on two fixture lessons (the shapes the shipped
+// placeholders had: every stop kind, a last part with and without a stop), so
+// they keep working whatever the real lessons are. The shipped lessons are
+// checked on their own below.
+jest.mock("../web/lessons", () => {
+  const actual = jest.requireActual("../web/lessons");
+  const mockLessons = [
+  {
+    id: "todo-lesson-1",
+    title: "บทเรียนที่ 1 (รอเนื้อหา)",
+    parts: [
+      {
+        title: "ช่วงที่ 1",
+        youtubeId: null,
+        stop: {
+          kind: "question",
+          prompt: "คำถามท้ายช่วงนี้ (รอเนื้อหา)",
+          placeholder: "พิมพ์คำตอบ",
+        },
+      },
+      {
+        title: "ช่วงที่ 2",
+        youtubeId: null,
+        stop: {
+          kind: "choice",
+          prompt: "เลือกหนึ่งข้อ (รอเนื้อหา)",
+          options: [
+            { id: "a", label: "ตัวเลือก ก" },
+            { id: "b", label: "ตัวเลือก ข" },
+            { id: "c", label: "ตัวเลือก ค" },
+          ],
+        },
+      },
+      {
+        title: "ช่วงที่ 3",
+        youtubeId: null,
+        stop: {
+          kind: "do_it_now",
+          prompt: "ลองทำตอนนี้ แล้วเขียนสิ่งที่ได้ (ขึ้นแคนวาสของทีม) (รอเนื้อหา)",
+          placeholder: "ได้อะไรมาบ้าง",
+        },
+      },
+      {
+        title: "สรุป",
+        youtubeId: null,
+        stop: null,
+      },
+    ],
+  },
+  {
+    id: "todo-lesson-2",
+    title: "บทเรียนที่ 2 (รอเนื้อหา)",
+    parts: [
+      {
+        title: "ช่วงที่ 1",
+        youtubeId: null,
+        stop: {
+          kind: "choice",
+          prompt: "เลือกหนึ่งข้อ (รอเนื้อหา)",
+          options: [
+            { id: "a", label: "ตัวเลือก ก" },
+            { id: "b", label: "ตัวเลือก ข" },
+          ],
+        },
+      },
+      {
+        title: "ช่วงที่ 2",
+        youtubeId: null,
+        stop: {
+          kind: "do_it_now",
+          prompt: "ลองทำตอนนี้ แล้วเขียนสิ่งที่ได้ (ขึ้นแคนวาสของทีม) (รอเนื้อหา)",
+          placeholder: "ได้อะไรมาบ้าง",
+        },
+      },
+    ],
+  },
+];
+  return {
+    ...actual,
+    LESSONS: mockLessons,
+    getLesson: (id: unknown, lessons = mockLessons) => actual.getLesson(id, lessons),
+  };
+});
+const SHIPPED: readonly Lesson[] = jest.requireActual("../web/lessons").LESSONS;
+
 // --- Session -----------------------------------------------------------------
 
 /** Fixture snowflakes are built, never real: 9 followed by 17 digits. */
@@ -224,8 +309,24 @@ function answerEarlierStops(member: string, lesson: Lesson) {
 
 describe("lessons schema", () => {
   it("the shipped lessons are valid", () => {
+    expect(lessonProblems(SHIPPED)).toEqual([]);
+    expect(SHIPPED.length).toBeGreaterThanOrEqual(2);
     expect(lessonProblems(LESSONS)).toEqual([]);
-    expect(LESSONS.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("every shipped part has a real clip and a stretch that fits it", () => {
+    for (const lesson of SHIPPED) {
+      for (const part of lesson.parts) {
+        expect(part.youtubeId).toMatch(/^[A-Za-z0-9_-]{11}$/);
+        if (part.end !== undefined) expect(part.end).toBeGreaterThan(part.start ?? 0);
+      }
+    }
+  });
+
+  it("refuses a stretch that ends before it starts", () => {
+    const bad: Lesson = { id: "a", title: "t", parts: [{ title: "p", youtubeId: "dQw4w9WgXcQ", start: 30, end: 10, stop: null }] };
+    expect(lessonProblems([bad])).toEqual([expect.stringContaining("end must come after start")]);
+    expect(lessonProblems([{ ...bad, parts: [{ ...bad.parts[0], start: 1.5, end: 10 }] }])).toEqual([expect.stringContaining("whole seconds")]);
   });
 
   it("covers every stop kind", () => {

@@ -44,11 +44,14 @@ export function lessonStatus(lesson: Lesson, viewer: LessonViewer): LessonListSt
 
 /**
  * The privacy-enhanced embed URL for a clip, or null when the id is missing
- * (the clip is still TODO) or not a YouTube id.
+ * (the clip is still TODO) or not a YouTube id. start and end (whole seconds)
+ * play one stretch of a longer video.
  */
-export function clipUrl(youtubeId: string | null): string | null {
+export function clipUrl(youtubeId: string | null, start?: number, end?: number): string | null {
   if (!youtubeId || !YOUTUBE_ID_PATTERN.test(youtubeId)) return null;
   const params = new URLSearchParams({ rel: "0", playsinline: "1", modestbranding: "1" });
+  if (start !== undefined && Number.isInteger(start) && start > 0) params.set("start", String(start));
+  if (end !== undefined && Number.isInteger(end) && end > (start ?? 0)) params.set("end", String(end));
   return `https://www.youtube-nocookie.com/embed/${youtubeId}?${params.toString()}`;
 }
 
