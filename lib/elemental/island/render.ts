@@ -7,7 +7,8 @@
  * and encodePng imported read-only. SHIFT's own renderIsland is never called:
  * its layout is internal and cannot turn portrait.
  *
- * Draw order: tiles (plaza included), the well, every tree, healing's paint
+ * Draw order: tiles (plaza included), the country's terrain and landforms
+ * (terrain.ts), the well, every tree, healing's paint
  * (healing.ts: the sick look of sectors below full health), then each plot's element flag and lantern,
  * every number tag (2 x digit pixels) and the badge pips on top.
  *
@@ -20,6 +21,7 @@ import { spriteSize } from "../../../bot/src/quests/island/scene";
 
 import { paintHealth } from "./healing";
 import { elementalLayout, plazaCentrePx, tileAt, type ElementalLayout, type Orientation } from "./layout";
+import { paintTerrain } from "./terrain";
 import { placePlot, pipsOf, stageOf, type PlotDrawing, type PlotPlacement } from "./overlays";
 import { drawTag } from "./pixelFont";
 import { ElementalSceneError, type ElementalScene } from "./scene";
@@ -106,6 +108,8 @@ export function renderIslandPixels(scene: Pick<ElementalScene, "plots">, options
   for (let y = 0; y < layout.rows; y++) {
     for (let x = 0; x < layout.cols; x++) surface.sprite(tileAt(layout, x, y), x * t, y * t);
   }
+  // The country's regions and landforms over SHIFT's ground.
+  paintTerrain(surface, layout, plots.map((p) => p.slot));
   const centre = plazaCentrePx(layout);
   const well = spriteSize("well");
   surface.sprite("well", Math.round(centre.x - well.w / 2), Math.round(centre.y - well.h / 2));

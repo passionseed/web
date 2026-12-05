@@ -9,6 +9,7 @@ import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 
 import { SPOTS, TILE_BY_CODE } from "../../../bot/src/quests/island/scene";
 import { DEFAULT_OUT, POOL_ORDER, buildSlotPool, renderSlotPool, sha256, writeSlotPool } from "../../../scripts/elemental/gen-slot-pool";
+import { country } from "../island/country";
 import { ORIENTATIONS, elementalLayout, plazaCentrePx, sectorOfTile, spotFor, tileAt, treeBase } from "../island/layout";
 import { ElementalSceneError, MAX_BADGE_PIPS, buildElementalScene, type ElementalPlotInput } from "../island/scene";
 import {
@@ -142,9 +143,11 @@ describe("candidateSlots", () => {
   it("overflows next to its own sector, not across the island", () => {
     const fire = new Set(sectorSlots("fire"));
     const firstOverflow = candidateSlots("fire", fire)[0];
+    // Measured on the country map, where each slot stands now.
+    const spots = country().spots;
     const near = [...fire].map((slot) => {
-      const a = SPOTS[slot - 1];
-      const b = SPOTS[firstOverflow - 1];
+      const a = spots[slot - 1];
+      const b = spots[firstOverflow - 1];
       return Math.hypot(a.x - b.x, a.y - b.y);
     });
     expect(Math.min(...near)).toBeLessThanOrEqual(5);
@@ -270,10 +273,10 @@ describe("layouts", () => {
     expect(wrong).toEqual([]);
   });
 
-  it("transposes each tree's footprint centre, and landscape trees stand where SHIFT draws them", () => {
+  it("transposes each tree's footprint centre, and landscape trees stand on their country spot", () => {
     for (const slot of ALL_SLOTS) {
       const a = treeBase(land, slot);
-      const s = SPOTS[slot - 1];
+      const s = country().spots[slot - 1];
       expect(a).toEqual({ cx: (land.pcx + s.x + 1) * 16, baseY: (land.pcy + s.y + 1) * 16 });
       // Footprint centre: (cx, baseY - 16) in landscape is (baseY - 16, cx) in portrait.
       const b = treeBase(portrait, slot);
