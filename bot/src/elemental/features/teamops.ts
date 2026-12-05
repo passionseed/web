@@ -386,7 +386,7 @@ export function postNewBoardNotice(rt: ElementalRuntime, guildId: string, teamId
       if (!team || !isLive(team.status) || !team.channel_id || typeof team.slot !== "number" || !isElement(team.element)) return false;
       const p = port ?? channelPort(rt, guildId);
       await p.send(team.channel_id, {
-        content: OPS.newBoardNotice({ slot: team.slot, element: team.element, memberIds: team.member_ids }),
+        content: OPS.newBoardNotice({ slot: team.slot, element: team.element, memberIds: team.member_ids, canvasLink: rt.env?.teamBoards === false }),
         // Pings the team once, in their own channel; nobody else.
         allowedMentions: { parse: [], users: team.member_ids.slice(0, 5) },
       });
@@ -524,7 +524,10 @@ async function runSetElement(i: ChatInputCommandInteraction, ctx: ElCtx): Promis
   if (channel !== "queued") await within(notice, 2_000);
   await say(
     i,
-    [OPS.elementChanged({ oldSlot: team.old_slot, slot: team.slot, from: team.old_element, to: team.element }), syncLine(channel)].join("\n")
+    [
+      OPS.elementChanged({ oldSlot: team.old_slot, slot: team.slot, from: team.old_element, to: team.element, canvasLink: ctx.rt.env?.teamBoards === false }),
+      syncLine(channel),
+    ].join("\n")
   );
 }
 

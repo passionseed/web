@@ -527,8 +527,15 @@ export function isLive(status: unknown): boolean {
 
 export type SyncOutcome = "created" | "linked" | "synced" | "skipped";
 
-function welcomeText(team: TeamJson & { slot: number }): string {
-  return COPY.welcome({ slot: team.slot, element: team.element, project: team.project_name, memberIds: team.member_ids });
+function welcomeText(rt: ElementalRuntime, team: TeamJson & { slot: number }): string {
+  return COPY.welcome({
+    slot: team.slot,
+    element: team.element,
+    project: team.project_name,
+    memberIds: team.member_ids,
+    // Team boards off: no board is made or linked for them (teamBoard.ts).
+    canvasLink: rt.env?.teamBoards === false,
+  });
 }
 
 /** Posts and pins the welcome once per team (elemental_posts claim). A failed pin is not a failure. */
@@ -538,7 +545,7 @@ async function ensureWelcome(rt: ElementalRuntime, guildId: string, port: GuildC
   let messageId: string;
   try {
     const sent = await port.send(channelId, {
-      content: welcomeText(team),
+      content: welcomeText(rt, team),
       // Pings the team once, in their own channel; nobody else.
       allowedMentions: { parse: [], users: team.member_ids.slice(0, 5) },
     });

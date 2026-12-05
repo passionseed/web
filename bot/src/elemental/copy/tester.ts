@@ -73,11 +73,11 @@ export const TESTER = {
   notCounted: (cap: number) => `บันทึกแล้ว แต่ไม่นับเพิ่ม (ทีมครบ ${cap} คนแล้ว)`,
   repeated: "บันทึกเดิมนี้ส่งไปแล้ว ไม่ได้บันทึกซ้ำ",
   // [TH-REVIEW] the canvas status line under it, edited when the write finishes.
-  canvasPending: "แคนวาส: กำลังเขียนโน้ตลงแคนวาสของทีม…",
-  canvasWritten: "แคนวาส: เขียนโน้ตแล้ว รีโหลดบอร์ดเพื่อดู",
-  canvasFailed: "แคนวาส: เขียนโน้ตไม่สำเร็จ บอทจะลองใหม่ให้เอง บันทึกนี้ยังอยู่",
-  canvasNotLinked: "แคนวาส: ทีมยังไม่ได้เชื่อมแคนวาส ใช้ /canvas link แล้วโน้ตจะตามไปเอง",
-  canvasRemoved: "แคนวาส: บันทึกนี้ถูกทีมงานลบแล้ว จึงไม่เขียนลงแคนวาส",
+  canvasPending: "บอร์ด: กำลังเขียนโน้ตลงบอร์ดของทีม…",
+  canvasWritten: "บอร์ด: เขียนโน้ตแล้ว รีโหลดบอร์ดเพื่อดู",
+  canvasFailed: "บอร์ด: เขียนโน้ตไม่สำเร็จ บอทจะลองใหม่ให้เอง บันทึกนี้ยังอยู่",
+  canvasNotLinked: "บอร์ด: ทีมยังไม่ได้เชื่อมแคนวาส ใช้ /canvas link แล้วโน้ตจะตามไปเอง",
+  canvasRemoved: "บอร์ด: บันทึกนี้ถูกทีมงานลบแล้ว จึงไม่เขียนลงแคนวาส",
   // [TH-REVIEW] the Edit button on the /tester answer (max 80 characters).
   editButton: "แก้ (ภายใน 10 นาที)",
 

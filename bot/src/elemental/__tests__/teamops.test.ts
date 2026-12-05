@@ -769,7 +769,7 @@ describe("/el team-create", () => {
 // ---------------------------------------------------------------------------
 
 describe("/el team-set-element", () => {
-  test("a new slot in the new sector, channel renamed and moved, canvas link dropped, team told to link on the new board", async () => {
+  test("a new slot in the new sector, channel renamed and moved, canvas link dropped, team told its board stays", async () => {
     const { db, guild, rt } = setup();
     const t = db.liveTeam("fire", [user(1), user(2)]);
     const ch = guild.channelFor(db, t);
@@ -792,7 +792,9 @@ describe("/el team-set-element", () => {
     // The notice in the team's channel, pinging only the team.
     const notice = ch.messages.at(-1)!;
     expect(notice.content).toBe(OPS.newBoardNotice({ slot: t.slot!, element: "water", memberIds: [user(1), user(2)] }));
-    expect(notice.content).toContain("/canvas link");
+    // Team boards on: the bot links the team's board again, so no /canvas link step.
+    expect(notice.content).toContain("บอร์ดของทีมยังเป็นอันเดิม");
+    expect(notice.content).not.toContain("/canvas link");
     expect(notice.payload.allowedMentions).toEqual({ parse: [], users: [user(1), user(2)] });
     expect(last(sent)).toContain(OPS.elementChanged({ oldSlot, slot: t.slot!, from: "fire", to: "water" }));
   });
