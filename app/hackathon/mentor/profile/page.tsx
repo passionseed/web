@@ -1,11 +1,20 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+/**
+ * A mentor's own profile: photo, specialty, bio and open hours. In the
+ * Elemental owner pages' look (OwnerFrame). Elemental has one kind of mentor
+ * and no weekly cap, so the first edition's session-type and hours-per-week
+ * choices are not shown; the saved values are sent back unchanged.
+ */
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
-import gsap from "gsap";
+
+import { OwnerFrame } from "@/components/hackathon/elemental/owner-kit/OwnerFrame";
 import MentorAvailabilityGrid from "@/components/hackathon/mentor/MentorAvailabilityGrid";
-import SessionTypeSelector from "@/components/hackathon/mentor/SessionTypeSelector";
+import { FIELD, FIELD_CLASS, FieldLabel, LineSteps, Notice, PrimaryButton, SOCIAL_FIELDS, Section } from "@/components/hackathon/mentor/mentor-ui";
+import { EL } from "@/components/hackathon/poster/elemental/brand";
 import type { MentorProfile, MentorAvailabilitySlot, MentorSessionType } from "@/types/mentor";
 
 type Slot = { day_of_week: number; hour: number; minute: number };
@@ -13,15 +22,16 @@ type Slot = { day_of_week: number; hour: number; minute: number };
 const PROFILE_FIELDS: Array<{
   name: "full_name" | "profession" | "institution";
   label: string;
+  hint: string;
 }> = [
-  { name: "full_name", label: "Full Name" },
-  { name: "profession", label: "ความถนัด · Specialty" },
-  { name: "institution", label: "Institution / University" },
+  { name: "full_name", label: "ชื่อ-นามสกุล", hint: "Full name" },
+  { name: "profession", label: "ความถนัด", hint: "Specialty" },
+  { name: "institution", label: "มหาวิทยาลัย หรือที่ทำงาน", hint: "University or workplace" },
 ];
+
 
 export default function MentorProfilePage() {
   const router = useRouter();
-  const pageRef = useRef<HTMLDivElement>(null);
   const [mentor, setMentor] = useState<MentorProfile | null>(null);
   const [slots, setSlots] = useState<Slot[]>([]);
   const [loading, setLoading] = useState(false);
@@ -32,7 +42,6 @@ export default function MentorProfilePage() {
   const [lineConnecting, setLineConnecting] = useState(false);
   const [lineSuccess, setLineSuccess] = useState(false);
   const [lineError, setLineError] = useState("");
-  const [focused, setFocused] = useState<string | null>(null);
   const [form, setForm] = useState({
     full_name: "",
     profession: "",
@@ -45,29 +54,6 @@ export default function MentorProfilePage() {
     max_hours_per_week: "4",
   });
 
-  const inputStyle = (name: string): React.CSSProperties => ({
-    width: "100%",
-    borderRadius: "0.75rem",
-    padding: "0.65rem 0.875rem",
-    outline: "none",
-    background: focused === name ? "#0d1219" : "#0a0f16",
-    border: `1px solid ${focused === name ? "rgba(145,196,227,0.5)" : "rgba(74,107,130,0.3)"}`,
-    boxShadow: focused === name ? "0 0 18px rgba(145,196,227,0.06)" : "none",
-    color: "#C0D8F0",
-    caretColor: "#91C4E3",
-    fontSize: "0.875rem",
-    transition: "all 0.2s",
-  });
-
-  useEffect(() => {
-    if (!mentor || !pageRef.current) return;
-    gsap.fromTo(
-      pageRef.current,
-      { opacity: 0, y: 20 },
-      { opacity: 1, y: 0, duration: 0.6, ease: "power2.out" }
-    );
-  }, [mentor]);
-
   useEffect(() => {
     fetch("/api/hackathon/mentor/me")
       .then((r) => r.json())
@@ -78,6 +64,10 @@ export default function MentorProfilePage() {
         }
         const m: MentorProfile = data.mentor;
         setMentor(m);
+        // The sign-up page sends ?line=failed when the LINE code typed there didn't connect.
+        if (!m.line_user_id && new URLSearchParams(window.location.search).get("line") === "failed") {
+          setLineError("โค้ด LINE ที่กรอกตอนสมัครใช้ไม่ได้หรือหมดอายุ ขอโค้ดใหม่แล้วลองอีกครั้ง");
+        }
         setForm({
           full_name: m.full_name,
           profession: m.profession,
@@ -127,12 +117,12 @@ export default function MentorProfilePage() {
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || "Upload failed");
+        setError(data.error || "อัปโหลดรูปไม่สำเร็จ (Upload failed)");
         return;
       }
       setMentor(data.mentor);
     } catch {
-      setError("Photo upload failed");
+      setError("อัปโหลดรูปไม่สำเร็จ (Upload failed)");
     } finally {
       setPhotoLoading(false);
     }
@@ -180,7 +170,7 @@ export default function MentorProfilePage() {
       });
       if (!profileRes.ok) {
         const d = await profileRes.json();
-        setError(d.error || "Failed to save profile");
+        setError(d.error || "บันทึกโปรไฟล์ไม่สำเร็จ (Failed to save profile)");
         return;
       }
 
@@ -191,13 +181,13 @@ export default function MentorProfilePage() {
       });
       if (!availRes.ok) {
         const d = await availRes.json();
-        setError(d.error || "Failed to save availability");
+        setError(d.error || "บันทึกเวลาไม่สำเร็จ (Failed to save availability)");
         return;
       }
 
-      setSuccess("Profile saved successfully!");
+      setSuccess("บันทึกแล้ว (Saved)");
     } catch {
-      setError("Something went wrong. Please try again.");
+      setError("มีบางอย่างผิดพลาด ลองใหม่อีกครั้ง (Something went wrong)");
     } finally {
       setLoading(false);
     }
@@ -205,372 +195,148 @@ export default function MentorProfilePage() {
 
   if (!mentor) {
     return (
-      <div
-        className="min-h-screen flex items-center justify-center"
-        style={{ background: "#010108" }}
-      >
-        <div className="w-8 h-8 rounded-full border-2 border-[#91C4E3]/30 border-t-[#91C4E3] animate-spin" />
-      </div>
+      <OwnerFrame tag="Mentor">
+        <p className="mt-12 text-[18px]" style={{ fontWeight: 300, color: EL.creamSoft }} role="status">
+          กำลังโหลด
+        </p>
+      </OwnerFrame>
     );
   }
 
   return (
-    <div
-      className="min-h-screen text-white relative overflow-hidden py-16"
-      style={{
-        background: "linear-gradient(to bottom, #010108 0%, #010210 60%, #010D18 100%)",
-      }}
-    >
-      <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-[#91C4E3] opacity-4 blur-[150px] rounded-full pointer-events-none" />
-      <div className="absolute bottom-0 left-0 w-[400px] h-[400px] bg-[#9D81AC] opacity-4 blur-[150px] rounded-full pointer-events-none" />
+    <OwnerFrame tag="Mentor">
+      <Link href="/hackathon/mentor/dashboard" className="mt-10 inline-flex min-h-[44px] items-center text-[16px] underline underline-offset-4" style={{ fontWeight: 300, color: EL.creamSoft }}>
+        ← Dashboard
+      </Link>
+      <h1 className="mt-2 text-[40px] leading-[1.15] sm:text-[60px]" style={{ fontWeight: 200 }}>
+        โปรไฟล์ Mentor
+      </h1>
+      <p className="mt-3 max-w-[560px] text-[18px] leading-[1.6]" style={{ fontWeight: 300, color: EL.creamSoft }}>
+        ใส่รูป ความถนัด และเวลาที่สะดวก ทีมนักเรียนจะเห็นโปรไฟล์นี้เมื่อทีมงานอนุมัติแล้ว
+      </p>
 
-      <div ref={pageRef} className="relative z-10 max-w-2xl mx-auto px-6 opacity-0">
-        <div className="flex items-center justify-between mb-10">
-          <button
-            onClick={() => router.push("/hackathon/mentor/dashboard")}
-            className="text-[#91C4E3] hover:text-white text-sm transition-colors font-[family-name:var(--font-mitr)]"
-          >
-            ← Dashboard
-          </button>
-          <h1 className="text-2xl font-medium text-white font-[family-name:var(--font-bai-jamjuree)]">
-            Edit Profile
-          </h1>
-          <div className="w-24" />
+      <form onSubmit={handleSave}>
+        {/* Photo and basic info */}
+        <div className="mt-8 flex flex-col gap-6 sm:flex-row sm:items-start sm:gap-8">
+          <div className="flex-none">
+            <label className="block cursor-pointer">
+              <span className="relative flex h-32 w-32 items-center justify-center overflow-hidden" style={{ border: `1px solid ${mentor.photo_url ? EL.cream : "rgba(243,239,230,0.45)"}`, background: "rgba(30,28,26,0.6)" }}>
+                {mentor.photo_url ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={mentor.photo_url} alt="รูปโปรไฟล์" className="h-full w-full object-cover" />
+                ) : (
+                  <span className="px-2 text-center text-[15px]" style={{ fontWeight: 300, color: EL.creamSoft }}>
+                    ยังไม่มีรูป
+                  </span>
+                )}
+                {photoLoading && (
+                  <span className="absolute inset-0 flex items-center justify-center text-[15px]" style={{ background: "rgba(30,28,26,0.8)", color: EL.cream }}>
+                    กำลังอัปโหลด
+                  </span>
+                )}
+              </span>
+              <span className="mt-2 inline-flex min-h-[44px] items-center text-[16px] underline underline-offset-4" style={{ fontWeight: 400 }}>
+                {mentor.photo_url ? "เปลี่ยนรูป" : "อัปโหลดรูป"}
+              </span>
+              <input type="file" accept="image/*" onChange={handlePhotoUpload} className="sr-only" />
+            </label>
+            <p className="text-[15px]" style={{ fontWeight: 300, color: EL.creamSoft }}>
+              ไม่เกิน 5MB
+            </p>
+          </div>
+
+          <div className="grid min-w-0 flex-1 gap-4">
+            {PROFILE_FIELDS.map((f) => (
+              <label key={f.name} className="block">
+                <FieldLabel hint={f.hint}>{f.label}</FieldLabel>
+                <input name={f.name} type="text" value={form[f.name]} onChange={handleChange} required className={FIELD_CLASS} style={FIELD} />
+              </label>
+            ))}
+            <label className="block">
+              <FieldLabel hint="Short bio">แนะนำตัวสั้น ๆ</FieldLabel>
+              <textarea name="bio" value={form.bio} onChange={handleChange} rows={3} className={`${FIELD_CLASS} resize-none`} style={FIELD} />
+            </label>
+          </div>
         </div>
 
-        <form onSubmit={handleSave} className="space-y-8">
-          {/* Photo + basic info */}
-          <div
-            className="rounded-3xl p-8"
-            style={{
-              background: "linear-gradient(135deg, rgba(13,18,25,0.9), rgba(18,28,41,0.8))",
-              border: "1px solid rgba(74,107,130,0.3)",
-            }}
-          >
-            <div className="flex gap-8 items-start">
-              {/* Photo upload */}
-              <div className="flex flex-col items-center gap-3 shrink-0">
-                <label className="cursor-pointer group relative">
-                  <div
-                    className="w-24 h-24 rounded-full overflow-hidden flex items-center justify-center transition-all duration-200"
-                    style={{
-                      background: "rgba(13,18,25,0.8)",
-                      border: "2px solid rgba(74,107,130,0.4)",
-                    }}
-                  >
-                    {mentor.photo_url ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={mentor.photo_url}
-                        alt="Profile"
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <span className="text-3xl">👤</span>
-                    )}
-                    {photoLoading && (
-                      <div className="absolute inset-0 bg-black/60 rounded-full flex items-center justify-center">
-                        <div className="w-5 h-5 border-2 border-[#91C4E3]/30 border-t-[#91C4E3] rounded-full animate-spin" />
-                      </div>
-                    )}
-                  </div>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={handlePhotoUpload}
-                    className="sr-only"
-                  />
-                </label>
-                <p
-                  className="text-xs text-center font-[family-name:var(--font-mitr)]"
-                  style={{ color: "#5a7a94" }}
-                >
-                  Click to upload
-                  <br />
-                  Max 5MB
+        <Section
+          title="เวลาที่สะดวก"
+          lead="Elemental: ทีมนักเรียนจองได้เฉพาะช่องวันอาทิตย์ จันทร์ อังคาร และพุธ คือ 6 ถึง 9 ธ.ค. ช่องละ 30 นาที (Teams book your Sun to Wed slots, 6 to 9 Dec. Your profile shows once staff approve it.)"
+        >
+          <MentorAvailabilityGrid slots={slots} onChange={setSlots} look="elemental" />
+        </Section>
+
+        <Section title="แจ้งเตือนทาง LINE">
+          {mentor.line_user_id ? (
+            <p className="text-[17px]" style={{ color: EL.toxicCyan }}>
+              ✓ เชื่อมต่อ LINE แล้ว
+            </p>
+          ) : (
+            <>
+              <LineSteps />
+
+              {lineSuccess && (
+                <p className="mt-3 text-[17px]" style={{ color: EL.toxicCyan }} role="status">
+                  ✓ เชื่อมต่อสำเร็จ
                 </p>
-              </div>
+              )}
+              {lineError && (
+                <div className="mt-3">
+                  <Notice tone="error">{lineError}</Notice>
+                </div>
+              )}
 
-              {/* Fields */}
-              <div className="flex-1 space-y-4 min-w-0">
-                {PROFILE_FIELDS.map((f) => (
-                  <div key={f.name}>
-                    <label
-                      className="block text-xs mb-1.5 font-[family-name:var(--font-mitr)]"
-                      style={{ color: "#5a7a94" }}
-                    >
-                      {f.label}
-                    </label>
-                    <input
-                      name={f.name}
-                      type="text"
-                      value={form[f.name]}
-                      onChange={handleChange}
-                      onFocus={() => setFocused(f.name)}
-                      onBlur={() => setFocused(null)}
-                      required
-                      style={inputStyle(f.name)}
-                      className="font-[family-name:var(--font-mitr)]"
-                    />
-                  </div>
-                ))}
+              <div className="mt-4 flex max-w-[480px] gap-2">
+                <input
+                  value={lineCode}
+                  onChange={(e) => setLineCode(e.target.value.toUpperCase())}
+                  placeholder="โค้ด 6 หลัก เช่น A3F9B2"
+                  aria-label="โค้ดจาก LINE"
+                  maxLength={6}
+                  className={`${FIELD_CLASS} !mt-0 flex-1 tracking-[0.1em]`}
+                  style={FIELD}
+                />
+                <button
+                  type="button"
+                  onClick={handleConnectLine}
+                  disabled={lineConnecting || lineCode.length < 6}
+                  className={`min-h-[48px] flex-none px-5 text-[17px] ${lineConnecting || lineCode.length < 6 ? "opacity-40" : ""}`}
+                  style={{ border: `1px solid ${EL.cream}`, color: EL.cream, fontWeight: 400 }}
+                >
+                  {lineConnecting ? "กำลังเชื่อมต่อ" : "เชื่อมต่อ"}
+                </button>
               </div>
-            </div>
+            </>
+          )}
+        </Section>
 
-            {/* Bio */}
-            <div className="mt-5">
-              <label
-                className="block text-xs mb-1.5 font-[family-name:var(--font-mitr)]"
-                style={{ color: "#5a7a94" }}
-              >
-                Bio
+        <Section title="ลิงก์ของคุณ" lead="ไม่บังคับ (Optional)">
+          <div className="grid max-w-[640px] gap-4">
+            {SOCIAL_FIELDS.map((f) => (
+              <label key={f.name} className="block">
+                <FieldLabel>{f.label}</FieldLabel>
+                <input name={f.name} type="url" value={form[f.name]} onChange={handleChange} placeholder={f.placeholder} className={FIELD_CLASS} style={FIELD} />
               </label>
-              <textarea
-                name="bio"
-                value={form.bio}
-                onChange={handleChange}
-                onFocus={() => setFocused("bio")}
-                onBlur={() => setFocused(null)}
-                rows={3}
-                style={{ ...inputStyle("bio"), resize: "none" }}
-                className="font-[family-name:var(--font-mitr)]"
-              />
-            </div>
+            ))}
           </div>
+        </Section>
 
-          {/* Session type */}
-          <div
-            className="rounded-3xl p-8"
-            style={{
-              background: "linear-gradient(135deg, rgba(13,18,25,0.9), rgba(18,28,41,0.8))",
-              border: "1px solid rgba(74,107,130,0.3)",
-            }}
-          >
-            <h2 className="text-lg font-medium text-white mb-4 font-[family-name:var(--font-bai-jamjuree)]">
-              Session Type
-            </h2>
-            <SessionTypeSelector
-              value={form.session_type}
-              onChange={(v) => setForm((prev) => ({ ...prev, session_type: v }))}
-            />
-          </div>
-
-          {/* Availability */}
-          <div
-            className="rounded-3xl p-8"
-            style={{
-              background: "linear-gradient(135deg, rgba(13,18,25,0.9), rgba(18,28,41,0.8))",
-              border: "1px solid rgba(74,107,130,0.3)",
-            }}
-          >
-            <h2 className="text-lg font-medium text-white mb-4 font-[family-name:var(--font-bai-jamjuree)]">
-              Weekly Availability
-            </h2>
-            <p className="text-sm text-gray-400 mb-4 font-[family-name:var(--font-mitr)]">
-              Elemental: ทีมนักเรียนจองได้เฉพาะช่องวันอาทิตย์ จันทร์ อังคาร และพุธ คือ 6 ถึง 9 ธ.ค. ช่องละ 30 นาที
-              (Teams book your Sun to Wed slots, 6 to 9 Dec. Your profile shows once staff approve it.)
-            </p>
-            <MentorAvailabilityGrid slots={slots} onChange={setSlots} />
-          </div>
-
-          {/* Weekly commitment */}
-          <div
-            className="rounded-3xl p-8"
-            style={{
-              background: "linear-gradient(135deg, rgba(13,18,25,0.9), rgba(18,28,41,0.8))",
-              border: "1px solid rgba(74,107,130,0.3)",
-            }}
-          >
-            <h2 className="text-lg font-medium text-white mb-1 font-[family-name:var(--font-bai-jamjuree)]">
-              Weekly Commitment
-            </h2>
-            <p className="text-xs mb-5 font-[family-name:var(--font-mitr)]" style={{ color: "#5a7a94" }}>
-              Maximum hours you can dedicate to mentoring per week
-            </p>
-            <div className="flex items-center gap-4">
-              <input
-                name="max_hours_per_week"
-                type="number"
-                min="0.5"
-                max="40"
-                step="0.5"
-                value={form.max_hours_per_week}
-                onChange={handleChange}
-                onFocus={() => setFocused("max_hours_per_week")}
-                onBlur={() => setFocused(null)}
-                style={{ ...inputStyle("max_hours_per_week"), width: "120px" }}
-                className="font-[family-name:var(--font-mitr)]"
-              />
-              <span className="text-sm font-[family-name:var(--font-mitr)]" style={{ color: "#7fa8c8" }}>
-                hours / week
-              </span>
-            </div>
-          </div>
-
-          {/* Line Notification */}
-          <div
-            className="rounded-3xl p-8"
-            style={{
-              background: "linear-gradient(135deg, rgba(13,18,25,0.9), rgba(18,28,41,0.8))",
-              border: "1px solid rgba(74,107,130,0.3)",
-            }}
-          >
-            <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", marginBottom: "0.75rem" }}>
-              <span style={{ fontSize: "1.25rem" }}>💬</span>
-              <h2 className="text-lg font-medium text-white font-[family-name:var(--font-bai-jamjuree)]">
-                Line Notification
-              </h2>
-            </div>
-
-            {mentor?.line_user_id ? (
-              <div className="text-sm font-[family-name:var(--font-mitr)]" style={{ color: "#4ade80" }}>
-                ✓ เชื่อมต่อ Line แล้ว
-              </div>
-            ) : (
-              <>
-                <p
-                  className="text-sm font-[family-name:var(--font-mitr)] mb-4"
-                  style={{ color: "#7fa8c8", lineHeight: 1.8 }}
-                >
-                  1. เพิ่ม <strong style={{ color: "#C0D8F0" }}>@PassionSeed</strong> เป็นเพื่อนใน Line<br />
-                  2. Bot จะส่งโค้ดให้คุณทางแชท<br />
-                  3. กรอกโค้ดนั้นด้านล่าง
-                </p>
-
-                {lineSuccess && (
-                  <p className="text-sm font-[family-name:var(--font-mitr)] mb-3" style={{ color: "#4ade80" }}>
-                    ✓ เชื่อมต่อสำเร็จ!
-                  </p>
-                )}
-                {lineError && (
-                  <p className="text-sm font-[family-name:var(--font-mitr)] mb-3" style={{ color: "#f87171" }}>
-                    {lineError}
-                  </p>
-                )}
-
-                <div style={{ display: "flex", gap: "0.5rem" }}>
-                  <input
-                    value={lineCode}
-                    onChange={(e) => setLineCode(e.target.value.toUpperCase())}
-                    placeholder="โค้ด 6 หลัก เช่น A3F9B2"
-                    maxLength={6}
-                    className="font-[family-name:var(--font-mitr)]"
-                    style={{
-                      flex: 1,
-                      borderRadius: "0.75rem",
-                      padding: "0.6rem 0.875rem",
-                      background: "#0d1219",
-                      border: "1px solid rgba(74,107,130,0.3)",
-                      color: "#C0D8F0",
-                      fontSize: "0.875rem",
-                      letterSpacing: "0.1em",
-                      outline: "none",
-                    }}
-                  />
-                  <button
-                    type="button"
-                    onClick={handleConnectLine}
-                    disabled={lineConnecting || lineCode.length < 6}
-                    className="font-[family-name:var(--font-mitr)]"
-                    style={{
-                      padding: "0.6rem 1.25rem",
-                      borderRadius: "0.75rem",
-                      background: "rgba(0,195,0,0.15)",
-                      border: "1px solid rgba(0,195,0,0.3)",
-                      color: "#4ade80",
-                      cursor: lineConnecting || lineCode.length < 6 ? "not-allowed" : "pointer",
-                      fontSize: "0.875rem",
-                      fontWeight: 500,
-                      opacity: lineCode.length < 6 ? 0.5 : 1,
-                    }}
-                  >
-                    {lineConnecting ? "..." : "เชื่อมต่อ"}
-                  </button>
-                </div>
-              </>
-            )}
-          </div>
-
-          {/* Social Links */}
-          <div
-            className="rounded-3xl p-8"
-            style={{
-              background: "linear-gradient(135deg, rgba(13,18,25,0.9), rgba(18,28,41,0.8))",
-              border: "1px solid rgba(74,107,130,0.3)",
-            }}
-          >
-            <h2 className="text-lg font-medium text-white mb-5 font-[family-name:var(--font-bai-jamjuree)]">
-              Social Links
-            </h2>
-            <div className="space-y-4">
-              {([
-                { name: "instagram_url", label: "Instagram", placeholder: "https://instagram.com/yourhandle", icon: "📸" },
-                { name: "linkedin_url", label: "LinkedIn", placeholder: "https://linkedin.com/in/yourprofile", icon: "💼" },
-                { name: "website_url", label: "Website / Portfolio", placeholder: "https://yourwebsite.com", icon: "🌐" },
-              ] as const).map((f) => (
-                <div key={f.name}>
-                  <label
-                    className="block text-xs mb-1.5 font-[family-name:var(--font-mitr)]"
-                    style={{ color: "#5a7a94" }}
-                  >
-                    <span className="mr-1.5">{f.icon}</span>
-                    {f.label}
-                  </label>
-                  <input
-                    name={f.name}
-                    type="url"
-                    value={form[f.name]}
-                    onChange={handleChange}
-                    onFocus={() => setFocused(f.name)}
-                    onBlur={() => setFocused(null)}
-                    placeholder={f.placeholder}
-                    style={inputStyle(f.name)}
-                    className="font-[family-name:var(--font-mitr)]"
-                  />
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Feedback */}
+        <div className="mt-10 max-w-[640px]">
           {error && (
-            <div
-              className="px-4 py-3 rounded-xl text-sm font-[family-name:var(--font-mitr)]"
-              style={{
-                background: "rgba(255,70,70,0.08)",
-                border: "1px solid rgba(255,70,70,0.25)",
-                color: "#ff8888",
-              }}
-            >
-              {error}
+            <div className="mb-4">
+              <Notice tone="error">{error}</Notice>
             </div>
           )}
           {success && (
-            <div
-              className="px-4 py-3 rounded-xl text-sm font-[family-name:var(--font-mitr)]"
-              style={{
-                background: "rgba(52,211,153,0.08)",
-                border: "1px solid rgba(52,211,153,0.25)",
-                color: "#34d399",
-              }}
-            >
-              {success}
+            <div className="mb-4">
+              <Notice tone="done">{success}</Notice>
             </div>
           )}
-
-          <Button
-            type="submit"
-            disabled={loading}
-            className="w-full text-white py-4 rounded-full text-lg transition-all duration-300 disabled:opacity-50 font-[family-name:var(--font-mitr)]"
-            style={{
-              background: "#9D81AC",
-              boxShadow: "0 0 30px rgba(157,129,172,0.4)",
-            }}
-          >
-            {loading ? "Saving…" : "Save Profile"}
-          </Button>
-        </form>
-      </div>
-    </div>
+          <PrimaryButton type="submit" busy={loading}>
+            {loading ? "กำลังบันทึก" : "บันทึกโปรไฟล์"}
+          </PrimaryButton>
+        </div>
+      </form>
+    </OwnerFrame>
   );
 }
