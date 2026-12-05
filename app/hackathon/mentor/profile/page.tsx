@@ -15,7 +15,7 @@ const PROFILE_FIELDS: Array<{
   label: string;
 }> = [
   { name: "full_name", label: "Full Name" },
-  { name: "profession", label: "Profession / Title" },
+  { name: "profession", label: "ความถนัด · Specialty" },
   { name: "institution", label: "Institution / University" },
 ];
 
@@ -366,6 +366,10 @@ export default function MentorProfilePage() {
             <h2 className="text-lg font-medium text-white mb-4 font-[family-name:var(--font-bai-jamjuree)]">
               Weekly Availability
             </h2>
+            <p className="text-sm text-gray-400 mb-4 font-[family-name:var(--font-mitr)]">
+              Elemental: ทีมนักเรียนจองได้เฉพาะช่องวันอาทิตย์ จันทร์ อังคาร และพุธ คือ 6 ถึง 9 ธ.ค. ช่องละ 30 นาที
+              (Teams book your Sun to Wed slots, 6 to 9 Dec. Your profile shows once staff approve it.)
+            </p>
             <MentorAvailabilityGrid slots={slots} onChange={setSlots} />
           </div>
 

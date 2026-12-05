@@ -3,12 +3,15 @@ import {
   BOARD_ACTIVE_MS,
   BOARD_STALE_MS,
   boardOpenHref,
+  ELEMENT_EMOJI,
   filterCounts,
   filterTeamBoards,
   HAS_BOX_STATE,
+  teamDisplayName,
   testColumnSummary,
   type TeamBoardRow,
 } from "../boards-overview";
+import { ELEMENT_KEYS } from "@/lib/elemental/core/elements";
 
 const NOW = Date.UTC(2026, 11, 7, 12, 0, 0);
 const HOUR = 60 * 60 * 1000;
@@ -19,6 +22,7 @@ function makeRow(overrides: Partial<TeamBoardRow> = {}): TeamBoardRow {
     element: "water",
     slot: 1,
     plot: "water-01",
+    teamName: null,
     boardId: "b1",
     frameId: "f1",
     columns: { map: 0, target: 1, interview: 2, problem: 1, idea: 1, test: 1, pitch: 0 },
@@ -35,6 +39,19 @@ function makeRow(overrides: Partial<TeamBoardRow> = {}): TeamBoardRow {
 describe("boards-overview", () => {
   it("keeps HAS_BOX_STATE false until box state exists", () => {
     expect(HAS_BOX_STATE).toBe(false);
+  });
+
+  it("gives every element its own emoji", () => {
+    const emoji = ELEMENT_KEYS.map((el) => ELEMENT_EMOJI[el]);
+    expect(emoji.every((e) => typeof e === "string" && e.length > 0)).toBe(true);
+    expect(new Set(emoji).size).toBe(ELEMENT_KEYS.length);
+  });
+
+  it("shows the team name, and the plot label when the name is blank or missing", () => {
+    expect(teamDisplayName(makeRow({ teamName: "Rainmakers" }))).toBe("Rainmakers");
+    expect(teamDisplayName(makeRow({ teamName: "  ไฟป่า " }))).toBe("ไฟป่า");
+    expect(teamDisplayName(makeRow({ teamName: "   " }))).toBe("water-01");
+    expect(teamDisplayName(makeRow({ teamName: null }))).toBe("water-01");
   });
 
   it("classifies board activity into green (<6h), amber (6-24h), and red (24h+ or none)", () => {

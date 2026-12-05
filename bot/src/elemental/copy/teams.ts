@@ -34,7 +34,7 @@ export const COPY = {
   // [TH-REVIEW] the project-name form.
   modalTitle: "ตั้งทีมใหม่",
   modalTitleRetry: "แก้ชื่อโปรเจกต์",
-  nameLabel: "ชื่อโปรเจกต์ (3-60 ตัวอักษร)",
+  nameLabel: "ชื่อโปรเจกต์ (2-60 ตัวอักษร)",
   // [TH-REVIEW] placeholder inside the field: what to type, not marketing.
   namePlaceholder: "ชื่อโปรเจกต์ของทีม ไม่ใส่ชื่อจริงหรือช่องทางติดต่อ",
 
@@ -43,7 +43,7 @@ export const COPY = {
   closed: "ปิดรับการตั้งทีมแล้ว ถ้ายังไม่มีทีม ใช้ /report แจ้งทีมงาน",
 
   // [TH-REVIEW] the name failed a check; the person re-opens the form. Never echoes the text.
-  nameLength: "ชื่อโปรเจกต์ต้องยาว 3-60 ตัวอักษร กดปุ่มด้านล่างเพื่อแก้",
+  nameLength: "ชื่อโปรเจกต์ต้องยาว 2-60 ตัวอักษร กดปุ่มด้านล่างเพื่อแก้",
   namePii: "ช่อง \"ชื่อโปรเจกต์\" ห้ามมีอีเมล ลิงก์ เบอร์โทร หรือไอดีโซเชียล กดปุ่มด้านล่างเพื่อแก้",
   retryButton: "แก้ชื่อโปรเจกต์",
 
@@ -89,15 +89,20 @@ export const COPY = {
   acceptedWaiting: "ยอมรับแล้ว รอเพื่อนอีกคนกดยอมรับ",
   declined: "ปฏิเสธคำชวนแล้ว",
 
-  // [TH-REVIEW] the pinned welcome in the new team channel.
-  welcome: (o: { slot: number; element: ElementKey; project: string; memberIds: readonly string[] }) =>
+  // [TH-REVIEW] the pinned welcome in the new team channel. One word for the
+  // board ("บอร์ด"): the bot makes each team's board, links it, and pins it as
+  // "ไวท์บอร์ดของทีม" (copy/canvas.ts pinPost), so there is no /canvas link step.
+  // canvasLink: team boards are off (ELEMENTAL_TEAM_BOARDS=off), so the team
+  // makes a canvas on its element board and links it, as before.
+  welcome: (o: { slot: number; element: ElementKey; project: string; memberIds: readonly string[]; canvasLink?: boolean }) =>
     [
       `${o.memberIds.map((id) => `<@${id}>`).join(" ")}`,
       `ยินดีต้อนรับสู่แปลงที่ **${plot(o.slot)}** (ธาตุ${el(o.element)}) โปรเจกต์ **${project(o.project)}**`,
-      "1. ล็อกอิน passionseed.org ด้วย Discord แล้วลิงก์แคนวาสของทีมด้วย /canvas link",
-      "2. ทุกครั้งที่ลองให้คนจริงใช้ บันทึกด้วย /tester ในห้องนี้",
+      o.canvasLink
+        ? "1. ล็อกอิน passionseed.org ด้วย Discord เปิดบอร์ดธาตุของทีม สร้างแคนวาสโปรเจกต์ แล้วคัดลอกลิงก์แคนวาสมาใช้กับ /canvas link ในห้องนี้"
+        : "1. เปิดบอร์ดของทีมจากข้อความ **ไวท์บอร์ดของทีม** ที่ปักหมุดไว้ในห้องนี้",
+      "2. ทุกครั้งที่ให้คนจริงลองใช้ พิมพ์ /tester ในห้องนี้ โน้ตจะขึ้นบนบอร์ดให้เอง (รีโหลดหน้าบอร์ดถึงจะเห็น)",
       "3. พิมพ์ /checkin ในห้องนี้ทุกวัน วันไหนบันทึกคนด้วย /tester แล้ว ก็นับเป็นเช็กอินเหมือนกัน",
-      "โน้ตใหม่บนบอร์ดจะเห็นหลังจากรีโหลดหน้าบอร์ด",
     ].join("\n"),
 
   // [TH-REVIEW] a Host, Helper, Mentor, Judge or Safety member tried to make or join a team.

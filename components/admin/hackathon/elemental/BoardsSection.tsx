@@ -7,9 +7,11 @@ import { ELEMENT_KEYS, ELEMENT_LABELS } from "@/lib/elemental/core/elements";
 import {
   activityFor,
   boardOpenHref,
+  ELEMENT_EMOJI,
   filterCounts,
   filterTeamBoards,
   HAS_BOX_STATE,
+  teamDisplayName,
   testColumnSummary,
   type ActivityTone,
   type BoardFilter,
@@ -112,7 +114,7 @@ export function BoardsSection({
     ...(HAS_BOX_STATE ? [] : []),
     ...ELEMENT_KEYS.map((el) => ({
       id: el as BoardFilter,
-      label: ELEMENT_LABELS[el].en,
+      label: `${ELEMENT_EMOJI[el]} ${ELEMENT_LABELS[el].en}`,
       count: counts.byElement[el],
     })),
   ];
@@ -149,8 +151,8 @@ export function BoardsSection({
       </div>
 
       <p className="mt-3 text-xs text-muted-foreground">
-        Boxes E1.1 to E3.2 stay empty for now: ticks come with the evidence-loop work. Plot labels only; project and
-        student names stay off this screen.
+        Boxes E1.1 to E3.2 stay empty for now: ticks come with the evidence-loop work. Team names as the teams typed
+        them (hover one for its plot); student names stay off this screen.
       </p>
 
       {rows.length === 0 ? (
@@ -176,7 +178,7 @@ export function BoardsSection({
             <thead>
               <tr className="border-b text-left text-xs text-muted-foreground">
                 <th scope="col" className="py-2 pl-4 pr-3 font-normal sm:pl-5">
-                  Plot
+                  Team
                 </th>
                 <th scope="col" className="py-2 pr-3 font-normal">
                   Boxes (E1.1 to E3.2)
@@ -201,8 +203,13 @@ export function BoardsSection({
                 const href = boardOpenHref(row.boardId, row.frameId);
                 return (
                   <tr key={row.teamId} className="align-middle">
-                    <td className="whitespace-nowrap py-3 pl-4 pr-3 font-mono font-medium tabular-nums sm:pl-5">
-                      {row.plot}
+                    <td className="py-3 pl-4 pr-3 font-medium sm:pl-5" title={row.plot}>
+                      <span className="flex max-w-[16rem] items-baseline gap-1.5">
+                        <span role="img" aria-label={ELEMENT_LABELS[row.element].en}>
+                          {ELEMENT_EMOJI[row.element]}
+                        </span>
+                        <span className="min-w-0 break-words">{teamDisplayName(row)}</span>
+                      </span>
                     </td>
                     <td className="py-3 pr-3">
                       <EvidenceBoxesCell />

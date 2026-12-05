@@ -21,7 +21,7 @@ export const OPS = {
   // [TH-REVIEW] /el team-create.
   createDescription: "ตั้งทีมให้คนที่ยังไม่มีทีม 2-5 คน ทีมเริ่มทันที (เฉพาะ Host)",
   // [TH-REVIEW] /el team-set-element.
-  setElementDescription: "เปลี่ยนธาตุของทีม: ได้แปลงใหม่ ย้ายห้อง และต้องลิงก์แคนวาสใหม่ (เฉพาะ Host)",
+  setElementDescription: "เปลี่ยนธาตุของทีม: ได้แปลงใหม่และย้ายห้อง (เฉพาะ Host)",
   // [TH-REVIEW] /el team-rename.
   renameDescription: "เปลี่ยนชื่อโปรเจกต์ของทีม (เฉพาะ Host)",
   // [TH-REVIEW] /el team-move-member.
@@ -35,7 +35,7 @@ export const OPS = {
   optSlot: "เลขแปลงของทีม (1-200)",
   optToSlot: "เลขแปลงของทีมที่จะย้ายไป (1-200)",
   // [TH-REVIEW] option: project name.
-  optProject: "ชื่อโปรเจกต์ (3-60 ตัวอักษร ไม่ใส่ชื่อจริงหรือช่องทางติดต่อ)",
+  optProject: "ชื่อโปรเจกต์ (2-60 ตัวอักษร ไม่ใส่ชื่อจริงหรือช่องทางติดต่อ)",
   // [TH-REVIEW] option: members as mentions.
   optMembers: "สมาชิก 2-5 คน พิมพ์ @ชื่อ เว้นวรรคระหว่างคน",
   // [TH-REVIEW] option: the person to move.
@@ -68,15 +68,22 @@ export const OPS = {
   // --- /el team-set-element ---
   // [TH-REVIEW] the team already has that element.
   sameElement: (slot: number, element: ElementKey) => `แปลงที่ ${plot(slot)} เป็นธาตุ${el(element)} อยู่แล้ว ไม่มีอะไรเปลี่ยน`,
-  // [TH-REVIEW] done: new slot; the canvas link was cleared.
-  elementChanged: (o: { oldSlot: number; slot: number; from: ElementKey; to: ElementKey }) =>
-    `ย้ายทีมจากแปลง ${plot(o.oldSlot)} (ธาตุ${el(o.from)}) ไปแปลง ${plot(o.slot)} (ธาตุ${el(o.to)}) แล้ว ลิงก์แคนวาสเดิมถูกลบ ทีมต้องลิงก์แคนวาสใหม่บนบอร์ดธาตุ${el(o.to)}`,
+  // [TH-REVIEW] done: new slot; the canvas link was cleared. With team boards
+  // on, the next board sync links the team's own board again (elemental_bot_board_ensure);
+  // canvasLink: team boards are off, so the team links a canvas itself.
+  elementChanged: (o: { oldSlot: number; slot: number; from: ElementKey; to: ElementKey; canvasLink?: boolean }) =>
+    `ย้ายทีมจากแปลง ${plot(o.oldSlot)} (ธาตุ${el(o.from)}) ไปแปลง ${plot(o.slot)} (ธาตุ${el(o.to)}) แล้ว ` +
+    (o.canvasLink
+      ? `ลิงก์แคนวาสเดิมถูกลบ ทีมต้องลิงก์แคนวาสใหม่บนบอร์ดธาตุ${el(o.to)}`
+      : "บอร์ดของทีมยังเป็นอันเดิม บอทจะเชื่อมให้ใหม่เองในไม่กี่นาที"),
   // [TH-REVIEW] posted in the team's own channel after the move.
-  newBoardNotice: (o: { slot: number; element: ElementKey; memberIds: readonly string[] }) =>
+  newBoardNotice: (o: { slot: number; element: ElementKey; memberIds: readonly string[]; canvasLink?: boolean }) =>
     [
       o.memberIds.map((id) => `<@${id}>`).join(" "),
       `ทีมของคุณย้ายไปธาตุ${el(o.element)} แปลงที่ **${plot(o.slot)}** แล้ว`,
-      `สร้างแคนวาสโปรเจกต์บนบอร์ดธาตุ${el(o.element)} แล้วลิงก์ใหม่ด้วย /canvas link (ลิงก์เดิมใช้ไม่ได้แล้ว)`,
+      o.canvasLink
+        ? `สร้างแคนวาสโปรเจกต์บนบอร์ดธาตุ${el(o.element)} แล้วลิงก์ใหม่ด้วย /canvas link (ลิงก์เดิมใช้ไม่ได้แล้ว)`
+        : "บอร์ดของทีมยังเป็นอันเดิม โน้ตจาก /tester ขึ้นบนบอร์ดเหมือนเดิม",
     ]
       .filter(Boolean)
       .join("\n"),
@@ -85,7 +92,7 @@ export const OPS = {
   // [TH-REVIEW] done.
   renamed: (slot: number, name: string) => `เปลี่ยนชื่อโปรเจกต์ของแปลง ${plot(slot)} เป็น **${project(name)}** แล้ว`,
   // [TH-REVIEW] bot-side checks on the name (nothing written; the text is never echoed).
-  nameLength: "ชื่อโปรเจกต์ต้องยาว 3-60 ตัวอักษร",
+  nameLength: "ชื่อโปรเจกต์ต้องยาว 2-60 ตัวอักษร",
   namePii: "ชื่อโปรเจกต์ห้ามมีอีเมล ลิงก์ เบอร์โทร หรือไอดีโซเชียล",
 
   // --- /el team-move-member ---

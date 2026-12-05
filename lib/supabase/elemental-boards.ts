@@ -12,9 +12,10 @@ import { createAdminClient } from "@/utils/supabase/admin";
  * (/admin/hackathon/elemental/boards). Uses the service role: callers must run
  * requireAdmin() first.
  *
- * Privacy: selects only the columns needed for plot labels, board elements and
- * tester entry counts. Never reads project names, student names, schools,
- * Discord ids or tester free-text fields.
+ * Privacy: selects only the columns needed for plot labels, team names
+ * (loadTeamNames, this staff page only), board elements and tester entry
+ * counts. Never reads student names, schools, Discord ids or tester free-text
+ * fields.
  */
 
 export type Db = ReturnType<typeof createAdminClient>;
@@ -163,6 +164,30 @@ async function loadCountedTesters(db: Db, teamIds: readonly string[]): Promise<M
   return counts;
 }
 
+/**
+ * Team names (elemental_teams.project_name, as the team's Discord room shows
+ * it) by team id, for this staff page only. Kept out of loadLiveTeams, which
+ * the mentor and problem-owner evidence pages share and must never carry
+ * names. Empty on any error, so the page falls back to plot labels.
+ */
+async function loadTeamNames(db: Db, teamIds: readonly string[]): Promise<Map<string, string>> {
+  const names = new Map<string, string>();
+  try {
+    for (const batch of chunk(teamIds, 100)) {
+      const { data, error } = await db.from("elemental_teams").select("id, project_name").in("id", batch);
+      if (error) throw error;
+      for (const row of (data ?? []) as { id: string | null; project_name: string | null }[]) {
+        const name = typeof row.project_name === "string" ? row.project_name.trim() : "";
+        if (typeof row.id === "string" && name) names.set(row.id, name);
+      }
+    }
+  } catch (error) {
+    const code = error && typeof error === "object" && "code" in error ? String((error as { code: unknown }).code) : "unknown";
+    console.error(`[admin/hackathon/elemental/boards] team names failed: ${code}`);
+  }
+  return names;
+}
+
 export async function loadElementalTeamBoards(
   edition: string,
   now: Date = new Date(),
@@ -179,12 +204,11 @@ export async function loadElementalTeamBoards(
       throw error;
     }
 
-    const [{ byTeamId, migrationPending }, testerCounts] = await Promise.all([
+    const teamIds = teams.map((t) => t.id);
+    const [{ byTeamId, migrationPending }, testerCounts, names] = await Promise.all([
       loadTeamBoardsMap(db, edition),
-      loadCountedTesters(
-        db,
-        teams.map((t) => t.id),
-      ),
+      loadCountedTesters(db, teamIds),
+      loadTeamNames(db, teamIds),
     ]);
 
     if (migrationPending && teams.length === 0) {
@@ -206,6 +230,7 @@ export async function loadElementalTeamBoards(
         element: team.element,
         slot: team.slot,
         plot: plotLabel(team.element, team.slot),
+        teamName: names.get(team.id) ?? null,
         boardId,
         frameId: read.frame?.id ?? null,
         columns: { ...read.columns, test: Math.max(read.columns.test, countedTesters) },
@@ -308,17 +333,22 @@ export async function teamBoardOnOtherAccount(registrationId: string, edition: s
  * element and slot. Null when the board is missing or has no team frame.
  */
 export async function loadBoardPreviewRow(boardId: string, now: Date = new Date()): Promise<TeamBoardRow | null> {
-  if (!/^[0-9a-f-]{36}$/i.test(boardId)) return null;
-  const elements = (await loadWhiteboardElements(createAdminClient(), [boardId])).get(boardId);
+  const uuid = /^[0-9a-f-]{36}$/i;
+  if (!uuid.test(boardId)) return null;
+  const db = createAdminClient();
+  const elements = (await loadWhiteboardElements(db, [boardId])).get(boardId);
   if (!elements) return null;
   const read = readTeamBoard(elements, undefined, now.getTime());
   const match = read.frame?.label?.match(/^([a-z]+)-(\d{2,3})$/);
   if (!read.frame || !match || !isElementKey(match[1])) return null;
+  const teamId = read.frame.teamId;
+  const teamName = teamId && uuid.test(teamId) ? ((await loadTeamNames(db, [teamId])).get(teamId) ?? null) : null;
   return {
-    teamId: read.frame.teamId ?? boardId,
+    teamId: teamId ?? boardId,
     element: match[1],
     slot: Number(match[2]),
     plot: read.frame.label!,
+    teamName,
     boardId,
     frameId: read.frame.id,
     columns: read.columns,

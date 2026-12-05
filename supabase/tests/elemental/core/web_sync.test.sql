@@ -168,7 +168,7 @@ DECLARE
 BEGIN
   UPDATE public.elemental_teams SET reconcile_at = NULL, applied_roster_version = roster_version WHERE id = a.id;
   UPDATE public.hackathon_event_teams SET name = '  River   Lab  Two ' WHERE id = (SELECT id FROM ids WHERE name = 'a');
-  UPDATE public.hackathon_event_teams SET name = 'ab' WHERE id = (SELECT id FROM ids WHERE name = 'b');
+  UPDATE public.hackathon_event_teams SET name = 'a' WHERE id = (SELECT id FROM ids WHERE name = 'b');
   v := pg_temp.run();
   ASSERT (v ->> 'renamed')::int = 1 AND (v ->> 'bad_name')::int = 1, 'one renamed, one refused: ' || v::text;
   ASSERT (SELECT project_name FROM public.elemental_teams WHERE id = a.id) = 'River Lab Two', 'renamed, spaces collapsed';

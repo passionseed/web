@@ -32,7 +32,7 @@ export const DOOR_COPY = {
   atLimit: (limit: number) => `ทีมคุณมีนัดที่รอคุยครบ ${limit} นัดแล้ว คุยให้จบสักนัดก่อน แล้วค่อยจองเพิ่ม`,
   none: "ตอนนี้ยังไม่มีเวลาว่าง เจ้าของโจทย์กับ Mentor กำลังเปิดเวลาเพิ่ม กลับมาดูใหม่พรุ่งนี้",
   ownerHead: (elementTh: string | null) => (elementTh ? `เจ้าของโจทย์ธาตุ${elementTh}` : "เจ้าของโจทย์ธาตุของทีม"),
-  otherHead: "เจ้าของโจทย์และ Mentor คนอื่น",
+  otherHead: "Mentor",
   book: "จองเวลานี้",
   booking: "กำลังจอง",
   booked: (when: string, name: string) => `จองเวลาคุยกับ ${name} (${when}) ให้ทีมแล้ว รอ Mentor ตอบรับ แล้วบอทจะแจ้งในช่องทีมบน Discord`,
@@ -88,7 +88,12 @@ export function elementTh(element: string | null): string | null {
 
 export type DoorSlotView = { key: string; mentorId: string; slot: string; time: string };
 export type DoorDayView = { day: string; label: string; slots: DoorSlotView[] };
-export type DoorMentorView = MentorDoorMentor & { days: DoorDayView[] };
+export type DoorMentorView = MentorDoorMentor & {
+  days: DoorDayView[];
+  /** From the mentor's profile (loadMentorCards), when they added one. */
+  photoUrl?: string | null;
+  bio?: string;
+};
 
 /** Slots grouped by mentor, then by Bangkok day; mentors in the door's order (owners first). */
 export function groupDoor(door: Pick<MentorDoor, "mentors" | "slots">): { owners: DoorMentorView[]; others: DoorMentorView[] } {

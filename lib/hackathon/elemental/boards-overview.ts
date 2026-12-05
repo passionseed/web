@@ -15,6 +15,20 @@ export const BOARD_STALE_MS = 24 * 60 * 60 * 1000;
  */
 export const HAS_BOX_STATE = false;
 
+/** One emoji per element, so a staff row reads "💧 Rainmakers". */
+export const ELEMENT_EMOJI: Readonly<Record<ElementKey, string>> = {
+  water: "💧",
+  earth: "🌍",
+  air: "💨",
+  fire: "🔥",
+  aether: "✨",
+};
+
+/** The team's name, or its plot label when the name is blank or did not load. */
+export function teamDisplayName(row: Pick<TeamBoardRow, "teamName" | "plot">): string {
+  return row.teamName?.trim() || row.plot;
+}
+
 export type ActivityTone = "green" | "amber" | "red";
 
 export type BoardFilter = "all" | "stuck" | ElementKey;
@@ -26,6 +40,8 @@ export interface TeamBoardRow {
   slot: number;
   /** From plotLabel(element, slot) in lib/elemental/board/contract.ts. */
   plot: string;
+  /** elemental_teams.project_name (what the team's Discord room shows), or null when blank or not loaded. Staff only. */
+  teamName: string | null;
   boardId: string | null;
   frameId: string | null;
   /** Written notes per board column; test is at least the counted /tester entries. */
