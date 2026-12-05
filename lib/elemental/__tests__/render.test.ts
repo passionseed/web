@@ -22,8 +22,8 @@ import { bitmap, hexRgba } from "../island/surface";
  * Update only with a sprite or layout change you meant (and look at the PNG).
  */
 const PINNED: Record<Orientation, string> = {
-  landscape: "b3c80c8d1122b3fc95fcb8c5360dc14358cd05d2488c85908b296996f25f0a0c",
-  portrait: "3a5df3be658567ba38a6afdf1531a69532ed4c22ca22e9a84c453dc4c906ed12",
+  landscape: "8cb9968b5cd7ed13a6c3716b59a5e85977a8dcee7b2e8da57a5cad14c5daa593",
+  portrait: "6154b847c9887d66bbd4b845e577dea8965446bb96e208751fed418ef6acb68e",
 };
 
 const sha = (b: Buffer | Uint8Array) => createHash("sha256").update(b).digest("hex");

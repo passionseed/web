@@ -26,6 +26,7 @@ import { normalizeHealth, readPlots, type ElementalRenderOptions } from "./rende
 import type { ElementalScene } from "./scene";
 import { SECTOR_ORDER } from "./sectors";
 import { Surface } from "./surface";
+import { paintTerrain } from "./terrain";
 
 export interface ElementalGifOptions {
   layout: Orientation;
@@ -100,6 +101,8 @@ export interface ElementalFrames {
   actors: LiveActor[];
   /** Elemental's own pieces over a full-scene frame, then the crop and the board. */
   decorate: (frame: PixelImage) => PixelImage;
+  /** The country's terrain, painted once on the baked land layer's packed RGBA words (before the live trees). */
+  land: (words: Uint32Array) => void;
 }
 
 export function elementalFrames(scene: Pick<ElementalScene, "plots">, options: ElementalGifOptions): ElementalFrames {
@@ -144,12 +147,14 @@ export function elementalFrames(scene: Pick<ElementalScene, "plots">, options: E
   const campfire = options.campfire === undefined ? null : { count: whole(options.campfire) };
   const visitors = options.visitors ? { count: whole(options.visitors), team: 0, me: false } : null;
   const actors = plazaWorld(shiftScene, { festival: null, pins: null, campfire, visitors }).actors;
-  return { layout, scene: shiftScene, actors, decorate };
+  const slots = plots.map((p) => p.slot);
+  const land = (words: Uint32Array) => paintTerrain({ px: words, width: layout.width, height: layout.height }, layout, slots);
+  return { layout, scene: shiftScene, actors, decorate, land };
 }
 
 /** The island with the bot's plain tiles (the fallback when the web look cannot be drawn). */
 export function renderElementalGif(scene: Pick<ElementalScene, "plots">, options: ElementalGifOptions): RenderedElementalGif {
   const f = elementalFrames(scene, options);
-  const rendered = renderSceneGif(f.scene, { scale: options.scale ?? 1, actors: f.actors, decorate: f.decorate });
+  const rendered = renderSceneGif(f.scene, { scale: options.scale ?? 1, actors: f.actors, decorate: f.decorate, land: (img) => f.land(img.words()) });
   return { gif: rendered.gif, width: rendered.width, height: rendered.height, frames: rendered.frames };
 }
