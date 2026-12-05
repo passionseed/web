@@ -17,6 +17,7 @@ import { JOIN } from "../copy/join";
 import { WELCOME, WELCOME_HEADING, WELCOME_ROOM_NAMES, type WelcomeRooms } from "../copy/welcome";
 import { cid } from "../ids";
 import { withRetry } from "../queue";
+import { ticketButton } from "./ticket";
 import { ELEMENTS, elementRoleIds, isElement, roleId, type ElementKey, type RoleKey } from "../roles";
 
 /**
@@ -418,13 +419,14 @@ function withHomeButton(content: string) {
   return { content, components: [{ type: ComponentType.ActionRow as const, components: [homeButton()] }] };
 }
 
-/** Under the welcome: "can't see your team room?" (a private check) and the web home, where a seat gets its Discord. */
+/** Under the welcome: "can't see your team room?" (a private check), "contact staff" (features/ticket.ts) and the web home, where a seat gets its Discord. */
 export function welcomeComponents() {
   return [
     {
       type: ComponentType.ActionRow as const,
       components: [
         { type: ComponentType.Button as const, style: ButtonStyle.Primary as const, label: JOIN.roomHelpButton, custom_id: cid(ROOM_HELP_ACTION) },
+        ticketButton(),
         homeButton(),
       ],
     },
