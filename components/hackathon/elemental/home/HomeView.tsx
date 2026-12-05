@@ -28,7 +28,7 @@ import { placeholderName, type LobbyPayload } from "@/lib/hackathon/elemental/lo
 import { checklist, handInShown, homePhase, nextStep, phaseLineTh, thaiWhen, type CheckKey, type NextStep } from "@/lib/hackathon/elemental/home-phase";
 import { GUIDEBOOK_PATH } from "@/lib/hackathon/elemental/guidebook";
 import { ORIENTATION_PATH } from "@/lib/hackathon/elemental/orientation-form";
-import { elementalRegistrationOpen } from "@/lib/hackathon/elemental/registration";
+import { elementalTeamSignupOpen } from "@/lib/hackathon/elemental/registration";
 import { TEAM_ELEMENT_READY, elementTh } from "@/lib/hackathon/elemental/team-element";
 import { paidInviteState } from "@/lib/hackathon/elemental/team-invite";
 
@@ -136,7 +136,7 @@ const time = (d: Date) => thaiWhen(d).split(" ").slice(-2).join(" ");
 /** The team step: the invite (its LINE button is the bright one), the deadline and the find-a-team OpenChat. */
 function TeamCard({ data, closesAt, demo }: { data: HomeData; closesAt: Date; demo?: boolean }) {
   const { reg, token, teamUpUrl } = data;
-  const invite = paidInviteState({ team: reg.team, teamChangeOpen: true, signUpOpen: demo || elementalRegistrationOpen() });
+  const invite = paidInviteState({ team: reg.team, teamChangeOpen: true, signUpOpen: demo || elementalTeamSignupOpen() });
   const after = (
     <p className="text-sm" style={{ color: EL.inkSoft }}>
       ทีมละ {ELEMENTAL.teamMin}–{ELEMENTAL.teamMax} คน เปลี่ยนทีมได้ถึง {thaiWhen(closesAt)}

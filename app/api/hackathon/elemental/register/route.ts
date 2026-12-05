@@ -10,6 +10,7 @@ import { clientIp } from "@/lib/hackathon/elemental/link-views";
 import {
   elementalPriceBaht,
   elementalRegistrationOpen,
+  elementalTeamSignupOpen,
   normalizeSource,
   registrationSchema,
   type Registration,
@@ -88,12 +89,16 @@ async function alreadySignedUp(request: NextRequest, input: Registration): Promi
  *   only one sign-up that isn't cancelled hold a pass. If the pass's holder
  *   has joined a team since, the friend joins it too while it has a seat.
  * A second sign-up on the same email or phone is turned away unless the form
- * says it is someone else (newPerson).
+ * says it is someone else (newPerson). After sign-up closes, only join is
+ * taken, until team changes close.
  */
 export async function POST(request: NextRequest) {
   // The form posts from our own pages only.
   if (!isTrustedAdminRequest(request)) return NextResponse.json({ error: "forbidden" }, { status: 403 });
-  if (!elementalRegistrationOpen()) {
+  // After sign-up closes, only a friend joining a team through its invite link
+  // gets in, until team changes close (elementalTeamSignupOpen).
+  const open = elementalRegistrationOpen();
+  if (!open && !elementalTeamSignupOpen()) {
     return NextResponse.json({ error: "closed" }, { status: 410 });
   }
 
@@ -104,6 +109,9 @@ export async function POST(request: NextRequest) {
       { error: "invalid", issues: parsed.error.issues.map((i) => ({ path: i.path, message: i.message })) },
       { status: 400 },
     );
+  }
+  if (!open && parsed.data.teamMode !== "join") {
+    return NextResponse.json({ error: "closed" }, { status: 410 });
   }
 
   const input = { ...parsed.data, source: normalizeSource(parsed.data.source) };

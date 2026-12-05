@@ -43,8 +43,11 @@ jest.mock("@/lib/hackathon/elemental/registration-email", () => ({ sendRegistrat
 jest.mock("@/lib/expert-interview/rate-limiter", () => ({ checkRateLimit: jest.fn() }));
 jest.mock("@/lib/hackathon/elemental/registration", () => ({
   ...jest.requireActual("@/lib/hackathon/elemental/registration"),
-  elementalRegistrationOpen: () => true,
+  elementalRegistrationOpen: () => mockSignupOpen(),
+  elementalTeamSignupOpen: () => mockTeamSignupOpen(),
 }));
+const mockSignupOpen = jest.fn(() => true);
+const mockTeamSignupOpen = jest.fn(() => true);
 
 const mockedCreate = jest.mocked(createRegistration);
 const mockedPass = jest.mocked(getBuddyPass);
@@ -87,6 +90,8 @@ beforeEach(() => {
   jest.mocked(checkRateLimit).mockResolvedValue(allowed(true));
   jest.mocked(teamSeatRows).mockResolvedValue([]);
   jest.mocked(teamSeatsTaken).mockResolvedValue(2);
+  mockSignupOpen.mockReturnValue(true);
+  mockTeamSignupOpen.mockReturnValue(true);
 });
 
 describe("buddy pass sign-up", () => {
@@ -178,6 +183,35 @@ describe("existing modes are unchanged", () => {
     });
     const res = await post({ ...friend, teamMode: "join", inviteCode: "0123456789ab" });
     await expect(res.json()).resolves.toMatchObject({ amountBaht: 149 });
+  });
+});
+
+describe("after sign-up closes, until team changes close", () => {
+  beforeEach(() => mockSignupOpen.mockReturnValue(false));
+
+  it("still lets a friend join a team on its invite link", async () => {
+    jest.mocked(getTeamByInviteCode).mockResolvedValue({ id: "t1", name: "Fire", inviteCode: "0123456789ab", roster: [], spotsLeft: 4 });
+    const res = await post({ ...friend, teamMode: "join", inviteCode: "0123456789ab" });
+    expect(res.status).toBe(200);
+    await expect(res.json()).resolves.toMatchObject({ amountBaht: 149 });
+  });
+
+  it.each([
+    ["solo", {}],
+    ["create", { teamName: "Fire" }],
+    ["buddy", { passCode: "0123456789ab" }],
+  ])("turns away %s", async (teamMode, extra) => {
+    const res = await post({ ...friend, teamMode, ...extra });
+    expect(res.status).toBe(410);
+    expect(mockedCreate).not.toHaveBeenCalled();
+    expect(createTeam).not.toHaveBeenCalled();
+  });
+
+  it("turns away everyone once team changes close too", async () => {
+    mockTeamSignupOpen.mockReturnValue(false);
+    const res = await post({ ...friend, teamMode: "join", inviteCode: "0123456789ab" });
+    expect(res.status).toBe(410);
+    expect(getTeamByInviteCode).not.toHaveBeenCalled();
   });
 });
 

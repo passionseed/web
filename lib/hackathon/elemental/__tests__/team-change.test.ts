@@ -49,11 +49,12 @@ describe("formatTeamCode", () => {
 });
 
 describe("teamChangeOpen", () => {
-  it("is open until Sat 5 Dec 2026 at 10:00 in Bangkok, then closed", () => {
+  it("is open until Sun 6 Dec 2026 at 23:59 in Bangkok, then closed", () => {
     expect(teamChangeOpen(new Date("2026-11-28T12:00:00+07:00"))).toBe(true);
-    expect(teamChangeOpen(new Date("2026-12-05T10:00:00+07:00"))).toBe(true);
-    expect(teamChangeOpen(new Date("2026-12-05T03:00:01Z"))).toBe(false);
-    expect(teamChangeOpen(new Date("2026-12-06T00:00:00+07:00"))).toBe(false);
+    expect(teamChangeOpen(new Date("2026-12-05T10:00:01+07:00"))).toBe(true);
+    expect(teamChangeOpen(new Date("2026-12-06T23:59:59+07:00"))).toBe(true);
+    expect(teamChangeOpen(new Date("2026-12-06T17:00:00Z"))).toBe(false);
+    expect(teamChangeOpen(new Date("2026-12-07T00:00:00+07:00"))).toBe(false);
   });
 });
 

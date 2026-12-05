@@ -79,8 +79,8 @@ afterEach(() => jest.restoreAllMocks());
 describe("web team sync", () => {
   test("stops when web team changes close (ELEMENTAL.teamChangeClosesAt)", () => {
     expect(Date.parse(WEB_SYNC_CLOSES_AT)).toBe(Date.parse(ELEMENTAL.teamChangeClosesAt));
-    expect(webSyncOpen(Date.parse("2026-12-05T09:59:59+07:00"))).toBe(true);
-    expect(webSyncOpen(Date.parse("2026-12-05T10:00:00+07:00"))).toBe(false);
+    expect(webSyncOpen(Date.parse("2026-12-06T23:59:58+07:00"))).toBe(true);
+    expect(webSyncOpen(Date.parse("2026-12-06T23:59:59+07:00"))).toBe(false);
     expect(WEB_SYNC_INTERVAL_MS).toBe(30 * 60_000);
   });
 
@@ -144,14 +144,14 @@ describe("web team sync", () => {
 
     test("runs once on start, every 30 minutes, and stops itself at the cutoff", async () => {
       const { rt, calls } = runtime();
-      let clock = Date.parse("2026-12-05T09:00:00+07:00");
+      let clock = Date.parse("2026-12-06T23:00:00+07:00");
       const stop = startWebTeamSync(rt, { now: () => clock });
       await jest.advanceTimersByTimeAsync(0);
       expect(calls.filter((c) => c.fn === SYNC_FN)).toHaveLength(1);
       clock += WEB_SYNC_INTERVAL_MS;
       await jest.advanceTimersByTimeAsync(WEB_SYNC_INTERVAL_MS);
       expect(calls.filter((c) => c.fn === SYNC_FN)).toHaveLength(2);
-      clock += WEB_SYNC_INTERVAL_MS; // 10:00: closed
+      clock += WEB_SYNC_INTERVAL_MS; // 00:00: closed
       await jest.advanceTimersByTimeAsync(WEB_SYNC_INTERVAL_MS);
       clock += WEB_SYNC_INTERVAL_MS;
       await jest.advanceTimersByTimeAsync(WEB_SYNC_INTERVAL_MS * 3);
@@ -163,7 +163,7 @@ describe("web team sync", () => {
 
     test("never starts after the cutoff or when switched off", async () => {
       const late = runtime();
-      startWebTeamSync(late.rt, { now: () => Date.parse("2026-12-05T10:00:01+07:00") });
+      startWebTeamSync(late.rt, { now: () => Date.parse("2026-12-07T00:00:01+07:00") });
       const off = runtime({ webTeamSync: false });
       startWebTeamSync(off.rt, { now: () => Date.parse("2026-12-05T08:00:00+07:00") });
       await jest.advanceTimersByTimeAsync(WEB_SYNC_INTERVAL_MS * 2);
