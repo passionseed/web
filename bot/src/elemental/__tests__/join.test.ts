@@ -7,6 +7,7 @@ import { ElementalError, type ElementalApi } from "../api";
 import type { ElementalRuntime } from "../context";
 import { COMMON } from "../copy/common";
 import { JOIN } from "../copy/join";
+import { TICKET } from "../copy/ticket";
 import { WELCOME, WELCOME_HEADING } from "../copy/welcome";
 import {
   CLAIM_FN,
@@ -687,6 +688,7 @@ describe("can't see your team room? (el|roomhelp)", () => {
     const [row] = welcomeComponents();
     expect(row.components).toEqual([
       expect.objectContaining({ custom_id: "el|roomhelp", label: JOIN.roomHelpButton }),
+      expect.objectContaining({ custom_id: "el|ticket", label: TICKET.button }),
       expect.objectContaining({ url: ELEMENTAL_HOME_URL, label: JOIN.homeButton }),
     ]);
   });
