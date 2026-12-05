@@ -12,6 +12,22 @@ function label(element: ElementKey): string {
 }
 
 export const JOIN = {
+  // The "can't see your team room?" button under the #start-here welcome (Big, 2026-12-05). [TH-REVIEW] every line.
+  roomHelpButton: "ไม่เห็นห้องทีม? กดตรงนี้",
+  homeButton: "เปิดหน้าหลักบนเว็บ",
+  roomHelpNotLinked: (username: string) =>
+    [
+      `Discord บัญชีนี้ (**${username}**) ยังไม่ได้เชื่อมกับการสมัครบนเว็บ บอทเลยยังไม่รู้ว่าคุณอยู่ทีมไหน`,
+      "1. กดปุ่ม \"เปิดหน้าหลักบนเว็บ\" ด้านล่าง แล้วเข้าสู่ระบบด้วยอีเมลที่ใช้สมัคร (รหัสจะส่งไปที่อีเมลนั้น)",
+      `2. กดปุ่ม "เข้า Discord ด้วยบัญชีของเรา" แล้วเลือก Discord บัญชีนี้ (**${username}**)`,
+      "เสร็จแล้วห้องทีมจะขึ้นภายในไม่กี่นาที ถ้ายังไม่ขึ้น กดปุ่มนี้อีกครั้ง",
+    ].join("\n"),
+  roomHelpStaff: "บัญชีนี้เป็นทีมงาน ทีมงานไม่มีห้องทีมของตัวเอง",
+  roomHelpNoTeam: "เชื่อมบัญชีแล้ว แต่ยังไม่มีทีม สร้างทีมหรือเข้าทีมเพื่อนได้ที่หน้าหลักบนเว็บ แล้วห้องทีมจะขึ้นเอง",
+  roomHelpRoom: (channelId: string) =>
+    `ห้องทีมของคุณ: <#${channelId}>\nถ้ากดแล้วยังเข้าไม่ได้ รอ 1-2 นาที บอทกำลังเพิ่มคุณเข้าห้อง แล้วกดปุ่มนี้อีกครั้ง`,
+  roomHelpPending: "ทีมของคุณยังไม่มีห้อง บอทกำลังสร้างให้ ลองกดปุ่มนี้อีกครั้งในอีกไม่กี่นาที",
+
   // [TH-REVIEW] /join command description (max 100 characters). Every student sees it, and most have no code:
   // they connect Discord on their seat page. "Only if staff gave you a code: ..."
   commandDescription: "สำหรับคนที่ได้รหัสจากทีมงานเท่านั้น ยืนยันตัวตนเพื่อเข้าห้องอื่น ๆ ของกิจกรรม",
