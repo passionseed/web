@@ -1,4 +1,4 @@
-import { type BoardEl, boardFixes, canonicalFor, teamFrameIdsIn } from "./layout";
+import { type BoardEl, boardFixes, canonicalFor, isTeamFrame, teamFrameIdsIn } from "./layout";
 
 /**
  * The server half of the fixed Elemental layout (layout.ts). Before a save is
@@ -33,7 +33,13 @@ export function guardSave(
   incoming: readonly BoardEl[],
   now = Date.now(),
 ): { elements: BoardEl[]; corrected: BoardEl[] } {
-  const frameIds = teamFrameIdsIn(incoming);
+  // Only team frames already stored on this board, live. A frame the save itself
+  // invents gets no layout built for it, so a save can't make the server add more
+  // than it sent (and a new frame arrives already built by frame.ts).
+  const frameIds = teamFrameIdsIn(incoming).filter((id) => {
+    const frame = saved.get(id);
+    return isTeamFrame(frame) && !frame.isDeleted;
+  });
   if (frameIds.length === 0) return { elements: [...incoming], corrected: [] };
   // What the board will be after this save: an incoming copy wins only where Postgres will take it (a higher version).
   const scene = new Map(saved);

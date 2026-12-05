@@ -6,7 +6,7 @@ import { teamFrameIdsIn } from "@/lib/elemental/board/layout";
 import { guardSave, idsToLoad } from "@/lib/elemental/board/save-guard";
 import { deleteBoard, loadElements, patchBoard, removeMember } from "@/lib/supabase/whiteboards";
 import { compactElements } from "@/lib/whiteboard/compact";
-import { patchBoardSchema, stampAuthor } from "@/lib/whiteboard/core";
+import { MAX_ELEMENTS, patchBoardSchema, stampAuthor } from "@/lib/whiteboard/core";
 import { guardBoard, readJson } from "@/lib/whiteboard/route-guard";
 
 type Params = { params: Promise<{ id: string }> };
@@ -40,8 +40,13 @@ export async function PATCH(request: Request, { params }: Params) {
         const frames = (await loadElements(id, frameIds)) as BoardEl[];
         const saved = (await loadElements(id, idsToLoad(frames, incoming))) as BoardEl[];
         const guarded = guardSave(new Map(saved.map((el) => [el.id, el])), incoming);
-        elements = guarded.elements as unknown as typeof elements;
+        // Stamp again: a layout fix is a copy of the stored piece, so it still names whoever
+        // saved it before, and Postgres reads the saver (and their rights) from updatedBy.
+        elements = stampAuthor(guarded.elements, guard.viewer.id) as unknown as typeof elements;
         layoutFixes = guarded.corrected;
+        if ((elements?.length ?? 0) > MAX_ELEMENTS) {
+          return NextResponse.json({ error: "Too many elements" }, { status: 422 });
+        }
       }
     }
     const result = await patchBoard(id, elements ? { ...patch, elements } : patch);

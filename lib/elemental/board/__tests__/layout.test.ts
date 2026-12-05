@@ -97,6 +97,16 @@ describe("guardSave", () => {
     expect(corrected).toEqual([]);
   });
 
+  it("builds nothing for a team frame the save invents (not stored on the board)", () => {
+    const forged = board().map((el) => ({ ...el, version: 1 }));
+    const { elements, corrected } = guardSave(new Map(), forged);
+    expect(elements).toHaveLength(forged.length);
+    expect(corrected).toEqual([]);
+    const otherTeam = buildTeamFrame({ teamId: "1a2b3c4d-1111-4222-8333-444455556666", label: "fire-07", ownerId: OWNER, now: 1 }) as unknown as BoardEl[];
+    const frameOnly = otherTeam.filter((el) => el.type === "frame");
+    expect(guardSave(saved(), frameOnly).elements).toHaveLength(frameOnly.length);
+  });
+
   it("leaves boards without a team frame alone", () => {
     const plain = [{ id: "a", type: "rectangle", x: 0, y: 0, width: 1, height: 1, version: 2 }] as BoardEl[];
     expect(guardSave(new Map(), plain)).toEqual({ elements: plain, corrected: [] });
