@@ -89,7 +89,7 @@ export const OWNER_PROBLEMS: readonly OwnerProblem[] = [
     // Big gave it; title from her LinkedIn. No Thai name yet.
     ownerTh: "Dr. Kuanruthai Siripatthanakosol",
     ownerRoleTh: "Assistant Vice President, Global Partnership for Sustainability and Communications",
-    titleTh: "ทุกวันนี้โลกออนไลน์เหมือนสนามมิจฉาชีพ",
+    titleTh: "ทุกวันนี้โลกออนไลน์เหมือนสนามประลองมิจฉาชีพ",
     bodyTh:
       "เราจะเจอทั้งคนดูดเงิน ส่งลิงก์มา ส่ง QR โค้ดมา เรายังเจอคนที่หน้าเหมือนเรา แต่ไม่ใช่เรา เสียงก็เหมือน\n\nในวันนี้มิจฉาชีพมีทั้งเครื่องมือ AI มีมือถือเครื่องเดียวก็หลอกคนได้",
     askTh: "มาช่วยกันคิดนอกกรอบ สร้างนวัตกรรมเพื่อรับมือภัยไซเบอร์นี้ด้วยกัน",
