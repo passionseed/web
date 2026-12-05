@@ -1,63 +1,56 @@
-/** Local only: sample renders of the Elemental country for review. Not shipped. */
+/** Local only: sample renders of the Elemental country for review (made-up team names). Not shipped. Usage: npx tsx scripts/elemental/local-country-samples.ts <out-dir> [terrain|elements|web|portrait|land|all] */
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { createCanvas, GlobalFonts, loadImage } from "@napi-rs/canvas";
+import sharp from "sharp";
 import { renderIsland } from "../../lib/elemental/island/render";
-import { candidateSlots, SECTOR_ORDER, type SectorElement } from "../../lib/elemental/island/sectors";
+import { candidateSlots, SECTOR_ORDER, sectorOf, type SectorElement } from "../../lib/elemental/island/sectors";
 import { country } from "../../lib/elemental/island/country";
 
 const OUT = process.argv[2];
+const only = process.argv[3] ?? "all";
+const FAMILY = "Preview Names";
+GlobalFonts.registerFromPath(join(process.cwd(), "lib/shift-round/certificate/fonts/BaiJamjuree-Bold.ttf"), FAMILY);
+const names = { createCanvas: (w: number, h: number) => createCanvas(w, h), family: FAMILY };
 const COUNTS: Record<SectorElement, number> = { aether: 38, water: 32, fire: 22, air: 20, earth: 17 };
+const NAMES = ["ปุ๋ยหมักชุมชนบ้านเรา", "Clean Canal Crew", "น้ำใสใจจริง", "EcoLoop", "ถุงผ้าเปลี่ยนโลก", "Solar Snack", "ลมหายใจเมือง", "Smart Bin Lab", "ไฟป่าไม่มา", "Rain Catchers", "ห้องเรียนสีเขียว", "Byte Garden", "ข้าวหอมคืนถิ่น", "Air Quality Heroes", "เมล็ดพันธุ์ใหม่", "Fixit Café", "ขยะแลกไข่", "Mekong Minds", "ป่าในเมือง", "Ocean Patch", "รถไฟฟ้าชุมชน", "ฝุ่นจิ๋วต้องไป", "Kind Kitchen", "ผักบนดาดฟ้า"];
 const plots = SECTOR_ORDER.flatMap((e) =>
-  candidateSlots(e).slice(0, COUNTS[e]).map((slot, k) => ({ slot, element: e, counted: (slot * 7 + k) % 9, lit: slot % 5 === 0, badges: slot % 4 }))
+  candidateSlots(e).slice(0, COUNTS[e]).map((slot, k) => ({ slot, element: e, counted: 3 + ((slot * 7 + k) % 6), lit: slot % 5 === 0, badges: slot % 4, name: NAMES[(slot * 5 + k) % NAMES.length] }))
 );
-const scene = { plots: plots.map((p) => ({ ...p, sector: p.element, stage: Math.min(7, p.counted) })) };
-writeFileSync(join(OUT, "country-landscape.png"), renderIsland(scene, { layout: "landscape" }).png);
-writeFileSync(join(OUT, "country-portrait.png"), renderIsland(scene, { layout: "portrait" }).png);
-writeFileSync(join(OUT, "country-sick.png"), renderIsland(scene, { layout: "landscape", health: { fire: 0.3, water: 0.6 } }).png);
-if (process.argv.includes("--web")) {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const { renderWebIslandGif } = require("../../bot/src/elemental/webIsland");
-  const r = renderWebIslandGif(scene, { layout: "landscape", campfire: 6, visitors: 4 });
-  writeFileSync(join(OUT, "country-web.gif"), r.gif);
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const { renderElementalGif } = require("../../lib/elemental/island/gif");
-  writeFileSync(join(OUT, "country-plain.gif"), renderElementalGif(scene, { layout: "landscape" }).gif);
-}
-console.log(JSON.stringify(country().stats), plots.length, "plots");
-
-if (process.argv.includes("--regions")) {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const { createCanvas, loadImage } = require("@napi-rs/canvas");
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const { REGION_HEARTS, isWet } = require("../../lib/elemental/island/country");
-  void (async () => {
+const scene = { plots: plots.map((p) => ({ ...p, sector: sectorOf(p.slot)!, stage: Math.min(7, p.counted) })) };
+const t0 = performance.now();
+if (only === "all" || only === "terrain") writeFileSync(join(OUT, "geo-terrain.png"), renderIsland({ plots: [] }, { layout: "landscape" }).png);
+if (only === "all" || only === "portrait") writeFileSync(join(OUT, "geo-portrait.png"), renderIsland(scene, { layout: "portrait", names }).png);
+if (only === "all" || only === "land") writeFileSync(join(OUT, "geo-land.png"), renderIsland(scene, { layout: "landscape", names }).png);
+const t1 = performance.now();
+void (async () => {
+  if (only === "all" || only === "elements") {
     const c = country();
-    const img = await loadImage(join(OUT, "country-landscape.png"));
+    const img = await loadImage(renderIsland({ plots: [] }, { layout: "landscape" }).png);
     const cv = createCanvas(1600, 896);
     const ctx = cv.getContext("2d");
     ctx.drawImage(img, 0, 0);
-    const tint: Record<SectorElement, string> = { water: "56,201,194", earth: "154,100,52", air: "218,214,204", fire: "236,100,36", aether: "157,123,255" };
-    for (let y = 0; y < 56; y++) for (let x = 0; x < 100; x++) {
-      const k = y * 100 + x;
-      if (c.kind[k] === 0) continue;
-      ctx.fillStyle = `rgba(${tint[SECTOR_ORDER[c.region[k]]]},0.35)`;
-      ctx.fillRect(x * 16, y * 16, 16, 16);
-    }
-    ctx.strokeStyle = "#111"; ctx.lineWidth = 3;
-    for (let y = 0; y < 56; y++) for (let x = 0; x < 100; x++) {
-      const k = y * 100 + x;
-      if (isWet(c.kind[k])) continue;
-      if (x < 99 && !isWet(c.kind[k + 1]) && c.region[k + 1] !== c.region[k]) { ctx.beginPath(); ctx.moveTo(x * 16 + 16, y * 16); ctx.lineTo(x * 16 + 16, y * 16 + 16); ctx.stroke(); }
-      if (y < 55 && !isWet(c.kind[k + 100]) && c.region[k + 100] !== c.region[k]) { ctx.beginPath(); ctx.moveTo(x * 16, y * 16 + 16); ctx.lineTo(x * 16 + 16, y * 16 + 16); ctx.stroke(); }
-    }
-    const label: Record<SectorElement, string> = { water: "WATER: lakes + delta", earth: "EARTH: forest + farms", air: "AIR: mountains + cliffs", fire: "FIRE: volcano", aether: "AETHER: highland + plaza" };
-    ctx.font = "bold 30px sans-serif"; ctx.textAlign = "center";
-    for (const e of SECTOR_ORDER) {
-      const h = REGION_HEARTS[e];
-      const tx = h.x * 16, ty = h.y * 16 - (e === "aether" ? 70 : 0);
-      ctx.lineWidth = 7; ctx.strokeStyle = "#000"; ctx.strokeText(`${label[e]} (${c.stats.capacity[e]} spots)`, tx, ty);
-      ctx.fillStyle = "#fff"; ctx.fillText(`${label[e]} (${c.stats.capacity[e]} spots)`, tx, ty);
-    }
-    writeFileSync(join(OUT, "country-regions.png"), cv.toBuffer("image/png"));
-  })();
-}
+    const col: Record<SectorElement, string> = { water: "#1e90ff", earth: "#8b5a2b", air: "#f2f2f2", fire: "#ff3b1f", aether: "#a070ff" };
+    c.spots.forEach((s, i) => {
+      const e = sectorOf(i + 1)!;
+      const x = (50 + s.x - 1) * 16, y = (28 + s.y - 2) * 16;
+      ctx.fillStyle = col[e]; ctx.strokeStyle = "#000"; ctx.lineWidth = 2;
+      ctx.fillRect(x + 12, y + 12, 40, 40); ctx.strokeRect(x + 12, y + 12, 40, 40);
+    });
+    ctx.font = "bold 22px sans-serif";
+    let lx = 20;
+    for (const e of SECTOR_ORDER) { ctx.fillStyle = col[e]; ctx.fillRect(lx, 860, 22, 22); ctx.strokeRect(lx, 860, 22, 22); ctx.fillStyle = "#fff"; ctx.fillText(e, lx + 28, 880); lx += 140; }
+    writeFileSync(join(OUT, "geo-elements.png"), cv.toBuffer("image/png"));
+  }
+  if (only === "all" || only === "web") {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { renderWebIslandGif } = require("../../bot/src/elemental/webIsland");
+    const w0 = performance.now();
+    const r = renderWebIslandGif(scene, { layout: "landscape", campfire: 6, visitors: 4 });
+    const w1 = performance.now();
+    writeFileSync(join(OUT, "geo-web.gif"), r.gif);
+    await sharp(r.gif, { pages: 1 }).png().toFile(join(OUT, "geo-web.png"));
+    console.log("web gif ms", Math.round(w1 - w0), "bytes", r.gif.length);
+  }
+  console.log("png ms", Math.round(t1 - t0), JSON.stringify(country().stats));
+})();

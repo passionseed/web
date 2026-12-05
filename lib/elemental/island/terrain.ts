@@ -1,9 +1,9 @@
 /**
  * Paints the Elemental country's terrain over SHIFT's ground tiles: each
- * region's ground (layout.terrain), then the pieces that stand on it,
- * back to front: mountain peaks, the volcano, pines and oaks, reeds, rocks,
+ * element's ground (layout.terrain), then the pieces that stand on it,
+ * back to front: mountain peaks, a volcano per crater, pines and oaks, reeds, rocks,
  * heather and hay. Pieces never stand on a drawn plot's footprint (its tree,
- * soil and tag row), so an empty plot fills with its region's forest, reeds
+ * soil and tag row), so an empty plot fills with its ground's forest, reeds
  * or rocks and a team's tree always stands on clear ground.
  *
  * Every Elemental renderer calls it: the plain PNG (render.ts) after the
@@ -62,11 +62,11 @@ function occupied(layout: ElementalLayout, slots: Iterable<number>): Set<number>
 function pieceFor(terrain: string, roll: number, alt: number): string | null {
   switch (terrain) {
     case "forest":
-      return roll < 0.6 ? (alt < 0.65 ? "decor_pine" : "decor_oak") : null;
+      return roll < 0.42 ? (alt < 0.65 ? "decor_pine" : "decor_oak") : null;
     case "farm":
       return roll < 0.035 ? "decor_hay" : null;
     case "marsh":
-      return roll < 0.22 ? "decor_reed" : null;
+      return roll < 0.14 ? "decor_reed" : null;
     case "alpine":
       return roll < 0.1 ? "decor_rock" : null;
     case "ash":
@@ -84,7 +84,7 @@ export function decorFor(layout: ElementalLayout, drawnSlots: Iterable<number>):
   const taken = occupied(layout, drawnSlots);
   const list: (Decor & { base: number })[] = [];
   const portrait = layout.orientation === "portrait";
-  let volcano: { x: number; y: number; n: number } | null = null;
+  const volcanoTiles = new Set<number>();
   for (let y = 0; y < layout.rows; y++) {
     for (let x = 0; x < layout.cols; x++) {
       const terrain = terrainAt(layout, x, y);
@@ -92,7 +92,7 @@ export function decorFor(layout: ElementalLayout, drawnSlots: Iterable<number>):
       // Rolls keyed by the country tile, so both orientations grow the same pieces.
       const [cx, cy] = portrait ? [y, x] : [x, y];
       if (terrain === "volcano") {
-        volcano = volcano ? { x: volcano.x + x, y: volcano.y + y, n: volcano.n + 1 } : { x, y, n: 1 };
+        volcanoTiles.add(y * layout.cols + x);
         continue;
       }
       if (terrain === "mountain") {
@@ -112,18 +112,34 @@ export function decorFor(layout: ElementalLayout, drawnSlots: Iterable<number>):
       list.push({ sprite: piece, x: x * t + 8 - Math.floor(b.w / 2) + jx, y: y * t + t - b.h + jy, base: y * t + t + jy });
     }
   }
-  if (volcano) {
-    const v = bitmap("decor_volcano");
-    const mx = ((volcano.x / volcano.n + 0.5) * t) | 0;
-    const my = ((volcano.y / volcano.n + 0.5) * t) | 0;
-    const base = my + 30;
+  // One volcano sprite per crater: each group of touching volcano tiles, at its centre.
+  const v = bitmap("decor_volcano");
+  for (const start of volcanoTiles) {
+    const stack = [start];
+    volcanoTiles.delete(start);
+    let sx = 0;
+    let sy = 0;
+    let n = 0;
+    while (stack.length) {
+      const k = stack.pop()!;
+      const x = k % layout.cols;
+      const y = (k - x) / layout.cols;
+      sx += x;
+      sy += y;
+      n++;
+      for (const nb of [k - 1, k + 1, k - layout.cols, k + layout.cols]) {
+        if (volcanoTiles.delete(nb)) stack.push(nb);
+      }
+    }
+    const mx = ((sx / n + 0.5) * t) | 0;
+    const base = (((sy / n + 0.5) * t) | 0) + 30;
     list.push({ sprite: "decor_volcano", x: mx - Math.floor(v.w / 2), y: base - v.h, base });
   }
   list.sort((a, b) => a.base - b.base || a.x - b.x);
   return list.map(({ sprite, x, y }) => ({ sprite, x, y }));
 }
 
-/** Paints each region's ground tiles over the SHIFT tiles, then the pieces. */
+/** Paints each element's ground tiles over the SHIFT tiles, then the pieces. */
 export function paintTerrain(target: PaintTarget, layout: ElementalLayout, drawnSlots: Iterable<number>): void {
   const t = layout.tile;
   for (let y = 0; y < layout.rows; y++) {

@@ -1,6 +1,7 @@
 /**
  * The Elemental island's two tile layouts, drawn from the Elemental country
- * (country.ts: a made-up country with one region per element) on SHIFT's
+ * (country.ts: a made-up country whose elements live on matching ground all
+ * over it) on SHIFT's
  * 200-slot grid size, with SHIFT's tile art imported read-only from
  * bot/src/quests/island/scene.ts:
  *
@@ -59,7 +60,7 @@ export interface ElementalLayout {
   tiles: string;
   /** cols * rows Elemental terrain codes (TERRAIN_CODES), row-major: "." keeps the SHIFT tile. */
   terrain: string;
-  /** Each tile's country region (index into SECTOR_ORDER), row-major. */
+  /** The element each tile's ground belongs to (index into SECTOR_ORDER), row-major: healing's tint. */
   regions: Uint8Array;
   /** The plaza in tiles; its centre tile corner is (pcx, pcy). */
   plaza: TileBox;
@@ -258,7 +259,7 @@ function checkSlot(slot: number): void {
 /**
  * A slot's spot in tiles from the plaza centre, in this orientation: the
  * tree's left column and base row, as SHIFT's Spot. Landscape is the
- * country's spot (inside the slot's element region); portrait puts the tree's
+ * country's spot (on its element's ground); portrait puts the tree's
  * 4 x 4 footprint on the transposed one.
  */
 export function spotFor(slot: number, orientation: Orientation): Spot {
@@ -283,7 +284,7 @@ export function plazaCentrePx(layout: ElementalLayout): { x: number; y: number }
   return { x: layout.pcx * layout.tile, y: layout.pcy * layout.tile };
 }
 
-/** The element region a tile belongs to (for sector masks), in either orientation. */
+/** The element a tile's ground belongs to (healing's tint), in either orientation. */
 export function sectorOfTile(layout: ElementalLayout, x: number, y: number): SectorElement {
   return SECTOR_ORDER[layout.regions[y * layout.cols + x]];
 }

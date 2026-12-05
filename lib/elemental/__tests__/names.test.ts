@@ -11,7 +11,7 @@ import path from "node:path";
 import { createCanvas, GlobalFonts } from "@napi-rs/canvas";
 
 import { elementalLayout, ORIENTATIONS, treeBase } from "../island/layout";
-import { breakName, cleanName, maxLabelWidth, MAX_NAME_LINES, nameFitter, nameRect, type NameFont } from "../island/names";
+import { breakName, cleanName, ellipsize, maxLabelWidth, MAX_NAME_LINES, nameFitter, nameRect, type NameFont } from "../island/names";
 import { renderIsland, renderIslandPixels } from "../island/render";
 import { buildElementalScene, type ElementalPlotInput } from "../island/scene";
 import { ELEMENTAL_SLOTS } from "../island/sectors";
@@ -47,11 +47,28 @@ describe("breakName", () => {
     expect(breakName("EcoLoop", 54, width)).toEqual(["EcoLoop"]);
   });
 
-  it("breaks at a word onto a second line, and ends a long name in an ellipsis", () => {
-    expect(breakName("Smart Bin Lab", 48, width)).toEqual(["Smart", "Bin Lab"]);
-    const lines = breakName("Air Quality Heroes Bangkok Province", 54, width);
-    expect(lines).toHaveLength(MAX_NAME_LINES);
-    expect(lines[1].endsWith("…")).toBe(true);
+  it("keeps one line, and cuts a long name after its last whole word, then an ellipsis", () => {
+    expect(MAX_NAME_LINES).toBe(1);
+    expect(breakName("Smart Bin Lab", 48, width)).toEqual(["Smart Bin…"]);
+    expect(breakName("Air Quality Heroes Bangkok Province", 54, width)).toEqual(["Air…"]);
+  });
+
+  it("cuts Thai at a word boundary, never mid-word (no \"บ้า…\")", () => {
+    const name = "ปุ๋ยหมักชุมชนบ้านเราที่น่ารักมากๆ";
+    const segmenter = new Intl.Segmenter("th", { granularity: "word" });
+    const wordsOf = [...segmenter.segment(name)].map((s) => s.segment);
+    const prefixes = new Set(wordsOf.map((_, n) => wordsOf.slice(0, n + 1).join("")));
+    for (let max = 30; max <= 160; max += 2) {
+      const [line] = breakName(name, max, width);
+      if (line === name) continue;
+      expect(line.endsWith("…")).toBe(true);
+      expect([max, prefixes.has(line.slice(0, -1))]).toEqual([max, true]);
+      expect(line).not.toMatch(/บ้า…$/);
+    }
+    // Where "ปุ๋ยหมักชุมชนบ้า…" would fit, the cut falls before "บ้าน".
+    expect(ellipsize("ปุ๋ยหมักชุมชนบ้านเรา", 82, width)).toBe("ปุ๋ยหมักชุมชน…");
+    // Only a first word too long on its own is cut between graphemes.
+    expect(ellipsize("Supercalifragilistic", 30, width)).toBe("Supe…");
   });
 
   it("never splits a Thai tone mark or vowel from its consonant", () => {
@@ -68,10 +85,10 @@ describe("names on the island", () => {
     const numbers = sha(renderIsland(buildElementalScene(plots()), { layout: "landscape", names: font }).png);
     expect(sha(renderIsland(buildElementalScene(plots()), { layout: "landscape" }).png)).toBe(numbers);
     expect(sha(renderIsland(buildElementalScene(plots("")), { layout: "landscape", names: font }).png)).toBe(numbers);
-    const named = renderIslandPixels(buildElementalScene(plots("ทีมน้ำใสใจจริง")), { layout: "landscape", names: font });
-    expect(named.plots[0].name?.lines.join("")).toBe("ทีมน้ำใสใจจริง");
+    const named = renderIslandPixels(buildElementalScene(plots("น้ำใส")), { layout: "landscape", names: font });
+    expect(named.plots[0].name?.lines.join("")).toBe("น้ำใส");
     expect(named.plots[1].name).toBeNull();
-    expect(sha(renderIsland(buildElementalScene(plots("ทีมน้ำใสใจจริง")), { layout: "landscape", names: font }).png)).not.toBe(numbers);
+    expect(sha(renderIsland(buildElementalScene(plots("น้ำใส")), { layout: "landscape", names: font }).png)).not.toBe(numbers);
   });
 
   it("falls back to numbers when the canvas fails", () => {

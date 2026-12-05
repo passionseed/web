@@ -19,9 +19,9 @@
  *    cut into 5 runs of 40, in the fixed element order. Each run is a wedge.
  * 3. Each element's preference list is its own wedge by distance from the
  *    plaza (slot order), then every other slot by its distance to the nearest
- *    slot of the element's region on the Elemental country map
+ *    slot of the element on the Elemental country map
  *    (lib/elemental/island/country.ts, where each slot now stands; ties by
- *    slot), so an overflow team lands beside its own region, not across it.
+ *    slot), so an overflow team lands beside its own element's plots.
  *
  * Steps 1 and 2 still read SHIFT's spots: they fix which element owns each
  * slot number, and teams already hold those numbers in the database, so the

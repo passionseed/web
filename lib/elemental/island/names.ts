@@ -13,13 +13,14 @@
  * image and the web route each load their own.
  *
  * The label: SHIFT's dark tag box with white text, its top edge on the soil
- * line like the number tag, at most two lines of 12 px, as wide as the gap
- * to the nearest plot on the same row allows (60 px landscape, 92 px
- * portrait), so labels never touch each other. A name that does not fit
- * breaks at a word (Thai word breaks from Intl.Segmenter) onto the second
- * line; a word or last line up to a quarter too wide is drawn condensed, and
- * a longer last line ends in an ellipsis. Breaks fall between
- * graphemes, so a tone mark never leaves its consonant. The text's coverage is
+ * line like the number tag, one line of 12 px (19 px tall, so it stays clear
+ * of the canopies of the plots on the row below: two lines covered them), as
+ * wide as the gap to the nearest plot on the same row allows (60 px
+ * landscape, 76 px portrait), so labels never touch each other. A name up to
+ * a quarter too wide is drawn condensed; a longer one is cut after its last
+ * whole word that fits (Thai word breaks from Intl.Segmenter), then "…". Only
+ * a first word too long on its own is cut between graphemes, so a tone mark
+ * never leaves its consonant. The text's coverage is
  * snapped to two ink levels, as on the leaderboard, so the GIFs keep their
  * palette. Pure for the same canvas and fonts.
  */
@@ -59,13 +60,13 @@ export const NAME_FONT_PX = 12;
 const LINE_STEP = 13;
 const PAD_X = 3;
 const PAD_Y = 3;
-export const MAX_NAME_LINES = 2;
+export const MAX_NAME_LINES = 1;
 /** A word (or a last line) up to this much wider than the label is drawn condensed to fit, not cut. */
 const CONDENSE = 1.25;
 /** Space kept between two labels on the same row. */
 const LABEL_GAP = 4;
-/** Nearest plots on one row (layout.ts lattice): 64 px apart landscape, 96 px portrait. */
-const ROW_PITCH: Record<Orientation, number> = { landscape: 64, portrait: 96 };
+/** Nearest plots whose labels share a line (country.ts spotsClash): 64 px apart landscape, 80 px portrait. */
+const ROW_PITCH: Record<Orientation, number> = { landscape: 64, portrait: 80 };
 
 /** The widest label in this orientation. */
 export function maxLabelWidth(orientation: Orientation): number {
@@ -112,6 +113,22 @@ function takeFitting(pieces: string[], max: number, width: (t: string) => number
   return n;
 }
 
+/**
+ * `text` cut to fit `max` px with an ellipsis: after the last whole word that
+ * fits (condensed up to CONDENSE, as drawn), or between graphemes when not
+ * even the first word fits.
+ */
+export function ellipsize(text: string, max: number, width: (t: string) => number): string {
+  const w = words(text);
+  let n = 0;
+  while (n < w.length && width(w.slice(0, n + 1).join("").trimEnd() + ELLIPSIS) <= max * CONDENSE) n++;
+  if (n > 0) return w.slice(0, n).join("").trimEnd() + ELLIPSIS;
+  const g = graphemes(text);
+  let m = g.length;
+  while (m > 1 && width(g.slice(0, m).join("").trimEnd() + ELLIPSIS) > max) m--;
+  return g.slice(0, m).join("").trimEnd() + ELLIPSIS;
+}
+
 /** Lines for `text` in at most MAX_NAME_LINES of `max` px; the last line ellipsized when the name runs on. */
 export function breakName(text: string, max: number, width: (t: string) => number): string[] {
   const lines: string[] = [];
@@ -123,11 +140,7 @@ export function breakName(text: string, max: number, width: (t: string) => numbe
       break;
     }
     if (lines.length === MAX_NAME_LINES - 1) {
-      // The last line: as many graphemes as fit before the ellipsis.
-      const g = graphemes(rest);
-      let n = g.length;
-      while (n > 1 && width(g.slice(0, n).join("").trimEnd() + ELLIPSIS) > max) n--;
-      lines.push(g.slice(0, n).join("").trimEnd() + ELLIPSIS);
+      lines.push(ellipsize(rest, max, width));
       rest = "";
       break;
     }

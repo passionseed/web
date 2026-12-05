@@ -1,27 +1,33 @@
 /**
- * The Elemental island as a made-up country: a ragged coast with bays,
- * peninsulas and a few islets, and real-geography terrain, one region per
- * element (founder decision, 2026-12-05):
+ * The Elemental island as a made-up country with real geography, and every
+ * element living on its own kind of ground all over it (Big, 2026-12-05:
+ * "not square like this... all elements in all. like rivers and water teams
+ * are on there, mountain like that").
  *
- * - Air (north-west): a mountain range with alpine meadows and a river to the
- *   north coast.
- * - Fire (north-east): a volcano with lava running to the sea, on dark ash.
- * - Water (south-west): two lakes and the main river's delta.
- * - Earth (south-east): forest and farmland, with a river to the south coast.
- * - Aether (centre): the highland that holds the plaza and its campfire.
+ * The country: a ragged coast with deep bays, peninsulas and islets, sea on
+ * every side. Two mountain ranges and a ridge, two volcanoes with lava and
+ * ash, rivers that spring in the mountains and wind to the sea (one ends in a
+ * delta), lakes, forest on the slopes and along the rivers, farmland on the
+ * river plains, and a central highland that holds the plaza and its campfire.
+ *
+ * Elements follow the ground, not regions: each land tile leans to the
+ * element of what is near it (rivers, lakes and coast: Water; mountains and
+ * cliffs: Air; volcanoes and lava: Fire; the central highland: Aether;
+ * everything else, forest and farmland: Earth). So Water plots line every
+ * river and lake, Air plots sit on every range's foothills, and so on.
+ *
+ * Plots: every slot number keeps the element slot-pool.json gives it (the
+ * database stores the number, never a place). Each spot is a SHIFT lattice
+ * point whose 4 x 4 tree footprint is all buildable land; spots go to the
+ * element whose ground they stand on, best fit first, 40 per element; each
+ * element's slots, in candidateSlots order, take its spots nearest the plaza
+ * first. The footprint then takes its element's ground.
  *
  * Built on SHIFT's 100 x 56 tile grid (landscape), so the portrait transpose,
  * the land box and the card keep working. Pure and deterministic: a fixed
- * seed, integer hashing, no Math.random and no clock. Computed once.
- *
- * Plots: every slot number keeps the element slot-pool.json gives it (the
- * database stores the number, never a place), and gets a spot inside that
- * element's region: a staggered lattice point (SHIFT's spacing) whose 4 x 4
- * tree footprint is all buildable land in the region. Each element's numbers,
- * lowest first, take its region's spots nearest the region's heart first.
- *
- * Pure TypeScript with no imports outside lib/elemental, so the bot and the
- * web share it.
+ * seed, integer hashing, no Math.random and no clock. Computed once. Pure
+ * TypeScript with no imports outside lib/elemental, so the bot and the web
+ * share it.
  */
 import { ELEMENTAL_SLOTS, SECTOR_ORDER, SLOT_POOL, type SectorElement } from "./sectors";
 
@@ -63,13 +69,13 @@ export function isWet(kind: number): boolean {
   return WET.has(kind);
 }
 
-/** Each region's ground where nothing else stands. Earth mixes forest and farmland. */
-const GROUND: Readonly<Record<SectorElement, number>> = {
-  water: TERRAIN.marsh,
-  earth: TERRAIN.forest,
-  air: TERRAIN.alpine,
-  fire: TERRAIN.ash,
-  aether: TERRAIN.highland,
+/** The buildable ground each element lives on. Earth mixes forest and farmland. */
+export const ELEMENT_GROUND: Readonly<Record<SectorElement, readonly number[]>> = {
+  water: [TERRAIN.marsh],
+  earth: [TERRAIN.forest, TERRAIN.farm],
+  air: [TERRAIN.alpine],
+  fire: [TERRAIN.ash],
+  aether: [TERRAIN.highland],
 };
 
 /** A plot spot: the tree's left column and base row, in tiles from the plaza centre (SHIFT's Spot). */
@@ -83,7 +89,7 @@ export interface Country {
   rows: number;
   /** TERRAIN per tile, row-major. */
   kind: Uint8Array;
-  /** Region per tile (index into SECTOR_ORDER), row-major; defined on the sea too (the nearest region). */
+  /** The element each tile's ground leans to (index into SECTOR_ORDER), row-major; on the sea, the nearest land's. */
   region: Uint8Array;
   /** spots[slot - 1]: each slot's spot. */
   spots: readonly CountrySpot[];
@@ -94,9 +100,14 @@ export interface CountryStats {
   landTiles: number;
   buildableTiles: number;
   islets: number;
-  /** Valid lattice spots per region before taking 40. */
+  /** Lattice spots whose footprint leans most to each element, before taking 40. */
   capacity: Record<SectorElement, number>;
+  /** Separate groups of each element's plots (plots within 9 tiles of each other join a group). */
+  clusters: Record<SectorElement, number>;
 }
+
+const W = COUNTRY_COLS;
+const H = COUNTRY_ROWS;
 
 // ---- Noise ----
 
@@ -140,72 +151,90 @@ function fbm(x: number, y: number, s: number, octaves = 4): number {
 
 // ---- Shape ----
 
-/** Hand-placed bumps on the heightmap: negative carves a bay, positive pushes out a peninsula. */
-const BUMPS: readonly { x: number; y: number; r: number; a: number }[] = [
-  { x: 52, y: 2, r: 6, a: -0.45 }, // north bay between Air and Fire
-  { x: 7, y: 28, r: 6, a: -0.4 }, // west gulf
-  { x: 64, y: 55, r: 6, a: -0.45 }, // south bay
-  { x: 94, y: 38, r: 5, a: -0.35 }, // east inlet
-  { x: 90, y: 7, r: 6, a: 0.3 }, // fire's cape
-  { x: 12, y: 50, r: 5, a: 0.2 }, // the delta's headland
-  { x: 82, y: 53, r: 6, a: 0.28 }, // earth's southern peninsula
-  { x: 12, y: 6, r: 5, a: 0.2 }, // air's northern cape
-  // Small coves along the long coasts, so no stretch runs straight.
-  { x: 28, y: 1, r: 3, a: -0.5 },
-  { x: 70, y: 1, r: 3, a: -0.45 },
-  { x: 86, y: 2, r: 2.5, a: -0.45 },
-  { x: 24, y: 55, r: 3, a: -0.5 },
-  { x: 46, y: 55, r: 3.5, a: -0.5 },
-  { x: 80, y: 55, r: 2.5, a: -0.45 },
-  { x: 6, y: 16, r: 3, a: -0.45 },
-  { x: 94, y: 22, r: 3, a: -0.45 },
-  { x: 94, y: 48, r: 3, a: -0.4 },
-];
-
-function heightAt(x: number, y: number): number {
-  const nx = (x + 0.5 - COUNTRY_PCX) / 45;
-  const ny = (y + 0.5 - COUNTRY_PCY) / 31;
-  // Domain warp: bends the coast into bays and capes.
-  const wx = nx + (fbm(x / 16, y / 16, 11) - 0.5) * 0.42;
-  const wy = ny + (fbm(x / 16 + 40, y / 16 + 40, 23) - 0.5) * 0.42;
-  // Between a circle and a squircle, so the land fills the wide frame.
-  const r2 = wx * wx + wy * wy;
-  const r4 = Math.sqrt(wx ** 4 + wy ** 4);
-  let h = 1 - (Math.sqrt(r2) * 0.5 + Math.sqrt(r4) * 0.5) + (fbm(x / 6, y / 6, 37) - 0.5) * 0.34;
-  for (const b of BUMPS) {
-    const dx = (x - b.x) / b.r;
-    const dy = (y - b.y) / b.r;
-    h += b.a * Math.exp(-(dx * dx + dy * dy));
-  }
-  // Fall away toward the side borders, so the coast bends before the hard edge instead of being cut by it.
-  const side = Math.max(0, Math.abs(x + 0.5 - COUNTRY_PCX) - (COUNTRY_PCX - LAND_X0 - 8)) / 8;
-  const end = Math.max(0, Math.abs(y + 0.5 - COUNTRY_PCY) - (COUNTRY_PCY - 6)) / 5;
-  return h - side * side * 0.9 - end * end * 0.25;
+type Pt = readonly [number, number];
+interface Ellipse {
+  x: number;
+  y: number;
+  rx: number;
+  ry: number;
+  /** Turn in radians. */
+  a?: number;
 }
 
-const SEA_LEVEL = -0.16;
-/** Land stays in columns LAND_X0..LAND_X1 - 1: 88 columns, the portrait card's limit (SHIFT's island was as wide). */
-const LAND_X0 = 6;
-const LAND_X1 = 94;
-
-/** Islets offshore: drawn only where open sea surrounds them. */
-const ISLETS: readonly { x: number; y: number; rx: number; ry: number }[] = [
-  { x: 52, y: 3, rx: 2.2, ry: 1.4 },
-  { x: 70, y: 54, rx: 2, ry: 1 },
-  { x: 40, y: 54, rx: 2.4, ry: 1.2 },
-  { x: 20, y: 2, rx: 2, ry: 1 },
+/** The land, as a union of lobes: a main body, two side lobes and the peninsulas. */
+const LOBES: readonly Ellipse[] = [
+  { x: 50, y: 28, rx: 44, ry: 29 }, // the main body around the plaza
+  { x: 24, y: 24, rx: 20, ry: 19 }, // the west lobe: mountains, the big lake
+  { x: 75, y: 27, rx: 20, ry: 20 }, // the east lobe
+  { x: 15, y: 11, rx: 11, ry: 8, a: -0.5 }, // the north-west cape
+  { x: 85, y: 10, rx: 12, ry: 7, a: -0.6 }, // the volcano peninsula, north-east
+  { x: 19, y: 45, rx: 14, ry: 8.5, a: 0.55 }, // the delta peninsula, south-west
+  { x: 80, y: 46, rx: 9, ry: 10, a: -0.3 }, // the south-east peninsula
+  { x: 40, y: 46, rx: 14, ry: 9.5 }, // the southern volcano's lobe
+  { x: 61, y: 8, rx: 13, ry: 8 }, // the northern ridge
+  { x: 33, y: 6, rx: 10, ry: 6 }, // the north-west coast
+];
+/** Bays cut into the land. */
+const BAYS: readonly Ellipse[] = [
+  { x: 47, y: 1, rx: 4.5, ry: 9 }, // the deep north bay
+  { x: 59, y: 56, rx: 5, ry: 9 }, // the deep south bay
+  { x: 98, y: 33, rx: 11, ry: 3.5 }, // the east bay
+  { x: 2, y: 30, rx: 10, ry: 3 }, // the west inlet
+  { x: 29, y: 56, rx: 4.5, ry: 5 }, // a cove between the delta and the southern volcano
+  { x: 75, y: 1, rx: 4, ry: 4.5 }, // a north-east cove
 ];
 
-/** Land tiles after the threshold, keeping the mainland and its biggest islets; small holes are filled. */
+/** Land stays in columns LAND_X0..LAND_X1 - 1 (the portrait card's limit) and rows LAND_Y0..LAND_Y1 - 1, so sea shows on every side. */
+const LAND_X0 = 6;
+const LAND_X1 = 94;
+const LAND_Y0 = 1;
+const LAND_Y1 = 55;
+
+function ellipseDistance(e: Ellipse, x: number, y: number): number {
+  const dx = x - e.x;
+  const dy = y - e.y;
+  const c = Math.cos(e.a ?? 0);
+  const s = Math.sin(e.a ?? 0);
+  const u = (dx * c + dy * s) / e.rx;
+  const v = (-dx * s + dy * c) / e.ry;
+  return Math.sqrt(u * u + v * v);
+}
+
+/** Above 0 is land. */
+function landField(x: number, y: number): number {
+  const px = x + 0.5;
+  const py = y + 0.5;
+  // Domain warp: bends the coast into coves and capes.
+  const wx = px + (fbm(px / 8, py / 8, 11) - 0.5) * 10;
+  const wy = py + (fbm(px / 8 + 40, py / 8 + 40, 23) - 0.5) * 7;
+  let body = -Infinity;
+  for (const e of LOBES) body = Math.max(body, 1 - ellipseDistance(e, wx, wy));
+  let bay = -Infinity;
+  for (const b of BAYS) bay = Math.max(bay, 1 - ellipseDistance(b, wx, wy));
+  // Fall away toward the frame, so the coast bends before the hard edge instead of running along it.
+  const side = Math.max(0, Math.abs(px - COUNTRY_PCX) - 38) / 7;
+  const end = Math.max(0, Math.abs(py - COUNTRY_PCY) - 25) / 3;
+  return body + (fbm(px / 4, py / 4, 37) - 0.5) * 0.3 - Math.max(0, bay + 0.1) * 1.4 - side * side * 0.6 - end * end * 0.35;
+}
+
+/** Islets offshore: drawn only where open sea surrounds them. */
+const ISLETS: readonly Ellipse[] = [
+  { x: 7, y: 3, rx: 1.8, ry: 1.2 },
+  { x: 93, y: 41, rx: 1.4, ry: 1.6 },
+  { x: 47, y: 54, rx: 2.2, ry: 0.9 },
+  { x: 93, y: 23, rx: 1.3, ry: 1.3 },
+  { x: 7, y: 36, rx: 1.3, ry: 1.1 },
+  { x: 70, y: 54, rx: 1.8, ry: 0.9 },
+];
+
+/** Land tiles: the mainland and its islets; small water pockets are filled. */
 function landMask(): { land: Uint8Array; islets: number } {
-  const W = COUNTRY_COLS;
-  const H = COUNTRY_ROWS;
   const raw = new Uint8Array(W * H);
-  for (let y = 0; y < H; y++) {
-    for (let x = 0; x < W; x++) {
-      // A sea border (wide at the sides, so the portrait card's land box stays under 88 tiles tall), and open sea in the bottom-left corner where the GIF's boat rests.
-      if (x < LAND_X0 || y < 1 || x >= LAND_X1 || y >= H - 1 || (x < 10 && y >= 48)) continue;
-      if (heightAt(x, y) > SEA_LEVEL) raw[y * W + x] = 1;
+  for (let y = LAND_Y0; y < LAND_Y1; y++) {
+    for (let x = LAND_X0; x < LAND_X1; x++) {
+      // Open sea in the bottom-left corner, where the GIF's boat rests.
+      if (x < 10 && y >= 48) continue;
+      if (landField(x, y) > 0) raw[y * W + x] = 1;
     }
   }
   const comps = components(raw, 1);
@@ -213,24 +242,23 @@ function landMask(): { land: Uint8Array; islets: number } {
   const land = new Uint8Array(W * H);
   let islets = 0;
   comps.forEach((c, i) => {
-    const keep = i === 0 || (islets < 4 && c.length >= 5 && c.length <= 60);
-    if (!keep) return;
+    if (i > 0 && (c.length < 5 || c.length > 40 || islets >= 3)) return;
     if (i > 0) islets++;
     for (const k of c) land[k] = 1;
   });
-  // A few islets offshore, kept only where open sea surrounds them.
   for (const it of ISLETS) {
     const cells: number[] = [];
-    for (let y = it.y - 3; y <= it.y + 3; y++) {
-      for (let x = it.x - 3; x <= it.x + 3; x++) {
-        if (((x + 0.5 - it.x) / it.rx) ** 2 + ((y + 0.5 - it.y) / it.ry) ** 2 < 1 + (fbm(x / 2, y / 2, 161) - 0.5) * 0.6) cells.push(y * W + x);
+    for (let y = Math.floor(it.y - 3); y <= it.y + 3; y++) {
+      for (let x = Math.floor(it.x - 3); x <= it.x + 3; x++) {
+        if (ellipseDistance(it, x + 0.5, y + 0.5) ** 2 < 1 + (fbm(x / 2, y / 2, 161) - 0.5) * 0.6) cells.push(y * W + x);
       }
     }
     const clear = cells.every((k) => {
       const x = k % W;
       const y = (k - x) / W;
-      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (land[(y + dy) * W + x + dx]) return false;
-      return x >= LAND_X0 && y > 0 && x < LAND_X1 && y < H - 1;
+      if (x < LAND_X0 || y < 1 || x >= LAND_X1 || y >= H - 1) return false;
+      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (land[(y + dy) * W + x + dx]) return false;
+      return true;
     });
     if (!clear || !cells.length) continue;
     for (const k of cells) land[k] = 1;
@@ -245,8 +273,6 @@ function landMask(): { land: Uint8Array; islets: number } {
 
 /** 4-connected components of cells equal to value, each listed in scan order. */
 function components(grid: Uint8Array, value: number): number[][] {
-  const W = COUNTRY_COLS;
-  const H = COUNTRY_ROWS;
   const seen = new Uint8Array(grid.length);
   const out: number[][] = [];
   for (let start = 0; start < grid.length; start++) {
@@ -273,116 +299,124 @@ function components(grid: Uint8Array, value: number): number[][] {
   return out;
 }
 
-// ---- Regions ----
-
-/** Each region's seed (its heart, where its lowest plot numbers go). Aether's is the plaza centre. */
-export const REGION_HEARTS: Readonly<Record<SectorElement, { x: number; y: number }>> = {
-  water: { x: 24, y: 42 },
-  earth: { x: 74, y: 42 },
-  air: { x: 26, y: 15 },
-  fire: { x: 75, y: 15 },
-  aether: { x: COUNTRY_PCX, y: COUNTRY_PCY },
-};
-
-/** Starting weights: a bigger weight pulls a region's border outward. Aether starts small (the central highland). */
-const START_WEIGHT: Readonly<Record<SectorElement, number>> = { water: 0, earth: 0, air: 0, fire: 0, aether: -8 };
-
-function regionMap(weights: Readonly<Record<SectorElement, number>>): Uint8Array {
-  const W = COUNTRY_COLS;
-  const H = COUNTRY_ROWS;
-  const out = new Uint8Array(W * H);
-  for (let y = 0; y < H; y++) {
-    for (let x = 0; x < W; x++) {
-      // Warped coordinates give organic borders.
-      const px = x + 0.5 + (fbm(x / 9, y / 9, 71) - 0.5) * 9;
-      const py = y + 0.5 + (fbm(x / 9 + 17, y / 9 + 17, 83) - 0.5) * 9;
-      let best = 0;
-      let bestScore = Infinity;
-      SECTOR_ORDER.forEach((e, k) => {
-        const h = REGION_HEARTS[e];
-        // Rows count a little more: the map is wide, so regions stay compact.
-        const score = Math.sqrt((px - h.x) ** 2 + ((py - h.y) * 1.25) ** 2) - weights[e];
-        if (score < bestScore) {
-          bestScore = score;
-          best = k;
-        }
-      });
-      out[y * W + x] = best;
-    }
-  }
-  return out;
-}
-
 // ---- Features ----
 
-type Pt = readonly [number, number];
-
-/** Rivers from their springs to the sea. Each runs one tile wide, two near the mouth. */
-const RIVERS: readonly (readonly Pt[])[] = [
-  // The main river: from the highland's edge, through Water's big lake, to the delta.
+/** Mountain ridge lines: tiles near them are mountain (cliffs where they meet the sea). */
+const RIDGES: readonly (readonly Pt[])[] = [
+  // The north-west range: the rivers' springs.
   [
-    [41, 19],
-    [37, 25],
-    [31, 31],
-    [24, 36],
-    [19, 40],
-    [14, 45],
-    [8, 51],
+    [11, 16],
+    [17, 11],
+    [25, 9],
+    [33, 10],
+    [38, 13],
   ],
-  // Air's mountain river to the north coast.
+  // The eastern range, ending in cliffs over the east bay.
   [
-    [30, 12],
-    [33, 7],
-    [34, 0],
+    [66, 40],
+    [72, 37],
+    [80, 37],
+    [86, 39],
   ],
-  // Earth's river: from the highland to the south bay.
+  // Sea cliffs on the northern headland.
   [
-    [58, 33],
-    [61, 40],
-    [60, 46],
-    [64, 56],
-  ],
-];
-/** The delta's side branches (also one tile wide). */
-const DELTA: readonly (readonly Pt[])[] = [
-  [
-    [14, 45],
-    [10, 45],
-    [3, 46],
-  ],
-  [
-    [14, 45],
-    [15, 50],
-    [15, 56],
+    [57, 5],
+    [62, 4],
   ],
 ];
 
-const LAKES: readonly { x: number; y: number; rx: number; ry: number }[] = [
-  { x: 23, y: 40, rx: 3.4, ry: 2.3 },
-  { x: 30, y: 48, rx: 2.6, ry: 1.7 },
+const VOLCANOES: readonly { x: number; y: number; r: number }[] = [
+  { x: 84, y: 11, r: 2.4 },
+  { x: 39, y: 45, r: 2.2 },
 ];
-
-/** Air's mountain range: a ridge line; tiles near it are mountain. */
-const RIDGE: readonly Pt[] = [
-  [12, 15],
-  [17, 10],
-  [24, 8],
-  [31, 8],
-];
-const VOLCANO = { x: 80, y: 11, r: 2.6 };
-/** Lava from the volcano to the sea. */
+/** Lava from each crater to the sea. */
 const LAVA: readonly (readonly Pt[])[] = [
   [
-    [81, 13],
-    [86, 15],
-    [91, 18],
-    [99, 20],
+    [86, 10],
+    [90, 7],
+    [96, 3],
   ],
   [
-    [78, 9],
-    [76, 5],
-    [75, 0],
+    [85, 13],
+    [89, 17],
+    [96, 20],
   ],
+  [
+    [40, 47],
+    [42, 51],
+    [44, 56],
+  ],
+  [
+    [37, 46],
+    [33, 50],
+    [31, 56],
+  ],
+];
+
+/** Rivers from their springs to the sea, as rough courses; they meander between the points. */
+const RIVERS: readonly { line: readonly Pt[]; amp: number; delta?: boolean }[] = [
+  // The great river: from the north-west range, through the big lake, to the delta.
+  {
+    line: [
+      [24, 11],
+      [29, 16],
+      [31, 21],
+      [28, 27],
+      [24, 32],
+      [22, 37],
+      [18, 43],
+      [14, 49],
+      [10, 55],
+    ],
+    amp: 1.8,
+    delta: true,
+  },
+  // The north river, to the north bay.
+  {
+    line: [
+      [38, 12],
+      [42, 9],
+      [47, 6],
+      [47, 1],
+    ],
+    amp: 1.2,
+  },
+  // From the eastern range to the east bay.
+  {
+    line: [
+      [75, 36],
+      [79, 32],
+      [86, 31],
+      [99, 32],
+    ],
+    amp: 1.2,
+  },
+  // From the eastern range, past the south lake, to the south bay.
+  {
+    line: [
+      [67, 40],
+      [62, 42],
+      [57, 45],
+      [59, 50],
+      [59, 56],
+    ],
+    amp: 1.3,
+  },
+  // From the east lake to the north-east cove.
+  {
+    line: [
+      [69, 18],
+      [72, 10],
+      [75, 0],
+    ],
+    amp: 1.2,
+  },
+];
+
+const LAKES: readonly Ellipse[] = [
+  { x: 31, y: 21, rx: 3.6, ry: 2.4 },
+  { x: 69, y: 18, rx: 3, ry: 2 },
+  { x: 57, y: 45, rx: 2.4, ry: 1.6 },
 ];
 
 function distToPolyline(x: number, y: number, line: readonly Pt[]): number {
@@ -398,57 +432,150 @@ function distToPolyline(x: number, y: number, line: readonly Pt[]): number {
   return best;
 }
 
-/** Tiles along a polyline, 4-connected, wiggled by noise; stops when it reaches open sea. */
-function trace(line: readonly Pt[], seed: number, sea: Uint8Array, out: (k: number, nearMouth: boolean) => void): void {
-  const W = COUNTRY_COLS;
-  const H = COUNTRY_ROWS;
-  let last: [number, number] | null = null;
-  let total = 0;
-  for (let i = 0; i + 1 < line.length; i++) total += Math.hypot(line[i + 1][0] - line[i][0], line[i + 1][1] - line[i][1]);
-  let walked = 0;
+/** A smooth curve through the points (Catmull-Rom), about 4 samples per tile. */
+function smooth(line: readonly Pt[]): [number, number][] {
+  const out: [number, number][] = [];
   for (let i = 0; i + 1 < line.length; i++) {
-    const [ax, ay] = line[i];
-    const [bx, by] = line[i + 1];
-    const len = Math.hypot(bx - ax, by - ay);
-    const steps = Math.ceil(len * 3);
-    for (let s = 0; s <= steps; s++) {
-      const t = s / steps;
-      const along = walked + t * len;
-      // Sideways wiggle, zero at the springs and mouths of each leg.
-      const wig = (fbm(along / 6, seed, seed + 5) - 0.5) * 3.2 * Math.sin(Math.PI * t);
-      const nx = -(by - ay) / len;
-      const ny = (bx - ax) / len;
-      const x = Math.round(ax + (bx - ax) * t + nx * wig);
-      const y = Math.round(ay + (by - ay) * t + ny * wig);
-      if (x < 0 || y < 0 || x >= W || y >= H) return;
-      const cells: [number, number][] = [];
-      if (last && last[0] !== x && last[1] !== y) cells.push([x, last[1]]);
-      cells.push([x, y]);
-      for (const [cx, cy] of cells) {
-        const k = cy * W + cx;
-        if (sea[k]) return;
-        out(k, along > total - 6);
-      }
-      last = [x, y];
+    const p0 = line[Math.max(0, i - 1)];
+    const p1 = line[i];
+    const p2 = line[i + 1];
+    const p3 = line[Math.min(line.length - 1, i + 2)];
+    const n = Math.ceil(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) * 4);
+    for (let s = 0; s < n; s++) {
+      const t = s / n;
+      const t2 = t * t;
+      const t3 = t2 * t;
+      const f = (a: number, b: number, c: number, d: number) => 0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3);
+      out.push([f(p0[0], p1[0], p2[0], p3[0]), f(p0[1], p1[1], p2[1], p3[1])]);
     }
-    walked += len;
   }
+  out.push([line[line.length - 1][0], line[line.length - 1][1]]);
+  return out;
+}
+
+/** The curve bent into meanders: a sideways swing, quiet at the spring and the mouth. */
+function meander(line: readonly Pt[], amp: number, seed: number): [number, number][] {
+  const pts = smooth(line);
+  let total = 0;
+  for (let i = 1; i < pts.length; i++) total += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+  const out: [number, number][] = [];
+  let along = 0;
+  for (let i = 0; i < pts.length; i++) {
+    if (i > 0) along += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+    const a = pts[Math.max(0, i - 2)];
+    const b = pts[Math.min(pts.length - 1, i + 2)];
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    const nx = -(b[1] - a[1]) / len;
+    const ny = (b[0] - a[0]) / len;
+    const quiet = Math.min(1, along / 4, (total - along) / 3);
+    const swing = (Math.sin(along / 2.6 + seed) * amp + (fbm(along / 5, seed, seed + 5) - 0.5) * 2) * Math.max(0, quiet);
+    out.push([pts[i][0] + nx * swing, pts[i][1] + ny * swing]);
+  }
+  return out;
+}
+
+/**
+ * Walks a curve tile by tile, 4-connected, calling out(k) on each tile; stops
+ * at open sea. Returns the tiles walked, spring first.
+ */
+function walk(pts: readonly [number, number][], sea: Uint8Array, out: (k: number) => void): number[] {
+  const cells: number[] = [];
+  let cx = Math.floor(pts[0][0]);
+  let cy = Math.floor(pts[0][1]);
+  const visit = (x: number, y: number): boolean => {
+    if (x < 0 || y < 0 || x >= W || y >= H) return false;
+    const k = y * W + x;
+    if (sea[k]) return false;
+    if (cells[cells.length - 1] !== k) {
+      cells.push(k);
+      out(k);
+    }
+    return true;
+  };
+  if (!visit(cx, cy)) return cells;
+  for (const [px, py] of pts) {
+    const tx = Math.floor(px);
+    const ty = Math.floor(py);
+    while (cx !== tx || cy !== ty) {
+      // Step along the axis with the bigger gap, so the path stays 4-connected.
+      if (Math.abs(tx - cx) >= Math.abs(ty - cy)) cx += Math.sign(tx - cx);
+      else cy += Math.sign(ty - cy);
+      if (!visit(cx, cy)) return cells;
+    }
+  }
+  return cells;
 }
 
 // ---- Lattice ----
 
-/** SHIFT's lattice: 4 tiles apart, rows 3 apart, every other row shifted 2; the plaza ring stays clear. */
-function latticeSpots(): CountrySpot[] {
-  const list: CountrySpot[] = [];
-  for (let j = -9; j <= 9; j++) {
-    const y = j * 3;
-    for (let i = -13; i <= 13; i++) {
-      const x = i * 4 + (Math.abs(j) % 2) * 2;
-      if (x >= -6 && x <= 4 && y >= -3 && y <= 4) continue;
-      list.push({ x, y });
+/** The plaza ring stays clear of trees (SHIFT's lattice gap around the plaza), in tiles from the plaza centre. */
+function inPlazaRing(spot: CountrySpot): boolean {
+  return spot.x >= -6 && spot.x <= 4 && spot.y >= -3 && spot.y <= 4;
+}
+
+/**
+ * Whether two spots this far apart (in tiles) clash: labels on nearby rows
+ * need 4 columns (64 px, a label's width and gap), and trees 3 or 4 rows apart
+ * need 2 columns, as on SHIFT's lattice. In portrait a column apart is a row
+ * apart, so two trees in neighbouring columns are 5 or more rows apart: 80 px,
+ * a portrait label's width and gap (names.ts).
+ */
+export function spotsClash(dx: number, dy: number): boolean {
+  const ax = Math.abs(dx);
+  const ay = Math.abs(dy);
+  return (ay <= 2 && ax < 4) || (ay <= 4 && ax < 2);
+}
+
+/**
+ * Spots packed on the buildable land, top row first: SHIFT's lattice points
+ * where they fit (4 apart, rows 3 apart, every other row shifted 2), then any
+ * other spot that fits between them along coasts, rivers and ridges.
+ */
+function packSpots(kind: Uint8Array): CountrySpot[] {
+  let best: CountrySpot[] = [];
+  // Every phase of the lattice; the one that packs the most spots wins (ties: the first).
+  for (const flip of [false, true]) {
+    for (let py = -1; py < 3; py++) for (let px = 0; px < 4; px++) {
+      // py -1: no lattice pass, every spot packed freely.
+      if (py < 0 && px > 0) continue;
+      const spots = packFrom(kind, px, py, flip);
+      if (spots.length > best.length) best = spots;
     }
   }
-  return list;
+  return best;
+}
+
+function packFrom(kind: Uint8Array, px: number, py: number, flip: boolean): CountrySpot[] {
+  const taken = new Set<number>();
+  const keyOf = (x: number, y: number) => (y + 64) * 256 + x + 128;
+  const out: CountrySpot[] = [];
+  const fits = (spot: CountrySpot) => {
+    if (inPlazaRing(spot)) return false;
+    const tiles = footprint(spot);
+    if (!tiles || tiles.some((k) => !BUILDABLE.has(kind[k]))) return false;
+    for (let dy = -4; dy <= 4; dy++) for (let dx = -3; dx <= 3; dx++) if (taken.has(keyOf(spot.x + dx, spot.y + dy)) && spotsClash(dx, dy)) return false;
+    return true;
+  };
+  const take = (spot: CountrySpot) => {
+    taken.add(keyOf(spot.x, spot.y));
+    out.push(spot);
+  };
+  // flip packs from the bottom right instead of the top left.
+  const order = (n: number) => Array.from({ length: 2 * n + 1 }, (_, k) => (flip ? n - k : k - n));
+  for (const j of py < 0 ? [] : order(10)) {
+    for (const i of order(14)) {
+      const spot = { x: i * 4 + (Math.abs(j) % 2) * 2 + px, y: j * 3 + py };
+      if (fits(spot)) take(spot);
+    }
+  }
+  for (let r = 0; r < COUNTRY_ROWS; r++) {
+    const y = (flip ? COUNTRY_ROWS - 1 - r : r) - COUNTRY_PCY;
+    for (let c = 0; c < COUNTRY_COLS; c++) {
+      const x = (flip ? COUNTRY_COLS - 1 - c : c) - COUNTRY_PCX;
+      if (fits({ x, y })) take({ x, y });
+    }
+  }
+  return out;
 }
 
 /** The 16 tiles a spot's tree needs (SHIFT's footprint: columns x-1..x+2, rows y-2..y+1), as indexes; null when off the grid. */
@@ -465,151 +592,283 @@ export function footprint(spot: CountrySpot): number[] | null {
   return out;
 }
 
-const PER_REGION = ELEMENTAL_SLOTS / SECTOR_ORDER.length;
+const PER_ELEMENT = ELEMENTAL_SLOTS / SECTOR_ORDER.length;
 
-/** Valid spots per region: every footprint tile buildable and at least 12 of 16 in the region; nearest the heart first. */
-function validSpots(kind: Uint8Array, region: Uint8Array): Record<SectorElement, CountrySpot[]> {
-  const out = Object.fromEntries(SECTOR_ORDER.map((e) => [e, [] as CountrySpot[]])) as Record<SectorElement, CountrySpot[]>;
-  for (const spot of latticeSpots()) {
-    const tiles = footprint(spot);
-    if (!tiles || tiles.some((k) => !BUILDABLE.has(kind[k]))) continue;
-    const votes = new Array<number>(SECTOR_ORDER.length).fill(0);
-    for (const k of tiles) votes[region[k]]++;
-    const top = votes.indexOf(Math.max(...votes));
-    if (votes[top] >= 12) out[SECTOR_ORDER[top]].push(spot);
+// ---- Distances ----
+
+/** Distance in tiles (chamfer 1 / 1.414) from every tile to the nearest source tile. */
+function distanceTo(source: (k: number) => boolean): Float32Array {
+  const d = new Float32Array(W * H).fill(1e6);
+  for (let k = 0; k < d.length; k++) if (source(k)) d[k] = 0;
+  const D = Math.SQRT2;
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const k = y * W + x;
+      if (x > 0) d[k] = Math.min(d[k], d[k - 1] + 1);
+      if (y > 0) {
+        d[k] = Math.min(d[k], d[k - W] + 1);
+        if (x > 0) d[k] = Math.min(d[k], d[k - W - 1] + D);
+        if (x < W - 1) d[k] = Math.min(d[k], d[k - W + 1] + D);
+      }
+    }
   }
-  for (const e of SECTOR_ORDER) {
-    const h = REGION_HEARTS[e];
-    const d = (s: CountrySpot) => (COUNTRY_PCX + s.x + 1 - h.x) ** 2 + (COUNTRY_PCY + s.y - h.y) ** 2;
-    out[e].sort((a, b) => d(a) - d(b) || a.y - b.y || a.x - b.x);
+  for (let y = H - 1; y >= 0; y--) {
+    for (let x = W - 1; x >= 0; x--) {
+      const k = y * W + x;
+      if (x < W - 1) d[k] = Math.min(d[k], d[k + 1] + 1);
+      if (y < H - 1) {
+        d[k] = Math.min(d[k], d[k + W] + 1);
+        if (x < W - 1) d[k] = Math.min(d[k], d[k + W + 1] + D);
+        if (x > 0) d[k] = Math.min(d[k], d[k + W - 1] + D);
+      }
+    }
   }
-  return out;
+  return d;
 }
+
+const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
 // ---- Build ----
 
-function buildTerrain(regions: Uint8Array, land: Uint8Array): Uint8Array {
-  const W = COUNTRY_COLS;
-  const H = COUNTRY_ROWS;
+interface Geography {
+  land: Uint8Array;
+  islets: number;
+  /** Terrain before plots: water, mountains, volcanoes and lava; buildable ground filled in by leanings. */
+  kind: Uint8Array;
+  /** Per element (SECTOR_ORDER), per tile: how much the tile's ground leans to it. */
+  lean: Float32Array[];
+  /** Distance to the nearest river or lake, and to the nearest mountain tile. */
+  dFresh: Float32Array;
+  dRock: Float32Array;
+}
+
+function geography(): Geography {
+  const { land, islets } = landMask();
   const kind = new Uint8Array(W * H);
   const sea = new Uint8Array(W * H);
   for (let k = 0; k < kind.length; k++) {
-    if (!land[k]) {
-      sea[k] = 1;
-      continue;
-    }
-    const x = k % W;
-    const y = (k - x) / W;
-    const e = SECTOR_ORDER[regions[k]];
-    let t = GROUND[e];
-    // Earth's farmland: fields 6 x 4 tiles, about half of them tilled.
-    if (e === "earth" && hash(Math.floor((x + 3) / 6), Math.floor(y / 4), 991) < 0.5) t = TERRAIN.farm;
-    kind[k] = t;
+    if (!land[k]) sea[k] = 1;
+    else kind[k] = TERRAIN.highland;
   }
-  const at = (x: number, y: number) => y * W + x;
   for (let y = 0; y < H; y++) {
     for (let x = 0; x < W; x++) {
-      const k = at(x, y);
+      const k = y * W + x;
       if (!land[k]) continue;
-      if (distToPolyline(x, y, RIDGE) < 0.9 + fbm(x / 4, y / 4, 131) * 2.2) kind[k] = TERRAIN.mountain;
-      const dv = Math.hypot(x + 0.5 - VOLCANO.x, y + 0.5 - VOLCANO.y);
-      if (dv < VOLCANO.r + (fbm(x / 3, y / 3, 141) - 0.5)) kind[k] = TERRAIN.volcano;
+      for (const r of RIDGES) if (distToPolyline(x + 0.5, y + 0.5, r) < 0.4 + fbm(x / 4, y / 4, 131) * 1.0) kind[k] = TERRAIN.mountain;
+      for (const v of VOLCANOES) {
+        const dv = Math.hypot(x + 0.5 - v.x, y + 0.5 - v.y);
+        if (dv < v.r + (fbm(x / 3, y / 3, 141) - 0.5)) kind[k] = TERRAIN.volcano;
+        // A lava field: a few pools on the crater's rim.
+        else if (dv < v.r + 1.6 && fbm(x / 2, y / 2, 147) > 0.62) kind[k] = TERRAIN.lava;
+      }
       for (const l of LAKES) {
-        const n = (fbm(x / 3, y / 3, 151) - 0.5) * 0.5;
-        if (((x + 0.5 - l.x) / l.rx) ** 2 + ((y + 0.5 - l.y) / l.ry) ** 2 < 1 + n) kind[k] = TERRAIN.lake;
+        if (ellipseDistance(l, x + 0.5, y + 0.5) ** 2 < 1 + (fbm(x / 3, y / 3, 151) - 0.5) * 0.5) kind[k] = TERRAIN.lake;
       }
     }
   }
   LAVA.forEach((line, i) =>
-    trace(line, 300 + i, sea, (k) => {
+    walk(meander(line, 0.6, 300 + i), sea, (k) => {
       if (kind[k] !== TERRAIN.volcano) kind[k] = TERRAIN.lava;
     })
   );
-  [...RIVERS, ...DELTA].forEach((line, i) =>
-    trace(line, 200 + i, sea, (k, mouth) => {
+  RIVERS.forEach((river, i) => {
+    const pts = meander(river.line, river.amp, 200 + i * 7);
+    const cells = walk(pts, sea, (k) => {
       if (kind[k] !== TERRAIN.lake) kind[k] = TERRAIN.river;
-      // Two tiles wide near the mouth.
-      if (mouth && k + 1 < kind.length && land[k + 1] && kind[k + 1] !== TERRAIN.lake) kind[k + 1] = TERRAIN.river;
-    })
-  );
-  // The plaza last: always open ground.
-  const p = COUNTRY_PLAZA;
-  for (let y = p.y; y < p.y + p.h; y++) for (let x = p.x; x < p.x + p.w; x++) kind[at(x, y)] = TERRAIN.plaza;
-  return kind;
-}
-
-/** Each element's spots, nearest its heart first, given the slot numbers each element owns (slot-pool.json's sectors). */
-function assign(valid: Record<SectorElement, CountrySpot[]>, sectors: Readonly<Record<SectorElement, readonly number[]>>, strict: boolean): CountrySpot[] {
-  const spots = new Array<CountrySpot>(ELEMENTAL_SLOTS);
-  for (const e of SECTOR_ORDER) {
-    const own = [...sectors[e]].sort((a, b) => a - b);
-    if (valid[e].length < own.length && !strict) {
-      own.forEach((slot, k) => (spots[slot - 1] = valid[e][k] ?? valid[e][0]));
-      continue;
+    });
+    // Wider near the mouth.
+    for (const k of cells.slice(-5)) if (land[k + 1] && kind[k + 1] !== TERRAIN.lake) kind[k + 1] = TERRAIN.river;
+    if (river.delta && cells.length > 12) {
+      // The delta: two side branches from a little above the mouth, fanning out to the sea.
+      const fork = cells[cells.length - 9];
+      const fx = (fork % W) + 0.5;
+      const fy = Math.floor(fork / W) + 0.5;
+      const branches: Pt[][] = [
+        [
+          [fx, fy],
+          [fx - 5, fy + 1],
+          [fx - 12, fy + 2],
+        ],
+        [
+          [fx, fy],
+          [fx + 3, fy + 5],
+          [fx + 4, fy + 12],
+        ],
+      ];
+      branches.forEach((b, j) =>
+        walk(meander(b, 0.7, 260 + j), sea, (k) => {
+          if (kind[k] !== TERRAIN.lake) kind[k] = TERRAIN.river;
+        })
+      );
     }
-    if (valid[e].length < own.length) throw new Error(`country map: ${e} has room for ${valid[e].length} plots, needs ${own.length}`);
-    own.forEach((slot, k) => (spots[slot - 1] = valid[e][k]));
+  });
+  const p = COUNTRY_PLAZA;
+  for (let y = p.y; y < p.y + p.h; y++) for (let x = p.x; x < p.x + p.w; x++) kind[y * W + x] = TERRAIN.plaza;
+
+  // How much each tile leans to each element, from what is near it.
+  const dFresh = distanceTo((k) => kind[k] === TERRAIN.river || kind[k] === TERRAIN.lake);
+  const dSea = distanceTo((k) => sea[k] === 1);
+  const dRock = distanceTo((k) => kind[k] === TERRAIN.mountain);
+  const dFire = distanceTo((k) => kind[k] === TERRAIN.volcano || kind[k] === TERRAIN.lava);
+  const lean = SECTOR_ORDER.map(() => new Float32Array(W * H));
+  const at = (e: SectorElement) => lean[SECTOR_ORDER.indexOf(e)];
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const k = y * W + x;
+      if (!land[k]) continue;
+      const wob = (s: number) => 0.85 + fbm(x / 5, y / 5, s) * 0.3;
+      // A band near each feature, and a faint long tail so an element short of room takes the spots nearest its own.
+      const tail = (d: number) => 0.28 * Math.exp(-d / 14);
+      at("water")[k] = Math.max(clamp01(1 - (dFresh[k] - 1) / 5), 0.8 * clamp01(1 - (dSea[k] - 1) / 3.5)) * wob(401) + tail(Math.min(dFresh[k], dSea[k]));
+      at("air")[k] = 1.05 * clamp01(1 - (dRock[k] - 1) / 7.5) * wob(402) + tail(dRock[k]);
+      at("fire")[k] = 1.1 * clamp01(1 - (dFire[k] - 1) / 9) * wob(403) + tail(dFire[k]);
+      const dp = Math.hypot((x + 0.5 - COUNTRY_PCX) / 16, (y + 0.5 - COUNTRY_PCY) / 12);
+      at("aether")[k] = 1.15 * clamp01(1.25 - dp) * wob(404) + tail(dp * 12);
+      at("earth")[k] = 0.36 * wob(405);
+    }
   }
-  return spots;
+  return { land, islets, kind, lean, dFresh, dRock };
 }
 
-let cached: Country | null = null;
+/** An element's ground on one tile: Earth is farmland on the river plains, forest on the slopes and elsewhere. */
+function groundFor(element: number, x: number, y: number, dFresh: number, dRock: number): number {
+  const e = SECTOR_ORDER[element];
+  if (e !== "earth") return ELEMENT_GROUND[e][0];
+  // Fields 6 x 4 tiles, staggered, mostly on the plains near water and away from the mountains.
+  const field = hash(Math.floor((x + (Math.floor(y / 4) % 2) * 3) / 6), Math.floor(y / 4), 991);
+  const plain = dFresh < 9 && dRock > 6;
+  return plain && field < 0.7 ? TERRAIN.farm : TERRAIN.forest;
+}
 
 /**
- * Builds the country for these sector slot lists (default: slot-pool.json's).
- * Region weights are tuned, deterministically, until every region holds its
- * slots with a little room to spare.
+ * Builds the country for these element slot lists (default: slot-pool.json's
+ * sectors, in candidateSlots order). Throws when an element has no room for
+ * its slots; with strict false, a short element reuses its first spot.
  */
 export function buildCountry(sectors: Readonly<Record<SectorElement, readonly number[]>> = SLOT_POOL.sectors, strict = true): Country {
-  const { land, islets } = landMask();
-  const weights = { ...START_WEIGHT };
-  const want = PER_REGION + 1;
-  const tryWeights = (w: Readonly<Record<SectorElement, number>>) => {
-    const regions = regionMap(w);
-    const kind = buildTerrain(regions, land);
-    return { regions, kind, valid: validSpots(kind, regions) };
-  };
-  const minRoom = (v: Record<SectorElement, CountrySpot[]>) => Math.min(...SECTOR_ORDER.map((e) => v[e].length));
-  let best = tryWeights(weights);
-  let step = 0.8;
-  for (let round = 0; round < 120 && minRoom(best.valid) < want; round++) {
-    // Push the short regions' borders out and pull the roomiest in; keep a move only when it helps the tightest region.
-    const next = { ...weights };
-    for (const e of SECTOR_ORDER) {
-      const n = best.valid[e].length;
-      if (n < want) next[e] += step;
-      else if (n > want + 6) next[e] -= step / 2;
+  const geo = geography();
+  const kind = Uint8Array.from(geo.kind);
+  const n = SECTOR_ORDER.length;
+
+  // Every spot on all-buildable ground, with its footprint's mean leaning per element.
+  const spots = packSpots(kind).map((spot) => {
+    const tiles = footprint(spot)!;
+    const score = SECTOR_ORDER.map((_, e) => tiles.reduce((sum, k) => sum + geo.lean[e][k], 0) / tiles.length);
+    return { spot, tiles, score };
+  });
+  const capacity = Object.fromEntries(SECTOR_ORDER.map((e) => [e, 0])) as Record<SectorElement, number>;
+  for (const s of spots) capacity[SECTOR_ORDER[s.score.indexOf(Math.max(...s.score))]]++;
+
+  // A draft, 40 rounds. The elements tied to one kind of place pick first, each its free spot that leans
+  // most to it (Fire nearest the volcanoes, Air the mountains, Aether the plaza, Water the rivers and coast);
+  // Earth, at home anywhere else, takes the spot that suits it most over every other element.
+  const owner = new Array<number>(spots.length).fill(-1);
+  const edge = spots.map((s) => s.score.map((v, e) => v - Math.max(...s.score.filter((_, f) => f !== e))));
+  const draft = (["fire", "air", "aether", "water", "earth"] as const).map((e) => SECTOR_ORDER.indexOf(e));
+  for (let round = 0; round < PER_ELEMENT; round++) {
+    for (const e of draft) {
+      const value = (i: number) => (SECTOR_ORDER[e] === "earth" ? edge[i][e] : spots[i].score[e]);
+      let pick = -1;
+      for (let i = 0; i < spots.length; i++) if (owner[i] < 0 && (pick < 0 || value(i) > value(pick))) pick = i;
+      if (pick >= 0) owner[pick] = e;
     }
-    const tried = tryWeights(next);
-    if (minRoom(tried.valid) >= minRoom(best.valid)) {
-      Object.assign(weights, next);
-      best = tried;
-    } else step *= 0.7;
-    if (step < 0.05) step = 0.8;
   }
-  const { regions, valid } = best;
-  const kind = best.kind;
-  const spots = assign(valid, sectors, strict);
-  // A plot's whole footprint belongs to its element's region, so masks and borders follow the plots.
-  const region = Uint8Array.from(regions);
-  for (const e of SECTOR_ORDER) {
-    for (const slot of sectors[e]) for (const k of footprint(spots[slot - 1])!) region[k] = SECTOR_ORDER.indexOf(e);
+  // Each element's spots, nearest the plaza first; its slots, in candidateSlots order, take them in turn.
+  const out = new Array<CountrySpot>(ELEMENTAL_SLOTS);
+  const centre = (s: CountrySpot) => (s.x + 1) ** 2 + ((s.y - 0.5) * 1.4) ** 2;
+  const byElement = SECTOR_ORDER.map((_, e) =>
+    spots
+      .filter((_, i) => owner[i] === e)
+      .map((s) => s.spot)
+      .sort((a, b) => centre(a) - centre(b) || a.y - b.y || a.x - b.x)
+  );
+  SECTOR_ORDER.forEach((e, ei) => {
+    const own = sectors[e];
+    const room = byElement[ei];
+    if (room.length < own.length && strict) throw new Error(`country map: ${e} has room for ${room.length} plots, needs ${own.length}`);
+    own.forEach((slot, k) => (out[slot - 1] = room[k] ?? room[0]));
+  });
+
+  // The ground: near its features each element's own (a band along every river, range and lava flow),
+  // around each plot its element's, and forest and farmland everywhere else. Footprints are their plot's.
+  const owner2 = new Int8Array(W * H).fill(-1);
+  const placed = SECTOR_ORDER.flatMap((e, ei) => sectors[e].map((slot) => ({ spot: out[slot - 1], e: ei }))).sort(
+    (a, b) => a.spot.y - b.spot.y || a.spot.x - b.spot.x
+  );
+  // Plots lower on the map own the tag row they share with the plot above.
+  for (const { spot, e } of placed) for (const k of footprint(spot)!) owner2[k] = e;
+  const near = SECTOR_ORDER.map((_, e) => distanceTo((k) => owner2[k] === e));
+  const earth = SECTOR_ORDER.indexOf("earth");
+  const region = new Uint8Array(W * H);
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const k = y * W + x;
+      if (!geo.land[k]) continue;
+      let best = earth;
+      let bestScore = -Infinity;
+      for (let e = 0; e < n; e++) {
+        const wob = 0.85 + fbm(x / 4, y / 4, 500 + e) * 0.3;
+        const own = e === earth ? 0.3 * wob : geo.lean[e][k] * 0.6;
+        const score = own + 0.8 * clamp01(1 - near[e][k] / 3.5) * wob;
+        if (score > bestScore) {
+          bestScore = score;
+          best = e;
+        }
+      }
+      if (owner2[k] >= 0) best = owner2[k];
+      region[k] = best;
+      if (BUILDABLE.has(kind[k])) kind[k] = groundFor(best, x, y, geo.dFresh[k], geo.dRock[k]);
+    }
   }
-  // Ground follows the final region (a footprint tile that crossed a border takes its plot's ground).
-  for (let k = 0; k < kind.length; k++) {
-    if (!BUILDABLE.has(kind[k])) continue;
-    const e = SECTOR_ORDER[region[k]];
-    if (GROUND[e] !== kind[k] && !(e === "earth" && (kind[k] === TERRAIN.farm || kind[k] === TERRAIN.forest))) kind[k] = GROUND[e];
-  }
+  const aether = SECTOR_ORDER.indexOf("aether");
+  const p = COUNTRY_PLAZA;
+  for (let y = p.y; y < p.y + p.h; y++) for (let x = p.x; x < p.x + p.w; x++) region[y * W + x] = aether;
+  // The sea takes the nearest land's element (healing tints never stop at a line in the water).
+  spreadToSea(region, geo.land);
+
   let landTiles = 0;
   let buildableTiles = 0;
   for (let k = 0; k < kind.length; k++) {
-    if (land[k] && kind[k] !== TERRAIN.lake && kind[k] !== TERRAIN.river) landTiles++;
+    if (geo.land[k] && kind[k] !== TERRAIN.lake && kind[k] !== TERRAIN.river) landTiles++;
     if (BUILDABLE.has(kind[k])) buildableTiles++;
   }
-  const capacity = Object.fromEntries(SECTOR_ORDER.map((e) => [e, valid[e].length])) as Record<SectorElement, number>;
-  return { cols: COUNTRY_COLS, rows: COUNTRY_ROWS, kind, region, spots, stats: { landTiles, buildableTiles, islets, capacity } };
+  const clusters = Object.fromEntries(SECTOR_ORDER.map((e) => [e, clusterCount(sectors[e].map((slot) => out[slot - 1]))])) as Record<SectorElement, number>;
+  return { cols: W, rows: H, kind, region, spots: out, stats: { landTiles, buildableTiles, islets: geo.islets, capacity, clusters } };
 }
+
+/** Fills sea tiles with the element of the nearest land tile (breadth first, fixed neighbour order). */
+function spreadToSea(region: Uint8Array, land: Uint8Array): void {
+  const done = Uint8Array.from(land);
+  let frontier: number[] = [];
+  for (let k = 0; k < land.length; k++) if (land[k]) frontier.push(k);
+  while (frontier.length) {
+    const next: number[] = [];
+    for (const k of frontier) {
+      const x = k % W;
+      for (const nb of [x > 0 ? k - 1 : -1, x < W - 1 ? k + 1 : -1, k - W, k + W]) {
+        if (nb < 0 || nb >= land.length || done[nb]) continue;
+        done[nb] = 1;
+        region[nb] = region[k];
+        next.push(nb);
+      }
+    }
+    frontier = next;
+  }
+}
+
+/** Groups of spots where each is within 9 tiles of another in its group. */
+function clusterCount(list: readonly CountrySpot[]): number {
+  const group = list.map((_, i) => i);
+  const find = (i: number): number => (group[i] === i ? i : (group[i] = find(group[i])));
+  for (let i = 0; i < list.length; i++) {
+    for (let j = i + 1; j < list.length; j++) {
+      if (Math.hypot(list[i].x - list[j].x, list[i].y - list[j].y) <= 9) group[find(i)] = find(j);
+    }
+  }
+  return new Set(list.map((_, i) => find(i))).size;
+}
+
+let cached: Country | null = null;
 
 /** The country for the committed slot pool, built once. */
 export function country(): Country {
