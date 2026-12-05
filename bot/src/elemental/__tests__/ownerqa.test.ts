@@ -7,7 +7,8 @@ import type { QaFeedSession } from "../../../../lib/elemental/core/qa";
 import type { ElementalApi } from "../api";
 import { JOIN_HOW, OWNER_QA } from "../copy/ownerqa";
 import { parseQaFeedEnv } from "../env";
-import { KIND, PAGE_URL, SOON_LATE_MS, claimKey, createOwnerQaPoller, duePosts } from "../features/ownerqa";
+import { KIND, PAGE_URL, SOON_LATE_MS, claimKey, createOwnerQaPoller, duePosts, teamChannels } from "../features/ownerqa";
+import { normalizeSettings } from "../context";
 import { createRuntime } from "../index";
 
 // Fixture ids only: no real guild, channel, team or owner.
@@ -96,6 +97,10 @@ function harness(feed: QaFeedSession[], opts: { now: number; rehearsalOnly?: boo
     throw new Error(`unexpected ${fn}`);
   });
   const rows = jest.fn(async (fn: string) => {
+    if (fn === "elemental_bot_island_state") {
+      // TEAM_F2 and TEAM_W1 are unknown here: their names and categories say.
+      return [{ team_id: TEAM_F1, element: "fire" }];
+    }
     if (fn !== "elemental_bot_teams_with_channel") throw new Error(`unexpected ${fn}`);
     return [
       { team_id: TEAM_F1, channel_id: FIRE_1, member_ids: ["200000000000000001", "200000000000000002"] },
@@ -222,5 +227,32 @@ describe("config and copy", () => {
       expect(line.length).toBeLessThanOrEqual(2000);
     }
     expect(OWNER_QA.soonPost({ ...fire({ name: "**x** @everyone" }), meetUrl: MEET })).toContain("\\*\\*x\\*\\*");
+  });
+});
+
+describe("team channels by element", () => {
+  test("elements share categories: the team's own element wins over its channel's category", async () => {
+    const SPILLED = "300000000000000009";
+    const TEAM_SPILLED = "00000000-0000-4000-8000-00000000f009";
+    const rows = jest.fn(async (fn: string) => {
+      if (fn === "elemental_bot_island_state") return [{ team_id: TEAM_SPILLED, element: "fire" }];
+      return [
+        { team_id: TEAM_SPILLED, channel_id: SPILLED },
+        { team_id: TEAM_W1, channel_id: WATER_1 },
+      ];
+    });
+    const cache = new Map([
+      // A fire team with a project name, in a water category because fire's was full.
+      [SPILLED, { parentId: WATER_CAT, name: "solar-oven" }],
+      [WATER_1, { parentId: WATER_CAT, name: "water-01" }],
+    ]);
+    const rt = createRuntime({ client: { channels: { cache } } as unknown as Client, api: { rows } as unknown as ElementalApi, env: ENV });
+    const settings = normalizeSettings(
+      { edition: "elemental-2026", edition_kind: "event", element_categories: { fire: [FIRE_CAT], water: [WATER_CAT] } },
+      GUILD,
+    )!;
+    const byElement = await teamChannels(rt, settings);
+    expect(byElement.get("fire")).toEqual([{ id: TEAM_SPILLED, channelId: SPILLED }]);
+    expect(byElement.get("water")).toEqual([{ id: TEAM_W1, channelId: WATER_1 }]);
   });
 });

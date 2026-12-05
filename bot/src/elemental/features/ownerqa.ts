@@ -27,8 +27,8 @@ import { realSleep, withRetry } from "../queue";
  *
  * There is no element channel: element categories hold only team channels,
  * so "the element's channel" is each of its team channels (the element is
- * the channel's category in settings.elementCategories, else its
- * "<element>-NN" name). Each message is claimed in elemental_posts first
+ * the team's element from elemental_bot_island_state, else the channel's
+ * "<element>-NN" name, else its category in settings.elementCategories). Each message is claimed in elemental_posts first
  * (kinds qa_day and qa_soon, no lease), so restarts and two bots never post
  * twice; a failed send is marked failed and claimed again next minute.
  * Never a DM, never a mention. Logs carry codes and times only.
@@ -40,6 +40,7 @@ export const QA_FETCH_TIMEOUT_MS = 10_000;
 export const SOON_LATE_MS = 15 * 60_000;
 export const KIND = { day: "qa_day", soon: "qa_soon" } as const;
 export const TEAMS_FN = "elemental_bot_teams_with_channel";
+export const ISLAND_FN = "elemental_bot_island_state";
 export const PAGE_URL = `https://passionseed.org${MENTOR_DOOR_PATH}`;
 const DISCORD_ATTEMPTS = 3;
 const TEAM_CHANNEL_NAME = /^(water|earth|air|fire|aether)-\d+$/;
@@ -100,26 +101,44 @@ export interface QaTarget {
   channelId: string;
 }
 
-/** The element of a team channel: its category in settings, else its "<element>-NN" name. */
+/** The element of a team channel when the team's own is unknown: its "<element>-NN" name, else the element whose category list has it first. */
 export function channelElement(rt: ElementalRuntime, settings: ElementalSettings, channelId: string): ElementKey | null {
   const channel = rt.client.channels.cache.get(channelId) as { parentId?: string | null; name?: string } | undefined;
+  const m = TEAM_CHANNEL_NAME.exec(channel?.name ?? "");
+  if (m && isElementKey(m[1])) return m[1];
   const parent = channel?.parentId ?? null;
   if (parent) {
     for (const element of ELEMENT_KEYS) {
       if (settings.elementCategories[element]?.includes(parent)) return element;
     }
   }
-  const m = TEAM_CHANNEL_NAME.exec(channel?.name ?? "");
-  return m && isElementKey(m[1]) ? m[1] : null;
+  return null;
+}
+
+/**
+ * Each live team's element (elemental_bot_island_state), since elements share
+ * team categories and a channel's category no longer says its element. Empty
+ * when the read fails: channelElement is the fallback.
+ */
+async function teamElements(rt: ElementalRuntime, settings: ElementalSettings): Promise<Map<string, ElementKey>> {
+  const out = new Map<string, ElementKey>();
+  try {
+    const rows = await rt.api.rows<{ team_id?: unknown; element?: unknown }>(ISLAND_FN, settings.edition);
+    for (const r of rows) if (isUuid(r.team_id) && isElementKey(r.element)) out.set(r.team_id, r.element);
+  } catch (error) {
+    console.error(`[elemental] owner Q&A: team elements not read (${error instanceof Error ? error.name : "unknown"})`);
+  }
+  return out;
 }
 
 /** Live team channels by element (elemental_bot_teams_with_channel: ids only; member ids are ignored). */
 export async function teamChannels(rt: ElementalRuntime, settings: ElementalSettings): Promise<Map<ElementKey, QaTarget[]>> {
   const rows = await rt.api.rows<{ team_id?: unknown; channel_id?: unknown }>(TEAMS_FN, settings.guildId);
+  const elements = await teamElements(rt, settings);
   const out = new Map<ElementKey, QaTarget[]>();
   for (const r of rows) {
     if (!isUuid(r.team_id) || !isSnowflake(r.channel_id)) continue;
-    const element = channelElement(rt, settings, r.channel_id);
+    const element = elements.get(r.team_id) ?? channelElement(rt, settings, r.channel_id);
     if (!element) continue;
     out.set(element, [...(out.get(element) ?? []), { id: r.team_id, channelId: r.channel_id }]);
   }

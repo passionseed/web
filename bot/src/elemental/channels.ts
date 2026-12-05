@@ -300,13 +300,21 @@ export interface ChannelInfo {
   roleOverwrites?: string[];
 }
 
-/** The element's categories that exist, in settings order. */
+/**
+ * Where a team of this element may have its rooms: the element's own
+ * categories first, in settings order, then every other element's. Team
+ * categories all carry the same overwrites (each team channel sets its own),
+ * so a full element spills into another element's category instead of
+ * waiting for staff to add one; "full" means every team category is full.
+ */
 export function elementCategoryIds(settings: ElementalSettings, element: ElementKey): string[] {
-  return settings.elementCategories[element] ?? [];
+  const own = settings.elementCategories[element] ?? [];
+  const rest = Object.values(settings.elementCategories).flatMap((ids) => ids ?? []);
+  return [...new Set([...own, ...rest])];
 }
 
 /**
- * The element's first category with room for `room` more channels (a new
+ * The first team category (the element's own first) with room for `room` more channels (a new
  * team asks for 2: its text channel and its voice room), else the first with
  * room for one, so a text channel is never refused for want of its voice room.
  */

@@ -769,7 +769,7 @@ describe("/el team-create", () => {
 // ---------------------------------------------------------------------------
 
 describe("/el team-set-element", () => {
-  test("a new slot in the new sector, channel renamed and moved, canvas link dropped, team told to link on the new board", async () => {
+  test("a new slot in the new sector, channel renamed (category kept), canvas link dropped, team told to link on the new board", async () => {
     const { db, guild, rt } = setup();
     const t = db.liveTeam("fire", [user(1), user(2)]);
     const ch = guild.channelFor(db, t);
@@ -783,10 +783,10 @@ describe("/el team-set-element", () => {
     expect(t.slot).not.toBe(oldSlot);
     expect(sectorOf(t.slot!)).toBe("water");
     expect(db.canvasLinks.has(t.id)).toBe(false);
-    // Same channel (history kept), new name, new category, same people.
+    // Same channel (history kept), new name, same people; elements share team categories, so it stays put.
     expect(t.channelId).toBe(ch.id);
     expect(ch.name).toBe(channelSlug(t.name));
-    expect(CATS.water).toContain(ch.parentId);
+    expect(CATS.fire).toContain(ch.parentId);
     expect(people(ch)).toEqual([user(1), user(2)]);
     expect(guild.channels.filter((c) => c.kind === "text")).toHaveLength(1);
     // The notice in the team's channel, pinging only the team.
@@ -1113,7 +1113,7 @@ describe("team voice rooms", () => {
     expect(guild.channels.filter(isVoice)).toHaveLength(1);
   });
 
-  test("team-set-element renames and moves the voice room with the channel, keeping it", async () => {
+  test("team-set-element renames the voice room and keeps it with the channel", async () => {
     const { db, guild, rt } = setup();
     const t = db.liveTeam("fire", [user(1), user(2)]);
     guild.channelFor(db, t);
@@ -1121,7 +1121,7 @@ describe("team voice rooms", () => {
     await el(rt, SUB.setElement, { slot: t.slot, element: "water" });
     expect(t.voiceId).toBe(voice.id);
     expect(voice.name).toBe(t.name);
-    expect(voice.parentId).toBe(CATS.water[0]);
+    expect(voice.parentId).toBe(CATS.fire[0]);
     expect(people(voice)).toEqual([user(1), user(2)]);
     expect(guild.channels.filter(isVoice)).toHaveLength(1);
   });
