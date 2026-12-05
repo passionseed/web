@@ -150,7 +150,8 @@ export default function MentorBookingCard({ booking: initial, onUpdate, look = "
               </p>
             )}
             {booking.notes && !parsedNotes && (
-              <p className="mt-2 whitespace-pre-wrap text-[16px] leading-[1.6]" style={{ fontWeight: 300, color: EL.creamSoft }}>
+              <p className="mt-2 whitespace-pre-wrap break-words text-[16px] leading-[1.6]" style={{ fontWeight: 300, color: EL.creamSoft }}>
+                <span style={{ fontWeight: 400, color: EL.cream }}>เรื่องที่ทีมอยากปรึกษา: </span>
                 {booking.notes}
               </p>
             )}

@@ -6,6 +6,8 @@
 
 export type MentorSignup = {
   full_name: string;
+  /** ชื่อเล่น, optional: what students call them. */
+  nickname: string;
   email: string;
   password: string;
   /** What they're good at: shown to students under their name. */
@@ -16,7 +18,7 @@ export type MentorSignup = {
 
 export type MentorSignupCheck = { ok: true; value: MentorSignup } | { ok: false; error: string };
 
-const LIMITS = { full_name: 120, email: 254, profession: 120, institution: 120, bio: 600 } as const;
+const LIMITS = { full_name: 120, nickname: 40, email: 254, profession: 120, institution: 120, bio: 600 } as const;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function text(v: unknown): string {
@@ -28,6 +30,7 @@ export function checkMentorSignup(body: unknown): MentorSignupCheck {
   const b = body as Record<string, unknown>;
   const value: MentorSignup = {
     full_name: text(b.full_name),
+    nickname: text(b.nickname),
     email: text(b.email).toLowerCase(),
     password: typeof b.password === "string" ? b.password : "",
     profession: text(b.profession),
