@@ -6,34 +6,16 @@ import { PassionSeedWordmark } from "@/components/hackathon/PassionSeedWordmark"
 import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 
+import { Tag } from "./kit-ui";
+
+export { RULE, Tag } from "./kit-ui";
+
 /**
  * The look shared by the owner kit and the owner dashboard: the key plate
  * behind a dark veil, grain, cream Trirong, Space Mono [tags].
  */
 
 const PLATE = "/hackathon/poster/elemental/plate-key-blue.png";
-export const RULE = "1px solid rgba(243,239,230,0.28)";
-
-export function Tag({ children, color }: { children: ReactNode; color?: string }) {
-  return <span style={{ fontFamily: EL_FONT.mono, fontSize: 14, color: color ?? EL.creamSoft }}>[{children}]</span>;
-}
-
-export function Section({ id, tag, title, sub, children, accent }: { id?: string; tag: string; title: string; sub?: string; children: ReactNode; accent: string }) {
-  return (
-    <section id={id} className="mt-16 scroll-mt-6 sm:mt-20">
-      <Tag color={accent}>{tag}</Tag>
-      <h2 className="mt-2 text-[38px] leading-[1.2] sm:text-[52px]" style={{ fontFamily: EL_FONT.display, fontWeight: 200 }}>
-        {title}
-      </h2>
-      {sub && (
-        <p className="mt-2 text-[18px] leading-[1.55] sm:text-[21px]" style={{ fontWeight: 300, color: EL.creamSoft }}>
-          {sub}
-        </p>
-      )}
-      <div className="mt-7">{children}</div>
-    </section>
-  );
-}
 
 export function OwnerFrame({ tag, children }: { tag: string; children: ReactNode }) {
   return (

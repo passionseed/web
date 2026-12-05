@@ -8,7 +8,10 @@ const getTeamByCode = jest.fn();
 const createTeam = jest.fn();
 const setRegistrationTeam = jest.fn();
 const teamSeatsTaken = jest.fn();
+const teamSeatRows = jest.fn();
+const releaseTeamSeats = jest.fn();
 const teamChangeOpen = jest.fn();
+const getTeamMemberForRemoval = jest.fn();
 
 jest.mock("@/lib/supabase/hackathon-event-registrations", () => ({
   getRegistrationByToken: (...args: unknown[]) => getRegistrationByToken(...args),
@@ -16,6 +19,9 @@ jest.mock("@/lib/supabase/hackathon-event-registrations", () => ({
   createTeam: (...args: unknown[]) => createTeam(...args),
   setRegistrationTeam: (...args: unknown[]) => setRegistrationTeam(...args),
   teamSeatsTaken: (...args: unknown[]) => teamSeatsTaken(...args),
+  teamSeatRows: (...args: unknown[]) => teamSeatRows(...args),
+  releaseTeamSeats: (...args: unknown[]) => releaseTeamSeats(...args),
+  getTeamMemberForRemoval: (...args: unknown[]) => getTeamMemberForRemoval(...args),
 }));
 jest.mock("@/lib/hackathon/elemental/team-change", () => ({
   ...jest.requireActual("@/lib/hackathon/elemental/team-change"),
@@ -42,6 +48,7 @@ beforeEach(() => {
   getRegistrationByToken.mockResolvedValue(solo);
   getTeamByCode.mockResolvedValue(team);
   teamSeatsTaken.mockResolvedValue(2);
+  teamSeatRows.mockResolvedValue([]);
   teamChangeOpen.mockReturnValue(true);
   createTeam.mockResolvedValue({ id: "team-2", inviteCode: "ba9876543210" });
   setRegistrationTeam.mockResolvedValue(undefined);
@@ -79,6 +86,31 @@ describe("join", () => {
     expect(await post({ action: "join", code: CODE })).toEqual({ status: 409, json: { error: "team_full" } });
     getRegistrationByToken.mockResolvedValue({ ...solo, team: { ...team, id: "team-0" } });
     expect(await post({ action: "join", code: CODE })).toEqual({ status: 409, json: { error: "in_team" } });
+    expect(setRegistrationTeam).not.toHaveBeenCalled();
+  });
+
+  it("takes the seat of a sign-up that didn't pay within the hold, and only that one", async () => {
+    const long = new Date(Date.now() - 30 * 3_600_000).toISOString();
+    const recent = new Date(Date.now() - 3_600_000).toISOString();
+    teamSeatRows.mockResolvedValue([
+      { id: "starter", status: "paid", memberCount: 1, joinedAt: long },
+      { id: "p", status: "paid", memberCount: 1, joinedAt: long },
+      { id: "r", status: "review", memberCount: 1, joinedAt: long },
+      { id: "fresh", status: "pending", memberCount: 1, joinedAt: recent },
+      { id: "stale", status: "pending", memberCount: 1, joinedAt: long },
+    ]);
+    teamSeatsTaken.mockResolvedValue(5);
+    expect((await post({ action: "join", code: CODE })).status).toBe(200);
+    expect(releaseTeamSeats).toHaveBeenCalledWith("team-1", ["stale"]);
+  });
+
+  it("refuses a team full of paid and fresh seats without taking anyone's", async () => {
+    const recent = new Date(Date.now() - 3_600_000).toISOString();
+    teamSeatRows.mockResolvedValue(
+      ["a", "b", "c", "d", "e"].map((id) => ({ id, status: "pending", memberCount: 1, joinedAt: recent })),
+    );
+    expect(await post({ action: "join", code: CODE })).toEqual({ status: 409, json: { error: "team_full" } });
+    expect(releaseTeamSeats).not.toHaveBeenCalled();
     expect(setRegistrationTeam).not.toHaveBeenCalled();
   });
 
@@ -121,6 +153,50 @@ describe("leave", () => {
 
   it("refuses when there is no team to leave", async () => {
     expect(await post({ action: "leave" })).toEqual({ status: 409, json: { error: "not_in_team" } });
+  });
+});
+
+describe("remove", () => {
+  const MEMBER = "11111111-1111-4111-8111-111111111111";
+  const starter = { ...solo, status: "paid", amountBaht: 149, team, isTeamStarter: true };
+  const member = { id: MEMBER, teamId: "team-1", status: "pending", memberCount: 1, amountBaht: 149, onBuddyPass: false };
+
+  it("takes a teammate out for the starter; an unpaid one goes back to the solo price", async () => {
+    getRegistrationByToken.mockResolvedValue(starter);
+    getTeamMemberForRemoval.mockResolvedValue(member);
+    expect(await post({ action: "remove", memberId: MEMBER })).toEqual({ status: 200, json: { removed: MEMBER } });
+    expect(setRegistrationTeam).toHaveBeenCalledWith(MEMBER, null, 199);
+  });
+
+  it("keeps what a paid teammate paid", async () => {
+    getRegistrationByToken.mockResolvedValue(starter);
+    getTeamMemberForRemoval.mockResolvedValue({ ...member, status: "paid" });
+    await post({ action: "remove", memberId: MEMBER });
+    expect(setRegistrationTeam).toHaveBeenCalledWith(MEMBER, null, 149);
+  });
+
+  it("refuses someone who didn't start the team", async () => {
+    getRegistrationByToken.mockResolvedValue({ ...starter, isTeamStarter: false });
+    getTeamMemberForRemoval.mockResolvedValue(member);
+    expect(await post({ action: "remove", memberId: MEMBER })).toEqual({ status: 403, json: { error: "not_starter" } });
+    expect(setRegistrationTeam).not.toHaveBeenCalled();
+  });
+
+  it("refuses a sign-up on another team", async () => {
+    getRegistrationByToken.mockResolvedValue(starter);
+    getTeamMemberForRemoval.mockResolvedValue({ ...member, teamId: "team-9" });
+    expect(await post({ action: "remove", memberId: MEMBER })).toEqual({ status: 404, json: { error: "member_not_found" } });
+    expect(setRegistrationTeam).not.toHaveBeenCalled();
+  });
+
+  it("refuses an id that isn't a uuid", async () => {
+    getRegistrationByToken.mockResolvedValue(starter);
+    expect((await post({ action: "remove", memberId: "nope" })).status).toBe(400);
+  });
+
+  it("is closed after the deadline", async () => {
+    teamChangeOpen.mockReturnValue(false);
+    expect(await post({ action: "remove", memberId: MEMBER })).toEqual({ status: 410, json: { error: "closed" } });
   });
 });
 

@@ -23,7 +23,8 @@ const pay = "/hackathon/join/demo?state=paid&share=1&style=fonts";
  * Development and PR previews only: the waiting room with made-up teams.
  * 404 in production.
  * /hackathon/elemental/lobby/demo?state=waiting|empty|started|over|soon|unavailable
- * &you=1 (your tile pinned: ไฟป่า) | unpaid (pinned, not paid yet: a link back to pay) | unnamed (no board name yet: the way to set one)
+ * The last three tiles are paid teams without a board name: "ทีมปริศนา" + a code, dimmed and dashed.
+ * &you=1 (your tile pinned: ไฟป่า) | unpaid (pinned, not paid yet: a link back to pay) | unnamed (paid, no board name yet: your placeholder and the way to set one)
  * &sim=1 (teams walk in every 3 s) &tv=1 (the projector view) &n=<teams in the room>
  * (The projector's &delay= filters by when names were set; the made-up teams have no times, so it changes nothing here.)
  */

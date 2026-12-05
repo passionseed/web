@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 
+import { NoBoardAccess } from "@/components/whiteboard/NoBoardAccess";
 import { WhiteboardRoom } from "@/components/whiteboard/WhiteboardRoom";
 import { ELEMENT_ID } from "@/lib/shift-island/canvas-link";
 import { getViewer, openBoard } from "@/lib/supabase/whiteboards";
@@ -35,6 +36,7 @@ export default async function WhiteboardPage({
   const opened = await openBoard(id);
   if (opened === "signin") redirect(`/login?next=${encodeURIComponent(back)}`);
   if (!opened) notFound();
+  if ("denied" in opened) return <NoBoardAccess email={opened.email} next={back} />;
   const { viewer, board } = opened;
 
   return (

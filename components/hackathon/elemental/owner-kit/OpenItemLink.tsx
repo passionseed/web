@@ -4,17 +4,17 @@ import type { ReactNode } from "react";
 
 import { EL } from "@/components/hackathon/poster/elemental/brand";
 
+import { openFoldById, scrollToFold } from "./fold-hash";
+
 /** A link to another checklist item that also opens it (a plain #link would leave the <details> shut). */
 export function OpenItemLink({ target, children }: { target: string; children: ReactNode }) {
   return (
     <a
       href={`#${target}`}
       onClick={(e) => {
-        const el = document.getElementById(target);
-        if (el instanceof HTMLDetailsElement) {
+        if (openFoldById(target)) {
           e.preventDefault();
-          el.open = true;
-          el.scrollIntoView({ behavior: "smooth", block: "start" });
+          scrollToFold(target);
         }
       }}
       className="underline underline-offset-4"

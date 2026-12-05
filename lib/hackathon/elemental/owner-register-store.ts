@@ -5,17 +5,21 @@ import { b2 } from "@/lib/backblaze";
 import { CONFIRM_TERMS, type OwnerConfirmRecord } from "./owner-confirm";
 import { findOwnerByEmail, saveOwnerConfirm, saveOwnerEmail } from "./owner-confirm-store";
 import type { OwnerIdentity } from "./owner-session";
+import { isValidOrg } from "./owner-link";
 import {
+  ownerUploadsOpen,
   parseOwnerOrgMeta,
   parsePendingRegistration,
   pendingKey,
   pickFreeOrgSlug,
+  type OwnerOrgApproval,
   type OwnerOrgMeta,
   type OwnerRegistration,
   type PendingRegistration,
 } from "./owner-register";
 
 const orgMetaKey = (org: string) => `elemental-owners/${org}/_org.json`;
+const orgApprovalKey = (org: string) => `elemental-owners/${org}/_approved.json`;
 
 const ALPHABET = "abcdefghijklmnopqrstuvwxyz0123456789";
 const randomSuffix = () => Array.from(randomBytes(5), (b) => ALPHABET[b % ALPHABET.length]).join("");
@@ -90,4 +94,30 @@ export async function completeRegistration(pending: PendingRegistration): Promis
   await saveOwnerEmail(record.email, { org, element: pending.element });
   await b2.putText(pendingKey(pending.id), JSON.stringify({ ...pending, org }, null, 2));
   return { created: true, who: { org, element: pending.element }, record, meta };
+}
+
+/**
+ * Whether this org may upload files now (see ownerUploadsOpen). Read straight
+ * from the bucket, not the public URL, so an approval counts at once. Errors
+ * propagate: the upload routes refuse rather than guess.
+ */
+export async function ownerUploadsAllowed(org: string): Promise<boolean> {
+  const [meta, approval] = await Promise.all([b2.headObject(orgMetaKey(org)), b2.headObject(orgApprovalKey(org))]);
+  return ownerUploadsOpen({ selfRegistered: meta !== null, approved: approval !== null });
+}
+
+export type ApproveOrgResult = "approved" | "already_approved" | "not_self_registered";
+
+/**
+ * Staff approve a self-registered org from /admin/hackathon/owners, which
+ * opens its uploads. An invited org needs nothing; approving twice is safe.
+ */
+export async function approveOwnerOrg(org: string, now = new Date()): Promise<ApproveOrgResult> {
+  if (!isValidOrg(org)) return "not_self_registered";
+  const [meta, approval] = await Promise.all([b2.headObject(orgMetaKey(org)), b2.headObject(orgApprovalKey(org))]);
+  if (!meta) return "not_self_registered";
+  if (approval) return "already_approved";
+  const record: OwnerOrgApproval = { v: 1, approvedAt: now.toISOString() };
+  await b2.putText(orgApprovalKey(org), JSON.stringify(record, null, 2));
+  return "approved";
 }

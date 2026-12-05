@@ -1,14 +1,19 @@
 import { countDevices } from "./link-views";
 import { shareCode, shareSource } from "./share";
 import { paidAt } from "./share-rules";
-import { anyLiveProof, type StoryProofRow } from "./story-proof";
+import { proofUnlocks, type StoryProofRow } from "./story-proof";
 import { clampStyle, readStyle, type TeamNameStyle } from "./team-style";
 
 /**
- * The public team board (/hackathon/elemental/leaderboard): teams ranked by
- * the paid seats their members' share links brought in, then by the real
- * devices that opened those links. Pure; the database side is
+ * The public team board (/hackathon/elemental/leaderboard). Big, 2026-12-02:
+ * the board no longer counts paid seats or devices. A team is ranked once
+ * staff approve an Instagram Story proof from any member, in the order the
+ * proofs were approved (first approved is #1). Named teams without one are
+ * listed under the ranked ones, unranked. Pure; the database side is
  * lib/supabase/hackathon-leaderboard.ts.
+ *
+ * devices and paid are still worked out for the share pages and staff views;
+ * the public board never shows or ranks by them.
  *
  * - A team's numbers are the sums over every member's own link
  *   (?src=share-<shareCode(registration id)>). A sign-up without a team is a
@@ -60,12 +65,14 @@ export type BoardEntry = {
   solo: boolean;
   /** Null until a member sets one; such a team is never listed. */
   name: string | null;
-  /** Clamped to what the team's devices unlock. */
+  /** Clamped to what a staff-approved Story proof unlocks. */
   style: TeamNameStyle;
   schools: string[];
   devices: number;
   paid: number;
   hidden: boolean;
+  /** When staff first approved a live Instagram Story proof from any member; null without one. Ranks the board. */
+  storyProofAt?: string | null;
   /** People signed up in the team (a group sign-up counts each member). The lobby's head count. */
   people?: number;
   /** Of those, the ones whose own sign-up is paid (not the friends their links brought in). */
@@ -75,9 +82,10 @@ export type BoardEntry = {
 };
 
 /** A row as the public page and API show it. */
-export type PublicBoardEntry = Pick<BoardEntry, "key" | "solo" | "style" | "schools" | "devices" | "paid"> & {
+export type PublicBoardEntry = Pick<BoardEntry, "key" | "solo" | "style" | "schools"> & {
   name: string;
-  rank: number;
+  /** Null: named but no approved Story proof yet (listed under the ranked teams). */
+  rank: number | null;
 };
 
 export function boardKey(r: { teamId: string | null; registrationId: string }): string {
@@ -122,10 +130,16 @@ export function buildBoard(input: {
   views: BoardView[];
   /** Counting stops here (elementalCountingEndsAt()). */
   endsAt: Date;
-  /** Instagram Story proofs: a live one from any member shows every part of the team's style. Ranking ignores them. */
-  storyProofs?: readonly Pick<StoryProofRow, "registrationId" | "revokedAt">[];
+  /** Instagram Story proofs: one staff approved, from any member, shows every part of the team's style and ranks the team. */
+  storyProofs?: readonly Pick<StoryProofRow, "registrationId" | "revokedAt" | "approvedAt">[];
 }): BoardEntry[] {
   const proofs = input.storyProofs ?? [];
+  /** The earliest live approval among these sign-ups, or null. */
+  const firstProof = (ids: string[]): string | null => {
+    const set = new Set(ids);
+    const times = proofs.filter((p) => set.has(p.registrationId) && proofUnlocks(p) && p.approvedAt).map((p) => p.approvedAt as string);
+    return times.length ? times.reduce((a, b) => (new Date(b).getTime() < new Date(a).getTime() ? b : a)) : null;
+  };
   const viewsBySource = new Map<string, { ipHash: string }[]>();
   for (const v of input.views) {
     if (!before(v.createdAt, input.endsAt)) continue;
@@ -158,16 +172,18 @@ export function buildBoard(input: {
       continue;
     }
     const { devices, paid } = linkNumbers(r.id);
+    const storyProofAt = firstProof([r.id]);
     out.push({
       key: boardKey({ teamId: null, registrationId: r.id }),
       id: r.id,
       solo: true,
       name: r.boardName?.trim() || null,
-      style: clampStyle(readStyle(r.style), devices, anyLiveProof(proofs, [r.id])),
+      style: clampStyle(readStyle(r.style), devices, storyProofAt !== null),
       schools: teamSchools(r.schools),
       devices,
       paid,
       hidden: r.hidden,
+      storyProofAt,
       people: Math.max(1, r.memberCount),
       paidPeople: r.status === "paid" ? Math.max(1, r.memberCount) : 0,
       nameSetAt: r.nameSetAt ?? null,
@@ -182,16 +198,18 @@ export function buildBoard(input: {
       devices += n.devices;
       paid += n.paid;
     }
+    const storyProofAt = firstProof(regs.map((r) => r.id));
     out.push({
       key: boardKey({ teamId: team.id, registrationId: regs[0].id }),
       id: team.id,
       solo: false,
       name: team.boardName?.trim() || null,
-      style: clampStyle(readStyle(team.style), devices, anyLiveProof(proofs, regs.map((r) => r.id))),
+      style: clampStyle(readStyle(team.style), devices, storyProofAt !== null),
       schools: teamSchools(regs.flatMap((r) => r.schools)),
       devices,
       paid,
       hidden: team.hidden,
+      storyProofAt,
       people: regs.reduce((n, r) => n + Math.max(1, r.memberCount), 0),
       paidPeople: regs.reduce((n, r) => n + (r.status === "paid" ? Math.max(1, r.memberCount) : 0), 0),
       nameSetAt: team.nameSetAt ?? null,
@@ -201,28 +219,42 @@ export function buildBoard(input: {
 }
 
 /** Why a team isn't on the public board, or null when it is. */
-export function offBoardReason(e: Pick<BoardEntry, "name" | "devices" | "hidden">): "name" | "devices" | "hidden" | null {
+export function offBoardReason(e: Pick<BoardEntry, "name" | "hidden">): "name" | "hidden" | null {
   if (e.hidden) return "hidden";
   if (!e.name) return "name";
-  if (e.devices < 1) return "devices";
   return null;
 }
 
+/** Earlier first; a missing time sorts last, and two missing times are level. */
+function byTime(a: string | null | undefined, b: string | null | undefined): number {
+  if (!a || !b) return Number(!a) - Number(!b);
+  return new Date(a).getTime() - new Date(b).getTime();
+}
+
 /**
- * The public board: named, not hidden, at least one device; most paid seats
- * first, then most devices. Teams level on both share a rank (1, 2, 2, 4) and
- * are listed by name.
+ * The public board: every named team that isn't hidden. Teams with an
+ * approved Story proof come first, ranked 1, 2, 3 in the order staff
+ * approved them; the rest follow unranked (rank null), in the order they
+ * set their name.
  */
 export function rankBoard(entries: BoardEntry[]): PublicBoardEntry[] {
   const shown = entries
     .filter((e): e is BoardEntry & { name: string } => offBoardReason(e) === null)
-    .sort((a, b) => b.paid - a.paid || b.devices - a.devices || a.name.localeCompare(b.name, "th") || a.key.localeCompare(b.key));
-  let rank = 0;
-  return shown.map((e, i) => {
-    const prev = shown[i - 1];
-    if (!prev || prev.paid !== e.paid || prev.devices !== e.devices) rank = i + 1;
-    return { key: e.key, solo: e.solo, name: e.name, style: e.style, schools: e.schools, devices: e.devices, paid: e.paid, rank };
-  });
+    .sort(
+      (a, b) =>
+        byTime(a.storyProofAt, b.storyProofAt) ||
+        byTime(a.nameSetAt, b.nameSetAt) ||
+        a.name.localeCompare(b.name, "th") ||
+        a.key.localeCompare(b.key),
+    );
+  return shown.map((e, i) => ({
+    key: e.key,
+    solo: e.solo,
+    name: e.name,
+    style: e.style,
+    schools: e.schools,
+    rank: e.storyProofAt ? i + 1 : null,
+  }));
 }
 
 /** What the board page renders and GET /api/hackathon/elemental/leaderboard returns. */

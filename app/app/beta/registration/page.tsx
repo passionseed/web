@@ -300,9 +300,10 @@ export default function AppBetaPage() {
         return;
       }
 
-      const fullName = registrationData.get("full_name") as string;
       const email = registrationData.get("email") as string;
-      await sendBetaEvidenceToDiscord(file, { fullName, email });
+      if (result.submissionId) {
+        await sendBetaEvidenceToDiscord(file, result.submissionId);
+      }
 
       await trackBetaRegistrationCompleted(email);
 

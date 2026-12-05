@@ -12,9 +12,16 @@ import {
   GATE_OFF_COOKIE,
   GATE_OFF_KEY,
   GATE_PARAM,
+  GATE_SKIP,
+  GATE_SKIP_COOKIE,
+  GATE_SKIP_KEY,
+  GATE_SKIP_MS,
   homeLaunchUrl,
   inAppBrowser,
   isAndroidChrome,
+  skipLeft,
+  skipUrl,
+  withoutSkip,
   type GatePlatform,
 } from "./gate";
 import styles from "./install.module.css";
@@ -38,7 +45,13 @@ function storedOff(): boolean {
   }
 }
 
-/** `?gate=off` (staff): remembered in localStorage and a cookie the server reads. `?gate=on` forgets it. */
+/** A cookie the island's server reads; Max-Age 0 deletes it. */
+function islandCookie(name: string, value: string, maxAgeSeconds: number): void {
+  const secure = window.location.protocol === "https:" ? "; Secure" : "";
+  document.cookie = `${name}=${value}; Path=/shift/island; Max-Age=${maxAgeSeconds}; SameSite=Lax${secure}`;
+}
+
+/** `?gate=off` (staff): remembered in localStorage and a cookie the server reads. `?gate=on` forgets it, and any skip. */
 export function rememberGate(value: "off" | "on"): void {
   try {
     if (value === "off") window.localStorage.setItem(GATE_OFF_KEY, "off");
@@ -46,11 +59,47 @@ export function rememberGate(value: "off" | "on"): void {
   } catch {
     // Private mode: the cookie still carries it.
   }
-  const secure = window.location.protocol === "https:" ? "; Secure" : "";
-  document.cookie =
-    value === "off"
-      ? `${GATE_OFF_COOKIE}=off; Path=/shift/island; Max-Age=${YEAR_SECONDS}; SameSite=Lax${secure}`
-      : `${GATE_OFF_COOKIE}=; Path=/shift/island; Max-Age=0; SameSite=Lax${secure}`;
+  if (value === "off") {
+    islandCookie(GATE_OFF_COOKIE, "off", YEAR_SECONDS);
+  } else {
+    islandCookie(GATE_OFF_COOKIE, "", 0);
+    forgetSkip();
+  }
+}
+
+/**
+ * "Play in the browser for now": this browser skips the wall for the rest of
+ * a day (its end in localStorage, a cookie the server reads that expires with
+ * it). The next day the wall offers the install again.
+ */
+export function rememberSkip(ms: number = GATE_SKIP_MS): void {
+  try {
+    window.localStorage.setItem(GATE_SKIP_KEY, String(Date.now() + ms));
+  } catch {
+    // Private mode: the cookie still carries it.
+  }
+  islandCookie(GATE_SKIP_COOKIE, GATE_SKIP, Math.ceil(ms / 1000));
+}
+
+function forgetSkip(): void {
+  try {
+    window.localStorage.removeItem(GATE_SKIP_KEY);
+  } catch {
+    // Nothing stored.
+  }
+  islandCookie(GATE_SKIP_COOKIE, "", 0);
+}
+
+/** What is left of this browser's skip (ms); a run-out one is cleared. */
+function storedSkipLeft(): number {
+  try {
+    const stored = window.localStorage.getItem(GATE_SKIP_KEY);
+    const left = skipLeft(stored, Date.now());
+    if (stored != null && left === 0) window.localStorage.removeItem(GATE_SKIP_KEY);
+    return left;
+  } catch {
+    return 0;
+  }
 }
 
 /** One reload per tab for the remembered `?gate=off`, so a browser that drops the cookie never loops. */
@@ -67,10 +116,17 @@ function reloadOnce(): boolean {
   return true;
 }
 
-/** Mounted beside the island when the link says `?gate=off` or `?gate=on`: writes it down, shows nothing. */
+/**
+ * Mounted beside the island when the link has `?gate=`: writes `off` or `on`
+ * down, and drops `skip` (already counted on the way in, already remembered
+ * by the wall's link) from the address so a reload is not a second skip.
+ * Shows nothing.
+ */
 export function InstallGateSwitch({ value }: { value: unknown }) {
   useEffect(() => {
     if (value === "off" || value === "on") rememberGate(value);
+    const clean = withoutSkip(window.location.href);
+    if (clean) window.history.replaceState(null, "", clean);
   }, [value]);
   return null;
 }
@@ -105,6 +161,13 @@ export function InstallGate({ platform }: { platform: GatePlatform }) {
       // The cookie went missing but this browser was let past: write it again and come back in.
       rememberGate("off");
       if (reloadOnce()) return;
+    } else {
+      const left = storedSkipLeft();
+      if (left > 0) {
+        // Skipped earlier today but the cookie went missing: the same, for what is left of the day.
+        rememberSkip(left);
+        if (reloadOnce()) return;
+      }
     }
     const caught = window as unknown as Record<string, unknown>;
     if (caught[CAUGHT_PROMPT]) {
@@ -170,6 +233,12 @@ export function InstallGate({ platform }: { platform: GatePlatform }) {
         {INSTALL.copyFailed}
       </p>
     ) : null;
+  // Always on the wall, quieter than the install: a phone that cannot install still gets in today.
+  const skip = href ? (
+    <a href={skipUrl(href)} className={wall.skip} onClick={() => rememberSkip()}>
+      {INSTALL.gate.skip}
+    </a>
+  ) : null;
   const intent = platform === "android" && href ? chromeIntentUrl(stripGate(href)) : null;
   const openInChrome = intent ? (
     <a href={intent} className={`ei-button-dawn ${island.primary}`}>
@@ -179,20 +248,24 @@ export function InstallGate({ platform }: { platform: GatePlatform }) {
   ) : null;
 
   if (screen === "installed") {
-    return <GateCard heading={INSTALL.gate.installed.heading} body={INSTALL.gate.installed.body(GATE.signedOut.heading)} />;
+    return <GateCard
+        heading={INSTALL.gate.installed.heading}
+        body={INSTALL.gate.installed.body(GATE.signedOut.heading)}
+        footer={skip}
+      />;
   }
 
   if (screen === "in_app") {
     if (platform === "ios") {
       return (
-        <GateCard heading={INSTALL.gate.ios.inAppHeading} body={INSTALL.inApp.body}>
+        <GateCard heading={INSTALL.gate.ios.inAppHeading} body={INSTALL.inApp.body} footer={skip}>
           {copyButton}
           {copyFailed}
         </GateCard>
       );
     }
     return (
-      <GateCard heading={INSTALL.gate.inApp.heading} body={INSTALL.gate.inApp.body} fine={INSTALL.gate.inApp.copyHint}>
+      <GateCard heading={INSTALL.gate.inApp.heading} body={INSTALL.gate.inApp.body} fine={INSTALL.gate.inApp.copyHint} footer={skip}>
         {openInChrome}
         {copyButton}
         {copyFailed}
@@ -202,7 +275,7 @@ export function InstallGate({ platform }: { platform: GatePlatform }) {
 
   if (platform === "ios") {
     return (
-      <GateCard heading={INSTALL.gate.heading} body={INSTALL.gate.body} fine={INSTALL.ios.fromApp}>
+      <GateCard heading={INSTALL.gate.heading} body={INSTALL.gate.body} fine={INSTALL.ios.fromApp} footer={skip}>
         <ol className={styles.steps}>
           <Step icon={<Share className={styles.stepIcon} />} text={INSTALL.ios.steps[0]} />
           <Step icon={<SquarePlus className={styles.stepIcon} />} text={INSTALL.ios.steps[1]} />
@@ -215,7 +288,7 @@ export function InstallGate({ platform }: { platform: GatePlatform }) {
 
   const chrome = isAndroidChrome(userAgent);
   return (
-    <GateCard heading={INSTALL.gate.heading} body={INSTALL.gate.body} fine={INSTALL.gate.alreadyInstalled}>
+    <GateCard heading={INSTALL.gate.heading} body={INSTALL.gate.body} fine={INSTALL.gate.alreadyInstalled} footer={skip}>
       {canPrompt ? (
         <button type="button" className={`ei-button-dawn ${island.primary}`} onClick={() => void install()}>
           <span>{INSTALL.gate.install}</span>

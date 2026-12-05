@@ -1,14 +1,18 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
 import type { OwnerElement } from "@/lib/hackathon/elemental/owner-link";
 import {
   checkOwnerUpload,
   formatFileSize,
+  OWNER_SLOT_ACCEPT,
+  OWNER_SLOT_LABEL,
   OWNER_UPLOAD_ACCEPT_MEDIA,
   OWNER_UPLOAD_ACCEPT_PDF,
+  OWNER_UPLOAD_SLOTS,
+  type OwnerUploadSlot,
 } from "@/lib/hackathon/elemental/owner-upload";
 
 type Item = {
@@ -18,7 +22,34 @@ type Item = {
   status: "waiting" | "uploading" | "done" | "error" | "rejected";
   progress: number;
   error?: string;
+  /** Picked in the portrait or logo slot: sent with its slot, so the key is marked. */
+  slot?: OwnerUploadSlot;
 };
+
+/** What each slot asks for, under its name. */
+const SLOT_HINT: Record<OwnerUploadSlot, string> = {
+  portrait: "1 รูป หน้าตรง ครึ่งตัว พื้นหลังเรียบ ไว้ใส่ใต้คลิปของคุณ",
+  logo: "ไฟล์ PNG พื้นใสดีที่สุด ไว้แท็กองค์กรในโพสต์",
+};
+
+/** The line under a slot's name: what's happening to its file, or what to send. */
+function slotStatus(slot: OwnerUploadSlot, item: Item | undefined, sentUrl: string | null): string {
+  if (!item) return sentUrl ? "ได้รับแล้ว" : SLOT_HINT[slot];
+  switch (item.status) {
+    case "done":
+      return "ได้รับแล้ว";
+    case "rejected":
+    case "error":
+      return item.error ?? "ส่งไม่ได้";
+    case "uploading":
+      return `กำลังส่ง ${Math.round(item.progress * 100)}%`;
+    default:
+      return `${item.file.name} รอกดอัปโหลด`;
+  }
+}
+
+/** A browser can draw these; HEIC and PDF show the file name instead. */
+const DRAWABLE = /\.(jpe?g|png|webp)$/i;
 
 /** What this device has already sent on this link, kept in localStorage so a reopened link shows it. */
 type Receipt = { sent: { name: string; size: number; at: string }[]; unfinished: boolean };
@@ -133,12 +164,105 @@ function ShareLink() {
 }
 
 /**
+ * One named photo: the portrait or the logo. Picking replaces the one waiting
+ * in this slot; once one has arrived it shows a small preview and "เปลี่ยน".
+ */
+function SlotPicker({
+  slot,
+  item,
+  sentUrl,
+  busy,
+  onPick,
+}: {
+  slot: OwnerUploadSlot;
+  /** The file picked in this slot on this page, if any. */
+  item: Item | undefined;
+  /** The newest file already in the bucket for this slot. */
+  sentUrl: string | null;
+  busy: boolean;
+  onPick: (slot: OwnerUploadSlot, file: File) => void;
+}) {
+  const local = useMemo(() => (item && DRAWABLE.test(item.file.name) ? URL.createObjectURL(item.file) : null), [item]);
+  useEffect(() => () => (local ? URL.revokeObjectURL(local) : undefined), [local]);
+  const preview = local ?? (sentUrl && DRAWABLE.test(sentUrl) ? sentUrl : null);
+  const sent = item?.status === "done" || (!item && Boolean(sentUrl));
+  const status = slotStatus(slot, item, sentUrl);
+  const bad = item?.status === "rejected" || item?.status === "error";
+
+  return (
+    <div className="flex items-center gap-4 py-3" style={{ borderTop: RULE }} data-owner-slot={slot}>
+      <div
+        className="flex h-16 w-16 flex-none items-center justify-center overflow-hidden"
+        style={{ border: preview ? "none" : "1px dashed rgba(243,239,230,0.45)", background: slot === "logo" && preview ? EL.cream : "transparent" }}
+        aria-hidden="true"
+      >
+        {preview ? (
+          // eslint-disable-next-line @next/next/no-img-element -- a local blob or a bucket file, no optimiser
+          <img src={preview} alt="" className={slot === "logo" ? "h-full w-full object-contain p-1" : "h-full w-full object-cover"} />
+        ) : (
+          <span style={{ fontSize: 13, fontFamily: EL_FONT.mono, color: EL.creamSoft }}>{sent ? "✓" : slot === "logo" ? "LOGO" : "รูป"}</span>
+        )}
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="text-[18px] leading-[1.4]" style={{ fontWeight: 400 }}>
+          {OWNER_SLOT_LABEL[slot]} {sent && <span style={{ color: EL.toxicCyan }}>✓</span>}
+        </p>
+        <p className="mt-0.5 break-words text-[16px] leading-[1.5]" style={{ fontWeight: 300, color: bad ? EL.flame : sent ? EL.toxicCyan : EL.creamSoft }}>
+          {status}
+        </p>
+      </div>
+      <label
+        className={`flex min-h-[44px] flex-none cursor-pointer items-center px-4 text-[17px] focus-within:outline focus-within:outline-2 ${busy ? "opacity-40" : ""}`}
+        style={{ border: `1px solid ${EL.cream}`, color: EL.cream, fontWeight: 400, outlineColor: EL.cream }}
+      >
+        {sent || item ? "เปลี่ยน" : "เลือกรูป"}
+        <input
+          type="file"
+          accept={OWNER_SLOT_ACCEPT[slot]}
+          className="sr-only"
+          disabled={busy}
+          aria-label={`เลือก${OWNER_SLOT_LABEL[slot]}`}
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) onPick(slot, file);
+            e.target.value = "";
+          }}
+        />
+      </label>
+    </div>
+  );
+}
+
+/**
  * The owner kit's upload form. Each file goes straight from the phone to B2
  * on a presigned PUT from /api/hackathon/elemental/owner-upload, one at a
  * time, with a progress bar. A typed note goes up first as notes.txt through
- * the same flow, so the team's Discord ping lists it.
+ * the same flow, so the team's Discord ping lists it. The portrait and logo
+ * have their own pickers (SlotPicker) and go up in the same run.
+ *
+ * `slots`: "with" shows the clip picker and the two photo slots (the kit),
+ * "none" only the clip picker, "only" just the photo slots (the owner home
+ * gives them their own checklist item).
  */
-export function OwnerUploader({ org, element, signature, due }: { org: string; element: OwnerElement | null; signature: string; due: string }) {
+export function OwnerUploader({
+  org,
+  element,
+  signature,
+  due,
+  onUploaded,
+  slots = "with",
+  sentSlots = {},
+}: {
+  org: string;
+  element: OwnerElement | null;
+  signature: string;
+  due: string;
+  /** Told the keys that arrived after each run, so a status line above can count them. */
+  onUploaded?: (keys: string[]) => void;
+  slots?: "with" | "none" | "only";
+  /** The public URL of the newest portrait and logo already sent, to show them as done. */
+  sentSlots?: Partial<Record<OwnerUploadSlot, string>>;
+}) {
   const [items, setItems] = useState<Item[]>([]);
   const [note, setNote] = useState("");
   const [minors, setMinors] = useState(false);
@@ -167,6 +291,17 @@ export function OwnerUploader({ org, element, signature, due }: { org: string; e
 
   const update = (id: number, patch: Partial<Item>) => setItems((list) => list.map((it) => (it.id === id ? { ...it, ...patch } : it)));
   const remove = (id: number) => setItems((list) => list.filter((it) => it.id !== id));
+
+  /** A slot holds one file: a new pick replaces one not yet sent. */
+  const pickSlot = (slot: OwnerUploadSlot, file: File) => {
+    const check = checkOwnerUpload({ fileName: file.name, fileType: file.type, fileSize: file.size, slot });
+    const item: Item = check.ok
+      ? { id: nextId.current++, file, status: "waiting", progress: 0, slot }
+      : { id: nextId.current++, file, status: "rejected", progress: 0, error: check.error, slot };
+    setItems((list) => [...list.filter((it) => it.slot !== slot || it.status === "done" || it.status === "uploading"), item]);
+  };
+  /** The newest pick in each slot, for its row. */
+  const slotItem = (slot: OwnerUploadSlot) => [...items].reverse().find((it) => it.slot === slot);
 
   const add = (files: FileList | null) => {
     if (!files) return;
@@ -219,7 +354,7 @@ export function OwnerUploader({ org, element, signature, due }: { org: string; e
           res = await fetch("/api/hackathon/elemental/owner-upload", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ o: org, el: element, s: signature, fileName: it.file.name, fileType: it.file.type, fileSize: it.file.size }),
+            body: JSON.stringify({ o: org, el: element, s: signature, fileName: it.file.name, fileType: it.file.type, fileSize: it.file.size, slot: it.slot }),
           });
         } catch {
           throw new Error("เน็ตหลุด ลองอีกครั้ง");
@@ -239,6 +374,7 @@ export function OwnerUploader({ org, element, signature, due }: { org: string; e
     writeReceipt(signature, { ...current, unfinished: false });
     await lock?.release().catch(() => {});
     setBusy(false);
+    if (uploaded.length > 0) onUploaded?.(uploaded);
     // Tell the team on Discord. The owner's files are safe either way, so a failure here stays silent.
     if (uploaded.length > 0) {
       fetch("/api/hackathon/elemental/owner-upload/done", {
@@ -285,6 +421,8 @@ export function OwnerUploader({ org, element, signature, due }: { org: string; e
         </div>
       )}
 
+      {slots !== "only" && (
+      <>
       <label
         className="mt-6 flex cursor-pointer flex-col items-center justify-center gap-2 border-2 border-dashed px-4 py-8 text-center focus-within:outline focus-within:outline-2 focus-within:outline-offset-4"
         style={{ borderColor: "rgba(243,239,230,0.45)", outlineColor: EL.cream }}
@@ -297,10 +435,25 @@ export function OwnerUploader({ org, element, signature, due }: { org: string; e
         <span style={{ textDecoration: "underline", textUnderlineOffset: 4 }}>หรือเลือกไฟล์ PDF</span>
         <input type="file" multiple accept={OWNER_UPLOAD_ACCEPT_PDF} className="sr-only" disabled={busy} onChange={(e) => { add(e.target.files); e.target.value = ""; }} />
       </label>
+      </>
+      )}
 
-      {items.length > 0 && (
+      {slots !== "none" && (
+        <div className={slots === "only" ? "mt-4" : "mt-6"} style={{ borderBottom: RULE }}>
+          {slots === "with" && (
+            <p className="pb-2 text-[17px]" style={{ fontWeight: 400 }}>
+              รูปคนเล่าและโลโก้
+            </p>
+          )}
+          {OWNER_UPLOAD_SLOTS.map((slot) => (
+            <SlotPicker key={slot} slot={slot} item={slotItem(slot)} sentUrl={sentSlots[slot] ?? null} busy={busy} onPick={pickSlot} />
+          ))}
+        </div>
+      )}
+
+      {items.some((it) => !it.slot) && (
         <ul className="mt-3 space-y-3" aria-live="polite">
-          {items.map((it) => {
+          {items.filter((it) => !it.slot).map((it) => {
             const removable = !busy && (it.status === "waiting" || it.status === "error" || it.status === "rejected");
             const color = it.status === "error" || it.status === "rejected" ? EL.flame : it.status === "done" ? EL.toxicCyan : EL.creamSoft;
             return (
@@ -324,7 +477,7 @@ export function OwnerUploader({ org, element, signature, due }: { org: string; e
                         type="button"
                         onClick={() => remove(it.id)}
                         aria-label={`ลบ ${it.file.name}`}
-                        className="flex h-11 min-w-[44px] items-center justify-center px-2 text-[15px]"
+                        className="flex h-11 min-w-[44px] items-center justify-center px-2 text-[16px]"
                         style={{ color: EL.cream, textDecoration: "underline", textUnderlineOffset: 3 }}
                       >
                         ลบ
@@ -343,16 +496,18 @@ export function OwnerUploader({ org, element, signature, due }: { org: string; e
                 >
                   <div className="h-full transition-[width]" style={{ width: `${it.progress * 100}%`, background: it.status === "error" ? EL.flame : EL.cream }} />
                 </div>
-                {it.error && <p className="mt-1" style={{ fontSize: 15, color: EL.flame }}>{it.error}</p>}
+                {it.error && <p className="mt-1" style={{ fontSize: 16, color: EL.flame }}>{it.error}</p>}
               </li>
             );
           })}
         </ul>
       )}
 
+      {slots !== "only" && (
+      <>
       <label className="mt-7 block">
         <span className="text-[18px]" style={{ fontWeight: 400 }}>ข้อความถึงทีมงาน</span>{" "}
-        <span className="text-[15px]" style={{ fontWeight: 300, color: EL.creamSoft }}>ถ้ามี</span>
+        <span className="text-[16px]" style={{ fontWeight: 300, color: EL.creamSoft }}>ถ้ามี</span>
         <textarea
           value={note}
           onChange={(e) => setNote(e.target.value)}
@@ -369,11 +524,13 @@ export function OwnerUploader({ org, element, signature, due }: { org: string; e
         <input type="checkbox" className="mt-0.5 h-6 w-6 flex-none accent-[#f3efe6]" checked={minors} onChange={(e) => setMinors(e.target.checked)} />
         <span>
           มีเด็กหรือนักเรียนเห็นหน้าในคลิป และผู้ปกครองอนุญาตเป็นลายลักษณ์อักษรแล้ว
-          <span className="mt-0.5 block text-[15px]" style={{ color: EL.creamSoft }}>
+          <span className="mt-0.5 block text-[16px]" style={{ color: EL.creamSoft }}>
             ถ่ายรูปใบอนุญาตแล้วอัปโหลดมาพร้อมคลิปได้
           </span>
         </span>
       </label>
+      </>
+      )}
 
       <label
         className="mt-3 flex min-h-[44px] cursor-pointer items-start gap-3 p-2"

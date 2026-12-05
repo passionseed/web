@@ -162,7 +162,9 @@ async function main(): Promise<void> {
     // 20261130150000_shift_quest_voice_together: the island's read of time together.
     f.proname === "shift_quest_together" ||
     // 20261130160000_shift_quest_encounter: the island's read of P'Seed's encounter.
-    f.proname === "shift_quest_encounters";
+    f.proname === "shift_quest_encounters" ||
+    // 20261201220000_shift_quest_talk: the island's talk state and ask.
+    ["shift_quest_talk_state", "shift_quest_talk_ask"].includes(f.proname);
   const missing = fns.filter((f) => !internal(f) && !webOnly(f) && !f.bot).map((f) => f.sig);
   check(missing.length === 0, "the bot can execute every shift_quest entry point but the website-only ones", missing);
   const leaked = fns.filter((f) => internal(f) && f.bot).map((f) => f.sig);

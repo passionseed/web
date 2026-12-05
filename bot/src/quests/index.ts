@@ -19,6 +19,7 @@ import { student } from "./handlers/student";
 import { tree } from "./handlers/tree";
 import { encounter } from "./handlers/encounter";
 import { workrooms } from "./handlers/workrooms";
+import { talk } from "./handlers/talk";
 import type { ActionHandler, AutocompleteHandler, CommandHandler, HandlerSet } from "./handlers/types";
 import { parseCid } from "./ids";
 import { startCall, type CallLoop } from "./call";
@@ -38,7 +39,7 @@ import { startOutbox } from "./outbox";
 
 export { registerQuestCommands } from "./commands";
 
-const SETS: HandlerSet[] = [student, project, quest, journal, review, admin, island, squad, panel, rounds, board, tree, encounter, workrooms];
+const SETS: HandlerSet[] = [student, project, quest, journal, review, admin, island, squad, panel, rounds, board, tree, encounter, workrooms, talk];
 
 function merge<T>(pick: (set: HandlerSet) => Record<string, T> | undefined): Map<string, T> {
   const map = new Map<string, T>();

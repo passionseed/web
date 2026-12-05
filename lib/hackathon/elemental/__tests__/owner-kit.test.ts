@@ -5,11 +5,15 @@ import { isValidOrg, ownerKitPath, signOwnerLink, verifyOwnerLink } from "../own
 import {
   checkOwnerUpload,
   isOwnerUploadKey,
+  latestSlotFiles,
   OWNER_NOTE_MAX_BYTES,
   OWNER_UPLOAD_MAX_BYTES,
   ownerUploadContentType,
   ownerUploadKey,
+  ownerUploadSlot,
   ownerUploadsMessage,
+  parseOwnerUploadSlot,
+  slotFileName,
 } from "../owner-upload";
 
 const SECRET = "test-secret";
@@ -76,6 +80,28 @@ describe("owner uploads", () => {
     const key = ownerUploadKey("mekong-school", "คลิป เรื่อง1 river.MOV", "mov", new Date("2026-11-27T03:00:00Z"), "r4nd0m");
     expect(key).toBe(`elemental-owners/mekong-school/2026-11-27/${Date.parse("2026-11-27T03:00:00Z")}_r4nd0m_1_river.mov`);
     expect(ownerUploadKey("x-org", "ภาพ.jpg", "jpg", new Date(0), "r")).toMatch(/_r_file\.jpg$/);
+  });
+
+  it("marks the portrait and logo in the key, even for a Thai file name", () => {
+    const at = new Date("2026-12-02T03:00:00Z");
+    const portrait = ownerUploadKey("mekong-school", slotFileName("portrait", "รูปโปรไฟล์.HEIC"), "heic", at, "r1");
+    const logo = ownerUploadKey("mekong-school", slotFileName("logo", "Logo Final.png"), "png", at, "r2");
+    const place = ownerUploadKey("mekong-school", slotFileName(null, "IMG_1.jpg"), "jpg", at, "r3");
+    expect(ownerUploadSlot(portrait)).toBe("portrait");
+    expect(ownerUploadSlot(logo)).toBe("logo");
+    expect(ownerUploadSlot(place)).toBeNull();
+    // Still keys the org may report, so the Discord ping lists them.
+    expect([portrait, logo, place].every((k) => isOwnerUploadKey("mekong-school", k))).toBe(true);
+    expect(latestSlotFiles([{ key: logo }, { key: portrait }, { key: place }])).toEqual({ portrait: { key: portrait }, logo: { key: logo } });
+  });
+
+  it("takes only a known slot, a photo for the portrait, a photo or PDF for the logo", () => {
+    expect(parseOwnerUploadSlot("portrait")).toBe("portrait");
+    expect(parseOwnerUploadSlot("../x")).toBeNull();
+    expect(checkOwnerUpload({ fileName: "me.jpg", fileType: "image/jpeg", fileSize: 10, slot: "portrait" }).ok).toBe(true);
+    expect(checkOwnerUpload({ fileName: "me.mov", fileType: "video/quicktime", fileSize: 10, slot: "portrait" }).ok).toBe(false);
+    expect(checkOwnerUpload({ fileName: "logo.pdf", fileType: "application/pdf", fileSize: 10, slot: "logo" }).ok).toBe(true);
+    expect(checkOwnerUpload({ fileName: "logo.mp4", fileType: "video/mp4", fileSize: 10, slot: "logo" }).ok).toBe(false);
   });
 
   it("only lets an org report keys made for that org", () => {

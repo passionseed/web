@@ -403,6 +403,14 @@ export interface IslandPageData {
    * fixtures keep compiling; null: no chest shows.
    */
   encounter?: import("@/lib/shift-island/encounter").EncounterState | null;
+  /**
+   * "คุยกับพี่" (shift_quest_talk_state, 20261201220000): whether a mentor can
+   * be asked now, the hours, and the viewer's newest request of the Bangkok
+   * day (waiting, answered with the room's link, or missed). Optional so older
+   * fixtures keep compiling; null: switched off, staff, an older database or
+   * a failed read; no คุยกับพี่ button.
+   */
+  talk?: import("@/lib/shift-island/talk").TalkState | null;
 }
 
 /**

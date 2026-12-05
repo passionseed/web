@@ -3,6 +3,7 @@ import {
   checkOwnerRegistration,
   orgSlugBase,
   ownerRegisteredMessage,
+  ownerUploadsOpen,
   parsePendingRegistration,
   pickFreeOrgSlug,
   selfOrgSlug,
@@ -111,11 +112,22 @@ describe("ownerRegisteredMessage", () => {
     expect(text).not.toContain("example.org");
   });
 
-  it("asks for approval only when they mentor", () => {
+  it("asks for approval even when they don't mentor: their uploads wait for it", () => {
     const check = checkOwnerRegistration(base);
     if (!check.ok) throw new Error("bad fixture");
     const text = ownerRegisteredMessage({ org: "o-aaaaa", orgName: "O", element: "water", confirm: check.value.confirm, adminUrl: "u" });
-    expect(text).not.toContain("needs approval");
+    expect(text).toContain("needs approval: u");
     expect(text).toContain("mentor ✗");
+  });
+});
+
+describe("ownerUploadsOpen", () => {
+  it("keeps a self-registered org's uploads shut until staff approve it", () => {
+    expect(ownerUploadsOpen({ selfRegistered: true, approved: false })).toBe(false);
+    expect(ownerUploadsOpen({ selfRegistered: true, approved: true })).toBe(true);
+  });
+
+  it("lets an org the team invited by signed link upload as before", () => {
+    expect(ownerUploadsOpen({ selfRegistered: false, approved: false })).toBe(true);
   });
 });

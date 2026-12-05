@@ -1,0 +1,116 @@
+/*
+ * "คุยกับพี่" (TalkButton, TalkPanel). The button sits in the HUD's wood set
+ * (world.module.css .wood and .press, tokens on .hud); the panel inside an
+ * island sheet (the --cz-* tokens, the notch, the motion contract). Nothing
+ * here animates: the press is .press's, and reduced motion stills it there.
+ */
+
+/* Top right: a small plank, the bubble over its label, like the board button. */
+.button {
+  position: relative;
+  flex: none;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  min-width: 68px;
+  min-height: 56px;
+  padding: 0 4px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--cz-lamp);
+  outline-offset: 0;
+}
+
+/* Hover changes the board's colour only; touch gets the same press (.press:active) and no hover state. */
+@media (hover: hover) {
+  .button:hover {
+    background-color: var(--wood-board-hi);
+  }
+}
+
+.icon {
+  position: relative;
+  display: grid;
+}
+
+.icon svg {
+  display: block;
+}
+
+/* Waiting for a mentor, or a mentor just went: one lamp-gold pixel, like the chip's. */
+.dot {
+  position: absolute;
+  top: -2px;
+  right: -4px;
+  width: 8px;
+  height: 8px;
+  background: var(--isl-lamp);
+  box-shadow: 0 0 0 2px var(--wood-outline);
+}
+
+/* ---------------------------------------------------------------- the panel */
+
+.panel {
+  display: grid;
+  gap: 14px;
+}
+
+/* The request's state: a quiet stamped line, never a warning. */
+.status {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 10px 12px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--cz-ink);
+  background: var(--cz-paper-lo);
+  box-shadow: inset 0 0 0 2px var(--cz-paper-edge);
+  overflow-wrap: anywhere;
+}
+
+.status[data-status="answered"] {
+  background: #d3e0b4;
+  box-shadow: inset 0 0 0 2px var(--cz-leaf-ink);
+}
+
+.kind {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--cz-wood-dk);
+}
+
+.leave {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-hi);
+}
+
+.choice {
+  align-items: flex-start;
+}
+
+.choiceText {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.choiceHint {
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.45;
+  color: var(--cz-ink);
+  opacity: 0.8;
+}

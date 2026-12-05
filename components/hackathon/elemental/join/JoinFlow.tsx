@@ -53,6 +53,8 @@ type Props = {
   source?: string;
   utm?: Record<string, string>;
   team?: PublicTeam;
+  /** Sign-up has closed, but this team's invite link still lets a friend join it: joining the team is the only choice. */
+  teamOnly?: boolean;
   buddyPass?: BuddyPassOffer;
   /** Shown above the first screen, e.g. "this team is full". */
   notice?: string;
@@ -95,7 +97,7 @@ function buttonLabel(step: StepKey, mode: Mode, saving: boolean, teamName = ""):
   return "สมัคร";
 }
 
-export function JoinFlow({ source, utm, team, buddyPass, notice, backHref, demo }: Props) {
+export function JoinFlow({ source, utm, team, teamOnly, buddyPass, notice, backHref, demo }: Props) {
   const router = useRouter();
   // The demo runs on PR previews too: keep its clicks out of the funnel.
   const track: typeof trackElemental = demo ? () => {} : trackElemental;
@@ -124,7 +126,10 @@ export function JoinFlow({ source, utm, team, buddyPass, notice, backHref, demo 
   useEffect(() => {
     const saved = load(team, buddyPass);
     // A draft from the old form may have no mode (it was picked on its first screen): start on the default.
-    const restoredDraft = saved ? { ...emptyDraft(initialMode), ...saved.draft, mode: saved.draft.mode ?? initialMode } : null;
+    // Once sign-up has closed, a draft saved on another choice comes back as joining the team.
+    const restoredDraft = saved
+      ? { ...emptyDraft(initialMode), ...saved.draft, mode: teamOnly ? initialMode : (saved.draft.mode ?? initialMode) }
+      : null;
     const first = restoredDraft ? restoredStep(saved?.step, restoredDraft) : "about";
     if (restoredDraft) {
       setDraft(restoredDraft);
@@ -200,7 +205,7 @@ export function JoinFlow({ source, utm, team, buddyPass, notice, backHref, demo 
     [draft],
   );
 
-  const setMode = useCallback((m: Mode) => set({ mode: m }), [set]);
+  const setMode = useCallback((m: Mode) => set({ mode: teamOnly ? "join" : m }), [set, teamOnly]);
 
   const goTo = useCallback((target: StepKey, direction: "forward" | "back" = "forward") => {
     setDir(direction);
@@ -345,6 +350,7 @@ export function JoinFlow({ source, utm, team, buddyPass, notice, backHref, demo 
                   errors={errors}
                   touched={touched}
                   team={team}
+                  teamOnly={teamOnly}
                   buddyPass={buddyPass}
                   setMode={setMode}
                   goTo={edit}

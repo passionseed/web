@@ -98,6 +98,31 @@ export async function sendMentorSessionConfirmedNotification(
   });
 }
 
+/**
+ * An hour before an accepted Elemental team talk (lib/hackathon/elemental/
+ * mentor-notify.ts), for a mentor who connected LINE. Returns false when they
+ * haven't (their calendar invite carries the same reminder).
+ */
+export async function sendMentorTalkReminder(
+  mentor: Pick<MentorProfile, "id" | "line_user_id">,
+  talk: { slot_datetime: string; discord_room: number | null; team: string }
+): Promise<boolean> {
+  if (!mentor.line_user_id) return false;
+  const slotDate = new Date(talk.slot_datetime);
+  const timeStr = slotDate.toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Bangkok" });
+  // DRAFT (Thai review): mentor-facing reminder.
+  const message = formatLineTextMessage(
+    [
+      `⏰ อีกไม่ถึง 1 ชั่วโมง มีนัดคุยกับ ${talk.team}`,
+      `เวลา: ${timeStr} น. (30 นาที)`,
+      talk.discord_room ? `ห้อง Discord ที่ ${talk.discord_room}` : "ทีมงานจะแจ้งห้องเสียงบน Discord",
+      "คุยกับทั้งทีมในห้องเสียงกลุ่มเท่านั้น ไม่คุยตัวต่อตัว",
+    ].join("\n")
+  );
+  await getClient().pushMessage({ to: mentor.line_user_id, messages: [message] });
+  return true;
+}
+
 export async function sendLineWelcomeMessage(lineUserId: string, mentorName: string): Promise<void> {
   const client = getClient();
   const message = formatLineTextMessage(
