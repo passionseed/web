@@ -7,8 +7,10 @@
  * The Elemental layout is SHIFT's 200-slot island, so it maps onto SHIFT's
  * scene as is: its tiles, its plaza well and each plot's tree. What only
  * Elemental draws (healing's sick look, element flags, lanterns, plot tags and
- * badge pips) goes over every frame, in render.ts's order. The nightly card
- * crops the portrait island to its land and adds the leaderboard (board.ts).
+ * badge pips) goes over every frame, in render.ts's order. With a `board`
+ * panel the island is cropped to its land and the panel stacked under it; the
+ * bot's 20:30 card no longer does that, it posts the leaderboard as its own
+ * PNG beside the landscape map (bot/src/elemental/features/schedule.ts cardFiles).
  *
  * Pure and deterministic: the same plots and options give the same bytes.
  */
