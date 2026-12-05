@@ -8,6 +8,7 @@ import { teamStyleFonts } from "@/components/hackathon/elemental/team-style/font
 import { EL_FONT } from "@/components/hackathon/poster/elemental/brand";
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 import { loadElementSelect } from "@/lib/hackathon/elemental/element-select-data";
+import { loadSeatElsewhere } from "@/lib/hackathon/elemental/home-data";
 import { createClient } from "@/utils/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -39,7 +40,7 @@ export default async function ElementSelectPage() {
   if (load.kind === "not_found") {
     return (
       <div className={fonts}>
-        <HomeNotFound />
+        <HomeNotFound elsewhere={await loadSeatElsewhere(user)} next="/hackathon/elemental/home/element" />
       </div>
     );
   }

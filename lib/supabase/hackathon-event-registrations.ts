@@ -954,6 +954,34 @@ export async function listAudienceRows(eventSlug: string): Promise<AudienceRow[]
  * (discord_user_id, when Discord came in as a second account after the email
  * code). Newest first. Null when there is none.
  */
+/**
+ * A paid sign-up made with this account's email but held by another account
+ * (usually the one the student made with Discord, while this browser is signed
+ * in with Google). The home uses it to say "sign in with Discord" instead of
+ * "not found". Only the signed-in user's own email is matched.
+ */
+export async function paidSeatOnOtherAccount(
+  eventSlug: string,
+  user: { id: string; email?: string | null },
+): Promise<{ discordUsername: string | null } | null> {
+  const email = user.email?.trim();
+  if (!email) return null;
+  const { data, error } = await createAdminClient()
+    .from("hackathon_event_registrations")
+    .select("discord_username")
+    .eq("event_slug", eventSlug)
+    .eq("status", "paid")
+    // ilike for case only: _ and % in an email must match themselves.
+    .ilike("contact_email", email.replace(/[\\%_]/g, (c) => `\\${c}`))
+    .not("user_id", "is", null)
+    .neq("user_id", user.id)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw error;
+  return data ? { discordUsername: (data.discord_username as string | null) ?? null } : null;
+}
+
 export async function homePayTokenFor(
   eventSlug: string,
   userId: string,
