@@ -3,7 +3,7 @@
  * pieces deleted, missing, unlocked or moved, starter tags lost, copies of
  * starters or columns, notes without a section tag, and frames whose plot
  * label is wrong (slot 104 and 106 were both "water-10" before migration
- * 20261205120000). Uses the rule the save route applies (lib/elemental/board/layout.ts).
+ * 20261205160000). Uses the rule the save route applies (lib/elemental/board/layout.ts).
  *
  *   pnpm tsx scripts/elemental/board-layout-repair.ts          # dry run: counts only
  *   pnpm tsx scripts/elemental/board-layout-repair.ts --write  # fix, through whiteboard_merge_elements
