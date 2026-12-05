@@ -58,6 +58,8 @@ export const ISLAND_CONFLICT_ERROR = "island_conflict";
 export type ElementalDiscordOutcome =
   | "joined"
   | "not_member"
+  /** Discord refused: the student's account is already in 100 servers (Discord error 30001). */
+  | "server_limit"
   | "taken"
   | "conflict"
   /** The sign-up has an account: adding Discord must start from that account, signed in. */
@@ -74,6 +76,7 @@ export type ElementalDiscordOutcome =
 const OUTCOMES: readonly ElementalDiscordOutcome[] = [
   "joined",
   "not_member",
+  "server_limit",
   "taken",
   "conflict",
   "owner_session",
