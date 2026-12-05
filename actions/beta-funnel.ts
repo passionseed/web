@@ -1,6 +1,7 @@
 "use server";
 
 import { createAdminClient } from "@/utils/supabase/admin";
+import { requireAdmin } from "@/lib/admin/requireAdmin";
 
 export async function trackBetaRegistrationStarted(data: {
   email: string;
@@ -56,6 +57,9 @@ export async function trackBetaRegistrationCompleted(email: string) {
 }
 
 export async function getBetaFunnelStats() {
+  // Server actions are public endpoints: check the caller before the
+  // service-role read.
+  await requireAdmin();
   const supabaseAdmin = createAdminClient();
 
   try {

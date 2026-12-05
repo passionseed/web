@@ -60,3 +60,8 @@ test("Request for Winners is readable without an account", () => {
   // would stop them before they read anything.
   assert.equal(isPublicRoute("/request-for-winners"), true);
 });
+
+test("The BAScii internship page is reachable without an account", () => {
+  // Year 1 students open it from a shared link, signed out. A login wall would hide the listing.
+  assert.equal(isPublicRoute("/internship"), true);
+});

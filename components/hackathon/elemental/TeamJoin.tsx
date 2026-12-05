@@ -20,6 +20,8 @@ export const TEAM_CHANGE_ERRORS: Record<string, string> = {
   not_in_team: "หน้านี้ไม่ได้อยู่ในทีมแล้ว ลองรีเฟรชหน้า",
   same_team: "อยู่ทีมนี้อยู่แล้ว",
   closed: "ปิดการเปลี่ยนทีมแล้ว",
+  not_starter: "คนที่สร้างทีมเท่านั้นที่เอาคนออกได้",
+  member_not_found: "คนนี้ไม่ได้อยู่ในทีมแล้ว รีเฟรชหน้าแล้วดูอีกครั้ง",
   rude: TEAM_NAME_RUDE,
 };
 export const TEAM_CHANGE_FAILED = "ทำรายการไม่สำเร็จ ลองอีกครั้ง";
@@ -28,7 +30,8 @@ type TeamAction =
   | { action: "join"; code: string }
   | { action: "create"; name: string }
   | { action: "leave" }
-  | { action: "switch"; code: string };
+  | { action: "switch"; code: string }
+  | { action: "remove"; memberId: string };
 
 /** Send one team change. Returns null when it worked, or the line to show. */
 export async function changeTeam(token: string, body: TeamAction, demo?: boolean): Promise<string | null> {

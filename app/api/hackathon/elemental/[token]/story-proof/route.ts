@@ -16,7 +16,7 @@ import {
 import { safeServerError } from "@/lib/security/route-guards";
 import { isTrustedAdminRequest } from "@/lib/security/request-origin";
 import { getShareContext } from "@/lib/supabase/hackathon-share-links";
-import { saveStoryProof } from "@/lib/supabase/hackathon-story-proofs";
+import { saveStoryProof, storyProofStatus } from "@/lib/supabase/hackathon-story-proofs";
 
 const noStore = { "Cache-Control": "no-store" };
 const limitKey = (kind: string, value: string) => createHash("sha256").update(`elemental-story-proof:${kind}:${value}`).digest("hex");
@@ -24,10 +24,11 @@ const limitKey = (kind: string, value: string) => createHash("sha256").update(`e
 /**
  * Upload an Instagram Story screenshot (multipart field "proof": JPEG, PNG or
  * WEBP up to the slip limit, checked by the reported type and by the file's
- * first bytes, which decide how it's stored). It unlocks every team-name style for the
- * team straight away, with no staff check (cosmetic only); staff can revoke
- * it later. Only while sharing is open (shareOpen()) and the sign-up isn't
- * cancelled. One proof per sign-up: a new upload replaces the old one.
+ * first bytes, which decide how it's stored). It waits for staff: once they
+ * approve it on the admin page, every team-name style unlocks for the team.
+ * It is never trusted on upload. Only while sharing is open (shareOpen()),
+ * the sign-up isn't cancelled, and its proof isn't approved already. One
+ * proof per sign-up: a new upload replaces the old one and waits again.
  * The answer never carries the image or where it is stored.
  */
 export async function POST(request: NextRequest, { params }: { params: Promise<{ token: string }> }) {
@@ -36,7 +37,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const { token } = await params;
     const reg = await getShareContext(token);
     if (!reg) return NextResponse.json({ error: "not_found" }, { status: 404 });
-    const block = storyProofUploadBlock({ shareOpen: shareOpen(), registrationStatus: reg.status });
+    const block = storyProofUploadBlock({ shareOpen: shareOpen(), registrationStatus: reg.status, proof: await storyProofStatus(reg.id) });
     if (block) return NextResponse.json({ error: block }, { status: 409 });
 
     // The limiter fails closed: if it can't count, nothing is stored.
@@ -56,7 +57,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (!bytes.ok) return NextResponse.json({ error: bytes.error }, { status: 400 });
 
     await saveStoryProof(ELEMENTAL.slug, reg.id, file, { ext: bytes.ext, contentType: bytes.contentType });
-    return NextResponse.json({ storyProof: "unlocked" }, { headers: noStore });
+    return NextResponse.json({ storyProof: "pending" }, { headers: noStore });
   } catch (error) {
     return safeServerError("Could not save the story proof", error);
   }

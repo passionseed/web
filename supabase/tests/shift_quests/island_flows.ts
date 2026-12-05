@@ -804,7 +804,12 @@ async function main(): Promise<void> {
     "the post names nobody and pings nobody",
     post?.payload
   );
-  const delivered = await db.query("select status, discord_message_id from public.shift_quest_outbox where kind = 'island_weekly'");
+  // Only the fixture's week (Monday 2026-11-09). The delivery tick enqueues with
+  // the real clock too, so a run after 18:00 on a real Monday adds a second,
+  // pending row for the current week.
+  const delivered = await db.query(
+    "select status, discord_message_id from public.shift_quest_outbox where kind = 'island_weekly' and dedupe_key = 'island:2026-W46'"
+  );
   check(delivered.rows[0]?.status === "sent" && Boolean(delivered.rows[0]?.discord_message_id), "the outbox row is marked sent", delivered.rows);
 
   r = await run("button", { ...S, customId: `sq|is_name|${projectId}|off` });

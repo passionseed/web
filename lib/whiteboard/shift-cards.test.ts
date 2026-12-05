@@ -19,6 +19,11 @@ import {
   SHIFT_CARDS,
   shiftCardSkeleton,
   shiftCardStartText,
+  isZone,
+  zoneMinHeight,
+  zoneNoteOf,
+  zoneNoteSkeleton,
+  fillInSelection,
 } from "./shift-cards";
 import { CARD_KINDS } from "./cards";
 
@@ -284,5 +289,48 @@ describe("zoneFreeSlot", () => {
   it("says when a zone is full", () => {
     const full = [96, 320, 544].flatMap((y) => [at(24, y), at(288, y)]);
     expect(zoneFreeSlot(zone, full)).toBeNull();
+  });
+});
+
+describe("zones with their own note (Elemental columns)", () => {
+  const zone = (customData: Record<string, unknown>) => ({ type: "rectangle", x: 0, y: 0, width: 552, height: 800, customData });
+  const note = { text: "คนที่ดู: …\nดูจบแล้ว เขาทำอะไร: …", color: "#b5f0b0" };
+
+  it("counts as a zone, SHIFT kind or not, only with a valid note", () => {
+    expect(isZone(zone({ zone: "pitch", note }))).toBe(true);
+    expect(isZone(zone({ zone: "pitch" }))).toBe(false);
+    expect(isZone(zone({ zone: "pitch", note: { text: "x", color: "red" } }))).toBe(false);
+    expect(isZone(zone({ zone: "pitch", note: { text: "  ", color: "#ffffff" } }))).toBe(false);
+    expect(isZone(zone({ zone: "test" }))).toBe(true);
+    expect(zoneNoteOf(zone({ zone: "pitch", note }))).toEqual(note);
+  });
+
+  it("adds the zone's note, tagged with its template, carded only for SHIFT kinds", () => {
+    const pitch = zoneNoteSkeleton("pitch", note) as unknown as { backgroundColor: string; customData: Record<string, unknown>; label: { text: string } };
+    expect(pitch.backgroundColor).toBe(note.color);
+    expect(pitch.customData).toEqual({ template: note.text });
+    expect(pitch.label.text).toBe(note.text);
+    expect((zoneNoteSkeleton("test", note) as unknown as { customData: Record<string, unknown> }).customData).toEqual({ card: "test", template: note.text });
+  });
+
+  it("reads a zone's least height", () => {
+    expect(zoneMinHeight(zone({ minHeight: 800 }))).toBe(800);
+    expect(zoneMinHeight(zone({ minHeight: "800" }))).toBeNull();
+    expect(zoneMinHeight(zone({}))).toBeNull();
+  });
+});
+
+describe("fillInSelection", () => {
+  it("selects the first blank, so typing fills it in and keeps the label", () => {
+    const text = "กลุ่มคน: …\nปัญหาที่เขาเจอ: …";
+    expect(fillInSelection(text)).toEqual([9, 10]);
+    expect(text.slice(...fillInSelection(text)!)).toBe("…");
+    const once = "กลุ่มคน: วัยรุ่น\nปัญหาที่เขาเจอ: …";
+    expect(once.slice(...fillInSelection(once)!)).toBe("…");
+    expect(fillInSelection(once)![0]).toBeGreaterThan(once.indexOf("วัยรุ่น"));
+  });
+
+  it("is null once every blank is filled in", () => {
+    expect(fillInSelection("กลุ่มคน: วัยรุ่น\nปัญหาที่เขาเจอ: ดูคลิปทั้งวัน")).toBeNull();
   });
 });

@@ -4,8 +4,6 @@ import {
   createOwnerMentorProfile,
   findMentorByEmail,
   findMentorById,
-  getMentorAvailability,
-  getMentorBookings,
   replaceMentorAvailability,
   setMentorAcceptingBookings,
 } from "@/lib/hackathon/mentor-db";
@@ -14,9 +12,16 @@ import type { MentorProfile } from "@/types/mentor";
 
 import type { OwnerConfirmRecord } from "./owner-confirm";
 import type { OwnerElement } from "./owner-link";
-import { MENTOR_DATES, availabilityToCells, cellsToAvailability, type MentorCell } from "./owner-mentor";
+import { MENTOR_DATES, cellsToAvailability, qaSessionCell, type MentorCell } from "./owner-mentor";
+import { deleteOwnerQa, loadOwnerQa } from "./owner-qa-store";
+import { ownerUploadsAllowed } from "./owner-register-store";
 
 /**
+ * Owners no longer get a mentor profile (2026-12-01: one group Q&A each,
+ * owner-qa.ts). The profile code below stays for its tests and in case an
+ * old link exists; nothing on the owner page calls ensureOwnerMentor or
+ * saveOwnerMentorCells any more.
+ *
  * Links a problem owner's org to the mentor profile students book
  * (mentor_profiles). Two small files in the bucket, no database change:
  *   elemental-owners/<org>/_mentor.json        { mentorId }  org → profile
@@ -109,13 +114,16 @@ export async function saveOwnerMentorCells(mentorId: string, cells: readonly Men
   if (cells.length > 0) await setMentorAcceptingBookings(mentorId, true);
 }
 
-/** Best effort: when an owner turns mentor off, students stop seeing their hours. */
+/**
+ * Best effort: when an owner turns mentor off, their group Q&A session (and
+ * its staff fields) is deleted, so students and the bot stop seeing it.
+ * Owners have had no bookable hours since 2026-12-01 (owner-qa.ts).
+ */
 export async function closeOwnerMentor(org: string): Promise<void> {
   try {
-    const id = await loadOwnerMentorId(org);
-    if (id) await replaceMentorAvailability(id, []);
+    await deleteOwnerQa(org);
   } catch (error) {
-    console.error("[elemental owner] couldn't close mentor hours", { org, error: error instanceof Error ? error.message : error });
+    console.error("[elemental owner] couldn't delete the Q&A session", { org, error: error instanceof Error ? error.message : error });
   }
 }
 
@@ -131,36 +139,26 @@ export type OwnerBookingView = {
 
 export type OwnerMentorView = { mentorId: string | null; approved: boolean; cells: MentorCell[]; bookings: OwnerBookingView[] };
 
-/** The owner's mentor state for their page. Empty (not an error) when they have no profile yet or the DB can't be read. */
+/**
+ * The owner's mentor item for their page, now their group Q&A (owner-qa.ts).
+ * The shape is the one OwnerHome and the owner kit already read, so they
+ * keep working unchanged:
+ * - cells: the picked session as one qaSessionCell ("2026-12-06T14:30/60"),
+ *   or empty; mentorCellsSummary turns it into "Q&A อา. 6 ธ.ค. 14:30 ถึง 15:30";
+ * - mentorId: the org when it has a session (there is no mentor profile any
+ *   more), so "waiting for staff" follows `approved`;
+ * - approved: false only for a self-registered org staff haven't approved
+ *   (students don't see its session until then);
+ * - bookings: always empty, nobody books an owner.
+ * Empty (not an error) when the bucket can't be read.
+ */
 export async function loadOwnerMentorView(org: string): Promise<OwnerMentorView> {
-  const empty: OwnerMentorView = { mentorId: null, approved: false, cells: [], bookings: [] };
   try {
-    const mentorId = await loadOwnerMentorId(org);
-    if (!mentorId) return empty;
-    const [profile, availability, bookings] = await Promise.all([
-      findMentorById(mentorId),
-      getMentorAvailability(mentorId),
-      getMentorBookings(mentorId, "all"),
-    ]);
-    if (!profile) return empty;
-    return {
-      mentorId,
-      approved: profile.is_approved,
-      cells: availabilityToCells(availability),
-      bookings: bookings
-        .filter((b) => b.status === "pending" || b.status === "confirmed")
-        .sort((a, b) => a.slot_datetime.localeCompare(b.slot_datetime))
-        .map((b) => ({
-          id: b.id,
-          slot: b.slot_datetime,
-          status: b.status as "pending" | "confirmed",
-          team: b.group_name ?? null,
-          notes: b.notes,
-          room: b.discord_room,
-        })),
-    };
+    const [qa, approved] = await Promise.all([loadOwnerQa(org), ownerUploadsAllowed(org).catch(() => false)]);
+    if (!qa) return { mentorId: null, approved, cells: [], bookings: [] };
+    return { mentorId: org, approved, cells: [qaSessionCell(qa)], bookings: [] };
   } catch (error) {
-    console.error("[elemental owner] couldn't load mentor state", { org, error: error instanceof Error ? error.message : error });
-    return empty;
+    console.error("[elemental owner] couldn't load the Q&A session", { org, error: error instanceof Error ? error.message : error });
+    return { mentorId: null, approved: false, cells: [], bookings: [] };
   }
 }

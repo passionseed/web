@@ -2,16 +2,21 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { b2 } from "@/lib/backblaze";
 import { parseOwnerElement, verifyOwnerLink } from "@/lib/hackathon/elemental/owner-link";
-import { checkOwnerUpload, ownerUploadKey } from "@/lib/hackathon/elemental/owner-upload";
+import { UPLOADS_WAIT_FOR_APPROVAL } from "@/lib/hackathon/elemental/owner-register";
+import { ownerUploadsAllowed } from "@/lib/hackathon/elemental/owner-register-store";
+import { checkOwnerUpload, ownerUploadKey, parseOwnerUploadSlot, slotFileName } from "@/lib/hackathon/elemental/owner-upload";
 import { safeServerError } from "@/lib/security/route-guards";
 
 /**
  * POST /api/hackathon/elemental/owner-upload
- * Body: { o, el, s, fileName, fileType, fileSize }
+ * Body: { o, el, s, fileName, fileType, fileSize, slot? }
  *
  * For a problem owner's signed link (lib/hackathon/elemental/owner-link.ts),
  * returns a presigned PUT so the browser sends the file straight to B2. The
  * file never passes through Vercel, so phone videos of any size up to 2 GB work.
+ * A self-registered org gets one only after staff approve it (ownerUploadsAllowed),
+ * since the bucket is public. `slot` ("portrait" or "logo") marks the kit's
+ * named photos: the key's file name starts "<slot>-" (ownerUploadSlot).
  */
 export async function POST(request: NextRequest) {
   let body: Record<string, unknown>;
@@ -27,13 +32,17 @@ export async function POST(request: NextRequest) {
   }
   const org = body.o as string;
 
-  const check = checkOwnerUpload({ fileName: body.fileName, fileType: body.fileType, fileSize: body.fileSize });
+  const slot = parseOwnerUploadSlot(body.slot);
+  const check = checkOwnerUpload({ fileName: body.fileName, fileType: body.fileType, fileSize: body.fileSize, slot });
   if (!check.ok) {
     return NextResponse.json({ error: check.error }, { status: 400 });
   }
 
   try {
-    const key = ownerUploadKey(org, body.fileName as string, check.extension);
+    if (!(await ownerUploadsAllowed(org))) {
+      return NextResponse.json({ error: UPLOADS_WAIT_FOR_APPROVAL }, { status: 403 });
+    }
+    const key = ownerUploadKey(org, slotFileName(slot, body.fileName as string), check.extension);
     const uploadUrl = await b2.getPresignedPutUrl(key, check.contentType, 2 * 60 * 60);
     return NextResponse.json({ uploadUrl, key, contentType: check.contentType });
   } catch (error) {

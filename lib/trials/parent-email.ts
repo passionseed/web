@@ -1,3 +1,4 @@
+import { sendTransactional } from "@/lib/email/brevo-fallback";
 import type {
   ClaimedParentUpdate,
   ParentEmailSendResult,
@@ -110,7 +111,7 @@ export function createParentEmailTransport(options: ParentEmailTransportOptions)
         ) => {
           const { Resend } = await import("resend");
           const resend = new Resend(options.apiKey);
-          return resend.emails.send(message, sendOptions);
+          return sendTransactional(message, () => resend.emails.send(message, sendOptions));
         }
       : null
   );

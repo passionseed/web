@@ -113,6 +113,25 @@ export function parseOwnerOrgMeta(raw: unknown): OwnerOrgMeta | null {
 }
 
 /**
+ * Staff approval of a self-registered org (security pass, 2026-12-01):
+ * elemental-owners/<org>/_approved.json, written only from
+ * /admin/hackathon/owners. Anyone can register with any org name, and the
+ * bucket is public, so a self-registered org can't upload files until staff
+ * have looked at it. Orgs the team invited by signed link have no _org.json
+ * and upload as before. The file says only when: the bucket is public, so no
+ * staff names or ids go in it.
+ */
+export type OwnerOrgApproval = { v: 1; approvedAt: string };
+
+/** Whether an org may upload: an invited org (no _org.json) always; a self-registered one once staff approve it. */
+export function ownerUploadsOpen(org: { selfRegistered: boolean; approved: boolean }): boolean {
+  return !org.selfRegistered || org.approved;
+}
+
+/** What the upload routes answer a self-registered org staff haven't approved yet. Thai, shown as is. */
+export const UPLOADS_WAIT_FOR_APPROVAL = "ทีมงานกำลังตรวจองค์กรของคุณ ส่งไฟล์ได้หลังทีมงานยืนยัน";
+
+/**
  * A registration waiting for its email link: elemental-owners/_pending/<id>.json.
  * The id is 128 random bits, so the public bucket can't be browsed for it.
  * `org` is set once the link has been opened, so opening it again logs in to
@@ -165,8 +184,10 @@ function rolesLine(roles: OwnerRoles): string {
 }
 
 /**
- * The team's Discord ping when someone registers on the owner page. Never
- * includes the email: the channel is for the team, but emails stay out of chat.
+ * The team's Discord ping when someone registers on the owner page. Every
+ * self-registered org waits for approval (uploads, and mentor hours when they
+ * mentor), so the ping always links the approval page. Never includes the
+ * email: the channel is for the team, but emails stay out of chat.
  */
 export function ownerRegisteredMessage(input: {
   org: string;
@@ -177,8 +198,7 @@ export function ownerRegisteredMessage(input: {
 }): string {
   const { org, orgName, element, confirm, adminUrl } = input;
   const where = element ?? "mentor only";
-  const head = [`🆕 **${orgName}** (${where}) registered`, rolesLine(confirm.roles)];
-  if (confirm.roles.mentor) head.push(`needs approval: ${adminUrl}`);
+  const head = [`🆕 **${orgName}** (${where}) registered`, rolesLine(confirm.roles), `needs approval: ${adminUrl}`];
   return [
     head.join(" · "),
     `${confirm.name}${confirm.title ? `, ${confirm.title}` : ""} · credit: ${confirm.credit} · folder: ${org}`,

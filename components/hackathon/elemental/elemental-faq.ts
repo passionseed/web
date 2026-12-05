@@ -1,7 +1,7 @@
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 import { ADULT_AGE } from "@/lib/hackathon/elemental/registration";
 
-import { thaiDayDate } from "./journey-steps";
+import { thaiDayDate, thaiDayDateLong } from "./journey-steps";
 
 /**
  * The five questions students ask before signing up, answered on the cream
@@ -16,6 +16,8 @@ import { thaiDayDate } from "./journey-steps";
 export interface FaqItem {
   q: string;
   a: string;
+  /** A page that answers more, linked under the answer. */
+  link?: { href: string; label: string };
 }
 
 type Slot = (typeof ELEMENTAL.schedule)[number];
@@ -43,14 +45,26 @@ export function workshopTimesTh(): string {
     .join(", ");
 }
 
-/** "ศ. 4 ธ.ค. 19:00": the opening on Discord, which every team joins. */
+/** Where the opening is held ("Google Meet"), from the schedule. */
+export function openingWhereTh(): string {
+  return ofKind("open")[0]?.whereTh ?? "Discord";
+}
+
+/** "ศ. 4 ธ.ค. 19:00": the opening, which every team joins. */
 export function openingTh(): string {
   const open = ofKind("open")[0];
   if (!open) throw new Error("elemental-faq: ELEMENTAL.schedule needs an opening");
   return [thaiDayDate(open.date), open.time].filter(Boolean).join(" ");
 }
 
-/** "พฤ. 10 ธ.ค. 23:00": the final hand-in, the last deadline in the programme. */
+/** "ศุกร์ 4 ธ.ค. 19:00": the opening with its weekday in full, for the save-the-date card. */
+export function openingLongTh(): string {
+  const open = ofKind("open")[0];
+  if (!open) throw new Error("elemental-faq: ELEMENTAL.schedule needs an opening");
+  return [thaiDayDateLong(open.date), open.time].filter(Boolean).join(" ");
+}
+
+/** "พฤ. 10 ธ.ค. 18:00": the final hand-in, the last deadline in the programme. */
 export function handInTh(): string {
   const handIn = ofKind("due").at(-1);
   if (!handIn) throw new Error("elemental-faq: ELEMENTAL.schedule needs a hand-in");
@@ -69,6 +83,7 @@ export function elementalFaq(): FaqItem[] {
     {
       q: "เขียนโค้ดไม่เป็น สมัครได้ไหม",
       a: "ได้ ใช้ AI, no-code, LINE bot หรือกระดาษแผ่นเดียวก็ได้ มีเวิร์กช็อปสด ติดตรงไหนถามได้ในห้องถามตอบบน Discord",
+      link: { href: "/hackathon/elemental/ai-tools", label: "เครื่องมือ AI เขียนโค้ดฟรี แยกตามอายุ" },
     },
     {
       q: "มาคนเดียวได้ไหม",
@@ -76,7 +91,7 @@ export function elementalFaq(): FaqItem[] {
     },
     {
       q: "ต้องว่างทุกวันไหม",
-      a: `เปิดงาน ${openingTh()} ทาง Discord มีเวิร์กช็อปสด ${workshops.length} ครั้ง (${workshopTimesTh()}) นอกนั้นทีมนัดทำงานกันเอง ส่งผลงานภายใน ${handInTh()}`,
+      a: `ปฐมนิเทศ ${openingTh()} ทาง ${openingWhereTh()} มีเวิร์กช็อปสด ${workshops.length} ครั้ง (${workshopTimesTh()}) นอกนั้นทีมนัดทำงานกันเอง ส่งผลงานภายใน ${handInTh()}`,
     },
     {
       q: "ต้องไปจุฬาฯ ไหม",
