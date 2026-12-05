@@ -621,6 +621,19 @@ tag the Host role (when it is set); the all-clear and the restart note don't.
 Numbers only. Before the migration is pushed it still reports "not answering" and
 "slow". Switch it off with `ELEMENTAL_DB_WATCH=off` and a bot restart.
 
+**Daily usage report (22:00).** Every night at 22:00 Bangkok time the bot posts
+one chart to the same staff channel: board saves per 10 minutes on this
+edition's Elemental boards (element boards and team boards) from 00:00, with a
+caption giving the day's saves, how many people saved on how many boards, the
+busiest 10 minutes, and how many ⚠️ watchdog notes the bot posted that day
+(counted in memory, so after a restart it says since when). No pings, numbers
+only. It reads `elemental_bot_usage_day` (migration
+`20261205180000_elemental_bot_usage_day.sql`; `bot/src/elemental/usageReport.ts`)
+and posts nothing until that migration is pushed. A restart never re-posts a
+day. It runs to `ELEMENTAL_USAGE_REPORT_UNTIL` (YYYY-MM-DD), else the last day
+of the schedule, else Sat 12 Dec. Switch it off with `ELEMENTAL_USAGE_REPORT=off`
+and a bot restart.
+
 ## M. 19:30 every night: pre-flight and fallbacks
 
 - [ ] `ssh <bot host> docker ps`: `passionseed-discord-bot (healthy)`; `docker

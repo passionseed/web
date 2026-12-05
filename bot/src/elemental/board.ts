@@ -75,7 +75,7 @@ const C = {
 const MAX_SHOWN = 99_999;
 const shown = (n: number) => Math.min(Math.max(Math.floor(Number.isFinite(n) ? n : 0), 0), MAX_SHOWN);
 
-const FONT = "Elemental Board Thai";
+export const FONT = "Elemental Board Thai";
 type CanvasModule = typeof import("@napi-rs/canvas");
 let canvasModule: CanvasModule | null = null;
 
