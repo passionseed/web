@@ -377,18 +377,15 @@ function StepCard({ href, ...content }: StepCardProps) {
 }
 
 /**
- * What comes after Discord: the team's seat on the island and a talk with the
- * problem owner (the team's whiteboard sits under the guidebook). Quiet cards under the main one;
- * the main card keeps the only bright button. Each shows only once its page
- * is live (its env flag).
+ * What comes after Discord: the team's seat on the island (the team's
+ * whiteboard and the mentor booking card sit under the guidebook). Quiet cards
+ * under the main one; the main card keeps the only bright button. Each shows
+ * only once its page is live (its env flag).
  */
 function NextSteps({ data, showIsland }: { data: HomeData; showIsland: boolean }) {
   const cards = [
     ...(showIsland && data.islandUrl
       ? [{ key: "island", icon: MapIcon, href: data.islandUrl, title: "แปลงของทีมบนเกาะ Elemental", body: "แปลงของทีมเราบนเกาะ โตตามจำนวนคนที่ลองใช้ผลงาน", link: "ไปที่เกาะ" }]
-      : []),
-    ...(data.mentorsUrl
-      ? [{ key: "mentors", icon: MessageCircle, href: data.mentorsUrl, title: "คุยกับพี่เจ้าของโจทย์หรือพี่ mentor", body: "จองเวลาให้ทั้งทีมเข้าคุยพร้อมกัน", link: "จองเวลาคุย" }]
       : []),
   ];
   if (cards.length === 0) return null;
@@ -542,6 +539,10 @@ export function HomeView({ data, now, discordOutcome, lobby, demo }: Props) {
               otherAccount={Boolean(data.teamBoardOtherAccount)}
               discordAction={<DiscordAction data={data} label={facts.discordConnected ? "เข้า Discord" : "ไปตั้งค่า Discord"} demo={demo} />}
             />
+            {/* Booking a mentor, straight under the board (Angpao, 2026-12-05). Booking needs the Discord account, so it waits for that; shows once the mentors page is live (its env flag). */}
+            {facts.discordConnected && data.mentorsUrl && (
+              <StepCard icon={MessageCircle} href={data.mentorsUrl} title="คุยกับพี่เจ้าของโจทย์หรือพี่ mentor" body="จองเวลาให้ทั้งทีมเข้าคุยพร้อมกัน" link="จองเวลาคุย" />
+            )}
             <StepCard
               icon={ClipboardList}
               href={demo ? `${ORIENTATION_PATH}/demo` : ORIENTATION_PATH}
