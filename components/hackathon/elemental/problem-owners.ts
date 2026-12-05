@@ -83,6 +83,21 @@ export const OWNER_PROBLEMS: readonly OwnerProblem[] = [
     confirmed: { by: "Big", on: "2026-11-30" },
   },
   {
+    element: "aether",
+    id: "kuanruthai",
+    // Big sent her clip and photo, 2026-12-05: "cut it, put in web". Name as
+    // Big gave it; title from her LinkedIn. No Thai name yet.
+    ownerTh: "Dr. Kuanruthai Siripatthanakosol",
+    ownerRoleTh: "Assistant Vice President, Global Partnership for Sustainability and Communications",
+    titleTh: "ทุกวันนี้โลกออนไลน์เหมือนสนามมิจฉาชีพ",
+    bodyTh:
+      "เราจะเจอทั้งคนดูดเงิน ส่งลิงก์มา ส่ง QR โค้ดมา เรายังเจอคนที่หน้าเหมือนเรา แต่ไม่ใช่เรา เสียงก็เหมือน\n\nในวันนี้มิจฉาชีพมีทั้งเครื่องมือ AI มีมือถือเครื่องเดียวก็หลอกคนได้",
+    askTh: "มาช่วยกันคิดนอกกรอบ สร้างนวัตกรรมเพื่อรับมือภัยไซเบอร์นี้ด้วยกัน",
+    clip: { src: `${OWNER_CDN}/aether/kate-rfs-v1-web.3d6e89da.mp4`, poster: `${OWNER_CDN}/aether/kate-poster.19c8c08a.jpg` },
+    photo: `${OWNER_CDN}/aether/kate-square.53456f05.jpg`,
+    confirmed: { by: "Big", on: "2026-12-05" },
+  },
+  {
     element: "air",
     id: "udom",
     // Name and roles as Big gave them, 2026-11-30 (same as the Air panel).
