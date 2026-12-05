@@ -26,7 +26,7 @@ import { classifyMembers } from "./staffcheck";
 
 export const WEB_SYNC_INTERVAL_MS = 30 * 60_000;
 /** ELEMENTAL.teamChangeClosesAt in components/hackathon/poster/elemental/facts.ts (a test keeps them equal). */
-export const WEB_SYNC_CLOSES_AT = "2026-12-05T10:00:00+07:00";
+export const WEB_SYNC_CLOSES_AT = "2026-12-06T23:59:59+07:00";
 
 export const CANDIDATES_FN = "elemental_bot_web_sync_candidates";
 export const SYNC_FN = "elemental_bot_web_team_sync";
