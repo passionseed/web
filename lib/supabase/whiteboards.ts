@@ -310,11 +310,19 @@ export async function loadBoard(boardId: string, viewer: Viewer, role: Whiteboar
  */
 export type SaveResult = { corrected: unknown[]; dropped: string[] };
 
+/**
+ * A save gives up before Vercel's 10 s limit, so the browser gets a clear "busy" answer and
+ * backs off, instead of a killed function and a retry that queues behind the first.
+ */
+const SAVE_DB_TIMEOUT_MS = 7_000;
+
 /** Applies a patch the caller is already allowed to make. */
 export async function patchBoard(boardId: string, patch: PatchBoard): Promise<SaveResult> {
   const result: SaveResult = { corrected: [], dropped: [] };
   if (patch.elements?.length) {
-    const { data, error } = await db().rpc("whiteboard_merge_elements", { p_board: boardId, p_elements: patch.elements });
+    const { data, error } = await db()
+      .rpc("whiteboard_merge_elements", { p_board: boardId, p_elements: patch.elements })
+      .abortSignal(AbortSignal.timeout(SAVE_DB_TIMEOUT_MS));
     if (error) throw error;
     const answer = data as Partial<SaveResult> | null;
     if (Array.isArray(answer?.corrected)) result.corrected = answer.corrected;
