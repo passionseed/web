@@ -10,7 +10,12 @@ import { completeShiftJoin } from "@/lib/shift/join";
 import { isShiftPath, shiftJoinPath, tokenFromShiftJoinPath } from "@/lib/shift/joinLink";
 import { shiftDiscordAuthError } from "@/lib/shift/discordAuth";
 import { safeRedirectPath } from "@/lib/security/redirects";
+import { createClient } from "@/utils/supabase/server";
 import { completeElementalDiscordLink } from "@/lib/hackathon/elemental/discordJoin";
+import {
+  DISCORD_LINK_STATE_COOKIE,
+  discordLinkStateCookieOptions,
+} from "@/lib/hackathon/elemental/discord-link-state";
 import {
   elementalJoinPath,
   isHackathonPath,
@@ -41,6 +46,11 @@ function resolveAppOrigin(request: Request): string {
   }
 
   return `${protocol}://${host}`;
+}
+
+/** Supabase's 422 when the Discord is already on this same account ("…to another user" otherwise). */
+function isAlreadyLinkedToSelf(params: URLSearchParams): boolean {
+  return /^identity is already linked\.?$/i.test((params.get("error_description") ?? "").trim());
 }
 
 function redirectWithCookies(url: URL, pendingCookies: PendingCookie[]) {
@@ -120,9 +130,12 @@ export async function GET(request: Request) {
           token: elementalToken,
           user: data.user,
           providerToken: data.session.provider_token,
+          linkState: cookieStore.getAll().find((c) => c.name === DISCORD_LINK_STATE_COOKIE)?.value ?? null,
         });
         const target = new URL(elementalJoinPath(elementalToken), origin);
         target.searchParams.set("discord", outcome);
+        // The state is single use either way: drop the cookie.
+        pendingCookies.push({ name: DISCORD_LINK_STATE_COOKIE, value: "", options: discordLinkStateCookieOptions(0) });
         return redirectWithCookies(target, pendingCookies);
       }
 
@@ -215,7 +228,34 @@ export async function GET(request: Request) {
   const failedElementalToken = tokenFromElementalJoinPath(next);
   if (failedElementalToken) {
     const retry = new URL(elementalJoinPath(failedElementalToken), origin);
-    retry.searchParams.set("discord", "auth");
+    const reason = shiftDiscordAuthError(searchParams);
+    // Linking a Discord the signed-in account already has: nothing failed, so
+    // finish the sign-up with the session instead (no provider token, so the
+    // page offers the invite link if they aren't in the server yet).
+    const toSelf = reason === "discord_identity_exists" && isAlreadyLinkedToSelf(searchParams);
+    if (toSelf) {
+      const cookieStore = await cookies();
+      const { data } = await (await createClient()).auth.getUser();
+      if (data.user) {
+        const outcome = await completeElementalDiscordLink({
+          token: failedElementalToken,
+          user: data.user,
+          providerToken: null,
+          linkState: cookieStore.getAll().find((c) => c.name === DISCORD_LINK_STATE_COOKIE)?.value ?? null,
+        });
+        retry.searchParams.set("discord", outcome);
+        const response = NextResponse.redirect(retry);
+        response.cookies.set(DISCORD_LINK_STATE_COOKIE, "", discordLinkStateCookieOptions(0));
+        return response;
+      }
+    }
+    // A Discord account without a verified email is the common failure, and
+    // the student can fix it themselves, so it gets its own message; so does a
+    // Discord that belongs to another account (a shared device, usually).
+    retry.searchParams.set(
+      "discord",
+      reason === "discord_email" ? "email" : reason === "discord_identity_exists" && !toSelf ? "identity_taken" : "auth"
+    );
     return NextResponse.redirect(retry);
   }
 

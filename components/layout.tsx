@@ -61,6 +61,8 @@ export function Layout({ children }: LayoutProps) {
     // Tips links are a pass-through to a PDF: spinner only, no site chrome
     pathname?.startsWith("/tips") ||
     pathname?.startsWith("/talent") ||
+    // BAScii internship listing is a standalone poster-style page with its own Apply buttons
+    pathname === "/internship" ||
     pathname?.startsWith("/pathlab") ||
     pathname?.startsWith("/plan") ||
     pathname?.includes("finish-profile") ||
@@ -71,6 +73,9 @@ export function Layout({ children }: LayoutProps) {
     isPublicHackathonRoute ||
     pathname?.includes("/app/beta") ||
     pathname?.startsWith("/expert-interview") ||
+    // Phone voice recording studio uses its own full-height mobile chrome
+    pathname === "/studio/radar-voice" ||
+    pathname?.startsWith("/studio/radar-voice/") ||
     // Map editor is a fixed full-page workspace
     (pathname?.startsWith("/map/") && pathname?.endsWith("/edit")) ||
     isRadarGuideLevel;

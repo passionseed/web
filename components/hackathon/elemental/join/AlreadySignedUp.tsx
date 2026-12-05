@@ -82,7 +82,8 @@ export function AlreadySignedUp({
         </div>
       )}
 
-      {pageHref && (
+      {/* Not on the find-my-page screen: the form's "หาหน้าของฉัน" link already goes straight to a remembered page. */}
+      {pageHref && !startOpen && (
         <PrimaryButton href={pageHref} full arrow>
           {team ? `ไปหน้าของฉัน แล้วเข้า${label}` : "ไปหน้าของฉัน"}
         </PrimaryButton>
@@ -94,7 +95,7 @@ export function AlreadySignedUp({
           type="email"
           inputMode="email"
           autoComplete="email"
-          label={token ? "ใช้เครื่องอื่นสมัคร? ส่งลิงก์หน้าของฉันไปที่อีเมล" : "ส่งลิงก์หน้าของฉันไปที่อีเมลที่ใช้สมัคร"}
+          label={token && !startOpen ? "ใช้เครื่องอื่นสมัคร? ส่งลิงก์หน้าของฉันไปที่อีเมล" : "ส่งลิงก์หน้าของฉันไปที่อีเมลที่ใช้สมัคร"}
           placeholder="อีเมลที่ใช้สมัคร"
           value={email}
           error={error ?? undefined}

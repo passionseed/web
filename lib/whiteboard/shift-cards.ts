@@ -177,6 +177,42 @@ export function shiftCardSkeleton(
   } as ExcalidrawElementSkeleton;
 }
 
+/**
+ * The note a zone with its own template adds (an Elemental column): note-sized,
+ * in that zone's colour, starting as the template's text with "…" blanks to
+ * type over. Tagged with the template, so one nobody wrote on counts for
+ * nothing, and with the zone's kind when it is a SHIFT kind.
+ */
+export function zoneNoteSkeleton(kind: unknown, note: ZoneNote): ExcalidrawElementSkeleton {
+  return {
+    type: "rectangle",
+    x: 0,
+    y: 0,
+    width: SHIFT_CARD_WIDTH,
+    height: SHIFT_CARD_HEIGHT,
+    backgroundColor: note.color,
+    strokeColor: note.color,
+    fillStyle: "solid",
+    strokeWidth: 1,
+    roughness: 0,
+    roundness: { type: 3, value: NOTE_RADIUS },
+    customData: { ...(isShiftCardKind(kind) ? { card: kind } : {}), template: note.text },
+    label: { text: note.text, fontSize: 18, fontFamily: 6, strokeColor: "#1e1e1e", textAlign: "left", verticalAlign: "top" },
+  } as ExcalidrawElementSkeleton;
+}
+
+/** The "…" a fill-in note marks each blank with. */
+export const FILL_IN_BLANK = "…";
+
+/**
+ * Where editing a fill-in note should start: its first "…" blank, selected so
+ * the first key replaces it, or null when every blank is filled in.
+ */
+export function fillInSelection(text: string): [number, number] | null {
+  const at = text.indexOf(FILL_IN_BLANK);
+  return at < 0 ? null : [at, at + FILL_IN_BLANK.length];
+}
+
 // ---------------------------------------------------------------------------
 // Project canvas: a frame laid out like a Business Model Canvas, one zone per kind.
 
@@ -312,8 +348,32 @@ type FrameLike = {
   customData?: Record<string, unknown> | null;
 };
 
-/** A canvas zone: the tinted rectangle a note's type comes from. */
-export const isZone = (el: FrameLike) => el.type === "rectangle" && !el.isDeleted && isShiftCardKind(el.customData?.zone);
+/** A zone's own note (Elemental team boards): what "+ เพิ่ม" adds there instead of a blank card. */
+export type ZoneNote = { text: string; color: string };
+
+export function zoneNoteOf(el: { customData?: Record<string, unknown> | null }): ZoneNote | null {
+  const note = el.customData?.note;
+  if (!note || typeof note !== "object") return null;
+  const { text, color } = note as Record<string, unknown>;
+  if (typeof text !== "string" || !text.trim() || text.length > 1000) return null;
+  if (typeof color !== "string" || !/^#[0-9a-f]{6}$/i.test(color)) return null;
+  return { text, color };
+}
+
+/**
+ * A canvas zone: the tinted rectangle a note's type comes from. A SHIFT kind,
+ * or any zone that carries its own note (an Elemental column such as pitch).
+ */
+export const isZone = (el: FrameLike) =>
+  el.type === "rectangle" &&
+  !el.isDeleted &&
+  (isShiftCardKind(el.customData?.zone) || (typeof el.customData?.zone === "string" && zoneNoteOf(el) !== null));
+
+/** The least height a zone shrinks to when it says so (customData.minHeight), else null. */
+export const zoneMinHeight = (el: FrameLike): number | null => {
+  const h = el.customData?.minHeight;
+  return typeof h === "number" && Number.isFinite(h) && h > 0 ? h : null;
+};
 
 // ---------------------------------------------------------------------------
 // Placement

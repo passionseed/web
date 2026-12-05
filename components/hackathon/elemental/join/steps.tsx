@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
+import Link from "next/link";
 
 import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
 import { ELEMENTAL, prizeTotal, thaiDateLine } from "@/components/hackathon/poster/elemental/facts";
@@ -27,6 +28,7 @@ import {
 } from "./draft";
 import { AlreadySignedUp } from "./AlreadySignedUp";
 import { CheckRow } from "./fields";
+import { FindMyPageLink } from "./FindMyPageLink";
 import { SchoolField } from "./SchoolField";
 import styles from "./join.module.css";
 
@@ -50,6 +52,8 @@ export type StepProps = {
   /** Boxes that have lost focus at least once. */
   touched: Partial<Record<keyof Draft, boolean>>;
   team?: PublicTeam;
+  /** Sign-up has closed: joining this team is the only choice (JoinFlow). */
+  teamOnly?: boolean;
   buddyPass?: BuddyPassOffer;
   /** Switch how they sign up without leaving the screen. */
   setMode: (mode: Mode) => void;
@@ -340,7 +344,7 @@ function AboutFields(p: StepProps) {
 }
 
 function AboutStep(p: StepProps) {
-  const { draft, team, buddyPass, setMode, demo } = p;
+  const { draft, team, teamOnly, buddyPass, setMode, demo } = p;
   const mode = modeOf(draft);
   const invite = mode === "join" && team ? team : null;
   const pass = mode === "buddy" && buddyPass ? buddyPass : null;
@@ -358,14 +362,23 @@ function AboutStep(p: StepProps) {
       )}
 
       {(invite || pass) && <H2 className="mb-6 mt-10">ข้อมูลของคุณ</H2>}
-      <div className={invite || pass ? "" : "mt-8"}>
+      {/* Already signed up: the event home shows the login (Discord, or a code to the email they paid with) when signed out. */}
+      {!invite && !pass && (
+        <p className="mt-8" style={{ fontFamily: EL_FONT.body, fontSize: 15, lineHeight: "24px", color: v.secondary }}>
+          สมัครไว้แล้ว?{" "}
+          <Link href="/hackathon/elemental/home" className={styles.homePrompt}>
+            เข้าหน้าหลักของงาน →
+          </Link>
+        </p>
+      )}
+      <div className={invite || pass ? "" : "mt-6"}>
         <AboutFields {...p} />
       </div>
 
       {/* What the friend is invited to; on a wide screen it's the panel beside the form. */}
       {(invite || pass) && <WhatItIs className="mt-10 lg:hidden" />}
 
-      {invite && <AltChoice onClick={() => setMode("create")}>ไม่ใช่ทีมนี้? สร้างทีมใหม่หรือมาคนเดียว</AltChoice>}
+      {invite && !teamOnly && <AltChoice onClick={() => setMode("create")}>ไม่ใช่ทีมนี้? สร้างทีมใหม่หรือมาคนเดียว</AltChoice>}
       {pass && <AltChoice onClick={() => setMode("create")}>ไม่ใช้บัตรนี้? สมัครแบบปกติ</AltChoice>}
       {!invite && team && <AltChoice onClick={() => setMode("join")}>กลับไปเข้า{teamLabel(team.name)}</AltChoice>}
       {!pass && buddyPass && (
@@ -375,9 +388,7 @@ function AboutStep(p: StepProps) {
       )}
       {!team && !buddyPass && (
         <div className="mt-6">
-          <EditorialLink href={demo ? "/hackathon/join/find?demo=1" : "/hackathon/join/find"} size="sm">
-            สมัครไว้แล้ว? หาหน้าของฉัน
-          </EditorialLink>
+          <FindMyPageLink demo={demo} />
         </div>
       )}
     </>

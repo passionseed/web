@@ -4,13 +4,19 @@ import { INSTALL } from "../install/copy";
 import {
   chromeIntentUrl,
   GATE_OFF_KEY,
+  GATE_SKIP_KEY,
+  GATE_SKIP_MS,
   gatePhone,
   homeLaunchUrl,
   installGate,
   isAndroidChrome,
+  skipLeft,
+  skippedWall,
+  skipUrl,
+  withoutSkip,
   type GateInput,
 } from "../install/gate";
-import { InstallGate } from "../install/InstallGate";
+import { InstallGate, InstallGateSwitch } from "../install/InstallGate";
 import { CAUGHT_PROMPT } from "../install/promptCatcher";
 
 const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1";
@@ -27,7 +33,7 @@ const BOTH = { android: true, ios: true };
 const ANDROID_ONLY = { android: true, ios: false };
 
 function gate(userAgent: string, over: Partial<GateInput> = {}) {
-  return installGate({ userAgent, gateOff: false, staff: false, admin: false, flags: ANDROID_ONLY, ...over });
+  return installGate({ userAgent, gateOff: false, skipped: false, staff: false, admin: false, flags: ANDROID_ONLY, ...over });
 }
 
 describe("gatePhone", () => {
@@ -83,6 +89,78 @@ describe("installGate", () => {
     expect(gate(ANDROID, { gateOff: true, gate: "on" })).toBe("android");
     expect(gate(ANDROID, { gate: "maybe" })).toBe("android");
   });
+
+  it("lets a student past for the day with ?gate=skip and its cookie, and ?gate=on brings the wall back", () => {
+    expect(gate(ANDROID, { gate: "skip" })).toBeNull();
+    expect(gate(ANDROID, { skipped: true })).toBeNull();
+    expect(gate(IPHONE, { skipped: true, flags: BOTH })).toBeNull();
+    expect(gate(ANDROID, { skipped: true, gate: "on" })).toBe("android");
+    expect(gate(ANDROID, { gate: ["skip"] })).toBe("android");
+  });
+
+  it("keeps the staff flag working on its own, next to a skip", () => {
+    expect(gate(ANDROID, { gateOff: true, skipped: false })).toBeNull();
+    expect(gate(ANDROID, { gateOff: true, skipped: true })).toBeNull();
+    expect(gate(ANDROID, { gateOff: true, skipped: true, gate: "on" })).toBe("android");
+  });
+});
+
+describe("skippedWall", () => {
+  const input = (over: Partial<GateInput> = {}): GateInput => ({
+    userAgent: ANDROID,
+    gate: "skip",
+    gateOff: false,
+    skipped: false,
+    staff: false,
+    admin: false,
+    flags: ANDROID_ONLY,
+    ...over,
+  });
+
+  it("counts a ?gate=skip open as a skip of the wall it stepped past", () => {
+    expect(skippedWall(input())).toBe("android");
+    // The link's tap wrote the cookie a moment before this open: still one skip.
+    expect(skippedWall(input({ skipped: true }))).toBe("android");
+    expect(skippedWall(input({ userAgent: IPHONE, flags: BOTH }))).toBe("ios");
+  });
+
+  it("counts nothing where there was no wall to skip", () => {
+    expect(skippedWall(input({ gate: undefined }))).toBeNull();
+    expect(skippedWall(input({ gate: "off" }))).toBeNull();
+    expect(skippedWall(input({ staff: true }))).toBeNull();
+    expect(skippedWall(input({ gateOff: true }))).toBeNull();
+    expect(skippedWall(input({ src: "home" }))).toBeNull();
+    expect(skippedWall(input({ userAgent: MAC }))).toBeNull();
+    expect(skippedWall(input({ userAgent: IPHONE }))).toBeNull();
+  });
+});
+
+describe("skipLeft", () => {
+  const now = Date.UTC(2026, 11, 1, 12);
+
+  it("is what is left of the day, and nothing once it has run out", () => {
+    expect(skipLeft(String(now + GATE_SKIP_MS), now)).toBe(GATE_SKIP_MS);
+    expect(skipLeft(String(now + 60_000), now)).toBe(60_000);
+    expect(skipLeft(String(now), now)).toBe(0);
+    expect(skipLeft(String(now - 1), now)).toBe(0);
+  });
+
+  it("reads nothing from a missing or broken value, and never more than a day", () => {
+    expect(skipLeft(null, now)).toBe(0);
+    expect(skipLeft("", now)).toBe(0);
+    expect(skipLeft("soon", now)).toBe(0);
+    expect(skipLeft(String(now + 7 * GATE_SKIP_MS), now)).toBe(GATE_SKIP_MS);
+  });
+});
+
+describe("skipUrl and withoutSkip", () => {
+  it("opens the same deep link past the wall, and takes the skip back off after", () => {
+    expect(skipUrl("https://x.org/shift/island?do=today&src=reminder")).toBe("/shift/island?do=today&src=reminder&gate=skip");
+    expect(skipUrl("https://x.org/shift/island?gate=on")).toBe("/shift/island?gate=skip");
+    expect(withoutSkip("https://x.org/shift/island?do=today&gate=skip")).toBe("/shift/island?do=today");
+    expect(withoutSkip("https://x.org/shift/island?gate=off")).toBeNull();
+    expect(withoutSkip("https://x.org/shift/island")).toBeNull();
+  });
 });
 
 describe("isAndroidChrome", () => {
@@ -132,9 +210,17 @@ describe("InstallGate", () => {
     window.matchMedia = jest.fn().mockImplementation((query: string) => ({ matches: on && query.includes("standalone"), media: query }));
   };
 
+  const clearCookies = () => {
+    for (const name of ["shift_island_gate", "shift_island_gate_skip"]) {
+      document.cookie = `${name}=; Path=/shift/island; Max-Age=0`;
+    }
+  };
+
   beforeEach(() => {
     window.localStorage.clear();
     window.sessionStorage.clear();
+    clearCookies();
+    window.history.replaceState(null, "", "/shift/island?do=today");
     delete (window as unknown as Record<string, unknown>)[CAUGHT_PROMPT];
     setStandalone(false);
     setUA(ANDROID);
@@ -205,6 +291,79 @@ describe("InstallGate", () => {
     expect(window.sessionStorage.getItem("shift-island:gate-reloaded")).toBe("1");
   });
 
+  it("offers a quiet way into the island in this browser on every wall screen, under the install", () => {
+    const skipLink = () => screen.getByRole("link", { name: INSTALL.gate.skip });
+    const { unmount } = render(<InstallGate platform="android" />);
+    expect(skipLink().getAttribute("href")).toBe("/shift/island?do=today&gate=skip");
+    act(() => {
+      window.dispatchEvent(new Event("appinstalled"));
+    });
+    expect(skipLink()).toBeTruthy();
+    unmount();
+
+    setUA(INSTAGRAM_ANDROID);
+    const inApp = render(<InstallGate platform="android" />);
+    expect(skipLink()).toBeTruthy();
+    inApp.unmount();
+
+    setUA(IPHONE);
+    render(<InstallGate platform="ios" />);
+    expect(skipLink()).toBeTruthy();
+  });
+
+  it("keeps the install button first and the skip last", () => {
+    render(<InstallGate platform="android" />);
+    act(() => {
+      window.dispatchEvent(fakePrompt("dismissed"));
+    });
+    const install = screen.getByRole("button", { name: INSTALL.gate.install });
+    const skip = screen.getByRole("link", { name: INSTALL.gate.skip });
+    expect(install.compareDocumentPosition(skip) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(skip.parentElement?.lastElementChild).toBe(skip);
+  });
+
+  it("remembers the skip for a day, in localStorage and the cookie the server reads", () => {
+    const now = Date.now();
+    render(<InstallGate platform="android" />);
+    const stopNavigation = (event: Event) => event.preventDefault();
+    window.addEventListener("click", stopNavigation);
+    fireEvent.click(screen.getByRole("link", { name: INSTALL.gate.skip }));
+    window.removeEventListener("click", stopNavigation);
+    const end = Number(window.localStorage.getItem(GATE_SKIP_KEY));
+    expect(end - now).toBeGreaterThanOrEqual(GATE_SKIP_MS);
+    expect(end - now).toBeLessThan(GATE_SKIP_MS + 5_000);
+    expect(document.cookie).toContain("shift_island_gate_skip=skip");
+    // Separate from the staff flag.
+    expect(window.localStorage.getItem(GATE_OFF_KEY)).toBeNull();
+  });
+
+  it("writes a missing skip cookie again within its day, reloading once", () => {
+    window.localStorage.setItem(GATE_SKIP_KEY, String(Date.now() + 60 * 60 * 1000));
+    const { container } = render(<InstallGate platform="android" />);
+    expect(container.querySelector('[aria-busy="true"]')).toBeTruthy();
+    expect(document.cookie).toContain("shift_island_gate_skip=skip");
+    expect(window.sessionStorage.getItem("shift-island:gate-reloaded")).toBe("1");
+  });
+
+  it("shows the wall again once the skip has run out, and clears it", () => {
+    window.localStorage.setItem(GATE_SKIP_KEY, String(Date.now() - 1));
+    render(<InstallGate platform="android" />);
+    expect(screen.getByRole("heading", { name: INSTALL.gate.heading })).toBeTruthy();
+    expect(window.localStorage.getItem(GATE_SKIP_KEY)).toBeNull();
+    expect(document.cookie).not.toContain("shift_island_gate_skip");
+    expect(window.sessionStorage.getItem("shift-island:gate-reloaded")).toBeNull();
+  });
+
+  it("clears a skip with ?gate=on, as it does the staff flag", () => {
+    window.localStorage.setItem(GATE_SKIP_KEY, String(Date.now() + 60 * 60 * 1000));
+    window.localStorage.setItem(GATE_OFF_KEY, "off");
+    window.history.replaceState(null, "", "/shift/island?gate=on");
+    render(<InstallGate platform="android" />);
+    expect(screen.getByRole("heading", { name: INSTALL.gate.heading })).toBeTruthy();
+    expect(window.localStorage.getItem(GATE_SKIP_KEY)).toBeNull();
+    expect(window.localStorage.getItem(GATE_OFF_KEY)).toBeNull();
+  });
+
   it("shows nothing while it hands an installed app's link back to the island", () => {
     // jsdom cannot navigate: it reports that on the console.
     jest.spyOn(console, "error").mockImplementation(() => {});
@@ -212,5 +371,27 @@ describe("InstallGate", () => {
     const { container } = render(<InstallGate platform="android" />);
     expect(screen.queryByRole("heading")).toBeNull();
     expect(container.querySelector('[aria-busy="true"]')).toBeTruthy();
+  });
+});
+
+describe("InstallGateSwitch", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    window.history.replaceState(null, "", "/shift/island");
+  });
+
+  it("takes ?gate=skip off the address once the island is open, so a reload is not a second skip", () => {
+    window.history.replaceState(null, "", "/shift/island?do=today&gate=skip");
+    render(<InstallGateSwitch value="skip" />);
+    expect(window.location.pathname + window.location.search).toBe("/shift/island?do=today");
+    expect(window.localStorage.getItem(GATE_OFF_KEY)).toBeNull();
+  });
+
+  it("still writes the staff flag down for ?gate=off and leaves the address alone", () => {
+    window.history.replaceState(null, "", "/shift/island?gate=off");
+    render(<InstallGateSwitch value="off" />);
+    expect(window.localStorage.getItem(GATE_OFF_KEY)).toBe("off");
+    expect(document.cookie).toContain("shift_island_gate=off");
+    expect(window.location.search).toBe("?gate=off");
   });
 });

@@ -9,6 +9,8 @@ import {
   type OwnerConfirmRecord,
   type OwnerRoles,
 } from "@/lib/hackathon/elemental/owner-confirm";
+import type { OwnerPrefill } from "@/lib/hackathon/elemental/owner-prefill";
+import { OWNER_QA_ROLE_DETAIL, OWNER_QA_ROLE_LABEL } from "@/lib/hackathon/elemental/owner-qa";
 
 const RULE = "1px solid rgba(243,239,230,0.28)";
 export const FIELD = { background: "rgba(30,28,26,0.6)", border: "1px solid rgba(243,239,230,0.45)", color: EL.cream, fontWeight: 300, outlineColor: EL.cream } as const;
@@ -72,9 +74,9 @@ export function RoleChecks({
       <Check
         checked={roles.mentor}
         onChange={(v) => onChange({ mentor: v })}
-        sub="ช่วง 6 ถึง 9 ธ.ค. ทีมน้อง ๆ จองมาคุยกับคุณในห้องกลุ่มออนไลน์ เลือกเวลาได้ในหน้าเจ้าของโจทย์"
+        sub={OWNER_QA_ROLE_DETAIL}
       >
-        เป็น Mentor ให้ทีมน้อง ๆ
+        {OWNER_QA_ROLE_LABEL}
       </Check>
     </div>
   );
@@ -106,7 +108,8 @@ export function TermsAgree({ accent, credit, agree, onAgree }: { accent: string;
  * The owner picks what they take on (clip, judging, mentor), types their name
  * as a signature on the terms, gives the email they'll log in with, and saves.
  * Used on the owner kit (signed link) and on the owner page; both show the
- * last save, ready to change.
+ * last save, ready to change. With nothing saved, the owner kit can start it
+ * from what staff already know (prefill), never the email.
  */
 export function OwnerConfirm({
   org,
@@ -116,6 +119,8 @@ export function OwnerConfirm({
   saved,
   accent,
   mentorOnly = false,
+  prefill = null,
+  onSaved,
 }: {
   org: string;
   element: string | null;
@@ -125,15 +130,21 @@ export function OwnerConfirm({
   accent: string;
   /** A plain mentor with no problem of their own: only the mentor choice shows. */
   mentorOnly?: boolean;
+  /** What staff already know (owner-prefill.ts). Only used when nothing is saved: a saved record always wins. */
+  prefill?: OwnerPrefill | null;
+  /** Told each saved record, so a status line above can tick itself. */
+  onSaved?: (record: OwnerConfirmRecord) => void;
 }) {
   const [record, setRecord] = useState(saved);
+  const start = saved ?? prefill;
   const [roles, setRoles] = useState<OwnerRoles>(
-    saved?.roles ?? { clip: true, judge: false, demoDay: false, mentor: false }
+    start?.roles ?? { clip: true, judge: false, demoDay: false, mentor: false }
   );
-  const [name, setName] = useState(saved?.name ?? "");
-  const [title, setTitle] = useState(saved?.title ?? "");
-  const [credit, setCredit] = useState(saved?.credit ?? "");
-  const [email, setEmail] = useState(saved?.email ?? "");
+  const [name, setName] = useState(start?.name ?? "");
+  const [title, setTitle] = useState(start?.title ?? "");
+  const [credit, setCredit] = useState(start?.credit ?? "");
+  // A new email waiting for its link shows in the field, so saving again keeps it waiting.
+  const [email, setEmail] = useState(saved?.pendingEmail ?? saved?.email ?? "");
   const [agree, setAgree] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -152,6 +163,7 @@ export function OwnerConfirm({
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(typeof data.error === "string" ? data.error : "บันทึกไม่สำเร็จ ลองอีกครั้ง");
       setRecord(data.record);
+      onSaved?.(data.record);
       setAgree(false);
     } catch (e) {
       setError(e instanceof Error ? e.message : "บันทึกไม่สำเร็จ ลองอีกครั้ง");
@@ -162,6 +174,11 @@ export function OwnerConfirm({
 
   return (
     <div>
+      {prefill && !record && (
+        <p className="mb-6 text-[17px] leading-[1.55]" style={{ fontWeight: 400, color: EL.cream }}>
+          เรากรอกข้อมูลที่รู้ไว้ให้แล้ว แก้ได้ทุกช่อง
+        </p>
+      )}
       {record && (
         <div className="mb-8 px-4 py-3" style={{ border: `1px solid ${EL.toxicCyan}` }} role="status">
           <p className="text-[18px]" style={{ color: EL.toxicCyan, fontWeight: 400 }}>
@@ -172,21 +189,27 @@ export function OwnerConfirm({
               <li key={line}>· {line}</li>
             ))}
           </ul>
-          <p className="mt-1 text-[15px]" style={{ fontWeight: 300, color: EL.creamSoft }}>เปลี่ยนได้ทุกเมื่อ แก้ข้างล่างแล้วกดบันทึกใหม่</p>
+          <p className="mt-1 text-[16px]" style={{ fontWeight: 300, color: EL.creamSoft }}>เปลี่ยนได้ทุกเมื่อ แก้ข้างล่างแล้วกดบันทึกใหม่</p>
           {record.email && (
-            <p className="mt-1 text-[15px]" style={{ fontWeight: 300, color: EL.creamSoft }}>
-              ครั้งหน้าเข้าได้ที่{" "}
+            <p className="mt-1 text-[16px]" style={{ fontWeight: 300, color: EL.creamSoft }}>
+              {record.pendingEmail ? "ระหว่างนี้ยังเข้าได้ที่" : "ครั้งหน้าเข้าได้ที่"}{" "}
               <a href={OWNER_DASHBOARD_PATH} style={{ color: EL.cream, textDecoration: "underline", textUnderlineOffset: 4 }}>
                 passionseed.org{OWNER_DASHBOARD_PATH}
               </a>{" "}
               ด้วยอีเมล {record.email}
             </p>
           )}
+          {record.pendingEmail && (
+            <p className="mt-2 text-[16px]" style={{ fontWeight: 400, color: EL.cream }}>
+              ถ้าใช้อีเมล {record.pendingEmail} ได้ เราส่งลิงก์ยืนยันไปให้แล้ว กดลิงก์ในอีเมลภายใน 24 ชั่วโมง
+              อีเมลนี้จึงจะใช้เข้าหน้าเจ้าของโจทย์ได้ ถ้าไม่ได้รับ ทักทีมงาน
+            </p>
+          )}
         </div>
       )}
 
       <RoleChecks roles={roles} onChange={set} due={due} mentorOnly={mentorOnly} />
-      <p className="mt-4 text-[15px]" style={{ fontWeight: 300, color: EL.creamSoft }}>
+      <p className="mt-4 text-[16px]" style={{ fontWeight: 300, color: EL.creamSoft }}>
         เปลี่ยนทีหลังได้ทุกเมื่อ แก้แล้วกดบันทึกใหม่
       </p>
 
@@ -197,12 +220,12 @@ export function OwnerConfirm({
         </label>
         <label className="block">
           <span className="text-[18px]" style={{ fontWeight: 400 }}>ตำแหน่ง</span>{" "}
-          <span className="text-[15px]" style={{ fontWeight: 300, color: EL.creamSoft }}>ถ้ามี</span>
+          <span className="text-[16px]" style={{ fontWeight: 300, color: EL.creamSoft }}>ถ้ามี</span>
           <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} autoComplete="organization-title" className={FIELD_CLASS} style={FIELD} />
         </label>
         <label className="block sm:col-span-2">
           <span className="text-[18px]" style={{ fontWeight: 400 }}>อีเมล</span>{" "}
-          <span className="text-[15px]" style={{ fontWeight: 300, color: EL.creamSoft }}>ใช้เข้าหน้าเจ้าของโจทย์ของคุณ</span>
+          <span className="text-[16px]" style={{ fontWeight: 300, color: EL.creamSoft }}>ใช้เข้าหน้าเจ้าของโจทย์ของคุณ</span>
           <input
             type="email"
             value={email}

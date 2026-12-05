@@ -1,8 +1,16 @@
 [Unit]
-Description=Build PassionSeed staging and opted-in PR previews
+Description=Build PassionSeed staging and opted-in PR previews as soon as GitHub changes
 
 [Service]
-Type=oneshot
+Type=simple
 WorkingDirectory=%h/passionseed/web-deploy
-ExecStart=/usr/bin/flock -n deploy.lock /usr/bin/python3 sync.py
-TimeoutStartSec=2h
+ExecStart=/usr/bin/python3 -u sync.py --watch
+Restart=always
+RestartSec=30
+# Stop and restart send SIGTERM to sync.py alone. It starts nothing new and
+# lets running builds finish, so a restart never leaves a half-made container.
+KillMode=mixed
+TimeoutStopSec=15min
+
+[Install]
+WantedBy=default.target

@@ -15,10 +15,13 @@ export const LOGIN_TTL_MS = 30 * 60 * 1000;
 export const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
 export type OwnerIdentity = { org: string; element: OwnerElement | null };
-type TokenKind = "login" | "session" | "register";
+type TokenKind = "login" | "session" | "register" | "email";
 
 /** How long the link in a registration email works. Opening it again within this time logs in again. */
 export const REGISTER_TTL_MS = 24 * 60 * 60 * 1000;
+
+/** How long the link that confirms a new login email works. It works once. */
+export const EMAIL_CHANGE_TTL_MS = 24 * 60 * 60 * 1000;
 
 const mac = (kind: TokenKind, body: string, secret: string) =>
   createHmac("sha256", secret).update(`elemental-owner-${kind}:v1:${body}`).digest("base64url").slice(0, 32);
@@ -64,26 +67,50 @@ export function ownerEmailIndexKey(email: string, secret = linkSecret()): string
   return `elemental-owners/_emails/${id}.json`;
 }
 
-/**
- * The link in a registration email: "<pending id>.<expiry ms>.<hmac>". The id
- * points at the waiting registration (owner-register.ts, pendingKey).
- */
-export function signRegisterToken(pendingId: string, expiresAt: number, secret = linkSecret()): string {
+const ID = /^[a-f0-9]{32}$/;
+
+/** "<id>.<expiry ms>.<hmac>": a link that points at a file waiting for it (a registration, an email change). */
+function signIdToken(kind: "register" | "email", id: string, expiresAt: number, secret: string | null): string {
   if (!secret) throw new Error("Missing ELEMENTAL_OWNER_LINK_SECRET or B2_APPLICATION_KEY");
-  if (!/^[a-f0-9]{32}$/.test(pendingId)) throw new Error("Bad pending id");
-  const body = `${pendingId}.${Math.floor(expiresAt)}`;
-  return `${body}.${mac("register", body, secret)}`;
+  if (!ID.test(id)) throw new Error("Bad pending id");
+  const body = `${id}.${Math.floor(expiresAt)}`;
+  return `${body}.${mac(kind, body, secret)}`;
 }
 
-/** The pending registration id, or null if the token is forged, cut short or expired. */
-export function readRegisterToken(token: unknown, now = Date.now(), secret = linkSecret()): string | null {
+function readIdToken(kind: "register" | "email", token: unknown, now: number, secret: string | null): string | null {
   if (!secret || typeof token !== "string" || token.length > 120) return null;
   const parts = token.split(".");
   if (parts.length !== 3) return null;
   const [id, exp, sig] = parts;
-  if (!/^[a-f0-9]{32}$/.test(id) || !/^\d{1,15}$/.test(exp) || Number(exp) <= now) return null;
-  const expected = Buffer.from(mac("register", `${id}.${exp}`, secret));
+  if (!ID.test(id) || !/^\d{1,15}$/.test(exp) || Number(exp) <= now) return null;
+  const expected = Buffer.from(mac(kind, `${id}.${exp}`, secret));
   const given = Buffer.from(sig);
   if (expected.length !== given.length || !timingSafeEqual(expected, given)) return null;
   return id;
+}
+
+/**
+ * The link in a registration email. The id points at the waiting
+ * registration (owner-register.ts, pendingKey).
+ */
+export function signRegisterToken(pendingId: string, expiresAt: number, secret = linkSecret()): string {
+  return signIdToken("register", pendingId, expiresAt, secret);
+}
+
+/** The pending registration id, or null if the token is forged, cut short or expired. */
+export function readRegisterToken(token: unknown, now = Date.now(), secret = linkSecret()): string | null {
+  return readIdToken("register", token, now, secret);
+}
+
+/**
+ * The link that confirms a new login email typed on the confirmation form.
+ * The id points at the waiting change (owner-confirm-store.ts, startOwnerEmailChange).
+ */
+export function signEmailChangeToken(changeId: string, expiresAt: number, secret = linkSecret()): string {
+  return signIdToken("email", changeId, expiresAt, secret);
+}
+
+/** The email change id, or null if the token is forged, cut short or expired. */
+export function readEmailChangeToken(token: unknown, now = Date.now(), secret = linkSecret()): string | null {
+  return readIdToken("email", token, now, secret);
 }

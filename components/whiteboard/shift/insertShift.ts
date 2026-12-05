@@ -10,7 +10,10 @@ import {
   isShiftCardKind,
   projectCanvasSkeleton,
   shiftCardSkeleton,
+  type ShiftCardKind,
   zoneFreeSlot,
+  zoneNoteOf,
+  zoneNoteSkeleton,
   zoneSlot,
 } from "@/lib/whiteboard/shift-cards";
 
@@ -48,8 +51,9 @@ const MAX_GROW = 3;
 
 /**
  * Adds an empty note to a canvas zone, in the zone's next free slot, as part of
- * the zone's project frame, and starts typing on it. A full zone grows by a
- * line first, and the rows below it move down.
+ * the zone's project frame, and starts typing on it. A zone with its own note
+ * (an Elemental column) adds that note instead. A full zone grows by a line
+ * first, and the rows below it move down.
  */
 export function insertZoneNote(api: ExcalidrawImperativeAPI, zoneId: string) {
   const find = () => {
@@ -58,7 +62,9 @@ export function insertZoneNote(api: ExcalidrawImperativeAPI, zoneId: string) {
   };
   let { scene, zone } = find();
   const kind = zone?.customData?.zone;
-  if (!zone || !isShiftCardKind(kind)) return;
+  // A zone with its own note (an Elemental column) adds that; a SHIFT zone adds a blank card of its kind.
+  const own = zone ? zoneNoteOf(zone) : null;
+  if (!zone || (!own && !isShiftCardKind(kind))) return;
   for (let i = 0; i < MAX_GROW && zone && zone.frameId && !zoneFreeSlot(zone, scene.filter(isPlacementObstacle)); i++) {
     if (!fitCanvases(api, [zone.frameId], { zoneId, height: NOTE_LINE })) break;
     ({ scene, zone } = find());
@@ -74,7 +80,8 @@ export function insertZoneNote(api: ExcalidrawImperativeAPI, zoneId: string) {
       el.y < placedZone.y + placedZone.height,
   ).length;
   const at = zoneSlot(zone, scene.filter(isPlacementObstacle), inZone);
-  const elements = convertToExcalidrawElements([shiftCardSkeleton(kind)]).map(
+  const skeleton = own ? zoneNoteSkeleton(kind, own) : shiftCardSkeleton(kind as ShiftCardKind);
+  const elements = convertToExcalidrawElements([skeleton]).map(
     (el) => ({ ...el, frameId: placedZone.frameId ?? null }) as ExcalidrawElement,
   );
   const placed = insertElements(api, elements, at);

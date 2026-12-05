@@ -24,6 +24,12 @@ describe("elementalFaq", () => {
     }
   });
 
+  it("links the no-code answer to the free AI tools page", () => {
+    const noCode = faq.find((f) => f.q === "เขียนโค้ดไม่เป็น สมัครได้ไหม");
+    expect(noCode?.link?.href).toBe("/hackathon/elemental/ai-tools");
+    expect(noCode?.link?.label).not.toContain("—");
+  });
+
   it("takes the solo price from facts.ts", () => {
     const solo = faq.find((f) => f.q === "มาคนเดียวได้ไหม");
     expect(solo?.a).toContain(`฿${ELEMENTAL.priceBaht}`);
@@ -36,8 +42,8 @@ describe("elementalFaq", () => {
       expect(workshopTimesTh()).toContain(thaiDayDate(w.date));
       if (w.time) expect(workshopTimesTh()).toContain(w.time);
     }
-    // Today's schedule (Angpao's poster, 2026-11-27).
-    expect(workshopTimesTh()).toBe("ส. 5 ธ.ค. 10:00 และ 19:00, อา. 6 ธ.ค. 19:00");
+    // Today's schedule (Angpao's poster, 2026-11-27; presenting moved to Mon 7 Dec, 2026-12-04).
+    expect(workshopTimesTh()).toBe("ส. 5 ธ.ค. 10:00 และ 19:00, จ. 7 ธ.ค. 19:00");
 
     const busy = faq.find((f) => f.q === "ต้องว่างทุกวันไหม");
     expect(busy?.a).toContain(`มีเวิร์กช็อปสด ${workshops.length} ครั้ง (${workshopTimesTh()})`);
@@ -49,7 +55,7 @@ describe("elementalFaq", () => {
     expect(openingTh()).toBe(`${thaiDayDate(open.date)} ${open.time}`);
     expect(openingTh()).toBe("ศ. 4 ธ.ค. 19:00");
     const busy = faq.find((f) => f.q === "ต้องว่างทุกวันไหม");
-    expect(busy?.a.startsWith(`เปิดงาน ${openingTh()} ทาง Discord`)).toBe(true);
+    expect(busy?.a.startsWith(`ปฐมนิเทศ ${openingTh()} ทาง Google Meet`)).toBe(true);
   });
 
   it("takes the guardian age from the sign-up form's rule", () => {
@@ -61,7 +67,7 @@ describe("elementalFaq", () => {
     const handIn = ELEMENTAL.schedule.filter((s) => s.kind === "due").at(-1)!;
     expect(handIn.th).toBe("ส่งผลงาน");
     expect(handInTh()).toBe(`${thaiDayDate(handIn.date)} ${handIn.time}`);
-    expect(handInTh()).toBe("พฤ. 10 ธ.ค. 23:00");
+    expect(handInTh()).toBe("พฤ. 10 ธ.ค. 18:00");
   });
 
   it("takes the Demo Day date, time, venue and who from facts.ts", () => {

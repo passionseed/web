@@ -2,23 +2,25 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
-import { ELEMENTAL, teamChangeDeadlineTh, thaiDateLine } from "@/components/hackathon/poster/elemental/facts";
+import { ELEMENTAL, teamChangeDeadlineTh, teamElementLockTh, thaiDateLine } from "@/components/hackathon/poster/elemental/facts";
 import { SHIFT_PAYMENT } from "@/lib/content/shift-cohort";
-import type { ElementalDiscordOutcome } from "@/lib/hackathon/elemental/discordLink";
-import { elementalRegistrationOpen } from "@/lib/hackathon/elemental/registration";
+import type { ElementKey } from "@/lib/elemental/core/elements";
+import { shownDiscordOutcome, type ElementalDiscordOutcome } from "@/lib/hackathon/elemental/discordLink";
+import { handInStarted } from "@/lib/hackathon/elemental/research";
 import { teamChangeOpen } from "@/lib/hackathon/elemental/team-change";
-import { paidInviteState } from "@/lib/hackathon/elemental/team-invite";
 import { teamLabel } from "@/lib/hackathon/elemental/team-name";
 import type { PublicRegistration } from "@/lib/supabase/hackathon-event-registrations";
 
 import { BuddyPass, IouSlip } from "./BuddyPass";
-import { ConnectDiscord } from "./ConnectDiscord";
-import { PaidInvite } from "./PaidInvite";
+import { CONNECT_DISCORD_LABEL, ConnectDiscord } from "./ConnectDiscord";
+import { AccountStep, DiscordOutcomeNote, GoHome } from "./PaidAccount";
 import { PaidElsewhere } from "./PaidElsewhere";
 import { ParentHandoff, TrackParentOpened } from "./ParentHandoff";
 import { PayWithSlip } from "./PayWithSlip";
 import { RememberMyPage } from "./RememberMyPage";
+import { SAVE_THE_DATE_CONNECT, SaveTheDate } from "./SaveTheDate";
 import { placeFor, ticketNumber } from "./places";
+import { TeamElementPicker } from "./TeamElementPicker";
 import { TeamInvite } from "./TeamInvite";
 import { TeamJoin } from "./TeamJoin";
 import { TeamOffer, type TeamOfferTarget } from "./TeamOffer";
@@ -31,11 +33,18 @@ import { ParentIntro, UnpaidLayout } from "./UnpaidPay";
  * seat. Shared by /hackathon/join/[token] and the dev demo.
  */
 
+export type PayViewProps = Props;
+
 type Props = {
   token: string;
-  reg: Pick<PublicRegistration, "status" | "teamName" | "memberCount" | "amountBaht" | "memberNicknames" | "team" | "isTeamStarter" | "teamPosition" | "discordJoined"> &
-    Partial<Pick<PublicRegistration, "buddyPass" | "buddyOf" | "onBuddyPass">>;
+  reg: Pick<PublicRegistration, "status" | "teamName" | "memberCount" | "amountBaht" | "memberNicknames" | "team" | "isTeamStarter" | "teamPosition" | "hasAccount" | "discordLinked" | "discordJoined" | "contactEmailMasked"> &
+    Partial<Pick<PublicRegistration, "buddyPass" | "buddyOf" | "onBuddyPass" | "discordConflict" | "teamMembers">>;
   qrSrc: string | null;
+  /**
+   * The event's group links. A paid page with an account gets the Discord
+   * invite only when its signed-in owner is looking (community-links.ts,
+   * payPageDiscordInvite); the page passes null otherwise.
+   */
   links: { line: string | null; discord: string | null };
   /** The find-a-team OpenChat, set only on an unpaid page that still needs teammates. */
   teamUpUrl?: string | null;
@@ -51,6 +60,16 @@ type Props = {
   forParent?: boolean;
   /** Unpaid, and the same email has paid on another sign-up: this page is a second copy, so the QR waits behind a question. */
   paidElsewhere?: boolean;
+  /**
+   * A paid page in a team: the team's element (null: none picked yet) and
+   * whether the team can still change it. Left out, the picker is hidden
+   * (e.g. the element can't be read before its migration). It shows once the
+   * sign-up has an account, next to the way to the home, until the home's
+   * own element chip is wired (lib/hackathon/elemental/team-element.ts).
+   */
+  teamElement?: { element: ElementKey | null; locked: boolean } | null;
+  /** Before the opening night: the paid page shows the save-the-date card. Left out, it follows the clock (facts.ts). */
+  beforeKickoff?: boolean;
   demo?: boolean;
 };
 
@@ -74,7 +93,7 @@ function LineButton({ label, style }: { label: string; style: typeof filled | ty
   );
 }
 
-function whoAndPeople(reg: Props["reg"]): { who: string; people: string } {
+export function whoAndPeople(reg: Props["reg"]): { who: string; people: string } {
   const who = reg.team ? reg.memberNicknames.join(", ") : (reg.teamName ?? reg.memberNicknames.join(", "));
   if (reg.team) return { who, people: teamLabel(reg.team.name) };
   if (reg.buddyOf) return { who, people: `บัตรเพื่อนจาก ${reg.buddyOf.name}` };
@@ -82,7 +101,7 @@ function whoAndPeople(reg: Props["reg"]): { who: string; people: string } {
 }
 
 /** The buddy pass (for a ฿199 solo payer) or joke receipt (for a friend on a pass). */
-function BuddySection({ reg }: { reg: Props["reg"] }) {
+export function BuddySection({ reg }: { reg: Props["reg"] }) {
   return (
     <>
       {reg.buddyPass && <BuddyPass pass={reg.buddyPass} />}
@@ -107,7 +126,7 @@ const closedNoteFor = (until: string) => `ปิดการเปลี่ย�
 const priceFollowsTeam = (reg: Props["reg"]) => reg.status === "pending" && !reg.onBuddyPass && !reg.buddyOf;
 
 /** What joining a team does to a sign-up that has none: its price, its slip, its buddy pass. */
-function joinNotes(reg: Props["reg"]): string[] {
+export function joinNotes(reg: Props["reg"]): string[] {
   const priceFollows = priceFollowsTeam(reg);
   const notes = !priceFollows
     ? [reg.status === "pending" ? "ค่าสมัครของหน้านี้ไม่เปลี่ยน" : "ค่าสมัครที่จ่ายแล้วไม่เปลี่ยน ไม่มีคืนเงินและไม่ต้องจ่ายเพิ่ม"]
@@ -150,7 +169,7 @@ function offerActionable({ reg, joinOffer, teamChangeOpen: openProp }: Props): b
 }
 
 /** linkAbove: the paid page's invite already has the link buttons, so the team card leaves them out. */
-function Team(props: Props & { linkAbove?: boolean }) {
+export function Team(props: Props & { linkAbove?: boolean }) {
   const { token, reg, demo, teamChangeOpen: openProp } = props;
   const open = openProp ?? teamChangeOpen();
   const until = teamChangeDeadlineTh();
@@ -175,6 +194,7 @@ function Team(props: Props & { linkAbove?: boolean }) {
       team={reg.team}
       renameToken={reg.isTeamStarter ? token : undefined}
       leave={open ? { token, notes: leaveNotes, until } : undefined}
+      remove={open && reg.isTeamStarter && reg.teamMembers ? { token, members: reg.teamMembers } : undefined}
       closedNote={closedNote}
       linkAbove={props.linkAbove}
       demo={demo}
@@ -215,112 +235,59 @@ function TeamUp({ url }: { url: string }) {
   );
 }
 
-const DISCORD_FAILED = "เชื่อม Discord ไม่สำเร็จ ลองอีกครั้ง หรือทักไลน์ทีมงาน";
-
-const DISCORD_OUTCOME_COPY: Partial<Record<ElementalDiscordOutcome, string>> = {
-  not_member: "เชื่อมบัญชีแล้ว แต่ยังพาเข้ากลุ่มให้ไม่ได้ เข้าด้วยลิงก์เชิญด้านล่างแทนได้เลย",
-  taken: "หน้านี้เชื่อมกับ Discord อีกบัญชีไปแล้ว ถ้าไม่ใช่เรา ทักไลน์ทีมงาน",
-  not_paid: "ปุ่มนี้ใช้ได้หลังสลิปผ่านแล้ว",
-  no_discord: DISCORD_FAILED,
-  auth: DISCORD_FAILED,
-  error: DISCORD_FAILED,
-};
-
 /**
- * Joined: a way back into the server. Otherwise: sign in with Discord, the
- * main step, because only that gives the event role that opens the channels.
- * The plain invite lets people in with no role, so they saw only the ticket
- * channel (2026-11-29: 0 of 45 paid had linked). It shows only after a
- * Discord round trip that didn't add them.
+ * Before kickoff, under the account step: when the event opens (Big,
+ * 2026-12-01), and connecting Discord when the account has none yet. With no
+ * account at all, the account step above already is the Discord button.
  */
-function DiscordStep({ token, reg, links, discordOutcome, demo }: Props) {
-  if (reg.discordJoined) {
-    return links.discord ? (
-      <a href={links.discord} target="_blank" rel="noopener noreferrer" className={primary} style={outline}>
-        อยู่ใน Discord แล้ว เปิดเลย
-      </a>
-    ) : (
-      <p className="self-center text-base">อยู่ใน Discord ของงานแล้ว</p>
-    );
-  }
-  const message = discordOutcome ? DISCORD_OUTCOME_COPY[discordOutcome] : undefined;
+function PaidSaveTheDate({ token, reg, demo }: Props) {
+  const connect = reg.hasAccount && !reg.discordLinked;
   return (
-    <div className="space-y-2">
-      <ConnectDiscord token={token} className={`${primary} w-full`} style={filled} demo={demo} />
-      {message && (
-        <p className="text-sm" style={{ color: EL.flame }} role="status">
-          {message}
-        </p>
-      )}
-      {links.discord && message && (
-        <a href={links.discord} target="_blank" rel="noopener noreferrer" className="block text-center text-sm underline underline-offset-4" style={{ color: EL.inkSoft }}>
-          หรือเข้าด้วยลิงก์เชิญ
-        </a>
-      )}
-    </div>
+    <SaveTheDate
+      action={
+        connect ? <ConnectDiscord token={token} className={`${primary} w-full`} style={outline} label={CONNECT_DISCORD_LABEL} demo={demo} /> : undefined
+      }
+    >
+      {connect && <p>{SAVE_THE_DATE_CONNECT}</p>}
+    </SaveTheDate>
   );
 }
 
 /**
- * While sharing is open, the way from the seat to the share page and the
- * waiting room: a dark card like the ticket, not a text line at the bottom,
- * because the point is that paid students find it (Big, 2026-11-28: "need
- * more engagement"). Copy is a placeholder until Angpao rewrites it.
- */
-function ShareCard({ shareHref }: { shareHref: string }) {
-  return (
-    <section className="space-y-4 rounded-2xl p-5 sm:p-6" style={{ backgroundColor: EL.char, color: EL.cream }}>
-      <div className="space-y-1">
-        <p className="text-2xl" style={{ fontFamily: EL_FONT.display, fontWeight: 300, lineHeight: 1.25 }}>
-          custom ชื่อทีม ให้ขึ้นห้องรอ
-        </p>
-        <p className="text-sm" style={{ color: EL.creamSoft }}>
-          แชร์โปสเตอร์ของคุณ ทุกเครื่องที่เปิดลิงก์ช่วยปลดล็อกสี ฟอนต์ และเอฟเฟกต์ให้ชื่อทีม แล้วชื่อทีมไปโชว์ในห้องรอก่อนเปิดงาน
-        </p>
-      </div>
-      <div className="grid gap-2 sm:grid-cols-2">
-        <Link href={shareHref} className={primary} style={filled}>
-          แชร์โปสเตอร์ · custom ชื่อทีม
-        </Link>
-        <Link href="/hackathon/elemental/lobby" className={primary} style={{ boxShadow: `inset 0 0 0 1px ${EL.cream}` }}>
-          ดูห้องรอ
-        </Link>
-      </div>
-    </section>
-  );
-}
-
-/**
- * The seat, and the ask to bring two friends right under the title (the
- * sign-up push, Big 2026-11-28). On a phone: title, invite, ticket, the rest.
- * On a wide screen the ticket holds the left column and everything else reads
- * down the right, so the page isn't a phone column in an empty screen.
+ * The seat. Until the sign-up has an account (Big, 2026-11-30: required
+ * after paying), the account step is the one thing on the page. Once linked,
+ * the page keeps only the seat and the way to the hackathon home
+ * (/hackathon/elemental/home), where the team, Discord, the invite, sharing
+ * and #451's questionnaire live. On a wide screen the ticket holds the left
+ * column.
  */
 function PaidSection(props: Props) {
-  const { reg, links, demo } = props;
+  const { reg, demo } = props;
   const { who, people } = whoAndPeople(reg);
-  // A friend's team link at the top is the offer; the invite would point the other way.
-  const invite = offerActionable(props)
-    ? null
-    : paidInviteState({ team: reg.team, teamChangeOpen: props.teamChangeOpen ?? teamChangeOpen(), signUpOpen: elementalRegistrationOpen() });
+  const beforeKickoff = props.beforeKickoff ?? !handInStarted();
   return (
     <section className="mt-6 grid gap-6 lg:mt-8 lg:grid-cols-[minmax(0,28rem)_minmax(0,1fr)] lg:grid-rows-[auto_auto_1fr] lg:gap-x-16 lg:gap-y-8">
       {!demo && <TrackStep step="paid" />}
       <div className="lg:col-span-2">
         <Title>ได้ที่นั่งแล้ว</Title>
       </div>
-      {invite && (
-        <div className="lg:col-start-2 lg:row-start-2">
-          <PaidInvite
-            token={props.token}
-            team={reg.team}
-            startNotes={joinNotes(reg)}
-            until={teamChangeDeadlineTh()}
-            buddyPassAvailable={reg.buddyPass?.state === "available"}
-            demo={demo}
-          />
-        </div>
-      )}
+      <div className="lg:col-start-2 lg:row-start-2">
+        {reg.hasAccount ? (
+          <div className="space-y-2">
+            <GoHome demo={demo} />
+            {/* "joined" and "not_member" went straight to the home; any other answer from Discord shows here. */}
+            {/* A stored island conflict shows on every visit, whatever the URL says. */}
+            <DiscordOutcomeNote links={props.links} discordOutcome={shownDiscordOutcome(reg, props.discordOutcome)} />
+          </div>
+        ) : (
+          <AccountStep {...props} />
+        )}
+        {beforeKickoff && (
+          <div className="mt-6">
+            <PaidSaveTheDate {...props} />
+          </div>
+        )}
+      </div>
       <div className="lg:sticky lg:top-8 lg:col-start-1 lg:row-span-2 lg:row-start-2 lg:self-start">
         <Ticket
           who={who}
@@ -329,26 +296,22 @@ function PaidSection(props: Props) {
           number={ticketNumber(props.token)}
         />
       </div>
-      <div className={`space-y-6 lg:col-start-2 ${invite ? "lg:row-start-3" : "lg:row-span-2 lg:row-start-2"}`}>
-        <div className="space-y-3">
-          <p className="text-lg">ขั้นต่อไป เข้ากลุ่มของงาน ประกาศ ทีม และงานทั้งหมดอยู่ที่นี่</p>
-          <div className="grid items-start gap-2 sm:grid-cols-2">
-            <DiscordStep {...props} />
-            {links.line && (
-              <a href={links.line} target="_blank" rel="noopener noreferrer" className={primary} style={outline}>
-                เข้ากลุ่ม LINE
-              </a>
-            )}
-          </div>
-          {!reg.discordJoined && (
-            <p className="text-sm" style={{ color: EL.inkSoft }}>
-              กดเข้า Discord แล้วระบบพาเข้ากลุ่มของงานให้เลย และได้บัญชี PassionSeed ไปด้วย ไม่ต้องสมัครแยก
-            </p>
-          )}
-        </div>
-        {props.shareHref && <ShareCard shareHref={props.shareHref} />}
-        <Team {...props} linkAbove={invite === "invite"} />
-        <BuddySection reg={reg} />
+      <div className="space-y-6 lg:col-start-2 lg:row-start-3">
+        {reg.hasAccount && props.teamElement && reg.team && (
+          <TeamElementPicker
+            token={props.token}
+            element={props.teamElement.element}
+            locked={props.teamElement.locked}
+            until={teamElementLockTh()}
+            demo={demo}
+          />
+        )}
+        {!reg.hasAccount && (
+          // DRAFT copy
+          <p className="text-sm" style={{ color: EL.inkSoft }}>
+            ทีม โจทย์ และ Discord ของงาน อยู่ที่หน้าหลักหลังเปิดบัญชีเสร็จ
+          </p>
+        )}
         <p className="text-sm" style={{ color: EL.inkSoft }}>
           มีคำถามทักไลน์ {SHIFT_PAYMENT.lineId} ·{" "}
           <Link href="/hackathon/elemental" className="underline underline-offset-4">

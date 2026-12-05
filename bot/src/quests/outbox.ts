@@ -12,6 +12,7 @@ import { TREE_GREW, renderOutbox, safePost, type OutboxRender } from "./copy";
 import { hostView } from "./island/host";
 import { I, STAGE_NAMES, stageBar } from "./island/copy";
 import { renderIsland, type IslandPlot } from "./island/render";
+import { TALK_KINDS, TALK_TONES, renderTalk, talkAnsweredParams, talkRows, talkStep } from "./talk";
 import { renderView, type Block, type Row, type Tone, type View } from "./view";
 import { islandLinkButton, reviewLinkButton, reviewWebUrl, todayLinkButton } from "./weblink";
 
@@ -88,6 +89,8 @@ const OUTBOX_TONE: Record<string, Tone> = {
   // 20261130120000_shift_quest_social: the 09:00 overdue list, and the daily fact DM.
   review_overdue: "staff",
   daily: "island",
+  // 20261201220000_shift_quest_talk: the staff card, and the help channel's two posts.
+  ...TALK_TONES,
 };
 
 export interface IslandPost {
@@ -208,7 +211,10 @@ export function renderDelivery(
   memberUserId: string | null,
   peerUserId: string | null
 ): OutboxRender | null {
-  return kind === "tree_grew" ? renderTreeGrew(params) : renderOutbox(kind, params, memberUserId, peerUserId);
+  if (kind === "tree_grew") return renderTreeGrew(params);
+  // "คุยกับพี่" (20261201220000, ./talk).
+  if (TALK_KINDS.has(kind)) return renderTalk(kind, params, memberUserId, peerUserId);
+  return renderOutbox(kind, params, memberUserId, peerUserId);
 }
 
 /** "🌐 เปิดเกาะบนเว็บ" under a tree_grew post and in every DM, when the island has an address. */
@@ -240,8 +246,8 @@ export function dailyRows(): Row[] {
   return [new ActionRowBuilder<ButtonBuilder>().addComponents(button)];
 }
 
-/** Staff review posts that ping the reviewers (20261130120000). */
-const REVIEW_PINGED = new Set(["review_needed", "review_overdue"]);
+/** Staff posts that ping the reviewers (20261130120000), and the talk card that calls a mentor (20261201220000). */
+const REVIEW_PINGED = new Set(["review_needed", "review_overdue", "talk_request"]);
 
 /**
  * A staff review post's params plus who it pings, read at send time
@@ -330,6 +336,8 @@ async function sendTimeParams(api: QuestApi, msg: Claimed): Promise<Record<strin
   if (msg.kind === "tree_grew") return treeGrewParams(api, msg.params);
   if (msg.kind === "away") return awayParams(api, msg.dm_user_id);
   if (REVIEW_PINGED.has(msg.kind)) return reviewParams(api, msg.kind, msg.params);
+  // The teammates to ping, only while the team shows its name (20261201220000).
+  if (msg.kind === "talk_answered") return talkAnsweredParams(api, msg.params);
   return msg.params;
 }
 
@@ -349,8 +357,13 @@ function dmRows(kind: string): Row[] {
   }
 }
 
-/** A channel post's rows: the island link under tree_grew, the web review link under review_needed. */
-function channelRows(kind: string, params: Record<string, unknown>): Row[] {
+/**
+ * A channel post's rows: the island link under tree_grew, the web review link
+ * under review_needed, "ไปเลย" on the talk card and the room's link under the
+ * help channel's talk post (which needs the server's id).
+ */
+function channelRows(kind: string, params: Record<string, unknown>, guildId: string | null): Row[] {
+  if (TALK_KINDS.has(kind)) return talkRows(kind, params, guildId);
   switch (kind) {
     case "tree_grew":
       return islandRows();
@@ -387,7 +400,7 @@ export async function deliver(client: Client, api: QuestApi, msg: Claimed): Prom
   const channel = await client.channels.fetch(msg.channel_id);
   if (!channel || !channel.isSendable()) throw new Error("channel not sendable");
   const sent = await channel.send(
-    renderView(outboxView(msg.kind, post, island, channelRows(msg.kind, params)), {
+    renderView(outboxView(msg.kind, post, island, channelRows(msg.kind, params, "guildId" in channel ? channel.guildId : null)), {
       ephemeral: false,
       action: msg.kind,
       // Only the people the post is about (help, celebration, a named team), and on staff review posts the
@@ -428,6 +441,7 @@ export function startOutbox(client: Client, api: QuestApi, isConnected: () => bo
   let stopped = false;
   const away = awayStep(api);
   const social = socialStep(api);
+  const talk = talkStep(api);
 
   async function tick(): Promise<void> {
     if (!isConnected() || stopped) return;
@@ -441,6 +455,8 @@ export function startOutbox(client: Client, api: QuestApi, isConnected: () => bo
       await away();
       // The daily fact DM and the 09:00 overdue post (20261130120000): nothing on an older database.
       await social();
+      // "คุยกับพี่" (20261201220000): requests nobody answered within 15 minutes. Quiet on an older database.
+      await talk();
     }
     const due = await api.rows<Claimed>("shift_quest_outbox_claim", BATCH);
     try {

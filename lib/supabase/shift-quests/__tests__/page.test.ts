@@ -186,6 +186,8 @@ describe("getIslandPage", () => {
       ["shift_quest_together", [ACTOR]],
       // P'Seed's encounter (20261130160000): read straight away too; unanswered here, so none.
       ["shift_quest_encounters", [ACTOR]],
+      // คุยกับพี่ (20261201220000): read straight away too; unanswered here, so no button.
+      ["shift_quest_talk_state", [ACTOR]],
       // Tree styles (schema 13): the same unanswered version read, retried by each optional reader.
       ["shift_quest_schema_version", []],
       // Photos (schema 14): asked once more; unanswered, so no photos.
@@ -205,6 +207,7 @@ describe("getIslandPage", () => {
     expect(page.away).toBeNull();
     expect(page.builds).toBeNull();
     expect(page.round).toBeNull();
+    expect(page.talk).toBeNull();
     expect(page.cohortWeek).toBe(false);
     expect(page.suggestUrl).toBe(SUGGEST_URL);
     expect(page.character).toEqual(CHARACTER);

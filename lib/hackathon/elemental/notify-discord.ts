@@ -145,6 +145,33 @@ export function buildPaidPayload(n: PaidNotice, now: Date = new Date()) {
   };
 }
 
+const CONFLICT_COLOR = 0xeab308;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Staff ping: a paid sign-up tried to connect a Discord account that already
+ * holds another sign-up's island seat, so nothing was linked. No name and no
+ * Discord id, only the registration id (for the admin page and /el whois).
+ */
+export function buildIslandConflictPayload(registrationId: string, now: Date = new Date()) {
+  return {
+    allowed_mentions: { parse: [] as string[] },
+    embeds: [
+      {
+        title: "⚠️ Elemental: Discord นี้ผูกกับอีกใบสมัครอยู่แล้ว",
+        url: adminUrl(),
+        color: CONFLICT_COLOR,
+        description:
+          "ใบสมัครที่จ่ายแล้วกดเชื่อม Discord ด้วยบัญชีที่มีที่นั่งบนเกาะของอีกใบสมัครอยู่แล้ว ระบบยังไม่ผูกให้ " +
+          "ดูใบสมัครนี้ในหน้าแอดมิน แล้วแก้ด้วย /el whois และ /el link",
+        fields: [{ name: "ใบสมัคร", value: UUID.test(registrationId) ? `\`${registrationId}\`` : "-" }],
+        footer: { text: "หน้าใบสมัครบอกนักเรียนให้ทักทีมงานในห้องช่วยเหลือบน Discord" },
+        timestamp: now.toISOString(),
+      },
+    ],
+  };
+}
+
 let warnedMissingWebhook = false;
 
 /** Posts one payload to the hackathon channel. Best effort, never throws. */

@@ -1,12 +1,14 @@
 import { DEFAULT_STYLE, type TeamNameStyle } from "@/lib/hackathon/elemental/team-style";
-import type { LobbyTeam } from "@/lib/hackathon/elemental/lobby";
+import { placeholderName, type LobbyTeam } from "@/lib/hackathon/elemental/lobby";
 
 import { DEMO_TEAM_KEY } from "../team-style/demo";
 
 /**
  * Made-up teams for /hackathon/elemental/lobby/demo (dev and PR previews
  * only). Names are invented; the styles are a mix of the free default, a
- * colour only, and full styles, as unlocked teams would show them.
+ * colour only, and full styles, as unlocked teams would show them. The last
+ * few are paid teams without a board name yet, under their placeholders
+ * (tdemo0none is the one &you=unnamed pins).
  */
 type Demo = [key: string, name: string, style: Partial<TeamNameStyle>, solo?: boolean];
 
@@ -35,6 +37,9 @@ const ROOM: Demo[] = [
   [DEMO_TEAM_KEY, "ไฟป่า", { font: "pattaya", color: "flame", effect: "gradient", pair: "fire" }],
 ];
 
+/** Paid, no board name yet: shown last, under placeholderName(key). */
+const UNNAMED: [key: string, solo?: boolean][] = [["tdemo0none"], ["tdemo0paid2"], ["sdemo0paid3", true]];
+
 /** Teams that walk in one or two at a time with ?sim=1. */
 const ARRIVING: Demo[] = [
   ["tdemo0new1", "Green Byte", { font: "chakra", color: "leaf", effect: "gradient", pair: "river" }],
@@ -45,11 +50,13 @@ const ARRIVING: Demo[] = [
   ["tdemo0new6", "ดินสอสีเขียว", { font: "chonburi", color: "leaf" }],
 ];
 
-const team = ([key, name, style, solo]: Demo): LobbyTeam => ({ key, name, style: { ...DEFAULT_STYLE, ...style }, solo: Boolean(solo) });
+const team = ([key, name, style, solo]: Demo): LobbyTeam => ({ key, name, style: { ...DEFAULT_STYLE, ...style }, solo: Boolean(solo), placeholder: false });
+const unnamed = ([key, solo]: [string, boolean?]): LobbyTeam => ({ key, name: placeholderName(key), style: DEFAULT_STYLE, solo: Boolean(solo), placeholder: true });
 
-/** The room, newest first; n trims it to the newest n. */
-export function demoLobby(n = ROOM.length): { teams: LobbyTeam[]; people: number } {
-  const teams = ROOM.slice(0, Math.max(0, Math.min(n, ROOM.length))).map(team);
+/** The room, named teams newest first, then the unnamed paid ones; n trims it to the first n. */
+export function demoLobby(n = ROOM.length + UNNAMED.length): { teams: LobbyTeam[]; people: number } {
+  const all = [...ROOM.map(team), ...UNNAMED.map(unnamed)];
+  const teams = all.slice(0, Math.max(0, Math.min(n, all.length)));
   return { teams, people: teams.reduce((sum, t, i) => sum + (t.solo ? 1 : 2 + (i % 3)), 0) };
 }
 

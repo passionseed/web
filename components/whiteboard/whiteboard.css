@@ -49,6 +49,21 @@
   unicode-range: U+0E01-0E5B, U+200C-200D, U+25CC;
 }
 
+/*
+ * Thai stacks marks above a letter (น้ำ: a tone mark over the circle of ำ),
+ * and they reach above the line box. Excalidraw's text editor is a textarea
+ * with overflow hidden, so while typing, the first line's top marks were cut
+ * (and the last line's lower ones could be). Room above and below the text,
+ * with the box pulled up by the same amount, lets the marks show and keeps
+ * the text exactly where Excalidraw put it: the box's centre, which
+ * Excalidraw scales the editor around when zoomed, does not move.
+ */
+.excalidraw textarea.excalidraw-wysiwyg {
+  padding-top: 0.5em !important;
+  padding-bottom: 0.5em !important;
+  margin-top: -0.5em !important;
+}
+
 /* ---------- Tokens: Grain ----------
  * Quiet paper, periwinkle hairlines, ink text. The only colour is the stippled
  * grain bloom (chrome/Grain.tsx), kept for focal things: the active tool,

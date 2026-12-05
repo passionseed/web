@@ -11,6 +11,7 @@ export const HACKATHON_ITEMS: readonly HackathonNavItem[] = [
   { href: "/admin/hackathon/elemental", label: "Progress" },
   { href: "/admin/hackathon/participants", label: "Participants" },
   { href: "/admin/hackathon/registrations", label: "Sign-ups and slips" },
+  { href: "/admin/hackathon/before-start", label: "Before hand-in" },
   { href: "/admin/hackathon/leaderboard", label: "Team board" },
   { href: "/admin/hackathon/owners", label: "Owners and judges" },
 ];
