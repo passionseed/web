@@ -989,7 +989,10 @@ describe("invite answers", () => {
     expect(channel.messages[1]).toMatchObject({ content: ROOM.panel(false), pinned: true });
     expect(channel.messages[0].pinned).toBe(true);
     expect(channel.messages[0].content).toContain(String(team.slot).padStart(2, "0"));
-    expect(channel.messages[0].content).toContain("/canvas link");
+    // Team boards on: the bot links the team's board, so no /canvas link step; one word, "บอร์ด".
+    expect(channel.messages[0].content).toContain("ไวท์บอร์ดของทีม");
+    expect(channel.messages[0].content).not.toContain("/canvas link");
+    expect(channel.messages[0].content).not.toContain("แคนวาส");
     expect(channel.messages[0].content).toContain("/tester");
     expect(channel.messages[0].content).toContain("/checkin");
     expect(channel.messages[0].payload.allowedMentions).toEqual({ parse: [], users: expect.arrayContaining([CREATOR, A]) });
