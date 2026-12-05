@@ -1,8 +1,7 @@
 import Link from "next/link";
 
-import { SwitchToDiscordButton } from "@/components/auth/SwitchToDiscordButton";
 import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
-import { ELEMENTAL_DISCORD_SCOPES, type ElementalDiscordOutcome } from "@/lib/hackathon/elemental/discordLink";
+import type { ElementalDiscordOutcome } from "@/lib/hackathon/elemental/discordLink";
 
 import { CONNECT_DISCORD_LABEL, ConnectDiscord, OWNER_SESSION_COPY } from "./ConnectDiscord";
 import { EmailCodeStep, HOME_PATH } from "./EmailCodeStep";
@@ -31,6 +30,7 @@ const button = "inline-flex items-center justify-center rounded-full px-6 py-3.5
 const filled = { backgroundColor: EL.flame, color: EL.flameWhite };
 
 // DRAFT copy: every Thai string in this file.
+export const USE_THIS_DISCORD_LABEL = "ใช้ Discord นี้กับการสมัครนี้";
 const DISCORD_FAILED = "เชื่อม Discord ไม่สำเร็จ ลองอีกครั้ง หรือทักไลน์ทีมงาน";
 
 export const DISCORD_OUTCOME_COPY: Partial<Record<ElementalDiscordOutcome, string>> = {
@@ -43,7 +43,7 @@ export const DISCORD_OUTCOME_COPY: Partial<Record<ElementalDiscordOutcome, strin
   no_discord: DISCORD_FAILED,
   // Usually a shared device still signed in to someone else's Discord.
   identity_taken:
-    "Discord ที่ใช้อยู่ผูกกับบัญชี PassionSeed อื่นไปแล้ว ถ้าเป็น Discord ของเราเอง กดปุ่มข้างล่างเพื่อเข้าด้วย Discord แทน ถ้าเป็นของคนอื่นที่ล็อกอินค้างในเครื่องนี้ ออกจากระบบที่ discord.com ก่อน แล้วกดเชื่อมอีกครั้ง",
+    "Discord นี้เคยใช้เข้า PassionSeed เป็นอีกบัญชี ถ้าเป็น Discord ของเราเอง กดปุ่มข้างล่างเพื่อใช้กับการสมัครนี้ ถ้าเป็นของคนอื่นที่ล็อกอินค้างในเครื่องนี้ ออกจากระบบที่ discord.com ก่อน แล้วกดอีกครั้ง",
   email:
     "บัญชี Discord นี้ยังไม่ได้ยืนยันอีเมล เปิด Discord > ตั้งค่าผู้ใช้ > บัญชีของฉัน เพิ่มอีเมลและยืนยันให้เรียบร้อย แล้วกลับมาเชื่อม Discord อีกครั้ง หรือรับรหัสทางอีเมลแทน",
   auth: DISCORD_FAILED,
@@ -51,7 +51,7 @@ export const DISCORD_OUTCOME_COPY: Partial<Record<ElementalDiscordOutcome, strin
 };
 
 /** The outcome line and, only when Discord didn't add them, the plain invite link. */
-export function DiscordOutcomeNote({ links, discordOutcome }: Pick<Common, "links" | "discordOutcome">) {
+export function DiscordOutcomeNote({ links, discordOutcome, token, demo }: Pick<Common, "links" | "discordOutcome" | "demo"> & { token?: string }) {
   const message = discordOutcome ? DISCORD_OUTCOME_COPY[discordOutcome] : undefined;
   if (!message) return null;
   return (
@@ -59,13 +59,16 @@ export function DiscordOutcomeNote({ links, discordOutcome }: Pick<Common, "link
       <p className="text-sm" style={{ color: EL.flame }} role="status">
         {message}
       </p>
-      {discordOutcome === "identity_taken" && (
-        <SwitchToDiscordButton
-          next={HOME_PATH}
-          scopes={ELEMENTAL_DISCORD_SCOPES}
-          label="เข้าด้วย Discord แทน"
+      {/* The Discord is on another PassionSeed account (often the student's own, made with
+          Discord sign-in): sign in with it instead of linking, and the callback attaches it to
+          this sign-up, which stays with its account (the owner's one-time state allows it). */}
+      {discordOutcome === "identity_taken" && token && (
+        <ConnectDiscord
+          token={token}
+          label={USE_THIS_DISCORD_LABEL}
           className="inline-flex w-full items-center justify-center rounded-full px-6 py-3 text-sm font-semibold"
           style={{ boxShadow: `inset 0 0 0 2px ${EL.flame}`, color: EL.flame }}
+          demo={demo}
         />
       )}
       {/* No invite next to a conflict or someone else's Discord: the right account comes first. */}
@@ -104,7 +107,7 @@ export function AccountStep({ token, reg, links, discordOutcome, demo }: Common)
       </div>
       <div className="space-y-2">
         <ConnectDiscord token={token} className={`${button} w-full`} style={filled} label={CONNECT_DISCORD_LABEL} demo={demo} />
-        <DiscordOutcomeNote links={links} discordOutcome={discordOutcome} />
+        <DiscordOutcomeNote links={links} discordOutcome={discordOutcome} token={token} demo={demo} />
       </div>
       {reg.contactEmailMasked && <EmailCodeStep token={token} maskedEmail={reg.contactEmailMasked} demo={demo} />}
     </section>

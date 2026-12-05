@@ -295,7 +295,7 @@ function PaidSection(props: Props) {
             <GoHome demo={demo} />
             {/* "joined" and "not_member" went straight to the home; any other answer from Discord shows here. */}
             {/* A stored island conflict shows on every visit, whatever the URL says. */}
-            <DiscordOutcomeNote links={props.links} discordOutcome={shownDiscordOutcome(reg, props.discordOutcome)} />
+            <DiscordOutcomeNote links={props.links} discordOutcome={shownDiscordOutcome(reg, props.discordOutcome)} token={props.token} demo={demo} />
           </div>
         ) : (
           <AccountStep {...props} />

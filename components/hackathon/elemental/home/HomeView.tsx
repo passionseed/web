@@ -504,7 +504,7 @@ export function HomeView({ data, now, discordOutcome, lobby, demo }: Props) {
           <NowCard step={step} data={data} now={now} demo={demo} />
           {shown && shown !== "joined" && (
             <div className="space-y-1">
-              <DiscordOutcomeNote links={data.links} discordOutcome={shown} />
+              <DiscordOutcomeNote links={data.links} discordOutcome={shown} token={data.token} demo={demo} />
             </div>
           )}
           {reg.discordLinked && <LinkedDiscordLine token={token} username={reg.discordUsername ?? null} demo={demo} />}
