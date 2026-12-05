@@ -62,8 +62,43 @@ export interface StaffAccess {
 }
 
 export type BoardOutcome =
-  | { ok: true; boardId: string; created: boolean; linked: boolean; access: AccessReply }
+  | { ok: true; boardId: string; created: boolean; linked: boolean; access: AccessReply; skipped?: true }
   | { ok: false; reason: string };
+
+/**
+ * The 5-minute channel audit used to call elemental_bot_board_ensure and
+ * elemental_bot_board_access for every team every run, even when nothing had
+ * changed (20k+ calls each in one workshop, part of the 2026-12-05 overload).
+ * The audit now skips both while the board is known and the editors and
+ * viewers it would set are the ones the last successful sync set. A failure,
+ * anyone not yet signed in with Discord, or BOARD_RESYNC_MS passing makes the
+ * next audit call again; a restart starts empty. Event-driven syncs always call.
+ */
+export const BOARD_RESYNC_MS = 30 * 60_000;
+
+interface Synced {
+  at: number;
+  lists: string;
+  outcome: Extract<BoardOutcome, { ok: true }>;
+}
+
+const SYNCED = new WeakMap<ElementalRuntime, Map<string, Synced>>();
+
+function syncedFor(rt: ElementalRuntime): Map<string, Synced> {
+  let cache = SYNCED.get(rt);
+  if (!cache) SYNCED.set(rt, (cache = new Map()));
+  return cache;
+}
+
+/** Order-free fingerprint of who edits and who views. */
+function listsKey(editors: readonly string[], viewers: readonly string[]): string {
+  return `${[...new Set(editors)].sort().join(",")}|${[...new Set(viewers)].sort().join(",")}`;
+}
+
+/** Tests and anything that changes boards behind the bot's back can drop what the audit remembers. */
+export function forgetBoardSyncs(rt: ElementalRuntime): void {
+  SYNCED.delete(rt);
+}
 
 function code(error: unknown): string {
   const e = error as { code?: unknown; status?: unknown; name?: unknown } | null;
@@ -127,10 +162,22 @@ export async function closeDeadBoards(rt: ElementalRuntime, guildId: string): Pr
   }
 }
 
+/** Who edits and who views the board, given the channel's students and the guild's staff. */
+async function accessLists(rt: ElementalRuntime, guildId: string, settings: ElementalSettings, students: readonly string[]) {
+  const staff = await guildStaffAccess(rt, guildId, settings);
+  // channels.ts STAFF_MIN_STUDENTS (not imported: channels.ts imports this file).
+  const solo = students.length < 2;
+  const editors = solo ? [...students] : [...students, ...staff.edit];
+  const viewers = solo ? [...staff.edit, ...staff.view] : [...staff.view];
+  return { editors, viewers };
+}
+
 /**
  * Makes (first time) or keeps team's board, then sets who is on it. Access is
  * set even when making or keeping the board fails, so access never fails open.
  * `students` are the channel's students (classifyMembers' students).
+ * `audit: true` (the periodic audit only) may skip both calls when nothing
+ * changed since the last successful sync (BOARD_RESYNC_MS).
  */
 export async function syncTeamBoard(
   rt: ElementalRuntime,
@@ -138,8 +185,40 @@ export async function syncTeamBoard(
   settings: ElementalSettings,
   team: BoardTeam,
   students: readonly string[],
+  opts: { audit?: boolean; now?: number } = {},
 ): Promise<BoardOutcome> {
   if (rt.env?.teamBoards === false) return { ok: false, reason: "off" };
+  const now = opts.now ?? Date.now();
+  const cacheKey = `${guildId}:${team.team_id}`;
+  const synced = syncedFor(rt);
+  // Worked out before any board call so the audit can compare; a failure here is
+  // raised again below, where it is reported as access not set.
+  const lists = await accessLists(rt, guildId, settings, students).catch(() => null);
+  if (opts.audit && lists) {
+    const hit = synced.get(cacheKey);
+    if (hit && now - hit.at < BOARD_RESYNC_MS && hit.lists === listsKey(lists.editors, lists.viewers)) {
+      return { ...hit.outcome, skipped: true };
+    }
+  }
+  const outcome = await syncBoardNow(rt, guildId, settings, team, students, lists);
+  // Remember only a clean success: anyone not yet signed in with Discord must be
+  // picked up by the next audit, so those teams are always called.
+  if (outcome.ok && lists && outcome.access.unlinked === 0) {
+    synced.set(cacheKey, { at: now, lists: listsKey(lists.editors, lists.viewers), outcome });
+  } else {
+    synced.delete(cacheKey);
+  }
+  return outcome;
+}
+
+async function syncBoardNow(
+  rt: ElementalRuntime,
+  guildId: string,
+  settings: ElementalSettings,
+  team: BoardTeam,
+  students: readonly string[],
+  lists: { editors: string[]; viewers: string[] } | null,
+): Promise<BoardOutcome> {
   // Make or keep the board first; a failure here (a deleted frame, a slow query) must never
   // stop access from being set below, so someone who left still loses the board.
   let ensure: EnsureReply | null = null;
@@ -158,11 +237,7 @@ export async function syncTeamBoard(
 
   let access: AccessReply;
   try {
-    const staff = await guildStaffAccess(rt, guildId, settings);
-    // channels.ts STAFF_MIN_STUDENTS (not imported: channels.ts imports this file).
-    const solo = students.length < 2;
-    const editors = solo ? [...students] : [...students, ...staff.edit];
-    const viewers = solo ? [...staff.edit, ...staff.view] : [...staff.view];
+    const { editors, viewers } = lists ?? (await accessLists(rt, guildId, settings, students));
     access = await rt.api.call<AccessReply>(BOARD_ACCESS_FN, guildId, team.team_id, editors, viewers);
     if (access.unlinked) console.warn(`[elemental] team board: ${access.unlinked} person(s) not signed in to PassionSeed with Discord yet`);
   } catch (error) {
