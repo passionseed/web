@@ -200,7 +200,9 @@ export function noteText(post: NonNullable<Post>, samples: readonly Sample[]): s
 export async function alertChannel(rt: ElementalRuntime, channelFor: (s: ElementalSettings) => string | null): Promise<string | null> {
   let fallback: string | null = null;
   for (const guildId of rt.env.guildIds) {
-    const settings = await rt.settings.get(guildId).catch(() => null);
+    // In an outage longer than the settings cache, get() needs the database:
+    // fall back to the last settings read, so the note still finds its channel.
+    const settings = await rt.settings.get(guildId).catch(() => rt.settings.peek(guildId) ?? null);
     const channel = settings ? channelFor(settings) : null;
     if (!channel) continue;
     if (settings!.editionKind === "event") return channel;

@@ -121,13 +121,17 @@ describe("step", () => {
   });
 });
 
-function runtime(opts: { reads: (() => unknown)[]; refreshFails?: boolean }) {
+function runtime(opts: { reads: (() => unknown)[]; refreshFails?: boolean; settingsGetFails?: boolean }) {
   const calls: string[] = [];
   let i = 0;
   const rt = {
     env: { guildIds: [DRY, REAL] },
     settings: {
-      get: async (id: string) => SETTINGS[id] ?? null,
+      get: async (id: string) => {
+        if (opts.settingsGetFails) throw new Error("down");
+        return SETTINGS[id] ?? null;
+      },
+      peek: (id: string) => SETTINGS[id],
       refresh: async () => {
         calls.push("refresh");
         if (opts.refreshFails) throw new Error("down");
@@ -188,6 +192,18 @@ describe("createDbWatch", () => {
     expect(posts).toHaveLength(1);
     expect(posts[0]).toContain("ไม่ตอบมา 3 นาที");
     expect(logs.filter((l) => l.includes("not in the database yet"))).toHaveLength(1);
+  });
+
+  it("still finds the staff channel when settings can't be read in a long outage", async () => {
+    const down = () => {
+      throw new Error("timeout");
+    };
+    const { rt } = runtime({ reads: [down], settingsGetFails: true });
+    const posts: { channel: string; content: string }[] = [];
+    const watch = createDbWatch(rt, { channelFor, post: async (channel, content) => void posts.push({ channel, content }) });
+    for (let n = 0; n < 3; n++) await watch.tick();
+    expect(posts).toHaveLength(1);
+    expect(posts[0].channel).toBe(STAFF_CH);
   });
 
   it("notes a Postgres restart once", async () => {
