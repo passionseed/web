@@ -92,8 +92,12 @@ export const SCHEDULE = {
     plot: "แปลง",
     topEmpty: "ยังไม่มีแปลงไหนบันทึก /tester เป็นทีมแรกได้เลย",
   },
-  // [TH-REVIEW] alt text of the nightly card.
+  // [TH-REVIEW] alt text of the nightly card when it is one picture (staff override, web card, pixel card).
   cardAlt: "การ์ดประจำคืน Elemental",
+  // [TH-REVIEW] alt text of the nightly card's first picture: the moving island map.
+  cardMapAlt: "แผนที่เกาะ Elemental คืนนี้ ธงบอกธาตุของแต่ละแปลง คนรอบกองไฟคือทีมที่เช็กอินวันนี้",
+  // [TH-REVIEW] alt text of the nightly card's second picture: the numbers panel.
+  cardBoardAlt: "ตัวเลขประจำคืน Elemental: จำนวนการทดสอบกับคนจริง ทีมที่เช็กอินวันนี้ ระดับของแต่ละธาตุ และแปลงที่ทดสอบมากที่สุด",
 
   // --- Check-in nudge (each team's OWN channel, 21:00 from Sat 5 to Wed 9 Dec). ---
   // [TH-REVIEW] the nudge, only for a team with no check-in today (no /checkin, /tester, lesson or
