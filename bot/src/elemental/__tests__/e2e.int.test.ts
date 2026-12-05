@@ -21,7 +21,7 @@
  *
  *   pnpm test:elemental:integration bot/src/elemental/__tests__/e2e.int.test.ts
  *
- * ELEMENTAL_E2E_OUT=<folder> also writes what the bot posted (card.gif,
+ * ELEMENTAL_E2E_OUT=<folder> also writes what the bot posted (card-map.gif, card-board.png,
  * campfire-island.gif, legend.txt, posts.json) there, so a person can look at
  * the card (docs/runbooks/elemental-island.md, "Local run").
  *
@@ -65,7 +65,7 @@ import { parseElementalEnv } from "../env";
 import { ElementalError } from "../api";
 import { ACTIONS as STAFF_ACTIONS, SUB } from "../features/staff";
 import { SUB as OPS_SUB } from "../features/teamops";
-import { createScheduler } from "../features/schedule";
+import { CARD_BOARD_WIDTH, createScheduler } from "../features/schedule";
 import { ACTIONS as TEAM_ACTIONS } from "../features/teams";
 import { ACTIONS as TESTER_ACTIONS, MIRROR_ACTIONS } from "../features/tester";
 import { createRuntime, handleElementalInteraction } from "../index";
@@ -118,12 +118,13 @@ const TODAY = bangkokDay(Date.now());
 const DRY_DAY = bangkokDay(atBangkok(TODAY, "12:00").getTime() - 24 * 60 * 60 * 1000);
 
 /**
- * The 20:30 card's size: the portrait island cropped to its land (plus two
- * tiles of sea each side) over the leaderboard. Its pixels come from a canvas
- * library, so the test checks the size, not a hash.
+ * The 20:30 card's two images: the moving landscape island and the
+ * leaderboard PNG beside it. Their pixels come from a canvas library, so the
+ * test checks the sizes, not a hash.
  */
-const PORTRAIT = elementalLayout("portrait");
-const CARD_GIF = { width: PORTRAIT.width, height: PORTRAIT.landBoxPx.h + 2 * 32 + BOARD_HEIGHT };
+const LANDSCAPE = elementalLayout("landscape");
+const CARD_MAP = { width: LANDSCAPE.width, height: LANDSCAPE.height };
+const CARD_BOARD = { width: CARD_BOARD_WIDTH, height: BOARD_HEIGHT };
 
 /** Width and height from a GIF's logical screen descriptor. */
 function gifSize(data: Buffer): { width: number; height: number } {
@@ -857,16 +858,20 @@ describe("Elemental end to end", () => {
       })
     );
     expect(card.body.allowed_mentions).toEqual({ parse: [] });
+    expect(card.files.map((f) => f.name)).toEqual(["card-map.gif", "card-board.png"]);
     const gif = card.files[0].data;
-    expect(card.files[0].name).toBe("card.gif");
-    expect(gifSize(gif)).toEqual(CARD_GIF);
+    const boardPng = card.files[1].data;
+    expect(gifSize(gif)).toEqual(CARD_MAP);
+    expect(boardPng.subarray(1, 4).toString("latin1")).toBe("PNG");
+    expect({ width: boardPng.readUInt32BE(16), height: boardPng.readUInt32BE(20) }).toEqual(CARD_BOARD);
     expect(psql(`SELECT string_agg(kind || ':' || status, ',' ORDER BY kind) FROM public.elemental_posts
                  WHERE edition = 'elemental-2026' AND kind IN ('sch_opening', 'sch_call', 'sch_card')`)).toBe("sch_call:sent,sch_card:sent,sch_opening:sent");
     await scheduler.stop();
 
     if (out) {
       fs.mkdirSync(out, { recursive: true });
-      fs.writeFileSync(path.join(out, "card.gif"), gif);
+      fs.writeFileSync(path.join(out, "card-map.gif"), gif);
+      fs.writeFileSync(path.join(out, "card-board.png"), boardPng);
       fs.writeFileSync(path.join(out, "campfire-island.gif"), fire[0].files[0].data);
       fs.writeFileSync(path.join(out, "legend.txt"), `${legend.join("\n")}\n`);
       fs.writeFileSync(

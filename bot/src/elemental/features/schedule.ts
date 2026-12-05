@@ -26,10 +26,10 @@ import { cardPng } from "../../../../lib/elemental/island/card";
 import { renderElementalGif } from "../../../../lib/elemental/island/gif";
 import { elementalLayout } from "../../../../lib/elemental/island/layout";
 import { healthFor, type ElementHealth, type HealthSettings, type HealthTotals } from "../../../../lib/elemental/island/healing";
-import { renderIsland } from "../../../../lib/elemental/island/render";
+import { encodePng, renderIsland } from "../../../../lib/elemental/island/render";
 import { buildElementalScene, type ElementalPlotInput } from "../../../../lib/elemental/island/scene";
 import { ElementalDbError, ElementalError } from "../api";
-import { drawBoard } from "../board";
+import { BOARD_HEIGHT, drawBoard } from "../board";
 import { renderWebIslandGif } from "../webIsland";
 import { say, type ElCtx, type ElementalFeature, type ElementalRuntime, type ElementalSettings } from "../context";
 import { SCHEDULE, type CaptionTotals, type SchedulePostName } from "../copy/schedule";
@@ -51,16 +51,18 @@ import { ACTIONS as TESTER_ACTIONS } from "./tester";
  * - call (call_at): the news post with the campfire voice link, then in the
  *   campfire channel's chat the island PNG and the LEGEND (one line per live
  *   team, "NN · element · project", legend.ts);
- * - card (card_at): the nightly card in news: the override for that day, else
- *   ELEMENTAL_CARD_URL (secret header, 10 s timeout), else the E14 pixel card;
- *   the totals go in the caption as text.
+ * - card (card_at): the nightly card in news, ONE message: the override for
+ *   that day, else ELEMENTAL_CARD_URL (secret header, 10 s timeout), each one
+ *   image as it is; else two images, the moving landscape island
+ *   (card-map.gif) then the leaderboard (card-board.png, cardFiles), with the
+ *   E14 pixel card as the fallback; the totals go in the caption as text.
  * - nudge (nudge_at, 21:00 from Sat 5 to Wed 9 Dec; none on Thu 10 Dec,
  *   after the 18:00 hand-in): one short line in each live team's OWN
  *   channel that has no check-in that day (elemental_bot_teams_to_nudge: no
  *   /checkin, tester entry or finished lesson). Never a DM and never a mention; each team's line is its own part
  *   claim, so no team is nudged twice.
- * - demo (demo_at, Demo Day only): one post in news, the final card with a
- *   Demo Day caption.
+ * - demo (demo_at, Demo Day only): one post in news, the final card (the same
+ *   images as the nightly card) with a Demo Day caption.
  *
  * Exactly once, across pollers and restarts. Each post is a GROUP claim
  * (elemental_bot_post_claim, kind sch_<post>, key = Bangkok day, no lease),
@@ -384,39 +386,84 @@ export async function webCard(env: Env, settings: ElementalSettings, day: string
 }
 
 /**
- * The nightly card as a moving GIF: the portrait island, its campfire with one
- * figure per team checked in today (capped by the plaza), and the leaderboard
- * under it. Falls back to the still pixel card.
+ * The board's width next to the landscape map: the map's own aspect ratio
+ * (1600 x 896) at the board's fixed height (600), about 1071 px. Discord lays
+ * a message's two images side by side at one height, so with the same shape
+ * both show whole and their edges line up; a narrower board than the old
+ * 896-wide portrait panel would squeeze the element bars, a wider one would
+ * shrink the Thai labels in the preview.
  */
-function boardCard(island: Island, totals: Totals, settings: ElementalSettings): Img | null {
+export const CARD_BOARD_WIDTH = Math.round((BOARD_HEIGHT * elementalLayout("landscape").width) / elementalLayout("landscape").height);
+
+/** A generated image Discord would refuse (over MAX_IMAGE_BYTES) counts as not drawn. */
+function fits(img: Img | null): Img | null {
+  return img && img.data.length > 0 && img.data.length <= MAX_IMAGE_BYTES ? img : null;
+}
+
+/**
+ * The card's map: the landscape island in the web's look, as the 19:55
+ * campfire post draws it, with tonight's health and one campfire figure (and
+ * one stroller) per team checked in today. The still PNG when the GIF cannot
+ * be drawn.
+ */
+function cardMap(island: Pick<Island, "plots">, totals: Totals, settings: ElementalSettings): Img | null {
+  const health = healthFor(healthTotalsFrom(totals), healthSettings(settings));
   try {
-    const gif = memoGif(["card", island.plots, totals, settings.healingEnabled, settings.healPerTeam, settings.healSteps], () => islandGif(buildElementalScene(island.plots), {
-      layout: "portrait",
-      health: healthFor(healthTotalsFrom(totals), healthSettings(settings)),
-      campfire: totals.checked_in,
-      visitors: totals.checked_in,
-      board: drawBoard(
-        {
-          labels: SCHEDULE.board,
-          helped: totals.helped,
-          helpedToday: totals.helped_today,
-          checkedIn: totals.checked_in,
-          teamsTotal: totals.teams_total,
-          levels: totals.levels,
-          teams: totals.teams,
-          plots: island.plots,
-        },
-        elementalLayout("portrait").width
+    const gif = fits({
+      data: memoGif(["card-map", island.plots, health, totals.checked_in], () =>
+        islandGif(buildElementalScene(island.plots), { layout: "landscape", health, campfire: totals.checked_in, visitors: totals.checked_in })
       ),
-    }));
-    return { data: gif, contentType: "image/gif" };
+      contentType: "image/gif",
+    });
+    if (gif) return gif;
+    console.error("[elemental] schedule: card map GIF too big, using the PNG");
   } catch (error) {
-    console.error(`[elemental] schedule: card GIF not drawn, using the pixel card (${(error as Error)?.name ?? "error"})`);
-    return pixelCard(island, totals, settings);
+    console.error(`[elemental] schedule: card map GIF not drawn, using the PNG (${(error as Error)?.name ?? "error"})`);
+  }
+  const png = islandPng(island.plots, health);
+  return fits(png ? { data: png, contentType: "image/png" } : null);
+}
+
+/** The card's numbers: the leaderboard (board.ts) as a still PNG, CARD_BOARD_WIDTH wide. Plot numbers only, no names. */
+function cardBoard(island: Pick<Island, "plots">, totals: Totals): Img | null {
+  try {
+    const board = drawBoard(
+      {
+        labels: SCHEDULE.board,
+        helped: totals.helped,
+        helpedToday: totals.helped_today,
+        checkedIn: totals.checked_in,
+        teamsTotal: totals.teams_total,
+        levels: totals.levels,
+        teams: totals.teams,
+        plots: island.plots,
+      },
+      CARD_BOARD_WIDTH
+    );
+    return fits({ data: encodePng(board.px, board.width, board.height), contentType: "image/png" });
+  } catch (error) {
+    console.error(`[elemental] schedule: card board not drawn (${(error as Error)?.name ?? "error"})`);
+    return null;
   }
 }
 
-function pixelCard(island: Island, totals: Totals, settings: ElementalSettings): Img | null {
+/**
+ * The nightly card's files, in this order: the map (card-map.gif, the moving
+ * landscape island) then the numbers (card-board.png, the leaderboard). When
+ * either cannot be drawn, the one still pixel card (card.png) instead, so the
+ * numbers never go out without the island or the other way round; when even
+ * that fails, whichever of the two did draw.
+ */
+export function cardFiles(island: Pick<Island, "plots">, totals: Totals, settings: ElementalSettings): FileOut[] {
+  const map = cardMap(island, totals, settings);
+  const board = cardBoard(island, totals);
+  if (map && board) return [file("card-map", map, SCHEDULE.cardMapAlt), file("card-board", board, SCHEDULE.cardBoardAlt)];
+  const pixel = fits(pixelCard(island, totals, settings));
+  if (pixel) return [file("card", pixel, SCHEDULE.cardAlt)];
+  return [map ? file("card-map", map, SCHEDULE.cardMapAlt) : null, board ? file("card-board", board, SCHEDULE.cardBoardAlt) : null].filter((f): f is FileOut => f !== null);
+}
+
+function pixelCard(island: Pick<Island, "plots">, totals: Totals, settings: ElementalSettings): Img | null {
   try {
     const data = cardPng({
       island: {
@@ -439,7 +486,7 @@ function pixelCard(island: Island, totals: Totals, settings: ElementalSettings):
 // Messages
 // ---------------------------------------------------------------------------
 
-interface FileOut {
+export interface FileOut {
   name: string;
   data: Buffer;
   contentType: string;
@@ -552,7 +599,10 @@ export async function buildParts(env: Env, settings: ElementalSettings, kind: No
   if (kind === "card" || kind === "demo") {
     const [rawTotals, island] = await Promise.all([env.rt.api.call<unknown>("elemental_bot_totals", settings.edition, day), loadIsland(env, settings)]);
     const totals = normalizeTotals(rawTotals);
-    const img = (await overrideImage(env, settings, day)) ?? (await webCard(env, settings, day)) ?? boardCard(island, totals, settings);
+    // One image from staff (that day's override) or the web card goes out as
+    // it is (card.<ext>); otherwise the map and the numbers as two files.
+    const img = (await overrideImage(env, settings, day)) ?? (await webCard(env, settings, day));
+    const files = img ? [file("card", img, SCHEDULE.cardAlt)] : cardFiles(island, totals, settings);
     const caption: CaptionTotals = {
       helped: totals.helped,
       helpedToday: totals.helped_today,
@@ -569,7 +619,7 @@ export async function buildParts(env: Env, settings: ElementalSettings, kind: No
         nonce: nonceFor(settings.guildId, demo ? "dd" : "cd", day),
         channelId: news,
         content: demo ? SCHEDULE.demo(caption) : SCHEDULE.caption(caption),
-        files: img ? [file("card", img, SCHEDULE.cardAlt)] : [],
+        files,
       },
     ];
   }
