@@ -31,6 +31,7 @@ import { say, type ElCtx, type ElementalFeature, type ElementalRuntime, type Ele
 import { SCHEDULE, type CaptionTotals, type SchedulePostName } from "../copy/schedule";
 import { startDbWatch } from "../dbWatch";
 import { isSnowflake } from "../ids";
+import { startUsageReport } from "../usageReport";
 import { buildLegend, legendRows, type LegendRow } from "../legend";
 import { realSleep, withRetry } from "../queue";
 import { roleId } from "../roles";
@@ -956,7 +957,10 @@ export const feature: ElementalFeature = {
     scheduler.start();
     // The database watchdog posts its notes where the missed-post note goes (dbWatch.ts).
     const stopDbWatch = startDbWatch(rt, { channelFor: staffChannel });
+    // The daily usage chart at 22:00 goes to the same channel (usageReport.ts).
+    const stopUsageReport = startUsageReport(rt, { channelFor: staffChannel });
     return () => {
+      stopUsageReport();
       stopDbWatch();
       scheduler.stop();
     };
