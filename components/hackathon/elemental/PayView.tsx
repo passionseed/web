@@ -72,9 +72,10 @@ type Props = {
   /**
    * Opened from "ไม่ใช่ Discord ของคุณ?" (?fix=discord) on a paid page with an
    * account: the panel that undoes the Discord replaces the way to the home.
-   * viewerIsContact: signed in here with the sign-up's own email.
+   * canUnlink: signed in here with the sign-up's own email, holding a live
+   * proof from the email code (discord-unlink-proof.ts).
    */
-  discordFix?: { discordUsername: string | null; viewerIsContact: boolean } | null;
+  discordFix?: { discordUsername: string | null; canUnlink: boolean } | null;
   /** Before the opening night: the paid page shows the save-the-date card. Left out, it follows the clock (facts.ts). */
   beforeKickoff?: boolean;
   demo?: boolean;
@@ -285,7 +286,7 @@ function PaidSection(props: Props) {
             token={props.token}
             discordLinked={reg.discordLinked}
             discordUsername={props.discordFix.discordUsername}
-            viewerIsContact={props.discordFix.viewerIsContact}
+            canUnlink={props.discordFix.canUnlink}
             maskedEmail={reg.contactEmailMasked}
             demo={demo}
           />

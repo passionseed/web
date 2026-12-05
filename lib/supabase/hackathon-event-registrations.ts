@@ -966,12 +966,12 @@ export async function listAudienceRows(eventSlug: string): Promise<AudienceRow[]
 export async function paidSeatOnOtherAccount(
   eventSlug: string,
   user: { id: string; email?: string | null },
-): Promise<{ discordUsername: string | null; payToken: string | null; discordLinked: boolean } | null> {
+): Promise<{ discordUsername: string | null; discordLinked: boolean } | null> {
   const email = user.email?.trim();
   if (!email) return null;
   const { data, error } = await createAdminClient()
     .from("hackathon_event_registrations")
-    .select("discord_username, discord_user_id, pay_token")
+    .select("discord_username, discord_user_id")
     .eq("event_slug", eventSlug)
     .eq("status", "paid")
     // ilike for case only: _ and % in an email must match themselves.
@@ -985,8 +985,6 @@ export async function paidSeatOnOtherAccount(
   if (!data) return null;
   return {
     discordUsername: (data.discord_username as string | null) ?? null,
-    // Only to this email's own signed-in account, for "ไม่ใช่ Discord ของคุณ?".
-    payToken: (data.pay_token as string | null) ?? null,
     discordLinked: Boolean(data.discord_user_id),
   };
 }

@@ -6,6 +6,7 @@ import { checkRateLimit } from "@/lib/expert-interview/rate-limiter";
 import { normalizeCode, VERIFY_LIMITS } from "@/lib/hackathon/elemental/account-code";
 import { consumeAccountCode } from "@/lib/hackathon/elemental/account-code-store";
 import { accountLoginFor, heldElsewhere, linkRegistrationToUser, loadAccountRow } from "@/lib/hackathon/elemental/account-link";
+import { issueUnlinkProof, UNLINK_PROOF_COOKIE, unlinkProofCookieOptions } from "@/lib/hackathon/elemental/discord-unlink-proof";
 import { clientIp } from "@/lib/hackathon/elemental/link-views";
 import { safeServerError } from "@/lib/security/route-guards";
 import { isTrustedAdminRequest } from "@/lib/security/request-origin";
@@ -24,9 +25,10 @@ const noStore = { "Cache-Control": "no-store" };
  * purpose "unlink" ("ไม่ใช่ Discord ของคุณ?", discord-unlink.ts): the sign-up
  * has a Discord its owner says isn't theirs, so it may well be held by that
  * Discord's account. The code still proves the sign-up's own email, so this
- * browser signs in to that email's account (made now if there is none) and
- * nothing is linked: the unlink button on the page, pressed next, moves the
- * sign-up to it.
+ * browser signs in to that email's account (made now if there is none),
+ * nothing is linked, and the browser gets a one-use proof for this sign-up
+ * and that account (discord-unlink-proof.ts): the unlink button on the page,
+ * pressed next, spends it and moves the sign-up to the account.
  */
 export async function POST(request: NextRequest, { params }: { params: Promise<{ token: string }> }) {
   try {
@@ -59,7 +61,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         console.error("[elemental account] verifyOtp failed:", error.message);
         return NextResponse.json({ error: "error" }, { status: 500 });
       }
-      return NextResponse.json({ signedIn: true }, { headers: noStore });
+      const proof = await issueUnlinkProof(row.id, login.userId);
+      const res = NextResponse.json({ signedIn: true }, { headers: noStore });
+      res.cookies.set(UNLINK_PROOF_COOKIE, proof, unlinkProofCookieOptions());
+      return res;
     }
 
     // Held by another account: say so before making one for this address.

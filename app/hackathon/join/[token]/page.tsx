@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 
 import { trirong } from "@/components/hackathon/elemental/fonts";
@@ -11,7 +12,8 @@ import {
   needsTeammates,
   payPageDiscordInvite,
 } from "@/lib/hackathon/elemental/community-links";
-import { viewerIsContactOwner } from "@/lib/hackathon/elemental/discord-unlink";
+import { viewerCanUnlink } from "@/lib/hackathon/elemental/discord-unlink";
+import { UNLINK_PROOF_COOKIE } from "@/lib/hackathon/elemental/discord-unlink-proof";
 import { parseElementalDiscordOutcome } from "@/lib/hackathon/elemental/discordLink";
 import { isParentView } from "@/lib/hackathon/elemental/parent-share";
 import { elementalPayQr } from "@/lib/hackathon/elemental/pay-qr";
@@ -94,7 +96,11 @@ export default async function ElementalPayPage({
     reg.status === "paid" && reg.hasAccount && (Array.isArray(fix) ? fix[0] : fix) === "discord"
       ? {
           discordUsername: reg.discordUsername ?? null,
-          viewerIsContact: await viewerIsContactOwner(token, (await (await createClient()).auth.getUser()).data.user),
+          canUnlink: await viewerCanUnlink(
+            token,
+            (await (await createClient()).auth.getUser()).data.user,
+            (await cookies()).get(UNLINK_PROOF_COOKIE)?.value,
+          ),
         }
       : null;
 

@@ -7,6 +7,7 @@ import { checkRateLimit } from "@/lib/expert-interview/rate-limiter";
 import { createAdminClient } from "@/utils/supabase/admin";
 import { createClient } from "@/utils/supabase/server";
 
+import { consumeUnlinkProof, unlinkProofLive } from "./discord-unlink-proof";
 import { elementalGuild } from "./discordJoin";
 
 /**
@@ -18,8 +19,11 @@ import { elementalGuild } from "./discordJoin";
  *
  * Proof of ownership is the sign-up's own email (contact_email), the same
  * anchor the email code uses: the viewer must be signed in to the account
- * whose verified email is that address. The pay link alone never unlinks,
- * since anyone holding it could then take the seat.
+ * for that address AND hold a fresh, one-use proof that they just read a
+ * code sent there (discord-unlink-proof.ts), bound to this sign-up and that
+ * account. A confirmed email on the session alone is not proof (Supabase may
+ * autoconfirm sign-ups), and the pay link alone never unlinks: anyone holding
+ * it could then take the seat.
  *
  * Undoing it, as staff did by hand on 5 Dec 2026:
  *   1. the sign-up goes to the contact-email account, and its Discord fields
@@ -43,6 +47,8 @@ export type DiscordUnlinkOutcome =
   | "signed_out"
   /** Signed in, but not as the sign-up's own email. */
   | "not_owner"
+  /** No live proof from the email code for this sign-up and account: get a code first. */
+  | "no_proof"
   /** Nothing to undo (already undone, or never linked). */
   | "no_discord"
   /** The sign-up changed between the read and the write: read it again. */
@@ -97,12 +103,17 @@ async function loadUnlinkRow(token: string): Promise<UnlinkRow | null> {
   };
 }
 
-/** For the page: whether the signed-in viewer may unlink this sign-up's Discord. */
-export async function viewerIsContactOwner(token: string, user: User | null): Promise<boolean> {
-  if (!user) return false;
+/**
+ * For the page: whether the signed-in viewer may press "undo" now (signed in
+ * as the contact email, holding a live proof). Doesn't spend the proof; the
+ * unlink checks and spends it again.
+ */
+export async function viewerCanUnlink(token: string, user: User | null, proof: string | null | undefined): Promise<boolean> {
+  if (!user || !proof) return false;
   try {
     const row = await loadUnlinkRow(token);
-    return Boolean(row && row.status === "paid" && isContactOwner(user, row.contactEmail));
+    if (!row || row.status !== "paid" || !isContactOwner(user, row.contactEmail)) return false;
+    return await unlinkProofLive(proof, row.id, user.id);
   } catch (error) {
     console.error("[elemental-discord-unlink] could not read the sign-up:", error instanceof Error ? error.message : error);
     return false;
@@ -195,10 +206,15 @@ async function unlinkOwnerIdentity(user: User, discordUserId: string): Promise<"
 }
 
 /**
- * Undo the sign-up's Discord for its proven owner (`user`, from
- * supabase.auth.getUser() on the server). Re-checks everything here.
+ * Undo the sign-up's Discord for its proven owner: `user` from
+ * supabase.auth.getUser() on the server, `proof` from the httpOnly cookie the
+ * email-code verify set. Re-checks everything here and spends the proof.
  */
-export async function unlinkElementalDiscord(token: string, user: User | null): Promise<DiscordUnlinkOutcome> {
+export async function unlinkElementalDiscord(
+  token: string,
+  user: User | null,
+  proof: string | null | undefined,
+): Promise<DiscordUnlinkOutcome> {
   try {
     const row = await loadUnlinkRow(token);
     if (!row || row.status !== "paid") return "error";
@@ -210,6 +226,8 @@ export async function unlinkElementalDiscord(token: string, user: User | null): 
     // Fails closed: if the limiter can't count, nothing changes.
     const limit = await checkRateLimit(`elemental-discord-unlink:registration:${row.id}`, UNLINK_LIMIT);
     if (!limit.allowed) return "rate_limited";
+    // One use: a lost race below still spends it, and the student asks for a new code.
+    if (!(await consumeUnlinkProof(proof, row.id, user.id))) return "no_proof";
 
     if (!(await releaseSignUp(row, user.id))) return "changed";
 

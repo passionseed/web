@@ -33,15 +33,18 @@ const FALLBACK_ERROR = `ไม่สำเร็จ ลองอีกครั�
 
 export const HOME_PATH = "/hackathon/elemental/home";
 
-async function post(url: string, body?: unknown): Promise<{ ok: boolean; error?: string }> {
+/** Where a server may send the browser after a code: a sign-up page only ("ไม่ใช่ Discord ของคุณ?" from the home). */
+const SAFE_NEXT = /^\/hackathon\/join\/[0-9a-f]{32}\?fix=discord$/;
+
+async function post(url: string, body?: unknown): Promise<{ ok: boolean; error?: string; next?: string }> {
   try {
     const res = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
-    const json = (await res.json().catch(() => ({}))) as { error?: string };
-    return { ok: res.ok, error: json.error };
+    const json = (await res.json().catch(() => ({}))) as { error?: string; next?: unknown };
+    return { ok: res.ok, error: json.error, next: typeof json.next === "string" && SAFE_NEXT.test(json.next) ? json.next : undefined };
   } catch {
     return { ok: false };
   }
@@ -112,7 +115,7 @@ export function EmailCode({ sendUrl, verifyUrl, body, sentLine, doneHref, startL
     const res = await post(verifyUrl, { ...body, code: value });
     if (res.ok) {
       setPhase("done");
-      window.location.assign(doneHref);
+      window.location.assign(res.next ?? doneHref);
       return;
     }
     fail(res.error);

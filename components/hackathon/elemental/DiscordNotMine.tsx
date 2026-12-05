@@ -7,10 +7,10 @@ import { unlinkElementalDiscordAction } from "@/app/hackathon/join/[token]/disco
 import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
 import { SHIFT_PAYMENT } from "@/lib/content/shift-cohort";
 import type { DiscordUnlinkOutcome } from "@/lib/hackathon/elemental/discord-unlink";
-import { elementalNotMinePath } from "@/lib/hackathon/elemental/discordLink";
+import { NOT_MINE_LINK_TH, elementalNotMinePath } from "@/lib/hackathon/elemental/discordLink";
 
 import { CONNECT_DISCORD_LABEL, ConnectDiscord } from "./ConnectDiscord";
-import { EmailCode } from "./EmailCodeStep";
+import { EmailCode, HOME_PATH } from "./EmailCodeStep";
 
 /**
  * The paid page's "ไม่ใช่ Discord ของคุณ?" panel (?fix=discord). Three states:
@@ -30,6 +30,7 @@ const ASK_LINE = `ทักไลน์ ${SHIFT_PAYMENT.lineId}`;
 const ERROR_COPY: Partial<Record<DiscordUnlinkOutcome, string>> = {
   signed_out: "ต้องเข้าสู่ระบบด้วยอีเมลที่ใช้สมัครก่อน",
   not_owner: "ต้องเข้าสู่ระบบด้วยอีเมลที่ใช้สมัครก่อน",
+  no_proof: "รหัสยืนยันหมดเวลาแล้ว รับรหัสทางอีเมลใหม่อีกครั้ง",
   changed: "การสมัครนี้เพิ่งเปลี่ยน โหลดหน้านี้ใหม่แล้วลองอีกครั้ง",
   rate_limited: "ลองบ่อยเกินไป รอสักครู่แล้วลองใหม่",
 };
@@ -42,14 +43,15 @@ export function DiscordNotMine({
   token,
   discordLinked,
   discordUsername,
-  viewerIsContact,
+  canUnlink,
   maskedEmail,
   demo,
 }: {
   token: string;
   discordLinked: boolean;
   discordUsername: string | null;
-  viewerIsContact: boolean;
+  /** Signed in as the sign-up's email and holding a live proof from the email code (checked again on the server). */
+  canUnlink: boolean;
   maskedEmail: string | null;
   demo?: boolean;
 }) {
@@ -68,6 +70,8 @@ export function DiscordNotMine({
     }
     setError(ERROR_COPY[outcome] ?? FALLBACK_ERROR);
     setPending(false);
+    // No live proof any more: the page goes back to the email code.
+    if (outcome === "no_proof") router.refresh();
   }
 
   return (
@@ -94,7 +98,7 @@ export function DiscordNotMine({
             {discordUsername ? <span className="font-semibold" style={{ color: EL.ink }}>{discordUsername}</span> : "อีกบัญชี"}{" "}
             อยู่ ถ้าไม่ใช่ของคุณ ยกเลิกแล้วเชื่อม Discord ของคุณเองใหม่ได้ ทีมและธาตุที่เลือกไว้จะกลับมาเมื่อเชื่อมใหม่
           </p>
-          {viewerIsContact ? (
+          {canUnlink ? (
             <div className="space-y-2">
               <button type="button" onClick={unlink} disabled={pending} aria-busy={pending} className={button} style={filled}>
                 {pending ? "กำลังยกเลิก…" : "ยกเลิกการเชื่อม Discord นี้"}
@@ -132,5 +136,29 @@ export function DiscordNotMine({
         </>
       )}
     </section>
+  );
+}
+
+/**
+ * The home's "ไม่ใช่ Discord ของคุณ?" when this email's seat sits on another
+ * account: the code goes to the signed-in email, and only once it checks out
+ * does the server send the browser to that sign-up's fix panel, holding the
+ * proof (app/api/hackathon/elemental/account/verify, purpose "unlink").
+ */
+export function HomeNotMine({ email, demo }: { email: string; demo?: boolean }) {
+  return (
+    <EmailCode
+      sendUrl="/api/hackathon/elemental/account/code"
+      verifyUrl="/api/hackathon/elemental/account/verify"
+      body={{ email, purpose: "unlink" }}
+      startLabel={NOT_MINE_LINK_TH}
+      sentLine={
+        <>
+          ส่งรหัส 6 หลักไปที่ <span className="font-semibold">{email}</span> แล้ว ใส่รหัสเพื่อยืนยันว่าเป็นเจ้าของการสมัคร
+        </>
+      }
+      doneHref={HOME_PATH}
+      demo={demo}
+    />
   );
 }

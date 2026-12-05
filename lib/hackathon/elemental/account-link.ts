@@ -28,6 +28,8 @@ export type AccountRow = {
   linkedAt: string | null;
   /** The Discord linked to the sign-up (discord_user_id), or null. */
   discordUserId: string | null;
+  /** Only from paidRowsForEmail, read after a code checks out ("ไม่ใช่ Discord ของคุณ?" from the home). Never sent to a browser before that. */
+  payToken?: string | null;
 };
 
 export async function loadAccountRow(token: string): Promise<AccountRow | null> {
@@ -52,7 +54,7 @@ export async function loadAccountRow(token: string): Promise<AccountRow | null> 
 export async function paidRowsForEmail(eventSlug: string, email: string): Promise<AccountRow[]> {
   const { data, error } = await createAdminClient()
     .from("hackathon_event_registrations")
-    .select("id, status, user_id, contact_email, linked_at, discord_user_id")
+    .select("id, status, user_id, contact_email, linked_at, discord_user_id, pay_token")
     .eq("event_slug", eventSlug)
     .eq("status", "paid")
     .eq("contact_email", email.trim().toLowerCase())
@@ -65,6 +67,7 @@ export async function paidRowsForEmail(eventSlug: string, email: string): Promis
     contactEmail: d.contact_email ? String(d.contact_email).trim().toLowerCase() : null,
     linkedAt: d.linked_at,
     discordUserId: d.discord_user_id ?? null,
+    payToken: d.pay_token ?? null,
   }));
 }
 

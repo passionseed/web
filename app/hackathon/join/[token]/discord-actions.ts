@@ -8,6 +8,7 @@ import {
   issueDiscordLinkState,
 } from "@/lib/hackathon/elemental/discord-link-state";
 import { type DiscordUnlinkOutcome, unlinkElementalDiscord } from "@/lib/hackathon/elemental/discord-unlink";
+import { UNLINK_PROOF_COOKIE, unlinkProofCookieOptions } from "@/lib/hackathon/elemental/discord-unlink-proof";
 import { isPayToken } from "@/lib/supabase/hackathon-event-registrations";
 import { createAdminClient } from "@/utils/supabase/admin";
 import { createClient } from "@/utils/supabase/server";
@@ -51,8 +52,9 @@ export async function prepareElementalDiscordLink(token: unknown): Promise<Prepa
 
 /**
  * "ไม่ใช่ Discord ของคุณ?": undo the sign-up's Discord. Only for the account
- * signed in here with the sign-up's own email; the pay link alone gets
- * "signed_out" and changes nothing (lib/hackathon/elemental/discord-unlink.ts).
+ * signed in here with the sign-up's own email and holding the fresh proof the
+ * email code set (httpOnly cookie); the pay link alone gets "signed_out" and
+ * changes nothing (lib/hackathon/elemental/discord-unlink.ts).
  */
 export async function unlinkElementalDiscordAction(token: unknown): Promise<DiscordUnlinkOutcome> {
   if (typeof token !== "string" || !isPayToken(token)) return "error";
@@ -60,7 +62,13 @@ export async function unlinkElementalDiscordAction(token: unknown): Promise<Disc
     const {
       data: { user },
     } = await (await createClient()).auth.getUser();
-    return await unlinkElementalDiscord(token, user);
+    const jar = await cookies();
+    const outcome = await unlinkElementalDiscord(token, user, jar.get(UNLINK_PROOF_COOKIE)?.value ?? null);
+    // Spent (or useless now): drop it.
+    if (outcome === "unlinked" || outcome === "no_proof" || outcome === "changed") {
+      jar.set(UNLINK_PROOF_COOKIE, "", unlinkProofCookieOptions(0));
+    }
+    return outcome;
   } catch (error) {
     console.error("[elemental-discord] unlink failed:", error instanceof Error ? error.message : error);
     return "error";

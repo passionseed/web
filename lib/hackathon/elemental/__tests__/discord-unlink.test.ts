@@ -8,7 +8,8 @@ import { createAdminClient } from "@/utils/supabase/admin";
 import { createClient } from "@/utils/supabase/server";
 
 import { elementalGuild } from "../discordJoin";
-import { isContactOwner, UNLINK_AUDIT_ACTION, unlinkElementalDiscord } from "../discord-unlink";
+import { isContactOwner, UNLINK_AUDIT_ACTION, unlinkElementalDiscord, viewerCanUnlink } from "../discord-unlink";
+import { consumeUnlinkProof, issueUnlinkProof, UNLINK_PROOF_TTL_SECONDS } from "../discord-unlink-proof";
 
 jest.mock("server-only", () => ({}));
 jest.mock("@/utils/supabase/admin", () => ({ createAdminClient: jest.fn() }));
@@ -76,7 +77,11 @@ function fakeDb(tables: Record<string, Row[]>) {
         return builder;
       },
       is(key: string, value: unknown) {
-        filters.push((r) => r[key] === value);
+        filters.push((r) => (r[key] ?? null) === value);
+        return builder;
+      },
+      gt(key: string, value: string) {
+        filters.push((r) => String(r[key]) > value);
         return builder;
       },
       maybeSingle: () => run(true),
@@ -125,6 +130,7 @@ beforeEach(() => {
     hackathon_event_registrations: [signUp()],
     elemental_members: [{ id: "m1", edition: "el-1", registration_member_id: MEMBER_ROW, discord_user_id: FRIEND_DISCORD, team_id: "team-1", element_pick: "fire" }],
     elemental_audit: [],
+    hackathon_discord_link_states: [],
   };
   db = fakeDb(tables);
   jest.mocked(createAdminClient).mockReturnValue(db.client as never);
@@ -136,6 +142,8 @@ beforeEach(() => {
 });
 
 const reg = () => tables.hackathon_event_registrations[0];
+/** The proof the email-code verify sets, for this sign-up and the owner's account. */
+const proofFor = (registrationId = SIGNUP, userId = OWNER, now?: Date) => issueUnlinkProof(registrationId, userId, now);
 const member = () => tables.elemental_members[0];
 
 function expectNothingChanged() {
@@ -157,20 +165,61 @@ describe("isContactOwner", () => {
 
 describe("unlinkElementalDiscord", () => {
   it("refuses the pay link without a session", async () => {
-    expect(await unlinkElementalDiscord(TOKEN, null)).toBe("signed_out");
+    expect(await unlinkElementalDiscord(TOKEN, null, await proofFor())).toBe("signed_out");
     expectNothingChanged();
   });
 
   it("refuses an account that isn't the sign-up's email, including the account holding it", async () => {
     const holder = owner({ id: FRIEND_ACCOUNT, email: "friend@example.com" });
-    expect(await unlinkElementalDiscord(TOKEN, holder)).toBe("not_owner");
-    expect(await unlinkElementalDiscord(TOKEN, owner({ email_confirmed_at: undefined }))).toBe("not_owner");
+    expect(await unlinkElementalDiscord(TOKEN, holder, await proofFor(SIGNUP, FRIEND_ACCOUNT))).toBe("not_owner");
+    expect(await unlinkElementalDiscord(TOKEN, owner({ email_confirmed_at: undefined }), await proofFor())).toBe("not_owner");
     expectNothingChanged();
     expect(checkRateLimit).not.toHaveBeenCalled();
   });
 
+  it("refuses a signed-in contact-email session with no proof from the email code", async () => {
+    // An account for the email may exist without anyone having read the mailbox (Supabase autoconfirm).
+    expect(await unlinkElementalDiscord(TOKEN, owner(), null)).toBe("no_proof");
+    expect(await unlinkElementalDiscord(TOKEN, owner(), "x".repeat(43))).toBe("no_proof");
+    expectNothingChanged();
+  });
+
+  it("refuses an expired proof", async () => {
+    const old = new Date(Date.now() - (UNLINK_PROOF_TTL_SECONDS + 60) * 1000);
+    expect(await unlinkElementalDiscord(TOKEN, owner(), await proofFor(SIGNUP, OWNER, old))).toBe("no_proof");
+    expectNothingChanged();
+  });
+
+  it("refuses a spent proof", async () => {
+    const proof = await proofFor();
+    expect(await consumeUnlinkProof(proof, SIGNUP, OWNER)).toBe(true);
+    expect(await unlinkElementalDiscord(TOKEN, owner(), proof)).toBe("no_proof");
+    expectNothingChanged();
+  });
+
+  it("refuses a proof for another sign-up or another account", async () => {
+    expect(await unlinkElementalDiscord(TOKEN, owner(), await proofFor("55555555-5555-4555-8555-555555555555"))).toBe("no_proof");
+    expect(await unlinkElementalDiscord(TOKEN, owner(), await proofFor(SIGNUP, FRIEND_ACCOUNT))).toBe("no_proof");
+    expectNothingChanged();
+  });
+
+  it("spends the proof: the same one can't unlink twice", async () => {
+    const proof = await proofFor();
+    expect(await unlinkElementalDiscord(TOKEN, owner(), proof)).toBe("unlinked");
+    tables.hackathon_event_registrations[0] = signUp({ user_id: OWNER });
+    expect(await unlinkElementalDiscord(TOKEN, owner(), proof)).toBe("no_proof");
+  });
+
+  it("only offers the button to the contact email holding a live proof, without spending it", async () => {
+    const proof = await proofFor();
+    expect(await viewerCanUnlink(TOKEN, owner(), proof)).toBe(true);
+    expect(await viewerCanUnlink(TOKEN, owner(), null)).toBe(false);
+    expect(await viewerCanUnlink(TOKEN, owner({ email: "friend@example.com" }), proof)).toBe(false);
+    expect(await unlinkElementalDiscord(TOKEN, owner(), proof)).toBe("unlinked");
+  });
+
   it("gives the sign-up back to its email's account, clears the island team, takes the role off and audits it", async () => {
-    expect(await unlinkElementalDiscord(TOKEN, owner())).toBe("unlinked");
+    expect(await unlinkElementalDiscord(TOKEN, owner(), await proofFor())).toBe("unlinked");
 
     expect(reg()).toMatchObject({
       user_id: OWNER,
@@ -206,7 +255,7 @@ describe("unlinkElementalDiscord", () => {
     tables.hackathon_event_registrations[0] = signUp({ user_id: OWNER });
     const identity = { provider: "discord", id: FRIEND_DISCORD, identity_id: "identity-1" };
     const user = owner({ identities: [{ provider: "email", id: OWNER }, identity] as never });
-    expect(await unlinkElementalDiscord(TOKEN, user)).toBe("unlinked");
+    expect(await unlinkElementalDiscord(TOKEN, user, await proofFor())).toBe("unlinked");
     expect(reg()).toMatchObject({ user_id: OWNER, discord_user_id: null });
     expect(unlinkIdentity).toHaveBeenCalledWith(identity);
   });
@@ -215,7 +264,7 @@ describe("unlinkElementalDiscord", () => {
     db.hooks.beforeUpdate = (table) => {
       if (table === "hackathon_event_registrations") reg().discord_user_id = "100000000000000009";
     };
-    expect(await unlinkElementalDiscord(TOKEN, owner())).toBe("changed");
+    expect(await unlinkElementalDiscord(TOKEN, owner(), await proofFor())).toBe("changed");
     expect(reg()).toMatchObject({ user_id: FRIEND_ACCOUNT, discord_user_id: "100000000000000009" });
     expect(member().team_id).toBe("team-1");
     expect(tables.elemental_audit).toHaveLength(0);
@@ -226,7 +275,7 @@ describe("unlinkElementalDiscord", () => {
     tables.hackathon_event_registrations.push(
       signUp({ id: "other-signup", pay_token: "f".repeat(32), user_id: FRIEND_ACCOUNT, contact_email: "friend@example.com" }),
     );
-    expect(await unlinkElementalDiscord(TOKEN, owner())).toBe("unlinked");
+    expect(await unlinkElementalDiscord(TOKEN, owner(), await proofFor())).toBe("unlinked");
     expect(reg()).toMatchObject({ user_id: OWNER, discord_user_id: null });
     expect(guildFetch).not.toHaveBeenCalled();
     expect(tables.elemental_audit[0]).toMatchObject({ detail: expect.objectContaining({ role: "kept" }) });
@@ -235,19 +284,19 @@ describe("unlinkElementalDiscord", () => {
   it("still unlinks when Discord refuses the role removal", async () => {
     jest.mocked(guildFetch).mockResolvedValue(new Response("nope", { status: 500 }));
     jest.spyOn(console, "error").mockImplementation(() => {});
-    expect(await unlinkElementalDiscord(TOKEN, owner())).toBe("unlinked");
+    expect(await unlinkElementalDiscord(TOKEN, owner(), await proofFor())).toBe("unlinked");
     expect(tables.elemental_audit[0]).toMatchObject({ detail: expect.objectContaining({ role: "error" }) });
   });
 
   it("stops at the rate limit before writing anything", async () => {
     jest.mocked(checkRateLimit).mockResolvedValue({ allowed: false, remaining: 0, resetAt: new Date() });
-    expect(await unlinkElementalDiscord(TOKEN, owner())).toBe("rate_limited");
+    expect(await unlinkElementalDiscord(TOKEN, owner(), await proofFor())).toBe("rate_limited");
     expectNothingChanged();
   });
 
   it("says there is nothing to undo when no Discord is linked", async () => {
     tables.hackathon_event_registrations[0] = signUp({ user_id: OWNER, discord_user_id: null, discord_username: null });
-    expect(await unlinkElementalDiscord(TOKEN, owner())).toBe("no_discord");
+    expect(await unlinkElementalDiscord(TOKEN, owner(), await proofFor())).toBe("no_discord");
     expect(guildFetch).not.toHaveBeenCalled();
   });
 });

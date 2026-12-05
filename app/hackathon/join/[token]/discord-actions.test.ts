@@ -5,7 +5,10 @@ import { prepareElementalDiscordLink, unlinkElementalDiscordAction } from "./dis
 jest.mock("server-only", () => ({}));
 
 const mockSetCookie = jest.fn();
-jest.mock("next/headers", () => ({ cookies: async () => ({ set: mockSetCookie }) }));
+let mockProofCookie: string | undefined;
+jest.mock("next/headers", () => ({
+  cookies: async () => ({ set: mockSetCookie, get: (name: string) => (name === "el_discord_unlink" && mockProofCookie ? { value: mockProofCookie } : undefined) }),
+}));
 
 let mockUser: { id: string } | null = null;
 jest.mock("@/utils/supabase/server", () => ({
@@ -34,6 +37,7 @@ const TOKEN = "0123456789abcdef0123456789abcdef";
 
 beforeEach(() => {
   mockUser = null;
+  mockProofCookie = undefined;
   mockRow = { id: "reg-1", status: "paid", user_id: null };
 });
 
@@ -74,10 +78,20 @@ describe("prepareElementalDiscordLink (security review of #451)", () => {
 describe("unlinkElementalDiscordAction", () => {
   it("passes the server session's user, so the pay link alone carries no say", async () => {
     expect(await unlinkElementalDiscordAction(TOKEN)).toBe("signed_out");
-    expect(mockUnlink).toHaveBeenLastCalledWith(TOKEN, null);
+    expect(mockUnlink).toHaveBeenLastCalledWith(TOKEN, null, null);
     mockUser = { id: "owner" };
+    mockProofCookie = "proof-value";
     await unlinkElementalDiscordAction(TOKEN);
-    expect(mockUnlink).toHaveBeenLastCalledWith(TOKEN, { id: "owner" });
+    expect(mockUnlink).toHaveBeenLastCalledWith(TOKEN, { id: "owner" }, "proof-value");
+  });
+
+  it("drops the proof cookie once it is spent", async () => {
+    mockUser = { id: "owner" };
+    mockProofCookie = "proof-value";
+    mockUnlink.mockResolvedValueOnce("unlinked");
+    mockSetCookie.mockClear();
+    expect(await unlinkElementalDiscordAction(TOKEN)).toBe("unlinked");
+    expect(mockSetCookie).toHaveBeenCalledWith("el_discord_unlink", "", expect.objectContaining({ maxAge: 0, httpOnly: true }));
   });
 
   it("refuses a malformed token without looking further", async () => {
