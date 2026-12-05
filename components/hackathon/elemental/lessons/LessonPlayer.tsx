@@ -45,7 +45,7 @@ function savedAnswers(viewer: LessonViewer, lessonId: string): Map<number, strin
 
 /** One clip, or a placeholder while it is still to be picked. Only the selected part's clip is on the page. */
 function Clip({ part }: { part: LessonPart }) {
-  const src = clipUrl(part.youtubeId);
+  const src = clipUrl(part.youtubeId, part.start, part.end);
   return (
     <div className={styles.clip} data-testid="lesson-clip">
       {src ? (
