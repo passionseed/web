@@ -1,74 +1,70 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+/**
+ * A mentor's home: who booked them, with accept and decline. In the Elemental
+ * owner pages' look (OwnerFrame). Elemental has one kind of mentor, so there
+ * is no type badge; an account left as a "group" mentor from the first
+ * edition still gets its team-submissions tab.
+ */
+
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
-import gsap from "gsap";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+
+import { OwnerFrame, Tag } from "@/components/hackathon/elemental/owner-kit/OwnerFrame";
 import MentorBookingCard from "@/components/hackathon/mentor/MentorBookingCard";
 import MentorStatsRow from "@/components/hackathon/mentor/MentorStatsRow";
 import { MentorTeamSubmissions } from "@/components/hackathon/mentor/MentorTeamSubmissions";
+import { Section } from "@/components/hackathon/mentor/mentor-ui";
+import { EL } from "@/components/hackathon/poster/elemental/brand";
 import type { MentorProfile, MentorBooking, MentorTeamAssignment } from "@/types/mentor";
 
 type BookingFilter = "upcoming" | "past" | "all";
 type DashTab = "bookings" | "teams";
 
-const SESSION_TYPE_BADGE: Record<
-  string,
-  { label: string; color: string; bg: string }
-> = {
-  healthcare: {
-    label: "Healthcare Mentor",
-    color: "#65ABFC",
-    bg: "rgba(101,171,252,0.12)",
-  },
-  group: {
-    label: "Group Mentor",
-    color: "#A594BA",
-    bg: "rgba(165,148,186,0.12)",
-  },
-};
+const FILTERS: Array<{ key: BookingFilter; label: string; empty: string }> = [
+  { key: "upcoming", label: "กำลังจะถึง", empty: "ยังไม่มีนัดที่กำลังจะถึง เมื่อมีทีมจอง นัดจะขึ้นที่นี่" },
+  { key: "past", label: "ผ่านมาแล้ว", empty: "ยังไม่มีนัดที่ผ่านมา" },
+  { key: "all", label: "ทั้งหมด", empty: "ยังไม่มีการจอง" },
+];
 
-function LineBadge({ connected }: { connected: boolean }) {
+const DASH_TABS: Array<{ key: DashTab; label: string }> = [
+  { key: "bookings", label: "การจอง" },
+  { key: "teams", label: "งานของทีม" },
+];
+
+/** A pair or trio of square tabs, the chosen one filled cream, as the owner page's login tabs. */
+function Tabs<K extends string>({ tabs, value, onChange, label }: { tabs: Array<{ key: K; label: string }>; value: K; onChange: (k: K) => void; label: string }) {
   return (
-    <span
-      className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full font-medium font-[family-name:var(--font-mitr)]"
-      style={{
-        color: connected ? "#34d399" : "#5a7a94",
-        background: connected ? "rgba(52,211,153,0.12)" : "rgba(90,122,148,0.12)",
-        border: `1px solid ${connected ? "rgba(52,211,153,0.3)" : "rgba(74,107,130,0.25)"}`,
-      }}
-    >
-      <span
-        className="w-2 h-2 rounded-full"
-        style={{
-          background: connected ? "#34d399" : "#5a7a94",
-          boxShadow: connected ? "0 0 6px rgba(52,211,153,0.5)" : "none",
-        }}
-      />
-      Line {connected ? "Connected" : "Not Connected"}
-    </span>
+    <div className="grid max-w-[560px]" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }} role="tablist" aria-label={label}>
+      {tabs.map((t) => {
+        const on = value === t.key;
+        return (
+          <button
+            key={t.key}
+            type="button"
+            role="tab"
+            aria-selected={on}
+            onClick={() => onChange(t.key)}
+            className="min-h-[48px] px-3 text-[17px]"
+            style={{ border: `1px solid ${EL.cream}`, background: on ? EL.cream : "transparent", color: on ? EL.ink : EL.cream, fontWeight: on ? 400 : 300 }}
+          >
+            {t.label}
+          </button>
+        );
+      })}
+    </div>
   );
 }
 
 export default function MentorDashboardPage() {
   const router = useRouter();
-  const pageRef = useRef<HTMLDivElement>(null);
   const [mentor, setMentor] = useState<MentorProfile | null>(null);
   const [bookings, setBookings] = useState<MentorBooking[]>([]);
   const [assignments, setAssignments] = useState<MentorTeamAssignment[]>([]);
   const [filter, setFilter] = useState<BookingFilter>("upcoming");
   const [dashTab, setDashTab] = useState<DashTab>("bookings");
   const [toggling, setToggling] = useState(false);
-
-  useEffect(() => {
-    if (!mentor || !pageRef.current) return;
-    gsap.fromTo(
-      pageRef.current,
-      { opacity: 0, y: 20 },
-      { opacity: 1, y: 0, duration: 0.6, ease: "power2.out" }
-    );
-  }, [mentor]);
 
   useEffect(() => {
     fetch("/api/hackathon/mentor/me")
@@ -141,218 +137,74 @@ export default function MentorDashboardPage() {
 
   if (!mentor) {
     return (
-      <div
-        className="min-h-screen flex items-center justify-center"
-        style={{ background: "#010108" }}
-      >
-        <div className="w-8 h-8 rounded-full border-2 border-[#91C4E3]/30 border-t-[#91C4E3] animate-spin" />
-      </div>
+      <OwnerFrame tag="Mentor">
+        <p className="mt-12 text-[18px]" style={{ fontWeight: 300, color: EL.creamSoft }} role="status">
+          กำลังโหลด
+        </p>
+      </OwnerFrame>
     );
   }
 
-  const badge =
-    SESSION_TYPE_BADGE[mentor.session_type] ?? SESSION_TYPE_BADGE.healthcare;
+  const isGroup = mentor.session_type === "group";
+  const showBookings = !isGroup || dashTab === "bookings";
 
   return (
-    <div
-      className="min-h-screen text-white relative overflow-hidden py-16"
-      style={{
-        background: "linear-gradient(to bottom, #010108 0%, #010210 60%, #010D18 100%)",
-      }}
-    >
-      <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-[#91C4E3] opacity-4 blur-[150px] rounded-full pointer-events-none" />
-      <div className="absolute bottom-0 left-0 w-[400px] h-[400px] bg-[#9D81AC] opacity-4 blur-[150px] rounded-full pointer-events-none" />
+    <OwnerFrame tag="Mentor">
+      <h1 className="mt-12 break-words text-[40px] leading-[1.15] sm:text-[60px]" style={{ fontWeight: 200 }}>
+        {mentor.full_name}
+      </h1>
+      <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1">
+        {mentor.is_approved ? <Tag color={EL.toxicCyan}>อนุมัติแล้ว</Tag> : <Tag color={EL.flameCore}>รอทีมงานอนุมัติ</Tag>}
+        {mentor.line_user_id ? <Tag color={EL.toxicCyan}>เชื่อมต่อ LINE แล้ว</Tag> : <Tag>ยังไม่เชื่อมต่อ LINE</Tag>}
+      </p>
+      {!mentor.is_approved && (
+        <p className="mt-3 max-w-[560px] text-[18px] leading-[1.6]" style={{ fontWeight: 300, color: EL.creamSoft }}>
+          ทีมนักเรียนจะเห็นโปรไฟล์และจองเวลาของคุณได้เมื่อทีมงานอนุมัติแล้ว ระหว่างนี้ใส่รูปและเวลาที่สะดวกไว้ก่อนได้
+        </p>
+      )}
+      <Link href="/hackathon/mentor/profile" className="mt-6 inline-flex min-h-[48px] items-center px-5 text-[17px]" style={{ border: `1px solid ${EL.cream}`, fontWeight: 400 }}>
+        แก้โปรไฟล์และเวลาที่สะดวก
+      </Link>
 
-      <div
-        ref={pageRef}
-        className="relative z-10 max-w-5xl mx-auto px-6 space-y-8 opacity-0"
-      >
-        {/* Header */}
-        <div className="flex items-start justify-between">
-          <div>
-            <p
-              className="text-xs tracking-widest uppercase font-[family-name:var(--font-mitr)]"
-              style={{ color: "#5a7a94" }}
-            >
-              Mentor Portal
-            </p>
-            <h1 className="text-3xl font-medium text-white mt-1 font-[family-name:var(--font-bai-jamjuree)]">
-              {mentor.full_name}
-            </h1>
-            <div className="flex items-center gap-2 mt-2 flex-wrap">
-              <span
-                className="text-xs px-3 py-1 rounded-full font-medium font-[family-name:var(--font-mitr)]"
-                style={{
-                  color: badge.color,
-                  background: badge.bg,
-                  border: `1px solid ${badge.color}40`,
-                }}
-              >
-                {badge.label}
-              </span>
-              {mentor.is_approved ? (
-                <span
-                  className="text-xs px-3 py-1 rounded-full font-medium font-[family-name:var(--font-mitr)]"
-                  style={{
-                    color: "#34d399",
-                    background: "rgba(52,211,153,0.12)",
-                    border: "1px solid rgba(52,211,153,0.3)",
-                  }}
-                >
-                  Active
-                </span>
-              ) : (
-                <span
-                  className="text-xs px-3 py-1 rounded-full font-medium font-[family-name:var(--font-mitr)]"
-                  style={{
-                    color: "#f59e0b",
-                    background: "rgba(245,158,11,0.12)",
-                    border: "1px solid rgba(245,158,11,0.3)",
-                  }}
-                >
-                  Pending Approval
-                </span>
-              )}
-              <LineBadge connected={!!mentor.line_user_id} />
-            </div>
-          </div>
-          <div className="flex flex-col items-end gap-2 shrink-0">
-            <Button
-              asChild
-              variant="outline"
-              className="border-[#4a6b82]/40 text-[#91C4E3] hover:bg-[#91C4E3]/10 font-[family-name:var(--font-mitr)]"
-            >
-              <Link href="/hackathon/mentor/profile">Edit Profile</Link>
-            </Button>
-          </div>
+      <div className="mt-10">
+        <MentorStatsRow bookings={bookings} sessionType={mentor.session_type} assignments={assignments} look="elemental" />
+      </div>
+
+      {isGroup && (
+        <div className="mt-8">
+          <Tabs tabs={DASH_TABS} value={dashTab} onChange={setDashTab} label="การจองหรืองานของทีม" />
         </div>
+      )}
 
-        {/* Stats */}
-        <MentorStatsRow
-          bookings={bookings}
-          sessionType={mentor.session_type}
-          assignments={assignments}
-          maxHoursPerWeek={mentor.max_hours_per_week}
-        />
-
-        {/* Group mentor tab nav */}
-        {mentor.session_type === "group" && (
-          <div
-            className="flex gap-1 p-1 rounded-xl"
-            style={{
-              background: "rgba(13,18,25,0.8)",
-              border: "1px solid rgba(74,107,130,0.25)",
-            }}
-          >
-            {(["bookings", "teams"] as DashTab[]).map((tab) => (
-              <button
-                key={tab}
-                onClick={() => setDashTab(tab)}
-                className="flex-1 py-2 rounded-lg text-sm transition-all font-[family-name:var(--font-mitr)]"
-                style={{
-                  background:
-                    dashTab === tab ? "rgba(145,196,227,0.15)" : "transparent",
-                  color: dashTab === tab ? "#91C4E3" : "#5a7a94",
-                  border:
-                    dashTab === tab
-                      ? "1px solid rgba(145,196,227,0.3)"
-                      : "1px solid transparent",
-                }}
-              >
-                {tab === "teams" ? "Team Submissions" : "My Bookings"}
-              </button>
-            ))}
-          </div>
-        )}
-
-        {/* Teams view (group mentors only) */}
-        {mentor.session_type === "group" && dashTab === "teams" && (
-          <div
-            className="rounded-3xl p-6"
-            style={{
-              background:
-                "linear-gradient(135deg, rgba(13,18,25,0.9), rgba(18,28,41,0.8))",
-              border: "1px solid rgba(74,107,130,0.3)",
-            }}
-          >
+      {isGroup && dashTab === "teams" && (
+        <Section title="งานของทีม">
+          {/* First-edition panel, still in its own colours on a dark slab. */}
+          <div className="p-4 sm:p-6" style={{ background: "rgba(8,10,14,0.92)" }}>
             <MentorTeamSubmissions />
           </div>
-        )}
+        </Section>
+      )}
 
-        {/* Bookings section */}
-        {(mentor.session_type === "healthcare" || dashTab === "bookings") && (
-          <div
-            className="rounded-3xl p-6 space-y-5"
-            style={{
-              background:
-                "linear-gradient(135deg, rgba(13,18,25,0.9), rgba(18,28,41,0.8))",
-              border: "1px solid rgba(74,107,130,0.3)",
-            }}
-          >
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-medium text-white font-[family-name:var(--font-bai-jamjuree)]">
-                Bookings
-              </h2>
-              {/* Filter tabs */}
-              <div
-                className="flex gap-1 p-0.5 rounded-lg"
-                style={{
-                  background: "rgba(10,14,26,0.8)",
-                  border: "1px solid rgba(74,107,130,0.2)",
-                }}
-              >
-                {(["upcoming", "past", "all"] as BookingFilter[]).map((f) => (
-                  <button
-                    key={f}
-                    onClick={() => setFilter(f)}
-                    className="px-3 py-1 rounded-md text-xs transition-all font-[family-name:var(--font-mitr)] capitalize"
-                    style={{
-                      background:
-                        filter === f ? "rgba(145,196,227,0.15)" : "transparent",
-                      color: filter === f ? "#91C4E3" : "#5a7a94",
-                    }}
-                  >
-                    {f}
-                  </button>
-                ))}
-              </div>
+      {showBookings && (
+        <Section title="การจองของทีม">
+          <Tabs tabs={FILTERS} value={filter} onChange={setFilter} label="ช่วงเวลาของนัด" />
+          {filteredBookings.length === 0 ? (
+            <p className="mt-6 text-[18px] leading-[1.6]" style={{ fontWeight: 300, color: EL.creamSoft }}>
+              {FILTERS.find((f) => f.key === filter)?.empty}
+            </p>
+          ) : (
+            <div className="mt-6 space-y-3">
+              {filteredBookings.map((b) => (
+                <MentorBookingCard key={b.id} booking={b} look="elemental" onUpdate={(updated) => setBookings((prev) => prev.map((x) => (x.id === updated.id ? updated : x)))} />
+              ))}
             </div>
+          )}
+        </Section>
+      )}
 
-            {filteredBookings.length === 0 ? (
-              <p
-                className="text-center text-sm py-8 font-[family-name:var(--font-mitr)]"
-                style={{ color: "#5a7a94" }}
-              >
-                No {filter} bookings yet.
-              </p>
-            ) : (
-              <div className="space-y-3">
-                {filteredBookings.map((b) => (
-                  <MentorBookingCard
-                    key={b.id}
-                    booking={b}
-                    onUpdate={(updated) =>
-                      setBookings((prev) =>
-                        prev.map((x) => (x.id === updated.id ? updated : x))
-                      )
-                    }
-                  />
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-
-        <button
-          onClick={handleLogout}
-          className="w-full text-sm transition-colors py-2 font-[family-name:var(--font-mitr)]"
-          style={{ color: "#5a7a94" }}
-          onMouseEnter={(e) => (e.currentTarget.style.color = "#f87171")}
-          onMouseLeave={(e) => (e.currentTarget.style.color = "#5a7a94")}
-        >
-          Log out
-        </button>
-      </div>
-    </div>
+      <button type="button" onClick={handleLogout} className="mt-12 min-h-[44px] text-[16px] underline underline-offset-4" style={{ fontWeight: 300, color: EL.creamSoft }}>
+        ออกจากระบบ (Log out)
+      </button>
+    </OwnerFrame>
   );
 }

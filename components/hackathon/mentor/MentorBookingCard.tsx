@@ -2,6 +2,9 @@
 
 import { useState } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
+import { RULE, Tag } from "@/components/hackathon/elemental/owner-kit/kit-ui";
+import { FIELD, FIELD_CLASS } from "@/components/hackathon/mentor/mentor-ui";
+import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
 import type { MentorBooking } from "@/types/mentor";
 
 const STATUS_STYLES: Record<string, { label: string; color: string; bg: string }> = {
@@ -10,9 +13,18 @@ const STATUS_STYLES: Record<string, { label: string; color: string; bg: string }
   cancelled: { label: "Cancelled", color: "#f87171", bg: "rgba(248,113,113,0.12)" },
 };
 
+/** The same three states on the Elemental dashboard: Space Mono [tags] in the brand's colours. */
+const EL_STATUS: Record<string, { label: string; color: string }> = {
+  pending: { label: "รอตอบรับ", color: EL.flameCore },
+  confirmed: { label: "ยืนยันแล้ว", color: EL.toxicCyan },
+  cancelled: { label: "ยกเลิกแล้ว", color: EL.flameLight },
+};
+
 type Props = {
   booking: MentorBooking;
   onUpdate?: (updated: MentorBooking) => void;
+  /** "classic" is the first edition's blue glass; "elemental" is the owner pages' cream on char. */
+  look?: "classic" | "elemental";
 };
 
 type ParsedBookingNotes = {
@@ -70,7 +82,7 @@ function parseBookingNotes(notes: string | null): ParsedBookingNotes | null {
   };
 }
 
-export default function MentorBookingCard({ booking: initial, onUpdate }: Props) {
+export default function MentorBookingCard({ booking: initial, onUpdate, look = "classic" }: Props) {
   const [booking, setBooking] = useState(initial);
   const [loading, setLoading] = useState<"confirmed" | "cancelled" | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -107,6 +119,163 @@ export default function MentorBookingCard({ booking: initial, onUpdate }: Props)
   };
 
   const canConfirmCancel = cancelReason.trim().length >= 10;
+
+  if (look === "elemental") {
+    const status = EL_STATUS[booking.status] ?? EL_STATUS.pending;
+    const who = booking.group_name || booking.student_name || (booking.student_id ? `นักเรียน ${booking.student_id.slice(0, 6)}` : "ยังไม่มีทีมจอง");
+    const when = `${dt.toLocaleDateString("th-TH", { weekday: "short", day: "numeric", month: "short", timeZone: "Asia/Bangkok" })} ${dt.toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Bangkok" })} น.`;
+    const busy = loading !== null;
+    const outline = { border: `1px solid ${EL.cream}`, color: EL.cream, fontWeight: 400 } as const;
+    const details: Array<[string, string | null]> = parsedNotes
+      ? [
+          ["Track", parsedNotes.track],
+          ["รายละเอียดไอเดีย", parsedNotes.ideaDetails],
+          ["สิ่งที่อยากให้ Mentor ช่วย", parsedNotes.mentorHelp],
+        ]
+      : [];
+
+    return (
+      <div className="px-4 py-4 sm:px-5" style={{ border: RULE, background: "rgba(30,28,26,0.6)" }}>
+        <div className="flex items-start justify-between gap-4">
+          <div className="min-w-0">
+            <p className="text-[20px] leading-[1.35]" style={{ fontWeight: 400 }}>
+              {who}
+            </p>
+            <p className="mt-1 text-[15px]" style={{ fontFamily: EL_FONT.mono, color: EL.creamSoft }}>
+              {when} · {booking.duration_minutes} นาที
+            </p>
+            {booking.status === "confirmed" && booking.discord_room != null && (
+              <p className="mt-1 text-[15px]" style={{ fontFamily: EL_FONT.mono, color: EL.toxicCyan }}>
+                Discord Room {booking.discord_room}
+              </p>
+            )}
+            {booking.notes && !parsedNotes && (
+              <p className="mt-2 whitespace-pre-wrap text-[16px] leading-[1.6]" style={{ fontWeight: 300, color: EL.creamSoft }}>
+                {booking.notes}
+              </p>
+            )}
+            {booking.status === "cancelled" && booking.cancellation_reason && (
+              <p className="mt-2 text-[16px] leading-[1.6]" style={{ fontWeight: 300, color: EL.flameLight }}>
+                เหตุผล: {booking.cancellation_reason}
+              </p>
+            )}
+          </div>
+          <span className="flex-none whitespace-nowrap">
+            <Tag color={status.color}>{status.label}</Tag>
+          </span>
+        </div>
+
+        {error && (
+          <p className="mt-3 text-[16px]" style={{ color: EL.flameLight }} role="alert">
+            {error}
+          </p>
+        )}
+
+        {booking.status === "pending" && (
+          <div className="mt-4 grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => updateStatus("confirmed")}
+              disabled={busy}
+              className={`min-h-[48px] px-4 text-[17px] ${busy ? "opacity-40" : ""}`}
+              style={{ background: EL.cream, color: EL.ink, fontWeight: 400 }}
+            >
+              {loading === "confirmed" ? "กำลังบันทึก" : "ตอบรับ"}
+            </button>
+            <button type="button" onClick={() => updateStatus("cancelled")} disabled={busy} className={`min-h-[48px] px-4 text-[17px] ${busy ? "opacity-40" : ""}`} style={outline}>
+              {loading === "cancelled" ? "กำลังบันทึก" : "ไม่สะดวก"}
+            </button>
+          </div>
+        )}
+
+        {parsedNotes && (
+          <div className="mt-3">
+            <button
+              type="button"
+              onClick={() => setShowDetails((current) => !current)}
+              aria-expanded={showDetails}
+              className="flex min-h-[44px] items-center gap-2 text-[16px] underline underline-offset-4"
+              style={{ fontWeight: 300 }}
+            >
+              {showDetails ? "ซ่อนรายละเอียด" : "ดูรายละเอียดจากทีม"}
+              {showDetails ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+            </button>
+            {showDetails && (
+              <dl className="mt-2 space-y-4 pt-4" style={{ borderTop: RULE }}>
+                {details.map(([label, value]) =>
+                  value ? (
+                    <div key={label}>
+                      <dt className="text-[14px]" style={{ fontFamily: EL_FONT.mono, color: EL.creamSoft }}>
+                        {label}
+                      </dt>
+                      <dd className="mt-1 whitespace-pre-wrap text-[17px] leading-[1.6]" style={{ fontWeight: 300 }}>
+                        {value}
+                      </dd>
+                    </div>
+                  ) : null
+                )}
+              </dl>
+            )}
+          </div>
+        )}
+
+        {booking.status === "confirmed" && !showCancelModal && (
+          <button
+            type="button"
+            onClick={() => setShowCancelModal(true)}
+            disabled={busy}
+            className="mt-2 min-h-[44px] text-[16px] underline underline-offset-4"
+            style={{ fontWeight: 300, color: EL.creamSoft }}
+          >
+            ยกเลิกนัดนี้
+          </button>
+        )}
+
+        {booking.status === "confirmed" && showCancelModal && (
+          <div className="mt-4 px-4 py-4" style={{ border: `1px solid ${EL.flame}` }}>
+            <label className="block">
+              <span className="text-[18px]" style={{ fontWeight: 400 }}>
+                ยกเลิกนัดนี้
+              </span>{" "}
+              <span className="text-[15px]" style={{ fontWeight: 300, color: EL.creamSoft }}>
+                บอกเหตุผลให้ทีมทราบ อย่างน้อย 10 ตัวอักษร
+              </span>
+              <textarea value={cancelReason} onChange={(e) => setCancelReason(e.target.value)} rows={3} className={`${FIELD_CLASS} resize-none`} style={FIELD} />
+            </label>
+            {!canConfirmCancel && (
+              <p className="mt-2 text-[15px]" style={{ fontWeight: 300, color: EL.creamSoft }}>
+                อีก {10 - cancelReason.trim().length} ตัวอักษร
+              </p>
+            )}
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => updateStatus("cancelled", cancelReason)}
+                disabled={!canConfirmCancel || busy}
+                className={`min-h-[48px] px-4 text-[17px] ${!canConfirmCancel || busy ? "opacity-40" : ""}`}
+                style={{ border: `1px solid ${EL.flameLight}`, color: EL.flameLight, fontWeight: 400 }}
+              >
+                {loading === "cancelled" ? "กำลังยกเลิก" : "ยืนยันยกเลิก"}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowCancelModal(false);
+                  setCancelReason("");
+                  setError(null);
+                }}
+                disabled={busy}
+                className={`min-h-[48px] px-4 text-[17px] ${busy ? "opacity-40" : ""}`}
+                style={outline}
+              >
+                เก็บนัดไว้
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div

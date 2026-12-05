@@ -1,3 +1,5 @@
+import { RULE } from "@/components/hackathon/elemental/owner-kit/kit-ui";
+import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
 import type { MentorBooking, MentorSessionType, MentorTeamAssignment } from "@/types/mentor";
 
 type Props = {
@@ -5,9 +7,11 @@ type Props = {
   sessionType: MentorSessionType;
   assignments?: MentorTeamAssignment[];
   maxHoursPerWeek?: number | null;
+  /** "elemental" draws the owner pages' ruled numbers, with Thai labels and no weekly cap. */
+  look?: "classic" | "elemental";
 };
 
-export default function MentorStatsRow({ bookings, sessionType, assignments = [], maxHoursPerWeek }: Props) {
+export default function MentorStatsRow({ bookings, sessionType, assignments = [], maxHoursPerWeek, look = "classic" }: Props) {
   const now = new Date();
   const weekStart = new Date(now);
   weekStart.setDate(now.getDate() - now.getDay());
@@ -48,6 +52,30 @@ export default function MentorStatsRow({ bookings, sessionType, assignments = []
               : totalHours.toFixed(1),
           },
         ];
+
+  if (look === "elemental") {
+    const live = bookings.filter((b) => b.status !== "cancelled");
+    const waiting = bookings.filter((b) => b.status === "pending" && new Date(b.slot_datetime) >= now).length;
+    const figures = [
+      { label: "รอคุณตอบรับ", value: String(waiting) },
+      { label: "นัดทั้งหมด", value: String(live.length) },
+      { label: "ชั่วโมงรวม", value: totalHours.toFixed(1) },
+    ];
+    return (
+      <dl className="grid grid-cols-3" style={{ borderTop: RULE, borderBottom: RULE }}>
+        {figures.map((f, i) => (
+          <div key={f.label} className="flex flex-col-reverse px-3 py-4 sm:px-5" style={i > 0 ? { borderLeft: RULE } : undefined}>
+            <dt className="mt-1 text-[15px] leading-[1.4]" style={{ fontWeight: 300, color: EL.creamSoft }}>
+              {f.label}
+            </dt>
+            <dd className="text-[34px] leading-none" style={{ fontFamily: EL_FONT.mono, color: EL.cream }}>
+              {f.value}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    );
+  }
 
   return (
     <div className="grid grid-cols-3 gap-4">

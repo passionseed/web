@@ -1,25 +1,21 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+/** Mentor login, in the Elemental owner pages' look (OwnerFrame). */
+
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
-import gsap from "gsap";
+import { useState } from "react";
+
+import { OwnerFrame } from "@/components/hackathon/elemental/owner-kit/OwnerFrame";
+import { FIELD, FIELD_CLASS, FieldLabel, Notice, PrimaryButton } from "@/components/hackathon/mentor/mentor-ui";
+import { EL } from "@/components/hackathon/poster/elemental/brand";
+import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 
 export default function MentorLoginPage() {
   const router = useRouter();
-  const formRef = useRef<HTMLDivElement>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [form, setForm] = useState({ email: "", password: "" });
-
-  useEffect(() => {
-    if (!formRef.current) return;
-    gsap.fromTo(
-      formRef.current,
-      { opacity: 0, y: 30 },
-      { opacity: 1, y: 0, duration: 0.6, ease: "power2.out", delay: 0.2 }
-    );
-  }, []);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
@@ -38,119 +34,55 @@ export default function MentorLoginPage() {
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || "Login failed");
+        setError(data.error || "เข้าสู่ระบบไม่สำเร็จ (Login failed)");
         return;
       }
       router.push("/hackathon/mentor/dashboard");
     } catch {
-      setError("Something went wrong. Please try again.");
+      setError("มีบางอย่างผิดพลาด ลองใหม่อีกครั้ง (Something went wrong)");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div
-      className="min-h-screen text-white relative overflow-hidden flex items-center justify-center"
-      style={{
-        background: "linear-gradient(to bottom, #010108 0%, #010210 60%, #010D18 100%)",
-      }}
-    >
-      {/* Ambient orbs */}
-      <div className="absolute top-1/4 right-1/4 w-[400px] h-[400px] bg-[#91C4E3] opacity-5 blur-[120px] rounded-full pointer-events-none" />
-      <div className="absolute bottom-1/4 left-1/4 w-[300px] h-[300px] bg-[#9D81AC] opacity-5 blur-[120px] rounded-full pointer-events-none" />
+    <OwnerFrame tag="Mentor">
+      <h1 className="mt-12 text-[40px] leading-[1.15] sm:text-[60px]" style={{ fontWeight: 200 }}>
+        เข้าสู่ระบบ Mentor
+      </h1>
+      <p className="mt-3 max-w-[560px] text-[18px] leading-[1.6]" style={{ fontWeight: 300, color: EL.creamSoft }}>
+        สำหรับ Mentor ของ <span style={{ fontStyle: "italic" }}>{ELEMENTAL.edition}</span> Hackathon ดูการจองของทีม แก้โปรไฟล์และเวลาที่สะดวกได้ที่นี่
+      </p>
 
-      <div ref={formRef} className="relative z-10 w-full max-w-md px-6 py-12 opacity-0">
-        <button
-          onClick={() => router.push("/hackathon")}
-          className="flex items-center gap-2 text-[#91C4E3] hover:text-white text-sm mb-8 transition-colors font-[family-name:var(--font-mitr)]"
-        >
-          ← Back
-        </button>
-
-        <div
-          className="rounded-2xl p-8"
-          style={{
-            background: "rgba(13,18,25,0.85)",
-            backdropFilter: "blur(12px)",
-            border: "1px solid rgba(145,196,227,0.2)",
-            boxShadow: "0 0 40px rgba(145,196,227,0.08)",
-          }}
-        >
-          <h1 className="text-3xl font-medium mb-1 bg-gradient-to-r from-[#91C4E3] to-[#65ABFC] bg-clip-text text-transparent font-[family-name:var(--font-bai-jamjuree)]">
-            Mentor Login
-          </h1>
-          <p className="text-gray-400 text-sm mb-2 font-[family-name:var(--font-mitr)]">
-            The Next Decade Hackathon 2026
-          </p>
-          <p className="text-gray-500 text-xs mb-8 font-[family-name:var(--font-mitr)]">
-            New mentor?{" "}
-            <button
-              onClick={() => router.push("/hackathon/mentor/register")}
-              className="text-[#91C4E3] hover:underline"
-            >
-              Register here
-            </button>
-          </p>
-
-          {error && (
-            <div
-              className="mb-5 px-4 py-3 rounded-xl text-sm font-[family-name:var(--font-mitr)]"
-              style={{
-                background: "rgba(255,70,70,0.08)",
-                border: "1px solid rgba(255,70,70,0.25)",
-                color: "#ff8888",
-              }}
-            >
-              {error}
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit} className="space-y-5">
-            {(["email", "password"] as const).map((field) => (
-              <div key={field}>
-                <label
-                  className="block text-sm text-gray-400 mb-1 font-[family-name:var(--font-mitr)] capitalize"
-                >
-                  {field}
-                </label>
-                <input
-                  name={field}
-                  type={field}
-                  value={form[field]}
-                  onChange={handleChange}
-                  required
-                  placeholder={field === "email" ? "you@example.com" : "Your password"}
-                  className="w-full rounded-xl px-4 py-3 text-white placeholder-gray-600 outline-none font-[family-name:var(--font-mitr)]"
-                  style={{
-                    background: "#0a0e1a",
-                    border: "1px solid rgba(145,196,227,0.2)",
-                    transition: "border-color 0.2s",
-                  }}
-                  onFocus={(e) =>
-                    (e.target.style.borderColor = "rgba(145,196,227,0.6)")
-                  }
-                  onBlur={(e) =>
-                    (e.target.style.borderColor = "rgba(145,196,227,0.2)")
-                  }
-                />
-              </div>
-            ))}
-
-            <Button
-              type="submit"
-              disabled={loading}
-              className="w-full text-white py-3 rounded-full text-lg transition-all duration-300 mt-2 disabled:opacity-50 font-[family-name:var(--font-mitr)]"
-              style={{
-                background: "#9D81AC",
-                boxShadow: "0 0 30px rgba(157,129,172,0.4)",
-              }}
-            >
-              {loading ? "Logging in..." : "Log In"}
-            </Button>
-          </form>
+      <form onSubmit={handleSubmit} className="mt-8 max-w-[560px]">
+        <div className="grid gap-4">
+          <label className="block">
+            <FieldLabel hint="Email">อีเมล</FieldLabel>
+            <input name="email" type="email" value={form.email} onChange={handleChange} required autoComplete="email" inputMode="email" className={FIELD_CLASS} style={FIELD} />
+          </label>
+          <label className="block">
+            <FieldLabel hint="Password">รหัสผ่าน</FieldLabel>
+            <input name="password" type="password" value={form.password} onChange={handleChange} required autoComplete="current-password" className={FIELD_CLASS} style={FIELD} />
+          </label>
         </div>
-      </div>
-    </div>
+
+        {error && (
+          <div className="mt-6">
+            <Notice tone="error">{error}</Notice>
+          </div>
+        )}
+
+        <PrimaryButton type="submit" busy={loading} className="mt-6">
+          {loading ? "กำลังเข้าสู่ระบบ" : "เข้าสู่ระบบ"}
+        </PrimaryButton>
+      </form>
+
+      <p className="mt-6 text-[16px] leading-[1.6]" style={{ fontWeight: 300, color: EL.creamSoft }}>
+        ยังไม่เคยสมัคร{" "}
+        <Link href="/hackathon/mentor/register" className="inline-flex min-h-[44px] items-center underline underline-offset-4" style={{ color: EL.cream, fontWeight: 400 }}>
+          สมัครเป็น Mentor ที่นี่ (Register)
+        </Link>
+      </p>
+    </OwnerFrame>
   );
 }
