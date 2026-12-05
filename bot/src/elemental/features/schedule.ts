@@ -25,6 +25,7 @@ import { buildElementalScene, type ElementalPlotInput } from "../../../../lib/el
 import { ElementalDbError, ElementalError } from "../api";
 import { say, type ElCtx, type ElementalFeature, type ElementalRuntime, type ElementalSettings } from "../context";
 import { SCHEDULE, type CaptionTotals, type SchedulePostName } from "../copy/schedule";
+import { startDbWatch } from "../dbWatch";
 import { isSnowflake } from "../ids";
 import { buildLegend, legendRows, type LegendRow } from "../legend";
 import { realSleep, withRetry } from "../queue";
@@ -874,6 +875,11 @@ export const feature: ElementalFeature = {
   start(rt) {
     const scheduler = createScheduler(rt, DEPS.get(rt));
     scheduler.start();
-    return () => scheduler.stop();
+    // The database watchdog posts its notes where the missed-post note goes (dbWatch.ts).
+    const stopDbWatch = startDbWatch(rt, { channelFor: staffChannel });
+    return () => {
+      stopDbWatch();
+      scheduler.stop();
+    };
   },
 };

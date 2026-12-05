@@ -40,6 +40,12 @@ export interface ElementalEnv {
    */
   webTeamSync?: false;
   /**
+   * The database watchdog (dbWatch.ts): once a minute the bot reads the
+   * database's numbers and posts to the staff channel when it nears its
+   * limits. On unless ELEMENTAL_DB_WATCH=off. Absent when on.
+   */
+  dbWatch?: false;
+  /**
    * The interview button (📝 บันทึกการคุย) under each team board's pin
    * (features/interview.ts): the servers it is on in, by id. From
    * ELEMENTAL_INTERVIEW_BUTTON (parseInterviewButton): edition keys from
@@ -229,6 +235,7 @@ export function parseElementalEnv(source: Source = process.env): ElementalEnv {
     // Absent (on) unless switched off.
     ...(optional(source, "ELEMENTAL_TEAM_BOARDS")?.toLowerCase() === "off" ? { teamBoards: false } : {}),
     ...(optional(source, "ELEMENTAL_WEB_SYNC")?.toLowerCase() === "off" ? { webTeamSync: false } : {}),
+    ...(optional(source, "ELEMENTAL_DB_WATCH")?.toLowerCase() === "off" ? { dbWatch: false } : {}),
     ...parseInterviewButton(optional(source, "ELEMENTAL_INTERVIEW_BUTTON"), required(source, "ELEMENTAL_GUILD_IDS")),
   };
 }
