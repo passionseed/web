@@ -2,6 +2,7 @@
  * @jest-environment node
  */
 import { isResendLimitError, sendTransactional, sentByBrevoAfterResendLimit, sendWithBrevo } from "../brevo-fallback";
+import { sendWithMailerSend } from "../mailersend";
 
 const message = {
   from: "PassionSeed <hi@noreply.passionseed.org>",
@@ -19,6 +20,8 @@ beforeEach(() => {
   process.env = { ...env, BREVO_API_KEY: "test-key" };
   delete process.env.BREVO_FROM_EMAIL;
   delete process.env.EMAIL_PRIMARY;
+  delete process.env.MAILERSEND_API_KEY;
+  delete process.env.MAILERSEND_FROM_EMAIL;
   fetchMock = jest.fn().mockResolvedValue({ ok: true, status: 201 });
   global.fetch = fetchMock as unknown as typeof fetch;
   jest.spyOn(console, "warn").mockImplementation(() => {});
@@ -120,5 +123,86 @@ describe("sendTransactional", () => {
     const resendSend = jest.fn().mockResolvedValue({ error: null });
     await expect(sendTransactional(message, resendSend)).resolves.toEqual({ error: null });
     expect(resendSend).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("MailerSend as the last backup", () => {
+  const limit = { message: "quota", statusCode: 429, name: "daily_quota_exceeded" };
+  const urls = () => fetchMock.mock.calls.map(([url]) => url);
+
+  beforeEach(() => {
+    process.env.MAILERSEND_API_KEY = "ms-key";
+  });
+
+  it("sends from hi@mail.passionseed.org with the original display name, body and reply-to", async () => {
+    await expect(sendWithMailerSend(message)).resolves.toEqual({ ok: true });
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe("https://api.mailersend.com/v1/email");
+    expect(init.headers.authorization).toBe("Bearer ms-key");
+    expect(JSON.parse(init.body)).toEqual({
+      from: { email: "hi@mail.passionseed.org", name: "PassionSeed" },
+      to: [{ email: "student@example.com" }],
+      subject: "รหัสเข้า",
+      html: "<p>สวัสดี</p>",
+      text: "สวัสดี",
+      reply_to: { email: "hi@passionseed.org" },
+    });
+  });
+
+  it("is off without a key", async () => {
+    delete process.env.MAILERSEND_API_KEY;
+    await expect(sendWithMailerSend(message)).resolves.toEqual({ ok: false, reason: "MAILERSEND_API_KEY not set" });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("takes the message when Resend and Brevo are both over their limits", async () => {
+    fetchMock.mockImplementation(async (url: string) =>
+      url.includes("brevo") ? { ok: false, status: 429 } : { ok: true, status: 202 },
+    );
+    const resendSend = jest.fn().mockResolvedValue({ error: limit });
+    await expect(sendTransactional(message, resendSend)).resolves.toEqual({ error: null });
+    expect(urls()).toEqual(["https://api.brevo.com/v3/smtp/email", "https://api.mailersend.com/v1/email"]);
+  });
+
+  it("is used straight after Resend when Brevo has no key", async () => {
+    delete process.env.BREVO_API_KEY;
+    const resendSend = jest.fn().mockResolvedValue({ error: limit });
+    await expect(sendTransactional(message, resendSend)).resolves.toEqual({ error: null });
+    expect(urls()).toEqual(["https://api.mailersend.com/v1/email"]);
+  });
+
+  it("is not used for a Resend error about the message itself", async () => {
+    const bad = { message: "bad", statusCode: 422, name: "validation_error" };
+    const resendSend = jest.fn().mockResolvedValue({ error: bad });
+    await expect(sendTransactional(message, resendSend)).resolves.toEqual({ error: bad });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("with EMAIL_PRIMARY=brevo is tried after Brevo and Resend both fail", async () => {
+    process.env.EMAIL_PRIMARY = "brevo";
+    fetchMock.mockImplementation(async (url: string) =>
+      url.includes("brevo") ? { ok: false, status: 429 } : { ok: true, status: 202 },
+    );
+    const resendSend = jest.fn().mockResolvedValue({ error: limit });
+    await expect(sendTransactional(message, resendSend)).resolves.toEqual({ error: null });
+    expect(urls()).toEqual(["https://api.brevo.com/v3/smtp/email", "https://api.mailersend.com/v1/email"]);
+  });
+
+  it("with EMAIL_PRIMARY=mailersend goes first and skips Resend when it sends", async () => {
+    process.env.EMAIL_PRIMARY = "mailersend";
+    const resendSend = jest.fn();
+    await expect(sendTransactional(message, resendSend)).resolves.toEqual({ error: null });
+    expect(urls()).toEqual(["https://api.mailersend.com/v1/email"]);
+    expect(resendSend).not.toHaveBeenCalled();
+  });
+
+  it("with EMAIL_PRIMARY=mailersend falls back to Resend, then Brevo, without retrying MailerSend", async () => {
+    process.env.EMAIL_PRIMARY = "mailersend";
+    fetchMock.mockImplementation(async (url: string) =>
+      url.includes("mailersend") ? { ok: false, status: 429 } : { ok: true, status: 201 },
+    );
+    const resendSend = jest.fn().mockResolvedValue({ error: limit });
+    await expect(sendTransactional(message, resendSend)).resolves.toEqual({ error: null });
+    expect(urls()).toEqual(["https://api.mailersend.com/v1/email", "https://api.brevo.com/v3/smtp/email"]);
   });
 });

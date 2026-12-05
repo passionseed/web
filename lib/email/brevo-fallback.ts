@@ -13,7 +13,13 @@
  *
  * EMAIL_PRIMARY=brevo flips the order: Brevo first, Resend only if Brevo
  * fails. Use it while Resend's daily cap is used up (decided 4 Dec 2026).
+ *
+ * MailerSend (mailersend.ts) is the last backup: when Brevo cannot take a
+ * message that Resend refused for its limit, MailerSend sends it. With
+ * EMAIL_PRIMARY=mailersend it goes first instead, then Resend, then Brevo.
+ * Without MAILERSEND_API_KEY this step is skipped.
  */
+import { displayName, mailerSendConfigured, sendWithMailerSend } from "./mailersend";
 
 export type FallbackMessage = {
   from: string;
@@ -33,13 +39,6 @@ export function isResendLimitError(error: unknown): boolean {
   const { statusCode, name } = error as { statusCode?: number | null; name?: unknown };
   if (statusCode === 429) return true;
   return typeof name === "string" && /quota|rate_limit/i.test(name);
-}
-
-/** "PassionSeed <hi@x>" -> "PassionSeed"; a bare address -> null. */
-function displayName(from: string): string | null {
-  const match = /^\s*"?([^"<]*?)"?\s*<[^>]+>\s*$/.exec(from);
-  const name = match?.[1]?.trim();
-  return name ? name : null;
 }
 
 /** Sends one message through Brevo's transactional API. Never throws. */
@@ -67,20 +66,46 @@ export async function sendWithBrevo(message: FallbackMessage): Promise<{ ok: tru
   }
 }
 
+type SendResult = { ok: true } | { ok: false; reason: string };
+type Backup = { name: string; send: (message: FallbackMessage) => Promise<SendResult> };
+
+const BREVO: Backup = { name: "Brevo", send: sendWithBrevo };
+const MAILERSEND: Backup = { name: "MailerSend", send: sendWithMailerSend };
+
+/** Tries each backup in order until one takes the message. Logs without addresses. */
+async function sentByBackups(backups: Backup[], message: FallbackMessage): Promise<boolean> {
+  for (const backup of backups) {
+    const result = await backup.send(message);
+    if (result.ok) {
+      console.warn(`[email] sent through ${backup.name} instead`);
+      return true;
+    }
+    console.error(`[email] ${backup.name} backup failed:`, result.reason);
+  }
+  return false;
+}
+
+/** The backups worth trying: those with a key set. */
+function configured(backups: Backup[]): Backup[] {
+  return backups.filter((b) =>
+    b === BREVO ? Boolean(process.env.BREVO_API_KEY) : b === MAILERSEND ? mailerSendConfigured() : true,
+  );
+}
+
 /**
  * Call after a Resend send returns an error. Returns true when the error was a
- * limit error and Brevo then sent the message, so the caller can treat it as
- * sent. Logs without addresses (recipients are mostly minors).
+ * limit error and a backup (Brevo, then MailerSend) then sent the message, so
+ * the caller can treat it as sent. Logs without addresses (recipients are
+ * mostly minors).
  */
 export async function sentByBrevoAfterResendLimit(resendError: unknown, message: FallbackMessage): Promise<boolean> {
   if (!isResendLimitError(resendError)) return false;
-  const result = await sendWithBrevo(message);
-  if (result.ok) {
-    console.warn("[email] Resend over its limit; sent through Brevo instead");
-    return true;
+  const backups = configured([BREVO, MAILERSEND]);
+  if (backups.length === 0) {
+    console.error("[email] Resend over its limit and no backup sender is set");
+    return false;
   }
-  console.error("[email] Resend over its limit and the Brevo fallback failed:", result.reason);
-  return false;
+  return sentByBackups(backups, message);
 }
 
 /** True when EMAIL_PRIMARY=brevo and a Brevo key is set. */
@@ -88,27 +113,37 @@ export function brevoIsPrimary(): boolean {
   return process.env.EMAIL_PRIMARY === "brevo" && Boolean(process.env.BREVO_API_KEY);
 }
 
+/** True when EMAIL_PRIMARY=mailersend and a MailerSend key is set. */
+export function mailerSendIsPrimary(): boolean {
+  return process.env.EMAIL_PRIMARY === "mailersend" && mailerSendConfigured();
+}
+
 type SendError = { message: string; statusCode?: number | null; name?: string };
 
 /**
  * Sends one message with the provider order from EMAIL_PRIMARY. `resendSend`
- * makes the Resend call. Returns `{ error: null }` once either provider took
- * the message, otherwise the last error. Never throws for Brevo; a Resend
- * throw is passed through as before.
+ * makes the Resend call. Returns `{ error: null }` once any provider took
+ * the message, otherwise the last Resend error. Never throws for Brevo or
+ * MailerSend; a Resend throw is passed through as before.
+ *
+ * - default:                 Resend, then on a limit error Brevo, then MailerSend
+ * - EMAIL_PRIMARY=brevo:      Brevo, then Resend, then on a limit error MailerSend
+ * - EMAIL_PRIMARY=mailersend: MailerSend, then Resend, then on a limit error Brevo
  */
 export async function sendTransactional(
   message: FallbackMessage,
   resendSend: () => Promise<{ error: SendError | null }>,
 ): Promise<{ error: SendError | null }> {
-  if (brevoIsPrimary()) {
-    const brevo = await sendWithBrevo(message);
-    if (brevo.ok) return { error: null };
-    console.warn("[email] Brevo failed; trying Resend:", brevo.reason);
-    const { error } = await resendSend();
-    return { error: error ?? null };
+  const first = mailerSendIsPrimary() ? MAILERSEND : brevoIsPrimary() ? BREVO : null;
+  if (first) {
+    const result = await first.send(message);
+    if (result.ok) return { error: null };
+    console.warn(`[email] ${first.name} failed; trying Resend:`, result.reason);
   }
   const { error } = await resendSend();
   if (!error) return { error: null };
-  if (await sentByBrevoAfterResendLimit(error, message)) return { error: null };
+  if (!isResendLimitError(error)) return { error };
+  const rest = configured([BREVO, MAILERSEND]).filter((b) => b !== first);
+  if (rest.length > 0 && (await sentByBackups(rest, message))) return { error: null };
   return { error };
 }
