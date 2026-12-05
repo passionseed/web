@@ -1,3 +1,5 @@
+// fx.ts names the browser canvas types; the bot compiles without the DOM lib otherwise.
+/// <reference lib="dom" />
 /**
  * The Elemental island as a looping GIF in the web's own look: the same
  * drawing code the island page runs in the browser (lib/shift-island/live
@@ -33,7 +35,7 @@ export interface WebIslandOptions extends ElementalGifOptions {
   phase?: LightPhase;
 }
 
-// The browser's canvas types as the web code names them (the bot compiles without the DOM lib).
+// The browser's canvas types as the web code names them.
 type Ctx = Parameters<IslandFx["bakeLand"]>[0];
 type Img = Parameters<IslandFx["bakeLand"]>[4];
 type Canvas = ReturnType<FxCanvasKit["canvas"]>;

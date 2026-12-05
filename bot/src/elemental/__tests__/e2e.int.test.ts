@@ -21,8 +21,8 @@
  *
  *   pnpm test:elemental:integration bot/src/elemental/__tests__/e2e.int.test.ts
  *
- * ELEMENTAL_E2E_OUT=<folder> also writes what the bot posted (card.png,
- * campfire-island.png, legend.txt, posts.json) there, so a person can look at
+ * ELEMENTAL_E2E_OUT=<folder> also writes what the bot posted (card.gif,
+ * campfire-island.gif, legend.txt, posts.json) there, so a person can look at
  * the card (docs/runbooks/elemental-island.md, "Local run").
  *
  * The event days are moved to today (seed.ts --days, as Big would for a
@@ -31,7 +31,6 @@
  *
  * Fixtures are made up: ids 8000.../9000..., "Member", example.invalid.
  */
-import { createHash } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -41,6 +40,7 @@ import type pg from "pg";
 
 import { isValidIndex, noteIds } from "../../../../lib/elemental/canvas";
 import { atBangkok, bangkokDay } from "../../../../lib/elemental/core";
+import { elementalLayout } from "../../../../lib/elemental/island/layout";
 import { candidateSlots } from "../../../../lib/elemental/island/sectors";
 import { connectPg, type Deps } from "../../../../scripts/elemental/admin-db";
 import { DATABASE, applyAll, connectionString, psql, start, stop } from "../../../../scripts/elemental/harness";
@@ -49,6 +49,7 @@ import { run as seed } from "../../../../scripts/elemental/seed";
 import { run as setRolePassword } from "../../../../scripts/elemental/set-role-password";
 import { createRolePool } from "../../pg";
 import { createElementalApi, type ElementalApi } from "../api";
+import { BOARD_HEIGHT } from "../board";
 import { setChannelPortFactory, type ChannelInfo, type GuildChannelPort, type PlannedOverwrite } from "../channels";
 import { channelSlug } from "../teamRoom";
 import type { ElementalEventName, ElementalListener, ElementalRuntime } from "../context";
@@ -117,12 +118,18 @@ const TODAY = bangkokDay(Date.now());
 const DRY_DAY = bangkokDay(atBangkok(TODAY, "12:00").getTime() - 24 * 60 * 60 * 1000);
 
 /**
- * The 20:30 card for exactly this run's fixtures (sha256 of the PNG the bot
- * posted). It changes only when the card, the island or the slot pool is
- * redrawn on purpose: then run this file, check card.png from
- * ELEMENTAL_E2E_OUT by eye, and paste the new hash here.
+ * The 20:30 card's size: the portrait island cropped to its land (plus two
+ * tiles of sea each side) over the leaderboard. Its pixels come from a canvas
+ * library, so the test checks the size, not a hash.
  */
-const CARD_SHA256 = "371ebed01af5f1d0bc4050abbfdeaa90ecc1b63b06ee7d32f93d1ac0593dc5b0";
+const PORTRAIT = elementalLayout("portrait");
+const CARD_GIF = { width: PORTRAIT.width, height: PORTRAIT.landBoxPx.h + 2 * 32 + BOARD_HEIGHT };
+
+/** Width and height from a GIF's logical screen descriptor. */
+function gifSize(data: Buffer): { width: number; height: number } {
+  expect(data.subarray(0, 6).toString("latin1")).toBe("GIF89a");
+  return { width: data.readUInt16LE(6), height: data.readUInt16LE(8) };
+}
 
 // ---------------------------------------------------------------------------
 // A fake Discord: REST for roles, posts, pins and threads; a channel port per guild.
@@ -816,7 +823,7 @@ describe("Elemental end to end", () => {
       SCHEDULE.call(campfire),
     ]);
     const fire = call.filter((p) => p.channelId === campfire);
-    expect(fire[0].files.map((f) => f.name)).toEqual(["island.png"]);
+    expect(fire[0].files.map((f) => f.name)).toEqual(["island.gif"]);
     const expectedLegend = buildLegend(
       legendRows([
         { slot: teamA.slot, element: "fire", project_name: "Ember Watch" },
@@ -850,20 +857,17 @@ describe("Elemental end to end", () => {
       })
     );
     expect(card.body.allowed_mentions).toEqual({ parse: [] });
-    const png = card.files[0].data;
-    expect(card.files[0].name).toBe("card.png");
-    expect(png.readUInt32BE(16)).toBe(1080);
-    expect(png.readUInt32BE(20)).toBe(1920);
-    const hash = createHash("sha256").update(png).digest("hex");
-    expect(hash).toBe(CARD_SHA256);
+    const gif = card.files[0].data;
+    expect(card.files[0].name).toBe("card.gif");
+    expect(gifSize(gif)).toEqual(CARD_GIF);
     expect(psql(`SELECT string_agg(kind || ':' || status, ',' ORDER BY kind) FROM public.elemental_posts
                  WHERE edition = 'elemental-2026' AND kind IN ('sch_opening', 'sch_call', 'sch_card')`)).toBe("sch_call:sent,sch_card:sent,sch_opening:sent");
     await scheduler.stop();
 
     if (out) {
       fs.mkdirSync(out, { recursive: true });
-      fs.writeFileSync(path.join(out, "card.png"), png);
-      fs.writeFileSync(path.join(out, "campfire-island.png"), fire[0].files[0].data);
+      fs.writeFileSync(path.join(out, "card.gif"), gif);
+      fs.writeFileSync(path.join(out, "campfire-island.gif"), fire[0].files[0].data);
       fs.writeFileSync(path.join(out, "legend.txt"), `${legend.join("\n")}\n`);
       fs.writeFileSync(
         path.join(out, "posts.json"),
