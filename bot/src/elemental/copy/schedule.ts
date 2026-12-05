@@ -96,9 +96,13 @@ export const SCHEDULE = {
   cardAlt: "การ์ดประจำคืน Elemental",
 
   // --- Check-in nudge (each team's OWN channel, 21:00 from Sat 5 to Wed 9 Dec). ---
-  // [TH-REVIEW] the nudge, only for a team with no check-in today; mentions nobody, never a DM.
-  // "Your team hasn't checked in today. Type /checkin before midnight; logging someone you talked to with /tester counts too."
-  nudge: "วันนี้ทีมยังไม่ได้เช็กอิน ก่อนเที่ยงคืนพิมพ์ /checkin หรือใช้ /tester บันทึกคนที่ได้คุยวันนี้ ทั้งสองอย่างนับเป็นเช็กอิน",
+  // [TH-REVIEW] the nudge, only for a team with no check-in today (no /checkin, /tester, lesson or
+  // board edit by a member); mentions nobody, never a DM. Carries the check-in button (nudgeButton).
+  // "Your team hasn't checked in today. Any one of these counts, before midnight: work on the team
+  // board, log someone you talked to with /tester, or press the button below."
+  nudge: "วันนี้ทีมยังไม่ได้เช็กอิน ก่อนเที่ยงคืนทำอย่างใดอย่างหนึ่งก็นับแล้ว: แก้บอร์ดของทีม บันทึกคนที่ได้คุยด้วย /tester หรือกดปุ่มด้านล่าง",
+  // [TH-REVIEW] the nudge's button label: "Check in today".
+  nudgeButton: "เช็กอินวันนี้",
   // [TH-REVIEW] staff only: /el post-now kind:nudge result.
   nudgeNowDone: (sent: number, failed: number) =>
     sent === 0 && failed === 0
