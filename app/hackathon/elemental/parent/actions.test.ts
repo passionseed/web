@@ -111,6 +111,11 @@ describe("submitElementalParentDecision", () => {
     expect(await submitElementalParentDecision({ ...oneTap, relationship: "เพื่อน" })).toMatchObject({ ok: false });
     expect(mockRecord).not.toHaveBeenCalled();
   });
+  it("lets a parent who withdrew agree again (Big, 2026-12-05)", async () => {
+    mockTarget = { ...mockTarget!, parent_consented_at: "2026-12-01T00:00:00Z", parent_withdrawn_at: "2026-12-02T00:00:00Z" };
+    expect(await submitElementalParentDecision(oneTap)).toEqual({ ok: true });
+    expect(mockRecord).toHaveBeenCalledWith(TOKEN, { agree: true, researchOptIn: null }, expect.anything());
+  });
   it("refuses a dead link or one already agreed", async () => {
     mockTarget = null;
     expect(await submitElementalParentDecision(answer)).toMatchObject({ ok: false });
