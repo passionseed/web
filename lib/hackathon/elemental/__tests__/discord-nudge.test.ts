@@ -1,5 +1,10 @@
+import { readFileSync } from "fs";
+import { join } from "path";
+
 import {
+  discordInviteContent,
   discordNudgeContent,
+  EMAIL_SIGN_IN_TH,
   NUDGE_VARIANTS,
   nudgeContext,
   nudgeVariant,
@@ -13,6 +18,7 @@ import {
 
 const T1 = "0123456789abcdef0123456789abcdef";
 const T2 = "fedcba9876543210fedcba9876543210";
+const ACCOUNT = "11111111-1111-4111-8111-111111111111";
 const BASE = "https://passionseed.org";
 const SEAT_URL = `${BASE}/hackathon/join/${T1}`;
 const BUTTON = "เข้า Discord ด้วยบัญชีของเรา";
@@ -22,6 +28,8 @@ const row = (over: Partial<NudgeRow>): NudgeRow => ({
   pay_token: T1,
   status: "paid",
   user_id: null,
+  discord_user_id: null,
+  discord_error: null,
   contact_email: "student@example.com",
   amount_baht: 149,
   member_count: 1,
@@ -59,16 +67,22 @@ describe("pickDiscordNudges", () => {
       ctx({ "team-1": 3 }),
     );
     expect(nudges).toEqual([
-      { to: "student@example.com", payToken: T1, variant: { name: "team-open", ask: 2 } },
-      { to: "other@example.com", payToken: T2, variant: { name: "team-open", ask: 2 } },
+      { to: "student@example.com", payToken: T1, variant: { name: "team-open", ask: 2 }, hasAccount: false },
+      { to: "other@example.com", payToken: T2, variant: { name: "team-open", ask: 2 }, hasAccount: false },
     ]);
   });
 
-  it("skips linked, unpaid and address-less sign-ups", () => {
+  it("picks paid sign-ups with an account but no Discord, and says they have an account", () => {
+    const nudges = pickDiscordNudges([row({ user_id: ACCOUNT })], ctx(), "live");
+    expect(nudges.map((n) => n.hasAccount)).toEqual([true]);
+  });
+
+  it("skips Discord-connected, unpaid and address-less sign-ups", () => {
     expect(
       pickDiscordNudges(
         [
-          row({ user_id: "11111111-1111-4111-8111-111111111111" }),
+          row({ discord_user_id: "123456789012345678" }),
+          row({ user_id: ACCOUNT, discord_user_id: "123456789012345678", discord_error: "not_in_server" }),
           row({ status: "pending" }),
           row({ status: "review" }),
           row({ contact_email: null }),
@@ -77,6 +91,17 @@ describe("pickDiscordNudges", () => {
         ctx(),
       )
     ).toEqual([]);
+  });
+
+  it("invite picks only those connected but not added to the server", () => {
+    const rows = [
+      row({}),
+      row({ pay_token: T2, user_id: ACCOUNT, discord_user_id: "123456789012345678", discord_error: "not_in_server" }),
+      row({ pay_token: T2, user_id: ACCOUNT, discord_user_id: "123456789012345678" }),
+      row({ pay_token: T2, user_id: ACCOUNT, discord_user_id: "123456789012345678", discord_error: "island_conflict" }),
+    ];
+    expect(pickDiscordNudges(rows, ctx(), "invite").map((n) => n.payToken)).toEqual([T2]);
+    expect(pickDiscordNudges(rows, ctx(), "live").map((n) => n.payToken)).toEqual([T1]);
   });
 });
 
@@ -138,8 +163,8 @@ describe("nudgeVariant", () => {
 });
 
 const VARIANTS: NudgeVariant[] = [{ name: "team-open", ask: 2 }, { name: "team-open", ask: 1 }, { name: "solo-with-pass" }, { name: "team-full" }];
-const KINDS: NudgeKind[] = ["first", "reminder"];
-const content = (kind: NudgeKind, variant: NudgeVariant, buddySubject?: "owe" | "pass") =>
+const KINDS: Exclude<NudgeKind, "invite">[] = ["first", "reminder", "live"];
+const content = (kind: Exclude<NudgeKind, "invite">, variant: NudgeVariant, buddySubject?: "owe" | "pass") =>
   discordNudgeContent({ kind, variant, payToken: T1, base: BASE, buddySubject });
 
 describe("discordNudgeContent", () => {
@@ -182,6 +207,39 @@ describe("discordNudgeContent", () => {
     for (const variant of [{ name: "solo-with-pass" }, { name: "team-full" }] as const) {
       expect(content("reminder", variant, "pass")).toMatchObject({ subject, text: `${line}${tail}` });
     }
+  });
+
+  it("live, no account: the event is on, press the Discord button on the seat page", () => {
+    expect(discordNudgeContent({ kind: "live", variant: { name: "team-full" }, payToken: T1, base: BASE })).toMatchObject({
+      subject: "งานเริ่มแล้ว: เข้า Discord ของงานได้เลย",
+      text: `งานเริ่มแล้วตั้งแต่ศุกร์ 4 ธ.ค. 19:00 ทีมต่างๆ ทำงานกันอยู่บน Discord\nเปิดหน้าที่นั่งของคุณ แล้วกด "เข้า Discord ด้วยบัญชีของเรา" ระบบพาเข้า Discord ของงานให้เลย\n\nเปิดหน้าที่นั่งของฉัน: ${SEAT_URL}\n\nPassionSeed`,
+    });
+  });
+
+  it("live, with an account: sign in with the email code first, then the same button", () => {
+    const { subject, text } = discordNudgeContent({ kind: "live", variant: { name: "team-open", ask: 2 }, payToken: T1, base: BASE, hasAccount: true });
+    expect(subject).toBe("งานเริ่มแล้ว: เข้า Discord ของงานได้เลย");
+    expect(text).toBe(
+      `งานเริ่มแล้วตั้งแต่ศุกร์ 4 ธ.ค. 19:00 ทีมต่างๆ ทำงานกันอยู่บน Discord\nเปิดหน้าที่นั่งของคุณ ถ้าหน้าขอให้เข้าสู่ระบบ กด "ไม่มี Discord? ใช้อีเมลที่ใช้สมัคร" แล้วใส่รหัส 6 หลักที่ส่งไปทางอีเมล จากนั้นกด "เข้า Discord ด้วยบัญชีของเรา"\n\nเปิดหน้าที่นั่งของฉัน: ${SEAT_URL}\n\nPassionSeed`,
+    );
+    // Nothing from before the opening, no team line.
+    expect(text).not.toMatch(/ก่อนเปิดงาน|พรุ่งนี้|ชวนเพื่อน/);
+  });
+
+  it("quotes the signed-out home's real email sign-in label", () => {
+    const signIn = readFileSync(join(__dirname, "../../../../components/hackathon/elemental/home/HomeSignIn.tsx"), "utf8");
+    expect(signIn).toContain(EMAIL_SIGN_IN_TH);
+  });
+
+  it("invite: the server's invite link and nothing else", () => {
+    const invite = "https://discord.gg/example";
+    const { subject, text, html } = discordInviteContent(invite);
+    expect(subject).toBe("ลิงก์เชิญเข้า Discord ของงาน");
+    expect(text).toBe(
+      `เชื่อมบัญชี Discord แล้ว แต่ระบบพาเข้า Discord ของงานให้ไม่ได้ งานเริ่มแล้วตั้งแต่ศุกร์ 4 ธ.ค. 19:00 เข้าด้วยลิงก์เชิญนี้ได้เลย\n\nเข้า Discord ของงาน: ${invite}\n\nPassionSeed`,
+    );
+    expect(html).toContain(`href="${invite}"`);
+    expect(`${subject}${text}${html}`).not.toMatch(/\u2014/);
   });
 
   it("names the real button and links the seat page in every email", () => {
