@@ -218,7 +218,11 @@ modules in the same container (`docs/runbooks/elemental-island.md`, section H).
   live team; a `legend.txt` past 6 messages) in the campfire voice channel's
   chat; not sent more than an hour late. `card_at`: the nightly card in news
   (that day's `/el card-override` image, else `ELEMENTAL_CARD_URL` with a
-  10-second timeout, else the pixel card), totals in the caption.
+  10-second timeout, each one image as it is; else ONE message with two
+  images: the moving landscape island `card-map.gif`, then the leaderboard
+  `card-board.png`, 1071 px wide so it keeps the map's shape; the still pixel
+  card if either cannot be drawn), totals in the caption. Demo Day's post is
+  split the same way.
   `nudge_at` (21:00, Sat 5 to Thu 10 Dec): one line in each live team's own
   channel that has no check-in that day (a `/checkin`, a tester entry or a
   finished lesson), never a DM and never a mention. `demo_at` (Sat 12 Dec

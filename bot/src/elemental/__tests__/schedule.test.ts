@@ -15,8 +15,10 @@ import { ACTIONS as TESTER_ACTIONS } from "../features/tester";
 import type { ElementalEnv } from "../env";
 import { ELEMENTAL } from "../../../../components/hackathon/poster/elemental/facts";
 import {
+  CARD_BOARD_WIDTH,
   CARD_OVERRIDE,
   GROUP_KIND,
+  MAX_IMAGE_BYTES,
   MISSED_KIND,
   PART_KIND,
   POST_NOW,
@@ -250,12 +252,34 @@ function pngSize(data: Buffer): { width: number; height: number } {
   return { width: data.readUInt32BE(16), height: data.readUInt32BE(20) };
 }
 
-/** The nightly card GIF: the portrait island cropped to its land plus two sea tiles each side, then the leaderboard. */
-const PORTRAIT = elementalLayout("portrait");
-const CARD_GIF = { width: PORTRAIT.width, height: PORTRAIT.landBoxPx.h + 2 * 32 + BOARD_HEIGHT };
+/**
+ * The nightly card is ONE message with two files: the moving landscape island
+ * (as the 19:55 campfire post draws it) and the leaderboard as a still PNG, as
+ * wide as keeps the map's shape at the board's height.
+ */
+const LANDSCAPE = elementalLayout("landscape");
+const CARD_MAP = { width: LANDSCAPE.width, height: LANDSCAPE.height };
+const CARD_BOARD = { width: CARD_BOARD_WIDTH, height: BOARD_HEIGHT };
+
+/** The card's message carries exactly the map GIF then the board PNG, with valid signatures, sizes and alt text. */
+function expectSplitCard(post: Sent): void {
+  expect(post.files.map((f) => f.name)).toEqual(["card-map.gif", "card-board.png"]);
+  const [map, board] = post.files;
+  expect(map.data.subarray(0, 6).toString("latin1")).toBe("GIF89a");
+  expect(map.contentType).toBe("image/gif");
+  expect(board.data.subarray(0, 8).equals(PNG_SIG)).toBe(true);
+  expect(board.contentType).toBe("image/png");
+  expect(pngSize(map.data)).toEqual(CARD_MAP);
+  expect(pngSize(board.data)).toEqual(CARD_BOARD);
+  for (const f of post.files) expect(f.data.length).toBeLessThanOrEqual(MAX_IMAGE_BYTES);
+  expect(post.body.attachments).toEqual([
+    { id: 0, filename: "card-map.gif", description: SCHEDULE.cardMapAlt },
+    { id: 1, filename: "card-board.png", description: SCHEDULE.cardBoardAlt },
+  ]);
+}
 
 const inChannel = (sent: Sent[], channelId: string) => sent.filter((s) => s.channelId === channelId);
-const cards = (sent: Sent[]) => sent.filter((s) => s.files.some((f) => f.name.startsWith("card.")));
+const cards = (sent: Sent[]) => sent.filter((s) => s.files.some((f) => /^card[.-]/.test(f.name)));
 
 let errorSpy: jest.SpyInstance;
 beforeEach(() => {
@@ -283,11 +307,24 @@ describe("the 20:30 card", () => {
     expect(cards(s.sent)).toHaveLength(1);
     const card = cards(s.sent)[0];
     expect(card.channelId).toBe(CHANNEL.news);
-    expect(pngSize(card.files[0].data)).toEqual(CARD_GIF);
-    expect(card.files[0].name).toBe("card.gif");
+    expectSplitCard(card);
     expect(card.body.allowed_mentions).toEqual({ parse: [] });
     expect(card.body.enforce_nonce).toBe(true);
     expect(card.body.nonce!.length).toBeLessThanOrEqual(25);
+  });
+
+  test("the card is ONE message with exactly two attachments: the map GIF, then the board PNG", async () => {
+    const s = setup();
+    s.at(EVENT_DAY, "20:30");
+    await s.scheduler().tick();
+    const sent = cards(s.sent);
+    expect(sent).toHaveLength(1);
+    expect(sent[0].files).toHaveLength(2);
+    expect(sent[0].body.attachments).toHaveLength(2);
+    expectSplitCard(sent[0]);
+    // The board keeps the map's shape (1600 x 896) at its own height, so Discord shows the two side by side whole.
+    expect(CARD_BOARD_WIDTH).toBe(Math.round((BOARD_HEIGHT * 1600) / 896));
+    expect(CARD_MAP).toEqual({ width: 1600, height: 896 });
   });
 
   test("13:30Z is 20:30 Bangkok", async () => {
@@ -418,6 +455,16 @@ describe("the 20:30 card", () => {
 describe("card sources", () => {
   const webEnv = { cardUrl: "https://card.example.test/api/elemental/card", cardSecret: "test-secret" };
 
+  test("a web card is still one image, sent as it is", async () => {
+    const s = setup({ env: webEnv, fetch: async () => pngResponse(WEB_PNG) });
+    s.at(EVENT_DAY, "20:30");
+    await s.scheduler().tick();
+    const card = cards(s.sent)[0];
+    expect(card.files.map((f) => f.name)).toEqual(["card.png"]);
+    expect(card.files[0].data.equals(WEB_PNG)).toBe(true);
+    expect(card.body.attachments).toEqual([{ id: 0, filename: "card.png", description: SCHEDULE.cardAlt }]);
+  });
+
   test("the web card is used when ELEMENTAL_CARD_URL answers a PNG: secret header, edition and day, a timeout signal", async () => {
     const s = setup({ env: webEnv, fetch: async () => pngResponse(WEB_PNG) });
     s.at(EVENT_DAY, "20:30");
@@ -441,7 +488,7 @@ describe("card sources", () => {
       s.at(EVENT_DAY, "20:30");
       await s.scheduler().tick();
       expect(s.fetchFn).toHaveBeenCalled();
-      expect(pngSize(cards(s.sent)[0].files[0].data)).toEqual(CARD_GIF);
+      expectSplitCard(cards(s.sent)[0]);
     }
   });
 
@@ -450,7 +497,7 @@ describe("card sources", () => {
     s.at(EVENT_DAY, "20:30");
     await s.scheduler().tick();
     expect(s.fetchFn).not.toHaveBeenCalled();
-    expect(pngSize(cards(s.sent)[0].files[0].data)).toEqual(CARD_GIF);
+    expectSplitCard(cards(s.sent)[0]);
   });
 
   test("the override applies to its day only (card and opening), re-reading the kept message for a fresh link", async () => {
@@ -467,11 +514,12 @@ describe("card sources", () => {
     s.at(EVENT_DAY, "20:30");
     await poller.tick();
     expect(cards(s.sent)[0].files[0].data.equals(OVERRIDE_PNG)).toBe(true);
+    expect(cards(s.sent)[0].files).toHaveLength(1);
 
     s.at(NEXT_DAY, "20:30");
     await poller.tick();
     const next = cards(s.sent)[1];
-    expect(pngSize(next.files[0].data)).toEqual(CARD_GIF);
+    expectSplitCard(next);
   });
 });
 
@@ -634,7 +682,7 @@ describe("Demo Day (founder decision 2026-11-30)", () => {
     expect(post.channelId).toBe(CHANNEL.news);
     expect(post.body.content).toBe(SCHEDULE.demo({ helped: 1234, helpedToday: 56, checkedIn: 27, teamsTotal: 30, topElement: "fire", levels: TOTALS.levels }));
     expect(post.body.content).toContain("1234");
-    expect(pngSize(post.files[0].data)).toEqual(CARD_GIF);
+    expectSplitCard(post);
     expect(s.posts.get(`elemental-2026|${GROUP_KIND.demo}|${DEMO_DAY_DATE}`)?.status).toBe("sent");
   });
 
