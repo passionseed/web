@@ -3,56 +3,54 @@
 import { useEffect, useState } from "react";
 
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
-import { STYLE_PARTS, STYLE_PART_TH, TEAM_STYLE_TIERS } from "@/lib/hackathon/elemental/team-style";
-import { rankBoard, type LeaderboardPayload, type PublicBoardEntry } from "@/lib/hackathon/elemental/team-style-board";
+import { STORY_PROOF_MIN_VIEWS } from "@/lib/hackathon/elemental/story-proof";
+import { type LeaderboardPayload, type PublicBoardEntry } from "@/lib/hackathon/elemental/team-style-board";
 import { BOARD_POLL_MS, BOARD_YOU_KEY, type BoardYou } from "@/lib/hackathon/elemental/team-style-phase";
 
-import { Body, EditorialLink, FactStrip, Fine, H1, H2, Page, PrimaryButton, SkyBand, StickyBar, Tag } from "../share/ui";
+import { Body, EditorialLink, Fine, H1, H2, Page, PrimaryButton, SkyBand, StickyBar, Tag } from "../share/ui";
 import { BoardRow, RestHeader } from "./BoardRow";
 
 /**
  * The public team board, on the landing's dark ground: the sky band and its
- * title, a Space Mono update stamp, then one row per team with 1px rules and
- * Trirong numbers (the first three larger, #1 in flameCore). Board names and
- * school names and two numbers only: never a person's name. Opened from a pay
+ * title, a Space Mono update stamp, then one row per team with 1px rules.
+ * Big, 2026-12-02: no counts. Teams whose Instagram Story proof staff
+ * approved are ranked in approval order (the first three larger, #1 in
+ * flameCore); named teams without one follow, unranked. Board names and
+ * school names only: never a person's name. Opened from a pay
  * page in the same tab, it marks that team's row (a 2px flameCore rule and
  * [ทีมคุณ]) and pins it above the sticky bar while it's further down. While
- * live and visible it asks for new numbers every BOARD_POLL_MS; changed
- * numbers roll in. After sign-up close it shows the frozen final standings.
+ * live and visible it asks for the board again every BOARD_POLL_MS. After
+ * sign-up close it shows the frozen final standings.
  * Needs trirong and teamStyleFonts on a wrapper.
  */
 
 // copy: placeholder — Angpao rewrites
 const COPY = {
   title: "กระดานทีม",
-  lead: "ทีมที่ชวนเพื่อนมาสมัครได้มากที่สุด",
-  explain: "นับจากลิงก์แชร์ของทุกคนในทีม เรียงตามที่นั่งที่จ่ายแล้ว ถ้าเท่ากันดูจำนวนเครื่องที่เปิดลิงก์",
+  lead: "ทีมที่ลงสตอรี่ IG แล้ว",
+  explain: `ทีมที่มีคนในทีมลงสตอรี่ IG ครบ ${STORY_PROOF_MIN_VIEWS} วิว ส่งรูปหลักฐาน และทีมงานตรวจแล้ว ได้อันดับตามลำดับที่ตรวจผ่าน`,
   updated: (time: string) => `อัปเดต ${time}`,
   final: (when: string) => `ผลสุดท้าย · นับถึง ${when}`,
   youOff: "ทีมคุณยังไม่ขึ้นกระดาน",
-  youNeedName: "ตั้งชื่อบนกระดานก่อน แล้วทีมจะขึ้นเมื่อมีคนเปิดลิงก์แชร์เครื่องแรก",
-  youNeedDevices: (n: number) => `อีก ${n} เครื่องที่เปิดลิงก์แชร์ ทีมคุณก็ขึ้นกระดาน`,
+  youNeedName: "ตั้งชื่อบนกระดานก่อน แล้วทีมจะขึ้นกระดานทันที",
   youSetName: "ตั้งชื่อทีม",
   shareMine: "ส่งลิงก์ของฉัน",
   signUp: "สมัคร",
   emptyTitle: "ยังไม่มีทีมบนกระดาน",
-  empty: "ทีมแรกที่ตั้งชื่อและมีคนเปิดลิงก์แชร์ ขึ้นกระดานทันที",
+  empty: "ทีมแรกที่ตั้งชื่อ ขึ้นกระดานทันที",
   emptyFinal: "ไม่มีทีมบนกระดาน",
   soonTitle: "เปิดเร็วๆ นี้",
-  soon: "กระดานนี้จะโชว์ทีมที่ชวนเพื่อนมาสมัครได้มากที่สุด นับจากลิงก์แชร์ของทุกคนในทีม",
+  soon: "กระดานนี้จะโชว์ทีมที่ลงสตอรี่ IG แล้ว",
   unavailable: "โหลดกระดานไม่ได้ตอนนี้ หน้านี้จะลองใหม่เอง",
   joinTitle: "อยากให้ทีมขึ้นกระดาน",
-  join: "ตั้งชื่อทีมบนกระดานที่หน้าของฉัน แล้วแชร์ลิงก์ของตัวเอง ทุกเครื่องที่เปิดลิงก์นับให้ทีม ยิ่งมากยิ่ง custom ชื่อทีมได้มาก",
-  joinYou: "แชร์ลิงก์ของตัวเองต่อ ทุกเครื่องที่เปิดลิงก์นับให้ทีม ยิ่งมากยิ่ง custom ชื่อทีมได้มาก",
-  joinStory: "หรือใครในทีมลงสตอรี่ IG ปลดล็อกทุกแบบทันที",
-  unlockTag: (n: number) => `${n} เครื่อง`,
-  joinNote: "เปิดซ้ำจากเครื่องเดิมนับครั้งเดียว ทีมงานซ่อนชื่อที่ไม่เหมาะสมได้",
+  join: "ตั้งชื่อทีมบนกระดานที่หน้าของฉัน ทีมขึ้นกระดานทันที",
+  joinStory: `ใครในทีมลงสตอรี่ IG ให้ครบ ${STORY_PROOF_MIN_VIEWS} วิว แล้วส่งรูปหลักฐาน ทีมงานตรวจผ่านแล้ว ทีมได้อันดับ และปลดล็อกสี ฟอนต์ เอฟเฟกต์ของชื่อทีมทุกแบบ`,
+  joinNote: "ทีมงานซ่อนชื่อที่ไม่เหมาะสมได้",
+  unranked: "ยังไม่ลงสตอรี่ IG",
   finalNote: "ปิดรับสมัครแล้ว ตัวเลขหยุดนับ ทีมงานซ่อนชื่อที่ไม่เหมาะสมได้",
   back: `หน้า ${ELEMENTAL.edition} Hackathon`,
   lobby: "ห้องรอ",
-  live: (change: string) => `ทีมคุณ ${change}`,
-  liveDevices: (d: number, total: number) => `เพิ่ม ${d} เครื่อง รวม ${total}`,
-  livePaid: (d: number, total: number) => `จ่ายเพิ่ม ${d} ที่ รวม ${total}`,
+  liveRank: (rank: number) => `ทีมคุณขึ้นอันดับ ${rank}`,
 };
 
 const bangkok = (iso: string, opts: Intl.DateTimeFormatOptions) =>
@@ -79,14 +77,13 @@ function readYou(): BoardYou | null {
   }
 }
 
-/** Demo only: a few devices (and now and then a paid seat) arrive, re-ranked like the server would. */
-function simulateTick(teams: PublicBoardEntry[], n: number): PublicBoardEntry[] {
-  const bumped = teams.map((t, i) => {
-    if ((i * 7 + n * 3) % 5 !== 0) return t;
-    const paid = (i + n) % 7 === 0 ? t.paid + 1 : t.paid;
-    return { ...t, devices: t.devices + 1 + ((i + n) % 3), paid };
-  });
-  return rankBoard(bumped.map((t) => ({ ...t, id: t.key, hidden: false })));
+/** Demo only: the next unranked team's Story proof is approved and it takes the next rank. */
+function simulateTick(teams: PublicBoardEntry[]): PublicBoardEntry[] {
+  const ranked = teams.filter((t) => t.rank !== null);
+  const unranked = teams.filter((t) => t.rank === null);
+  if (!unranked.length) return teams;
+  const [next, ...rest] = unranked;
+  return [...ranked, { ...next, rank: ranked.length + 1 }, ...rest];
 }
 
 export function LeaderboardView({
@@ -140,10 +137,8 @@ export function LeaderboardView({
 
   useEffect(() => {
     if (!simulate) return;
-    let n = 0;
     const timer = setInterval(() => {
-      n += 1;
-      setData((d) => ({ ...d, teams: simulateTick(d.teams, n), updatedAt: new Date().toISOString() }));
+      setData((d) => ({ ...d, teams: simulateTick(d.teams), updatedAt: new Date().toISOString() }));
     }, 3500);
     return () => clearInterval(timer);
   }, [simulate]);
@@ -153,21 +148,16 @@ export function LeaderboardView({
 
   // Screen readers hear only your team's change, in one line (not the whole board on every poll).
   const [lastYou, setLastYou] = useState<PublicBoardEntry | null>(youEntry);
-  if (youEntry !== lastYou && (youEntry?.devices !== lastYou?.devices || youEntry?.paid !== lastYou?.paid)) {
-    if (youEntry && lastYou) {
-      const parts = [
-        youEntry.paid > lastYou.paid ? COPY.livePaid(youEntry.paid - lastYou.paid, youEntry.paid) : null,
-        youEntry.devices > lastYou.devices ? COPY.liveDevices(youEntry.devices - lastYou.devices, youEntry.devices) : null,
-      ].filter(Boolean);
-      if (parts.length) setAnnounce(COPY.live(parts.join(" ")));
-    }
+  if (youEntry !== lastYou && youEntry?.rank !== lastYou?.rank) {
+    if (youEntry?.rank != null && lastYou && lastYou.rank === null) setAnnounce(COPY.liveRank(youEntry.rank));
     setLastYou(youEntry);
   }
 
   const final = data.state === "final";
   const listed = data.state === "live" || data.state === "final";
-  const top = data.teams.filter((t) => t.rank <= 3);
-  const rest = data.teams.filter((t) => t.rank > 3);
+  const top = data.teams.filter((t) => t.rank !== null && t.rank <= 3);
+  const rest = data.teams.filter((t) => t.rank !== null && t.rank > 3);
+  const unranked = data.teams.filter((t) => t.rank === null);
 
   const bar =
     final || data.state === "unavailable" ? null : you?.shareHref && data.state === "live" ? (
@@ -237,6 +227,10 @@ export function LeaderboardView({
               {rest.map((t) => (
                 <BoardRow key={t.key} entry={t} you={t.key === youKey} pinned />
               ))}
+              {unranked.length > 0 && <RestHeader label={COPY.unranked} />}
+              {unranked.map((t) => (
+                <BoardRow key={t.key} entry={t} you={t.key === youKey} pinned />
+              ))}
             </ol>
           )}
 
@@ -257,7 +251,6 @@ export function LeaderboardView({
 /** Opened from a pay page whose team isn't listed yet: what's missing, and where to fix it. */
 function YouOffBoard({ you, final }: { you: BoardYou; final: boolean }) {
   const needName = !you.named;
-  const needDevices = !needName && you.devices < 1;
   const editHref = you.editHref ?? you.payHref;
   return (
     <div className="mt-8 py-4 pl-4 pr-3" style={{ boxShadow: "inset 2px 0 0 var(--el-action)", backgroundColor: "#121311" }}>
@@ -265,9 +258,9 @@ function YouOffBoard({ you, final }: { you: BoardYou; final: boolean }) {
         <Tag tone="action">ทีมคุณ</Tag>
         <Body as="span">{COPY.youOff}</Body>
       </div>
-      {(needName || needDevices) && (
+      {needName && (
         <Body secondary className="mt-1">
-          {needName ? COPY.youNeedName : COPY.youNeedDevices(1 - you.devices)}
+          {COPY.youNeedName}
         </Body>
       )}
       {needName && editHref && !final && (
@@ -279,17 +272,13 @@ function YouOffBoard({ you, final }: { you: BoardYou; final: boolean }) {
   );
 }
 
-/** Live, at the bottom: how a team gets on, what its devices unlock (the same tiers as the editor) and how the board is ordered. */
+/** Live, at the bottom: how a team gets on, how it gets a rank (an approved Story) and what that unlocks. */
 function HowToJoin({ you }: { you: BoardYou | null }) {
   return (
     <section className="mt-14 border-t pt-8" style={{ borderColor: "var(--el-rule)" }}>
       <H2>{COPY.joinTitle}</H2>
-      <Body className="mt-3">{you?.shareHref ? COPY.joinYou : COPY.join}</Body>
-      <FactStrip className="mt-6" facts={STYLE_PARTS.map((part) => ({ tag: COPY.unlockTag(TEAM_STYLE_TIERS[part]), value: STYLE_PART_TH[part] }))} />
+      {!you?.named && <Body className="mt-3">{COPY.join}</Body>}
       <Body className="mt-4">{COPY.joinStory}</Body>
-      <Body secondary className="mt-4">
-        {COPY.explain}
-      </Body>
       <Fine className="mt-2">{COPY.joinNote}</Fine>
     </section>
   );

@@ -63,6 +63,33 @@ export interface ElementDetail {
   cover?: CaseImage;
   /** The organisation that owns this element's problem (เจ้าของโจทย์), once one has agreed. */
   owner?: ProblemOwner;
+  /**
+   * Someone else's clip about this element's problem, used with their
+   * permission and always shown with their credit. Not the problem owner:
+   * it can sit beside an owner card.
+   */
+  newsClip?: CreditedClip;
+}
+
+/**
+ * A vertical (9:16) clip made by someone else (a news outlet), shortened by
+ * us and used with their permission. The panel shows the poster and loads
+ * the video only when someone presses play.
+ */
+export interface CreditedClip {
+  src: string;
+  poster: string;
+  durationSec: number;
+  /** Who made it, exactly as they name themselves. */
+  by: string;
+  /** Their own title for the original, quoted exactly. */
+  titleTh: string;
+  /** When they published the original, in Thai. */
+  dateTh: string;
+  /** Their original post (https). */
+  url: string;
+  /** One line on what the clip shows, in their words where possible. */
+  captionTh: string;
 }
 
 /**
@@ -88,7 +115,7 @@ export interface ProblemOwner {
 }
 
 /** Where the problem owners' photos and clips live (Backblaze B2, immutable). */
-const OWNER_CDN = "https://cdn.passionseed.org/hackathon/elemental/owners";
+export const OWNER_CDN = "https://cdn.passionseed.org/hackathon/elemental/owners";
 
 /** Under each challenge: the cases are examples, not the only problems (Angpao, 2026-11-20). */
 export const ANY_PROBLEM_NOTE = "ทีมเลือกปัญหาใดก็ได้ในธาตุนั้น หรือรวมหลายธาตุ";
@@ -174,6 +201,20 @@ export const ELEMENT_DETAILS: Record<ElementKey, ElementDetail> = {
   },
 
   earth: {
+    // Big, 2026-12-02: "web = event bro. not on social". Epigram News said
+    // yes to use inside the event, not posted on their page (2026-12-01);
+    // Big counts this page as the event. Our 60 s cut of their reel. Never
+    // say "poison" about it: the minister said tests found only oil.
+    newsClip: {
+      src: `${OWNER_CDN}/earth/epigram-cut-v1-web.b481103e.mp4`,
+      poster: `${OWNER_CDN}/earth/epigram-poster.7c0952ba.jpg`,
+      durationSec: 60,
+      by: "Epigram News",
+      titleTh: "น้ำ (มลพิษ) ท่วมทุ่ง คุณภาพชีวิตโหรงเหรง",
+      dateTh: "8 ต.ค. 2569",
+      url: "https://www.facebook.com/watch/?v=2307615183408993",
+      captionTh: "คราบสีรุ้งบนน้ำที่ท่วมทุ่งนา ที่ปราจีนบุรี",
+    },
     ctaTh: "กากแคดเมียมหมื่นตันถูกขนไปไหน",
     problemTh:
       "กากอันตรายที่ควรถูกเก็บไว้อย่างปลอดภัย ถูกขุดขึ้นมาขนไปขายต่อ แล้วไปโผล่ในโกดังและโรงงานใกล้บ้านคนที่อยู่ไกลออกไป ไม่มีใครรู้จนคนเริ่มป่วย",
@@ -277,6 +318,19 @@ export const ELEMENT_DETAILS: Record<ElementKey, ElementDetail> = {
   },
 
   air: {
+    // Big, 2026-12-01: "udom's video is good. go public!" Name and roles are
+    // the ones Big gave on 2026-11-30, as on the clip's name card; the Thai
+    // role wording is our translation and still to be checked with him.
+    owner: {
+      name: "ดร.อุดม หงส์ชาติกุล",
+      detailTh: "ผู้จัดการและเลขานุการ สภาลมหายใจกรุงเทพ, ผู้ก่อตั้ง Social Lab (Thailand)",
+      photo: `${OWNER_CDN}/air/udom-square.886a75d1.jpg`,
+      clip: {
+        src: `${OWNER_CDN}/air/udom-rfs-v4-web.90b63b08.mp4`,
+        poster: `${OWNER_CDN}/air/udom-poster.0702df91.jpg`,
+        durationSec: 55,
+      },
+    },
     ctaTh: "ทำไมโรงเรียนกว่า 250 แห่งต้องปิด",
     problemTh:
       "ทุกหน้าแล้ง ภาคเหนือจมอยู่ในควันจากการเผา ในเมืองฝุ่นหนาจนโรงเรียนต้องปิด และบางที่ก็มีโรงงานแยกขยะตั้งอยู่ข้างบ้าน เพื่อนบ้านได้กลิ่นทุกวัน แต่พิสูจน์ไม่ได้ และไม่รู้จะแจ้งใคร",

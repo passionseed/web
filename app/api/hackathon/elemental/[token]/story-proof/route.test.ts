@@ -5,11 +5,15 @@ import { NextRequest } from "next/server";
 
 const getShareContext = jest.fn();
 const saveStoryProof = jest.fn();
+const storyProofStatus = jest.fn();
 const checkRateLimit = jest.fn();
 const shareOpen = jest.fn();
 
 jest.mock("@/lib/supabase/hackathon-share-links", () => ({ getShareContext: (...a: unknown[]) => getShareContext(...a) }));
-jest.mock("@/lib/supabase/hackathon-story-proofs", () => ({ saveStoryProof: (...a: unknown[]) => saveStoryProof(...a) }));
+jest.mock("@/lib/supabase/hackathon-story-proofs", () => ({
+  saveStoryProof: (...a: unknown[]) => saveStoryProof(...a),
+  storyProofStatus: (...a: unknown[]) => storyProofStatus(...a),
+}));
 jest.mock("@/lib/expert-interview/rate-limiter", () => ({ checkRateLimit: (...a: unknown[]) => checkRateLimit(...a) }));
 jest.mock("@/lib/hackathon/elemental/share", () => ({ ...jest.requireActual("@/lib/hackathon/elemental/share"), shareOpen: () => shareOpen() }));
 
@@ -38,13 +42,26 @@ beforeEach(() => {
   getShareContext.mockResolvedValue({ id: "reg-1", status: "pending", school: null, teamId: null });
   checkRateLimit.mockResolvedValue({ allowed: true, remaining: 5, resetAt: new Date() });
   saveStoryProof.mockResolvedValue(undefined);
+  storyProofStatus.mockResolvedValue("none");
 });
 
-it("stores the proof and says the team's styles are unlocked, without the image or its path", async () => {
+it("stores the proof as waiting for staff, never unlocked on upload, without the image or its path", async () => {
   const res = await upload(png());
   expect(res.status).toBe(200);
-  expect(await res.json()).toEqual({ storyProof: "unlocked" });
+  expect(await res.json()).toEqual({ storyProof: "pending" });
   expect(saveStoryProof).toHaveBeenCalledWith("elemental-2026", "reg-1", expect.any(File), { ext: "png", contentType: "image/png" });
+});
+
+it("takes a new screenshot while one is pending or after a reject, but not once staff approved one", async () => {
+  for (const status of ["pending", "revoked"]) {
+    storyProofStatus.mockResolvedValueOnce(status);
+    expect((await upload(png())).status).toBe(200);
+  }
+  storyProofStatus.mockResolvedValueOnce("unlocked");
+  const res = await upload(png());
+  expect(res.status).toBe(409);
+  expect(await res.json()).toEqual({ error: "approved" });
+  expect(saveStoryProof).toHaveBeenCalledTimes(2);
 });
 
 it("refuses another site", async () => {

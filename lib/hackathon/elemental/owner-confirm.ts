@@ -2,8 +2,9 @@
  * A problem owner's confirmation: which parts they take on (the clip,
  * judging, mentor time) and their typed name, which serves as their
  * e-signature on the terms below. The email they give is how they log in to
- * their dashboard later (/hackathon/elemental/owner). They can come back and
- * save again; each save is a new record and the newest one counts.
+ * their dashboard later (/hackathon/elemental/owner), once they open the link
+ * we send to it. They can come back and save again; each save is a new record
+ * and the newest one counts.
  * Pure functions, shared by the API route, the page and the tests.
  */
 
@@ -46,9 +47,15 @@ export type OwnerConfirmRecord = OwnerConfirmInput & {
   element: string | null;
   terms: string[];
   savedAt: string;
+  /**
+   * A new email typed on the form, waiting for the owner to open the link we
+   * sent to it. Not a login yet: `email` stays the one that logs in until then.
+   */
+  pendingEmail?: string;
 };
 
-const LIMIT = { name: 120, title: 120, credit: 120, email: 200 };
+/** Longest text each field takes. The staff prefill (owner-prefill.ts) uses the same. */
+export const OWNER_FIELD_LIMIT = { name: 120, title: 120, credit: 120, email: 200 } as const;
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -56,10 +63,11 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export function normalizeOwnerEmail(value: unknown): string | null {
   if (typeof value !== "string") return null;
   const email = value.trim().toLowerCase();
-  return email.length <= LIMIT.email && EMAIL_PATTERN.test(email) ? email : null;
+  return email.length <= OWNER_FIELD_LIMIT.email && EMAIL_PATTERN.test(email) ? email : null;
 }
 
-const text = (v: unknown, max: number): string | null => {
+/** Trimmed, with runs of spaces made one; "" when missing, null when not text or longer than max. */
+export const ownerFieldText = (v: unknown, max: number): string | null => {
   if (v === undefined || v === null) return "";
   if (typeof v !== "string") return null;
   const t = v.trim().replace(/\s+/g, " ");
@@ -73,9 +81,9 @@ export type OwnerConfirmCheck = { ok: true; value: OwnerConfirmInput } | { ok: f
  * `requireEmail: false` only for reading back records saved before the email field.
  */
 export function checkOwnerConfirm(body: Record<string, unknown>, { requireEmail = true } = {}): OwnerConfirmCheck {
-  const name = text(body.name, LIMIT.name);
-  const title = text(body.title, LIMIT.title);
-  const credit = text(body.credit, LIMIT.credit);
+  const name = ownerFieldText(body.name, OWNER_FIELD_LIMIT.name);
+  const title = ownerFieldText(body.title, OWNER_FIELD_LIMIT.title);
+  const credit = ownerFieldText(body.credit, OWNER_FIELD_LIMIT.credit);
   if (name === null || title === null || credit === null) return { ok: false, error: "ข้อความยาวเกินไป" };
   if (!name) return { ok: false, error: "ใส่ชื่อ-นามสกุลของคุณ" };
   if (!credit) return { ok: false, error: "ใส่ชื่อที่ให้แสดงเป็นเครดิต" };
@@ -117,6 +125,7 @@ export function parseOwnerConfirmRecord(raw: unknown): OwnerConfirmRecord | null
   if (r.v !== 1 || typeof r.org !== "string" || typeof r.savedAt !== "string" || typeof r.roles !== "object" || r.roles === null) return null;
   const check = checkOwnerConfirm({ ...r, agree: true }, { requireEmail: false });
   if (!check.ok) return null;
+  const pendingEmail = normalizeOwnerEmail(r.pendingEmail);
   return {
     ...check.value,
     v: 1,
@@ -124,6 +133,7 @@ export function parseOwnerConfirmRecord(raw: unknown): OwnerConfirmRecord | null
     element: typeof r.element === "string" ? r.element : null,
     terms: Array.isArray(r.terms) ? r.terms.filter((t): t is string => typeof t === "string") : [],
     savedAt: r.savedAt,
+    ...(pendingEmail ? { pendingEmail } : {}),
   };
 }
 

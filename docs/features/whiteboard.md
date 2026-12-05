@@ -82,6 +82,11 @@ again afterwards.
   `realtime.messages`. Viewers may only send `cursor` events and presence, so cursors and the
   follow-mode viewport share the `cursor` event. Follow state lives in presence, one entry per
   browser tab.
+  The Elemental bot's notes, written through SQL, reach open boards the same way: after a write or
+  tombstone, `elemental_bot_canvas_broadcast` sends the saved note as `scene`, then `saved`, with
+  `realtime.send` (migration `20261202180000_elemental_canvas_broadcast.sql`). A `saved` notice
+  first sorts any scene that is still waiting for the next frame, so canvas notes sent with it are
+  fetched at once.
 - **Keeping it smooth:** every Excalidraw update re-renders the whole editor, and its
   `onChange` fires on every one (each cursor, each frame of a drag). So incoming cursors and
   edits are applied at most once per animation frame, the localStorage backup runs at most
@@ -578,6 +583,26 @@ canvas.
 Sending canvases to Claude sends students' words to Anthropic. Commercial API data is not used
 for training and is deleted within 30 days (longer only when flagged for a policy violation);
 see Anthropic's privacy center. Keep these pages to SHIFT staff, mentors and admins.
+
+## Elemental team boards
+
+Each Elemental team gets its own private board, made and kept in step by the Discord bot. Contract:
+`lib/elemental/board/contract.ts`; layout: `lib/elemental/board/frame.ts`; copy:
+`lib/elemental/board/copy.ts`; access and setup: `docs/runbooks/elemental-island.md` (F2).
+
+The board is six columns read left to right, under the plot label and a one-line flow: คนที่เราช่วย
+(target), คุยกับคนจริง (interview), สรุปปัญหา (problem), ฟีเจอร์ที่จะทำ (idea, with a line
+for parked ideas), ให้เขาลองใช้ (test, where /tester notes land) and เขาอยากได้ไหม (pitch). No
+evidence codes are shown to students. Each column starts with fill-in notes ("…" blanks, tagged
+`customData.template`); a note still reading as its template counts for nothing.
+
+Generic pieces the columns use, for any project canvas:
+
+- A zone may carry its own note (`customData.note`: text and colour) and title. **+ เพิ่ม**
+  then adds that note, titled by the zone, even when the zone's key is not a SHIFT kind
+  (`zoneNoteOf`, `zoneNoteSkeleton` in `lib/whiteboard/shift-cards.ts`).
+- A zone may name its least height (`customData.minHeight`), which canvas fit keeps instead of
+  the SHIFT template's.
 
 ## Safeguarding
 

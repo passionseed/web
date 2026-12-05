@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { ownerAdminUrl } from "@/lib/hackathon/elemental/owner-admin-link";
-import { ensureOwnerMentor } from "@/lib/hackathon/elemental/owner-mentor-store";
 import { pingOwnerChannel } from "@/lib/hackathon/elemental/owner-ping";
 import { ownerRegisteredMessage } from "@/lib/hackathon/elemental/owner-register";
 import { completeRegistration, loadPendingRegistration } from "@/lib/hackathon/elemental/owner-register-store";
@@ -31,13 +30,7 @@ export async function GET(request: NextRequest) {
 
     if (done.created) {
       const { record, meta, who } = done;
-      if (record.roles.mentor) {
-        // Best effort: the owner page makes the profile on their first saved times anyway.
-        // Opening this link proved the email, so a 1st-edition mentor profile with it is theirs to reuse.
-        await ensureOwnerMentor(who.org, record, { selfRegistered: true, emailVerified: true }).catch((error) =>
-          console.error("[elemental owner register] mentor profile failed", error instanceof Error ? error.message : error)
-        );
-      }
+      // A mentor gets no mentor profile any more: they pick one group Q&A on their page (owner-qa.ts).
       await pingOwnerChannel(
         ownerRegisteredMessage({ org: who.org, orgName: meta.name, element: meta.element, confirm: record, adminUrl: ownerAdminUrl() })
       );

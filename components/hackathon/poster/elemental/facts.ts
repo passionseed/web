@@ -1,7 +1,7 @@
 import { formatThaiDate } from "@/lib/content/shift-cohort";
 
-/** A kind of programme slot: opening, a live workshop, building, a deadline, judging, or Demo Day. */
-export type ElementalSlotKind = "open" | "workshop" | "build" | "due" | "judge" | "demo";
+/** A kind of programme slot: opening, a live workshop, building, the qualifier, a deadline, judging, or Demo Day. */
+export type ElementalSlotKind = "open" | "workshop" | "build" | "qualifier" | "due" | "judge" | "demo";
 
 /** One line of the programme. `time` is null when only the day is set. */
 export type ElementalSlot = {
@@ -12,6 +12,10 @@ export type ElementalSlot = {
   kind: ElementalSlotKind;
   /** Last day of a slot that runs over several days. */
   until?: string;
+  /** Who runs or speaks at it, in Thai, when known. */
+  whoTh?: string;
+  /** Where it happens, in Thai: "Discord", "Google Meet", a building. */
+  whereTh?: string;
 };
 
 /**
@@ -23,19 +27,27 @@ export type ElementalSlot = {
  * The workshop topics, in order interview, build, pitch, are from the
  * 2026-11-20 schedule (company-brain decisions/log.md); the poster gives no
  * topics. DooDee Future runs the presenting workshop (Big, 2026-11-30).
- * The hand-in time, 23:00, is Big's (2026-11-27); the poster says
- * only "the night of Thu 10 Dec".
+ * The hand-in time, 18:00, is Big's (2026-11-30; it replaces 23:00, Big,
+ * 2026-11-27); the poster says only "the night of Thu 10 Dec".
+ * Changed 2026-12-04 (company-brain PR #190, Angpao; who and where from
+ * Big, 2026-12-04): the presenting workshop moves to Mon 7 Dec 19:00, so
+ * building runs Sun 6 to Wed 9 Dec; a qualifier on Tue 8 Dec 19:00 to 21:00
+ * on Discord; the orientation is on Google Meet with ดร.อุดม (สภาลมหายใจ
+ * กรุงเทพ) and Sattakun as host; Angpao (พี่เปา) runs the interview
+ * workshop and Sattakun the building one. Owner Q&As are not here: owners
+ * book them (owner-qa-store), and /hackathon/elemental/calendar merges them in.
  */
 const SCHEDULE: readonly ElementalSlot[] = [
-  { date: "2026-12-04", time: "19:00", th: "เปิดงาน (ออนไลน์ทาง Discord)", en: "Opening (online, Discord)", kind: "open" },
+  { date: "2026-12-04", time: "19:00", th: "ปฐมนิเทศ", en: "Orientation", kind: "open", whoTh: "ดร.อุดม หงส์ชาติกุล (สภาลมหายใจกรุงเทพ) และเศรษฐ์ฐคุณ อมรรัตนศิริ (พิธีกรหลัก)", whereTh: "Google Meet" },
   { date: "2026-12-04", time: "23:59", th: "ปิดรับสมัคร", en: "Sign-up closes", kind: "due" },
-  { date: "2026-12-05", time: "10:00", th: "เวิร์กช็อป: สัมภาษณ์และหากลุ่มลูกค้า", en: "Workshop: interviews and finding users", kind: "workshop" },
-  { date: "2026-12-05", time: "19:00", th: "เวิร์กช็อป: สร้างผลงาน", en: "Workshop: building", kind: "workshop" },
-  { date: "2026-12-06", time: "19:00", th: "เวิร์กช็อป: การนำเสนอ (โดย DooDee Future)", en: "Workshop: presenting (by DooDee Future)", kind: "workshop" },
-  { date: "2026-12-07", until: "2026-12-09", time: null, th: "สร้างผลงาน ถึง พ. 9 ธ.ค.", en: "Build, to Wed 9 Dec", kind: "build" },
-  { date: "2026-12-10", time: "23:00", th: "ส่งผลงาน", en: "Hand-in", kind: "due" },
-  { date: "2026-12-11", time: null, th: "กรรมการตรวจผลงาน", en: "Judges review the work", kind: "judge" },
-  { date: "2026-12-12", time: "13:00", th: "Demo Day ถึง 17:00 ที่ตึก CSII จุฬาฯ (ทีมที่ได้รับเชิญ)", en: "Demo Day to 17:00, CSII building, Chula (invited teams)", kind: "demo" },
+  { date: "2026-12-05", time: "10:00", th: "เวิร์กช็อป: สัมภาษณ์และหากลุ่มลูกค้า", en: "Workshop: interviews and finding users", kind: "workshop", whoTh: "พี่เปา", whereTh: "Discord" },
+  { date: "2026-12-05", time: "19:00", th: "เวิร์กช็อป: สร้างผลงาน", en: "Workshop: building", kind: "workshop", whoTh: "เศรษฐ์ฐคุณ อมรรัตนศิริ", whereTh: "Discord" },
+  { date: "2026-12-06", until: "2026-12-09", time: null, th: "สร้างผลงาน ถึง พ. 9 ธ.ค.", en: "Build, to Wed 9 Dec", kind: "build", whereTh: "Discord" },
+  { date: "2026-12-07", time: "19:00", th: "เวิร์กช็อป: การนำเสนอ", en: "Workshop: presenting", kind: "workshop", whoTh: "DooDee Future", whereTh: "Discord" },
+  { date: "2026-12-08", time: "19:00", th: "รอบคัดเลือก ถึง 21:00", en: "Qualifier, to 21:00", kind: "qualifier", whereTh: "Discord" },
+  { date: "2026-12-10", time: "18:00", th: "ส่งผลงาน", en: "Hand-in", kind: "due" },
+  { date: "2026-12-11", time: null, th: "กรรมการตรวจผลงาน", en: "Judges review the work", kind: "judge", whereTh: "ออนไลน์" },
+  { date: "2026-12-12", time: "13:00", th: "Demo Day ถึง 17:00 (ทีมที่ได้รับเชิญ)", en: "Demo Day to 17:00 (invited teams)", kind: "demo", whereTh: "ตึก CSII จุฬาฯ" },
 ];
 
 /**
@@ -48,7 +60,8 @@ const SCHEDULE: readonly ElementalSlot[] = [
  *   This replaces 5 to 7 December, 3 days over the long weekend (Angpao,
  *   2026-11-19), and the video hand-in on Mon 7 Dec at 23:00. CSII said OK to
  *   BAScii for 12 Dec (told by Big, 2026-11-26; Linear HAC-74).
- * - The final hand-in is Thu 10 Dec at 23:00 (Big, 2026-11-27). It replaces
+ * - The final hand-in is Thu 10 Dec at 18:00 (Big, 2026-11-30; company-brain
+ *   decisions/log.md). It replaces 23:00 (Big, 2026-11-27), which replaced
  *   Fri 11 Dec at 23:59, so Constitution Day is the last build day.
  * - Sponsor logos are locked on Mon 7 Dec (Big, 2026-11-26).
  * - Prices: ฿199 alone (told by Angpao, 2026-11-20; it replaces ฿190) and
@@ -72,7 +85,16 @@ const SCHEDULE: readonly ElementalSlot[] = [
  *   A group is 2 or more people (Big's draft in hackathon-ops
  *   registration.md) and pays on one slip.
  * - Joining, starting or leaving a team from a person's own page closes on
- *   Sat 5 Dec 2026 at 10:00 (Angpao, 2026-11-28).
+ *   Sun 6 Dec 2026 at 23:59 (Big, 2026-12-05; it replaces Sat 5 Dec at
+ *   10:00, Angpao, 2026-11-28). Until then a friend can still sign up
+ *   through a team's invite link, only to join that team, though sign-up
+ *   itself has closed (Big, 2026-12-05).
+ * - A team's element is the team's to change until the island import on
+ *   Fri 4 Dec 2026 at 18:00, then staff only (Big, 2026-11-30).
+ * - The nightly campfire call and card run every night from the opening to
+ *   hand-in (Thu 10 Dec), with a 21:00 check-in nudge in each team's own
+ *   channel from Sat 5 to Wed 9 Dec (none on Thu 10 Dec: hand-in has closed
+ *   at 18:00 by then); then one Demo Day post on Sat 12 Dec (Big, 2026-11-30).
  * Change a fact here, never in a poster.
  */
 export const ELEMENTAL = {
@@ -118,8 +140,18 @@ export const ELEMENTAL = {
   slug: "elemental-2026",
   /** Last day to sign up, Bangkok time (inclusive). */
   registrationClosesOn: "2026-12-04",
-  /** The last moment to join, start or leave a team from a person's own page, Bangkok time. */
-  teamChangeClosesAt: "2026-12-05T10:00:00+07:00",
+  /**
+   * The last moment to join, start or leave a team from a person's own page,
+   * and to sign up through a team's invite link into that team, Bangkok time.
+   */
+  teamChangeClosesAt: "2026-12-06T23:59:59+07:00",
+  /**
+   * After this, a team's element changes only by staff, Bangkok time: the
+   * hand-in (Big, 2026-12-04: "let them change until submission"; it replaces
+   * Fri 4 Dec 18:00, the island import). The Discord room panel stops a team
+   * the moment it hands in, so the page does too.
+   */
+  teamElementLocksAt: "2026-12-10T18:00:00+07:00",
   /** Where it happens: online until Demo Day, then onsite. */
   venueTh: "ออนไลน์ทาง Discord, Demo Day ที่ตึก CSII จุฬาฯ",
   /** The same, short enough for a ticket stub. */
@@ -191,10 +223,19 @@ export function thaiDateLine(): string {
   return `${s.day} ถึง ${formatThaiDate(ELEMENTAL.endDate, false)} ${e.year + 543}`;
 }
 
+/** "5 ธ.ค. 10:00 น." from a Bangkok "YYYY-MM-DDTHH:MM…+07:00" time. */
+function thaiDateTime(at: string): string {
+  return `${formatThaiDate(at.slice(0, 10), false)} ${at.slice(11, 16)} น.`;
+}
+
 /** "5 ธ.ค. 10:00 น.": when team changes close. */
 export function teamChangeDeadlineTh(): string {
-  const at = ELEMENTAL.teamChangeClosesAt;
-  return `${formatThaiDate(at.slice(0, 10), false)} ${at.slice(11, 16)} น.`;
+  return thaiDateTime(ELEMENTAL.teamChangeClosesAt);
+}
+
+/** "4 ธ.ค. 18:00 น.": when a team's own element choice locks. */
+export function teamElementLockTh(): string {
+  return thaiDateTime(ELEMENTAL.teamElementLocksAt);
 }
 
 /** "Demo Day 12 ธ.ค. ที่ ตึก CSII จุฬาฯ": the one onsite day. */

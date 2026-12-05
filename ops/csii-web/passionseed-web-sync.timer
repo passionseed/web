@@ -1,9 +1,0 @@
-[Unit]
-Description=Sync PassionSeed web deployments from GitHub
-
-[Timer]
-OnStartupSec=2min
-OnUnitInactiveSec=5min
-
-[Install]
-WantedBy=timers.target
