@@ -122,9 +122,45 @@ describe("Elemental Discord connect (security review of #451)", () => {
   it.each([
     [{ error: "server_error", error_description: "Error getting user email from external provider" }, "email"],
     [{ error: "access_denied" }, "auth"],
+    [{ error: "server_error", error_code: "identity_already_exists", error_description: "Identity is already linked to another user" }, "identity_taken"],
   ])("sends a failed Discord link back to the sign-up with its reason", async (failure, expected) => {
     const response = await callback({ next: `/hackathon/join/${payToken}`, ...failure });
     expect(response.headers.get("location")).toBe(`https://passionseed.org/hackathon/join/${payToken}?discord=${expected}`);
     expect(completeElementalDiscordLink).not.toHaveBeenCalled();
+  });
+
+  it("finishes the link with the session when the Discord is already on this account", async () => {
+    (createServerClient as jest.Mock).mockImplementation(() => ({
+      auth: { getUser: jest.fn(async () => ({ data: { user } })) },
+    }));
+    mockRequestCookies = [{ name: "el_discord_link", value: "owner-state-value" }];
+    (completeElementalDiscordLink as jest.Mock).mockResolvedValue("not_member");
+    const response = await callback({
+      next: `/hackathon/join/${payToken}`,
+      error: "server_error",
+      error_code: "identity_already_exists",
+      error_description: "Identity is already linked",
+    });
+    expect(completeElementalDiscordLink).toHaveBeenCalledWith({
+      token: payToken,
+      user,
+      providerToken: null,
+      linkState: "owner-state-value",
+    });
+    expect(response.headers.get("location")).toBe(`https://passionseed.org/hackathon/join/${payToken}?discord=not_member`);
+    expect(response.headers.get("set-cookie") ?? "").toContain("el_discord_link=;");
+  });
+
+  it("falls back to the plain failure when the Discord is already on this account but the session is gone", async () => {
+    (createServerClient as jest.Mock).mockImplementation(() => ({
+      auth: { getUser: jest.fn(async () => ({ data: { user: null } })) },
+    }));
+    const response = await callback({
+      next: `/hackathon/join/${payToken}`,
+      error_code: "identity_already_exists",
+      error_description: "Identity is already linked",
+    });
+    expect(completeElementalDiscordLink).not.toHaveBeenCalled();
+    expect(response.headers.get("location")).toBe(`https://passionseed.org/hackathon/join/${payToken}?discord=auth`);
   });
 });
