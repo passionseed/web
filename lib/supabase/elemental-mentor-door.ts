@@ -1,4 +1,5 @@
 import { parseMentorDoor, type MentorDoor } from "@/lib/elemental/core/mentor";
+import { mentorLinks, type MentorLink } from "@/lib/hackathon/elemental/mentor-door";
 import { createAdminClient } from "@/utils/supabase/admin";
 
 /**
@@ -125,22 +126,36 @@ export async function ensureElementalMentor(mentorId: string, edition = "element
   }
 }
 
-/** What a team sees about a mentor beyond name, specialty and university: their photo and short bio. */
-export type MentorCard = { photoUrl: string | null; bio: string };
+/** What a team sees about a mentor beyond name, specialty and university: photo, short bio, profile links, and how booked they are. */
+export type MentorCard = { photoUrl: string | null; bio: string; links: MentorLink[]; booked: number };
 
-/** Photos and bios for the mentors on the door, approved ones only. Empty on any error: the list still works without them. */
-export async function loadMentorCards(mentorIds: string[]): Promise<Map<string, MentorCard>> {
+/**
+ * Photos, bios, links and booked counts for the mentors on the door, approved
+ * ones only. The booked count is every team's upcoming pending or confirmed
+ * talk with the mentor: a number, never which team. Empty on any error: the
+ * list still works without them.
+ */
+export async function loadMentorCards(mentorIds: string[], now = new Date()): Promise<Map<string, MentorCard>> {
   const out = new Map<string, MentorCard>();
   if (mentorIds.length === 0) return out;
-  const { data, error } = await createAdminClient()
-    .from("mentor_profiles")
-    .select("id, photo_url, bio")
-    .in("id", mentorIds)
-    .eq("is_approved", true);
-  if (error) return out;
-  for (const row of (data ?? []) as { id: string; photo_url: string | null; bio: string | null }[]) {
+  const db = createAdminClient();
+  const [profiles, bookings] = await Promise.all([
+    db.from("mentor_profiles").select("id, photo_url, bio, instagram_url, linkedin_url, website_url").in("id", mentorIds).eq("is_approved", true),
+    db
+      .from("mentor_bookings")
+      .select("mentor_id")
+      .in("mentor_id", mentorIds)
+      .in("status", ["pending", "confirmed"])
+      .gt("slot_datetime", now.toISOString())
+      .limit(5000),
+  ]);
+  if (profiles.error) return out;
+  const booked = new Map<string, number>();
+  for (const b of (bookings.error ? [] : (bookings.data ?? [])) as { mentor_id: string }[]) booked.set(b.mentor_id, (booked.get(b.mentor_id) ?? 0) + 1);
+  type Row = { id: string; photo_url: string | null; bio: string | null; instagram_url: string | null; linkedin_url: string | null; website_url: string | null };
+  for (const row of (profiles.data ?? []) as Row[]) {
     const photo = typeof row.photo_url === "string" && row.photo_url.startsWith("https://") ? row.photo_url : null;
-    out.set(row.id, { photoUrl: photo, bio: (row.bio ?? "").trim() });
+    out.set(row.id, { photoUrl: photo, bio: (row.bio ?? "").trim(), links: mentorLinks(row), booked: booked.get(row.id) ?? 0 });
   }
   return out;
 }

@@ -23,9 +23,9 @@ export const metadata: Metadata = {
 };
 
 /** The Elemental student pages' dark ground, as the lobby and the share pages: the sky band with the title, then the column. */
-function Shell({ children }: { children: ReactNode }) {
+function Shell({ children, wide = false }: { children: ReactNode; wide?: boolean }) {
   return (
-    <Page surface="ground" sky={<SkyBand title={<H1>{DOOR_COPY.title}</H1>} lead={DOOR_COPY.lead} height={240} />}>
+    <Page surface="ground" wide={wide} sky={<SkyBand title={<H1>{DOOR_COPY.title}</H1>} lead={DOOR_COPY.lead} height={240} wide={wide} />}>
       <div lang="th">{children}</div>
     </Page>
   );
@@ -141,13 +141,15 @@ export default async function ElementalMentorsPage() {
   }
 
   const { door } = result;
-  const grouped = groupDoor(door);
+  const grouped = groupDoor(door, { keepEmpty: true });
   const cards = await loadMentorCards(door.mentors.map((m) => m.mentorId));
   const withCard = (m: DoorMentorView): DoorMentorView => ({ ...m, ...cards.get(m.mentorId) });
-  const owners = grouped.owners.map(withCard);
-  const others = grouped.others.map(withCard);
+  // A mentor with nothing open stays in the gallery only when teams hold their time (shown as full).
+  const shown = (m: DoorMentorView) => m.open > 0 || (m.booked ?? 0) > 0;
+  const owners = grouped.owners.map(withCard).filter(shown);
+  const others = grouped.others.map(withCard).filter(shown);
   return (
-    <Shell>
+    <Shell wide>
       <section className="border-y py-5" style={{ borderColor: v.rule }}>
         <MeterTitle>{DOOR_COPY.count(door.confirmed)}</MeterTitle>
         <Fine className="mt-1">{bookingTeamLabel(door.team)}</Fine>

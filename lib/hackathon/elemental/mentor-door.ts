@@ -33,6 +33,17 @@ export const DOOR_COPY = {
   none: "ตอนนี้ยังไม่มีเวลาว่าง เจ้าของโจทย์กับ Mentor กำลังเปิดเวลาเพิ่ม กลับมาดูใหม่พรุ่งนี้",
   ownerHead: (elementTh: string | null) => (elementTh ? `เจ้าของโจทย์ธาตุ${elementTh}` : "เจ้าของโจทย์ธาตุของทีม"),
   otherHead: "Mentor",
+  // DRAFT: the gallery (pick a person first, then a time).
+  galleryLead: "เลือกคนที่อยากคุยก่อน แล้วค่อยเลือกเวลา",
+  openCount: (n: number) => `ว่าง ${n} ช่วง`,
+  busy: "คิวแน่น",
+  full: "คิวเต็ม",
+  fullNote: "เวลาของคนนี้ถูกจองครบแล้ว",
+  see: "ดูเวลาและจอง",
+  backToAll: "Mentor ทั้งหมด",
+  pickTime: "เลือกเวลา",
+  ownerTag: "เจ้าของโจทย์",
+  linkLabel: { instagram: "Instagram", linkedin: "LinkedIn", website: "เว็บไซต์" },
   book: "จองเวลานี้",
   booking: "กำลังจอง",
   booked: (when: string, name: string) => `จองเวลาคุยกับ ${name} (${when}) ให้ทีมแล้ว รอ Mentor ตอบรับ แล้วบอทจะแจ้งในช่องทีมบน Discord`,
@@ -120,19 +131,63 @@ export function elementTh(element: string | null): string | null {
 
 export type DoorSlotView = { key: string; mentorId: string; slot: string; time: string };
 export type DoorDayView = { day: string; label: string; slots: DoorSlotView[] };
+export type MentorLinkKind = "instagram" | "linkedin" | "website";
+export type MentorLink = { kind: MentorLinkKind; url: string };
+
+/** A mentor's profile links for their card: https only, so a typed "javascript:" or bare word never becomes a link. */
+export function mentorLinks(row: { instagram_url?: string | null; linkedin_url?: string | null; website_url?: string | null }): MentorLink[] {
+  const pairs: [MentorLinkKind, string | null | undefined][] = [
+    ["instagram", row.instagram_url],
+    ["linkedin", row.linkedin_url],
+    ["website", row.website_url],
+  ];
+  const out: MentorLink[] = [];
+  for (const [kind, raw] of pairs) {
+    const url = (raw ?? "").trim();
+    if (!/^https:\/\/[^\s]+$/i.test(url)) continue;
+    try {
+      out.push({ kind, url: new URL(url).toString() });
+    } catch {
+      // Not a URL: leave it off the card.
+    }
+  }
+  return out;
+}
+
+/**
+ * How taken a mentor's remaining time is: "full" when teams hold every slot,
+ * "busy" when they hold more than half of what is left to book. Counts only:
+ * who booked is never read here.
+ */
+export type MentorBusy = "full" | "busy" | null;
+export function mentorBusy(open: number, booked: number): MentorBusy {
+  if (booked <= 0) return null;
+  if (open <= 0) return "full";
+  return booked > open ? "busy" : null;
+}
+
 export type DoorMentorView = MentorDoorMentor & {
   days: DoorDayView[];
+  /** Open slots this team can still book. */
+  open: number;
   /** From the mentor's profile (loadMentorCards), when they added one. */
   photoUrl?: string | null;
   bio?: string;
+  links?: MentorLink[];
+  /** Upcoming slots teams already hold with this mentor (loadMentorCards). */
+  booked?: number;
 };
 
 /** Slots grouped by mentor, then by Bangkok day; mentors in the door's order (owners first). */
-export function groupDoor(door: Pick<MentorDoor, "mentors" | "slots">): { owners: DoorMentorView[]; others: DoorMentorView[] } {
+export function groupDoor(
+  door: Pick<MentorDoor, "mentors" | "slots">,
+  /** keepEmpty: also return mentors with no open slot (the gallery shows a fully booked one as full). */
+  { keepEmpty = false }: { keepEmpty?: boolean } = {}
+): { owners: DoorMentorView[]; others: DoorMentorView[] } {
   const byMentor = new Map<string, MentorDoorSlot[]>();
   for (const s of door.slots) byMentor.set(s.mentorId, [...(byMentor.get(s.mentorId) ?? []), s]);
   const views: DoorMentorView[] = door.mentors
-    .filter((m) => byMentor.has(m.mentorId))
+    .filter((m) => keepEmpty || byMentor.has(m.mentorId))
     .map((m) => {
       const slots = [...(byMentor.get(m.mentorId) ?? [])].sort((a, b) => a.slot.localeCompare(b.slot));
       const days = MENTOR_DAYS.map((day) => ({
@@ -142,7 +197,7 @@ export function groupDoor(door: Pick<MentorDoor, "mentors" | "slots">): { owners
           .filter((s) => mentorDayOf(s.slot) === day)
           .map((s) => ({ key: slotKey(s.mentorId, s.slot), mentorId: s.mentorId, slot: s.slot, time: mentorClockLabel(s.slot) })),
       })).filter((d) => d.slots.length > 0);
-      return { ...m, days };
+      return { ...m, days, open: slots.length };
     });
   return { owners: views.filter((v) => v.owner), others: views.filter((v) => !v.owner) };
 }
