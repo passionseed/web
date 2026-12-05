@@ -41,6 +41,8 @@ export type MentorBooking = {
   discord_room: number | null;
   created_at: string;
   cancellation_reason: string | null;
+  /** Elemental: the island team that booked (student_id is NULL then). */
+  elemental_team_id?: string | null;
   // Joined fields (optional — populated in mentor dashboard queries)
   student_name?: string | null;
   group_name?: string | null;

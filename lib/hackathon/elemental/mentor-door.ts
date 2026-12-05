@@ -88,7 +88,12 @@ export function elementTh(element: string | null): string | null {
 
 export type DoorSlotView = { key: string; mentorId: string; slot: string; time: string };
 export type DoorDayView = { day: string; label: string; slots: DoorSlotView[] };
-export type DoorMentorView = MentorDoorMentor & { days: DoorDayView[] };
+export type DoorMentorView = MentorDoorMentor & {
+  days: DoorDayView[];
+  /** From the mentor's profile (loadMentorCards), when they added one. */
+  photoUrl?: string | null;
+  bio?: string;
+};
 
 /** Slots grouped by mentor, then by Bangkok day; mentors in the door's order (owners first). */
 export function groupDoor(door: Pick<MentorDoor, "mentors" | "slots">): { owners: DoorMentorView[]; others: DoorMentorView[] } {
