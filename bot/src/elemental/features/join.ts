@@ -10,6 +10,7 @@ import {
 
 import { refusePii } from "../../../../lib/elemental/core/index";
 import { ElementalError } from "../api";
+import { enqueueTeamChannel, isLive, type TeamJson } from "../channels";
 import { notify, say, type ElCtx, type ElementalFeature, type ElementalRuntime, type RepliableInteraction } from "../context";
 import { COMMON } from "../copy/common";
 import { JOIN } from "../copy/join";
@@ -44,6 +45,10 @@ export const CLAIM_FN = "elemental_bot_claim";
 export const SET_ELEMENT_FN = "elemental_bot_set_element";
 export const MEMBER_GET_FN = "elemental_bot_member_get";
 export const PICK_ACTION = "pick";
+export const ROOM_HELP_ACTION = "roomhelp";
+
+/** The hackathon home: sign in with the sign-up email, then connect Discord (app/hackathon/elemental/home). */
+export const ELEMENTAL_HOME_URL = "https://www.passionseed.org/hackathon/elemental/home";
 
 /** What elemental_bot_claim and elemental_bot_member_get return. */
 export interface ClaimResult {
@@ -404,6 +409,57 @@ async function welcomeCandidates(rt: ElementalRuntime, channelId: string): Promi
   return [...(Array.isArray(recent) ? recent : []), ...pinned];
 }
 
+function homeButton() {
+  return { type: ComponentType.Button as const, style: ButtonStyle.Link as const, label: JOIN.homeButton, url: ELEMENTAL_HOME_URL };
+}
+
+/** A private answer with the web home button under it. */
+function withHomeButton(content: string) {
+  return { content, components: [{ type: ComponentType.ActionRow as const, components: [homeButton()] }] };
+}
+
+/** Under the welcome: "can't see your team room?" (a private check) and the web home, where a seat gets its Discord. */
+export function welcomeComponents() {
+  return [
+    {
+      type: ComponentType.ActionRow as const,
+      components: [
+        { type: ComponentType.Button as const, style: ButtonStyle.Primary as const, label: JOIN.roomHelpButton, custom_id: cid(ROOM_HELP_ACTION) },
+        homeButton(),
+      ],
+    },
+  ];
+}
+
+/**
+ * "Can't see your team room?" (Big, 2026-12-05): students who joined the
+ * server from an invite link, not from their seat page, are in Discord but
+ * not linked to their sign-up, so no team room appears. Private answer:
+ * not linked -> the two web steps and a button to the home; linked -> their
+ * room (and the Paid role and the room's permissions re-applied), or why
+ * there is none yet.
+ */
+async function runRoomHelp(i: RepliableInteraction, ctx: ElCtx): Promise<void> {
+  const member = await ctx.api.call<ClaimResult | null>(MEMBER_GET_FN, ctx.guildId, ctx.userId);
+  if (!member) {
+    await say(i, withHomeButton(JOIN.roomHelpNotLinked(i.user.username)));
+    return;
+  }
+  if (member.is_staff) {
+    await notify(i, JOIN.roomHelpStaff);
+    return;
+  }
+  await repairPaid(ctx);
+  const team = member.team as Partial<TeamJson> | null;
+  if (!team?.team_id || !isLive(team.status)) {
+    await say(i, withHomeButton(JOIN.roomHelpNoTeam));
+    return;
+  }
+  // Re-applies the room's people and permissions in the background; the answer doesn't wait.
+  void enqueueTeamChannel(ctx.rt, ctx.guildId, team.team_id).catch(() => undefined);
+  await notify(i, team.channel_id ? JOIN.roomHelpRoom(team.channel_id) : JOIN.roomHelpPending);
+}
+
 async function runWelcome(i: ChatInputCommandInteraction, ctx: ElCtx): Promise<void> {
   const channelId = ctx.settings.channels.start_here;
   if (!channelId) {
@@ -414,7 +470,7 @@ async function runWelcome(i: ChatInputCommandInteraction, ctx: ElCtx): Promise<v
   const channels = (await withRetry(() => rest(ctx.rt).get(Routes.guildChannels(ctx.guildId)), { maxAttempts: DISCORD_ATTEMPTS })) as ApiChannel[];
   const rooms = welcomeRooms(Array.isArray(channels) ? channels : []);
   // Channel links never ping; nothing else in it could.
-  const body = { content: WELCOME.post(rooms), allowed_mentions: { parse: [] } };
+  const body = { content: WELCOME.post(rooms), allowed_mentions: { parse: [] }, components: welcomeComponents() };
   const existing = ownWelcomeId(await welcomeCandidates(ctx.rt, channelId), botUserId);
   if (existing) {
     await withRetry(() => rest(ctx.rt).patch(Routes.channelMessage(channelId, existing), { body }), { maxAttempts: DISCORD_ATTEMPTS });
@@ -496,5 +552,7 @@ export const feature: ElementalFeature = {
   },
   actions: {
     [PICK_ACTION]: { ack: "ephemeral", run: runPick },
+    // Anyone in the server, linked or not: the answer is private and names only their own room.
+    [ROOM_HELP_ACTION]: { ack: "ephemeral", run: runRoomHelp },
   },
 };
