@@ -1,9 +1,11 @@
 import { createHash } from "node:crypto";
 
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 
 import { checkRateLimit } from "@/lib/expert-interview/rate-limiter";
 import { clientIp } from "@/lib/hackathon/elemental/link-views";
+import { pingOwnerChannel } from "@/lib/hackathon/elemental/owner-ping";
+import { linkBase } from "@/lib/hackathon/elemental/registration-email";
 import {
   createMentorSession,
   createSelfServeMentorProfile,
@@ -12,7 +14,7 @@ import {
   hashMentorPassword,
   MENTOR_SESSION_COOKIE,
 } from "@/lib/hackathon/mentor-db";
-import { checkMentorSignup } from "@/lib/hackathon/mentor-signup";
+import { checkMentorSignup, MENTOR_APPROVE_PATH, mentorSignedUpMessage } from "@/lib/hackathon/mentor-signup";
 import { isTrustedAdminRequest } from "@/lib/security/request-origin";
 import { safeServerError } from "@/lib/security/route-guards";
 import { ensureElementalMentor } from "@/lib/supabase/elemental-mentor-door";
@@ -29,7 +31,8 @@ const PER_IP_PER_HOUR = 5;
  * problem owners still use /hackathon/elemental/owner). The profile starts
  * unapproved and goes on the Elemental mentor list, so teams can book their
  * open times once staff approve them. Logs them in to fill in their photo
- * and open hours on /hackathon/mentor/profile.
+ * and open hours on /hackathon/mentor/profile, and pings staff on Discord
+ * (ELEMENTAL_OWNER_UPLOADS_WEBHOOK_URL) with the approve link.
  */
 export async function POST(req: NextRequest) {
   try {
@@ -53,6 +56,8 @@ export async function POST(req: NextRequest) {
 
     const mentor = await createSelfServeMentorProfile({ ...fields, password_hash: hashMentorPassword(password) });
     await ensureElementalMentor(mentor.id);
+    // Staff approve from the Discord ping (the owner channel, where owner sign-ups go too).
+    after(() => pingOwnerChannel(mentorSignedUpMessage({ ...fields, approveUrl: `${linkBase()}${MENTOR_APPROVE_PATH}` })));
 
     const token = generateMentorSessionToken();
     await createMentorSession(mentor.id, token);

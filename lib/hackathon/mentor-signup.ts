@@ -45,3 +45,23 @@ export function checkMentorSignup(body: unknown): MentorSignupCheck {
   }
   return { ok: true, value };
 }
+
+/** Where staff approve self-serve mentors (the hackathon mentors admin, admin login required). */
+export const MENTOR_APPROVE_PATH = "/admin/archive/hackathon-healthcare/mentors";
+
+/** Typed text in a Discord post: one line, no markdown or links that could dress it up, capped. */
+function plain(s: string, max = 120): string {
+  const one = s.replace(/\s+/g, " ").replace(/[*_~`|>#[\]()<]/g, "").replace(/https?:\/\//gi, "").trim();
+  return one.length > max ? `${one.slice(0, max - 1)}…` : one;
+}
+
+/**
+ * The staff Discord ping when a mentor signs up: who, what they're good at,
+ * where they're from, and the approve link. No email or password.
+ */
+export function mentorSignedUpMessage(input: { full_name: string; profession: string; institution: string; bio: string; approveUrl: string }): string {
+  const who = [plain(input.full_name), plain(input.profession), plain(input.institution)].filter(Boolean).join(" · ");
+  const lines = [`🧑‍🏫 New Elemental mentor: **${who}**`, `needs approval: ${input.approveUrl}`];
+  if (input.bio) lines.push(`> ${plain(input.bio, 280)}`);
+  return lines.join("\n");
+}
