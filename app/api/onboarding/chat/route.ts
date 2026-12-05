@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { streamText } from "ai";
 import { getModel } from "@/lib/ai/modelRegistry";
+import { AI_LIMIT_MESSAGE, allowAiCall } from "@/lib/ai/usage-limit";
 import { deriveOutputs } from "@/lib/onboarding/derive";
 import {
   isAssessmentComplete,
@@ -67,6 +68,9 @@ export async function POST(request: NextRequest) {
 
     if (authError || !user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    if (!(await allowAiCall(user.id, "onboarding-chat"))) {
+      return NextResponse.json({ error: AI_LIMIT_MESSAGE }, { status: 429 });
     }
 
     const body = (await request.json()) as ChatRequestBody;
