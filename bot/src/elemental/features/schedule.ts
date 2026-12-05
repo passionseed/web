@@ -424,9 +424,14 @@ function cardMap(island: Pick<Island, "plots">, totals: Totals, settings: Elemen
   return fits(png ? { data: png, contentType: "image/png" } : null);
 }
 
-/** The card's numbers: the leaderboard (board.ts) as a still PNG, CARD_BOARD_WIDTH wide. Plot numbers only, no names. */
-function cardBoard(island: Pick<Island, "plots">, totals: Totals): Img | null {
+/**
+ * The card's numbers: the leaderboard (board.ts) as a still PNG, CARD_BOARD_WIDTH
+ * wide. Its top three show each team's project name (from the same
+ * island_state rows as the legend), or the plot number when the name is empty.
+ */
+function cardBoard(island: CardIsland, totals: Totals): Img | null {
   try {
+    const names = new Map((island.legend ?? []).map((l) => [l.slot, l.projectName]));
     const board = drawBoard(
       {
         labels: SCHEDULE.board,
@@ -436,7 +441,7 @@ function cardBoard(island: Pick<Island, "plots">, totals: Totals): Img | null {
         teamsTotal: totals.teams_total,
         levels: totals.levels,
         teams: totals.teams,
-        plots: island.plots,
+        plots: island.plots.map((p) => ({ ...p, name: names.get(p.slot) ?? "" })),
       },
       CARD_BOARD_WIDTH
     );
@@ -447,20 +452,24 @@ function cardBoard(island: Pick<Island, "plots">, totals: Totals): Img | null {
   }
 }
 
+/** What the card draws from the island: the plots, and the legend rows for the board's team names. */
+export type CardIsland = Pick<Island, "plots"> & { legend?: readonly LegendRow[] };
+
 /**
  * The nightly card's files, in this order: the map (card-map.gif, the moving
- * landscape island) then the numbers (card-board.png, the leaderboard). When
- * either cannot be drawn, the one still pixel card (card.png) instead, so the
- * numbers never go out without the island or the other way round; when even
- * that fails, whichever of the two did draw.
+ * landscape island, or its still PNG) then the numbers (card-board.png, the
+ * leaderboard). When either cannot be drawn, the one still pixel card
+ * (card.png) instead, so the numbers never go out without the island. When
+ * even that fails, the map alone if it drew (the caption still carries every
+ * number as text), else no picture: never the board without an island.
  */
-export function cardFiles(island: Pick<Island, "plots">, totals: Totals, settings: ElementalSettings): FileOut[] {
+export function cardFiles(island: CardIsland, totals: Totals, settings: ElementalSettings): FileOut[] {
   const map = cardMap(island, totals, settings);
   const board = cardBoard(island, totals);
   if (map && board) return [file("card-map", map, SCHEDULE.cardMapAlt), file("card-board", board, SCHEDULE.cardBoardAlt)];
   const pixel = fits(pixelCard(island, totals, settings));
   if (pixel) return [file("card", pixel, SCHEDULE.cardAlt)];
-  return [map ? file("card-map", map, SCHEDULE.cardMapAlt) : null, board ? file("card-board", board, SCHEDULE.cardBoardAlt) : null].filter((f): f is FileOut => f !== null);
+  return map ? [file("card-map", map, SCHEDULE.cardMapAlt)] : [];
 }
 
 function pixelCard(island: Pick<Island, "plots">, totals: Totals, settings: ElementalSettings): Img | null {

@@ -5,12 +5,20 @@
  *
  *   two plaques: tests with real people (and today's +), teams checked in
  *   the element race: five rows ranked by level, flag, name, bar, level, teams
- *   the top plots: up to three plot numbers with the most tests
+ *   the top teams: up to three teams with the most tests, each by its team
+ *   (project) name, or its plot number when the name is empty
  *
- * Numbers are SHIFT's pixel digits. The only text is the fixed Thai labels the
- * caller passes in (copy/schedule.ts SCHEDULE.board): no project or person names,
- * which stay in the Discord message text. Thai is drawn with @napi-rs/canvas
- * and snapped to two ink levels, so the panel adds a few colours, not hundreds.
+ * Numbers are SHIFT's pixel digits. The text is the fixed Thai labels the
+ * caller passes in (copy/schedule.ts SCHEDULE.board) and the top teams' names
+ * (founder decision 2026-12-05: a team's name where its plot number was).
+ * Never a person's name. Thai is drawn with @napi-rs/canvas and snapped to two
+ * ink levels, so the panel adds a few colours, not hundreds.
+ *
+ * Discord crops each picture of a two-image message to fill its cell, by up to
+ * about 5% at an edge. The frame sits SIDE_MATTE in from the left and right, so
+ * such a crop trims only the dark matte and the wood's outer edge: the outer
+ * 6% at each side holds nothing else (text and digits start about 7% in), and
+ * the top and bottom content sits 7% in.
  */
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -48,8 +56,11 @@ export interface BoardProps {
   levels: Partial<Record<SectorElement, number>>;
   /** Live teams per element; missing is 0. */
   teams: Partial<Record<SectorElement, number>>;
-  /** Plots by tests, any order; the board keeps the top three with at least one test. */
-  plots: readonly { slot: number; element: SectorElement; counted: number }[];
+  /**
+   * Plots by tests, any order; the board keeps the top three with at least one
+   * test. `name` is the team's project name; empty or missing shows the plot number.
+   */
+  plots: readonly { slot: number; element: SectorElement; counted: number; name?: string }[];
 }
 
 const C = {
@@ -95,6 +106,78 @@ export function canvasLib(): CanvasModule {
   return lib;
 }
 
+/**
+ * Characters Bai Jamjuree draws: printable ASCII, Latin-1 and Latin Extended-A,
+ * Thai, and general punctuation (dashes, quotes, the ellipsis). Anything else
+ * (emoji, other scripts) would come out as a missing-glyph box, so it is dropped.
+ */
+const DRAWABLE = /[\u0020-\u007e\u00a0-\u017f\u0e01-\u0e3a\u0e3f-\u0e5b\u2010-\u2027]/u;
+
+/**
+ * A team name as the board draws it: on one line, mention tokens and long digit
+ * runs (possible Discord ids) removed as the legend removes them, characters the
+ * font cannot draw dropped, spaces collapsed. "" when nothing drawable is left.
+ */
+export function boardName(name: string | null | undefined): string {
+  if (typeof name !== "string") return "";
+  return [...name.replace(/<(?:@[!&]?|#)\d+>/g, " ").replace(/\d{17,}/g, " ")]
+    .map((ch) => (DRAWABLE.test(ch) ? ch : " "))
+    .join("")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** Thai vowels written before their consonant: a cut right after one would strand it. */
+const LEADING_VOWEL = /[\u0e40-\u0e44]$/u;
+const graphemes = new Intl.Segmenter("th", { granularity: "grapheme" });
+
+/**
+ * `text` cut to fit `maxWidth` with a trailing ellipsis. Cuts fall between
+ * whole graphemes, so a Thai consonant keeps its vowel and tone marks (no
+ * floating marks, no split emoji), and never right after a leading vowel.
+ */
+export function fitText(text: string, maxWidth: number, measure: (t: string) => number): string {
+  if (measure(text) <= maxWidth) return text;
+  const parts = [...graphemes.segment(text)].map((g) => g.segment);
+  for (let n = parts.length - 1; n > 0; n--) {
+    const head = parts.slice(0, n).join("").trimEnd().replace(LEADING_VOWEL, "").trimEnd();
+    if (head && measure(`${head}…`) <= maxWidth) return `${head}…`;
+  }
+  return "…";
+}
+
+const words = new Intl.Segmenter("th", { granularity: "word" });
+
+/**
+ * `text` in at most `maxLines` lines of `maxWidth`: broken between words (Thai
+ * words found by ICU's dictionary, as Thai has no spaces), a word longer than
+ * a line broken between graphemes, and what does not fit in the last line cut
+ * with an ellipsis (fitText).
+ */
+export function wrapText(text: string, maxWidth: number, measure: (t: string) => number, maxLines: number): string[] {
+  if (maxLines <= 1 || measure(text) <= maxWidth) return [fitText(text, maxWidth, measure)];
+  const pieces: string[] = [];
+  for (const w of words.segment(text)) {
+    if (measure(w.segment) <= maxWidth) pieces.push(w.segment);
+    else for (const g of graphemes.segment(w.segment)) pieces.push(g.segment);
+  }
+  const lines: string[] = [];
+  let line = "";
+  let k = 0;
+  for (; k < pieces.length && lines.length < maxLines - 1; k++) {
+    const next = line + pieces[k];
+    if (line.trim() && measure(next.trimEnd()) > maxWidth) {
+      lines.push(line.trimEnd());
+      line = pieces[k].trimStart();
+    } else {
+      line = next;
+    }
+  }
+  const last = (line + pieces.slice(k).join("")).trim();
+  if (last) lines.push(fitText(last, maxWidth, measure));
+  return lines;
+}
+
 interface TextOp {
   text: string;
   x: number;
@@ -105,6 +188,9 @@ interface TextOp {
   colour: RGBA;
   align?: "left" | "right";
   maxWidth?: number;
+  /** Wrap into this many lines of maxWidth, centred on `y` (default 1: one line, cut). */
+  maxLines?: number;
+  lineHeight?: number;
 }
 
 /**
@@ -121,9 +207,10 @@ function drawTexts(surface: Surface, ops: readonly TextOp[]): void {
     ctx.font = `${op.bold ? 700 : 500} ${op.size}px "${FONT}"`;
     ctx.textAlign = op.align ?? "left";
     ctx.fillStyle = `rgb(${op.colour[0]},${op.colour[1]},${op.colour[2]})`;
-    let text = op.text;
-    if (op.maxWidth) while (text.length > 1 && ctx.measureText(text).width > op.maxWidth) text = `${text.slice(0, -2)}…`;
-    ctx.fillText(text, op.x, op.y);
+    const measure = (t: string) => ctx.measureText(t).width;
+    const lines = op.maxWidth ? wrapText(op.text, op.maxWidth, measure, op.maxLines ?? 1) : [op.text];
+    const lh = op.lineHeight ?? op.size;
+    lines.forEach((line, k) => ctx.fillText(line, op.x, Math.round(op.y + (k - (lines.length - 1) / 2) * lh)));
   }
   const { data } = ctx.getImageData(0, 0, surface.width, surface.height);
   for (let k = 0; k < data.length; k += 4) {
@@ -189,12 +276,16 @@ function well(s: Surface, x: number, y: number, w: number, h: number, fill: RGBA
 }
 
 export const BOARD_HEIGHT = 600;
+/** The dark matte left and right of the frame, so a ~5% side crop in Discord loses no content. */
+export const SIDE_MATTE = 36;
+/** A top team's box: tall enough for a name on two lines with Thai marks above and below. */
+const TOP_H = 84;
 
 /** The panel's pixels, `width` wide and BOARD_HEIGHT tall. Pure for the same props. */
 export function drawBoard(props: BoardProps, width: number): Surface {
   const s = new Surface(width, BOARD_HEIGHT);
   s.rect(0, 0, width, BOARD_HEIGHT, C.groove);
-  const inner = frame(s, 12, 8, width - 24, BOARD_HEIGHT - 20);
+  const inner = frame(s, SIDE_MATTE, 8, width - 2 * SIDE_MATTE, BOARD_HEIGHT - 20);
   const L = props.labels;
   const texts: TextOp[] = [];
   const pad = 24;
@@ -227,7 +318,7 @@ export function drawBoard(props: BoardProps, width: number): Surface {
   y += 14;
   const ranked = [...SECTOR_ORDER].sort((a, b) => (props.levels[b] ?? 0) - (props.levels[a] ?? 0) || SECTOR_ORDER.indexOf(a) - SECTOR_ORDER.indexOf(b));
   const top = Math.max(...ranked.map((e) => props.levels[e] ?? 0), 0);
-  const rowH = 50;
+  const rowH = 44;
   const nameX = left + 30 + 18 + 14;
   const barX = nameX + 96;
   const levelW = digitsSize(MAX_SHOWN, 4).w;
@@ -266,13 +357,22 @@ export function drawBoard(props: BoardProps, width: number): Surface {
     const colW = Math.floor((right - left) / 3);
     best.forEach((p, i) => {
       const x = left + i * colW;
-      well(s, x, y, colW - 12, 56, i === 0 ? C.paperHi : C.paperLo);
-      drawDigits(s, i + 1, x + 12, y + 18, 4, i === 0 ? C.brass : C.inkSoft);
-      spriteAt(s, flagSprite(p.element), x + 36, y + 12, 2);
-      texts.push({ text: L.plot, x: x + 64, y: y + 37, size: 22, colour: C.inkSoft });
-      drawDigits(s, shown(p.slot), x + 122, y + 18, 4, C.ink);
+      well(s, x, y, colW - 12, TOP_H, i === 0 ? C.paperHi : C.paperLo);
+      // Everything sits on the box's middle line (digits are 20 px tall, the flag 32).
+      const mid = y + 2 + Math.floor((TOP_H - 2) / 2);
+      drawDigits(s, i + 1, x + 12, mid - 10, 4, i === 0 ? C.brass : C.inkSoft);
+      spriteAt(s, flagSprite(p.element), x + 36, mid - 16, 2);
       const n = shown(p.counted);
-      drawDigits(s, n, x + colW - 24 - digitsSize(n, 4).w, y + 18, 4, C.leaf);
+      const countX = x + colW - 24 - digitsSize(n, 4).w;
+      drawDigits(s, n, countX, mid - 10, 4, C.leaf);
+      // The team's name: one line when it fits, else two (cut with an ellipsis), before the test count.
+      const name = boardName(p.name);
+      if (name) {
+        texts.push({ text: name, x: x + 66, y: mid + 8, size: 22, bold: true, colour: C.ink, maxWidth: countX - 12 - (x + 66), maxLines: 2, lineHeight: 28 });
+      } else {
+        texts.push({ text: L.plot, x: x + 64, y: mid + 8, size: 22, colour: C.inkSoft });
+        drawDigits(s, shown(p.slot), x + 122, mid - 10, 4, C.ink);
+      }
     });
   }
 

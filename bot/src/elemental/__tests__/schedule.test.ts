@@ -476,7 +476,7 @@ describe("card sources", () => {
     expect(init.signal).toBeInstanceOf(AbortSignal);
   });
 
-  test("a failed web card falls back to the pixel card", async () => {
+  test("a failed web card falls back to the bot's own card: the map and the board", async () => {
     for (const answer of [
       async () => new Response("down", { status: 503 }),
       async () => {
@@ -492,7 +492,7 @@ describe("card sources", () => {
     }
   });
 
-  test("no card URL: the pixel card, and nothing is fetched", async () => {
+  test("no card URL: the bot's own card (map and board), and nothing is fetched", async () => {
     const s = setup();
     s.at(EVENT_DAY, "20:30");
     await s.scheduler().tick();

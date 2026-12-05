@@ -88,9 +88,12 @@ export const SCHEDULE = {
     race: "ระดับธาตุ",
     element: Object.fromEntries((Object.keys(ELEMENT_LABELS) as ElementKey[]).map((e) => [e, label(e)])) as Record<ElementKey, string>,
     teams: (n: number) => `${n} ทีม`,
-    top: "แปลงที่ทดสอบกับคนจริงมากที่สุด",
+    // [TH-REVIEW] the top three now show team names (founder decision 2026-12-05), so "teams", not "plots".
+    top: "ทีมที่ทดสอบกับคนจริงมากที่สุด",
+    // Before a plot number, for a top team whose name is empty.
     plot: "แปลง",
-    topEmpty: "ยังไม่มีแปลงไหนบันทึก /tester เป็นทีมแรกได้เลย",
+    // [TH-REVIEW] "No team has logged /tester yet, be the first."
+    topEmpty: "ยังไม่มีทีมไหนบันทึก /tester เป็นทีมแรกได้เลย",
   },
   // [TH-REVIEW] alt text of the nightly card when it is one picture (staff override, web card, pixel card).
   cardAlt: "การ์ดประจำคืน Elemental",
