@@ -171,11 +171,17 @@ function spansOf(sprite: string): ([number, number] | null)[] {
  * centre, by the real free space around it in this picture: half the gap to
  * the nearest label it would share a line with on that side, and up to the
  * nearest pixel of another plot's tree, flag or lantern in the label's band,
- * less LABEL_SPACING; never over LABEL_ROOM_MAX in all. A label wider than one side allows slides toward
+ * less LABEL_SPACING; never past the land box (where every crop cuts); never over LABEL_ROOM_MAX in all.
+ * With shareLines false, the half-gap rule is left out: the room trees, flags, lanterns and the land box
+ * allow (growLabels reads it with the labels as drawn). A label wider than one side allows slides toward
  * the other (names.ts nameRect). Labels placed this way never touch, and
  * never cover a tree.
  */
-export function labelRooms(layout: ElementalLayout, plots: readonly Pick<PlotPlacement, "slot" | "stage" | "element" | "lit">[]): Map<number, LabelRoom> {
+export function labelRooms(
+  layout: ElementalLayout,
+  plots: readonly Pick<PlotPlacement, "slot" | "stage" | "element" | "lit">[],
+  shareLines = true
+): Map<number, LabelRoom> {
   const placed = plots.map((p) => {
     const { cx, baseY } = treeBase(layout, p.slot);
     const tree = `stage_${stageOf(p.stage)}`;
@@ -205,7 +211,7 @@ export function labelRooms(layout: ElementalLayout, plots: readonly Pick<PlotPla
     for (const b of placed) {
       if (b === a) continue;
       // Another label on the same line: each keeps to its half of the gap.
-      if (Math.abs(b.baseY - a.baseY) < LABEL_H + 1) {
+      if (shareLines && Math.abs(b.baseY - a.baseY) < LABEL_H + 1) {
         const half = (Math.abs(b.cx - a.cx) - LABEL_SPACING) / 2;
         if (b.cx < a.cx) left = Math.min(left, half);
         else right = Math.min(right, half);
@@ -219,8 +225,12 @@ export function labelRooms(layout: ElementalLayout, plots: readonly Pick<PlotPla
       for (const r of b.boxes) if (r.y < bottom && r.y + r.h > top) block(r.x, r.x + r.w - 1);
     }
     // Both sides together at most LABEL_ROOM_MAX, the bigger side trimmed first. Hemmed in on both sides
-    // (a tall canopy below on each diagonal) the room may be under the lattice's floor: the label shrinks,
-    // or the plot keeps its number (names.ts), rather than covering a tree.
+    // (a tall canopy below on each diagonal) the room may be under LABEL_MIN: the label then takes
+    // LABEL_MIN, a plot number's width, centred in its room (names.ts), so a named plot never shows a number.
+    // Never past the land box: every crop (the nightly card, the web's portrait, the GIFs) cuts there.
+    const land = layout.landBoxPx;
+    left = Math.min(left, a.cx - land.x);
+    right = Math.min(right, land.x + land.w - a.cx);
     let l = Math.max(0, Math.floor(left));
     let r = Math.max(0, Math.floor(right));
     if (l + r > LABEL_ROOM_MAX) {
@@ -229,5 +239,56 @@ export function labelRooms(layout: ElementalLayout, plots: readonly Pick<PlotPla
     }
     out.set(a.slot, { left: l, right: r });
   }
+  return out;
+}
+
+/**
+ * Second pass over the labels as placed: each label cut short (its name ends
+ * in an ellipsis), in slot order, grows into the room its neighbours' labels
+ * left unused, up to what trees, flags, lanterns and the land box allow
+ * (hard: labelRooms with shareLines false) and LABEL_SPACING short of every
+ * other tag and badge pip as drawn now. A short neighbour's unused half thus
+ * goes to a long name beside it. Labels only grow into free space, one at a
+ * time, so they still never touch. refit gives the name fitted to a room (or
+ * null to keep it).
+ */
+export function growLabels(
+  layout: ElementalLayout,
+  drawings: PlotDrawing[],
+  plots: readonly PlotPlacement[],
+  hard: ReadonlyMap<number, LabelRoom>,
+  refit: (plot: PlotPlacement, room: number) => FittedName | null
+): PlotDrawing[] {
+  const out = [...drawings];
+  const H = labelHeight(layout.orientation);
+  out.forEach((d, i) => {
+    if (!d.name || !d.name.lines[d.name.lines.length - 1].endsWith("\u2026")) return;
+    const limit = hard.get(d.slot);
+    if (!limit) return;
+    const { cx, baseY } = treeBase(layout, d.slot);
+    let left = limit.left;
+    let right = limit.right;
+    const top = baseY;
+    const bottom = baseY + H;
+    out.forEach((o, j) => {
+      if (j === i) return;
+      for (const r of [o.tag, ...o.pips.map(rectOf)]) {
+        if (r.y >= bottom || r.y + r.h <= top) continue;
+        if (r.x + r.w - 1 < cx) left = Math.min(left, cx - (r.x + r.w) - LABEL_SPACING);
+        else if (r.x > cx) right = Math.min(right, r.x - cx - LABEL_SPACING);
+        else left = right = 0;
+      }
+    });
+    let l = Math.max(0, Math.floor(left));
+    let r = Math.max(0, Math.floor(right));
+    if (l + r > LABEL_ROOM_MAX) {
+      if (l >= r) l = Math.max(LABEL_ROOM_MAX / 2, LABEL_ROOM_MAX - r);
+      r = Math.min(r, LABEL_ROOM_MAX - l);
+    }
+    if (l + r <= d.tag.w) return;
+    const name = refit(plots[i], l + r);
+    if (!name || name.w <= d.name.w) return;
+    out[i] = placePlot(layout, plots[i], name, { left: l, right: r });
+  });
   return out;
 }

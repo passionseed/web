@@ -102,6 +102,8 @@ export interface Country {
   kind: Uint8Array;
   /** The element each tile's ground leans to (index into SECTOR_ORDER), row-major; on the sea, the nearest land's. */
   region: Uint8Array;
+  /** 1 on the land of an islet (not the mainland), row-major. */
+  islet: Uint8Array;
   /** spots[slot - 1]: each slot's spot. */
   spots: readonly CountrySpot[];
   stats: CountryStats;
@@ -233,15 +235,15 @@ function landField(x: number, y: number): number {
   for (const e of LOBES) body = Math.max(body, 1 - ellipseDistance(e, wx, wy));
   let bay = -Infinity;
   for (const b of BAYS) bay = Math.max(bay, 1 - ellipseDistance(b, wx, wy));
-  // The frame: the land falls away over a noisy reach of 4 to 11 tiles before the land box's edge, so the
-  // coast bends in and out near the frame instead of being cut along it.
+  // The frame: the land falls away over a noisy reach of about 6 to 16 tiles before the land box's edge,
+  // so the coast bends in and out well inside the frame instead of running along it.
   // Read through the same warp as the lobes, plus a finer one, so its contour wobbles both ways.
   const fx = wx + (fbm(px / 2.5, py / 2.5, 61) - 0.5) * 5;
   const fy = wy + (fbm(px / 2.5 + 20, py / 2.5 + 20, 67) - 0.5) * 5;
   const df = Math.min(fx - LAND_X0, LAND_X1 - fx, fy - LAND_Y0, LAND_Y1 - fy);
-  const reach = 2.5 + fbm(px / 6, py / 6, 53) * 6 + (fbm(px / 2.5, py / 2.5, 59) - 0.5) * 3;
+  const reach = 6 + fbm(px / 6, py / 6, 53) * 10 + (fbm(px / 2.5, py / 2.5, 59) - 0.5) * 3;
   const fall = clamp01(1 - df / Math.max(1, reach));
-  return body + (fbm(px / 4, py / 4, 37) - 0.5) * 0.4 - Math.max(0, bay + 0.1) * 1.5 - fall * fall * 1.7;
+  return body + (fbm(px / 4, py / 4, 37) - 0.5) * 0.4 - Math.max(0, bay + 0.1) * 1.5 - fall ** 3 * 1.7;
 }
 
 /** Islets offshore (country tiles, not stretched): each drawn only where two tiles of open sea surround it. */
@@ -639,8 +641,8 @@ function walk(pts: readonly [number, number][], sea: Uint8Array, out: (k: number
 /**
  * Paints a river along its meandering course (spring first): every tile
  * whose centre is within the river's half-width of the course, so it bends
- * in diagonal steps, never in long straight runs. The width grows from about
- * 1 tile at the spring to 3 at the mouth, swelling and narrowing a little on
+ * in diagonal steps, never in long straight runs. The width grows from 1 to 2
+ * tiles at the spring and along most of the course to 3 near the mouth, swelling and narrowing a little on
  * the way; lakes and craters keep their tiles. Stops where the course
  * reaches open sea. Returns the river's tiles in course order.
  */
@@ -661,7 +663,7 @@ function paintRiver(pts: readonly [number, number][], sea: Uint8Array, kind: Uin
       continue;
     }
     const t = total > 0 ? along / total : 0;
-    const r = Math.min(rMouth, Math.max(rSpring, rSpring + (rMouth - rSpring) * t ** 1.4 + (fbm(along / 6, seed, seed + 9) - 0.5) * 0.5));
+    const r = Math.min(rMouth, Math.max(rSpring, rSpring + (rMouth - rSpring) * t ** 2.5 + (fbm(along / 6, seed, seed + 9) - 0.5) * 0.5));
     for (let dy = -2; dy <= 2; dy++) {
       for (let dx = -2; dx <= 2; dx++) {
         const x = cx + dx;
@@ -698,6 +700,19 @@ export function spotsClash(dx: number, dy: number): boolean {
   const ax = Math.abs(dx);
   const ay = Math.abs(dy);
   return (ay <= 2 && ax < 4) || (ay <= 4 && ax < 2);
+}
+
+/** How far from the plaza (tiles) Aether looks for a spot no Aether name crowds: the highland and the highland patches nearby. */
+const AETHER_REACH = 24;
+
+/** Tiles (4-connected steps) from a spot's footprint to the plaza. */
+function plazaReach(spot: CountrySpot): number {
+  const p = COUNTRY_PLAZA;
+  const gap = (lo: number, hi: number, a: number, b: number) => Math.max(0, a - hi, lo - b);
+  // Footprint columns x-1..x+2 and rows y-2..y+1, against the plaza's tiles.
+  const dx = gap(COUNTRY_PCX + spot.x - 1, COUNTRY_PCX + spot.x + 2, p.x, p.x + p.w - 1);
+  const dy = gap(COUNTRY_PCY + spot.y - 2, COUNTRY_PCY + spot.y + 1, p.y, p.y + p.h - 1);
+  return dx + dy;
 }
 
 /** What one taken neighbour that crowds a spot's name costs it in the draft (leanings run 0 to about 1.2). */
@@ -874,7 +889,7 @@ function geography(): Geography {
   );
   RIVERS.forEach((river, i) => {
     const pts = meander(river.line, river.amp, 200 + i * 7);
-    const cells = paintRiver(pts, sea, kind, 0.72, 1.55, 210 + i);
+    const cells = paintRiver(pts, sea, kind, 0.8, 1.55, 210 + i);
     if (river.delta && cells.length > 16) {
       // The delta: two narrow side branches from a little above the mouth, fanning out to the sea.
       const fork = cells[cells.length - 14];
@@ -1004,6 +1019,9 @@ export function buildCountry(sectors: Readonly<Record<SectorElement, readonly nu
   const draft = (["aether", "fire", "air", "water", "earth"] as const).map((e) => SECTOR_ORDER.indexOf(e));
   const crowding = spots.map((a, i) => spots.flatMap((b, j) => (j !== i && namesCrowd(b.spot.x - a.spot.x, b.spot.y - a.spot.y) ? [j] : [])));
   const crowd = new Array<number>(spots.length).fill(0);
+  // Spots whose names crowd each other, either way round.
+  const clashing = spots.map((a, i) => spots.flatMap((b, j) => (j !== i && (namesCrowd(b.spot.x - a.spot.x, b.spot.y - a.spot.y) || namesCrowd(a.spot.x - b.spot.x, a.spot.y - b.spot.y)) ? [j] : [])));
+  const aetherIndex = SECTOR_ORDER.indexOf("aether");
   for (let round = 0; round < PER_ELEMENT; round++) {
     for (const e of draft) {
       // Water, at home on every coast, weighs how much more a spot suits it than any other, so it leaves the volcano coasts to Fire.
@@ -1012,7 +1030,16 @@ export function buildCountry(sectors: Readonly<Record<SectorElement, readonly nu
       const value = (i: number) =>
         (SECTOR_ORDER[e] === "earth" ? edge[i][e] : SECTOR_ORDER[e] === "water" ? spots[i].score[e] + edge[i][e] : spots[i].score[e]) - CROWD * crowd[i];
       let pick = -1;
-      for (let i = 0; i < spots.length; i++) if (owner[i] < 0 && (pick < 0 || value(i) > value(pick))) pick = i;
+      // Aether, with nearly every plot taken (38 of 40 live), first takes only spots within AETHER_REACH of
+      // the plaza whose name no Aether plot crowds, so its names have room: it spreads out over the highland
+      // and onto highland patches nearby. With no such spot left it takes the best one.
+      const sparse = e === aetherIndex;
+      for (let pass = sparse ? 0 : 1; pass < 2 && pick < 0; pass++) {
+        for (let i = 0; i < spots.length; i++) {
+          if (owner[i] >= 0 || (pass === 0 && (plazaReach(spots[i].spot) > AETHER_REACH || clashing[i].some((j) => owner[j] === e)))) continue;
+          if (pick < 0 || value(i) > value(pick)) pick = i;
+        }
+      }
       if (pick >= 0) {
         owner[pick] = e;
         for (const j of crowding[pick]) crowd[j]++;
@@ -1028,7 +1055,8 @@ export function buildCountry(sectors: Readonly<Record<SectorElement, readonly nu
       const mine = spots.map((_, i) => i).filter((i) => owner[i] === e).sort((a, b) => spots[a].score[e] - spots[b].score[e] || a - b);
       for (const i of mine) {
         let best = -1;
-        for (let j = 0; j < spots.length; j++) if (owner[j] === earthIndex && (best < 0 || spots[j].score[e] > spots[best].score[e])) best = j;
+        const ok = (j: number) => e !== aetherIndex || !clashing[j].some((m) => m !== i && owner[m] === e);
+        for (let j = 0; j < spots.length; j++) if (owner[j] === earthIndex && ok(j) && (best < 0 || spots[j].score[e] > spots[best].score[e])) best = j;
         if (best < 0 || spots[best].score[e] <= spots[i].score[e] + 0.05) break;
         owner[best] = e;
         owner[i] = earthIndex;
@@ -1098,6 +1126,16 @@ export function buildCountry(sectors: Readonly<Record<SectorElement, readonly nu
     }
   }
 
+  // Islets: a sandy rim round a wooded middle.
+  const islet = new Uint8Array(W * H);
+  const masses = components(geo.land, 1).sort((a, b) => b.length - a.length || a[0] - b[0]);
+  for (const comp of masses.slice(1)) {
+    for (const k of comp) {
+      islet[k] = 1;
+      if ([k - 1, k + 1, k - W, k + W].every((nb) => geo.land[nb] === 1)) kind[k] = TERRAIN.forest;
+    }
+  }
+
   // Each element's slots, in candidateSlots order, take its spots in turns across the patches of its
   // ground, spread apart from every team before them (slotOrder), so the first teams of an element
   // already live all over the map with room for their names.
@@ -1118,7 +1156,7 @@ export function buildCountry(sectors: Readonly<Record<SectorElement, readonly nu
     if (BUILDABLE.has(kind[k])) buildableTiles++;
   }
   const clusters = Object.fromEntries(SECTOR_ORDER.map((e) => [e, clusterCount(sectors[e].map((slot) => out[slot - 1]))])) as Record<SectorElement, number>;
-  return { cols: W, rows: H, kind, region, spots: out, stats: { landTiles, buildableTiles, islets: geo.islets, capacity, clusters } };
+  return { cols: W, rows: H, kind, region, islet, spots: out, stats: { landTiles, buildableTiles, islets: geo.islets, capacity, clusters } };
 }
 
 /** Patches no plot stands on smaller than this many tiles take their neighbours' ground. */
@@ -1159,7 +1197,8 @@ export function patchesOf(region: Uint8Array, kind: Uint8Array, element: number)
  * Each element's spots in the order its slots take them. Turn by turn, every
  * element takes its next spot: from the next patch of its ground in turn
  * (biggest first, then nearest the plaza), so every patch an element lives on
- * gets a team before any gets a second; within that patch, the spot farthest
+ * gets a team before any gets a second; within that patch, the spot whose
+ * name the fewest teams already placed (of any element) crowd, then the one farthest
  * from the element's teams already there (rows weigh 4 columns to 3, the
  * lattice's spacing; the first nearest the patch's middle). However many
  * teams there are, they sit spread out with free plots between them and room
@@ -1187,16 +1226,19 @@ function slotOrder(mine: readonly (readonly CountrySpot[])[], patchOf: (e: numbe
       turn[e]++;
       const mid = { x: patch.reduce((t, s) => t + s.x, 0) / patch.length, y: patch.reduce((t, s) => t + s.y, 0) / patch.length };
       // The farthest from the element's own teams before it in this patch, then the nearest the middle.
-      const score = (s: CountrySpot): [number, number] => {
+      const score = (s: CountrySpot): number[] => {
         let gap = Infinity;
         for (const t of out[e]) if (patchOf(e, t) === patchOf(e, s)) gap = Math.min(gap, d(s, t));
-        return [gap === Infinity ? 0 : -gap, d(s, mid)];
+        let crowded = 0;
+        for (const o of out) for (const t of o) if (namesCrowd(t.x - s.x, t.y - s.y) || namesCrowd(s.x - t.x, s.y - t.y)) crowded++;
+        return [crowded, gap === Infinity ? 0 : -gap, d(s, mid)];
       };
       let best = 0;
       let bestScore = score(patch[0]);
       for (let i = 1; i < patch.length; i++) {
         const si = score(patch[i]);
-        const better = Math.abs(si[0] - bestScore[0]) > 1e-9 ? si[0] - bestScore[0] : si[1] - bestScore[1];
+        const k = si.findIndex((v, j) => Math.abs(v - bestScore[j]) > 1e-9);
+        const better = k < 0 ? 0 : si[k] - bestScore[k];
         if (better < -1e-9) {
           best = i;
           bestScore = si;

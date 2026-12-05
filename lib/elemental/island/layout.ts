@@ -148,7 +148,11 @@ function buildLandscape(): ElementalLayout {
       let over = ".";
       // Beaches and sandy shores only on the sea coast (and so at river mouths); inland, lakes and rivers
       // meet the region's own ground with no sand bank.
-      const coast = [-2, 2].some((d) => sea(x + d, y) || sea(x, y + d)) || [-1, 1].some((d) => sea(x + d, y + d) || sea(x + d, y - d));
+      // On an islet only the rim is beach, so its wooded middle shows.
+      const coast =
+        c.islet[y * cols + x] === 1
+          ? [-1, 1].some((d) => sea(x + d, y) || sea(x, y + d) || sea(x + d, y + d) || sea(x + d, y - d))
+          : [-2, 2].some((d) => sea(x + d, y) || sea(x, y + d)) || [-1, 1].some((d) => sea(x + d, y + d) || sea(x + d, y - d));
       const shore = (dx: number, dy: number) => wet(x + dx, y + dy) && (coast || sea(x + dx, y + dy));
       if (x >= p.x && x < p.x + p.w && y >= p.y && y < p.y + p.h) tile = "plaza";
       else if (wet(x, y)) tile = openWaterTile({ cols, rows }, x, y);

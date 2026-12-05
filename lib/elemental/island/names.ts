@@ -20,7 +20,9 @@
  * landscape, 76 px portrait), so labels never touch each other; where the
  * neighbours leave more room (overlays.ts labelRooms: no label beside it on
  * the same line, no canopy in the way) the label grows up to LABEL_ROOM_MAX,
- * so most names read whole. A name still too wide is never squeezed
+ * so most names read whole. A hemmed-in label still takes LABEL_MIN (a plot
+ * number's width): a named plot always shows its name, cut if it must be,
+ * and only a plot with no name shows its number. A name still too wide is never squeezed
  * (condensed Thai is hard to read): it is cut after its last whole word that
  * fits (Thai word breaks from Intl.Segmenter), then "…". A first word too
  * long on its own is cut after a syllable-like piece (subwords), and only
@@ -78,8 +80,12 @@ export function maxLabelWidth(orientation: Orientation): number {
   return ROW_PITCH[orientation] - LABEL_GAP;
 }
 
-/** The narrowest label drawn: with less room than this a plot keeps its number. */
-export const LABEL_MIN = 40;
+/**
+ * The narrowest label drawn: a 3-digit plot number's tag (30 px), so a named
+ * plot never falls back to its number. With less room the label still takes
+ * this width, centred in the room it has, and shows a short cut of the name.
+ */
+export const LABEL_MIN = 30;
 /** The widest a label grows where its neighbours leave room. */
 export const LABEL_ROOM_MAX = 144;
 
@@ -220,9 +226,9 @@ export function breakName(text: string, max: number, width: (t: string) => numbe
 /**
  * Fits names to labels with one canvas: `fit(name, room)` gives the lines,
  * size and ink of a label at most `room` px wide (default: maxLabelWidth;
- * cap: LABEL_ROOM_MAX), or null for a missing name or a room under
- * LABEL_MIN (the plot keeps its number). Throws when the canvas cannot be
- * made (callers draw numbers instead).
+ * cap: LABEL_ROOM_MAX; floor: LABEL_MIN), or null for a missing name (the
+ * plot keeps its number). Throws when the canvas cannot be made (callers
+ * draw numbers instead).
  */
 export function nameFitter(font: NameFont, orientation: Orientation): (name: unknown, room?: number) => FittedName | null {
   const { px, step } = NAME_FONT[orientation];
@@ -235,8 +241,7 @@ export function nameFitter(font: NameFont, orientation: Orientation): (name: unk
   return (value, room) => {
     const name = cleanName(value);
     if (!name) return null;
-    const cap = Math.floor(Math.min(LABEL_ROOM_MAX, room ?? maxLabelWidth(orientation)));
-    if (cap < LABEL_MIN) return null;
+    const cap = Math.max(LABEL_MIN, Math.floor(Math.min(LABEL_ROOM_MAX, room ?? maxLabelWidth(orientation))));
     const key = `${cap}|${name}`;
     const hit = memo.get(key);
     if (hit) return hit;
@@ -271,11 +276,15 @@ export interface LabelRoom {
 /**
  * The label's box, its top edge on the soil line (as the number tag's):
  * centred on cx, or, given its room and too wide for one side, slid toward
- * the side with more room, never past either edge of it.
+ * the side with more room, never past either edge of it (a label wider
+ * than its whole room, at LABEL_MIN, sits centred in it).
  */
 export function nameRect(name: FittedName, cx: number, baseY: number, room?: LabelRoom): SceneRect {
   let x = cx - Math.floor(name.w / 2);
-  if (room) {
+  if (room && name.w > room.left + room.right) {
+    // Wider than its whole room (a LABEL_MIN label, hemmed in): centred in the room.
+    x = cx + Math.floor((room.right - room.left - name.w) / 2);
+  } else if (room) {
     if (x + name.w > cx + room.right) x = cx + room.right - name.w;
     if (x < cx - room.left) x = cx - room.left;
   }

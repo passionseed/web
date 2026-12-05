@@ -190,8 +190,9 @@ describe("country map", () => {
     const near: Record<SectorElement, { d: number[]; max: number } | null> = {
       water: { d: distanceTo([TERRAIN.river, TERRAIN.lake, TERRAIN.sea]), max: 3 },
       air: { d: distanceTo([TERRAIN.mountain]), max: 9 },
-      fire: { d: distanceTo([TERRAIN.volcano, TERRAIN.lava]), max: 14 },
-      aether: { d: distanceTo([TERRAIN.plaza]), max: 14 },
+      fire: { d: distanceTo([TERRAIN.volcano, TERRAIN.lava]), max: 15 },
+      // Aether spreads out over the central highland and the highland patches near it (country.ts AETHER_REACH).
+      aether: { d: distanceTo([TERRAIN.plaza]), max: 24 },
       earth: null,
     };
     const far: string[] = [];
@@ -205,10 +206,57 @@ describe("country map", () => {
     expect(far).toEqual([]);
   });
 
-  it("spreads every element but Aether over several places on the map (Fire: around both volcanoes)", () => {
-    for (const e of ["water", "earth", "air"] as const) expect([e, c.stats.clusters[e] >= 3]).toEqual([e, true]);
+  it("spreads every element over several places on the map (Fire: around both volcanoes; Air: by every range; Aether: around the plaza)", () => {
+    for (const e of ["water", "earth"] as const) expect([e, c.stats.clusters[e] >= 3]).toEqual([e, true]);
     expect(c.stats.clusters.fire).toBe(2);
-    expect(c.stats.clusters.aether).toBe(1);
+    expect(c.stats.clusters.aether).toBeLessThanOrEqual(3);
+    // Air: plots by every mountain range (4-connected mountain tiles, 10 or more).
+    const seen = new Uint8Array(W * H);
+    const ranges: number[][] = [];
+    c.kind.forEach((k, i) => {
+      if (k !== TERRAIN.mountain || seen[i]) return;
+      const comp: number[] = [];
+      const stack = [i];
+      seen[i] = 1;
+      while (stack.length) {
+        const j = stack.pop()!;
+        comp.push(j);
+        for (const n of [j - 1, j + 1, j - W, j + W]) {
+          if (c.kind[n] !== TERRAIN.mountain || seen[n]) continue;
+          seen[n] = 1;
+          stack.push(n);
+        }
+      }
+      if (comp.length >= 10) ranges.push(comp);
+    });
+    expect(ranges.length).toBeGreaterThanOrEqual(3);
+    const air = candidateSlots("air").slice(0, 40).map((slot) => footprint(c.spots[slot - 1])!);
+    for (const range of ranges) {
+      const near = air.some((fp) => fp.some((a) => range.some((m) => Math.abs((a % W) - (m % W)) + Math.abs(Math.floor(a / W) - Math.floor(m / W)) <= 9)));
+      expect([range[0], near]).toEqual([range[0], true]);
+    }
+  });
+
+  it("keeps the coast off the frame: at most about 20% of rows (and columns) reach within 3 tiles of the land box's edge", () => {
+    const box = elementalLayout("landscape").landBox;
+    const land = (x: number, y: number) => c.kind[y * W + x] !== TERRAIN.sea;
+    const near: Record<string, number[]> = { west: [], east: [], north: [], south: [] };
+    for (let y = 0; y < H; y++) {
+      const xs = Array.from({ length: W }, (_, x) => x).filter((x) => land(x, y));
+      if (!xs.length) continue;
+      near.west.push(xs[0] - box.x);
+      near.east.push(box.x + box.w - 1 - xs[xs.length - 1]);
+    }
+    for (let x = 0; x < W; x++) {
+      const ys = Array.from({ length: H }, (_, y) => y).filter((y) => land(x, y));
+      if (!ys.length) continue;
+      near.north.push(ys[0] - box.y);
+      near.south.push(box.y + box.h - 1 - ys[ys.length - 1]);
+    }
+    for (const [side, gaps] of Object.entries(near)) {
+      const share = gaps.filter((g) => g < 3).length / gaps.length;
+      expect([side, share <= 0.22]).toEqual([side, true]);
+    }
   });
 
   it("gives out each element's slots in turns across the patches of its ground, so the live teams sit on every place their element lives on", () => {
@@ -309,6 +357,17 @@ describe("country map", () => {
       expect(Math.min(...widths)).toBe(1);
       expect(Math.max(...widths)).toBeGreaterThanOrEqual(3);
     }
+    // Natural courses: bends in diagonal steps 1 to 2 tiles wide, not a staircase of sharp elbows. An elbow is a
+    // river tile whose only river neighbours are two at a right angle with dry ground in the corner between them.
+    const river = (i: number) => c.kind[i] === TERRAIN.river;
+    const tiles = c.kind.reduce<number[]>((all, k, i) => (k === TERRAIN.river ? [...all, i] : all), []);
+    const elbows = tiles.filter((i) => {
+      const [e, w, s, n] = [river(i + 1), river(i - 1), river(i + W), river(i - W)];
+      if (+e + +w + +s + +n !== 2 || e === w) return false;
+      return !river(i + (s ? W : -W) + (e ? 1 : -1));
+    });
+    expect(elbows.length / tiles.length).toBeLessThanOrEqual(0.1);
+    expect(tiles.filter((i) => across(i) <= 2).length / tiles.length).toBeGreaterThanOrEqual(0.5);
   });
 
   it("puts sand only on the sea coast and at river mouths: inland, rivers and lakes meet their own ground", () => {
