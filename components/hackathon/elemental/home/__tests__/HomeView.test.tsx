@@ -27,12 +27,26 @@ describe("HomeView next steps", () => {
     expect(screen.queryByRole("heading", { name: "ขั้นต่อไป" })).toBeNull();
   });
 
-  it("after Discord, shows the island seat and the mentor talk", () => {
+  it("after Discord, shows the island seat under next steps", () => {
     renderHome({ phase: "before", mentors: "1", island: "1" });
     const next = screen.getByRole("heading", { name: "ขั้นต่อไป" }).closest("section")!;
     expect(within(next).getByRole("link", { name: /ไปที่เกาะ/ })).toHaveAttribute("href", "/hackathon/elemental");
-    expect(within(next).getByRole("link", { name: /จองเวลาคุย/ })).toHaveAttribute("href", "/hackathon/elemental/mentors");
-    expect(within(next).getByText("คุยกับพี่เจ้าของโจทย์หรือพี่ mentor")).toBeInTheDocument();
+    // The mentor talk moved up, under the whiteboard.
+    expect(within(next).queryByRole("link", { name: /จองเวลาคุย/ })).toBeNull();
+  });
+
+  it("puts the mentor talk right under the team's whiteboard", () => {
+    renderHome({ phase: "before", mentors: "1", board: "1" });
+    const board = screen.getByRole("link", { name: /เปิดไวท์บอร์ด/ });
+    const mentors = screen.getByRole("link", { name: /จองเวลาคุย/ });
+    expect(mentors).toHaveAttribute("href", "/hackathon/elemental/mentors");
+    expect(mentors).toHaveTextContent("คุยกับพี่เจ้าของโจทย์หรือพี่ mentor");
+    expect(board.nextElementSibling).toBe(mentors);
+  });
+
+  it("holds the mentor talk back until Discord is connected", () => {
+    renderHome({ phase: "before", step: "discord", mentors: "1" });
+    expect(screen.queryByRole("link", { name: /จองเวลาคุย/ })).toBeNull();
   });
 
   it("hides the mentor card while its flag is off", () => {
@@ -47,8 +61,8 @@ describe("HomeView next steps", () => {
     const board = screen.getByRole("link", { name: /เปิดไวท์บอร์ด/ });
     expect(board).toHaveTextContent("ไวท์บอร์ดของทีม");
     expect(guide.nextElementSibling).toBe(board);
-    const next = screen.getByRole("heading", { name: "ขั้นต่อไป" }).closest("section")!;
-    expect(within(next).queryByText("ไวท์บอร์ดของทีม")).toBeNull();
+    // With no island card, nothing is left for the next steps.
+    expect(screen.queryByRole("heading", { name: "ขั้นต่อไป" })).toBeNull();
   });
 
   it("still shows the whiteboard card before the team has a board, and asks for Discord in a popup", () => {
