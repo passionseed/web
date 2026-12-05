@@ -50,7 +50,7 @@ function sameWords(a: Uint32Array, b: Uint32Array): boolean {
 export function renderWebIslandGif(input: Pick<ElementalScene, "plots">, options: WebIslandOptions): RenderedElementalGif {
   const lib = canvasLib();
   const phase = options.phase ?? "day";
-  const { scene, actors: cast, decorate } = elementalFrames(input, options);
+  const { scene, actors: cast, decorate, land: paintCountry } = elementalFrames(input, options);
   const actors = cast.map(loopActor);
   const model = sceneModel(scene);
   const { width, height } = scene;
@@ -78,6 +78,10 @@ export function renderWebIslandGif(input: Pick<ElementalScene, "plots">, options
   const land = ctxOf(landCanvas);
   paintLand(land as DrawContext<Img>, model, atlas, data.rects);
   fx.bakeLand(land, model, phase, actors, atlas, data.rects);
+  // The Elemental country's terrain over the web's baked ground, under the trees.
+  const ground = land.getImageData(0, 0, width, height);
+  paintCountry(new Uint32Array(ground.data.buffer, ground.data.byteOffset, width * height));
+  land.putImageData(ground, 0, 0);
   const overlayCanvas = newCanvas(width, height);
   paintOverlay(ctxOf(overlayCanvas) as DrawContext<Img>, model, atlas, data.rects);
   const layers: Layers<Img> = {

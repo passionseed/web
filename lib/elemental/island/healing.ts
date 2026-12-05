@@ -25,7 +25,7 @@
  */
 import { BARE_BRANCHES, BARE_PALETTE, SICK_COLOURS, SICK_HAZE } from "../../../bot/assets/elemental/sick-sprites";
 
-import { sectorOfTile, tileAt, type ElementalLayout } from "./layout";
+import { groundAt, sectorOfTile, type ElementalLayout } from "./layout";
 import { SECTOR_ORDER, type SectorElement } from "./sectors";
 import { bitmap, hexRgba, pack, type Surface } from "./surface";
 
@@ -248,7 +248,7 @@ function bareTree(surface: Surface, layout: ElementalLayout, tree: HealthTree, s
       const branch = BARE_PX[j + shift]?.[i] ?? 0;
       let v = branch;
       if (!v) {
-        const tile = bitmap(tileAt(layout, Math.floor(x / t), Math.floor(y / t)));
+        const tile = bitmap(groundAt(layout, Math.floor(x / t), Math.floor(y / t)));
         v = tile.px[(y % t) * tile.w + (x % t)];
       }
       if (v) surface.px[y * surface.width + x] = v;
