@@ -85,7 +85,7 @@ export function LineSteps() {
   return (
     <ol className="list-decimal space-y-1 pl-6 text-[17px] leading-[1.6]" style={{ fontWeight: 300, color: EL.creamSoft }}>
       <li>
-        เพิ่ม <strong style={{ color: EL.cream, fontWeight: 400 }}>@PassionSeed</strong> เป็นเพื่อนใน LINE
+        เพิ่ม <strong style={{ color: EL.cream, fontWeight: 400 }}>@187nbxsu</strong> เป็นเพื่อนใน LINE
       </li>
       <li>Bot จะส่งโค้ดให้คุณทางแชท</li>
       <li>กรอกโค้ดนั้นด้านล่าง</li>
