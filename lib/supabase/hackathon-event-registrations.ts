@@ -1,6 +1,8 @@
 import { createAdminClient } from "@/utils/supabase/admin";
+import { maskContactEmail } from "@/lib/hackathon/elemental/account-code";
 import { INVITE_CODE_RE, type Registration } from "@/lib/hackathon/elemental/registration";
 import { TEAM_CODE_LENGTH } from "@/lib/hackathon/elemental/team-change";
+import { ISLAND_CONFLICT_ERROR } from "@/lib/hackathon/elemental/discordLink";
 import {
   BUDDY_PASS_CODE_RE,
   buddyPassState,
@@ -11,6 +13,7 @@ import {
 } from "@/lib/hackathon/elemental/buddy-pass";
 import type { AudienceRow } from "@/lib/hackathon/elemental/audience";
 import type { RegistrationTotalsRow } from "@/lib/hackathon/elemental/seats";
+import { teamSpotsLeft, type TeamSeatRow } from "@/lib/hackathon/elemental/team-seats";
 
 /**
  * Paid hackathon sign-ups (hackathon_event_registrations). Every call uses
@@ -34,10 +37,25 @@ export type PublicRegistration = {
   isTeamStarter: boolean;
   /** 0 for the person who started the team, 1 for the next to sign up, and so on. Null when alone. */
   teamPosition: number | null;
-  /** Signed in with Discord from this page, which links the sign-up to a PassionSeed account. */
+  /**
+   * The team with each sign-up's id, for the person who started it, so they can take someone out
+   * (Angpao, 2026-12-01). Null for everyone else: other people's ids never reach their pages.
+   */
+  teamMembers?: StarterTeamMember[] | null;
+  /** Linked to a PassionSeed account (user_id), by Discord or by the email code. */
+  hasAccount: boolean;
+  /** Connected a Discord account from this page (discord_user_id). An email-linked sign-up has an account but no Discord. */
   discordLinked: boolean;
+  /** The sign-up's email, masked ("bu•••@gmail.com"), for "we'll send a code to …". Never the full address. */
+  contactEmailMasked: string | null;
   /** The bot put them in the hackathon Discord server with the event role. */
   discordJoined: boolean;
+  /**
+   * Their Discord account already holds another sign-up's island seat
+   * (discord_error 'island_conflict'): the page says to ask staff and never
+   * shows success, whatever the URL says.
+   */
+  discordConflict: boolean;
   /** The pass this sign-up holds, if it is a solo sign-up at the solo price. */
   buddyPass: PublicBuddyPass | null;
   /** First name of whoever's pass this sign-up used. */
@@ -123,7 +141,7 @@ export function isPayToken(token: string): boolean {
   return TOKEN_RE.test(token);
 }
 
-const firstName = (m: { nickname: string | null; full_name: string }) =>
+export const firstName = (m: { nickname: string | null; full_name: string }) =>
   m.nickname || m.full_name.split(" ")[0];
 
 type MemberName = { position: number; nickname: string | null; full_name: string };
@@ -221,6 +239,7 @@ type TeamRow = {
   invite_code: string;
   hackathon_event_registrations:
     | {
+        id: string;
         status: string;
         member_count: number;
         created_at: string;
@@ -240,7 +259,7 @@ async function loadTeam(
     const query = db
       .from("hackathon_event_teams")
       .select(
-        `id, name, invite_code, hackathon_event_registrations(${joinedAt ? "team_joined_at, " : ""}status, member_count, created_at, hackathon_event_registration_members(position, nickname, full_name))`,
+        `id, name, invite_code, hackathon_event_registrations(${joinedAt ? "team_joined_at, " : ""}id, status, member_count, created_at, hackathon_event_registration_members(position, nickname, full_name))`,
       );
     return (
       "id" in filter
@@ -260,15 +279,22 @@ async function loadTeam(
       .sort((a, b) => a.position - b.position)
       .map((m) => ({ name: firstName(m), paid: r.status === "paid" })),
   );
-  const seats = regs.reduce((n, r) => n + r.member_count, 0);
   return {
     id: data.id,
     name: data.name,
     inviteCode: data.invite_code,
     roster,
-    spotsLeft: Math.max(0, maxSize - seats),
+    // An unpaid seat held past its time counts as open (lib/hackathon/elemental/team-seats.ts).
+    spotsLeft: teamSpotsLeft(regs.map(toSeatRow), maxSize),
   };
 }
+
+const toSeatRow = (r: { id: string; status: string; member_count: number; created_at: string; team_joined_at?: string | null }): TeamSeatRow => ({
+  id: r.id,
+  status: r.status as RegistrationStatus,
+  memberCount: r.member_count,
+  joinedAt: r.team_joined_at ?? r.created_at,
+});
 
 export async function getTeamByInviteCode(
   eventSlug: string,
@@ -311,6 +337,54 @@ export async function teamSeatsTaken(teamId: string): Promise<number> {
     .neq("status", "cancelled");
   if (error) throw error;
   return (data ?? []).reduce((n, r) => n + r.member_count, 0);
+}
+
+/** A team's sign-ups that aren't cancelled, for the seat rules (lib/hackathon/elemental/team-seats.ts). */
+export async function teamSeatRows(teamId: string): Promise<TeamSeatRow[]> {
+  const db = createAdminClient();
+  const { data, error } = await withJoinedAt((joinedAt) =>
+    db
+      .from("hackathon_event_registrations")
+      .select(joinedAt ? "id, status, member_count, created_at, team_joined_at" : "id, status, member_count, created_at")
+      .eq("team_id", teamId)
+      .neq("status", "cancelled"),
+  );
+  if (error) throw error;
+  return ((data ?? []) as unknown as Parameters<typeof toSeatRow>[0][]).map(toSeatRow);
+}
+
+/**
+ * Give up the seats of unpaid sign-ups whose hold ran out, so someone else
+ * can join: each is taken out of the team, only while it is still unpaid
+ * with no slip waiting and still in this team. What it owes stays as it
+ * was, so nobody pays more because someone else took the seat.
+ */
+export async function releaseTeamSeats(teamId: string, registrationIds: string[]): Promise<void> {
+  if (!registrationIds.length) return;
+  const db = createAdminClient();
+  const { error } = await withJoinedAt((joinedAt) =>
+    db
+      .from("hackathon_event_registrations")
+      .update({ team_id: null, team_name: null, ...(joinedAt ? { team_joined_at: null } : {}) })
+      .in("id", registrationIds)
+      .eq("team_id", teamId)
+      .eq("status", "pending"),
+  );
+  if (error) throw error;
+}
+
+/**
+ * Delete a sign-up that was just made and never handed out (no page link
+ * sent yet): one that lost the last seat in a team to someone else. Its
+ * members go with it.
+ */
+export async function discardNewRegistration(registrationId: string): Promise<void> {
+  const { error } = await createAdminClient()
+    .from("hackathon_event_registrations")
+    .delete()
+    .eq("id", registrationId)
+    .eq("status", "pending");
+  if (error) throw error;
 }
 
 /** Save a new sign-up and its members. Returns the pay token. */
@@ -391,6 +465,50 @@ export async function payTokensForEmail(eventSlug: string, email: string, limit 
   return (data ?? []).map((r) => r.pay_token as string).filter(isPayToken);
 }
 
+/**
+ * The emails of sign-ups that aren't cancelled and were made with this email
+ * or this phone (any form of it): empty when this is the person's first
+ * sign-up. Server only: the addresses are where the page links go, never
+ * back to the browser. See lib/hackathon/elemental/duplicate-signup.ts.
+ */
+export async function existingSignupEmails(eventSlug: string, email: string, phones: string[]): Promise<string[]> {
+  const db = createAdminClient();
+  const live = () =>
+    db.from("hackathon_event_registrations").select("contact_email").eq("event_slug", eventSlug).neq("status", "cancelled");
+  const [byEmail, byPhone] = await Promise.all([
+    live().eq("contact_email", email.trim().toLowerCase()).limit(5),
+    live().in("contact_phone", phones).limit(5),
+  ]);
+  if (byEmail.error) throw byEmail.error;
+  if (byPhone.error) throw byPhone.error;
+  const emails = [...(byEmail.data ?? []), ...(byPhone.data ?? [])].map((r) => String(r.contact_email).trim().toLowerCase());
+  return [...new Set(emails.filter(Boolean))];
+}
+
+/**
+ * Whether another sign-up made with this one's email has already paid, so
+ * this unpaid page is a second copy and paying here would pay twice.
+ */
+export async function paidOnAnotherSignup(registrationId: string): Promise<boolean> {
+  const db = createAdminClient();
+  const { data: self, error } = await db
+    .from("hackathon_event_registrations")
+    .select("event_slug, contact_email")
+    .eq("id", registrationId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!self?.contact_email) return false;
+  const { count, error: countError } = await db
+    .from("hackathon_event_registrations")
+    .select("id", { count: "exact", head: true })
+    .eq("event_slug", self.event_slug)
+    .eq("contact_email", String(self.contact_email).trim().toLowerCase())
+    .eq("status", "paid")
+    .neq("id", registrationId);
+  if (countError) throw countError;
+  return (count ?? 0) > 0;
+}
+
 export async function getRegistrationByToken(
   token: string,
   maxTeamSize = 5,
@@ -400,7 +518,7 @@ export async function getRegistrationByToken(
   const { data, error } = await db
     .from("hackathon_event_registrations")
     .select(
-      "id, status, team_id, team_name, member_count, amount_baht, created_at, linked_at, discord_joined_at, buddy_pass_code, buddy_pass_from_registration_id, buddy_pass_owe, hackathon_event_registration_members(position, nickname, full_name)",
+      "id, status, team_id, team_name, member_count, amount_baht, created_at, user_id, discord_user_id, contact_email, discord_joined_at, discord_error, buddy_pass_code, buddy_pass_from_registration_id, buddy_pass_owe, hackathon_event_registration_members(position, nickname, full_name)",
     )
     .eq("pay_token", token)
     .maybeSingle();
@@ -420,8 +538,12 @@ export async function getRegistrationByToken(
     team: data.team_id ? await loadTeam({ id: data.team_id }, maxTeamSize) : null,
     isTeamStarter: teamPosition === 0,
     teamPosition,
-    discordLinked: Boolean(data.linked_at),
+    teamMembers: data.team_id && teamPosition === 0 ? await teamMembersForStarter(data.team_id, data.id) : null,
+    hasAccount: Boolean(data.user_id),
+    discordLinked: Boolean(data.discord_user_id),
+    contactEmailMasked: maskContactEmail(data.contact_email),
     discordJoined: Boolean(data.discord_joined_at),
+    discordConflict: (data as { discord_error?: string | null }).discord_error === ISLAND_CONFLICT_ERROR,
     buddyPass: await loadOwnBuddyPass(data),
     buddyOf: data.buddy_pass_from_registration_id
       ? await loadBuddySender(data.buddy_pass_from_registration_id, data.buddy_pass_owe)
@@ -470,6 +592,58 @@ async function loadBuddySender(id: string, owe: string | null): Promise<{ name: 
 }
 
 /** Where a sign-up falls in the order its team was joined (0 = started the team, or has been in it longest). */
+/** One sign-up in a team, as its starter sees it on their own page. */
+export type StarterTeamMember = { id: string; name: string; paid: boolean; you: boolean };
+
+/** A team's sign-ups that aren't cancelled, in the order they joined, with their ids (the starter's page only). */
+export async function teamMembersForStarter(teamId: string, selfId: string): Promise<StarterTeamMember[]> {
+  const db = createAdminClient();
+  const { data, error } = await withJoinedAt((joinedAt) =>
+    db
+      .from("hackathon_event_registrations")
+      .select(`${joinedAt ? "team_joined_at, " : ""}id, status, created_at, hackathon_event_registration_members(position, nickname, full_name)`)
+      .eq("team_id", teamId)
+      .neq("status", "cancelled"),
+  );
+  if (error) throw error;
+  const rows = (data ?? []) as unknown as {
+    id: string;
+    status: string;
+    created_at: string;
+    team_joined_at?: string | null;
+    hackathon_event_registration_members: MemberName[] | null;
+  }[];
+  return rows
+    .sort((a, b) => joinedTeamAt(a) - joinedTeamAt(b))
+    .map((r) => ({ id: r.id, name: leadName(r.hackathon_event_registration_members), paid: r.status === "paid", you: r.id === selfId }));
+}
+
+/** A sign-up the team starter wants to take out of the team, as the rules need it. */
+export async function getTeamMemberForRemoval(registrationId: string): Promise<{
+  id: string;
+  teamId: string | null;
+  status: RegistrationStatus;
+  memberCount: number;
+  amountBaht: number;
+  onBuddyPass: boolean;
+} | null> {
+  const { data, error } = await createAdminClient()
+    .from("hackathon_event_registrations")
+    .select("id, team_id, status, member_count, amount_baht, buddy_pass_from_registration_id")
+    .eq("id", registrationId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  return {
+    id: data.id,
+    teamId: data.team_id,
+    status: data.status as RegistrationStatus,
+    memberCount: data.member_count,
+    amountBaht: data.amount_baht,
+    onBuddyPass: Boolean(data.buddy_pass_from_registration_id),
+  };
+}
+
 async function positionInTeam(teamId: string, registrationId: string): Promise<number | null> {
   const db = createAdminClient();
   const { data, error } = await withJoinedAt((joinedAt) =>
@@ -529,10 +703,10 @@ export async function renameTeam(teamId: string, name: string): Promise<void> {
   if (regError) throw regError;
 }
 
-export async function uploadSlip(file: File, path: string): Promise<void> {
+export async function uploadSlip(file: File, path: string, contentType: string = file.type): Promise<void> {
   const { error } = await createAdminClient()
     .storage.from(SLIP_BUCKET)
-    .upload(path, file, { contentType: file.type, upsert: false });
+    .upload(path, file, { contentType, upsert: false });
   if (error) throw error;
 }
 
@@ -772,4 +946,59 @@ export async function listAudienceRows(eventSlug: string): Promise<AudienceRow[]
     }
     if (!data || data.length < PAGE) return out;
   }
+}
+
+/**
+ * The pay token of the signed-in student's paid sign-up, for the hackathon
+ * home: linked to this account (user_id), or to this account's Discord
+ * (discord_user_id, when Discord came in as a second account after the email
+ * code). Newest first. Null when there is none.
+ */
+/**
+ * A paid sign-up made with this account's email but held by another account
+ * (usually the one the student made with Discord, while this browser is signed
+ * in with Google). The home uses it to say "sign in with Discord" instead of
+ * "not found". Only the signed-in user's own email is matched.
+ */
+export async function paidSeatOnOtherAccount(
+  eventSlug: string,
+  user: { id: string; email?: string | null },
+): Promise<{ discordUsername: string | null } | null> {
+  const email = user.email?.trim();
+  if (!email) return null;
+  const { data, error } = await createAdminClient()
+    .from("hackathon_event_registrations")
+    .select("discord_username")
+    .eq("event_slug", eventSlug)
+    .eq("status", "paid")
+    // ilike for case only: _ and % in an email must match themselves.
+    .ilike("contact_email", email.replace(/[\\%_]/g, (c) => `\\${c}`))
+    .not("user_id", "is", null)
+    .neq("user_id", user.id)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw error;
+  return data ? { discordUsername: (data.discord_username as string | null) ?? null } : null;
+}
+
+export async function homePayTokenFor(
+  eventSlug: string,
+  userId: string,
+  discordUserId: string | null,
+): Promise<string | null> {
+  const match = [`user_id.eq.${userId}`];
+  if (discordUserId && /^\d{5,25}$/.test(discordUserId)) match.push(`discord_user_id.eq.${discordUserId}`);
+  const { data, error } = await createAdminClient()
+    .from("hackathon_event_registrations")
+    .select("pay_token")
+    .eq("event_slug", eventSlug)
+    .eq("status", "paid")
+    .or(match.join(","))
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw error;
+  const token = data?.pay_token as string | undefined;
+  return token && isPayToken(token) ? token : null;
 }

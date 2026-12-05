@@ -13,6 +13,12 @@ import { createHmac, timingSafeEqual } from "node:crypto";
  * the server already has, so the feature needs no new env var. Rotating that
  * key breaks the links already sent; make new ones with
  * `pnpm elemental:owner-kit link <org> [element]`.
+ *
+ * ELEMENTAL_OWNER_LINK_LEGACY_SECRET, when set, is also accepted for checking
+ * (never for signing). On 28 to 29 Nov 2026 about 15 links went out signed with
+ * the dev B2 key from a stale local .env.production; this keeps them working.
+ * Anyone with that dev key could sign a link, so it stops working after Demo Day
+ * (LEGACY_UNTIL). Rotate the dev B2 key after that.
  */
 
 export const OWNER_ELEMENTS = ["earth", "water", "air", "fire", "aether"] as const;
@@ -31,7 +37,7 @@ export function parseOwnerElement(value: unknown): OwnerElement | null {
     : null;
 }
 
-function linkSecret(): string | null {
+export function linkSecret(): string | null {
   return process.env.ELEMENTAL_OWNER_LINK_SECRET || process.env.B2_APPLICATION_KEY || null;
 }
 
@@ -48,16 +54,27 @@ export function signOwnerLink(org: string, element: OwnerElement | null, secret 
   return digest(org, element, secret);
 }
 
+/** The legacy key is accepted until the end of Demo Day, Sat 12 Dec 2026 (Bangkok time). */
+export const LEGACY_UNTIL = new Date("2026-12-13T00:00:00+07:00");
+
+function verifySecrets(now = new Date()): string[] {
+  const legacy = now < LEGACY_UNTIL ? process.env.ELEMENTAL_OWNER_LINK_LEGACY_SECRET || null : null;
+  return [linkSecret(), legacy].filter((s): s is string => Boolean(s));
+}
+
 export function verifyOwnerLink(
   org: unknown,
   element: OwnerElement | null,
   signature: unknown,
-  secret = linkSecret()
+  secrets: string | null | string[] = verifySecrets()
 ): org is string {
-  if (!secret || !isValidOrg(org) || typeof signature !== "string") return false;
-  const expected = Buffer.from(digest(org, element, secret));
+  const keys = (Array.isArray(secrets) ? secrets : [secrets]).filter((s): s is string => Boolean(s));
+  if (keys.length === 0 || !isValidOrg(org) || typeof signature !== "string") return false;
   const given = Buffer.from(signature);
-  return expected.length === given.length && timingSafeEqual(expected, given);
+  return keys.some((key) => {
+    const expected = Buffer.from(digest(org, element, key));
+    return expected.length === given.length && timingSafeEqual(expected, given);
+  });
 }
 
 export function ownerKitPath(org: string, element: OwnerElement | null, signature: string): string {

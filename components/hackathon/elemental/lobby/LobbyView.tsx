@@ -15,6 +15,7 @@ import shell from "../share/shell.module.css";
 import { Body, EditorialLink, Fine, H2, Page, PrimaryButton, RollingNumber, SkyBand, StickyBar, Tag, surfaceVars, v } from "../share/ui";
 import { StyledTeamName } from "../team-style/StyledTeamName";
 import { demoArrivals } from "./demo-lobby";
+import { LobbyTile } from "./LobbyTile";
 import styles from "./lobby.module.css";
 
 /**
@@ -25,6 +26,8 @@ import styles from "./lobby.module.css";
  * under prefers-reduced-motion). Opened from your own pages in this tab (the
  * sessionStorage note TeamLine leaves, never a token in the URL), your tile
  * is pinned with [คุณ], or, without a board name, a way to set one.
+ * A paid team without a board name shows under its neutral placeholder
+ * ("ทีมปริศนา" + a code), dimmed and dashed: in, but not named yet.
  * tv: the projector view for the opening stream (no top bar, bigger tiles).
  * Rules and data: lib/hackathon/elemental/lobby.ts. Needs trirong and teamStyleFonts on a wrapper.
  */
@@ -43,6 +46,7 @@ const COPY = {
   people: "คน",
   you: "คุณ",
   youNoName: "ทีมคุณยังไม่มีชื่อในห้อง",
+  youPlaceholder: (name: string) => `ทีมคุณอยู่ในห้องแล้ว ในชื่อ ${name}`,
   youNoNameLead: "custom ชื่อทีมให้เท่ ทุกคนในห้องจะเห็นชื่อนี้",
   setName: "ตั้งชื่อทีมก่อนเข้าห้อง",
   signUp: "สมัคร",
@@ -198,25 +202,14 @@ function Counts({ teams, people, over, tv }: { teams: number; people: number; ov
   );
 }
 
-/** One team's tile: its name in its own style, dark-board colours. */
-function Tile({ team, pop, delay, tv }: { team: LobbyTeam; pop: boolean; delay: number; tv: boolean }) {
-  return (
-    <li
-      className={`${styles.tile} ${pop ? styles.pop : ""} inline-flex max-w-full items-center ${tv ? "px-5 py-3" : "px-3 py-2"}`}
-      style={pop ? { animationDelay: `${delay}ms` } : undefined}
-    >
-      <StyledTeamName name={team.name} style={team.style} sizeStyle={{ fontSize: tv ? 40 : 22, lineHeight: 1.35 }} />
-    </li>
-  );
-}
-
-function Tiles({ teams, fresh, tv }: { teams: LobbyTeam[]; fresh: Map<string, number>; tv: boolean }) {
-  const shown = tv ? teams.slice(0, TV_LIMIT) : teams;
+function Tiles({ teams, fresh, tv, limit }: { teams: LobbyTeam[]; fresh: Map<string, number>; tv: boolean; limit?: number }) {
+  const max = limit ?? (tv ? TV_LIMIT : undefined);
+  const shown = max === undefined ? teams : teams.slice(0, max);
   const more = teams.length - shown.length;
   return (
     <ul className={`flex flex-wrap ${tv ? "justify-center gap-3" : "gap-2"}`} aria-label={COPY.label}>
       {shown.map((t) => (
-        <Tile key={t.key} team={t} pop={fresh.has(t.key)} delay={(fresh.get(t.key) ?? 0) * 60} tv={tv} />
+        <LobbyTile key={t.key} team={t} pop={fresh.has(t.key)} delay={(fresh.get(t.key) ?? 0) * 60} tv={tv} />
       ))}
       {more > 0 && (
         <li className={`${styles.ghost} inline-flex items-center ${tv ? "px-5 py-3" : "px-3 py-2"}`}>
@@ -252,12 +245,12 @@ function YouTile({ team, you }: { team: LobbyTeam; you: BoardYou }) {
   );
 }
 
-/** Signed up, but no board name yet: nothing to show in the room. */
-function YouNoName({ you }: { you: BoardYou }) {
+/** Signed up, but no board name yet: nothing in the room, or (paid) only the placeholder. */
+function YouNoName({ you, team }: { you: BoardYou; team: LobbyTeam | null }) {
   return (
     <div className={`${styles.you} px-4 py-3`}>
       <div className="flex items-baseline justify-between gap-3">
-        <Body>{COPY.youNoName}</Body>
+        <Body>{team ? COPY.youPlaceholder(team.name) : COPY.youNoName}</Body>
         <Tag tone="action" className="shrink-0">
           {COPY.you}
         </Tag>
@@ -410,7 +403,9 @@ export function LobbyView({
     room = (
       <>
         <Counts teams={data.teams.length} people={data.people} over={over} tv={tv} />
-        {!tv && you && (youTeam || !you.named) && <div className="mt-8">{youTeam ? <YouTile team={youTeam} you={you} /> : <YouNoName you={you} />}</div>}
+        {!tv && you && (youTeam || !you.named) && (
+          <div className="mt-8">{youTeam && !youTeam.placeholder ? <YouTile team={youTeam} you={you} /> : <YouNoName you={you} team={youTeam} />}</div>
+        )}
         <div className={tv ? "mt-10" : "mt-8"}>{data.teams.length === 0 ? <EmptyRoom /> : <Tiles teams={others} fresh={fresh} tv={tv} />}</div>
       </>
     );
@@ -437,7 +432,7 @@ export function LobbyView({
 
   const editHref = you?.editHref ?? you?.payHref ?? null;
   const bar =
-    over || data.state === "unavailable" ? null : you && !you.named && editHref ? (
+    over || data.state === "unavailable" ? null : you && (!you.named || youTeam?.placeholder) && editHref ? (
       <StickyBar>
         <PrimaryButton href={editHref} full arrow>
           {COPY.setName}
@@ -466,8 +461,57 @@ export function LobbyView({
           <EditorialLink href={boardHref} size="sm" className="mt-2">
             {COPY.board}
           </EditorialLink>
+          {!you && !tv && (
+            <EditorialLink href="/hackathon/join/find" size="sm" className="mt-2">
+              สมัครแล้ว? หาหน้าของฉัน
+            </EditorialLink>
+          )}
         </div>
       )}
     </Page>
+  );
+}
+
+/** The home's side panel shows the newest this many, then "+N ทีม". */
+const PANEL_LIMIT = 40;
+
+/**
+ * The waiting room as a side panel on the hackathon home (Big, 2026-12-02):
+ * the live counts and the newest names, on the lobby's dark ground, polling
+ * like the room itself. The viewer's own team is the home's headline, so it
+ * isn't pinned again here. Needs trirong and teamStyleFonts on a wrapper.
+ */
+export function LobbyPanel({ initial, href = "/hackathon/elemental/lobby", simulate = false }: { initial: LobbyPayload; href?: string; simulate?: boolean }) {
+  const poll = initial.state === "waiting" || initial.state === "started" || initial.state === "unavailable";
+  const { data, fresh, announce } = useRoom(initial, poll, simulate, 0);
+  if (data.state === "soon") return null;
+  return (
+    <section
+      aria-labelledby="lobby-panel-title"
+      className={`${shell.surface} rounded-2xl p-5`}
+      style={{ ...surfaceVars("ground"), backgroundColor: EL_GROUND.bg, color: EL_GROUND.text }}
+    >
+      <p className="sr-only" aria-live="polite">
+        {announce}
+      </p>
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 id="lobby-panel-title" className="text-sm font-semibold" style={{ color: v.secondary }}>
+          ห้องรอ
+        </h2>
+        <EditorialLink href={href} size="sm">
+          ดูในห้องรอ
+        </EditorialLink>
+      </div>
+      {data.state === "unavailable" ? (
+        <Body className="mt-4">{COPY.unavailable}</Body>
+      ) : (
+        <>
+          <div className="mt-3">
+            <Counts teams={data.teams.length} people={data.people} over={data.state === "over"} tv={false} />
+          </div>
+          <div className="mt-5">{data.teams.length === 0 ? <EmptyRoom /> : <Tiles teams={data.teams} fresh={fresh} tv={false} limit={PANEL_LIMIT} />}</div>
+        </>
+      )}
+    </section>
   );
 }

@@ -1,7 +1,7 @@
 import type React from "react";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
-import { Analytics } from "@vercel/analytics/next";
+import { RedactedAnalytics } from "@/components/analytics/RedactedAnalytics";
 import {
   Space_Mono,
   Libre_Franklin,
@@ -176,7 +176,8 @@ export const metadata: Metadata = {
       { url: "/favicon-32x32.webp", sizes: "32x32", type: "image/webp" },
     ],
     apple: [
-      { url: "/apple-touch-icon.webp", sizes: "180x180", type: "image/webp" },
+      // iOS takes PNG touch icons only.
+      { url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
     ],
     other: [
       {
@@ -280,7 +281,7 @@ export default async function RootLayout({
             </DirectionFinderProvider>
           </LanguageProvider>
         </ThemeProvider>
-        <Analytics />
+        <RedactedAnalytics />
         {process.env.NEXT_PUBLIC_CF_BEACON_TOKEN && (
           <script
             defer

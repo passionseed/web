@@ -164,7 +164,7 @@ describe("newsView: the totals and the small-number floor", () => {
   it("shows a busy night with every number", () => {
     expect(totalsLines(totals())).toEqual([
       "👣 แวะมาเช็กอิน **12** คน",
-      "✅ พี่เลี้ยงให้ผ่าน **5** เควสต์ · 🌱 ต้นไม้โตขึ้น **3** ขั้น",
+      "✅ พี่บิ๊กหรือพี่เปาให้ผ่าน **5** เควสต์ · 🌱 ต้นไม้โตขึ้น **3** ขั้น",
       "🔥 ล้อมวงทำงานที่กองไฟ **8** รอบ",
     ]);
   });
@@ -208,9 +208,9 @@ describe("newsView: the totals and the small-number floor", () => {
 
   it("always shows approvals and stages grown with their exact number", () => {
     expect(totalsLines(totals({ checked_in: 0, rounds: 0, approved: 1, grew: 1 }))).toEqual([
-      "✅ พี่เลี้ยงให้ผ่าน **1** เควสต์ · 🌱 ต้นไม้โตขึ้น **1** ขั้น",
+      "✅ พี่บิ๊กหรือพี่เปาให้ผ่าน **1** เควสต์ · 🌱 ต้นไม้โตขึ้น **1** ขั้น",
     ]);
-    expect(totalsLines(totals({ checked_in: 0, rounds: 0, approved: 2, grew: 0 }))).toEqual(["✅ พี่เลี้ยงให้ผ่าน **2** เควสต์"]);
+    expect(totalsLines(totals({ checked_in: 0, rounds: 0, approved: 2, grew: 0 }))).toEqual(["✅ พี่บิ๊กหรือพี่เปาให้ผ่าน **2** เควสต์"]);
   });
 
   it("never shows minutes or time for the campfire", () => {

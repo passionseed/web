@@ -15,6 +15,7 @@ import type { SceneModel } from "./draw";
 import type { Rect } from "./geometry";
 import { SHIP_WATER_SPRITES } from "./shipWater";
 import { signSprites } from "./signposts";
+import { buildSprites } from "../build-art";
 import type { LightPhase, LiveActor } from "./types";
 
 // ------------------------------------------------------------------ noise
@@ -174,8 +175,8 @@ export function webSeaRects<R>(base: (R | undefined)[][], rects: ReadonlyMap<str
 
 /**
  * The web's sprite set: every island sprite, the breeze, the island's small
- * life, the plots' signposts, the foam round the merchant ship, the open
- * sea's extra looks, and no dotted lantern ring.
+ * life, the plots' signposts, the plots' build pieces, the foam round the
+ * merchant ship, the open sea's extra looks, and no dotted lantern ring.
  */
 export function webSprites(): Record<string, string[]> {
   return {
@@ -183,6 +184,7 @@ export function webSprites(): Record<string, string[]> {
     ...BREEZE_SPRITES,
     ...LIFE_SPRITES,
     ...signSprites(),
+    ...buildSprites(),
     ...SHIP_WATER_SPRITES,
     ...SEA_LOOK_SPRITES,
     lantern_glow_0: BLANK_16,

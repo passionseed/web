@@ -173,6 +173,32 @@ const WEB_ALLOWLIST = [
   "shift_quest_away_answer(text,date,text,text)",
   "shift_quest_admin_away(text)",
   "shift_quest_admin_away_reveal(text,uuid)",
+  // 20261130100000_shift_quest_island_daily.
+  "shift_quest_island_open(text,text)",
+  "shift_quest_island_daily(text)",
+  "shift_quest_day_gift(text)",
+  "shift_quest_admin_island_opens(text,date,date)",
+  // 20261130110000_shift_quest_plot_builds.
+  "shift_quest_builds(text)",
+  "shift_quest_build_place(text,text)",
+  "shift_quest_build_undo(text)",
+  // 20261130120000_shift_quest_social.
+  "shift_quest_daily_state(text)",
+  "shift_quest_daily_set(text,boolean)",
+  "shift_quest_review_seen(text,uuid)",
+  "shift_quest_social(text)",
+  // 20261130140000_shift_quest_update_round.
+  "shift_quest_update_round(text)",
+  "shift_quest_update_book(text,date)",
+  "shift_quest_update_cancel(text,date)",
+  // 20261130150000_shift_quest_voice_together.
+  "shift_quest_together(text)",
+  // 20261130160000_shift_quest_encounter.
+  "shift_quest_encounter_open(text)",
+  "shift_quest_encounters(text)",
+  // 20261201220000_shift_quest_talk.
+  "shift_quest_talk_state(text)",
+  "shift_quest_talk_ask(text,text,text,uuid)",
 ];
 
 let failures = 0;

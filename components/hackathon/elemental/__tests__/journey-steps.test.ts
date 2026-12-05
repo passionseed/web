@@ -39,7 +39,7 @@ describe("journeySteps", () => {
     expect(byIcon.discord.whenTh).toBe("ศ. 4 ธ.ค. 19:00");
     expect(byIcon.talk.whenTh).toBe("ส. 5 ธ.ค.");
     expect(byIcon.build.whenTh).toBe("ส. 5 ธ.ค. ถึง พฤ. 10 ธ.ค.");
-    expect(byIcon.submit.whenTh).toBe("พฤ. 10 ธ.ค. ภายใน 23:00");
+    expect(byIcon.submit.whenTh).toBe("พฤ. 10 ธ.ค. ภายใน 18:00");
   });
 
   it("names each workshop, with its time only once facts.ts has one", () => {
@@ -50,7 +50,7 @@ describe("journeySteps", () => {
     } else {
       expect(byIcon.talk.helpTh).toBe("มีเวิร์กช็อปสอนสัมภาษณ์");
       expect(byIcon.build.helpTh).toBe("มีเวิร์กช็อปพาทำ");
-      expect(byIcon.submit.helpTh).toBe("มีเวิร์กช็อปการนำเสนอ");
+      expect(byIcon.submit.helpTh).toBe("มีเวิร์กช็อปการนำเสนอ โดย DooDee Future");
     }
   });
 

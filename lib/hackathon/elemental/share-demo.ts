@@ -14,8 +14,9 @@ import type { StoryProofStatus } from "./story-proof";
  *   colors-unlocked   9 on this link [14]: colours open, fonts next
  *   fonts-unlocked    12 on this link [31]: fonts open, effects next
  *   all-unlocked      40 on this link [64]: every style open by devices
- *   story-unlocked    8 on this link [14], a live Story proof: every style open
- *   story-revoked     8 on this link [14], staff revoked the proof
+ *   story-pending     8 on this link [14], a Story screenshot waiting for staff: nothing unlocked yet
+ *   story-unlocked    8 on this link [14], a Story proof staff approved: every style open
+ *   story-revoked     8 on this link [14], staff rejected the proof
  *   after-close       sign-up closed, 30 on this link [52] (read-only)
  *   many · story      older names, kept for links already sent around
  * Teacher page: /hackathon/elemental/teacher/demo?s=<state>
@@ -38,6 +39,7 @@ export const STUDENT_DEMO_STATES = {
   "colors-unlocked": () => student(9, 1),
   "fonts-unlocked": () => student(12, 1),
   "all-unlocked": () => student(40, 2),
+  "story-pending": () => student(8, 1, { storyProof: "pending" }),
   "story-unlocked": () => student(8, 1, { storyProof: "unlocked" }),
   "story-revoked": () => student(8, 1, { storyProof: "revoked" }),
   "after-close": () => student(30, 2, { phase: "after-close" }),
@@ -53,6 +55,7 @@ export const STUDENT_DEMO_TEAM_DEVICES: Record<StudentDemoState, number> = {
   "colors-unlocked": 14,
   "fonts-unlocked": 31,
   "all-unlocked": 64,
+  "story-pending": 14,
   "story-unlocked": 14,
   "story-revoked": 14,
   "after-close": 52,

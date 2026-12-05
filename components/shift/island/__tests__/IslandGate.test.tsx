@@ -37,6 +37,16 @@ describe("IslandGate", () => {
     expect(signOut).not.toHaveBeenCalled();
   });
 
+  it("at the door: the deep link survives sign-in, and a first-timer can still read the story", async () => {
+    render(<IslandGate viewer={{ state: "signed_out" }} next="/shift/island?do=today" storyHref="/shift/island?at=story" />);
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+    expect(screen.getByRole("link", { name: GATE.door.story })).toHaveAttribute("href", "/shift/island?at=story");
+    fireEvent.click(screen.getByRole("button", { name: "เข้าสู่ระบบด้วย Discord" }));
+    await waitFor(() => expect(signInWithOAuth).toHaveBeenCalledTimes(1));
+    const callback = new URL(signInWithOAuth.mock.calls[0][0].options.redirectTo);
+    expect(callback.searchParams.get("next")).toBe("/shift/island?do=today");
+  });
+
   it("shows a sign-in failure it can recover from", async () => {
     const log = jest.spyOn(console, "error").mockImplementation(() => {});
     signInWithOAuth.mockResolvedValueOnce({ error: new Error("Unavailable") });
@@ -143,6 +153,16 @@ describe("islandCallbackUrl", () => {
   it("returns to the island on the same origin", () => {
     const url = new URL(islandCallbackUrl("https://www.passionseed.org"));
     expect(url.toString()).toBe("https://www.passionseed.org/auth/callback?next=%2Fshift%2Fisland");
+  });
+
+  it("carries an island deep link, and nothing outside the island", () => {
+    expect(new URL(islandCallbackUrl("https://www.passionseed.org", "/shift/island?at=board")).searchParams.get("next")).toBe(
+      "/shift/island?at=board",
+    );
+    expect(new URL(islandCallbackUrl("https://www.passionseed.org", "/admin")).searchParams.get("next")).toBe("/shift/island");
+    expect(new URL(islandCallbackUrl("https://www.passionseed.org", "/shift/islandx")).searchParams.get("next")).toBe(
+      "/shift/island",
+    );
   });
 
   it("moves 0.0.0.0 to localhost, where the PKCE cookie lives", () => {

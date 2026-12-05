@@ -29,10 +29,14 @@ interface IslandGateProps {
   authError?: ShiftDiscordAuthError | null;
   /** error.tsx passes its retry; otherwise the page is re-rendered on the server. */
   onRetry?: () => void;
+  /** Signed out: the island address to land on after sign-in (a deep link); the island itself by default. */
+  next?: string;
+  /** Signed out at the door: a quiet link to the invitation's story, for a first-timer. */
+  storyHref?: string;
 }
 
 /** One centred card per state: who you are on the island, and the one thing to do next. */
-export function IslandGate({ viewer, authError = null, onRetry, discordUrls }: IslandGateProps) {
+export function IslandGate({ viewer, authError = null, onRetry, discordUrls, next, storyHref }: IslandGateProps) {
   if (authError && viewer.state !== "unavailable") {
     return (
       <GateCard heading={GATE.authError.heading} body={GATE.authError.body[authError]}>
@@ -45,7 +49,12 @@ export function IslandGate({ viewer, authError = null, onRetry, discordUrls }: I
     case "signed_out":
       return (
         <GateCard heading={GATE.signedOut.heading} body={GATE.signedOut.body} fine={GATE.signedOut.fine}>
-          <IslandDiscordButton label={GATE.signedOut.action} />
+          <IslandDiscordButton label={GATE.signedOut.action} next={next} />
+          {storyHref ? (
+            <a href={storyHref} className={styles.quietButton}>
+              {GATE.door.story}
+            </a>
+          ) : null}
         </GateCard>
       );
     case "no_discord":
@@ -102,11 +111,14 @@ export function GateCard({
   heading,
   body,
   fine,
+  footer,
   children,
 }: {
   heading: string;
   body: string;
   fine?: string;
+  /** Last in the card, under the fine print (the install wall's quiet skip link). */
+  footer?: ReactNode;
   children?: ReactNode;
 }) {
   return (
@@ -119,6 +131,7 @@ export function GateCard({
         <p className={styles.gateBody}>{body}</p>
         {children ? <div className={styles.gateActions}>{children}</div> : null}
         {fine ? <p className={styles.hint}>{fine}</p> : null}
+        {footer}
       </section>
     </div>
   );

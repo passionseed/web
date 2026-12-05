@@ -62,7 +62,7 @@ function buddyLinks(rows: AdminRegistration[]): BuddyLinks {
   return { from, usedBy };
 }
 
-/** This sign-up's share link, in one line: the full row is in the Share links list above. */
+/** This sign-up's share link, in one line (the Share links list above shows only Story shares). */
 function ShareLinkLine({ l }: { l: AdminShareLink }) {
   return (
     <p className="text-xs text-muted-foreground">
@@ -199,7 +199,8 @@ export default async function AdminHackathonRegistrationsPage() {
         {links.length > 0 && (
           <p className="mt-1 text-muted-foreground">
             Share links: {share.links} ({share.students} students, {share.teachers} teachers) · {share.devices} devices · {share.paid} paid
-            through links · story proofs: {proofs.filter((p) => !p.revokedAt).length} live.
+            through links · story proofs: {proofs.filter((p) => p.status === "unlocked").length} approved,{" "}
+            {proofs.filter((p) => p.status === "pending").length} waiting for a check.
           </p>
         )}
         {sources.length > 0 && (
@@ -209,7 +210,7 @@ export default async function AdminHackathonRegistrationsPage() {
         )}
       </div>
       <StoryProofsPanel proofs={proofs} names={proofNames} />
-      <ShareLinksPanel links={links} />
+      <ShareLinksPanel links={links} proofs={proofs} />
       {sorted.length === 0 ? (
         <AdminEmptyState title="No sign-ups yet" description="Sign-ups from /hackathon appear here." />
       ) : (

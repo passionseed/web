@@ -4,6 +4,7 @@ import { PixelIcon } from "@/components/shift/poster/pixel/PixelRects";
 import type { QuestBoard } from "@/lib/supabase/shift-quests/types";
 
 import { NEXT_STEP } from "./copy";
+import { DAILY_STEP } from "./daily/copy";
 import styles from "./island.module.css";
 import { questView } from "./model";
 import type { NextStep } from "./nextStep";
@@ -47,6 +48,8 @@ export function nextHeadline(step: NextStep): string {
       return NEXT_STEP.resting;
     case "reviewed":
       return NEXT_STEP.reviewed(step.title);
+    case "line":
+      return step.roundTime ? DAILY_STEP.round.headline(step.roundTime) : DAILY_STEP.headline;
   }
 }
 
@@ -70,7 +73,12 @@ export function nextLine(step: NextStep, intended: string | null = null): string
       if (step.feedback) return NEXT_STEP.said(step.feedback);
       break;
     case "waiting":
-      return step.waitingTitle ? NEXT_STEP.sent(step.waitingTitle) : NEXT_STEP.sentOnly;
+      if (step.waitingTitle) return NEXT_STEP.sent(step.waitingTitle);
+      // Nothing to start meanwhile: the button is today's line, and the line says so until it is in.
+      if (step.action === "line" && step.roundTime) return DAILY_STEP.round.waitingLine(step.roundTime);
+      return step.action === "line" && !step.lineToday ? DAILY_STEP.waitingLine : NEXT_STEP.sentOnly;
+    case "line":
+      return step.roundTime ? DAILY_STEP.round.line : DAILY_STEP.line;
     case "resting":
       return NEXT_STEP.restingLine;
     case "reviewed":
@@ -101,6 +109,10 @@ export function nextMeta(step: NextStep, intended: string | null = null): string
 /** The card's one button, in the student's words for what the tap does; null with nothing to tap. */
 export function nextAction(step: NextStep): string | null {
   if (!step.action) return null;
+  if (step.action === "line") {
+    if (step.roundTime) return DAILY_STEP.round.action;
+    return step.lineToday ? DAILY_STEP.actionMore : DAILY_STEP.action;
+  }
   switch (step.kind) {
     case "resting":
       return NEXT_STEP.action.wake;
@@ -114,6 +126,7 @@ export function nextAction(step: NextStep): string | null {
       return NEXT_STEP.action.go;
     case "start":
     case "waiting":
+    case "line":
       return step.action === "start" ? NEXT_STEP.action.start : NEXT_STEP.action.go;
   }
 }
@@ -122,8 +135,8 @@ export function nextAction(step: NextStep): string | null {
  * The island's one gold element and its one main action, at the bottom of the
  * screen: the next step (nextStep), said in one headline, one line (on a quest
  * to start or carry on, what it asks the student to do) and a small line on
- * what passing it does, with one verb button that says what the tap does. With nothing to tap (work
- * waiting on a mentor, nothing else free) the card is plain words.
+ * what passing it does, with one verb button that says what the tap does. With work waiting on a
+ * mentor and nothing else free, or nothing left to do, the button opens today's line.
  */
 export function NextStepCard({ board, step, intended = null, pending = false, onTap }: NextStepCardProps) {
   const view = step.ref ? questView(board, step.ref) : null;
@@ -150,7 +163,7 @@ export function NextStepCard({ board, step, intended = null, pending = false, on
         <button
           type="button"
           className={`ei-button-dawn ${styles.primary}`}
-          aria-haspopup={step.ref && step.action !== "wake" ? "dialog" : undefined}
+          aria-haspopup={(step.ref && step.action !== "wake") || step.action === "line" ? "dialog" : undefined}
           disabled={pending}
           aria-busy={pending}
           onClick={() => onTap(step)}

@@ -2,10 +2,12 @@ import { MAX_SLIP_BYTES } from "./slip-image";
 
 /**
  * Instagram Story proof (Big, 2026-11-27): a student posts their poster as an
- * Instagram Story and uploads a screenshot showing 200+ views. That unlocks
- * every team-name style for their team at once, with no staff check, since
- * it's only cosmetic. Staff can spot-check and revoke, which deletes the
- * file straight away; every remaining file and row is deleted after Demo Day
+ * Instagram Story and uploads a screenshot showing 150+ views (lowered from
+ * 200 on 2026-11-30). Staff check it on /admin/hackathon/registrations; once
+ * they approve it, every team-name style unlocks for the whole team. A proof
+ * is never trusted on upload (Big, 2026-12-01). Staff can reject a pending
+ * proof or revoke an approved one, which deletes the file straight away;
+ * every remaining file and row is deleted after Demo Day
  * (scripts/delete-story-proofs.mjs).
  *
  * Pure and safe to import in the browser; the database side is
@@ -13,7 +15,10 @@ import { MAX_SLIP_BYTES } from "./slip-image";
  */
 
 /** Views the screenshot must show. Staff read it by eye; the server can't. */
-export const STORY_PROOF_MIN_VIEWS = 200;
+export const STORY_PROOF_MIN_VIEWS = 150;
+
+/** The Story section's id on the share page (StoryShare): the home's "ลงสตอรี่ IG" link lands on it. */
+export const STORY_SECTION_ID = "story";
 
 /** The private storage bucket (supabase/migrations/20261128130000_hackathon_story_proofs.sql). */
 export const STORY_PROOF_BUCKET = "hackathon-story-proofs";
@@ -66,12 +71,14 @@ export function checkStoryProofBytes(head: Uint8Array): { ok: true; ext: string;
 export const STORY_PROOF_LIMITS = { registration: 10, ip: 30 } as const;
 
 /**
- * A sign-up's own proof, as its share page shows it:
+ * A sign-up's own proof, as its share page and home show it:
  * - "none": never uploaded;
- * - "unlocked": a live proof, so the team's styles are all open;
- * - "revoked": staff took the last one back. A new upload replaces it.
+ * - "pending": uploaded, waiting for staff to check it. Nothing unlocks yet;
+ *   a new upload replaces the screenshot and it keeps waiting;
+ * - "unlocked": staff approved it, so the team's styles are all open;
+ * - "revoked": staff rejected or revoked it. A new upload replaces it.
  */
-export type StoryProofStatus = "none" | "unlocked" | "revoked";
+export type StoryProofStatus = "none" | "pending" | "unlocked" | "revoked";
 
 export type StoryProofFileError = "no_file" | "file_type" | "file_size";
 
@@ -86,12 +93,17 @@ export function checkStoryProofFile(
   return { ok: true, ext };
 }
 
-export type StoryProofBlock = "closed" | "cancelled";
+export type StoryProofBlock = "closed" | "cancelled" | "approved";
 
-/** Why a sign-up can't upload a proof now: sharing is closed (shareOpen() false), or the sign-up was cancelled. */
-export function storyProofUploadBlock(input: { shareOpen: boolean; registrationStatus: string }): StoryProofBlock | null {
+/**
+ * Why a sign-up can't upload a proof now: sharing is closed (shareOpen()
+ * false), the sign-up was cancelled, or staff already approved its proof (a
+ * new screenshot would need a new check, and the team would wait for nothing).
+ */
+export function storyProofUploadBlock(input: { shareOpen: boolean; registrationStatus: string; proof?: StoryProofStatus }): StoryProofBlock | null {
   if (!input.shareOpen) return "closed";
   if (input.registrationStatus === "cancelled") return "cancelled";
+  if (input.proof === "unlocked") return "approved";
   return null;
 }
 
@@ -107,14 +119,18 @@ export function storyProofPath(eventSlug: string, registrationId: string, ext: s
   return `${eventSlug}/${registrationId}/${nowMs}-${random}.${ext}`;
 }
 
-/** A stored proof row, as the rules need it. */
-export type StoryProofRow = { registrationId: string; storagePath: string; revokedAt: string | null };
+/** A stored proof row, as the rules need it. approvedAt is set once staff approve it. */
+export type StoryProofRow = { registrationId: string; storagePath: string; uploadedAt?: string; approvedAt: string | null; revokedAt: string | null };
 
-/** A sign-up's status from its proof row (one per sign-up), or none. */
-export function storyProofStatusOf(row: Pick<StoryProofRow, "revokedAt"> | null | undefined): StoryProofStatus {
+/** A sign-up's status from its proof row (one per sign-up), or none. Only a staff approval unlocks. */
+export function storyProofStatusOf(row: Pick<StoryProofRow, "revokedAt" | "approvedAt"> | null | undefined): StoryProofStatus {
   if (!row) return "none";
-  return row.revokedAt ? "revoked" : "unlocked";
+  if (row.revokedAt) return "revoked";
+  return row.approvedAt ? "unlocked" : "pending";
 }
+
+/** A proof that unlocks styles: approved by staff and not revoked since. */
+export const proofUnlocks = (row: Pick<StoryProofRow, "revokedAt" | "approvedAt">): boolean => storyProofStatusOf(row) === "unlocked";
 
 /**
  * The old file a new upload replaces, to delete once the new row is saved:
@@ -125,7 +141,11 @@ export function replacedProofPath(current: Pick<StoryProofRow, "storagePath"> | 
   return current.storagePath;
 }
 
-/** The row a new upload writes: the new file, live again (a revoked proof comes back with a fresh screenshot). */
+/**
+ * The row a new upload writes: the new file, waiting for staff again (a
+ * revoked proof comes back with a fresh screenshot, and nobody has checked it
+ * yet, so it is never approved on upload).
+ */
 export function storyProofUpsert(input: { eventSlug: string; registrationId: string; storagePath: string; uploadedAt: string }) {
   return {
     event_slug: input.eventSlug,
@@ -134,34 +154,74 @@ export function storyProofUpsert(input: { eventSlug: string; registrationId: str
     uploaded_at: input.uploadedAt,
     revoked_at: null,
     revoked_by: null,
+    approved_at: null,
+    approved_by: null,
   };
 }
 
-/** Whether any of these sign-ups (a team's members) has a live proof. */
-export function anyLiveProof(rows: readonly Pick<StoryProofRow, "registrationId" | "revokedAt">[], registrationIds: readonly string[]): boolean {
+/** Whether any of these sign-ups (a team's members) has a proof staff approved (and haven't revoked). */
+export function anyApprovedProof(
+  rows: readonly Pick<StoryProofRow, "registrationId" | "revokedAt" | "approvedAt">[],
+  registrationIds: readonly string[],
+): boolean {
   const ids = new Set(registrationIds);
-  return rows.some((r) => ids.has(r.registrationId) && !r.revokedAt);
+  return rows.some((r) => ids.has(r.registrationId) && proofUnlocks(r));
+}
+
+/** Two upload times are the same screenshot (Postgres keeps microseconds; compare to the millisecond). */
+export function sameUpload(a: string | null | undefined, b: string | null | undefined): boolean {
+  if (!a || !b) return false;
+  const x = new Date(a).getTime();
+  return Number.isFinite(x) && x === new Date(b).getTime();
 }
 
 /**
- * What staff revoking a proof ends as: revoked; already revoked; gone; or
- * "changed" when the student uploaded a new screenshot in the same moment
- * (staff haven't seen that one, so it stays live for them to check).
+ * What staff approving a proof ends as: approved; already approved; revoked
+ * (rejected a moment ago: upload again first); gone; or "changed" when the
+ * student uploaded a new screenshot after staff looked (staff haven't seen
+ * that one, so it stays pending for them to check).
+ */
+export type ApproveOutcome = "approved" | "already_approved" | "revoked" | "not_found" | "changed";
+
+/**
+ * What a staff approval does. seenUploadedAt is the upload time of the
+ * screenshot staff were looking at: only that screenshot can be approved.
+ */
+export function approvePlan(
+  row: Pick<StoryProofRow, "uploadedAt" | "approvedAt" | "revokedAt"> | null | undefined,
+  seenUploadedAt: string,
+): { outcome: "approve" | Exclude<ApproveOutcome, "approved"> } {
+  if (!row) return { outcome: "not_found" };
+  if (!sameUpload(row.uploadedAt, seenUploadedAt)) return { outcome: "changed" };
+  if (row.revokedAt) return { outcome: "revoked" };
+  if (row.approvedAt) return { outcome: "already_approved" };
+  return { outcome: "approve" };
+}
+
+/**
+ * What staff rejecting (pending) or revoking (approved) a proof ends as:
+ * revoked; already revoked; gone; or "changed" when the student uploaded a
+ * new screenshot after staff looked (staff haven't seen that one, so it
+ * stays pending for them to check).
  */
 export type RevokeOutcome = "revoked" | "already_revoked" | "not_found" | "changed";
 
 /**
- * What a staff revoke does (a screenshot with other students' names on it, or
- * an image that shouldn't be there, must not stay stored):
- * - a live proof: delete its file first, then mark the row revoked. If the
- *   delete fails, the proof stays live and staff press Revoke again;
+ * What a staff reject or revoke does (a screenshot under 150 views, with other
+ * students' names on it, or an image that shouldn't be there, must not stay
+ * stored):
+ * - a pending or approved proof: delete its file first, then mark the row
+ *   revoked. If the delete fails, nothing changes and staff press again;
  * - a revoked proof: delete its file again (harmless if it's gone already);
- * - no row: nothing.
+ * - no row: nothing;
+ * - seenUploadedAt given and the student has uploaded since: "changed", nothing deleted.
  */
 export function revokePlan(
-  row: Pick<StoryProofRow, "storagePath" | "revokedAt"> | null | undefined,
-): { outcome: "not_found"; deletePath: null } | { outcome: "revoke" | "already_revoked"; deletePath: string } {
+  row: Pick<StoryProofRow, "storagePath" | "revokedAt" | "uploadedAt"> | null | undefined,
+  seenUploadedAt?: string,
+): { outcome: "not_found" | "changed"; deletePath: null } | { outcome: "revoke" | "already_revoked"; deletePath: string } {
   if (!row) return { outcome: "not_found", deletePath: null };
+  if (seenUploadedAt && !row.revokedAt && !sameUpload(row.uploadedAt, seenUploadedAt)) return { outcome: "changed", deletePath: null };
   return { outcome: row.revokedAt ? "already_revoked" : "revoke", deletePath: row.storagePath };
 }
 

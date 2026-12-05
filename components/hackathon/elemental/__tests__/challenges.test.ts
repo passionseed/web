@@ -58,6 +58,43 @@ describe("Elemental element details", () => {
     }
   });
 
+  it("serves owner photos and clips from our CDN over https", () => {
+    for (const detail of Object.values(ELEMENT_DETAILS)) {
+      const owner = detail.owner;
+      if (!owner) continue;
+      if (owner.url) expect(owner.url).toMatch(/^https:\/\//);
+      const media = [owner.photo, owner.clip?.src, owner.clip?.poster].filter(Boolean);
+      for (const src of media) {
+        expect(src).toMatch(/^https:\/\/cdn\.passionseed\.org\/hackathon\/elemental\/owners\//);
+      }
+      if (owner.clip) {
+        expect(owner.clip.src).toMatch(/\.mp4$/);
+        expect(owner.clip.durationSec).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it("serves credited news clips from our CDN, with the maker named and linked", () => {
+    for (const detail of Object.values(ELEMENT_DETAILS)) {
+      const clip = detail.newsClip;
+      if (!clip) continue;
+      for (const src of [clip.src, clip.poster]) {
+        expect(src).toMatch(/^https:\/\/cdn\.passionseed\.org\/hackathon\/elemental\/owners\//);
+      }
+      expect(clip.src).toMatch(/\.mp4$/);
+      expect(clip.durationSec).toBeGreaterThan(0);
+      expect(clip.by.trim()).not.toBe("");
+      expect(clip.url).toMatch(/^https:\/\//);
+    }
+  });
+
+  it("never calls the Earth news clip poison in our own words", () => {
+    // The minister said tests found only oil (Big, 2026-12-02).
+    const clip = ELEMENT_DETAILS.earth.newsClip;
+    expect(clip).toBeDefined();
+    expect(clip?.captionTh).not.toMatch(/พิษ|poison|toxic/i);
+  });
+
   it("keeps em dashes out of user-facing copy", () => {
     for (const text of allCopy(ELEMENT_DETAILS)) {
       expect(text).not.toContain("—");

@@ -14,8 +14,8 @@
   min-width: 0;
   padding: 10px 12px 12px 14px;
   color: var(--text-hi, #fef9e7);
-  background: rgba(244, 197, 106, 0.1);
-  box-shadow: inset 0 0 0 1px rgba(244, 197, 106, 0.45);
+  background: rgba(244, 197, 106, 0.22);
+  box-shadow: inset 0 0 0 2px #c9a24a;
   clip-path: var(--notch, none);
 }
 
@@ -48,10 +48,10 @@
   font: inherit;
   font-size: 14px;
   font-weight: 600;
-  color: var(--isl-cream, #fff1d6);
-  background: rgba(255, 241, 214, 0.06);
+  color: var(--text-hi);
+  background: rgba(74, 47, 26, 0.09);
   border: 0;
-  box-shadow: inset 0 0 0 1px rgba(255, 241, 214, 0.3);
+  box-shadow: inset 0 0 0 2px var(--cz-paper-edge);
   clip-path: var(--notch, none);
   cursor: pointer;
   transition:
@@ -60,12 +60,12 @@
 }
 
 .stripButton:hover:not(:disabled) {
-  background: rgba(255, 241, 214, 0.12);
+  background: rgba(74, 47, 26, 0.18);
 }
 
 /* The touch equivalent of the hover: the press itself. */
 .stripButton:active:not(:disabled) {
-  background: rgba(255, 241, 214, 0.12);
+  background: rgba(74, 47, 26, 0.18);
   transform: translateY(1px);
 }
 
@@ -105,7 +105,7 @@
   margin: 0;
   font-size: 13px;
   line-height: 1.55;
-  color: var(--isl-lamp, #f4c56a);
+  color: #8a4f0c;
 }
 
 .safety {
@@ -167,7 +167,7 @@
   min-width: 0;
   padding: 10px 12px;
   overflow-wrap: anywhere;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 0 0 2px var(--cz-paper-edge);
   clip-path: var(--notch, none);
 }
 

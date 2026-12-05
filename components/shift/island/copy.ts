@@ -113,6 +113,10 @@ export const GATE = {
     action: "เข้าสู่ระบบด้วย Discord",
     fine: "ใช้บัญชี Discord เดียวกับที่อยู่ในเซิร์ฟเวอร์ SHIFT",
   },
+  /** Under the door's one Discord button (lib/shift/islandDoor), for a first-timer sent the door link. Thai reviewed 2026-11-30. */
+  door: {
+    story: "มาเกาะครั้งแรก อ่านจดหมายเชิญก่อนได้",
+  },
   authError: {
     heading: "เข้าสู่ระบบไม่สำเร็จ",
     body: {
@@ -338,8 +342,8 @@ export const TODAY = {
 
 export const KEYNOTE = {
   next: (title: string) => `ทำต่อ: ${title}`,
-  /** DRAFT: the only open quest is with a mentor. */
-  waiting: (title: string) => `รอพี่เลี้ยงดู: ${title}`,
+  /** DRAFT: the only open quest is with a mentor. 2026-11-30: the two mentors by name (founder decision). */
+  waiting: (title: string) => `รอพี่บิ๊กหรือพี่เปาดู: ${title}`,
   /** DRAFT: nothing started yet; the first main quest that is free. */
   start: (title: string) => `เริ่มที่: ${title}`,
 };
@@ -366,7 +370,8 @@ export const NEXT_STEP = {
   side: "เควสต์เสริม",
   proposed: "เควสต์ที่คุณเสนอ",
   said: (text: string) => `พี่เลี้ยงบอกว่า: ${text}`,
-  sent: (title: string) => `ส่ง ${title} แล้ว รอพี่เลี้ยงดู`,
+  /** 2026-11-30: the two mentors by name (founder decision). DRAFT. */
+  sent: (title: string) => `ส่ง ${title} แล้ว รอพี่บิ๊กหรือพี่เปาดู`,
   sentOnly: "ส่งแล้ว รอดูผลตรงนี้ได้เลย",
   intended: (text: string) => `เป้าวันนี้: ${text}`,
   restingLine: "ต้นไม้ไม่เหี่ยว ไม่มีอะไรหาย",
@@ -501,17 +506,23 @@ export const DETAIL = {
   stepper: ["เริ่ม", "ทำ", "ส่ง", "พี่เลี้ยงดู", "ผ่าน"] as const,
   stepperLabel: (step: string) => `สถานะเควสต์นี้: ${step}`,
   /**
-   * DRAFT: the one fold, for what is neither the task nor how to do it (what
-   * to send, the question, words, lore). How to do it (steps, examples,
-   * pitfalls, ตัวช่วย) sits open on the page.
+   * DRAFT: inside ดูเพิ่ม, the block for what is neither the task nor how to
+   * do it (what to send, the question, words, lore). Its accessible name only.
    */
   helpers: "รายละเอียดเพิ่มเติม",
+  /**
+   * The quest page's one fold (2026-11-29 audit: the page was a wall; Thai reviewed 2026-11-30).
+   * Open on the page: the to-do line, เสร็จเมื่อ, one example and the bar's
+   * button. Everything else waits under it.
+   */
+  more: "ดูเพิ่ม",
+  less: "ย่อ",
   /** The bar's one button once this quest needs nothing more from the student. */
   next: "ไปเควสต์ถัดไป",
   toOpen: "ไปเควสต์ที่ทำได้ตอนนี้",
   home: "กลับไปที่เกาะ",
-  /** The bar while the work is with a mentor: words, no button. */
-  waiting: "ส่งแล้ว รอพี่เลี้ยงดู",
+  /** The bar while the work is with a mentor: words, no button. 2026-11-30: the two mentors by name (founder decision). DRAFT. */
+  waiting: "ส่งแล้ว รอพี่บิ๊กหรือพี่เปาดู",
   /** A quiet line under the checklist, opens the stuck sheet (friends or mentors, in group spaces). */
   stuckLine: "ติดตรงไหน? ขอความช่วยเหลือ",
   /** The day's intention, optional, inside the quest (the card's tap is the check-in). */
@@ -576,6 +587,8 @@ export const QUEST = {
     attached: "ตอนกดส่ง เช็กลิสต์ /project ownership จะแนบไปกับงานนี้ให้เอง",
   },
   examples: "ตัวอย่างที่ผ่าน",
+  /** The other examples, inside ดูเพิ่ม (the first one is open on the page). Thai reviewed 2026-11-30. */
+  examplesMore: "ตัวอย่างอื่นที่ผ่าน",
   /** A long purpose in full, under the details. */
   why: "ทำไมเควสต์นี้",
   /** The main action on every quest: write or show the work right here (the canvas card is optional). */
@@ -602,9 +615,70 @@ export const STUCK = {
   /** DRAFT: mentor replies arrive as a bot inbox message (help_resolve). */
   sent: {
     community: "ส่งแล้ว เพื่อนๆ จะตอบในห้องช่วยเหลือ",
-    mentors: "ส่งแล้ว ทีมพี่เลี้ยงจะตอบกลับในกล่องข้อความของบอท",
+    /** 2026-11-30: the two mentors by name (founder decision). DRAFT. */
+    mentors: "ส่งแล้ว พี่บิ๊กหรือพี่เปาจะตอบกลับในกล่องข้อความของบอท",
   },
   required: "เล่าสั้นๆ ก่อนส่ง",
+};
+
+/**
+ * "คุยกับพี่" (code name talk, 20261201220000_shift_quest_talk, Linear
+ * HAC-104): the wood button in the HUD and the talk mode of the stuck sheet.
+ * Thai review 2026-12-01 (Antigravity Gemini and Codex; Cursor is off on this
+ * server): lines both reviewers passed or both fixed the same way are marked
+ * "reviewed"; lines where they split stay DRAFT, with the other reading in the
+ * pull request. Group voice only: the words never offer a 1:1 call or a DM.
+ * When nobody could come in time the words are neutral (never "you missed",
+ * nobody is blamed), and the request is still in the mentors' queue.
+ */
+export const TALK = {
+  /** Reviewed: the HUD button (the speech bubble is drawn beside it). */
+  button: "คุยกับพี่",
+  /** Reviewed (both dropped ของ): the button's accessible name. */
+  buttonLabel: "คุยกับพี่ในห้องเสียง Discord",
+  heading: "คุยกับพี่",
+  kinds: {
+    /** Reviewed. Same words as the bot's TALK_KIND (the founder's names, 2026-11-30). */
+    progress: "อัปเดตความคืบหน้า",
+    /** DRAFT: the founder's words; both reviewers find a bare ติด clipped (ติดปัญหา อยากคุย / ติดตรงไหนสักอย่าง อยากคุย). */
+    stuck: "ติด อยากคุย",
+  },
+  kindHints: {
+    /** Reviewed. */
+    progress: "เล่าให้พี่ฟังว่าทำอะไรไปแล้ว แล้วจะไปต่อทางไหน",
+    /** DRAFT: reviewers split. */
+    stuck: "ติดตรงไหน มาคุยกันให้ไปต่อได้",
+  },
+  choice: "อยากคุยเรื่องอะไร",
+  /** DRAFT: reviewers split. The optional line, shown to the mentors with the ping. */
+  line: "บอกพี่สั้นๆ ก่อนก็ได้ (ไม่บังคับ)",
+  /** DRAFT: both dropped คุณ and said ห้องเสียงรวมบน Discord (applied); whether to add "ถ้าพี่กดรับ" is split. */
+  fine: "พี่จะคุยกับทีมในห้องเสียงรวมบน Discord ไม่มีห้องส่วนตัว บอทจะแท็กในห้องช่วยเหลือพร้อมลิงก์ห้อง",
+  /** Reviewed (both): asking, not summoning. */
+  send: "ขอคุยกับพี่",
+  /** Reviewed: the tag in front of the help request's summary, so the mentors' queue reads it as a talk. */
+  tag: (kind: string) => `คุยกับพี่ (${kind})`,
+  /** DRAFT: both dropped คุณ (applied); whether to promise "สักครู่" is split. */
+  waiting: "ส่งถึงพี่แล้ว รอพี่ที่ว่างกดรับสักครู่ บอทจะแท็กในห้องช่วยเหลือพร้อมลิงก์ห้องเสียง",
+  /** DRAFT: both added จะ (applied); the rest is split. */
+  waitingHint: (minutes: number) =>
+    `ถ้าใน ${minutes} นาทียังไม่มีพี่ว่าง เรื่องนี้จะยังอยู่ในคิวของพี่เลี้ยง ไม่หายไปไหน ปิดหน้านี้ได้เลย`,
+  /** DRAFT: reviewers split (Codex: ไปเลย is a tap, not proof that พี่ is in the room yet). */
+  answered: "พี่รออยู่ในห้องเสียงแล้ว ชวนเพื่อนในทีมเข้าไปคุยด้วยกันได้เลย",
+  join: "เข้าห้องใน Discord",
+  /** DRAFT: reviewers split. Answered, but the page has no link (no guild known): the help channel has it. */
+  joinInHelp: "ลิงก์ห้องอยู่ในห้องช่วยเหลือของ Discord",
+  /** Reviewed (both dropped มาทัน; Gemini's wording): nobody could come within the wait. Neutral, never "you missed". */
+  missed: "ตอนนี้ยังไม่มีพี่ว่าง เรื่องที่ส่งมาอยู่ในคิวของพี่เลี้ยงแล้ว ไม่ต้องส่งซ้ำ",
+  /** Reviewed: under a past answer or the missed note, inside the hours. */
+  again: "ขอคุยอีกเรื่อง",
+  /** DRAFT: reviewers split. Outside the hours. */
+  later: (from: string, to: string) => `พี่อยู่ช่วง ${from} ถึง ${to} เวลาไทย วันนี้กลับมากดได้ตอน ${from}`,
+  after: (from: string, to: string) => `ตอนนี้นอกเวลาที่พี่อยู่ (${from} ถึง ${to} เวลาไทย) ไว้กลับมากดใหม่ช่วงนั้นได้`,
+  /** Reviewed: above the usual help form, outside the hours. */
+  leave: "ระหว่างนี้ฝากเรื่องไว้ก่อนได้",
+  /** DRAFT: reviewers split. The toast once sent. */
+  sent: "ส่งถึงพี่แล้ว",
 };
 
 /**
@@ -1494,4 +1568,36 @@ export const INVITE_FRIEND = {
   invite: "ส่งคำชวน",
   sent: "ส่งคำชวนแล้ว",
   next: "ให้เพื่อนเปิดหน้าเกาะแล้วกดเข้าร่วมในคำชวนเข้าทีม",
+} as const;
+
+/**
+ * P'Seed's encounter on the island (20261130160000_shift_quest_encounter): the chest on the team's plot and its
+ * reveal. Free, earned by time together in voice; never a loss, a streak or a countdown. DRAFT: every line waits for
+ * the three-model Thai review (root AGENTS.md).
+ */
+export const ENCOUNTER = {
+  title: "กล่องจาก P'Seed",
+  /** The plot's chest, for screen readers and the tooltip. */
+  chest: (n: number) => (n > 1 ? `กล่องจาก P'Seed ${n} กล่อง แตะเพื่อเปิด` : "กล่องจาก P'Seed แตะเพื่อเปิด"),
+  /** Before the reveal: where it came from. */
+  lead: "P'Seed เจอกล่องนี้ระหว่างที่ทีมคุณคุยงานกันใน Discord",
+  /** A teammate opened it in Discord, the look waits to be put on the tree. */
+  leadTeam: "เพื่อนในทีมเปิดกล่องนี้ใน Discord แล้ว ของรอใส่ให้ต้นไม้อยู่",
+  open: "เปิดกล่อง",
+  reveal: "ดูของในกล่อง",
+  rarity: { common: "ธรรมดา", rare: "หายาก", very_rare: "หายากมาก" } as const,
+  /** P'Seed's line once the look is on the tree. */
+  got: (look: string) => `ได้ ${look} ให้ทีม ใส่ให้ต้นไม้แล้ว`,
+  more: "เปิดกล่องต่อไป",
+  toTree: "ดูต้นไม้ของทีม",
+  done: "กลับไปที่เกาะ",
+  kept: "ทีมคุณมีของทุกแบบที่ P'Seed มีแล้ว P'Seed เก็บกล่องไว้ให้ครั้งหน้า",
+  noPlot: "กล่องรอคุณอยู่ เข้าทีมหรือจองแปลงก่อน แล้วกลับมาเปิดได้เลย",
+  none: "ยังไม่มีกล่องรอเปิด อยู่ในห้องเสียงกับเพื่อนครบ 30 นาที แล้ว P'Seed จะมาหา",
+  /** Always shown: the fixed odds, and that it is free. */
+  odds: (o: { common: number; rare: number; very_rare: number }) =>
+    `โอกาส: ธรรมดา ${o.common}% · หายาก ${o.rare}% · หายากมาก ${o.very_rare}% · ฟรี ไม่มีอะไรต้องซื้อ`,
+  /** The reveal canvas's label. */
+  revealAlt: (look: string, rarity: string) => `P'Seed เปิดกล่อง ได้ ${look} (${rarity})`,
+  arrivalAlt: "P'Seed ถือกล่องมาวางให้",
 } as const;

@@ -45,10 +45,18 @@ export async function POST(request: NextRequest) {
     const chunks: Uint8Array[] = [];
     const reader = body.getReader();
 
+    let received = 0;
     try {
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
+        received += value.length;
+        // Stop reading as soon as the body outgrows the size it declared, so a
+        // caller can't make the server buffer an unbounded body.
+        if (received > fileSize) {
+          await reader.cancel();
+          return NextResponse.json({ error: "Upload larger than declared size" }, { status: 413 });
+        }
         chunks.push(value);
       }
     } finally {

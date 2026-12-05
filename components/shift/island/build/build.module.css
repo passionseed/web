@@ -1,0 +1,45 @@
+/*
+ * The build sheet (สร้างบนแปลง). Inside an island sheet, so the --isl-*
+ * tokens, the notch and the motion contract apply; the tiles, cards and
+ * close-up frame are tree.module.css's.
+ */
+
+/* One canvas pixel per sprite pixel, scaled by a whole number: never smoothed. */
+.icon {
+  display: block;
+  height: auto;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  margin-bottom: 4px;
+}
+
+.count {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--text-hi);
+}
+
+.entry {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  justify-self: center;
+}
+
+.badge {
+  padding: 0 8px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.8;
+  color: var(--cz-ink);
+  background: var(--isl-lamp);
+  box-shadow: inset 0 0 0 2px #a8811f;
+}
+
+/* Four tiles a row from 375px: the catalog fits without scrolling sideways. */
+.tiles {
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+}

@@ -8,6 +8,7 @@ import {
   MessageCircleQuestion,
   UserRound,
 } from "lucide-react";
+import Image from "next/image";
 
 import { EL_FONT } from "@/components/hackathon/poster/elemental/brand";
 import { ElementIcon } from "@/components/hackathon/poster/elemental/element-icons";
@@ -82,7 +83,7 @@ export function OwnerProblemSheet({
               className="h-3.5 w-3.5"
               strokeWidth={2.25}
             />
-            เจ้าของโจทย์ · {elementLabel(chapter.th)}
+            {problem.newsClip ? "คลิปประกอบโจทย์" : "เจ้าของโจทย์"} · {elementLabel(chapter.th)}
             {problem.demo ? (
               <span className="border border-[#f3efe6]/30 px-1.5 text-[10px] text-[#f3efe6]/70">
                 ตัวอย่าง
@@ -101,15 +102,26 @@ export function OwnerProblemSheet({
           </SheetTitle>
 
           <div className="mt-5 flex items-start gap-3">
-            <span
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full"
-              style={{ backgroundColor: chapter.color }}
-            >
-              <UserRound
-                aria-hidden="true"
-                className="h-5 w-5 text-[#0c0d0c]"
+            {problem.photo ? (
+              // Same square as the owner card in the element panel.
+              <Image
+                src={problem.photo}
+                alt={problem.ownerTh}
+                width={72}
+                height={72}
+                className="h-[72px] w-[72px] shrink-0 object-cover"
               />
-            </span>
+            ) : (
+              <span
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full"
+                style={{ backgroundColor: chapter.color }}
+              >
+                <UserRound
+                  aria-hidden="true"
+                  className="h-5 w-5 text-[#0c0d0c]"
+                />
+              </span>
+            )}
             <div className="min-w-0">
               <p
                 className="text-base font-semibold text-[#faf8f4]"
@@ -134,7 +146,7 @@ export function OwnerProblemSheet({
                   style={{ fontFamily: BODY_FONT }}
                 >
                   <ExternalLink aria-hidden="true" className="h-3.5 w-3.5" />
-                  ดูเว็บไซต์
+                  {problem.newsClip ? "ดูต้นฉบับ" : "ดูเว็บไซต์"}
                 </a>
               ) : null}
             </div>

@@ -29,10 +29,21 @@ describe("problem owners", () => {
     for (const p of DEMO_OWNER_PROBLEMS) expect(p.demo).toBe(true);
   });
 
-  it("links only to https pages and serves clips from our own folder", () => {
+  it("links only to https pages and serves clips and photos from our CDN folder", () => {
+    const ours = /^https:\/\/cdn\.passionseed\.org\/hackathon\/elemental\/owners\//;
     for (const p of OWNER_PROBLEMS) {
       if (p.ownerUrl) expect(p.ownerUrl).toMatch(/^https:\/\//);
-      if (p.clip) expect(p.clip.src).toMatch(/^\/hackathon\/elemental\/owners\//);
+      if (p.clip) expect(p.clip.src).toMatch(ours);
+      if (p.clip?.poster) expect(p.clip.poster).toMatch(ours);
+      if (p.photo) expect(p.photo).toMatch(ours);
+    }
+  });
+
+  it("gives every real owner their own words: a title and a body", () => {
+    for (const p of OWNER_PROBLEMS) {
+      expect(p.ownerTh.trim()).not.toBe("");
+      expect(p.titleTh.trim()).not.toBe("");
+      expect(p.bodyTh.trim()).not.toBe("");
     }
   });
 

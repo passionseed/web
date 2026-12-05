@@ -1,18 +1,23 @@
 "use client";
 
 import { useRef } from "react";
-import { motion, useReducedMotion, useTransform } from "framer-motion";
+import { motion, useTransform } from "framer-motion";
 
 import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
 import { ELEMENTAL, type ElementalSlotKind } from "@/components/hackathon/poster/elemental/facts";
 import { formatThaiDate } from "@/lib/content/shift-cohort";
+import { PixelPassHeading } from "./PixelPassHeading";
 import { useSectionScroll } from "./use-section-scroll";
+import { useReducedMotionSafe } from "./use-reduced-motion";
+
+const BODY_FONT = "var(--font-bai-jamjuree), sans-serif";
 
 const SCHEDULE_TIME_COLOR: Record<ElementalSlotKind, string> = {
   open: EL.creamSoft,
   workshop: EL.toxicCyan,
   build: EL.toxicCyan,
   due: EL.flame,
+  qualifier: EL.toxicCyan,
   judge: EL.creamSoft,
   demo: EL.flameCore,
 };
@@ -25,7 +30,7 @@ const SCHEDULE_TIME_COLOR: Record<ElementalSlotKind, string> = {
  */
 export function BeginnerJourneySection() {
   const headRef = useRef<HTMLDivElement>(null);
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useReducedMotionSafe();
   const scrollYProgress = useSectionScroll({
     target: headRef,
     offset: ["start 90%", "start 35%"],
@@ -52,7 +57,9 @@ export function BeginnerJourneySection() {
               lineHeight: 1.12,
             }}
           >
-            มือใหม่ก็สร้างของจริงได้
+            <PixelPassHeading id="beginner" palette="cyan">
+              มือใหม่ก็สร้างของจริงได้
+            </PixelPassHeading>
             <span className="mt-1 block italic" style={{ fontWeight: 300, color: EL.flameCore }}>
               เราช่วยคุณเดินไปด้วยกันทุกก้าว
             </span>
@@ -62,7 +69,7 @@ export function BeginnerJourneySection() {
             className="mt-6 max-w-2xl text-base leading-relaxed text-[#e8e3d9] sm:text-xl"
             style={{ fontFamily: "var(--font-bai-jamjuree), sans-serif" }}
           >
-            เริ่มจากศูนย์ได้เลย ทำงานบน Discord มีเวิร์กช็อปและพี่เลี้ยงช่วยจนส่งงาน
+            เริ่มจากศูนย์ได้เลย ทำงานบน Discord มีเวิร์กช็อปสด ติดตรงไหนถามได้ในห้องถามตอบ
           </p>
         </motion.div>
 
@@ -75,10 +82,7 @@ export function BeginnerJourneySection() {
             >
               ตาราง {ELEMENTAL.days} วัน
             </h3>
-            <p
-              className="text-sm text-[#d4cec2]"
-              style={{ fontFamily: "var(--font-bai-jamjuree), sans-serif" }}
-            >
+            <p className="text-[15px] text-[#d4cec2]" style={{ fontFamily: BODY_FONT }}>
               ทีมละ {ELEMENTAL.teamMin}–{ELEMENTAL.teamMax} คน · {ELEMENTAL.venueTh}
             </p>
           </div>
@@ -97,11 +101,18 @@ export function BeginnerJourneySection() {
                   >
                     {formatThaiDate(slot.date, false)}
                   </span>
-                  <span
-                    className="text-xs tracking-[0.06em]"
-                    style={{ fontFamily: EL_FONT.mono, color: SCHEDULE_TIME_COLOR[slot.kind] }}
-                  >
-                    {slot.time ? `${slot.time} น.` : null}
+                  {/* Mono for the digits only: Space Mono has no Thai, so "น." is set in the body font. */}
+                  <span className="text-sm" style={{ color: SCHEDULE_TIME_COLOR[slot.kind] }}>
+                    {slot.time ? (
+                      <>
+                        <span className="tracking-[0.06em]" style={{ fontFamily: EL_FONT.mono }}>
+                          {slot.time}
+                        </span>{" "}
+                        <span className="text-[15px]" style={{ fontFamily: BODY_FONT }}>
+                          น.
+                        </span>
+                      </>
+                    ) : null}
                   </span>
                   <span
                     className="text-base sm:text-lg"
@@ -111,11 +122,22 @@ export function BeginnerJourneySection() {
                     }}
                   >
                     {slot.th}
+                    {slot.whoTh || slot.whereTh ? (
+                      <span className="mt-1 block text-[15px] text-[#d4cec2]">
+                        {[slot.whoTh, slot.whereTh].filter(Boolean).join(" · ")}
+                      </span>
+                    ) : null}
                   </span>
                 </li>
               );
             })}
           </ol>
+          <a
+            href="/hackathon/elemental/calendar"
+            className="mt-6 inline-block min-h-11 py-2 text-base font-semibold text-[#faf8f4] underline underline-offset-4"
+          >
+            ดูปฏิทินเต็ม พร้อม Q&amp;A กับเจ้าของโจทย์
+          </a>
         </div>
       </div>
     </section>

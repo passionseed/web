@@ -1,5 +1,8 @@
 {
   "fluid": true,
+  "git": {
+    "deploymentEnabled": false
+  },
   "headers": [
     {
       "source": "/data/hackathon/problems/(.*)",
@@ -72,6 +75,10 @@
     {
       "path": "/api/cron/meta-marketing-sync",
       "schedule": "15 1 * * *"
+    },
+    {
+      "path": "/api/cron/elemental-mentor-notify",
+      "schedule": "*/10 * * * *"
     }
   ]
 }

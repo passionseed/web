@@ -15,6 +15,11 @@ function formatDateICS(d: Date) {
   return d.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
 }
 
+/** For text that goes into the email's HTML (a team's project name, a mentor's name). */
+function escapeHtml(str: string) {
+  return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
 function escapeIcal(str: string) {
   return str
     .replace(/\\/g, "\\\\")
@@ -105,6 +110,10 @@ export function generateCalendarInvite(
     description: string;
     location?: string;
     method?: "REQUEST" | "PUBLISH";
+    /** Minutes before the start for the calendar's reminder (default 15). */
+    alarmMinutes?: number;
+    /** PRODID event name (default The Next Decade Hackathon). */
+    eventName?: string;
   }
 ): string {
   const start = new Date(booking.slot_datetime);
@@ -123,7 +132,7 @@ export function generateCalendarInvite(
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
     "CALSCALE:GREGORIAN",
-    `PRODID:-//PassionSeed//The Next Decade Hackathon//EN`,
+    `PRODID:-//PassionSeed//${(options.eventName ?? "The Next Decade Hackathon").replace(/[^A-Za-z0-9 :.-]/g, "")}//EN`,
     `METHOD:${method}`,
     "BEGIN:VEVENT",
     `UID:${uid}`,
@@ -141,7 +150,7 @@ export function generateCalendarInvite(
     "BEGIN:VALARM",
     "ACTION:DISPLAY",
     "DESCRIPTION:Reminder",
-    "TRIGGER:-PT15M",
+    `TRIGGER:-PT${Math.max(1, Math.round(options.alarmMinutes ?? 15))}M`,
     "END:VALARM",
     "END:VEVENT",
     "END:VCALENDAR",
@@ -158,17 +167,23 @@ export async function sendMentorBookingCalendarInvite(
   mentor: MentorProfile,
   booking: MentorBooking,
   studentName: string,
-  studentEmail?: string
-): Promise<void> {
+  studentEmail?: string,
+  /**
+   * Elemental team bookings (lib/hackathon/elemental/mentor-notify.ts): the
+   * event's own name, and the calendar reminder an hour before the talk.
+   */
+  event: { name?: string; alarmMinutes?: number } = {}
+): Promise<boolean> {
   if (!process.env.RESEND_API_KEY) {
     console.log("[Calendar] RESEND_API_KEY not set — skipping calendar invite");
-    return;
+    return false;
   }
 
   if (!mentor.email || !mentor.email.includes("@")) {
     console.warn("[Calendar] Invalid or missing mentor email — skipping calendar invite");
-    return;
+    return false;
   }
+  const eventName = event.name ?? "The Next Decade Hackathon 2026";
 
   const slotDate = new Date(booking.slot_datetime);
   const dateStr = slotDate.toLocaleDateString("th-TH", {
@@ -189,7 +204,7 @@ export async function sendMentorBookingCalendarInvite(
     `Mentor session with ${studentName}`,
     booking.notes ? `\nNotes: ${booking.notes}` : "",
     "\n---",
-    "The Next Decade Hackathon 2026",
+    eventName,
     "PassionSeed",
   ].join("");
 
@@ -201,6 +216,8 @@ export async function sendMentorBookingCalendarInvite(
     description,
     location: "Online - Discord",
     method: "REQUEST",
+    alarmMinutes: event.alarmMinutes,
+    eventName: event.name,
   });
 
   const links = buildCalendarFallbackLinks(
@@ -215,21 +232,21 @@ export async function sendMentorBookingCalendarInvite(
 
   try {
     await getResend().emails.send({
-      from: `The Next Decade Hackathon 2026 <${FROM_EMAIL}>`,
+      from: `${eventName.replace(/[":<>,;]/g, "")} <${FROM_EMAIL}>`,
       to: mentor.email,
       subject: `📅 New Mentor Session Booking - ${dateStr} ${timeStr}`,
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
           <h1 style="color: #91C4E3;">New Mentor Session Booked</h1>
-          <p>Hi ${mentor.full_name},</p>
-          <p><strong>${studentName}</strong> has booked a mentor session with you.</p>
+          <p>Hi ${escapeHtml(mentor.full_name)},</p>
+          <p><strong>${escapeHtml(studentName)}</strong> has booked a mentor session with you.</p>
           <div style="margin: 20px 0; padding: 16px; background: #f0f9ff; border-left: 4px solid #91C4E3; border-radius: 4px;">
             <p style="margin: 0; color: #333; font-size: 14px;"><strong>Date:</strong> ${dateStr}</p>
             <p style="margin: 8px 0 0; color: #333; font-size: 14px;"><strong>Time:</strong> ${timeStr} (${booking.duration_minutes} minutes)</p>
-            ${booking.notes ? `<p style="margin: 8px 0 0; color: #333; font-size: 14px;"><strong>Notes:</strong> ${booking.notes}</p>` : ""}
+            ${booking.notes ? `<p style="margin: 8px 0 0; color: #333; font-size: 14px;"><strong>Notes:</strong> ${escapeHtml(booking.notes)}</p>` : ""}
           </div>
           <p style="color: #666; font-size: 14px;">
-            A calendar invite is attached. Please confirm the booking in your dashboard.
+            A calendar invite is attached. Please confirm the booking in your dashboard (Elemental problem owners: passionseed.org/hackathon/elemental/owner).
           </p>
           <div style="margin: 20px 0; padding: 12px; background: #f9fafb; border-radius: 4px;">
             <p style="margin: 0 0 8px; color: #333; font-size: 13px;"><strong>Can not add to calendar?</strong> Use these links:</p>
@@ -237,11 +254,11 @@ export async function sendMentorBookingCalendarInvite(
             <a href="${links.outlook}" style="color: #91C4E3; font-size: 13px; display: inline-block;">Add to Outlook</a>
           </div>
           <p style="color: #666; font-size: 14px;">
-            The Next Decade Hackathon 2026
+            ${eventName}
           </p>
         </div>
       `,
-      text: `Hi ${mentor.full_name},\n\n${studentName} has booked a mentor session with you.\n\nDate: ${dateStr}\nTime: ${timeStr} (${booking.duration_minutes} minutes)\n${booking.notes ? `Notes: ${booking.notes}\n` : ""}\nA calendar invite is attached. Please confirm the booking in your dashboard.\n\nCan not add to calendar?\nGoogle Calendar: ${links.google}\nOutlook: ${links.outlook}\n\nThe Next Decade Hackathon 2026`,
+      text: `Hi ${mentor.full_name},\n\n${studentName} has booked a mentor session with you.\n\nDate: ${dateStr}\nTime: ${timeStr} (${booking.duration_minutes} minutes)\n${booking.notes ? `Notes: ${booking.notes}\n` : ""}\nA calendar invite is attached. Please confirm the booking in your dashboard (Elemental problem owners: passionseed.org/hackathon/elemental/owner).\n\nCan not add to calendar?\nGoogle Calendar: ${links.google}\nOutlook: ${links.outlook}\n\n${eventName}`,
       attachments: [
         {
           filename,
@@ -249,9 +266,11 @@ export async function sendMentorBookingCalendarInvite(
         },
       ],
     });
-    console.log(`[Calendar] Sent booking invite to mentor ${mentor.email} for booking ${booking.id}`);
+    console.log(`[Calendar] Sent booking invite to mentor ${mentor.id} for booking ${booking.id}`);
+    return true;
   } catch (err) {
     console.error("[Calendar] Failed to send mentor calendar invite:", err);
+    return false;
   }
 }
 

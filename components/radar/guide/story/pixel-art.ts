@@ -1,13 +1,14 @@
 /**
- * Pixel data for the game-story layer: the host NPC (idle, talk, cheer), the
- * player avatar on the profile card, and the badge glyphs. Pure data plus a
+ * Pixel data for the game-story layer: the host NPC (idle, talk, wink, cheer),
+ * the player avatar on the profile card, and the badge glyphs. Pure data plus a
  * run-length helper, shared by:
  * - the React components (inline SVG fallback when a webp fails, badge icons),
  * - scripts/radar-guide/art.ts, which rasterises the same grids into
  *   public/radar/guides/host/*.webp so the image and the fallback match.
  *
- * The host is a generic pixel character (hoodie, headset), never a likeness of
- * a real person. No text and no logos in any grid.
+ * The host is the PassionSeed flame, our own logo, holding a mic. The player
+ * avatar is a generic pixel character (hoodie), never a likeness of a real
+ * person. No text and no other logos in any grid.
  */
 import type { BadgeIcon } from "@/lib/radar-guide/story";
 
@@ -39,138 +40,393 @@ export type PixelGrid = readonly string[];
 /** Grid character -> CSS colour. Characters missing from the map (and ".") are transparent. */
 export type PixelPalette = Readonly<Record<string, string>>;
 
-/** Native host grid size; the webp is this grid scaled 2x (GUIDE_HOST.spriteSize 48x64). */
-export const HOST_GRID = { w: 24, h: 32 } as const;
+/** Native host grid size; the webp is this grid scaled 2x (GUIDE_HOST.spriteSize 64x64). */
+export const HOST_GRID = { w: 32, h: 32 } as const;
 
-/*
- * Legend: K outline, H hair, S skin, s skin shade, R blush, W eye light,
- * M mouth, O headset cups, m mic boom (drawn over the face), J hoodie,
- * j hoodie shade, P trousers.
- */
-const HOST_HEAD_TOP: PixelGrid = [
-  "........................",
-  "........KKKKKKKK........",
-  "......KKHHHHHHHHKK......",
-  ".....KHHHHHHHHHHHHK.....",
-  "....KHHHHHHHHHHHHHHK....",
-  "....KHHHHHHHHHHHHHHK....",
-  "...OKHHSSSSSSSSSSHHKO...",
-  "...OKHSSSSSSSSSSSSHKO...",
-];
+/** Native avatar grid size (the profile card's player and the story reels' cast). */
+export const AVATAR_GRID = { w: 24, h: 32 } as const;
 
-const HOST_EYES_OPEN: PixelGrid = [
-  "...OKSSKKSSSSSSKKSSKO...",
-  "...OKSSKWSSSSSSKWSSKO...",
-];
-
-/** Happy closed eyes (^ ^) for the cheer frame. */
-const HOST_EYES_HAPPY: PixelGrid = [
-  "...OKSSKKSSSSSSKKSSKO...",
-  "...OKSKSSKSSSSKSSKSKO...",
-];
-
-const HOST_BODY: PixelGrid = [
-  "......KKSSSSSSSSKK......",
-  "........KKSSSSKK........",
-  "......KKJJKSSKJJKK......",
-  "....KKJJJJJKKJJJJJKK....",
-  "...KJJJJJJJJJJJJJJJJK...",
-  "..KJJjJJJJJJJJJJJJjJJK..",
-  "..KJJjJJJJJJJJJJJJjJJK..",
-  "..KJJjKJJJJJJJJJJKjJJK..",
-  "..KSSKKJJJJJJJJJJKKSSK..",
-  "..KSSK.KJJJJJJJJK.KSSK..",
-  "...KK..KJJJJJJJJK..KK...",
-  ".......KjjjjjjjjK.......",
-  ".......KPPPPPPPPK.......",
-  ".......KPPPKKPPPK.......",
-  ".......KPPK..KPPK.......",
-  ".......KPPK..KPPK.......",
-  "......KKKKK..KKKKK......",
-  "......KKKKK..KKKKK......",
-];
-
-const HOST_BODY_CHEER: PixelGrid = [
-  ".KSK..KKSSSSSSSSKK..KSK.",
-  ".KSK....KKSSSSKK....KSK.",
-  "..KJK.KKJJKSSKJJKK.KJK..",
-  "..KJJKKJJJJKKJJJJKKJJK..",
-  "...KJJJJJJJJJJJJJJJJK...",
-  "....KJJJJJJJJJJJJJJK....",
-  "....KJjJJJJJJJJJJjJK....",
-  "....KJjJJJJJJJJJJjJK....",
-  ".....KJJJJJJJJJJJJK.....",
-  ".....KJJJJJJJJJJJJK.....",
-  "......KJJJJJJJJJJK......",
-  ".......KjjjjjjjjK.......",
-  ".......KPPPPPPPPK.......",
-  ".......KPPPKKPPPK.......",
-  ".......KPPK..KPPK.......",
-  ".......KPPK..KPPK.......",
-  "......KKKKK..KKKKK......",
-  "......KKKKK..KKKKK......",
-];
-
-function hostGrid(eyes: PixelGrid, mouthRows: PixelGrid, body: PixelGrid): PixelGrid {
-  return [...HOST_HEAD_TOP, ...eyes, "...OKSSSSSSSSSSSSSSKO...", ...mouthRows, ...body];
+/** Replace the rows of `grid` starting at `at` (a frame that changes only the eyes or the mouth). */
+export function withRows(grid: PixelGrid, at: number, rows: PixelGrid): PixelGrid {
+  return [...grid.slice(0, at), ...rows, ...grid.slice(at + rows.length)];
 }
 
-/** Closed smile, mic boom on the right cheek. */
-const MOUTH_IDLE: PixelGrid = [
-  "....KSRSSSSSSSSSSRSKm...",
-  "....KSSSSSKKKKSmmmSK....",
-  ".....KSSSSSSSSSSSSK.....",
-];
-/** Open mouth (second talking frame). */
-const MOUTH_TALK: PixelGrid = [
-  "....KSRSSSSSSSSSSRSKm...",
-  "....KSSSSSKMMKSmmmSK....",
-  ".....KSSSSSKKSSSSSK.....",
-];
-/** Wide open grin. */
-const MOUTH_CHEER: PixelGrid = [
-  "....KSRSSKKKKKKSSRSKm...",
-  "....KSSSSKMMMMKmmmSK....",
-  ".....KSSSSKKKKSSSSK.....",
+/*
+ * The player avatar: a Thai high-schooler in a hoodie over the school shirt
+ * (its collar points show), about 2.3 heads tall and slim (a 12-cell head, a 14-cell body with 1-cell arms), lit from the upper right like
+ * P'Seed. Hair, skin, hoodie and trousers each have their own ramp; K is the
+ * outer outline and lines inside the figure use the material's own shade.
+ * Generic and gender-neutral, so any player can be it. The hoodie takes the
+ * career accent (J, j, i).
+ * Legend: K outline, H hair, h hair shade, L hair sheen, S skin, s skin shade,
+ * d mouth line, R blush, W cream (eye lights, collar, drawstrings, cuffs,
+ * socks), f trainers, J hoodie, j hoodie shade, i hoodie light, T trousers,
+ * t trousers shade, u trousers light, M open mouth, m tongue.
+ */
+const AVATAR_IDLE: PixelGrid = [
+  "........................",
+  "........................",
+  "..............K.........",
+  ".........KKKKKK.........",
+  "........KKhHHLHK........",
+  ".......KHhHHHHLHK.......",
+  "......KHhHHHHhHLHK......",
+  "......KHHssHHssHHK......",
+  "......KHSKWSSKWSHK......",
+  "......KhSKKSSKKSHK......",
+  "......KhSRSSSSRSHK......",
+  ".......KSSSddSSSK.......",
+  "........KsSSSSSK........",
+  ".........KSSSSK.........",
+  ".......KKKssssKKK.......",
+  ".......KJjWssWjJK.......",
+  "......KJJjjWWjjJiK......",
+  ".....KjJJJWJJWJJJjK.....",
+  ".....KjJJJWJJWJJJjK.....",
+  ".....KjjJJWJJJJJJjK.....",
+  ".....KjjJJJJJJJJJjK.....",
+  ".....KjKJjjjjjjJKjK.....",
+  ".....KjKjJJJJJJjKjK.....",
+  ".....KSKtttttttTKSK.....",
+  ".....KsKTTTTTTTTKsK.....",
+  ".....KKKTTtKKtTTKKK.....",
+  ".......KTtK..KtuK.......",
+  ".......KTtK..KtuK.......",
+  ".......KTtK..KtTK.......",
+  ".......KWWK..KWWK.......",
+  "......KfffK..KfffK......",
+  ".......KKK....KKK.......",
 ];
 
+/** Arms up, happy closed eyes and a grin: the profile card's hero pose. */
+const AVATAR_CHEER: PixelGrid = [
+  "........................",
+  "........................",
+  "..............K.........",
+  ".........KKKKKK.........",
+  "........KKhHHLHK........",
+  ".......KHhHHHHLHK.......",
+  "..KK..KHhHHHHhHLHK..KK..",
+  ".KSSK.KHHSSHHSSHHK.KSSK.",
+  ".KSsK.KHSKKSSKKKHK.KsSK.",
+  ".KWWK.KhSSKSSKSSHK.KWWK.",
+  ".KJjK.KhSRSSSSRSHK.KjJK.",
+  ".KJjK..KSSMWWMSSK..KjJK.",
+  ".KJJjK..KsSMMSSK..KjJJK.",
+  ".KJJJjK..KSSSSK..KjJJJK.",
+  "..KJJJjKKKssssKKKjJJJK..",
+  "...KKJJJJjWssWjJiiJKK...",
+  "......KJJjjWWjjJiK......",
+  ".......KJJWJJWJJK.......",
+  ".......KJJWJJWJJK.......",
+  ".......KjJWJJJJJK.......",
+  ".......KjJJJJJJJK.......",
+  ".......KjjjjjjjJK.......",
+  ".......KjJJJJJJJK.......",
+  "........KttttttK........",
+  "........KTTTTTTK........",
+  "........KTtKKtTK........",
+  ".......KTtK..KtuK.......",
+  ".......KTtK..KtuK.......",
+  ".......KTtK..KtTK.......",
+  ".......KWWK..KWWK.......",
+  "......KfffK..KfffK......",
+  ".......KKK....KKK.......",
+];
+
+export const AVATAR_GRIDS = {
+  idle: AVATAR_IDLE,
+  /** Open mouth: rows 11 and 12 only. */
+  talk: withRows(AVATAR_IDLE, 11, [".......KSSSMMSSSK.......", "........KsSmmSSK........"]),
+  /** Eyes shut: row 8 only (the lid drops onto the dark lower row). */
+  blink: withRows(AVATAR_IDLE, 8, ["......KHSSSSSSSSHK......"]),
+  cheer: AVATAR_CHEER,
+} as const satisfies Record<string, PixelGrid>;
+
+const AVATAR_BASE_PALETTE: PixelPalette = {
+  K: STORY_PALETTE.ink,
+  H: "#3a3452",
+  h: "#272238",
+  L: "#5e5a86",
+  S: "#dca27b",
+  s: "#b8705c",
+  d: "#8a4a48",
+  R: "#d9846a",
+  W: STORY_PALETTE.cream,
+  f: "#d9c8c4",
+  T: "#46466e",
+  t: "#302f4c",
+  u: "#6a6a9a",
+  M: "#5c1f2c",
+  m: "#b84a58",
+};
+
+const HEX6 = /^#[0-9a-f]{6}$/i;
+
+/** Mix two #rrggbb colours (t = 0 is `a`, 1 is `b`). Anything else returns `a` unchanged. */
+export function mixHex(a: string, b: string, t: number): string {
+  if (!HEX6.test(a) || !HEX6.test(b)) return a;
+  const channel = (hex: string, i: number) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16);
+  const mixed = [0, 1, 2].map((i) => Math.round(channel(a, i) + (channel(b, i) - channel(a, i)) * t));
+  return `#${mixed.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+}
+
+/**
+ * The avatar in a career's colours: the hoodie in the accent, its shade mixed
+ * toward the night plum and its light toward cream, so any accent keeps the
+ * same shading. Hair, skin and trousers never change.
+ */
+export function avatarPalette(accent: string, shade?: string, light?: string): PixelPalette {
+  return {
+    ...AVATAR_BASE_PALETTE,
+    J: accent,
+    j: shade ?? mixHex(accent, STORY_PALETTE.plum, 0.45),
+    i: light ?? mixHex(accent, STORY_PALETTE.cream, 0.4),
+  };
+}
+
+// ---------------------------------------------------------------- host (32x32)
+/**
+ * The host: the PassionSeed flame (our own logo) holding a mic, drawn from
+ * the founder's 32x32 pixel logo with the plum disc taken off. 32x32 cells.
+ * Legend: K outline, Y flame, B flame light, F flame orange (and feet),
+ * N face, E eyes and brows, M mouth, G mic head, g mic shade, h mic handle.
+ */
+const HOST_IDLE: PixelGrid = [
+  "..................K...K.....K...",
+  ".................KFK.KYK...KYK..",
+  "...............KKKFYKYYK...KYYK.",
+  "..............KYYKKKYYYKKKK.KYYK",
+  "..........K...KYYYYYYYYYYBYKKYYK",
+  ".........KFK.KYYYBYYYYYBBFYKKYYK",
+  "........KFFK.KYYYBBYYYBBYYYYYYYK",
+  "........KFFYKYYYYYBBYYBBYYYYYYYK",
+  ".......KKFFYKYYYYYBBYYBBYYYYYYK.",
+  "......KYYFFYYYYYYYBBYYBBYBYYYK..",
+  "......KYYKFFYYYYYYBBYYYBBBYYK...",
+  ".....KYYKKKFYYYYYBBYYYYYYYKK....",
+  ".....KYYYYYYYYYYYYFYYYYYYYK.....",
+  ".....KYYYEYYYYYNNFYYYYYYYYK.KK..",
+  "..KKKKYYYYEEYNNNNNNYYYYYYYKKYYK.",
+  ".KgGGKYYYYYYENNNNNNEEYYYYYKKYYK.",
+  ".KGGgKYYYEEENNNNNNNNYEYYYKKYYK..",
+  ".KgGGKKYEENNENNNNNEEEYYYYKYYK...",
+  "..KhK.KYEENNENNNNEENNEYYKYYK....",
+  "..KhKKKYEEEEENNNNEENNEYYYYK.....",
+  "..KhYYYYYEEENNNNNEEEEEYKKK......",
+  "..KhYYYYYYYYNNNNNNEEEYYK........",
+  "..KhKKKKKYYYNNNNNNNYYYK.........",
+  "..KhK...KYYYYNNNNNYYYK..........",
+  "...K.....KYYYYYYYYYYK...........",
+  "..........KYYYYYYYYK............",
+  "...........KKYYYYKK.............",
+  "............KFKKKKFK............",
+  "............KFK..KFK............",
+  "...........KFFK..KFFK...........",
+  "............KK....KK............",
+  "................................",
+];
+const HOST_TALK: PixelGrid = [
+  "..................K...K.....K...",
+  ".................KFK.KYK...KYK..",
+  "...............KKKFYKYYK...KYYK.",
+  "..............KYYKKKYYYKKKK.KYYK",
+  "..........K...KYYYYYYYYYYBYKKYYK",
+  ".........KFK.KYYYBYYYYYBBFYKKYYK",
+  "........KFFK.KYYYBBYYYBBYYYYYYYK",
+  "........KFFYKYYYYYBBYYBBYYYYYYYK",
+  ".......KKFFYKYYYYYBBYYBBYYYYYYK.",
+  "......KYYFFYYYYYYYBBYYBBYBYYYK..",
+  "......KYYKFFYYYYYYBBYYYBBBYYK...",
+  ".....KYYKKKFYYYYYBBYYYYYYYKK....",
+  ".....KYYYYYYYYYYYYFYYYYYYYK.....",
+  ".....KYYYEYYYYYNNFYYYYYYYYK.KK..",
+  "..KKKKYYYYEEYNNNNNNYYYYYYYKKYYK.",
+  ".KgGGKYYYYYYENNNNNNEEYYYYYKKYYK.",
+  ".KGGgKYYYEEENNNNNNNNYEYYYKKYYK..",
+  ".KgGGKKYEENNENNNNNEEEYYYYKYYK...",
+  "..KhK.KYEENNENNNNEENNEYYKYYK....",
+  "..KhKKKYEEEEENNNNEENNEYYYYK.....",
+  "..KhYYYYYEEENNNNNEEEEEYKKK......",
+  "..KhYYYYYYYYNNNNNNEEEYYK........",
+  "..KhKKKKKYYYNNMMMNNYYYK.........",
+  "..KhK...KYYYYNNMNNYYYK..........",
+  "...K.....KYYYYYYYYYYK...........",
+  "..........KYYYYYYYYK............",
+  "...........KKYYYYKK.............",
+  "............KFKKKKFK............",
+  "............KFK..KFK............",
+  "...........KFFK..KFFK...........",
+  "............KK....KK............",
+  "................................",
+];
+const HOST_WINK: PixelGrid = [
+  "..................K...K.....K...",
+  ".................KFK.KYK...KYK..",
+  "...............KKKFYKYYK...KYYK.",
+  "..............KYYKKKYYYKKKK.KYYK",
+  "..........K...KYYYYYYYYYYBYKKYYK",
+  ".........KFK.KYYYBYYYYYBBFYKKYYK",
+  "........KFFK.KYYYBBYYYBBYYYYYYYK",
+  "........KFFYKYYYYYBBYYBBYYYYYYYK",
+  ".......KKFFYKYYYYYBBYYBBYYYYYYK.",
+  "......KYYFFYYYYYYYBBYYBBYBYYYK..",
+  "......KYYKFFYYYYYYBBYYYBBBYYK...",
+  ".....KYYKKKFYYYYYBBYYYYYYYKK....",
+  ".....KYYYYYYYYYYYYFYYYYYYYK.....",
+  ".....KYYYEYYYYYNNFYYYYYYYYK.KK..",
+  "..KKKKYYYYEEYNNNNNNYYYYYYYKKYYK.",
+  ".KgGGKYYYYYYENNNNNNEEYYYYYKKYYK.",
+  ".KGGgKYYYEEENNNNNNNNYEYYYKKYYK..",
+  ".KgGGKKYEENNENNNNNNNNYYYYKYYK...",
+  "..KhK.KYEENNENNNNNEEENYYKYYK....",
+  "..KhKKKYEEEEENNNNENNNEYYYYK.....",
+  "..KhYYYYYEEENNNNNENNNEYKKK......",
+  "..KhYYYYYYYYNNNNNNNNNYYK........",
+  "..KhKKKKKYYYNNNNNNNYYYK.........",
+  "..KhK...KYYYYNNNNNYYYK..........",
+  "...K.....KYYYYYYYYYYK...........",
+  "..........KYYYYYYYYK............",
+  "...........KKYYYYKK.............",
+  "............KFKKKKFK............",
+  "............KFK..KFK............",
+  "...........KFFK..KFFK...........",
+  "............KK....KK............",
+  "................................",
+];
+const HOST_CHEER: PixelGrid = [
+  "..................K...K.....K...",
+  ".................KFK.KYK...KYK..",
+  "...............KKKFYKYYK...KYYK.",
+  "..............KYYKKKYYYKKKK.KYYK",
+  "..........K...KYYYYYYYYYYBYKKYYK",
+  ".........KFK.KYYYBYYYYYBBFYKKYYK",
+  "........KFFK.KYYYBBYYYBBYYYYYYYK",
+  "........KFFYKYYYYYBBYYBBYYYYYYYK",
+  ".......KKFFYKYYYYYBBYYBBYYYYYYK.",
+  "......KYYFFYYYYYYYBBYYBBYBYYYK..",
+  "......KYYKFFYYYYYYBBYYYBBBYYK...",
+  ".....KYYKKKFYYYYYBBYYYYYYYKK....",
+  ".....KYYYYYYYYYYYYFYYYYYYYK.....",
+  ".....KYYYEYYYYYNNFYYYYYYYYK.KK..",
+  "..KKKKYYYYEEYNNNNNNYYYYYYYKKYYK.",
+  ".KgGGKYYYYYYENNNNNNEEYYYYYKKYYK.",
+  ".KGGgKYYYNNNNNNNNNNNYEYYYKKYYK..",
+  ".KgGGKKYNEEENNNNNNNNNYYYYKYYK...",
+  "..KhK.KYENNNENNNNNEEENYYKYYK....",
+  "..KhKKKYENNNENNNNENNNEYYYYK.....",
+  "..KhYYYYYNNNNNNNNENNNEYKKK......",
+  "..KhYYYYYYYYNNNNNNNNNYYK........",
+  "..KhKKKKKYYYNMMMMMNYYYK.........",
+  "..KhK...KYYYYNMMMNYYYK..........",
+  "...K.....KYYYYYYYYYYK...........",
+  "..........KYYYYYYYYK............",
+  "...........KKYYYYKK.............",
+  "............KFKKKKFK............",
+  "............KFK..KFK............",
+  "...........KFFK..KFFK...........",
+  "............KK....KK............",
+  "................................",
+];
+
+/** Eyes shut for a blink, between idle frames. */
+const HOST_BLINK: PixelGrid = [
+  "..................K...K.....K...",
+  ".................KFK.KYK...KYK..",
+  "...............KKKFYKYYK...KYYK.",
+  "..............KYYKKKYYYKKKK.KYYK",
+  "..........K...KYYYYYYYYYYBYKKYYK",
+  ".........KFK.KYYYBYYYYYBBFYKKYYK",
+  "........KFFK.KYYYBBYYYBBYYYYYYYK",
+  "........KFFYKYYYYYBBYYBBYYYYYYYK",
+  ".......KKFFYKYYYYYBBYYBBYYYYYYK.",
+  "......KYYFFYYYYYYYBBYYBBYBYYYK..",
+  "......KYYKFFYYYYYYBBYYYBBBYYK...",
+  ".....KYYKKKFYYYYYBBYYYYYYYKK....",
+  ".....KYYYYYYYYYYYYFYYYYYYYK.....",
+  ".....KYYYEYYYYYNNFYYYYYYYYK.KK..",
+  "..KKKKYYYYEEYNNNNNNYYYYYYYKKYYK.",
+  ".KgGGKYYYYYYENNNNNNEEYYYYYKKYYK.",
+  ".KGGgKYYYYYYNNNNNNNNYEYYYKKYYK..",
+  ".KgGGKKYYNNNNNNNNNNNNYYYYKYYK...",
+  "..KhK.KYEEEEENNNNNNNNNYYKYYK....",
+  "..KhKKKYYNNNNNNNNEEEEEYYYYK.....",
+  "..KhYYYYYYYYNNNNNNNNNNYKKK......",
+  "..KhYYYYYYYYNNNNNNNNNYYK........",
+  "..KhKKKKKYYYNNNNNNNYYYK.........",
+  "..KhK...KYYYYNNNNNYYYK..........",
+  "...K.....KYYYYYYYYYYK...........",
+  "..........KYYYYYYYYK............",
+  "...........KKYYYYKK.............",
+  "............KFKKKKFK............",
+  "............KFK..KFK............",
+  "...........KFFK..KFFK...........",
+  "............KK....KK............",
+  "................................",
+];
+/** The flame tips sway a cell: idle alternates with this so the flame burns. */
+const HOST_FLICK: PixelGrid = [
+  "...................K...K.....K..",
+  "..................KFK.KYK...KYK.",
+  "...............KKKFYKYYK...KYYK.",
+  "..............KYYKKKYYYKKKK.KYYK",
+  ".........K....KYYYYYYYYYYBYKKYYK",
+  "........KFK..KYYYBYYYYYBBFYKKYYK",
+  "........KFFK.KYYYBBYYYBBYYYYYYYK",
+  "........KFFYKYYYYYBBYYBBYYYYYYYK",
+  ".......KKFFYKYYYYYBBYYBBYYYYYYK.",
+  "......KYYFFYYYYYYYBBYYBBYBYYYK..",
+  "......KYYKFFYYYYYYBBYYYBBBYYK...",
+  ".....KYYKKKFYYYYYBBYYYYYYYKK....",
+  ".....KYYYYYYYYYYYYFYYYYYYYK.....",
+  ".....KYYYEYYYYYNNFYYYYYYYYK.KK..",
+  "..KKKKYYYYEEYNNNNNNYYYYYYYKKYYK.",
+  ".KgGGKYYYYYYENNNNNNEEYYYYYKKYYK.",
+  ".KGGgKYYYEEENNNNNNNNYEYYYKKYYK..",
+  ".KgGGKKYEENNENNNNNEEEYYYYKYYK...",
+  "..KhK.KYEENNENNNNEENNEYYKYYK....",
+  "..KhKKKYEEEEENNNNEENNEYYYYK.....",
+  "..KhYYYYYEEENNNNNEEEEEYKKK......",
+  "..KhYYYYYYYYNNNNNNEEEYYK........",
+  "..KhKKKKKYYYNNNNNNNYYYK.........",
+  "..KhK...KYYYYNNNNNYYYK..........",
+  "...K.....KYYYYYYYYYYK...........",
+  "..........KYYYYYYYYK............",
+  "...........KKYYYYKK.............",
+  "............KFKKKKFK............",
+  "............KFK..KFK............",
+  "...........KFFK..KFFK...........",
+  "............KK....KK............",
+  "................................",
+];
+
+/**
+ * Frames: idle and talk flap while the host speaks; wink and cheer are moods;
+ * flick and blink animate the idle host (HOST_IDLE_LOOP in story-logic.ts).
+ */
 export const HOST_GRIDS = {
-  idle: hostGrid(HOST_EYES_OPEN, MOUTH_IDLE, HOST_BODY),
-  talk: hostGrid(HOST_EYES_OPEN, MOUTH_TALK, HOST_BODY),
-  cheer: hostGrid(HOST_EYES_HAPPY, MOUTH_CHEER, HOST_BODY_CHEER),
+  idle: HOST_IDLE,
+  talk: HOST_TALK,
+  wink: HOST_WINK,
+  cheer: HOST_CHEER,
+  flick: HOST_FLICK,
+  blink: HOST_BLINK,
 } as const satisfies Record<string, PixelGrid>;
 export type HostFrame = keyof typeof HOST_GRIDS;
 
+/** The logo's own colours, plus a mic. */
 export const HOST_PALETTE: PixelPalette = {
-  K: STORY_PALETTE.ink,
-  H: STORY_PALETTE.hair,
-  S: STORY_PALETTE.skin,
-  s: STORY_PALETTE.skinShade,
-  R: STORY_PALETTE.blush,
-  W: STORY_PALETTE.cream,
-  M: STORY_PALETTE.mouth,
-  O: STORY_PALETTE.orange,
-  m: STORY_PALETTE.orange,
-  J: STORY_PALETTE.violet,
-  j: STORY_PALETTE.violetDeep,
-  P: STORY_PALETTE.pants,
+  K: "#2a0d18",
+  Y: "#ffc33e",
+  B: "#ffe31e",
+  F: "#ff8f19",
+  N: "#000000",
+  E: "#ffffff",
+  M: "#ff6a3d",
+  G: "#ece6ee",
+  g: "#9a8fa0",
+  h: "#5a4a60",
 };
-
-/**
- * Player avatar for the profile card: the same body without the headset,
- * a different hair colour, and the hoodie in the career accent. Generic, no
- * name, no face details beyond eyes and smile.
- */
-export function avatarPalette(accent: string, shade?: string): PixelPalette {
-  return {
-    ...HOST_PALETTE,
-    H: "#6b3a2a",
-    O: "transparent",
-    m: STORY_PALETTE.skin,
-    J: accent,
-    j: shade ?? STORY_PALETTE.violetDeep,
-  };
-}
 
 // ---------------------------------------------------------------- badge glyphs (8x8)
 /** `#` main colour, `o` second colour. */

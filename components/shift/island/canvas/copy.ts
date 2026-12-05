@@ -63,7 +63,11 @@ export const SUBMIT = {
   openCanvas: "เปิดแคนวาส",
   reviewHint: "นี่คือการ์ดที่พี่เลี้ยงจะได้รับ จะเพิ่มข้อความสั้นๆ หรือลิงก์ก็ได้",
   sentTitle: "ส่งถึงพี่เลี้ยงแล้ว",
-  sentWhere: "พี่เลี้ยงจะดูใน Discord แล้วแจ้งผลในกล่องข้อความของบอท",
+  /**
+   * A reply time the team commits to (2026-11-29; the founder reviews by default and is pinged), and the result shows on the
+   * island, not only in a DM. Thai reviewed 2026-11-30. 2026-11-30: the two mentors by name (founder decision). DRAFT.
+   */
+  sentWhere: "พี่บิ๊กหรือพี่เปาจะตอบภายใน 24 ชั่วโมง ผลจะขึ้นบนเกาะ และบอทจะแจ้งทาง Discord ด้วย",
   backToIsland: "กลับไปที่เกาะ",
   seeTree: "ดูต้นไม้ของทีม",
 };

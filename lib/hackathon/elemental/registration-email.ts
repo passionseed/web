@@ -1,5 +1,6 @@
 import { createHash } from "crypto";
 import { Resend } from "resend";
+import { sendTransactional } from "@/lib/email/brevo-fallback";
 
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 import { SHIFT_PAYMENT } from "@/lib/content/shift-cohort";
@@ -32,7 +33,7 @@ export type RegistrationEmail = {
  * Where the email's links go: this deployment on a Vercel preview (so a test
  * sign-up comes back to the code being tested), passionseed.org otherwise.
  */
-function linkBase(): string {
+export function linkBase(): string {
   const branchUrl = process.env.VERCEL_BRANCH_URL;
   if (process.env.VERCEL_ENV === "preview" && branchUrl) return `https://${branchUrl}`;
   return siteUrl();
@@ -118,14 +119,11 @@ async function sendLimited(to: string, content: () => { subject: string; html: s
       return;
     }
     const { subject, html, text } = content();
-    const { error } = await new Resend(apiKey).emails.send({
-      from: `PassionSeed <${from}>`,
-      to: [to],
-      subject,
-      html,
-      text,
-    });
-    if (error) console.error("[hackathon register] email failed", error.message);
+    const message = { from: `PassionSeed <${from}>`, to: [to], subject, html, text };
+    const { error } = await sendTransactional(message, () => new Resend(apiKey).emails.send(message));
+    if (error) {
+      console.error("[hackathon register] email failed", error.message);
+    }
   } catch (error) {
     console.error("[hackathon register] email failed", error instanceof Error ? error.message : error);
   }

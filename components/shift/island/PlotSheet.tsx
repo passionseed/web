@@ -77,6 +77,7 @@ export function PlotSheet({ hotspot, onClose, onBoard, team, staff = false, admi
                     roots: publicRoots(shown.roots),
                   }}
                   scale={2}
+                  pieces={shown.builds}
                   className={styles.plotCloseup}
                 />
               )}

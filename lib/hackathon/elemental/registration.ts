@@ -48,6 +48,16 @@ export function elementalRegistrationOpen(now: Date = new Date()): boolean {
   return now.getTime() <= closesAt.getTime();
 }
 
+/**
+ * A friend can still sign up through a team's invite link, only to join that
+ * team, after sign-up closes and until team changes close
+ * (ELEMENTAL.teamChangeClosesAt; Big, 2026-12-05: teams still inviting
+ * friends can add them).
+ */
+export function elementalTeamSignupOpen(now: Date = new Date()): boolean {
+  return elementalRegistrationOpen(now) || now.getTime() <= new Date(ELEMENTAL.teamChangeClosesAt).getTime();
+}
+
 const trimmed = (max: number) => z.string().trim().min(1).max(max);
 const optionalTrimmed = (max: number) =>
   z
@@ -62,6 +72,9 @@ const thaiPhone = z
   .trim()
   .transform((v) => v.replace(/[\s-]/g, ""))
   .pipe(z.string().regex(/^(\+66|0)\d{8,9}$/, "phone"));
+
+/** The contact email, as the API checks it. The form checks the same schema before sending. */
+export const contactEmailSchema = z.string().trim().toLowerCase().email().max(200);
 
 export const memberSchema = z
   .object({
@@ -99,7 +112,7 @@ export const registrationSchema = z.object({
   passCode: z.string().regex(BUDDY_PASS_CODE_RE).optional(),
   buddyOwe: z.enum(BUDDY_OWE_KEYS).catch(DEFAULT_BUDDY_OWE).optional(),
   members: z.array(memberSchema).min(1).max(ELEMENTAL.maxGroupSize),
-  contactEmail: z.string().trim().toLowerCase().email().max(200),
+  contactEmail: contactEmailSchema,
   contactPhone: thaiPhone,
   contactLineId: optionalTrimmed(60),
   wantsTeamMatching: z.boolean().default(false),
@@ -107,6 +120,12 @@ export const registrationSchema = z.object({
   contactAfterConsent: z.boolean().default(false),
   /** Self-reported "where did you find the post". Optional so older cached forms still submit. */
   heardFrom: z.enum(HEARD_FROM_VALUES).optional(),
+  /**
+   * "This is someone else": sign up even though the email or phone already has
+   * a sign-up (siblings on a parent's email). Without it, a second sign-up on
+   * the same email or phone is turned away (see duplicate-signup.ts).
+   */
+  newPerson: z.boolean().optional(),
   source: optionalTrimmed(60),
   utm: z.record(z.string(), z.string().max(120)).optional(),
 }).superRefine((r, ctx) => {

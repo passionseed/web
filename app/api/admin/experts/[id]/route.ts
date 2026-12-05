@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isUuid } from "@/lib/admin/queue-tools/url";
 import { requireAdmin, safeServerError } from "@/lib/security/route-guards";
+import { createAdminClient } from "@/utils/supabase/admin";
 
 /**
  * What the admin review screen needs. Listed by name so the secrets on the
@@ -37,7 +38,9 @@ export async function GET(
   if (!admin.ok) return admin.response;
 
   try {
-    const { supabase } = admin.value;
+    // Client roles read only expert_profiles' public columns, so admin reads
+    // go through the service role after the admin check above.
+    const supabase = createAdminClient();
     const { id } = await params;
     if (!isUuid(id)) {
       return NextResponse.json({ error: "Expert not found" }, { status: 404 });

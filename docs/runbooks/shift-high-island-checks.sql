@@ -41,7 +41,22 @@ WITH fns0 AS (
       -- 20261120120000_shift_quest_deep_fire: the island's read of the deep fire.
       OR p.proname = 'shift_quest_deepfire'
       -- 20261121090000_shift_quest_away: the return card's answer, the admin report and its reveal.
-      OR p.proname IN ('shift_quest_away_answer', 'shift_quest_admin_away', 'shift_quest_admin_away_reveal') AS web_only
+      OR p.proname IN ('shift_quest_away_answer', 'shift_quest_admin_away', 'shift_quest_admin_away_reveal')
+      -- 20261130100000_shift_quest_island_daily: opens, the daily line and its gift, the turnout, the admin totals.
+      OR p.proname IN ('shift_quest_island_open', 'shift_quest_island_daily', 'shift_quest_day_gift',
+        'shift_quest_admin_island_opens')
+      -- 20261130110000_shift_quest_plot_builds: the plot's pieces are the website's.
+      OR p.proname IN ('shift_quest_builds', 'shift_quest_build_place', 'shift_quest_build_undo')
+      -- 20261130120000_shift_quest_social: the mentor-seen mark and the island's social read.
+      OR p.proname IN ('shift_quest_review_seen', 'shift_quest_social')
+      -- 20261130140000_shift_quest_update_round: the island's round state, booking and cancelling.
+      OR p.proname IN ('shift_quest_update_round', 'shift_quest_update_book', 'shift_quest_update_cancel')
+      -- 20261130150000_shift_quest_voice_together: the island's read of time together.
+      OR p.proname = 'shift_quest_together'
+      -- 20261130160000_shift_quest_encounter: the island's read of P'Seed's encounter.
+      OR p.proname = 'shift_quest_encounters'
+      -- 20261201220000_shift_quest_talk: the island's talk state and ask.
+      OR p.proname IN ('shift_quest_talk_state', 'shift_quest_talk_ask') AS web_only
   FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
   WHERE n.nspname = 'public' AND p.proname LIKE 'shift\_quest\_%'
 ), fns AS (
@@ -189,7 +204,33 @@ web_allow(sig) AS (VALUES
   ('shift_quest_away_set(text,boolean)'),
   ('shift_quest_away_answer(text,date,text,text)'),
   ('shift_quest_admin_away(text)'),
-  ('shift_quest_admin_away_reveal(text,uuid)')
+  ('shift_quest_admin_away_reveal(text,uuid)'),
+  -- 20261130100000_shift_quest_island_daily.
+  ('shift_quest_island_open(text,text)'),
+  ('shift_quest_island_daily(text)'),
+  ('shift_quest_day_gift(text)'),
+  ('shift_quest_admin_island_opens(text,date,date)'),
+  -- 20261130110000_shift_quest_plot_builds.
+  ('shift_quest_builds(text)'),
+  ('shift_quest_build_place(text,text)'),
+  ('shift_quest_build_undo(text)'),
+  -- 20261130120000_shift_quest_social.
+  ('shift_quest_daily_state(text)'),
+  ('shift_quest_daily_set(text,boolean)'),
+  ('shift_quest_review_seen(text,uuid)'),
+  ('shift_quest_social(text)'),
+  -- 20261130140000_shift_quest_update_round.
+  ('shift_quest_update_round(text)'),
+  ('shift_quest_update_book(text,date)'),
+  ('shift_quest_update_cancel(text,date)'),
+  -- 20261130150000_shift_quest_voice_together.
+  ('shift_quest_together(text)'),
+  -- 20261130160000_shift_quest_encounter.
+  ('shift_quest_encounter_open(text)'),
+  ('shift_quest_encounters(text)'),
+  -- 20261201220000_shift_quest_talk.
+  ('shift_quest_talk_state(text)'),
+  ('shift_quest_talk_ask(text,text,text,uuid)')
 )
 -- The schema: 24 is every migration on this branch (the bot's DMs on by
 -- default, 20261126100000). run-local.sh runs this file on its

@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { AlertCircle } from "lucide-react";
+import { shiftDiscordAuthError } from "@/lib/shift/discordAuth";
+import { safeRedirectPath } from "@/lib/security/redirects";
 
 function AuthCodeErrorContent({ searchParams }: { searchParams: { [key: string]: string | string[] | undefined } }) {
   const error = searchParams?.error as string;
@@ -13,6 +15,16 @@ function AuthCodeErrorContent({ searchParams }: { searchParams: { [key: string]:
   // generic advice below ("your link expired", "complete your profile") applies.
   if (errorCode === "identity_already_exists") {
     return <IdentityAlreadyLinked />;
+  }
+
+  // Discord only shares a verified email, and Supabase refuses a sign-in
+  // without one. The student can fix this in Discord, so say how in Thai
+  // instead of showing a raw "Server Error".
+  const params = new URLSearchParams();
+  if (errorCode) params.set("error_code", errorCode);
+  if (errorDescription) params.set("error_description", errorDescription);
+  if (shiftDiscordAuthError(params) === "discord_email") {
+    return <DiscordEmailMissing next={safeRedirectPath(searchParams?.next as string, "/me")} />;
   }
 
   const getErrorMessage = () => {
@@ -103,6 +115,40 @@ function AuthCodeErrorContent({ searchParams }: { searchParams: { [key: string]:
           </Link>
         </p>
       </div>
+    </div>
+  );
+}
+
+/** Thai first: these are students signing in with Discord. */
+function DiscordEmailMissing({ next }: { next: string }) {
+  const retry = next === "/me" ? "/login" : `/login?next=${encodeURIComponent(next)}`;
+  return (
+    <div className="w-full max-w-md space-y-8">
+      <div className="text-center">
+        <AlertCircle className="mx-auto h-12 w-12 text-destructive" />
+        <h2 className="mt-6 text-2xl font-bold tracking-tight text-foreground">
+          บัญชี Discord นี้ยังไม่ได้ยืนยันอีเมล
+        </h2>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Discord ส่งอีเมลให้ระบบเฉพาะบัญชีที่ยืนยันอีเมลแล้ว ทำตามนี้แล้วลองใหม่ได้เลย
+        </p>
+      </div>
+
+      <ol className="list-decimal space-y-2 rounded-md bg-muted p-4 pl-9 text-sm text-foreground">
+        <li>เปิด Discord &gt; ตั้งค่าผู้ใช้ &gt; บัญชีของฉัน</li>
+        <li>ตรงช่องอีเมล เพิ่มอีเมล หรือกดยืนยันอีเมลที่มีอยู่</li>
+        <li>กดลิงก์ยืนยันในอีเมลที่ Discord ส่งมา</li>
+        <li>กลับมากดปุ่มด้านล่าง</li>
+      </ol>
+
+      <p className="text-center text-xs text-muted-foreground">
+        Your Discord account has no verified email. Verify it in Discord under
+        User Settings &gt; My Account, then sign in again.
+      </p>
+
+      <Button asChild className="w-full">
+        <Link href={retry}>ลองเข้าสู่ระบบอีกครั้ง</Link>
+      </Button>
     </div>
   );
 }

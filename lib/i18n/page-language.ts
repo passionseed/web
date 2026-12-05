@@ -6,7 +6,7 @@
  * site on 2026-11-22 (0 to 2% Thai text). A page added in English should be
  * added here.
  */
-const ENGLISH_PAGES = new Set(["/contact", "/link", "/expert-interview", "/hackathon/gallery"]);
+const ENGLISH_PAGES = new Set(["/contact", "/link", "/expert-interview", "/hackathon/gallery", "/internship"]);
 
 /**
  * Pages that follow the site's Thai/English switch (useLanguage). They
