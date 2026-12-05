@@ -77,7 +77,11 @@ function ParentStep({ token, m, quiet, demo }: { token: string; m: BeforeStartMe
     case "withdrawn":
       return (
         <Step done={false}>
-          <p>ผู้ปกครองถอนความยินยอมให้เข้าร่วมงานแล้ว ทีมส่งหรือแก้ผลงานไม่ได้ มีคำถามทักไลน์ {SHIFT_PAYMENT.lineId}</p>
+          <p>
+            ผู้ปกครองถอนความยินยอมให้เข้าร่วมงานแล้ว ทีมส่งหรือแก้ผลงานไม่ได้ ถ้าผู้ปกครองกดผิดหรือเปลี่ยนใจ
+            ส่งลิงก์ใหม่ไปที่ {m.parentEmailMasked} ให้ผู้ปกครองยืนยันอีกครั้งได้ มีคำถามทักไลน์ {SHIFT_PAYMENT.lineId}
+          </p>
+          <ParentEmailForm token={token} memberId={m.id} sameAddress quiet={quiet} demo={demo} />
         </Step>
       );
     case "not_sent":

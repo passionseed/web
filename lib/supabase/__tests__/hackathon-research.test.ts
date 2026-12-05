@@ -35,7 +35,7 @@ function fakeDb(responses: Record<string, { data?: unknown; error?: unknown; cou
       return { data: next.data ?? null, error: next.error ?? null, count: next.count ?? null };
     };
     const builder: Record<string, unknown> = {};
-    for (const method of ["select", "update", "upsert", "eq", "is", "not", "gt", "gte", "lt", "in"]) {
+    for (const method of ["select", "update", "upsert", "eq", "is", "not", "or", "gt", "gte", "lt", "in"]) {
       builder[method] = (...args: unknown[]) => {
         query.calls.push([method, ...args]);
         return builder;
@@ -89,6 +89,20 @@ describe("parent link expiry", () => {
     await setParentResearchChoice(TOKEN, true);
     expect(queries).toHaveLength(3);
     for (const q of queries) expect(filters(q, "gt")).toEqual([["parent_token_expires_at", NOW.toISOString()]]);
+  });
+
+  it("a parent who withdrew may be sent a new link and answer again; a standing yes may not be replaced (Big, 2026-12-05)", async () => {
+    const queries = fakeDb();
+    const signature = { parentName: "ผู้ปกครอง ทดสอบ", relationship: null, ip: null, userAgent: null };
+    await setParentLink("m1", "parent@example.com");
+    await recordParentDecision(TOKEN, { agree: true, researchOptIn: null }, signature);
+    const open = [["parent_consented_at.is.null,parent_withdrawn_at.not.is.null"]];
+    expect(filters(queries[0], "or")).toEqual(open);
+    expect(filters(queries[1], "or")).toEqual(open);
+    expect(filters(queries[0], "is")).toEqual([]);
+    // The new answer replaces the withdrawal.
+    const patch = filters(queries[1], "update")[0][0] as Record<string, unknown>;
+    expect(patch).toMatchObject({ parent_withdrawn_at: null, parent_consented_at: NOW.toISOString() });
   });
 
   it("never queries with an implausible token", async () => {
