@@ -7,6 +7,7 @@ import {
   discordLinkStateCookieOptions,
   issueDiscordLinkState,
 } from "@/lib/hackathon/elemental/discord-link-state";
+import { type DiscordUnlinkOutcome, unlinkElementalDiscord } from "@/lib/hackathon/elemental/discord-unlink";
 import { isPayToken } from "@/lib/supabase/hackathon-event-registrations";
 import { createAdminClient } from "@/utils/supabase/admin";
 import { createClient } from "@/utils/supabase/server";
@@ -45,5 +46,23 @@ export async function prepareElementalDiscordLink(token: unknown): Promise<Prepa
   } catch (error) {
     console.error("[elemental-discord] prepare failed:", error instanceof Error ? error.message : error);
     return { ok: false, reason: "error" };
+  }
+}
+
+/**
+ * "ไม่ใช่ Discord ของคุณ?": undo the sign-up's Discord. Only for the account
+ * signed in here with the sign-up's own email; the pay link alone gets
+ * "signed_out" and changes nothing (lib/hackathon/elemental/discord-unlink.ts).
+ */
+export async function unlinkElementalDiscordAction(token: unknown): Promise<DiscordUnlinkOutcome> {
+  if (typeof token !== "string" || !isPayToken(token)) return "error";
+  try {
+    const {
+      data: { user },
+    } = await (await createClient()).auth.getUser();
+    return await unlinkElementalDiscord(token, user);
+  } catch (error) {
+    console.error("[elemental-discord] unlink failed:", error instanceof Error ? error.message : error);
+    return "error";
   }
 }

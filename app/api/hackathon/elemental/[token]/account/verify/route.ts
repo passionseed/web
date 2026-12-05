@@ -20,13 +20,20 @@ const noStore = { "Cache-Control": "no-store" };
  * for the sign-up's email, sign this browser into it, and link the sign-up to
  * it the same way the Discord callback does (only if it has no account yet or
  * already has this one; otherwise "taken").
+ *
+ * purpose "unlink" ("ไม่ใช่ Discord ของคุณ?", discord-unlink.ts): the sign-up
+ * has a Discord its owner says isn't theirs, so it may well be held by that
+ * Discord's account. The code still proves the sign-up's own email, so this
+ * browser signs in to that email's account (made now if there is none) and
+ * nothing is linked: the unlink button on the page, pressed next, moves the
+ * sign-up to it.
  */
 export async function POST(request: NextRequest, { params }: { params: Promise<{ token: string }> }) {
   try {
     if (!isTrustedAdminRequest(request)) return NextResponse.json({ error: "forbidden" }, { status: 403 });
     const { token } = await params;
     if (!isPayToken(token)) return NextResponse.json({ error: "not_found" }, { status: 404 });
-    const body = (await request.json().catch(() => null)) as { code?: unknown } | null;
+    const body = (await request.json().catch(() => null)) as { code?: unknown; purpose?: unknown } | null;
     const code = normalizeCode(body?.code);
     if (!code) return NextResponse.json({ error: "invalid" }, { status: 400 });
 
@@ -44,6 +51,16 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     // Spent here, before any session: a code signs in once.
     const check = await consumeAccountCode(token, row.contactEmail, code);
     if (check !== "ok") return NextResponse.json({ error: check }, { status: 400 });
+
+    if (body?.purpose === "unlink" && row.discordUserId) {
+      const login = await accountLoginFor(row.contactEmail);
+      const { error } = await (await createClient()).auth.verifyOtp({ token_hash: login.tokenHash, type: "magiclink" });
+      if (error) {
+        console.error("[elemental account] verifyOtp failed:", error.message);
+        return NextResponse.json({ error: "error" }, { status: 500 });
+      }
+      return NextResponse.json({ signedIn: true }, { headers: noStore });
+    }
 
     // Held by another account: say so before making one for this address.
     if (row.userId) {

@@ -34,10 +34,10 @@ const OTHER = "b".repeat(32);
 const EMAIL = "mew@example.com";
 const paid = { id: "reg-1", status: "paid", userId: null, contactEmail: EMAIL, linkedAt: null };
 
-async function verify(code: unknown, { token = TOKEN, origin = "http://localhost" } = {}) {
+async function verify(code: unknown, { token = TOKEN, origin = "http://localhost", purpose }: { token?: string; origin?: string; purpose?: string } = {}) {
   const req = new NextRequest(`http://localhost/api/hackathon/elemental/${token}/account/verify`, {
     method: "POST",
-    body: JSON.stringify({ code }),
+    body: JSON.stringify({ code, purpose }),
     headers: { origin },
   });
   const res = await POST(req, { params: Promise.resolve({ token }) });
@@ -59,6 +59,23 @@ beforeEach(() => {
 });
 
 describe("POST /api/hackathon/elemental/[token]/account/verify", () => {
+  it("for 'not my Discord', signs in to the sign-up's email account even while another account holds it, and links nothing", async () => {
+    loadAccountRow.mockResolvedValue({ ...paid, userId: "friend-account", discordUserId: "100000000000000001" });
+    expect(await verify(await good(), { purpose: "unlink" })).toEqual({ status: 200, json: { signedIn: true } });
+    expect(heldElsewhere).not.toHaveBeenCalled();
+    expect(accountLoginFor).toHaveBeenCalledWith(EMAIL);
+    expect(verifyOtp).toHaveBeenCalledWith({ token_hash: "hash-1", type: "magiclink" });
+    expect(linkRegistrationToUser).not.toHaveBeenCalled();
+  });
+
+  it("for 'not my Discord', still needs the right code", async () => {
+    loadAccountRow.mockResolvedValue({ ...paid, userId: "friend-account", discordUserId: "100000000000000001" });
+    await good();
+    expect((await verify("000000", { purpose: "unlink" })).status).toBe(400);
+    expect(accountLoginFor).not.toHaveBeenCalled();
+    expect(verifyOtp).not.toHaveBeenCalled();
+  });
+
   it("signs in and links the sign-up on the right code", async () => {
     expect(await verify(await good())).toEqual({ status: 200, json: { linked: true } });
     expect(accountLoginFor).toHaveBeenCalledWith(EMAIL);

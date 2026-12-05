@@ -1,6 +1,6 @@
 /** @jest-environment node */
 
-import { prepareElementalDiscordLink } from "./discord-actions";
+import { prepareElementalDiscordLink, unlinkElementalDiscordAction } from "./discord-actions";
 
 jest.mock("server-only", () => ({}));
 
@@ -23,6 +23,11 @@ const mockIssue = jest.fn(async () => "fresh-state-value");
 jest.mock("@/lib/hackathon/elemental/discord-link-state", () => ({
   ...jest.requireActual("@/lib/hackathon/elemental/discord-link-state"),
   issueDiscordLinkState: (...a: unknown[]) => mockIssue(...(a as [])),
+}));
+
+const mockUnlink = jest.fn(async (..._a: unknown[]) => "signed_out");
+jest.mock("@/lib/hackathon/elemental/discord-unlink", () => ({
+  unlinkElementalDiscord: (...a: unknown[]) => mockUnlink(...a),
 }));
 
 const TOKEN = "0123456789abcdef0123456789abcdef";
@@ -63,5 +68,21 @@ describe("prepareElementalDiscordLink (security review of #451)", () => {
   it("refuses a malformed token", async () => {
     expect(await prepareElementalDiscordLink("nope")).toEqual({ ok: false, reason: "error" });
     expect(await prepareElementalDiscordLink(42)).toEqual({ ok: false, reason: "error" });
+  });
+});
+
+describe("unlinkElementalDiscordAction", () => {
+  it("passes the server session's user, so the pay link alone carries no say", async () => {
+    expect(await unlinkElementalDiscordAction(TOKEN)).toBe("signed_out");
+    expect(mockUnlink).toHaveBeenLastCalledWith(TOKEN, null);
+    mockUser = { id: "owner" };
+    await unlinkElementalDiscordAction(TOKEN);
+    expect(mockUnlink).toHaveBeenLastCalledWith(TOKEN, { id: "owner" });
+  });
+
+  it("refuses a malformed token without looking further", async () => {
+    mockUnlink.mockClear();
+    expect(await unlinkElementalDiscordAction("nope")).toBe("error");
+    expect(mockUnlink).not.toHaveBeenCalled();
   });
 });

@@ -46,6 +46,8 @@ export type PublicRegistration = {
   hasAccount: boolean;
   /** Connected a Discord account from this page (discord_user_id). An email-linked sign-up has an account but no Discord. */
   discordLinked: boolean;
+  /** The linked Discord's username, so its owner can tell whether it's theirs ("ไม่ใช่ Discord ของคุณ?"). */
+  discordUsername?: string | null;
   /** The sign-up's email, masked ("bu•••@gmail.com"), for "we'll send a code to …". Never the full address. */
   contactEmailMasked: string | null;
   /** The bot put them in the hackathon Discord server with the event role. */
@@ -518,7 +520,7 @@ export async function getRegistrationByToken(
   const { data, error } = await db
     .from("hackathon_event_registrations")
     .select(
-      "id, status, team_id, team_name, member_count, amount_baht, created_at, user_id, discord_user_id, contact_email, discord_joined_at, discord_error, buddy_pass_code, buddy_pass_from_registration_id, buddy_pass_owe, hackathon_event_registration_members(position, nickname, full_name)",
+      "id, status, team_id, team_name, member_count, amount_baht, created_at, user_id, discord_user_id, discord_username, contact_email, discord_joined_at, discord_error, buddy_pass_code, buddy_pass_from_registration_id, buddy_pass_owe, hackathon_event_registration_members(position, nickname, full_name)",
     )
     .eq("pay_token", token)
     .maybeSingle();
@@ -541,6 +543,7 @@ export async function getRegistrationByToken(
     teamMembers: data.team_id && teamPosition === 0 ? await teamMembersForStarter(data.team_id, data.id) : null,
     hasAccount: Boolean(data.user_id),
     discordLinked: Boolean(data.discord_user_id),
+    discordUsername: data.discord_user_id ? ((data as { discord_username?: string | null }).discord_username ?? null) : null,
     contactEmailMasked: maskContactEmail(data.contact_email),
     discordJoined: Boolean(data.discord_joined_at),
     discordConflict: (data as { discord_error?: string | null }).discord_error === ISLAND_CONFLICT_ERROR,
@@ -963,12 +966,12 @@ export async function listAudienceRows(eventSlug: string): Promise<AudienceRow[]
 export async function paidSeatOnOtherAccount(
   eventSlug: string,
   user: { id: string; email?: string | null },
-): Promise<{ discordUsername: string | null } | null> {
+): Promise<{ discordUsername: string | null; payToken: string | null; discordLinked: boolean } | null> {
   const email = user.email?.trim();
   if (!email) return null;
   const { data, error } = await createAdminClient()
     .from("hackathon_event_registrations")
-    .select("discord_username")
+    .select("discord_username, discord_user_id, pay_token")
     .eq("event_slug", eventSlug)
     .eq("status", "paid")
     // ilike for case only: _ and % in an email must match themselves.
@@ -979,7 +982,13 @@ export async function paidSeatOnOtherAccount(
     .limit(1)
     .maybeSingle();
   if (error) throw error;
-  return data ? { discordUsername: (data.discord_username as string | null) ?? null } : null;
+  if (!data) return null;
+  return {
+    discordUsername: (data.discord_username as string | null) ?? null,
+    // Only to this email's own signed-in account, for "ไม่ใช่ Discord ของคุณ?".
+    payToken: (data.pay_token as string | null) ?? null,
+    discordLinked: Boolean(data.discord_user_id),
+  };
 }
 
 export async function homePayTokenFor(

@@ -11,6 +11,7 @@ import {
   needsTeammates,
   payPageDiscordInvite,
 } from "@/lib/hackathon/elemental/community-links";
+import { viewerIsContactOwner } from "@/lib/hackathon/elemental/discord-unlink";
 import { parseElementalDiscordOutcome } from "@/lib/hackathon/elemental/discordLink";
 import { isParentView } from "@/lib/hackathon/elemental/parent-share";
 import { elementalPayQr } from "@/lib/hackathon/elemental/pay-qr";
@@ -20,6 +21,7 @@ import { viewerOwnsSignUp } from "@/lib/hackathon/elemental/research-owner";
 import { teamElementLocked } from "@/lib/hackathon/elemental/teamElementLock";
 import { getHackathonTeamElement } from "@/lib/supabase/elemental-bridge";
 import { getRegistrationByToken, getTeamByCode, paidOnAnotherSignup } from "@/lib/supabase/hackathon-event-registrations";
+import { createClient } from "@/utils/supabase/server";
 
 export const dynamic = "force-dynamic";
 
@@ -46,10 +48,10 @@ export default async function ElementalPayPage({
   searchParams,
 }: {
   params: Promise<{ token: string }>;
-  searchParams: Promise<{ discord?: string | string[]; join?: string | string[]; for?: string | string[] }>;
+  searchParams: Promise<{ discord?: string | string[]; join?: string | string[]; for?: string | string[]; fix?: string | string[] }>;
 }) {
   const { token } = await params;
-  const { discord, join, for: forWhom } = await searchParams;
+  const { discord, join, for: forWhom, fix } = await searchParams;
   const discordOutcome = parseElementalDiscordOutcome(Array.isArray(discord) ? discord[0] : discord);
   const reg = await getRegistrationByToken(token, ELEMENTAL.maxGroupSize);
   if (!reg) notFound();
@@ -86,6 +88,16 @@ export default async function ElementalPayPage({
         }
       : null;
 
+  // "ไม่ใช่ Discord ของคุณ?" (?fix=discord): this page undoes the Discord, so it stays here instead of going home.
+  // Whether the viewer may undo it is checked again on the server when they press the button.
+  const discordFix =
+    reg.status === "paid" && reg.hasAccount && (Array.isArray(fix) ? fix[0] : fix) === "discord"
+      ? {
+          discordUsername: reg.discordUsername ?? null,
+          viewerIsContact: await viewerIsContactOwner(token, (await (await createClient()).auth.getUser()).data.user),
+        }
+      : null;
+
   // Just linked with Discord (Big, 2026-11-30): straight on to the hackathon home, which says how Discord went.
   // Never over a stored island conflict: this page says to ask staff instead.
   if (reg.status === "paid" && reg.hasAccount && !reg.discordConflict && (discordOutcome === "joined" || discordOutcome === "not_member")) {
@@ -95,13 +107,13 @@ export default async function ElementalPayPage({
   // add. Straight there on a plain visit. Not for a Discord answer that went wrong (?discord=error and the
   // like: this page says what happened and offers the invite), a friend's team link (?join=, which this page
   // handles), the parent view, or a stored island conflict (this page sends the student to staff).
-  if (reg.status === "paid" && reg.hasAccount && !reg.discordConflict && !discordOutcome && !joinOffer && !isParentView(forWhom)) {
+  if (reg.status === "paid" && reg.hasAccount && !reg.discordConflict && !discordOutcome && !joinOffer && !isParentView(forWhom) && !discordFix) {
     redirect("/hackathon/elemental/home");
   }
 
   return (
     <div className={trirong.variable}>
-      <PayView token={token} reg={reg} qrSrc={qrSrc} links={links} teamUpUrl={teamUpUrl} discordOutcome={discordOutcome} shareHref={shareHref} joinOffer={joinOffer} forParent={isParentView(forWhom)} paidElsewhere={paidElsewhere} teamElement={teamElement} />
+      <PayView token={token} reg={reg} qrSrc={qrSrc} links={links} teamUpUrl={teamUpUrl} discordOutcome={discordOutcome} shareHref={shareHref} joinOffer={joinOffer} forParent={isParentView(forWhom)} paidElsewhere={paidElsewhere} teamElement={teamElement} discordFix={discordFix} />
     </div>
   );
 }

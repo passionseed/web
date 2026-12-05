@@ -13,6 +13,7 @@ import type { PublicRegistration } from "@/lib/supabase/hackathon-event-registra
 
 import { BuddyPass, IouSlip } from "./BuddyPass";
 import { CONNECT_DISCORD_LABEL, ConnectDiscord } from "./ConnectDiscord";
+import { DiscordNotMine } from "./DiscordNotMine";
 import { AccountStep, DiscordOutcomeNote, GoHome } from "./PaidAccount";
 import { PaidElsewhere } from "./PaidElsewhere";
 import { ParentHandoff, TrackParentOpened } from "./ParentHandoff";
@@ -68,6 +69,12 @@ type Props = {
    * own element chip is wired (lib/hackathon/elemental/team-element.ts).
    */
   teamElement?: { element: ElementKey | null; locked: boolean } | null;
+  /**
+   * Opened from "ไม่ใช่ Discord ของคุณ?" (?fix=discord) on a paid page with an
+   * account: the panel that undoes the Discord replaces the way to the home.
+   * viewerIsContact: signed in here with the sign-up's own email.
+   */
+  discordFix?: { discordUsername: string | null; viewerIsContact: boolean } | null;
   /** Before the opening night: the paid page shows the save-the-date card. Left out, it follows the clock (facts.ts). */
   beforeKickoff?: boolean;
   demo?: boolean;
@@ -240,8 +247,9 @@ function TeamUp({ url }: { url: string }) {
  * 2026-12-01), and connecting Discord when the account has none yet. With no
  * account at all, the account step above already is the Discord button.
  */
-function PaidSaveTheDate({ token, reg, demo }: Props) {
-  const connect = reg.hasAccount && !reg.discordLinked;
+function PaidSaveTheDate({ token, reg, demo, discordFix }: Props) {
+  // The "not my Discord" panel has its own connect button.
+  const connect = reg.hasAccount && !reg.discordLinked && !discordFix;
   return (
     <SaveTheDate
       action={
@@ -272,7 +280,16 @@ function PaidSection(props: Props) {
         <Title>ได้ที่นั่งแล้ว</Title>
       </div>
       <div className="lg:col-start-2 lg:row-start-2">
-        {reg.hasAccount ? (
+        {reg.hasAccount && props.discordFix ? (
+          <DiscordNotMine
+            token={props.token}
+            discordLinked={reg.discordLinked}
+            discordUsername={props.discordFix.discordUsername}
+            viewerIsContact={props.discordFix.viewerIsContact}
+            maskedEmail={reg.contactEmailMasked}
+            demo={demo}
+          />
+        ) : reg.hasAccount ? (
           <div className="space-y-2">
             <GoHome demo={demo} />
             {/* "joined" and "not_member" went straight to the home; any other answer from Discord shows here. */}

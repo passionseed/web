@@ -16,6 +16,7 @@ import { loadTeamStyleCard, readBoardName } from "@/lib/supabase/hackathon-team-
 
 import { loadBeforeStart } from "./before-start";
 import { elementalCommunityLinks, elementalIslandUrl, elementalMentorsUrl, elementalTeamUpUrl } from "./community-links";
+import { elementalNotMinePath } from "./discordLink";
 import type { HomeData, HomeNameStyle } from "./home-facts";
 import { shareOpen } from "./share";
 import { boardKey } from "./team-style-board";
@@ -132,11 +133,13 @@ async function loadHomeElement(teamId: string | null): Promise<ElementKey | null
  * No seat on this account: is this email's paid seat on another account?
  * (Signed in with Google, seat on the Discord account.) Errors read as no.
  */
-export async function loadSeatElsewhere(user: User): Promise<{ email: string; discordUsername: string | null } | null> {
+export async function loadSeatElsewhere(user: User): Promise<{ email: string; discordUsername: string | null; notMineHref: string | null } | null> {
   if (!user.email) return null;
   try {
     const seat = await paidSeatOnOtherAccount(ELEMENTAL.slug, user);
-    return seat ? { email: user.email, discordUsername: seat.discordUsername } : null;
+    if (!seat) return null;
+    const notMineHref = seat.discordLinked && seat.payToken ? elementalNotMinePath(seat.payToken) : null;
+    return { email: user.email, discordUsername: seat.discordUsername, notMineHref };
   } catch (error) {
     console.error("[elemental home] seat on another account", error);
     return null;
