@@ -215,6 +215,25 @@ describe("completeElementalDiscordLink", () => {
     expect(joinGuildWithRoles).toHaveBeenCalledTimes(1);
   });
 
+  it("the sign-in retry after a refused link: the Discord's own account joins, the seat stays put, a replay changes nothing", async () => {
+    const server = setup({ user_id: OTHER_ACCOUNT, linked_at: EARLIER });
+    // The account the student once made with "sign in with Discord".
+    const discordsOwnAccount = discordUser(ACCOUNT);
+
+    await expect(link(discordsOwnAccount, OWNER_STATE)).resolves.toBe("joined");
+
+    expect(consumeDiscordLinkState).toHaveBeenCalledWith(OWNER_STATE, SIGNUP, OTHER_ACCOUNT);
+    expect(server.db.row.user_id).toBe(OTHER_ACCOUNT);
+    expect(server.db.row.discord_user_id).toBe(DISCORD_ID);
+    expect(server.db.row.discord_joined_at).not.toBeNull();
+
+    // Replaying the same callback: the Discord is already recorded, so nothing is written again.
+    const writes = server.db.patches.length;
+    await expect(link(discordsOwnAccount, OWNER_STATE)).resolves.toBe("taken");
+    expect(server.db.patches).toHaveLength(writes);
+    expect(joinGuildWithRoles).toHaveBeenCalledTimes(1);
+  });
+
   it("never lets the pay link alone add a second account to a sign-up that has one", async () => {
     const server = setup({ user_id: OTHER_ACCOUNT, linked_at: EARLIER });
 

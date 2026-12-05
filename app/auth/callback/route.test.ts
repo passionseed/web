@@ -129,6 +129,44 @@ describe("Elemental Discord connect (security review of #451)", () => {
     expect(completeElementalDiscordLink).not.toHaveBeenCalled();
   });
 
+  it("leaves the owner's state unspent when the Discord is on another account, so the sign-in retry can use it", async () => {
+    mockRequestCookies = [{ name: "el_discord_link", value: "owner-state-value" }];
+    const refused = await callback({
+      next: `/hackathon/join/${payToken}`,
+      error: "server_error",
+      error_code: "identity_already_exists",
+      error_description: "Identity is already linked to another user",
+    });
+    // Back to the sign-up page, which retries once as a plain Discord sign-in (ConnectDiscord retryAfterLink).
+    expect(refused.headers.get("location")).toBe(`https://passionseed.org/hackathon/join/${payToken}?discord=identity_taken`);
+    expect(refused.headers.get("set-cookie")).toBeNull();
+    expect(completeElementalDiscordLink).not.toHaveBeenCalled();
+
+    // The retry signs in as the Discord's own account; the owner's state rides along and is spent there.
+    signedIn();
+    (completeElementalDiscordLink as jest.Mock).mockResolvedValue("joined");
+    const retried = await callback({ next: `/hackathon/join/${payToken}`, code: "c" });
+    expect(completeElementalDiscordLink).toHaveBeenCalledWith(
+      expect.objectContaining({ token: payToken, user, linkState: "owner-state-value" }),
+    );
+    expect(retried.headers.get("location")).toBe(`https://passionseed.org/hackathon/join/${payToken}?discord=joined`);
+    expect(retried.headers.get("set-cookie") ?? "").toContain("el_discord_link=;");
+  });
+
+  it("keeps the English error page for a refused link outside a sign-up page", async () => {
+    const response = await callback({
+      next: "/me",
+      error: "server_error",
+      error_code: "identity_already_exists",
+      error_description: "Identity is already linked to another user",
+    });
+    const target = new URL(response.headers.get("location")!);
+    expect(target.pathname).toBe("/auth/auth-code-error");
+    expect(target.searchParams.get("error_code")).toBe("identity_already_exists");
+    expect(target.searchParams.get("next")).toBe("/me");
+    expect(completeElementalDiscordLink).not.toHaveBeenCalled();
+  });
+
   it("finishes the link with the session when the Discord is already on this account", async () => {
     (createServerClient as jest.Mock).mockImplementation(() => ({
       auth: { getUser: jest.fn(async () => ({ data: { user } })) },
