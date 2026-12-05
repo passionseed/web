@@ -94,13 +94,21 @@ BEGIN
   ), per AS (
     SELECT e.team_id,
       sum(e.edits) FILTER (WHERE e.bucket >= v_day_start)::integer AS today,
+      -- 24 hours by each 10-minute bucket's latest edit: at most 10 minutes of edge, fine for a nudge list.
       sum(e.edits) FILTER (WHERE e.last_at > v_day_from)::integer AS day24,
       count(DISTINCT e.user_id) FILTER (WHERE e.last_at > v_day_from)::integer AS editors24,
       max(e.last_at) AS last_at
     FROM edits e GROUP BY 1
-  ), team_days AS (
+  ), team_days AS MATERIALIZED (
     SELECT e.team_id, (e.bucket AT TIME ZONE 'Asia/Bangkok')::date AS day, sum(e.edits)::integer AS n
     FROM edits e WHERE e.bucket >= v_day_start - interval '6 days' GROUP BY 1, 2
+  ), team_spark AS MATERIALIZED (
+    -- Built once for all teams (one hash join), not one subquery per team.
+    SELECT l.id AS team_id, jsonb_agg(coalesce(d.n, 0) ORDER BY g.k) AS days_7
+    FROM live_teams l
+    CROSS JOIN generate_series(0, 6) AS g(k)
+    LEFT JOIN team_days d ON d.team_id = l.id AND d.day = v_today - 6 + g.k
+    GROUP BY l.id
   ), days AS (
     SELECT (e.bucket AT TIME ZONE 'Asia/Bangkok')::date AS day,
       sum(e.edits)::integer AS edits,
@@ -133,13 +141,12 @@ BEGIN
           'edits_24h', coalesce(p.day24, 0),
           'editors_24h', coalesce(p.editors24, 0),
           'last_edit_at', p.last_at,
-          'days_7', (SELECT jsonb_agg(coalesce(d.n, 0) ORDER BY g.k)
-                     FROM generate_series(0, 6) AS g(k)
-                     LEFT JOIN team_days d ON d.team_id = l.id AND d.day = v_today - 6 + g.k)
+          'days_7', sp.days_7
         ) ORDER BY l.slot), '[]'::jsonb)
       FROM live_teams l
       LEFT JOIN sizes s ON s.team_id = l.id
-      LEFT JOIN per p ON p.team_id = l.id),
+      LEFT JOIN per p ON p.team_id = l.id
+      LEFT JOIN team_spark sp ON sp.team_id = l.id),
     'history', (
       SELECT jsonb_agg(jsonb_build_object(
           'day', to_char(v_from + g.k, 'YYYY-MM-DD'),
