@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 
-import { setMentorApproval, type MentorAdminResult } from "@/app/admin/hackathon/elemental/mentors/actions";
+import { setMentorApproval, type MentorAdminResult } from "@/app/admin/hackathon/mentors/actions";
 import { Button } from "@/components/ui/button";
 import { VISIBILITY_LABEL, mentorVisibility, type AdminMentor, type MentorVisibility } from "@/lib/hackathon/elemental/mentor-admin";
 

@@ -1,7 +1,7 @@
 import { MENTOR_DAYS } from "@/lib/elemental/core/mentor";
 
 /**
- * The staff view of the Elemental mentor list (/admin/hackathon/elemental/mentors):
+ * The staff view of the Elemental mentor list (/admin/hackathon/mentors):
  * who is waiting for approval, and why an approved mentor still shows no
  * times to teams. Pure: shared by the page, the list and the tests.
  */
