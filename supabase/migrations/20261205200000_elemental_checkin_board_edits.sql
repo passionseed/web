@@ -5,10 +5,12 @@
 -- Sat 5 Dec 51 teams typed /checkin while far more edited their team board.
 --
 -- A board edit counts when a save that changed the team's own board
--- (public.whiteboard_changes on its elemental_boards row) was made by an
--- editor of that board (public.whiteboard_members, role 'editor': the team's
--- members, kept in sync by the team-board sync). Staff and bot saves (titles,
--- renames, board setup) are not editors there, so they never check a team in.
+-- (public.whiteboard_changes on its elemental_boards row) was made by one of
+-- the team's own students: an elemental_members row on that team, not staff,
+-- whose Discord id maps to the saver's login (auth.identities, the same mapping
+-- the board-access sync uses). Host and Safety are editors on team boards (to
+-- remove notes) and the bot's seed account owns them, so a board editor alone
+-- is not enough: staff, mentor and bot saves never check a team in.
 --
 -- elemental_board_edit_days(p_edition, p_from, p_to): one row per (team, Bangkok
 -- day) with such an edit between p_from and p_to (both days included). Numbers
@@ -17,12 +19,15 @@
 -- the problem owners' feed (lib/supabase/elemental-owner-feed.ts, service role).
 --
 -- Cost: per edition board, idx_whiteboard_changes_board (whiteboard_id,
--- created_at) for the window, then the whiteboard_members primary key.
+-- created_at) for the window, then one membership lookup per distinct saver.
+-- SECURITY DEFINER (owner) so the service-role owner feed can read
+-- auth.identities through it; it returns team ids and days only.
 
 CREATE OR REPLACE FUNCTION public.elemental_board_edit_days(p_edition text, p_from date, p_to date)
 RETURNS TABLE (team_id uuid, day date)
 LANGUAGE sql
 STABLE
+SECURITY DEFINER
 SET search_path = public, pg_temp
 AS $$
   SELECT DISTINCT b.team_id, (c.created_at AT TIME ZONE 'Asia/Bangkok')::date
@@ -32,13 +37,15 @@ AS $$
     AND b.team_id IS NOT NULL
     AND c.created_at >= (p_from::timestamp AT TIME ZONE 'Asia/Bangkok')
     AND c.created_at < ((p_to + 1)::timestamp AT TIME ZONE 'Asia/Bangkok')
+    AND c.user_id IS NOT NULL
     AND EXISTS (
-      SELECT 1 FROM public.whiteboard_members wm
-      WHERE wm.whiteboard_id = b.board_id AND wm.user_id = c.user_id AND wm.role = 'editor'
+      SELECT 1 FROM public.elemental_members m
+      JOIN auth.identities i ON i.provider = 'discord' AND i.provider_id = m.discord_user_id
+      WHERE m.edition = p_edition AND m.team_id = b.team_id AND NOT m.is_staff AND i.user_id = c.user_id
     );
 $$;
 
-REVOKE ALL ON FUNCTION public.elemental_board_edit_days(text, date, date) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.elemental_board_edit_days(text, date, date) FROM PUBLIC, anon, authenticated, elemental_bot;
 GRANT EXECUTE ON FUNCTION public.elemental_board_edit_days(text, date, date) TO service_role;
 
 CREATE OR REPLACE FUNCTION public.elemental_bot_teams_to_nudge(p_guild_id text, p_day date DEFAULT NULL)
