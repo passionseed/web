@@ -23,6 +23,10 @@ export type NudgeRow = {
   pay_token: string;
   status: string;
   user_id: string | null;
+  /** Set once they connect Discord, whether or not the bot could add them to the server. */
+  discord_user_id: string | null;
+  /** "not_in_server" when Discord is connected but the bot couldn't add them (discordJoin.ts). */
+  discord_error: string | null;
   contact_email: string | null;
   amount_baht: number;
   member_count: number;
@@ -92,19 +96,33 @@ export function nudgeVariant(r: NudgeRow, ctx: NudgeContext): NudgeVariant {
   return ask > 0 ? { name: "team-open", ask } : { name: "team-full" };
 }
 
-export type Nudge = { to: string; payToken: string; variant: NudgeVariant };
+/** hasAccount: the sign-up has a PassionSeed account, so its seat link opens the hackathon home, which needs a sign-in. */
+export type Nudge = { to: string; payToken: string; variant: NudgeVariant; hasAccount: boolean };
 
-export type NudgeKind = "first" | "reminder";
+/**
+ * first and reminder went out before the event (2 and 3 Dec). live is for after it opened on Fri 4 Dec 19:00.
+ * invite goes to those who connected Discord but whom the bot couldn't add: the server's invite link.
+ */
+export type NudgeKind = "first" | "reminder" | "live" | "invite";
+export const NUDGE_KINDS: readonly NudgeKind[] = ["first", "reminder", "live", "invite"];
 
-/** Paid, not linked, with an address: one email per sign-up (each has its own seat page). */
-export function pickDiscordNudges(rows: readonly NudgeRow[], ctx: NudgeContext): Nudge[] {
+const NOT_IN_SERVER = "not_in_server";
+
+/**
+ * Paid, with an address, and for invite: connected but not added to the server;
+ * for every other kind: Discord not connected. An account alone isn't Discord:
+ * students who made theirs with the email code still need the Discord button.
+ * One email per sign-up (each has its own seat page).
+ */
+export function pickDiscordNudges(rows: readonly NudgeRow[], ctx: NudgeContext, kind: NudgeKind = "first"): Nudge[] {
   const seen = new Set<string>();
   const nudges: Nudge[] = [];
   for (const r of rows) {
-    if (r.status !== "paid" || r.user_id || !r.contact_email?.includes("@")) continue;
+    if (r.status !== "paid" || !r.contact_email?.includes("@")) continue;
+    if (kind === "invite" ? r.discord_error !== NOT_IN_SERVER : r.discord_user_id) continue;
     if (seen.has(r.pay_token)) continue;
     seen.add(r.pay_token);
-    nudges.push({ to: r.contact_email.trim(), payToken: r.pay_token, variant: nudgeVariant(r, ctx) });
+    nudges.push({ to: r.contact_email.trim(), payToken: r.pay_token, variant: nudgeVariant(r, ctx), hasAccount: Boolean(r.user_id) });
   }
   return nudges;
 }
@@ -151,31 +169,74 @@ function reminderCopy(variant: NudgeVariant): { subject: string; lines: string[]
   return { subject: "พรุ่งนี้ 19:00 เปิดงาน: เข้า Discord หรือยัง", lines };
 }
 
+// [TH-REVIEW] live and invite copy (5 Dec 2026), not yet checked by a Thai reviewer.
+// Every quoted label is the real one: the Discord button (discordLink.ts, on both the seat page
+// and the home), the email sign-in link on the signed-out home (HomeSignIn.tsx, guarded by a test),
+// and the not-added line on the seat page (DISCORD_OUTCOME_COPY.not_member in PaidAccount.tsx).
+export const EMAIL_SIGN_IN_TH = "ไม่มี Discord? ใช้อีเมลที่ใช้สมัคร";
+const STARTED = "งานเริ่มแล้วตั้งแต่ศุกร์ 4 ธ.ค. 19:00 ทีมต่างๆ ทำงานกันอยู่บน Discord";
+
+/** After the opening. With an account, the seat link opens the home, which asks for a sign-in first. */
+function liveCopy(hasAccount: boolean): { subject: string; lines: string[] } {
+  return {
+    subject: "งานเริ่มแล้ว: เข้า Discord ของงานได้เลย",
+    lines: [
+      STARTED,
+      hasAccount
+        ? `เปิดหน้าที่นั่งของคุณ ถ้าหน้าขอให้เข้าสู่ระบบ กด "${EMAIL_SIGN_IN_TH}" แล้วใส่รหัส 6 หลักที่ส่งไปทางอีเมล จากนั้นกด "${ELEMENTAL_DISCORD_BUTTON_TH}"`
+        : `${PRESS} ระบบพาเข้า Discord ของงานให้เลย`,
+    ],
+  };
+}
+
+const INVITE_COPY = {
+  subject: "ลิงก์เชิญเข้า Discord ของงาน",
+  lines: ["เชื่อมบัญชี Discord แล้ว แต่ระบบพาเข้า Discord ของงานให้ไม่ได้ งานเริ่มแล้วตั้งแต่ศุกร์ 4 ธ.ค. 19:00 เข้าด้วยลิงก์เชิญนี้ได้เลย"],
+};
+const INVITE_BUTTON = "เข้า Discord ของงาน";
+
 const BUTTON = "เปิดหน้าที่นั่งของฉัน";
 
 const escape = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
-/** The email for one sign-up. base: the site the link goes to (https://passionseed.org). */
+function seatCopy(kind: Exclude<NudgeKind, "invite">, variant: NudgeVariant, buddySubject: BuddySubject, hasAccount: boolean) {
+  if (kind === "first") return firstCopy(variant, buddySubject);
+  if (kind === "reminder") return reminderCopy(variant);
+  return liveCopy(hasAccount);
+}
+
+/** The email for one sign-up: its seat page link. base: the site the link goes to (https://passionseed.org). */
 export function discordNudgeContent({
   kind,
   variant,
   payToken,
   base,
   buddySubject = "owe",
+  hasAccount = false,
 }: {
-  kind: NudgeKind;
+  kind: Exclude<NudgeKind, "invite">;
   variant: NudgeVariant;
   payToken: string;
   base: string;
   buddySubject?: BuddySubject;
+  hasAccount?: boolean;
 }) {
   const url = new URL(elementalJoinPath(payToken), base).toString();
-  const { subject, lines } = kind === "first" ? firstCopy(variant, buddySubject) : reminderCopy(variant);
-  const text = `${lines.join("\n")}\n\n${BUTTON}: ${url}\n\nPassionSeed`;
+  const { subject, lines } = seatCopy(kind, variant, buddySubject, hasAccount);
+  return email(subject, lines, BUTTON, url);
+}
+
+/** The invite email: the server's own invite link (ELEMENTAL_DISCORD_URL), the one the seat page shows after a failed add. */
+export function discordInviteContent(invite: string) {
+  return email(INVITE_COPY.subject, INVITE_COPY.lines, INVITE_BUTTON, invite);
+}
+
+function email(subject: string, lines: string[], button: string, url: string) {
+  const text = `${lines.join("\n")}\n\n${button}: ${url}\n\nPassionSeed`;
   const html = `<!doctype html><html lang="th"><body style="margin:0;padding:24px;background:#0b0b0f;color:#f4f4f5;font-family:'Noto Sans Thai',system-ui,sans-serif">
 <p style="font-size:16px;line-height:1.6;margin:0 0 20px">${lines.map(escape).join("<br>")}</p>
-<p style="margin:0 0 24px"><a href="${escape(url)}" style="display:inline-block;padding:12px 20px;border-radius:10px;background:#f4f4f5;color:#0b0b0f;font-weight:700;text-decoration:none">${BUTTON}</a></p>
+<p style="margin:0 0 24px"><a href="${escape(url)}" style="display:inline-block;padding:12px 20px;border-radius:10px;background:#f4f4f5;color:#0b0b0f;font-weight:700;text-decoration:none">${button}</a></p>
 <p style="font-size:13px;color:#a1a1aa;margin:0">PassionSeed</p>
 </body></html>`;
   return { subject, text, html };

@@ -30,6 +30,23 @@ export const DB_WATCH_INTERVAL_MS = 60_000;
 const MISSING_FUNCTION = "42883";
 const DISCORD_ATTEMPTS = 3;
 
+/**
+ * When each problem note (the ⚠️ alert and "more") was posted, read by the
+ * daily usage report (usageReport.ts) for its 24 hours. Kept in memory only,
+ * so it resets when the bot restarts: the report says since when it has been
+ * counting. Notes older than two days are dropped.
+ */
+const ALERT_KEEP_MS = 48 * 60 * 60_000;
+let alertTimes: number[] = [];
+/** Problem notes posted from `fromMs` (in) to `untilMs` (out). */
+export function dbWatchAlerts(fromMs: number, untilMs: number): number {
+  return alertTimes.filter((t) => t >= fromMs && t < untilMs).length;
+}
+/** Tests only. */
+export function resetDbWatchAlerts(): void {
+  alertTimes = [];
+}
+
 export const LIMITS = {
   /** Reads in a row before a problem counts, so one blip never posts. */
   streak: 3,
@@ -283,6 +300,11 @@ export function createDbWatch(rt: ElementalRuntime, opts: DbWatchOptions): DbWat
       }
       const host = tagHost ? target.hostRole : null;
       await post(target.channelId, host ? `<@&${host}> ${content}` : content, host ? [host] : []);
+      if (tagHost) {
+        const at = now();
+        alertTimes = alertTimes.filter((t) => t > at - ALERT_KEEP_MS);
+        alertTimes.push(at);
+      }
       console.log(`[elemental] db watch: ${what} posted`);
     } catch (error) {
       console.error(`[elemental] db watch: ${what} not posted (${(error as Error)?.name ?? "error"})`);

@@ -242,13 +242,15 @@ ROOT="$(git rev-parse --show-toplevel)"
 cd "$ROOT"
 
 # The image's npm dependencies: the one list, pinned to the versions installed here.
-DEPS=(discord.js @discordjs/voice @supabase/supabase-js pg tsx gifenc)
+DEPS=(discord.js @discordjs/voice @supabase/supabase-js pg tsx gifenc @napi-rs/canvas)
 # lib/shift-island/live: the web's living-island drawing code, which draws the bot's moving island GIF.
+# lib/shift-island/build-art.ts, builds.ts: the plot builds the living-island code draws (live/atmosphere.ts, live/fx.ts).
 # lib/shift-island/seed-art.ts: P'Seed's pixel grids, for the host portrait and the server avatar (bot/src/quests/island/host.ts).
 # lib/shift-island/encounter.ts, encounter-art.ts: the gacha encounter's pool, odds and reveal art (bot/src/quests/encounter.ts, handlers/encounter.ts).
 # components/shift/island/story/scenes.ts: the story's scenes, shared with the web story (bot/src/quests/story.ts).
 # lib/elemental: the Elemental hackathon module's pure core (bot/src/elemental).
-FILES=(bot lib/content/shift-cohort.ts lib/content/shift-island-economy.ts lib/supabase/shift-quests/board.ts lib/supabase/shift-quests/types.ts lib/shift/voiceWindow.ts lib/shift-island/live lib/shift-island/rounds-rules.ts lib/shift-island/tree-style.ts lib/shift-island/tree-copy.ts lib/shift-island/tree-closeup.ts lib/shift-island/seed-art.ts lib/shift-island/encounter.ts lib/shift-island/encounter-art.ts components/shift/island/story/scenes.ts lib/elemental tsconfig.json)
+# lib/shift-round/certificate/fonts/BaiJamjuree-*: the Thai labels on the Elemental leaderboard GIF (lib/elemental/island/board.ts).
+FILES=(bot lib/content/shift-cohort.ts lib/content/shift-island-economy.ts lib/supabase/shift-quests/board.ts lib/supabase/shift-quests/types.ts lib/shift/voiceWindow.ts lib/shift-island/live lib/shift-island/rounds-rules.ts lib/shift-island/tree-style.ts lib/shift-island/tree-copy.ts lib/shift-island/tree-closeup.ts lib/shift-island/build-art.ts lib/shift-island/builds.ts lib/shift-island/seed-art.ts lib/shift-island/encounter.ts lib/shift-island/encounter-art.ts components/shift/island/story/scenes.ts lib/elemental lib/shift-round/certificate/fonts/BaiJamjuree-Medium.ttf lib/shift-round/certificate/fonts/BaiJamjuree-Bold.ttf tsconfig.json)
 
 read -r -d '' REMOTE_DEPLOY <<'DEPLOY' || true
 ARCHIVE="$1"

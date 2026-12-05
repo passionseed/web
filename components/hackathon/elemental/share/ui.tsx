@@ -522,7 +522,10 @@ export function SkyBand({
   facts,
   image = KEY_VISUAL_MEDIA.scenePoster,
   height,
+  wide = false,
 }: {
+  /** Line the title up with a wide Page column (max-w-3xl). */
+  wide?: boolean;
   /** Usually an <H1>. Ink on the sky. */
   title: ReactNode;
   /** One short line under the title, also ink (e.g. the school and a change link). */
@@ -537,7 +540,7 @@ export function SkyBand({
       <Image src={image} alt="" fill priority sizes="100vw" className="-z-10 object-cover object-[50%_0%] sm:object-[50%_18%]" />
       {/* With facts the fade carries them; without, a short fade, so no dark gap opens under the title. */}
       <div aria-hidden="true" className={`absolute inset-x-0 bottom-0 -z-10 ${facts ? "h-[58%]" : "h-[40%]"}`} style={{ background: SKY_FADE }} />
-      <div className="mx-auto w-full max-w-xl px-5 pb-6 pt-6 sm:px-8" style={{ color: EL_GROUND.skyInk }}>
+      <div className={`mx-auto w-full ${wide ? "max-w-3xl" : "max-w-xl"} px-5 pb-6 pt-6 sm:px-8`} style={{ color: EL_GROUND.skyInk }}>
         {title}
         {lead && (
           <div className="mt-2" style={{ fontFamily: EL_FONT.body, fontSize: 16, lineHeight: "26px", color: "rgba(29,33,31,0.8)" }}>

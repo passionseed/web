@@ -3,13 +3,14 @@ import type { ReactNode } from "react";
 
 import { MentorDoorPicker } from "@/components/hackathon/elemental/mentors/MentorDoorPicker";
 import { QaSchedule, type QaLinkAccess } from "@/components/hackathon/elemental/mentors/QaSchedule";
+import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 import { Body, Fine, H1, H2, ItemTitle, MeterTitle, Page, PrimaryButton, SkyBand, v } from "@/components/hackathon/elemental/share/ui";
 import { isElementKey } from "@/lib/elemental/core/elements";
 import { MENTOR_DOOR_PATH, mentorTimeLabel } from "@/lib/elemental/core/mentor";
 import { sortQaForElement } from "@/lib/elemental/core/qa";
-import { DOOR_COPY, bookingTeamLabel, elementTh, groupDoor, type DoorMentorView } from "@/lib/hackathon/elemental/mentor-door";
+import { DOOR_COPY, DOOR_HOME_PATH, bookingTeamLabel, elementTh, groupDoor, noTeamNote, noTeamStep, type DoorMentorView } from "@/lib/hackathon/elemental/mentor-door";
 import { loadStudentQa } from "@/lib/hackathon/elemental/owner-qa-store";
-import { loadMentorCards, loadMentorDoor, type MentorDoorResult } from "@/lib/supabase/elemental-mentor-door";
+import { loadMentorCards, loadMentorDoor, loadNoTeamSignup, type MentorDoorResult } from "@/lib/supabase/elemental-mentor-door";
 import { createClient } from "@/utils/supabase/server";
 
 // Open times change by the minute and depend on who is signed in.
@@ -22,9 +23,9 @@ export const metadata: Metadata = {
 };
 
 /** The Elemental student pages' dark ground, as the lobby and the share pages: the sky band with the title, then the column. */
-function Shell({ children }: { children: ReactNode }) {
+function Shell({ children, wide = false }: { children: ReactNode; wide?: boolean }) {
   return (
-    <Page surface="ground" sky={<SkyBand title={<H1>{DOOR_COPY.title}</H1>} lead={DOOR_COPY.lead} height={240} />}>
+    <Page surface="ground" wide={wide} sky={<SkyBand title={<H1>{DOOR_COPY.title}</H1>} lead={DOOR_COPY.lead} height={240} wide={wide} />}>
       <div lang="th">{children}</div>
     </Page>
   );
@@ -110,23 +111,45 @@ export default async function ElementalMentorsPage() {
     );
   }
   if (result.state !== "ok") {
-    const why = { no_signup: DOOR_COPY.noSignup, not_paid: DOOR_COPY.notPaid, no_team: DOOR_COPY.noTeam }[result.state];
+    if (result.state === "no_team") {
+      // Name the step that is missing (Discord, a team, or just the wait), not only "team not found".
+      const note = noTeamNote(noTeamStep(await loadNoTeamSignup(user.id, ELEMENTAL.slug)));
+      return (
+        <Shell>
+          <Note
+            action={
+              note.home ? (
+                <PrimaryButton href={DOOR_HOME_PATH} arrow>
+                  {DOOR_COPY.homeButton}
+                </PrimaryButton>
+              ) : undefined
+            }
+          >
+            {note.text}
+          </Note>
+          <OwnerQa element={null} access="student" />
+        </Shell>
+      );
+    }
+    const why = { no_signup: DOOR_COPY.noSignup, not_paid: DOOR_COPY.notPaid }[result.state];
     return (
       <Shell>
         <Note>{why}</Note>
-        <OwnerQa element={null} access={result.state === "no_team" ? "student" : "not_student"} />
+        <OwnerQa element={null} access="not_student" />
       </Shell>
     );
   }
 
   const { door } = result;
-  const grouped = groupDoor(door);
+  const grouped = groupDoor(door, { keepEmpty: true });
   const cards = await loadMentorCards(door.mentors.map((m) => m.mentorId));
   const withCard = (m: DoorMentorView): DoorMentorView => ({ ...m, ...cards.get(m.mentorId) });
-  const owners = grouped.owners.map(withCard);
-  const others = grouped.others.map(withCard);
+  // A mentor with nothing open stays in the gallery only when teams hold their time (shown as full).
+  const shown = (m: DoorMentorView) => m.open > 0 || (m.booked ?? 0) > 0;
+  const owners = grouped.owners.map(withCard).filter(shown);
+  const others = grouped.others.map(withCard).filter(shown);
   return (
-    <Shell>
+    <Shell wide>
       <section className="border-y py-5" style={{ borderColor: v.rule }}>
         <MeterTitle>{DOOR_COPY.count(door.confirmed)}</MeterTitle>
         <Fine className="mt-1">{bookingTeamLabel(door.team)}</Fine>

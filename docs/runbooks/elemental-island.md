@@ -211,6 +211,7 @@ servers it needs these permissions (integer `2252188813478992`;
 | Create Private Threads | `#start-here` and `#news` deny it to students; a channel overwrite may only deny what the bot holds |
 | Connect, Speak, Use Voice Activity | The campfire call, the stage and the mentor rooms allow these to Paid and staff; team voice rooms allow them to the team and deny Connect to staff. Without them the bot makes no team voice room |
 | Pin Messages | The team welcome and the canvas link pins |
+| Move Members | The team panel's 👢 kick: disconnects people who are not on the team from its voice room. Not in `setup-guild.ts`'s list (it is not needed to set the server up); without it the kick still locks the voice room and tells the team to ask staff |
 | Add Reactions, Use Application Commands | A channel overwrite may only grant what the bot holds |
 
 - [ ] **Drag the bot's role above Paid** (Server Settings > Roles). Roles the
@@ -315,7 +316,7 @@ script warns if anyone outside this plan can see a private channel.
 
 **Team room panel (Big, 2026-12-04).** The bot pins one control panel in each
 team channel. Only that team's members (and Host or Safety) can press it;
-every answer is private.
+every answer is private, except the one line a voice press posts.
 
 - 🔓/🔒 toggle: **Open** lets every Paid student read and post in the text
   channel and join the voice room. Staff rules do not change: Host, Helper
@@ -325,6 +326,18 @@ every answer is private.
   A staff account that also holds Paid gets a member overwrite that keeps it
   out (Judge, Safety) or out of voice (Host, Helper, Mentor), but only if it
   is linked as staff (`/el link`), so **staff accounts should not hold Paid**.
+- 🔒/🔓 voice lock (Big, 2026-12-05): locks or unlocks the **voice room
+  only**; the text channel keeps its Open/Private state. Locked means only
+  the team can connect. The state is the Paid role's overwrite on the voice
+  room, so syncs and the audit keep it. The Open/Private toggle still sets
+  both rooms at once.
+- 👢 kick outsiders (Big, 2026-12-05): any team member may press it. It
+  locks the voice room first, then disconnects everyone in it who is not on
+  the team (needs Move Members, above).
+- Each voice press posts one line in the team channel saying who pressed it
+  (a mention that never pings), and the pinned panel shows the new state.
+  Panels pinned before these buttons are updated in place by the channel
+  audit, once per team after the bot restarts.
 - 🧭 element picker (optional): the same move as `/el team-set-element`
   (new plot, category, board). It locks once the team has run `/handin`;
   after that only `/el team-set-element` can change it.
@@ -620,6 +633,20 @@ clear for 3 minutes, and once when Postgres restarts. The ⚠️ problem notes
 tag the Host role (when it is set); the all-clear and the restart note don't.
 Numbers only. Before the migration is pushed it still reports "not answering" and
 "slow". Switch it off with `ELEMENTAL_DB_WATCH=off` and a bot restart.
+
+**Daily usage report (22:00).** Every night at 22:00 Bangkok time the bot posts
+one chart to the same staff channel: board saves per 10 minutes on this
+edition's Elemental boards (element boards and team boards) over the 24 hours
+ending at that 22:00 (22:00 the day before to 22:00 today, with a dashed line at
+midnight), with a caption giving the saves, how many people saved on how many
+boards, the busiest 10 minutes, and how many ⚠️ watchdog notes the bot posted in
+those 24 hours (counted in memory, so after a restart it says since when). No
+pings, numbers only. It reads `elemental_bot_usage_window` (migration
+`20261205180000_elemental_bot_usage_day.sql`; `bot/src/elemental/usageReport.ts`)
+and posts nothing until that migration is pushed. A restart never re-posts a
+day; a timer that wakes more than 2 hours late skips that night. It runs to `ELEMENTAL_USAGE_REPORT_UNTIL` (YYYY-MM-DD), else the last day
+of the schedule, else Sat 12 Dec. Switch it off with `ELEMENTAL_USAGE_REPORT=off`
+and a bot restart.
 
 ## M. 19:30 every night: pre-flight and fallbacks
 

@@ -66,12 +66,16 @@ export const TESTER_COMMAND = "tester";
 export const EDIT_COMMAND = "tester-edit";
 export const CHECKIN_COMMAND = "checkin";
 
-/** Custom-id actions: el|tsadd, el|tssave|<entry>, el|tsedit|<entry>, el|tsfix|<entry or "new">. */
+/**
+ * Custom-id actions: el|tsadd, el|tssave|<entry>, el|tsedit|<entry>, el|tsfix|<entry or "new">,
+ * el|tscheck (the 21:00 nudge's check-in button, features/schedule.ts).
+ */
 export const ACTIONS = {
   add: "tsadd",
   save: "tssave",
   edit: "tsedit",
   fix: "tsfix",
+  checkin: "tscheck",
 } as const;
 /** The mirror's buttons; their handlers live in features/staff.ts (E20). */
 export const MIRROR_ACTIONS = { remove: "rm", review: "rv" } as const;
@@ -653,7 +657,8 @@ interface CheckinReply {
   already: boolean;
 }
 
-async function runCheckin(i: ChatInputCommandInteraction, ctx: ElCtx): Promise<void> {
+/** /checkin and the nudge's button: the same check-in, in the team channel it was used in. */
+async function runCheckin(i: RepliableInteraction, ctx: ElCtx): Promise<void> {
   if (!ctx.channelId) return notify(i, TESTER.notTeamChannel);
   let reply: CheckinReply;
   try {
@@ -701,6 +706,8 @@ export const feature: ElementalFeature = {
     // Form submits: private acks, so a refusal never shows in the team channel.
     [ACTIONS.add]: { ack: "ephemeral", run: (i, ctx) => submitNew(i, ctx) },
     [ACTIONS.save]: { ack: "ephemeral", run: (i, ctx, args) => submitEdit(i, ctx, args) },
+    // The nudge's button: public like /checkin, so the team sees it; a repeat or refusal stays private.
+    [ACTIONS.checkin]: { ack: "public", run: (i, ctx) => runCheckin(i, ctx) },
     // Buttons that open a form: the modal is the ack.
     [ACTIONS.edit]: {
       ack: "modal",

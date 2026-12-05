@@ -1,8 +1,12 @@
 import {
   ApplicationCommandOptionType,
+  ButtonStyle,
+  ComponentType,
   DiscordAPIError,
   Routes,
+  type APIActionRowComponent,
   type APIApplicationCommandSubcommandOption,
+  type APIButtonComponent,
   type RESTPostAPIChannelMessageJSONBody,
 } from "discord.js";
 
@@ -19,17 +23,23 @@ import {
   type ElementalSchedule,
 } from "../../../../lib/elemental/core/index";
 import { cardPng } from "../../../../lib/elemental/island/card";
+import { renderElementalGif } from "../../../../lib/elemental/island/gif";
+import { elementalLayout } from "../../../../lib/elemental/island/layout";
 import { healthFor, type ElementHealth, type HealthSettings, type HealthTotals } from "../../../../lib/elemental/island/healing";
 import { renderIsland } from "../../../../lib/elemental/island/render";
 import { buildElementalScene, type ElementalPlotInput } from "../../../../lib/elemental/island/scene";
 import { ElementalDbError, ElementalError } from "../api";
+import { drawBoard } from "../board";
+import { renderWebIslandGif } from "../webIsland";
 import { say, type ElCtx, type ElementalFeature, type ElementalRuntime, type ElementalSettings } from "../context";
 import { SCHEDULE, type CaptionTotals, type SchedulePostName } from "../copy/schedule";
 import { startDbWatch } from "../dbWatch";
-import { isSnowflake } from "../ids";
+import { cid, isSnowflake } from "../ids";
+import { startUsageReport } from "../usageReport";
 import { buildLegend, legendRows, type LegendRow } from "../legend";
 import { realSleep, withRetry } from "../queue";
 import { roleId } from "../roles";
+import { ACTIONS as TESTER_ACTIONS } from "./tester";
 
 /**
  * Scheduled posts (E19). Every 30 seconds, for each guild in
@@ -251,6 +261,52 @@ export function islandPng(plots: readonly ElementalPlotInput[], health: ElementH
   }
 }
 
+/**
+ * GIFs take a second or two to draw and a day's posts often draw the same
+ * island: the last few are kept, keyed by everything that goes into them.
+ */
+const GIF_MEMO = new Map<string, Buffer>();
+const GIF_MEMO_SIZE = 4;
+function memoGif(inputs: unknown, draw: () => Buffer): Buffer {
+  const key = JSON.stringify(inputs);
+  const hit = GIF_MEMO.get(key);
+  if (hit) return hit;
+  const gif = draw();
+  GIF_MEMO.set(key, gif);
+  while (GIF_MEMO.size > GIF_MEMO_SIZE) GIF_MEMO.delete(GIF_MEMO.keys().next().value!);
+  return gif;
+}
+
+/**
+ * The island GIF in the web's own look (webIsland.ts); when that cannot be
+ * drawn (the canvas module failed to load, say), the same island with the
+ * bot's plain tiles. Throws only when neither can be drawn.
+ */
+function islandGif(scene: Parameters<typeof renderElementalGif>[0], options: Parameters<typeof renderElementalGif>[1]): Buffer {
+  try {
+    return renderWebIslandGif(scene, options).gif;
+  } catch (error) {
+    console.error(`[elemental] schedule: web-look island not drawn, using plain tiles (${(error as Error)?.name ?? "error"}: ${(error as Error)?.message?.slice(0, 120) ?? ""})`);
+    return renderElementalGif(scene, options).gif;
+  }
+}
+
+/**
+ * The moving landscape island for Discord (a GIF, like the main SHIFT server's),
+ * with the plaza's campfire; the still PNG when the GIF cannot be drawn; null
+ * (logged) when neither can.
+ */
+export function islandImage(plots: readonly ElementalPlotInput[], health: ElementHealth): Img | null {
+  try {
+    const data = memoGif(["island", plots, health], () => islandGif(buildElementalScene(plots), { layout: "landscape", health, campfire: 0 }));
+    return { data, contentType: "image/gif" };
+  } catch (error) {
+    console.error(`[elemental] schedule: island GIF not drawn, using the PNG (${(error as Error)?.name ?? "error"})`);
+  }
+  const png = islandPng(plots, health);
+  return png ? { data: png, contentType: "image/png" } : null;
+}
+
 // ---------------------------------------------------------------------------
 // Images: override, web card, pixel card
 // ---------------------------------------------------------------------------
@@ -327,6 +383,39 @@ export async function webCard(env: Env, settings: ElementalSettings, day: string
   return img;
 }
 
+/**
+ * The nightly card as a moving GIF: the portrait island, its campfire with one
+ * figure per team checked in today (capped by the plaza), and the leaderboard
+ * under it. Falls back to the still pixel card.
+ */
+function boardCard(island: Island, totals: Totals, settings: ElementalSettings): Img | null {
+  try {
+    const gif = memoGif(["card", island.plots, totals, settings.healingEnabled, settings.healPerTeam, settings.healSteps], () => islandGif(buildElementalScene(island.plots), {
+      layout: "portrait",
+      health: healthFor(healthTotalsFrom(totals), healthSettings(settings)),
+      campfire: totals.checked_in,
+      visitors: totals.checked_in,
+      board: drawBoard(
+        {
+          labels: SCHEDULE.board,
+          helped: totals.helped,
+          helpedToday: totals.helped_today,
+          checkedIn: totals.checked_in,
+          teamsTotal: totals.teams_total,
+          levels: totals.levels,
+          teams: totals.teams,
+          plots: island.plots,
+        },
+        elementalLayout("portrait").width
+      ),
+    }));
+    return { data: gif, contentType: "image/gif" };
+  } catch (error) {
+    console.error(`[elemental] schedule: card GIF not drawn, using the pixel card (${(error as Error)?.name ?? "error"})`);
+    return pixelCard(island, totals, settings);
+  }
+}
+
 function pixelCard(island: Island, totals: Totals, settings: ElementalSettings): Img | null {
   try {
     const data = cardPng({
@@ -366,6 +455,8 @@ export interface Part {
   channelId: string | null;
   content: string;
   files: FileOut[];
+  /** Buttons under the message (the nudge's check-in button). */
+  components?: APIActionRowComponent<APIButtonComponent>[];
 }
 
 /** A short stable tag of the guild (FNV-1a, base 36, at most 7 characters). */
@@ -392,7 +483,7 @@ function file(name: string, img: Img, description: string): FileOut {
   return { name: `${name}.${IMAGE_TYPES[img.contentType] ?? "png"}`, data: img.data, contentType: img.contentType, description };
 }
 
-function campfireParts(settings: ElementalSettings, day: string, island: Island, png: Buffer | null): Part[] {
+function campfireParts(settings: ElementalSettings, day: string, island: Island, img: Img | null): Part[] {
   const g = settings.guildId;
   const channelId = settings.channels.campfire ?? settings.channels.news ?? null;
   const teams = island.legend.length;
@@ -403,7 +494,7 @@ function campfireParts(settings: ElementalSettings, day: string, island: Island,
       nonce: nonceFor(g, "ci", day),
       channelId,
       content: teams ? SCHEDULE.campfireHeader(teams) : SCHEDULE.campfireEmpty,
-      files: png ? [file("island", { data: png, contentType: "image/png" }, SCHEDULE.islandAlt)] : [],
+      files: img ? [file("island", img, SCHEDULE.islandAlt)] : [],
     },
   ];
   const legend = buildLegend(island.legend);
@@ -430,7 +521,15 @@ interface NudgeRow {
   channel_id: string;
 }
 
-/** One line per live team channel with no check-in that day. Mentions nobody. */
+/** The nudge's button: the same check-in as /checkin (features/tester.ts ACTIONS.checkin). */
+export function checkinButtonRow(): APIActionRowComponent<APIButtonComponent> {
+  return {
+    type: ComponentType.ActionRow,
+    components: [{ type: ComponentType.Button, style: ButtonStyle.Primary, custom_id: cid(TESTER_ACTIONS.checkin), label: SCHEDULE.nudgeButton }],
+  };
+}
+
+/** One line per live team channel with no check-in that day (no /checkin, /tester, lesson or board edit). Mentions nobody. */
 async function nudgeParts(env: Env, settings: ElementalSettings, day: string): Promise<Part[]> {
   const rows = await env.rt.api.rows<NudgeRow>("elemental_bot_teams_to_nudge", settings.guildId, day);
   return rows
@@ -442,6 +541,7 @@ async function nudgeParts(env: Env, settings: ElementalSettings, day: string): P
       channelId: r.channel_id,
       content: SCHEDULE.nudge,
       files: [],
+      components: [checkinButtonRow()],
     }));
 }
 
@@ -452,7 +552,7 @@ export async function buildParts(env: Env, settings: ElementalSettings, kind: No
   if (kind === "card" || kind === "demo") {
     const [rawTotals, island] = await Promise.all([env.rt.api.call<unknown>("elemental_bot_totals", settings.edition, day), loadIsland(env, settings)]);
     const totals = normalizeTotals(rawTotals);
-    const img = (await overrideImage(env, settings, day)) ?? (await webCard(env, settings, day)) ?? pixelCard(island, totals, settings);
+    const img = (await overrideImage(env, settings, day)) ?? (await webCard(env, settings, day)) ?? boardCard(island, totals, settings);
     const caption: CaptionTotals = {
       helped: totals.helped,
       helpedToday: totals.helped_today,
@@ -477,10 +577,7 @@ export async function buildParts(env: Env, settings: ElementalSettings, kind: No
   const island = await loadIsland(env, settings);
   const health = healthFor(healthTotalsOfPlots(island.plots), healthSettings(settings));
   if (kind === "opening") {
-    const img = (await overrideImage(env, settings, day)) ?? (() => {
-      const png = islandPng(island.plots, health);
-      return png ? { data: png, contentType: "image/png" } : null;
-    })();
+    const img = (await overrideImage(env, settings, day)) ?? islandImage(island.plots, health);
     return [
       {
         kind: PART_KIND.opening,
@@ -493,8 +590,7 @@ export async function buildParts(env: Env, settings: ElementalSettings, kind: No
     ];
   }
 
-  const png = islandPng(island.plots, health);
-  const campfire = campfireParts(settings, day, island, png);
+  const campfire = campfireParts(settings, day, island, islandImage(island.plots, health));
   if (kind === "legend") return campfire;
   return [
     {
@@ -517,6 +613,7 @@ async function postMessage(env: Env, part: Part, nonce: string): Promise<string 
     allowed_mentions: { parse: [] },
     nonce,
     enforce_nonce: true,
+    ...(part.components?.length ? { components: part.components } : {}),
     ...(part.files.length ? { attachments: part.files.map((f, id) => ({ id, filename: f.name, ...(f.description ? { description: f.description } : {}) })) } : {}),
   };
   const channelId = part.channelId;
@@ -877,7 +974,10 @@ export const feature: ElementalFeature = {
     scheduler.start();
     // The database watchdog posts its notes where the missed-post note goes (dbWatch.ts).
     const stopDbWatch = startDbWatch(rt, { channelFor: staffChannel });
+    // The daily usage chart at 22:00 goes to the same channel (usageReport.ts).
+    const stopUsageReport = startUsageReport(rt, { channelFor: staffChannel });
     return () => {
+      stopUsageReport();
       stopDbWatch();
       scheduler.stop();
     };

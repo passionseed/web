@@ -156,12 +156,23 @@ export function isOpenRoom(settings: ElementalSettings, channel: { roleOverwrite
 export const PANEL_POST_KIND = "team_panel";
 
 /**
- * Custom ids. el|trtoggle and el|trelem carry no id: the team is the channel
- * the panel sits in, re-read on every press, so the panel keeps working after
- * a restart, a rename or an element change. el|trelset|<team uuid> is the
- * element select on the private answer.
+ * Custom ids. el|trtoggle, el|trelem, el|trvoice and el|trkick carry no id:
+ * the team is the channel the panel sits in, re-read on every press, so the
+ * panel keeps working after a restart, a rename or an element change.
+ * el|trelset|<team uuid> is the element select on the private answer.
  */
-export const ROOM_ACTIONS = { toggle: "trtoggle", element: "trelem", elementSet: "trelset" } as const;
+export const ROOM_ACTIONS = { toggle: "trtoggle", element: "trelem", elementSet: "trelset", voice: "trvoice", kick: "trkick" } as const;
+
+/**
+ * What the panel shows. The voice room's lock (Big, 2026-12-05) is its own:
+ * the voice room is unlocked while it holds the Paid role's overwrite, the
+ * same way the text channel is Open. Open/Private sets both; the voice
+ * buttons touch the voice room only.
+ */
+export interface PanelState {
+  open: boolean;
+  voiceOpen: boolean;
+}
 
 /** Who may press the panel: the team's own members, and Host or Safety. Never other teams, never other staff. */
 export function canUsePanel(
@@ -173,7 +184,8 @@ export function canUsePanel(
   return team.member_ids.includes(who.userId);
 }
 
-export function panelRows(open: boolean): ActionRowBuilder<ButtonBuilder>[] {
+export function panelRows(state: PanelState): ActionRowBuilder<ButtonBuilder>[] {
+  const { open, voiceOpen } = state;
   return [
     new ActionRowBuilder<ButtonBuilder>().addComponents(
       new ButtonBuilder()
@@ -183,11 +195,27 @@ export function panelRows(open: boolean): ActionRowBuilder<ButtonBuilder>[] {
         .setStyle(open ? ButtonStyle.Secondary : ButtonStyle.Primary),
       new ButtonBuilder().setCustomId(cid(ROOM_ACTIONS.element)).setLabel(ROOM.elementButton).setEmoji("🧭").setStyle(ButtonStyle.Secondary),
     ),
+    new ActionRowBuilder<ButtonBuilder>().addComponents(
+      new ButtonBuilder()
+        .setCustomId(cid(ROOM_ACTIONS.voice))
+        .setLabel(voiceOpen ? ROOM.voiceLockButton : ROOM.voiceUnlockButton)
+        .setEmoji(voiceOpen ? "🔒" : "🔓")
+        .setStyle(voiceOpen ? ButtonStyle.Primary : ButtonStyle.Secondary),
+      new ButtonBuilder().setCustomId(cid(ROOM_ACTIONS.kick)).setLabel(ROOM.kickButton).setEmoji("👢").setStyle(ButtonStyle.Danger),
+    ),
   ];
 }
 
-export function panelMessage(open: boolean) {
-  return { content: ROOM.panel(open), components: panelRows(open) };
+export function panelMessage(state: PanelState) {
+  return { content: ROOM.panel(state), components: panelRows(state) };
+}
+
+/** The custom ids a panel from before the voice buttons lacks; the audit updates it once (channels.ts refreshPanel). */
+export const PANEL_IDS = [cid(ROOM_ACTIONS.toggle), cid(ROOM_ACTIONS.voice), cid(ROOM_ACTIONS.kick)] as const;
+
+/** The voice room members a Kick disconnects: anyone not on the team, never the bot. */
+export function voiceOutsiders(connected: readonly string[], team: { member_ids: readonly string[] }, botUserId: string | null): string[] {
+  return connected.filter((id) => id !== botUserId && !team.member_ids.includes(id));
 }
 
 /** Elements a team may move to: every other one. */

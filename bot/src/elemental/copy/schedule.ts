@@ -28,7 +28,12 @@ export interface CaptionTotals {
 export const DEMO_DAY = { venueTh: "ตึก CSII จุฬาฯ", from: "13:00", to: "17:00" } as const;
 
 /** Where a student gets in now: their own seat page on the web, not a /join code. */
+/** The public island page on the web (app/hackathon/island): the plot list and element levels, live. */
+export const ISLAND_WEB_URL = "https://passionseed.org/hackathon/island";
 const LINK_TH = "กดปุ่ม \"เข้า Discord ด้วยบัญชีของเรา\" ในหน้าที่นั่งของคุณบน passionseed.org (ลิงก์อยู่ในอีเมลยืนยันการสมัคร)";
+
+// [TH-REVIEW] the web island link under the nightly card and the campfire island: "See the whole island on the web".
+const SCHEDULE_ISLAND_WEB = `ดูเกาะทั้งเกาะบนเว็บ: <${ISLAND_WEB_URL}>`;
 
 export const SCHEDULE = {
   // --- Opening post (news channel, Fri 4 Dec 19:00 by default). ---
@@ -51,7 +56,7 @@ export const SCHEDULE = {
   call: (voice: string | null) =>
     voice ? `กองไฟกำลังจะเริ่ม เข้ามาที่ <#${voice}> ได้เลย` : "กองไฟกำลังจะเริ่ม",
   // [TH-REVIEW] first line in the campfire chat, above the island: how many plots are on it.
-  campfireHeader: (teams: number) => `เกาะคืนนี้: ${teams} ทีม (เลขแปลง · ธาตุ · โปรเจกต์ อยู่ด้านล่าง)`,
+  campfireHeader: (teams: number) => `เกาะคืนนี้: ${teams} ทีม (เลขแปลง · ธาตุ · โปรเจกต์ อยู่ด้านล่าง)\n${SCHEDULE_ISLAND_WEB}`,
   // [TH-REVIEW] the island has no team yet.
   campfireEmpty: "เกาะคืนนี้: ยังไม่มีทีม",
   // [TH-REVIEW] the legend went as a .txt file because it is long.
@@ -71,15 +76,33 @@ export const SCHEDULE = {
     ];
     const levels = (Object.keys(ELEMENT_LABELS) as ElementKey[]).map((e) => `${label(e)} ${t.levels[e] ?? 0}`);
     lines.push(`ระดับธาตุ: ${levels.join(" · ")}`);
+    lines.push(SCHEDULE_ISLAND_WEB);
     return lines.join("\n");
+  },
+  // [TH-REVIEW] the leaderboard under the nightly island GIF (labels only; numbers are pixel digits).
+  board: {
+    tests: "ทดสอบกับคนจริง (ครั้ง)",
+    today: "วันนี้",
+    checkedIn: "ทีมที่เช็กอินวันนี้",
+    ofTeams: (n: number) => `จาก ${n} ทีม`,
+    race: "ระดับธาตุ",
+    element: Object.fromEntries((Object.keys(ELEMENT_LABELS) as ElementKey[]).map((e) => [e, label(e)])) as Record<ElementKey, string>,
+    teams: (n: number) => `${n} ทีม`,
+    top: "แปลงที่ทดสอบกับคนจริงมากที่สุด",
+    plot: "แปลง",
+    topEmpty: "ยังไม่มีแปลงไหนบันทึก /tester เป็นทีมแรกได้เลย",
   },
   // [TH-REVIEW] alt text of the nightly card.
   cardAlt: "การ์ดประจำคืน Elemental",
 
   // --- Check-in nudge (each team's OWN channel, 21:00 from Sat 5 to Wed 9 Dec). ---
-  // [TH-REVIEW] the nudge, only for a team with no check-in today; mentions nobody, never a DM.
-  // "Your team hasn't checked in today. Type /checkin before midnight; logging someone you talked to with /tester counts too."
-  nudge: "วันนี้ทีมยังไม่ได้เช็กอิน ก่อนเที่ยงคืนพิมพ์ /checkin หรือใช้ /tester บันทึกคนที่ได้คุยวันนี้ ทั้งสองอย่างนับเป็นเช็กอิน",
+  // [TH-REVIEW] the nudge, only for a team with no check-in today (no /checkin, /tester, lesson or
+  // board edit by a member); mentions nobody, never a DM. Carries the check-in button (nudgeButton).
+  // "Your team hasn't checked in today. Any one of these counts, before midnight: work on the team
+  // board, log someone you talked to with /tester, or press the button below."
+  nudge: "วันนี้ทีมยังไม่ได้เช็กอิน ก่อนเที่ยงคืนทำอย่างใดอย่างหนึ่งก็นับแล้ว: แก้บอร์ดของทีม บันทึกคนที่ได้คุยด้วย /tester หรือกดปุ่มด้านล่าง",
+  // [TH-REVIEW] the nudge's button label: "Check in today".
+  nudgeButton: "เช็กอินวันนี้",
   // [TH-REVIEW] staff only: /el post-now kind:nudge result.
   nudgeNowDone: (sent: number, failed: number) =>
     sent === 0 && failed === 0

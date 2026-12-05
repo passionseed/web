@@ -6,16 +6,17 @@
  * on /hackathon/mentor/profile to add a photo and open hours; teams see them
  * once staff approve the profile. Drawn in the owner pages' look (OwnerFrame).
  *
- * The LINE code and the links are optional. They are saved right after the
- * account exists (the sign-up sets the mentor session), through the same
- * routes the profile page uses.
+ * The photo, open hours, LINE code and links are optional here. They are
+ * saved right after the account exists (the sign-up sets the mentor session),
+ * through the same routes the profile page uses.
  */
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { OwnerFrame } from "@/components/hackathon/elemental/owner-kit/OwnerFrame";
+import MentorAvailabilityGrid from "@/components/hackathon/mentor/MentorAvailabilityGrid";
 import { FIELD, FIELD_CLASS, FieldLabel, LineSteps, Notice, PrimaryButton, SOCIAL_FIELDS, Section } from "@/components/hackathon/mentor/mentor-ui";
 import { EL } from "@/components/hackathon/poster/elemental/brand";
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
@@ -53,6 +54,10 @@ const FIELDS: Array<{
   },
 ];
 
+type Slot = { day_of_week: number; hour: number; minute: number };
+
+const PHOTO_MAX_BYTES = 5 * 1024 * 1024;
+
 export default function MentorRegisterPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
@@ -67,6 +72,29 @@ export default function MentorRegisterPage() {
   });
   const [links, setLinks] = useState({ instagram_url: "", linkedin_url: "", website_url: "" });
   const [lineCode, setLineCode] = useState("");
+  const [slots, setSlots] = useState<Slot[]>([]);
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
+
+  // The chosen photo is only on this device until the account exists; show it from a local URL.
+  useEffect(() => {
+    if (!photo) return;
+    const url = URL.createObjectURL(photo);
+    setPhotoPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [photo]);
+
+  const handlePhotoPick = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0] ?? null;
+    if (file && file.size > PHOTO_MAX_BYTES) {
+      setError("รูปใหญ่เกิน 5MB เลือกรูปที่เล็กกว่านี้ (Photo is over 5MB)");
+      e.target.value = "";
+      return;
+    }
+    setError("");
+    setPhoto(file);
+    if (!file) setPhotoPreview(null);
+  };
 
   /** Saves the optional extras on the new account. Returns false only when a typed LINE code didn't connect. */
   const saveExtras = async (): Promise<boolean> => {
@@ -74,6 +102,15 @@ export default function MentorRegisterPage() {
     if (Object.keys(filled).length > 0) {
       // A link that fails to save is not worth stopping for: the profile page has the same fields.
       await fetch("/api/hackathon/mentor/me", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(filled) }).catch(() => null);
+    }
+    // The photo and hours are the same: a failed save leaves them to redo on the profile page.
+    if (photo) {
+      const fd = new FormData();
+      fd.append("photo", photo);
+      await fetch("/api/hackathon/mentor/photo", { method: "POST", body: fd }).catch(() => null);
+    }
+    if (slots.length > 0) {
+      await fetch("/api/hackathon/mentor/availability", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slots }) }).catch(() => null);
     }
     if (!lineCode.trim()) return true;
     const res = await fetch("/api/hackathon/mentor/line-connect", {
@@ -119,10 +156,32 @@ export default function MentorRegisterPage() {
         สมัครเป็น Mentor
       </h1>
       <p className="mt-3 max-w-[560px] text-[18px] leading-[1.6]" style={{ fontWeight: 300, color: EL.creamSoft }}>
-        <span style={{ fontStyle: "italic" }}>{ELEMENTAL.edition}</span> Hackathon, 6 ถึง 9 ธ.ค. ทีมนักเรียนจองเวลาคุยกับคุณออนไลน์ทั้งทีม หลังสมัคร ใส่รูปและเวลาที่สะดวกได้ในหน้าถัดไป
+        <span style={{ fontStyle: "italic" }}>{ELEMENTAL.edition}</span> Hackathon, 6 ถึง 9 ธ.ค. ทีมนักเรียนจองเวลาคุยกับคุณออนไลน์ทั้งทีม ใส่รูปและเวลาที่สะดวกได้เลยในหน้านี้ แก้ทีหลังได้ทุกเมื่อ
       </p>
 
       <form onSubmit={handleSubmit} className="mt-8 max-w-[640px]">
+        <div className="mb-6">
+          <label className="inline-block cursor-pointer">
+            <span className="flex h-32 w-32 items-center justify-center overflow-hidden" style={{ border: `1px solid ${photoPreview ? EL.cream : "rgba(243,239,230,0.45)"}`, background: "rgba(30,28,26,0.6)" }}>
+              {photoPreview ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={photoPreview} alt="รูปโปรไฟล์ที่เลือก" className="h-full w-full object-cover" />
+              ) : (
+                <span className="px-2 text-center text-[15px]" style={{ fontWeight: 300, color: EL.creamSoft }}>
+                  ยังไม่มีรูป
+                </span>
+              )}
+            </span>
+            <span className="mt-2 inline-flex min-h-[44px] items-center text-[16px] underline underline-offset-4" style={{ fontWeight: 400 }}>
+              {photoPreview ? "เปลี่ยนรูป" : "เลือกรูปโปรไฟล์"}
+            </span>
+            <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handlePhotoPick} className="sr-only" />
+          </label>
+          <p className="text-[15px]" style={{ fontWeight: 300, color: EL.creamSoft }}>
+            ทีมนักเรียนเห็นรูปนี้ตอนเลือก Mentor ไม่เกิน 5MB
+          </p>
+        </div>
+
         <div className="grid gap-4 sm:grid-cols-2">
           {FIELDS.map((f) => (
             <label key={f.name} className={`block ${f.wide ? "sm:col-span-2" : ""}`}>
@@ -146,6 +205,13 @@ export default function MentorRegisterPage() {
             </label>
           ))}
         </div>
+
+        <Section
+          title="เวลาที่สะดวก"
+          lead="ทีมนักเรียนจองได้เฉพาะช่องวันอาทิตย์ จันทร์ อังคาร และพุธ คือ 6 ถึง 9 ธ.ค. ช่องละ 30 นาที (Teams book your Sun to Wed slots, 6 to 9 Dec.)"
+        >
+          <MentorAvailabilityGrid slots={slots} onChange={setSlots} look="elemental" />
+        </Section>
 
         <Section title="แจ้งเตือนทาง LINE" lead="รับข้อความเมื่อมีทีมจอง และเตือนก่อนถึงเวลา 1 ชั่วโมง">
           <LineSteps />

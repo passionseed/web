@@ -7,9 +7,14 @@ type Query = { table: string; columns: string; filters: unknown[][] };
 const queries: Query[] = [];
 let tables: Record<string, unknown[]> = {};
 let failing: Record<string, { code: string; message: string }> = {};
+const rpcs: { fn: string; args: unknown }[] = [];
 
 function fakeClient() {
   return {
+    rpc(fn: string, args: unknown) {
+      rpcs.push({ fn, args });
+      return Promise.resolve(failing[fn] ? { data: null, error: failing[fn] } : { data: tables[fn] ?? [], error: null });
+    },
     from(table: string) {
       const q: Query = { table, columns: "", filters: [] };
       queries.push(q);
@@ -39,6 +44,7 @@ const NOW = new Date("2026-12-08T02:00:00Z");
 
 beforeEach(() => {
   queries.length = 0;
+  rpcs.length = 0;
   failing = {};
   tables = {
     elemental_teams: [
@@ -49,6 +55,7 @@ beforeEach(() => {
     elemental_checkins: [{ team_id: "e1", day: "2026-12-08" }],
     elemental_tester_entries: [{ team_id: "e1", created_at: "2026-12-07T10:00:00Z", tried: "ลองถัง", changed: "เพิ่มตะแกรง" }],
     hackathon_event_handins: [],
+    elemental_board_edit_days: [],
     mentor_bookings: [
       { slot_datetime: "2026-12-08T07:30:00Z", status: "confirmed", student_id: "p1" },
       { slot_datetime: "2026-12-09T07:30:00Z", status: "pending", student_id: "p2" },
@@ -93,6 +100,29 @@ describe("loadOwnerFeed", () => {
     const error = jest.spyOn(console, "error").mockImplementation(() => {});
     expect(await loadOwnerFeed("water", null, NOW)).toBeNull();
     expect(JSON.stringify(error.mock.calls)).not.toContain("relation");
+    error.mockRestore();
+  });
+
+  it("counts a member's board edit as a check-in, for this element's teams only", async () => {
+    tables.elemental_checkins = [];
+    tables.elemental_tester_entries = [];
+    tables.elemental_board_edit_days = [
+      { team_id: "e2", day: "2026-12-07" },
+      { team_id: "other-element", day: "2026-12-08" },
+    ];
+    const feed = await loadOwnerFeed("water", null, NOW);
+    expect(rpcs).toEqual([{ fn: "elemental_board_edit_days", args: { p_edition: expect.any(String), p_from: "2026-12-07", p_to: "2026-12-08" } }]);
+    const e2 = feed!.teams.find((t) => t.id === "e2")!;
+    expect(e2.checkedInYesterday).toBe(true);
+    expect(e2.checkedInToday).toBe(false);
+    expect(feed!.teams.find((t) => t.id === "e1")!.checkedInYesterday).toBe(false);
+  });
+
+  it("still loads when the board-edit function is missing", async () => {
+    failing = { elemental_board_edit_days: { code: "42883", message: "function does not exist" } };
+    const error = jest.spyOn(console, "error").mockImplementation(() => {});
+    const feed = await loadOwnerFeed("water", null, NOW);
+    expect(feed!.teams.find((t) => t.id === "e1")!.checkedInToday).toBe(true);
     error.mockRestore();
   });
 });
