@@ -22,6 +22,7 @@ const row = (over: Partial<NudgeRow>): NudgeRow => ({
   pay_token: T1,
   status: "paid",
   user_id: null,
+  discord_user_id: null,
   contact_email: "student@example.com",
   amount_baht: 149,
   member_count: 1,
@@ -224,5 +225,36 @@ describe("discordNudgeContent", () => {
         }
       }
     }
+  });
+});
+
+describe("the room kind (the event is running)", () => {
+  const ACCOUNT = "11111111-1111-4111-8111-111111111111";
+
+  it("picks paid sign-ups with no linked Discord, with or without an account", () => {
+    const nudges = pickDiscordNudges(
+      [
+        row({ user_id: ACCOUNT }),
+        row({ pay_token: T2, user_id: ACCOUNT, discord_user_id: "900000000000000001" }),
+        row({ pay_token: "00112233445566778899aabbccddeeff", status: "pending" }),
+      ],
+      ctx({ "team-1": 0 }),
+      "room",
+    );
+    expect(nudges.map((n) => n.payToken)).toEqual([T1]);
+    // The first email still skips anyone with an account, as before.
+    expect(pickDiscordNudges([row({ user_id: ACCOUNT })], ctx(), "first")).toEqual([]);
+  });
+
+  it("is one email for every line: why the room is hidden, the button, the other-account fix", () => {
+    const texts = VARIANTS.map((v) => content("room", v).text);
+    expect(new Set(texts).size).toBe(1);
+    const { subject, text, html } = content("room", { name: "team-full" });
+    expect(subject).toBe("ยังไม่เห็นห้องทีมใน Discord? เชื่อม Discord กับที่นั่งก่อน");
+    expect(text).toContain(`"${BUTTON}"`);
+    expect(text).toContain("discord.com");
+    expect(text).toContain(`เปิดหน้าที่นั่งของฉัน: ${SEAT_URL}`);
+    expect(html).toContain(`href="${SEAT_URL}"`);
+    expect(`${subject}${text}`).not.toMatch(/[\u2014\u2013]/);
   });
 });

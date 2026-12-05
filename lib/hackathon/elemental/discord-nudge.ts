@@ -23,6 +23,8 @@ export type NudgeRow = {
   pay_token: string;
   status: string;
   user_id: string | null;
+  /** The linked Discord; the "room" kind picks on this, not on user_id. */
+  discord_user_id: string | null;
   contact_email: string | null;
   amount_baht: number;
   member_count: number;
@@ -94,14 +96,20 @@ export function nudgeVariant(r: NudgeRow, ctx: NudgeContext): NudgeVariant {
 
 export type Nudge = { to: string; payToken: string; variant: NudgeVariant };
 
-export type NudgeKind = "first" | "reminder";
+/**
+ * first / reminder: before the opening (1-3 Dec), for sign-ups with no account.
+ * room: once the event runs (5 Dec on), for every paid sign-up with no linked
+ * Discord, account or not: they are the students who cannot see a team room.
+ */
+export type NudgeKind = "first" | "reminder" | "room";
 
 /** Paid, not linked, with an address: one email per sign-up (each has its own seat page). */
-export function pickDiscordNudges(rows: readonly NudgeRow[], ctx: NudgeContext): Nudge[] {
+export function pickDiscordNudges(rows: readonly NudgeRow[], ctx: NudgeContext, kind: NudgeKind = "first"): Nudge[] {
   const seen = new Set<string>();
   const nudges: Nudge[] = [];
   for (const r of rows) {
-    if (r.status !== "paid" || r.user_id || !r.contact_email?.includes("@")) continue;
+    const linked = kind === "room" ? r.discord_user_id : r.user_id;
+    if (r.status !== "paid" || linked || !r.contact_email?.includes("@")) continue;
     if (seen.has(r.pay_token)) continue;
     seen.add(r.pay_token);
     nudges.push({ to: r.contact_email.trim(), payToken: r.pay_token, variant: nudgeVariant(r, ctx) });
@@ -151,6 +159,27 @@ function reminderCopy(variant: NudgeVariant): { subject: string; lines: string[]
   return { subject: "พรุ่งนี้ 19:00 เปิดงาน: เข้า Discord หรือยัง", lines };
 }
 
+/**
+ * The event is running: their team room and the event's rooms stay hidden
+ * until Discord is linked. One email for every line. DRAFT copy, Big
+ * (5 Dec 2026): the 422 line is the error students hit on shared devices (PR #572).
+ */
+function roomCopy(): { subject: string; lines: string[] } {
+  return {
+    subject: "ยังไม่เห็นห้องทีมใน Discord? เชื่อม Discord กับที่นั่งก่อน",
+    lines: [
+      "งานเปิดแล้ว แต่ Discord ของคุณยังไม่ได้เชื่อมกับที่นั่ง เลยยังไม่เห็นห้องทีมและห้องของงาน",
+      `${PRESS} แล้วเลือก Discord บัญชีที่ใช้ในงาน ห้องทีมจะขึ้นภายในไม่กี่นาที`,
+      "ถ้าขึ้นว่า Discord นี้เป็นของบัญชีอื่น ให้ออกจากระบบที่ discord.com ก่อน แล้วลองใหม่",
+    ],
+  };
+}
+
+function copyFor(kind: NudgeKind, variant: NudgeVariant, buddySubject: BuddySubject): { subject: string; lines: string[] } {
+  if (kind === "room") return roomCopy();
+  return kind === "first" ? firstCopy(variant, buddySubject) : reminderCopy(variant);
+}
+
 const BUTTON = "เปิดหน้าที่นั่งของฉัน";
 
 const escape = (s: string) =>
@@ -171,7 +200,7 @@ export function discordNudgeContent({
   buddySubject?: BuddySubject;
 }) {
   const url = new URL(elementalJoinPath(payToken), base).toString();
-  const { subject, lines } = kind === "first" ? firstCopy(variant, buddySubject) : reminderCopy(variant);
+  const { subject, lines } = copyFor(kind, variant, buddySubject);
   const text = `${lines.join("\n")}\n\n${BUTTON}: ${url}\n\nPassionSeed`;
   const html = `<!doctype html><html lang="th"><body style="margin:0;padding:24px;background:#0b0b0f;color:#f4f4f5;font-family:'Noto Sans Thai',system-ui,sans-serif">
 <p style="font-size:16px;line-height:1.6;margin:0 0 20px">${lines.map(escape).join("<br>")}</p>

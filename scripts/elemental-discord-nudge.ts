@@ -10,8 +10,21 @@
  *     page, <file> with the line's name added). Sends nothing and writes
  *     nothing to the database.
  *
- *   pnpm elemental:discord-nudge --send [--kind first|reminder] [--buddy-subject owe|pass]
+ *   pnpm elemental:discord-nudge --send [--kind first|reminder|room] [--buddy-subject owe|pass] [--via brevo]
  *     Sends. Only with Big's go. Prints counts only, never an address.
+ *     --via brevo sends through Brevo first (BREVO_API_KEY, from
+ *     events@passionseed.org), Resend only if Brevo refuses one: Resend's
+ *     free plan stops at 100 a day.
+ *
+ * --sent-log <file> (default scripts/elemental/local/discord-nudge-<kind>-sent.txt,
+ * git-ignored): each email sent adds a hash of its seat token, and a later
+ * run skips those, so a run cut short by a provider's daily cap finishes the
+ * next day without a second email to anyone. A run stops after 5 failures in
+ * a row (every provider out of quota).
+ *
+ * --kind room (5 Dec on, the event is running): every paid sign-up with no
+ * linked Discord, account or not, gets one email: their team room stays
+ * hidden until they connect. The lines below don't change its copy.
  *
  * Who: elemental-2026 sign-ups that are paid and have no linked account
  * (user_id is null). Each gets one line:
@@ -29,8 +42,12 @@
  * .env.local points at the production database, so the dry run reads real
  * rows. It only reads, and prints totals only.
  */
-import { writeFileSync } from "fs";
+import { createHash } from "crypto";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "fs";
+import { dirname } from "path";
 import { Resend } from "resend";
+
+import { sendTransactional } from "../lib/email/brevo-fallback";
 
 import { ELEMENTAL } from "../components/hackathon/poster/elemental/facts";
 import {
@@ -72,7 +89,7 @@ async function readPaid(): Promise<NudgeRow[]> {
   const { data, error } = await createAdminClient()
     .from("hackathon_event_registrations")
     .select(
-      "id, pay_token, status, user_id, contact_email, amount_baht, member_count, team_id, buddy_pass_code, buddy_pass_from_registration_id",
+      "id, pay_token, status, user_id, discord_user_id, contact_email, amount_baht, member_count, team_id, buddy_pass_code, buddy_pass_from_registration_id",
     )
     .eq("event_slug", ELEMENTAL.slug)
     .eq("status", "paid")
@@ -95,16 +112,22 @@ async function readSignUps(): Promise<NudgeSignUp[]> {
 async function main() {
   const send = process.argv.includes("--send");
   const kindArg = arg("kind") ?? "first";
-  if (kindArg !== "first" && kindArg !== "reminder") fail("--kind takes first or reminder.");
+  if (kindArg !== "first" && kindArg !== "reminder" && kindArg !== "room") fail("--kind takes first, reminder or room.");
   const kind: NudgeKind = kindArg;
+  const via = arg("via") ?? "resend";
+  if (via !== "resend" && via !== "brevo") fail("--via takes resend or brevo.");
   const subjectArg = arg("buddy-subject") ?? "owe";
   if (subjectArg !== "owe" && subjectArg !== "pass") fail("--buddy-subject takes owe or pass.");
   const buddySubject: BuddySubject = subjectArg;
 
   const [rows, signUps] = await Promise.all([readPaid(), readSignUps()]);
   const ctx = nudgeContext(signUps);
-  const nudges = pickDiscordNudges(rows, ctx);
-  const linked = rows.filter((r) => r.user_id).length;
+  const sentLog = arg("sent-log") ?? `scripts/elemental/local/discord-nudge-${kind}-sent.txt`;
+  const tokenHash = (token: string) => createHash("sha256").update(token).digest("hex").slice(0, 24);
+  const alreadySent = new Set(existsSync(sentLog) ? readFileSync(sentLog, "utf8").split("\n").filter(Boolean) : []);
+  const picked = pickDiscordNudges(rows, ctx, kind);
+  const nudges = picked.filter((n) => !alreadySent.has(tokenHash(n.payToken)));
+  const linked = rows.filter((r) => (kind === "room" ? r.discord_user_id : r.user_id)).length;
   const count = (name: NudgeVariantName) => nudges.filter((n) => n.variant.name === name).length;
   const askOne = nudges.filter((n) => n.variant.name === "team-open" && n.variant.ask === 1).length;
   const teamless = new Set(rows.filter((r) => !r.team_id).map((r) => r.pay_token));
@@ -112,6 +135,7 @@ async function main() {
 
   console.log(`${ELEMENTAL.edition} Discord nudge (${kind})${send ? "" : " (dry run: nothing is sent)"}`);
   console.log([`Paid ${rows.length}`, `Linked ${linked}`, ...NUDGE_VARIANTS.map((v) => `${v} ${count(v)}`)].join(" · "));
+  if (picked.length !== nudges.length) console.log(`Already sent (in ${sentLog}): ${picked.length - nudges.length}`);
   console.log(`Emails: ${nudges.length}. team-open asks for 1 friend in ${askOne}, 2 in ${count("team-open") - askOne}. team-full with no team: ${noTeam}.`);
 
   if (!send) {
@@ -127,24 +151,45 @@ async function main() {
       if (htmlPath) writeFileSync(`${htmlPath.replace(/\.html?$/, "")}-${name}.html`, sample.html);
     }
     if (htmlPath) console.log(`\nSample pages written next to ${htmlPath}`);
-    console.log(`\nTo send (needs Big's go): pnpm elemental:discord-nudge --send --kind ${kind}${kind === "first" ? ` --buddy-subject ${buddySubject}` : ""}`);
+    console.log(
+      `\nTo send (needs Big's go): pnpm elemental:discord-nudge --send --kind ${kind}${kind === "first" ? ` --buddy-subject ${buddySubject}` : ""}${via === "brevo" ? " --via brevo" : ""}`,
+    );
     return;
   }
 
+  if (via === "brevo") {
+    if (!process.env.BREVO_API_KEY) fail("BREVO_API_KEY is not set.");
+    // sendTransactional reads this: Brevo first, then Resend.
+    process.env.EMAIL_PRIMARY = "brevo";
+  }
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) fail("RESEND_API_KEY is not set.");
   const from = process.env.RESEND_FROM_EMAIL || "hi@noreply.passionseed.org";
   const resend = new Resend(apiKey);
+  mkdirSync(dirname(sentLog), { recursive: true });
   let sent = 0;
   let failed = 0;
+  let failedInARow = 0;
   for (const n of nudges) {
+    if (failedInARow >= 5) {
+      console.log(`Stopped after 5 failures in a row: ${nudges.length - sent - failed} left for a later run.`);
+      break;
+    }
     const { subject, html, text } = discordNudgeContent({ kind, variant: n.variant, payToken: n.payToken, base: SITE, buddySubject });
     try {
-      const { error } = await resend.emails.send({ from: `PassionSeed <${from}>`, to: [n.to], subject, html, text });
-      if (error) failed++;
-      else sent++;
+      const message = { from: `PassionSeed <${from}>`, to: [n.to], subject, html, text };
+      const { error } = await sendTransactional(message, () => resend.emails.send(message));
+      if (error) {
+        failed++;
+        failedInARow++;
+      } else {
+        sent++;
+        failedInARow = 0;
+        appendFileSync(sentLog, `${tokenHash(n.payToken)}\n`);
+      }
     } catch {
       failed++;
+      failedInARow++;
     }
     await new Promise((done) => setTimeout(done, 600));
   }
