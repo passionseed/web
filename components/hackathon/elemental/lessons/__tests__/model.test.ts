@@ -33,6 +33,17 @@ describe("lesson player model", () => {
     expect(url.origin).toBe("https://www.youtube-nocookie.com");
     expect(url.pathname).toBe("/embed/dQw4w9WgXcQ");
     expect(url.searchParams.get("playsinline")).toBe("1");
+    expect(url.searchParams.has("start")).toBe(false);
+  });
+
+  it("plays one stretch of a clip with start and end", () => {
+    const url = new URL(clipUrl("dQw4w9WgXcQ", 29, 135)!);
+    expect(url.searchParams.get("start")).toBe("29");
+    expect(url.searchParams.get("end")).toBe("135");
+    const fromZero = new URL(clipUrl("dQw4w9WgXcQ", 0, 23)!);
+    expect(fromZero.searchParams.has("start")).toBe(false);
+    expect(fromZero.searchParams.get("end")).toBe("23");
+    expect(new URL(clipUrl("dQw4w9WgXcQ", 50, 10)!).searchParams.has("end")).toBe(false);
   });
 
   it("returns to the lesson after Discord sign-in, never to another site", () => {

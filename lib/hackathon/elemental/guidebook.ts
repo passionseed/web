@@ -237,11 +237,49 @@ export const QUALIFIER = {
   ],
 };
 
-export const WORKSHOPS = {
+export interface WorkshopRecording {
+  title: string;
+  /** Length as m:ss. */
+  length: string;
+  /** Unlisted video on the Passion Seed YouTube channel. */
+  url: string;
+}
+
+export interface Workshop {
+  when: string;
+  title: string;
+  body: string;
+  /** Short lessons cut from the recording, in order. */
+  recordings?: readonly WorkshopRecording[];
+}
+
+/** The 5 Dec recordings, cut into short lessons (the same videos the Island lessons play). */
+export const WORKSHOPS: { title: string; items: readonly Workshop[]; notes: readonly string[] } = {
   title: "เวิร์กช็อปสด 3 ครั้ง",
   items: [
-    { when: "ส. 5 ธ.ค. · 10:00", title: "สัมภาษณ์ และหากลุ่มลูกค้า", body: "หาคนที่เจอปัญหาจริง แล้วถามให้ได้ความจริง" },
-    { when: "ส. 5 ธ.ค. · 19:00", title: "สร้างผลงาน ทำเว็บแอป", body: "จากปัญหาที่ได้ยิน ไปเป็นผลงานที่ลองใช้ได้" },
+    {
+      when: "ส. 5 ธ.ค. · 10:00",
+      title: "สัมภาษณ์ และหากลุ่มลูกค้า",
+      body: "หาคนที่เจอปัญหาจริง แล้วถามให้ได้ความจริง",
+      recordings: [
+        { title: "ไอเดียเจ๋งแค่ไหน ก็ไม่มีความหมาย ถ้าแก้ปัญหาที่ไม่มีใครมีจริง", length: "3:42", url: "https://youtu.be/c_pQcSlqZl4" },
+        { title: "หาคนจาก 3 วง", length: "3:36", url: "https://youtu.be/p525QCoWBGw" },
+        { title: "Mom Test: ถามยังไงให้ได้ความจริง", length: "4:22", url: "https://youtu.be/aURPS4LRcMw" },
+        { title: "จากเรื่องที่ได้ยิน สู่ไอเดีย", length: "4:19", url: "https://youtu.be/1Mf0i5RWzSc" },
+        { title: "มีไอเดียแล้ว ทดสอบก่อนสร้าง", length: "1:50", url: "https://youtu.be/GLTVAYiV7ow" },
+        { title: "สรุป: 6 ขั้น จากระบบ ถึงไอเดีย", length: "2:03", url: "https://youtu.be/ddiikU_agtQ" },
+      ],
+    },
+    {
+      when: "ส. 5 ธ.ค. · 19:00",
+      title: "สร้างผลงาน ทำเว็บแอป",
+      body: "จากปัญหาที่ได้ยิน ไปเป็นผลงานที่ลองใช้ได้",
+      recordings: [
+        { title: "มีแค่แท็บเล็ต ก็ทำแอปได้: AI Studio กับ v0", length: "2:00", url: "https://youtu.be/10t_ylj0oz4" },
+        { title: "มีคอม: ติดตั้ง OpenCode กับ SeedStack", length: "3:14", url: "https://youtu.be/e9c0DQdP5w0" },
+        { title: "ทำเว็บให้สวย แก้ แล้วแชร์ลิงก์", length: "4:18", url: "https://youtu.be/PLXIuNQSzCg" },
+      ],
+    },
     { when: "จ. 7 ธ.ค. · 19:00", title: "การนำเสนอ (Pitching)", body: "โดย DooDee Future" },
   ],
   notes: [`ทอล์กพิเศษจาก EnLAW ส. 5 ธ.ค. เวลา${TBA}`, "เรียนเองได้ตลอดสัปดาห์ และถามได้ในฟอรัมถาม-ตอบ"],

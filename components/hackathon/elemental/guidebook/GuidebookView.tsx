@@ -412,6 +412,24 @@ function Workshops() {
               <p className="text-sm" style={soft}>
                 {w.body}
               </p>
+              {w.recordings && w.recordings.length > 0 && (
+                <div className="space-y-1 pt-2">
+                  <p className="text-sm font-semibold">ดูย้อนหลัง</p>
+                  <ol className="space-y-1 text-sm">
+                    {w.recordings.map((r) => (
+                      <li key={r.url}>
+                        <a href={r.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-baseline gap-1.5">
+                          <span className={textLink}>{r.title}</span>
+                          <span className="font-mono text-xs" style={{ ...soft, fontFamily: EL_FONT.mono }}>
+                            {r.length}
+                          </span>
+                          <ExternalLink aria-hidden="true" className="h-3.5 w-3.5 shrink-0 self-center" style={soft} />
+                        </a>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              )}
             </Box>
           </li>
         ))}
