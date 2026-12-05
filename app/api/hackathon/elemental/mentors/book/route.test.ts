@@ -2,7 +2,7 @@
 import { NextRequest } from "next/server";
 
 import { sendMentorNotifications } from "@/lib/hackathon/elemental/mentor-notify";
-import { MentorBookError, bookMentorTalk } from "@/lib/supabase/elemental-mentor-door";
+import { MentorBookError, bookMentorTalk, saveBookingTopic } from "@/lib/supabase/elemental-mentor-door";
 
 import { POST } from "./route";
 
@@ -26,18 +26,18 @@ jest.mock("@/lib/supabase/elemental-mentor-door", () => {
       super(code);
     }
   }
-  return { MentorBookError, bookMentorTalk: jest.fn() };
+  return { MentorBookError, bookMentorTalk: jest.fn(), saveBookingTopic: jest.fn(async () => true) };
 });
 
 const MENTOR = "00000000-0000-4000-8000-0000000000a1";
 const SLOT = "2026-12-07T07:00:00.000Z";
 
-function book(slot: unknown = `${MENTOR}|${SLOT}`) {
+function book(slot: unknown = `${MENTOR}|${SLOT}`, topic: unknown = "  ปัญหาที่เลือกแคบพอไหม  ") {
   return POST(
     new NextRequest("https://www.passionseed.org/api/hackathon/elemental/mentors/book", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ slot, team_id: "someone-elses-team" }),
+      body: JSON.stringify({ slot, topic, team_id: "someone-elses-team" }),
     })
   );
 }
@@ -54,6 +54,7 @@ describe("POST /api/hackathon/elemental/mentors/book", () => {
     const res = await book();
     expect(res.status).toBe(200);
     expect(bookMentorTalk).toHaveBeenCalledWith(USER.id, MENTOR, SLOT);
+    expect(saveBookingTopic).toHaveBeenCalledWith("b1", "ปัญหาที่เลือกแคบพอไหม");
     expect(sendMentorNotifications).not.toHaveBeenCalled();
     await Promise.all(afterTasks.map((t) => t()));
     expect(sendMentorNotifications).toHaveBeenCalledWith("mentor_invite", { bookingId: "b1", limit: 1 });
@@ -63,6 +64,16 @@ describe("POST /api/hackathon/elemental/mentors/book", () => {
     (bookMentorTalk as jest.Mock).mockResolvedValue({ bookingId: "b1", mentorId: MENTOR, mentorName: "A", slot: SLOT, already: true });
     expect((await book()).status).toBe(200);
     expect(afterTasks).toHaveLength(0);
+    expect(saveBookingTopic).not.toHaveBeenCalled();
+  });
+
+  it("no topic: 400 with its Thai line, nothing booked", async () => {
+    for (const topic of [null, "", "   \n ", 42]) {
+      const res = await book(undefined, topic);
+      expect(res.status).toBe(400);
+      expect((await res.json()).code).toBe("topic_missing");
+    }
+    expect(bookMentorTalk).not.toHaveBeenCalled();
   });
 
   it("signed out: 401, nothing booked", async () => {

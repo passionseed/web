@@ -126,8 +126,24 @@ export async function ensureElementalMentor(mentorId: string, edition = "element
   }
 }
 
+/**
+ * Saves what the team wants to talk about on a booking just made (the mentor
+ * reads it on their bookings). Only fills an empty note, so a repeat never
+ * overwrites one. Never throws: the booking stands without it.
+ */
+export async function saveBookingTopic(bookingId: string, topic: string): Promise<boolean> {
+  try {
+    const { error } = await createAdminClient().from("mentor_bookings").update({ notes: topic }).eq("id", bookingId).is("notes", null);
+    if (error) console.error(`[mentor door] topic not saved: ${error.code ?? "error"}`);
+    return !error;
+  } catch {
+    console.error("[mentor door] topic not saved: error");
+    return false;
+  }
+}
+
 /** What a team sees about a mentor beyond name, specialty and university: photo, short bio, profile links, and how booked they are. */
-export type MentorCard = { photoUrl: string | null; bio: string; links: MentorLink[]; booked: number };
+export type MentorCard = { nickname: string; photoUrl: string | null; bio: string; links: MentorLink[]; booked: number };
 
 /**
  * Photos, bios, links and booked counts for the mentors on the door, approved
@@ -140,7 +156,7 @@ export async function loadMentorCards(mentorIds: string[], now = new Date()): Pr
   if (mentorIds.length === 0) return out;
   const db = createAdminClient();
   const [profiles, bookings] = await Promise.all([
-    db.from("mentor_profiles").select("id, photo_url, bio, instagram_url, linkedin_url, website_url").in("id", mentorIds).eq("is_approved", true),
+    db.from("mentor_profiles").select("id, nickname, photo_url, bio, instagram_url, linkedin_url, website_url").in("id", mentorIds).eq("is_approved", true),
     db
       .from("mentor_bookings")
       .select("mentor_id")
@@ -152,10 +168,10 @@ export async function loadMentorCards(mentorIds: string[], now = new Date()): Pr
   if (profiles.error) return out;
   const booked = new Map<string, number>();
   for (const b of (bookings.error ? [] : (bookings.data ?? [])) as { mentor_id: string }[]) booked.set(b.mentor_id, (booked.get(b.mentor_id) ?? 0) + 1);
-  type Row = { id: string; photo_url: string | null; bio: string | null; instagram_url: string | null; linkedin_url: string | null; website_url: string | null };
+  type Row = { id: string; nickname: string | null; photo_url: string | null; bio: string | null; instagram_url: string | null; linkedin_url: string | null; website_url: string | null };
   for (const row of (profiles.data ?? []) as Row[]) {
     const photo = typeof row.photo_url === "string" && row.photo_url.startsWith("https://") ? row.photo_url : null;
-    out.set(row.id, { photoUrl: photo, bio: (row.bio ?? "").trim(), links: mentorLinks(row), booked: booked.get(row.id) ?? 0 });
+    out.set(row.id, { nickname: (row.nickname ?? "").trim(), photoUrl: photo, bio: (row.bio ?? "").trim(), links: mentorLinks(row), booked: booked.get(row.id) ?? 0 });
   }
   return out;
 }

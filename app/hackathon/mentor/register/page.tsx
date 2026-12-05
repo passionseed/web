@@ -22,7 +22,7 @@ import { EL } from "@/components/hackathon/poster/elemental/brand";
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 
 const FIELDS: Array<{
-  name: "full_name" | "email" | "password" | "profession" | "institution" | "bio";
+  name: "full_name" | "nickname" | "email" | "password" | "profession" | "institution" | "bio";
   label: string;
   hint?: string;
   type?: string;
@@ -33,6 +33,7 @@ const FIELDS: Array<{
   wide?: boolean;
 }> = [
   { name: "full_name", label: "ชื่อ-นามสกุล", hint: "Full name", autoComplete: "name", required: true },
+  { name: "nickname", label: "ชื่อเล่น", hint: "Nickname · นักเรียนเรียกคุณด้วยชื่อนี้", autoComplete: "nickname" },
   { name: "email", label: "อีเมล", hint: "Email", type: "email", autoComplete: "email", required: true },
   { name: "password", label: "รหัสผ่าน", hint: "อย่างน้อย 8 ตัว · Password", type: "password", autoComplete: "new-password", required: true },
   { name: "institution", label: "มหาวิทยาลัย หรือที่ทำงาน", hint: "University or workplace", autoComplete: "organization" },
@@ -64,6 +65,7 @@ export default function MentorRegisterPage() {
   const [error, setError] = useState("");
   const [form, setForm] = useState({
     full_name: "",
+    nickname: "",
     email: "",
     password: "",
     profession: "",
@@ -197,6 +199,7 @@ export default function MentorRegisterPage() {
                   placeholder={f.placeholder}
                   required={f.required}
                   minLength={f.name === "password" ? 8 : undefined}
+                  maxLength={f.name === "nickname" ? 40 : undefined}
                   autoComplete={f.autoComplete}
                   className={FIELD_CLASS}
                   style={FIELD}
