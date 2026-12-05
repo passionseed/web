@@ -33,6 +33,7 @@ import {
 import { createCanvasGuard } from "@/lib/whiteboard/canvas-guard";
 import { fetchOrder, imageUrl } from "@/lib/whiteboard/images";
 import { exportBackgroundFor, loadBoardSettings } from "@/lib/whiteboard/settings";
+import { saveRetryDelay } from "@/lib/whiteboard/save-backoff";
 import { createClient } from "@/utils/supabase/client";
 
 import { compressForUpload } from "./compressImage";
@@ -237,6 +238,9 @@ export function useWhiteboardSync({
   const listeners = useRef(new Map<BoardEvent, Set<(payload: unknown) => void>>());
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const saving = useRef<Promise<void> | null>(null);
+  // Failed saves in a row, and the earliest moment the next try may go out (save-backoff.ts).
+  const saveFailures = useRef(0);
+  const retryAt = useRef(0);
   const lastSceneVersion = useRef(-1);
   // Who may change each SHIFT canvas; Postgres enforces the same rule on save (canvas-access.ts).
   const [guard] = useState(() => createCanvasGuard<OrderedExcalidrawElement>(initialElements));
@@ -409,7 +413,9 @@ export function useWhiteboardSync({
 
   const scheduleSave = useCallback((delay = SAVE_DEBOUNCE_MS) => {
     if (saveTimer.current) clearTimeout(saveTimer.current);
-    saveTimer.current = setTimeout(() => void saveRef.current(), delay);
+    // After a failure, new edits wait out the backoff too instead of retrying in 1.2 s.
+    const wait = Math.max(delay, retryAt.current - Date.now());
+    saveTimer.current = setTimeout(() => void saveRef.current(), wait);
   }, []);
 
   const save = useCallback(
@@ -429,6 +435,8 @@ export function useWhiteboardSync({
             body: JSON.stringify({ elements: stampAuthor(changed, myId) }),
             keepalive: opts?.keepalive && JSON.stringify(changed).length < 60_000,
           });
+          saveFailures.current = 0;
+          retryAt.current = 0;
           markSeen(savedSeen.current, changed);
           applyCorrections(result, changed);
           // Others show canvas edits from the database: tell them this save is through.
@@ -440,7 +448,10 @@ export function useWhiteboardSync({
         } catch {
           writeBackup();
           setSaveState(navigator.onLine ? "error" : "offline");
-          scheduleSave(5000);
+          saveFailures.current += 1;
+          const delay = saveRetryDelay(saveFailures.current);
+          retryAt.current = Date.now() + delay;
+          scheduleSave(delay);
         } finally {
           saving.current = null;
         }

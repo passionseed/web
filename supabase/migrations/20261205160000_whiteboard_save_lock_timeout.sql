@@ -1,0 +1,11 @@
+-- Whiteboard saves give up after 3 s waiting for the board, instead of queueing forever.
+--
+-- whiteboard_merge_elements locks the board row (FOR UPDATE) for the whole merge. The API calls
+-- it as service_role, which has no statement timeout, so on 4 and 5 Dec saves to busy team boards
+-- queued behind each other, Vercel killed the waiting functions at 10 s, browsers retried, and the
+-- queue grew until Postgres stopped answering. A save that cannot get the lock now fails with
+-- 55P03; the API answers 503 and the browser keeps its copy and retries with backoff.
+--
+-- lock_timeout (unlike statement_timeout) takes effect when set on the function itself.
+-- Idempotent: ALTER FUNCTION ... SET can run any number of times.
+ALTER FUNCTION public.whiteboard_merge_elements(UUID, JSONB) SET lock_timeout = '3s';

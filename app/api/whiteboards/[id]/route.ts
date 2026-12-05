@@ -5,6 +5,7 @@ import { deleteBoard, patchBoard, removeMember } from "@/lib/supabase/whiteboard
 import { compactElements } from "@/lib/whiteboard/compact";
 import { patchBoardSchema, stampAuthor } from "@/lib/whiteboard/core";
 import { guardBoard, readJson } from "@/lib/whiteboard/route-guard";
+import { isBoardBusyError } from "@/lib/whiteboard/save-backoff";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -31,6 +32,11 @@ export async function PATCH(request: Request, { params }: Params) {
     const result = await patchBoard(id, elements ? { ...patch, elements } : patch);
     return NextResponse.json({ ok: true, ...result });
   } catch (error) {
+    if (isBoardBusyError(error)) {
+      // The browser keeps its copy and tries again after a pause. Sending the same elements
+      // twice is safe: the merge keeps the newest version of each.
+      return NextResponse.json({ error: "Board is busy, saving again shortly" }, { status: 503, headers: { "Retry-After": "5" } });
+    }
     return safeServerError("Failed to save board", error);
   }
 }
