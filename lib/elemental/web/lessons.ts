@@ -87,7 +87,8 @@ export interface Lesson {
 
 /**
  * The lessons: the research, interview and ideation workshop of Sat 5 Dec 2026
- * (L2 "Find your one person" and the session around it), cut into six lessons.
+ * (L2 "Find your one person" and the session around it), cut into six lessons,
+ * then three from that evening's build session (tools, SeedStack, design).
  * Each lesson is one unlisted video on the Passion Seed YouTube channel; a
  * part plays its stretch of that video (start/end), so the pause cards
  * burned into the video between parts are never shown here: the stop below
@@ -210,6 +211,87 @@ export const LESSONS: readonly Lesson[] = [
     id: "six-steps",
     title: "สรุป: 6 ขั้น จากระบบ ถึงไอเดีย",
     parts: [{ title: "6 ขั้น จากระบบ ถึงไอเดีย", youtubeId: "ddiikU_agtQ", end: 122, stop: null }],
+  },
+  // The evening build session of the same day.
+  {
+    id: "tablet-storyboard",
+    title: "มีแค่แท็บเล็ต: วาดแอปเป็นสตอรีบอร์ดก่อน แล้วค่อยสั่ง AI",
+    parts: [
+      {
+        title: "สำหรับคนที่ไม่มีคอม",
+        youtubeId: "10t_ylj0oz4",
+        end: 45,
+        // The host's ask.
+        stop: { kind: "do_it_now", prompt: "วาดแอปของเราออกมาเป็นสตอรีบอร์ดก่อน ยิ่งละเอียดยิ่งดี" },
+      },
+      {
+        title: "AI Studio กับ v0",
+        youtubeId: "10t_ylj0oz4",
+        start: 52,
+        end: 90,
+        stop: {
+          kind: "choice",
+          // [TH-REVIEW] the host's question, tidied from the recording; the options are the two tools as he described them.
+          prompt: "อยากแก้ไขได้เยอะ หรืออยากให้สวยไปเลย?",
+          options: [
+            { id: "ai-studio", label: "AI Studio: พิมพ์ได้เยอะ" },
+            { id: "v0", label: "v0: สวย แต่พิมพ์ได้ราว 7-8 ข้อความต่อวัน" },
+          ],
+        },
+      },
+      { title: "ลองทำแอปง่าย ๆ", youtubeId: "10t_ylj0oz4", start: 97, end: 119, stop: null },
+    ],
+  },
+  {
+    id: "install-seedstack",
+    title: "ติดตั้ง SeedStack ใน 8 ขั้น",
+    parts: [
+      {
+        title: "OpenCode กับ DeepSeek",
+        youtubeId: "e9c0DQdP5w0",
+        end: 85,
+        // The host's question to the room.
+        stop: { kind: "question", prompt: "มีใครรู้บ้างว่า สกิลของ AI มันคืออะไร?", placeholder: "พิมพ์คำตอบ" },
+      },
+      {
+        title: "สกิลของ AI · แบบ A กับ แบบ B",
+        youtubeId: "e9c0DQdP5w0",
+        start: 92,
+        end: 150,
+        stop: {
+          kind: "choice",
+          // [TH-REVIEW] written for the player; the options quote the whiteboard's step 8.
+          prompt: "ทีมเราจะใช้แบบไหน?",
+          options: [
+            { id: "guidance-build", label: "แบบ A: อยากเรียนรู้ ทำทีละขั้นกับ AI" },
+            { id: "auto-build", label: "แบบ B: เวลาน้อย อยากได้ลิงก์ไวสุด" },
+          ],
+        },
+      },
+      { title: "4 เครื่องมือที่จะมาตอนแอปต้องใช้", youtubeId: "e9c0DQdP5w0", start: 157, end: 194, stop: null },
+    ],
+  },
+  {
+    id: "make-it-yours",
+    title: "อยากทำเว็บให้สวยขึ้น: หา reference จาก Pinterest",
+    parts: [
+      {
+        title: "หา reference จาก Pinterest",
+        youtubeId: "PLXIuNQSzCg",
+        end: 99,
+        // [TH-REVIEW] the host's ask, tidied from the recording.
+        stop: { kind: "do_it_now", prompt: "หาเว็บที่ชอบใน Pinterest แล้วส่งรูปให้ AI ทำเว็บ" },
+      },
+      {
+        title: "บอก AI ว่าอยากแก้อะไร",
+        youtubeId: "PLXIuNQSzCg",
+        start: 106,
+        end: 174,
+        // The host's words.
+        stop: { kind: "question", prompt: "อยากแก้อะไรในเว็บของเรา? บอกมันไปได้เลย", placeholder: "พิมพ์คำตอบ" },
+      },
+      { title: "localhost กับลิงก์ที่แชร์ได้", youtubeId: "PLXIuNQSzCg", start: 181, end: 258, stop: null },
+    ],
   },
 ];
 
