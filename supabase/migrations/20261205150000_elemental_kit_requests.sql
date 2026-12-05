@@ -9,8 +9,9 @@
 --   elemental_kit_requests  the proposal and its status, one per team
 --   elemental_kit_shipping  recipient name, address and phone, one per request
 --
--- Students are minors. Both tables have RLS on and NO policies for anon or
--- authenticated: every read and write goes through server code with the
+-- Students are minors. Both tables have RLS on, no grants to anon,
+-- authenticated or elemental_bot, and only an admin-only SELECT policy (as on
+-- every elemental_* table): every read and write goes through server code with the
 -- service role after an explicit check (the student's own paid team, or an
 -- admin). The address is shown only on the admin list.
 --
@@ -65,11 +66,22 @@ create table if not exists public.elemental_kit_shipping (
 alter table public.elemental_kit_requests enable row level security;
 alter table public.elemental_kit_shipping enable row level security;
 
--- No policies on purpose: anon and authenticated get nothing.
-revoke all on table public.elemental_kit_requests from anon, authenticated;
-revoke all on table public.elemental_kit_shipping from anon, authenticated;
+-- Same rules as every elemental_* table (supabase/tests/elemental/core/security.test.sql):
+-- no grants to anon, authenticated or elemental_bot; service_role keeps access for
+-- the server code; an admin-only SELECT policy (with no grant it opens nothing).
+revoke all on table public.elemental_kit_requests from public, anon, authenticated, elemental_bot;
+revoke all on table public.elemental_kit_shipping from public, anon, authenticated, elemental_bot;
+grant all on table public.elemental_kit_requests to service_role;
+grant all on table public.elemental_kit_shipping to service_role;
+
+drop policy if exists "admins read elemental_kit_requests" on public.elemental_kit_requests;
+create policy "admins read elemental_kit_requests" on public.elemental_kit_requests for select to authenticated
+  using (exists (select 1 from public.user_roles where user_id = auth.uid() and role = 'admin'));
+drop policy if exists "admins read elemental_kit_shipping" on public.elemental_kit_shipping;
+create policy "admins read elemental_kit_shipping" on public.elemental_kit_shipping for select to authenticated
+  using (exists (select 1 from public.user_roles where user_id = auth.uid() and role = 'admin'));
 
 comment on table public.elemental_kit_requests is
-  'Elemental AirGradient kit proposals, one per team. Service role only (RLS on, no policies).';
+  'Elemental AirGradient kit proposals, one per team. Service role only (RLS on, no grants, admin-only SELECT policy).';
 comment on table public.elemental_kit_shipping is
   'Shipping name, address and phone for a kit request. Admin list only. Delete once the kit is returned.';
