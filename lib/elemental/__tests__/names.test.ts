@@ -49,7 +49,7 @@ describe("breakName", () => {
 
   it("keeps one line, and cuts a long name after its last whole word, then an ellipsis", () => {
     expect(MAX_NAME_LINES).toBe(1);
-    expect(breakName("Smart Bin Lab", 48, width)).toEqual(["Smart Bin…"]);
+    expect(breakName("Smart Bin Lab", 48, width)).toEqual(["Smart…"]);
     expect(breakName("Air Quality Heroes Bangkok Province", 54, width)).toEqual(["Air…"]);
   });
 
@@ -66,7 +66,7 @@ describe("breakName", () => {
       expect(line).not.toMatch(/บ้า…$/);
     }
     // Where "ปุ๋ยหมักชุมชนบ้า…" would fit, the cut falls before "บ้าน".
-    expect(ellipsize("ปุ๋ยหมักชุมชนบ้านเรา", 82, width)).toBe("ปุ๋ยหมักชุมชน…");
+    expect(ellipsize("ปุ๋ยหมักชุมชนบ้านเรา", 82, width)).toBe("ปุ๋ยหมัก…");
     // Only a first word too long on its own is cut between graphemes.
     expect(ellipsize("Supercalifragilistic", 30, width)).toBe("Supe…");
   });

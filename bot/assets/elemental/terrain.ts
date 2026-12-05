@@ -10,7 +10,7 @@
  * Each region has its own ground colour so it reads at Discord's preview
  * size: Aether's pale sage highland with heather, Water's teal marsh, Earth's
  * deep forest floor and golden fields, Air's grey-green alpine meadow and
- * Fire's dark ash.
+ * Fire's scorched ash (lighter away from the craters' black rock).
  */
 
 export const TERRAIN_PALETTE: Readonly<Record<string, string>> = {
@@ -32,9 +32,9 @@ export const TERRAIN_PALETTE: Readonly<Record<string, string>> = {
   C: "#C8A94A",
   c: "#9CB84A",
   // Air alpine meadow and mountain rock
-  A: "#B3BCC2",
-  a: "#CDD4D8",
-  B: "#A0AAB1",
+  A: "#A9B59C",
+  a: "#BFC9B2",
+  B: "#97A38D",
   G: "#8C9298",
   R: "#8A8C90",
   r: "#74767B",
@@ -43,9 +43,9 @@ export const TERRAIN_PALETTE: Readonly<Record<string, string>> = {
   N: "#F3F5F8",
   n: "#C9D1DB",
   // Fire ash, lava and the volcano
-  D: "#5B4A42",
-  d: "#4A3C36",
-  E: "#6D5A50",
+  D: "#8A6A55",
+  d: "#765A48",
+  E: "#9C7C64",
   e: "#E2662A",
   V: "#E8561E",
   Y: "#FFAE3C",

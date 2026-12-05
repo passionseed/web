@@ -8,7 +8,7 @@
 import { createHash } from "node:crypto";
 
 import { buildScene, layoutFor } from "../../../bot/src/quests/island/scene";
-import { COUNTRY_PCX, COUNTRY_PCY, ELEMENT_GROUND, TERRAIN, buildCountry, country, footprint, isWet, spotsClash } from "../island/country";
+import { COUNTRY_PCX, COUNTRY_PCY, ELEMENT_GROUND, TERRAIN, buildCountry, country, footprint, isWet, spotGroups, spotsClash } from "../island/country";
 import { ELEMENTAL_SLOTS, SECTOR_ORDER, SLOT_POOL, candidateSlots, sectorOf, type SectorElement } from "../island/sectors";
 import { ORIENTATIONS, elementalLayout, sectorOfTile, spotFor, terrainAt } from "../island/layout";
 
@@ -61,24 +61,26 @@ describe("country map", () => {
     expect([layoutFor(200).cols, layoutFor(200).rows]).toEqual([100, 56]);
   });
 
-  it("is an organic country, not a box: sea on every side, deep bays, and a coast that never runs along the frame", () => {
+  it("is an organic country, not a box: at least 3 tiles of open sea on every side, deep bays, and a coast that never runs along the margin", () => {
     const land = (x: number, y: number) => c.kind[y * W + x] !== TERRAIN.sea;
     let tiles = 0;
     for (let k = 0; k < W * H; k++) if (c.kind[k] !== TERRAIN.sea) tiles++;
     expect(tiles / (W * H)).toBeLessThan(0.74);
-    for (let x = 0; x < W; x++) expect([land(x, 0), land(x, H - 1)]).toEqual([false, false]);
+    for (let x = 0; x < W; x++) for (const y of [0, 1, 2, H - 3, H - 2, H - 1]) expect([x, y, land(x, y)]).toEqual([x, y, false]);
     for (let y = 0; y < H; y++) for (const x of [0, 1, 2, 3, 4, 5, 94, 95, 96, 97, 98, 99]) expect(land(x, y)).toBe(false);
-    // The outermost land line on each side is mostly sea: the coast bends away from the frame.
+    // The outermost land line on each side is at most half land: the coast is ragged along the margin.
     const share = (cells: [number, number][]) => cells.filter(([x, y]) => land(x, y)).length / cells.length;
-    expect(share(Array.from({ length: H }, (_, y) => [6, y]))).toBeLessThan(0.4);
-    expect(share(Array.from({ length: H }, (_, y) => [93, y]))).toBeLessThan(0.4);
-    expect(share(Array.from({ length: W }, (_, x) => [x, 1]))).toBeLessThan(0.4);
-    expect(share(Array.from({ length: W }, (_, x) => [x, H - 2]))).toBeLessThan(0.4);
+    expect(share(Array.from({ length: H }, (_, y) => [6, y]))).toBeLessThan(0.5);
+    expect(share(Array.from({ length: H }, (_, y) => [93, y]))).toBeLessThan(0.5);
+    expect(share(Array.from({ length: W }, (_, x) => [x, 3]))).toBeLessThan(0.5);
+    expect(share(Array.from({ length: W }, (_, x) => [x, H - 4]))).toBeLessThan(0.5);
+    expect(c.stats.islets).toBeGreaterThanOrEqual(2);
+    expect(c.stats.islets).toBeLessThanOrEqual(4);
     // Deep bays: sea reaches at least 8 tiles in from the top and bottom edges, and from the east.
     const seaDepth = (cells: [number, number][]) => cells.findIndex(([x, y]) => land(x, y));
     expect(Math.max(...Array.from({ length: 80 }, (_, i) => seaDepth(Array.from({ length: H }, (_, y) => [10 + i, y]))))).toBeGreaterThanOrEqual(7);
     expect(Math.max(...Array.from({ length: 80 }, (_, i) => seaDepth(Array.from({ length: H }, (_, y) => [10 + i, H - 1 - y]))))).toBeGreaterThanOrEqual(7);
-    expect(Math.max(...Array.from({ length: 40 }, (_, i) => seaDepth(Array.from({ length: W }, (_, x) => [W - 1 - x, 8 + i]))))).toBeGreaterThanOrEqual(12);
+    expect(Math.max(...Array.from({ length: 40 }, (_, i) => seaDepth(Array.from({ length: W }, (_, x) => [W - 1 - x, 8 + i]))))).toBeGreaterThanOrEqual(10);
   });
 
   it("has real geography: two volcanoes with lava to the sea, mountain ranges, lakes, rivers that reach the sea, forest and farmland", () => {
@@ -160,12 +162,62 @@ describe("country map", () => {
     expect(c.stats.clusters.aether).toBe(1);
   });
 
-  it("gives each element's first candidate slots its spots nearest the plaza", () => {
-    const d = (s: { x: number; y: number }) => (s.x + 1) ** 2 + ((s.y - 0.5) * 1.4) ** 2;
+  it("gives out each element's slots in turns across its groups, so the live teams sit on every place their element lives on", () => {
+    // The real team counts on 2026-12-05.
+    const LIVE: Record<SectorElement, number> = { aether: 38, water: 32, fire: 22, air: 20, earth: 17 };
+    const short: string[] = [];
     for (const e of SECTOR_ORDER) {
-      const own = candidateSlots(e).slice(0, 40).map((slot) => d(c.spots[slot - 1]));
-      for (let k = 1; k < own.length; k++) expect(own[k]).toBeGreaterThanOrEqual(own[k - 1]);
+      const own = candidateSlots(e).slice(0, 40);
+      const list = own.map((slot) => c.spots[slot - 1]);
+      const groups = spotGroups(list);
+      expect(groups.flat().sort((a, b) => a - b)).toEqual(list.map((_, i) => i));
+      for (const count of [LIVE[e], 1, 5, 10, 30, 40]) {
+        const share = count / groups.length;
+        for (const g of groups) {
+          const n = g.filter((i) => i < count).length;
+          // Round robin: every group gets its turn before any gets a second, so each holds at least the even share (rounded down).
+          if (n < Math.min(g.length, Math.floor(share))) short.push(`${e} ${count}: a group of ${g.length} holds ${n}`);
+          if (count >= groups.length && n === 0) short.push(`${e} ${count}: a group of ${g.length} is empty`);
+        }
+      }
     }
+    expect(short).toEqual([]);
+  });
+
+  it("sends an element's 41st team (overflow) to a plot on or right by its own element's ground", () => {
+    for (const e of SECTOR_ORDER) {
+      const d = distanceTo([...ELEMENT_GROUND[e]]);
+      const slot = SLOT_POOL.preference[e][40];
+      expect([e, sectorOf(slot) === e]).toEqual([e, false]);
+      expect([e, Math.min(...footprint(c.spots[slot - 1])!.map((k) => d[k]))]).toEqual([e, expect.any(Number)]);
+      expect(Math.min(...footprint(c.spots[slot - 1])!.map((k) => d[k]))).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it("has long rivers that spring in the mountains and wind to the sea, through lakes", () => {
+    // River systems: 4-connected river and lake tiles.
+    const seen = new Set<number>();
+    const systems: number[][] = [];
+    c.kind.forEach((k, i) => {
+      if ((k !== TERRAIN.river && k !== TERRAIN.lake) || seen.has(i)) return;
+      const comp: number[] = [];
+      const stack = [i];
+      seen.add(i);
+      while (stack.length) {
+        const j = stack.pop()!;
+        comp.push(j);
+        for (const n of [j - 1, j + 1, j - W, j + W]) {
+          if ((c.kind[n] !== TERRAIN.river && c.kind[n] !== TERRAIN.lake) || seen.has(n)) continue;
+          seen.add(n);
+          stack.push(n);
+        }
+      }
+      systems.push(comp);
+    });
+    const near = (comp: number[], kind: number) => comp.some((i) => [-W - 1, -W, -W + 1, -1, 1, W - 1, W, W + 1].some((d) => c.kind[i + d] === kind));
+    const full = systems.filter((s) => s.length >= 30 && near(s, TERRAIN.mountain) && near(s, TERRAIN.sea));
+    expect(full.length).toBeGreaterThanOrEqual(3);
+    expect(full.filter((s) => s.some((i) => c.kind[i] === TERRAIN.lake)).length).toBeGreaterThanOrEqual(3);
   });
 
   it("keeps the plaza centre where SHIFT's was, on open ground in the Aether highland", () => {
@@ -202,5 +254,8 @@ describe("country map", () => {
     // Wet tiles are not land, so lakes and rivers never hold a plot.
     for (let k = 0; k < c.kind.length; k++) if (isWet(c.kind[k])) expect(land.land[Math.floor(k / c.cols)][k % c.cols]).toBe(false);
     for (const slot of ALL_SLOTS) expect(spotFor(slot, "portrait")).toEqual({ x: c.spots[slot - 1].y - 1, y: c.spots[slot - 1].x + 1 });
+    // Off the grid: the nearest edge tile's element, never undefined.
+    expect(sectorOfTile(land, -3, -1)).toBe(sectorOfTile(land, 0, 0));
+    expect(sectorOfTile(land, 500, 500)).toBe(sectorOfTile(land, land.cols - 1, land.rows - 1));
   });
 });

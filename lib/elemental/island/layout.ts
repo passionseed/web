@@ -284,7 +284,9 @@ export function plazaCentrePx(layout: ElementalLayout): { x: number; y: number }
   return { x: layout.pcx * layout.tile, y: layout.pcy * layout.tile };
 }
 
-/** The element a tile's ground belongs to (healing's tint), in either orientation. */
+/** The element a tile's ground belongs to (healing's tint), in either orientation; a tile off the grid takes the nearest edge tile's. */
 export function sectorOfTile(layout: ElementalLayout, x: number, y: number): SectorElement {
-  return SECTOR_ORDER[layout.regions[y * layout.cols + x]];
+  const cx = Math.min(layout.cols - 1, Math.max(0, Math.floor(x)));
+  const cy = Math.min(layout.rows - 1, Math.max(0, Math.floor(y)));
+  return SECTOR_ORDER[layout.regions[cy * layout.cols + cx]] ?? SECTOR_ORDER[0];
 }

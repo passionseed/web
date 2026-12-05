@@ -20,8 +20,10 @@
  * 3. Each element's preference list is its own wedge by distance from the
  *    plaza (slot order), then every other slot by its distance to the nearest
  *    slot of the element on the Elemental country map
- *    (lib/elemental/island/country.ts, where each slot now stands; ties by
- *    slot), so an overflow team lands beside its own element's plots.
+ *    (lib/elemental/island/country.ts, where each slot now stands): first
+ *    the slots whose plot is nearest that element's own ground, then by
+ *    distance to its plots (ties by slot), so an overflow team still lands
+ *    on (or right by) its own element's ground.
  *
  * Steps 1 and 2 still read SHIFT's spots: they fix which element owns each
  * slot number, and teams already hold those numbers in the database, so the
@@ -34,7 +36,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { SPOTS, layoutFor } from "../../bot/src/quests/island/scene";
-import { buildCountry } from "../../lib/elemental/island/country";
+import { ELEMENT_GROUND, buildCountry, footprint } from "../../lib/elemental/island/country";
 
 /** Slots on the Elemental island. */
 export const POOL_SLOTS = 200;
@@ -120,7 +122,34 @@ export function buildSlotPool(): GeneratedSlotPool {
   });
 
   // Where each slot stands on the country map (its footprint centre is (x+1, y), as on SHIFT's lattice).
-  const spots = buildCountry(sectors).spots;
+  const country = buildCountry(sectors);
+  const spots = country.spots;
+  // Per element, each tile's distance (in tiles, 4-connected) to the nearest tile of that element's own ground.
+  const groundDistance = (element: Element): number[] => {
+    const { cols, rows, kind } = country;
+    const d = new Array<number>(cols * rows).fill(Infinity);
+    let frontier: number[] = [];
+    kind.forEach((k, i) => {
+      if (ELEMENT_GROUND[element].includes(k)) {
+        d[i] = 0;
+        frontier.push(i);
+      }
+    });
+    while (frontier.length) {
+      const next: number[] = [];
+      for (const i of frontier) {
+        const x = i % cols;
+        for (const n of [x > 0 ? i - 1 : -1, x < cols - 1 ? i + 1 : -1, i - cols, i + cols]) {
+          if (n >= 0 && n < d.length && d[n] === Infinity) {
+            d[n] = d[i] + 1;
+            next.push(n);
+          }
+        }
+      }
+      frontier = next;
+    }
+    return d;
+  };
   const countryCentre = (slot: number) => ({ x: spots[slot - 1].x + 1, y: spots[slot - 1].y });
   const preference = {} as Record<Element, number[]>;
   for (const element of POOL_ORDER) {
@@ -136,7 +165,11 @@ export function buildSlotPool(): GeneratedSlotPool {
           return [slot, Math.min(...home.map((h) => (h.x - c.x) ** 2 + (h.y - c.y) ** 2))];
         })
     );
-    const rest = [...reach.keys()].sort((a, b) => reach.get(a)! - reach.get(b)! || a - b);
+    // Overflow: first the slots whose plot touches this element's own ground (so a 41st Water team still
+    // lands on a river bank), nearest that ground first; then by distance to the element's plots.
+    const ground = groundDistance(element);
+    const touch = new Map([...reach.keys()].map((slot) => [slot, Math.min(...footprint(spots[slot - 1])!.map((k) => ground[k]))]));
+    const rest = [...reach.keys()].sort((a, b) => touch.get(a)! - touch.get(b)! || reach.get(a)! - reach.get(b)! || a - b);
     preference[element] = [...own, ...rest];
   }
 

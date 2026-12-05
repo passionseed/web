@@ -26,8 +26,8 @@ import { Surface, bitmap, hexRgba, pack } from "../island/surface";
 
 /** E10's pinned hashes of the same 30-team fixture (render.test.ts): full health must keep matching them. */
 const HEALTHY: Record<Orientation, string> = {
-  landscape: "3c57d7522e808cb32435c1830b09d96ebd45195eeb6638e8fb0c3378919a1992",
-  portrait: "73a0ffde574a5a361c4eecfe0741a16ed19b84f66d9e5c38eda3e125e8c701bb",
+  landscape: "89fd5d1d67ae83a6e73ba946560fa04aab05289ccc3bc598b560586ec16099d6",
+  portrait: "994c55e2cf0f6ebbb29d9599615a9e7e6befb20a50a4ffb0bfc6fc3c2a4379a9",
 };
 
 /**
@@ -35,12 +35,12 @@ const HEALTHY: Record<Orientation, string> = {
  * (MID). Update only with a healing art change you meant (and look at the PNG).
  */
 const STEP0: Record<Orientation, string> = {
-  landscape: "a09e3b591e6cf805b1718ed46dc99be520ffa4ac104dea6af284d039c2440310",
-  portrait: "19d0d3181d6d011f07f55d7ce7f54cdc05f77982ea42abd02bc59e02783ccd1f",
+  landscape: "695b0706b001f16913a75e991048ce86d518e475d3253e70d7223af01aa93ed0",
+  portrait: "c7cd795ed331aefac587b7c97a58e6223537446ca0798c9e4cd7a5c156e9d6ee",
 };
 const MID_PINNED: Record<Orientation, string> = {
-  landscape: "c58fecb0085f2f0542ee5de49e65857ee764661022b6300b64878fe5c4c78c4a",
-  portrait: "34824ed37161d7aee2c18944de40f6b8490616676c802e402aa241f1ec8de8b4",
+  landscape: "eabc80ed6a396a679993d1222212aca2e07d3fe094cd37134bbe3020228fcd7b",
+  portrait: "8e6947b166fe69a398813fac86185857914c9bb0e9411ea365cc632947fa6b84",
 };
 
 const SICK: ElementHealth = { water: 0, earth: 0, air: 0, fire: 0, aether: 0 };

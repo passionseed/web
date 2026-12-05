@@ -24,7 +24,7 @@ import { spriteSize } from "../../../bot/src/quests/island/scene";
 import { paintHealth } from "./healing";
 import { elementalLayout, plazaCentrePx, tileAt, type ElementalLayout, type Orientation } from "./layout";
 import { paintTerrain } from "./terrain";
-import { placePlot, pipsOf, stageOf, type PlotDrawing, type PlotPlacement } from "./overlays";
+import { labelRooms, placePlot, pipsOf, stageOf, type PlotDrawing, type PlotPlacement } from "./overlays";
 import { cleanName, drawName, namesFor, type NameFont } from "./names";
 import { drawTag } from "./pixelFont";
 import { ElementalSceneError, type ElementalScene } from "./scene";
@@ -107,7 +107,8 @@ export function renderIslandPixels(scene: Pick<ElementalScene, "plots">, options
   const layout = elementalLayout(orientation);
   const inputs = readPlots(scene);
   const fitName = namesFor(options?.names, orientation);
-  const plots = inputs.map((p) => placePlot(layout, p, fitName?.(p.name) ?? null));
+  const rooms = fitName ? labelRooms(layout, inputs) : null;
+  const plots = inputs.map((p) => placePlot(layout, p, fitName?.(p.name, rooms?.get(p.slot)) ?? null));
   const surface = new Surface(layout.width, layout.height);
   const t = layout.tile;
 

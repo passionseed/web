@@ -19,10 +19,10 @@ import { flagSprite } from "../../../bot/assets/elemental/sprites";
 
 import { elementalLayout, treeBase, type ElementalLayout, type Orientation } from "./layout";
 import { MAX_BADGE_PIPS, MAX_STAGE, type ElementalScene } from "./scene";
-import { nameRect, type FittedName } from "./names";
+import { LABEL_ROOM_MAX, LABEL_SPACING, NAME_FONT_PX, maxLabelWidth, nameRect, type FittedName } from "./names";
 import { TAG_GLYPH, plotTag } from "./pixelFont";
 import type { SectorElement } from "./sectors";
-import { spriteBox } from "./surface";
+import { bitmap, spriteBox } from "./surface";
 
 /** A sprite to draw: its key and top-left corner. */
 export interface PlacedSprite {
@@ -143,4 +143,80 @@ export interface ElementalPlotBox {
 /** The box each plot takes on the picture renderIsland draws for this scene and orientation, in slot order. */
 export function plotBoxes(scene: Pick<ElementalScene, "plots">, orientation: Orientation): ElementalPlotBox[] {
   return placePlots(scene, elementalLayout(orientation)).map(({ slot, box }) => ({ slot, left: box.x, top: box.y, width: box.w, height: box.h }));
+}
+
+/** A label's height: one line (names.ts). */
+const LABEL_H = NAME_FONT_PX + 7;
+
+/** Each row's opaque columns of a sprite, [min, max] from its left edge, or null for an empty row. */
+const rowSpans = new Map<string, ([number, number] | null)[]>();
+function spansOf(sprite: string): ([number, number] | null)[] {
+  let spans = rowSpans.get(sprite);
+  if (spans) return spans;
+  const b = bitmap(sprite);
+  spans = [];
+  for (let j = 0; j < b.h; j++) {
+    let lo = -1;
+    let hi = -1;
+    for (let i = 0; i < b.w; i++) {
+      if (!b.px[j * b.w + i]) continue;
+      if (lo < 0) lo = i;
+      hi = i;
+    }
+    spans.push(lo < 0 ? null : [lo, hi]);
+  }
+  rowSpans.set(sprite, spans);
+  return spans;
+}
+
+/**
+ * How wide each plot's name label may be, by the real free space around it
+ * in this picture: half the gap to the nearest label it would share a line
+ * with, and up to the nearest pixel of another plot's tree, flag or lantern
+ * in the label's band, less LABEL_SPACING; never under maxLabelWidth (what
+ * the lattice always leaves: country.ts spotsClash) and never over
+ * LABEL_ROOM_MAX. Labels sized this way never touch, and a label wider than
+ * the default never covers a tree.
+ */
+export function labelRooms(layout: ElementalLayout, plots: readonly Pick<PlotPlacement, "slot" | "stage" | "element" | "lit">[]): Map<number, number> {
+  const placed = plots.map((p) => {
+    const { cx, baseY } = treeBase(layout, p.slot);
+    const tree = `stage_${stageOf(p.stage)}`;
+    const size = spriteBox(tree);
+    const treeX = cx - Math.floor(size.w / 2);
+    const flag = spriteBox(flagSprite(p.element));
+    const boxes: SceneRect[] = [{ x: treeX, y: baseY - FLAG_LIFT - flag.h, w: flag.w, h: flag.h }];
+    if (p.lit) {
+      const l = spriteBox("lantern");
+      boxes.push({ x: treeX + size.w - l.w, y: baseY - LANTERN_LIFT - l.h, w: l.w, h: l.h });
+    }
+    return { slot: p.slot, cx, baseY, tree, treeX, treeY: baseY - size.h, boxes };
+  });
+  const out = new Map<number, number>();
+  const floor = maxLabelWidth(layout.orientation);
+  for (const a of placed) {
+    let half = LABEL_ROOM_MAX / 2;
+    const top = a.baseY;
+    const bottom = a.baseY + LABEL_H;
+    // The room left by something spanning columns [lo, hi] in the label's band.
+    const block = (lo: number, hi: number) => {
+      if (hi < a.cx) half = Math.min(half, a.cx - hi - 1 - LABEL_SPACING);
+      else if (lo > a.cx) half = Math.min(half, lo - a.cx - 1 - LABEL_SPACING);
+      else half = 0;
+    };
+    for (const b of placed) {
+      if (b === a) continue;
+      // Another label on the same line: each keeps to its half of the gap.
+      if (Math.abs(b.baseY - a.baseY) < LABEL_H + 1) half = Math.min(half, (Math.abs(b.cx - a.cx) - LABEL_SPACING) / 2);
+      // Another plot's tree: its opaque pixels on the label's rows.
+      const spans = spansOf(b.tree);
+      for (let y = Math.max(top, b.treeY); y < Math.min(bottom, b.treeY + spans.length); y++) {
+        const span = spans[y - b.treeY];
+        if (span) block(b.treeX + span[0], b.treeX + span[1]);
+      }
+      for (const r of b.boxes) if (r.y < bottom && r.y + r.h > top) block(r.x, r.x + r.w - 1);
+    }
+    out.set(a.slot, Math.max(floor, Math.min(LABEL_ROOM_MAX, Math.floor(half) * 2)));
+  }
+  return out;
 }
