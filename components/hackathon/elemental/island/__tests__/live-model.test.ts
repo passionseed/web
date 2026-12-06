@@ -50,7 +50,12 @@ describe("plotSheet", () => {
 
   it("falls back to the plot number with no project name, and caps the stage at 7", () => {
     const sheet = plotSheet(plot(7, { projectName: "", counted: 12, boxes: ALL_BOXES }));
-    expect(sheet).toMatchObject({ name: "07", numbered: true, stage: 7, filled: 7 });
+    expect(sheet).toMatchObject({ name: "07", numbered: true, stage: 7, filled: 7, columnsKnown: true });
+  });
+
+  it("does not claim columns when the stage disagrees with them (the older read: testers, no bitmask)", () => {
+    expect(plotSheet(plot(5, { counted: 3, boxes: 0 })).columnsKnown).toBe(false);
+    expect(plotSheet(plot(5, { counted: 0, boxes: 0 })).columnsKnown).toBe(true);
   });
 });
 

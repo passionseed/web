@@ -115,6 +115,13 @@ export interface PlotSheetModel {
   stage: number;
   columns: SheetColumn[];
   filled: number;
+  /**
+   * False when the tree stage and the columns disagree: the island came from
+   * the older read (before 20261206050000), where the stage is still the
+   * tester count and no columns are stored. The sheet then shows the stage
+   * only, never 7 empty columns next to a grown tree.
+   */
+  columnsKnown: boolean;
 }
 
 /** The 7 columns from a stored bitmask (bit i = EVIDENCE_ZONES[i]; evidence.ts holds the rule). */
@@ -126,14 +133,17 @@ export function sheetColumns(boxes: unknown): SheetColumn[] {
 export function plotSheet(plot: Pick<ElementalPublicPlot, "slot" | "element" | "projectName" | "counted" | "boxes">): PlotSheetModel {
   const name = cleanName(plot.projectName);
   const columns = sheetColumns(plot.boxes);
+  const stage = Math.min(MAX_STAGE, Math.max(0, Math.floor(plot.counted) || 0));
+  const filled = columns.filter((c) => c.filled).length;
   return {
     slot: plot.slot,
     name: name ?? plotLabel(plot.slot),
     numbered: !name,
     element: plot.element,
-    stage: Math.min(MAX_STAGE, Math.max(0, Math.floor(plot.counted) || 0)),
+    stage,
     columns,
-    filled: columns.filter((c) => c.filled).length,
+    filled,
+    columnsKnown: stage === filled,
   };
 }
 

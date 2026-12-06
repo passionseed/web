@@ -319,6 +319,22 @@ describe("paintHealth", () => {
     expect(changed(surface.px, drawing.px)).toEqual([]);
   });
 
+  it("with bare: false tints the sectors but strips no leaves (the live island's swaying trees)", () => {
+    const drawing = renderIslandPixels(fixture(), { layout: "landscape" });
+    const bare = new Surface(drawing.width, drawing.height);
+    bare.px.set(drawing.px);
+    paintHealth(bare, { layout: drawing.layout, health: SICK, trees: treesOf(drawing) });
+    const tintOnly = new Surface(drawing.width, drawing.height);
+    tintOnly.px.set(drawing.px);
+    paintHealth(tintOnly, { layout: drawing.layout, health: SICK, trees: treesOf(drawing), bare: false });
+    expect(changed(tintOnly.px, drawing.px).length).toBeGreaterThan(0);
+    expect(changed(tintOnly.px, bare.px).length).toBeGreaterThan(0);
+    // On a clear layer it writes no opaque pixel (nothing to tint, no crowns).
+    const clear = new Surface(drawing.width, drawing.height);
+    paintHealth(clear, { layout: drawing.layout, health: SICK, trees: treesOf(drawing), bare: false });
+    expect(clear.px.every((v) => (v >>> 24) === 0)).toBe(true);
+  });
+
   it.each(ORIENTATIONS)("%s: paints 175 plots at step 0 in under 300 ms", (layout) => {
     const scene = crowd();
     // Warm the layout and sprite caches, as a running bot has them.

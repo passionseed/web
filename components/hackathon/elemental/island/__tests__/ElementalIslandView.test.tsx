@@ -191,6 +191,17 @@ describe("the live island's plots", () => {
     expect(within(sheet).getByRole("link", { name: ISLAND_COPY.homeLink })).toHaveAttribute("href", "/hackathon/elemental/home");
   });
 
+  it("shows only the stage, never 7 empty columns, when the island came from the older read", () => {
+    const older = SEEDED.map((p) => ({ ...p, boxes: 0 }));
+    render(<ElementalIslandView island={island(older)} viewer={{ slot: 3, boardHref: "/whiteboard/board-1" }} />);
+    fireEvent.click(screen.getByRole("button", { name: ISLAND_COPY.openMine }));
+    const sheet = screen.getByRole("dialog", { name: "Rain Barrel Tracker" });
+    expect(within(sheet).getByText(ISLAND_COPY.sheetStage(2))).toBeInTheDocument();
+    expect(within(sheet).queryByRole("list")).not.toBeInTheDocument();
+    expect(within(sheet).queryByText(ISLAND_COPY.columnsHeading)).not.toBeInTheDocument();
+    expect(within(sheet).getByRole("link", { name: ISLAND_COPY.openBoard })).toBeInTheDocument();
+  });
+
   it("ignores a viewer whose slot is not on this island", () => {
     render(<ElementalIslandView island={island(SEEDED)} viewer={{ slot: 77, boardHref: "/whiteboard/x" }} />);
     expect(screen.queryByRole("button", { name: ISLAND_COPY.openMine })).not.toBeInTheDocument();

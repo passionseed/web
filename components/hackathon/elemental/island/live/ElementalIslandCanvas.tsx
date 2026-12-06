@@ -100,7 +100,7 @@ export default function ElementalIslandCanvas({ plots, health, orientation, vers
       const f = elementalFrames(scene, { layout: orientation, health, names });
       const { width, height } = f.scene;
       const decorPx = new Surface(width, height);
-      f.decor(decorPx);
+      f.decor(decorPx, { health: false });
       const decorCanvas = document.createElement("canvas");
       decorCanvas.width = width;
       decorCanvas.height = height;
@@ -136,6 +136,9 @@ export default function ElementalIslandCanvas({ plots, health, orientation, vers
       ground={art.ground}
       decor={art.decor}
       signposts={false}
+      // Always daylight, like the PNG and the bot's GIF: the Elemental ground and decor are painted
+      // in the day palette, so an evening tint on the atlas alone would leave dark trees on green land.
+      phase="day"
       paused={paused}
       still={still}
       scroller={scroller}

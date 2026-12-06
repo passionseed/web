@@ -66,21 +66,27 @@ export function PlotSheet({ sheet, mine, onClose }: PlotSheetProps) {
         </header>
         <p className={styles.sheetLine}>
           <span>{ISLAND_COPY.sheetStage(sheet.stage)}</span>
-          <span>{ISLAND_COPY.sheetFilled(sheet.filled)}</span>
+          {sheet.columnsKnown ? <span>{ISLAND_COPY.sheetFilled(sheet.filled)}</span> : null}
         </p>
-        <h3 className={styles.sheetSub}>{ISLAND_COPY.columnsHeading}</h3>
-        <ol className={styles.sheetColumns}>
-          {sheet.columns.map((c) => (
-            <li key={c.zone} className={styles.sheetColumn} data-filled={c.filled ? "true" : "false"} data-zone={c.zone}>
-              <span className={styles.sheetMark} aria-hidden="true" />
-              <span className={styles.sheetColumnTitle}>{c.title}</span>
-              <span className={styles.sheetColumnState}>{c.filled ? ISLAND_COPY.columnFilled : ISLAND_COPY.columnEmpty}</span>
-            </li>
-          ))}
-        </ol>
+        {sheet.columnsKnown ? (
+          <>
+            <h3 className={styles.sheetSub}>{ISLAND_COPY.columnsHeading}</h3>
+            <ol className={styles.sheetColumns}>
+              {sheet.columns.map((c) => (
+                <li key={c.zone} className={styles.sheetColumn} data-filled={c.filled ? "true" : "false"} data-zone={c.zone}>
+                  <span className={styles.sheetMark} aria-hidden="true" />
+                  <span className={styles.sheetColumnTitle}>{c.title}</span>
+                  <span className={styles.sheetColumnState}>{c.filled ? ISLAND_COPY.columnFilled : ISLAND_COPY.columnEmpty}</span>
+                </li>
+              ))}
+            </ol>
+          </>
+        ) : null}
         {mine ? (
           <div className={styles.sheetMine}>
-            <p>{empty.length === 0 ? ISLAND_COPY.mineAllFilled : ISLAND_COPY.mineEmpty(empty.map((c) => c.title).join(", "))}</p>
+            {sheet.columnsKnown ? (
+              <p>{empty.length === 0 ? ISLAND_COPY.mineAllFilled : ISLAND_COPY.mineEmpty(empty.map((c) => c.title).join(", "))}</p>
+            ) : null}
             {mine.boardHref ? (
               <a className={styles.boardButton} href={mine.boardHref}>
                 {ISLAND_COPY.openBoard}

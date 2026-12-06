@@ -122,6 +122,13 @@ export interface HealthPaint {
   layout: ElementalLayout;
   health: Readonly<ElementHealth>;
   trees: readonly HealthTree[];
+  /**
+   * Strip the sick trees' leaves (default true). The web's live island draws
+   * its trees on a layer that sways above the ground, so it tints the sector
+   * only: bare crowns baked under or over a moving tree would show as a fixed
+   * speckle.
+   */
+  bare?: boolean;
 }
 
 // ---- Masks ----
@@ -276,9 +283,11 @@ export function paintHealth(surface: Surface, paint: HealthPaint): void {
   });
   if (sick.every((s) => s <= 0)) return;
 
-  for (const tree of trees) {
-    const k = SECTOR_ORDER.indexOf(tree.sector);
-    if (k >= 0 && sick[k] > 0) bareTree(surface, layout, tree, sick[k]);
+  if (paint.bare !== false) {
+    for (const tree of trees) {
+      const k = SECTOR_ORDER.indexOf(tree.sector);
+      if (k >= 0 && sick[k] > 0) bareTree(surface, layout, tree, sick[k]);
+    }
   }
 
   const mask = healthSectorMask(layout, trees);

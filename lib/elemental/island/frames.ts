@@ -99,15 +99,16 @@ export interface ElementalFrames {
    * Elemental's own pieces on any surface the layout's size: healing's sick
    * look, then each plot's flag and lantern, the tags and the pips, in
    * render.ts's order. decorate paints them over a frame; the web's live
-   * island paints them once on a clear surface for its overlay layer.
+   * island paints them once on a clear surface for its overlay layer, with
+   * `health: false`, because its ground already carries the sick look.
    */
-  decor: (surface: Surface) => void;
+  decor: (surface: Surface, options?: { health?: boolean }) => void;
   /**
-   * The web's live ground: the country's terrain (land), then healing's sick
-   * look over it when a sector is below full health. The GIFs paint health
-   * over each whole frame (decorate) instead; the live island repaints only
-   * what moves, so its ground takes the look once here and decor gives the
-   * trees their bare branches.
+   * The web's live ground: the country's terrain (land), then healing's
+   * sector tint over it when a sector is below full health. The GIFs paint
+   * health over each whole frame (decorate) instead. The live trees sway on
+   * their own layer, so they keep their leaves: no bare crowns are baked here
+   * or in decor.
    */
   liveGround: (words: Uint32Array) => void;
   /** Each plot as drawn, in slot order (tree, flag, tag and pips rects). */
@@ -140,8 +141,8 @@ export function elementalFrames(scene: Pick<ElementalScene, "plots">, options: E
       })()
     : { y: 0, h: layout.height };
 
-  const decor = (target: Surface): void => {
-    if (sick) paintHealth(target, { layout, health, trees: plots.map((p) => ({ slot: p.slot, sector: p.sector, stage: p.stage, ...p.tree })) });
+  const decor = (target: Surface, decorOptions?: { health?: boolean }): void => {
+    if (sick && decorOptions?.health !== false) paintHealth(target, { layout, health, trees: plots.map((p) => ({ slot: p.slot, sector: p.sector, stage: p.stage, ...p.tree })) });
     for (const p of plots) {
       target.sprite(p.flag.sprite, p.flag.x, p.flag.y);
       if (p.lantern) target.sprite(p.lantern.sprite, p.lantern.x, p.lantern.y);
@@ -174,7 +175,7 @@ export function elementalFrames(scene: Pick<ElementalScene, "plots">, options: E
     if (!sick) return;
     const ground = new Surface(layout.width, layout.height);
     ground.px.set(words);
-    paintHealth(ground, { layout, health, trees: plots.map((p) => ({ slot: p.slot, sector: p.sector, stage: p.stage, ...p.tree })) });
+    paintHealth(ground, { layout, health, bare: false, trees: plots.map((p) => ({ slot: p.slot, sector: p.sector, stage: p.stage, ...p.tree })) });
     words.set(ground.px);
   };
   return { layout, scene: shiftScene, actors, decorate, land, decor, liveGround, plots };

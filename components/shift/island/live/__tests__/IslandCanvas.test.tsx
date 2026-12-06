@@ -5,8 +5,15 @@ import { buildScene, type IslandPlot } from "@/bot/src/quests/island/scene";
 import { gradedWater } from "@/lib/shift-island/live/grade";
 import { plotKey, type InteractTarget } from "@/lib/shift-island/live/interact";
 import { PULSE } from "@/lib/shift-island/live/outline";
+import * as terrain from "@/lib/shift-island/live/terrain";
 
 import IslandCanvas, { type ActorBoxes, type IslandInteract } from "../IslandCanvas";
+
+// The terrain builders, wrapped so a test can see whether SHIFT's terrain was built.
+jest.mock("@/lib/shift-island/live/terrain", () => {
+  const actual = jest.requireActual("@/lib/shift-island/live/terrain");
+  return { ...actual, terrainSteps: jest.fn(actual.terrainSteps), terrainFor: jest.fn(actual.terrainFor) };
+});
 
 /** jsdom has no canvas: a context that records what it is asked to do. */
 function fakeContext() {
@@ -203,13 +210,22 @@ describe("IslandCanvas", () => {
     expect(decorNext).toHaveBeenCalledTimes(1);
   });
 
-  it("builds no SHIFT terrain under a caller's own ground: its first frame comes no later than SHIFT's", () => {
+  it("builds no SHIFT terrain under a caller's own ground", () => {
+    const steps = terrain.terrainSteps as jest.Mock;
+    const whole = terrain.terrainFor as jest.Mock;
+    steps.mockClear();
+    whole.mockClear();
     const shift = render(<IslandCanvas scene={scene} />);
     const shiftFrames = firstFrame();
+    expect(steps.mock.calls.length + whole.mock.calls.length).toBeGreaterThan(0);
     shift.unmount();
+    steps.mockClear();
+    whole.mockClear();
     contexts = [];
     render(<IslandCanvas scene={scene} ground={() => {}} />);
-    expect(firstFrame()).toBeLessThanOrEqual(shiftFrames);
+    expect(firstFrame()).toBeLessThan(shiftFrames);
+    expect(steps).not.toHaveBeenCalled();
+    expect(whole).not.toHaveBeenCalled();
   });
 
   it("takes a fixed light when given one", () => {
