@@ -102,10 +102,25 @@ const ELLIPSIS = "…";
 /** Longest name read (SQL's elemental__project_name cap). */
 const MAX_NAME_CHARS = 60;
 
-/** A team name as drawn: a string with control characters and runs of spaces collapsed; empty is null. */
+/**
+ * Characters Bai Jamjuree has glyphs for (checked against both font files):
+ * printable ASCII, Latin-1 and Latin Extended-A without the micro sign and the
+ * long s, Thai, and the dashes, quotes, bullets and ellipsis. Anything else
+ * (emoji, other scripts) would draw as a missing-glyph box. Shared with the
+ * bot's leaderboard (bot/src/elemental/board.ts boardName).
+ */
+export const DRAWABLE = /[\u0020-\u007e\u00a0-\u00b4\u00b6-\u017e\u0e01-\u0e3a\u0e3f-\u0e5b\u2010\u2012-\u2015\u2018-\u201a\u201c-\u201e\u2020-\u2022\u2026]/u;
+
+/**
+ * A team name as drawn: control characters and characters the font cannot draw
+ * (emoji and the like) become spaces, runs of spaces collapse; empty is null.
+ */
 export function cleanName(value: unknown): string | null {
   if (typeof value !== "string") return null;
-  const text = value.replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, " ").replace(/\s+/g, " ").trim();
+  const text = [...value]
+    .map((ch) => (DRAWABLE.test(ch) ? ch : " "))
+    .join("")
+    .replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, " ").replace(/\s+/g, " ").trim();
   if (!text) return null;
   const chars = graphemes(text);
   return chars.length > MAX_NAME_CHARS ? chars.slice(0, MAX_NAME_CHARS).join("").trim() : text;
