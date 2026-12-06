@@ -59,6 +59,8 @@ describe("voiceChange", () => {
     expect(voiceChange(state(), state({ channelId: ROOM, member: { user: { bot: true } } }), AT)).toBeNull();
     expect(voiceChange(state({ channelId: ROOM }), state({ channelId: ROOM }), AT)).toBeNull();
     expect(voiceChange(state(), state(), AT)).toBeNull();
+    // No cached member (no Server Members intent): the user cache still says bot.
+    expect(voiceChange(state({ member: null }), state({ channelId: ROOM, member: null }), AT, (id) => id === STUDENT)).toBeNull();
   });
 });
 

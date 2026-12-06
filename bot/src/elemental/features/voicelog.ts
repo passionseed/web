@@ -93,12 +93,18 @@ function sameFlags(a: VoiceFlags, b: VoiceFlags): boolean {
 
 /**
  * The change to log, or null: bots, and updates that change nothing stored
- * (a stage's request-to-speak, a suppress flag).
+ * (a stage's request-to-speak, a suppress flag). isBot: the same second check
+ * presentIn uses, for states whose member isn't cached.
  */
-export function voiceChange(oldState: VoiceStateLike, newState: VoiceStateLike, at: Date = new Date()): VoiceChange | null {
+export function voiceChange(
+  oldState: VoiceStateLike,
+  newState: VoiceStateLike,
+  at: Date = new Date(),
+  isBot: (userId: string) => boolean = () => false,
+): VoiceChange | null {
   const guildId = newState.guild?.id ?? oldState.guild?.id;
   if (!guildId) return null;
-  if ((newState.member ?? oldState.member)?.user?.bot) return null;
+  if ((newState.member ?? oldState.member)?.user?.bot || isBot(newState.id)) return null;
   const flags = voiceFlags(newState);
   if (oldState.channelId === newState.channelId && sameFlags(voiceFlags(oldState), flags)) return null;
   if (!oldState.channelId && !newState.channelId) return null;
@@ -187,8 +193,9 @@ export const feature: ElementalFeature = {
   start(rt) {
     if (!voiceLogOn() || typeof rt.client?.on !== "function") return;
     const log = new VoiceLog(dbPorts(rt));
+    const isBot = (id: string) => id === rt.client.user?.id || rt.client.users?.cache?.get(id)?.bot === true;
     const onVoice = (oldState: VoiceState, newState: VoiceState) => {
-      const change = voiceChange(oldState, newState);
+      const change = voiceChange(oldState, newState, new Date(), isBot);
       if (!change || !rt.env.guildIds.includes(change.guildId)) return;
       void log.onChange(change);
     };
@@ -198,7 +205,6 @@ export const feature: ElementalFeature = {
       for (const guildId of rt.env.guildIds) {
         const guild: Guild | undefined = rt.client.guilds?.cache?.get(guildId);
         if (!guild?.available) continue;
-        const isBot = (id: string) => id === rt.client.user?.id || rt.client.users?.cache?.get(id)?.bot === true;
         void log.resync(guildId, presentIn(guild.voiceStates.cache.values(), isBot));
       }
     };
