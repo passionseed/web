@@ -52,6 +52,13 @@ export interface ElementalEnv {
    */
   usageReport?: false;
   /**
+   * The board evidence sync (evidenceSync.ts): every 10 minutes and right
+   * before the nightly card, the bot reads each team's board and stores which
+   * evidence columns are filled, which is the island's tree stage. On unless
+   * ELEMENTAL_EVIDENCE_SYNC=off. Absent when on.
+   */
+  evidenceSync?: false;
+  /**
    * The last Bangkok day the usage report posts ("YYYY-MM-DD"), from
    * ELEMENTAL_USAGE_REPORT_UNTIL. Absent when unset or malformed: the report
    * then runs to the last day of the event's schedule, else to Demo Day.
@@ -249,6 +256,7 @@ export function parseElementalEnv(source: Source = process.env): ElementalEnv {
     ...(optional(source, "ELEMENTAL_WEB_SYNC")?.toLowerCase() === "off" ? { webTeamSync: false } : {}),
     ...(optional(source, "ELEMENTAL_DB_WATCH")?.toLowerCase() === "off" ? { dbWatch: false } : {}),
     ...(optional(source, "ELEMENTAL_USAGE_REPORT")?.toLowerCase() === "off" ? { usageReport: false } : {}),
+    ...(optional(source, "ELEMENTAL_EVIDENCE_SYNC")?.toLowerCase() === "off" ? { evidenceSync: false } : {}),
     ...parseUsageReportUntil(optional(source, "ELEMENTAL_USAGE_REPORT_UNTIL")),
     ...parseInterviewButton(optional(source, "ELEMENTAL_INTERVIEW_BUTTON"), required(source, "ELEMENTAL_GUILD_IDS")),
   };

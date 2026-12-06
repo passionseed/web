@@ -2,7 +2,8 @@
  * Healing island states: how healthy each element's sector looks.
  *
  * The island starts sick and each element's teams heal their own sector by
- * logging tester entries. healthFor turns tonight's tallies into a health per
+ * filling their boards' evidence columns (counted = filled columns since
+ * 2026-12-06; before that, tester entries). healthFor turns tonight's tallies into a health per
  * element; renderIsland passes it to paintHealth, which paints the sick look
  * over the sectors below full health. The bot's schedule (E19) always calls
  * healthFor, so healing is on whenever a guild's settings say so.
@@ -33,7 +34,7 @@ import { bitmap, hexRgba, pack, type Surface } from "./surface";
 /** Health per element sector, 0 (sick) to 1 (healthy). */
 export type ElementHealth = Record<SectorElement, number>;
 
-/** One element's tally for healing: counted tester entries and active teams. Numbers only. */
+/** One element's tally for healing: filled board columns of its teams and active teams. Numbers only. */
 export interface ElementTally {
   counted: number;
   teams: number;
@@ -46,7 +47,7 @@ export type HealthTotals = Partial<Record<SectorElement, ElementTally>>;
 export interface HealthSettings {
   /** Healing is off (every sector healthy) unless this is exactly true (the column defaults to false). */
   healing_enabled?: boolean | null;
-  /** Counted entries each team owes for its element to be fully healed. 1..50, default 3. */
+  /** Filled board columns each team owes, on average, for its element to be fully healed. 1..50, default 3. */
   heal_per_team?: number | null;
   /** How many visible steps from sick to healthy. 1..20, default 5. */
   heal_steps?: number | null;

@@ -1,5 +1,6 @@
 import "server-only";
 
+import { cleanBoxes } from "@/lib/elemental/board/evidence";
 import { isElementKey, type ElementKey } from "@/lib/elemental/core/elements";
 import { fullHealth, healthFor, type ElementHealth, type HealthSettings } from "@/lib/elemental/island/healing";
 import { ELEMENTAL_SLOTS, SECTOR_ORDER } from "@/lib/elemental/island/sectors";
@@ -7,11 +8,13 @@ import { createAdminClient } from "@/utils/supabase/admin";
 
 /**
  * The Elemental island for the public page (/hackathon/island) and its PNG
- * route. Reads elemental_island_public (service_role only, E09) with the
- * service-role client, like lib/supabase/hackathon-event-registrations.ts.
+ * route. Reads elemental_island_public_evidence (service_role only,
+ * 20261206050000), or elemental_island_public before that migration is
+ * applied, with the service-role client, like
+ * lib/supabase/hackathon-event-registrations.ts.
  *
- * Public by design: each plot is a slot, an element, a project name, a count,
- * a lantern and a badge count. The SQL function returns nothing else, and
+ * Public by design: each plot is a slot, an element, a project name, its
+ * filled board columns (count and bitmask), a lantern and a badge count. The SQL function returns nothing else, and
  * this file copies its columns field by field, so a column added later never
  * reaches a page until it is named here. No ids, no people.
  */
@@ -35,8 +38,14 @@ export interface ElementalPublicPlot {
   slot: number;
   element: ElementKey;
   projectName: string;
-  /** Counted tester entries. */
+  /** Filled board evidence columns, 0..7: the tree stage (founder decision 2026-12-06). */
   counted: number;
+  /**
+   * Which columns are filled: bit i = EVIDENCE_ZONES[i] (lib/elemental/board/
+   * contract.ts; read it with filledZones in lib/elemental/board/evidence.ts).
+   * 0 before the migration is applied.
+   */
+  boxes: number;
   lit: boolean;
   /** How many badges the team has earned. */
   badges: number;
@@ -76,6 +85,7 @@ export function toPublicPlot(row: unknown): ElementalPublicPlot | null {
     element: r.element,
     projectName: typeof r.project_name === "string" ? r.project_name : "",
     counted: count(r.counted),
+    boxes: cleanBoxes(r.boxes),
     lit: r.lit === true,
     badges: Array.isArray(r.badges) ? r.badges.length : 0,
   };
@@ -94,7 +104,7 @@ export function toPublicPlots(rows: unknown): ElementalPublicPlot[] {
   return plots.sort((a, b) => a.slot - b.slot);
 }
 
-/** Healing input from the plots: counted entries and live teams per element (as elemental_bot_totals counts them). */
+/** Healing input from the plots: filled board columns and live teams per element (as elemental_bot_totals counts them). */
 export function healthOf(plots: readonly ElementalPublicPlot[], settings: HealthSettings | null): ElementHealth {
   if (!settings) return fullHealth();
   const totals = Object.fromEntries(SECTOR_ORDER.map((e) => [e, { counted: 0, teams: 0 }])) as Record<
@@ -126,6 +136,11 @@ async function healingSettings(
   };
 }
 
+/** PostgREST's "no such function" (PGRST202) or Postgres's (42883). */
+function isMissingFunction(error: { code?: string } | null): boolean {
+  return error?.code === "PGRST202" || error?.code === "42883";
+}
+
 /**
  * The island for an edition, or null when it cannot be read (the migration is
  * not applied yet, env vars are missing, the database is down). One log line
@@ -134,12 +149,14 @@ async function healingSettings(
 export async function getElementalPublicIsland(edition: ElementalPublicEdition): Promise<ElementalPublicIsland | null> {
   try {
     const db = createAdminClient();
-    const [{ data, error }, settings] = await Promise.all([
-      db.rpc("elemental_island_public", { p_edition: edition }),
+    const [first, settings] = await Promise.all([
+      db.rpc("elemental_island_public_evidence", { p_edition: edition }),
       healingSettings(db, edition).catch(() => null),
     ]);
+    // Before 20261206050000 is applied, the older read (no bitmask: boxes read as 0).
+    const { data, error } = isMissingFunction(first.error) ? await db.rpc("elemental_island_public", { p_edition: edition }) : first;
     if (error) {
-      console.error(`[elemental-island] elemental_island_public failed: ${error.code ?? "unknown"}`);
+      console.error(`[elemental-island] island read failed: ${error.code ?? "unknown"}`);
       return null;
     }
     const plots = toPublicPlots(data);

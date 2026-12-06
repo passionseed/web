@@ -120,7 +120,12 @@ export function standingTarget(raw: unknown, teamId: string): Target | null {
   return { teamId, slot, element: r.element, projectName: typeof r.project_name === "string" ? r.project_name : "" };
 }
 
-/** The island's plots, with this team's lantern lit (added when island_state does not list it yet). */
+/**
+ * The island's plots, with this team's lantern lit (added when island_state
+ * does not list it yet). Its tree stays at the stage its board evidence gives
+ * (counted = filled board columns): the bell lights the lantern, it never
+ * grows a tree the board has not earned.
+ */
 async function plotsLit(rt: ElementalRuntime, settings: ElementalSettings, target: Target): Promise<ElementalPlotInput[]> {
   const rows = await rt.api.rows<Record<string, unknown>>("elemental_bot_island_state", settings.edition);
   const bySlot = new Map(rows.map((r) => [r.slot, r]));
@@ -131,14 +136,14 @@ async function plotsLit(rt: ElementalRuntime, settings: ElementalSettings, targe
     return {
       slot: l.slot,
       element: mine ? target.element : l.element,
-      counted: mine ? Math.max(1, counted) : counted,
+      counted,
       lit: mine || r.lit === true,
       badges: Array.isArray(r.badges) ? r.badges.length : 0,
       name: mine && target.projectName ? target.projectName : l.projectName,
     };
   });
   if (!plots.some((p) => p.slot === target.slot)) {
-    plots.push({ slot: target.slot, element: target.element, counted: 1, lit: true, badges: 0, name: target.projectName });
+    plots.push({ slot: target.slot, element: target.element, counted: 0, lit: true, badges: 0, name: target.projectName });
     plots.sort((a, b) => a.slot - b.slot);
   }
   return plots;

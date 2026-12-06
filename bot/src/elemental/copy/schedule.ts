@@ -14,14 +14,18 @@ function label(element: ElementKey): string {
   return ELEMENT_LABELS[element].th;
 }
 
-/** What the nightly caption shows: numbers only (elemental_bot_totals). */
+/** What the nightly caption shows: numbers only (elemental_bot_totals, and the island's plots for fullBoards). */
 export interface CaptionTotals {
   helped: number;
   helpedToday: number;
   checkedIn: number;
   teamsTotal: number;
+  /** The element with the most tests today (tester entries), or null. */
   topElement: ElementKey | null;
+  /** Filled board columns per element (the island's growth, since 20261206050000). */
   levels: Partial<Record<ElementKey, number>>;
+  /** Teams with all 7 board columns filled; the line is left out when undefined. */
+  fullBoards?: number;
 }
 
 /** Copied from facts.ts ELEMENTAL.demoDay (the bot cannot import facts.ts); schedule.test.ts holds them equal. */
@@ -68,39 +72,50 @@ export const SCHEDULE = {
   // [TH-REVIEW] the nightly caption: totals as text (the picture has digits only).
   // The first line counts tester entries (elemental_bot_totals 'helped'), so it says tests, not people helped:
   // "Tested with real people {helped} times (today +{helpedToday})". One person can be logged twice.
+  // The island grows with the evidence on each team's board (founder decision 2026-12-06), so the
+  // element line counts filled board columns ("Board columns written so far: Water 12 · ..."), the
+  // full-board line counts teams with all 7 columns written ("Teams with all 7 board columns written:
+  // {n} of {teams}"), and the top-element line says tests, not growth ("Element with the most tests
+  // with real people today: X" / "No element has logged /tester today yet").
   caption: (t: CaptionTotals) => {
     const lines = [
       `ทดสอบกับคนจริงไปแล้ว ${t.helped} ครั้ง (วันนี้ +${t.helpedToday})`,
       `ทีมที่เช็กอินวันนี้ ${t.checkedIn} จาก ${t.teamsTotal} ทีม`,
-      t.topElement ? `ธาตุที่โตที่สุดวันนี้: ${label(t.topElement)}` : "วันนี้ยังไม่มีธาตุไหนโต",
     ];
+    if (t.fullBoards !== undefined) lines.push(`ทีมที่เขียนบอร์ดครบ 7 ช่องแล้ว ${t.fullBoards} จาก ${t.teamsTotal} ทีม`);
+    lines.push(t.topElement ? `ธาตุที่ทดสอบกับคนจริงมากที่สุดวันนี้: ${label(t.topElement)}` : "วันนี้ยังไม่มีธาตุไหนบันทึก /tester");
     const levels = (Object.keys(ELEMENT_LABELS) as ElementKey[]).map((e) => `${label(e)} ${t.levels[e] ?? 0}`);
-    lines.push(`ระดับธาตุ: ${levels.join(" · ")}`);
+    lines.push(`ช่องบนบอร์ดที่เขียนแล้ว: ${levels.join(" · ")}`);
     lines.push(SCHEDULE_ISLAND_WEB);
     return lines.join("\n");
   },
   // [TH-REVIEW] the leaderboard under the nightly island GIF (labels only; numbers are pixel digits).
+  // The plaques keep counting tests with real people; the element race and the top three now count
+  // filled board columns (founder decision 2026-12-06).
   board: {
     tests: "ทดสอบกับคนจริง (ครั้ง)",
     today: "วันนี้",
     checkedIn: "ทีมที่เช็กอินวันนี้",
     ofTeams: (n: number) => `จาก ${n} ทีม`,
-    race: "ระดับธาตุ",
+    // [TH-REVIEW] "Board columns written, by element".
+    race: "ช่องบนบอร์ดที่เขียนแล้ว แยกตามธาตุ",
     element: Object.fromEntries((Object.keys(ELEMENT_LABELS) as ElementKey[]).map((e) => [e, label(e)])) as Record<ElementKey, string>,
     teams: (n: number) => `${n} ทีม`,
-    // [TH-REVIEW] the top three now show team names (founder decision 2026-12-05), so "teams", not "plots".
-    top: "ทีมที่ทดสอบกับคนจริงมากที่สุด",
+    // [TH-REVIEW] the top three show team names (founder decision 2026-12-05), ranked by board columns
+    // written (2026-12-06): "Teams with the most complete boards".
+    top: "ทีมที่เขียนบอร์ดครบที่สุด",
     // Before a plot number, for a top team whose name is empty.
     plot: "แปลง",
-    // [TH-REVIEW] "No team has logged /tester yet, be the first."
-    topEmpty: "ยังไม่มีทีมไหนบันทึก /tester เป็นทีมแรกได้เลย",
+    // [TH-REVIEW] "No team has written on its board yet, be the first."
+    topEmpty: "ยังไม่มีทีมไหนเขียนบนบอร์ด เป็นทีมแรกได้เลย",
   },
   // [TH-REVIEW] alt text of the nightly card when it is one picture (staff override, web card, pixel card).
   cardAlt: "การ์ดประจำคืน Elemental",
-  // [TH-REVIEW] alt text of the nightly card's first picture: the moving island map.
-  cardMapAlt: "แผนที่เกาะ Elemental คืนนี้ ธงบอกธาตุของแต่ละแปลง คนรอบกองไฟคือทีมที่เช็กอินวันนี้",
+  // [TH-REVIEW] alt text of the nightly card's first picture: the moving island map; trees grow with
+  // the board columns each team has written.
+  cardMapAlt: "แผนที่เกาะ Elemental คืนนี้ ธงบอกธาตุของแต่ละแปลง ต้นไม้โตตามช่องบนบอร์ดที่ทีมเขียนแล้ว คนรอบกองไฟคือทีมที่เช็กอินวันนี้",
   // [TH-REVIEW] alt text of the nightly card's second picture: the numbers panel.
-  cardBoardAlt: "ตัวเลขประจำคืน Elemental: จำนวนการทดสอบกับคนจริง ทีมที่เช็กอินวันนี้ ระดับของแต่ละธาตุ และแปลงที่ทดสอบมากที่สุด",
+  cardBoardAlt: "ตัวเลขประจำคืน Elemental: จำนวนการทดสอบกับคนจริง ทีมที่เช็กอินวันนี้ ช่องบนบอร์ดที่เขียนแล้วของแต่ละธาตุ และทีมที่เขียนบอร์ดครบที่สุด",
 
   // --- Check-in nudge (each team's OWN channel, 21:00 from Sat 5 to Wed 9 Dec). ---
   // [TH-REVIEW] the nudge, only for a team with no check-in today (no /checkin, /tester, lesson or

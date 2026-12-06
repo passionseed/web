@@ -27,6 +27,7 @@ function island(n: number, edition: ElementalPublicEdition = "elemental-2026"): 
     element: ELEMENTS[k % 5],
     projectName: `Project ${k + 1}`,
     counted: k % 9,
+    boxes: (1 << Math.min(7, k % 9)) - 1,
     lit: k % 3 === 0,
     badges: k % 4,
   }));

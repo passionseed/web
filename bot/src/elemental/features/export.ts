@@ -15,9 +15,11 @@ import type { StaffRole } from "../roles";
  * ephemerally, so only the Host who ran it sees it, whatever channel it was
  * run in; they download it and import it into the sheet.
  *
- * Reads only, through functions that already exist (no new SQL):
- * - elemental_bot_island_state(edition): live teams with slot, element,
- *   project name and counted testers (no Discord ids);
+ * Reads only:
+ * - elemental_bot_island_evidence(edition): live teams with slot, element,
+ *   project name and counted testers (no Discord ids). Not island_state:
+ *   since 20261206050000 its `counted` is filled board columns (the tree
+ *   stage), while counted_testers stays the number of /tester entries;
  * - elemental_bot_canvas_target(guild, team_id): a team that handed in has a
  *   'ship' note whose fields are {url, at, late}; one that has not raises
  *   el:entry_not_found. Called one team at a time, so the bot's small pool
@@ -38,14 +40,18 @@ export const COLUMNS = ["team_id", "slot", "project", "element", "counted_tester
 export type Column = (typeof COLUMNS)[number];
 export type ExportRow = Record<Column, string | number | boolean | null>;
 
-/** What elemental_bot_island_state returns per live team. */
+/** The live teams' rows. */
+export const ISLAND_FN = "elemental_bot_island_evidence";
+
+/** What elemental_bot_island_evidence returns per live team (the fields read here). */
 export interface IslandRow {
   team_id: string;
   slot: number;
   element: string;
   project_name: string;
   status?: string;
-  counted: number;
+  /** Counted, not-removed /tester entries. */
+  testers: number;
 }
 
 export interface Handin {
@@ -76,7 +82,7 @@ export async function readHandin(api: ElementalApi, guildId: string, teamId: str
 
 /** Rows for every live team, ordered by slot. */
 export async function exportRows(api: ElementalApi, guildId: string, edition: string): Promise<ExportRow[]> {
-  const teams = await api.rows<IslandRow>("elemental_bot_island_state", edition);
+  const teams = await api.rows<IslandRow>(ISLAND_FN, edition);
   const sorted = [...teams].sort((a, b) => Number(a.slot) - Number(b.slot));
   const rows: ExportRow[] = [];
   for (const team of sorted) {
@@ -87,7 +93,7 @@ export async function exportRows(api: ElementalApi, guildId: string, edition: st
       slot: team.slot,
       project: team.project_name,
       element: team.element,
-      counted_testers: Number(team.counted) || 0,
+      counted_testers: Number(team.testers) || 0,
       handin_url: handin?.url ?? null,
       // Empty when there is no hand-in, so "not handed in" never reads as "on time".
       handin_late: handin ? handin.late : null,

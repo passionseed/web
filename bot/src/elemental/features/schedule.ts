@@ -28,13 +28,14 @@ import { elementalLayout } from "../../../../lib/elemental/island/layout";
 import { healthFor, type ElementHealth, type HealthSettings, type HealthTotals } from "../../../../lib/elemental/island/healing";
 import { encodePng, renderIsland } from "../../../../lib/elemental/island/render";
 import type { NameFont } from "../../../../lib/elemental/island/names";
-import { buildElementalScene, type ElementalPlotInput } from "../../../../lib/elemental/island/scene";
+import { buildElementalScene, MAX_STAGE, type ElementalPlotInput } from "../../../../lib/elemental/island/scene";
 import { ElementalDbError, ElementalError } from "../api";
 import { BOARD_HEIGHT, canvasLib, drawBoard, FONT } from "../board";
 import { renderWebIslandGif } from "../webIsland";
 import { say, type ElCtx, type ElementalFeature, type ElementalRuntime, type ElementalSettings } from "../context";
 import { SCHEDULE, type CaptionTotals, type SchedulePostName } from "../copy/schedule";
 import { startDbWatch } from "../dbWatch";
+import { refreshEvidenceForCard, startEvidenceSync } from "../evidenceSync";
 import { cid, isSnowflake } from "../ids";
 import { startUsageReport } from "../usageReport";
 import { buildLegend, legendRows, type LegendRow } from "../legend";
@@ -151,6 +152,8 @@ export interface ScheduleDeps {
   now?: () => number;
   sleep?: (ms: number) => Promise<void>;
   fetch?: FetchLike;
+  /** A fresh board evidence read before the card (evidenceSync.ts refreshEvidenceForCard); never throws. */
+  refreshEvidence?: (rt: ElementalRuntime) => Promise<void>;
 }
 
 export interface Env {
@@ -158,6 +161,7 @@ export interface Env {
   now: () => number;
   sleep: (ms: number) => Promise<void>;
   fetch: FetchLike;
+  refreshEvidence: (rt: ElementalRuntime) => Promise<void>;
 }
 
 const DEPS = new WeakMap<ElementalRuntime, ScheduleDeps>();
@@ -168,6 +172,7 @@ export function envFor(rt: ElementalRuntime, deps: ScheduleDeps = DEPS.get(rt) ?
     now: deps.now ?? Date.now,
     sleep: deps.sleep ?? realSleep,
     fetch: deps.fetch ?? ((input, init) => fetch(input, init)),
+    refreshEvidence: deps.refreshEvidence ?? ((r) => refreshEvidenceForCard(r)),
   };
 }
 
@@ -246,7 +251,7 @@ export function healthSettings(settings: ElementalSettings): HealthSettings {
   return { healing_enabled: settings.healingEnabled, heal_per_team: settings.healPerTeam, heal_steps: settings.healSteps };
 }
 
-/** healthFor's input from elemental_bot_totals: counted entries (levels) and live teams per element. */
+/** healthFor's input from elemental_bot_totals: filled board columns (levels) and live teams per element. */
 export function healthTotalsFrom(totals: Pick<Totals, "levels" | "teams">): HealthTotals {
   return Object.fromEntries(ELEMENT_KEYS.map((e) => [e, { counted: totals.levels[e] ?? 0, teams: totals.teams[e] ?? 0 }])) as HealthTotals;
 }
@@ -630,6 +635,9 @@ export async function buildParts(env: Env, settings: ElementalSettings, kind: No
   const news = settings.channels.news ?? null;
   if (kind === "nudge") return nudgeParts(env, settings, day);
   if (kind === "card" || kind === "demo") {
+    // The trees and the element levels are the boards' evidence: read the boards once more first
+    // (at most CARD_REFRESH_TIMEOUT_MS; on failure the card draws the stages stored up to 10 minutes ago).
+    await env.refreshEvidence(env.rt).catch(() => undefined);
     const [rawTotals, island] = await Promise.all([env.rt.api.call<unknown>("elemental_bot_totals", settings.edition, day), loadIsland(env, settings)]);
     const totals = normalizeTotals(rawTotals);
     // One image from staff (that day's override) or the web card goes out as
@@ -643,6 +651,8 @@ export async function buildParts(env: Env, settings: ElementalSettings, kind: No
       teamsTotal: totals.teams_total,
       topElement: totals.top_element,
       levels: totals.levels,
+      // The goal number: teams whose board has all 7 columns written (the island's full-grown trees).
+      fullBoards: island.plots.filter((p) => p.counted >= MAX_STAGE).length,
     };
     const demo = kind === "demo";
     return [
@@ -1059,7 +1069,10 @@ export const feature: ElementalFeature = {
     const stopDbWatch = startDbWatch(rt, { channelFor: staffChannel });
     // The daily usage chart at 22:00 goes to the same channel (usageReport.ts).
     const stopUsageReport = startUsageReport(rt, { channelFor: staffChannel });
+    // Each team's filled board columns, the island's tree stage, every 10 minutes (evidenceSync.ts).
+    const stopEvidenceSync = startEvidenceSync(rt);
     return () => {
+      stopEvidenceSync();
       stopUsageReport();
       stopDbWatch();
       scheduler.stop();

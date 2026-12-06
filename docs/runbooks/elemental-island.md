@@ -649,6 +649,24 @@ day; a timer that wakes more than 2 hours late skips that night. It runs to `ELE
 of the schedule, else Sat 12 Dec. Switch it off with `ELEMENTAL_USAGE_REPORT=off`
 and a bot restart.
 
+**Board evidence sync (from 6 Dec, every 10 minutes).** The island's trees grow
+with the evidence on each team's board, not with `/tester` entries (founder
+decision 2026-12-06): a tree's stage is how many of the board's 7 columns
+(map, target, interview, problem, idea, test, pitch) hold a written note, under
+the same rule the mentors' evidence view uses (`lib/elemental/board/evidence.ts`;
+a `/tester` entry also fills the test column). Every 10 minutes, and once right
+before the nightly card, the bot reads the boards a page at a time
+(`elemental_bot_evidence_inputs`), works out each team's columns and writes the
+changes (`elemental_bot_evidence_set`; migration
+`20261206050000_elemental_board_evidence.sql`, `bot/src/elemental/evidenceSync.ts`).
+One log line per run: `evidence sync <edition>: N teams, N changed, N written,
+N with all 7 columns`. Push the migration, then deploy the bot: until the bot's
+first run every tree reads stage 0, and before the migration the sync logs a
+code and changes nothing. The judges' `/el export` reads the new
+`elemental_bot_island_evidence`, so it also needs the migration. Switch the sync
+off with `ELEMENTAL_EVIDENCE_SYNC=off` and a bot restart: the trees then keep
+the last stages written.
+
 ## M. 19:30 every night: pre-flight and fallbacks
 
 - [ ] `ssh <bot host> docker ps`: `passionseed-discord-bot (healthy)`; `docker

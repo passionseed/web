@@ -384,8 +384,9 @@ function StepCard({ href, ...content }: StepCardProps) {
  */
 function NextSteps({ data, showIsland }: { data: HomeData; showIsland: boolean }) {
   const cards = [
+    // [TH-REVIEW] the island card's body: the team's tree grows with the columns it has written on its board (2026-12-06).
     ...(showIsland && data.islandUrl
-      ? [{ key: "island", icon: MapIcon, href: data.islandUrl, title: "แปลงของทีมบนเกาะ Elemental", body: "แปลงของทีมเราบนเกาะ โตตามจำนวนคนที่ลองใช้ผลงาน", link: "ไปที่เกาะ" }]
+      ? [{ key: "island", icon: MapIcon, href: data.islandUrl, title: "แปลงของทีมบนเกาะ Elemental", body: "แปลงของทีมเราบนเกาะ ต้นไม้โตตามช่องบนบอร์ดที่ทีมเขียนแล้ว", link: "ไปที่เกาะ" }]
       : []),
   ];
   if (cards.length === 0) return null;
