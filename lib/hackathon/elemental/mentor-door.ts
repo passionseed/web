@@ -103,8 +103,8 @@ export function cleanTopic(raw: unknown): string | null {
 
 /**
  * The owners' group Q&A on the same page (Big, 2026-12-01): every session,
- * the team's element first. Nobody books; the Meet link shows from 10
- * minutes before to the end, for a signed-in student. A staff member admits
+ * the team's element first. Nobody books; the Meet link shows until the
+ * session ends, for a signed-in student (Big, 2026-12-06; was 10 minutes before). A staff member admits
  * people from the Meet waiting room. No em dashes.
  */
 export const QA_COPY = {
@@ -113,11 +113,12 @@ export const QA_COPY = {
   joinHow: "เข้าด้วยชื่อเล่น หรือเข้าแบบผู้เยี่ยมชม (guest) ก็ได้ ทีมงานจะกดรับเข้าจากห้องรอ",
   ownElement: "ธาตุของทีม",
   join: "เข้า Google Meet",
+  /** The posters' line (ElementalQaPoster splits it at "ที่นี่"). The mentors page no longer shows it. */
   linkLater: "ลิงก์จะขึ้นที่นี่ 10 นาทีก่อนเริ่ม และในช่องทีมบน Discord",
-  linkSoon: "ทีมงานกำลังใส่ลิงก์ รีเฟรชอีกครั้งในอีกสักครู่",
+  linkSoon: "ทีมงานกำลังใส่ลิงก์ ดูได้ในช่องทีมบน Discord 10 นาทีก่อนเริ่มด้วย",
   signInForLink: "เข้าสู่ระบบเพื่อดูลิงก์",
   studentsOnly: "ลิงก์สำหรับผู้เข้าแข่งขันที่ชำระเงินแล้ว",
-  linkOnDiscord: "ดูลิงก์ได้ในช่องทีมบน Discord 10 นาทีก่อนเริ่ม",
+  linkOnDiscord: "ดูลิงก์ได้ในช่องทีมบน Discord 10 นาทีก่อนเริ่ม หรือรีเฟรชหน้านี้อีกครั้ง",
   ended: "จบแล้ว",
   none: "ยังไม่มีช่วง Q&A เจ้าของโจทย์กำลังเลือกเวลา",
   unavailable: "โหลดตาราง Q&A ไม่สำเร็จ ลองรีเฟรชอีกครั้ง",

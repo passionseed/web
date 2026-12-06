@@ -1,5 +1,5 @@
 import { b2 } from "@/lib/backblaze";
-import { qaLinkOpen, type QaFeedSession } from "@/lib/elemental/core/qa";
+import { qaEndMs, type QaFeedSession } from "@/lib/elemental/core/qa";
 
 import { parseOwnerConfirmRecord } from "./owner-confirm";
 import { groupOwnerFolders, type OwnerFolder } from "./owner-admin";
@@ -142,15 +142,15 @@ export async function loadQaFeed(): Promise<QaFeedSession[]> {
   return rows.map((s) => ({ org: s.org, name: s.name, element: s.element, startsAt: s.startsAt, minutes: s.minutes, meetUrl: s.staff?.meetUrl ?? null }));
 }
 
-/** A session on the student page. meetUrl only inside its link window, and only when the page may show links. */
+/** A session on the student page. meetUrl until the session ends, and only when the page may show links (a signed-in student). */
 export type StudentQaSession = Omit<QaFeedSession, "org"> & { key: string };
 
-/** The student mentors page's Q&A list. Meet links are read only for sessions open now. */
+/** The student mentors page's Q&A list. Meet links are read for every session that hasn't ended (Big, 2026-12-06). */
 export async function loadStudentQa(now: number, showLinks: boolean): Promise<StudentQaSession[]> {
   const visible = (await loadQaBoard()).filter((s) => s.visible);
   return Promise.all(
     visible.map(async (s) => {
-      const open = showLinks && qaLinkOpen(s, now);
+      const open = showLinks && now < qaEndMs(s);
       const staff = open ? await loadQaStaff(s.org).catch(() => null) : null;
       return { key: `${s.startsAt}|${s.name}`, name: s.name, element: s.element, startsAt: s.startsAt, minutes: s.minutes, meetUrl: staff?.meetUrl ?? null };
     })
