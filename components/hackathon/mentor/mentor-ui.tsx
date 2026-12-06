@@ -73,6 +73,35 @@ export function Section({ title, lead, children }: { title: string; lead?: React
   );
 }
 
+/**
+ * The mentors' invite to the Elemental Discord server, where talks happen in
+ * voice rooms with the whole team. Joining through it gives the Mentor role.
+ */
+export const MENTOR_DISCORD_INVITE = "https://discord.gg/56GGWqCzp";
+
+/** First thing on the mentor dashboard: join Discord and get the role, or the talks can't be joined. */
+export function DiscordJoin() {
+  return (
+    <div className="mt-6 px-4 py-4 sm:px-5" style={{ border: `1px solid ${EL.cream}`, background: "rgba(30,28,26,0.6)" }}>
+      <h2 className="text-[22px] leading-[1.3]" style={{ fontWeight: 400 }}>
+        เข้า Discord ของงาน แล้วรับ role Mentor
+      </h2>
+      <p className="mt-1 max-w-[620px] text-[16px] leading-[1.6]" style={{ fontWeight: 300, color: EL.creamSoft }}>
+        ทุกนัดคุยกับทีมในห้องเสียงบน Discord กดลิงก์นี้เพื่อเข้าเซิร์ฟเวอร์และรับ role Mentor ก่อนถึงนัดแรกของคุณ
+      </p>
+      <a
+        href={MENTOR_DISCORD_INVITE}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="mt-4 inline-flex min-h-[48px] items-center px-5 text-[17px]"
+        style={{ background: EL.cream, color: EL.ink, fontWeight: 400 }}
+      >
+        เข้า Discord
+      </a>
+    </div>
+  );
+}
+
 /** The optional links a mentor can show on their card. */
 export const SOCIAL_FIELDS = [
   { name: "instagram_url", label: "Instagram", placeholder: "https://instagram.com/yourhandle" },
