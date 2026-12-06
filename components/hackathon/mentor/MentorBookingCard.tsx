@@ -27,6 +27,11 @@ type Props = {
   onUpdate?: (updated: MentorBooking) => void;
   /** "classic" is the first edition's blue glass; "elemental" is the owner pages' cream on char. */
   look?: "classic" | "elemental";
+  /**
+   * Set when the mentor connected Google Calendar: whether this talk's event
+   * is there and up to date. Unset: the card offers the add-by-hand link.
+   */
+  calendar?: "saved" | "unsaved";
 };
 
 type ParsedBookingNotes = {
@@ -84,7 +89,7 @@ function parseBookingNotes(notes: string | null): ParsedBookingNotes | null {
   };
 }
 
-export default function MentorBookingCard({ booking: initial, onUpdate, look = "classic" }: Props) {
+export default function MentorBookingCard({ booking: initial, onUpdate, look = "classic", calendar }: Props) {
   const [booking, setBooking] = useState(initial);
   const [loading, setLoading] = useState<"confirmed" | "cancelled" | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -228,17 +233,23 @@ export default function MentorBookingCard({ booking: initial, onUpdate, look = "
           </Link>
         )}
 
-        {booking.status === "confirmed" && dt.getTime() + booking.duration_minutes * 60_000 > Date.now() && (
-          <a
-            href={googleCalendarUrl(booking, "https://www.passionseed.org/hackathon/mentor/dashboard")}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-4 inline-flex min-h-[48px] items-center px-4 text-[17px]"
-            style={outline}
-          >
-            เพิ่มใน Google Calendar
-          </a>
-        )}
+        {booking.status === "confirmed" &&
+          dt.getTime() + booking.duration_minutes * 60_000 > Date.now() &&
+          (calendar ? (
+            <p className="mt-3 text-[15px]" style={{ fontFamily: EL_FONT.mono, color: calendar === "saved" ? EL.toxicCyan : EL.flameCore }}>
+              {calendar === "saved" ? "[อยู่ใน Google Calendar แล้ว]" : "[ยังไม่อยู่ใน Google Calendar]"}
+            </p>
+          ) : (
+            <a
+              href={googleCalendarUrl(booking, "https://www.passionseed.org/hackathon/mentor/dashboard")}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-4 inline-flex min-h-[48px] items-center px-4 text-[17px]"
+              style={outline}
+            >
+              เพิ่มใน Google Calendar
+            </a>
+          ))}
 
         {booking.status === "confirmed" && !showCancelModal && (
           <button

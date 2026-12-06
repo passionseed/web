@@ -4,6 +4,7 @@ import {
   MENTOR_SESSION_COOKIE,
 } from "@/lib/hackathon/mentor-db";
 import { updateMentorBookingStatus } from "@/lib/hackathon/mentor-booking-actions";
+import { syncMentorCalendarQuietly } from "@/lib/supabase/mentor-google-calendar";
 
 export async function PATCH(
   req: NextRequest,
@@ -30,6 +31,10 @@ export async function PATCH(
         { status: result.code ?? 500 }
       );
     }
+
+    // A mentor who connected Google Calendar gets the change there too, before
+    // the dashboard asks what is still out of date.
+    await syncMentorCalendarQuietly(mentor.id);
 
     return NextResponse.json({ booking: result.booking });
   } catch (err) {
