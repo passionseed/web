@@ -9,7 +9,8 @@ export interface StaffDmCopy {
   project: string;
   slot: number | null;
   boardUrl: string | null;
-  notesUrl: string | null;
+  /** Omitted (undefined) while ELEMENTAL_TEAM_NOTES_LIVE is off: the DM has no notes line at all. */
+  notesUrl?: string | null;
 }
 
 export const VCBOARD = {
@@ -18,7 +19,7 @@ export const VCBOARD = {
     [
       `คุณเข้าห้องเสียงของทีม **${d.project}**${typeof d.slot === "number" ? ` (แปลง ${plot(d.slot)})` : ""}`,
       d.boardUrl ? `ไวท์บอร์ด: <${d.boardUrl}>` : "ไวท์บอร์ด: ทีมนี้ยังไม่มี",
-      d.notesUrl ? `โน้ตทีมงาน: <${d.notesUrl}>` : "โน้ตทีมงาน: ทีมนี้ยังไม่มีหน้าโน้ต",
+      ...(d.notesUrl === undefined ? [] : [d.notesUrl ? `โน้ตทีมงาน: <${d.notesUrl}>` : "โน้ตทีมงาน: ทีมนี้ยังไม่มีหน้าโน้ต"]),
       "ข้อความนี้ส่งถึงทีมงานเท่านั้น",
     ].join("\n"),
 } as const;

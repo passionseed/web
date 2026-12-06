@@ -23,8 +23,10 @@ import { teamCanvasUrl } from "./canvas";
  *   channel and every other channel are ignored.
  * - Whiteboard: the bot's canvas pin in the team's text channel
  *   (canvas.ts teamCanvasUrl), the same link the team sees pinned.
- * - Notes: teamNotesUrl(elemental_teams.hackathon_team_id), read with
- *   elemental_bot_team_hackathon_id. A team made in Discord has none, and a
+ * - Notes: only with ELEMENTAL_TEAM_NOTES_LIVE=1 (env.ts teamNotesLive), so no
+ *   DM links the page before it is live; off, the DM has no notes line and
+ *   nothing is read. On: teamNotesUrl(elemental_teams.hackathon_team_id),
+ *   read with elemental_bot_team_hackathon_id. A team made in Discord has none, and a
  *   database without that function yet gives none: the DM says so.
  * - No spam: one DM per (staff member, team) per DM_EVERY_MS, in memory,
  *   counted even when the DM fails, so a rejoin does not retry at once.
@@ -78,6 +80,13 @@ export interface DmPorts {
   dm(userId: string, body: RESTPostAPIChannelMessageJSONBody): Promise<void>;
 }
 
+export interface StaffDmOptions {
+  /** ELEMENTAL_TEAM_NOTES_LIVE=1: include the team notes link. */
+  notesLive?: boolean;
+  everyMs?: number;
+  now?: () => number;
+}
+
 export type DmOutcome = "sent" | "debounced" | "closed" | "failed" | "ignored";
 
 function code(error: unknown): string {
@@ -88,12 +97,18 @@ function code(error: unknown): string {
 /** Sends the staff DMs and remembers when, per (guild, staff member, team). */
 export class StaffDms {
   private readonly sent = new Map<string, number>();
+  private readonly notesLive: boolean;
+  private readonly everyMs: number;
+  private readonly now: () => number;
 
   constructor(
     private readonly ports: DmPorts,
-    private readonly everyMs: number = DM_EVERY_MS,
-    private readonly now: () => number = Date.now,
-  ) {}
+    options: StaffDmOptions = {},
+  ) {
+    this.notesLive = options.notesLive === true;
+    this.everyMs = options.everyMs ?? DM_EVERY_MS;
+    this.now = options.now ?? Date.now;
+  }
 
   /** How many (staff member, team) pairs are remembered (tests). */
   get size(): number {
@@ -114,7 +129,10 @@ export class StaffDms {
     if (this.sent.has(key)) return "debounced";
     this.sent.set(key, at);
 
-    const [boardUrl, notesUrl] = await Promise.all([this.board(team), this.notes(move.guildId, team.team_id)]);
+    const [boardUrl, notesUrl] = await Promise.all([
+      this.board(team),
+      this.notesLive ? this.notes(move.guildId, team.team_id) : Promise.resolve(undefined),
+    ]);
     try {
       await this.ports.dm(move.userId, dmBody({ project: team.project_name, slot: team.slot, boardUrl, notesUrl }));
       return "sent";
@@ -193,7 +211,7 @@ export const feature: ElementalFeature = {
   name: "vcboard",
   start(rt) {
     if (typeof rt.client?.on !== "function") return;
-    const dms = new StaffDms(discordPorts(rt));
+    const dms = new StaffDms(discordPorts(rt), { notesLive: rt.env.teamNotesLive === true });
     const onVoice = (oldState: VoiceState, newState: VoiceState) => {
       const move = voiceMove(oldState, newState);
       if (!move || !rt.env.guildIds.includes(move.guildId)) return;

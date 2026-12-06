@@ -34,6 +34,12 @@ export interface ElementalEnv {
    */
   teamBoards?: false;
   /**
+   * The team notes link in the staff DM (features/vcboard.ts). Off unless
+   * ELEMENTAL_TEAM_NOTES_LIVE=1, so no DM links the web's team notes page
+   * before it is live (Big, 2026-12-06). Absent when off.
+   */
+  teamNotesLive?: true;
+  /**
    * The web team sync (webTeamSync.ts): every 30 minutes until web team
    * changes close, the bot mirrors web team joins, leaves and renames onto the
    * island. On unless ELEMENTAL_WEB_SYNC=off. Absent when on.
@@ -246,6 +252,8 @@ export function parseElementalEnv(source: Source = process.env): ElementalEnv {
     ...qa,
     // Absent (on) unless switched off.
     ...(optional(source, "ELEMENTAL_TEAM_BOARDS")?.toLowerCase() === "off" ? { teamBoards: false } : {}),
+    // Absent (off) unless exactly 1.
+    ...(optional(source, "ELEMENTAL_TEAM_NOTES_LIVE") === "1" ? { teamNotesLive: true as const } : {}),
     ...(optional(source, "ELEMENTAL_WEB_SYNC")?.toLowerCase() === "off" ? { webTeamSync: false } : {}),
     ...(optional(source, "ELEMENTAL_DB_WATCH")?.toLowerCase() === "off" ? { dbWatch: false } : {}),
     ...(optional(source, "ELEMENTAL_USAGE_REPORT")?.toLowerCase() === "off" ? { usageReport: false } : {}),

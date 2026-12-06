@@ -3,6 +3,7 @@
  */
 import type { TeamJson } from "../channels";
 import { normalizeSettings } from "../context";
+import { parseElementalEnv } from "../env";
 import { VCBOARD } from "../copy/vcBoard";
 import {
   DM_EVERY_MS,
@@ -66,7 +67,7 @@ const move = (over: Partial<VoiceMove> = {}): VoiceMove => ({
   ...over,
 });
 
-function setup(over: Partial<DmPorts> = {}) {
+function setup(over: Partial<DmPorts> = {}, notesLive = true) {
   const sent: { userId: string; content: string }[] = [];
   let clock = 1_000_000;
   const ports: DmPorts = {
@@ -78,7 +79,7 @@ function setup(over: Partial<DmPorts> = {}) {
     dm: async (userId, body) => void sent.push({ userId, content: String(body.content) }),
     ...over,
   };
-  const dms = new StaffDms(ports, DM_EVERY_MS, () => clock);
+  const dms = new StaffDms(ports, { notesLive, everyMs: DM_EVERY_MS, now: () => clock });
   return { dms, sent, advance: (ms: number) => (clock += ms) };
 }
 
@@ -197,6 +198,32 @@ describe("staff dm: sending and debounce", () => {
     await none.dms.onMove(move());
     expect(none.sent[0].content).toContain("โน้ตทีมงาน: ทีมนี้ยังไม่มีหน้าโน้ต");
     warn.mockRestore();
+  });
+
+  test("ELEMENTAL_TEAM_NOTES_LIVE off (the default): team name and whiteboard only, no notes line, nothing read", async () => {
+    const hackathonTeamId = jest.fn(async () => WEB_TEAM);
+    const { dms, sent } = setup({ hackathonTeamId }, false);
+    expect(await dms.onMove(move())).toBe("sent");
+    expect(sent[0].content).toBe(dmBody({ project: "Rocket", slot: 7, boardUrl: BOARD }).content);
+    expect(sent[0].content).toContain("**Rocket**");
+    expect(sent[0].content).toContain(`<${BOARD}>`);
+    expect(sent[0].content).not.toContain("โน้ตทีมงาน");
+    expect(sent[0].content).not.toContain("team-notes");
+    expect(hackathonTeamId).not.toHaveBeenCalled();
+  });
+
+  test("ELEMENTAL_TEAM_NOTES_LIVE on: the notes link is in", async () => {
+    const { dms, sent } = setup({}, true);
+    await dms.onMove(move());
+    expect(sent[0].content).toContain(`โน้ตทีมงาน: <${NOTES}>`);
+  });
+
+  test("the env switch: only exactly 1 turns the notes link on", () => {
+    const base = { ELEMENTAL_GUILD_IDS: "100000000000000001", ELEMENTAL_DATABASE_URL: "postgres://elemental_bot:x@db.example.invalid:5432/postgres" };
+    expect(parseElementalEnv({ ...base, ELEMENTAL_TEAM_NOTES_LIVE: "1" }).teamNotesLive).toBe(true);
+    expect(parseElementalEnv(base).teamNotesLive).toBeUndefined();
+    expect(parseElementalEnv({ ...base, ELEMENTAL_TEAM_NOTES_LIVE: "0" }).teamNotesLive).toBeUndefined();
+    expect(parseElementalEnv({ ...base, ELEMENTAL_TEAM_NOTES_LIVE: "true" }).teamNotesLive).toBeUndefined();
   });
 
   test("stop forgets every pair", async () => {
