@@ -93,7 +93,8 @@ type AwarenessPayload = CursorPayload | ViewportPayload;
 
 /** Images fetched at once: the browser's own per-host limit, leaving room for saves. */
 const IMAGE_CONCURRENCY = 5;
-const BROADCAST_MS = 60;
+/** Edits go out at most this often: about 25 a second, as smooth as cursors while dragging. */
+const BROADCAST_MS = 40;
 const CURSOR_MS = 40;
 const VIEWPORT_MS = 80;
 const SAVE_DEBOUNCE_MS = 1200;
@@ -106,14 +107,15 @@ const BACKUP_MS = 800;
 const SELECTION_RESEND_MS = 2000;
 const EXTRA_EVENTS: BoardEvent[] = ["emote", "comments", "timer", "versions", "plugin"];
 /**
- * Live edits to a SHIFT canvas are shown from the database once their sender's save is through
- * (see canvas-guard.ts). The sender announces each save; without that notice, fetch after this long.
+ * Live edits to a SHIFT canvas are trusted from the database once their sender's save is through
+ * (see canvas-guard.ts); until then a teammate's edit shows as a provisional copy. The sender
+ * announces each save; without that notice, fetch after this long.
  */
 const VERIFY_FALLBACK_MS = 6000;
 /** While some are still not saved, check again after this long, doubling up to VERIFY_RETRY_MAX_MS... */
 const VERIFY_RETRY_MS = 4000;
 const VERIFY_RETRY_MAX_MS = 16_000;
-/** ...and stop waiting this long after the last live edit to it (the save was refused or never came). */
+/** ...and stop waiting this long after the last live edit to it (the save was refused or never came), putting back the trusted copy. */
 const VERIFY_GIVE_UP_MS = 30_000;
 /** At most one fetch per this long, however many notices arrive. */
 const VERIFY_MIN_GAP_MS = 1000;
@@ -738,11 +740,23 @@ export function useWhiteboardSync({
       const local = new Map(allElements().map((el) => [el.id, el]));
       const candidates = saved.filter((el) => (local.get(el.id)?.version ?? -1) <= el.version);
       if (candidates.length) {
-        const merged = reconcileElements(
-          allElements(),
-          candidates as unknown as Parameters<typeof reconcileElements>[1],
-          excalidrawAPI.getAppState(),
+        // A provisional copy from a live edit gives way to the saved one outright (the database may
+        // have kept it differently at the same version); the rest merge as usual.
+        const replace = new Map(
+          candidates.filter((el) => {
+            const shown = local.get(el.id);
+            return shown && guard.isProvisional(shown);
+          }).map((el) => [el.id, el]),
         );
+        const rest = candidates.filter((el) => !replace.has(el.id));
+        let merged = replace.size ? allElements().map((el) => replace.get(el.id) ?? el) : allElements();
+        if (rest.length) {
+          merged = reconcileElements(
+            merged,
+            rest as unknown as Parameters<typeof reconcileElements>[1],
+            excalidrawAPI.getAppState(),
+          );
+        }
         excalidrawAPI.updateScene({ elements: merged, captureUpdate: CaptureUpdateAction.NEVER });
         lastSceneVersion.current = getSceneVersion(excalidrawAPI.getSceneElementsIncludingDeleted());
         void fetchMissingFiles(candidates);
@@ -755,6 +769,20 @@ export function useWhiteboardSync({
       markSeen(broadcastSeen.current, confirmed);
       markSeen(savedSeen.current, confirmed);
       return new Set(saved.filter((el) => (shown.get(el.id)?.version ?? -1) >= el.version).map((el) => el.id));
+    };
+
+    /** Puts the trusted copy back where the scene still shows an unconfirmed provisional one. */
+    const undoProvisional = (ids: readonly string[]) => {
+      const undone = guard.undoProvisional(allElements(), ids);
+      if (undone.length === 0) return;
+      const byId = new Map(undone.map((el) => [el.id, el]));
+      markSeen(broadcastSeen.current, undone);
+      markSeen(savedSeen.current, undone);
+      excalidrawAPI.updateScene({
+        elements: allElements().map((el) => byId.get(el.id) ?? el),
+        captureUpdate: CaptureUpdateAction.NEVER,
+      });
+      lastSceneVersion.current = getSceneVersion(excalidrawAPI.getSceneElementsIncludingDeleted());
     };
 
     const verifyPending = async () => {
@@ -790,13 +818,20 @@ export function useWhiteboardSync({
       }
       let settled = false;
       const now = Date.now();
+      const expired: string[] = [];
       for (const [id, wait] of pending) {
         // Done once the saved copy is as new as the live edit and on screen (not set aside because
         // someone here was typing in it).
         const done = caughtUp.has(id) && (saved.get(id) ?? -1) >= wait.version;
         settled ||= done;
-        if (done || now - wait.since > VERIFY_GIVE_UP_MS) pending.delete(id);
+        if (done) pending.delete(id);
+        else if (now - wait.since > VERIFY_GIVE_UP_MS) {
+          pending.delete(id);
+          expired.push(id);
+        }
       }
+      // No saved copy ever confirmed these live edits: show the trusted copy again.
+      if (expired.length) undoProvisional(expired);
       // Nothing saved yet: the writer is still typing (their save waits for a pause), so ask less often.
       retryDelay = settled ? VERIFY_RETRY_MS : Math.min(retryDelay * 2, VERIFY_RETRY_MAX_MS);
       scheduleVerify(verifyAgain ? 0 : retryDelay);
@@ -816,8 +851,10 @@ export function useWhiteboardSync({
     const applyRemote = () => {
       cancelRemote = null;
       if (remoteQueue.size === 0) return;
-      // Edits that touch a SHIFT canvas wait for the copy Postgres saved; the rest show now.
-      const { apply: remote, verify } = guard.filterRemote([...remoteQueue.values()]);
+      // Edits that touch a SHIFT canvas are confirmed from the copy Postgres saved; a teammate's
+      // shows now as a provisional copy meanwhile. The rest show now.
+      const { apply, show, verify } = guard.filterRemote([...remoteQueue.values()], (id) => managers.current.has(id));
+      const remote = [...apply, ...show];
       remoteQueue.clear();
       if (verify.size) {
         const now = Date.now();
@@ -1064,6 +1101,8 @@ export function useWhiteboardSync({
   }, [saveState]);
 
   const refreshFiles = useCallback(() => void fetchMissingFiles(allElements()), [allElements, fetchMissingFiles]);
+  /** Whether the scene shows a teammate's live edit the database has not confirmed yet (see canvas-guard.ts). */
+  const hasProvisional = useCallback(() => allElements().some((el) => guard.isProvisional(el)), [allElements, guard]);
 
   return useMemo(
     () => ({
@@ -1073,12 +1112,13 @@ export function useWhiteboardSync({
       onPointerUpdate,
       saveNow,
       refreshFiles,
+      hasProvisional,
       send,
       on,
       saveState,
       present,
       connected,
     }),
-    [excalidrawAPI, onChange, onPointerUpdate, saveNow, refreshFiles, send, on, saveState, present, connected],
+    [excalidrawAPI, onChange, onPointerUpdate, saveNow, refreshFiles, hasProvisional, send, on, saveState, present, connected],
   );
 }

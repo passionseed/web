@@ -10,6 +10,7 @@ type El = {
   id: string;
   type: string;
   version: number;
+  versionNonce?: number;
   frameId?: string | null;
   containerId?: string | null;
   isDeleted?: boolean;
@@ -86,7 +87,7 @@ describe("canvas guard: live edits from others", () => {
   it("shows edits outside canvases at once", () => {
     const guard = createCanvasGuard(scene);
     const free = from(OTHER, { ...loose, version: 2, x: 4 });
-    expect(guard.filterRemote([free])).toEqual({ apply: [free], verify: new Map() });
+    expect(guard.filterRemote([free])).toEqual({ apply: [free], show: [], verify: new Map() });
     // Now trusted: the same element arriving again is no change of this browser's.
     expect(guard.checkLocal([frame, note, free], OTHER, false)).toEqual({ fixes: [], blocked: 0, changed: [] });
   });
@@ -96,8 +97,10 @@ describe("canvas guard: live edits from others", () => {
     const forged = from(STAFF, { ...note, version: 5, x: 99 });
     const intoCanvas = from(MATE, { ...loose, version: 2, frameId: "F" });
     const frameEdit = from(OWNER, { ...frame, version: 2, customData: { project: "p1", owner: OWNER, editors: [MATE, OTHER] } });
-    const { apply, verify } = guard.filterRemote([forged, intoCanvas, frameEdit]);
+    const { apply, show, verify } = guard.filterRemote([forged, intoCanvas, frameEdit]);
     expect(apply).toEqual([]);
+    // Claimed by people allowed on the canvas: shown for now, never trusted.
+    expect(show).toEqual([forged, intoCanvas, frameEdit].filter((el) => el !== forged));
     expect(verify).toEqual(
       new Map([
         ["N", 5],
@@ -129,7 +132,7 @@ describe("canvas guard: live edits from others", () => {
     expect([...guard.filterRemote([real]).verify.keys()]).toEqual(["N2"]);
     // Someone else re-sends it outside the canvas with a higher version.
     const fake = from(OTHER, { id: "N2", type: "rectangle", version: 50, frameId: null });
-    expect(guard.filterRemote([fake])).toEqual({ apply: [], verify: new Map([["N2", 50]]) });
+    expect(guard.filterRemote([fake])).toEqual({ apply: [], show: [], verify: new Map([["N2", 50]]) });
     expect(guard.isHeld("N2")).toBe(true);
     expect(guard.isHeld("L")).toBe(false);
   });
@@ -145,12 +148,91 @@ describe("canvas guard: live edits from others", () => {
   it("ignores badly typed live edits, like a string isDeleted that browsers read as true", () => {
     const guard = createCanvasGuard(scene);
     const sneaky = from(MATE, { ...loose, version: 2, isDeleted: "false" as unknown as boolean });
-    expect(guard.filterRemote([sneaky])).toEqual({ apply: [], verify: new Map() });
+    expect(guard.filterRemote([sneaky])).toEqual({ apply: [], show: [], verify: new Map() });
   });
 
   it("ignores live edits that push a version out of reach of later edits", () => {
     const guard = createCanvasGuard(scene);
     expect(guard.filterRemote([from(OTHER, { ...loose, version: 2_000_000 })]).apply).toEqual([]);
     expect(guard.filterRemote([from(OTHER, { ...loose, version: 2 ** 60 })]).apply).toEqual([]);
+  });
+});
+
+describe("canvas guard: provisional live edits", () => {
+  const from = (user: string, el: El): El => ({ ...el, customData: { ...el.customData, updatedBy: user } });
+  const nonce = (el: El, versionNonce: number): El => ({ ...el, versionNonce });
+
+  it("shows a teammate's drag on the canvas at once, while still waiting for the saved copy", () => {
+    const guard = createCanvasGuard(scene);
+    const dragged = nonce(from(MATE, { ...note, version: 2, x: 40 }), 7);
+    expect(guard.filterRemote([dragged])).toEqual({ apply: [], show: [dragged], verify: new Map([["N", 2]]) });
+    expect(guard.isProvisional(dragged)).toBe(true);
+    // Not trusted: the same version with another nonce is not the copy that was shown.
+    expect(guard.isProvisional({ ...dragged, versionNonce: 8 })).toBe(false);
+  });
+
+  it("shows a moderator's edit, and holds an outsider's without showing it", () => {
+    const guard = createCanvasGuard(scene);
+    const staff = from(STAFF, { ...note, version: 2, x: 1 });
+    const outsider = from(OTHER, { ...note, version: 3, x: 2 });
+    expect(guard.filterRemote([staff], (u) => u === STAFF).show).toEqual([staff]);
+    expect(guard.filterRemote([outsider], (u) => u === STAFF)).toEqual({ apply: [], show: [], verify: new Map([["N", 3]]) });
+  });
+
+  it("does not show an edit with no sender, or one into a canvas made in the same batch", () => {
+    const guard = createCanvasGuard(scene);
+    expect(guard.filterRemote([{ ...note, version: 2 }]).show).toEqual([]);
+    const made = from(OTHER, { id: "G", type: "frame", version: 1, customData: { project: "p2", owner: OTHER } });
+    const inside = from(OTHER, { id: "Y", type: "rectangle", version: 1, frameId: "G" });
+    expect(guard.filterRemote([made, inside]).show).toEqual([]);
+  });
+
+  it("does not count a provisional copy as this person's edit, but an edit on top of it is", () => {
+    const guard = createCanvasGuard(scene);
+    const dragged = nonce(from(MATE, { ...note, version: 2, x: 40 }), 7);
+    guard.filterRemote([dragged]);
+    expect(guard.checkLocal([frame, dragged, loose], OWNER, false).changed).toEqual([]);
+    const mine = nonce({ ...dragged, version: 3, x: 41 }, 9);
+    expect(guard.checkLocal([frame, mine, loose], OWNER, false)).toMatchObject({ blocked: 0, changed: [mine] });
+    expect(guard.isProvisional(mine)).toBe(false);
+  });
+
+  it("an outsider still cannot change a teammate's provisional note", () => {
+    const guard = createCanvasGuard(scene);
+    const dragged = nonce(from(MATE, { ...note, version: 2, x: 40 }), 7);
+    guard.filterRemote([dragged]);
+    const theirs = nonce({ ...dragged, version: 3, x: 99 }, 9);
+    const { fixes, blocked } = guard.checkLocal([frame, theirs, loose], OTHER, false);
+    expect(blocked).toBe(1);
+    // Put back to the trusted copy, not the provisional one.
+    expect(fixes).toEqual([note]);
+  });
+
+  it("puts the trusted copy back when nothing confirmed the edit, and removes one never saved", () => {
+    const guard = createCanvasGuard(scene);
+    const dragged = nonce(from(MATE, { ...note, version: 2, x: 40 }), 7);
+    const made = nonce(from(MATE, { id: "N3", type: "rectangle", version: 1, frameId: "F" }), 3);
+    guard.filterRemote([dragged, made]);
+    const undone = guard.undoProvisional([frame, dragged, loose, made], ["N", "N3"]);
+    expect(undone).toEqual([note, { ...made, isDeleted: true }]);
+    // The removed copy stays provisional, so a saved copy that comes late still replaces it.
+    expect(guard.isProvisional({ ...made, isDeleted: true })).toBe(true);
+    expect(guard.isProvisional(note)).toBe(false);
+  });
+
+  it("leaves alone an element this person has edited since", () => {
+    const guard = createCanvasGuard(scene);
+    const dragged = nonce(from(MATE, { ...note, version: 2, x: 40 }), 7);
+    guard.filterRemote([dragged]);
+    expect(guard.undoProvisional([nonce({ ...dragged, version: 3 }, 9)], ["N"])).toEqual([]);
+  });
+
+  it("stops being provisional once the saved copy is trusted", () => {
+    const guard = createCanvasGuard(scene);
+    const dragged = nonce(from(MATE, { ...note, version: 2, x: 40 }), 7);
+    guard.filterRemote([dragged]);
+    guard.trust([dragged]);
+    expect(guard.isProvisional(dragged)).toBe(false);
+    expect(guard.checkLocal([frame, dragged, loose], OWNER, false).changed).toEqual([]);
   });
 });
