@@ -24,13 +24,13 @@ export type GuestType = (typeof GUEST_TYPES)[number];
 
 /** Labels on the form: Thai first, English beside it. */
 export const GUEST_TYPE_LABELS: Record<GuestType, { th: string; en: string }> = {
-  press: { th: "สื่อมวลชน หรือครีเอเตอร์", en: "Press or creator" },
-  ngo: { th: "NGO หรือเจ้าของปัญหา", en: "NGO or problem owner" },
+  press: { th: "สื่อมวลชนหรือครีเอเตอร์", en: "Press or creator" },
+  ngo: { th: "NGO หรือเจ้าของโจทย์", en: "NGO or problem owner" },
   sponsor: { th: "สปอนเซอร์", en: "Sponsor" },
   partner: { th: "พันธมิตร", en: "Partner" },
   judge: { th: "กรรมการ", en: "Judge" },
   university: { th: "CSII หรือมหาวิทยาลัย", en: "CSII or university" },
-  school: { th: "โรงเรียน หรือครู", en: "School or teacher" },
+  school: { th: "ครูหรือตัวแทนโรงเรียน", en: "Teacher or school representative" },
   family: { th: "ผู้ปกครองหรือครอบครัวของผู้เข้าร่วม", en: "Parent or family of a participant" },
   other: { th: "อื่น ๆ", en: "Other" },
 };
@@ -95,16 +95,16 @@ export type GuestValidation = { ok: true; input: GuestInput } | { ok: false; err
 
 // [TH-REVIEW] Draft copy: plain, polite Thai for adults.
 export const GUEST_ERRORS = {
-  nameRequired: "กรุณาใส่ชื่อที่ต้องการให้พิมพ์บนป้าย",
-  nameLong: `ชื่อยาวเกิน ${GUEST_LIMITS.name.max} ตัวอักษร`,
-  organisationLong: `ยาวเกิน ${GUEST_LIMITS.organisation.max} ตัวอักษร`,
-  typeRequired: "กรุณาเลือกประเภทผู้เข้าร่วม",
-  contactRequired: "กรุณาใส่อีเมลหรือเบอร์โทรอย่างน้อยหนึ่งอย่าง",
-  emailBad: "อีเมลนี้ดูไม่ถูกต้อง",
-  phoneBad: "เบอร์โทรนี้ดูไม่ถูกต้อง",
-  companionsMany: `เพิ่มผู้ที่มาด้วยได้ไม่เกิน ${GUEST_LIMITS.companions.max} คน`,
-  companionLong: `ชื่อผู้ที่มาด้วยยาวเกิน ${GUEST_LIMITS.name.max} ตัวอักษร`,
-  wishLong: `ยาวเกิน ${GUEST_LIMITS.wish.max} ตัวอักษร`,
+  nameRequired: "กรุณาใส่ชื่อที่ต้องการให้พิมพ์บนป้าย · Please enter the name for your tag",
+  nameLong: `ชื่อยาวเกิน ${GUEST_LIMITS.name.max} ตัวอักษร · Name is longer than ${GUEST_LIMITS.name.max} characters`,
+  organisationLong: `ยาวเกิน ${GUEST_LIMITS.organisation.max} ตัวอักษร · Longer than ${GUEST_LIMITS.organisation.max} characters`,
+  typeRequired: "กรุณาเลือกว่าคุณมางานในฐานะใด · Please choose how you are coming",
+  contactRequired: "กรุณาใส่อีเมลหรือเบอร์โทรอย่างน้อยหนึ่งอย่าง · Please enter an email or a phone number",
+  emailBad: "อีเมลนี้ดูไม่ถูกต้อง · This email does not look right",
+  phoneBad: "กรุณาใส่เบอร์โทร 9 ถึง 10 หลัก เช่น 081-234-5678 · Please enter a phone number, e.g. 081-234-5678",
+  companionsMany: `เพิ่มผู้ที่มาด้วยได้ไม่เกิน ${GUEST_LIMITS.companions.max} คน · At most ${GUEST_LIMITS.companions.max} people can come with you`,
+  companionLong: `ชื่อผู้ที่มาด้วยยาวเกิน ${GUEST_LIMITS.name.max} ตัวอักษร · A name is longer than ${GUEST_LIMITS.name.max} characters`,
+  wishLong: `ยาวเกิน ${GUEST_LIMITS.wish.max} ตัวอักษร · Longer than ${GUEST_LIMITS.wish.max} characters`,
 } as const;
 
 /**

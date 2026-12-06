@@ -8,7 +8,7 @@ Linear HAC-121. Guests of Demo Day (Sat 12 Dec 2026, 13:00 to 17:00, CSII buildi
 
 Fields: name as it should appear on the tag, organisation (optional), guest type, email or phone (one is enough), the names of people coming along (up to 9, one tag each), a photo tick (default off; off means the "ขอไม่ถ่ายภาพ" sticker; the tick covers everyone in the party), and one optional line: who or what they would like to see.
 
-After sending, a confirmation shows the date, time and place. No email is sent.
+After sending, a confirmation shows the date, time and place, says that no email or SMS is sent (save a screenshot), and says to ask the coordinator who sent the link to correct a name or the party size. The form posts through the server action with `action=`, so it still POSTs (never a GET with details in the address bar) if the page has not finished loading.
 
 ## Guest type to tag colour
 
@@ -29,8 +29,8 @@ People who come with a guest get the same colour, organisation and photo choice 
 - RLS on, no grants to `anon`, `authenticated` or `elemental_bot`, an admin-only SELECT policy, like every `elemental_*` table. The core security SQL test now expects 19 tables.
 - Writes: the public server action (`app/hackathon/elemental/demo-day/guest/actions.ts`) validates, then inserts with the service role. It can only insert; it has no way to read.
 - Reads and the check-in tick: only the admin page and the export route, after an admin check.
-- One sign-up per contact: the email and the phone are each unique. A second sign-up needs a different email and a different phone.
-- Spam: a hidden honeypot field (a bot that fills it gets a fake "sent" and nothing is saved) and a limit of 20 sign-ups per IP per hour (hashed key, shared limiter in `lib/expert-interview/rate-limiter.ts`; if the limiter is down the form fails closed).
+- One sign-up per contact: the email and the phone are each unique, so a second sign-up needs a different email and a different phone. A repeat contact gets the same "signed up" screen as a new one and nothing is overwritten, so the form never tells a stranger who is coming; the screen tells guests to ask the coordinator who sent the link if a name needs correcting.
+- Spam: a hidden honeypot field (a bot that fills it gets a fake "sent" and nothing is saved) and a limit of 20 sign-ups per IP per hour (typos are answered first and do not use up the limit) (hashed key, shared limiter in `lib/expert-interview/rate-limiter.ts`; if the limiter is down the form fails closed).
 - After the event, delete the rows: `delete from public.elemental_demo_day_guests where event_slug = 'elemental-2026';`
 
 Until the migration is pushed to production the form answers "can't save yet" and the admin page says "Not set up yet". Pushing it (`supabase db push`) waits for Big's go.

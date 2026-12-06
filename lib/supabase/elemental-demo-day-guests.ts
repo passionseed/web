@@ -83,16 +83,28 @@ export function toGuestRow(row: DbRow): GuestRow {
   };
 }
 
-/** Every sign-up, oldest first. Callers must have passed requireAdmin. */
+const PAGE = 500;
+
+/**
+ * Every sign-up, oldest first, read page by page: one request is capped by the API's row limit,
+ * and the list and the print export must never drop a late guest. Callers must have passed requireAdmin.
+ */
 export async function listGuestsForAdmin(): Promise<GuestRow[]> {
-  const { data, error } = await createAdminClient()
-    .from(TABLE)
-    .select("id, full_name, organisation, guest_type, email, phone, companions, photo_ok, wish, checked_in_at, created_at")
-    .eq("event_slug", ELEMENTAL.slug)
-    .order("created_at", { ascending: true })
-    .limit(2000);
-  if (error) throw dbError(error);
-  return ((data ?? []) as DbRow[]).map(toGuestRow);
+  const admin = createAdminClient();
+  const rows: GuestRow[] = [];
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await admin
+      .from(TABLE)
+      .select("id, full_name, organisation, guest_type, email, phone, companions, photo_ok, wish, checked_in_at, created_at")
+      .eq("event_slug", ELEMENTAL.slug)
+      .order("created_at", { ascending: true })
+      .order("id", { ascending: true })
+      .range(from, from + PAGE - 1);
+    if (error) throw dbError(error);
+    const page = (data ?? []) as DbRow[];
+    rows.push(...page.map(toGuestRow));
+    if (page.length < PAGE) return rows;
+  }
 }
 
 /** Ticks or unticks the day-of check-in for one sign-up. Callers must have passed requireAdmin. */

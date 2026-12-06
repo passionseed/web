@@ -17,6 +17,7 @@ export const GUEST_EXPORT_HREF = "/api/admin/hackathon/guests/export";
 /** Counts, search, the day-of check-in tick and the name-tag CSV for the Demo Day guest list. */
 export function GuestList({ rows }: { rows: GuestRow[] }) {
   const [query, setQuery] = useState("");
+  const [failedId, setFailedId] = useState<string | null>(null);
   const [, startTransition] = useTransition();
   const [shown, setChecked] = useOptimistic(rows, (current, change: { id: string; checkedIn: boolean }) =>
     current.map((r) => (r.id === change.id ? { ...r, checkedInAt: change.checkedIn ? new Date().toISOString() : null } : r))
@@ -94,7 +95,8 @@ export function GuestList({ rows }: { rows: GuestRow[] }) {
                     const checkedIn = e.target.checked;
                     startTransition(async () => {
                       setChecked({ id: r.id, checkedIn });
-                      await toggleGuestCheckedIn(r.id, checkedIn);
+                      const result = await toggleGuestCheckedIn(r.id, checkedIn);
+                      setFailedId(result.ok ? null : r.id);
                     });
                   }}
                 />
@@ -110,6 +112,11 @@ export function GuestList({ rows }: { rows: GuestRow[] }) {
                 </p>
                 <p className="break-words text-muted-foreground">{[r.email, r.phone].filter(Boolean).join(" · ")}</p>
                 {r.companions.length > 0 && <p className="break-words">With: {r.companions.join(", ")}</p>}
+                {failedId === r.id && (
+                  <p role="alert" className="text-destructive">
+                    Couldn&apos;t save the check-in for {r.name}. Tick again to retry.
+                  </p>
+                )}
                 {r.wish && <p className="break-words italic text-muted-foreground">&ldquo;{r.wish}&rdquo;</p>}
               </div>
             </li>

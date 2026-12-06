@@ -3,6 +3,7 @@
 import { createHash } from "crypto";
 import { headers } from "next/headers";
 
+import { GUEST_COPY } from "@/components/hackathon/elemental/demo-day/copy";
 import { validateGuestSignup, type GuestField } from "@/lib/hackathon/elemental/demo-day-guests";
 import { checkRateLimit } from "@/lib/expert-interview/rate-limiter";
 import { saveGuestSignup } from "@/lib/supabase/elemental-demo-day-guests";
@@ -14,14 +15,13 @@ export type GuestFormState =
 
 /** Sign-ups per IP per hour. Loose: a company or school often shares one address. */
 const GUEST_SIGNUPS_PER_IP_PER_HOUR = 20;
+const GUEST_FIX_MESSAGE = GUEST_COPY.fixMessage;
 
-// [TH-REVIEW] Draft copy: plain, polite Thai for adults.
+// [TH-REVIEW] Draft copy: plain, polite Thai for adults, English beside it.
 const GUEST_MESSAGES = {
-  fix: "ข้อมูลยังไม่ครบ กรุณาตรวจช่องที่มีข้อความสีแดง",
-  duplicate: "อีเมลหรือเบอร์โทรนี้ลงทะเบียนไว้แล้ว หากต้องการแก้ไขชื่อบนป้าย กรุณาแจ้งทีมงาน",
-  busy: "มีการส่งฟอร์มจากเครือข่ายนี้หลายครั้งในช่วงสั้น ๆ กรุณาลองใหม่อีกครั้งภายหลัง",
-  notSetUp: "ระบบยังบันทึกไม่ได้ กรุณาลองใหม่อีกครั้งในอีกสักครู่",
-  failed: "ส่งไม่สำเร็จ กรุณาลองใหม่อีกครั้ง",
+  busy: "มีการส่งฟอร์มจากเครือข่ายนี้หลายครั้งในช่วงสั้น ๆ กรุณาลองใหม่ภายหลัง · Too many sign-ups from this network just now, please try again later",
+  notSetUp: "ระบบยังบันทึกไม่ได้ กรุณาลองใหม่อีกครั้งในอีกสักครู่ · We cannot save yet, please try again in a moment",
+  failed: "ส่งไม่สำเร็จ กรุณาลองใหม่อีกครั้ง · It did not send, please try again",
 } as const;
 
 async function clientIp(): Promise<string> {
@@ -52,6 +52,9 @@ export async function submitGuestSignup(_prev: GuestFormState, formData: FormDat
     return { status: "sent", name: result.ok ? result.input.name : "", heads: 1 };
   }
 
+  // Typos cost nothing: they are answered before the rate limit or the database.
+  if (!result.ok) return { status: "error", message: GUEST_FIX_MESSAGE, errors: result.errors };
+
   try {
     const key = createHash("sha256").update(`demo-day-guest:ip:${await clientIp()}`).digest("hex");
     const limit = await checkRateLimit(key, GUEST_SIGNUPS_PER_IP_PER_HOUR);
@@ -62,11 +65,10 @@ export async function submitGuestSignup(_prev: GuestFormState, formData: FormDat
     return { status: "error", message: GUEST_MESSAGES.failed };
   }
 
-  if (!result.ok) return { status: "error", message: GUEST_MESSAGES.fix, errors: result.errors };
-
   try {
     const saved = await saveGuestSignup(result.input);
-    if (saved.state === "duplicate") return { status: "error", message: GUEST_MESSAGES.duplicate };
+    // A contact that is already signed up gets the same "sent" screen as a new one, so the form
+    // never tells a stranger who is coming. Nothing is overwritten; the screen says how to correct.
     if (saved.state === "not_set_up") return { status: "error", message: GUEST_MESSAGES.notSetUp };
   } catch (error) {
     // Only the error's own message (a table name and Postgres code), never the form.

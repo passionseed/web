@@ -55,6 +55,8 @@ describe("submitGuestSignup", () => {
     expect(result.status).toBe("error");
     expect(result.status === "error" && Object.keys(result.errors ?? {}).sort()).toEqual(["contact", "guestType", "name"]);
     expect(mockSaveGuest).not.toHaveBeenCalled();
+    // A typo does not spend one of the visitor's hourly sign-ups.
+    expect(mockCheckRateLimit).not.toHaveBeenCalled();
   });
 
   it("pretends success to a bot that fills the honeypot, and saves nothing", async () => {
@@ -85,11 +87,11 @@ describe("submitGuestSignup", () => {
     expect(mockSaveGuest).not.toHaveBeenCalled();
   });
 
-  it("refuses the same contact twice without saying whose it is", async () => {
+  it("answers a contact that is already signed up like a new one, so it never says who is coming", async () => {
+    const fresh = await submitGuestSignup(IDLE, form(good));
     mockSave = { state: "duplicate" };
-    const result = await submitGuestSignup(IDLE, form(good));
-    expect(result.status).toBe("error");
-    expect(JSON.stringify(result)).not.toContain("guest@example.com");
+    const again = await submitGuestSignup(IDLE, form(good));
+    expect(again).toEqual(fresh);
   });
 
   it("says it can't save yet before the migration, and logs no form values", async () => {

@@ -26,10 +26,10 @@ export default function ElementalDemoDayGuestPage() {
         {GUEST_COPY.titleEn}
       </Body>
       <Body className="mt-6">
-        {f.dateTh} · {f.time} · {f.placeTh}
+        {f.dateTh} · {f.timeTh} · {f.placeTh}
       </Body>
       <Body secondary className="mt-1">
-        {f.dateEn} · {f.placeEn}
+        {f.dateEn} · {f.time} · {f.placeEn}
       </Body>
       <Body className="mt-6">{GUEST_COPY.intro}</Body>
       <Body secondary className="mt-1">
