@@ -21,7 +21,9 @@ import {
   PANEL_MARKS,
   PANEL_POST_KIND,
   guildStaffGuards,
+  hasPaidOverwrite,
   isOpenRoom,
+  isVoiceLocked,
   panelMessage,
   type PanelState,
   slotName,
@@ -79,11 +81,12 @@ import {
  *
  * Voice rooms: next to the text channel each team gets a voice channel named
  * after the project as typed, in the same category, made, renamed, moved, synced and
- * locked in the same runs. Only the team's students may connect, from the
- * first one. Host, Helper and Mentor may see it but are denied Connect: voice
- * is presence-based, so one student alone in it with one adult would be a
- * private 1:1 (adults meet teams in the open mentor-N rooms instead). With
- * no students it holds no member at all. Every bit its overwrites
+ * locked in the same runs. Every Paid student sees it (Big, 2026-12-06) and
+ * may connect unless the team locked it with the panel (unlocked by default;
+ * other teams connect only once the team has 2 students in the server); the
+ * team's students always may, from the first one. Host, Helper and Mentor
+ * may always join (VOICE_STAFF_ALLOW); Judges never see it. With no
+ * students it holds no member at all and other teams do not see it. Every bit its overwrites
  * use (Connect, Speak, Use Voice Activity) is in setup-guild.ts BOT_NEEDS,
  * and a sync skips the room while the bot lacks one (botHas).
  */
@@ -138,10 +141,18 @@ export const VOICE_MEMBER_ALLOW = P.ViewChannel | P.Connect | P.Speak | P.UseVAD
  */
 export const VOICE_STAFF_ALLOW = VOICE_MEMBER_ALLOW;
 export const VOICE_EVERYONE_DENY = P.ViewChannel | P.Connect;
+/**
+ * Every Paid student sees every team's voice room (Big, 2026-12-06): who is
+ * in it, never its chat. A locked room adds the Connect deny, which is also
+ * how the bot reads a team's lock back (ChannelInfo.lockedRoles).
+ */
+export const VOICE_VIEW_ALLOW = P.ViewChannel;
+export const VOICE_VIEW_DENY = P.SendMessages;
+export const VOICE_LOCK_DENY = P.Connect;
 /** The bot in a voice room: Discord wants Connect there to manage the channel. */
 export const VOICE_BOT_ALLOW = BOT_ALLOW | P.Connect;
 /** Every bit a voice room's overwrites use: the bot must hold them all server-wide. */
-export const VOICE_NEEDS = VOICE_MEMBER_ALLOW | VOICE_STAFF_ALLOW | VOICE_EVERYONE_DENY | VOICE_BOT_ALLOW;
+export const VOICE_NEEDS = VOICE_MEMBER_ALLOW | VOICE_STAFF_ALLOW | VOICE_EVERYONE_DENY | VOICE_BOT_ALLOW | VOICE_VIEW_DENY | VOICE_LOCK_DENY;
 /** BigInt(0), not 0n: the root tsconfig targets ES6, where bigint literals do not compile. */
 const NONE = BigInt(0);
 
@@ -170,10 +181,16 @@ export function teamChannelName(element: ElementKey, slot: number): string {
   return slotName(element, slot);
 }
 
-/** An Open room: the Paid role to let in, and the staff accounts holding Paid that must stay out (teamRoom.ts). */
+/**
+ * A voice room's Paid overwrite: the Paid role, the staff accounts holding
+ * Paid that must stay out (teamRoom.ts), and whether the team locked it.
+ * Unlocked (the default, Big 2026-12-06): every Paid student may connect.
+ * Locked: they still see it, but only the team (and staff) may connect.
+ */
 export interface OpenRoom {
   paidRoleId: string;
   guards: StaffGuards;
+  locked?: boolean;
 }
 
 /** Refuses a Paid role that is unset, @everyone, or a staff role: Open would then let the wrong people in. */
@@ -206,7 +223,7 @@ export interface OverwriteInput {
   settings: ElementalSettings;
   memberIds: readonly string[];
   botUserId: string;
-  /** Voice room only: open to every Paid student (teamRoom.ts); absent or null: locked. A text channel never opens. */
+  /** Voice room only: the Paid role's view (and, unless locked, Connect); absent or null: hidden from other teams. A text channel never opens. */
   open?: OpenRoom | null;
   /** The team's students may pin (STUDENT_EXTRA_ALLOW); only when the bot holds it. */
   pin?: boolean;
@@ -285,12 +302,18 @@ export function lockedVoiceOverwrites(guildId: string, settings: ElementalSettin
 function voicePlan(input: OverwriteInput, staff: readonly string[]): PlannedOverwrite[] {
   const members = studentIds(input);
   const enough = members.length >= MIN_CHANNEL_MEMBERS;
-  // Open only with at least 2 students.
-  const open = members.length >= STAFF_MIN_STUDENTS ? input.open ?? null : null;
+  // A room no student is in stays hidden; otherwise every Paid student sees it.
+  const open = enough ? input.open ?? null : null;
+  // Other teams connect only when unlocked and with at least 2 students in the team.
+  const connect = Boolean(open && !open.locked && members.length >= STAFF_MIN_STUDENTS);
+  const paid = (o: OpenRoom): PlannedOverwrite =>
+    connect
+      ? { id: o.paidRoleId, type: "role", allow: VOICE_MEMBER_ALLOW, deny: NONE }
+      : { id: o.paidRoleId, type: "role", allow: VOICE_VIEW_ALLOW, deny: VOICE_VIEW_DENY | (o.locked ? VOICE_LOCK_DENY : NONE) };
   return [
     { id: input.guildId, type: "role", allow: NONE, deny: VOICE_EVERYONE_DENY },
     ...staff.map((id): PlannedOverwrite => ({ id, type: "role", allow: VOICE_STAFF_ALLOW, deny: NONE })),
-    ...(open ? [{ id: open.paidRoleId, type: "role" as const, allow: VOICE_MEMBER_ALLOW, deny: NONE }] : []),
+    ...(open ? [paid(open)] : []),
     ...(enough ? members.map((id): PlannedOverwrite => ({ id, type: "member", allow: VOICE_MEMBER_ALLOW, deny: NONE })) : []),
     // Judge-only or Safety-only staff holding Paid never see it.
     ...(open ? guardIds(open.guards.hide, input, members).map((id): PlannedOverwrite => ({ id, type: "member", allow: NONE, deny: VOICE_EVERYONE_DENY })) : []),
@@ -309,6 +332,8 @@ export interface ChannelInfo {
   roleOverwrites?: string[];
   /** Role ids whose overwrite allows Connect (voice rooms: staff may join); undefined when the port does not say. */
   connectRoles?: string[];
+  /** Role ids whose overwrite denies Connect (voice rooms: the Paid role's when the team locked it); undefined when the port does not say. */
+  lockedRoles?: string[];
 }
 
 /** The element's categories that exist, in settings order. */
@@ -411,6 +436,7 @@ function infoOf(c: GuildBasedChannel): ChannelInfo {
     const roles = [...c.permissionOverwrites.cache.values()].filter((o) => o.type === OverwriteType.Role);
     info.roleOverwrites = roles.map((o) => o.id);
     info.connectRoles = roles.filter((o) => o.allow.has(P.Connect)).map((o) => o.id);
+    info.lockedRoles = roles.filter((o) => o.deny.has(P.Connect)).map((o) => o.id);
   }
   return info;
 }
@@ -719,7 +745,7 @@ function asked(channelId: string, field: "name" | "topic", value: string): void 
 }
 
 export interface SyncOptions {
-  /** Set by the panel's voice buttons; otherwise the voice room keeps what it has (the Paid overwrite on it). The text channel never opens. */
+  /** Set by the panel's voice buttons; otherwise the voice room keeps its lock (isVoiceLocked), unlocked by default. The text channel never opens. */
   voiceOpen?: boolean;
 }
 
@@ -773,7 +799,7 @@ export async function syncTeamChannel(
   const current = live.channel_id ? channels.find((c) => c.id === live.channel_id) : undefined;
   if (current) {
     const voiceRoom = live.voice_channel_id ? channels.find((c) => c.id === live.voice_channel_id) : undefined;
-    const wantVoiceOpen = options.voiceOpen ?? isOpenRoom(settings, voiceRoom);
+    const wantVoiceOpen = options.voiceOpen ?? !isVoiceLocked(settings, voiceRoom);
     let overwrites: PlannedOverwrite[];
     try {
       overwrites = teamOverwrites({ guildId, settings, memberIds: students, botUserId, pin });
@@ -801,17 +827,8 @@ export async function syncTeamChannel(
     await rt.api.call("elemental_bot_team_set_channel", guildId, live.team_id, current.id, seen, version, false);
     await ensureWelcome(rt, guildId, port, live, current.id);
     // The voice room's lock (teamRoom.ts PanelState): kept as it was, or set by the voice buttons.
-    let voiceOpen: OpenRoom | null = null;
-    if (wantVoiceOpen && students.length >= STAFF_MIN_STUDENTS) {
-      try {
-        voiceOpen = openRoomPlan(settings, await guildStaffGuards(rt, guildId, settings));
-      } catch (error) {
-        // Asked for now: say so. Kept from before: fall back to locked rather than open without guards.
-        if (options.voiceOpen) throw error;
-        console.error(`[elemental] team voice room kept locked: Open not possible (${logFailure(error)})`);
-      }
-    }
-    await ensurePanel(rt, guildId, port, live, current.id, { voiceOpen: voiceOpen !== null });
+    const voiceOpen = await voiceAccess(rt, guildId, settings, wantVoiceOpen, options.voiceOpen === true);
+    await ensurePanel(rt, guildId, port, live, current.id, { voiceOpen: voiceConnects(voiceOpen, students) });
     await syncVoiceRoom(rt, guildId, port, settings, live, students, botUserId, channels, { ...current, ...(rename ? { name } : {}), parentId }, names.voice, voiceOpen);
     // The team's private board lets in the same people as the channel (never throws).
     await syncTeamBoard(rt, guildId, settings, { team_id: live.team_id, slot: live.slot, channel_id: current.id }, students);
@@ -830,10 +847,33 @@ export async function syncTeamChannel(
   // created: the creation record /el dryrun-cleanup needs before it deletes anything.
   await rt.api.call("elemental_bot_team_set_channel", guildId, live.team_id, channel.id, seen, version, outcome === "created");
   await ensureWelcome(rt, guildId, port, live, channel.id);
-  await ensurePanel(rt, guildId, port, live, channel.id, { voiceOpen: false });
-  await syncVoiceRoom(rt, guildId, port, settings, live, students, botUserId, channels, channel, names.voice, null);
+  // A new team's voice room starts unlocked (Big, 2026-12-06).
+  const voiceOpen = await voiceAccess(rt, guildId, settings, true, false);
+  await ensurePanel(rt, guildId, port, live, channel.id, { voiceOpen: voiceConnects(voiceOpen, students) });
+  await syncVoiceRoom(rt, guildId, port, settings, live, students, botUserId, channels, channel, names.voice, voiceOpen);
   await syncTeamBoard(rt, guildId, settings, { team_id: live.team_id, slot: live.slot, channel_id: channel.id }, students);
   return outcome;
+}
+
+/**
+ * The Paid overwrite for a team's voice room, unlocked or locked. Without the
+ * Paid role or the staff guards it cannot be planned: asked by a button, that
+ * throws (the person is told); otherwise the room is left hidden from other
+ * teams rather than shown without guards, and the audit tries again.
+ */
+async function voiceAccess(rt: ElementalRuntime, guildId: string, settings: ElementalSettings, open: boolean, asked: boolean): Promise<OpenRoom | null> {
+  try {
+    return { ...openRoomPlan(settings, await guildStaffGuards(rt, guildId, settings)), locked: !open };
+  } catch (error) {
+    if (asked) throw error;
+    console.error(`[elemental] team voice room hidden from other teams: Paid view not possible (${logFailure(error)})`);
+    return null;
+  }
+}
+
+/** What the panel shows: other teams may connect (unlocked, Paid plan made, at least 2 students). */
+function voiceConnects(open: OpenRoom | null, students: readonly string[]): boolean {
+  return Boolean(open && !open.locked && students.length >= STAFF_MIN_STUDENTS);
 }
 
 /**
@@ -1117,11 +1157,14 @@ export async function auditTeamChannels(rt: ElementalRuntime, port?: (guildId: s
         const text = byId.get(row.channel_id);
         const room = row.voice_channel_id ? byId.get(row.voice_channel_id) : undefined;
         // Only the voice room opens. A text channel still holding the Paid overwrite (the old text Open) is out of step: the sync drops it.
-        const textOpen = isOpenRoom(settings, text);
+        const textOpen = hasPaidOverwrite(settings, text);
         const voiceOpen = isOpenRoom(settings, room);
-        const guards = voiceOpen ? await guildStaffGuards(rt, guildId, settings) : null;
+        // Every voice room with a student carries the Paid overwrite (seen by all, locked or not); rooms from before 2026-12-06 re-sync once and open.
+        const paidSeen = hasPaidOverwrite(settings, room);
+        const paidOk = !room || people.students.length < MIN_CHANNEL_MEMBERS || paidSeen;
+        const guards = paidSeen ? await guildStaffGuards(rt, guildId, settings) : null;
         const textExpected = expectedMemberIds(people.students, botUserId, []);
-        const voiceExpected = expectedMemberIds(people.students, botUserId, voiceOpen && guards ? guards.hide : []);
+        const voiceExpected = expectedMemberIds(people.students, botUserId, guards ? guards.hide : []);
         // Voice rooms from before staff could join (2026-12-06) lack Connect on a staff role: re-sync once.
         const staffJoin = !room?.connectRoles || staffRoles.every((id) => room.connectRoles!.includes(id));
         // Older pinned panels (the text toggle, no voice buttons) are redrawn, once per channel per run of the bot (never throws).
@@ -1134,7 +1177,7 @@ export async function auditTeamChannels(rt: ElementalRuntime, port?: (guildId: s
         const names = named ? roomNamesFor(settings, named, live, channels) : null;
         const namesOk =
           !names || !text || (!needs(text, "name", names.text) && !needs(text, "topic", names.topic) && (!voice || !room || !needs(room, "name", names.voice)));
-        if (namesOk && !textOpen && (!voice || staffJoin) && (await inStep(row.channel_id, textExpected)) && (!voice || (await inStep(row.voice_channel_id, voiceExpected)))) continue;
+        if (namesOk && !textOpen && (!voice || (staffJoin && paidOk)) && (await inStep(row.channel_id, textExpected)) && (!voice || (await inStep(row.voice_channel_id, voiceExpected)))) continue;
         if (await rt.api.call<boolean>("elemental_bot_team_flag_reconcile", guildId, row.team_id)) {
           flagged += 1;
           void enqueueTeamChannel(rt, guildId, row.team_id, port?.(guildId));

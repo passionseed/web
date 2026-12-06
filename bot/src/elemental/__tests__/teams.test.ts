@@ -46,7 +46,7 @@ import { setMemberRolesPortFactory } from "../staffcheck";
 import { canUsePanel, channelSlug, slotName, teamRoomNames, type NamedTeam } from "../teamRoom";
 import { feature as teamroomFeature } from "../features/teamroom";
 import { ROOM } from "../copy/teamRoom";
-import { openRoomPlan, VOICE_STAFF_ALLOW } from "../channels";
+import { openRoomPlan, VOICE_LOCK_DENY, VOICE_STAFF_ALLOW, VOICE_VIEW_ALLOW, VOICE_VIEW_DENY } from "../channels";
 import { ACTIONS, clearDrafts, createWindow, feature } from "../features/teams";
 
 // ---------------------------------------------------------------------------
@@ -410,6 +410,7 @@ class FakeGuild implements GuildChannelPort {
       ...(kind === "text" && topic !== undefined ? { topic } : {}),
       roleOverwrites: overwrites.filter((o) => o.type === "role").map((o) => o.id),
       connectRoles: overwrites.filter((o) => o.type === "role" && (o.allow & PermissionFlagsBits.Connect) !== BigInt(0)).map((o) => o.id),
+      lockedRoles: overwrites.filter((o) => o.type === "role" && (o.deny & PermissionFlagsBits.Connect) !== BigInt(0)).map((o) => o.id),
     }));
   }
   async createText(input: { name: string; topic?: string; parentId: string; overwrites: PlannedOverwrite[] }) {
@@ -1030,7 +1031,7 @@ describe("invite answers", () => {
 
     // Welcome: pinned once, plot number and the three steps; then the pinned control panel.
     expect(channel.messages).toHaveLength(2);
-    expect(channel.messages[1]).toMatchObject({ content: ROOM.panel({ voiceOpen: false }), pinned: true });
+    expect(channel.messages[1]).toMatchObject({ content: ROOM.panel({ voiceOpen: true }), pinned: true });
     expect(channel.messages[0].pinned).toBe(true);
     expect(channel.messages[0].content).toContain(String(team.slot).padStart(2, "0"));
     // Team boards on: the bot links the team's board, so no /canvas link step; one word, "บอร์ด".
@@ -1602,7 +1603,8 @@ describe("team voice rooms in the channel sync", () => {
     expect(voice.name).toBe(t.name);
     expect(channelSlug(voice.name)).toBe(text.name);
     expect(voice.parentId).toBe(text.parentId);
-    expect(voice.overwrites).toEqual(voiceOverwrites({ guildId: GUILD, settings: settingsOf(), memberIds: [A, B], botUserId: BOT }));
+    // Unlocked from the start (Big, 2026-12-06): every Paid student may connect.
+    expect(voice.overwrites).toEqual(voiceOverwrites({ guildId: GUILD, settings: settingsOf(), memberIds: [A, B], botUserId: BOT, open: openRoomPlan(settingsOf(), { hide: [] }) }));
     expect(t.createdVoiceId).toBe(voice.id);
     expect(db.args.get("elemental_bot_team_set_voice")).toEqual([[t.id, voice.id, true]]);
     // The welcome goes in the text channel only.
@@ -1636,7 +1638,9 @@ describe("team voice rooms in the channel sync", () => {
     db.rosterChange(t, () => db.teamOf.delete(B));
     expect(await settled(rt, () => sweepPendingTeams(rt))).toBe(1);
     const voice = guild.byId(t.voiceId!);
-    expect(voice.overwrites).toEqual(voiceOverwrites({ guildId: GUILD, settings: settingsOf(), memberIds: [A], botUserId: BOT }));
+    expect(voice.overwrites).toEqual(voiceOverwrites({ guildId: GUILD, settings: settingsOf(), memberIds: [A], botUserId: BOT, open: openRoomPlan(settingsOf(), { hide: [] }) }));
+    // One student: other teams see the room but cannot connect.
+    expect(voice.overwrites).toContainEqual({ id: ROLE.paid, type: "role", allow: VOICE_VIEW_ALLOW, deny: VOICE_VIEW_DENY });
     expect(voice.overwrites.filter((o) => o.type === "member").map((o) => o.id)).toEqual([A, BOT]);
   });
 
@@ -1860,9 +1864,16 @@ describe("team room Open overwrite plan (voice only)", () => {
     expect(open.map((o) => o.id)).not.toContain(ROLE.judge);
     expect(open).toContainEqual({ id: JUDGE_PAID, type: "member", allow: BigInt(0), deny: VOICE_EVERYONE_DENY });
     expect(open.map((o) => o.id)).not.toContain(MENTOR_PAID);
-    // One student: never Open, and no staff role in the text room.
+    // Locked: every Paid student still sees it, none may connect or post in its chat.
+    const locked = voiceOverwrites({ guildId: GUILD, settings: s, memberIds: [A, B], botUserId: BOT, open: { ...openRoomPlan(s, guards), locked: true } });
+    expect(locked).toContainEqual({ id: ROLE.paid, type: "role", allow: VOICE_VIEW_ALLOW, deny: VOICE_VIEW_DENY | VOICE_LOCK_DENY });
+    expect(locked).toContainEqual({ id: JUDGE_PAID, type: "member", allow: BigInt(0), deny: VOICE_EVERYONE_DENY });
+    // One student: seen, never joinable by other teams, and no staff role in the text room.
     const alone = voiceOverwrites({ guildId: GUILD, settings: s, memberIds: [A], botUserId: BOT, open: openRoomPlan(s, guards) });
-    expect(alone.map((o) => o.id)).not.toContain(ROLE.paid);
+    expect(alone).toContainEqual({ id: ROLE.paid, type: "role", allow: VOICE_VIEW_ALLOW, deny: VOICE_VIEW_DENY });
+    // No student: nobody else sees it.
+    const empty = voiceOverwrites({ guildId: GUILD, settings: s, memberIds: [], botUserId: BOT, open: openRoomPlan(s, guards) });
+    expect(empty.map((o) => o.id)).not.toContain(ROLE.paid);
     const aloneText = teamOverwrites({ guildId: GUILD, settings: s, memberIds: [A], botUserId: BOT });
     expect(aloneText.map((o) => o.id)).not.toContain(ROLE.paid);
     expect(aloneText.map((o) => o.id)).not.toContain(ROLE.host);
@@ -1898,13 +1909,13 @@ describe("team room panel", () => {
     expect(canUsePanel({ userId: A, memberRoleIds: [ROLE.judge, ROLE.paid], settings: s }, team)).toBe(false);
   });
 
-  test("the sync pins one panel per team room, private to start", async () => {
+  test("the sync pins one panel per team room, voice unlocked to start", async () => {
     const { db, rt, guild } = setup();
     const t = db.liveTeamFixture("fire", [A, B]);
     await enqueueTeamChannel(rt, GUILD, t.id);
     await enqueueTeamChannel(rt, GUILD, t.id);
     const pinned = guild.byId(t.channelId!).messages.filter((m) => m.pinned);
-    const panels = pinned.filter((m) => m.content === ROOM.panel({ voiceOpen: false }));
+    const panels = pinned.filter((m) => m.content === ROOM.panel({ voiceOpen: true }));
     expect(panels).toHaveLength(1);
     expect(JSON.stringify(panels[0].payload.components)).not.toContain("el|trtoggle");
   });
@@ -1920,9 +1931,9 @@ describe("team room panel", () => {
 
     const pressed = await press(rt, { user: A, customId: "el|trtoggle", channelId: t.channelId! });
     expect(last(pressed.sent)).toBe(ROOM.textAlwaysPrivate);
-    expect(pressed.sent.some((m) => m.how === "editReply" && text(m.payload) === ROOM.panel({ voiceOpen: false }))).toBe(true);
+    expect(pressed.sent.some((m) => m.how === "editReply" && text(m.payload) === ROOM.panel({ voiceOpen: true }))).toBe(true);
     expect(room().overwrites.map((o) => o.id)).not.toContain(ROLE.paid);
-    expect(guild.byId(t.voiceId!).overwrites.map((o) => o.id)).not.toContain(ROLE.paid);
+    expect(guild.byId(t.voiceId!).overwrites).toContainEqual({ id: ROLE.paid, type: "role", allow: VOICE_MEMBER_ALLOW, deny: BigInt(0) });
   });
 
   test("a text channel left Open from before is closed by the audit; its voice room keeps its own lock", async () => {
@@ -1932,7 +1943,6 @@ describe("team room panel", () => {
     db.staffRows.add(judge);
     members.roles.set(judge, [ROLE.judge, ROLE.paid]);
     await enqueueTeamChannel(rt, GUILD, t.id);
-    await press(rt, { user: A, customId: "el|trvoice", channelId: t.channelId! });
     const room = () => guild.byId(t.channelId!);
     const voice = () => guild.byId(t.voiceId!);
     // As the old text Open left it: the Paid role and a guard on the text channel.
@@ -1990,15 +2000,18 @@ describe("team voice room lock and kick", () => {
   }
   const last = (sent: { payload: unknown }[]) => text(sent.at(-1)!.payload);
   const hasPaid = (ch: { overwrites: PlannedOverwrite[] }) => ch.overwrites.some((o) => o.id === ROLE.paid);
+  /** Every Paid student may connect (unlocked). */
+  const canJoin = (ch: { overwrites: PlannedOverwrite[] }) =>
+    ch.overwrites.some((o) => o.id === ROLE.paid && (o.allow & PermissionFlagsBits.Connect) !== BigInt(0));
+  const LOCKED_PAID = { id: ROLE.paid, type: "role", allow: VOICE_VIEW_ALLOW, deny: VOICE_VIEW_DENY | VOICE_LOCK_DENY };
 
   async function openTeam() {
     const made = setup();
     const t = made.db.liveTeamFixture("fire", [A, B]);
     await enqueueTeamChannel(made.rt, GUILD, t.id);
-    await press(made.rt, { user: A, customId: "el|trvoice", channelId: t.channelId! });
     const room = () => made.guild.byId(t.channelId!);
     const voice = () => made.guild.byId(t.voiceId!);
-    expect(hasPaid(voice())).toBe(true);
+    expect(canJoin(voice())).toBe(true);
     expect(hasPaid(room())).toBe(false);
     return { ...made, t, room, voice };
   }
@@ -2007,7 +2020,7 @@ describe("team voice room lock and kick", () => {
     const { db, rt, guild } = setup();
     const t = db.liveTeamFixture("fire", [A, B]);
     await enqueueTeamChannel(rt, GUILD, t.id);
-    const panel = guild.byId(t.channelId!).messages.find((m) => m.pinned && m.content === ROOM.panel({ voiceOpen: false }))!;
+    const panel = guild.byId(t.channelId!).messages.find((m) => m.pinned && m.content === ROOM.panel({ voiceOpen: true }))!;
     const ids = JSON.stringify(panel.payload.components);
     for (const id of ["el|trvoice", "el|trkick", "el|trelem"]) expect(ids).toContain(id);
     expect(ids).not.toContain("el|trtoggle");
@@ -2018,10 +2031,12 @@ describe("team voice room lock and kick", () => {
 
     const outsider = await press(rt, { user: user(60), customId: "el|trvoice", channelId: t.channelId! });
     expect(last(outsider.sent)).toBe(ROOM.notYourTeam);
-    expect(hasPaid(voice())).toBe(true);
+    expect(canJoin(voice())).toBe(true);
 
     const locked = await press(rt, { user: A, customId: "el|trvoice", channelId: t.channelId! });
-    expect(hasPaid(voice())).toBe(false);
+    expect(canJoin(voice())).toBe(false);
+    // Locked, not hidden: every Paid student still sees the room.
+    expect(voice().overwrites).toContainEqual(LOCKED_PAID);
     expect(hasPaid(room())).toBe(false);
     // Team members still connect; staff still only see it.
     expect(voice().overwrites).toContainEqual({ id: A, type: "member", allow: VOICE_MEMBER_ALLOW, deny: BigInt(0) });
@@ -2032,23 +2047,34 @@ describe("team voice room lock and kick", () => {
     expect(line.payload.allowedMentions).toEqual({ parse: [] });
 
     await enqueueTeamChannel(rt, GUILD, t.id);
-    expect(hasPaid(voice())).toBe(false);
+    expect(voice().overwrites).toContainEqual(LOCKED_PAID);
     expect(hasPaid(room())).toBe(false);
     expect(await auditTeamChannels(rt, () => guild)).toBe(0);
 
     await press(rt, { user: B, customId: "el|trvoice", channelId: t.channelId! });
-    expect(hasPaid(voice())).toBe(true);
+    expect(canJoin(voice())).toBe(true);
     expect(room().messages.at(-1)!.content).toBe(ROOM.voiceOpenedBy(B));
     expect(hasPaid(room())).toBe(false);
   });
 
-  test("a private room's voice can be opened on its own, and the audit keeps it", async () => {
+  test("a new room's voice is open from the start while its text stays private, and the audit keeps it", async () => {
     const { db, rt, guild } = setup();
     const t = db.liveTeamFixture("fire", [A, B]);
     await enqueueTeamChannel(rt, GUILD, t.id);
-    await press(rt, { user: A, customId: "el|trvoice", channelId: t.channelId! });
-    expect(hasPaid(guild.byId(t.voiceId!))).toBe(true);
+    expect(canJoin(guild.byId(t.voiceId!))).toBe(true);
     expect(hasPaid(guild.byId(t.channelId!))).toBe(false);
+    expect(await auditTeamChannels(rt, () => guild)).toBe(0);
+  });
+
+  test("a voice room from before (no Paid overwrite) is re-synced once by the audit and opens", async () => {
+    const { db, rt, guild } = setup();
+    const t = db.liveTeamFixture("fire", [A, B]);
+    await enqueueTeamChannel(rt, GUILD, t.id);
+    const voice = guild.byId(t.voiceId!);
+    voice.overwrites = voice.overwrites.filter((o) => o.id !== ROLE.paid);
+    expect(await auditTeamChannels(rt, () => guild)).toBe(1);
+    await rt.queues.channels.idle();
+    expect(canJoin(guild.byId(t.voiceId!))).toBe(true);
     expect(await auditTeamChannels(rt, () => guild)).toBe(0);
   });
 
@@ -2063,7 +2089,7 @@ describe("team voice room lock and kick", () => {
     await press(rt, { user: B, customId: "el|trkick", channelId: t.channelId! });
     expect(guild.disconnects.sort()).toEqual([user(70), user(71)].sort());
     expect(guild.connected.get(t.voiceId!)).toEqual([A]);
-    expect(hasPaid(voice())).toBe(false);
+    expect(voice().overwrites).toContainEqual(LOCKED_PAID);
     expect(hasPaid(room())).toBe(false);
     expect(room().messages.at(-1)!.content).toBe(ROOM.kickedBy(B, 2));
 
@@ -2078,7 +2104,7 @@ describe("team voice room lock and kick", () => {
     const made = await press(rt, { user: A, customId: "el|trkick", channelId: t.channelId! });
     expect(last(made.sent)).toBe(ROOM.kickNoPermission);
     expect(guild.disconnects).toEqual([]);
-    expect(hasPaid(voice())).toBe(false);
+    expect(voice().overwrites).toContainEqual(LOCKED_PAID);
     expect(room().messages.at(-1)!.content).toBe(ROOM.voiceLockedBy(A));
   });
 
@@ -2092,7 +2118,7 @@ describe("team voice room lock and kick", () => {
     panel.payload = { ...panel.payload, content: "old panel", components: [{ type: 1, components: [{ type: 2, custom_id: "el|trtoggle", label: "x", style: 1 }] }] } as MessageCreateOptions;
     await auditTeamChannels(rt, () => guild);
     await rt.queues.channels.idle();
-    expect(panel.content).toBe(ROOM.panel({ voiceOpen: false }));
+    expect(panel.content).toBe(ROOM.panel({ voiceOpen: true }));
     expect(JSON.stringify(panel.payload.components)).toContain("el|trkick");
     expect(JSON.stringify(panel.payload.components)).not.toContain("el|trtoggle");
     await auditTeamChannels(rt, () => guild);

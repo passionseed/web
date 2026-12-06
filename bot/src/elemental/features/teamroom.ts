@@ -38,8 +38,10 @@ import { postNewBoardNotice, within } from "./teamops";
  *   /el team-set-element (new plot, category, canvas link cleared, board
  *   renamed by the sync), audited in SQL with the student as actor.
  * - el|trvoice: locks or unlocks the voice room only (Big, 2026-12-05), as
- *   on the guild's channel queue (setTeamVoiceOpen). A team with fewer than
- *   2 students in the server stays locked.
+ *   on the guild's channel queue (setTeamVoiceOpen). Rooms start unlocked
+ *   and every Paid student sees every room either way (Big, 2026-12-06);
+ *   locked, only the team (and staff) may connect. Other teams connect only
+ *   once the team has 2 students in the server.
  * - el|trkick: locks the voice room (so nobody comes straight back) and
  *   disconnects everyone in it who is not on the team. Any member may press
  *   it. Needs Move Members on the bot's server role; without it the room is
