@@ -82,12 +82,14 @@ describe("the board", () => {
     expect(JSON.stringify(feed)).not.toContain("example.com");
   });
 
-  it("puts the link on the student list only inside its window, and only when links may show", async () => {
-    const before = await loadStudentQa(Date.parse("2026-12-07T13:49:00+07:00"), true);
-    const during = await loadStudentQa(Date.parse("2026-12-07T13:50:00+07:00"), true);
+  it("puts the link on the student list until the session ends, and only when links may show", async () => {
+    const dayBefore = await loadStudentQa(Date.parse("2026-12-06T09:00:00+07:00"), true);
+    const during = await loadStudentQa(Date.parse("2026-12-07T14:30:00+07:00"), true);
+    const after = await loadStudentQa(Date.parse("2026-12-07T15:00:00+07:00"), true);
     const signedOut = await loadStudentQa(Date.parse("2026-12-07T13:55:00+07:00"), false);
-    expect(before[0].meetUrl).toBeNull();
+    expect(dayBefore[0].meetUrl).toBe("https://meet.google.com/abc-defg-hij");
     expect(during[0].meetUrl).toBe("https://meet.google.com/abc-defg-hij");
+    expect(after[0].meetUrl).toBeNull();
     expect(signedOut[0].meetUrl).toBeNull();
     expect(JSON.stringify(during)).not.toContain("breathe-bkk");
   });

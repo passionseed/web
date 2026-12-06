@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 
-import { QA_LINK_LEAD_MS, qaEndMs, qaLengthLabel, qaStartMs, qaTimeLabel } from "@/lib/elemental/core/qa";
+import { qaEndMs, qaLengthLabel, qaTimeLabel } from "@/lib/elemental/core/qa";
 import { QA_COPY, elementTh } from "@/lib/hackathon/elemental/mentor-door";
 import type { StudentQaSession } from "@/lib/hackathon/elemental/owner-qa-store";
 
@@ -12,16 +12,17 @@ import { Body, Fine, H2, ItemTitle, Tag, v } from "../share/ui";
 /** Who may see Meet links: a signed-in paid student; not signed in; signed in but not a paid student; or unknown (the check failed). */
 export type QaLinkAccess = "signed_out" | "not_student" | "student" | "unknown";
 
-/** The next moment a row changes (a link window opens or a session ends), within the next 6 hours. */
+/** The next moment a row changes (a session ends), within the next 6 hours. */
 function nextChange(sessions: readonly StudentQaSession[], now: number): number | null {
-  const edges = sessions.flatMap((s) => [qaStartMs(s) - QA_LINK_LEAD_MS, qaEndMs(s)]).filter((t) => t > now && t - now < 6 * 60 * 60_000);
+  const edges = sessions.map((s) => qaEndMs(s)).filter((t) => t > now && t - now < 6 * 60 * 60_000);
   return edges.length ? Math.min(...edges) : null;
 }
 
 /**
  * Every owner Q&A session, the team's element first (sorted by the page).
- * The server only puts a Meet link on a row inside its window, so the page
- * refreshes itself when the next window opens or a session ends.
+ * A signed-in student sees each Meet link until the session ends (Big,
+ * 2026-12-06: the link is on the web, not only 10 minutes before). The page
+ * refreshes itself when a session ends.
  */
 export function QaSchedule({
   sessions,
@@ -65,7 +66,6 @@ export function QaSchedule({
             const th = elementTh(s.element);
             const mine = Boolean(element && s.element === element);
             const ended = now >= qaEndMs(s);
-            const inWindow = !ended && now >= qaStartMs(s) - QA_LINK_LEAD_MS;
             let status: ReactNode;
             if (ended) status = <Fine>{QA_COPY.ended}</Fine>;
             else if (access === "signed_out") status = <Fine>{QA_COPY.signInForLink}</Fine>;
@@ -77,7 +77,7 @@ export function QaSchedule({
                   {QA_COPY.join}
                 </a>
               );
-            else status = <Fine>{inWindow ? QA_COPY.linkSoon : QA_COPY.linkLater}</Fine>;
+            else status = <Fine>{QA_COPY.linkSoon}</Fine>;
             return (
               <li key={s.key} className="border-t py-4" style={{ borderColor: v.rule, opacity: ended ? 0.6 : 1 }}>
                 <div className="flex flex-wrap items-center gap-2">

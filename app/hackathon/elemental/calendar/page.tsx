@@ -68,11 +68,11 @@ export default async function ElementalCalendarPage() {
     >
       <div lang="th">
         <Fine className="mt-2">
-          เวลาไทยทั้งหมด ลิงก์ Google Meet ของ Q&amp;A จะขึ้นที่หน้า{" "}
+          เวลาไทยทั้งหมด ลิงก์ Google Meet ของ Q&amp;A ดูได้เลยที่หน้า{" "}
           <EditorialLink href={MENTOR_DOOR_PATH} size="sm">
             คุยกับ Mentor
           </EditorialLink>{" "}
-          และในช่องทีมบน Discord 10 นาทีก่อนเริ่ม
+          (เข้าสู่ระบบก่อน) และบอทจะส่งในช่องทีมบน Discord 10 นาทีก่อนเริ่ม
         </Fine>
         {failed ? (
           <Body className="mt-4" secondary>
