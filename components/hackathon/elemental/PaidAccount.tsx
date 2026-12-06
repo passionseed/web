@@ -61,11 +61,13 @@ export function DiscordOutcomeNote({ links, discordOutcome, token, demo }: Pick<
       </p>
       {/* The Discord is on another PassionSeed account (often the student's own, made with
           Discord sign-in): sign in with it instead of linking, and the callback attaches it to
-          this sign-up, which stays with its account (the owner's one-time state allows it). */}
+          this sign-up, which stays with its account (the owner's one-time state allows it).
+          Right after the student's own press it does this once on its own (discord-signin-retry.ts). */}
       {discordOutcome === "identity_taken" && token && (
         <ConnectDiscord
           token={token}
           label={USE_THIS_DISCORD_LABEL}
+          retryAfterLink
           className="inline-flex w-full items-center justify-center rounded-full px-6 py-3 text-sm font-semibold"
           style={{ boxShadow: `inset 0 0 0 2px ${EL.flame}`, color: EL.flame }}
           demo={demo}
