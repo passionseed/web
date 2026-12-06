@@ -4,7 +4,13 @@ import { useEffect, useState } from "react";
 
 import { prepareElementalDiscordLink } from "@/app/hackathon/join/[token]/discord-actions";
 import { EL } from "@/components/hackathon/poster/elemental/brand";
-import { ELEMENTAL_DISCORD_BUTTON_TH, ELEMENTAL_DISCORD_SCOPES, elementalDiscordCallbackUrl } from "@/lib/hackathon/elemental/discordLink";
+import { armDiscordSignInRetry, disarmDiscordSignInRetry, takeDiscordSignInRetry } from "@/lib/hackathon/elemental/discord-signin-retry";
+import {
+  ELEMENTAL_DISCORD_BUTTON_TH,
+  ELEMENTAL_DISCORD_SCOPES,
+  elementalDiscordCallbackUrl,
+  type ElementalDiscordReturn,
+} from "@/lib/hackathon/elemental/discordLink";
 import { createClient } from "@/utils/supabase/client";
 
 /**
@@ -22,6 +28,11 @@ import { createClient } from "@/utils/supabase/client";
  * Before leaving for Discord, the server checks who may connect: anyone with
  * the pay link while the sign-up has no account, else only that account,
  * which gets a one-time state the callback spends (discord-actions.ts).
+ *
+ * retryAfterLink: the page is back from a link Supabase refused because the
+ * Discord belongs to another account (?discord=identity_taken). If this
+ * browser's own press started that link, sign in with Discord once, on its
+ * own; otherwise it's a plain button (discord-signin-retry.ts).
  */
 /**
  * The connect button's label. An email to students quotes it word for word,
@@ -39,6 +50,8 @@ export function ConnectDiscord({
   style,
   label = CONNECT_DISCORD_LABEL,
   link,
+  retryAfterLink,
+  returnTo = "join",
   demo,
 }: {
   token: string;
@@ -46,6 +59,9 @@ export function ConnectDiscord({
   style: React.CSSProperties;
   label?: string;
   link?: boolean;
+  retryAfterLink?: boolean;
+  /** "discord": come back to the permanent link (/hackathon/discord) instead of the sign-up page. */
+  returnTo?: ElementalDiscordReturn;
   demo?: boolean;
 }) {
   const [pending, setPending] = useState(false);
@@ -59,6 +75,14 @@ export function ConnectDiscord({
     };
     window.addEventListener("pageshow", onShow);
     return () => window.removeEventListener("pageshow", onShow);
+  }, []);
+
+  // Once per press: the mark is spent here, and the retry (no link) never leaves a new one.
+  useEffect(() => {
+    if (!retryAfterLink || demo || !takeDiscordSignInRetry(token)) return;
+    queueMicrotask(() => void connect());
+    // Mount only: a re-render must never start a second trip to Discord.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function connect() {
@@ -77,7 +101,7 @@ export function ConnectDiscord({
     const credentials = {
       provider: "discord" as const,
       options: {
-        redirectTo: elementalDiscordCallbackUrl(token, window.location.origin),
+        redirectTo: elementalDiscordCallbackUrl(token, window.location.origin, returnTo),
         scopes: ELEMENTAL_DISCORD_SCOPES,
         queryParams: { prompt: "consent" },
       },
@@ -87,8 +111,10 @@ export function ConnectDiscord({
       // An account that already has a Discord can't link one again (Supabase 422
       // "Identity is already linked"): signing in with Discord reaches the same account.
       if (data.user && !data.user.identities?.some((i) => i.provider === "discord")) {
+        armDiscordSignInRetry(token);
         const linked = await supabase.auth.linkIdentity(credentials);
         if (!linked.error) return;
+        disarmDiscordSignInRetry();
         console.warn("[elemental-discord] linking Discord to this account failed, signing in instead:", linked.error.message);
       }
     }
