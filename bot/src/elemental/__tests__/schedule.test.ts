@@ -20,6 +20,7 @@ import {
   CARD_BOARD_WIDTH,
   CARD_OVERRIDE,
   FIRST_KIND,
+  FIRST_LEASE_SECONDS,
   GROUP_KIND,
   MAX_IMAGE_BYTES,
   MISSED_KIND,
@@ -1123,6 +1124,36 @@ describe("news digest (ELEMENTAL_NEWS_DIGEST, HAC-120)", () => {
     await poller.tick();
     expect(cards(s.sent)).toHaveLength(1);
     expect((cards(s.sent)[0].body.content!.match(/^• /gm) ?? []).length).toBe(Math.min(lit.length, FIRSTS_SHOWN));
+  });
+
+  test("on: a team whose claim was left by a crash is named the next night, after the lease", async () => {
+    const s = setup(ON);
+    const [stuck] = litTeams(s.rows);
+    // A digest claimed this team at 20:30 on day 1 and the process died before the mark.
+    s.posts.set(`elemental-2026|${BELL_KIND}|${stuck}`, { status: "claimed", claimedAt: atBangkok(EVENT_DAY, "20:30").getTime() });
+    s.at(NEXT_DAY, "20:30");
+    await s.scheduler().tick();
+    const claims = s.calls.filter((c) => c.fn === "elemental_bot_post_claim" && c.args[1] === FIRST_KIND);
+    expect(claims.every((c) => c.args[3] === FIRST_LEASE_SECONDS)).toBe(true);
+    expect(s.posts.get(`elemental-2026|${BELL_KIND}|${stuck}`)?.status).toBe("sent");
+  });
+
+  test("on: a first-tester claim that errors is marked failed and the digest still goes", async () => {
+    const s = setup(ON);
+    const [broken] = litTeams(s.rows);
+    const call = s.api.call as jest.Mock;
+    const real = call.getMockImplementation()!;
+    call.mockImplementation(async (fn: string, ...args: unknown[]) => {
+      if (fn === "elemental_bot_post_claim" && args[1] === FIRST_KIND && args[2] === broken) {
+        await real(fn, ...args);
+        throw new Error("connection reset");
+      }
+      return real(fn, ...args);
+    });
+    s.at(EVENT_DAY, "20:30");
+    await s.scheduler().tick();
+    expect(cards(s.sent)).toHaveLength(1);
+    expect(s.posts.get(`elemental-2026|${BELL_KIND}|${broken}`)?.status).toBe("failed");
   });
 
   test("on: 175 teams with long names, all new, still one message under 2,000 characters", async () => {

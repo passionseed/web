@@ -108,7 +108,7 @@ export const NEWS = {
     // **ไวท์บอร์ดของทีม** message in your team channel, as the team welcome says), before midnight."
     board: "**ทำต่อคืนนี้:** เขียนช่องถัดไปที่ยังว่างบนบอร์ดของทีม (เปิดจากข้อความ **ไวท์บอร์ดของทีม** ที่ปักหมุดไว้ในห้องทีม) ก่อนเที่ยงคืน",
     // [TH-REVIEW] "Next: hand-in closes tomorrow, Thu 10 Dec at 18:00. Tonight, check every column on your team board is written."
-    handin_tomorrow: `**ทำต่อ:** ปิดส่งผลงานพรุ่งนี้ ${mentorDayLabel(HANDIN.day)} ${HANDIN.time} คืนนี้เช็กว่าบอร์ดของทีมเขียนครบทุกช่อง`,
+    handin_tomorrow: `**ทำต่อ:** ปิดส่งผลงานพรุ่งนี้ ${mentorDayLabel(HANDIN.day)} ${HANDIN.time} คืนนี้เช็กว่าบอร์ดของทีมเขียนครบทุกช่องหรือยัง`,
     // [TH-REVIEW] "Hand-in has closed. Judges review on Fri 11 Dec. Demo Day: Sat 12 Dec 13:00 at the CSII building, Chula (invited teams)."
     after_handin: `ปิดส่งผลงานแล้ว กรรมการตรวจผลงาน ${mentorDayLabel(JUDGING_DAY)}\nDemo Day ${mentorDayLabel(DEMO_DAY_DATE)} ${DEMO_DAY.from} ที่${DEMO_DAY.venueTh} (ทีมที่ได้รับเชิญ)`,
   } as Record<NextStepKind, string>,

@@ -569,21 +569,37 @@ export interface Part {
 export const FIRST_KIND = "bell";
 
 /**
- * The digest's new first testers: claims each candidate's bell (no lease) and
- * returns the content with the ones won, plus their keys to mark after the
- * send. A part without firsts is returned as it is.
+ * A first-tester claim is retaken after this long if the process died between
+ * the claim and the mark (Grok review): the team is then named the next night
+ * instead of never.
+ */
+export const FIRST_LEASE_SECONDS = 15 * 60;
+
+/**
+ * The digest's new first testers: claims each candidate's bell (with a lease)
+ * and returns the content with the ones won, plus their keys to mark after the
+ * send. A claim that errors is marked failed (a no-op when it never landed),
+ * and a render that throws releases every team it won before rethrowing. A
+ * part without firsts is returned as it is.
  */
 async function claimFirsts(env: Env, guildId: string, part: Part): Promise<{ content: string; keys: string[] }> {
   if (!part.firsts) return { content: part.content, keys: [] };
   const won: (FirstFacts & { teamId: string })[] = [];
   for (const c of part.firsts.candidates) {
     try {
-      if (await env.rt.api.call<boolean>("elemental_bot_post_claim", guildId, FIRST_KIND, c.teamId, null)) won.push(c);
+      if (await env.rt.api.call<boolean>("elemental_bot_post_claim", guildId, FIRST_KIND, c.teamId, FIRST_LEASE_SECONDS)) won.push(c);
     } catch (error) {
       console.error(`[elemental] schedule: a first-tester claim failed (${reasonOf(error)})`);
+      await mark(env, guildId, FIRST_KIND, c.teamId, "failed");
     }
   }
-  return { content: part.firsts.render(won), keys: won.map((c) => c.teamId) };
+  const keys = won.map((c) => c.teamId);
+  try {
+    return { content: part.firsts.render(won), keys };
+  } catch (error) {
+    await markFirsts(env, guildId, keys, "failed", null);
+    throw error;
+  }
 }
 
 async function markFirsts(env: Env, guildId: string, keys: readonly string[], status: "sent" | "failed", messageId: string | null): Promise<void> {
@@ -799,10 +815,12 @@ async function mark(env: Env, guildId: string, kind: string, key: string, status
 async function sendClaimedPart(env: Env, guildId: string, part: Part): Promise<Outcome> {
   const claimed = await env.rt.api.call<boolean>("elemental_bot_post_claim", guildId, part.kind, part.key, null);
   if (!claimed) return "skip";
-  const { content, keys } = await claimFirsts(env, guildId, part);
+  let keys: string[] = [];
   let messageId: string | null;
   try {
-    messageId = await postMessage(env, { ...part, content }, part.nonce);
+    const claimedFirsts = await claimFirsts(env, guildId, part);
+    keys = claimedFirsts.keys;
+    messageId = await postMessage(env, { ...part, content: claimedFirsts.content }, part.nonce);
   } catch (error) {
     console.error(`[elemental] schedule: ${part.kind} not sent (${reasonOf(error)})`);
     await mark(env, guildId, part.kind, part.key, "failed");
@@ -1009,9 +1027,11 @@ export async function postNow(env: Env, settings: ElementalSettings, kind: NowKi
   let sent = 0;
   let failed = 0;
   for (const [i, part] of parts.entries()) {
-    const { content, keys } = await claimFirsts(env, settings.guildId, part);
+    let keys: string[] = [];
     try {
-      const messageId = await postMessage(env, { ...part, content }, `elnow${stamp}${i}`.slice(0, 25));
+      const claimedFirsts = await claimFirsts(env, settings.guildId, part);
+      keys = claimedFirsts.keys;
+      const messageId = await postMessage(env, { ...part, content: claimedFirsts.content }, `elnow${stamp}${i}`.slice(0, 25));
       await markFirsts(env, settings.guildId, keys, "sent", messageId);
       sent += 1;
     } catch (error) {

@@ -57,6 +57,9 @@ The digest (`bot/src/elemental/copy/news.ts`, all Thai lines `[TH-REVIEW]`):
   key = team id) right before the send, and marked with the send's outcome.
   A team the bell already rang is never named; a team the digest named never
   rings. A failed digest releases its teams and the retry names them once.
+- A team claim has a 15-minute lease (`FIRST_LEASE_SECONDS`): if the bot dies
+  between claiming a team and marking it, that team is named the next night
+  instead of never. A claim that errors is marked failed, so it is retried.
 - With the switch on, `bell.ts` returns before claiming anything.
 
 ## Turning it on (waits for Big's go)
