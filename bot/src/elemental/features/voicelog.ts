@@ -22,8 +22,9 @@ import { createKeyedQueue, type KeyedQueue } from "../queue";
  *   then every RESYNC_EVERY_MS, the
  *   bot sends who is in voice right now (elemental_bot_voice_resync): a stay
  *   nobody is in any more closes at its last sighting, everyone present is
- *   opened or refreshed. A clean stop closes every open stay
- *   (elemental_bot_voice_close_all). A crash leaves stays open until the next
+ *   opened or refreshed. A clean stop while connected closes every open stay
+ *   (elemental_bot_voice_close_all). A stay not seen for over 10 minutes ends
+ *   at its last sighting, never later (20261207230000_elemental_voice_log_hardening.sql). A crash leaves stays open until the next
  *   resync closes them at their last sighting, at most RESYNC_EVERY_MS late.
  * - Off unless ELEMENTAL_VOICE_LOG=1, so logging starts only once students
  *   have been told (docs/hackathon/elemental-voice-log.md).
@@ -180,6 +181,15 @@ export class VoiceLog {
   }
 }
 
+/**
+ * The servers whose open stays a stop closes now. Disconnected: none, since the
+ * bot can't tell who is still there; the stays end at their last sighting on
+ * the next start's resync (and the SQL caps a stale close_all the same way).
+ */
+export function guildsToCloseOnStop(connected: boolean, guildIds: readonly string[]): readonly string[] {
+  return connected ? guildIds : [];
+}
+
 function dbPorts(rt: ElementalRuntime): VoiceLogPorts {
   return {
     event: (c) => rt.api.call(VOICE_EVENT_FN, c.guildId, c.userId, c.channelId, c.at.toISOString(), JSON.stringify(c.flags)),
@@ -229,7 +239,7 @@ export const feature: ElementalFeature = {
       clearTimeout(reconnect);
       clearTimeout(first);
       clearInterval(every);
-      await log.stop(rt.env.guildIds);
+      await log.stop(guildsToCloseOnStop(rt.connected(), rt.env.guildIds));
     };
   },
 };

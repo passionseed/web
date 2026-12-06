@@ -44,6 +44,11 @@ both tables; only the service role and admins (inert policy) read them.
 - `elemental_bot_voice_close_all(guild, at)`: a clean shutdown closes every
   open stay. A crash leaves stays open until the next resync, which closes
   them at their last sighting, so time is never counted past what was seen.
+- Blind stretches (`20261207230000_elemental_voice_log_hardening.sql`): a stay
+  not seen for over 10 minutes (two resyncs) ends at its last sighting when the
+  next event, resync or shutdown arrives, and a fresh stay opens if they are
+  still there. A stop while the bot is disconnected closes nothing; the next
+  start's resync does it.
 
 Writes are ordered per server (one queue key per guild) and never throw into
 the gateway handler. Logs carry function names and counts, never ids.
@@ -66,7 +71,8 @@ together.
 
 When `elemental_purge_edition` stamps `elemental_editions.purged_at`, a
 trigger (`elemental_editions_voice_purge`) deletes every stay and span of that
-edition. Export what the study needs before the purge date.
+edition. Export what the study needs before the purge date. After the purge
+the edition takes no new voice rows (a late resync returns `purged`).
 
 ## Testing
 
@@ -75,7 +81,8 @@ edition. Export what the study needs before the purge date.
   `ELEMENTAL_PG_BACKEND=local pnpm test:db:elemental voice_log`. It applies
   every Elemental migration twice, then runs
   `supabase/tests/elemental/core/voice_log.test.sql` (minute totals, resync,
-  grants, RLS).
+  grants, RLS) and `voice_log_hardening.test.sql` (purged editions, blind
+  stretches, shutdown after a disconnect).
 
 ## Not done here
 
