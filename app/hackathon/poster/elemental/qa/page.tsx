@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { SheetGallery, type SheetSearchParams, isRenderMode } from "@/components/shift/poster/SheetGallery";
-import { ElementalQaPoster, FEED_H, QA_SESSIONS, STORY_H, W } from "@/components/hackathon/poster/elemental/qa/ElementalQaPoster";
+import { ElementalQaOwnerDetail, ElementalQaPoster, FEED_H, QA_SESSIONS, STORY_H, W } from "@/components/hackathon/poster/elemental/qa/ElementalQaPoster";
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 
 /**
@@ -35,6 +35,18 @@ export default async function ElementalQaPosterPage({ searchParams }: { searchPa
           alt: `${ELEMENTAL.edition} Hackathon Q&A: ${q.name}, ${q.sub}, ${q.day} ${q.time}`,
           live: <ElementalQaPoster session={q} id={`qa-${q.org}`} />,
         },
+        // A problem owner's carousel gets a second slide: her problem in her own words.
+        ...(q.owner
+          ? [
+              {
+                id: `qa-${q.org}-detail`,
+                width: W,
+                height: FEED_H,
+                alt: `${ELEMENTAL.edition} Hackathon Q&A: ${q.name}'s problem, ${q.day} ${q.time}`,
+                live: <ElementalQaOwnerDetail session={q} id={`qa-${q.org}-detail`} />,
+              },
+            ]
+          : []),
         {
           id: `qa-${q.org}-story`,
           width: W,
