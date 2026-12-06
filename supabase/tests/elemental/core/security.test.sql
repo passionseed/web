@@ -15,7 +15,7 @@ DO $$
 DECLARE
   bad text;
 BEGIN
-  -- 19 here (elemental_demo_day_guests: 20261207120000_elemental_demo_day_guests.sql; elemental_team_notes and elemental_team_onsite_scores: 20261206200000_elemental_team_notes.sql;
+  -- 19 here (elemental_demo_day_guests: 20261207140000_elemental_demo_day_guests.sql; elemental_team_notes and elemental_team_onsite_scores: 20261206200000_elemental_team_notes.sql;
   -- elemental_kit_requests and elemental_kit_shipping: 20261205150000_elemental_kit_requests.sql;
   -- elemental_interview_entries: 20261204150000_elemental_interview_notes.sql); elemental_canvas_links (20261201230100_elemental_testers_canvas.sql) and
   -- elemental_mentors (20261201233000_elemental_mentor_door.sql) are checked by these rules too.

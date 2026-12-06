@@ -5,7 +5,7 @@ import { join } from "path";
 
 // No local database (AGENTS.md), so the access rules are checked on the migration text itself:
 // a signed-out visitor (role anon) must have no way to read or change the table.
-const SQL = readFileSync(join(process.cwd(), "supabase/migrations/20261207120000_elemental_demo_day_guests.sql"), "utf8")
+const SQL = readFileSync(join(process.cwd(), "supabase/migrations/20261207140000_elemental_demo_day_guests.sql"), "utf8")
   .split("\n")
   .filter((l) => !l.trim().startsWith("--"))
   .join("\n")

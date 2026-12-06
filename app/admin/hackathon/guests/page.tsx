@@ -38,7 +38,7 @@ export default async function AdminDemoDayGuestsPage() {
         <GuestList rows={result.rows} />
       ) : result.status === "not_set_up" ? (
         <p className="rounded-md border border-dashed p-4 text-sm text-muted-foreground">
-          Not set up yet: waiting on migration 20261207120000_elemental_demo_day_guests.sql.
+          Not set up yet: waiting on migration 20261207140000_elemental_demo_day_guests.sql.
         </p>
       ) : (
         <p className="rounded-md border border-dashed p-4 text-sm text-destructive">Couldn&apos;t load the list. Reload to try again.</p>

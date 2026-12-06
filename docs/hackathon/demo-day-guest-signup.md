@@ -24,7 +24,7 @@ People who come with a guest get the same colour, organisation and photo choice 
 
 ## Table
 
-`elemental_demo_day_guests` (migration `supabase/migrations/20261207120000_elemental_demo_day_guests.sql`, additive and idempotent). Only what the form asks, no student data: `full_name`, `organisation`, `guest_type`, `email`, `phone` (digits only, +66 written as 0), `companions text[]`, `photo_ok`, `wish`, `checked_in_at`.
+`elemental_demo_day_guests` (migration `supabase/migrations/20261207140000_elemental_demo_day_guests.sql`, additive and idempotent). Only what the form asks, no student data: `full_name`, `organisation`, `guest_type`, `email`, `phone` (digits only, +66 written as 0), `companions text[]`, `photo_ok`, `wish`, `checked_in_at`.
 
 - RLS on, no grants to `anon`, `authenticated` or `elemental_bot`, an admin-only SELECT policy, like every `elemental_*` table. The core security SQL test now expects 19 tables.
 - Writes: the public server action (`app/hackathon/elemental/demo-day/guest/actions.ts`) validates, then inserts with the service role. It can only insert; it has no way to read.
