@@ -58,7 +58,7 @@ export default async function MentorTeamBoardPage({ params }: { params: Promise<
         {result.status === "ok" ? (
           <>
             <p className="mt-2 text-[16px] leading-[1.5]" style={{ color: G.secondary }}>
-              บอร์ดจริงของทีม ดูได้อย่างเดียว เลื่อนและซูมได้ ทีมไม่เห็นว่าคุณเปิดดู รีเฟรชหน้านี้เพื่อดูสิ่งที่ทีมเพิ่งแก้
+              บอร์ดจริงของทีม ดูได้อย่างเดียว ทีมไม่เห็นว่าคุณเปิดดู รีเฟรชหน้านี้เพื่อดูสิ่งที่ทีมเพิ่งแก้
             </p>
             {board.length > 0 ? (
               <div className="mt-4">
