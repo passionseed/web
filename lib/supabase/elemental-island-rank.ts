@@ -4,6 +4,10 @@ import { rankIslandTeams, type IslandRanking, type RankInput } from "@/lib/hacka
 import type { ElementalPublicIsland } from "@/lib/supabase/elemental";
 import { createAdminClient } from "@/utils/supabase/admin";
 
+const PAGE = 1000;
+/** 200 plots times far more staff than Elemental has. */
+const MAX_SCORE_ROWS = 50_000;
+
 /**
  * Rank for the public island (HAC-118). Reads, with the service role, each
  * live plot's web team (elemental_teams.hackathon_team_id) and that team's
@@ -19,22 +23,38 @@ export async function getElementalIslandRanking(island: ElementalPublicIsland | 
     const slots = island.plots.map((p) => p.slot);
     const teams = await db
       .from("elemental_teams")
-      .select("slot, hackathon_team_id")
+      .select("slot, hackathon_team_id, project_name")
       .eq("edition", island.edition)
       .in("status", ["channel_pending", "active"])
       .in("slot", slots);
     if (teams.error) throw teams.error;
+    // The island and this read are two queries: a slot only counts when it still holds the same project,
+    // so a team archived in between can never show its successor's rank (it reads as unrated until the next load).
+    const nameOfSlot = new Map(island.plots.map((p) => [p.slot, p.projectName]));
     const teamOfSlot = new Map<number, string>();
-    for (const row of (teams.data ?? []) as { slot: number | null; hackathon_team_id: string | null }[]) {
-      if (typeof row.slot === "number" && row.hackathon_team_id) teamOfSlot.set(row.slot, row.hackathon_team_id);
+    for (const row of (teams.data ?? []) as { slot: number | null; hackathon_team_id: string | null; project_name: string | null }[]) {
+      if (typeof row.slot !== "number" || !row.hackathon_team_id) continue;
+      if (nameOfSlot.get(row.slot) !== row.project_name) continue;
+      teamOfSlot.set(row.slot, row.hackathon_team_id);
     }
     const ids = [...new Set(teamOfSlot.values())];
     const scoresOf = new Map<string, number[]>();
     if (ids.length) {
-      const scores = await db.from("elemental_team_onsite_scores").select("hackathon_team_id, score").in("hackathon_team_id", ids);
-      if (scores.error) throw scores.error;
-      for (const row of (scores.data ?? []) as { hackathon_team_id: string; score: number }[]) {
-        scoresOf.set(row.hackathon_team_id, [...(scoresOf.get(row.hackathon_team_id) ?? []), row.score]);
+      // Every score, a page at a time: PostgREST caps a read at 1,000 rows, and a partial read would move teams across the cut.
+      for (let from = 0; from < MAX_SCORE_ROWS; from += PAGE) {
+        const scores = await db
+          .from("elemental_team_onsite_scores")
+          .select("hackathon_team_id, score")
+          .in("hackathon_team_id", ids)
+          .order("hackathon_team_id")
+          .order("staff_user_id")
+          .range(from, from + PAGE - 1);
+        if (scores.error) throw scores.error;
+        const rows = (scores.data ?? []) as { hackathon_team_id: string; score: number }[];
+        for (const row of rows) {
+          scoresOf.set(row.hackathon_team_id, [...(scoresOf.get(row.hackathon_team_id) ?? []), row.score]);
+        }
+        if (rows.length < PAGE) break;
       }
     }
     const inputs: RankInput[] = island.plots.map((p) => {

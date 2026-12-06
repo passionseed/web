@@ -43,6 +43,20 @@ describe("rankIslandTeams", () => {
     ]);
   });
 
+  it("never lets rounding flip two close averages", () => {
+    // 1121/14 = 80.0714... and 1201/15 = 80.0667...: both 80.07 when rounded.
+    const fourteen = [...Array(13).fill(80), 81];
+    const fifteen = [...Array(14).fill(80), 81];
+    const { ranked } = rankIslandTeams([
+      { slot: 1, scores: fifteen, counted: 7 },
+      { slot: 2, scores: fourteen, counted: 0 },
+    ]);
+    expect(ranked.map((t) => [t.slot, t.rank])).toEqual([
+      [2, 1],
+      [1, 2],
+    ]);
+  });
+
   it("does not let float noise split a tie", () => {
     const { ranked } = rankIslandTeams([
       { slot: 1, scores: [10, 30, 50], counted: 0 },
@@ -54,7 +68,7 @@ describe("rankIslandTeams", () => {
   it("leaves teams nobody scored unranked, and ignores bad scores", () => {
     const out = rankIslandTeams([
       { slot: 5, scores: [], counted: 7 },
-      { slot: 2, scores: [Number.NaN, 120, -1], counted: 7 },
+      { slot: 2, scores: [Number.NaN, 120, -1, 50.5], counted: 7 },
       { slot: 3, scores: [10], counted: 0 },
     ]);
     expect(out.ranked.map((t) => t.slot)).toEqual([3]);

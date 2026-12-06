@@ -45,9 +45,10 @@ export interface IslandRanking {
   unrated: number[];
 }
 
-function average(scores: readonly number[]): number | null {
-  const valid = scores.filter((s) => typeof s === "number" && Number.isFinite(s) && s >= 0 && s <= 100);
-  return valid.length ? valid.reduce((a, b) => a + b, 0) / valid.length : null;
+/** Sum and count of valid whole-number scores, or null when there are none. */
+function tally(scores: readonly number[]): { sum: number; n: number } | null {
+  const valid = scores.filter((s) => typeof s === "number" && Number.isInteger(s) && s >= 0 && s <= 100);
+  return valid.length ? { sum: valid.reduce((a, b) => a + b, 0), n: valid.length } : null;
 }
 
 export function zoneFor(rank: number): RankZone {
@@ -58,20 +59,20 @@ export function zoneFor(rank: number): RankZone {
 
 /** The ranking. Deterministic: equal teams share a rank and are listed by plot number. */
 export function rankIslandTeams(inputs: readonly RankInput[]): IslandRanking {
-  const scored: { slot: number; avg: number; counted: number }[] = [];
+  const scored: { slot: number; sum: number; n: number; counted: number }[] = [];
   const unrated: number[] = [];
   for (const t of inputs) {
-    const avg = average(t.scores);
-    if (avg === null) unrated.push(t.slot);
-    else scored.push({ slot: t.slot, avg, counted: Number.isFinite(t.counted) ? t.counted : 0 });
+    const score = tally(t.scores);
+    if (score === null) unrated.push(t.slot);
+    else scored.push({ slot: t.slot, ...score, counted: Number.isFinite(t.counted) ? t.counted : 0 });
   }
-  // Compare averages at 0.01 so float noise never splits a tie.
-  const key = (x: { avg: number }) => Math.round(x.avg * 100);
-  scored.sort((a, b) => key(b) - key(a) || b.counted - a.counted || a.slot - b.slot);
+  // Averages compared exactly (sumA / nA vs sumB / nB by cross-multiplying whole numbers): no rounding can flip or merge them.
+  const byAverage = (a: { sum: number; n: number }, b: { sum: number; n: number }) => b.sum * a.n - a.sum * b.n;
+  scored.sort((a, b) => byAverage(a, b) || b.counted - a.counted || a.slot - b.slot);
   const ranked: RankedTeam[] = [];
   scored.forEach((t, i) => {
     const prev = scored[i - 1];
-    const rank = prev && key(prev) === key(t) && prev.counted === t.counted ? ranked[i - 1].rank : i + 1;
+    const rank = prev && byAverage(prev, t) === 0 && prev.counted === t.counted ? ranked[i - 1].rank : i + 1;
     ranked.push({ slot: t.slot, rank, zone: zoneFor(rank) });
   });
   return { ranked, unrated: unrated.sort((a, b) => a - b) };

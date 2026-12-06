@@ -34,8 +34,11 @@ describe("IslandRanking", () => {
   });
 
   it("never shows a score", () => {
-    const { container } = render(<IslandRanking ranking={ranking} plots={plots} />);
-    expect(container.textContent).not.toMatch(/%|คะแนน \d/);
+    // Distinctive scores (73, 64) that would only appear if a score leaked into the page.
+    const odd = rankIslandTeams([{ slot: 1, scores: [73], counted: 0 }, { slot: 2, scores: [64], counted: 0 }]);
+    const { container } = render(<IslandRanking ranking={odd} plots={plots} />);
+    expect(container.textContent).not.toMatch(/73|64|%/);
+    expect(Object.keys(odd.ranked[0]).sort()).toEqual(["rank", "slot", "zone"]);
   });
 
   it("tells a student their own rank even below 30, and marks their row", () => {
