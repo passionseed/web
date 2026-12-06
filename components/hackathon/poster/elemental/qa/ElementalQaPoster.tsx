@@ -1,4 +1,3 @@
-import { PassionSeedWordmark } from "@/components/hackathon/PassionSeedWordmark";
 import { trirong } from "@/components/hackathon/elemental/fonts";
 import { ElementalWordmark } from "@/components/hackathon/elemental/share/ui";
 import { OWNER_PROBLEMS } from "@/components/hackathon/elemental/problem-owners";
@@ -134,8 +133,10 @@ const wordmarkFix = (id: string) =>
 /**
  * Who runs it, as in the site's top bar (ElementalTopBar): The Next Decade ×
  * passionseed (Big, 2026-12-06: "put passionseed x tndh logo there instead of
- * logotype"). The Next Decade logo is HackLogo.png trimmed, shown in cream as
- * the top bar does on dark; passionseed stays its logotype (brand.md).
+ * logotype"), then the seed logo for passionseed (Big, 2026-12-06:
+ * "passionseed seed logo"; brain brand/passionseed-logo-512.png), in place of
+ * the logotype. The Next Decade logo is HackLogo.png trimmed, in cream as the
+ * top bar shows it on dark.
  */
 function Lockup({ scale = 1 }: { scale?: number }) {
   const h = Math.round(64 * scale);
@@ -146,7 +147,8 @@ function Lockup({ scale = 1 }: { scale?: number }) {
       <span aria-hidden="true" style={{ fontFamily: EL_FONT.mono, fontSize: Math.round(26 * scale), opacity: 0.7 }}>
         ×
       </span>
-      <PassionSeedWordmark height={Math.round(40 * scale)} style={{ color: EL.cream }} />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={`${QA_IMG}/passionseed-seed.png`} alt="Passion Seed" height={Math.round(72 * scale)} width={Math.round(72 * scale)} style={{ display: "block" }} />
     </div>
   );
 }
