@@ -31,8 +31,9 @@ import { registry, type Registry } from "./registry";
  * ELEMENTAL_GUILD_IDS (the real guild and the rehearsal guild); each guild's
  * settings row says which edition it writes to.
  *
- * It never sends a DM (a grep test holds that) and never reads message
- * content: slash commands, buttons and modals only.
+ * It never DMs a student (a grep test holds that): the one DM is to a Host,
+ * Helper or Mentor who joins a team voice room (features/vcboard.ts). It never
+ * reads message content: slash commands, buttons and modals only.
  */
 
 function commandKey(i: Interaction): string | null {
