@@ -32,7 +32,8 @@ export default async function WhiteboardPage({
   const query = new URLSearchParams();
   if (focusId) query.set("focus", focusId);
   if (startComment) query.set("comment", "1");
-  const back = `/whiteboard/${id}${query.size ? `?${query}` : ""}`;
+  const qs = query.toString();
+  const back = `/whiteboard/${id}${qs ? `?${qs}` : ""}`;
   if (!UUID.test(id)) {
     // Same order as before: signed-out visitors are sent to sign in first.
     if (!(await getViewer())) redirect(`/login?next=${encodeURIComponent(back)}`);
