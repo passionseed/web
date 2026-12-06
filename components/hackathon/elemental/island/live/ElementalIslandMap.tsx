@@ -42,8 +42,8 @@ const ElementalIslandCanvas = dynamic(() => import("./ElementalIslandCanvas"), {
  * edge (the canvas crop), and a DOM button over every plot (percent boxes, so
  * they hold at any zoom; one tab stop, arrow keys move between plots).
  *
- * Over it float the title card (top left; the explanation folds away on a
- * phone once the island is touched), and the control bar (bottom): whole
+ * Over it float the title card (top left; the explanation folds away once
+ * the island is touched), and the control bar (bottom): whole
  * island / close up when they differ, the five element levels and the plot
  * list, each opening a sheet. A signed-in student's own plot gets a white
  * frame, is scrolled into the middle, and its sheet shows the empty columns
@@ -130,14 +130,11 @@ export function ElementalIslandMap({ island, screen, viewer, src, alt, levels, l
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [centreKey, hotspots]);
 
-  // On a phone the explanation folds away once the island is touched, so it never covers plots.
+  // The explanation folds away once the island is touched (a tap, a drag, a wheel), so it never covers plots.
   useEffect(() => {
     const element = world.current;
     if (!element || screen) return;
-    const fold = () => {
-      if (typeof window.matchMedia === "function" && window.matchMedia(WIDE).matches) return;
-      setLedeOpen(false);
-    };
+    const fold = () => setLedeOpen(false);
     element.addEventListener("pointerdown", fold, { once: true, passive: true });
     element.addEventListener("wheel", fold, { once: true, passive: true });
     return () => {

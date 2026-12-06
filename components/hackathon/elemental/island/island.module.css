@@ -764,6 +764,22 @@
   gap: 16px;
 }
 
+/* Each element stacked in its column: name, line, bar. */
+.screenLevels .level {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+}
+
+.screenLevels .levelName {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.screenLevels .bar {
+  margin-top: 4px;
+}
+
 .screenNote {
   flex: none;
   padding: 6px 10px;
