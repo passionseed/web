@@ -527,6 +527,8 @@ img.wb-avatar {
   color: var(--wb-text);
 }
 .whiteboard-room .excalidraw .welcome-screen-menu-item {
+  /* Excalidraw's #999 reads as disabled (2.6:1); these are the board's real first actions. */
+  color: var(--wb-text-mid);
   border-radius: 0.6rem;
   transition: background-color 160ms ease-out, box-shadow 160ms ease-out;
 }
@@ -966,11 +968,8 @@ img.wb-avatar {
   top: max(12px, env(safe-area-inset-top, 0px));
   left: 12px;
   padding-left: 6px;
-  max-width: calc(100vw - 14rem);
-}
-/* A running timer widens the right card; keep the title clear of it. */
-.whiteboard-room:has(.excalidraw--mobile):has(.wb-corner--right .wb-timer--running) .wb-corner--left {
-  max-width: calc(100vw - 17.5rem);
+  /* Whatever the right card leaves, 8px apart: PeopleCorner measures it into --wb-right-w (timer running or not). */
+  max-width: calc(100vw - 32px - var(--wb-right-w, 13rem));
 }
 .wb-corner--right {
   top: calc(1rem - var(--wb-card-pad) - 1px);
@@ -2975,4 +2974,139 @@ body:has([data-quest-menu][role="dialog"]) .wb-quest-label-card {
 }
 .wb-panel-edge--on::after {
   background: var(--wb-on-bg, #3d4bd8);
+}
+
+/* ==========================================================================
+   HAC-119 polish (Astra review, 2026-12-07). Each rule names the finding it fixes.
+   ========================================================================== */
+
+/* Welcome screen: shortcut hints soft, item text mid (4.5:1 on the paper). */
+.whiteboard-room .excalidraw .welcome-screen-menu-item__text {
+  color: var(--wb-text-mid);
+}
+.whiteboard-room .excalidraw .welcome-screen-menu-item__shortcut {
+  color: var(--wb-text-soft);
+}
+
+/* Excalidraw's hint line (English, mouse and keyboard only): readable on a laptop, gone on touch,
+   where it ran under the title card. */
+.whiteboard-room .excalidraw .HintViewer {
+  color: var(--wb-text-soft);
+}
+.whiteboard-room .excalidraw--mobile .HintViewer {
+  display: none;
+}
+@media (pointer: coarse) {
+  .whiteboard-room .excalidraw .HintViewer {
+    display: none;
+  }
+}
+
+/* Save status: offline and failing saves say so in words, not only in a tooltip. */
+.wb-status--text {
+  width: auto;
+  gap: 6px;
+  padding: 0 8px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+/* Non-owners: the button opens the member list, so it is a plain card button, not the bloom. */
+.wb-share--plain {
+  padding: 0 12px;
+  background: var(--wb-card);
+  color: var(--wb-text);
+  box-shadow: inset 0 0 0 1px var(--wb-hairline-strong);
+}
+@media (hover: hover) {
+  .wb-share--plain:hover {
+    background: var(--wb-hover);
+    box-shadow: inset 0 0 0 1px var(--wb-hairline-strong);
+  }
+}
+
+/* Menu and kit section labels: plain small Thai, no numbers or tracking (tracking pulls Thai vowels apart). */
+.wb-menu-section > .wb-popover__label::before,
+.whiteboard-kit h3::before {
+  content: none;
+}
+.wb-menu-section > .wb-popover__label,
+.whiteboard-kit h3 {
+  font-size: 0.75rem;
+  letter-spacing: 0;
+  line-height: 1.5;
+}
+/* Apps rows: Thai needs the taller line. */
+.wb-row__name {
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+.wb-row__hint {
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+
+/* Kit tabs: the selected tab gets an ink underline like every other selection here, not a purple fill. */
+.whiteboard-room .excalidraw .sidebar-tabs-root .sidebar-tab-trigger[data-state="active"] {
+  background: transparent;
+  color: var(--wb-text);
+  box-shadow: inset 0 -2px 0 var(--wb-text);
+}
+@media (pointer: coarse) {
+  .whiteboard-room .excalidraw .sidebar-tabs-root .sidebar-tab-trigger {
+    min-height: 44px;
+  }
+}
+
+/* Small window buttons (version restore and copy): disabled looks disabled and does not react. */
+.wb-window__btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.wb-window__btn:disabled:active {
+  background: transparent;
+}
+@media (hover: hover) {
+  .wb-window__btn:disabled:hover {
+    background: transparent;
+    color: var(--wb-text-soft);
+  }
+}
+
+/* The square and circle tools: an outline that meets 3:1 against the bar. */
+.wb-shape--rectangle .wb-art,
+.wb-shape--ellipse .wb-art {
+  stroke: var(--wb-field-line);
+}
+
+/* Touch: 44px rows and fields where a finger has to land. */
+@media (pointer: coarse) {
+  .wb-version-form .wb-input,
+  .wb-version-form .wb-btn,
+  .wb-check-row {
+    min-height: 44px;
+  }
+  .wb-window__btn {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+/* Board dialogs (Share): a 44px close button. */
+.wb-dialog > button.absolute {
+  display: inline-flex;
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  top: 6px;
+  right: 6px;
+  border-radius: 10px;
+}
+
+/* The empty board's arrow hint to the menu is English only ("Export, preferences, and more"). */
+.whiteboard-room .excalidraw .welcome-screen-decor-hint--menu {
+  display: none;
 }
