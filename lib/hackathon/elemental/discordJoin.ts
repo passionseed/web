@@ -232,6 +232,13 @@ export async function completeElementalDiscordLink(input: {
 
   if (result.ok) return "joined";
   if (result.state === "not_member") return "not_member";
+  // Only the student can fix this one (leave a server), so say so instead of "try again".
+  if (isServerLimitError(result.message)) return "server_limit";
   console.error("[elemental-discord] guild join failed:", result.message);
   return "error";
+}
+
+/** Discord 30001 "You are at the 100 server limit": the student's account is full. */
+export function isServerLimitError(message: string): boolean {
+  return /"code":\s*30001\b/.test(message) || /100 server limit/i.test(message);
 }
