@@ -19,7 +19,16 @@ jest.mock("@/lib/hackathon/mentor-db", () => ({ MENTOR_SESSION_COOKIE: "hackatho
 jest.mock("@/lib/supabase/elemental", () => ({ ELEMENTAL_EVENT_EDITION: "elemental-2026" }));
 
 const mockBooked = jest.fn();
-jest.mock("@/lib/supabase/elemental-mentor-board", () => ({ bookedTeamId: (...a: unknown[]) => mockBooked(...a) }));
+const mockBoardId = jest.fn();
+const mockSnapshot = jest.fn();
+jest.mock("@/lib/supabase/elemental-mentor-board", () => ({
+  bookedTeamId: (...a: unknown[]) => mockBooked(...a),
+  teamBoardId: (...a: unknown[]) => mockBoardId(...a),
+  loadBoardSnapshot: (id: string) => mockSnapshot(id),
+}));
+jest.mock("@/components/hackathon/mentor/MentorBoardView", () => ({
+  MentorBoardView: ({ bookingId, elements }: { bookingId: string; elements: unknown[] }) => `[board ${bookingId} ${elements.length}]`,
+}));
 
 const mockLoad = jest.fn();
 jest.mock("@/lib/supabase/elemental-team-evidence", () => ({ loadOneTeamEvidence: (o: unknown) => mockLoad(o) }));
@@ -44,6 +53,8 @@ beforeEach(() => {
   cookie = "tok";
   mockMentor.mockReset().mockResolvedValue({ id: "m1" });
   mockBooked.mockReset().mockResolvedValue("team-1");
+  mockBoardId.mockReset().mockResolvedValue("board-1");
+  mockSnapshot.mockReset().mockResolvedValue([{ id: "a", type: "text" }]);
   mockLoad.mockReset().mockResolvedValue({ status: "ok", team, element: "water" });
 });
 
@@ -65,9 +76,19 @@ describe("a mentor's view of a team that booked them", () => {
     expect(html).toContain("ไม่พบบอร์ดของนัดนี้");
     expect(html).not.toContain("Rainmakers");
     expect(mockLoad).not.toHaveBeenCalled();
+    expect(mockBoardId).not.toHaveBeenCalled();
+    expect(mockSnapshot).not.toHaveBeenCalled();
   });
 
-  it("shows the booked team's notes, read as a booked mentor, with no link to the live board", async () => {
+  it("draws the real board of the booked team, view-only, and says so when it is empty", async () => {
+    expect(await render()).toContain("[board b1 1]");
+    expect(mockBoardId).toHaveBeenCalledWith("elemental-2026", "team-1");
+    expect(mockSnapshot).toHaveBeenCalledWith("board-1");
+    mockSnapshot.mockResolvedValue([]);
+    expect(await render()).toContain("ทีมนี้ยังไม่มีอะไรบนบอร์ด");
+  });
+
+  it("lists the booked team's notes under it, read as a booked mentor, with no link into the live board", async () => {
     const html = await render();
     expect(mockLoad).toHaveBeenCalledWith(expect.objectContaining({ teamId: "team-1", audience: "booked_mentor" }));
     expect(html).toContain("Rainmakers");
