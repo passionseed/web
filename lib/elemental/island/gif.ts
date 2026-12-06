@@ -23,7 +23,7 @@ import type { LiveActor } from "../../shift-island/live/types";
 import { paintHealth } from "./healing";
 import { elementalLayout, plazaCentrePx, type ElementalLayout, type Orientation } from "./layout";
 import { namesFor } from "./names";
-import { labelRooms, placePlot, type PlotDrawing } from "./overlays";
+import { growLabels, labelRooms, placePlot, type PlotDrawing } from "./overlays";
 import { TAG_GLYPH } from "./pixelFont";
 import { drawTags, normalizeHealth, readPlots, type ElementalRenderOptions } from "./render";
 import type { ElementalScene } from "./scene";
@@ -116,10 +116,12 @@ export function elementalFrames(scene: Pick<ElementalScene, "plots">, options: E
   const inputs = readPlots(scene);
   const fitName = namesFor(options.names, orientation);
   const rooms = fitName ? labelRooms(layout, inputs) : null;
-  const plots = inputs.map((p) => {
+  let plots = inputs.map((p) => {
     const room = rooms?.get(p.slot);
     return placePlot(layout, p, fitName?.(p.name, room && room.left + room.right) ?? null, room);
   });
+  // The same second pass as render.ts: a cut name grows into room its neighbours left free.
+  if (fitName) plots = growLabels(layout, plots, inputs, labelRooms(layout, inputs, false), (p, room) => fitName(p.name, room));
   const health = normalizeHealth(options.health);
   const sick = SECTOR_ORDER.some((e) => health[e] < 1);
 
