@@ -254,7 +254,7 @@ function RequestArea({ ctx }: { ctx: KitContext }) {
 /**
  * /hackathon/elemental/airgradient (Big, 2026-12-05): thanks AirGradient and
  * the sponsors, shows the 5 kits, their docs and the rules, and lets an Air
- * team ask for one kit until Sun 6 Dec 09:00 Bangkok.
+ * team ask for one kit until Sun 6 Dec 12:00 Bangkok.
  */
 export default async function ElementalAirGradientPage() {
   const {
