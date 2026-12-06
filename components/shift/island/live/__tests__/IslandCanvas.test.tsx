@@ -187,6 +187,31 @@ describe("IslandCanvas", () => {
     expect(frames).toBeLessThan(BUILD_FRAMES);
   });
 
+  it("paints a caller's own ground and decor once per bake (Elemental), and rebuilds the land when they change", () => {
+    const ground = jest.fn();
+    const decor = jest.fn();
+    const { rerender } = render(<IslandCanvas scene={scene} ground={ground} decor={decor} signposts={false} />);
+    const frames = firstFrame();
+    expect(frames).toBeLessThan(BUILD_FRAMES);
+    expect(ground).toHaveBeenCalled();
+    expect(decor).toHaveBeenCalled();
+    // Both get a 2D context of a layer, never the visible canvas's.
+    expect(contexts).toContain(ground.mock.calls[0][0]);
+    expect(decor.mock.calls[0][0]).not.toBe(contexts[0]);
+    const decorNext = jest.fn();
+    rerender(<IslandCanvas scene={scene} ground={ground} decor={decorNext} signposts={false} />);
+    expect(decorNext).toHaveBeenCalledTimes(1);
+  });
+
+  it("builds no SHIFT terrain under a caller's own ground: its first frame comes no later than SHIFT's", () => {
+    const shift = render(<IslandCanvas scene={scene} />);
+    const shiftFrames = firstFrame();
+    shift.unmount();
+    contexts = [];
+    render(<IslandCanvas scene={scene} ground={() => {}} />);
+    expect(firstFrame()).toBeLessThanOrEqual(shiftFrames);
+  });
+
   it("takes a fixed light when given one", () => {
     const onPhase = jest.fn();
     render(<IslandCanvas scene={scene} phase="dusk" onPhase={onPhase} />);

@@ -31,4 +31,37 @@ export const ISLAND_COPY = {
   unavailable: "ตอนนี้ยังแสดงเกาะไม่ได้ ลองใหม่อีกครั้งในอีกสักครู่",
   // [TH-REVIEW] screen mode: the page refreshes itself.
   screenNote: "อัปเดตทุก 60 วินาที",
+
+  // ---- The live island: plot buttons and the plot sheet ----
+  // [TH-REVIEW] screen-reader name of the group of plot buttons over the island.
+  plotsGroup: "แปลงบนเกาะ แตะเพื่อดูบอร์ดของทีม",
+  // [TH-REVIEW] a plot button's name: team (or plot number), element, tree stage out of 7.
+  plotButton: (name: string, element: string, stage: number) => `${name} ธาตุ${element} ต้นไม้ระดับ ${stage} จาก 7`,
+  // [TH-REVIEW] added to the plot button's name, and the small tag over the plot, for the student's own team.
+  mine: "ทีมของคุณ",
+  // [TH-REVIEW] phones: show the whole island at once / zoom back in so plots are easy to tap.
+  zoomWhole: "ดูทั้งเกาะ",
+  zoomClose: "ขยายให้แตะง่าย",
+  // [TH-REVIEW] one line under the heading, only for a signed-in student with a plot.
+  mineLine: "แปลงของทีมคุณมีกรอบสีขาว แตะเพื่อดูว่าช่องไหนยังว่าง",
+  // [TH-REVIEW] button that opens the student's own plot sheet.
+  openMine: "ดูแปลงของทีมคุณ",
+  // [TH-REVIEW] plot sheet: the tree's stage, and how many board columns the team has written.
+  sheetStage: (stage: number) => `ต้นไม้ระดับ ${stage}/7`,
+  sheetFilled: (filled: number) => `เขียนบอร์ดแล้ว ${filled} จาก 7 ช่อง`,
+  // [TH-REVIEW] plot sheet: heading over the 7 columns, and each column's state (words, not only colour).
+  columnsHeading: "ช่องบนบอร์ดของทีม",
+  columnFilled: "เขียนแล้ว",
+  columnEmpty: "ยังว่าง",
+  // [TH-REVIEW] own plot sheet: the empty columns, or all 7 written.
+  mineEmpty: (columns: string) => `ช่องที่ยังว่าง: ${columns}`,
+  mineAllFilled: "ครบทั้ง 7 ช่องแล้ว ต้นไม้โตเต็มต้น",
+  // [TH-REVIEW] own plot sheet: opens the team's board.
+  openBoard: "เปิดบอร์ดทีม",
+  // [TH-REVIEW] own plot sheet when this account has no board link: where to find it.
+  noBoard: "บัญชีนี้ยังไม่เห็นบอร์ดของทีม เปิดได้จากหน้าโฮม Elemental",
+  // [TH-REVIEW] link to the Elemental home from that line.
+  homeLink: "ไปหน้าโฮม",
+  // [TH-REVIEW] closes the plot sheet.
+  close: "ปิด",
 } as const;

@@ -1,10 +1,14 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+
+import { BOARD_COPY } from "@/lib/elemental/board/copy";
 
 import { fullHealth } from "@/lib/elemental/island/healing";
 import type { ElementalPublicIsland, ElementalPublicPlot } from "@/lib/supabase/elemental";
 
 const mockRefresh = jest.fn();
 jest.mock("next/navigation", () => ({ useRouter: () => ({ refresh: mockRefresh }) }));
+// jsdom has no canvas: the live island stays out, the PNG and the plot buttons are what is tested here.
+jest.mock("../live/ElementalIslandCanvas", () => ({ __esModule: true, default: () => null }));
 
 import { ISLAND_COPY } from "../copy";
 import { ElementalIslandView } from "../ElementalIslandView";
@@ -112,6 +116,101 @@ describe("ElementalIslandView", () => {
     render(<ElementalIslandView island={island(SEEDED)} />);
     jest.advanceTimersByTime(120_000);
     expect(mockRefresh).not.toHaveBeenCalled();
+  });
+});
+
+describe("the live island's plots", () => {
+  const plotButtons = () => within(screen.getByRole("group", { name: ISLAND_COPY.plotsGroup })).getAllByRole("button");
+  const plotButton = (slot: number) => plotButtons().find((b) => b.getAttribute("data-slot") === String(slot))!;
+
+  it("puts a button over every plot, named by team, element and stage, one tab stop, arrows move", () => {
+    render(<ElementalIslandView island={island(SEEDED)} />);
+    const buttons = plotButtons();
+    expect(buttons.map((b) => b.getAttribute("data-slot"))).toEqual(["3", "12", "41", "120"]);
+    expect(buttons[1]).toHaveAccessibleName(ISLAND_COPY.plotButton("Smoke Alert Map", "ไฟ", 6));
+    expect(buttons.filter((b) => b.tabIndex === 0)).toHaveLength(1);
+    buttons[0].focus();
+    fireEvent.keyDown(buttons[0], { key: "ArrowRight" });
+    expect(document.activeElement).toBe(buttons[1]);
+    fireEvent.keyDown(buttons[1], { key: "End" });
+    expect(document.activeElement).toBe(buttons[3]);
+  });
+
+  it("opens a public sheet: name, element, stage and the 7 columns, with no board link", () => {
+    render(<ElementalIslandView island={island(SEEDED)} />);
+    fireEvent.click(plotButton(12));
+    const sheet = screen.getByRole("dialog", { name: "Smoke Alert Map" });
+    expect(within(sheet).getByText(ISLAND_COPY.sheetStage(6))).toBeInTheDocument();
+    expect(within(sheet).getByText(ISLAND_COPY.sheetFilled(6))).toBeInTheDocument();
+    const columns = within(sheet).getAllByRole("listitem");
+    expect(columns.map((c) => c.getAttribute("data-filled"))).toEqual(["true", "true", "true", "true", "true", "true", "false"]);
+    expect(columns[6]).toHaveTextContent(BOARD_COPY.columns.pitch.title + ISLAND_COPY.columnEmpty);
+    expect(within(sheet).queryByRole("link")).not.toBeInTheDocument();
+    expect(within(sheet).queryByText(ISLAND_COPY.mine)).not.toBeInTheDocument();
+    expect(sheet.innerHTML).not.toMatch(FORBIDDEN);
+    fireEvent.click(within(sheet).getByRole("button", { name: ISLAND_COPY.close }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("closes the sheet on Escape", () => {
+    render(<ElementalIslandView island={island(SEEDED)} />);
+    fireEvent.click(plotButton(3));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("frames a signed-in student's own plot; their sheet lists the empty columns and opens their board", () => {
+    const viewer = { slot: 3, boardHref: "/whiteboard/board-1?focus=frame-1" };
+    render(<ElementalIslandView island={island(SEEDED)} viewer={viewer} />);
+    expect(plotButton(3)).toHaveAttribute("data-mine", "true");
+    expect(plotButton(12)).not.toHaveAttribute("data-mine");
+    expect(plotButton(3)).toHaveAccessibleName(`${ISLAND_COPY.plotButton("Rain Barrel Tracker", "น้ำ", 2)} ${ISLAND_COPY.mine}`);
+    // Their own plot holds the tab stop first.
+    expect(plotButton(3).tabIndex).toBe(0);
+    fireEvent.click(screen.getByRole("button", { name: ISLAND_COPY.openMine }));
+    const sheet = screen.getByRole("dialog", { name: "Rain Barrel Tracker" });
+    const empty = (["interview", "problem", "idea", "test", "pitch"] as const).map((z) => BOARD_COPY.columns[z].title).join(", ");
+    expect(within(sheet).getByText(ISLAND_COPY.mineEmpty(empty))).toBeInTheDocument();
+    expect(within(sheet).getByRole("link", { name: ISLAND_COPY.openBoard })).toHaveAttribute("href", viewer.boardHref);
+  });
+
+  it("shows another team's plot to a signed-in student exactly as the public sees it", () => {
+    render(<ElementalIslandView island={island(SEEDED)} viewer={{ slot: 3, boardHref: "/whiteboard/board-1" }} />);
+    fireEvent.click(plotButton(120));
+    const sheet = screen.getByRole("dialog", { name: "Quiet Hours" });
+    expect(within(sheet).queryByRole("link")).not.toBeInTheDocument();
+    expect(within(sheet).queryByText(ISLAND_COPY.openBoard)).not.toBeInTheDocument();
+  });
+
+  it("points a student whose account has no board link to the home", () => {
+    render(<ElementalIslandView island={island(SEEDED)} viewer={{ slot: 12, boardHref: null }} />);
+    fireEvent.click(plotButton(12));
+    const sheet = screen.getByRole("dialog");
+    expect(within(sheet).getByText(ISLAND_COPY.mineEmpty(BOARD_COPY.columns.pitch.title))).toBeInTheDocument();
+    expect(within(sheet).getByRole("link", { name: ISLAND_COPY.homeLink })).toHaveAttribute("href", "/hackathon/elemental/home");
+  });
+
+  it("ignores a viewer whose slot is not on this island", () => {
+    render(<ElementalIslandView island={island(SEEDED)} viewer={{ slot: 77, boardHref: "/whiteboard/x" }} />);
+    expect(screen.queryByRole("button", { name: ISLAND_COPY.openMine })).not.toBeInTheDocument();
+    expect(plotButtons().some((b) => b.hasAttribute("data-mine"))).toBe(false);
+  });
+
+  it("screen mode has no plot buttons and nothing personal", () => {
+    render(<ElementalIslandView island={island(SEEDED)} screen viewer={{ slot: 3, boardHref: "/whiteboard/x" }} />);
+    expect(screen.queryByRole("group", { name: ISLAND_COPY.plotsGroup })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: ISLAND_COPY.openMine })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: ISLAND_COPY.zoomWhole })).not.toBeInTheDocument();
+  });
+
+  it("toggles between the close-up and the whole island on a phone", () => {
+    const { container } = render(<ElementalIslandView island={island(SEEDED)} />);
+    const world = container.querySelector("[data-zoom]")!;
+    expect(world).toHaveAttribute("data-zoom", "close");
+    fireEvent.click(screen.getByRole("button", { name: ISLAND_COPY.zoomWhole }));
+    expect(world).toHaveAttribute("data-zoom", "whole");
+    expect(screen.getByRole("button", { name: ISLAND_COPY.zoomClose })).toHaveAttribute("aria-pressed", "true");
   });
 });
 

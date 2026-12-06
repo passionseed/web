@@ -11,6 +11,11 @@ jest.mock("@/lib/supabase/elemental", () => ({
 }));
 jest.mock("next/navigation", () => ({ useRouter: () => ({ refresh: jest.fn() }) }));
 jest.mock("@/components/hackathon/elemental/fonts", () => ({ trirong: { variable: "font-trirong" } }));
+jest.mock("@/components/hackathon/elemental/island/live/ElementalIslandCanvas", () => ({ __esModule: true, default: () => null }));
+const mockGetUser = jest.fn();
+jest.mock("@/utils/supabase/server", () => ({ createClient: async () => ({ auth: { getUser: () => mockGetUser() } }) }));
+const mockViewer = jest.fn();
+jest.mock("@/lib/hackathon/elemental/island-viewer", () => ({ loadIslandViewer: (...args: unknown[]) => mockViewer(...args) }));
 
 import ElementalIslandPage, { dynamic, metadata } from "@/app/hackathon/island/page";
 
@@ -18,7 +23,11 @@ async function renderPage(params: Record<string, string>) {
   render(await ElementalIslandPage({ searchParams: Promise.resolve(params) }));
 }
 
-beforeEach(() => mockIsland.mockReset());
+beforeEach(() => {
+  mockIsland.mockReset();
+  mockGetUser.mockReset().mockResolvedValue({ data: { user: null } });
+  mockViewer.mockReset().mockResolvedValue(null);
+});
 
 describe("/hackathon/island page", () => {
   it("is read at request time and kept out of search", () => {
@@ -43,5 +52,31 @@ describe("/hackathon/island page", () => {
     await renderPage({ screen: "1", edition: "elemental-dryrun" });
     expect(mockIsland).toHaveBeenCalledWith("elemental-dryrun");
     expect(screen.queryByRole("heading", { level: 1 })).not.toBeInTheDocument();
+  });
+
+  it("gives a signed-in student their own plot, and keeps the shared screen public", async () => {
+    const user = { id: "user-1" };
+    mockGetUser.mockResolvedValue({ data: { user } });
+    mockViewer.mockResolvedValue({ slot: 5, boardHref: "/whiteboard/b1?focus=f1" });
+    mockIsland.mockResolvedValue({
+      edition: "elemental-2026",
+      plots: [{ slot: 5, element: "earth", projectName: "Soil Diary", counted: 1, boxes: 1, lit: false, badges: 0 }],
+      health: fullHealth(),
+    });
+    await renderPage({});
+    expect(mockViewer).toHaveBeenCalledWith(user, "elemental-2026");
+    expect(document.querySelector('[data-slot="5"]')).toHaveAttribute("data-mine", "true");
+
+    mockViewer.mockClear();
+    document.body.innerHTML = "";
+    await renderPage({ screen: "1" });
+    expect(mockViewer).not.toHaveBeenCalled();
+  });
+
+  it("stays the public island when reading the visitor fails", async () => {
+    mockGetUser.mockRejectedValue(new Error("no cookies"));
+    mockIsland.mockResolvedValue({ edition: "elemental-2026", plots: [], health: fullHealth() });
+    await renderPage({});
+    expect(screen.getByRole("img")).toBeInTheDocument();
   });
 });

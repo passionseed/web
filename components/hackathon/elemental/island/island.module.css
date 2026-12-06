@@ -52,19 +52,352 @@
   min-width: 0;
 }
 
+/*
+ * The island box scrolls natively: pan with a finger or a mouse drag, and
+ * pinch-zoom stays on. Close up (the default) a phone shows the portrait
+ * island 1000px wide, so no two plot buttons overlap (40 x 44 px at least); "whole" fits it to
+ * the width. On wider screens both are the same and the toggle is hidden.
+ */
+.world {
+  position: relative;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--sea);
+  touch-action: pan-x pan-y pinch-zoom;
+  -webkit-overflow-scrolling: touch;
+  -webkit-tap-highlight-color: transparent;
+  scrollbar-width: thin;
+}
+
+.world[data-zoom="close"] {
+  max-height: 72svh;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .world[data-zoom="close"] {
+    cursor: grab;
+  }
+
+  .world[data-dragging="true"] {
+    cursor: grabbing;
+  }
+}
+
+.islandBox {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1152 / 1600;
+}
+
+.world[data-zoom="close"] .islandBox {
+  width: max(100%, 1000px);
+}
+
+.picture,
+.canvasBox,
+.hotspots,
+.liveLabel {
+  position: absolute;
+  inset: 0;
+}
+
 .picture {
   display: block;
-  width: 100%;
-  aspect-ratio: 896 / 1600;
-  background: var(--sea);
 }
 
 .picture img {
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: contain;
   image-rendering: pixelated;
+  user-select: none;
+}
+
+/* The canvas fades in over the PNG; the PNG goes once it has (so the swap never flashes). */
+.canvasBox {
+  opacity: 0;
+  transition: opacity 400ms ease-out;
+  pointer-events: none;
+}
+
+.canvasBox[data-ready="true"] {
+  opacity: 1;
+}
+
+.picture[data-hidden="true"] {
+  visibility: hidden;
+  transition: visibility 0s 400ms;
+}
+
+.canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+
+.liveLabel {
+  pointer-events: none;
+}
+
+/* A button over each plot, at least 40 x 44 px close up; the whole island uses the plot's own box. */
+.hotspot {
+  position: absolute;
+  width: max(40px, var(--w));
+  height: max(44px, var(--h));
+  transform: translate(-50%, -50%);
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 2px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.world[data-zoom="whole"] .hotspot {
+  width: var(--w);
+  height: var(--h);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .hotspot:hover {
+    outline: 2px solid rgb(243 239 230 / 0.7);
+  }
+}
+
+/* Touch has no hover: the press itself shows the frame. */
+.hotspot:active,
+.hotspot:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 0;
+}
+
+/* The student's own plot: a plain white frame, always shown. */
+.hotspot[data-mine="true"] {
+  outline: 2px solid var(--text);
+  outline-offset: 1px;
+}
+
+.hotspot .mineTag {
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  transform: translate(-50%, -4px);
+  white-space: nowrap;
+}
+
+.mineTag {
+  display: inline-block;
+  padding: 2px 6px;
+  margin-left: 8px;
+  background: var(--text);
+  color: var(--ground);
+  font-size: 12px;
+  line-height: 1.4;
+  border-radius: 2px;
+}
+
+.hotspot .mineTag {
+  margin-left: 0;
+}
+
+.mineBar,
+.zoomBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.mineBar p {
+  margin: 0;
+  flex: 1 1 220px;
+  color: var(--text-dim);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.zoomBar {
+  justify-content: flex-end;
+}
+
+.quietButton {
+  min-height: 44px;
+  padding: 8px 14px;
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.quietButton:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+/* The plot sheet: from the bottom on a phone, a side panel on wider screens. */
+.sheetLayer {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.sheetBackdrop {
+  position: absolute;
+  inset: 0;
+  background: rgb(0 0 0 / 0.5);
+}
+
+.sheet {
+  position: relative;
+  width: 100%;
+  max-height: 85svh;
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 20px 16px calc(24px + env(safe-area-inset-bottom));
+  background: var(--surface);
+  color: var(--text);
+  border-top: 4px solid var(--el);
+  border-radius: 8px 8px 0 0;
+  font-family: var(--font-trirong), "Noto Serif Thai", serif;
+}
+
+.sheetHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sheetTitle {
+  min-width: 0;
+}
+
+.sheetName {
+  margin: 6px 0 0;
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.sheetClose {
+  min-width: 48px;
+  min-height: 44px;
+  padding: 8px 12px;
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.sheetLine {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 12px 0 0;
+  color: var(--text-dim);
+  font-size: 15px;
+}
+
+.sheetSub {
+  margin: 20px 0 8px;
+  font-size: 16px;
+  font-weight: 400;
+}
+
+.sheetColumns {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.sheetColumn {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  border-bottom: 1px solid rgb(107 103 97 / 0.5);
+}
+
+.sheetMark {
+  width: 12px;
+  height: 12px;
+  box-sizing: border-box;
+  border: 2px solid var(--line);
+  border-radius: 2px;
+}
+
+.sheetColumn[data-filled="true"] .sheetMark {
+  background: var(--el);
+  border-color: var(--el);
+}
+
+.sheetColumnTitle {
+  font-size: 16px;
+}
+
+.sheetColumnState {
+  color: var(--text-dim);
+  font-size: 13px;
+}
+
+.sheetColumn[data-filled="false"] .sheetColumnState {
+  color: var(--text);
+}
+
+.sheetMine {
+  margin-top: 20px;
+  display: grid;
+  gap: 12px;
+}
+
+.sheetMine p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.sheetHint a {
+  color: var(--text);
+  text-underline-offset: 3px;
+}
+
+.boardButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 10px 18px;
+  background: var(--text);
+  color: var(--ground);
+  border-radius: 4px;
+  font-size: 16px;
+  text-decoration: none;
+  justify-self: start;
+}
+
+.boardButton:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .canvasBox,
+  .picture[data-hidden="true"] {
+    transition: none;
+  }
 }
 
 .openLink {
@@ -202,8 +535,38 @@
     padding: 32px 24px 64px;
   }
 
-  .picture {
-    aspect-ratio: 1600 / 896;
+  .islandBox,
+  .world[data-zoom="close"] .islandBox {
+    width: 100%;
+    aspect-ratio: 1600 / 1152;
+  }
+
+  .world[data-zoom="close"] {
+    max-height: none;
+  }
+
+  .zoomBar {
+    display: none;
+  }
+
+  /* The landscape island fits the width: the plot's own box, so neighbouring buttons never overlap. */
+  .hotspot {
+    width: var(--w);
+    height: var(--h);
+  }
+
+  .sheetLayer {
+    align-items: stretch;
+    justify-content: flex-end;
+  }
+
+  .sheet {
+    width: min(420px, 100%);
+    max-height: none;
+    border-top: 0;
+    border-left: 4px solid var(--el);
+    border-radius: 0;
+    padding: 24px;
   }
 
   .header h1 {
@@ -229,10 +592,17 @@
   gap: 16px;
 }
 
-.screen .picture {
-  aspect-ratio: 1600 / 896;
-  /* Taller than the viewport allows: the picture letterboxes in sea colour. */
-  max-height: calc(100dvh - 120px);
+/* The landscape island as large as the viewport's height allows, centred on the sea. */
+.screen .world {
+  max-height: none;
+  overflow: hidden;
+}
+
+.screen .islandBox,
+.screen .world[data-zoom] .islandBox {
+  aspect-ratio: 1600 / 1152;
+  width: min(100%, calc((100dvh - 120px) * 1600 / 1152));
+  margin: 0 auto;
 }
 
 .screen .legend {

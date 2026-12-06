@@ -1,6 +1,13 @@
+import { EVIDENCE_ZONES, type EvidenceZone } from "@/lib/elemental/board/contract";
+import { BOARD_COPY } from "@/lib/elemental/board/copy";
+import { cleanBoxes, zoneBit } from "@/lib/elemental/board/evidence";
 import { ELEMENT_KEYS, type ElementKey } from "@/lib/elemental/core/elements";
 import type { ElementHealth } from "@/lib/elemental/island/healing";
-import type { Orientation } from "@/lib/elemental/island/layout";
+import { elementalLayout, type Orientation } from "@/lib/elemental/island/layout";
+import { cleanName } from "@/lib/elemental/island/names";
+import { placePlot } from "@/lib/elemental/island/overlays";
+import { MAX_STAGE } from "@/lib/elemental/island/scene";
+import { sectorOf } from "@/lib/elemental/island/sectors";
 import type { ElementalPublicPlot } from "@/lib/supabase/elemental";
 
 /**
@@ -59,3 +66,100 @@ export const PICTURE_SIZE: Readonly<Record<Orientation, { width: number; height:
   landscape: { width: 1600, height: 1152 },
   portrait: { width: 1152, height: 1600 },
 };
+
+// ---- The live island: plot hotspots, the plot sheet and the viewer's own plot ----
+
+/** A plot's tap target over the picture, in percent of the picture's size (so it holds at any zoom). */
+export interface PlotHotspot {
+  slot: number;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/**
+ * Each plot's tap target in this layout, in slot order: the box a full-grown
+ * tree takes with its flag and tag (overlays.ts placePlot at stage 7), so the
+ * target never shrinks with a young tree and never moves as it grows.
+ */
+export function plotHotspots(plots: readonly Pick<ElementalPublicPlot, "slot" | "element">[], orientation: Orientation): PlotHotspot[] {
+  const layout = elementalLayout(orientation);
+  return [...plots]
+    .filter((p) => sectorOf(p.slot) != null)
+    .sort((a, b) => a.slot - b.slot)
+    .map((p) => {
+      const { box } = placePlot(layout, { slot: p.slot, element: p.element, sector: sectorOf(p.slot)!, stage: MAX_STAGE, lit: false, badges: 0, name: null });
+      const pct = (v: number, of: number) => Math.round((v / of) * 10000) / 100;
+      return { slot: p.slot, x: pct(box.x, layout.width), y: pct(box.y, layout.height), w: pct(box.w, layout.width), h: pct(box.h, layout.height) };
+    });
+}
+
+/** One of the board's 7 evidence columns on the sheet, in board order. */
+export interface SheetColumn {
+  zone: EvidenceZone;
+  /** The column's title as the team's board prints it (lib/elemental/board/copy.ts). */
+  title: string;
+  filled: boolean;
+}
+
+/** What a plot's sheet shows. Everyone sees this; nothing here names a person. */
+export interface PlotSheetModel {
+  slot: number;
+  /** The team's project name as the map draws it (names.ts cleanName), or the plot number. */
+  name: string;
+  /** True when name is the plot number (the team has no project name yet). */
+  numbered: boolean;
+  element: ElementKey;
+  /** Tree stage 0..7, as the island draws it. */
+  stage: number;
+  columns: SheetColumn[];
+  filled: number;
+}
+
+/** The 7 columns from a stored bitmask (bit i = EVIDENCE_ZONES[i]; evidence.ts holds the rule). */
+export function sheetColumns(boxes: unknown): SheetColumn[] {
+  const n = cleanBoxes(boxes);
+  return EVIDENCE_ZONES.map((zone) => ({ zone, title: BOARD_COPY.columns[zone].title, filled: (n & zoneBit(zone)) !== 0 }));
+}
+
+export function plotSheet(plot: Pick<ElementalPublicPlot, "slot" | "element" | "projectName" | "counted" | "boxes">): PlotSheetModel {
+  const name = cleanName(plot.projectName);
+  const columns = sheetColumns(plot.boxes);
+  return {
+    slot: plot.slot,
+    name: name ?? plotLabel(plot.slot),
+    numbered: !name,
+    element: plot.element,
+    stage: Math.min(MAX_STAGE, Math.max(0, Math.floor(plot.counted) || 0)),
+    columns,
+    filled: columns.filter((c) => c.filled).length,
+  };
+}
+
+/**
+ * The signed-in student's own plot, when they have one on this island: their
+ * team's slot and the link to their team board (null when the board is on
+ * another account or not made yet). Never set for a signed-out visitor or
+ * on the shared screen.
+ */
+export interface IslandViewer {
+  slot: number;
+  boardHref: string | null;
+}
+
+/** The viewer's plot when it is really on this island, else null (the public view). */
+export function viewerPlot<P extends Pick<ElementalPublicPlot, "slot">>(plots: readonly P[], viewer: IslandViewer | null | undefined): P | null {
+  if (!viewer) return null;
+  return plots.find((p) => p.slot === viewer.slot) ?? null;
+}
+
+/**
+ * A short key that changes whenever the live island's art would: the scene,
+ * the names on the plots, lanterns, badges and health. The canvas rebuilds
+ * its layers only when it changes, so the shared screen's refresh with the
+ * same island keeps every frame as it was.
+ */
+export function liveVersion(plots: readonly ElementalPublicPlot[], health: Readonly<ElementHealth>): string {
+  return `${pictureVersion(plots, health)}:${plots.map((p) => cleanName(p.projectName) ?? "").join("\u0001")}`;
+}

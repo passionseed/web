@@ -6,13 +6,15 @@ import { ELEMENTAL_EVENT_EDITION, type ElementalPublicIsland } from "@/lib/supab
 
 import { ISLAND_COPY } from "./copy";
 import styles from "./island.module.css";
-import { PICTURE_SIZE, elementLevels, pictureVersion, plotLabel } from "./model";
+import { ElementalIslandMap } from "./live/ElementalIslandMap";
+import { elementLevels, pictureVersion, plotLabel, type IslandViewer } from "./model";
 import { ScreenRefresh } from "./ScreenRefresh";
 
 /**
- * The read-only island: the picture, five element level bars and the plot
- * legend (plot number, project, element). A server component; only the
- * screen-mode refresher runs in the browser.
+ * The island page: the living island (ElementalIslandMap, a client
+ * component: the PNG first, the canvas over it, a sheet per plot), five
+ * element level bars and the plot legend (plot number, project, element).
+ * The rest is server-rendered.
  *
  * `island` null means the island cannot be read right now. An island with no
  * plots is the plaza alone. Nothing here names a person: plots carry a
@@ -24,6 +26,8 @@ export interface ElementalIslandViewProps {
   screen?: boolean;
   /** Path of the PNG route. */
   pngPath?: string;
+  /** The signed-in student's own plot (island-viewer.ts); null or absent is the public view. Ignored on the screen. */
+  viewer?: IslandViewer | null;
 }
 
 type ElementStyle = CSSProperties & { "--el": string };
@@ -38,18 +42,13 @@ function pngUrl(pngPath: string, island: ElementalPublicIsland, layout: "landsca
   return `${pngPath}?${params.toString()}`;
 }
 
-function IslandPicture({ island, screen, pngPath }: { island: ElementalPublicIsland; screen: boolean; pngPath: string }) {
+function IslandPicture({ island, screen, pngPath, viewer }: { island: ElementalPublicIsland; screen: boolean; pngPath: string; viewer: IslandViewer | null }) {
   const landscape = pngUrl(pngPath, island, "landscape");
   const portrait = pngUrl(pngPath, island, "portrait");
   const alt = island.plots.length > 0 ? ISLAND_COPY.pictureAlt(island.plots.length) : ISLAND_COPY.plazaAlt;
-  const size = screen ? PICTURE_SIZE.landscape : PICTURE_SIZE.portrait;
   return (
     <figure className={styles.figure}>
-      <picture className={styles.picture} data-testid="island-picture">
-        {screen ? null : <source media="(min-width: 768px)" srcSet={landscape} width={PICTURE_SIZE.landscape.width} height={PICTURE_SIZE.landscape.height} />}
-        {/* A plain img: a pixel PNG drawn per request, upscaled nearest-neighbour, never resized. */}
-        <img src={screen ? landscape : portrait} alt={alt} width={size.width} height={size.height} decoding="async" />
-      </picture>
+      <ElementalIslandMap island={island} screen={screen} viewer={viewer} src={{ landscape, portrait }} alt={alt} />
       {screen ? null : (
         <a className={styles.openLink} href={landscape} target="_blank" rel="noopener">
           {ISLAND_COPY.openPicture}
@@ -122,7 +121,7 @@ function Legend({ island }: { island: ElementalPublicIsland }) {
   );
 }
 
-export function ElementalIslandView({ island, screen = false, pngPath = "/hackathon/island/png" }: ElementalIslandViewProps) {
+export function ElementalIslandView({ island, screen = false, pngPath = "/hackathon/island/png", viewer = null }: ElementalIslandViewProps) {
   return (
     <main className={`${styles.page}${screen ? ` ${styles.screen}` : ""}`}>
       {screen ? <ScreenRefresh seconds={60} /> : null}
@@ -135,7 +134,7 @@ export function ElementalIslandView({ island, screen = false, pngPath = "/hackat
         )}
         {island ? (
           <>
-            <IslandPicture island={island} screen={screen} pngPath={pngPath} />
+            <IslandPicture island={island} screen={screen} pngPath={pngPath} viewer={screen ? null : viewer} />
             <div className={styles.columns}>
               <LevelBars island={island} />
               <Legend island={island} />
