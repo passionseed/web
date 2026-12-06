@@ -1,7 +1,8 @@
 "use client";
 
 /**
- * A mentor's home: who booked them, with accept and decline. In the Elemental
+ * A mentor's home: their calendar by day (teams' requests to answer, accepted
+ * talks, and the open time still free), with accept and decline. In the Elemental
  * owner pages' look (OwnerFrame). Elemental has one kind of mentor, so there
  * is no type badge; an account left as a "group" mentor from the first
  * edition still gets its team-submissions tab.
@@ -9,23 +10,24 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { OwnerFrame, Tag } from "@/components/hackathon/elemental/owner-kit/OwnerFrame";
 import MentorBookingCard from "@/components/hackathon/mentor/MentorBookingCard";
+import { MentorSchedule } from "@/components/hackathon/mentor/MentorSchedule";
 import MentorStatsRow from "@/components/hackathon/mentor/MentorStatsRow";
 import { MentorTeamSubmissions } from "@/components/hackathon/mentor/MentorTeamSubmissions";
 import { Section } from "@/components/hackathon/mentor/mentor-ui";
 import { EL } from "@/components/hackathon/poster/elemental/brand";
+import { buildMentorSchedule, type OpenSlot } from "@/lib/hackathon/elemental/mentor-schedule";
 import type { MentorProfile, MentorBooking, MentorTeamAssignment } from "@/types/mentor";
 
-type BookingFilter = "upcoming" | "past" | "all";
+type BookingFilter = "schedule" | "past";
 type DashTab = "bookings" | "teams";
 
 const FILTERS: Array<{ key: BookingFilter; label: string; empty: string }> = [
-  { key: "upcoming", label: "กำลังจะถึง", empty: "ยังไม่มีนัดที่กำลังจะถึง เมื่อมีทีมจอง นัดจะขึ้นที่นี่" },
-  { key: "past", label: "ผ่านมาแล้ว", empty: "ยังไม่มีนัดที่ผ่านมา" },
-  { key: "all", label: "ทั้งหมด", empty: "ยังไม่มีการจอง" },
+  { key: "schedule", label: "ตารางนัด", empty: "" },
+  { key: "past", label: "ผ่านมาแล้วและยกเลิก", empty: "ยังไม่มีนัดที่ผ่านมาหรือยกเลิก" },
 ];
 
 const DASH_TABS: Array<{ key: DashTab; label: string }> = [
@@ -62,7 +64,8 @@ export default function MentorDashboardPage() {
   const [mentor, setMentor] = useState<MentorProfile | null>(null);
   const [bookings, setBookings] = useState<MentorBooking[]>([]);
   const [assignments, setAssignments] = useState<MentorTeamAssignment[]>([]);
-  const [filter, setFilter] = useState<BookingFilter>("upcoming");
+  const [filter, setFilter] = useState<BookingFilter>("schedule");
+  const [openSlots, setOpenSlots] = useState<OpenSlot[]>([]);
   const [dashTab, setDashTab] = useState<DashTab>("bookings");
   const [toggling, setToggling] = useState(false);
 
@@ -81,6 +84,12 @@ export default function MentorDashboardPage() {
     fetch("/api/hackathon/mentor/bookings?filter=all")
       .then((r) => r.json())
       .then((data) => setBookings(data.bookings ?? []));
+
+    // Their weekly open hours, to show the time no team has booked yet.
+    fetch("/api/hackathon/mentor/availability")
+      .then((r) => r.json())
+      .then((data) => setOpenSlots((data.slots ?? []).map((s: OpenSlot) => ({ day_of_week: s.day_of_week, hour: s.hour, minute: s.minute ?? 0 }))))
+      .catch(() => undefined);
   }, [router]);
 
   useEffect(() => {
@@ -127,13 +136,8 @@ export default function MentorDashboardPage() {
     router.push("/hackathon/mentor/login");
   };
 
-  const now = new Date();
-  const filteredBookings = bookings.filter((b) => {
-    const d = new Date(b.slot_datetime);
-    if (filter === "upcoming") return d >= now && b.status !== "cancelled";
-    if (filter === "past") return d < now;
-    return true;
-  });
+  const schedule = useMemo(() => buildMentorSchedule(bookings, openSlots), [bookings, openSlots]);
+  const updateBooking = (updated: MentorBooking) => setBookings((prev) => prev.map((x) => (x.id === updated.id ? updated : x)));
 
   if (!mentor) {
     return (
@@ -186,16 +190,31 @@ export default function MentorDashboardPage() {
       )}
 
       {showBookings && (
-        <Section title="การจองของทีม">
+        <Section title="ตารางของคุณ">
           <Tabs tabs={FILTERS} value={filter} onChange={setFilter} label="ช่วงเวลาของนัด" />
-          {filteredBookings.length === 0 ? (
+          {filter === "schedule" ? (
+            <>
+              {schedule.waiting > 0 && (
+                <p className="mt-6 px-4 py-3 text-[17px] leading-[1.5]" style={{ border: `1px solid ${EL.flameCore}`, fontWeight: 400 }} role="status">
+                  มี {schedule.waiting} นัดรอคุณตอบรับ ดูในวันด้านล่าง
+                </p>
+              )}
+              {schedule.days.length === 0 ? (
+                <p className="mt-6 text-[18px] leading-[1.6]" style={{ fontWeight: 300, color: EL.creamSoft }}>
+                  ช่วงคุยกับ Mentor จบแล้ว ไม่มีนัดที่กำลังจะถึง
+                </p>
+              ) : (
+                <MentorSchedule schedule={schedule} hasOpenHours={openSlots.length > 0} onUpdate={updateBooking} />
+              )}
+            </>
+          ) : schedule.past.length === 0 ? (
             <p className="mt-6 text-[18px] leading-[1.6]" style={{ fontWeight: 300, color: EL.creamSoft }}>
               {FILTERS.find((f) => f.key === filter)?.empty}
             </p>
           ) : (
             <div className="mt-6 space-y-3">
-              {filteredBookings.map((b) => (
-                <MentorBookingCard key={b.id} booking={b} look="elemental" onUpdate={(updated) => setBookings((prev) => prev.map((x) => (x.id === updated.id ? updated : x)))} />
+              {schedule.past.map((b) => (
+                <MentorBookingCard key={b.id} booking={b} look="elemental" onUpdate={updateBooking} />
               ))}
             </div>
           )}

@@ -1,5 +1,6 @@
 "use client";
 
+import { googleCalendarUrl } from "@/lib/hackathon/elemental/mentor-schedule";
 import { useState } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { RULE, Tag } from "@/components/hackathon/elemental/owner-kit/kit-ui";
@@ -220,12 +221,24 @@ export default function MentorBookingCard({ booking: initial, onUpdate, look = "
           </div>
         )}
 
+        {booking.status === "confirmed" && dt.getTime() + booking.duration_minutes * 60_000 > Date.now() && (
+          <a
+            href={googleCalendarUrl(booking, "https://www.passionseed.org/hackathon/mentor/dashboard")}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-4 inline-flex min-h-[48px] items-center px-4 text-[17px]"
+            style={outline}
+          >
+            เพิ่มใน Google Calendar
+          </a>
+        )}
+
         {booking.status === "confirmed" && !showCancelModal && (
           <button
             type="button"
             onClick={() => setShowCancelModal(true)}
             disabled={busy}
-            className="mt-2 min-h-[44px] text-[16px] underline underline-offset-4"
+            className="mt-2 block min-h-[44px] text-[16px] underline underline-offset-4"
             style={{ fontWeight: 300, color: EL.creamSoft }}
           >
             ยกเลิกนัดนี้
