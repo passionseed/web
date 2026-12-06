@@ -3,7 +3,7 @@
  */
 import type { ElementalRuntime, ElementalSettings } from "../context";
 import { parseLearnChannel, parseLearnUrl } from "../env";
-import { buildLearnPost, channelInGuild, createLearnPoller, feature, learnMarker, learnNonce, learnUrl, parseLearnFeed, type LearnFeedSession } from "../features/learn";
+import { LEARN_CLAIM_LEASE_SECONDS, buildLearnPost, channelInGuild, createLearnPoller, feature, learnMarker, learnNonce, learnUrl, parseLearnFeed, type LearnFeedSession } from "../features/learn";
 
 // Fixture ids only: no real guild, channel or person.
 const GUILD = "100000000000000001";
@@ -123,7 +123,7 @@ describe("learn poller", () => {
   test("flag on: claims, then posts once with no mentions", async () => {
     const { poller, post, call } = runtime({ learnChannel: [REHEARSAL] });
     expect(await poller.tick()).toBe(1);
-    expect(call).toHaveBeenCalledWith("elemental_bot_post_claim", REHEARSAL, "learn_session", `enlaw-2026-12-06|${LEARN}`, null);
+    expect(call).toHaveBeenCalledWith("elemental_bot_post_claim", REHEARSAL, "learn_session", `enlaw-2026-12-06|${LEARN}`, LEARN_CLAIM_LEASE_SECONDS);
     expect(post).toHaveBeenCalledTimes(1);
     const [, options] = post.mock.calls[0] as unknown as [string, { body: { content: string; allowed_mentions: unknown } }];
     expect(options.body.allowed_mentions).toEqual({ parse: [] });

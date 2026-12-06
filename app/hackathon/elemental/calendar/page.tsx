@@ -6,7 +6,8 @@ import { MENTOR_DOOR_PATH, mentorDayOf } from "@/lib/elemental/core/mentor";
 import { buildCalendar, type CalendarRow } from "@/lib/hackathon/elemental/calendar";
 import { loadStudentQa, type StudentQaSession } from "@/lib/hackathon/elemental/owner-qa-store";
 import { lessonsOpen } from "@/lib/elemental/web/lessons";
-import { SESSIONS, sessionAnchor, sessionAt, sessionLinks } from "@/lib/elemental/web/sessions";
+import { sessionAnchor, sessionAt, sessionLinks, type SpeakerSession } from "@/lib/elemental/web/sessions";
+import { loadSessions } from "@/lib/supabase/elemental-sessions";
 
 // Owners add and move their Q&A times, so read them on every visit.
 export const dynamic = "force-dynamic";
@@ -26,9 +27,10 @@ async function loadQa(now: number): Promise<{ sessions: StudentQaSession[]; fail
 }
 
 /** The speaker session's place on Island learn, when this row is one with links and the learn page is open (HAC-120). */
-function replayHref(date: string, time: string | null): string | null {
+function replayHref(all: readonly SpeakerSession[], date: string, time: string | null): string | null {
   if (!lessonsOpen()) return null;
-  const session = sessionAt(SESSIONS, date, time);
+  // Staff-saved links count too (loadSessions merges them over the seed; Grok review).
+  const session = sessionAt(all, date, time);
   if (!session || sessionLinks(session).length === 0) return null;
   return `/hackathon/island/learn?from=calendar#${sessionAnchor(session.id)}`;
 }
@@ -75,7 +77,7 @@ function Row({ row, replay }: { row: CalendarRow; replay?: string | null }) {
  */
 export default async function ElementalCalendarPage() {
   const now = Date.now();
-  const { sessions, failed } = await loadQa(now);
+  const [{ sessions, failed }, { sessions: speakerSessions }] = await Promise.all([loadQa(now), loadSessions()]);
   const days = buildCalendar(ELEMENTAL.schedule, sessions);
   const today = mentorDayOf(new Date(now).toISOString());
 
@@ -113,7 +115,7 @@ export default async function ElementalCalendarPage() {
               </H2>
               <ol className="mt-3 border-t" style={{ borderColor: v.rule }}>
                 {day.rows.map((row) => (
-                  <Row key={row.key} row={row} replay={row.kind === "qa" ? null : replayHref(day.date, row.time)} />
+                  <Row key={row.key} row={row} replay={row.kind === "qa" ? null : replayHref(speakerSessions, day.date, row.time)} />
                 ))}
               </ol>
             </section>

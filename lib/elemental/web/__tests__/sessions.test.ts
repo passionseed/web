@@ -129,3 +129,10 @@ describe("tracked redirect", () => {
     expect(record).not.toHaveBeenCalled();
   });
 });
+
+describe("review fixes (Grok)", () => {
+  test("a link on an allowed host but another port is refused", () => {
+    expect(cleanSessionUrl("https://youtu.be:8443/abc")).toBeNull();
+    expect(cleanSessionUrl("https://youtu.be/abc")).toBe("https://youtu.be/abc");
+  });
+});

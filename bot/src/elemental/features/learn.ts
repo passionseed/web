@@ -31,6 +31,12 @@ export const LEARN_KIND = "learn_session";
 export const SITE = "https://passionseed.org";
 export const TRACKED_PREFIX = "/hackathon/elemental/go";
 const DISCORD_LIMIT = 2000;
+/**
+ * A new post's claim may be taken over after this long (Grok review): a crash between the
+ * claim and the mark no longer strands the session. A message that did go out is found by
+ * its marker on the next tick and edited, never posted again.
+ */
+export const LEARN_CLAIM_LEASE_SECONDS = 120;
 const SESSION_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const LINK_KEY = /^(full|shorts|clip-[1-9][0-9]?)$/;
 
@@ -251,7 +257,7 @@ export function createLearnPoller(rt: ElementalRuntime, deps: LearnDeps = {}): L
           continue;
         }
         const key = `${session.id}|${channelId}`;
-        const claimed = await rt.api.call<boolean>("elemental_bot_post_claim", settings.guildId, LEARN_KIND, key, null);
+        const claimed = await rt.api.call<boolean>("elemental_bot_post_claim", settings.guildId, LEARN_KIND, key, LEARN_CLAIM_LEASE_SECONDS);
         if (!claimed) continue;
         let messageId: string | null = null;
         try {

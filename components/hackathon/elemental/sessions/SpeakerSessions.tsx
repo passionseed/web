@@ -10,11 +10,11 @@ import styles from "./sessions.module.css";
 
 /** Copy. New Thai lines are marked [TH-REVIEW] until a native reviewer checks them. */
 export const SESSIONS_COPY = {
-  title: "ดูย้อนหลัง จากวิทยากร", // [TH-REVIEW]
-  lede: "คลิปเต็มกับคลิปสั้นของแต่ละครั้ง อยู่ตรงนี้ที่เดียว", // [TH-REVIEW]
+  title: "คลิปย้อนหลังจากวิทยากร", // [TH-REVIEW]
+  lede: "รวมคลิปเต็มกับคลิปสั้นของทุกรอบไว้ตรงนี้", // [TH-REVIEW]
   by: (speaker: string) => `โดย ${speaker}`,
   clips: "คลิปสั้น", // [TH-REVIEW]
-  none: "ยังไม่มีคลิปของครั้งนี้", // [TH-REVIEW]
+  none: "ยังไม่มีคลิปของรอบนี้", // [TH-REVIEW]
 } as const;
 
 export interface SpeakerSessionsProps {

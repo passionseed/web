@@ -131,7 +131,7 @@ export function cleanSessionUrl(raw: unknown): string | null {
   } catch {
     return null;
   }
-  if (url.protocol !== "https:" || !LINK_HOSTS.has(url.hostname) || url.username || url.password) return null;
+  if (url.protocol !== "https:" || !LINK_HOSTS.has(url.hostname) || url.port || url.username || url.password) return null;
   return url.toString();
 }
 

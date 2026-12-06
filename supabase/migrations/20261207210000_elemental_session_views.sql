@@ -91,7 +91,8 @@ BEGIN
     ON CONFLICT (user_id, session_id, link_key, source) WHERE user_id IS NOT NULL
     DO UPDATE SET
       opens = v.opens + CASE WHEN v.last_at < now() - interval '30 seconds' THEN 1 ELSE 0 END,
-      last_at = now(),
+      -- Moves only when the open counts, so repeat hits can't keep sliding the 30-second window (Grok review).
+      last_at = CASE WHEN v.last_at < now() - interval '30 seconds' THEN now() ELSE v.last_at END,
       target_url = EXCLUDED.target_url,
       team_id = COALESCE(EXCLUDED.team_id, v.team_id);
   ELSE
@@ -104,7 +105,8 @@ BEGIN
     ON CONFLICT (visitor_hash, session_id, link_key, source) WHERE user_id IS NULL
     DO UPDATE SET
       opens = v.opens + CASE WHEN v.last_at < now() - interval '30 seconds' THEN 1 ELSE 0 END,
-      last_at = now(),
+      -- Moves only when the open counts, so repeat hits can't keep sliding the 30-second window (Grok review).
+      last_at = CASE WHEN v.last_at < now() - interval '30 seconds' THEN now() ELSE v.last_at END,
       target_url = EXCLUDED.target_url;
   END IF;
 END;
