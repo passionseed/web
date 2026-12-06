@@ -1,7 +1,7 @@
 /**
  * Draws the Elemental island as a PNG, in either layout:
- * - landscape, 1600 x 896 px at scale 1, for Discord;
- * - portrait, 896 x 1600 px at scale 1, for the 1080 x 1920 card (E14).
+ * - landscape, 1600 x 1152 px at scale 1, for Discord;
+ * - portrait, 1152 x 1600 px at scale 1, for the 1080 x 1920 card (E14).
  *
  * Composed here on E04's layouts, with SHIFT's island art, DIGITS, tagRect
  * and encodePng imported read-only. SHIFT's own renderIsland is never called:

@@ -46,8 +46,9 @@ and project canvases). The rehearsal checklist is
 - **Hand-in** is on the web (by Thu 10 Dec 18:00). The bot's `/handin` is not
   registered (`ELEMENTAL_STUDENT_HANDIN` unset). **Lessons**
   (`/hackathon/island/learn`) are off (`ELEMENTAL_LESSONS` unset).
-  **Healing** stays off. The **web card** is not built; the nightly card is
-  the pixel card (`ELEMENTAL_CARD_URL` unset).
+  **Healing** stays off. The **web card** is not built (`ELEMENTAL_CARD_URL`
+  unset), so the nightly card is one message with two images: the moving
+  island map and the leaderboard PNG.
 
 **Never paste a secret on a command line**: it stays in your shell history.
 Read it into a variable instead, which prints nothing:
