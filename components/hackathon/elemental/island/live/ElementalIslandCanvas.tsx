@@ -30,6 +30,8 @@ export interface ElementalIslandCanvasProps {
   orientation: Orientation;
   /** liveVersion(plots, health): the art is rebuilt only when it changes. */
   version: string;
+  /** Native px the canvas shows (layout.ts frame): the island and the sea out to the screen's edges. Default: the scene. */
+  crop?: { x: number; y: number; w: number; h: number };
   paused?: boolean;
   still?: boolean;
   className?: string;
@@ -82,7 +84,7 @@ function useNamesFont(): FontState {
   return state;
 }
 
-export default function ElementalIslandCanvas({ plots, health, orientation, version, paused, still, className, scroller, onReady, onFail }: ElementalIslandCanvasProps) {
+export default function ElementalIslandCanvas({ plots, health, orientation, version, crop, paused, still, className, scroller, onReady, onFail }: ElementalIslandCanvasProps) {
   const font = useNamesFont();
   const names = typeof font === "object" ? font.names : null;
 
@@ -135,6 +137,7 @@ export default function ElementalIslandCanvas({ plots, health, orientation, vers
       actors={art.actors}
       ground={art.ground}
       decor={art.decor}
+      crop={crop}
       signposts={false}
       // Always daylight, like the PNG and the bot's GIF: the Elemental ground and decor are painted
       // in the day palette, so an evening tint on the atlas alone would leave dark trees on green land.

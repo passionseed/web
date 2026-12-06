@@ -11,10 +11,11 @@ import { elementLevels, pictureVersion, plotLabel, type IslandViewer } from "./m
 import { ScreenRefresh } from "./ScreenRefresh";
 
 /**
- * The island page: the living island (ElementalIslandMap, a client
- * component: the PNG first, the canvas over it, a sheet per plot), five
- * element level bars and the plot legend (plot number, project, element).
- * The rest is server-rendered.
+ * The island page, full screen: the living island edge to edge
+ * (ElementalIslandMap, a client component: the PNG first, the canvas over
+ * it, the title card and floating controls over that, a sheet per plot).
+ * The five element level bars and the plot legend (plot number, project,
+ * element) are server-rendered here and open in sheets from the controls.
  *
  * `island` null means the island cannot be read right now. An island with no
  * plots is the plaza alone. Nothing here names a person: plots carry a
@@ -40,22 +41,6 @@ function pngUrl(pngPath: string, island: ElementalPublicIsland, layout: "landsca
   const params = new URLSearchParams({ layout, v: pictureVersion(island.plots, island.health) });
   if (island.edition !== ELEMENTAL_EVENT_EDITION) params.set("edition", island.edition);
   return `${pngPath}?${params.toString()}`;
-}
-
-function IslandPicture({ island, screen, pngPath, viewer }: { island: ElementalPublicIsland; screen: boolean; pngPath: string; viewer: IslandViewer | null }) {
-  const landscape = pngUrl(pngPath, island, "landscape");
-  const portrait = pngUrl(pngPath, island, "portrait");
-  const alt = island.plots.length > 0 ? ISLAND_COPY.pictureAlt(island.plots.length) : ISLAND_COPY.plazaAlt;
-  return (
-    <figure className={styles.figure}>
-      <ElementalIslandMap island={island} screen={screen} viewer={viewer} src={{ landscape, portrait }} alt={alt} />
-      {screen ? null : (
-        <a className={styles.openLink} href={landscape} target="_blank" rel="noopener">
-          {ISLAND_COPY.openPicture}
-        </a>
-      )}
-    </figure>
-  );
 }
 
 function LevelBars({ island }: { island: ElementalPublicIsland }) {
@@ -125,28 +110,24 @@ export function ElementalIslandView({ island, screen = false, pngPath = "/hackat
   return (
     <main className={`${styles.page}${screen ? ` ${styles.screen}` : ""}`}>
       {screen ? <ScreenRefresh seconds={60} /> : null}
-      <div className={styles.inner}>
-        {screen ? null : (
-          <header className={styles.header}>
-            <h1>{ISLAND_COPY.title}</h1>
-            <p>{ISLAND_COPY.lede}</p>
-          </header>
-        )}
-        {island ? (
-          <>
-            <IslandPicture island={island} screen={screen} pngPath={pngPath} viewer={screen ? null : viewer} />
-            <div className={styles.columns}>
-              <LevelBars island={island} />
-              <Legend island={island} />
-            </div>
-            {screen ? <span className={styles.screenNote}>{ISLAND_COPY.screenNote}</span> : null}
-          </>
-        ) : (
+      {island ? (
+        <ElementalIslandMap
+          island={island}
+          screen={screen}
+          viewer={screen ? null : viewer}
+          src={{ landscape: pngUrl(pngPath, island, "landscape"), portrait: pngUrl(pngPath, island, "portrait") }}
+          alt={island.plots.length > 0 ? ISLAND_COPY.pictureAlt(island.plots.length) : ISLAND_COPY.plazaAlt}
+          levels={<LevelBars island={island} />}
+          legend={<Legend island={island} />}
+        />
+      ) : (
+        <div className={styles.unavailableBox}>
+          {screen ? null : <h1 className={styles.title}>{ISLAND_COPY.title}</h1>}
           <p className={styles.unavailable} role="status">
             {ISLAND_COPY.unavailable}
           </p>
-        )}
-      </div>
+        </div>
+      )}
     </main>
   );
 }

@@ -1,32 +1,54 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type CSSProperties,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 
+import { ELEMENT_COLOURS } from "@/bot/assets/elemental/sprites";
 import { LiveBoundary } from "@/components/shift/island/live/IslandLive";
 import { nextPlotIndex, useMouseDragPan } from "@/components/shift/island/live/pan";
+import { NO_INSETS, useScreenBox } from "@/components/shift/island/live/useScreenBox";
 import { useReducedMotion } from "@/components/shift/island/useReducedMotion";
 import { ELEMENT_LABELS } from "@/lib/elemental/core/elements";
 import type { Orientation } from "@/lib/elemental/island/layout";
+import type { Rect } from "@/lib/shift-island/live/geometry";
+import { scrollToCentre } from "@/lib/shift-island/live/world";
 import type { ElementalPublicIsland } from "@/lib/supabase/elemental";
 
 import { ISLAND_COPY } from "../copy";
 import styles from "../island.module.css";
-import { PICTURE_SIZE, liveVersion, plotHotspots, plotSheet, viewerPlot, type IslandViewer } from "../model";
+import { PICTURE_SIZE, elementLevels, liveVersion, plotHotspots, plotSheet, viewerPlot, type IslandViewer } from "../model";
+import { HUD_ROOM, SCREEN_ROOM, canZoom, immersiveLayout } from "./layout";
 import { PlotSheet } from "./PlotSheet";
+import { SheetFrame } from "./SheetFrame";
 
 /** The canvas code (SHIFT's engine and the Elemental country) loads only in the browser, after the PNG's first paint. */
 const ElementalIslandCanvas = dynamic(() => import("./ElementalIslandCanvas"), { ssr: false });
 
 /**
- * The island on /hackathon/island: the server's PNG first (and whenever the
- * canvas cannot run), the living island fading in over it, and a DOM button
- * over every plot (percent boxes, so they hold at any zoom; one tab stop,
- * arrow keys move between plots) that opens its sheet. The box scrolls
- * natively (pan, pinch zoom); a mouse drags it. A signed-in student's own
- * plot gets a white frame, is scrolled into view, and its sheet shows the
- * empty columns and the team board button. ?screen=1 shows the island alone,
- * landscape, with no buttons.
+ * The island on /hackathon/island, edge to edge like SHIFT High Island's
+ * world: a fixed, full-screen box that pans by native scroll and pinch (a
+ * mouse drags it), the server's PNG first (and whenever the canvas cannot
+ * run), the living island fading in over it and drawing the sea out to every
+ * edge (the canvas crop), and a DOM button over every plot (percent boxes, so
+ * they hold at any zoom; one tab stop, arrow keys move between plots).
+ *
+ * Over it float the title card (top left; the explanation folds away on a
+ * phone once the island is touched), and the control bar (bottom): whole
+ * island / close up when they differ, the five element levels and the plot
+ * list, each opening a sheet. A signed-in student's own plot gets a white
+ * frame, is scrolled into the middle, and its sheet shows the empty columns
+ * and the team board button. ?screen=1 shows the landscape island alone with
+ * the level strip and the refresh note: no buttons.
  */
 export interface ElementalIslandMapProps {
   island: ElementalPublicIsland;
@@ -34,6 +56,10 @@ export interface ElementalIslandMapProps {
   viewer: IslandViewer | null;
   src: { landscape: string; portrait: string };
   alt: string;
+  /** The five element level bars (server-rendered), shown in a sheet, or as a strip on the screen. */
+  levels: ReactNode;
+  /** The plot list (server-rendered), shown in a sheet. */
+  legend: ReactNode;
 }
 
 const WIDE = "(min-width: 768px)";
@@ -54,16 +80,24 @@ function useOrientation(screen: boolean): Orientation | null {
   );
 }
 
-export function ElementalIslandMap({ island, screen, viewer, src, alt }: ElementalIslandMapProps) {
+const px = (r: Rect): CSSProperties => ({ left: r.x, top: r.y, width: r.w, height: r.h });
+
+type Panel = "levels" | "legend";
+
+export function ElementalIslandMap({ island, screen, viewer, src, alt, levels, legend }: ElementalIslandMapProps) {
   const world = useRef<HTMLDivElement>(null);
+  const probe = useRef<HTMLDivElement>(null);
   useMouseDragPan(world);
+  const box = useScreenBox(world, probe);
   const reduced = useReducedMotion();
   const orientation = useOrientation(screen);
-  const [zoom, setZoom] = useState<"close" | "whole">("close");
+  const [zoomChoice, setZoomChoice] = useState<"close" | "whole" | null>(null);
   const [liveReady, setLiveReady] = useState(false);
   const [liveFailed, setLiveFailed] = useState(false);
   const [openSlot, setOpenSlot] = useState<number | null>(null);
+  const [panel, setPanel] = useState<Panel | null>(null);
   const [activeSlot, setActiveSlot] = useState<number | null>(null);
+  const [ledeOpen, setLedeOpen] = useState(true);
 
   const interactive = !screen;
   const mine = viewerPlot(island.plots, viewer);
@@ -72,23 +106,55 @@ export function ElementalIslandMap({ island, screen, viewer, src, alt }: Element
   const live = liveReady && !liveFailed;
   const onReady = useCallback(() => setLiveReady(true), []);
   const onFail = useCallback(() => setLiveFailed(true), []);
-  const closeSheet = useCallback(() => setOpenSlot(null), []);
 
-  // The student's own plot, in the middle of the box once the layout is known (the box only; the page stays put).
+  // Phones start close up (plots easy to tap); landscape screens start on the whole island.
+  const zoom = screen ? "whole" : (zoomChoice ?? (orientation === "landscape" ? "whole" : "close"));
+  const scene = PICTURE_SIZE[orientation ?? "portrait"];
+  const room = screen ? SCREEN_ROOM : HUD_ROOM;
+  const measure = box && orientation ? { viewW: box.w, viewH: box.h, dpr: box.dpr, sceneW: scene.width, sceneH: scene.height, safe: box.safe, room } : null;
+  const layout = measure ? immersiveLayout({ ...measure, whole: zoom === "whole" }) : null;
+  // Before the screen is measured (and in jsdom) a phone still gets the toggle; a landscape screen only when it helps.
+  const showZoom = interactive && (measure ? canZoom({ ...measure, whole: false }) : orientation !== "landscape");
+
+  // Start on the student's plot (or the island's middle) whenever the scale or the world changes.
+  const centreKey = layout ? `${layout.scale}|${layout.world.w}x${layout.world.h}|${mine?.slot ?? "-"}` : null;
   useEffect(() => {
-    const box = world.current;
-    if (!box || !mine || !orientation) return;
-    const button = box.querySelector<HTMLElement>(`[data-slot="${mine.slot}"]`);
-    if (!button) return;
-    const b = box.getBoundingClientRect();
-    const r = button.getBoundingClientRect();
-    box.scrollLeft += r.left + r.width / 2 - (b.left + b.width / 2);
-    box.scrollTop += r.top + r.height / 2 - (b.top + b.height / 2);
-  }, [mine, orientation, zoom]);
+    const element = world.current;
+    if (!element || !layout || !box) return;
+    const spot = mine ? hotspots.find((h) => h.slot === mine.slot) : undefined;
+    const point = spot ? { x: spot.x + spot.w / 2, y: spot.y + spot.h / 2 } : { x: 50, y: 50 };
+    const at = scrollToCentre(layout, { w: box.w, h: box.h }, point, box.safe ?? NO_INSETS);
+    element.scrollLeft = at.left;
+    element.scrollTop = at.top;
+    // The key stands for the layout, the box and the plot.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [centreKey, hotspots]);
+
+  // On a phone the explanation folds away once the island is touched, so it never covers plots.
+  useEffect(() => {
+    const element = world.current;
+    if (!element || screen) return;
+    const fold = () => {
+      if (typeof window.matchMedia === "function" && window.matchMedia(WIDE).matches) return;
+      setLedeOpen(false);
+    };
+    element.addEventListener("pointerdown", fold, { once: true, passive: true });
+    element.addEventListener("wheel", fold, { once: true, passive: true });
+    return () => {
+      element.removeEventListener("pointerdown", fold);
+      element.removeEventListener("wheel", fold);
+    };
+  }, [screen]);
 
   const tabSlot = hotspots.some((h) => h.slot === activeSlot) ? activeSlot : (mine?.slot ?? hotspots[0]?.slot ?? null);
   const byslot = useMemo(() => new Map(island.plots.map((p) => [p.slot, p])), [island.plots]);
   const open = openSlot != null ? byslot.get(openSlot) : undefined;
+  const closeSheet = useCallback(() => setOpenSlot(null), []);
+  const closePanel = useCallback(() => setPanel(null), []);
+  const plotButton = useCallback(
+    () => (openSlot != null ? (world.current?.querySelector<HTMLElement>(`button[data-slot="${openSlot}"]`) ?? null) : null),
+    [openSlot]
+  );
 
   function onPlotKey(event: KeyboardEvent<HTMLDivElement>) {
     const index = hotspots.findIndex((h) => h.slot === tabSlot);
@@ -101,48 +167,45 @@ export function ElementalIslandMap({ island, screen, viewer, src, alt }: Element
   }
 
   const size = screen ? PICTURE_SIZE.landscape : PICTURE_SIZE.portrait;
+  const islandRect = layout ? px(layout.island) : undefined;
 
   return (
     <>
-      {interactive && mine ? (
-        <div className={styles.mineBar}>
-          <p>{ISLAND_COPY.mineLine}</p>
-          <button type="button" className={styles.quietButton} onClick={() => setOpenSlot(mine.slot)}>
-            {ISLAND_COPY.openMine}
-          </button>
-        </div>
-      ) : null}
-      {interactive ? (
-        <div className={styles.zoomBar}>
-          <button type="button" className={styles.quietButton} aria-pressed={zoom === "whole"} onClick={() => setZoom((z) => (z === "close" ? "whole" : "close"))}>
-            {zoom === "close" ? ISLAND_COPY.zoomWhole : ISLAND_COPY.zoomClose}
-          </button>
-        </div>
-      ) : null}
-      <div ref={world} className={styles.world} data-zoom={interactive ? zoom : "whole"} data-live={live ? "true" : undefined}>
-        <div className={styles.islandBox}>
-          <picture className={styles.picture} data-testid="island-picture" data-hidden={live ? "true" : undefined}>
-            {screen ? null : <source media={WIDE} srcSet={src.landscape} width={PICTURE_SIZE.landscape.width} height={PICTURE_SIZE.landscape.height} />}
-            {/* A plain img: a pixel PNG drawn per request, upscaled nearest-neighbour, never resized. */}
-            <img
-              src={screen ? src.landscape : src.portrait}
-              alt={alt}
-              width={size.width}
-              height={size.height}
-              decoding="async"
-              draggable={false}
-              aria-hidden={live ? true : undefined}
-            />
-          </picture>
-          {orientation && !liveFailed ? (
-            <div className={styles.canvasBox} data-ready={live ? "true" : undefined}>
+      <div
+        ref={world}
+        className={styles.world}
+        data-zoom={zoom}
+        data-live={live ? "true" : undefined}
+        data-screen={screen ? "true" : undefined}
+        data-testid="island-world"
+      >
+        <div ref={probe} className={styles.safeProbe} aria-hidden="true" />
+        <div className={styles.sizer} data-measured={layout ? "true" : "false"} style={layout ? { width: layout.world.w, height: layout.world.h } : undefined}>
+          <div className={styles.islandBox} style={islandRect}>
+            <picture className={styles.picture} data-testid="island-picture" data-hidden={live ? "true" : undefined}>
+              {screen ? null : <source media={WIDE} srcSet={src.landscape} width={PICTURE_SIZE.landscape.width} height={PICTURE_SIZE.landscape.height} />}
+              {/* A plain img: a pixel PNG drawn per request, upscaled nearest-neighbour, never resized. */}
+              <img
+                src={screen ? src.landscape : src.portrait}
+                alt={alt}
+                width={size.width}
+                height={size.height}
+                decoding="async"
+                draggable={false}
+                aria-hidden={live ? true : undefined}
+              />
+            </picture>
+          </div>
+          {layout && orientation && !liveFailed ? (
+            <div className={styles.canvasBox} style={px(layout.canvas)} data-ready={live ? "true" : undefined}>
               <LiveBoundary onFail={onFail}>
                 <ElementalIslandCanvas
                   plots={island.plots}
                   health={island.health}
                   orientation={orientation}
                   version={version}
-                  paused={open != null}
+                  crop={layout.frame}
+                  paused={open != null || panel != null}
                   still={reduced}
                   scroller={world}
                   className={styles.canvas}
@@ -152,42 +215,128 @@ export function ElementalIslandMap({ island, screen, viewer, src, alt }: Element
               </LiveBoundary>
             </div>
           ) : null}
-          {live ? <span role="img" aria-label={alt} className={styles.liveLabel} /> : null}
-          {interactive && hotspots.length > 0 ? (
-            <div role="group" aria-label={ISLAND_COPY.plotsGroup} className={styles.hotspots} onKeyDown={onPlotKey}>
-              {hotspots.map((h) => {
-                const plot = byslot.get(h.slot);
-                if (!plot) return null;
-                const sheet = plotSheet(plot);
-                const isMine = mine?.slot === h.slot;
-                const name = ISLAND_COPY.plotButton(sheet.name, ELEMENT_LABELS[plot.element].th, sheet.stage);
-                return (
-                  <button
-                    key={h.slot}
-                    type="button"
-                    className={styles.hotspot}
-                    data-slot={h.slot}
-                    data-mine={isMine ? "true" : undefined}
-                    tabIndex={h.slot === tabSlot ? 0 : -1}
-                    onFocus={() => setActiveSlot(h.slot)}
-                    style={{ left: `${h.x + h.w / 2}%`, top: `${h.y + h.h / 2}%`, ["--w" as string]: `${h.w}%`, ["--h" as string]: `${h.h}%` }}
-                    aria-label={isMine ? `${name} ${ISLAND_COPY.mine}` : name}
-                    aria-haspopup="dialog"
-                    onClick={() => setOpenSlot(h.slot)}
-                  >
-                    {isMine ? (
-                      <span className={styles.mineTag} aria-hidden="true">
-                        {ISLAND_COPY.mine}
-                      </span>
-                    ) : null}
-                  </button>
-                );
-              })}
-            </div>
-          ) : null}
+          <div className={styles.islandBox} style={islandRect}>
+            {live ? <span role="img" aria-label={alt} className={styles.liveLabel} /> : null}
+            {interactive && hotspots.length > 0 ? (
+              <div role="group" aria-label={ISLAND_COPY.plotsGroup} className={styles.hotspots} onKeyDown={onPlotKey}>
+                {hotspots.map((h) => {
+                  const plot = byslot.get(h.slot);
+                  if (!plot) return null;
+                  const sheet = plotSheet(plot);
+                  const isMine = mine?.slot === h.slot;
+                  const name = ISLAND_COPY.plotButton(sheet.name, ELEMENT_LABELS[plot.element].th, sheet.stage);
+                  return (
+                    <button
+                      key={h.slot}
+                      type="button"
+                      className={styles.hotspot}
+                      data-slot={h.slot}
+                      data-mine={isMine ? "true" : undefined}
+                      tabIndex={h.slot === tabSlot ? 0 : -1}
+                      onFocus={() => setActiveSlot(h.slot)}
+                      style={{ left: `${h.x + h.w / 2}%`, top: `${h.y + h.h / 2}%`, ["--w" as string]: `${h.w}%`, ["--h" as string]: `${h.h}%` }}
+                      aria-label={isMine ? `${name} ${ISLAND_COPY.mine}` : name}
+                      aria-haspopup="dialog"
+                      onClick={() => setOpenSlot(h.slot)}
+                    >
+                      {isMine ? (
+                        <span className={styles.mineTag} aria-hidden="true">
+                          {ISLAND_COPY.mine}
+                        </span>
+                      ) : null}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : null}
+          </div>
         </div>
       </div>
-      {open ? <PlotSheet sheet={plotSheet(open)} mine={mine && mine.slot === open.slot ? { boardHref: viewer?.boardHref ?? null } : null} onClose={closeSheet} /> : null}
+
+      {screen ? (
+        <div className={styles.screenHud}>
+          <div className={styles.screenLevels}>{levels}</div>
+          <span className={styles.screenNote}>{ISLAND_COPY.screenNote}</span>
+        </div>
+      ) : (
+        <div className={styles.hud}>
+          <header className={styles.titleCard} data-open={ledeOpen ? "true" : "false"}>
+            <div className={styles.titleRow}>
+              <h1 className={styles.title}>{ISLAND_COPY.title}</h1>
+              <button
+                type="button"
+                className={styles.foldButton}
+                aria-expanded={ledeOpen}
+                aria-controls="island-lede"
+                aria-label={ledeOpen ? ISLAND_COPY.hideLede : ISLAND_COPY.showLede}
+                onClick={() => setLedeOpen((o) => !o)}
+              >
+                <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" shapeRendering="crispEdges">
+                  {ledeOpen ? <path d="M3 10h2V8h2V6h2v2h2v2h2v2h-2v-2H9V8H7v2H5v2H3z" fill="currentColor" /> : <path d="M3 4h2v2h2v2h2V6h2V4h2v2h-2v2H9v2H7V8H5V6H3z" fill="currentColor" />}
+                </svg>
+              </button>
+            </div>
+            <div id="island-lede" className={styles.titleBody} hidden={!ledeOpen}>
+              <p>{ISLAND_COPY.lede}</p>
+              {mine ? <p>{ISLAND_COPY.mineLine}</p> : null}
+              <a className={styles.openLink} href={src.landscape} target="_blank" rel="noopener">
+                {ISLAND_COPY.openPicture}
+              </a>
+            </div>
+            {mine ? (
+              <button type="button" className={styles.hudButton} onClick={() => setOpenSlot(mine.slot)}>
+                {ISLAND_COPY.openMine}
+              </button>
+            ) : null}
+          </header>
+          <nav className={styles.controls} aria-label={ISLAND_COPY.title}>
+            {showZoom ? (
+              <button
+                type="button"
+                className={styles.hudButton}
+                aria-pressed={zoom === "whole"}
+                onClick={() => setZoomChoice(zoom === "close" ? "whole" : "close")}
+              >
+                {zoom === "close" ? ISLAND_COPY.zoomWhole : ISLAND_COPY.zoomClose}
+              </button>
+            ) : null}
+            <button type="button" className={styles.hudButton} aria-haspopup="dialog" onClick={() => setPanel("levels")}>
+              <MiniLevels island={island} />
+              {ISLAND_COPY.levelsButton}
+            </button>
+            <button type="button" className={styles.hudButton} aria-haspopup="dialog" onClick={() => setPanel("legend")}>
+              {ISLAND_COPY.legendButton}
+            </button>
+          </nav>
+        </div>
+      )}
+
+      {open ? (
+        <PlotSheet
+          sheet={plotSheet(open)}
+          mine={mine && mine.slot === open.slot ? { boardHref: viewer?.boardHref ?? null } : null}
+          onClose={closeSheet}
+          returnFocus={plotButton}
+        />
+      ) : null}
+      {panel ? (
+        <SheetFrame labelledBy={panel === "levels" ? "island-levels" : "island-legend"} onClose={closePanel} testId={`island-${panel}-sheet`}>
+          {panel === "levels" ? levels : legend}
+        </SheetFrame>
+      ) : null}
     </>
+  );
+}
+
+/** Five tiny bars on the levels button, one per element in its colour: a glance, the sheet has the numbers. */
+function MiniLevels({ island }: { island: ElementalPublicIsland }) {
+  return (
+    <span className={styles.miniLevels} aria-hidden="true">
+      {elementLevels(island.plots).map((row) => (
+        <span key={row.element} className={styles.miniBar} style={{ ["--el" as string]: ELEMENT_COLOURS[row.element].cloth }}>
+          <span style={{ height: `${Math.max(8, Math.round(row.fill * 100))}%` }} />
+        </span>
+      ))}
+    </span>
   );
 }
