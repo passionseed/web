@@ -26,6 +26,7 @@ export const ROOM = {
         ? "ห้องเสียง: 🔓 **เปิด** นักเรียนทุกคนเข้าได้"
         : "ห้องเสียง: 🔒 **ล็อก** เข้าได้แค่คนในทีม",
       "มีคนนอกเข้ามาในห้องเสียง? กด 👢 เตะคนนอก บอทจะล็อกห้องเสียงและพาคนนอกออกให้",
+      "อยากคุยกับทีมงาน? กด 📣 เรียกทีมงาน แล้วเข้าไปรอในห้องเสียง",
       "ธาตุของทีมเปลี่ยนได้จนกว่าทีมจะส่งงาน ไม่ต้องรีบเลือก",
     ].join("\n"),
   elementButton: "เปลี่ยนธาตุ (ไม่บังคับ)",
@@ -59,6 +60,20 @@ export const ROOM = {
   kickedBy: (userId: string, n: number) => `👢 <@${userId}> เตะคนนอก ${n} คนออกจากห้องเสียง และล็อกห้องเสียงแล้ว`,
   kickPartial: (userId: string, n: number, failed: number) =>
     `👢 <@${userId}> เตะคนนอก ${n} คนออกจากห้องเสียง และล็อกห้องเสียงแล้ว (อีก ${failed} คนพาออกไม่ได้ แจ้งทีมงานได้)`,
+
+  callButton: "เรียกทีมงาน",
+  callSent: "เรียกทีมงานแล้ว 📣 เข้าไปรอในห้องเสียงได้เลย มีคนรับเรื่องเมื่อไหร่ บอทจะบอกในห้องแชทของทีม",
+  callCooldown: (minutes: number) => `ทีมเพิ่งเรียกทีมงานไป รออีกประมาณ ${minutes} นาทีแล้วค่อยกดอีกครั้ง`,
+  callFailed: "ส่งเรียกทีมงานไม่สำเร็จ ลองอีกครั้งในอีกสักครู่ หรือกดติดต่อทีมงานใน #start-here",
+  /** Posted in the team's text channel; mentions never ping. */
+  calledBy: (userId: string) => `📣 <@${userId}> เรียกทีมงานแล้ว รอในห้องเสียงได้เลย`,
+  callTakenTeam: (staffId: string) => `🙋 <@${staffId}> รับเรื่องแล้ว กำลังเข้าห้องเสียง`,
+  /** The staff channel's call message: pings the Host, Helper and Mentor roles. */
+  staffCall: (o: { pings: string; project: string; slot: number; element: ElementKey; voiceId: string; callerId: string }) =>
+    `📣 ${o.pings} ทีม **${o.project}** (แปลงที่ ${plot(o.slot)} · ธาตุ${el(o.element)}) เรียกทีมงานที่ห้องเสียง <#${o.voiceId}> (เรียกโดย <@${o.callerId}>)`,
+  staffCallTaken: (staffId: string) => `🙋 รับเรื่องโดย <@${staffId}>`,
+  takeButton: "ฉันรับเอง",
+  takeNotStaff: "ปุ่มนี้สำหรับ Host, Helper และ Mentor",
 
   /** Discord audit-log reason (staff only, English is fine). */
   kickReason: (slot: number) => `Elemental team plot ${plot(slot)}: not on the team (team panel kick)`,

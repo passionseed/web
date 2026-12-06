@@ -306,9 +306,10 @@ once; the 5-minute audit catches any other rename. Each channel has its own
 overwrites (the team, Host, Helper, Mentor), and next to it a **voice room**
 named after the project as typed: only the team's students may connect
 (at least 2; with fewer it is locked to the bot). Host, Helper and Mentor
-see it but are denied Connect, and a Judge does not see it: voice is
-presence-based, so one student alone in it with one adult would be a
-private 1:1. Adults talk to a team in the open `mentor-N` rooms instead. A
+may join every team's voice room, locked or not (Big, 2026-12-06), and a
+Judge does not see it. **Safeguarding exception, decided by Big:** there is
+no presence guard, so an adult can end up in voice with a single student.
+A
 category holds 50 channels, so **25 teams** now that each has two. If an
 element passes 25 teams, make a second category for it ("Fire teams 2",
 @everyone denied View, the bot's overwrite as the first) and add its id
@@ -325,13 +326,18 @@ every answer is private, except the one line a voice press posts.
   toggle is closed by the next channel audit.
 - 🔒/🔓 voice lock (Big, 2026-12-05): **unlocked** lets every Paid student
   join the voice room. Staff rules do not change: Host, Helper and Mentor
-  still see it but cannot connect, Judges and Safety never see it. Locked is
+  may always join, Judges and Safety never see it. Locked is
   the default and means only the team can connect. The state is the Paid
   role's overwrite on the voice room (no database flag), so syncs and the
   audit keep it. A staff account that also holds Paid gets a member
-  overwrite that keeps it out (Judge, Safety) or unable to connect (Host,
-  Helper, Mentor), but only if it is linked as staff (`/el link`), so
-  **staff accounts should not hold Paid**.
+  overwrite that keeps it out (Judge, Safety), but only if it is linked as
+  staff (`/el link`), so **staff accounts should not hold Paid**.
+- 📣 Call staff (Big, 2026-12-06): any team member may press it. The bot
+  posts in the staff mirror channel (else #reports), pinging the Host,
+  Helper and Mentor roles with a link to the team's voice room. The first of
+  them to press 🙋 ฉันรับเอง takes it: the button goes, and the team chat
+  says who is coming. One call per team every 3 minutes. Needs `mirror` or
+  `reports` in `channel_ids`, or the team is told the call failed.
 - 👢 kick outsiders (Big, 2026-12-05): any team member may press it. It
   locks the voice room first, then disconnects everyone in it who is not on
   the team (needs Move Members, above).

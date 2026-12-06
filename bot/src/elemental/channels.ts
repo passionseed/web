@@ -130,14 +130,18 @@ export const BOT_ALLOW = P.ViewChannel | P.SendMessages | P.ReadMessageHistory |
 export const EVERYONE_DENY = P.ViewChannel;
 /** What a team's students may do in its voice room. */
 export const VOICE_MEMBER_ALLOW = P.ViewChannel | P.Connect | P.Speak | P.UseVAD | P.ReadMessageHistory | P.SendMessages;
-/** Host, Helper and Mentor see the room is there, and can never join it. */
-export const VOICE_STAFF_ALLOW = P.ViewChannel;
-export const VOICE_STAFF_DENY = P.Connect;
+/**
+ * Host, Helper and Mentor may join every team's voice room, locked or not
+ * (Big, 2026-12-06, so a team can call staff in: the panel's Call staff
+ * button). Big chose no presence guard: an adult may be in a voice room with
+ * a single student. Judges never see team rooms.
+ */
+export const VOICE_STAFF_ALLOW = VOICE_MEMBER_ALLOW;
 export const VOICE_EVERYONE_DENY = P.ViewChannel | P.Connect;
 /** The bot in a voice room: Discord wants Connect there to manage the channel. */
 export const VOICE_BOT_ALLOW = BOT_ALLOW | P.Connect;
 /** Every bit a voice room's overwrites use: the bot must hold them all server-wide. */
-export const VOICE_NEEDS = VOICE_MEMBER_ALLOW | VOICE_STAFF_ALLOW | VOICE_STAFF_DENY | VOICE_EVERYONE_DENY | VOICE_BOT_ALLOW;
+export const VOICE_NEEDS = VOICE_MEMBER_ALLOW | VOICE_STAFF_ALLOW | VOICE_EVERYONE_DENY | VOICE_BOT_ALLOW;
 /** BigInt(0), not 0n: the root tsconfig targets ES6, where bigint literals do not compile. */
 const NONE = BigInt(0);
 
@@ -254,7 +258,7 @@ export function teamOverwrites(input: Omit<OverwriteInput, "open">): PlannedOver
 
 /**
  * The full overwrite list for a team's voice room: @everyone denied; Host,
- * Helper and Mentor (roles, never Judge) View only and Connect denied; the
+ * Helper and Mentor (roles, never Judge) may join and talk; the
  * students, from the first one (none: nobody but the bot can connect);
  * the bot. Throws ChannelPlanError without a Host role.
  */
@@ -281,18 +285,15 @@ export function lockedVoiceOverwrites(guildId: string, settings: ElementalSettin
 function voicePlan(input: OverwriteInput, staff: readonly string[]): PlannedOverwrite[] {
   const members = studentIds(input);
   const enough = members.length >= MIN_CHANNEL_MEMBERS;
-  // Open only with at least 2 students. Staff never connect, so one student may use the room alone.
+  // Open only with at least 2 students.
   const open = members.length >= STAFF_MIN_STUDENTS ? input.open ?? null : null;
   return [
     { id: input.guildId, type: "role", allow: NONE, deny: VOICE_EVERYONE_DENY },
-    ...staff.map((id): PlannedOverwrite => ({ id, type: "role", allow: VOICE_STAFF_ALLOW, deny: VOICE_STAFF_DENY })),
+    ...staff.map((id): PlannedOverwrite => ({ id, type: "role", allow: VOICE_STAFF_ALLOW, deny: NONE })),
     ...(open ? [{ id: open.paidRoleId, type: "role" as const, allow: VOICE_MEMBER_ALLOW, deny: NONE }] : []),
     ...(enough ? members.map((id): PlannedOverwrite => ({ id, type: "member", allow: VOICE_MEMBER_ALLOW, deny: NONE })) : []),
-    // Staff holding Paid: Judge-only or Safety-only never see it; Host, Helper and Mentor still never connect.
+    // Judge-only or Safety-only staff holding Paid never see it.
     ...(open ? guardIds(open.guards.hide, input, members).map((id): PlannedOverwrite => ({ id, type: "member", allow: NONE, deny: VOICE_EVERYONE_DENY })) : []),
-    ...(open
-      ? guardIds(open.guards.noConnect, input, [...members, ...open.guards.hide]).map((id): PlannedOverwrite => ({ id, type: "member", allow: NONE, deny: VOICE_STAFF_DENY }))
-      : []),
     { id: input.botUserId, type: "member", allow: VOICE_BOT_ALLOW, deny: NONE },
   ];
 }
@@ -306,6 +307,8 @@ export interface ChannelInfo {
   topic?: string | null;
   /** Role ids with an overwrite on it (Open: the Paid role's); undefined when the port does not say. */
   roleOverwrites?: string[];
+  /** Role ids whose overwrite allows Connect (voice rooms: staff may join); undefined when the port does not say. */
+  connectRoles?: string[];
 }
 
 /** The element's categories that exist, in settings order. */
@@ -405,7 +408,9 @@ function infoOf(c: GuildBasedChannel): ChannelInfo {
   const info: ChannelInfo = { id: c.id, name: c.name, parentId: c.parentId ?? null, kind: KINDS[c.type] ?? "other" };
   if (c.type === ChannelType.GuildText) info.topic = c.topic ?? null;
   if (!c.isThread() && "permissionOverwrites" in c) {
-    info.roleOverwrites = [...c.permissionOverwrites.cache.values()].filter((o) => o.type === OverwriteType.Role).map((o) => o.id);
+    const roles = [...c.permissionOverwrites.cache.values()].filter((o) => o.type === OverwriteType.Role);
+    info.roleOverwrites = roles.map((o) => o.id);
+    info.connectRoles = roles.filter((o) => o.allow.has(P.Connect)).map((o) => o.id);
   }
   return info;
 }
@@ -1090,6 +1095,12 @@ export async function auditTeamChannels(rt: ElementalRuntime, port?: (guildId: s
     }
     const live = await liveNamedTeams(rt, settings);
     const byId = new Map(channels.map((c) => [c.id, c]));
+    let staffRoles: string[] = [];
+    try {
+      staffRoles = teamStaffRoleIds(settings);
+    } catch {
+      // No Host role: the sync refuses too, nothing to compare.
+    }
     const inStep = async (channelId: string | null, expected: ReadonlySet<string>) => {
       // Rooms from before student pinning come back short a student, so they re-sync once.
       const actual = channelId ? await guild.memberOverwriteIds!(channelId, pin ? STUDENT_EXTRA_ALLOW : undefined) : null;
@@ -1110,7 +1121,9 @@ export async function auditTeamChannels(rt: ElementalRuntime, port?: (guildId: s
         const voiceOpen = isOpenRoom(settings, room);
         const guards = voiceOpen ? await guildStaffGuards(rt, guildId, settings) : null;
         const textExpected = expectedMemberIds(people.students, botUserId, []);
-        const voiceExpected = expectedMemberIds(people.students, botUserId, voiceOpen && guards ? [...guards.hide, ...guards.noConnect] : []);
+        const voiceExpected = expectedMemberIds(people.students, botUserId, voiceOpen && guards ? guards.hide : []);
+        // Voice rooms from before staff could join (2026-12-06) lack Connect on a staff role: re-sync once.
+        const staffJoin = !room?.connectRoles || staffRoles.every((id) => room.connectRoles!.includes(id));
         // Older pinned panels (the text toggle, no voice buttons) are redrawn, once per channel per run of the bot (never throws).
         if (text && !panelChecked(rt, row.channel_id)) {
           void rt.queues.channels
@@ -1121,7 +1134,7 @@ export async function auditTeamChannels(rt: ElementalRuntime, port?: (guildId: s
         const names = named ? roomNamesFor(settings, named, live, channels) : null;
         const namesOk =
           !names || !text || (!needs(text, "name", names.text) && !needs(text, "topic", names.topic) && (!voice || !room || !needs(room, "name", names.voice)));
-        if (namesOk && !textOpen && (await inStep(row.channel_id, textExpected)) && (!voice || (await inStep(row.voice_channel_id, voiceExpected)))) continue;
+        if (namesOk && !textOpen && (!voice || staffJoin) && (await inStep(row.channel_id, textExpected)) && (!voice || (await inStep(row.voice_channel_id, voiceExpected)))) continue;
         if (await rt.api.call<boolean>("elemental_bot_team_flag_reconcile", guildId, row.team_id)) {
           flagged += 1;
           void enqueueTeamChannel(rt, guildId, row.team_id, port?.(guildId));

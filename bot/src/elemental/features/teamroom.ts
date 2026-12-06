@@ -1,13 +1,24 @@
-import { ComponentType, PermissionFlagsBits } from "discord.js";
+import { ButtonStyle, ComponentType, PermissionFlagsBits } from "discord.js";
 
 import { candidateSlots } from "../../../../lib/elemental/island/sectors";
 import { ElementalError } from "../api";
-import { channelPort, enqueueTeamChannel, isLive, setTeamVoiceOpen, type GuildChannelPort, type TeamJson } from "../channels";
+import { channelPort, enqueueTeamChannel, isLive, setTeamVoiceOpen, teamStaffRoleIds, type GuildChannelPort, type TeamJson } from "../channels";
 import { notify, say, type ComponentOrModal, type ElCtx, type ElementalFeature } from "../context";
 import { ROOM } from "../copy/teamRoom";
-import { cid, isUuid } from "../ids";
+import { cid, isSnowflake, isUuid } from "../ids";
 import { isElement, type ElementKey } from "../roles";
-import { ROOM_ACTIONS, canUsePanel, isOpenRoom, otherElements, panelMessage, voiceOutsiders, type PanelState } from "../teamRoom";
+import {
+  CALL_COOLDOWN_MS,
+  ROOM_ACTIONS,
+  callChannel,
+  canTakeCall,
+  canUsePanel,
+  isOpenRoom,
+  otherElements,
+  panelMessage,
+  voiceOutsiders,
+  type PanelState,
+} from "../teamRoom";
 import { postNewBoardNotice, within } from "./teamops";
 
 /**
@@ -33,6 +44,12 @@ import { postNewBoardNotice, within } from "./teamops";
  *   disconnects everyone in it who is not on the team. Any member may press
  *   it. Needs Move Members on the bot's server role; without it the room is
  *   still locked and the person is told.
+ * - el|trcall: Call staff (Big, 2026-12-06). Posts in the staff channel
+ *   (mirror, else #reports), pinging the Host, Helper and Mentor roles, with
+ *   a link to the team's voice room, which those roles may always join. One
+ *   call per team per CALL_COOLDOWN_MS. el|trcalltake on that message: the
+ *   first Host, Helper or Mentor to press takes it; the button goes and the
+ *   team is told who is coming.
  * Voice presses post one line in the team's text channel (who pressed,
  * never a ping) so the whole team sees it; the panel shows the new state.
  */
@@ -178,6 +195,92 @@ async function runKick(i: ComponentOrModal, ctx: ElCtx): Promise<void> {
   await announce(port, team.channel_id!, failed ? ROOM.kickPartial(ctx.userId, done, failed) : ROOM.kickedBy(ctx.userId, done));
 }
 
+const LAST_CALL = new WeakMap<object, Map<string, number>>();
+
+async function runCall(i: ComponentOrModal, ctx: ElCtx): Promise<void> {
+  const team = await panelTeam(i, ctx);
+  if (!team) return;
+  const port = channelPort(ctx.rt, ctx.guildId);
+  const voiceId = await voiceRoomOf(port, team);
+  if (!voiceId) {
+    await say(i, { content: ROOM.noVoice });
+    return;
+  }
+  let calls = LAST_CALL.get(ctx.rt);
+  if (!calls) LAST_CALL.set(ctx.rt, (calls = new Map()));
+  const now = Date.now();
+  const last = calls.get(team.team_id);
+  if (last !== undefined && now - last < CALL_COOLDOWN_MS) {
+    await say(i, { content: ROOM.callCooldown(Math.max(1, Math.ceil((CALL_COOLDOWN_MS - (now - last)) / 60_000))) });
+    return;
+  }
+  const channelId = callChannel(ctx.settings);
+  let roles: string[] = [];
+  try {
+    roles = teamStaffRoleIds(ctx.settings);
+  } catch {
+    // No Host role: the call still goes to the staff channel, unpinged.
+  }
+  if (!channelId) {
+    console.error("[elemental] team call not sent (no_staff_channel)");
+    await say(i, { content: ROOM.callFailed });
+    return;
+  }
+  calls.set(team.team_id, now);
+  try {
+    await port.send(channelId, {
+      content: ROOM.staffCall({
+        pings: roles.map((id) => `<@&${id}>`).join(" "),
+        project: team.project_name,
+        slot: team.slot,
+        element: team.element,
+        voiceId,
+        callerId: ctx.userId,
+      }),
+      components: [
+        {
+          type: ComponentType.ActionRow,
+          components: [
+            { type: ComponentType.Button, custom_id: cid(ROOM_ACTIONS.callTake, team.team_id, ctx.userId), label: ROOM.takeButton, emoji: { name: "🙋" }, style: ButtonStyle.Primary },
+          ],
+        },
+      ],
+      allowedMentions: { parse: [], roles },
+    });
+  } catch (error) {
+    calls.delete(team.team_id);
+    console.error(`[elemental] team call not sent (${logCode(error)})`);
+    await say(i, { content: ROOM.callFailed });
+    return;
+  }
+  await announce(port, team.channel_id!, ROOM.calledBy(ctx.userId));
+  await say(i, { content: ROOM.callSent });
+}
+
+async function runCallTake(i: ComponentOrModal, ctx: ElCtx, args: string[]): Promise<void> {
+  const [teamId, callerId] = args;
+  if (!canTakeCall(ctx.memberRoleIds, ctx.settings)) {
+    await notify(i, ROOM.takeNotStaff);
+    return;
+  }
+  const team = isUuid(teamId) ? await ctx.api.call<TeamJson | null>("elemental_bot_team_get", ctx.guildId, teamId) : null;
+  if (!team || !isLive(team.status) || typeof team.slot !== "number" || !team.channel_id || !team.voice_channel_id) {
+    await say(i, { components: [] });
+    await notify(i, ROOM.noTeam);
+    return;
+  }
+  const content = ROOM.staffCall({
+    pings: "",
+    project: team.project_name,
+    slot: team.slot,
+    element: team.element,
+    voiceId: team.voice_channel_id,
+    callerId: isSnowflake(callerId) ? callerId : ctx.userId,
+  });
+  await say(i, { content: `${content}\n${ROOM.staffCallTaken(ctx.userId)}`, components: [], allowedMentions: { parse: [] } });
+  await announce(channelPort(ctx.rt, ctx.guildId), team.channel_id, ROOM.callTakenTeam(ctx.userId));
+}
+
 async function runElementAsk(i: ComponentOrModal, ctx: ElCtx): Promise<void> {
   const team = await panelTeam(i, ctx);
   if (!team) return;
@@ -254,5 +357,7 @@ export const feature: ElementalFeature = {
     [ROOM_ACTIONS.elementSet]: { ack: "update", run: runElementSet },
     [ROOM_ACTIONS.voice]: { ack: "update", run: runVoiceToggle },
     [ROOM_ACTIONS.kick]: { ack: "update", run: runKick },
+    [ROOM_ACTIONS.call]: { ack: "ephemeral", run: runCall },
+    [ROOM_ACTIONS.callTake]: { ack: "update", run: runCallTake },
   },
 };
