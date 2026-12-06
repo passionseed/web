@@ -3110,3 +3110,15 @@ body:has([data-quest-menu][role="dialog"]) .wb-quest-label-card {
 .whiteboard-room .excalidraw .welcome-screen-decor-hint--menu {
   display: none;
 }
+
+/* Touch: comment pins and small plugin actions get a 44px target without growing what you see. */
+@media (pointer: coarse) {
+  .wb-pin::before {
+    content: "";
+    position: absolute;
+    inset: -7px;
+  }
+  .wb-touch-44 {
+    min-height: 44px;
+  }
+}
