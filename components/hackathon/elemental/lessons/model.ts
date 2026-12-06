@@ -1,4 +1,4 @@
-import { YOUTUBE_ID_PATTERN, type Lesson } from "@/lib/elemental/web/lessons";
+import { YOUTUBE_ID_PATTERN, type Lesson, type LessonGroup } from "@/lib/elemental/web/lessons";
 import type { LessonViewer } from "@/lib/elemental/web/learn-actions";
 
 /** Where the lessons live. */
@@ -21,6 +21,31 @@ export function lessonPath(lessonId: string): string {
 /** The parts the viewer has saved for a lesson, as currentPart wants them. */
 export function savedParts(viewer: LessonViewer, lessonId: string): number[] {
   return viewer.progress[lessonId]?.parts.map((p) => p.part) ?? [];
+}
+
+/** One section of the lesson list: a workshop's lessons, or (group null) the ones in no workshop. */
+export interface LessonSection {
+  group: LessonGroup | null;
+  lessons: Lesson[];
+}
+
+/**
+ * The lessons split by workshop, in the groups' order, each keeping the
+ * lessons' own order. Lessons in no group come last, in one unheaded section;
+ * a group with none of these lessons is left out.
+ */
+export function lessonSections(lessons: readonly Lesson[], groups: readonly LessonGroup[]): LessonSection[] {
+  const placed = new Set<string>();
+  const sections: LessonSection[] = [];
+  for (const group of groups) {
+    const ids = new Set(group.lessonIds);
+    const own = lessons.filter((l) => ids.has(l.id) && !placed.has(l.id));
+    own.forEach((l) => placed.add(l.id));
+    if (own.length > 0) sections.push({ group, lessons: own });
+  }
+  const rest = lessons.filter((l) => !placed.has(l.id));
+  if (rest.length > 0) sections.push({ group: null, lessons: rest });
+  return sections;
 }
 
 /** The parts of a lesson that end in a stop. */
