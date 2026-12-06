@@ -53,7 +53,7 @@ export const OWNER_QA = {
   nowPost(s: QaFeedSession & { meetUrl: string }, minutesLeft: number): string {
     const head =
       minutesLeft > 0
-        ? `**อีก ${minutesLeft} นาที เริ่ม Q&A กับ ${owner(s.name)}** (${qaClockLabel(s)})`
+        ? `**อีก ${minutesLeft} นาทีจะเริ่ม Q&A กับ ${owner(s.name)}** (${qaClockLabel(s)})`
         : `**Q&A กับ ${owner(s.name)} เริ่มแล้ว เข้าได้เลย** (${qaClockLabel(s)})`;
     return [head, `ลิงก์ Google Meet: <${s.meetUrl}>`, JOIN_HOW, "มีทีมงานอยู่ด้วยตลอด ถามได้เลย"].join("\n");
   },
