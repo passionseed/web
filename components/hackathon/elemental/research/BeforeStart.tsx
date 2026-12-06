@@ -70,7 +70,7 @@ function ParentStep({ token, m, quiet, demo }: { token: string; m: BeforeStartMe
     case "declined":
       return (
         <Step done={false}>
-          <p>ผู้ปกครองไม่ยินยอมให้เข้าร่วมงาน ทีมเลยยังส่งผลงานไม่ได้ ถ้าผู้ปกครองเปลี่ยนใจ ใช้ลิงก์เดิมได้ถ้ายังไม่หมดอายุ หรือส่งลิงก์ใหม่ไปให้</p>
+          <p>ผู้ปกครองไม่ยินยอมให้เข้าร่วมงาน ทีมเลยยังส่งผลงานไม่ได้ ถ้าผู้ปกครองเปลี่ยนใจ ใช้ลิงก์เดิมในอีเมลได้เลย หรือส่งอีเมลอีกครั้ง</p>
           <ParentEmailForm token={token} memberId={m.id} resend demo={demo} />
         </Step>
       );
