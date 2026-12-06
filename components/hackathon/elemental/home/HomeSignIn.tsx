@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import { EL } from "@/components/hackathon/poster/elemental/brand";
-import { ELEMENTAL_DISCORD_SCOPES } from "@/lib/hackathon/elemental/discordLink";
+import { ELEMENTAL_DISCORD_SCOPES, isElementalDiscordPage } from "@/lib/hackathon/elemental/discordLink";
 import { createClient } from "@/utils/supabase/client";
 
 import { EmailCode, HOME_PATH } from "../EmailCodeStep";
@@ -148,7 +148,8 @@ function EmailSignIn({ demo, startOpen, offerDiscord, next = HOME_PATH }: { demo
 export function HomeSignIn({ demo, emailOnly, next }: { demo?: boolean; emailOnly?: boolean; next?: string }) {
   return (
     <div className="space-y-4">
-      {!emailOnly && <DiscordSignIn demo={demo} next={next} />}
+      {/* The permanent link can claim a sign-up by email: show Discord's account screen, so a shared browser can't sign in as whoever used it last. */}
+      {!emailOnly && <DiscordSignIn demo={demo} next={next} consent={next ? isElementalDiscordPage(next) : false} />}
       <EmailSignIn demo={demo} startOpen={emailOnly} offerDiscord={emailOnly} next={next} />
     </div>
   );

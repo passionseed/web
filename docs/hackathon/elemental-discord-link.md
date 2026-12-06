@@ -36,6 +36,15 @@ server, signed in without Discord, never signed in. Each row has the reason
 from `discord_error` (`discordErrorLabel`). The live server check lists all
 members in one call per 1000 (`listGuildMemberIds`); it needs the bot's
 Server Members intent, and falls back to `discord_joined_at` with a note.
+It also falls back when the server has more than 5,000 members or the page
+cursor stops moving, because a partial list would mark people as left.
+
+Signing in with Discord on `/hackathon/discord` asks Discord to show its
+account screen (`prompt=consent`), because that sign-in can claim a never
+claimed sign-up by verified email: on a shared computer the student sees whose
+Discord it is before anything is linked. Recording a join (`finishJoin`) only
+writes while the sign-up is still paid and still that Discord's, so a parallel
+unlink or relink is never overwritten.
 
 ## Data
 

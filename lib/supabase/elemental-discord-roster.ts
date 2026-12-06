@@ -46,7 +46,8 @@ export async function liveGuildMember(discordUserId: string): Promise<boolean | 
 
 /**
  * Every member id in the event server, in a few calls (1000 a page). null when
- * Discord refuses: listing members needs the bot's Server Members intent.
+ * Discord refuses (listing members needs the bot's Server Members intent), or
+ * when the list may be partial (over MAX_MEMBER_PAGES pages, or a stuck cursor).
  */
 export async function listGuildMemberIds(): Promise<Set<string> | null> {
   const guild = elementalGuild();
@@ -68,9 +69,14 @@ export async function listGuildMemberIds(): Promise<Set<string> | null> {
       const members = (await res.json()) as { user?: { id?: string } }[];
       for (const m of members) if (m.user?.id) ids.add(m.user.id);
       if (members.length < MEMBER_PAGE) return ids;
-      after = members[members.length - 1]?.user?.id ?? after;
+      const next = members[members.length - 1]?.user?.id;
+      // A cursor that doesn't move would list the same page forever.
+      if (!next || next === after) return null;
+      after = next;
     }
-    return ids;
+    // More members than we page through: a partial list would call people
+    // "left" who are in the server, so fall back to the recorded join.
+    return null;
   } catch (error) {
     console.error("[elemental-discord] member list failed:", error instanceof Error ? error.message : error);
     return null;

@@ -246,7 +246,14 @@ async function finishJoin(row: LinkRow, discordUserId: string, providerToken: st
   const update = result.ok
     ? { discord_joined_at: row.discord_joined_at ?? new Date().toISOString(), discord_error: null }
     : { discord_error: result.state === "not_member" ? "not_in_server" : result.message.slice(0, 300) };
-  const { error: saveError } = await createAdminClient().from("hackathon_event_registrations").update(update).eq("id", row.id);
+  // Recorded only while this sign-up is still paid and still this Discord's:
+  // a parallel unlink or relink in between must not be overwritten.
+  const { error: saveError } = await createAdminClient()
+    .from("hackathon_event_registrations")
+    .update(update)
+    .eq("id", row.id)
+    .eq("status", "paid")
+    .eq("discord_user_id", discordUserId);
   if (saveError) console.error("[elemental-discord] failed to record Discord state:", saveError.message);
 
   if (result.ok) return "joined";
