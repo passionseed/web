@@ -33,10 +33,12 @@ import { ElementalDbError, ElementalError } from "../api";
 import { BOARD_HEIGHT, canvasLib, drawBoard, FONT } from "../board";
 import { renderWebIslandGif } from "../webIsland";
 import { say, type ElCtx, type ElementalFeature, type ElementalRuntime, type ElementalSettings } from "../context";
+import { NEWS, type FirstFacts } from "../copy/news";
 import { SCHEDULE, type CaptionTotals, type SchedulePostName } from "../copy/schedule";
+import { newsDigestOn } from "../env";
 import { startDbWatch } from "../dbWatch";
 import { refreshEvidenceForCard, startEvidenceSync } from "../evidenceSync";
-import { cid, isSnowflake } from "../ids";
+import { cid, isSnowflake, isUuid } from "../ids";
 import { startUsageReport } from "../usageReport";
 import { buildLegend, legendRows, type LegendRow } from "../legend";
 import { realSleep, withRetry } from "../queue";
@@ -81,6 +83,13 @@ import { ACTIONS as TESTER_ACTIONS } from "./tester";
  * not sent (never claimed, failed, or stuck): the probe releases the group as
  * 'failed' (parts already sent stay sent) and claims the note
  * (sch_missed, "<post>:<day>"), so staff get exactly one note per post.
+ *
+ * News digest (ELEMENTAL_NEWS_DIGEST, HAC-120): in a server where it is on,
+ * the card's caption becomes the digest (copy/news.ts): where teams stand,
+ * the teams whose first real tester was logged since the last post, and one
+ * next step. Those teams are claimed with the bell's own claim (kind 'bell',
+ * key = team id), so a team is announced once whichever path gets there
+ * first, and bell.ts posts nothing in news there. Off: today's caption.
  *
  * Health always comes from healthFor (E10 stub, E25 healing), never from the
  * SHIFT calendar or lib/shift/voiceWindow. A day with no schedule entry is
@@ -191,6 +200,8 @@ function reasonOf(error: unknown): string {
 interface Island {
   plots: ElementalPlotInput[];
   legend: LegendRow[];
+  /** Live teams whose lantern is lit (first real tester logged), with their team id: the digest's candidates. */
+  lit: (FirstFacts & { teamId: string })[];
 }
 
 function count(value: unknown): number {
@@ -215,7 +226,11 @@ async function loadIsland(env: Env, settings: ElementalSettings): Promise<Island
       name: l.projectName,
     };
   });
-  return { plots, legend };
+  const lit = legend.flatMap((l) => {
+    const r = bySlot.get(l.slot) ?? {};
+    return r.lit === true && isUuid(r.team_id) ? [{ teamId: r.team_id, slot: l.slot, element: l.element, projectName: l.projectName }] : [];
+  });
+  return { plots, legend, lit };
 }
 
 /** What elemental_bot_totals returns. */
@@ -542,6 +557,37 @@ export interface Part {
   files: FileOut[];
   /** Buttons under the message (the nudge's check-in button). */
   components?: APIActionRowComponent<APIButtonComponent>[];
+  /**
+   * The digest only: teams that may be new first testers. Each is claimed as
+   * its bell right before the send; the content is rendered with the ones
+   * this post won, and their claims are marked with the post's outcome.
+   */
+  firsts?: { candidates: readonly (FirstFacts & { teamId: string })[]; render: (fresh: readonly FirstFacts[]) => string };
+}
+
+/** The bell's claim kind (bell.ts BELL_KIND; schedule.test.ts holds them equal). */
+export const FIRST_KIND = "bell";
+
+/**
+ * The digest's new first testers: claims each candidate's bell (no lease) and
+ * returns the content with the ones won, plus their keys to mark after the
+ * send. A part without firsts is returned as it is.
+ */
+async function claimFirsts(env: Env, guildId: string, part: Part): Promise<{ content: string; keys: string[] }> {
+  if (!part.firsts) return { content: part.content, keys: [] };
+  const won: (FirstFacts & { teamId: string })[] = [];
+  for (const c of part.firsts.candidates) {
+    try {
+      if (await env.rt.api.call<boolean>("elemental_bot_post_claim", guildId, FIRST_KIND, c.teamId, null)) won.push(c);
+    } catch (error) {
+      console.error(`[elemental] schedule: a first-tester claim failed (${reasonOf(error)})`);
+    }
+  }
+  return { content: part.firsts.render(won), keys: won.map((c) => c.teamId) };
+}
+
+async function markFirsts(env: Env, guildId: string, keys: readonly string[], status: "sent" | "failed", messageId: string | null): Promise<void> {
+  for (const key of keys) await mark(env, guildId, FIRST_KIND, key, status, status === "sent" ? messageId : null);
 }
 
 /** A short stable tag of the guild (FNV-1a, base 36, at most 7 characters). */
@@ -655,6 +701,27 @@ export async function buildParts(env: Env, settings: ElementalSettings, kind: No
       fullBoards: island.plots.filter((p) => p.counted >= MAX_STAGE).length,
     };
     const demo = kind === "demo";
+    if (!demo && newsDigestOn(env.rt.env, settings.guildId)) {
+      const stats = {
+        day,
+        teamsTotal: totals.teams_total,
+        withTester: island.lit.length,
+        checkedIn: totals.checked_in,
+        fullBoards: caption.fullBoards ?? 0,
+        levels: totals.levels,
+      };
+      return [
+        {
+          kind: PART_KIND.card,
+          key: day,
+          nonce: nonceFor(settings.guildId, "cd", day),
+          channelId: news,
+          content: NEWS.digest(stats, []),
+          files,
+          firsts: { candidates: island.lit, render: (fresh) => NEWS.digest(stats, fresh) },
+        },
+      ];
+    }
     return [
       {
         kind: demo ? PART_KIND.demo : PART_KIND.card,
@@ -732,15 +799,18 @@ async function mark(env: Env, guildId: string, kind: string, key: string, status
 async function sendClaimedPart(env: Env, guildId: string, part: Part): Promise<Outcome> {
   const claimed = await env.rt.api.call<boolean>("elemental_bot_post_claim", guildId, part.kind, part.key, null);
   if (!claimed) return "skip";
+  const { content, keys } = await claimFirsts(env, guildId, part);
   let messageId: string | null;
   try {
-    messageId = await postMessage(env, part, part.nonce);
+    messageId = await postMessage(env, { ...part, content }, part.nonce);
   } catch (error) {
     console.error(`[elemental] schedule: ${part.kind} not sent (${reasonOf(error)})`);
     await mark(env, guildId, part.kind, part.key, "failed");
+    await markFirsts(env, guildId, keys, "failed", null);
     return "failed";
   }
   await mark(env, guildId, part.kind, part.key, "sent", messageId);
+  await markFirsts(env, guildId, keys, "sent", messageId);
   return "sent";
 }
 
@@ -939,11 +1009,14 @@ export async function postNow(env: Env, settings: ElementalSettings, kind: NowKi
   let sent = 0;
   let failed = 0;
   for (const [i, part] of parts.entries()) {
+    const { content, keys } = await claimFirsts(env, settings.guildId, part);
     try {
-      await postMessage(env, part, `elnow${stamp}${i}`.slice(0, 25));
+      const messageId = await postMessage(env, { ...part, content }, `elnow${stamp}${i}`.slice(0, 25));
+      await markFirsts(env, settings.guildId, keys, "sent", messageId);
       sent += 1;
     } catch (error) {
       console.error(`[elemental] post-now ${kind}: a message failed (${reasonOf(error)})`);
+      await markFirsts(env, settings.guildId, keys, "failed", null);
       failed += 1;
     }
   }
