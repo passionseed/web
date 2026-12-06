@@ -38,6 +38,14 @@ describe("cleanName", () => {
     expect(cleanName(null)).toBeNull();
     expect([...cleanName("ก".repeat(80))!]).toHaveLength(60);
   });
+
+  it("drops what Bai Jamjuree cannot draw (emoji, the micro sign) instead of drawing a box", () => {
+    expect(cleanName("แฮกตอนนี้ๆ 😀")).toBe("แฮกตอนนี้ๆ");
+    expect(cleanName("Team 🔥🔥 Fire")).toBe("Team Fire");
+    expect(cleanName("5 µm")).toBe("5 m");
+    expect(cleanName("Café – Ñandú “quotes” …")).toBe("Café – Ñandú “quotes” …");
+    expect(cleanName("👨‍👩‍👧")).toBeNull();
+  });
 });
 
 describe("breakName", () => {

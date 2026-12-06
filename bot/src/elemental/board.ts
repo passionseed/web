@@ -23,6 +23,7 @@
 import { createRequire } from "node:module";
 import path from "node:path";
 
+import { DRAWABLE } from "../../../lib/elemental/island/names";
 import { digitsSize, drawDigits } from "../../../lib/elemental/island/pixelFont";
 import { SECTOR_ORDER, type SectorElement } from "../../../lib/elemental/island/sectors";
 import { bitmap, hexRgba, Surface, type RGBA } from "../../../lib/elemental/island/surface";
@@ -105,15 +106,6 @@ export function canvasLib(): CanvasModule {
   canvasModule = lib;
   return lib;
 }
-
-/**
- * Characters Bai Jamjuree draws: printable ASCII, Latin-1 and Latin Extended-A,
- * Thai, and the general punctuation it has glyphs for (dashes, quotes, bullets,
- * the ellipsis), checked against both font files. Anything else (emoji, other
- * scripts, the micro sign, the long s) would come out as a missing-glyph box, so it is dropped.
- */
-const DRAWABLE =
-  /[\u0020-\u007e\u00a0-\u00b4\u00b6-\u017e\u0e01-\u0e3a\u0e3f-\u0e5b\u2010\u2012-\u2015\u2018-\u201a\u201c-\u201e\u2020-\u2022\u2026]/u;
 
 /**
  * A team name as the board draws it: on one line, mention tokens and long digit
