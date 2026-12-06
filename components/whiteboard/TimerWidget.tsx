@@ -47,8 +47,9 @@ export const TimerWidget = memo(function TimerWidget({
   const [timer, setTimer] = useState(initial);
   const [left, setLeft] = useState(() => secondsLeft(initial.endsAt));
   const [custom, setCustom] = useState("");
-  const customMinutes = Number(custom);
-  const customValid = custom !== "" && customMinutes > 0 && customMinutes <= 1440;
+  // Checked in whole seconds, as they are sent: 0.001 minutes rounds to 0 and is not a timer.
+  const customSeconds = Math.round(Number(custom) * 60);
+  const customValid = custom !== "" && customSeconds >= 1 && customSeconds <= 86400;
   const customInvalid = custom !== "" && !customValid;
   const rang = useRef<string | null>(left === 0 ? initial.endsAt : null);
   const { send, on } = channel;
@@ -127,9 +128,8 @@ export const TimerWidget = memo(function TimerWidget({
             className="mt-2 flex gap-1.5"
             onSubmit={(e) => {
               e.preventDefault();
-              const minutes = Number(custom);
-              if (!(minutes > 0 && minutes <= 1440)) return;
-              void set(Math.round(minutes * 60));
+              if (!customValid) return;
+              void set(customSeconds);
               setCustom("");
             }}
           >
