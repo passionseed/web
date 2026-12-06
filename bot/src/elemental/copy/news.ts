@@ -88,7 +88,7 @@ export const NEWS = {
   // [TH-REVIEW] "Teams with a real person who tried their work: {n} of {total}".
   withTester: (n: number, total: number) => `ทีมที่มีคนจริงมาลองใช้แล้ว ${n} จาก ${total} ทีม`,
   // [TH-REVIEW] "New tonight:" then one line per team, "07 · ไฟ · project" as the bell wrote it.
-  firstsHead: "ทีมที่ได้คนจริงมาลองใช้คนแรก ตั้งแต่โพสต์ที่แล้ว:",
+  firstsHead: "ทีมที่เพิ่งได้คนจริงมาลองใช้คนแรก:",
   // [TH-REVIEW] "and {n} more teams".
   firstsMore: (n: number) => `และอีก ${n} ทีม`,
   // [TH-REVIEW] "Teams that checked in today: {n} of {total}".
@@ -104,9 +104,9 @@ export const NEWS = {
     // [TH-REVIEW] "Next, tonight: get one real person (not a teammate) to try your work or hear your idea,
     // then log it with /tester in your team channel, before midnight."
     tester: "**ทำต่อคืนนี้:** หาคนจริง 1 คน (ไม่ใช่คนในทีม) มาลองใช้หรือฟังไอเดีย แล้วบันทึกด้วย /tester ในห้องทีม ก่อนเที่ยงคืน",
-    // [TH-REVIEW] "Next, tonight: write the next empty column on your team board (the board button in your
-    // team channel), before midnight."
-    board: "**ทำต่อคืนนี้:** เขียนช่องถัดไปที่ยังว่างบนบอร์ดของทีม (กดปุ่มบอร์ดในห้องทีม) ก่อนเที่ยงคืน",
+    // [TH-REVIEW] "Next, tonight: write the next empty column on your team board (open it from the pinned
+    // **ไวท์บอร์ดของทีม** message in your team channel, as the team welcome says), before midnight."
+    board: "**ทำต่อคืนนี้:** เขียนช่องถัดไปที่ยังว่างบนบอร์ดของทีม (เปิดจากข้อความ **ไวท์บอร์ดของทีม** ที่ปักหมุดไว้ในห้องทีม) ก่อนเที่ยงคืน",
     // [TH-REVIEW] "Next: hand-in closes tomorrow, Thu 10 Dec at 18:00. Tonight, check every column on your team board is written."
     handin_tomorrow: `**ทำต่อ:** ปิดส่งผลงานพรุ่งนี้ ${mentorDayLabel(HANDIN.day)} ${HANDIN.time} คืนนี้เช็กว่าบอร์ดของทีมเขียนครบทุกช่อง`,
     // [TH-REVIEW] "Hand-in has closed. Judges review on Fri 11 Dec. Demo Day: Sat 12 Dec 13:00 at the CSII building, Chula (invited teams)."
@@ -122,17 +122,17 @@ export const NEWS = {
 
   /** The whole digest. `firsts` are the teams this post announces (claimed as their bell). */
   digest(s: DigestStats, firsts: readonly FirstFacts[]): string {
-    const lines = [NEWS.head(s.day), NEWS.withTester(s.withTester, s.teamsTotal)];
+    // The step comes right under the header, so it shows on a phone before the numbers (Neon review).
+    const kind = nextStepKind(s);
+    const lines = [NEWS.head(s.day), NEWS.step[kind]];
+    // The countdown only where the step does not already carry the hand-in time.
+    if (kind === "tester" || kind === "board") lines.push(NEWS.countdown(s.day));
+    lines.push("", NEWS.withTester(s.withTester, s.teamsTotal));
     if (firsts.length) {
       lines.push(NEWS.firstsHead, ...firsts.slice(0, FIRSTS_SHOWN).map((f) => `• ${firstLine(f)}`));
       if (firsts.length > FIRSTS_SHOWN) lines.push(NEWS.firstsMore(firsts.length - FIRSTS_SHOWN));
     }
-    lines.push(NEWS.checkedIn(s.checkedIn, s.teamsTotal), NEWS.fullBoards(s.fullBoards, s.teamsTotal), NEWS.levels(s.levels), "");
-    const kind = nextStepKind(s);
-    lines.push(NEWS.step[kind]);
-    // The countdown only where the step does not already carry the hand-in time.
-    if (kind === "tester" || kind === "board") lines.push(NEWS.countdown(s.day));
-    lines.push(NEWS.island);
+    lines.push(NEWS.checkedIn(s.checkedIn, s.teamsTotal), NEWS.fullBoards(s.fullBoards, s.teamsTotal), NEWS.levels(s.levels), NEWS.island);
     return lines.join("\n");
   },
 } as const;

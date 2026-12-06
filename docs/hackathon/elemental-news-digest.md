@@ -34,19 +34,19 @@ News goes from 3 to 6 posts a day to 2.
 
 The digest (`bot/src/elemental/copy/news.ts`, all Thai lines `[TH-REVIEW]`):
 
-1. Where teams stand: teams with a real tester (lit lanterns) of all live
-   teams, teams checked in today, teams with all 7 board columns, board
-   columns per element.
-2. The teams whose first tester was logged since the last post (at most 10
-   named, the rest counted), written as the bell wrote them:
-   `NN · element · project`.
-3. One next step, picked from the numbers (`nextStepKind`): log a real tester
-   with `/tester` while fewer than half the teams have one; else write the
-   next board column while fewer than half have a full board; the night
-   before hand-in, check the board; after hand-in, judging and Demo Day.
-   Each step says what, where and by when. A hand-in countdown follows the
-   tester and board steps.
-4. The island link.
+1. One next step, right under the header so it shows on a phone first,
+   picked from the numbers (`nextStepKind`): log a real tester with
+   `/tester` while fewer than half the teams have one; else write the next
+   board column (opened from the pinned **ไวท์บอร์ดของทีม** message) while
+   fewer than half have a full board; the night before hand-in, check the
+   board; after hand-in, judging and Demo Day. A hand-in countdown follows
+   the tester and board steps.
+2. Where teams stand: teams with a real tester (lit lanterns) of all live
+   teams, then the teams whose first tester was logged since the last post
+   (at most 10 named, the rest counted, written as the bell wrote them:
+   `NN · element · project`), teams checked in today, teams with all 7 board
+   columns, board columns per element.
+3. The island link.
 
 ## How it never double-posts
 
