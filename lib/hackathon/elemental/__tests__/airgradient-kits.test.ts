@@ -9,12 +9,12 @@ import {
   validateKitRequest,
 } from "../airgradient-kits";
 
-const BEFORE = new Date("2026-12-06T08:59:59+07:00");
-const AT = new Date("2026-12-06T09:00:00+07:00");
+const BEFORE = new Date("2026-12-06T11:59:59+07:00");
+const AT = new Date("2026-12-06T12:00:00+07:00");
 
 describe("kitRequestsOpen", () => {
-  it("closes at Sun 6 Dec 2026 09:00 Bangkok", () => {
-    expect(KIT_REQUEST_DEADLINE.toISOString()).toBe("2026-12-06T02:00:00.000Z");
+  it("closes at Sun 6 Dec 2026 12:00 Bangkok", () => {
+    expect(KIT_REQUEST_DEADLINE.toISOString()).toBe("2026-12-06T05:00:00.000Z");
     expect(kitRequestsOpen(BEFORE)).toBe(true);
     expect(kitRequestsOpen(AT)).toBe(false);
     expect(kitRequestsOpen(new Date("2026-12-07T00:00:00+07:00"))).toBe(false);

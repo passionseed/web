@@ -3,7 +3,7 @@
  * element since the same day: "Let other teams get too").
  *
  * AirGradient sent 5 kits: 4 × Open Air (outdoor) and 1 × ONE (indoor).
- * Teams ask for one kit per team until Sun 6 Dec 2026 09:00 Bangkok;
+ * Teams ask for one kit per team until Sun 6 Dec 2026 12:00 Bangkok;
  * staff pick, lend, track the return, and mark the winners' kits.
  *
  * Pure logic only (no database), so the gate, deadline and validation are
@@ -13,8 +13,8 @@
 
 import type { ElementKey } from "@/lib/elemental/core/elements";
 
-/** Requests close Sun 6 Dec 2026 09:00 Bangkok (UTC+7), enforced on the server. */
-export const KIT_REQUEST_DEADLINE = new Date("2026-12-06T09:00:00+07:00");
+/** Requests close Sun 6 Dec 2026 12:00 Bangkok (reopened from 09:00, Big 6 Dec 11:30) (UTC+7), enforced on the server. */
+export const KIT_REQUEST_DEADLINE = new Date("2026-12-06T12:00:00+07:00");
 
 export function kitRequestsOpen(now: Date = new Date()): boolean {
   return now.getTime() < KIT_REQUEST_DEADLINE.getTime();
