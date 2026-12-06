@@ -16,7 +16,7 @@ function header(gif: Buffer) {
 describe("renderElementalGif", () => {
   it("draws the landscape island as a looping GIF at Discord's size, the same bytes every time", () => {
     const a = renderElementalGif(PLOTS, { layout: "landscape", campfire: 0 });
-    expect(header(a.gif)).toEqual({ magic: "GIF89a", width: 1600, height: 896 });
+    expect(header(a.gif)).toEqual({ magic: "GIF89a", width: 1600, height: 1152 });
     expect(a.frames).toBeGreaterThan(1);
     expect(renderElementalGif(PLOTS, { layout: "landscape", campfire: 0 }).gif.equals(a.gif)).toBe(true);
   });

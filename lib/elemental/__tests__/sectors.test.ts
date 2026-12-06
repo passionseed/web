@@ -7,8 +7,9 @@ import { join } from "node:path";
 
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 
-import { SPOTS, TILE_BY_CODE } from "../../../bot/src/quests/island/scene";
+import { MAX_WIDTH, SPOTS, TILE_BY_CODE } from "../../../bot/src/quests/island/scene";
 import { DEFAULT_OUT, POOL_ORDER, buildSlotPool, renderSlotPool, sha256, writeSlotPool } from "../../../scripts/elemental/gen-slot-pool";
+import { country } from "../island/country";
 import { ORIENTATIONS, elementalLayout, plazaCentrePx, sectorOfTile, spotFor, tileAt, treeBase } from "../island/layout";
 import { ElementalSceneError, MAX_BADGE_PIPS, buildElementalScene, type ElementalPlotInput } from "../island/scene";
 import {
@@ -142,9 +143,11 @@ describe("candidateSlots", () => {
   it("overflows next to its own sector, not across the island", () => {
     const fire = new Set(sectorSlots("fire"));
     const firstOverflow = candidateSlots("fire", fire)[0];
+    // Measured on the country map, where each slot stands now.
+    const spots = country().spots;
     const near = [...fire].map((slot) => {
-      const a = SPOTS[slot - 1];
-      const b = SPOTS[firstOverflow - 1];
+      const a = spots[slot - 1];
+      const b = spots[firstOverflow - 1];
       return Math.hypot(a.x - b.x, a.y - b.y);
     });
     expect(Math.min(...near)).toBeLessThanOrEqual(5);
@@ -199,17 +202,18 @@ describe("layouts", () => {
   const land = elementalLayout("landscape");
   const portrait = elementalLayout("portrait");
 
-  it("landscape is SHIFT's 200-slot island: 100 x 56 tiles, 1600 x 896 px", () => {
-    expect([land.cols, land.rows, land.width, land.height, land.tile]).toEqual([100, 56, 1600, 896, 16]);
+  it("landscape is SHIFT's width with room for real geography: 100 x 72 tiles, 1600 x 1152 px (Discord's width cap)", () => {
+    expect([land.cols, land.rows, land.width, land.height, land.tile]).toEqual([100, 72, 1600, 1152, 16]);
+    expect(land.width).toBeLessThanOrEqual(MAX_WIDTH);
     expect(land.tiles).toHaveLength(land.cols * land.rows);
   });
 
-  it("portrait is 56 x 100 tiles and fits 1080 x 1600 at scale 1", () => {
-    expect([portrait.cols, portrait.rows, portrait.width, portrait.height]).toEqual([56, 100, 896, 1600]);
-    expect(portrait.width).toBeLessThanOrEqual(1080);
-    expect(portrait.height).toBeLessThanOrEqual(1600);
-    expect(portrait.landBoxPx.x + portrait.landBoxPx.w).toBeLessThanOrEqual(1080);
-    expect(portrait.landBoxPx.y + portrait.landBoxPx.h).toBeLessThanOrEqual(1600);
+  it("portrait is 72 x 100 tiles, and its land box fits the card's island area (1080 x 1456) at scale 1", () => {
+    expect([portrait.cols, portrait.rows, portrait.width, portrait.height]).toEqual([72, 100, 1152, 1600]);
+    expect(portrait.landBoxPx.w).toBeLessThanOrEqual(1080);
+    expect(portrait.landBoxPx.h).toBeLessThanOrEqual(1456);
+    expect(portrait.landBoxPx.x + portrait.landBoxPx.w).toBeLessThanOrEqual(portrait.width);
+    expect(portrait.landBoxPx.y + portrait.landBoxPx.h).toBeLessThanOrEqual(portrait.height);
   });
 
   it("portrait is the exact transpose of landscape", () => {
@@ -270,10 +274,10 @@ describe("layouts", () => {
     expect(wrong).toEqual([]);
   });
 
-  it("transposes each tree's footprint centre, and landscape trees stand where SHIFT draws them", () => {
+  it("transposes each tree's footprint centre, and landscape trees stand on their country spot", () => {
     for (const slot of ALL_SLOTS) {
       const a = treeBase(land, slot);
-      const s = SPOTS[slot - 1];
+      const s = country().spots[slot - 1];
       expect(a).toEqual({ cx: (land.pcx + s.x + 1) * 16, baseY: (land.pcy + s.y + 1) * 16 });
       // Footprint centre: (cx, baseY - 16) in landscape is (baseY - 16, cx) in portrait.
       const b = treeBase(portrait, slot);
@@ -291,8 +295,13 @@ describe("layouts", () => {
   });
 });
 
-/** Compile-time checks on the scene input type: no names, no Discord, no free text. */
-type InputKey = keyof ElementalPlotInput;
+/**
+ * Compile-time checks on the scene input type: no Discord, no people, no free
+ * text, except `name`: the team's project name, drawn on its plot in place of
+ * the number (Big, 2026-12-05; names.ts). It is checked apart, below.
+ */
+type InputKey = Exclude<keyof ElementalPlotInput, "name">;
+const teamName: "name" extends keyof ElementalPlotInput ? true : false = true;
 type Forbidden = Extract<InputKey, `${string}${"name" | "Name" | "discord" | "Discord" | "user" | "member" | "project" | "registration"}${string}`>;
 type StringKeys = { [K in InputKey]: ElementalPlotInput[K] extends string ? (string extends ElementalPlotInput[K] ? K : never) : never }[InputKey];
 const noForbiddenKeys: [Forbidden] extends [never] ? true : false = true;
@@ -306,8 +315,8 @@ const exactKeys: [InputKey] extends ["slot" | "element" | "counted" | "lit" | "b
 describe("scene", () => {
   const row = (slot: number, element: SectorElement, counted = 0, lit = false, badges = 0): ElementalPlotInput => ({ slot, element, counted, lit, badges });
 
-  it("has an input type with only slot, element, counted, lit and badges", () => {
-    expect([noForbiddenKeys, noFreeTextKeys, exactKeys]).toEqual([true, true, true]);
+  it("has an input type with only slot, element, counted, lit and badges, plus the team's name", () => {
+    expect([noForbiddenKeys, noFreeTextKeys, exactKeys, teamName]).toEqual([true, true, true, true]);
     // @ts-expect-error a name is not part of the input
     const named: ElementalPlotInput = { slot: 1, element: "fire", counted: 0, lit: false, badges: 0, project_name: "x" };
     // @ts-expect-error a Discord id is not part of the input
@@ -323,7 +332,7 @@ describe("scene", () => {
 
   it("maps rows to a fixed-size scene in slot order", () => {
     const scene = buildElementalScene([row(40, "fire", 9, true, 7), row(3, "water", 2), row(200, "aether", 0, false, 1)]);
-    expect([scene.v, scene.slots, scene.cols, scene.rows]).toEqual([1, 200, 100, 56]);
+    expect([scene.v, scene.slots, scene.cols, scene.rows]).toEqual([1, 200, 100, 72]);
     expect(scene.plots.map((p) => p.slot)).toEqual([3, 40, 200]);
     const fire = scene.plots[1];
     expect(fire).toEqual({ slot: 40, element: "fire", sector: sectorOf(40), stage: 7, counted: 9, lit: true, badges: MAX_BADGE_PIPS });
@@ -333,7 +342,7 @@ describe("scene", () => {
 
   it("is the same size with no teams", () => {
     const scene = buildElementalScene([]);
-    expect([scene.cols, scene.rows, scene.plots]).toEqual([100, 56, []]);
+    expect([scene.cols, scene.rows, scene.plots]).toEqual([100, 72, []]);
   });
 
   it("refuses bad rows with a slot-only detail", () => {

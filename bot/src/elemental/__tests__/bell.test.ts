@@ -11,7 +11,7 @@ import { ElementalError, type ElementalApi } from "../api";
 import type { ElementalEventMap, ElementalRuntime } from "../context";
 import { BELL } from "../copy/bell";
 import { BELL_KIND, RETRY_DELAYS_MS, bellFor, bellNonce, feature, standingTarget, type Bell } from "../features/bell";
-import { healthSettings, healthTotalsOfPlots } from "../features/schedule";
+import { healthSettings, healthTotalsOfPlots, islandNames } from "../features/schedule";
 import { createRuntime } from "../index";
 import { registry } from "../registry";
 
@@ -447,10 +447,15 @@ describe("the post", () => {
     const settings = (await s.rt.settings.get(GUILD))!;
     const draw = (fireLit: boolean) => {
       const plots: ElementalPlotInput[] = [
-        { slot: 3, element: "water", counted: 1, lit: true, badges: 0 },
-        { slot: 7, element: "fire", counted: 2, lit: fireLit, badges: 0 },
+        { slot: 3, element: "water", counted: 1, lit: true, badges: 0, name: "Bus Board" },
+        { slot: 7, element: "fire", counted: 2, lit: fireLit, badges: 0, name: "Canteen Map" },
       ];
-      return renderIsland(buildElementalScene(plots), { layout: "landscape", health: healthFor(healthTotalsOfPlots(plots), healthSettings(settings)) }).png;
+      // The teams' names on their plots, in place of the numbers (Big, 2026-12-05).
+      return renderIsland(buildElementalScene(plots), {
+        layout: "landscape",
+        health: healthFor(healthTotalsOfPlots(plots), healthSettings(settings)),
+        names: islandNames(),
+      }).png;
     };
     expect(file.data.equals(draw(true))).toBe(true);
     expect(file.data.equals(draw(false))).toBe(false);

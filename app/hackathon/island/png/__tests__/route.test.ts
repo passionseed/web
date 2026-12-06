@@ -68,7 +68,7 @@ describe("GET /hackathon/island/png", () => {
     expect(res.headers.get("content-type")).toBe("image/png");
     expect(res.headers.get("cache-control")).toBe("public, max-age=60");
     const { png, bytes } = await decode(res);
-    expect([png.width, png.height]).toEqual([1600, 896]);
+    expect([png.width, png.height]).toEqual([1600, 1152]);
     expect({ width: png.width, height: png.height }).toEqual(PICTURE_SIZE.landscape);
     expectNoPeople(res, bytes);
     expect(mockIsland).toHaveBeenCalledWith("elemental-2026");
@@ -77,7 +77,7 @@ describe("GET /hackathon/island/png", () => {
   it("draws the portrait island when asked", async () => {
     mockIsland.mockResolvedValue(island(30));
     const { png } = await decode(await get("?layout=portrait&v=abc"));
-    expect([png.width, png.height]).toEqual([896, 1600]);
+    expect([png.width, png.height]).toEqual([1152, 1600]);
     expect({ width: png.width, height: png.height }).toEqual(PICTURE_SIZE.portrait);
   });
 

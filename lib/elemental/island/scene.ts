@@ -2,10 +2,10 @@
  * The Elemental island as data: team rows in, a scene the compositor draws.
  *
  * The input is the island state's rows ({slot, element, counted, lit,
- * badges}) and nothing else: no project names, no Discord ids, no people.
- * Names and the project legend travel in message text, never in the picture.
- * Rows with extra fields are read field by field, so nothing else can reach
- * the scene.
+ * badges, name}) and nothing else: no Discord ids, no people. `name` is the
+ * team's project name (elemental_teams.project_name), drawn on its plot in
+ * place of the number (Big, 2026-12-05); never a person's name. Rows with
+ * extra fields are read field by field, so nothing else can reach the scene.
  *
  * The island size is fixed (200 slots, SHIFT's 100 x 56 tile island), so the
  * picture never resizes as teams arrive and every plot keeps its place.
@@ -13,6 +13,7 @@
  * both. Pure and deterministic.
  */
 import { elementalLayout } from "./layout";
+import { cleanName } from "./names";
 import { ELEMENTAL_SLOTS, SECTOR_ORDER, sectorOf, type SectorElement } from "./sectors";
 
 /** Highest tree stage (SHIFT's stage_7). */
@@ -30,6 +31,8 @@ export interface ElementalPlotInput {
   lit: boolean;
   /** Badges earned (badge pips), 0 or more. */
   badges: number;
+  /** The team's project name (elemental_teams.project_name); missing or empty shows the plot number. */
+  name?: string | null;
 }
 
 /** Most badge pips drawn on one plot. */
@@ -46,6 +49,8 @@ export interface ElementalScenePlot {
   lit: boolean;
   /** Pips to draw: 0..MAX_BADGE_PIPS. */
   badges: number;
+  /** The team's project name, cleaned (names.ts cleanName); absent shows the plot number. */
+  name?: string;
 }
 
 export interface ElementalScene {
@@ -88,7 +93,9 @@ export function buildElementalScene(rows: readonly ElementalPlotInput[]): Elemen
     if (!(SECTOR_ORDER as readonly string[]).includes(row.element)) throw new ElementalSceneError("bad_element", `slot ${slot}`);
     const counted = count(row.counted, slot, "counted");
     teams[row.element] += 1;
+    const name = cleanName(row.name);
     return {
+      ...(name ? { name } : {}),
       slot,
       element: row.element,
       sector: sectorOf(slot)!,

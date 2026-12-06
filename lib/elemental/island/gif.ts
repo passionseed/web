@@ -6,11 +6,11 @@
  *
  * The Elemental layout is SHIFT's 200-slot island, so it maps onto SHIFT's
  * scene as is: its tiles, its plaza well and each plot's tree. What only
- * Elemental draws (healing's sick look, element flags, lanterns, plot tags and
- * badge pips) goes over every frame, in render.ts's order. With a `board`
- * panel the island is cropped to its land and the panel stacked under it; the
- * bot's 20:30 card no longer does that, it posts the leaderboard as its own
- * PNG beside the landscape map (bot/src/elemental/features/schedule.ts cardFiles).
+ * Elemental draws (healing's sick look, element flags, lanterns, plot tags (team
+ * names, or numbers) and badge pips) goes over every frame, in render.ts's order.
+ * With a `board` panel the island is cropped to its land and the panel stacked
+ * under it; the bot's 20:30 card no longer does that, it posts the leaderboard
+ * as its own PNG beside the landscape map (bot/src/elemental/features/schedule.ts cardFiles).
  *
  * Pure and deterministic: the same plots and options give the same bytes.
  */
@@ -22,16 +22,20 @@ import type { LiveActor } from "../../shift-island/live/types";
 
 import { paintHealth } from "./healing";
 import { elementalLayout, plazaCentrePx, type ElementalLayout, type Orientation } from "./layout";
-import { placePlot, type PlotDrawing } from "./overlays";
-import { drawTag, TAG_GLYPH } from "./pixelFont";
-import { normalizeHealth, readPlots, type ElementalRenderOptions } from "./render";
+import { namesFor } from "./names";
+import { growLabels, labelRooms, placePlot, type PlotDrawing } from "./overlays";
+import { TAG_GLYPH } from "./pixelFont";
+import { drawTags, normalizeHealth, readPlots, type ElementalRenderOptions } from "./render";
 import type { ElementalScene } from "./scene";
 import { SECTOR_ORDER } from "./sectors";
 import { Surface } from "./surface";
+import { paintTerrain } from "./terrain";
 
 export interface ElementalGifOptions {
   layout: Orientation;
   health?: ElementalRenderOptions["health"];
+  /** A canvas and font for team names over the plots (names.ts); left out, plot numbers. */
+  names?: ElementalRenderOptions["names"];
   /**
    * A panel drawn once (the bot's leaderboard, bot/src/elemental/board.ts),
    * as wide as the layout: the island is cropped to its land (plus a strip of
@@ -102,13 +106,22 @@ export interface ElementalFrames {
   actors: LiveActor[];
   /** Elemental's own pieces over a full-scene frame, then the crop and the board. */
   decorate: (frame: PixelImage) => PixelImage;
+  /** The country's terrain, painted once on the baked land layer's packed RGBA words (before the live trees). */
+  land: (words: Uint32Array) => void;
 }
 
 export function elementalFrames(scene: Pick<ElementalScene, "plots">, options: ElementalGifOptions): ElementalFrames {
   const orientation: Orientation = options.layout === "portrait" ? "portrait" : "landscape";
   const layout = elementalLayout(orientation);
   const inputs = readPlots(scene);
-  const plots = inputs.map((p) => placePlot(layout, p));
+  const fitName = namesFor(options.names, orientation);
+  const rooms = fitName ? labelRooms(layout, inputs) : null;
+  let plots = inputs.map((p) => {
+    const room = rooms?.get(p.slot);
+    return placePlot(layout, p, fitName?.(p.name, room && room.left + room.right) ?? null, room);
+  });
+  // The same second pass as render.ts: a cut name grows into room its neighbours left free.
+  if (fitName) plots = growLabels(layout, plots, inputs, labelRooms(layout, inputs, false), (p, room) => fitName(p.name, room));
   const health = normalizeHealth(options.health);
   const sick = SECTOR_ORDER.some((e) => health[e] < 1);
 
@@ -131,7 +144,7 @@ export function elementalFrames(scene: Pick<ElementalScene, "plots">, options: E
       surface.sprite(p.flag.sprite, p.flag.x, p.flag.y);
       if (p.lantern) surface.sprite(p.lantern.sprite, p.lantern.x, p.lantern.y);
     }
-    for (const p of plots) drawTag(surface, p.slot, p.tag);
+    drawTags(surface, plots);
     for (const p of plots) for (const pip of p.pips) surface.sprite(pip.sprite, pip.x, pip.y);
 
     const out = PixelImage.opaque(layout.width, crop.h + (board?.height ?? 0));
@@ -146,12 +159,14 @@ export function elementalFrames(scene: Pick<ElementalScene, "plots">, options: E
   const campfire = options.campfire === undefined ? null : { count: whole(options.campfire) };
   const visitors = options.visitors ? { count: whole(options.visitors), team: 0, me: false } : null;
   const actors = plazaWorld(shiftScene, { festival: null, pins: null, campfire, visitors }).actors;
-  return { layout, scene: shiftScene, actors, decorate };
+  const slots = plots.map((p) => p.slot);
+  const land = (words: Uint32Array) => paintTerrain({ px: words, width: layout.width, height: layout.height }, layout, slots);
+  return { layout, scene: shiftScene, actors, decorate, land };
 }
 
 /** The island with the bot's plain tiles (the fallback when the web look cannot be drawn). */
 export function renderElementalGif(scene: Pick<ElementalScene, "plots">, options: ElementalGifOptions): RenderedElementalGif {
   const f = elementalFrames(scene, options);
-  const rendered = renderSceneGif(f.scene, { scale: options.scale ?? 1, actors: f.actors, decorate: f.decorate });
+  const rendered = renderSceneGif(f.scene, { scale: options.scale ?? 1, actors: f.actors, decorate: f.decorate, land: (img) => f.land(img.words()) });
   return { gif: rendered.gif, width: rendered.width, height: rendered.height, frames: rendered.frames };
 }

@@ -71,6 +71,12 @@ export interface SceneGifOptions {
    * and its leaderboard panel.
    */
   decorate?: (frame: PixelImage) => PixelImage;
+  /**
+   * Called once on the baked land layer (tiles, well, banner) before any
+   * frame is drawn: paints over the ground under the trees. Elemental uses it
+   * for its country's terrain; SHIFT never passes it.
+   */
+  land?: (land: PixelImage) => void;
 }
 
 export interface RenderedGif {
@@ -148,12 +154,13 @@ interface Painter {
   night: boolean;
 }
 
-function painter(scene: IslandScene, phase: LightPhase): Painter {
+function painter(scene: IslandScene, phase: LightPhase, paintGround?: (land: PixelImage) => void): Painter {
   const data = buildAtlasData(phase, allSprites(), stylesOf(scene.trees));
   const atlas = new PixelImage(data.width, data.height, data.data);
   const model = sceneModel(scene);
   const land = new PixelImage(scene.width, scene.height);
   paintLand(new PixelContext(land), model, atlas, data.rects);
+  paintGround?.(land);
   const overlay = new PixelImage(scene.width, scene.height);
   paintOverlay(new PixelContext(overlay), model, atlas, data.rects);
   return {
@@ -255,7 +262,7 @@ export function renderSceneGif(scene: IslandScene, options: SceneGifOptions = {}
   const view = options.view ?? { x: 0, y: 0, w: scene.width, h: scene.height };
   if (view.w < 1 || view.h < 1) throw new RenderError("bad_plot", `empty view ${view.w}x${view.h}`);
   const actors = (options.actors ?? []).map(loopActor);
-  const p = painter(scene, options.phase ?? "day");
+  const p = painter(scene, options.phase ?? "day", options.land);
   const decorate = options.decorate ?? ((frame: PixelImage) => frame);
 
   // Ticks grouped into frames: a new frame only where something changed.

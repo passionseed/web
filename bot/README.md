@@ -220,7 +220,7 @@ modules in the same container (`docs/runbooks/elemental-island.md`, section H).
   (that day's `/el card-override` image, else `ELEMENTAL_CARD_URL` with a
   10-second timeout, each one image as it is; else ONE message with two
   images: the moving landscape island `card-map.gif`, then the leaderboard
-  `card-board.png`, 1071 px wide so it keeps the map's shape, its top three
+  `card-board.png`, 833 px wide so it keeps the map's shape, its top three
   teams by name (the plot number when a name is empty); the still pixel card
   if either cannot be drawn, never the board without the island), totals in
   the caption. Demo Day's post is
