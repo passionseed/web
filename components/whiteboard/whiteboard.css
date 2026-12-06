@@ -1905,16 +1905,16 @@ body:has(.whiteboard-room .excalidraw.theme--dark) .wb-dot--bg:is([aria-pressed=
     opacity: 1;
   }
 }
-/* Tiny tracked section labels. In the Apps menu they are numbered: "01 เกม · Games". */
+/* Small section labels, untracked for Thai. In the Apps menu they are numbered: "01 เกม · Games". */
 .wb-popover__label {
   display: flex;
   align-items: baseline;
   gap: 8px;
   padding: 6px 8px 4px;
-  font-size: 0.66rem;
+  font-size: 0.75rem;
   font-weight: 500;
-  letter-spacing: 0.1em;
-  line-height: 14px;
+  letter-spacing: 0;
+  line-height: 1.5;
   color: var(--wb-text-soft);
 }
 .wb-apps {
@@ -2168,10 +2168,12 @@ body:has(.whiteboard-room .excalidraw.theme--dark) .wb-dot--bg:is([aria-pressed=
 .wb-dialog__rule {
   border-top: 1px dashed var(--wb-hairline-strong);
 }
+/* Small labels: Thai at a readable size and untracked (tracking pulls Thai vowels apart). */
 .wb-label {
-  font-size: 0.66rem;
+  font-size: 0.75rem;
   font-weight: 500;
-  letter-spacing: 0.1em;
+  letter-spacing: 0;
+  line-height: 1.5;
   color: var(--wb-text-soft);
 }
 .wb-link {
@@ -3047,7 +3049,8 @@ body:has([data-quest-menu][role="dialog"]) .wb-quest-label-card {
 
 /* Menu and kit section labels: plain small Thai, no numbers or tracking (tracking pulls Thai vowels apart). */
 .wb-menu-section > .wb-popover__label::before,
-.whiteboard-kit h3::before {
+.whiteboard-kit h3::before,
+.wb-sec__title::before {
   content: none;
 }
 .wb-menu-section > .wb-popover__label,
@@ -3137,6 +3140,16 @@ body:has([data-quest-menu][role="dialog"]) .wb-quest-label-card {
     inset: -7px;
   }
   .wb-touch-44 {
+    min-height: 44px;
+  }
+  /* The dot-grid switch is 26px tall: grow its hit area to 44. */
+  .wb-switch::before {
+    content: "";
+    position: absolute;
+    inset: -9px 0;
+  }
+  /* The calendar's add/edit form: kinds, fields and its buttons. */
+  .wb-block-form :is(button, input:not([type="checkbox"]), select) {
     min-height: 44px;
   }
 }
