@@ -1,7 +1,8 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 
 import { fullHealth } from "@/lib/elemental/island/healing";
 import type { ElementalPublicEdition, ElementalPublicIsland } from "@/lib/supabase/elemental";
+import { ISLAND_COPY } from "@/components/hackathon/elemental/island/copy";
 
 const mockIsland = jest.fn<Promise<ElementalPublicIsland | null>, [ElementalPublicEdition]>();
 
@@ -43,8 +44,10 @@ describe("/hackathon/island page", () => {
     });
     await renderPage({});
     expect(mockIsland).toHaveBeenCalledWith("elemental-2026");
-    expect(screen.getByText("Soil Diary")).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument();
+    // The legend opens in a sheet from the floating plot-list button.
+    fireEvent.click(screen.getByRole("button", { name: ISLAND_COPY.legendButton }));
+    expect(screen.getByRole("dialog")).toHaveTextContent("Soil Diary");
   });
 
   it("passes ?screen=1 and an allowed ?edition through", async () => {

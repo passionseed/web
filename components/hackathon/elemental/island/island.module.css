@@ -1,10 +1,20 @@
 /*
- * /hackathon/island: the Elemental island, read-only. Mobile-first with a
- * 16px gutter; flat colour only (no gradients, glows or eyebrow labels).
- * Colours are the Elemental brand tokens (components/hackathon/poster/elemental/brand.ts:
- * char, cream, smoke, ash); element colours come in as --el per row from
+ * /hackathon/island: the Elemental island, full screen like SHIFT High
+ * Island's world (components/shift/island/world.module.css): the island edge
+ * to edge in a fixed box that pans by native scroll and pinch, a quiet title
+ * card and a few controls floating over it, sheets over that. Flat colour
+ * only (no gradients, glows, blur or eyebrow labels). Colours are the
+ * Elemental brand tokens (components/hackathon/poster/elemental/brand.ts:
+ * char, cream, smoke, ash); element colours come in as --el from
  * bot/assets/elemental/sprites.ts ELEMENT_COLOURS, the island's own flags.
  */
+
+/* While the island is on screen the page itself never scrolls: only the world pans (SHIFT's rule). */
+:global(html):has(.page),
+:global(body):has(.page) {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
 
 .page {
   --ground: #1e1c1a; /* EL.char */
@@ -13,68 +23,39 @@
   --text: #f3efe6; /* EL.cream */
   --text-dim: #c9c4bb; /* EL.ash */
   --sea: #438eac; /* the island's water (bot/assets/island/sprites.ts), shown while the picture loads */
+  --float: rgb(30 28 26 / 0.9); /* char over sea and land, readable on both */
 
-  min-height: 100dvh;
-  background: var(--ground);
+  position: fixed;
+  inset: 0;
+  background: var(--sea);
   color: var(--text);
   font-family: var(--font-trirong), "Noto Serif Thai", serif;
-  padding: 24px 16px 48px;
-  box-sizing: border-box;
-  overflow-x: clip;
 }
 
-.inner {
-  max-width: 1120px;
-  margin: 0 auto;
-  display: grid;
-  gap: 24px;
-  min-width: 0;
-}
+/* ---------------------------------------------------------------- world */
 
-.header h1 {
-  margin: 0;
-  font-weight: 300;
-  font-size: 32px;
-  line-height: 1.2;
-}
-
-.header p {
-  margin: 8px 0 0;
-  color: var(--text-dim);
-  font-size: 16px;
-  line-height: 1.5;
-}
-
-.figure {
-  margin: 0;
-  display: grid;
-  gap: 8px;
-  min-width: 0;
-}
-
-/*
- * The island box scrolls natively: pan with a finger or a mouse drag, and
- * pinch-zoom stays on. Close up (the default) a phone shows the portrait
- * island 1000px wide, so no two plot buttons overlap (40 x 44 px at least); "whole" fits it to
- * the width. On wider screens both are the same and the toggle is hidden.
- */
 .world {
-  position: relative;
+  position: fixed;
+  inset: 0;
+  z-index: 0;
   overflow: auto;
-  overscroll-behavior: contain;
+  overscroll-behavior: none;
   background: var(--sea);
-  touch-action: pan-x pan-y pinch-zoom;
   -webkit-overflow-scrolling: touch;
+  /* Native panning, and pinch-zoom stays on. */
+  touch-action: pan-x pan-y pinch-zoom;
+  scrollbar-width: none;
+  /* Focus keeps a plot clear of the title card and the control bar. */
+  scroll-padding: calc(env(safe-area-inset-top) + var(--room-top, 72px)) 12px calc(env(safe-area-inset-bottom) + var(--room-bottom, 80px));
   -webkit-tap-highlight-color: transparent;
-  scrollbar-width: thin;
 }
 
-.world[data-zoom="close"] {
-  max-height: 72svh;
+.world::-webkit-scrollbar {
+  display: none;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .world[data-zoom="close"] {
+  .world {
     cursor: grab;
   }
 
@@ -83,18 +64,51 @@
   }
 }
 
-.islandBox {
+.world[data-screen="true"] {
+  overflow: hidden;
+  cursor: default;
+}
+
+/* Reads env(safe-area-inset-*) for the layout maths; never seen. */
+.safeProbe {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.sizer {
   position: relative;
+  overflow: hidden;
+}
+
+/*
+ * Before the screen is measured (the server's PNG first paint): the whole
+ * island in the middle of the screen, portrait on a phone, landscape from 768px.
+ */
+.sizer[data-measured="false"] {
   width: 100%;
+  height: 100%;
+}
+
+.islandBox,
+.canvasBox {
+  position: absolute;
+}
+
+.sizer[data-measured="false"] .islandBox {
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(calc(100vw - 24px), calc((100dvh - 24px) * 1152 / 1600));
   aspect-ratio: 1152 / 1600;
 }
 
-.world[data-zoom="close"] .islandBox {
-  width: max(100%, 1000px);
-}
-
 .picture,
-.canvasBox,
 .hotspots,
 .liveLabel {
   position: absolute;
@@ -110,7 +124,10 @@
   width: 100%;
   height: 100%;
   image-rendering: pixelated;
+  -webkit-user-select: none;
   user-select: none;
+  -webkit-user-drag: none;
+  pointer-events: none;
 }
 
 /* The canvas fades in over the PNG; the PNG goes once it has (so the swap never flashes). */
@@ -140,11 +157,11 @@
   pointer-events: none;
 }
 
-/* A button over each plot, at least 40 x 44 px close up; the whole island uses the plot's own box. */
+/* A button over each plot: at least 48 x 48 px close up (layout.ts CLOSE_SCALE keeps them apart); the whole island uses the plot's own box. */
 .hotspot {
   position: absolute;
-  width: max(40px, var(--w));
-  height: max(44px, var(--h));
+  width: max(48px, var(--w));
+  height: max(48px, var(--h));
   transform: translate(-50%, -50%);
   padding: 0;
   background: transparent;
@@ -182,6 +199,7 @@
   position: absolute;
   left: 50%;
   bottom: 100%;
+  margin-left: 0;
   transform: translate(-50%, -4px);
   white-space: nowrap;
 }
@@ -197,45 +215,182 @@
   border-radius: 2px;
 }
 
-.hotspot .mineTag {
-  margin-left: 0;
-}
+/* ---------------------------------------------------------------- floating overlays */
 
-.mineBar,
-.zoomBar {
+/* The title card (top left) and the control bar (bottom); taps between them reach the island. */
+.hud {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom))
+    max(12px, env(safe-area-inset-left));
+  pointer-events: none;
 }
 
-.mineBar p {
+.hud > * {
+  pointer-events: auto;
+}
+
+.titleCard {
+  display: grid;
+  gap: 8px;
+  max-width: min(360px, 100%);
+  padding: 4px 4px 4px 12px;
+  background: var(--float);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+.titleCard[data-open="true"],
+.titleCard:has(.hudButton) {
+  padding-bottom: 12px;
+}
+
+.titleRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.title {
   margin: 0;
-  flex: 1 1 220px;
+  font-size: 18px;
+  font-weight: 400;
+  line-height: 1.3;
+}
+
+.titleBody {
+  display: grid;
+  gap: 6px;
+  padding-right: 8px;
+}
+
+.titleBody[hidden] {
+  display: none;
+}
+
+.titleBody p {
+  margin: 0;
   color: var(--text-dim);
-  font-size: 15px;
+  font-size: 14px;
   line-height: 1.5;
 }
 
-.zoomBar {
-  justify-content: flex-end;
+.openLink {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  color: var(--text);
+  font-size: 14px;
+  text-underline-offset: 3px;
 }
 
-.quietButton {
-  min-height: 44px;
-  padding: 8px 14px;
+.titleCard .hudButton {
+  justify-self: start;
+  margin-right: 8px;
+}
+
+.foldButton {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
   background: transparent;
+  color: var(--text);
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+/* The control bar: centred at the foot, one row on a 375px phone (tightened below 400px). */
+.controls {
+  align-self: center;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  max-width: 100%;
+}
+
+.hudButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 8px 14px;
+  background: var(--float);
   color: var(--text);
   border: 1px solid var(--line);
   border-radius: 4px;
   font: inherit;
   font-size: 15px;
+  line-height: 1.2;
   cursor: pointer;
+  transition: transform 80ms ease-out;
 }
 
-.quietButton:focus-visible {
+.hudButton:active {
+  transform: translateY(1px);
+}
+
+/* Narrow phones (375px and down to about 340px): tighter buttons keep the control bar on one row, inside the room layout.ts keeps for it. */
+@media (max-width: 399px) {
+  .controls {
+    gap: 6px;
+  }
+
+  .controls .hudButton {
+    gap: 6px;
+    padding: 8px 10px;
+    font-size: 14px;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .hudButton:hover,
+  .foldButton:hover,
+  .sheetClose:hover {
+    background-color: var(--surface);
+  }
+}
+
+.hudButton:focus-visible,
+.foldButton:focus-visible,
+.openLink:focus-visible {
   outline: 2px solid var(--text);
   outline-offset: 2px;
+}
+
+/* Five tiny bars, one per element, filled like the level bars in the sheet. */
+.miniLevels {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 16px;
+}
+
+.miniBar {
+  display: flex;
+  align-items: flex-end;
+  width: 4px;
+  height: 100%;
+  background: var(--surface);
+}
+
+.miniBar > span {
+  display: block;
+  width: 100%;
+  background: var(--el);
 }
 
 /* The plot sheet: from the bottom on a phone, a side panel on wider screens. */
@@ -251,16 +406,17 @@
 .sheetBackdrop {
   position: absolute;
   inset: 0;
-  background: rgb(0 0 0 / 0.5);
+  /* Light: the island stays visible behind the sheet. */
+  background: rgb(0 0 0 / 0.25);
 }
 
 .sheet {
   position: relative;
   width: 100%;
-  max-height: 85svh;
+  max-height: 62svh;
   overflow-y: auto;
   box-sizing: border-box;
-  padding: 20px 16px calc(24px + env(safe-area-inset-bottom));
+  padding: 20px max(16px, env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
   background: var(--surface);
   color: var(--text);
   border-top: 4px solid var(--el);
@@ -277,6 +433,20 @@
 
 .sheetTitle {
   min-width: 0;
+  padding-right: 64px;
+}
+
+.sheet .sectionTitle {
+  padding-right: 64px;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  margin-top: -8px;
+}
+
+.sheetClose:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
 }
 
 .sheetName {
@@ -287,9 +457,14 @@
   overflow-wrap: anywhere;
 }
 
+/* Top right of every sheet; the sheet's heading leaves room for it. */
 .sheetClose {
+  position: absolute;
+  top: 12px;
+  right: max(12px, env(safe-area-inset-right));
+  z-index: 1;
   min-width: 48px;
-  min-height: 44px;
+  min-height: 48px;
   padding: 8px 12px;
   background: transparent;
   color: var(--text);
@@ -393,31 +568,6 @@
   outline-offset: 3px;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .canvasBox,
-  .picture[data-hidden="true"] {
-    transition: none;
-  }
-}
-
-.openLink {
-  justify-self: start;
-  color: var(--text);
-  font-size: 14px;
-  text-underline-offset: 3px;
-  padding: 8px 0;
-}
-
-/* Phones: bars above the legend, spaced like the rest of the page. */
-.columns {
-  display: grid;
-  gap: 24px;
-  min-width: 0;
-}
-
-.columns > section {
-  min-width: 0;
-}
 
 .sectionTitle {
   margin: 0 0 12px;
@@ -523,36 +673,32 @@
   line-height: 1.5;
 }
 
-.screenNote {
-  color: var(--text-dim);
-  font-family: var(--font-space-mono), ui-monospace, monospace;
-  font-size: 12px;
+
+
+/* ---------------------------------------------------------------- unavailable */
+
+.unavailableBox {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 8px;
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom))
+    max(16px, env(safe-area-inset-left));
+  background: var(--ground);
 }
 
-/* Wider screens: the landscape picture, bars beside the legend. */
+.unavailableBox .title {
+  font-size: 24px;
+}
+
+/* ---------------------------------------------------------------- wider screens */
+
 @media (min-width: 768px) {
-  .page {
-    padding: 32px 24px 64px;
-  }
-
-  .islandBox,
-  .world[data-zoom="close"] .islandBox {
-    width: 100%;
+  .sizer[data-measured="false"] .islandBox {
+    width: min(calc(100vw - 24px), calc((100dvh - 24px) * 1600 / 1152));
     aspect-ratio: 1600 / 1152;
-  }
-
-  .world[data-zoom="close"] {
-    max-height: none;
-  }
-
-  .zoomBar {
-    display: none;
-  }
-
-  /* The landscape island fits the width: the plot's own box, so neighbouring buttons never overlap. */
-  .hotspot {
-    width: var(--w);
-    height: var(--h);
   }
 
   .sheetLayer {
@@ -564,57 +710,95 @@
     width: min(420px, 100%);
     max-height: none;
     border-top: 0;
-    border-left: 4px solid var(--el);
+    border-left: 4px solid var(--el, var(--line));
     border-radius: 0;
-    padding: 24px;
+    padding: 24px max(24px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) 24px;
   }
 
-  .header h1 {
-    font-size: 40px;
-  }
-
-  .columns {
-    display: grid;
-    grid-template-columns: minmax(240px, 1fr) minmax(0, 2fr);
-    gap: 32px;
-    align-items: start;
+  .title {
+    font-size: 20px;
   }
 }
 
-/* ?screen=1: a shared screen or projector. The landscape picture fills the
-   width up to the viewport height; the legend flows into columns below. */
-.screen {
-  padding: 16px;
+@media (prefers-reduced-motion: reduce) {
+  .canvasBox,
+  .picture[data-hidden="true"],
+  .hudButton {
+    transition: none;
+  }
+
+  .hudButton:active {
+    transform: none;
+  }
 }
 
-.screen .inner {
-  max-width: none;
+/* ---------------------------------------------------------------- ?screen=1 */
+
+/* A shared screen or projector: the landscape island alone, the level strip and the refresh note at its foot. */
+.screen .sizer[data-measured="false"] .islandBox {
+  width: min(calc(100vw - 32px), calc((100dvh - 112px) * 1600 / 1152));
+  aspect-ratio: 1600 / 1152;
+}
+
+.screenHud {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  pointer-events: none;
+}
+
+.screenLevels {
+  flex: 1 1 auto;
+  max-width: 960px;
+  padding: 10px 14px;
+  background: var(--float);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+.screenLevels .sectionTitle {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.screenLevels .levels {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 16px;
 }
 
-/* The landscape island as large as the viewport's height allows, centred on the sea. */
-.screen .world {
-  max-height: none;
+/* Each element stacked in its column: name, line, bar. */
+.screenLevels .level {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+}
+
+.screenLevels .levelName {
+  white-space: nowrap;
   overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.screen .islandBox,
-.screen .world[data-zoom] .islandBox {
-  aspect-ratio: 1600 / 1152;
-  width: min(100%, calc((100dvh - 120px) * 1600 / 1152));
-  margin: 0 auto;
+.screenLevels .bar {
+  margin-top: 4px;
 }
 
-.screen .legend {
-  columns: 280px;
-  column-gap: 32px;
-  border-top: 0;
-}
-
-.screen .legendHead {
-  display: none;
-}
-
-.screen .legendRow {
-  break-inside: avoid;
+.screenNote {
+  flex: none;
+  padding: 6px 10px;
+  background: var(--float);
+  border-radius: 4px;
+  color: var(--text-dim);
+  font-family: var(--font-space-mono), ui-monospace, monospace;
+  font-size: 12px;
 }
