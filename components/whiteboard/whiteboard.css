@@ -2725,6 +2725,53 @@ body:has(.whiteboard-room .excalidraw.theme--dark) .wb-dot--bg:is([aria-pressed=
   }
 }
 
+/* ---------- Column guides (components/whiteboard/shift/ColumnGuideLayer.tsx) ---------- */
+
+/* A guide not opened yet in this browser: one vermilion dot, the board's accent, nothing louder. */
+.wb-guide-dot {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--wb-verm);
+  box-shadow: 0 0 0 2px var(--wb-card);
+}
+.wb-guide-panel .wb-guide-step {
+  display: inline-flex;
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  margin-top: 0.15rem;
+  border: 1px solid var(--wb-hairline-strong);
+  border-radius: 999px;
+  font-size: 0.7rem;
+}
+.wb-guide-panel .wb-guide-prompt {
+  border: 1px solid var(--wb-hairline-strong);
+}
+.wb-guide-panel .wb-guide-prompt > button:focus-visible {
+  outline: 2px solid var(--wb-focus);
+  outline-offset: -2px;
+  border-radius: 0.5rem;
+}
+@media (hover: hover) {
+  .wb-guide-panel .wb-guide-prompt > button:hover {
+    background: var(--wb-hover);
+    border-radius: 0.5rem;
+  }
+}
+.wb-guide-panel input {
+  border: 1px solid var(--wb-hairline-strong);
+  background: transparent;
+}
+.wb-guide-panel .wb-guide-preview {
+  background: var(--wb-hover);
+}
+
 /* ---------- Quests (components/whiteboard/quest/) ---------- */
 /* Board tokens, not Tailwind dark: variants: the site's own dark class says nothing about the board's look. */
 
