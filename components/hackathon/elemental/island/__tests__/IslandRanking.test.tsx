@@ -51,6 +51,12 @@ describe("IslandRanking", () => {
     expect(screen.getByText(RANK_COPY.mineUnrated)).toBeInTheDocument();
   });
 
+  it("draws no cut line while every scored team is still above it", () => {
+    render(<IslandRanking ranking={rankIslandTeams([{ slot: 1, scores: [50], counted: 0 }])} plots={plots} />);
+    expect(screen.queryByRole("separator")).toBeNull();
+    expect(screen.getByText(RANK_COPY.prizes)).toBeInTheDocument();
+  });
+
   it("says so when nobody has been scored", () => {
     render(<IslandRanking ranking={{ ranked: [], unrated: [1, 2] }} plots={plots} />);
     expect(screen.getByText(RANK_COPY.none)).toBeInTheDocument();

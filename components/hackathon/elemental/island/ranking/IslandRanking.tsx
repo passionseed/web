@@ -20,6 +20,8 @@ export interface IslandRankingProps {
   plots: readonly ElementalPublicPlot[];
   /** The signed-in student's own plot, or null. */
   mySlot?: number | null;
+  /** ?screen=1 (a projector): rows in columns so the whole race fits. */
+  screen?: boolean;
 }
 
 type ElementStyle = CSSProperties & { "--el": string };
@@ -41,17 +43,20 @@ function Row({ team, plot, mine }: { team: RankedTeam; plot: ElementalPublicPlot
   );
 }
 
-export function IslandRanking({ ranking, plots, mySlot = null }: IslandRankingProps) {
+export function IslandRanking({ ranking, plots, mySlot = null, screen = false }: IslandRankingProps) {
   const plotOf = new Map(plots.map((p) => [p.slot, p]));
   const withPlot = ranking.ranked.filter((t) => plotOf.has(t.slot));
   const onsite = withPlot.filter((t) => t.zone === "onsite");
   const open = withPlot.filter((t) => t.zone === "open");
   const rest = withPlot.filter((t) => t.zone === "rest");
   const mine = mySlot === null ? null : (withPlot.find((t) => t.slot === mySlot) ?? null);
-  const mineUnrated = mySlot !== null && ranking.unrated.includes(mySlot);
+  const unrated = ranking.unrated.filter((slot) => plotOf.has(slot));
+  const mineUnrated = mySlot !== null && unrated.includes(mySlot);
+  // The cut line only means something once a team sits below it.
+  const belowCut = open.length > 0 || rest.length > 0;
 
   return (
-    <section className={styles.section} aria-labelledby="island-ranking" data-testid="island-ranking">
+    <section className={`${styles.section}${screen ? ` ${styles.screen}` : ""}`} aria-labelledby="island-ranking" data-testid="island-ranking">
       <h2 id="island-ranking" className={styles.title}>
         {C.heading}
       </h2>
@@ -59,7 +64,7 @@ export function IslandRanking({ ranking, plots, mySlot = null }: IslandRankingPr
       {mine ? <p className={styles.mineLine}>{C.mineRank(mine.rank)}</p> : mineUnrated ? <p className={styles.mineLine}>{C.mineUnrated}</p> : null}
 
       {withPlot.length === 0 ? (
-        <p className={styles.note}>{C.none}</p>
+        mineUnrated ? null : <p className={styles.note}>{C.none}</p>
       ) : (
         <>
           <h3 className={styles.zoneTitle}>{C.onsiteTitle}</h3>
@@ -68,9 +73,11 @@ export function IslandRanking({ ranking, plots, mySlot = null }: IslandRankingPr
               <Row key={t.slot} team={t} plot={plotOf.get(t.slot)!} mine={t.slot === mySlot} />
             ))}
           </ol>
-          <p className={styles.cut} role="separator" aria-label={C.cutLine}>
-            {C.cutLine}
-          </p>
+          {belowCut ? (
+            <p className={styles.cut} role="separator" aria-label={C.cutLine}>
+              {C.cutLine}
+            </p>
+          ) : null}
           {open.length > 0 ? (
             <>
               <h3 className={styles.openTitle}>{C.openTitle}</h3>
@@ -85,7 +92,8 @@ export function IslandRanking({ ranking, plots, mySlot = null }: IslandRankingPr
           {rest.length > 0 ? <p className={styles.note}>{C.rest(rest.length)}</p> : null}
         </>
       )}
-      {ranking.unrated.length > 0 && withPlot.length > 0 ? <p className={styles.note}>{C.unrated(ranking.unrated.length)}</p> : null}
+      {unrated.length > 0 && withPlot.length > 0 ? <p className={styles.note}>{C.unrated(unrated.length)}</p> : null}
+      <p className={styles.note}>{C.prizes}</p>
     </section>
   );
 }

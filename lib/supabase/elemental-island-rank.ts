@@ -17,7 +17,8 @@ const MAX_SCORE_ROWS = 50_000;
  * still shows without a ranking.
  */
 export async function getElementalIslandRanking(island: ElementalPublicIsland | null): Promise<IslandRanking | null> {
-  if (!island || island.plots.length === 0) return island ? { ranked: [], unrated: [] } : null;
+  // No plots: the legend already says the island is empty, so no ranking at all.
+  if (!island || island.plots.length === 0) return null;
   try {
     const db = createAdminClient();
     const slots = island.plots.map((p) => p.slot);

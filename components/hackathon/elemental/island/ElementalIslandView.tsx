@@ -149,7 +149,7 @@ export function ElementalIslandView({
               <LevelBars island={island} />
               <Legend island={island} />
             </div>
-            {ranking ? <IslandRanking ranking={ranking} plots={island.plots} mySlot={screen ? null : (viewer?.slot ?? null)} /> : null}
+            {ranking ? <IslandRanking ranking={ranking} plots={island.plots} mySlot={screen ? null : (viewer?.slot ?? null)} screen={screen} /> : null}
             {screen ? <span className={styles.screenNote}>{ISLAND_COPY.screenNote}</span> : null}
           </>
         ) : (

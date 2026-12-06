@@ -136,3 +136,15 @@
   margin: 12px 0 0;
   font-size: 15px;
 }
+
+/* ?screen=1 on a projector: two columns of rows so ranks 1-30 fit without scrolling. */
+@media (min-width: 900px) {
+  .screen .list {
+    columns: 2;
+    column-gap: 32px;
+  }
+
+  .screen .row {
+    break-inside: avoid;
+  }
+}

@@ -27,6 +27,9 @@ leaderboard by IG Story approval order. This was the HAC-118 brief's default.
 - Ranks 1-30: rank, project name, element. Below 30: only how many teams, never their names.
 - Teams nobody has scored: a count ("ยังรอทีมงานให้คะแนน").
 - A signed-in student sees their own team's rank wherever it is, and their row is outlined.
+- The cut line shows only once a team sits below rank 20. The top zone says "ตอนนี้" (right now): nothing is final until judging. A line under the ranking says every prize is decided by online judging.
+- `?screen=1` lays the rows out in two columns on wide screens.
+- Scores are read a page of 1,000 at a time (PostgREST's cap), and a slot only counts when it still holds the same project as the island read.
 - Never a score, a note, a staff name or a staff id. `getElementalIslandRanking`
   (`lib/supabase/elemental-island-rank.ts`) returns slots and ranks only.
 
