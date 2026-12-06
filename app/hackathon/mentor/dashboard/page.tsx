@@ -10,15 +10,17 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { OwnerFrame, Tag } from "@/components/hackathon/elemental/owner-kit/OwnerFrame";
 import MentorBookingCard from "@/components/hackathon/mentor/MentorBookingCard";
+import { MentorCalendarSync, type ConnectResult } from "@/components/hackathon/mentor/MentorCalendarSync";
 import { MentorSchedule } from "@/components/hackathon/mentor/MentorSchedule";
 import MentorStatsRow from "@/components/hackathon/mentor/MentorStatsRow";
 import { MentorTeamSubmissions } from "@/components/hackathon/mentor/MentorTeamSubmissions";
 import { DiscordJoin, Section } from "@/components/hackathon/mentor/mentor-ui";
 import { EL } from "@/components/hackathon/poster/elemental/brand";
+import type { CalendarState } from "@/lib/hackathon/elemental/mentor-calendar-sync";
 import { buildMentorSchedule, type OpenSlot } from "@/lib/hackathon/elemental/mentor-schedule";
 import type { MentorProfile, MentorBooking, MentorTeamAssignment } from "@/types/mentor";
 
@@ -68,6 +70,15 @@ export default function MentorDashboardPage() {
   const [openSlots, setOpenSlots] = useState<OpenSlot[]>([]);
   const [dashTab, setDashTab] = useState<DashTab>("bookings");
   const [toggling, setToggling] = useState(false);
+  const [calendar, setCalendar] = useState<CalendarState | null>(null);
+  const [connectResult, setConnectResult] = useState<ConnectResult | null>(null);
+
+  const loadCalendar = useCallback(() => {
+    fetch("/api/hackathon/mentor/google")
+      .then((r) => r.json())
+      .then((data) => data.state && setCalendar(data.state))
+      .catch(() => undefined);
+  }, []);
 
   useEffect(() => {
     fetch("/api/hackathon/mentor/me")
@@ -90,7 +101,15 @@ export default function MentorDashboardPage() {
       .then((r) => r.json())
       .then((data) => setOpenSlots((data.slots ?? []).map((s: OpenSlot) => ({ day_of_week: s.day_of_week, hour: s.hour, minute: s.minute ?? 0 }))))
       .catch(() => undefined);
-  }, [router]);
+
+    loadCalendar();
+    // Back from Google's permission page: say how it went, then clean the address.
+    const came = new URLSearchParams(window.location.search).get("calendar");
+    if (came === "connected" || came === "denied" || came === "failed") {
+      setConnectResult(came);
+      window.history.replaceState(null, "", window.location.pathname);
+    }
+  }, [router, loadCalendar]);
 
   useEffect(() => {
     if (!mentor?.id) return;
@@ -137,7 +156,12 @@ export default function MentorDashboardPage() {
   };
 
   const schedule = useMemo(() => buildMentorSchedule(bookings, openSlots), [bookings, openSlots]);
-  const updateBooking = (updated: MentorBooking) => setBookings((prev) => prev.map((x) => (x.id === updated.id ? updated : x)));
+  const updateBooking = (updated: MentorBooking) => {
+    setBookings((prev) => prev.map((x) => (x.id === updated.id ? updated : x)));
+    // Accepting or cancelling changes what belongs in Google Calendar.
+    loadCalendar();
+  };
+  const savedInCalendar = useMemo(() => (calendar?.configured && calendar.connected ? new Set(calendar.saved) : null), [calendar]);
 
   if (!mentor) {
     return (
@@ -195,6 +219,7 @@ export default function MentorDashboardPage() {
           <Tabs tabs={FILTERS} value={filter} onChange={setFilter} label="ช่วงเวลาของนัด" />
           {filter === "schedule" ? (
             <>
+              <MentorCalendarSync key={connectResult ?? "none"} state={calendar} result={connectResult} onState={setCalendar} />
               {schedule.waiting > 0 && (
                 <p className="mt-6 px-4 py-3 text-[17px] leading-[1.5]" style={{ border: `1px solid ${EL.flameCore}`, fontWeight: 400 }} role="status">
                   มี {schedule.waiting} นัดรอคุณตอบรับ ดูในวันด้านล่าง
@@ -205,7 +230,7 @@ export default function MentorDashboardPage() {
                   ช่วงคุยกับ Mentor จบแล้ว ไม่มีนัดที่กำลังจะถึง
                 </p>
               ) : (
-                <MentorSchedule schedule={schedule} hasOpenHours={openSlots.length > 0} onUpdate={updateBooking} />
+                <MentorSchedule schedule={schedule} hasOpenHours={openSlots.length > 0} onUpdate={updateBooking} savedInCalendar={savedInCalendar} />
               )}
             </>
           ) : schedule.past.length === 0 ? (
