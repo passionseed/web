@@ -19,6 +19,13 @@ export type QaMinutes = (typeof QA_MINUTES)[number];
 /** The Meet link shows (web) and goes out (Discord) this long before the start. */
 export const QA_LINK_LEAD_MS = 10 * 60_000;
 
+/**
+ * With ELEMENTAL_QA_STUDENT_REMINDER on in a server, the bot sends the Meet
+ * link this long before the start instead (bot features/ownerqa.ts), with the
+ * speaker's poster. The web page still shows the link from QA_LINK_LEAD_MS.
+ */
+export const QA_REMINDER_LEAD_MS = 5 * 60_000;
+
 /** The day's list goes to the element's team channels at this Bangkok time. */
 export const QA_DAY_POST_AT = "09:00";
 
@@ -36,6 +43,13 @@ export interface QaSession {
 /** What the bot's feed adds: the staff's Meet link, once they've pasted it. */
 export interface QaFeedSession extends QaSession {
   meetUrl: string | null;
+  /**
+   * The speaker's published poster sheet, a path on the web's own site
+   * ("/hackathon/poster/elemental/qa/sheets/qa-<org>.webp"). The bot resolves
+   * it against the feed's origin, so it never fetches another host. Absent
+   * when the org has no poster.
+   */
+  posterPath?: string;
 }
 
 export function isQaMinutes(value: unknown): value is QaMinutes {
@@ -103,6 +117,13 @@ export function normalizeMeetUrl(value: unknown): string | null {
   return `https://meet.google.com${url.pathname}`;
 }
 
+const POSTER_PATH = /^\/hackathon\/poster\/[a-z0-9-]+(?:\/[a-z0-9-]+)*\/[a-z0-9-]+\.(?:webp|png|jpg)$/;
+
+/** A poster path from the feed, or null when it isn't a plain path under /hackathon/poster/. */
+export function normalizeQaPosterPath(value: unknown): string | null {
+  return typeof value === "string" && value.length <= 200 && POSTER_PATH.test(value) ? value : null;
+}
+
 function obj(v: unknown): Record<string, unknown> {
   return v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
 }
@@ -115,6 +136,7 @@ export function parseQaFeedSession(raw: unknown): QaFeedSession | null {
   if (typeof r.org !== "string" || !ORG.test(r.org)) return null;
   if (typeof r.startsAt !== "string" || Number.isNaN(Date.parse(r.startsAt)) || !isQaMinutes(r.minutes)) return null;
   const name = typeof r.name === "string" && r.name.trim() ? r.name.trim().slice(0, 120) : r.org;
+  const posterPath = normalizeQaPosterPath(r.posterPath);
   return {
     org: r.org,
     name,
@@ -122,6 +144,7 @@ export function parseQaFeedSession(raw: unknown): QaFeedSession | null {
     startsAt: new Date(Date.parse(r.startsAt)).toISOString(),
     minutes: r.minutes,
     meetUrl: normalizeMeetUrl(r.meetUrl),
+    ...(posterPath ? { posterPath } : {}),
   };
 }
 
