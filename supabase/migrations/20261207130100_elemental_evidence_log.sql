@@ -35,7 +35,9 @@ AS $$
 BEGIN
   IF NEW.evidence_boxes IS DISTINCT FROM OLD.evidence_boxes THEN
     INSERT INTO public.elemental_evidence_log (team_id, edition, boxes, previous_boxes, at)
-    VALUES (NEW.id, NEW.edition, NEW.evidence_boxes, OLD.evidence_boxes, coalesce(NEW.evidence_at, now()));
+    -- The sweep stamps evidence_at with the change; any other writer gets now(), never an old stamp.
+    VALUES (NEW.id, NEW.edition, NEW.evidence_boxes, OLD.evidence_boxes,
+      CASE WHEN NEW.evidence_at IS NOT NULL AND NEW.evidence_at IS DISTINCT FROM OLD.evidence_at THEN NEW.evidence_at ELSE now() END);
   END IF;
   RETURN NEW;
 END;
@@ -46,4 +48,6 @@ REVOKE ALL ON FUNCTION public.elemental__evidence_log_trigger() FROM PUBLIC, ano
 DROP TRIGGER IF EXISTS elemental_teams_evidence_log ON public.elemental_teams;
 CREATE TRIGGER elemental_teams_evidence_log
   AFTER UPDATE OF evidence_boxes ON public.elemental_teams
-  FOR EACH ROW EXECUTE FUNCTION public.elemental__evidence_log_trigger();
+  FOR EACH ROW
+  WHEN (OLD.evidence_boxes IS DISTINCT FROM NEW.evidence_boxes)
+  EXECUTE FUNCTION public.elemental__evidence_log_trigger();
