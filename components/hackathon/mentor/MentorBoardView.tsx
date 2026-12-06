@@ -53,7 +53,7 @@ function FullBoard({ bookingId, elements, onClose }: Props & { onClose: () => vo
   return (
     <div className="fixed inset-0 z-[80] flex flex-col" style={{ background: INK, color: CREAM }} role="dialog" aria-modal="true" aria-label="บอร์ดเต็มของทีม">
       <div className="flex flex-none items-center justify-between gap-3 px-3 py-1" style={{ borderBottom: RULE }}>
-        <p className="truncate text-[15px]">บอร์ดเต็มของทีม ดูได้อย่างเดียว</p>
+        <p className="truncate text-[15px]">{portrait ? "บอร์ดเต็มของทีม" : "ปัดซ้ายขวาเพื่อดูแต่ละช่อง ใช้สองนิ้วซูม"}</p>
         <button type="button" onClick={onClose} className="min-h-[44px] flex-none px-3 text-[16px] underline underline-offset-4">
           ปิด
         </button>
@@ -74,7 +74,7 @@ function FullBoard({ bookingId, elements, onClose }: Props & { onClose: () => vo
         </div>
       ) : (
         <div className="min-h-0 flex-1">
-          <BoardCanvas bookingId={bookingId} elements={elements} />
+          <BoardCanvas bookingId={bookingId} elements={elements} fit="height" />
         </div>
       )}
     </div>
@@ -111,7 +111,7 @@ export function MentorBoardView({ bookingId, elements }: Props) {
         ดูบอร์ดเต็ม
       </button>
       <p className="mt-2 text-[15px] leading-[1.5]" style={{ color: "rgba(243,239,230,0.75)" }}>
-        ภาพด้านบนคือทั้งบอร์ดแบบย่อ บอร์ดเต็มใช้กับโทรศัพท์แนวนอน เลื่อนและซูมได้
+        ภาพด้านบนคือทั้งบอร์ดแบบย่อ กดปุ่มแล้วหมุนโทรศัพท์เป็นแนวนอน เพื่ออ่านโน้ตทีละช่อง
       </p>
     </div>
   );

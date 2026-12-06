@@ -3,7 +3,7 @@
 import "@excalidraw/excalidraw/index.css";
 import "@/components/whiteboard/whiteboard.css";
 
-import { Excalidraw, exportToBlob } from "@excalidraw/excalidraw";
+import { Excalidraw, exportToBlob, getCommonBounds } from "@excalidraw/excalidraw";
 import type { ExcalidrawElement } from "@excalidraw/excalidraw/element/types";
 import type { BinaryFileData, BinaryFiles, ExcalidrawImperativeAPI, ExcalidrawProps } from "@excalidraw/excalidraw/types";
 import { useEffect, useRef, useState } from "react";
@@ -42,25 +42,53 @@ async function fetchBoardFiles(bookingId: string, elements: Elements): Promise<B
  * A team's board drawn view-only for a mentor the team booked: the board as
  * it was when the page loaded, to pan and zoom. Nothing here saves, syncs or
  * joins the live board, so the team never sees the mentor on it.
+ *
+ * fit "whole" shows the entire board (the panel on a computer). fit "height"
+ * is for a phone on its side: a team board is about four times wider than it
+ * is tall, so the whole board there is a thin strip nobody can read. Instead
+ * the board fills the screen's height, starting at its left edge, and the
+ * mentor swipes sideways through the columns.
  */
-export function BoardCanvas({ bookingId, elements }: Props) {
+export function BoardCanvas({ bookingId, elements, fit = "whole" }: Props & { fit?: "whole" | "height" }) {
   const [view, setView] = useState<ExcalidrawImperativeAPI | null>(null);
+  const box = useRef<HTMLDivElement>(null);
   const [initialData] = useState(() => ({
     elements: elements as unknown as ExcalidrawElement[],
     appState: { viewBackgroundColor: PAPER, theme: "light" as const },
-    scrollToContent: true,
   }));
-  const fitted = useRef(false);
   const asked = useRef(false);
 
-  // Fit the whole board once it is drawn (initialData's own fit misjudges a canvas inside a page).
-  const onChange = () => {
-    if (fitted.current || !view) return;
-    const drawn = view.getSceneElements();
-    if (drawn.length === 0) return;
-    fitted.current = true;
-    view.scrollToContent(drawn, { fitToViewport: true, viewportZoomFactor: 0.95 });
-  };
+  // Place the board once it is drawn, and again when the box changes size (the phone turns).
+  // Done by hand: Excalidraw's own fit rounds the zoom down in steps and leaves a small board.
+  useEffect(() => {
+    const el = box.current;
+    if (!view || !el) return;
+    const place = () => {
+      const drawn = view.getSceneElements();
+      const { width, height } = el.getBoundingClientRect();
+      if (drawn.length === 0 || width < 50 || height < 50) return;
+      const [minX, minY, maxX, maxY] = getCommonBounds(drawn);
+      const w = Math.max(1, maxX - minX);
+      const h = Math.max(1, maxY - minY);
+      const whole = Math.min(width / w, height / h) * 0.96;
+      const zoom = Math.min(2, Math.max(0.1, fit === "height" ? Math.max(whole, (height / h) * 0.96) : whole));
+      // Screen position = (scene position + scroll) * zoom.
+      const scrollX = w * zoom <= width ? (width / zoom - w) / 2 - minX : 12 / zoom - minX;
+      const scrollY = (height / zoom - h) / 2 - minY;
+      view.updateScene({ appState: { zoom: { value: zoom as never }, scrollX, scrollY } });
+    };
+    // Two frames: the canvas has its size only after Excalidraw's first paint.
+    let frame = requestAnimationFrame(() => (frame = requestAnimationFrame(place)));
+    const watch = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(place);
+    });
+    watch.observe(el);
+    return () => {
+      cancelAnimationFrame(frame);
+      watch.disconnect();
+    };
+  }, [view, fit]);
 
   useEffect(() => {
     if (!view || asked.current) return;
@@ -68,7 +96,13 @@ export function BoardCanvas({ bookingId, elements }: Props) {
     void fetchBoardFiles(bookingId, elements).then((files) => files.length && view.addFiles(files));
   }, [view, elements, bookingId]);
 
-  return <Excalidraw excalidrawAPI={setView} initialData={initialData} onChange={onChange} viewModeEnabled UIOptions={VIEW_UI} name="Team board" />;
+  return (
+    <div ref={box} className={`h-full w-full ${fit === "height" ? "mentor-board-bare" : ""}`}>
+      {/* On a phone the menu bar along the bottom has nothing a viewer needs and covers the board. */}
+      {fit === "height" ? <style>{".mentor-board-bare .App-bottom-bar, .mentor-board-bare .layer-ui__wrapper__footer { display: none !important; }"}</style> : null}
+      <Excalidraw excalidrawAPI={setView} initialData={initialData} viewModeEnabled UIOptions={VIEW_UI} name="Team board" />
+    </div>
+  );
 }
 
 /**
