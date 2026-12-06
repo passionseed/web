@@ -17,7 +17,7 @@ import MentorBookingCard from "@/components/hackathon/mentor/MentorBookingCard";
 import { MentorSchedule } from "@/components/hackathon/mentor/MentorSchedule";
 import MentorStatsRow from "@/components/hackathon/mentor/MentorStatsRow";
 import { MentorTeamSubmissions } from "@/components/hackathon/mentor/MentorTeamSubmissions";
-import { Section } from "@/components/hackathon/mentor/mentor-ui";
+import { DiscordJoin, Section } from "@/components/hackathon/mentor/mentor-ui";
 import { EL } from "@/components/hackathon/poster/elemental/brand";
 import { buildMentorSchedule, type OpenSlot } from "@/lib/hackathon/elemental/mentor-schedule";
 import type { MentorProfile, MentorBooking, MentorTeamAssignment } from "@/types/mentor";
@@ -161,6 +161,7 @@ export default function MentorDashboardPage() {
         {mentor.is_approved ? <Tag color={EL.toxicCyan}>อนุมัติแล้ว</Tag> : <Tag color={EL.flameCore}>รอทีมงานอนุมัติ</Tag>}
         {mentor.line_user_id ? <Tag color={EL.toxicCyan}>เชื่อมต่อ LINE แล้ว</Tag> : <Tag>ยังไม่เชื่อมต่อ LINE</Tag>}
       </p>
+      <DiscordJoin />
       {!mentor.is_approved && (
         <p className="mt-3 max-w-[560px] text-[18px] leading-[1.6]" style={{ fontWeight: 300, color: EL.creamSoft }}>
           ทีมนักเรียนจะเห็นโปรไฟล์และจองเวลาของคุณได้เมื่อทีมงานอนุมัติแล้ว ระหว่างนี้ใส่รูปและเวลาที่สะดวกไว้ก่อนได้
