@@ -70,6 +70,27 @@ describe("LessonList", () => {
     expect(within(sections[2]).getAllByRole("link").map((c) => c.getAttribute("href"))).toEqual(["/l/three"]);
   });
 
+  it("links a workshop's Shorts playlist under its heading, in a new tab", () => {
+    const playlist = "https://www.youtube.com/playlist?list=PLabc";
+    render(
+      <LessonList
+        lessons={LESSONS}
+        groups={[
+          { when: "Sun 10:30", title: "Talk", lessonIds: ["one"], shortsPlaylist: playlist },
+          { when: "Sat 10:00", title: "Morning", lessonIds: ["two"] },
+        ]}
+        viewer={{ mode: "watch", reason: "signed_out", progress: {} }}
+        lessonHref={(id) => `/l/${id}`}
+        islandHref="/hackathon/island"
+      />,
+    );
+    const [talk, morning] = screen.getAllByTestId("lesson-section");
+    const link = within(talk).getByRole("link", { name: LEARN_COPY.shortsLink });
+    expect(link).toHaveAttribute("href", playlist);
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(within(morning).queryByRole("link", { name: LEARN_COPY.shortsLink })).toBeNull();
+  });
+
   it("links back to the island", () => {
     renderList({ mode: "watch", reason: "signed_out", progress: {} });
     expect(screen.getByRole("link", { name: LEARN_COPY.toIsland })).toHaveAttribute("href", "/hackathon/island");

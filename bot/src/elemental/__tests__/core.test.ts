@@ -446,6 +446,8 @@ describe("registration", () => {
       "teamroom",
       "ticket",
       "vcboard",
+      "teamnotes",
+      "learn",
       "voicelog",
     ]);
     const dir = path.join(__dirname, "..", "features");

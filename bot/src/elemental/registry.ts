@@ -23,6 +23,8 @@ import { feature as mentor } from "./features/mentor";
 import { feature as teamroom } from "./features/teamroom";
 import { feature as ticket } from "./features/ticket";
 import { feature as vcboard } from "./features/vcboard";
+import { feature as teamnotes } from "./features/teamnotes";
+import { feature as learn } from "./features/learn";
 import { feature as voicelog } from "./features/voicelog";
 
 /**
@@ -48,6 +50,8 @@ export const FEATURES: readonly ElementalFeature[] = [
   teamroom,
   ticket,
   vcboard,
+  teamnotes,
+  learn,
   voicelog,
 ];
 

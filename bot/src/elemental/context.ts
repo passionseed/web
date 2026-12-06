@@ -24,7 +24,7 @@ import { ELEMENTS, GateError, STAFF_ROLES, requireRole, type ElementKey, type Ro
 // elemental_bot_settings_get(guild_id text) → jsonb | null.
 // ---------------------------------------------------------------------------
 
-export const CHANNEL_KEYS = ["start_here", "news", "mirror", "reports", "campfire"] as const;
+export const CHANNEL_KEYS = ["start_here", "news", "mirror", "reports", "campfire", "learn"] as const;
 export type ChannelKey = (typeof CHANNEL_KEYS)[number];
 
 /** One event day's posting times, Bangkok wall clock "HH:MM" (or an ISO time, as SQL stores it). */

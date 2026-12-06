@@ -2,12 +2,14 @@ import type { CSSProperties } from "react";
 
 import { ELEMENT_COLOURS } from "@/bot/assets/elemental/sprites";
 import { ELEMENT_LABELS, type ElementKey } from "@/lib/elemental/core/elements";
+import type { IslandRanking as Ranking } from "@/lib/hackathon/elemental/island-rank";
 import { ELEMENTAL_EVENT_EDITION, type ElementalPublicIsland } from "@/lib/supabase/elemental";
 
 import { ISLAND_COPY } from "./copy";
 import styles from "./island.module.css";
 import { ElementalIslandMap } from "./live/ElementalIslandMap";
 import { elementLevels, pictureVersion, plotLabel, type IslandViewer } from "./model";
+import { IslandRanking } from "./ranking/IslandRanking";
 import { ScreenRefresh } from "./ScreenRefresh";
 
 /**
@@ -28,6 +30,8 @@ export interface ElementalIslandViewProps {
   pngPath?: string;
   /** The signed-in student's own plot (island-viewer.ts); null or absent is the public view. Ignored on the screen. */
   viewer?: IslandViewer | null;
+  /** Rank and the onsite cut (HAC-118); null or absent hides the ranking. */
+  ranking?: Ranking | null;
 }
 
 type ElementStyle = CSSProperties & { "--el": string };
@@ -121,7 +125,13 @@ function Legend({ island }: { island: ElementalPublicIsland }) {
   );
 }
 
-export function ElementalIslandView({ island, screen = false, pngPath = "/hackathon/island/png", viewer = null }: ElementalIslandViewProps) {
+export function ElementalIslandView({
+  island,
+  screen = false,
+  pngPath = "/hackathon/island/png",
+  viewer = null,
+  ranking = null,
+}: ElementalIslandViewProps) {
   return (
     <main className={`${styles.page}${screen ? ` ${styles.screen}` : ""}`}>
       {screen ? <ScreenRefresh seconds={60} /> : null}
@@ -139,6 +149,7 @@ export function ElementalIslandView({ island, screen = false, pngPath = "/hackat
               <LevelBars island={island} />
               <Legend island={island} />
             </div>
+            {ranking ? <IslandRanking ranking={ranking} plots={island.plots} mySlot={screen ? null : (viewer?.slot ?? null)} screen={screen} /> : null}
             {screen ? <span className={styles.screenNote}>{ISLAND_COPY.screenNote}</span> : null}
           </>
         ) : (

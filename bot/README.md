@@ -177,6 +177,10 @@ env, Discord setup, smoke test, rollback) is
 | `ELEMENTAL_CARD_SECRET` | elemental | Required when `ELEMENTAL_CARD_URL` is set; sent as the `x-elemental-card-secret` header (and `Authorization: Bearer`) on `GET <url>?edition=<edition>&day=<YYYY-MM-DD>` |
 | `ELEMENTAL_QA_URL` | elemental | Optional. The web's owner Q&A feed, `https://www.passionseed.org/api/hackathon/elemental/owner-qa/feed`. Without it the bot posts no owner Q&A. Set it with `ELEMENTAL_QA_SECRET`; a bad or lone value turns off only the Q&A posts (one log line) |
 | `ELEMENTAL_QA_SECRET` | elemental | The same value as the web's `ELEMENTAL_QA_SECRET` (Vercel). Sent as the `x-elemental-qa-secret` header; never in the URL or a log |
+| `ELEMENTAL_QA_STUDENT_REMINDER` | elemental | Where the owner Q&A Meet link goes out 5 minutes before each session, with the speaker's poster attached, instead of the plain 10-minute link post (HAC-120): edition keys from `ELEMENTAL_GUILD_IDS`, comma-separated (`elemental-2026` = the event server), or `on`. Unset, empty or `off`: nowhere, so today's 10-minute post is unchanged. Needs `ELEMENTAL_QA_URL` and `ELEMENTAL_QA_SECRET`; still never posts in the rehearsal server |
+| `ELEMENTAL_LEARN_CHANNEL` | elemental | The learning channel (`features/learn.ts`): which servers get one post per speaker session in their `learn` channel. Edition keys from `ELEMENTAL_GUILD_IDS`, comma-separated (`elemental-dryrun` = the rehearsal server only), or `on` for every server. Unset, empty or `off`: nothing is read or posted (one log line). Needs `channels.learn` in that server's `elemental_settings`, the sessions feed and `ELEMENTAL_QA_SECRET` |
+| `ELEMENTAL_LEARN_URL` | elemental | Optional. The web's sessions feed, `https://www.passionseed.org/api/hackathon/elemental/sessions/feed`. Unset: the same path on `ELEMENTAL_QA_URL`'s site. Sent the same `ELEMENTAL_QA_SECRET` |
+| `ELEMENTAL_NEWS_DIGEST` | elemental | Optional, off by default. Where news gets ONE nightly digest instead of the card caption plus one bell per team (HAC-120, [`docs/hackathon/elemental-news-digest.md`](../docs/hackathon/elemental-news-digest.md)): edition keys from `ELEMENTAL_GUILD_IDS` (`elemental-dryrun` = rehearsal only), or `on`. Unset, empty or `off`: today's posts |
 
 Both modules in one process need the same token; with two different bots,
 run two processes.
@@ -245,6 +249,13 @@ modules in the same container (`docs/runbooks/elemental-island.md`, section H).
   per team (`elemental_bot_post_claim`, kind `bell`), so it rings once per
   team. If staff removed the entry before the post went, nothing is sent; a
   failed send is retried after 1, 5 and 15 minutes.
+- **News digest** (`ELEMENTAL_NEWS_DIGEST`, off by default; HAC-120): where it
+  is on, the 20:30 card keeps its images but its caption becomes the digest
+  (`copy/news.ts`): where teams stand, the teams whose first tester was logged
+  since the last post (claimed under the bell's own claim, kind `bell`), and
+  one next step with where and by when. The bell then posts nothing in news.
+  The call, the nudge and Demo Day are unchanged. Details and the measured
+  before/after: [`docs/hackathon/elemental-news-digest.md`](../docs/hackathon/elemental-news-digest.md).
 - **Owner Q&A** (`features/ownerqa.ts`, started with the mentor door): each
   problem owner with the mentor role picks one group Q&A (30 or 60 minutes, 6
   to 9 Dec) on the web; staff host it on Google Meet. Every minute the bot
@@ -254,8 +265,34 @@ modules in the same container (`docs/runbooks/elemental-island.md`, section H).
   to news): at 09:00 Bangkok that day the element's sessions, and 10 minutes
   before each session its Meet link (up to 15 minutes after the start if the
   bot was down). No Meet link yet: skipped and logged once, sent once staff
-  add it. Each message is claimed (`elemental_bot_post_claim`, kinds `qa_day`
-  and `qa_soon`), so restarts never post twice. No mentions, no DMs.
+  add it. With `ELEMENTAL_QA_STUDENT_REMINDER` on in the server, the
+  10-minute post is replaced by ONE reminder 5 minutes before (up to 10
+  minutes after the start, never after the end): speaker, time, Meet link,
+  how to join, and the speaker's poster sheet attached (`posterPath` in the
+  feed, fetched from the feed's own origin; a failed fetch posts without it),
+  and the 09:00 list says 5 minutes. Each message is claimed
+  (`elemental_bot_post_claim`, kinds `qa_day` and `qa_soon`; the 5-minute reminder claims under `qa_soon` so a session never gets both link posts), so
+  restarts never post twice. No mentions, no DMs. Details and how to test
+  without posting: `docs/features/elemental-owner-qa.md`.
+- **Learning channel** (`features/learn.ts`, HAC-120): one message per
+  speaker session (speaker, full recording, numbered short clips, Shorts
+  playlist) in the server's `learn` channel (`elemental_settings` channels key
+  `learn`). Off unless `ELEMENTAL_LEARN_CHANNEL` names the server; a server
+  with no `learn` channel does nothing (one log line). Every 10 minutes (first
+  run 30 seconds after start) it reads the web's sessions feed
+  (`/api/hackathon/elemental/sessions/feed`, header `x-elemental-qa-secret`),
+  which carries link keys and labels but no target URLs: every link in the
+  post is the web's tracked redirect
+  (`https://passionseed.org/hackathon/elemental/go/<session>/<link>?src=discord`),
+  so opens are counted on the web. A session without links is skipped. Its
+  own message (found by the `-# el-session:<id>` line in the channel's last
+  100 messages) is edited when the text changes; a missing one is claimed
+  first (`elemental_bot_post_claim`, kind `learn_session`, key
+  `<session>|<channel>`), so restarts and two bots never post it twice. No
+  mentions, no DMs. To test without touching a live channel: set
+  `ELEMENTAL_LEARN_CHANNEL=elemental-dryrun` and give only the rehearsal
+  server's settings a `learn` channel; `bot/src/elemental/__tests__/learn.test.ts`
+  covers the post text, the flag and claims with no Discord at all.
 - **Mentor door** (`features/mentor.ts`, HAC-104): `/mentor` in a team
   channel (members only) shows the team's accepted talks and its talks still
   to come, and books an open problem-owner or mentor time on 6 to 9 Dec for
