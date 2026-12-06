@@ -6,7 +6,7 @@ import { LEARN_COPY } from "@/components/hackathon/elemental/lessons/copy";
 import { LessonList } from "@/components/hackathon/elemental/lessons/LessonList";
 import { ISLAND_PATH, lessonPath, withEdition } from "@/components/hackathon/elemental/lessons/model";
 import { getLessonViewer } from "@/lib/elemental/web/learn-actions";
-import { LESSONS, lessonsOpen } from "@/lib/elemental/web/lessons";
+import { LESSON_GROUPS, LESSONS, lessonsOpen } from "@/lib/elemental/web/lessons";
 import { ELEMENTAL_EVENT_EDITION, resolvePublicEdition } from "@/lib/supabase/elemental";
 
 /**
@@ -38,6 +38,7 @@ export default async function ElementalLearnPage({ searchParams }: { searchParam
     <div className={trirong.variable}>
       <LessonList
         lessons={LESSONS}
+        groups={LESSON_GROUPS}
         viewer={viewer}
         lessonHref={(id) => withEdition(lessonPath(id), edition, ELEMENTAL_EVENT_EDITION)}
         islandHref={withEdition(ISLAND_PATH, edition, ELEMENTAL_EVENT_EDITION)}
