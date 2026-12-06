@@ -332,15 +332,24 @@ Canvas, so mentors (and an AI reading the board) can follow each student without
     version comes back. What only Postgres knows (who is on the board, who started a project)
     arrives in its answer to the save.
   - **Live edits from others**: a live edit says who sent it, but the sender writes that, so it
-    proves nothing. Live edits that touch a canvas are not shown as they arrive: the browser waits
-    for the sender's `saved` notice (or 6 seconds) and then shows the copy Postgres saved
-    (`POST /api/whiteboards/<id>/elements`). An element that has touched a canvas stays on this
-    path for the session, so a fake live edit cannot move it out first. So teammates see each
-    other's canvas edits a moment after the writer pauses (the save waits 1.2 seconds for typing to
-    stop), not keystroke by keystroke. Cursors and everything outside canvases stay live. The cost:
-    two teammates changing the same element within those seconds (one drags the canvas while the
-    other types in a note on it) are more likely to overwrite each other, since the element with
-    more changes wins.
+    proves nothing. Live edits that touch a canvas are never trusted as they arrive: the browser
+    waits for the sender's `saved` notice (or 6 seconds) and then fetches the copy Postgres saved
+    (`POST /api/whiteboards/<id>/elements`), which replaces whatever it showed. Meanwhile, an edit
+    whose claimed sender may change every canvas the element has touched (the team, the owner or
+    a moderator) is shown at once as a *provisional* copy, so a teammate's drag or typing moves
+    live (from 2026-12-06; before, it showed only after the writer paused for 1.2 seconds and
+    saved, which students called lag). A provisional copy is locked, never saved or sent on from
+    this browser, and nobody here can edit it (an edit on it is put back), so a forged copy is
+    never saved under someone else's name. The Elemental layout fixes and canvas refit wait until
+    it is confirmed. If no saved copy confirms it within 30 seconds of the last live edit (or 60
+    seconds from the first), the trusted copy comes back (a note never saved is removed), and that
+    element is not shown early again until a saved copy arrives. So a tampered client can at worst
+    make a fake edit show for up to a minute on others' screens, never stored. A canvas's own
+    frame (its owner and team) is never shown early. Edits
+    claimed by someone outside the canvas, and edits into a canvas this browser does not trust
+    yet, are not shown until saved. An element that has touched a canvas stays on this path for
+    the session, so a fake live edit cannot move it out first. Cursors and everything outside
+    canvases stay live, and edits go out at most every 40 ms.
   Canvases from before owners existed fall back to their creator. Things lying on top of a
   canvas without being in it are not read as part of the project.
 - **Projects across boards:** `whiteboard_projects` records who started each project id. The id

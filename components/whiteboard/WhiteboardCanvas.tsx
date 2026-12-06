@@ -158,7 +158,7 @@ export default function WhiteboardCanvas({
     newElementData: editable ? quest.newElementData : undefined,
   });
   const api = sync.excalidrawAPI;
-  localEdit.current = useCanvasFit(api, me.id, isManager);
+  localEdit.current = useCanvasFit(api, me.id, isManager, sync.hasProvisional);
   // Loads and saves the Library, and installs libraries from libraries.excalidraw.com (#addLibrary links).
   useHandleLibrary({ excalidrawAPI: api, adapter: LIBRARY_ADAPTER });
   const { send: syncSend, on: syncOn, onChange: syncOnChange, onPointerUpdate: syncOnPointer, saveNow, refreshFiles } = sync;
