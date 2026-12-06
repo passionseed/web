@@ -1,6 +1,6 @@
-import { PassionSeedWordmark } from "@/components/hackathon/PassionSeedWordmark";
 import { trirong } from "@/components/hackathon/elemental/fonts";
 import { ElementalWordmark } from "@/components/hackathon/elemental/share/ui";
+import { OWNER_PROBLEMS } from "@/components/hackathon/elemental/problem-owners";
 import { SPEAKER_QA } from "@/lib/hackathon/elemental/guidebook";
 import { QA_COPY } from "@/lib/hackathon/elemental/mentor-door";
 
@@ -53,6 +53,13 @@ export type QaSession = {
   slot: { kind: "photo"; src: string } | { kind: "logo"; src: string; w: number; h: number };
   /** A small logo by the name, when the slot holds something else. */
   logo?: { src: string; w: number; h: number; alt: string };
+  /**
+   * A problem owner's session (Big, 2026-12-06: "put the speaker image as main
+   * background and make the logo bigger"): her photo fills the poster, the
+   * org logo (the slot) sits big on a cream card, and a detail slide carries
+   * her problem as the site shows it (OWNER_PROBLEMS[problemId]).
+   */
+  owner?: { problemId: string; role: string; bg: string; bgDetail: string; feedFocusY: string };
 };
 
 /**
@@ -63,15 +70,23 @@ export type QaSession = {
  * - cm-breath-council-logo.png: the logo on the council's own website,
  *   cmbreathcouncil.org (no file in the brain).
  * - airgradient-open-air.jpg: a crop of public/hackathon/elemental/airgradient/open-air-wall.jpg.
+ * - mekong-bg.jpg, mekong-bg-2.jpg: stills (1080x1920) from the two clips
+ *   มาลี sent for her Q&A poster (Drive, 2026-12-06).
+ * - mekong-school-logo.png: brain media/sponsor-logos/.
  * No EnLAW speaker or ปริศนา photo exists, so their slot holds the org logo.
  * No CMU logo is in the repo, so รศ.ดร.วราภรณ์ has her photo only.
  */
 const QA_IMG = "/hackathon/poster/elemental/qa";
 
-/** The five sessions, all confirmed and live (Bangkok time). */
+/** The six sessions, all confirmed and live (Bangkok time). */
 export const QA_SESSIONS: QaSession[] = [
   { org: "enlaw", element: "water", elementTh: "ธาตุน้ำ", name: "EnLAW", sub: "มูลนิธินิติธรรมสิ่งแวดล้อม · ทอล์ก พร้อม Q&A", day: "อา. 6 ธ.ค.", time: "10:30–11:00", slot: { kind: "logo", src: `${QA_IMG}/enlaw-logo.png`, w: 720, h: 171 } },
   { org: "breath-council-cm", element: "air", elementTh: "ธาตุลม", name: "ปริศนา พรหมมา", sub: "สภาลมหายใจเชียงใหม่", day: "อา. 6 ธ.ค.", time: "16:30–17:30", slot: { kind: "logo", src: `${QA_IMG}/cm-breath-council-logo.png`, w: 600, h: 600 } },
+  {
+    org: "mekong-school", element: "water", elementTh: "ธาตุน้ำ", name: "มาลี พัฒนประสิทธิ์พร", sub: "โฮงเฮียนแม่น้ำของ · The Mekong School", day: "จ. 7 ธ.ค.", time: "10:00–11:00",
+    slot: { kind: "logo", src: `${QA_IMG}/mekong-school-logo.png`, w: 388, h: 520 },
+    owner: { problemId: "mekong", role: "กระบวนกรและผู้ประสานงาน Mekong Youth Program", bg: `${QA_IMG}/mekong-bg.jpg`, bgDetail: `${QA_IMG}/mekong-bg-2.jpg`, feedFocusY: "56%" },
+  },
   { org: "airgradient", element: "air", elementTh: "ธาตุลม", name: "ทีม AirGradient", sub: "เครื่องวัดคุณภาพอากาศ", day: "จ. 7 ธ.ค.", time: "14:00–15:00", slot: { kind: "photo", src: `${QA_IMG}/airgradient-open-air.jpg` }, logo: { src: `${QA_IMG}/airgradient-logo-white.svg`, w: 509, h: 257, alt: "AirGradient" } },
   { org: "panthipa", element: "aether", elementTh: "ธาตุอีเธอร์", name: "พี่พา", sub: "พันธุ์ทิพา สุขสิริสรณ์ · Psyche Integration", day: "อ. 8 ธ.ค.", time: "19:00–20:00", slot: { kind: "photo", src: `${QA_IMG}/panthipa.jpg` } },
   { org: "waraporn-cmu", element: "air", elementTh: "ธาตุลม", name: "รศ.ดร.วราภรณ์ บุญเชียง", sub: "คณะสาธารณสุขศาสตร์ มช.", day: "พ. 9 ธ.ค.", time: "17:00–18:00", slot: { kind: "photo", src: `${QA_IMG}/waraporn.jpg` } },
@@ -100,6 +115,43 @@ const SPONSORS: { name: string; src: string; w: number; h: number; tier: keyof t
   { name: "AI-Kid School", src: "ai-kid-school-trim.png", w: 200, h: 57, tier: "t1k", height: 36 },
   { name: "RDCW Slip Verify", src: "rdcw-slip-verify-trim.png", w: 256, h: 256, tier: "t1k", height: 46, blend: false },
 ];
+
+/**
+ * The wordmark's pixel letters were drawn for the key poster's pale sky; on a
+ * dark ground they fade (Big, 2026-12-06: "the elemental hackathon logo isn't
+ * readable well"). Here only, by its data hooks: the letters go one weight up
+ * from hairline, Water and Fire get brighter, Earth's dark greys lift, and
+ * Air's smoke (greys and black) is inverted to pale smoke.
+ */
+const wordmarkFix = (id: string) =>
+  `#${id} [data-wm]>span{font-weight:300!important}` +
+  `#${id} [data-glyph="water"] [data-glyph-pixels]{filter:brightness(1.5) saturate(1.3)}` +
+  `#${id} [data-glyph="earth"] [data-glyph-pixels]{filter:brightness(2.8)}` +
+  `#${id} [data-glyph="air"] [data-glyph-pixels]{filter:invert(1) brightness(1.05)}` +
+  `#${id} [data-glyph="fire"] [data-glyph-pixels]{filter:brightness(1.2)}`;
+
+/**
+ * Who runs it, as in the site's top bar (ElementalTopBar): The Next Decade ×
+ * passionseed (Big, 2026-12-06: "put passionseed x tndh logo there instead of
+ * logotype"), then the seed logo for passionseed (Big, 2026-12-06:
+ * "passionseed seed logo"; brain brand/passionseed-logo-512.png), in place of
+ * the logotype. The Next Decade logo is HackLogo.png trimmed, in cream as the
+ * top bar shows it on dark.
+ */
+function Lockup({ scale = 1 }: { scale?: number }) {
+  const h = Math.round(64 * scale);
+  return (
+    <div className="flex items-center" style={{ flex: "none", gap: Math.round(16 * scale) }}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={`${QA_IMG}/the-next-decade.png`} alt="The Next Decade" height={h} width={Math.round((h * 467) / 240)} style={{ display: "block", filter: "brightness(0) invert(1)", opacity: 0.92 }} />
+      <span aria-hidden="true" style={{ fontFamily: EL_FONT.mono, fontSize: Math.round(26 * scale), opacity: 0.7 }}>
+        ×
+      </span>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={`${QA_IMG}/passionseed-seed.png`} alt="Passion Seed" height={Math.round(72 * scale)} width={Math.round(72 * scale)} style={{ display: "block" }} />
+    </div>
+  );
+}
 
 /** The mentors page's line, with the page's address where it says "ที่นี่". */
 const LINK_LINE = QA_COPY.linkLater.split("ที่นี่");
@@ -139,6 +191,7 @@ function Slot({ session, size, color }: { session: QaSession; size: number; colo
 }
 
 export function ElementalQaPoster({ session, story = false, id }: { session: QaSession; story?: boolean; id: string }) {
+  if (session.owner) return <OwnerQaPoster session={session} story={story} id={id} />;
   const H = story ? STORY_H : FEED_H;
   // Aether's violet is only about 3:1 on the veiled scene; its lilac is well over 4.5:1.
   const color = session.element === "aether" ? EL.aetherLilac : ELEMENT_ICON_COLOR[session.element];
@@ -157,7 +210,7 @@ export function ElementalQaPoster({ session, story = false, id }: { session: QaS
         they vanish ("El..ent"). Lift them here only, by their data-glyph
         hooks, without touching the shared component.
       */}
-      <style>{`#${id} [data-glyph="earth"] [data-glyph-pixels]{filter:brightness(2.8)}#${id} [data-glyph="air"] [data-glyph-pixels]{filter:brightness(1.7)}`}</style>
+      <style>{wordmarkFix(id)}</style>
       <svg className="pointer-events-none absolute inset-0" width={W} height={H} aria-hidden="true">
         <filter id={`${id}-grain`}>
           <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7" />
@@ -169,8 +222,8 @@ export function ElementalQaPoster({ session, story = false, id }: { session: QaS
       <div className="relative flex flex-1 flex-col" style={{ padding: `${story ? 230 : PAD}px ${PAD}px ${story ? 64 : 56}px` }}>
         <div className="flex items-center" style={{ color: EL.cream }}>
           <span className="flex items-baseline whitespace-nowrap" style={{ gap: 14, fontFamily: EL_FONT.display }}>
-            <ElementalWordmark size={story ? 76 : 72} />
-            <span style={{ fontWeight: 300, fontStyle: "italic", fontSize: story ? 76 : 72, lineHeight: 1 }}>Hackathon</span>
+            <span data-wm><ElementalWordmark size={story ? 76 : 72} /></span>
+            <span style={{ fontWeight: 400, fontStyle: "italic", fontSize: story ? 76 : 72, lineHeight: 1 }}>Hackathon</span>
           </span>
         </div>
         {/* The passionseed logotype at 1.7x its first size (Big, 2026-12-05) shares the title's line, so the first line keeps its width. */}
@@ -178,7 +231,7 @@ export function ElementalQaPoster({ session, story = false, id }: { session: QaS
           <p className="m-0 whitespace-nowrap" style={{ fontFamily: EL_FONT.display, fontWeight: 300, fontSize: story ? 64 : 56, lineHeight: 1.3 }}>
             {SPEAKER_QA.title}
           </p>
-          <PassionSeedWordmark height={51} style={{ color: EL.cream }} />
+          <Lockup />
         </div>
         {story ? <div className="flex-1" /> : null}
 
@@ -223,6 +276,205 @@ export function ElementalQaPoster({ session, story = false, id }: { session: QaS
       </div>
 
       <SponsorBand story={story} />
+    </div>
+  );
+}
+
+const SHADE = "30,28,26";
+
+/**
+ * Thai with line breaks only at its spaces: Chrome's dictionary splits words
+ * it doesn't know ("เมีย/นมา"), so each space-separated run stays whole.
+ */
+function ThaiRuns({ text }: { text: string }) {
+  return (
+    <>
+      {text.split(" ").flatMap((run, i) => [
+        i ? " " : null,
+        <span key={i} style={{ whiteSpace: "nowrap" }}>
+          {run}
+        </span>,
+      ])}
+    </>
+  );
+}
+const OWNER_TITLE = "Q&A กับเจ้าของโจทย์";
+
+/** Film grain and the wordmark fix, shared by the owner sheets. */
+function Texture({ id, h }: { id: string; h: number }) {
+  return (
+    <>
+      <style>{wordmarkFix(id)}</style>
+      <svg className="pointer-events-none absolute inset-0" width={W} height={h} aria-hidden="true">
+        <filter id={`${id}-grain`}>
+          <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7" />
+          <feColorMatrix type="saturate" values="0" />
+        </filter>
+        <rect width={W} height={h} filter={`url(#${id}-grain)`} opacity="0.12" style={{ mixBlendMode: "overlay" }} />
+      </svg>
+    </>
+  );
+}
+
+function Header({ story, title }: { story: boolean; title: string }) {
+  return (
+    <>
+      <span className="flex items-baseline whitespace-nowrap" style={{ gap: 14, fontFamily: EL_FONT.display }}>
+        <span data-wm><ElementalWordmark size={story ? 76 : 72} /></span>
+        <span style={{ fontWeight: 400, fontStyle: "italic", fontSize: story ? 76 : 72, lineHeight: 1 }}>Hackathon</span>
+      </span>
+      <div className="flex items-center justify-between" style={{ marginTop: 28, gap: 24 }}>
+        <p className="m-0 whitespace-nowrap" style={{ fontFamily: EL_FONT.display, fontWeight: 300, fontSize: story ? 64 : 56, lineHeight: 1.3 }}>
+          {title}
+        </p>
+        <Lockup />
+      </div>
+    </>
+  );
+}
+
+/** The org logo, big, on a cream card: its brush ink is black and vanishes on the dark photo. */
+function LogoCard({ session, height }: { session: QaSession; height: number }) {
+  const slot = session.slot;
+  if (slot.kind !== "logo") return null;
+  return (
+    <div style={{ flex: "none", background: EL.cream, borderRadius: 24, padding: 18, boxShadow: "0 10px 30px rgba(0,0,0,0.35)" }}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={slot.src} alt={session.sub} height={height} width={Math.round((height * slot.w) / slot.h)} style={{ display: "block" }} />
+    </div>
+  );
+}
+
+/**
+ * A problem owner's Q&A poster: her photo full-bleed, shaded only where type
+ * sits (the header at the top, the details at the bottom), so her face and
+ * the river stay clear between them.
+ */
+function OwnerQaPoster({ session, story, id }: { session: QaSession; story: boolean; id: string }) {
+  const owner = session.owner!;
+  const H = story ? STORY_H : FEED_H;
+  const color = ELEMENT_ICON_COLOR[session.element];
+  const shade = story
+    ? `linear-gradient(to bottom, rgba(${SHADE},0.9) 0%, rgba(${SHADE},0.82) 16%, rgba(${SHADE},0.45) 23%, rgba(${SHADE},0) 30%, rgba(${SHADE},0) 43%, rgba(${SHADE},0.78) 49%, rgba(${SHADE},0.93) 57%, rgba(${SHADE},0.96) 100%)`
+    : `linear-gradient(to bottom, rgba(${SHADE},0.92) 0%, rgba(${SHADE},0.8) 12%, rgba(${SHADE},0.4) 20%, rgba(${SHADE},0) 27%, rgba(${SHADE},0) 40%, rgba(${SHADE},0.8) 52%, rgba(${SHADE},0.94) 64%, rgba(${SHADE},0.96) 100%)`;
+  return (
+    <div id={id} className={`${trirong.variable} relative overflow-hidden`} style={{ width: W, height: H, backgroundColor: EL.char, color: EL.cream, display: "flex", flexDirection: "column" }}>
+      {story ? (
+        // 5% larger and lifted 110px, so her face clears the details block.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={owner.bg} alt="" className="absolute" style={{ width: 1134, height: 2016, left: -27, top: -110, maxWidth: "none" }} />
+      ) : (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={owner.bg} alt="" className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: `50% ${owner.feedFocusY}` }} />
+      )}
+      <div className="absolute inset-0" style={{ background: shade }} />
+      <Texture id={id} h={H} />
+
+      <div className="relative flex flex-1 flex-col" style={{ padding: `${story ? 230 : PAD}px ${PAD}px ${story ? 64 : 52}px` }}>
+        <Header story={story} title={OWNER_TITLE} />
+        <div className="flex-1" />
+
+        <div className="flex items-end justify-between" style={{ gap: 32 }}>
+          <div className="flex flex-col" style={{ minWidth: 0 }}>
+            <div className="flex items-center" style={{ gap: 18 }}>
+              <ElementIcon element={session.element} size={story ? 84 : 60} id={`${id}-icon`} />
+              <span style={{ fontFamily: EL_FONT.display, fontWeight: 400, fontSize: story ? 46 : 36, lineHeight: 1.3, color }}>เจ้าของโจทย์ {session.elementTh}</span>
+            </div>
+            <h1 className="m-0" style={{ marginTop: story ? 24 : 16, fontFamily: EL_FONT.display, fontWeight: 300, fontSize: story ? 80 : 74, lineHeight: 1.25, letterSpacing: "-0.01em", whiteSpace: "nowrap" }}>
+              {session.name}
+            </h1>
+            <p className="m-0" style={{ marginTop: 8, fontFamily: EL_FONT.display, fontWeight: 300, fontSize: story ? 31 : 29, lineHeight: 1.45, color: EL_GROUND.secondary }}>
+              <ThaiRuns text={owner.role} />
+              <br />
+              <ThaiRuns text={session.sub} />
+            </p>
+          </div>
+          <LogoCard session={session} height={story ? 220 : 200} />
+        </div>
+
+        <div className="flex items-baseline whitespace-nowrap" style={{ marginTop: story ? 56 : 34, gap: 28, fontFamily: EL_FONT.display }}>
+          <span style={{ fontWeight: 300, fontSize: story ? 84 : 60, lineHeight: 1.3 }}>{session.day}</span>
+          <span style={{ fontWeight: 400, fontSize: story ? 84 : 60, lineHeight: 1.3, color: HIGHLIGHT }}>{session.time} น.</span>
+        </div>
+
+        <p className="m-0" style={{ marginTop: story ? 40 : 24, fontFamily: EL_FONT.display, fontWeight: 400, fontSize: story ? 38 : 32, lineHeight: 1.4 }}>
+          {SPEAKER_QA.lead}
+        </p>
+        <p className="m-0" style={{ marginTop: 8, fontFamily: EL_FONT.display, fontWeight: 300, fontSize: story ? 30 : 26, lineHeight: 1.5, color: EL_GROUND.secondary }}>
+          {LINK_LINE[0]}ที่{" "}
+          <span style={{ fontFamily: EL_FONT.mono, fontSize: story ? 26 : 22, color: HIGHLIGHT }}>{MENTORS_URL}</span>
+          <br />
+          {LINK_LINE[1]?.trim()}
+        </p>
+      </div>
+
+      <SponsorBand story={story} />
+    </div>
+  );
+}
+
+/**
+ * Slide 2 of an owner's carousel (feed size): her problem in her own words,
+ * exactly as the problems page shows it (title, body, and "what she wants
+ * teams to think about"), over a second still from her clip.
+ */
+export function ElementalQaOwnerDetail({ session, id }: { session: QaSession; id: string }) {
+  const owner = session.owner;
+  const problem = owner ? OWNER_PROBLEMS.find((p) => p.id === owner.problemId) : undefined;
+  if (!owner || !problem) return null;
+  const color = ELEMENT_ICON_COLOR[session.element];
+  return (
+    <div id={id} className={`${trirong.variable} relative overflow-hidden`} style={{ width: W, height: FEED_H, backgroundColor: EL.char, color: EL.cream, display: "flex", flexDirection: "column" }}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={owner.bgDetail} alt="" className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: "50% 45%" }} />
+      <div className="absolute inset-0" style={{ backgroundColor: EL.char, opacity: 0.84 }} />
+      <Texture id={id} h={FEED_H} />
+
+      <div className="relative flex flex-1 flex-col" style={{ padding: `${PAD}px ${PAD}px 52px` }}>
+        <div className="flex items-center justify-between" style={{ gap: 24 }}>
+          <div className="flex items-center" style={{ gap: 16 }}>
+            <ElementIcon element={session.element} size={52} id={`${id}-icon`} />
+            <span style={{ fontFamily: EL_FONT.display, fontWeight: 400, fontSize: 32, lineHeight: 1.3, color }}>โจทย์{session.elementTh}</span>
+          </div>
+          <Lockup scale={0.82} />
+        </div>
+
+        <h1 className="m-0" style={{ marginTop: 48, fontFamily: EL_FONT.display, fontWeight: 400, fontSize: 64, lineHeight: 1.35 }}>
+          <ThaiRuns text={`“${problem.titleTh}”`} />
+        </h1>
+
+        <div style={{ marginTop: 40, display: "flex", flexDirection: "column", gap: 22 }}>
+          {problem.bodyTh.split("\n\n").map((para) => (
+            <p key={para.slice(0, 16)} className="m-0" style={{ fontFamily: EL_FONT.display, fontWeight: 300, fontSize: 32, lineHeight: 1.6, color: EL_GROUND.secondary }}>
+              <ThaiRuns text={para} />
+            </p>
+          ))}
+        </div>
+
+        {problem.askTh ? (
+          <div style={{ marginTop: 44, borderLeft: `4px solid ${color}`, paddingLeft: 26 }}>
+            <p className="m-0" style={{ fontFamily: EL_FONT.display, fontWeight: 400, fontSize: 34, lineHeight: 1.4, color }}>สิ่งที่อยากให้ทีมคิด</p>
+            <p className="m-0" style={{ marginTop: 10, fontFamily: EL_FONT.display, fontWeight: 300, fontSize: 32, lineHeight: 1.6 }}>
+              <ThaiRuns text={problem.askTh} />
+            </p>
+          </div>
+        ) : null}
+
+        <div className="flex-1" />
+
+        <div className="flex items-end justify-between" style={{ gap: 28, borderTop: "1px solid rgba(243,239,230,0.28)", paddingTop: 28 }}>
+          <div>
+            <p className="m-0" style={{ fontFamily: EL_FONT.display, fontWeight: 400, fontSize: 36, lineHeight: 1.3 }}>{session.name}</p>
+            <p className="m-0 whitespace-nowrap" style={{ marginTop: 10, fontFamily: EL_FONT.display, fontSize: 34, lineHeight: 1.3 }}>
+              <span style={{ fontWeight: 300 }}>Q&A {session.day} </span>
+              <span style={{ fontWeight: 400, color: HIGHLIGHT }}>{session.time} น.</span>
+            </p>
+          </div>
+          <LogoCard session={session} height={110} />
+        </div>
+      </div>
+
+      <SponsorBand story={false} />
     </div>
   );
 }
