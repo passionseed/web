@@ -6,6 +6,7 @@ import type { ElementalPlotInput } from "../../../../lib/elemental/island/scene"
 import { ElementalDbError, ElementalError } from "../api";
 import type { ElementalEventMap, ElementalFeature, ElementalRuntime, ElementalSettings } from "../context";
 import { BELL } from "../copy/bell";
+import { newsDigestOn } from "../env";
 import { isSnowflake } from "../ids";
 import { legendRows } from "../legend";
 import { realSleep, withRetry } from "../queue";
@@ -32,6 +33,10 @@ import { healthSettings, healthTotalsOfPlots, islandPng } from "./schedule";
  *
  * A send that fails (Discord or database) releases the claim and is retried
  * in this process after 1, 5 and 15 minutes, checking removal again each time.
+ * News digest (ELEMENTAL_NEWS_DIGEST, HAC-120): in a server where it is on,
+ * nothing is claimed or sent here; the nightly digest (schedule.ts) names the
+ * team instead, under this same claim (kind 'bell', key = team id).
+ *
  * Logs carry codes only, never project names or ids of people.
  */
 
@@ -173,6 +178,8 @@ export async function ringOnce(rt: ElementalRuntime, payload: BellPayload, sleep
   const { guildId, teamId, entryId } = payload;
   const settings = await rt.settings.get(guildId);
   if (!settings || settings.edition !== payload.edition) return "skip";
+  // The digest names this team tonight instead (schedule.ts claimFirsts).
+  if (newsDigestOn(rt.env, guildId)) return "skip";
   const news = settings.channels.news;
   if (!news) {
     console.error("[elemental] bell: no news channel set; the bell waits");

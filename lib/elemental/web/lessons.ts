@@ -88,14 +88,16 @@ export interface Lesson {
 /**
  * The lessons: the research, interview and ideation workshop of Sat 5 Dec 2026
  * (L2 "Find your one person" and the session around it), cut into six lessons,
- * then three from that evening's build session (tools, SeedStack, design).
+ * then three from that evening's build session (tools, SeedStack, design),
+ * then six from the EnLAW guest talk of Sun 6 Dec (environmental law: the
+ * Klity case, evidence, local powers). Q&A stretches are left out.
  * Each lesson is one unlisted video on the Passion Seed YouTube channel; a
  * part plays its stretch of that video (start/end), so the pause cards
  * burned into the video between parts are never shown here: the stop below
  * the clip takes their place.
  *
  * Titles, part titles and most prompts quote the workshop slides or the
- * host's own words. [TH-REVIEW] marks the ones written for the player.
+ * host's (or guest speaker's) own words. [TH-REVIEW] marks the ones written for the player.
  */
 export const LESSONS: readonly Lesson[] = [
   {
@@ -293,6 +295,115 @@ export const LESSONS: readonly Lesson[] = [
       { title: "localhost กับลิงก์ที่แชร์ได้", youtubeId: "PLXIuNQSzCg", start: 181, end: 258, stop: null },
     ],
   },
+  // The EnLAW talk, Sun 6 Dec 2026.
+  {
+    id: "klity",
+    title: "คลิตี้ / สายธารแห่งเวลา / สายธารแห่งชีวิต",
+    parts: [
+      {
+        title: "ความผิดปกติของลำน้ำ",
+        youtubeId: "p2bZXXqQ3oA",
+        end: 107,
+        // [TH-REVIEW] the speaker's words, turned into a question.
+        stop: { kind: "question", prompt: "สิ่งที่เริ่มสื่อให้คนรู้ถึงความผิดปกติของลำน้ำ คืออะไร?", placeholder: "พิมพ์คำตอบ" },
+      },
+      {
+        title: "ชาวบ้านเริ่มฟ้องคดีต่อศาล",
+        youtubeId: "p2bZXXqQ3oA",
+        start: 114,
+        end: 233,
+        // [TH-REVIEW] the speaker's words, turned into a question.
+        stop: { kind: "question", prompt: "นอกจากบริษัทที่ปล่อยตะกั่วลงลำห้วย ชุมชนฟ้องใครอีก?", placeholder: "พิมพ์คำตอบ" },
+      },
+      { title: "ชาวบ้านในพื้นที่มีค่าตะกั่วสูงเกินมาตรฐาน", youtubeId: "p2bZXXqQ3oA", start: 240, end: 296, stop: null },
+    ],
+  },
+  {
+    id: "connected-rivers",
+    title: "สายน้ำคือระบบนิเวศที่เชื่อมต่อ",
+    parts: [
+      {
+        title: "ประเด็นสำคัญคือว่าห้ามแล้วยังไง",
+        youtubeId: "VY3pbPxiNZM",
+        end: 112,
+        // [TH-REVIEW] the speaker's words, turned into a question.
+        stop: { kind: "question", prompt: "ชาวบ้านรู้ว่ามีสารพิษ ทำไมเขายังต้องกิน?", placeholder: "พิมพ์คำตอบ" },
+      },
+      {
+        title: "มันมาอยู่ในห่วงโซ่อาหาร",
+        youtubeId: "VY3pbPxiNZM",
+        start: 119,
+        end: 233,
+        // [TH-REVIEW] the speaker's words, turned into a question.
+        stop: { kind: "question", prompt: "สารพิษในลำน้ำ มาถึงเราได้ยังไง?", placeholder: "พิมพ์คำตอบ" },
+      },
+      { title: "การฟื้นฟูเป็นเรื่องที่ยากมาก", youtubeId: "VY3pbPxiNZM", start: 240, end: 290, stop: null },
+    ],
+  },
+  {
+    id: "pollution-evidence",
+    title: "เก็บข้อมูลพยานหลักฐาน",
+    parts: [
+      {
+        title: "ถ่ายรูปที่มีช่วงเวลา วัน สถานที่ ปริมาณ",
+        youtubeId: "qfOm8BeR56A",
+        end: 100,
+        // [TH-REVIEW] the speaker's words, turned into a question.
+        stop: { kind: "question", prompt: "ถ้าชุมชนไม่มั่นใจการตรวจของรัฐ ทำอะไรได้บ้าง?", placeholder: "พิมพ์คำตอบ" },
+      },
+      { title: "พยานหลักฐานในการเรียกร้องความเสียหาย", youtubeId: "qfOm8BeR56A", start: 107, end: 146, stop: null },
+    ],
+  },
+  {
+    id: "after-the-lawsuit",
+    title: "การแก้ไขปัญหาเรื่องสิ่งแวดล้อมมันใช้เวลานานมาก",
+    parts: [
+      {
+        title: "ฟ้องเรียกค่าเสียหายจากบริษัท",
+        youtubeId: "Ggoa_RPrVzs",
+        end: 70,
+        // The speaker's own question.
+        stop: { kind: "question", prompt: "ถ้าเขาทำแล้วเกิดผลกระทบ มันจะฟื้นฟูยังไง?", placeholder: "พิมพ์คำตอบ" },
+      },
+      {
+        title: "ปัญหาในทางกฎหมาย",
+        youtubeId: "Ggoa_RPrVzs",
+        start: 77,
+        end: 161,
+        // The speaker's own question.
+        stop: { kind: "question", prompt: "หาวิธีการอย่างไร เพื่อให้ประชาชนมีชีวิตอยู่ในสิ่งแวดล้อมที่ปลอดภัย?", placeholder: "พิมพ์คำตอบ" },
+      },
+      { title: "มีชีวิตอยู่ในสิ่งแวดล้อมที่ปลอดภัย", youtubeId: "Ggoa_RPrVzs", start: 168, end: 299, stop: null },
+    ],
+  },
+  {
+    id: "local-government",
+    title: "ชุมชนเองก็ต้องไปคุยกับท้องถิ่น",
+    parts: [
+      {
+        title: "ท้องถิ่นสามารถสั่งให้หยุดหรือว่าแก้ไขได้ตามกฎหมาย",
+        youtubeId: "nbzPhiK_Jdg",
+        end: 91,
+        // [TH-REVIEW] the speaker's words, turned into a question.
+        stop: { kind: "question", prompt: "ท้องถิ่นของเรา เข้มงวดไหม ให้ความสำคัญกับชุมชนมากน้อยแค่ไหน?", placeholder: "พิมพ์คำตอบ" },
+      },
+      { title: "ถ้าท้องถิ่นไม่ได้ ก็อาจจะต้องไประดับจังหวัดหรือว่าเข้าส่วนกลาง", youtubeId: "nbzPhiK_Jdg", start: 98, end: 153, stop: null },
+    ],
+  },
+  {
+    id: "community-tools",
+    title: "ไม่ใช่การผลักภาระเหล่านี้มาอยู่ที่ภาคประชาชนอย่างเดียว",
+    parts: [
+      {
+        title: "ชุมชนจะแบกรับพวกนี้ได้ไหม",
+        youtubeId: "Krm9fcvAsuU",
+        end: 42,
+        // The speaker's own question.
+        stop: { kind: "question", prompt: "ต้นทุนมันสูงไหม และชุมชนจะแบกรับพวกนี้ได้ไหม", placeholder: "พิมพ์คำตอบ" },
+      },
+      { title: "ภารกิจหลักคือรัฐต้องดูแลด้วย", youtubeId: "Krm9fcvAsuU", start: 49, end: 136, stop: null },
+    ],
+  },
 ];
 
 /** A section of the lesson list: the workshop its lessons were cut from. */
@@ -301,7 +412,12 @@ export interface LessonGroup {
   when: string;
   title: string;
   lessonIds: readonly string[];
+  /** A YouTube playlist of the Shorts cut from the same talk, linked under the section heading. */
+  shortsPlaylist?: string;
 }
+
+/** A YouTube playlist link, as a group's shortsPlaylist must be. */
+export const YOUTUBE_PLAYLIST_PATTERN = /^https:\/\/www\.youtube\.com\/playlist\?list=[A-Za-z0-9_-]+$/;
 
 /**
  * The list's sections, one per workshop. Lessons keep LESSONS' order inside a
@@ -317,6 +433,13 @@ export const LESSON_GROUPS: readonly LessonGroup[] = [
     when: "ส. 5 ธ.ค. · 19:00",
     title: "สร้างผลงาน ทำเว็บแอป",
     lessonIds: ["tablet-storyboard", "install-seedstack", "make-it-yours"],
+  },
+  {
+    when: "อา. 6 ธ.ค. · 10:30",
+    title: "ทอล์กพิเศษจาก EnLAW",
+    lessonIds: ["klity", "connected-rivers", "pollution-evidence", "after-the-lawsuit", "local-government", "community-tools"],
+    // 3 Shorts cut from the same talk (Unlisted, Passion Seed channel).
+    shortsPlaylist: "https://www.youtube.com/playlist?list=PLXdUB0PsbHN8",
   },
 ];
 

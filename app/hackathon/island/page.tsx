@@ -5,6 +5,7 @@ import { ElementalIslandView } from "@/components/hackathon/elemental/island/Ele
 import { trirong } from "@/components/hackathon/elemental/fonts";
 import { loadIslandViewer } from "@/lib/hackathon/elemental/island-viewer";
 import { getElementalPublicIsland, resolvePublicEdition } from "@/lib/supabase/elemental";
+import { getElementalIslandRanking } from "@/lib/supabase/elemental-island-rank";
 import { createClient } from "@/utils/supabase/server";
 
 /**
@@ -13,7 +14,8 @@ import { createClient } from "@/utils/supabase/server";
  * five element level bars and the legend (plot number, project, element).
  * A signed-in Elemental student also gets their own plot highlighted, its
  * empty columns and a link to their team board (lib/hackathon/elemental/
- * island-viewer.ts). ?screen=1 is the shared-screen layout, refreshed every
+ * island-viewer.ts). Below them, each team's rank and the onsite cut (HAC-118,
+ * lib/hackathon/elemental/island-rank.ts). ?screen=1 is the shared-screen layout, refreshed every
  * 60 s, never personal; ?edition=elemental-dryrun shows the rehearsal guild's island.
  *
  * Read at request time with the service role (lib/supabase/elemental.ts), so
@@ -50,9 +52,11 @@ export default async function ElementalIslandPage({ searchParams }: { searchPara
   const edition = resolvePublicEdition(first(params.edition));
   const screen = first(params.screen) === "1";
   const [island, viewer] = await Promise.all([getElementalPublicIsland(edition), screen ? null : readViewer(edition)]);
+  // Rank and the onsite cut (HAC-118): slots and ranks only, null on any error.
+  const ranking = await getElementalIslandRanking(island);
   return (
     <div className={trirong.variable}>
-      <ElementalIslandView island={island} screen={screen} viewer={viewer} />
+      <ElementalIslandView island={island} screen={screen} viewer={viewer} ranking={ranking} />
     </div>
   );
 }
