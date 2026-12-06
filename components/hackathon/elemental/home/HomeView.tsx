@@ -9,6 +9,7 @@ import {
   MessageCircle,
   MessagesSquare,
   PenLine,
+  MessageSquareText,
   Shapes,
   Share2,
   Target,
@@ -28,6 +29,7 @@ import { placeholderName, type LobbyPayload } from "@/lib/hackathon/elemental/lo
 import { checklist, handInShown, homePhase, nextStep, phaseLineTh, thaiWhen, type CheckKey, type NextStep } from "@/lib/hackathon/elemental/home-phase";
 import { GUIDEBOOK_PATH } from "@/lib/hackathon/elemental/guidebook";
 import { ORIENTATION_PATH } from "@/lib/hackathon/elemental/orientation-form";
+import { TEAM_NOTES_COPY, teamNotesHref } from "@/lib/hackathon/elemental/team-notes";
 import { elementalTeamSignupOpen } from "@/lib/hackathon/elemental/registration";
 import { TEAM_ELEMENT_READY, elementTh } from "@/lib/hackathon/elemental/team-element";
 import { paidInviteState } from "@/lib/hackathon/elemental/team-invite";
@@ -523,6 +525,16 @@ export function HomeView({ data, now, discordOutcome, lobby, demo }: Props) {
                 title={data.element ? `ธาตุของทีม: ธาตุ${elementTh(data.element)}` : "เลือกธาตุของทีม"}
                 body={`ดูโจทย์ทั้ง 5 ธาตุ แล้วเลือกหรือเปลี่ยนธาตุของทีมได้ถึง ${teamElementLockTh()}`}
                 link={data.element ? "ดูหรือเปลี่ยนธาตุ" : "เลือกธาตุ"}
+              />
+            )}
+            {/* Staff notes on the team and their onsite estimate (Big, 2026-12-06; HAC-116). Read-only for the team. DRAFT copy [TH-REVIEW]. */}
+            {!demo && data.reg.team && (
+              <StepCard
+                icon={MessageSquareText}
+                href={teamNotesHref(data.reg.team.id)}
+                title={TEAM_NOTES_COPY.homeCardTitle}
+                body={TEAM_NOTES_COPY.homeCardBody}
+                link={TEAM_NOTES_COPY.homeCardLink}
               />
             )}
             <StepCard
