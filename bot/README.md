@@ -177,6 +177,7 @@ env, Discord setup, smoke test, rollback) is
 | `ELEMENTAL_CARD_SECRET` | elemental | Required when `ELEMENTAL_CARD_URL` is set; sent as the `x-elemental-card-secret` header (and `Authorization: Bearer`) on `GET <url>?edition=<edition>&day=<YYYY-MM-DD>` |
 | `ELEMENTAL_QA_URL` | elemental | Optional. The web's owner Q&A feed, `https://www.passionseed.org/api/hackathon/elemental/owner-qa/feed`. Without it the bot posts no owner Q&A. Set it with `ELEMENTAL_QA_SECRET`; a bad or lone value turns off only the Q&A posts (one log line) |
 | `ELEMENTAL_QA_SECRET` | elemental | The same value as the web's `ELEMENTAL_QA_SECRET` (Vercel). Sent as the `x-elemental-qa-secret` header; never in the URL or a log |
+| `ELEMENTAL_QA_STUDENT_REMINDER` | elemental | Where the owner Q&A Meet link goes out 5 minutes before each session, with the speaker's poster attached, instead of the plain 10-minute link post (HAC-120): edition keys from `ELEMENTAL_GUILD_IDS`, comma-separated (`elemental-2026` = the event server), or `on`. Unset, empty or `off`: nowhere, so today's 10-minute post is unchanged. Needs `ELEMENTAL_QA_URL` and `ELEMENTAL_QA_SECRET`; still never posts in the rehearsal server |
 
 Both modules in one process need the same token; with two different bots,
 run two processes.
@@ -254,8 +255,15 @@ modules in the same container (`docs/runbooks/elemental-island.md`, section H).
   to news): at 09:00 Bangkok that day the element's sessions, and 10 minutes
   before each session its Meet link (up to 15 minutes after the start if the
   bot was down). No Meet link yet: skipped and logged once, sent once staff
-  add it. Each message is claimed (`elemental_bot_post_claim`, kinds `qa_day`
-  and `qa_soon`), so restarts never post twice. No mentions, no DMs.
+  add it. With `ELEMENTAL_QA_STUDENT_REMINDER` on in the server, the
+  10-minute post is replaced by ONE reminder 5 minutes before (up to 10
+  minutes after the start, never after the end): speaker, time, Meet link,
+  how to join, and the speaker's poster sheet attached (`posterPath` in the
+  feed, fetched from the feed's own origin; a failed fetch posts without it),
+  and the 09:00 list says 5 minutes. Each message is claimed
+  (`elemental_bot_post_claim`, kinds `qa_day` and `qa_soon`; the 5-minute reminder claims under `qa_soon` so a session never gets both link posts), so
+  restarts never post twice. No mentions, no DMs. Details and how to test
+  without posting: `docs/features/elemental-owner-qa.md`.
 - **Mentor door** (`features/mentor.ts`, HAC-104): `/mentor` in a team
   channel (members only) shows the team's accepted talks and its talks still
   to come, and books an open problem-owner or mentor time on 6 to 9 Dec for

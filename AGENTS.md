@@ -182,6 +182,7 @@ suggestion against the copy rules above before applying it.
 - Adding an Elemental bot feature means three edits: the file in `bot/src/elemental/features/`, its line in `registry.ts` `FEATURES`, and the pinned list in `bot/src/elemental/__tests__/core.test.ts` ("the fixed feature list"), or that test fails.
 
 - When both `Foo.tsx` and `Foo/index.tsx` exist, grep the import statements to find which one is live before editing, and ask if it is still unclear.
+- If `pnpm test` prints a watchman `dyld: Library not loaded` error and no `Tests:` line, it ran nothing and still exits 0. Run `pnpm test --no-watchman ...` and check the `Tests:` line before reporting a pass.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
