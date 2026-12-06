@@ -29,7 +29,9 @@ export const DOOR_COPY = {
   upcomingHead: "นัดของทีม",
   pending: "รอ Mentor ตอบรับ",
   confirmed: (room: number | null) => (room ? `ตอบรับแล้ว ห้อง Discord ที่ ${room}` : "ตอบรับแล้ว"),
-  atLimit: (limit: number) => `ทีมคุณมีนัดที่รอคุยครบ ${limit} นัดแล้ว คุยให้จบสักนัดก่อน แล้วค่อยจองเพิ่ม`,
+  // One talk at a time since 20261206040000; the plural line stays for a limit set higher again.
+  atLimit: (limit: number) =>
+    limit <= 1 ? "ทีมคุณมีนัดที่รอคุยอยู่ 1 นัด จองได้ทีละนัด คุยนัดนี้ให้จบหรือยกเลิกก่อน แล้วค่อยจองนัดใหม่" : `ทีมคุณมีนัดที่รอคุยครบ ${limit} นัดแล้ว คุยให้จบสักนัดก่อน แล้วค่อยจองเพิ่ม`,
   none: "ตอนนี้ยังไม่มีเวลาว่าง เจ้าของโจทย์กับ Mentor กำลังเปิดเวลาเพิ่ม กลับมาดูใหม่พรุ่งนี้",
   ownerHead: (elementTh: string | null) => (elementTh ? `เจ้าของโจทย์ธาตุ${elementTh}` : "เจ้าของโจทย์ธาตุของทีม"),
   otherHead: "Mentor",
@@ -54,6 +56,27 @@ export const DOOR_COPY = {
   booking: "กำลังจอง",
   booked: (when: string, name: string) => `จองเวลาคุยกับ ${name} (${when}) ให้ทีมแล้ว รอ Mentor ตอบรับ แล้วบอทจะแจ้งในช่องทีมบน Discord`,
   already: (when: string, name: string) => `ทีมคุณจองคุยกับ ${name} ${when} ไว้แล้ว`,
+  // DRAFT: the team's talk drawn as a ticket.
+  ticketTag: "บัตรนัดคุย",
+  ticketWith: "คุยกับ",
+  ticketDay: "วัน",
+  ticketTime: "เวลา",
+  ticketLength: "30 นาที",
+  ticketWhere: "ทั้งทีม ในห้องเสียงบน Discord",
+  ticketRoom: "ห้อง Discord",
+  ticketRoomWait: "ได้ห้องเมื่อ Mentor ตอบรับ",
+  ticketPending: "รอ Mentor ตอบรับ",
+  ticketConfirmed: "ตอบรับแล้ว",
+  // DRAFT: a team cancels its own talk before it starts.
+  cancel: "ยกเลิกนัดนี้",
+  cancelAsk: (when: string, name: string) => `ยกเลิกนัดคุยกับ ${name} (${when}) ของทั้งทีมใช่ไหม`,
+  cancelYes: "ยืนยันยกเลิก",
+  cancelNo: "เก็บนัดไว้",
+  cancelling: "กำลังยกเลิก",
+  cancelled: (when: string, name: string) => `ยกเลิกนัดคุยกับ ${name} (${when}) แล้ว ทีมจองเวลาใหม่ได้`,
+  cancelGone: "ไม่พบนัดนี้แล้ว อาจถูกยกเลิกไปก่อนหน้านี้ ลองรีเฟรช",
+  cancelFailed: "ยกเลิกไม่สำเร็จ ลองอีกครั้ง",
+  cancelStarted: "นัดนี้ถึงเวลาแล้ว ยกเลิกไม่ได้ ถ้าทีมเข้าไม่ได้ แจ้งทีมงานในช่องทีมบน Discord",
   discordHint: "ในช่องทีมบน Discord พิมพ์ /mentor ก็จองได้เหมือนกัน",
   // Signed out, or no door yet.
   signInTitle: "เข้าสู่ระบบก่อน",
@@ -71,7 +94,7 @@ export const DOOR_COPY = {
   errors: {
     slot_taken: "เวลานี้มีทีมอื่นจองไปแล้ว ลองเลือกเวลาอื่น",
     mentor_limit: "ทีมคุณมีนัดกับคนนี้อยู่แล้ว เลือกคนอื่น หรือคุยนัดนี้ให้จบก่อน",
-    team_limit: "ทีมคุณมีนัดที่รอคุยครบแล้ว คุยให้จบสักนัดก่อน แล้วค่อยจองเพิ่ม",
+    team_limit: "ทีมคุณมีนัดที่รอคุยอยู่แล้ว จองได้ทีละนัด คุยนัดนี้ให้จบหรือยกเลิกก่อน แล้วค่อยจองนัดใหม่",
     team_busy: "ทีมคุณมีนัดอื่นเวลานี้แล้ว เลือกเวลาอื่น",
     bad_slot: "เวลานี้จองไม่ได้ รีเฟรชแล้วเลือกใหม่",
     no_team: "ยังไม่พบทีมของคุณบนเกาะ",

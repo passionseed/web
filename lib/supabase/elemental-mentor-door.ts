@@ -88,6 +88,76 @@ export async function bookMentorTalk(userId: string, mentorId: string, slot: str
   };
 }
 
+/** What the mentor reads as the reason when a team cancels its own talk. */
+export const TEAM_CANCEL_REASON = "ทีมยกเลิกนัดนี้เอง";
+
+export type CancelledTalk =
+  | { status: "cancelled"; mentorId: string; mentorName: string; slot: string; wasConfirmed: boolean; teamLabel: string }
+  /** Not one of this account's team's talks that are still coming (or already cancelled). */
+  | { status: "not_found" }
+  /** The talk's start time has passed: too late to cancel. */
+  | { status: "started" }
+  | { status: "failed" };
+
+/**
+ * A team cancels one of its own talks before it starts. The team comes from
+ * the signed-in account (the door), never from the request, and the booking
+ * must be on that door: a student can't cancel another team's talk. The slot
+ * goes back to the mentor's open times.
+ *
+ * The bot posts "the mentor can't make it" for any cancelled talk
+ * (elemental__mentor_updates, kind 'no'). That would be untrue here, so the
+ * post is recorded as already sent before the booking is cancelled.
+ */
+export async function cancelTeamTalk(userId: string, bookingId: string, teamLabel: (team: MentorDoor["team"]) => string, now = new Date()): Promise<CancelledTalk> {
+  let door: MentorDoorResult;
+  try {
+    door = await loadMentorDoor(userId);
+  } catch {
+    return { status: "failed" };
+  }
+  if (door.state !== "ok") return { status: "not_found" };
+  const talk = door.door.bookings.find((b) => b.bookingId === bookingId);
+  if (!talk) return { status: "not_found" };
+  if (new Date(talk.slot).getTime() <= now.getTime()) return { status: "started" };
+
+  const db = createAdminClient();
+  const teamId = door.door.team.teamId;
+  const { data: team } = await db.from("elemental_teams").select("edition").eq("id", teamId).maybeSingle();
+  const edition = (team as { edition?: string } | null)?.edition ?? null;
+  const post = { edition, kind: "mentor_no", key: bookingId };
+  if (edition) {
+    const { error } = await db.from("elemental_posts").upsert({ ...post, status: "sent", sent_at: now.toISOString() }, { onConflict: "edition,kind,key", ignoreDuplicates: true });
+    if (error) console.error(`[mentor door] cancel post not muted: ${error.code ?? "error"}`);
+  }
+
+  const { data, error } = await db
+    .from("mentor_bookings")
+    .update({ status: "cancelled", discord_room: null, cancellation_reason: TEAM_CANCEL_REASON })
+    .eq("id", bookingId)
+    .eq("elemental_team_id", teamId)
+    .in("status", ["pending", "confirmed"])
+    .select("id");
+  if (error || (data ?? []).length === 0) {
+    // Nothing was cancelled: take the mute back, so a later decline by the mentor is still announced.
+    if (edition) await db.from("elemental_posts").delete().eq("edition", edition).eq("kind", post.kind).eq("key", bookingId);
+    if (error) console.error(`[mentor door] team cancel failed: ${error.code ?? "error"}`);
+    return { status: error ? "failed" : "not_found" };
+  }
+  return { status: "cancelled", mentorId: talk.mentorId, mentorName: talk.mentorName, slot: talk.slot, wasConfirmed: talk.status === "confirmed", teamLabel: teamLabel(door.door.team) };
+}
+
+/** The LINE id of a mentor who connected LINE, to tell them a team cancelled. null when they did not, or on any error. */
+export async function mentorLineId(mentorId: string): Promise<string | null> {
+  try {
+    const { data } = await createAdminClient().from("mentor_profiles").select("line_user_id").eq("id", mentorId).maybeSingle();
+    const id = (data as { line_user_id?: string | null } | null)?.line_user_id;
+    return typeof id === "string" && id ? id : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Puts a mentor profile on the edition's mentor list with their problem's
  * element (NULL for a mentor with no problem). Called when an owner saves
