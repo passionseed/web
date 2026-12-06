@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { answerDeadline } from "@/lib/hackathon/elemental/mentor-door";
 import { googleCalendarUrl } from "@/lib/hackathon/elemental/mentor-schedule";
 import { useState } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
@@ -176,6 +177,12 @@ export default function MentorBookingCard({ booking: initial, onUpdate, look = "
         {error && (
           <p className="mt-3 text-[16px]" style={{ color: EL.flameLight }} role="alert">
             {error}
+          </p>
+        )}
+
+        {booking.status === "pending" && booking.elemental_team_id && (
+          <p className="mt-3 text-[15px] leading-[1.5]" style={{ fontWeight: 300, color: EL.creamSoft }}>
+            ตอบรับก่อน {new Date(answerDeadline(booking.slot_datetime)).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Bangkok" })} น. ถ้ายังไม่ตอบ ระบบจะยกเลิกนัดนี้ให้ทีม
           </p>
         )}
 
