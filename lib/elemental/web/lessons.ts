@@ -71,6 +71,10 @@ export interface LessonPart {
   title: string;
   /** The clip, or null while it is still to be picked (TODO): the player shows a placeholder. */
   youtubeId: string | null;
+  /** Where the part starts in the clip, in whole seconds (default 0). */
+  start?: number;
+  /** Where the part stops playing, in whole seconds from the clip's start, after `start` (default: the clip's end). */
+  end?: number;
   /** Every part but the last must have one. On the last it is optional. */
   stop: LessonStop | null;
 }
@@ -82,97 +86,211 @@ export interface Lesson {
 }
 
 /**
- * The lessons. Both are placeholders: TODO real clips (youtubeId null) and
- * real wording. Every Thai string is a functional placeholder for review.
+ * The lessons: the research, interview and ideation workshop of Sat 5 Dec 2026
+ * (L2 "Find your one person" and the session around it), cut into six lessons,
+ * then three from that evening's build session (tools, SeedStack, design).
+ * Each lesson is one unlisted video on the Passion Seed YouTube channel; a
+ * part plays its stretch of that video (start/end), so the pause cards
+ * burned into the video between parts are never shown here: the stop below
+ * the clip takes their place.
+ *
+ * Titles, part titles and most prompts quote the workshop slides or the
+ * host's own words. [TH-REVIEW] marks the ones written for the player.
  */
 export const LESSONS: readonly Lesson[] = [
   {
-    // TODO: the real lesson id and clips.
-    id: "todo-lesson-1",
-    // [TH-REVIEW] placeholder title: lesson 1, content to come.
-    title: "บทเรียนที่ 1 (รอเนื้อหา)",
+    id: "system-map",
+    title: "ไอเดียเจ๋งแค่ไหน ก็ไม่มีความหมาย ถ้าแก้ปัญหา ที่ไม่มีใครมีจริง",
     parts: [
       {
-        // [TH-REVIEW] placeholder part title: part 1.
-        title: "ช่วงที่ 1",
-        youtubeId: null, // TODO clip
-        stop: {
-          kind: "question",
-          // [TH-REVIEW] placeholder: a question about this clip, content to come.
-          prompt: "คำถามท้ายช่วงนี้ (รอเนื้อหา)",
-          // [TH-REVIEW] placeholder: type your answer.
-          placeholder: "พิมพ์คำตอบ",
-        },
+        title: "ทำไมไม่ทำโปรดักต์เลย?",
+        youtubeId: "c_pQcSlqZl4",
+        end: 23,
+        // The host's question to the room.
+        stop: { kind: "question", prompt: "ทำไมเราไม่ทำโปรดักต์เลย ทำฟีเจอร์ให้มันเยอะที่สุด?", placeholder: "พิมพ์คำตอบ" },
       },
       {
-        // [TH-REVIEW] placeholder part title: part 2.
-        title: "ช่วงที่ 2",
-        youtubeId: null, // TODO clip
+        title: "วาดทั้งระบบ ก่อนเลือกจุดแก้: System map ฝุ่น PM2.5",
+        youtubeId: "c_pQcSlqZl4",
+        start: 29,
+        end: 135,
+        // [TH-REVIEW] the host's ask, with the parts of a system map from the slide.
+        stop: { kind: "do_it_now", prompt: "ลองเขียน System map ของปัญหาที่ทีมอยากแก้: ปัญหา · สาเหตุ · ผลกระทบ · ข้อที่ยังสงสัย" },
+      },
+      { title: "เลือกจุดที่จะแก้", youtubeId: "c_pQcSlqZl4", start: 142, end: 221, stop: null },
+    ],
+  },
+  {
+    id: "three-circles",
+    title: "ก่อนสัมภาษณ์: วาง Assumption แล้วหาคนจาก 3 วง",
+    parts: [
+      {
+        title: "วาง Assumption และหาคนจาก 3 วง",
+        youtubeId: "p525QCoWBGw",
+        end: 116,
+        // The host's question, tidied from the recording.
+        stop: { kind: "question", prompt: "ถ้าอยากสัมภาษณ์คนวง 1 กับวง 3 น้องจะหาคนพวกนี้ได้จากทางไหน?", placeholder: "พิมพ์คำตอบ" },
+      },
+      {
+        title: "ตัวอย่าง: ฝุ่น PM ในเมืองเยอะ",
+        youtubeId: "p525QCoWBGw",
+        start: 123,
+        end: 170,
+        // The host's ask.
+        stop: { kind: "do_it_now", prompt: "ลองเขียนออกมาก่อน คนที่เราน่าจะเข้าถึงได้ (วง 1 · วง 2 · วง 3)" },
+      },
+      { title: "ทำไมวง 1 กับวง 3 สำคัญ", youtubeId: "p525QCoWBGw", start: 177, end: 216, stop: null },
+    ],
+  },
+  {
+    id: "mom-test",
+    title: "ทำไม คำตอบ ถึงหลอกเรา (Mom Test)",
+    parts: [
+      {
+        title: "คุยกับคนจริง อย่างปลอดภัย",
+        youtubeId: "aURPS4LRcMw",
+        end: 72,
+        // [TH-REVIEW] the host's example question, then a question written for the player.
+        stop: { kind: "question", prompt: "“มาแฮกกาธอนเป็นไง สนุกไหม?” ถ้าถามแบบนี้ จะได้คำตอบแบบไหน?", placeholder: "พิมพ์คำตอบ" },
+      },
+      {
+        title: "ทำไม คำตอบ ถึงหลอกเรา",
+        youtubeId: "aURPS4LRcMw",
+        start: 79,
+        end: 222,
+        // [TH-REVIEW] the slide's leading question, then an ask written for the player.
+        stop: { kind: "question", prompt: "“ฝุ่นเยอะแบบนี้ แย่ใช่ไหมครับ?” ลองเปลี่ยนเป็นคำถามที่ได้ความจริง", placeholder: "พิมพ์คำตอบ" },
+      },
+      { title: "คำถามเดียว เปลี่ยนคำตอบทั้งหมด", youtubeId: "aURPS4LRcMw", start: 229, end: 261, stop: null },
+    ],
+  },
+  {
+    id: "people-to-ideas",
+    title: "3 วิธี จากเรื่องที่ได้ยิน สู่ไอเดีย",
+    parts: [
+      {
+        title: "ฟังคำตอบ แล้วแยกให้ออก · Design thinking กับ Workaround hunt",
+        youtubeId: "1Mf0i5RWzSc",
+        end: 193,
         stop: {
           kind: "choice",
-          // [TH-REVIEW] placeholder: pick one, content to come.
-          prompt: "เลือกหนึ่งข้อ (รอเนื้อหา)",
+          // [TH-REVIEW] written for the player; the options are the slide's three ways.
+          prompt: "3 วิธี จากเรื่องที่ได้ยิน สู่ไอเดีย: ทีมเราจะใช้วิธีไหน?",
           options: [
-            // [TH-REVIEW] placeholder option labels: option A, option B, option C.
-            { id: "a", label: "ตัวเลือก ก" },
-            { id: "b", label: "ตัวเลือก ข" },
-            { id: "c", label: "ตัวเลือก ค" },
+            { id: "design-thinking", label: "Design thinking" },
+            { id: "workaround-hunt", label: "Workaround hunt" },
+            { id: "opportunity-tree", label: "Opportunity tree" },
           ],
         },
       },
       {
-        // [TH-REVIEW] placeholder part title: part 3.
-        title: "ช่วงที่ 3",
-        youtubeId: null, // TODO clip
-        stop: {
-          kind: "do_it_now",
-          // [TH-REVIEW] placeholder: try it now, then write what you found; it goes on your team's canvas.
-          prompt: "ลองทำตอนนี้ แล้วเขียนสิ่งที่ได้ (ขึ้นแคนวาสของทีม) (รอเนื้อหา)",
-          // [TH-REVIEW] placeholder: what did you find?
-          placeholder: "ได้อะไรมาบ้าง",
-        },
-      },
-      {
-        // [TH-REVIEW] placeholder part title: wrap-up.
-        title: "สรุป",
-        youtubeId: null, // TODO clip
-        stop: null,
+        title: "Opportunity tree: ตัวอย่างฝุ่น PM2.5",
+        youtubeId: "1Mf0i5RWzSc",
+        start: 200,
+        end: 252,
+        // The host's ask.
+        stop: { kind: "do_it_now", prompt: "เอา 3 ปัญหาที่เขาพูดจริง มาคิดวิธีแก้ 3 ไอเดีย" },
       },
     ],
   },
   {
-    // TODO: the real lesson id and clips.
-    id: "todo-lesson-2",
-    // [TH-REVIEW] placeholder title: lesson 2, content to come.
-    title: "บทเรียนที่ 2 (รอเนื้อหา)",
+    id: "test-before-build",
+    title: "ยังไม่ต้องทำโปรดักต์ เอาไปทดสอบก่อน",
     parts: [
       {
-        // [TH-REVIEW] placeholder part title: part 1.
-        title: "ช่วงที่ 1",
-        youtubeId: null, // TODO clip
+        title: "ทดสอบไอเดียก่อนสร้าง",
+        youtubeId: "GLTVAYiV7ow",
+        end: 69,
+        // The host's question to the room.
+        stop: { kind: "question", prompt: "แต่ละคนคิดว่า เราควรเริ่มคิดโปรดักต์ตอนไหน?", placeholder: "พิมพ์คำตอบ" },
+      },
+      { title: "เริ่มคิดโปรดักต์ตอนไหน", youtubeId: "GLTVAYiV7ow", start: 76, end: 109, stop: null },
+    ],
+  },
+  {
+    id: "six-steps",
+    title: "สรุป: 6 ขั้น จากระบบ ถึงไอเดีย",
+    parts: [{ title: "6 ขั้น จากระบบ ถึงไอเดีย", youtubeId: "ddiikU_agtQ", end: 122, stop: null }],
+  },
+  // The evening build session of the same day.
+  {
+    id: "tablet-storyboard",
+    title: "มีแค่แท็บเล็ต: วาดแอปเป็นสตอรีบอร์ดก่อน แล้วค่อยสั่ง AI",
+    parts: [
+      {
+        title: "สำหรับคนที่ไม่มีคอม",
+        youtubeId: "10t_ylj0oz4",
+        end: 45,
+        // The host's ask.
+        stop: { kind: "do_it_now", prompt: "วาดแอปของเราออกมาเป็นสตอรีบอร์ดก่อน ยิ่งละเอียดยิ่งดี" },
+      },
+      {
+        title: "AI Studio กับ v0",
+        youtubeId: "10t_ylj0oz4",
+        start: 52,
+        end: 90,
         stop: {
           kind: "choice",
-          // [TH-REVIEW] placeholder: pick one, content to come.
-          prompt: "เลือกหนึ่งข้อ (รอเนื้อหา)",
+          // [TH-REVIEW] the host's question, tidied from the recording; the options are the two tools as he described them.
+          prompt: "อยากแก้ไขได้เยอะ หรืออยากให้สวยไปเลย?",
           options: [
-            // [TH-REVIEW] placeholder option labels: option A, option B.
-            { id: "a", label: "ตัวเลือก ก" },
-            { id: "b", label: "ตัวเลือก ข" },
+            { id: "ai-studio", label: "AI Studio: พิมพ์ได้เยอะ" },
+            { id: "v0", label: "v0: สวย แต่พิมพ์ได้ราว 7-8 ข้อความต่อวัน" },
           ],
         },
       },
+      { title: "ลองทำแอปง่าย ๆ", youtubeId: "10t_ylj0oz4", start: 97, end: 119, stop: null },
+    ],
+  },
+  {
+    id: "install-seedstack",
+    title: "ติดตั้ง SeedStack ใน 8 ขั้น",
+    parts: [
       {
-        // [TH-REVIEW] placeholder part title: part 2.
-        title: "ช่วงที่ 2",
-        youtubeId: null, // TODO clip
+        title: "OpenCode กับ DeepSeek",
+        youtubeId: "e9c0DQdP5w0",
+        end: 85,
+        // The host's question to the room.
+        stop: { kind: "question", prompt: "มีใครรู้บ้างว่า สกิลของ AI มันคืออะไร?", placeholder: "พิมพ์คำตอบ" },
+      },
+      {
+        title: "สกิลของ AI · แบบ A กับ แบบ B",
+        youtubeId: "e9c0DQdP5w0",
+        start: 92,
+        end: 150,
         stop: {
-          kind: "do_it_now",
-          // [TH-REVIEW] placeholder: try it now, then write what you found; it goes on your team's canvas.
-          prompt: "ลองทำตอนนี้ แล้วเขียนสิ่งที่ได้ (ขึ้นแคนวาสของทีม) (รอเนื้อหา)",
-          // [TH-REVIEW] placeholder: what did you find?
-          placeholder: "ได้อะไรมาบ้าง",
+          kind: "choice",
+          // [TH-REVIEW] written for the player; the options quote the whiteboard's step 8.
+          prompt: "ทีมเราจะใช้แบบไหน?",
+          options: [
+            { id: "guidance-build", label: "แบบ A: อยากเรียนรู้ ทำทีละขั้นกับ AI" },
+            { id: "auto-build", label: "แบบ B: เวลาน้อย อยากได้ลิงก์ไวสุด" },
+          ],
         },
       },
+      { title: "4 เครื่องมือที่จะมาตอนแอปต้องใช้", youtubeId: "e9c0DQdP5w0", start: 157, end: 194, stop: null },
+    ],
+  },
+  {
+    id: "make-it-yours",
+    title: "อยากทำเว็บให้สวยขึ้น: หา reference จาก Pinterest",
+    parts: [
+      {
+        title: "หา reference จาก Pinterest",
+        youtubeId: "PLXIuNQSzCg",
+        end: 99,
+        // [TH-REVIEW] the host's ask, tidied from the recording.
+        stop: { kind: "do_it_now", prompt: "หาเว็บที่ชอบใน Pinterest แล้วส่งรูปให้ AI ทำเว็บ" },
+      },
+      {
+        title: "บอก AI ว่าอยากแก้อะไร",
+        youtubeId: "PLXIuNQSzCg",
+        start: 106,
+        end: 174,
+        // The host's words.
+        stop: { kind: "question", prompt: "อยากแก้อะไรในเว็บของเรา? บอกมันไปได้เลย", placeholder: "พิมพ์คำตอบ" },
+      },
+      { title: "localhost กับลิงก์ที่แชร์ได้", youtubeId: "PLXIuNQSzCg", start: 181, end: 258, stop: null },
     ],
   },
 ];
@@ -208,6 +326,11 @@ export function lessonProblems(lessons: readonly Lesson[] = LESSONS): string[] {
       if (part.youtubeId !== null && !YOUTUBE_ID_PATTERN.test(part.youtubeId)) {
         problems.push(`${where}: youtubeId is not a YouTube id`);
       }
+      for (const key of ["start", "end"] as const) {
+        const v = part[key];
+        if (v !== undefined && (!Number.isInteger(v) || v < 0)) problems.push(`${where}: ${key} must be whole seconds`);
+      }
+      if (part.end !== undefined && part.end <= (part.start ?? 0)) problems.push(`${where}: end must come after start`);
       if (!part.stop) {
         if (!last) problems.push(`${where}: every part but the last needs a stop`);
         return;
@@ -276,9 +399,10 @@ export function lessonNoteText(lesson: Lesson, answer: string): string {
 }
 
 /**
- * The lessons route (/hackathon/island/learn) is off for opening night: the
- * clips are still placeholders (founder decision 2026-11-30). It answers 404
- * unless ELEMENTAL_LESSONS=on on the server; saving an answer is refused too.
+ * The lessons route (/hackathon/island/learn) was off for opening night while
+ * the clips were placeholders (founder decision 2026-11-30). It still answers
+ * 404 unless ELEMENTAL_LESSONS=on on the server, and saving an answer is
+ * refused too, so the real lessons go live when that flag is set.
  */
 export function lessonsOpen(env: Record<string, string | undefined> = process.env): boolean {
   return env.ELEMENTAL_LESSONS?.trim().toLowerCase() === "on";

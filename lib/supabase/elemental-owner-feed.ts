@@ -19,6 +19,7 @@ import { createAdminClient } from "@/utils/supabase/admin";
  *   elemental_teams           id, hackathon_team_id, handin_at   (edition, element, not archived)
  *   hackathon_event_teams     board_name, leaderboard_hidden
  *   elemental_checkins        team_id, day                      (today and yesterday)
+ *   elemental_board_edit_days team_id, day                      (rpc: a member edited the team board, today and yesterday)
  *   elemental_tester_entries  team_id, created_at, tried, changed (not removed, last 2 days)
  *   hackathon_event_handins   team_id                            (the web hand-in, when that table exists)
  *   mentor_bookings           slot_datetime, status, student_id  (this owner's, pending or confirmed)
@@ -69,13 +70,28 @@ export async function loadBoardNames(db: Db, ids: string[]): Promise<Map<string,
 
 async function loadCheckins(db: Db, ids: string[], today: string): Promise<{ team_id: string; day: string }[]> {
   if (ids.length === 0) return [];
-  const { data, error } = await db
-    .from("elemental_checkins")
-    .select("team_id, day")
-    .in("team_id", ids)
-    .gte("day", addBangkokDays(today, -1));
+  const from = addBangkokDays(today, -1);
+  const [{ data, error }, edits] = await Promise.all([
+    db.from("elemental_checkins").select("team_id, day").in("team_id", ids).gte("day", from),
+    loadBoardEditDays(db, from, today),
+  ]);
   if (error) throw error;
-  return (data ?? []) as { team_id: string; day: string }[];
+  const wanted = new Set(ids);
+  return [...((data ?? []) as { team_id: string; day: string }[]), ...edits.filter((e) => wanted.has(e.team_id))];
+}
+
+/**
+ * Days a team member edited the team's board (elemental_board_edit_days, the
+ * same rule as the nightly card). Ids and days only. A failure (the function
+ * not migrated yet) leaves board edits out instead of failing the feed.
+ */
+async function loadBoardEditDays(db: Db, from: string, to: string): Promise<{ team_id: string; day: string }[]> {
+  const { data, error } = await db.rpc("elemental_board_edit_days", { p_edition: EDITION, p_from: from, p_to: to });
+  if (error) {
+    console.error("[elemental owner feed] board edits failed", error.message);
+    return [];
+  }
+  return ((data ?? []) as { team_id: string; day: string }[]).filter((r) => typeof r.team_id === "string" && typeof r.day === "string");
 }
 
 type TesterRow = { team_id: string; created_at: string; tried: string | null; changed: string | null };

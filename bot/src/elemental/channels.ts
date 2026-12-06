@@ -17,10 +17,12 @@ import { ELEMENTS, STAFF_ROLES, TEAM_CHANNEL_STAFF, isElement, roleId, type Elem
 import { classifyMembers } from "./staffcheck";
 import { closeDeadBoards, syncTeamBoard } from "./teamBoard";
 import {
+  PANEL_IDS,
   PANEL_POST_KIND,
   guildStaffGuards,
   isOpenRoom,
   panelMessage,
+  type PanelState,
   slotName,
   teamRoomNames,
   type NamedTeam,
@@ -387,6 +389,13 @@ export interface GuildChannelPort {
    * Files) that lacks those bits is left out, so the audit re-syncs the room.
    */
   memberOverwriteIds?(channelId: string, studentExtra?: bigint): Promise<string[] | null>;
+  /** The people (not bots) connected to a voice room now, from the voice-state cache; null when it is not there. */
+  voiceMembers?(channelId: string): Promise<string[] | null>;
+  /** Disconnects one person, only while they are still in that voice room (Move Members). */
+  disconnect?(channelId: string, userId: string, reason: string): Promise<void>;
+  /** The bot's own pinned messages in a text channel, with their button custom ids. */
+  pinnedByBot?(channelId: string): Promise<{ id: string; content: string; customIds: string[] }[]>;
+  editMessage?(channelId: string, messageId: string, payload: { content: string; components: unknown[] }): Promise<void>;
 }
 
 const KINDS: Partial<Record<ChannelType, ChannelInfo["kind"]>> = {
@@ -475,6 +484,37 @@ export function discordGuildPort(client: Client, guildId: string): GuildChannelP
     async pin(channelId, messageId) {
       const channel = await textChannel(channelId);
       await channel.messages.pin(messageId);
+    },
+    async voiceMembers(channelId) {
+      const gd = await g();
+      const channel = gd.channels.cache.get(channelId) ?? (await gd.channels.fetch(channelId).catch(() => null));
+      if (!channel || channel.type !== ChannelType.GuildVoice) return null;
+      return [...channel.members.values()].filter((m) => !m.user.bot).map((m) => m.id);
+    },
+    async disconnect(channelId, userId, reason) {
+      const gd = await g();
+      const state = gd.voiceStates.cache.get(userId);
+      if (state?.channelId !== channelId) return;
+      await state.disconnect(reason);
+    },
+    async pinnedByBot(channelId) {
+      const channel = await textChannel(channelId);
+      const me = client.user?.id;
+      const pins = await channel.messages.fetchPins();
+      return pins.items
+        .map((p) => p.message)
+        .filter((m) => m.author.id === me)
+        .map((m) => ({
+          id: m.id,
+          content: m.content,
+          customIds: m.components.flatMap((row) =>
+            "components" in row ? row.components.map((c) => ("customId" in c && typeof c.customId === "string" ? c.customId : "")).filter(Boolean) : [],
+          ),
+        }));
+    },
+    async editMessage(channelId, messageId, payload) {
+      const channel = await textChannel(channelId);
+      await channel.messages.edit(messageId, payload as never);
     },
     async memberOverwriteIds(channelId, studentExtra) {
       const gd = await g();
@@ -577,12 +617,12 @@ async function ensureWelcome(rt: ElementalRuntime, guildId: string, port: GuildC
 }
 
 /** Posts and pins the team's control panel once per team (elemental_posts claim), as ensureWelcome. */
-async function ensurePanel(rt: ElementalRuntime, guildId: string, port: GuildChannelPort, team: TeamJson & { slot: number }, channelId: string, open: boolean) {
+async function ensurePanel(rt: ElementalRuntime, guildId: string, port: GuildChannelPort, team: TeamJson & { slot: number }, channelId: string, state: PanelState) {
   const claimed = await rt.api.call<boolean>("elemental_bot_post_claim", guildId, PANEL_POST_KIND, team.team_id, WELCOME_LEASE_SECONDS);
   if (!claimed) return;
   let messageId: string;
   try {
-    const sent = await port.send(channelId, { ...panelMessage(open), allowedMentions: { parse: [] } });
+    const sent = await port.send(channelId, { ...panelMessage(state), allowedMentions: { parse: [] } });
     messageId = sent.id;
   } catch (error) {
     await rt.api.call("elemental_bot_post_mark", guildId, PANEL_POST_KIND, team.team_id, "failed", null).catch(() => undefined);
@@ -594,6 +634,31 @@ async function ensurePanel(rt: ElementalRuntime, guildId: string, port: GuildCha
   } catch (error) {
     console.warn(`[elemental] team ${team.slot} panel not pinned: ${(error as { status?: number })?.status ?? (error as Error)?.name ?? "error"}`);
   }
+}
+
+/** Text channels whose pinned panel this run of the bot has already checked (refreshPanel). */
+const PANELS_CHECKED = new WeakMap<ElementalRuntime, Set<string>>();
+
+export function panelChecked(rt: ElementalRuntime, channelId: string): boolean {
+  return PANELS_CHECKED.get(rt)?.has(channelId) ?? false;
+}
+
+/**
+ * Brings a pinned panel from before the voice buttons up to date, in place:
+ * the bot's own pinned message carrying the panel toggle, edited when it
+ * lacks a panel button or shows another state. The audit calls it once per
+ * channel per run of the bot; a channel with no such pin is left alone.
+ */
+export async function refreshPanel(rt: ElementalRuntime, port: GuildChannelPort, channelId: string, state: PanelState): Promise<void> {
+  if (!port.pinnedByBot || !port.editMessage || panelChecked(rt, channelId)) return;
+  const panel = (await port.pinnedByBot(channelId)).find((m) => m.customIds.includes(PANEL_IDS[0]));
+  const want = panelMessage(state);
+  if (panel && (panel.content !== want.content || !PANEL_IDS.every((id) => panel.customIds.includes(id)))) {
+    await port.editMessage(channelId, panel.id, { content: want.content, components: want.components.map((r) => r.toJSON()) });
+  }
+  let checked = PANELS_CHECKED.get(rt);
+  if (!checked) PANELS_CHECKED.set(rt, (checked = new Set()));
+  checked.add(channelId);
 }
 
 interface IslandRow {
@@ -650,8 +715,10 @@ function asked(channelId: string, field: "name" | "topic", value: string): void 
 }
 
 export interface SyncOptions {
-  /** Set by the panel's toggle; otherwise the room keeps what it has (the Paid overwrite on its text channel). */
+  /** Set by the panel's toggle (text and voice); otherwise the room keeps what it has (the Paid overwrite on its text channel). */
   open?: boolean;
+  /** Set by the panel's voice buttons (voice room only); otherwise the voice room keeps what it has (the Paid overwrite on it). */
+  voiceOpen?: boolean;
 }
 
 /**
@@ -703,6 +770,8 @@ export async function syncTeamChannel(
   const current = live.channel_id ? channels.find((c) => c.id === live.channel_id) : undefined;
   if (current) {
     const wantOpen = options.open ?? isOpenRoom(settings, current);
+    const voiceRoom = live.voice_channel_id ? channels.find((c) => c.id === live.voice_channel_id) : undefined;
+    const wantVoiceOpen = options.voiceOpen ?? options.open ?? isOpenRoom(settings, voiceRoom);
     let open: OpenRoom | null = null;
     let overwrites: PlannedOverwrite[];
     try {
@@ -740,8 +809,18 @@ export async function syncTeamChannel(
     // Always: it records the roster version applied, and clears the flag only if nothing moved.
     await rt.api.call("elemental_bot_team_set_channel", guildId, live.team_id, current.id, seen, version, false);
     await ensureWelcome(rt, guildId, port, live, current.id);
-    await ensurePanel(rt, guildId, port, live, current.id, open !== null);
-    await syncVoiceRoom(rt, guildId, port, settings, live, students, botUserId, channels, { ...current, ...(rename ? { name } : {}), parentId }, names.voice, open);
+    // The voice room's lock is its own (teamRoom.ts PanelState): Open with the room, or kept as it was, or set by the voice buttons.
+    let voiceOpen: OpenRoom | null = null;
+    if (wantVoiceOpen && students.length >= STAFF_MIN_STUDENTS) {
+      try {
+        voiceOpen = open ?? openRoomPlan(settings, await guildStaffGuards(rt, guildId, settings));
+      } catch (error) {
+        if (options.voiceOpen || options.open) throw error;
+        console.error(`[elemental] team voice room kept locked: Open not possible (${logFailure(error)})`);
+      }
+    }
+    await ensurePanel(rt, guildId, port, live, current.id, { open: open !== null, voiceOpen: voiceOpen !== null });
+    await syncVoiceRoom(rt, guildId, port, settings, live, students, botUserId, channels, { ...current, ...(rename ? { name } : {}), parentId }, names.voice, voiceOpen);
     // The team's private board lets in the same people as the channel (never throws).
     await syncTeamBoard(rt, guildId, settings, { team_id: live.team_id, slot: live.slot, channel_id: current.id }, students);
     return "synced";
@@ -759,7 +838,7 @@ export async function syncTeamChannel(
   // created: the creation record /el dryrun-cleanup needs before it deletes anything.
   await rt.api.call("elemental_bot_team_set_channel", guildId, live.team_id, channel.id, seen, version, outcome === "created");
   await ensureWelcome(rt, guildId, port, live, channel.id);
-  await ensurePanel(rt, guildId, port, live, channel.id, false);
+  await ensurePanel(rt, guildId, port, live, channel.id, { open: false, voiceOpen: false });
   await syncVoiceRoom(rt, guildId, port, settings, live, students, botUserId, channels, channel, names.voice, null);
   await syncTeamBoard(rt, guildId, settings, { team_id: live.team_id, slot: live.slot, channel_id: channel.id }, students);
   return outcome;
@@ -772,6 +851,11 @@ export async function syncTeamChannel(
  */
 export function setTeamRoomOpen(rt: ElementalRuntime, guildId: string, teamId: string, open: boolean, port?: GuildChannelPort): Promise<SyncOutcome> {
   return rt.queues.channels.run(guildId, () => syncTeamChannel(rt, guildId, teamId, port ?? channelPort(rt, guildId), { open }));
+}
+
+/** The voice buttons: lock or unlock the team's voice room only, on the guild's channel queue. Rejects on failure. */
+export function setTeamVoiceOpen(rt: ElementalRuntime, guildId: string, teamId: string, voiceOpen: boolean, port?: GuildChannelPort): Promise<SyncOutcome> {
+  return rt.queues.channels.run(guildId, () => syncTeamChannel(rt, guildId, teamId, port ?? channelPort(rt, guildId), { voiceOpen }));
 }
 
 /**
@@ -1038,12 +1122,21 @@ export async function auditTeamChannels(rt: ElementalRuntime, port?: (guildId: s
         // audit: skipped while the board is known and its editors/viewers have not changed.
         await syncTeamBoard(rt, guildId, settings, { team_id: row.team_id, channel_id: row.channel_id }, people.students, { audit: true });
         const text = byId.get(row.channel_id);
-        const guards = isOpenRoom(settings, text) ? await guildStaffGuards(rt, guildId, settings) : null;
-        const textExpected = expectedMemberIds(people.students, botUserId, guards?.hide ?? []);
-        const voiceExpected = expectedMemberIds(people.students, botUserId, guards ? [...guards.hide, ...guards.noConnect] : []);
+        const room = row.voice_channel_id ? byId.get(row.voice_channel_id) : undefined;
+        // Text and voice are Open each on their own (the voice room has its own lock).
+        const textOpen = isOpenRoom(settings, text);
+        const voiceOpen = isOpenRoom(settings, room);
+        const guards = textOpen || voiceOpen ? await guildStaffGuards(rt, guildId, settings) : null;
+        const textExpected = expectedMemberIds(people.students, botUserId, textOpen && guards ? guards.hide : []);
+        const voiceExpected = expectedMemberIds(people.students, botUserId, voiceOpen && guards ? [...guards.hide, ...guards.noConnect] : []);
+        // Panels pinned before the voice buttons get them, once per channel per run of the bot (never throws).
+        if (text && !panelChecked(rt, row.channel_id)) {
+          void rt.queues.channels
+            .run(guildId, () => refreshPanel(rt, guild, row.channel_id, { open: textOpen, voiceOpen }))
+            .catch((error: unknown) => console.warn(`[elemental] team panel not refreshed (${logFailure(error)})`));
+        }
         const named = live?.find((t) => t.team_id === row.team_id);
         const names = named ? roomNamesFor(settings, named, live, channels) : null;
-        const room = row.voice_channel_id ? byId.get(row.voice_channel_id) : undefined;
         const namesOk =
           !names || !text || (!needs(text, "name", names.text) && !needs(text, "topic", names.topic) && (!voice || !room || !needs(room, "name", names.voice)));
         if (namesOk && (await inStep(row.channel_id, textExpected)) && (!voice || (await inStep(row.voice_channel_id, voiceExpected)))) continue;

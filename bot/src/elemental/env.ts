@@ -46,6 +46,18 @@ export interface ElementalEnv {
    */
   dbWatch?: false;
   /**
+   * The daily usage report (usageReport.ts): at 22:00 Bangkok time the bot
+   * posts a chart of the day's board saves to the staff channel. On unless
+   * ELEMENTAL_USAGE_REPORT=off. Absent when on.
+   */
+  usageReport?: false;
+  /**
+   * The last Bangkok day the usage report posts ("YYYY-MM-DD"), from
+   * ELEMENTAL_USAGE_REPORT_UNTIL. Absent when unset or malformed: the report
+   * then runs to the last day of the event's schedule, else to Demo Day.
+   */
+  usageReportUntil?: string;
+  /**
    * The interview button (📝 บันทึกการคุย) under each team board's pin
    * (features/interview.ts): the servers it is on in, by id. From
    * ELEMENTAL_INTERVIEW_BUTTON (parseInterviewButton): edition keys from
@@ -236,8 +248,25 @@ export function parseElementalEnv(source: Source = process.env): ElementalEnv {
     ...(optional(source, "ELEMENTAL_TEAM_BOARDS")?.toLowerCase() === "off" ? { teamBoards: false } : {}),
     ...(optional(source, "ELEMENTAL_WEB_SYNC")?.toLowerCase() === "off" ? { webTeamSync: false } : {}),
     ...(optional(source, "ELEMENTAL_DB_WATCH")?.toLowerCase() === "off" ? { dbWatch: false } : {}),
+    ...(optional(source, "ELEMENTAL_USAGE_REPORT")?.toLowerCase() === "off" ? { usageReport: false } : {}),
+    ...parseUsageReportUntil(optional(source, "ELEMENTAL_USAGE_REPORT_UNTIL")),
     ...parseInterviewButton(optional(source, "ELEMENTAL_INTERVIEW_BUTTON"), required(source, "ELEMENTAL_GUILD_IDS")),
   };
+}
+
+/**
+ * ELEMENTAL_USAGE_REPORT_UNTIL → the report's last Bangkok day. A malformed
+ * value is ignored with one log line and never turns elemental off.
+ */
+export function parseUsageReportUntil(raw: string | undefined): { usageReportUntil?: string } {
+  if (!raw) return {};
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);
+  const probe = m ? new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]))) : null;
+  if (!m || !probe || probe.getUTCDate() !== Number(m[3]) || probe.getUTCMonth() !== Number(m[2]) - 1) {
+    console.error("[elemental] ELEMENTAL_USAGE_REPORT_UNTIL is not a YYYY-MM-DD day, ignored");
+    return {};
+  }
+  return { usageReportUntil: raw };
 }
 
 /**

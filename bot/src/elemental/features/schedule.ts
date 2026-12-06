@@ -1,8 +1,12 @@
 import {
   ApplicationCommandOptionType,
+  ButtonStyle,
+  ComponentType,
   DiscordAPIError,
   Routes,
+  type APIActionRowComponent,
   type APIApplicationCommandSubcommandOption,
+  type APIButtonComponent,
   type RESTPostAPIChannelMessageJSONBody,
 } from "discord.js";
 
@@ -30,10 +34,12 @@ import { renderWebIslandGif } from "../webIsland";
 import { say, type ElCtx, type ElementalFeature, type ElementalRuntime, type ElementalSettings } from "../context";
 import { SCHEDULE, type CaptionTotals, type SchedulePostName } from "../copy/schedule";
 import { startDbWatch } from "../dbWatch";
-import { isSnowflake } from "../ids";
+import { cid, isSnowflake } from "../ids";
+import { startUsageReport } from "../usageReport";
 import { buildLegend, legendRows, type LegendRow } from "../legend";
 import { realSleep, withRetry } from "../queue";
 import { roleId } from "../roles";
+import { ACTIONS as TESTER_ACTIONS } from "./tester";
 
 /**
  * Scheduled posts (E19). Every 30 seconds, for each guild in
@@ -449,6 +455,8 @@ export interface Part {
   channelId: string | null;
   content: string;
   files: FileOut[];
+  /** Buttons under the message (the nudge's check-in button). */
+  components?: APIActionRowComponent<APIButtonComponent>[];
 }
 
 /** A short stable tag of the guild (FNV-1a, base 36, at most 7 characters). */
@@ -513,7 +521,15 @@ interface NudgeRow {
   channel_id: string;
 }
 
-/** One line per live team channel with no check-in that day. Mentions nobody. */
+/** The nudge's button: the same check-in as /checkin (features/tester.ts ACTIONS.checkin). */
+export function checkinButtonRow(): APIActionRowComponent<APIButtonComponent> {
+  return {
+    type: ComponentType.ActionRow,
+    components: [{ type: ComponentType.Button, style: ButtonStyle.Primary, custom_id: cid(TESTER_ACTIONS.checkin), label: SCHEDULE.nudgeButton }],
+  };
+}
+
+/** One line per live team channel with no check-in that day (no /checkin, /tester, lesson or board edit). Mentions nobody. */
 async function nudgeParts(env: Env, settings: ElementalSettings, day: string): Promise<Part[]> {
   const rows = await env.rt.api.rows<NudgeRow>("elemental_bot_teams_to_nudge", settings.guildId, day);
   return rows
@@ -525,6 +541,7 @@ async function nudgeParts(env: Env, settings: ElementalSettings, day: string): P
       channelId: r.channel_id,
       content: SCHEDULE.nudge,
       files: [],
+      components: [checkinButtonRow()],
     }));
 }
 
@@ -596,6 +613,7 @@ async function postMessage(env: Env, part: Part, nonce: string): Promise<string 
     allowed_mentions: { parse: [] },
     nonce,
     enforce_nonce: true,
+    ...(part.components?.length ? { components: part.components } : {}),
     ...(part.files.length ? { attachments: part.files.map((f, id) => ({ id, filename: f.name, ...(f.description ? { description: f.description } : {}) })) } : {}),
   };
   const channelId = part.channelId;
@@ -956,7 +974,10 @@ export const feature: ElementalFeature = {
     scheduler.start();
     // The database watchdog posts its notes where the missed-post note goes (dbWatch.ts).
     const stopDbWatch = startDbWatch(rt, { channelFor: staffChannel });
+    // The daily usage chart at 22:00 goes to the same channel (usageReport.ts).
+    const stopUsageReport = startUsageReport(rt, { channelFor: staffChannel });
     return () => {
+      stopUsageReport();
       stopDbWatch();
       scheduler.stop();
     };
