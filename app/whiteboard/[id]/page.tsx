@@ -20,14 +20,19 @@ export default async function WhiteboardPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ template?: string | string[]; focus?: string | string[] }>;
+  searchParams: Promise<{ template?: string | string[]; focus?: string | string[]; comment?: string | string[] }>;
 }) {
   const { id } = await params;
-  const { template, focus } = await searchParams;
+  const { template, focus, comment } = await searchParams;
   // ?focus=<element id> (the SHIFT High island's canvas links): only an id that looks like Excalidraw's.
   const focusId = typeof focus === "string" && ELEMENT_ID.test(focus) ? focus : null;
-  // Signing in comes back to the same element.
-  const back = `/whiteboard/${id}${focusId ? `?focus=${focusId}` : ""}`;
+  // ?comment=1 opens the board ready to place a comment (the Elemental bot's staff link).
+  const startComment = comment === "1";
+  // Signing in comes back to the same element, and to comment mode.
+  const query = new URLSearchParams();
+  if (focusId) query.set("focus", focusId);
+  if (startComment) query.set("comment", "1");
+  const back = `/whiteboard/${id}${query.size ? `?${query}` : ""}`;
   if (!UUID.test(id)) {
     // Same order as before: signed-out visitors are sent to sign in first.
     if (!(await getViewer())) redirect(`/login?next=${encodeURIComponent(back)}`);
@@ -45,6 +50,7 @@ export default async function WhiteboardPage({
       me={{ id: viewer.id, name: viewer.name, avatarUrl: viewer.avatarUrl, isAdmin: viewer.isAdmin }}
       templateId={typeof template === "string" ? template : null}
       focusId={focusId}
+      startComment={startComment}
     />
   );
 }

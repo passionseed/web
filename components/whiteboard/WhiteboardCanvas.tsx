@@ -101,11 +101,13 @@ export default function WhiteboardCanvas({
   me,
   templateId,
   focusId,
+  startComment,
 }: {
   board: WhiteboardDetail;
   me: Me;
   templateId?: string | null;
   focusId?: string | null;
+  startComment?: boolean;
 }) {
   const editable = canEdit(board.role);
   const isAdmin = Boolean(me.isAdmin);
@@ -283,6 +285,16 @@ export default function WhiteboardCanvas({
     focusElement(api, focusId, reduced);
     window.history.replaceState(null, "", `/whiteboard/${board.id}`);
   }, [api, board.id, focusId, sceneReady]);
+
+  // ?comment=1 (the Elemental bot's staff link): start placing a comment once the scene is in, then tidy
+  // the address. Viewers may comment too, so it works for view-only staff.
+  const commentStarted = useRef(false);
+  useEffect(() => {
+    if (!sceneReady || !startComment || commentStarted.current) return;
+    commentStarted.current = true;
+    setPlacingComment(true);
+    window.history.replaceState(null, "", `/whiteboard/${board.id}`);
+  }, [board.id, sceneReady, startComment]);
 
   const saveAndTell = useCallback(async () => {
     if (!editable) return;

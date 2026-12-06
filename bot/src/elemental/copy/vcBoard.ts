@@ -12,8 +12,12 @@ export const VCBOARD = {
   // [TH-REVIEW] the button, as Big asked (2026-12-06).
   button: "เปิดไวท์บอร์ด",
   // [TH-REVIEW] the private answer: the team's canvas link.
-  link: (slot: number | null, url: string) =>
-    `ไวท์บอร์ดของทีม${typeof slot === "number" ? ` แปลง ${plot(slot)}` : ""}\n<${url}>\nลิงก์นี้เห็นแค่คุณ`,
+  link: (slot: number | null, links: { board: string; comment: string }) =>
+    [
+      `ลิงก์ของทีม${typeof slot === "number" ? ` แปลง ${plot(slot)}` : ""} (เห็นแค่คุณ)`,
+      `ไวท์บอร์ด: <${links.board}>`,
+      `เขียนคอมเมนต์: <${links.comment}>`,
+    ].join("\n"),
   // [TH-REVIEW] the team has no canvas link pinned yet.
   none: "ทีมนี้ยังไม่มีไวท์บอร์ด",
   // [TH-REVIEW] someone who is not Host, Helper or Mentor pressed.

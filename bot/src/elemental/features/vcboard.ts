@@ -19,6 +19,8 @@ import { teamCanvasUrl } from "./canvas";
  *   (elemental_teams.discord_voice_channel_id of a live team), by a member
  *   holding Host, Helper or Mentor (teamRoom.ts canTakeCall). Students, bots,
  *   moves within the same channel and every other channel are ignored.
+ * - The answer holds two links: the whiteboard, and the same board opened
+ *   ready to place a comment (?comment=1, app/whiteboard/[id]).
  * - The whiteboard is the bot's canvas pin in the team's text channel
  *   (canvas.ts teamCanvasUrl): the team board, or a later /canvas link.
  * - No spam: one line per (staff member, team) at a time, in memory. When
@@ -55,6 +57,13 @@ export function staffJoined(move: VoiceMove, settings: ElementalSettings): strin
 /** Whether channelId is this live team's voice room. */
 export function isTeamVoiceRoom(team: Pick<TeamJson, "status" | "voice_channel_id"> | null | undefined, channelId: string): boolean {
   return Boolean(team && isLive(team.status) && team.voice_channel_id && team.voice_channel_id === channelId);
+}
+
+/** The board opened ready to place a comment (app/whiteboard/[id] ?comment=1). */
+export function commentUrl(boardUrl: string): string {
+  const url = new URL(boardUrl);
+  url.searchParams.set("comment", "1");
+  return url.toString();
 }
 
 /** Who may open the link: Host, Helper or Mentor (never Judge, Safety alone or students). */
@@ -236,7 +245,7 @@ async function runOpen(i: ComponentOrModal, ctx: ElCtx, args: string[]): Promise
     await notify(i, VCBOARD.failed);
     return;
   }
-  await notify(i, url ? VCBOARD.link(team.slot, url) : VCBOARD.none);
+  await notify(i, url ? VCBOARD.link(team.slot, { board: url, comment: commentUrl(url) }) : VCBOARD.none);
 }
 
 export const feature: ElementalFeature = {

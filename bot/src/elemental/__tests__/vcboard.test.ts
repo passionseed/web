@@ -12,6 +12,7 @@ import {
   RoomLines,
   VCBOARD_ACTION,
   canOpenBoard,
+  commentUrl,
   feature,
   isTeamVoiceRoom,
   lineBody,
@@ -262,7 +263,9 @@ describe("vc whiteboard: the button", () => {
     const { run, replies } = press([ROLE.mentor]);
     await run();
     expect(feature.actions![VCBOARD_ACTION].ack).toBe("ephemeral");
-    expect(replies).toEqual([VCBOARD.link(7, URL)]);
+    expect(replies).toEqual([VCBOARD.link(7, { board: URL, comment: `${URL}&comment=1` })]);
+    expect(replies[0]).toContain(`<${URL}>`);
+    expect(replies[0]).toContain(`<${URL}&comment=1>`);
   });
 
   test("a student is refused and nothing is read", async () => {
@@ -272,6 +275,13 @@ describe("vc whiteboard: the button", () => {
     expect(call).not.toHaveBeenCalled();
     expect(get).not.toHaveBeenCalled();
     expect(replies.join()).not.toContain("whiteboard/");
+  });
+
+  test("the comment link keeps the board and frame and adds comment=1", () => {
+    expect(commentUrl(URL)).toBe(`${URL}&comment=1`);
+    expect(commentUrl("https://passionseed.org/whiteboard/22222222-2222-4222-8222-222222222222")).toBe(
+      "https://passionseed.org/whiteboard/22222222-2222-4222-8222-222222222222?comment=1",
+    );
   });
 
   test("a team with no canvas pin says so", async () => {
