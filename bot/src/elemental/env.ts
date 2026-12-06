@@ -89,6 +89,7 @@ export interface ElementalEnv {
    * Absent when off everywhere: today's 10-minute post, unchanged.
    */
   qaStudentReminder?: string[];
+  /**
    * The learning channel (features/learn.ts): the servers it posts in, by id.
    * From ELEMENTAL_LEARN_CHANNEL (parseLearnChannel): edition keys from
    * ELEMENTAL_GUILD_IDS, "on" for every server, unset, empty or "off" for
