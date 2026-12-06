@@ -11,12 +11,16 @@ import type { ElementalApi } from "../api";
 import type { ElementalRuntime, RepliableInteraction } from "../context";
 import { COMMON } from "../copy/common";
 import { DEMO_DAY, SCHEDULE } from "../copy/schedule";
+import { FIRSTS_SHOWN, NEWS } from "../copy/news";
+import { BELL_KIND } from "../features/bell";
 import { ACTIONS as TESTER_ACTIONS } from "../features/tester";
 import type { ElementalEnv } from "../env";
 import { ELEMENTAL } from "../../../../components/hackathon/poster/elemental/facts";
 import {
   CARD_BOARD_WIDTH,
   CARD_OVERRIDE,
+  FIRST_KIND,
+  FIRST_LEASE_SECONDS,
   GROUP_KIND,
   MAX_IMAGE_BYTES,
   MISSED_KIND,
@@ -1048,5 +1052,134 @@ describe("/el post-now and /el card-override", () => {
       await poller.tick();
     }
     expect(s.createDM).not.toHaveBeenCalled();
+  });
+});
+
+describe("news digest (ELEMENTAL_NEWS_DIGEST, HAC-120)", () => {
+  const ON = { env: { newsDigest: [GUILD] } };
+  const litTeams = (rows: { team_id: string; lit: boolean }[]) => rows.filter((r) => r.lit).map((r) => r.team_id);
+
+  test("off (unset): the 20:30 card keeps today's caption and claims no team's bell", async () => {
+    const s = setup();
+    s.at(EVENT_DAY, "20:30");
+    await s.scheduler().tick();
+    const card = cards(s.sent)[0];
+    expect(card.body.content!.startsWith(SCHEDULE.caption({ ...{ helped: 1234, helpedToday: 56, checkedIn: 27, teamsTotal: 30, topElement: "fire", levels: TOTALS.levels } }).split("\n")[0])).toBe(true);
+    expect(card.body.content).not.toContain(NEWS.head(EVENT_DAY));
+    expect(s.calls.filter((c) => c.fn === "elemental_bot_post_claim" && c.args[1] === FIRST_KIND)).toHaveLength(0);
+  });
+
+  test("on: ONE news post at 20:30 with the card images, where teams stand, the new first testers and one next step", async () => {
+    const s = setup(ON);
+    s.at(NEXT_DAY, "20:30");
+    await s.scheduler().tick();
+    const news = inChannel(s.sent, CHANNEL.news);
+    // The 19:55 call and the 20:30 digest: nothing else in news.
+    expect(news).toHaveLength(2);
+    const digest = cards(s.sent);
+    expect(digest).toHaveLength(1);
+    expectSplitCard(digest[0]);
+    const text = digest[0].body.content!;
+    expect(text.startsWith(NEWS.head(NEXT_DAY))).toBe(true);
+    const lit = litTeams(s.rows);
+    expect(text).toContain(NEWS.withTester(lit.length, TOTALS.teams_total));
+    expect(text).toContain(NEWS.firstsHead);
+    expect((text.match(/^• /gm) ?? []).length).toBe(Math.min(lit.length, FIRSTS_SHOWN));
+    if (lit.length > FIRSTS_SHOWN) expect(text).toContain(NEWS.firstsMore(lit.length - FIRSTS_SHOWN));
+    expect(text).toContain(NEWS.step.board.split(" ")[0]);
+    expect(text).toContain(NEWS.countdown(NEXT_DAY));
+    expect(text.length).toBeLessThanOrEqual(2000);
+    expect(digest[0].body.allowed_mentions).toEqual({ parse: [] });
+    // Every named team's bell claim is now sent: the bell never posts it later.
+    for (const id of lit) expect(s.posts.get(`elemental-2026|${BELL_KIND}|${id}`)?.status).toBe("sent");
+  });
+
+  test("on: a team already rung (or named) is not named again the next night", async () => {
+    const s = setup(ON);
+    const [first, ...rest] = litTeams(s.rows);
+    s.posts.set(`elemental-2026|${BELL_KIND}|${first}`, { status: "sent", claimedAt: s.clock.now });
+    s.at(EVENT_DAY, "20:30");
+    await s.scheduler().tick();
+    const night1 = cards(s.sent)[0].body.content!;
+    expect((night1.match(/^• /gm) ?? []).length).toBe(Math.min(rest.length, FIRSTS_SHOWN));
+
+    s.at(NEXT_DAY, "20:30");
+    await s.scheduler().tick();
+    const night2 = cards(s.sent)[1].body.content!;
+    expect(night2).not.toContain(NEWS.firstsHead);
+    expect(night2).toContain(NEWS.withTester(rest.length + 1, TOTALS.teams_total));
+  });
+
+  test("on: a digest that fails to send releases its teams, and the retry names them once", async () => {
+    const s = setup(ON);
+    s.failing.add(CHANNEL.news);
+    s.at(EVENT_DAY, "20:30");
+    const poller = s.scheduler();
+    await poller.tick();
+    expect(cards(s.sent)).toHaveLength(0);
+    const lit = litTeams(s.rows);
+    for (const id of lit) expect(s.posts.get(`elemental-2026|${BELL_KIND}|${id}`)?.status).toBe("failed");
+    s.failing.delete(CHANNEL.news);
+    s.at(EVENT_DAY, "20:31");
+    await poller.tick();
+    expect(cards(s.sent)).toHaveLength(1);
+    expect((cards(s.sent)[0].body.content!.match(/^• /gm) ?? []).length).toBe(Math.min(lit.length, FIRSTS_SHOWN));
+  });
+
+  test("on: a team whose claim was left by a crash is named the next night, after the lease", async () => {
+    const s = setup(ON);
+    const [stuck] = litTeams(s.rows);
+    // A digest claimed this team at 20:30 on day 1 and the process died before the mark.
+    s.posts.set(`elemental-2026|${BELL_KIND}|${stuck}`, { status: "claimed", claimedAt: atBangkok(EVENT_DAY, "20:30").getTime() });
+    s.at(NEXT_DAY, "20:30");
+    await s.scheduler().tick();
+    const claims = s.calls.filter((c) => c.fn === "elemental_bot_post_claim" && c.args[1] === FIRST_KIND);
+    expect(claims.every((c) => c.args[3] === FIRST_LEASE_SECONDS)).toBe(true);
+    expect(s.posts.get(`elemental-2026|${BELL_KIND}|${stuck}`)?.status).toBe("sent");
+  });
+
+  test("on: a first-tester claim that errors is marked failed and the digest still goes", async () => {
+    const s = setup(ON);
+    const [broken] = litTeams(s.rows);
+    const call = s.api.call as jest.Mock;
+    const real = call.getMockImplementation()!;
+    call.mockImplementation(async (fn: string, ...args: unknown[]) => {
+      if (fn === "elemental_bot_post_claim" && args[1] === FIRST_KIND && args[2] === broken) {
+        await real(fn, ...args);
+        throw new Error("connection reset");
+      }
+      return real(fn, ...args);
+    });
+    s.at(EVENT_DAY, "20:30");
+    await s.scheduler().tick();
+    expect(cards(s.sent)).toHaveLength(1);
+    expect(s.posts.get(`elemental-2026|${BELL_KIND}|${broken}`)?.status).toBe("failed");
+  });
+
+  test("on: 175 teams with long names, all new, still one message under 2,000 characters", async () => {
+    const s = setup({ ...ON, teams: 175, names: (k) => `${"ชื่อโปรเจกต์ที่ยาวมาก".repeat(6)} ${k}` });
+    s.at(EVENT_DAY, "20:30");
+    await s.scheduler().tick();
+    const text = cards(s.sent)[0].body.content!;
+    expect(text.length).toBeLessThanOrEqual(2000);
+    expect((text.match(/^• /gm) ?? []).length).toBe(FIRSTS_SHOWN);
+  });
+
+  test("on only in the rehearsal server: the real server keeps today's caption", async () => {
+    const s = setup({ env: { newsDigest: [REHEARSAL] } });
+    s.at(EVENT_DAY, "20:30");
+    await s.scheduler().tick();
+    expect(inChannel(cards(s.sent), CHANNEL.news)[0].body.content).not.toContain(NEWS.head(EVENT_DAY));
+  });
+
+  test("on: the Demo Day post is unchanged", async () => {
+    const s = setup(ON);
+    s.at(DEMO_DAY_DATE, "12:00");
+    await s.scheduler().tick();
+    expect(inChannel(s.sent, CHANNEL.news)[0].body.content!.startsWith(SCHEDULE.demo({ helped: 0, helpedToday: 0, checkedIn: 0, teamsTotal: 0, topElement: null, levels: {} }).split("\n")[0])).toBe(true);
+  });
+
+  test("the digest claims under the bell's own kind", () => {
+    expect(FIRST_KIND).toBe(BELL_KIND);
   });
 });
