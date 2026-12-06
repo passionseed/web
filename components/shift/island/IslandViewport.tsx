@@ -33,6 +33,7 @@ import type { Today } from "./live/figureLine";
 import type { ActorBoxes, IslandInteract } from "./live/IslandCanvas";
 import { IslandLive } from "./live/IslandLive";
 import liveStyles from "./live/live.module.css";
+import { nextPlotIndex, useMouseDragPan } from "./live/pan";
 import { PlazaLayer } from "./live/PlazaLayer";
 import { useInteractAim } from "./live/useInteractAim";
 import { PlotMarker } from "./player/PlotMarker";
@@ -113,8 +114,6 @@ const SERVER_ZOOM = 2;
 const NO_INSETS: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
 /** The open sea in daylight: the world's colour until the living island says otherwise. */
 const DAY_SEA = waterColor("day");
-/** A mouse drag shorter than this is still a click on a plot. */
-const DRAG_SLOP = 4;
 /** The tap hint steps aside after this long (its fade starts at 6s in world.module.css). */
 const HINT_MS = 6400;
 /** Nothing for the interact outline to pick: one shared value, so the canvas never sees a change. */
@@ -133,24 +132,6 @@ function keyboardFocus(element: Element): boolean {
 function tintColor(phase: LightPhase): string {
   const [r, g, b] = gradeMultiply(phase);
   return `rgb(${r}, ${g}, ${b})`;
-}
-
-/** Arrow keys move between plots in their order on the island; Home and End go to either end. */
-function nextPlotIndex(key: string, index: number, count: number): number | null {
-  switch (key) {
-    case "ArrowRight":
-    case "ArrowDown":
-      return Math.min(index + 1, count - 1);
-    case "ArrowLeft":
-    case "ArrowUp":
-      return Math.max(index - 1, 0);
-    case "Home":
-      return 0;
-    case "End":
-      return count - 1;
-    default:
-      return null;
-  }
 }
 
 function subscribeResize(onChange: () => void): () => void {
@@ -214,63 +195,6 @@ function useScreenBox(world: RefObject<HTMLDivElement | null>, probe: RefObject<
     };
   }, [world, probe]);
   return box;
-}
-
-/**
- * A mouse can drag the world to pan it (touch pans natively). A drag never
- * ends in a click on a plot. Plain DOM listeners: no React render per move.
- */
-function useMouseDragPan(world: RefObject<HTMLDivElement | null>) {
-  useEffect(() => {
-    const element = world.current;
-    if (!element) return;
-    let drag: { id: number; x: number; y: number; left: number; top: number; moved: boolean } | null = null;
-    let swallowClick = false;
-
-    const down = (event: PointerEvent) => {
-      if (event.pointerType !== "mouse" || event.button !== 0) return;
-      drag = { id: event.pointerId, x: event.clientX, y: event.clientY, left: element.scrollLeft, top: element.scrollTop, moved: false };
-    };
-    const move = (event: PointerEvent) => {
-      if (!drag || event.pointerId !== drag.id) return;
-      const dx = event.clientX - drag.x;
-      const dy = event.clientY - drag.y;
-      if (!drag.moved && Math.hypot(dx, dy) < DRAG_SLOP) return;
-      if (!drag.moved) {
-        drag.moved = true;
-        element.dataset.dragging = "true";
-        element.setPointerCapture?.(event.pointerId);
-      }
-      element.scrollLeft = drag.left - dx;
-      element.scrollTop = drag.top - dy;
-    };
-    const up = (event: PointerEvent) => {
-      if (!drag || event.pointerId !== drag.id) return;
-      swallowClick = drag.moved;
-      drag = null;
-      delete element.dataset.dragging;
-      if (element.hasPointerCapture?.(event.pointerId)) element.releasePointerCapture(event.pointerId);
-    };
-    const click = (event: MouseEvent) => {
-      if (!swallowClick) return;
-      swallowClick = false;
-      event.preventDefault();
-      event.stopPropagation();
-    };
-
-    element.addEventListener("pointerdown", down);
-    element.addEventListener("pointermove", move);
-    element.addEventListener("pointerup", up);
-    element.addEventListener("pointercancel", up);
-    element.addEventListener("click", click, true);
-    return () => {
-      element.removeEventListener("pointerdown", down);
-      element.removeEventListener("pointermove", move);
-      element.removeEventListener("pointerup", up);
-      element.removeEventListener("pointercancel", up);
-      element.removeEventListener("click", click, true);
-    };
-  }, [world]);
 }
 
 /** The point lies inside the element's box on screen. */

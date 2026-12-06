@@ -24,14 +24,16 @@ import { spriteSize } from "../../../bot/src/quests/island/scene";
 import { paintHealth } from "./healing";
 import { elementalLayout, plazaCentrePx, tileAt, type ElementalLayout, type Orientation } from "./layout";
 import { paintTerrain } from "./terrain";
-import { growLabels, labelRooms, placePlot, pipsOf, stageOf, type PlotDrawing, type PlotPlacement } from "./overlays";
-import { cleanName, drawName, namesFor, type NameFont } from "./names";
-import { drawTag } from "./pixelFont";
-import { ElementalSceneError, type ElementalScene } from "./scene";
-import { ELEMENTAL_SLOTS, SECTOR_ORDER, sectorOf, type SectorElement } from "./sectors";
+import { growLabels, labelRooms, placePlot, type PlotDrawing } from "./overlays";
+import { namesFor, type NameFont } from "./names";
+import { drawTags, normalizeHealth, readPlots } from "./plots";
+import type { ElementalScene } from "./scene";
+import { SECTOR_ORDER, type SectorElement } from "./sectors";
 import { Surface } from "./surface";
 
 export { encodePng };
+// Moved to plots.ts (no PNG encoder, so the browser can load them); kept here for existing callers.
+export { drawTags, normalizeHealth, readPlots };
 
 export interface ElementalRenderOptions {
   layout: Orientation;
@@ -62,39 +64,6 @@ export interface RenderedElementalIsland {
   /** Always 1: the layouts are sized to be drawn at native scale. */
   scale: 1;
   orientation: Orientation;
-}
-
-/** Health per element, each clamped to 0..1; missing or not a finite number is 1. */
-export function normalizeHealth(health: ElementalRenderOptions["health"]): Record<SectorElement, number> {
-  return Object.fromEntries(
-    SECTOR_ORDER.map((e) => {
-      const v = health?.[e];
-      return [e, typeof v === "number" && Number.isFinite(v) ? Math.min(Math.max(v, 0), 1) : 1];
-    })
-  ) as Record<SectorElement, number>;
-}
-
-function isElement(value: unknown): value is SectorElement {
-  return typeof value === "string" && (SECTOR_ORDER as readonly string[]).includes(value);
-}
-
-/** The scene's plots, read field by field and checked, in slot order. Nothing else reaches the picture. */
-export function readPlots(scene: Pick<ElementalScene, "plots">): PlotPlacement[] {
-  const seen = new Set<number>();
-  const plots = Array.isArray(scene?.plots) ? scene.plots : [];
-  return plots
-    .map((p) => {
-      const slot = p?.slot;
-      // The detail echoes a number only: a stray string (a name passed by mistake) never reaches an error or a log.
-      if (typeof slot !== "number") throw new ElementalSceneError("bad_slot", typeof slot);
-      if (!Number.isInteger(slot) || slot < 1 || slot > ELEMENTAL_SLOTS) throw new ElementalSceneError("bad_slot", String(slot));
-      if (seen.has(slot)) throw new ElementalSceneError("duplicate_slot", String(slot));
-      seen.add(slot);
-      if (!isElement(p.element)) throw new ElementalSceneError("bad_element", `slot ${slot}`);
-      return { slot, element: p.element, stage: stageOf(p.stage), lit: p.lit === true, badges: pipsOf(p.badges), name: cleanName(p.name) };
-    })
-    .sort((a, b) => a.slot - b.slot)
-    .map((p) => ({ ...p, sector: sectorOf(p.slot)! }));
 }
 
 /**
@@ -145,14 +114,6 @@ export function renderIslandPixels(scene: Pick<ElementalScene, "plots">, options
   for (const p of plots) for (const pip of p.pips) surface.sprite(pip.sprite, pip.x, pip.y);
 
   return { px: surface.px, width: surface.width, height: surface.height, layout, plots };
-}
-
-/** Every plot's tag: its name label, or its number. */
-export function drawTags(surface: Surface, plots: readonly PlotDrawing[]): void {
-  for (const p of plots) {
-    if (p.name) drawName(surface, p.name, p.tag);
-    else drawTag(surface, p.slot, p.tag);
-  }
 }
 
 /** The island as a PNG at scale 1, in the layout asked for. Throws like renderIslandPixels. */
