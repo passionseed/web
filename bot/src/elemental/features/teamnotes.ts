@@ -1,0 +1,157 @@
+import { Routes, escapeMarkdown, type RESTPostAPIChannelMessageJSONBody } from "discord.js";
+
+import type { ElementalFeature, ElementalRuntime } from "../context";
+import { TEAM_NOTES_POST } from "../copy/teamNotes";
+import { isSnowflake, isUuid } from "../ids";
+import { teamNotesUrl } from "./vcboard";
+
+/**
+ * Team notes in the team's own channel (Big, 2026-12-07; Linear HAC-118).
+ * When staff write a note of kind "team" on the web notes page, the bot posts
+ * it in that team's text channel (elemental_teams.discord_channel_id), with
+ * a link to the notes page.
+ *
+ * OFF unless ELEMENTAL_TEAM_NOTES_POST=1, read once at start. Big switches it
+ * on; until then this feature reads and posts nothing.
+ *
+ * Safeguarding: a memo (staff only) never leaves the database here.
+ * elemental_bot_team_notes_due returns kind = 'team' rows only, and
+ * isPostable checks every row again before anything is sent. The post is in
+ * the team's own channel (team, staff and the bot see it), never a DM, and
+ * carries no staff name. Mentions never ping.
+ *
+ * Every POLL_MS: read up to BATCH due notes per guild, post each, then mark
+ * the posted ones (elemental_bot_team_notes_mark). A note is remembered in
+ * memory once posted, so a failed mark never posts it twice in one run of the
+ * bot. Logs carry counts and codes only, never note text, names or ids.
+ */
+
+export const DUE_FN = "elemental_bot_team_notes_due";
+export const MARK_FN = "elemental_bot_team_notes_mark";
+export const POLL_MS = 2 * 60_000;
+export const FIRST_RUN_MS = 30_000;
+export const BATCH = 20;
+/** Discord's limit is 2,000 characters; leave room for the header and the link. */
+export const BODY_MAX = 1_500;
+
+export interface DueNote {
+  note_id: string;
+  kind: string;
+  channel_id: string | null;
+  hackathon_team_id: string | null;
+  body: string;
+}
+
+/** ELEMENTAL_TEAM_NOTES_POST: on only when exactly "1". */
+export function postFlagOn(source: Record<string, string | undefined> = process.env): boolean {
+  return source.ELEMENTAL_TEAM_NOTES_POST?.trim() === "1";
+}
+
+/** Only a team note with a real channel and a body is ever posted. */
+export function isPostable(row: Partial<DueNote> | null | undefined): row is DueNote {
+  return Boolean(
+    row &&
+      row.kind === "team" &&
+      isUuid(row.note_id) &&
+      isSnowflake(row.channel_id) &&
+      typeof row.body === "string" &&
+      row.body.trim().length > 0,
+  );
+}
+
+/** The message: the note quoted, markdown escaped, cut to BODY_MAX, nobody pinged. */
+export function postBody(row: DueNote): RESTPostAPIChannelMessageJSONBody {
+  const text = row.body.trim();
+  const cut = text.length > BODY_MAX ? `${text.slice(0, BODY_MAX - 1)}…` : text;
+  const url = isUuid(row.hackathon_team_id) ? teamNotesUrl(row.hackathon_team_id) : null;
+  return { content: TEAM_NOTES_POST.post(escapeMarkdown(cut), url), allowed_mentions: { parse: [] } };
+}
+
+export interface TeamNotesPorts {
+  due(guildId: string): Promise<DueNote[]>;
+  post(channelId: string, body: RESTPostAPIChannelMessageJSONBody): Promise<void>;
+  mark(guildId: string, noteIds: string[]): Promise<number>;
+}
+
+function code(error: unknown): string {
+  const e = error as { code?: unknown; status?: number; name?: string } | null;
+  return String(e?.code ?? e?.status ?? e?.name ?? "error");
+}
+
+/** One pass over the guilds. Never throws. Returns how many notes were posted. */
+export async function postDueNotes(ports: TeamNotesPorts, guildIds: readonly string[], posted: Set<string>): Promise<number> {
+  let count = 0;
+  for (const guildId of guildIds) {
+    let rows: DueNote[];
+    try {
+      rows = await ports.due(guildId);
+    } catch (error) {
+      console.warn(`[elemental] team notes: due not read (${code(error)})`);
+      continue;
+    }
+    const done: string[] = [];
+    for (const row of rows ?? []) {
+      if (!isPostable(row)) continue;
+      if (posted.has(row.note_id)) {
+        done.push(row.note_id);
+        continue;
+      }
+      try {
+        await ports.post(row.channel_id as string, postBody(row));
+        posted.add(row.note_id);
+        done.push(row.note_id);
+        count += 1;
+      } catch (error) {
+        console.warn(`[elemental] team notes: post failed (${code(error)})`);
+      }
+    }
+    if (!done.length) continue;
+    try {
+      await ports.mark(guildId, done);
+    } catch (error) {
+      console.warn(`[elemental] team notes: mark failed (${code(error)}), kept in memory`);
+    }
+  }
+  if (count) console.log(`[elemental] team notes: ${count} posted`);
+  return count;
+}
+
+interface Rest {
+  post(route: string, options?: unknown): Promise<unknown>;
+}
+
+function discordPorts(rt: ElementalRuntime): TeamNotesPorts {
+  return {
+    due: (guildId) => rt.api.rows<DueNote>(DUE_FN, guildId, BATCH),
+    post: async (channelId, body) => {
+      await (rt.client.rest as unknown as Rest).post(Routes.channelMessages(channelId), { body });
+    },
+    mark: async (guildId, noteIds) => Number(await rt.api.call<number>(MARK_FN, guildId, noteIds)) || 0,
+  };
+}
+
+export const feature: ElementalFeature = {
+  name: "teamnotes",
+  start(rt) {
+    if (!postFlagOn()) return;
+    const ports = discordPorts(rt);
+    const posted = new Set<string>();
+    let running = false;
+    const run = () => {
+      if (running) return;
+      running = true;
+      postDueNotes(ports, rt.env.guildIds, posted)
+        .catch(() => undefined)
+        .finally(() => (running = false));
+    };
+    const first = setTimeout(run, FIRST_RUN_MS);
+    const timer = setInterval(run, POLL_MS);
+    first.unref?.();
+    timer.unref?.();
+    console.log("[elemental] team notes post is on");
+    return () => {
+      clearTimeout(first);
+      clearInterval(timer);
+    };
+  },
+};

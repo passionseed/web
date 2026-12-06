@@ -13,6 +13,54 @@ export const teamNotesHref = (teamId: string) => `${TEAM_NOTES_PATH}/${teamId}`;
 export const NOTE_MAX = 2000;
 export const AUTHOR_NAME_MAX = 80;
 
+/**
+ * The two kinds of note (HAC-118). A memo is for staff and mentors only and
+ * never reaches a student by any path. A team note is what the team reads.
+ * v1 notes were all shown to the team, so the migration made them "team".
+ */
+export const NOTE_KINDS = ["memo", "team"] as const;
+export type NoteKind = (typeof NOTE_KINDS)[number];
+
+/** The kind the writer picked, or null: there is no default, the writer must choose. */
+export function parseNoteKind(raw: unknown): NoteKind | null {
+  return raw === "memo" || raw === "team" ? raw : null;
+}
+
+/**
+ * The only gate between a note and a student. Everything that hands notes to
+ * the team (page, API, Discord) filters through this, on top of the SQL filter.
+ */
+export function isTeamVisible(note: { kind?: unknown }): boolean {
+  return note.kind === "team";
+}
+
+/**
+ * The quick scale staff tap on a phone (HAC-118). Each step is stored as the
+ * same 0-100 onsite score as v1, so averages and the island rank keep
+ * working: 10, 30, 50, 70, 90 are the middles of five equal bands.
+ */
+export const QUICK_SCALE = [
+  { step: 1, score: 10, label: "ยังไม่มีอะไรให้ดู" },
+  { step: 2, score: 30, label: "เริ่มมีของ ยังต้องทำอีกเยอะ" },
+  { step: 3, score: 50, label: "ใช้ได้" },
+  { step: 4, score: 70, label: "ดี น่าจะได้ไป Demo Day" },
+  { step: 5, score: 90, label: "ดีมาก ควรได้ไป Demo Day" },
+] as const;
+
+/** The step (1-5) a 0-100 score falls in: 0-20 is 1, 21-40 is 2, ... 81-100 is 5. Null for no score. */
+export function stepForScore(score: number | null | undefined): number | null {
+  if (typeof score !== "number" || !Number.isFinite(score) || score < 0 || score > 100) return null;
+  return Math.min(5, Math.max(1, Math.ceil(score / 20)));
+}
+
+/** How many team notes are newer than the last time this person opened the page. */
+export function unreadCount(createdAts: readonly string[], lastReadAt: string | null): number {
+  if (!lastReadAt) return createdAts.length;
+  const seen = Date.parse(lastReadAt);
+  if (!Number.isFinite(seen)) return createdAts.length;
+  return createdAts.filter((t) => Date.parse(t) > seen).length;
+}
+
 /** "staff" reads every note and writes; "team" reads, without staff names; null is a 404. */
 export type TeamNotesRole = "staff" | "team";
 
@@ -79,7 +127,17 @@ export const TEAM_NOTES_COPY = {
   staffKicker: "สำหรับทีมงาน",
   staffFallbackName: "ทีมงาน",
   teamAuthor: "ทีมงาน",
-  minorsWarning: "น้องในทีมนี้จะอ่านทุกความเห็นในหน้านี้ และส่วนใหญ่ยังเป็นเยาวชน เขียนอย่างที่อยากให้น้องอ่าน ไม่ใส่ข้อมูลส่วนตัวของใคร",
+  minorsWarning: "ถ้าเลือก \"ทีมเห็น\" น้องในทีมจะอ่านได้ และส่วนใหญ่ยังเป็นเยาวชน เขียนอย่างที่อยากให้น้องอ่าน ไม่ใส่ข้อมูลส่วนตัวของใคร",
+  kindQuestion: "ใครอ่านได้",
+  kindTeam: "ทีมเห็น",
+  kindTeamHint: "น้องในทีมอ่านได้ และได้แจ้งเตือนบนบอร์ด",
+  kindMemo: "เฉพาะทีมงาน",
+  kindMemoHint: "ทีมงานกับเมนเทอร์เท่านั้น น้องไม่เห็น",
+  kindBadge: (kind: "memo" | "team") => (kind === "team" ? "ทีมเห็น" : "เฉพาะทีมงาน"),
+  scaleQuestion: "โปรเจกต์นี้ดีแค่ไหน แตะเลือกได้เลย",
+  scaleYours: (label: string | null) => (label === null ? "คุณยังไม่ได้ให้คะแนน" : `ที่คุณเลือกไว้: ${label}`),
+  scaleExact: "ใส่เป็นเปอร์เซ็นต์เอง",
+  unreadDot: (n: number) => (n === 1 ? "ความเห็นใหม่จากทีมงาน" : `ความเห็นใหม่จากทีมงาน ${n} ข้อ`),
   notePlaceholder: "ทีมนี้ทำอะไรได้ดี ควรลองอะไรต่อ",
   addNote: "บันทึกความเห็น",
   noNotesStaff: "ยังไม่มีความเห็น เป็นคนแรกได้เลย",

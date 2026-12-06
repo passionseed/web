@@ -13,7 +13,7 @@ jest.mock("@/lib/supabase/elemental-mentor-access", () => ({ checkMentorAccess: 
 
 import { createAdminClient } from "@/utils/supabase/admin";
 
-import { loadTeamNotes, resolveTeamNotesViewer, type TeamNotesDeps } from "../elemental-team-notes";
+import { loadTeamNotes, loadTeamNotesUnreadForBoard, resolveTeamNotesViewer, type TeamNotesDeps } from "../elemental-team-notes";
 
 const TEAM = "6f1c2a9e-0b8d-4f5e-9a7c-1d2e3f4a5b6c";
 const OTHER_TEAM = "7a2d3b0f-1c9e-4a6f-8b8d-2e3f4a5b6c7d";
@@ -85,18 +85,27 @@ describe("resolveTeamNotesViewer", () => {
 
 describe("loadTeamNotes", () => {
   const notes = [
-    { id: "n2", body: "ลองคุยกับผู้ใช้จริง", created_at: "2026-12-06T10:00:00Z", author_name: "Mentor A" },
-    { id: "n1", body: "เริ่มดี", created_at: "2026-12-06T09:00:00Z", author_name: "Host B" },
+    { id: "n3", kind: "memo", body: "MEMO: ทีมนี้ยังอ่อน", created_at: "2026-12-06T11:00:00Z", author_name: "Host C" },
+    { id: "n2", kind: "team", body: "ลองคุยกับผู้ใช้จริง", created_at: "2026-12-06T10:00:00Z", author_name: "Mentor A" },
+    { id: "n1", kind: "team", body: "เริ่มดี", created_at: "2026-12-06T09:00:00Z", author_name: "Host B" },
+    { id: "n0", kind: "weird", body: "MEMO-ish", created_at: "2026-12-06T08:00:00Z", author_name: "Host D" },
   ];
   const scores = [
     { staff_user_id: "user-1", score: 80 },
     { staff_user_id: "user-2", score: 50 },
   ];
+  let eqs: [string, unknown][] = [];
 
   beforeEach(() => {
+    eqs = [];
+    // The fake ignores filters on purpose: the team view must stay memo-free even if the query were wrong.
     const query = (rows: unknown[]) => {
       const q: Record<string, unknown> = {};
-      for (const m of ["select", "eq", "order"]) q[m] = () => q;
+      for (const m of ["select", "order"]) q[m] = () => q;
+      q.eq = (col: string, val: unknown) => {
+        eqs.push([col, val]);
+        return q;
+      };
       q.limit = () => Promise.resolve({ data: rows, error: null });
       q.then = (ok: (v: unknown) => unknown) => Promise.resolve({ data: rows, error: null }).then(ok);
       return q;
@@ -106,18 +115,80 @@ describe("loadTeamNotes", () => {
     });
   });
 
-  it("gives staff every note with its author, the average and their own value", async () => {
+  it("gives staff every note with its kind and author, the average and their own value", async () => {
     const data = await loadTeamNotes(TEAM, { role: "staff", userId: "user-1", authorName: "Staff One" });
-    expect(data.notes.map((n) => n.authorName)).toEqual(["Mentor A", "Host B"]);
+    expect(data.notes.map((n) => [n.id, n.kind, n.authorName])).toEqual([
+      ["n3", "memo", "Host C"],
+      ["n2", "team", "Mentor A"],
+      ["n1", "team", "Host B"],
+      ["n0", "memo", "Host D"],
+    ]);
     expect(data.onsite).toEqual({ average: 65, count: 2 });
     expect(data.yourScore).toBe(80);
   });
 
-  it("gives the team the notes and the average, without staff names or anyone's own value", async () => {
+  it("gives the team team notes only: no memo, no unknown kind, no staff names, no one's own value", async () => {
     const data = await loadTeamNotes(TEAM, { role: "team", userId: "user-1" });
     expect(data.notes.map((n) => n.body)).toEqual(["ลองคุยกับผู้ใช้จริง", "เริ่มดี"]);
-    expect(data.notes.every((n) => n.authorName === null)).toBe(true);
+    expect(JSON.stringify(data)).not.toContain("MEMO");
+    expect(data.notes.every((n) => n.authorName === null && n.kind === "team")).toBe(true);
     expect(data.onsite).toEqual({ average: 65, count: 2 });
     expect(data.yourScore).toBeNull();
+  });
+
+  it("asks the database for team notes only in the team view", async () => {
+    await loadTeamNotes(TEAM, { role: "team", userId: "user-1" });
+    expect(eqs).toContainEqual(["kind", "team"]);
+  });
+});
+
+describe("loadTeamNotesUnreadForBoard", () => {
+  const BOARD = "9c4f5d2b-3e1a-4c8b-8d0f-4a5b6c7d8e9f";
+  const ELEMENTAL_TEAM = "0d5a6e3c-4f2b-4d9c-9e1a-5b6c7d8e9f0a";
+  let noteRows: { kind: string; created_at: string; body?: string }[] = [];
+  let lastRead: string | null = null;
+  let boardTeam: string | null = ELEMENTAL_TEAM;
+
+  beforeEach(() => {
+    noteRows = [
+      { kind: "team", created_at: "2026-12-07T10:00:00Z" },
+      { kind: "memo", created_at: "2026-12-07T10:30:00Z", body: "MEMO" },
+      { kind: "team", created_at: "2026-12-07T08:00:00Z" },
+    ];
+    lastRead = "2026-12-07T09:00:00Z";
+    boardTeam = ELEMENTAL_TEAM;
+    const result = (table: string) => {
+      if (table === "elemental_boards") return { data: boardTeam ? { team_id: boardTeam } : null, error: null };
+      if (table === "elemental_teams") return { data: { hackathon_team_id: TEAM }, error: null };
+      if (table === "elemental_team_note_reads") return { data: lastRead ? { last_read_at: lastRead } : null, error: null };
+      return { data: noteRows, error: null };
+    };
+    (createAdminClient as jest.Mock).mockReturnValue({
+      from: (table: string) => {
+        const q: Record<string, unknown> = {};
+        for (const m of ["select", "eq", "order", "not", "limit"]) q[m] = () => q;
+        q.maybeSingle = () => Promise.resolve(result(table));
+        q.then = (ok: (v: unknown) => unknown) => Promise.resolve(result(table)).then(ok);
+        return q;
+      },
+    });
+  });
+
+  it("counts unseen team notes for a student on the board's team, never a memo", async () => {
+    const found = await loadTeamNotesUnreadForBoard(user(), BOARD, deps({ members: { "user-1": TEAM } }));
+    expect(found).toEqual({ unread: 1, href: `/hackathon/elemental/team-notes/${TEAM}` });
+    expect(JSON.stringify(found)).not.toContain("MEMO");
+  });
+
+  it("says nothing to staff, another team's student, or on a board that is not a team board", async () => {
+    expect(await loadTeamNotesUnreadForBoard(user(), BOARD, deps({ staff: ["user-1"] }))).toBeNull();
+    expect(await loadTeamNotesUnreadForBoard(user(), BOARD, deps({ members: { "user-1": OTHER_TEAM } }))).toBeNull();
+    boardTeam = null;
+    expect(await loadTeamNotesUnreadForBoard(user(), BOARD, deps({ members: { "user-1": TEAM } }))).toBeNull();
+  });
+
+  it("says nothing signed out or for a bad board id", async () => {
+    expect(await loadTeamNotesUnreadForBoard(null, BOARD, deps())).toBeNull();
+    expect(await loadTeamNotesUnreadForBoard(user(), "nope", deps({ members: { "user-1": TEAM } }))).toBeNull();
   });
 });

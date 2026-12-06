@@ -4,8 +4,14 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { EL_FONT, EL_GROUND as G } from "@/components/hackathon/poster/elemental/brand";
-import { NOTE_MAX, TEAM_NOTES_COPY as C } from "@/lib/hackathon/elemental/team-notes";
-import { loadTeamNotes, resolveTeamNotesViewer, type TeamNote, type TeamNotesData } from "@/lib/supabase/elemental-team-notes";
+import { NOTE_MAX, QUICK_SCALE, stepForScore, TEAM_NOTES_COPY as C } from "@/lib/hackathon/elemental/team-notes";
+import {
+  loadTeamNotes,
+  markTeamNotesRead,
+  resolveTeamNotesViewer,
+  type TeamNote,
+  type TeamNotesData,
+} from "@/lib/supabase/elemental-team-notes";
 import { createClient } from "@/utils/supabase/server";
 
 import { addTeamNoteAction, setOnsiteScoreAction } from "./actions";
@@ -30,8 +36,10 @@ const TIME = new Intl.DateTimeFormat("th-TH", {
  * Staff notes on one Elemental team (Big, 2026-12-06; Linear HAC-116). The
  * bot links here by hackathon_event_teams.id. Staff (Host, Safety, Helper,
  * Mentor, or a site admin) read every note, add their own, and set their
- * onsite estimate. The team's own paid students read the notes and the
- * average, without staff names. Everyone else gets a 404.
+ * onsite estimate (HAC-118: a five-step quick scale stored as the same
+ * 0-100 score). Each note is a memo (staff only) or a team note. The team's
+ * own paid students read team notes and the average, without staff names,
+ * and never a memo (loadTeamNotes). Everyone else gets a 404.
  */
 export default async function TeamNotesPage({ params }: { params: Promise<{ teamId: string }> }) {
   const { teamId } = await params;
@@ -46,6 +54,12 @@ export default async function TeamNotesPage({ params }: { params: Promise<{ team
     return null;
   });
   const staff = found.viewer.role === "staff";
+  // A team member has now seen every team note: the whiteboard dot clears.
+  if (data && found.viewer.role === "team") {
+    await markTeamNotesRead(teamId, found.viewer.userId).catch((error: unknown) => {
+      console.error("[elemental team notes] read mark failed", { code: (error as { code?: string } | null)?.code });
+    });
+  }
 
   return (
     <main className="min-h-screen" style={{ background: G.bg, color: G.text, fontFamily: EL_FONT.body }}>
@@ -137,35 +151,95 @@ const buttonClass = "mt-3 flex min-h-[48px] w-full items-center justify-center p
 const buttonStyle = { background: G.action, color: G.actionInk, fontWeight: 500 };
 
 function OnsiteForm({ teamId, yourScore }: { teamId: string; yourScore: number | null }) {
+  const current = stepForScore(yourScore);
+  const currentLabel = QUICK_SCALE.find((s) => s.step === current)?.label ?? null;
   return (
-    <form action={setOnsiteScoreAction} className="mt-5">
-      <input type="hidden" name="teamId" value={teamId} />
-      <label htmlFor="onsite-score" className="block text-[17px] leading-[1.5]">
-        {C.onsiteQuestion}
-      </label>
-      <div className="mt-2 flex items-center gap-2">
-        <input
-          id="onsite-score"
-          name="score"
-          type="number"
-          inputMode="numeric"
-          min={0}
-          max={100}
-          step={1}
-          required
-          defaultValue={yourScore ?? undefined}
-          className="min-h-[48px] w-28 px-3 text-[18px]"
-          style={inputStyle}
-        />
-        <span className="text-[18px]">%</span>
-      </div>
+    <div className="mt-5">
+      <form action={setOnsiteScoreAction}>
+        <input type="hidden" name="teamId" value={teamId} />
+        <fieldset>
+          <legend className="text-[17px] leading-[1.5]">{C.scaleQuestion}</legend>
+          <div className="mt-3 grid gap-2">
+            {QUICK_SCALE.map((s) => {
+              const on = s.step === current;
+              return (
+                <button
+                  key={s.step}
+                  type="submit"
+                  name="score"
+                  value={s.score}
+                  aria-pressed={on}
+                  className="flex min-h-[52px] w-full items-center gap-3 px-4 text-left text-[17px]"
+                  style={
+                    on
+                      ? { background: G.action, color: G.actionInk, fontWeight: 500 }
+                      : { background: G.inputFill, border: `1px solid ${G.inputBorder}`, color: G.text }
+                  }
+                >
+                  <span className="w-5 shrink-0 text-[15px]" style={{ fontFamily: EL_FONT.mono }}>
+                    {s.step}
+                  </span>
+                  <span>{s.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </fieldset>
+      </form>
       <Fine>
-        {C.onsiteYours(yourScore)}. {C.onsiteSaveHint}
+        {C.scaleYours(currentLabel)}
+        {yourScore !== null ? ` (${yourScore}%)` : ""}. {C.onsiteSaveHint}
       </Fine>
-      <button type="submit" className={buttonClass} style={buttonStyle}>
-        {C.onsiteSave}
-      </button>
-    </form>
+      <details className="mt-3">
+        <summary className="cursor-pointer text-[15px]" style={{ color: G.secondary }}>
+          {C.scaleExact}
+        </summary>
+        <form action={setOnsiteScoreAction} className="mt-3">
+          <input type="hidden" name="teamId" value={teamId} />
+          <label htmlFor="onsite-score" className="block text-[16px] leading-[1.5]">
+            {C.onsiteQuestion}
+          </label>
+          <div className="mt-2 flex items-center gap-2">
+            <input
+              id="onsite-score"
+              name="score"
+              type="number"
+              inputMode="numeric"
+              min={0}
+              max={100}
+              step={1}
+              required
+              defaultValue={yourScore ?? undefined}
+              className="min-h-[48px] w-28 px-3 text-[18px]"
+              style={inputStyle}
+            />
+            <span className="text-[18px]">%</span>
+          </div>
+          <button type="submit" className={buttonClass} style={buttonStyle}>
+            {C.onsiteSave}
+          </button>
+        </form>
+      </details>
+    </div>
+  );
+}
+
+/** A memo has a dashed edge everywhere it shows; a team note a solid one. */
+const kindEdge = (kind: TeamNote["kind"]) => (kind === "team" ? `2px solid ${G.action}` : `2px dashed ${G.outline}`);
+
+function KindChoice({ kind, label, hint }: { kind: TeamNote["kind"]; label: string; hint: string }) {
+  return (
+    <label className="flex min-h-[56px] cursor-pointer items-start gap-3 px-3 py-3 has-[:checked]:bg-[rgba(243,239,230,0.10)]" style={{ border: kindEdge(kind) }}>
+      <input type="radio" name="kind" value={kind} required className="mt-1 h-5 w-5 shrink-0" style={{ accentColor: G.action }} />
+      <span>
+        <span className="block text-[17px]" style={{ fontWeight: 500 }}>
+          {label}
+        </span>
+        <span className="block text-[15px] leading-[1.45]" style={{ color: G.secondary }}>
+          {hint}
+        </span>
+      </span>
+    </label>
   );
 }
 
@@ -173,7 +247,14 @@ function NoteForm({ teamId }: { teamId: string }) {
   return (
     <form action={addTeamNoteAction} className="mt-4">
       <input type="hidden" name="teamId" value={teamId} />
-      <p className="px-4 py-3 text-[16px] leading-[1.55]" style={{ border: `1px solid ${G.action}`, color: G.text }} role="note">
+      <fieldset>
+        <legend className="text-[17px]">{C.kindQuestion}</legend>
+        <div className="mt-2 grid gap-2 sm:grid-cols-2">
+          <KindChoice kind="team" label={C.kindTeam} hint={C.kindTeamHint} />
+          <KindChoice kind="memo" label={C.kindMemo} hint={C.kindMemoHint} />
+        </div>
+      </fieldset>
+      <p className="mt-3 px-4 py-3 text-[16px] leading-[1.55]" style={{ border: `1px solid ${G.action}`, color: G.text }} role="note">
         {C.minorsWarning}
       </p>
       <textarea
@@ -204,8 +285,13 @@ function NotesList({ notes, staff }: { notes: TeamNote[]; staff: boolean }) {
   return (
     <ul className="mt-5 space-y-4">
       {notes.map((n) => (
-        <li key={n.id} className="border-l-2 pl-4" style={{ borderColor: G.rule }}>
+        <li key={n.id} className="pl-4" style={staff ? { borderLeft: kindEdge(n.kind) } : { borderLeft: `2px solid ${G.rule}` }}>
           <p className="text-[14px]" style={{ fontFamily: EL_FONT.mono, color: G.fine }}>
+            {staff && (
+              <span className="mr-2 px-1.5 py-0.5" style={{ border: `1px ${n.kind === "team" ? "solid" : "dashed"} ${G.outline}`, color: G.text }}>
+                {C.kindBadge(n.kind)}
+              </span>
+            )}
             {staff && n.authorName ? n.authorName : C.teamAuthor} · {TIME.format(new Date(n.createdAt))}
           </p>
           <p className="mt-1 whitespace-pre-wrap text-[17px] leading-[1.6]">{n.body}</p>
