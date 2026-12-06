@@ -53,17 +53,27 @@ export async function POST(request: NextRequest) {
       .update(`${ip}-${userAgent}`)
       .digest("hex");
 
+    // The signed-in PassionSeed account, from the session only (HAC-117):
+    // Elemental students have no hackathon token, so without it their events
+    // were anonymous. Anonymous visitors stay anonymous.
+    const {
+      data: { user },
+    } = await supabase.auth.getUser().catch(() => ({ data: { user: null } }));
+    const row = {
+      visitor_fingerprint: visitorFingerprint,
+      participant_id: participant?.id ?? null,
+      event_type,
+      event_data,
+      page_path,
+      user_agent: userAgent,
+    };
+
     // Insert event record
-    const { error } = await supabase
-      .from("hackathon_events")
-      .insert({
-        visitor_fingerprint: visitorFingerprint,
-        participant_id: participant?.id ?? null,
-        event_type,
-        event_data,
-        page_path,
-        user_agent: userAgent,
-      });
+    let { error } = await supabase.from("hackathon_events").insert(user && !user.is_anonymous ? { ...row, user_id: user.id } : row);
+    // Before 20261207130000_hackathon_events_user_id.sql is applied, keep tracking without the account.
+    if (error && (error.code === "PGRST204" || error.code === "42703")) {
+      ({ error } = await supabase.from("hackathon_events").insert(row));
+    }
 
     if (error) {
       console.error("Error tracking event:", error);

@@ -180,6 +180,8 @@ suggestion against the copy rules above before applying it.
 ## Gotchas
 
 - When both `Foo.tsx` and `Foo/index.tsx` exist, grep the import statements to find which one is live before editing, and ask if it is still unclear.
+- "No local database" does not mean migrations are untestable: Elemental SQL (`*elemental*.sql`) runs on a throwaway local Postgres with `ELEMENTAL_PG_BACKEND=local pnpm test:db:elemental <filter>`, which applies every Elemental migration twice and then runs `supabase/tests/elemental/**/*.test.sql`. `core/security.test.sql` counts Elemental tables, so a new `elemental_*` table must bump that count.
+- If Jest aborts with a watchman `libfmt` dyld error, run it with `--no-watchman`.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
