@@ -185,6 +185,7 @@ suggestion against the copy rules above before applying it.
 - "No local database" does not mean migrations are untestable: Elemental SQL (`*elemental*.sql`) runs on a throwaway local Postgres with `ELEMENTAL_PG_BACKEND=local pnpm test:db:elemental <filter>`, which applies every Elemental migration twice and then runs `supabase/tests/elemental/**/*.test.sql`. `core/security.test.sql` counts Elemental tables, so a new `elemental_*` table must bump that count.
 - If Jest aborts with a watchman `libfmt` dyld error, run it with `--no-watchman`.
 - If `pnpm test` prints a watchman `dyld: Library not loaded` error and no `Tests:` line, it ran nothing and still exits 0. Run `pnpm test --no-watchman ...` and check the `Tests:` line before reporting a pass.
+- A new `elemental_*` table must `REVOKE ALL ... FROM anon, authenticated` (Supabase grants them by default) and bump the table count in `supabase/tests/elemental/core/security.test.sql`, or CI's Elemental SQL check fails. Run it locally with `pnpm exec tsx scripts/elemental-sql-check.ts`.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

@@ -2,7 +2,7 @@
  * @jest-environment node
  */
 import { WORKSHOPS } from "@/lib/hackathon/elemental/guidebook";
-import { LESSON_GROUPS, LESSONS, type Lesson } from "@/lib/elemental/web/lessons";
+import { LESSON_GROUPS, LESSONS, type Lesson, YOUTUBE_PLAYLIST_PATTERN } from "@/lib/elemental/web/lessons";
 
 import { clipUrl, learnCallbackUrl, lessonPath, lessonSections, lessonStatus, savedParts, stopCount, withEdition } from "../model";
 
@@ -76,6 +76,12 @@ describe("lesson sections", () => {
     const sections = lessonSections(LESSONS, LESSON_GROUPS);
     expect(sections.every((s) => s.group !== null)).toBe(true);
     expect(sections.flatMap((s) => s.lessons.map((l) => l.id))).toEqual(LESSONS.map((l) => l.id));
+  });
+
+  it("links a Shorts playlist only as a YouTube playlist URL", () => {
+    for (const group of LESSON_GROUPS) {
+      if (group.shortsPlaylist !== undefined) expect(group.shortsPlaylist).toMatch(YOUTUBE_PLAYLIST_PATTERN);
+    }
   });
 
   it("names each workshop as the guidebook does", () => {

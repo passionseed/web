@@ -178,6 +178,8 @@ env, Discord setup, smoke test, rollback) is
 | `ELEMENTAL_QA_URL` | elemental | Optional. The web's owner Q&A feed, `https://www.passionseed.org/api/hackathon/elemental/owner-qa/feed`. Without it the bot posts no owner Q&A. Set it with `ELEMENTAL_QA_SECRET`; a bad or lone value turns off only the Q&A posts (one log line) |
 | `ELEMENTAL_QA_SECRET` | elemental | The same value as the web's `ELEMENTAL_QA_SECRET` (Vercel). Sent as the `x-elemental-qa-secret` header; never in the URL or a log |
 | `ELEMENTAL_QA_STUDENT_REMINDER` | elemental | Where the owner Q&A Meet link goes out 5 minutes before each session, with the speaker's poster attached, instead of the plain 10-minute link post (HAC-120): edition keys from `ELEMENTAL_GUILD_IDS`, comma-separated (`elemental-2026` = the event server), or `on`. Unset, empty or `off`: nowhere, so today's 10-minute post is unchanged. Needs `ELEMENTAL_QA_URL` and `ELEMENTAL_QA_SECRET`; still never posts in the rehearsal server |
+| `ELEMENTAL_LEARN_CHANNEL` | elemental | The learning channel (`features/learn.ts`): which servers get one post per speaker session in their `learn` channel. Edition keys from `ELEMENTAL_GUILD_IDS`, comma-separated (`elemental-dryrun` = the rehearsal server only), or `on` for every server. Unset, empty or `off`: nothing is read or posted (one log line). Needs `channels.learn` in that server's `elemental_settings`, the sessions feed and `ELEMENTAL_QA_SECRET` |
+| `ELEMENTAL_LEARN_URL` | elemental | Optional. The web's sessions feed, `https://www.passionseed.org/api/hackathon/elemental/sessions/feed`. Unset: the same path on `ELEMENTAL_QA_URL`'s site. Sent the same `ELEMENTAL_QA_SECRET` |
 | `ELEMENTAL_NEWS_DIGEST` | elemental | Optional, off by default. Where news gets ONE nightly digest instead of the card caption plus one bell per team (HAC-120, [`docs/hackathon/elemental-news-digest.md`](../docs/hackathon/elemental-news-digest.md)): edition keys from `ELEMENTAL_GUILD_IDS` (`elemental-dryrun` = rehearsal only), or `on`. Unset, empty or `off`: today's posts |
 
 Both modules in one process need the same token; with two different bots,
@@ -272,6 +274,25 @@ modules in the same container (`docs/runbooks/elemental-island.md`, section H).
   (`elemental_bot_post_claim`, kinds `qa_day` and `qa_soon`; the 5-minute reminder claims under `qa_soon` so a session never gets both link posts), so
   restarts never post twice. No mentions, no DMs. Details and how to test
   without posting: `docs/features/elemental-owner-qa.md`.
+- **Learning channel** (`features/learn.ts`, HAC-120): one message per
+  speaker session (speaker, full recording, numbered short clips, Shorts
+  playlist) in the server's `learn` channel (`elemental_settings` channels key
+  `learn`). Off unless `ELEMENTAL_LEARN_CHANNEL` names the server; a server
+  with no `learn` channel does nothing (one log line). Every 10 minutes (first
+  run 30 seconds after start) it reads the web's sessions feed
+  (`/api/hackathon/elemental/sessions/feed`, header `x-elemental-qa-secret`),
+  which carries link keys and labels but no target URLs: every link in the
+  post is the web's tracked redirect
+  (`https://passionseed.org/hackathon/elemental/go/<session>/<link>?src=discord`),
+  so opens are counted on the web. A session without links is skipped. Its
+  own message (found by the `-# el-session:<id>` line in the channel's last
+  100 messages) is edited when the text changes; a missing one is claimed
+  first (`elemental_bot_post_claim`, kind `learn_session`, key
+  `<session>|<channel>`), so restarts and two bots never post it twice. No
+  mentions, no DMs. To test without touching a live channel: set
+  `ELEMENTAL_LEARN_CHANNEL=elemental-dryrun` and give only the rehearsal
+  server's settings a `learn` channel; `bot/src/elemental/__tests__/learn.test.ts`
+  covers the post text, the flag and claims with no Discord at all.
 - **Mentor door** (`features/mentor.ts`, HAC-104): `/mentor` in a team
   channel (members only) shows the team's accepted talks and its talks still
   to come, and books an open problem-owner or mentor time on 6 to 9 Dec for
