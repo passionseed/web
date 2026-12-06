@@ -10,7 +10,7 @@ let mockRequestCookies: { name: string; value: string }[] = [];
 jest.mock("next/headers", () => ({
   cookies: jest.fn(async () => ({ getAll: () => mockRequestCookies, set: jest.fn() })),
 }));
-jest.mock("@/lib/hackathon/elemental/discordJoin", () => ({ completeElementalDiscordLink: jest.fn() }));
+jest.mock("@/lib/hackathon/elemental/discordJoin", () => ({ completeElementalDiscordLink: jest.fn(), completeElementalDiscordFromAccount: jest.fn() }));
 jest.mock("@/lib/supabase/funnel-tracking", () => ({
   trackAppRegister: jest.fn(), assignUserToCohort: jest.fn(),
 }));
@@ -200,5 +200,49 @@ describe("Elemental Discord connect (security review of #451)", () => {
     });
     expect(completeElementalDiscordLink).not.toHaveBeenCalled();
     expect(response.headers.get("location")).toBe(`https://passionseed.org/hackathon/join/${payToken}?discord=auth`);
+  });
+});
+
+describe("the permanent Discord link /hackathon/discord (HAC-117)", () => {
+  const user = { id: "discord-account", created_at: "2025-01-01T00:00:00Z" };
+  const { completeElementalDiscordFromAccount } = jest.requireMock("@/lib/hackathon/elemental/discordJoin") as {
+    completeElementalDiscordFromAccount: jest.Mock;
+  };
+
+  function signedIn() {
+    (createServerClient as jest.Mock).mockImplementation(() => ({
+      auth: {
+        exchangeCodeForSession: jest.fn(async () => ({ data: { user, session: { provider_token: "p" } }, error: null })),
+      },
+    }));
+  }
+
+  it("finishes the account's sign-up with the Discord sign-in and comes back with the outcome", async () => {
+    signedIn();
+    completeElementalDiscordFromAccount.mockResolvedValue("joined");
+    const response = await callback({ next: "/hackathon/discord", code: "c" });
+    expect(completeElementalDiscordFromAccount).toHaveBeenCalledWith({ user, providerToken: "p", eventSlug: "elemental-2026" });
+    expect(response.headers.get("location")).toBe("https://passionseed.org/hackathon/discord?discord=joined");
+  });
+
+  it("comes back with no outcome when the account holds no sign-up", async () => {
+    signedIn();
+    completeElementalDiscordFromAccount.mockResolvedValue(null);
+    const response = await callback({ next: "/hackathon/discord", code: "c" });
+    expect(response.headers.get("location")).toBe("https://passionseed.org/hackathon/discord");
+  });
+
+  it("returns a link started on the permanent page back to it", async () => {
+    signedIn();
+    (completeElementalDiscordLink as jest.Mock).mockResolvedValue("joined");
+    const payToken = "0123456789abcdef0123456789abcdef";
+    const response = await callback({ next: `/hackathon/join/${payToken}?then=discord`, code: "c" });
+    expect(completeElementalDiscordLink).toHaveBeenCalledWith(expect.objectContaining({ token: payToken }));
+    expect(response.headers.get("location")).toBe("https://passionseed.org/hackathon/discord?discord=joined");
+  });
+
+  it("explains a refused Discord sign-in on the page instead of the generic error page", async () => {
+    const response = await callback({ next: "/hackathon/discord", error: "server_error", error_description: "Error getting user email from external provider" });
+    expect(response.headers.get("location")).toBe("https://passionseed.org/hackathon/discord?discord=email");
   });
 });

@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
-import type { ElementalDiscordOutcome } from "@/lib/hackathon/elemental/discordLink";
+import type { ElementalDiscordOutcome, ElementalDiscordReturn } from "@/lib/hackathon/elemental/discordLink";
 
 import { CONNECT_DISCORD_LABEL, ConnectDiscord, OWNER_SESSION_COPY } from "./ConnectDiscord";
 import { EmailCodeStep, HOME_PATH } from "./EmailCodeStep";
@@ -53,7 +53,13 @@ export const DISCORD_OUTCOME_COPY: Partial<Record<ElementalDiscordOutcome, strin
 };
 
 /** The outcome line and, only when Discord didn't add them, the plain invite link. */
-export function DiscordOutcomeNote({ links, discordOutcome, token, demo }: Pick<Common, "links" | "discordOutcome" | "demo"> & { token?: string }) {
+export function DiscordOutcomeNote({
+  links,
+  discordOutcome,
+  token,
+  returnTo,
+  demo,
+}: Pick<Common, "links" | "discordOutcome" | "demo"> & { token?: string; returnTo?: ElementalDiscordReturn }) {
   const message = discordOutcome ? DISCORD_OUTCOME_COPY[discordOutcome] : undefined;
   if (!message) return null;
   return (
@@ -70,6 +76,7 @@ export function DiscordOutcomeNote({ links, discordOutcome, token, demo }: Pick<
           token={token}
           label={USE_THIS_DISCORD_LABEL}
           retryAfterLink
+          returnTo={returnTo}
           className="inline-flex w-full items-center justify-center rounded-full px-6 py-3 text-sm font-semibold"
           style={{ boxShadow: `inset 0 0 0 2px ${EL.flame}`, color: EL.flame }}
           demo={demo}

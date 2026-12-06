@@ -5,7 +5,12 @@ import { useEffect, useState } from "react";
 import { prepareElementalDiscordLink } from "@/app/hackathon/join/[token]/discord-actions";
 import { EL } from "@/components/hackathon/poster/elemental/brand";
 import { armDiscordSignInRetry, disarmDiscordSignInRetry, takeDiscordSignInRetry } from "@/lib/hackathon/elemental/discord-signin-retry";
-import { ELEMENTAL_DISCORD_BUTTON_TH, ELEMENTAL_DISCORD_SCOPES, elementalDiscordCallbackUrl } from "@/lib/hackathon/elemental/discordLink";
+import {
+  ELEMENTAL_DISCORD_BUTTON_TH,
+  ELEMENTAL_DISCORD_SCOPES,
+  elementalDiscordCallbackUrl,
+  type ElementalDiscordReturn,
+} from "@/lib/hackathon/elemental/discordLink";
 import { createClient } from "@/utils/supabase/client";
 
 /**
@@ -46,6 +51,7 @@ export function ConnectDiscord({
   label = CONNECT_DISCORD_LABEL,
   link,
   retryAfterLink,
+  returnTo = "join",
   demo,
 }: {
   token: string;
@@ -54,6 +60,8 @@ export function ConnectDiscord({
   label?: string;
   link?: boolean;
   retryAfterLink?: boolean;
+  /** "discord": come back to the permanent link (/hackathon/discord) instead of the sign-up page. */
+  returnTo?: ElementalDiscordReturn;
   demo?: boolean;
 }) {
   const [pending, setPending] = useState(false);
@@ -93,7 +101,7 @@ export function ConnectDiscord({
     const credentials = {
       provider: "discord" as const,
       options: {
-        redirectTo: elementalDiscordCallbackUrl(token, window.location.origin),
+        redirectTo: elementalDiscordCallbackUrl(token, window.location.origin, returnTo),
         scopes: ELEMENTAL_DISCORD_SCOPES,
         queryParams: { prompt: "consent" },
       },

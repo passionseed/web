@@ -11,8 +11,8 @@ import { EmailCode, HOME_PATH } from "../EmailCodeStep";
 const button = "inline-flex w-full items-center justify-center rounded-full px-6 py-3.5 text-base font-semibold";
 const filled = { backgroundColor: EL.flame, color: EL.flameWhite };
 
-/** Discord sign-in that comes back to the home (or to `next`). */
-function DiscordSignIn({ demo, next = HOME_PATH }: { demo?: boolean; next?: string }) {
+/** Discord sign-in that comes back to the home (or to `next`). The permanent link reuses it to put a linked Discord back in the server. */
+export function DiscordSignIn({ demo, next = HOME_PATH, label = "เข้าด้วย Discord" }: { demo?: boolean; next?: string; label?: string }) {
   const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState(false);
   async function go() {
@@ -34,7 +34,7 @@ function DiscordSignIn({ demo, next = HOME_PATH }: { demo?: boolean; next?: stri
   return (
     <div className="space-y-2">
       <button type="button" onClick={go} disabled={pending} aria-busy={pending} className={button} style={filled}>
-        {pending ? "กำลังเปิด Discord…" : "เข้าด้วย Discord"}
+        {pending ? "กำลังเปิด Discord…" : label}
       </button>
       {failed && (
         <p className="text-sm" style={{ color: EL.flame }} role="alert">

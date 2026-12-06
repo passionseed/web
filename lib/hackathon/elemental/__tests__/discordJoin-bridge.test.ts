@@ -186,3 +186,27 @@ it("recognises only Discord's server-limit error", () => {
   expect(isServerLimitError('Discord 403: {"message": "Missing Access", "code": 50001}')).toBe(false);
   expect(isServerLimitError('Discord 400: {"code": 300011}')).toBe(false);
 });
+
+describe("the sign-up's own Discord again (HAC-117 permanent link)", () => {
+  it("puts it back in the server even when the sign-up stays with another account, with no owner state", async () => {
+    loaded = { ...loaded, user_id: "33333333-3333-4333-8333-333333333333", discord_user_id: "900000000000000001", discord_joined_at: "2026-12-05T10:00:00Z" };
+    mockJoin.mockResolvedValue({ ok: true });
+    mockSync.mockResolvedValue("existing");
+    await expect(completeElementalDiscordLink({ token: TOKEN, user, providerToken: null })).resolves.toBe("joined");
+    expect(mockJoin).toHaveBeenCalledTimes(1);
+    // No claim: the only write is the join record, and it keeps the first join time.
+    expect(updates).toEqual([{ discord_joined_at: "2026-12-05T10:00:00Z", discord_error: null }]);
+  });
+
+  it("still answers taken for a different Discord on a claimed sign-up", async () => {
+    loaded = { ...loaded, user_id: "33333333-3333-4333-8333-333333333333", discord_user_id: "900000000000000099" };
+    await expect(completeElementalDiscordLink({ token: TOKEN, user, providerToken: null })).resolves.toBe("taken");
+    expect(mockJoin).not.toHaveBeenCalled();
+  });
+
+  it("never re-joins a cancelled sign-up", async () => {
+    loaded = { ...loaded, status: "cancelled", discord_user_id: "900000000000000001" };
+    await expect(completeElementalDiscordLink({ token: TOKEN, user, providerToken: null })).resolves.toBe("error");
+    expect(mockJoin).not.toHaveBeenCalled();
+  });
+});
