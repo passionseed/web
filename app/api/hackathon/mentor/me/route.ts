@@ -3,6 +3,7 @@ import {
   getMentorBySessionToken,
   updateMentorProfile,
   MENTOR_SESSION_COOKIE,
+  mentorSessionCookieOptions,
 } from "@/lib/hackathon/mentor-db";
 import type { MentorProfile } from "@/types/mentor";
 
@@ -13,9 +14,13 @@ async function getAuthenticatedMentor(req: NextRequest): Promise<MentorProfile |
 }
 
 export async function GET(req: NextRequest) {
-  const mentor = await getAuthenticatedMentor(req);
-  if (!mentor) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  return NextResponse.json({ mentor });
+  const token = req.cookies.get(MENTOR_SESSION_COOKIE)?.value;
+  const mentor = token ? await getMentorBySessionToken(token) : null;
+  if (!token || !mentor) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const res = NextResponse.json({ mentor });
+  // The dashboard calls this on every load: refresh the cookie so it slides with the session.
+  res.cookies.set(MENTOR_SESSION_COOKIE, token, mentorSessionCookieOptions());
+  return res;
 }
 
 export async function PATCH(req: NextRequest) {
