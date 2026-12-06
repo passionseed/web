@@ -54,6 +54,16 @@ export const DOOR_COPY = {
   booking: "กำลังจอง",
   booked: (when: string, name: string) => `จองเวลาคุยกับ ${name} (${when}) ให้ทีมแล้ว รอ Mentor ตอบรับ แล้วบอทจะแจ้งในช่องทีมบน Discord`,
   already: (when: string, name: string) => `ทีมคุณจองคุยกับ ${name} ${when} ไว้แล้ว`,
+  // DRAFT: a team cancels its own talk before it starts.
+  cancel: "ยกเลิกนัดนี้",
+  cancelAsk: (when: string, name: string) => `ยกเลิกนัดคุยกับ ${name} (${when}) ของทั้งทีมใช่ไหม`,
+  cancelYes: "ยืนยันยกเลิก",
+  cancelNo: "เก็บนัดไว้",
+  cancelling: "กำลังยกเลิก",
+  cancelled: (when: string, name: string) => `ยกเลิกนัดคุยกับ ${name} (${when}) แล้ว ทีมจองเวลาใหม่ได้`,
+  cancelGone: "ไม่พบนัดนี้แล้ว อาจถูกยกเลิกไปก่อนหน้านี้ ลองรีเฟรช",
+  cancelFailed: "ยกเลิกไม่สำเร็จ ลองอีกครั้ง",
+  cancelStarted: "นัดนี้ถึงเวลาแล้ว ยกเลิกไม่ได้ ถ้าทีมเข้าไม่ได้ แจ้งทีมงานในช่องทีมบน Discord",
   discordHint: "ในช่องทีมบน Discord พิมพ์ /mentor ก็จองได้เหมือนกัน",
   // Signed out, or no door yet.
   signInTitle: "เข้าสู่ระบบก่อน",

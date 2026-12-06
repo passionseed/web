@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
 import { MentorDoorPicker } from "@/components/hackathon/elemental/mentors/MentorDoorPicker";
+import { TeamTalkCancel } from "@/components/hackathon/elemental/mentors/TeamTalkCancel";
 import { QaSchedule, type QaLinkAccess } from "@/components/hackathon/elemental/mentors/QaSchedule";
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 import { Body, Fine, H1, H2, ItemTitle, MeterTitle, Page, PrimaryButton, SkyBand, v } from "@/components/hackathon/elemental/share/ui";
@@ -165,6 +166,7 @@ export default async function ElementalMentorsPage() {
                 <Body secondary className="tabular-nums">
                   {mentorTimeLabel(b.slot)} · {b.status === "confirmed" ? DOOR_COPY.confirmed(b.room) : DOOR_COPY.pending}
                 </Body>
+                <TeamTalkCancel bookingId={b.bookingId} mentorName={b.mentorName} slot={b.slot} />
               </li>
             ))}
           </ul>

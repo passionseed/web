@@ -123,6 +123,12 @@ export async function sendMentorTalkReminder(
   return true;
 }
 
+/** Tells a mentor on LINE that a team cancelled its own talk, so they don't wait for it. */
+export async function sendMentorTeamCancelledNotification(lineUserId: string, teamLabel: string, when: string): Promise<void> {
+  const message = formatLineTextMessage(`${teamLabel} ยกเลิกนัดคุยกับคุณ ${when} แล้ว\n\nเวลานี้กลับไปเปิดให้ทีมอื่นจองได้`);
+  await getClient().pushMessage({ to: lineUserId, messages: [message] });
+}
+
 export async function sendLineWelcomeMessage(lineUserId: string, mentorName: string): Promise<void> {
   const client = getClient();
   const message = formatLineTextMessage(
