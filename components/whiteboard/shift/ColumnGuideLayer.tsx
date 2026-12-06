@@ -37,10 +37,10 @@ function readSeen(): Set<EvidenceZone> {
 /**
  * An "อ่านก่อนทำ" chip on the title row of every Elemental column, for
  * everyone who can see the board. It opens that step's guide: why it matters,
- * how to do it, and prompts that open ChatGPT ready to answer. A guide this
- * browser has not opened yet carries a dot.
+ * how to do it, and a prompt that opens ChatGPT as a coach for the step. A
+ * guide this browser has not opened yet carries a dot.
  */
-export function ColumnGuideLayer({ api, boardId }: { api: ExcalidrawImperativeAPI; boardId: string }) {
+export function ColumnGuideLayer({ api }: { api: ExcalidrawImperativeAPI }) {
   useViewportTick(api, { elements: true });
   const [open, setOpen] = useState<{ id: string; zone: EvidenceZone } | null>(null);
   const [seen, setSeen] = useState<Set<EvidenceZone>>(() => new Set(EVIDENCE_ZONES));
@@ -123,7 +123,7 @@ export function ColumnGuideLayer({ api, boardId }: { api: ExcalidrawImperativeAP
 
       {/* Above Excalidraw's menus, like the version panel. */}
       <div className="pointer-events-none absolute inset-0 z-[6] overflow-hidden">
-        {shown && <ColumnGuidePanel key={shown.id} at={shown.pos} zone={shown.zone} boardId={boardId} onClose={close} />}
+        {shown && <ColumnGuidePanel key={shown.id} at={shown.pos} zone={shown.zone} onClose={close} />}
       </div>
     </>
   );

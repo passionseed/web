@@ -1,40 +1,30 @@
 import { EVIDENCE_ZONES } from "./contract";
-import { chatgptUrl, COLUMN_GUIDES, fillPrompt, GUIDE_FIELDS, MAX_LINK_PROMPT, promptFields } from "./guides";
+import { chatgptUrl, COLUMN_GUIDES } from "./guides";
 
 describe("column guides", () => {
-  it("has a guide with steps and prompts for every column", () => {
+  it("has a guide with steps and one coach prompt for every column", () => {
     for (const zone of EVIDENCE_ZONES) {
       const guide = COLUMN_GUIDES[zone];
       expect(guide.why).toBeTruthy();
       expect(guide.steps.length).toBeGreaterThan(0);
       expect(guide.steps.length).toBeLessThanOrEqual(4);
-      expect(guide.prompts.length).toBeGreaterThanOrEqual(2);
+      expect(guide.prompt.label).toBeTruthy();
     }
   });
 
-  it("only asks for blanks the panel knows, and keeps to the copy rules", () => {
+  it("coaches instead of doing the work, and keeps to the copy rules", () => {
     for (const guide of Object.values(COLUMN_GUIDES)) {
-      for (const prompt of guide.prompts) {
-        const names = [...prompt.text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]);
-        for (const name of names) expect(Object.keys(GUIDE_FIELDS)).toContain(name);
-        expect(promptFields(prompt.text).length).toBeGreaterThan(0);
-      }
+      // Every prompt tells ChatGPT not to do the student's work and to end on one action.
+      expect(guide.prompt.text).toContain("ห้ามทำงานแทนฉัน");
+      expect(guide.prompt.text).toContain("สิ่งที่ฉันควรทำวันนี้ 1 อย่าง");
+      // No blanks left for anyone to fill.
+      expect(guide.prompt.text).not.toMatch(/[{}]/);
       // No em dashes in user-facing copy (AGENTS.md).
       expect(JSON.stringify(guide)).not.toMatch(/—/);
     }
   });
 
-  it("lists each blank once, in order", () => {
-    expect(promptFields("{target} และ {problem} ของ {target} {unknown}")).toEqual(["target", "problem"]);
-  });
-
-  it("fills blanks, shows an empty one as …, and leaves unknown braces alone", () => {
-    expect(fillPrompt("ช่วย {target} เรื่อง {problem} {x}", { target: " แม่ค้า ", problem: "" })).toBe("ช่วย แม่ค้า เรื่อง … {x}");
-  });
-
-  it("opens ChatGPT with the prompt, cut to a safe length", () => {
+  it("opens ChatGPT with the prompt", () => {
     expect(chatgptUrl("ถาม & ตอบ")).toBe(`https://chatgpt.com/?q=${encodeURIComponent("ถาม & ตอบ")}`);
-    const long = "ก".repeat(MAX_LINK_PROMPT + 50);
-    expect(decodeURIComponent(chatgptUrl(long).split("?q=")[1])).toHaveLength(MAX_LINK_PROMPT);
   });
 });

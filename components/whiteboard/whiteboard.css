@@ -2719,38 +2719,36 @@ body:has(.whiteboard-room .excalidraw.theme--dark) .wb-dot--bg:is([aria-pressed=
   background: var(--wb-verm);
   box-shadow: 0 0 0 2px var(--wb-card);
 }
-.wb-guide-panel .wb-guide-step {
-  display: inline-flex;
-  width: 1.25rem;
-  height: 1.25rem;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  margin-top: 0.15rem;
-  border: 1px solid var(--wb-hairline-strong);
-  border-radius: 999px;
-  font-size: 0.7rem;
+/* One flat surface: a dashed rule like the board's other panels, no boxes inside. */
+.wb-guide-panel .wb-guide-rule {
+  border: 0;
+  border-top: 1px dashed var(--wb-hairline-strong);
 }
-.wb-guide-panel .wb-guide-prompt {
-  border: 1px solid var(--wb-hairline-strong);
+/* Ink, like the board's other small solid actions. */
+.wb-guide-panel .wb-guide-go {
+  background: var(--wb-text);
+  color: var(--wb-card);
+  transition: opacity 160ms ease-out;
 }
-.wb-guide-panel .wb-guide-prompt > button:focus-visible {
+.wb-guide-panel .wb-guide-go:active {
+  opacity: 0.8;
+}
+.wb-guide-panel .wb-guide-link {
+  color: var(--wb-text-soft);
+}
+.wb-guide-panel :is(.wb-guide-go, .wb-guide-link):focus-visible {
   outline: 2px solid var(--wb-focus);
-  outline-offset: -2px;
+  outline-offset: 2px;
   border-radius: 0.5rem;
 }
 @media (hover: hover) {
-  .wb-guide-panel .wb-guide-prompt > button:hover {
-    background: var(--wb-hover);
-    border-radius: 0.5rem;
+  .wb-guide-panel .wb-guide-go:hover {
+    opacity: 0.88;
   }
-}
-.wb-guide-panel input {
-  border: 1px solid var(--wb-hairline-strong);
-  background: transparent;
-}
-.wb-guide-panel .wb-guide-preview {
-  background: var(--wb-hover);
+  .wb-guide-panel .wb-guide-link:hover {
+    color: var(--wb-text);
+    text-decoration: underline;
+  }
 }
 
 /* ---------- Quests (components/whiteboard/quest/) ---------- */

@@ -538,7 +538,7 @@ export default function WhiteboardCanvas({
           />
           <EmoteLayer api={api} bursts={emotes.bursts} />
           {editable && <ZoneAddLayer api={api} meId={me.id} manager={isManager} />}
-          <ColumnGuideLayer api={api} boardId={board.id} />
+          <ColumnGuideLayer api={api} />
           {editable && (
             <QuestLayer
               api={api}
