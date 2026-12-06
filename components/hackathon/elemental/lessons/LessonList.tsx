@@ -61,7 +61,22 @@ export function LessonList({ lessons, groups = [], viewer, lessonHref, islandHre
                       <h2 id={headingId} className={styles.sectionTitle}>
                         {section.group.title}
                       </h2>
-                      <p className={styles.sectionWhen}>{section.group.when}</p>
+                      <p className={styles.sectionWhen}>
+                        {section.group.when}
+                        {section.group.shortsPlaylist && (
+                          <>
+                            {" · "}
+                            <a
+                              href={section.group.shortsPlaylist}
+                              className={styles.sectionLink}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              {LEARN_COPY.shortsLink}
+                            </a>
+                          </>
+                        )}
+                      </p>
                     </header>
                   )}
                   <ol className={styles.lessonList}>
