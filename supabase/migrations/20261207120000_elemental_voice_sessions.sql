@@ -311,6 +311,7 @@ RETURNS TABLE (
   last_seen_at timestamptz)
 LANGUAGE sql
 STABLE
+SECURITY DEFINER
 SET search_path = public, pg_temp
 AS $$
   WITH s AS (
