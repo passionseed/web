@@ -21,6 +21,20 @@ import {
  * AGENTS.md. No em dashes.
  */
 
+/**
+ * A talk the mentor has not answered this many minutes before it starts is
+ * cancelled by the system, so the team is not left waiting and can book again.
+ */
+export const UNANSWERED_CUTOFF_MINUTES = 20;
+
+/** The reason the mentor and staff read on a talk the system cancelled. */
+export const AUTO_CANCEL_REASON = `Mentor ไม่ได้ตอบรับก่อนเวลานัด ${UNANSWERED_CUTOFF_MINUTES} นาที ระบบยกเลิกนัดให้อัตโนมัติ`;
+
+/** When an unanswered talk at `slot` gets cancelled: the instant, ISO. */
+export function answerDeadline(slot: string): string {
+  return new Date(new Date(slot).getTime() - UNANSWERED_CUTOFF_MINUTES * 60_000).toISOString();
+}
+
 export const DOOR_COPY = {
   title: "คุยกับ Mentor",
   // DRAFT: the one-line why, under the title.
@@ -67,6 +81,8 @@ export const DOOR_COPY = {
   ticketRoomWait: "ได้ห้องเมื่อ Mentor ตอบรับ",
   ticketPending: "รอ Mentor ตอบรับ",
   ticketConfirmed: "ตอบรับแล้ว",
+  // DRAFT: an unanswered talk is cancelled by the system before it starts.
+  ticketAutoCancel: (clock: string) => `ถ้า Mentor ยังไม่ตอบรับถึง ${clock} น. ระบบจะยกเลิกนัดนี้ให้ แล้วทีมจองเวลาใหม่ได้`,
   // DRAFT: a team cancels its own talk before it starts.
   cancel: "ยกเลิกนัดนี้",
   cancelAsk: (when: string, name: string) => `ยกเลิกนัดคุยกับ ${name} (${when}) ของทั้งทีมใช่ไหม`,

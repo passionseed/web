@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { expireUnansweredTalks } from "@/lib/supabase/elemental-mentor-door";
 import { syncMentorCalendarQuietly } from "@/lib/supabase/mentor-google-calendar";
 import {
   replyLineTextMessage,
@@ -94,6 +95,8 @@ export async function POST(req: NextRequest) {
         continue;
       }
 
+      // A request already too close to its start is cancelled, not answered.
+      await expireUnansweredTalks();
       const booking = await getNextPendingBookingForMentor(mentor.id);
       if (!booking) {
         await replyLineTextMessage(
