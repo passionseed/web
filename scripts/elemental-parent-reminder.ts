@@ -54,7 +54,8 @@ async function readMembers(): Promise<ParentReminderRow[]> {
     const { hackathon_event_registrations: reg, ...member } = m as typeof m & {
       hackathon_event_registrations: { status: string } | { status: string }[];
     };
-    const status = Array.isArray(reg) ? reg[0]?.status : reg?.status;
+    const one = (Array.isArray(reg) ? reg[0] : reg) as { status: string } | undefined;
+    const status = one?.status;
     return { ...(member as Omit<ParentReminderRow, "registration_status">), registration_status: status ?? "" };
   });
 }
