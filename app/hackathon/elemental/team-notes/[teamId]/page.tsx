@@ -14,7 +14,7 @@ import {
 } from "@/lib/supabase/elemental-team-notes";
 import { createClient } from "@/utils/supabase/server";
 
-import { addTeamNoteAction, setOnsiteScoreAction } from "./actions";
+import { addTeamNoteAction, deleteTeamNoteAction, setOnsiteScoreAction } from "./actions";
 
 // Who is signed in and the notes change all the time.
 export const dynamic = "force-dynamic";
@@ -88,7 +88,7 @@ export default async function TeamNotesPage({ params }: { params: Promise<{ team
 
             <Section title={C.notesHeading}>
               {staff && <NoteForm teamId={teamId} />}
-              <NotesList notes={data.notes} staff={staff} />
+              <NotesList notes={data.notes} staff={staff} teamId={teamId} />
             </Section>
           </>
         ) : (
@@ -229,7 +229,7 @@ const kindEdge = (kind: TeamNote["kind"]) => (kind === "team" ? `2px solid ${G.a
 
 function KindChoice({ kind, label, hint }: { kind: TeamNote["kind"]; label: string; hint: string }) {
   return (
-    <label className="flex min-h-[56px] cursor-pointer items-start gap-3 px-3 py-3 has-[:checked]:bg-[rgba(243,239,230,0.10)]" style={{ border: kindEdge(kind) }}>
+    <label className="flex min-h-[56px] cursor-pointer items-start gap-3 px-3 py-3 has-[:checked]:bg-[rgba(243,239,230,0.14)]" style={{ border: kindEdge(kind) }}>
       <input type="radio" name="kind" value={kind} required className="mt-1 h-5 w-5 shrink-0" style={{ accentColor: G.action }} />
       <span>
         <span className="block text-[17px]" style={{ fontWeight: 500 }}>
@@ -245,13 +245,13 @@ function KindChoice({ kind, label, hint }: { kind: TeamNote["kind"]; label: stri
 
 function NoteForm({ teamId }: { teamId: string }) {
   return (
-    <form action={addTeamNoteAction} className="mt-4">
+    <form action={addTeamNoteAction} className="group mt-4">
       <input type="hidden" name="teamId" value={teamId} />
       <fieldset>
         <legend className="text-[17px]">{C.kindQuestion}</legend>
         <div className="mt-2 grid gap-2 sm:grid-cols-2">
-          <KindChoice kind="team" label={C.kindTeam} hint={C.kindTeamHint} />
           <KindChoice kind="memo" label={C.kindMemo} hint={C.kindMemoHint} />
+          <KindChoice kind="team" label={C.kindTeam} hint={C.kindTeamHint} />
         </div>
       </fieldset>
       <p className="mt-3 px-4 py-3 text-[16px] leading-[1.55]" style={{ border: `1px solid ${G.action}`, color: G.text }} role="note">
@@ -267,14 +267,18 @@ function NoteForm({ teamId }: { teamId: string }) {
         className="mt-3 w-full px-3 py-2 text-[17px] leading-[1.5]"
         style={inputStyle}
       />
+      {/* The button says where the note goes, from the choice above (CSS only, no script). */}
       <button type="submit" className={buttonClass} style={buttonStyle}>
-        {C.addNote}
+        <span className="group-has-[input[value=memo]:checked]:hidden group-has-[input[value=team]:checked]:hidden">{C.pickKindFirst}</span>
+        <span className="hidden group-has-[input[value=memo]:checked]:inline">{C.addMemo}</span>
+        <span className="hidden group-has-[input[value=team]:checked]:inline">{C.addTeam}</span>
       </button>
+      <Fine>{C.deleteHint}</Fine>
     </form>
   );
 }
 
-function NotesList({ notes, staff }: { notes: TeamNote[]; staff: boolean }) {
+function NotesList({ notes, staff, teamId }: { notes: TeamNote[]; staff: boolean; teamId: string }) {
   if (!notes.length) {
     return (
       <p className="mt-4 text-[17px]" style={{ color: G.secondary }}>
@@ -295,6 +299,16 @@ function NotesList({ notes, staff }: { notes: TeamNote[]; staff: boolean }) {
             {staff && n.authorName ? n.authorName : C.teamAuthor} · {TIME.format(new Date(n.createdAt))}
           </p>
           <p className="mt-1 whitespace-pre-wrap text-[17px] leading-[1.6]">{n.body}</p>
+          {staff && n.mine && (
+            <form action={deleteTeamNoteAction} className="mt-1">
+              <input type="hidden" name="teamId" value={teamId} />
+              <input type="hidden" name="noteId" value={n.id} />
+              <input type="hidden" name="kind" value={n.kind} />
+              <button type="submit" className="min-h-[40px] text-[15px] underline underline-offset-4" style={{ color: G.secondary }}>
+                {C.deleteNote}
+              </button>
+            </form>
+          )}
         </li>
       ))}
     </ul>

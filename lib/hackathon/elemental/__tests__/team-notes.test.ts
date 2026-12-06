@@ -6,7 +6,6 @@ import {
   cleanNoteBody,
   decideTeamNotesRole,
   isTeamId,
-  isTeamVisible,
   NOTE_MAX,
   onsiteSummary,
   parseNoteKind,
@@ -125,11 +124,6 @@ describe("note kinds (HAC-118)", () => {
     for (const bad of [null, undefined, "", "Team", "public", 1, ["team"]]) expect(parseNoteKind(bad)).toBeNull();
   });
 
-  it("only a note whose kind is exactly team is team-visible", () => {
-    expect(isTeamVisible({ kind: "team" })).toBe(true);
-    for (const kind of ["memo", "TEAM", "", null, undefined]) expect(isTeamVisible({ kind })).toBe(false);
-    expect(isTeamVisible({})).toBe(false);
-  });
 });
 
 describe("quick scale", () => {

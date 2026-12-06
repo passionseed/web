@@ -15,8 +15,9 @@ export const AUTHOR_NAME_MAX = 80;
 
 /**
  * The two kinds of note (HAC-118). A memo is for staff and mentors only and
- * never reaches a student by any path. A team note is what the team reads.
- * v1 notes were all shown to the team, so the migration made them "team".
+ * never reaches a student by any path: memos are kept in their own table
+ * (elemental_team_memos) that no student path reads. A team note is what the
+ * team reads (elemental_team_notes, where every v1 note already was).
  */
 export const NOTE_KINDS = ["memo", "team"] as const;
 export type NoteKind = (typeof NOTE_KINDS)[number];
@@ -24,14 +25,6 @@ export type NoteKind = (typeof NOTE_KINDS)[number];
 /** The kind the writer picked, or null: there is no default, the writer must choose. */
 export function parseNoteKind(raw: unknown): NoteKind | null {
   return raw === "memo" || raw === "team" ? raw : null;
-}
-
-/**
- * The only gate between a note and a student. Everything that hands notes to
- * the team (page, API, Discord) filters through this, on top of the SQL filter.
- */
-export function isTeamVisible(note: { kind?: unknown }): boolean {
-  return note.kind === "team";
 }
 
 /**
@@ -137,6 +130,11 @@ export const TEAM_NOTES_COPY = {
   scaleQuestion: "โปรเจกต์นี้ดีแค่ไหน แตะเลือกได้เลย",
   scaleYours: (label: string | null) => (label === null ? "คุณยังไม่ได้ให้คะแนน" : `ที่คุณเลือกไว้: ${label}`),
   scaleExact: "ใส่เป็นเปอร์เซ็นต์เอง",
+  addMemo: "บันทึกเป็นโน้ตเฉพาะทีมงาน",
+  addTeam: "ส่งให้ทีมอ่าน",
+  pickKindFirst: "เลือกก่อนว่าใครอ่านได้",
+  deleteNote: "ลบ",
+  deleteHint: "ลบภายใน 2 นาทีแรก โน้ตจะไม่ถูกโพสต์ใน Discord",
   unreadDot: (n: number) => (n === 1 ? "ความเห็นใหม่จากทีมงาน" : `ความเห็นใหม่จากทีมงาน ${n} ข้อ`),
   notePlaceholder: "ทีมนี้ทำอะไรได้ดี ควรลองอะไรต่อ",
   addNote: "บันทึกความเห็น",

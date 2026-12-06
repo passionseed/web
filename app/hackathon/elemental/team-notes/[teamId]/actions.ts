@@ -2,8 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 
-import { cleanNoteBody, parseNoteKind, parseOnsiteScore, teamNotesHref } from "@/lib/hackathon/elemental/team-notes";
-import { addTeamNote, resolveTeamNotesViewer, setOnsiteScore } from "@/lib/supabase/elemental-team-notes";
+import { cleanNoteBody, isTeamId, parseNoteKind, parseOnsiteScore, teamNotesHref } from "@/lib/hackathon/elemental/team-notes";
+import { addTeamNote, deleteOwnTeamNote, resolveTeamNotesViewer, setOnsiteScore } from "@/lib/supabase/elemental-team-notes";
 import { createClient } from "@/utils/supabase/server";
 
 /**
@@ -40,5 +40,17 @@ export async function setOnsiteScoreAction(formData: FormData): Promise<void> {
   const staff = await staffFor(teamId);
   if (!staff) return;
   await setOnsiteScore(teamId, staff.userId, score);
+  revalidatePath(teamNotesHref(teamId));
+}
+
+/** A staff member deletes a note they wrote; the data layer only matches their own. */
+export async function deleteTeamNoteAction(formData: FormData): Promise<void> {
+  const teamId = String(formData.get("teamId") ?? "");
+  const noteId = String(formData.get("noteId") ?? "");
+  const kind = parseNoteKind(formData.get("kind"));
+  if (!kind || !isTeamId(noteId)) return;
+  const staff = await staffFor(teamId);
+  if (!staff) return;
+  await deleteOwnTeamNote(teamId, staff.userId, kind, noteId);
   revalidatePath(teamNotesHref(teamId));
 }

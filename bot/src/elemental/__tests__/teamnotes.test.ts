@@ -21,8 +21,12 @@ const row = (over: Partial<DueNote> = {}): DueNote => ({
 function ports(rows: DueNote[], opts: { failPost?: boolean; failMark?: boolean } = {}) {
   const posts: { channelId: string; content: string; mentions: unknown }[] = [];
   const marks: string[][] = [];
+  const dueSince: Date[] = [];
   const p: TeamNotesPorts = {
-    due: async () => rows,
+    due: async (_g, since) => {
+      dueSince.push(since);
+      return rows;
+    },
     post: async (channelId, body) => {
       if (opts.failPost) throw Object.assign(new Error("x"), { code: 50013 });
       posts.push({ channelId, content: String(body.content), mentions: body.allowed_mentions });
@@ -33,7 +37,7 @@ function ports(rows: DueNote[], opts: { failPost?: boolean; failMark?: boolean }
       return ids.length;
     },
   };
-  return { p, posts, marks };
+  return { p, posts, marks, dueSince };
 }
 
 beforeEach(() => {
@@ -93,11 +97,13 @@ describe("postBody", () => {
 });
 
 describe("postDueNotes", () => {
-  test("posts, then marks what it posted", async () => {
-    const { p, posts, marks } = ports([row(), row({ note_id: NOTE2 })]);
-    expect(await postDueNotes(p, [GUILD], new Set())).toBe(2);
+  test("marks each note right after its own post, and asks only for notes since the switch-on", async () => {
+    const since = new Date("2026-12-08T10:00:00Z");
+    const { p, posts, marks, dueSince } = ports([row(), row({ note_id: NOTE2 })]);
+    expect(await postDueNotes(p, [GUILD], new Set(), since)).toBe(2);
     expect(posts.map((x) => x.channelId)).toEqual([CHANNEL, CHANNEL]);
-    expect(marks).toEqual([[NOTE, NOTE2]]);
+    expect(marks).toEqual([[NOTE], [NOTE2]]);
+    expect(dueSince).toEqual([since]);
   });
 
   test("a failed post is not marked, so it is tried again next time", async () => {

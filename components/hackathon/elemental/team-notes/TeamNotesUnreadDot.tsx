@@ -29,8 +29,9 @@ export function TeamNotesUnreadDot({ boardId }: { boardId: string }) {
         const res = await fetch(`/api/hackathon/elemental/team-notes/unread?board=${encodeURIComponent(boardId)}`, { cache: "no-store" });
         const json = (await res.json()) as Unread & { href?: unknown };
         if (!alive) return;
-        // Anyone the server says nothing to (not on this team) is never asked again this visit.
-        if (typeof json.href !== "string") stopped = true;
+        // Anyone the server clearly says nothing to (not on this team) is never asked again this visit;
+        // a failed answer (503) is asked again later.
+        if (res.ok && typeof json.href !== "string") stopped = true;
         setState({ unread: Number(json.unread) || 0, href: typeof json.href === "string" ? json.href : undefined });
       } catch {
         // Quiet: a dot is never worth an error on the board.
@@ -54,7 +55,9 @@ export function TeamNotesUnreadDot({ boardId }: { boardId: string }) {
       target="_blank"
       rel="noopener"
       lang="th"
-      className="fixed bottom-4 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full border border-neutral-300 bg-white px-3 py-1.5 text-[13px] text-neutral-800 shadow-sm"
+      // Above the whiteboard's bottom toolbar (.wb-bar-wrap sits at --wb-bottom), never over it.
+      style={{ bottom: "calc(var(--wb-bottom, 16px) + 72px)" }}
+      className="fixed left-1/2 z-[4] flex -translate-x-1/2 items-center gap-2 rounded-full border border-neutral-300 bg-white px-3 py-1.5 text-[13px] text-neutral-800 shadow-sm"
     >
       <span aria-hidden className="h-2 w-2 rounded-full bg-[#ec6424]" />
       {C.unreadDot(state.unread)}

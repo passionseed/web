@@ -84,61 +84,53 @@ describe("resolveTeamNotesViewer", () => {
 });
 
 describe("loadTeamNotes", () => {
-  const notes = [
-    { id: "n3", kind: "memo", body: "MEMO: ทีมนี้ยังอ่อน", created_at: "2026-12-06T11:00:00Z", author_name: "Host C" },
-    { id: "n2", kind: "team", body: "ลองคุยกับผู้ใช้จริง", created_at: "2026-12-06T10:00:00Z", author_name: "Mentor A" },
-    { id: "n1", kind: "team", body: "เริ่มดี", created_at: "2026-12-06T09:00:00Z", author_name: "Host B" },
-    { id: "n0", kind: "weird", body: "MEMO-ish", created_at: "2026-12-06T08:00:00Z", author_name: "Host D" },
+  const teamNotes = [
+    { id: "n2", body: "ลองคุยกับผู้ใช้จริง", created_at: "2026-12-06T10:00:00Z", author_name: "Mentor A", author_user_id: "user-9" },
+    { id: "n1", body: "เริ่มดี", created_at: "2026-12-06T09:00:00Z", author_name: "Host B", author_user_id: "user-1" },
   ];
+  const memos = [{ id: "m1", body: "MEMO: ทีมนี้ยังอ่อน", created_at: "2026-12-06T11:00:00Z", author_name: "Host C", author_user_id: "user-1" }];
   const scores = [
     { staff_user_id: "user-1", score: 80 },
     { staff_user_id: "user-2", score: 50 },
   ];
-  let eqs: [string, unknown][] = [];
+  let tablesRead: string[] = [];
 
   beforeEach(() => {
-    eqs = [];
-    // The fake ignores filters on purpose: the team view must stay memo-free even if the query were wrong.
+    tablesRead = [];
     const query = (rows: unknown[]) => {
       const q: Record<string, unknown> = {};
-      for (const m of ["select", "order"]) q[m] = () => q;
-      q.eq = (col: string, val: unknown) => {
-        eqs.push([col, val]);
-        return q;
-      };
+      for (const m of ["select", "eq", "order"]) q[m] = () => q;
       q.limit = () => Promise.resolve({ data: rows, error: null });
       q.then = (ok: (v: unknown) => unknown) => Promise.resolve({ data: rows, error: null }).then(ok);
       return q;
     };
     (createAdminClient as jest.Mock).mockReturnValue({
-      from: (table: string) => query(table === "elemental_team_notes" ? notes : scores),
+      from: (table: string) => {
+        tablesRead.push(table);
+        return query(table === "elemental_team_notes" ? teamNotes : table === "elemental_team_memos" ? memos : scores);
+      },
     });
   });
 
-  it("gives staff every note with its kind and author, the average and their own value", async () => {
+  it("gives staff team notes and memos, newest first, with kind, author and which are theirs", async () => {
     const data = await loadTeamNotes(TEAM, { role: "staff", userId: "user-1", authorName: "Staff One" });
-    expect(data.notes.map((n) => [n.id, n.kind, n.authorName])).toEqual([
-      ["n3", "memo", "Host C"],
-      ["n2", "team", "Mentor A"],
-      ["n1", "team", "Host B"],
-      ["n0", "memo", "Host D"],
+    expect(data.notes.map((n) => [n.id, n.kind, n.authorName, n.mine])).toEqual([
+      ["m1", "memo", "Host C", true],
+      ["n2", "team", "Mentor A", false],
+      ["n1", "team", "Host B", true],
     ]);
     expect(data.onsite).toEqual({ average: 65, count: 2 });
     expect(data.yourScore).toBe(80);
   });
 
-  it("gives the team team notes only: no memo, no unknown kind, no staff names, no one's own value", async () => {
+  it("never reads the memo table for the team view", async () => {
     const data = await loadTeamNotes(TEAM, { role: "team", userId: "user-1" });
-    expect(data.notes.map((n) => n.body)).toEqual(["ลองคุยกับผู้ใช้จริง", "เริ่มดี"]);
+    expect(tablesRead).not.toContain("elemental_team_memos");
     expect(JSON.stringify(data)).not.toContain("MEMO");
-    expect(data.notes.every((n) => n.authorName === null && n.kind === "team")).toBe(true);
+    expect(data.notes.map((n) => n.body)).toEqual(["ลองคุยกับผู้ใช้จริง", "เริ่มดี"]);
+    expect(data.notes.every((n) => n.authorName === null && n.kind === "team" && !n.mine)).toBe(true);
     expect(data.onsite).toEqual({ average: 65, count: 2 });
     expect(data.yourScore).toBeNull();
-  });
-
-  it("asks the database for team notes only in the team view", async () => {
-    await loadTeamNotes(TEAM, { role: "team", userId: "user-1" });
-    expect(eqs).toContainEqual(["kind", "team"]);
   });
 });
 
@@ -154,12 +146,12 @@ describe("loadTeamNotesUnreadForBoard", () => {
       elemental_boards: [{ board_id: BOARD, edition: "elemental-2026", team_id: ELEMENTAL_TEAM }],
       elemental_teams: [{ id: ELEMENTAL_TEAM, hackathon_team_id: TEAM }],
       elemental_team_notes: [
-        { hackathon_team_id: TEAM, kind: "team", created_at: "2026-12-07T10:00:00Z" },
-        { hackathon_team_id: TEAM, kind: "memo", created_at: "2026-12-07T10:30:00Z", body: "MEMO" },
-        { hackathon_team_id: TEAM, kind: "team", created_at: "2026-12-07T08:00:00Z" },
-        { hackathon_team_id: OTHER_TEAM, kind: "team", created_at: "2026-12-07T11:00:00Z" },
-        { hackathon_team_id: OTHER_TEAM, kind: "team", created_at: "2026-12-07T11:30:00Z" },
+        { hackathon_team_id: TEAM, created_at: "2026-12-07T10:00:00Z" },
+        { hackathon_team_id: TEAM, created_at: "2026-12-07T08:00:00Z" },
+        { hackathon_team_id: OTHER_TEAM, created_at: "2026-12-07T11:00:00Z" },
+        { hackathon_team_id: OTHER_TEAM, created_at: "2026-12-07T11:30:00Z" },
       ],
+      elemental_team_memos: [{ hackathon_team_id: TEAM, created_at: "2026-12-07T10:30:00Z", body: "MEMO" }],
       elemental_team_note_reads: [
         { hackathon_team_id: TEAM, user_id: "user-1", last_read_at: "2026-12-07T09:00:00Z" },
         { hackathon_team_id: TEAM, user_id: "user-2", last_read_at: "2026-12-07T12:00:00Z" },
@@ -193,7 +185,13 @@ describe("loadTeamNotesUnreadForBoard", () => {
     expect(found?.unread).toBe(2);
   });
 
-  it("says nothing to staff, another team's student, or on a board that is not a team board", async () => {
+  it("never asks Discord who is staff (polling must not use the bot token)", async () => {
+    const d = deps({ members: { "user-1": TEAM } });
+    await loadTeamNotesUnreadForBoard(user(), BOARD, d);
+    expect(d.calls).toEqual(["isMember"]);
+  });
+
+  it("says nothing to someone not on the team (staff included), or on a board that is not a team board", async () => {
     expect(await loadTeamNotesUnreadForBoard(user(), BOARD, deps({ staff: ["user-1"] }))).toBeNull();
     expect(await loadTeamNotesUnreadForBoard(user(), BOARD, deps({ members: { "user-1": OTHER_TEAM } }))).toBeNull();
     tables.elemental_boards = [];

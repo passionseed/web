@@ -6,7 +6,6 @@ import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 import {
   decideTeamNotesRole,
   isTeamId,
-  isTeamVisible,
   onsiteSummary,
   staffDisplayName,
   teamNotesHref,
@@ -95,7 +94,15 @@ export async function resolveTeamNotesViewer(
   return null;
 }
 
-export type TeamNote = { id: string; kind: NoteKind; body: string; createdAt: string; authorName: string | null };
+export type TeamNote = {
+  id: string;
+  kind: NoteKind;
+  body: string;
+  createdAt: string;
+  authorName: string | null;
+  /** The staff viewer wrote it, so they may delete it. Always false for the team view. */
+  mine: boolean;
+};
 
 export type TeamNotesData = {
   notes: TeamNote[];
@@ -104,41 +111,51 @@ export type TeamNotesData = {
   yourScore: number | null;
 };
 
-type NoteRow = { id: string; kind: string; body: string; created_at: string; author_name: string };
+type NoteRow = { id: string; body: string; created_at: string; author_name: string; author_user_id: string };
 type ScoreRow = { staff_user_id: string; score: number };
 
+/** Where each kind is kept. Memos have their own table, which no student path ever reads. */
+const NOTE_TABLE: Record<NoteKind, "elemental_team_notes" | "elemental_team_memos"> = {
+  team: "elemental_team_notes",
+  memo: "elemental_team_memos",
+};
+
 /**
- * The notes (newest first) and the onsite average. Staff get every note with
- * its kind and author. The team gets team notes only: the query asks for
- * kind = 'team', and isTeamVisible checks every row again, so a memo cannot
- * reach a student even if the query changed. The team view never gets staff
- * names or who set which value.
+ * The notes (newest first) and the onsite average. Staff get team notes and
+ * memos, with authors. The team gets team notes only: for the team view the
+ * memo table is never queried at all. The team view never gets staff names
+ * or who set which value.
  */
 export async function loadTeamNotes(teamId: string, viewer: TeamNotesViewer): Promise<TeamNotesData> {
   const admin = createAdminClient();
   const staff = viewer.role === "staff";
-  let notesQuery = admin
-    .from("elemental_team_notes")
-    .select("id, kind, body, created_at, author_name")
-    .eq("hackathon_team_id", teamId);
-  if (!staff) notesQuery = notesQuery.eq("kind", "team");
-  const [notes, scores] = await Promise.all([
-    notesQuery.order("created_at", { ascending: false }).limit(200),
+  const read = (table: (typeof NOTE_TABLE)[NoteKind]) =>
+    admin
+      .from(table)
+      .select("id, body, created_at, author_name, author_user_id")
+      .eq("hackathon_team_id", teamId)
+      .order("created_at", { ascending: false })
+      .limit(200);
+  const [notes, memos, scores] = await Promise.all([
+    read(NOTE_TABLE.team),
+    staff ? read(NOTE_TABLE.memo) : Promise.resolve({ data: [] as NoteRow[], error: null }),
     admin.from("elemental_team_onsite_scores").select("staff_user_id, score").eq("hackathon_team_id", teamId),
   ]);
   if (notes.error) throw notes.error;
+  if (memos.error) throw memos.error;
   if (scores.error) throw scores.error;
   const scoreRows = (scores.data ?? []) as ScoreRow[];
-  const rows = ((notes.data ?? []) as NoteRow[]).filter((n) => staff || isTeamVisible(n));
+  const shape = (kind: NoteKind) => (n: NoteRow): TeamNote => ({
+    id: n.id,
+    kind,
+    body: n.body,
+    createdAt: n.created_at,
+    authorName: staff ? n.author_name : null,
+    mine: staff && n.author_user_id === viewer.userId,
+  });
+  const all = [...((notes.data ?? []) as NoteRow[]).map(shape("team")), ...((memos.data ?? []) as NoteRow[]).map(shape("memo"))];
   return {
-    notes: rows.map((n) => ({
-      id: n.id,
-      // Anything that is not exactly "team" is shown to staff as a memo.
-      kind: n.kind === "team" ? "team" : "memo",
-      body: n.body,
-      createdAt: n.created_at,
-      authorName: staff ? n.author_name : null,
-    })),
+    notes: all.sort((x, y) => Date.parse(y.createdAt) - Date.parse(x.createdAt)),
     onsite: onsiteSummary(scoreRows.map((s) => s.score)),
     yourScore: staff ? (scoreRows.find((s) => s.staff_user_id === viewer.userId)?.score ?? null) : null,
   };
@@ -150,14 +167,28 @@ export async function addTeamNote(
   body: string,
   kind: NoteKind,
 ): Promise<void> {
-  const { error } = await createAdminClient().from("elemental_team_notes").insert({
+  const { error } = await createAdminClient().from(NOTE_TABLE[kind]).insert({
     event_slug: ELEMENTAL.slug,
     hackathon_team_id: teamId,
     author_user_id: author.userId,
     author_name: author.authorName,
     body,
-    kind,
   });
+  if (error) throw error;
+}
+
+/**
+ * A staff member deletes a note they wrote (a mis-picked kind, a typo). Only
+ * their own, only on this team. A team note deleted within 2 minutes never
+ * reaches Discord (the bot waits that long).
+ */
+export async function deleteOwnTeamNote(teamId: string, authorUserId: string, kind: NoteKind, noteId: string): Promise<void> {
+  const { error } = await createAdminClient()
+    .from(NOTE_TABLE[kind])
+    .delete()
+    .eq("id", noteId)
+    .eq("hackathon_team_id", teamId)
+    .eq("author_user_id", authorUserId);
   if (error) throw error;
 }
 
@@ -225,28 +256,26 @@ async function teamOfBoard(boardId: string): Promise<string | null> {
 }
 
 /**
- * The unread dot on a team's whiteboard: how many team notes the signed-in
- * student has not seen yet. Null for anyone who is not on this board's team
- * (staff included, they read the notes page itself), for a board that is not
- * an Elemental team board, and for a bad id. Counts kind = 'team' only.
+ * The unread pill on a team's whiteboard: how many team notes the signed-in
+ * student has not seen yet. Null for anyone not on this board's team (by
+ * their own paid sign-up; no Discord call, so polling never touches the bot
+ * token), for a board that is not an Elemental team board, and for a bad id.
+ * Reads elemental_team_notes only: memos are in another table.
  */
 export async function loadTeamNotesUnreadForBoard(
   user: User | null,
   boardId: string,
-  deps: TeamNotesDeps = defaultTeamNotesDeps,
+  deps: Pick<TeamNotesDeps, "isMember"> = defaultTeamNotesDeps,
 ): Promise<TeamNotesUnread | null> {
   if (!user || user.is_anonymous || !UUID.test(boardId)) return null;
   const teamId = await teamOfBoard(boardId);
-  if (!teamId) return null;
-  const found = await resolveTeamNotesViewer(user, teamId, deps);
-  if (found?.viewer.role !== "team") return null;
+  if (!teamId || !(await deps.isMember(user, teamId))) return null;
   const admin = createAdminClient();
   const [notes, read] = await Promise.all([
     admin
-      .from("elemental_team_notes")
-      .select("kind, created_at")
+      .from(NOTE_TABLE.team)
+      .select("created_at")
       .eq("hackathon_team_id", teamId)
-      .eq("kind", "team")
       .order("created_at", { ascending: false })
       .limit(50),
     admin
@@ -258,7 +287,7 @@ export async function loadTeamNotesUnreadForBoard(
   ]);
   if (notes.error) throw notes.error;
   if (read.error) throw read.error;
-  const times = ((notes.data ?? []) as { kind: string; created_at: string }[]).filter(isTeamVisible).map((n) => n.created_at);
+  const times = ((notes.data ?? []) as { created_at: string }[]).map((n) => n.created_at);
   const lastReadAt = (read.data as { last_read_at: string } | null)?.last_read_at ?? null;
   return { unread: unreadCount(times, lastReadAt), href: teamNotesHref(teamId) };
 }

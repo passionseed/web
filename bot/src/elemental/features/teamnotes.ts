@@ -14,16 +14,19 @@ import { teamNotesUrl } from "./vcboard";
  * OFF unless ELEMENTAL_TEAM_NOTES_POST=1, read once at start. Big switches it
  * on; until then this feature reads and posts nothing.
  *
- * Safeguarding: a memo (staff only) never leaves the database here.
- * elemental_bot_team_notes_due returns kind = 'team' rows only, and
- * isPostable checks every row again before anything is sent. The post is in
+ * Safeguarding: a memo (staff only) never leaves the database here. Memos
+ * live in elemental_team_memos, which the bot functions never read, and
+ * isPostable still checks every row's kind before anything is sent. The post is in
  * the team's own channel (team, staff and the bot see it), never a DM, and
  * carries no staff name. Mentions never ping.
  *
- * Every POLL_MS: read up to BATCH due notes per guild, post each, then mark
- * the posted ones (elemental_bot_team_notes_mark). A note is remembered in
- * memory once posted, so a failed mark never posts it twice in one run of the
- * bot. Logs carry counts and codes only, never note text, names or ids.
+ * Every POLL_MS: read up to BATCH due notes per guild (at least 2 minutes
+ * old, so a writer can still delete a mis-sent note; only notes written after
+ * the post was switched on, less SINCE_GRACE_MS, so switching it on never
+ * floods a channel with notes the team already read), post each and mark it
+ * at once (elemental_bot_team_notes_mark). A note is also remembered in memory
+ * once posted, so a failed mark never posts it twice in one run of the bot.
+ * Logs carry counts and codes only, never note text, names or ids.
  */
 
 export const DUE_FN = "elemental_bot_team_notes_due";
@@ -31,6 +34,8 @@ export const MARK_FN = "elemental_bot_team_notes_mark";
 export const POLL_MS = 2 * 60_000;
 export const FIRST_RUN_MS = 30_000;
 export const BATCH = 20;
+/** On start, notes from this long before are still posted (a restart mid-event drops none). */
+export const SINCE_GRACE_MS = 30 * 60_000;
 /** The note's own length before escaping. */
 export const BODY_MAX = 1_500;
 /** Discord's limit is 2,000 characters; the whole formatted message stays under this. */
@@ -79,7 +84,7 @@ export function postBody(row: DueNote): RESTPostAPIChannelMessageJSONBody {
 }
 
 export interface TeamNotesPorts {
-  due(guildId: string): Promise<DueNote[]>;
+  due(guildId: string, since: Date): Promise<DueNote[]>;
   post(channelId: string, body: RESTPostAPIChannelMessageJSONBody): Promise<void>;
   mark(guildId: string, noteIds: string[]): Promise<number>;
 }
@@ -90,37 +95,44 @@ function code(error: unknown): string {
 }
 
 /** One pass over the guilds. Never throws. Returns how many notes were posted. */
-export async function postDueNotes(ports: TeamNotesPorts, guildIds: readonly string[], posted: Set<string>): Promise<number> {
+export async function postDueNotes(
+  ports: TeamNotesPorts,
+  guildIds: readonly string[],
+  posted: Set<string>,
+  since: Date = new Date(0),
+): Promise<number> {
   let count = 0;
+  const mark = async (guildId: string, ids: string[]) => {
+    try {
+      await ports.mark(guildId, ids);
+    } catch (error) {
+      console.warn(`[elemental] team notes: mark failed (${code(error)}), kept in memory`);
+    }
+  };
   for (const guildId of guildIds) {
     let rows: DueNote[];
     try {
-      rows = await ports.due(guildId);
+      rows = await ports.due(guildId, since);
     } catch (error) {
       console.warn(`[elemental] team notes: due not read (${code(error)})`);
       continue;
     }
-    const done: string[] = [];
     for (const row of rows ?? []) {
       if (!isPostable(row)) continue;
       if (posted.has(row.note_id)) {
-        done.push(row.note_id);
+        await mark(guildId, [row.note_id]);
         continue;
       }
       try {
         await ports.post(row.channel_id as string, postBody(row));
-        posted.add(row.note_id);
-        done.push(row.note_id);
-        count += 1;
       } catch (error) {
         console.warn(`[elemental] team notes: post failed (${code(error)})`);
+        continue;
       }
-    }
-    if (!done.length) continue;
-    try {
-      await ports.mark(guildId, done);
-    } catch (error) {
-      console.warn(`[elemental] team notes: mark failed (${code(error)}), kept in memory`);
+      posted.add(row.note_id);
+      count += 1;
+      // Marked right after its own post, so a restart mid-batch re-posts nothing already sent.
+      await mark(guildId, [row.note_id]);
     }
   }
   if (count) console.log(`[elemental] team notes: ${count} posted`);
@@ -133,7 +145,7 @@ interface Rest {
 
 function discordPorts(rt: ElementalRuntime): TeamNotesPorts {
   return {
-    due: (guildId) => rt.api.rows<DueNote>(DUE_FN, guildId, BATCH),
+    due: (guildId, since) => rt.api.rows<DueNote>(DUE_FN, guildId, since.toISOString(), BATCH),
     post: async (channelId, body) => {
       await (rt.client.rest as unknown as Rest).post(Routes.channelMessages(channelId), { body });
     },
@@ -147,11 +159,12 @@ export const feature: ElementalFeature = {
     if (!postFlagOn()) return;
     const ports = discordPorts(rt);
     const posted = new Set<string>();
+    const since = new Date(Date.now() - SINCE_GRACE_MS);
     let running = false;
     const run = () => {
       if (running) return;
       running = true;
-      postDueNotes(ports, rt.env.guildIds, posted)
+      postDueNotes(ports, rt.env.guildIds, posted, since)
         .catch(() => undefined)
         .finally(() => (running = false));
     };
