@@ -1,0 +1,138 @@
+/*
+ * The ranking on /hackathon/island (HAC-118). Uses the island page's tokens
+ * (--line, --text, --text-dim, --surface, --el from island.module.css .page).
+ * Flat colour only: no gradients, glows or eyebrow labels.
+ */
+
+.section {
+  min-width: 0;
+}
+
+.title {
+  margin: 0 0 8px;
+  font-size: 20px;
+  font-weight: 400;
+}
+
+.how {
+  margin: 0 0 16px;
+  color: var(--text-dim);
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.zoneTitle {
+  margin: 16px 0 0;
+  padding: 8px 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.openTitle {
+  composes: zoneTitle;
+  border-top: 1px dashed var(--line);
+}
+
+.openBody {
+  margin: 0 0 4px;
+  color: var(--text-dim);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.cut {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0 0;
+  color: var(--text);
+  font-family: var(--font-space-mono), ui-monospace, monospace;
+  font-size: 12px;
+}
+
+.cut::before,
+.cut::after {
+  content: "";
+  flex: 1;
+  border-top: 2px solid var(--text);
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+
+.open {
+  composes: list;
+  border-top-style: dashed;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.open .row {
+  border-bottom-style: dashed;
+  color: var(--text-dim);
+}
+
+.mine {
+  outline: 2px solid var(--text);
+  outline-offset: -2px;
+  padding-left: 6px;
+  padding-right: 6px;
+}
+
+.rank {
+  font-family: var(--font-space-mono), ui-monospace, monospace;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.project {
+  font-size: 16px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.tag {
+  margin-left: 6px;
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+.element {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.swatch {
+  width: 10px;
+  height: 10px;
+  background: var(--el);
+  outline: 1px solid var(--line);
+  flex: none;
+}
+
+.note {
+  margin: 12px 0 0;
+  color: var(--text-dim);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.mineLine {
+  margin: 12px 0 0;
+  font-size: 15px;
+}
