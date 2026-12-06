@@ -628,7 +628,7 @@ says "already claimed".
 |---|---|
 | Fri 4 19:00 | Opening post in news: the island, "connect Discord on your seat page", teams from the web already have a plot, solos pick an element and `/team create` |
 | 19:55, Fri 4 to Thu 10 | News: the campfire call with the voice link. Campfire chat: the island and the legend. Not sent if more than an hour late |
-| 20:30, Fri 4 to Thu 10 | The pixel card in news (or that day's `/el card-override`), totals in the caption |
+| 20:30, Fri 4 to Thu 10 | The pixel card in news (or that day's `/el card-override`), totals in the caption; with `ELEMENTAL_NEWS_DIGEST` on, the caption is the digest and the bell posts nothing ([news digest](../hackathon/elemental-news-digest.md)) |
 | 21:00, Sat 5 to Wed 9 | One line in each live team's own channel that has no check-in that day (a `/checkin`, a tester entry or a finished lesson count). No DM, no mention. Teams that checked in get nothing |
 | Fri 11 | Nothing (judges review) |
 | Sat 12 12:00 | The Demo Day post in news: the final card, how many times the island tested with real people (tester entries), invited teams see you at CSII 13:00 to 17:00 |

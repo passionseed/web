@@ -89,6 +89,14 @@ export interface ElementalEnv {
    * Absent when off everywhere: today's 10-minute post, unchanged.
    */
   qaStudentReminder?: string[];
+  /**
+   * The news digest (HAC-120, features/schedule.ts and bell.ts): the servers
+   * where the nightly card becomes ONE digest post (where teams stand, the new
+   * first testers, one next step) and the per-team bell stops posting in news.
+   * From ELEMENTAL_NEWS_DIGEST (parseGuildSwitch), the same values as
+   * ELEMENTAL_INTERVIEW_BUTTON. Absent when off everywhere: today's posts.
+   */
+  newsDigest?: string[];
 }
 
 /**
@@ -278,6 +286,7 @@ export function parseElementalEnv(source: Source = process.env): ElementalEnv {
     ...parseUsageReportUntil(optional(source, "ELEMENTAL_USAGE_REPORT_UNTIL")),
     ...parseInterviewButton(optional(source, "ELEMENTAL_INTERVIEW_BUTTON"), required(source, "ELEMENTAL_GUILD_IDS")),
     ...parseQaStudentReminder(optional(source, "ELEMENTAL_QA_STUDENT_REMINDER"), required(source, "ELEMENTAL_GUILD_IDS")),
+    ...parseNewsDigest(optional(source, "ELEMENTAL_NEWS_DIGEST"), required(source, "ELEMENTAL_GUILD_IDS")),
   };
 }
 
@@ -340,4 +349,37 @@ export function interviewButtonOn(env: { interviewButton?: readonly string[] } |
 /** Whether the 5-minute owner Q&A reminder (with the poster) replaces the 10-minute link post in this server. */
 export function qaStudentReminderOn(env: { qaStudentReminder?: readonly string[] } | null | undefined, guildId: string): boolean {
   return Boolean(env?.qaStudentReminder?.includes(guildId));
+}
+
+/**
+ * A per-server switch: "on" is every server in ELEMENTAL_GUILD_IDS; unset,
+ * empty or "off" is none; otherwise comma-separated edition keys (or server
+ * ids) from ELEMENTAL_GUILD_IDS. An unknown key is skipped with one log line
+ * (never the value) and never turns elemental off.
+ */
+export function parseGuildSwitch(name: string, raw: string | undefined, guildIdsRaw: string): string[] {
+  const value = (raw ?? "").trim().toLowerCase();
+  if (!value || value === "off") return [];
+  const entries = parseGuildEntries(guildIdsRaw);
+  if (value === "on") return [...new Set(entries.map((e) => e.id))];
+  const ids = new Set<string>();
+  let unknown = 0;
+  for (const key of value.split(",").map((k) => k.trim()).filter(Boolean)) {
+    const hits = entries.filter((e) => e.edition === key || e.id === key);
+    if (!hits.length) unknown += 1;
+    for (const e of hits) ids.add(e.id);
+  }
+  if (unknown) console.error(`[elemental] ${name}: ${unknown} key(s) not in ELEMENTAL_GUILD_IDS, skipped`);
+  return [...ids];
+}
+
+/** ELEMENTAL_NEWS_DIGEST → the server ids where news gets the nightly digest instead of the card caption and bells. */
+export function parseNewsDigest(raw: string | undefined, guildIdsRaw: string): { newsDigest?: string[] } {
+  const ids = parseGuildSwitch("ELEMENTAL_NEWS_DIGEST", raw, guildIdsRaw);
+  return ids.length ? { newsDigest: ids } : {};
+}
+
+/** Whether this server gets the news digest (else today's caption and bells). */
+export function newsDigestOn(env: { newsDigest?: readonly string[] } | null | undefined, guildId: string): boolean {
+  return Boolean(env?.newsDigest?.includes(guildId));
 }
