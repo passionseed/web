@@ -48,7 +48,7 @@ jest.mock("@/utils/supabase/admin", () => ({
   },
 }));
 
-import { completeElementalDiscordLink } from "../discordJoin";
+import { completeElementalDiscordLink, isServerLimitError } from "../discordJoin";
 
 const user = { id: "22222222-2222-4222-8222-222222222222" } as User;
 
@@ -169,4 +169,20 @@ describe("one Discord account on two paid sign-ups (sync state 'conflict')", () 
     }
     expect(mockNotify).not.toHaveBeenCalled();
   });
+});
+
+it("a Discord already in 100 servers gets its own answer, not a generic error", async () => {
+  mockJoin.mockResolvedValue({
+    ok: false,
+    state: "error",
+    message: 'Discord 400: {"message": "You are at the 100 server limit.", "code": 30001}',
+  });
+  mockSync.mockResolvedValue("new");
+  await expect(completeElementalDiscordLink({ token: TOKEN, user, providerToken: null })).resolves.toBe("server_limit");
+});
+
+it("recognises only Discord's server-limit error", () => {
+  expect(isServerLimitError('Discord 400: {"message": "You are at the 100 server limit.", "code": 30001}')).toBe(true);
+  expect(isServerLimitError('Discord 403: {"message": "Missing Access", "code": 50001}')).toBe(false);
+  expect(isServerLimitError('Discord 400: {"code": 300011}')).toBe(false);
 });
