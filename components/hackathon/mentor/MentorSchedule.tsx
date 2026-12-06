@@ -9,7 +9,18 @@ import type { MentorBooking } from "@/types/mentor";
  * time order (requests to answer and accepted ones), then the open time no
  * team has booked yet. In the Elemental owner pages' look.
  */
-export function MentorSchedule({ schedule, hasOpenHours, onUpdate }: { schedule: Schedule; hasOpenHours: boolean; onUpdate: (b: MentorBooking) => void }) {
+export function MentorSchedule({
+  schedule,
+  hasOpenHours,
+  onUpdate,
+  savedInCalendar,
+}: {
+  schedule: Schedule;
+  hasOpenHours: boolean;
+  onUpdate: (b: MentorBooking) => void;
+  /** Booking ids already in the mentor's Google Calendar; null when it is not connected. */
+  savedInCalendar: ReadonlySet<string> | null;
+}) {
   return (
     <div className="mt-6 space-y-10">
       {schedule.days.map((day) => {
@@ -30,7 +41,7 @@ export function MentorSchedule({ schedule, hasOpenHours, onUpdate }: { schedule:
             {day.bookings.length > 0 && (
               <div className="mt-3 space-y-3">
                 {day.bookings.map((b) => (
-                  <MentorBookingCard key={b.id} booking={b} look="elemental" onUpdate={onUpdate} />
+                  <MentorBookingCard key={b.id} booking={b} look="elemental" onUpdate={onUpdate} calendar={savedInCalendar ? (savedInCalendar.has(b.id) ? "saved" : "unsaved") : undefined} />
                 ))}
               </div>
             )}

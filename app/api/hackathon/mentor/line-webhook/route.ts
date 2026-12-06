@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { syncMentorCalendarQuietly } from "@/lib/supabase/mentor-google-calendar";
 import {
   replyLineTextMessage,
   sendLineConnectCode,
@@ -110,6 +111,9 @@ export async function POST(req: NextRequest) {
         );
         continue;
       }
+
+      // Answered from LINE: a connected Google Calendar follows.
+      await syncMentorCalendarQuietly(mentor.id);
 
       const { date, time } = formatBangkokDateTime(result.booking.slot_datetime);
       const responseText =
