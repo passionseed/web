@@ -633,14 +633,15 @@ evidence codes are shown to students. Each column starts with fill-in notes ("�
 `customData.template`); a note still reading as its template counts for nothing.
 
 Every column has an **อ่านก่อนทำ** chip on its title row, for everyone who can see the board
-(`components/whiteboard/shift/ColumnGuideLayer.tsx`, from 2026-12-06). It opens that step's guide:
-why it matters, three or four steps (the Mom Test rules for interviews, system mapping for the
-problem map), and two or three prompts. A student fills the prompt's blanks (who, what problem,
-which prototype, or notes pasted from the board) and **เปิดใน ChatGPT** opens
-`chatgpt.com/?q=…` with it, copied too in case ChatGPT opens empty. Nothing from the board goes out
-unless the student typed or pasted it. The short blanks are kept per board in localStorage; a
-vermilion dot marks guides this browser has not opened. Copy lives in
-`lib/elemental/board/guides.ts` and is a draft until the Thai review.
+(`components/whiteboard/shift/ColumnGuideLayer.tsx`, from 2026-12-06). It opens that step's guide on
+one flat panel: why it matters, three or four steps (the Mom Test rules for interviews, system
+mapping for the problem map), and one prompt. **เปิดใน ChatGPT** opens `chatgpt.com/?q=…` with it
+(copied too, in case ChatGPT opens empty). The prompt makes ChatGPT a coach: it teaches the idea in
+about five minutes, asks about the student's own team, has them try it and only points out
+mistakes, never writes their questions, summaries or picks, and ends with one thing to do today
+(Big: "dont put food in their mouth"). Nothing from the board goes out. A vermilion dot marks
+guides this browser has not opened. Copy lives in `lib/elemental/board/guides.ts` and is a draft
+until the Thai review.
 
 Generic pieces the columns use, for any project canvas:
 

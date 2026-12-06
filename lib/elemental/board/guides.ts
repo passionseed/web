@@ -2,27 +2,22 @@ import type { EvidenceZone } from "./contract";
 
 /**
  * The "อ่านก่อนทำ" guide on each Elemental column: why the step matters, how
- * to do it in a few lines, and prompts that open ChatGPT ready to answer.
- * Prompts are the same for every team and carry nothing from the board: a
- * student fills in the blanks in the panel, and only what they typed goes out.
+ * to do it in a few lines, and one prompt that opens ChatGPT as a coach. The
+ * coach teaches the idea (the Mom Test, a system map) in about five minutes,
+ * then has the student try it on their own team and points out mistakes. It
+ * never does the work for them: no questions, summaries or picks written for
+ * them. Big, 6 Dec: "dont put food in their mouth", the prompt only helps them
+ * understand and start taking action, instead of reading the book. Nothing
+ * from the board goes out.
  *
  * [TH-REVIEW] Draft copy, 6 Dec. Needs the three-way Thai review in AGENTS.md
  * and Big's sign-off before it counts as final.
  */
 
-/** Blanks a prompt can ask for. Each is filled once per board and reused, except `paste`. */
-export const GUIDE_FIELDS = {
-  target: { label: "กลุ่มคนที่เราช่วย", placeholder: "เช่น แม่ค้าตลาดนัดที่ขายออนไลน์ด้วย", multiline: false },
-  problem: { label: "ปัญหาที่เขาเจอ", placeholder: "เช่น ตอบแชตลูกค้าไม่ทันตอนเปิดร้าน", multiline: false },
-  prototype: { label: "ต้นแบบของเรา", placeholder: "เช่น LINE OA ที่ตอบคำถามราคาให้อัตโนมัติ", multiline: false },
-  paste: { label: "วางโน้ตของทีม", placeholder: "คัดลอกโน้ตจากบอร์ดมาวางตรงนี้ (ไม่ใส่ชื่อหรือเบอร์ของใคร)", multiline: true },
-} as const;
-export type GuideField = keyof typeof GUIDE_FIELDS;
-
 export type GuidePrompt = {
-  /** What the student gets, as a verb phrase: the button's promise. */
+  /** What the student gets from it, as the button's promise. */
   label: string;
-  /** The prompt, with {field} blanks. */
+  /** The prompt, sent as it is. */
   text: string;
 };
 
@@ -31,10 +26,14 @@ export type ColumnGuide = {
   why: string;
   /** How to do it, at most four short lines. */
   steps: string[];
-  prompts: GuidePrompt[];
+  prompt: GuidePrompt;
 };
 
-const MOM_TEST = "หลัก The Mom Test (Rob Fitzpatrick)";
+/** Every coach prompt ends the same way: short, one step at a time, and the student does the work. */
+const COACH =
+  " ตอบเป็นภาษาไทย สั้น ๆ ทีละขั้น และรอฉันตอบก่อนไปต่อ ห้ามทำงานแทนฉัน ถ้าฉันขอให้ทำให้ ให้ถามกลับจนฉันคิดเองได้ จบด้วยสิ่งที่ฉันควรทำวันนี้ 1 อย่าง";
+
+const ME = "ฉันเป็นนักเรียนมัธยม กำลังทำโปรเจกต์แก้ปัญหาให้คนจริงกับทีม";
 
 export const COLUMN_GUIDES: Record<EvidenceZone, ColumnGuide> = {
   map: {
@@ -45,20 +44,10 @@ export const COLUMN_GUIDES: Record<EvidenceZone, ColumnGuide> = {
       "ถามว่า \"แล้วไงต่อ\" เขียนผลไว้ทางขวา",
       "ลากลูกศร สาเหตุ → ปัญหา → ผล อันไหนยังเดาอยู่ จดไว้ไปถามคนจริง",
     ],
-    prompts: [
-      {
-        label: "ช่วยขุดสาเหตุ",
-        text: "ทีมเรากำลังทำแผนที่ระบบ (system map) ของปัญหานี้: {problem} ที่ {target} เจอ ช่วยถาม \"ทำไม\" ต่อกัน 3 ชั้น เพื่อหาสาเหตุที่ซ่อนอยู่ ตอบเป็นข้อสั้น ๆ แล้วบอกด้วยว่าข้อไหนยังเป็นแค่การเดา ที่เราต้องไปถาม {target} ก่อน",
-      },
-      {
-        label: "หาว่าใครเกี่ยวข้องบ้าง",
-        text: "ปัญหา: {problem} ของ {target} ช่วยไล่ว่าใครบ้างที่เกี่ยวข้อง: คนที่เจอปัญหา คนที่ได้ประโยชน์จากที่มันเป็นอยู่ และคนที่เปลี่ยนมันได้ แต่ละกลุ่มได้อะไร เสียอะไร ตอบเป็นตารางสั้น ๆ",
-      },
-      {
-        label: "ตรวจแผนที่ของทีม",
-        text: "นี่คือแผนที่ปัญหาของทีมเรา (สาเหตุ → ปัญหา → ผล):\n{paste}\nช่วยชี้ว่าลูกศรไหนดูไม่สมเหตุสมผล และมีอะไรที่เรายังไม่รู้ ที่ควรไปถามคนจริง ตอบไม่เกิน 6 ข้อ",
-      },
-    ],
+    prompt: {
+      label: "เข้าใจ system map ใน 5 นาที แล้วลองกับปัญหาของทีม",
+      text: `${ME} ช่วยสอนวิธีคิดแบบ system map ให้ฉันเข้าใจใน 5 นาที: ปัญหามีสาเหตุซ้อนกันหลายชั้น และส่งผลต่อหลายคน ยกตัวอย่างจากเรื่องใกล้ตัวนักเรียน 1 ตัวอย่าง แล้วถามว่าทีมฉันกำลังดูปัญหาอะไร จากนั้นถามให้ฉันไล่สาเหตุเองทีละชั้น ห้ามคิดสาเหตุแทนฉัน และบอกว่าข้อไหนยังเป็นการเดาที่ต้องไปถามคนจริง${COACH}`,
+    },
   },
   target: {
     why: "กลุ่มที่แคบพอ ทีมจะหาคนไปคุยได้จริงในสัปดาห์นี้",
@@ -67,16 +56,10 @@ export const COLUMN_GUIDES: Record<EvidenceZone, ColumnGuide> = {
       "ต้องหาตัวจริงได้ และคุยได้อย่างปลอดภัย",
       "ไม่ใช่คนให้โจทย์ และไม่ใช่ทีมเราเอง",
     ],
-    prompts: [
-      {
-        label: "ทำให้กลุ่มแคบลง",
-        text: "ทีมเราอยากช่วย {target} เรื่อง {problem} ช่วยเสนอกลุ่มย่อย 5 กลุ่มที่เจาะจงกว่านี้ แต่ละกลุ่มบอกว่าเจอปัญหานี้ตอนไหนบ่อยที่สุด และนักเรียนมัธยมจะไปหาคุยได้ที่ไหนอย่างปลอดภัย",
-      },
-      {
-        label: "หาที่เจอคนกลุ่มนี้",
-        text: "ทีมเราเป็นนักเรียนมัธยม อยากคุยกับ {target} ที่เจอปัญหา {problem} อย่างน้อย 3 คนในสัปดาห์นี้ ช่วยคิดที่ที่จะเจอเขา (ออนไลน์และในชุมชน) และข้อความทักไปขอคุย 10 นาทีที่สุภาพและไม่ขายของ",
-      },
-    ],
+    prompt: {
+      label: "เข้าใจว่าทำไมต้องเลือกกลุ่มให้แคบ แล้วลองเลือกเอง",
+      text: `${ME} ช่วยสอนว่าทำไมต้องเลือกกลุ่มคนที่เราจะช่วยให้แคบและเจาะจง ก่อนเริ่มสร้างอะไร ยกตัวอย่างกลุ่มที่กว้างเกินกับกลุ่มที่แคบพอ 1 คู่ แล้วถามว่าทีมฉันอยากช่วยใคร ถามต่อจนฉันบอกได้เองว่ากลุ่มของเราแคบพอหรือยัง และจะไปหาคนกลุ่มนี้คุยได้ที่ไหนอย่างปลอดภัย ห้ามเลือกกลุ่มให้ฉัน${COACH}`,
+    },
   },
   interview: {
     why: "ถามแบบนี้ คนจะเล่าเรื่องจริง ไม่ใช่แค่พูดให้เราสบายใจ",
@@ -86,20 +69,10 @@ export const COLUMN_GUIDES: Record<EvidenceZone, ColumnGuide> = {
       "ถามต่อว่า \"แล้วตอนนั้นทำยังไง\" \"เสียเวลาหรือเงินไปเท่าไหร่\"",
       "คำชมไม่ใช่ข้อมูล จดสิ่งที่เขาทำจริงและคำพูดตรง ๆ",
     ],
-    prompts: [
-      {
-        label: "เขียนคำถามสัมภาษณ์",
-        text: `ช่วยเขียนคำถามสัมภาษณ์ 8 ข้อตาม${MOM_TEST} สำหรับคุยกับ {target} เรื่อง {problem} ทุกข้อต้องถามเรื่องที่เกิดขึ้นจริงแล้ว ห้ามถามว่าจะใช้ไหมหรือชอบไอเดียไหม และห้ามเล่าวิธีแก้ของเรา เขียนเป็นภาษาไทยแบบที่คุยกันจริง`,
-      },
-      {
-        label: "เช็กคำถามของทีม",
-        text: `นี่คือคำถามที่ทีมเราจะใช้สัมภาษณ์:\n{paste}\nตรวจตาม${MOM_TEST} ว่าข้อไหนชี้นำ ข้อไหนถามถึงอนาคต ข้อไหนทำให้เขาแค่พูดเอาใจ แล้วเขียนข้อนั้นใหม่ให้ดีขึ้น`,
-      },
-      {
-        label: "ซ้อมสัมภาษณ์กับ AI",
-        text: `สวมบทเป็น {target} ที่เจอปัญหา {problem} ให้ฉันซ้อมสัมภาษณ์ ตอบให้เหมือนคนจริง ไม่เล่าเยอะถ้าฉันไม่ถามต่อ ถ้าฉันถามชี้นำหรือถามถึงอนาคต ให้ตอบสุภาพแต่ไม่มีประโยชน์ พอฉันพิมพ์ว่า "จบ" ให้บอกว่าฉันถามดีตรงไหน และควรแก้ตรงไหนตาม${MOM_TEST}`,
-      },
-    ],
+    prompt: {
+      label: "เข้าใจ The Mom Test ใน 5 นาที แล้วลองเขียนคำถามเอง",
+      text: `${ME} ต้องไปสัมภาษณ์คนจริงในสัปดาห์นี้ แต่ยังไม่ได้อ่านหนังสือ The Mom Test ของ Rob Fitzpatrick ช่วยสอนหลักสำคัญ 3 ข้อของหนังสือแบบสั้น ๆ พร้อมคำถามที่แย่กับคำถามที่ดี 1 คู่ต่อข้อ แล้วถามว่าทีมฉันจะไปคุยกับใครเรื่องอะไร ให้ฉันลองเขียนคำถามเองทีละข้อ คุณบอกแค่ว่าข้อไหนผิดหลักเพราะอะไร ห้ามเขียนคำถามให้ฉัน${COACH}`,
+    },
   },
   problem: {
     why: "สรุปที่เมนเทอร์เชื่อ เพราะทุกบรรทัดชี้กลับไปที่คนที่ทีมคุยมา",
@@ -108,16 +81,10 @@ export const COLUMN_GUIDES: Record<EvidenceZone, ColumnGuide> = {
       "ปัญหาที่ได้ยินซ้ำจากหลายคน สำคัญกว่าที่ได้ยินครั้งเดียว",
       "บอกได้ว่าตอนนี้เขาแก้ยังไง และยังไม่ดีตรงไหน",
     ],
-    prompts: [
-      {
-        label: "สรุปจากโน้ตสัมภาษณ์",
-        text: "นี่คือโน้ตจากการคุยกับ {target}:\n{paste}\nช่วยหาว่าปัญหาไหนถูกพูดถึงซ้ำมากที่สุด ตอนนี้เขาแก้ยังไง และยังไม่ดีตรงไหน แยกให้ชัดว่าอะไรเขาพูดจริง อะไรเป็นการตีความของเรา",
-      },
-      {
-        label: "เช็กว่าสรุปเกินไปไหม",
-        text: "สรุปปัญหาของทีมเรากับโน้ตที่ใช้สรุป:\n{paste}\nสรุปนี้มีหลักฐานจากโน้ตรองรับครบไหม ตรงไหนเกินจากที่ได้ยินมา และควรไปถามอะไรเพิ่ม",
-      },
-    ],
+    prompt: {
+      label: "เข้าใจวิธีสรุปจากสิ่งที่ได้ยินจริง แล้วลองสรุปเอง",
+      text: `${ME} คุยกับคนจริงมาแล้ว ช่วยสอนว่าจะสรุปปัญหาจากการคุยยังไง โดยแยกสิ่งที่เขาพูดจริงออกจากการตีความของเรา ยกตัวอย่างสั้น ๆ 1 ตัวอย่าง แล้วถามฉันทีละข้อว่าได้ยินอะไรมาบ้าง ให้ฉันสรุปเอง คุณแค่ชี้ว่าตรงไหนเกินจากที่ได้ยินมา ห้ามสรุปให้ฉัน${COACH}`,
+    },
   },
   idea: {
     why: "เลือกสิ่งที่จะทำจากปัญหาที่ได้ยินจริง ไม่ใช่จากสิ่งที่อยากทำ",
@@ -126,16 +93,10 @@ export const COLUMN_GUIDES: Record<EvidenceZone, ColumnGuide> = {
       "เหนือเส้นไม่เกิน 3 อย่าง ที่เหลือลากไปไว้ใต้เส้น",
       "เลือกอันที่ทำต้นแบบให้คนลองได้เร็วที่สุดก่อน",
     ],
-    prompts: [
-      {
-        label: "ช่วยเลือก 3 อย่าง",
-        text: "ปัญหาที่ได้ยินจากการคุยกับ {target}: {problem}\nไอเดียของทีมเรา:\n{paste}\nช่วยจัดลำดับว่าอันไหนแก้ปัญหาที่ได้ยินมาตรงที่สุด อันไหนทำต้นแบบให้คนลองได้ใน 2 วัน แล้วแนะนำว่าควรเก็บแค่ 3 อันไหน เพราะอะไร",
-      },
-      {
-        label: "ต้นแบบที่ง่ายที่สุด",
-        text: "ทีมเราอยากแก้ปัญหา {problem} ของ {target} ด้วย {prototype} ช่วยคิดวิธีทำต้นแบบที่ง่ายที่สุด 3 แบบ ที่คนลองใช้ได้จริงภายในวันเดียว เช่น กระดาษ Google Form หรือแชต โดยไม่ต้องเขียนโค้ด",
-      },
-    ],
+    prompt: {
+      label: "เข้าใจวิธีเลือกฟีเจอร์แรก แล้วลองเลือกเอง",
+      text: `${ME} ช่วยสอนว่าจะเลือกฟีเจอร์แรกยังไงให้มาจากปัญหาที่ได้ยินจริง และทำไมควรเริ่มจากต้นแบบที่ง่ายที่สุด เช่น กระดาษ ฟอร์ม หรือแชต แล้วถามว่าทีมฉันได้ยินปัญหาอะไรมา และมีไอเดียอะไรบ้าง ถามให้ฉันตัดสินใจเองว่าจะเก็บอะไรไว้ไม่เกิน 3 อย่าง ห้ามคิดหรือเลือกฟีเจอร์ให้ฉัน${COACH}`,
+    },
   },
   test: {
     why: "เห็นว่าคนติดตรงไหน ก่อนที่จะเสียเวลาทำต่อ",
@@ -145,16 +106,10 @@ export const COLUMN_GUIDES: Record<EvidenceZone, ColumnGuide> = {
       "จบแล้วค่อยถามว่า \"ตรงไหนงงที่สุด\"",
       "แก้ทีละอย่าง แล้วให้คนใหม่ลองอีกรอบ",
     ],
-    prompts: [
-      {
-        label: "เขียนสคริปต์ให้คนลอง",
-        text: "ช่วยเขียนสคริปต์สั้น ๆ สำหรับให้ {target} ลองใช้ {prototype} มีงานหลัก 1 อย่างให้ทำเองจนจบ สิ่งที่เราพูดได้และห้ามพูดระหว่างที่เขาลอง และคำถามหลังลอง 4 ข้อที่ไม่ชี้นำ",
-      },
-      {
-        label: "สรุปว่าควรแก้อะไรก่อน",
-        text: "ผลจากการให้ {target} ลองใช้ {prototype}:\n{paste}\nช่วยหาว่าหลายคนติดตรงไหนเหมือนกัน และควรแก้อะไรก่อน 1 อย่าง เพราะอะไร",
-      },
-    ],
+    prompt: {
+      label: "เข้าใจวิธีให้คนลองโดยไม่บอกใบ้ แล้วลองวางแผนเอง",
+      text: `${ME} มีต้นแบบแล้ว ช่วยสอนวิธีให้คนลองใช้โดยไม่บอกใบ้ ว่าทำไมห้ามช่วย และควรจดอะไร ยกตัวอย่างสิ่งที่ควรพูดกับไม่ควรพูดระหว่างที่เขาลอง แล้วให้ฉันลองเขียนงานหลัก 1 อย่างที่จะให้เขาทำเอง คุณแค่ติชม ห้ามเขียนให้ฉัน${COACH}`,
+    },
   },
   pitch: {
     why: "รู้ว่าเขาอยากได้จริงไหม จากสิ่งที่เขาทำ ไม่ใช่จากคำชม",
@@ -163,41 +118,14 @@ export const COLUMN_GUIDES: Record<EvidenceZone, ColumnGuide> = {
       "สัญญาณจริงคือขอใช้ต่อ ส่งต่อให้คนอื่น หรือยอมเสียเวลาหรือเงินให้",
       "แค่ชมแล้วจบ ก็จดตามจริง",
     ],
-    prompts: [
-      {
-        label: "แยกคำชมกับสัญญาณจริง",
-        text: `นี่คือสิ่งที่คนพูดและทำหลังดู {prototype} ของเรา:\n{paste}\nตาม${MOM_TEST} ช่วยแยกว่าอะไรเป็นแค่คำชม อะไรเป็นสัญญาณว่าเขาอยากได้จริง (ขอใช้ต่อ ส่งต่อ ยอมเสียเวลาหรือเงินให้)`,
-      },
-      {
-        label: "คิดคำขอปิดท้าย",
-        text: "หลังให้ {target} ดู {prototype} ช่วยคิดคำขอปิดท้าย 3 แบบ ที่ทำให้รู้ว่าเขาอยากได้จริง เช่น ขอให้ลองใช้ต่ออาทิตย์หน้า หรือแนะนำคนที่เจอปัญหาเดียวกัน เขียนเป็นประโยคที่นักเรียนพูดได้เอง",
-      },
-    ],
+    prompt: {
+      label: "เข้าใจความต่างของคำชมกับสัญญาณจริง แล้วลองแยกเอง",
+      text: `${ME} ช่วยสอนตามหลัก The Mom Test ว่าคำชมกับสัญญาณว่าเขาอยากได้จริงต่างกันยังไง เช่น ขอใช้ต่อ ส่งต่อ หรือยอมเสียเวลาหรือเงินให้ ยกตัวอย่าง 2 ถึง 3 อย่าง แล้วถามว่าคนที่ดูต้นแบบของทีมฉันพูดหรือทำอะไร ให้ฉันแยกเอง คุณแค่บอกว่าฉันแยกถูกไหม ห้ามตัดสินแทนฉัน${COACH}`,
+    },
   },
 };
 
-/** The blanks a prompt asks for, in the order they appear. */
-export function promptFields(text: string): GuideField[] {
-  const found: GuideField[] = [];
-  for (const [, name] of text.matchAll(/\{(\w+)\}/g)) {
-    if (name in GUIDE_FIELDS && !found.includes(name as GuideField)) found.push(name as GuideField);
-  }
-  return found;
-}
-
-/** The prompt with its blanks filled; a blank left empty reads as "…" so it is obvious in ChatGPT. */
-export function fillPrompt(text: string, values: Partial<Record<GuideField, string>>): string {
-  return text.replace(/\{(\w+)\}/g, (whole, name: string) => {
-    if (!(name in GUIDE_FIELDS)) return whole;
-    const value = values[name as GuideField]?.trim();
-    return value ? value : "…";
-  });
-}
-
-/** Longest prompt sent in a link; ChatGPT's own box takes the rest by paste. */
-export const MAX_LINK_PROMPT = 4000;
-
 /** A ChatGPT link that opens with the prompt filled in. */
 export function chatgptUrl(prompt: string): string {
-  return `https://chatgpt.com/?q=${encodeURIComponent(prompt.slice(0, MAX_LINK_PROMPT))}`;
+  return `https://chatgpt.com/?q=${encodeURIComponent(prompt)}`;
 }
