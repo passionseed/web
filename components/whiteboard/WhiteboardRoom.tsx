@@ -8,7 +8,7 @@ import type { WhiteboardDetail } from "@/lib/supabase/whiteboards";
 const WhiteboardCanvas = dynamic(() => import("./WhiteboardCanvas"), {
   ssr: false,
   loading: () => (
-    <div className="fixed inset-0 flex items-center justify-center bg-[#f8f7f4] text-sm text-neutral-500">
+    <div role="status" className="fixed inset-0 flex items-center justify-center bg-[#f5f5f3] text-sm text-[#4c5078]">
       กำลังเปิดบอร์ด · Opening board
     </div>
   ),

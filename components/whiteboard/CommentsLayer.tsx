@@ -114,12 +114,16 @@ export function CommentsLayer(props: Props) {
 }
 
 function Panel({ at, children }: { at: { x: number; y: number }; children: React.ReactNode }) {
-  const left = Math.min(at.x + 16, (typeof window !== "undefined" ? window.innerWidth : 1200) - 340);
-  const top = Math.min(Math.max(at.y - 24, 70), (typeof window !== "undefined" ? window.innerHeight : 800) - 380);
+  // Inside the visible part of the screen (above a phone's keyboard), 12px from its edges.
+  const vw = typeof window !== "undefined" ? (window.visualViewport?.width ?? window.innerWidth) : 1200;
+  const vh = typeof window !== "undefined" ? (window.visualViewport?.height ?? window.innerHeight) : 800;
+  const width = Math.min(320, vw - 24);
+  const left = Math.max(12, Math.min(at.x + 16, vw - width - 12));
+  const top = Math.max(12, Math.min(Math.max(at.y - 24, 70), vh - 380));
   return (
     <div
-      className="wb-thread pointer-events-auto absolute w-80"
-      style={{ left, top }}
+      className="wb-thread pointer-events-auto absolute"
+      style={{ left, top, width }}
       onPointerDown={(e) => e.stopPropagation()}
       onKeyDown={(e) => e.stopPropagation()}
     >
@@ -180,7 +184,19 @@ function Composer({
       </button>
     </div>
   );
-  return at ? <Panel at={at}>{form}</Panel> : form;
+  const withCancel = onCancel ? (
+    <>
+      {form}
+      <div className="-mt-1 flex justify-end px-3 pb-2">
+        <button type="button" onClick={onCancel} className="wb-btn wb-btn--quiet min-h-9 px-3 text-sm">
+          ยกเลิก
+        </button>
+      </div>
+    </>
+  ) : (
+    form
+  );
+  return at ? <Panel at={at}>{withCancel}</Panel> : withCancel;
 }
 
 function ThreadCard({

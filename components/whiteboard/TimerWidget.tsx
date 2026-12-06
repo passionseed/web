@@ -47,6 +47,9 @@ export const TimerWidget = memo(function TimerWidget({
   const [timer, setTimer] = useState(initial);
   const [left, setLeft] = useState(() => secondsLeft(initial.endsAt));
   const [custom, setCustom] = useState("");
+  const customMinutes = Number(custom);
+  const customValid = custom !== "" && customMinutes > 0 && customMinutes <= 1440;
+  const customInvalid = custom !== "" && !customValid;
   const rang = useRef<string | null>(left === 0 ? initial.endsAt : null);
   const { send, on } = channel;
 
@@ -125,7 +128,8 @@ export const TimerWidget = memo(function TimerWidget({
             onSubmit={(e) => {
               e.preventDefault();
               const minutes = Number(custom);
-              if (minutes > 0 && minutes <= 1440) void set(Math.round(minutes * 60));
+              if (!(minutes > 0 && minutes <= 1440)) return;
+              void set(Math.round(minutes * 60));
               setCustom("");
             }}
           >
@@ -133,13 +137,16 @@ export const TimerWidget = memo(function TimerWidget({
               value={custom}
               onChange={(e) => setCustom(e.target.value.replace(/[^\d.]/g, ""))}
               placeholder="นาที · minutes"
+              aria-label="เวลาเป็นนาที · Minutes"
+              aria-invalid={customInvalid}
               inputMode="decimal"
               className="wb-input wb-num min-w-0 flex-1 px-2 py-1.5 text-sm"
             />
-            <button type="submit" className="wb-btn min-h-9 shrink-0 px-3 text-sm font-medium">
+            <button type="submit" disabled={!customValid} className="wb-btn min-h-9 shrink-0 px-3 text-sm font-medium disabled:opacity-45">
               เริ่ม · Start
             </button>
           </form>
+          {customInvalid && <p className="wb-danger mt-1.5 text-xs">ใส่เวลามากกว่า 0 และไม่เกิน 1,440 นาที</p>}
           {running && (
             <button
               type="button"

@@ -31,6 +31,7 @@ type Props = {
  */
 export function VersionHistory({ api, boardId, editable, saveNow, refreshFiles, onVersionSaved, onVersionsChanged, nameOf }: Props) {
   const [versions, setVersions] = useState<WhiteboardVersion[] | null>(null);
+  const [failed, setFailed] = useState(false);
   const [label, setLabel] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
 
@@ -38,8 +39,10 @@ export function VersionHistory({ api, boardId, editable, saveNow, refreshFiles, 
     try {
       const { versions: list } = await boardApi<{ versions: WhiteboardVersion[] }>(`/api/whiteboards/${boardId}/versions`);
       setVersions(list);
+      setFailed(false);
     } catch {
-      setVersions([]);
+      setFailed(true);
+      setVersions((v) => v ?? []);
     }
   }, [boardId]);
 
@@ -105,7 +108,7 @@ export function VersionHistory({ api, boardId, editable, saveNow, refreshFiles, 
     <div className="space-y-3">
       {editable && (
         <form
-          className="flex gap-1.5"
+          className="wb-version-form flex gap-1.5"
           onSubmit={(e) => {
             e.preventDefault();
             void saveVersion();
@@ -116,7 +119,8 @@ export function VersionHistory({ api, boardId, editable, saveNow, refreshFiles, 
             maxLength={120}
             onChange={(e) => setLabel(e.target.value)}
             onKeyDown={(e) => e.stopPropagation()}
-            placeholder="ตั้งชื่อเวอร์ชัน · Name this version"
+            aria-label="ชื่อเวอร์ชัน · Version name"
+            placeholder="ชื่อเวอร์ชัน"
             className="wb-input min-h-9 min-w-0 flex-1 px-2 py-1.5 text-sm"
           />
           <button
@@ -124,14 +128,24 @@ export function VersionHistory({ api, boardId, editable, saveNow, refreshFiles, 
             disabled={busy === "save"}
             className="wb-btn wb-btn--solid shrink-0 px-3 text-sm font-medium disabled:opacity-50"
           >
-            {busy === "save" ? <Loader2 className="h-4 w-4 animate-spin" /> : "บันทึก · Save"}
+            {busy === "save" ? <Loader2 className="h-4 w-4 animate-spin" /> : "บันทึก"}
           </button>
         </form>
       )}
       <p className="wb-soft text-xs">บันทึกอัตโนมัติทุกครั้งที่แก้ และเก็บเวอร์ชันย้อนหลังให้ทุก 30 นาที</p>
 
       {versions === null ? (
-        <Loader2 className="wb-soft mx-auto h-5 w-5 animate-spin" />
+        <p role="status" className="wb-soft flex items-center justify-center gap-2 py-6 text-sm">
+          <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden />
+          กำลังโหลดประวัติ
+        </p>
+      ) : failed && versions.length === 0 ? (
+        <div role="alert" className="py-6 text-center text-sm">
+          <p className="wb-soft mb-2">โหลดประวัติไม่ได้</p>
+          <button type="button" onClick={() => void load()} className="wb-btn px-3 py-1.5 text-sm font-medium">
+            ลองอีกครั้ง
+          </button>
+        </div>
       ) : versions.length === 0 ? (
         <p className="wb-soft py-6 text-center text-sm">
           <History className="mx-auto mb-2 h-6 w-6" />
@@ -140,7 +154,7 @@ export function VersionHistory({ api, boardId, editable, saveNow, refreshFiles, 
       ) : (
         <ul className="space-y-2">
           {versions.map((v) => (
-            <li key={v.id} className="wb-tile overflow-hidden">
+            <li key={v.id} className="wb-tile overflow-hidden" aria-busy={busy === v.id || busy === `copy-${v.id}`}>
               {v.thumbnail && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={v.thumbnail} alt="" className="h-24 w-full object-contain" style={{ background: "var(--wb-paper)" }} />
