@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, Copy, RefreshCw, UserMinus } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -67,9 +67,18 @@ export function ShareDialog(props: Props) {
     }
   };
 
+  const linkField = useRef<HTMLInputElement>(null);
   const copy = async () => {
     if (!link) return;
-    await navigator.clipboard.writeText(link);
+    try {
+      await navigator.clipboard.writeText(link);
+    } catch {
+      // Clipboard blocked: select the link so it can be copied by hand.
+      linkField.current?.focus();
+      linkField.current?.select();
+      toast("คัดลอกไม่ได้ เลือกลิงก์ไว้ให้แล้ว");
+      return;
+    }
     setCopied(true);
     setTimeout(() => setCopied(false), 1600);
   };
@@ -107,7 +116,7 @@ export function ShareDialog(props: Props) {
       <DialogContent
         // Portalled out of the board: `wb-theme` gives it the board's tokens, light or dark.
         // One column that may shrink: a grid track otherwise grows to its widest row and spills out of the card.
-        className={`wb-theme wb-dialog w-[min(28rem,calc(100vw-24px))] max-w-md grid-cols-[minmax(0,1fr)] ${WB_FONT_VARS}`}
+        className={`wb-theme wb-dialog max-h-[calc(100dvh-24px)] w-[min(28rem,calc(100vw-24px))] max-w-md grid-cols-[minmax(0,1fr)] overflow-y-auto overscroll-contain ${WB_FONT_VARS}`}
         overlayClassName="bg-black/45"
         // Back to the canvas, not the Share button (outside Excalidraw), so shortcuts and paste work again.
         onCloseAutoFocus={(e) => {
@@ -132,7 +141,9 @@ export function ShareDialog(props: Props) {
           <div className="space-y-3">
             <div className="flex gap-2">
               <input
+                ref={linkField}
                 readOnly
+                aria-label="ลิงก์บอร์ด · Board link"
                 value={linkAccess === "none" ? "ลิงก์ปิดอยู่ · Link is off" : (link ?? "")}
                 onFocus={(e) => e.currentTarget.select()}
                 className="wb-input min-w-0 flex-1 px-3 py-2 text-sm"
