@@ -12,6 +12,7 @@ import type { WhiteboardVersion } from "@/lib/supabase/whiteboards";
 import { restoreVersion } from "@/lib/whiteboard/core";
 
 import { ago } from "./ago";
+import { openInNewTab } from "./browser";
 import { boardApi, boardThumbnail } from "./useWhiteboardSync";
 
 type Props = {
@@ -92,11 +93,13 @@ export function VersionHistory({ api, boardId, editable, saveNow, refreshFiles, 
   const copy = async (v: WhiteboardVersion) => {
     setBusy(`copy-${v.id}`);
     try {
-      const { id } = await boardApi<{ id: string }>(`/api/whiteboards/${boardId}/duplicate`, {
-        method: "POST",
-        body: JSON.stringify({ versionId: v.id }),
+      await openInNewTab(async () => {
+        const { id } = await boardApi<{ id: string }>(`/api/whiteboards/${boardId}/duplicate`, {
+          method: "POST",
+          body: JSON.stringify({ versionId: v.id }),
+        });
+        return `/whiteboard/${id}`;
       });
-      window.open(`/whiteboard/${id}`, "_blank");
     } catch {
       toast.error("คัดลอกไม่สำเร็จ · Could not copy");
     } finally {
