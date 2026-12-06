@@ -180,6 +180,7 @@ suggestion against the copy rules above before applying it.
 ## Gotchas
 
 - When both `Foo.tsx` and `Foo/index.tsx` exist, grep the import statements to find which one is live before editing, and ask if it is still unclear.
+- `pnpm dev` always binds port 3000 (the script passes `-p 3000`, so `PORT` is ignored). A second worktree needs `pnpm exec next dev --turbopack -p <port>`.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
