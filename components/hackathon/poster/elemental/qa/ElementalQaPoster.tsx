@@ -117,6 +117,20 @@ const SPONSORS: { name: string; src: string; w: number; h: number; tier: keyof t
   { name: "RDCW Slip Verify", src: "rdcw-slip-verify-trim.png", w: 256, h: 256, tier: "t1k", height: 46, blend: false },
 ];
 
+/**
+ * The wordmark's pixel letters were drawn for the key poster's pale sky; on a
+ * dark ground they fade (Big, 2026-12-06: "the elemental hackathon logo isn't
+ * readable well"). Here only, by its data hooks: the letters go one weight up
+ * from hairline, Water and Fire get brighter, Earth's dark greys lift, and
+ * Air's smoke (greys and black) is inverted to pale smoke.
+ */
+const wordmarkFix = (id: string) =>
+  `#${id} [data-wm]>span{font-weight:300!important}` +
+  `#${id} [data-glyph="water"] [data-glyph-pixels]{filter:brightness(1.5) saturate(1.3)}` +
+  `#${id} [data-glyph="earth"] [data-glyph-pixels]{filter:brightness(2.8)}` +
+  `#${id} [data-glyph="air"] [data-glyph-pixels]{filter:invert(1) brightness(1.05)}` +
+  `#${id} [data-glyph="fire"] [data-glyph-pixels]{filter:brightness(1.2)}`;
+
 /** The mentors page's line, with the page's address where it says "ที่นี่". */
 const LINK_LINE = QA_COPY.linkLater.split("ที่นี่");
 
@@ -174,7 +188,7 @@ export function ElementalQaPoster({ session, story = false, id }: { session: QaS
         they vanish ("El..ent"). Lift them here only, by their data-glyph
         hooks, without touching the shared component.
       */}
-      <style>{`#${id} [data-glyph="earth"] [data-glyph-pixels]{filter:brightness(2.8)}#${id} [data-glyph="air"] [data-glyph-pixels]{filter:brightness(1.7)}`}</style>
+      <style>{wordmarkFix(id)}</style>
       <svg className="pointer-events-none absolute inset-0" width={W} height={H} aria-hidden="true">
         <filter id={`${id}-grain`}>
           <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7" />
@@ -186,8 +200,8 @@ export function ElementalQaPoster({ session, story = false, id }: { session: QaS
       <div className="relative flex flex-1 flex-col" style={{ padding: `${story ? 230 : PAD}px ${PAD}px ${story ? 64 : 56}px` }}>
         <div className="flex items-center" style={{ color: EL.cream }}>
           <span className="flex items-baseline whitespace-nowrap" style={{ gap: 14, fontFamily: EL_FONT.display }}>
-            <ElementalWordmark size={story ? 76 : 72} />
-            <span style={{ fontWeight: 300, fontStyle: "italic", fontSize: story ? 76 : 72, lineHeight: 1 }}>Hackathon</span>
+            <span data-wm><ElementalWordmark size={story ? 76 : 72} /></span>
+            <span style={{ fontWeight: 400, fontStyle: "italic", fontSize: story ? 76 : 72, lineHeight: 1 }}>Hackathon</span>
           </span>
         </div>
         {/* The passionseed logotype at 1.7x its first size (Big, 2026-12-05) shares the title's line, so the first line keeps its width. */}
@@ -268,7 +282,7 @@ const OWNER_TITLE = "Q&A กับเจ้าของโจทย์";
 function Texture({ id, h }: { id: string; h: number }) {
   return (
     <>
-      <style>{`#${id} [data-glyph="earth"] [data-glyph-pixels]{filter:brightness(2.8)}#${id} [data-glyph="air"] [data-glyph-pixels]{filter:brightness(1.7)}`}</style>
+      <style>{wordmarkFix(id)}</style>
       <svg className="pointer-events-none absolute inset-0" width={W} height={h} aria-hidden="true">
         <filter id={`${id}-grain`}>
           <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7" />
@@ -284,8 +298,8 @@ function Header({ story, title }: { story: boolean; title: string }) {
   return (
     <>
       <span className="flex items-baseline whitespace-nowrap" style={{ gap: 14, fontFamily: EL_FONT.display }}>
-        <ElementalWordmark size={story ? 76 : 72} />
-        <span style={{ fontWeight: 300, fontStyle: "italic", fontSize: story ? 76 : 72, lineHeight: 1 }}>Hackathon</span>
+        <span data-wm><ElementalWordmark size={story ? 76 : 72} /></span>
+        <span style={{ fontWeight: 400, fontStyle: "italic", fontSize: story ? 76 : 72, lineHeight: 1 }}>Hackathon</span>
       </span>
       <div className="flex items-center justify-between" style={{ marginTop: 28, gap: 24 }}>
         <p className="m-0 whitespace-nowrap" style={{ fontFamily: EL_FONT.display, fontWeight: 300, fontSize: story ? 64 : 56, lineHeight: 1.3 }}>
@@ -319,8 +333,8 @@ function OwnerQaPoster({ session, story, id }: { session: QaSession; story: bool
   const H = story ? STORY_H : FEED_H;
   const color = ELEMENT_ICON_COLOR[session.element];
   const shade = story
-    ? `linear-gradient(to bottom, rgba(${SHADE},0.82) 0%, rgba(${SHADE},0.5) 20%, rgba(${SHADE},0) 30%, rgba(${SHADE},0) 43%, rgba(${SHADE},0.78) 49%, rgba(${SHADE},0.93) 57%, rgba(${SHADE},0.96) 100%)`
-    : `linear-gradient(to bottom, rgba(${SHADE},0.82) 0%, rgba(${SHADE},0.45) 17%, rgba(${SHADE},0) 26%, rgba(${SHADE},0) 40%, rgba(${SHADE},0.8) 52%, rgba(${SHADE},0.94) 64%, rgba(${SHADE},0.96) 100%)`;
+    ? `linear-gradient(to bottom, rgba(${SHADE},0.9) 0%, rgba(${SHADE},0.82) 16%, rgba(${SHADE},0.45) 23%, rgba(${SHADE},0) 30%, rgba(${SHADE},0) 43%, rgba(${SHADE},0.78) 49%, rgba(${SHADE},0.93) 57%, rgba(${SHADE},0.96) 100%)`
+    : `linear-gradient(to bottom, rgba(${SHADE},0.92) 0%, rgba(${SHADE},0.8) 12%, rgba(${SHADE},0.4) 20%, rgba(${SHADE},0) 27%, rgba(${SHADE},0) 40%, rgba(${SHADE},0.8) 52%, rgba(${SHADE},0.94) 64%, rgba(${SHADE},0.96) 100%)`;
   return (
     <div id={id} className={`${trirong.variable} relative overflow-hidden`} style={{ width: W, height: H, backgroundColor: EL.char, color: EL.cream, display: "flex", flexDirection: "column" }}>
       {story ? (
