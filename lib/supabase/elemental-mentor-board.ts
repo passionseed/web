@@ -5,16 +5,19 @@ import { createAdminClient } from "@/utils/supabase/admin";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/** One of a mentor's live bookings by an island team: what the brief page shows about the talk itself. */
+export type BookedTalk = { teamId: string; slot: string; minutes: number; status: "pending" | "confirmed"; topic: string | null; room: number | null };
+
 /**
- * The island team behind one of this mentor's bookings, or null. A web mentor
- * may read a team's board only through a booking that team made with them and
+ * One of this mentor's bookings by an island team, or null. A web mentor may
+ * read a team's board only through a booking that team made with them and
  * that is not cancelled: never by team id, and never another mentor's booking.
  */
-export async function bookedTeamId(mentorId: string, bookingId: string): Promise<string | null> {
+export async function bookedTalk(mentorId: string, bookingId: string): Promise<BookedTalk | null> {
   if (!UUID.test(bookingId)) return null;
   const { data, error } = await createAdminClient()
     .from("mentor_bookings")
-    .select("elemental_team_id")
+    .select("elemental_team_id, slot_datetime, duration_minutes, status, notes, discord_room")
     .eq("id", bookingId)
     .eq("mentor_id", mentorId)
     .in("status", ["pending", "confirmed"])
@@ -23,8 +26,21 @@ export async function bookedTeamId(mentorId: string, bookingId: string): Promise
     console.error(`[mentor board] booking lookup failed: ${error.code ?? "error"}`);
     return null;
   }
-  const teamId = (data as { elemental_team_id: string | null } | null)?.elemental_team_id;
-  return typeof teamId === "string" ? teamId : null;
+  const row = data as { elemental_team_id: string | null; slot_datetime: string; duration_minutes: number | null; status: string; notes: string | null; discord_room: number | null } | null;
+  if (!row || typeof row.elemental_team_id !== "string") return null;
+  return {
+    teamId: row.elemental_team_id,
+    slot: row.slot_datetime,
+    minutes: row.duration_minutes ?? 30,
+    status: row.status === "confirmed" ? "confirmed" : "pending",
+    topic: row.notes?.trim() || null,
+    room: typeof row.discord_room === "number" ? row.discord_room : null,
+  };
+}
+
+/** The island team behind one of this mentor's live bookings, or null. */
+export async function bookedTeamId(mentorId: string, bookingId: string): Promise<string | null> {
+  return (await bookedTalk(mentorId, bookingId))?.teamId ?? null;
 }
 
 /** The whiteboard of an island team (one board per team), or null when the bot has not made it yet. */

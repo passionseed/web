@@ -22,7 +22,7 @@ const mockBooked = jest.fn();
 const mockBoardId = jest.fn();
 const mockSnapshot = jest.fn();
 jest.mock("@/lib/supabase/elemental-mentor-board", () => ({
-  bookedTeamId: (...a: unknown[]) => mockBooked(...a),
+  bookedTalk: (...a: unknown[]) => mockBooked(...a),
   teamBoardId: (...a: unknown[]) => mockBoardId(...a),
   loadBoardSnapshot: (id: string) => mockSnapshot(id),
 }));
@@ -52,7 +52,7 @@ const render = async (bookingId = "b1") => renderToStaticMarkup(await MentorTeam
 beforeEach(() => {
   cookie = "tok";
   mockMentor.mockReset().mockResolvedValue({ id: "m1" });
-  mockBooked.mockReset().mockResolvedValue("team-1");
+  mockBooked.mockReset().mockResolvedValue({ teamId: "team-1", slot: "2026-12-07T02:30:00.000Z", minutes: 30, status: "confirmed", topic: "ปัญหาแคบพอไหม", room: 3 });
   mockBoardId.mockReset().mockResolvedValue("board-1");
   mockSnapshot.mockReset().mockResolvedValue([{ id: "a", type: "text" }]);
   mockLoad.mockReset().mockResolvedValue({ status: "ok", team, element: "water" });
@@ -73,19 +73,27 @@ describe("a mentor's view of a team that booked them", () => {
     mockBooked.mockResolvedValue(null);
     const html = await render("someone-elses");
     expect(mockBooked).toHaveBeenCalledWith("m1", "someone-elses");
-    expect(html).toContain("ไม่พบบอร์ดของนัดนี้");
+    expect(html).toContain("ไม่พบนัดนี้");
     expect(html).not.toContain("Rainmakers");
     expect(mockLoad).not.toHaveBeenCalled();
     expect(mockBoardId).not.toHaveBeenCalled();
     expect(mockSnapshot).not.toHaveBeenCalled();
   });
 
-  it("draws the real board of the booked team, view-only, and says so when it is empty", async () => {
+  it("leads with the talk and what the team asked, then how far the team is", async () => {
+    const html = await render();
+    expect(html).toContain("ปัญหาแคบพอไหม");
+    expect(html).toContain("Discord Room 3");
+    expect(html).toContain("เขียนแล้ว 1 จาก 1 ขั้น");
+    expect(html.indexOf("ปัญหาแคบพอไหม")).toBeLessThan(html.indexOf("แม่ค้าในตลาด"));
+  });
+
+  it("hands the real board to the computer-only panel, and leaves it out when the board is empty", async () => {
     expect(await render()).toContain("[board b1 1]");
     expect(mockBoardId).toHaveBeenCalledWith("elemental-2026", "team-1");
     expect(mockSnapshot).toHaveBeenCalledWith("board-1");
     mockSnapshot.mockResolvedValue([]);
-    expect(await render()).toContain("ทีมนี้ยังไม่มีอะไรบนบอร์ด");
+    expect(await render()).not.toContain("[board");
   });
 
   it("lists the booked team's notes under it, read as a booked mentor, with no link into the live board", async () => {
