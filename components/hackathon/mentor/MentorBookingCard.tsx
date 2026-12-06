@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { googleCalendarUrl } from "@/lib/hackathon/elemental/mentor-schedule";
 import { useState } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
@@ -219,6 +220,12 @@ export default function MentorBookingCard({ booking: initial, onUpdate, look = "
               </dl>
             )}
           </div>
+        )}
+
+        {booking.elemental_team_id && booking.status !== "cancelled" && (
+          <Link href={`/hackathon/mentor/team-board/${booking.id}`} className="mt-3 flex min-h-[44px] items-center text-[16px] underline underline-offset-4" style={{ fontWeight: 400 }}>
+            ดูบอร์ดของทีมนี้
+          </Link>
         )}
 
         {booking.status === "confirmed" && dt.getTime() + booking.duration_minutes * 60_000 > Date.now() && (

@@ -175,6 +175,12 @@ describe("buildTeamEvidence", () => {
     expect(buildTeamEvidence(input({ boardId: "board-1", audience: "owner" })).boardHref).toBeNull();
   });
 
+  it("a web mentor reading a team that booked them gets the notes but no link to the live board", () => {
+    const ev = buildTeamEvidence(input({ boardId: "board-1", audience: "booked_mentor", elements: board([{ id: "note-abc", zone: "problem", text: "ปัญหา" }]) }));
+    expect(ev.boardHref).toBeNull();
+    expect(ev.textShown).toBe(true);
+  });
+
   it("cuts who and quote lines from every note, including /tester-shaped text with no source", () => {
     const pasted = [
       "คนที่ลอง (เป็นคนแบบไหน ไม่ใส่ชื่อ): น้องเมย์ ม.5",

@@ -66,6 +66,8 @@ export function evidenceElementFor(page: { roles: readonly LinkRole[]; element: 
 export const EVIDENCE_POLICY = {
   owner: { boardLink: false, noteText: false },
   mentor: { boardLink: true, noteText: true },
+  /** A web mentor (mentor login, no Discord role) reading one team that booked them: the notes, but no link, since they cannot open the real board. */
+  booked_mentor: { boardLink: false, noteText: true },
 } as const satisfies Record<string, { boardLink: boolean; noteText: boolean }>;
 export type EvidenceAudience = keyof typeof EVIDENCE_POLICY;
 
