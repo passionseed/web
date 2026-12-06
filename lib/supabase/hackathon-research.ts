@@ -1,6 +1,7 @@
 import "server-only";
 
-import { generateParentLinkToken, sha256Hex } from "@/lib/seedstack/tokens";
+import { sha256Hex } from "@/lib/seedstack/tokens";
+import { parentLinkToken } from "@/lib/hackathon/elemental/parent-link";
 import { ADULT_AGE } from "@/lib/hackathon/elemental/registration";
 import type { BeforeStartAdminReg } from "@/lib/hackathon/elemental/before-start-admin";
 import {
@@ -164,8 +165,10 @@ async function updateWhileOpen(
 }
 
 /**
- * Sets the parent's address and a fresh link that works for PARENT_LINK_DAYS
- * (an old link stops working). Refused while the parent's yes stands. After a
+ * Sets the parent's address and its link, which works for PARENT_LINK_DAYS.
+ * The link is a permalink (parent-link.ts): sending again to the same address
+ * gives the same link and only moves its expiry, so an email the parent
+ * already has keeps working. Refused while the parent's yes stands. After a
  * withdrawal it is allowed, so a parent who withdrew by mistake can answer
  * again (Big, 2026-12-05); the withdrawal stands until they do, and
  * sendParentLink keeps the address the same. Returns the raw token for the
@@ -175,7 +178,7 @@ export async function setParentLink(
   memberId: string,
   parentEmail: string,
 ): Promise<{ token: string; expiresAt: string } | null> {
-  const token = generateParentLinkToken();
+  const token = parentLinkToken(memberId, parentEmail);
   const expiresAt = parentLinkExpiry().toISOString();
   const changed = await updateWhileOpen(
     {

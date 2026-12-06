@@ -195,7 +195,8 @@ const INVITE_COPY = {
 };
 const INVITE_BUTTON = "เข้า Discord ของงาน";
 
-const BUTTON = "เปิดหน้าที่นั่งของฉัน";
+export const SEAT_BUTTON_TH = "เปิดหน้าที่นั่งของฉัน";
+const BUTTON = SEAT_BUTTON_TH;
 
 const escape = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -224,15 +225,16 @@ export function discordNudgeContent({
 }) {
   const url = new URL(elementalJoinPath(payToken), base).toString();
   const { subject, lines } = seatCopy(kind, variant, buddySubject, hasAccount);
-  return email(subject, lines, BUTTON, url);
+  return seatEmail(subject, lines, BUTTON, url);
 }
 
 /** The invite email: the server's own invite link (ELEMENTAL_DISCORD_URL), the one the seat page shows after a failed add. */
 export function discordInviteContent(invite: string) {
-  return email(INVITE_COPY.subject, INVITE_COPY.lines, INVITE_BUTTON, invite);
+  return seatEmail(INVITE_COPY.subject, INVITE_COPY.lines, INVITE_BUTTON, invite);
 }
 
-function email(subject: string, lines: string[], button: string, url: string) {
+/** The plain one-button email every student nudge uses (also parent-address-nudge.ts). */
+export function seatEmail(subject: string, lines: string[], button: string, url: string) {
   const text = `${lines.join("\n")}\n\n${button}: ${url}\n\nPassionSeed`;
   const html = `<!doctype html><html lang="th"><body style="margin:0;padding:24px;background:#0b0b0f;color:#f4f4f5;font-family:'Noto Sans Thai',system-ui,sans-serif">
 <p style="font-size:16px;line-height:1.6;margin:0 0 20px">${lines.map(escape).join("<br>")}</p>

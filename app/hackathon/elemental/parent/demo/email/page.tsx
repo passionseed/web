@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { demoPagesAllowed } from "@/lib/hackathon/elemental/demo-gate";
-import { parentLinkExpiry, thaiShortDate } from "@/lib/hackathon/elemental/research";
 import { buildElementalParentEmail } from "@/lib/hackathon/elemental/research-email";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +17,6 @@ export default async function ParentEmailDemoPage() {
   const email = buildElementalParentEmail({
     nickname: "มิว",
     url: "/hackathon/elemental/parent/demo",
-    until: thaiShortDate(parentLinkExpiry().toISOString()),
   });
   return (
     <main className="min-h-[100dvh] bg-white px-4 py-6 text-[#1f1a17]">
