@@ -22,14 +22,15 @@ function owner(name: string): string {
 export const JOIN_HOW = "เข้าด้วยชื่อเล่น หรือเข้าแบบผู้เยี่ยมชม (guest) ก็ได้ ทีมงานจะกดรับเข้าจากห้องรอ";
 
 export const OWNER_QA = {
-  // [TH-REVIEW] 09:00 on the day: the element's sessions that day.
-  dayPost(element: ElementKey | null, sessions: readonly QaFeedSession[], pageUrl: string): string {
+  // [TH-REVIEW] 09:00 on the day: the element's sessions that day. leadMinutes:
+  // when the link goes out (10, or 5 with ELEMENTAL_QA_STUDENT_REMINDER on).
+  dayPost(element: ElementKey | null, sessions: readonly QaFeedSession[], pageUrl: string, leadMinutes = 10): string {
     const head = element ? `**วันนี้มี Q&A กับเจ้าของโจทย์ธาตุ${ELEMENT_LABELS[element].th}**` : "**วันนี้มี Q&A กับ Mentor**";
     return [
       head,
       ...sessions.map((s) => `• ${qaClockLabel(s)} · ${owner(s.name)}`),
       "ทุกทีมเข้าได้ ไม่ต้องจอง ฟังและถามพร้อมกันบน Google Meet มีทีมงานอยู่ด้วยทุกครั้ง",
-      "บอทจะส่งลิงก์ในช่องนี้ 10 นาทีก่อนเริ่ม",
+      `บอทจะส่งลิงก์ในช่องนี้ ${leadMinutes} นาทีก่อนเริ่ม`,
       JOIN_HOW,
       `ดูทุกช่วง: <${pageUrl}>`,
     ].join("\n");
@@ -43,5 +44,17 @@ export const OWNER_QA = {
       JOIN_HOW,
       "มีทีมงานอยู่ด้วยตลอด ถามได้เลย",
     ].join("\n");
+  },
+
+  // [TH-REVIEW] 5 minutes before (ELEMENTAL_QA_STUDENT_REMINDER on): who is
+  // speaking, the time, the Meet link, how to join; the speaker's poster is
+  // attached when the feed has one. minutesLeft <= 0: a late catch-up post
+  // after the start (the bot was down), so it says it has started.
+  nowPost(s: QaFeedSession & { meetUrl: string }, minutesLeft: number): string {
+    const head =
+      minutesLeft > 0
+        ? `**อีก ${minutesLeft} นาที เริ่ม Q&A กับ ${owner(s.name)}** (${qaClockLabel(s)})`
+        : `**Q&A กับ ${owner(s.name)} เริ่มแล้ว เข้าได้เลย** (${qaClockLabel(s)})`;
+    return [head, `ลิงก์ Google Meet: <${s.meetUrl}>`, JOIN_HOW, "มีทีมงานอยู่ด้วยตลอด ถามได้เลย"].join("\n");
   },
 } as const;

@@ -79,6 +79,16 @@ export interface ElementalEnv {
    * the database first. Absent when off everywhere.
    */
   interviewButton?: string[];
+  /**
+   * The owner Q&A student reminder (features/ownerqa.ts): the servers where
+   * the Meet link goes out 5 minutes before each session, with the speaker's
+   * poster, instead of the plain 10-minute link post. From
+   * ELEMENTAL_QA_STUDENT_REMINDER, read like ELEMENTAL_INTERVIEW_BUTTON
+   * (edition keys, "on", or unset/"off" for none). The Q&A posts still only
+   * go to the event server and need ELEMENTAL_QA_URL and ELEMENTAL_QA_SECRET.
+   * Absent when off everywhere: today's 10-minute post, unchanged.
+   */
+  qaStudentReminder?: string[];
 }
 
 /**
@@ -267,6 +277,7 @@ export function parseElementalEnv(source: Source = process.env): ElementalEnv {
     ...(optional(source, "ELEMENTAL_EVIDENCE_SYNC")?.toLowerCase() === "off" ? { evidenceSync: false } : {}),
     ...parseUsageReportUntil(optional(source, "ELEMENTAL_USAGE_REPORT_UNTIL")),
     ...parseInterviewButton(optional(source, "ELEMENTAL_INTERVIEW_BUTTON"), required(source, "ELEMENTAL_GUILD_IDS")),
+    ...parseQaStudentReminder(optional(source, "ELEMENTAL_QA_STUDENT_REMINDER"), required(source, "ELEMENTAL_GUILD_IDS")),
   };
 }
 
@@ -294,10 +305,22 @@ export function parseUsageReportUntil(raw: string | undefined): { usageReportUnt
  * never turns elemental off.
  */
 export function parseInterviewButton(raw: string | undefined, guildIdsRaw: string): { interviewButton?: string[] } {
+  const ids = parseServerSwitch(raw, guildIdsRaw, "ELEMENTAL_INTERVIEW_BUTTON");
+  return ids ? { interviewButton: ids } : {};
+}
+
+/** ELEMENTAL_QA_STUDENT_REMINDER → the server ids where the 5-minute Q&A reminder replaces the 10-minute link post. Read like the interview button. */
+export function parseQaStudentReminder(raw: string | undefined, guildIdsRaw: string): { qaStudentReminder?: string[] } {
+  const ids = parseServerSwitch(raw, guildIdsRaw, "ELEMENTAL_QA_STUDENT_REMINDER");
+  return ids ? { qaStudentReminder: ids } : {};
+}
+
+/** A per-server switch: "on" = every server, unset/empty/"off" = none (null), else edition keys or server ids from ELEMENTAL_GUILD_IDS. */
+function parseServerSwitch(raw: string | undefined, guildIdsRaw: string, name: string): string[] | null {
   const value = (raw ?? "").trim().toLowerCase();
-  if (!value || value === "off") return {};
+  if (!value || value === "off") return null;
   const entries = parseGuildEntries(guildIdsRaw);
-  if (value === "on") return { interviewButton: [...new Set(entries.map((e) => e.id))] };
+  if (value === "on") return [...new Set(entries.map((e) => e.id))];
   const ids = new Set<string>();
   let unknown = 0;
   for (const key of value.split(",").map((k) => k.trim()).filter(Boolean)) {
@@ -305,11 +328,16 @@ export function parseInterviewButton(raw: string | undefined, guildIdsRaw: strin
     if (!hits.length) unknown += 1;
     for (const e of hits) ids.add(e.id);
   }
-  if (unknown) console.error(`[elemental] ELEMENTAL_INTERVIEW_BUTTON: ${unknown} key(s) not in ELEMENTAL_GUILD_IDS, skipped`);
-  return ids.size ? { interviewButton: [...ids] } : {};
+  if (unknown) console.error(`[elemental] ${name}: ${unknown} key(s) not in ELEMENTAL_GUILD_IDS, skipped`);
+  return ids.size ? [...ids] : null;
 }
 
 /** Whether the interview button is on in this server. */
 export function interviewButtonOn(env: { interviewButton?: readonly string[] } | null | undefined, guildId: string): boolean {
   return Boolean(env?.interviewButton?.includes(guildId));
+}
+
+/** Whether the 5-minute owner Q&A reminder (with the poster) replaces the 10-minute link post in this server. */
+export function qaStudentReminderOn(env: { qaStudentReminder?: readonly string[] } | null | undefined, guildId: string): boolean {
+  return Boolean(env?.qaStudentReminder?.includes(guildId));
 }

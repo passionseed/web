@@ -180,6 +180,7 @@ suggestion against the copy rules above before applying it.
 ## Gotchas
 
 - When both `Foo.tsx` and `Foo/index.tsx` exist, grep the import statements to find which one is live before editing, and ask if it is still unclear.
+- If `pnpm test` prints a watchman `dyld: Library not loaded` error and no `Tests:` line, it ran nothing and still exits 0. Run `pnpm test --no-watchman ...` and check the `Tests:` line before reporting a pass.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

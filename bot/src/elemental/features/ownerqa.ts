@@ -2,10 +2,11 @@ import { DiscordAPIError, Routes } from "discord.js";
 
 import { ELEMENT_KEYS, atBangkok, isElementKey, type ElementKey } from "../../../../lib/elemental/core/index";
 import { MENTOR_DOOR_PATH } from "../../../../lib/elemental/core/mentor";
-import { QA_DAY_POST_AT, QA_LINK_LEAD_MS, parseQaFeed, qaDay, qaStartMs, type QaFeedSession } from "../../../../lib/elemental/core/qa";
+import { QA_DAY_POST_AT, QA_LINK_LEAD_MS, QA_REMINDER_LEAD_MS, parseQaFeed, qaDay, qaEndMs, qaStartMs, type QaFeedSession } from "../../../../lib/elemental/core/qa";
 import { ElementalDbError, ElementalError } from "../api";
 import type { ElementalRuntime, ElementalSettings } from "../context";
 import { OWNER_QA } from "../copy/ownerqa";
+import { qaStudentReminderOn } from "../env";
 import { isSnowflake, isUuid } from "../ids";
 import { realSleep, withRetry } from "../queue";
 
@@ -24,12 +25,19 @@ import { realSleep, withRetry } from "../queue";
  *   Still sent up to SOON_LATE_MS after the start (a bot that was down).
  *   No Meet link yet: skipped and logged once; it goes as soon as staff add
  *   one inside that window.
+ * - With ELEMENTAL_QA_STUDENT_REMINDER on in the server (HAC-120): instead of
+ *   the 10-minute post, ONE reminder 5 minutes before (kind qa_now): who is
+ *   speaking, the time, the Meet link, how to join, and the speaker's poster
+ *   attached when the feed has a posterPath (fetched from the feed's own
+ *   origin; a failed fetch posts without it). Still sent up to NOW_LATE_MS
+ *   after the start, never once the session has ended. The 09:00 list then
+ *   says 5 minutes. Off (the default): exactly the 10-minute post above.
  *
  * There is no element channel: element categories hold only team channels,
  * so "the element's channel" is each of its team channels (the element is
  * the channel's category in settings.elementCategories, else its
  * "<element>-NN" name). Each message is claimed in elemental_posts first
- * (kinds qa_day and qa_soon, no lease), so restarts and two bots never post
+ * (kinds qa_day, qa_soon and qa_now, no lease), so restarts and two bots never post
  * twice; a failed send is marked failed and claimed again next minute.
  * Never a DM, never a mention. Logs carry codes and times only.
  */
@@ -38,7 +46,13 @@ export const QA_POLL_MS = 60_000;
 export const QA_FETCH_TIMEOUT_MS = 10_000;
 /** The link post still goes this long after the start. */
 export const SOON_LATE_MS = 15 * 60_000;
-export const KIND = { day: "qa_day", soon: "qa_soon" } as const;
+/** The 5-minute reminder still goes this long after the start (and never after the end). */
+export const NOW_LATE_MS = 10 * 60_000;
+export const KIND = { day: "qa_day", soon: "qa_soon", now: "qa_now" } as const;
+/** The poster attachment: https (or localhost) on the feed's origin, an image, at most this big, within this long. */
+export const POSTER_MAX_BYTES = 8 * 1024 * 1024;
+export const POSTER_TIMEOUT_MS = 10_000;
+const POSTER_TYPES: Record<string, string> = { "image/webp": "webp", "image/png": "png", "image/jpeg": "jpg" };
 export const TEAMS_FN = "elemental_bot_teams_with_channel";
 export const PAGE_URL = `https://passionseed.org${MENTOR_DOOR_PATH}`;
 const DISCORD_ATTEMPTS = 3;
@@ -66,10 +80,15 @@ function codeOf(error: unknown): string {
 
 export type DuePost =
   | { kind: "day"; day: string; element: ElementKey | null; sessions: QaFeedSession[] }
-  | { kind: "soon"; session: QaFeedSession };
+  | { kind: "soon"; session: QaFeedSession }
+  | { kind: "now"; session: QaFeedSession };
 
-/** The posts due at `now`, before claims. Pure, for the tests. */
-export function duePosts(sessions: readonly QaFeedSession[], now: number): DuePost[] {
+/**
+ * The posts due at `now`, before claims. Pure, for the tests. `reminder`
+ * (ELEMENTAL_QA_STUDENT_REMINDER on in the server): the 5-minute "now"
+ * post replaces the 10-minute "soon" one, so a session never gets two link posts.
+ */
+export function duePosts(sessions: readonly QaFeedSession[], now: number, { reminder = false }: { reminder?: boolean } = {}): DuePost[] {
   const due: DuePost[] = [];
   const groups = new Map<string, QaFeedSession[]>();
   for (const s of sessions) {
@@ -85,7 +104,11 @@ export function duePosts(sessions: readonly QaFeedSession[], now: number): DuePo
   }
   for (const s of sessions) {
     const start = qaStartMs(s);
-    if (now >= start - QA_LINK_LEAD_MS && now < start + SOON_LATE_MS) due.push({ kind: "soon", session: s });
+    if (reminder) {
+      if (now >= start - QA_REMINDER_LEAD_MS && now < Math.min(start + NOW_LATE_MS, qaEndMs(s))) due.push({ kind: "now", session: s });
+    } else if (now >= start - QA_LINK_LEAD_MS && now < start + SOON_LATE_MS) {
+      due.push({ kind: "soon", session: s });
+    }
   }
   return due;
 }
@@ -135,10 +158,17 @@ function targetsFor(element: ElementKey | null, teams: Map<ElementKey, QaTarget[
 // Sending, once
 // ---------------------------------------------------------------------------
 
-async function post(rt: ElementalRuntime, channelId: string, content: string, sleep: (ms: number) => Promise<void>): Promise<string | null> {
+/** A file attached to a post (the speaker's poster). */
+export interface QaFile {
+  name: string;
+  data: Buffer;
+  contentType: string;
+}
+
+async function post(rt: ElementalRuntime, channelId: string, content: string, sleep: (ms: number) => Promise<void>, files: QaFile[] = []): Promise<string | null> {
   try {
     const sent = (await withRetry(
-      () => rt.client.rest.post(Routes.channelMessages(channelId), { body: { content, allowed_mentions: { parse: [] } } }),
+      () => rt.client.rest.post(Routes.channelMessages(channelId), { body: { content, allowed_mentions: { parse: [] } }, ...(files.length ? { files } : {}) }),
       { maxAttempts: DISCORD_ATTEMPTS, sleep }
     )) as { id?: unknown } | null;
     return isSnowflake(sent?.id) ? sent.id : "";
@@ -156,17 +186,50 @@ async function claimAndPost(
   key: string,
   channelId: string,
   content: string,
-  sleep: (ms: number) => Promise<void>
+  sleep: (ms: number) => Promise<void>,
+  getFiles?: () => Promise<QaFile[]>
 ): Promise<boolean> {
   const claimed = await rt.api.call<boolean>("elemental_bot_post_claim", guildId, kind, key, null);
   if (!claimed) return false;
-  const messageId = await post(rt, channelId, content, sleep);
+  // Attachments are fetched only once the message is ours to send.
+  const files = getFiles ? await getFiles() : [];
+  const messageId = await post(rt, channelId, content, sleep, files);
   try {
     await rt.api.call("elemental_bot_post_mark", guildId, kind, key, messageId === null ? "failed" : "sent", messageId || null);
   } catch (error) {
     console.error(`[elemental] owner Q&A: ${kind} not marked (${codeOf(error)})`);
   }
   return messageId !== null;
+}
+
+/**
+ * The speaker's poster, fetched from the feed's own origin: posterPath is a
+ * path (lib/elemental/core/qa.ts normalizeQaPosterPath) resolved against
+ * qaUrl, so the bot never fetches another host. https only (http only for
+ * localhost), an image, at most POSTER_MAX_BYTES, within POSTER_TIMEOUT_MS.
+ * Null on any failure: the reminder then goes without it.
+ */
+export async function downloadPoster(doFetch: FetchLike, qaUrl: string, posterPath: string): Promise<QaFile | null> {
+  let url: URL;
+  try {
+    const base = new URL(qaUrl);
+    url = new URL(posterPath, base);
+    if (url.origin !== base.origin) return null;
+    if (url.protocol !== "https:" && !(url.protocol === "http:" && url.hostname === "localhost")) return null;
+  } catch {
+    return null;
+  }
+  try {
+    const res = await doFetch(url, { redirect: "error", signal: AbortSignal.timeout(POSTER_TIMEOUT_MS) });
+    const type = (res.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
+    if (!res.ok || !POSTER_TYPES[type] || Number(res.headers.get("content-length") ?? 0) > POSTER_MAX_BYTES) return null;
+    const data = Buffer.from(await res.arrayBuffer());
+    if (data.length === 0 || data.length > POSTER_MAX_BYTES) return null;
+    const base = (url.pathname.split("/").pop() ?? "poster").replace(/\.[a-z]+$/, "");
+    return { name: `${base}.${POSTER_TYPES[type]}`, data, contentType: type };
+  } catch {
+    return null;
+  }
 }
 
 /** The claim key of one message: what it is for, and which channel. At most about 120 characters. */
@@ -193,6 +256,8 @@ export function createOwnerQaPoller(rt: ElementalRuntime, deps: OwnerQaDeps = {}
   let timer: ReturnType<typeof setInterval> | null = null;
   let running: Promise<number> | null = null;
   let feedDown = false;
+  /** Posters fetched this process, by path. A failure isn't kept: the next session tries again. */
+  const posters = new Map<string, QaFile>();
 
   function logOnce(key: string, line: string): void {
     if (logged.has(key)) return;
@@ -221,21 +286,46 @@ export function createOwnerQaPoller(rt: ElementalRuntime, deps: OwnerQaDeps = {}
     }
   }
 
-  async function tickGuild(settings: ElementalSettings, due: DuePost[]): Promise<number> {
+  async function posterFor(session: QaFeedSession): Promise<QaFile[]> {
+    const { qaUrl } = rt.env;
+    if (!session.posterPath || !qaUrl) return [];
+    const cached = posters.get(session.posterPath);
+    if (cached) return [cached];
+    const file = await downloadPoster(doFetch, qaUrl, session.posterPath);
+    if (!file) {
+      logOnce(`noposter|${session.startsAt}|${session.org}`, `[elemental] owner Q&A: poster unavailable for the ${session.element ?? "no-element"} session at ${session.startsAt}; the reminder goes without it`);
+      return [];
+    }
+    posters.set(session.posterPath, file);
+    return [file];
+  }
+
+  async function tickGuild(settings: ElementalSettings, due: DuePost[], at: number): Promise<number> {
     let sent = 0;
     let teams: Map<ElementKey, QaTarget[]> | null = null;
+    const reminder = qaStudentReminderOn(rt.env, settings.guildId);
     for (const d of due) {
       const element = d.kind === "day" ? d.element : d.session.element;
       let content: string;
+      let getFiles: (() => Promise<QaFile[]>) | undefined;
       if (d.kind === "day") {
-        content = OWNER_QA.dayPost(d.element, d.sessions, PAGE_URL);
+        // Off: the same text as before (10). On: the link comes 5 minutes before.
+        content = reminder ? OWNER_QA.dayPost(d.element, d.sessions, PAGE_URL, QA_REMINDER_LEAD_MS / 60_000) : OWNER_QA.dayPost(d.element, d.sessions, PAGE_URL);
       } else {
         const meetUrl = d.session.meetUrl;
         if (!meetUrl) {
           logOnce(`nolink|${settings.guildId}|${d.session.startsAt}|${d.session.org}`, `[elemental] owner Q&A: no Meet link yet for the ${d.session.element ?? "no-element"} session at ${d.session.startsAt}; its post waits`);
           continue;
         }
-        content = OWNER_QA.soonPost({ ...d.session, meetUrl });
+        if (d.kind === "soon") {
+          content = OWNER_QA.soonPost({ ...d.session, meetUrl });
+        } else {
+          content = OWNER_QA.nowPost({ ...d.session, meetUrl }, Math.ceil((qaStartMs(d.session) - at) / 60_000));
+          // At most one poster fetch per session per tick, and none when every channel already has it.
+          const session = d.session;
+          let pending: Promise<QaFile[]> | null = null;
+          getFiles = () => (pending ??= posterFor(session));
+        }
       }
       if (element) teams ??= await teamChannels(rt, settings);
       const targets = targetsFor(element, teams ?? new Map(), settings);
@@ -244,7 +334,7 @@ export function createOwnerQaPoller(rt: ElementalRuntime, deps: OwnerQaDeps = {}
         continue;
       }
       for (const target of targets) {
-        if (await claimAndPost(rt, settings.guildId, KIND[d.kind], claimKey(d, target), target.channelId, content, sleep)) sent += 1;
+        if (await claimAndPost(rt, settings.guildId, KIND[d.kind], claimKey(d, target), target.channelId, content, sleep, getFiles)) sent += 1;
       }
     }
     return sent;
@@ -254,15 +344,19 @@ export function createOwnerQaPoller(rt: ElementalRuntime, deps: OwnerQaDeps = {}
     if (!rt.connected()) return 0;
     const sessions = await readFeed();
     if (!sessions?.length) return 0;
-    const due = duePosts(sessions, now());
-    if (!due.length) return 0;
+    const at = now();
+    const due = { off: duePosts(sessions, at), on: duePosts(sessions, at, { reminder: true }) };
+    if (!due.off.length && !due.on.length) return 0;
     let sent = 0;
     for (const guildId of rt.env.guildIds) {
       try {
+        const reminder = qaStudentReminderOn(rt.env, guildId);
+        const guildDue = reminder ? due.on : due.off;
+        if (!guildDue.length) continue;
         const settings = await rt.settings.get(guildId);
         // Real sessions and Meet links: the event guild only, never the rehearsal.
         if (!settings || settings.editionKind !== "event") continue;
-        sent += await tickGuild(settings, due);
+        sent += await tickGuild(settings, guildDue, at);
       } catch (error) {
         console.error(`[elemental] owner Q&A: poll failed (${codeOf(error)})`);
       }
