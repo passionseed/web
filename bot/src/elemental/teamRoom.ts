@@ -140,10 +140,31 @@ export function forgetStaffGuards(rt: ElementalRuntime): void {
   GUARDS.delete(rt);
 }
 
-/** Whether a channel is Open: it holds the Paid role's overwrite. A text channel should never be (the audit closes it). */
-export function isOpenRoom(settings: ElementalSettings, channel: { roleOverwrites?: readonly string[] } | undefined): boolean {
+/** Whether a channel holds the Paid role's overwrite. A text channel should never (the audit closes it); a voice room with a student always does. */
+export function hasPaidOverwrite(settings: ElementalSettings, channel: { roleOverwrites?: readonly string[] } | undefined): boolean {
   const paid = roleId(settings, "paid");
   return Boolean(paid && channel?.roleOverwrites?.includes(paid));
+}
+
+/**
+ * Whether a voice room is Open: every Paid student may connect (the Paid
+ * overwrite allows Connect). A text channel is never Open.
+ * Ports that do not say connectRoles: the Paid overwrite alone (before 2026-12-06).
+ */
+export function isOpenRoom(settings: ElementalSettings, channel: { roleOverwrites?: readonly string[]; connectRoles?: readonly string[] } | undefined): boolean {
+  const paid = roleId(settings, "paid");
+  if (!paid || !channel) return false;
+  return channel.connectRoles ? channel.connectRoles.includes(paid) : Boolean(channel.roleOverwrites?.includes(paid));
+}
+
+/**
+ * Whether the team locked its voice room: the Paid overwrite denies Connect.
+ * Anything else (a new room, one from before 2026-12-06, or one Open only
+ * once a second student joins) is unlocked: the default (Big, 2026-12-06).
+ */
+export function isVoiceLocked(settings: ElementalSettings, channel: { lockedRoles?: readonly string[] } | undefined): boolean {
+  const paid = roleId(settings, "paid");
+  return Boolean(paid && channel?.lockedRoles?.includes(paid));
 }
 
 // ---------------------------------------------------------------------------
