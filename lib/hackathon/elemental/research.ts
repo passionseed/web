@@ -80,11 +80,12 @@ export function handInOpen(now: Date = new Date()): boolean {
 }
 
 /**
- * How long a parent's emailed link works. Long enough to cover the event and
- * the hand-in; after that the student sends a new link, and a parent who
- * already agreed contacts the team to change or withdraw.
+ * How long a parent's emailed link works. The link is a permalink (Big,
+ * 2026-12-06; parent-link.ts), so this is far past the event: a parent can
+ * answer, change the research choice or withdraw from the same email for as
+ * long as it matters. Pages and emails don't show this date.
  */
-export const PARENT_LINK_DAYS = 14;
+export const PARENT_LINK_DAYS = 365;
 
 export function parentLinkExpiry(now: Date = new Date()): Date {
   return new Date(now.getTime() + PARENT_LINK_DAYS * 24 * 60 * 60 * 1000);

@@ -215,25 +215,33 @@ describe("maskEmail", () => {
 
 describe("parent link", () => {
   const now = new Date("2026-12-02T03:00:00Z");
-  it("works for 14 days from when it is sent", () => {
+  it("works for a year from when it is sent: a permalink (Big, 2026-12-06)", () => {
     const expires = parentLinkExpiry(now).toISOString();
-    expect(expires).toBe("2026-12-16T03:00:00.000Z");
-    expect(parentLinkLive(expires, new Date("2026-12-16T02:59:59Z"))).toBe(true);
-    expect(parentLinkLive(expires, new Date("2026-12-16T03:00:00Z"))).toBe(false);
+    expect(expires).toBe("2027-12-02T03:00:00.000Z");
+    expect(parentLinkLive(expires, new Date("2027-12-02T02:59:59Z"))).toBe(true);
+    expect(parentLinkLive(expires, new Date("2027-12-02T03:00:00Z"))).toBe(false);
   });
   it("is dead with no expiry or a bad one", () => {
     expect(parentLinkLive(null, now)).toBe(false);
     expect(parentLinkLive("not a date", now)).toBe(false);
   });
-  it("tells the parent until when the link works, and escapes the name", () => {
-    const email = buildElementalParentEmail({ nickname: "<b>มิว</b>", url: "https://example.com/x", until: "16 ธ.ค." });
-    expect(email.html).toContain("16 ธ.ค.");
+  it("tells the parent the link doesn't expire, and escapes the name", () => {
+    const email = buildElementalParentEmail({ nickname: "<b>มิว</b>", url: "https://example.com/x" });
+    expect(email.html).toContain("ลิงก์นี้ไม่หมดอายุ");
     expect(email.html).not.toContain("<b>มิว</b>");
+  });
+  it("the staff reminder has its own subject and says older links may be dead", () => {
+    const plain = buildElementalParentEmail({ nickname: "มิว", url: "https://example.com/x" });
+    const reminder = buildElementalParentEmail({ nickname: "มิว", url: "https://example.com/x", reminder: true });
+    expect(reminder.subject).not.toBe(plain.subject);
+    expect(reminder.subject).toContain("ลิงก์ใหม่");
+    expect(reminder.html).toContain("อีเมลฉบับก่อนอาจใช้ไม่ได้แล้ว");
+    expect(plain.html).not.toContain("อีเมลฉบับก่อน");
   });
 });
 
 describe("the parent email: a short summary and one button (Big, 2026-12-01)", () => {
-  const email = buildElementalParentEmail({ nickname: "มิว", url: "https://example.com/hackathon/elemental/parent/x", until: "16 ธ.ค." });
+  const email = buildElementalParentEmail({ nickname: "มิว", url: "https://example.com/hackathon/elemental/parent/x" });
   const text = email.html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 
   it("summarises the event with the dates from facts.ts", () => {

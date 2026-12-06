@@ -6,7 +6,7 @@ import { Page } from "@/components/hackathon/elemental/research/ui";
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 import { SHIFT_PAYMENT } from "@/lib/content/shift-cohort";
 import { parentFormId, parentTokenFrom } from "@/lib/hackathon/elemental/parent-session";
-import { parentState, thaiShortDate } from "@/lib/hackathon/elemental/research";
+import { parentState } from "@/lib/hackathon/elemental/research";
 import { findParentTarget } from "@/lib/supabase/hackathon-research";
 
 export const dynamic = "force-dynamic";
@@ -46,7 +46,7 @@ export default async function ElementalParentPage() {
     return (
       <Page eyebrow={EYEBROW} title="ลิงก์นี้ใช้ไม่ได้แล้ว">
         <p>
-          ลิงก์หมดอายุ หรือมีลิงก์ใหม่มาแทนแล้วค่ะ ถ้ายังไม่ได้ตอบ ขอลิงก์ใหม่จากนักเรียนได้เลยค่ะ
+          ลิงก์นี้เป็นลิงก์เก่าค่ะ ถ้ายังไม่ได้ตอบ เปิดลิงก์ในอีเมลฉบับล่าสุด หรือขอลิงก์ใหม่จากนักเรียนได้เลยค่ะ
           ถ้าตอบไปแล้วและต้องการเปลี่ยนคำตอบเรื่องงานวิจัยหรือถอนความยินยอม ทักไลน์ {SHIFT_PAYMENT.lineId} ได้เลยค่ะ
         </p>
       </Page>
@@ -60,7 +60,8 @@ export default async function ElementalParentPage() {
       signerName={target.parent_name?.trim() || null}
       state={parentState(target)}
       research={target.parent_research_opt_in}
-      linkUntil={target.parent_token_expires_at ? thaiShortDate(target.parent_token_expires_at) : null}
+      // A permalink (parent-link.ts): its far-off expiry would only confuse, so the page names no date.
+      linkUntil={null}
       formId={parentFormId(token)}
     />
   );

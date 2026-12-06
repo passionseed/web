@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { ParentView } from "@/components/hackathon/elemental/research/ParentView";
-import { parentLinkExpiry, thaiShortDate } from "@/lib/hackathon/elemental/research";
 import { demoPagesAllowed } from "@/lib/hackathon/elemental/demo-gate";
 
 export const dynamic = "force-dynamic";
@@ -30,7 +29,7 @@ export default async function ParentDemoPage({
       signerName={name === "none" ? null : "ผู้ปกครอง ทดสอบ"}
       state={shown}
       research={shown === "agreed" && research === "yes" ? true : shown === "agreed" && research === "no" ? false : null}
-      linkUntil={thaiShortDate(parentLinkExpiry().toISOString())}
+      linkUntil={null}
       demo
     />
   );

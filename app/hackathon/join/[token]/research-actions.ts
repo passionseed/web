@@ -17,7 +17,6 @@ import {
   parentEmailSchema,
   parentState,
   teamKey,
-  thaiShortDate,
 } from "@/lib/hackathon/elemental/research";
 import { QUESTIONNAIRE_VERSION, answersSchema, type Phase } from "@/lib/hackathon/elemental/research-questionnaire";
 import { buildElementalParentEmail, elementalParentUrl } from "@/lib/hackathon/elemental/research-email";
@@ -107,8 +106,9 @@ export async function sendParentLink(input: { token: string; memberId: string; p
     const nickname = member.nickname || member.full_name;
     const result = await configuredParentEmailTransport().send({
       to: email,
-      ...buildElementalParentEmail({ nickname, url: elementalParentUrl(link.token), until: thaiShortDate(link.expiresAt) }),
-      idempotencyKey: `elemental-parent-${sha256Hex(link.token).slice(0, 32)}`,
+      ...buildElementalParentEmail({ nickname, url: elementalParentUrl(link.token) }),
+      // The link is the same on every resend (parent-link.ts), so the key adds the minute: a double tap sends once, a resend sends again.
+      idempotencyKey: `elemental-parent-${sha256Hex(link.token).slice(0, 24)}-${new Date().toISOString().slice(0, 16)}`,
     });
     if (!result.ok) {
       console.error(`[elemental-parent] email not sent: ${result.code}`);
