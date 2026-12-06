@@ -117,6 +117,8 @@ const VERIFY_RETRY_MS = 4000;
 const VERIFY_RETRY_MAX_MS = 16_000;
 /** ...and stop waiting this long after the last live edit to it (the save was refused or never came), putting back the trusted copy. */
 const VERIFY_GIVE_UP_MS = 30_000;
+/** A provisional copy never stays on screen longer than this from its first live edit, however many follow. */
+const PROVISIONAL_MAX_MS = 60_000;
 /** At most one fetch per this long, however many notices arrive. */
 const VERIFY_MIN_GAP_MS = 1000;
 
@@ -723,7 +725,7 @@ export function useWhiteboardSync({
 
     // Live edits that touch a SHIFT canvas, waiting for their saved copy: the version announced,
     // when the last live edit came, and when it was last fetched.
-    const pending = new Map<string, { version: number; since: number; tried: number }>();
+    const pending = new Map<string, { version: number; since: number; first: number; tried: number }>();
     let verifyTimer: ReturnType<typeof setTimeout> | null = null;
     let verifyAt = Infinity;
     let verifying = false;
@@ -825,7 +827,7 @@ export function useWhiteboardSync({
         const done = caughtUp.has(id) && (saved.get(id) ?? -1) >= wait.version;
         settled ||= done;
         if (done) pending.delete(id);
-        else if (now - wait.since > VERIFY_GIVE_UP_MS) {
+        else if (now - wait.since > VERIFY_GIVE_UP_MS || now - wait.first > PROVISIONAL_MAX_MS) {
           pending.delete(id);
           expired.push(id);
         }
@@ -860,7 +862,7 @@ export function useWhiteboardSync({
         const now = Date.now();
         for (const [id, version] of verify) {
           const wait = pending.get(id);
-          pending.set(id, { version: Math.max(version, wait?.version ?? 0), since: now, tried: wait?.tried ?? 0 });
+          pending.set(id, { version: Math.max(version, wait?.version ?? 0), since: now, first: wait?.first ?? now, tried: wait?.tried ?? 0 });
         }
         scheduleVerify(VERIFY_FALLBACK_MS);
       }
@@ -876,6 +878,8 @@ export function useWhiteboardSync({
       markSeen(savedSeen.current, remote);
       excalidrawAPI.updateScene({ elements: merged, captureUpdate: CaptureUpdateAction.NEVER });
       lastSceneVersion.current = getSceneVersion(excalidrawAPI.getSceneElementsIncludingDeleted());
+      // Where this person's own edit won the merge, the teammate's copy is not on screen to protect.
+      guard.dropUnshown(allElements(), show);
       void fetchMissingFiles(remote);
     };
 
@@ -914,7 +918,7 @@ export function useWhiteboardSync({
           for (const id of ids.slice(0, 1000)) {
             if (typeof id !== "string" || !(pending.has(id) || guard.isHeld(id))) continue;
             wanted = true;
-            if (!pending.has(id)) pending.set(id, { version: 0, since: now, tried: 0 });
+            if (!pending.has(id)) pending.set(id, { version: 0, since: now, first: now, tried: 0 });
           }
           if (wanted) scheduleVerify(0);
         })

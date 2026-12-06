@@ -338,11 +338,14 @@ Canvas, so mentors (and an AI reading the board) can follow each student without
     whose claimed sender may change every canvas the element has touched (the team, the owner or
     a moderator) is shown at once as a *provisional* copy, so a teammate's drag or typing moves
     live (from 2026-12-06; before, it showed only after the writer paused for 1.2 seconds and
-    saved, which students called lag). A provisional copy is never saved or sent on from this
-    browser, never counts as this person's edit, and the Elemental layout fixes and canvas refit
-    wait until it is confirmed. If no saved copy confirms it within 30 seconds of the last live
-    edit, the trusted copy comes back (a note never saved is removed). So a tampered client can at
-    worst make a fake edit show for up to 30 seconds on others' screens, never stored. Edits
+    saved, which students called lag). A provisional copy is locked, never saved or sent on from
+    this browser, and nobody here can edit it (an edit on it is put back), so a forged copy is
+    never saved under someone else's name. The Elemental layout fixes and canvas refit wait until
+    it is confirmed. If no saved copy confirms it within 30 seconds of the last live edit (or 60
+    seconds from the first), the trusted copy comes back (a note never saved is removed), and that
+    element is not shown early again until a saved copy arrives. So a tampered client can at worst
+    make a fake edit show for up to a minute on others' screens, never stored. A canvas's own
+    frame (its owner and team) is never shown early. Edits
     claimed by someone outside the canvas, and edits into a canvas this browser does not trust
     yet, are not shown until saved. An element that has touched a canvas stays on this path for
     the session, so a fake live edit cannot move it out first. Cursors and everything outside

@@ -13,9 +13,11 @@ import { MAX_VERSION_JUMP } from "./core";
  * trusted as they arrive: the browser fetches the saved copy once the sender's
  * save has gone through Postgres, which checked it. Meanwhile an edit whose
  * claimed sender may change that canvas is shown at once as a provisional copy
- * (so a teammate's drag moves live), never saved or sent on from here, and put
- * back to the trusted copy if no saved copy confirms it. Everything else on
- * the board stays live.
+ * (so a teammate's drag moves live). It is locked, never saved or sent on from
+ * here, and nobody here can edit it (an edit on it is put back), so a forged
+ * one can never be saved under someone else's name. It is put back to the
+ * trusted copy if no saved copy confirms it, and then not shown early again
+ * until one does. Everything else on the board stays live.
  */
 
 type Versioned = {
@@ -76,10 +78,13 @@ export type CanvasGuard<T extends Versioned> = {
   filterRemote(remote: readonly T[], manager?: (userId: string) => boolean): { apply: T[]; show: T[]; verify: Map<string, number> };
   /** Whether this exact copy (version and nonce) is a provisional one from someone else, not trusted. */
   isProvisional(el: T): boolean;
+  /** Forgets provisional copies from `shown` that did not make it into the scene (this person's own edit won). */
+  dropUnshown(scene: readonly T[], shown: readonly T[]): void;
   /**
    * The trusted copies to put back for these ids where the scene still shows a
    * provisional copy (one that is not trusted yet is removed). They stay
-   * provisional, so a saved copy that comes later still replaces them.
+   * provisional, so a saved copy that comes later still replaces them, and
+   * these elements are not shown early again until a saved copy is trusted.
    */
   undoProvisional(scene: readonly T[], ids: Iterable<string>): T[];
   /** Whether live edits to this element always wait for the saved copy (it has touched a canvas). */
@@ -99,13 +104,12 @@ export function createCanvasGuard<T extends Versioned>(initial: readonly T[]): C
   // Every canvas a held element's live edits have touched: a later one is shown only to people
   // allowed on all of them, so nobody can show a teammate's note dragged out of its canvas.
   const heldIn = new Map<string, Set<string>>();
-  // Copies shown from others' live edits that the database has not confirmed yet: id to version and nonce.
-  const provisional = new Map<string, { version: number; versionNonce?: number }>();
-  const markProvisional = (el: T) => provisional.set(el.id, { version: el.version, versionNonce: el.versionNonce });
-  const isProvisional = (el: T) => {
-    const p = provisional.get(el.id);
-    return p !== undefined && p.version === el.version && p.versionNonce === el.versionNonce;
-  };
+  // Copies shown from others' live edits that the database has not confirmed yet, as shown.
+  const provisional = new Map<string, T>();
+  // Elements whose provisional copy was never confirmed: not shown early again until a saved copy is.
+  const distrusted = new Set<string>();
+  const sameCopy = (a: T | undefined, b: T) => a !== undefined && a.version === b.version && a.versionNonce === b.versionNonce;
+  const isProvisional = (el: T) => sameCopy(provisional.get(el.id), el);
   const remember = (el: T) => {
     trusted.set(el.id, el);
     const canvas = accessOf(el);
@@ -140,12 +144,19 @@ export function createCanvasGuard<T extends Versioned>(initial: readonly T[]): C
 
   return {
     checkLocal(elements, me, manager) {
-      // Provisional copies from others are not this person's edits; an edit made on top of one is.
-      const changed = elements.filter((el) => trusted.get(el.id)?.version !== el.version && !isProvisional(el));
-      if (changed.length === 0) return { fixes: [], blocked: 0, changed };
+      const changed: T[] = [];
+      const fixes: T[] = [];
+      for (const el of elements) {
+        // Provisional copies from others are not this person's edits.
+        if (trusted.get(el.id)?.version === el.version || isProvisional(el)) continue;
+        // An edit on top of one would save content nobody confirmed under this person's name: put it back.
+        const shown = provisional.get(el.id);
+        if (shown) fixes.push(shown);
+        else changed.push(el);
+      }
+      if (changed.length === 0) return { fixes, blocked: 0, changed };
       const originals = new Map(changed.map((el) => [el.id, el]));
       const { allowed, dropped } = enforceCanvasAccessIn(trusted, access, changed, me, manager);
-      const fixes: T[] = [];
 
       for (const el of allowed) {
         const original = originals.get(el.id)!;
@@ -191,16 +202,20 @@ export function createCanvasGuard<T extends Versioned>(initial: readonly T[]): C
         heldIn.set(el.id, canvases);
         // Shown at once only when its claimed sender may change every canvas it touched.
         const by = el.customData?.updatedBy;
-        // A canvas not trusted yet (a new one) cannot be judged: wait for the saved copy.
+        // A canvas not trusted yet (a new one) cannot be judged, a canvas's own frame (its owner and
+        // team) is never shown early, and nor is an element whose last early copy was never confirmed.
         if (unknown || canvases.size === 0 || typeof by !== "string") continue;
+        if (access.has(el.id) || isProjectFrame(el) || distrusted.has(el.id)) continue;
         const mod = manager?.(by) ?? false;
         const allowed = [...canvases].every((id) => {
           const canvas = access.get(id);
           return canvas !== undefined && canEditCanvas(canvas, by, mod);
         });
         if (allowed) {
-          markProvisional(el);
-          show.push(el);
+          // Locked, so nobody here starts editing a copy that is not confirmed yet.
+          const copy = { ...el, locked: true } as T;
+          provisional.set(el.id, copy);
+          show.push(copy);
         }
       }
       for (const el of apply) {
@@ -213,6 +228,14 @@ export function createCanvasGuard<T extends Versioned>(initial: readonly T[]): C
 
     isProvisional,
 
+    dropUnshown(scene, shown) {
+      if (shown.length === 0) return;
+      const inScene = new Map(scene.map((el) => [el.id, el]));
+      for (const el of shown) {
+        if (sameCopy(provisional.get(el.id), el) && !sameCopy(inScene.get(el.id), el)) provisional.delete(el.id);
+      }
+    },
+
     undoProvisional(scene, ids) {
       const wanted = new Set(ids);
       const out: T[] = [];
@@ -222,7 +245,8 @@ export function createCanvasGuard<T extends Versioned>(initial: readonly T[]): C
         // Never confirmed: removed at the same version, and still provisional so a late saved copy replaces it.
         const undone = back ?? ({ ...el, isDeleted: true } as T);
         if (back) provisional.delete(el.id);
-        else markProvisional(undone);
+        else provisional.set(el.id, undone);
+        distrusted.add(el.id);
         out.push(undone);
       }
       return out;
@@ -231,6 +255,7 @@ export function createCanvasGuard<T extends Versioned>(initial: readonly T[]): C
     trust(saved) {
       for (const el of saved) {
         remember(el);
+        distrusted.delete(el.id);
         const p = provisional.get(el.id);
         if (p && el.version >= p.version) provisional.delete(el.id);
       }
