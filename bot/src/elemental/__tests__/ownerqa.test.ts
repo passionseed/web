@@ -1,13 +1,13 @@
 /**
  * @jest-environment node
  */
-import type { Client } from "discord.js";
+import { DiscordAPIError, type Client } from "discord.js";
 
 import type { QaFeedSession } from "../../../../lib/elemental/core/qa";
 import type { ElementalApi } from "../api";
 import { JOIN_HOW, OWNER_QA } from "../copy/ownerqa";
 import { parseQaFeedEnv, parseQaStudentReminder, qaStudentReminderOn } from "../env";
-import { KIND, NOW_LATE_MS, PAGE_URL, SOON_LATE_MS, claimKey, createOwnerQaPoller, downloadPoster, duePosts } from "../features/ownerqa";
+import { KIND, NOW_LATE_MS, PAGE_URL, SOON_LATE_MS, claimKey, createOwnerQaPoller, downloadPoster, duePosts, qaNonce } from "../features/ownerqa";
 import { createRuntime } from "../index";
 
 // Fixture ids only: no real guild, channel, team or owner.
@@ -76,8 +76,8 @@ const POSTER_URL = `https://web.test${POSTER_PATH}`;
 const POSTER_BYTES = Buffer.from("RIFF0000WEBPVP8 fake");
 const posterOk = () => new Response(POSTER_BYTES, { status: 200, headers: { "content-type": "image/webp", "content-length": String(POSTER_BYTES.length) } });
 
-function harness(feed: QaFeedSession[], opts: { now: number; rehearsalOnly?: boolean; reminder?: boolean; poster?: () => Response } = { now: 0 }) {
-  const posts = new Map<string, string>();
+function harness(feed: QaFeedSession[], opts: { now: number; rehearsalOnly?: boolean; reminder?: boolean; poster?: () => Response; posts?: Map<string, string>; post?: jest.Mock } = { now: 0 }) {
+  const posts = opts.posts ?? new Map<string, string>();
   const call = jest.fn(async (fn: string, ...args: unknown[]) => {
     if (fn === "elemental_bot_settings_get") {
       const rehearsal = args[0] === REHEARSAL || opts.rehearsalOnly;
@@ -114,7 +114,7 @@ function harness(feed: QaFeedSession[], opts: { now: number; rehearsalOnly?: boo
     [FIRE_2, { parentId: null, name: "fire-02" }],
     [WATER_1, { parentId: WATER_CAT, name: "water-01" }],
   ]);
-  const post = jest.fn(async () => ({ id: "500000000000000001" }));
+  const post: jest.Mock = opts.post ?? jest.fn(async () => ({ id: "500000000000000001" }));
   const fetchFeed = jest.fn(async (_input: string | URL, _init?: RequestInit) => new Response(JSON.stringify({ sessions: feed }), { status: 200 }));
   const fetchPoster = jest.fn(async (_input: string | URL, _init?: RequestInit) => (opts.poster ?? posterOk)());
   // The feed and the poster share the web's origin; route by path.
@@ -125,7 +125,7 @@ function harness(feed: QaFeedSession[], opts: { now: number; rehearsalOnly?: boo
   let now = opts.now;
   const make = () => createOwnerQaPoller(rt, { now: () => now, sleep: async () => undefined, fetch: fetchAny as never });
   const poller = make();
-  type Sent = [string, { body: { content: string; allowed_mentions: unknown }; files?: { name: string; data: Buffer; contentType: string }[] }];
+  type Sent = [string, { body: { content: string; allowed_mentions: unknown; nonce?: string; enforce_nonce?: boolean }; files?: { name: string; data: Buffer; contentType: string }[] }];
   const sentTo = () => (post.mock.calls as unknown as Sent[]).map(([route, o]) => ({ route, ...o.body, files: o.files }));
   return { poller, restart: make, posts, post, fetchFeed, fetchPoster, sentTo, setNow: (n: number) => (now = n), call };
 }
@@ -273,13 +273,48 @@ describe("the 5-minute reminder", () => {
     expect(String(h.fetchPoster.mock.calls[0][0])).toBe(POSTER_URL);
     expect(h.fetchPoster.mock.calls[0][1]?.redirect).toBe("error");
     expect(h.posts.get(`${GUILD}|${KIND.now}|fire-org|2026-12-07T07:00:00.000Z|${TEAM_F1}`)).toBe("sent");
-    expect(kinds(h)).not.toContain(KIND.soon);
+    // The reminder shares the 10-minute post's claim; the 10-minute text itself never went.
+    expect(KIND.now).toBe(KIND.soon);
+    expect(h.sentTo().some((s) => s.content === OWNER_QA.soonPost({ ...fire(), meetUrl: MEET }))).toBe(false);
+    expect(reminders[0].nonce).toBe(qaNonce(GUILD, KIND.now, `fire-org|2026-12-07T07:00:00.000Z|${TEAM_F1}`));
+    expect(reminders[0].enforce_nonce).toBe(true);
     // Next minute, and after a restart (new poller, same database): nothing again.
     h.setNow(bkk("2026-12-07T13:56"));
     expect(await h.poller.tick()).toBe(0);
     expect(await h.restart().tick()).toBe(0);
     expect(h.post).toHaveBeenCalledTimes(4);
     expect(h.sentTo().some((s) => s.route === `/channels/${WATER_1}/messages`)).toBe(false);
+  });
+
+  test("flag flipped on after the 10-minute post went (or off after the reminder): never a second link post", async () => {
+    const off = harness([withPoster()], { now: bkk("2026-12-07T13:50") });
+    await off.poller.tick();
+    expect(off.sentTo().filter((s) => s.content.includes(MEET))).toHaveLength(2);
+    const on = harness([withPoster()], { now: bkk("2026-12-07T13:55"), reminder: true, posts: off.posts });
+    await on.poller.tick();
+    expect(on.sentTo().filter((s) => s.content.includes(MEET))).toHaveLength(0);
+
+    const first = harness([withPoster()], { now: bkk("2026-12-07T13:55"), reminder: true });
+    await first.poller.tick();
+    const back = harness([withPoster()], { now: bkk("2026-12-07T13:56") , posts: first.posts });
+    await back.poller.tick();
+    expect(back.sentTo().filter((s) => s.content.includes(MEET))).toHaveLength(0);
+  });
+
+  test("a channel that refuses attachments gets the reminder as text, under the same claim", async () => {
+    const log = jest.spyOn(console, "error").mockImplementation(() => undefined);
+    const refused = Object.assign(Object.create(DiscordAPIError.prototype), { code: 50013, status: 403 });
+    const post = jest.fn(async (_route: string, o: { files?: unknown[] }) => {
+      if (o.files?.length) throw refused;
+      return { id: "500000000000000002" };
+    });
+    const h = harness([withPoster()], { now: bkk("2026-12-07T13:55"), reminder: true, post });
+    // The day list (still due until the start) and the two reminders, all as text.
+    expect(await h.poller.tick()).toBe(4);
+    const texts = h.sentTo().filter((s) => s.content.includes(MEET) && s.files === undefined);
+    expect(texts).toHaveLength(2);
+    expect(h.posts.get(`${GUILD}|${KIND.now}|fire-org|2026-12-07T07:00:00.000Z|${TEAM_F1}`)).toBe("sent");
+    log.mockRestore();
   });
 
   test("on: a poster that can't be fetched still sends the reminder, without an image", async () => {
@@ -328,6 +363,9 @@ describe("the 5-minute reminder", () => {
     expect(await downloadPoster(html, FEED_URL, POSTER_PATH)).toBeNull();
     const huge = jest.fn(async () => new Response("x", { status: 200, headers: { "content-type": "image/webp", "content-length": String(9 * 1024 * 1024) } }));
     expect(await downloadPoster(huge, FEED_URL, POSTER_PATH)).toBeNull();
+    // No Content-Length: the body is read in chunks and dropped past the cap.
+    const chunked = jest.fn(async () => new Response(new Uint8Array(9 * 1024 * 1024), { status: 200, headers: { "content-type": "image/webp" } }));
+    expect(await downloadPoster(chunked, FEED_URL, POSTER_PATH)).toBeNull();
     const down = jest.fn(async () => {
       throw new Error("timeout");
     });

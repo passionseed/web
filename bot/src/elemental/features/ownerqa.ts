@@ -26,7 +26,7 @@ import { realSleep, withRetry } from "../queue";
  *   No Meet link yet: skipped and logged once; it goes as soon as staff add
  *   one inside that window.
  * - With ELEMENTAL_QA_STUDENT_REMINDER on in the server (HAC-120): instead of
- *   the 10-minute post, ONE reminder 5 minutes before (kind qa_now): who is
+ *   the 10-minute post, ONE reminder 5 minutes before (claimed under qa_soon too, so a session never gets both): who is
  *   speaking, the time, the Meet link, how to join, and the speaker's poster
  *   attached when the feed has a posterPath (fetched from the feed's own
  *   origin; a failed fetch posts without it). Still sent up to NOW_LATE_MS
@@ -37,7 +37,9 @@ import { realSleep, withRetry } from "../queue";
  * so "the element's channel" is each of its team channels (the element is
  * the channel's category in settings.elementCategories, else its
  * "<element>-NN" name). Each message is claimed in elemental_posts first
- * (kinds qa_day, qa_soon and qa_now, no lease), so restarts and two bots never post
+ * (kinds qa_day and qa_soon, no lease; the 5-minute reminder shares qa_soon with
+ * the 10-minute post, so flipping the flag, a rollback or two bots on different
+ * env never send both for one session and channel), so restarts and two bots never post
  * twice; a failed send is marked failed and claimed again next minute.
  * Never a DM, never a mention. Logs carry codes and times only.
  */
@@ -48,7 +50,12 @@ export const QA_FETCH_TIMEOUT_MS = 10_000;
 export const SOON_LATE_MS = 15 * 60_000;
 /** The 5-minute reminder still goes this long after the start (and never after the end). */
 export const NOW_LATE_MS = 10 * 60_000;
-export const KIND = { day: "qa_day", soon: "qa_soon", now: "qa_now" } as const;
+/**
+ * Claim kinds. The 5-minute reminder claims under the 10-minute post's kind
+ * with the same key (org|start|team): one link post per session and channel,
+ * whichever mode got there first (reviews of PR #651).
+ */
+export const KIND = { day: "qa_day", soon: "qa_soon", now: "qa_soon" } as const;
 /** The poster attachment: https (or localhost) on the feed's origin, an image, at most this big, within this long. */
 export const POSTER_MAX_BYTES = 8 * 1024 * 1024;
 export const POSTER_TIMEOUT_MS = 10_000;
@@ -165,12 +172,55 @@ export interface QaFile {
   contentType: string;
 }
 
-async function post(rt: ElementalRuntime, channelId: string, content: string, sleep: (ms: number) => Promise<void>, files: QaFile[] = []): Promise<string | null> {
-  try {
-    const sent = (await withRetry(
-      () => rt.client.rest.post(Routes.channelMessages(channelId), { body: { content, allowed_mentions: { parse: [] } }, ...(files.length ? { files } : {}) }),
+/** FNV-1a in base 36, seeded so two tags of one input differ. */
+function fnv(text: string, seed = 0x811c9dc5): string {
+  let h = seed >>> 0;
+  for (let k = 0; k < text.length; k++) {
+    h ^= text.charCodeAt(k);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h.toString(36);
+}
+
+/**
+ * Discord's enforced nonce for one claimed message (at most 25 characters):
+ * a POST that discord.js retries after Discord already created the message
+ * returns that message instead of posting a second one.
+ */
+export function qaNonce(guildId: string, kind: string, key: string): string {
+  const k = `${guildId}|${kind}|${key}`;
+  return `elqa${fnv(k)}${fnv(k, 0x9e3779b9)}`.slice(0, 25);
+}
+
+/** Discord refused the attachment itself (no Attach Files in that channel, or too large): send the text alone. */
+const ATTACH_REFUSED = new Set([50013, 40005]);
+
+async function post(
+  rt: ElementalRuntime,
+  channelId: string,
+  content: string,
+  sleep: (ms: number) => Promise<void>,
+  files: QaFile[] = [],
+  nonce?: string
+): Promise<string | null> {
+  const send = (withFiles: QaFile[]) =>
+    withRetry(
+      () =>
+        rt.client.rest.post(Routes.channelMessages(channelId), {
+          body: { content, allowed_mentions: { parse: [] }, ...(nonce ? { nonce, enforce_nonce: true } : {}) },
+          ...(withFiles.length ? { files: withFiles } : {}),
+        }),
       { maxAttempts: DISCORD_ATTEMPTS, sleep }
-    )) as { id?: unknown } | null;
+    ) as Promise<{ id?: unknown } | null>;
+  try {
+    let sent: { id?: unknown } | null;
+    try {
+      sent = await send(files);
+    } catch (error) {
+      if (!files.length || !(error instanceof DiscordAPIError && typeof error.code === "number" && ATTACH_REFUSED.has(error.code))) throw error;
+      console.error(`[elemental] owner Q&A: poster refused (${codeOf(error)}); sending the text alone`);
+      sent = await send([]);
+    }
     return isSnowflake(sent?.id) ? sent.id : "";
   } catch (error) {
     console.error(`[elemental] owner Q&A: post failed (${codeOf(error)})`);
@@ -189,11 +239,13 @@ async function claimAndPost(
   sleep: (ms: number) => Promise<void>,
   getFiles?: () => Promise<QaFile[]>
 ): Promise<boolean> {
+  // Attachments are fetched BEFORE the claim: a claim has no lease, so a
+  // restart during a slow download would otherwise lose that channel's post.
+  // (getFiles is cached per session per tick, so this is one fetch, not one per channel.)
+  const files = getFiles ? await getFiles() : [];
   const claimed = await rt.api.call<boolean>("elemental_bot_post_claim", guildId, kind, key, null);
   if (!claimed) return false;
-  // Attachments are fetched only once the message is ours to send.
-  const files = getFiles ? await getFiles() : [];
-  const messageId = await post(rt, channelId, content, sleep, files);
+  const messageId = await post(rt, channelId, content, sleep, files, qaNonce(guildId, kind, key));
   try {
     await rt.api.call("elemental_bot_post_mark", guildId, kind, key, messageId === null ? "failed" : "sent", messageId || null);
   } catch (error) {
@@ -223,8 +275,23 @@ export async function downloadPoster(doFetch: FetchLike, qaUrl: string, posterPa
     const res = await doFetch(url, { redirect: "error", signal: AbortSignal.timeout(POSTER_TIMEOUT_MS) });
     const type = (res.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
     if (!res.ok || !POSTER_TYPES[type] || Number(res.headers.get("content-length") ?? 0) > POSTER_MAX_BYTES) return null;
-    const data = Buffer.from(await res.arrayBuffer());
-    if (data.length === 0 || data.length > POSTER_MAX_BYTES) return null;
+    // Read in chunks and stop past the cap: a body without Content-Length can't fill memory.
+    const reader = res.body?.getReader();
+    if (!reader) return null;
+    const chunks: Buffer[] = [];
+    let size = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > POSTER_MAX_BYTES) {
+        await reader.cancel().catch(() => undefined);
+        return null;
+      }
+      chunks.push(Buffer.from(value));
+    }
+    const data = Buffer.concat(chunks);
+    if (data.length === 0) return null;
     const base = (url.pathname.split("/").pop() ?? "poster").replace(/\.[a-z]+$/, "");
     return { name: `${base}.${POSTER_TYPES[type]}`, data, contentType: type };
   } catch {
@@ -334,6 +401,8 @@ export function createOwnerQaPoller(rt: ElementalRuntime, deps: OwnerQaDeps = {}
         continue;
       }
       for (const target of targets) {
+        // A slow poster or rate-limited channels can run a tick long: never send a reminder once its session ended.
+        if (d.kind !== "day" && now() >= qaEndMs(d.session)) break;
         if (await claimAndPost(rt, settings.guildId, KIND[d.kind], claimKey(d, target), target.channelId, content, sleep, getFiles)) sent += 1;
       }
     }

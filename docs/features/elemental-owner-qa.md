@@ -29,7 +29,7 @@ DMs.
 |---|---|---|
 | `qa_day` | 09:00 Bangkok on a session day, until that day's last session starts | The element's sessions that day, and when the link will come |
 | `qa_soon` | 10 min before the start, up to 15 min after it. Only where `ELEMENTAL_QA_STUDENT_REMINDER` is off | Speaker, time, Meet link, how to join |
-| `qa_now` | 5 min before the start, up to 10 min after it, never after the end. Only where `ELEMENTAL_QA_STUDENT_REMINDER` is on | Speaker, time, Meet link, how to join, and the speaker's poster attached |
+| `qa_soon` (5-minute reminder) | 5 min before the start, up to 10 min after it, never after the end. Only where `ELEMENTAL_QA_STUDENT_REMINDER` is on | Speaker, time, Meet link, how to join, and the speaker's poster attached |
 
 Each message is claimed per channel in `elemental_posts`
 (`elemental_bot_post_claim`, key `<org>|<start ISO>|<team id>`) before it
@@ -46,7 +46,7 @@ waits (logged once) and goes once staff add one inside the window. The feed's
 (nowhere). Unset is exactly the behaviour before HAC-120; a test pins the
 10-minute text byte for byte.
 
-When on in a server, the 5-minute `qa_now` reminder replaces the 10-minute
+When on in a server, the 5-minute reminder (claimed under `qa_soon`, the same claim as the 10-minute post, so the two can never both go) replaces the 10-minute
 `qa_soon` post, so a session never gets two link posts, and the 09:00 list
 says 5 minutes. If the flag is switched on between a session's 10-minute and
 5-minute marks, that one session gets both posts (the claims have different

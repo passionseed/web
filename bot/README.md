@@ -261,7 +261,7 @@ modules in the same container (`docs/runbooks/elemental-island.md`, section H).
   how to join, and the speaker's poster sheet attached (`posterPath` in the
   feed, fetched from the feed's own origin; a failed fetch posts without it),
   and the 09:00 list says 5 minutes. Each message is claimed
-  (`elemental_bot_post_claim`, kinds `qa_day`, `qa_soon` and `qa_now`), so
+  (`elemental_bot_post_claim`, kinds `qa_day` and `qa_soon`; the 5-minute reminder claims under `qa_soon` so a session never gets both link posts), so
   restarts never post twice. No mentions, no DMs. Details and how to test
   without posting: `docs/features/elemental-owner-qa.md`.
 - **Mentor door** (`features/mentor.ts`, HAC-104): `/mentor` in a team
