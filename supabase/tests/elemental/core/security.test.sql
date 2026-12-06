@@ -15,7 +15,7 @@ DO $$
 DECLARE
   bad text;
 BEGIN
-  -- 22 here (elemental_evidence_log: 20261207130100_elemental_evidence_log.sql;
+  -- 22 here (elemental_evidence_log: 20261207150100_elemental_evidence_log.sql;
   -- elemental_demo_day_guests: 20261207140000_elemental_demo_day_guests.sql;
   -- elemental_team_memos and elemental_team_note_reads: 20261207100000_elemental_team_notes_v2.sql;
   -- elemental_team_notes and elemental_team_onsite_scores: 20261206200000_elemental_team_notes.sql;

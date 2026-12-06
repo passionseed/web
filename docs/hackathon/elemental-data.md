@@ -65,7 +65,7 @@ bot tables use the **island** team id.
 
 Fixed in HAC-117:
 - `hackathon_events` now stores the signed-in account (`user_id`, set from the session in `app/api/hackathon/track-event/route.ts`). Migration `20261207130000_hackathon_events_user_id.sql`.
-- Evidence history: `elemental_evidence_log`, appended by a trigger on `elemental_teams.evidence_boxes`. Migration `20261207130100_elemental_evidence_log.sql`.
+- Evidence history: `elemental_evidence_log`, appended by a trigger on `elemental_teams.evidence_boxes`. Migration `20261207150100_elemental_evidence_log.sql`.
 - Voice-room time: sibling PR #653 (`docs/hackathon/elemental-voice-log.md` there).
 
 Large, not fixed (each needs a decision or a schema):

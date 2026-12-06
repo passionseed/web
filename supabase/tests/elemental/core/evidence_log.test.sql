@@ -1,4 +1,4 @@
--- Elemental board evidence history (20261207130100_elemental_evidence_log.sql, HAC-117). Made-up ids only.
+-- Elemental board evidence history (20261207150100_elemental_evidence_log.sql, HAC-117). Made-up ids only.
 \ir helpers.psql
 SELECT pg_temp.setup();
 
