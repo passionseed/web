@@ -87,8 +87,8 @@ export function demoHome(q: DemoQuery): HomeData {
   const noDiscord = before && step === "discord";
   const unnamed = before && step === "name";
   const team = needsTeam
-    ? { id: "demo", name: "ทีมมิว", inviteCode: "0123456789ab", roster: [{ name: "มิว", paid: true }], spotsLeft: 4 }
-    : { id: "demo", name: "ทีมมิว", inviteCode: "0123456789ab", roster: [{ name: "มิว", paid: true }, { name: "ต้น", paid: true }, { name: "ฝน", paid: false }], spotsLeft: 2 };
+    ? { id: "demo", name: "ทีมมิว", inviteCode: "0123456789ab", roster: [{ name: "มิว", paid: true, you: true }], spotsLeft: 4 }
+    : { id: "demo", name: "ทีมมิว", inviteCode: "0123456789ab", roster: [{ name: "มิว", paid: true, you: true }, { name: "ต้น", paid: true }, { name: "ฝน", paid: false }], spotsLeft: 2 };
   const beforeStart =
     q.phase === "handin"
       ? step === "consent"

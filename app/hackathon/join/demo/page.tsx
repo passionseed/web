@@ -59,7 +59,7 @@ export default async function PayDemoPage({ searchParams }: { searchParams: Sear
         name: "ไฟป่า",
         inviteCode: "0123456789ab",
         roster: [
-          { name: "มิว", paid: state === "paid" },
+          { name: "มิว", paid: state === "paid", you: true },
           ...(first(params.alone) === "1" ? [] : [{ name: "ต้น", paid: true }]),
         ],
         spotsLeft: ELEMENTAL.maxGroupSize - (first(params.alone) === "1" ? 1 : 2),

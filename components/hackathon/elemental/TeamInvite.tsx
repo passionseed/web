@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/alert-dialog";
 
 import { TEAM_NAME_RUDE } from "./join/draft";
+import { ReportTeammate } from "./ReportTeammate";
 import { changeTeam } from "./TeamJoin";
 import styles from "./team-invite.module.css";
 import { trackElemental } from "./track";
@@ -36,6 +37,7 @@ export function TeamInvite({
   renameToken,
   leave,
   remove,
+  report,
   closedNote,
   linkAbove = false,
   demo,
@@ -49,6 +51,8 @@ export function TeamInvite({
   leave?: { token: string; notes: string[]; until: string };
   /** For the person who started the team, while team changes are open: everyone on it, so they can take someone out. */
   remove?: { token: string; members: StarterTeamMember[] };
+  /** Lets this page tell staff about a teammate (Big, 2026-12-06). Stays after team changes close. */
+  report?: { token: string };
   /** Shown in place of the way out once team changes have closed. */
   closedNote?: string;
   /** The paid page's invite (PaidInvite) already has the link buttons, so the card keeps only the team code. */
@@ -172,6 +176,7 @@ export function TeamInvite({
         </div>
       )}
 
+      {report && <ReportTeammate token={report.token} roster={team.roster} demo={demo} />}
       {leave && <LeaveTeam {...leave} demo={demo} />}
       {!leave && closedNote && (
         <p className="border-t pt-4 text-sm" style={{ borderColor: "rgba(29,33,31,0.12)", color: EL.inkSoft }}>
