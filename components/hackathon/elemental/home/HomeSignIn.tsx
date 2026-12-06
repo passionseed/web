@@ -12,7 +12,18 @@ const button = "inline-flex w-full items-center justify-center rounded-full px-6
 const filled = { backgroundColor: EL.flame, color: EL.flameWhite };
 
 /** Discord sign-in that comes back to the home (or to `next`). The permanent link reuses it to put a linked Discord back in the server. */
-export function DiscordSignIn({ demo, next = HOME_PATH, label = "เข้าด้วย Discord" }: { demo?: boolean; next?: string; label?: string }) {
+export function DiscordSignIn({
+  demo,
+  next = HOME_PATH,
+  label = "เข้าด้วย Discord",
+  consent,
+}: {
+  demo?: boolean;
+  next?: string;
+  label?: string;
+  /** Show Discord's account screen even when already authorised, so a shared device can't go through on someone else's Discord. */
+  consent?: boolean;
+}) {
   const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState(false);
   async function go() {
@@ -23,7 +34,7 @@ export function DiscordSignIn({ demo, next = HOME_PATH, label = "เข้าด
     url.searchParams.set("next", next);
     const { error } = await createClient().auth.signInWithOAuth({
       provider: "discord",
-      options: { redirectTo: url.toString(), scopes: ELEMENTAL_DISCORD_SCOPES },
+      options: { redirectTo: url.toString(), scopes: ELEMENTAL_DISCORD_SCOPES, ...(consent ? { queryParams: { prompt: "consent" } } : {}) },
     });
     if (error) {
       setFailed(true);

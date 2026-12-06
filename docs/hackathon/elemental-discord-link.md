@@ -9,10 +9,11 @@ is personal.
 
 | Visitor | Page shows | Button does |
 |---|---|---|
-| Signed out | Sign in: Discord one-tap, or a 6-digit code to the email they paid with | A Discord sign-in returns through `/auth/callback?next=/hackathon/discord`, which finds the account's paid sign-up and links + joins in the same trip (`completeElementalDiscordFromAccount`) |
+| Signed out | Sign in: Discord one-tap, or a 6-digit code to the email they paid with. A refused Discord sign-in (`?discord=email`/`auth`) says why | A Discord sign-in returns through `/auth/callback?next=/hackathon/discord`, which finds the account's paid sign-up (by account, by Discord, or, never claimed, the one unclaimed paid sign-up under the account's verified email) and links + joins in the same trip (`completeElementalDiscordFromAccount`) |
 | Signed in, no paid sign-up on this account | `HomeNotFound` (with "your sign-up is on the Discord account" when the email paid elsewhere) | Switch to Discord, or the email code |
 | No Discord linked (`connect`) | Steps, then "เข้า Discord ด้วยบัญชีของเรา" | `ConnectDiscord` with `returnTo="discord"`: the callback's `next` is `/hackathon/join/{token}?then=discord`, so it lands back here |
-| Linked, not in the server (`rejoin`) | Which Discord is linked, and why it isn't in | A plain Discord sign-in back here; the sign-up's own Discord is re-joined with no claim and no owner state |
+| Linked, not in the server (`rejoin`) | Which Discord is linked, and why it isn't in | A Discord sign-in back here (always Discord's consent screen, for shared devices); the sign-up's own Discord is re-joined with no claim and no owner state |
+| In the server by invite, never added by the bot (`rejoin`/`unrecorded`) | "not tied to your team yet" | Same sign-in: adds the event role, the island seat and records the join |
 | Discord in 100 servers (`rejoin`/`server_limit`) | How to leave a server | Same sign-in, after they leave one. No invite link (it fails the same way) |
 | Seat conflict | "ask staff" (staff were already pinged) | Nothing |
 | In the server (`ready`) | Team room card (`TeamRoomCard`) | Opens the team channel |
@@ -21,6 +22,9 @@ is personal.
 token (`liveGuildMember`), because `discord_joined_at` only says the bot added
 them once; a student who left still has it. When Discord can't be asked, the
 page trusts `discord_joined_at`.
+
+Any linked state also shows "ไม่ใช่ Discord ของคุณ?" (the sign-up page's
+undo, behind a fresh email code).
 
 The pure decision is `discordStep()` in `lib/hackathon/elemental/discord-page.ts`.
 

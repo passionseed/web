@@ -8,7 +8,7 @@ import {
 } from "@/lib/discord/guildJoin";
 import { extractDiscordIdentity } from "@/lib/projectseed/discord";
 import { claimIslandConflict, syncElementalMemberQuietly } from "@/lib/supabase/elemental-bridge";
-import { homePayTokenFor } from "@/lib/supabase/hackathon-event-registrations";
+import { homePayTokenFor, unclaimedPaidTokenForEmail } from "@/lib/supabase/hackathon-event-registrations";
 import { createAdminClient } from "@/utils/supabase/admin";
 
 import { consumeDiscordLinkState } from "./discord-link-state";
@@ -260,7 +260,7 @@ async function finishJoin(row: LinkRow, discordUserId: string, providerToken: st
 /**
  * The permanent link's half of the callback (HAC-117): the student signed in
  * with Discord on /hackathon/discord, so find their paid sign-up by the
- * account or the Discord and finish it. null when the account has no seat
+ * account or the Discord (or, never claimed, by the verified email) and finish it. null when the account has no seat
  * (the page explains), or when it wasn't a Discord sign-in.
  */
 export async function completeElementalDiscordFromAccount(input: {
@@ -273,6 +273,8 @@ export async function completeElementalDiscordFromAccount(input: {
   let token: string | null;
   try {
     token = await homePayTokenFor(input.eventSlug, input.user.id, discord.userId);
+    // Paid but never signed in: the one unclaimed sign-up under this account's verified email.
+    if (!token && input.user.email_confirmed_at) token = await unclaimedPaidTokenForEmail(input.eventSlug, input.user.email);
   } catch (error) {
     console.error("[elemental-discord] seat lookup failed:", error instanceof Error ? error.message : error);
     return "error";

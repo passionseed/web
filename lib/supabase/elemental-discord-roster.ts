@@ -187,7 +187,13 @@ export async function loadDiscordRoster(eventSlug: string = ELEMENTAL.slug): Pro
       bucket,
       reason:
         discordErrorLabel(r.discord_error) ??
-        (bucket === "not_in_server" ? (r.discord_joined_at ? "Left the server after joining" : "Join never recorded") : null),
+        (bucket === "not_in_server"
+          ? input.inServer
+            ? "In the server by invite, never added by the bot (no event role)"
+            : r.discord_joined_at
+              ? "Left the server after joining"
+              : "Join never recorded"
+          : null),
       paidAt: r.paid_at,
     });
   }

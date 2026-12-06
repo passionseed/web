@@ -25,13 +25,14 @@ export const metadata: Metadata = {
  */
 export default async function ElementalDiscordPage({ searchParams }: { searchParams: Promise<{ discord?: string | string[] }> }) {
   const { discord } = await searchParams;
+  const outcome = parseElementalDiscordOutcome(Array.isArray(discord) ? discord[0] : discord);
   const {
     data: { user },
   } = await (await createClient()).auth.getUser();
   if (!user || user.is_anonymous) {
     return (
       <div className={trirong.variable}>
-        <DiscordPageSignedOut />
+        <DiscordPageSignedOut outcome={outcome} />
       </div>
     );
   }
@@ -49,7 +50,7 @@ export default async function ElementalDiscordPage({ searchParams }: { searchPar
   }
   return (
     <div className={trirong.variable}>
-      <DiscordHub data={data} outcome={parseElementalDiscordOutcome(Array.isArray(discord) ? discord[0] : discord)} />
+      <DiscordHub data={data} outcome={outcome} />
     </div>
   );
 }

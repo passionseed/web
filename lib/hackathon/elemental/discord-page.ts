@@ -23,8 +23,13 @@ export type DiscordStep =
   | { kind: "conflict" }
   /** No Discord on the sign-up yet. */
   | { kind: "connect" }
-  /** Linked, but not in the server. server_limit: their Discord is in 100 servers; left: they were in once; failed: the join never worked. */
-  | { kind: "rejoin"; reason: "server_limit" | "left" | "failed" }
+  /**
+   * Linked, but not set up in the server. server_limit: their Discord is in
+   * 100 servers; left: they were in once; failed: the join never worked;
+   * unrecorded: in the server (through the invite) but the bot never added
+   * them, so no event role or team room yet.
+   */
+  | { kind: "rejoin"; reason: "server_limit" | "left" | "failed" | "unrecorded" }
   /** In the server: open the team room. */
   | { kind: "ready" };
 
@@ -33,7 +38,8 @@ export function discordStep(facts: DiscordFacts): DiscordStep {
   if (!facts.linked) return { kind: "connect" };
   // Without a live answer, trust what the bot recorded.
   const inServer = facts.inServer ?? facts.joinedRecorded;
-  if (inServer) return { kind: "ready" };
+  if (inServer && facts.joinedRecorded) return { kind: "ready" };
+  if (inServer) return { kind: "rejoin", reason: "unrecorded" };
   if (facts.error && isServerLimitError(facts.error)) return { kind: "rejoin", reason: "server_limit" };
   return { kind: "rejoin", reason: facts.joinedRecorded ? "left" : "failed" };
 }
@@ -69,7 +75,7 @@ export function rosterBucket(row: RosterInput): RosterBucket {
 export const ROSTER_BUCKET_LABEL: Record<RosterBucket, string> = {
   no_account: "Paid, never signed in",
   no_discord: "Signed in, no Discord",
-  not_in_server: "Discord linked, not in server",
+  not_in_server: "Discord linked, not in server (or joined by invite, never set up)",
   conflict: "Seat conflict",
   ok: "In server",
 };

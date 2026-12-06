@@ -32,6 +32,13 @@ jest.mock("@/lib/projectseed/discord", () => ({
   extractDiscordIdentity: () => ({ userId: "900000000000000001", username: "tester" }),
 }));
 
+const mockHomeToken = jest.fn<Promise<string | null>, unknown[]>(async () => null);
+const mockUnclaimed = jest.fn<Promise<string | null>, unknown[]>(async () => null);
+jest.mock("@/lib/supabase/hackathon-event-registrations", () => ({
+  homePayTokenFor: (...a: unknown[]) => mockHomeToken(...a),
+  unclaimedPaidTokenForEmail: (...a: unknown[]) => mockUnclaimed(...a),
+}));
+
 /** A chainable stand-in for the admin client: every query resolves to what the test set. */
 jest.mock("@/utils/supabase/admin", () => ({
   createAdminClient: () => {
@@ -48,7 +55,7 @@ jest.mock("@/utils/supabase/admin", () => ({
   },
 }));
 
-import { completeElementalDiscordLink, isServerLimitError } from "../discordJoin";
+import { completeElementalDiscordFromAccount, completeElementalDiscordLink, isServerLimitError } from "../discordJoin";
 
 const user = { id: "22222222-2222-4222-8222-222222222222" } as User;
 
@@ -208,5 +215,25 @@ describe("the sign-up's own Discord again (HAC-117 permanent link)", () => {
     loaded = { ...loaded, status: "cancelled", discord_user_id: "900000000000000001" };
     await expect(completeElementalDiscordLink({ token: TOKEN, user, providerToken: null })).resolves.toBe("error");
     expect(mockJoin).not.toHaveBeenCalled();
+  });
+});
+
+describe("the permanent link finds a never-claimed sign-up by verified email", () => {
+  it("claims the one unclaimed paid sign-up under the account's verified email", async () => {
+    mockHomeToken.mockResolvedValueOnce(null);
+    mockUnclaimed.mockResolvedValueOnce(TOKEN);
+    mockJoin.mockResolvedValue({ ok: true });
+    mockSync.mockResolvedValue("new");
+    const verified = { ...user, email: "student@example.invalid", email_confirmed_at: "2026-12-07T00:00:00Z" } as User;
+    await expect(completeElementalDiscordFromAccount({ user: verified, providerToken: null, eventSlug: "elemental-2026" })).resolves.toBe("joined");
+    expect(mockUnclaimed).toHaveBeenCalledWith("elemental-2026", "student@example.invalid");
+  });
+
+  it("never matches by an unverified email", async () => {
+    mockHomeToken.mockResolvedValueOnce(null);
+    mockUnclaimed.mockClear();
+    const unverified = { ...user, email: "student@example.invalid" } as User;
+    await expect(completeElementalDiscordFromAccount({ user: unverified, providerToken: null, eventSlug: "elemental-2026" })).resolves.toBeNull();
+    expect(mockUnclaimed).not.toHaveBeenCalled();
   });
 });

@@ -3,7 +3,13 @@ import { Check } from "lucide-react";
 import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 import type { DiscordStep } from "@/lib/hackathon/elemental/discord-page";
-import { ELEMENTAL_DISCORD_PAGE, shownDiscordOutcome, type ElementalDiscordOutcome } from "@/lib/hackathon/elemental/discordLink";
+import {
+  ELEMENTAL_DISCORD_PAGE,
+  NOT_MINE_LINK_TH,
+  elementalNotMinePath,
+  shownDiscordOutcome,
+  type ElementalDiscordOutcome,
+} from "@/lib/hackathon/elemental/discordLink";
 import type { DiscordPageData } from "@/lib/supabase/elemental-discord-roster";
 
 import { ConnectDiscord } from "../ConnectDiscord";
@@ -28,7 +34,9 @@ export const DISCORD_PAGE_COPY = {
   connectBody: "ยังไม่ได้เชื่อม Discord กดปุ่มแล้วเข้าด้วย Discord ของตัวเอง เราพาเข้า Discord ของงานกับห้องทีมให้ในครั้งเดียว",
   rejoinBody: (username: string | null) =>
     `Discord ที่เชื่อมไว้${username ? ` (${username})` : ""} ยังไม่อยู่ใน Discord ของงาน กดปุ่มแล้วเข้าด้วย Discord บัญชีนี้ เราพาเข้าให้อีกครั้ง`,
-  rejoinButton: "พาเข้า Discord ของงานอีกครั้ง",
+  rejoinButton: "เข้า Discord ของงานอีกครั้ง",
+  unrecordedBody: "อยู่ใน Discord ของงานแล้ว แต่ยังไม่ได้ผูกกับทีม กดปุ่มแล้วเข้าด้วย Discord บัญชีนี้ ห้องทีมจะขึ้นให้",
+  unrecordedButton: "ผูก Discord กับทีม",
   serverLimitButton: "ออกจากเซิร์ฟเวอร์แล้ว ลองอีกครั้ง",
   readyBody: "อยู่ใน Discord ของงานแล้ว",
   openDiscord: "เปิด Discord",
@@ -58,13 +66,19 @@ function Intro({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** Signed out: Discord one-tap (which also finishes the link, see the callback) or the email code. */
-export function DiscordPageSignedOut({ demo }: { demo?: boolean }) {
+/** Signed out: Discord one-tap (which also finishes the link, see the callback) or the email code. A refused sign-in says why. */
+export function DiscordPageSignedOut({ outcome, demo }: { outcome?: ElementalDiscordOutcome | null; demo?: boolean }) {
+  const refused = outcome === "email" || outcome === "auth" ? DISCORD_OUTCOME_COPY[outcome] : null;
   return (
     <HomeShell>
       <Intro>
         <p style={{ color: EL.inkSoft }}>{DISCORD_PAGE_COPY.signedOutBody}</p>
       </Intro>
+      {refused && (
+        <p className="text-sm" style={{ color: EL.flame }} role="status">
+          {refused}
+        </p>
+      )}
       <HomeSignIn next={ELEMENTAL_DISCORD_PAGE} demo={demo} />
       <p className="text-sm" style={{ color: EL.inkSoft }}>
         {DISCORD_PAGE_COPY.keepLink}
@@ -135,15 +149,22 @@ function Action({ data, demo }: { data: DiscordPageData; demo?: boolean }) {
   }
   if (step.kind === "rejoin") {
     const full = step.reason === "server_limit";
+    const unrecorded = step.reason === "unrecorded";
     return (
       <div className="space-y-3">
         <p style={{ color: full ? EL.flame : EL.inkSoft }} role={full ? "status" : undefined}>
-          {full ? DISCORD_OUTCOME_COPY.server_limit : DISCORD_PAGE_COPY.rejoinBody(data.discordUsername)}
+          {full ? DISCORD_OUTCOME_COPY.server_limit : unrecorded ? DISCORD_PAGE_COPY.unrecordedBody : DISCORD_PAGE_COPY.rejoinBody(data.discordUsername)}
         </p>
-        {/* A Discord sign-in back to this page: the callback finds the sign-up by this Discord and adds it to the server again. */}
-        <DiscordSignIn next={ELEMENTAL_DISCORD_PAGE} label={full ? DISCORD_PAGE_COPY.serverLimitButton : DISCORD_PAGE_COPY.rejoinButton} demo={demo} />
-        {/* The invite fails the same way while their Discord is full. */}
-        {!full && data.invite && <InviteLink href={data.invite} />}
+        {/* A Discord sign-in back to this page: the callback finds the sign-up by this Discord and adds it to the server again.
+            Always Discord's account screen, so a shared device can't go through on someone else's Discord. */}
+        <DiscordSignIn
+          next={ELEMENTAL_DISCORD_PAGE}
+          consent
+          label={full ? DISCORD_PAGE_COPY.serverLimitButton : unrecorded ? DISCORD_PAGE_COPY.unrecordedButton : DISCORD_PAGE_COPY.rejoinButton}
+          demo={demo}
+        />
+        {/* The invite fails the same way while their Discord is full, and adds nothing for someone already in. */}
+        {!full && !unrecorded && data.invite && <InviteLink href={data.invite} />}
       </div>
     );
   }
@@ -176,6 +197,12 @@ export function DiscordHub({ data, outcome, demo }: { data: DiscordPageData; out
         </div>
       )}
       <Action data={data} demo={demo} />
+      {/* A friend's Discord left signed in: the sign-up page's undo, behind a fresh email code (discord-unlink.ts). */}
+      {data.step.kind !== "connect" && (
+        <a href={elementalNotMinePath(data.token)} className="block text-sm underline underline-offset-4" style={{ color: EL.inkSoft }}>
+          {NOT_MINE_LINK_TH}
+        </a>
+      )}
       <p className="text-sm" style={{ color: EL.inkSoft }}>
         {DISCORD_PAGE_COPY.keepLink}
       </p>

@@ -19,6 +19,9 @@ describe("discordStep", () => {
     expect(discordStep({ ...base, inServer: null })).toEqual({ kind: "ready" });
     expect(discordStep({ ...base, joinedRecorded: false, inServer: null })).toEqual({ kind: "rejoin", reason: "failed" });
   });
+  it("asks someone who came in by the invite to finish the setup (event role, team room)", () => {
+    expect(discordStep({ ...base, joinedRecorded: false, inServer: true })).toEqual({ kind: "rejoin", reason: "unrecorded" });
+  });
   it("names the 100-server limit", () => {
     expect(discordStep({ ...base, joinedRecorded: false, inServer: false, error: LIMIT })).toEqual({ kind: "rejoin", reason: "server_limit" });
   });

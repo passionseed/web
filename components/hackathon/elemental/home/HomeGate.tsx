@@ -86,7 +86,7 @@ export function HomeNotFound({ demo, elsewhere, next = HOME_PATH }: { demo?: boo
           บัญชีนี้ยังไม่มีการสมัครที่จ่ายแล้ว ถ้าจ่ายแล้ว ลองเข้าด้วยอีเมลที่ใช้สมัคร หรือเปิดหน้าการสมัครจากลิงก์ในอีเมล
         </p>
       </div>
-      <HomeSignIn demo={demo} emailOnly />
+      <HomeSignIn demo={demo} emailOnly next={next} />
       <p className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
         <Link href="/hackathon/join/find" className="underline underline-offset-4">
           หาหน้าการสมัคร
