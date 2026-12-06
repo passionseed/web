@@ -1,7 +1,10 @@
-import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
+import type { ExcalidrawImperativeAPI, NormalizedZoomValue } from "@excalidraw/excalidraw/types";
 
 /** The part of Excalidraw's API focusing needs (the whole API fits). */
 export type FocusApi = Pick<ExcalidrawImperativeAPI, "getSceneElements" | "getAppState" | "scrollToContent">;
+
+/** The part of the API opening fitted needs. */
+export type FitApi = Pick<ExcalidrawImperativeAPI, "getSceneElements" | "updateScene">;
 
 /** How much of the screen a focused frame fills. */
 const FRAME_FILL = 0.9;
@@ -35,14 +38,14 @@ export function focusElement(api: FocusApi, id: string, reduced: boolean): boole
 export const OPEN_FIT_MIN_ZOOM = 0.25;
 
 /**
- * The zoom that fits every live element in `viewport` at `FRAME_FILL`, capped
- * at 100%, or null when there is nothing to fit. Rotation is ignored: the box
- * only decides how far out to zoom.
+ * The zoom and scroll that fit and centre every live element in `viewport` at
+ * `FRAME_FILL`, capped at 100%, or null when there is nothing to fit. Rotation
+ * is ignored: the box only decides how far out to zoom.
  */
-export function openingZoom(
+export function openingView(
   elements: ReadonlyArray<{ x: number; y: number; width: number; height: number; isDeleted?: boolean }>,
   viewport: { width: number; height: number },
-): number | null {
+): { zoom: number; scrollX: number; scrollY: number } | null {
   let minX = Infinity;
   let minY = Infinity;
   let maxX = -Infinity;
@@ -57,22 +60,23 @@ export function openingZoom(
   const w = maxX - minX;
   const h = maxY - minY;
   if (!Number.isFinite(w) || !Number.isFinite(h) || w <= 0 || h <= 0 || viewport.width <= 0 || viewport.height <= 0) return null;
-  return Math.min((viewport.width * FRAME_FILL) / w, (viewport.height * FRAME_FILL) / h, 1);
+  const zoom = Math.min((viewport.width * FRAME_FILL) / w, (viewport.height * FRAME_FILL) / h, 1);
+  // Excalidraw draws a scene point at (x + scrollX) * zoom: centre the box.
+  return { zoom, scrollX: viewport.width / (2 * zoom) - (minX + w / 2), scrollY: viewport.height / (2 * zoom) - (minY + h / 2) };
 }
 
 /**
  * On opening a board, shows all of it when it still reads at that size (an
  * Elemental team board on a laptop: all six columns, not the first one and
  * empty dots). Bigger boards and phones keep Excalidraw's opening. Only the
- * view moves; nothing is edited. True when it fitted.
+ * view moves; nothing is edited. Sets the view itself: Excalidraw's own fit
+ * rounds the zoom down to a 10% step (29% became 20%). True when it fitted.
  */
-export function fitOnOpen(api: FocusApi, viewport: { width: number; height: number }): boolean {
-  const elements = api.getSceneElements();
-  const zoom = openingZoom(elements, viewport);
-  if (zoom === null || zoom < OPEN_FIT_MIN_ZOOM) return false;
-  api.scrollToContent(
-    elements.filter((el) => !el.isDeleted),
-    { fitToViewport: true, viewportZoomFactor: FRAME_FILL, maxZoom: 1 },
-  );
+export function fitOnOpen(api: FitApi, viewport: { width: number; height: number }): boolean {
+  const view = openingView(api.getSceneElements(), viewport);
+  if (!view || view.zoom < OPEN_FIT_MIN_ZOOM) return false;
+  api.updateScene({
+    appState: { zoom: { value: view.zoom as NormalizedZoomValue }, scrollX: view.scrollX, scrollY: view.scrollY },
+  });
   return true;
 }
