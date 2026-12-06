@@ -48,6 +48,7 @@ import { PeopleCorner } from "./chrome/PeopleCorner";
 import { CommentsLayer } from "./CommentsLayer";
 import { EmoteLayer, useEmotes } from "./EmoteLayer";
 import { fitOnOpen, focusElement } from "./focusElement";
+import { openInNewTab, prefersReducedMotion } from "./browser";
 import { WB_FONT_VARS } from "./fonts";
 import { insertElements, insertSkeletons, insertWidget } from "./insert";
 import { KitSidebar, openKit } from "./KitSidebar";
@@ -292,8 +293,7 @@ export default function WhiteboardCanvas({
   useEffect(() => {
     if (!api || !sceneReady || !focusId || focused.current) return;
     focused.current = true;
-    const reduced = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    focusElement(api, focusId, reduced);
+    focusElement(api, focusId, prefersReducedMotion());
     window.history.replaceState(null, "", `/whiteboard/${board.id}`);
   }, [api, board.id, focusId, sceneReady]);
 
@@ -331,7 +331,7 @@ export default function WhiteboardCanvas({
         const elements = scene.elements.filter((el) => !el.isDeleted);
         if (scene.files) api.addFiles(Object.values(scene.files));
         const placed = insertElements(api, elements);
-        api.scrollToContent(placed, { fitToViewport: true, viewportZoomFactor: 0.8, animate: true });
+        api.scrollToContent(placed, { fitToViewport: true, viewportZoomFactor: 0.8, animate: !prefersReducedMotion() });
       } catch {
         toast.error("เปิดไฟล์นี้ไม่ได้ ใช้ไฟล์ .excalidraw หรือ PNG ที่ส่งออกจากบอร์ด");
       }
@@ -341,8 +341,10 @@ export default function WhiteboardCanvas({
 
   const duplicate = useCallback(async () => {
     try {
-      const { id } = await boardApi<{ id: string }>(`/api/whiteboards/${board.id}/duplicate`, { method: "POST", body: "{}" });
-      window.open(`/whiteboard/${id}`, "_blank");
+      await openInNewTab(async () => {
+        const { id } = await boardApi<{ id: string }>(`/api/whiteboards/${board.id}/duplicate`, { method: "POST", body: "{}" });
+        return `/whiteboard/${id}`;
+      });
     } catch {
       toast.error("คัดลอกไม่สำเร็จ · Could not copy");
     }
@@ -471,12 +473,14 @@ export default function WhiteboardCanvas({
             <WelcomeScreen.Center.MenuItem onSelect={openShare}>
               {board.role === "owner" ? "ชวนเพื่อนมาวาดด้วยกัน · Invite friends" : "คนในบอร์ด · People"}
             </WelcomeScreen.Center.MenuItem>
-            <WelcomeScreen.Center.MenuItemHelp />
+            <WelcomeScreen.Center.MenuItem onSelect={() => openDialog("help")} icon={<CircleHelp size={16} />} shortcut="?">
+              วิธีใช้และปุ่มลัด · Help
+            </WelcomeScreen.Center.MenuItem>
           </WelcomeScreen.Center.Menu>
         </WelcomeScreen.Center>
       </WelcomeScreen>
     ),
-    [api, board.role, editable, openShare, title],
+    [api, board.role, editable, openDialog, openShare, title],
   );
 
   const activity = useMemo(
