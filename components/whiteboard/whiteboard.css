@@ -1314,6 +1314,8 @@ button.wb-timer:enabled:active {
   --obj-rest: 18px;
   --obj-lift: 10px;
   width: calc(58px * var(--wb-obj-scale));
+  /* At the phone's scale it would be 36px wide: a finger needs 44. */
+  min-width: 44px;
 }
 .wb-obj--sticky {
   --obj-rest: 8px;
@@ -1599,15 +1601,31 @@ button.wb-timer:enabled:active {
     transform: translate(-50%, 4px);
   }
 }
-/* Narrow screens: the options scroll inside their own card. */
+/* Narrow screens: the options scroll inside their own card, with a thin scrollbar so it shows
+   there is more, and 8px of room after the last option. */
 @media (max-width: 900px) {
   .wb-options {
     overflow-x: auto;
     overscroll-behavior-x: contain;
-    scrollbar-width: none;
+    scrollbar-width: thin;
+    scrollbar-color: var(--wb-rule) transparent;
+  }
+  .wb-options::after {
+    content: "";
+    flex: none;
+    width: 8px;
+    height: 1px;
   }
   .wb-options::-webkit-scrollbar {
-    display: none;
+    height: 3px;
+  }
+  .wb-options::-webkit-scrollbar-track {
+    margin: 0 var(--wb-bar-radius);
+    background: transparent;
+  }
+  .wb-options::-webkit-scrollbar-thumb {
+    border-radius: 3px;
+    background: var(--wb-rule);
   }
   /* A scrolling card would cut its tooltips off (and they would add to its scroll width). */
   .whiteboard-room .wb-options [data-tip]::after {
