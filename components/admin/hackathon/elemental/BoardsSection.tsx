@@ -17,6 +17,7 @@ import {
   type BoardFilter,
   type TeamBoardRow,
 } from "@/lib/hackathon/elemental/boards-overview";
+import { boardsRowId } from "@/lib/hackathon/elemental/board-usage";
 import { cn } from "@/lib/utils";
 
 import { DashSection, QuietNotice } from "./ProgressMeter";
@@ -202,7 +203,11 @@ export function BoardsSection({
                 const activity = activityFor(row.lastEdited, nowMs);
                 const href = boardOpenHref(row.boardId, row.frameId);
                 return (
-                  <tr key={row.teamId} className="align-middle">
+                  <tr
+                    key={row.teamId}
+                    id={boardsRowId(row.element, row.slot)}
+                    className="scroll-mt-20 align-middle target:bg-primary/5"
+                  >
                     <td className="py-3 pl-4 pr-3 font-medium sm:pl-5" title={row.plot}>
                       <span className="flex max-w-[16rem] items-baseline gap-1.5">
                         <span role="img" aria-label={ELEMENT_LABELS[row.element].en}>
