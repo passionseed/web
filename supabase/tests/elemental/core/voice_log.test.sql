@@ -1,4 +1,4 @@
--- Elemental voice-room time log (20261207120000_elemental_voice_sessions.sql, HAC-117).
+-- Elemental voice-room time log (20261207220000_elemental_voice_sessions.sql, HAC-117).
 -- Made-up ids only. Times are fixed so the minute totals are exact.
 \ir helpers.psql
 SELECT pg_temp.setup();

@@ -20,7 +20,7 @@ as `moved`.
 env, so logging starts after students have been told (notice draft in
 [`elemental-data.md`](elemental-data.md)).
 
-## Tables (migration `20261207120000_elemental_voice_sessions.sql`)
+## Tables (migration `20261207220000_elemental_voice_sessions.sql`)
 
 | Table | One row is | Keys |
 |---|---|---|

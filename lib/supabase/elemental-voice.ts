@@ -4,7 +4,7 @@ import { createAdminClient } from "@/utils/supabase/admin";
 
 /**
  * Per-team voice-room totals for the staff page (HAC-117), from
- * public.elemental_voice_team_totals (20261207120000_elemental_voice_sessions.sql):
+ * public.elemental_voice_team_totals (20261207220000_elemental_voice_sessions.sql):
  * students only, in their own team's voice room. Never audio: the bot logs
  * voice state only (bot/src/elemental/features/voicelog.ts).
  */
@@ -24,7 +24,7 @@ export type VoiceTeamRow = {
 
 export type VoiceTotals = { status: "ok"; rows: VoiceTeamRow[] } | { status: "not_migrated" } | { status: "error"; message: string };
 
-export const VOICE_MIGRATION = "20261207120000_elemental_voice_sessions.sql";
+export const VOICE_MIGRATION = "20261207220000_elemental_voice_sessions.sql";
 
 type TotalsRow = {
   team_id: string;
