@@ -18,7 +18,7 @@ import type { StaffRole } from "../roles";
  * Reads only:
  * - elemental_bot_island_evidence(edition): live teams with slot, element,
  *   project name and counted testers (no Discord ids). Not island_state:
- *   since 20261206050000 its `counted` is filled board columns (the tree
+ *   since 20261206210000 its `counted` is filled board columns (the tree
  *   stage), while counted_testers stays the number of /tester entries;
  * - elemental_bot_canvas_target(guild, team_id): a team that handed in has a
  *   'ship' note whose fields are {url, at, late}; one that has not raises

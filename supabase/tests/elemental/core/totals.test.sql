@@ -39,7 +39,7 @@ DECLARE
 BEGIN
   -- 4 Dec (+07): fire1 x2 (incl. 23:59), water1 x2; fire2's 00:01 belongs to 5 Dec.
   ASSERT (d4 ->> 'helped')::integer = 4 AND (d4 ->> 'helped_today')::integer = 4, 'helped on 4 Dec: ' || d4::text;
-  -- levels are filled board columns now (20261206050000), not tester entries: no board read yet, so all 0.
+  -- levels are filled board columns now (20261206210000), not tester entries: no board read yet, so all 0.
   ASSERT d4 -> 'levels' = '{"water": 0, "earth": 0, "air": 0, "fire": 0, "aether": 0}'::jsonb, 'levels 4 Dec: ' || (d4 -> 'levels')::text;
   ASSERT d4 -> 'deltas' = '{"water": 2, "earth": 0, "air": 0, "fire": 2, "aether": 0}'::jsonb, 'deltas 4 Dec';
   -- A tie (2 and 2) goes to the first element in the fixed order: water before fire.
@@ -117,7 +117,7 @@ BEGIN
   PERFORM public.elemental_bot_award_badge(pg_temp.g_real(), fire1, 'lesson', 'interviews');
   PERFORM public.elemental_bot_award_badge(pg_temp.g_real(), fire1, 'powerup', '1');
   ASSERT (SELECT count(*) FROM public.elemental_bot_island_state('elemental-2026')) = 4, 'four live teams';
-  -- Tester entries no longer grow the tree (20261206050000): counted is filled board columns.
+  -- Tester entries no longer grow the tree (20261206210000): counted is filled board columns.
   ASSERT (SELECT counted FROM public.elemental_bot_island_state('elemental-2026') WHERE slot = 10) = 0, 'fire1 has no evidence yet';
   PERFORM public.elemental_bot_evidence_set('elemental-2026', jsonb_build_array(jsonb_build_object('team_id', fire1, 'boxes', 3)));
   ASSERT (SELECT counted FROM public.elemental_bot_island_state('elemental-2026') WHERE slot = 10) = 2, 'fire1 counted (two columns)';

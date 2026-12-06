@@ -665,7 +665,7 @@ a `/tester` entry also fills the test column). Every 10 minutes, and once right
 before the nightly card, the bot reads the boards a page at a time
 (`elemental_bot_evidence_inputs`), works out each team's columns and writes the
 changes (`elemental_bot_evidence_set`; migration
-`20261206050000_elemental_board_evidence.sql`, `bot/src/elemental/evidenceSync.ts`).
+`20261206210000_elemental_board_evidence.sql`, `bot/src/elemental/evidenceSync.ts`).
 One log line per run: `evidence sync <edition>: N teams, N changed, N written,
 N with all 7 columns`. Push the migration, then deploy the bot: until the bot's
 first run every tree reads stage 0, and before the migration the sync logs a

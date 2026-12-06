@@ -18,7 +18,7 @@ import type { ElementalRuntime, StopFn } from "./context";
  *   3. write the teams whose bitmask changed (elemental_bot_evidence_set,
  *      which writes only real changes, so a repeat is harmless).
  * The island state then reads counted = filled columns (migration
- * 20261206050000), so the tree stage is min(7, filled columns).
+ * 20261206210000), so the tree stage is min(7, filled columns).
  *
  * Never crashes the bot: every failure is caught and logged as a code. Logs
  * carry counts only, never note text, names or ids (students are minors).
