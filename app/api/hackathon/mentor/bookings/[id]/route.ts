@@ -4,6 +4,7 @@ import {
   MENTOR_SESSION_COOKIE,
 } from "@/lib/hackathon/mentor-db";
 import { updateMentorBookingStatus } from "@/lib/hackathon/mentor-booking-actions";
+import { expireUnansweredTalks } from "@/lib/supabase/elemental-mentor-door";
 import { syncMentorCalendarQuietly } from "@/lib/supabase/mentor-google-calendar";
 
 export async function PATCH(
@@ -24,10 +25,13 @@ export async function PATCH(
       return NextResponse.json({ error: "Invalid status" }, { status: 400 });
     }
 
+    // Too late to accept: the request is cancelled first, and the answer below says so.
+    await expireUnansweredTalks();
     const result = await updateMentorBookingStatus(mentor, id, status, reason);
     if (!result.booking) {
       return NextResponse.json(
-        { error: result.error ?? "Failed to update booking" },
+        // The mentor's dashboard is Thai; the shared action's own messages are not.
+        { error: result.error === "Booking already cancelled" ? "นัดนี้ถูกยกเลิกไปแล้ว รีเฟรชหน้านี้เพื่อดูตารางล่าสุด" : (result.error ?? "Failed to update booking") },
         { status: result.code ?? 500 }
       );
     }

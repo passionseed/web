@@ -110,7 +110,7 @@ BEGIN
   ASSERT (SELECT bool_and((res ->> 'counted')::boolean) FROM cap WHERE pos <= 10), 'entries 4-10 count';
   ASSERT NOT ((SELECT res FROM cap WHERE pos = 11) ->> 'counted')::boolean, '11th counted: ' || (SELECT res FROM cap WHERE pos = 11)::text;
   ASSERT ((SELECT res FROM cap WHERE pos = 11) ->> 'team_total')::integer = 10, '11th total';
-  -- The island's tree grows with board evidence now (20261206050000); the 10 counted testers show as testers.
+  -- The island's tree grows with board evidence now (20261206210000); the 10 counted testers show as testers.
   ASSERT (SELECT testers FROM public.elemental_bot_island_evidence('elemental-2026') WHERE slot = 12) = 10, 'island counts 10 testers';
   ASSERT (SELECT count(*) FROM public.elemental_tester_entries WHERE team_id = team) = 11, 'the 11th is kept';
   INSERT INTO cap VALUES (12, pg_temp.tester(1, 1, 'a neighbour', 'try number 12'));

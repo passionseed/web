@@ -89,7 +89,7 @@ DECLARE
   bad text;
 BEGIN
   ASSERT (SELECT count(*) FROM el_functions WHERE proname LIKE 'elemental\_bot\_%') >= 28, 'elemental_bot_* functions missing';
-  -- The board evidence sync and island reads (20261206050000): the bot's three, granted to it alone.
+  -- The board evidence sync and island reads (20261206210000): the bot's three, granted to it alone.
   SELECT string_agg(s, ', ') INTO bad FROM unnest(ARRAY[
     'public.elemental_bot_evidence_inputs(text,integer,integer)', 'public.elemental_bot_evidence_set(text,jsonb)',
     'public.elemental_bot_island_evidence(text)']) AS s
@@ -106,7 +106,7 @@ BEGIN
   WHERE EXISTS (SELECT 1 FROM aclexplode(coalesce((SELECT proacl FROM pg_proc WHERE oid = f.oid), acldefault('f', 10))) a WHERE a.grantee = 0);
   ASSERT bad IS NULL, 'PUBLIC may execute ' || bad;
   -- The service_role entry points: five staff actions, the two admin usage reads (20261206020000)
-  -- and the public island with its evidence bitmask (20261206050000).
+  -- and the public island with its evidence bitmask (20261206210000).
   SELECT string_agg(s, ', ') INTO bad FROM unnest(ARRAY[
     'public.elemental_issue_claims(text)', 'public.elemental_issue_rehearsal_claims(text,integer)',
     'public.elemental_island_public(text)', 'public.elemental_reset_edition(text,text)',

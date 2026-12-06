@@ -22,7 +22,7 @@ export interface CaptionTotals {
   teamsTotal: number;
   /** The element with the most tests today (tester entries), or null. */
   topElement: ElementKey | null;
-  /** Filled board columns per element (the island's growth, since 20261206050000). */
+  /** Filled board columns per element (the island's growth, since 20261206210000). */
   levels: Partial<Record<ElementKey, number>>;
   /** Teams with all 7 board columns filled; the line is left out when undefined. */
   fullBoards?: number;

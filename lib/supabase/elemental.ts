@@ -9,7 +9,7 @@ import { createAdminClient } from "@/utils/supabase/admin";
 /**
  * The Elemental island for the public page (/hackathon/island) and its PNG
  * route. Reads elemental_island_public_evidence (service_role only,
- * 20261206050000), or elemental_island_public before that migration is
+ * 20261206210000), or elemental_island_public before that migration is
  * applied, with the service-role client, like
  * lib/supabase/hackathon-event-registrations.ts.
  *
@@ -153,7 +153,7 @@ export async function getElementalPublicIsland(edition: ElementalPublicEdition):
       db.rpc("elemental_island_public_evidence", { p_edition: edition }),
       healingSettings(db, edition).catch(() => null),
     ]);
-    // Before 20261206050000 is applied, the older read (no bitmask: boxes read as 0).
+    // Before 20261206210000 is applied, the older read (no bitmask: boxes read as 0).
     const { data, error } = isMissingFunction(first.error) ? await db.rpc("elemental_island_public", { p_edition: edition }) : first;
     if (error) {
       console.error(`[elemental-island] island read failed: ${error.code ?? "unknown"}`);

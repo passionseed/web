@@ -1,4 +1,4 @@
--- Elemental board evidence (20261206050000): the bot's evidence sync reads and writes,
+-- Elemental board evidence (20261206210000): the bot's evidence sync reads and writes,
 -- the island's counted = filled board columns, totals' levels from the boards.
 \ir helpers.psql
 SELECT pg_temp.setup();
