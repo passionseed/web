@@ -1,0 +1,104 @@
+/** @jest-environment node */
+
+import { submitGuestSignup, type GuestFormState } from "./actions";
+
+jest.mock("server-only", () => ({}));
+jest.mock("next/headers", () => ({
+  headers: async () => new Headers({ "x-forwarded-for": "203.0.113.9, 10.0.0.1" }),
+}));
+
+let mockLimit = { allowed: true, remaining: 5, resetAt: new Date() };
+const mockCheckRateLimit = jest.fn(async (..._a: unknown[]) => mockLimit);
+jest.mock("@/lib/expert-interview/rate-limiter", () => ({ checkRateLimit: (...a: unknown[]) => mockCheckRateLimit(...a) }));
+
+let mockSave: { state: string } | Error = { state: "saved" };
+const mockSaveGuest = jest.fn(async (..._a: unknown[]) => {
+  if (mockSave instanceof Error) throw mockSave;
+  return mockSave;
+});
+// The public action may only write: the store's list and check-in functions are not even mocked,
+// so a call to them would fail the test.
+jest.mock("@/lib/supabase/elemental-demo-day-guests", () => ({ saveGuestSignup: (...a: unknown[]) => mockSaveGuest(...a) }));
+
+const IDLE: GuestFormState = { status: "idle" };
+
+function form(fields: Record<string, string | string[]>): FormData {
+  const data = new FormData();
+  for (const [k, v] of Object.entries(fields)) for (const one of Array.isArray(v) ? v : [v]) data.append(k, one);
+  return data;
+}
+
+const good = { name: "Test Guest", guestType: "sponsor", email: "guest@example.com", companion: ["Friend One", "Friend Two"] };
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockLimit = { allowed: true, remaining: 5, resetAt: new Date() };
+  mockSave = { state: "saved" };
+  jest.spyOn(console, "error").mockImplementation(() => {});
+});
+
+describe("submitGuestSignup", () => {
+  it("lets a signed-out visitor submit: no login is asked for, the row is saved with the ticks", async () => {
+    const result = await submitGuestSignup(IDLE, form({ ...good, photoOk: "on" }));
+    expect(result).toEqual({ status: "sent", name: "Test Guest", heads: 3 });
+    expect(mockSaveGuest).toHaveBeenCalledTimes(1);
+    expect(mockSaveGuest.mock.calls[0][0]).toMatchObject({ guestType: "sponsor", photoOk: true, companions: ["Friend One", "Friend Two"] });
+  });
+
+  it("saves photoOk false when the box is left unticked", async () => {
+    await submitGuestSignup(IDLE, form(good));
+    expect(mockSaveGuest.mock.calls[0][0]).toMatchObject({ photoOk: false });
+  });
+
+  it("returns field errors and saves nothing when the form is wrong", async () => {
+    const result = await submitGuestSignup(IDLE, form({ name: "", guestType: "x" }));
+    expect(result.status).toBe("error");
+    expect(result.status === "error" && Object.keys(result.errors ?? {}).sort()).toEqual(["contact", "guestType", "name"]);
+    expect(mockSaveGuest).not.toHaveBeenCalled();
+    // A typo does not spend one of the visitor's hourly sign-ups.
+    expect(mockCheckRateLimit).not.toHaveBeenCalled();
+  });
+
+  it("pretends success to a bot that fills the honeypot, and saves nothing", async () => {
+    const result = await submitGuestSignup(IDLE, form({ ...good, website: "http://spam.example" }));
+    expect(result.status).toBe("sent");
+    expect(mockSaveGuest).not.toHaveBeenCalled();
+    expect(mockCheckRateLimit).not.toHaveBeenCalled();
+  });
+
+  it("stops a visitor over the hourly limit", async () => {
+    mockLimit = { allowed: false, remaining: 0, resetAt: new Date() };
+    const result = await submitGuestSignup(IDLE, form(good));
+    expect(result.status).toBe("error");
+    expect(mockSaveGuest).not.toHaveBeenCalled();
+  });
+
+  it("limits by a hash of the address, never the raw address", async () => {
+    await submitGuestSignup(IDLE, form(good));
+    const key = String(mockCheckRateLimit.mock.calls[0][0]);
+    expect(key).toMatch(/^[0-9a-f]{64}$/);
+    expect(key).not.toContain("203.0.113.9");
+  });
+
+  it("fails closed when the limiter is down", async () => {
+    mockCheckRateLimit.mockRejectedValueOnce(new Error("db down"));
+    const result = await submitGuestSignup(IDLE, form(good));
+    expect(result.status).toBe("error");
+    expect(mockSaveGuest).not.toHaveBeenCalled();
+  });
+
+  it("answers a contact that is already signed up like a new one, so it never says who is coming", async () => {
+    const fresh = await submitGuestSignup(IDLE, form(good));
+    mockSave = { state: "duplicate" };
+    const again = await submitGuestSignup(IDLE, form(good));
+    expect(again).toEqual(fresh);
+  });
+
+  it("says it can't save yet before the migration, and logs no form values", async () => {
+    mockSave = { state: "not_set_up" };
+    expect((await submitGuestSignup(IDLE, form(good))).status).toBe("error");
+    mockSave = new Error("elemental_demo_day_guests: 08006");
+    expect((await submitGuestSignup(IDLE, form(good))).status).toBe("error");
+    expect(JSON.stringify((console.error as jest.Mock).mock.calls)).not.toContain("guest@example.com");
+  });
+});
