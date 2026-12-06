@@ -26,7 +26,7 @@ type Seat = "staff" | "student" | "viewer";
 const SEAT_LABEL: Record<Seat, string> = { staff: "ทีมงาน · Staff", student: "นักเรียน · Student", viewer: "ดูอย่างเดียว · Viewer" };
 const seatOf = (m: Pick<WhiteboardMember, "role" | "questReviewer">): Seat =>
   m.role === "viewer" ? "viewer" : m.questReviewer ? "staff" : "student";
-const shownRole = (m: WhiteboardMember) => (m.role === "owner" ? "Owner" : SEAT_LABEL[seatOf(m)].split(" · ")[1]);
+const shownRole = (m: WhiteboardMember) => (m.role === "owner" ? "เจ้าของบอร์ด" : SEAT_LABEL[seatOf(m)].split(" · ")[0]);
 
 type Props = {
   open: boolean;
@@ -107,7 +107,8 @@ export function ShareDialog(props: Props) {
       <DialogContent
         // Portalled out of the board: `wb-theme` gives it the board's tokens, light or dark.
         // One column that may shrink: a grid track otherwise grows to its widest row and spills out of the card.
-        className={`wb-theme wb-dialog max-w-md grid-cols-[minmax(0,1fr)] ${WB_FONT_VARS}`}
+        className={`wb-theme wb-dialog w-[min(28rem,calc(100vw-24px))] max-w-md grid-cols-[minmax(0,1fr)] ${WB_FONT_VARS}`}
+        overlayClassName="bg-black/45"
         // Back to the canvas, not the Share button (outside Excalidraw), so shortcuts and paste work again.
         onCloseAutoFocus={(e) => {
           e.preventDefault();
@@ -115,11 +116,15 @@ export function ShareDialog(props: Props) {
         }}
       >
         <DialogHeader>
-          <DialogTitle>แชร์บอร์ด · Share board</DialogTitle>
+          <DialogTitle className="pr-8 leading-normal tracking-normal">{isOwner ? "แชร์บอร์ด · Share board" : "คนในบอร์ด · People"}</DialogTitle>
           <DialogDescription className="wb-soft">
-            {isOwner
-              ? "ส่งลิงก์ให้เพื่อน ใครเปิดลิงก์แล้วล็อกอินจะเข้ามาวาดด้วยกันได้"
-              : "ทุกคนในบอร์ดนี้ เห็นรายชื่อกันหมด"}
+            {!isOwner
+              ? "ทุกคนในบอร์ดนี้ เห็นรายชื่อกันหมด"
+              : linkAccess === "edit"
+                ? "ส่งลิงก์ให้เพื่อน ใครเปิดลิงก์แล้วล็อกอินจะเข้ามาวาดด้วยกันได้"
+                : linkAccess === "view"
+                  ? "คนที่มีลิงก์และล็อกอินแล้ว ดูบอร์ดได้แต่แก้ไม่ได้"
+                  : "ตอนนี้ใช้ลิงก์เข้าบอร์ดไม่ได้ เปิดลิงก์ได้ที่ด้านล่าง"}
           </DialogDescription>
         </DialogHeader>
 
@@ -174,7 +179,7 @@ export function ShareDialog(props: Props) {
           </p>
           <ul className="max-h-64 space-y-1 overflow-y-auto">
             {members.map((m) => (
-              <li key={m.userId} className="wb-hover-row flex items-center gap-3 rounded-lg px-2 py-1.5">
+              <li key={m.userId} className="flex items-center gap-3 rounded-lg px-2 py-1.5">
                 <Avatar name={m.name} url={m.avatarUrl} online={onlineIds.has(m.userId)} />
                 <span className="min-w-0 flex-1 truncate text-sm">{m.name}</span>
                 {isOwner && m.role !== "owner" ? (

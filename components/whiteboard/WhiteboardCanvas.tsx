@@ -468,13 +468,15 @@ export default function WhiteboardCanvas({
                 เริ่มจากเทมเพลต · Start from a template
               </WelcomeScreen.Center.MenuItem>
             )}
-            <WelcomeScreen.Center.MenuItem onSelect={openShare}>ชวนเพื่อนมาวาดด้วยกัน · Invite friends</WelcomeScreen.Center.MenuItem>
+            <WelcomeScreen.Center.MenuItem onSelect={openShare}>
+              {board.role === "owner" ? "ชวนเพื่อนมาวาดด้วยกัน · Invite friends" : "คนในบอร์ด · People"}
+            </WelcomeScreen.Center.MenuItem>
             <WelcomeScreen.Center.MenuItemHelp />
           </WelcomeScreen.Center.Menu>
         </WelcomeScreen.Center>
       </WelcomeScreen>
     ),
-    [api, editable, openShare, title],
+    [api, board.role, editable, openShare, title],
   );
 
   const activity = useMemo(
@@ -621,7 +623,15 @@ export default function WhiteboardCanvas({
         connected={sync.connected}
         readOnly={!editable}
       />
-      <PeopleCorner api={api} present={sync.present} meId={me.id} timer={timer} mentor={mentorButton} onShare={openShare} />
+      <PeopleCorner
+        api={api}
+        present={sync.present}
+        meId={me.id}
+        timer={timer}
+        mentor={mentorButton}
+        onShare={openShare}
+        canShare={board.role === "owner"}
+      />
       <BottomBar
         api={api}
         boardId={board.id}
