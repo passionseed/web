@@ -7,7 +7,7 @@ import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 /**
  * Elemental Hackathon, one poster per owner Q&A session: a feed sheet
  * (1080x1350) and a Story (1080x1920) each. ?s=<org> shows one session
- * (enlaw, breath-council-cm, airgradient, panthipa, waraporn-cmu).
+ * (enlaw, breath-council-cm, mekong-school, airgradient, panthipa, waraporn-cmu).
  * Visitors see the exported images; ?render=1 shows the live sheets.
  * Export: node scripts/render-poster.mjs --route /hackathon/poster/elemental/qa
  *         --ids qa-enlaw,qa-enlaw-story,... --out <dir> --publish public/hackathon/poster/elemental/qa/sheets

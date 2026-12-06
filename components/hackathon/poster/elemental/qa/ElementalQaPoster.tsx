@@ -51,8 +51,8 @@ export type QaSession = {
   time: string;
   /** The picture beside the name: the owner's photo, the product, or (no photo) the org logo on a light chip. */
   slot: { kind: "photo"; src: string } | { kind: "logo"; src: string; w: number; h: number };
-  /** A small logo by the name, when the slot holds something else. */
-  logo?: { src: string; w: number; h: number; alt: string };
+  /** A small logo by the name, when the slot holds something else. `chip` sets a dark-ink logo on a cream chip so it reads on the dark ground. */
+  logo?: { src: string; w: number; h: number; alt: string; chip?: boolean };
 };
 
 /**
@@ -63,15 +63,18 @@ export type QaSession = {
  * - cm-breath-council-logo.png: the logo on the council's own website,
  *   cmbreathcouncil.org (no file in the brain).
  * - airgradient-open-air.jpg: a crop of public/hackathon/elemental/airgradient/open-air-wall.jpg.
+ * - mekong.jpg: a still from the clips มาลี sent for her Q&A poster
+ *   (2026-12-06), cropped square. mekong-school-logo.png: brain media/sponsor-logos/.
  * No EnLAW speaker or ปริศนา photo exists, so their slot holds the org logo.
  * No CMU logo is in the repo, so รศ.ดร.วราภรณ์ has her photo only.
  */
 const QA_IMG = "/hackathon/poster/elemental/qa";
 
-/** The five sessions, all confirmed and live (Bangkok time). */
+/** The six sessions, all confirmed and live (Bangkok time). */
 export const QA_SESSIONS: QaSession[] = [
   { org: "enlaw", element: "water", elementTh: "ธาตุน้ำ", name: "EnLAW", sub: "มูลนิธินิติธรรมสิ่งแวดล้อม · ทอล์ก พร้อม Q&A", day: "อา. 6 ธ.ค.", time: "10:30–11:00", slot: { kind: "logo", src: `${QA_IMG}/enlaw-logo.png`, w: 720, h: 171 } },
   { org: "breath-council-cm", element: "air", elementTh: "ธาตุลม", name: "ปริศนา พรหมมา", sub: "สภาลมหายใจเชียงใหม่", day: "อา. 6 ธ.ค.", time: "16:30–17:30", slot: { kind: "logo", src: `${QA_IMG}/cm-breath-council-logo.png`, w: 600, h: 600 } },
+  { org: "mekong-school", element: "water", elementTh: "ธาตุน้ำ", name: "มาลี พัฒนประสิทธิ์พร", sub: "โฮงเฮียนแม่น้ำของ · The Mekong School", day: "จ. 7 ธ.ค.", time: "10:00–11:00", slot: { kind: "photo", src: `${QA_IMG}/mekong.jpg` }, logo: { src: `${QA_IMG}/mekong-school-logo.png`, w: 224, h: 300, alt: "โฮงเฮียนแม่น้ำของ", chip: true } },
   { org: "airgradient", element: "air", elementTh: "ธาตุลม", name: "ทีม AirGradient", sub: "เครื่องวัดคุณภาพอากาศ", day: "จ. 7 ธ.ค.", time: "14:00–15:00", slot: { kind: "photo", src: `${QA_IMG}/airgradient-open-air.jpg` }, logo: { src: `${QA_IMG}/airgradient-logo-white.svg`, w: 509, h: 257, alt: "AirGradient" } },
   { org: "panthipa", element: "aether", elementTh: "ธาตุอีเธอร์", name: "พี่พา", sub: "พันธุ์ทิพา สุขสิริสรณ์ · Psyche Integration", day: "อ. 8 ธ.ค.", time: "19:00–20:00", slot: { kind: "photo", src: `${QA_IMG}/panthipa.jpg` } },
   { org: "waraporn-cmu", element: "air", elementTh: "ธาตุลม", name: "รศ.ดร.วราภรณ์ บุญเชียง", sub: "คณะสาธารณสุขศาสตร์ มช.", day: "พ. 9 ธ.ค.", time: "17:00–18:00", slot: { kind: "photo", src: `${QA_IMG}/waraporn.jpg` } },
@@ -189,7 +192,12 @@ export function ElementalQaPoster({ session, story = false, id }: { session: QaS
               <ElementIcon element={session.element} size={story ? 120 : 76} id={`${id}-icon`} />
               <span style={{ fontFamily: EL_FONT.display, fontWeight: 400, fontSize: story ? 52 : 38, lineHeight: 1.3, color }}>{session.elementTh}</span>
             </div>
-              {session.logo ? (
+              {session.logo?.chip ? (
+                <div className="flex items-center justify-center" style={{ alignSelf: "flex-start", background: EL.cream, borderRadius: 16, padding: story ? "10px 14px" : "8px 12px" }}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={session.logo.src} alt={session.logo.alt} height={story ? 96 : 80} width={Math.round(((story ? 96 : 80) * session.logo.w) / session.logo.h)} style={{ display: "block" }} />
+                </div>
+              ) : session.logo ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={session.logo.src} alt={session.logo.alt} height={story ? 72 : 60} width={Math.round(((story ? 72 : 60) * session.logo.w) / session.logo.h)} style={{ display: "block" }} />
               ) : null}
