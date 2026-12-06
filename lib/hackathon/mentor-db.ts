@@ -10,8 +10,27 @@ import type {
 import { bookingTeamLabel } from "@/lib/hackathon/elemental/mentor-door";
 import { loadBookingTeams } from "@/lib/supabase/elemental-mentor-door";
 
-const SESSION_EXPIRY_DAYS = 7;
+/**
+ * Mentors stay signed in while they keep using the dashboard: each visit pushes
+ * the session (and its cookie) out to a fresh 90 days. Only 90 idle days, or
+ * pressing log out, signs them out.
+ */
+const SESSION_EXPIRY_DAYS = 90;
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** Renew at most once a day, so busy dashboards don't write on every request. */
+const RENEW_AFTER_MS = DAY_MS;
 export const MENTOR_SESSION_COOKIE = "hackathon_mentor_token";
+
+/** Cookie options for the mentor session; login, register and /me all set it the same way. */
+export function mentorSessionCookieOptions() {
+  return {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax" as const,
+    maxAge: SESSION_EXPIRY_DAYS * 24 * 60 * 60,
+    path: "/",
+  };
+}
 
 function getClient() {
   return createClient(
@@ -182,7 +201,19 @@ export async function getMentorBySessionToken(token: string): Promise<MentorProf
     .gt("expires_at", now)
     .single();
   if (!data) return null;
+  await renewMentorSession(token, data.expires_at as string);
   return data.mentor_profiles as unknown as MentorProfile;
+}
+
+/** Slide the session forward once it has aged a day, so active mentors never hit the expiry. */
+async function renewMentorSession(token: string, expiresAt: string): Promise<void> {
+  const fullExpiry = Date.now() + SESSION_EXPIRY_DAYS * DAY_MS;
+  if (fullExpiry - new Date(expiresAt).getTime() < RENEW_AFTER_MS) return;
+  const { error } = await getClient()
+    .from("mentor_auth_sessions")
+    .update({ expires_at: new Date(fullExpiry).toISOString() })
+    .eq("token", token);
+  if (error) console.error("Mentor session renew failed:", error.message);
 }
 
 export async function getMentorByLineUserId(lineUserId: string): Promise<MentorProfile | null> {
