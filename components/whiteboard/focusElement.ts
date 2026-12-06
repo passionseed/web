@@ -30,3 +30,49 @@ export function focusElement(api: FocusApi, id: string, reduced: boolean): boole
   });
   return true;
 }
+
+/** The least zoom a board opens fitted at; below it text is unreadable, so the board keeps Excalidraw's own opening (centred at 100%). */
+export const OPEN_FIT_MIN_ZOOM = 0.25;
+
+/**
+ * The zoom that fits every live element in `viewport` at `FRAME_FILL`, capped
+ * at 100%, or null when there is nothing to fit. Rotation is ignored: the box
+ * only decides how far out to zoom.
+ */
+export function openingZoom(
+  elements: ReadonlyArray<{ x: number; y: number; width: number; height: number; isDeleted?: boolean }>,
+  viewport: { width: number; height: number },
+): number | null {
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const el of elements) {
+    if (el.isDeleted) continue;
+    minX = Math.min(minX, el.x, el.x + el.width);
+    minY = Math.min(minY, el.y, el.y + el.height);
+    maxX = Math.max(maxX, el.x, el.x + el.width);
+    maxY = Math.max(maxY, el.y, el.y + el.height);
+  }
+  const w = maxX - minX;
+  const h = maxY - minY;
+  if (!Number.isFinite(w) || !Number.isFinite(h) || w <= 0 || h <= 0 || viewport.width <= 0 || viewport.height <= 0) return null;
+  return Math.min((viewport.width * FRAME_FILL) / w, (viewport.height * FRAME_FILL) / h, 1);
+}
+
+/**
+ * On opening a board, shows all of it when it still reads at that size (an
+ * Elemental team board on a laptop: all six columns, not the first one and
+ * empty dots). Bigger boards and phones keep Excalidraw's opening. Only the
+ * view moves; nothing is edited. True when it fitted.
+ */
+export function fitOnOpen(api: FocusApi, viewport: { width: number; height: number }): boolean {
+  const elements = api.getSceneElements();
+  const zoom = openingZoom(elements, viewport);
+  if (zoom === null || zoom < OPEN_FIT_MIN_ZOOM) return false;
+  api.scrollToContent(
+    elements.filter((el) => !el.isDeleted),
+    { fitToViewport: true, viewportZoomFactor: FRAME_FILL, maxZoom: 1 },
+  );
+  return true;
+}
