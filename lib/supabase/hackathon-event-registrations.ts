@@ -95,7 +95,11 @@ export type PublicTeam = {
   id: string;
   name: string;
   inviteCode: string;
-  roster: { name: string; paid: boolean }[];
+  /**
+   * In team order. `you` marks this page's own places, only on a sign-up's own page
+   * (getRegistrationByToken), so the report card can leave them out; an invite link never has it.
+   */
+  roster: { name: string; paid: boolean; you?: boolean }[];
   /** Seats left before the team reaches ELEMENTAL.maxGroupSize. */
   spotsLeft: number;
 };
@@ -255,6 +259,7 @@ type TeamRow = {
 async function loadTeam(
   filter: { inviteCode: string; eventSlug: string } | { id: string },
   maxSize: number,
+  selfId?: string,
 ): Promise<PublicTeam | null> {
   const db = createAdminClient();
   const { data: row, error } = await withJoinedAt((joinedAt) => {
@@ -276,11 +281,11 @@ async function loadTeam(
   const regs = (data.hackathon_event_registrations ?? [])
     .filter((r) => r.status !== "cancelled")
     .sort((a, b) => joinedTeamAt(a) - joinedTeamAt(b));
-  const roster = regs.flatMap((r) =>
-    [...(r.hackathon_event_registration_members ?? [])]
-      .sort((a, b) => a.position - b.position)
-      .map((m) => ({ name: firstName(m), paid: r.status === "paid" })),
-  );
+  const roster = rosterPlaces(regs).map((p) => ({
+    name: p.name,
+    paid: p.paid,
+    ...(selfId && p.registrationId === selfId ? { you: true } : {}),
+  }));
   return {
     id: data.id,
     name: data.name,
@@ -297,6 +302,46 @@ const toSeatRow = (r: { id: string; status: string; member_count: number; create
   memberCount: r.member_count,
   joinedAt: r.team_joined_at ?? r.created_at,
 });
+
+/**
+ * A team's places in card order: each sign-up in the order it joined, and each
+ * of its people by position. The team card and the report route both use
+ * this, so place N on the card is place N here.
+ */
+function rosterPlaces(
+  regs: { id: string; status: string; hackathon_event_registration_members: MemberName[] | null }[],
+): { registrationId: string; name: string; paid: boolean }[] {
+  return regs.flatMap((r) =>
+    [...(r.hackathon_event_registration_members ?? [])]
+      .sort((a, b) => a.position - b.position)
+      .map((m) => ({ registrationId: r.id, name: firstName(m), paid: r.status === "paid" })),
+  );
+}
+
+/**
+ * The places on a team's card with the sign-up behind each, for the report
+ * route (lib/hackathon/elemental/member-report.ts). Server only: these ids
+ * never reach a page.
+ */
+export async function teamRosterSignups(teamId: string): Promise<{ registrationId: string; name: string }[]> {
+  const db = createAdminClient();
+  const { data, error } = await withJoinedAt((joinedAt) =>
+    db
+      .from("hackathon_event_registrations")
+      .select(`${joinedAt ? "team_joined_at, " : ""}id, status, created_at, hackathon_event_registration_members(position, nickname, full_name)`)
+      .eq("team_id", teamId)
+      .neq("status", "cancelled"),
+  );
+  if (error) throw error;
+  const rows = (data ?? []) as unknown as {
+    id: string;
+    status: string;
+    created_at: string;
+    team_joined_at?: string | null;
+    hackathon_event_registration_members: MemberName[] | null;
+  }[];
+  return rosterPlaces(rows.sort((a, b) => joinedTeamAt(a) - joinedTeamAt(b))).map(({ registrationId, name }) => ({ registrationId, name }));
+}
 
 export async function getTeamByInviteCode(
   eventSlug: string,
@@ -537,7 +582,7 @@ export async function getRegistrationByToken(
     memberCount: data.member_count,
     amountBaht: data.amount_baht,
     memberNicknames: members.map(firstName),
-    team: data.team_id ? await loadTeam({ id: data.team_id }, maxTeamSize) : null,
+    team: data.team_id ? await loadTeam({ id: data.team_id }, maxTeamSize, data.id) : null,
     isTeamStarter: teamPosition === 0,
     teamPosition,
     teamMembers: data.team_id && teamPosition === 0 ? await teamMembersForStarter(data.team_id, data.id) : null,

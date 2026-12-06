@@ -203,6 +203,7 @@ export function Team(props: Props & { linkAbove?: boolean }) {
       renameToken={reg.isTeamStarter ? token : undefined}
       leave={open ? { token, notes: leaveNotes, until } : undefined}
       remove={open && reg.isTeamStarter && reg.teamMembers ? { token, members: reg.teamMembers } : undefined}
+      report={reg.status !== "cancelled" ? { token } : undefined}
       closedNote={closedNote}
       linkAbove={props.linkAbove}
       demo={demo}
