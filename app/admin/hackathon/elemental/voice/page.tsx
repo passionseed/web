@@ -32,7 +32,7 @@ export default async function AdminElementalVoicePage({ searchParams }: { search
             {ELEMENTAL.series}: {ELEMENTAL.edition} voice rooms
           </h2>
           <p className="text-sm tabular-nums text-muted-foreground">
-            {edition} · {rows.length} teams seen · {formatMinutes(sum((r) => r.roomMinutes))} in team rooms · {formatMinutes(sum((r) => r.togetherMinutes))} together
+            {edition} · {rows.length} teams seen · {formatMinutes(sum((r) => r.roomMinutes))} student time in team rooms · {formatMinutes(sum((r) => r.togetherMinutes))} together
           </p>
         </div>
         <Link href="/admin/hackathon/elemental" className="inline-flex min-h-9 items-center rounded-md border border-border px-3 text-sm text-muted-foreground hover:bg-muted hover:text-foreground">
@@ -40,7 +40,9 @@ export default async function AdminElementalVoicePage({ searchParams }: { search
         </Link>
       </div>
       <p className="text-sm text-muted-foreground">
-        Students only, in their own team&apos;s voice room. &quot;Together&quot; counts time with two or more of the team in the room at once. The bot logs who is in
+        Students only, in their own team&apos;s voice room (other channels are never logged). &quot;In room&quot;, &quot;Unmuted&quot;, &quot;Camera&quot; and
+        &quot;Screen share&quot; add up each student&apos;s time, so two students for an hour is 2h. &quot;Together&quot; is clock time with two or more of the
+        team in the room at once. The bot logs who is in
         which room and whether they are muted, never audio, and only while <span className="font-mono">ELEMENTAL_VOICE_LOG=1</span> is set on it.
       </p>
       <DashSection id="voice-teams" title="Per team" meta="sorted by time together">

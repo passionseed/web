@@ -36,15 +36,15 @@ BEGIN
   ASSERT public.elemental_bot_voice_event(pg_temp.g_real(), pg_temp.uid(2), NULL, t0 + interval '25 minutes', quiet) = 'closed', 'p2 closed';
   ASSERT public.elemental_bot_voice_event(pg_temp.g_real(), pg_temp.uid(2), NULL, t0 + interval '26 minutes', quiet) = 'none', 'leaving twice';
 
-  -- Person 1 moves to a shared room at 30 minutes: the team-room stay ends as 'moved'.
-  ASSERT public.elemental_bot_voice_event(pg_temp.g_real(), pg_temp.uid(1), hall, t0 + interval '30 minutes', muted) = 'moved', 'moved';
-  ASSERT (SELECT close_reason FROM public.elemental_voice_sessions WHERE id = s.id) = 'moved', 'closed as moved';
-  ASSERT (SELECT room_team_id FROM public.elemental_voice_sessions WHERE discord_user_id = pg_temp.uid(1) AND left_at IS NULL) IS NULL, 'shared room';
-  -- One open stay per person, ever.
-  ASSERT (SELECT count(*) FROM public.elemental_voice_sessions WHERE discord_user_id = pg_temp.uid(1) AND left_at IS NULL) = 1, 'one open';
+  -- An event older than what was seen changes nothing.
+  ASSERT public.elemental_bot_voice_event(pg_temp.g_real(), pg_temp.uid(1), room, t0 + interval '9 minutes', quiet) = 'stale', 'late event';
+  ASSERT (SELECT count(*) FROM public.elemental_voice_spans WHERE session_id = s.id) = 2, 'still two spans';
 
-  -- An event that arrives late never ends a span before it began.
-  ASSERT public.elemental_bot_voice_event(pg_temp.g_real(), pg_temp.uid(1), hall, t0 + interval '20 minutes', quiet) = 'state', 'late event';
+  -- Person 1 moves to a shared room at 30 minutes: the team-room stay ends as 'moved', and the shared room is not logged.
+  ASSERT public.elemental_bot_voice_event(pg_temp.g_real(), pg_temp.uid(1), hall, t0 + interval '30 minutes', muted) = 'closed', 'left the team room';
+  ASSERT (SELECT close_reason FROM public.elemental_voice_sessions WHERE id = s.id) = 'moved', 'closed as moved';
+  ASSERT NOT EXISTS (SELECT 1 FROM public.elemental_voice_sessions WHERE channel_id = hall), 'shared rooms are never stored';
+  ASSERT public.elemental_bot_voice_event(pg_temp.g_real(), pg_temp.uid(1), hall, t0 + interval '31 minutes', quiet) = 'none', 'still not in a team room';
   ASSERT NOT EXISTS (SELECT 1 FROM public.elemental_voice_spans WHERE ended_at < started_at), 'no negative span';
 
   -- Bad ids and unknown servers are refused.
@@ -60,20 +60,20 @@ DECLARE
   r jsonb;
   s record;
 BEGIN
-  -- Person 3 (not an island member) was seen in the hall at 40, then the bot went down.
-  PERFORM public.elemental_bot_voice_event(pg_temp.g_real(), pg_temp.uid(3), pg_temp.chan(900), t0 + interval '40 minutes', '{}');
+  -- Person 3 (not an island member, e.g. staff) was seen in the team room at 40, then the bot went down.
+  PERFORM public.elemental_bot_voice_event(pg_temp.g_real(), pg_temp.uid(3), room, t0 + interval '40 minutes', '{}');
   r := public.elemental_bot_voice_resync(pg_temp.g_real(),
     jsonb_build_array(
       jsonb_build_object('user_id', pg_temp.uid(1), 'channel_id', pg_temp.chan(900), 'state', '{"self_mute": false}'::jsonb),
       jsonb_build_object('user_id', pg_temp.uid(2), 'channel_id', room, 'state', '{}'::jsonb)),
     t0 + interval '60 minutes');
-  ASSERT r = '{"closed": 1, "opened": 1, "refreshed": 1}'::jsonb, 'resync counts: ' || r::text;
+  ASSERT r = '{"closed": 1, "opened": 1, "refreshed": 0}'::jsonb, 'resync counts: ' || r::text;
   SELECT * INTO s FROM public.elemental_voice_sessions WHERE discord_user_id = pg_temp.uid(3);
   ASSERT s.left_at = t0 + interval '40 minutes' AND s.close_reason = 'resync' AND s.member_id IS NULL, 'closed at last sighting: ' || row_to_json(s)::text;
   ASSERT (SELECT opened_by FROM public.elemental_voice_sessions WHERE discord_user_id = pg_temp.uid(2) AND left_at IS NULL) = 'resync', 'p2 resync-opened';
 
   -- Clean shutdown closes everything still open.
-  ASSERT public.elemental_bot_voice_close_all(pg_temp.g_real(), t0 + interval '70 minutes') = 2, 'close_all';
+  ASSERT public.elemental_bot_voice_close_all(pg_temp.g_real(), t0 + interval '70 minutes') = 1, 'close_all';
   ASSERT NOT EXISTS (SELECT 1 FROM public.elemental_voice_sessions WHERE left_at IS NULL), 'nothing open';
   ASSERT NOT EXISTS (SELECT 1 FROM public.elemental_voice_spans WHERE ended_at IS NULL), 'no open span';
 END $$;
@@ -91,6 +91,17 @@ BEGIN
   ASSERT x.room_minutes = 60, 'room minutes: ' || row_to_json(x)::text;
   ASSERT x.unmuted_minutes = 40, 'unmuted minutes: ' || row_to_json(x)::text;
   ASSERT x.together_minutes = 20, 'together minutes: ' || row_to_json(x)::text;
+END $$;
+
+-- Purge: the edition's voice log goes when elemental_purge_edition stamps purged_at.
+DO $$
+DECLARE
+  v_edition text := (SELECT edition FROM public.elemental_settings WHERE guild_id = pg_temp.g_real());
+BEGIN
+  ASSERT EXISTS (SELECT 1 FROM public.elemental_voice_sessions WHERE edition = v_edition), 'rows before';
+  UPDATE public.elemental_editions SET purged_at = now() WHERE key = v_edition;
+  ASSERT NOT EXISTS (SELECT 1 FROM public.elemental_voice_sessions WHERE edition = v_edition), 'sessions purged';
+  ASSERT NOT EXISTS (SELECT 1 FROM public.elemental_voice_spans), 'spans purged';
 END $$;
 
 -- Grants: the bot login may call its three functions and read nothing; nobody else may call them.

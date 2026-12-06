@@ -11,6 +11,11 @@ or not" every member sees in the channel list, from the `VoiceStateUpdate`
 gateway event it already gets. `bot/src/elemental/__tests__/voicelog.test.ts`
 fails if any file in `bot/src/elemental` imports `@discordjs/voice`.
 
+**Team voice rooms only.** A stay is stored only in a channel that is some
+team's `elemental_teams.discord_voice_channel_id`. Shared rooms, staff lounges
+and safety rooms are never written; moving into one closes the team-room stay
+as `moved`.
+
 **Off by default.** The bot logs only with `ELEMENTAL_VOICE_LOG=1` in its
 env, so logging starts after students have been told (notice draft in
 [`elemental-data.md`](elemental-data.md)).
@@ -28,10 +33,12 @@ both tables; only the service role and admins (inert policy) read them.
 ## Writes (all through `elemental_bot_*`, the bot's least-privilege login)
 
 - `elemental_bot_voice_event(guild, user, channel|null, at, state)`: one
-  change. Opens, moves, closes or splits a span. A late event never ends a
-  span before it began.
-- `elemental_bot_voice_resync(guild, present, at)`: 20 s after start, then
-  every 5 minutes, the bot sends who is in voice now. A stay nobody is in any
+  change. Opens, moves, closes or splits a span. An event older than the
+  stay's `last_seen_at` returns `stale` and changes nothing. A student who
+  links Discord while already in the room gets their member, team and sign-up
+  filled in on the next event or resync.
+- `elemental_bot_voice_resync(guild, present, at)`: 20 s after start, 5 s
+  after every shard ready or resume, then every 5 minutes, the bot sends who is in voice now. A stay nobody is in any
   more closes at its `last_seen_at` (the bot missed the leave, e.g. it was
   down); everyone present is opened (`opened_by = 'resync'`) or refreshed.
 - `elemental_bot_voice_close_all(guild, at)`: a clean shutdown closes every
@@ -47,11 +54,19 @@ the gateway handler. Logs carry function names and counts, never ids.
 students only, in their own team's room: `students_seen`, `room_minutes`,
 `unmuted_minutes` (not self/server muted or deafened), `camera_minutes`,
 `screen_minutes`, `together_minutes` (two or more of the team in the room at
-once), `last_seen_at`. An open stay counts up to now, capped at 10 minutes
-past its last sighting.
+once), `last_seen_at`. Room, unmuted, camera and screen minutes are
+student-minutes (two students for an hour = 120); together is clock time. An
+open stay counts up to now while the bot saw it in the last 10 minutes, else
+only to its last sighting.
 
 Staff page: `/admin/hackathon/elemental/voice` (admin only), sorted by time
 together.
+
+## Retention
+
+When `elemental_purge_edition` stamps `elemental_editions.purged_at`, a
+trigger (`elemental_editions_voice_purge`) deletes every stay and span of that
+edition. Export what the study needs before the purge date.
 
 ## Testing
 
@@ -64,6 +79,4 @@ together.
 
 ## Not done here
 
-- `elemental_purge_edition` does not delete voice rows yet. Discord ids stay
-  until a follow-up adds the two tables to the purge.
 - The bot is not deployed and the migration is not applied: both wait for Big.

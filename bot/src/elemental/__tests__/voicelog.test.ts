@@ -65,6 +65,8 @@ describe("voiceChange", () => {
 it("presentIn lists people in a channel, never bots", () => {
   const present = presentIn([state({ channelId: ROOM }), state({ id: "200000000000000003" }), state({ id: "200000000000000004", channelId: HALL, member: { user: { bot: true } } })]);
   expect(present).toEqual([{ user_id: STUDENT, channel_id: ROOM, state: voiceFlags(state()) }]);
+  // A state with no cached member is still dropped when the user cache says bot.
+  expect(presentIn([state({ channelId: ROOM, member: null })], (id) => id === STUDENT)).toEqual([]);
 });
 
 it("is off unless ELEMENTAL_VOICE_LOG=1", () => {

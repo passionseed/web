@@ -116,8 +116,10 @@ $$;
 
 /**
  * One person's voice state in one server at p_at: channel NULL means not in
- * voice. Closes, moves, opens or splits a span as needed. Returns what it did:
- * 'opened', 'moved', 'closed', 'state', 'same' or 'none'.
+ * voice. Only team voice rooms are logged (Neon review, HAC-117): a shared
+ * room, a staff lounge or a safety room counts as not in a team room, so
+ * nothing about it is stored. Closes, moves, opens or splits a span as
+ * needed. Returns 'opened', 'moved', 'closed', 'state', 'same', 'stale' or 'none'.
  */
 CREATE OR REPLACE FUNCTION public.elemental__voice_apply(
   p_settings public.elemental_settings, p_user_id text, p_channel_id text, p_at timestamptz, p_state jsonb, p_opened_by text)
@@ -131,6 +133,7 @@ DECLARE
   v_member public.elemental_members;
   v_registration uuid;
   v_room uuid;
+  v_target text;
   v_id uuid;
   v_moved boolean := false;
 BEGIN
@@ -138,23 +141,36 @@ BEGIN
     PERFORM public.elemental__fail('bad_id');
   END IF;
 
+  IF p_channel_id IS NOT NULL THEN
+    SELECT id INTO v_room FROM public.elemental_teams
+    WHERE edition = p_settings.edition AND discord_voice_channel_id = p_channel_id
+    LIMIT 1;
+  END IF;
+  -- The room we log them in: a team's voice room, else none.
+  v_target := CASE WHEN v_room IS NOT NULL THEN p_channel_id END;
+
   SELECT * INTO v_open FROM public.elemental_voice_sessions
   WHERE guild_id = p_settings.guild_id AND discord_user_id = p_user_id AND left_at IS NULL
   FOR UPDATE;
 
-  IF v_open.id IS NOT NULL AND (p_channel_id IS NULL OR v_open.channel_id <> p_channel_id) THEN
+  -- Older than what we already saw for this stay: a late event never rewrites it.
+  IF v_open.id IS NOT NULL AND p_at < v_open.last_seen_at THEN
+    RETURN 'stale';
+  END IF;
+
+  IF v_open.id IS NOT NULL AND (v_target IS NULL OR v_open.channel_id <> v_target) THEN
     PERFORM public.elemental__voice_close(v_open.id, p_at, CASE WHEN p_channel_id IS NULL THEN 'left' ELSE 'moved' END);
-    IF p_channel_id IS NULL THEN
+    IF v_target IS NULL THEN
       RETURN 'closed';
     END IF;
     v_open := NULL;
     v_moved := true;
   END IF;
-  IF p_channel_id IS NULL THEN
+  IF v_target IS NULL THEN
     RETURN 'none';
   END IF;
 
-  IF v_open.id IS NULL THEN
+  IF v_open.id IS NULL OR v_open.member_id IS NULL THEN
     SELECT * INTO v_member FROM public.elemental_members
     WHERE edition = p_settings.edition AND discord_user_id = p_user_id
     LIMIT 1;
@@ -162,15 +178,15 @@ BEGIN
       SELECT registration_id INTO v_registration FROM public.hackathon_event_registration_members
       WHERE id = v_member.registration_member_id;
     END IF;
-    SELECT id INTO v_room FROM public.elemental_teams
-    WHERE edition = p_settings.edition AND discord_voice_channel_id = p_channel_id
-    LIMIT 1;
+  END IF;
+
+  IF v_open.id IS NULL THEN
     INSERT INTO public.elemental_voice_sessions (
       edition, guild_id, discord_user_id, member_id, member_team_id, registration_id, is_staff,
       channel_id, room_team_id, joined_at, last_seen_at, opened_by)
     VALUES (
       p_settings.edition, p_settings.guild_id, p_user_id, v_member.id, v_member.team_id, v_registration,
-      coalesce(v_member.is_staff, false), p_channel_id, v_room, p_at, p_at, p_opened_by)
+      coalesce(v_member.is_staff, false), v_target, v_room, p_at, p_at, p_opened_by)
     RETURNING id INTO v_id;
     INSERT INTO public.elemental_voice_spans (session_id, started_at, self_mute, self_deaf, server_mute, server_deaf, camera, streaming)
     VALUES (
@@ -181,8 +197,13 @@ BEGIN
     RETURN CASE WHEN v_moved THEN 'moved' ELSE 'opened' END;
   END IF;
 
-  -- Same room: an event that arrives late never moves time backwards.
   UPDATE public.elemental_voice_sessions SET last_seen_at = greatest(last_seen_at, p_at) WHERE id = v_open.id;
+  -- Linked their Discord while already in the room: who they are, from now on.
+  IF v_open.member_id IS NULL AND v_member.id IS NOT NULL THEN
+    UPDATE public.elemental_voice_sessions
+    SET member_id = v_member.id, member_team_id = v_member.team_id, registration_id = v_registration, is_staff = coalesce(v_member.is_staff, false)
+    WHERE id = v_open.id;
+  END IF;
   SELECT * INTO v_span FROM public.elemental_voice_spans WHERE session_id = v_open.id AND ended_at IS NULL FOR UPDATE;
   IF v_span.id IS NOT NULL
      AND v_span.self_mute = public.elemental__voice_flag(p_state, 'self_mute')
@@ -262,7 +283,7 @@ BEGIN
       v_settings, v_row.e ->> 'user_id', v_row.e ->> 'channel_id', p_at, coalesce(v_row.e -> 'state', '{}'::jsonb), 'resync');
     IF v_result IN ('opened', 'moved') THEN
       v_opened := v_opened + 1;
-    ELSE
+    ELSIF v_result IN ('same', 'state') THEN
       v_refreshed := v_refreshed + 1;
     END IF;
   END LOOP;
@@ -295,8 +316,11 @@ $$;
 
 /**
  * Per-team totals for the staff page: students only, in their own team's
- * voice room. An open stay counts up to now, but never more than 10 minutes
- * past the last time the bot saw it (it resyncs every 5). together_minutes:
+ * voice room. An open stay counts up to now while the bot saw it in the
+ * last 10 minutes (it resyncs every 5), else only up to that last sighting.
+ * room_minutes, unmuted_minutes, camera_minutes and screen_minutes are
+ * student-minutes (two students for an hour = 120); together_minutes is
+ * clock time. together_minutes:
  * time with at least two of the team's students in the room at once.
  */
 CREATE OR REPLACE FUNCTION public.elemental_voice_team_totals(p_edition text)
@@ -316,7 +340,8 @@ SET search_path = public, pg_temp
 AS $$
   WITH s AS (
     SELECT v.id, v.member_team_id AS team_id, v.discord_user_id, v.joined_at AS t0,
-           coalesce(v.left_at, least(now(), v.last_seen_at + interval '10 minutes')) AS t1,
+           -- An open stay counts to now while the bot still sees it; after a crash, only to its last sighting.
+           coalesce(v.left_at, CASE WHEN now() - v.last_seen_at <= interval '10 minutes' THEN now() ELSE v.last_seen_at END) AS t1,
            v.last_seen_at
     FROM public.elemental_voice_sessions v
     WHERE v.edition = p_edition AND NOT v.is_staff AND v.member_team_id IS NOT NULL AND v.room_team_id = v.member_team_id
@@ -362,6 +387,30 @@ AS $$
   LEFT JOIN together tg ON tg.team_id = st.team_id;
 $$;
 
+/**
+ * elemental_purge_edition (core) stamps elemental_editions.purged_at. The
+ * voice log goes with it: every stay and span of that edition is deleted, so
+ * no Discord id or sign-up link outlives the edition's retention date.
+ */
+CREATE OR REPLACE FUNCTION public.elemental__voice_purge_trigger()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+BEGIN
+  IF NEW.purged_at IS NOT NULL AND OLD.purged_at IS NULL THEN
+    DELETE FROM public.elemental_voice_sessions WHERE edition = NEW.key;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS elemental_editions_voice_purge ON public.elemental_editions;
+CREATE TRIGGER elemental_editions_voice_purge
+  AFTER UPDATE OF purged_at ON public.elemental_editions
+  FOR EACH ROW EXECUTE FUNCTION public.elemental__voice_purge_trigger();
+
 -- Grants, as every Elemental migration sets them: elemental_bot_* to the bot
 -- (and service_role), helpers to nobody, the totals to service_role only;
 -- never PUBLIC, anon or authenticated.
@@ -375,7 +424,7 @@ BEGIN
     JOIN pg_namespace n ON n.oid = p.pronamespace
     WHERE n.nspname = 'public'
       AND p.proname IN (
-        'elemental__voice_flag', 'elemental__voice_close', 'elemental__voice_apply',
+        'elemental__voice_flag', 'elemental__voice_close', 'elemental__voice_apply', 'elemental__voice_purge_trigger',
         'elemental_bot_voice_event', 'elemental_bot_voice_resync', 'elemental_bot_voice_close_all',
         'elemental_voice_team_totals')
   LOOP

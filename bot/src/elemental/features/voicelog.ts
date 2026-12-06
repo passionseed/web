@@ -17,7 +17,9 @@ import { createKeyedQueue, type KeyedQueue } from "../queue";
  *
  * - Writes: elemental_bot_voice_event per change, in order per server (one
  *   queue key per guild, so a resync never interleaves with a live event).
- * - Restarts: FIRST_RESYNC_MS after start, then every RESYNC_EVERY_MS, the
+ * - Only team voice rooms are stored; the SQL drops every other channel.
+ * - Restarts: FIRST_RESYNC_MS after start, after every shard ready/resume,
+ *   then every RESYNC_EVERY_MS, the
  *   bot sends who is in voice right now (elemental_bot_voice_resync): a stay
  *   nobody is in any more closes at its last sighting, everyone present is
  *   opened or refreshed. A clean stop closes every open stay
@@ -33,6 +35,8 @@ export const VOICE_RESYNC_FN = "elemental_bot_voice_resync";
 export const VOICE_CLOSE_ALL_FN = "elemental_bot_voice_close_all";
 /** After start: long enough for the guild caches (voice states included) to arrive. */
 export const FIRST_RESYNC_MS = 20_000;
+/** After a shard is ready or resumed: the guild caches arrive with it. */
+export const RECONNECT_RESYNC_MS = 5_000;
 export const RESYNC_EVERY_MS = 5 * 60_000;
 
 export function voiceLogOn(env: NodeJS.ProcessEnv = process.env): boolean {
@@ -107,11 +111,15 @@ export interface PresentEntry {
   state: VoiceFlags;
 }
 
-/** Everyone (not a bot) in a voice channel in this guild, per the gateway cache. */
-export function presentIn(states: Iterable<VoiceStateLike>): PresentEntry[] {
+/**
+ * Everyone (not a bot) in a voice channel in this guild, per the gateway cache.
+ * isBot: a second check for states whose member isn't cached (the bot has no
+ * Server Members intent), e.g. the client's own user cache.
+ */
+export function presentIn(states: Iterable<VoiceStateLike>, isBot: (userId: string) => boolean = () => false): PresentEntry[] {
   const out: PresentEntry[] = [];
   for (const s of states) {
-    if (!s.channelId || s.member?.user?.bot) continue;
+    if (!s.channelId || s.member?.user?.bot || isBot(s.id)) continue;
     out.push({ user_id: s.id, channel_id: s.channelId, state: voiceFlags(s) });
   }
   return out;
@@ -190,16 +198,29 @@ export const feature: ElementalFeature = {
       for (const guildId of rt.env.guildIds) {
         const guild: Guild | undefined = rt.client.guilds?.cache?.get(guildId);
         if (!guild?.available) continue;
-        void log.resync(guildId, presentIn(guild.voiceStates.cache.values()));
+        const isBot = (id: string) => id === rt.client.user?.id || rt.client.users?.cache?.get(id)?.bot === true;
+        void log.resync(guildId, presentIn(guild.voiceStates.cache.values(), isBot));
       }
     };
+    // After a reconnect the bot missed every leave in between: resync once the caches are back.
+    let reconnect: ReturnType<typeof setTimeout> | undefined;
+    const onShard = () => {
+      clearTimeout(reconnect);
+      reconnect = setTimeout(resyncAll, RECONNECT_RESYNC_MS);
+      reconnect.unref?.();
+    };
     rt.client.on(Events.VoiceStateUpdate, onVoice);
+    rt.client.on(Events.ShardReady, onShard);
+    rt.client.on(Events.ShardResume, onShard);
     const first = setTimeout(resyncAll, FIRST_RESYNC_MS);
     const every = setInterval(resyncAll, RESYNC_EVERY_MS);
     first.unref?.();
     every.unref?.();
     return async () => {
       rt.client.off(Events.VoiceStateUpdate, onVoice);
+      rt.client.off(Events.ShardReady, onShard);
+      rt.client.off(Events.ShardResume, onShard);
+      clearTimeout(reconnect);
       clearTimeout(first);
       clearInterval(every);
       await log.stop(rt.env.guildIds);
