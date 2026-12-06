@@ -2,7 +2,7 @@ import { ComponentType, PermissionFlagsBits } from "discord.js";
 
 import { candidateSlots } from "../../../../lib/elemental/island/sectors";
 import { ElementalError } from "../api";
-import { channelPort, enqueueTeamChannel, isLive, setTeamRoomOpen, setTeamVoiceOpen, type GuildChannelPort, type TeamJson } from "../channels";
+import { channelPort, enqueueTeamChannel, isLive, setTeamVoiceOpen, type GuildChannelPort, type TeamJson } from "../channels";
 import { notify, say, type ComponentOrModal, type ElCtx, type ElementalFeature } from "../context";
 import { ROOM } from "../copy/teamRoom";
 import { cid, isUuid } from "../ids";
@@ -17,9 +17,9 @@ import { postNewBoardNotice, within } from "./teamops";
  * restarts, renames and element changes. Only the team's own members, Host
  * and Safety may press (teamRoom.ts canUsePanel); every answer is private.
  *
- * - el|trtoggle: Private <-> Open, on the guild's channel queue
- *   (setTeamRoomOpen). The panel itself is updated to the state the room
- *   ended up in. A team with fewer than 2 students in the server stays private.
+ * - The text channel is always private (Big, 2026-12-06): only the voice
+ *   room opens to other teams. el|trtoggle, the old text Open button, is on
+ *   panels pinned before that: it redraws the panel and says so.
  * - el|trelem: the element picker (optional). Refused once the team has
  *   handed in with /handin (the hand-in is the team's "ship" note:
  *   elemental_bot_canvas_target answers kind 'ship' only when handin_url is set).
@@ -27,8 +27,8 @@ import { postNewBoardNotice, within } from "./teamops";
  *   /el team-set-element (new plot, category, canvas link cleared, board
  *   renamed by the sync), audited in SQL with the student as actor.
  * - el|trvoice: locks or unlocks the voice room only (Big, 2026-12-05), as
- *   the toggle does on the guild's channel queue (setTeamVoiceOpen). The
- *   text channel keeps its Open/Private state.
+ *   on the guild's channel queue (setTeamVoiceOpen). A team with fewer than
+ *   2 students in the server stays locked.
  * - el|trkick: locks the voice room (so nobody comes straight back) and
  *   disconnects everyone in it who is not on the team. Any member may press
  *   it. Needs Move Members on the bot's server role; without it the room is
@@ -75,37 +75,20 @@ async function panelTeam(i: ComponentOrModal, ctx: ElCtx): Promise<LiveTeam | nu
   return team;
 }
 
-async function runToggle(i: ComponentOrModal, ctx: ElCtx): Promise<void> {
+/** The old text Open button (a panel pinned before 2026-12-06): the panel is redrawn without it. */
+async function runLegacyToggle(i: ComponentOrModal, ctx: ElCtx): Promise<void> {
   const team = await panelTeam(i, ctx);
   if (!team) return;
-  const port = channelPort(ctx.rt, ctx.guildId);
-  const before = (await port.list()).find((c) => c.id === team.channel_id);
-  const want = !isOpenRoom(ctx.settings, before);
-  let outcome: Awaited<ReturnType<typeof setTeamRoomOpen>> | "queued";
-  try {
-    outcome = await within(setTeamRoomOpen(ctx.rt, ctx.guildId, team.team_id, want, port));
-  } catch (error) {
-    const e = error as { code?: unknown; status?: number; name?: string };
-    console.error(`[elemental] team room toggle failed (${typeof e?.code === "string" ? e.code : e?.status ?? e?.name ?? "error"})`);
-    await notify(i, ROOM.failed);
-    return;
-  }
-  if (outcome === "queued") {
-    await notify(i, ROOM.queued);
-    return;
-  }
-  const state = await panelState(ctx, port, team);
-  const open = state.open;
-  // The panel shows the state the room ended up in.
+  const state = await panelState(ctx, channelPort(ctx.rt, ctx.guildId), team);
   await say(i, { ...panelMessage(state), allowedMentions: { parse: [] } }).catch(() => undefined);
-  await notify(i, open !== want ? ROOM.cannotOpen : open ? ROOM.nowOpen : ROOM.nowPrivate);
+  await notify(i, ROOM.textAlwaysPrivate);
 }
 
 /** The panel's state as Discord holds it now. */
 async function panelState(ctx: ElCtx, port: GuildChannelPort, team: LiveTeam): Promise<PanelState> {
   const channels = await port.list();
   const byId = (id: string | null | undefined) => (id ? channels.find((c) => c.id === id) : undefined);
-  return { open: isOpenRoom(ctx.settings, byId(team.channel_id)), voiceOpen: isOpenRoom(ctx.settings, byId(team.voice_channel_id)) };
+  return { voiceOpen: isOpenRoom(ctx.settings, byId(team.voice_channel_id)) };
 }
 
 /** One line in the team's text channel for the whole team; a mention there never pings. */
@@ -266,7 +249,7 @@ export const feature: ElementalFeature = {
   name: "teamroom",
   actions: {
     // No staff gate: students press these. canUsePanel checks the team, Host and Safety.
-    [ROOM_ACTIONS.toggle]: { ack: "update", run: runToggle },
+    [ROOM_ACTIONS.toggle]: { ack: "update", run: runLegacyToggle },
     [ROOM_ACTIONS.element]: { ack: "ephemeral", run: runElementAsk },
     [ROOM_ACTIONS.elementSet]: { ack: "update", run: runElementSet },
     [ROOM_ACTIONS.voice]: { ack: "update", run: runVoiceToggle },

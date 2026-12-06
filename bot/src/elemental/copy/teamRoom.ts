@@ -4,7 +4,7 @@ import { plot } from "./teams";
 
 /**
  * The team room control panel (teamRoom.ts, features/teamroom.ts): the
- * pinned message with the Private/Open toggle and the element picker, and
+ * pinned message with the voice room's lock, the kick and the element picker, and
  * every private answer its buttons give. Thai first, short, no em dashes.
  * Every Thai line waits for a native review before the event ([TH-REVIEW]).
  */
@@ -18,29 +18,24 @@ export const ROOM = {
   topic: (slot: number, element: ElementKey, slotName: string) => `แปลงที่ ${plot(slot)} · ธาตุ${el(element)} · ${slotName}`,
 
   // [TH-REVIEW] the pinned panel in each team room.
-  panel: (state: { open: boolean; voiceOpen: boolean }) =>
+  panel: (state: { voiceOpen: boolean }) =>
     [
       "**แผงควบคุมห้องทีม** (กดได้เฉพาะคนในทีม)",
-      state.open
-        ? "ห้องแชท: 🔓 **ห้องเปิด** นักเรียนทุกคนในเซิร์ฟเวอร์เข้ามาอ่านและพิมพ์ได้"
-        : "ห้องแชท: 🔒 **ห้องส่วนตัว** เห็นแค่คนในทีมกับทีมงาน",
+      "ห้องแชท: 🔒 **ห้องส่วนตัวเสมอ** เห็นแค่คนในทีมกับทีมงาน",
       state.voiceOpen
         ? "ห้องเสียง: 🔓 **เปิด** นักเรียนทุกคนเข้าได้"
         : "ห้องเสียง: 🔒 **ล็อก** เข้าได้แค่คนในทีม",
       "มีคนนอกเข้ามาในห้องเสียง? กด 👢 เตะคนนอก บอทจะล็อกห้องเสียงและพาคนนอกออกให้",
       "ธาตุของทีมเปลี่ยนได้จนกว่าทีมจะส่งงาน ไม่ต้องรีบเลือก",
     ].join("\n"),
-  openButton: "เปิดห้องให้ทุกคน",
-  closeButton: "กลับเป็นห้องส่วนตัว",
   elementButton: "เปลี่ยนธาตุ (ไม่บังคับ)",
 
   // [TH-REVIEW] private answers.
   notYourTeam: "ปุ่มนี้กดได้เฉพาะคนในทีมของห้องนี้",
   noTeam: "ห้องนี้ไม่ใช่ห้องทีมที่ใช้งานอยู่",
-  nowOpen: "เปิดห้องแล้ว 🔓 นักเรียนทุกคนเข้ามาอ่าน พิมพ์ และเข้าห้องเสียงได้ กดอีกครั้งเพื่อกลับเป็นห้องส่วนตัว",
-  nowPrivate: "กลับเป็นห้องส่วนตัวแล้ว 🔒 เห็นแค่คนในทีมกับทีมงาน",
+  /** The old text Open button, pressed on a panel pinned before the change. */
+  textAlwaysPrivate: "ห้องแชทของทีมเป็นห้องส่วนตัวเสมอ ทีมอื่นเข้าไม่ได้ ถ้าอยากให้คนอื่นเข้ามาคุย กด 🔓 เปิดห้องเสียงให้ทุกคน",
   queued: "รับคำขอแล้ว บอทกำลังปรับห้อง อีกสักครู่จะเห็นผล",
-  cannotOpen: "ตอนนี้ยังเปิดห้องไม่ได้ ทีมต้องมีสมาชิกในเซิร์ฟเวอร์อย่างน้อย 2 คน",
   failed: "ปรับห้องไม่สำเร็จ ลองอีกครั้งในอีกสักครู่",
   pickElement: (current: ElementKey) => `ตอนนี้ทีมอยู่ธาตุ${el(current)} อยากย้ายไปธาตุไหน? (ไม่บังคับ เปลี่ยนได้จนกว่าจะส่งงานด้วย /handin)`,
   pickPlaceholder: "เลือกธาตุใหม่",
@@ -67,5 +62,4 @@ export const ROOM = {
 
   /** Discord audit-log reason (staff only, English is fine). */
   kickReason: (slot: number) => `Elemental team plot ${plot(slot)}: not on the team (team panel kick)`,
-  toggleReason: (slot: number, open: boolean) => `Elemental team plot ${plot(slot)}: ${open ? "open" : "private"} (team panel)`,
 } as const;

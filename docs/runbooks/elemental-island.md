@@ -319,26 +319,27 @@ script warns if anyone outside this plan can see a private channel.
 team channel. Only that team's members (and Host or Safety) can press it;
 every answer is private, except the one line a voice press posts.
 
-- 🔓/🔒 toggle: **Open** lets every Paid student read and post in the text
-  channel and join the voice room. Staff rules do not change: Host, Helper
-  and Mentor still see the voice room but cannot connect, Judges and Safety
-  see neither. Private is the default and what every team starts with. The
-  state is the Paid role's overwrite on the text channel (no database flag).
-  A staff account that also holds Paid gets a member overwrite that keeps it
-  out (Judge, Safety) or out of voice (Host, Helper, Mentor), but only if it
-  is linked as staff (`/el link`), so **staff accounts should not hold Paid**.
-- 🔒/🔓 voice lock (Big, 2026-12-05): locks or unlocks the **voice room
-  only**; the text channel keeps its Open/Private state. Locked means only
-  the team can connect. The state is the Paid role's overwrite on the voice
-  room, so syncs and the audit keep it. The Open/Private toggle still sets
-  both rooms at once.
+- The text channel is **always private** to the team and its staff (Big,
+  2026-12-06): other teams never read a team's chat. Only the voice room
+  opens. A text channel still holding the Paid overwrite from the old text
+  toggle is closed by the next channel audit.
+- 🔒/🔓 voice lock (Big, 2026-12-05): **unlocked** lets every Paid student
+  join the voice room. Staff rules do not change: Host, Helper and Mentor
+  still see it but cannot connect, Judges and Safety never see it. Locked is
+  the default and means only the team can connect. The state is the Paid
+  role's overwrite on the voice room (no database flag), so syncs and the
+  audit keep it. A staff account that also holds Paid gets a member
+  overwrite that keeps it out (Judge, Safety) or unable to connect (Host,
+  Helper, Mentor), but only if it is linked as staff (`/el link`), so
+  **staff accounts should not hold Paid**.
 - 👢 kick outsiders (Big, 2026-12-05): any team member may press it. It
   locks the voice room first, then disconnects everyone in it who is not on
   the team (needs Move Members, above).
 - Each voice press posts one line in the team channel saying who pressed it
   (a mention that never pings), and the pinned panel shows the new state.
-  Panels pinned before these buttons are updated in place by the channel
-  audit, once per team after the bot restarts.
+  Older pinned panels (with the old text toggle, or without the voice
+  buttons) are updated in place by the channel audit, once per team after
+  the bot restarts.
 - 🧭 element picker (optional): the same move as `/el team-set-element`
   (new plot, category, board). It locks once the team has run `/handin`;
   after that only `/el team-set-element` can change it.
