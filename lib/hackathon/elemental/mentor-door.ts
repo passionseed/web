@@ -44,6 +44,12 @@ export const DOOR_COPY = {
   pickTime: "เลือกเวลา",
   ownerTag: "เจ้าของโจทย์",
   linkLabel: { instagram: "Instagram", linkedin: "LinkedIn", website: "เว็บไซต์" },
+  // DRAFT: what the team wants to talk about, asked with every web booking; the mentor reads it on their bookings.
+  topicLabel: "ทีมอยากปรึกษา Mentor เรื่องอะไร",
+  topicHint: "เขียนสั้น ๆ ให้ Mentor เตรียมตัวก่อนคุย เช่น ติดตรงไหน หรืออยากได้ความเห็นเรื่องอะไร",
+  topicPlaceholder: "เช่น อยากให้ช่วยดูว่าปัญหาที่เลือกแคบพอหรือยัง",
+  topicMissing: "เขียนเรื่องที่อยากปรึกษาก่อน แล้วค่อยกดจอง",
+  topicCount: (n: number, max: number) => `${n}/${max} ตัวอักษร`,
   book: "จองเวลานี้",
   booking: "กำลังจอง",
   booked: (when: string, name: string) => `จองเวลาคุยกับ ${name} (${when}) ให้ทีมแล้ว รอ Mentor ตอบรับ แล้วบอทจะแจ้งในช่องทีมบน Discord`,
@@ -75,6 +81,25 @@ export const DOOR_COPY = {
   failed: "จองไม่สำเร็จ ลองอีกครั้ง",
   signedOut: "เข้าสู่ระบบใหม่อีกครั้ง",
 } as const;
+
+/** The longest topic a team can send with a booking. */
+export const TOPIC_MAX = 300;
+
+/**
+ * What the team typed about their talk, ready to store: trimmed, runs of
+ * blank lines closed up, cut to TOPIC_MAX. null when it is not text or empty.
+ */
+export function cleanTopic(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const text = raw
+    .replace(/\r\n?/g, "\n")
+    .replace(/[^\S\n]+/g, " ")
+    .replace(/ ?\n ?/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+  return text ? Array.from(text).slice(0, TOPIC_MAX).join("").trim() : null;
+}
+
 
 /**
  * The owners' group Q&A on the same page (Big, 2026-12-01): every session,
@@ -166,11 +191,23 @@ export function mentorBusy(open: number, booked: number): MentorBusy {
   return booked > open ? "busy" : null;
 }
 
+/** What students call a mentor: the nickname when they gave one, else the full name. */
+export function mentorCallName(m: { name: string; nickname?: string }): string {
+  return m.nickname?.trim() || m.name;
+}
+
+/** The line under a mentor's name: the full name when a nickname leads, then specialty and place. */
+export function mentorSubLine(m: { name: string; nickname?: string; title?: string | null; org?: string | null }): string {
+  const nick = m.nickname?.trim();
+  return [nick && nick !== m.name.trim() ? m.name : null, m.title, m.org].filter(Boolean).join(" · ");
+}
+
 export type DoorMentorView = MentorDoorMentor & {
   days: DoorDayView[];
   /** Open slots this team can still book. */
   open: number;
   /** From the mentor's profile (loadMentorCards), when they added one. */
+  nickname?: string;
   photoUrl?: string | null;
   bio?: string;
   links?: MentorLink[];

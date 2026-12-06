@@ -20,11 +20,12 @@ import type { MentorProfile, MentorAvailabilitySlot, MentorSessionType } from "@
 type Slot = { day_of_week: number; hour: number; minute: number };
 
 const PROFILE_FIELDS: Array<{
-  name: "full_name" | "profession" | "institution";
+  name: "full_name" | "nickname" | "profession" | "institution";
   label: string;
   hint: string;
 }> = [
   { name: "full_name", label: "ชื่อ-นามสกุล", hint: "Full name" },
+  { name: "nickname", label: "ชื่อเล่น", hint: "Nickname · นักเรียนเรียกคุณด้วยชื่อนี้" },
   { name: "profession", label: "ความถนัด", hint: "Specialty" },
   { name: "institution", label: "มหาวิทยาลัย หรือที่ทำงาน", hint: "University or workplace" },
 ];
@@ -44,6 +45,7 @@ export default function MentorProfilePage() {
   const [lineError, setLineError] = useState("");
   const [form, setForm] = useState({
     full_name: "",
+    nickname: "",
     profession: "",
     institution: "",
     bio: "",
@@ -70,6 +72,7 @@ export default function MentorProfilePage() {
         }
         setForm({
           full_name: m.full_name,
+          nickname: m.nickname ?? "",
           profession: m.profession,
           institution: m.institution,
           bio: m.bio,
@@ -249,7 +252,7 @@ export default function MentorProfilePage() {
             {PROFILE_FIELDS.map((f) => (
               <label key={f.name} className="block">
                 <FieldLabel hint={f.hint}>{f.label}</FieldLabel>
-                <input name={f.name} type="text" value={form[f.name]} onChange={handleChange} required className={FIELD_CLASS} style={FIELD} />
+                <input name={f.name} type="text" value={form[f.name]} onChange={handleChange} required={f.name !== "nickname"} maxLength={f.name === "nickname" ? 40 : undefined} className={FIELD_CLASS} style={FIELD} />
               </label>
             ))}
             <label className="block">

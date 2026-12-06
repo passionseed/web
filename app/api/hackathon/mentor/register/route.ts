@@ -25,7 +25,7 @@ const PER_IP_PER_HOUR = 5;
 
 /**
  * POST /api/hackathon/mentor/register
- * Body: { full_name, email, password, profession, institution, bio }
+ * Body: { full_name, nickname?, email, password, profession, institution, bio }
  *
  * A university-level mentor signs up for Elemental (reopened 2026-12-05,
  * problem owners still use /hackathon/elemental/owner). The profile starts

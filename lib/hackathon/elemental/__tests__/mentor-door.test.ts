@@ -1,7 +1,7 @@
 /**
  * @jest-environment node
  */
-import { DOOR_COPY, bookingTeamLabel, groupDoor, mentorBusy, mentorLinks, noTeamNote, noTeamStep } from "../mentor-door";
+import { DOOR_COPY, TOPIC_MAX, bookingTeamLabel, cleanTopic, groupDoor, mentorCallName, mentorSubLine, mentorBusy, mentorLinks, noTeamNote, noTeamStep } from "../mentor-door";
 
 const M1 = "00000000-0000-4000-8000-0000000000a1";
 const M2 = "00000000-0000-4000-8000-0000000000b1";
@@ -85,6 +85,23 @@ describe("web mentor door", () => {
   test("the team as a mentor sees it: plot, element, project, never a person", () => {
     expect(bookingTeamLabel({ slot: 7, element: "fire", projectName: "Canteen Map" })).toBe("ทีม 07 · ธาตุไฟ · Canteen Map");
     expect(bookingTeamLabel({ slot: null, element: null, projectName: " " })).toBe("ทีม");
+  });
+
+  test("a topic is trimmed, closed up and cut to the limit; nothing typed is null", () => {
+    expect(cleanTopic("  ติดเรื่อง  pricing \r\n\n\n\n ขอความเห็น  ")).toBe("ติดเรื่อง pricing\n\nขอความเห็น");
+    expect(cleanTopic(" \n\t ")).toBeNull();
+    expect(cleanTopic(undefined)).toBeNull();
+    expect(cleanTopic({ text: "x" })).toBeNull();
+    expect(Array.from(cleanTopic("ก".repeat(TOPIC_MAX + 50)) ?? "")).toHaveLength(TOPIC_MAX);
+  });
+
+  test("a nickname leads and the full name moves under it; without one the full name leads", () => {
+    const m = { name: "Somchai Jaidee", title: "UX", org: "Chula" };
+    expect(mentorCallName(m)).toBe("Somchai Jaidee");
+    expect(mentorSubLine(m)).toBe("UX · Chula");
+    expect(mentorCallName({ ...m, nickname: " ต้น " })).toBe("ต้น");
+    expect(mentorSubLine({ ...m, nickname: "ต้น" })).toBe("Somchai Jaidee · UX · Chula");
+    expect(mentorSubLine({ ...m, nickname: "Somchai Jaidee" })).toBe("UX · Chula");
   });
 
   test("Thai copy: no em dashes, no น้องๆ", () => {
