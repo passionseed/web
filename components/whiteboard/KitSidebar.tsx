@@ -3,19 +3,22 @@
 import { Sidebar } from "@excalidraw/excalidraw";
 import type { ExcalidrawElementSkeleton } from "@excalidraw/excalidraw/data/transform";
 import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
-import { formatDistanceToNow } from "date-fns";
 import { memo, type ReactNode } from "react";
 
 import { CARD_KINDS, CARDS, cardSkeleton } from "@/lib/whiteboard/cards";
 import { STAMPS, STICKY_COLORS } from "@/lib/whiteboard/core";
 import { sticky, TEMPLATES } from "@/lib/whiteboard/templates";
 
+import { ago } from "./ago";
 import { insertSkeletons, viewportCenter } from "./insert";
 import { ShiftKit } from "./shift/ShiftKit";
 import type { CommentsApi } from "./useComments";
 import { VersionHistory } from "./VersionHistory";
 
 export const KIT_SIDEBAR = "board-kit";
+
+const prefersReducedMotion = () =>
+  typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 /** The kit's tabs, opened from the Apps menu. */
 export type KitTab = "create" | "shift" | "templates" | "comments" | "history" | "activity";
 /** Id of the room cards section in the "create" tab, so the Apps menu can scroll to it. */
@@ -25,7 +28,9 @@ export const KIT_CARDS_ID = "wb-kit-cards";
 export function openKit(api: ExcalidrawImperativeAPI, tab: KitTab, sectionId?: string) {
   api.toggleSidebar({ name: KIT_SIDEBAR, tab, force: true });
   if (sectionId) {
-    requestAnimationFrame(() => document.getElementById(sectionId)?.scrollIntoView({ block: "start", behavior: "smooth" }));
+    requestAnimationFrame(() =>
+      document.getElementById(sectionId)?.scrollIntoView({ block: "start", behavior: prefersReducedMotion() ? "auto" : "smooth" }),
+    );
   }
 }
 
@@ -43,6 +48,8 @@ type Props = {
   refreshFiles: () => void;
   onVersionSaved: () => void;
   onVersionsChanged: (fn: () => void) => () => void;
+  /** A person's name as the board shows it, for version history. */
+  nameOf: (userId: string) => string;
   /** Admin-only Activity tab. */
   activity?: ReactNode;
 };
@@ -180,7 +187,7 @@ export const KitSidebar = memo(function KitSidebar(props: Props) {
                 type="button"
                 onClick={() => {
                   const placed = insertSkeletons(api, t.build());
-                  api.scrollToContent(placed, { fitToViewport: true, viewportZoomFactor: 0.8, animate: true });
+                  api.scrollToContent(placed, { fitToViewport: true, viewportZoomFactor: 0.8, animate: !prefersReducedMotion() });
                 }}
                 className="wb-tile flex w-full items-start gap-3 p-3 text-left"
               >
@@ -195,12 +202,16 @@ export const KitSidebar = memo(function KitSidebar(props: Props) {
         )}
 
         <Sidebar.Tab tab="comments" className="p-3">
-          <label className="wb-soft mb-3 flex items-center gap-2 text-xs">
+          <label className="wb-soft wb-check-row mb-3 flex items-center gap-2 text-xs">
             <input type="checkbox" checked={props.showResolved} onChange={(e) => props.onShowResolved(e.target.checked)} />
             แสดงที่ปิดแล้ว · Show resolved
           </label>
           {openThreads.length === 0 ? (
-            <p className="wb-soft py-8 text-center text-sm">ยังไม่มีคอมเมนต์ กดปุ่มคอมเมนต์ที่แถบด้านล่าง แล้วคลิกบนบอร์ด</p>
+            <p className="wb-soft py-8 text-center text-sm">
+              {comments.threads.length > 0
+                ? "ไม่มีคอมเมนต์ที่ยังเปิดอยู่"
+                : "ยังไม่มีคอมเมนต์ กดปุ่มคอมเมนต์ที่แถบด้านล่าง แล้วคลิกบนบอร์ด"}
+            </p>
           ) : (
             <ul className="space-y-2">
               {openThreads.map((t) => (
@@ -214,15 +225,16 @@ export const KitSidebar = memo(function KitSidebar(props: Props) {
                           appState: { scrollX: -t.x + width / 2 / zoom.value, scrollY: -t.y + height / 2 / zoom.value },
                         });
                       }
+                      // On a phone the kit covers the pin: close it first.
+                      if (window.matchMedia("(max-width: 730px)").matches) api.toggleSidebar({ name: KIT_SIDEBAR, force: false });
                       props.onOpenThread(t.id);
                     }}
-                    className={`wb-tile w-full p-2.5 text-left ${
-                      t.resolvedAt ? "opacity-50" : ""
-                    }`}
+                    className="wb-tile w-full p-2.5 text-left"
                   >
                     <p className="text-xs">
                       <span className="font-semibold">{t.authorName}</span>{" "}
-                      <span className="wb-soft">{formatDistanceToNow(new Date(t.createdAt), { addSuffix: true })}</span>
+                      <span className="wb-soft">{ago(t.createdAt)}</span>
+                      {t.resolvedAt && <span className="wb-soft"> · ✓ ปิดแล้ว</span>}
                     </p>
                     <p className="line-clamp-2 text-sm">{t.body}</p>
                     {t.replies.length > 0 && (
@@ -246,6 +258,7 @@ export const KitSidebar = memo(function KitSidebar(props: Props) {
             refreshFiles={props.refreshFiles}
             onVersionSaved={props.onVersionSaved}
             onVersionsChanged={props.onVersionsChanged}
+            nameOf={props.nameOf}
           />
         </Sidebar.Tab>
 

@@ -66,7 +66,7 @@ export function BlockForm({
 
   return (
     <form
-      className="space-y-2"
+      className={`space-y-2 ${grain ? "wb-block-form" : ""}`}
       onKeyDown={(e) => e.stopPropagation()}
       onSubmit={async (e) => {
         e.preventDefault();
