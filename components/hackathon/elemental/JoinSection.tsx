@@ -119,7 +119,7 @@ export function JoinSection({ joinHref, open, shareLive = false }: { joinHref: s
         {/* Where the fee goes (Big, 2026-11-22): all of it, after the hackathon's costs, hosts Request for Winners. */}
         <p className="mt-6 max-w-2xl text-base leading-relaxed" style={{ fontFamily: BODY, color: EL.inkSoft }}>
           เราไม่เก็บกำไรจากงานนี้ ค่าสมัครที่เหลือหลังหักค่าจัดงาน นำไปจัด{" "}
-          <Link href="/request-for-winners" className={`underline underline-offset-4 ${FOCUS_INK}`} style={{ color: EL.ink }}>
+          <Link href="/rfw" className={`underline underline-offset-4 ${FOCUS_INK}`} style={{ color: EL.ink }}>
             Request for Winners
           </Link>{" "}
           ทั้งหมด ให้ผลงานที่ดีที่สุดได้ไปต่อจนเป็นธุรกิจจริง

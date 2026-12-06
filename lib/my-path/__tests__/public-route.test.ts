@@ -58,7 +58,10 @@ test("Crawler files and portfolio guides are readable without login", () => {
 test("Request for Winners is readable without an account", () => {
   // Contest winners and their parents land here from posts. A login wall
   // would stop them before they read anything.
+  assert.equal(isPublicRoute("/rfw"), true);
   assert.equal(isPublicRoute("/request-for-winners"), true);
+  // Its form posts here without an account.
+  assert.equal(isPublicRoute("/api/rfw/apply"), true);
 });
 
 test("The BAScii internship page is reachable without an account", () => {

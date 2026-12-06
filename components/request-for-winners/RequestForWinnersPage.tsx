@@ -1,292 +1,375 @@
-import Link from "next/link";
+import "@/components/shift/round/shiftRound.css";
+import "@/components/home/home.css";
 
+import Image from "next/image";
+import type { ReactNode } from "react";
+
+import cinema from "@/components/hackathon/elemental/elemental-cinema.module.css";
 import { trirong } from "@/components/hackathon/elemental/fonts";
-import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
+import { KEY_VISUAL_MEDIA } from "@/components/hackathon/elemental/media";
+import {
+  Body,
+  EditorialLink,
+  Fine,
+  H2,
+  PrimaryButton,
+  Tag,
+  surfaceVars,
+  v,
+} from "@/components/hackathon/elemental/share/ui";
+import shell from "@/components/hackathon/elemental/share/shell.module.css";
+import {
+  EL,
+  EL_FONT,
+  EL_GROUND,
+} from "@/components/hackathon/poster/elemental/brand";
+import { SiteFooter } from "@/components/site/SiteFooter";
+import { SiteNav } from "@/components/site/SiteNav";
+import type { LeadCta } from "@/lib/content/home-lead";
 
+import { FORM_COPY, PAGE_COPY } from "./copy";
 import {
   RFW,
   SOON_TH,
+  acceptingApplications,
   maybeThaiDate,
-  opensLine,
   priceLine,
+  startsLine,
+  startsShort,
   weekLines,
 } from "./facts";
+import { RfwApplyForm } from "./RfwApplyForm";
 
-const BODY_FONT = "var(--font-bai-jamjuree), sans-serif";
-const LINE = "border-[#f3efe6]/16";
+const GROUND = EL_GROUND.bg;
+const CREAM_SOFT = "#d6d0c4";
+/** A soft dark halo so cream type holds over the photo. */
+const OVER_PHOTO = "0 1px 2px rgba(0,0,0,0.55), 0 0 18px rgba(12,13,12,0.7)";
+/** Same left edge as the hero; text stays at a readable width inside it. */
+const COLUMN = "mx-auto w-full max-w-5xl px-5 sm:px-8";
+const TEXT = "max-w-3xl";
 
-/** A fact, or a quiet "announced soon" when the brain still says (fill in). */
-function Fact({ value }: { value: string | null }) {
-  if (value) return <>{value}</>;
-  return (
-    <span
-      className="border-b border-dashed border-[#f3efe6]/40"
-      style={{ color: EL.creamSoft }}
-    >
-      {SOON_TH}
-    </span>
-  );
-}
+/** The nav button on this page asks for this page's form, not the site-wide lead. */
+const NAV_CTA: LeadCta = {
+  kind: "hackathon",
+  href: "#apply",
+  label: `สมัคร ${RFW.name}`,
+  short: "สมัคร RFW",
+};
 
-function SectionTitle({ children }: { children: React.ReactNode }) {
-  return (
-    <h2
-      className="text-[#faf8f4]"
-      style={{
-        fontFamily: EL_FONT.display,
-        fontSize: "clamp(2rem, 4.5vw, 3.5rem)",
-        fontWeight: 200,
-        lineHeight: 1.15,
-      }}
-    >
-      {children}
-    </h2>
-  );
-}
+const display = (
+  weight: 200 | 300,
+  size: string | number,
+  lineHeight: number,
+) => ({
+  fontFamily: EL_FONT.display,
+  fontWeight: weight,
+  fontSize: size,
+  lineHeight,
+});
 
-/** A label on the left, its answer on the right; stacks on phones. */
-function Row({
-  label,
-  children,
-}: {
-  label: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <li
-      className={`grid grid-cols-1 gap-2 border-b ${LINE} py-6 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] sm:gap-8`}
-    >
-      <span
-        className="text-xl text-[#faf8f4] sm:text-2xl"
-        style={{ fontFamily: EL_FONT.display, fontWeight: 300 }}
-      >
-        {label}
-      </span>
-      <span
-        className="text-base leading-relaxed text-[#e8e3d9] sm:text-lg"
-        style={{ fontFamily: BODY_FONT }}
-      >
-        {children}
-      </span>
-    </li>
-  );
-}
-
-/** A full-width band with a hairline on top. */
-function Section({ children }: { children: React.ReactNode }) {
-  return (
-    <section className={`border-t ${LINE} py-20 sm:py-28`}>
-      <div className="mx-auto max-w-6xl px-5 sm:px-10">{children}</div>
-    </section>
-  );
-}
-
-/** One step in the 4 weeks: a mono tag on the left, what happens on the right. */
-function TimelineRow({
+function HeroFact({
   tag,
-  tagColor,
-  children,
+  value,
+  sub,
 }: {
   tag: string;
-  tagColor: string;
-  children: React.ReactNode;
+  value: string;
+  sub?: string;
 }) {
   return (
-    <li
-      className={`grid grid-cols-[90px_1fr] items-baseline gap-4 border-b ${LINE} py-5 sm:grid-cols-[140px_1fr]`}
-    >
-      <span
-        className="text-xs tracking-[0.06em]"
-        style={{ fontFamily: EL_FONT.mono, color: tagColor }}
+    <div className="min-w-0">
+      <dt>
+        <Tag>{tag}</Tag>
+      </dt>
+      <dd
+        className="mt-1"
+        style={{
+          ...display(300, "clamp(1.25rem, 3vw, 1.5rem)", 1.3),
+          color: EL.cream,
+        }}
       >
-        {tag}
-      </span>
-      {children}
-    </li>
+        {value}
+      </dd>
+      {sub && (
+        <dd className="mt-0.5 text-xs leading-5" style={{ color: CREAM_SOFT }}>
+          {sub}
+        </dd>
+      )}
+    </div>
   );
 }
 
-function ApplyAction() {
-  const opens = opensLine();
-  if (RFW.applyUrl) {
-    return (
-      <Link
-        href={RFW.applyUrl}
-        className="inline-block bg-[#f3efe6] px-7 py-4 text-lg text-[#1d211f] transition-colors hover:bg-[#ffd57a]"
-        style={{ fontFamily: BODY_FONT, fontWeight: 600 }}
-      >
-        สมัคร {RFW.name}
-      </Link>
-    );
-  }
+/** The calm valley from the Elemental key visual: ink title on the sky, cream copy on the ground. */
+function Hero({ open }: { open: boolean }) {
+  const price = priceLine(RFW.priceBaht);
+  const closes = maybeThaiDate(RFW.closesOn);
   return (
-    <p
-      className={`inline-block border ${LINE} px-7 py-4 text-lg text-[#faf8f4]`}
-      style={{ fontFamily: BODY_FONT }}
+    <header
+      className="relative isolate overflow-hidden"
+      style={{ backgroundColor: GROUND }}
     >
-      เปิดรับสมัคร {opens}
-    </p>
-  );
-}
-
-function Hero() {
-  const details: [string, string | null][] = [
-    ["เปิดรับสมัคร", opensLine()],
-    ["ระยะเวลา", `${RFW.weeks} สัปดาห์`],
-    ["Demo Day", maybeThaiDate(RFW.demoDayOn)],
-    ["ค่าเข้าร่วม", priceLine(RFW.priceBaht)],
-  ];
-  return (
-    <header className="mx-auto max-w-6xl px-5 pb-20 pt-28 sm:px-10 sm:pb-28 sm:pt-40">
-      <p
-        className="text-2xl italic sm:text-3xl"
+      <Image
+        src={KEY_VISUAL_MEDIA.scenePoster}
+        alt=""
+        fill
+        priority
+        sizes="100vw"
+        className="-z-10 object-cover object-[50%_40%] md:object-[60%_35%]"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-24"
         style={{
-          fontFamily: EL_FONT.display,
-          fontWeight: 300,
-          color: EL.flameCore,
+          background:
+            "linear-gradient(to bottom, rgba(12,13,12,0.6), transparent)",
         }}
-      >
-        {RFW.name}
-      </p>
-      <h1
-        className="mt-4 max-w-4xl text-[#faf8f4]"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-[74%] md:h-[62%]"
         style={{
-          fontFamily: EL_FONT.display,
-          fontSize: "clamp(2.5rem, 6.5vw, 5.5rem)",
-          fontWeight: 200,
-          lineHeight: 1.1,
+          background: `linear-gradient(to top, ${GROUND} 0%, rgba(12,13,12,0.95) 42%, rgba(12,13,12,0.78) 62%, rgba(12,13,12,0.35) 84%, transparent 100%)`,
         }}
-      >
-        เคยชนะการแข่งขันมาแล้ว เอาผลงานนั้นไปทำให้เป็นธุรกิจจริง
-      </h1>
-      <p
-        className="mt-8 max-w-2xl text-base leading-relaxed text-[#e8e3d9] sm:text-xl"
-        style={{ fontFamily: BODY_FONT }}
-      >
-        บ่มเพาะ {RFW.weeks} สัปดาห์ ทำงานกับทีมบน PassionSeed whiteboard
-        มีเช็กอินทุกสัปดาห์ และจบด้วย Demo Day
-      </p>
+      />
 
-      <dl className={`mt-14 grid grid-cols-2 border-t ${LINE} sm:grid-cols-4`}>
-        {details.map(([label, value]) => (
-          <div key={label} className={`border-b ${LINE} py-5 pr-4`}>
-            <dt
-              className="text-xs tracking-[0.06em]"
-              style={{ fontFamily: EL_FONT.mono, color: EL.creamSoft }}
+      <div className="flex min-h-[clamp(620px,92svh,900px)] flex-col justify-between">
+        <div className="mx-auto w-full max-w-5xl px-5 pt-28 sm:px-8 sm:pt-32">
+          <h1
+            style={{
+              fontFamily: EL_FONT.display,
+              color: EL.ink,
+              lineHeight: 0.95,
+            }}
+          >
+            <span
+              className="block tracking-tight"
+              style={{
+                fontSize: "clamp(3rem, min(11vw, 12svh), 7.5rem)",
+                fontWeight: 200,
+              }}
             >
-              {label}
-            </dt>
-            <dd
-              className="mt-2 text-lg text-[#faf8f4] sm:text-xl"
-              style={{ fontFamily: EL_FONT.display, fontWeight: 300 }}
+              Request for
+            </span>
+            <span
+              className="block italic tracking-tight"
+              style={{
+                fontSize: "clamp(3.2rem, min(12vw, 13svh), 8rem)",
+                fontWeight: 300,
+              }}
             >
-              <Fact value={value} />
-            </dd>
+              Winners
+            </span>
+          </h1>
+        </div>
+
+        <div className="mx-auto w-full max-w-5xl px-5 pb-14 pt-10 sm:px-8 sm:pb-16">
+          <p
+            className="text-[clamp(1.4rem,3.4vw,2.1rem)] leading-snug"
+            style={{
+              fontFamily: EL_FONT.display,
+              fontWeight: 300,
+              color: EL.cream,
+              textShadow: OVER_PHOTO,
+            }}
+          >
+            {PAGE_COPY.headline[0]}
+            <br />
+            {PAGE_COPY.headline[1]}
+          </p>
+          <p
+            className="mt-4 max-w-2xl text-sm leading-relaxed sm:text-base"
+            style={{ color: CREAM_SOFT, textShadow: OVER_PHOTO }}
+          >
+            {PAGE_COPY.pitch(RFW.weeks)}
+          </p>
+
+          <dl
+            className={`mt-8 grid grid-cols-2 gap-x-6 gap-y-5 border-t pt-6 ${price ? "sm:grid-cols-4" : "sm:grid-cols-3"}`}
+            style={{ borderColor: "rgba(243,239,230,0.18)" }}
+          >
+            <HeroFact
+              tag="สมัคร"
+              value={open ? "เปิดแล้ว" : "ปิดแล้ว"}
+              sub={open ? `ปิดรับ ${closes ?? SOON_TH}` : undefined}
+            />
+            <HeroFact
+              tag="ระยะเวลา"
+              value={`${RFW.weeks} สัปดาห์`}
+              sub="จบด้วย Demo Day"
+            />
+            <HeroFact
+              tag="เริ่ม"
+              value={startsShort()}
+              sub={RFW.startsOn ? undefined : "หลัง Demo Day ของ Elemental"}
+            />
+            {price && <HeroFact tag="ค่าเข้าร่วม" value={price} />}
+          </dl>
+
+          <div className="mt-10 flex flex-col items-start gap-5 sm:flex-row sm:items-center sm:gap-8">
+            {open && (
+              <PrimaryButton href="#apply" arrow>
+                {PAGE_COPY.apply}
+              </PrimaryButton>
+            )}
+            <EditorialLink href="/shift/next" size="sm">
+              {PAGE_COPY.notWonYet}
+            </EditorialLink>
           </div>
-        ))}
-      </dl>
-
-      <div className="mt-12 flex flex-col items-start gap-6 sm:flex-row sm:items-center">
-        <ApplyAction />
-        <Link
-          href="/hackathon"
-          className="text-base text-[#e8e3d9] underline underline-offset-4 hover:text-[#faf8f4]"
-          style={{ fontFamily: BODY_FONT }}
-        >
-          ยังไม่เคยชนะ? เริ่มที่ Elemental Hackathon
-        </Link>
+        </div>
       </div>
     </header>
   );
 }
 
+function Section({
+  id,
+  title,
+  children,
+  className,
+}: {
+  id: string;
+  title: ReactNode;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <section
+      aria-labelledby={`${id}-title`}
+      className={`border-t py-16 sm:py-24 ${className ?? ""}`}
+      style={{ borderColor: v.rule }}
+    >
+      <div className={COLUMN}>
+        <div className={TEXT}>
+          <h2
+            id={`${id}-title`}
+            className="text-balance"
+            style={display(200, "clamp(2rem, 5vw, 3.25rem)", 1.15)}
+          >
+            {title}
+          </h2>
+          {children}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** A label on the left, its answer on the right; stacks on phones. */
+function Row({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <li
+      className="grid grid-cols-1 gap-1.5 border-b py-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] sm:gap-8"
+      style={{ borderColor: v.rule }}
+    >
+      <span style={display(300, 20, 1.4)}>{label}</span>
+      <Body secondary={false}>{children}</Body>
+    </li>
+  );
+}
+
 function WhoCanApply() {
   return (
-    <Section>
-      <SectionTitle>ใครสมัครได้</SectionTitle>
-      <ul className={`mt-10 border-t ${LINE}`}>
-        <Row label="นักเรียนที่เคยชนะการแข่งขัน">
-          ชนะรายการไหนก็สมัครได้ ไม่จำเป็นต้องเป็นรายการของ PassionSeed
-        </Row>
-        <Row label="รายการที่นับ">
-          <Fact value={RFW.whichContestsTh} />
-        </Row>
-        <Row label="หลักฐานที่ใช้สมัคร">
-          <Fact value={RFW.proofTh} />
-        </Row>
-        <Row label="ทีมจาก Elemental Hackathon">
-          ผลงานที่ดีที่สุดจาก Elemental ได้ต่อยอดในโครงการนี้
-        </Row>
+    <Section id="who" title={PAGE_COPY.whoTitle}>
+      <ul className="mt-10 border-t" style={{ borderColor: v.rule }}>
+        {PAGE_COPY.who.map((row) => (
+          <Row key={row.label} label={row.label}>
+            {row.body}
+          </Row>
+        ))}
       </ul>
     </Section>
   );
 }
 
-function FourWeeks() {
+/**
+ * The 4 weeks as a track: one cell per week, then Demo Day in the flame colour.
+ * A week's line shows once the brain plans it; until then the cell is only its number.
+ */
+function WeekTrack() {
   const weeks = weekLines(RFW.weeks, RFW.weeksTh);
   return (
-    <Section>
-      <SectionTitle>
-        {RFW.weeks} สัปดาห์
-        <span
-          className="block italic"
-          style={{ fontWeight: 300, color: EL.flameCore }}
+    <ol
+      className="mt-10 grid grid-cols-1 sm:grid-cols-5"
+      aria-label={PAGE_COPY.weeksSub}
+    >
+      {weeks.map((line, i) => (
+        <li
+          key={i}
+          className="flex gap-4 border-l-2 py-4 pl-4 sm:block sm:border-l-0 sm:border-t-2 sm:py-0 sm:pl-0 sm:pr-4 sm:pt-4"
+          style={{ borderColor: `rgba(243,239,230,${0.3 + i * 0.15})` }}
         >
-          จากผลงานในการแข่งขัน สู่ธุรกิจจริง
-        </span>
-      </SectionTitle>
-      <ol className={`mt-10 border-t ${LINE}`}>
-        {weeks.map((line, i) => (
-          <TimelineRow key={i} tag={`สัปดาห์ ${i + 1}`} tagColor={EL.toxicCyan}>
-            <span
-              className="text-base text-[#faf8f4] sm:text-lg"
-              style={{ fontFamily: BODY_FONT }}
-            >
-              <Fact value={line} />
-            </span>
-          </TimelineRow>
-        ))}
-        <TimelineRow tag="Demo Day" tagColor={EL.flame}>
+          <Tag>{PAGE_COPY.week(i + 1)}</Tag>
+          {line && <Body className="sm:mt-2">{line}</Body>}
+        </li>
+      ))}
+      <li
+        className="flex gap-4 border-l-2 py-4 pl-4 sm:block sm:border-l-0 sm:border-t-2 sm:py-0 sm:pl-0 sm:pt-4"
+        style={{ borderColor: EL.flameCore }}
+      >
+        <Tag tone="action">{PAGE_COPY.demoDay}</Tag>
+        <Body className="sm:mt-2">
+          <span style={{ color: EL.flameCore }}>{PAGE_COPY.demoDayLine}</span>
+        </Body>
+      </li>
+    </ol>
+  );
+}
+
+function FourWeeks() {
+  const demoDay = maybeThaiDate(RFW.demoDayOn);
+  const price = priceLine(RFW.priceBaht);
+  const closes = maybeThaiDate(RFW.closesOn);
+  const pending = [
+    !RFW.weeksTh && PAGE_COPY.weekPlanItem,
+    !demoDay && "วัน Demo Day",
+    !price && PAGE_COPY.priceLabel,
+    !RFW.formatTh && "รูปแบบออนไลน์หรือตัวจริง",
+    !closes && "วันปิดรับสมัคร",
+  ].filter((item): item is string => Boolean(item));
+
+  return (
+    <Section
+      id="weeks"
+      title={
+        <>
+          {PAGE_COPY.weeksTitle(RFW.weeks)}
           <span
-            className="text-base sm:text-lg"
-            style={{ fontFamily: BODY_FONT, color: EL.flameCore }}
+            className="block italic"
+            style={{ fontWeight: 300, color: EL.flameCore }}
           >
-            นำเสนอผลงานบนเวที Demo Day ·{" "}
-            <Fact value={maybeThaiDate(RFW.demoDayOn)} />
+            {PAGE_COPY.weeksSub}
           </span>
-        </TimelineRow>
-      </ol>
-      <ul className={`mt-10 border-t ${LINE}`}>
-        <Row label="ทำงานที่ไหน">PassionSeed whiteboard และเช็กอินทุกสัปดาห์</Row>
-        <Row label="ออนไลน์หรือตัวจริง">
-          <Fact value={RFW.formatTh} />
-        </Row>
+        </>
+      }
+    >
+      <WeekTrack />
+      <ul className="mt-12 border-t" style={{ borderColor: v.rule }}>
+        <Row label={PAGE_COPY.whereLabel}>{PAGE_COPY.where}</Row>
+        <Row label={PAGE_COPY.startsLabel}>{startsLine()}</Row>
+        {demoDay && <Row label={PAGE_COPY.demoDayLabel}>{demoDay}</Row>}
+        {price && <Row label={PAGE_COPY.priceLabel}>{price}</Row>}
+        {RFW.formatTh && (
+          <Row label={PAGE_COPY.formatLabel}>{RFW.formatTh}</Row>
+        )}
+        {closes && <Row label={PAGE_COPY.closesLabel}>{closes}</Row>}
       </ul>
+      {pending.length > 0 && (
+        <Fine className="mt-5">{PAGE_COPY.pending(pending)}</Fine>
+      )}
     </Section>
   );
 }
 
 function GiveAndGet() {
-  const get = [
-    `เวลา ${RFW.weeks} สัปดาห์เพื่อทำผลงานให้เป็นธุรกิจจริง`,
-    "เช็กอินกับทีมทุกสัปดาห์",
-    "เวที Demo Day เพื่อนำเสนอผลงาน",
-  ];
-  const ask = ["เล่าประสบการณ์ของคุณให้คนอื่นฟัง", "ช่วยบอกต่อ PassionSeed"];
-  const column = (title: string, items: string[], color: string) => (
+  const column = (title: string, items: readonly string[], color: string) => (
     <div>
-      <h3
-        className="text-2xl text-[#faf8f4] sm:text-3xl"
-        style={{ fontFamily: EL_FONT.display, fontWeight: 200 }}
-      >
-        {title}
-      </h3>
-      <ul className={`mt-6 border-t ${LINE}`}>
+      <h3 style={display(200, "clamp(1.6rem, 3.5vw, 2rem)", 1.25)}>{title}</h3>
+      <ul className="mt-6 border-t" style={{ borderColor: v.rule }}>
         {items.map((item) => (
           <li
             key={item}
-            className={`border-b ${LINE} py-4 text-base sm:text-lg`}
-            style={{ fontFamily: BODY_FONT, color }}
+            className="border-b py-4 text-base sm:text-lg"
+            style={{ borderColor: v.rule, fontFamily: EL_FONT.body, color }}
           >
             {item}
           </li>
@@ -295,10 +378,16 @@ function GiveAndGet() {
     </div>
   );
   return (
-    <section className={`border-t ${LINE} py-20 sm:py-28`}>
-      <div className="mx-auto grid max-w-6xl grid-cols-1 gap-14 px-5 sm:px-10 md:grid-cols-2">
-        {column("สิ่งที่คุณได้", get, "#faf8f4")}
-        {column("สิ่งที่เราขอ", ask, "#e8e3d9")}
+    <section
+      aria-label={`${PAGE_COPY.getTitle} และ${PAGE_COPY.askTitle}`}
+      className="border-t py-16 sm:py-24"
+      style={{ borderColor: v.rule }}
+    >
+      <div className={COLUMN}>
+        <div className={`${TEXT} grid grid-cols-1 gap-14 md:grid-cols-2`}>
+          {column(PAGE_COPY.getTitle, PAGE_COPY.get(RFW.weeks), EL.cream)}
+          {column(PAGE_COPY.askTitle, PAGE_COPY.ask, CREAM_SOFT)}
+        </div>
       </div>
     </section>
   );
@@ -307,78 +396,105 @@ function GiveAndGet() {
 /** Where the money goes (Big, 2026-11-22): every baht of Elemental fees left after its costs hosts this. */
 function WhereTheMoneyGoes() {
   return (
-    <Section>
-      <SectionTitle>เงินจาก Elemental ไปไหน</SectionTitle>
-      <p
-        className="mt-6 max-w-2xl text-base leading-relaxed text-[#e8e3d9] sm:text-lg"
-        style={{ fontFamily: BODY_FONT }}
-      >
-        เราไม่เก็บกำไรจาก Elemental Hackathon ค่าสมัครที่เหลือหลังหักค่าจัดงาน นำมาจัด{" "}
-        {RFW.name} ทั้งหมด และเงินจากผู้สนับสนุนใช้เป็นเงินรางวัลและจัดโครงการนี้
-        เพื่อให้ผลงานของผู้ชนะได้ไปต่อจนเป็นธุรกิจจริง
-      </p>
-      <Link
-        href="/hackathon/elemental/sponsor"
-        className="mt-6 inline-block text-base text-[#e8e3d9] underline underline-offset-4 hover:text-[#faf8f4]"
-        style={{ fontFamily: BODY_FONT }}
-      >
-        อยากร่วมสนับสนุน? ดูข้อเสนอสำหรับผู้สนับสนุน
-      </Link>
+    <Section id="money" title={PAGE_COPY.moneyTitle}>
+      <Body className="mt-6 max-w-2xl">{PAGE_COPY.money(RFW.name)}</Body>
+      <div className="mt-6">
+        <EditorialLink href="/hackathon/elemental/sponsor" size="sm">
+          {PAGE_COPY.sponsorLink}
+        </EditorialLink>
+      </div>
     </Section>
   );
 }
 
-function SafeSpace() {
+function ForParents() {
   return (
-    <Section>
-      <SectionTitle>สำหรับผู้ปกครอง</SectionTitle>
-      <p
-        className="mt-6 max-w-2xl text-base leading-relaxed text-[#e8e3d9] sm:text-lg"
-        style={{ fontFamily: BODY_FONT }}
-      >
-        ทุกการพูดคุยอยู่ในพื้นที่ของทีมที่ทุกคนในทีมเห็น ไม่มีแชตส่วนตัวระหว่างผู้ใหญ่กับนักเรียน
-      </p>
+    <Section id="parents" title={PAGE_COPY.parentsTitle}>
+      <Body className="mt-6 max-w-2xl">{PAGE_COPY.parents}</Body>
     </Section>
   );
 }
 
-function Closing() {
+function Apply({ open }: { open: boolean }) {
   return (
-    <section className={`border-t ${LINE} py-24 sm:py-32`}>
-      <div className="mx-auto flex max-w-6xl flex-col items-start gap-8 px-5 sm:px-10">
-        <p
-          className="max-w-3xl text-[#faf8f4]"
-          style={{
-            fontFamily: EL_FONT.display,
-            fontSize: "clamp(1.75rem, 4vw, 3rem)",
-            fontWeight: 200,
-            lineHeight: 1.2,
-          }}
-        >
-          ชนะมาแล้ว อย่าให้ผลงานจบแค่บนเวที
-        </p>
-        <ApplyAction />
+    <section
+      id="apply"
+      aria-labelledby="apply-title"
+      className="scroll-mt-20 border-t py-16 sm:py-24"
+      style={{ borderColor: v.rule }}
+    >
+      <div className={COLUMN}>
+        <div className="max-w-xl">
+          <p
+            className="text-balance"
+            style={display(200, "clamp(1.9rem, 5vw, 2.75rem)", 1.2)}
+          >
+            {PAGE_COPY.closing}
+          </p>
+          <H2 id="apply-title" className="mt-8">
+            {PAGE_COPY.applyTitle(RFW.name)}
+          </H2>
+          {open ? (
+            <>
+              <Body secondary className="mt-2">
+                {PAGE_COPY.applyLead}
+              </Body>
+              <div className="mt-10">
+                <RfwApplyForm />
+              </div>
+            </>
+          ) : (
+            <Body className="mt-3">{PAGE_COPY.closed}</Body>
+          )}
+        </div>
       </div>
     </section>
   );
 }
 
 /**
- * /request-for-winners: the public page for students who have won a contest.
- * Same type and colours as the Elemental pages, without the pollution art,
- * because the program is open to winners of any contest. Every fact comes
- * from ./facts.ts.
+ * /rfw: the public page for students who have won a contest, with its
+ * application form. The site's nav and footer around the Elemental type and
+ * colours: the program is PassionSeed's, paid for by Elemental's fees. Every
+ * fact comes from ./facts.ts.
  */
 export function RequestForWinnersPage() {
+  const open = acceptingApplications();
   return (
-    <main className={`${trirong.variable} min-h-screen bg-[#0c0d0c]`}>
-      <Hero />
-      <WhoCanApply />
-      <FourWeeks />
-      <GiveAndGet />
-      <WhereTheMoneyGoes />
-      <SafeSpace />
-      <Closing />
-    </main>
+    <div
+      className="site-shell relative min-h-screen font-bai-jamjuree antialiased"
+      style={{ backgroundColor: GROUND, color: EL.cream }}
+    >
+      <SiteNav
+        cta={
+          open
+            ? NAV_CTA
+            : {
+                ...NAV_CTA,
+                href: "#weeks",
+                label: FORM_COPY.closed,
+                short: FORM_COPY.closed,
+              }
+        }
+      />
+      <main
+        className={`${trirong.variable} ${shell.surface} ${cinema.cinemaRoot}`}
+        style={{
+          ...surfaceVars("ground"),
+          backgroundColor: GROUND,
+          color: EL_GROUND.text,
+        }}
+      >
+        <div className={cinema.filmGrain} aria-hidden="true" />
+        <Hero open={open} />
+        <WhoCanApply />
+        <FourWeeks />
+        <GiveAndGet />
+        <WhereTheMoneyGoes />
+        <ForParents />
+        <Apply open={open} />
+      </main>
+      <SiteFooter />
+    </div>
   );
 }
