@@ -27,7 +27,7 @@ import type { ElementalPublicIsland } from "@/lib/supabase/elemental";
 import { ISLAND_COPY } from "../copy";
 import styles from "../island.module.css";
 import { PICTURE_SIZE, elementLevels, liveVersion, plotHotspots, plotSheet, viewerPlot, type IslandViewer } from "../model";
-import { HUD_ROOM, SCREEN_ROOM, canZoom, immersiveLayout } from "./layout";
+import { HUD_ROOM, HUD_ROOM_MINE, SCREEN_ROOM, canZoom, immersiveLayout, startsWhole } from "./layout";
 import { PlotSheet } from "./PlotSheet";
 import { SheetFrame } from "./SheetFrame";
 
@@ -71,6 +71,24 @@ function subscribeWide(onChange: () => void): () => void {
   return () => media.removeEventListener?.("change", onChange);
 }
 
+const COARSE = "(pointer: coarse)";
+
+function subscribeCoarse(onChange: () => void): () => void {
+  if (typeof window.matchMedia !== "function") return () => {};
+  const media = window.matchMedia(COARSE);
+  media.addEventListener?.("change", onChange);
+  return () => media.removeEventListener?.("change", onChange);
+}
+
+/** True on a touch screen (its main pointer is a finger): plots need finger-sized targets. */
+function useCoarsePointer(): boolean {
+  return useSyncExternalStore(
+    subscribeCoarse,
+    () => typeof window.matchMedia === "function" && window.matchMedia(COARSE).matches,
+    () => false
+  );
+}
+
 /** The layout the picture shows (its <source> media): null on the server and before hydration. */
 function useOrientation(screen: boolean): Orientation | null {
   return useSyncExternalStore(
@@ -91,13 +109,15 @@ export function ElementalIslandMap({ island, screen, viewer, src, alt, levels, l
   const box = useScreenBox(world, probe);
   const reduced = useReducedMotion();
   const orientation = useOrientation(screen);
+  const coarse = useCoarsePointer();
   const [zoomChoice, setZoomChoice] = useState<"close" | "whole" | null>(null);
   const [liveReady, setLiveReady] = useState(false);
   const [liveFailed, setLiveFailed] = useState(false);
   const [openSlot, setOpenSlot] = useState<number | null>(null);
   const [panel, setPanel] = useState<Panel | null>(null);
   const [activeSlot, setActiveSlot] = useState<number | null>(null);
-  const [ledeOpen, setLedeOpen] = useState(true);
+  // null: the default (open close up, folded over the whole island, where it would cover plots).
+  const [ledeChoice, setLedeChoice] = useState<boolean | null>(null);
 
   const interactive = !screen;
   const mine = viewerPlot(island.plots, viewer);
@@ -107,11 +127,18 @@ export function ElementalIslandMap({ island, screen, viewer, src, alt, levels, l
   const onReady = useCallback(() => setLiveReady(true), []);
   const onFail = useCallback(() => setLiveFailed(true), []);
 
-  // Phones start close up (plots easy to tap); landscape screens start on the whole island.
-  const zoom = screen ? "whole" : (zoomChoice ?? (orientation === "landscape" ? "whole" : "close"));
   const scene = PICTURE_SIZE[orientation ?? "portrait"];
-  const room = screen ? SCREEN_ROOM : HUD_ROOM;
+  const room = screen ? SCREEN_ROOM : mine ? HUD_ROOM_MINE : HUD_ROOM;
   const measure = box && orientation ? { viewW: box.w, viewH: box.h, dpr: box.dpr, sceneW: scene.width, sceneH: scene.height, safe: box.safe, room } : null;
+  // The shorter side of the smallest plot box, native px: the whole island opens only where it stays an easy target.
+  const smallestPlot = useMemo(
+    () => hotspots.reduce((min, h) => Math.min(min, (h.w / 100) * scene.width, (h.h / 100) * scene.height), Infinity),
+    [hotspots, scene.width, scene.height]
+  );
+  // Touch screens (a phone turned sideways too) start close up, plots easy to tap; a big screen with a mouse starts on the whole island.
+  const startZoom = measure ? (startsWhole({ ...measure, whole: true }, smallestPlot, coarse) ? "whole" : "close") : orientation === "landscape" ? "whole" : "close";
+  const zoom = screen ? "whole" : (zoomChoice ?? startZoom);
+  const ledeOpen = ledeChoice ?? zoom !== "whole";
   const layout = measure ? immersiveLayout({ ...measure, whole: zoom === "whole" }) : null;
   // Before the screen is measured (and in jsdom) a phone still gets the toggle; a landscape screen only when it helps.
   const showZoom = interactive && (measure ? canZoom({ ...measure, whole: false }) : orientation !== "landscape");
@@ -130,13 +157,13 @@ export function ElementalIslandMap({ island, screen, viewer, src, alt, levels, l
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [centreKey, hotspots]);
 
-  // The explanation folds away once the island is touched (a tap, a drag, a wheel), so it never covers plots.
+  // The explanation folds away whenever the island is touched (a tap, a drag, a wheel), so it never covers plots.
   useEffect(() => {
     const element = world.current;
     if (!element || screen) return;
-    const fold = () => setLedeOpen(false);
-    element.addEventListener("pointerdown", fold, { once: true, passive: true });
-    element.addEventListener("wheel", fold, { once: true, passive: true });
+    const fold = () => setLedeChoice(false);
+    element.addEventListener("pointerdown", fold, { passive: true });
+    element.addEventListener("wheel", fold, { passive: true });
     return () => {
       element.removeEventListener("pointerdown", fold);
       element.removeEventListener("wheel", fold);
@@ -175,6 +202,7 @@ export function ElementalIslandMap({ island, screen, viewer, src, alt, levels, l
         data-live={live ? "true" : undefined}
         data-screen={screen ? "true" : undefined}
         data-testid="island-world"
+        style={{ ["--room-top" as string]: `${room.top}px`, ["--room-bottom" as string]: `${room.bottom}px` }}
       >
         <div ref={probe} className={styles.safeProbe} aria-hidden="true" />
         <div className={styles.sizer} data-measured={layout ? "true" : "false"} style={layout ? { width: layout.world.w, height: layout.world.h } : undefined}>
@@ -266,7 +294,7 @@ export function ElementalIslandMap({ island, screen, viewer, src, alt, levels, l
                 aria-expanded={ledeOpen}
                 aria-controls="island-lede"
                 aria-label={ledeOpen ? ISLAND_COPY.hideLede : ISLAND_COPY.showLede}
-                onClick={() => setLedeOpen((o) => !o)}
+                onClick={() => setLedeChoice(!ledeOpen)}
               >
                 <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" shapeRendering="crispEdges">
                   {ledeOpen ? <path d="M3 10h2V8h2V6h2v2h2v2h2v2h-2v-2H9V8H7v2H5v2H3z" fill="currentColor" /> : <path d="M3 4h2v2h2v2h2V6h2V4h2v2h-2v2H9v2H7V8H5V6H3z" fill="currentColor" />}
@@ -286,7 +314,7 @@ export function ElementalIslandMap({ island, screen, viewer, src, alt, levels, l
               </button>
             ) : null}
           </header>
-          <nav className={styles.controls} aria-label={ISLAND_COPY.title}>
+          <nav className={styles.controls} aria-label={ISLAND_COPY.title} onClickCapture={() => setLedeChoice(false)}>
             {showZoom ? (
               <button
                 type="button"

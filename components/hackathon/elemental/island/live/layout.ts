@@ -27,6 +27,8 @@ export interface Room {
 
 /** The page: the title card (collapsed) above, the control bar below. */
 export const HUD_ROOM: Room = { top: 72, bottom: 80, side: 12 };
+/** A signed-in student's page: the folded title card also holds the 48px "your plot" button. */
+export const HUD_ROOM_MINE: Room = { ...HUD_ROOM, top: 136 };
 /** ?screen=1: only the level strip below. */
 export const SCREEN_ROOM: Room = { top: 16, bottom: 96, side: 16 };
 
@@ -67,6 +69,24 @@ export function fitScale(input: ImmersiveInput): number {
 /** True when the close-up is bigger than the whole island, so the toggle between them means something. */
 export function canZoom(input: ImmersiveInput): boolean {
   return fitScale(input) < CLOSE_SCALE * 0.95;
+}
+
+/**
+ * The smallest plot target, CSS px, the whole island may start with: a finger
+ * needs about 44px (touch screens start close up, where every plot button is
+ * at least 48px), a mouse can aim at a much smaller box.
+ */
+export const START_TARGET = { coarse: 44, fine: 14 } as const;
+
+/**
+ * True when the page should open on the whole island rather than close up:
+ * only when the smallest plot (native px, the shorter side of its box) would
+ * still be an easy target at the fitted scale. A phone turned sideways is
+ * 768px or wider but its plots would be about 6px wide, so it starts close up.
+ */
+export function startsWhole(input: ImmersiveInput, smallestPlot: number, coarse: boolean): boolean {
+  if (!Number.isFinite(smallestPlot)) return true;
+  return fitScale(input) * smallestPlot >= (coarse ? START_TARGET.coarse : START_TARGET.fine);
 }
 
 export function immersiveLayout(input: ImmersiveInput): WorldLayout {

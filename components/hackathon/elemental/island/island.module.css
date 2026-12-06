@@ -46,7 +46,7 @@
   touch-action: pan-x pan-y pinch-zoom;
   scrollbar-width: none;
   /* Focus keeps a plot clear of the title card and the control bar. */
-  scroll-padding: calc(env(safe-area-inset-top) + 72px) 12px calc(env(safe-area-inset-bottom) + 80px);
+  scroll-padding: calc(env(safe-area-inset-top) + var(--room-top, 72px)) 12px calc(env(safe-area-inset-bottom) + var(--room-bottom, 80px));
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -312,7 +312,7 @@
   cursor: pointer;
 }
 
-/* The control bar: centred at the foot, small enough for one row on a 375px phone. */
+/* The control bar: centred at the foot, one row on a 375px phone (tightened below 400px). */
 .controls {
   align-self: center;
   display: flex;
@@ -341,6 +341,19 @@
 
 .hudButton:active {
   transform: translateY(1px);
+}
+
+/* Narrow phones (375px and down to about 340px): tighter buttons keep the control bar on one row, inside the room layout.ts keeps for it. */
+@media (max-width: 399px) {
+  .controls {
+    gap: 6px;
+  }
+
+  .controls .hudButton {
+    gap: 6px;
+    padding: 8px 10px;
+    font-size: 14px;
+  }
 }
 
 @media (hover: hover) and (pointer: fine) {

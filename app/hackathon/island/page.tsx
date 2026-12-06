@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 
 import { ISLAND_COPY } from "@/components/hackathon/elemental/island/copy";
 import { ElementalIslandView } from "@/components/hackathon/elemental/island/ElementalIslandView";
@@ -25,6 +25,14 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: ISLAND_COPY.title,
   robots: { index: false, follow: false },
+};
+
+export const viewport: Viewport = {
+  // The sea's own blue (island.module.css --sea), so the browser's bars match the island.
+  themeColor: "#438eac",
+  colorScheme: "dark",
+  // The island fills the screen edge to edge; the title card and controls keep clear of the notch with env(safe-area-inset-*).
+  viewportFit: "cover",
 };
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;

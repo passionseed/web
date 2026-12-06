@@ -258,6 +258,22 @@ describe("the live island's plots", () => {
     expect(screen.getByRole("link", { name: ISLAND_COPY.openPicture })).toBeInTheDocument();
     fireEvent.pointerDown(screen.getByTestId("island-world"));
     expect(screen.getByText(ISLAND_COPY.lede)).not.toBeVisible();
+    // Reopened, it folds again on the next touch (not only the first).
+    fireEvent.click(screen.getByRole("button", { name: ISLAND_COPY.showLede }));
+    expect(screen.getByText(ISLAND_COPY.lede)).toBeVisible();
+    fireEvent.pointerDown(screen.getByTestId("island-world"));
+    expect(screen.getByText(ISLAND_COPY.lede)).not.toBeVisible();
+    // A control-bar button folds it too.
+    fireEvent.click(screen.getByRole("button", { name: ISLAND_COPY.showLede }));
+    fireEvent.click(screen.getByRole("button", { name: ISLAND_COPY.zoomWhole }));
+    expect(screen.getByText(ISLAND_COPY.lede)).not.toBeVisible();
+  });
+
+  it("starts the explanation folded over the whole island, where it would cover plots", () => {
+    const { container } = render(<ElementalIslandView island={island(SEEDED)} />);
+    fireEvent.click(screen.getByRole("button", { name: ISLAND_COPY.zoomWhole }));
+    expect(container.querySelector("[data-zoom]")).toHaveAttribute("data-zoom", "whole");
+    expect(screen.getByText(ISLAND_COPY.lede)).not.toBeVisible();
   });
 
   it("opens the levels and the plot list in sheets that close on Escape, focus back on their button", () => {
