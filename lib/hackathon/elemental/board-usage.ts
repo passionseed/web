@@ -5,7 +5,7 @@ import { addBangkokDays, atBangkok, type BangkokDay, type BangkokTime } from "@/
 /**
  * Pure shaping for the staff board usage page (/admin/hackathon/elemental/usage).
  * The numbers come from elemental_admin_usage and elemental_admin_db_health
- * (migration 20261205230000), which count an edit exactly like the check-in
+ * (migration 20261206020000), which count an edit exactly like the check-in
  * rule: a save on the team's own board by one of the team's own students.
  *
  * Numbers, slots and elements only: no names, nothing a student wrote.

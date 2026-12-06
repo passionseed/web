@@ -11,14 +11,14 @@ import { createAdminClient } from "@/utils/supabase/admin";
 
 /**
  * Loads the staff board usage page (/admin/hackathon/elemental/usage): two
- * service-role RPCs from migration 20261205230000, both aggregated in SQL, so
+ * service-role RPCs from migration 20261206020000, both aggregated in SQL, so
  * no raw change rows ever reach the page. Callers must run requireAdmin() first.
  *
  * Before that migration is pushed the functions are missing: the result says
  * so ("needs_migration") instead of failing the page.
  */
 
-export const USAGE_MIGRATION = "20261205230000_elemental_admin_usage";
+export const USAGE_MIGRATION = "20261206020000_elemental_admin_usage";
 export const USAGE_RPC = "elemental_admin_usage";
 export const DB_HEALTH_RPC = "elemental_admin_db_health";
 

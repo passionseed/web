@@ -98,7 +98,7 @@ BEGIN
   SELECT string_agg(sig::text, ', ') INTO bad FROM el_functions f
   WHERE EXISTS (SELECT 1 FROM aclexplode(coalesce((SELECT proacl FROM pg_proc WHERE oid = f.oid), acldefault('f', 10))) a WHERE a.grantee = 0);
   ASSERT bad IS NULL, 'PUBLIC may execute ' || bad;
-  -- The service_role entry points: five staff actions and the two admin usage reads (20261205230000).
+  -- The service_role entry points: five staff actions and the two admin usage reads (20261206020000).
   SELECT string_agg(s, ', ') INTO bad FROM unnest(ARRAY[
     'public.elemental_issue_claims(text)', 'public.elemental_issue_rehearsal_claims(text,integer)',
     'public.elemental_island_public(text)', 'public.elemental_reset_edition(text,text)',

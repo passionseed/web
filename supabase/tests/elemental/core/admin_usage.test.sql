@@ -1,4 +1,4 @@
--- Elemental staff usage page (20261205230000): elemental_admin_usage and
+-- Elemental staff usage page (20261206020000): elemental_admin_usage and
 -- elemental_admin_db_health, numbers only, for service_role alone.
 -- Made-up ids; no real people or boards.
 \ir helpers.psql
