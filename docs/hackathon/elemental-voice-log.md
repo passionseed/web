@@ -1,0 +1,69 @@
+# Elemental: voice-room time log
+
+The Elemental bot logs who sits in which Discord voice room, when they come
+and go, and how their mic, headphones, camera and screen share are set
+(HAC-117, December 2026). It is for an internal study of how working together
+relates to final scores. Never published.
+
+**Never audio.** The bot never joins a voice channel and never receives
+audio. It reads Discord's voice *state*, the same "who is in this room, muted
+or not" every member sees in the channel list, from the `VoiceStateUpdate`
+gateway event it already gets. `bot/src/elemental/__tests__/voicelog.test.ts`
+fails if any file in `bot/src/elemental` imports `@discordjs/voice`.
+
+**Off by default.** The bot logs only with `ELEMENTAL_VOICE_LOG=1` in its
+env, so logging starts after students have been told (notice draft in
+[`elemental-data.md`](elemental-data.md)).
+
+## Tables (migration `20261207120000_elemental_voice_sessions.sql`)
+
+| Table | One row is | Keys |
+|---|---|---|
+| `elemental_voice_sessions` | One stay in one voice channel | `discord_user_id`; `member_id`, `member_team_id`, `registration_id` (who, as the island knew them at join); `channel_id`, `room_team_id` (the team whose room it is, NULL for shared rooms); `joined_at`, `left_at`, `last_seen_at`; `opened_by` (`join`/`resync`); `close_reason` (`left`/`moved`/`bot_stop`/`resync`) |
+| `elemental_voice_spans` | Part of a stay with one mute/deafen/camera/screen state | `session_id`, `started_at`, `ended_at`, `self_mute`, `self_deaf`, `server_mute`, `server_deaf`, `camera`, `streaming` |
+
+At most one open stay per person per server (partial unique index). RLS on
+both tables; only the service role and admins (inert policy) read them.
+
+## Writes (all through `elemental_bot_*`, the bot's least-privilege login)
+
+- `elemental_bot_voice_event(guild, user, channel|null, at, state)`: one
+  change. Opens, moves, closes or splits a span. A late event never ends a
+  span before it began.
+- `elemental_bot_voice_resync(guild, present, at)`: 20 s after start, then
+  every 5 minutes, the bot sends who is in voice now. A stay nobody is in any
+  more closes at its `last_seen_at` (the bot missed the leave, e.g. it was
+  down); everyone present is opened (`opened_by = 'resync'`) or refreshed.
+- `elemental_bot_voice_close_all(guild, at)`: a clean shutdown closes every
+  open stay. A crash leaves stays open until the next resync, which closes
+  them at their last sighting, so time is never counted past what was seen.
+
+Writes are ordered per server (one queue key per guild) and never throw into
+the gateway handler. Logs carry function names and counts, never ids.
+
+## Reads
+
+`elemental_voice_team_totals(edition)` (service role only): per team,
+students only, in their own team's room: `students_seen`, `room_minutes`,
+`unmuted_minutes` (not self/server muted or deafened), `camera_minutes`,
+`screen_minutes`, `together_minutes` (two or more of the team in the room at
+once), `last_seen_at`. An open stay counts up to now, capped at 10 minutes
+past its last sighting.
+
+Staff page: `/admin/hackathon/elemental/voice` (admin only), sorted by time
+together.
+
+## Testing
+
+- `pnpm test bot/src/elemental/__tests__/voicelog.test.ts bot/src/elemental/__tests__/core.test.ts`
+- SQL, on a throwaway local Postgres (no credentials, never prod):
+  `ELEMENTAL_PG_BACKEND=local pnpm test:db:elemental voice_log`. It applies
+  every Elemental migration twice, then runs
+  `supabase/tests/elemental/core/voice_log.test.sql` (minute totals, resync,
+  grants, RLS).
+
+## Not done here
+
+- `elemental_purge_edition` does not delete voice rows yet. Discord ids stay
+  until a follow-up adds the two tables to the purge.
+- The bot is not deployed and the migration is not applied: both wait for Big.
