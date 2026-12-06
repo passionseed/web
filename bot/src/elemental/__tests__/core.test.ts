@@ -856,12 +856,17 @@ describe("no direct messages", () => {
     });
   }
 
-  test("no createDM, user.send or DM channel anywhere in bot/src/elemental", () => {
+  // The one exception (Big, 2026-12-06, "dm is ok"): features/vcboard.ts DMs a Host, Helper or Mentor
+  // who joins a team voice room, never a student. vcboard.test.ts holds its role check.
+  const STAFF_DM_ONLY = new Set([path.join("features", "vcboard.ts")]);
+
+  test("no createDM, user.send or DM channel anywhere in bot/src/elemental but the staff DM", () => {
     const root = path.join(__dirname, "..");
     const files = sources(root);
     expect(files.length).toBeGreaterThan(10);
-    const banned = /createDM|\buser\.send\b|\busers\.send\b|\.dmChannel\b|ChannelType\.DM\b|member\.send\b/;
-    const offenders = files.filter((file) => banned.test(fs.readFileSync(file, "utf8")));
+    const banned = /createDM|\buser\.send\b|\busers\.send\b|\.dmChannel\b|ChannelType\.DM\b|member\.send\b|\buserChannels\b/;
+    const offenders = files.filter((file) => !STAFF_DM_ONLY.has(path.relative(root, file)) && banned.test(fs.readFileSync(file, "utf8")));
+    expect(files.some((file) => STAFF_DM_ONLY.has(path.relative(root, file)))).toBe(true);
     expect(offenders.map((f) => path.relative(root, f))).toEqual([]);
   });
 });

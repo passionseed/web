@@ -1,42 +1,48 @@
-import { ButtonStyle, ComponentType, Events, Routes, type RESTPostAPIChannelMessageJSONBody, type VoiceState } from "discord.js";
+import { Events, Routes, escapeMarkdown, type RESTPostAPIChannelMessageJSONBody, type VoiceState } from "discord.js";
 
 import { isLive, type TeamJson } from "../channels";
-import { notify, settingsFast, type ComponentOrModal, type ElCtx, type ElementalFeature, type ElementalRuntime, type ElementalSettings } from "../context";
-import { VCBOARD } from "../copy/vcBoard";
-import { cid, isSnowflake, isUuid } from "../ids";
+import { settingsFast, type ElementalFeature, type ElementalRuntime, type ElementalSettings } from "../context";
+import { VCBOARD, type StaffDmCopy } from "../copy/vcBoard";
+import { isSnowflake, isUuid } from "../ids";
 import { canTakeCall } from "../teamRoom";
 import { teamCanvasUrl } from "./canvas";
 
 /**
- * Whiteboard in the voice room (Big, 2026-12-06): when a Host, Helper or
- * Mentor joins a team's voice room, the bot posts one line in that room's
- * built-in chat, mentioning them (never a ping), with one button. A normal
- * message cannot be shown to one person only, so the link itself goes in the
- * button's private answer: a Host, Helper or Mentor who presses gets the
- * team's whiteboard link; anyone else gets a refusal and never sees it.
+ * Staff links by DM (Big, 2026-12-06: "dm is ok"): when a Host, Helper or
+ * Mentor joins a team's voice room, the bot DMs that staff member the team's
+ * name, its whiteboard link and its staff notes page. Nothing is posted in
+ * the voice room.
  *
- * - Trigger: a voice state change into a team voice room
- *   (elemental_teams.discord_voice_channel_id of a live team), by a member
- *   holding Host, Helper or Mentor (teamRoom.ts canTakeCall). Students, bots,
- *   moves within the same channel and every other channel are ignored.
- * - The answer holds two links: the whiteboard, and the same board opened
- *   ready to place a comment (?comment=1, app/whiteboard/[id]).
- * - The whiteboard is the bot's canvas pin in the team's text channel
- *   (canvas.ts teamCanvasUrl): the team board, or a later /canvas link.
- * - No spam: one line per (staff member, team) at a time, in memory. When
- *   the staff member leaves, the line is deleted LINE_KEEP_MS later; joining
- *   again before then keeps the old line and posts nothing.
- * - A line the bot cannot post (no View Channel or Send Messages in the voice
- *   chat) logs ids and a code only and still counts, so a rejoin does not
- *   retry it at once. Logs never carry a name or any message text.
+ * Safeguarding: this is the only file in bot/src/elemental that may DM
+ * (core.test.ts "no direct messages" names it), and it DMs only a member who
+ * holds Host, Helper or Mentor right now (staffJoined), never a student,
+ * Judge or Safety-only account. Students are minors; staff are adults.
  *
- * el|vcboard|<team uuid> is the button; it re-reads the team on every press.
+ * - Trigger: a voice state change into a live team's voice room
+ *   (elemental_teams.discord_voice_channel_id). Bots, moves within the same
+ *   channel and every other channel are ignored.
+ * - Whiteboard: the bot's canvas pin in the team's text channel
+ *   (canvas.ts teamCanvasUrl), the same link the team sees pinned.
+ * - Notes: teamNotesUrl(elemental_teams.hackathon_team_id), read with
+ *   elemental_bot_team_hackathon_id. A team made in Discord has none, and a
+ *   database without that function yet gives none: the DM says so.
+ * - No spam: one DM per (staff member, team) per DM_EVERY_MS, in memory,
+ *   counted even when the DM fails, so a rejoin does not retry at once.
+ * - Closed DMs (Discord 50007) log ids only and nothing else happens. Logs
+ *   never carry a name, a project name or any message text.
  */
 
-export const VCBOARD_ACTION = "vcboard";
 export const TEAM_GET_FN = "elemental_bot_team_get";
-/** How long a line stays after its staff member leaves; a rejoin within it posts nothing new. */
-export const LINE_KEEP_MS = 10 * 60_000;
+export const TEAM_HACKATHON_ID_FN = "elemental_bot_team_hackathon_id";
+/** At most one DM per staff member and team this often. */
+export const DM_EVERY_MS = 10 * 60_000;
+/** Discord: "Cannot send messages to this user" (DMs closed). */
+export const DM_CLOSED = "50007";
+
+/** The staff notes page for a team (built on the web; contract from the lead thread, 2026-12-06). */
+export function teamNotesUrl(hackathonTeamId: string): string {
+  return `https://www.passionseed.org/hackathon/elemental/team-notes/${hackathonTeamId}`;
+}
 
 /** One voice state change, as the listener reads it. */
 export interface VoiceMove {
@@ -59,154 +65,111 @@ export function isTeamVoiceRoom(team: Pick<TeamJson, "status" | "voice_channel_i
   return Boolean(team && isLive(team.status) && team.voice_channel_id && team.voice_channel_id === channelId);
 }
 
-/** The board opened ready to place a comment (app/whiteboard/[id] ?comment=1). */
-export function commentUrl(boardUrl: string): string {
-  const url = new URL(boardUrl);
-  url.searchParams.set("comment", "1");
-  return url.toString();
+/** The DM. Mentions never ping; the project name cannot break the formatting. */
+export function dmBody(dm: StaffDmCopy): RESTPostAPIChannelMessageJSONBody {
+  return { content: VCBOARD.dm({ ...dm, project: escapeMarkdown(dm.project) }), allowed_mentions: { parse: [] } };
 }
 
-/** Who may open the link: Host, Helper or Mentor (never Judge, Safety alone or students). */
-export function canOpenBoard(memberRoleIds: readonly string[], settings: ElementalSettings): boolean {
-  return canTakeCall(memberRoleIds, settings);
-}
-
-/** The line and its button. Mentions never ping. */
-export function lineBody(staffId: string, teamId: string): RESTPostAPIChannelMessageJSONBody {
-  return {
-    content: VCBOARD.line(staffId),
-    components: [
-      {
-        type: ComponentType.ActionRow,
-        components: [{ type: ComponentType.Button, custom_id: cid(VCBOARD_ACTION, teamId), label: VCBOARD.button, style: ButtonStyle.Primary }],
-      },
-    ],
-    allowed_mentions: { parse: [] },
-  };
-}
-
-export interface LinePorts {
+export interface DmPorts {
   settings(guildId: string): Promise<ElementalSettings | null>;
   teamOfVoice(guildId: string, channelId: string): Promise<TeamJson | null>;
-  /** Posts in the channel; resolves to the message id. */
-  post(channelId: string, body: RESTPostAPIChannelMessageJSONBody): Promise<string>;
-  remove(channelId: string, messageId: string): Promise<void>;
+  boardUrl(teamChannelId: string): Promise<string | null>;
+  hackathonTeamId(guildId: string, teamId: string): Promise<string | null>;
+  dm(userId: string, body: RESTPostAPIChannelMessageJSONBody): Promise<void>;
 }
 
-export interface LineTimers {
-  set(run: () => void, ms: number): unknown;
-  clear(handle: unknown): void;
-}
-
-const REAL_TIMERS: LineTimers = {
-  set: (run, ms) => {
-    const handle = setTimeout(run, ms);
-    (handle as { unref?: () => void }).unref?.();
-    return handle;
-  },
-  clear: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>),
-};
-
-interface Line {
-  channelId: string;
-  /** Null while posting, or when the post failed. */
-  messageId: string | null;
-  /** Set while the staff member is out of the room. */
-  timer: unknown;
-}
-
-export type MoveOutcome = "posted" | "kept" | "failed" | "ignored";
+export type DmOutcome = "sent" | "debounced" | "closed" | "failed" | "ignored";
 
 function code(error: unknown): string {
   const e = error as { code?: unknown; status?: number; name?: string } | null;
   return String(e?.code ?? e?.status ?? e?.name ?? "error");
 }
 
-/** The lines the bot has up, per (guild, staff member, team). */
-export class RoomLines {
-  private readonly lines = new Map<string, Line>();
+/** Sends the staff DMs and remembers when, per (guild, staff member, team). */
+export class StaffDms {
+  private readonly sent = new Map<string, number>();
 
   constructor(
-    private readonly ports: LinePorts,
-    private readonly keepMs: number = LINE_KEEP_MS,
-    private readonly timers: LineTimers = REAL_TIMERS,
+    private readonly ports: DmPorts,
+    private readonly everyMs: number = DM_EVERY_MS,
+    private readonly now: () => number = Date.now,
   ) {}
 
-  /** How many lines are tracked (tests). */
+  /** How many (staff member, team) pairs are remembered (tests). */
   get size(): number {
-    return this.lines.size;
+    return this.sent.size;
   }
 
-  async onMove(move: VoiceMove): Promise<MoveOutcome> {
-    if (move.from && move.from !== move.to) this.left(move.guildId, move.userId, move.from);
+  async onMove(move: VoiceMove): Promise<DmOutcome> {
     if (move.isBot || !move.to || move.to === move.from) return "ignored";
-
     const settings = await this.ports.settings(move.guildId);
+    // Safeguarding: only Host, Helper or Mentor ever get past here.
     if (!settings || !staffJoined(move, settings)) return "ignored";
     const team = await this.ports.teamOfVoice(move.guildId, move.to);
     if (!team || !isTeamVoiceRoom(team, move.to)) return "ignored";
 
+    const at = this.now();
+    for (const [k, t] of this.sent) if (at - t >= this.everyMs) this.sent.delete(k);
     const key = `${move.guildId}|${move.userId}|${team.team_id}`;
-    const existing = this.lines.get(key);
-    if (existing) {
-      if (existing.timer !== null) this.timers.clear(existing.timer);
-      existing.timer = null;
-      return "kept";
-    }
-    // Held before the post, so a second join while it is in flight posts nothing.
-    const line: Line = { channelId: move.to, messageId: null, timer: null };
-    this.lines.set(key, line);
+    if (this.sent.has(key)) return "debounced";
+    this.sent.set(key, at);
+
+    const [boardUrl, notesUrl] = await Promise.all([this.board(team), this.notes(move.guildId, team.team_id)]);
     try {
-      line.messageId = await this.ports.post(move.to, lineBody(move.userId, team.team_id));
-      return "posted";
+      await this.ports.dm(move.userId, dmBody({ project: team.project_name, slot: team.slot, boardUrl, notesUrl }));
+      return "sent";
     } catch (error) {
-      console.warn(`[elemental] vc whiteboard line not posted (guild ${move.guildId}, channel ${move.to}, ${code(error)})`);
+      const c = code(error);
+      if (c === DM_CLOSED) {
+        console.warn(`[elemental] staff dm closed (guild ${move.guildId}, user ${move.userId})`);
+        return "closed";
+      }
+      console.warn(`[elemental] staff dm not sent (guild ${move.guildId}, user ${move.userId}, ${c})`);
       return "failed";
     }
   }
 
-  /** The staff member left channelId: each of their lines there goes keepMs later. */
-  private left(guildId: string, userId: string, channelId: string): void {
-    const prefix = `${guildId}|${userId}|`;
-    for (const [key, line] of this.lines) {
-      if (!key.startsWith(prefix) || line.channelId !== channelId || line.timer !== null) continue;
-      line.timer = this.timers.set(() => this.drop(key, line), this.keepMs);
+  private async board(team: TeamJson): Promise<string | null> {
+    if (!team.channel_id) return null;
+    try {
+      return await this.ports.boardUrl(team.channel_id);
+    } catch (error) {
+      console.warn(`[elemental] staff dm: whiteboard link not read (${code(error)})`);
+      return null;
     }
   }
 
-  private drop(key: string, line: Line): void {
-    if (this.lines.get(key) !== line) return;
-    this.lines.delete(key);
-    if (!line.messageId) return;
-    this.ports.remove(line.channelId, line.messageId).catch((error: unknown) => {
-      console.warn(`[elemental] vc whiteboard line not deleted (channel ${line.channelId}, ${code(error)})`);
-    });
+  private async notes(guildId: string, teamId: string): Promise<string | null> {
+    try {
+      const id = await this.ports.hackathonTeamId(guildId, teamId);
+      return isUuid(id) ? teamNotesUrl(id) : null;
+    } catch (error) {
+      console.warn(`[elemental] staff dm: notes link not read (${code(error)})`);
+      return null;
+    }
   }
 
-  /** Stops every timer; lines already posted stay in Discord. */
   stop(): void {
-    for (const line of this.lines.values()) if (line.timer !== null) this.timers.clear(line.timer);
-    this.lines.clear();
+    this.sent.clear();
   }
 }
 
 interface Rest {
   post(route: string, options?: unknown): Promise<unknown>;
-  delete(route: string, options?: unknown): Promise<unknown>;
 }
 
-function discordPorts(rt: ElementalRuntime): LinePorts {
+function discordPorts(rt: ElementalRuntime): DmPorts {
   const rest = () => rt.client.rest as unknown as Rest;
   return {
     settings: (guildId) => settingsFast(rt, guildId),
     teamOfVoice: (guildId, channelId) => rt.api.call<TeamJson | null>(TEAM_GET_FN, guildId, null, null, channelId),
-    post: async (channelId, body) => {
-      const id = ((await rest().post(Routes.channelMessages(channelId), { body })) as { id?: unknown } | null)?.id;
-      if (!isSnowflake(id)) throw new Error("no_message_id");
-      return id;
-    },
-    remove: async (channelId, messageId) => {
-      await rest().delete(Routes.channelMessage(channelId, messageId));
+    boardUrl: (teamChannelId) => teamCanvasUrl(rt, teamChannelId),
+    hackathonTeamId: (guildId, teamId) => rt.api.call<string | null>(TEAM_HACKATHON_ID_FN, guildId, teamId),
+    // Staff only: StaffDms.onMove checked the role first.
+    dm: async (userId, body) => {
+      const id = ((await rest().post(Routes.userChannels(), { body: { recipient_id: userId } })) as { id?: unknown } | null)?.id;
+      if (!isSnowflake(id)) throw new Error("no_dm_channel");
+      await rest().post(Routes.channelMessages(id), { body });
     },
   };
 }
@@ -226,45 +189,20 @@ export function voiceMove(oldState: VoiceState, newState: VoiceState): VoiceMove
   };
 }
 
-async function runOpen(i: ComponentOrModal, ctx: ElCtx, args: string[]): Promise<void> {
-  if (!canOpenBoard(ctx.memberRoleIds, ctx.settings)) {
-    await notify(i, VCBOARD.notStaff);
-    return;
-  }
-  const [teamId] = args;
-  const team = isUuid(teamId) ? await ctx.api.call<TeamJson | null>(TEAM_GET_FN, ctx.guildId, teamId) : null;
-  if (!team || !isLive(team.status) || !team.channel_id) {
-    await notify(i, VCBOARD.noTeam);
-    return;
-  }
-  let url: string | null;
-  try {
-    url = await teamCanvasUrl(ctx.rt, team.channel_id);
-  } catch (error) {
-    console.warn(`[elemental] vc whiteboard link not read (${code(error)})`);
-    await notify(i, VCBOARD.failed);
-    return;
-  }
-  await notify(i, url ? VCBOARD.link(team.slot, { board: url, comment: commentUrl(url) }) : VCBOARD.none);
-}
-
 export const feature: ElementalFeature = {
   name: "vcboard",
-  actions: {
-    [VCBOARD_ACTION]: { ack: "ephemeral", run: runOpen },
-  },
   start(rt) {
     if (typeof rt.client?.on !== "function") return;
-    const lines = new RoomLines(discordPorts(rt));
+    const dms = new StaffDms(discordPorts(rt));
     const onVoice = (oldState: VoiceState, newState: VoiceState) => {
       const move = voiceMove(oldState, newState);
       if (!move || !rt.env.guildIds.includes(move.guildId)) return;
-      lines.onMove(move).catch((error: unknown) => console.warn(`[elemental] vc whiteboard skipped (${code(error)})`));
+      dms.onMove(move).catch((error: unknown) => console.warn(`[elemental] staff dm skipped (${code(error)})`));
     };
     rt.client.on(Events.VoiceStateUpdate, onVoice);
     return () => {
       rt.client.off(Events.VoiceStateUpdate, onVoice);
-      lines.stop();
+      dms.stop();
     };
   },
 };

@@ -1,29 +1,24 @@
 import { plot } from "./teams";
 
 /**
- * The whiteboard line in a team voice room's chat (features/vcboard.ts):
- * posted when a Host, Helper or Mentor joins, with one button whose answer
- * only the person who pressed sees. Thai first, short, no em dashes.
+ * The staff DM (features/vcboard.ts), sent to a Host, Helper or Mentor who
+ * joins a team's voice room. Thai first, short, no em dashes.
  * Every Thai line waits for a native review before the event ([TH-REVIEW]).
  */
+export interface StaffDmCopy {
+  project: string;
+  slot: number | null;
+  boardUrl: string | null;
+  notesUrl: string | null;
+}
+
 export const VCBOARD = {
-  // [TH-REVIEW] the line in the voice room's chat; the mention never pings.
-  line: (staffId: string) => `<@${staffId}> เข้าห้องแล้ว กดปุ่มเพื่อเปิดไวท์บอร์ดของทีม (ลิงก์เห็นเฉพาะทีมงาน)`,
-  // [TH-REVIEW] the button, as Big asked (2026-12-06).
-  button: "เปิดไวท์บอร์ด",
-  // [TH-REVIEW] the private answer: the team's canvas link.
-  link: (slot: number | null, links: { board: string; comment: string }) =>
+  // [TH-REVIEW] the DM; one line per link, with a fallback when a link is missing.
+  dm: (d: StaffDmCopy) =>
     [
-      `ลิงก์ของทีม${typeof slot === "number" ? ` แปลง ${plot(slot)}` : ""} (เห็นแค่คุณ)`,
-      `ไวท์บอร์ด: <${links.board}>`,
-      `เขียนคอมเมนต์: <${links.comment}>`,
+      `คุณเข้าห้องเสียงของทีม **${d.project}**${typeof d.slot === "number" ? ` (แปลง ${plot(d.slot)})` : ""}`,
+      d.boardUrl ? `ไวท์บอร์ด: <${d.boardUrl}>` : "ไวท์บอร์ด: ทีมนี้ยังไม่มี",
+      d.notesUrl ? `โน้ตทีมงาน: <${d.notesUrl}>` : "โน้ตทีมงาน: ทีมนี้ยังไม่มีหน้าโน้ต",
+      "ข้อความนี้ส่งถึงทีมงานเท่านั้น",
     ].join("\n"),
-  // [TH-REVIEW] the team has no canvas link pinned yet.
-  none: "ทีมนี้ยังไม่มีไวท์บอร์ด",
-  // [TH-REVIEW] someone who is not Host, Helper or Mentor pressed.
-  notStaff: "ปุ่มนี้สำหรับทีมงาน (Host, Helper, Mentor) เท่านั้น",
-  // [TH-REVIEW] the team is gone or no longer live.
-  noTeam: "ไม่พบทีมของห้องนี้แล้ว",
-  // [TH-REVIEW] the pins could not be read.
-  failed: "ตอนนี้เปิดไวท์บอร์ดไม่ได้ ลองใหม่อีกครั้งนะ",
 } as const;

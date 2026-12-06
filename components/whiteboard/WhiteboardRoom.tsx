@@ -20,8 +20,6 @@ export function WhiteboardRoom(props: {
   templateId?: string | null;
   /** An element to scroll to once the board loads (/whiteboard/<id>?focus=<element>). */
   focusId?: string | null;
-  /** Open ready to place a comment (/whiteboard/<id>?comment=1). */
-  startComment?: boolean;
 }) {
   return <WhiteboardCanvas {...props} />;
 }
