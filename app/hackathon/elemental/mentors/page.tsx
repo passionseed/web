@@ -2,12 +2,12 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
 import { MentorDoorPicker } from "@/components/hackathon/elemental/mentors/MentorDoorPicker";
-import { TeamTalkCancel } from "@/components/hackathon/elemental/mentors/TeamTalkCancel";
+import { TeamTalkTicket } from "@/components/hackathon/elemental/mentors/TeamTalkTicket";
 import { QaSchedule, type QaLinkAccess } from "@/components/hackathon/elemental/mentors/QaSchedule";
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 import { Body, Fine, H1, H2, ItemTitle, MeterTitle, Page, PrimaryButton, SkyBand, v } from "@/components/hackathon/elemental/share/ui";
 import { isElementKey } from "@/lib/elemental/core/elements";
-import { MENTOR_DOOR_PATH, mentorTimeLabel } from "@/lib/elemental/core/mentor";
+import { MENTOR_DOOR_PATH } from "@/lib/elemental/core/mentor";
 import { sortQaForElement } from "@/lib/elemental/core/qa";
 import { DOOR_COPY, DOOR_HOME_PATH, bookingTeamLabel, elementTh, groupDoor, noTeamNote, noTeamStep, type DoorMentorView } from "@/lib/hackathon/elemental/mentor-door";
 import { loadStudentQa } from "@/lib/hackathon/elemental/owner-qa-store";
@@ -159,14 +159,10 @@ export default async function ElementalMentorsPage() {
       {door.bookings.length ? (
         <section className="mt-10">
           <H2>{DOOR_COPY.upcomingHead}</H2>
-          <ul className="mt-3">
+          <ul className="mt-4 space-y-4">
             {door.bookings.map((b) => (
-              <li key={b.bookingId} className="border-t py-3" style={{ borderColor: v.rule }}>
-                <ItemTitle as="p">{b.mentorName}</ItemTitle>
-                <Body secondary className="tabular-nums">
-                  {mentorTimeLabel(b.slot)} · {b.status === "confirmed" ? DOOR_COPY.confirmed(b.room) : DOOR_COPY.pending}
-                </Body>
-                <TeamTalkCancel bookingId={b.bookingId} mentorName={b.mentorName} slot={b.slot} />
+              <li key={b.bookingId}>
+                <TeamTalkTicket booking={b} teamLabel={bookingTeamLabel(door.team)} />
               </li>
             ))}
           </ul>

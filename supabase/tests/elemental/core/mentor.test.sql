@@ -115,11 +115,20 @@ BEGIN
   PERFORM pg_temp.expect_error($q$SELECT pg_temp.book('fire', 'Old Mentor', '2026-12-07 16:00')$q$, 'slot_taken');
   PERFORM pg_temp.expect_error($q$SELECT pg_temp.book('fire', 'Plain Mentor', '2026-12-08 10:30')$q$, 'slot_taken');
 
-  INSERT INTO ids VALUES ('b_fire_plain', (pg_temp.book('fire', 'Plain Mentor', '2026-12-08 10:00') ->> 'booking_id')::uuid);
+  -- One talk at a time (20261206040000): a second booking is refused while the first is still coming.
+  PERFORM pg_temp.expect_error($q$SELECT pg_temp.book('fire', 'Plain Mentor', '2026-12-08 10:00')$q$, 'team_limit');
+  -- A team that booked two before the limit dropped to one keeps both: put the second in directly.
+  WITH b AS (
+    INSERT INTO public.mentor_bookings (mentor_id, student_id, team_id, elemental_team_id, slot_datetime, duration_minutes, status, notes)
+    VALUES (pg_temp.id('Plain Mentor'), NULL, NULL, pg_temp.id('fire'), pg_temp.bkk('2026-12-08 10:00'), 30, 'pending', NULL)
+    RETURNING id
+  )
+  INSERT INTO ids SELECT 'b_fire_plain', id FROM b;
   PERFORM pg_temp.expect_error($q$SELECT pg_temp.book('fire', 'Water Owner', '2026-12-09 09:00')$q$, 'team_limit');
 
   INSERT INTO ids VALUES ('b_water', (pg_temp.book('water', 'Fire Owner', '2026-12-07 14:30') ->> 'booking_id')::uuid);
-  PERFORM pg_temp.expect_error($q$SELECT pg_temp.book('water', 'Water Owner', '2026-12-07 14:30')$q$, 'team_busy');
+  -- With one talk at a time, a team with a talk coming meets team_limit before team_busy.
+  PERFORM pg_temp.expect_error($q$SELECT pg_temp.book('water', 'Water Owner', '2026-12-07 14:30')$q$, 'team_limit');
 END $$;
 
 -- The door after booking: the team's talks, and nothing more to book.
@@ -127,15 +136,19 @@ DO $$
 DECLARE
   d jsonb := public.elemental__mentor_door(pg_temp.t('fire'), pg_temp.now0());
 BEGIN
-  ASSERT (d ->> 'pending')::integer = 2 AND NOT (d ->> 'can_book')::boolean, 'two pending, at the limit';
+  ASSERT (d ->> 'pending')::integer = 2 AND NOT (d ->> 'can_book')::boolean, 'two pending, over the limit of one';
+  ASSERT (d ->> 'open_limit')::integer = 1, 'one talk at a time';
   ASSERT jsonb_array_length(d -> 'bookings') = 2, 'both listed';
   ASSERT d -> 'bookings' -> 0 ->> 'mentor_name' = 'Fire Owner', 'soonest first, with the mentor''s name';
   ASSERT NOT EXISTS (SELECT 1 FROM jsonb_array_elements(d -> 'slots') e
                      WHERE (e ->> 'mentor_id')::uuid IN (pg_temp.id('Fire Owner'), pg_temp.id('Plain Mentor'))),
     'mentors the team already has a talk with are not offered';
-  -- Once a talk is over, the team may book again.
+  -- One talk over, one still coming: the place is still taken.
   d := public.elemental__mentor_door(pg_temp.t('fire'), pg_temp.bkk('2026-12-07 14:31'));
-  ASSERT (d ->> 'can_book')::boolean, 'a talk that ended frees a place';
+  ASSERT NOT (d ->> 'can_book')::boolean, 'a talk still coming keeps the place';
+  -- Once every talk is over, the team may book again.
+  d := public.elemental__mentor_door(pg_temp.t('fire'), pg_temp.bkk('2026-12-08 10:31'));
+  ASSERT (d ->> 'can_book')::boolean, 'no talk coming frees the place';
 END $$;
 
 -- Team channel updates: accepted, declined, the 1-hour reminder, each once.
