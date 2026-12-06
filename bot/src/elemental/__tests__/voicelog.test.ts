@@ -7,6 +7,7 @@ import path from "node:path";
 import { createKeyedQueue } from "../queue";
 import {
   VoiceLog,
+  guildsToCloseOnStop,
   presentIn,
   voiceChange,
   voiceFlags,
@@ -122,6 +123,11 @@ describe("VoiceLog", () => {
     await log.stop([GUILD], () => AT);
     expect(calls).toEqual([`event:${ROOM}`, "closeAll"]);
   });
+});
+
+it("a stop while disconnected closes nothing (the next resync ends those stays at their last sighting)", () => {
+  expect(guildsToCloseOnStop(true, [GUILD])).toEqual([GUILD]);
+  expect(guildsToCloseOnStop(false, [GUILD])).toEqual([]);
 });
 
 it("no Elemental bot file joins a voice channel or touches audio", () => {

@@ -30,9 +30,12 @@ BEGIN
   ASSERT public.elemental_bot_voice_event(pg_temp.g_real(), pg_temp.uid(1), room, t0 + interval '10 minutes', muted) = 'state', 'state';
   ASSERT public.elemental_bot_voice_event(pg_temp.g_real(), pg_temp.uid(1), room, t0 + interval '11 minutes', muted) = 'same', 'same';
   ASSERT (SELECT count(*) FROM public.elemental_voice_spans WHERE session_id = s.id) = 2, 'two spans';
+  -- Seen again at 20 minutes (in production, the 5-minute resync): within the 10-minute sighting window.
+  ASSERT public.elemental_bot_voice_event(pg_temp.g_real(), pg_temp.uid(1), room, t0 + interval '20 minutes', muted) = 'same', 'seen at 20';
 
   -- Person 2 is there from 5 to 25 minutes.
   ASSERT public.elemental_bot_voice_event(pg_temp.g_real(), pg_temp.uid(2), room, t0 + interval '5 minutes', quiet) = 'opened', 'p2 opened';
+  ASSERT public.elemental_bot_voice_event(pg_temp.g_real(), pg_temp.uid(2), room, t0 + interval '15 minutes', quiet) = 'same', 'p2 seen at 15';
   ASSERT public.elemental_bot_voice_event(pg_temp.g_real(), pg_temp.uid(2), NULL, t0 + interval '25 minutes', quiet) = 'closed', 'p2 closed';
   ASSERT public.elemental_bot_voice_event(pg_temp.g_real(), pg_temp.uid(2), NULL, t0 + interval '26 minutes', quiet) = 'none', 'leaving twice';
 
