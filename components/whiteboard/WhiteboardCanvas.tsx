@@ -478,10 +478,11 @@ export default function WhiteboardCanvas({
           refreshFiles={refreshFiles}
           onVersionSaved={onVersionSaved}
           onVersionsChanged={onVersionsChanged}
+          nameOf={nameOf}
           activity={activity}
         />
       ) : null,
-    [api, board.id, editable, me.name, comments, showResolved, saveNow, refreshFiles, onVersionSaved, onVersionsChanged, activity],
+    [api, board.id, editable, me.name, comments, showResolved, saveNow, refreshFiles, onVersionSaved, onVersionsChanged, nameOf, activity],
   );
 
   const timer = useMemo(

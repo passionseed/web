@@ -3,7 +3,7 @@
 import { CaptureUpdateAction, restoreElements } from "@excalidraw/excalidraw";
 import type { OrderedExcalidrawElement } from "@excalidraw/excalidraw/element/types";
 import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
-import { format, formatDistanceToNow } from "date-fns";
+import { format } from "date-fns";
 import { Copy, History, Loader2, RotateCcw } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -11,6 +11,7 @@ import { toast } from "sonner";
 import type { WhiteboardVersion } from "@/lib/supabase/whiteboards";
 import { restoreVersion } from "@/lib/whiteboard/core";
 
+import { ago } from "./ago";
 import { boardApi, boardThumbnail } from "./useWhiteboardSync";
 
 type Props = {
@@ -21,13 +22,14 @@ type Props = {
   refreshFiles: () => void;
   onVersionSaved: () => void;
   onVersionsChanged: (fn: () => void) => () => void;
+  nameOf: (userId: string) => string;
 };
 
 /**
  * Named versions plus automatic snapshots. Restoring is a normal edit, so it
  * syncs to everyone and Ctrl+Z undoes it.
  */
-export function VersionHistory({ api, boardId, editable, saveNow, refreshFiles, onVersionSaved, onVersionsChanged }: Props) {
+export function VersionHistory({ api, boardId, editable, saveNow, refreshFiles, onVersionSaved, onVersionsChanged, nameOf }: Props) {
   const [versions, setVersions] = useState<WhiteboardVersion[] | null>(null);
   const [label, setLabel] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
@@ -147,8 +149,8 @@ export function VersionHistory({ api, boardId, editable, saveNow, refreshFiles, 
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">{v.label ?? "บันทึกอัตโนมัติ · Autosave"}</p>
                   <p className="wb-soft text-xs" title={format(new Date(v.createdAt), "PPpp")}>
-                    {formatDistanceToNow(new Date(v.createdAt), { addSuffix: true })}
-                    {v.createdBy ? ` · ${v.createdBy}` : ""}
+                    {ago(v.createdAt)}
+                    {v.createdBy && nameOf(v.createdBy) !== "Someone" ? ` · ${nameOf(v.createdBy)}` : ""}
                   </p>
                 </div>
                 {editable && (

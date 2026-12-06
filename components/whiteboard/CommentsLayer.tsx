@@ -2,10 +2,10 @@
 
 import { sceneCoordsToViewportCoords, viewportCoordsToSceneCoords } from "@excalidraw/excalidraw";
 import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
-import { formatDistanceToNow } from "date-fns";
 import { Check, RotateCcw, Send, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
+import { ago } from "./ago";
 import { Avatar } from "./ShareDialog";
 import type { CommentsApi, Thread } from "./useComments";
 import { useViewportTick } from "./useViewportTick";
@@ -221,7 +221,7 @@ function ThreadCard({
             <div className="min-w-0 flex-1">
               <p className="text-xs">
                 <span className="font-semibold">{c.authorName}</span>{" "}
-                <span className="wb-soft">{formatDistanceToNow(new Date(c.createdAt), { addSuffix: true })}</span>
+                <span className="wb-soft">{ago(c.createdAt)}</span>
               </p>
               <p className="whitespace-pre-wrap break-words text-sm">{c.body}</p>
             </div>

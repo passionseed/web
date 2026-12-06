@@ -3,13 +3,13 @@
 import { Sidebar } from "@excalidraw/excalidraw";
 import type { ExcalidrawElementSkeleton } from "@excalidraw/excalidraw/data/transform";
 import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
-import { formatDistanceToNow } from "date-fns";
 import { memo, type ReactNode } from "react";
 
 import { CARD_KINDS, CARDS, cardSkeleton } from "@/lib/whiteboard/cards";
 import { STAMPS, STICKY_COLORS } from "@/lib/whiteboard/core";
 import { sticky, TEMPLATES } from "@/lib/whiteboard/templates";
 
+import { ago } from "./ago";
 import { insertSkeletons, viewportCenter } from "./insert";
 import { ShiftKit } from "./shift/ShiftKit";
 import type { CommentsApi } from "./useComments";
@@ -43,6 +43,8 @@ type Props = {
   refreshFiles: () => void;
   onVersionSaved: () => void;
   onVersionsChanged: (fn: () => void) => () => void;
+  /** A person's name as the board shows it, for version history. */
+  nameOf: (userId: string) => string;
   /** Admin-only Activity tab. */
   activity?: ReactNode;
 };
@@ -222,7 +224,7 @@ export const KitSidebar = memo(function KitSidebar(props: Props) {
                   >
                     <p className="text-xs">
                       <span className="font-semibold">{t.authorName}</span>{" "}
-                      <span className="wb-soft">{formatDistanceToNow(new Date(t.createdAt), { addSuffix: true })}</span>
+                      <span className="wb-soft">{ago(t.createdAt)}</span>
                     </p>
                     <p className="line-clamp-2 text-sm">{t.body}</p>
                     {t.replies.length > 0 && (
@@ -246,6 +248,7 @@ export const KitSidebar = memo(function KitSidebar(props: Props) {
             refreshFiles={props.refreshFiles}
             onVersionSaved={props.onVersionSaved}
             onVersionsChanged={props.onVersionsChanged}
+            nameOf={props.nameOf}
           />
         </Sidebar.Tab>
 
