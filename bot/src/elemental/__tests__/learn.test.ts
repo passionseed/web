@@ -3,7 +3,7 @@
  */
 import type { ElementalRuntime, ElementalSettings } from "../context";
 import { parseLearnChannel, parseLearnUrl } from "../env";
-import { buildLearnPost, createLearnPoller, feature, learnMarker, learnUrl, parseLearnFeed, type LearnFeedSession } from "../features/learn";
+import { buildLearnPost, channelInGuild, createLearnPoller, feature, learnMarker, learnNonce, learnUrl, parseLearnFeed, type LearnFeedSession } from "../features/learn";
 
 // Fixture ids only: no real guild, channel or person.
 const GUILD = "100000000000000001";
@@ -97,7 +97,8 @@ function runtime(env: Record<string, unknown>, opts: { messages?: unknown[]; cla
   const fetchFeed = jest.fn(async () => new Response(JSON.stringify({ sessions: [session()] }), { status: 200 }));
   const settings = { guildId: REHEARSAL, edition: "elemental-dryrun", editionKind: "rehearsal", roles: {}, channels: { learn: LEARN } } as unknown as ElementalSettings;
   const rt = {
-    client: { user: { id: BOT }, rest: { post, patch, get } },
+    // The learn channel is cached as being in the rehearsal server (channelInGuild).
+    client: { user: { id: BOT }, rest: { post, patch, get }, channels: { cache: new Map([[LEARN, { guildId: REHEARSAL }]]) } },
     api: { call },
     env: { guildIds: [GUILD, REHEARSAL], databaseUrl: "postgresql://stub", cardUrl: null, cardSecret: null, qaSecret: "s", learnUrl: FEED_URL, ...env },
     settings: { get: async () => settings },
@@ -147,5 +148,31 @@ describe("learn poller", () => {
     expect(await b.poller.tick()).toBe(0);
     expect(b.patch).not.toHaveBeenCalled();
     expect(b.post).not.toHaveBeenCalled();
+  });
+});
+
+describe("review fixes (Neon)", () => {
+  test("a post too long for Discord drops clips but keeps the marker the bot finds it by", () => {
+    const links = Array.from({ length: 20 }, (_, i) => ({ kind: "clip" as const, key: `clip-${i + 1}`, label: "ป้ายยาวมาก ".repeat(20) }));
+    const text = buildLearnPost({ id: "long-session", title: "T", when: "ส. 5 ธ.ค.", speaker: null, links } as never);
+    expect(text).not.toBeNull();
+    expect(text!.length).toBeLessThanOrEqual(2000);
+    expect(text!.endsWith(learnMarker("long-session"))).toBe(true);
+  });
+
+  test("a channel in another server is refused; the same server is allowed", async () => {
+    const rt = { client: { channels: { cache: new Map([["600000000000000001", { guildId: "100000000000000002" }]]) }, rest: { get: jest.fn() } } };
+    expect(await channelInGuild(rt as never, "600000000000000001", "100000000000000001")).toBe(false);
+    expect(await channelInGuild(rt as never, "600000000000000001", "100000000000000002")).toBe(true);
+    const viaRest = { client: { channels: { cache: new Map() }, rest: { get: jest.fn(async () => ({ guild_id: "100000000000000001" })) } } };
+    expect(await channelInGuild(viaRest as never, "600000000000000009", "100000000000000001")).toBe(true);
+    const down = { client: { channels: { cache: new Map() }, rest: { get: jest.fn(async () => { throw new Error("404"); }) } } };
+    expect(await channelInGuild(down as never, "600000000000000009", "100000000000000001")).toBe(false);
+  });
+
+  test("the nonce is stable per post and at most 25 characters", () => {
+    expect(learnNonce("1", "a|b")).toBe(learnNonce("1", "a|b"));
+    expect(learnNonce("1", "a|b")).not.toBe(learnNonce("2", "a|b"));
+    expect(learnNonce("1", "a|b").length).toBeLessThanOrEqual(25);
   });
 });

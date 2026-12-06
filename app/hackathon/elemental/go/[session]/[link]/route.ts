@@ -23,7 +23,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     sessions: async () => (await loadSessions()).sessions,
     viewer: () => sessionViewer(),
     visitorHash: () =>
-      visitorHash(ip, userAgent, new Date(), process.env.ELEMENTAL_VIEW_SALT ?? process.env.SUPABASE_SERVICE_ROLE_KEY),
+      visitorHash(ip, userAgent, new Date(), process.env.ELEMENTAL_VIEW_SALT),
     record: recordSessionView,
   });
   if (decision.status === 404) {

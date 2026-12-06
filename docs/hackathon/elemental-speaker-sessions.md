@@ -59,8 +59,10 @@ service role, through `elemental_session_view_record`:
   within 30 seconds does not add to the count.
 - **Signed out:** one row per daily visitor hash, session, link and source,
   with the same counts. The hash is an HMAC-SHA256 of the Bangkok day, the
-  IP and the user agent, keyed by `ELEMENTAL_VIEW_SALT`, or by the service
-  role key when that is not set. It changes every day and can't be reversed.
+  IP and the user agent, keyed by `ELEMENTAL_VIEW_SALT` (a random value used
+  for nothing else, so the service role key never doubles as the key). Without
+  it, signed-out opens are not stored at all. It changes every day and can't
+  be reversed without the salt; rotate the salt after the event.
   The raw IP and user agent are never stored.
 - **Watch progress:** not tracked. Links open YouTube in a new tab, so only
   the open is known.
@@ -83,7 +85,7 @@ holds no target URLs. Each post is claimed with `elemental_bot_post_claim`
 1. Push the migration (`supabase db push`, needs Big's go). Until then the
    pages show the seed, the admin form can't save, and opens are not
    stored. The redirect still works.
-2. Optional: set `ELEMENTAL_VIEW_SALT` on the web.
+2. Set `ELEMENTAL_VIEW_SALT` on the web (a random value used for nothing else) to count signed-out opens; unset, only signed-in opens are stored.
 3. Add `learn` to the rehearsal server's `elemental_settings` channels, set
    `ELEMENTAL_LEARN_CHANNEL=elemental-dryrun` on the bot, and check the posts
    there. Only then add the event server's channel id and its edition key.

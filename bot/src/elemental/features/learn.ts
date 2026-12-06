@@ -98,11 +98,11 @@ export function buildLearnPost(session: LearnFeedSession): string | null {
   const head = [`**ดูย้อนหลัง: ${plain(session.title)}**`];
   const meta = [session.when, session.speaker ? `โดย ${plain(session.speaker)}` : ""].filter(Boolean).join(" · ");
   if (meta) head.push(meta);
-  const build = (withLabels: boolean) => {
+  const build = (withLabels: boolean, maxClips = Infinity) => {
     const lines = [...head];
     const full = session.links.find((l) => l.kind === "full");
     if (full) lines.push(`คลิปเต็ม: <${learnUrl(session.id, full.key)}>`);
-    const clips = session.links.filter((l) => l.kind === "clip");
+    const clips = session.links.filter((l) => l.kind === "clip").slice(0, maxClips);
     if (clips.length) {
       lines.push("คลิปสั้น:");
       clips.forEach((c, i) => lines.push(withLabels ? `${i + 1}. ${plain(c.label)} <${learnUrl(session.id, c.key)}>` : `${i + 1}. <${learnUrl(session.id, c.key)}>`));
@@ -113,7 +113,13 @@ export function buildLearnPost(session: LearnFeedSession): string | null {
     return lines.join("\n");
   };
   const text = build(true);
-  return text.length <= DISCORD_LIMIT ? text : build(false).slice(0, DISCORD_LIMIT);
+  if (text.length <= DISCORD_LIMIT) return text;
+  // Too long: drop labels, then trailing clips, never the marker the bot finds its own post by (Neon review).
+  for (let n = session.links.length; n >= 0; n--) {
+    const short = build(false, n);
+    if (short.length <= DISCORD_LIMIT) return short;
+  }
+  return null;
 }
 
 function codeOf(error: unknown): string {
@@ -122,6 +128,37 @@ function codeOf(error: unknown): string {
   if (error instanceof DiscordAPIError) return `discord ${error.code} (${error.status})`;
   const e = error as { status?: number; name?: string } | null;
   return e?.status ? `status ${e.status}` : e?.name ?? "error";
+}
+
+/** FNV-1a in base 36, seeded so two tags of one input differ. */
+function fnv(text: string, seed = 0x811c9dc5): string {
+  let h = seed >>> 0;
+  for (let k = 0; k < text.length; k++) {
+    h ^= text.charCodeAt(k);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h.toString(36);
+}
+
+/** Discord's enforced nonce for one learn post (at most 25 characters): a retried POST returns the first message. */
+export function learnNonce(guildId: string, key: string): string {
+  const k = `${guildId}|${key}`;
+  return `ellr${fnv(k)}${fnv(k, 0x9e3779b9)}`.slice(0, 25);
+}
+
+/**
+ * Whether the channel is in this server: a learn channel id pasted into the
+ * rehearsal server's settings must never post into the event server (Neon review).
+ */
+export async function channelInGuild(rt: ElementalRuntime, channelId: string, guildId: string): Promise<boolean> {
+  const cached = rt.client.channels?.cache?.get(channelId) as { guildId?: string } | undefined;
+  if (cached?.guildId) return cached.guildId === guildId;
+  try {
+    const channel = (await rt.client.rest.get(Routes.channel(channelId))) as { guild_id?: unknown } | null;
+    return channel?.guild_id === guildId;
+  } catch {
+    return false;
+  }
 }
 
 /** Whether the learn channel is on in this server (ELEMENTAL_LEARN_CHANNEL). */
@@ -193,6 +230,10 @@ export function createLearnPoller(rt: ElementalRuntime, deps: LearnDeps = {}): L
       logOnce(`nochannel|${settings.guildId}`, "[elemental] learn channel: no learn channel set for this server; nothing posted");
       return 0;
     }
+    if (!(await channelInGuild(rt, channelId, settings.guildId))) {
+      logOnce(`otherguild|${settings.guildId}`, "[elemental] learn channel: the learn channel set for this server is not in it; nothing posted");
+      return 0;
+    }
     const existing = await existingPosts(rt, channelId);
     let changed = 0;
     for (const session of sessions) {
@@ -215,7 +256,10 @@ export function createLearnPoller(rt: ElementalRuntime, deps: LearnDeps = {}): L
         let messageId: string | null = null;
         try {
           const sent = (await withRetry(
-            () => rt.client.rest.post(Routes.channelMessages(channelId), { body: { content, allowed_mentions: { parse: [] } } }),
+            () =>
+              rt.client.rest.post(Routes.channelMessages(channelId), {
+                body: { content, allowed_mentions: { parse: [] }, nonce: learnNonce(settings.guildId, key), enforce_nonce: true },
+              }),
             { maxAttempts: 3, sleep }
           )) as { id?: unknown } | null;
           messageId = isSnowflake(sent?.id) ? sent.id : "";
