@@ -131,6 +131,26 @@ const wordmarkFix = (id: string) =>
   `#${id} [data-glyph="air"] [data-glyph-pixels]{filter:invert(1) brightness(1.05)}` +
   `#${id} [data-glyph="fire"] [data-glyph-pixels]{filter:brightness(1.2)}`;
 
+/**
+ * Who runs it, as in the site's top bar (ElementalTopBar): The Next Decade ×
+ * passionseed (Big, 2026-12-06: "put passionseed x tndh logo there instead of
+ * logotype"). The Next Decade logo is HackLogo.png trimmed, shown in cream as
+ * the top bar does on dark; passionseed stays its logotype (brand.md).
+ */
+function Lockup({ scale = 1 }: { scale?: number }) {
+  const h = Math.round(64 * scale);
+  return (
+    <div className="flex items-center" style={{ flex: "none", gap: Math.round(16 * scale) }}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={`${QA_IMG}/the-next-decade.png`} alt="The Next Decade" height={h} width={Math.round((h * 467) / 240)} style={{ display: "block", filter: "brightness(0) invert(1)", opacity: 0.92 }} />
+      <span aria-hidden="true" style={{ fontFamily: EL_FONT.mono, fontSize: Math.round(26 * scale), opacity: 0.7 }}>
+        ×
+      </span>
+      <PassionSeedWordmark height={Math.round(40 * scale)} style={{ color: EL.cream }} />
+    </div>
+  );
+}
+
 /** The mentors page's line, with the page's address where it says "ที่นี่". */
 const LINK_LINE = QA_COPY.linkLater.split("ที่นี่");
 
@@ -209,7 +229,7 @@ export function ElementalQaPoster({ session, story = false, id }: { session: QaS
           <p className="m-0 whitespace-nowrap" style={{ fontFamily: EL_FONT.display, fontWeight: 300, fontSize: story ? 64 : 56, lineHeight: 1.3 }}>
             {SPEAKER_QA.title}
           </p>
-          <PassionSeedWordmark height={51} style={{ color: EL.cream }} />
+          <Lockup />
         </div>
         {story ? <div className="flex-1" /> : null}
 
@@ -305,7 +325,7 @@ function Header({ story, title }: { story: boolean; title: string }) {
         <p className="m-0 whitespace-nowrap" style={{ fontFamily: EL_FONT.display, fontWeight: 300, fontSize: story ? 64 : 56, lineHeight: 1.3 }}>
           {title}
         </p>
-        <PassionSeedWordmark height={51} style={{ color: EL.cream }} />
+        <Lockup />
       </div>
     </>
   );
@@ -414,7 +434,7 @@ export function ElementalQaOwnerDetail({ session, id }: { session: QaSession; id
             <ElementIcon element={session.element} size={52} id={`${id}-icon`} />
             <span style={{ fontFamily: EL_FONT.display, fontWeight: 400, fontSize: 32, lineHeight: 1.3, color }}>โจทย์{session.elementTh}</span>
           </div>
-          <PassionSeedWordmark height={40} style={{ color: EL.cream }} />
+          <Lockup scale={0.82} />
         </div>
 
         <h1 className="m-0" style={{ marginTop: 48, fontFamily: EL_FONT.display, fontWeight: 400, fontSize: 64, lineHeight: 1.35 }}>
