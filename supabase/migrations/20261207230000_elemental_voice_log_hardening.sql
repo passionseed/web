@@ -1,11 +1,13 @@
 -- Voice-room time log, hardening (HAC-117 follow-up to
 -- 20261207220000_elemental_voice_sessions.sql, from the Astra review).
--- Additive and idempotent: one new helper, three functions replaced in place
+-- Additive and idempotent: one new helper, four functions replaced in place
 -- (CREATE OR REPLACE keeps their grants). No table changes.
 --
 -- (1) Retention: a purged edition takes no new voice rows (a resync after the
 --     purge used to write fresh Discord ids), and the purge trigger deletes
---     every time purged_at is set.
+--     every time purged_at is set. Every write path takes the edition lock
+--     before any stay's row lock, the same order as a purge, so a purge and a
+--     resync queue instead of deadlocking (Grok review).
 -- (2) Outages: a stay not seen for over 10 minutes (two resyncs) is closed at
 --     its last sighting, and a fresh one opens if they are still there, so a
 --     stretch the bot could not see is never credited.
@@ -144,6 +146,57 @@ BEGIN
 END;
 $$;
 
+CREATE OR REPLACE FUNCTION public.elemental_bot_voice_resync(p_guild_id text, p_present jsonb, p_at timestamptz)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v_settings public.elemental_settings := public.elemental__settings(p_guild_id);
+  v_row record;
+  v_result text;
+  v_closed integer := 0;
+  v_opened integer := 0;
+  v_refreshed integer := 0;
+BEGIN
+  IF jsonb_typeof(coalesce(p_present, '[]'::jsonb)) <> 'array' THEN
+    PERFORM public.elemental__fail('bad_present');
+  END IF;
+
+  -- The edition lock before any stay's row lock, the same order as a purge
+  -- (edition row, then its stays), so the two queue instead of deadlocking.
+  IF NOT public.elemental__voice_edition_open(v_settings.edition) THEN
+    RETURN jsonb_build_object('closed', 0, 'opened', 0, 'refreshed', 0);
+  END IF;
+
+  FOR v_row IN
+    SELECT s.id, s.last_seen_at
+    FROM public.elemental_voice_sessions s
+    WHERE s.guild_id = v_settings.guild_id AND s.left_at IS NULL
+      AND NOT EXISTS (
+        SELECT 1 FROM jsonb_array_elements(coalesce(p_present, '[]'::jsonb)) e
+        WHERE e ->> 'user_id' = s.discord_user_id AND e ->> 'channel_id' = s.channel_id)
+    FOR UPDATE OF s
+  LOOP
+    PERFORM public.elemental__voice_close(v_row.id, v_row.last_seen_at, 'resync');
+    v_closed := v_closed + 1;
+  END LOOP;
+
+  FOR v_row IN SELECT e FROM jsonb_array_elements(coalesce(p_present, '[]'::jsonb)) e LOOP
+    v_result := public.elemental__voice_apply(
+      v_settings, v_row.e ->> 'user_id', v_row.e ->> 'channel_id', p_at, coalesce(v_row.e -> 'state', '{}'::jsonb), 'resync');
+    IF v_result IN ('opened', 'moved') THEN
+      v_opened := v_opened + 1;
+    ELSIF v_result IN ('same', 'state') THEN
+      v_refreshed := v_refreshed + 1;
+    END IF;
+  END LOOP;
+
+  RETURN jsonb_build_object('closed', v_closed, 'opened', v_opened, 'refreshed', v_refreshed);
+END;
+$$;
+
 CREATE OR REPLACE FUNCTION public.elemental_bot_voice_close_all(p_guild_id text, p_at timestamptz)
 RETURNS integer
 LANGUAGE plpgsql
@@ -155,6 +208,10 @@ DECLARE
   v_row record;
   v_n integer := 0;
 BEGIN
+  -- Edition lock first, as in resync and a purge: no deadlock with a purge.
+  IF NOT public.elemental__voice_edition_open(v_settings.edition) THEN
+    RETURN 0;
+  END IF;
   FOR v_row IN
     SELECT id, last_seen_at FROM public.elemental_voice_sessions WHERE guild_id = v_settings.guild_id AND left_at IS NULL FOR UPDATE
   LOOP
@@ -191,7 +248,7 @@ BEGIN
     FROM pg_proc p
     JOIN pg_namespace n ON n.oid = p.pronamespace
     WHERE n.nspname = 'public'
-      AND p.proname IN ('elemental__voice_edition_open', 'elemental__voice_apply', 'elemental__voice_purge_trigger', 'elemental_bot_voice_close_all')
+      AND p.proname IN ('elemental__voice_edition_open', 'elemental__voice_apply', 'elemental__voice_purge_trigger', 'elemental_bot_voice_resync', 'elemental_bot_voice_close_all')
   LOOP
     EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, anon, authenticated, elemental_bot', fn.sig);
     IF fn.proname LIKE 'elemental\_\_%' THEN

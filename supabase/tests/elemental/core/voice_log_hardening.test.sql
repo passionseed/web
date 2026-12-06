@@ -54,6 +54,7 @@ BEGIN
   r := public.elemental_bot_voice_resync(pg_temp.g_real(), here, t0 + interval '9 hours');
   ASSERT r = '{"closed": 0, "opened": 0, "refreshed": 0}'::jsonb, 'resync stores nothing: ' || r::text;
   ASSERT NOT EXISTS (SELECT 1 FROM public.elemental_voice_sessions), 'still nothing stored';
+  ASSERT public.elemental_bot_voice_close_all(pg_temp.g_real(), t0 + interval '9 hours') = 0, 'close_all after the purge does nothing';
   ASSERT NOT EXISTS (SELECT 1 FROM public.elemental_voice_spans), 'no spans';
 
   -- The helper is not callable from outside.
