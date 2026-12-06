@@ -10,6 +10,8 @@ const PUBLIC_ROUTE_PREFIXES = [
   "/hackathon",
   "/hackathon-old",
   "/request-for-winners",
+  "/rfw",
+  "/api/rfw",
   "/api/hackathon",
   "/app/beta",
   "/expert-interview",

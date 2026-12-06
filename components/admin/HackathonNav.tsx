@@ -15,6 +15,7 @@ export const HACKATHON_ITEMS: readonly HackathonNavItem[] = [
   { href: "/admin/hackathon/leaderboard", label: "Team board" },
   { href: "/admin/hackathon/owners", label: "Owners and judges" },
   { href: "/admin/hackathon/mentors", label: "Mentors" },
+  { href: "/admin/hackathon/rfw", label: "Request for Winners" },
 ];
 
 /** The 1st edition (the health hackathon, Feb to Jun 2026), kept in the admin archive. */

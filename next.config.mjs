@@ -47,6 +47,13 @@ const nextConfig = {
         destination: "/hackathon/elemental",
         permanent: false,
       },
+      // Request for Winners moved to the short /rfw (Big, 2026-12-06). Posts
+      // and the Elemental pages already shared the long link.
+      {
+        source: "/request-for-winners",
+        destination: "/rfw",
+        permanent: true,
+      },
       {
         source: "/hackathon/sponsor",
         destination: "/hackathon/elemental/sponsor",
