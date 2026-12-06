@@ -51,6 +51,7 @@ Documentation index. Files are organized by purpose, not by date.
 | [whiteboard.md](features/whiteboard.md) | Multiplayer whiteboard: sync, saving, sharing, authorship, reading boards for AI |
 | [admin-console.md](features/admin-console.md) | Admin console: work queues, KPIs, activity, live counts, Cmd+K search, admin gates; recipes to add a queue, KPI or search entity |
 | [shift-high-quests.md](features/shift-high-quests.md) | SHIFT High quest bot on Discord: quests, journal, group help, review, Passioncoin, redemption; data, invariants, launch checklist |
+| [elemental-owner-qa.md](features/elemental-owner-qa.md) | Elemental owner Q&A: session feed, Discord day list, link post, 5-minute reminder with poster (`ELEMENTAL_QA_STUDENT_REMINDER`), claim kinds, testing |
 
 ## 📁 `hackathon/` — Hackathon Documentation
 

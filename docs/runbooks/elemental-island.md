@@ -450,6 +450,11 @@ ELEMENTAL_QA_URL=https://www.passionseed.org/api/hackathon/elemental/owner-qa/fe
 ELEMENTAL_QA_SECRET=<same random value as on Vercel>
 ```
 
+Optional, only after Big's go: `ELEMENTAL_QA_STUDENT_REMINDER=elemental-2026`
+sends the Meet link 5 minutes before each session with the speaker's poster,
+instead of the 10-minute post (see `docs/features/elemental-owner-qa.md`).
+Leave it unset to keep the 10-minute post.
+
 What protects the SHIFT bot:
 
 - A missing or wrong `ELEMENTAL_*` value (an admin database login, a SHIFT
