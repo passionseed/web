@@ -20,7 +20,6 @@ import {
   VOICE_MEMBER_ALLOW,
   VOICE_NEEDS,
   VOICE_STAFF_ALLOW,
-  VOICE_STAFF_DENY,
 } from "../../../bot/src/elemental/channels";
 import { EL_VISIBLE_PERMISSION } from "../../../bot/src/elemental/registry";
 import {
@@ -376,7 +375,7 @@ describe("setup-guild.ts", () => {
     add(categoryOverwrites());
     used |= MEMBER_ALLOW | BOT_ALLOW | EVERYONE_DENY;
     // The team voice rooms: every bit their overwrites allow or deny.
-    used |= VOICE_NEEDS | VOICE_MEMBER_ALLOW | VOICE_STAFF_ALLOW | VOICE_STAFF_DENY | VOICE_EVERYONE_DENY | VOICE_BOT_ALLOW;
+    used |= VOICE_NEEDS | VOICE_MEMBER_ALLOW | VOICE_STAFF_ALLOW | VOICE_EVERYONE_DENY | VOICE_BOT_ALLOW;
     const integer = BigInt(BOT_PERMISSION_INTEGER);
     expect(used & ~integer).toBe(BigInt(0));
     expect(integer & P.CreatePrivateThreads).toBe(P.CreatePrivateThreads);

@@ -10,8 +10,8 @@ import { STAFF_IDS_FN, STAFF_TTL_MS } from "./teamBoard";
 /**
  * Team rooms (Big, 2026-12-04): a team's text channel and voice room are
  * named after its project, and each text channel holds one pinned control
- * panel (features/teamroom.ts) with a Private/Open toggle and an optional
- * element picker.
+ * panel (features/teamroom.ts) with the voice room's lock, a kick button and
+ * an optional element picker.
  *
  * Names. Project names already pass the island's name check (2 to 60
  * characters, refusePii), so they may name a room. The text channel is a
@@ -23,17 +23,18 @@ import { STAFF_IDS_FN, STAFF_TTL_MS } from "./teamBoard";
  * the plot name (fire-07). The plot name always stays in the channel topic,
  * so staff still find a team by its plot.
  *
- * Open. Stored with no migration: a room is Open while its text channel holds
- * a Paid role overwrite. Open adds that overwrite to the text channel (every
- * Paid student may read and post) and to the voice room (and connect). Staff
+ * Open. Only the voice room ever opens (Big, 2026-12-06): a team's text
+ * channel is always private to the team and its staff, so one team never
+ * reads another's chat. Stored with no migration: the voice room is Open
+ * while it holds a Paid role overwrite (every Paid student may connect). Staff
  * rules stay as they are: Host, Helper and Mentor keep their role overwrites
- * (voice: View, never Connect), Judge and Safety get none. Discord merges role
+ * (and may join every voice room), Judge and Safety get none. Discord merges role
  * overwrites allow-over-deny, so a staff account that also holds Paid would
  * get in through Paid; every such staff account the island knows (is_staff
  * rows, elemental_bot_staff_ids) gets a member overwrite, which beats any
- * role: Judge-only or Safety-only staff are denied View, Host, Helper and
- * Mentor are denied Connect in the voice room. Open never adds a person,
- * only every Paid student, so it never makes a private adult-student space.
+ * role: Judge-only or Safety-only staff are denied View. Host, Helper and
+ * Mentor may join every voice room anyway (Big, 2026-12-06). Open never adds
+ * a person, only every Paid student.
  */
 
 /** Discord's cap on a channel name. */
@@ -101,21 +102,18 @@ export function teamRoomNames(team: NamedTeam, others: readonly NamedTeam[], res
 // ---------------------------------------------------------------------------
 
 export interface StaffGuards {
-  /** Staff with no team-room role (Judge, Safety only) who hold Paid: denied View in an Open room. */
+  /** Staff with no team-room role (Judge, Safety only) who hold Paid: denied View in an Open voice room. */
   hide: string[];
-  /** Host, Helper or Mentor who hold Paid: denied Connect in an Open voice room. */
-  noConnect: string[];
 }
 
 /** Sorts known staff by their roles now; people not in the server or without Paid need no guard. */
 export function staffGuards(settings: ElementalSettings, roles: readonly (readonly [string, readonly string[] | null])[]): StaffGuards {
   const paid = roleId(settings, "paid");
-  const out: StaffGuards = { hide: [], noConnect: [] };
+  const out: StaffGuards = { hide: [] };
   for (const [id, held] of roles) {
     if (!held || !isStaff(held, settings)) continue;
     if (paid && !held.includes(paid)) continue;
-    if (TEAM_CHANNEL_STAFF.some((key) => holds(held, settings, key))) out.noConnect.push(id);
-    else out.hide.push(id);
+    if (!TEAM_CHANNEL_STAFF.some((key) => holds(held, settings, key))) out.hide.push(id);
   }
   return out;
 }
@@ -142,7 +140,7 @@ export function forgetStaffGuards(rt: ElementalRuntime): void {
   GUARDS.delete(rt);
 }
 
-/** Whether a text channel is Open: it holds the Paid role's overwrite. */
+/** Whether a channel is Open: it holds the Paid role's overwrite. A text channel should never be (the audit closes it). */
 export function isOpenRoom(settings: ElementalSettings, channel: { roleOverwrites?: readonly string[] } | undefined): boolean {
   const paid = roleId(settings, "paid");
   return Boolean(paid && channel?.roleOverwrites?.includes(paid));
@@ -156,21 +154,40 @@ export function isOpenRoom(settings: ElementalSettings, channel: { roleOverwrite
 export const PANEL_POST_KIND = "team_panel";
 
 /**
- * Custom ids. el|trtoggle, el|trelem, el|trvoice and el|trkick carry no id:
- * the team is the channel the panel sits in, re-read on every press, so the
- * panel keeps working after a restart, a rename or an element change.
+ * Custom ids. el|trelem, el|trvoice and el|trkick carry no id: the team is
+ * the channel the panel sits in, re-read on every press, so the panel keeps
+ * working after a restart, a rename or an element change.
  * el|trelset|<team uuid> is the element select on the private answer.
+ * el|trcall is Call staff; el|trcalltake|<team uuid>|<caller id> is the
+ * button on the staff channel's call message.
+ * el|trtoggle is the old text Open/Private button: no panel shows it any
+ * more, but one pinned before the change answers until the audit updates it.
  */
-export const ROOM_ACTIONS = { toggle: "trtoggle", element: "trelem", elementSet: "trelset", voice: "trvoice", kick: "trkick" } as const;
+export const ROOM_ACTIONS = {
+  toggle: "trtoggle",
+  element: "trelem",
+  elementSet: "trelset",
+  voice: "trvoice",
+  kick: "trkick",
+  call: "trcall",
+  callTake: "trcalltake",
+} as const;
 
-/**
- * What the panel shows. The voice room's lock (Big, 2026-12-05) is its own:
- * the voice room is unlocked while it holds the Paid role's overwrite, the
- * same way the text channel is Open. Open/Private sets both; the voice
- * buttons touch the voice room only.
- */
+/** One Call staff per team per this long, so a team cannot flood the staff channel. */
+export const CALL_COOLDOWN_MS = 3 * 60_000;
+
+/** Where a team's Call staff goes: the staff mirror channel, else #reports (as schedule.ts staffChannel). */
+export function callChannel(settings: ElementalSettings): string | null {
+  return settings.channels.mirror ?? settings.channels.reports ?? null;
+}
+
+/** Who may answer a call (el|trcalltake): Host, Helper or Mentor, the roles that may join team voice rooms. */
+export function canTakeCall(memberRoleIds: readonly string[], settings: ElementalSettings): boolean {
+  return TEAM_CHANNEL_STAFF.some((key) => holds(memberRoleIds, settings, key));
+}
+
+/** What the panel shows: whether the voice room is unlocked (holds the Paid role's overwrite). */
 export interface PanelState {
-  open: boolean;
   voiceOpen: boolean;
 }
 
@@ -185,16 +202,8 @@ export function canUsePanel(
 }
 
 export function panelRows(state: PanelState): ActionRowBuilder<ButtonBuilder>[] {
-  const { open, voiceOpen } = state;
+  const { voiceOpen } = state;
   return [
-    new ActionRowBuilder<ButtonBuilder>().addComponents(
-      new ButtonBuilder()
-        .setCustomId(cid(ROOM_ACTIONS.toggle))
-        .setLabel(open ? ROOM.closeButton : ROOM.openButton)
-        .setEmoji(open ? "🔒" : "🔓")
-        .setStyle(open ? ButtonStyle.Secondary : ButtonStyle.Primary),
-      new ButtonBuilder().setCustomId(cid(ROOM_ACTIONS.element)).setLabel(ROOM.elementButton).setEmoji("🧭").setStyle(ButtonStyle.Secondary),
-    ),
     new ActionRowBuilder<ButtonBuilder>().addComponents(
       new ButtonBuilder()
         .setCustomId(cid(ROOM_ACTIONS.voice))
@@ -203,6 +212,10 @@ export function panelRows(state: PanelState): ActionRowBuilder<ButtonBuilder>[] 
         .setStyle(voiceOpen ? ButtonStyle.Primary : ButtonStyle.Secondary),
       new ButtonBuilder().setCustomId(cid(ROOM_ACTIONS.kick)).setLabel(ROOM.kickButton).setEmoji("👢").setStyle(ButtonStyle.Danger),
     ),
+    new ActionRowBuilder<ButtonBuilder>().addComponents(
+      new ButtonBuilder().setCustomId(cid(ROOM_ACTIONS.call)).setLabel(ROOM.callButton).setEmoji("📣").setStyle(ButtonStyle.Success),
+      new ButtonBuilder().setCustomId(cid(ROOM_ACTIONS.element)).setLabel(ROOM.elementButton).setEmoji("🧭").setStyle(ButtonStyle.Secondary),
+    ),
   ];
 }
 
@@ -210,8 +223,10 @@ export function panelMessage(state: PanelState) {
   return { content: ROOM.panel(state), components: panelRows(state) };
 }
 
-/** The custom ids a panel from before the voice buttons lacks; the audit updates it once (channels.ts refreshPanel). */
-export const PANEL_IDS = [cid(ROOM_ACTIONS.toggle), cid(ROOM_ACTIONS.voice), cid(ROOM_ACTIONS.kick)] as const;
+/** Every custom id the panel carries now; the audit updates a pinned panel that differs, once (channels.ts refreshPanel). */
+export const PANEL_IDS = [cid(ROOM_ACTIONS.voice), cid(ROOM_ACTIONS.kick), cid(ROOM_ACTIONS.call), cid(ROOM_ACTIONS.element)] as const;
+/** The custom ids that mark a pinned message as a team panel, old (text toggle) or new. */
+export const PANEL_MARKS = [cid(ROOM_ACTIONS.toggle), cid(ROOM_ACTIONS.voice)] as const;
 
 /** The voice room members a Kick disconnects: anyone not on the team, never the bot. */
 export function voiceOutsiders(connected: readonly string[], team: { member_ids: readonly string[] }, botUserId: string | null): string[] {
