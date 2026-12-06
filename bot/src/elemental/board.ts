@@ -4,8 +4,10 @@
  * --cz-* set), drawn as pixels so it sits in the GIF's palette.
  *
  *   two plaques: tests with real people (and today's +), teams checked in
- *   the element race: five rows ranked by level, flag, name, bar, level, teams
- *   the top teams: up to three teams with the most tests, each by its team
+ *   the element race: five rows ranked by level (filled board columns of the
+ *   element's teams), flag, name, bar, level, teams
+ *   the top teams: up to three teams with the most filled board columns (the
+ *   tree stage, 0..7; founder decision 2026-12-06), each by its team
  *   (project) name, or its plot number when the name is empty
  *
  * Numbers are SHIFT's pixel digits. The text is the fixed Thai labels the
@@ -43,7 +45,7 @@ export interface BoardLabels {
   top: string;
   /** "plot" before a plot number. */
   plot: string;
-  /** Shown under `top` while no plot has a test yet. */
+  /** Shown under `top` while no plot has a filled board column yet. */
   topEmpty: string;
 }
 
@@ -53,13 +55,14 @@ export interface BoardProps {
   helpedToday: number;
   checkedIn: number;
   teamsTotal: number;
-  /** Level per element (counted tests); missing is 0. */
+  /** Level per element (filled board columns of its live teams); missing is 0. */
   levels: Partial<Record<SectorElement, number>>;
   /** Live teams per element; missing is 0. */
   teams: Partial<Record<SectorElement, number>>;
   /**
-   * Plots by tests, any order; the board keeps the top three with at least one
-   * test. `name` is the team's project name; empty or missing shows the plot number.
+   * Plots, any order, `counted` = filled board columns (0..7); the board keeps
+   * the top three with at least one. `name` is the team's project name; empty
+   * or missing shows the plot number.
    */
   plots: readonly { slot: number; element: SectorElement; counted: number; name?: string }[];
 }
@@ -359,7 +362,7 @@ export function drawBoard(props: BoardProps, width: number): Surface {
       const n = shown(p.counted);
       const countX = x + colW - 24 - digitsSize(n, 4).w;
       drawDigits(s, n, countX, mid - 10, 4, C.leaf);
-      // The team's name: one line when it fits, else two (cut with an ellipsis), before the test count.
+      // The team's name: one line when it fits, else two (cut with an ellipsis), before its filled columns.
       const name = boardName(p.name);
       if (name) {
         texts.push({ text: name, x: x + 66, y: mid + 8, size: 22, bold: true, colour: C.ink, maxWidth: countX - 12 - (x + 66), maxLines: 2, lineHeight: 28 });

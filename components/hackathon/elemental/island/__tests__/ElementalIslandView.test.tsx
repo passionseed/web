@@ -14,10 +14,10 @@ import { elementLevels, pictureVersion, plotLabel } from "../model";
 const FORBIDDEN = /discord|registration|member/i;
 
 const SEEDED: ElementalPublicPlot[] = [
-  { slot: 3, element: "water", projectName: "Rain Barrel Tracker", counted: 2, lit: false, badges: 0 },
-  { slot: 12, element: "fire", projectName: "Smoke Alert Map", counted: 6, lit: true, badges: 1 },
-  { slot: 41, element: "fire", projectName: "Ash Sorter", counted: 0, lit: false, badges: 0 },
-  { slot: 120, element: "aether", projectName: "Quiet Hours", counted: 3, lit: false, badges: 2 },
+  { slot: 3, element: "water", projectName: "Rain Barrel Tracker", counted: 2, boxes: 3, lit: false, badges: 0 },
+  { slot: 12, element: "fire", projectName: "Smoke Alert Map", counted: 6, boxes: 63, lit: true, badges: 1 },
+  { slot: 41, element: "fire", projectName: "Ash Sorter", counted: 0, boxes: 0, lit: false, badges: 0 },
+  { slot: 120, element: "aether", projectName: "Quiet Hours", counted: 3, boxes: 7, lit: false, badges: 2 },
 ];
 
 function island(plots: ElementalPublicPlot[], edition: ElementalPublicIsland["edition"] = "elemental-2026"): ElementalPublicIsland {

@@ -1,10 +1,10 @@
-import { EVIDENCE_ZONES, NOTE_KIND_ZONE, plotLabel, type EvidenceZone } from "@/lib/elemental/board/contract";
-import { noteTexts } from "@/lib/elemental/board/note-text";
-import { readTeamBoard, type BoardNote } from "@/lib/elemental/board/read";
+import { EVIDENCE_ZONES, plotLabel, type EvidenceZone } from "@/lib/elemental/board/contract";
+import { evidenceWords, isEvidenceNote, readBoardEvidence, TESTER_ZONE, zoneIsFilled } from "@/lib/elemental/board/evidence";
+import type { BoardNote } from "@/lib/elemental/board/read";
 import { isElementKey, type ElementKey } from "@/lib/elemental/core/elements";
 
 import { boardOpenHref } from "./boards-overview";
-import { holdsContact, stripPersonLines } from "./note-redaction";
+import { holdsContact } from "./note-redaction";
 import { ownerTeamLabel, safeProgressText } from "./owner-feed";
 import type { LinkRole } from "./owner-qa-link";
 
@@ -40,7 +40,10 @@ import type { LinkRole } from "./owner-qa-link";
  *    before → after) show like any note.
  *
  * Columns come from the board contract (EVIDENCE_ZONES), never a local list,
- * so this follows the board when its columns change.
+ * so this follows the board when its columns change. Which notes count and
+ * when a column is filled is the shared board evidence rule
+ * (lib/elemental/board/evidence.ts), the same one the bot uses for the
+ * island's tree stage (elemental_teams.evidence_boxes).
  */
 
 /**
@@ -78,8 +81,8 @@ export const NOTES_PER_BLOCK = 12;
 /** /tester entries shown per team, newest first. */
 export const TESTERS_SHOWN = 10;
 
-/** The column /tester entries land in. */
-export const TESTER_ZONE: EvidenceZone = NOTE_KIND_ZONE.test;
+/** The column /tester entries land in (the shared rule's constant). */
+export { TESTER_ZONE };
 
 export type EvidenceNote = { text: string; updated: number | null };
 
@@ -147,21 +150,10 @@ function safeTesterText(text: string | null): string | null {
   return safe && !holdsContact(safe) ? safe : null;
 }
 
-/** Collapses spaces, keeps single line breaks, strips control characters. */
-function tidyNote(text: string): string {
-  return text
-    .replace(/\r\n?/g, "\n")
-    .replace(/[\u0000-\u0009\u000b-\u001f\u007f]+/g, " ")
-    .split("\n")
-    .map((line) => line.replace(/\s+/g, " ").trim())
-    .join("\n")
-    .replace(/\n{3,}/g, "\n\n")
-    .trim();
-}
 
 /** The note as a reader may see it: its text without person lines, "held" when it seems to hold a contact, or null when empty. */
 export function evidenceNoteText(raw: string): string | "held" | null {
-  const clean = tidyNote(stripPersonLines(raw));
+  const clean = evidenceWords(raw);
   if (!clean) return null;
   if (holdsContact(clean)) return "held";
   return clean.length > NOTE_MAX_CHARS ? `${clean.slice(0, NOTE_MAX_CHARS - 1).trimEnd()}…` : clean;
@@ -184,7 +176,7 @@ export function blockHasNotes(block: EvidenceBlock): boolean {
 
 /** True when the column has evidence: a note, or for the test column a /tester entry. */
 export function blockIsFilled(block: EvidenceBlock, testerCount: number): boolean {
-  return blockHasNotes(block) || (block.zone === TESTER_ZONE && testerCount > 0);
+  return zoneIsFilled(block.zone, block.count, testerCount);
 }
 
 function buildBlock(zone: EvidenceZone, notes: readonly BoardNote[], texts: ReadonlyMap<string, string>, noteText: boolean): EvidenceBlock {
@@ -193,7 +185,8 @@ function buildBlock(zone: EvidenceZone, notes: readonly BoardNote[], texts: Read
   let held = 0;
   let updated: number | null = null;
   for (const note of notes) {
-    if (note.source !== null) continue;
+    // The shared rule decides what counts; evidenceNoteText only redacts what does.
+    if (!isEvidenceNote(note, texts.get(note.id))) continue;
     const text = evidenceNoteText(texts.get(note.id) ?? "");
     if (text === null) continue;
     const at = safeTime(note.updated);
@@ -212,9 +205,7 @@ export function buildTeamEvidence(
   input: TeamEvidenceInput,
   policy: { boardLink: boolean; noteText: boolean } = EVIDENCE_POLICY[input.audience],
 ): TeamEvidence {
-  const read = readTeamBoard(input.elements, undefined, input.nowMs);
-  const studentNotes = EVIDENCE_ZONES.flatMap((zone) => read.zones[zone]).filter((n) => n.source === null);
-  const texts = noteTexts(input.elements, studentNotes.map((n) => n.id));
+  const { read, texts } = readBoardEvidence(input.elements, input.nowMs);
   const blocks = EVIDENCE_ZONES.map((zone) => buildBlock(zone, read.zones[zone], texts, policy.noteText));
 
   const entries = input.testers.filter((e) => Number.isFinite(Date.parse(e.at))).sort((a, b) => b.at.localeCompare(a.at));

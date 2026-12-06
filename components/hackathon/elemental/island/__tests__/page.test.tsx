@@ -29,7 +29,7 @@ describe("/hackathon/island page", () => {
   it("reads the event edition by default and shows its legend", async () => {
     mockIsland.mockResolvedValue({
       edition: "elemental-2026",
-      plots: [{ slot: 5, element: "earth", projectName: "Soil Diary", counted: 1, lit: false, badges: 0 }],
+      plots: [{ slot: 5, element: "earth", projectName: "Soil Diary", counted: 1, boxes: 1, lit: false, badges: 0 }],
       health: fullHealth(),
     });
     await renderPage({});

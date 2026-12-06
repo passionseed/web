@@ -25,7 +25,12 @@ export interface ElementalPlotInput {
   slot: number;
   /** The team's element (its flag colour). */
   element: SectorElement;
-  /** Counted tester entries; the tree grows one stage per entry up to stage 7. */
+  /**
+   * Filled board evidence columns (0..7, elemental_teams.evidence_boxes; the
+   * rule is lib/elemental/board/evidence.ts): the tree grows one stage per
+   * filled column, full grown at all 7 (founder decision 2026-12-06; until
+   * then it counted /tester entries).
+   */
   counted: number;
   /** The team's lantern is lit. */
   lit: boolean;
@@ -43,7 +48,7 @@ export interface ElementalScenePlot {
   element: SectorElement;
   /** The sector the slot sits in; differs from element for a team that overflowed its own sector. */
   sector: SectorElement;
-  /** Tree stage 0..7: min(7, counted). */
+  /** Tree stage 0..7: min(7, counted), counted being filled board columns. */
   stage: number;
   counted: number;
   lit: boolean;

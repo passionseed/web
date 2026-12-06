@@ -150,6 +150,9 @@ function fakeDb(clock: { now: number }, opts: { teams?: number; names?: (k: numb
         return { ...TOTALS, edition: args[0], day: args[1] };
       case "elemental_bot_teams_to_nudge":
         return opts.nudge ?? NUDGE_ROWS;
+      // The card's fresh board evidence read (evidenceSync.ts): nothing to change here.
+      case "elemental_bot_evidence_inputs":
+        return [];
       case "elemental_bot_post_claim": {
         const key = `${edition(args[0])}|${args[1]}|${args[2]}`;
         const lease = args[3] as number | null;
