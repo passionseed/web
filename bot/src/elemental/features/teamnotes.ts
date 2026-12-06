@@ -31,8 +31,10 @@ export const MARK_FN = "elemental_bot_team_notes_mark";
 export const POLL_MS = 2 * 60_000;
 export const FIRST_RUN_MS = 30_000;
 export const BATCH = 20;
-/** Discord's limit is 2,000 characters; leave room for the header and the link. */
+/** The note's own length before escaping. */
 export const BODY_MAX = 1_500;
+/** Discord's limit is 2,000 characters; the whole formatted message stays under this. */
+export const MESSAGE_MAX = 1_900;
 
 export interface DueNote {
   note_id: string;
@@ -59,12 +61,21 @@ export function isPostable(row: Partial<DueNote> | null | undefined): row is Due
   );
 }
 
-/** The message: the note quoted, markdown escaped, cut to BODY_MAX, nobody pinged. */
+/**
+ * The message: the note quoted, markdown escaped, nobody pinged. Cut so the
+ * final message (after escaping, the "> " on every line and the link) fits
+ * MESSAGE_MAX: a long or many-line note is shortened, never refused.
+ */
 export function postBody(row: DueNote): RESTPostAPIChannelMessageJSONBody {
-  const text = row.body.trim();
-  const cut = text.length > BODY_MAX ? `${text.slice(0, BODY_MAX - 1)}…` : text;
   const url = isUuid(row.hackathon_team_id) ? teamNotesUrl(row.hackathon_team_id) : null;
-  return { content: TEAM_NOTES_POST.post(escapeMarkdown(cut), url), allowed_mentions: { parse: [] } };
+  let text = row.body.trim().slice(0, BODY_MAX);
+  const cut = text.length < row.body.trim().length;
+  let content = TEAM_NOTES_POST.post(escapeMarkdown(text) + (cut ? "…" : ""), url);
+  while (content.length > MESSAGE_MAX && text.length > 0) {
+    text = text.slice(0, Math.max(0, text.length - Math.max(50, content.length - MESSAGE_MAX)));
+    content = TEAM_NOTES_POST.post(`${escapeMarkdown(text)}…`, url);
+  }
+  return { content, allowed_mentions: { parse: [] } };
 }
 
 export interface TeamNotesPorts {

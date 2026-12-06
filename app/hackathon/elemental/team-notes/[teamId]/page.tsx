@@ -54,9 +54,9 @@ export default async function TeamNotesPage({ params }: { params: Promise<{ team
     return null;
   });
   const staff = found.viewer.role === "staff";
-  // A team member has now seen every team note: the whiteboard dot clears.
-  if (data && found.viewer.role === "team") {
-    await markTeamNotesRead(teamId, found.viewer.userId).catch((error: unknown) => {
+  // A team member has now seen every team note shown here (newest first): the whiteboard dot clears.
+  if (data && found.viewer.role === "team" && data.notes.length > 0) {
+    await markTeamNotesRead(teamId, found.viewer.userId, data.notes[0].createdAt).catch((error: unknown) => {
       console.error("[elemental team notes] read mark failed", { code: (error as { code?: string } | null)?.code });
     });
   }

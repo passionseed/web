@@ -145,45 +145,58 @@ describe("loadTeamNotes", () => {
 describe("loadTeamNotesUnreadForBoard", () => {
   const BOARD = "9c4f5d2b-3e1a-4c8b-8d0f-4a5b6c7d8e9f";
   const ELEMENTAL_TEAM = "0d5a6e3c-4f2b-4d9c-9e1a-5b6c7d8e9f0a";
-  let noteRows: { kind: string; created_at: string; body?: string }[] = [];
-  let lastRead: string | null = null;
-  let boardTeam: string | null = ELEMENTAL_TEAM;
+  type Row = Record<string, unknown>;
+  let tables: Record<string, Row[]> = {};
 
   beforeEach(() => {
-    noteRows = [
-      { kind: "team", created_at: "2026-12-07T10:00:00Z" },
-      { kind: "memo", created_at: "2026-12-07T10:30:00Z", body: "MEMO" },
-      { kind: "team", created_at: "2026-12-07T08:00:00Z" },
-    ];
-    lastRead = "2026-12-07T09:00:00Z";
-    boardTeam = ELEMENTAL_TEAM;
-    const result = (table: string) => {
-      if (table === "elemental_boards") return { data: boardTeam ? { team_id: boardTeam } : null, error: null };
-      if (table === "elemental_teams") return { data: { hackathon_team_id: TEAM }, error: null };
-      if (table === "elemental_team_note_reads") return { data: lastRead ? { last_read_at: lastRead } : null, error: null };
-      return { data: noteRows, error: null };
+    // Two teams and two users, so a missing team or user filter shows up as a wrong count.
+    tables = {
+      elemental_boards: [{ board_id: BOARD, edition: "elemental-2026", team_id: ELEMENTAL_TEAM }],
+      elemental_teams: [{ id: ELEMENTAL_TEAM, hackathon_team_id: TEAM }],
+      elemental_team_notes: [
+        { hackathon_team_id: TEAM, kind: "team", created_at: "2026-12-07T10:00:00Z" },
+        { hackathon_team_id: TEAM, kind: "memo", created_at: "2026-12-07T10:30:00Z", body: "MEMO" },
+        { hackathon_team_id: TEAM, kind: "team", created_at: "2026-12-07T08:00:00Z" },
+        { hackathon_team_id: OTHER_TEAM, kind: "team", created_at: "2026-12-07T11:00:00Z" },
+        { hackathon_team_id: OTHER_TEAM, kind: "team", created_at: "2026-12-07T11:30:00Z" },
+      ],
+      elemental_team_note_reads: [
+        { hackathon_team_id: TEAM, user_id: "user-1", last_read_at: "2026-12-07T09:00:00Z" },
+        { hackathon_team_id: TEAM, user_id: "user-2", last_read_at: "2026-12-07T12:00:00Z" },
+      ],
     };
     (createAdminClient as jest.Mock).mockReturnValue({
       from: (table: string) => {
+        const filters: [string, unknown][] = [];
+        const rows = () => (tables[table] ?? []).filter((r) => filters.every(([c, v]) => r[c] === v));
         const q: Record<string, unknown> = {};
-        for (const m of ["select", "eq", "order", "not", "limit"]) q[m] = () => q;
-        q.maybeSingle = () => Promise.resolve(result(table));
-        q.then = (ok: (v: unknown) => unknown) => Promise.resolve(result(table)).then(ok);
+        for (const m of ["select", "order", "not", "limit"]) q[m] = () => q;
+        q.eq = (col: string, val: unknown) => {
+          filters.push([col, val]);
+          return q;
+        };
+        q.maybeSingle = () => Promise.resolve({ data: rows()[0] ?? null, error: null });
+        q.then = (ok: (v: unknown) => unknown) => Promise.resolve({ data: rows(), error: null }).then(ok);
         return q;
       },
     });
   });
 
-  it("counts unseen team notes for a student on the board's team, never a memo", async () => {
+  it("counts this student's unseen team notes on their own team, never a memo or another team's note", async () => {
     const found = await loadTeamNotesUnreadForBoard(user(), BOARD, deps({ members: { "user-1": TEAM } }));
     expect(found).toEqual({ unread: 1, href: `/hackathon/elemental/team-notes/${TEAM}` });
     expect(JSON.stringify(found)).not.toContain("MEMO");
   });
 
+  it("uses this student's own read time, not a teammate's", async () => {
+    const found = await loadTeamNotesUnreadForBoard(user({ id: "user-3" }), BOARD, deps({ members: { "user-3": TEAM } }));
+    expect(found?.unread).toBe(2);
+  });
+
   it("says nothing to staff, another team's student, or on a board that is not a team board", async () => {
     expect(await loadTeamNotesUnreadForBoard(user(), BOARD, deps({ staff: ["user-1"] }))).toBeNull();
     expect(await loadTeamNotesUnreadForBoard(user(), BOARD, deps({ members: { "user-1": OTHER_TEAM } }))).toBeNull();
-    boardTeam = null;
+    tables.elemental_boards = [];
     expect(await loadTeamNotesUnreadForBoard(user(), BOARD, deps({ members: { "user-1": TEAM } }))).toBeNull();
   });
 

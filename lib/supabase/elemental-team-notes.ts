@@ -172,12 +172,29 @@ export async function setOnsiteScore(teamId: string, staffUserId: string, score:
   if (error) throw error;
 }
 
-/** A team member opened their notes page: the whiteboard dot clears. */
-export async function markTeamNotesRead(teamId: string, userId: string, now: Date = new Date()): Promise<void> {
-  const { error } = await createAdminClient()
+/**
+ * A team member opened their notes page and saw every team note up to
+ * `seenUpTo` (the newest one the page showed, not "now", so a note written
+ * while the page loaded still counts as unread). Only ever moves forward: an
+ * older page load finishing late never sets it back.
+ */
+export async function markTeamNotesRead(teamId: string, userId: string, seenUpTo: string): Promise<void> {
+  const seen = Date.parse(seenUpTo);
+  if (!Number.isFinite(seen)) return;
+  const admin = createAdminClient();
+  const current = await admin
+    .from("elemental_team_note_reads")
+    .select("last_read_at")
+    .eq("hackathon_team_id", teamId)
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (current.error) throw current.error;
+  const before = Date.parse((current.data as { last_read_at: string } | null)?.last_read_at ?? "");
+  if (Number.isFinite(before) && before >= seen) return;
+  const { error } = await admin
     .from("elemental_team_note_reads")
     .upsert(
-      { hackathon_team_id: teamId, user_id: userId, last_read_at: now.toISOString() },
+      { hackathon_team_id: teamId, user_id: userId, last_read_at: new Date(seen).toISOString() },
       { onConflict: "hackathon_team_id,user_id" },
     );
   if (error) throw error;

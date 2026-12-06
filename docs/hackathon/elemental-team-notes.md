@@ -40,6 +40,12 @@ v1 notes: the v1 page showed the team every note, so migration
 `20261207100000_elemental_team_notes_v2.sql` backfills them as `team`. New rows
 default to `memo` in the database, so a writer that forgets the kind stays private.
 
+## Rollout order and rollback (important)
+
+1. Apply the migration, then deploy the web. Before the web deploy, the v1 page still shows every note to the team, but nobody can write a memo yet (v1 inserts get the `memo` default, so at worst a v1 note written in that window is hidden from the team, never exposed).
+2. **Once any memo exists, never roll the web back to a version before this change.** The v1 reader shows every row to the team, memos included. If a rollback is unavoidable, first run `update elemental_team_notes set body = '[ซ่อน]' where kind = 'memo'` or delete memos.
+3. The bot post (`ELEMENTAL_TEAM_NOTES_POST=1`) needs the migration first; without it the due read fails and logs a code, nothing is posted.
+
 ## Quick scale
 
 Five taps, stored as the same 0-100 onsite score as v1 (`elemental_team_onsite_scores`,

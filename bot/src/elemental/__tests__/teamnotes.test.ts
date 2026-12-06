@@ -1,7 +1,7 @@
 /**
  * @jest-environment node
  */
-import { BODY_MAX, feature, isPostable, postBody, postDueNotes, postFlagOn, type DueNote, type TeamNotesPorts } from "../features/teamnotes";
+import { BODY_MAX, MESSAGE_MAX, feature, isPostable, postBody, postDueNotes, postFlagOn, type DueNote, type TeamNotesPorts } from "../features/teamnotes";
 
 const NOTE = "6f1c2a9e-0b8d-4f5e-9a7c-1d2e3f4a5b6c";
 const NOTE2 = "7a2d3b0f-1c9e-4a6f-8b8d-2e3f4a5b6c7d";
@@ -77,6 +77,14 @@ describe("postBody", () => {
     const body = postBody(row({ body: `**bold** ${"ก".repeat(BODY_MAX + 50)}` }));
     expect(body.content).toContain("\\*\\*bold\\*\\*");
     expect(String(body.content).length).toBeLessThan(2000);
+  });
+
+  test("a newline-heavy or markdown-heavy note still fits Discord's limit, link kept", () => {
+    for (const body of ["\n".repeat(1400) + "x", "a\n".repeat(800), "*_".repeat(800)]) {
+      const content = String(postBody(row({ body })).content);
+      expect(content.length).toBeLessThanOrEqual(MESSAGE_MAX);
+      expect(content).toContain(`/hackathon/elemental/team-notes/${TEAM}`);
+    }
   });
 
   test("no link when the team id is not a uuid", () => {
