@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import type { Lesson, LessonGroup } from "@/lib/elemental/web/lessons";
 import type { LessonViewer } from "@/lib/elemental/web/learn-actions";
@@ -16,6 +17,8 @@ export interface LessonListProps {
   /** Each lesson's player link, by lesson id (the edition kept). */
   lessonHref: (lessonId: string) => string;
   islandHref: string;
+  /** Shown under the lessons, inside the page (the speaker sessions, HAC-120). */
+  extra?: ReactNode;
 }
 
 function statusText(status: LessonListStatus): string {
@@ -28,7 +31,7 @@ function statusText(status: LessonListStatus): string {
  * The lesson list: one section per workshop, one card per lesson with the
  * viewer's own progress, numbered from 01 in each section. Pulled, never pushed.
  */
-export function LessonList({ lessons, groups = [], viewer, lessonHref, islandHref }: LessonListProps) {
+export function LessonList({ lessons, groups = [], viewer, lessonHref, islandHref, extra }: LessonListProps) {
   const sections = lessonSections(lessons, groups);
   return (
     <main className={styles.page}>
@@ -104,6 +107,7 @@ export function LessonList({ lessons, groups = [], viewer, lessonHref, islandHre
             })}
           </div>
         )}
+        {extra}
       </div>
     </main>
   );

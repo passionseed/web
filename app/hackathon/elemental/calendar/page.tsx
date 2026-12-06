@@ -5,6 +5,8 @@ import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 import { MENTOR_DOOR_PATH, mentorDayOf } from "@/lib/elemental/core/mentor";
 import { buildCalendar, type CalendarRow } from "@/lib/hackathon/elemental/calendar";
 import { loadStudentQa, type StudentQaSession } from "@/lib/hackathon/elemental/owner-qa-store";
+import { lessonsOpen } from "@/lib/elemental/web/lessons";
+import { SESSIONS, sessionAnchor, sessionAt, sessionLinks } from "@/lib/elemental/web/sessions";
 
 // Owners add and move their Q&A times, so read them on every visit.
 export const dynamic = "force-dynamic";
@@ -23,7 +25,15 @@ async function loadQa(now: number): Promise<{ sessions: StudentQaSession[]; fail
   }
 }
 
-function Row({ row }: { row: CalendarRow }) {
+/** The speaker session's place on Island learn, when this row is one with links and the learn page is open (HAC-120). */
+function replayHref(date: string, time: string | null): string | null {
+  if (!lessonsOpen()) return null;
+  const session = sessionAt(SESSIONS, date, time);
+  if (!session || sessionLinks(session).length === 0) return null;
+  return `/hackathon/island/learn?from=calendar#${sessionAnchor(session.id)}`;
+}
+
+function Row({ row, replay }: { row: CalendarRow; replay?: string | null }) {
   return (
     <li className="grid grid-cols-[88px_1fr] gap-x-4 border-b py-4 sm:grid-cols-[120px_1fr]" style={{ borderColor: v.ruleSoft }}>
       <span className="text-[15px] leading-[1.6]" style={{ color: row.kind === "due" ? v.action : v.secondary }}>
@@ -41,6 +51,14 @@ function Row({ row }: { row: CalendarRow }) {
         {row.where ? (
           <p className="mt-1 text-[15px] font-semibold leading-[1.5]" style={{ color: v.text }}>
             ที่ {row.where}
+          </p>
+        ) : null}
+        {replay ? (
+          <p className="mt-1 text-[15px] leading-[1.5]">
+            {/* [TH-REVIEW] */}
+            <a href={replay} className="underline underline-offset-[3px]" style={{ color: v.text }}>
+              ดูย้อนหลัง
+            </a>
           </p>
         ) : null}
       </div>
@@ -95,7 +113,7 @@ export default async function ElementalCalendarPage() {
               </H2>
               <ol className="mt-3 border-t" style={{ borderColor: v.rule }}>
                 {day.rows.map((row) => (
-                  <Row key={row.key} row={row} />
+                  <Row key={row.key} row={row} replay={row.kind === "qa" ? null : replayHref(day.date, row.time)} />
                 ))}
               </ol>
             </section>

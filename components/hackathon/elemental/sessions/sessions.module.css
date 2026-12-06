@@ -1,0 +1,104 @@
+/*
+ * Speaker sessions on Island learn. Sits inside the learn page's .page and
+ * uses its tokens (--line, --text, --text-dim). Flat: rules between sessions,
+ * no card inside a card, no gradients, glows or eyebrow labels.
+ */
+
+.wrap {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.header {
+  display: grid;
+  gap: 4px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 400;
+  line-height: 1.35;
+}
+
+.lede {
+  margin: 0;
+  color: var(--text-dim);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+
+.session {
+  display: grid;
+  gap: 6px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line);
+  min-width: 0;
+  scroll-margin-top: 16px;
+}
+
+.session:target {
+  border-left: 3px solid var(--text);
+  padding-left: 12px;
+}
+
+.sessionTitle {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 400;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  margin: 0;
+  color: var(--text-dim);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.mainLinks {
+  margin: 4px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+}
+
+.clipsLabel {
+  margin: 8px 0 0;
+  color: var(--text-dim);
+  font-size: 14px;
+}
+
+.clips {
+  margin: 0;
+  padding: 0 0 0 20px;
+  display: grid;
+  gap: 2px;
+}
+
+.link {
+  color: var(--text);
+  font-size: 16px;
+  line-height: 1.5;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  display: inline-block;
+  padding: 6px 0;
+  overflow-wrap: anywhere;
+}
+
+.link:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}

@@ -183,6 +183,7 @@ suggestion against the copy rules above before applying it.
 
 - When both `Foo.tsx` and `Foo/index.tsx` exist, grep the import statements to find which one is live before editing, and ask if it is still unclear.
 - If `pnpm test` prints a watchman `dyld: Library not loaded` error and no `Tests:` line, it ran nothing and still exits 0. Run `pnpm test --no-watchman ...` and check the `Tests:` line before reporting a pass.
+- A new `elemental_*` table must `REVOKE ALL ... FROM anon, authenticated` (Supabase grants them by default) and bump the table count in `supabase/tests/elemental/core/security.test.sql`, or CI's Elemental SQL check fails. Run it locally with `pnpm exec tsx scripts/elemental-sql-check.ts`.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
