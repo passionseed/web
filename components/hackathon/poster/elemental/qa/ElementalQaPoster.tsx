@@ -49,15 +49,32 @@ export type QaSession = {
   sub: string;
   day: string;
   time: string;
+  /** The picture beside the name: the owner's photo, the product, or (no photo) the org logo on a light chip. */
+  slot: { kind: "photo"; src: string } | { kind: "logo"; src: string; w: number; h: number };
+  /** A small logo by the name, when the slot holds something else. */
+  logo?: { src: string; w: number; h: number; alt: string };
 };
+
+/**
+ * Images, copied and resized from what we already have (2026-12-06):
+ * - panthipa.jpg, waraporn.jpg: photos the owners sent for the event (brain
+ *   private/hackathon-ops/media/speakers/).
+ * - enlaw-logo.png, airgradient-logo-white.svg: brain media/sponsor-logos/.
+ * - cm-breath-council-logo.png: the logo on the council's own website,
+ *   cmbreathcouncil.org (no file in the brain).
+ * - airgradient-open-air.jpg: a crop of public/hackathon/elemental/airgradient/open-air-wall.jpg.
+ * No EnLAW speaker or ปริศนา photo exists, so their slot holds the org logo.
+ * No CMU logo is in the repo, so รศ.ดร.วราภรณ์ has her photo only.
+ */
+const QA_IMG = "/hackathon/poster/elemental/qa";
 
 /** The five sessions, all confirmed and live (Bangkok time). */
 export const QA_SESSIONS: QaSession[] = [
-  { org: "enlaw", element: "water", elementTh: "ธาตุน้ำ", name: "EnLAW", sub: "มูลนิธินิติธรรมสิ่งแวดล้อม · ทอล์ก พร้อม Q&A", day: "อา. 6 ธ.ค.", time: "10:30–11:00" },
-  { org: "breath-council-cm", element: "air", elementTh: "ธาตุลม", name: "ปริศนา พรหมมา", sub: "สภาลมหายใจเชียงใหม่", day: "อา. 6 ธ.ค.", time: "16:30–17:30" },
-  { org: "airgradient", element: "air", elementTh: "ธาตุลม", name: "ทีม AirGradient", sub: "เครื่องวัดคุณภาพอากาศ", day: "จ. 7 ธ.ค.", time: "14:00–15:00" },
-  { org: "panthipa", element: "aether", elementTh: "ธาตุอีเธอร์", name: "พี่พา", sub: "พันธุ์ทิพา สุขสิริสรณ์ · Psyche Integration", day: "อ. 8 ธ.ค.", time: "19:00–20:00" },
-  { org: "waraporn-cmu", element: "air", elementTh: "ธาตุลม", name: "รศ.ดร.วราภรณ์ บุญเชียง", sub: "คณะสาธารณสุขศาสตร์ มช.", day: "พ. 9 ธ.ค.", time: "17:00–18:00" },
+  { org: "enlaw", element: "water", elementTh: "ธาตุน้ำ", name: "EnLAW", sub: "มูลนิธินิติธรรมสิ่งแวดล้อม · ทอล์ก พร้อม Q&A", day: "อา. 6 ธ.ค.", time: "10:30–11:00", slot: { kind: "logo", src: `${QA_IMG}/enlaw-logo.png`, w: 720, h: 171 } },
+  { org: "breath-council-cm", element: "air", elementTh: "ธาตุลม", name: "ปริศนา พรหมมา", sub: "สภาลมหายใจเชียงใหม่", day: "อา. 6 ธ.ค.", time: "16:30–17:30", slot: { kind: "logo", src: `${QA_IMG}/cm-breath-council-logo.png`, w: 600, h: 600 } },
+  { org: "airgradient", element: "air", elementTh: "ธาตุลม", name: "ทีม AirGradient", sub: "เครื่องวัดคุณภาพอากาศ", day: "จ. 7 ธ.ค.", time: "14:00–15:00", slot: { kind: "photo", src: `${QA_IMG}/airgradient-open-air.jpg` }, logo: { src: `${QA_IMG}/airgradient-logo-white.svg`, w: 509, h: 257, alt: "AirGradient" } },
+  { org: "panthipa", element: "aether", elementTh: "ธาตุอีเธอร์", name: "พี่พา", sub: "พันธุ์ทิพา สุขสิริสรณ์ · Psyche Integration", day: "อ. 8 ธ.ค.", time: "19:00–20:00", slot: { kind: "photo", src: `${QA_IMG}/panthipa.jpg` } },
+  { org: "waraporn-cmu", element: "air", elementTh: "ธาตุลม", name: "รศ.ดร.วราภรณ์ บุญเชียง", sub: "คณะสาธารณสุขศาสตร์ มช.", day: "พ. 9 ธ.ค.", time: "17:00–18:00", slot: { kind: "photo", src: `${QA_IMG}/waraporn.jpg` } },
 ];
 
 /**
@@ -97,6 +114,26 @@ function SponsorBand({ story }: { story: boolean }) {
           <img key={s.name} src={`/hackathon/elemental/sponsor/${s.src}`} alt={s.name} height={h} width={Math.round((h * s.w) / s.h)} style={{ display: "block", mixBlendMode: s.blend === false ? undefined : "multiply" }} />
         );
       })}
+    </div>
+  );
+}
+
+/** The picture slot: a rounded square with a thin element-colour edge, or a light chip for a logo. */
+function Slot({ session, size, color }: { session: QaSession; size: number; color: string }) {
+  const slot = session.slot;
+  if (slot.kind === "photo") {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img src={slot.src} alt={session.name} width={size} height={size} style={{ display: "block", flex: "none", width: size, height: size, objectFit: "cover", borderRadius: 28, border: `3px solid ${color}` }} />
+    );
+  }
+  const wide = slot.w / slot.h > 2;
+  const w = wide ? Math.round(size * 1.75) : size;
+  const h = wide ? Math.round(size * 0.62) : size;
+  return (
+    <div className="flex items-center justify-center" style={{ flex: "none", width: w, height: h, background: EL.cream, borderRadius: wide ? 24 : "50%", border: `3px solid ${color}`, padding: wide ? "0 28px" : 0, boxSizing: "border-box" }}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={slot.src} alt="" width={wide ? w - 62 : size - 6} height={wide ? Math.round(((w - 62) * slot.h) / slot.w) : size - 6} style={{ display: "block", borderRadius: wide ? 0 : "50%" }} />
     </div>
   );
 }
@@ -146,9 +183,18 @@ export function ElementalQaPoster({ session, story = false, id }: { session: QaS
         {story ? <div className="flex-1" /> : null}
 
         <div style={{ marginTop: story ? 72 : 44, borderTop: "1px solid rgba(243,239,230,0.28)", paddingTop: story ? 56 : 40 }}>
-          <div className="flex items-center" style={{ gap: 22 }}>
-            <ElementIcon element={session.element} size={story ? 120 : 76} id={`${id}-icon`} />
-            <span style={{ fontFamily: EL_FONT.display, fontWeight: 400, fontSize: story ? 52 : 38, lineHeight: 1.3, color }}>{session.elementTh}</span>
+          <div className="flex items-center justify-between" style={{ gap: 32 }}>
+            <div className="flex flex-col" style={{ gap: story ? 28 : 20, minWidth: 0 }}>
+            <div className="flex items-center" style={{ gap: 22 }}>
+              <ElementIcon element={session.element} size={story ? 120 : 76} id={`${id}-icon`} />
+              <span style={{ fontFamily: EL_FONT.display, fontWeight: 400, fontSize: story ? 52 : 38, lineHeight: 1.3, color }}>{session.elementTh}</span>
+            </div>
+              {session.logo ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={session.logo.src} alt={session.logo.alt} height={story ? 72 : 60} width={Math.round(((story ? 72 : 60) * session.logo.w) / session.logo.h)} style={{ display: "block" }} />
+              ) : null}
+            </div>
+            <Slot session={session} size={story ? 320 : 240} color={color} />
           </div>
           <h1 className="m-0" style={{ marginTop: story ? 36 : 24, fontFamily: EL_FONT.display, fontWeight: 300, fontSize: nameSize, lineHeight: 1.25, letterSpacing: "-0.01em" }}>
             {session.name}
