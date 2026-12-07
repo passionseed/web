@@ -69,6 +69,18 @@ export async function loadVoiceTotals(edition: string): Promise<VoiceTotals> {
   return { status: "ok", rows };
 }
 
+export type VoiceConsentTotals = { status: "ok"; ok: number; notOk: number; unanswered: number } | { status: "not_migrated" } | { status: "error"; message: string };
+
+export const CONSENT_MIGRATION = "20261208000000_elemental_voice_consent.sql";
+
+/** How many said ok, not ok, and have not answered the voice-log notice. Counts only. */
+export async function loadVoiceConsentTotals(edition: string): Promise<VoiceConsentTotals> {
+  const { data, error } = await createAdminClient().rpc("elemental_voice_consent_totals", { p_edition: edition });
+  if (error) return missingFunction(error) ? { status: "not_migrated" } : { status: "error", message: error.code ?? "error" };
+  const row = ((data ?? []) as { ok: number; not_ok: number; unanswered: number }[])[0];
+  return { status: "ok", ok: row?.ok ?? 0, notOk: row?.not_ok ?? 0, unanswered: row?.unanswered ?? 0 };
+}
+
 /** 0 → "0m", 75 → "1h 15m". */
 export function formatMinutes(minutes: number): string {
   const m = Math.round(minutes);

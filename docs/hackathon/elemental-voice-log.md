@@ -16,9 +16,54 @@ team's `elemental_teams.discord_voice_channel_id`. Shared rooms, staff lounges
 and safety rooms are never written; moving into one closes the team-room stay
 as `moved`.
 
+**Only people who said ok.** The bot logs a person only while their current
+choice on the notice is "ตกลง" (see [Consent](#consent)). No answer and
+"ไม่ตกลง" both mean nothing is written, enforced in SQL.
+
 **Off by default.** The bot logs only with `ELEMENTAL_VOICE_LOG=1` in its
-env, so logging starts after students have been told (notice draft in
-[`elemental-data.md`](elemental-data.md)).
+env, and posts the notice only with `ELEMENTAL_VOICE_NOTICE_POST=<edition>`.
+
+## Consent
+
+Migration `20261208000000_elemental_voice_consent.sql`, bot
+`bot/src/elemental/features/voiceconsent.ts`, copy
+`lib/elemental/voice/notice.ts` (shared by the page and the bot).
+
+- The page: `/hackathon/elemental/terms#voice-log`, Thai first, English below,
+  each with a part for parents. No parent mailing (Big, 2026-12-07): students
+  may forward the link.
+- The post: with `ELEMENTAL_VOICE_NOTICE_POST=elemental-2026` the bot posts the
+  notice once in the news channel of the server whose `elemental_settings.edition`
+  is that key (`channel_ids.news`), with a link button and "ตกลง" / "ไม่ตกลง".
+  `elemental_voice_notice_posts` claims the post before sending and records the
+  channel, message id and time after, so restarts and redeploys never post it
+  twice. No news channel, or one the bot can't write to: nothing is posted and
+  the log says why in one line. The bot logs the channel's name when it posts.
+- A click: `elemental_bot_voice_consent_set` keeps one current choice per person
+  per edition in `elemental_voice_consents` (with the notice version and a
+  `history` of every change) and answers only that person (ephemeral). Anyone may
+  answer, staff and mentors too. The buttons carry no state (`el|vcok`,
+  `el|vcno`), so they work after any restart.
+- "ไม่ตกลง", now or later: deletes every stay and span of theirs in the edition.
+- Lock order everywhere: the edition row, then the person's choice row, then
+  their stays.
+- Staff page: counts of ok, not ok, and linked Discord accounts with no answer.
+
+### Switching it on
+
+1. Merge, `supabase db push`, deploy the bot (coordinator).
+2. Set `ELEMENTAL_VOICE_NOTICE_POST=elemental-2026` in the bot's env and
+   redeploy: the notice is posted once in news. Check the bot log line.
+3. Set `ELEMENTAL_VOICE_LOG=1` and redeploy. Only people who pressed "ตกลง" are
+   logged, so the order of 2 and 3 doesn't risk logging anyone without consent.
+4. After the hackathon, unset `ELEMENTAL_VOICE_LOG`.
+5. **By 11 Jan 2027 (Linear HAC-122): not automatic.** A staff member exports
+   what the study needs (per-team totals carry no names), then runs, with the
+   service role (Supabase SQL editor):
+   `SELECT public.elemental_voice_forget('elemental-2026', 'forget voice elemental-2026');`
+   It deletes every stay, span and choice of the edition; with the choices gone
+   the bot logs nobody even if the flag is still set. The edition-wide
+   `elemental_purge_edition` deletes them too, later.
 
 ## Tables (migration `20261207220000_elemental_voice_sessions.sql`)
 
@@ -76,13 +121,16 @@ the edition takes no new voice rows (a late resync returns `purged`).
 
 ## Testing
 
-- `pnpm test bot/src/elemental/__tests__/voicelog.test.ts bot/src/elemental/__tests__/core.test.ts`
+- `pnpm test bot/src/elemental/__tests__/voicelog.test.ts bot/src/elemental/__tests__/voiceconsent.test.ts bot/src/elemental/__tests__/core.test.ts`
 - SQL, on a throwaway local Postgres (no credentials, never prod):
-  `ELEMENTAL_PG_BACKEND=local pnpm test:db:elemental voice_log`. It applies
+  `ELEMENTAL_PG_BACKEND=local pnpm test:db:elemental voice`. It applies
   every Elemental migration twice, then runs
   `supabase/tests/elemental/core/voice_log.test.sql` (minute totals, resync,
-  grants, RLS) and `voice_log_hardening.test.sql` (purged editions, blind
-  stretches, shutdown after a disconnect).
+  grants, RLS), `voice_log_hardening.test.sql` (purged editions, blind
+  stretches, shutdown after a disconnect) and `voice_consent.test.sql` (no row
+  without an ok, ok then not ok deletes, history, post once, forget).
+- Bot: `bot/src/elemental/__tests__/voiceconsent.test.ts` (buttons survive a
+  restart, a click saves only that person's choice, the post goes out once).
 
 ## Not done here
 
