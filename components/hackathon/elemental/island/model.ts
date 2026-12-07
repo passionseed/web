@@ -3,7 +3,7 @@ import { BOARD_COPY } from "@/lib/elemental/board/copy";
 import { cleanBoxes, zoneBit } from "@/lib/elemental/board/evidence";
 import { ELEMENT_KEYS, type ElementKey } from "@/lib/elemental/core/elements";
 import type { ElementHealth } from "@/lib/elemental/island/healing";
-import { elementalLayout, type Orientation } from "@/lib/elemental/island/layout";
+import { elementalLayout, plazaCentrePx, type Orientation } from "@/lib/elemental/island/layout";
 import { cleanName } from "@/lib/elemental/island/names";
 import { placePlot } from "@/lib/elemental/island/overlays";
 import { MAX_STAGE } from "@/lib/elemental/island/scene";
@@ -66,6 +66,13 @@ export const PICTURE_SIZE: Readonly<Record<Orientation, { width: number; height:
   landscape: { width: 1600, height: 1152 },
   portrait: { width: 1152, height: 1600 },
 };
+
+/** The plaza's middle, percent of the picture: where the close-up opens for anyone without a plot. */
+export function plazaPoint(orientation: Orientation): { x: number; y: number } {
+  const layout = elementalLayout(orientation);
+  const centre = plazaCentrePx(layout);
+  return { x: (centre.x / layout.width) * 100, y: (centre.y / layout.height) * 100 };
+}
 
 // ---- The live island: plot hotspots, the plot sheet and the viewer's own plot ----
 

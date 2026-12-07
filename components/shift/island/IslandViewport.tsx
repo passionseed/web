@@ -3,7 +3,6 @@
 import {
   useCallback,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -11,7 +10,6 @@ import {
   type CSSProperties,
   type FocusEvent,
   type KeyboardEvent,
-  type RefObject,
 } from "react";
 
 import type { IslandHotspot, IslandPicture } from "@/lib/shift-island/picture";
@@ -22,7 +20,7 @@ import { hotspotKey, interactTargets, type InteractTarget } from "@/lib/shift-is
 import { waterColor } from "@/lib/shift-island/live/lighting";
 import { NO_PLAZA, plazaWorld, type PlazaInput, type PlazaLabelId, type PlazaSpotId } from "@/lib/shift-island/live/plaza";
 import type { LightPhase } from "@/lib/shift-island/live/types";
-import { HUD_RESERVE, scrollToCentre, worldLayout, type Insets } from "@/lib/shift-island/live/world";
+import { HUD_RESERVE, scrollToCentre, worldLayout } from "@/lib/shift-island/live/world";
 
 import { COMMON, FIGURES, HUD, ISLAND, treeStageName } from "./copy";
 import { TOGETHER } from "./daily/copy";
@@ -36,6 +34,7 @@ import liveStyles from "./live/live.module.css";
 import { nextPlotIndex, useMouseDragPan } from "./live/pan";
 import { PlazaLayer } from "./live/PlazaLayer";
 import { useInteractAim } from "./live/useInteractAim";
+import { NO_INSETS, useScreenBox } from "./live/useScreenBox";
 import { PlotMarker } from "./player/PlotMarker";
 import { PlotSigns, signName, signedSlots } from "./PlotSigns";
 import { useReducedMotion } from "./useReducedMotion";
@@ -111,7 +110,6 @@ export function hotspotLabel(hotspot: IslandHotspot): string {
 
 /** The server and the first client render use 2x; the device's own ratio follows after hydration. */
 const SERVER_ZOOM = 2;
-const NO_INSETS: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
 /** The open sea in daylight: the world's colour until the living island says otherwise. */
 const DAY_SEA = waterColor("day");
 /** The tap hint steps aside after this long (its fade starts at 6s in world.module.css). */
@@ -146,55 +144,6 @@ function usePxPerNative(): number {
     () => pxPerNativeFor(window.devicePixelRatio || 1),
     () => SERVER_ZOOM
   );
-}
-
-interface ScreenBox {
-  w: number;
-  h: number;
-  dpr: number;
-  safe: Insets;
-}
-
-const sameBox = (a: ScreenBox | null, b: ScreenBox) =>
-  !!a &&
-  a.w === b.w &&
-  a.h === b.h &&
-  a.dpr === b.dpr &&
-  a.safe.top === b.safe.top &&
-  a.safe.right === b.safe.right &&
-  a.safe.bottom === b.safe.bottom &&
-  a.safe.left === b.safe.left;
-
-/**
- * The world's size on screen, the device pixel ratio and the safe-area
- * insets; null until measured (the server, and jsdom where nothing has a size).
- */
-function useScreenBox(world: RefObject<HTMLDivElement | null>, probe: RefObject<HTMLDivElement | null>): ScreenBox | null {
-  const [box, setBox] = useState<ScreenBox | null>(null);
-  useLayoutEffect(() => {
-    const element = world.current;
-    if (!element) return;
-    const read = () => {
-      const style = probe.current ? window.getComputedStyle(probe.current) : null;
-      const px = (v: string | undefined) => parseFloat(v ?? "") || 0;
-      const safe = style
-        ? { top: px(style.paddingTop), right: px(style.paddingRight), bottom: px(style.paddingBottom), left: px(style.paddingLeft) }
-        : NO_INSETS;
-      const next = { w: element.clientWidth, h: element.clientHeight, dpr: window.devicePixelRatio || 1, safe };
-      if (next.w <= 0 || next.h <= 0) return;
-      setBox((current) => (sameBox(current, next) ? current : next));
-    };
-    read();
-    const observer = typeof ResizeObserver === "function" ? new ResizeObserver(read) : null;
-    observer?.observe(element);
-    // A browser zoom changes the pixel ratio without resizing the element.
-    window.addEventListener("resize", read);
-    return () => {
-      observer?.disconnect();
-      window.removeEventListener("resize", read);
-    };
-  }, [world, probe]);
-  return box;
 }
 
 /** The point lies inside the element's box on screen. */

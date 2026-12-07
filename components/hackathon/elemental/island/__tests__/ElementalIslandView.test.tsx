@@ -3,6 +3,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { BOARD_COPY } from "@/lib/elemental/board/copy";
 
 import { fullHealth } from "@/lib/elemental/island/healing";
+import { RANK_COPY, rankIslandTeams } from "@/lib/hackathon/elemental/island-rank";
 import type { ElementalPublicIsland, ElementalPublicPlot } from "@/lib/supabase/elemental";
 
 const mockRefresh = jest.fn();
@@ -33,9 +34,16 @@ afterEach(() => {
   mockRefresh.mockReset();
 });
 
+/** Opens the levels or the plot-list sheet from its floating button. */
+function openPanel(name: string) {
+  fireEvent.click(screen.getByRole("button", { name: new RegExp(name) }));
+  return screen.getByRole("dialog");
+}
+
 describe("ElementalIslandView", () => {
   it("lists every seeded project with its plot number and element, in slot order", () => {
     render(<ElementalIslandView island={island(SEEDED)} />);
+    openPanel(ISLAND_COPY.legendButton);
     const rows = within(screen.getByTestId("island-legend")).getAllByRole("listitem");
     expect(rows).toHaveLength(4);
     expect(rows.map((r) => r.textContent)).toEqual([
@@ -52,8 +60,11 @@ describe("ElementalIslandView", () => {
     const img = screen.getByRole("img");
     expect(img).toHaveAttribute("alt", ISLAND_COPY.plazaAlt);
     expect(img.getAttribute("src")).toMatch(/^\/hackathon\/island\/png\?layout=portrait&v=/);
-    expect(screen.getByText(ISLAND_COPY.legendEmpty)).toBeInTheDocument();
+    const legend = openPanel(ISLAND_COPY.legendButton);
+    expect(within(legend).getByText(ISLAND_COPY.legendEmpty)).toBeInTheDocument();
     expect(screen.queryByTestId("island-legend")).not.toBeInTheDocument();
+    fireEvent.keyDown(window, { key: "Escape" });
+    openPanel(ISLAND_COPY.levelsButton);
     // All five bars, empty.
     const bars = screen.getAllByRole("meter");
     expect(bars).toHaveLength(5);
@@ -62,6 +73,8 @@ describe("ElementalIslandView", () => {
 
   it("draws five level bars in the fixed element order, filled against the highest element", () => {
     render(<ElementalIslandView island={island(SEEDED)} />);
+    expect(screen.queryAllByRole("meter")).toHaveLength(0);
+    openPanel(ISLAND_COPY.levelsButton);
     const bars = screen.getAllByRole("meter");
     expect(bars.map((b) => b.getAttribute("aria-label"))).toEqual(["น้ำ", "ดิน", "ลม", "ไฟ", "อีเธอร์"]);
     expect(bars.map((b) => b.getAttribute("aria-valuenow"))).toEqual(["33", "0", "0", "100", "50"]);
@@ -98,13 +111,19 @@ describe("ElementalIslandView", () => {
     expect(screen.queryByRole("img")).not.toBeInTheDocument();
   });
 
-  it("screen mode shows the landscape picture without the header and refreshes every 60 s", () => {
+  it("screen mode shows the landscape island full screen with the level strip, no controls, and refreshes every 60 s", () => {
     jest.useFakeTimers();
     const { container } = render(<ElementalIslandView island={island(SEEDED)} screen />);
     expect(screen.queryByRole("heading", { level: 1 })).not.toBeInTheDocument();
     expect(container.querySelector("source")).toBeNull();
     expect(screen.getByRole("img").getAttribute("src")).toContain("layout=landscape");
-    expect(screen.getByTestId("island-legend").querySelectorAll("li")).toHaveLength(4);
+    expect(screen.getByTestId("island-world")).toHaveAttribute("data-screen", "true");
+    expect(screen.getByTestId("island-world")).toHaveAttribute("data-zoom", "whole");
+    // The five level bars stay on screen; nothing to press.
+    expect(screen.getAllByRole("meter")).toHaveLength(5);
+    expect(screen.getByText(ISLAND_COPY.screenNote)).toBeInTheDocument();
+    expect(screen.queryAllByRole("button")).toHaveLength(0);
+    expect(screen.queryAllByRole("link")).toHaveLength(0);
     jest.advanceTimersByTime(59_000);
     expect(mockRefresh).not.toHaveBeenCalled();
     jest.advanceTimersByTime(1_000);
@@ -152,12 +171,23 @@ describe("the live island's plots", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("closes the sheet on Escape", () => {
+  it("closes the sheet on Escape and hands focus back to the plot, even when the tap did not focus it", () => {
     render(<ElementalIslandView island={island(SEEDED)} />);
+    // Safari does not focus a button on a tap: the plot is clicked without focus here.
     fireEvent.click(plotButton(3));
-    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    const sheet = screen.getByRole("dialog");
+    expect(document.activeElement).toBe(within(sheet).getByRole("button", { name: ISLAND_COPY.close }));
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(document.activeElement).toBe(plotButton(3));
+  });
+
+  it("opens the plot sheet over the map: the island and its controls stay in the page", () => {
+    render(<ElementalIslandView island={island(SEEDED)} />);
+    fireEvent.click(plotButton(12));
+    expect(screen.getByTestId("plot-sheet")).toBeInTheDocument();
+    expect(screen.getByTestId("island-world")).toBeInTheDocument();
+    expect(screen.getByTestId("island-picture")).toBeInTheDocument();
   });
 
   it("frames a signed-in student's own plot; their sheet lists the empty columns and opens their board", () => {
@@ -215,6 +245,53 @@ describe("the live island's plots", () => {
     expect(screen.queryByRole("button", { name: ISLAND_COPY.zoomWhole })).not.toBeInTheDocument();
   });
 
+  it("puts the title and the explanation in a card that folds away, and folds on the first touch of the island", () => {
+    render(<ElementalIslandView island={island(SEEDED)} />);
+    expect(screen.getByRole("heading", { level: 1, name: ISLAND_COPY.title })).toBeInTheDocument();
+    expect(screen.getByText(ISLAND_COPY.lede)).toBeVisible();
+    const fold = screen.getByRole("button", { name: ISLAND_COPY.hideLede });
+    expect(fold).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(fold);
+    expect(screen.getByText(ISLAND_COPY.lede)).not.toBeVisible();
+    // The full picture link folds with it, and comes back.
+    expect(screen.queryByRole("link", { name: ISLAND_COPY.openPicture })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: ISLAND_COPY.showLede }));
+    expect(screen.getByRole("link", { name: ISLAND_COPY.openPicture })).toBeInTheDocument();
+    fireEvent.pointerDown(screen.getByTestId("island-world"));
+    expect(screen.getByText(ISLAND_COPY.lede)).not.toBeVisible();
+    // Reopened, it folds again on the next touch (not only the first).
+    fireEvent.click(screen.getByRole("button", { name: ISLAND_COPY.showLede }));
+    expect(screen.getByText(ISLAND_COPY.lede)).toBeVisible();
+    fireEvent.pointerDown(screen.getByTestId("island-world"));
+    expect(screen.getByText(ISLAND_COPY.lede)).not.toBeVisible();
+    // A control-bar button folds it too.
+    fireEvent.click(screen.getByRole("button", { name: ISLAND_COPY.showLede }));
+    fireEvent.click(screen.getByRole("button", { name: ISLAND_COPY.zoomWhole }));
+    expect(screen.getByText(ISLAND_COPY.lede)).not.toBeVisible();
+  });
+
+  it("starts the explanation folded over the whole island, where it would cover plots", () => {
+    const { container } = render(<ElementalIslandView island={island(SEEDED)} />);
+    fireEvent.click(screen.getByRole("button", { name: ISLAND_COPY.zoomWhole }));
+    expect(container.querySelector("[data-zoom]")).toHaveAttribute("data-zoom", "whole");
+    expect(screen.getByText(ISLAND_COPY.lede)).not.toBeVisible();
+  });
+
+  it("opens the levels and the plot list in sheets that close on Escape, focus back on their button", () => {
+    render(<ElementalIslandView island={island(SEEDED)} />);
+    const levelsButton = screen.getByRole("button", { name: new RegExp(ISLAND_COPY.levelsButton) });
+    levelsButton.focus();
+    fireEvent.click(levelsButton);
+    expect(screen.getByRole("dialog", { name: ISLAND_COPY.levelsHeading })).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(document.activeElement).toBe(levelsButton);
+    fireEvent.click(screen.getByRole("button", { name: ISLAND_COPY.legendButton }));
+    const legend = screen.getByRole("dialog", { name: ISLAND_COPY.legendHeading });
+    fireEvent.click(within(legend).getByRole("button", { name: ISLAND_COPY.close }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
   it("toggles between the close-up and the whole island on a phone", () => {
     const { container } = render(<ElementalIslandView island={island(SEEDED)} />);
     const world = container.querySelector("[data-zoom]")!;
@@ -222,6 +299,14 @@ describe("the live island's plots", () => {
     fireEvent.click(screen.getByRole("button", { name: ISLAND_COPY.zoomWhole }));
     expect(world).toHaveAttribute("data-zoom", "whole");
     expect(screen.getByRole("button", { name: ISLAND_COPY.zoomClose })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("names a plot on hover only over the whole island, where the name tags are hidden", () => {
+    const { container } = render(<ElementalIslandView island={island(SEEDED)} />);
+    const first = () => container.querySelector<HTMLButtonElement>("button[data-slot]")!;
+    expect(first()).not.toHaveAttribute("title");
+    fireEvent.click(screen.getByRole("button", { name: ISLAND_COPY.zoomWhole }));
+    expect(first().getAttribute("title")).toBeTruthy();
   });
 });
 
@@ -242,5 +327,31 @@ describe("island model", () => {
 
   it("levels are zero with no teams", () => {
     expect(elementLevels([]).every((l) => l.level === 0 && l.fill === 0 && l.teams === 0)).toBe(true);
+  });
+});
+
+describe("the ranking on the full-screen island (HAC-118)", () => {
+  const ranked = () => {
+    const isl = island(SEEDED)!;
+    return { isl, ranking: rankIslandTeams(isl.plots.map((p, i) => ({ slot: p.slot, counted: p.counted, scores: [90 - i] }))) };
+  };
+
+  it("opens the ranking in a sheet from the control bar, and hides the button without one", () => {
+    const { isl, ranking } = ranked();
+    const { unmount } = render(<ElementalIslandView island={isl} ranking={ranking} />);
+    expect(screen.queryByTestId("island-ranking")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: ISLAND_COPY.rankingButton }));
+    const sheet = screen.getByTestId("island-ranking-sheet");
+    expect(within(sheet).getByRole("heading", { name: RANK_COPY.heading })).toBeInTheDocument();
+    unmount();
+    render(<ElementalIslandView island={isl} />);
+    expect(screen.queryByRole("button", { name: ISLAND_COPY.rankingButton })).toBeNull();
+  });
+
+  it("stands the ranking beside the island on the shared screen, with no buttons", () => {
+    const { isl, ranking } = ranked();
+    render(<ElementalIslandView island={isl} ranking={ranking} screen />);
+    expect(screen.getByTestId("island-ranking")).toBeInTheDocument();
+    expect(screen.queryAllByRole("button")).toHaveLength(0);
   });
 });

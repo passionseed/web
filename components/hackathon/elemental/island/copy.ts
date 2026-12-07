@@ -64,4 +64,15 @@ export const ISLAND_COPY = {
   homeLink: "ไปหน้าโฮม",
   // [TH-REVIEW] closes the plot sheet.
   close: "ปิด",
+
+  // ---- The full-screen island: the title card and the floating controls ----
+  // [TH-REVIEW] screen-reader name of the title card's button that shows / hides the explanation line.
+  showLede: "อ่านคำอธิบายเกาะ",
+  hideLede: "ซ่อนคำอธิบายเกาะ",
+  // [TH-REVIEW] floating button that opens the five element level bars (short, it sits on the map).
+  levelsButton: "ระดับธาตุ",
+  // [TH-REVIEW] floating button that opens the list of plots (short, it sits on the map).
+  legendButton: "รายชื่อแปลง",
+  // [TH-REVIEW] control-bar button that opens the ranking (HAC-118) in a sheet.
+  rankingButton: "อันดับ",
 } as const;
