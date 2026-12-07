@@ -26,6 +26,7 @@ import { feature as vcboard } from "./features/vcboard";
 import { feature as teamnotes } from "./features/teamnotes";
 import { feature as learn } from "./features/learn";
 import { feature as voiceconsent } from "./features/voiceconsent";
+import { feature as voicedm } from "./features/voicedm";
 import { feature as voicelog } from "./features/voicelog";
 
 /**
@@ -55,6 +56,7 @@ export const FEATURES: readonly ElementalFeature[] = [
   learn,
   voicelog,
   voiceconsent,
+  voicedm,
 ];
 
 /** The one staff command every feature's staff tools hang off: /el <tool>. */

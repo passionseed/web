@@ -49,19 +49,48 @@ Migration `20261208000000_elemental_voice_consent.sql`, bot
   their stays.
 - Staff page: counts of ok, not ok, and linked Discord accounts with no answer.
 
+### The notice by DM
+
+Migration `20261208010000_elemental_voice_notice_dm.sql`, bot
+`bot/src/elemental/features/voicedm.ts` (Big, 2026-12-07: "when they join
+voice just let bot dm them"). Off unless `ELEMENTAL_VOICE_NOTICE_DM=elemental-2026`.
+
+- Who: someone in a team voice room (a join or move, or the 5-minute scan of who
+  is in voice) with no current choice. Shared rooms and staff lounges never
+  trigger it, the same rule as the log. Someone who answered in #news is never
+  DMed.
+- Once per person per edition, ever: `elemental_bot_voice_notice_dm_claim`
+  claims in `elemental_voice_notice_asks` before the send, so restarts,
+  redeploys and two joins in a row never send a second DM.
+- The DM: one opening line (`VOICE_NOTICE.discord.dmIntro`), the same Thai
+  notice, the link button and ตกลง / ไม่ตกลง. Their ids carry the server
+  (`el|vcok|<guild>`) because a DM has none; a press saves the choice through
+  the same `elemental_bot_voice_consent_set` as #news.
+- Pace: one queue, one DM a second. A rate limit or anti-spam answer releases
+  that claim (they are asked on a later join) and pauses the queue for an hour.
+- DMs closed (Discord code 50007): recorded as `closed`, never retried. No
+  fallback post in team channels; the log keeps a count.
+- **Stored about someone who has not agreed:** only that they were asked, when,
+  and whether the DM was delivered (`sent`, `closed`, `failed`). Never which room
+  or for how long: the room is checked, not kept. `elemental_voice_forget` and
+  the edition purge delete these rows too.
+- Logs: counts and codes only.
+
 ### Switching it on
 
 1. Merge, `supabase db push`, deploy the bot (coordinator).
 2. Set `ELEMENTAL_VOICE_NOTICE_POST=elemental-2026` in the bot's env and
    redeploy: the notice is posted once in news. Check the bot log line.
-3. Set `ELEMENTAL_VOICE_LOG=1` and redeploy. Only people who pressed "ตกลง" are
+3. Optional, after 2: `ELEMENTAL_VOICE_NOTICE_DM=elemental-2026` DMs the notice
+   once to people in team voice rooms who have not answered.
+4. `ELEMENTAL_VOICE_LOG=1` (on since 2026-12-07). Only people who pressed "ตกลง" are
    logged, so the order of 2 and 3 doesn't risk logging anyone without consent.
-4. After the hackathon, unset `ELEMENTAL_VOICE_LOG`.
-5. **By 11 Jan 2027 (Linear HAC-122): not automatic.** A staff member exports
+5. After the hackathon, unset `ELEMENTAL_VOICE_LOG` and `ELEMENTAL_VOICE_NOTICE_DM`.
+6. **By 11 Jan 2027 (Linear HAC-122): not automatic.** A staff member exports
    what the study needs (per-team totals carry no names), then runs, with the
    service role (Supabase SQL editor):
    `SELECT public.elemental_voice_forget('elemental-2026', 'forget voice elemental-2026');`
-   It deletes every stay, span and choice of the edition; with the choices gone
+   It deletes every stay, span, choice and DM ask of the edition; with the choices gone
    the bot logs nobody even if the flag is still set. The edition-wide
    `elemental_purge_edition` deletes them too, later.
 
@@ -127,8 +156,10 @@ the edition takes no new voice rows (a late resync returns `purged`).
   every Elemental migration twice, then runs
   `supabase/tests/elemental/core/voice_log.test.sql` (minute totals, resync,
   grants, RLS), `voice_log_hardening.test.sql` (purged editions, blind
-  stretches, shutdown after a disconnect) and `voice_consent.test.sql` (no row
-  without an ok, ok then not ok deletes, history, post once, forget).
+  stretches, shutdown after a disconnect) `voice_consent.test.sql` (no row
+  without an ok, ok then not ok deletes, history, post once, forget) and
+  `voice_notice_dm.test.sql` (no DM to someone who answered, once only, closed
+  not retried, nothing about the room stored, forget and purge).
 - Bot: `bot/src/elemental/__tests__/voiceconsent.test.ts` (buttons survive a
   restart, a click saves only that person's choice, the post goes out once).
 

@@ -1,8 +1,9 @@
-import { ActionRowBuilder, ButtonBuilder, ButtonStyle } from "discord.js";
+import { ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags, type ButtonInteraction } from "discord.js";
 
 import { VOICE_NOTICE, VOICE_NOTICE_URL, VOICE_NOTICE_VERSION, voiceNoticeDiscordText } from "../../../../lib/elemental/voice/notice";
 import { say, type ComponentOrModal, type ElCtx, type ElementalFeature, type ElementalRuntime } from "../context";
-import { cid } from "../ids";
+import { COMMON } from "../copy/common";
+import { cid, parseCid } from "../ids";
 
 /**
  * The voice-log notice with "ตกลง" / "ไม่ตกลง" buttons (HAC-117).
@@ -39,14 +40,43 @@ export function noticePostEdition(env: NodeJS.ProcessEnv = process.env): string 
   return v ? v : null;
 }
 
-/** The post: the notice text, the two choice buttons, and a link to the full page. */
-export function voiceNoticeMessage() {
+/**
+ * The post: the notice text, the two choice buttons, and a link to the full
+ * page. In #news the buttons carry nothing (the server is the interaction's);
+ * in a DM there is no server, so dmGuildId rides in the id (el|vcok|<guild>).
+ */
+export function voiceNoticeMessage(dmGuildId?: string) {
+  const id = (action: string) => (dmGuildId ? cid(action, dmGuildId) : cid(action));
   const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
-    new ButtonBuilder().setCustomId(cid(ACTIONS.ok)).setLabel(VOICE_NOTICE.discord.ok).setStyle(ButtonStyle.Success),
-    new ButtonBuilder().setCustomId(cid(ACTIONS.notOk)).setLabel(VOICE_NOTICE.discord.notOk).setStyle(ButtonStyle.Secondary),
+    new ButtonBuilder().setCustomId(id(ACTIONS.ok)).setLabel(VOICE_NOTICE.discord.ok).setStyle(ButtonStyle.Success),
+    new ButtonBuilder().setCustomId(id(ACTIONS.notOk)).setLabel(VOICE_NOTICE.discord.notOk).setStyle(ButtonStyle.Secondary),
     new ButtonBuilder().setURL(VOICE_NOTICE_URL).setLabel(VOICE_NOTICE.discord.readButton).setStyle(ButtonStyle.Link),
   );
-  return { content: voiceNoticeDiscordText(), components: [row.toJSON()], allowedMentions: { parse: [] as never[] } };
+  const content = voiceNoticeDiscordText(dmGuildId ? VOICE_NOTICE.discord.dmIntro : undefined);
+  return { content, components: [row.toJSON()], allowedMentions: { parse: [] as never[] } };
+}
+
+/**
+ * A button pressed in a DM (index.ts routes DMs here only): el|vcok|<guild> or
+ * el|vcno|<guild>, for a configured server only. Saves the choice exactly as
+ * the #news buttons do and answers only the presser. false: not ours.
+ */
+export async function handleDmChoice(
+  rt: Pick<ElementalRuntime, "api" | "env">,
+  i: Pick<ButtonInteraction, "customId" | "user" | "deferReply" | "editReply">,
+): Promise<boolean> {
+  const parsed = parseCid(i.customId);
+  const choice = parsed?.action === ACTIONS.ok ? "ok" : parsed?.action === ACTIONS.notOk ? "not_ok" : null;
+  const guildId = parsed?.args[0];
+  if (!choice || !guildId || !rt.env.guildIds.includes(guildId)) return false;
+  await i.deferReply({ flags: MessageFlags.Ephemeral });
+  try {
+    await rt.api.call(CONSENT_FN, guildId, i.user.id, choice, VOICE_NOTICE_VERSION);
+    await i.editReply({ content: choice === "ok" ? VOICE_NOTICE.discord.savedOk : VOICE_NOTICE.discord.savedNotOk });
+  } catch {
+    await i.editReply({ content: COMMON.busy }).catch(() => undefined);
+  }
+  return true;
 }
 
 export type NoticeMessage = ReturnType<typeof voiceNoticeMessage>;

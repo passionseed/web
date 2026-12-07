@@ -59,6 +59,8 @@ export const VOICE_NOTICE = {
   },
   discord: {
     forwardToParents: "ส่งลิงก์ด้านล่างให้ผู้ปกครองอ่านได้",
+    /** The DM's opening line (features/voicedm.ts): why they got it. */
+    dmIntro: "คุณเข้าห้องเสียงของทีมแล้ว แต่ยังไม่ได้กด \"ตกลง\" หรือ \"ไม่ตกลง\"",
     readButton: "อ่านฉบับเต็ม",
     ok: "ตกลง",
     notOk: "ไม่ตกลง",
@@ -67,8 +69,8 @@ export const VOICE_NOTICE = {
   },
 } as const;
 
-/** The Discord post's text: the Thai notice, then the line about parents. */
-export function voiceNoticeDiscordText(): string {
+/** The Discord post's text: the Thai notice, then the line about parents. intro: a line above it (the DM). */
+export function voiceNoticeDiscordText(intro?: string): string {
   const t = VOICE_NOTICE.th;
-  return [`**${t.title}**`, ...t.lines.map((l) => `- ${l}`), "", VOICE_NOTICE.discord.forwardToParents].join("\n");
+  return [...(intro ? [intro, ""] : []), `**${t.title}**`, ...t.lines.map((l) => `- ${l}`), "", VOICE_NOTICE.discord.forwardToParents].join("\n");
 }
