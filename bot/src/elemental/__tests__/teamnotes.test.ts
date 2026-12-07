@@ -1,13 +1,35 @@
 /**
  * @jest-environment node
  */
-import { BODY_MAX, MESSAGE_MAX, feature, isPostable, postBody, postDueNotes, postFlagOn, type DueNote, type TeamNotesPorts } from "../features/teamnotes";
+import { OverwriteType, PermissionFlagsBits, type APIOverwrite } from "discord.js";
+
+import {
+  BODY_MAX,
+  MESSAGE_MAX,
+  PING_MAX,
+  feature,
+  isPostable,
+  postBody,
+  postDueNotes,
+  postFlagOn,
+  studentIds,
+  type DueNote,
+  type TeamNotesPorts,
+} from "../features/teamnotes";
 
 const NOTE = "6f1c2a9e-0b8d-4f5e-9a7c-1d2e3f4a5b6c";
 const NOTE2 = "7a2d3b0f-1c9e-4a6f-8b8d-2e3f4a5b6c7d";
 const TEAM = "8b3e4c1a-2d0f-4b7a-9c9e-3f4a5b6c7d8e";
 const CHANNEL = "123456789012345678";
 const GUILD = "223456789012345678";
+const BOT = "323456789012345678";
+const STUDENT_A = "423456789012345678";
+const STUDENT_B = "523456789012345678";
+const STAFF_ROLE = "623456789012345678";
+const VIEW = String(PermissionFlagsBits.ViewChannel | PermissionFlagsBits.SendMessages);
+
+const member = (id: string, allow = VIEW, deny = "0"): APIOverwrite => ({ id, type: OverwriteType.Member, allow, deny });
+const role = (id: string, allow = VIEW, deny = "0"): APIOverwrite => ({ id, type: OverwriteType.Role, allow, deny });
 
 const row = (over: Partial<DueNote> = {}): DueNote => ({
   note_id: NOTE,
@@ -18,7 +40,7 @@ const row = (over: Partial<DueNote> = {}): DueNote => ({
   ...over,
 });
 
-function ports(rows: DueNote[], opts: { failPost?: boolean; failMark?: boolean } = {}) {
+function ports(rows: DueNote[], opts: { failPost?: boolean; failMark?: boolean; failStudents?: boolean; students?: string[] } = {}) {
   const posts: { channelId: string; content: string; mentions: unknown }[] = [];
   const marks: string[][] = [];
   const dueSince: Date[] = [];
@@ -26,6 +48,10 @@ function ports(rows: DueNote[], opts: { failPost?: boolean; failMark?: boolean }
     due: async (_g, since) => {
       dueSince.push(since);
       return rows;
+    },
+    students: async () => {
+      if (opts.failStudents) throw Object.assign(new Error("x"), { status: 403 });
+      return opts.students ?? [];
     },
     post: async (channelId, body) => {
       if (opts.failPost) throw Object.assign(new Error("x"), { code: 50013 });
@@ -96,7 +122,75 @@ describe("postBody", () => {
   });
 });
 
+describe("studentIds", () => {
+  test("only member overwrites that allow View, never the bot, a role or @everyone", () => {
+    const ids = studentIds(
+      [
+        role(GUILD, "0", String(PermissionFlagsBits.ViewChannel)),
+        role(STAFF_ROLE),
+        member(BOT),
+        member(STUDENT_A),
+        member(STUDENT_B, String(PermissionFlagsBits.SendMessages)),
+        member("not-a-snowflake"),
+        member(STUDENT_A),
+      ],
+      BOT,
+    );
+    expect(ids).toEqual([STUDENT_A]);
+  });
+
+  test("nothing to read gives nobody", () => {
+    expect(studentIds(undefined, BOT)).toEqual([]);
+    expect(studentIds([member(STUDENT_A, "garbage")], BOT)).toEqual([]);
+  });
+
+  test("capped at PING_MAX", () => {
+    const many = Array.from({ length: PING_MAX + 10 }, (_, i) => member(String(BigInt("100000000000000000") + BigInt(i))));
+    expect(studentIds(many, BOT)).toHaveLength(PING_MAX);
+  });
+});
+
+describe("postBody pings", () => {
+  test("mentions the students and pings only them, never everyone or roles", () => {
+    const body = postBody(row({ body: "@everyone <@&623456789012345678> ดีมาก" }), [STUDENT_A, STUDENT_B]);
+    expect(String(body.content).split("\n")[0]).toBe(`<@${STUDENT_A}> <@${STUDENT_B}>`);
+    expect(body.allowed_mentions).toEqual({ parse: [], users: [STUDENT_A, STUDENT_B] });
+  });
+
+  test("a full mention line and a long note still fit MESSAGE_MAX, mentions and link kept", () => {
+    const students = Array.from({ length: PING_MAX + 5 }, (_, i) => String(BigInt("100000000000000000") + BigInt(i)));
+    for (const text of [`${"ก".repeat(BODY_MAX + 50)}`, "a\n".repeat(800), "*_".repeat(800)]) {
+      const body = postBody(row({ body: text }), students);
+      const content = String(body.content);
+      expect(content.length).toBeLessThanOrEqual(MESSAGE_MAX);
+      expect(content).toContain(`<@${students[PING_MAX - 1]}>`);
+      expect(content).not.toContain(`<@${students[PING_MAX]}>`);
+      expect(content).toContain(`/hackathon/elemental/team-notes/${TEAM}`);
+      expect((body.allowed_mentions as { users: string[] }).users).toHaveLength(PING_MAX);
+    }
+  });
+});
+
 describe("postDueNotes", () => {
+  test("pings the channel's students", async () => {
+    const { p, posts } = ports([row()], { students: [STUDENT_A] });
+    expect(await postDueNotes(p, [GUILD], new Set())).toBe(1);
+    expect(posts[0].content.startsWith(`<@${STUDENT_A}>\n`)).toBe(true);
+    expect(posts[0].mentions).toEqual({ parse: [], users: [STUDENT_A] });
+  });
+
+  test("students not read: still posted, pinging nobody, logging a code only", async () => {
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => undefined);
+    const { p, posts, marks } = ports([row()], { failStudents: true });
+    expect(await postDueNotes(p, [GUILD], new Set())).toBe(1);
+    expect(posts[0].mentions).toEqual({ parse: [] });
+    expect(posts[0].content).not.toContain("<@");
+    expect(marks).toEqual([[NOTE]]);
+    const logged = warn.mock.calls.map((c) => String(c[0])).join("\n");
+    expect(logged).toContain("(403)");
+    expect(logged).not.toContain(CHANNEL);
+  });
+
   test("marks each note right after its own post, and asks only for notes since the switch-on", async () => {
     const since = new Date("2026-12-08T10:00:00Z");
     const { p, posts, marks, dueSince } = ports([row(), row({ note_id: NOTE2 })]);

@@ -194,6 +194,10 @@ export default function MentorDashboardPage() {
       <Link href="/hackathon/mentor/profile" className="mt-6 inline-flex min-h-[48px] items-center px-5 text-[17px]" style={{ border: `1px solid ${EL.cream}`, fontWeight: 400 }}>
         แก้โปรไฟล์และเวลาที่สะดวก
       </Link>
+      {/* Every team's rank, board and notes. Needs the Mentor role on the Elemental Discord, not this login. */}
+      <Link href="/hackathon/elemental/teams" className="ml-3 mt-6 inline-flex min-h-[48px] items-center px-5 text-[17px]" style={{ border: `1px solid ${EL.cream}`, fontWeight: 400 }}>
+        ภาพรวมทุกทีม
+      </Link>
 
       <div className="mt-10">
         <MentorStatsRow bookings={bookings} sessionType={mentor.session_type} assignments={assignments} look="elemental" />
