@@ -37,6 +37,7 @@ import { exportBackgroundFor, loadBoardSettings } from "@/lib/whiteboard/setting
 import { createClient } from "@/utils/supabase/client";
 
 import { compressForUpload } from "./compressImage";
+import { shouldSendCursor } from "./cursorGate";
 import { nextFrame } from "./useViewportTick";
 
 /**
@@ -602,8 +603,8 @@ export function useWhiteboardSync({
   );
 
   const onPointerUpdate = useCallback(
-    (update: { pointer: CursorPayload["pointer"]; button: "up" | "down" }) => {
-      if (!channelRef.current) return;
+    (update: { pointer: CursorPayload["pointer"]; button: "up" | "down"; pointersMap?: { size: number } }) => {
+      if (!channelRef.current || !shouldSendCursor(update)) return;
       sendCursor.current({ socketId: mySocket, userId: myId, pointer: update.pointer, button: update.button });
     },
     [mySocket, myId],
