@@ -274,7 +274,8 @@ modules in the same container (`docs/runbooks/elemental-island.md`, section H).
 - **Judge rooms** (`features/judgerooms.ts`; Angpao, 2026-12-07). A Host
   runs `/el judge-rooms [rooms]` (default 6) once: the bot builds a
   "⚖️ Judging" category with `⚖️ Judge N` and `⏳ Waiting N` voice rooms and
-  pins a "call next team" button in each judge room's chat. Paid students see
+  posts a "call next team" button in each judge room's chat (not pinned:
+  Discord refuses pins in a voice room's chat). Paid students see
   a judge room and who is in it but can't connect or read its chat; they join
   a waiting room freely. Judge, Host and the Discord role named **Staff** may
   enter every room and press the button. A press disconnects everyone in the

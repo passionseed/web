@@ -8,6 +8,7 @@ import { normalizeSettings, type ComponentOrModal, type ElCtx, type ElementalRun
 import { JUDGE } from "../copy/judgeRooms";
 import {
   JUDGE_PAID_DENY,
+  JudgeStepError,
   NEXT_ACTION,
   callNextTeam,
   feature,
@@ -48,6 +49,7 @@ class FakeJudgeGuild implements JudgeRoomPort {
   missing: string[] = [];
   staffRole: string | null = ROLE.staff;
   failMoveFor = new Set<string>();
+  failSendIn = new Set<string>();
   private next = 0;
 
   private id(): string {
@@ -81,15 +83,14 @@ class FakeJudgeGuild implements JudgeRoomPort {
   async setOverwrites(channelId: string, overwrites: PlannedOverwrite[]) {
     this.overwrites.set(channelId, overwrites);
   }
-  async pinnedCustomIds(channelId: string) {
+  /** The button custom ids the bot posted in each chat. */
+  async recentButtonIds(channelId: string) {
     return this.pins.get(channelId) ?? [];
   }
-  async sendAndPin(channelId: string, payload: MessageCreateOptions) {
+  async send(channelId: string, payload: MessageCreateOptions) {
+    if (this.failSendIn.has(channelId)) throw Object.assign(new Error("Missing Permissions"), { code: 50013 });
     const row = (payload.components?.[0] ?? { components: [] }) as { components: { custom_id: string }[] };
     this.pins.set(channelId, [...(this.pins.get(channelId) ?? []), ...row.components.map((b) => b.custom_id)]);
-    this.sent.push({ channelId, content: String(payload.content) });
-  }
-  async send(channelId: string, payload: MessageCreateOptions) {
     this.sent.push({ channelId, content: String(payload.content) });
   }
   async voiceMembers(channelId: string) {
@@ -117,7 +118,7 @@ class FakeJudgeGuild implements JudgeRoomPort {
 const student = (id: string) => ({ id, roleIds: [ROLE.paid] });
 
 describe("judge rooms setup", () => {
-  test("builds a category, 6 judge rooms and 6 waiting rooms, and pins one button per judge room", async () => {
+  test("builds a category, 6 judge rooms and 6 waiting rooms, and posts one button per judge room", async () => {
     const guild = new FakeJudgeGuild();
     const result = await setupJudgeRooms(guild, GUILD, settingsOf(), 6);
     expect(result).toMatchObject({ rooms: 6, created: 13, fixed: 0, posted: 6, staffRole: true, judgeRole: true });
@@ -169,6 +170,25 @@ describe("judge rooms setup", () => {
     guild.missing = ["MoveMembers"];
     await expect(setupJudgeRooms(guild, GUILD, settingsOf(), 6)).rejects.toThrow(/MoveMembers/);
     expect(guild.channels).toHaveLength(0);
+  });
+
+  test("a refused step is named with Discord's code, and a second run carries on from it", async () => {
+    const guild = new FakeJudgeGuild();
+    await setupJudgeRooms(guild, GUILD, settingsOf(), 1);
+    // As at the first real run: the rooms exist, but the button never got posted.
+    guild.pins.clear();
+    const judgeId = guild.byName(JUDGE.judgeRoomName(1)).id;
+    guild.failSendIn.add(judgeId);
+    const failed = await setupJudgeRooms(guild, GUILD, settingsOf(), 1).catch((e: unknown) => e);
+    expect(failed).toBeInstanceOf(JudgeStepError);
+    expect((failed as JudgeStepError).step).toBe(`post the button in ${JUDGE.judgeRoomName(1)}`);
+    expect((failed as JudgeStepError).code).toBe("50013");
+    expect(JUDGE.setupFailedAt("x", "50013")).toContain("50013");
+
+    guild.failSendIn.clear();
+    const again = await setupJudgeRooms(guild, GUILD, settingsOf(), 1);
+    expect(again).toMatchObject({ created: 0, posted: 1 });
+    expect(guild.channels).toHaveLength(3);
   });
 
   test("warns when there is no Staff role", async () => {
