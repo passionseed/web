@@ -11,11 +11,14 @@
  * native px, so here the scale is continuous:
  *
  * - Whole: the island fits the screen between the floating controls.
- * - Close (phones, the default there): at least CLOSE_SCALE, where the plot
- *   buttons' 48px floors never overlap; the world pans by native scroll.
+ * - Close (the default everywhere): about CLOSE_TILES tiles across the
+ *   screen, so the island feels like a place you stand in rather than a map,
+ *   and never under CLOSE_SCALE, where the plot buttons' 48px floors never
+ *   overlap; the world pans by native scroll (a mouse drags it).
  * - The world is never smaller than the screen; a bigger island adds a strip
  *   of sea on every side so no plot has to sit under the controls.
  */
+import { TILE } from "@/bot/src/quests/island/scene";
 import type { Insets, WorldLayout } from "@/lib/shift-island/live/world";
 
 /** Room kept clear for the overlays, CSS px on top of the safe-area insets. */
@@ -68,25 +71,25 @@ export function fitScale(input: ImmersiveInput): number {
 
 /** True when the close-up is bigger than the whole island, so the toggle between them means something. */
 export function canZoom(input: ImmersiveInput): boolean {
-  return fitScale(input) < CLOSE_SCALE * 0.95;
+  return fitScale(input) < closeScale(input) * 0.95;
 }
 
 /**
- * The smallest plot target, CSS px, the whole island may start with: a finger
- * needs about 44px (touch screens start close up, where every plot button is
- * at least 48px), a mouse can aim at a much smaller box.
+ * Tiles across the screen close up: a phone (24 tiles at CLOSE_SCALE) and a
+ * desktop (about 36) both see the plaza and the plots round it, not the map.
  */
-export const START_TARGET = { coarse: 44, fine: 14 } as const;
+export const CLOSE_TILES = 36;
 
 /**
- * True when the page should open on the whole island rather than close up:
- * only when the smallest plot (native px, the shorter side of its box) would
- * still be an easy target at the fitted scale. A phone turned sideways is
- * 768px or wider but its plots would be about 6px wide, so it starts close up.
+ * The close-up scale: CLOSE_TILES tiles across the screen, rounded down to
+ * whole device pixels per native pixel so the pixel art stays even, never
+ * under CLOSE_SCALE (or the whole island's fit, on a screen bigger than that).
  */
-export function startsWhole(input: ImmersiveInput, smallestPlot: number, coarse: boolean): boolean {
-  if (!Number.isFinite(smallestPlot)) return true;
-  return fitScale(input) * smallestPlot >= (coarse ? START_TARGET.coarse : START_TARGET.fine);
+export function closeScale(input: ImmersiveInput): number {
+  const dpr = finite(input.dpr, 1);
+  const across = Math.max(1, input.viewW - input.safe.left - input.safe.right);
+  const even = Math.floor((across / (CLOSE_TILES * TILE)) * dpr) / dpr;
+  return Math.max(CLOSE_SCALE, even, fitScale(input));
 }
 
 export function immersiveLayout(input: ImmersiveInput): WorldLayout {
@@ -95,7 +98,7 @@ export function immersiveLayout(input: ImmersiveInput): WorldLayout {
   const viewW = Math.max(1, input.viewW);
   const viewH = Math.max(1, input.viewH);
   const fit = fitScale(input);
-  const scale = input.whole ? fit : Math.max(fit, CLOSE_SCALE);
+  const scale = input.whole ? fit : closeScale(input);
   const iw = input.sceneW * scale;
   const ih = input.sceneH * scale;
 

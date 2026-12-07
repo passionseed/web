@@ -1,4 +1,5 @@
 import { elementalLayout } from "../island/layout";
+import { elementalFrames } from "../island/frames";
 import { renderElementalGif } from "../island/gif";
 import { buildElementalScene } from "../island/scene";
 import { Surface } from "../island/surface";
@@ -30,5 +31,34 @@ describe("renderElementalGif", () => {
 
   it("refuses a panel of the wrong width", () => {
     expect(() => renderElementalGif(PLOTS, { layout: "portrait", board: new Surface(10, 10) })).toThrow(RangeError);
+  });
+});
+
+describe("the live island's decor without name tags (the web's whole-island view)", () => {
+  it("leaves out the tags and pips, keeps the flags, and leaves the default (the bot's pictures) unchanged", () => {
+    const scene = buildElementalScene(Array.from({ length: 12 }, (_, i) => ({ slot: i + 1, element: "fire" as const, counted: 3, lit: true, badges: 2 })));
+    const f = elementalFrames(scene, { layout: "landscape" });
+    const paint = (options?: { tags?: boolean }) => {
+      const s = new Surface(f.layout.width, f.layout.height);
+      f.decor(s, { health: false, ...options });
+      return s.px;
+    };
+    const tagged = paint();
+    const bare = paint({ tags: false });
+    expect(paint({ tags: true })).toEqual(tagged);
+    expect(bare).not.toEqual(tagged);
+    // Nothing is drawn without tags that the tagged layer lacks: the flags and lanterns are a subset.
+    const inked = (px: Uint32Array) => px.reduce((n, v) => n + (v !== 0 ? 1 : 0), 0);
+    expect(inked(bare)).toBeGreaterThan(0);
+    expect(inked(bare)).toBeLessThan(inked(tagged));
+    // Each plot's tag box is empty without tags.
+    for (const p of f.plots) {
+      for (let y = p.tag.y; y < p.tag.y + p.tag.h; y++) {
+        for (let x = p.tag.x; x < p.tag.x + p.tag.w; x++) {
+          const inFlag = x >= p.flag.x && x < p.flag.x + 16 && y >= p.flag.y && y < p.flag.y + 32;
+          if (!inFlag) expect(bare[y * f.layout.width + x]).toBe(0);
+        }
+      }
+    }
   });
 });

@@ -299,6 +299,14 @@ describe("the live island's plots", () => {
     expect(world).toHaveAttribute("data-zoom", "whole");
     expect(screen.getByRole("button", { name: ISLAND_COPY.zoomClose })).toHaveAttribute("aria-pressed", "true");
   });
+
+  it("names a plot on hover only over the whole island, where the name tags are hidden", () => {
+    const { container } = render(<ElementalIslandView island={island(SEEDED)} />);
+    const first = () => container.querySelector<HTMLButtonElement>("button[data-slot]")!;
+    expect(first()).not.toHaveAttribute("title");
+    fireEvent.click(screen.getByRole("button", { name: ISLAND_COPY.zoomWhole }));
+    expect(first().getAttribute("title")).toBeTruthy();
+  });
 });
 
 describe("island model", () => {

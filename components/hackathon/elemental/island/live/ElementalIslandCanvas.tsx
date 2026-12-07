@@ -30,6 +30,8 @@ export interface ElementalIslandCanvasProps {
   orientation: Orientation;
   /** liveVersion(plots, health): the art is rebuilt only when it changes. */
   version: string;
+  /** False: the decor layer leaves out the name tags and badge pips (the whole island; flags and lanterns stay). Default true. */
+  labels?: boolean;
   /** Native px the canvas shows (layout.ts frame): the island and the sea out to the screen's edges. Default: the scene. */
   crop?: { x: number; y: number; w: number; h: number };
   paused?: boolean;
@@ -84,7 +86,7 @@ function useNamesFont(): FontState {
   return state;
 }
 
-export default function ElementalIslandCanvas({ plots, health, orientation, version, crop, paused, still, className, scroller, onReady, onFail }: ElementalIslandCanvasProps) {
+export default function ElementalIslandCanvas({ plots, health, orientation, version, labels = true, crop, paused, still, className, scroller, onReady, onFail }: ElementalIslandCanvasProps) {
   const font = useNamesFont();
   const names = typeof font === "object" ? font.names : null;
 
@@ -101,14 +103,21 @@ export default function ElementalIslandCanvas({ plots, health, orientation, vers
       );
       const f = elementalFrames(scene, { layout: orientation, health, names });
       const { width, height } = f.scene;
-      const decorPx = new Surface(width, height);
-      f.decor(decorPx, { health: false });
-      const decorCanvas = document.createElement("canvas");
-      decorCanvas.width = width;
-      decorCanvas.height = height;
-      const decorCtx = decorCanvas.getContext("2d");
-      if (!decorCtx) return null;
-      decorCtx.putImageData(new ImageData(new Uint8ClampedArray(decorPx.px.buffer as ArrayBuffer, decorPx.px.byteOffset, decorPx.px.byteLength), width, height), 0, 0);
+      // Two overlay layers, with and without the name tags; the engine rebakes when the decor changes.
+      const bake = (tags: boolean): HTMLCanvasElement | null => {
+        const decorPx = new Surface(width, height);
+        f.decor(decorPx, { health: false, tags });
+        const decorCanvas = document.createElement("canvas");
+        decorCanvas.width = width;
+        decorCanvas.height = height;
+        const decorCtx = decorCanvas.getContext("2d");
+        if (!decorCtx) return null;
+        decorCtx.putImageData(new ImageData(new Uint8ClampedArray(decorPx.px.buffer as ArrayBuffer, decorPx.px.byteOffset, decorPx.px.byteLength), width, height), 0, 0);
+        return decorCanvas;
+      };
+      const tagged = bake(true);
+      const bare = bake(false);
+      if (!tagged || !bare) return null;
       return {
         scene: f.scene,
         actors: f.actors,
@@ -117,7 +126,8 @@ export default function ElementalIslandCanvas({ plots, health, orientation, vers
           f.liveGround(new Uint32Array(img.data.buffer, img.data.byteOffset, width * height));
           land.putImageData(img, 0, 0);
         },
-        decor: (overlay: CanvasRenderingContext2D) => overlay.drawImage(decorCanvas, 0, 0),
+        decorTagged: (overlay: CanvasRenderingContext2D) => overlay.drawImage(tagged, 0, 0),
+        decorBare: (overlay: CanvasRenderingContext2D) => overlay.drawImage(bare, 0, 0),
       };
     } catch {
       return null;
@@ -136,7 +146,7 @@ export default function ElementalIslandCanvas({ plots, health, orientation, vers
       scene={art.scene}
       actors={art.actors}
       ground={art.ground}
-      decor={art.decor}
+      decor={labels ? art.decorTagged : art.decorBare}
       crop={crop}
       signposts={false}
       // Always daylight, like the PNG and the bot's GIF: the Elemental ground and decor are painted

@@ -1,6 +1,6 @@
 import { scrollToCentre } from "@/lib/shift-island/live/world";
 
-import { CLOSE_SCALE, HUD_ROOM, HUD_ROOM_MINE, SCREEN_ROOM, START_TARGET, canZoom, fitScale, immersiveLayout, startsWhole, type ImmersiveInput } from "../live/layout";
+import { CLOSE_SCALE, CLOSE_TILES, HUD_ROOM, HUD_ROOM_MINE, SCREEN_ROOM, canZoom, closeScale, fitScale, immersiveLayout, type ImmersiveInput } from "../live/layout";
 import { PICTURE_SIZE, plotHotspots } from "../model";
 
 const NONE = { top: 0, right: 0, bottom: 0, left: 0 };
@@ -53,35 +53,32 @@ describe("the full-screen island's layout", () => {
     }
   });
 
-  it("fits the landscape island to a desktop and offers the close-up there only as a choice", () => {
+  it("fits the landscape island to a desktop when asked, and offers the close-up on every screen size", () => {
     const l = immersiveLayout(DESKTOP);
     expect(l.fits).toBe(true);
     expect(l.world).toEqual({ w: 1440, h: 900 });
     expect(l.scale).toBeCloseTo(fitScale(DESKTOP), 6);
     expect(canZoom(DESKTOP)).toBe(true);
-    // A screen big enough for the island at close scale has nothing to toggle.
-    expect(canZoom({ ...DESKTOP, viewW: 2560, viewH: 1440 })).toBe(false);
+    // Close up is a few dozen tiles across, so even a big monitor has a close-up to toggle to.
+    expect(canZoom({ ...DESKTOP, viewW: 2560, viewH: 1440 })).toBe(true);
   });
 
-  it("opens a phone turned sideways close up, where the whole island's plots would be about 6px wide", () => {
-    const landscape = plotHotspots(
-      Array.from({ length: 40 }, (_, i) => ({ slot: i + 1, element: "fire" as const })),
-      "landscape"
-    );
-    const { width, height } = PICTURE_SIZE.landscape;
-    const smallest = Math.min(...landscape.map((h) => Math.min((h.w / 100) * width, (h.h / 100) * height)));
-    // An iPhone 14 sideways: 844 x 390 with the notch and home bar insets.
-    const sideways: ImmersiveInput = { viewW: 844, viewH: 390, dpr: 3, sceneW: width, sceneH: height, safe: { top: 0, right: 47, bottom: 21, left: 47 }, whole: true };
-    expect(fitScale(sideways) * smallest).toBeLessThan(START_TARGET.fine);
-    expect(startsWhole(sideways, smallest, true)).toBe(false);
-    // A tablet with touch still starts close up; a desktop or a laptop with a mouse starts on the whole island.
-    expect(startsWhole({ ...sideways, viewW: 1366, viewH: 1024, safe: NONE }, smallest, true)).toBe(false);
-    expect(startsWhole(DESKTOP, smallest, false)).toBe(true);
-    expect(startsWhole({ ...DESKTOP, viewW: 1280, viewH: 720 }, smallest, false)).toBe(true);
-    // A short window with a mouse falls back to the close-up too.
-    expect(startsWhole({ ...DESKTOP, viewW: 1024, viewH: 520 }, smallest, false)).toBe(false);
-    // No plots yet: nothing to tap, the whole island.
-    expect(startsWhole(sideways, Infinity, true)).toBe(true);
+  it("opens close up about CLOSE_TILES tiles across, in whole device pixels, never under CLOSE_SCALE", () => {
+    // A phone: 24 tiles at CLOSE_SCALE already; the plot buttons keep their 48px floors.
+    expect(closeScale(PHONE)).toBe(CLOSE_SCALE);
+    // A desktop: about 36 tiles across, 5 device px per native px at 2x.
+    const desk = { ...DESKTOP, whole: false };
+    expect(closeScale(desk)).toBe(2.5);
+    expect(immersiveLayout(desk).scale).toBe(2.5);
+    expect(1440 / (closeScale(desk) * 16)).toBeCloseTo(CLOSE_TILES, 0);
+    // A 1x laptop rounds down to whole pixels; a phone turned sideways stays close too.
+    expect(closeScale({ ...desk, viewW: 1280, viewH: 720, dpr: 1 })).toBe(2);
+    const sideways: ImmersiveInput = { viewW: 844, viewH: 390, dpr: 3, sceneW: 1600, sceneH: 1152, safe: { top: 0, right: 47, bottom: 21, left: 47 }, whole: false };
+    expect(closeScale(sideways)).toBeGreaterThanOrEqual(CLOSE_SCALE);
+    for (const input of [PHONE, desk, sideways]) expect((closeScale(input) * input.dpr) % 1).toBe(0);
+    // Never smaller than the whole island on a screen bigger than it.
+    const huge = { ...desk, viewW: 8000, viewH: 8000, dpr: 1 };
+    expect(closeScale(huge)).toBeGreaterThanOrEqual(fitScale(huge));
   });
 
   it("keeps a signed-in student's folded title card, with its plot button, off the whole island", () => {

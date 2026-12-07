@@ -26,8 +26,8 @@ import type { ElementalPublicIsland } from "@/lib/supabase/elemental";
 
 import { ISLAND_COPY } from "../copy";
 import styles from "../island.module.css";
-import { PICTURE_SIZE, elementLevels, liveVersion, plotHotspots, plotSheet, viewerPlot, type IslandViewer } from "../model";
-import { HUD_ROOM, HUD_ROOM_MINE, SCREEN_ROOM, canZoom, immersiveLayout, startsWhole } from "./layout";
+import { PICTURE_SIZE, elementLevels, liveVersion, plazaPoint, plotHotspots, plotSheet, viewerPlot, type IslandViewer } from "../model";
+import { HUD_ROOM, HUD_ROOM_MINE, SCREEN_ROOM, canZoom, immersiveLayout } from "./layout";
 import { PlotSheet } from "./PlotSheet";
 import { SheetFrame } from "./SheetFrame";
 
@@ -71,24 +71,6 @@ function subscribeWide(onChange: () => void): () => void {
   return () => media.removeEventListener?.("change", onChange);
 }
 
-const COARSE = "(pointer: coarse)";
-
-function subscribeCoarse(onChange: () => void): () => void {
-  if (typeof window.matchMedia !== "function") return () => {};
-  const media = window.matchMedia(COARSE);
-  media.addEventListener?.("change", onChange);
-  return () => media.removeEventListener?.("change", onChange);
-}
-
-/** True on a touch screen (its main pointer is a finger): plots need finger-sized targets. */
-function useCoarsePointer(): boolean {
-  return useSyncExternalStore(
-    subscribeCoarse,
-    () => typeof window.matchMedia === "function" && window.matchMedia(COARSE).matches,
-    () => false
-  );
-}
-
 /** The layout the picture shows (its <source> media): null on the server and before hydration. */
 function useOrientation(screen: boolean): Orientation | null {
   return useSyncExternalStore(
@@ -109,7 +91,6 @@ export function ElementalIslandMap({ island, screen, viewer, src, alt, levels, l
   const box = useScreenBox(world, probe);
   const reduced = useReducedMotion();
   const orientation = useOrientation(screen);
-  const coarse = useCoarsePointer();
   const [zoomChoice, setZoomChoice] = useState<"close" | "whole" | null>(null);
   const [liveReady, setLiveReady] = useState(false);
   const [liveFailed, setLiveFailed] = useState(false);
@@ -130,32 +111,29 @@ export function ElementalIslandMap({ island, screen, viewer, src, alt, levels, l
   const scene = PICTURE_SIZE[orientation ?? "portrait"];
   const room = screen ? SCREEN_ROOM : mine ? HUD_ROOM_MINE : HUD_ROOM;
   const measure = box && orientation ? { viewW: box.w, viewH: box.h, dpr: box.dpr, sceneW: scene.width, sceneH: scene.height, safe: box.safe, room } : null;
-  // The shorter side of the smallest plot box, native px: the whole island opens only where it stays an easy target.
-  const smallestPlot = useMemo(
-    () => hotspots.reduce((min, h) => Math.min(min, (h.w / 100) * scene.width, (h.h / 100) * scene.height), Infinity),
-    [hotspots, scene.width, scene.height]
-  );
-  // Touch screens (a phone turned sideways too) start close up, plots easy to tap; a big screen with a mouse starts on the whole island.
-  const startZoom = measure ? (startsWhole({ ...measure, whole: true }, smallestPlot, coarse) ? "whole" : "close") : orientation === "landscape" ? "whole" : "close";
-  const zoom = screen ? "whole" : (zoomChoice ?? startZoom);
+  // Every screen opens close up, on the student's plot or the plaza: a place to stand in, not a map.
+  const zoom = screen ? "whole" : (zoomChoice ?? "close");
+  // Name tags only close up (and on the shared screen): over the whole island 133 tags read as a spreadsheet; flags stay, a tap opens the plot.
+  const labels = screen || zoom !== "whole";
+  const plaza = useMemo(() => (orientation ? plazaPoint(orientation) : { x: 50, y: 50 }), [orientation]);
   const ledeOpen = ledeChoice ?? zoom !== "whole";
   const layout = measure ? immersiveLayout({ ...measure, whole: zoom === "whole" }) : null;
   // Before the screen is measured (and in jsdom) a phone still gets the toggle; a landscape screen only when it helps.
   const showZoom = interactive && (measure ? canZoom({ ...measure, whole: false }) : orientation !== "landscape");
 
-  // Start on the student's plot (or the island's middle) whenever the scale or the world changes.
+  // Start on the student's plot (or the plaza) whenever the scale or the world changes.
   const centreKey = layout ? `${layout.scale}|${layout.world.w}x${layout.world.h}|${mine?.slot ?? "-"}` : null;
   useEffect(() => {
     const element = world.current;
     if (!element || !layout || !box) return;
     const spot = mine ? hotspots.find((h) => h.slot === mine.slot) : undefined;
-    const point = spot ? { x: spot.x + spot.w / 2, y: spot.y + spot.h / 2 } : { x: 50, y: 50 };
+    const point = spot ? { x: spot.x + spot.w / 2, y: spot.y + spot.h / 2 } : plaza;
     const at = scrollToCentre(layout, { w: box.w, h: box.h }, point, box.safe ?? NO_INSETS);
     element.scrollLeft = at.left;
     element.scrollTop = at.top;
     // The key stands for the layout, the box and the plot.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [centreKey, hotspots]);
+  }, [centreKey, hotspots, plaza]);
 
   // The explanation folds away whenever the island is touched (a tap, a drag, a wheel), so it never covers plots.
   useEffect(() => {
@@ -229,6 +207,7 @@ export function ElementalIslandMap({ island, screen, viewer, src, alt, levels, l
                   health={island.health}
                   orientation={orientation}
                   version={version}
+                  labels={labels}
                   crop={layout.frame}
                   paused={open != null || panel != null}
                   still={reduced}
@@ -261,6 +240,7 @@ export function ElementalIslandMap({ island, screen, viewer, src, alt, levels, l
                       onFocus={() => setActiveSlot(h.slot)}
                       style={{ left: `${h.x + h.w / 2}%`, top: `${h.y + h.h / 2}%`, ["--w" as string]: `${h.w}%`, ["--h" as string]: `${h.h}%` }}
                       aria-label={isMine ? `${name} ${ISLAND_COPY.mine}` : name}
+                      title={labels ? undefined : sheet.name}
                       aria-haspopup="dialog"
                       onClick={() => setOpenSlot(h.slot)}
                     >
