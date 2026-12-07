@@ -10,7 +10,7 @@ after judging on Fri 11 Dec). Linear HAC-118.
 One function, `rankIslandTeams` in `lib/hackathon/elemental/island-rank.ts`
 (tests: `lib/hackathon/elemental/__tests__/island-rank.test.ts`). Change it there.
 
-1. Only teams that at least one staff member or mentor has scored are ranked.
+1. Only teams that at least two staff members or mentors have scored are ranked (`MIN_SCORERS`, Big 2026-12-07: "2 staff"). A team with one score shows as waiting.
 2. Higher average staff score first (`elemental_team_onsite_scores`, 0-100, set on the team notes page).
 3. Same average: more filled board evidence columns first (`counted`, 0-7, the tree stage).
 4. Still equal: the same rank (1, 2, 2, 4), listed by plot number.

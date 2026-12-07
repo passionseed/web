@@ -8,9 +8,9 @@ import { ONSITE_CUT, OPEN_UNTIL, rankIslandTeams, RANK_COPY, zoneFor } from "../
 describe("rankIslandTeams", () => {
   it("ranks by the average staff score, best first", () => {
     const { ranked } = rankIslandTeams([
-      { slot: 1, scores: [50], counted: 7 },
+      { slot: 1, scores: [50, 50], counted: 7 },
       { slot: 2, scores: [90, 70], counted: 0 },
-      { slot: 3, scores: [70], counted: 3 },
+      { slot: 3, scores: [70, 70], counted: 3 },
     ]);
     expect(ranked.map((t) => [t.slot, t.rank])).toEqual([
       [2, 1],
@@ -21,8 +21,8 @@ describe("rankIslandTeams", () => {
 
   it("breaks a tied average with more filled board columns", () => {
     const { ranked } = rankIslandTeams([
-      { slot: 1, scores: [70], counted: 2 },
-      { slot: 2, scores: [70], counted: 5 },
+      { slot: 1, scores: [70, 70], counted: 2 },
+      { slot: 2, scores: [70, 70], counted: 5 },
     ]);
     expect(ranked.map((t) => t.slot)).toEqual([2, 1]);
     expect(ranked.map((t) => t.rank)).toEqual([1, 2]);
@@ -30,10 +30,10 @@ describe("rankIslandTeams", () => {
 
   it("gives fully tied teams the same rank and skips the next (1, 2, 2, 4), listed by plot", () => {
     const { ranked } = rankIslandTeams([
-      { slot: 9, scores: [50], counted: 1 },
-      { slot: 4, scores: [70], counted: 3 },
-      { slot: 3, scores: [70], counted: 3 },
-      { slot: 1, scores: [90], counted: 0 },
+      { slot: 9, scores: [50, 50], counted: 1 },
+      { slot: 4, scores: [70, 70], counted: 3 },
+      { slot: 3, scores: [70, 70], counted: 3 },
+      { slot: 1, scores: [90, 90], counted: 0 },
     ]);
     expect(ranked.map((t) => [t.slot, t.rank])).toEqual([
       [1, 1],
@@ -60,23 +60,26 @@ describe("rankIslandTeams", () => {
   it("does not let float noise split a tie", () => {
     const { ranked } = rankIslandTeams([
       { slot: 1, scores: [10, 30, 50], counted: 0 },
-      { slot: 2, scores: [30], counted: 0 },
+      { slot: 2, scores: [30, 30], counted: 0 },
     ]);
     expect(ranked.map((t) => t.rank)).toEqual([1, 1]);
   });
 
-  it("leaves teams nobody scored unranked, and ignores bad scores", () => {
+  it("leaves teams fewer than two people scored unranked, and ignores bad scores", () => {
     const out = rankIslandTeams([
       { slot: 5, scores: [], counted: 7 },
       { slot: 2, scores: [Number.NaN, 120, -1, 50.5], counted: 7 },
-      { slot: 3, scores: [10], counted: 0 },
+      { slot: 3, scores: [10, 10], counted: 0 },
+      // One score alone gives no rank (Big, 2026-12-07: "2 staff"), however high.
+      { slot: 7, scores: [100], counted: 7 },
+      { slot: 8, scores: [80, 120], counted: 7 },
     ]);
     expect(out.ranked.map((t) => t.slot)).toEqual([3]);
-    expect(out.unrated).toEqual([2, 5]);
+    expect(out.unrated).toEqual([2, 5, 7, 8]);
   });
 
   it("puts 1-20 onsite, 21-30 open and the rest below", () => {
-    const inputs = Array.from({ length: 35 }, (_, i) => ({ slot: i + 1, scores: [100 - i], counted: 0 }));
+    const inputs = Array.from({ length: 35 }, (_, i) => ({ slot: i + 1, scores: [100 - i, 100 - i], counted: 0 }));
     const { ranked } = rankIslandTeams(inputs);
     expect(ranked.filter((t) => t.zone === "onsite")).toHaveLength(ONSITE_CUT);
     expect(ranked.filter((t) => t.zone === "open")).toHaveLength(OPEN_UNTIL - ONSITE_CUT);
@@ -84,7 +87,7 @@ describe("rankIslandTeams", () => {
   });
 
   it("keeps a tie at the cut together inside the zone", () => {
-    const inputs = Array.from({ length: 22 }, (_, i) => ({ slot: i + 1, scores: [i < 19 ? 100 - i : 50], counted: 0 }));
+    const inputs = Array.from({ length: 22 }, (_, i) => ({ slot: i + 1, scores: [i < 19 ? 100 - i : 50, i < 19 ? 100 - i : 50], counted: 0 }));
     const { ranked } = rankIslandTeams(inputs);
     expect(ranked.filter((t) => t.rank === 20).map((t) => t.zone)).toEqual(["onsite", "onsite", "onsite"]);
   });

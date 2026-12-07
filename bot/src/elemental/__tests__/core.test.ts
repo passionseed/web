@@ -398,7 +398,8 @@ describe("registration", () => {
     const log = jest.spyOn(console, "log").mockImplementation(() => undefined);
     const posts = await registerElementalCommands("token", [GUILD], rest);
     log.mockRestore();
-    expect(posts).toBe(buildRegistry(FEATURES).commands.length);
+    const built = buildRegistry(FEATURES);
+    expect(posts).toBe(built.commands.length + built.contextMenus.length);
     expect(rest.put).not.toHaveBeenCalled();
   });
 
@@ -451,6 +452,8 @@ describe("registration", () => {
       "voicelog",
       "voiceconsent",
       "voicedm",
+      "teamlookup",
+      "mentordm",
     ]);
     const dir = path.join(__dirname, "..", "features");
     for (const f of FEATURES) expect(fs.existsSync(path.join(dir, `${f.name}.ts`))).toBe(true);
@@ -866,7 +869,14 @@ describe("no direct messages", () => {
   // The second (Big, 2026-12-07, "when they join voice just let bot dm them"): features/voicedm.ts
   // DMs the voice-log notice once per person per edition, one-way (buttons only, nobody replies
   // through it). voicedm.test.ts and voice_notice_dm.test.sql hold its once-only rule.
-  const STAFF_DM_ONLY = new Set([path.join("features", "vcboard.ts"), path.join("features", "voicedm.ts")]);
+  // The third (founder, 2026-12-07): features/mentordm.ts DMs a booking's own mentor (an adult, by
+  // mentor_profiles.discord_user_id, never a student's id: SQL drops those), behind ELEMENTAL_MENTOR_DM=on.
+  // mentordm.test.ts and mentor_dm.test.sql hold the recipient rule.
+  const STAFF_DM_ONLY = new Set([
+    path.join("features", "vcboard.ts"),
+    path.join("features", "voicedm.ts"),
+    path.join("features", "mentordm.ts"),
+  ]);
 
   test("no createDM, user.send or DM channel anywhere in bot/src/elemental but the staff DM", () => {
     const root = path.join(__dirname, "..");

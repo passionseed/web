@@ -22,6 +22,7 @@ import type { ElementalEnv } from "./env";
 import { startHeartbeat, type Heartbeat } from "./heartbeat";
 import { parseCid } from "./ids";
 import { createKeyedQueue } from "./queue";
+import { handleMentorDmButton } from "./features/mentordm";
 import { handleDmChoice } from "./features/voiceconsent";
 import { registry, type Registry } from "./registry";
 
@@ -32,8 +33,9 @@ import { registry, type Registry } from "./registry";
  * ELEMENTAL_GUILD_IDS (the real guild and the rehearsal guild); each guild's
  * settings row says which edition it writes to.
  *
- * It never DMs a student (a grep test holds that): the one DM is to a Host,
- * Helper or Mentor who joins a team voice room (features/vcboard.ts). It never
+ * It never DMs a student (a grep test holds that): the DMs go to a Host,
+ * Helper or Mentor who joins a team voice room (features/vcboard.ts) and to a
+ * booking's own mentor (features/mentordm.ts, ELEMENTAL_MENTOR_DM=on). It never
  * reads message content: slash commands, buttons and modals only.
  */
 
@@ -46,8 +48,14 @@ function commandKey(i: Interaction): string | null {
 /** Routes one interaction. Ignores other guilds and other modules' custom ids; never throws. */
 export async function handleElementalInteraction(rt: ElementalRuntime, i: Interaction, reg: Registry = registry()): Promise<void> {
   if (!i.inGuild()) {
-    // The voice-notice DM's buttons (features/voiceconsent.ts); every other DM is not ours.
-    if (i.isButton()) await handleDmChoice(rt, i).catch((error: unknown) => console.error(`[elemental] DM choice failed: ${(error as Error)?.name ?? "error"}`));
+    // DM buttons only, each feature checks its own custom ids: the mentor's ✅ / ❌ (features/mentordm.ts),
+    // then the voice-notice choice (features/voiceconsent.ts). Every other DM is not ours.
+    if (!i.isButton()) return;
+    const mine = await handleMentorDmButton(rt, i).catch((error: unknown) => {
+      console.error(`[elemental] mentor DM button failed: ${(error as Error)?.name ?? "error"}`);
+      return true;
+    });
+    if (!mine) await handleDmChoice(rt, i).catch((error: unknown) => console.error(`[elemental] DM choice failed: ${(error as Error)?.name ?? "error"}`));
     return;
   }
   if (!isElementalGuild(rt.env.guildIds, i)) return;
@@ -83,6 +91,16 @@ export async function handleElementalInteraction(rt: ElementalRuntime, i: Intera
       const handler = reg.actions.get(parsed.action);
       if (!handler) return;
       await runWithAck(rt, i, handler, `el|${parsed.action}`, (ctx) => handler.run(i, ctx, parsed.args));
+      return;
+    }
+
+    if (i.isUserContextMenuCommand()) {
+      const handler = reg.userCommands.get(i.commandName);
+      if (!handler) {
+        await runWithAck(rt, i, { ack: "ephemeral" }, "user command", () => notify(i, COMMON.notAvailable));
+        return;
+      }
+      await runWithAck(rt, i, handler, "user command", (ctx) => handler.run(i, ctx));
     }
   } catch (error) {
     console.error(`[elemental] interaction failed: ${(error as Error)?.name ?? "error"}`);
@@ -237,5 +255,6 @@ export async function startElemental(
 /** --register-commands: POST each command to each guild in ELEMENTAL_GUILD_IDS. Never PUT. */
 export async function registerElementalCommands(token: string, guildIds: readonly string[], rest?: CommandRest): Promise<number> {
   const client: CommandRest = rest ?? (new REST({ version: "10" }).setToken(token) as unknown as CommandRest);
-  return upsertGuildCommands(client, guildIds, registry().commands, "elemental");
+  const reg = registry();
+  return upsertGuildCommands(client, guildIds, [...reg.commands, ...reg.contextMenus], "elemental");
 }
