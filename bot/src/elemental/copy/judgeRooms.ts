@@ -16,7 +16,7 @@ export const JUDGE = {
   setupDescription: "Host: build the judge rooms and their waiting rooms, with the call-next-team button",
   optRooms: "How many judge rooms (default 6)",
 
-  // [TH-REVIEW] the pinned message in each judge room's chat. Students can't read this chat.
+  // [TH-REVIEW] the button message in each judge room's chat (not pinned: Discord refuses pins in a voice room's chat). Students can't read this chat.
   panel: (n: number, waitingId: string) =>
     [
       `**ห้องกรรมการ ${n}** · ห้องรอ: <#${waitingId}>`,
@@ -59,5 +59,7 @@ export const JUDGE = {
     ]
       .filter(Boolean)
       .join("\n"),
+  setupFailedAt: (step: string, code: string) =>
+    `Stopped at "${step}" (Discord error ${code}). Everything before that step is done and nothing was deleted; fix the cause and run /el judge-rooms again to carry on.`,
   setupFailed: "Could not finish building the judge rooms. Nothing was deleted; run /el judge-rooms again in a minute.",
 };

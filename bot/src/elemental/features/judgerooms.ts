@@ -21,10 +21,13 @@ import { holds, isStaff } from "../roles";
  * Judge rooms for demo judging (Angpao, 2026-12-07).
  *
  * - /el judge-rooms [rooms] (Host): builds a "Judging" category with N judge
- *   voice rooms and N waiting voice rooms (default 6), and pins a "call next
- *   team" button in each judge room's chat. Safe to run again: rooms are found
- *   by name, their permissions are reset, and a button is posted only where
- *   the right one is missing.
+ *   voice rooms and N waiting voice rooms (default 6), and posts a "call next
+ *   team" button in each judge room's chat. Not pinned: Discord refused the
+ *   pin in a voice room's chat at the first real run (2026-12-07), so setup
+ *   finds the button again in the chat's recent messages. Safe to run again:
+ *   rooms are found by name, their permissions are reset, and a button is
+ *   posted only where the right one is missing. A failed step is named, with
+ *   Discord's error code, in the Host's reply.
  * - Judge rooms: every Paid student sees the room and who is in it, but can't
  *   connect, and can't read or write its chat. Judge, Host and the Discord
  *   role named "Staff" may enter freely.
@@ -63,7 +66,7 @@ export const EVERYONE_DENY = P.ViewChannel | P.Connect;
 /** The bot: Connect to manage a voice room, Move Members to call teams in. */
 export const BOT_ALLOW = P.ViewChannel | P.Connect | P.SendMessages | P.ReadMessageHistory | P.EmbedLinks | P.MoveMembers;
 /** Every permission the overwrites above grant: the bot must hold each one server-wide to grant it. */
-export const BOT_NEEDS = JUDGE_STAFF_ALLOW | JUDGE_PAID_ALLOW | WAITING_PAID_ALLOW | BOT_ALLOW | P.ManageChannels | P.PinMessages;
+export const BOT_NEEDS = JUDGE_STAFF_ALLOW | JUDGE_PAID_ALLOW | WAITING_PAID_ALLOW | BOT_ALLOW | P.ManageChannels;
 
 /** The Discord side, behind a port so tests can fake it. */
 export interface JudgeRoomPort {
@@ -76,9 +79,8 @@ export interface JudgeRoomPort {
   createCategory(input: { name: string; overwrites: PlannedOverwrite[]; reason: string }): Promise<ChannelInfo>;
   createVoice(input: { name: string; parentId: string; overwrites: PlannedOverwrite[]; reason: string }): Promise<ChannelInfo>;
   setOverwrites(channelId: string, overwrites: PlannedOverwrite[], reason: string): Promise<void>;
-  /** The custom ids on the bot's own pinned messages in a channel. */
-  pinnedCustomIds(channelId: string): Promise<string[]>;
-  sendAndPin(channelId: string, payload: MessageCreateOptions): Promise<void>;
+  /** The custom ids on the bot's own messages among a chat's most recent ones. */
+  recentButtonIds(channelId: string): Promise<string[]>;
   send(channelId: string, payload: MessageCreateOptions): Promise<void>;
   /** The people (not bots) in a voice room now, with their role ids; null when it is not a voice room. */
   voiceMembers(channelId: string): Promise<{ id: string; roleIds: string[] }[] | null>;
@@ -150,20 +152,14 @@ export function discordJudgePort(rt: ElementalRuntime, guildId: string): JudgeRo
       const gd = await g();
       await gd.channels.edit(channelId, { permissionOverwrites: overwrites.map(toDiscord), reason });
     },
-    async pinnedCustomIds(channelId) {
+    async recentButtonIds(channelId) {
       const c = await textOf(channelId);
       const me = rt.client.user?.id;
-      const pins = await c.messages.fetchPins();
-      return pins.items
-        .map((p) => p.message)
+      const recent = await c.messages.fetch({ limit: 100 });
+      return [...recent.values()]
         .filter((m) => m.author.id === me)
         .flatMap((m) => m.components.flatMap((row) => ("components" in row ? row.components.map((x) => ("customId" in x && typeof x.customId === "string" ? x.customId : "")) : [])))
         .filter(Boolean);
-    },
-    async sendAndPin(channelId, payload) {
-      const c = await textOf(channelId);
-      const message = await c.send(payload);
-      await c.messages.pin(message.id);
     },
     async send(channelId, payload) {
       const c = await textOf(channelId);
@@ -288,6 +284,26 @@ export interface SetupResult {
   judgeRole: boolean;
 }
 
+/** A setup step that Discord refused: which one, and Discord's error code. */
+export class JudgeStepError extends Error {
+  constructor(
+    readonly step: string,
+    readonly code: string,
+  ) {
+    super(`${step}: ${code}`);
+    this.name = "JudgeStepError";
+  }
+}
+
+/** Runs one setup step; a failure becomes a JudgeStepError naming it. */
+async function step<T>(name: string, work: () => Promise<T>): Promise<T> {
+  try {
+    return await work();
+  } catch (error) {
+    throw new JudgeStepError(name, logCode(error));
+  }
+}
+
 export class JudgeSetupError extends Error {
   constructor(readonly text: string) {
     super(text);
@@ -312,10 +328,11 @@ export async function setupJudgeRooms(port: JudgeRoomPort, guildId: string, sett
   const channels = await port.list();
   let category = channels.find((c) => c.kind === "category" && c.name === JUDGE.categoryName);
   if (category) {
-    await port.setOverwrites(category.id, categoryOverwrites(input), reason);
+    const id = category.id;
+    await step("lock the Judging category", () => port.setOverwrites(id, categoryOverwrites(input), reason));
     result.fixed += 1;
   } else {
-    category = await port.createCategory({ name: JUDGE.categoryName, overwrites: categoryOverwrites(input), reason });
+    category = await step("create the Judging category", () => port.createCategory({ name: JUDGE.categoryName, overwrites: categoryOverwrites(input), reason }));
     result.created += 1;
   }
   const parentId = category.id;
@@ -323,11 +340,11 @@ export async function setupJudgeRooms(port: JudgeRoomPort, guildId: string, sett
   async function ensureVoice(name: string, overwrites: PlannedOverwrite[]): Promise<string> {
     const found = channels.find((c) => c.kind === "voice" && c.parentId === parentId && c.name === name);
     if (found) {
-      await port.setOverwrites(found.id, overwrites, reason);
+      await step(`lock ${name}`, () => port.setOverwrites(found.id, overwrites, reason));
       result.fixed += 1;
       return found.id;
     }
-    const made = await port.createVoice({ name, parentId, overwrites, reason });
+    const made = await step(`create ${name}`, () => port.createVoice({ name, parentId, overwrites, reason }));
     result.created += 1;
     return made.id;
   }
@@ -336,9 +353,9 @@ export async function setupJudgeRooms(port: JudgeRoomPort, guildId: string, sett
     // Waiting room first, so the judge room's button can point at it.
     const waitingId = await ensureVoice(JUDGE.waitingRoomName(n), waitingRoomOverwrites(input));
     const judgeId = await ensureVoice(JUDGE.judgeRoomName(n), judgeRoomOverwrites(input));
-    const pinned = await port.pinnedCustomIds(judgeId).catch(() => [] as string[]);
-    if (!pinned.includes(nextButtonId(waitingId))) {
-      await port.sendAndPin(judgeId, panelPayload(n, waitingId));
+    const posted = await port.recentButtonIds(judgeId).catch(() => [] as string[]);
+    if (!posted.includes(nextButtonId(waitingId))) {
+      await step(`post the button in ${JUDGE.judgeRoomName(n)}`, () => port.send(judgeId, panelPayload(n, waitingId)));
       result.posted += 1;
     }
   }
@@ -353,6 +370,11 @@ async function runSetup(i: ChatInputCommandInteraction, ctx: ElCtx): Promise<voi
   } catch (error) {
     if (error instanceof JudgeSetupError) {
       await say(i, { content: error.text });
+      return;
+    }
+    if (error instanceof JudgeStepError) {
+      console.error(`[elemental] judge rooms setup failed at "${error.step}" (${error.code})`);
+      await say(i, { content: JUDGE.setupFailedAt(error.step, error.code) });
       return;
     }
     console.error(`[elemental] judge rooms setup failed (${logCode(error)})`);
