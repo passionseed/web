@@ -42,7 +42,7 @@ export async function POST(request: NextRequest) {
     if (await loadScoresLock()) return NextResponse.json({ error: LOCKED }, { status: 423 });
     const teams = await loadScoringTeams(judge.elements);
     if (!teams.some((t) => t.id === check.value.teamId && t.handedIn)) {
-      return NextResponse.json({ error: "ไม่พบทีมนี้ในรายการที่คุณให้คะแนน" }, { status: 404 });
+      return NextResponse.json({ error: "ไม่พบทีมนี้ในรายการที่คุณต้องให้คะแนน" }, { status: 404 });
     }
     const savedAt = await saveScore({ ...check.value, judge: judge.judge, enteredBy: null });
     return NextResponse.json({ ok: true, savedAt }, { headers: { "Cache-Control": "no-store" } });

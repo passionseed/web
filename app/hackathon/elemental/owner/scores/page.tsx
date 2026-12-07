@@ -93,7 +93,7 @@ export default async function OwnerScoresPage({ searchParams }: { searchParams: 
         หน้านี้แสดงเฉพาะผลงานที่ทีมส่ง ไม่มีชื่อหรือข้อมูลของสมาชิก
       </p>
       {judgeTeams.length === 0 ? (
-        <Notice>ยังไม่มีทีมที่ส่งผลงานในรายการของคุณ ทุกทีม{handinDueLabel()}</Notice>
+        <Notice>ยังไม่มีทีมที่ส่งผลงานในรายการของคุณ กำหนด{handinDueLabel()}</Notice>
       ) : (
         <OwnerScores teams={judgeTeams} locked={lockedAt !== null} link={link} elements={elements} />
       )}

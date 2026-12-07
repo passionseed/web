@@ -218,9 +218,11 @@ function csvCell(value: string | number | null): string {
   return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
-/** team, element, mean, judge count; sorted by mean. */
-export function scoresCsv(teams: readonly { label: string; element: string; result: TeamResult }[]): string {
-  const lines = [["team", "element", "mean", "judges"].join(",")];
-  for (const t of teams) lines.push([csvCell(t.label), csvCell(t.element), csvCell(t.result.mean), csvCell(t.result.count)].join(","));
+/** team, element, mean, judge count, rank, tied; sorted by mean. Tied rows share a rank, so the first line is not a winner by itself. */
+export function scoresCsv(teams: readonly { label: string; element: string; result: TeamResult; rank?: number | null; tied?: boolean }[]): string {
+  const lines = [["team", "element", "mean", "judges", "rank", "tied"].join(",")];
+  for (const t of teams) {
+    lines.push([csvCell(t.label), csvCell(t.element), csvCell(t.result.mean), csvCell(t.result.count), csvCell(t.rank ?? null), t.tied ? "yes" : ""].join(","));
+  }
   return `${lines.join("\n")}\n`;
 }

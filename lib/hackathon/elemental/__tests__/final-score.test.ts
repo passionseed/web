@@ -143,6 +143,7 @@ describe("staff summary", () => {
 
   it("exports team, element, mean, judges and defuses spreadsheet formulas", () => {
     const csv = scoresCsv([{ label: "=HYPERLINK(1)", element: "water", result: teamResult([70, 80]) }]);
-    expect(csv).toBe("team,element,mean,judges\n'=HYPERLINK(1),water,75,2\n");
+    expect(csv).toBe("team,element,mean,judges,rank,tied\n'=HYPERLINK(1),water,75,2,,\n");
+    expect(scoresCsv([{ label: "A", element: "fire", result: teamResult([80]), rank: 1, tied: true }])).toContain("A,fire,80,1,1,yes");
   });
 });

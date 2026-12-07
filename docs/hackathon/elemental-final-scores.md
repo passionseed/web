@@ -15,7 +15,12 @@ A judge reaches the page with their owner login (session cookie), or with the
 signed owner link staff already send (`?o=<org>&el=<element>&s=<signature>`,
 made with `pnpm elemental:owner-kit link <org> [element]`): append
 `/hackathon/elemental/owner/scores?o=…&el=…&s=…`. Identity always comes from the
-signature, never from a field in the request.
+signature, never from a field in the request. A valid link wins over an older
+login cookie, so the link decides the element. Links signed with the legacy dev
+key (`ELEMENTAL_OWNER_LINK_LEGACY_SECRET`) can't score; those owners log in by email.
+
+Last save wins: if staff enter a score for a judge and the judge later saves
+the same team, the judge's own save replaces it (and the staff mark goes).
 
 ## Who may score which teams
 

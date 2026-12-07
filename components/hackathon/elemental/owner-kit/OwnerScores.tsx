@@ -128,7 +128,7 @@ function TeamCard({ team, locked, link, elements, onSaved }: { team: JudgeTeam; 
           </div>
         ))}
         <label className="block">
-          <span className="text-[17px]">ความเห็น (ไม่บังคับ) เห็นเฉพาะทีมงาน</span>
+          <span className="text-[17px]">ความเห็น (ไม่บังคับ) ทีมงานเท่านั้นที่เห็น</span>
           <textarea
             value={comment}
             maxLength={COMMENT_MAX}
