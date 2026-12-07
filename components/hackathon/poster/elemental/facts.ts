@@ -76,6 +76,10 @@ const SCHEDULE: readonly ElementalSlot[] = [
  *   the Claude credit drops to 3,000 / 2,500 / 2,000, and the winner of
  *   each track gets 500 of Claude credit. A track is one of the five
  *   elements (confirmed by Angpao the same day), so the total stays 20,000.
+ *   Changed by Angpao, 2026-12-03 (company-brain numbers.md and
+ *   decisions/log.md): AirGradient's 5 monitors (฿20,000) and DHA
+ *   Siamwalla's 20 stationery sets (฿8,000) count in the prize value, so
+ *   the total value is 48,000 (Big confirmed 48,000 for the site, 2026-12-07).
  * - Who can join: M.3 to M.6, from anywhere in Thailand (Angpao, 2026-11-24;
  *   it replaces M.4 to M.6, Big, 2026-11-22; company-brain decisions/log.md).
  * - Online, on Discord; groups of up to 5 (Bunyasit, 2026-11-20). Demo Day
@@ -112,10 +116,11 @@ export const ELEMENTAL = {
   groupPriceBaht: 149,
   /** One friend invited by a paid solo (฿199) payer: 199 + 99 = 2 × 149 (Big, 2026-11-26). */
   buddyPriceBaht: 99,
-  prizeTotalBaht: 20000,
+  /** Total prize value, cash, credit and sponsor prizes in kind. */
+  prizeTotalBaht: 48000,
   /**
    * The three prizes: cash and Claude credit, in baht. With the five element
-   * prizes below they add up to prizeTotalBaht.
+   * prizes and the sponsor prizes below they add up to prizeTotalBaht.
    */
   prizes: [
     { place: 1, cashBaht: 7000, creditBaht: 3000 },
@@ -124,6 +129,18 @@ export const ELEMENTAL = {
   ],
   /** Claude credit for the winner of each element ("each track"), in baht. */
   elementPrizeCreditBaht: 500,
+  /**
+   * Sponsor prizes in kind, in baht of value. The Thai lines are the
+   * guidebook's (lib/hackathon/elemental/guidebook.ts, AWARDS.more).
+   */
+  sponsorPrizes: [
+    {
+      sponsor: "AirGradient",
+      valueBaht: 20000,
+      th: "เครื่องวัดคุณภาพอากาศ 5 เครื่อง เครื่องละ 4,000 บาท สำหรับ 5 ทีมที่ AirGradient เลือก",
+    },
+    { sponsor: "DHA Siamwalla", valueBaht: 8000, th: "ชุดเครื่องเขียน 20 ชุด (8,000 บาท) สำหรับคนที่มางานที่ CSII" },
+  ],
   /** Who can join: school years, from anywhere in Thailand. */
   gradesTh: "ม.3–ม.6",
   /**
@@ -206,7 +223,7 @@ export function thaiDayRange(): string {
   return `${s.day}–${formatThaiDate(ELEMENTAL.endDate, false)}`;
 }
 
-/** "20,000". */
+/** "48,000". */
 export function prizeTotal(): string {
   return ELEMENTAL.prizeTotalBaht.toLocaleString("en-US");
 }

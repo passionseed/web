@@ -159,6 +159,12 @@ export function JoinSection({ joinHref, open, shareLive = false }: { joinHref: s
               ))}
               <dt className="font-semibold">ผู้ชนะแต่ละธาตุ</dt>
               <dd style={{ color: EL.inkSoft }}>เครดิต Claude ฿{ELEMENTAL.elementPrizeCreditBaht.toLocaleString("en-US")}</dd>
+              {ELEMENTAL.sponsorPrizes.map((s) => (
+                <div key={s.sponsor} className="contents">
+                  <dt className="font-semibold">{s.sponsor}</dt>
+                  <dd style={{ color: EL.inkSoft }}>{s.th}</dd>
+                </div>
+              ))}
             </dl>
             <p className="mt-5 text-[15px] leading-relaxed" style={{ fontFamily: BODY, color: EL.inkSoft }}>
               เกณฑ์การตัดสิน: ผลงานใช้ได้จริง หลักฐานจากผู้ใช้จริง ความเข้าใจปัญหา และการนำเสนอ
