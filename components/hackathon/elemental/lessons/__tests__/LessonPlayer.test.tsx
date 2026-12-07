@@ -263,6 +263,80 @@ describe("LessonPlayer, clips", () => {
   });
 });
 
+// A sample lesson on Google Drive, one file per part (tests only, not in LESSONS).
+const DRIVE_ID = "1AbCdEfGhIjKlMnOpQrStUvWxYz0123";
+const DRIVE: Lesson = {
+  id: "drive-sample",
+  title: "Drive lesson",
+  thumbnail: "/elemental/lessons/drive-sample.jpg",
+  parts: [
+    { title: "Drive one", driveId: DRIVE_ID, stop: { kind: "question", prompt: "What stood out?" } },
+    { title: "Drive two", driveId: `${DRIVE_ID}b`, stop: null },
+  ],
+};
+
+describe("LessonPlayer, Drive clips", () => {
+  const drivePlayer = (viewer: LessonViewer) => renderPlayer(viewer, DRIVE);
+
+  it("embeds Drive's preview player in the same box", () => {
+    drivePlayer(SAVER);
+    const clip = screen.getByTestId("lesson-clip");
+    expect(clip).toHaveAttribute("data-source", "drive");
+    const frame = clip.querySelector("iframe");
+    expect(frame).toHaveAttribute("src", `https://drive.google.com/file/d/${DRIVE_ID}/preview`);
+    expect(frame).toHaveAttribute("allow", "autoplay; fullscreen");
+  });
+
+  it("keeps the stop hidden until ดูจบแล้ว, then saves it like a YouTube part", async () => {
+    mockSave.mockResolvedValueOnce({ ...ok(0), lessonId: DRIVE.id });
+    drivePlayer(SAVER);
+    expect(screen.queryByLabelText("What stood out?")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: LEARN_COPY.driveWatched }));
+    expect(mockSave).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText("What stood out?"), { target: { value: "A lot" } });
+    fireEvent.click(screen.getByRole("button", { name: LEARN_COPY.save }));
+    await waitFor(() => expect(shownPart()).toBe(1));
+    expect(mockSave).toHaveBeenCalledWith({ lessonId: DRIVE.id, part: 0, answer: "A lot", edition: "elemental-2026" });
+    // The next Drive part waits for its own ดูจบแล้ว.
+    expect(screen.queryByRole("button", { name: LEARN_COPY.finish })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: LEARN_COPY.driveWatched })).toBeInTheDocument();
+  });
+
+  it("finishes the lesson from ดูจบแล้ว on a last part with nothing to answer", async () => {
+    mockSave.mockResolvedValueOnce({ ...ok(1, { final: true, finished: true, badgeAwarded: true }), lessonId: DRIVE.id });
+    drivePlayer({ mode: "save", reason: null, progress: { [DRIVE.id]: { parts: [{ part: 0, answer: "x" }], finished: false } } });
+    expect(shownPart()).toBe(1);
+    fireEvent.click(screen.getByRole("button", { name: LEARN_COPY.driveWatched }));
+    const finish = await screen.findByTestId("lesson-finish");
+    expect(mockSave).toHaveBeenCalledWith({ lessonId: DRIVE.id, part: 1, edition: "elemental-2026" });
+    expect(finish).toHaveTextContent(LEARN_COPY.badgeAwarded);
+  });
+
+  it("counts a part answered before as watched", () => {
+    drivePlayer({ mode: "save", reason: null, progress: { [DRIVE.id]: { parts: [{ part: 0, answer: "Before" }], finished: false } } });
+    fireEvent.click(partButton(1));
+    expect(screen.getByLabelText("What stood out?")).toHaveValue("Before");
+    expect(screen.queryByRole("button", { name: LEARN_COPY.driveWatched })).not.toBeInTheDocument();
+  });
+
+  it("shows a watcher the prompt after ดูจบแล้ว, and no button where there is nothing to show", () => {
+    drivePlayer(watcher("signed_out"));
+    expect(screen.queryByText("What stood out?")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: LEARN_COPY.driveWatched }));
+    expect(screen.getByText("What stood out?")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: LEARN_COPY.nextPart }));
+    expect(screen.queryByRole("button", { name: LEARN_COPY.driveWatched })).not.toBeInTheDocument();
+    expect(mockSave).not.toHaveBeenCalled();
+  });
+
+  it("leaves YouTube parts as they were: the stop shows at once, no ดูจบแล้ว", () => {
+    renderPlayer(SAVER);
+    expect(screen.getByTestId("lesson-clip")).toHaveAttribute("data-source", "youtube");
+    expect(screen.getByLabelText("What did you notice?")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: LEARN_COPY.driveWatched })).not.toBeInTheDocument();
+  });
+});
+
 describe("LessonPlayer, watching", () => {
   it("tells a signed-out viewer it is watch only, offers Discord, and never saves", async () => {
     renderPlayer(watcher("signed_out"));

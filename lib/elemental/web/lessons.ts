@@ -30,6 +30,10 @@
 export const LESSON_ID_PATTERN = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 /** A YouTube video id. */
 export const YOUTUBE_ID_PATTERN = /^[A-Za-z0-9_-]{11}$/;
+/** A Google Drive file id (the part after /file/d/ in a share link). */
+export const DRIVE_ID_PATTERN = /^[A-Za-z0-9_-]{25,}$/;
+/** A lesson thumbnail: a .jpg under public/elemental/lessons/. */
+export const LESSON_THUMBNAIL_PATTERN = /^\/elemental\/lessons\/[A-Za-z0-9_-][A-Za-z0-9_./-]*\.jpg$/;
 /** Parts are numbered 0..50 in SQL. */
 export const LESSON_PARTS_MAX = 51;
 /** elemental_lesson_progress.answer is at most 1000 characters. */
@@ -69,9 +73,18 @@ export type LessonStopKind = LessonStop["kind"];
 
 export interface LessonPart {
   title: string;
-  /** The clip, or null while it is still to be picked (TODO): the player shows a placeholder. */
-  youtubeId: string | null;
-  /** Where the part starts in the clip, in whole seconds (default 0). */
+  /**
+   * The YouTube clip, or null (or left out) while it is still to be picked
+   * (TODO): the player shows a placeholder. Never set together with driveId.
+   */
+  youtubeId?: string | null;
+  /**
+   * A Google Drive video instead ("anyone with the link" can view), for
+   * lessons YouTube would not take. One Drive file per part, so a Drive part
+   * never has start or end. Never set together with youtubeId.
+   */
+  driveId?: string;
+  /** Where the part starts in the YouTube clip, in whole seconds (default 0). */
   start?: number;
   /** Where the part stops playing, in whole seconds from the clip's start, after `start` (default: the clip's end). */
   end?: number;
@@ -82,6 +95,12 @@ export interface LessonPart {
 export interface Lesson {
   id: string;
   title: string;
+  /**
+   * The list card's picture: a path like /elemental/lessons/<id>.jpg (the file
+   * lives in public/). Left out: the first part's YouTube thumbnail, else a
+   * plain placeholder.
+   */
+  thumbnail?: string;
   parts: readonly LessonPart[];
 }
 
@@ -465,14 +484,22 @@ export function lessonProblems(lessons: readonly Lesson[] = LESSONS): string[] {
     if (seen.has(lesson.id)) problems.push(`${at}: id is not unique`);
     seen.add(lesson.id);
     if (!lesson.title.trim()) problems.push(`${at}: title is empty`);
+    if (lesson.thumbnail !== undefined && !LESSON_THUMBNAIL_PATTERN.test(lesson.thumbnail)) {
+      problems.push(`${at}: thumbnail must be a .jpg path under /elemental/lessons/`);
+    }
     if (lesson.parts.length < 1) problems.push(`${at}: has no parts`);
     if (lesson.parts.length > LESSON_PARTS_MAX) problems.push(`${at}: more than ${LESSON_PARTS_MAX} parts`);
     lesson.parts.forEach((part, p) => {
       const where = `${at} part ${p}`;
       const last = p === lesson.parts.length - 1;
       if (!part.title.trim()) problems.push(`${where}: title is empty`);
-      if (part.youtubeId !== null && !YOUTUBE_ID_PATTERN.test(part.youtubeId)) {
+      if (part.youtubeId != null && !YOUTUBE_ID_PATTERN.test(part.youtubeId)) {
         problems.push(`${where}: youtubeId is not a YouTube id`);
+      }
+      if (part.driveId !== undefined) {
+        if (!DRIVE_ID_PATTERN.test(part.driveId)) problems.push(`${where}: driveId is not a Drive file id`);
+        if (part.youtubeId != null) problems.push(`${where}: has both youtubeId and driveId`);
+        if (part.start !== undefined || part.end !== undefined) problems.push(`${where}: a Drive part has no start or end`);
       }
       for (const key of ["start", "end"] as const) {
         const v = part[key];

@@ -48,6 +48,8 @@ export const LEARN_COPY = {
   clipTitle: (title: string) => `คลิป: ${title}`,
   // [TH-REVIEW] placeholder where a clip is not picked yet.
   clipTodo: "คลิปของช่วงนี้กำลังจะมา",
+  // [TH-REVIEW] under a Drive clip (Drive cannot tell us the clip ended): the viewer says so, and the stop opens.
+  driveWatched: "ดูจบแล้ว",
 
   // [TH-REVIEW] a stop's label: a written question.
   stopQuestion: "ตอบคำถาม",
