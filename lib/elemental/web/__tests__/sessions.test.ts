@@ -17,10 +17,11 @@ import {
 const ENLAW = "enlaw-2026-12-06";
 
 describe("sessions registry", () => {
-  test("seeded from the guidebook: EnLAW has its six clips and the Shorts playlist, no full recording yet", () => {
+  test("seeded from the guidebook: EnLAW has its six talk clips, eight Q&A clips and the Shorts playlist, no full recording yet", () => {
     const enlaw = SESSIONS.find((s) => s.id === ENLAW)!;
     expect(enlaw.title).toBe("ทอล์กพิเศษจาก EnLAW");
-    expect(enlaw.clips).toHaveLength(6);
+    expect(enlaw.clips).toHaveLength(14);
+    expect(enlaw.clips[6].url).toMatch(/^https:\/\/drive\.google\.com\/file\/d\/[A-Za-z0-9_-]{25,}\/view$/);
     expect(enlaw.clips[0].url).toBe("https://youtu.be/p2bZXXqQ3oA");
     expect(enlaw.shortsUrl).toMatch(/^https:\/\/www\.youtube\.com\/playlist\?list=/);
     expect(enlaw.fullUrl).toBeNull();
