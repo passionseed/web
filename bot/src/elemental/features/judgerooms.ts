@@ -76,8 +76,13 @@ export interface JudgeRoomPort {
   createCategory(input: { name: string; overwrites: PlannedOverwrite[]; reason: string }): Promise<ChannelInfo>;
   createVoice(input: { name: string; parentId: string; overwrites: PlannedOverwrite[]; reason: string }): Promise<ChannelInfo>;
   setOverwrites(channelId: string, overwrites: PlannedOverwrite[], reason: string): Promise<void>;
-  /** The custom ids on the bot's own pinned messages in a channel. */
+  /**
+   * The custom ids on the bot's own messages in a channel: its pinned ones and
+   * its newest ones (a voice room's chat refuses pins, Discord error 50019, so
+   * the button is usually found among the newest messages).
+   */
   pinnedCustomIds(channelId: string): Promise<string[]>;
+  /** Sends the message, then pins it where Discord allows; a refused pin is not an error. */
   sendAndPin(channelId: string, payload: MessageCreateOptions): Promise<void>;
   send(channelId: string, payload: MessageCreateOptions): Promise<void>;
   /** The people (not bots) in a voice room now, with their role ids; null when it is not a voice room. */
@@ -95,6 +100,24 @@ function kindOf(c: GuildBasedChannel): ChannelInfo["kind"] {
 
 function toDiscord(o: PlannedOverwrite) {
   return { id: o.id, type: o.type === "role" ? OverwriteType.Role : OverwriteType.Member, allow: o.allow, deny: o.deny };
+}
+
+/** How many of a judge room's newest messages are searched for the button when it is not pinned. */
+const RECENT_MESSAGES = 50;
+
+/** The button custom ids on the messages `authorId` wrote; the same id is listed once. */
+export function ownCustomIds(messages: Iterable<{ author: { id: string }; components: readonly unknown[] }>, authorId: string | undefined): string[] {
+  const ids = new Set<string>();
+  for (const m of messages) {
+    if (!authorId || m.author.id !== authorId) continue;
+    for (const row of m.components) {
+      if (typeof row !== "object" || row === null || !("components" in row) || !Array.isArray(row.components)) continue;
+      for (const x of row.components as unknown[]) {
+        if (typeof x === "object" && x !== null && "customId" in x && typeof x.customId === "string" && x.customId) ids.add(x.customId);
+      }
+    }
+  }
+  return [...ids];
 }
 
 export function discordJudgePort(rt: ElementalRuntime, guildId: string): JudgeRoomPort {
@@ -153,17 +176,24 @@ export function discordJudgePort(rt: ElementalRuntime, guildId: string): JudgeRo
     async pinnedCustomIds(channelId) {
       const c = await textOf(channelId);
       const me = rt.client.user?.id;
-      const pins = await c.messages.fetchPins();
-      return pins.items
-        .map((p) => p.message)
-        .filter((m) => m.author.id === me)
-        .flatMap((m) => m.components.flatMap((row) => ("components" in row ? row.components.map((x) => ("customId" in x && typeof x.customId === "string" ? x.customId : "")) : [])))
-        .filter(Boolean);
+      // A voice room's chat refuses pins (Discord 50019), so the newest messages are read too.
+      const [pins, recent] = await Promise.all([
+        c.messages
+          .fetchPins()
+          .then((p) => p.items.map((x) => x.message))
+          .catch(() => []),
+        c.messages
+          .fetch({ limit: RECENT_MESSAGES })
+          .then((m) => [...m.values()])
+          .catch(() => []),
+      ]);
+      return ownCustomIds([...pins, ...recent], me);
     },
     async sendAndPin(channelId, payload) {
       const c = await textOf(channelId);
       const message = await c.send(payload);
-      await c.messages.pin(message.id);
+      // Best effort: the message is what matters, and a voice room's chat refuses the pin (Discord 50019).
+      await c.messages.pin(message.id).catch(() => undefined);
     },
     async send(channelId, payload) {
       const c = await textOf(channelId);
