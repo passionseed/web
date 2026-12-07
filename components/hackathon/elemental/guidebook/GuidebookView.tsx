@@ -382,7 +382,7 @@ function Help({ discordUrl }: { discordUrl: string | null }) {
 
 function Qualifier() {
   return (
-    <Section id="qualifier" kicker="Onsite qualifier" title="รอบคัดเลือก ออนไซต์">
+    <Section id="qualifier" kicker="Qualifier" title="รอบคัดเลือก">
       <p className="text-xl font-semibold">{QUALIFIER.when}</p>
       <dl className="space-y-3">
         {QUALIFIER.rows.map((r) => (
