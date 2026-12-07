@@ -398,7 +398,8 @@ describe("registration", () => {
     const log = jest.spyOn(console, "log").mockImplementation(() => undefined);
     const posts = await registerElementalCommands("token", [GUILD], rest);
     log.mockRestore();
-    expect(posts).toBe(buildRegistry(FEATURES).commands.length);
+    const built = buildRegistry(FEATURES);
+    expect(posts).toBe(built.commands.length + built.contextMenus.length);
     expect(rest.put).not.toHaveBeenCalled();
   });
 
@@ -451,6 +452,7 @@ describe("registration", () => {
       "voicelog",
       "voiceconsent",
       "voicedm",
+      "teamlookup",
     ]);
     const dir = path.join(__dirname, "..", "features");
     for (const f of FEATURES) expect(fs.existsSync(path.join(dir, `${f.name}.ts`))).toBe(true);

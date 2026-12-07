@@ -6,7 +6,7 @@ import {
   SlashCommandBuilder,
   type ChatInputCommandInteraction,
   type Client,
-  type RESTPostAPIChatInputApplicationCommandsJSONBody,
+  type RESTPostAPIApplicationCommandsJSONBody,
 } from "discord.js";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -60,7 +60,7 @@ export interface CommandRest {
 export async function upsertGuildCommands(
   rest: CommandRest,
   guildIds: readonly string[],
-  commands: readonly RESTPostAPIChatInputApplicationCommandsJSONBody[],
+  commands: readonly RESTPostAPIApplicationCommandsJSONBody[],
   label: string
 ): Promise<number> {
   if (commands.length === 0) {
