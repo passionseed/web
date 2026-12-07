@@ -70,7 +70,7 @@ BEGIN
   ASSERT (SELECT close_reason FROM public.elemental_voice_sessions WHERE discord_user_id = pg_temp.uid(3)) = 'moved', 'closed as moved';
   PERFORM pg_temp.expect_error(format('SELECT public.elemental_voice_forget(%L, %L)', v_edition, 'yes'), 'bad_confirm');
   r := public.elemental_voice_forget(v_edition, 'forget voice ' || v_edition);
-  ASSERT r = '{"sessions": 1, "choices": 3}'::jsonb, 'forget: ' || r::text;
+  ASSERT r = '{"sessions": 1, "choices": 3, "asks": 0}'::jsonb, 'forget: ' || r::text;
   ASSERT public.elemental_bot_voice_event(pg_temp.g_real(), pg_temp.uid(3), room, t0 + interval '5 minutes', '{}') = 'no_consent', 'nobody after forget';
   ASSERT NOT has_function_privilege('elemental_bot', 'public.elemental_voice_forget(text, text)', 'EXECUTE'), 'bot: no forget';
   ASSERT NOT has_function_privilege('authenticated', 'public.elemental_voice_forget(text, text)', 'EXECUTE'), 'authenticated: no forget';

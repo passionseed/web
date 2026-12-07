@@ -450,6 +450,7 @@ describe("registration", () => {
       "learn",
       "voicelog",
       "voiceconsent",
+      "voicedm",
     ]);
     const dir = path.join(__dirname, "..", "features");
     for (const f of FEATURES) expect(fs.existsSync(path.join(dir, `${f.name}.ts`))).toBe(true);
@@ -862,7 +863,10 @@ describe("no direct messages", () => {
 
   // The one exception (Big, 2026-12-06, "dm is ok"): features/vcboard.ts DMs a Host, Helper or Mentor
   // who joins a team voice room, never a student. vcboard.test.ts holds its role check.
-  const STAFF_DM_ONLY = new Set([path.join("features", "vcboard.ts")]);
+  // The second (Big, 2026-12-07, "when they join voice just let bot dm them"): features/voicedm.ts
+  // DMs the voice-log notice once per person per edition, one-way (buttons only, nobody replies
+  // through it). voicedm.test.ts and voice_notice_dm.test.sql hold its once-only rule.
+  const STAFF_DM_ONLY = new Set([path.join("features", "vcboard.ts"), path.join("features", "voicedm.ts")]);
 
   test("no createDM, user.send or DM channel anywhere in bot/src/elemental but the staff DM", () => {
     const root = path.join(__dirname, "..");
