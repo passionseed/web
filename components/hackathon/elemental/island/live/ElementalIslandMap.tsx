@@ -27,7 +27,7 @@ import type { ElementalPublicIsland } from "@/lib/supabase/elemental";
 
 import { ISLAND_COPY } from "../copy";
 import styles from "../island.module.css";
-import { PICTURE_SIZE, elementLevels, liveVersion, plazaPoint, plotHotspots, plotSheet, viewerPlot, type IslandViewer } from "../model";
+import { PICTURE_SIZE, elementLevels, liveVersion, plazaBox, plazaPoint, plotHotspots, plotSheet, viewerPlot, type IslandViewer } from "../model";
 import { HUD_ROOM, HUD_ROOM_MINE, SCREEN_RANKING_W, SCREEN_ROOM, SCREEN_ROOM_RANKED, canZoom, immersiveLayout, viewCentre } from "./layout";
 import { islandNames } from "./nameFont";
 import { PlotSheet } from "./PlotSheet";
@@ -54,9 +54,10 @@ const ElementalIslandCanvas = dynamic(() => import("./ElementalIslandCanvas"), {
  * they hold at any zoom; one tab stop, arrow keys move between plots).
  *
  * Over it float the title card (top left; the explanation folds away once
- * the island is touched), and the control bar (bottom): whole
- * island / close up when they differ, the five element levels and the plot
- * list, each opening a sheet. A signed-in student's own plot gets a white
+ * the island is touched; its title row holds the whole island / close up
+ * toggle when they differ), and the control bar (bottom): the plot list
+ * (with the five element levels), the ranking, the lessons and the event
+ * board, each opening a sheet. The plaza in the middle opens the event board. A signed-in student's own plot gets a white
  * frame, is scrolled into the middle, and its sheet shows the empty columns
  * and the team board button. ?screen=1 shows the landscape island alone with
  * the level strip and the refresh note: no buttons.
@@ -67,10 +68,14 @@ export interface ElementalIslandMapProps {
   viewer: IslandViewer | null;
   src: { landscape: string; portrait: string };
   alt: string;
-  /** The five element level bars (server-rendered), shown in a sheet, or as a strip on the screen. */
+  /** The five element level bars (server-rendered), atop the plot-list sheet, or as a strip on the screen. */
   levels: ReactNode;
-  /** The plot list (server-rendered), shown in a sheet. */
+  /** The plot list (server-rendered), shown in a sheet under the level bars. */
   legend: ReactNode;
+  /** The lessons (server-rendered), a sheet; null hides its button. */
+  learn?: ReactNode;
+  /** The event board (server-rendered), a sheet opened from its button and the plaza; null hides both. */
+  board?: ReactNode;
   /** The ranking (HAC-118, server-rendered): a sheet, or a panel beside the island on the screen; null hides it. */
   ranking?: ReactNode;
 }
@@ -95,11 +100,11 @@ function useOrientation(screen: boolean): Orientation | null {
 
 const px = (r: Rect): CSSProperties => ({ left: r.x, top: r.y, width: r.w, height: r.h });
 
-type Panel = "levels" | "legend" | "ranking";
+type Panel = "legend" | "ranking" | "learn" | "board";
 
-const PANEL_HEADING: Record<Panel, string> = { levels: "island-levels", legend: "island-legend", ranking: "island-ranking" };
+const PANEL_HEADING: Record<Panel, string> = { legend: "island-legend", ranking: "island-ranking", learn: "island-learn", board: "island-board" };
 
-export function ElementalIslandMap({ island, screen, viewer, src, alt, levels, legend, ranking = null }: ElementalIslandMapProps) {
+export function ElementalIslandMap({ island, screen, viewer, src, alt, levels, legend, ranking = null, learn = null, board = null }: ElementalIslandMapProps) {
   const world = useRef<HTMLDivElement>(null);
   const probe = useRef<HTMLDivElement>(null);
   useMouseDragPan(world);
@@ -133,6 +138,7 @@ export function ElementalIslandMap({ island, screen, viewer, src, alt, levels, l
   // Name tags only close up (and on the shared screen): over the whole island 133 tags read as a spreadsheet; flags stay, a tap opens the plot.
   const labels = screen || zoom !== "whole";
   const plaza = useMemo(() => (orientation ? plazaPoint(orientation) : { x: 50, y: 50 }), [orientation]);
+  const plazaSpot = useMemo(() => (orientation ? plazaBox(orientation) : null), [orientation]);
   const ledeOpen = ledeChoice ?? zoom !== "whole";
   const layout = measure ? immersiveLayout({ ...measure, whole: zoom === "whole" }) : null;
   // Before the screen is measured (and in jsdom) a phone still gets the toggle; a landscape screen only when it helps.
@@ -257,6 +263,20 @@ export function ElementalIslandMap({ island, screen, viewer, src, alt, levels, l
             {live && labels && layout && orientation && names.length > 0 ? (
               <TeamNames names={names} scale={layout.scale} orientation={orientation} />
             ) : null}
+            {interactive && board && plazaSpot ? (
+              // Before the plot buttons, so a plot's 48px target wins where they touch.
+              <button
+                type="button"
+                className={styles.hotspot}
+                style={{ left: `${plazaSpot.x + plazaSpot.w / 2}%`, top: `${plazaSpot.y + plazaSpot.h / 2}%`, ["--w" as string]: `${plazaSpot.w}%`, ["--h" as string]: `${plazaSpot.h}%` }}
+                aria-label={ISLAND_COPY.plazaButton}
+                title={ISLAND_COPY.boardButton}
+                aria-haspopup="dialog"
+                data-testid="island-plaza"
+                onFocus={() => setLedeChoice(false)}
+                onClick={() => setPanel("board")}
+              />
+            ) : null}
             {interactive && hotspots.length > 0 ? (
               <div role="group" aria-label={ISLAND_COPY.plotsGroup} className={styles.hotspots} onKeyDown={onPlotKey}>
                 {hotspots.map((h) => {
@@ -313,6 +333,19 @@ export function ElementalIslandMap({ island, screen, viewer, src, alt, levels, l
           <header className={styles.titleCard} data-open={ledeOpen ? "true" : "false"}>
             <div className={styles.titleRow}>
               <h1 className={styles.title}>{ISLAND_COPY.title}</h1>
+              {showZoom ? (
+                <button
+                  type="button"
+                  className={`${styles.hudButton} ${styles.zoomButton}`}
+                  aria-pressed={zoom === "whole"}
+                  onClick={() => {
+                    setLedeChoice(false);
+                    setZoomChoice(zoom === "close" ? "whole" : "close");
+                  }}
+                >
+                  {zoom === "close" ? ISLAND_COPY.zoomWhole : ISLAND_COPY.zoomClose}
+                </button>
+              ) : null}
               <button
                 type="button"
                 className={styles.foldButton}
@@ -340,26 +373,23 @@ export function ElementalIslandMap({ island, screen, viewer, src, alt, levels, l
             ) : null}
           </header>
           <nav className={styles.controls} aria-label={ISLAND_COPY.title} onClickCapture={() => setLedeChoice(false)}>
-            {showZoom ? (
-              <button
-                type="button"
-                className={styles.hudButton}
-                aria-pressed={zoom === "whole"}
-                onClick={() => setZoomChoice(zoom === "close" ? "whole" : "close")}
-              >
-                {zoom === "close" ? ISLAND_COPY.zoomWhole : ISLAND_COPY.zoomClose}
-              </button>
-            ) : null}
-            <button type="button" className={styles.hudButton} aria-haspopup="dialog" onClick={() => setPanel("levels")}>
-              <MiniLevels island={island} />
-              {ISLAND_COPY.levelsButton}
-            </button>
             <button type="button" className={styles.hudButton} aria-haspopup="dialog" onClick={() => setPanel("legend")}>
+              <MiniLevels island={island} />
               {ISLAND_COPY.legendButton}
             </button>
             {ranking ? (
               <button type="button" className={styles.hudButton} aria-haspopup="dialog" onClick={() => setPanel("ranking")}>
                 {ISLAND_COPY.rankingButton}
+              </button>
+            ) : null}
+            {learn ? (
+              <button type="button" className={styles.hudButton} aria-haspopup="dialog" onClick={() => setPanel("learn")}>
+                {ISLAND_COPY.learnButton}
+              </button>
+            ) : null}
+            {board ? (
+              <button type="button" className={styles.hudButton} aria-haspopup="dialog" onClick={() => setPanel("board")}>
+                {ISLAND_COPY.boardButton}
               </button>
             ) : null}
           </nav>
@@ -376,7 +406,18 @@ export function ElementalIslandMap({ island, screen, viewer, src, alt, levels, l
       ) : null}
       {panel ? (
         <SheetFrame labelledBy={PANEL_HEADING[panel]} onClose={closePanel} testId={`island-${panel}-sheet`}>
-          {panel === "levels" ? levels : panel === "legend" ? legend : ranking}
+          {panel === "legend" ? (
+            <div className={styles.panelStack}>
+              {levels}
+              {legend}
+            </div>
+          ) : panel === "ranking" ? (
+            ranking
+          ) : panel === "learn" ? (
+            learn
+          ) : (
+            board
+          )}
         </SheetFrame>
       ) : null}
     </>

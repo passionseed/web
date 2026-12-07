@@ -11,6 +11,11 @@ jest.mock("next/navigation", () => ({ useRouter: () => ({ refresh: mockRefresh }
 // jsdom has no canvas: the live island stays out, the PNG and the plot buttons are what is tested here.
 jest.mock("../live/ElementalIslandCanvas", () => ({ __esModule: true, default: () => null }));
 
+import { LEARN_COPY } from "@/components/hackathon/elemental/lessons/copy";
+import { lessonSections } from "@/components/hackathon/elemental/lessons/model";
+import { LESSON_GROUPS, LESSONS } from "@/lib/elemental/web/lessons";
+import { SESSIONS } from "@/lib/elemental/web/sessions";
+
 import { ISLAND_COPY } from "../copy";
 import { ElementalIslandView } from "../ElementalIslandView";
 import { elementLevels, pictureVersion, plotLabel } from "../model";
@@ -63,9 +68,7 @@ describe("ElementalIslandView", () => {
     const legend = openPanel(ISLAND_COPY.legendButton);
     expect(within(legend).getByText(ISLAND_COPY.legendEmpty)).toBeInTheDocument();
     expect(screen.queryByTestId("island-legend")).not.toBeInTheDocument();
-    fireEvent.keyDown(window, { key: "Escape" });
-    openPanel(ISLAND_COPY.levelsButton);
-    // All five bars, empty.
+    // The level bars share the plot-list sheet: all five, empty.
     const bars = screen.getAllByRole("meter");
     expect(bars).toHaveLength(5);
     for (const bar of bars) expect(bar).toHaveAttribute("aria-valuenow", "0");
@@ -74,7 +77,7 @@ describe("ElementalIslandView", () => {
   it("draws five level bars in the fixed element order, filled against the highest element", () => {
     render(<ElementalIslandView island={island(SEEDED)} />);
     expect(screen.queryAllByRole("meter")).toHaveLength(0);
-    openPanel(ISLAND_COPY.levelsButton);
+    openPanel(ISLAND_COPY.legendButton);
     const bars = screen.getAllByRole("meter");
     expect(bars.map((b) => b.getAttribute("aria-label"))).toEqual(["น้ำ", "ดิน", "ลม", "ไฟ", "อีเธอร์"]);
     expect(bars.map((b) => b.getAttribute("aria-valuenow"))).toEqual(["33", "0", "0", "100", "50"]);
@@ -277,19 +280,85 @@ describe("the live island's plots", () => {
     expect(screen.getByText(ISLAND_COPY.lede)).not.toBeVisible();
   });
 
-  it("opens the levels and the plot list in sheets that close on Escape, focus back on their button", () => {
+  it("opens the levels and the plot list in one sheet that closes on Escape, focus back on its button", () => {
     render(<ElementalIslandView island={island(SEEDED)} />);
-    const levelsButton = screen.getByRole("button", { name: new RegExp(ISLAND_COPY.levelsButton) });
-    levelsButton.focus();
-    fireEvent.click(levelsButton);
-    expect(screen.getByRole("dialog", { name: ISLAND_COPY.levelsHeading })).toBeInTheDocument();
+    const legendButton = screen.getByRole("button", { name: ISLAND_COPY.legendButton });
+    legendButton.focus();
+    fireEvent.click(legendButton);
+    const sheet = screen.getByRole("dialog", { name: ISLAND_COPY.legendHeading });
+    expect(within(sheet).getByRole("heading", { name: ISLAND_COPY.levelsHeading })).toBeInTheDocument();
+    expect(within(sheet).getAllByRole("meter")).toHaveLength(5);
+    expect(within(sheet).getByTestId("island-legend")).toBeInTheDocument();
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(document.activeElement).toBe(levelsButton);
-    fireEvent.click(screen.getByRole("button", { name: ISLAND_COPY.legendButton }));
-    const legend = screen.getByRole("dialog", { name: ISLAND_COPY.legendHeading });
-    fireEvent.click(within(legend).getByRole("button", { name: ISLAND_COPY.close }));
+    expect(document.activeElement).toBe(legendButton);
+    fireEvent.click(legendButton);
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: ISLAND_COPY.close }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("opens the lessons in a sheet, grouped like the learn page, each row linking to its player", () => {
+    render(
+      <ElementalIslandView
+        island={island(SEEDED)}
+        learn={{ lessons: LESSONS, groups: LESSON_GROUPS, lessonHref: (id) => `/l/${id}?edition=x`, learnHref: "/hackathon/island/learn?edition=x" }}
+      />
+    );
+    fireEvent.click(screen.getByRole("button", { name: ISLAND_COPY.learnButton }));
+    const sheet = screen.getByRole("dialog", { name: LEARN_COPY.listTitle });
+    expect(within(sheet).getAllByTestId("island-lesson-section")).toHaveLength(lessonSections(LESSONS, LESSON_GROUPS).length);
+    const first = LESSONS[0];
+    expect(within(sheet).getByRole("link", { name: new RegExp(first.title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")) })).toHaveAttribute(
+      "href",
+      `/l/${first.id}?edition=x`
+    );
+    expect(within(sheet).getByRole("link", { name: LEARN_COPY.backToList })).toHaveAttribute("href", "/hackathon/island/learn?edition=x");
+  });
+
+  it("hides the lessons and the board when not given, and on the shared screen", () => {
+    const { unmount } = render(<ElementalIslandView island={island(SEEDED)} />);
+    expect(screen.queryByRole("button", { name: ISLAND_COPY.learnButton })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: ISLAND_COPY.boardButton })).not.toBeInTheDocument();
+    expect(screen.queryByTestId("island-plaza")).not.toBeInTheDocument();
+    unmount();
+    render(
+      <ElementalIslandView
+        island={island(SEEDED)}
+        screen
+        learn={{ lessons: LESSONS, groups: LESSON_GROUPS, lessonHref: (id) => id, learnHref: "/x" }}
+        board={{ sessions: [], now: new Date() }}
+      />
+    );
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("opens the event board from its button and from the plaza, today marked and past days dimmed", () => {
+    // 2026-12-07 08:00 in Bangkok (01:00 UTC): จ. 7 ธ.ค. is today.
+    const now = new Date("2026-12-07T01:00:00Z");
+    render(<ElementalIslandView island={island(SEEDED)} board={{ sessions: [], now }} />);
+    fireEvent.click(screen.getByRole("button", { name: ISLAND_COPY.boardButton }));
+    const sheet = screen.getByRole("dialog", { name: ISLAND_COPY.boardButton });
+    const days = within(within(sheet).getByTestId("island-schedule")).getAllByRole("listitem").filter((li) => li.hasAttribute("data-state"));
+    expect(days.map((d) => d.getAttribute("data-state"))).toEqual(["past", "past", "today", "later", "later", "later", "later"]);
+    expect(days[2]).toHaveAttribute("aria-current", "date");
+    expect(within(days[2]).getByText(ISLAND_COPY.today)).toBeInTheDocument();
+    // No sessions: the schedule alone.
+    expect(within(sheet).queryByTestId("speaker-sessions")).not.toBeInTheDocument();
+    fireEvent.keyDown(window, { key: "Escape" });
+    const plaza = screen.getByRole("button", { name: ISLAND_COPY.plazaButton });
+    expect(plaza).not.toHaveAttribute("tabindex", "-1");
+    fireEvent.click(plaza);
+    expect(screen.getByRole("dialog", { name: ISLAND_COPY.boardButton })).toBeInTheDocument();
+  });
+
+  it("lists the speaker sessions on the board, their links counted as island opens", () => {
+    const sessions = [...SESSIONS.slice(0, 3), { ...SESSIONS[3], fullUrl: "https://www.youtube.com/watch?v=abcdefghijk" }];
+    render(<ElementalIslandView island={island(SEEDED)} board={{ sessions, now: new Date("2026-12-07T01:00:00Z") }} />);
+    fireEvent.click(screen.getByRole("button", { name: ISLAND_COPY.boardButton }));
+    const sheet = screen.getByRole("dialog");
+    expect(within(sheet).getAllByTestId("speaker-session")).toHaveLength(sessions.length);
+    const links = within(sheet).getAllByRole("link");
+    for (const link of links) expect(link.getAttribute("href")).toMatch(/\?src=island$/);
   });
 
   it("toggles between the close-up and the whole island on a phone", () => {

@@ -69,10 +69,18 @@ export const ISLAND_COPY = {
   // [TH-REVIEW] screen-reader name of the title card's button that shows / hides the explanation line.
   showLede: "อ่านคำอธิบายเกาะ",
   hideLede: "ซ่อนคำอธิบายเกาะ",
-  // [TH-REVIEW] floating button that opens the five element level bars (short, it sits on the map).
-  levelsButton: "ระดับธาตุ",
-  // [TH-REVIEW] floating button that opens the list of plots (short, it sits on the map).
+  // [TH-REVIEW] floating button that opens one sheet with the five element level bars and the list of plots (short, it sits on the map).
   legendButton: "รายชื่อแปลง",
   // [TH-REVIEW] control-bar button that opens the ranking (HAC-118) in a sheet.
   rankingButton: "อันดับ",
+
+  // ---- Learn and the event board, in sheets over the island ----
+  // [TH-REVIEW] control-bar button that opens the lessons (short, it sits on the map).
+  learnButton: "บทเรียน",
+  // Control-bar button and heading of the event board: the guidebook's own section title (guidebook.ts SECTIONS "schedule").
+  boardButton: "ตารางงาน",
+  // [TH-REVIEW] on the event board, next to today's date.
+  today: "วันนี้",
+  // [TH-REVIEW] screen-reader name of the plaza in the middle of the island: tapping it opens the event board.
+  plazaButton: "ลานกลางเกาะ เปิดตารางงาน",
 } as const;

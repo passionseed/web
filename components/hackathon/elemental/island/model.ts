@@ -74,6 +74,18 @@ export function plazaPoint(orientation: Orientation): { x: number; y: number } {
   return { x: (centre.x / layout.width) * 100, y: (centre.y / layout.height) * 100 };
 }
 
+/** The plaza's box, percent of the picture: the tap target that opens the event board. */
+export function plazaBox(orientation: Orientation): { x: number; y: number; w: number; h: number } {
+  const layout = elementalLayout(orientation);
+  const p = layout.plaza;
+  return {
+    x: ((p.x * layout.tile) / layout.width) * 100,
+    y: ((p.y * layout.tile) / layout.height) * 100,
+    w: ((p.w * layout.tile) / layout.width) * 100,
+    h: ((p.h * layout.tile) / layout.height) * 100,
+  };
+}
+
 // ---- The live island: plot hotspots, the plot sheet and the viewer's own plot ----
 
 /** A plot's tap target over the picture, in percent of the picture's size (so it holds at any zoom). */
