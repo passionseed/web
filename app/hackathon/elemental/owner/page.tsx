@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { cookies } from "next/headers";
 
 import { DUE } from "@/components/hackathon/elemental/owner-kit/OwnerKit";
@@ -78,7 +79,18 @@ export default async function OwnerPage({ searchParams }: { searchParams: Promis
   const teams = element
     ? {
         first: now.getTime() >= opensAt.getTime(),
-        node: <OwnerTeams element={element} feed={feed} now={now} opensAt={opensAt} accent={ELEMENT_MARKS[element].color} />,
+        node: (
+          <>
+            {confirmed?.roles.judge && (
+              <p className="mt-10 text-[18px]" style={{ fontWeight: 300 }}>
+                <Link href="/hackathon/elemental/owner/scores" className="underline underline-offset-4" style={{ color: EL.cream }}>
+                  ให้คะแนนผลงาน →
+                </Link>
+              </p>
+            )}
+            <OwnerTeams element={element} feed={feed} now={now} opensAt={opensAt} accent={ELEMENT_MARKS[element].color} />
+          </>
+        ),
       }
     : null;
   return (
