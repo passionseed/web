@@ -50,9 +50,11 @@ function Shell({ children }: { children: ReactNode }) {
  * teams the viewer talked to but has not scored (?show=mine). Each row links to the team's notes page, where staff
  * write a memo or a message the bot posts in the team's channel, and to its board.
  */
-type Show = "all" | "lag" | "talked" | "mine";
+type Show = "all" | "now" | "next" | "lag" | "talked" | "mine";
 
 const FILTERS: Record<Exclude<Show, "all">, (s: Standing) => boolean> = {
+  now: (s) => s.talkingNow !== null,
+  next: (s) => s.nextTalk !== null,
   lag: (s) => s.lag.length > 0,
   talked: (s) => s.talkedUngraded,
   mine: (s) => s.youOwe,
@@ -60,7 +62,7 @@ const FILTERS: Record<Exclude<Show, "all">, (s: Standing) => boolean> = {
 
 function parseShow(raw: string | string[] | undefined): Show {
   const v = Array.isArray(raw) ? raw[0] : raw;
-  return v === "lag" || v === "talked" || v === "mine" ? v : "all";
+  return v === "now" || v === "next" || v === "lag" || v === "talked" || v === "mine" ? v : "all";
 }
 
 export default async function TeamStandingsPage({ searchParams }: { searchParams: Promise<{ show?: string | string[] }> }) {
@@ -108,6 +110,8 @@ export default async function TeamStandingsPage({ searchParams }: { searchParams
 function Tabs({ show, standings }: { show: Show; standings: Standing[] }) {
   const tabs: { key: Show; label: string; n: number }[] = [
     { key: "all", label: C.all, n: standings.length },
+    { key: "now", label: C.talkingNowTab, n: standings.filter(FILTERS.now).length },
+    { key: "next", label: C.upcomingTab, n: standings.filter(FILTERS.next).length },
     { key: "lag", label: C.lagging, n: standings.filter(FILTERS.lag).length },
     { key: "talked", label: C.talkedUngraded, n: standings.filter(FILTERS.talked).length },
     { key: "mine", label: C.youOwe, n: standings.filter(FILTERS.mine).length },
@@ -151,7 +155,7 @@ function groupsOf(standings: readonly Standing[]): Group[] {
     .filter((g) => g.rows.length > 0);
 }
 
-const EMPTY: Record<Show, string> = { all: C.noTeams, lag: C.noLagging, talked: C.noTalkedUngraded, mine: C.noYouOwe };
+const EMPTY: Record<Show, string> = { all: C.noTeams, now: C.noTalkingNow, next: C.noUpcoming, lag: C.noLagging, talked: C.noTalkedUngraded, mine: C.noYouOwe };
 
 function StandingsList({ standings, nowMs, show }: { standings: Standing[]; nowMs: number; show: Show }) {
   if (standings.length === 0) {
@@ -206,6 +210,7 @@ function Row({ s, nowMs }: { s: Standing; nowMs: number }) {
           ))}
           {s.youOwe ? <Badge>{C.youOweBadge}</Badge> : s.talkedUngraded && <Badge>{C.needsScore}</Badge>}
         </p>
+        <TalkLine s={s} />
         {s.contacts.length > 0 && <Contacts contacts={s.contacts} />}
         <p className="mt-1 flex flex-wrap gap-x-4 text-[15px]">
           {s.teamId && (
@@ -243,6 +248,26 @@ function Contacts({ contacts }: { contacts: readonly Contact[] }) {
           {c.name} ({C.contactKind[c.kind]})
         </span>
       ))}
+    </p>
+  );
+}
+
+const TALK_TIME = new Intl.DateTimeFormat("th-TH", { timeZone: "Asia/Bangkok", weekday: "short", hour: "2-digit", minute: "2-digit" });
+
+/** A talk on now, else the next one: the viewer's own in full weight. */
+function TalkLine({ s }: { s: Standing }) {
+  if (s.talkingNow) {
+    return (
+      <p className="mt-1 text-[15px]" style={{ color: G.number, fontWeight: s.talkingNow.mine ? 500 : 400 }}>
+        ● {C.talkingNow(s.talkingNow.mentor)}
+      </p>
+    );
+  }
+  if (!s.nextTalk) return null;
+  const t = s.nextTalk;
+  return (
+    <p className="mt-1 text-[15px] tabular-nums" style={{ color: t.mine ? G.text : G.secondary, fontWeight: t.mine ? 500 : 400 }}>
+      {C.nextTalk(TALK_TIME.format(new Date(t.at)), t.mentor, t.status === "pending")}
     </p>
   );
 }

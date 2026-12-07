@@ -35,6 +35,18 @@ export type StandingInput = {
   contacts: readonly Contact[];
   /** The signed-in viewer has given this team an onsite score. */
   scoredByViewer: boolean;
+  /** Mentor talks booked for this team that have not ended yet (pending or accepted). */
+  talks: readonly TalkSlot[];
+};
+
+export type TalkSlot = {
+  mentor: string;
+  /** Start (ms). */
+  at: number;
+  minutes: number;
+  status: "pending" | "confirmed";
+  /** The signed-in viewer is this mentor. */
+  mine: boolean;
 };
 
 export type Contact = {
@@ -59,7 +71,19 @@ export type Standing = StandingInput & {
   talkedUngraded: boolean;
   /** The viewer talked to the team and has not scored it. */
   youOwe: boolean;
+  /** An accepted talk going on right now. */
+  talkingNow: TalkSlot | null;
+  /** The next talk still to come (accepted or waiting for the mentor). */
+  nextTalk: TalkSlot | null;
 };
+
+/** The talk on now (accepted, started, not ended) and the next one to come. */
+export function talkStatus(talks: readonly TalkSlot[], nowMs: number): { talkingNow: TalkSlot | null; nextTalk: TalkSlot | null } {
+  const sorted = [...talks].sort((a, b) => a.at - b.at);
+  const talkingNow = sorted.find((t) => t.status === "confirmed" && t.at <= nowMs && nowMs < t.at + t.minutes * 60_000) ?? null;
+  const nextTalk = sorted.find((t) => t.at > nowMs) ?? null;
+  return { talkingNow, nextTalk };
+}
 
 function validScores(scores: readonly number[]): number[] {
   return scores.filter((s) => typeof s === "number" && Number.isInteger(s) && s >= 0 && s <= 100);
@@ -91,6 +115,7 @@ export function buildStandings(inputs: readonly StandingInput[], nowMs: number):
       lag: lagReasons(t, nowMs),
       talkedUngraded: t.contacts.length > 0 && valid.length < MIN_SCORERS,
       youOwe: t.contacts.some((c) => c.mine) && !t.scoredByViewer,
+      ...talkStatus(t.talks, nowMs),
     };
   });
   const order = new Map(ranking.ranked.map((r, i) => [r.slot, i]));
@@ -128,6 +153,12 @@ export const STANDINGS_COPY = {
   noTalkedUngraded: "ทุกทีมที่คุยแล้วได้คะแนนครบแล้ว",
   noYouOwe: "คุณให้คะแนนทุกทีมที่คุยด้วยแล้ว",
   talkedWith: "คุยแล้ว:",
+  talkingNowTab: "กำลังคุย",
+  upcomingTab: "มีนัดคุย",
+  noTalkingNow: "ตอนนี้ไม่มีทีมที่กำลังคุยกับเมนเทอร์",
+  noUpcoming: "ยังไม่มีนัดที่กำลังจะถึง",
+  talkingNow: (mentor: string) => `กำลังคุยกับ ${mentor}`,
+  nextTalk: (time: string, mentor: string, pending: boolean) => `นัดคุย ${time} กับ ${mentor}${pending ? " (รอเมนเทอร์ตอบรับ)" : ""}`,
   contactKind: { talk: "คุยกับเมนเทอร์", note: "เขียนโน้ต" } as Record<Contact["kind"], string>,
   needsScore: "ยังไม่ได้คะแนน",
   youOweBadge: "คุณยังไม่ให้คะแนน",

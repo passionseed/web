@@ -1,6 +1,6 @@
 import "server-only";
 
-import { buildStandings, type Contact, type Standing, type StandingInput } from "@/lib/hackathon/elemental/team-standings";
+import { buildStandings, type Contact, type Standing, type StandingInput, type TalkSlot } from "@/lib/hackathon/elemental/team-standings";
 import { ELEMENTAL_EVENT_EDITION, getElementalPublicIsland } from "@/lib/supabase/elemental";
 import { chunk, type Db } from "@/lib/supabase/elemental-boards";
 import { loadAllTeamEvidence } from "@/lib/supabase/elemental-team-evidence";
@@ -27,7 +27,7 @@ async function allRows<T>(read: (from: number, to: number) => PromiseLike<{ data
 
 type ScoreRow = { hackathon_team_id: string; staff_user_id: string; score: number };
 type NoteRow = { hackathon_team_id: string; author_user_id: string; author_name: string; created_at: string };
-type TalkRow = { elemental_team_id: string; mentor_id: string; slot_datetime: string };
+type TalkRow = { elemental_team_id: string; mentor_id: string; slot_datetime: string; duration_minutes: number | null; status: string };
 type MentorRow = { id: string; full_name: string | null; nickname: string | null; discord_user_id: string | null };
 
 async function loadScores(db: Db, ids: string[]): Promise<ScoreRow[]> {
@@ -55,17 +55,16 @@ async function loadNoteAuthors(db: Db, ids: string[]): Promise<NoteRow[]> {
   return lists.flat();
 }
 
-/** Mentor talks that already started (accepted, slot in the past), per island team, with the mentor's name and Discord id. */
-async function loadPastTalks(db: Db, islandIds: string[], now: Date): Promise<{ talks: TalkRow[]; mentors: Map<string, MentorRow> }> {
+/** Every live mentor talk (pending, accepted or done) per island team, with the mentor's name and Discord id. */
+async function loadTalks(db: Db, islandIds: string[]): Promise<{ talks: TalkRow[]; mentors: Map<string, MentorRow> }> {
   const talks: TalkRow[] = [];
   for (const batch of chunk(islandIds, 100)) {
     const rows = await allRows<TalkRow>((from, to) =>
       db
         .from("mentor_bookings")
-        .select("elemental_team_id, mentor_id, slot_datetime")
+        .select("elemental_team_id, mentor_id, slot_datetime, duration_minutes, status")
         .in("elemental_team_id", batch)
-        .in("status", ["confirmed", "completed"])
-        .lt("slot_datetime", now.toISOString())
+        .in("status", ["pending", "confirmed", "completed"])
         .order("id")
         .range(from, to),
     );
@@ -107,7 +106,7 @@ export async function loadTeamStandings(now: Date = new Date(), viewer: Standing
     const [scores, notes, { talks, mentors }] = await Promise.all([
       ids.length ? loadScores(db, ids) : Promise.resolve([]),
       ids.length ? loadNoteAuthors(db, ids) : Promise.resolve([]),
-      all.length ? loadPastTalks(db, all.map((t) => t.team.id), now) : Promise.resolve({ talks: [], mentors: new Map<string, MentorRow>() }),
+      all.length ? loadTalks(db, all.map((t) => t.team.id)) : Promise.resolve({ talks: [], mentors: new Map<string, MentorRow>() }),
     ]);
 
     const scoresOf = new Map<string, number[]>();
@@ -124,14 +123,25 @@ export async function loadTeamStandings(now: Date = new Date(), viewer: Standing
       addContact(map, `note:${n.author_user_id}`, { name: n.author_name, kind: "note", at: Date.parse(n.created_at), mine: viewer?.userId === n.author_user_id });
       noteContacts.set(n.hackathon_team_id, map);
     }
+    // A talk counts as "talked" once an accepted talk has started; pending or accepted talks not yet ended are listed as slots.
+    const nowMs = now.getTime();
     const talkContacts = new Map<string, Map<string, Contact>>();
+    const slotsOf = new Map<string, TalkSlot[]>();
     for (const t of talks) {
       const m = mentors.get(t.mentor_id);
-      const map = talkContacts.get(t.elemental_team_id) ?? new Map<string, Contact>();
       const name = m?.nickname?.trim() || m?.full_name?.trim() || "เมนเทอร์";
       const mine = Boolean(viewer?.discordId && m?.discord_user_id === viewer.discordId);
-      addContact(map, `talk:${t.mentor_id}`, { name, kind: "talk", at: Date.parse(t.slot_datetime), mine });
-      talkContacts.set(t.elemental_team_id, map);
+      const at = Date.parse(t.slot_datetime);
+      const minutes = typeof t.duration_minutes === "number" && t.duration_minutes > 0 ? t.duration_minutes : 30;
+      if (!Number.isFinite(at)) continue;
+      if (t.status !== "pending" && at <= nowMs) {
+        const map = talkContacts.get(t.elemental_team_id) ?? new Map<string, Contact>();
+        addContact(map, `talk:${t.mentor_id}`, { name, kind: "talk", at, mine });
+        talkContacts.set(t.elemental_team_id, map);
+      }
+      if ((t.status === "pending" || t.status === "confirmed") && nowMs < at + minutes * 60_000) {
+        slotsOf.set(t.elemental_team_id, [...(slotsOf.get(t.elemental_team_id) ?? []), { mentor: name, at, minutes, status: t.status, mine }]);
+      }
     }
 
     const inputs: StandingInput[] = all.map(({ team, evidence }) => {
@@ -149,6 +159,7 @@ export async function loadTeamStandings(now: Date = new Date(), viewer: Standing
         boardHref: evidence.boardHref,
         contacts,
         scoredByViewer: Boolean(web && viewerScored.has(web)),
+        talks: slotsOf.get(team.id) ?? [],
       };
     });
     return buildStandings(inputs, now.getTime());

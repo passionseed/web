@@ -1,4 +1,4 @@
-import { buildStandings, lagReasons, QUIET_MS, quietFor, switcherTeams, type StandingInput } from "@/lib/hackathon/elemental/team-standings";
+import { buildStandings, lagReasons, talkStatus, QUIET_MS, quietFor, switcherTeams, type StandingInput } from "@/lib/hackathon/elemental/team-standings";
 
 const NOW = Date.parse("2026-12-07T12:00:00Z");
 
@@ -15,6 +15,7 @@ function team(slot: number, over: Partial<StandingInput> = {}): StandingInput {
     boardHref: null,
     contacts: [],
     scoredByViewer: false,
+    talks: [],
     ...over,
   };
 }
@@ -65,6 +66,18 @@ describe("talked but not graded", () => {
     expect(buildStandings([team(1, { contacts: [talk] })], NOW)[0].youOwe).toBe(false);
     expect(buildStandings([team(1, { contacts: [mine] })], NOW)[0].youOwe).toBe(true);
     expect(buildStandings([team(1, { contacts: [mine], scoredByViewer: true, scores: [60] })], NOW)[0].youOwe).toBe(false);
+  });
+});
+
+describe("talkStatus", () => {
+  const slot = (at: number, status: "pending" | "confirmed" = "confirmed") => ({ mentor: "A", at, minutes: 30, status, mine: false });
+  it("finds the talk on now and the next one", () => {
+    const now = slot(NOW - 10 * 60_000);
+    const next = slot(NOW + 60 * 60_000, "pending");
+    expect(talkStatus([next, now], NOW)).toEqual({ talkingNow: now, nextTalk: next });
+  });
+  it("a pending talk past its start is not on now", () => {
+    expect(talkStatus([slot(NOW - 60_000, "pending")], NOW)).toEqual({ talkingNow: null, nextTalk: null });
   });
 });
 
