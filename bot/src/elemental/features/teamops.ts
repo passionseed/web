@@ -35,7 +35,7 @@ import { OPS, opsErrorText } from "../copy/teamops";
 import { cid, isSnowflake, isUuid } from "../ids";
 import { ELEMENTS, isElement, type ElementKey, type StaffRole } from "../roles";
 import { staffIdsAmong } from "../staffcheck";
-import { teamRoomNames } from "../teamRoom";
+import { teamRoomNames, voiceName } from "../teamRoom";
 
 /**
  * Staff team tools (E34), all under /el, Host only, every answer ephemeral.
@@ -327,14 +327,16 @@ async function findTeamChannel(
   if (stored) return channels.some((c) => c.id === stored) ? stored : null;
   if (typeof team.slot !== "number" || !isElement(team.element)) return null;
   // The names a room of this team may carry: the plot name (rooms from before
-  // named rooms) and the project name's, bare or with the plot suffix.
+  // named rooms) and the project name's, bare or with the plot suffix; a voice
+  // room also without its element emoji (rooms from before 2026-12-07).
   const plotName = teamChannelName(team.element, team.slot);
   const named = teamRoomNames({ team_id: team.team_id, slot: team.slot, element: team.element, project_name: team.project_name ?? "" }, []);
   const suffix = `(${String(team.slot).padStart(2, "0")})`;
+  const bare = voiceName(team.project_name ?? "") || plotName;
   const names = new Set(
     kind === "text"
       ? [plotName, named.text, `${named.text}-${String(team.slot).padStart(2, "0")}`]
-      : [plotName, named.voice, `${named.voice} ${suffix}`],
+      : [plotName, named.voice, `${named.voice} ${suffix}`, bare, `${bare} ${suffix}`],
   );
   const categories = elementCategoryIds(settings, team.element);
   const orphan = channels.find((c) => c.kind === kind && names.has(c.name) && c.parentId !== null && categories.includes(c.parentId));
