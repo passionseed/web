@@ -69,7 +69,7 @@ Fixed in HAC-117:
 - Voice-room time: sibling PR #653 (`docs/hackathon/elemental-voice-log.md` there).
 
 Large, not fixed (each needs a decision or a schema):
-1. **No final scores in the database.** Judge slots are bucket JSON with no scores. Without a table (team, judge, criterion, score), there is nothing to join against.
+1. ~~No final scores in the database.~~ Fixed in HAC-107: `elemental_final_scores` (one row per judge per team, raw 1 to 5 per criterion). See [`elemental-final-scores.md`](elemental-final-scores.md).
 2. **Whiteboard authorship per edit.** `whiteboard_merge_elements` could add `'by', el->'customData'->>'updatedBy'` to each `items` entry (one line, future rows only). Left to the whiteboard owner (HAC-119).
 3. **Overwritten values:** onsite estimates, hand-ins, lesson answers and check-ins keep only the latest or first row. Each needs an append-only log like `elemental_evidence_log`.
 4. **Team key split:** island teams made in Discord have no `hackathon_team_id`; map them through members' sign-ups.

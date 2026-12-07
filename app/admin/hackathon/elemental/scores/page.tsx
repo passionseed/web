@@ -1,0 +1,195 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+
+import { DashSection, QuietNotice } from "@/components/admin/hackathon/elemental/ProgressMeter";
+import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
+import { requireAdmin } from "@/lib/admin/requireAdmin";
+import { SCORE_FIELDS, judgeLabel, scoreCriteria } from "@/lib/hackathon/elemental/final-score";
+import { loadStaffScores, parseExpected } from "@/lib/hackathon/elemental/final-score-staff";
+
+import { setScoresLockAction, staffScoreAction } from "./actions";
+
+export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "Elemental final scores" };
+
+const RESULTS: Record<string, string> = {
+  saved: "Saved.",
+  locked: "Not saved: judging is locked. Unlock it first.",
+  "bad-judge": "Not saved: pick a judge.",
+  "bad-input": "Not saved: give all four scores (1 to 5).",
+  "bad-team": "Not saved: that team was not found.",
+  failed: "Not saved: the database refused. Try again.",
+};
+
+const button =
+  "inline-flex h-9 items-center rounded-md border border-input bg-background px-3 text-xs font-medium text-foreground shadow-sm transition-colors hover:bg-accent hover:text-accent-foreground md:h-8";
+const field = "h-9 rounded-md border border-input bg-background px-2 text-sm";
+
+/**
+ * HAC-107: the judges' final scores. Per team each judge's weighted total (out
+ * of 100), the mean, the count and the spread, sorted by mean; teams with fewer
+ * judges than expected are flagged. Formula: lib/hackathon/elemental/final-score.ts.
+ */
+export default async function AdminElementalScoresPage({ searchParams }: { searchParams: Promise<{ expected?: string; result?: string }> }) {
+  await requireAdmin();
+  const sp = await searchParams;
+  const expected = parseExpected(sp.expected);
+  const data = await loadStaffScores(expected);
+  const csvHref = `/admin/hackathon/elemental/scores/csv${expected ? `?expected=${expected}` : ""}`;
+
+  return (
+    <div className="min-w-0 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <div className="min-w-0">
+          <h2 className="text-lg font-medium tracking-tight">
+            {ELEMENTAL.series}: {ELEMENTAL.edition} final scores
+          </h2>
+          {data.status === "ok" && (
+            <p className="text-sm tabular-nums text-muted-foreground">
+              {data.teams.length} teams · {data.rows.length} scores · {data.teams.filter((t) => t.short).length} short of judges ·{" "}
+              {data.lockedAt ? `locked ${new Date(data.lockedAt).toLocaleString("en-GB", { timeZone: "Asia/Bangkok" })}` : "open"}
+            </p>
+          )}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <a href={csvHref} className={button}>
+            Export CSV
+          </a>
+          <Link href="/admin/hackathon/elemental" className={button}>
+            ← Back to progress
+          </Link>
+        </div>
+      </div>
+      {sp.result && RESULTS[sp.result] && <p className="text-sm">{RESULTS[sp.result]}</p>}
+      <p className="text-sm text-muted-foreground">
+        Judge total = sum of (score ÷ 5 × points) over {scoreCriteria().map(({ criterion }) => `${criterion.name} ${criterion.points}`).join(", ")}. Team
+        result = mean of its judges&apos; totals. Equal means are ties (no tie-break). &quot;Expected&quot; is the most judges any team of the same element has;
+        set it with <span className="font-mono">?expected=3</span>. Judges see only their own scores and the submitted work.
+      </p>
+
+      {data.status === "not_migrated" ? (
+        <QuietNotice>The final scores table is not in this database yet ({data.migration}).</QuietNotice>
+      ) : data.status === "error" ? (
+        <QuietNotice>Could not read the scores ({data.message}).</QuietNotice>
+      ) : (
+        <>
+          <DashSection id="scores-lock" title="Lock" meta={data.lockedAt ? "locked" : "open"}>
+            <form action={setScoresLockAction} className="flex flex-wrap items-center gap-3">
+              <input type="hidden" name="lock" value={data.lockedAt ? "0" : "1"} />
+              <button type="submit" className={button}>
+                {data.lockedAt ? "Unlock judging" : "Lock judging"}
+              </button>
+              <span className="text-sm text-muted-foreground">
+                {data.lockedAt ? "Nobody can change a score, staff included." : "Judges can change their own scores until you lock."}
+              </span>
+            </form>
+          </DashSection>
+
+          <DashSection id="scores-teams" title="Per team" meta="sorted by mean">
+            {data.teams.length === 0 ? (
+              <QuietNotice>No team has handed in yet.</QuietNotice>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[640px] text-sm">
+                  <thead className="text-left text-xs text-muted-foreground">
+                    <tr>
+                      <th className="py-2 pr-3">#</th>
+                      <th className="py-2 pr-3">Team</th>
+                      <th className="py-2 pr-3">Element</th>
+                      <th className="py-2 pr-3 text-right">Mean</th>
+                      <th className="py-2 pr-3 text-right">Judges</th>
+                      <th className="py-2 pr-3 text-right">Spread</th>
+                      <th className="py-2">Each judge (total / {SCORE_FIELDS.join(" ")})</th>
+                    </tr>
+                  </thead>
+                  <tbody className="tabular-nums">
+                    {data.teams.map((t) => (
+                      <tr key={t.id} className="border-t border-border align-top">
+                        <td className="py-2 pr-3">{t.rank === null ? "–" : `${t.rank}${t.tied ? " (tie)" : ""}`}</td>
+                        <td className="py-2 pr-3">
+                          <div>{t.label}</div>
+                          {t.title && <div className="text-xs text-muted-foreground">{t.title}</div>}
+                          {!t.handedIn && <div className="text-xs text-muted-foreground">no hand-in</div>}
+                        </td>
+                        <td className="py-2 pr-3">{t.element}</td>
+                        <td className="py-2 pr-3 text-right font-medium">{t.result.mean ?? "–"}</td>
+                        <td className={`py-2 pr-3 text-right ${t.short ? "font-medium text-destructive" : ""}`}>
+                          {t.result.count}/{t.expected}
+                          {t.short ? " short" : ""}
+                        </td>
+                        <td className="py-2 pr-3 text-right">{t.result.spread ?? "–"}</td>
+                        <td className="py-2">
+                          {t.judges.map((j) => (
+                            <div key={j.judge}>
+                              <span className="font-mono text-xs">{judgeLabel(j.judge)}</span> {j.total} / {SCORE_FIELDS.map((f) => j.scores[f]).join(" ")}
+                              {j.enteredByStaff && <span className="text-xs text-muted-foreground"> (entered by staff)</span>}
+                              {j.comment && (
+                                <details className="text-xs text-muted-foreground">
+                                  <summary>comment</summary>
+                                  <p className="whitespace-pre-line">{j.comment}</p>
+                                </details>
+                              )}
+                            </div>
+                          ))}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </DashSection>
+
+          <DashSection id="scores-enter" title="Enter for a judge" meta="marked entered by staff">
+            <form action={staffScoreAction} className="flex flex-wrap items-end gap-3 text-sm">
+              <label className="flex flex-col gap-1">
+                Team
+                <select name="teamId" required className={field}>
+                  {data.teams.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.label} ({t.element})
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="flex flex-col gap-1">
+                Judge
+                <select name="judge" required className={field}>
+                  {data.judgeOrgs.map((org) => (
+                    <option key={org} value={`org:${org}`}>
+                      {org}
+                    </option>
+                  ))}
+                  <option value="me">Me (my staff account)</option>
+                </select>
+              </label>
+              {scoreCriteria().map(({ field: f, criterion }) => (
+                <label key={f} className="flex flex-col gap-1">
+                  {criterion.name} ({criterion.points})
+                  <select name={f} required defaultValue="" className={field}>
+                    <option value="" disabled>
+                      –
+                    </option>
+                    {[1, 2, 3, 4, 5].map((n) => (
+                      <option key={n} value={n}>
+                        {n}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ))}
+              <label className="flex min-w-[240px] flex-1 flex-col gap-1">
+                Comment (optional)
+                <input name="comment" maxLength={2000} className={field} />
+              </label>
+              <button type="submit" className={button} disabled={Boolean(data.lockedAt)}>
+                Save score
+              </button>
+            </form>
+            <p className="mt-2 text-xs text-muted-foreground">Saving again for the same team and judge replaces that row. Judges in the list picked a judging slot or already have a score.</p>
+          </DashSection>
+        </>
+      )}
+    </div>
+  );
+}
