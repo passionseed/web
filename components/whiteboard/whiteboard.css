@@ -2725,6 +2725,51 @@ body:has(.whiteboard-room .excalidraw.theme--dark) .wb-dot--bg:is([aria-pressed=
   }
 }
 
+/* ---------- Column guides (components/whiteboard/shift/ColumnGuideLayer.tsx) ---------- */
+
+/* A guide not opened yet in this browser: one vermilion dot, the board's accent, nothing louder. */
+.wb-guide-dot {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--wb-verm);
+  box-shadow: 0 0 0 2px var(--wb-card);
+}
+/* One flat surface: a dashed rule like the board's other panels, no boxes inside. */
+.wb-guide-panel .wb-guide-rule {
+  border: 0;
+  border-top: 1px dashed var(--wb-hairline-strong);
+}
+/* Ink, like the board's other small solid actions. */
+.wb-guide-panel .wb-guide-go {
+  background: var(--wb-text);
+  color: var(--wb-card);
+  transition: opacity 160ms ease-out;
+}
+.wb-guide-panel .wb-guide-go:active {
+  opacity: 0.8;
+}
+.wb-guide-panel .wb-guide-link {
+  color: var(--wb-text-soft);
+}
+.wb-guide-panel :is(.wb-guide-go, .wb-guide-link):focus-visible {
+  outline: 2px solid var(--wb-focus);
+  outline-offset: 2px;
+  border-radius: 0.5rem;
+}
+@media (hover: hover) {
+  .wb-guide-panel .wb-guide-go:hover {
+    opacity: 0.88;
+  }
+  .wb-guide-panel .wb-guide-link:hover {
+    color: var(--wb-text);
+    text-decoration: underline;
+  }
+}
+
 /* ---------- Quests (components/whiteboard/quest/) ---------- */
 /* Board tokens, not Tailwind dark: variants: the site's own dark class says nothing about the board's look. */
 

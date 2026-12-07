@@ -13,6 +13,7 @@ import {
   feature,
   judgeStaffRoleIds,
   nextButtonId,
+  ownCustomIds,
   setJudgePortFactory,
   setupJudgeRooms,
   type JudgeRoomPort,
@@ -289,5 +290,28 @@ describe("the button", () => {
     expect(el.options?.some((o) => o.name === "judge-rooms")).toBe(true);
     expect(reg.commandHandlers.get("el judge-rooms")?.gate).toEqual([]);
     expect(reg.actions.has(NEXT_ACTION)).toBe(true);
+  });
+});
+
+describe("ownCustomIds (finding the button when the pin was refused)", () => {
+  const button = (customId: string) => ({ components: [{ customId }] });
+
+  test("reads the bot's own buttons, pinned or not, each id once", () => {
+    const messages = [
+      { author: { id: "bot" }, components: [button("el:judge:next:w1")] },
+      { author: { id: "bot" }, components: [button("el:judge:next:w1")] },
+      { author: { id: "bot" }, components: [] },
+      { author: { id: "bot" }, components: [button("el:judge:next:w2"), { components: [{ label: "no id" }] }] },
+    ];
+    expect(ownCustomIds(messages, "bot")).toEqual(["el:judge:next:w1", "el:judge:next:w2"]);
+  });
+
+  test("ignores other people's messages, odd rows and an unknown bot id", () => {
+    const messages = [
+      { author: { id: "someone" }, components: [button("el:judge:next:w1")] },
+      { author: { id: "bot" }, components: [null, "text", { components: "nope" }, { components: [null, { customId: 7 }, { customId: "" }] }] },
+    ];
+    expect(ownCustomIds(messages, "bot")).toEqual([]);
+    expect(ownCustomIds([{ author: { id: "bot" }, components: [button("x")] }], undefined)).toEqual([]);
   });
 });

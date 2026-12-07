@@ -64,6 +64,7 @@ import { CanvasTeamLayer } from "./shift/CanvasTeamLayer";
 import { CardVersionsLayer } from "./shift/CardVersionsLayer";
 import { useShiftCardCaret } from "./shift/useShiftCardCaret";
 import { useCanvasFit } from "./shift/useCanvasFit";
+import { ColumnGuideLayer } from "./shift/ColumnGuideLayer";
 import { ZoneAddLayer } from "./shift/ZoneAddLayer";
 import { openQuestPanel, QuestPane, useQuestPane } from "./quest/QuestPane";
 import { useBoardPeople } from "./useBoardPeople";
@@ -590,6 +591,7 @@ export default function WhiteboardCanvas({
           />
           <EmoteLayer api={api} bursts={emotes.bursts} />
           {editable && <ZoneAddLayer api={api} meId={me.id} manager={isManager} />}
+          <ColumnGuideLayer api={api} />
           {editable && (
             <QuestLayer
               api={api}
