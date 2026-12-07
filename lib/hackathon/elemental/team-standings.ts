@@ -31,6 +31,19 @@ export type StandingInput = {
   /** Newest board note or /tester entry (ms), or null. */
   lastEdited: number | null;
   boardHref: string | null;
+  /** Staff who talked to the team: a mentor talk that already happened, or a note or memo. One entry per person and kind. */
+  contacts: readonly Contact[];
+  /** The signed-in viewer has given this team an onsite score. */
+  scoredByViewer: boolean;
+};
+
+export type Contact = {
+  name: string;
+  kind: "talk" | "note";
+  /** When (ms): the talk's slot, or the person's latest note. */
+  at: number;
+  /** The signed-in viewer is this person. */
+  mine: boolean;
 };
 
 export type LagReason = "quiet" | "thin";
@@ -42,6 +55,10 @@ export type Standing = StandingInput & {
   average: number | null;
   scorers: number;
   lag: LagReason[];
+  /** Someone talked to the team but it has fewer than MIN_SCORERS scores, so no rank yet. */
+  talkedUngraded: boolean;
+  /** The viewer talked to the team and has not scored it. */
+  youOwe: boolean;
 };
 
 function validScores(scores: readonly number[]): number[] {
@@ -72,6 +89,8 @@ export function buildStandings(inputs: readonly StandingInput[], nowMs: number):
       average: valid.length >= MIN_SCORERS ? Math.round(valid.reduce((a, b) => a + b, 0) / valid.length) : null,
       scorers: valid.length,
       lag: lagReasons(t, nowMs),
+      talkedUngraded: t.contacts.length > 0 && valid.length < MIN_SCORERS,
+      youOwe: t.contacts.some((c) => c.mine) && !t.scoredByViewer,
     };
   });
   const order = new Map(ranking.ranked.map((r, i) => [r.slot, i]));
@@ -104,6 +123,14 @@ export const STANDINGS_COPY = {
   lead: "เรียงตามอันดับเดียวกับที่น้องเห็นบนเกาะ ทีมที่ยังไม่มีอันดับอยู่ท้าย กดชื่อทีมเพื่อเขียนความเห็นหรือส่งข้อความเข้าช่องทีม",
   rule: `อันดับใช้คะแนนจากทีมงานอย่างน้อย ${MIN_SCORERS} คน ทีมที่ต้องตาม: บอร์ดเงียบเกิน 2 ชั่วโมง หรือเติมหลักฐานได้ไม่เกิน ${THIN_COLUMNS} ช่อง`,
   all: "ทุกทีม",
+  talkedUngraded: "คุยแล้ว ยังไม่ได้คะแนน",
+  youOwe: "คุณคุยแล้ว ยังไม่ให้คะแนน",
+  noTalkedUngraded: "ทุกทีมที่คุยแล้วได้คะแนนครบแล้ว",
+  noYouOwe: "คุณให้คะแนนทุกทีมที่คุยด้วยแล้ว",
+  talkedWith: "คุยแล้ว:",
+  contactKind: { talk: "คุยกับเมนเทอร์", note: "เขียนโน้ต" } as Record<Contact["kind"], string>,
+  needsScore: "ยังไม่ได้คะแนน",
+  youOweBadge: "คุณยังไม่ให้คะแนน",
   lagging: "ทีมที่ต้องตาม",
   zone: { onsite: "อันดับ 1 ถึง 20: ได้ไป Demo Day ถ้าตัดตอนนี้", open: "อันดับ 21 ถึง 30: ลุ้นรอบคัดเพิ่ม", rest: "อันดับอื่น" } as Record<RankZone, string>,
   unrated: `ยังไม่มีอันดับ (คะแนนจากทีมงานยังไม่ถึง ${MIN_SCORERS} คน)`,

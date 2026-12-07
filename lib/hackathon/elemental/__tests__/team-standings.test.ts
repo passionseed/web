@@ -13,6 +13,8 @@ function team(slot: number, over: Partial<StandingInput> = {}): StandingInput {
     scores: [],
     lastEdited: NOW - 60_000,
     boardHref: null,
+    contacts: [],
+    scoredByViewer: false,
     ...over,
   };
 }
@@ -43,6 +45,26 @@ describe("buildStandings", () => {
   it("switcher skips teams without a notes page", () => {
     const rows = buildStandings([team(1), team(2, { teamId: null })], NOW);
     expect(switcherTeams(rows).map((t) => t.plot)).toEqual(["water-01"]);
+  });
+});
+
+describe("talked but not graded", () => {
+  const talk = { name: "Ajarn A", kind: "talk" as const, at: NOW - 1000, mine: false };
+  const mine = { name: "Big", kind: "note" as const, at: NOW - 500, mine: true };
+
+  it("flags a team someone talked to until it has enough scores", () => {
+    const [a] = buildStandings([team(1, { contacts: [talk], scores: [70] })], NOW);
+    expect(a.talkedUngraded).toBe(true);
+    const [b] = buildStandings([team(1, { contacts: [talk], scores: [70, 80] })], NOW);
+    expect(b.talkedUngraded).toBe(false);
+    const [c] = buildStandings([team(1, { contacts: [], scores: [] })], NOW);
+    expect(c.talkedUngraded).toBe(false);
+  });
+
+  it("flags the viewer's own unscored contacts only", () => {
+    expect(buildStandings([team(1, { contacts: [talk] })], NOW)[0].youOwe).toBe(false);
+    expect(buildStandings([team(1, { contacts: [mine] })], NOW)[0].youOwe).toBe(true);
+    expect(buildStandings([team(1, { contacts: [mine], scoredByViewer: true, scores: [60] })], NOW)[0].youOwe).toBe(false);
   });
 });
 
