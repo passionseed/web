@@ -115,6 +115,7 @@ it("pauses an hour on a rate limit and releases that claim so they are asked lat
 it("classifies Discord's answers", () => {
   expect(classifyDmError({ code: 50007 })).toBe("closed");
   expect(classifyDmError({ code: 40003 })).toBe("pause");
+  expect(classifyDmError({ code: 40004, status: 403 })).toBe("pause");
   expect(classifyDmError({ name: "RateLimitError" })).toBe("pause");
   expect(classifyDmError(new Error("boom"))).toBe("failed");
 });

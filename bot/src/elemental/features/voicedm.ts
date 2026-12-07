@@ -39,7 +39,8 @@ export function noticeDmEdition(env: NodeJS.ProcessEnv = process.env): string | 
 export function classifyDmError(error: unknown): "closed" | "pause" | "failed" {
   const e = error as { code?: unknown; status?: unknown; name?: string } | null;
   if (e?.code === 50007) return "closed";
-  if (e?.status === 429 || e?.code === 40003 || e?.code === 20016 || e?.name === "RateLimitError") return "pause";
+  // 429 rate limit; 40003 opening DMs too fast; 40004 sending temporarily disabled (anti-spam); 20016 slowmode.
+  if (e?.status === 429 || e?.code === 40003 || e?.code === 40004 || e?.code === 20016 || e?.name === "RateLimitError") return "pause";
   return "failed";
 }
 
@@ -132,7 +133,14 @@ export class NoticeDmQueue {
     if (outcome === "pause") {
       this.pausedUntil = (this.opts.now ?? Date.now)() + (this.opts.pauseMs ?? PAUSE_MS);
       this.counts.paused += 1;
-      await this.ports.result(job.guildId, job.userId, "release").catch(() => undefined);
+      // Release the claim so a later join asks again; a few tries, since a stuck claim drops them for the edition.
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const released = await this.ports.result(job.guildId, job.userId, "release").then(
+          () => true,
+          () => false,
+        );
+        if (released) break;
+      }
       console.warn(`[elemental] voice notice DMs paused for ${Math.round((this.opts.pauseMs ?? PAUSE_MS) / 60_000)} minutes`);
       return true;
     }

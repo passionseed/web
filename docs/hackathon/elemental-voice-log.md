@@ -84,7 +84,7 @@ voice just let bot dm them"). Off unless `ELEMENTAL_VOICE_NOTICE_DM=elemental-20
 3. Optional, after 2: `ELEMENTAL_VOICE_NOTICE_DM=elemental-2026` DMs the notice
    once to people in team voice rooms who have not answered.
 4. `ELEMENTAL_VOICE_LOG=1` (on since 2026-12-07). Only people who pressed "ตกลง" are
-   logged, so the order of 2 and 3 doesn't risk logging anyone without consent.
+   logged, so the order of these steps never logs anyone without consent.
 5. After the hackathon, unset `ELEMENTAL_VOICE_LOG` and `ELEMENTAL_VOICE_NOTICE_DM`.
 6. **By 11 Jan 2027 (Linear HAC-122): not automatic.** A staff member exports
    what the study needs (per-team totals carry no names), then runs, with the
