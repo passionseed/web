@@ -15,6 +15,8 @@ DECLARE
 BEGIN
   PERFORM public.elemental_bot_team_set_channel(pg_temp.g_real(), a, pg_temp.chan(202), NULL, NULL, true);
   PERFORM public.elemental_bot_team_set_voice(pg_temp.g_real(), a, room, true);
+  -- Everyone here said "ok" to the voice-log notice (20261208000000_elemental_voice_consent.sql).
+  PERFORM public.elemental_bot_voice_consent_set(pg_temp.g_real(), pg_temp.uid(n), 'ok', 'voice-1') FROM generate_series(1, 3) n;
   here := jsonb_build_array(jsonb_build_object('user_id', pg_temp.uid(1), 'channel_id', room, 'state', '{}'::jsonb));
 
   -- (2) A missed stretch is not credited. Seen at 0 and 5 minutes, then the bot

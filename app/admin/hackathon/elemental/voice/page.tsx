@@ -5,7 +5,7 @@ import { DashSection, QuietNotice } from "@/components/admin/hackathon/elemental
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 import { requireAdmin } from "@/lib/admin/requireAdmin";
 import { resolvePublicEdition } from "@/lib/supabase/elemental";
-import { VOICE_MIGRATION, formatMinutes, loadVoiceTotals } from "@/lib/supabase/elemental-voice";
+import { CONSENT_MIGRATION, VOICE_MIGRATION, formatMinutes, loadVoiceConsentTotals, loadVoiceTotals } from "@/lib/supabase/elemental-voice";
 
 // Reads Supabase on every request, never at build time.
 export const dynamic = "force-dynamic";
@@ -21,7 +21,7 @@ export default async function AdminElementalVoicePage({ searchParams }: { search
   await requireAdmin();
   const sp = await searchParams;
   const edition = resolvePublicEdition(Array.isArray(sp.edition) ? sp.edition[0] : sp.edition);
-  const totals = await loadVoiceTotals(edition);
+  const [totals, consent] = await Promise.all([loadVoiceTotals(edition), loadVoiceConsentTotals(edition)]);
   const rows = totals.status === "ok" ? totals.rows : [];
   const sum = (pick: (r: (typeof rows)[number]) => number) => rows.reduce((n, r) => n + pick(r), 0);
   return (
@@ -45,6 +45,17 @@ export default async function AdminElementalVoicePage({ searchParams }: { search
         team in the room at once. The bot logs who is in
         which room and whether they are muted, never audio, and only while <span className="font-mono">ELEMENTAL_VOICE_LOG=1</span> is set on it.
       </p>
+      <DashSection id="voice-consent" title="Who agreed" meta="counts only">
+        {consent.status === "not_migrated" ? (
+          <QuietNotice>The consent table is not in this database yet ({CONSENT_MIGRATION}).</QuietNotice>
+        ) : consent.status === "error" ? (
+          <QuietNotice>Could not read the answers ({consent.message}).</QuietNotice>
+        ) : (
+          <p className="text-sm tabular-nums">
+            {consent.ok} ok · {consent.notOk} not ok · {consent.unanswered} linked Discord accounts have not answered. Only people who said ok are logged.
+          </p>
+        )}
+      </DashSection>
       <DashSection id="voice-teams" title="Per team" meta="sorted by time together">
         {totals.status === "not_migrated" ? (
           <QuietNotice>The voice log tables are not in this database yet ({VOICE_MIGRATION}).</QuietNotice>
