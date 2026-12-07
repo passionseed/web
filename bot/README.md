@@ -274,7 +274,8 @@ modules in the same container (`docs/runbooks/elemental-island.md`, section H).
 - **Judge rooms** (`features/judgerooms.ts`; Angpao, 2026-12-07). A Host
   runs `/el judge-rooms [rooms]` (default 6) once: the bot builds a
   "⚖️ Judging" category with `⚖️ Judge N` and `⏳ Waiting N` voice rooms and
-  pins a "call next team" button in each judge room's chat. Paid students see
+  posts a "call next team" button in each judge room's chat (pinned where
+  Discord allows; a voice room's chat refuses pins, error 50019). Paid students see
   a judge room and who is in it but can't connect or read its chat; they join
   a waiting room freely. Judge, Host and the Discord role named **Staff** may
   enter every room and press the button. A press disconnects everyone in the
@@ -283,7 +284,8 @@ modules in the same container (`docs/runbooks/elemental-island.md`, section H).
   Connect of their own). One press per room at a time, then a 10-second
   cooldown, so a double click never throws out the team that just came in.
   Running the command again resets the locks and re-posts a missing button
-  without making duplicates. Replies and logs carry counts only.
+  without making duplicates: it looks for the button among the room's pins and
+  its newest 50 messages. Replies and logs carry counts only.
 - **News digest** (`ELEMENTAL_NEWS_DIGEST`, off by default; HAC-120): where it
   is on, the 20:30 card keeps its images but its caption becomes the digest
   (`copy/news.ts`): where teams stand, the teams whose first tester was logged
