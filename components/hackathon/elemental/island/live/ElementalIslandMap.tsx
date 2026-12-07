@@ -19,6 +19,7 @@ import { nextPlotIndex, useMouseDragPan } from "@/components/shift/island/live/p
 import { NO_INSETS, useScreenBox } from "@/components/shift/island/live/useScreenBox";
 import { useReducedMotion } from "@/components/shift/island/useReducedMotion";
 import { ELEMENT_LABELS } from "@/lib/elemental/core/elements";
+import { NAME_FONT } from "@/lib/elemental/island/names";
 import type { Orientation } from "@/lib/elemental/island/layout";
 import type { Rect } from "@/lib/shift-island/live/geometry";
 import { scrollToCentre, type Insets, type WorldLayout } from "@/lib/shift-island/live/world";
@@ -28,8 +29,18 @@ import { ISLAND_COPY } from "../copy";
 import styles from "../island.module.css";
 import { PICTURE_SIZE, elementLevels, liveVersion, plazaPoint, plotHotspots, plotSheet, viewerPlot, type IslandViewer } from "../model";
 import { HUD_ROOM, HUD_ROOM_MINE, SCREEN_ROOM, canZoom, immersiveLayout, viewCentre } from "./layout";
+import { islandNames } from "./nameFont";
 import { PlotSheet } from "./PlotSheet";
 import { SheetFrame } from "./SheetFrame";
+
+/** The canvas's team names (ElementalIslandCanvas LiveLabel), drawn here as text. */
+type LiveLabel = { slot: number; text: string; rect: { x: number; y: number; w: number; h: number } };
+
+/**
+ * The biggest a team name gets, CSS px: close up on a desktop (2.5x) the
+ * picture's 11 px names would be 28 px; the label shrinks round its middle.
+ */
+const LABEL_MAX_PX = 15;
 
 /** The canvas code (SHIFT's engine and the Elemental country) loads only in the browser, after the PNG's first paint. */
 const ElementalIslandCanvas = dynamic(() => import("./ElementalIslandCanvas"), { ssr: false });
@@ -107,6 +118,8 @@ export function ElementalIslandMap({ island, screen, viewer, src, alt, levels, l
   const live = liveReady && !liveFailed;
   const onReady = useCallback(() => setLiveReady(true), []);
   const onFail = useCallback(() => setLiveFailed(true), []);
+  const [names, setNames] = useState<LiveLabel[]>([]);
+  const onLabels = useCallback((labels: LiveLabel[]) => setNames(labels), []);
 
   const scene = PICTURE_SIZE[orientation ?? "portrait"];
   const room = screen ? SCREEN_ROOM : mine ? HUD_ROOM_MINE : HUD_ROOM;
@@ -223,6 +236,7 @@ export function ElementalIslandMap({ island, screen, viewer, src, alt, levels, l
                   orientation={orientation}
                   version={version}
                   labels={labels}
+                  onLabels={onLabels}
                   crop={layout.frame}
                   paused={open != null || panel != null}
                   still={reduced}
@@ -236,6 +250,9 @@ export function ElementalIslandMap({ island, screen, viewer, src, alt, levels, l
           ) : null}
           <div className={styles.islandBox} style={islandRect}>
             {live ? <span role="img" aria-label={alt} className={styles.liveLabel} /> : null}
+            {live && labels && layout && orientation && names.length > 0 ? (
+              <TeamNames names={names} scale={layout.scale} orientation={orientation} />
+            ) : null}
             {interactive && hotspots.length > 0 ? (
               <div role="group" aria-label={ISLAND_COPY.plotsGroup} className={styles.hotspots} onKeyDown={onPlotKey}>
                 {hotspots.map((h) => {
@@ -362,5 +379,37 @@ function MiniLevels({ island }: { island: ElementalPublicIsland }) {
         </span>
       ))}
     </span>
+  );
+}
+
+/**
+ * The team names over the live island as text, sharp at any zoom: each in its
+ * label's box from the picture (names.ts fits and places them), scaled with
+ * the island up to LABEL_MAX_PX, shrinking round the box's middle beyond it,
+ * so labels never grow into each other. Decoration only: the plot buttons
+ * carry the names for screen readers and take the taps.
+ */
+function TeamNames({ names, scale, orientation }: { names: readonly LiveLabel[]; scale: number; orientation: Orientation }) {
+  const scene = PICTURE_SIZE[orientation];
+  const font = NAME_FONT[orientation].px;
+  const k = Math.min(1, LABEL_MAX_PX / (font * scale));
+  return (
+    <div className={styles.teamNames} aria-hidden="true" style={{ fontFamily: islandNames.style.fontFamily, fontSize: font * scale * k }}>
+      {names.map((n) => (
+        <span
+          key={n.slot}
+          className={styles.teamName}
+          style={{
+            left: `${((n.rect.x + n.rect.w / 2) / scene.width) * 100}%`,
+            top: `${(n.rect.y / scene.height) * 100}%`,
+            width: n.rect.w * scale * k,
+            height: n.rect.h * scale * k,
+            lineHeight: `${n.rect.h * scale * k}px`,
+          }}
+        >
+          {n.text}
+        </span>
+      ))}
+    </div>
   );
 }

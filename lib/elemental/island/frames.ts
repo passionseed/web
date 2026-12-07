@@ -102,9 +102,11 @@ export interface ElementalFrames {
    * island paints them once on a clear surface for its overlay layer, with
    * `health: false`, because its ground already carries the sick look, and
    * with `tags: false` for the whole-island view, where 133 name tags would
-   * bury the island (flags and lanterns stay).
+   * bury the island (flags and lanterns stay), or `names: false` close up,
+   * where the web draws the names as sharp text over the canvas (number tags
+   * and badge pips stay in the pixels).
    */
-  decor: (surface: Surface, options?: { health?: boolean; tags?: boolean }) => void;
+  decor: (surface: Surface, options?: { health?: boolean; tags?: boolean; names?: boolean }) => void;
   /**
    * The web's live ground: the country's terrain (land), then healing's
    * sector tint over it when a sector is below full health. The GIFs paint
@@ -143,14 +145,14 @@ export function elementalFrames(scene: Pick<ElementalScene, "plots">, options: E
       })()
     : { y: 0, h: layout.height };
 
-  const decor = (target: Surface, decorOptions?: { health?: boolean; tags?: boolean }): void => {
+  const decor = (target: Surface, decorOptions?: { health?: boolean; tags?: boolean; names?: boolean }): void => {
     if (sick && decorOptions?.health !== false) paintHealth(target, { layout, health, trees: plots.map((p) => ({ slot: p.slot, sector: p.sector, stage: p.stage, ...p.tree })) });
     for (const p of plots) {
       target.sprite(p.flag.sprite, p.flag.x, p.flag.y);
       if (p.lantern) target.sprite(p.lantern.sprite, p.lantern.x, p.lantern.y);
     }
     if (decorOptions?.tags === false) return;
-    drawTags(target, plots);
+    drawTags(target, decorOptions?.names === false ? plots.filter((p) => !p.name) : plots);
     for (const p of plots) for (const pip of p.pips) target.sprite(pip.sprite, pip.x, pip.y);
   };
 

@@ -61,4 +61,18 @@ describe("the live island's decor without name tags (the web's whole-island view
       }
     }
   });
+
+  it("leaves out only the names with names: false, keeping number tags and pips (the web draws the names as text)", () => {
+    const scene = buildElementalScene(Array.from({ length: 6 }, (_, i) => ({ slot: i + 1, element: "water" as const, counted: 2, lit: false, badges: 1 })));
+    const f = elementalFrames(scene, { layout: "portrait" });
+    const paint = (options: { tags?: boolean; names?: boolean }) => {
+      const s = new Surface(f.layout.width, f.layout.height);
+      f.decor(s, { health: false, ...options });
+      return s.px;
+    };
+    // No names font: every plot shows its number, so names: false changes nothing.
+    expect(f.plots.every((p) => p.name === null)).toBe(true);
+    expect(paint({ names: false })).toEqual(paint({}));
+    expect(paint({ names: false })).not.toEqual(paint({ tags: false }));
+  });
 });

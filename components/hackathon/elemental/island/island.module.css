@@ -157,6 +157,26 @@
   pointer-events: none;
 }
 
+/* The team names as text over the live island (ElementalIslandMap TeamNames): the picture's label box and colours, sharp at any zoom. */
+.teamNames {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.teamName {
+  position: absolute;
+  transform: translateX(-50%);
+  overflow: hidden;
+  white-space: nowrap;
+  text-align: center;
+  font-weight: 700;
+  color: #fff;
+  background: rgb(24 28 38 / 0.9);
+  border-radius: 1px;
+  letter-spacing: 0;
+}
+
 /* A button over each plot: at least 48 x 48 px close up (layout.ts CLOSE_SCALE keeps them apart); the whole island uses the plot's own box. */
 .hotspot {
   position: absolute;
