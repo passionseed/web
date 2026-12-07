@@ -83,6 +83,16 @@ export async function handleElementalInteraction(rt: ElementalRuntime, i: Intera
       const handler = reg.actions.get(parsed.action);
       if (!handler) return;
       await runWithAck(rt, i, handler, `el|${parsed.action}`, (ctx) => handler.run(i, ctx, parsed.args));
+      return;
+    }
+
+    if (i.isUserContextMenuCommand()) {
+      const handler = reg.userCommands.get(i.commandName);
+      if (!handler) {
+        await runWithAck(rt, i, { ack: "ephemeral" }, "user command", () => notify(i, COMMON.notAvailable));
+        return;
+      }
+      await runWithAck(rt, i, handler, "user command", (ctx) => handler.run(i, ctx));
     }
   } catch (error) {
     console.error(`[elemental] interaction failed: ${(error as Error)?.name ?? "error"}`);
@@ -237,5 +247,6 @@ export async function startElemental(
 /** --register-commands: POST each command to each guild in ELEMENTAL_GUILD_IDS. Never PUT. */
 export async function registerElementalCommands(token: string, guildIds: readonly string[], rest?: CommandRest): Promise<number> {
   const client: CommandRest = rest ?? (new REST({ version: "10" }).setToken(token) as unknown as CommandRest);
-  return upsertGuildCommands(client, guildIds, registry().commands, "elemental");
+  const reg = registry();
+  return upsertGuildCommands(client, guildIds, [...reg.commands, ...reg.contextMenus], "elemental");
 }
