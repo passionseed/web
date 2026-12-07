@@ -1,0 +1,55 @@
+import { buildStandings, lagReasons, QUIET_MS, quietFor, switcherTeams, type StandingInput } from "@/lib/hackathon/elemental/team-standings";
+
+const NOW = Date.parse("2026-12-07T12:00:00Z");
+
+function team(slot: number, over: Partial<StandingInput> = {}): StandingInput {
+  return {
+    slot,
+    element: "water",
+    plot: `water-${String(slot).padStart(2, "0")}`,
+    label: `Team ${slot}`,
+    teamId: `00000000-0000-4000-8000-0000000000${String(slot).padStart(2, "0")}`,
+    counted: 3,
+    scores: [],
+    lastEdited: NOW - 60_000,
+    boardHref: null,
+    ...over,
+  };
+}
+
+describe("buildStandings", () => {
+  it("puts ranked teams first in island order, then unrated by evidence and activity", () => {
+    const rows = buildStandings(
+      [
+        team(1, { scores: [50, 60] }),
+        team(2, { scores: [90, 80] }),
+        team(3, { scores: [100], counted: 5 }),
+        team(4, { scores: [], counted: 6 }),
+        team(5, { scores: [], counted: 6, lastEdited: NOW - 10 }),
+      ],
+      NOW,
+    );
+    expect(rows.map((r) => r.slot)).toEqual([2, 1, 5, 4, 3]);
+    expect(rows[0]).toMatchObject({ rank: 1, zone: "onsite", average: 85, scorers: 2 });
+    expect(rows[4]).toMatchObject({ rank: null, zone: null, average: null, scorers: 1 });
+  });
+
+  it("flags quiet and thin teams", () => {
+    expect(lagReasons({ counted: 4, lastEdited: NOW - 60_000 }, NOW)).toEqual([]);
+    expect(lagReasons({ counted: 4, lastEdited: NOW - QUIET_MS }, NOW)).toEqual(["quiet"]);
+    expect(lagReasons({ counted: 1, lastEdited: null }, NOW)).toEqual(["quiet", "thin"]);
+  });
+
+  it("switcher skips teams without a notes page", () => {
+    const rows = buildStandings([team(1), team(2, { teamId: null })], NOW);
+    expect(switcherTeams(rows).map((t) => t.plot)).toEqual(["water-01"]);
+  });
+});
+
+describe("quietFor", () => {
+  it("reads in Thai", () => {
+    expect(quietFor(null, NOW)).toBe("ยังไม่เริ่ม");
+    expect(quietFor(NOW - 5 * 60_000, NOW)).toBe("5 นาทีก่อน");
+    expect(quietFor(NOW - 3 * 3_600_000, NOW)).toBe("3 ชม.ก่อน");
+  });
+});

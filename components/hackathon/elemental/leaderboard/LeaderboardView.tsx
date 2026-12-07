@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 import { STORY_PROOF_MIN_VIEWS } from "@/lib/hackathon/elemental/story-proof";
@@ -21,7 +21,9 @@ import { BoardRow, RestHeader } from "./BoardRow";
  * [ทีมคุณ]) and pins it above the sticky bar while it's further down. While
  * live and visible it asks for the board again every BOARD_POLL_MS. After
  * sign-up close it shows the frozen final standings.
- * Needs trirong and teamStyleFonts on a wrapper.
+ * Needs trirong and teamStyleFonts on a wrapper. With `live` (the live
+ * hackathon ranking, Big 2026-12-07), that goes on top and this board sits
+ * below it under its own heading, as the pre-event board.
  */
 
 // copy: placeholder — Angpao rewrites
@@ -51,6 +53,9 @@ const COPY = {
   back: `หน้า ${ELEMENTAL.edition} Hackathon`,
   lobby: "ห้องรอ",
   liveRank: (rank: number) => `ทีมคุณขึ้นอันดับ ${rank}`,
+  liveLead: "อันดับระหว่างแฮกกาธอน อัปเดตทุกนาที",
+  preTitle: "กระดานก่อนงาน (ผลสุดท้าย)",
+  preBody: "อันดับชวนเพื่อนและลงสตอรี่ IG ก่อนเริ่มแฮกกาธอน ปิดแล้ว ไม่นับรวมกับอันดับด้านบน",
 };
 
 const bangkok = (iso: string, opts: Intl.DateTimeFormatOptions) =>
@@ -92,6 +97,7 @@ export function LeaderboardView({
   you: youProp,
   simulate = false,
   lobbyHref = "/hackathon/elemental/lobby",
+  live,
 }: {
   initial: LeaderboardPayload;
   poll: boolean;
@@ -100,6 +106,8 @@ export function LeaderboardView({
   lobbyHref?: string;
   /** Demo only: numbers change every few seconds, to see the motion. */
   simulate?: boolean;
+  /** The live hackathon ranking, shown above this board. */
+  live?: ReactNode;
 }) {
   const [data, setData] = useState(initial);
   const [you, setYou] = useState<BoardYou | null>(youProp ?? null);
@@ -179,9 +187,20 @@ export function LeaderboardView({
       surface="ground"
       // Opened from a pay page in this tab: "← หน้าของฉัน" goes back to it (its own URL, from sessionStorage, never this page's).
       back={you?.payHref ? { href: you.payHref } : undefined}
-      sky={<SkyBand title={<H1 board>{COPY.title}</H1>} lead={COPY.lead} />}
+      sky={<SkyBand title={<H1 board>{COPY.title}</H1>} lead={live ? COPY.liveLead : COPY.lead} />}
       bar={bar}
     >
+      {live && (
+        <>
+          {live}
+          <div className="mb-6 mt-14 border-t pt-8" style={{ borderColor: "var(--el-rule)" }}>
+            <H2>{COPY.preTitle}</H2>
+            <Body secondary className="mt-2">
+              {COPY.preBody}
+            </Body>
+          </div>
+        </>
+      )}
       <p className="sr-only" aria-live="polite">
         {announce}
       </p>

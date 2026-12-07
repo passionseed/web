@@ -136,3 +136,16 @@ export async function loadOneTeamEvidence(opts: { edition: string; teamId: strin
     return { status: "failed" };
   }
 }
+
+/** Every live team (all elements) with its evidence view, for the staff standings page. Throws on failure. */
+export async function loadAllTeamEvidence(opts: {
+  edition: string;
+  audience: EvidenceAudience;
+  now?: Date;
+}): Promise<{ team: LiveTeam; evidence: TeamEvidence }[]> {
+  const db = createAdminClient();
+  const teams = await loadLiveTeams(db, opts.edition);
+  if (teams.length === 0) return [];
+  const evidence = await evidenceFor(db, opts.edition, teams, opts.audience, (opts.now ?? new Date()).getTime());
+  return teams.map((team, i) => ({ team, evidence: evidence[i] }));
+}

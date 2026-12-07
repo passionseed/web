@@ -3,8 +3,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
+import { TeamSwitcher } from "@/components/hackathon/elemental/team-notes/TeamSwitcher";
 import { EL_FONT, EL_GROUND as G } from "@/components/hackathon/poster/elemental/brand";
 import { NOTE_MAX, QUICK_SCALE, stepForScore, TEAM_NOTES_COPY as C } from "@/lib/hackathon/elemental/team-notes";
+import { switcherTeams } from "@/lib/hackathon/elemental/team-standings";
 import {
   loadTeamNotes,
   markTeamNotesRead,
@@ -12,6 +14,7 @@ import {
   type TeamNote,
   type TeamNotesData,
 } from "@/lib/supabase/elemental-team-notes";
+import { loadTeamStandings } from "@/lib/supabase/elemental-team-standings";
 import { createClient } from "@/utils/supabase/server";
 
 import { addTeamNoteAction, deleteTeamNoteAction, setOnsiteScoreAction } from "./actions";
@@ -54,6 +57,8 @@ export default async function TeamNotesPage({ params }: { params: Promise<{ team
     return null;
   });
   const staff = found.viewer.role === "staff";
+  // Staff only: every team in standings order, for the switcher and this team's board link.
+  const standings = staff ? await loadTeamStandings() : null;
   // A team member has now seen every team note shown here (newest first): the whiteboard dot clears.
   if (data && found.viewer.role === "team" && data.notes.length > 0) {
     await markTeamNotesRead(teamId, found.viewer.userId, data.notes[0].createdAt).catch((error: unknown) => {
@@ -64,6 +69,9 @@ export default async function TeamNotesPage({ params }: { params: Promise<{ team
   return (
     <main className="min-h-screen" style={{ background: G.bg, color: G.text, fontFamily: EL_FONT.body }}>
       <div className="mx-auto max-w-[640px] px-5 pb-16 pt-8" lang="th">
+        {standings && (
+          <TeamSwitcher teams={switcherTeams(standings)} current={teamId} boardHref={standings.find((s) => s.teamId === teamId)?.boardHref ?? null} />
+        )}
         <p className="text-[15px]" style={{ fontFamily: EL_FONT.mono, color: G.fine }}>
           Elemental Hackathon{staff ? ` · ${C.staffKicker}` : ""}
         </p>
