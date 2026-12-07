@@ -15,7 +15,7 @@ import {
 
 import { CANVAS_COPY, LEARN_COPY } from "./copy";
 import styles from "./learn.module.css";
-import { clipUrl } from "./model";
+import { clipUrl, driveClipUrl } from "./model";
 import { StopForm } from "./StopForm";
 import { ViewerBanner } from "./ViewerBanner";
 
@@ -43,12 +43,24 @@ function savedAnswers(viewer: LessonViewer, lessonId: string): Map<number, strin
   return new Map((viewer.progress[lessonId]?.parts ?? []).map((p) => [p.part, p.answer]));
 }
 
-/** One clip, or a placeholder while it is still to be picked. Only the selected part's clip is on the page. */
+/**
+ * One clip, or a placeholder while it is still to be picked. Only the selected
+ * part's clip is on the page. A Drive part plays the whole Drive file.
+ */
 function Clip({ part }: { part: LessonPart }) {
-  const src = clipUrl(part.youtubeId, part.start, part.end);
+  const drive = part.driveId !== undefined;
+  const src = drive ? driveClipUrl(part.driveId) : clipUrl(part.youtubeId, part.start, part.end);
   return (
-    <div className={styles.clip} data-testid="lesson-clip">
-      {src ? (
+    <div className={styles.clip} data-testid="lesson-clip" data-source={drive ? "drive" : "youtube"}>
+      {src && drive ? (
+        <iframe
+          src={src}
+          title={LEARN_COPY.clipTitle(part.title)}
+          allow="autoplay; fullscreen"
+          allowFullScreen
+          loading="lazy"
+        />
+      ) : src ? (
         <iframe
           src={src}
           title={LEARN_COPY.clipTitle(part.title)}
@@ -100,6 +112,8 @@ export function LessonPlayer({ lesson, viewer, edition, listHref, islandHref }: 
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [finish, setFinish] = useState<Finish | null>(null);
+  // Drive parts the viewer said they finished watching ("ดูจบแล้ว"), this visit.
+  const [watched, setWatched] = useState<ReadonlySet<number>>(() => new Set());
   const headingRef = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
 
@@ -109,6 +123,20 @@ export function LessonPlayer({ lesson, viewer, edition, listHref, islandHref }: 
   const part = lesson.parts[selected];
   const last = isFinalPart(lesson, selected);
   const nextOpen = !last && (!saving || isPartOpen(lesson, selected + 1, answered));
+  // Drive's player cannot say when the clip ends, so a Drive part keeps its stop
+  // (or the finish button) hidden until the viewer presses "ดูจบแล้ว". A part
+  // answered before counts as watched. Watchers with no stop to see get no button.
+  const driveWaiting =
+    part.driveId !== undefined && !watched.has(selected) && !(saving && answers.has(selected)) && (saving || part.stop !== null);
+
+  /** "ดูจบแล้ว": show the part's stop, or, on a last part with nothing to answer, finish the lesson as its button would. */
+  function markWatched() {
+    if (saving && !part.stop) {
+      void save(null);
+      return;
+    }
+    setWatched((prev) => new Set(prev).add(selected));
+  }
 
   // Moving between parts puts focus on the part's heading, so a screen reader starts there.
   useEffect(() => {
@@ -223,7 +251,25 @@ export function LessonPlayer({ lesson, viewer, edition, listHref, islandHref }: 
               {notice}
             </p>
           ) : null}
-          {part.stop ? (
+          {driveWaiting ? (
+            <div className={styles.stop}>
+              {error ? (
+                <p className={styles.error} role="alert">
+                  {error}
+                </p>
+              ) : null}
+              <button
+                type="button"
+                className={styles.button}
+                disabled={pending}
+                aria-busy={pending}
+                onClick={markWatched}
+                data-testid="drive-watched"
+              >
+                {pending ? LEARN_COPY.saving : LEARN_COPY.driveWatched}
+              </button>
+            </div>
+          ) : part.stop ? (
             saving ? (
               <StopForm
                 key={`stop-${selected}`}
