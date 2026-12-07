@@ -301,7 +301,12 @@ BEGIN
   END IF;
 
   IF v_open.id IS NOT NULL AND (v_target IS NULL OR v_open.channel_id <> v_target) THEN
-    PERFORM public.elemental__voice_close(v_open.id, p_at, CASE WHEN p_channel_id IS NULL THEN 'left' ELSE 'moved' END);
+    -- A live event is the moment they moved. A resync only shows they are no
+    -- longer here: the move happened some time after the last sighting, so the
+    -- stay ends there (Grok review: a missed move was credited to the old room).
+    PERFORM public.elemental__voice_close(
+      v_open.id, CASE WHEN p_opened_by = 'resync' THEN v_open.last_seen_at ELSE p_at END,
+      CASE WHEN p_channel_id IS NULL THEN 'left' ELSE 'moved' END);
     IF v_target IS NULL THEN
       RETURN 'closed';
     END IF;

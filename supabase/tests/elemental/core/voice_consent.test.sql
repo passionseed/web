@@ -63,6 +63,11 @@ BEGIN
   -- HAC-122: forgetting the edition's voice log deletes every stay and choice, and then nobody is logged.
   PERFORM public.elemental_bot_voice_consent_set(pg_temp.g_real(), pg_temp.uid(3), 'ok', 'voice-1');
   ASSERT public.elemental_bot_voice_event(pg_temp.g_real(), pg_temp.uid(3), room, t0 + interval '4 minutes', '{}') = 'opened', 'p3 logged';
+  -- A move the bot missed: seen in the team room at 4, then a resync at 8 finds them in another room. The old stay ends at 4, not 8.
+  PERFORM public.elemental_bot_voice_resync(pg_temp.g_real(),
+    jsonb_build_array(jsonb_build_object('user_id', pg_temp.uid(3), 'channel_id', pg_temp.chan(399), 'state', '{}'::jsonb)), t0 + interval '8 minutes');
+  ASSERT (SELECT left_at FROM public.elemental_voice_sessions WHERE discord_user_id = pg_temp.uid(3)) = t0 + interval '4 minutes', 'missed move ends at the last sighting';
+  ASSERT (SELECT close_reason FROM public.elemental_voice_sessions WHERE discord_user_id = pg_temp.uid(3)) = 'moved', 'closed as moved';
   PERFORM pg_temp.expect_error(format('SELECT public.elemental_voice_forget(%L, %L)', v_edition, 'yes'), 'bad_confirm');
   r := public.elemental_voice_forget(v_edition, 'forget voice ' || v_edition);
   ASSERT r = '{"sessions": 1, "choices": 3}'::jsonb, 'forget: ' || r::text;
