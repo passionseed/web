@@ -90,7 +90,7 @@ export interface Lesson {
  * (L2 "Find your one person" and the session around it), cut into six lessons,
  * then three from that evening's build session (tools, SeedStack, design),
  * then six from the EnLAW guest talk of Sun 6 Dec (environmental law: the
- * Klity case, evidence, local powers). Q&A stretches are left out.
+ * Klity case, evidence, local powers), then eight of her Q&A answers.
  * Each lesson is one unlisted video on the Passion Seed YouTube channel; a
  * part plays its stretch of that video (start/end), so the pause cards
  * burned into the video between parts are never shown here: the stop below
@@ -404,6 +404,49 @@ export const LESSONS: readonly Lesson[] = [
       { title: "ภารกิจหลักคือรัฐต้องดูแลด้วย", youtubeId: "Krm9fcvAsuU", start: 49, end: 136, stop: null },
     ],
   },
+  // The EnLAW talk's Q&A: one question and her answer each, so a single part
+  // and no stop. The question is on the clip's opening card and in the title;
+  // the asker is never heard or seen (students are minors).
+  {
+    id: "qa-toxic-floods",
+    title: "ถาม-ตอบ: นอกจากปัญหาสารปนเปื้อนในน้ำแล้ว ยังมีปัญหาอื่นที่เกี่ยวข้องกับน้ำไหม",
+    parts: [{ title: "น้ำไม่ได้มาแค่น้ำสะอาด แต่มันคือน้ำที่มีสารพิษ", youtubeId: "9oLqf-w8Wz8", stop: null }],
+  },
+  {
+    id: "qa-reaching-the-state",
+    title: "ถาม-ตอบ: สถานที่ที่ไม่มีโซเชียล ไม่มีหน่วยงานรัฐ รัฐบาลจะรับรู้ผลกระทบนี้ยังไง",
+    parts: [{ title: "ใช้กลไกอื่นๆ ในการมาช่วยให้เสียงของเขาดังขึ้น", youtubeId: "GyHE6oYWtKM", stop: null }],
+  },
+  {
+    id: "qa-flood-retention",
+    title: "ถาม-ตอบ: ปัญหาเกี่ยวกับเกษตรกรในพื้นที่รับน้ำรอบกรุงเทพ เช่น อยุธยาและนครนายก",
+    parts: [{ title: "มาตรการในการดูแลเยียวยาความเสียหายก็ไม่เป็นธรรม", youtubeId: "LatoOSHAX5I", stop: null }],
+  },
+  {
+    id: "qa-urgent-water-cases",
+    title: "ถาม-ตอบ: เรื่องน้ำมีปัญหาเยอะมาก อยากให้เลือกมาหนึ่งปัญหาที่อิมแพคที่สุดตอนนี้",
+    parts: [{ title: "ตรวจพื้นที่เสี่ยงทุกอัน แล้วก็มาแมปในแผนที่เลย", youtubeId: "vHkehileF6g", stop: null }],
+  },
+  {
+    id: "qa-pollution-map",
+    title: "ถาม-ตอบ: เปิดแอปเป็นแมป ทำยังไงให้เรื่องมันใหญ่จนหน่วยงานที่เกี่ยวข้องต้องมาแก้",
+    parts: [{ title: "เขาจะสอนว่าถ่ายรูปแบบไหนให้มีพิกัด", youtubeId: "Zbv8r24wVw4", stop: null }],
+  },
+  {
+    id: "qa-clean-water-access",
+    title: "ถาม-ตอบ: บ้านที่ไม่ค่อยมีเงินเขาจะหาน้ำที่มันสะอาดที่ไหน",
+    parts: [{ title: "ไม่มีทางเลือก บางคนก็ต้องใช้น้ำที่ปนเปื้อน", youtubeId: "1l3BVZES71o", stop: null }],
+  },
+  {
+    id: "qa-loose-laws",
+    title: "ถาม-ตอบ: ความล้มเหลวของรัฐบาลหรือเปล่าที่กฎหมายหละหลวม คนตัวเล็กๆ ช่วยอะไรได้",
+    parts: [{ title: "เรื่องการตรวจสอบการส่งเสียงของคนรุ่นใหม่", youtubeId: "xoCU8CRhmmc", stop: null }],
+  },
+  {
+    id: "qa-ngo-water-data",
+    title: "ถาม-ตอบ: ข้อมูลของภาคเอกชนอื่นๆ เราสามารถเข้าถึงได้ไหม ต้องไปขอจากส่วนไหน",
+    parts: [{ title: "เขาก็จะเปิดพร้อมกับงานศึกษาของเขา", youtubeId: "uuZFH1W782w", stop: null }],
+  },
 ];
 
 /** A section of the lesson list: the workshop its lessons were cut from. */
@@ -437,7 +480,8 @@ export const LESSON_GROUPS: readonly LessonGroup[] = [
   {
     when: "อา. 6 ธ.ค. · 10:30",
     title: "ทอล์กพิเศษจาก EnLAW",
-    lessonIds: ["klity", "connected-rivers", "pollution-evidence", "after-the-lawsuit", "local-government", "community-tools"],
+    lessonIds: ["klity", "connected-rivers", "pollution-evidence", "after-the-lawsuit", "local-government", "community-tools",
+      "qa-toxic-floods", "qa-reaching-the-state", "qa-flood-retention", "qa-urgent-water-cases", "qa-pollution-map", "qa-clean-water-access", "qa-loose-laws", "qa-ngo-water-data"],
     // 3 Shorts cut from the same talk (Unlisted, Passion Seed channel).
     shortsPlaylist: "https://www.youtube.com/playlist?list=PLXdUB0PsbHN8",
   },
