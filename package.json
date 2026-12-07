@@ -232,7 +232,7 @@
     "@typescript-eslint/parser": "^8.74.0",
     "dotenv-cli": "^11.1.0",
     "eslint": "^9.39.2",
-    "eslint-config-next": "15.3.2",
+    "eslint-config-next": "16.5.0",
     "eslint-plugin-react-hooks": "^5.0.0",
     "glob": "^11.1.0",
     "jest": "^30.5.2",
