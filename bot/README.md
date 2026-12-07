@@ -181,6 +181,7 @@ env, Discord setup, smoke test, rollback) is
 | `ELEMENTAL_LEARN_CHANNEL` | elemental | The learning channel (`features/learn.ts`): which servers get one post per speaker session in their `learn` channel. Edition keys from `ELEMENTAL_GUILD_IDS`, comma-separated (`elemental-dryrun` = the rehearsal server only), or `on` for every server. Unset, empty or `off`: nothing is read or posted (one log line). Needs `channels.learn` in that server's `elemental_settings`, the sessions feed and `ELEMENTAL_QA_SECRET` |
 | `ELEMENTAL_LEARN_URL` | elemental | Optional. The web's sessions feed, `https://www.passionseed.org/api/hackathon/elemental/sessions/feed`. Unset: the same path on `ELEMENTAL_QA_URL`'s site. Sent the same `ELEMENTAL_QA_SECRET` |
 | `ELEMENTAL_NEWS_DIGEST` | elemental | Optional, off by default. Where news gets ONE nightly digest instead of the card caption plus one bell per team (HAC-120, [`docs/hackathon/elemental-news-digest.md`](../docs/hackathon/elemental-news-digest.md)): edition keys from `ELEMENTAL_GUILD_IDS` (`elemental-dryrun` = rehearsal only), or `on`. Unset, empty or `off`: today's posts |
+| `ELEMENTAL_MENTOR_DM` | elemental | Optional, off by default. `on`: mentors (adults) get Discord DMs (`features/mentordm.ts`): one per new pending talk with ✅ ตอบรับ / ❌ ไม่สะดวก buttons, and a brief 5 minutes before each accepted talk. Only to the booking's own mentor, only when `mentor_profiles.discord_user_id` is set. Unset or anything else: no mentor DMs (buttons on DMs already sent still answer). Needs migration `20261209020000_elemental_mentor_dm.sql` |
 
 Both modules in one process need the same token; with two different bots,
 run two processes.
@@ -212,8 +213,29 @@ modules in the same container (`docs/runbooks/elemental-island.md`, section H).
   members with Manage Events, which `scripts/elemental/setup-guild.ts` gives
   the Host, Helper, Mentor and Safety roles (no Server Settings > Integrations
   step). Every tool checks roles itself.
-- **No DMs, ever.** A test fails if `createDM` or `user.send` appears under
-  `bot/src/elemental`. Students reach staff with `/report`.
+- **No DMs to students, ever.** A test (`core.test.ts`) fails if `createDM`,
+  `user.send` or a DM channel appears under `bot/src/elemental` outside a
+  short allowlist of adult-only DMs: `features/vcboard.ts` (staff in a team
+  voice room), `features/voicedm.ts` (the voice-log notice) and
+  `features/mentordm.ts` (mentors, below). Students reach staff with `/report`.
+- **Mentor DMs** (`features/mentordm.ts`, `ELEMENTAL_MENTOR_DM=on`, off by
+  default; founder, 2026-12-07). Every minute, `elemental_bot_mentor_dm_due`
+  lists (a) new pending Elemental talks and (b) accepted talks starting within
+  5 minutes. Each DM goes only to that booking's mentor at
+  `mentor_profiles.discord_user_id`; no id, no DM. SQL drops any id that is a
+  student's (a claimed non-staff member) in the edition. (a) shows team, time,
+  topic note and ✅ ตอบรับ / ❌ ไม่สะดวก; a click runs
+  `elemental_bot_mentor_answer` (the clicker must be that mentor, the talk
+  still pending and to come), which applies the web's accept/decline
+  transition including the `discord_room` numbering, then the DM is edited to
+  show the outcome without buttons. The team channel lines still come from the
+  mentor poller. (b) shows team, element, plot, voice room, room number, topic
+  note, members as mentions that never ping, and the mentor-login whiteboard
+  link. Each DM is claimed in `elemental_posts` (`mentor_dm_ask`,
+  `mentor_dm_brief`) before it is sent. DMs closed: recorded, never retried.
+  Never a student's name, school, contact or registration id; logs carry codes
+  and counts only. DM buttons are the only interactions handled outside a
+  server (`index.ts`), by custom id.
 - **Scheduled posts** (`features/schedule.ts`, legend in `legend.ts`): every
   30 seconds each server's `elemental_settings.schedule` (Bangkok "HH:MM" per
   day) is checked. `opening_at`: the news post with the island and the /join
