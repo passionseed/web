@@ -13,6 +13,8 @@ import {
   type NoteKind,
   type TeamNotesRole,
 } from "@/lib/hackathon/elemental/team-notes";
+import { rubricFromRow, type Rubric } from "@/lib/hackathon/elemental/onsite-rubric";
+import { isElementKey, type ElementKey } from "@/lib/elemental/core/elements";
 import { extractDiscordIdentity } from "@/lib/projectseed/discord";
 import { ELEMENTAL_EVENT_EDITION } from "@/lib/supabase/elemental";
 import { checkMentorAccess } from "@/lib/supabase/elemental-mentor-access";
@@ -109,10 +111,12 @@ export type TeamNotesData = {
   onsite: { average: number | null; count: number };
   /** The staff viewer's own estimate; always null for the team view. */
   yourScore: number | null;
+  /** The staff viewer's own three criteria, when their score was given with the sliders. */
+  yourRubric: Rubric | null;
 };
 
 type NoteRow = { id: string; body: string; created_at: string; author_name: string; author_user_id: string };
-type ScoreRow = { staff_user_id: string; score: number };
+type ScoreRow = { staff_user_id: string; score: number; works: number | null; evidence: number | null; problem: number | null };
 
 /** Where each kind is kept. Memos have their own table, which no student path ever reads. */
 const NOTE_TABLE: Record<NoteKind, "elemental_team_notes" | "elemental_team_memos"> = {
@@ -139,7 +143,7 @@ export async function loadTeamNotes(teamId: string, viewer: TeamNotesViewer): Pr
   const [notes, memos, scores] = await Promise.all([
     read(NOTE_TABLE.team),
     staff ? read(NOTE_TABLE.memo) : Promise.resolve({ data: [] as NoteRow[], error: null }),
-    admin.from("elemental_team_onsite_scores").select("staff_user_id, score").eq("hackathon_team_id", teamId),
+    admin.from("elemental_team_onsite_scores").select("staff_user_id, score, works, evidence, problem").eq("hackathon_team_id", teamId),
   ]);
   if (notes.error) throw notes.error;
   if (memos.error) throw memos.error;
@@ -153,11 +157,13 @@ export async function loadTeamNotes(teamId: string, viewer: TeamNotesViewer): Pr
     authorName: staff ? n.author_name : null,
     mine: staff && n.author_user_id === viewer.userId,
   });
+  const mine = staff ? scoreRows.find((s) => s.staff_user_id === viewer.userId) : undefined;
   const all = [...((notes.data ?? []) as NoteRow[]).map(shape("team")), ...((memos.data ?? []) as NoteRow[]).map(shape("memo"))];
   return {
     notes: all.sort((x, y) => Date.parse(y.createdAt) - Date.parse(x.createdAt)),
     onsite: onsiteSummary(scoreRows.map((s) => s.score)),
-    yourScore: staff ? (scoreRows.find((s) => s.staff_user_id === viewer.userId)?.score ?? null) : null,
+    yourScore: staff ? (mine?.score ?? null) : null,
+    yourRubric: staff && mine ? rubricFromRow(mine) : null,
   };
 }
 
@@ -192,12 +198,53 @@ export async function deleteOwnTeamNote(teamId: string, authorUserId: string, ki
   if (error) throw error;
 }
 
+/**
+ * Who wrote notes and memos on these teams, and when: never a body. For the
+ * staff standings page only (lib/supabase/elemental-team-standings.ts, after
+ * its staff check), to show who already talked to each team.
+ */
+export async function loadNoteAuthorsForStaff(
+  teamIds: readonly string[],
+): Promise<{ hackathon_team_id: string; author_user_id: string; author_name: string; created_at: string; kind: NoteKind }[]> {
+  if (teamIds.length === 0) return [];
+  const admin = createAdminClient();
+  const kinds: NoteKind[] = ["team", "memo"];
+  const lists = await Promise.all(
+    kinds.map(async (kind) => {
+      const out: { hackathon_team_id: string; author_user_id: string; author_name: string; created_at: string; kind: NoteKind }[] = [];
+      for (let from = 0; from < 50_000; from += 1000) {
+        const { data, error } = await admin
+          .from(NOTE_TABLE[kind])
+          .select("hackathon_team_id, author_user_id, author_name, created_at")
+          .in("hackathon_team_id", [...teamIds])
+          .order("id")
+          .range(from, from + 999);
+        if (error) throw error;
+        const rows = (data ?? []) as { hackathon_team_id: string; author_user_id: string; author_name: string; created_at: string }[];
+        out.push(...rows.map((r) => ({ ...r, kind })));
+        if (rows.length < 1000) break;
+      }
+      return out;
+    }),
+  );
+  return lists.flat();
+}
+
 /** One value per staff member per team: setting it again replaces the old one. */
-export async function setOnsiteScore(teamId: string, staffUserId: string, score: number): Promise<void> {
+export async function setOnsiteScore(teamId: string, staffUserId: string, score: number, rubric: Rubric | null = null): Promise<void> {
   const { error } = await createAdminClient()
     .from("elemental_team_onsite_scores")
     .upsert(
-      { hackathon_team_id: teamId, staff_user_id: staffUserId, event_slug: ELEMENTAL.slug, score, updated_at: new Date().toISOString() },
+      {
+        hackathon_team_id: teamId,
+        staff_user_id: staffUserId,
+        event_slug: ELEMENTAL.slug,
+        score,
+        works: rubric?.works ?? null,
+        evidence: rubric?.evidence ?? null,
+        problem: rubric?.problem ?? null,
+        updated_at: new Date().toISOString(),
+      },
       { onConflict: "hackathon_team_id,staff_user_id" },
     );
   if (error) throw error;
@@ -290,4 +337,19 @@ export async function loadTeamNotesUnreadForBoard(
   const times = ((notes.data ?? []) as { created_at: string }[]).map((n) => n.created_at);
   const lastReadAt = (read.data as { last_read_at: string } | null)?.last_read_at ?? null;
   return { unread: unreadCount(times, lastReadAt), href: teamNotesHref(teamId) };
+}
+
+/** The live island team behind a web team: its id (the board and evidence key) and element. Null when it has none. */
+export async function islandTeamFor(hackathonTeamId: string): Promise<{ id: string; element: ElementKey } | null> {
+  const { data, error } = await createAdminClient()
+    .from("elemental_teams")
+    .select("id, element")
+    .eq("edition", ELEMENTAL_EVENT_EDITION)
+    .eq("hackathon_team_id", hackathonTeamId)
+    .in("status", ["channel_pending", "active"])
+    .limit(1)
+    .maybeSingle();
+  if (error) throw error;
+  const row = data as { id: string; element: unknown } | null;
+  return row && isElementKey(row.element) ? { id: row.id, element: row.element } : null;
 }

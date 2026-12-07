@@ -3,11 +3,21 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
+import { RubricSliders } from "@/components/hackathon/elemental/team-notes/RubricSliders";
 import { TeamSwitcher } from "@/components/hackathon/elemental/team-notes/TeamSwitcher";
+import { TeamEvidenceBlocks, elementAccent } from "@/components/hackathon/elemental/team-evidence/TeamEvidenceList";
+import { MentorBoardView } from "@/components/hackathon/mentor/MentorBoardView";
 import { EL_FONT, EL_GROUND as G } from "@/components/hackathon/poster/elemental/brand";
-import { NOTE_MAX, QUICK_SCALE, stepForScore, TEAM_NOTES_COPY as C } from "@/lib/hackathon/elemental/team-notes";
+import { staffBoardFilesBase } from "@/lib/hackathon/elemental/mentor-board-view";
+import { scoreOutOf90 } from "@/lib/hackathon/elemental/onsite-rubric";
+import type { TeamEvidence } from "@/lib/hackathon/elemental/team-evidence";
+import { NOTE_MAX, TEAM_NOTES_COPY as C, teamNotesHref } from "@/lib/hackathon/elemental/team-notes";
+import { ELEMENTAL_EVENT_EDITION } from "@/lib/supabase/elemental";
+import { loadBoardSnapshot, teamBoardId } from "@/lib/supabase/elemental-mentor-board";
+import { loadOneTeamEvidence } from "@/lib/supabase/elemental-team-evidence";
 import { switcherTeams } from "@/lib/hackathon/elemental/team-standings";
 import {
+  islandTeamFor,
   loadTeamNotes,
   markTeamNotesRead,
   resolveTeamNotesViewer,
@@ -17,7 +27,7 @@ import {
 import { loadTeamStandings } from "@/lib/supabase/elemental-team-standings";
 import { createClient } from "@/utils/supabase/server";
 
-import { addTeamNoteAction, deleteTeamNoteAction, setOnsiteScoreAction } from "./actions";
+import { addTeamNoteAction, deleteTeamNoteAction } from "./actions";
 
 // Who is signed in and the notes change all the time.
 export const dynamic = "force-dynamic";
@@ -39,13 +49,36 @@ const TIME = new Intl.DateTimeFormat("th-TH", {
  * Staff notes on one Elemental team (Big, 2026-12-06; Linear HAC-116). The
  * bot links here by hackathon_event_teams.id. Staff (Host, Safety, Helper,
  * Mentor, or a site admin) read every note, add their own, and set their
- * onsite estimate (HAC-118: a five-step quick scale stored as the same
- * 0-100 score). Each note is a memo (staff only) or a team note. The team's
+ * onsite estimate (three sliders on the final criteria, onsite-rubric.ts;
+ * the average stays hidden until they score). Staff get a wide desk: the
+ * team's board (or its evidence boxes, ?view=boxes) and the notes on the
+ * left, the score and the note form on the right. Each note is a memo (staff only) or a team note. The team's
  * own paid students read team notes and the average, without staff names,
  * and never a memo (loadTeamNotes). Everyone else gets a 404.
  */
-export default async function TeamNotesPage({ params }: { params: Promise<{ teamId: string }> }) {
+type BoardData = { view: "board" | "boxes"; evidence: TeamEvidence | null; accent: string; elements: Record<string, unknown>[] };
+
+/** The team's board snapshot and evidence boxes, for staff. Empty on any failure: the page still shows notes and the score. */
+async function loadBoardData(teamId: string, view: BoardData["view"]): Promise<BoardData> {
+  try {
+    const island = await islandTeamFor(teamId);
+    if (!island) return { view, evidence: null, accent: G.outline, elements: [] };
+    const [boardId, evidence] = await Promise.all([
+      teamBoardId(ELEMENTAL_EVENT_EDITION, island.id),
+      loadOneTeamEvidence({ edition: ELEMENTAL_EVENT_EDITION, teamId: island.id, audience: "mentor" }),
+    ]);
+    const elements = boardId && view === "board" ? await loadBoardSnapshot(boardId) : [];
+    return { view, evidence: evidence.status === "ok" ? evidence.team : null, accent: elementAccent(island.element), elements };
+  } catch (error) {
+    console.error("[elemental team notes] board load failed", { code: (error as { code?: string } | null)?.code });
+    return { view, evidence: null, accent: G.outline, elements: [] };
+  }
+}
+
+export default async function TeamNotesPage({ params, searchParams }: { params: Promise<{ teamId: string }>; searchParams: Promise<{ view?: string | string[] }> }) {
   const { teamId } = await params;
+  const rawView = (await searchParams).view;
+  const view: BoardData["view"] = (Array.isArray(rawView) ? rawView[0] : rawView) === "boxes" ? "boxes" : "board";
   const {
     data: { user },
   } = await (await createClient()).auth.getUser();
@@ -57,8 +90,8 @@ export default async function TeamNotesPage({ params }: { params: Promise<{ team
     return null;
   });
   const staff = found.viewer.role === "staff";
-  // Staff only: every team in standings order, for the switcher and this team's board link.
-  const standings = staff ? await loadTeamStandings() : null;
+  // Staff only: every team in standings order (the switcher) and this team's board.
+  const [standings, board] = staff ? await Promise.all([loadTeamStandings(), loadBoardData(teamId, view)]) : [null, null];
   // A team member has now seen every team note shown here (newest first): the whiteboard dot clears.
   if (data && found.viewer.role === "team" && data.notes.length > 0) {
     await markTeamNotesRead(teamId, found.viewer.userId, data.notes[0].createdAt).catch((error: unknown) => {
@@ -66,12 +99,52 @@ export default async function TeamNotesPage({ params }: { params: Promise<{ team
     });
   }
 
+  if (staff && board) {
+    return (
+      <main className="min-h-screen" style={{ background: G.bg, color: G.text, fontFamily: EL_FONT.body }}>
+        <div className="mx-auto max-w-[1320px] px-5 pb-16 pt-6 lg:px-8" lang="th">
+          {standings && (
+            <TeamSwitcher teams={switcherTeams(standings)} current={teamId} boardHref={standings.find((s) => s.teamId === teamId)?.boardHref ?? null} />
+          )}
+          <p className="text-[15px]" style={{ fontFamily: EL_FONT.mono, color: G.fine }}>
+            {board.evidence?.plot ?? "Elemental Hackathon"} · {C.staffKicker}
+          </p>
+          <h1 className="mt-1 text-[32px] leading-[1.2]" style={{ fontFamily: EL_FONT.display, fontWeight: 300 }}>
+            {found.teamName}
+          </h1>
+          {data ? (
+            <div className="mt-2 grid gap-x-10 lg:grid-cols-[minmax(0,1fr)_440px]">
+              <div className="min-w-0">
+                <BoardPanel teamId={teamId} board={board} />
+                <Section title={C.notesHeading}>
+                  <NotesList notes={data.notes} staff teamId={teamId} />
+                </Section>
+              </div>
+              <div>
+                <Section title={C.onsiteHeading}>
+                  <OnsiteSummary onsite={data.onsite} blind={data.yourScore === null} />
+                  <div className="mt-4">
+                    <RubricSliders key={JSON.stringify(data.yourRubric)} teamId={teamId} initial={data.yourRubric} />
+                  </div>
+                </Section>
+                <Section title={C.writeHeading}>
+                  <NoteForm teamId={teamId} />
+                </Section>
+              </div>
+            </div>
+          ) : (
+            <p className="mt-8 px-4 py-3 text-[17px]" style={{ border: `1px solid ${G.error}`, color: G.text }} role="alert">
+              {C.unavailable}
+            </p>
+          )}
+        </div>
+      </main>
+    );
+  }
+
   return (
     <main className="min-h-screen" style={{ background: G.bg, color: G.text, fontFamily: EL_FONT.body }}>
       <div className="mx-auto max-w-[640px] px-5 pb-16 pt-8" lang="th">
-        {standings && (
-          <TeamSwitcher teams={switcherTeams(standings)} current={teamId} boardHref={standings.find((s) => s.teamId === teamId)?.boardHref ?? null} />
-        )}
         <p className="text-[15px]" style={{ fontFamily: EL_FONT.mono, color: G.fine }}>
           Elemental Hackathon{staff ? ` · ${C.staffKicker}` : ""}
         </p>
@@ -90,8 +163,8 @@ export default async function TeamNotesPage({ params }: { params: Promise<{ team
         {data ? (
           <>
             <Section title={C.onsiteHeading}>
-              <OnsiteSummary onsite={data.onsite} />
-              {staff ? <OnsiteForm teamId={teamId} yourScore={data.yourScore} /> : <Fine>{C.onsiteDisclaimer}</Fine>}
+              <OnsiteSummary onsite={data.onsite} blind={false} />
+              <Fine>{C.onsiteDisclaimer}</Fine>
             </Section>
 
             <Section title={C.notesHeading}>
@@ -134,103 +207,73 @@ function Fine({ children }: { children: ReactNode }) {
   );
 }
 
-function OnsiteSummary({ onsite }: { onsite: TeamNotesData["onsite"] }) {
-  if (onsite.average === null) {
+function OnsiteSummary({ onsite, blind }: { onsite: TeamNotesData["onsite"]; blind: boolean }) {
+  if (blind || onsite.average === null) {
     return (
-      <p className="mt-2 text-[17px]" style={{ color: G.secondary }}>
-        {C.onsiteNone}
+      <p className="mt-2 text-[17px] leading-[1.5]" style={{ color: G.secondary }}>
+        {blind ? C.onsiteBlind(onsite.count) : C.onsiteNone}
       </p>
     );
   }
   return (
     <div className="mt-2">
-      <p className="text-[44px] leading-none" style={{ fontFamily: EL_FONT.mono, color: G.number }}>
-        {onsite.average}%
+      <p className="leading-none" style={{ fontFamily: EL_FONT.mono }}>
+        <span className="text-[44px]" style={{ color: G.number }}>
+          {scoreOutOf90(onsite.average)}
+        </span>
+        <span className="text-[16px]" style={{ color: G.fine }}>
+          {" "}
+          /90
+        </span>
       </p>
       <p className="mt-2 text-[16px]" style={{ color: G.secondary }}>
-        {C.onsiteAverage(onsite.average, onsite.count)}
+        {C.onsiteAverage(onsite.count)}
       </p>
     </div>
+  );
+}
+
+/** The team's board (view-only, desktop) or its evidence boxes, with the toggle. A phone always gets the boxes. */
+function BoardPanel({ teamId, board }: { teamId: string; board: BoardData }) {
+  const ev = board.evidence;
+  const tab = (on: boolean, href: string, label: string) => (
+    <Link
+      href={href}
+      scroll={false}
+      aria-current={on ? "page" : undefined}
+      className="inline-flex min-h-[40px] items-center px-3 text-[15px]"
+      style={on ? { background: G.text, color: G.bg, fontWeight: 500 } : { border: `1px solid ${G.inputBorder}`, color: G.secondary }}
+    >
+      {label}
+    </Link>
+  );
+  const boxes = ev ? <TeamEvidenceBlocks team={ev} accent={board.accent} /> : <Fine>{C.noBoard}</Fine>;
+  return (
+    <section className="mt-6 border-t pt-5" style={{ borderColor: G.rule }}>
+      <div className="flex flex-wrap items-center gap-3">
+        <h2 className="text-[20px]" style={{ fontWeight: 500 }}>
+          {C.boardHeading}
+        </h2>
+        <nav className="flex" aria-label={C.boardHeading}>
+          {tab(board.view === "board", teamNotesHref(teamId), C.viewBoard)}
+          {tab(board.view === "boxes", `${teamNotesHref(teamId)}?view=boxes`, C.viewBoxes(ev?.filled ?? 0, ev?.blocks.length ?? 7))}
+        </nav>
+      </div>
+      {board.view === "board" && board.elements.length > 0 ? (
+        <>
+          <MentorBoardView filesBase={staffBoardFilesBase(teamId)} elements={board.elements} compact />
+          <div className="md:hidden">{boxes}</div>
+        </>
+      ) : (
+        <div className="mt-2">{boxes}</div>
+      )}
+    </section>
   );
 }
 
 const inputStyle = { background: G.inputFill, border: `1px solid ${G.inputBorder}`, color: G.text };
 const buttonClass = "mt-3 flex min-h-[48px] w-full items-center justify-center px-4 text-[17px]";
 const buttonStyle = { background: G.action, color: G.actionInk, fontWeight: 500 };
-
-function OnsiteForm({ teamId, yourScore }: { teamId: string; yourScore: number | null }) {
-  const current = stepForScore(yourScore);
-  const currentLabel = QUICK_SCALE.find((s) => s.step === current)?.label ?? null;
-  return (
-    <div className="mt-5">
-      <form action={setOnsiteScoreAction}>
-        <input type="hidden" name="teamId" value={teamId} />
-        <fieldset>
-          <legend className="text-[17px] leading-[1.5]">{C.scaleQuestion}</legend>
-          <div className="mt-3 grid gap-2">
-            {QUICK_SCALE.map((s) => {
-              const on = s.step === current;
-              return (
-                <button
-                  key={s.step}
-                  type="submit"
-                  name="score"
-                  value={s.score}
-                  aria-pressed={on}
-                  className="flex min-h-[52px] w-full items-center gap-3 px-4 text-left text-[17px]"
-                  style={
-                    on
-                      ? { background: G.action, color: G.actionInk, fontWeight: 500 }
-                      : { background: G.inputFill, border: `1px solid ${G.inputBorder}`, color: G.text }
-                  }
-                >
-                  <span className="w-5 shrink-0 text-[15px]" style={{ fontFamily: EL_FONT.mono }}>
-                    {s.step}
-                  </span>
-                  <span>{s.label}</span>
-                </button>
-              );
-            })}
-          </div>
-        </fieldset>
-      </form>
-      <Fine>
-        {C.scaleYours(currentLabel)}
-        {yourScore !== null ? ` (${yourScore}%)` : ""}. {C.onsiteSaveHint}
-      </Fine>
-      <details className="mt-3">
-        <summary className="cursor-pointer text-[15px]" style={{ color: G.secondary }}>
-          {C.scaleExact}
-        </summary>
-        <form action={setOnsiteScoreAction} className="mt-3">
-          <input type="hidden" name="teamId" value={teamId} />
-          <label htmlFor="onsite-score" className="block text-[16px] leading-[1.5]">
-            {C.onsiteQuestion}
-          </label>
-          <div className="mt-2 flex items-center gap-2">
-            <input
-              id="onsite-score"
-              name="score"
-              type="number"
-              inputMode="numeric"
-              min={0}
-              max={100}
-              step={1}
-              required
-              defaultValue={yourScore ?? undefined}
-              className="min-h-[48px] w-28 px-3 text-[18px]"
-              style={inputStyle}
-            />
-            <span className="text-[18px]">%</span>
-          </div>
-          <button type="submit" className={buttonClass} style={buttonStyle}>
-            {C.onsiteSave}
-          </button>
-        </form>
-      </details>
-    </div>
-  );
-}
 
 /** A memo has a dashed edge everywhere it shows; a team note a solid one. */
 const kindEdge = (kind: TeamNote["kind"]) => (kind === "team" ? `2px solid ${G.action}` : `2px dashed ${G.outline}`);

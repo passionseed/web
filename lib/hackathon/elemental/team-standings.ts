@@ -51,7 +51,8 @@ export type TalkSlot = {
 
 export type Contact = {
   name: string;
-  kind: "talk" | "note";
+  /** talk: a mentor talk that has ended; note: a note the team reads; memo: a staff-only note (shown, but owes no score). */
+  kind: "talk" | "note" | "memo";
   /** When (ms): the talk's slot, or the person's latest note. */
   at: number;
   /** The signed-in viewer is this person. */
@@ -89,6 +90,11 @@ function validScores(scores: readonly number[]): number[] {
   return scores.filter((s) => typeof s === "number" && Number.isInteger(s) && s >= 0 && s <= 100);
 }
 
+/** A contact that reached the team itself (a finished talk or a team note). A memo stays among staff. */
+export function reachedTeam(c: Contact): boolean {
+  return c.kind !== "memo";
+}
+
 export function lagReasons(input: Pick<StandingInput, "counted" | "lastEdited">, nowMs: number): LagReason[] {
   const out: LagReason[] = [];
   if (input.lastEdited === null || nowMs - input.lastEdited >= QUIET_MS) out.push("quiet");
@@ -113,8 +119,8 @@ export function buildStandings(inputs: readonly StandingInput[], nowMs: number):
       average: valid.length >= MIN_SCORERS ? Math.round(valid.reduce((a, b) => a + b, 0) / valid.length) : null,
       scorers: valid.length,
       lag: lagReasons(t, nowMs),
-      talkedUngraded: t.contacts.length > 0 && valid.length < MIN_SCORERS,
-      youOwe: t.contacts.some((c) => c.mine) && !t.scoredByViewer,
+      talkedUngraded: t.contacts.some(reachedTeam) && valid.length < MIN_SCORERS,
+      youOwe: t.contacts.some((c) => c.mine && reachedTeam(c)) && !t.scoredByViewer,
       ...talkStatus(t.talks, nowMs),
     };
   });
@@ -159,7 +165,7 @@ export const STANDINGS_COPY = {
   noUpcoming: "ยังไม่มีนัดที่กำลังจะถึง",
   talkingNow: (mentor: string) => `กำลังคุยกับ ${mentor}`,
   nextTalk: (time: string, mentor: string, pending: boolean) => `นัดคุย ${time} กับ ${mentor}${pending ? " (รอเมนเทอร์ตอบรับ)" : ""}`,
-  contactKind: { talk: "คุยกับเมนเทอร์", note: "เขียนโน้ต" } as Record<Contact["kind"], string>,
+  contactKind: { talk: "คุยจบแล้ว", note: "โน้ตถึงทีม", memo: "โน้ตทีมงาน" } as Record<Contact["kind"], string>,
   needsScore: "ยังไม่ได้คะแนน",
   youOweBadge: "คุณยังไม่ให้คะแนน",
   lagging: "ทีมที่ต้องตาม",

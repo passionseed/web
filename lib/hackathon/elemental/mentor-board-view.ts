@@ -26,4 +26,7 @@ export function boardSnapshot(elements: unknown): Record<string, unknown>[] {
 }
 
 /** Where the page fetches one of the board's images, behind the same booking check. */
-export const mentorBoardImageUrl = (bookingId: string, fileId: string) => `/api/hackathon/mentor/team-board/${bookingId}/files/${fileId}`;
+export const mentorBoardFilesBase = (bookingId: string) => `/api/hackathon/mentor/team-board/${bookingId}/files`;
+export const mentorBoardImageUrl = (bookingId: string, fileId: string) => `${mentorBoardFilesBase(bookingId)}/${fileId}`;
+/** The same images for staff on a team's notes page, behind the staff check. */
+export const staffBoardFilesBase = (hackathonTeamId: string) => `/api/hackathon/elemental/team-notes/${hackathonTeamId}/board-files`;

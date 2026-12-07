@@ -62,6 +62,12 @@ describe("talked but not graded", () => {
     expect(c.talkedUngraded).toBe(false);
   });
 
+  it("a memo is shown but never owes a score", () => {
+    const memo = { name: "Big", kind: "memo" as const, at: NOW, mine: true };
+    const [row] = buildStandings([team(1, { contacts: [memo] })], NOW);
+    expect(row).toMatchObject({ talkedUngraded: false, youOwe: false });
+  });
+
   it("flags the viewer's own unscored contacts only", () => {
     expect(buildStandings([team(1, { contacts: [talk] })], NOW)[0].youOwe).toBe(false);
     expect(buildStandings([team(1, { contacts: [mine] })], NOW)[0].youOwe).toBe(true);

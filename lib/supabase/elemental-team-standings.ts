@@ -4,6 +4,7 @@ import { buildStandings, type Contact, type Standing, type StandingInput, type T
 import { ELEMENTAL_EVENT_EDITION, getElementalPublicIsland } from "@/lib/supabase/elemental";
 import { chunk, type Db } from "@/lib/supabase/elemental-boards";
 import { loadAllTeamEvidence } from "@/lib/supabase/elemental-team-evidence";
+import { loadNoteAuthorsForStaff } from "@/lib/supabase/elemental-team-notes";
 import { createAdminClient } from "@/utils/supabase/admin";
 
 const PAGE = 1000;
@@ -26,7 +27,6 @@ async function allRows<T>(read: (from: number, to: number) => PromiseLike<{ data
 }
 
 type ScoreRow = { hackathon_team_id: string; staff_user_id: string; score: number };
-type NoteRow = { hackathon_team_id: string; author_user_id: string; author_name: string; created_at: string };
 type TalkRow = { elemental_team_id: string; mentor_id: string; slot_datetime: string; duration_minutes: number | null; status: string };
 type MentorRow = { id: string; full_name: string | null; nickname: string | null; discord_user_id: string | null };
 
@@ -40,19 +40,6 @@ async function loadScores(db: Db, ids: string[]): Promise<ScoreRow[]> {
       .order("staff_user_id")
       .range(from, to),
   );
-}
-
-/** Note and memo authors per web team (never the text). */
-async function loadNoteAuthors(db: Db, ids: string[]): Promise<NoteRow[]> {
-  const tables = ["elemental_team_notes", "elemental_team_memos"] as const;
-  const lists = await Promise.all(
-    tables.map((table) =>
-      allRows<NoteRow>((from, to) =>
-        db.from(table).select("hackathon_team_id, author_user_id, author_name, created_at").in("hackathon_team_id", ids).order("id").range(from, to),
-      ),
-    ),
-  );
-  return lists.flat();
 }
 
 /** Every live mentor talk (pending, accepted or done) per island team, with the mentor's name and Discord id. */
@@ -105,7 +92,7 @@ export async function loadTeamStandings(now: Date = new Date(), viewer: Standing
     const ids = [...new Set(all.map((t) => t.team.hackathonTeamId).filter((id): id is string => Boolean(id)))];
     const [scores, notes, { talks, mentors }] = await Promise.all([
       ids.length ? loadScores(db, ids) : Promise.resolve([]),
-      ids.length ? loadNoteAuthors(db, ids) : Promise.resolve([]),
+      loadNoteAuthorsForStaff(ids),
       all.length ? loadTalks(db, all.map((t) => t.team.id)) : Promise.resolve({ talks: [], mentors: new Map<string, MentorRow>() }),
     ]);
 
@@ -120,10 +107,10 @@ export async function loadTeamStandings(now: Date = new Date(), viewer: Standing
     const noteContacts = new Map<string, Map<string, Contact>>();
     for (const n of notes) {
       const map = noteContacts.get(n.hackathon_team_id) ?? new Map<string, Contact>();
-      addContact(map, `note:${n.author_user_id}`, { name: n.author_name, kind: "note", at: Date.parse(n.created_at), mine: viewer?.userId === n.author_user_id });
+      addContact(map, `${n.kind}:${n.author_user_id}`, { name: n.author_name, kind: n.kind === "team" ? "note" : "memo", at: Date.parse(n.created_at), mine: viewer?.userId === n.author_user_id });
       noteContacts.set(n.hackathon_team_id, map);
     }
-    // A talk counts as "talked" once an accepted talk has started; pending or accepted talks not yet ended are listed as slots.
+    // A talk counts as "talked" once an accepted talk has ended; pending or accepted talks not yet ended are listed as slots.
     const nowMs = now.getTime();
     const talkContacts = new Map<string, Map<string, Contact>>();
     const slotsOf = new Map<string, TalkSlot[]>();
@@ -134,7 +121,7 @@ export async function loadTeamStandings(now: Date = new Date(), viewer: Standing
       const at = Date.parse(t.slot_datetime);
       const minutes = typeof t.duration_minutes === "number" && t.duration_minutes > 0 ? t.duration_minutes : 30;
       if (!Number.isFinite(at)) continue;
-      if (t.status !== "pending" && at <= nowMs) {
+      if (t.status !== "pending" && at + minutes * 60_000 <= nowMs) {
         const map = talkContacts.get(t.elemental_team_id) ?? new Map<string, Contact>();
         addContact(map, `talk:${t.mentor_id}`, { name, kind: "talk", at, mine });
         talkContacts.set(t.elemental_team_id, map);
