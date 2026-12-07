@@ -6,6 +6,7 @@ import type { IslandRanking as Ranking } from "@/lib/hackathon/elemental/island-
 import { ELEMENTAL_EVENT_EDITION, type ElementalPublicIsland } from "@/lib/supabase/elemental";
 
 import { ISLAND_COPY } from "./copy";
+import { EventBoard, IslandLearn, type EventBoardProps, type IslandLearnProps } from "./IslandPanels";
 import styles from "./island.module.css";
 import { ElementalIslandMap } from "./live/ElementalIslandMap";
 import { elementLevels, pictureVersion, plotLabel, type IslandViewer } from "./model";
@@ -20,6 +21,10 @@ import { ScreenRefresh } from "./ScreenRefresh";
  * element) and the ranking (HAC-118) are server-rendered here and open in
  * sheets from the controls; on the shared screen the ranking stands beside
  * the island.
+ * Two more sheets reach past the island itself: the lessons (`learn`, only
+ * while /hackathon/island/learn is open) and the event board (`board`: the
+ * schedule and the speaker sessions; the plaza opens it too). Neither shows
+ * on the shared screen.
  *
  * `island` null means the island cannot be read right now. An island with no
  * plots is the plaza alone. Nothing here names a person: plots carry a
@@ -35,6 +40,10 @@ export interface ElementalIslandViewProps {
   viewer?: IslandViewer | null;
   /** Rank and the onsite cut (HAC-118); null or absent hides the ranking. */
   ranking?: Ranking | null;
+  /** The lessons sheet (lessonsOpen()); null or absent hides its button. Ignored on the screen. */
+  learn?: IslandLearnProps | null;
+  /** The event board sheet; null or absent hides its button and the plaza's. Ignored on the screen. */
+  board?: EventBoardProps | null;
 }
 
 type ElementStyle = CSSProperties & { "--el": string };
@@ -118,6 +127,8 @@ export function ElementalIslandView({
   pngPath = "/hackathon/island/png",
   viewer = null,
   ranking = null,
+  learn = null,
+  board = null,
 }: ElementalIslandViewProps) {
   return (
     <main className={`${styles.page}${screen ? ` ${styles.screen}` : ""}`}>
@@ -131,6 +142,8 @@ export function ElementalIslandView({
           alt={island.plots.length > 0 ? ISLAND_COPY.pictureAlt(island.plots.length) : ISLAND_COPY.plazaAlt}
           levels={<LevelBars island={island} />}
           legend={<Legend island={island} />}
+          learn={!screen && learn ? <IslandLearn {...learn} /> : null}
+          board={!screen && board ? <EventBoard {...board} /> : null}
           ranking={ranking ? <IslandRanking ranking={ranking} plots={island.plots} mySlot={screen ? null : (viewer?.slot ?? null)} screen={screen} /> : null}
         />
       ) : (

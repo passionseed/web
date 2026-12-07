@@ -15,6 +15,8 @@ jest.mock("@/components/hackathon/elemental/fonts", () => ({ trirong: { variable
 jest.mock("@/components/hackathon/elemental/island/live/ElementalIslandCanvas", () => ({ __esModule: true, default: () => null }));
 const mockGetUser = jest.fn();
 jest.mock("@/utils/supabase/server", () => ({ createClient: async () => ({ auth: { getUser: () => mockGetUser() } }) }));
+const mockSessions = jest.fn();
+jest.mock("@/lib/supabase/elemental-sessions", () => ({ loadSessions: () => mockSessions() }));
 const mockViewer = jest.fn();
 jest.mock("@/lib/hackathon/elemental/island-viewer", () => ({ loadIslandViewer: (...args: unknown[]) => mockViewer(...args) }));
 
@@ -28,6 +30,12 @@ beforeEach(() => {
   mockIsland.mockReset();
   mockGetUser.mockReset().mockResolvedValue({ data: { user: null } });
   mockViewer.mockReset().mockResolvedValue(null);
+  mockSessions.mockReset().mockResolvedValue({ sessions: [], stored: true });
+  delete process.env.ELEMENTAL_LESSONS;
+});
+
+afterAll(() => {
+  delete process.env.ELEMENTAL_LESSONS;
 });
 
 describe("/hackathon/island page", () => {
@@ -81,5 +89,37 @@ describe("/hackathon/island page", () => {
     mockIsland.mockResolvedValue({ edition: "elemental-2026", plots: [], health: fullHealth() });
     await renderPage({});
     expect(screen.getByRole("img")).toBeInTheDocument();
+  });
+
+  it("offers the lessons only while they are open, keeping the edition on their links", async () => {
+    mockIsland.mockResolvedValue({ edition: "elemental-dryrun", plots: [], health: fullHealth() });
+    await renderPage({ edition: "elemental-dryrun" });
+    expect(screen.queryByRole("button", { name: ISLAND_COPY.learnButton })).not.toBeInTheDocument();
+
+    document.body.innerHTML = "";
+    process.env.ELEMENTAL_LESSONS = "on";
+    await renderPage({ edition: "elemental-dryrun" });
+    fireEvent.click(screen.getByRole("button", { name: ISLAND_COPY.learnButton }));
+    const links = screen.getAllByRole("link");
+    expect(links.length).toBeGreaterThan(1);
+    for (const link of links) expect(link.getAttribute("href")).toMatch(/^\/hackathon\/island\/learn.*\?edition=elemental-dryrun$/);
+  });
+
+  it("shows the event board with the schedule alone when the sessions cannot be read", async () => {
+    mockSessions.mockRejectedValue(new Error("db down"));
+    mockIsland.mockResolvedValue({ edition: "elemental-2026", plots: [], health: fullHealth() });
+    await renderPage({});
+    fireEvent.click(screen.getByRole("button", { name: ISLAND_COPY.boardButton }));
+    const sheet = screen.getByRole("dialog", { name: ISLAND_COPY.boardButton });
+    expect(sheet).toContainElement(screen.getByTestId("island-schedule"));
+    expect(screen.queryByTestId("speaker-sessions")).not.toBeInTheDocument();
+  });
+
+  it("never reads the sessions or shows the new sheets on the shared screen", async () => {
+    process.env.ELEMENTAL_LESSONS = "on";
+    mockIsland.mockResolvedValue({ edition: "elemental-2026", plots: [], health: fullHealth() });
+    await renderPage({ screen: "1" });
+    expect(mockSessions).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 });

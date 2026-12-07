@@ -119,6 +119,15 @@
   display: block;
 }
 
+/* The plot group covers the island; taps between plots pass through it (to the plaza's button below). */
+.hotspots {
+  pointer-events: none;
+}
+
+.hotspots .hotspot {
+  pointer-events: auto;
+}
+
 .picture img {
   display: block;
   width: 100%;
@@ -269,7 +278,7 @@
 }
 
 .titleCard[data-open="true"],
-.titleCard:has(.hudButton) {
+.titleCard:has(> .hudButton) {
   padding-bottom: 12px;
 }
 
@@ -317,6 +326,14 @@
 .titleCard .hudButton {
   justify-self: start;
   margin-right: 8px;
+}
+
+/* The whole island / close up toggle sits in the title row, so the control bar keeps one row. */
+.titleRow .zoomButton {
+  flex: none;
+  margin: 0 0 0 auto;
+  padding: 8px 10px;
+  font-size: 14px;
 }
 
 .foldButton {
@@ -696,6 +713,139 @@
 }
 
 
+
+/* ---------------------------------------------------------------- learn and the event board */
+
+/* The plot-list sheet: the level bars, then the plots. */
+.panelStack {
+  display: grid;
+  gap: 24px;
+}
+
+.panelLede,
+.panelGroupWhen,
+.panelMeta,
+.scheduleNotes {
+  margin: 0;
+  color: var(--text-dim);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.panelGroup {
+  display: grid;
+  gap: 4px;
+  margin-top: 20px;
+}
+
+.panelGroupTitle {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+.panelList,
+.schedule,
+.scheduleItems,
+.scheduleNotes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.panelList {
+  margin-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+/* A lesson row: the whole row is the link, at least 48px tall. */
+.panelRow {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  min-height: 48px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.panelRowBody {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.panelRow:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .panelRow:hover .project {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+.schedule {
+  border-top: 1px solid var(--line);
+}
+
+.scheduleDay {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  gap: 12px;
+  padding: 10px 0 10px 9px;
+  border-bottom: 1px solid var(--line);
+  border-left: 3px solid transparent;
+}
+
+/* Past days step back; today carries the plain white tag and a rule on the left. */
+.scheduleDay[data-state="past"] {
+  color: var(--text-dim);
+  opacity: 0.6;
+}
+
+.scheduleDay[data-state="today"] {
+  border-left-color: var(--text);
+}
+
+.scheduleDate {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.scheduleDate .mineTag {
+  display: table;
+  margin: 4px 0 0;
+}
+
+.scheduleItems {
+  display: grid;
+  gap: 4px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.scheduleTime {
+  margin-right: 8px;
+  font-family: var(--font-space-mono), ui-monospace, monospace;
+  font-size: 13px;
+}
+
+.scheduleNotes {
+  display: grid;
+  gap: 4px;
+  margin-top: 12px;
+}
+
+.boardSessions {
+  margin-top: 28px;
+}
 
 /* ---------------------------------------------------------------- unavailable */
 
