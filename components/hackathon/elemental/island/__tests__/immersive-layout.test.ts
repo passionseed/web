@@ -1,6 +1,6 @@
 import { scrollToCentre } from "@/lib/shift-island/live/world";
 
-import { CLOSE_SCALE, CLOSE_TILES, HUD_ROOM, HUD_ROOM_MINE, SCREEN_ROOM, canZoom, closeScale, fitScale, immersiveLayout, type ImmersiveInput } from "../live/layout";
+import { CLOSE_SCALE, CLOSE_TILES, HUD_ROOM, HUD_ROOM_MINE, SCREEN_ROOM, canZoom, closeScale, fitScale, immersiveLayout, viewCentre, type ImmersiveInput } from "../live/layout";
 import { PICTURE_SIZE, plotHotspots } from "../model";
 
 const NONE = { top: 0, right: 0, bottom: 0, left: 0 };
@@ -76,6 +76,10 @@ describe("the full-screen island's layout", () => {
     const sideways: ImmersiveInput = { viewW: 844, viewH: 390, dpr: 3, sceneW: 1600, sceneH: 1152, safe: { top: 0, right: 47, bottom: 21, left: 47 }, whole: false };
     expect(closeScale(sideways)).toBeGreaterThanOrEqual(CLOSE_SCALE);
     for (const input of [PHONE, desk, sideways]) expect((closeScale(input) * input.dpr) % 1).toBe(0);
+    // A fractional-dpr Android rounds CLOSE_SCALE up to whole device pixels (3 px per native px, not 2.625).
+    const pixel = { ...PHONE, viewW: 412, viewH: 915, dpr: 2.625 };
+    expect(closeScale(pixel)).toBeCloseTo(3 / 2.625, 9);
+    expect(Math.round(closeScale(pixel) * pixel.dpr * 1e9) / 1e9 % 1).toBe(0);
     // Never smaller than the whole island on a screen bigger than it.
     const huge = { ...desk, viewW: 8000, viewH: 8000, dpr: 1 };
     expect(closeScale(huge)).toBeGreaterThanOrEqual(fitScale(huge));
@@ -91,6 +95,23 @@ describe("the full-screen island's layout", () => {
     const l = immersiveLayout({ ...DESKTOP, viewW: 1920, viewH: 1080, room: SCREEN_ROOM });
     expect(l.island.y + l.island.h).toBeLessThanOrEqual(1080 - SCREEN_ROOM.bottom + 1);
     expect(l.island.h).toBeGreaterThan(900);
+  });
+
+  it("keeps the point in the middle of the view when a desktop window crosses a scale step", () => {
+    const view = (input: ImmersiveInput) => ({ w: input.viewW, h: input.viewH });
+    const wide = { ...DESKTOP, whole: false };
+    const narrow = { ...wide, viewW: 1100 };
+    const before = immersiveLayout(wide);
+    const after = immersiveLayout(narrow);
+    expect(after.scale).not.toBe(before.scale);
+    const target = { x: 30, y: 62 };
+    const scroll = scrollToCentre(before, view(wide), target, NONE);
+    const kept = viewCentre(before, view(wide), scroll, NONE);
+    expect(kept.x).toBeCloseTo(target.x, 0);
+    expect(kept.y).toBeCloseTo(target.y, 0);
+    // The same plot sits in the middle of the narrower window.
+    const again = scrollToCentre(after, view(narrow), kept, NONE);
+    expect(viewCentre(after, view(narrow), again, NONE).x).toBeCloseTo(target.x, 0);
   });
 
   it("works with SHIFT's scrollToCentre: a plot lands in the middle of a phone", () => {

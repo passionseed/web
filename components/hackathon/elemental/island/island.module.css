@@ -169,6 +169,8 @@
   border-radius: 2px;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
+  /* Arrow keys scroll the next plot clear of the floating title card and control bar. */
+  scroll-margin: calc(var(--room-top) + env(safe-area-inset-top) + 8px) 16px calc(var(--room-bottom) + env(safe-area-inset-bottom) + 8px);
 }
 
 .world[data-zoom="whole"] .hotspot {

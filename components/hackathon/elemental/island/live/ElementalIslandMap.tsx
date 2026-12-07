@@ -21,13 +21,13 @@ import { useReducedMotion } from "@/components/shift/island/useReducedMotion";
 import { ELEMENT_LABELS } from "@/lib/elemental/core/elements";
 import type { Orientation } from "@/lib/elemental/island/layout";
 import type { Rect } from "@/lib/shift-island/live/geometry";
-import { scrollToCentre } from "@/lib/shift-island/live/world";
+import { scrollToCentre, type Insets, type WorldLayout } from "@/lib/shift-island/live/world";
 import type { ElementalPublicIsland } from "@/lib/supabase/elemental";
 
 import { ISLAND_COPY } from "../copy";
 import styles from "../island.module.css";
 import { PICTURE_SIZE, elementLevels, liveVersion, plazaPoint, plotHotspots, plotSheet, viewerPlot, type IslandViewer } from "../model";
-import { HUD_ROOM, HUD_ROOM_MINE, SCREEN_ROOM, canZoom, immersiveLayout } from "./layout";
+import { HUD_ROOM, HUD_ROOM_MINE, SCREEN_ROOM, canZoom, immersiveLayout, viewCentre } from "./layout";
 import { PlotSheet } from "./PlotSheet";
 import { SheetFrame } from "./SheetFrame";
 
@@ -121,17 +121,29 @@ export function ElementalIslandMap({ island, screen, viewer, src, alt, levels, l
   // Before the screen is measured (and in jsdom) a phone still gets the toggle; a landscape screen only when it helps.
   const showZoom = interactive && (measure ? canZoom({ ...measure, whole: false }) : orientation !== "landscape");
 
-  // Start on the student's plot (or the plaza) whenever the scale or the world changes.
-  const centreKey = layout ? `${layout.scale}|${layout.world.w}x${layout.world.h}|${mine?.slot ?? "-"}` : null;
+  // Open on the student's plot (or the plaza). Afterwards a resize or a zoom change keeps the point
+  // that was in the middle of the view, so a desktop crossing a scale step never jumps back.
+  const placed = useRef<{ anchor: string; layout: WorldLayout; view: { w: number; h: number }; safe: Insets } | null>(null);
+  const anchor = `${orientation ?? "-"}|${mine?.slot ?? "-"}`;
+  const centreKey = layout ? `${layout.scale}|${layout.world.w}x${layout.world.h}|${anchor}` : null;
   useEffect(() => {
     const element = world.current;
     if (!element || !layout || !box) return;
-    const spot = mine ? hotspots.find((h) => h.slot === mine.slot) : undefined;
-    const point = spot ? { x: spot.x + spot.w / 2, y: spot.y + spot.h / 2 } : plaza;
-    const at = scrollToCentre(layout, { w: box.w, h: box.h }, point, box.safe ?? NO_INSETS);
+    const safe = box.safe ?? NO_INSETS;
+    const view = { w: box.w, h: box.h };
+    const last = placed.current;
+    let point: { x: number; y: number };
+    if (last && last.anchor === anchor) {
+      point = viewCentre(last.layout, last.view, { left: element.scrollLeft, top: element.scrollTop }, last.safe);
+    } else {
+      const spot = mine ? hotspots.find((h) => h.slot === mine.slot) : undefined;
+      point = spot ? { x: spot.x + spot.w / 2, y: spot.y + spot.h / 2 } : plaza;
+    }
+    const at = scrollToCentre(layout, view, point, safe);
     element.scrollLeft = at.left;
     element.scrollTop = at.top;
-    // The key stands for the layout, the box and the plot.
+    placed.current = { anchor, layout, view, safe };
+    // The key stands for the layout, the box's size and the anchor.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [centreKey, hotspots, plaza]);
 
@@ -165,7 +177,10 @@ export function ElementalIslandMap({ island, screen, viewer, src, alt, levels, l
     event.preventDefault();
     const slot = hotspots[next].slot;
     setActiveSlot(slot);
-    event.currentTarget.querySelector<HTMLButtonElement>(`[data-slot="${slot}"]`)?.focus();
+    const button = event.currentTarget.querySelector<HTMLButtonElement>(`[data-slot="${slot}"]`);
+    button?.focus({ preventScroll: true });
+    // Clear of the title card and the control bar (the hotspot's scroll-margin), not just on screen.
+    button?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
   }
 
   const size = screen ? PICTURE_SIZE.landscape : PICTURE_SIZE.portrait;
@@ -237,7 +252,11 @@ export function ElementalIslandMap({ island, screen, viewer, src, alt, levels, l
                       data-slot={h.slot}
                       data-mine={isMine ? "true" : undefined}
                       tabIndex={h.slot === tabSlot ? 0 : -1}
-                      onFocus={() => setActiveSlot(h.slot)}
+                      onFocus={() => {
+                        setActiveSlot(h.slot);
+                        // The explanation folds for a keyboard player too, so it never covers the focused plot.
+                        setLedeChoice(false);
+                      }}
                       style={{ left: `${h.x + h.w / 2}%`, top: `${h.y + h.h / 2}%`, ["--w" as string]: `${h.w}%`, ["--h" as string]: `${h.h}%` }}
                       aria-label={isMine ? `${name} ${ISLAND_COPY.mine}` : name}
                       title={labels ? undefined : sheet.name}

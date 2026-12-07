@@ -19,7 +19,7 @@
  *   of sea on every side so no plot has to sit under the controls.
  */
 import { TILE } from "@/bot/src/quests/island/scene";
-import type { Insets, WorldLayout } from "@/lib/shift-island/live/world";
+import { HUD_RESERVE, type Insets, type WorldLayout } from "@/lib/shift-island/live/world";
 
 /** Room kept clear for the overlays, CSS px on top of the safe-area insets. */
 export interface Room {
@@ -89,7 +89,30 @@ export function closeScale(input: ImmersiveInput): number {
   const dpr = finite(input.dpr, 1);
   const across = Math.max(1, input.viewW - input.safe.left - input.safe.right);
   const even = Math.floor((across / (CLOSE_TILES * TILE)) * dpr) / dpr;
-  return Math.max(CLOSE_SCALE, even, fitScale(input));
+  // CLOSE_SCALE itself is rounded up to the grid too: 1 CSS px is 2.625 device px on some phones.
+  const close = Math.ceil(Math.max(CLOSE_SCALE, even) * dpr - 1e-9) / dpr;
+  return Math.max(close, fitScale(input));
+}
+
+/**
+ * The point in the middle of the view, percent of the island: the inverse of
+ * SHIFT's scrollToCentre (unclamped), so a resize or a zoom change can keep
+ * what the player was looking at instead of jumping back to the plaza.
+ */
+export function viewCentre(
+  layout: WorldLayout,
+  view: { w: number; h: number },
+  scroll: { left: number; top: number },
+  safe: Insets
+): { x: number; y: number } {
+  const top = safe.top + HUD_RESERVE.top;
+  const bottom = safe.bottom + HUD_RESERVE.bottom;
+  const roomMid = top + (view.h - top - bottom) / 2;
+  const clamp = (v: number) => Math.min(100, Math.max(0, v));
+  return {
+    x: clamp(((scroll.left + view.w / 2 - layout.island.x) / Math.max(1, layout.island.w)) * 100),
+    y: clamp(((scroll.top + roomMid - layout.island.y) / Math.max(1, layout.island.h)) * 100),
+  };
 }
 
 export function immersiveLayout(input: ImmersiveInput): WorldLayout {
