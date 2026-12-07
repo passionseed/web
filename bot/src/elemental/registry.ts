@@ -23,6 +23,11 @@ import { feature as mentor } from "./features/mentor";
 import { feature as teamroom } from "./features/teamroom";
 import { feature as ticket } from "./features/ticket";
 import { feature as vcboard } from "./features/vcboard";
+import { feature as teamnotes } from "./features/teamnotes";
+import { feature as learn } from "./features/learn";
+import { feature as voiceconsent } from "./features/voiceconsent";
+import { feature as voicedm } from "./features/voicedm";
+import { feature as voicelog } from "./features/voicelog";
 
 /**
  * The fixed list of Elemental features. Each later ticket replaces its own
@@ -47,6 +52,11 @@ export const FEATURES: readonly ElementalFeature[] = [
   teamroom,
   ticket,
   vcboard,
+  teamnotes,
+  learn,
+  voicelog,
+  voiceconsent,
+  voicedm,
 ];
 
 /** The one staff command every feature's staff tools hang off: /el <tool>. */

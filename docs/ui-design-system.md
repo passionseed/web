@@ -2163,3 +2163,30 @@ focus and visibility events from the same return. The toolbar and quest canvas
 section also offer an explicit refresh with a busy state. Keep the open sheet,
 unsent text and valid note selections while fresh data loads; never reload the
 whole document or treat a canvas edit as an approved quest.
+
+## App chrome checklist
+
+Checked rules from the whiteboard design review (HAC-119, 2026-12-07). Apply them to any tool
+surface (boards, panels, dialogs), including third-party UI we restyle.
+
+1. Anything clickable has text at 4.5:1 or more. Library greys fail on our paper: Excalidraw's
+   `#999` menu text measured 2.6:1 and its `#b8b8b8` hint 1.8:1 on `#f5f5f3`. Use
+   `--wb-text-mid` for actions and `--wb-text-soft` for hints.
+2. An outline that is the only thing identifying a control is 3:1 or more against its ground
+   (a toolbar shape on the card measured 1.6:1 with `--wb-rule`; use `--wb-field-line`).
+3. Thai is never letter-spaced, and Thai labels and hints use a line height of 1.5 or more.
+4. No numbered or tracked section labels ("01 เกม"): a section label is a plain small word.
+5. A state that needs the person to act (offline, a save failing) shows words, not only an
+   icon with a tooltip: phones have no hover. Two states never share one icon.
+6. Every panel that loads data has three different states: loading (`role="status"` with
+   words), failed (with a retry button) and empty. A failed fetch never says "nothing yet".
+7. Under `@media (pointer: coarse)`, every control a finger has to hit is 44px, or grows an
+   invisible 44px hit area.
+8. The primary (bloom) button does exactly what its label says for that viewer. If a role only
+   gets a list, the button is plain and named for the list.
+9. Reduced motion also covers motion started from JavaScript: camera moves
+   (`animate: !reduced`) and `scrollIntoView` (`behavior: "auto"`), not just CSS.
+10. A floating card (comment composer, popover) is clamped inside `window.visualViewport` with
+    12px margins, so a phone keyboard or edge never hides it.
+11. English-only strings from a library are replaced with our bilingual labels, or hidden on
+    touch when they describe mouse or keyboard actions.

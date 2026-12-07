@@ -43,7 +43,7 @@ import { createKeyedQueue } from "../queue";
 import { buildRegistry } from "../registry";
 import { ELEMENTS, type ElementKey } from "../roles";
 import { setMemberRolesPortFactory } from "../staffcheck";
-import { canUsePanel, channelSlug, slotName, teamRoomNames, type NamedTeam } from "../teamRoom";
+import { ELEMENT_EMOJI, canUsePanel, channelSlug, slotName, teamRoomNames, type NamedTeam } from "../teamRoom";
 import { feature as teamroomFeature } from "../features/teamroom";
 import { ROOM } from "../copy/teamRoom";
 import { openRoomPlan, VOICE_LOCK_DENY, VOICE_STAFF_ALLOW, VOICE_VIEW_ALLOW, VOICE_VIEW_DENY } from "../channels";
@@ -1599,8 +1599,8 @@ describe("team voice rooms in the channel sync", () => {
     const text = guild.byId(t.channelId!);
     const voice = guild.byId(t.voiceId!);
     expect(voice.kind).toBe("voice");
-    // The voice room carries the project name as typed; the text channel its slug.
-    expect(voice.name).toBe(t.name);
+    // The voice room carries the element's emoji and the project name as typed; the text channel its slug.
+    expect(voice.name).toBe(`${ELEMENT_EMOJI.fire} ${t.name}`);
     expect(channelSlug(voice.name)).toBe(text.name);
     expect(voice.parentId).toBe(text.parentId);
     // Unlocked from the start (Big, 2026-12-06): every Paid student may connect.
@@ -1654,7 +1654,8 @@ describe("team voice rooms in the channel sync", () => {
     expect(await enqueueTeamChannel(rt, GUILD, t.id)).toBe("synced");
     const voice = guild.byId(t.voiceId!);
     expect(voice.id).toBe(voiceId);
-    expect(voice.name).toBe(t.name);
+    // The new element's emoji replaces the old one.
+    expect(voice.name).toBe(`${ELEMENT_EMOJI.water} ${t.name}`);
     expect(voice.parentId).toBe(guild.byId(t.channelId!).parentId);
     expect(CATS.water).toContain(voice.parentId);
   });
@@ -1662,7 +1663,7 @@ describe("team voice rooms in the channel sync", () => {
   test("a voice room made before a crash is reused; one another team owns never is", async () => {
     const { db, rt, guild } = setup();
     const t = db.liveTeamFixture("air", [A, B]);
-    const name = t.name;
+    const name = `${ELEMENT_EMOJI.air} ${t.name}`;
     const orphan: FakeChannel = { id: snow(), name, parentId: CATS.air[0], kind: "voice", overwrites: [], messages: [] };
     guild.channels.push(orphan);
     expect(await enqueueTeamChannel(rt, GUILD, t.id)).toBe("created");
@@ -1673,7 +1674,7 @@ describe("team voice rooms in the channel sync", () => {
     const { db: db2, rt: rt2, guild: guild2 } = setup();
     const other = db2.liveTeamFixture("water", [user(20), user(21)]);
     const mine = db2.liveTeamFixture("air", [A, B]);
-    const theirs: FakeChannel = { id: snow(), name: mine.name, parentId: CATS.air[0], kind: "voice", overwrites: [], messages: [] };
+    const theirs: FakeChannel = { id: snow(), name: `${ELEMENT_EMOJI.air} ${mine.name}`, parentId: CATS.air[0], kind: "voice", overwrites: [], messages: [] };
     guild2.channels.push(theirs);
     other.voiceId = theirs.id;
     expect(await enqueueTeamChannel(rt2, GUILD, mine.id)).toBe("created");
@@ -1787,17 +1788,25 @@ describe("team room names", () => {
     expect(channelSlug("🔥🔥🔥")).toBe("");
   });
 
-  test("text is the slug, voice the name as typed, the plot name in the topic", () => {
+  test("text is the slug, voice the element emoji and the name as typed, the plot name in the topic", () => {
     const names = teamRoomNames(named("a", 7, "Rain  Catcher"), []);
-    expect(names).toEqual({ text: "rain-catcher", voice: "Rain Catcher", topic: ROOM.topic(7, "fire", "fire-07") });
+    expect(names).toEqual({ text: "rain-catcher", voice: "🔥 Rain Catcher", topic: ROOM.topic(7, "fire", "fire-07") });
+  });
+
+  test("each element's voice room starts with its own emoji; another element renames the room", () => {
+    const voices = ELEMENTS.map((element) => teamRoomNames(named("a", 7, "Rain Catcher", element), []).voice);
+    expect(voices).toEqual(ELEMENTS.map((element) => `${ELEMENT_EMOJI[element]} Rain Catcher`));
+    expect(new Set(Object.values(ELEMENT_EMOJI)).size).toBe(ELEMENTS.length);
+    // One code point each: no variation selector for Discord to drop, so the audit never loops on a rename.
+    for (const emoji of Object.values(ELEMENT_EMOJI)) expect([...emoji]).toHaveLength(1);
   });
 
   test("duplicate names: every team sharing the slug gets its plot as a suffix, whoever synced first", () => {
     const a = named("a", 3, "Rocket");
     const b = named("b", 12, "rocket!", "water");
     const c = named("c", 20, "Other");
-    expect(teamRoomNames(a, [a, b, c])).toMatchObject({ text: "rocket-03", voice: "Rocket (03)" });
-    expect(teamRoomNames(b, [a, b, c])).toMatchObject({ text: "rocket-12", voice: "rocket! (12)" });
+    expect(teamRoomNames(a, [a, b, c])).toMatchObject({ text: "rocket-03", voice: "🔥 Rocket (03)" });
+    expect(teamRoomNames(b, [a, b, c])).toMatchObject({ text: "rocket-12", voice: "💧 rocket! (12)" });
     expect(teamRoomNames(c, [a, b, c]).text).toBe("other");
     // A name equal to another team's suffixed name is suffixed too; a server channel's name is never taken.
     expect(teamRoomNames(named("d", 9, "rocket-03"), [a, b, named("d", 9, "rocket-03")]).text).toBe("rocket-03-09");
@@ -1805,7 +1814,7 @@ describe("team room names", () => {
   });
 
   test("a name with nothing left after the slug falls back to the plot name", () => {
-    expect(teamRoomNames(named("a", 7, "🔥🔥🔥"), [])).toMatchObject({ text: slotName("fire", 7), voice: "🔥🔥🔥" });
+    expect(teamRoomNames(named("a", 7, "🔥🔥🔥"), [])).toMatchObject({ text: slotName("fire", 7), voice: "🔥 🔥🔥🔥" });
   });
 
   test("a rename: the audit flags the team and the sync renames both rooms; a clash gets suffixes", async () => {
@@ -1822,7 +1831,7 @@ describe("team room names", () => {
     expect(await auditTeamChannels(rt, () => guild)).toBe(1);
     await rt.queues.channels.idle();
     expect(guild.byId(t.channelId!).name).toBe("soil-sensor");
-    expect(guild.byId(t.voiceId!).name).toBe("Soil Sensor");
+    expect(guild.byId(t.voiceId!).name).toBe(`${ELEMENT_EMOJI.fire} Soil Sensor`);
     expect(memberIds(guild.byId(t.channelId!))).toEqual([A, B].sort());
 
     u.name = "soil sensor!";

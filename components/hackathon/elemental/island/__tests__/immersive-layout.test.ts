@@ -1,6 +1,6 @@
 import { scrollToCentre } from "@/lib/shift-island/live/world";
 
-import { CLOSE_SCALE, CLOSE_TILES, HUD_ROOM, HUD_ROOM_MINE, SCREEN_ROOM, canZoom, closeScale, fitScale, immersiveLayout, viewCentre, type ImmersiveInput } from "../live/layout";
+import { CLOSE_SCALE, CLOSE_TILES, HUD_ROOM, HUD_ROOM_MINE, SCREEN_RANKING_W, SCREEN_ROOM, SCREEN_ROOM_RANKED, canZoom, closeScale, fitScale, immersiveLayout, viewCentre, type ImmersiveInput } from "../live/layout";
 import { PICTURE_SIZE, plotHotspots } from "../model";
 
 const NONE = { top: 0, right: 0, bottom: 0, left: 0 };
@@ -112,6 +112,13 @@ describe("the full-screen island's layout", () => {
     // The same plot sits in the middle of the narrower window.
     const again = scrollToCentre(after, view(narrow), kept, NONE);
     expect(viewCentre(after, view(narrow), again, NONE).x).toBeCloseTo(target.x, 0);
+  });
+
+  it("keeps the shared screen's ranking panel clear of the island", () => {
+    const l = immersiveLayout({ ...DESKTOP, viewW: 1920, viewH: 1080, room: SCREEN_ROOM_RANKED });
+    expect(l.fits).toBe(true);
+    expect(l.island.x + l.island.w).toBeLessThanOrEqual(1920 - 16 - SCREEN_RANKING_W);
+    expect(l.island.x).toBeGreaterThanOrEqual(16);
   });
 
   it("works with SHIFT's scrollToCentre: a plot lands in the middle of a phone", () => {

@@ -21,7 +21,9 @@ import { STAFF_IDS_FN, STAFF_TTL_MS } from "./teamBoard";
  * a suffix (rocket-03, "Rocket (03)"), so names stay unique without depending
  * on who synced first. A name with nothing left after slugging falls back to
  * the plot name (fire-07). The plot name always stays in the channel topic,
- * so staff still find a team by its plot.
+ * so staff still find a team by its plot. The voice room starts with its
+ * element's emoji (ELEMENT_EMOJI, Big, 2026-12-07), so a team's element shows
+ * in the voice list; picking another element renames the room.
  *
  * Open. Only the voice room ever opens (Big, 2026-12-06): a team's text
  * channel is always private to the team and its staff, so one team never
@@ -53,10 +55,23 @@ export function channelSlug(raw: string): string {
   return [...slug].slice(0, CHANNEL_NAME_MAX - 5).join("").replace(/-+$/, "");
 }
 
-/** The voice room's name: the project name as typed, spaces collapsed. */
+/** The voice room's name: the project name as typed, spaces collapsed; room left for the emoji and a plot suffix. */
 export function voiceName(raw: string): string {
-  return [...raw.replace(/\s+/g, " ").trim()].slice(0, CHANNEL_NAME_MAX - 6).join("").trim();
+  return [...raw.replace(/\s+/g, " ").trim()].slice(0, CHANNEL_NAME_MAX - 10).join("").trim();
 }
+
+/**
+ * Each element's emoji, at the front of a team's voice room (Big, 2026-12-07:
+ * "make each team vc has emoji for selected elements"). Single code points
+ * (no variation selector), so the name Discord stores is the name asked.
+ */
+export const ELEMENT_EMOJI: Readonly<Record<ElementKey, string>> = {
+  water: "💧",
+  earth: "🌍",
+  air: "💨",
+  fire: "🔥",
+  aether: "✨",
+};
 
 export interface NamedTeam {
   team_id: string;
@@ -85,8 +100,8 @@ export function teamRoomNames(team: NamedTeam, others: readonly NamedTeam[], res
   const fallback = slotName(team.element, team.slot);
   const topic = ROOM.topic(team.slot, team.element, fallback);
   const base = channelSlug(team.project_name);
-  const voice = voiceName(team.project_name);
-  if (!base) return { text: fallback, voice: voice || fallback, topic };
+  const voice = `${ELEMENT_EMOJI[team.element]} ${voiceName(team.project_name) || fallback}`;
+  if (!base) return { text: fallback, voice, topic };
   const clash = (other: NamedTeam) => {
     if (other.team_id === team.team_id) return false;
     const theirs = channelSlug(other.project_name);
@@ -94,7 +109,7 @@ export function teamRoomNames(team: NamedTeam, others: readonly NamedTeam[], res
     return theirs === base || (theirs !== "" && `${theirs}-${pad(other.slot)}` === base);
   };
   const dup = reserved.has(base) || others.some(clash);
-  return dup ? { text: `${base}-${pad(team.slot)}`, voice: `${voice || fallback} (${pad(team.slot)})`, topic } : { text: base, voice: voice || fallback, topic };
+  return dup ? { text: `${base}-${pad(team.slot)}`, voice: `${voice} (${pad(team.slot)})`, topic } : { text: base, voice, topic };
 }
 
 // ---------------------------------------------------------------------------

@@ -22,6 +22,7 @@ import type { ElementalEnv } from "./env";
 import { startHeartbeat, type Heartbeat } from "./heartbeat";
 import { parseCid } from "./ids";
 import { createKeyedQueue } from "./queue";
+import { handleDmChoice } from "./features/voiceconsent";
 import { registry, type Registry } from "./registry";
 
 /**
@@ -44,7 +45,12 @@ function commandKey(i: Interaction): string | null {
 
 /** Routes one interaction. Ignores other guilds and other modules' custom ids; never throws. */
 export async function handleElementalInteraction(rt: ElementalRuntime, i: Interaction, reg: Registry = registry()): Promise<void> {
-  if (!isElementalGuild(rt.env.guildIds, i) || !i.inGuild()) return;
+  if (!i.inGuild()) {
+    // The voice-notice DM's buttons (features/voiceconsent.ts); every other DM is not ours.
+    if (i.isButton()) await handleDmChoice(rt, i).catch((error: unknown) => console.error(`[elemental] DM choice failed: ${(error as Error)?.name ?? "error"}`));
+    return;
+  }
+  if (!isElementalGuild(rt.env.guildIds, i)) return;
   try {
     if (i.isAutocomplete()) {
       const handler = reg.autocomplete.get(commandKey(i) ?? "");

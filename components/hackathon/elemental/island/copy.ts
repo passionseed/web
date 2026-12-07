@@ -73,4 +73,6 @@ export const ISLAND_COPY = {
   levelsButton: "ระดับธาตุ",
   // [TH-REVIEW] floating button that opens the list of plots (short, it sits on the map).
   legendButton: "รายชื่อแปลง",
+  // [TH-REVIEW] control-bar button that opens the ranking (HAC-118) in a sheet.
+  rankingButton: "อันดับ",
 } as const;

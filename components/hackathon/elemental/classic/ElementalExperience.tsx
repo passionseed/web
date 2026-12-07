@@ -395,6 +395,12 @@ function ElementalExperienceInner({
                 ))}
                 <dt className="font-semibold">ผู้ชนะแต่ละธาตุ</dt>
                 <dd style={{ color: EL.inkSoft }}>เครดิต Claude ฿{ELEMENTAL.elementPrizeCreditBaht.toLocaleString("en-US")}</dd>
+                {ELEMENTAL.sponsorPrizes.map((s) => (
+                  <div key={s.sponsor} className="contents">
+                    <dt className="font-semibold">{s.sponsor}</dt>
+                    <dd style={{ color: EL.inkSoft }}>{s.th}</dd>
+                  </div>
+                ))}
               </dl>
             </div>
           </div>

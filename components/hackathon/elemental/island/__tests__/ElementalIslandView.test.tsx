@@ -3,6 +3,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { BOARD_COPY } from "@/lib/elemental/board/copy";
 
 import { fullHealth } from "@/lib/elemental/island/healing";
+import { RANK_COPY, rankIslandTeams } from "@/lib/hackathon/elemental/island-rank";
 import type { ElementalPublicIsland, ElementalPublicPlot } from "@/lib/supabase/elemental";
 
 const mockRefresh = jest.fn();
@@ -326,5 +327,31 @@ describe("island model", () => {
 
   it("levels are zero with no teams", () => {
     expect(elementLevels([]).every((l) => l.level === 0 && l.fill === 0 && l.teams === 0)).toBe(true);
+  });
+});
+
+describe("the ranking on the full-screen island (HAC-118)", () => {
+  const ranked = () => {
+    const isl = island(SEEDED)!;
+    return { isl, ranking: rankIslandTeams(isl.plots.map((p, i) => ({ slot: p.slot, counted: p.counted, scores: [90 - i] }))) };
+  };
+
+  it("opens the ranking in a sheet from the control bar, and hides the button without one", () => {
+    const { isl, ranking } = ranked();
+    const { unmount } = render(<ElementalIslandView island={isl} ranking={ranking} />);
+    expect(screen.queryByTestId("island-ranking")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: ISLAND_COPY.rankingButton }));
+    const sheet = screen.getByTestId("island-ranking-sheet");
+    expect(within(sheet).getByRole("heading", { name: RANK_COPY.heading })).toBeInTheDocument();
+    unmount();
+    render(<ElementalIslandView island={isl} />);
+    expect(screen.queryByRole("button", { name: ISLAND_COPY.rankingButton })).toBeNull();
+  });
+
+  it("stands the ranking beside the island on the shared screen, with no buttons", () => {
+    const { isl, ranking } = ranked();
+    render(<ElementalIslandView island={isl} ranking={ranking} screen />);
+    expect(screen.getByTestId("island-ranking")).toBeInTheDocument();
+    expect(screen.queryAllByRole("button")).toHaveLength(0);
   });
 });

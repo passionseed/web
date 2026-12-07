@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { trirong } from "@/components/hackathon/elemental/fonts";
 import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
+import { VOICE_NOTICE, VOICE_NOTICE_ANCHOR } from "@/lib/elemental/voice/notice";
 import { ADULT_AGE } from "@/lib/hackathon/elemental/registration";
 import { SHIFT_PAYMENT } from "@/lib/content/shift-cohort";
 
@@ -13,9 +14,9 @@ export const metadata: Metadata = {
   alternates: { canonical: "/hackathon/elemental/terms" },
 };
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+function Section({ id, title, children }: { id?: string; title: string; children: ReactNode }) {
   return (
-    <section className="space-y-2 border-t pt-6" style={{ borderColor: "rgba(29,33,31,0.12)" }}>
+    <section id={id} className="scroll-mt-6 space-y-2 border-t pt-6" style={{ borderColor: "rgba(29,33,31,0.12)" }}>
       <h2 className="text-xl" style={{ fontFamily: EL_FONT.display, fontWeight: 400 }}>{title}</h2>
       <div className="space-y-2 text-base leading-relaxed">{children}</div>
     </section>
@@ -23,6 +24,38 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 const link = "underline underline-offset-4";
+
+function Lines({ lines }: { lines: readonly string[] }) {
+  return (
+    <ul className="list-disc space-y-1 pl-5">
+      {lines.map((line) => (
+        <li key={line}>{line}</li>
+      ))}
+    </ul>
+  );
+}
+
+/**
+ * The voice-room log notice (HAC-117), the page the bot's Discord post links
+ * to (#voice-log). Thai first, English below, a part for parents in each.
+ * Copy: lib/elemental/voice/notice.ts, shared with the bot.
+ */
+function VoiceLogSection() {
+  const { th, en } = VOICE_NOTICE;
+  return (
+    <Section id={VOICE_NOTICE_ANCHOR} title={th.title}>
+      <Lines lines={th.lines} />
+      <h3 className="pt-2 font-medium">{th.parentsTitle}</h3>
+      <Lines lines={th.parents} />
+      <div lang="en" className="space-y-2 pt-4 text-sm" style={{ color: EL.inkSoft }}>
+        <h3 className="font-medium">{en.title}</h3>
+        <Lines lines={en.lines} />
+        <h3 className="pt-2 font-medium">{en.parentsTitle}</h3>
+        <Lines lines={en.parents} />
+      </div>
+    </Section>
+  );
+}
 
 /**
  * What someone agrees to when they sign up for Elemental. The sign-up's
@@ -72,6 +105,8 @@ export default function ElementalTermsPage() {
           </p>
           <p>ทีมงานจะติดต่อเรื่องกิจกรรมอื่นหลังจบงาน เฉพาะคนที่ติ๊กยินยอมไว้ตอนสมัคร</p>
         </Section>
+
+        <VoiceLogSection />
 
         <Section title="ติดต่อทีมงาน">
           <p>ทักไลน์ {SHIFT_PAYMENT.lineId}</p>

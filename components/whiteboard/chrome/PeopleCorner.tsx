@@ -2,7 +2,7 @@
 
 import { CaptureUpdateAction } from "@excalidraw/excalidraw";
 import type { ExcalidrawImperativeAPI, SocketId } from "@excalidraw/excalidraw/types";
-import { Share2 } from "lucide-react";
+import { Share2, Users } from "lucide-react";
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import type { PresentUser } from "../useWhiteboardSync";
@@ -71,6 +71,7 @@ export const PeopleCorner = memo(function PeopleCorner({
   timer,
   mentor,
   onShare,
+  canShare = false,
 }: {
   api: ExcalidrawImperativeAPI | null;
   present: PresentUser[];
@@ -79,7 +80,21 @@ export const PeopleCorner = memo(function PeopleCorner({
   /** Staff only: opens the Mentor dashboard. */
   mentor?: ReactNode;
   onShare: () => void;
+  /** Only the owner can share; everyone else opens the member list, so the button says so and drops the bloom. */
+  canShare?: boolean;
 }) {
+  // The title card on the left takes whatever this card leaves (whiteboard.css, --wb-right-w).
+  const cornerRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = cornerRef.current;
+    const room = el?.closest<HTMLElement>(".whiteboard-room");
+    if (!el || !room || typeof ResizeObserver === "undefined") return;
+    const update = () => room.style.setProperty("--wb-right-w", `${Math.ceil(el.getBoundingClientRect().width)}px`);
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   // One face per person (their first tab), without me.
   const people = useMemo(() => {
     const seen = new Set<string>([meId]);
@@ -127,7 +142,7 @@ export const PeopleCorner = memo(function PeopleCorner({
   };
 
   return (
-    <div className="wb-corner wb-corner--right">
+    <div className="wb-corner wb-corner--right" ref={cornerRef}>
       {people.length > 0 && (
         <div className="wb-faces" ref={moreRef}>
           {faces.map((p) => faceButton(p))}
@@ -175,10 +190,17 @@ export const PeopleCorner = memo(function PeopleCorner({
       )}
       {timer}
       {mentor}
-      <button type="button" onClick={onShare} aria-label="แชร์บอร์ด · Share board" className="wb-share">
-        {!narrow && <Share2 className="h-4 w-4" aria-hidden />}
-        {narrow ? "แชร์" : "แชร์ · Share"}
-      </button>
+      {canShare ? (
+        <button type="button" onClick={onShare} aria-label="แชร์บอร์ด · Share board" className="wb-share">
+          {!narrow && <Share2 className="h-4 w-4" aria-hidden />}
+          {narrow ? "แชร์" : "แชร์ · Share"}
+        </button>
+      ) : (
+        <button type="button" onClick={onShare} aria-label="คนในบอร์ด · People on this board" className="wb-share wb-share--plain">
+          <Users className="h-4 w-4" aria-hidden />
+          {narrow ? "คนในบอร์ด" : "คนในบอร์ด · People"}
+        </button>
+      )}
     </div>
   );
 });

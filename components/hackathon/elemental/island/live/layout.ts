@@ -26,6 +26,8 @@ export interface Room {
   top: number;
   bottom: number;
   side: number;
+  /** Extra room on the right only (the shared screen's ranking panel). */
+  right?: number;
 }
 
 /** The page: the title card (collapsed) above, the control bar below. */
@@ -34,6 +36,9 @@ export const HUD_ROOM: Room = { top: 72, bottom: 80, side: 12 };
 export const HUD_ROOM_MINE: Room = { ...HUD_ROOM, top: 136 };
 /** ?screen=1: only the level strip below. */
 export const SCREEN_ROOM: Room = { top: 16, bottom: 96, side: 16 };
+/** ?screen=1 with the ranking: its panel (SCREEN_RANKING_W wide) stands at the right, beside the island. */
+export const SCREEN_RANKING_W = 560;
+export const SCREEN_ROOM_RANKED: Room = { ...SCREEN_ROOM, right: SCREEN_RANKING_W + 16 };
 
 /**
  * CSS px per native pixel close up: the portrait island 1152 px wide, where
@@ -64,7 +69,7 @@ function snap(v: number, dpr: number): number {
 /** The scale at which the whole island fits between the overlays. */
 export function fitScale(input: ImmersiveInput): number {
   const room = input.room ?? HUD_ROOM;
-  const availW = Math.max(1, input.viewW - input.safe.left - input.safe.right - 2 * room.side);
+  const availW = Math.max(1, input.viewW - input.safe.left - input.safe.right - 2 * room.side - (room.right ?? 0));
   const availH = Math.max(1, input.viewH - input.safe.top - input.safe.bottom - room.top - room.bottom);
   return Math.min(availW / input.sceneW, availH / input.sceneH);
 }
@@ -126,7 +131,7 @@ export function immersiveLayout(input: ImmersiveInput): WorldLayout {
   const ih = input.sceneH * scale;
 
   const left = input.safe.left + room.side;
-  const right = input.safe.right + room.side;
+  const right = input.safe.right + room.side + (room.right ?? 0);
   const top = input.safe.top + room.top;
   const bottom = input.safe.bottom + room.bottom;
 

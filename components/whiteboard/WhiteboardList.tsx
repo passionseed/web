@@ -1,6 +1,5 @@
 "use client";
 
-import { formatDistanceToNow } from "date-fns";
 import { CalendarDays, Copy, Loader2, MoreHorizontal, Pencil, PenLine, Plus, Search, Trash2, Users } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -17,6 +16,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import type { WhiteboardSummary } from "@/lib/supabase/whiteboards";
 import { TEMPLATES, type TemplateId } from "@/lib/whiteboard/templates";
+
+import { ago } from "./ago";
 
 type Filter = "all" | "mine" | "shared";
 type Sort = "recent" | "name";
@@ -205,7 +206,7 @@ export function WhiteboardList({ boards: initial }: { boards: WhiteboardSummary[
                       {board.role !== "owner" && <Users className="h-3 w-3" />}
                       {board.role === "owner" ? "ของคุณ" : `จาก ${board.ownerName}`}
                       <span aria-hidden>·</span>
-                      {formatDistanceToNow(new Date(board.updatedAt), { addSuffix: true })}
+                      {ago(board.updatedAt)}
                     </p>
                   </Link>
                   <DropdownMenu>

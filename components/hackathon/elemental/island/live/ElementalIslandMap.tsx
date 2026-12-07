@@ -28,7 +28,7 @@ import type { ElementalPublicIsland } from "@/lib/supabase/elemental";
 import { ISLAND_COPY } from "../copy";
 import styles from "../island.module.css";
 import { PICTURE_SIZE, elementLevels, liveVersion, plazaPoint, plotHotspots, plotSheet, viewerPlot, type IslandViewer } from "../model";
-import { HUD_ROOM, HUD_ROOM_MINE, SCREEN_ROOM, canZoom, immersiveLayout, viewCentre } from "./layout";
+import { HUD_ROOM, HUD_ROOM_MINE, SCREEN_RANKING_W, SCREEN_ROOM, SCREEN_ROOM_RANKED, canZoom, immersiveLayout, viewCentre } from "./layout";
 import { islandNames } from "./nameFont";
 import { PlotSheet } from "./PlotSheet";
 import { SheetFrame } from "./SheetFrame";
@@ -71,6 +71,8 @@ export interface ElementalIslandMapProps {
   levels: ReactNode;
   /** The plot list (server-rendered), shown in a sheet. */
   legend: ReactNode;
+  /** The ranking (HAC-118, server-rendered): a sheet, or a panel beside the island on the screen; null hides it. */
+  ranking?: ReactNode;
 }
 
 const WIDE = "(min-width: 768px)";
@@ -93,9 +95,11 @@ function useOrientation(screen: boolean): Orientation | null {
 
 const px = (r: Rect): CSSProperties => ({ left: r.x, top: r.y, width: r.w, height: r.h });
 
-type Panel = "levels" | "legend";
+type Panel = "levels" | "legend" | "ranking";
 
-export function ElementalIslandMap({ island, screen, viewer, src, alt, levels, legend }: ElementalIslandMapProps) {
+const PANEL_HEADING: Record<Panel, string> = { levels: "island-levels", legend: "island-legend", ranking: "island-ranking" };
+
+export function ElementalIslandMap({ island, screen, viewer, src, alt, levels, legend, ranking = null }: ElementalIslandMapProps) {
   const world = useRef<HTMLDivElement>(null);
   const probe = useRef<HTMLDivElement>(null);
   useMouseDragPan(world);
@@ -122,7 +126,7 @@ export function ElementalIslandMap({ island, screen, viewer, src, alt, levels, l
   const onLabels = useCallback((labels: LiveLabel[]) => setNames(labels), []);
 
   const scene = PICTURE_SIZE[orientation ?? "portrait"];
-  const room = screen ? SCREEN_ROOM : mine ? HUD_ROOM_MINE : HUD_ROOM;
+  const room = screen ? (ranking ? SCREEN_ROOM_RANKED : SCREEN_ROOM) : mine ? HUD_ROOM_MINE : HUD_ROOM;
   const measure = box && orientation ? { viewW: box.w, viewH: box.h, dpr: box.dpr, sceneW: scene.width, sceneH: scene.height, safe: box.safe, room } : null;
   // Every screen opens close up, on the student's plot or the plaza: a place to stand in, not a map.
   const zoom = screen ? "whole" : (zoomChoice ?? "close");
@@ -294,8 +298,13 @@ export function ElementalIslandMap({ island, screen, viewer, src, alt, levels, l
         </div>
       </div>
 
+      {screen && ranking ? (
+        <aside className={styles.screenRanking} style={{ width: SCREEN_RANKING_W }}>
+          {ranking}
+        </aside>
+      ) : null}
       {screen ? (
-        <div className={styles.screenHud}>
+        <div className={styles.screenHud} style={ranking ? { right: SCREEN_RANKING_W + 32 } : undefined}>
           <div className={styles.screenLevels}>{levels}</div>
           <span className={styles.screenNote}>{ISLAND_COPY.screenNote}</span>
         </div>
@@ -348,6 +357,11 @@ export function ElementalIslandMap({ island, screen, viewer, src, alt, levels, l
             <button type="button" className={styles.hudButton} aria-haspopup="dialog" onClick={() => setPanel("legend")}>
               {ISLAND_COPY.legendButton}
             </button>
+            {ranking ? (
+              <button type="button" className={styles.hudButton} aria-haspopup="dialog" onClick={() => setPanel("ranking")}>
+                {ISLAND_COPY.rankingButton}
+              </button>
+            ) : null}
           </nav>
         </div>
       )}
@@ -361,8 +375,8 @@ export function ElementalIslandMap({ island, screen, viewer, src, alt, levels, l
         />
       ) : null}
       {panel ? (
-        <SheetFrame labelledBy={panel === "levels" ? "island-levels" : "island-legend"} onClose={closePanel} testId={`island-${panel}-sheet`}>
-          {panel === "levels" ? levels : legend}
+        <SheetFrame labelledBy={PANEL_HEADING[panel]} onClose={closePanel} testId={`island-${panel}-sheet`}>
+          {panel === "levels" ? levels : panel === "legend" ? legend : ranking}
         </SheetFrame>
       ) : null}
     </>

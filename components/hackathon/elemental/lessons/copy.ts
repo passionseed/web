@@ -25,6 +25,8 @@ export const LEARN_COPY = {
   backToList: "บทเรียนทั้งหมด",
   // [TH-REVIEW] link from the lesson list to the island picture.
   toIsland: "ดูเกาะ",
+  // A workshop section's link to its YouTube Shorts playlist (product name, kept in English).
+  shortsLink: "YouTube Shorts",
 
   // [TH-REVIEW] "part 2 of 4" above the clip.
   partOf: (part: number, total: number) => `ช่วงที่ ${part} จาก ${total}`,

@@ -220,6 +220,12 @@
   font-size: 15px;
 }
 
+.sectionLink {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .lessonList {
   list-style: none;
   margin: 0;

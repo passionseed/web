@@ -989,6 +989,30 @@ export async function paidSeatOnOtherAccount(
   };
 }
 
+/**
+ * The permanent Discord link (HAC-117): a paid sign-up nobody has claimed yet
+ * (no account, no Discord) whose contact email is this account's verified
+ * email. Exactly one such sign-up, or null: a parent's email on two children's
+ * sign-ups is ambiguous, so it falls back to the email code.
+ */
+export async function unclaimedPaidTokenForEmail(eventSlug: string, email: string | null | undefined): Promise<string | null> {
+  const clean = email?.trim();
+  if (!clean) return null;
+  const { data, error } = await createAdminClient()
+    .from("hackathon_event_registrations")
+    .select("pay_token")
+    .eq("event_slug", eventSlug)
+    .eq("status", "paid")
+    .ilike("contact_email", clean.replace(/[\\%_]/g, (c) => `\\${c}`))
+    .is("user_id", null)
+    .is("discord_user_id", null)
+    .limit(2);
+  if (error) throw error;
+  if (!data || data.length !== 1) return null;
+  const token = data[0].pay_token as string | undefined;
+  return token && isPayToken(token) ? token : null;
+}
+
 export async function homePayTokenFor(
   eventSlug: string,
   userId: string,

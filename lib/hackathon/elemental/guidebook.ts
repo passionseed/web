@@ -255,7 +255,7 @@ export interface Workshop {
   recordings?: readonly WorkshopRecording[];
 }
 
-/** The 5 Dec recordings, cut into short lessons (the same videos the Island lessons play). */
+/** The 5 and 6 Dec recordings, cut into short lessons (the same videos the Island lessons play). */
 export const WORKSHOPS: { title: string; items: readonly Workshop[]; notes: readonly string[] } = {
   title: "เวิร์กช็อปสด 3 ครั้ง",
   items: [
@@ -282,9 +282,22 @@ export const WORKSHOPS: { title: string; items: readonly Workshop[]; notes: read
         { title: "ทำเว็บให้สวย แก้ แล้วแชร์ลิงก์", length: "4:18", url: "https://youtu.be/PLXIuNQSzCg" },
       ],
     },
+    {
+      when: "อา. 6 ธ.ค. · 10:30",
+      title: "ทอล์กพิเศษจาก EnLAW",
+      body: "มูลนิธินิติธรรมสิ่งแวดล้อม · ทอล์กออนไลน์ พร้อม Q&A",
+      recordings: [
+        { title: "คลิตี้ / สายธารแห่งเวลา / สายธารแห่งชีวิต", length: "4:56", url: "https://youtu.be/p2bZXXqQ3oA" },
+        { title: "สายน้ำคือระบบนิเวศที่เชื่อมต่อ", length: "4:50", url: "https://youtu.be/VY3pbPxiNZM" },
+        { title: "เก็บข้อมูลพยานหลักฐาน", length: "2:26", url: "https://youtu.be/qfOm8BeR56A" },
+        { title: "การแก้ไขปัญหาเรื่องสิ่งแวดล้อมมันใช้เวลานานมาก", length: "4:59", url: "https://youtu.be/Ggoa_RPrVzs" },
+        { title: "ชุมชนเองก็ต้องไปคุยกับท้องถิ่น", length: "2:34", url: "https://youtu.be/nbzPhiK_Jdg" },
+        { title: "ไม่ใช่การผลักภาระเหล่านี้มาอยู่ที่ภาคประชาชนอย่างเดียว", length: "2:16", url: "https://youtu.be/Krm9fcvAsuU" },
+      ],
+    },
     { when: "จ. 7 ธ.ค. · 19:00", title: "การนำเสนอ (Pitching)", body: "โดย DooDee Future" },
   ],
-  notes: ["ทอล์กพิเศษจาก EnLAW อา. 6 ธ.ค. · 10:30", "เรียนเองได้ตลอดสัปดาห์ และถามได้ในฟอรัมถาม-ตอบ"],
+  notes: ["เรียนเองได้ตลอดสัปดาห์ และถามได้ในฟอรัมถาม-ตอบ"],
 };
 
 export const PARTNERS: Person[] = [

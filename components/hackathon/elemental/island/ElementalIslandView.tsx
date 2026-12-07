@@ -2,20 +2,24 @@ import type { CSSProperties } from "react";
 
 import { ELEMENT_COLOURS } from "@/bot/assets/elemental/sprites";
 import { ELEMENT_LABELS, type ElementKey } from "@/lib/elemental/core/elements";
+import type { IslandRanking as Ranking } from "@/lib/hackathon/elemental/island-rank";
 import { ELEMENTAL_EVENT_EDITION, type ElementalPublicIsland } from "@/lib/supabase/elemental";
 
 import { ISLAND_COPY } from "./copy";
 import styles from "./island.module.css";
 import { ElementalIslandMap } from "./live/ElementalIslandMap";
 import { elementLevels, pictureVersion, plotLabel, type IslandViewer } from "./model";
+import { IslandRanking } from "./ranking/IslandRanking";
 import { ScreenRefresh } from "./ScreenRefresh";
 
 /**
  * The island page, full screen: the living island edge to edge
  * (ElementalIslandMap, a client component: the PNG first, the canvas over
  * it, the title card and floating controls over that, a sheet per plot).
- * The five element level bars and the plot legend (plot number, project,
- * element) are server-rendered here and open in sheets from the controls.
+ * The five element level bars, the plot legend (plot number, project,
+ * element) and the ranking (HAC-118) are server-rendered here and open in
+ * sheets from the controls; on the shared screen the ranking stands beside
+ * the island.
  *
  * `island` null means the island cannot be read right now. An island with no
  * plots is the plaza alone. Nothing here names a person: plots carry a
@@ -29,6 +33,8 @@ export interface ElementalIslandViewProps {
   pngPath?: string;
   /** The signed-in student's own plot (island-viewer.ts); null or absent is the public view. Ignored on the screen. */
   viewer?: IslandViewer | null;
+  /** Rank and the onsite cut (HAC-118); null or absent hides the ranking. */
+  ranking?: Ranking | null;
 }
 
 type ElementStyle = CSSProperties & { "--el": string };
@@ -106,7 +112,13 @@ function Legend({ island }: { island: ElementalPublicIsland }) {
   );
 }
 
-export function ElementalIslandView({ island, screen = false, pngPath = "/hackathon/island/png", viewer = null }: ElementalIslandViewProps) {
+export function ElementalIslandView({
+  island,
+  screen = false,
+  pngPath = "/hackathon/island/png",
+  viewer = null,
+  ranking = null,
+}: ElementalIslandViewProps) {
   return (
     <main className={`${styles.page}${screen ? ` ${styles.screen}` : ""}`}>
       {screen ? <ScreenRefresh seconds={60} /> : null}
@@ -119,6 +131,7 @@ export function ElementalIslandView({ island, screen = false, pngPath = "/hackat
           alt={island.plots.length > 0 ? ISLAND_COPY.pictureAlt(island.plots.length) : ISLAND_COPY.plazaAlt}
           levels={<LevelBars island={island} />}
           legend={<Legend island={island} />}
+          ranking={ranking ? <IslandRanking ranking={ranking} plots={island.plots} mySlot={screen ? null : (viewer?.slot ?? null)} screen={screen} /> : null}
         />
       ) : (
         <div className={styles.unavailableBox}>

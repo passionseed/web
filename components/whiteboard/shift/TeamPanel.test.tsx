@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 
-import { TeamPanel } from "./TeamPanel";
+import { panelPlacement, TeamPanel } from "./TeamPanel";
 
 const OWNER = "11111111-1111-4111-8111-111111111111";
 const MATE = "22222222-2222-4222-8222-222222222222";
@@ -59,5 +59,29 @@ describe("TeamPanel", () => {
     fireEvent.click(box);
     expect(onChange).not.toHaveBeenCalled();
     expect(screen.getByText(/เปลี่ยนเป็น Editor/)).toBeInTheDocument();
+  });
+
+  describe("placement", () => {
+    const phone = { w: 390, h: 844 };
+
+    it("opens under the tag when there is room", () => {
+      expect(panelPlacement({ x: 300, y: 100 }, phone)).toEqual({
+        left: 12,
+        width: 300,
+        place: { top: 108, maxHeight: 724 },
+      });
+    });
+
+    it("opens above the tag near the bottom of the screen", () => {
+      const { place } = panelPlacement({ x: 300, y: 760 }, phone);
+      // The tag's top is 34px above the corner; the panel ends 8px above that.
+      expect(place).toEqual({ bottom: 844 - (760 - 34 - 8), maxHeight: 760 - 34 - 8 - 12 });
+    });
+
+    it("stays 12px inside both side edges", () => {
+      expect(panelPlacement({ x: 1000, y: 100 }, phone).left).toBe(390 - 300 - 12);
+      expect(panelPlacement({ x: 40, y: 100 }, phone).left).toBe(12);
+      expect(panelPlacement({ x: 200, y: 100 }, { w: 300, h: 600 }).width).toBe(276);
+    });
   });
 });

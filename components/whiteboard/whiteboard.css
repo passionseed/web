@@ -527,6 +527,8 @@ img.wb-avatar {
   color: var(--wb-text);
 }
 .whiteboard-room .excalidraw .welcome-screen-menu-item {
+  /* Excalidraw's #999 reads as disabled (2.6:1); these are the board's real first actions. */
+  color: var(--wb-text-mid);
   border-radius: 0.6rem;
   transition: background-color 160ms ease-out, box-shadow 160ms ease-out;
 }
@@ -966,11 +968,8 @@ img.wb-avatar {
   top: max(12px, env(safe-area-inset-top, 0px));
   left: 12px;
   padding-left: 6px;
-  max-width: calc(100vw - 14rem);
-}
-/* A running timer widens the right card; keep the title clear of it. */
-.whiteboard-room:has(.excalidraw--mobile):has(.wb-corner--right .wb-timer--running) .wb-corner--left {
-  max-width: calc(100vw - 17.5rem);
+  /* Whatever the right card leaves, 8px apart: PeopleCorner measures it into --wb-right-w (timer running or not). */
+  max-width: calc(100vw - 32px - var(--wb-right-w, 13rem));
 }
 .wb-corner--right {
   top: calc(1rem - var(--wb-card-pad) - 1px);
@@ -1315,6 +1314,8 @@ button.wb-timer:enabled:active {
   --obj-rest: 18px;
   --obj-lift: 10px;
   width: calc(58px * var(--wb-obj-scale));
+  /* At the phone's scale it would be 36px wide: a finger needs 44. */
+  min-width: 44px;
 }
 .wb-obj--sticky {
   --obj-rest: 8px;
@@ -1600,15 +1601,31 @@ button.wb-timer:enabled:active {
     transform: translate(-50%, 4px);
   }
 }
-/* Narrow screens: the options scroll inside their own card. */
+/* Narrow screens: the options scroll inside their own card, with a thin scrollbar so it shows
+   there is more, and 8px of room after the last option. */
 @media (max-width: 900px) {
   .wb-options {
     overflow-x: auto;
     overscroll-behavior-x: contain;
-    scrollbar-width: none;
+    scrollbar-width: thin;
+    scrollbar-color: var(--wb-rule) transparent;
+  }
+  .wb-options::after {
+    content: "";
+    flex: none;
+    width: 8px;
+    height: 1px;
   }
   .wb-options::-webkit-scrollbar {
-    display: none;
+    height: 3px;
+  }
+  .wb-options::-webkit-scrollbar-track {
+    margin: 0 var(--wb-bar-radius);
+    background: transparent;
+  }
+  .wb-options::-webkit-scrollbar-thumb {
+    border-radius: 3px;
+    background: var(--wb-rule);
   }
   /* A scrolling card would cut its tooltips off (and they would add to its scroll width). */
   .whiteboard-room .wb-options [data-tip]::after {
@@ -1888,16 +1905,16 @@ body:has(.whiteboard-room .excalidraw.theme--dark) .wb-dot--bg:is([aria-pressed=
     opacity: 1;
   }
 }
-/* Tiny tracked section labels. In the Apps menu they are numbered: "01 เกม · Games". */
+/* Small section labels, untracked for Thai. In the Apps menu they are numbered: "01 เกม · Games". */
 .wb-popover__label {
   display: flex;
   align-items: baseline;
   gap: 8px;
   padding: 6px 8px 4px;
-  font-size: 0.66rem;
+  font-size: 0.75rem;
   font-weight: 500;
-  letter-spacing: 0.1em;
-  line-height: 14px;
+  letter-spacing: 0;
+  line-height: 1.5;
   color: var(--wb-text-soft);
 }
 .wb-apps {
@@ -2151,10 +2168,12 @@ body:has(.whiteboard-room .excalidraw.theme--dark) .wb-dot--bg:is([aria-pressed=
 .wb-dialog__rule {
   border-top: 1px dashed var(--wb-hairline-strong);
 }
+/* Small labels: Thai at a readable size and untracked (tracking pulls Thai vowels apart). */
 .wb-label {
-  font-size: 0.66rem;
+  font-size: 0.75rem;
   font-weight: 500;
-  letter-spacing: 0.1em;
+  letter-spacing: 0;
+  line-height: 1.5;
   color: var(--wb-text-soft);
 }
 .wb-link {
@@ -2975,4 +2994,162 @@ body:has([data-quest-menu][role="dialog"]) .wb-quest-label-card {
 }
 .wb-panel-edge--on::after {
   background: var(--wb-on-bg, #3d4bd8);
+}
+
+/* ==========================================================================
+   HAC-119 polish (Astra review, 2026-12-07). Each rule names the finding it fixes.
+   ========================================================================== */
+
+/* Welcome screen: shortcut hints soft, item text mid (4.5:1 on the paper). */
+.whiteboard-room .excalidraw .welcome-screen-menu-item__text {
+  color: var(--wb-text-mid);
+}
+.whiteboard-room .excalidraw .welcome-screen-menu-item__shortcut {
+  color: var(--wb-text-soft);
+}
+
+/* Excalidraw's hint line (English, mouse and keyboard only): readable on a laptop, gone on touch,
+   where it ran under the title card. */
+.whiteboard-room .excalidraw .HintViewer {
+  color: var(--wb-text-soft);
+}
+.whiteboard-room .excalidraw--mobile .HintViewer {
+  display: none;
+}
+@media (pointer: coarse) {
+  .whiteboard-room .excalidraw .HintViewer {
+    display: none;
+  }
+}
+
+/* Save status: offline and failing saves say so in words, not only in a tooltip. */
+.wb-status--text {
+  width: auto;
+  gap: 6px;
+  padding: 0 8px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+/* Non-owners: the button opens the member list, so it is a plain card button, not the bloom. */
+.wb-share--plain {
+  padding: 0 12px;
+  background: var(--wb-card);
+  color: var(--wb-text);
+  box-shadow: inset 0 0 0 1px var(--wb-hairline-strong);
+}
+@media (hover: hover) {
+  .wb-share--plain:hover {
+    background: var(--wb-hover);
+    box-shadow: inset 0 0 0 1px var(--wb-hairline-strong);
+  }
+}
+
+/* Menu and kit section labels: plain small Thai, no numbers or tracking (tracking pulls Thai vowels apart). */
+.wb-menu-section > .wb-popover__label::before,
+.whiteboard-kit h3::before,
+.wb-sec__title::before {
+  content: none;
+}
+.wb-menu-section > .wb-popover__label,
+.whiteboard-kit h3 {
+  font-size: 0.75rem;
+  letter-spacing: 0;
+  line-height: 1.5;
+}
+/* Apps rows: Thai needs the taller line. */
+.wb-row__name {
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+.wb-row__hint {
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+
+/* Kit tabs: the selected tab gets an ink underline like every other selection here, not a purple fill. */
+.whiteboard-room .excalidraw .sidebar-tabs-root .sidebar-tab-trigger[data-state="active"] {
+  background: transparent;
+  color: var(--wb-text);
+  box-shadow: inset 0 -2px 0 var(--wb-text);
+}
+@media (pointer: coarse) {
+  .whiteboard-room .excalidraw .sidebar-tabs-root .sidebar-tab-trigger {
+    min-height: 44px;
+  }
+}
+
+/* Small window buttons (version restore and copy): disabled looks disabled and does not react. */
+.wb-window__btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.wb-window__btn:disabled:active {
+  background: transparent;
+}
+@media (hover: hover) {
+  .wb-window__btn:disabled:hover {
+    background: transparent;
+    color: var(--wb-text-soft);
+  }
+}
+
+/* The square and circle tools: an outline that meets 3:1 against the bar. */
+.wb-shape--rectangle .wb-art,
+.wb-shape--ellipse .wb-art {
+  stroke: var(--wb-field-line);
+}
+
+/* Touch: 44px rows and fields where a finger has to land. */
+@media (pointer: coarse) {
+  .wb-version-form .wb-input,
+  .wb-version-form .wb-btn,
+  .wb-check-row {
+    min-height: 44px;
+  }
+  .wb-window__btn {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+/* Board dialogs (Share): a 44px close button. */
+.wb-dialog > button.absolute {
+  display: inline-flex;
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  top: 6px;
+  right: 6px;
+  border-radius: 10px;
+}
+
+/* The empty board's arrow hint to the menu is English only ("Export, preferences, and more"). */
+.whiteboard-room .excalidraw .welcome-screen-decor-hint--menu {
+  display: none;
+}
+
+/* Touch: comment pins and small plugin actions get a 44px target without growing what you see. */
+@media (pointer: coarse) {
+  .wb-pin::before {
+    content: "";
+    position: absolute;
+    inset: -7px;
+  }
+  .wb-touch-44 {
+    min-height: 44px;
+  }
+  /* The dot-grid switch is 26px tall: grow its hit area to 44. */
+  .wb-switch::before {
+    content: "";
+    position: absolute;
+    inset: -9px 0;
+  }
+  /* The calendar's add/edit form: kinds, fields and its buttons. */
+  .wb-block-form :is(button, input:not([type="checkbox"]), select) {
+    min-height: 44px;
+  }
 }
