@@ -9,10 +9,10 @@ import type { BinaryFileData, ExcalidrawImperativeAPI, ExcalidrawProps } from "@
 import { useEffect, useRef, useState } from "react";
 
 import { blobToDataUrl } from "@/components/whiteboard/useWhiteboardSync";
-import { mentorBoardImageUrl } from "@/lib/hackathon/elemental/mentor-board-view";
 
 type Elements = Record<string, unknown>[];
-type Props = { bookingId: string; elements: Elements };
+/** filesBase: the route that serves this board's images behind its own access check; an image is `${filesBase}/${fileId}`. */
+type Props = { filesBase: string; elements: Elements };
 
 const VIEW_UI: ExcalidrawProps["UIOptions"] = {
   canvasActions: { changeViewBackgroundColor: false, clearCanvas: false, export: false, loadScene: false, saveAsImage: false, saveToActiveFile: false, toggleTheme: false },
@@ -21,12 +21,12 @@ const VIEW_UI: ExcalidrawProps["UIOptions"] = {
 const PAPER = "#f5f5f3";
 
 /** The board's photos, each fetched behind the same booking check. One that fails is left out. */
-async function fetchBoardFiles(bookingId: string, elements: Elements): Promise<BinaryFileData[]> {
+async function fetchBoardFiles(filesBase: string, elements: Elements): Promise<BinaryFileData[]> {
   const ids = [...new Set(elements.flatMap((el) => (el.type === "image" && typeof el.fileId === "string" ? [el.fileId] : [])))];
   const files = await Promise.all(
     ids.map(async (id) => {
       try {
-        const res = await fetch(mentorBoardImageUrl(bookingId, id), { credentials: "same-origin" });
+        const res = await fetch(`${filesBase}/${encodeURIComponent(id)}`, { credentials: "same-origin" });
         if (!res.ok) return null;
         const blob = await res.blob();
         return { id, mimeType: blob.type, dataURL: await blobToDataUrl(blob), created: Date.now() } as unknown as BinaryFileData;
@@ -43,7 +43,7 @@ async function fetchBoardFiles(bookingId: string, elements: Elements): Promise<B
  * it was when the page loaded, to pan and zoom. Nothing here saves, syncs or
  * joins the live board, so the team never sees the mentor on it.
  */
-export function BoardCanvas({ bookingId, elements }: Props) {
+export function BoardCanvas({ filesBase, elements }: Props) {
   const [view, setView] = useState<ExcalidrawImperativeAPI | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const [initialData] = useState(() => ({
@@ -86,8 +86,8 @@ export function BoardCanvas({ bookingId, elements }: Props) {
   useEffect(() => {
     if (!view || asked.current) return;
     asked.current = true;
-    void fetchBoardFiles(bookingId, elements).then((files) => files.length && view.addFiles(files));
-  }, [view, elements, bookingId]);
+    void fetchBoardFiles(filesBase, elements).then((files) => files.length && view.addFiles(files));
+  }, [view, elements, filesBase]);
 
   return (
     <div ref={box} className="h-full w-full">

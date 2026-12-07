@@ -3,7 +3,10 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
-type Props = { bookingId: string; elements: Record<string, unknown>[] };
+import { mentorBoardFilesBase } from "@/lib/hackathon/elemental/mentor-board-view";
+
+/** A booked mentor passes bookingId; staff pass filesBase (their own image route). */
+type Props = { elements: Record<string, unknown>[]; bookingId?: string; filesBase?: string; /** No heading: the page already titles the board. */ compact?: boolean };
 
 // Excalidraw touches window on import, so it only loads in the browser.
 const BoardCanvas = dynamic(() => import("./MentorBoardCanvas").then((m) => m.BoardCanvas), {
@@ -75,14 +78,15 @@ function useFullScreen() {
  * phone gets nothing here: a board is about four times wider than it is tall
  * and unreadable on one, so the brief above is the phone's whole page.
  */
-export function MentorBoardView({ bookingId, elements }: Props) {
+export function MentorBoardView({ bookingId, filesBase, elements, compact = false }: Props) {
+  const base = filesBase ?? (bookingId ? mentorBoardFilesBase(bookingId) : "");
   const phone = usePhone();
   const { panel, full, enter, exit } = useFullScreen();
   if (phone) return null;
   return (
-    <section className="mt-12">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
+    <section className={compact ? "mt-3" : "mt-12"}>
+      <div className={compact ? "flex justify-end" : "flex flex-wrap items-end justify-between gap-3"}>
+        <div hidden={compact}>
           <h2 className="text-[22px] leading-[1.3]" style={{ fontWeight: 500 }}>
             บอร์ดจริงของทีม
           </h2>
@@ -105,7 +109,7 @@ export function MentorBoardView({ bookingId, elements }: Props) {
         className={full ? "fixed inset-0 z-[100] h-[100dvh] w-screen bg-[#f5f5f3]" : "relative mt-4 h-[72vh] min-h-[420px] w-full overflow-hidden"}
         style={full ? undefined : { border: `1px solid ${LINE}` }}
       >
-        <BoardCanvas bookingId={bookingId} elements={elements} />
+        <BoardCanvas filesBase={base} elements={elements} />
         {full ? (
           <button
             type="button"

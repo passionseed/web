@@ -1,4 +1,4 @@
-import { buildStandings, lagReasons, QUIET_MS, quietFor, switcherTeams, type StandingInput } from "@/lib/hackathon/elemental/team-standings";
+import { buildStandings, lagReasons, talkStatus, QUIET_MS, quietFor, switcherTeams, type StandingInput } from "@/lib/hackathon/elemental/team-standings";
 
 const NOW = Date.parse("2026-12-07T12:00:00Z");
 
@@ -13,6 +13,9 @@ function team(slot: number, over: Partial<StandingInput> = {}): StandingInput {
     scores: [],
     lastEdited: NOW - 60_000,
     boardHref: null,
+    contacts: [],
+    scoredByViewer: false,
+    talks: [],
     ...over,
   };
 }
@@ -43,6 +46,44 @@ describe("buildStandings", () => {
   it("switcher skips teams without a notes page", () => {
     const rows = buildStandings([team(1), team(2, { teamId: null })], NOW);
     expect(switcherTeams(rows).map((t) => t.plot)).toEqual(["water-01"]);
+  });
+});
+
+describe("talked but not graded", () => {
+  const talk = { name: "Ajarn A", kind: "talk" as const, at: NOW - 1000, mine: false };
+  const mine = { name: "Big", kind: "note" as const, at: NOW - 500, mine: true };
+
+  it("flags a team someone talked to until it has enough scores", () => {
+    const [a] = buildStandings([team(1, { contacts: [talk], scores: [70] })], NOW);
+    expect(a.talkedUngraded).toBe(true);
+    const [b] = buildStandings([team(1, { contacts: [talk], scores: [70, 80] })], NOW);
+    expect(b.talkedUngraded).toBe(false);
+    const [c] = buildStandings([team(1, { contacts: [], scores: [] })], NOW);
+    expect(c.talkedUngraded).toBe(false);
+  });
+
+  it("a memo is shown but never owes a score", () => {
+    const memo = { name: "Big", kind: "memo" as const, at: NOW, mine: true };
+    const [row] = buildStandings([team(1, { contacts: [memo] })], NOW);
+    expect(row).toMatchObject({ talkedUngraded: false, youOwe: false });
+  });
+
+  it("flags the viewer's own unscored contacts only", () => {
+    expect(buildStandings([team(1, { contacts: [talk] })], NOW)[0].youOwe).toBe(false);
+    expect(buildStandings([team(1, { contacts: [mine] })], NOW)[0].youOwe).toBe(true);
+    expect(buildStandings([team(1, { contacts: [mine], scoredByViewer: true, scores: [60] })], NOW)[0].youOwe).toBe(false);
+  });
+});
+
+describe("talkStatus", () => {
+  const slot = (at: number, status: "pending" | "confirmed" = "confirmed") => ({ mentor: "A", at, minutes: 30, status, mine: false });
+  it("finds the talk on now and the next one", () => {
+    const now = slot(NOW - 10 * 60_000);
+    const next = slot(NOW + 60 * 60_000, "pending");
+    expect(talkStatus([next, now], NOW)).toEqual({ talkingNow: now, nextTalk: next });
+  });
+  it("a pending talk past its start is not on now", () => {
+    expect(talkStatus([slot(NOW - 60_000, "pending")], NOW)).toEqual({ talkingNow: null, nextTalk: null });
   });
 });
 

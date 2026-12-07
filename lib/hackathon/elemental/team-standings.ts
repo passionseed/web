@@ -31,6 +31,32 @@ export type StandingInput = {
   /** Newest board note or /tester entry (ms), or null. */
   lastEdited: number | null;
   boardHref: string | null;
+  /** Staff who talked to the team: a mentor talk that already happened, or a note or memo. One entry per person and kind. */
+  contacts: readonly Contact[];
+  /** The signed-in viewer has given this team an onsite score. */
+  scoredByViewer: boolean;
+  /** Mentor talks booked for this team that have not ended yet (pending or accepted). */
+  talks: readonly TalkSlot[];
+};
+
+export type TalkSlot = {
+  mentor: string;
+  /** Start (ms). */
+  at: number;
+  minutes: number;
+  status: "pending" | "confirmed";
+  /** The signed-in viewer is this mentor. */
+  mine: boolean;
+};
+
+export type Contact = {
+  name: string;
+  /** talk: a mentor talk that has ended; note: a note the team reads; memo: a staff-only note (shown, but owes no score). */
+  kind: "talk" | "note" | "memo";
+  /** When (ms): the talk's slot, or the person's latest note. */
+  at: number;
+  /** The signed-in viewer is this person. */
+  mine: boolean;
 };
 
 export type LagReason = "quiet" | "thin";
@@ -42,10 +68,31 @@ export type Standing = StandingInput & {
   average: number | null;
   scorers: number;
   lag: LagReason[];
+  /** Someone talked to the team but it has fewer than MIN_SCORERS scores, so no rank yet. */
+  talkedUngraded: boolean;
+  /** The viewer talked to the team and has not scored it. */
+  youOwe: boolean;
+  /** An accepted talk going on right now. */
+  talkingNow: TalkSlot | null;
+  /** The next talk still to come (accepted or waiting for the mentor). */
+  nextTalk: TalkSlot | null;
 };
+
+/** The talk on now (accepted, started, not ended) and the next one to come. */
+export function talkStatus(talks: readonly TalkSlot[], nowMs: number): { talkingNow: TalkSlot | null; nextTalk: TalkSlot | null } {
+  const sorted = [...talks].sort((a, b) => a.at - b.at);
+  const talkingNow = sorted.find((t) => t.status === "confirmed" && t.at <= nowMs && nowMs < t.at + t.minutes * 60_000) ?? null;
+  const nextTalk = sorted.find((t) => t.at > nowMs) ?? null;
+  return { talkingNow, nextTalk };
+}
 
 function validScores(scores: readonly number[]): number[] {
   return scores.filter((s) => typeof s === "number" && Number.isInteger(s) && s >= 0 && s <= 100);
+}
+
+/** A contact that reached the team itself (a finished talk or a team note). A memo stays among staff. */
+export function reachedTeam(c: Contact): boolean {
+  return c.kind !== "memo";
 }
 
 export function lagReasons(input: Pick<StandingInput, "counted" | "lastEdited">, nowMs: number): LagReason[] {
@@ -72,6 +119,9 @@ export function buildStandings(inputs: readonly StandingInput[], nowMs: number):
       average: valid.length >= MIN_SCORERS ? Math.round(valid.reduce((a, b) => a + b, 0) / valid.length) : null,
       scorers: valid.length,
       lag: lagReasons(t, nowMs),
+      talkedUngraded: t.contacts.some(reachedTeam) && valid.length < MIN_SCORERS,
+      youOwe: t.contacts.some((c) => c.mine && reachedTeam(c)) && !t.scoredByViewer,
+      ...talkStatus(t.talks, nowMs),
     };
   });
   const order = new Map(ranking.ranked.map((r, i) => [r.slot, i]));
@@ -104,6 +154,20 @@ export const STANDINGS_COPY = {
   lead: "เรียงตามอันดับเดียวกับที่น้องเห็นบนเกาะ ทีมที่ยังไม่มีอันดับอยู่ท้าย กดชื่อทีมเพื่อเขียนความเห็นหรือส่งข้อความเข้าช่องทีม",
   rule: `อันดับใช้คะแนนจากทีมงานอย่างน้อย ${MIN_SCORERS} คน ทีมที่ต้องตาม: บอร์ดเงียบเกิน 2 ชั่วโมง หรือเติมหลักฐานได้ไม่เกิน ${THIN_COLUMNS} ช่อง`,
   all: "ทุกทีม",
+  talkedUngraded: "คุยแล้ว ยังไม่ได้คะแนน",
+  youOwe: "คุณคุยแล้ว ยังไม่ให้คะแนน",
+  noTalkedUngraded: "ทุกทีมที่คุยแล้วได้คะแนนครบแล้ว",
+  noYouOwe: "คุณให้คะแนนทุกทีมที่คุยด้วยแล้ว",
+  talkedWith: "คุยแล้ว:",
+  talkingNowTab: "กำลังคุย",
+  upcomingTab: "มีนัดคุย",
+  noTalkingNow: "ตอนนี้ไม่มีทีมที่กำลังคุยกับเมนเทอร์",
+  noUpcoming: "ยังไม่มีนัดที่กำลังจะถึง",
+  talkingNow: (mentor: string) => `กำลังคุยกับ ${mentor}`,
+  nextTalk: (time: string, mentor: string, pending: boolean) => `นัดคุย ${time} กับ ${mentor}${pending ? " (รอเมนเทอร์ตอบรับ)" : ""}`,
+  contactKind: { talk: "คุยจบแล้ว", note: "โน้ตถึงทีม", memo: "โน้ตทีมงาน" } as Record<Contact["kind"], string>,
+  needsScore: "ยังไม่ได้คะแนน",
+  youOweBadge: "คุณยังไม่ให้คะแนน",
   lagging: "ทีมที่ต้องตาม",
   zone: { onsite: "อันดับ 1 ถึง 20: ได้ไป Demo Day ถ้าตัดตอนนี้", open: "อันดับ 21 ถึง 30: ลุ้นรอบคัดเพิ่ม", rest: "อันดับอื่น" } as Record<RankZone, string>,
   unrated: `ยังไม่มีอันดับ (คะแนนจากทีมงานยังไม่ถึง ${MIN_SCORERS} คน)`,
