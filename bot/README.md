@@ -271,21 +271,36 @@ modules in the same container (`docs/runbooks/elemental-island.md`, section H).
   per team (`elemental_bot_post_claim`, kind `bell`), so it rings once per
   team. If staff removed the entry before the post went, nothing is sent; a
   failed send is retried after 1, 5 and 15 minutes.
-- **Judge rooms** (`features/judgerooms.ts`; Angpao, 2026-12-07). A Host
-  runs `/el judge-rooms [rooms]` (default 6) once: the bot builds a
-  "⚖️ Judging" category with `⚖️ Judge N` and `⏳ Waiting N` voice rooms and
-  posts a "call next team" button in each judge room's chat (pinned where
-  Discord allows; a voice room's chat refuses pins, error 50019). Paid students see
-  a judge room and who is in it but can't connect or read its chat; they join
-  a waiting room freely. Judge, Host and the Discord role named **Staff** may
-  enter every room and press the button. A press disconnects everyone in the
-  judge room who holds no staff role, then moves everyone in the paired
-  waiting room in (the bot needs Move Members; the moved students need no
-  Connect of their own). One press per room at a time, then a 10-second
-  cooldown, so a double click never throws out the team that just came in.
-  Running the command again resets the locks and re-posts a missing button
-  without making duplicates: it looks for the button among the room's pins and
-  its newest 50 messages. Replies and logs carry counts only.
+- **Judge rooms** (`features/judgerooms.ts`; Angpao, 2026-12-07, per-team
+  queue 2026-12-08). A Host runs `/el judge-rooms schedule:<csv>` with one
+  line per team, `room,time,channel_id,name` (`channel_id` is the team's own
+  text channel, `MISSING` when it has none; the name may hold commas). The bot
+  builds a "⚖️ Judging" category with one locked `⚖️ Judge N` voice room per
+  room in the file, deletes the first version's empty `⏳ Waiting N` rooms, and
+  posts a panel in each judge room's chat: the room's list and four buttons.
+  Paid students see a judge room and who is in it but can't connect or read
+  its chat. Judge, Host and the Discord role named **Staff** may enter and
+  press.
+  - Each team gets its own waiting room (`⏳ 1-03 Apollo`), opened by the
+    clock 5 minutes before its time (never by the judge, so a running-late
+    room never delays it), visible and joinable only by that team's members
+    and staff (any Paid student when the team has no channel). The team is
+    tagged once in its own chat when it opens.
+  - **Start** / **Next**: disconnect everyone in the judge room who holds no
+    staff role, then move the ⏭️ team in from its waiting room (opening it
+    and tagging the team if the judge is ahead of the clock). The waiting
+    room closes 5 minutes after that call; until then, late members who join
+    it are moved in within ~10 seconds. A team cut off within 2 minutes of
+    its call counts as not pitched and goes back in the queue. One press per
+    room at a time, then a 10-second cooldown.
+  - **Select**: pick a team; Next calls it. Its waiting room opens again and
+    the team is tagged, for a mistaken Next.
+  - **List**: the queue and how many people are in each open waiting room.
+  - State lives in the newest panel (its embed holds the list, who pitched
+    and when, and who is next), so a restart picks up where it was; each
+    press re-posts the panel at the bottom and deletes the old one. Running
+    the command again keeps who has pitched (matched by team channel).
+    Replies and logs carry counts and team names only.
 - **News digest** (`ELEMENTAL_NEWS_DIGEST`, off by default; HAC-120): where it
   is on, the 20:30 card keeps its images but its caption becomes the digest
   (`copy/news.ts`): where teams stand, the teams whose first tester was logged
