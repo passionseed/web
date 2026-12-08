@@ -3,11 +3,11 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { ELEMENT_CHAPTERS, elementLabel } from "@/components/hackathon/elemental/media";
+import { StaffMenu } from "@/components/hackathon/elemental/staff/StaffMenu";
 import { MentorGate } from "@/components/hackathon/elemental/team-evidence/MentorGate";
 import { TeamEvidenceResult } from "@/components/hackathon/elemental/team-evidence/TeamEvidenceList";
 import { EL_FONT, EL_GROUND } from "@/components/hackathon/poster/elemental/brand";
 import { ELEMENT_KEYS, isElementKey, type ElementKey } from "@/lib/elemental/core/elements";
-import { STANDINGS_COPY } from "@/lib/hackathon/elemental/team-standings";
 import { EVIDENCE_COPY as C } from "@/lib/hackathon/elemental/team-evidence-copy";
 import { ELEMENTAL_EVENT_EDITION } from "@/lib/supabase/elemental";
 import { checkMentorAccess } from "@/lib/supabase/elemental-mentor-access";
@@ -25,10 +25,12 @@ export const metadata: Metadata = {
 const PATH = "/hackathon/elemental/team-boards";
 const G = EL_GROUND;
 
-function Shell({ children }: { children: ReactNode }) {
+/** `menu` only once the access check has passed: a refused visitor gets the gate alone. */
+function Shell({ children, menu = false }: { children: ReactNode; menu?: boolean }) {
   return (
     <main className="min-h-screen" style={{ background: G.bg, color: G.text, fontFamily: EL_FONT.body }}>
-      <div className="mx-auto max-w-[640px] px-5 pb-16 pt-8" lang="th">
+      <div className="mx-auto max-w-[640px] px-5 pb-16 pt-6" lang="th">
+        {menu && <StaffMenu current="boards" className="mb-6" />}
         <p className="text-[15px]" style={{ fontFamily: EL_FONT.mono, color: G.fine }}>
           Elemental Hackathon
         </p>
@@ -97,16 +99,13 @@ export default async function TeamBoardsPage({ searchParams }: { searchParams: P
   const result = await loadTeamEvidence({ edition: ELEMENTAL_EVENT_EDITION, element, audience: "mentor" });
 
   return (
-    <Shell>
+    <Shell menu>
       <p className="mt-2 text-[16px] leading-[1.5]" style={{ color: G.secondary }}>
         {C.mentorLead}
       </p>
       <p className="mt-1 text-[15px] leading-[1.5]" style={{ color: G.fine }}>
         {C.privacy}
       </p>
-      <Link href="/hackathon/elemental/teams" className="mt-3 inline-block text-[17px] underline underline-offset-4" style={{ color: G.text }}>
-        {STANDINGS_COPY.allTeams}
-      </Link>
       <TeamEvidenceResult result={result} element={element} above={result.status === "ok" ? <ElementTabs current={element} counts={result.counts} /> : null} />
     </Shell>
   );

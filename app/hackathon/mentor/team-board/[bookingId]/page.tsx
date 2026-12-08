@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import { StaffMenu } from "@/components/hackathon/elemental/staff/StaffMenu";
 import { TeamEvidenceNotice, elementAccent } from "@/components/hackathon/elemental/team-evidence/TeamEvidenceList";
 import { MentorBoardView } from "@/components/hackathon/mentor/MentorBoardView";
 import { MentorTeamBrief } from "@/components/hackathon/mentor/MentorTeamBrief";
@@ -22,7 +22,6 @@ export const metadata: Metadata = {
 };
 
 const G = EL_GROUND;
-const DASHBOARD = "/hackathon/mentor/dashboard";
 
 /**
  * /hackathon/mentor/team-board/<booking id>: a brief of the team that booked
@@ -52,9 +51,8 @@ export default async function MentorTeamBoardPage({ params }: { params: Promise<
     <main className="min-h-screen" style={{ background: G.bg, color: G.text, fontFamily: EL_FONT.body }}>
       <div className="mx-auto max-w-[1100px] px-5 pb-16 pt-6" lang="th">
         <div className="mx-auto max-w-[640px]">
-          <Link href={DASHBOARD} className="inline-flex min-h-[44px] items-center text-[16px] underline underline-offset-4" style={{ color: G.secondary }}>
-            กลับไปตารางของคุณ
-          </Link>
+          {/* None of the four is this page: the first link is the way back to the mentor's talks. */}
+          <StaffMenu />
         </div>
         {result.status === "ok" && talk ? (
           <>
