@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { ELEMENT_CHAPTERS } from "@/components/hackathon/elemental/media";
+import { StaffMenu } from "@/components/hackathon/elemental/staff/StaffMenu";
 import { MentorGate } from "@/components/hackathon/elemental/team-evidence/MentorGate";
 import { EL_FONT, EL_GROUND as G } from "@/components/hackathon/poster/elemental/brand";
 import type { RankZone } from "@/lib/hackathon/elemental/island-rank";
@@ -24,10 +25,12 @@ export const metadata: Metadata = {
 
 const PATH = "/hackathon/elemental/teams";
 
-function Shell({ children }: { children: ReactNode }) {
+/** `menu` only once the access check has passed: a refused visitor gets the gate alone. */
+function Shell({ children, menu = false }: { children: ReactNode; menu?: boolean }) {
   return (
     <main className="min-h-screen" style={{ background: G.bg, color: G.text, fontFamily: EL_FONT.body }}>
-      <div className="mx-auto max-w-[760px] px-5 pb-16 pt-8" lang="th">
+      <div className="mx-auto max-w-[760px] px-5 pb-16 pt-6" lang="th">
+        {menu && <StaffMenu current="teams" className="mb-6" />}
         <p className="text-[15px]" style={{ fontFamily: EL_FONT.mono, color: G.fine }}>
           Elemental Hackathon
         </p>
@@ -86,7 +89,7 @@ export default async function TeamStandingsPage({ searchParams }: { searchParams
   const standings = await loadTeamStandings(now, viewer);
 
   return (
-    <Shell>
+    <Shell menu>
       <p className="mt-2 text-[16px] leading-[1.5]" style={{ color: G.secondary }}>
         {C.lead}
       </p>

@@ -69,4 +69,15 @@ describe("the mentors' team boards page", () => {
     await render({ el: "lava" });
     expect(mockLoad).toHaveBeenCalledWith(expect.objectContaining({ element: "water" }));
   });
+
+  it("shows the staff menu only past the gate, with this page marked current", async () => {
+    mockAccess.mockResolvedValue({ ok: false, reason: "no_role" });
+    expect(await render()).not.toContain("/hackathon/mentor/dashboard");
+
+    mockAccess.mockResolvedValue({ ok: true, via: "discord" });
+    const html = await render();
+    expect(html).toContain('href="/hackathon/mentor/dashboard"');
+    expect(html).toContain('href="/hackathon/elemental/teams"');
+    expect(html).toMatch(/<span aria-current="page"[^>]*>บอร์ดของทุกทีม<\/span>/);
+  });
 });

@@ -7,11 +7,11 @@
  * choices are not shown; the saved values are sent back unchanged.
  */
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { OwnerFrame } from "@/components/hackathon/elemental/owner-kit/OwnerFrame";
+import { StaffMenu } from "@/components/hackathon/elemental/staff/StaffMenu";
 import MentorAvailabilityGrid from "@/components/hackathon/mentor/MentorAvailabilityGrid";
 import { FIELD, FIELD_CLASS, FieldLabel, LineSteps, Notice, PrimaryButton, SOCIAL_FIELDS, Section } from "@/components/hackathon/mentor/mentor-ui";
 import { EL } from "@/components/hackathon/poster/elemental/brand";
@@ -208,10 +208,8 @@ export default function MentorProfilePage() {
 
   return (
     <OwnerFrame tag="Mentor">
-      <Link href="/hackathon/mentor/dashboard" className="mt-10 inline-flex min-h-[44px] items-center text-[16px] underline underline-offset-4" style={{ fontWeight: 300, color: EL.creamSoft }}>
-        ← Dashboard
-      </Link>
-      <h1 className="mt-2 text-[40px] leading-[1.15] sm:text-[60px]" style={{ fontWeight: 200 }}>
+      <StaffMenu current="profile" className="mt-8" />
+      <h1 className="mt-8 text-[40px] leading-[1.15] sm:text-[60px]" style={{ fontWeight: 200 }}>
         โปรไฟล์ Mentor
       </h1>
       <p className="mt-3 max-w-[560px] text-[18px] leading-[1.6]" style={{ fontWeight: 300, color: EL.creamSoft }}>
