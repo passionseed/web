@@ -202,6 +202,18 @@ export function buildPlans(rows: readonly ScheduleRow[], day: string, previous: 
   return plans;
 }
 
+/**
+ * When a called team's waiting room closes: 5 minutes after the call, or 5
+ * minutes after the team's own time when the judge called it early (in a gap
+ * or a break), so a team that comes on time still finds its room.
+ */
+export function closesAt(plan: RoomPlan, slot: Slot): number {
+  const calledAt = slot.calledAt ?? 0;
+  const opens = opensAt(plan, slot);
+  const ownTime = opens > 0 ? opens + OPEN_BEFORE_MS : 0;
+  return Math.max(calledAt, ownTime) + CLOSE_AFTER_MS;
+}
+
 /** When a team's waiting room opens: 5 minutes before its time on the plan's day. */
 export function opensAt(plan: RoomPlan, slot: Slot): number {
   if (!isBangkokDay(plan.day as never)) return 0;
@@ -622,7 +634,7 @@ export async function tickRoom(deps: RoomDeps, live: RoomLive, snapshot: readonl
       const late = (await deps.port.voiceMembers(room.id)) ?? [];
       if (late.length > 0) out.pulled += (await moveAll(deps.port, room.id, live.judgeId, JUDGE.moveReason(plan.n), late)).done;
     }
-    if (now >= (slot.calledAt ?? 0) + CLOSE_AFTER_MS) {
+    if (now >= closesAt(plan, slot)) {
       await deps.port.deleteChannel(room.id, JUDGE.closeReason(plan.n));
       out.closed += 1;
     }

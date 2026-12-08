@@ -289,8 +289,9 @@ modules in the same container (`docs/runbooks/elemental-island.md`, section H).
   - **Start** / **Next**: disconnect everyone in the judge room who holds no
     staff role, then move the ⏭️ team in from its waiting room (opening it
     and tagging the team if the judge is ahead of the clock). The waiting
-    room closes 5 minutes after that call; until then, late members who join
-    it are moved in within ~10 seconds. A team cut off within 2 minutes of
+    room closes 5 minutes after that call, or 5 minutes after the team's own
+    time if the judge called it early (in a gap or a break); until then, late
+    members who join it are moved in within ~10 seconds. A team cut off within 2 minutes of
     its call counts as not pitched and goes back in the queue. One press per
     room at a time, then a 10-second cooldown.
   - **Select**: pick a team; Next calls it. Its waiting room opens again and
