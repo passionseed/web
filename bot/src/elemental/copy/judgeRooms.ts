@@ -81,7 +81,7 @@ export const JUDGE = {
   kickReason: (n: number) => `Elemental judge room ${n}: next team called`,
   moveReason: (n: number) => `Elemental judge room ${n}: team called in from its waiting room`,
   openReason: (n: number) => `Elemental judge room ${n}: team waiting room opens`,
-  closeReason: (n: number) => `Elemental judge room ${n}: team waiting room closes 5 minutes after the call`,
+  closeReason: (n: number) => `Elemental judge room ${n}: team waiting room closes 5 minutes after the call or the team's time, whichever is later`,
 
   // Setup answers (Host only), in English like the other staff tools' setup lines.
   noPaidRole: "Set the Paid role in elemental_settings first: the rooms are built around it.",

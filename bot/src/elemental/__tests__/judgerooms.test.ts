@@ -341,6 +341,21 @@ describe("Next and Select", () => {
     expect(guild.tags(TEAM_A)).toHaveLength(1);
   });
 
+  test("called early in a gap: the room stays until 5 minutes after the team's own time, and pulls them in when they come", async () => {
+    const { guild, judgeId, live, deps, tick, waiting } = await built();
+    await callNext(deps, live, at(18, 40)); // Alpha's time is 19:00
+    expect(waiting(1)).toBeDefined();
+    await tick(at(18, 40) + CLOSE_AFTER_MS + 1000);
+    expect(waiting(1)).toBeDefined();
+    guild.voice.set(waiting(1)!.id, [student(A1)]);
+    await tick(at(18, 58));
+    expect(guild.voice.get(judgeId)!.map((m) => m.id)).toEqual([A1]);
+    await tick(at(19, 0) + CLOSE_AFTER_MS - 1000);
+    expect(waiting(1)).toBeDefined();
+    await tick(at(19, 0) + CLOSE_AFTER_MS);
+    expect(waiting(1)).toBeUndefined();
+  });
+
   test("a mistaken Next: the team cut off goes back in the queue, and Select calls the earlier team back", async () => {
     const { guild, judgeId, live, deps, tick, waiting } = await built();
     await tick(at(19, 5));
