@@ -127,17 +127,117 @@ export async function loadTeamBoardsMap(
   return { byTeamId, migrationPending: false };
 }
 
+/*
+ * Board elements, cached in this server instance.
+ *
+ * Team boards are large (up to about 1 MB of jsonb each, about 9 MB for every
+ * Elemental board), and the staff pages read all of them on every view: the
+ * standings on each team-notes page alone did. On 2026-12-08, during the
+ * qualifier, those reads ran the database out of disk reads and Postgres
+ * restarted. So a board's elements are read again only when the board changed:
+ * every elements write goes through whiteboard_merge_elements, which sets
+ * updated_at. A cached board is trusted for RECHECK_MS without asking, then
+ * checked with a cheap `id, updated_at` read, and read in full again after
+ * MAX_AGE_MS whatever updated_at says. Rows without updated_at are never cached.
+ * Concurrent requests for the same board share one read. Callers must not
+ * mutate the arrays: the same array goes to every request.
+ */
+type CachedBoard = { updatedAt: string; elements: unknown[]; checkedAt: number; loadedAt: number };
+const RECHECK_MS = 10_000;
+const MAX_AGE_MS = 5 * 60_000;
+const MAX_CACHED_BOARDS = 300;
+const ELEMENTS_BATCH = 10;
+const boardCache = new Map<string, CachedBoard>();
+const boardReads = new Map<string, Promise<unknown[] | null>>();
+
+/** Empties the board cache. Tests only. */
+export function resetWhiteboardElementsCache(): void {
+  boardCache.clear();
+  boardReads.clear();
+}
+
+function rememberBoard(id: string, updatedAt: unknown, elements: unknown[], now: number): void {
+  boardCache.delete(id);
+  if (typeof updatedAt !== "string") return;
+  boardCache.set(id, { updatedAt, elements, checkedAt: now, loadedAt: now });
+  while (boardCache.size > MAX_CACHED_BOARDS) {
+    const oldest = boardCache.keys().next().value;
+    if (oldest === undefined) break;
+    boardCache.delete(oldest);
+  }
+}
+
+/** Reads these boards' elements in small batches, joining reads already in flight. Null: no such board. */
+function readBoards(db: Db, ids: readonly string[], now: number): Map<string, Promise<unknown[] | null>> {
+  const out = new Map<string, Promise<unknown[] | null>>();
+  const fresh: string[] = [];
+  for (const id of ids) {
+    const pending = boardReads.get(id);
+    if (pending) out.set(id, pending);
+    else fresh.push(id);
+  }
+  for (const batch of chunk(fresh, ELEMENTS_BATCH)) {
+    const wanted = new Set(batch);
+    const request = Promise.resolve(db.from("whiteboards").select("id, updated_at, elements").in("id", batch)).then(({ data, error }) => {
+      if (error) throw error;
+      const rows = new Map<string, unknown[]>();
+      for (const row of (data ?? []) as { id: string; updated_at?: unknown; elements: unknown }[]) {
+        if (typeof row.id !== "string" || !wanted.has(row.id)) continue;
+        const elements = Array.isArray(row.elements) ? row.elements : [];
+        rememberBoard(row.id, row.updated_at, elements, now);
+        rows.set(row.id, elements);
+      }
+      return rows;
+    });
+    for (const id of batch) {
+      const one = request.then((rows) => rows.get(id) ?? null).finally(() => boardReads.delete(id));
+      boardReads.set(id, one);
+      out.set(id, one);
+    }
+  }
+  return out;
+}
+
 export async function loadWhiteboardElements(db: Db, boardIds: readonly string[]): Promise<Map<string, unknown[]>> {
   const out = new Map<string, unknown[]>();
-  if (boardIds.length === 0) return out;
-  for (const batch of chunk(boardIds, 50)) {
-    const { data, error } = await db.from("whiteboards").select("id, elements").in("id", batch);
-    if (error) throw error;
-    for (const row of (data ?? []) as { id: string; elements: unknown }[]) {
-      if (typeof row.id === "string") {
-        out.set(row.id, Array.isArray(row.elements) ? row.elements : []);
+  const ids = [...new Set(boardIds)];
+  if (ids.length === 0) return out;
+  const now = Date.now();
+
+  const toCheck = ids.filter((id) => {
+    const cached = boardCache.get(id);
+    return !cached || now - cached.checkedAt > RECHECK_MS || now - cached.loadedAt > MAX_AGE_MS;
+  });
+  const toRead: string[] = [];
+  if (toCheck.length > 0) {
+    const versions = new Map<string, unknown>();
+    for (const batch of chunk(toCheck, 200)) {
+      const { data, error } = await db.from("whiteboards").select("id, updated_at").in("id", batch);
+      if (error) throw error;
+      for (const row of (data ?? []) as { id: string; updated_at?: unknown }[]) {
+        if (typeof row.id === "string") versions.set(row.id, row.updated_at);
       }
     }
+    for (const id of toCheck) {
+      if (!versions.has(id)) {
+        boardCache.delete(id);
+        continue;
+      }
+      const cached = boardCache.get(id);
+      const version = versions.get(id);
+      if (cached && typeof version === "string" && cached.updatedAt === version && now - cached.loadedAt <= MAX_AGE_MS) {
+        cached.checkedAt = now;
+      } else {
+        toRead.push(id);
+      }
+    }
+  }
+
+  const reads = readBoards(db, toRead, now);
+  const read = new Map(await Promise.all(toRead.map(async (id) => [id, await reads.get(id)!] as const)));
+  for (const id of ids) {
+    const elements = read.has(id) ? read.get(id) : boardCache.get(id)?.elements;
+    if (elements) out.set(id, elements);
   }
   return out;
 }
