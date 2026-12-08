@@ -29,6 +29,17 @@ describe("sessions registry", () => {
     expect(sessionLinks(SESSIONS.find((s) => s.id === "pitching-2026-12-07")!)).toEqual([]);
   });
 
+  test("the Chiang Mai talk and the Mekong School Q&A are sessions, in date order, titled", () => {
+    const ids = SESSIONS.map((s) => s.id);
+    expect(ids.slice(ids.indexOf(ENLAW))).toEqual([ENLAW, "chiangmai-2026-12-06", "mekong-2026-12-07", "pitching-2026-12-07"]);
+    const chiangmai = SESSIONS.find((s) => s.id === "chiangmai-2026-12-06")!;
+    expect(chiangmai.title).toBe("ทอล์กพิเศษจากสภาลมหายใจเชียงใหม่");
+    expect(chiangmai.clips).toHaveLength(10);
+    // Its title comes from the guidebook once the Mekong workshop is there; the fallback says the same.
+    expect(SESSIONS.find((s) => s.id === "mekong-2026-12-07")!.title).toBe("Q&A กับโฮงเฮียนแม่น้ำของ");
+    for (const s of SESSIONS) expect(s.title).not.toBe(s.id); // no bare ids on the board
+  });
+
   test("every seeded link passes the link rule", () => {
     for (const s of SESSIONS) for (const l of sessionLinks(s)) expect(cleanSessionUrl(l.url)).toBe(l.url);
   });

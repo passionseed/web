@@ -82,13 +82,13 @@ function shortsOf(when: string): string | null {
   return LESSON_GROUPS.find((g) => g.when === when)?.shortsPlaylist ?? null;
 }
 
-function seed(id: string, date: string, time: string, when: string, speaker: string | null): SpeakerSession {
+function seed(id: string, date: string, time: string, when: string, speaker: string | null, fallbackTitle?: string): SpeakerSession {
   return {
     id,
     date,
     time,
     when,
-    title: workshop(when)?.title ?? id,
+    title: workshop(when)?.title ?? fallbackTitle ?? id,
     speaker,
     fullUrl: null,
     clips: clipsOf(when),
@@ -97,17 +97,22 @@ function seed(id: string, date: string, time: string, when: string, speaker: str
 }
 
 /**
- * The four live sessions in the guidebook. Speaker credits as the programme
+ * The live sessions in the guidebook. Speaker credits as the programme
  * already prints them: the two Saturday workshops and the pitching one from
  * the schedule's whoTh (components/hackathon/poster/elemental/facts.ts), EnLAW
  * from the guidebook (the speaker's full name is not confirmed, so the
- * foundation is credited).
+ * foundation is credited), and the Chiang Mai talk and the Mekong School Q&A
+ * from the guidebook's speaker Q&A list. A session whose workshop has no
+ * recordings yet has no links, so the bot's learn channel skips it until they
+ * land; the fallback title covers the board until then.
  * Never rename an id once views are recorded: views are keyed by it.
  */
 export const SESSIONS: readonly SpeakerSession[] = [
   seed("research-2026-12-05", "2026-12-05", "10:00", "ส. 5 ธ.ค. · 10:00", "พี่เปา"),
   seed("build-2026-12-05", "2026-12-05", "19:00", "ส. 5 ธ.ค. · 19:00", "เศรษฐ์ฐคุณ อมรรัตนศิริ"),
   seed("enlaw-2026-12-06", "2026-12-06", "10:30", "อา. 6 ธ.ค. · 10:30", "มูลนิธินิติธรรมสิ่งแวดล้อม (EnLAW)"),
+  seed("chiangmai-2026-12-06", "2026-12-06", "16:30", "อา. 6 ธ.ค. · 16:30", "ปริศนา พรหมมา (สภาลมหายใจเชียงใหม่)"),
+  seed("mekong-2026-12-07", "2026-12-07", "10:00", "จ. 7 ธ.ค. · 10:00", "มาลี พัฒนประสิทธิ์พร (โฮงเฮียนแม่น้ำของ)", "Q&A กับโฮงเฮียนแม่น้ำของ"),
   seed("pitching-2026-12-07", "2026-12-07", "19:00", "จ. 7 ธ.ค. · 19:00", "DooDee Future"),
 ];
 
