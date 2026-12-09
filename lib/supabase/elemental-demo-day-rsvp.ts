@@ -245,6 +245,26 @@ export async function saveRsvpDetails(student: InvitedStudent, form: RsvpForm, n
   return { state: "saved", guestsSaved, guestsAlreadyListed };
 }
 
+/** The guests this student invited, back in the form's shape. */
+export async function loadMyGuests(memberId: string): Promise<RsvpForm["guests"]> {
+  const { data, error } = await db()
+    .from(T.guests)
+    .select("full_name, email, phone, guest_type, relationship")
+    .eq("event_slug", ELEMENTAL.slug)
+    .eq("invited_by_member_id", memberId);
+  if (error) fail("my guests", error);
+  const rows = (data as { full_name: string; email: string | null; phone: string | null; guest_type: string; relationship: string | null }[] | null) ?? [];
+  return rows.map((g) => {
+    const relationship = g.guest_type === "family" ? "parent" : g.guest_type === "school" ? "teacher" : "other";
+    return {
+      name: g.full_name,
+      contact: g.email ?? g.phone ?? "",
+      relationship,
+      ...(relationship === "other" ? { relationshipOther: g.relationship ?? "" } : {}),
+    } as RsvpForm["guests"][number];
+  });
+}
+
 export type SignResult = "ok" | "not_drawn" | "not_attending" | "not_invited";
 
 /**

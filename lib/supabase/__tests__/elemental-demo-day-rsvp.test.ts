@@ -17,6 +17,7 @@ import {
   inviteTeam,
   lettersCsv,
   listAnswersForAdmin,
+  loadMyGuests,
   loadRsvp,
   revokeInvite,
   saveAttendance,
@@ -123,6 +124,17 @@ describe("answers", () => {
     expect(await saveRsvpDetails(b, { letterWanted: false, guests: [teacher] })).toEqual({ state: "saved", guestsSaved: 0, guestsAlreadyListed: 1 });
     expect(fake.tables.elemental_demo_day_guests).toHaveLength(1);
     expect(fake.tables.elemental_demo_day_guests[0]).toMatchObject({ phone: "0812345678", guest_type: "school", invited_by_member_id: "mem-a" });
+  });
+
+  it("loads the student's own guests back into the form, and nobody else's", async () => {
+    setup();
+    const a = (await findInvitedStudent(user("user-a")))!;
+    const b = (await findInvitedStudent(user("user-b")))!;
+    await saveAttendance(a, true);
+    await saveAttendance(b, true);
+    await saveRsvpDetails(a, { letterWanted: false, guests: [{ name: "พี่ชาย", contact: "bro@example.com", relationship: "other", relationshipOther: "พี่ชาย" }] });
+    await saveRsvpDetails(b, { letterWanted: false, guests: [{ name: "ครูบี", contact: "0899999999", relationship: "teacher" }] });
+    expect(await loadMyGuests("mem-a")).toEqual([{ name: "พี่ชาย", contact: "bro@example.com", relationship: "other", relationshipOther: "พี่ชาย" }]);
   });
 
   it("replaces the student's own guests when they edit the list", async () => {

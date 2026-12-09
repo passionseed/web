@@ -1,0 +1,69 @@
+import type { Metadata } from "next";
+import { headers } from "next/headers";
+
+import { COPY } from "@/components/hackathon/elemental/demo-day-rsvp/copy";
+import { RsvpForm } from "@/components/hackathon/elemental/demo-day-rsvp/RsvpForm";
+import { HomeSignIn } from "@/components/hackathon/elemental/home/HomeSignIn";
+import { Muted, Page } from "@/components/hackathon/elemental/research/ui";
+import { demoDayParentLink } from "@/lib/hackathon/elemental/demo-day-parent-link";
+import { isLate } from "@/lib/hackathon/elemental/demo-day-rsvp";
+import { findInvitedStudent, loadMyGuests, loadRsvp } from "@/lib/supabase/elemental-demo-day-rsvp";
+import { createClient } from "@/utils/supabase/server";
+
+import { chooseAttendance, saveDetails, signHere } from "./actions";
+
+export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Demo Day | Elemental Hackathon",
+  robots: { index: false, follow: false },
+  referrer: "no-referrer",
+};
+
+/** The Demo Day form for students on invited teams (Angpao, 2026-12-09). */
+export default async function DemoDayRsvpPage() {
+  const {
+    data: { user },
+  } = await (await createClient()).auth.getUser();
+  if (!user) {
+    return (
+      <Page eyebrow={COPY.eyebrow} title={COPY.title}>
+        <Muted>{COPY.signIn}</Muted>
+        <HomeSignIn next="/hackathon/elemental/demo-day" />
+      </Page>
+    );
+  }
+
+  const student = await findInvitedStudent(user);
+  if (!student) {
+    return (
+      <Page eyebrow={COPY.eyebrow} title={COPY.notInvitedTitle}>
+        <p>{COPY.notInvitedBody}</p>
+      </Page>
+    );
+  }
+
+  const [rsvp, guests] = await Promise.all([loadRsvp(student.memberId), loadMyGuests(student.memberId)]);
+  const h = await headers();
+  const origin = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("x-forwarded-host") ?? h.get("host") ?? "www.passionseed.org"}`;
+
+  return (
+    <Page eyebrow={`${COPY.eyebrow} · ${student.teamName}`} title={COPY.title}>
+      <RsvpForm
+        studentName={student.fullName || student.nickname || ""}
+        teamName={student.teamName}
+        parentLink={demoDayParentLink(origin, student.memberId)}
+        late={isLate()}
+        initial={{
+          attending: rsvp ? rsvp.attending : null,
+          parentSigned: rsvp?.parent_signed_at ? { name: rsvp.parent_name ?? "", at: rsvp.parent_signed_at } : null,
+          letterWanted: rsvp?.letter_wanted ?? false,
+          letterSchool: rsvp?.letter_school ?? "",
+          letterFullNameTh: rsvp?.letter_full_name_th ?? "",
+          guests,
+        }}
+        actions={{ chooseAttendance, saveDetails, signHere }}
+      />
+    </Page>
+  );
+}
