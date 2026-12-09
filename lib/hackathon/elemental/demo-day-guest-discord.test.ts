@@ -35,6 +35,13 @@ describe("guestDiscordMessage", () => {
     expect(text).not.toContain("@everyone");
     expect(text).toContain("\\*\\*big\\*\\*");
   });
+
+  it("can't carry a clickable link: URL schemes and <...> are broken", () => {
+    const text = guestDiscordMessage({ ...guest, name: "https://evil.example/login", organisation: "<https://x.example> <@123>" });
+    const guestLine = text.split("\n")[0]; // the last line is our own staff-list link
+    expect(guestLine).not.toMatch(/https?:\/\//);
+    expect(guestLine).not.toMatch(/(^|[^\\])<(https|@)/);
+  });
 });
 
 describe("notifyGuestSignup", () => {
@@ -59,7 +66,7 @@ describe("notifyGuestSignup", () => {
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe(`https://discord.com/api/v10/channels/${ADMIN_CHAT_CHANNEL_ID}/messages`);
     expect(init.headers.Authorization).toBe("Bot test-token");
-    expect(JSON.parse(init.body)).toMatchObject({ allowed_mentions: { parse: [] } });
+    expect(JSON.parse(init.body)).toMatchObject({ allowed_mentions: { parse: [] }, flags: 4 });
   });
 
   it("uses the channel override when set", async () => {

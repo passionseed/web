@@ -21,9 +21,15 @@ const STAFF_LIST_URL = "https://www.passionseed.org/admin/hackathon/guests";
 const DISCORD_API = "https://discord.com/api/v10";
 const TIMEOUT_MS = 4000;
 
-/** Discord markdown and mentions out, so a typed name shows as typed. */
+/**
+ * Text typed on a public form, made inert: markdown escaped, no mentions (`@`, `<@id>`,
+ * `<#channel>`), and no clickable links, so a name can't phish staff with a URL.
+ */
 function plain(text: string): string {
-  return text.replace(/([\\`*_~|>#\[\]()])/g, "\\$1").replace(/@/g, "@\u200b");
+  return text
+    .replace(/([\\`*_~|<>#\[\]()])/g, "\\$1")
+    .replace(/@/g, "@\u200b")
+    .replace(/:\/\//g, ":\u200b//");
 }
 
 /** The post's text. Pure, for tests. */
@@ -48,7 +54,8 @@ export async function notifyGuestSignup(input: GuestInput): Promise<"sent" | "sk
     const res = await fetch(`${DISCORD_API}/channels/${channel}/messages`, {
       method: "POST",
       headers: { Authorization: `Bot ${token}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ content: guestDiscordMessage(input), allowed_mentions: { parse: [] } }),
+      // flags 4 = SUPPRESS_EMBEDS: no link previews.
+      body: JSON.stringify({ content: guestDiscordMessage(input), allowed_mentions: { parse: [] }, flags: 4 }),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
     if (res.ok) return "sent";
