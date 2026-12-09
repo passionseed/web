@@ -229,10 +229,6 @@ export async function saveRsvpDetails(student: InvitedStudent, form: RsvpForm, n
     .eq("edition", ED)
     .eq("registration_member_id", student.memberId);
   if (error) fail("details", error);
-  // The invitation letter for school (Angpao, 2026-12-09): made, or updated, as soon as they ask.
-  if (form.letterWanted && form.letterSchool && form.letterFullNameTh) {
-    await issueLetter({ memberId: student.memberId, teamName: student.teamName }, form.letterSchool, form.letterFullNameTh, now);
-  }
 
   const keep = new Set(guests.map((g) => contactKey(g.contact)?.join(":")).filter(Boolean));
   // Guest rows this student created that they no longer list: hand over or delete.
@@ -297,6 +293,13 @@ export async function saveRsvpDetails(student: InvitedStudent, form: RsvpForm, n
       if ((insertError as { code?: string }).code === "23505") guestsAlreadyListed += 1;
       else fail("guest insert", insertError);
     } else guestsSaved += 1;
+  }
+  // The invitation letter for school (Angpao, 2026-12-09): made, or updated, as soon as they ask.
+  // Last, and never failing the answer: staff can issue it by hand if this hiccups.
+  if (form.letterWanted && form.letterSchool && form.letterFullNameTh) {
+    await issueLetter({ memberId: student.memberId, teamName: student.teamName }, form.letterSchool, form.letterFullNameTh, now).catch((error: unknown) =>
+      console.error("[demo day rsvp] letter not issued", error instanceof Error ? error.message : "error"),
+    );
   }
   return { state: "saved", guestsSaved, guestsAlreadyListed };
 }

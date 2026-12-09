@@ -17,8 +17,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   if (!UUID.test(id) || !Number.isInteger(body?.version)) return NextResponse.json({ error: "bad_request" }, { status: 400 });
   try {
     if (!(await claimLetterSend(id, body!.version as number))) return NextResponse.json({ error: "taken" }, { status: 409 });
-    const pdf = await letterPdfById(id);
-    if (!pdf) return NextResponse.json({ error: "gone" }, { status: 404 });
+    // Exactly the claimed version: if the student changed it since, the bot picks up the new one next time.
+    const pdf = await letterPdfById(id, body!.version as number);
+    if (!pdf) return NextResponse.json({ error: "changed" }, { status: 409 });
     return new NextResponse(new Uint8Array(pdf), { headers: { "Content-Type": "application/pdf", "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("[demo day letters] send failed", error instanceof Error ? error.message : "error");

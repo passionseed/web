@@ -4,12 +4,15 @@
 jest.mock("server-only", () => ({}));
 jest.mock("@/utils/supabase/admin", () => ({ createAdminClient: jest.fn() }));
 
+import sharp from "sharp";
+
 import { createAdminClient } from "@/utils/supabase/admin";
 
 import { fakeSupabase, type Tables } from "../test-utils/fake-supabase";
 import {
   claimLetterSend,
   issueLetter,
+  letterPdfById,
   letterPdfForMember,
   lettersDueForBot,
   loadLetterSettings,
@@ -19,16 +22,21 @@ import {
 } from "../elemental-demo-day-letters";
 
 const ED = "elemental-2026";
-const PNG = Buffer.from("89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d4944415478da63f8cfc0f01f0005000201a5e2d7a70000000049454e44ae426082", "hex");
+let PNG: Buffer;
+beforeAll(async () => {
+  // A real signature-sized image, so the upload's decode check passes.
+  PNG = await sharp({ create: { width: 400, height: 150, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } }).png().toBuffer();
+});
 
 function world(): Tables {
   return {
     elemental_demo_day_letters: [],
     elemental_demo_day_letter_settings: [],
     elemental_demo_day_rsvps: [
-      { edition: ED, registration_member_id: "mem-a", attending: true, letter_wanted: true },
-      { edition: ED, registration_member_id: "mem-b", attending: true, letter_wanted: true },
+      { edition: ED, registration_member_id: "mem-a", team_id: "team-1", attending: true, letter_wanted: true },
+      { edition: ED, registration_member_id: "mem-b", team_id: "team-1", attending: true, letter_wanted: true },
     ],
+    elemental_demo_day_invites: [{ edition: ED, team_id: "team-1", revoked_at: null }],
     elemental_members: [
       { edition: ED, registration_member_id: "mem-a", discord_user_id: "111111111111111111" },
       { edition: ED, registration_member_id: "mem-b", discord_user_id: null },
@@ -123,4 +131,28 @@ describe("the bot's letters", () => {
     expect(pdf?.subarray(0, 5).toString()).toBe("%PDF-");
     expect(await letterPdfForMember("mem-x")).toBeNull();
   }, 30000);
+
+  it("never sends a letter to a team whose invite was revoked", async () => {
+    const t = world();
+    setup(t);
+    await signed();
+    await issueLetter(a, "รร.เอ", "ด.ญ.เอ");
+    (t.elemental_demo_day_invites[0] as { revoked_at: string | null }).revoked_at = "2026-12-10T01:00:00Z";
+    expect(await lettersDueForBot()).toEqual([]);
+  });
+
+  it("draws only the version that was claimed", async () => {
+    setup();
+    await signed();
+    const la = await issueLetter(a, "รร.เอ", "ด.ญ.เอ");
+    await issueLetter(a, "รร.เอใหม่", "ด.ญ.เอ");
+    expect(await letterPdfById(la.id, 1)).toBeNull();
+    expect((await letterPdfById(la.id, 2))?.subarray(0, 5).toString()).toBe("%PDF-");
+  }, 30000);
+
+  it("refuses an image that only looks like a PNG", async () => {
+    setup();
+    const fakePng = Buffer.concat([PNG.subarray(0, 8), Buffer.from("garbage garbage garbage")]);
+    expect(await uploadLetterAsset("signature", fakePng, "admin-1")).toBe("bad_image");
+  });
 });

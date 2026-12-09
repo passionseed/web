@@ -2,6 +2,8 @@ import "server-only";
 
 import { randomUUID } from "node:crypto";
 
+import sharp from "sharp";
+
 import { LETTER_DEFAULTS, LETTER_FIRST_NUMBER, letterContent, letterStatus, lettersReady, type LetterSettings, type LetterStatus } from "@/lib/hackathon/elemental/demo-day-letter";
 import { renderLetterPdf } from "@/lib/hackathon/elemental/demo-day-letter-pdf";
 import { ELEMENTAL_EVENT_EDITION } from "@/lib/supabase/elemental";
@@ -103,11 +105,19 @@ function imageType(bytes: Buffer): "image/png" | "image/jpeg" | null {
 /** The signer's signature or the organisation's stamp, uploaded by an admin. */
 export async function uploadLetterAsset(kind: "signature" | "stamp", bytes: Buffer, adminId: string, now: Date = new Date()): Promise<"ok" | "bad_image" | "too_big"> {
   if (bytes.length > MAX_ASSET_BYTES) return "too_big";
-  const type = imageType(bytes);
-  if (!type) return "bad_image";
-  const path = `${ED}/${kind}-${now.getTime()}-${randomUUID().slice(0, 8)}.${type === "image/png" ? "png" : "jpg"}`;
+  if (!imageType(bytes)) return "bad_image";
+  // It must really decode, at a sane size; stored re-encoded as a bounded PNG so every letter can draw it.
+  let png: Buffer;
+  try {
+    const meta = await sharp(bytes, { limitInputPixels: 4000 * 4000 }).metadata();
+    if (!meta.width || !meta.height) return "bad_image";
+    png = await sharp(bytes, { limitInputPixels: 4000 * 4000 }).resize({ width: 1200, height: 1200, fit: "inside", withoutEnlargement: true }).png().toBuffer();
+  } catch {
+    return "bad_image";
+  }
+  const path = `${ED}/${kind}-${now.getTime()}-${randomUUID().slice(0, 8)}.png`;
   const bucket = db().storage.from(LETTER_ASSET_BUCKET);
-  const { error: uploadError } = await bucket.upload(path, bytes, { contentType: type, upsert: false });
+  const { error: uploadError } = await bucket.upload(path, png, { contentType: "image/png", upsert: false });
   if (uploadError) fail("asset upload", uploadError);
   const old = (await settingsRow())?.[kind === "signature" ? "signature_path" : "stamp_path"] ?? null;
   const { error } = await db()
@@ -163,8 +173,11 @@ export async function issueLetter(student: { memberId: string; teamName: string 
       .select("*")
       .maybeSingle();
     if (!insertError) return data as LetterRow;
-    // Another letter took this number a moment ago: take the next one.
     if ((insertError as { code?: string }).code !== "23505") fail("letter insert", insertError);
+    // A second save from the same student made their letter a moment ago: that one stands.
+    const mine = await loadLetter(student.memberId);
+    if (mine) return mine;
+    // Otherwise another student's letter took this number: take the next one.
   }
   throw new Error("[demo day letters] no free number");
 }
@@ -187,10 +200,13 @@ export async function letterPdfForMember(memberId: string): Promise<Buffer | nul
   return pdfFor(await loadLetter(memberId));
 }
 
-export async function letterPdfById(id: string): Promise<Buffer | null> {
+/** The letter by id; with `version`, only if that is still its version (the bot draws exactly what it claimed). */
+export async function letterPdfById(id: string, version?: number): Promise<Buffer | null> {
   const { data, error } = await db().from(T.letters).select("*").eq("id", id).eq("edition", ED).maybeSingle();
   if (error) fail("letter", error);
-  return pdfFor((data as LetterRow | null) ?? null);
+  const row = (data as LetterRow | null) ?? null;
+  if (row && version !== undefined && row.version !== version) return null;
+  return pdfFor(row);
 }
 
 export async function listLettersForAdmin(): Promise<LetterRow[]> {
@@ -204,15 +220,18 @@ export type DueLetter = { letterId: string; version: number; discordUserId: stri
 /** Signed letters the bot should DM: newer than the copy sent, the student still coming and still wanting it, with Discord linked. */
 export async function lettersDueForBot(now: Date = new Date()): Promise<DueLetter[]> {
   if (!lettersReady(await loadLetterSettings())) return [];
-  const [lettersRes, rsvpRes, islandRes] = await Promise.all([
+  const [lettersRes, rsvpRes, islandRes, invitesRes] = await Promise.all([
     db().from(T.letters).select("*").eq("edition", ED),
-    db().from(T.rsvps).select("registration_member_id, attending, letter_wanted").eq("edition", ED),
+    db().from(T.rsvps).select("registration_member_id, team_id, attending, letter_wanted").eq("edition", ED),
     db().from(T.island).select("registration_member_id, discord_user_id").eq("edition", ED),
+    db().from("elemental_demo_day_invites").select("team_id").eq("edition", ED).is("revoked_at", null),
   ]);
-  for (const r of [lettersRes, rsvpRes, islandRes]) if (r.error) fail("due", r.error);
+  for (const r of [lettersRes, rsvpRes, islandRes, invitesRes]) if (r.error) fail("due", r.error);
+  const liveTeams = new Set(((invitesRes.data as { team_id: string }[] | null) ?? []).map((i) => i.team_id));
+  // Still coming, still wanting a letter, and their team still invited.
   const wanted = new Set(
-    ((rsvpRes.data as { registration_member_id: string; attending: boolean; letter_wanted: boolean }[] | null) ?? [])
-      .filter((r) => r.attending && r.letter_wanted)
+    ((rsvpRes.data as { registration_member_id: string; team_id: string | null; attending: boolean; letter_wanted: boolean }[] | null) ?? [])
+      .filter((r) => r.attending && r.letter_wanted && r.team_id !== null && liveTeams.has(r.team_id))
       .map((r) => r.registration_member_id),
   );
   const discord = new Map(

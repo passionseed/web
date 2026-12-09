@@ -58,6 +58,10 @@ create table if not exists public.elemental_demo_day_rsvps (
   )
 );
 
+-- Columns added after the first draft, also for a database where the table already exists.
+alter table public.elemental_demo_day_rsvps add column if not exists guests jsonb not null default '[]'::jsonb;
+alter table public.elemental_demo_day_rsvps add column if not exists parent_phone text;
+
 create index if not exists elemental_demo_day_rsvps_team_idx on public.elemental_demo_day_rsvps (edition, team_id);
 
 alter table public.elemental_demo_day_invites enable row level security;

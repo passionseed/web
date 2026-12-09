@@ -52,6 +52,7 @@ describe("the bot's letter endpoints", () => {
     const ok = await SEND(req("bot-secret", { version: 1 }) as never, ctx());
     expect(ok.status).toBe(200);
     expect(ok.headers.get("Content-Type")).toBe("application/pdf");
+    expect(mockPdf).toHaveBeenCalledWith(ID, 1);
     mockClaim.mockResolvedValueOnce(false);
     expect((await SEND(req("bot-secret", { version: 1 }) as never, ctx())).status).toBe(409);
     expect((await SEND(req("bot-secret", { version: 1 }) as never, ctx("nope"))).status).toBe(400);
@@ -61,5 +62,10 @@ describe("the bot's letter endpoints", () => {
     expect((await RESULT(req("bot-secret", { version: 1, outcome: "sent" }) as never, ctx())).status).toBe(200);
     expect(mockMark).toHaveBeenCalledWith(ID, 1, "sent");
     expect((await RESULT(req("bot-secret", { version: 1, outcome: "deleted" }) as never, ctx())).status).toBe(400);
+  });
+
+  it("answers 409 when the letter changed after the claim", async () => {
+    mockPdf.mockResolvedValueOnce(null as never);
+    expect((await SEND(req("bot-secret", { version: 1 }) as never, ctx())).status).toBe(409);
   });
 });

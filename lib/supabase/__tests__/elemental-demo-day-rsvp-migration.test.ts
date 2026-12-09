@@ -52,4 +52,9 @@ describe("elemental Demo Day RSVP migration", () => {
   it("allows only the two signing modes", () => {
     expect(SQL).toMatch(/parent_sign_mode in \('in_person', 'link'\)/);
   });
+
+  it("adds the later columns with ADD COLUMN IF NOT EXISTS, so a database that already ran it gets them", () => {
+    expect(SQL).toMatch(/alter table public\.elemental_demo_day_rsvps add column if not exists guests jsonb/);
+    expect(SQL).toMatch(/alter table public\.elemental_demo_day_rsvps add column if not exists parent_phone text/);
+  });
 });

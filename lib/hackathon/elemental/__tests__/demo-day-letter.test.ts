@@ -4,7 +4,7 @@ jest.mock("server-only", () => ({}));
 import { PDFDocument } from "pdf-lib";
 
 import { LETTER_DEFAULTS, letterContent, letterNumberLabel, letterStatus, lettersReady, thaiLongDate } from "../demo-day-letter";
-import { renderLetterPdf } from "../demo-day-letter-pdf";
+import { letterFontSize, renderLetterPdf } from "../demo-day-letter-pdf";
 
 const letter = {
   number: 27,
@@ -74,4 +74,24 @@ describe("letterStatus", () => {
     // A fixed letter goes back in the queue.
     expect(letterStatus({ version: 2, sent_version: 1, send_outcome: "sent" }, true, true)).toBe("waiting_bot");
   });
+
+describe("renderLetterPdf with the longest allowed fields", () => {
+  it("still fits on one page", async () => {
+    const long = (s: string) => s.repeat(200).slice(0, 200);
+    const c = letterContent(
+      { number: 9999, issuedAt: new Date(), school: long("โรงเรียนยาว"), fullNameTh: long("ชื่อยาวมาก"), teamName: long("Team") },
+      { ...settings, signerName: "ก".repeat(120), signerTitle: "ข".repeat(120), orgAddress: long("ที่อยู่ ").repeat(2).slice(0, 400), contact: "x".repeat(200) },
+    );
+    // Everything is wrapped and the type shrinks until it fits above the contact line.
+    const size = letterFontSize(c);
+    expect(size).not.toBeNull();
+    expect(size!).toBeLessThan(29);
+    const pdf = await renderLetterPdf(c, {});
+    expect((await PDFDocument.load(pdf)).getPageCount()).toBe(1);
+  }, 30000);
+
+  it("keeps the normal size for an ordinary letter", () => {
+    expect(letterFontSize(letterContent(letter, settings))).toBe(29);
+  });
+});
 });

@@ -17,7 +17,12 @@ export default async function AdminDemoDayPage() {
   let settings: Awaited<ReturnType<typeof loadLetterSettings>> | null = null;
   let failed = false;
   try {
-    [data, letters, settings] = await Promise.all([listAnswersForAdmin(), adminLetters(), loadLetterSettings()]);
+    data = await listAnswersForAdmin();
+    // Letters load on their own, so a missing letters table never hides the answers.
+    [letters, settings] = await Promise.all([adminLetters(), loadLetterSettings()]).catch((error: unknown) => {
+      console.error("[admin demo day] letters load failed", error instanceof Error ? error.message : "error");
+      return [[], null] as [typeof letters, typeof settings];
+    });
   } catch (error) {
     failed = true;
     console.error("[admin demo day] load failed", error instanceof Error ? error.message : "error");

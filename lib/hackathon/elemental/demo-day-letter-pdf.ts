@@ -1,17 +1,19 @@
 import "server-only";
 
-import { createCanvas, loadImage, type SKRSContext2D } from "@napi-rs/canvas";
+import { createCanvas, loadImage, type Image, type SKRSContext2D } from "@napi-rs/canvas";
 import { PDFDocument } from "pdf-lib";
 
 import { ensureFonts } from "@/lib/shift-round/certificate/render";
-import { segmentThai, ZWSP } from "@/lib/shift-round/certificate/thai";
+import { graphemes, segmentThai, ZWSP } from "@/lib/shift-round/certificate/thai";
 
 import type { LetterContent } from "./demo-day-letter";
 
 /**
  * The letter as a one-page A4 PDF. Drawn with @napi-rs/canvas, which shapes Thai
  * correctly (see lib/shift-round/certificate/render.ts for why not next/og), with
- * the certificate's fonts, then placed on an A4 page with pdf-lib.
+ * the certificate's fonts (traced for these routes in next.config.mjs), then placed
+ * on an A4 page with pdf-lib. Every field wraps, over-long words break, and the type
+ * shrinks until the letter fits above the contact line.
  */
 
 const DPI = 150;
@@ -20,6 +22,9 @@ const H = Math.round((297 / 25.4) * DPI); // 1754
 const MARGIN = 150;
 const FONT = '"SR Latin", "SR Thai"';
 const INK = "#111111";
+const MAX_SIZE = 29;
+const MIN_SIZE = 17;
+const SIG_H = 150;
 
 function tokens(text: string): string[] {
   const out: string[] = [];
@@ -27,106 +32,133 @@ function tokens(text: string): string[] {
   return out.filter(Boolean);
 }
 
-/** Wraps at Thai word boundaries and spaces; returns the lines. */
+/** Wraps at Thai word boundaries and spaces; a word wider than the line breaks between characters. */
 function wrap(ctx: SKRSContext2D, text: string, width: number, indent = 0): string[] {
   const lines: string[] = [];
   let line = "";
   let max = width - indent;
+  const push = () => {
+    lines.push(line.trimEnd());
+    line = "";
+    max = width;
+  };
   for (const t of tokens(text)) {
+    if (ctx.measureText(t.trimEnd()).width > max) {
+      for (const g of graphemes(t)) {
+        if (line && ctx.measureText(line + g).width > max) push();
+        line += g;
+      }
+      continue;
+    }
     if (line && ctx.measureText(line + t).width > max) {
-      lines.push(line.trimEnd());
+      push();
       line = t.trimStart();
-      max = width;
     } else line += t;
   }
   if (line.trim()) lines.push(line.trimEnd());
   return lines;
 }
 
-export async function renderLetterPdf(c: LetterContent, assets: { signature?: Buffer; stamp?: Buffer }): Promise<Buffer> {
-  ensureFonts();
-  const canvas = createCanvas(W, H);
-  const ctx = canvas.getContext("2d");
-  ctx.fillStyle = "#ffffff";
-  ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = INK;
-  ctx.textBaseline = "alphabetic";
-  const size = 29;
-  const lh = Math.round(size * 1.65);
-  const text = (s: string, x: number, y: number, weight = 400, align: CanvasTextAlign = "left") => {
-    ctx.font = `${weight} ${size}px ${FONT}`;
-    ctx.textAlign = align;
-    ctx.fillText(s, x, y);
-  };
+type Draw = { text: string; x: number; y: number; weight: number; align: CanvasTextAlign };
 
-  let y = MARGIN;
-  // Sender, top right.
-  text(c.orgName, W - MARGIN, y, 700, "right");
-  y += lh;
-  if (c.orgAddress) {
-    ctx.font = `400 ${size}px ${FONT}`;
-    for (const l of wrap(ctx, c.orgAddress, 520)) {
-      text(l, W - MARGIN, y, 400, "right");
-      y += lh;
-    }
-  }
-  // Number left, date centred.
-  y += lh * 0.5;
-  text(c.numberLine, MARGIN, y);
-  y += lh * 1.5;
-  text(c.dateLine, W / 2, y, 400, "center");
-  y += lh * 1.6;
-  ctx.font = `400 ${size}px ${FONT}`;
-  for (const l of wrap(ctx, c.subject, W - 2 * MARGIN)) {
-    text(l, MARGIN, y);
-    y += lh;
-  }
-  y += lh * 0.3;
-  text(c.salutation, MARGIN, y);
-  y += lh * 1.4;
-  const indent = 90;
-  for (const p of c.paragraphs) {
-    ctx.font = `400 ${size}px ${FONT}`;
-    wrap(ctx, p, W - 2 * MARGIN, indent).forEach((l, i) => {
-      text(l, MARGIN + (i === 0 ? indent : 0), y);
+/** Where every line goes at this size, and where the signature sits; null when it runs into the contact line. */
+function layout(ctx: SKRSContext2D, c: LetterContent, size: number): { lines: Draw[]; sigTop: number; sigX: number } | null {
+  const lh = Math.round(size * 1.65);
+  const font = (w: number) => (ctx.font = `${w} ${size}px ${FONT}`);
+  const lines: Draw[] = [];
+  const block = (text: string, x: number, width: number, weight: number, align: CanvasTextAlign, indent = 0) => {
+    font(weight);
+    wrap(ctx, text, width, indent).forEach((l, i) => {
+      lines.push({ text: l, x: x + (i === 0 && align === "left" ? indent : 0), y, weight, align });
       y += lh;
     });
+  };
+  const full = W - 2 * MARGIN;
+  let y = MARGIN;
+  // Sender, top right.
+  block(c.orgName, W - MARGIN, 560, 700, "right");
+  if (c.orgAddress) block(c.orgAddress, W - MARGIN, 560, 400, "right");
+  y += lh * 0.5;
+  block(c.numberLine, MARGIN, full, 400, "left");
+  y += lh * 0.5;
+  block(c.dateLine, W / 2, full, 400, "center");
+  y += lh * 0.6;
+  block(c.subject, MARGIN, full, 400, "left");
+  y += lh * 0.3;
+  block(c.salutation, MARGIN, full, 400, "left");
+  y += lh * 0.4;
+  for (const p of c.paragraphs) {
+    block(p, MARGIN, full, 400, "left", Math.round(size * 3));
     y += lh * 0.4;
   }
   // Signature block, centred on the right half.
   const sx = W * 0.66;
+  const half = W - MARGIN - (sx - (W - MARGIN - sx));
   y += lh * 0.6;
-  text(c.closing, sx, y, 400, "center");
-  y += lh * 0.4;
-  const sigH = 150;
+  block(c.closing, sx, half, 400, "center");
+  const sigTop = y - lh * 0.6;
+  y = sigTop + SIG_H + lh * 0.6;
+  if (c.signerName) block(c.signerName, sx, half, 400, "center");
+  block(c.signerTitle, sx, half, 400, "center");
+  // Contact, at the bottom.
+  font(400);
+  const contact = wrap(ctx, c.contactLine, full);
+  const contactTop = H - MARGIN - (contact.length - 1) * lh;
+  if (y > contactTop - lh * 0.6) return null;
+  contact.forEach((l, i) => lines.push({ text: l, x: MARGIN, y: contactTop + i * lh, weight: 400, align: "left" }));
+  return { lines, sigTop, sigX: sx };
+}
+
+function fit(ctx: SKRSContext2D, c: LetterContent) {
+  for (let size = MAX_SIZE; size >= MIN_SIZE; size--) {
+    const l = layout(ctx, c, size);
+    if (l) return { size, ...l };
+  }
+  return null;
+}
+
+/** The type size the letter is drawn at, or null when even the smallest size doesn't fit. */
+export function letterFontSize(c: LetterContent): number | null {
+  ensureFonts();
+  return fit(createCanvas(W, H).getContext("2d"), c)?.size ?? null;
+}
+
+export async function renderLetterPdf(c: LetterContent, assets: { signature?: Buffer; stamp?: Buffer }): Promise<Buffer> {
+  ensureFonts();
+  const canvas = createCanvas(W, H);
+  const ctx = canvas.getContext("2d");
+  const placed = fit(ctx, c);
+  if (!placed) throw new Error("[demo day letter] letter_overflow");
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = INK;
+  ctx.textBaseline = "alphabetic";
+  for (const d of placed.lines) {
+    ctx.font = `${d.weight} ${placed.size}px ${FONT}`;
+    ctx.textAlign = d.align;
+    ctx.fillText(d.text, d.x, d.y);
+  }
+  const draw = async (bytes: Buffer, place: (img: Image) => void) => place(await loadImage(bytes));
   if (assets.stamp) {
-    const stamp = await loadImage(assets.stamp);
-    const sh = 210;
-    const sw = (stamp.width / stamp.height) * sh;
-    ctx.globalAlpha = 0.85;
-    ctx.drawImage(stamp, sx - sw - 40, y - 20, sw, sh);
-    ctx.globalAlpha = 1;
+    await draw(assets.stamp, (stamp) => {
+      const sh = 210;
+      const sw = (stamp.width / stamp.height) * sh;
+      ctx.globalAlpha = 0.85;
+      ctx.drawImage(stamp, placed.sigX - sw - 40, placed.sigTop - 20, sw, sh);
+      ctx.globalAlpha = 1;
+    });
   }
   if (assets.signature) {
-    const sig = await loadImage(assets.signature);
-    const sw = Math.min(380, (sig.width / sig.height) * sigH);
-    const shh = (sig.height / sig.width) * sw;
-    ctx.drawImage(sig, sx - sw / 2, y + (sigH - shh) / 2, sw, shh);
+    await draw(assets.signature, (sig) => {
+      const sw = Math.min(380, (sig.width / sig.height) * SIG_H);
+      const shh = (sig.height / sig.width) * sw;
+      ctx.drawImage(sig, placed.sigX - sw / 2, placed.sigTop + (SIG_H - shh) / 2, sw, shh);
+    });
   }
-  y += sigH + lh * 0.6;
-  if (c.signerName) {
-    text(c.signerName, sx, y, 400, "center");
-    y += lh;
-  }
-  text(c.signerTitle, sx, y, 400, "center");
-  // Contact, bottom left.
-  text(c.contactLine, MARGIN, H - MARGIN, 400, "left");
-
   const png = canvas.toBuffer("image/png");
   const doc = await PDFDocument.create();
   doc.setTitle(`${c.numberLine} ${c.subject}`);
   const page = doc.addPage([595.28, 841.89]);
-  const img = await doc.embedPng(png);
-  page.drawImage(img, { x: 0, y: 0, width: 595.28, height: 841.89 });
+  page.drawImage(await doc.embedPng(png), { x: 0, y: 0, width: 595.28, height: 841.89 });
   return Buffer.from(await doc.save());
 }
