@@ -4,6 +4,7 @@ import {
   JUDGE_WORK_KEYS,
   SCORE_FIELDS,
   checkScoreInput,
+  finalistsOnly,
   parseJudgeKey,
   rankByMean,
   scoresCsv,
@@ -118,12 +119,33 @@ describe("judge payload privacy (consent: judges see only the submitted work)", 
   });
 });
 
+describe("finalists only (Big, 2026-12-09)", () => {
+  const team = (id: string, finalist: boolean, handedIn: boolean) => ({ id, finalist, handedIn });
+
+  it("keeps only the teams staff marked, with or without a hand-in", () => {
+    const out = finalistsOnly([team("a", true, true), team("b", false, true), team("c", true, false), team("d", false, false)]);
+    expect(out.map((t) => t.id)).toEqual(["a", "c"]);
+  });
+
+  it("gives judges an empty list, not every team, while none is marked", () => {
+    expect(finalistsOnly([team("a", false, true), team("b", false, true)])).toEqual([]);
+  });
+
+  it("keeps the judge payload to the submitted work for a finalist without a hand-in", () => {
+    const source = { id: TEAM, label: "ทีมปริศนา 1111", element: "water" as const, handin: null, botClipUrl: null, finalist: true, handedIn: false, members: ["x"] };
+    const out = toJudgeTeam(finalistsOnly([source])[0], null);
+    expect(Object.keys(out).sort()).toEqual([...JUDGE_TEAM_KEYS].sort());
+    expect(out.work).toEqual({ title: null, clipUrl: null, description: null, prototypeUrl: null });
+    expect(JSON.stringify(out)).not.toMatch(/finalist|handedIn|members/);
+  });
+});
+
 describe("staff summary", () => {
   const row = (teamId: string, judge: string, n: number, enteredBy: string | null = null): ScoreRow => ({ teamId, judge, scores: all(n), comment: null, enteredBy, updatedAt: "2026-12-11T03:00:00Z" });
   const teams = [
-    { id: "a", label: "A", title: null, element: "water" as const, handedIn: true },
-    { id: "b", label: "B", title: null, element: "water" as const, handedIn: true },
-    { id: "c", label: "C", title: null, element: "fire" as const, handedIn: true },
+    { id: "a", label: "A", title: null, element: "water" as const, handedIn: true, finalist: false },
+    { id: "b", label: "B", title: null, element: "water" as const, handedIn: true, finalist: false },
+    { id: "c", label: "C", title: null, element: "fire" as const, handedIn: true, finalist: false },
   ];
 
   it("flags teams with fewer judges than the most in their element, and marks staff entries", () => {

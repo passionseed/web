@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 
 import { checkRateLimit } from "@/lib/expert-interview/rate-limiter";
-import { checkScoreInput } from "@/lib/hackathon/elemental/final-score";
+import { checkScoreInput, finalistsOnly } from "@/lib/hackathon/elemental/final-score";
 import { resolveScoringJudge, type SignedLink } from "@/lib/hackathon/elemental/final-score-access";
 import { OWNER_SESSION_COOKIE } from "@/lib/hackathon/elemental/owner-session";
 import { isTrustedAdminRequest } from "@/lib/security/request-origin";
@@ -20,7 +20,7 @@ const LOCKED = "ปิดการให้คะแนนแล้ว ถ้า
  * A judge saves (or changes) their own score for one team. Who the judge is
  * comes from the owner session cookie or the signed owner link, never from the
  * body, so a judge can only ever write their own row. The team must be one
- * they score (their element, handed in). Refused once staff lock judging.
+ * they score (a finalist of their element; a hand-in is not needed). Refused once staff lock judging.
  */
 export async function POST(request: NextRequest) {
   if (!isTrustedAdminRequest(request)) return NextResponse.json({ error: "forbidden" }, { status: 403 });
@@ -41,7 +41,7 @@ export async function POST(request: NextRequest) {
   try {
     if (await loadScoresLock()) return NextResponse.json({ error: LOCKED }, { status: 423 });
     const teams = await loadScoringTeams(judge.elements);
-    if (!teams.some((t) => t.id === check.value.teamId && t.handedIn)) {
+    if (!finalistsOnly(teams).some((t) => t.id === check.value.teamId)) {
       return NextResponse.json({ error: "ไม่พบทีมนี้ในรายการที่คุณต้องให้คะแนน" }, { status: 404 });
     }
     const savedAt = await saveScore({ ...check.value, judge: judge.judge, enteredBy: null });

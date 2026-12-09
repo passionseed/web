@@ -7,9 +7,9 @@ import { OwnerScores } from "@/components/hackathon/elemental/owner-kit/OwnerSco
 import { ELEMENT_MARKS } from "@/components/hackathon/elemental/owner-kit/scenes";
 import { EL } from "@/components/hackathon/poster/elemental/brand";
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
-import { toJudgeTeam } from "@/lib/hackathon/elemental/final-score";
+import { finalistsOnly, toJudgeTeam } from "@/lib/hackathon/elemental/final-score";
 import { resolveScoringJudge, type SignedLink } from "@/lib/hackathon/elemental/final-score-access";
-import { elementTh, handinDueLabel } from "@/lib/hackathon/elemental/owner-feed";
+import { elementTh } from "@/lib/hackathon/elemental/owner-feed";
 import { OWNER_SESSION_COOKIE } from "@/lib/hackathon/elemental/owner-session";
 import { loadJudgeScores, loadScoresLock, loadScoringTeams } from "@/lib/supabase/elemental-final-scores";
 
@@ -32,8 +32,8 @@ function Notice({ children }: { children: React.ReactNode }) {
 }
 
 /**
- * HAC-107: a judge scores the teams they judge, from the owner session or the
- * signed owner link. Shows the submitted work only (final-score.ts JudgeTeam)
+ * HAC-107: a judge scores the finalists of their element (all finalists for
+ * an all-teams judge), from the owner session or the signed owner link. Shows the submitted work only (final-score.ts JudgeTeam)
  * and the judge's own scores, never another judge's.
  */
 export default async function OwnerScoresPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
@@ -74,12 +74,10 @@ export default async function OwnerScoresPage({ searchParams }: { searchParams: 
   const { judge } = access;
   const [teams, mine, lockedAt] = await Promise.all([loadScoringTeams(judge.elements), loadJudgeScores(judge.judge), loadScoresLock()]);
   const mineByTeam = new Map(mine.map((r) => [r.teamId, r]));
-  const judgeTeams = teams
-    .filter((t) => t.handedIn)
-    .map((t) => {
-      const own = mineByTeam.get(t.id);
-      return toJudgeTeam(t, own ? { scores: own.scores, comment: own.comment, updatedAt: own.updatedAt } : null);
-    });
+  const judgeTeams = finalistsOnly(teams).map((t) => {
+    const own = mineByTeam.get(t.id);
+    return toJudgeTeam(t, own ? { scores: own.scores, comment: own.comment, updatedAt: own.updatedAt } : null);
+  });
   const elements = Object.fromEntries(Object.entries(ELEMENT_MARKS).map(([k, v]) => [k, { th: elementTh(k as keyof typeof ELEMENT_MARKS), color: v.color }]));
 
   return (
@@ -93,7 +91,7 @@ export default async function OwnerScoresPage({ searchParams }: { searchParams: 
         หน้านี้แสดงเฉพาะผลงานที่ทีมส่ง ไม่มีชื่อหรือข้อมูลของสมาชิก
       </p>
       {judgeTeams.length === 0 ? (
-        <Notice>ยังไม่มีทีมที่ส่งผลงานในรายการของคุณ กำหนด{handinDueLabel()}</Notice>
+        <Notice>ยังไม่มีทีมเข้ารอบ</Notice>
       ) : (
         <OwnerScores teams={judgeTeams} locked={lockedAt !== null} link={link} elements={elements} />
       )}

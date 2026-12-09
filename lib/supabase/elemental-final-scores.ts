@@ -12,13 +12,15 @@ import { loadBoardNames } from "./elemental-owner-feed";
  * session, the staff page with requireAdmin.
  *
  * Reads only the columns the judge payload needs from the team and hand-in
- * tables (elemental_teams: id, hackathon_team_id, element, handin_url;
+ * tables (elemental_teams: id, hackathon_team_id, element, handin_url,
+ * finalist_at;
  * hackathon_event_teams: board_name, leaderboard_hidden; hackathon_event_handins:
  * team_id, project_name, video_url, description, prototype_url). No member,
  * registration, note, memo, voice or rank table is read here.
  */
 
 export const FINAL_SCORES_MIGRATION = "20261209000000_elemental_final_scores.sql";
+export const FINALISTS_MIGRATION = "20261209170000_elemental_finalists.sql";
 const EDITION = ELEMENTAL.slug;
 const SCORE_COLUMNS = `team_id, judge, ${SCORE_FIELDS.join(", ")}, comment, entered_by, updated_at`;
 
@@ -35,17 +37,30 @@ export function isMissingRelation(error: { code?: string; message?: string } | n
   return ["42P01", "PGRST205", "42703"].includes(error.code ?? "") || /does not exist|could not find/i.test(error.message ?? "");
 }
 
-type TeamRow = { id: string; hackathon_team_id: string | null; element: string; handin_url: string | null };
+type TeamRow = { id: string; hackathon_team_id: string | null; element: string; handin_url: string | null; finalist_at?: string | null };
 type HandinRow = { team_id: string | null; project_name: string | null; video_url: string | null; description: string | null; prototype_url: string | null };
 
-/** Live teams of these elements (or all) with their hand-in. `handedIn` is false for a team with neither hand-in. */
-export async function loadScoringTeams(elements: OwnerElement[] | "all", db: Db = createAdminClient()): Promise<(ScoringTeamSource & { handedIn: boolean })[]> {
+export type ScoringTeam = ScoringTeamSource & { handedIn: boolean; finalist: boolean };
+
+const TEAM_COLUMNS = "id, hackathon_team_id, element, handin_url";
+
+/**
+ * Live teams of these elements (or all) with their hand-in. `handedIn` is false
+ * for a team with neither hand-in; `finalist` is true when staff marked it
+ * (elemental_teams.finalist_at). Before the finalists migration is applied
+ * every team reads as not a finalist, so judges see no team rather than all.
+ */
+export async function loadScoringTeams(elements: OwnerElement[] | "all", db: Db = createAdminClient()): Promise<ScoringTeam[]> {
   if (elements !== "all" && elements.length === 0) return [];
-  let query = db.from("elemental_teams").select("id, hackathon_team_id, element, handin_url").eq("edition", EDITION).neq("status", "archived");
-  if (elements !== "all") query = query.in("element", elements);
-  const { data, error } = await query.order("created_at", { ascending: true }).range(0, 499);
+  const read = (columns: string) => {
+    let query = db.from("elemental_teams").select(columns).eq("edition", EDITION).neq("status", "archived");
+    if (elements !== "all") query = query.in("element", elements);
+    return query.order("created_at", { ascending: true }).range(0, 499);
+  };
+  let { data, error } = await read(`${TEAM_COLUMNS}, finalist_at`);
+  if (error && isMissingRelation(error)) ({ data, error } = await read(TEAM_COLUMNS));
   if (error) throw error;
-  const teams = (data ?? []) as TeamRow[];
+  const teams = (data ?? []) as unknown as TeamRow[];
   const hackathonIds = teams.map((t) => t.hackathon_team_id).filter((id): id is string => Boolean(id));
   const [names, handins] = await Promise.all([loadBoardNames(db, hackathonIds), loadHandins(db, hackathonIds)]);
   return teams.flatMap((t) => {
@@ -55,8 +70,29 @@ export async function loadScoringTeams(elements: OwnerElement[] | "all", db: Db 
     const { label } = ownerTeamLabel({ id: t.id, hackathonTeamId: t.hackathon_team_id, boardName: board?.name ?? null, boardHidden: board?.hidden ?? false });
     const h = t.hackathon_team_id ? handins.get(t.hackathon_team_id) : undefined;
     const handin = h ? { projectName: h.project_name, videoUrl: h.video_url, description: h.description, prototypeUrl: h.prototype_url } : null;
-    return [{ id: t.id, label, element, handin, botClipUrl: t.handin_url, handedIn: Boolean(h) || Boolean(t.handin_url) }];
+    return [{ id: t.id, label, element, handin, botClipUrl: t.handin_url, handedIn: Boolean(h) || Boolean(t.handin_url), finalist: Boolean(t.finalist_at) }];
   });
+}
+
+/** True once the finalists column exists in this database. */
+export async function finalistsReady(db: Db = createAdminClient()): Promise<boolean> {
+  const { error } = await db.from("elemental_teams").select("finalist_at").eq("edition", EDITION).range(0, 0);
+  if (error && isMissingRelation(error)) return false;
+  if (error) throw error;
+  return true;
+}
+
+/** Marks (or unmarks) one live team of the edition as a finalist. Returns false when no such team. */
+export async function setTeamFinalist(teamId: string, finalist: boolean, db: Db = createAdminClient()): Promise<boolean> {
+  const { data, error } = await db
+    .from("elemental_teams")
+    .update({ finalist_at: finalist ? new Date().toISOString() : null })
+    .eq("id", teamId)
+    .eq("edition", EDITION)
+    .neq("status", "archived")
+    .select("id");
+  if (error) throw error;
+  return (data ?? []).length > 0;
 }
 
 async function loadHandins(db: Db, hackathonIds: string[]): Promise<Map<string, HandinRow>> {
