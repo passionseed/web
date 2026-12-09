@@ -13,7 +13,8 @@ export const DEMO_DAY = {
   startAt: "13:00",
   /** Answer by Thu 10 Dec 21:00 Bangkok (Angpao, 2026-12-09). Later answers save, marked late. */
   deadline: new Date("2026-12-10T21:00:00+07:00"),
-  maxGuests: 5,
+  /** One guest per student (Angpao, 2026-12-09). */
+  maxGuests: 1,
 } as const;
 
 /** What students read before anything else (Angpao, 2026-12-09). */

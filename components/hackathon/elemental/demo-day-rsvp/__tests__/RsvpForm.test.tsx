@@ -25,6 +25,17 @@ function renderForm(a = actions(), init: Partial<RsvpInitial> = {}) {
 }
 
 describe("RsvpForm", () => {
+  it("asks whether they'd like to come in Angpao's words", () => {
+    renderForm();
+    expect(screen.getByRole("heading", { name: "สนใจมาเข้าร่วม Demo Day ไหม" })).toBeInTheDocument();
+  });
+
+  it("lets a student bring one guest at most", () => {
+    renderForm(actions(), { attending: true });
+    fireEvent.click(screen.getByRole("button", { name: /เพิ่มคน/ }));
+    expect(screen.queryByRole("button", { name: /เพิ่มคน/ })).toBeNull();
+  });
+
   it("shows the day's facts first, with the map link", () => {
     renderForm();
     expect(screen.getByText(/มีขนมและเครื่องดื่มให้/)).toBeInTheDocument();

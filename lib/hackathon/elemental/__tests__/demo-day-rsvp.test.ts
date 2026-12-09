@@ -23,7 +23,7 @@ describe("Demo Day facts", () => {
     expect(DEMO_DAY.prepFrom).toBe("11:00");
     expect(DEMO_DAY.startAt).toBe("13:00");
     expect(DEMO_DAY.deadline.toISOString()).toBe("2026-12-10T14:00:00.000Z");
-    expect(DEMO_DAY.maxGuests).toBe(5);
+    expect(DEMO_DAY.maxGuests).toBe(1);
   });
 
   it("says snacks and drinks are provided but meals are not, with no em dash", () => {
@@ -97,10 +97,10 @@ describe("rsvpFormSchema", () => {
     ).toBe(true);
   });
 
-  it("takes at most 5 guests, each with a name, a contact and a relationship", () => {
+  it("takes at most 1 guest (Angpao, 2026-12-09), with a name, a contact and a relationship", () => {
     const g = { name: "คุณแม่", contact: "0812345678", relationship: "parent" };
-    expect(rsvpFormSchema.safeParse({ letterWanted: false, guests: Array(5).fill(g) }).success).toBe(true);
-    expect(rsvpFormSchema.safeParse({ letterWanted: false, guests: Array(6).fill(g) }).success).toBe(false);
+    expect(rsvpFormSchema.safeParse({ letterWanted: false, guests: [g] }).success).toBe(true);
+    expect(rsvpFormSchema.safeParse({ letterWanted: false, guests: [g, g] }).success).toBe(false);
     expect(rsvpFormSchema.safeParse({ letterWanted: false, guests: [{ ...g, contact: "" }] }).success).toBe(false);
     expect(rsvpFormSchema.safeParse({ letterWanted: false, guests: [{ ...g, relationship: "other" }] }).success).toBe(false);
     expect(rsvpFormSchema.safeParse({ letterWanted: false, guests: [{ ...g, relationship: "other", relationshipOther: "พี่ชาย" }] }).success).toBe(true);
