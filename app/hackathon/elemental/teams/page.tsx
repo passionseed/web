@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { ELEMENT_CHAPTERS } from "@/components/hackathon/elemental/media";
+import { ELEMENT_CHAPTERS, elementLabel } from "@/components/hackathon/elemental/media";
 import { StaffMenu } from "@/components/hackathon/elemental/staff/StaffMenu";
 import { MentorGate } from "@/components/hackathon/elemental/team-evidence/MentorGate";
 import { EL_FONT, EL_GROUND as G } from "@/components/hackathon/poster/elemental/brand";
 import type { RankZone } from "@/lib/hackathon/elemental/island-rank";
 import { teamNotesHref } from "@/lib/hackathon/elemental/team-notes";
-import { quietFor, STANDINGS_COPY as C, type Contact, type Standing } from "@/lib/hackathon/elemental/team-standings";
+import { byElement, quietFor, STANDINGS_COPY as C, type Contact, type Standing } from "@/lib/hackathon/elemental/team-standings";
 import { extractDiscordIdentity } from "@/lib/projectseed/discord";
 import { ELEMENTAL_EVENT_EDITION } from "@/lib/supabase/elemental";
 import { checkMentorAccess } from "@/lib/supabase/elemental-mentor-access";
@@ -156,12 +156,18 @@ function Tabs({ show, standings }: { show: Show; standings: Standing[] }) {
   );
 }
 
-type Group = { key: RankZone | "unrated"; title: string; rows: Standing[] };
+type Group = { key: string; title: string; rows: Standing[] };
 
 function groupsOf(standings: readonly Standing[], show: Show): Group[] {
-  // The Demo Day teams come from the qualifying pitch, not the island rank: one list, no rank zones.
-  if (show === "demo") return [{ key: "onsite", title: C.demoDayTitle, rows: [...standings] }];
-  const keys: Group["key"][] = ["onsite", "open", "rest", "unrated"];
+  // The Demo Day teams are picked per element at the qualifying pitch, not by the island rank: one section per element, no rank zones.
+  if (show === "demo") {
+    return byElement(standings).map((g) => ({
+      key: g.element,
+      title: C.demoDayElement(elementLabel(ELEMENT_CHAPTERS.find((c) => c.key === g.element)?.th ?? g.element), g.rows.length),
+      rows: g.rows,
+    }));
+  }
+  const keys: (RankZone | "unrated")[] = ["onsite", "open", "rest", "unrated"];
   return keys
     .map((key) => ({
       key,
@@ -183,6 +189,11 @@ function StandingsList({ standings, nowMs, show }: { standings: Standing[]; nowM
   }
   return (
     <div className="mt-4">
+      {show === "demo" && (
+        <p className="mt-6 text-[16px] leading-[1.5]" style={{ color: G.secondary }}>
+          {C.demoDayTitle}
+        </p>
+      )}
       {groupsOf(standings, show).map((g) => (
         <section key={g.key} className="mt-6 border-t pt-4" style={{ borderColor: G.rule }}>
           <h2 className="text-[17px]" style={{ fontWeight: 500, color: G.secondary }}>

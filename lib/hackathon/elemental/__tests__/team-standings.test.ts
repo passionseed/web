@@ -1,4 +1,4 @@
-import { buildStandings, lagReasons, talkStatus, QUIET_MS, quietFor, switcherTeams, type StandingInput } from "@/lib/hackathon/elemental/team-standings";
+import { buildStandings, byElement, lagReasons, talkStatus, QUIET_MS, quietFor, switcherTeams, type StandingInput } from "@/lib/hackathon/elemental/team-standings";
 
 const NOW = Date.parse("2026-12-07T12:00:00Z");
 
@@ -57,6 +57,14 @@ describe("Demo Day", () => {
       [1, false],
       [3, true],
       [2, true],
+    ]);
+  });
+
+  it("splits teams by element in the island's element order, keeping standings order", () => {
+    const rows = buildStandings([team(1, { element: "fire" }), team(2, { element: "water" }), team(3, { element: "fire", scores: [70, 80] })], NOW);
+    expect(byElement(rows).map((g) => [g.element, g.rows.map((r) => r.slot)])).toEqual([
+      ["water", [2]],
+      ["fire", [3, 1]],
     ]);
   });
 });

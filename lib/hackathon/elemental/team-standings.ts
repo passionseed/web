@@ -1,4 +1,4 @@
-import type { ElementKey } from "@/lib/elemental/core/elements";
+import { ELEMENT_KEYS, type ElementKey } from "@/lib/elemental/core/elements";
 import { MIN_SCORERS, rankIslandTeams, type RankZone } from "@/lib/hackathon/elemental/island-rank";
 
 /**
@@ -137,6 +137,15 @@ export function buildStandings(inputs: readonly StandingInput[], nowMs: number):
   });
 }
 
+/**
+ * Teams split by element, in the island's element order (ELEMENT_KEYS), each
+ * keeping standings order. Elements without a team are left out. The Demo Day
+ * tab uses it: the 30 teams are picked per element (Big, 2026-12-09).
+ */
+export function byElement(standings: readonly Standing[]): { element: ElementKey; rows: Standing[] }[] {
+  return ELEMENT_KEYS.map((element) => ({ element, rows: standings.filter((s) => s.element === element) })).filter((g) => g.rows.length > 0);
+}
+
 /** Teams in standings order that have a notes page: the notes page's team switcher. */
 export function switcherTeams(standings: readonly Standing[]): { teamId: string; label: string; plot: string; rank: number | null }[] {
   return standings.flatMap((s) => (s.teamId ? [{ teamId: s.teamId, label: s.label, plot: s.plot, rank: s.rank }] : []));
@@ -183,6 +192,7 @@ export const STANDINGS_COPY = {
   demoDayTab: "ไป Demo Day",
   demoDayTitle: "ทีมที่ได้รับเชิญไป Demo Day ส. 12 ธ.ค. (คัดจากรอบคัดเลือก อ. 8 ธ.ค.)",
   demoDayBadge: "ไป Demo Day",
+  demoDayElement: (element: string, n: number) => `${element} ${n} ทีม`,
   noDemoDay: "ยังไม่มีรายชื่อทีมที่ไป Demo Day",
   noLagging: "ตอนนี้ไม่มีทีมที่ต้องตาม",
   failed: "ตอนนี้โหลดภาพรวมไม่ได้ ลองใหม่อีกครั้งในอีกสักครู่",
