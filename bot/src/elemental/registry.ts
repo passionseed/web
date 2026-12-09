@@ -32,6 +32,7 @@ import { feature as voicelog } from "./features/voicelog";
 import { feature as teamlookup } from "./features/teamlookup";
 import { feature as mentordm } from "./features/mentordm";
 import { feature as judgerooms } from "./features/judgerooms";
+import { feature as qualifier } from "./features/qualifier";
 
 /**
  * The fixed list of Elemental features. Each later ticket replaces its own
@@ -64,6 +65,7 @@ export const FEATURES: readonly ElementalFeature[] = [
   teamlookup,
   mentordm,
   judgerooms,
+  qualifier,
 ];
 
 /** The one staff command every feature's staff tools hang off: /el <tool>. */
