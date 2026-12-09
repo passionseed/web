@@ -72,7 +72,7 @@ describe("settings and the signature", () => {
     expect(await loadLetterSettings()).toMatchObject({ signerTitle: "กรรมการและผู้ร่วมก่อตั้ง", contact: "events@passionseed.org", hasSignature: false });
     expect(await uploadLetterAsset("signature", Buffer.from("not an image"), "admin-1")).toBe("bad_image");
     expect(await uploadLetterAsset("signature", PNG, "admin-1")).toBe("ok");
-    await saveLetterSettings({ signerName: "นายผู้ลงนาม", signerTitle: "กรรมการ", orgName: "PassionSeed", orgAddress: "", contact: "events@passionseed.org" }, "admin-1");
+    await saveLetterSettings({ signerName: "นายผู้ลงนาม", signerTitle: "กรรมการ", orgName: "PassionSeed", contact: "events@passionseed.org" }, "admin-1");
     expect(await loadLetterSettings()).toMatchObject({ signerName: "นายผู้ลงนาม", hasSignature: true });
   });
 });
@@ -80,7 +80,7 @@ describe("settings and the signature", () => {
 describe("the bot's letters", () => {
   async function signed() {
     await uploadLetterAsset("signature", PNG, "admin-1");
-    await saveLetterSettings({ signerName: "นายผู้ลงนาม", signerTitle: "กรรมการ", orgName: "PassionSeed", orgAddress: "", contact: "events@passionseed.org" }, "admin-1");
+    await saveLetterSettings({ signerName: "นายผู้ลงนาม", signerTitle: "กรรมการ", orgName: "PassionSeed", contact: "events@passionseed.org" }, "admin-1");
   }
 
   it("lists nothing before the letter is signed", async () => {

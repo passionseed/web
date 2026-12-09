@@ -14,7 +14,6 @@ export type LetterSettings = {
   signerName: string;
   signerTitle: string;
   orgName: string;
-  orgAddress: string;
   contact: string;
   hasSignature: boolean;
   hasStamp: boolean;
@@ -25,7 +24,6 @@ export const LETTER_DEFAULTS: Omit<LetterSettings, "hasSignature" | "hasStamp"> 
   signerName: "",
   signerTitle: "กรรมการและผู้ร่วมก่อตั้ง",
   orgName: "PassionSeed",
-  orgAddress: "",
   contact: "events@passionseed.org",
 };
 
@@ -35,7 +33,6 @@ export type LetterContent = {
   numberLine: string;
   dateLine: string;
   orgName: string;
-  orgAddress: string;
   subject: string;
   salutation: string;
   paragraphs: string[];
@@ -74,7 +71,6 @@ export function letterContent(l: LetterInput, s: LetterSettings): LetterContent 
     numberLine: letterNumberLabel(l.number),
     dateLine: thaiLongDate(l.issuedAt),
     orgName: org,
-    orgAddress: s.orgAddress.trim(),
     subject: "เรื่อง ขอเชิญนักเรียนเข้าร่วมงาน Demo Day โครงการ The Next Decade: Elemental Hackathon",
     salutation: `เรียน ผู้อำนวยการ${school}`,
     paragraphs: [

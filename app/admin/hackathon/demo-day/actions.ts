@@ -54,7 +54,7 @@ export async function saveLetterSettingsAction(_prev: LetterSettingsResult | nul
   const get = (k: string) => String(formData.get(k) ?? "");
   try {
     await saveLetterSettings(
-      { signerName: get("signerName"), signerTitle: get("signerTitle"), orgName: get("orgName"), orgAddress: get("orgAddress"), contact: get("contact") },
+      { signerName: get("signerName"), signerTitle: get("signerTitle"), orgName: get("orgName"), contact: get("contact") },
       admin.id,
     );
   } catch (error) {

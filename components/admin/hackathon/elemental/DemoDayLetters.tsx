@@ -67,7 +67,6 @@ export function DemoDayLetters({ settings, letters }: { settings: LetterSettings
         {field("signerTitle", "Signer's title", settings.signerTitle)}
         {field("orgName", "Organisation", settings.orgName)}
         {field("contact", "Contact on the letter", settings.contact)}
-        {field("orgAddress", "Organisation address (top right)", settings.orgAddress, true)}
         <div className="sm:col-span-2">
           <button type="submit" disabled={pending} className="rounded-md bg-primary px-3 py-1.5 text-sm text-primary-foreground disabled:opacity-50">
             {pending ? "Saving…" : "Save letter details"}

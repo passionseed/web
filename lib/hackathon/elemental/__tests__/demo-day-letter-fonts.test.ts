@@ -12,5 +12,7 @@ describe("Demo Day letter fonts are bundled", () => {
     const line = CONFIG.split("\n").find((l) => l.includes(`"${route}"`));
     expect(line).toBeDefined();
     expect(line).toContain("lib/shift-round/certificate/fonts/*.ttf");
+    // The PassionSeed logo at the top of the letter.
+    expect(line).toContain("lib/hackathon/elemental/letter-assets/*.png");
   });
 });

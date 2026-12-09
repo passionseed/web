@@ -1,5 +1,8 @@
 import "server-only";
 
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
 import { createCanvas, loadImage, type Image, type SKRSContext2D } from "@napi-rs/canvas";
 import { PDFDocument } from "pdf-lib";
 
@@ -25,6 +28,14 @@ const INK = "#111111";
 const MAX_SIZE = 29;
 const MIN_SIZE = 17;
 const SIG_H = 150;
+/** The PassionSeed logo and wordmark across the top, as a letterhead (Angpao, 2026-12-09). */
+const LOGO_PATH = path.join(process.cwd(), "lib/hackathon/elemental/letter-assets/passionseed-lockup.png");
+const LOGO_H = 84;
+let logoBytes: Buffer | null = null;
+function logo(): Buffer {
+  logoBytes ??= readFileSync(LOGO_PATH);
+  return logoBytes;
+}
 
 function tokens(text: string): string[] {
   const out: string[] = [];
@@ -74,10 +85,8 @@ function layout(ctx: SKRSContext2D, c: LetterContent, size: number): { lines: Dr
     });
   };
   const full = W - 2 * MARGIN;
-  let y = MARGIN;
-  // Sender, top right.
-  block(c.orgName, W - MARGIN, 560, 700, "right");
-  if (c.orgAddress) block(c.orgAddress, W - MARGIN, 560, 400, "right");
+  // The letterhead logo sits above MARGIN; the text starts under it.
+  let y = MARGIN + LOGO_H;
   y += lh * 0.5;
   block(c.numberLine, MARGIN, full, 400, "left");
   y += lh * 0.5;
@@ -139,6 +148,10 @@ export async function renderLetterPdf(c: LetterContent, assets: { signature?: Bu
     ctx.fillText(d.text, d.x, d.y);
   }
   const draw = async (bytes: Buffer, place: (img: Image) => void) => place(await loadImage(bytes));
+  await draw(logo(), (img) => {
+    const lw = (img.width / img.height) * LOGO_H;
+    ctx.drawImage(img, (W - lw) / 2, MARGIN - LOGO_H * 0.4, lw, LOGO_H);
+  });
   if (assets.stamp) {
     await draw(assets.stamp, (stamp) => {
       const sh = 210;

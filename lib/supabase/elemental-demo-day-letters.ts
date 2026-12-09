@@ -49,7 +49,6 @@ type SettingsRow = {
   signer_name: string;
   signer_title: string;
   org_name: string;
-  org_address: string;
   contact: string;
   signature_path: string | null;
   stamp_path: string | null;
@@ -67,14 +66,13 @@ export async function loadLetterSettings(): Promise<LetterSettings> {
     signerName: r?.signer_name ?? LETTER_DEFAULTS.signerName,
     signerTitle: r?.signer_title || LETTER_DEFAULTS.signerTitle,
     orgName: r?.org_name || LETTER_DEFAULTS.orgName,
-    orgAddress: r?.org_address ?? LETTER_DEFAULTS.orgAddress,
     contact: r?.contact || LETTER_DEFAULTS.contact,
     hasSignature: Boolean(r?.signature_path),
     hasStamp: Boolean(r?.stamp_path),
   };
 }
 
-export type SettingsInput = Pick<LetterSettings, "signerName" | "signerTitle" | "orgName" | "orgAddress" | "contact">;
+export type SettingsInput = Pick<LetterSettings, "signerName" | "signerTitle" | "orgName" | "contact">;
 
 export async function saveLetterSettings(input: SettingsInput, adminId: string, now: Date = new Date()): Promise<void> {
   const clip = (s: string, n: number) => s.trim().slice(0, n);
@@ -86,7 +84,6 @@ export async function saveLetterSettings(input: SettingsInput, adminId: string, 
         signer_name: clip(input.signerName, 120),
         signer_title: clip(input.signerTitle, 120),
         org_name: clip(input.orgName, 120) || LETTER_DEFAULTS.orgName,
-        org_address: clip(input.orgAddress, 400),
         contact: clip(input.contact, 200) || LETTER_DEFAULTS.contact,
         updated_at: now.toISOString(),
         updated_by: adminId,

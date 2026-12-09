@@ -42,7 +42,6 @@ create table if not exists public.elemental_demo_day_letter_settings (
   signer_name text not null default '' check (char_length(signer_name) <= 120),
   signer_title text not null default '' check (char_length(signer_title) <= 120),
   org_name text not null default 'PassionSeed' check (char_length(org_name) <= 120),
-  org_address text not null default '' check (char_length(org_address) <= 400),
   contact text not null default 'events@passionseed.org' check (char_length(contact) <= 200),
   signature_path text,
   stamp_path text,

@@ -57,8 +57,12 @@ describe("renderLetterPdf", () => {
     const { width, height } = doc.getPage(0).getSize();
     expect(Math.round(width)).toBe(595);
     expect(Math.round(height)).toBe(842);
-    // For eyeballing the layout: LETTER_SAMPLE_OUT=/path/sample.pdf
-    if (process.env.LETTER_SAMPLE_OUT) (await import("node:fs")).writeFileSync(process.env.LETTER_SAMPLE_OUT, pdf);
+    // For eyeballing the layout: LETTER_SAMPLE_OUT=/path/sample.pdf (LETTER_SAMPLE_SIGNATURE=/path/sig.png adds a signature).
+    if (process.env.LETTER_SAMPLE_OUT) {
+      const fs = await import("node:fs");
+      const signature = process.env.LETTER_SAMPLE_SIGNATURE ? fs.readFileSync(process.env.LETTER_SAMPLE_SIGNATURE) : undefined;
+      fs.writeFileSync(process.env.LETTER_SAMPLE_OUT, await renderLetterPdf(letterContent(letter, { ...settings, signerName: "Bunyasit Fang" }), { signature }));
+    }
   }, 30000);
 });
 
@@ -80,7 +84,7 @@ describe("renderLetterPdf with the longest allowed fields", () => {
     const long = (s: string) => s.repeat(200).slice(0, 200);
     const c = letterContent(
       { number: 9999, issuedAt: new Date(), school: long("โรงเรียนยาว"), fullNameTh: long("ชื่อยาวมาก"), teamName: long("Team") },
-      { ...settings, signerName: "ก".repeat(120), signerTitle: "ข".repeat(120), orgAddress: long("ที่อยู่ ").repeat(2).slice(0, 400), contact: "x".repeat(200) },
+      { ...settings, signerName: "ก".repeat(120), signerTitle: "ข".repeat(120), contact: "x".repeat(200) },
     );
     // Everything is wrapped and the type shrinks until it fits above the contact line.
     const size = letterFontSize(c);

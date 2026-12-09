@@ -4,7 +4,7 @@ import { DemoDayLetters, type AdminLetter } from "../DemoDayLetters";
 
 jest.mock("@/app/admin/hackathon/demo-day/actions", () => ({ saveLetterSettingsAction: jest.fn(), uploadLetterAssetAction: jest.fn() }));
 
-const settings = { signerName: "", signerTitle: "กรรมการและผู้ร่วมก่อตั้ง", orgName: "PassionSeed", orgAddress: "", contact: "events@passionseed.org", hasSignature: false, hasStamp: false };
+const settings = { signerName: "", signerTitle: "กรรมการและผู้ร่วมก่อตั้ง", orgName: "PassionSeed", contact: "events@passionseed.org", hasSignature: false, hasStamp: false };
 const letters: AdminLetter[] = [
   { memberId: "11111111-1111-4111-8111-111111111111", number: 27, studentName: "ด.ญ.เอ", school: "รร.เอ", teamName: "เมนิเฟส", status: "waiting_signature" },
   { memberId: "22222222-2222-4222-8222-222222222222", number: 28, studentName: "ด.ช.บี", school: "รร.บี", teamName: "เมนิเฟส", status: "sent" },
