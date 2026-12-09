@@ -1,6 +1,6 @@
 /** @jest-environment node */
 
-import { DEMO_DAY_FORM_URL, demoDayEdition, inviteText, pollDemoDay, reminderText, reminderWindowOpen } from "../features/demoday";
+import { DEMO_DAY_FORM_URL, demoDayEdition, inviteText, pollDemoDay, reminderText, reminderWindowOpen, sendDueLetters } from "../features/demoday";
 
 const CH = "111111111111111111";
 const U1 = "222222222222222222";
@@ -93,5 +93,57 @@ describe("demoday feature", () => {
     const { rt, posts } = fakeRt([{ team_id: "nope", channel_id: CH, member_ids: [], pending_ids: [] }]);
     await pollDemoDay(rt as never, "elemental-2026", BKK("2026-12-09T20:00:00"));
     expect(posts).toHaveLength(0);
+  });
+});
+
+describe("demoday letters by DM", () => {
+  const LID = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+  function letterRt(sendImpl: (o: unknown) => Promise<void>, sendStatus = 200) {
+    const calls: { url: string; init?: { method?: string; body?: string } }[] = [];
+    const fetchFn = async (url: string, init?: { method?: string; body?: string; headers?: Record<string, string> }) => {
+      calls.push({ url, init });
+      expect(init?.headers?.["x-elemental-qa-secret"]).toBe("s3cret");
+      if (url.endsWith("/letters/due")) return new Response(JSON.stringify({ letters: [{ letterId: LID, version: 2, discordUserId: U1 }] }), { status: 200 });
+      if (url.endsWith(`/letters/${LID}/send`)) return new Response(sendStatus === 200 ? new Uint8Array([37, 80, 68, 70]) : null, { status: sendStatus });
+      if (url.endsWith(`/letters/${LID}/result`)) return new Response("{}", { status: 200 });
+      return new Response(null, { status: 404 });
+    };
+    const sent: unknown[] = [];
+    const rt = {
+      env: { qaUrl: "https://web.example/api/hackathon/elemental/owner-qa/feed", qaSecret: "s3cret" },
+      client: { users: { fetch: async () => ({ send: async (o: unknown) => { sent.push(o); await sendImpl(o); } }) } },
+    };
+    return { rt, calls, sent, fetchFn };
+  }
+
+  it("DMs a student their own letter as a PDF and records it sent", async () => {
+    const { rt, calls, sent, fetchFn } = letterRt(async () => undefined);
+    await sendDueLetters(rt as never, { fetch: fetchFn as never, sleep: async () => undefined });
+    expect(sent).toHaveLength(1);
+    const msg = sent[0] as { content: string; files: { name: string; attachment: Buffer }[] };
+    expect(msg.content).not.toMatch(/@everyone|@here/);
+    expect(msg.files[0].name).toMatch(/\.pdf$/);
+    const result = calls.find((c) => c.url.endsWith("/result"));
+    expect(JSON.parse(result!.init!.body!)).toEqual({ version: 2, outcome: "sent" });
+  });
+
+  it("records a closed DM and never retries it", async () => {
+    const { rt, calls, fetchFn } = letterRt(async () => {
+      throw Object.assign(new Error("closed"), { code: 50007 });
+    });
+    await sendDueLetters(rt as never, { fetch: fetchFn as never, sleep: async () => undefined });
+    expect(JSON.parse(calls.find((c) => c.url.endsWith("/result"))!.init!.body!)).toEqual({ version: 2, outcome: "closed" });
+  });
+
+  it("sends nothing when another sender already claimed it", async () => {
+    const { rt, sent, fetchFn } = letterRt(async () => undefined, 409);
+    await sendDueLetters(rt as never, { fetch: fetchFn as never, sleep: async () => undefined });
+    expect(sent).toHaveLength(0);
+  });
+
+  it("does nothing without the web's address and secret", async () => {
+    const { sent, fetchFn } = letterRt(async () => undefined);
+    await sendDueLetters({ env: {}, client: {} } as never, { fetch: fetchFn as never, sleep: async () => undefined });
+    expect(sent).toHaveLength(0);
   });
 });

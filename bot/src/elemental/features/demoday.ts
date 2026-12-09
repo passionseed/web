@@ -3,6 +3,7 @@ import { Routes } from "discord.js";
 import type { ElementalFeature, ElementalRuntime } from "../context";
 import { isSnowflake, isUuid } from "../ids";
 import { realSleep, withRetry } from "../queue";
+import { classifyDmError } from "./voicedm";
 
 /**
  * Demo Day RSVP in the team channels (Angpao, 2026-12-09). Off unless
@@ -16,6 +17,11 @@ import { realSleep, withRetry } from "../queue";
  *   students (core.test.ts "no direct messages").
  * - Each post is claimed in elemental_posts first, so a restart never posts twice.
  * - SQL (elemental_bot_demo_day_teams) returns ids only, never names.
+ * - Invitation letters (Angpao, 2026-12-09: "send to their discord", DM chosen): once a
+ *   letter is signed on the web, the bot DMs the student their own PDF, one-way (nobody
+ *   replies through it). It reads letters from the web with ELEMENTAL_QA_SECRET, never
+ *   the database; the web claims each version once. DMs closed: recorded, never retried,
+ *   and staff see "send by hand".
  */
 
 export const DEMO_DAY_FORM_URL = "https://www.passionseed.org/hackathon/elemental/demo-day";
@@ -52,6 +58,72 @@ export function reminderText(mentions = ""): string {
     "ยังไม่ได้ตอบ หรือผู้ปกครองยังไม่ได้เซ็นยินยอม ทำให้เสร็จที่ลิงก์นี้ได้เลยค่ะ",
     DEMO_DAY_FORM_URL,
   ].join("\n");
+}
+
+/** DRAFT copy. */
+export function letterDmText(): string {
+  return [
+    "📄 หนังสือเชิญเข้าร่วม Demo Day ของคุณ สำหรับยื่นโรงเรียน อยู่ในไฟล์แนบนี้ค่ะ",
+    "ถ้าชื่อหรือโรงเรียนผิด แก้ได้ในแบบฟอร์ม แล้วบอทจะส่งฉบับใหม่ให้",
+    DEMO_DAY_FORM_URL,
+  ].join("\n");
+}
+
+type LetterDeps = { fetch?: typeof fetch; sleep?: (ms: number) => Promise<void> };
+type DueLetter = { letterId: string; version: number; discordUserId: string };
+const LETTER_TIMEOUT_MS = 30_000;
+
+function webBase(rt: Pick<ElementalRuntime, "env">): string | null {
+  const url = rt.env?.qaUrl;
+  if (!url || !rt.env?.qaSecret) return null;
+  try {
+    return new URL(url).origin;
+  } catch {
+    return null;
+  }
+}
+
+/** One pass: every signed letter due goes to its student by DM. */
+export async function sendDueLetters(rt: Pick<ElementalRuntime, "env" | "client">, deps: LetterDeps = {}): Promise<void> {
+  const base = webBase(rt);
+  if (!base) return;
+  const doFetch = deps.fetch ?? fetch;
+  const sleep = deps.sleep ?? realSleep;
+  const headers = { "x-elemental-qa-secret": rt.env.qaSecret as string, "content-type": "application/json" };
+  const call = (path: string, init: { method?: string; body?: string } = {}) =>
+    doFetch(`${base}/api/hackathon/elemental/demo-day/letters${path}`, { ...init, headers, redirect: "error", signal: AbortSignal.timeout(LETTER_TIMEOUT_MS) });
+  let due: DueLetter[];
+  try {
+    const res = await call("/due");
+    if (!res.ok) throw Object.assign(new Error("due"), { status: res.status });
+    due = ((await res.json()) as { letters?: DueLetter[] }).letters ?? [];
+  } catch (error) {
+    console.error(`[elemental] demoday letters: due unavailable (${codeOf(error)})`);
+    return;
+  }
+  let sent = 0;
+  for (const l of due) {
+    if (!isUuid(l.letterId) || !isSnowflake(l.discordUserId) || !Number.isInteger(l.version)) continue;
+    const res = await call(`/${l.letterId}/send`, { method: "POST", body: JSON.stringify({ version: l.version }) }).catch(() => null);
+    if (!res || res.status !== 200) continue;
+    const pdf = Buffer.from(await res.arrayBuffer());
+    let outcome: "sent" | "closed" | "failed" = "sent";
+    let pause = false;
+    try {
+      const user = await rt.client.users.fetch(l.discordUserId);
+      await user.send({ content: letterDmText(), files: [{ attachment: pdf, name: "Demo-Day-invitation.pdf" }] });
+    } catch (error) {
+      const kind = classifyDmError(error);
+      outcome = kind === "closed" ? "closed" : "failed";
+      pause = kind === "pause";
+      if (kind !== "closed") console.warn(`[elemental] demoday letters: DM ${kind} (${codeOf(error)})`);
+    }
+    await call(`/${l.letterId}/result`, { method: "POST", body: JSON.stringify({ version: l.version, outcome }) }).catch(() => null);
+    if (outcome === "sent") sent += 1;
+    if (pause) break;
+    await sleep(1_000);
+  }
+  if (sent) console.log(`[elemental] demoday letters: ${sent} sent`);
 }
 
 type TeamRow = { team_id: string; channel_id: string; member_ids: string[]; pending_ids: string[] };
@@ -121,9 +193,12 @@ export const feature: ElementalFeature = {
     let running: Promise<void> | null = null;
     const tick = () => {
       if (running) return;
-      running = pollDemoDay(rt, edition).finally(() => {
-        running = null;
-      });
+      running = pollDemoDay(rt, edition)
+        .then(() => (rt.connected() ? sendDueLetters(rt) : undefined))
+        .catch((error: unknown) => console.error(`[elemental] demoday: tick failed (${codeOf(error)})`))
+        .finally(() => {
+          running = null;
+        });
     };
     const first = setTimeout(tick, FIRST_MS);
     const every = setInterval(tick, POLL_MS);

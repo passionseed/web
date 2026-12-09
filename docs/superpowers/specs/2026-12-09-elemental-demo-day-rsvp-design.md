@@ -159,3 +159,15 @@ Target: a preview for Angpao on the evening of Wed 9 Dec, live by Thu 10 Dec mor
 3. Migration pushed to production after Big's go (as for the guest table).
 4. Staff load the 27 invited teams on the admin page.
 5. Turn on `ELEMENTAL_DEMO_DAY=on` for the bot.
+
+
+## Changes after the first build (Angpao, 9 Dec)
+
+- One guest per student, not five.
+- The question reads "สนใจมาเข้าร่วม Demo Day ไหม".
+- The consent is a full agreement the parent reads and signs by hand: the day, travel, care, health and emergencies, photos and video, personal data, withdrawing. The parent gives an emergency phone. Signing by link stays. The wording is Claude's draft, for Angpao to approve.
+- When a student asks for a letter, the letter is made on save: an official Thai letter, numbered from PS-ELM 027, drawn as an A4 PDF.
+  - The bot DMs it to the student. Angpao chose a DM over the team channel, as a fourth exception to "the bot never DMs students".
+  - Staff can download every letter on the admin page and send it themselves.
+  - The signer is Big (Bunyasit Fang). Angpao is providing his signature, uploaded on the admin page; letters are held until it is there.
+  - PassionSeed's Thai address isn't in the brain, so it is a field on the admin page, empty until staff fill it in.
