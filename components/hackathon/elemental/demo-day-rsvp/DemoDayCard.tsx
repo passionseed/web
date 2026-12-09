@@ -15,6 +15,18 @@ const TEXT: Record<RsvpState, { line: string; button: string; strong: boolean }>
 };
 
 /** The Demo Day card on an invited student's home (Angpao, 2026-12-09). Separate from the next step: the hand-in stays the next step until Thu 23:00. */
+/** The same answer as a card in the home's card list, where students look for forms (Angpao, 2026-12-09). DRAFT copy. */
+export function demoDayStepCard(state: RsvpState, demo = false) {
+  const t = TEXT[state];
+  return {
+    href: demo ? `${HREF}/demo` : HREF,
+    title: t.strong ? "แบบฟอร์ม Demo Day" : "Demo Day",
+    body: t.line,
+    link: t.button,
+    standout: t.strong,
+  };
+}
+
 export function DemoDayCard({ state }: { state: RsvpState }) {
   const t = TEXT[state];
   return (
