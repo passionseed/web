@@ -92,7 +92,7 @@ export default async function TeamNotesPage({ params, searchParams }: { params: 
   });
   const staff = found.viewer.role === "staff";
   // Staff only: every team in standings order (the switcher) and this team's board.
-  const [standings, board] = staff ? await Promise.all([loadTeamStandings(), loadBoardData(teamId, view)]) : [null, null];
+  const [standings, board] = staff ? await Promise.all([loadTeamStandings().then((s) => s?.rows ?? null), loadBoardData(teamId, view)]) : [null, null];
   // A team member has now seen every team note shown here (newest first): the whiteboard dot clears.
   if (data && found.viewer.role === "team" && data.notes.length > 0) {
     await markTeamNotesRead(teamId, found.viewer.userId, data.notes[0].createdAt).catch((error: unknown) => {

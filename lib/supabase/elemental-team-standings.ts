@@ -2,13 +2,25 @@ import "server-only";
 
 import { buildStandings, type Contact, type Standing, type StandingInput, type TalkSlot } from "@/lib/hackathon/elemental/team-standings";
 import { ELEMENTAL_EVENT_EDITION, getElementalPublicIsland } from "@/lib/supabase/elemental";
-import { chunk, type Db } from "@/lib/supabase/elemental-boards";
+import { chunk, loadLiveTeams, type Db } from "@/lib/supabase/elemental-boards";
 import { loadAllTeamEvidence } from "@/lib/supabase/elemental-team-evidence";
 import { loadNoteAuthorsForStaff } from "@/lib/supabase/elemental-team-notes";
 import { createAdminClient } from "@/utils/supabase/admin";
 
 const PAGE = 1000;
 const MAX_ROWS = 50_000;
+
+/**
+ * The mentor_bookings statuses that count as a live talk. The enum
+ * (mentor_booking_status) is pending, confirmed, cancelled: asking for any
+ * other value fails the whole query (22P02), so a test pins this list to the
+ * migration.
+ */
+export const LIVE_TALK_STATUSES = ["pending", "confirmed"] as const;
+
+/** What the overview could not load: the teams still show, with a notice. */
+export type StandingsGap = "talks" | "notes";
+export type StandingsLoad = { rows: Standing[]; gaps: StandingsGap[] };
 
 /** Who is looking: their auth user id and, when signed in with Discord, their Discord id. */
 export type StandingsViewer = { userId: string; discordId: string | null };
@@ -42,29 +54,48 @@ async function loadScores(db: Db, ids: string[]): Promise<ScoreRow[]> {
   );
 }
 
-/** Every live mentor talk (pending, accepted or done) per island team, with the mentor's name and Discord id. */
-async function loadTalks(db: Db, islandIds: string[]): Promise<{ talks: TalkRow[]; mentors: Map<string, MentorRow> }> {
-  const talks: TalkRow[] = [];
-  for (const batch of chunk(islandIds, 100)) {
-    const rows = await allRows<TalkRow>((from, to) =>
-      db
-        .from("mentor_bookings")
-        .select("elemental_team_id, mentor_id, slot_datetime, duration_minutes, status")
-        .in("elemental_team_id", batch)
-        .in("status", ["pending", "confirmed", "completed"])
-        .order("id")
-        .range(from, to),
-    );
-    talks.push(...rows);
-  }
+type Talks = { talks: TalkRow[]; mentors: Map<string, MentorRow> };
+
+/** Every live mentor talk (LIVE_TALK_STATUSES) per island team, with the mentor's name and Discord id. Batches run in parallel. */
+async function loadTalks(db: Db, islandIds: string[]): Promise<Talks> {
+  const talks = (
+    await Promise.all(
+      chunk(islandIds, 100).map((batch) =>
+        allRows<TalkRow>((from, to) =>
+          db
+            .from("mentor_bookings")
+            .select("elemental_team_id, mentor_id, slot_datetime, duration_minutes, status")
+            .in("elemental_team_id", batch)
+            .in("status", [...LIVE_TALK_STATUSES])
+            .order("id")
+            .range(from, to),
+        ),
+      ),
+    )
+  ).flat();
   const mentorIds = [...new Set(talks.map((t) => t.mentor_id))];
   const mentors = new Map<string, MentorRow>();
-  for (const batch of chunk(mentorIds, 100)) {
-    const { data, error } = await db.from("mentor_profiles").select("id, full_name, nickname, discord_user_id").in("id", batch);
-    if (error) throw error;
-    for (const m of (data ?? []) as MentorRow[]) mentors.set(m.id, m);
-  }
+  const lists = await Promise.all(
+    chunk(mentorIds, 100).map(async (batch) => {
+      const { data, error } = await db.from("mentor_profiles").select("id, full_name, nickname, discord_user_id").in("id", batch);
+      if (error) throw error;
+      return (data ?? []) as MentorRow[];
+    }),
+  );
+  for (const m of lists.flat()) mentors.set(m.id, m);
   return { talks, mentors };
+}
+
+/** A side source that may fail without blanking the overview: logs the code, records the gap, returns the fallback. */
+async function orGap<T>(gap: StandingsGap, gaps: StandingsGap[], fallback: T, load: () => Promise<T>): Promise<T> {
+  try {
+    return await load();
+  } catch (error) {
+    const code = (error as { code?: string } | null)?.code ?? (error instanceof Error ? error.name : "unknown");
+    console.error("[elemental standings] side load failed", { gap, code });
+    gaps.push(gap);
+    return fallback;
+  }
 }
 
 /** One contact per person and kind, keeping the latest time. */
@@ -79,22 +110,26 @@ function addContact(map: Map<string, Contact>, key: string, contact: Contact) {
  * every team's onsite scores, note authors and mentor talks with the service
  * role. Rank uses the island's evidence count, so the order matches what
  * students see on the island. With a viewer, also marks the teams they talked
- * to and the ones they scored. Null on any error; logs codes only.
+ * to and the ones they scored. Reads the live teams once, then everything
+ * else in parallel. Talks and note authors may fail on their own: the teams
+ * still show, and `gaps` says what is missing. Null when the teams, evidence
+ * or scores fail; logs codes only.
  */
-export async function loadTeamStandings(now: Date = new Date(), viewer: StandingsViewer | null = null): Promise<Standing[] | null> {
+export async function loadTeamStandings(now: Date = new Date(), viewer: StandingsViewer | null = null): Promise<StandingsLoad | null> {
   try {
     const db = createAdminClient();
-    const [all, island] = await Promise.all([
-      loadAllTeamEvidence({ edition: ELEMENTAL_EVENT_EDITION, audience: "mentor", now }),
+    const teams = await loadLiveTeams(db, ELEMENTAL_EVENT_EDITION);
+    const ids = [...new Set(teams.map((t) => t.hackathonTeamId).filter((id): id is string => Boolean(id)))];
+    const gaps: StandingsGap[] = [];
+    const noTalks: Talks = { talks: [], mentors: new Map() };
+    const [all, island, scores, notes, { talks, mentors }] = await Promise.all([
+      loadAllTeamEvidence({ edition: ELEMENTAL_EVENT_EDITION, audience: "mentor", now, teams }),
       getElementalPublicIsland(ELEMENTAL_EVENT_EDITION),
+      ids.length ? loadScores(db, ids) : Promise.resolve([]),
+      orGap("notes", gaps, [], () => loadNoteAuthorsForStaff(ids)),
+      teams.length ? orGap("talks", gaps, noTalks, () => loadTalks(db, teams.map((t) => t.id))) : Promise.resolve(noTalks),
     ]);
     const countedOfSlot = new Map((island?.plots ?? []).map((p) => [p.slot, p.counted]));
-    const ids = [...new Set(all.map((t) => t.team.hackathonTeamId).filter((id): id is string => Boolean(id)))];
-    const [scores, notes, { talks, mentors }] = await Promise.all([
-      ids.length ? loadScores(db, ids) : Promise.resolve([]),
-      loadNoteAuthorsForStaff(ids),
-      all.length ? loadTalks(db, all.map((t) => t.team.id)) : Promise.resolve({ talks: [], mentors: new Map<string, MentorRow>() }),
-    ]);
 
     const scoresOf = new Map<string, number[]>();
     const viewerScored = new Set<string>();
@@ -149,7 +184,7 @@ export async function loadTeamStandings(now: Date = new Date(), viewer: Standing
         talks: slotsOf.get(team.id) ?? [],
       };
     });
-    return buildStandings(inputs, now.getTime());
+    return { rows: buildStandings(inputs, now.getTime()), gaps };
   } catch (error) {
     const code = (error as { code?: string } | null)?.code ?? (error instanceof Error ? error.name : "unknown");
     console.error("[elemental standings] load failed", { code });
