@@ -455,6 +455,7 @@ describe("registration", () => {
       "teamlookup",
       "mentordm",
       "judgerooms",
+      "demoday",
     ]);
     const dir = path.join(__dirname, "..", "features");
     for (const f of FEATURES) expect(fs.existsSync(path.join(dir, `${f.name}.ts`))).toBe(true);
@@ -873,10 +874,14 @@ describe("no direct messages", () => {
   // The third (founder, 2026-12-07): features/mentordm.ts DMs a booking's own mentor (an adult, by
   // mentor_profiles.discord_user_id, never a student's id: SQL drops those), behind ELEMENTAL_MENTOR_DM=on.
   // mentordm.test.ts and mentor_dm.test.sql hold the recipient rule.
+  // The fourth (Angpao, co-founder, 2026-12-09: "send to their discord", choosing a DM over the
+  // team channel): features/demoday.ts DMs a student their own Demo Day invitation letter (a PDF),
+  // one-way, nobody replies through it. demoday.test.ts holds it.
   const STAFF_DM_ONLY = new Set([
     path.join("features", "vcboard.ts"),
     path.join("features", "voicedm.ts"),
     path.join("features", "mentordm.ts"),
+    path.join("features", "demoday.ts"),
   ]);
 
   test("no createDM, user.send or DM channel anywhere in bot/src/elemental but the staff DM", () => {

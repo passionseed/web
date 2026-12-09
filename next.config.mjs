@@ -101,6 +101,10 @@ const nextConfig = {
     "/radar/**": ["./lib/radar-guides/**/clips.json", "./lib/radar-guides/**/clips/*.vtt"],
     // Elemental share page: the school list (search) and the poster without its QR code (poster maker).
     "/api/hackathon/elemental/**": ["./lib/hackathon/elemental/schools/schools.json", "./lib/hackathon/elemental/share/poster-base.*"],
+    // Demo Day invitation letters (lib/hackathon/elemental/demo-day-letter-pdf.ts) draw Thai with these fonts.
+    "/api/hackathon/elemental/demo-day/**": ["./lib/shift-round/certificate/fonts/*.ttf", "./lib/hackathon/elemental/letter-assets/*.png"],
+    "/api/admin/hackathon/demo-day/letter/**": ["./lib/shift-round/certificate/fonts/*.ttf", "./lib/hackathon/elemental/letter-assets/*.png"],
+    "/hackathon/elemental/demo-day/test-letter": ["./lib/shift-round/certificate/fonts/*.ttf", "./lib/hackathon/elemental/letter-assets/*.png"],
   },
   // Native Skia binding for the SHIFT certificate renderer: load from node_modules, never bundle.
   serverExternalPackages: ["@napi-rs/canvas"],

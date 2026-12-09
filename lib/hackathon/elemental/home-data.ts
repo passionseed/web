@@ -12,9 +12,12 @@ import { loadTeamRoom } from "@/lib/supabase/elemental-team-room";
 import { getRegistrationByToken, homePayTokenFor, paidSeatOnOtherAccount } from "@/lib/supabase/hackathon-event-registrations";
 import { loadIslandTeam, loadWebTeamElement, teamElementNow } from "@/lib/supabase/elemental-team-element";
 import { storyProofStatus } from "@/lib/supabase/hackathon-story-proofs";
+import { studentsOpen } from "@/lib/supabase/elemental-demo-day-letters";
+import { findInvitedStudent, loadRsvp } from "@/lib/supabase/elemental-demo-day-rsvp";
 import { loadTeamStyleCard, readBoardName } from "@/lib/supabase/hackathon-team-style";
 
 import { loadBeforeStart } from "./before-start";
+import { rsvpState } from "./demo-day-rsvp";
 import { elementalCommunityLinks, elementalIslandUrl, elementalMentorsUrl, elementalTeamUpUrl } from "./community-links";
 import type { HomeData, HomeNameStyle } from "./home-facts";
 import { shareOpen } from "./share";
@@ -30,7 +33,7 @@ export async function loadHome(user: User): Promise<HomeData | null> {
   const owner = { id: reg.id, teamId: reg.team?.id ?? null };
   const editable = teamStyleEditable();
   const shareHref = shareOpen() ? `/hackathon/join/${token}/share` : null;
-  const [named, beforeStart, element, nameStyle, teamBoardUrl, teamRoom] = await Promise.all([
+  const [named, beforeStart, element, nameStyle, teamBoardUrl, teamRoom, demoDay] = await Promise.all([
     // Before the board columns exist, or on a hiccup: no name step rather than a broken page.
     editable ? readBoardName(owner).then((name) => ({ ok: true, name }), () => ({ ok: false, name: null })) : { ok: false, name: null },
     loadBeforeStart(token),
@@ -44,6 +47,7 @@ export async function loadHome(user: User): Promise<HomeData | null> {
           return null;
         })
       : null,
+    loadDemoDay(user),
   ]);
   // No board on this account: is the team's board on the account that holds their Discord?
   const teamBoardOtherAccount = teamBoardUrl ? false : await teamBoardOnOtherAccount(reg.id, ELEMENTAL_EVENT_EDITION);
@@ -63,7 +67,21 @@ export async function loadHome(user: User): Promise<HomeData | null> {
     element,
     nameStyle,
     teamRoom,
+    demoDay,
   };
+}
+
+/** The Demo Day card's state for an invited student (Angpao, 2026-12-09). Null when not invited, or on any error: the home never breaks because of it. */
+async function loadDemoDay(user: User): Promise<{ state: ReturnType<typeof rsvpState> } | null> {
+  try {
+    if (!(await studentsOpen())) return null;
+    const student = await findInvitedStudent(user);
+    if (!student) return null;
+    return { state: rsvpState(await loadRsvp(student.memberId)) };
+  } catch (error) {
+    console.error("[elemental home] demo day", error instanceof Error ? error.message : "error");
+    return null;
+  }
 }
 
 /**
