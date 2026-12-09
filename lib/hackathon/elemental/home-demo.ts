@@ -6,6 +6,12 @@ import { parseElement } from "./team-element";
 import type { TeamRoom } from "./team-room";
 import { DEFAULT_STYLE } from "./team-style";
 import { presetById } from "./team-style-presets";
+import type { RsvpState } from "./demo-day-rsvp";
+
+const RSVP_STATES: readonly string[] = ["none", "not_coming", "waiting_parent", "done"] satisfies RsvpState[];
+function isRsvpState(v: string | undefined): v is RsvpState {
+  return v !== undefined && RSVP_STATES.includes(v);
+}
 
 /**
  * Made-up homes for /hackathon/elemental/home/demo, one per phase and step,
@@ -135,5 +141,7 @@ export function demoHome(q: DemoQuery): HomeData {
     element: q.element === "none" ? null : (parseElement(q.element) ?? "fire"),
     nameStyle: demoNameStyle(q, unnamed ? null : "ไฟป่าลุกโชน"),
     teamRoom: demoTeamRoom(q, needsTeam, noDiscord),
+    // ?demoday=none|waiting_parent|done|not_coming previews an invited team's Demo Day cards.
+    demoDay: isRsvpState(q.demoday) ? { state: q.demoday } : null,
   };
 }

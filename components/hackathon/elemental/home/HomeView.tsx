@@ -1,5 +1,6 @@
 import {
   BookOpen,
+  CalendarCheck,
   CircleCheck,
   ClipboardCheck,
   ClipboardList,
@@ -38,7 +39,7 @@ import { CONNECT_DISCORD_LABEL, ConnectDiscord } from "../ConnectDiscord";
 import { StepCardBody, stepCardFrame, type StepCardContent } from "./StepCardBody";
 import { TeamBoardCard } from "./TeamBoardCard";
 import { TeamRoomCard } from "./TeamRoomCard";
-import { DemoDayCard } from "@/components/hackathon/elemental/demo-day-rsvp/DemoDayCard";
+import { DemoDayCard, demoDayStepCard } from "@/components/hackathon/elemental/demo-day-rsvp/DemoDayCard";
 import { DISCORD_OUTCOME_COPY, DiscordOutcomeNote } from "../PaidAccount";
 import { PaidInvite } from "../PaidInvite";
 import { BuddySection, joinNotes, Team, whoAndPeople } from "../PayView";
@@ -516,6 +517,8 @@ export function HomeView({ data, now, discordOutcome, lobby, demo }: Props) {
 
           {/* The guidebook, made to stand out, then the orientation form (Angpao, 2026-12-04): for everyone, Discord or not. DRAFT copy. */}
           <div className="space-y-3">
+            {/* The Demo Day form again, first in the list, where students look for forms (Angpao, 2026-12-09). */}
+            {data.demoDay && <StepCard icon={CalendarCheck} {...demoDayStepCard(data.demoDay.state, demo)} />}
             {/* The team's Discord room (Big, 2026-12-05): students asked why they can't see it. */}
             {data.reg.team && data.teamRoom && (
               <TeamRoomCard room={data.teamRoom} />
