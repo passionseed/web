@@ -37,6 +37,8 @@ export type StandingInput = {
   scoredByViewer: boolean;
   /** Mentor talks booked for this team that have not ended yet (pending or accepted). */
   talks: readonly TalkSlot[];
+  /** Invited to the Demo Day on Sat 12 Dec (elemental_teams.demo_day_invited_at). */
+  demoDay: boolean;
 };
 
 export type TalkSlot = {
@@ -169,7 +171,8 @@ export const STANDINGS_COPY = {
   needsScore: "ยังไม่ได้คะแนน",
   youOweBadge: "คุณยังไม่ให้คะแนน",
   lagging: "ทีมที่ต้องตาม",
-  zone: { onsite: "อันดับ 1 ถึง 20: ได้ไป Demo Day ถ้าตัดตอนนี้", open: "อันดับ 21 ถึง 30: ลุ้นรอบคัดเพิ่ม", rest: "อันดับอื่น" } as Record<RankZone, string>,
+  // The Demo Day teams come from the qualifying pitch (Big, 2026-12-08), not from this rank: see the demoDay* lines.
+  zone: { onsite: "อันดับ 1 ถึง 20", open: "อันดับ 21 ถึง 30", rest: "อันดับอื่น" } as Record<RankZone, string>,
   unrated: `ยังไม่มีอันดับ (คะแนนจากทีมงานยังไม่ถึง ${MIN_SCORERS} คน)`,
   scoreLine: (avg: number | null, n: number) => (avg === null ? (n === 0 ? "ยังไม่มีคะแนน" : `ให้คะแนนแล้ว ${n} คน`) : `${avg}% จาก ${n} คน`),
   columns: (n: number) => `หลักฐาน ${n}/${EVIDENCE_COLUMNS}`,
@@ -177,6 +180,10 @@ export const STANDINGS_COPY = {
   notes: "ความเห็น / ส่งข้อความ",
   board: "เปิดบอร์ด",
   noTeams: "ยังไม่มีทีม",
+  demoDayTab: "ไป Demo Day",
+  demoDayTitle: "ทีมที่ได้รับเชิญไป Demo Day ส. 12 ธ.ค. (คัดจากรอบคัดเลือก อ. 8 ธ.ค.)",
+  demoDayBadge: "ไป Demo Day",
+  noDemoDay: "ยังไม่มีรายชื่อทีมที่ไป Demo Day",
   noLagging: "ตอนนี้ไม่มีทีมที่ต้องตาม",
   failed: "ตอนนี้โหลดภาพรวมไม่ได้ ลองใหม่อีกครั้งในอีกสักครู่",
   gaps: (talks: boolean, notes: boolean) =>

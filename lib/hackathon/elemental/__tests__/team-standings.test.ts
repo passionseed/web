@@ -16,6 +16,7 @@ function team(slot: number, over: Partial<StandingInput> = {}): StandingInput {
     contacts: [],
     scoredByViewer: false,
     talks: [],
+    demoDay: false,
     ...over,
   };
 }
@@ -46,6 +47,17 @@ describe("buildStandings", () => {
   it("switcher skips teams without a notes page", () => {
     const rows = buildStandings([team(1), team(2, { teamId: null })], NOW);
     expect(switcherTeams(rows).map((t) => t.plot)).toEqual(["water-01"]);
+  });
+});
+
+describe("Demo Day", () => {
+  it("keeps the invitation mark whatever the island rank", () => {
+    const rows = buildStandings([team(1, { scores: [90, 80] }), team(2, { demoDay: true }), team(3, { scores: [40, 50], demoDay: true })], NOW);
+    expect(rows.map((r) => [r.slot, r.demoDay])).toEqual([
+      [1, false],
+      [3, true],
+      [2, true],
+    ]);
   });
 });
 
