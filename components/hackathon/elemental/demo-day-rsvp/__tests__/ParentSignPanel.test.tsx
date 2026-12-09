@@ -40,6 +40,16 @@ function draw(canvas: HTMLElement, y: number) {
   fireEvent.pointerUp(canvas, { pointerId: 1 });
 }
 
+describe("ParentSignPanel: a full consent document, signed by hand", () => {
+  it("shows the whole agreement, not just a photo tick: the day, travel, care, health, photos and personal data", () => {
+    panel();
+    for (const heading of [/รายละเอียดงาน/, /การเดินทาง/, /การดูแลนักเรียน/, /สุขภาพและเหตุฉุกเฉิน/, /การถ่ายภาพและวิดีโอ/, /ข้อมูลส่วนบุคคล/, /การถอนความยินยอม/]) {
+      expect(screen.getByRole("heading", { name: heading })).toBeInTheDocument();
+    }
+    expect(screen.getAllByText(/เด็กเอ ทดสอบ/).length).toBeGreaterThan(0);
+  });
+});
+
 describe("ParentSignPanel: consent is a signature drawn by hand", () => {
   it("has no file upload and no consent tick that stands in for the signature", () => {
     panel();
@@ -56,6 +66,7 @@ describe("ParentSignPanel: consent is a signature drawn by hand", () => {
     expect(button).toBeDisabled();
     fireEvent.change(screen.getByLabelText(/ชื่อ-นามสกุลผู้ปกครอง/), { target: { value: "สมศรี ทดสอบ" } });
     fireEvent.change(screen.getByLabelText(/ความสัมพันธ์กับนักเรียน/), { target: { value: "แม่" } });
+    fireEvent.change(screen.getByLabelText(/เบอร์โทรผู้ปกครอง/), { target: { value: "081-234-5678" } });
     expect(button).toBeDisabled();
     const canvas = screen.getByLabelText(/ช่องเซ็นชื่อ/);
     draw(canvas, 80);
@@ -67,13 +78,14 @@ describe("ParentSignPanel: consent is a signature drawn by hand", () => {
     const onSign = panel();
     fireEvent.change(screen.getByLabelText(/ชื่อ-นามสกุลผู้ปกครอง/), { target: { value: "สมศรี ทดสอบ" } });
     fireEvent.change(screen.getByLabelText(/ความสัมพันธ์กับนักเรียน/), { target: { value: "แม่" } });
+    fireEvent.change(screen.getByLabelText(/เบอร์โทรผู้ปกครอง/), { target: { value: "081-234-5678" } });
     const canvas = screen.getByLabelText(/ช่องเซ็นชื่อ/);
     draw(canvas, 80);
     draw(canvas, 130);
     fireEvent.click(screen.getByRole("button", { name: /ยืนยันลายเซ็น/ }));
     await screen.findByText(/บันทึกลายเซ็นแล้ว/);
     const sent = onSign.mock.calls[0][0];
-    expect(sent).toMatchObject({ parentName: "สมศรี ทดสอบ", relationship: "แม่", photoOk: false });
+    expect(sent).toMatchObject({ parentName: "สมศรี ทดสอบ", relationship: "แม่", parentPhone: "081-234-5678", photoOk: false });
     expect(Array.isArray(sent.strokes)).toBe(true);
     expect(sent.strokes).toHaveLength(2);
     expect(JSON.stringify(sent)).not.toContain("data:image");
@@ -83,6 +95,7 @@ describe("ParentSignPanel: consent is a signature drawn by hand", () => {
     panel();
     fireEvent.change(screen.getByLabelText(/ชื่อ-นามสกุลผู้ปกครอง/), { target: { value: "สมศรี" } });
     fireEvent.change(screen.getByLabelText(/ความสัมพันธ์กับนักเรียน/), { target: { value: "แม่" } });
+    fireEvent.change(screen.getByLabelText(/เบอร์โทรผู้ปกครอง/), { target: { value: "081-234-5678" } });
     const canvas = screen.getByLabelText(/ช่องเซ็นชื่อ/);
     draw(canvas, 80);
     draw(canvas, 130);
@@ -94,6 +107,7 @@ describe("ParentSignPanel: consent is a signature drawn by hand", () => {
     panel();
     fireEvent.change(screen.getByLabelText(/ชื่อ-นามสกุลผู้ปกครอง/), { target: { value: "สมศรี" } });
     fireEvent.change(screen.getByLabelText(/ความสัมพันธ์กับนักเรียน/), { target: { value: "แม่" } });
+    fireEvent.change(screen.getByLabelText(/เบอร์โทรผู้ปกครอง/), { target: { value: "081-234-5678" } });
     const canvas = screen.getByLabelText(/ช่องเซ็นชื่อ/);
     draw(canvas, 80);
     fireEvent.pointerDown(canvas, { clientX: 50, clientY: 130, pointerId: 1 });

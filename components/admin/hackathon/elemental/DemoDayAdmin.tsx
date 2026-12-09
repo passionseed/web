@@ -116,7 +116,7 @@ export function DemoDayAdmin({ teams, totals }: { teams: AdminTeam[]; totals: Ad
                     <td className="py-1 pr-2">
                       {s.parentSignedAt ? (
                         <>
-                          {s.parentName} ({s.parentRelationship}), {s.parentSignMode === "link" ? "by link" : "on student's phone"}, {when(s.parentSignedAt)}{" "}
+                          {s.parentName} ({s.parentRelationship}, {s.parentPhone}), {s.parentSignMode === "link" ? "by link" : "on student's phone"}, {when(s.parentSignedAt)}{" "}
                           <a className="underline" href={`/api/admin/hackathon/demo-day/signature/${s.memberId}`} target="_blank" rel="noreferrer">
                             view signature
                           </a>

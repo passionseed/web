@@ -166,6 +166,8 @@ export type RsvpForm = z.infer<typeof rsvpFormSchema>;
 export const parentSignSchema = z.object({
   parentName: z.string().trim().min(1).max(120),
   relationship: z.string().trim().min(1).max(60),
+  /** For emergencies on the day (the consent document, section 4). */
+  parentPhone: z.string().trim().min(1).max(30).refine((v) => normalisePhone(v) !== null),
   photoOk: z.boolean(),
   strokes: z.unknown(),
 });

@@ -5,12 +5,13 @@ import { CircleCheck, Loader2 } from "lucide-react";
 
 import { EL } from "@/components/hackathon/poster/elemental/brand";
 import { ErrorText, Muted, fieldClass, fieldStyle, filled, primaryClass } from "@/components/hackathon/elemental/research/ui";
-import type { Stroke } from "@/lib/hackathon/elemental/demo-day-rsvp";
+import { normalisePhone, type Stroke } from "@/lib/hackathon/elemental/demo-day-rsvp";
 
-import { COPY, consentTextTh } from "./copy";
+import { ConsentDocument } from "./ConsentDocument";
+import { COPY } from "./copy";
 import { SignaturePad } from "./SignaturePad";
 
-export type SignInput = { parentName: string; relationship: string; photoOk: boolean; strokes: Stroke[] };
+export type SignInput = { parentName: string; relationship: string; parentPhone: string; photoOk: boolean; strokes: Stroke[] };
 export type SignResult = { ok: true } | { ok: false; error: string };
 
 /**
@@ -32,12 +33,13 @@ export function ParentSignPanel({
 }) {
   const [parentName, setParentName] = useState("");
   const [relationship, setRelationship] = useState("");
+  const [parentPhone, setParentPhone] = useState("");
   const [photoOk, setPhotoOk] = useState(false);
   const [strokes, setStrokes] = useState<Stroke[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   const [pending, start] = useTransition();
-  const ready = parentName.trim().length > 0 && relationship.trim().length > 0 && strokes !== null;
+  const ready = parentName.trim().length > 0 && relationship.trim().length > 0 && normalisePhone(parentPhone) !== null && strokes !== null;
 
   if (done) {
     return (
@@ -50,8 +52,8 @@ export function ParentSignPanel({
   return (
     <div className="space-y-4 rounded-2xl bg-white/60 p-4 sm:p-5" style={{ boxShadow: `inset 0 0 0 1px ${EL.ink}22` }}>
       <h3 className="text-lg font-semibold">{COPY.parentTitle}</h3>
-      <Muted>ทีม {teamName}</Muted>
-      <p className="text-[15px] leading-relaxed">{consentTextTh(studentName)}</p>
+      <Muted>{COPY.readFirst}</Muted>
+      <ConsentDocument studentName={studentName} teamName={teamName} />
       <label className="block space-y-1">
         <span className="text-sm font-semibold">{COPY.parentName}</span>
         <input className={fieldClass} style={fieldStyle} value={parentName} maxLength={120} onChange={(e) => setParentName(e.target.value)} autoComplete="name" />
@@ -59,6 +61,10 @@ export function ParentSignPanel({
       <label className="block space-y-1">
         <span className="text-sm font-semibold">{COPY.parentRelationship}</span>
         <input className={fieldClass} style={fieldStyle} value={relationship} maxLength={60} onChange={(e) => setRelationship(e.target.value)} />
+      </label>
+      <label className="block space-y-1">
+        <span className="text-sm font-semibold">{COPY.parentPhone}</span>
+        <input className={fieldClass} style={fieldStyle} value={parentPhone} maxLength={30} inputMode="tel" autoComplete="tel" onChange={(e) => setParentPhone(e.target.value)} />
       </label>
       <label className="flex items-start gap-3 text-[15px] leading-relaxed">
         <input type="checkbox" className="mt-1 h-5 w-5 shrink-0" checked={photoOk} onChange={(e) => setPhotoOk(e.target.checked)} />
@@ -75,7 +81,7 @@ export function ParentSignPanel({
           start(async () => {
             if (!strokes) return;
             setError(null);
-            const r = await onSign({ parentName: parentName.trim(), relationship: relationship.trim(), photoOk, strokes });
+            const r = await onSign({ parentName: parentName.trim(), relationship: relationship.trim(), parentPhone: parentPhone.trim(), photoOk, strokes });
             if (r.ok) setDone(true);
             else setError(r.error);
           })

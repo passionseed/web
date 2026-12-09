@@ -60,7 +60,7 @@ const sig: Stroke[] = [
   Array.from({ length: 40 }, (_, i) => ({ x: 50 + i * 5, y: 80 + (i % 7), t: i * 10 })),
   Array.from({ length: 40 }, (_, i) => ({ x: 50 + i * 5, y: 130 + (i % 5), t: 400 + i * 10 })),
 ];
-const signInput = { parentName: "สมศรี", relationship: "แม่", photoOk: true, strokes: sig, mode: "in_person" as const, ip: "1.2.3.4", userAgent: "jest" };
+const signInput = { parentName: "สมศรี", relationship: "แม่", parentPhone: "081-234-5678", photoOk: true, strokes: sig, mode: "in_person" as const, ip: "1.2.3.4", userAgent: "jest" };
 
 function setup(t: Tables = world()) {
   const fake = fakeSupabase(t);
@@ -155,7 +155,7 @@ describe("saveParentSignature", () => {
     await saveAttendance(a, true);
     expect(await saveParentSignature("mem-a", signInput)).toBe("ok");
     const row = await loadRsvp("mem-a");
-    expect(row).toMatchObject({ parent_name: "สมศรี", parent_relationship: "แม่", parent_photo_ok: true, parent_sign_mode: "in_person" });
+    expect(row).toMatchObject({ parent_name: "สมศรี", parent_relationship: "แม่", parent_phone: "0812345678", parent_photo_ok: true, parent_sign_mode: "in_person" });
     expect(row?.parent_signed_at).toBeTruthy();
     expect(row?.parent_signature_strokes).toEqual(sig);
     const file = fake.uploads.get(`hackathon-demo-day-signatures/${row?.parent_signature_path}`);

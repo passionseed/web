@@ -6,11 +6,6 @@ import { SHIFT_PAYMENT } from "@/lib/content/shift-cohort";
  * Thai first, ค่ะ/นะคะ, no em dashes.
  */
 
-/** The consent the parent signs (design doc, "Consent text"; Claude's draft, Angpao to approve). */
-export function consentTextTh(studentName: string): string {
-  return `ข้าพเจ้าในฐานะผู้ปกครองของ ${studentName} อนุญาตให้นักเรียนเข้าร่วมงาน Demo Day ของ Elemental Hackathon วันเสาร์ที่ 12 ธันวาคม 2569 เวลา 11:00 ถึง 17:00 น. ณ ตึก CSII จุฬาลงกรณ์มหาวิทยาลัย และรับทราบว่าการเดินทางไปและกลับเป็นความรับผิดชอบของผู้ปกครองและนักเรียน`;
-}
-
 export const COPY = {
   title: "Demo Day",
   eyebrow: "Elemental Hackathon · ทีมที่ได้รับเชิญ",
@@ -52,7 +47,9 @@ export const COPY = {
   parentTitle: "ความยินยอมของผู้ปกครอง",
   parentName: "ชื่อ-นามสกุลผู้ปกครอง",
   parentRelationship: "ความสัมพันธ์กับนักเรียน (เช่น แม่ พ่อ ผู้ปกครอง)",
-  photo: "ยินยอมให้ถ่ายภาพและวิดีโอนักเรียนในงานเพื่อใช้ในสื่อของ PassionSeed",
+  parentPhone: "เบอร์โทรผู้ปกครอง (ติดต่อกรณีฉุกเฉินในวันงาน)",
+  readFirst: "อ่านข้อตกลงด้านล่างให้ครบ แล้วกรอกข้อมูลและเซ็นชื่อด้วยมือในช่องด้านล่างค่ะ",
+  photo: "ยินยอมให้ใช้ภาพและวิดีโอของนักเรียนในงานเพื่อสื่อของ PassionSeed (ข้อ 5)",
   padLabel: "ช่องเซ็นชื่อ ใช้นิ้วหรือเมาส์เซ็น",
   padHint: "เซ็นชื่อด้วยนิ้วหรือเมาส์ในกรอบนี้",
   clear: "ล้าง",

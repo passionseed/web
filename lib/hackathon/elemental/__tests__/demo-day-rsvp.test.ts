@@ -115,9 +115,11 @@ describe("rsvpFormSchema", () => {
 });
 
 describe("parentSignSchema", () => {
-  it("needs the parent's name and relationship, and the photo choice as a boolean", () => {
-    expect(parentSignSchema.safeParse({ parentName: "", relationship: "แม่", photoOk: false, strokes: [] }).success).toBe(false);
-    expect(parentSignSchema.safeParse({ parentName: "สมศรี", relationship: "แม่", photoOk: false, strokes: [] }).success).toBe(true);
+  it("needs the parent's name, relationship and an emergency phone, and the photo choice as a boolean", () => {
+    expect(parentSignSchema.safeParse({ parentName: "", relationship: "แม่", parentPhone: "0812345678", photoOk: false, strokes: [] }).success).toBe(false);
+    expect(parentSignSchema.safeParse({ parentName: "สมศรี", relationship: "แม่", parentPhone: "", photoOk: false, strokes: [] }).success).toBe(false);
+    expect(parentSignSchema.safeParse({ parentName: "สมศรี", relationship: "แม่", parentPhone: "abc", photoOk: false, strokes: [] }).success).toBe(false);
+    expect(parentSignSchema.safeParse({ parentName: "สมศรี", relationship: "แม่", parentPhone: "081-234-5678", photoOk: false, strokes: [] }).success).toBe(true);
   });
 });
 

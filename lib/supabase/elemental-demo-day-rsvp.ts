@@ -10,6 +10,7 @@ import { demoDayParentToken } from "@/lib/hackathon/elemental/demo-day-parent-li
 import {
   GUEST_RELATIONSHIP_TH,
   isLate,
+  normalisePhone,
   parseContact,
   rsvpState,
   strokesToSvg,
@@ -63,6 +64,7 @@ export type RsvpRow = {
   updated_at: string;
   parent_name: string | null;
   parent_relationship: string | null;
+  parent_phone: string | null;
   parent_signed_at: string | null;
   parent_sign_mode: "in_person" | "link" | null;
   parent_signature_path: string | null;
@@ -308,7 +310,7 @@ export type SignResult = "ok" | "not_drawn" | "not_attending" | "not_invited";
  */
 export async function saveParentSignature(
   memberId: string,
-  input: { parentName: string; relationship: string; photoOk: boolean; strokes: unknown; mode: "in_person" | "link"; ip: string | null; userAgent: string | null },
+  input: { parentName: string; relationship: string; parentPhone: string; photoOk: boolean; strokes: unknown; mode: "in_person" | "link"; ip: string | null; userAgent: string | null },
   now: Date = new Date(),
 ): Promise<SignResult> {
   const check = validateStrokes(input.strokes);
@@ -330,6 +332,7 @@ export async function saveParentSignature(
     .update({
       parent_name: input.parentName.trim(),
       parent_relationship: input.relationship.trim(),
+      parent_phone: normalisePhone(input.parentPhone),
       parent_photo_ok: input.photoOk,
       parent_signed_at: now.toISOString(),
       parent_sign_mode: input.mode,
@@ -434,6 +437,7 @@ export type AdminStudent = {
   late: boolean;
   parentName: string | null;
   parentRelationship: string | null;
+  parentPhone: string | null;
   parentSignedAt: string | null;
   parentSignMode: "in_person" | "link" | null;
   photoOk: boolean | null;
@@ -455,7 +459,7 @@ export async function listAnswersForAdmin(): Promise<{ teams: AdminTeam[]; total
     db().from(T.island).select("registration_member_id, team_id").eq("edition", ED).in("team_id", teamIds),
     db()
       .from(T.rsvps)
-      .select("registration_member_id, team_id, attending, late, letter_wanted, letter_school, letter_full_name_th, answered_at, parent_name, parent_relationship, parent_signed_at, parent_sign_mode, parent_photo_ok, guests")
+      .select("registration_member_id, team_id, attending, late, letter_wanted, letter_school, letter_full_name_th, answered_at, parent_name, parent_relationship, parent_phone, parent_signed_at, parent_sign_mode, parent_photo_ok, guests")
       .eq("edition", ED),
   ]);
   for (const r of [islandRes, rsvpRes]) if (r.error) fail("admin list", r.error);
@@ -495,6 +499,7 @@ export async function listAnswersForAdmin(): Promise<{ teams: AdminTeam[]; total
           late: r?.late ?? false,
           parentName: r?.parent_name ?? null,
           parentRelationship: r?.parent_relationship ?? null,
+          parentPhone: r?.parent_phone ?? null,
           parentSignedAt: r?.parent_signed_at ?? null,
           parentSignMode: r?.parent_sign_mode ?? null,
           photoOk: r?.parent_photo_ok ?? null,

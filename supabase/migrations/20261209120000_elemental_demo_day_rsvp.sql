@@ -44,6 +44,7 @@ create table if not exists public.elemental_demo_day_rsvps (
   updated_at timestamptz not null default now(),
   parent_name text check (parent_name is null or char_length(parent_name) <= 120),
   parent_relationship text check (parent_relationship is null or char_length(parent_relationship) <= 60),
+  parent_phone text check (parent_phone is null or parent_phone ~ '^[0-9]{9,15}$'),
   parent_signed_at timestamptz,
   parent_sign_mode text check (parent_sign_mode is null or parent_sign_mode in ('in_person', 'link')),
   parent_signature_path text,
