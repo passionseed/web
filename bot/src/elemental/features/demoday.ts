@@ -36,9 +36,9 @@ export function reminderWindowOpen(now: number): boolean {
 }
 
 /** DRAFT copy. */
-export function inviteText(): string {
+export function inviteText(mentions = ""): string {
   return [
-    "🎉 ทีมนี้ได้รับเชิญไป **Demo Day** วันเสาร์ที่ 12 ธ.ค. ที่ตึก CSII จุฬาฯ",
+    `${mentions ? `${mentions} ` : ""}🎉 ทีมนี้ได้รับเชิญไป **Demo Day** วันเสาร์ที่ 12 ธ.ค. ที่ตึก CSII จุฬาฯ`,
     "งานเริ่ม 13:00 น. มาเตรียมบูธได้ตั้งแต่ 11:00 น. มีขนมและเครื่องดื่มให้ แต่อาหารมื้อหลักต้องเตรียมมาเองนะคะ",
     `ทุกคนในทีมตอบแบบฟอร์มของตัวเอง และให้ผู้ปกครองเซ็นยินยอม ภายในวันพฤหัสบดีที่ 10 ธ.ค. 21:00 น. ค่ะ`,
     DEMO_DAY_FORM_URL,
@@ -99,7 +99,8 @@ export async function pollDemoDay(rt: ElementalRuntime, edition: string, now: nu
       for (const row of rows) {
         const t = asTeam(row);
         if (!t) continue;
-        if (await claimAndPost(rt, guildId, KIND.invite, t.team_id, t.channel_id, inviteText(), t.member_ids)) invites += 1;
+        const everyone = t.member_ids.map((id) => `<@${id}>`).join(" ");
+        if (await claimAndPost(rt, guildId, KIND.invite, t.team_id, t.channel_id, inviteText(everyone), t.member_ids)) invites += 1;
         if (reminderWindowOpen(now) && t.pending_ids.length > 0) {
           const mentions = t.pending_ids.map((id) => `<@${id}>`).join(" ");
           if (await claimAndPost(rt, guildId, KIND.remind, t.team_id, t.channel_id, reminderText(mentions), t.pending_ids)) reminders += 1;

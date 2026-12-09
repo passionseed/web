@@ -39,6 +39,7 @@ create table if not exists public.elemental_demo_day_rsvps (
   letter_wanted boolean not null default false,
   letter_school text check (letter_school is null or char_length(letter_school) <= 200),
   letter_full_name_th text check (letter_full_name_th is null or char_length(letter_full_name_th) <= 200),
+  guests jsonb not null default '[]'::jsonb check (jsonb_typeof(guests) = 'array' and jsonb_array_length(guests) <= 5),
   answered_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   parent_name text check (parent_name is null or char_length(parent_name) <= 120),

@@ -89,4 +89,25 @@ describe("ParentSignPanel: consent is a signature drawn by hand", () => {
     fireEvent.click(screen.getByRole("button", { name: "ล้าง" }));
     expect(screen.getByRole("button", { name: /ยืนยันลายเซ็น/ })).toBeDisabled();
   });
+
+  it("still counts a stroke that runs off the pad edge (a finger slipping off on a phone)", () => {
+    panel();
+    fireEvent.change(screen.getByLabelText(/ชื่อ-นามสกุลผู้ปกครอง/), { target: { value: "สมศรี" } });
+    fireEvent.change(screen.getByLabelText(/ความสัมพันธ์กับนักเรียน/), { target: { value: "แม่" } });
+    const canvas = screen.getByLabelText(/ช่องเซ็นชื่อ/);
+    draw(canvas, 80);
+    fireEvent.pointerDown(canvas, { clientX: 50, clientY: 130, pointerId: 1 });
+    for (let i = 1; i < 40; i++) fireEvent.pointerMove(canvas, { clientX: 50 + i * 20, clientY: 130 + i, pointerId: 1 });
+    fireEvent.pointerUp(canvas, { pointerId: 1 });
+    expect(screen.getByRole("button", { name: /ยืนยันลายเซ็น/ })).toBeEnabled();
+  });
+
+  it("says why when the ink is too little, instead of a silent grey button", () => {
+    panel();
+    const canvas = screen.getByLabelText(/ช่องเซ็นชื่อ/);
+    fireEvent.pointerDown(canvas, { clientX: 100, clientY: 100, pointerId: 1 });
+    fireEvent.pointerMove(canvas, { clientX: 101, clientY: 100, pointerId: 1 });
+    fireEvent.pointerUp(canvas, { pointerId: 1 });
+    expect(screen.getByText(/ลายเซ็นสั้นไป/)).toBeInTheDocument();
+  });
 });

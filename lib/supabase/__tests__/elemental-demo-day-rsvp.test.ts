@@ -158,7 +158,7 @@ describe("saveParentSignature", () => {
     expect(row).toMatchObject({ parent_name: "สมศรี", parent_relationship: "แม่", parent_photo_ok: true, parent_sign_mode: "in_person" });
     expect(row?.parent_signed_at).toBeTruthy();
     expect(row?.parent_signature_strokes).toEqual(sig);
-    const file = fake.uploads.get(`hackathon-demo-day-signatures/${ED}/mem-a.png`);
+    const file = fake.uploads.get(`hackathon-demo-day-signatures/${row?.parent_signature_path}`);
     expect(file?.contentType).toBe("image/png");
     expect(file?.bytes.subarray(1, 4).toString()).toBe("PNG");
   });
@@ -233,5 +233,65 @@ describe("admin", () => {
     expect(csv.startsWith("﻿school,full_name_th,team,plot\n")).toBe(true);
     expect(csv).toContain("'=HYPERLINK(1)");
     expect(csv).toContain("fire-88");
+  });
+});
+
+describe("final review fixes", () => {
+  it("keeps a teacher two students both invited on both lists, and on the guest list until neither lists them (Important 1)", async () => {
+    const fake = setup();
+    const a = (await findInvitedStudent(user("user-a")))!;
+    const b = (await findInvitedStudent(user("user-b")))!;
+    await saveAttendance(a, true);
+    await saveAttendance(b, true);
+    const teacher = { name: "ครูเอ", contact: "0812345678", relationship: "teacher" as const };
+    await saveRsvpDetails(a, { letterWanted: false, guests: [teacher] });
+    await saveRsvpDetails(b, { letterWanted: false, guests: [teacher] });
+    expect(await loadMyGuests("mem-b")).toEqual([teacher]);
+    // A drops the teacher: B still lists them, so the guest row stays and is now B's.
+    await saveRsvpDetails(a, { letterWanted: false, guests: [] });
+    expect(fake.tables.elemental_demo_day_guests).toHaveLength(1);
+    expect(fake.tables.elemental_demo_day_guests[0]).toMatchObject({ phone: "0812345678", invited_by_member_id: "mem-b" });
+    // B drops them too: gone.
+    await saveRsvpDetails(b, { letterWanted: false, guests: [] });
+    expect(fake.tables.elemental_demo_day_guests).toHaveLength(0);
+  });
+
+  it("never deletes a guest row a student didn't create", async () => {
+    const t = world();
+    t.elemental_demo_day_guests.push({ id: "press-1", event_slug: ED, full_name: "นักข่าว", phone: "0811111111", guest_type: "press", invited_by_member_id: null });
+    const fake = setup(t);
+    const a = (await findInvitedStudent(user("user-a")))!;
+    await saveAttendance(a, true);
+    await saveRsvpDetails(a, { letterWanted: false, guests: [{ name: "นักข่าว", contact: "0811111111", relationship: "other", relationshipOther: "พี่" }] });
+    await saveRsvpDetails(a, { letterWanted: false, guests: [] });
+    expect(fake.tables.elemental_demo_day_guests.map((g) => g.id)).toEqual(["press-1"]);
+  });
+
+  it("gives every signature its own image file and removes the replaced one (Important 2)", async () => {
+    const fake = setup();
+    const a = (await findInvitedStudent(user("user-a")))!;
+    await saveAttendance(a, true);
+    await saveParentSignature("mem-a", signInput);
+    const first = (await loadRsvp("mem-a"))!.parent_signature_path!;
+    await saveParentSignature("mem-a", { ...signInput, parentName: "สมชาย", relationship: "พ่อ" });
+    const second = (await loadRsvp("mem-a"))!.parent_signature_path!;
+    expect(second).not.toBe(first);
+    expect(second.startsWith(`${ED}/mem-a/`)).toBe(true);
+    expect(fake.uploads.has(`hackathon-demo-day-signatures/${second}`)).toBe(true);
+    expect(fake.uploads.has(`hackathon-demo-day-signatures/${first}`)).toBe(false);
+  });
+
+  it("shows staff a student with no island row who answered through the sign-up's team (Important 3)", async () => {
+    const t = world();
+    // Student B never linked Discord: no island row; the sign-up's web team maps to invited team 1.
+    t.elemental_members = t.elemental_members.filter((m) => m.registration_member_id !== "mem-b");
+    setup(t);
+    const b = (await findInvitedStudent(user("user-b")))!;
+    expect(b.teamId).toBe("team-1");
+    await saveAttendance(b, true);
+    await saveRsvpDetails(b, { letterWanted: true, letterSchool: "รร.บี", letterFullNameTh: "ด.ช.บี ทดสอบ", guests: [] });
+    const list = await listAnswersForAdmin();
+    expect(list.teams[0].students.map((s) => s.memberId)).toContain("mem-b");
+    expect(await lettersCsv()).toContain("รร.บี");
   });
 });

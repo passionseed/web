@@ -1,6 +1,6 @@
 import "server-only";
 
-import { timingSafeEqual } from "node:crypto";
+import { randomUUID, timingSafeEqual } from "node:crypto";
 
 import type { User } from "@supabase/supabase-js";
 import sharp from "sharp";
@@ -68,6 +68,7 @@ export type RsvpRow = {
   parent_signature_path: string | null;
   parent_signature_strokes: Stroke[] | null;
   parent_photo_ok: boolean | null;
+  guests: RsvpForm["guests"] | null;
 };
 
 type TeamRow = { id: string; element: string; slot: number; project_name: string | null };
@@ -192,16 +193,33 @@ export type DetailsResult = { state: "saved"; guestsSaved: number; guestsAlready
 
 const GUEST_TYPE = { parent: "family", teacher: "school", other: "other" } as const;
 
-/** The letter request and the guests. Only while coming. The student's own guests are replaced, never someone else's. */
+type GuestEntry = RsvpForm["guests"][number];
+
+function contactKey(raw: string): ["email" | "phone", string] | null {
+  const c = parseContact(raw);
+  if (!c) return null;
+  return "email" in c ? ["email", c.email] : ["phone", c.phone];
+}
+
+/**
+ * The letter request and the guests. Only while coming. The student's own list is
+ * kept on their answer (rsvps.guests), so a guest another student listed first
+ * still shows on both lists. The shared guest list gets one row per contact: it is
+ * added when the first student lists them, handed to another student who still
+ * lists them when its inviter drops them, and deleted only when no student lists
+ * them. Rows staff or the public form made are never deleted.
+ */
 export async function saveRsvpDetails(student: InvitedStudent, form: RsvpForm, now: Date = new Date()): Promise<DetailsResult> {
   const row = await loadRsvp(student.memberId);
   if (!row?.attending) return { state: "not_attending" };
+  const guests: GuestEntry[] = form.guests.map((g) => ({ ...g, name: g.name.trim(), contact: g.contact.trim() }));
   const { error } = await db()
     .from(T.rsvps)
     .update({
       letter_wanted: form.letterWanted,
       letter_school: form.letterWanted ? form.letterSchool?.trim() || null : null,
       letter_full_name_th: form.letterWanted ? form.letterFullNameTh?.trim() || null : null,
+      guests,
       late: row.late || isLate(now),
       updated_at: now.toISOString(),
     })
@@ -209,25 +227,56 @@ export async function saveRsvpDetails(student: InvitedStudent, form: RsvpForm, n
     .eq("registration_member_id", student.memberId);
   if (error) fail("details", error);
 
-  const { error: clearError } = await db().from(T.guests).delete().eq("event_slug", ELEMENTAL.slug).eq("invited_by_member_id", student.memberId);
-  if (clearError) fail("guests clear", clearError);
+  const keep = new Set(guests.map((g) => contactKey(g.contact)?.join(":")).filter(Boolean));
+  // Guest rows this student created that they no longer list: hand over or delete.
+  const { data: mine, error: mineError } = await db()
+    .from(T.guests)
+    .select("id, email, phone")
+    .eq("event_slug", ELEMENTAL.slug)
+    .eq("invited_by_member_id", student.memberId);
+  if (mineError) fail("my guest rows", mineError);
+  const dropped = ((mine as { id: string; email: string | null; phone: string | null }[] | null) ?? []).filter(
+    (g) => !keep.has(g.email ? `email:${g.email}` : `phone:${g.phone}`),
+  );
+  if (dropped.length) {
+    const { data: others, error: othersError } = await db().from(T.rsvps).select("registration_member_id, attending, guests").eq("edition", ED);
+    if (othersError) fail("other lists", othersError);
+    const listers = new Map<string, string>();
+    for (const r of (others as { registration_member_id: string; attending: boolean; guests: GuestEntry[] | null }[] | null) ?? []) {
+      if (r.registration_member_id === student.memberId || !r.attending) continue;
+      for (const g of r.guests ?? []) {
+        const k = contactKey(g.contact)?.join(":");
+        if (k && !listers.has(k)) listers.set(k, r.registration_member_id);
+      }
+    }
+    for (const g of dropped) {
+      const k = g.email ? `email:${g.email}` : `phone:${g.phone}`;
+      const heir = listers.get(k);
+      const q = heir
+        ? db().from(T.guests).update({ invited_by_member_id: heir }).eq("id", g.id).eq("invited_by_member_id", student.memberId)
+        : db().from(T.guests).delete().eq("id", g.id).eq("invited_by_member_id", student.memberId);
+      const { error: dropError } = await q;
+      if (dropError) fail("guest drop", dropError);
+    }
+  }
+
   let guestsSaved = 0;
   let guestsAlreadyListed = 0;
-  for (const g of form.guests) {
-    const contact = parseContact(g.contact);
-    if (!contact) continue;
-    const [col, val] = "email" in contact ? (["email", contact.email] as const) : (["phone", contact.phone] as const);
-    const { data: existing, error: findError } = await db().from(T.guests).select("id").eq("event_slug", ELEMENTAL.slug).eq(col, val).maybeSingle();
+  for (const g of guests) {
+    const key = contactKey(g.contact);
+    if (!key) continue;
+    const [col, val] = key;
+    const { data: existing, error: findError } = await db().from(T.guests).select("id, invited_by_member_id").eq("event_slug", ELEMENTAL.slug).eq(col, val).maybeSingle();
     if (findError) fail("guest lookup", findError);
     if (existing) {
-      guestsAlreadyListed += 1;
+      if ((existing as { invited_by_member_id: string | null }).invited_by_member_id !== student.memberId) guestsAlreadyListed += 1;
       continue;
     }
     const { error: insertError } = await db()
       .from(T.guests)
       .insert({
         event_slug: ELEMENTAL.slug,
-        full_name: g.name.trim(),
+        full_name: g.name,
         organisation: null,
         guest_type: GUEST_TYPE[g.relationship],
         [col]: val,
@@ -245,24 +294,10 @@ export async function saveRsvpDetails(student: InvitedStudent, form: RsvpForm, n
   return { state: "saved", guestsSaved, guestsAlreadyListed };
 }
 
-/** The guests this student invited, back in the form's shape. */
+/** The guests this student listed, back in the form's shape (their own list, kept on their answer). */
 export async function loadMyGuests(memberId: string): Promise<RsvpForm["guests"]> {
-  const { data, error } = await db()
-    .from(T.guests)
-    .select("full_name, email, phone, guest_type, relationship")
-    .eq("event_slug", ELEMENTAL.slug)
-    .eq("invited_by_member_id", memberId);
-  if (error) fail("my guests", error);
-  const rows = (data as { full_name: string; email: string | null; phone: string | null; guest_type: string; relationship: string | null }[] | null) ?? [];
-  return rows.map((g) => {
-    const relationship = g.guest_type === "family" ? "parent" : g.guest_type === "school" ? "teacher" : "other";
-    return {
-      name: g.full_name,
-      contact: g.email ?? g.phone ?? "",
-      relationship,
-      ...(relationship === "other" ? { relationshipOther: g.relationship ?? "" } : {}),
-    } as RsvpForm["guests"][number];
-  });
+  const row = await loadRsvp(memberId);
+  return row?.guests ?? [];
 }
 
 export type SignResult = "ok" | "not_drawn" | "not_attending" | "not_invited";
@@ -282,12 +317,15 @@ export async function saveParentSignature(
   if (!student) return "not_invited";
   const row = await loadRsvp(memberId);
   if (!row?.attending) return "not_attending";
+  const previousPath = row.parent_signature_path;
 
   const png = await sharp(Buffer.from(strokesToSvg(check.strokes))).png().toBuffer();
-  const path = `${ED}/${memberId}.png`;
-  const { error: uploadError } = await db().storage.from(SIGNATURE_BUCKET).upload(path, png, { contentType: "image/png", upsert: true });
+  // Each signature gets its own file, so an image always matches the row that points at it.
+  const path = `${ED}/${memberId}/${now.getTime()}-${randomUUID().slice(0, 8)}.png`;
+  const bucket = db().storage.from(SIGNATURE_BUCKET);
+  const { error: uploadError } = await bucket.upload(path, png, { contentType: "image/png", upsert: false });
   if (uploadError) fail("signature upload", uploadError);
-  const { error } = await db()
+  const { data: updated, error } = await db()
     .from(T.rsvps)
     .update({
       parent_name: input.parentName.trim(),
@@ -302,8 +340,21 @@ export async function saveParentSignature(
       updated_at: now.toISOString(),
     })
     .eq("edition", ED)
-    .eq("registration_member_id", memberId);
-  if (error) fail("signature", error);
+    .eq("registration_member_id", memberId)
+    .eq("attending", true)
+    .select("registration_member_id");
+  if (error) {
+    await bucket.remove([path]).catch(() => undefined);
+    fail("signature", error);
+  }
+  // The student switched to "ไม่มา" in the meantime: nothing was signed.
+  if (!(updated as unknown[] | null)?.length) {
+    await bucket.remove([path]).catch(() => undefined);
+    return "not_attending";
+  }
+  if (previousPath && previousPath !== path) {
+    await bucket.remove([previousPath]).catch(() => undefined);
+  }
   return "ok";
 }
 
@@ -400,29 +451,40 @@ export async function listAnswersForAdmin(): Promise<{ teams: AdminTeam[]; total
   const teamIds = invites.map((i) => i.teamId);
   const totals: AdminTotals = { invitedTeams: invites.filter((i) => !i.revokedAt).length, invitedStudents: 0, coming: 0, notComing: 0, noAnswer: 0, waitingParent: 0, signed: 0, letters: 0 };
   if (!teamIds.length) return { teams: [], totals };
-  const [islandRes, rsvpRes, guestRes] = await Promise.all([
+  const [islandRes, rsvpRes] = await Promise.all([
     db().from(T.island).select("registration_member_id, team_id").eq("edition", ED).in("team_id", teamIds),
-    db().from(T.rsvps).select("*").eq("edition", ED),
-    db().from(T.guests).select("invited_by_member_id").eq("event_slug", ELEMENTAL.slug),
+    db()
+      .from(T.rsvps)
+      .select("registration_member_id, team_id, attending, late, letter_wanted, letter_school, letter_full_name_th, answered_at, parent_name, parent_relationship, parent_signed_at, parent_sign_mode, parent_photo_ok, guests")
+      .eq("edition", ED),
   ]);
-  for (const r of [islandRes, rsvpRes, guestRes]) if (r.error) fail("admin list", r.error);
-  const island = ((islandRes.data as { registration_member_id: string | null; team_id: string }[] | null) ?? []).filter((m) => m.registration_member_id);
-  const memberIds = island.map((m) => m.registration_member_id as string);
+  for (const r of [islandRes, rsvpRes]) if (r.error) fail("admin list", r.error);
+  const rsvpRows = (rsvpRes.data as (RsvpRow & { team_id: string | null })[] | null) ?? [];
+  const island = ((islandRes.data as { registration_member_id: string | null; team_id: string }[] | null) ?? []).filter((m) => m.registration_member_id) as {
+    registration_member_id: string;
+    team_id: string;
+  }[];
+  // Students who answered through their sign-up's team because they have no island row (never linked Discord).
+  const onIsland = new Set(island.map((m) => m.registration_member_id));
+  const invited = new Set(teamIds);
+  for (const r of rsvpRows) {
+    if (r.team_id && invited.has(r.team_id) && !onIsland.has(r.registration_member_id)) {
+      island.push({ registration_member_id: r.registration_member_id, team_id: r.team_id });
+      onIsland.add(r.registration_member_id);
+    }
+  }
+  const memberIds = island.map((m) => m.registration_member_id);
   const { data: memberData, error: memberError } = memberIds.length
     ? await db().from(T.members).select("id, full_name, nickname").in("id", memberIds)
     : { data: [], error: null };
   if (memberError) fail("admin members", memberError);
   const names = new Map(((memberData as { id: string; full_name: string | null; nickname: string | null }[] | null) ?? []).map((m) => [m.id, m]));
-  const rsvps = new Map(((rsvpRes.data as RsvpRow[] | null) ?? []).map((r) => [r.registration_member_id, r]));
-  const guestCounts = new Map<string, number>();
-  for (const g of (guestRes.data as { invited_by_member_id: string | null }[] | null) ?? []) {
-    if (g.invited_by_member_id) guestCounts.set(g.invited_by_member_id, (guestCounts.get(g.invited_by_member_id) ?? 0) + 1);
-  }
+  const rsvps = new Map(rsvpRows.map((r) => [r.registration_member_id, r]));
   const teams: AdminTeam[] = invites.map((inv) => {
     const students = island
       .filter((m) => m.team_id === inv.teamId)
       .map((m) => {
-        const id = m.registration_member_id as string;
+        const id = m.registration_member_id;
         const r = rsvps.get(id) ?? null;
         const n = names.get(id);
         return {
@@ -439,7 +501,7 @@ export async function listAnswersForAdmin(): Promise<{ teams: AdminTeam[]; total
           letterWanted: Boolean(r?.attending && r.letter_wanted),
           letterSchool: r?.letter_school ?? null,
           letterFullNameTh: r?.letter_full_name_th ?? null,
-          guests: guestCounts.get(id) ?? 0,
+          guests: r?.attending ? (r.guests?.length ?? 0) : 0,
           answeredAt: r?.answered_at ?? null,
         } satisfies AdminStudent;
       })

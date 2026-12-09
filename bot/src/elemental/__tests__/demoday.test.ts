@@ -64,6 +64,8 @@ describe("demoday feature", () => {
     expect(posts).toHaveLength(1);
     expect(posts[0].channelId).toBe(CH);
     expect(posts[0].body.allowed_mentions).toEqual({ parse: [], users: [U1, U2] });
+    expect(posts[0].body.content).toContain(`<@${U1}>`);
+    expect(posts[0].body.content).toContain(`<@${U2}>`);
   });
 
   it("does nothing more when the invite was already claimed", async () => {
