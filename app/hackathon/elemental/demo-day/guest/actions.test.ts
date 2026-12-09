@@ -7,6 +7,11 @@ jest.mock("next/headers", () => ({
   headers: async () => new Headers({ "x-forwarded-for": "203.0.113.9, 10.0.0.1" }),
 }));
 
+// after() runs its callback once the response is sent; here, straight away.
+jest.mock("next/server", () => ({ after: (fn: () => unknown) => void fn() }));
+const mockNotify = jest.fn(async (..._a: unknown[]) => "sent");
+jest.mock("@/lib/hackathon/elemental/demo-day-guest-discord", () => ({ notifyGuestSignup: (...a: unknown[]) => mockNotify(...a) }));
+
 let mockLimit = { allowed: true, remaining: 5, resetAt: new Date() };
 const mockCheckRateLimit = jest.fn(async (..._a: unknown[]) => mockLimit);
 jest.mock("@/lib/expert-interview/rate-limiter", () => ({ checkRateLimit: (...a: unknown[]) => mockCheckRateLimit(...a) }));
@@ -43,6 +48,18 @@ describe("submitGuestSignup", () => {
     expect(result).toEqual({ status: "sent", name: "Test Guest", heads: 3 });
     expect(mockSaveGuest).toHaveBeenCalledTimes(1);
     expect(mockSaveGuest.mock.calls[0][0]).toMatchObject({ guestType: "sponsor", photoOk: true, companions: ["Friend One", "Friend Two"] });
+  });
+
+  it("tells staff on Discord about a new guest, but not about a repeat or a failed form", async () => {
+    await submitGuestSignup(IDLE, form(good));
+    expect(mockNotify).toHaveBeenCalledTimes(1);
+    expect(mockNotify.mock.calls[0][0]).toMatchObject({ name: "Test Guest", guestType: "sponsor" });
+
+    mockNotify.mockClear();
+    mockSave = { state: "duplicate" };
+    await submitGuestSignup(IDLE, form(good));
+    await submitGuestSignup(IDLE, form({ name: "", guestType: "x" }));
+    expect(mockNotify).not.toHaveBeenCalled();
   });
 
   it("saves photoOk false when the box is left unticked", async () => {

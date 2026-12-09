@@ -2,8 +2,10 @@
 
 import { createHash } from "crypto";
 import { headers } from "next/headers";
+import { after } from "next/server";
 
 import { GUEST_COPY } from "@/components/hackathon/elemental/demo-day/copy";
+import { notifyGuestSignup } from "@/lib/hackathon/elemental/demo-day-guest-discord";
 import { validateGuestSignup, type GuestField } from "@/lib/hackathon/elemental/demo-day-guests";
 import { checkRateLimit } from "@/lib/expert-interview/rate-limiter";
 import { saveGuestSignup } from "@/lib/supabase/elemental-demo-day-guests";
@@ -70,6 +72,12 @@ export async function submitGuestSignup(_prev: GuestFormState, formData: FormDat
     // A contact that is already signed up gets the same "sent" screen as a new one, so the form
     // never tells a stranger who is coming. Nothing is overwritten; the screen says how to correct.
     if (saved.state === "not_set_up") return { status: "error", message: GUEST_MESSAGES.notSetUp };
+    // Staff hear about new guests on Discord, after the response so the guest never waits.
+    // A repeat contact is not news.
+    if (saved.state === "saved") {
+      const input = result.input;
+      after(() => notifyGuestSignup(input));
+    }
   } catch (error) {
     // Only the error's own message (a table name and Postgres code), never the form.
     console.error("[demo day guests] save failed", error instanceof Error ? error.message : "error");
