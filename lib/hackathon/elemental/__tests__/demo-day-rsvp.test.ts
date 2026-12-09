@@ -27,6 +27,12 @@ describe("Demo Day facts", () => {
     expect(DEMO_DAY.maxGuests).toBe(1);
   });
 
+  it("gives the dress code: business casual or school uniform (Angpao, 2026-12-09)", () => {
+    const text = DEMO_DAY_INFO_TH.join(" ");
+    expect(text).toContain("business casual");
+    expect(text).toContain("ชุดนักเรียน");
+  });
+
   it("says snacks and drinks are provided but meals are not, with no em dash", () => {
     const text = DEMO_DAY_INFO_TH.join(" ");
     expect(text).toContain("ขนม");

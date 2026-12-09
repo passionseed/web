@@ -58,6 +58,11 @@ describe("demoday feature", () => {
     }
   });
 
+  it("tells the team the dress code in the invite (Angpao, 2026-12-09)", () => {
+    expect(inviteText()).toContain("business casual");
+    expect(inviteText()).toContain("ชุดนักเรียน");
+  });
+
   it("posts the invite once per invited team, pinging only that team's members", async () => {
     const { rt, posts } = fakeRt([{ team_id: TEAM, channel_id: CH, member_ids: [U1, U2], pending_ids: [U1, U2] }]);
     await pollDemoDay(rt as never, "elemental-2026", BKK("2026-12-09T20:00:00"));
