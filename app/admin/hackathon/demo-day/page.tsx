@@ -3,9 +3,10 @@ import { headers } from "next/headers";
 
 import { DemoDayAdmin } from "@/components/admin/hackathon/elemental/DemoDayAdmin";
 import { DemoDayLetters } from "@/components/admin/hackathon/elemental/DemoDayLetters";
+import { DemoDayOpenSwitch } from "@/components/admin/hackathon/elemental/DemoDayOpenSwitch";
 import { DemoDayTesters, type AdminTester } from "@/components/admin/hackathon/elemental/DemoDayTesters";
 import { listTesters, testerToken } from "@/lib/supabase/elemental-demo-day-testers";
-import { adminLetters, loadLetterSettings } from "@/lib/supabase/elemental-demo-day-letters";
+import { adminLetters, loadLetterSettings, studentsOpen } from "@/lib/supabase/elemental-demo-day-letters";
 import { requireAdmin } from "@/lib/admin/requireAdmin";
 import { listAnswersForAdmin } from "@/lib/supabase/elemental-demo-day-rsvp";
 
@@ -19,9 +20,11 @@ export default async function AdminDemoDayPage() {
   let letters: Awaited<ReturnType<typeof adminLetters>> = [];
   let settings: Awaited<ReturnType<typeof loadLetterSettings>> | null = null;
   let testers: AdminTester[] = [];
+  let open = false;
   let failed = false;
   try {
     data = await listAnswersForAdmin();
+    open = await studentsOpen().catch(() => false);
     const h = await headers();
     const origin = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("x-forwarded-host") ?? h.get("host") ?? "www.passionseed.org"}`;
     testers = (await listTesters().catch(() => [])).map((t) => ({
@@ -54,6 +57,7 @@ export default async function AdminDemoDayPage() {
         </p>
       ) : (
         <>
+          <DemoDayOpenSwitch open={open} invitedTeams={data.totals.invitedTeams} />
           <DemoDayTesters testers={testers} />
           {settings && <DemoDayLetters settings={settings} letters={letters} />}
           <DemoDayAdmin teams={data.teams} totals={data.totals} />

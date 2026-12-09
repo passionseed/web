@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import { requireAdmin } from "@/lib/admin/requireAdmin";
-import { saveLetterSettings, uploadLetterAsset } from "@/lib/supabase/elemental-demo-day-letters";
+import { saveLetterSettings, setStudentsOpen, uploadLetterAsset } from "@/lib/supabase/elemental-demo-day-letters";
 import { createTester, revokeTester } from "@/lib/supabase/elemental-demo-day-testers";
 import { findTeamByPlot, inviteTeam, revokeInvite } from "@/lib/supabase/elemental-demo-day-rsvp";
 
@@ -105,5 +105,12 @@ export async function revokeTesterAction(id: string): Promise<void> {
   await requireAdmin();
   if (!/^[0-9a-f-]{36}$/i.test(id)) return;
   await revokeTester(id);
+  revalidatePath(PATH);
+}
+
+/** Open or close the form for real students on invited teams (Angpao decides when). */
+export async function setStudentsOpenAction(open: boolean): Promise<void> {
+  const admin = await requireAdmin();
+  await setStudentsOpen(open === true, admin.id);
   revalidatePath(PATH);
 }

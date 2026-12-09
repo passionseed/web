@@ -12,11 +12,12 @@ import { loadTeamRoom } from "@/lib/supabase/elemental-team-room";
 import { getRegistrationByToken, homePayTokenFor, paidSeatOnOtherAccount } from "@/lib/supabase/hackathon-event-registrations";
 import { loadIslandTeam, loadWebTeamElement, teamElementNow } from "@/lib/supabase/elemental-team-element";
 import { storyProofStatus } from "@/lib/supabase/hackathon-story-proofs";
+import { studentsOpen } from "@/lib/supabase/elemental-demo-day-letters";
 import { findInvitedStudent, loadRsvp } from "@/lib/supabase/elemental-demo-day-rsvp";
 import { loadTeamStyleCard, readBoardName } from "@/lib/supabase/hackathon-team-style";
 
 import { loadBeforeStart } from "./before-start";
-import { demoDayOpenToStudents, rsvpState } from "./demo-day-rsvp";
+import { rsvpState } from "./demo-day-rsvp";
 import { elementalCommunityLinks, elementalIslandUrl, elementalMentorsUrl, elementalTeamUpUrl } from "./community-links";
 import type { HomeData, HomeNameStyle } from "./home-facts";
 import { shareOpen } from "./share";
@@ -72,8 +73,8 @@ export async function loadHome(user: User): Promise<HomeData | null> {
 
 /** The Demo Day card's state for an invited student (Angpao, 2026-12-09). Null when not invited, or on any error: the home never breaks because of it. */
 async function loadDemoDay(user: User): Promise<{ state: ReturnType<typeof rsvpState> } | null> {
-  if (!demoDayOpenToStudents()) return null;
   try {
+    if (!(await studentsOpen())) return null;
     const student = await findInvitedStudent(user);
     if (!student) return null;
     return { state: rsvpState(await loadRsvp(student.memberId)) };

@@ -97,5 +97,5 @@ pnpm exec jest --no-watchman --coverage=false demo-day elemental-demo-day demoda
 
 Nothing reaches students until Angpao says so (2026-12-09). Two switches, both off by default:
 
-- `ELEMENTAL_DEMO_DAY_STUDENTS=open` on the web: invited students see the Demo Day card on their home page and can use the form. While it's off, the form says "ยังไม่เปิด", and staff test links still work.
+- **Open to invited students** on `/admin/hackathon/demo-day` (stored as `students_open` in `elemental_demo_day_letter_settings`; `ELEMENTAL_DEMO_DAY_STUDENTS=open` on the hosting opens it too): only students on invited teams see the Demo Day card on their home page and can use the form. While it's closed, the form says "ยังไม่เปิด", and staff test links still work.
 - `ELEMENTAL_DEMO_DAY=elemental-2026` on the bot: the invite post in team channels, the Thursday reminder and the letter DMs.

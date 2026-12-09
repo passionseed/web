@@ -6,6 +6,7 @@ import sharp from "sharp";
 
 import { LETTER_DEFAULTS, LETTER_FIRST_NUMBER, letterContent, letterStatus, lettersReady, type LetterSettings, type LetterStatus } from "@/lib/hackathon/elemental/demo-day-letter";
 import { renderLetterPdf } from "@/lib/hackathon/elemental/demo-day-letter-pdf";
+import { demoDayOpenToStudents } from "@/lib/hackathon/elemental/demo-day-rsvp";
 import { ELEMENTAL_EVENT_EDITION } from "@/lib/supabase/elemental";
 import { createAdminClient } from "@/utils/supabase/admin";
 
@@ -303,4 +304,24 @@ export async function adminLetters(): Promise<AdminLetterRow[]> {
     teamName: l.team_name,
     status: letterStatus(l, ready, withDiscord.has(l.registration_member_id)),
   }));
+}
+
+/**
+ * Whether real students on invited teams see the Demo Day card and form (Angpao,
+ * 2026-12-09: nothing reaches students until he says). Closed unless staff open it on
+ * the admin page, or the hosting sets ELEMENTAL_DEMO_DAY_STUDENTS=open. Test links
+ * work either way.
+ */
+export async function studentsOpen(): Promise<boolean> {
+  if (demoDayOpenToStudents()) return true;
+  const { data, error } = await db().from(T.settings).select("students_open").eq("edition", ED).maybeSingle();
+  if (error) fail("students open", error);
+  return Boolean((data as { students_open?: boolean } | null)?.students_open);
+}
+
+export async function setStudentsOpen(open: boolean, adminId: string, now: Date = new Date()): Promise<void> {
+  const { error } = await db()
+    .from(T.settings)
+    .upsert({ edition: ED, students_open: open, updated_at: now.toISOString(), updated_by: adminId }, { onConflict: "edition" });
+  if (error) fail("set students open", error);
 }

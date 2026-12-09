@@ -18,6 +18,8 @@ import {
   loadLetterSettings,
   markLetterSent,
   saveLetterSettings,
+  setStudentsOpen,
+  studentsOpen,
   uploadLetterAsset,
 } from "../elemental-demo-day-letters";
 
@@ -169,5 +171,26 @@ describe("test letters", () => {
     expect(await lettersDueForBot()).toEqual([{ letterId: lt.id, version: 1, discordUserId: "999999999999999999" }]);
     (t.elemental_demo_day_testers[0] as { revoked_at: string | null }).revoked_at = "2026-12-10T00:00:00Z";
     expect(await lettersDueForBot()).toEqual([]);
+  });
+});
+
+describe("the open-to-students switch (Angpao, 2026-12-09)", () => {
+  it("is closed until staff open it on the admin page, and closes again", async () => {
+    setup();
+    expect(await studentsOpen()).toBe(false);
+    await setStudentsOpen(true, "admin-1");
+    expect(await studentsOpen()).toBe(true);
+    await setStudentsOpen(false, "admin-1");
+    expect(await studentsOpen()).toBe(false);
+  });
+
+  it("is also open when the hosting sets ELEMENTAL_DEMO_DAY_STUDENTS=open", async () => {
+    setup();
+    process.env.ELEMENTAL_DEMO_DAY_STUDENTS = "open";
+    try {
+      expect(await studentsOpen()).toBe(true);
+    } finally {
+      delete process.env.ELEMENTAL_DEMO_DAY_STUDENTS;
+    }
   });
 });
