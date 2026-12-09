@@ -5,9 +5,29 @@ import { redirect } from "next/navigation";
 
 import { requireAdmin } from "@/lib/admin/requireAdmin";
 import { SCORE_FIELDS, checkScoreInput, parseJudgeKey, staffJudge } from "@/lib/hackathon/elemental/final-score";
-import { FinalScoresLockedError, loadScoringTeams, saveScore, setScoresLock } from "@/lib/supabase/elemental-final-scores";
+import { FinalScoresLockedError, loadScoringTeams, saveScore, setScoresLock, setTeamFinalist } from "@/lib/supabase/elemental-final-scores";
 
 const PAGE = "/admin/hackathon/elemental/scores";
+
+const TEAM_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/**
+ * Marks or unmarks one team as a finalist (Big, 2026-12-09). Judges see and
+ * score only finalists. Saved at once from the checkbox; scores a judge already
+ * gave a team stay when it is unmarked (staff still see them).
+ */
+export async function setFinalistAction(teamId: string, finalist: boolean): Promise<{ ok: true } | { ok: false; error: string }> {
+  await requireAdmin();
+  if (typeof teamId !== "string" || !TEAM_ID.test(teamId) || typeof finalist !== "boolean") return { ok: false, error: "Bad request." };
+  try {
+    if (!(await setTeamFinalist(teamId, finalist))) return { ok: false, error: "Team not found (archived?). Reload the page." };
+  } catch (error) {
+    console.error("[final scores] finalist save failed", (error as { code?: string } | null)?.code ?? "unknown");
+    return { ok: false, error: "Not saved: the database refused. Is the finalists migration applied?" };
+  }
+  revalidatePath(PAGE);
+  return { ok: true };
+}
 
 /** Lock or unlock judging. While locked the database refuses every score write, staff ones too. */
 export async function setScoresLockAction(formData: FormData) {

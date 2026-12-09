@@ -73,7 +73,7 @@ function TeamCard({ team, locked, link, elements, onSaved }: { team: JudgeTeam; 
           </a>
         ) : (
           <span className="inline-flex min-h-11 items-center text-[17px]" style={soft}>
-            ไม่มีลิงก์คลิป
+            {team.work.title || team.work.description || team.work.prototypeUrl ? "ไม่มีลิงก์คลิป" : "ยังไม่ส่งงาน"}
           </span>
         )}
         {team.work.prototypeUrl && (

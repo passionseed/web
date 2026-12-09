@@ -1,22 +1,51 @@
-import { summarizeScores, type ScoreRow, type StaffTeamInput } from "./final-score";
+import { safeLink, summarizeScores, type ScoreRow, type StaffTeamInput } from "./final-score";
+import type { OwnerElement } from "./owner-link";
 import { loadJudgeSlots } from "./owner-judge-store";
-import { FINAL_SCORES_MIGRATION, isMissingRelation, loadAllScores, loadScoresLock, loadScoringTeams } from "@/lib/supabase/elemental-final-scores";
+import { FINALISTS_MIGRATION, FINAL_SCORES_MIGRATION, finalistsReady, isMissingRelation, loadAllScores, loadScoresLock, loadScoringTeams } from "@/lib/supabase/elemental-final-scores";
+
+/** One live team for the finalist picker and the staff score form. The hand-in title and clip are staff-only here. */
+export type FinalistPick = { id: string; label: string; element: OwnerElement; finalist: boolean; title: string | null; clipUrl: string | null };
 
 /** Everything the staff page and the CSV need. Server only; callers check requireAdmin first. */
 export type StaffScores =
-  | { status: "ok"; lockedAt: string | null; teams: ReturnType<typeof summarizeScores>; judgeOrgs: string[]; rows: ScoreRow[] }
+  | {
+      status: "ok";
+      lockedAt: string | null;
+      teams: ReturnType<typeof summarizeScores>;
+      judgeOrgs: string[];
+      rows: ScoreRow[];
+      /** Every live team, in sign-up order, for the finalist picker. */
+      picks: FinalistPick[];
+      /** Null once the finalists column exists; else the migration that adds it. */
+      finalistsMigration: string | null;
+    }
   | { status: "not_migrated"; migration: string }
   | { status: "error"; message: string };
 
 export async function loadStaffScores(expected: number | null = null): Promise<StaffScores> {
   try {
-    const [teams, rows, lockedAt, slots] = await Promise.all([loadScoringTeams("all"), loadAllScores(), loadScoresLock(), loadJudgeSlots().catch(() => [])]);
+    const [teams, rows, lockedAt, slots, ready] = await Promise.all([
+      loadScoringTeams("all"),
+      loadAllScores(),
+      loadScoresLock(),
+      loadJudgeSlots().catch(() => []),
+      finalistsReady(),
+    ]);
     const scored = new Set(rows.map((r) => r.teamId));
+    const titleOf = (t: (typeof teams)[number]) => (typeof t.handin?.projectName === "string" && t.handin.projectName.trim() ? t.handin.projectName.trim() : null);
     const input: StaffTeamInput[] = teams
-      .filter((t) => t.handedIn || scored.has(t.id))
-      .map((t) => ({ id: t.id, label: t.label, title: typeof t.handin?.projectName === "string" ? t.handin.projectName : null, element: t.element, handedIn: t.handedIn }));
+      .filter((t) => t.finalist || t.handedIn || scored.has(t.id))
+      .map((t) => ({ id: t.id, label: t.label, title: titleOf(t), element: t.element, handedIn: t.handedIn, finalist: t.finalist }));
+    const picks: FinalistPick[] = teams.map((t) => ({
+      id: t.id,
+      label: t.label,
+      element: t.element,
+      finalist: t.finalist,
+      title: titleOf(t),
+      clipUrl: safeLink(t.handin?.videoUrl) ?? safeLink(t.botClipUrl),
+    }));
     const judgeOrgs = [...new Set([...slots.map((s) => s.org), ...rows.filter((r) => r.judge.startsWith("org:")).map((r) => r.judge.slice(4))])].sort();
-    return { status: "ok", lockedAt, teams: summarizeScores(input, rows, expected), judgeOrgs, rows };
+    return { status: "ok", lockedAt, teams: summarizeScores(input, rows, expected), judgeOrgs, rows, picks, finalistsMigration: ready ? null : FINALISTS_MIGRATION };
   } catch (error) {
     if (isMissingRelation(error as { code?: string; message?: string })) return { status: "not_migrated", migration: FINAL_SCORES_MIGRATION };
     const code = (error as { code?: string } | null)?.code ?? (error instanceof Error ? error.name : "unknown");

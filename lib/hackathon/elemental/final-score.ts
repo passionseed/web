@@ -169,13 +169,22 @@ function pickScores(s: Scores): Scores {
   return Object.fromEntries(SCORE_FIELDS.map((f) => [f, s[f]])) as Scores;
 }
 
+/**
+ * Judges score finalists only (Big, 2026-12-09). Staff mark them by hand on the
+ * staff page; a finalist needs no hand-in. With none marked, judges get an
+ * empty list, never every team.
+ */
+export function finalistsOnly<T extends { finalist: boolean }>(teams: readonly T[]): T[] {
+  return teams.filter((t) => t.finalist);
+}
+
 /** Which elements' teams a judge scores. Owners: their element. Orgs on the all-teams list: every element. */
 export function judgeElements(input: { element: OwnerElement | null; allTeams: boolean }): OwnerElement[] | "all" {
   if (input.allTeams) return "all";
   return input.element ? [input.element] : [];
 }
 
-/** ELEMENTAL_FINAL_JUDGES_ALL_TEAMS="org-a,org-b": orgs that score every handed-in team (undecided by Big; empty by default). */
+/** ELEMENTAL_FINAL_JUDGES_ALL_TEAMS="org-a,org-b": orgs that score every finalist of every element (empty by default). */
 export function allTeamsJudges(raw: string | undefined = process.env.ELEMENTAL_FINAL_JUDGES_ALL_TEAMS): Set<string> {
   return new Set((raw ?? "").split(",").map((s) => s.trim()).filter((s) => ORG.test(s)));
 }
@@ -184,7 +193,7 @@ export function allTeamsJudges(raw: string | undefined = process.env.ELEMENTAL_F
 // The staff summary
 
 export type ScoreRow = { teamId: string; judge: string; scores: Scores; comment: string | null; enteredBy: string | null; updatedAt: string };
-export type StaffTeamInput = { id: string; label: string; title: string | null; element: OwnerElement; handedIn: boolean };
+export type StaffTeamInput = { id: string; label: string; title: string | null; element: OwnerElement; handedIn: boolean; finalist: boolean };
 export type StaffJudgeLine = { judge: string; total: number; scores: Scores; comment: string | null; enteredByStaff: boolean; updatedAt: string };
 export type StaffTeam = StaffTeamInput & { judges: StaffJudgeLine[]; result: TeamResult; expected: number; short: boolean };
 
