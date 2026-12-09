@@ -255,7 +255,7 @@ export interface Workshop {
   recordings?: readonly WorkshopRecording[];
 }
 
-/** The 5 and 6 Dec recordings, cut into short lessons (the same videos the Island lessons play). */
+/** The 5, 6 and 7 Dec recordings, cut into short lessons (the same videos the Island lessons play). */
 export const WORKSHOPS: { title: string; items: readonly Workshop[]; notes: readonly string[] } = {
   title: "เวิร์กช็อปสด 3 ครั้ง",
   items: [
@@ -318,6 +318,19 @@ export const WORKSHOPS: { title: string; items: readonly Workshop[]; notes: read
         { title: "ทำงานกับฝั่งพม่าและลาวซึ่งมีควันข้ามแดน", length: "2:13", url: "https://drive.google.com/file/d/1CB9e65Tw6NWOWwEboPLZmtVqH6w48OjR/view" },
         { title: "ต้องไม่มีจุดความร้อน เป็นหมู่บ้านปลอดการเผา", length: "4:02", url: "https://drive.google.com/file/d/1LbWgo48cRMPNuotQEsrdIlHRBaiIHQ6X/view" },
         { title: "ดูข้อมูลดาวเทียม จุดความร้อน ค่าคุณภาพอากาศ พื้นที่เผาไหม้", length: "2:15", url: "https://drive.google.com/file/d/1codToLSMB6bT-RKaofNkhviV6Fjm83Kg/view" },
+      ],
+    },
+    {
+      when: "จ. 7 ธ.ค. · 10:00",
+      title: "Q&A กับโฮงเฮียนแม่น้ำของ",
+      body: "มาลี พัฒนประสิทธิ์พร · เจ้าของโจทย์ ธาตุน้ำ · Q&A ออนไลน์",
+      recordings: [
+        { title: "ทำไมพวกเราต้องตรวจวัดคุณภาพน้ำเองด้วย", length: "4:42", url: "https://youtu.be/8gB-RGDEfGg" },
+        { title: "ถ้าเหมืองมันไม่ปิดไป มันก็ยังไหลมา", length: "4:22", url: "https://youtu.be/BKr2wVh2O-o" },
+        { title: "มันเข้ามาสู่ห่วงโซ่ของอาหารแล้ว", length: "4:52", url: "https://youtu.be/b1ft4jxKvFE" },
+        { title: "จากความตื่นตระหนก เป็นความเข้าใจ และไปสู่ความตระหนัก", length: "4:42", url: "https://youtu.be/5-ZizUq5ZbA" },
+        { title: "เครื่องกรองกับชุดตรวจน้ำ เครื่องมือ 2 ขาที่ต้องไปด้วยกัน", length: "4:21", url: "https://youtu.be/IoPZkgKfRZM" },
+        { title: "พลังงานสีเขียวที่ไม่สะอาดจริง และสารพิษที่กลับมาถึงเรา", length: "4:46", url: "https://youtu.be/JkuoslkO4O4" },
       ],
     },
     { when: "จ. 7 ธ.ค. · 19:00", title: "การนำเสนอ (Pitching)", body: "โดย DooDee Future" },
