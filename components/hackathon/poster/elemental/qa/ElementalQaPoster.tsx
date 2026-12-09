@@ -105,7 +105,12 @@ export const QA_SESSIONS: QaSession[] = [
     slot: { kind: "logo", src: `${QA_IMG}/psyche-integration-logo.png`, w: 600, h: 655 },
     owner: { problemId: "panthipa", role: "พี่พา · นักวิจัยพฤติกรรมมนุษย์เชิงระบบ", bg: `${QA_IMG}/panthipa-bg.jpg`, bgDetail: `${QA_IMG}/panthipa-bg.jpg`, feedFocusY: "50%", bgStory: `${QA_IMG}/panthipa-bg-story.jpg` },
   },
-  { org: "waraporn-cmu", element: "air", elementTh: "ธาตุลม", name: "รศ.ดร.วราภรณ์ บุญเชียง", sub: "คณะสาธารณสุขศาสตร์ มช.", day: "พ. 9 ธ.ค.", time: "17:00–18:00", slot: { kind: "photo", src: `${QA_IMG}/waraporn.jpg` } },
+  {
+    org: "waraporn-cmu", element: "air", elementTh: "ธาตุลม", name: "รศ.ดร.วราภรณ์ บุญเชียง", sub: "มหาวิทยาลัยเชียงใหม่", day: "พ. 9 ธ.ค.", time: "17:00–18:00",
+    // No CMU logo is in the repo, so her photo stays the slot and the owner poster shows no logo card.
+    slot: { kind: "photo", src: `${QA_IMG}/waraporn.jpg` },
+    owner: { problemId: "waraporn", role: "คณบดีคณะสาธารณสุขศาสตร์", bg: `${QA_IMG}/waraporn-bg.jpg`, bgDetail: `${QA_IMG}/waraporn-bg.jpg`, feedFocusY: "50%", bgStory: `${QA_IMG}/waraporn-bg-story.jpg` },
+  },
 ];
 
 /**
