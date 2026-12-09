@@ -10,7 +10,7 @@ import { createAdminClient } from "@/utils/supabase/admin";
 import { demoDayParentToken } from "@/lib/hackathon/elemental/demo-day-parent-link";
 import type { Stroke } from "@/lib/hackathon/elemental/demo-day-rsvp";
 
-import { fakeSupabase, type Tables } from "./helpers/fake-supabase";
+import { fakeSupabase, type Tables } from "../test-utils/fake-supabase";
 import {
   findByParentToken,
   findInvitedStudent,
