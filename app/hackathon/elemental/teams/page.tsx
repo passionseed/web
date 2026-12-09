@@ -86,7 +86,8 @@ export default async function TeamStandingsPage({ searchParams }: { searchParams
   const now = new Date();
   // access.ok means user is signed in.
   const viewer = user ? { userId: user.id, discordId: extractDiscordIdentity(user)?.userId ?? null } : null;
-  const standings = await loadTeamStandings(now, viewer);
+  const load = await loadTeamStandings(now, viewer);
+  const standings = load?.rows ?? null;
 
   return (
     <Shell menu>
@@ -102,6 +103,11 @@ export default async function TeamStandingsPage({ searchParams }: { searchParams
         </p>
       ) : (
         <>
+          {load && load.gaps.length > 0 && (
+            <p className="mt-6 px-4 py-3 text-[16px] leading-[1.5]" style={{ border: `1px solid ${G.error}` }} role="status">
+              {C.gaps(load.gaps.includes("talks"), load.gaps.includes("notes"))}
+            </p>
+          )}
           <Tabs show={show} standings={standings} />
           <StandingsList standings={show === "all" ? standings : standings.filter(FILTERS[show])} nowMs={now.getTime()} show={show} />
         </>
