@@ -4,7 +4,7 @@ import { formatThaiDate } from "@/lib/content/shift-cohort";
 /**
  * Demo Day guest form copy (HAC-121). Thai first, English beside it, plain and polite:
  * journalists, parents and professors read this. The date, time and place come from
- * ELEMENTAL.demoDay; the room is not confirmed, so it is not shown.
+ * ELEMENTAL.demoDay, room and map included.
  */
 
 const D = ELEMENTAL.demoDay;
@@ -29,6 +29,10 @@ export function demoDayFacts() {
     timeTh: `${D.time} น.`,
     placeTh: D.venueTh,
     placeEn: D.venueEn,
+    room: D.room,
+    buildingTh: D.buildingTh,
+    buildingEn: D.buildingEn,
+    mapsUrl: D.mapsUrl,
   };
 }
 
@@ -73,10 +77,13 @@ export const GUEST_COPY = {
   sending: "กำลังส่ง… · Sending…",
   doneTitle: "ลงทะเบียนเรียบร้อยแล้ว",
   doneTitleEn: "You are signed up",
-  doneNote: "ทีมงานจะเตรียมป้ายชื่อตามที่คุณกรอก ระบบไม่ส่งอีเมลหรือ SMS ยืนยัน จึงขอให้บันทึกภาพหน้าจอนี้ไว้ หากต้องการแก้ไขชื่อหรือจำนวนผู้ที่มาด้วย กรุณาแจ้งผู้ประสานงานที่ส่งลิงก์นี้ให้คุณ",
-  doneNoteEn: "We will prepare name tags from what you entered. No confirmation email or SMS is sent, so please save a screenshot of this page. To correct a name or the number of people with you, please tell the coordinator who sent you this link.",
+  doneNote: "ทีมงานจะเตรียมป้ายชื่อตามที่คุณกรอก ถ้าใส่อีเมลไว้ เราจะส่งอีเมลยืนยันพร้อมแผนที่ให้ และเตือนอีกครั้งก่อนวันงาน หากต้องการแก้ไขชื่อหรือจำนวนผู้ที่มาด้วย กรุณาแจ้งผู้ประสานงานที่ส่งลิงก์นี้ให้คุณ",
+  doneNoteEn: "We will prepare name tags from what you entered. If you gave an email, we send a confirmation with the map, and a reminder before the day. To correct a name or the number of people with you, please tell the coordinator who sent you this link.",
   fixMessage: "กรุณาตรวจสอบช่องที่มีข้อความแจ้งเตือน · Please check the fields with a message",
   dateLabel: { th: "วันที่", en: "Date" },
   timeLabel: { th: "เวลา", en: "Time" },
   placeLabel: { th: "สถานที่", en: "Place" },
+  mapLink: { th: "เปิดแผนที่", en: "Open map" },
+  calendarGoogle: { th: "เพิ่มลง Google Calendar", en: "Add to Google Calendar" },
+  calendarFile: { th: "ไฟล์ปฏิทินอื่น ๆ (.ics)", en: "Other calendars (.ics)" },
 } as const;

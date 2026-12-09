@@ -14,6 +14,7 @@ import {
 } from "@/lib/hackathon/elemental/demo-day-guests";
 
 import { demoDayFacts, GUEST_COPY } from "./copy";
+import { CalendarLinks, MapLink } from "./VenueLinks";
 
 const INITIAL: GuestFormState = { status: "idle" };
 const LABEL_STYLE = { fontFamily: EL_FONT.body, fontSize: 16, lineHeight: "26px" } as const;
@@ -45,7 +46,7 @@ function Fact({ label, children }: { label: ReactNode; children: ReactNode }) {
   );
 }
 
-/** What the guest sees after sending: when and where, nothing the team has not confirmed. */
+/** What the guest sees after sending: when and where, the map and calendar links. */
 function Confirmation({ name, heads }: { name: string; heads: number }) {
   const f = demoDayFacts();
   const section = useRef<HTMLElement>(null);
@@ -71,11 +72,16 @@ function Confirmation({ name, heads }: { name: string; heads: number }) {
         </Fact>
         <Fact label={<Bi {...GUEST_COPY.timeLabel} />}>{f.timeTh}</Fact>
         <Fact label={<Bi {...GUEST_COPY.placeLabel} />}>
-          {f.placeTh}
+          {f.room} {f.buildingTh}
           <br />
-          <span style={{ color: v.secondary }}>{f.placeEn}</span>
+          <span style={{ color: v.secondary }}>{f.buildingEn}</span>
+          <br />
+          <MapLink />
         </Fact>
       </dl>
+      <div className="mt-4">
+        <CalendarLinks />
+      </div>
       <Body className="mt-6">{GUEST_COPY.doneNote}</Body>
       <Body secondary className="mt-1">
         {GUEST_COPY.doneNoteEn}

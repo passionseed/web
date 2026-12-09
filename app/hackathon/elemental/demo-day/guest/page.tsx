@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { demoDayFacts, GUEST_COPY } from "@/components/hackathon/elemental/demo-day/copy";
 import { GuestForm } from "@/components/hackathon/elemental/demo-day/GuestForm";
+import { MapLink } from "@/components/hackathon/elemental/demo-day/VenueLinks";
 import { Body, H1, Page, v } from "@/components/hackathon/elemental/share/ui";
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 
@@ -26,11 +27,16 @@ export default function ElementalDemoDayGuestPage() {
         {GUEST_COPY.titleEn}
       </Body>
       <Body className="mt-6">
-        {f.dateTh} · {f.timeTh} · {f.placeTh}
+        {f.dateTh} · {f.timeTh}
+        <br />
+        {f.room} {f.buildingTh}
       </Body>
       <Body secondary className="mt-1">
-        {f.dateEn} · {f.time} · {f.placeEn}
+        {f.dateEn} · {f.time} · {f.room}, {f.buildingEn}
       </Body>
+      <div className="mt-1">
+        <MapLink />
+      </div>
       <Body className="mt-6">{GUEST_COPY.intro}</Body>
       <Body secondary className="mt-1">
         {GUEST_COPY.introEn}
