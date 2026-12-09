@@ -56,7 +56,7 @@ gets through. A judge sees only their own scores, never another judge's.
 ## What is stored
 
 Finalists: `elemental_teams.finalist_at` (migration
-`20261209150000_elemental_finalists.sql`), when staff ticked the team; null
+`20261209170000_elemental_finalists.sql`), when staff ticked the team; null
 means not a finalist. Before that migration is applied, every team reads as not
 a finalist, so judges see no team.
 

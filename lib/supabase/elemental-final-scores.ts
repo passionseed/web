@@ -20,7 +20,7 @@ import { loadBoardNames } from "./elemental-owner-feed";
  */
 
 export const FINAL_SCORES_MIGRATION = "20261209000000_elemental_final_scores.sql";
-export const FINALISTS_MIGRATION = "20261209150000_elemental_finalists.sql";
+export const FINALISTS_MIGRATION = "20261209170000_elemental_finalists.sql";
 const EDITION = ELEMENTAL.slug;
 const SCORE_COLUMNS = `team_id, judge, ${SCORE_FIELDS.join(", ")}, comment, entered_by, updated_at`;
 
