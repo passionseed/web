@@ -19,6 +19,21 @@ import { linkBase } from "./registration-email";
 
 export type GuestEmailKind = "confirm" | "reminder";
 
+/** Confirmations sent across all guests in one hour: a cap on what a scripted form flood can send. */
+export const CONFIRMS_PER_HOUR = 30;
+
+/**
+ * The inbox an address delivers to, so "a.b+x@gmail.com" and "ab@gmail.com" count as one:
+ * lower case, no "+tag", and for Gmail no dots. Used to send one confirmation per inbox.
+ */
+export function inboxKey(email: string): string {
+  const [local = "", domain = ""] = email.trim().toLowerCase().split("@");
+  let user = local.split("+")[0];
+  const gmail = domain === "gmail.com" || domain === "googlemail.com";
+  if (gmail) user = user.replace(/\./g, "");
+  return `${user}@${gmail ? "gmail.com" : domain}`;
+}
+
 const REPLY_TO = "events@passionseed.org";
 const D = ELEMENTAL.demoDay;
 

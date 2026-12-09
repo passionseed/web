@@ -1,6 +1,7 @@
 import "server-only";
 
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
+import { inboxKey } from "@/lib/hackathon/elemental/demo-day-guest-email";
 import { isGuestType, type GuestInput, type GuestRow } from "@/lib/hackathon/elemental/demo-day-guests";
 import { createAdminClient } from "@/utils/supabase/admin";
 
@@ -115,4 +116,20 @@ export async function setGuestCheckedIn(id: string, checkedIn: boolean): Promise
     .eq("id", id)
     .eq("event_slug", ELEMENTAL.slug);
   if (error) throw dbError(error);
+}
+
+/**
+ * How many sign-ups deliver to the same inbox as `email` (see inboxKey), the new one included.
+ * The table is small (one event's guests), so this reads the addresses and compares here.
+ */
+export async function countSignupsForInbox(email: string): Promise<number> {
+  const key = inboxKey(email);
+  const { data, error } = await createAdminClient()
+    .from(TABLE)
+    .select("email")
+    .eq("event_slug", ELEMENTAL.slug)
+    .not("email", "is", null)
+    .range(0, 4999);
+  if (error) throw dbError(error);
+  return (data ?? []).filter((row) => typeof row.email === "string" && inboxKey(row.email) === key).length;
 }

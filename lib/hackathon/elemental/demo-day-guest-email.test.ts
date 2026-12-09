@@ -5,7 +5,7 @@ const mockSend = jest.fn(async (..._a: unknown[]) => ({ data: { id: "x" }, error
 jest.mock("resend", () => ({ Resend: jest.fn(() => ({ emails: { send: (...a: unknown[]) => mockSend(...a) } })) }));
 jest.mock("@/lib/expert-interview/rate-limiter", () => ({ checkRateLimit: jest.fn() }));
 
-import { guestEmailContent, sendGuestEmail } from "./demo-day-guest-email";
+import { guestEmailContent, inboxKey, sendGuestEmail } from "./demo-day-guest-email";
 
 const OLD_ENV = process.env;
 beforeEach(() => {
@@ -54,5 +54,13 @@ describe("guest emails", () => {
     expect(await sendGuestEmail("guest@example.com", "confirm")).toBe("failed");
     mockSend.mockRejectedValueOnce(new Error("network"));
     expect(await sendGuestEmail("guest@example.com", "confirm")).toBe("failed");
+  });
+});
+
+describe("inboxKey", () => {
+  it("treats +tags, case and Gmail dots as one inbox", () => {
+    expect(inboxKey(" A.B+x@Gmail.com ")).toBe("ab@gmail.com");
+    expect(inboxKey("ab@googlemail.com")).toBe("ab@gmail.com");
+    expect(inboxKey("a.b+news@example.org")).toBe("a.b@example.org");
   });
 });

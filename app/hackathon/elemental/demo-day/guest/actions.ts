@@ -6,10 +6,10 @@ import { after } from "next/server";
 
 import { GUEST_COPY } from "@/components/hackathon/elemental/demo-day/copy";
 import { notifyGuestSignup } from "@/lib/hackathon/elemental/demo-day-guest-discord";
-import { sendGuestEmail } from "@/lib/hackathon/elemental/demo-day-guest-email";
+import { CONFIRMS_PER_HOUR, sendGuestEmail } from "@/lib/hackathon/elemental/demo-day-guest-email";
 import { validateGuestSignup, type GuestField } from "@/lib/hackathon/elemental/demo-day-guests";
 import { checkRateLimit } from "@/lib/expert-interview/rate-limiter";
-import { saveGuestSignup } from "@/lib/supabase/elemental-demo-day-guests";
+import { countSignupsForInbox, saveGuestSignup } from "@/lib/supabase/elemental-demo-day-guests";
 
 export type GuestFormState =
   | { status: "idle" }
@@ -30,6 +30,25 @@ const GUEST_MESSAGES = {
 async function clientIp(): Promise<string> {
   const h = await headers();
   return h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || "unknown";
+}
+
+/**
+ * The confirmation email, after a new sign-up. The form needs no login, so it goes only to an
+ * inbox's first sign-up ("x+1@" and "x+2@" are one inbox), and at most CONFIRMS_PER_HOUR an hour
+ * across everyone. Never throws.
+ */
+async function confirmByEmail(email: string): Promise<void> {
+  try {
+    if ((await countSignupsForInbox(email)) > 1) return;
+    const { allowed } = await checkRateLimit("demo-day-guest:confirm-email:all", CONFIRMS_PER_HOUR);
+    if (!allowed) {
+      console.warn("[demo day guests] confirmation skipped: hourly cap reached");
+      return;
+    }
+    await sendGuestEmail(email, "confirm");
+  } catch (error) {
+    console.error("[demo day guests] confirmation failed", error instanceof Error ? error.message : "error");
+  }
 }
 
 /**
@@ -78,7 +97,7 @@ export async function submitGuestSignup(_prev: GuestFormState, formData: FormDat
     if (saved.state === "saved") {
       const input = result.input;
       after(async () => {
-        await Promise.all([notifyGuestSignup(input), input.email ? sendGuestEmail(input.email, "confirm") : null]);
+        await Promise.all([notifyGuestSignup(input), input.email ? confirmByEmail(input.email) : null]);
       });
     }
   } catch (error) {
