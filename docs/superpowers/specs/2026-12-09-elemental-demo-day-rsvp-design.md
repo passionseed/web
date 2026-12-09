@@ -1,6 +1,6 @@
 # Elemental Demo Day RSVP: design
 
-Date: 2026-12-09. Asked for by Angpao. Status: draft for Angpao's approval.
+Date: 2026-12-09. Asked for by Angpao. Status: approved by Angpao on 9 Dec, with the rule that consent is a hand-drawn signature only.
 
 ## Why
 
@@ -64,6 +64,14 @@ Sketch:
 [ส่งคำตอบ]
 ```
 
+### The signature must be drawn by hand (Angpao, 9 Dec)
+
+Consent is only a signature the parent draws with a finger or mouse on the pad. There is no image upload, no file input, no typed signature, and no "approve" button or tick that counts as consent on its own. To make that hold on the server too:
+
+- The browser sends the strokes (each stroke a list of points with x, y and time), never an image. The server rejects anything else.
+- The server checks the strokes look drawn: at least 2 strokes or 60 points in all, a total ink length and a bounding box above a minimum (so a dot or a straight tap fails), and drawing time between 0.3 s and 5 min.
+- The server renders the PNG from those strokes itself and stores both the PNG and the stroke JSON. The "ยืนยันลายเซ็น" button stays disabled until the pad has enough ink, and its label says the drawing is the consent.
+
 ### Consent text (Claude's draft; Angpao to approve the wording)
 
 ข้าพเจ้า (ชื่อผู้ปกครอง) ในฐานะ (ความสัมพันธ์) ของ (ชื่อนักเรียนจากการสมัคร) อนุญาตให้นักเรียนเข้าร่วมงาน Demo Day ของ Elemental Hackathon วันเสาร์ที่ 12 ธันวาคม 2569 เวลา 11:00 ถึง 17:00 น. ณ ตึก CSII จุฬาลงกรณ์มหาวิทยาลัย และรับทราบว่าการเดินทางไปและกลับเป็นความรับผิดชอบของผู้ปกครองและนักเรียน
@@ -75,7 +83,7 @@ Plus one separate tick, not pre-ticked, given by the parent in the parent view (
 Additive, idempotent migration, RLS on, no grants to `anon`, `authenticated` or `elemental_bot` on tables (the bot reads only through `elemental_bot_*` SECURITY DEFINER functions), admin-only SELECT policies, like every `elemental_*` table. Writes go through server actions or API routes with the service role, after checking the signed-in user.
 
 - `elemental_demo_day_invites`: `edition`, `team_id` (→ `elemental_teams.id`), `invited_at`, `invited_by` (admin user id), `revoked_at`. Unique (edition, team_id). An invite is live when `revoked_at` is null.
-- `elemental_demo_day_rsvps`: one row per `registration_member_id` (unique), `edition`, `team_id` at the time of answering, `attending` boolean, `letter_wanted` boolean, `letter_school` text, `letter_full_name_th` text, `answered_at`, `updated_at`; parent: `parent_name`, `parent_relationship`, `parent_signed_at`, `parent_sign_mode` (`in_person` | `link`), `parent_signature_path`, `parent_photo_ok`, `parent_ip`, `parent_user_agent`.
+- `elemental_demo_day_rsvps`: one row per `registration_member_id` (unique), `edition`, `team_id` at the time of answering, `attending` boolean, `letter_wanted` boolean, `letter_school` text, `letter_full_name_th` text, `answered_at`, `updated_at`; parent: `parent_name`, `parent_relationship`, `parent_signed_at`, `parent_sign_mode` (`in_person` | `link`), `parent_signature_path`, `parent_signature_strokes` (jsonb), `parent_photo_ok`, `parent_ip`, `parent_user_agent`.
 - The row is created as soon as the student answers "มา" or "ไม่มา" (that choice saves on its own, before the rest of the form), so the parent link works right after "มา" and the staff page shows the answer at once. The parent link only works while `attending` is true.
 - **States** used by the home card, the reminder and the staff counts: *no answer* (no row), *not coming*, *coming, waiting for parent* (no `parent_signed_at`), *coming, signed* (done).
 - Guests: add nullable `invited_by_member_id` and `relationship` to `elemental_demo_day_guests`, and insert the student's guests there with `guest_type` `family` or `school`, so the existing staff list, check-in and name-tag CSV include them. The existing unique email/phone per event stays; if a contact already exists, keep the existing row, don't fail the student's form, and show staff the link.
