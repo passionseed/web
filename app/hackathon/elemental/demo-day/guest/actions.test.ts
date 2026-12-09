@@ -11,6 +11,8 @@ jest.mock("next/headers", () => ({
 jest.mock("next/server", () => ({ after: (fn: () => unknown) => void fn() }));
 const mockNotify = jest.fn(async (..._a: unknown[]) => "sent");
 jest.mock("@/lib/hackathon/elemental/demo-day-guest-discord", () => ({ notifyGuestSignup: (...a: unknown[]) => mockNotify(...a) }));
+const mockEmail = jest.fn(async (..._a: unknown[]) => "sent");
+jest.mock("@/lib/hackathon/elemental/demo-day-guest-email", () => ({ sendGuestEmail: (...a: unknown[]) => mockEmail(...a) }));
 
 let mockLimit = { allowed: true, remaining: 5, resetAt: new Date() };
 const mockCheckRateLimit = jest.fn(async (..._a: unknown[]) => mockLimit);
@@ -43,6 +45,20 @@ beforeEach(() => {
 });
 
 describe("submitGuestSignup", () => {
+  it("emails a confirmation to a new guest who gave an email, and only then", async () => {
+    await submitGuestSignup(IDLE, form(good));
+    expect(mockEmail).toHaveBeenCalledTimes(1);
+    expect(mockEmail.mock.calls[0]).toEqual(["guest@example.com", "confirm"]);
+
+    mockEmail.mockClear();
+    await submitGuestSignup(IDLE, form({ name: "Phone Only", guestType: "press", phone: "0812345678" }));
+    expect(mockEmail).not.toHaveBeenCalled();
+
+    mockSave = { state: "duplicate" };
+    await submitGuestSignup(IDLE, form(good));
+    expect(mockEmail).not.toHaveBeenCalled();
+  });
+
   it("lets a signed-out visitor submit: no login is asked for, the row is saved with the ticks", async () => {
     const result = await submitGuestSignup(IDLE, form({ ...good, photoOk: "on" }));
     expect(result).toEqual({ status: "sent", name: "Test Guest", heads: 3 });

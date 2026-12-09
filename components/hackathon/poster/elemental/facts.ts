@@ -185,6 +185,14 @@ export const ELEMENTAL = {
     time: "13:00–17:00",
     whoTh: "เฉพาะผลงานที่ได้รับเชิญ",
     optional: true,
+    /** The room: CSII agreed to it (company-brain decisions/log.md, 2026-11-27). */
+    room: "CSII Networking Lounge",
+    /** CSII's building and street address, from csii.chula.ac.th/contact. */
+    buildingTh: "อาคารเฉลิมราชกุมารี 60 พรรษา (จามจุรี 10) จุฬาฯ",
+    buildingEn: "Chaloem Rajakumari 60 Building (Chamchuri 10), Chulalongkorn University",
+    address: "254 Phayathai Road, Pathumwan, Bangkok 10330",
+    /** A Google Maps search for CSII, so the pin is Google's own place for the school. */
+    mapsUrl: "https://www.google.com/maps/search/?api=1&query=Chulalongkorn+School+of+Integrated+Innovation",
     city: "Bangkok",
     country: "TH",
   },

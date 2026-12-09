@@ -6,6 +6,7 @@ import { after } from "next/server";
 
 import { GUEST_COPY } from "@/components/hackathon/elemental/demo-day/copy";
 import { notifyGuestSignup } from "@/lib/hackathon/elemental/demo-day-guest-discord";
+import { sendGuestEmail } from "@/lib/hackathon/elemental/demo-day-guest-email";
 import { validateGuestSignup, type GuestField } from "@/lib/hackathon/elemental/demo-day-guests";
 import { checkRateLimit } from "@/lib/expert-interview/rate-limiter";
 import { saveGuestSignup } from "@/lib/supabase/elemental-demo-day-guests";
@@ -76,7 +77,9 @@ export async function submitGuestSignup(_prev: GuestFormState, formData: FormDat
     // A repeat contact is not news.
     if (saved.state === "saved") {
       const input = result.input;
-      after(() => notifyGuestSignup(input));
+      after(async () => {
+        await Promise.all([notifyGuestSignup(input), input.email ? sendGuestEmail(input.email, "confirm") : null]);
+      });
     }
   } catch (error) {
     // Only the error's own message (a table name and Postgres code), never the form.
