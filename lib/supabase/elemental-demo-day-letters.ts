@@ -9,6 +9,8 @@ import { renderLetterPdf } from "@/lib/hackathon/elemental/demo-day-letter-pdf";
 import { ELEMENTAL_EVENT_EDITION } from "@/lib/supabase/elemental";
 import { createAdminClient } from "@/utils/supabase/admin";
 
+import { listTesters } from "./elemental-demo-day-testers";
+
 /**
  * Demo Day invitation letters (Angpao, 2026-12-09). Service role only, after the
  * caller is checked (student page: the signed-in student; admin: requireAdmin; the
@@ -217,6 +219,8 @@ export type DueLetter = { letterId: string; version: number; discordUserId: stri
 /** Signed letters the bot should DM: newer than the copy sent, the student still coming and still wanting it, with Discord linked. */
 export async function lettersDueForBot(now: Date = new Date()): Promise<DueLetter[]> {
   if (!lettersReady(await loadLetterSettings())) return [];
+  const testers = await listTesters();
+  const liveTesters = new Set(testers.map((t) => t.id));
   const [lettersRes, rsvpRes, islandRes, invitesRes] = await Promise.all([
     db().from(T.letters).select("*").eq("edition", ED),
     db().from(T.rsvps).select("registration_member_id, team_id, attending, letter_wanted").eq("edition", ED),
@@ -228,7 +232,7 @@ export async function lettersDueForBot(now: Date = new Date()): Promise<DueLette
   // Still coming, still wanting a letter, and their team still invited.
   const wanted = new Set(
     ((rsvpRes.data as { registration_member_id: string; team_id: string | null; attending: boolean; letter_wanted: boolean }[] | null) ?? [])
-      .filter((r) => r.attending && r.letter_wanted && r.team_id !== null && liveTeams.has(r.team_id))
+      .filter((r) => r.attending && r.letter_wanted && ((r.team_id !== null && liveTeams.has(r.team_id)) || liveTesters.has(r.registration_member_id)))
       .map((r) => r.registration_member_id),
   );
   const discord = new Map(
@@ -236,6 +240,8 @@ export async function lettersDueForBot(now: Date = new Date()): Promise<DueLette
       .filter((m) => m.registration_member_id && m.discord_user_id)
       .map((m) => [m.registration_member_id as string, m.discord_user_id as string]),
   );
+  // A test link's letter goes to the tester's own Discord, when given.
+  for (const t of testers) if (t.discord_user_id) discord.set(t.id, t.discord_user_id);
   const fresh = (claimed: string | null) => claimed !== null && now.getTime() - new Date(claimed).getTime() < CLAIM_MS;
   return ((lettersRes.data as LetterRow[] | null) ?? [])
     .filter((l) => l.version > l.sent_version && !(l.send_outcome === "closed" && l.sent_version === l.version) && wanted.has(l.registration_member_id) && !fresh(l.send_claimed_at))
@@ -284,6 +290,10 @@ export async function adminLetters(): Promise<AdminLetterRow[]> {
     ((islandRes.data as { registration_member_id: string; discord_user_id: string | null }[] | null) ?? []).filter((m) => m.discord_user_id).map((m) => m.registration_member_id),
   );
   const names = new Map(((memberRes.data as { id: string; full_name: string | null }[] | null) ?? []).map((m) => [m.id, m.full_name ?? ""]));
+  for (const t of await listTesters()) {
+    names.set(t.id, `${t.full_name} (test)`);
+    if (t.discord_user_id) withDiscord.add(t.id);
+  }
   const ready = lettersReady(settings);
   return letters.map((l) => ({
     memberId: l.registration_member_id,

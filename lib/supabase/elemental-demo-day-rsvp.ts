@@ -22,6 +22,7 @@ import {
 import { extractDiscordIdentity } from "@/lib/projectseed/discord";
 import { ELEMENTAL_EVENT_EDITION } from "@/lib/supabase/elemental";
 import { issueLetter } from "@/lib/supabase/elemental-demo-day-letters";
+import { listTesters, liveTesterById, testerToStudent } from "@/lib/supabase/elemental-demo-day-testers";
 import { createAdminClient } from "@/utils/supabase/admin";
 
 /**
@@ -48,10 +49,13 @@ export type InvitedStudent = {
   memberId: string;
   fullName: string;
   nickname: string | null;
-  teamId: string;
+  /** Null for a test student (test link). */
+  teamId: string | null;
   teamName: string;
   element: string;
   plot: string;
+  /** A made-up student from a test link (elemental-demo-day-testers.ts): never counted. */
+  test?: boolean;
 };
 
 export type RsvpRow = {
@@ -158,7 +162,10 @@ export async function invitedStudentByMember(memberId: string): Promise<InvitedS
   const { data, error } = await db().from(T.members).select("id, registration_id, position, full_name, nickname").eq("id", memberId).maybeSingle();
   if (error) fail("member", error);
   const member = data as MemberRow | null;
-  if (!member) return null;
+  if (!member) {
+    const tester = await liveTesterById(memberId);
+    return tester ? testerToStudent(tester) : null;
+  }
   const { data: reg, error: regError } = await db().from(T.regs).select("id, team_id, status").eq("id", member.registration_id).maybeSingle();
   if (regError) fail("registration", regError);
   const r = reg as { team_id: string | null; status: string } | null;
@@ -380,10 +387,12 @@ export async function findByParentToken(token: string): Promise<{ student: Invit
   const { data: invites, error } = await db().from(T.invites).select("team_id").eq("edition", ED).is("revoked_at", null);
   if (error) fail("invites", error);
   const teamIds = ((invites as { team_id: string }[] | null) ?? []).map((i) => i.team_id);
-  if (!teamIds.length) return null;
-  const { data: members, error: memberError } = await db().from(T.island).select("registration_member_id").eq("edition", ED).in("team_id", teamIds);
+  const { data: members, error: memberError } = teamIds.length
+    ? await db().from(T.island).select("registration_member_id").eq("edition", ED).in("team_id", teamIds)
+    : { data: [], error: null };
   if (memberError) fail("island members", memberError);
   const ids = ((members as { registration_member_id: string | null }[] | null) ?? []).map((m) => m.registration_member_id).filter((v): v is string => Boolean(v));
+  ids.push(...(await listTesters()).map((t) => t.id));
   const memberId = ids.find((id) => sameToken(demoDayParentToken(id), token));
   if (!memberId) return null;
   const student = await invitedStudentByMember(memberId);
@@ -462,9 +471,12 @@ export async function listAnswersForAdmin(): Promise<{ teams: AdminTeam[]; total
   const invites = await listInvites();
   const teamIds = invites.map((i) => i.teamId);
   const totals: AdminTotals = { invitedTeams: invites.filter((i) => !i.revokedAt).length, invitedStudents: 0, coming: 0, notComing: 0, noAnswer: 0, waitingParent: 0, signed: 0, letters: 0 };
-  if (!teamIds.length) return { teams: [], totals };
+  const testers = await listTesters();
+  if (!teamIds.length && !testers.length) return { teams: [], totals };
   const [islandRes, rsvpRes] = await Promise.all([
-    db().from(T.island).select("registration_member_id, team_id").eq("edition", ED).in("team_id", teamIds),
+    teamIds.length
+      ? db().from(T.island).select("registration_member_id, team_id").eq("edition", ED).in("team_id", teamIds)
+      : Promise.resolve({ data: [], error: null }),
     db()
       .from(T.rsvps)
       .select("registration_member_id, team_id, attending, late, letter_wanted, letter_school, letter_full_name_th, answered_at, parent_name, parent_relationship, parent_phone, parent_signed_at, parent_sign_mode, parent_photo_ok, guests")
@@ -532,6 +544,37 @@ export async function listAnswersForAdmin(): Promise<{ teams: AdminTeam[]; total
     }
     return { teamId: inv.teamId, plot: inv.plot, teamName: inv.teamName, element: inv.element, revoked: Boolean(inv.revokedAt), students };
   });
+  // Test links, under "Test", never in the totals.
+  if (testers.length) {
+    teams.push({
+      teamId: "test",
+      plot: "test",
+      teamName: "Test links",
+      element: "test",
+      revoked: false,
+      students: testers.map((t) => {
+        const r = rsvps.get(t.id) ?? null;
+        return {
+          memberId: t.id,
+          fullName: t.full_name,
+          nickname: null,
+          state: rsvpState(r),
+          late: r?.late ?? false,
+          parentName: r?.parent_name ?? null,
+          parentRelationship: r?.parent_relationship ?? null,
+          parentPhone: r?.parent_phone ?? null,
+          parentSignedAt: r?.parent_signed_at ?? null,
+          parentSignMode: r?.parent_sign_mode ?? null,
+          photoOk: r?.parent_photo_ok ?? null,
+          letterWanted: Boolean(r?.attending && r.letter_wanted),
+          letterSchool: r?.letter_school ?? null,
+          letterFullNameTh: r?.letter_full_name_th ?? null,
+          guests: r?.attending ? (r.guests?.length ?? 0) : 0,
+          answeredAt: r?.answered_at ?? null,
+        } satisfies AdminStudent;
+      }),
+    });
+  }
   return { teams, totals };
 }
 

@@ -11,6 +11,7 @@ import { demoDayParentToken } from "@/lib/hackathon/elemental/demo-day-parent-li
 import type { Stroke } from "@/lib/hackathon/elemental/demo-day-rsvp";
 
 import { fakeSupabase, type Tables } from "../test-utils/fake-supabase";
+import { createTester, findTestStudent, revokeTester } from "../elemental-demo-day-testers";
 import {
   findByParentToken,
   findInvitedStudent,
@@ -314,5 +315,34 @@ describe("the invitation letter", () => {
     await saveAttendance(a, true);
     await saveRsvpDetails(a, { letterWanted: false, guests: [] });
     expect(fake.tables.elemental_demo_day_letters ?? []).toHaveLength(0);
+  });
+});
+
+describe("test links (Angpao, 2026-12-09: a link to check the whole process)", () => {
+  it("opens the real flow for a test student, end to end, and shows it to staff under Test", async () => {
+    const fake = setup();
+    const { tester, token } = await createTester({ fullName: "ทดสอบ ระบบ", teamName: "ทีมทดสอบ", discordUserId: "999999999999999999" }, "admin-1");
+    const s = (await findTestStudent(token))!;
+    expect(s).toMatchObject({ memberId: tester.id, teamName: "ทีมทดสอบ", teamId: null, test: true });
+    await saveAttendance(s, true);
+    await saveRsvpDetails(s, { letterWanted: true, letterSchool: "รร.ทดสอบ", letterFullNameTh: "ทดสอบ ระบบ", guests: [{ name: "ครู", contact: "0800000000", relationship: "teacher" }] });
+    // The parent's link works for a test student too.
+    const found = await findByParentToken(demoDayParentToken(tester.id));
+    expect(found?.student.memberId).toBe(tester.id);
+    expect(await saveParentSignature(tester.id, signInput)).toBe("ok");
+    expect(fake.tables.elemental_demo_day_letters[0]).toMatchObject({ registration_member_id: tester.id, school: "รร.ทดสอบ" });
+    const list = await listAnswersForAdmin();
+    const test = list.teams.find((t) => t.plot === "test");
+    expect(test?.students.map((x) => [x.memberId, x.state, x.guests])).toEqual([[tester.id, "done", 1]]);
+    // Test answers never count in the real totals.
+    expect(list.totals.invitedStudents).toBe(2);
+  });
+
+  it("stops working once revoked, and a made-up token finds nothing", async () => {
+    setup();
+    const { tester, token } = await createTester({ fullName: "ทดสอบ", teamName: "ทีมทดสอบ" }, "admin-1");
+    await revokeTester(tester.id);
+    expect(await findTestStudent(token)).toBeNull();
+    expect(await findTestStudent("x".repeat(43))).toBeNull();
   });
 });

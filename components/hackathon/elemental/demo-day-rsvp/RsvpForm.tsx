@@ -22,6 +22,8 @@ export type RsvpInitial = {
   guests: Guest[];
   /** The invitation letter: issued once they asked; ready once staff signed it. */
   letter: { issued: boolean; ready: boolean } | null;
+  /** Where the letter downloads from (a test link uses its own route). */
+  letterHref?: string;
 };
 
 /** The server actions, passed in so the demo page and tests can use stand-ins. */
@@ -250,7 +252,7 @@ export function RsvpForm({
                 </label>
                 {initial.letter?.issued &&
                   (initial.letter.ready ? (
-                    <a href="/api/hackathon/elemental/demo-day/letter" className={primaryClass} style={outline}>
+                    <a href={initial.letterHref ?? "/api/hackathon/elemental/demo-day/letter"} className={primaryClass} style={outline}>
                       {COPY.letterDownload}
                     </a>
                   ) : (

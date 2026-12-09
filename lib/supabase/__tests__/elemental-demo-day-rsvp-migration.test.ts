@@ -58,3 +58,17 @@ describe("elemental Demo Day RSVP migration", () => {
     expect(SQL).toMatch(/alter table public\.elemental_demo_day_rsvps add column if not exists parent_phone text/);
   });
 });
+
+describe("Demo Day test links migration", () => {
+  const T = readFileSync(join(process.cwd(), "supabase/migrations/20261209150000_elemental_demo_day_testers.sql"), "utf8")
+    .split("\n")
+    .filter((l) => !l.trim().startsWith("--"))
+    .join("\n")
+    .toLowerCase();
+  it("adds the testers table with RLS and nothing for anon, authenticated or the bot", () => {
+    expect(T).toContain("create table if not exists public.elemental_demo_day_testers");
+    expect(T).toContain("alter table public.elemental_demo_day_testers enable row level security");
+    expect(T).toContain("revoke all on table public.elemental_demo_day_testers from public, anon, authenticated, elemental_bot");
+    for (const g of T.match(/grant [^;]+;/g) ?? []) expect(g).not.toMatch(/to (public|anon|authenticated|elemental_bot)/);
+  });
+});

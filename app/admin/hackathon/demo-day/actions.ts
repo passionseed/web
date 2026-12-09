@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import { requireAdmin } from "@/lib/admin/requireAdmin";
 import { saveLetterSettings, uploadLetterAsset } from "@/lib/supabase/elemental-demo-day-letters";
+import { createTester, revokeTester } from "@/lib/supabase/elemental-demo-day-testers";
 import { findTeamByPlot, inviteTeam, revokeInvite } from "@/lib/supabase/elemental-demo-day-rsvp";
 
 const PATH = "/admin/hackathon/demo-day";
@@ -81,4 +82,28 @@ export async function uploadLetterAssetAction(_prev: LetterSettingsResult | null
   }
   revalidatePath(PATH);
   return { ok: true, message: kind === "signature" ? "Signature uploaded." : "Stamp uploaded." };
+}
+
+export type TesterResult = { ok: true; message: string } | { ok: false; message: string };
+
+/** A test link (Angpao, 2026-12-09): a made-up test student who goes through the whole real flow. */
+export async function createTesterAction(_prev: TesterResult | null, formData: FormData): Promise<TesterResult> {
+  const admin = await requireAdmin();
+  const discord = String(formData.get("discordUserId") ?? "").trim();
+  if (discord && !/^\d{17,20}$/.test(discord)) return { ok: false, message: "A Discord user id is 17 to 20 digits (Discord: right-click your name, Copy User ID)." };
+  try {
+    await createTester({ fullName: String(formData.get("fullName") ?? ""), teamName: String(formData.get("teamName") ?? ""), discordUserId: discord || null }, admin.id);
+  } catch (error) {
+    console.error("[admin demo day] test link failed", error instanceof Error ? error.message : "error");
+    return { ok: false, message: "Couldn't make the link. Try again." };
+  }
+  revalidatePath(PATH);
+  return { ok: true, message: "Test link made: it's in the list below." };
+}
+
+export async function revokeTesterAction(id: string): Promise<void> {
+  await requireAdmin();
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return;
+  await revokeTester(id);
+  revalidatePath(PATH);
 }

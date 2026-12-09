@@ -156,3 +156,18 @@ describe("the bot's letters", () => {
     expect(await uploadLetterAsset("signature", fakePng, "admin-1")).toBe("bad_image");
   });
 });
+
+describe("test letters", () => {
+  it("are DMed to the tester's own Discord, while the test link is live", async () => {
+    const t = world();
+    t.elemental_demo_day_testers = [{ id: "test-1", edition: ED, full_name: "ทดสอบ", team_name: "ทีมทดสอบ", discord_user_id: "999999999999999999", revoked_at: null }];
+    t.elemental_demo_day_rsvps.push({ edition: ED, registration_member_id: "test-1", team_id: null, attending: true, letter_wanted: true });
+    setup(t);
+    await uploadLetterAsset("signature", PNG, "admin-1");
+    await saveLetterSettings({ signerName: "นายผู้ลงนาม", signerTitle: "กรรมการ", orgName: "PassionSeed", contact: "events@passionseed.org" }, "admin-1");
+    const lt = await issueLetter({ memberId: "test-1", teamName: "ทีมทดสอบ" }, "รร.ทดสอบ", "ทดสอบ");
+    expect(await lettersDueForBot()).toEqual([{ letterId: lt.id, version: 1, discordUserId: "999999999999999999" }]);
+    (t.elemental_demo_day_testers[0] as { revoked_at: string | null }).revoked_at = "2026-12-10T00:00:00Z";
+    expect(await lettersDueForBot()).toEqual([]);
+  });
+});

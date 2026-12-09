@@ -8,7 +8,7 @@ import { join } from "path";
 const CONFIG = readFileSync(join(process.cwd(), "next.config.mjs"), "utf8");
 
 describe("Demo Day letter fonts are bundled", () => {
-  it.each(["/api/hackathon/elemental/demo-day/**", "/api/admin/hackathon/demo-day/letter/**"])("for %s", (route) => {
+  it.each(["/api/hackathon/elemental/demo-day/**", "/api/admin/hackathon/demo-day/letter/**", "/hackathon/elemental/demo-day/test-letter"])("for %s", (route) => {
     const line = CONFIG.split("\n").find((l) => l.includes(`"${route}"`));
     expect(line).toBeDefined();
     expect(line).toContain("lib/shift-round/certificate/fonts/*.ttf");

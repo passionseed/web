@@ -1,9 +1,12 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 
 import { COPY } from "@/components/hackathon/elemental/demo-day-rsvp/copy";
+import { testTokenFrom } from "@/lib/hackathon/elemental/demo-day-test-session";
 import { requestOrigin } from "@/lib/hackathon/elemental/request-origin";
+import { findTestStudent } from "@/lib/supabase/elemental-demo-day-testers";
 import { parentSignSchema, rsvpFormSchema, type RsvpForm } from "@/lib/hackathon/elemental/demo-day-rsvp";
 import {
   findInvitedStudent,
@@ -24,6 +27,12 @@ type Fail = { ok: false; error: string };
 const PATH = "/hackathon/elemental/demo-day";
 
 async function student(): Promise<InvitedStudent | Fail> {
+  // A staff test link (cookie from /hackathon/elemental/demo-day/test/<token>) comes first.
+  const testToken = testTokenFrom((await cookies()).getAll());
+  if (testToken) {
+    const t = await findTestStudent(testToken);
+    if (t) return t;
+  }
   const {
     data: { user },
   } = await (await createClient()).auth.getUser();

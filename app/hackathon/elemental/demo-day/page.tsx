@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 
 import { COPY } from "@/components/hackathon/elemental/demo-day-rsvp/copy";
 import { RsvpForm } from "@/components/hackathon/elemental/demo-day-rsvp/RsvpForm";
@@ -7,6 +7,8 @@ import { HomeSignIn } from "@/components/hackathon/elemental/home/HomeSignIn";
 import { Muted, Page } from "@/components/hackathon/elemental/research/ui";
 import { demoDayParentLink } from "@/lib/hackathon/elemental/demo-day-parent-link";
 import { isLate } from "@/lib/hackathon/elemental/demo-day-rsvp";
+import { testTokenFrom } from "@/lib/hackathon/elemental/demo-day-test-session";
+import { findTestStudent } from "@/lib/supabase/elemental-demo-day-testers";
 import { lettersReady } from "@/lib/hackathon/elemental/demo-day-letter";
 import { loadLetter, loadLetterSettings } from "@/lib/supabase/elemental-demo-day-letters";
 import { findInvitedStudent, loadMyGuests, loadRsvp } from "@/lib/supabase/elemental-demo-day-rsvp";
@@ -24,10 +26,13 @@ export const metadata: Metadata = {
 
 /** The Demo Day form for students on invited teams (Angpao, 2026-12-09). */
 export default async function DemoDayRsvpPage() {
+  // A staff test link (cookie) opens the real form as a made-up test student.
+  const testToken = testTokenFrom((await cookies()).getAll());
+  const testStudent = testToken ? await findTestStudent(testToken).catch(() => null) : null;
   const {
     data: { user },
-  } = await (await createClient()).auth.getUser();
-  if (!user) {
+  } = testStudent ? { data: { user: null } } : await (await createClient()).auth.getUser();
+  if (!user && !testStudent) {
     return (
       <Page eyebrow={COPY.eyebrow} title={COPY.title}>
         <Muted>{COPY.signIn}</Muted>
@@ -36,7 +41,7 @@ export default async function DemoDayRsvpPage() {
     );
   }
 
-  const student = await findInvitedStudent(user);
+  const student = testStudent ?? (user ? await findInvitedStudent(user) : null);
   if (!student) {
     return (
       <Page eyebrow={COPY.eyebrow} title={COPY.notInvitedTitle}>
@@ -56,6 +61,7 @@ export default async function DemoDayRsvpPage() {
 
   return (
     <Page eyebrow={`${COPY.eyebrow} · ${student.teamName}`} title={COPY.title}>
+      {student.test && <p className="text-sm font-semibold">{COPY.testBanner}</p>}
       <RsvpForm
         studentName={student.fullName || student.nickname || ""}
         teamName={student.teamName}
@@ -69,6 +75,7 @@ export default async function DemoDayRsvpPage() {
           letterFullNameTh: rsvp?.letter_full_name_th ?? "",
           guests,
           letter: letter ? { issued: true, ready: letterSettings ? lettersReady(letterSettings) : false } : null,
+          ...(student.test ? { letterHref: "/hackathon/elemental/demo-day/test-letter" } : {}),
         }}
         actions={{ chooseAttendance, saveDetails, signHere }}
       />

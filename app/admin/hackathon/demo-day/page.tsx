@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 
 import { DemoDayAdmin } from "@/components/admin/hackathon/elemental/DemoDayAdmin";
 import { DemoDayLetters } from "@/components/admin/hackathon/elemental/DemoDayLetters";
+import { DemoDayTesters, type AdminTester } from "@/components/admin/hackathon/elemental/DemoDayTesters";
+import { listTesters, testerToken } from "@/lib/supabase/elemental-demo-day-testers";
 import { adminLetters, loadLetterSettings } from "@/lib/supabase/elemental-demo-day-letters";
 import { requireAdmin } from "@/lib/admin/requireAdmin";
 import { listAnswersForAdmin } from "@/lib/supabase/elemental-demo-day-rsvp";
@@ -15,9 +18,19 @@ export default async function AdminDemoDayPage() {
   let data: Awaited<ReturnType<typeof listAnswersForAdmin>> | null = null;
   let letters: Awaited<ReturnType<typeof adminLetters>> = [];
   let settings: Awaited<ReturnType<typeof loadLetterSettings>> | null = null;
+  let testers: AdminTester[] = [];
   let failed = false;
   try {
     data = await listAnswersForAdmin();
+    const h = await headers();
+    const origin = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("x-forwarded-host") ?? h.get("host") ?? "www.passionseed.org"}`;
+    testers = (await listTesters().catch(() => [])).map((t) => ({
+      id: t.id,
+      fullName: t.full_name,
+      teamName: t.team_name,
+      link: `${origin}/hackathon/elemental/demo-day/test/${testerToken(t.id)}`,
+      hasDiscord: Boolean(t.discord_user_id),
+    }));
     // Letters load on their own, so a missing letters table never hides the answers.
     [letters, settings] = await Promise.all([adminLetters(), loadLetterSettings()]).catch((error: unknown) => {
       console.error("[admin demo day] letters load failed", error instanceof Error ? error.message : "error");
@@ -41,6 +54,7 @@ export default async function AdminDemoDayPage() {
         </p>
       ) : (
         <>
+          <DemoDayTesters testers={testers} />
           {settings && <DemoDayLetters settings={settings} letters={letters} />}
           <DemoDayAdmin teams={data.teams} totals={data.totals} />
         </>
