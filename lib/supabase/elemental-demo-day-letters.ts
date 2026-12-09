@@ -2,7 +2,7 @@ import "server-only";
 
 import { randomUUID } from "node:crypto";
 
-import { LETTER_DEFAULTS, LETTER_FIRST_NUMBER, letterContent, lettersReady, type LetterSettings } from "@/lib/hackathon/elemental/demo-day-letter";
+import { LETTER_DEFAULTS, LETTER_FIRST_NUMBER, letterContent, letterStatus, lettersReady, type LetterSettings, type LetterStatus } from "@/lib/hackathon/elemental/demo-day-letter";
 import { renderLetterPdf } from "@/lib/hackathon/elemental/demo-day-letter-pdf";
 import { ELEMENTAL_EVENT_EDITION } from "@/lib/supabase/elemental";
 import { createAdminClient } from "@/utils/supabase/admin";
@@ -250,4 +250,31 @@ export async function markLetterSent(id: string, version: number, outcome: "sent
       : { send_claimed_at: null, send_outcome: outcome, sent_version: version, sent_at: outcome === "sent" ? now.toISOString() : null };
   const { error } = await db().from(T.letters).update(patch).eq("id", id).eq("version", version);
   if (error) fail("mark", error);
+}
+
+export type AdminLetterRow = { memberId: string; number: number; studentName: string; school: string; teamName: string; status: LetterStatus };
+
+/** Every letter for the admin page, with where it stands. */
+export async function adminLetters(): Promise<AdminLetterRow[]> {
+  const [letters, settings] = await Promise.all([listLettersForAdmin(), loadLetterSettings()]);
+  if (!letters.length) return [];
+  const ids = letters.map((l) => l.registration_member_id);
+  const [islandRes, memberRes] = await Promise.all([
+    db().from(T.island).select("registration_member_id, discord_user_id").eq("edition", ED).in("registration_member_id", ids),
+    db().from("hackathon_event_registration_members").select("id, full_name").in("id", ids),
+  ]);
+  for (const r of [islandRes, memberRes]) if (r.error) fail("admin letters", r.error);
+  const withDiscord = new Set(
+    ((islandRes.data as { registration_member_id: string; discord_user_id: string | null }[] | null) ?? []).filter((m) => m.discord_user_id).map((m) => m.registration_member_id),
+  );
+  const names = new Map(((memberRes.data as { id: string; full_name: string | null }[] | null) ?? []).map((m) => [m.id, m.full_name ?? ""]));
+  const ready = lettersReady(settings);
+  return letters.map((l) => ({
+    memberId: l.registration_member_id,
+    number: l.number,
+    studentName: l.full_name_th || names.get(l.registration_member_id) || "",
+    school: l.school,
+    teamName: l.team_name,
+    status: letterStatus(l, ready, withDiscord.has(l.registration_member_id)),
+  }));
 }

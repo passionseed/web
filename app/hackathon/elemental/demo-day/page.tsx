@@ -7,6 +7,8 @@ import { HomeSignIn } from "@/components/hackathon/elemental/home/HomeSignIn";
 import { Muted, Page } from "@/components/hackathon/elemental/research/ui";
 import { demoDayParentLink } from "@/lib/hackathon/elemental/demo-day-parent-link";
 import { isLate } from "@/lib/hackathon/elemental/demo-day-rsvp";
+import { lettersReady } from "@/lib/hackathon/elemental/demo-day-letter";
+import { loadLetter, loadLetterSettings } from "@/lib/supabase/elemental-demo-day-letters";
 import { findInvitedStudent, loadMyGuests, loadRsvp } from "@/lib/supabase/elemental-demo-day-rsvp";
 import { createClient } from "@/utils/supabase/server";
 
@@ -43,7 +45,12 @@ export default async function DemoDayRsvpPage() {
     );
   }
 
-  const [rsvp, guests] = await Promise.all([loadRsvp(student.memberId), loadMyGuests(student.memberId)]);
+  const [rsvp, guests, letter, letterSettings] = await Promise.all([
+    loadRsvp(student.memberId),
+    loadMyGuests(student.memberId),
+    loadLetter(student.memberId).catch(() => null),
+    loadLetterSettings().catch(() => null),
+  ]);
   const h = await headers();
   const origin = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("x-forwarded-host") ?? h.get("host") ?? "www.passionseed.org"}`;
 
@@ -61,6 +68,7 @@ export default async function DemoDayRsvpPage() {
           letterSchool: rsvp?.letter_school ?? "",
           letterFullNameTh: rsvp?.letter_full_name_th ?? "",
           guests,
+          letter: letter ? { issued: true, ready: letterSettings ? lettersReady(letterSettings) : false } : null,
         }}
         actions={{ chooseAttendance, saveDetails, signHere }}
       />

@@ -3,7 +3,7 @@ jest.mock("server-only", () => ({}));
 
 import { PDFDocument } from "pdf-lib";
 
-import { LETTER_DEFAULTS, letterContent, letterNumberLabel, lettersReady, thaiLongDate } from "../demo-day-letter";
+import { LETTER_DEFAULTS, letterContent, letterNumberLabel, letterStatus, lettersReady, thaiLongDate } from "../demo-day-letter";
 import { renderLetterPdf } from "../demo-day-letter-pdf";
 
 const letter = {
@@ -60,4 +60,18 @@ describe("renderLetterPdf", () => {
     // For eyeballing the layout: LETTER_SAMPLE_OUT=/path/sample.pdf
     if (process.env.LETTER_SAMPLE_OUT) (await import("node:fs")).writeFileSync(process.env.LETTER_SAMPLE_OUT, pdf);
   }, 30000);
+});
+
+describe("letterStatus", () => {
+  const row = { version: 1, sent_version: 0, send_outcome: null as null | "sent" | "closed" | "failed" | "no_discord" };
+  it("names where each letter stands for staff", () => {
+    expect(letterStatus(row, false, true)).toBe("waiting_signature");
+    expect(letterStatus(row, true, false)).toBe("no_discord");
+    expect(letterStatus(row, true, true)).toBe("waiting_bot");
+    expect(letterStatus({ ...row, sent_version: 1, send_outcome: "sent" }, true, true)).toBe("sent");
+    expect(letterStatus({ ...row, sent_version: 1, send_outcome: "closed" }, true, true)).toBe("dm_closed");
+    expect(letterStatus({ ...row, send_outcome: "failed" }, true, true)).toBe("failed");
+    // A fixed letter goes back in the queue.
+    expect(letterStatus({ version: 2, sent_version: 1, send_outcome: "sent" }, true, true)).toBe("waiting_bot");
+  });
 });

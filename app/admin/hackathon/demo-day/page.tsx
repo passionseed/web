@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 
 import { DemoDayAdmin } from "@/components/admin/hackathon/elemental/DemoDayAdmin";
+import { DemoDayLetters } from "@/components/admin/hackathon/elemental/DemoDayLetters";
+import { adminLetters, loadLetterSettings } from "@/lib/supabase/elemental-demo-day-letters";
 import { requireAdmin } from "@/lib/admin/requireAdmin";
 import { listAnswersForAdmin } from "@/lib/supabase/elemental-demo-day-rsvp";
 
@@ -11,9 +13,11 @@ export const metadata: Metadata = { title: "Demo Day RSVP" };
 export default async function AdminDemoDayPage() {
   await requireAdmin();
   let data: Awaited<ReturnType<typeof listAnswersForAdmin>> | null = null;
+  let letters: Awaited<ReturnType<typeof adminLetters>> = [];
+  let settings: Awaited<ReturnType<typeof loadLetterSettings>> | null = null;
   let failed = false;
   try {
-    data = await listAnswersForAdmin();
+    [data, letters, settings] = await Promise.all([listAnswersForAdmin(), adminLetters(), loadLetterSettings()]);
   } catch (error) {
     failed = true;
     console.error("[admin demo day] load failed", error instanceof Error ? error.message : "error");
@@ -31,7 +35,10 @@ export default async function AdminDemoDayPage() {
           Couldn&apos;t load. If this is the first run, migration 20261209120000_elemental_demo_day_rsvp.sql isn&apos;t applied yet.
         </p>
       ) : (
-        <DemoDayAdmin teams={data.teams} totals={data.totals} />
+        <>
+          {settings && <DemoDayLetters settings={settings} letters={letters} />}
+          <DemoDayAdmin teams={data.teams} totals={data.totals} />
+        </>
       )}
     </div>
   );

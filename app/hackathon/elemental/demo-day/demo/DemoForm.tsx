@@ -12,7 +12,7 @@ export function DemoForm() {
       teamName="ทีมตัวอย่าง"
       parentLink="https://www.passionseed.org/hackathon/elemental/demo-day/parent/demo"
       late={false}
-      initial={{ attending: null, parentSigned: null, letterWanted: false, letterSchool: "", letterFullNameTh: "", guests: [] }}
+      initial={{ attending: null, parentSigned: null, letterWanted: false, letterSchool: "", letterFullNameTh: "", guests: [], letter: null }}
       actions={{
         chooseAttendance: async () => (await wait(), { ok: true }),
         saveDetails: async () => (await wait(), { ok: true, guestsAlreadyListed: 0 }),

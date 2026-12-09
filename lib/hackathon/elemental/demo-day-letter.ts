@@ -88,3 +88,18 @@ export function letterContent(l: LetterInput, s: LetterSettings): LetterContent 
     contactLine: `ติดต่อ ${s.contact.trim() || LETTER_DEFAULTS.contact}`,
   };
 }
+
+export type LetterStatus = "waiting_signature" | "waiting_bot" | "sent" | "dm_closed" | "no_discord" | "failed";
+
+/** Where a letter stands, for the admin list. */
+export function letterStatus(
+  row: { version: number; sent_version: number; send_outcome: "sent" | "closed" | "failed" | "no_discord" | null },
+  ready: boolean,
+  hasDiscord: boolean,
+): LetterStatus {
+  if (!ready) return "waiting_signature";
+  if (row.sent_version >= row.version) return row.send_outcome === "closed" ? "dm_closed" : "sent";
+  if (!hasDiscord) return "no_discord";
+  if (row.send_outcome === "failed") return "failed";
+  return "waiting_bot";
+}

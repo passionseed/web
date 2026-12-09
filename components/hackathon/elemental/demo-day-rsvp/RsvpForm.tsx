@@ -20,6 +20,8 @@ export type RsvpInitial = {
   letterSchool: string;
   letterFullNameTh: string;
   guests: Guest[];
+  /** The invitation letter: issued once they asked; ready once staff signed it. */
+  letter: { issued: boolean; ready: boolean } | null;
 };
 
 /** The server actions, passed in so the demo page and tests can use stand-ins. */
@@ -85,7 +87,10 @@ export function RsvpForm({
       }
       const r = await actions.saveDetails(form);
       if (!r.ok) setError(r.error);
-      else setSavedNote([COPY.saved, r.guestsAlreadyListed ? COPY.guestsAlreadyListed(r.guestsAlreadyListed) : ""].filter(Boolean).join(" "));
+      else
+        setSavedNote(
+          [COPY.saved, letterWanted ? COPY.letterComing : "", r.guestsAlreadyListed ? COPY.guestsAlreadyListed(r.guestsAlreadyListed) : ""].filter(Boolean).join(" "),
+        );
     });
 
   const share = async () => {
@@ -242,6 +247,14 @@ export function RsvpForm({
                   <span className="text-sm font-semibold">{COPY.letterFullName}</span>
                   <input className={fieldClass} style={fieldStyle} maxLength={200} value={letterFullNameTh} onChange={(e) => setLetterFullNameTh(e.target.value)} />
                 </label>
+                {initial.letter?.issued &&
+                  (initial.letter.ready ? (
+                    <a href="/api/hackathon/elemental/demo-day/letter" className={primaryClass} style={outline}>
+                      {COPY.letterDownload}
+                    </a>
+                  ) : (
+                    <Muted>{COPY.letterComing}</Muted>
+                  ))}
               </>
             )}
           </section>

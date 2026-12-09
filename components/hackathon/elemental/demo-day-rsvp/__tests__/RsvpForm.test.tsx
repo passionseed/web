@@ -9,6 +9,7 @@ const initial: RsvpInitial = {
   letterSchool: "",
   letterFullNameTh: "",
   guests: [],
+  letter: null,
 };
 
 function actions(): jest.Mocked<RsvpActions> {
@@ -77,5 +78,16 @@ describe("RsvpForm", () => {
     await waitFor(() =>
       expect(a.saveDetails).toHaveBeenCalledWith({ letterWanted: true, letterSchool: "รร.ตัวอย่าง", letterFullNameTh: "ด.ญ.เอ ทดสอบ", guests: [] }),
     );
+  });
+
+  it("tells a student who asked for a letter that it comes on Discord once signed", () => {
+    renderForm(actions(), { attending: true, letterWanted: true, letterSchool: "รร.เอ", letterFullNameTh: "ด.ญ.เอ", letter: { issued: true, ready: false } });
+    expect(screen.getByText(/ส่งให้ทาง Discord/)).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /ดาวน์โหลดหนังสือเชิญ/ })).toBeNull();
+  });
+
+  it("offers the signed letter as a download", () => {
+    renderForm(actions(), { attending: true, letterWanted: true, letterSchool: "รร.เอ", letterFullNameTh: "ด.ญ.เอ", letter: { issued: true, ready: true } });
+    expect(screen.getByRole("link", { name: /ดาวน์โหลดหนังสือเชิญ/ })).toHaveAttribute("href", "/api/hackathon/elemental/demo-day/letter");
   });
 });
