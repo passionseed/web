@@ -11,10 +11,15 @@ jest.mock("next/headers", () => ({
 const mockAfterWork: Promise<unknown>[] = [];
 jest.mock("next/server", () => ({ after: (fn: () => unknown) => void mockAfterWork.push(Promise.resolve(fn())) }));
 const mockNotify = jest.fn(async (..._a: unknown[]) => "sent");
-jest.mock("@/lib/hackathon/elemental/demo-day-guest-discord", () => ({ notifyGuestSignup: (...a: unknown[]) => mockNotify(...a) }));
+const mockCapAlert = jest.fn(async () => "sent");
+jest.mock("@/lib/hackathon/elemental/demo-day-guest-discord", () => ({
+  notifyGuestSignup: (...a: unknown[]) => mockNotify(...a),
+  notifyConfirmCapReached: () => mockCapAlert(),
+}));
 const mockEmail = jest.fn(async (..._a: unknown[]) => "sent");
 jest.mock("@/lib/hackathon/elemental/demo-day-guest-email", () => ({
   CONFIRMS_PER_HOUR: 30,
+  CONFIRMS_PER_IP_PER_HOUR: 3,
   sendGuestEmail: (...a: unknown[]) => mockEmail(...a),
 }));
 
@@ -88,6 +93,27 @@ describe("submitGuestSignup", () => {
     const result = await submit(IDLE, form(good));
     expect(result.status).toBe("sent");
     expect(mockEmail).not.toHaveBeenCalled();
+    mockCheckRateLimit.mockImplementation(async () => mockLimit);
+  });
+
+  it("stops confirmations to one network before it can use up the shared cap", async () => {
+    mockCheckRateLimit.mockImplementation(async (key: unknown) =>
+      String(key).startsWith("demo-day-guest:confirm-email:") && !String(key).endsWith(":all")
+        ? { allowed: false, remaining: 0, resetAt: new Date() }
+        : mockLimit,
+    );
+    expect((await submit(IDLE, form(good))).status).toBe("sent");
+    expect(mockEmail).not.toHaveBeenCalled();
+    mockCheckRateLimit.mockImplementation(async () => mockLimit);
+  });
+
+  it("tells staff on Discord once, when a confirmation reaches the hourly cap", async () => {
+    mockCheckRateLimit.mockImplementation(async (key: unknown) =>
+      String(key).endsWith(":all") ? { allowed: true, remaining: 0, resetAt: new Date() } : mockLimit,
+    );
+    await submit(IDLE, form(good));
+    expect(mockEmail).toHaveBeenCalledTimes(1);
+    expect(mockCapAlert).toHaveBeenCalledTimes(1);
     mockCheckRateLimit.mockImplementation(async () => mockLimit);
   });
 

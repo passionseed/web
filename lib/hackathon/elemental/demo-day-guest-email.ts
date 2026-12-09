@@ -21,6 +21,8 @@ export type GuestEmailKind = "confirm" | "reminder";
 
 /** Confirmations sent across all guests in one hour: a cap on what a scripted form flood can send. */
 export const CONFIRMS_PER_HOUR = 30;
+/** Confirmations to one network (IP) in one hour, so one source can't use up the shared cap. */
+export const CONFIRMS_PER_IP_PER_HOUR = 3;
 
 /**
  * The inbox an address delivers to, so "a.b+x@gmail.com" and "ab@gmail.com" count as one:

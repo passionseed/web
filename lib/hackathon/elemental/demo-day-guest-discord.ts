@@ -45,8 +45,8 @@ export function guestDiscordMessage(input: GuestInput): string {
   ].join("\n");
 }
 
-/** Post one sign-up to the staff channel. Never throws. Logs no form data. */
-export async function notifyGuestSignup(input: GuestInput): Promise<"sent" | "skipped" | "failed"> {
+/** Posts one fixed-format line to the staff channel. Never throws. */
+async function postToStaff(content: string): Promise<"sent" | "skipped" | "failed"> {
   const token = process.env.DISCORD_BOT_TOKEN;
   if (!token) return "skipped";
   const channel = process.env.DEMO_DAY_GUESTS_DISCORD_CHANNEL_ID || ADMIN_CHAT_CHANNEL_ID;
@@ -55,7 +55,7 @@ export async function notifyGuestSignup(input: GuestInput): Promise<"sent" | "sk
       method: "POST",
       headers: { Authorization: `Bot ${token}`, "Content-Type": "application/json" },
       // flags 4 = SUPPRESS_EMBEDS: no link previews.
-      body: JSON.stringify({ content: guestDiscordMessage(input), allowed_mentions: { parse: [] }, flags: 4 }),
+      body: JSON.stringify({ content, allowed_mentions: { parse: [] }, flags: 4 }),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
     if (res.ok) return "sent";
@@ -65,4 +65,16 @@ export async function notifyGuestSignup(input: GuestInput): Promise<"sent" | "sk
     console.error("[demo day guests] discord post failed", error instanceof Error ? error.name : "error");
     return "failed";
   }
+}
+
+/** Post one sign-up to the staff channel. Never throws. Logs no form data. */
+export async function notifyGuestSignup(input: GuestInput): Promise<"sent" | "skipped" | "failed"> {
+  return postToStaff(guestDiscordMessage(input));
+}
+
+export const CONFIRM_CAP_MESSAGE = `⚠️ Demo Day: ส่งอีเมลยืนยันครบโควตาชั่วโมงนี้แล้ว อาจมีคนยิงฟอร์มรัว ๆ ผู้ลงทะเบียนชั่วโมงนี้จะไม่ได้อีเมลยืนยัน (ยังลงทะเบียนได้ปกติ และจะได้อีเมลเตือนวันศุกร์) เช็กรายชื่อ: <${STAFF_LIST_URL}>`;
+
+/** Tells staff the hourly confirmation cap tripped, so a flood is seen, not silent. */
+export async function notifyConfirmCapReached(): Promise<"sent" | "skipped" | "failed"> {
+  return postToStaff(CONFIRM_CAP_MESSAGE);
 }
