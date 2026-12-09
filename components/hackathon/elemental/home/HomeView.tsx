@@ -38,6 +38,7 @@ import { CONNECT_DISCORD_LABEL, ConnectDiscord } from "../ConnectDiscord";
 import { StepCardBody, stepCardFrame, type StepCardContent } from "./StepCardBody";
 import { TeamBoardCard } from "./TeamBoardCard";
 import { TeamRoomCard } from "./TeamRoomCard";
+import { DemoDayCard } from "@/components/hackathon/elemental/demo-day-rsvp/DemoDayCard";
 import { DISCORD_OUTCOME_COPY, DiscordOutcomeNote } from "../PaidAccount";
 import { PaidInvite } from "../PaidInvite";
 import { BuddySection, joinNotes, Team, whoAndPeople } from "../PayView";
@@ -501,6 +502,8 @@ export function HomeView({ data, now, discordOutcome, lobby, demo }: Props) {
             {phaseLineTh(phase, now)}
           </p>
 
+          {/* Invited teams' Demo Day form (Angpao, 2026-12-09), above the next step: it has its own deadline. */}
+          {data.demoDay && <DemoDayCard state={data.demoDay.state} />}
           <NowCard step={step} data={data} now={now} demo={demo} />
           {shown && shown !== "joined" && (
             <div className="space-y-1">
