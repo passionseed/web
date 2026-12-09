@@ -119,7 +119,8 @@ export const QA_SESSIONS: QaSession[] = [
  * RDCW's tier is "(fill in)" there (no recorded value), so it sits with the
  * smallest. Files: public/hackathon/elemental/sponsor/.
  */
-const TIER_H = { t10k: 80, t5k: 54, t1k: 38 } as const;
+// Ten logos since Ichitan and Lactasoy joined (Big, 2026-12-09), so every tier is a little smaller to fit one row.
+const TIER_H = { t10k: 70, t5k: 48, t1k: 34 } as const;
 /**
  * The *-trim files are the originals with their empty margins cut (sharp
  * trim), so the height is the visible mark's. RDCW's mark is a pale square
@@ -133,7 +134,11 @@ const SPONSORS: { name: string; src: string; w: number; h: number; tier: keyof t
   { name: "DHA Siamwalla", src: "dhas-trim.png", w: 159, h: 191, tier: "t5k" },
   { name: "De La Lita", src: "delalita-trim.png", w: 640, h: 360, tier: "t5k" },
   { name: "Cocori", src: "cocori-trim.png", w: 362, h: 330, tier: "t5k" },
-  { name: "AI-Kid School", src: "ai-kid-school-trim.png", w: 200, h: 57, tier: "t1k", height: 36 },
+  // ฿5,500 in products (brain sponsors-and-speakers.md, Big 2026-12-08). The group logo, trimmed.
+  { name: "Ichitan", src: "ichitan-trim.png", w: 875, h: 887, tier: "t5k" },
+  // Added by Big 2026-12-09; value not in the brain, so the smallest tier. Their 2019 logo (Wikimedia Commons), a blue box, so no multiply blend.
+  { name: "Lactasoy", src: "lactasoy.png", w: 600, h: 312, tier: "t1k", blend: false },
+  { name: "AI-Kid School", src: "ai-kid-school-trim.png", w: 200, h: 57, tier: "t1k", height: 32 },
   { name: "RDCW Slip Verify", src: "rdcw-slip-verify-trim.png", w: 256, h: 256, tier: "t1k", height: 46, blend: false },
 ];
 
@@ -179,7 +184,7 @@ const LINK_LINE = QA_COPY.linkLater.split("ที่นี่");
 
 function SponsorBand({ story }: { story: boolean }) {
   return (
-    <div className="relative flex items-center justify-between" style={{ background: EL.cream, padding: story ? `36px ${PAD}px 150px` : `28px ${PAD}px`, gap: 20 }}>
+    <div className="relative flex items-center justify-between" style={{ background: EL.cream, padding: story ? `36px ${PAD}px 150px` : `28px ${PAD}px`, gap: 14 }}>
       {SPONSORS.map((s) => {
         const h = s.height ?? TIER_H[s.tier];
         return (
