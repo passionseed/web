@@ -92,3 +92,10 @@ Then empty the bucket `hackathon-demo-day-signatures`.
 ```bash
 pnpm exec jest --no-watchman --coverage=false demo-day elemental-demo-day demoday DemoDayCard
 ```
+
+## Turning it on for students
+
+Nothing reaches students until Angpao says so (2026-12-09). Two switches, both off by default:
+
+- `ELEMENTAL_DEMO_DAY_STUDENTS=open` on the web: invited students see the Demo Day card on their home page and can use the form. While it's off, the form says "ยังไม่เปิด", and staff test links still work.
+- `ELEMENTAL_DEMO_DAY=elemental-2026` on the bot: the invite post in team channels, the Thursday reminder and the letter DMs.

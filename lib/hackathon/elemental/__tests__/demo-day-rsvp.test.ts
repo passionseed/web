@@ -3,6 +3,7 @@
 import {
   DEMO_DAY,
   DEMO_DAY_INFO_TH,
+  demoDayOpenToStudents,
   isLate,
   parentSignSchema,
   rsvpFormSchema,
@@ -136,5 +137,13 @@ describe("isLate", () => {
   it("turns late after Thu 10 Dec 21:00 Bangkok", () => {
     expect(isLate(new Date("2026-12-10T20:59:00+07:00"))).toBe(false);
     expect(isLate(new Date("2026-12-10T21:01:00+07:00"))).toBe(true);
+  });
+});
+
+describe("demoDayOpenToStudents (Angpao, 2026-12-09: don't notify students until told)", () => {
+  it("is off unless ELEMENTAL_DEMO_DAY_STUDENTS=open", () => {
+    expect(demoDayOpenToStudents({})).toBe(false);
+    expect(demoDayOpenToStudents({ ELEMENTAL_DEMO_DAY_STUDENTS: "yes" })).toBe(false);
+    expect(demoDayOpenToStudents({ ELEMENTAL_DEMO_DAY_STUDENTS: "open" })).toBe(true);
   });
 });

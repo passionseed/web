@@ -7,7 +7,7 @@ import { COPY } from "@/components/hackathon/elemental/demo-day-rsvp/copy";
 import { testTokenFrom } from "@/lib/hackathon/elemental/demo-day-test-session";
 import { requestOrigin } from "@/lib/hackathon/elemental/request-origin";
 import { findTestStudent } from "@/lib/supabase/elemental-demo-day-testers";
-import { parentSignSchema, rsvpFormSchema, type RsvpForm } from "@/lib/hackathon/elemental/demo-day-rsvp";
+import { demoDayOpenToStudents, parentSignSchema, rsvpFormSchema, type RsvpForm } from "@/lib/hackathon/elemental/demo-day-rsvp";
 import {
   findInvitedStudent,
   saveAttendance,
@@ -33,6 +33,7 @@ async function student(): Promise<InvitedStudent | Fail> {
     const t = await findTestStudent(testToken);
     if (t) return t;
   }
+  if (!demoDayOpenToStudents()) return { ok: false, error: COPY.notOpenYet };
   const {
     data: { user },
   } = await (await createClient()).auth.getUser();

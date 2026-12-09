@@ -6,7 +6,7 @@ import { RsvpForm } from "@/components/hackathon/elemental/demo-day-rsvp/RsvpFor
 import { HomeSignIn } from "@/components/hackathon/elemental/home/HomeSignIn";
 import { Muted, Page } from "@/components/hackathon/elemental/research/ui";
 import { demoDayParentLink } from "@/lib/hackathon/elemental/demo-day-parent-link";
-import { isLate } from "@/lib/hackathon/elemental/demo-day-rsvp";
+import { demoDayOpenToStudents, isLate } from "@/lib/hackathon/elemental/demo-day-rsvp";
 import { testTokenFrom } from "@/lib/hackathon/elemental/demo-day-test-session";
 import { findTestStudent } from "@/lib/supabase/elemental-demo-day-testers";
 import { lettersReady } from "@/lib/hackathon/elemental/demo-day-letter";
@@ -41,6 +41,14 @@ export default async function DemoDayRsvpPage() {
     );
   }
 
+  // Real students only once Angpao opens it (ELEMENTAL_DEMO_DAY_STUDENTS=open); test links always.
+  if (!testStudent && !demoDayOpenToStudents()) {
+    return (
+      <Page eyebrow={COPY.eyebrow} title={COPY.title}>
+        <p>{COPY.notOpenYet}</p>
+      </Page>
+    );
+  }
   const student = testStudent ?? (user ? await findInvitedStudent(user) : null);
   if (!student) {
     return (

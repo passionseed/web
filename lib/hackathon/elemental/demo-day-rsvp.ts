@@ -25,6 +25,16 @@ export const DEMO_DAY_INFO_TH = [
   "ตอบแบบฟอร์มนี้ภายในวันพฤหัสบดีที่ 10 ธ.ค. เวลา 21:00 น.",
 ] as const;
 
+/**
+ * Whether real students see the Demo Day card and form (Angpao, 2026-12-09: "make sure
+ * it doesn't notify students in a team yet until I tell you"). Off unless
+ * ELEMENTAL_DEMO_DAY_STUDENTS=open; staff test links work either way. The bot has its
+ * own switch (ELEMENTAL_DEMO_DAY), also off by default.
+ */
+export function demoDayOpenToStudents(env: Record<string, string | undefined> = process.env): boolean {
+  return env.ELEMENTAL_DEMO_DAY_STUDENTS?.trim() === "open";
+}
+
 export function isLate(now: Date = new Date()): boolean {
   return now.getTime() > DEMO_DAY.deadline.getTime();
 }

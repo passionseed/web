@@ -16,7 +16,7 @@ import { findInvitedStudent, loadRsvp } from "@/lib/supabase/elemental-demo-day-
 import { loadTeamStyleCard, readBoardName } from "@/lib/supabase/hackathon-team-style";
 
 import { loadBeforeStart } from "./before-start";
-import { rsvpState } from "./demo-day-rsvp";
+import { demoDayOpenToStudents, rsvpState } from "./demo-day-rsvp";
 import { elementalCommunityLinks, elementalIslandUrl, elementalMentorsUrl, elementalTeamUpUrl } from "./community-links";
 import type { HomeData, HomeNameStyle } from "./home-facts";
 import { shareOpen } from "./share";
@@ -72,6 +72,7 @@ export async function loadHome(user: User): Promise<HomeData | null> {
 
 /** The Demo Day card's state for an invited student (Angpao, 2026-12-09). Null when not invited, or on any error: the home never breaks because of it. */
 async function loadDemoDay(user: User): Promise<{ state: ReturnType<typeof rsvpState> } | null> {
+  if (!demoDayOpenToStudents()) return null;
   try {
     const student = await findInvitedStudent(user);
     if (!student) return null;
