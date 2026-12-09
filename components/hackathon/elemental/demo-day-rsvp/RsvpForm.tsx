@@ -31,7 +31,8 @@ export type RsvpActions = {
   signHere: (input: SignInput) => Promise<SignResult>;
 };
 
-const sectionStyle = { boxShadow: `inset 0 0 0 1px ${EL.ink}22` } as const;
+/** Sections are plain blocks under a thin rule: no cards inside cards (Angpao, 2026-12-09). */
+const sectionStyle = { borderTop: `1px solid ${EL.ink}1f` } as const;
 const choice = (on: boolean) => (on ? filled : outline);
 
 function thaiWhen(iso: string): string {
@@ -124,7 +125,7 @@ export function RsvpForm({
 
       {attending === true && (
         <>
-          <section className="space-y-3 rounded-2xl p-5" style={sectionStyle}>
+          <section className="space-y-3 pt-6" style={sectionStyle}>
             <h2 className="text-xl font-semibold">{COPY.parentHeading}</h2>
             <Muted>{COPY.parentWhy}</Muted>
             {signed && (
@@ -176,11 +177,11 @@ export function RsvpForm({
             )}
           </section>
 
-          <section className="space-y-3 rounded-2xl p-5" style={sectionStyle}>
+          <section className="space-y-3 pt-6" style={sectionStyle}>
             <h2 className="text-xl font-semibold">{COPY.guestsHeading}</h2>
             <Muted>{COPY.guestsHelp}</Muted>
             {guests.map((g, i) => (
-              <div key={i} className="space-y-2 rounded-xl bg-white/50 p-3">
+              <div key={i} className="space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-sm font-semibold">#{i + 1}</span>
                   <button type="button" className="min-h-10 px-2 text-sm underline" onClick={() => setGuests((gs) => gs.filter((_, j) => j !== i))}>
@@ -226,7 +227,7 @@ export function RsvpForm({
             )}
           </section>
 
-          <section className="space-y-3 rounded-2xl p-5" style={sectionStyle}>
+          <section className="space-y-3 pt-6" style={sectionStyle}>
             <h2 className="text-xl font-semibold">{COPY.letterHeading}</h2>
             <Muted>{COPY.letterHelp}</Muted>
             <div className="grid grid-cols-2 gap-3">

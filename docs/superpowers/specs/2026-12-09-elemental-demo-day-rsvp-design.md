@@ -170,4 +170,6 @@ Target: a preview for Angpao on the evening of Wed 9 Dec, live by Thu 10 Dec mor
   - The bot DMs it to the student. Angpao chose a DM over the team channel, as a fourth exception to "the bot never DMs students".
   - Staff can download every letter on the admin page and send it themselves.
   - The signer is Big (Bunyasit Fang). Angpao is providing his signature, uploaded on the admin page; letters are held until it is there.
-  - PassionSeed's Thai address isn't in the brain, so it is a field on the admin page, empty until staff fill it in.
+  - No PassionSeed address on the letter (Angpao). The letter carries the PassionSeed logo as a letterhead.
+- The consent document is written as an official หนังสือให้ความยินยอม with the PassionSeed logo. The form is plain sections under thin rules, not boxes inside boxes.
+- Letters go out as soon as they are issued and signed by staff, without waiting for the parent's signature (Angpao).

@@ -40,12 +40,12 @@ Angpao's rule: consent is a signature drawn by hand, not an upload or a tick.
 
 A student who asks for a letter gets one when they press ส่งคำตอบ:
 - **Number:** PS-ELM 027 onwards. The 1 Dec school letters used 001 to 026.
-- **Content:** an official Thai letter addressed to their school's director, giving the student, the team, the date, the time and the venue (`lib/hackathon/elemental/demo-day-letter.ts`).
+- **Content:** an official Thai letter on a PassionSeed letterhead (logo and wordmark, `lib/hackathon/elemental/letter-assets/`), addressed to their school's director, giving the student, the team, the date, the time and the venue (`lib/hackathon/elemental/demo-day-letter.ts`).
 - **Drawing:** a one-page A4 PDF, drawn with `@napi-rs/canvas`, which shapes Thai correctly. It is redrawn on every download, so a fixed school name or a newly uploaded signature shows straight away.
 - **Corrections:** changing the school or name raises the letter's version, and the bot sends the new copy.
 
 On `/admin/hackathon/demo-day`, "Invitation letters" holds:
-- the signer's name and title, the organisation, its address and the contact shown on the letter;
+- the signer's name and title, the organisation and the contact shown on the letter (no address: Angpao, 2026-12-09);
 - **the signer's signature and an optional stamp** (PNG or JPEG, private bucket `hackathon-demo-day-letters`);
 - every letter, with a "Download PDF" link for sending by hand, and its Discord status.
 

@@ -41,6 +41,13 @@ function draw(canvas: HTMLElement, y: number) {
 }
 
 describe("ParentSignPanel: a full consent document, signed by hand", () => {
+  it("is an official document with the PassionSeed logo", () => {
+    panel();
+    expect(screen.getByRole("heading", { name: "หนังสือให้ความยินยอมของผู้ปกครอง" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "PassionSeed" })).toBeInTheDocument();
+    expect(screen.getByText(/ได้อ่านและทำความเข้าใจข้อความในหนังสือฉบับนี้โดยตลอดแล้ว/)).toBeInTheDocument();
+  });
+
   it("shows the whole agreement, not just a photo tick: the day, travel, care, health, photos and personal data", () => {
     panel();
     for (const heading of [/รายละเอียดงาน/, /การเดินทาง/, /การดูแลนักเรียน/, /สุขภาพและเหตุฉุกเฉิน/, /การถ่ายภาพและวิดีโอ/, /ข้อมูลส่วนบุคคล/, /การถอนความยินยอม/]) {

@@ -50,8 +50,7 @@ export function ParentSignPanel({
   }
 
   return (
-    <div className="space-y-4 rounded-2xl bg-white/60 p-4 sm:p-5" style={{ boxShadow: `inset 0 0 0 1px ${EL.ink}22` }}>
-      <h3 className="text-lg font-semibold">{COPY.parentTitle}</h3>
+    <div className="space-y-5">
       <Muted>{COPY.readFirst}</Muted>
       <ConsentDocument studentName={studentName} teamName={teamName} />
       <label className="block space-y-1">

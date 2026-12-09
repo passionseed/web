@@ -9,8 +9,8 @@ import { COPY } from "./copy";
 /** The day's facts, shown before anything is asked (Angpao, 2026-12-09). */
 export function InfoCard() {
   return (
-    <section className="space-y-3 rounded-2xl bg-white/60 p-5" style={{ boxShadow: `inset 0 0 0 1px ${EL.ink}22` }}>
-      <ul className="space-y-2 text-[15px] leading-relaxed">
+    <section className="space-y-3">
+      <ul className="list-disc space-y-1.5 pl-5 text-[16px] leading-relaxed" style={{ color: EL.ink }}>
         {DEMO_DAY_INFO_TH.map((line) => (
           <li key={line}>{line}</li>
         ))}
