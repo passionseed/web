@@ -295,3 +295,24 @@ describe("final review fixes", () => {
     expect(await lettersCsv()).toContain("รร.บี");
   });
 });
+
+describe("the invitation letter", () => {
+  it("issues the student's letter when they ask for one, and updates it when they fix the school", async () => {
+    const fake = setup();
+    const a = (await findInvitedStudent(user("user-a")))!;
+    await saveAttendance(a, true);
+    await saveRsvpDetails(a, { letterWanted: true, letterSchool: "รร.เอ", letterFullNameTh: "ด.ญ.เอ ทดสอบ", guests: [] });
+    expect(fake.tables.elemental_demo_day_letters).toHaveLength(1);
+    expect(fake.tables.elemental_demo_day_letters[0]).toMatchObject({ number: 27, school: "รร.เอ", full_name_th: "ด.ญ.เอ ทดสอบ", team_name: "เมนิเฟส", version: 1 });
+    await saveRsvpDetails(a, { letterWanted: true, letterSchool: "รร.เอวิทยา", letterFullNameTh: "ด.ญ.เอ ทดสอบ", guests: [] });
+    expect(fake.tables.elemental_demo_day_letters[0]).toMatchObject({ number: 27, school: "รร.เอวิทยา", version: 2 });
+  });
+
+  it("issues nothing when no letter is wanted", async () => {
+    const fake = setup();
+    const a = (await findInvitedStudent(user("user-a")))!;
+    await saveAttendance(a, true);
+    await saveRsvpDetails(a, { letterWanted: false, guests: [] });
+    expect(fake.tables.elemental_demo_day_letters ?? []).toHaveLength(0);
+  });
+});

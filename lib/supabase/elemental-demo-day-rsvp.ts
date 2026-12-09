@@ -21,6 +21,7 @@ import {
 } from "@/lib/hackathon/elemental/demo-day-rsvp";
 import { extractDiscordIdentity } from "@/lib/projectseed/discord";
 import { ELEMENTAL_EVENT_EDITION } from "@/lib/supabase/elemental";
+import { issueLetter } from "@/lib/supabase/elemental-demo-day-letters";
 import { createAdminClient } from "@/utils/supabase/admin";
 
 /**
@@ -228,6 +229,10 @@ export async function saveRsvpDetails(student: InvitedStudent, form: RsvpForm, n
     .eq("edition", ED)
     .eq("registration_member_id", student.memberId);
   if (error) fail("details", error);
+  // The invitation letter for school (Angpao, 2026-12-09): made, or updated, as soon as they ask.
+  if (form.letterWanted && form.letterSchool && form.letterFullNameTh) {
+    await issueLetter({ memberId: student.memberId, teamName: student.teamName }, form.letterSchool, form.letterFullNameTh, now);
+  }
 
   const keep = new Set(guests.map((g) => contactKey(g.contact)?.join(":")).filter(Boolean));
   // Guest rows this student created that they no longer list: hand over or delete.

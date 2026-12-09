@@ -80,6 +80,10 @@ export function fakeSupabase(tables: Tables) {
         uploads.set(`${bucket}/${path}`, { bytes, contentType: o?.contentType });
         return { data: { path }, error: null };
       },
+      download: async (path: string) => {
+        const f = uploads.get(`${bucket}/${path}`);
+        return f ? { data: new Blob([new Uint8Array(f.bytes)]), error: null } : { data: null, error: { message: "not found", statusCode: "404" } };
+      },
       createSignedUrl: async (path: string, seconds: number) => ({ data: { signedUrl: `https://signed/${bucket}/${path}?ttl=${seconds}` }, error: null }),
       remove: async (paths: string[]) => {
         for (const p of paths) uploads.delete(`${bucket}/${p}`);
