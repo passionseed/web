@@ -1,0 +1,225 @@
+/**
+ * @jest-environment node
+ */
+jest.mock("server-only", () => ({}));
+jest.mock("@/utils/supabase/admin", () => ({ createAdminClient: jest.fn() }));
+
+import type { User } from "@supabase/supabase-js";
+
+import { createAdminClient } from "@/utils/supabase/admin";
+import { demoDayParentToken } from "@/lib/hackathon/elemental/demo-day-parent-link";
+import type { Stroke } from "@/lib/hackathon/elemental/demo-day-rsvp";
+
+import { fakeSupabase, type Tables } from "./helpers/fake-supabase";
+import {
+  findByParentToken,
+  findInvitedStudent,
+  inviteTeam,
+  lettersCsv,
+  listAnswersForAdmin,
+  loadRsvp,
+  revokeInvite,
+  saveAttendance,
+  saveParentSignature,
+  saveRsvpDetails,
+} from "../elemental-demo-day-rsvp";
+
+process.env.SUPABASE_SERVICE_ROLE_KEY = "test-key";
+const ED = "elemental-2026";
+
+function world(): Tables {
+  return {
+    hackathon_event_registrations: [
+      { id: "reg-a", event_slug: ED, status: "paid", user_id: "user-a", team_id: "web-1", created_at: "2026-12-01" },
+      { id: "reg-b", event_slug: ED, status: "paid", user_id: "user-b", team_id: "web-1", created_at: "2026-12-01" },
+      { id: "reg-c", event_slug: ED, status: "paid", user_id: "user-c", team_id: "web-2", created_at: "2026-12-01" },
+    ],
+    hackathon_event_registration_members: [
+      { id: "mem-a", registration_id: "reg-a", position: 1, full_name: "เด็กเอ", nickname: "เอ" },
+      { id: "mem-b", registration_id: "reg-b", position: 1, full_name: "เด็กบี", nickname: "บี" },
+      { id: "mem-c", registration_id: "reg-c", position: 1, full_name: "เด็กซี", nickname: null },
+    ],
+    elemental_teams: [
+      { id: "team-1", edition: ED, element: "fire", slot: 88, project_name: "เมนิเฟส", hackathon_team_id: "web-1" },
+      { id: "team-2", edition: ED, element: "water", slot: 16, project_name: "มานอนอ้วน", hackathon_team_id: "web-2" },
+    ],
+    elemental_members: [
+      { id: "em-a", edition: ED, registration_member_id: "mem-a", team_id: "team-1" },
+      { id: "em-b", edition: ED, registration_member_id: "mem-b", team_id: "team-1" },
+      { id: "em-c", edition: ED, registration_member_id: "mem-c", team_id: "team-2" },
+    ],
+    elemental_demo_day_invites: [{ id: "inv-1", edition: ED, team_id: "team-1", revoked_at: null }],
+    elemental_demo_day_rsvps: [],
+    elemental_demo_day_guests: [],
+  };
+}
+
+const user = (id: string) => ({ id, identities: [], user_metadata: {}, app_metadata: {} }) as unknown as User;
+const sig: Stroke[] = [
+  Array.from({ length: 40 }, (_, i) => ({ x: 50 + i * 5, y: 80 + (i % 7), t: i * 10 })),
+  Array.from({ length: 40 }, (_, i) => ({ x: 50 + i * 5, y: 130 + (i % 5), t: 400 + i * 10 })),
+];
+const signInput = { parentName: "สมศรี", relationship: "แม่", photoOk: true, strokes: sig, mode: "in_person" as const, ip: "1.2.3.4", userAgent: "jest" };
+
+function setup(t: Tables = world()) {
+  const fake = fakeSupabase(t);
+  (createAdminClient as jest.Mock).mockReturnValue(fake.client);
+  return fake;
+}
+
+describe("findInvitedStudent", () => {
+  it("finds a student on an invited team", async () => {
+    setup();
+    const s = await findInvitedStudent(user("user-a"));
+    expect(s).toMatchObject({ memberId: "mem-a", teamId: "team-1", teamName: "เมนิเฟส", plot: "fire-88" });
+  });
+
+  it("returns null for a student whose team isn't invited", async () => {
+    setup();
+    expect(await findInvitedStudent(user("user-c"))).toBeNull();
+  });
+
+  it("returns null once the team's invite is revoked (Review Focus 4)", async () => {
+    const t = world();
+    (t.elemental_demo_day_invites[0] as { revoked_at: string | null }).revoked_at = "2026-12-10T01:00:00Z";
+    setup(t);
+    expect(await findInvitedStudent(user("user-a"))).toBeNull();
+  });
+
+  it("uses the island team, not the sign-up's web team, when they differ", async () => {
+    const t = world();
+    // Student C signed up on web team 1 but moved to island team 2 (not invited).
+    (t.hackathon_event_registrations[2] as { team_id: string }).team_id = "web-1";
+    setup(t);
+    expect(await findInvitedStudent(user("user-c"))).toBeNull();
+  });
+});
+
+describe("answers", () => {
+  it("saves attendance, then refuses details while not coming", async () => {
+    setup();
+    const s = (await findInvitedStudent(user("user-a")))!;
+    await saveAttendance(s, false, new Date("2026-12-09T12:00:00Z"));
+    expect(await saveRsvpDetails(s, { letterWanted: false, guests: [] })).toEqual({ state: "not_attending" });
+    await saveAttendance(s, true, new Date("2026-12-09T12:00:00Z"));
+    expect((await loadRsvp("mem-a"))?.attending).toBe(true);
+  });
+
+  it("marks an answer after the deadline late", async () => {
+    setup();
+    const s = (await findInvitedStudent(user("user-a")))!;
+    await saveAttendance(s, true, new Date("2026-12-10T14:30:00Z"));
+    expect((await loadRsvp("mem-a"))?.late).toBe(true);
+  });
+
+  it("keeps one guest row when two students invite the same teacher (Review Focus 3)", async () => {
+    const fake = setup();
+    const a = (await findInvitedStudent(user("user-a")))!;
+    const b = (await findInvitedStudent(user("user-b")))!;
+    await saveAttendance(a, true);
+    await saveAttendance(b, true);
+    const teacher = { name: "ครูเอ", contact: "081-234-5678", relationship: "teacher" as const };
+    expect(await saveRsvpDetails(a, { letterWanted: false, guests: [teacher] })).toEqual({ state: "saved", guestsSaved: 1, guestsAlreadyListed: 0 });
+    expect(await saveRsvpDetails(b, { letterWanted: false, guests: [teacher] })).toEqual({ state: "saved", guestsSaved: 0, guestsAlreadyListed: 1 });
+    expect(fake.tables.elemental_demo_day_guests).toHaveLength(1);
+    expect(fake.tables.elemental_demo_day_guests[0]).toMatchObject({ phone: "0812345678", guest_type: "school", invited_by_member_id: "mem-a" });
+  });
+
+  it("replaces the student's own guests when they edit the list", async () => {
+    const fake = setup();
+    const a = (await findInvitedStudent(user("user-a")))!;
+    await saveAttendance(a, true);
+    await saveRsvpDetails(a, { letterWanted: false, guests: [{ name: "แม่", contact: "mom@example.com", relationship: "parent" }] });
+    await saveRsvpDetails(a, { letterWanted: true, letterSchool: "รร.ตัวอย่าง", letterFullNameTh: "ด.ญ.เอ ทดสอบ", guests: [] });
+    expect(fake.tables.elemental_demo_day_guests).toHaveLength(0);
+    expect(await loadRsvp("mem-a")).toMatchObject({ letter_wanted: true, letter_school: "รร.ตัวอย่าง" });
+  });
+});
+
+describe("saveParentSignature", () => {
+  it("stores the drawn strokes and a server-rendered PNG", async () => {
+    const fake = setup();
+    const a = (await findInvitedStudent(user("user-a")))!;
+    await saveAttendance(a, true);
+    expect(await saveParentSignature("mem-a", signInput)).toBe("ok");
+    const row = await loadRsvp("mem-a");
+    expect(row).toMatchObject({ parent_name: "สมศรี", parent_relationship: "แม่", parent_photo_ok: true, parent_sign_mode: "in_person" });
+    expect(row?.parent_signed_at).toBeTruthy();
+    expect(row?.parent_signature_strokes).toEqual(sig);
+    const file = fake.uploads.get(`hackathon-demo-day-signatures/${ED}/mem-a.png`);
+    expect(file?.contentType).toBe("image/png");
+    expect(file?.bytes.subarray(1, 4).toString()).toBe("PNG");
+  });
+
+  it("refuses a signature that isn't drawn", async () => {
+    setup();
+    const a = (await findInvitedStudent(user("user-a")))!;
+    await saveAttendance(a, true);
+    expect(await saveParentSignature("mem-a", { ...signInput, strokes: "data:image/png;base64,AAAA" })).toBe("not_drawn");
+  });
+
+  it("refuses once the student says they're not coming (Review Focus 1)", async () => {
+    setup();
+    const a = (await findInvitedStudent(user("user-a")))!;
+    await saveAttendance(a, true);
+    await saveAttendance(a, false);
+    expect(await saveParentSignature("mem-a", signInput)).toBe("not_attending");
+  });
+
+  it("refuses for a team whose invite was revoked", async () => {
+    const t = world();
+    setup(t);
+    const a = (await findInvitedStudent(user("user-a")))!;
+    await saveAttendance(a, true);
+    (t.elemental_demo_day_invites[0] as { revoked_at: string | null }).revoked_at = "2026-12-10T01:00:00Z";
+    expect(await saveParentSignature("mem-a", signInput)).toBe("not_invited");
+  });
+});
+
+describe("findByParentToken", () => {
+  it("finds the student behind a parent's link, and nobody for a made-up one", async () => {
+    setup();
+    const found = await findByParentToken(demoDayParentToken("mem-b"));
+    expect(found?.student.memberId).toBe("mem-b");
+    expect(await findByParentToken("x".repeat(43))).toBeNull();
+  });
+
+  it("is not the hackathon parent-consent token", async () => {
+    expect(demoDayParentToken("mem-a")).not.toBe(demoDayParentToken("mem-b"));
+  });
+});
+
+describe("admin", () => {
+  it("invites and revokes a team", async () => {
+    const fake = setup();
+    await inviteTeam("team-2", "admin-1");
+    expect(await findInvitedStudent(user("user-c"))).not.toBeNull();
+    await revokeInvite("team-2");
+    expect(await findInvitedStudent(user("user-c"))).toBeNull();
+    expect(fake.tables.elemental_demo_day_invites.filter((r) => r.team_id === "team-2")).toHaveLength(1);
+  });
+
+  it("lists every invited student with their state", async () => {
+    setup();
+    const a = (await findInvitedStudent(user("user-a")))!;
+    await saveAttendance(a, true);
+    const list = await listAnswersForAdmin();
+    expect(list.teams).toHaveLength(1);
+    expect(list.teams[0].students.map((s) => [s.memberId, s.state])).toEqual([
+      ["mem-a", "waiting_parent"],
+      ["mem-b", "none"],
+    ]);
+    expect(list.totals).toMatchObject({ invitedStudents: 2, coming: 1, notComing: 0, noAnswer: 1, waitingParent: 1 });
+  });
+
+  it("exports the letter requests as a formula-safe CSV with a byte-order mark", async () => {
+    setup();
+    const a = (await findInvitedStudent(user("user-a")))!;
+    await saveAttendance(a, true);
+    await saveRsvpDetails(a, { letterWanted: true, letterSchool: "=HYPERLINK(1)", letterFullNameTh: "ด.ญ.เอ ทดสอบ", guests: [] });
+    const csv = await lettersCsv();
+    expect(csv.startsWith("﻿school,full_name_th,team,plot\n")).toBe(true);
+    expect(csv).toContain("'=HYPERLINK(1)");
+    expect(csv).toContain("fire-88");
+  });
+});
