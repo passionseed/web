@@ -1,0 +1,63 @@
+/** @jest-environment node */
+jest.mock("server-only", () => ({}));
+
+import { PDFDocument } from "pdf-lib";
+
+import { LETTER_DEFAULTS, letterContent, letterNumberLabel, lettersReady, thaiLongDate } from "../demo-day-letter";
+import { renderLetterPdf } from "../demo-day-letter-pdf";
+
+const letter = {
+  number: 27,
+  issuedAt: new Date("2026-12-09T08:00:00Z"),
+  school: "โรงเรียนตัวอย่างวิทยา",
+  fullNameTh: "เด็กหญิงตัวอย่าง ทดสอบ",
+  teamName: "เมนิเฟส",
+};
+const settings = { ...LETTER_DEFAULTS, signerName: "นายตัวอย่าง ผู้ลงนาม", hasSignature: true, hasStamp: false };
+
+describe("Demo Day letter content", () => {
+  it("numbers letters from PS-ELM 027 in the Buddhist year", () => {
+    expect(letterNumberLabel(27)).toBe("ที่ PS-ELM 027/2569");
+    expect(letterNumberLabel(105)).toBe("ที่ PS-ELM 105/2569");
+  });
+
+  it("dates the letter in Thai, Bangkok time", () => {
+    expect(thaiLongDate(new Date("2026-12-09T20:00:00Z"))).toBe("10 ธันวาคม 2569");
+  });
+
+  it("is addressed to the school's director and names the student, team, date, time and venue", () => {
+    const c = letterContent(letter, settings);
+    expect(c.salutation).toBe("เรียน ผู้อำนวยการโรงเรียนตัวอย่างวิทยา");
+    const body = c.paragraphs.join(" ");
+    for (const part of ["เด็กหญิงตัวอย่าง ทดสอบ", "เมนิเฟส", "12 ธันวาคม 2569", "11:00", "13:00", "17:00", "CSII", "จุฬาลงกรณ์มหาวิทยาลัย"]) {
+      expect(body).toContain(part);
+    }
+    expect(body).not.toContain("—");
+    expect(c.subject).toContain("Demo Day");
+    expect(c.contactLine).toContain("events@passionseed.org");
+  });
+
+  it("adds 'โรงเรียน' when the student typed only the school's name", () => {
+    expect(letterContent({ ...letter, school: "สวนกุหลาบวิทยาลัย" }, settings).salutation).toBe("เรียน ผู้อำนวยการโรงเรียนสวนกุหลาบวิทยาลัย");
+  });
+
+  it("is ready to send only with a signer and a signature", () => {
+    expect(lettersReady({ ...LETTER_DEFAULTS, hasSignature: false, hasStamp: false })).toBe(false);
+    expect(lettersReady({ ...settings, signerName: "" })).toBe(false);
+    expect(lettersReady(settings)).toBe(true);
+  });
+});
+
+describe("renderLetterPdf", () => {
+  it("makes a one-page A4 PDF", async () => {
+    const pdf = await renderLetterPdf(letterContent(letter, settings), {});
+    expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
+    const doc = await PDFDocument.load(pdf);
+    expect(doc.getPageCount()).toBe(1);
+    const { width, height } = doc.getPage(0).getSize();
+    expect(Math.round(width)).toBe(595);
+    expect(Math.round(height)).toBe(842);
+    // For eyeballing the layout: LETTER_SAMPLE_OUT=/path/sample.pdf
+    if (process.env.LETTER_SAMPLE_OUT) (await import("node:fs")).writeFileSync(process.env.LETTER_SAMPLE_OUT, pdf);
+  }, 30000);
+});
