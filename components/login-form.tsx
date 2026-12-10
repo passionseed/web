@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowUpRight, Loader2 } from "lucide-react";
 import { SiDiscord, SiGoogle } from "@icons-pack/react-simple-icons";
 
+import { Wordmark } from "@/components/brand/Wordmark";
 import { createClient } from "@/utils/supabase/client";
 import space from "@/components/shift/next/shiftNext.module.css";
 import styles from "@/components/auth/login.module.css";
@@ -13,7 +14,6 @@ type Provider = "discord" | "google";
 
 /** Where the person is headed, shown so a redirect to login does not feel like a dead end. */
 export type LoginContext = {
-  tag: string;
   /** Lines of the heading. */
   title: string[];
   description: string;
@@ -54,14 +54,10 @@ export function LoginForm({ next = "/", context }: { next?: string; context?: Lo
 
   return (
     <section className={styles.copy} aria-labelledby="login-title">
-      <p className={space.missionTag}>
-        <span className={space.liveDot} aria-hidden="true" />
-        {context?.tag ?? "Your next chapter"}
-      </p>
       {context?.board ? (
         <BoardInvite board={context.board} />
       ) : (
-        <p className={`${styles.brand} ${space.wordmarkText}`}>PassionSeed</p>
+        <p className={styles.brand}><Wordmark /></p>
       )}
       {context ? (
         <>

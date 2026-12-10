@@ -18,12 +18,9 @@
 }
 
 .brand {
-  margin-top: 1.5rem;
-  font-family: var(--latin);
   font-size: clamp(38px, 5vw, 62px);
-  font-weight: 500;
   line-height: 1.2;
-  letter-spacing: -0.055em;
+  color: var(--star, #fff);
 }
 
 .title {

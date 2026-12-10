@@ -15,9 +15,16 @@ import styles from "./shiftNext.module.css";
 
 const ShiftGlobe = dynamic(() => import("./ShiftGlobe"), { ssr: false });
 
-export function ShiftNextHero({ children, focusThailand = false }: {
+export function ShiftNextHero({
+  children,
+  focusThailand = false,
+  destination = "ประเทศไทย · ออนไลน์บน Discord",
+}: {
   children: ReactNode;
+  /** Turn the planet to face Bangkok and hold it there. */
   focusThailand?: boolean;
+  /** Label under Bangkok once the planet arrives; null hides it. */
+  destination?: string | null;
 }) {
   const scene = useShiftGlobeScene();
   const [ready, setReady] = useState(false);
@@ -37,9 +44,9 @@ export function ShiftNextHero({ children, focusThailand = false }: {
         </>
       )}
       {focusThailand && <div className={styles.focusShade} aria-hidden="true" />}
-      {focusThailand && (
+      {focusThailand && destination && (
         <div className={styles.destination} data-arrived={scene ? scene.arrived : arrived} aria-hidden="true">
-          ประเทศไทย · ออนไลน์บน Discord
+          {destination}
         </div>
       )}
       <div className={styles.heroFade} aria-hidden="true" />

@@ -28,7 +28,6 @@ export const dynamic = "force-dynamic";
 async function loginContext(next: string): Promise<LoginContext | undefined> {
   if (next === "/calendar" || next.startsWith("/calendar?")) {
     return {
-      tag: "Community calendar",
       title: ["เข้าสู่ระบบ", "แล้วดูนัดของเพื่อน"],
       description: "เข้าสู่ระบบแล้วจะพากลับไปที่นัดนี้ทันที กด \"ไปด้วย\" ให้เพื่อนรู้ว่าเราจะมา ครั้งแรกก็ใช้ปุ่มเดียวกันได้เลย",
     };
@@ -38,14 +37,12 @@ async function loginContext(next: string): Promise<LoginContext | undefined> {
   const board = token ? await previewByToken(token).catch(() => null) : null;
   if (board) {
     return {
-      tag: "Whiteboard invite",
       title: ["เข้าสู่ระบบ", "แล้วเข้าบอร์ดเลย"],
       description: "ใช้บัญชี Google หรือ Discord แล้วจะพาเข้าบอร์ดนี้ทันที ครั้งแรกก็ใช้ปุ่มเดียวกันได้เลย ไม่ต้องสมัครแยก",
       board,
     };
   }
   return {
-    tag: "Whiteboard",
     title: ["เข้าสู่ระบบ", "เพื่อเปิดไวท์บอร์ด"],
     description: "บอร์ดเปิดให้เฉพาะสมาชิก PassionSeed เข้าสู่ระบบแล้วจะพากลับไปที่บอร์ดทันที ครั้งแรกก็ใช้ปุ่มเดียวกันได้เลย",
   };
@@ -91,7 +88,7 @@ export default async function LoginPage({
   return (
     <div className={`${space.page} ${styles.scene} font-bai-jamjuree antialiased`} lang="th">
       <ShiftNextCosmos />
-      <ShiftNextHero>
+      <ShiftNextHero focusThailand destination={null}>
         <ShiftTopBar back={{ href: "/", label: "กลับหน้าแรก" }} />
         <div className={styles.scrim} aria-hidden="true" />
         <div className={`${space.container} ${styles.inner}`}>
