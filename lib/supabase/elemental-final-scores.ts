@@ -40,7 +40,7 @@ export function isMissingRelation(error: { code?: string; message?: string } | n
 type TeamRow = { id: string; hackathon_team_id: string | null; element: string; handin_url: string | null; finalist_at?: string | null };
 type HandinRow = { team_id: string | null; project_name: string | null; video_url: string | null; description: string | null; prototype_url: string | null };
 
-export type ScoringTeam = ScoringTeamSource & { handedIn: boolean; finalist: boolean };
+export type ScoringTeam = ScoringTeamSource & { handedIn: boolean; finalist: boolean; /** When staff ticked it as a finalist; null when not one. */ finalistAt: string | null };
 
 const TEAM_COLUMNS = "id, hackathon_team_id, element, handin_url";
 
@@ -70,7 +70,7 @@ export async function loadScoringTeams(elements: OwnerElement[] | "all", db: Db 
     const { label } = ownerTeamLabel({ id: t.id, hackathonTeamId: t.hackathon_team_id, boardName: board?.name ?? null, boardHidden: board?.hidden ?? false });
     const h = t.hackathon_team_id ? handins.get(t.hackathon_team_id) : undefined;
     const handin = h ? { projectName: h.project_name, videoUrl: h.video_url, description: h.description, prototypeUrl: h.prototype_url } : null;
-    return [{ id: t.id, label, element, handin, botClipUrl: t.handin_url, handedIn: Boolean(h) || Boolean(t.handin_url), finalist: Boolean(t.finalist_at) }];
+    return [{ id: t.id, label, element, handin, botClipUrl: t.handin_url, handedIn: Boolean(h) || Boolean(t.handin_url), finalist: Boolean(t.finalist_at), finalistAt: t.finalist_at ?? null }];
   });
 }
 

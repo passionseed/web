@@ -8,8 +8,8 @@ lock and export, the formula, and what Big has not decided yet.
 
 | Who | Page | What they do |
 |---|---|---|
-| Judge (problem owner) | `/hackathon/elemental/owner/scores` | Sees the finalists they score and the submitted work (or "ยังไม่ส่งงาน"), gives 1 to 5 on each of the four criteria, adds an optional comment, saves per team. Linked from the owner page for orgs that said they judge. |
-| Staff | `/admin/hackathon/elemental/scores` | Ticks the finalists (one checkbox per team, grouped by element, saved at once, count per element). Per team: each judge's total, mean, judge count, spread, sorted by mean; short teams flagged; lock switch; CSV export; enter a score for a judge. |
+| Judge (problem owner) | `/hackathon/elemental/owner/scores` | The judge desk: the finalists they score in pitch order, one at a time, with the submitted work (or "ยังไม่ส่งงาน"), a note box, 1 to 5 on each of the four criteria, saved by itself. Linked from the owner page for orgs that said they judge. Design: [elemental-judge-desk.md](elemental-judge-desk.md). |
+| Staff | `/admin/hackathon/elemental/scores` | Ticks the finalists (one checkbox per team, grouped by element, saved at once, count per element). Sets the pitch order per element. Per team: each judge's total, mean, judge count, spread, sorted by mean; short teams flagged; lock switch; CSV export; enter a score for a judge. |
 
 A judge reaches the page with their owner login (session cookie), or with the
 signed owner link staff already send (`?o=<org>&el=<element>&s=<signature>`,
