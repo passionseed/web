@@ -75,7 +75,7 @@ export function HandInForm({
   const [showEnglish, setShowEnglish] = useState(Boolean(existing?.projectNameEn || existing?.problemEn || existing?.solutionEn));
   const [uploading, setUploading] = useState<Uploading>(null);
   // An older hand-in (a link and a description only) still needs the new parts saved.
-  const [saved, setSaved] = useState(Boolean(existing?.coverImageUrl));
+  const [saved, setSaved] = useState(Boolean(existing?.problemTh && existing.screenshotUrls.length > 0));
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -117,10 +117,9 @@ export function HandInForm({
     problemTh.trim().length < 10 && "ปัญหา",
     description.trim().length < 20 && "วิธีแก้",
     !video && "คลิป",
-    !cover && "รูปปก",
     shots.length === 0 && "ภาพหน้าจอ",
   ].filter((m): m is string => Boolean(m));
-  const total = 7;
+  const total = 6;
 
   function submit() {
     setError(null);
@@ -156,36 +155,38 @@ export function HandInForm({
 
   const busy = pending || uploading !== null;
   const teamElementTh = teamElement ? ELEMENTAL.elements.find((e) => e.key === teamElement)?.th : null;
+  const switching = Boolean(teamElement && element && element !== teamElement);
 
   return (
     <div className="space-y-8 pb-36">
       <Section n={1} title="ธาตุของผลงาน">
-        {teamElement ? (
-          <div className="space-y-1">
-            <p className="text-lg font-semibold">
-              <span aria-hidden="true">{ELEMENT_EMOJI[teamElement]}</span> {teamElementTh}
-            </p>
-            <Muted>ธาตุของทีม กรรมการธาตุนี้ตัดสินผลงาน ถ้าต้องเปลี่ยน ทักสตาฟใน Discord</Muted>
-          </div>
-        ) : (
-          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="ธาตุของผลงาน">
-            {ELEMENTAL.elements.map((e) => {
-              const on = element === e.key;
-              return (
-                <button
-                  key={e.key}
-                  type="button"
-                  role="radio"
-                  aria-checked={on}
-                  onClick={() => edit(setElement, e.key)}
-                  className="min-h-11 rounded-full px-4 py-2 text-base font-semibold"
-                  style={on ? filled : { boxShadow: `inset 0 0 0 1px ${EL.ink}33` }}
-                >
-                  <span aria-hidden="true">{ELEMENT_EMOJI[e.key as ElementKey]}</span> {e.th}
-                </button>
-              );
-            })}
-          </div>
+        <Muted>
+          {teamElement
+            ? `ตอนนี้ทีมอยู่ธาตุ${teamElementTh} เปลี่ยนได้ถ้าผลงานเข้ากับธาตุอื่นมากกว่า กรรมการของธาตุที่เลือกจะตัดสินผลงาน`
+            : "เลือกธาตุที่ผลงานแก้ปัญหา กรรมการของธาตุนี้จะตัดสินผลงาน"}
+        </Muted>
+        <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="ธาตุของผลงาน">
+          {ELEMENTAL.elements.map((e) => {
+            const on = element === e.key;
+            return (
+              <button
+                key={e.key}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                onClick={() => edit(setElement, e.key)}
+                className="min-h-11 rounded-full px-4 py-2 text-base font-semibold"
+                style={on ? filled : { boxShadow: `inset 0 0 0 1px ${EL.ink}33` }}
+              >
+                <span aria-hidden="true">{ELEMENT_EMOJI[e.key as ElementKey]}</span> {e.th}
+              </button>
+            );
+          })}
+        </div>
+        {switching && (
+          <p className="text-[15px] font-semibold" style={{ color: EL.ember }} role="status">
+            กดส่งแล้ว ทีมจะย้ายจากธาตุ{teamElementTh}ไปธาตุ{ELEMENTAL.elements.find((e) => e.key === element)?.th} ห้องทีมใน Discord ย้ายตามด้วย
+          </p>
         )}
       </Section>
 
@@ -244,7 +245,7 @@ export function HandInForm({
         />
       </Section>
 
-      <Section n={4} title="รูปปก">
+      <Section n={4} title="รูปปก (ถ้ามี)">
         <Muted>รูปแนวนอน 16:9 ที่เห็นแล้วรู้ว่าผลงานคืออะไร · {HANDIN_UPLOADS.cover.labelTh}</Muted>
         {cover && (
           // eslint-disable-next-line @next/next/no-img-element -- a fresh upload or a Backblaze URL, shown as is

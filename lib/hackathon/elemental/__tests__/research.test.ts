@@ -174,7 +174,7 @@ describe("hand-in", () => {
     expect(handInOpen(new Date(HAND_IN_DEADLINE.getTime() - 1000))).toBe(true);
     expect(handInOpen(new Date(HAND_IN_DEADLINE.getTime() + 1000))).toBe(false);
   });
-  it("needs Thai name, element, problem, solution, a cover and 1 to 4 screenshots; English is optional", () => {
+  it("needs Thai name, element, problem, solution and 1 to 4 screenshots; English and the cover are optional", () => {
     const ok = {
       projectName: "ดินดี",
       element: "earth",
@@ -188,6 +188,7 @@ describe("hand-in", () => {
     expect(handInSchema.safeParse({ ...ok, prototypeUrl: "javascript:alert(1)" }).success).toBe(false);
     expect(handInSchema.safeParse({ ...ok, description: "สั้น" }).success).toBe(false);
     expect(handInSchema.safeParse({ ...ok, element: "metal" }).success).toBe(false);
+    expect(handInSchema.safeParse({ ...ok, cover: "" }).success).toBe(true);
     expect(handInSchema.safeParse({ ...ok, screenshots: [] }).success).toBe(false);
     expect(handInSchema.safeParse({ ...ok, screenshots: ["a", "b", "c", "d", "e"] }).success).toBe(false);
   });

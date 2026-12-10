@@ -287,7 +287,8 @@ const optionalText = (max: number) => z.string().trim().max(max).optional().defa
 
 /**
  * The gallery-style hand-in (Angpao, 2026-12-10): Thai required, English
- * optional, the element as the track. Files arrive as refs (handin-uploads.ts):
+ * optional, the element as the track (teams may change it here,
+ * Angpao 2026-12-10), the cover optional. Files arrive as refs (handin-uploads.ts):
  * a key the team just uploaded, or the URL already saved on its hand-in.
  */
 export const handInSchema = z.object({
@@ -300,7 +301,7 @@ export const handInSchema = z.object({
   solutionEn: optionalText(1000),
   prototypeUrl: z.union([httpsUrl, z.literal("")]).optional(),
   video: z.string().trim().max(500).optional().default(""),
-  cover: z.string().trim().min(1, "ใส่รูปปก").max(500),
+  cover: z.string().trim().max(500).optional().default(""),
   screenshots: z.array(z.string().trim().min(1).max(500)).min(1, "ใส่ภาพหน้าจออย่างน้อย 1 รูป").max(4, "ภาพหน้าจอได้สูงสุด 4 รูป"),
 });
 export type HandInInput = z.input<typeof handInSchema>;
