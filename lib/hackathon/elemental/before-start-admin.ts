@@ -122,6 +122,11 @@ function parentStep(m: BeforeStartAdminMember): PendingStep | null {
   }
 }
 
+/** Nothing left for this member before the team can hand in (the same test as the rows below). */
+export function memberReady(reg: Pick<BeforeStartAdminReg, "solo">, m: BeforeStartAdminMember): boolean {
+  return !(reg.solo && !m.answered) && parentStep(m) === null;
+}
+
 function since(reg: BeforeStartAdminReg, m: BeforeStartAdminMember, parent: PendingStep | null) {
   if ((parent === "parent_declined" || parent === "parent_withdrawn") && m.parentDecidedAt) {
     return { since: m.parentDecidedAt, sinceLabel: parent === "parent_declined" ? "declined" : "withdrew" };
