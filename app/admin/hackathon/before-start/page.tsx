@@ -35,6 +35,7 @@ function Counts({ c }: { c: BeforeStartAdminCounts }) {
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
       <Count label="Paid students ready" value={c.ready} note={`of ${c.students} paid`} />
       <Count label="Teams that can't hand in yet" value={c.teamsLocked} note={`of ${c.teams} teams · ${c.handIns} handed in`} />
+      <Count label="No certificate yet" value={c.noCertificate} note="Under 20 with no parent's yes" />
       <Count label="Questionnaire not answered" value={c.needQuestionnaire} />
       <Count
         label="Parent sign-off pending"
@@ -92,8 +93,9 @@ function OfflineList({ rows }: { rows: BeforeStartOfflineRow[] }) {
 }
 
 /**
- * Paid Elemental students still holding up their team's hand-in: the start
- * questionnaire, or (under 20) a parent's sign-off. Admin only. Shows names
+ * Paid Elemental students with a step left: the start questionnaire, or
+ * (under 20) a parent's sign-off. Only the questionnaire or a parent's no
+ * stops the team's hand-in; no parent's yes means no certificate. Admin only. Shows names
  * and where each one is stuck, never answers, research choices or parent
  * emails. Contact details are on Sign-ups and slips.
  *
@@ -124,8 +126,9 @@ export default async function BeforeStartAdminPage() {
       <div>
         <h2 className="text-lg font-medium tracking-tight">Before the hand-in</h2>
         <p className="text-sm text-muted-foreground">
-          A team can hand in on the web only when every paid member has answered the start questionnaire and, under 20,
-          has a parent&apos;s sign-off. Hand-ins close {HAND_IN_TH}.
+          A team can hand in on the web when every paid member has answered the start questionnaire and no parent has
+          said no. A parent who hasn&apos;t answered doesn&apos;t stop the team, but that student gets no certificate
+          until the parent says yes. Hand-ins close {HAND_IN_TH}.
         </p>
       </div>
 
@@ -157,6 +160,12 @@ export default async function BeforeStartAdminPage() {
                           <li key={s}>{PENDING_STEP_LABEL[s]}</li>
                         ))}
                       </ul>
+                      {r.noCertificate && (
+                        <p className="mt-1 inline-block rounded bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-900">
+                          No certificate until the parent says yes
+                        </p>
+                      )}
+                      {!r.blocksHandIn && <p className="mt-1 text-xs text-muted-foreground">Doesn&apos;t stop the team&apos;s hand-in</p>}
                       {r.canMarkOffline && (
                         <div className="mt-2">
                           <MarkOfflineConsent memberId={r.memberId} name={r.name} />

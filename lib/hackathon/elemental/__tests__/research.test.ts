@@ -7,7 +7,9 @@ import {
   handInOpen,
   handInSchema,
   maskEmail,
+  certificateAllowed,
   memberReady,
+  parentBlocksHandIn,
   offlineConsentAllowed,
   offlineConsentSchema,
   parentDone,
@@ -101,8 +103,10 @@ describe("parent sign-off staff recorded from LINE or paper", () => {
 });
 
 describe("memberReady", () => {
-  it("needs both the questionnaire and, under 20, the parent's yes", () => {
-    expect(memberReady({ ...base, start_answered_at: at }, true)).toBe(false);
+  it("needs the questionnaire; a parent who hasn't answered doesn't hold up the hand-in (Angpao, 2026-12-10)", () => {
+    expect(memberReady({ ...base, start_answered_at: at }, true)).toBe(true);
+    expect(memberReady({ ...base, parent_email: "p@x.com", start_answered_at: at }, true)).toBe(true);
+    expect(memberReady({ ...base, parent_declined_at: at, start_answered_at: at }, true)).toBe(false);
     expect(memberReady({ ...base, parent_consented_at: at }, true)).toBe(false);
     expect(memberReady({ ...base, parent_consented_at: at, start_answered_at: at }, true)).toBe(true);
     expect(memberReady({ ...base, age: 21, start_answered_at: at }, true)).toBe(true);
@@ -135,7 +139,8 @@ describe("a group sign-up (security review of #451)", () => {
   it("isn't held up by a questionnaire nobody on it can answer: the parent is the only step", () => {
     expect(memberReady({ ...base, parent_consented_at: at }, false)).toBe(true);
     expect(memberReady({ ...base, parent_offline_consent_at: at }, false)).toBe(true);
-    expect(memberReady({ ...base, parent_email: "p@x.com" }, false)).toBe(false);
+    expect(memberReady({ ...base, parent_email: "p@x.com" }, false)).toBe(true);
+    expect(memberReady({ ...base, parent_declined_at: at }, false)).toBe(false);
     expect(memberReady({ ...base, age: 21 }, false)).toBe(true);
   });
 
@@ -304,5 +309,16 @@ describe("researchVoice: the student's research choice comes from their own Disc
     for (const line of [...Object.values(RESEARCH_VOICE_TH), RESEARCH_VOICE_LATER_TH]) {
       expect(line).not.toMatch(/—|น้อง/);
     }
+  });
+});
+
+describe("no certificate without a parent's yes (Angpao, 2026-12-10)", () => {
+  it("lets the team hand in while a parent hasn't answered, and stops it on a parent's no", () => {
+    expect((["not_needed", "not_sent", "waiting", "agreed", "agreed_offline"] as const).map(parentBlocksHandIn)).toEqual([false, false, false, false, false]);
+    expect((["declined", "withdrawn"] as const).map(parentBlocksHandIn)).toEqual([true, true]);
+  });
+  it("gives a certificate only to adults and members whose parent said yes", () => {
+    expect((["not_needed", "agreed", "agreed_offline"] as const).map(certificateAllowed)).toEqual([true, true, true]);
+    expect((["not_sent", "waiting", "declined", "withdrawn"] as const).map(certificateAllowed)).toEqual([false, false, false, false]);
   });
 });

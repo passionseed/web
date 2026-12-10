@@ -11,7 +11,9 @@ import { ADULT_AGE, contactEmailSchema } from "./registration";
  * After paying and connecting Discord (which makes the PassionSeed account),
  * every member answers the start questionnaire, and a parent of anyone under
  * 20 signs from an emailed link. Neither step blocks Discord or the
- * workshops; a team can hand in only when every paid member has done both.
+ * workshops. Since 2026-12-10 (Angpao) a team can hand in once every paid
+ * member has answered the questionnaire and no parent has said no; a member
+ * under 20 with no parent's yes yet gets no certificate until there is one.
  *
  * Research use is separate and optional: it needs a yes from the student and,
  * under 20, from the parent too. Saying no changes nothing else.
@@ -117,9 +119,27 @@ export type ParentState =
   | "declined"
   | "withdrawn";
 
-/** The parent states that don't hold up the team's hand-in. */
+/** The parent step is done: no parent needed, or the parent said yes (on the link, or recorded by staff). */
 export function parentStateDone(s: ParentState): boolean {
   return s === "not_needed" || s === "agreed" || s === "agreed_offline";
+}
+
+/**
+ * A parent who hasn't answered yet no longer holds up the team's hand-in
+ * (Angpao, 2026-12-10): the team hands in, and that member gets no
+ * certificate until the parent says yes (certificateAllowed). A parent's own
+ * no, declined or withdrawn, still holds it up.
+ */
+export function parentBlocksHandIn(s: ParentState): boolean {
+  return s === "declined" || s === "withdrawn";
+}
+
+/**
+ * Who may get a certificate: a member under 20 only with a parent's yes.
+ * Anything that makes or sends a certificate must check this per member.
+ */
+export function certificateAllowed(s: ParentState): boolean {
+  return parentStateDone(s);
 }
 
 /** The member columns these rules read (hackathon_event_registration_members). */
@@ -245,15 +265,16 @@ export const RESEARCH_VOICE_LATER_TH =
   "เรื่องงานวิจัยต้องเลือกเองด้วย Discord ของเรา ส่งคำตอบชุดนี้ได้เลย แล้วค่อยเข้าด้วย Discord มาเลือกทีหลัง";
 
 /**
- * Both steps done: this member doesn't hold up the team's hand-in. The
- * questionnaire only counts where the member can answer it (a one-person
- * sign-up); in a group, the parent's sign-off is the only step.
+ * This member doesn't hold up the team's hand-in: the parent hasn't said no,
+ * and the questionnaire is answered where the member can answer it (a
+ * one-person sign-up). A parent who hasn't answered yet doesn't hold it up;
+ * that member just gets no certificate (certificateAllowed).
  */
 export function memberReady(
   m: ParentRow & Pick<MemberResearchRow, "start_answered_at">,
   questionnaireRequired: boolean,
 ): boolean {
-  return parentDone(m) && (!questionnaireRequired || Boolean(m.start_answered_at));
+  return !parentBlocksHandIn(parentState(m)) && (!questionnaireRequired || Boolean(m.start_answered_at));
 }
 
 /** One member's "before you start" card is done: the questionnaire where they owe it, and the parent. */

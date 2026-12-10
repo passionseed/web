@@ -127,7 +127,8 @@ export function BeforeStart({
           ก่อนเริ่ม
         </h2>
         <p className="text-sm" style={{ color: EL.inkSoft }}>
-          ต้องครบทุกคนในทีมก่อนส่งผลงาน ({HAND_IN_TH}) ระหว่างนี้เข้า Discord และเวิร์กช็อปได้ตามปกติ
+          ตอบคำถามให้ครบทุกคนในทีมก่อนส่งผลงาน ({HAND_IN_TH}) ถ้าผู้ปกครองยังไม่ยืนยัน ทีมส่งผลงานได้
+          แต่คนนั้นจะยังไม่ได้เกียรติบัตรจนกว่าผู้ปกครองจะยืนยัน ระหว่างนี้เข้า Discord และเวิร์กช็อปได้ตามปกติ
         </p>
         {!data.solo && (
           <p className="text-sm" style={{ color: EL.inkSoft }}>

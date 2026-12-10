@@ -37,7 +37,8 @@ describe("summarizeHandIns", () => {
   const regs = [
     reg("r1", "t1", "ทีมดินดี", [ready]),
     reg("r2", "t1", "ทีมดินดี", [{ ...ready, name: "ปราง" }]),
-    reg("r3", "t2", "ทีมน้ำใส", [{ ...ready, name: "ฟ้า", parent: "waiting" }]),
+    reg("r3", "t2", "ทีมน้ำใส", [{ ...ready, name: "ฟ้า", parent: "declined" }]),
+    reg("r6", "t4", "ทีมลม", [{ ...ready, name: "ซี", parent: "waiting" }]),
     reg("r4", "t3", null, [{ ...ready, name: "บี" }]),
     reg("r5", null, null, [{ ...ready, name: "เอ" }]),
   ];
@@ -53,11 +54,13 @@ describe("summarizeHandIns", () => {
   it("lists teams without a hand-in, ready ones before locked ones, and counts them", () => {
     const s = summarizeHandIns(regs, [handIn("t1", "2026-12-09T01:00:00Z")], new Map([["t3", "https://clip3"]]));
     expect(s.missing.map((m) => [m.team, m.locked, m.botClipUrl])).toEqual([
+      // A parent who hasn't answered doesn't lock the team (Angpao, 2026-12-10); a parent's no does.
+      ["ทีมลม", false, null],
       ["บี", false, "https://clip3"],
       ["เอ", false, null],
       ["ทีมน้ำใส", true, null],
     ]);
-    expect(s.counts).toEqual({ teams: 4, handedIn: 1, missing: 3, missingLocked: 1, botOnly: 1 });
+    expect(s.counts).toEqual({ teams: 5, handedIn: 1, missing: 4, missingLocked: 1, botOnly: 1 });
   });
 
   it("keeps a hand-in whose team isn't among the paid sign-ups, without counting it", () => {

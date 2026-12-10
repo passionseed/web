@@ -8,6 +8,7 @@ import type { AdminHandIn } from "@/lib/hackathon/elemental/hand-ins-admin";
 import {
   OFFLINE_CONSENT_VIA,
   RESEARCH_NOTICE_VERSION,
+  certificateAllowed,
   memberReady,
   parentLinkExpiry,
   parentLinkLive,
@@ -86,6 +87,8 @@ export async function getRegistrationForResearch(payToken: string): Promise<Owne
 export type TeammateReadiness = {
   name: string;
   ready: boolean;
+  /** False while a member under 20 has no parent's yes: no certificate until then. */
+  certificate: boolean;
   parent: ParentState;
   answered: boolean;
   /** False for a member of a group sign-up, who can't answer for themselves (research.ts, soloSignUp). */
@@ -111,6 +114,7 @@ export async function teamReadiness(teamId: string | null, registrationId: strin
     return members.map((m) => ({
       name: (m.nickname || m.full_name || "").trim().split(/\s+/)[0] ?? "",
       ready: memberReady(m, solo),
+      certificate: certificateAllowed(parentState(m)),
       parent: parentState(m),
       answered: Boolean(m.start_answered_at),
       needsAnswers: solo,

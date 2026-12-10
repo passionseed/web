@@ -58,7 +58,9 @@ describe("summarizeBeforeStart", () => {
       parentWaiting: 1,
       parentDeclinedOrWithdrawn: 1,
       parentOffline: 0,
+      noCertificate: 3,
       teams: 4,
+      // t1 (questionnaire), t2 (a parent withdrew) and t3 (questionnaire). A parent who hasn't answered locks nobody.
       teamsLocked: 3,
       handIns: 1,
     });
@@ -159,5 +161,21 @@ describe("a group sign-up (security review of #451)", () => {
     const { counts, rows } = summarizeBeforeStart([reg("s1", [{ ...ready, answered: false }])], 0);
     expect(counts.needQuestionnaire).toBe(1);
     expect(rows[0].steps).toEqual(["questionnaire"]);
+  });
+
+  it("a parent who hasn't answered doesn't lock the team, but marks no certificate (Angpao, 2026-12-10)", () => {
+    const { counts, rows } = summarizeBeforeStart(
+      [
+        reg("r1", [{ ...ready, name: "ฟ้า", parent: "waiting" }, { ...ready, name: "ซี", parent: "not_sent" }]),
+        reg("r2", [{ ...ready, name: "เอ", parent: "declined", parentDecidedAt: "2026-12-03T00:00:00Z" }], { teamId: "t2", teamName: "ทีมน้ำใส" }),
+      ],
+      0,
+    );
+    expect(counts).toMatchObject({ teams: 2, teamsLocked: 1, noCertificate: 3 });
+    expect(Object.fromEntries(rows.map((r) => [r.name, [r.noCertificate, r.blocksHandIn]]))).toEqual({
+      ฟ้า: [true, false],
+      ซี: [true, false],
+      เอ: [true, true],
+    });
   });
 });
