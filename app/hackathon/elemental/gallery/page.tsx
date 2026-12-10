@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 
 import { GalleryGrid } from "@/components/hackathon/elemental/gallery/GalleryGrid";
-import { GalleryShell } from "@/components/hackathon/elemental/gallery/GalleryShell";
+import { GalleryEmpty } from "@/components/hackathon/elemental/gallery/GalleryEmpty";
+import { GalleryHero, GalleryShell } from "@/components/hackathon/elemental/gallery/GalleryShell";
 import { listGallery } from "@/lib/supabase/elemental-gallery";
-
-import { GalleryIntro } from "./intro";
 
 // Reads approved hand-ins on every request, never at build time.
 export const dynamic = "force-dynamic";
@@ -19,9 +18,9 @@ export default async function ElementalGalleryPage() {
   const entries = await listGallery();
   return (
     <GalleryShell>
-      <GalleryIntro count={entries.length} />
+      <GalleryHero count={entries.length} />
       {entries.length === 0 ? (
-        <p className="text-[17px]">ผลงานจะขึ้นที่นี่หลังทีมงานตรวจ กลับมาดูอีกครั้งเร็ว ๆ นี้</p>
+        <GalleryEmpty />
       ) : (
         <GalleryGrid entries={entries} basePath="/hackathon/elemental/gallery" />
       )}
