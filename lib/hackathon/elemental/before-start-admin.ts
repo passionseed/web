@@ -134,7 +134,9 @@ function parentStep(m: BeforeStartAdminMember): PendingStep | null {
  * and the parent hasn't said no. A parent who hasn't answered doesn't count.
  */
 export function memberReady(reg: Pick<BeforeStartAdminReg, "solo">, m: BeforeStartAdminMember): boolean {
-  return !(reg.solo && !m.answered) && !parentBlocksHandIn(m.parent);
+  // Since 2026-12-10 17:55 (Angpao) the start questionnaire doesn't lock the hand-in either: only a parent's no does.
+  void reg;
+  return !parentBlocksHandIn(m.parent);
 }
 
 function since(reg: BeforeStartAdminReg, m: BeforeStartAdminMember, parent: PendingStep | null) {

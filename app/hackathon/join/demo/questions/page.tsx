@@ -36,7 +36,7 @@ export default async function QuestionsDemoPage({ searchParams }: { searchParams
   }
   return (
     <Page eyebrow={`${ELEMENTAL.series} · ${ELEMENTAL.edition}`} title="คำถามก่อนเริ่ม">
-      <p className="text-[15px] leading-relaxed">ตอบครั้งเดียว ใช้เวลาไม่กี่นาที ต้องตอบให้ครบทุกคนในทีมก่อนส่งผลงาน</p>
+      <p className="text-[15px] leading-relaxed">ตอบครั้งเดียว ใช้เวลาไม่กี่นาที</p>
       <Notice title={ELEMENTAL_NOTICE.title} rows={ELEMENTAL_NOTICE.rows} folded />
       <QuestionnaireForm token="demo" memberId="demo" phase="start" sections={sectionsFor("start")} backHref="/hackathon/join/demo?state=paid&start=waiting" researchVoice={voice} demo />
     </Page>

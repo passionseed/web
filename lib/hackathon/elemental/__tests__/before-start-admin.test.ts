@@ -60,8 +60,8 @@ describe("summarizeBeforeStart", () => {
       parentOffline: 0,
       noCertificate: 3,
       teams: 4,
-      // t1 (questionnaire), t2 (a parent withdrew) and t3 (questionnaire). A parent who hasn't answered locks nobody.
-      teamsLocked: 3,
+      // Only t2 (a parent withdrew). The questionnaire or a parent who hasn't answered locks nobody.
+      teamsLocked: 1,
       handIns: 1,
     });
   });
