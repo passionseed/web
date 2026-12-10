@@ -20,6 +20,29 @@ export function isHandInUploadKind(v: unknown): v is HandInUploadKind {
   return v === "video" || v === "cover" || v === "screenshot";
 }
 
+/** File endings for each allowed type. A type's own ending comes from HANDIN_UPLOADS; these are the extra spellings. */
+const EXTRA_ENDINGS: Record<string, string> = { jpeg: "image/jpeg", m4v: "video/mp4", qt: "video/quicktime" };
+
+/**
+ * The content type to upload a file as. Browsers take the type from the
+ * computer's own list, and some Windows PCs have none for .mov (or report
+ * something else), so a file with an allowed ending counts as that type.
+ */
+export function uploadContentType(kind: HandInUploadKind, file: { type: string; name: string }): string {
+  const types = HANDIN_UPLOADS[kind].types;
+  if (types[file.type]) return file.type;
+  const ending = /\.([a-z0-9]{2,5})$/i.exec(file.name)?.[1]?.toLowerCase() ?? "";
+  const byEnding = Object.keys(types).find((t) => types[t] === ending) ?? EXTRA_ENDINGS[ending];
+  return byEnding && types[byEnding] ? byEnding : file.type;
+}
+
+/** The file picker's filter: the allowed types and their endings, so a PC that doesn't know a type still shows the file. */
+export function uploadAccept(kind: HandInUploadKind): string {
+  const types = HANDIN_UPLOADS[kind].types;
+  const endings = [...Object.values(types), ...Object.keys(EXTRA_ENDINGS).filter((e) => types[EXTRA_ENDINGS[e]])];
+  return [...Object.keys(types), ...endings.map((e) => `.${e}`)].join(",");
+}
+
 /** Why a file can't be uploaded, in Thai, or null when it can. */
 export function uploadProblem(kind: HandInUploadKind, contentType: string, size: number): string | null {
   const rule = HANDIN_UPLOADS[kind];

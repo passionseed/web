@@ -1,4 +1,4 @@
-import { handInPrefix, handInUploadKey, resolveRef, uploadProblem } from "../handin-uploads";
+import { handInPrefix, handInUploadKey, resolveRef, uploadAccept, uploadContentType, uploadProblem } from "../handin-uploads";
 
 describe("hand-in uploads", () => {
   const prefix = handInPrefix("elemental-2026", "reg:abc");
@@ -20,5 +20,30 @@ describe("hand-in uploads", () => {
     expect(resolveRef("https://x.example/a.jpg", prefix, "cover", [])).toBeNull();
     expect(resolveRef("https://x.example/a.jpg", prefix, "cover", ["https://x.example/a.jpg"])).toEqual({ kind: "saved", url: "https://x.example/a.jpg" });
     expect(resolveRef("", prefix, "cover", [""])).toBeNull();
+  });
+
+  it("takes the type from the file ending when the browser gives none or an unknown one", () => {
+    // Windows PCs without a .mov entry report "" for an iPhone clip.
+    expect(uploadContentType("video", { type: "", name: "แต้มสู้ฝุ่น.MOV" })).toBe("video/quicktime");
+    expect(uploadContentType("video", { type: "application/octet-stream", name: "clip.mp4" })).toBe("video/mp4");
+    expect(uploadContentType("video", { type: "video/x-m4v", name: "clip.m4v" })).toBe("video/mp4");
+    expect(uploadContentType("cover", { type: "", name: "cover.JPEG" })).toBe("image/jpeg");
+    // The browser's own answer wins when it is an allowed type.
+    expect(uploadContentType("video", { type: "video/webm", name: "clip.mov" })).toBe("video/webm");
+  });
+
+  it("still refuses files that are not an allowed kind", () => {
+    const type = uploadContentType("video", { type: "", name: "virus.exe" });
+    expect(uploadProblem("video", type, 10)).toMatch(/ใช้ไม่ได้/);
+    // An image ending doesn't pass as a video, nor a video ending as an image.
+    expect(uploadProblem("video", uploadContentType("video", { type: "", name: "a.png" }), 10)).toMatch(/ใช้ไม่ได้/);
+    expect(uploadProblem("cover", uploadContentType("cover", { type: "", name: "a.mov" }), 10)).toMatch(/ใช้ไม่ได้/);
+    expect(uploadProblem("video", uploadContentType("video", { type: "", name: "noending" }), 10)).toMatch(/ใช้ไม่ได้/);
+  });
+
+  it("lists types and endings for the file picker", () => {
+    expect(uploadAccept("video").split(",")).toEqual(expect.arrayContaining(["video/quicktime", ".mov", ".mp4", ".webm", ".m4v"]));
+    expect(uploadAccept("cover").split(",")).toEqual(expect.arrayContaining(["image/jpeg", ".jpg", ".jpeg", ".png", ".webp"]));
+    expect(uploadAccept("cover")).not.toMatch(/mov|mp4/);
   });
 });
