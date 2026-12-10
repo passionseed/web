@@ -17,7 +17,7 @@ import { DEMO_DAY, ISLAND_WEB_URL } from "./schedule";
  */
 
 /** Copied from facts.ts ELEMENTAL.schedule (the bot cannot import facts.ts); news.test.ts holds them equal. */
-export const HANDIN = { day: "2026-12-10", time: "18:20" } as const;
+export const HANDIN = { day: "2026-12-10", time: "18:30" } as const;
 export const JUDGING_DAY = "2026-12-11";
 export const DEMO_DAY_DATE = "2026-12-12";
 
