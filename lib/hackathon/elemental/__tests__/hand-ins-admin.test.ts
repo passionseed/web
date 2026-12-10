@@ -18,6 +18,8 @@ function reg(id: string, teamId: string | null, teamName: string | null, members
 
 function handIn(teamKey: string, updatedAt: string, extra: Partial<AdminHandIn> = {}): AdminHandIn {
   return {
+    id: `id-${teamKey}`,
+    isPublished: false,
     teamKey,
     teamId: teamKey.startsWith("reg:") ? null : teamKey,
     projectName: `p-${teamKey}`,

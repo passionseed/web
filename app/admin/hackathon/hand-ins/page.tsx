@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
+import { GallerySwitch } from "@/components/admin/hackathon/GallerySwitch";
 import { AdminEmptyState, AdminErrorState } from "@/components/admin/shared/AdminStates";
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 import { formatBangkokDateTime } from "@/lib/admin/queue-tools/format";
@@ -35,13 +36,17 @@ function ExternalLink({ href, children }: { href: string; children: ReactNode })
 function HandInsTable({ rows }: { rows: HandInRow[] }) {
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[720px] text-sm">
+      <table className="w-full min-w-[840px] text-sm">
         <thead className="text-left text-muted-foreground">
           <tr>
             <th className="py-2 pr-3 font-normal">Team</th>
             <th className="py-2 pr-3 font-normal">Project</th>
             <th className="py-2 pr-3 font-normal">Links</th>
-            <th className="py-2 font-normal">Last saved</th>
+            <th className="py-2 pr-3 font-normal">Last saved</th>
+            <th className="py-2 font-normal">
+              Gallery
+              <span className="block text-xs">check names and schools first</span>
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -72,12 +77,15 @@ function HandInsTable({ rows }: { rows: HandInRow[] }) {
                   )}
                 </ul>
               </td>
-              <td className="whitespace-nowrap py-2 tabular-nums">
+              <td className="whitespace-nowrap py-2 pr-3 tabular-nums">
                 {formatBangkokDateTime(r.updatedAt)}
                 <span className="block text-xs text-muted-foreground">
                   {r.submittedBy ?? "unknown account"}
                   {r.updatedAt !== r.submittedAt && ` · first ${formatBangkokDateTime(r.submittedAt)}`}
                 </span>
+              </td>
+              <td className="py-2">
+                <GallerySwitch id={r.id} shown={r.isPublished} />
               </td>
             </tr>
           ))}
