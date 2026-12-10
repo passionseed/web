@@ -95,6 +95,13 @@ export type GlobeLook = {
   rings?: number;
   /** Seconds after load when the rings fade out, leaving the steady dot. */
   ringSeconds?: number;
+  /** Phones: where Bangkok lands, as a fraction of the screen height above
+   *  centre (negative is below). SHIFT puts it under the signup actions. */
+  phoneLift?: number;
+  /** Phones: planet scale once focused, if different from `zoom`. */
+  phoneZoom?: number;
+  /** Satellite lights blink (false holds them steady and dim). */
+  blink?: boolean;
 };
 
 function Planet({ still, onReady, onArrive, focusThailand, animateFocus, look }: {
@@ -105,7 +112,10 @@ function Planet({ still, onReady, onArrive, focusThailand, animateFocus, look }:
   animateFocus: boolean;
   look: GlobeLook;
 }) {
-  const focusScale = look.zoom ?? 2.25;
+  const { viewport } = useThree();
+  const phone = viewport.aspect <= 1.05;
+  const focusScale = (phone ? look.phoneZoom : undefined) ?? look.zoom ?? 2.25;
+  const phoneLift = look.phoneLift ?? -0.25;
   const journeySeconds = look.seconds ?? JOURNEY_SECONDS;
   const drift = look.drift ?? 0;
   const mask = useTexture(MASK_SRC);
@@ -115,7 +125,6 @@ function Planet({ still, onReady, onArrive, focusThailand, animateFocus, look }:
   const spin = useRef<THREE.Group>(null);
   const pointer = usePointer();
   const layout = useLayout();
-  const { viewport } = useThree();
   const initialLayout = useRef(layout);
   const arrived = useRef(false);
   const journey = useRef({
@@ -204,7 +213,7 @@ function Planet({ still, onReady, onArrive, focusThailand, animateFocus, look }:
       const perspective = (CAMERA_DISTANCE - targetScale) / CAMERA_DISTANCE;
       flight.position.set(
         viewport.aspect > 1.05 ? viewport.width * 0.2 * perspective : 0,
-        viewport.aspect > 1.05 ? 0 : -viewport.height * 0.25 * perspective,
+        viewport.aspect > 1.05 ? 0 : viewport.height * phoneLift * perspective,
         0
       ).lerpVectors(layout.position, flight.position, focus);
       group.current.position.lerp(flight.position, ease);
@@ -233,7 +242,7 @@ function Planet({ still, onReady, onArrive, focusThailand, animateFocus, look }:
       </group>
       <Aura sun={sun} still={still} />
       <Orbit still={still} />
-      <Satellites still={still} />
+      <Satellites still={still} blink={look.blink ?? true} />
     </group>
   );
 }
@@ -339,9 +348,11 @@ const SATELLITES: SatelliteOrbit[] = [
 function Satellite({
   orbit,
   still,
+  blink,
 }: {
   orbit: SatelliteOrbit;
   still: boolean;
+  blink: boolean;
 }) {
   const carrier = useRef<THREE.Group>(null);
   const craft = useRef<THREE.Group>(null);
@@ -365,7 +376,7 @@ function Satellite({
     if (craft.current) craft.current.rotation.x = t * 0.4;
     // Short blink every ~2.3s, offset per satellite.
     if (beacon.current)
-      beacon.current.opacity = (t + orbit.phase) % 2.3 < 0.18 ? 1 : 0.15;
+      beacon.current.opacity = !blink ? 0.3 : (t + orbit.phase) % 2.3 < 0.18 ? 1 : 0.15;
   });
 
   return (
@@ -400,11 +411,11 @@ function Satellite({
   );
 }
 
-function Satellites({ still }: { still: boolean }) {
+function Satellites({ still, blink }: { still: boolean; blink: boolean }) {
   return (
     <>
       {SATELLITES.map((orbit) => (
-        <Satellite key={orbit.radius} orbit={orbit} still={still} />
+        <Satellite key={orbit.radius} orbit={orbit} still={still} blink={blink} />
       ))}
     </>
   );

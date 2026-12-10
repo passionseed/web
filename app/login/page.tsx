@@ -34,6 +34,10 @@ const LOGIN_GLOBE = {
   // without pulling the eye off the sign-in buttons.
   rings: 0.4,
   ringSeconds: 11,
+  // Phones: Bangkok near the top, above the copy and the thumb-height buttons.
+  phoneLift: 0.3,
+  phoneZoom: 1,
+  blink: false,
 };
 
 /** Whiteboard links land here when signed out; say so, and show the board for share links. */
@@ -100,11 +104,15 @@ export default async function LoginPage({
   return (
     <div className={`${space.page} ${styles.scene} font-bai-jamjuree antialiased`} lang="th">
       <ShiftNextCosmos />
-      <ShiftNextHero focusThailand animateFocus destination={null} look={LOGIN_GLOBE}>
+      <ShiftNextHero focusThailand animateFocus shade={false} destination={null} look={LOGIN_GLOBE}>
         <ShiftTopBar back={{ href: "/", label: "กลับหน้าแรก" }} />
         <div className={styles.scrim} aria-hidden="true" />
         <div className={`${space.container} ${styles.inner}`}>
-          <LoginForm next={next} context={await loginContext(next)} />
+          <LoginForm
+            next={next}
+            context={await loginContext(next)}
+            primary={isHackathonPath(next) ? "discord" : "google"}
+          />
         </div>
       </ShiftNextHero>
     </div>

@@ -21,6 +21,7 @@ export function ShiftNextHero({
   focusThailand = false,
   destination = "ประเทศไทย · ออนไลน์บน Discord",
   animateFocus = false,
+  shade = true,
   look,
 }: {
   children: ReactNode;
@@ -30,6 +31,8 @@ export function ShiftNextHero({
   destination?: string | null;
   /** Start on the whole planet and travel to Thailand instead of starting there. */
   animateFocus?: boolean;
+  /** Darken the copy side while focused; off for pages with their own scrim. */
+  shade?: boolean;
   look?: GlobeLook;
 }) {
   const scene = useShiftGlobeScene();
@@ -49,7 +52,7 @@ export function ShiftNextHero({
           </div>
         </>
       )}
-      {focusThailand && <div className={styles.focusShade} aria-hidden="true" />}
+      {focusThailand && shade && <div className={styles.focusShade} aria-hidden="true" />}
       {focusThailand && destination && (
         <div className={styles.destination} data-arrived={scene ? scene.arrived : arrived} aria-hidden="true">
           {destination}
