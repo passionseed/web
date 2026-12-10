@@ -91,8 +91,7 @@
   color: var(--cream);
 }
 
-.hud a:focus-visible,
-.more:focus-visible {
+.hud a:focus-visible {
   outline: 2px solid var(--gold);
   outline-offset: 2px;
 }
@@ -329,18 +328,6 @@
 .doneText {
   margin-top: 0.5rem;
   color: var(--soft);
-}
-
-.more {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  min-height: 2.75rem;
-  margin-top: 1rem;
-  font-weight: 500;
-  color: var(--cream);
-  text-decoration: underline;
-  text-underline-offset: 0.25em;
 }
 
 @media (prefers-reduced-motion: reduce) {

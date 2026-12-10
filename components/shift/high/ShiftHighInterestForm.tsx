@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { ArrowRight, Check } from "lucide-react";
 
@@ -86,10 +85,7 @@ function Done() {
         <Check className="h-7 w-7" strokeWidth={2.5} />
       </span>
       <h2 className={local.doneTitle}>ได้รับข้อมูลแล้ว ขอบคุณนะ</h2>
-      <p className={local.doneText}>ทีม PassionSeed จะติดต่อกลับทาง LINE หรือเบอร์โทรที่ให้ไว้</p>
-      <Link href="/shift/alumni" className={local.more}>
-        ดูว่า SHIFT High ทำอะไรกัน <ArrowRight className="h-4 w-4" aria-hidden="true" />
-      </Link>
+      <p className={local.doneText}>เดี๋ยวพี่ๆ โทรคุยรายละเอียดกับเราอีกทีวันอาทิตย์</p>
     </div>
   );
 }
