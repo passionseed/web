@@ -39,7 +39,7 @@ describe("journeySteps", () => {
     expect(byIcon.discord.whenTh).toBe("ศ. 4 ธ.ค. 19:00");
     expect(byIcon.talk.whenTh).toBe("ส. 5 ธ.ค.");
     expect(byIcon.build.whenTh).toBe("ส. 5 ธ.ค. ถึง พฤ. 10 ธ.ค.");
-    expect(byIcon.submit.whenTh).toBe("พฤ. 10 ธ.ค. ภายใน 18:00");
+    expect(byIcon.submit.whenTh).toBe("พฤ. 10 ธ.ค. ภายใน 19:30");
   });
 
   it("names each workshop, with its time only once facts.ts has one", () => {

@@ -3,14 +3,17 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 
 import { OwnerFrame } from "@/components/hackathon/elemental/owner-kit/OwnerFrame";
-import { OwnerScores } from "@/components/hackathon/elemental/owner-kit/OwnerScores";
+import { JudgeDesk } from "@/components/hackathon/elemental/owner-kit/judge/JudgeDesk";
 import { ELEMENT_MARKS } from "@/components/hackathon/elemental/owner-kit/scenes";
 import { EL } from "@/components/hackathon/poster/elemental/brand";
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 import { finalistsOnly, toJudgeTeam } from "@/lib/hackathon/elemental/final-score";
 import { resolveScoringJudge, type SignedLink } from "@/lib/hackathon/elemental/final-score-access";
 import { elementTh } from "@/lib/hackathon/elemental/owner-feed";
+import { loadJudgeSlots } from "@/lib/hackathon/elemental/owner-judge-store";
 import { OWNER_SESSION_COOKIE } from "@/lib/hackathon/elemental/owner-session";
+import { elementsBySlot, sortByPitch, type PitchOrder } from "@/lib/hackathon/elemental/pitch-order";
+import { PITCH_ORDER_TIMEOUT_MS, loadPitchOrder } from "@/lib/hackathon/elemental/pitch-order-store";
 import { loadJudgeScores, loadScoresLock, loadScoringTeams } from "@/lib/supabase/elemental-final-scores";
 
 export const dynamic = "force-dynamic";
@@ -19,6 +22,11 @@ export const metadata: Metadata = {
   title: `${ELEMENTAL.edition} Hackathon: ให้คะแนนผลงาน`,
   robots: { index: false, follow: false },
 };
+
+/** The value, or the fallback when it fails or takes longer than `ms`. */
+function withTimeout<T>(p: Promise<T>, ms: number, fallback: T): Promise<T> {
+  return Promise.race([p.catch(() => fallback), new Promise<T>((resolve) => setTimeout(() => resolve(fallback), ms))]);
+}
 
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 const soft = { fontWeight: 300, color: EL.creamSoft } as const;
@@ -43,14 +51,14 @@ export default async function OwnerScoresPage({ searchParams }: { searchParams: 
   const access = await resolveScoringJudge({ session, link });
 
   const heading = (
-    <h1 className="mt-12 text-[40px] leading-[1.15] sm:text-[56px]" style={{ fontWeight: 200 }}>
+    <h1 className="mt-8 text-[32px] leading-[1.15] sm:text-[40px]" style={{ fontWeight: 200 }}>
       ให้คะแนนผลงาน
     </h1>
   );
 
   if (access.kind === "signed-out") {
     return (
-      <OwnerFrame tag="กรรมการ">
+      <OwnerFrame tag="กรรมการ" quiet>
         {heading}
         <Notice>
           เข้าสู่ระบบที่{" "}
@@ -64,7 +72,7 @@ export default async function OwnerScoresPage({ searchParams }: { searchParams: 
   }
   if (access.kind === "not-judge") {
     return (
-      <OwnerFrame tag="กรรมการ">
+      <OwnerFrame tag="กรรมการ" quiet>
         {heading}
         <Notice>องค์กรของคุณยังไม่ได้ลงชื่อเป็นกรรมการ ถ้าจะร่วมตัดสิน ทักทีมงาน</Notice>
       </OwnerFrame>
@@ -72,28 +80,37 @@ export default async function OwnerScoresPage({ searchParams }: { searchParams: 
   }
 
   const { judge } = access;
-  const [teams, mine, lockedAt] = await Promise.all([loadScoringTeams(judge.elements), loadJudgeScores(judge.judge), loadScoresLock()]);
+  const manyElements = judge.elements === "all" || judge.elements.length > 1;
+  const [teams, mine, lockedAt, order, slots] = await Promise.all([
+    loadScoringTeams(judge.elements),
+    loadJudgeScores(judge.judge),
+    loadScoresLock(),
+    // The pitch order lives in the bucket; without it teams keep the order staff ticked them.
+    loadPitchOrder().catch((): PitchOrder => ({})),
+    // Only a judge of several elements needs the judging hours, to put elements in order.
+    manyElements ? withTimeout(loadJudgeSlots(), PITCH_ORDER_TIMEOUT_MS, []) : Promise.resolve([]),
+  ]);
   const mineByTeam = new Map(mine.map((r) => [r.teamId, r]));
-  const judgeTeams = finalistsOnly(teams).map((t) => {
+  const judgeTeams = sortByPitch(finalistsOnly(teams), order, elementsBySlot(slots)).map((t) => {
     const own = mineByTeam.get(t.id);
     return toJudgeTeam(t, own ? { scores: own.scores, comment: own.comment, updatedAt: own.updatedAt } : null);
   });
   const elements = Object.fromEntries(Object.entries(ELEMENT_MARKS).map(([k, v]) => [k, { th: elementTh(k as keyof typeof ELEMENT_MARKS), color: v.color }]));
 
   return (
-    <OwnerFrame tag="กรรมการ">
+    <OwnerFrame tag="กรรมการ" quiet>
       {heading}
-      <p className="mt-3 max-w-[640px] text-[18px] leading-[1.6]" style={soft}>
-        ดูคลิปและลิงก์ที่แต่ละทีมส่ง แล้วให้คะแนน 4 ข้อ ข้อละ 1 ถึง 5 ตามเกณฑ์เดียวกับที่ทุกทีมได้รับ แก้คะแนนได้จนกว่าทีมงานจะปิดการให้คะแนน
-        กรรมการคนอื่นไม่เห็นคะแนนของคุณ
+      <p className="mt-3 max-w-[640px] text-[17px] leading-[1.6]" style={soft}>
+        ทีมเรียงตามลำดับนำเสนอใน Meet ฟังแล้วจดโน้ต จากนั้นให้คะแนน 4 ข้อ ข้อละ 1 ถึง 5 ตามเกณฑ์เดียวกับที่ทุกทีมได้รับ คะแนนบันทึกเองทุกครั้งที่กด
+        แก้ได้จนกว่าทีมงานจะปิดการให้คะแนน
       </p>
-      <p className="mt-2 max-w-[640px] text-[15px] leading-[1.6]" style={soft}>
-        หน้านี้แสดงเฉพาะผลงานที่ทีมส่ง ไม่มีชื่อหรือข้อมูลของสมาชิก
+      <p className="mt-2 max-w-[640px] text-[14px] leading-[1.6]" style={soft}>
+        กรรมการคนอื่นไม่เห็นคะแนนของคุณ หน้านี้แสดงเฉพาะผลงานที่ทีมส่ง ไม่มีชื่อหรือข้อมูลของสมาชิก
       </p>
       {judgeTeams.length === 0 ? (
         <Notice>ยังไม่มีทีมเข้ารอบ</Notice>
       ) : (
-        <OwnerScores teams={judgeTeams} locked={lockedAt !== null} link={link} elements={elements} />
+        <JudgeDesk teams={judgeTeams} locked={lockedAt !== null} link={link} elements={elements} draftKey={judge.judge} />
       )}
     </OwnerFrame>
   );
