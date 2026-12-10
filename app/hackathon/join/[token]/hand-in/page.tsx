@@ -8,6 +8,7 @@ import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 import { HAND_IN_NOT_YET_TH, HAND_IN_TH, handInOpen, handInStarted, soloSignUp, teamKey } from "@/lib/hackathon/elemental/research";
 import { ownerView } from "@/lib/hackathon/elemental/research-owner";
 import { itemsFor } from "@/lib/hackathon/elemental/research-questionnaire";
+import { loadTeamElement } from "@/lib/supabase/elemental-team-element";
 import { getHandIn, teamReadiness, type TeammateReadiness } from "@/lib/supabase/hackathon-research";
 
 export const dynamic = "force-dynamic";
@@ -38,9 +39,10 @@ export default async function HandInPage({ params }: { params: Promise<{ token: 
   const view = await ownerView(token);
   if (view.kind !== "owner") return <NotOwner view={view} backHref={backHref} eyebrow={EYEBROW} />;
 
-  const [team, existing] = await Promise.all([
+  const [team, existing, teamElement] = await Promise.all([
     teamReadiness(view.reg.teamId, view.reg.id),
     getHandIn(view.reg.eventSlug, teamKey(view.reg.teamId, view.reg.id)),
+    view.reg.teamId ? loadTeamElement(view.reg.teamId) : Promise.resolve(null),
   ]);
   const waiting = team.filter((m) => !m.ready);
   const started = handInStarted();
@@ -52,7 +54,7 @@ export default async function HandInPage({ params }: { params: Promise<{ token: 
   return (
     <Page eyebrow={EYEBROW} title="ส่งผลงาน">
       <p className="text-[15px] leading-relaxed">
-        ทีมละ 1 ชิ้น ใครในทีมส่งก็ได้ ส่งแล้วแก้ได้จนถึง {HAND_IN_TH}
+        ทีมละ 1 ชิ้น ใครในทีมส่งก็ได้ ส่งแล้วแก้ได้จนถึง {HAND_IN_TH} กรรมการตัดสินจากหน้านี้ และหลังสตาฟตรวจ ผลงานจะขึ้นแกลเลอรีของงาน (แสดงชื่อทีมและผลงาน ไม่แสดงชื่อคน)
       </p>
 
       {!started && <p className="font-semibold">{HAND_IN_NOT_YET_TH}</p>}
@@ -72,7 +74,7 @@ export default async function HandInPage({ params }: { params: Promise<{ token: 
         </section>
       )}
 
-      {open && waiting.length === 0 && <HandInForm token={token} existing={existing} />}
+      {open && waiting.length === 0 && <HandInForm token={token} existing={existing} teamElement={teamElement} />}
 
       {!open && existing && (
         <section className="space-y-1 text-[15px]">

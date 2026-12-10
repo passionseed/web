@@ -270,8 +270,14 @@ function NowCard({ step, data, now, demo }: { step: NextStep; data: HomeData; no
         <Card
           title={step.handedIn ? "ส่งผลงานแล้ว" : "ส่งผลงานวันนี้"}
           action={
-            <Link href={demo ? "/hackathon/join/demo/hand-in" : `/hackathon/join/${data.token}/hand-in`} className={bright} style={brightStyle}>
-              {step.handedIn ? "ดูหรือแก้ผลงาน" : "ส่งผลงาน"}
+            // The main hand-in (Angpao, 2026-12-10): the biggest, brightest button on the page.
+            <Link
+              href={demo ? "/hackathon/join/demo/hand-in" : `/hackathon/join/${data.token}/hand-in`}
+              className="inline-flex min-h-16 w-full items-center justify-center gap-3 rounded-full px-6 py-4 text-xl font-bold motion-safe:transition-transform motion-safe:hover:scale-[1.02] motion-safe:active:scale-[0.98]"
+              style={{ ...brightStyle, boxShadow: `0 0 0 4px ${EL.flameCore}, 0 10px 28px ${EL.flame}80` }}
+            >
+              <Upload className="h-6 w-6" aria-hidden="true" />
+              {step.handedIn ? "ดูหรือแก้ผลงาน" : "ส่งผลงานที่นี่"}
             </Link>
           }
         >
@@ -279,6 +285,7 @@ function NowCard({ step, data, now, demo }: { step: NextStep; data: HomeData; no
             ปิดรับ {time(step.at)} · <Countdown at={step.at.toISOString()} frozenNow={frozen} prefix="อีก " doneText="ปิดรับแล้ว" />
             {step.handedIn ? " แก้ได้จนปิดรับ" : ""}
           </p>
+          <p>คลิป รูปปก ภาพหน้าจอ และเล่าปัญหากับวิธีแก้ ใช้ตัดสินและขึ้นแกลเลอรีของงาน</p>
         </Card>
       );
     case "judging":

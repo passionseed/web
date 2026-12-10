@@ -283,11 +283,25 @@ const httpsUrl = z
   .url()
   .refine((u) => /^https?:\/\//i.test(u), "ลิงก์ต้องขึ้นต้นด้วย https://");
 
+const optionalText = (max: number) => z.string().trim().max(max).optional().default("");
+
+/**
+ * The gallery-style hand-in (Angpao, 2026-12-10): Thai required, English
+ * optional, the element as the track. Files arrive as refs (handin-uploads.ts):
+ * a key the team just uploaded, or the URL already saved on its hand-in.
+ */
 export const handInSchema = z.object({
   projectName: z.string().trim().min(2, "ใส่ชื่อผลงาน").max(80),
-  videoUrl: httpsUrl,
-  description: z.string().trim().min(20, "เล่าอีกนิด อย่างน้อย 20 ตัวอักษร").max(800),
+  projectNameEn: optionalText(80),
+  element: z.enum(["water", "earth", "air", "fire", "aether"], { message: "เลือกธาตุของผลงาน" }),
+  problemTh: z.string().trim().min(10, "เล่าปัญหาอีกนิด อย่างน้อย 10 ตัวอักษร").max(300),
+  problemEn: optionalText(300),
+  description: z.string().trim().min(20, "เล่าวิธีแก้อีกนิด อย่างน้อย 20 ตัวอักษร").max(1000),
+  solutionEn: optionalText(1000),
   prototypeUrl: z.union([httpsUrl, z.literal("")]).optional(),
+  video: z.string().trim().max(500).optional().default(""),
+  cover: z.string().trim().min(1, "ใส่รูปปก").max(500),
+  screenshots: z.array(z.string().trim().min(1).max(500)).min(1, "ใส่ภาพหน้าจออย่างน้อย 1 รูป").max(4, "ภาพหน้าจอได้สูงสุด 4 รูป"),
 });
 export type HandInInput = z.input<typeof handInSchema>;
 
