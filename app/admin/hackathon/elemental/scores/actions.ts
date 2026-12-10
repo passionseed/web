@@ -5,6 +5,9 @@ import { redirect } from "next/navigation";
 
 import { requireAdmin } from "@/lib/admin/requireAdmin";
 import { SCORE_FIELDS, checkScoreInput, parseJudgeKey, staffJudge } from "@/lib/hackathon/elemental/final-score";
+import { parseOwnerElement } from "@/lib/hackathon/elemental/owner-link";
+import { cleanIds } from "@/lib/hackathon/elemental/pitch-order";
+import { savePitchOrder } from "@/lib/hackathon/elemental/pitch-order-store";
 import { FinalScoresLockedError, loadScoringTeams, saveScore, setScoresLock, setTeamFinalist } from "@/lib/supabase/elemental-final-scores";
 
 const PAGE = "/admin/hackathon/elemental/scores";
@@ -24,6 +27,25 @@ export async function setFinalistAction(teamId: string, finalist: boolean): Prom
   } catch (error) {
     console.error("[final scores] finalist save failed", (error as { code?: string } | null)?.code ?? "unknown");
     return { ok: false, error: "Not saved: the database refused. Is the finalists migration applied?" };
+  }
+  revalidatePath(PAGE);
+  return { ok: true };
+}
+
+/**
+ * Saves the order one element's finalists pitch in on judging day, so each
+ * judge's page walks the teams in that order (Big, 2026-12-10).
+ */
+export async function setPitchOrderAction(element: string, ids: string[]): Promise<{ ok: true } | { ok: false; error: string }> {
+  await requireAdmin();
+  const el = parseOwnerElement(element);
+  const clean = cleanIds(ids);
+  if (!el || !Array.isArray(ids) || clean.length !== ids.length) return { ok: false, error: "Bad request." };
+  try {
+    await savePitchOrder(el, clean);
+  } catch (error) {
+    console.error("[final scores] pitch order save failed", error instanceof Error ? error.name : "unknown");
+    return { ok: false, error: "Not saved: the bucket refused. Try again." };
   }
   revalidatePath(PAGE);
   return { ok: true };

@@ -10,6 +10,7 @@ import { OWNER_ELEMENTS } from "@/lib/hackathon/elemental/owner-link";
 
 import { setScoresLockAction, staffScoreAction } from "./actions";
 import { FinalistPicker } from "./FinalistPicker";
+import { PitchOrderEditor } from "./PitchOrderEditor";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Elemental final scores" };
@@ -100,6 +101,22 @@ export default async function AdminElementalScoresPage({ searchParams }: { searc
                   or without a hand-in. Unticking hides the team from judges but keeps any scores they gave.
                 </p>
                 <FinalistPicker picks={data.picks} elements={OWNER_ELEMENTS} />
+              </>
+            )}
+          </DashSection>
+
+          <DashSection id="scores-pitch-order" title="Pitch order" meta="judges see teams in this order">
+            {data.pitchOrderError ? (
+              <QuietNotice>Could not read the pitch order ({data.pitchOrderError}). Judges see finalists in the order they were ticked. Reload to try again.</QuietNotice>
+            ) : data.pitchLine.length === 0 ? (
+              <QuietNotice>Tick finalists first.</QuietNotice>
+            ) : (
+              <>
+                <p className="mb-3 text-sm text-muted-foreground">
+                  Put each element&apos;s finalists in the order they pitch on Meet; every move saves. Elements are listed in judging-slot order. A team ticked
+                  later goes to the end of its element.
+                </p>
+                <PitchOrderEditor key={data.pitchLine.map((p) => p.id).join(",")} line={data.pitchLine} />
               </>
             )}
           </DashSection>
