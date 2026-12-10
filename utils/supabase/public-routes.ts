@@ -23,6 +23,8 @@ const PUBLIC_ROUTE_PREFIXES = [
   "/tos",
   "/cookies",
   "/link",
+  // Elemental live room (word cloud + reactions on the projector), no sign-in.
+  "/live",
   "/experimental-graphic",
   "/experimental-wall",
   "/business-model-canvas",

@@ -60,6 +60,9 @@ export function Layout({ children }: LayoutProps) {
     pathname?.startsWith("/worksheet") ||
     // Tips links are a pass-through to a PDF: spinner only, no site chrome
     pathname?.startsWith("/tips") ||
+    // Elemental live room: phone page and projector screen, no site chrome
+    pathname === "/live" ||
+    pathname?.startsWith("/live/") ||
     pathname?.startsWith("/talent") ||
     // BAScii internship listing is a standalone poster-style page with its own Apply buttons
     pathname === "/internship" ||
