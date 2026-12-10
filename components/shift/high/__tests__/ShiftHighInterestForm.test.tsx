@@ -50,6 +50,8 @@ test("a double tap sends once, then the form becomes the thank-you", async () =>
 
   respond({ ok: true, status: 200, json: async () => ({ ok: true }) });
   expect(await screen.findByRole("status")).toHaveTextContent("ได้รับข้อมูลแล้ว");
+  expect(screen.getByRole("status")).toHaveTextContent("เดี๋ยวพี่ๆ โทรคุยรายละเอียดกับเราอีกทีวันอาทิตย์");
+  expect(screen.queryByRole("link")).toBeNull();
   expect(screen.queryByRole("button")).toBeNull();
 });
 
