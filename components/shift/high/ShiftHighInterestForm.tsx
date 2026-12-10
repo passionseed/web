@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { ArrowRight, Check } from "lucide-react";
 
-import styles from "@/components/shift/next/shiftNext.module.css";
 import {
   shiftHighInterestSchema,
   toHighInterestErrors,
@@ -49,15 +48,14 @@ function revealFirstError(form: HTMLFormElement | null) {
   });
 }
 
+/** One question: label, optional hint, the control, then its error. */
 function Question({
-  num,
   label,
   htmlFor,
   hint,
   error,
   children,
 }: {
-  num: number;
   label: string;
   htmlFor: string;
   hint?: string;
@@ -65,37 +63,30 @@ function Question({
   children: ReactNode;
 }) {
   return (
-    <fieldset className={`${styles.field} ${local.field}`}>
+    <fieldset className={local.field}>
       <legend className="sr-only">{label}</legend>
-      <div className={styles.fieldRow}>
-        <span className={styles.fieldNum} aria-hidden="true">
-          {String(num).padStart(2, "0")}
-        </span>
-        <div className="min-w-0 flex-1">
-          <label htmlFor={htmlFor} className={`${styles.fieldLabel} block`}>
-            {label}
-          </label>
-          {hint && <p className={styles.fieldHint}>{hint}</p>}
-          <div className={`${styles.fieldBody} ${local.body}`}>{children}</div>
-          {error && (
-            <p className={styles.error} role="alert">
-              {error}
-            </p>
-          )}
-        </div>
-      </div>
+      <label htmlFor={htmlFor} className={local.label}>
+        {label}
+      </label>
+      {hint && <p className={local.hint}>{hint}</p>}
+      {children}
+      {error && (
+        <p className={local.error} role="alert">
+          {error}
+        </p>
+      )}
     </fieldset>
   );
 }
 
 function Done() {
   return (
-    <div className={styles.done} role="status">
-      <span className={styles.doneMark} aria-hidden="true">
-        <Check className="h-6 w-6" strokeWidth={2.5} />
+    <div className={local.done} role="status">
+      <span className={local.doneMark} aria-hidden="true">
+        <Check className="h-7 w-7" strokeWidth={2.5} />
       </span>
       <h2 className={local.doneTitle}>ได้รับข้อมูลแล้ว ขอบคุณนะ</h2>
-      <p>ทีม PassionSeed จะติดต่อกลับทาง LINE หรือเบอร์โทรที่ให้ไว้</p>
+      <p className={local.doneText}>ทีม PassionSeed จะติดต่อกลับทาง LINE หรือเบอร์โทรที่ให้ไว้</p>
       <Link href="/shift/alumni" className={local.more}>
         ดูว่า SHIFT High ทำอะไรกัน <ArrowRight className="h-4 w-4" aria-hidden="true" />
       </Link>
@@ -158,10 +149,11 @@ export function ShiftHighInterestForm() {
 
   return (
     <form ref={formRef} onSubmit={submit} noValidate>
-      <Question num={1} label="ชื่อ-นามสกุล" htmlFor="high-full-name" error={errors.fullName}>
+      <Question label="ชื่อ-นามสกุล" htmlFor="high-full-name" error={errors.fullName}>
         <input
           id="high-full-name"
-          className={styles.input}
+          aria-invalid={errors.fullName ? true : undefined}
+          className={local.input}
           value={values.fullName}
           onChange={(e) => set("fullName", e.target.value)}
           placeholder="ชื่อจริง นามสกุล"
@@ -170,10 +162,11 @@ export function ShiftHighInterestForm() {
         />
       </Question>
 
-      <Question num={2} label="ชื่อทีม" htmlFor="high-team-name" error={errors.teamName}>
+      <Question label="ชื่อทีม" htmlFor="high-team-name" error={errors.teamName}>
         <input
           id="high-team-name"
-          className={styles.input}
+          aria-invalid={errors.teamName ? true : undefined}
+          className={local.input}
           value={values.teamName}
           onChange={(e) => set("teamName", e.target.value)}
           placeholder="ชื่อทีมใน Elemental"
@@ -182,10 +175,11 @@ export function ShiftHighInterestForm() {
         />
       </Question>
 
-      <Question num={3} label="เบอร์โทร" htmlFor="high-phone" error={errors.phone}>
+      <Question label="เบอร์โทร" htmlFor="high-phone" error={errors.phone}>
         <input
           id="high-phone"
-          className={styles.input}
+          aria-invalid={errors.phone ? true : undefined}
+          className={local.input}
           value={values.phone}
           onChange={(e) => set("phone", e.target.value)}
           placeholder="0812345678"
@@ -196,10 +190,11 @@ export function ShiftHighInterestForm() {
         />
       </Question>
 
-      <Question num={4} label="LINE ID" htmlFor="high-line-id" error={errors.lineId}>
+      <Question label="LINE ID" htmlFor="high-line-id" error={errors.lineId}>
         <input
           id="high-line-id"
-          className={styles.input}
+          aria-invalid={errors.lineId ? true : undefined}
+          className={local.input}
           value={values.lineId}
           onChange={(e) => set("lineId", e.target.value)}
           placeholder="LINE ID ของเรา"
@@ -212,7 +207,6 @@ export function ShiftHighInterestForm() {
       </Question>
 
       <Question
-        num={5}
         label="ทำไมถึงสนใจ SHIFT High?"
         htmlFor="high-reason"
         hint="เขียนสั้นๆ ได้เลย"
@@ -220,7 +214,8 @@ export function ShiftHighInterestForm() {
       >
         <textarea
           id="high-reason"
-          className={`${styles.input} ${local.textarea}`}
+          aria-invalid={errors.reason ? true : undefined}
+          className={`${local.input} ${local.textarea}`}
           value={values.reason}
           onChange={(e) => set("reason", e.target.value)}
           maxLength={1000}
@@ -241,13 +236,13 @@ export function ShiftHighInterestForm() {
 
       <div className={local.send}>
         {status === "error" && (
-          <p className={styles.error} role="alert">
+          <p className={local.error} role="alert">
             ส่งไม่สำเร็จ ลองกดส่งใหม่อีกครั้งนะ ข้อมูลที่กรอกยังอยู่ครบ
           </p>
         )}
-        <button type="submit" disabled={status === "sending"} className={`${styles.cta} ${local.submit}`}>
+        <button type="submit" disabled={status === "sending"} className={local.submit}>
           <span>{status === "sending" ? "กำลังส่ง..." : "ส่งข้อมูล"}</span>
-          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          <ArrowRight className="h-5 w-5" aria-hidden="true" />
         </button>
         <p className={local.notice}>
           PassionSeed เก็บข้อมูลนี้ไว้เพื่อติดต่อเรื่อง SHIFT High เท่านั้น ไม่ส่งต่อให้ใคร

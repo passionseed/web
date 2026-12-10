@@ -1,60 +1,246 @@
-/* /shift/high: the SHIFT High interest form. Phone first: one column, the
-   form starts inside the first screen. Tokens come from shiftNext .page. */
+/* /shift/high: the SHIFT High interest form, in the look of the SHIFT High
+   slides: cream on a dithered dark-green mesh, gold for the price and the
+   submit button only. Phone first: one column, square boxes, 16px body. */
+
+.page {
+  --cream: #f3efe6;
+  --gold: #ffd067;
+  --ink: #1d211f;
+  --base: #1c2a10;
+  --panel: rgba(16, 24, 10, 0.5);
+  --edge: rgba(243, 239, 230, 0.3);
+  --soft: rgba(243, 239, 230, 0.78);
+  --alert: #ffb8a8;
+  --serif: var(--font-high-trirong), "Trirong", serif;
+  --thai: var(--font-high-anuphan), "Anuphan", ui-sans-serif, system-ui, sans-serif;
+
+  position: relative;
+  min-height: 100vh;
+  min-height: 100lvh;
+  overflow-x: clip;
+  isolation: isolate;
+  background: var(--base);
+  color: var(--cream);
+  font-family: var(--thai);
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+.page ::selection {
+  background: var(--gold);
+  color: var(--ink);
+}
+
+/* ---------- Backdrop: mesh canvas, then the flat dark overlay ---------- */
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  /* The tallest the phone's viewport gets, so the picture never rescales
+     when the address bar slides away. */
+  height: 100lvh;
+  z-index: -1;
+  pointer-events: none;
+  /* Same colours without the canvas: no script, or before it paints. */
+  background:
+    radial-gradient(60% 34% at 100% 0%, #2f7024 0, transparent 70%),
+    radial-gradient(70% 30% at 0% 68%, #8f9c34 0, transparent 70%),
+    radial-gradient(90% 34% at 30% 100%, #c08a2a 0, transparent 72%),
+    var(--base);
+}
+
+.mesh {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+
+.dim {
+  position: absolute;
+  inset: 0;
+  background: var(--panel);
+}
+
+/* ---------- Layout ---------- */
 
 .main {
   position: relative;
-  max-width: 36rem;
+  max-width: 34rem;
   margin-inline: auto;
-  /* The top bar floats over the first 4rem. */
-  padding: 4.75rem 1rem 4rem;
+  padding: 0 1rem 3.5rem;
+}
+
+/* The slides' top line: small serif labels over a hairline. */
+.hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border-bottom: 1px solid rgba(243, 239, 230, 0.25);
+  font-family: var(--serif);
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.hud a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--cream);
+}
+
+.hud a:focus-visible,
+.more:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
 }
 
 .head {
-  padding: 0.5rem 0.25rem 1.25rem;
+  padding: 1.5rem 0 1.5rem;
 }
 
-/* Two classes: must beat the hero sizes this wordmark borrows its look from. */
-.head .wordmark {
-  margin-top: 0.25rem;
-  font-size: clamp(40px, 12vw, 64px);
+.kick {
+  font-family: var(--serif);
+  font-size: 1.25rem;
+  font-style: italic;
+  font-weight: 300;
+  line-height: 1.2;
+  color: var(--gold);
 }
 
-.title {
-  margin-top: 0.9rem;
-  font-size: clamp(1.375rem, 5.6vw, 1.75rem);
+.name {
+  margin-top: 0.15rem;
+  font-family: var(--serif);
+  font-size: clamp(2.75rem, 14vw, 3.75rem);
+  font-weight: 500;
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+}
+
+.price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0 0.9rem;
+  margin-top: 0.75rem;
+}
+
+.priceBig {
+  font-family: var(--serif);
+  font-size: clamp(6rem, 33vw, 8.5rem);
+  font-weight: 200;
+  line-height: 0.9;
+  letter-spacing: -0.03em;
+  color: var(--gold);
+}
+
+.priceUnit {
+  /* 24px: large text, so it reads on the bare backdrop. */
+  margin-bottom: 0.55rem;
+  font-size: 1.5rem;
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+.priceFor {
+  display: inline-block;
+  margin-top: 1rem;
+  padding: 0.5rem 0.85rem;
+  border: 2px solid var(--edge);
+  background: rgba(16, 24, 10, 0.6);
   font-weight: 500;
   line-height: 1.4;
-  text-wrap: balance;
 }
 
-.lede {
-  margin-top: 0.6rem;
-  font-weight: 300;
-  line-height: 1.7;
-  color: var(--mist);
-}
+/* ---------- The card and its fields ---------- */
 
 .panel {
-  padding: 0 1.1rem 1.5rem;
+  padding: 1.25rem 1rem 1.5rem;
+  border: 2px solid var(--edge);
+  background: var(--panel);
 }
 
 @media (min-width: 640px) {
   .panel {
-    padding: 0.25rem 2rem 2rem;
+    padding: 1.75rem 1.75rem 2rem;
   }
 }
 
-/* Tighter than /shift/next: five short questions on one phone screen or two. */
+.title {
+  font-size: 1.375rem;
+  font-weight: 600;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
+.lede {
+  margin-top: 0.35rem;
+  color: var(--soft);
+  text-wrap: balance;
+}
+
 .field {
-  padding-block: 1.1rem;
+  min-width: 0;
+  margin: 1.25rem 0 0;
+  padding: 0;
+  border: 0;
 }
 
-.field .body {
-  margin-top: 0.6rem;
+.label {
+  display: block;
+  font-weight: 500;
+  line-height: 1.4;
 }
 
-.field:first-of-type {
-  border-top: 0;
+.hint {
+  margin-top: 0.15rem;
+  color: var(--soft);
+}
+
+.input {
+  display: block;
+  width: 100%;
+  min-height: 3.25rem;
+  margin-top: 0.5rem;
+  padding: 0.75rem 0.9rem;
+  border: 2px solid var(--edge);
+  border-radius: 0;
+  background: var(--panel);
+  color: var(--cream);
+  font-family: var(--thai);
+  font-size: 1rem;
+  line-height: 1.5;
+  outline: none;
+  -webkit-appearance: none;
+  appearance: none;
+  transition: border-color 140ms ease-out;
+}
+
+.input::placeholder {
+  color: rgba(243, 239, 230, 0.6);
+}
+
+.input:hover {
+  border-color: rgba(243, 239, 230, 0.5);
+}
+
+.input[aria-invalid="true"] {
+  border-color: var(--alert);
+}
+
+.input:focus,
+.input:focus-visible {
+  border-color: var(--gold);
+}
+
+/* Browsers paint autofilled boxes pale: keep them dark with cream text. */
+.input:-webkit-autofill,
+.input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--cream);
+  box-shadow: 0 0 0 100px #121a0b inset;
+  caret-color: var(--cream);
 }
 
 .textarea {
@@ -62,30 +248,87 @@
   resize: vertical;
 }
 
+.error {
+  margin-top: 0.45rem;
+  font-weight: 500;
+  color: var(--alert);
+}
+
 .send {
-  padding-top: 1.25rem;
-  border-top: 1px solid var(--line);
+  margin-top: 1.5rem;
 }
 
 .submit {
-  width: 100%;
+  display: flex;
+  align-items: center;
   justify-content: center;
-  margin-top: 0.5rem;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 3.5rem;
+  margin-top: 0.75rem;
+  padding: 0.75rem 1.25rem;
+  border: 2px solid var(--gold);
+  border-radius: 0;
+  background: var(--gold);
+  color: var(--ink);
+  font-family: var(--thai);
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.3;
+  cursor: pointer;
+  transition: filter 140ms ease-out;
+}
+
+@media (hover: hover) {
+  .submit:hover:not(:disabled) {
+    filter: brightness(1.08);
+  }
+}
+
+.submit:active:not(:disabled) {
+  filter: brightness(0.92);
+}
+
+.submit:focus-visible {
+  outline: 2px solid var(--cream);
+  outline-offset: 3px;
+}
+
+.submit:disabled {
+  cursor: progress;
+  opacity: 0.7;
 }
 
 .notice {
   margin-top: 1rem;
-  font-size: 0.8125rem;
-  font-weight: 300;
-  line-height: 1.7;
-  color: var(--faint);
+  color: var(--soft);
+}
+
+/* ---------- After sending ---------- */
+
+.done {
+  padding-block: 1.25rem 0.25rem;
+}
+
+.doneMark {
+  display: grid;
+  place-items: center;
+  width: 3.25rem;
+  height: 3.25rem;
+  background: var(--gold);
+  color: var(--ink);
 }
 
 .doneTitle {
-  margin-top: 1.5rem;
-  font-size: clamp(1.5rem, 6vw, 2rem);
-  font-weight: 500;
+  margin-top: 1.25rem;
+  font-size: 1.625rem;
+  font-weight: 600;
   line-height: 1.35;
+}
+
+.doneText {
+  margin-top: 0.5rem;
+  color: var(--soft);
 }
 
 .more {
@@ -93,7 +336,16 @@
   align-items: center;
   gap: 0.4rem;
   min-height: 2.75rem;
-  margin-top: 1.25rem;
+  margin-top: 1rem;
   font-weight: 500;
-  color: var(--aurora);
+  color: var(--cream);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .input,
+  .submit {
+    transition: none;
+  }
 }
