@@ -4,6 +4,7 @@ import { sha256Hex } from "@/lib/seedstack/tokens";
 import { parentLinkToken } from "@/lib/hackathon/elemental/parent-link";
 import { ADULT_AGE } from "@/lib/hackathon/elemental/registration";
 import type { BeforeStartAdminReg } from "@/lib/hackathon/elemental/before-start-admin";
+import type { AdminHandIn } from "@/lib/hackathon/elemental/hand-ins-admin";
 import {
   OFFLINE_CONSENT_VIA,
   RESEARCH_NOTICE_VERSION,
@@ -459,7 +460,7 @@ function offlineVia(v: string | null): OfflineConsentVia | null {
   return (OFFLINE_CONSENT_VIA as readonly string[]).includes(v ?? "") ? (v as OfflineConsentVia) : null;
 }
 
-/** Staff names for the offline sign-offs they recorded: full name, else username. */
+/** Account names (staff for offline sign-offs, students for hand-ins): full name, else username. */
 async function staffNames(ids: string[]): Promise<Map<string, string>> {
   const names = new Map<string, string>();
   if (ids.length === 0) return names;
@@ -528,6 +529,69 @@ export async function listBeforeStartForAdmin(
       })),
   }));
   return { regs, handIns: handInsResult.count ?? 0 };
+}
+
+type HandInRowDb = {
+  team_key: string;
+  team_id: string | null;
+  user_id: string | null;
+  project_name: string;
+  video_url: string;
+  description: string;
+  prototype_url: string | null;
+  submitted_at: string;
+  updated_at: string;
+};
+
+/**
+ * Staff view (/admin/hackathon/hand-ins): every hand-in of the event with the
+ * submitter's name, and the Discord /handin clips (elemental_teams.handin_url)
+ * by hackathon team id. A missing bot table only hides the clips.
+ */
+export async function listHandInsForAdmin(
+  eventSlug: string,
+): Promise<{ handIns: AdminHandIn[]; botClips: Map<string, string> }> {
+  const db = createAdminClient();
+  const [handInsResult, clipsResult] = await Promise.all([
+    db
+      .from("hackathon_event_handins")
+      .select("team_key, team_id, user_id, project_name, video_url, description, prototype_url, submitted_at, updated_at")
+      .eq("event_slug", eventSlug)
+      .order("updated_at", { ascending: false })
+      .range(0, 999),
+    db
+      .from("elemental_teams")
+      .select("hackathon_team_id, handin_url")
+      .eq("edition", eventSlug)
+      .neq("status", "archived")
+      .not("handin_url", "is", null)
+      .range(0, 999),
+  ]);
+  if (handInsResult.error) throw new Error(`hand-in list failed: ${handInsResult.error.message}`);
+  const botClips = new Map<string, string>();
+  if (clipsResult.error) {
+    console.error("[admin/hand-ins] bot clips lookup failed:", clipsResult.error.message);
+  } else {
+    for (const r of clipsResult.data ?? []) {
+      if (r.hackathon_team_id && r.handin_url) botClips.set(r.hackathon_team_id as string, r.handin_url as string);
+    }
+  }
+  const rows = (handInsResult.data ?? []) as HandInRowDb[];
+  const names = await staffNames([...new Set(rows.map((r) => r.user_id).filter((id): id is string => Boolean(id)))]);
+  return {
+    handIns: rows.map((r) => ({
+      teamKey: r.team_key,
+      teamId: r.team_id,
+      projectName: r.project_name,
+      videoUrl: r.video_url,
+      description: r.description,
+      prototypeUrl: r.prototype_url,
+      submittedAt: r.submitted_at,
+      updatedAt: r.updated_at,
+      submittedBy: r.user_id ? (names.get(r.user_id) ?? null) : null,
+    })),
+    botClips,
+  };
 }
 
 /**
