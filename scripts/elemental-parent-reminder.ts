@@ -15,6 +15,9 @@
  * on file and whose parent never answered (lib/hackathon/elemental/parent-reminder.ts).
  * Members with no parent address are counted, for LINE.
  *
+ * Since 2026-12-10 students open or share the link themselves (ParentShareLink.tsx);
+ * run this only with Big's go, since every run is one email per waiting parent.
+ *
  * Running it twice sends twice, but the link inside stays the same, so an
  * extra email does no harm. .env.local points at the production database.
  */

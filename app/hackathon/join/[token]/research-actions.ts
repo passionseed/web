@@ -24,6 +24,7 @@ import {
   getHandIn,
   getRegistrationForResearch,
   markParentEmailSent,
+  openSharedParentLink,
   parentEmailCapReached,
   parentEmailsSentToday,
   saveHandIn,
@@ -79,6 +80,37 @@ async function ownedPaidRegistration(
 
 function memberOf(reg: OwnedRegistration, memberId: unknown) {
   return typeof memberId === "string" ? reg.members.find((m) => m.id === memberId) ?? null : null;
+}
+
+export type ParentShareResult = { ok: true; url: string } | { ok: false; error: string };
+
+/**
+ * The parent's sign-off link for the student to open on this phone or send
+ * themselves, by LINE or any chat (Big, 2026-12-10: fewer emails). Nothing is
+ * emailed. Only while the parent hasn't answered: after a no or a withdrawal
+ * the parent's own answer stands, so those keep the emailed link to the same
+ * parent (sendParentLink).
+ */
+export async function getParentShareLink(input: { token: string; memberId: string }): Promise<ParentShareResult> {
+  try {
+    const owned = await ownedPaidRegistration(input?.token);
+    if ("error" in owned) return { ok: false, error: owned.error };
+    const member = memberOf(owned.reg, input.memberId);
+    if (!member) return { ok: false, error: SYSTEM_ERROR };
+    if (!needsParent(member.age)) return { ok: false, error: "อายุ 20 ปีขึ้นไป ไม่ต้องให้ผู้ปกครองยืนยัน" };
+    const state = parentState(member);
+    if (state === "agreed" || state === "agreed_offline") return { ok: false, error: "ผู้ปกครองยืนยันแล้ว" };
+    if (state === "declined" || state === "withdrawn") {
+      return { ok: false, error: `ผู้ปกครองตอบไปแล้ว ถ้าจะเปลี่ยนคำตอบ ส่งลิงก์ทางอีเมลไปที่ผู้ปกครองคนเดิม หรือทักไลน์ ${SHIFT_PAYMENT.lineId}` };
+    }
+    const link = await openSharedParentLink(member.id, member.parent_email);
+    if (!link) return { ok: false, error: "ผู้ปกครองยืนยันแล้ว" };
+    console.info("[elemental-parent] share link opened");
+    return { ok: true, url: elementalParentUrl(link.token) };
+  } catch (error) {
+    console.error("[elemental-parent] share link failed:", error);
+    return { ok: false, error: SYSTEM_ERROR };
+  }
 }
 
 /**

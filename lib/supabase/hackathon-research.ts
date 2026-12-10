@@ -1,7 +1,7 @@
 import "server-only";
 
 import { sha256Hex } from "@/lib/seedstack/tokens";
-import { parentLinkToken } from "@/lib/hackathon/elemental/parent-link";
+import { SHARED_LINK, parentLinkToken } from "@/lib/hackathon/elemental/parent-link";
 import { ADULT_AGE } from "@/lib/hackathon/elemental/registration";
 import type { BeforeStartAdminReg } from "@/lib/hackathon/elemental/before-start-admin";
 import type { AdminHandIn } from "@/lib/hackathon/elemental/hand-ins-admin";
@@ -190,6 +190,27 @@ export async function setParentLink(
     },
     (q) => q.eq("id", memberId),
     "parent link update failed",
+  );
+  return changed ? { token, expiresAt } : null;
+}
+
+/**
+ * The parent link the student opens or shares themselves, with no email (Big,
+ * 2026-12-10). With an address on file it is that address's permalink, the
+ * same link any email carried; without one it is the member's own shared
+ * permalink (parent-link.ts, SHARED_LINK). Either way the address column is
+ * left alone and only the expiry moves. Null while the parent's yes stands.
+ */
+export async function openSharedParentLink(
+  memberId: string,
+  parentEmail: string | null,
+): Promise<{ token: string; expiresAt: string } | null> {
+  const token = parentLinkToken(memberId, parentEmail?.trim() || SHARED_LINK);
+  const expiresAt = parentLinkExpiry().toISOString();
+  const changed = await updateWhileOpen(
+    { parent_token_hash: sha256Hex(token), parent_token_expires_at: expiresAt },
+    (q) => q.eq("id", memberId),
+    "parent share link update failed",
   );
   return changed ? { token, expiresAt } : null;
 }

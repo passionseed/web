@@ -14,6 +14,13 @@ import { createHmac } from "node:crypto";
  */
 const LABEL = "elemental-parent-link:v1";
 
+/**
+ * Stands in for the address when the student opens or shares the link
+ * themselves and no parent address is on file (Big, 2026-12-10). Not an
+ * email, so it can never equal a real address's link.
+ */
+export const SHARED_LINK = "shared-by-student";
+
 export function parentLinkToken(
   memberId: string,
   parentEmail: string,
