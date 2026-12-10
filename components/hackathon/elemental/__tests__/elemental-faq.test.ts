@@ -67,7 +67,7 @@ describe("elementalFaq", () => {
     const handIn = ELEMENTAL.schedule.filter((s) => s.kind === "due").at(-1)!;
     expect(handIn.th).toBe("ส่งผลงาน");
     expect(handInTh()).toBe(`${thaiDayDate(handIn.date)} ${handIn.time}`);
-    expect(handInTh()).toBe("พฤ. 10 ธ.ค. 18:20");
+    expect(handInTh()).toBe("พฤ. 10 ธ.ค. 18:30");
   });
 
   it("takes the Demo Day date, time, venue and who from facts.ts", () => {
