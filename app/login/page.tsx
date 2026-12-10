@@ -25,7 +25,16 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 /** Planet arrives on Thailand slowly, close enough to find Bangkok, far enough to stay a planet. */
-const LOGIN_GLOBE = { zoom: 1.35, seconds: 7, tint: 0.55, drift: 1 };
+const LOGIN_GLOBE = {
+  zoom: 1.35,
+  seconds: 7,
+  tint: 0.55,
+  drift: 1,
+  // Quiet rings that stop soon after arriving, so the beacon marks Bangkok
+  // without pulling the eye off the sign-in buttons.
+  rings: 0.4,
+  ringSeconds: 11,
+};
 
 /** Whiteboard links land here when signed out; say so, and show the board for share links. */
 async function loginContext(next: string): Promise<LoginContext | undefined> {

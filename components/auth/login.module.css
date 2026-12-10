@@ -68,6 +68,16 @@
   margin-left: auto;
 }
 
+/* The primary button stays flat here: no halo competing with the planet. */
+.providers .flat {
+  background: var(--star);
+  box-shadow: none;
+}
+
+.providers .flat::after {
+  display: none;
+}
+
 .error {
   margin-top: 1rem;
   padding: 0.75rem 1rem;
@@ -94,7 +104,7 @@
   padding-top: 1.25rem;
   border-top: 1px solid var(--line);
   color: var(--mist);
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   line-height: 1.9;
 }
 
@@ -134,16 +144,17 @@
     max-width: 29rem;
   }
 
+  /* The top bar already carries the wordmark on phones. */
   .brand {
-    margin-top: 1.1rem;
+    display: none;
   }
 
   .title {
-    margin-top: 1.5rem;
+    margin-top: 1rem;
   }
 
   .scrim {
-    background: linear-gradient(180deg, var(--void), rgba(3, 4, 11, 0.92) 65%, rgba(3, 4, 11, 0.3));
+    background: linear-gradient(180deg, var(--void), rgba(3, 4, 11, 0.92) 85%, rgba(3, 4, 11, 0.4));
   }
 }
 

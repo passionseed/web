@@ -79,7 +79,7 @@ export function LoginForm({ next = "/", context }: { next?: string; context?: Lo
       )}
 
       <div className={styles.providers} aria-busy={pending !== null}>
-        <button type="button" className={space.cta} onClick={() => void signIn("google")} disabled={pending !== null}>
+        <button type="button" className={`${space.cta} ${styles.flat}`} onClick={() => void signIn("google")} disabled={pending !== null}>
           {pending === "google" ? <Loader2 className="animate-spin" aria-hidden="true" /> : <SiGoogle aria-hidden="true" />}
           <span>{pending === "google" ? "กำลังไปที่ Google…" : "เข้าสู่ระบบด้วย Google"}</span>
           <ArrowUpRight className={styles.arrow} aria-hidden="true" />

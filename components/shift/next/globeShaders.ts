@@ -34,6 +34,8 @@ export const earthFragment = /* glsl */ `
   uniform vec3 uBeaconColor;
   uniform vec3 uRim;
   uniform float uTint;
+  uniform float uRings;
+  uniform float uRingUntil;
 
   varying vec2 vUv;
   varying vec3 vNormalObj;
@@ -98,6 +100,7 @@ export const earthFragment = /* glsl */ `
     float core = 1.0 - smoothstep(0.0, 0.022, angle);
     float rings = ripple(angle, fract(uTime * 0.28), 0.42)
       + ripple(angle, fract(uTime * 0.28 + 0.5), 0.42);
+    rings *= uRings * (1.0 - smoothstep(uRingUntil - 1.5, uRingUntil, uTime));
     color += uBeaconColor * (core * 2.2 + rings * 1.3);
 
     // Thin atmosphere rim on the planet itself.

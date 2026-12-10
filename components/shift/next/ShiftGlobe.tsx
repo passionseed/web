@@ -91,6 +91,10 @@ export type GlobeLook = {
   tint?: number;
   /** 0..1: pointer parallax kept after arriving. */
   drift?: number;
+  /** Strength of the Bangkok ripple rings (1 = SHIFT pages). */
+  rings?: number;
+  /** Seconds after load when the rings fade out, leaving the steady dot. */
+  ringSeconds?: number;
 };
 
 function Planet({ still, onReady, onArrive, focusThailand, animateFocus, look }: {
@@ -143,8 +147,10 @@ function Planet({ still, onReady, onArrive, focusThailand, animateFocus, look }:
       uBeaconColor: { value: color(COSMOS.sol) },
       uRim: { value: color(COSMOS.aurora) },
       uTint: { value: look.tint ?? 0 },
+      uRings: { value: look.rings ?? 1 },
+      uRingUntil: { value: look.ringSeconds ?? 1e9 },
     }),
-    [mask, sun, look.tint]
+    [mask, sun, look.tint, look.rings, look.ringSeconds]
   );
   useFrame((state, delta) => {
     const t = still ? 0 : state.clock.elapsedTime;
