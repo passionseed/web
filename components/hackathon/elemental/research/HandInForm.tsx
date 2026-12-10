@@ -7,7 +7,7 @@ import { CircleCheck, Film, ImagePlus, Loader2, Upload, X } from "lucide-react";
 import { EL } from "@/components/hackathon/poster/elemental/brand";
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 import { handInUploadUrl, submitHandIn } from "@/app/hackathon/join/[token]/research-actions";
-import { HANDIN_UPLOADS, uploadProblem, type HandInUploadKind } from "@/lib/hackathon/elemental/handin-uploads";
+import { HANDIN_UPLOADS, uploadAccept, uploadContentType, uploadProblem, type HandInUploadKind } from "@/lib/hackathon/elemental/handin-uploads";
 import { ELEMENT_EMOJI } from "@/lib/hackathon/elemental/boards-overview";
 import type { ElementKey } from "@/components/hackathon/elemental/media";
 import type { HandIn } from "@/lib/supabase/hackathon-research";
@@ -19,17 +19,17 @@ type FileRef = { ref: string; preview: string };
 type Uploading = { kind: HandInUploadKind; pct: number } | null;
 
 const ACCEPT: Record<HandInUploadKind, string> = {
-  video: Object.keys(HANDIN_UPLOADS.video.types).join(","),
-  cover: Object.keys(HANDIN_UPLOADS.cover.types).join(","),
-  screenshot: Object.keys(HANDIN_UPLOADS.screenshot.types).join(","),
+  video: uploadAccept("video"),
+  cover: uploadAccept("cover"),
+  screenshot: uploadAccept("screenshot"),
 };
 
 /** PUT a file straight to Backblaze with progress. */
-function putFile(url: string, file: File, onPct: (pct: number) => void): Promise<void> {
+function putFile(url: string, file: File, contentType: string, onPct: (pct: number) => void): Promise<void> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("PUT", url);
-    xhr.setRequestHeader("Content-Type", file.type);
+    xhr.setRequestHeader("Content-Type", contentType);
     xhr.upload.onprogress = (e) => {
       if (e.lengthComputable) onPct(Math.round((e.loaded / e.total) * 100));
     };
@@ -86,7 +86,8 @@ export function HandInForm({
 
   async function upload(kind: HandInUploadKind, file: File): Promise<FileRef | null> {
     setError(null);
-    const problem = uploadProblem(kind, file.type, file.size);
+    const contentType = uploadContentType(kind, file);
+    const problem = uploadProblem(kind, contentType, file.size);
     if (problem) {
       setError(problem);
       return null;
@@ -96,12 +97,12 @@ export function HandInForm({
     if (demo) return { ref: preview, preview };
     setUploading({ kind, pct: 0 });
     try {
-      const signed = await handInUploadUrl({ token, kind, contentType: file.type, size: file.size });
+      const signed = await handInUploadUrl({ token, kind, contentType, size: file.size });
       if (!signed.ok) {
         setError(signed.error);
         return null;
       }
-      await putFile(signed.uploadUrl, file, (pct) => setUploading({ kind, pct }));
+      await putFile(signed.uploadUrl, file, contentType, (pct) => setUploading({ kind, pct }));
       return { ref: signed.ref, preview };
     } catch {
       setError("อัปโหลดไม่สำเร็จ เช็กอินเทอร์เน็ตแล้วลองใหม่อีกครั้ง");
