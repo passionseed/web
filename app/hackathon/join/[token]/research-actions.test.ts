@@ -80,7 +80,12 @@ jest.mock("@/lib/backblaze", () => ({
   },
 }));
 let mockTeamElement: string | null = "earth";
-jest.mock("@/lib/supabase/elemental-team-element", () => ({ loadTeamElement: async () => mockTeamElement }));
+let mockChangeResult: { state: string } = { state: "set" };
+const mockChangeTeamElement = jest.fn(async (_input: unknown) => mockChangeResult);
+jest.mock("@/lib/supabase/elemental-team-element", () => ({
+  loadTeamElement: async () => mockTeamElement,
+  changeTeamElement: (input: unknown) => mockChangeTeamElement(input),
+}));
 
 const TOKEN = "0123456789abcdef0123456789abcdef";
 const PREFIX = "hackathon/elemental/handins/elemental-2026/t1/";
@@ -112,6 +117,8 @@ beforeEach(() => {
   mockTeam = [{ name: "มิว", ready: true, parent: "agreed", answered: true }];
   mockHead = { size: 1000 };
   mockTeamElement = "earth";
+  mockChangeResult = { state: "set" };
+  mockChangeTeamElement.mockClear();
   mockSaveHandIn.mockClear();
   jest.useFakeTimers({ now: new Date("2026-12-08T12:00:00Z"), doNotFake: ["nextTick", "setImmediate"] });
 });
@@ -159,12 +166,23 @@ describe("submitHandIn", () => {
       }),
     );
   });
-  it("files the team's own element, not what the form says (teams can't change it since 4 Dec)", async () => {
-    await submitHandIn(handIn);
-    expect(mockSaveHandIn).toHaveBeenCalledWith(expect.objectContaining({ element: "earth" }));
-    mockTeamElement = null;
-    await submitHandIn(handIn);
-    expect(mockSaveHandIn).toHaveBeenLastCalledWith(expect.objectContaining({ element: "fire" }));
+  it("lets the team change its element here, and moves the team so judges follow (Angpao, 2026-12-10)", async () => {
+    expect(await submitHandIn(handIn)).toEqual({ ok: true });
+    expect(mockChangeTeamElement).toHaveBeenCalledWith({ registrationId: "r1", teamId: "t1", element: "fire" });
+    expect(mockSaveHandIn).toHaveBeenCalledWith(expect.objectContaining({ element: "fire" }));
+  });
+  it("leaves the team alone when the element is the same", async () => {
+    expect(await submitHandIn({ ...handIn, element: "earth" })).toEqual({ ok: true });
+    expect(mockChangeTeamElement).not.toHaveBeenCalled();
+  });
+  it("refuses an element change once the team handed in on Discord", async () => {
+    mockChangeResult = { state: "handed_in" };
+    expect(await submitHandIn(handIn)).toMatchObject({ ok: false, error: expect.stringContaining("Discord") });
+    expect(mockSaveHandIn).not.toHaveBeenCalled();
+  });
+  it("takes a hand-in without a cover", async () => {
+    expect(await submitHandIn({ ...handIn, cover: "" })).toEqual({ ok: true });
+    expect(mockSaveHandIn).toHaveBeenCalledWith(expect.objectContaining({ coverImageUrl: null }));
   });
   it("refuses a file outside the team's own folder, or one that never finished uploading", async () => {
     const other = "hackathon/elemental/handins/elemental-2026/t2/cover-0123456789ab.jpg";

@@ -436,7 +436,7 @@ export async function saveHandIn(input: {
   videoUrl: string;
   videoKey: string | null;
   prototypeUrl: string | null;
-  coverImageUrl: string;
+  coverImageUrl: string | null;
   screenshotUrls: string[];
 }): Promise<void> {
   const { error } = await createAdminClient()

@@ -46,7 +46,7 @@ import {
   uploadProblem,
   type HandInUploadKind,
 } from "@/lib/hackathon/elemental/handin-uploads";
-import { loadTeamElement } from "@/lib/supabase/elemental-team-element";
+import { changeTeamElement, loadTeamElement } from "@/lib/supabase/elemental-team-element";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
 
@@ -302,8 +302,13 @@ export async function submitHandIn(input: {
     }
     if (!videoUrl) return { ok: false, error: "อัปโหลดคลิปผลงานก่อนส่ง" };
 
-    const cover = await fileUrl(d.cover, prefix, "cover", [existing?.coverImageUrl]);
-    if ("error" in cover) return { ok: false, error: cover.error };
+    // The cover is optional (Angpao, 2026-12-10).
+    let coverImageUrl: string | null = null;
+    if (d.cover) {
+      const cover = await fileUrl(d.cover, prefix, "cover", [existing?.coverImageUrl]);
+      if ("error" in cover) return { ok: false, error: cover.error };
+      coverImageUrl = cover.url;
+    }
     const shots: string[] = [];
     for (const ref of d.screenshots) {
       const s = await fileUrl(ref, prefix, "screenshot", existing?.screenshotUrls ?? []);
@@ -311,8 +316,13 @@ export async function submitHandIn(input: {
       shots.push(s.url);
     }
 
-    // The team's element is its track; teams can't change it since 4 Dec (staff can), so it wins over the form.
-    const element = (owned.reg.teamId ? await loadTeamElement(owned.reg.teamId) : null) ?? d.element;
+    // The element is the track, and the team may change it here (Angpao, 2026-12-10). Judges
+    // and the Discord rooms follow the team's own element, so a change moves the team too.
+    const element = d.element;
+    if (owned.reg.teamId && (await loadTeamElement(owned.reg.teamId)) !== element) {
+      const moved = await changeTeamElement({ registrationId: owned.reg.id, teamId: owned.reg.teamId, element });
+      if (moved.state === "handed_in") return { ok: false, error: "ทีมส่งงานผ่าน Discord แล้ว เปลี่ยนธาตุไม่ได้ ทักสตาฟใน Discord" };
+    }
 
     await saveHandIn({
       eventSlug: owned.reg.eventSlug,
@@ -330,7 +340,7 @@ export async function submitHandIn(input: {
       videoUrl,
       videoKey,
       prototypeUrl: d.prototypeUrl || null,
-      coverImageUrl: cover.url,
+      coverImageUrl,
       screenshotUrls: shots,
     });
     revalidatePath(`/hackathon/join/${input.token}`);
