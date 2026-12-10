@@ -1,4 +1,4 @@
-import { buildStandings, lagReasons, talkStatus, QUIET_MS, quietFor, switcherTeams, type StandingInput } from "@/lib/hackathon/elemental/team-standings";
+import { buildStandings, byElement, lagReasons, talkStatus, QUIET_MS, quietFor, switcherTeams, type StandingInput } from "@/lib/hackathon/elemental/team-standings";
 
 const NOW = Date.parse("2026-12-07T12:00:00Z");
 
@@ -16,6 +16,7 @@ function team(slot: number, over: Partial<StandingInput> = {}): StandingInput {
     contacts: [],
     scoredByViewer: false,
     talks: [],
+    demoDay: false,
     ...over,
   };
 }
@@ -46,6 +47,25 @@ describe("buildStandings", () => {
   it("switcher skips teams without a notes page", () => {
     const rows = buildStandings([team(1), team(2, { teamId: null })], NOW);
     expect(switcherTeams(rows).map((t) => t.plot)).toEqual(["water-01"]);
+  });
+});
+
+describe("Demo Day", () => {
+  it("keeps the invitation mark whatever the island rank", () => {
+    const rows = buildStandings([team(1, { scores: [90, 80] }), team(2, { demoDay: true }), team(3, { scores: [40, 50], demoDay: true })], NOW);
+    expect(rows.map((r) => [r.slot, r.demoDay])).toEqual([
+      [1, false],
+      [3, true],
+      [2, true],
+    ]);
+  });
+
+  it("splits teams by element in the island's element order, keeping standings order", () => {
+    const rows = buildStandings([team(1, { element: "fire" }), team(2, { element: "water" }), team(3, { element: "fire", scores: [70, 80] })], NOW);
+    expect(byElement(rows).map((g) => [g.element, g.rows.map((r) => r.slot)])).toEqual([
+      ["water", [2]],
+      ["fire", [3, 1]],
+    ]);
   });
 });
 

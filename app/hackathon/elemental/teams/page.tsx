@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { ELEMENT_CHAPTERS } from "@/components/hackathon/elemental/media";
+import { ELEMENT_CHAPTERS, elementLabel } from "@/components/hackathon/elemental/media";
 import { StaffMenu } from "@/components/hackathon/elemental/staff/StaffMenu";
 import { MentorGate } from "@/components/hackathon/elemental/team-evidence/MentorGate";
 import { EL_FONT, EL_GROUND as G } from "@/components/hackathon/poster/elemental/brand";
 import type { RankZone } from "@/lib/hackathon/elemental/island-rank";
 import { teamNotesHref } from "@/lib/hackathon/elemental/team-notes";
-import { quietFor, STANDINGS_COPY as C, type Contact, type Standing } from "@/lib/hackathon/elemental/team-standings";
+import { byElement, quietFor, STANDINGS_COPY as C, type Contact, type Standing } from "@/lib/hackathon/elemental/team-standings";
 import { extractDiscordIdentity } from "@/lib/projectseed/discord";
 import { ELEMENTAL_EVENT_EDITION } from "@/lib/supabase/elemental";
 import { checkMentorAccess } from "@/lib/supabase/elemental-mentor-access";
@@ -48,14 +48,16 @@ function Shell({ children, menu = false }: { children: ReactNode; menu?: boolean
  * 2026-12-07). Same access check as the team boards (Host, Safety, Helper,
  * Mentor on Discord, or a site admin). Island rank order, the cut lines, each
  * team's staff score, evidence and last board activity, who already talked to
- * it (a mentor talk or a note), and filters: teams to check on first
+ * it (a mentor talk or a note), and filters: the teams invited to the Demo Day
+ * (?show=demo, from elemental_teams.demo_day_invited_at), teams to check on first
  * (?show=lag), teams talked to but still without a rank (?show=talked) and
  * teams the viewer talked to but has not scored (?show=mine). Each row links to the team's notes page, where staff
  * write a memo or a message the bot posts in the team's channel, and to its board.
  */
-type Show = "all" | "now" | "next" | "lag" | "talked" | "mine";
+type Show = "all" | "demo" | "now" | "next" | "lag" | "talked" | "mine";
 
 const FILTERS: Record<Exclude<Show, "all">, (s: Standing) => boolean> = {
+  demo: (s) => s.demoDay,
   now: (s) => s.talkingNow !== null,
   next: (s) => s.nextTalk !== null,
   lag: (s) => s.lag.length > 0,
@@ -65,7 +67,7 @@ const FILTERS: Record<Exclude<Show, "all">, (s: Standing) => boolean> = {
 
 function parseShow(raw: string | string[] | undefined): Show {
   const v = Array.isArray(raw) ? raw[0] : raw;
-  return v === "now" || v === "next" || v === "lag" || v === "talked" || v === "mine" ? v : "all";
+  return v === "demo" || v === "now" || v === "next" || v === "lag" || v === "talked" || v === "mine" ? v : "all";
 }
 
 export default async function TeamStandingsPage({ searchParams }: { searchParams: Promise<{ show?: string | string[] }> }) {
@@ -117,8 +119,11 @@ export default async function TeamStandingsPage({ searchParams }: { searchParams
 }
 
 function Tabs({ show, standings }: { show: Show; standings: Standing[] }) {
+  const demo = standings.filter(FILTERS.demo).length;
   const tabs: { key: Show; label: string; n: number }[] = [
     { key: "all", label: C.all, n: standings.length },
+    // Hidden until staff have marked the invited teams.
+    ...(demo > 0 || show === "demo" ? [{ key: "demo" as const, label: C.demoDayTab, n: demo }] : []),
     { key: "now", label: C.talkingNowTab, n: standings.filter(FILTERS.now).length },
     { key: "next", label: C.upcomingTab, n: standings.filter(FILTERS.next).length },
     { key: "lag", label: C.lagging, n: standings.filter(FILTERS.lag).length },
@@ -151,10 +156,18 @@ function Tabs({ show, standings }: { show: Show; standings: Standing[] }) {
   );
 }
 
-type Group = { key: RankZone | "unrated"; title: string; rows: Standing[] };
+type Group = { key: string; title: string; rows: Standing[] };
 
-function groupsOf(standings: readonly Standing[]): Group[] {
-  const keys: Group["key"][] = ["onsite", "open", "rest", "unrated"];
+function groupsOf(standings: readonly Standing[], show: Show): Group[] {
+  // The Demo Day teams are picked per element at the qualifying pitch, not by the island rank: one section per element, no rank zones.
+  if (show === "demo") {
+    return byElement(standings).map((g) => ({
+      key: g.element,
+      title: C.demoDayElement(elementLabel(ELEMENT_CHAPTERS.find((c) => c.key === g.element)?.th ?? g.element), g.rows.length),
+      rows: g.rows,
+    }));
+  }
+  const keys: (RankZone | "unrated")[] = ["onsite", "open", "rest", "unrated"];
   return keys
     .map((key) => ({
       key,
@@ -164,7 +177,7 @@ function groupsOf(standings: readonly Standing[]): Group[] {
     .filter((g) => g.rows.length > 0);
 }
 
-const EMPTY: Record<Show, string> = { all: C.noTeams, now: C.noTalkingNow, next: C.noUpcoming, lag: C.noLagging, talked: C.noTalkedUngraded, mine: C.noYouOwe };
+const EMPTY: Record<Show, string> = { all: C.noTeams, demo: C.noDemoDay, now: C.noTalkingNow, next: C.noUpcoming, lag: C.noLagging, talked: C.noTalkedUngraded, mine: C.noYouOwe };
 
 function StandingsList({ standings, nowMs, show }: { standings: Standing[]; nowMs: number; show: Show }) {
   if (standings.length === 0) {
@@ -176,14 +189,19 @@ function StandingsList({ standings, nowMs, show }: { standings: Standing[]; nowM
   }
   return (
     <div className="mt-4">
-      {groupsOf(standings).map((g) => (
+      {show === "demo" && (
+        <p className="mt-6 text-[16px] leading-[1.5]" style={{ color: G.secondary }}>
+          {C.demoDayTitle}
+        </p>
+      )}
+      {groupsOf(standings, show).map((g) => (
         <section key={g.key} className="mt-6 border-t pt-4" style={{ borderColor: G.rule }}>
           <h2 className="text-[17px]" style={{ fontWeight: 500, color: G.secondary }}>
             {g.title}
           </h2>
           <ol className="mt-2">
             {g.rows.map((s) => (
-              <Row key={s.plot} s={s} nowMs={nowMs} />
+              <Row key={s.plot} s={s} nowMs={nowMs} show={show} />
             ))}
           </ol>
         </section>
@@ -192,7 +210,7 @@ function StandingsList({ standings, nowMs, show }: { standings: Standing[]; nowM
   );
 }
 
-function Row({ s, nowMs }: { s: Standing; nowMs: number }) {
+function Row({ s, nowMs, show }: { s: Standing; nowMs: number; show: Show }) {
   const color = ELEMENT_CHAPTERS.find((c) => c.key === s.element)?.color ?? G.outline;
   return (
     <li className="flex items-start gap-3 border-b py-3" style={{ borderColor: G.rule }}>
@@ -218,6 +236,7 @@ function Row({ s, nowMs }: { s: Standing; nowMs: number }) {
             <Badge key={r}>{C.lagBadge[r]}</Badge>
           ))}
           {s.youOwe ? <Badge>{C.youOweBadge}</Badge> : s.talkedUngraded && <Badge>{C.needsScore}</Badge>}
+          {s.demoDay && show !== "demo" && <Tag>{C.demoDayBadge}</Tag>}
         </p>
         <TalkLine s={s} />
         {s.contacts.length > 0 && <Contacts contacts={s.contacts} />}
@@ -241,6 +260,15 @@ function Row({ s, nowMs }: { s: Standing; nowMs: number }) {
 function Badge({ children }: { children: ReactNode }) {
   return (
     <span className="ml-2 inline-block px-1.5 py-0.5 text-[13px]" style={{ border: `1px solid ${G.error}`, color: G.text }}>
+      {children}
+    </span>
+  );
+}
+
+/** A plain fact about the team, not a warning: the Badge's red outline is for teams to check on. */
+function Tag({ children }: { children: ReactNode }) {
+  return (
+    <span className="ml-2 inline-block px-1.5 py-0.5 text-[13px]" style={{ border: `1px solid ${G.outline}`, color: G.text }}>
       {children}
     </span>
   );
