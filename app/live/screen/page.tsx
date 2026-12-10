@@ -7,6 +7,7 @@ import { createClient } from "@/utils/supabase/client";
 import {
   LIVE_CHANNEL,
   QUESTIONS,
+  REACTIONS,
   cleanText,
   isBlocked,
   wordKey,
@@ -130,16 +131,18 @@ export default function LiveScreen() {
       const m = payload as WordMsg;
       const text = cleanText(String(m.text || ""));
       if (!text || isBlocked(text) || typeof m.round !== "number") return;
+      const nick = cleanText(String(m.nick || ""), 20);
+      if (isBlocked(nick)) return;
       if (m.round !== stateRef.current.round || !stateRef.current.open) return;
       setWords((w) => {
         const list = w[m.round] || [];
         if (list.some((x) => x.id === m.id)) return w;
-        return { ...w, [m.round]: [...list, { ...m, text, nick: cleanText(String(m.nick || ""), 20) }] };
+        return { ...w, [m.round]: [...list, { ...m, text, nick }] };
       });
     });
     ch.on("broadcast", { event: "react" }, ({ payload }) => {
       const m = payload as ReactMsg;
-      if (typeof m.e !== "string" || m.e.length > 8) return;
+      if (!(REACTIONS as readonly string[]).includes(m.e)) return;
       const id = ++fid.current;
       const nick = isBlocked(String(m.nick || "")) ? "" : cleanText(String(m.nick || ""), 20);
       setFloats((f) => [...f.slice(-40), { id, e: m.e, nick, x: 4 + Math.random() * 92 }]);

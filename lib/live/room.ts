@@ -19,7 +19,10 @@ export function cleanText(raw: string, max = 28): string {
 }
 
 export function isBlocked(t: string): boolean {
-  const s = t.toLowerCase().replace(/\s/g, "");
+  const s = t
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[\p{Cf}\s.\-_*·,!?'"~]/gu, "");
   if (BLOCK_EXACT.includes(s)) return true;
   return BLOCK_SUB.some((b) => s.includes(b));
 }
@@ -29,6 +32,7 @@ export function wordKey(t: string): string {
 }
 
 export const QUESTIONS = [
+  "มั่นใจแค่ไหนว่าจะชนะ? ตอบเป็น % (0 ถึง 100)",
   "ใส่ชื่อเล่น แล้วบอก 1 คำ: ตอนนี้รู้สึกยังไง",
   "1 คำ ที่อธิบาย 5 วันของคุณ",
   "ช่วงไหนยากที่สุดใน 5 วันนี้",
