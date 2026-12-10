@@ -6,7 +6,6 @@ import {
 import {
   sendMentorSessionConfirmedNotification,
   sendMentorCancellationEmail,
-  sendMentorAcceptedEmail,
 } from "@/lib/hackathon/line";
 import { sendStudentConfirmedCalendarInvite } from "@/lib/hackathon/calendar";
 import type { MentorBooking, MentorProfile } from "@/types/mentor";
@@ -140,14 +139,9 @@ export async function updateMentorBookingStatus(
           .single();
 
         if (student?.email) {
+          // One email, not two: the invite carries the mentor, date, time and
+          // Discord room the old "accepted" email repeated (Big, 2026-12-10).
           const bookingWithRoom = { ...thisBooking, discord_room: thisBooking.discord_room };
-          sendMentorAcceptedEmail(
-            student.email,
-            student.name,
-            mentor,
-            bookingWithRoom
-          ).catch(console.error);
-
           sendStudentConfirmedCalendarInvite(
             student.email,
             student.name,

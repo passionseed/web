@@ -39,5 +39,6 @@ it("recovers from a network failure without losing the provider buttons", async 
   render(<LoginForm />);
   fireEvent.click(screen.getByRole("button", { name: "เข้าสู่ระบบด้วย Discord" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("ลองอีกครั้ง");
-  expect(screen.getByRole("button", { name: "เข้าสู่ระบบด้วย Discord" })).toBeEnabled();
+  // The button now also reads "ใช้ครั้งก่อน" once Discord was tried (#706).
+  expect(screen.getByRole("button", { name: /^เข้าสู่ระบบด้วย Discord/ })).toBeEnabled();
 });

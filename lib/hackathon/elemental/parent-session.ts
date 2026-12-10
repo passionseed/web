@@ -55,7 +55,7 @@ export function parentFormId(token: string): string {
  * for the same child). Neutral on purpose: it names nobody.
  */
 export const OTHER_LINK_OPENED =
-  "ยังไม่ได้บันทึกค่ะ มีการเปิดลิงก์อื่นหลังจากเปิดหน้านี้ กดลิงก์ในอีเมลที่ใช้เปิดหน้านี้อีกครั้ง แล้วลองใหม่นะคะ";
+  "ยังไม่ได้บันทึกค่ะ มีการเปิดลิงก์อื่นหลังจากเปิดหน้านี้ กดลิงก์ที่ใช้เปิดหน้านี้อีกครั้ง แล้วลองใหม่นะคะ";
 
 /** The page's id was made from this token. */
 export function parentFormMatches(token: string, formId: unknown): boolean {

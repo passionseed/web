@@ -57,7 +57,7 @@ describe("parentAddressNudgeContent", () => {
     const email = parentAddressNudgeContent({ payToken: "abc", base: "https://passionseed.org", hasAccount: false });
     expect(email.html).toContain("https://passionseed.org/hackathon/join/abc");
     expect(email.text).toContain(SEND_PARENT_BUTTON_TH);
-    const form = readFileSync(path.join(process.cwd(), "components/hackathon/elemental/research/ParentEmailForm.tsx"), "utf8");
+    const form = readFileSync(path.join(process.cwd(), "components/hackathon/elemental/research/ParentShareLink.tsx"), "utf8");
     expect(form).toContain(SEND_PARENT_BUTTON_TH);
   });
 

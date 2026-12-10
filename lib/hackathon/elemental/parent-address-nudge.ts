@@ -5,8 +5,8 @@ import { EMAIL_SIGN_IN_TH, SEAT_BUTTON_TH, seatEmail } from "./discord-nudge";
 import { ELEMENTAL_DISCORD_BUTTON_TH, elementalJoinPath } from "./discordLink";
 import { parentState, type ParentRow } from "./research";
 
-/** The button on the home's parent step (ParentEmailForm.tsx), quoted in the email; a test keeps them equal. */
-export const SEND_PARENT_BUTTON_TH = "ส่งลิงก์ให้ผู้ปกครอง";
+/** The button on the home's parent step (ParentShareLink.tsx), quoted in the email; a test keeps them equal. */
+export const SEND_PARENT_BUTTON_TH = "ให้ผู้ปกครองยืนยัน";
 
 export type ParentAddressRow = {
   pay_token: string;
@@ -38,19 +38,19 @@ export function pickParentAddressNudges(rows: readonly ParentAddressRow[]): Pare
 
 // [TH-REVIEW] 6 Dec 2026, not yet checked by a Thai reviewer. Every quoted label is the
 // real one: the sign-in and Discord buttons (discord-nudge.ts, discordLink.ts) and the
-// parent step's button (ParentEmailForm.tsx).
+// parent step's button (ParentShareLink.tsx).
 export function parentAddressNudgeContent({ payToken, base, hasAccount }: { payToken: string; base: string; hasAccount: boolean }) {
   const url = new URL(elementalJoinPath(payToken), base).toString();
   const signIn = hasAccount
     ? `เปิดหน้าที่นั่งของคุณ ถ้าหน้าขอให้เข้าสู่ระบบ กด "${EMAIL_SIGN_IN_TH}" แล้วใส่รหัส 6 หลักที่ส่งไปทางอีเมล`
     : `เปิดหน้าที่นั่งของคุณ แล้วกด "${ELEMENTAL_DISCORD_BUTTON_TH}"`;
   return seatEmail(
-    "ยังขาดอีเมลผู้ปกครอง: ทีมจะส่งผลงานได้เมื่อผู้ปกครองยืนยัน",
+    "ผู้ปกครองยังไม่ได้ยืนยัน: ทีมจะส่งผลงานได้เมื่อผู้ปกครองยืนยัน",
     [
-      `อายุยังไม่ถึง 20 ปี ผู้ปกครองต้องยืนยันทางอีเมลก่อน ทีมถึงจะส่งผลงานได้ (ส่งผลงานภายใน ${handInTh()} น.) ตอนนี้เรายังไม่มีอีเมลผู้ปกครองของคุณ`,
+      `อายุยังไม่ถึง 20 ปี ผู้ปกครองต้องยืนยันก่อน ทีมถึงจะส่งผลงานได้ (ส่งผลงานภายใน ${handInTh()} น.) ตอนนี้ผู้ปกครองของคุณยังไม่ได้ยืนยัน`,
       signIn,
-      `ในหน้าหลักของงาน ใส่อีเมลผู้ปกครอง แล้วกด "${SEND_PARENT_BUTTON_TH}" ผู้ปกครองกดยินยอมในอีเมลครั้งเดียวก็เสร็จ`,
-      `ถ้าผู้ปกครองไม่สะดวกใช้อีเมล ทักไลน์ ${SHIFT_PAYMENT.lineId} ได้เลย`,
+      `ในหน้าหลักของงาน กด "${SEND_PARENT_BUTTON_TH}" แล้วให้ผู้ปกครองกดยินยอมในเครื่องของคุณ หรือส่งลิงก์ให้ผู้ปกครองทาง LINE กดครั้งเดียวก็เสร็จ`,
+      `ถ้าติดปัญหา ทักไลน์ ${SHIFT_PAYMENT.lineId} ได้เลย`,
     ],
     SEAT_BUTTON_TH,
     url,

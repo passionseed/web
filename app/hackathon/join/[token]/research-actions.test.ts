@@ -2,7 +2,7 @@
 
 import { HAND_IN_DEADLINE, HAND_IN_NOT_YET_TH, KICKOFF_AT, RESEARCH_VOICE_TH } from "@/lib/hackathon/elemental/research";
 
-import { handInUploadUrl, sendParentLink, setStudentResearchChoice, submitHandIn, submitQuestionnaire } from "./research-actions";
+import { getParentShareLink, handInUploadUrl, sendParentLink, setStudentResearchChoice, submitHandIn, submitQuestionnaire } from "./research-actions";
 
 jest.mock("server-only", () => ({}));
 jest.mock("next/cache", () => ({ revalidatePath: jest.fn() }));
@@ -56,6 +56,7 @@ let mockTeam: { name: string; ready: boolean; parent: string; answered: boolean 
 const mockSaveHandIn = jest.fn(async () => undefined);
 const mockSaveResponse = jest.fn(async () => undefined);
 const mockSetStudentResearchOptIn = jest.fn(async () => undefined);
+const mockOpenShared = jest.fn(async () => ({ token: "b".repeat(43), expiresAt: "2026-12-15T10:00:00.000Z" }));
 const mockSetParentLink = jest.fn(async () => ({ token: "a".repeat(43), expiresAt: "2026-12-15T10:00:00.000Z" }));
 jest.mock("@/lib/supabase/hackathon-research", () => ({
   getRegistrationForResearch: async () => mockReg,
@@ -64,6 +65,7 @@ jest.mock("@/lib/supabase/hackathon-research", () => ({
   saveHandIn: (...a: unknown[]) => mockSaveHandIn(...(a as [])),
   saveResponse: (...a: unknown[]) => mockSaveResponse(...(a as [])),
   setParentLink: (...a: unknown[]) => mockSetParentLink(...(a as [])),
+  openSharedParentLink: (...a: unknown[]) => mockOpenShared(...(a as [])),
   setStudentResearchOptIn: (...a: unknown[]) => mockSetStudentResearchOptIn(...(a as [])),
   markParentEmailSent: async () => undefined,
   parentEmailsSentToday: async () => 0,
@@ -437,5 +439,35 @@ describe("handInUploadUrl", () => {
   it("needs the sign-up's own account", async () => {
     mockUser = { id: "someone-else" };
     expect(await handInUploadUrl({ token: TOKEN, kind: "cover", contentType: "image/png", size: 1000 })).toMatchObject({ ok: false });
+  });
+});
+
+describe("getParentShareLink (Big, 2026-12-10: the student opens or shares the link, no email)", () => {
+  it("returns the parent link and sends no email", async () => {
+    const result = await getParentShareLink({ token: TOKEN, memberId: "m1" });
+    expect(result).toEqual({ ok: true, url: expect.stringContaining(`/hackathon/elemental/parent/${"b".repeat(43)}`) });
+    expect(mockOpenShared).toHaveBeenCalledWith("m1", null);
+    expect(mockSend).not.toHaveBeenCalled();
+  });
+  it("keeps the emailed address's link when there is one", async () => {
+    mockReg = { ...mockReg!, members: [{ ...member, parent_email: "p@example.com" }] };
+    await getParentShareLink({ token: TOKEN, memberId: "m1" });
+    expect(mockOpenShared).toHaveBeenCalledWith("m1", "p@example.com");
+  });
+  it("needs the sign-up's own account", async () => {
+    mockUser = null;
+    expect(await getParentShareLink({ token: TOKEN, memberId: "m1" })).toMatchObject({ ok: false });
+    expect(mockOpenShared).not.toHaveBeenCalled();
+  });
+  it("won't reopen after the parent said no or withdrew: their answer stands", async () => {
+    for (const patch of [{ parent_declined_at: "2026-12-02T00:00:00Z" }, { parent_withdrawn_at: "2026-12-02T00:00:00Z" }]) {
+      mockReg = { ...mockReg!, members: [{ ...member, parent_email: "p@example.com", ...patch }] };
+      expect(await getParentShareLink({ token: TOKEN, memberId: "m1" })).toMatchObject({ ok: false });
+    }
+    expect(mockOpenShared).not.toHaveBeenCalled();
+  });
+  it("is not needed at 20 and over", async () => {
+    mockReg = { ...mockReg!, members: [{ ...member, age: 20 }] };
+    expect(await getParentShareLink({ token: TOKEN, memberId: "m1" })).toMatchObject({ ok: false });
   });
 });
