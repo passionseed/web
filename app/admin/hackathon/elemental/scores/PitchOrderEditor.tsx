@@ -14,33 +14,35 @@ import { setPitchOrderAction } from "./actions";
  */
 export function PitchOrderEditor({ line }: { line: FinalistPick[] }) {
   const [teams, setTeams] = useState(line);
-  const [busy, setBusy] = useState<string | null>(null);
+  const [busy, setBusy] = useState<Set<string>>(() => new Set());
   const [error, setError] = useState<string | null>(null);
   const [, startTransition] = useTransition();
 
   const groups = [...new Set(teams.map((t) => t.element))].map((element) => ({ element, teams: teams.filter((t) => t.element === element) }));
 
   const move = (element: string, id: string, delta: -1 | 1) => {
-    const before = teams;
+    const before = teams.filter((t) => t.element === element);
     const ids = moveId(
-      before.filter((t) => t.element === element).map((t) => t.id),
+      before.map((t) => t.id),
       id,
       delta
     );
     const byId = new Map(before.map((t) => [t.id, t]));
-    const reordered = ids.map((i) => byId.get(i)!);
-    let k = 0;
-    const next = before.map((t) => (t.element === element ? reordered[k++] : t));
     setError(null);
-    setTeams(next);
-    setBusy(element);
+    setTeams((all) => withElement(all, element, ids.map((i) => byId.get(i)!)));
+    setBusy((b) => new Set(b).add(element));
     startTransition(async () => {
       const res = await setPitchOrderAction(element, ids).catch(() => ({ ok: false as const, error: "Not saved: network error. Try again." }));
       if (!res.ok) {
-        setTeams(before);
+        // Undo this element only; another element's move may have saved meanwhile.
+        setTeams((all) => withElement(all, element, before));
         setError(res.error);
       }
-      setBusy(null);
+      setBusy((b) => {
+        const next = new Set(b);
+        next.delete(element);
+        return next;
+      });
     });
   };
 
@@ -53,7 +55,7 @@ export function PitchOrderEditor({ line }: { line: FinalistPick[] }) {
       )}
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {groups.map((g) => (
-          <fieldset key={g.element} className="min-w-0 rounded-md border border-border p-3" disabled={busy === g.element}>
+          <fieldset key={g.element} className="min-w-0 rounded-md border border-border p-3" disabled={busy.has(g.element)}>
             <legend className="px-1 text-sm font-medium">
               {g.element} <span className="tabular-nums text-muted-foreground">({g.teams.length})</span>
             </legend>
@@ -88,4 +90,10 @@ export function PitchOrderEditor({ line }: { line: FinalistPick[] }) {
       </div>
     </div>
   );
+}
+
+/** The list with one element's teams replaced, in the given order, other elements untouched. */
+function withElement(all: FinalistPick[], element: string, ordered: FinalistPick[]): FinalistPick[] {
+  let k = 0;
+  return all.map((t) => (t.element === element ? ordered[k++] : t));
 }

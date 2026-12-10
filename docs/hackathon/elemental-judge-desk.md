@@ -29,8 +29,12 @@ Try it with made-up teams (local dev and previews only, nothing is saved):
 Scores save by themselves half a second after the last tap (a note waits 1.5
 seconds after typing stops). A team saves only once all four criteria have a
 score, because the save route needs all four. Until then the draft is kept in
-this browser, so a reload mid-pitch loses nothing. Leaving the page while a save
-is waiting asks first.
+this browser, so a reload mid-pitch loses nothing; a draft is dropped if the
+saved row changed since it was made (another device, or staff). A save that
+fails for a network or server reason tries again by itself (after 10, 20, 40,
+then every 60 seconds); the bar shows how many teams failed. Leaving the page
+while any complete score is not on the server asks first. The number keys work
+on a Thai keyboard too (they go by the physical key).
 
 ## Why it looks like this (cognitive science)
 
@@ -50,8 +54,10 @@ is waiting asks first.
 Teams follow the order they pitch on Meet. Staff set it on the staff scores
 page (`/admin/hackathon/elemental/scores`, section "Pitch order"): one list per
 element, moved with up and down, saved at once. It is stored in the bucket as
-`elemental-owners/_pitch-order-<edition>.json` (team ids only, no names, no
-database change). Elements are listed by their judging hour, so an all-teams
+one file per element, `elemental-owners/_pitch-order-<edition>-<element>.json`
+(team ids only, no names, no database change), so staff ordering two elements
+at once never overwrite each other. The judge page waits at most 1.5 seconds
+for the bucket; if it is slow, teams show in the order staff ticked them. Elements are listed by their judging hour, so an all-teams
 judge walks elements in the order they are judged. A finalist staff have not
 placed yet goes to the end of its element, in the order it was ticked.
 

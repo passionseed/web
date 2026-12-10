@@ -1,15 +1,10 @@
-import { cleanIds, elementsBySlot, moveId, parsePitchOrder, sortByPitch } from "../pitch-order";
+import { cleanIds, elementsBySlot, moveId, sortByPitch } from "../pitch-order";
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 
-describe("parsePitchOrder", () => {
-  it("keeps team ids per known element and drops the rest", () => {
-    expect(parsePitchOrder({ byElement: { fire: [id(2), id(1), id(2), "nope"], lava: [id(3)], water: [] } })).toEqual({ fire: [id(2), id(1)] });
-  });
-
-  it("reads a missing or broken file as no order", () => {
-    expect(parsePitchOrder(null)).toEqual({});
-    expect(parsePitchOrder({ byElement: "x" })).toEqual({});
+describe("cleanIds", () => {
+  it("keeps team ids once each and drops the rest", () => {
+    expect(cleanIds([id(2), id(1), id(2), "nope", 4])).toEqual([id(2), id(1)]);
     expect(cleanIds("x")).toEqual([]);
   });
 });

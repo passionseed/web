@@ -12,8 +12,8 @@ import { resolveScoringJudge, type SignedLink } from "@/lib/hackathon/elemental/
 import { elementTh } from "@/lib/hackathon/elemental/owner-feed";
 import { loadJudgeSlots } from "@/lib/hackathon/elemental/owner-judge-store";
 import { OWNER_SESSION_COOKIE } from "@/lib/hackathon/elemental/owner-session";
-import { elementsBySlot, sortByPitch } from "@/lib/hackathon/elemental/pitch-order";
-import { loadPitchOrder } from "@/lib/hackathon/elemental/pitch-order-store";
+import { elementsBySlot, sortByPitch, type PitchOrder } from "@/lib/hackathon/elemental/pitch-order";
+import { PITCH_ORDER_TIMEOUT_MS, loadPitchOrder } from "@/lib/hackathon/elemental/pitch-order-store";
 import { loadJudgeScores, loadScoresLock, loadScoringTeams } from "@/lib/supabase/elemental-final-scores";
 
 export const dynamic = "force-dynamic";
@@ -22,6 +22,11 @@ export const metadata: Metadata = {
   title: `${ELEMENTAL.edition} Hackathon: ให้คะแนนผลงาน`,
   robots: { index: false, follow: false },
 };
+
+/** The value, or the fallback when it fails or takes longer than `ms`. */
+function withTimeout<T>(p: Promise<T>, ms: number, fallback: T): Promise<T> {
+  return Promise.race([p.catch(() => fallback), new Promise<T>((resolve) => setTimeout(() => resolve(fallback), ms))]);
+}
 
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 const soft = { fontWeight: 300, color: EL.creamSoft } as const;
@@ -75,13 +80,15 @@ export default async function OwnerScoresPage({ searchParams }: { searchParams: 
   }
 
   const { judge } = access;
+  const manyElements = judge.elements === "all" || judge.elements.length > 1;
   const [teams, mine, lockedAt, order, slots] = await Promise.all([
     loadScoringTeams(judge.elements),
     loadJudgeScores(judge.judge),
     loadScoresLock(),
     // The pitch order lives in the bucket; without it teams keep the order staff ticked them.
-    loadPitchOrder().catch(() => ({})),
-    loadJudgeSlots().catch(() => []),
+    loadPitchOrder().catch((): PitchOrder => ({})),
+    // Only a judge of several elements needs the judging hours, to put elements in order.
+    manyElements ? withTimeout(loadJudgeSlots(), PITCH_ORDER_TIMEOUT_MS, []) : Promise.resolve([]),
   ]);
   const mineByTeam = new Map(mine.map((r) => [r.teamId, r]));
   const judgeTeams = sortByPitch(finalistsOnly(teams), order, elementsBySlot(slots)).map((t) => {

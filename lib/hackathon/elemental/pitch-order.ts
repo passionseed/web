@@ -21,18 +21,6 @@ export function cleanIds(raw: unknown): string[] {
   return [...new Set(raw.filter(isTeamId))].slice(0, MAX_PER_ELEMENT);
 }
 
-/** Reads the stored file ({ byElement: { fire: [ids] } }); a bad file reads as no order. */
-export function parsePitchOrder(raw: unknown): PitchOrder {
-  const by = raw && typeof raw === "object" ? (raw as { byElement?: unknown }).byElement : null;
-  if (!by || typeof by !== "object") return {};
-  const order: PitchOrder = {};
-  for (const element of OWNER_ELEMENTS) {
-    const ids = cleanIds((by as Record<string, unknown>)[element]);
-    if (ids.length > 0) order[element] = ids;
-  }
-  return order;
-}
-
 /**
  * Elements in the order they are judged: by each element's earliest judging
  * slot, then the rest in the usual element order.

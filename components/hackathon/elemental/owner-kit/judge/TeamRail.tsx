@@ -8,7 +8,7 @@ import type { JudgeTeam } from "@/lib/hackathon/elemental/final-score";
 import { RULE, Tag } from "../kit-ui";
 import { FOCUS, fine, type ElementInfo } from "./ui";
 
-export type RailState = "saved" | "draft" | "error" | "empty";
+export type RailState = "saved" | "pending" | "draft" | "error" | "empty";
 
 /**
  * The sticky bar: every team as its pitch number, in pitch order, with what
@@ -21,6 +21,7 @@ export function TeamRail({
   stateOf,
   elements,
   scoredCount,
+  failed,
   view,
   onPick,
   onView,
@@ -30,6 +31,8 @@ export function TeamRail({
   stateOf: (id: string) => RailState;
   elements: ElementInfo;
   scoredCount: number;
+  /** Teams whose last save failed. */
+  failed: number;
   view: "score" | "compare";
   onPick: (index: number) => void;
   onView: (view: "score" | "compare") => void;
@@ -45,6 +48,12 @@ export function TeamRail({
             {scoredCount} จาก {teams.length}
           </span>{" "}
           ทีม
+          {failed > 0 && (
+            <span style={{ color: EL.flameLight }}>
+              {" "}
+              · บันทึกไม่สำเร็จ {failed} ทีม
+            </span>
+          )}
         </p>
         <button
           type="button"
@@ -84,7 +93,7 @@ export function TeamRail({
                   style={{
                     fontFamily: EL_FONT.mono,
                     backgroundColor: state === "saved" ? "rgba(243,239,230,0.16)" : "transparent",
-                    border: here ? `2px solid ${accent}` : state === "draft" ? `1px dashed ${EL.creamSoft}` : state === "error" ? `1px solid ${EL.flameLight}` : RULE,
+                    border: here ? `2px solid ${accent}` : state === "draft" || state === "pending" ? `1px dashed ${EL.creamSoft}` : state === "error" ? `1px solid ${EL.flameLight}` : RULE,
                     color: state === "empty" && !here ? EL.creamSoft : EL.cream,
                     fontWeight: here ? 700 : 400,
                   }}
@@ -105,4 +114,4 @@ export function TeamRail({
   );
 }
 
-const STATE_TH: Record<RailState, string> = { saved: "ให้คะแนนแล้ว", draft: "ยังไม่ครบ 4 ข้อ", error: "บันทึกไม่สำเร็จ", empty: "ยังไม่ได้ให้คะแนน" };
+const STATE_TH: Record<RailState, string> = { saved: "ให้คะแนนแล้ว", pending: "รอบันทึก", draft: "ยังไม่ครบ 4 ข้อ", error: "บันทึกไม่สำเร็จ", empty: "ยังไม่ได้ให้คะแนน" };

@@ -48,10 +48,17 @@ describe("judge desk helpers", () => {
   });
 
   it("answers to 1 to 5 and the arrow keys only", () => {
-    expect(deskKey("3")).toEqual({ kind: "score", value: 3 });
-    expect(deskKey("ArrowRight")).toEqual({ kind: "team", delta: 1 });
-    expect(deskKey("ArrowUp")).toEqual({ kind: "criterion", delta: -1 });
-    expect(deskKey("6")).toBeNull();
-    expect(deskKey("a")).toBeNull();
+    expect(deskKey("Digit3", "3")).toEqual({ kind: "score", value: 3 });
+    expect(deskKey("Numpad5", "5")).toEqual({ kind: "score", value: 5 });
+    expect(deskKey("ArrowRight", "ArrowRight")).toEqual({ kind: "team", delta: 1 });
+    expect(deskKey("ArrowUp", "ArrowUp")).toEqual({ kind: "criterion", delta: -1 });
+    expect(deskKey("Digit6", "6")).toBeNull();
+    expect(deskKey("KeyA", "a")).toBeNull();
+  });
+
+  it("reads the number row on a Thai keyboard by the physical key", () => {
+    expect(deskKey("Digit1", "ๅ")).toEqual({ kind: "score", value: 1 });
+    expect(deskKey("Digit4", "ภ")).toEqual({ kind: "score", value: 4 });
+    expect(deskKey("", "2")).toEqual({ kind: "score", value: 2 });
   });
 });

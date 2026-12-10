@@ -19,24 +19,44 @@ type Status = { kind: "saving" } | { kind: "error"; message: string };
 /** Scores save themselves this long after the last tap; typing a note waits longer. */
 const SCORE_DELAY = 500;
 const NOTE_DELAY = 1500;
+/** After a network or server failure, try again after 10 s, then 20, 40, 60 (the route allows 300 saves an hour). */
+const RETRY_MS = [10_000, 20_000, 40_000, 60_000];
+
+/** Worth trying again by itself: no answer, too many saves, or a server error. Not a refusal (locked, not your team). */
+class SaveError extends Error {
+  constructor(
+    message: string,
+    readonly retry: boolean
+  ) {
+    super(message);
+  }
+}
 
 const fromServer = (t: JudgeTeam): Entry => ({ scores: { ...(t.mine?.scores ?? {}) }, comment: t.mine?.comment ?? "" });
 const storageKey = (draftKey: string, teamId: string) => `el-judge:${draftKey}:${teamId}`;
 
-function readLocal(key: string): (Entry & { at: number }) | null {
+/**
+ * A draft in this browser, with `base`: the server's savedAt for the row it
+ * was made on top of (null when there was none). Comparing that to the
+ * server's savedAt never mixes the laptop clock with the server clock.
+ */
+type LocalDraft = Entry & { base: string | null };
+
+function readLocal(key: string): LocalDraft | null {
   try {
     const raw = window.localStorage.getItem(key);
     if (!raw) return null;
-    const v = JSON.parse(raw) as Entry & { at: number };
-    return v && typeof v === "object" && v.scores && typeof v.at === "number" ? { scores: v.scores, comment: typeof v.comment === "string" ? v.comment : "", at: v.at } : null;
+    const v = JSON.parse(raw) as Partial<LocalDraft>;
+    if (!v || typeof v !== "object" || !v.scores || typeof v.scores !== "object") return null;
+    return { scores: v.scores, comment: typeof v.comment === "string" ? v.comment : "", base: typeof v.base === "string" ? v.base : null };
   } catch {
     return null;
   }
 }
 
-function writeLocal(key: string, entry: Entry | null) {
+function writeLocal(key: string, entry: Entry | null, base: string | null = null) {
   try {
-    if (entry) window.localStorage.setItem(key, JSON.stringify({ ...entry, at: Date.now() }));
+    if (entry) window.localStorage.setItem(key, JSON.stringify({ scores: entry.scores, comment: entry.comment, base }));
     else window.localStorage.removeItem(key);
   } catch {
     // Private mode or full storage: the draft only lives in this tab.
@@ -73,8 +93,16 @@ export function JudgeDesk({
   // A judge coming back mid-session lands on the first team they have not scored.
   const [current, setCurrent] = useState(() => Math.max(0, teams.findIndex((t) => !t.mine)));
   const [view, setView] = useState<"score" | "compare">("score");
-  const [active, setActive] = useState<ScoreField | null>(() => firstOpen(entries[teams[current].id].scores));
+  const [active, setActiveState] = useState<ScoreField | null>(() => firstOpen(entries[teams[current].id].scores));
   const deskTop = useRef<HTMLDivElement>(null);
+
+  // Keys can arrive faster than React renders, so the key handler reads these, kept in step with the state.
+  const activeRef = useRef(active);
+  const currentRef = useRef(current);
+  const setActive = useCallback((f: ScoreField | null) => {
+    activeRef.current = f;
+    setActiveState(f);
+  }, []);
 
   // The save queue runs outside render, so it reads these; every write goes through both.
   const entriesRef = useRef(entries);
@@ -82,6 +110,7 @@ export function JudgeDesk({
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
   const inFlight = useRef(new Set<string>());
   const again = useRef(new Set<string>());
+  const attempts = useRef(new Map<string, number>());
 
   const team = teams[current];
   const entry = entries[team.id];
@@ -90,11 +119,17 @@ export function JudgeDesk({
   const flush = useCallback(
     async (id: string) => {
       timers.current.delete(id);
-      const e = entriesRef.current[id];
-      const s = savedRef.current[id];
-      if (locked || !e || !isComplete(e.scores) || (s && sameEntry(s.entry, e))) return;
+      if (locked) return;
+      // Ask again after the save in flight, even if this matches the last saved row:
+      // the server will hold what is in flight, not that row.
       if (inFlight.current.has(id)) {
         again.current.add(id);
+        return;
+      }
+      const e = entriesRef.current[id];
+      const s = savedRef.current[id];
+      if (!e || !isComplete(e.scores) || (s && sameEntry(s.entry, e))) {
+        if (s && e && sameEntry(s.entry, e)) setStatus((st) => (st[id] ? { ...st, [id]: undefined } : st));
         return;
       }
       inFlight.current.add(id);
@@ -109,19 +144,33 @@ export function JudgeDesk({
           if (sameEntry(snapshot, entriesRef.current[id])) writeLocal(storageKey(draftKey, id), null);
           return;
         }
-        const res = await fetch("/api/hackathon/elemental/final-scores", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ teamId: id, scores: snapshot.scores, comment: snapshot.comment, ...(link ? { link } : {}) }),
-        });
+        let res: Response;
+        try {
+          res = await fetch("/api/hackathon/elemental/final-scores", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ teamId: id, scores: snapshot.scores, comment: snapshot.comment, ...(link ? { link } : {}) }),
+          });
+        } catch {
+          throw new SaveError("ส่งคะแนนไม่ได้ เช็กอินเทอร์เน็ต ระบบจะลองใหม่เอง", true);
+        }
         const data = (await res.json().catch(() => ({}))) as { savedAt?: string; error?: string };
-        if (!res.ok || !data.savedAt) throw new Error(data.error || "บันทึกไม่สำเร็จ ลองอีกครั้ง");
+        if (!res.ok || !data.savedAt) throw new SaveError(data.error || "บันทึกไม่สำเร็จ ลองอีกครั้ง", res.status === 429 || res.status >= 500);
+        attempts.current.delete(id);
         savedRef.current = { ...savedRef.current, [id]: { entry: snapshot, at: data.savedAt } };
         setSaved(savedRef.current);
         setStatus((st) => ({ ...st, [id]: undefined }));
-        if (sameEntry(snapshot, entriesRef.current[id])) writeLocal(storageKey(draftKey, id), null);
+        // A draft typed during the save now sits on top of this row.
+        const now = entriesRef.current[id];
+        writeLocal(storageKey(draftKey, id), sameEntry(snapshot, now) ? null : now, data.savedAt);
       } catch (err) {
-        setStatus((st) => ({ ...st, [id]: { kind: "error", message: err instanceof Error ? err.message : "บันทึกไม่สำเร็จ ลองอีกครั้ง" } }));
+        const message = err instanceof Error ? err.message : "บันทึกไม่สำเร็จ ลองอีกครั้ง";
+        setStatus((st) => ({ ...st, [id]: { kind: "error", message } }));
+        if (err instanceof SaveError && err.retry) {
+          const n = attempts.current.get(id) ?? 0;
+          attempts.current.set(id, n + 1);
+          retryLater.current(id, RETRY_MS[Math.min(n, RETRY_MS.length - 1)]);
+        }
       } finally {
         inFlight.current.delete(id);
         if (again.current.delete(id)) void flush(id);
@@ -129,6 +178,9 @@ export function JudgeDesk({
     },
     [demo, draftKey, link, locked]
   );
+
+  // flush retries through schedule, which is made after it.
+  const retryLater = useRef<(id: string, delay: number) => void>(() => {});
 
   const schedule = useCallback(
     (id: string, delay: number) => {
@@ -141,20 +193,25 @@ export function JudgeDesk({
     },
     [flush]
   );
+  useEffect(() => {
+    retryLater.current = schedule;
+  }, [schedule]);
 
   const update = useCallback(
     (id: string, change: (e: Entry) => Entry, delay: number) => {
       const next = change(entriesRef.current[id]);
       entriesRef.current = { ...entriesRef.current, [id]: next };
       setEntries(entriesRef.current);
-      writeLocal(storageKey(draftKey, id), next);
+      writeLocal(storageKey(draftKey, id), next, savedRef.current[id]?.at ?? null);
+      attempts.current.delete(id);
       schedule(id, delay);
     },
     [draftKey, schedule]
   );
 
-  // A draft left in this browser (a reload mid-pitch) wins over an older saved row.
-  // Once judging is locked, only what was saved counts.
+  // A draft left in this browser (a reload mid-pitch) is kept when it was made on
+  // top of the row the server still has; if the row changed since (another device,
+  // staff), the server wins. Once judging is locked, only what was saved counts.
   useEffect(() => {
     if (locked) return;
     const restored: Record<string, Entry> = {};
@@ -163,7 +220,8 @@ export function JudgeDesk({
       if (!local) continue;
       const server = savedRef.current[t.id];
       const entry: Entry = { scores: local.scores, comment: local.comment };
-      if (server && (sameEntry(server.entry, entry) || Date.parse(server.at) >= local.at)) writeLocal(storageKey(draftKey, t.id), null);
+      const onTop = (server?.at ?? null) === local.base;
+      if (!onTop || (server && sameEntry(server.entry, entry))) writeLocal(storageKey(draftKey, t.id), null);
       else restored[t.id] = entry;
     }
     if (Object.keys(restored).length === 0) return;
@@ -174,41 +232,48 @@ export function JudgeDesk({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Warn before leaving while a score is waiting to save.
+  // Warn before leaving while any complete score is not on the server yet (waiting, saving or failed).
   useEffect(() => {
     const onLeave = (e: BeforeUnloadEvent) => {
-      if (timers.current.size > 0 || inFlight.current.size > 0) e.preventDefault();
+      const unsent = Object.entries(entriesRef.current).some(([id, en]) => {
+        const s = savedRef.current[id];
+        return isComplete(en.scores) && (!s || !sameEntry(s.entry, en));
+      });
+      if (!locked && (unsent || inFlight.current.size > 0)) e.preventDefault();
     };
     window.addEventListener("beforeunload", onLeave);
     return () => window.removeEventListener("beforeunload", onLeave);
-  }, []);
+  }, [locked]);
 
   const goTo = useCallback(
     (index: number) => {
       const i = Math.min(teams.length - 1, Math.max(0, index));
       const t = teams[i];
-      const pending = timers.current.get(teams[current].id);
+      const leaving = teams[currentRef.current].id;
+      const pending = timers.current.get(leaving);
       if (pending) {
         clearTimeout(pending);
-        void flush(teams[current].id);
+        void flush(leaving);
       }
+      currentRef.current = i;
       setCurrent(i);
       setView("score");
       setActive(firstOpen(entriesRef.current[t.id].scores));
       const top = deskTop.current;
       if (top && top.getBoundingClientRect().top < 0) top.scrollIntoView({ block: "start" });
     },
-    [current, flush, teams]
+    [flush, setActive, teams]
   );
 
   const score = useCallback(
     (field: ScoreField, value: number) => {
       if (locked) return;
-      const after = { ...entriesRef.current[team.id].scores, [field]: value };
-      update(team.id, (e) => ({ ...e, scores: { ...e.scores, [field]: value } }), SCORE_DELAY);
+      const id = teams[currentRef.current].id;
+      const after = { ...entriesRef.current[id].scores, [field]: value };
+      update(id, (e) => ({ ...e, scores: { ...e.scores, [field]: value } }), SCORE_DELAY);
       setActive(nextOpen(after, field));
     },
-    [locked, team.id, update]
+    [locked, setActive, teams, update]
   );
 
   // 1 to 5 scores the open criterion, up and down pick one, left and right change team.
@@ -217,23 +282,24 @@ export function JudgeDesk({
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const el = e.target as HTMLElement | null;
       if (el && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName))) return;
-      const k = deskKey(e.key);
+      const k = deskKey(e.code, e.key);
       if (!k) return;
+      const open = activeRef.current;
       if (k.kind === "team") {
         e.preventDefault();
-        goTo(current + k.delta);
+        goTo(currentRef.current + k.delta);
       } else if (view === "score" && k.kind === "criterion") {
         e.preventDefault();
-        const at = active ? SCORE_FIELDS.indexOf(active) : k.delta === 1 ? -1 : SCORE_FIELDS.length;
+        const at = open ? SCORE_FIELDS.indexOf(open) : k.delta === 1 ? -1 : SCORE_FIELDS.length;
         setActive(SCORE_FIELDS[Math.min(SCORE_FIELDS.length - 1, Math.max(0, at + k.delta))]);
-      } else if (view === "score" && k.kind === "score" && active) {
+      } else if (view === "score" && k.kind === "score" && open) {
         e.preventDefault();
-        score(active, k.value);
+        score(open, k.value);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [active, current, goTo, score, view]);
+  }, [goTo, score, setActive, view]);
 
   const stateOf = useCallback(
     (id: string): RailState => {
@@ -241,13 +307,18 @@ export function JudgeDesk({
       const e = entries[id];
       const s = saved[id];
       if (s && isComplete(e.scores) && sameEntry(s.entry, e)) return "saved";
-      if (s && isComplete(e.scores)) return "draft";
+      if (isComplete(e.scores)) return "pending";
       return SCORE_FIELDS.some((f) => e.scores[f] !== undefined) || e.comment.trim() ? "draft" : "empty";
     },
     [entries, saved, status]
   );
 
-  const scoredCount = teams.filter((t) => saved[t.id] !== null && isComplete(entries[t.id].scores)).length;
+  // Scored means the server has exactly what is on screen.
+  const scoredCount = teams.filter((t) => {
+    const s = saved[t.id];
+    return s !== null && sameEntry(s.entry, entries[t.id]);
+  }).length;
+  const failed = teams.filter((t) => status[t.id]?.kind === "error").length;
   const allDone = scoredCount === teams.length;
   const total = draftTotal(entry.scores);
   const st = status[team.id];
@@ -264,7 +335,7 @@ export function JudgeDesk({
 
   return (
     <div ref={deskTop} className="mt-6 scroll-mt-0" style={{ fontFamily: EL_FONT.body }}>
-      <TeamRail teams={teams} current={current} stateOf={stateOf} elements={elements} scoredCount={scoredCount} view={view} onPick={goTo} onView={setView} />
+      <TeamRail teams={teams} current={current} stateOf={stateOf} elements={elements} scoredCount={scoredCount} failed={failed} view={view} onPick={goTo} onView={setView} />
 
       {locked && (
         <p className="mt-6 px-4 py-3 text-[16px]" style={{ border: `1px solid ${EL.flame}`, color: EL.cream, fontWeight: 300 }} role="status">

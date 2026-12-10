@@ -69,8 +69,14 @@ export function compareRows<T extends { id: string }>(teams: readonly T[], entry
 /** Keys the desk answers to; null when the key is not one of them. */
 export type DeskKey = { kind: "score"; value: number } | { kind: "team"; delta: -1 | 1 } | { kind: "criterion"; delta: -1 | 1 };
 
-export function deskKey(key: string): DeskKey | null {
-  if (/^[1-5]$/.test(key)) return { kind: "score", value: Number(key) };
+/**
+ * By the physical key (`code`), so the number row works on a Thai keyboard,
+ * where it types ๅ / - ภ ถ; `key` is the fallback for browsers without `code`.
+ */
+export function deskKey(code: string, key: string = ""): DeskKey | null {
+  const digit = /^(?:Digit|Numpad)([1-5])$/.exec(code)?.[1] ?? (/^[1-5]$/.test(key) ? key : null);
+  if (digit) return { kind: "score", value: Number(digit) };
+  key = key || code;
   if (key === "ArrowLeft") return { kind: "team", delta: -1 };
   if (key === "ArrowRight") return { kind: "team", delta: 1 };
   if (key === "ArrowUp") return { kind: "criterion", delta: -1 };
