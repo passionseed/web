@@ -18,12 +18,9 @@
 }
 
 .brand {
-  margin-top: 1.5rem;
-  font-family: var(--latin);
   font-size: clamp(38px, 5vw, 62px);
-  font-weight: 500;
   line-height: 1.2;
-  letter-spacing: -0.055em;
+  color: var(--star, #fff);
 }
 
 .title {
@@ -71,6 +68,31 @@
   margin-left: auto;
 }
 
+.providers button > span {
+  white-space: nowrap;
+}
+
+.last {
+  margin-left: auto;
+  font-size: 0.75rem;
+  font-weight: 500;
+  opacity: 0.7;
+}
+
+.last + .arrow {
+  margin-left: 0.5rem;
+}
+
+/* The primary button stays flat here: no halo competing with the planet. */
+.providers .flat {
+  background: var(--star);
+  box-shadow: none;
+}
+
+.providers .flat::after {
+  display: none;
+}
+
 .error {
   margin-top: 1rem;
   padding: 0.75rem 1rem;
@@ -97,7 +119,7 @@
   padding-top: 1.25rem;
   border-top: 1px solid var(--line);
   color: var(--mist);
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   line-height: 1.9;
 }
 
@@ -118,7 +140,7 @@
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background: linear-gradient(90deg, rgba(3, 4, 11, 0.8), transparent 65%);
+  background: linear-gradient(90deg, var(--void), rgba(3, 4, 11, 0.94) 42%, rgba(3, 4, 11, 0.6) 50%, transparent 62%);
 }
 
 @keyframes arrive {
@@ -127,26 +149,33 @@
 }
 
 @media (max-aspect-ratio: 105/100) {
+  /* Phones: planet and Bangkok up top, copy and buttons in thumb reach below. */
   .inner {
-    align-items: flex-start;
-    padding-top: 6.5rem;
-    padding-bottom: 6rem;
+    align-items: flex-end;
+    padding-top: 34svh;
+    padding-bottom: 2rem;
   }
 
   .copy {
     max-width: 29rem;
   }
 
+  /* The top bar already carries the wordmark on phones. */
   .brand {
-    margin-top: 1.1rem;
+    display: none;
   }
 
   .title {
-    margin-top: 1.5rem;
+    margin-top: 1rem;
   }
 
   .scrim {
-    background: linear-gradient(180deg, var(--void), rgba(3, 4, 11, 0.92) 65%, rgba(3, 4, 11, 0.3));
+    background: linear-gradient(180deg, transparent 0 28%, rgba(3, 4, 11, 0.92) 42%);
+  }
+
+  .providers button {
+    padding-inline: 1.25rem;
+    gap: 0.75rem;
   }
 }
 

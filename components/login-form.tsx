@@ -1,27 +1,46 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Loader2 } from "lucide-react";
 import { SiDiscord, SiGoogle } from "@icons-pack/react-simple-icons";
 
+import { Wordmark } from "@/components/brand/Wordmark";
 import { createClient } from "@/utils/supabase/client";
 import space from "@/components/shift/next/shiftNext.module.css";
 import styles from "@/components/auth/login.module.css";
 
 type Provider = "discord" | "google";
 
+/** The provider this browser signed in with last, so a returning student picks the same account. */
+const LAST_PROVIDER_KEY = "ps:lastProvider";
+const readLastProvider = (): Provider | null => {
+  try {
+    const value = window.localStorage.getItem(LAST_PROVIDER_KEY);
+    return value === "google" || value === "discord" ? value : null;
+  } catch {
+    return null;
+  }
+};
+const noSubscribe = () => () => {};
+
 /** Where the person is headed, shown so a redirect to login does not feel like a dead end. */
 export type LoginContext = {
-  tag: string;
   /** Lines of the heading. */
   title: string[];
   description: string;
   board?: { title: string; ownerName: string; memberCount: number; thumbnail: string | null };
 };
 
-export function LoginForm({ next = "/", context }: { next?: string; context?: LoginContext }) {
+export function LoginForm({ next = "/", context, primary = "google" }: {
+  next?: string;
+  context?: LoginContext;
+  /** The filled button when this browser has no last provider (Discord for hackathon links). */
+  primary?: Provider;
+}) {
   const [pending, setPending] = useState<Provider | null>(null);
+  const lastProvider = useSyncExternalStore(noSubscribe, readLastProvider, () => null);
+  const filled = lastProvider ?? primary;
   const [error, setError] = useState("");
   const supabase = createClient();
   const safeNext = next.startsWith("/") ? next : "/";
@@ -41,6 +60,11 @@ export function LoginForm({ next = "/", context }: { next?: string; context?: Lo
     setPending(provider);
     setError("");
     try {
+      window.localStorage.setItem(LAST_PROVIDER_KEY, provider);
+    } catch {
+      // Private mode: the hint is a nicety, sign-in still works.
+    }
+    try {
       const { error: authError } = await supabase.auth.signInWithOAuth({
         provider,
         options: { redirectTo: getRedirectTo() },
@@ -54,14 +78,10 @@ export function LoginForm({ next = "/", context }: { next?: string; context?: Lo
 
   return (
     <section className={styles.copy} aria-labelledby="login-title">
-      <p className={space.missionTag}>
-        <span className={space.liveDot} aria-hidden="true" />
-        {context?.tag ?? "Your next chapter"}
-      </p>
       {context?.board ? (
         <BoardInvite board={context.board} />
       ) : (
-        <p className={`${styles.brand} ${space.wordmarkText}`}>PassionSeed</p>
+        <p className={styles.brand}><Wordmark /></p>
       )}
       {context ? (
         <>
@@ -83,19 +103,23 @@ export function LoginForm({ next = "/", context }: { next?: string; context?: Lo
       )}
 
       <div className={styles.providers} aria-busy={pending !== null}>
-        <button type="button" className={space.cta} onClick={() => void signIn("google")} disabled={pending !== null}>
-          {pending === "google" ? <Loader2 className="animate-spin" aria-hidden="true" /> : <SiGoogle aria-hidden="true" />}
-          <span>{pending === "google" ? "กำลังไปที่ Google…" : "เข้าสู่ระบบด้วย Google"}</span>
-          <ArrowUpRight className={styles.arrow} aria-hidden="true" />
-        </button>
-        <button type="button" className={space.ghost} onClick={() => void signIn("discord")} disabled={pending !== null}>
-          {pending === "discord" ? <Loader2 className="animate-spin" aria-hidden="true" /> : <SiDiscord aria-hidden="true" />}
-          <span>{pending === "discord" ? "กำลังไปที่ Discord…" : "เข้าสู่ระบบด้วย Discord"}</span>
-          <ArrowUpRight className={styles.arrow} aria-hidden="true" />
-        </button>
+        {PROVIDERS.map(({ id, name, Icon }) => (
+          <button
+            key={id}
+            type="button"
+            className={id === filled ? `${space.cta} ${styles.flat}` : space.ghost}
+            onClick={() => void signIn(id)}
+            disabled={pending !== null}
+          >
+            {pending === id ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Icon aria-hidden="true" />}
+            <span>{pending === id ? `กำลังไปที่ ${name}…` : `เข้าสู่ระบบด้วย ${name}`}</span>
+            {lastProvider === id && pending === null && <span className={styles.last}>ใช้ครั้งก่อน</span>}
+            <ArrowUpRight className={styles.arrow} aria-hidden="true" />
+          </button>
+        ))}
       </div>
       {error && <p className={styles.error} role="alert">{error}</p>}
-      <Link href="/forgot-password" className={styles.help}>ลืมรหัสผ่าน?</Link>
+      <Link href="/forgot-password" className={styles.help}>เคยสมัครด้วยอีเมล? ตั้งรหัสผ่านใหม่</Link>
       <p className={styles.terms}>
         เมื่อเข้าสู่ระบบ ถือว่าคุณยอมรับ<br />
         <Link href="/terms">ข้อกำหนดการใช้งาน</Link> และ <Link href="/privacy">นโยบายความเป็นส่วนตัว</Link>
@@ -103,6 +127,12 @@ export function LoginForm({ next = "/", context }: { next?: string; context?: Lo
     </section>
   );
 }
+
+/** Fixed order, so the buttons never swap places between visits; only the fill moves. */
+const PROVIDERS = [
+  { id: "google", name: "Google", Icon: SiGoogle },
+  { id: "discord", name: "Discord", Icon: SiDiscord },
+] as const satisfies readonly { id: Provider; name: string; Icon: typeof SiGoogle }[];
 
 function BoardInvite({ board }: { board: NonNullable<LoginContext["board"]> }) {
   return (
