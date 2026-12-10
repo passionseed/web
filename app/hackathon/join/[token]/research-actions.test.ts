@@ -2,7 +2,7 @@
 
 import { HAND_IN_DEADLINE, HAND_IN_NOT_YET_TH, KICKOFF_AT, RESEARCH_VOICE_TH } from "@/lib/hackathon/elemental/research";
 
-import { sendParentLink, setStudentResearchChoice, submitHandIn, submitQuestionnaire } from "./research-actions";
+import { handInUploadUrl, sendParentLink, setStudentResearchChoice, submitHandIn, submitQuestionnaire } from "./research-actions";
 
 jest.mock("server-only", () => ({}));
 jest.mock("next/cache", () => ({ revalidatePath: jest.fn() }));
@@ -70,8 +70,30 @@ jest.mock("@/lib/supabase/hackathon-research", () => ({
   parentEmailCapReached: (n: number) => n >= 3,
 }));
 
+// Files the team "uploaded": every key under its own prefix is there and small.
+let mockHead: { size: number } | null = { size: 1000 };
+jest.mock("@/lib/backblaze", () => ({
+  b2: {
+    headObject: async () => mockHead,
+    publicUrl: (k: string) => `https://bucket.s3.backblazeb2.com/${k}`,
+    getPresignedPutUrl: async (k: string) => `https://signed.example/${k}`,
+  },
+}));
+let mockTeamElement: string | null = "earth";
+jest.mock("@/lib/supabase/elemental-team-element", () => ({ loadTeamElement: async () => mockTeamElement }));
+
 const TOKEN = "0123456789abcdef0123456789abcdef";
-const handIn = { token: TOKEN, projectName: "ดินดี", videoUrl: "https://youtu.be/x", description: "เครื่องวัดสารหนูราคาถูกสำหรับชุมชน" };
+const PREFIX = "hackathon/elemental/handins/elemental-2026/t1/";
+const handIn = {
+  token: TOKEN,
+  projectName: "ดินดี",
+  element: "fire",
+  problemTh: "ชุมชนไม่รู้ว่าน้ำบ่อมีสารหนู",
+  description: "เครื่องวัดสารหนูราคาถูกสำหรับชุมชน",
+  video: `${PREFIX}video-0123456789ab.mp4`,
+  cover: `${PREFIX}cover-0123456789ab.jpg`,
+  screenshots: [`${PREFIX}screenshot-0123456789ab.png`],
+};
 
 beforeEach(() => {
   mockUser = { id: "user-1" };
@@ -88,6 +110,9 @@ beforeEach(() => {
     members: [member],
   };
   mockTeam = [{ name: "มิว", ready: true, parent: "agreed", answered: true }];
+  mockHead = { size: 1000 };
+  mockTeamElement = "earth";
+  mockSaveHandIn.mockClear();
   jest.useFakeTimers({ now: new Date("2026-12-08T12:00:00Z"), doNotFake: ["nextTick", "setImmediate"] });
 });
 afterEach(() => jest.useRealTimers());
@@ -122,7 +147,39 @@ describe("submitHandIn", () => {
   });
   it("saves once the whole team is ready", async () => {
     expect(await submitHandIn(handIn)).toEqual({ ok: true });
-    expect(mockSaveHandIn).toHaveBeenCalledWith(expect.objectContaining({ key: "t1", userId: "user-1", projectName: "ดินดี" }));
+    expect(mockSaveHandIn).toHaveBeenCalledWith(
+      expect.objectContaining({
+        key: "t1",
+        userId: "user-1",
+        projectName: "ดินดี",
+        videoUrl: `https://bucket.s3.backblazeb2.com/${PREFIX}video-0123456789ab.mp4`,
+        videoKey: `${PREFIX}video-0123456789ab.mp4`,
+        coverImageUrl: `https://bucket.s3.backblazeb2.com/${PREFIX}cover-0123456789ab.jpg`,
+        screenshotUrls: [`https://bucket.s3.backblazeb2.com/${PREFIX}screenshot-0123456789ab.png`],
+      }),
+    );
+  });
+  it("files the team's own element, not what the form says (teams can't change it since 4 Dec)", async () => {
+    await submitHandIn(handIn);
+    expect(mockSaveHandIn).toHaveBeenCalledWith(expect.objectContaining({ element: "earth" }));
+    mockTeamElement = null;
+    await submitHandIn(handIn);
+    expect(mockSaveHandIn).toHaveBeenLastCalledWith(expect.objectContaining({ element: "fire" }));
+  });
+  it("refuses a file outside the team's own folder, or one that never finished uploading", async () => {
+    const other = "hackathon/elemental/handins/elemental-2026/t2/cover-0123456789ab.jpg";
+    expect(await submitHandIn({ ...handIn, cover: other })).toMatchObject({ ok: false });
+    expect(await submitHandIn({ ...handIn, cover: "https://evil.example/x.jpg" })).toMatchObject({ ok: false });
+    mockHead = null;
+    expect(await submitHandIn(handIn)).toMatchObject({ ok: false, error: expect.stringContaining("อัปโหลด") });
+    expect(mockSaveHandIn).not.toHaveBeenCalled();
+  });
+  it("refuses a video over 500 MB even when the browser sent it anyway", async () => {
+    mockHead = { size: 501 * 1024 * 1024 };
+    expect(await submitHandIn(handIn)).toMatchObject({ ok: false, error: expect.stringContaining("ใหญ่เกินไป") });
+  });
+  it("needs a video", async () => {
+    expect(await submitHandIn({ ...handIn, video: "" })).toMatchObject({ ok: false, error: expect.stringContaining("คลิป") });
   });
   it("closes after the deadline", async () => {
     jest.setSystemTime(new Date(HAND_IN_DEADLINE.getTime() + 60_000));
@@ -347,5 +404,20 @@ describe("sendParentLink refuses the student's own address (security review of #
     expect(logged).toContain("example.com");
     expect(logged).not.toContain("parent@");
     info.mockRestore();
+  });
+});
+
+describe("handInUploadUrl", () => {
+  it("signs a key under the team's own folder", async () => {
+    const r = await handInUploadUrl({ token: TOKEN, kind: "video", contentType: "video/mp4", size: 10_000_000 });
+    expect(r).toMatchObject({ ok: true, ref: expect.stringMatching(/^hackathon\/elemental\/handins\/elemental-2026\/t1\/video-[0-9a-f-]+\.mp4$/) });
+  });
+  it("refuses a file that's too big or the wrong type before signing anything", async () => {
+    expect(await handInUploadUrl({ token: TOKEN, kind: "video", contentType: "video/mp4", size: 600 * 1024 * 1024 })).toMatchObject({ ok: false });
+    expect(await handInUploadUrl({ token: TOKEN, kind: "cover", contentType: "image/gif", size: 1000 })).toMatchObject({ ok: false });
+  });
+  it("needs the sign-up's own account", async () => {
+    mockUser = { id: "someone-else" };
+    expect(await handInUploadUrl({ token: TOKEN, kind: "cover", contentType: "image/png", size: 1000 })).toMatchObject({ ok: false });
   });
 });

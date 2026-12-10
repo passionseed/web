@@ -174,11 +174,22 @@ describe("hand-in", () => {
     expect(handInOpen(new Date(HAND_IN_DEADLINE.getTime() - 1000))).toBe(true);
     expect(handInOpen(new Date(HAND_IN_DEADLINE.getTime() + 1000))).toBe(false);
   });
-  it("needs a name, an http(s) video link and a description", () => {
-    const ok = { projectName: "ดินดี", videoUrl: "https://youtu.be/x", description: "เครื่องวัดสารหนูราคาถูกสำหรับชุมชน", prototypeUrl: "" };
+  it("needs Thai name, element, problem, solution, a cover and 1 to 4 screenshots; English is optional", () => {
+    const ok = {
+      projectName: "ดินดี",
+      element: "earth",
+      problemTh: "ชุมชนไม่รู้ว่าน้ำบ่อมีสารหนู",
+      description: "เครื่องวัดสารหนูราคาถูกสำหรับชุมชน",
+      prototypeUrl: "",
+      cover: "k/cover-x.jpg",
+      screenshots: ["k/screenshot-x.png"],
+    };
     expect(handInSchema.safeParse(ok).success).toBe(true);
-    expect(handInSchema.safeParse({ ...ok, videoUrl: "javascript:alert(1)" }).success).toBe(false);
+    expect(handInSchema.safeParse({ ...ok, prototypeUrl: "javascript:alert(1)" }).success).toBe(false);
     expect(handInSchema.safeParse({ ...ok, description: "สั้น" }).success).toBe(false);
+    expect(handInSchema.safeParse({ ...ok, element: "metal" }).success).toBe(false);
+    expect(handInSchema.safeParse({ ...ok, screenshots: [] }).success).toBe(false);
+    expect(handInSchema.safeParse({ ...ok, screenshots: ["a", "b", "c", "d", "e"] }).success).toBe(false);
   });
   it("keys a team by its id, a lone sign-up by itself", () => {
     expect(teamKey("t1", "r1")).toBe("t1");

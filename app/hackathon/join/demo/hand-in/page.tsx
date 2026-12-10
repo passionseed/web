@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
+import type { ElementKey } from "@/components/hackathon/elemental/media";
 import { HandInForm } from "@/components/hackathon/elemental/research/HandInForm";
 import { BackLink, Muted, Page, outline } from "@/components/hackathon/elemental/research/ui";
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
@@ -12,14 +13,16 @@ export const metadata: Metadata = { title: "Hand-in demo", robots: { index: fals
 
 /**
  * The hand-in page with made-up data. Local dev and Vercel previews only.
- * ?waiting=1 shows it locked, waiting on two teammates.
+ * ?waiting=1 shows it locked, waiting on two teammates. ?element=none shows
+ * the element picker a team with no element gets; the default is fire.
  */
-export default async function HandInDemoPage({ searchParams }: { searchParams: Promise<{ waiting?: string }> }) {
+export default async function HandInDemoPage({ searchParams }: { searchParams: Promise<{ waiting?: string; element?: string }> }) {
   if (!demoPagesAllowed()) notFound();
-  const { waiting } = await searchParams;
+  const { waiting, element } = await searchParams;
+  const teamElement = element === "none" ? null : (ELEMENTAL.elements.find((e) => e.key === element)?.key ?? "fire");
   return (
     <Page eyebrow={`${ELEMENTAL.series} · ${ELEMENTAL.edition}`} title="ส่งผลงาน">
-      <p className="text-[15px] leading-relaxed">ทีมละ 1 ชิ้น ใครในทีมส่งก็ได้ ส่งแล้วแก้ได้จนถึง {HAND_IN_TH}</p>
+      <p className="text-[15px] leading-relaxed">ทีมละ 1 ชิ้น ใครในทีมส่งก็ได้ ส่งแล้วแก้ได้จนถึง {HAND_IN_TH} กรรมการตัดสินจากหน้านี้ และหลังสตาฟตรวจ ผลงานจะขึ้นแกลเลอรีของงาน (แสดงชื่อทีมและผลงาน ไม่แสดงชื่อคน)</p>
       {waiting === "1" ? (
         <section className="space-y-3 rounded-2xl p-4" style={outline}>
           <h2 className="text-lg font-semibold">ยังส่งไม่ได้ เหลืออีก 2 คนที่ยังทำขั้นก่อนเริ่มไม่ครบ</h2>
@@ -30,7 +33,7 @@ export default async function HandInDemoPage({ searchParams }: { searchParams: P
           <Muted>ทุกคนทำได้ที่หน้าของตัวเอง ในหัวข้อ ก่อนเริ่ม</Muted>
         </section>
       ) : (
-        <HandInForm token="demo" existing={null} demo />
+        <HandInForm token="demo" existing={null} teamElement={teamElement as ElementKey | null} demo />
       )}
       <BackLink href="/hackathon/join/demo?state=paid&start=done">กลับไปหน้าของเรา</BackLink>
     </Page>

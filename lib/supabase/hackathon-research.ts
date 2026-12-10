@@ -370,17 +370,28 @@ export async function setStudentResearchOptIn(memberId: string, optIn: boolean):
 
 export type HandIn = {
   projectName: string;
-  videoUrl: string;
+  projectNameEn: string | null;
+  element: string | null;
+  problemTh: string | null;
+  problemEn: string | null;
+  /** The Thai solution: what it does and for whom. */
   description: string;
+  solutionEn: string | null;
+  videoUrl: string;
   prototypeUrl: string | null;
+  coverImageUrl: string | null;
+  screenshotUrls: string[];
   submittedAt: string;
   updatedAt: string;
 };
 
+const HANDIN_COLUMNS =
+  "project_name, project_name_en, element, problem_th, problem_en, description, solution_en, video_url, prototype_url, cover_image_url, screenshot_urls, submitted_at, updated_at";
+
 export async function getHandIn(eventSlug: string, key: string): Promise<HandIn | null> {
   const { data, error } = await createAdminClient()
     .from("hackathon_event_handins")
-    .select("project_name, video_url, description, prototype_url, submitted_at, updated_at")
+    .select(HANDIN_COLUMNS)
     .eq("event_slug", eventSlug)
     .eq("team_key", key)
     .maybeSingle();
@@ -388,15 +399,26 @@ export async function getHandIn(eventSlug: string, key: string): Promise<HandIn 
   if (!data) return null;
   return {
     projectName: data.project_name,
-    videoUrl: data.video_url,
+    projectNameEn: data.project_name_en ?? null,
+    element: data.element ?? null,
+    problemTh: data.problem_th ?? null,
+    problemEn: data.problem_en ?? null,
     description: data.description,
+    solutionEn: data.solution_en ?? null,
+    videoUrl: data.video_url,
     prototypeUrl: data.prototype_url,
+    coverImageUrl: data.cover_image_url ?? null,
+    screenshotUrls: Array.isArray(data.screenshot_urls) ? data.screenshot_urls : [],
     submittedAt: data.submitted_at,
     updatedAt: data.updated_at,
   };
 }
 
-/** One hand-in per team: a later save from any teammate replaces it. */
+/**
+ * One hand-in per team: a later save from any teammate replaces it. A saved
+ * entry goes back to unpublished, so staff look at every change before the
+ * public gallery shows it.
+ */
 export async function saveHandIn(input: {
   eventSlug: string;
   key: string;
@@ -404,9 +426,17 @@ export async function saveHandIn(input: {
   registrationId: string;
   userId: string;
   projectName: string;
-  videoUrl: string;
+  projectNameEn: string | null;
+  element: string;
+  problemTh: string;
+  problemEn: string | null;
   description: string;
+  solutionEn: string | null;
+  videoUrl: string;
+  videoKey: string | null;
   prototypeUrl: string | null;
+  coverImageUrl: string;
+  screenshotUrls: string[];
 }): Promise<void> {
   const { error } = await createAdminClient()
     .from("hackathon_event_handins")
@@ -418,9 +448,19 @@ export async function saveHandIn(input: {
         registration_id: input.registrationId,
         user_id: input.userId,
         project_name: input.projectName,
-        video_url: input.videoUrl,
+        project_name_en: input.projectNameEn,
+        element: input.element,
+        problem_th: input.problemTh,
+        problem_en: input.problemEn,
         description: input.description,
+        solution_en: input.solutionEn,
+        video_url: input.videoUrl,
+        ...(input.videoKey ? { video_key: input.videoKey } : {}),
         prototype_url: input.prototypeUrl,
+        cover_image_url: input.coverImageUrl,
+        screenshot_urls: input.screenshotUrls,
+        is_published: false,
+        published_at: null,
         updated_at: new Date().toISOString(),
       },
       { onConflict: "event_slug,team_key" },
