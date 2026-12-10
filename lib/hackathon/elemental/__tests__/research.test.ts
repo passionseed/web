@@ -62,7 +62,8 @@ describe("parent sign-off staff recorded from LINE or paper", () => {
     expect(parentState(offline)).toBe("agreed_offline");
     expect(parentDone(offline)).toBe(true);
     expect(memberReady(offline, true)).toBe(true);
-    expect(memberReady({ ...offline, start_answered_at: null }, true)).toBe(false);
+    // The questionnaire no longer holds up the hand-in (Angpao, 2026-12-10).
+    expect(memberReady({ ...offline, start_answered_at: null }, true)).toBe(true);
   });
 
   it("is never a research yes, whatever the opt-in columns say", () => {
@@ -103,11 +104,12 @@ describe("parent sign-off staff recorded from LINE or paper", () => {
 });
 
 describe("memberReady", () => {
-  it("needs the questionnaire; a parent who hasn't answered doesn't hold up the hand-in (Angpao, 2026-12-10)", () => {
+  it("is held up only by a parent's no: not by the questionnaire or a parent who hasn't answered (Angpao, 2026-12-10)", () => {
     expect(memberReady({ ...base, start_answered_at: at }, true)).toBe(true);
     expect(memberReady({ ...base, parent_email: "p@x.com", start_answered_at: at }, true)).toBe(true);
     expect(memberReady({ ...base, parent_declined_at: at, start_answered_at: at }, true)).toBe(false);
-    expect(memberReady({ ...base, parent_consented_at: at }, true)).toBe(false);
+    expect(memberReady({ ...base, parent_consented_at: at }, true)).toBe(true);
+    expect(memberReady(base, true)).toBe(true);
     expect(memberReady({ ...base, parent_consented_at: at, start_answered_at: at }, true)).toBe(true);
     expect(memberReady({ ...base, age: 21, start_answered_at: at }, true)).toBe(true);
   });

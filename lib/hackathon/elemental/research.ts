@@ -274,7 +274,9 @@ export function memberReady(
   m: ParentRow & Pick<MemberResearchRow, "start_answered_at">,
   questionnaireRequired: boolean,
 ): boolean {
-  return !parentBlocksHandIn(parentState(m)) && (!questionnaireRequired || Boolean(m.start_answered_at));
+  // Since 2026-12-10 17:55 (Angpao) the start questionnaire doesn't hold up the hand-in either: only a parent's no does.
+  void questionnaireRequired;
+  return !parentBlocksHandIn(parentState(m));
 }
 
 /** One member's "before you start" card is done: the questionnaire where they owe it, and the parent. */

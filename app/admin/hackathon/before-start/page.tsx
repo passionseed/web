@@ -126,9 +126,9 @@ export default async function BeforeStartAdminPage() {
       <div>
         <h2 className="text-lg font-medium tracking-tight">Before the hand-in</h2>
         <p className="text-sm text-muted-foreground">
-          A team can hand in on the web when every paid member has answered the start questionnaire and no parent has
-          said no. A parent who hasn&apos;t answered doesn&apos;t stop the team, but that student gets no certificate
-          until the parent says yes. Hand-ins close {HAND_IN_TH}.
+          A team can hand in on the web unless a parent has said no. An unanswered start questionnaire or a parent
+          who hasn&apos;t answered doesn&apos;t stop the team, but a student with no parent&apos;s yes gets no
+          certificate until the parent says yes. Hand-ins close {HAND_IN_TH}.
         </p>
       </div>
 
