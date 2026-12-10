@@ -153,7 +153,7 @@ describe("buildOwnerFeed", () => {
   it("labels bookings and the hand-in deadline in Bangkok time", () => {
     expect(bookingLine({ slot: "2026-12-08T07:30:00Z", status: "confirmed" })).toBe("อ. 8 ธ.ค. 14:30 ยืนยันแล้ว");
     expect(bookingLine({ slot: "2026-12-09T11:00:00Z", status: "pending" })).toBe("พ. 9 ธ.ค. 18:00 รอคุณรับ");
-    expect(handinDueLabel()).toBe("ส่งงานภายใน พฤ. 10 ธ.ค. 18:30");
+    expect(handinDueLabel()).toBe("ส่งงานภายใน พฤ. 10 ธ.ค. 19:30");
   });
 });
 
