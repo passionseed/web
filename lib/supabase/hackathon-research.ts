@@ -572,6 +572,8 @@ export async function listBeforeStartForAdmin(
 }
 
 type HandInRowDb = {
+  id: string;
+  is_published: boolean | null;
   team_key: string;
   team_id: string | null;
   user_id: string | null;
@@ -595,7 +597,7 @@ export async function listHandInsForAdmin(
   const [handInsResult, clipsResult] = await Promise.all([
     db
       .from("hackathon_event_handins")
-      .select("team_key, team_id, user_id, project_name, video_url, description, prototype_url, submitted_at, updated_at")
+      .select("id, team_key, team_id, user_id, project_name, video_url, description, prototype_url, is_published, submitted_at, updated_at")
       .eq("event_slug", eventSlug)
       .order("updated_at", { ascending: false })
       .range(0, 999),
@@ -620,6 +622,8 @@ export async function listHandInsForAdmin(
   const names = await staffNames([...new Set(rows.map((r) => r.user_id).filter((id): id is string => Boolean(id)))]);
   return {
     handIns: rows.map((r) => ({
+      id: r.id,
+      isPublished: r.is_published === true,
       teamKey: r.team_key,
       teamId: r.team_id,
       projectName: r.project_name,
@@ -684,4 +688,16 @@ export async function clearOfflineParentConsent(memberId: string): Promise<boole
     .select("id");
   if (error) throw new Error(`offline parent consent undo failed: ${error.message}`);
   return (data?.length ?? 0) > 0;
+}
+
+/**
+ * Staff show or hide a hand-in in the public gallery
+ * (/hackathon/elemental/gallery). A team's next save hides it again.
+ */
+export async function setHandInPublished(id: string, published: boolean): Promise<void> {
+  const { error } = await createAdminClient()
+    .from("hackathon_event_handins")
+    .update({ is_published: published, published_at: published ? new Date().toISOString() : null })
+    .eq("id", id);
+  if (error) throw new Error(`hand-in publish failed: ${error.message}`);
 }

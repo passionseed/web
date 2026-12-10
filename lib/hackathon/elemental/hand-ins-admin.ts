@@ -9,6 +9,9 @@ import { teamKey } from "./research";
 
 /** One row of hackathon_event_handins, with the submitter's name looked up. */
 export type AdminHandIn = {
+  id: string;
+  /** Shown in the public gallery (/hackathon/elemental/gallery). */
+  isPublished: boolean;
   teamKey: string;
   teamId: string | null;
   projectName: string;
