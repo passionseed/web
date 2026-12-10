@@ -1,4 +1,4 @@
-import { offlineConsentAllowed, teamKey, type OfflineConsentVia, type ParentState } from "./research";
+import { offlineConsentAllowed, parentBlocksHandIn, teamKey, type OfflineConsentVia, type ParentState } from "./research";
 
 /**
  * The staff view of the steps before the hand-in: counts first, then one row
@@ -74,6 +74,10 @@ export type BeforeStartAdminRow = {
   steps: PendingStep[];
   /** The parent hasn't answered on the link, so staff may record a LINE or paper sign-off. */
   canMarkOffline: boolean;
+  /** Under 20 with no parent's yes: no certificate until the parent says yes. */
+  noCertificate: boolean;
+  /** This row keeps the team from handing in (the questionnaire, or a parent's no). A parent who hasn't answered doesn't. */
+  blocksHandIn: boolean;
   /** When the oldest pending step started waiting, and what that moment was. */
   since: string | null;
   sinceLabel: string;
@@ -100,6 +104,8 @@ export type BeforeStartAdminCounts = {
   parentDeclinedOrWithdrawn: number;
   /** Parent sign-offs staff recorded from LINE or paper. */
   parentOffline: number;
+  /** Students under 20 with no parent's yes: no certificate until then. */
+  noCertificate: number;
   teams: number;
   teamsLocked: number;
   handIns: number;
@@ -122,9 +128,13 @@ function parentStep(m: BeforeStartAdminMember): PendingStep | null {
   }
 }
 
-/** Nothing left for this member before the team can hand in (the same test as the rows below). */
+/**
+ * This member doesn't keep the team from handing in (the same rule as
+ * research.ts memberReady): the questionnaire is answered where they owe it
+ * and the parent hasn't said no. A parent who hasn't answered doesn't count.
+ */
 export function memberReady(reg: Pick<BeforeStartAdminReg, "solo">, m: BeforeStartAdminMember): boolean {
-  return !(reg.solo && !m.answered) && parentStep(m) === null;
+  return !(reg.solo && !m.answered) && !parentBlocksHandIn(m.parent);
 }
 
 function since(reg: BeforeStartAdminReg, m: BeforeStartAdminMember, parent: PendingStep | null) {
@@ -151,6 +161,7 @@ export function summarizeBeforeStart(
     parentWaiting: 0,
     parentDeclinedOrWithdrawn: 0,
     parentOffline: 0,
+    noCertificate: 0,
     teams: 0,
     teamsLocked: 0,
     handIns,
@@ -184,7 +195,9 @@ export function summarizeBeforeStart(
         counts.ready += 1;
         return;
       }
-      teams.set(key, true);
+      const blocksHandIn = !memberReady(reg, m);
+      if (blocksHandIn) teams.set(key, true);
+      if (parent) counts.noCertificate += 1;
       const steps: PendingStep[] = [];
       if (!reg.linkedAt) steps.push("discord");
       if (owesAnswers) steps.push("questionnaire");
@@ -196,6 +209,8 @@ export function summarizeBeforeStart(
         name: m.name,
         steps,
         canMarkOffline: offlineConsentAllowed(m.parent),
+        noCertificate: parent !== null,
+        blocksHandIn,
         ...since(reg, m, parent),
       });
     });

@@ -9,6 +9,7 @@ import { HAND_IN_NOT_YET_TH, HAND_IN_TH, handInOpen, handInStarted, soloSignUp, 
 import { ownerView } from "@/lib/hackathon/elemental/research-owner";
 import { itemsFor } from "@/lib/hackathon/elemental/research-questionnaire";
 import { loadTeamElement } from "@/lib/supabase/elemental-team-element";
+import { NoCertificateNotice } from "@/components/hackathon/elemental/research/NoCertificateNotice";
 import { getHandIn, teamReadiness, type TeammateReadiness } from "@/lib/supabase/hackathon-research";
 
 export const dynamic = "force-dynamic";
@@ -24,15 +25,17 @@ const EYEBROW = `${ELEMENTAL.series} · ${ELEMENTAL.edition}`;
 function waitingFor(m: TeammateReadiness): string {
   const steps = [
     m.needsAnswers && !m.answered && "ตอบคำถามก่อนเริ่ม",
-    m.parent === "not_sent" && "ส่งอีเมลให้ผู้ปกครอง",
-    m.parent === "waiting" && "รอผู้ปกครองตอบในอีเมล",
     m.parent === "declined" && "ผู้ปกครองไม่ยินยอมให้เข้าร่วมงาน",
     m.parent === "withdrawn" && "ผู้ปกครองถอนความยินยอมให้เข้าร่วมงาน",
   ].filter(Boolean);
   return steps.join(" · ");
 }
 
-/** The team's hand-in, locked until every paid teammate has done the steps before starting. */
+/**
+ * The team's hand-in. Locked while a paid teammate still owes the start
+ * questionnaire or a parent said no. A parent who hasn't answered yet doesn't
+ * lock it: that teammate is named as getting no certificate until then.
+ */
 export default async function HandInPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   const backHref = `/hackathon/join/${token}`;
@@ -45,6 +48,7 @@ export default async function HandInPage({ params }: { params: Promise<{ token: 
     view.reg.teamId ? loadTeamElement(view.reg.teamId) : Promise.resolve(null),
   ]);
   const waiting = team.filter((m) => !m.ready);
+  const noCertificate = team.filter((m) => m.ready && !m.certificate).map((m) => m.name);
   const started = handInStarted();
   const open = handInOpen();
   // The end questionnaire is the student's own, so only on a one-person sign-up (research.ts, soloSignUp).
@@ -73,6 +77,8 @@ export default async function HandInPage({ params }: { params: Promise<{ token: 
           <Muted>ทุกคนทำได้ที่หน้าของตัวเอง ในหัวข้อ ก่อนเริ่ม</Muted>
         </section>
       )}
+
+      {open && <NoCertificateNotice names={noCertificate} />}
 
       {open && waiting.length === 0 && <HandInForm token={token} existing={existing} teamElement={teamElement} />}
 
