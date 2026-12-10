@@ -33,6 +33,7 @@ export const earthFragment = /* glsl */ `
   uniform vec3 uDawn;
   uniform vec3 uBeaconColor;
   uniform vec3 uRim;
+  uniform float uTint;
 
   varying vec2 vUv;
   varying vec3 vNormalObj;
@@ -74,7 +75,13 @@ export const earthFragment = /* glsl */ `
     float flicker = 0.55 + 0.45 * sin(uTime * (1.3 + seed * 2.0) + seed * 40.0);
     float city = step(0.84, seed) * land * (1.0 - day) * flicker;
 
-    vec3 landColor = mix(uLandNight, uLandDay, day) + uCity * city * 1.4;
+    // Each land dot leans a little toward one of the sky's colours, so the
+    // continents read as many lights instead of one flat white (uTint 0 = off).
+    float pick = hash(vec2(row * 1.7 + 3.1, col * 0.9 + 11.3));
+    vec3 hue = pick < 0.45 ? uLandDay : pick < 0.7 ? uRim : pick < 0.9 ? uDawn : uCity;
+    vec3 dayDot = mix(uLandDay, hue, uTint * (0.45 + 0.4 * seed));
+    vec3 nightDot = mix(uLandNight, hue * 0.55, uTint * 0.35);
+    vec3 landColor = mix(nightDot, dayDot, day) + uCity * city * 1.4;
     vec3 seaDot = uSea * (1.6 + 1.2 * day);
     vec3 dotColor = mix(seaDot, landColor, land);
     float dotAlpha = mix(0.35 + 0.35 * day, 1.0, land);

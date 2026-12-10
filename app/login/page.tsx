@@ -24,6 +24,9 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
+/** Planet arrives on Thailand slowly, close enough to find Bangkok, far enough to stay a planet. */
+const LOGIN_GLOBE = { zoom: 1.35, seconds: 7, tint: 0.55, drift: 1 };
+
 /** Whiteboard links land here when signed out; say so, and show the board for share links. */
 async function loginContext(next: string): Promise<LoginContext | undefined> {
   if (next === "/calendar" || next.startsWith("/calendar?")) {
@@ -88,7 +91,7 @@ export default async function LoginPage({
   return (
     <div className={`${space.page} ${styles.scene} font-bai-jamjuree antialiased`} lang="th">
       <ShiftNextCosmos />
-      <ShiftNextHero focusThailand destination={null}>
+      <ShiftNextHero focusThailand animateFocus destination={null} look={LOGIN_GLOBE}>
         <ShiftTopBar back={{ href: "/", label: "กลับหน้าแรก" }} />
         <div className={styles.scrim} aria-hidden="true" />
         <div className={`${space.container} ${styles.inner}`}>

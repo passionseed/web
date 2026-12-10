@@ -77,13 +77,33 @@ function usePointer() {
   return pointer;
 }
 
-function Planet({ still, onReady, onArrive, focusThailand, animateFocus }: {
+/**
+ * Per-page tuning for the focused planet. The SHIFT pages use the defaults;
+ * the login page zooms in less, takes longer, tints the land dots and keeps a
+ * little pointer drift once it arrives.
+ */
+export type GlobeLook = {
+  /** Planet scale once focused on Thailand. */
+  zoom?: number;
+  /** Seconds for the turn and zoom to Thailand. */
+  seconds?: number;
+  /** 0..1: how far each land dot leans toward its own colour. */
+  tint?: number;
+  /** 0..1: pointer parallax kept after arriving. */
+  drift?: number;
+};
+
+function Planet({ still, onReady, onArrive, focusThailand, animateFocus, look }: {
   still: boolean;
   onReady?: () => void;
   onArrive?: () => void;
   focusThailand: boolean;
   animateFocus: boolean;
+  look: GlobeLook;
 }) {
+  const focusScale = look.zoom ?? 2.25;
+  const journeySeconds = look.seconds ?? JOURNEY_SECONDS;
+  const drift = look.drift ?? 0;
   const mask = useTexture(MASK_SRC);
   // Runs once the mask has loaded, so the placeholder hands over to a lit planet.
   useEffect(() => onReady?.(), [onReady]);
@@ -122,8 +142,9 @@ function Planet({ still, onReady, onArrive, focusThailand, animateFocus }: {
       uDawn: { value: color(COSMOS.nebula) },
       uBeaconColor: { value: color(COSMOS.sol) },
       uRim: { value: color(COSMOS.aurora) },
+      uTint: { value: look.tint ?? 0 },
     }),
-    [mask, sun]
+    [mask, sun, look.tint]
   );
   useFrame((state, delta) => {
     const t = still ? 0 : state.clock.elapsedTime;
@@ -140,7 +161,7 @@ function Planet({ still, onReady, onArrive, focusThailand, animateFocus }: {
       flight.destination = flight.longitude + Math.atan2(Math.sin(turn), Math.cos(turn));
       arrived.current = false;
     }
-    const duration = focusThailand ? JOURNEY_SECONDS : 1.4;
+    const duration = focusThailand ? journeySeconds : 1.4;
     flight.elapsed += Math.min(delta, 0.05);
     const progress = still || (focusThailand && !animateFocus)
       ? 1 : THREE.MathUtils.clamp(flight.elapsed / duration, 0, 1);
@@ -163,10 +184,15 @@ function Planet({ still, onReady, onArrive, focusThailand, animateFocus }: {
       const ease = still || (focusThailand && !animateFocus) ? 1 : 1 - Math.exp(-delta * 2.5);
       // Settle the tilt and parallax as we arrive, keeping Thailand fixed.
       group.current.rotation.x +=
-        (THREE.MathUtils.lerp(TILT + (still ? 0 : pointer.current.y * 0.08), THREE.MathUtils.degToRad(BANGKOK.lat), focus) - group.current.rotation.x) * ease;
+        (THREE.MathUtils.lerp(TILT + (still ? 0 : pointer.current.y * 0.08), THREE.MathUtils.degToRad(BANGKOK.lat), focus)
+          + (still ? 0 : pointer.current.y * 0.04 * drift * focus) - group.current.rotation.x) * ease;
       group.current.rotation.z +=
-        ((-0.12 + (still ? 0 : pointer.current.x * -0.05)) * (1 - focus) - group.current.rotation.z) * ease;
-      const targetScale = 2.25;
+        ((-0.12 + (still ? 0 : pointer.current.x * -0.05)) * (1 - focus)
+          + (still ? 0 : pointer.current.x * -0.03 * drift * focus) - group.current.rotation.z) * ease;
+      if (spin.current && focusThailand && !still && drift > 0) {
+        spin.current.rotation.y += pointer.current.x * 0.05 * drift * focus;
+      }
+      const targetScale = focusScale;
       // Compensate for perspective at the near surface so Bangkok lands
       // beside the desktop copy, and below the phone's signup actions.
       const perspective = (CAMERA_DISTANCE - targetScale) / CAMERA_DISTANCE;
@@ -505,11 +531,14 @@ function useOnScreen<T extends Element>() {
   return { ref, visible };
 }
 
-export function ShiftGlobe({ onReady, onArrive, focusThailand = false, animateFocus = false }: {
+const NO_LOOK: GlobeLook = {};
+
+export function ShiftGlobe({ onReady, onArrive, focusThailand = false, animateFocus = false, look = NO_LOOK }: {
   onReady?: () => void;
   onArrive?: () => void;
   focusThailand?: boolean;
   animateFocus?: boolean;
+  look?: GlobeLook;
 }) {
   const reduced = usePrefersReducedMotion();
   const { ref, visible } = useOnScreen<HTMLDivElement>();
@@ -529,7 +558,7 @@ export function ShiftGlobe({ onReady, onArrive, focusThailand = false, animateFo
       >
         <Suspense fallback={null}>
           <Stars still={reduced} />
-          <Planet still={reduced} onReady={onReady} onArrive={onArrive} focusThailand={focusThailand} animateFocus={animateFocus} />
+          <Planet still={reduced} onReady={onReady} onArrive={onArrive} focusThailand={focusThailand} animateFocus={animateFocus} look={look} />
         </Suspense>
       </Canvas>
     </div>

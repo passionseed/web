@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useCallback, useState, type ReactNode } from "react";
 
+import type { GlobeLook } from "./ShiftGlobe";
 import { useShiftGlobeScene } from "./ShiftGlobeScene";
 
 import styles from "./shiftNext.module.css";
@@ -19,12 +20,17 @@ export function ShiftNextHero({
   children,
   focusThailand = false,
   destination = "ประเทศไทย · ออนไลน์บน Discord",
+  animateFocus = false,
+  look,
 }: {
   children: ReactNode;
   /** Turn the planet to face Bangkok and hold it there. */
   focusThailand?: boolean;
   /** Label under Bangkok once the planet arrives; null hides it. */
   destination?: string | null;
+  /** Start on the whole planet and travel to Thailand instead of starting there. */
+  animateFocus?: boolean;
+  look?: GlobeLook;
 }) {
   const scene = useShiftGlobeScene();
   const [ready, setReady] = useState(false);
@@ -39,7 +45,7 @@ export function ShiftNextHero({
         <>
           <div className={styles.orb} data-ready={ready} aria-hidden="true" />
           <div className={styles.globe} data-ready={ready}>
-            <ShiftGlobe onReady={onReady} onArrive={onArrive} focusThailand={focusThailand} />
+            <ShiftGlobe onReady={onReady} onArrive={onArrive} focusThailand={focusThailand} animateFocus={animateFocus} look={look} />
           </div>
         </>
       )}
