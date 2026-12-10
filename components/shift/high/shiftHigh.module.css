@@ -1,0 +1,99 @@
+/* /shift/high: the SHIFT High interest form. Phone first: one column, the
+   form starts inside the first screen. Tokens come from shiftNext .page. */
+
+.main {
+  position: relative;
+  max-width: 36rem;
+  margin-inline: auto;
+  /* The top bar floats over the first 4rem. */
+  padding: 4.75rem 1rem 4rem;
+}
+
+.head {
+  padding: 0.5rem 0.25rem 1.25rem;
+}
+
+/* Two classes: must beat the hero sizes this wordmark borrows its look from. */
+.head .wordmark {
+  margin-top: 0.25rem;
+  font-size: clamp(40px, 12vw, 64px);
+}
+
+.title {
+  margin-top: 0.9rem;
+  font-size: clamp(1.375rem, 5.6vw, 1.75rem);
+  font-weight: 500;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+
+.lede {
+  margin-top: 0.6rem;
+  font-weight: 300;
+  line-height: 1.7;
+  color: var(--mist);
+}
+
+.panel {
+  padding: 0 1.1rem 1.5rem;
+}
+
+@media (min-width: 640px) {
+  .panel {
+    padding: 0.25rem 2rem 2rem;
+  }
+}
+
+/* Tighter than /shift/next: five short questions on one phone screen or two. */
+.field {
+  padding-block: 1.1rem;
+}
+
+.field .body {
+  margin-top: 0.6rem;
+}
+
+.field:first-of-type {
+  border-top: 0;
+}
+
+.textarea {
+  min-height: 6.5rem;
+  resize: vertical;
+}
+
+.send {
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+}
+
+.submit {
+  width: 100%;
+  justify-content: center;
+  margin-top: 0.5rem;
+}
+
+.notice {
+  margin-top: 1rem;
+  font-size: 0.8125rem;
+  font-weight: 300;
+  line-height: 1.7;
+  color: var(--faint);
+}
+
+.doneTitle {
+  margin-top: 1.5rem;
+  font-size: clamp(1.5rem, 6vw, 2rem);
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.more {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.75rem;
+  margin-top: 1.25rem;
+  font-weight: 500;
+  color: var(--aurora);
+}
