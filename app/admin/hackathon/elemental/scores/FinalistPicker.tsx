@@ -15,6 +15,10 @@ export function FinalistPicker({ picks, elements }: { picks: FinalistPick[]; ele
   const [busy, setBusy] = useState<Set<string>>(() => new Set());
   const [error, setError] = useState<string | null>(null);
   const [, startTransition] = useTransition();
+  /** The team whose clip is playing in the page, one at a time. */
+  const [watching, setWatching] = useState<string | null>(null);
+  /** Clips the browser could not play (a codec it lacks, or a link that is a page, not a file). */
+  const [unplayable, setUnplayable] = useState<Set<string>>(() => new Set());
 
   const toggle = (id: string, next: boolean) => {
     setError(null);
@@ -67,9 +71,26 @@ export function FinalistPicker({ picks, elements }: { picks: FinalistPick[]; ele
                             {t.title ?? "hand-in"}
                             {t.clipUrl && (
                               <>
+                                {isVideoFile(t.clipUrl) && (
+                                  <>
+                                    {" · "}
+                                    <button
+                                      type="button"
+                                      aria-expanded={watching === t.id}
+                                      onClick={(e) => {
+                                        // Inside the row's label: don't tick the team.
+                                        e.preventDefault();
+                                        setWatching((prev) => (prev === t.id ? null : t.id));
+                                      }}
+                                      className="underline underline-offset-2"
+                                    >
+                                      {watching === t.id ? "close ✕" : "watch ▶"}
+                                    </button>
+                                  </>
+                                )}
                                 {" · "}
                                 <a href={t.clipUrl} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
-                                  clip ↗
+                                  {isVideoFile(t.clipUrl) ? "download ↗" : "clip ↗"}
                                 </a>
                               </>
                             )}
@@ -80,6 +101,23 @@ export function FinalistPicker({ picks, elements }: { picks: FinalistPick[]; ele
                       </span>
                     </span>
                   </label>
+                  {watching === t.id && t.clipUrl && (
+                    <div className="mb-2 ml-6">
+                      {unplayable.has(t.id) ? (
+                        <p className="text-xs text-muted-foreground">This browser can&apos;t play the clip here. Use download, or open it in Safari.</p>
+                      ) : (
+                        <video
+                          src={t.clipUrl}
+                          controls
+                          autoPlay
+                          playsInline
+                          preload="metadata"
+                          className="max-h-[60vh] w-full rounded-md bg-black"
+                          onError={() => setUnplayable((prev) => withId(prev, t.id, true))}
+                        />
+                      )}
+                    </div>
+                  )}
                 </li>
               ))}
             </ul>
@@ -88,6 +126,15 @@ export function FinalistPicker({ picks, elements }: { picks: FinalistPick[]; ele
       </div>
     </div>
   );
+}
+
+/** A link to a video file we can put in a player; anything else (YouTube, Drive, a page) stays a link. */
+function isVideoFile(url: string): boolean {
+  try {
+    return /\.(mp4|m4v|mov|webm)$/i.test(new URL(url).pathname);
+  } catch {
+    return false;
+  }
 }
 
 function withId(set: Set<string>, id: string, on: boolean): Set<string> {
