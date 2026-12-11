@@ -4,9 +4,11 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { Wordmark } from "@/components/brand/Wordmark";
+import { PassionSeedWordmark } from "@/components/hackathon/PassionSeedWordmark";
+import { SPONSORS } from "@/components/hackathon/elemental/airgradient/copy";
 import { ELEMENT_DETAILS } from "@/components/hackathon/elemental/challenges";
+import { GlyphTitle } from "@/components/hackathon/elemental/GlyphTitle";
 import { Muted, Page } from "@/components/hackathon/elemental/research/ui";
-import { SIGNED_SPONSORS } from "@/components/hackathon/elemental/sponsors";
 import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
 import { ELEMENTAL, prizeTotal, thaiDateLine } from "@/components/hackathon/poster/elemental/facts";
 
@@ -36,14 +38,18 @@ const DOWNLOADS: { label: string; href: string; note: string }[] = [
   { label: "Key visual 9:16", href: `${MEDIA}/key-visual-9x16.webp`, note: "WebP" },
   { label: "Teaser video", href: `${MEDIA}/teaser.mp4`, note: "MP4, 5.7 MB" },
   { label: "Teaser video 9:16", href: `${MEDIA}/teaser-reels.mp4`, note: "MP4" },
+  { label: "passionseed wordmark (cream, for dark grounds)", href: "/passionseed-wordmark.svg", note: "SVG" },
   { label: "passionseed logo", href: "/passionseed-logo.svg", note: "SVG" },
 ];
 
-/** Sponsors on the site, plus the two that give prizes in kind. */
-const SPONSOR_NAMES = [
-  ...SIGNED_SPONSORS.map((s) => s.name),
-  ...ELEMENTAL.sponsorPrizes.map((s) => s.sponsor),
-];
+/**
+ * Confirmed sponsors with their logo files: the same list the AirGradient page
+ * and the Q&A poster use (brain sponsor table, PR #195).
+ */
+const SPONSOR_NAMES = SPONSORS.map((s) => s.name);
+
+/** CSII hosts Demo Day and sits beside our logo on the key poster. */
+const PARTNER_LOGOS = [{ name: "CSII, Chulalongkorn University", logo: "/hackathon/partners/csii.png" }];
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -73,7 +79,17 @@ const linkClass = "font-semibold underline underline-offset-4";
 export default function ElementalPressPage() {
   const demo = ELEMENTAL.demoDay;
   return (
-    <Page title="Elemental Hackathon: ข้อมูลสำหรับสื่อ">
+    <Page title="ข้อมูลสำหรับสื่อ / Press kit">
+      <p
+        aria-label={`${ELEMENTAL.edition} Hackathon`}
+        className="leading-none"
+        style={{ fontFamily: EL_FONT.display, fontSize: "clamp(56px, 16vw, 96px)", fontWeight: 200 }}
+      >
+        <GlyphTitle />
+        <span className="block italic" style={{ fontSize: "0.8em", fontWeight: 300 }}>
+          Hackathon
+        </span>
+      </p>
       <p className="text-lg leading-relaxed">
         {ELEMENTAL.taglineTh.join(" ")}
       </p>
@@ -229,6 +245,31 @@ export default function ElementalPressPage() {
           ))}
         </ul>
         <Muted>The five before and after images above can be saved from this page.</Muted>
+      </Section>
+
+      <Section title="โลโก้ / Logos">
+        <PassionSeedWordmark height={36} style={{ color: EL.ink }} />
+        <Muted>
+          Write our name as the wordmark above, not the icon plus typed text. Partner and sponsor logos below link to
+          their files.
+        </Muted>
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {[...PARTNER_LOGOS, ...SPONSORS].map((s) => (
+            <li key={s.name}>
+              <a
+                href={s.logo}
+                download
+                className="flex h-24 items-center justify-center rounded-lg bg-white p-3"
+                title={`${s.name} logo`}
+              >
+                <Image src={s.logo} alt={s.name} width={160} height={80} className="max-h-16 w-auto object-contain" />
+              </a>
+              <p className="mt-1 text-center text-xs" style={{ color: EL.inkSoft }}>
+                {s.name}
+              </p>
+            </li>
+          ))}
+        </ul>
       </Section>
 
       <Section title="เกี่ยวกับเรา / About">
