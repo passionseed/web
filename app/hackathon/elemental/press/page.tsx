@@ -34,6 +34,8 @@ const PRESS_EMAIL = "bunyasit@passionseed.org";
 const MEDIA = "/hackathon/elemental/media";
 
 const DOWNLOADS: { label: string; href: string; note: string }[] = [
+  { label: "Elemental Hackathon logo, transparent", href: "/hackathon/elemental/press/elemental-hackathon-logo.png", note: "PNG, 2432 px" },
+  { label: "Elemental Hackathon logo, cream", href: "/hackathon/elemental/press/elemental-hackathon-logo-cream.png", note: "PNG, 2472 px" },
   { label: "Key visual 16:9", href: `${MEDIA}/key-visual.webp`, note: "WebP" },
   { label: "Key visual 9:16", href: `${MEDIA}/key-visual-9x16.webp`, note: "WebP" },
   { label: "Teaser video", href: `${MEDIA}/teaser.mp4`, note: "MP4, 5.7 MB" },
@@ -42,11 +44,24 @@ const DOWNLOADS: { label: string; href: string; note: string }[] = [
   { label: "passionseed logo", href: "/passionseed-logo.svg", note: "SVG" },
 ];
 
-/**
- * Confirmed sponsors with their logo files: the same list the AirGradient page
- * and the Q&A poster use (brain sponsor table, PR #195).
- */
-const SPONSOR_NAMES = SPONSORS.map((s) => s.name);
+/** A sponsor's logo file, from the list the AirGradient page and the Q&A poster use. */
+const logoOf = (name: string): string | undefined => SPONSORS.find((s) => s.name === name)?.logo;
+
+/** Who gave what, as Big listed it on 2026-12-11. A sponsor without a logo file shows its name. */
+const PRESS_SPONSORS: { name: string; gave: string; logo?: string }[] = [
+  { name: "Yintian", gave: "LED screen" },
+  { name: "AirGradient", gave: "5 air quality monitors worth ฿20,000, kits and mentors" },
+  { name: "DHA Siamwalla", gave: "20 stationery sets worth ฿8,000" },
+  { name: "GEPP Sa-Ard", gave: "฿5,000 cash, a judge and a staff member on the day" },
+  { name: "AI-Kid School", gave: "฿1,000 cash" },
+  { name: "RDCW Slip Verify", gave: "3,200 payment slip checks" },
+  { name: "De La Lita", gave: "Snacks and the Earth prize" },
+  { name: "Ichitan", gave: "Drinks" },
+  { name: "Lactasoy", gave: "Drinks" },
+  { name: "Cocori", gave: "Snacks" },
+].map((s) => ({ ...s, logo: logoOf(s.name) }));
+
+const SPONSOR_NAMES = PRESS_SPONSORS.map((s) => s.name);
 
 /** CSII hosts Demo Day and sits beside our logo on the key poster. */
 const PARTNER_LOGOS = [{ name: "CSII, Chulalongkorn University", logo: "/hackathon/partners/csii.png" }];
@@ -82,11 +97,11 @@ export default function ElementalPressPage() {
     <Page title="ข้อมูลสำหรับสื่อ / Press kit">
       <p
         aria-label={`${ELEMENTAL.edition} Hackathon`}
-        className="leading-none"
-        style={{ fontFamily: EL_FONT.display, fontSize: "clamp(56px, 16vw, 96px)", fontWeight: 200 }}
+        className="whitespace-nowrap leading-none"
+        style={{ fontFamily: EL_FONT.display, fontSize: "clamp(32px, 9vw, 58px)", fontWeight: 200 }}
       >
-        <GlyphTitle />
-        <span className="block italic" style={{ fontSize: "0.8em", fontWeight: 300 }}>
+        <GlyphTitle />{" "}
+        <span className="italic" style={{ fontSize: "0.83em", fontWeight: 300, marginLeft: "0.2em" }}>
           Hackathon
         </span>
       </p>
@@ -247,6 +262,28 @@ export default function ElementalPressPage() {
         <Muted>The five before and after images above can be saved from this page.</Muted>
       </Section>
 
+      <Section title="ผู้สนับสนุน / Sponsors">
+        <ul className="divide-y">
+          {PRESS_SPONSORS.map((s) => (
+            <li key={s.name} className="flex items-center gap-4 py-3">
+              <span className="flex h-12 w-20 shrink-0 items-center justify-center rounded-md bg-white p-1">
+                {s.logo ? (
+                  <Image src={s.logo} alt={s.name} width={80} height={48} className="max-h-10 w-auto object-contain" />
+                ) : (
+                  <span className="text-xs font-semibold">{s.name}</span>
+                )}
+              </span>
+              <span>
+                <span className="font-semibold">{s.name}</span>
+                <span className="block text-sm" style={{ color: EL.inkSoft }}>
+                  {s.gave}
+                </span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </Section>
+
       <Section title="โลโก้ / Logos">
         <PassionSeedWordmark height={36} style={{ color: EL.ink }} />
         <Muted>
@@ -254,7 +291,7 @@ export default function ElementalPressPage() {
           their files.
         </Muted>
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {[...PARTNER_LOGOS, ...SPONSORS].map((s) => (
+          {[...PARTNER_LOGOS, ...PRESS_SPONSORS.flatMap((s) => (s.logo ? [{ name: s.name, logo: s.logo }] : []))].map((s) => (
             <li key={s.name}>
               <a
                 href={s.logo}
