@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
-import { COMMENT_MAX, SCORE_FIELDS, scoreCriteria, type JudgeTeam, type ScoreField } from "@/lib/hackathon/elemental/final-score";
+import { COMMENT_MAX, SCORE_FIELDS, SCORE_MAX, scoreCriteria, type JudgeTeam, type ScoreField } from "@/lib/hackathon/elemental/final-score";
 import { deskKey, draftTotal, firstOpen, isComplete, nextOpen, sameEntry, type Entry } from "@/lib/hackathon/elemental/judge-desk";
 
 import { RULE } from "../kit-ui";
@@ -33,7 +33,8 @@ class SaveError extends Error {
 }
 
 const fromServer = (t: JudgeTeam): Entry => ({ scores: { ...(t.mine?.scores ?? {}) }, comment: t.mine?.comment ?? "" });
-const storageKey = (draftKey: string, teamId: string) => `el-judge:${draftKey}:${teamId}`;
+/** The scale is in the key, so a draft typed on the old 1 to 5 scale is never read as 1 to 10. */
+const storageKey = (draftKey: string, teamId: string) => `el-judge${SCORE_MAX}:${draftKey}:${teamId}`;
 
 /**
  * A draft in this browser, with `base`: the server's savedAt for the row it
@@ -149,7 +150,7 @@ export function JudgeDesk({
           res = await fetch("/api/hackathon/elemental/final-scores", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ teamId: id, scores: snapshot.scores, comment: snapshot.comment, ...(link ? { link } : {}) }),
+            body: JSON.stringify({ teamId: id, scale: SCORE_MAX, scores: snapshot.scores, comment: snapshot.comment, ...(link ? { link } : {}) }),
           });
         } catch {
           throw new SaveError("ส่งคะแนนไม่ได้ เช็กอินเทอร์เน็ต ระบบจะลองใหม่เอง", true);
@@ -276,7 +277,7 @@ export function JudgeDesk({
     [locked, setActive, teams, update]
   );
 
-  // 1 to 5 scores the open criterion, up and down pick one, left and right change team.
+  // 1 to 9 and 0 (for 10) score the open criterion, up and down pick one, left and right change team.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -469,7 +470,7 @@ export function JudgeDesk({
           )}
 
           <p className="mt-8 hidden text-[13px] sm:block" style={{ ...fine, fontFamily: EL_FONT.mono }}>
-            แป้นลัด: 1 ถึง 5 ให้คะแนนข้อที่เปิดอยู่ · ↑ ↓ เลือกข้อ · ← → เปลี่ยนทีม
+            แป้นลัด: 1 ถึง 9 และ 0 (= 10) ให้คะแนนข้อที่เปิดอยู่ · ↑ ↓ เลือกข้อ · ← → เปลี่ยนทีม
           </p>
         </section>
       )}

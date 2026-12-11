@@ -1,18 +1,18 @@
 "use client";
 
 import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
-import { SCORE_FIELDS, scoreCriteria, type JudgeTeam } from "@/lib/hackathon/elemental/final-score";
+import { SCORE_FIELDS, SCORE_MAX, scoreCriteria, type JudgeTeam } from "@/lib/hackathon/elemental/final-score";
 import { compareRows, type Entry } from "@/lib/hackathon/elemental/judge-desk";
 
 import { RULE } from "../kit-ui";
 import { FOCUS, fine, soft, type ElementInfo } from "./ui";
 
-/** Five cells, filled up to the score. */
+/** One cell per point, filled up to the score. */
 function Meter({ value, accent, label }: { value: number | undefined; accent: string; label: string }) {
   return (
-    <span className="flex gap-[3px]" role="img" aria-label={`${label} ${value ?? "-"} จาก 5`}>
-      {[1, 2, 3, 4, 5].map((n) => (
-        <span key={n} className="h-3 w-2.5 sm:w-3" style={{ backgroundColor: value !== undefined && n <= value ? accent : "rgba(243,239,230,0.14)" }} />
+    <span className="flex gap-[2px]" role="img" aria-label={`${label} ${value ?? "-"} จาก ${SCORE_MAX}`}>
+      {Array.from({ length: SCORE_MAX }, (_, i) => i + 1).map((n) => (
+        <span key={n} className="h-3 w-1 sm:w-1.5" style={{ backgroundColor: value !== undefined && n <= value ? accent : "rgba(243,239,230,0.14)" }} />
       ))}
     </span>
   );

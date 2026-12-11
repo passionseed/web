@@ -31,7 +31,7 @@ const DEMO_TEAMS: JudgeTeam[] = [
     label: "ทีมตัวอย่าง ข",
     element: "air",
     work: { title: "ผลงานตัวอย่าง ข", clipUrl: "https://example.com/clip-b", description: "คำอธิบายสั้น ๆ ของผลงานตัวอย่าง", prototypeUrl: null },
-    mine: { scores: { works: 4, evidence: 3, problem: 4, pitch: 5 }, comment: "", updatedAt: "2026-12-11T03:10:00.000Z" },
+    mine: { scores: { works: 8, evidence: 6, problem: 8, pitch: 10 }, comment: "", updatedAt: "2026-12-11T03:10:00.000Z" },
   },
   { id: "demo-3", label: "ทีมตัวอย่าง ค", element: "air", work: { title: null, clipUrl: null, description: null, prototypeUrl: null }, mine: null },
   {

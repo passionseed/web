@@ -101,7 +101,7 @@ export default async function OwnerScoresPage({ searchParams }: { searchParams: 
     <OwnerFrame tag="กรรมการ" quiet>
       {heading}
       <p className="mt-3 max-w-[640px] text-[17px] leading-[1.6]" style={soft}>
-        ทีมเรียงตามลำดับนำเสนอใน Meet ฟังแล้วจดโน้ต จากนั้นให้คะแนน 4 ข้อ ข้อละ 1 ถึง 5 ตามเกณฑ์เดียวกับที่ทุกทีมได้รับ คะแนนบันทึกเองทุกครั้งที่กด
+        ทีมเรียงตามลำดับนำเสนอใน Meet ฟังแล้วจดโน้ต จากนั้นให้คะแนน 4 ข้อ ข้อละ 1 ถึง 10 ตามเกณฑ์เดียวกับที่ทุกทีมได้รับ คะแนนบันทึกเองทุกครั้งที่กด
         แก้ได้จนกว่าทีมงานจะปิดการให้คะแนน
       </p>
       <p className="mt-2 max-w-[640px] text-[14px] leading-[1.6]" style={soft}>

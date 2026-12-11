@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 
 import { checkRateLimit } from "@/lib/expert-interview/rate-limiter";
-import { checkScoreInput, finalistsOnly } from "@/lib/hackathon/elemental/final-score";
+import { SCORE_MAX, checkScoreInput, finalistsOnly } from "@/lib/hackathon/elemental/final-score";
 import { resolveScoringJudge, type SignedLink } from "@/lib/hackathon/elemental/final-score-access";
 import { OWNER_SESSION_COOKIE } from "@/lib/hackathon/elemental/owner-session";
 import { isTrustedAdminRequest } from "@/lib/security/request-origin";
@@ -12,10 +12,11 @@ import { FinalScoresLockedError, loadScoresLock, loadScoringTeams, saveScore } f
 
 const SAVES_PER_ORG_PER_HOUR = 300;
 const LOCKED = "ปิดการให้คะแนนแล้ว ถ้าต้องแก้ ทักทีมงาน";
+const OLD_PAGE = "เกณฑ์คะแนนเปลี่ยนเป็น 1 ถึง 10 แล้ว โหลดหน้านี้ใหม่ แล้วให้คะแนนอีกครั้ง";
 
 /**
  * POST /api/hackathon/elemental/final-scores
- * Body: { teamId, scores: { works, evidence, problem, pitch }, comment, link?: { o, el, s } }
+ * Body: { teamId, scale: 10, scores: { works, evidence, problem, pitch }, comment, link?: { o, el, s } }
  *
  * A judge saves (or changes) their own score for one team. Who the judge is
  * comes from the owner session cookie or the signed owner link, never from the
@@ -29,6 +30,9 @@ export async function POST(request: NextRequest) {
   if (access.kind === "signed-out") return NextResponse.json({ error: "เข้าสู่ระบบใหม่อีกครั้ง" }, { status: 401 });
   if (access.kind === "not-judge") return NextResponse.json({ error: "องค์กรนี้ยังไม่ได้เป็นกรรมการ ทักทีมงาน" }, { status: 403 });
   const { judge } = access;
+
+  // A page opened before the scale changed still sends 1 to 5 and no scale: refuse it, or a 5 would be saved as 5 out of 10.
+  if (body?.scale !== SCORE_MAX) return NextResponse.json({ error: OLD_PAGE }, { status: 409 });
 
   const check = checkScoreInput(body);
   if (!check.ok) return NextResponse.json({ error: check.error }, { status: 400 });

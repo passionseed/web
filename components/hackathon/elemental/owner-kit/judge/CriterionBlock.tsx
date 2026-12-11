@@ -9,7 +9,7 @@ import { ANCHOR_LEVELS, anchorWeights } from "@/lib/hackathon/elemental/judge-de
 import { RULE } from "../kit-ui";
 import { FOCUS, fine, soft } from "./ui";
 
-const CHOICES = [1, 2, 3, 4, 5] as const;
+const CHOICES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
 const WEIGHT_OPACITY = { full: 1, half: 0.8, none: 0.45 } as const;
 /** Nothing picked or pointed at yet: all three read evenly. */
 const REST_OPACITY = 0.9;
@@ -18,13 +18,13 @@ const REST_OPACITY = 0.9;
 function meaning(criterion: Criterion, value: number | undefined): string {
   if (value === undefined) return "ยังไม่ได้ให้คะแนน";
   if (value === 1) return criterion.rubric[0];
-  if (value === 3) return criterion.rubric[1];
-  if (value === 5) return criterion.rubric[2];
-  return value === 2 ? "อยู่ระหว่าง 1 กับ 3" : "อยู่ระหว่าง 3 กับ 5";
+  if (value === 5) return criterion.rubric[1];
+  if (value === 10) return criterion.rubric[2];
+  return value < 5 ? "อยู่ระหว่าง 1 กับ 5" : "อยู่ระหว่าง 5 กับ 10";
 }
 
 /**
- * One criterion. Open: the 1 to 5 scale with the rubric's words for 1, 3 and 5
+ * One criterion. Open: the 1 to 10 scale with the rubric's words for 1, 5 and 10
  * right under it, lit for the score you point at or picked. Closed: one line
  * with the score and what it means, so all four can be checked at a glance.
  */
@@ -107,7 +107,7 @@ export function CriterionBlock({
       </p>
 
       <div onMouseLeave={() => setHover(null)}>
-      <div role="radiogroup" aria-labelledby={headingId} className="mt-4 grid grid-cols-5 gap-2">
+      <div role="radiogroup" aria-labelledby={headingId} className="mt-4 grid grid-cols-5 gap-2 sm:grid-cols-10">
         {CHOICES.map((n) => {
           const on = value === n;
           return (
@@ -154,7 +154,7 @@ export function CriterionBlock({
                   fontWeight: 300,
                 }}
               >
-                <span className="w-4 flex-none" style={{ fontFamily: EL_FONT.mono }}>
+                <span className="w-6 flex-none" style={{ fontFamily: EL_FONT.mono }}>
                   {level}
                 </span>
                 <span>{criterion.rubric[i]}</span>

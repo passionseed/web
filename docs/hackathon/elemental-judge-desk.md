@@ -17,11 +17,11 @@ Try it with made-up teams (local dev and previews only, nothing is saved):
 2. One team at a time: its number, name, element and hand-in (title, clip and
    prototype links, the description folded after three lines).
 3. "โน้ตระหว่างฟัง": a note box above the scores (saved as the staff-only comment).
-4. The four criteria. One is open at a time: the 1 to 5 scale with the rubric's
+4. The four criteria. One is open at a time: the 1 to 10 scale with the rubric's
    words for 1, 3 and 5 right under it. Picking a score closes it and opens the
    next one without a score. Closed criteria show the score and what it means.
 5. The total out of 100, shown only once all four have a score.
-6. Previous and next team. Keys: 1 to 5 score the open criterion, up and down
+6. Previous and next team. Keys: 1 to 9 and 0 (for 10) score the open criterion, up and down
    pick a criterion, left and right change team.
 7. "เทียบทุกทีม": every team the judge has scored, highest total first, with the
    four scores as small bars. Clicking a team goes back to it.
@@ -42,7 +42,7 @@ on a Thai keyboard too (they go by the physical key).
 |---|---|---|
 | Working memory holds only a few things | A long scroll of eight teams and sixteen rubric lists is more than a judge can keep in mind while listening | One team, one open criterion at a time; the sticky bar remembers what is done |
 | Offloading memory | Details of a 3-minute pitch fade within minutes, and the judge scores after the pitch ends | A note box sits above the scores, with a prompt to write down what was seen |
-| Anchored rating scales | A bare 1 to 5 drifts from judge to judge; scales with words at fixed points agree more | The rubric's 1, 3 and 5 sit under the buttons and light up for the score you point at |
+| Anchored rating scales | A bare 1 to 5 drifts from judge to judge; scales with words at fixed points agree more | The rubric's three levels (at 1, 5 and 10 since 2026-12-11) sit under the buttons and light up for the score you point at |
 | Halo effect | A good impression of one criterion spills into the others | Each criterion is scored on its own, against its own words |
 | Working back from a total | A judge who sees the total while scoring tends to adjust scores to a gut total | The total appears only once all four are given |
 | Contrast and order effects | A team that pitches after a strong team is scored lower | The line "เทียบกับเกณฑ์ ไม่ใช่เทียบกับทีมก่อนหน้า", and the compare view at the end |

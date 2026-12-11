@@ -8,7 +8,7 @@ import type { OwnerElement } from "./owner-link";
  * doc is docs/hackathon/elemental-final-scores.md.
  *
  * Formula (Big may change it; raw scores are kept so no migration is needed):
- *   judge total = sum over the four criteria of (score / 5) × points   (out of 100)
+ *   judge total = sum over the four criteria of (score / 10) × points   (out of 100)
  *   team result = mean of its judges' totals
  * Equal means are ties. There is no tie-break rule.
  */
@@ -19,7 +19,8 @@ export type ScoreField = (typeof SCORE_FIELDS)[number];
 export type Scores = Record<ScoreField, number>;
 
 export const SCORE_MIN = 1;
-export const SCORE_MAX = 5;
+/** Scores are 1 to 10 (Angpao, 2026-12-11; they were 1 to 5 until then). */
+export const SCORE_MAX = 10;
 export const COMMENT_MAX = 2000;
 
 /** Each column with the guidebook criterion students were told about. */
@@ -100,7 +101,7 @@ export function checkScoreInput(raw: unknown): ScoreInputCheck {
   const v = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   if (typeof v.teamId !== "string" || !UUID.test(v.teamId)) return { ok: false, error: "ไม่พบทีมนี้ โหลดหน้าใหม่แล้วลองอีกครั้ง" };
   const s = (v.scores && typeof v.scores === "object" ? v.scores : {}) as Record<string, unknown>;
-  if (!SCORE_FIELDS.every((f) => isScore(s[f]))) return { ok: false, error: "ให้คะแนนครบทั้ง 4 ข้อ ข้อละ 1 ถึง 5" };
+  if (!SCORE_FIELDS.every((f) => isScore(s[f]))) return { ok: false, error: "ให้คะแนนครบทั้ง 4 ข้อ ข้อละ 1 ถึง 10" };
   const comment = typeof v.comment === "string" ? v.comment.trim() : "";
   if (comment.length > COMMENT_MAX) return { ok: false, error: `ความเห็นยาวได้ไม่เกิน ${COMMENT_MAX} ตัวอักษร` };
   const scores = Object.fromEntries(SCORE_FIELDS.map((f) => [f, s[f] as number])) as Scores;
