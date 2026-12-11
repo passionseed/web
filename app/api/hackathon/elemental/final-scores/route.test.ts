@@ -24,7 +24,7 @@ function post(body: unknown, origin = "https://www.passionseed.org") {
     new NextRequest("https://www.passionseed.org/api/hackathon/elemental/final-scores", {
       method: "POST",
       headers: { "Content-Type": "application/json", origin, cookie: "elemental_owner=session" },
-      body: JSON.stringify(body),
+      body: JSON.stringify(body && typeof body === "object" && !("scale" in body) ? { scale: 10, ...body } : body),
     }),
   );
 }
@@ -88,6 +88,12 @@ describe("POST /api/hackathon/elemental/final-scores", () => {
     expect((await post({ teamId: MINE, scores })).status).toBe(403);
     expect((await post({ teamId: MINE, scores: { ...scores, pitch: 0 } })).status).toBe(400);
     expect((await post({ teamId: MINE, scores }, "https://evil.example")).status).toBe(403);
+    expect(saveScore).not.toHaveBeenCalled();
+  });
+
+  it("refuses a page opened before the scale became 1 to 10", async () => {
+    expect((await post({ teamId: MINE, scores, scale: undefined })).status).toBe(409);
+    expect((await post({ teamId: MINE, scores, scale: 5 })).status).toBe(409);
     expect(saveScore).not.toHaveBeenCalled();
   });
 

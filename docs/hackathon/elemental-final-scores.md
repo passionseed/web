@@ -8,7 +8,7 @@ lock and export, the formula, and what Big has not decided yet.
 
 | Who | Page | What they do |
 |---|---|---|
-| Judge (problem owner) | `/hackathon/elemental/owner/scores` | The judge desk: the finalists they score in pitch order, one at a time, with the submitted work (or "ยังไม่ส่งงาน"), a note box, 1 to 5 on each of the four criteria, saved by itself. Linked from the owner page for orgs that said they judge. Design: [elemental-judge-desk.md](elemental-judge-desk.md). |
+| Judge (problem owner) | `/hackathon/elemental/owner/scores` | The judge desk: the finalists they score in pitch order, one at a time, with the submitted work (or "ยังไม่ส่งงาน"), a note box, 1 to 10 on each of the four criteria, saved by itself. Linked from the owner page for orgs that said they judge. Design: [elemental-judge-desk.md](elemental-judge-desk.md). |
 | Staff | `/admin/hackathon/elemental/scores` | Ticks the finalists (one checkbox per team, grouped by element, saved at once, count per element). Sets the pitch order per element. Per team: each judge's total, mean, judge count, spread, sorted by mean; short teams flagged; lock switch; CSV export; enter a score for a judge. |
 
 A judge reaches the page with their owner login (session cookie), or with the
@@ -66,7 +66,7 @@ Table `elemental_final_scores` (migration `20261209000000_elemental_final_scores
 |---|---|
 | `edition`, `team_id` | The edition and the `elemental_teams` row |
 | `judge` | `org:<slug>` (a problem owner) or `staff:<auth uid>`; never a typed name |
-| `works`, `evidence`, `problem`, `pitch` | Raw scores 1 to 5, in `CRITERIA` order (35, 30, 25, 10 points) |
+| `works`, `evidence`, `problem`, `pitch` | Raw scores 1 to 10 (1 to 5 until 2026-12-11, when migration `20261211080000_elemental_final_scores_ten.sql` doubled the rows already saved), in `CRITERIA` order (35, 30, 25, 10 points) |
 | `comment` | Optional, up to 2000 characters, staff only |
 | `entered_by` | The staff account that typed the row for the judge; null when the judge saved it |
 | `created_at`, `updated_at` | When |

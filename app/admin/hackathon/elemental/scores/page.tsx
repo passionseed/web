@@ -4,7 +4,7 @@ import Link from "next/link";
 import { DashSection, QuietNotice } from "@/components/admin/hackathon/elemental/ProgressMeter";
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 import { requireAdmin } from "@/lib/admin/requireAdmin";
-import { SCORE_FIELDS, judgeLabel, scoreCriteria } from "@/lib/hackathon/elemental/final-score";
+import { SCORE_FIELDS, SCORE_MAX, judgeLabel, scoreCriteria } from "@/lib/hackathon/elemental/final-score";
 import { loadStaffScores, parseExpected } from "@/lib/hackathon/elemental/final-score-staff";
 import { OWNER_ELEMENTS } from "@/lib/hackathon/elemental/owner-link";
 
@@ -19,7 +19,7 @@ const RESULTS: Record<string, string> = {
   saved: "Saved.",
   locked: "Not saved: judging is locked. Unlock it first.",
   "bad-judge": "Not saved: pick a judge.",
-  "bad-input": "Not saved: give all four scores (1 to 5).",
+  "bad-input": "Not saved: give all four scores (1 to 10).",
   "bad-team": "Not saved: that team was not found.",
   failed: "Not saved: the database refused. Try again.",
 };
@@ -216,7 +216,7 @@ export default async function AdminElementalScoresPage({ searchParams }: { searc
                     <option value="" disabled>
                       –
                     </option>
-                    {[1, 2, 3, 4, 5].map((n) => (
+                    {Array.from({ length: SCORE_MAX }, (_, i) => i + 1).map((n) => (
                       <option key={n} value={n}>
                         {n}
                       </option>

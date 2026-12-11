@@ -24,10 +24,10 @@ describe("the formula", () => {
     expect(SCORE_FIELDS).toHaveLength(CRITERIA.length);
   });
 
-  it("weights each score out of 5 by its points, out of 100", () => {
-    expect(weightedTotal(all(5))).toBe(100);
-    expect(weightedTotal(all(1))).toBe(20);
-    expect(weightedTotal({ works: 5, evidence: 4, problem: 3, pitch: 2 })).toBe(35 + 24 + 15 + 4);
+  it("weights each score out of 10 by its points, out of 100", () => {
+    expect(weightedTotal(all(10))).toBe(100);
+    expect(weightedTotal(all(1))).toBe(10);
+    expect(weightedTotal({ works: 10, evidence: 8, problem: 6, pitch: 4 })).toBe(35 + 24 + 15 + 4);
   });
 
   it("averages judges and reports count and spread", () => {
@@ -53,9 +53,10 @@ describe("the formula", () => {
 });
 
 describe("checkScoreInput", () => {
-  it("needs all four scores, whole numbers 1 to 5", () => {
+  it("needs all four scores, whole numbers 1 to 10", () => {
     expect(checkScoreInput({ teamId: TEAM, scores: all(3) }).ok).toBe(true);
-    expect(checkScoreInput({ teamId: TEAM, scores: { ...all(3), pitch: 6 } }).ok).toBe(false);
+    expect(checkScoreInput({ teamId: TEAM, scores: { ...all(3), pitch: 10 } }).ok).toBe(true);
+    expect(checkScoreInput({ teamId: TEAM, scores: { ...all(3), pitch: 11 } }).ok).toBe(false);
     expect(checkScoreInput({ teamId: TEAM, scores: { ...all(3), pitch: 2.5 } }).ok).toBe(false);
     expect(checkScoreInput({ teamId: TEAM, scores: { works: 3 } }).ok).toBe(false);
     expect(checkScoreInput({ teamId: "nope", scores: all(3) }).ok).toBe(false);

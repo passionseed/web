@@ -35,18 +35,20 @@ export function sameEntry(a: Entry, b: Entry): boolean {
 }
 
 /**
- * The rubric has words for 1, 3 and 5. A 2 or a 4 sits between two of them, so
- * both neighbours light up half-way.
+ * The rubric has words for the lowest, the middle and the highest score: 1, 5
+ * and 10. Any other score sits between two of them, so both neighbours light
+ * up half-way.
  */
-export const ANCHOR_LEVELS = [1, 3, 5] as const;
+export const ANCHOR_LEVELS = [1, 5, 10] as const;
 export type AnchorLevel = (typeof ANCHOR_LEVELS)[number];
 export type AnchorWeight = "full" | "half" | "none";
 
 export function anchorWeights(value: number | undefined): Record<AnchorLevel, AnchorWeight> {
-  const out: Record<AnchorLevel, AnchorWeight> = { 1: "none", 3: "none", 5: "none" };
-  if (value === 1 || value === 3 || value === 5) out[value] = "full";
-  else if (value === 2) out[1] = out[3] = "half";
-  else if (value === 4) out[3] = out[5] = "half";
+  const out: Record<AnchorLevel, AnchorWeight> = { 1: "none", 5: "none", 10: "none" };
+  if (value === undefined) return out;
+  if (value === 1 || value === 5 || value === 10) out[value] = "full";
+  else if (value > 1 && value < 5) out[1] = out[5] = "half";
+  else if (value > 5 && value < 10) out[5] = out[10] = "half";
   return out;
 }
 
@@ -74,8 +76,9 @@ export type DeskKey = { kind: "score"; value: number } | { kind: "team"; delta: 
  * where it types ๅ / - ภ ถ; `key` is the fallback for browsers without `code`.
  */
 export function deskKey(code: string, key: string = ""): DeskKey | null {
-  const digit = /^(?:Digit|Numpad)([1-5])$/.exec(code)?.[1] ?? (/^[1-5]$/.test(key) ? key : null);
-  if (digit) return { kind: "score", value: Number(digit) };
+  // 1 to 9 give that score; 0 gives 10.
+  const digit = /^(?:Digit|Numpad)([0-9])$/.exec(code)?.[1] ?? (/^[0-9]$/.test(key) ? key : null);
+  if (digit) return { kind: "score", value: digit === "0" ? 10 : Number(digit) };
   key = key || code;
   if (key === "ArrowLeft") return { kind: "team", delta: -1 };
   if (key === "ArrowRight") return { kind: "team", delta: 1 };
