@@ -4,7 +4,6 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { Wordmark } from "@/components/brand/Wordmark";
-import { PassionSeedWordmark } from "@/components/hackathon/PassionSeedWordmark";
 import { SPONSORS } from "@/components/hackathon/elemental/airgradient/copy";
 import { ELEMENT_DETAILS } from "@/components/hackathon/elemental/challenges";
 import { GlyphTitle } from "@/components/hackathon/elemental/GlyphTitle";
@@ -34,14 +33,10 @@ const PRESS_EMAIL = "bunyasit@passionseed.org";
 const MEDIA = "/hackathon/elemental/media";
 
 const DOWNLOADS: { label: string; href: string; note: string }[] = [
-  { label: "Elemental Hackathon logo, transparent", href: "/hackathon/elemental/press/elemental-hackathon-logo.png", note: "PNG, 2432 px" },
-  { label: "Elemental Hackathon logo, cream", href: "/hackathon/elemental/press/elemental-hackathon-logo-cream.png", note: "PNG, 2472 px" },
   { label: "Key visual 16:9", href: `${MEDIA}/key-visual.webp`, note: "WebP" },
   { label: "Key visual 9:16", href: `${MEDIA}/key-visual-9x16.webp`, note: "WebP" },
   { label: "Teaser video", href: `${MEDIA}/teaser.mp4`, note: "MP4, 5.7 MB" },
   { label: "Teaser video 9:16", href: `${MEDIA}/teaser-reels.mp4`, note: "MP4" },
-  { label: "passionseed wordmark (cream, for dark grounds)", href: "/passionseed-wordmark.svg", note: "SVG" },
-  { label: "passionseed logo", href: "/passionseed-logo.svg", note: "SVG" },
 ];
 
 /** A sponsor's logo file, from the list the AirGradient page and the Q&A poster use. */
@@ -62,6 +57,61 @@ const PRESS_SPONSORS: { name: string; gave: string; logo?: string }[] = [
 ].map((s) => ({ ...s, logo: logoOf(s.name) }));
 
 const SPONSOR_NAMES = PRESS_SPONSORS.map((s) => s.name);
+
+const LOGO_DIR = "/hackathon/elemental/press";
+
+/**
+ * Our three logos, each in a dark version (for light grounds) and a light
+ * version (for dark grounds), all transparent PNGs. The Next Decade's light
+ * version is its original colours (public/hackathon/HackLogo.png); the dark
+ * one is that file recoloured to ink. The passionseed wordmark is the cream
+ * public/passionseed-wordmark.svg, and the same drawing in ink.
+ */
+const OUR_LOGOS: {
+  name: string;
+  dark: { png: string; svg?: string; w: number; h: number };
+  light: { png: string; svg?: string; w: number; h: number };
+}[] = [
+  {
+    name: "Elemental Hackathon",
+    dark: { png: `${LOGO_DIR}/elemental-hackathon-logo-dark.png`, w: 2432, h: 464 },
+    light: { png: `${LOGO_DIR}/elemental-hackathon-logo-light.png`, w: 2432, h: 464 },
+  },
+  {
+    name: "passionseed",
+    dark: { png: `${LOGO_DIR}/passionseed-wordmark-dark.png`, svg: `${LOGO_DIR}/passionseed-wordmark-dark.svg`, w: 2520, h: 532 },
+    light: { png: `${LOGO_DIR}/passionseed-wordmark-light.png`, svg: `${LOGO_DIR}/passionseed-wordmark-light.svg`, w: 2520, h: 532 },
+  },
+  {
+    name: "The Next Decade",
+    dark: { png: `${LOGO_DIR}/the-next-decade-dark.png`, w: 4096, h: 1636 },
+    light: { png: `${LOGO_DIR}/the-next-decade-light.png`, w: 4096, h: 1636 },
+  },
+];
+
+function LogoTile({ name, file, ground, label }: { name: string; file: { png: string; svg?: string; w: number; h: number }; ground: string; label: string }) {
+  return (
+    <div className="space-y-2">
+      <a href={file.png} download className="flex h-28 items-center justify-center rounded-lg p-4" style={{ backgroundColor: ground }}>
+        <Image src={file.png} alt={`${name} logo, ${label}`} width={file.w} height={file.h} className="max-h-20 w-auto object-contain" />
+      </a>
+      <p className="text-sm">
+        {label}:{" "}
+        <a href={file.png} download className={linkClass}>
+          PNG
+        </a>
+        {file.svg && (
+          <>
+            {" · "}
+            <a href={file.svg} download className={linkClass}>
+              SVG
+            </a>
+          </>
+        )}
+      </p>
+    </div>
+  );
+}
 
 /** CSII hosts Demo Day and sits beside our logo on the key poster. */
 const PARTNER_LOGOS = [{ name: "CSII, Chulalongkorn University", logo: "/hackathon/partners/csii.png" }];
@@ -285,11 +335,26 @@ export default function ElementalPressPage() {
       </Section>
 
       <Section title="โลโก้ / Logos">
-        <PassionSeedWordmark height={36} style={{ color: EL.ink }} />
         <Muted>
-          Write our name as the wordmark above, not the icon plus typed text. Partner and sponsor logos below link to
-          their files.
+          Transparent PNGs. Use the dark version on light backgrounds and the light version on dark ones. Write our
+          name as the passionseed wordmark, not the seed icon plus typed text.
         </Muted>
+        <ul className="space-y-6">
+          {OUR_LOGOS.map((logo) => (
+            <li key={logo.name} className="space-y-2">
+              <h3 className="text-lg" style={{ fontFamily: EL_FONT.display, fontWeight: 400 }}>
+                {logo.name}
+              </h3>
+              <div className="grid grid-cols-2 gap-3">
+                <LogoTile name={logo.name} file={logo.dark} ground="#ffffff" label="Dark" />
+                <LogoTile name={logo.name} file={logo.light} ground={EL.ink} label="Light" />
+              </div>
+            </li>
+          ))}
+        </ul>
+        <h3 className="pt-2 text-lg" style={{ fontFamily: EL_FONT.display, fontWeight: 400 }}>
+          Partner and sponsor logos
+        </h3>
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {[...PARTNER_LOGOS, ...PRESS_SPONSORS.flatMap((s) => (s.logo ? [{ name: s.name, logo: s.logo }] : []))].map((s) => (
             <li key={s.name}>
