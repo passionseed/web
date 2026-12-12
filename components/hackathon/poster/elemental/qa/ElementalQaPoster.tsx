@@ -30,15 +30,15 @@ import { ELEMENT_ICON_COLOR, ElementIcon, type ElementIconKey } from "../element
 export const W = 1080;
 export const FEED_H = 1350;
 export const STORY_H = 1920;
-const PAD = 64;
+export const PAD = 64;
 /** The element's scene: the end frame of its element video (720x900, 4:5). */
-const scene = (el: ElementIconKey) => `/hackathon/elemental/media/elements/${el}-after.webp`;
+export const scene = (el: ElementIconKey) => `/hackathon/elemental/media/elements/${el}-after.webp`;
 /**
  * Less than slide 2's 0.8, so the scene shows, but enough that cream and the
  * subtitle grey hold at least 4.5:1 on the scene's brightest parts.
  */
-const VEIL = 0.62;
-const HIGHLIGHT = "#ffd067";
+export const VEIL = 0.62;
+export const HIGHLIGHT = "#ffd067";
 const MENTORS_URL = "passionseed.org/hackathon/elemental/mentors";
 
 export type QaSession = {
@@ -156,7 +156,7 @@ function Lockup({ scale = 1 }: { scale?: number }) {
 /** The mentors page's line, with the page's address where it says "ที่นี่". */
 const LINK_LINE = QA_COPY.linkLater.split("ที่นี่");
 
-function SponsorBand({ story }: { story: boolean }) {
+export function SponsorBand({ story }: { story: boolean }) {
   return (
     <div className="relative flex items-center justify-between" style={{ background: EL.cream, padding: story ? `36px ${PAD}px 150px` : `28px ${PAD}px`, gap: 20 }}>
       {SPONSORS.map((s) => {
@@ -280,13 +280,13 @@ export function ElementalQaPoster({ session, story = false, id }: { session: QaS
   );
 }
 
-const SHADE = "30,28,26";
+export const SHADE = "30,28,26";
 
 /**
  * Thai with line breaks only at its spaces: Chrome's dictionary splits words
  * it doesn't know ("เมีย/นมา"), so each space-separated run stays whole.
  */
-function ThaiRuns({ text }: { text: string }) {
+export function ThaiRuns({ text }: { text: string }) {
   return (
     <>
       {text.split(" ").flatMap((run, i) => [
@@ -301,7 +301,7 @@ function ThaiRuns({ text }: { text: string }) {
 const OWNER_TITLE = "Q&A กับเจ้าของโจทย์";
 
 /** Film grain and the wordmark fix, shared by the owner sheets. */
-function Texture({ id, h }: { id: string; h: number }) {
+export function Texture({ id, h }: { id: string; h: number }) {
   return (
     <>
       <style>{wordmarkFix(id)}</style>
@@ -316,7 +316,7 @@ function Texture({ id, h }: { id: string; h: number }) {
   );
 }
 
-function Header({ story, title }: { story: boolean; title: string }) {
+export function Header({ story, title }: { story: boolean; title: string }) {
   return (
     <>
       <span className="flex items-baseline whitespace-nowrap" style={{ gap: 14, fontFamily: EL_FONT.display }}>
