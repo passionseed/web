@@ -12,9 +12,10 @@ describe("Request for Winners facts", () => {
     expect(thaiDateWithYear("2026-12-12")).toMatch(/12 .+ 2569$/);
   });
 
-  it("opens after Elemental's Demo Day, with no guessed date", () => {
-    expect(RFW.opensOn).toBeNull();
-    expect(opensLine()).toMatch(/^หลัง Demo Day ของ Elemental \(.*12 .+ 2569\)$/);
+  it("opens on Elemental's Demo Day and sends students to a live form", () => {
+    expect(RFW.opensOn).toBe("2026-12-12");
+    expect(opensLine()).toMatch(/12 .+ 2569$/);
+    expect(RFW.applyUrl).toBe("/shift/high");
   });
 
   it("leaves unknown dates and prices empty instead of guessing", () => {
