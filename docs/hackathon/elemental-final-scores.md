@@ -79,6 +79,20 @@ write with the service role after checking who the caller is.
 trigger refuses every insert, update and delete on the edition's scores, staff
 ones included. Deleting a team (or the edition) still removes its scores.
 
+## AI review (staff only)
+
+The staff page has an "AI review" section under "Per team": a machine read of
+each hand-in (blended 1 to 5 on the four criteria, the same formula, a total out
+of 100, a short reading, and staff-attention notes such as a leaked token or a
+face on screen). It is a reading aid. It is **not** counted in the judges'
+mean, the CSV does not include it, and judges never see it.
+
+Stored in `elemental_ai_reviews` (migration `20261211120000_elemental_ai_reviews.sql`):
+one row per team, RLS on, admins read, written only with the service role. The
+review text is loaded into the database by staff and never committed here,
+because this repo is public. Code: `lib/hackathon/elemental/ai-review.ts`,
+`lib/supabase/elemental-ai-reviews.ts`, `components/admin/hackathon/elemental/AiReviewsSection.tsx`.
+
 ## Formula
 
 In one pure file, `lib/hackathon/elemental/final-score.ts`:
