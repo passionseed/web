@@ -31,10 +31,10 @@ import { formatThaiDate } from "@/lib/content/shift-cohort";
 export const RFW = {
   name: "Request for Winners",
   weeks: 4,
-  /** First day to apply. (fill in): until then the page says "after Demo Day". */
-  opensOn: null as string | null,
-  /** Last day to apply. (fill in) */
-  closesOn: null as string | null,
+  /** First day to apply (brain decisions/log.md, 2026-11-27: 12 to 19 December). */
+  opensOn: "2026-12-12" as string | null,
+  /** Last day to apply (same decision). */
+  closesOn: "2026-12-19" as string | null,
   /** First day of the 4 weeks. (fill in) */
   startsOn: null as string | null,
   /** Demo day date. (fill in) */
@@ -49,8 +49,11 @@ export const RFW = {
   formatTh: null as string | null,
   /** What happens in each of the 4 weeks, in Thai. (fill in) */
   weeksTh: null as readonly string[] | null,
-  /** Where students apply. Null until the form exists. (fill in) */
-  applyUrl: null as string | null,
+  /**
+   * Where students apply. Request for Winners is SHIFT High (brain
+   * decisions/log.md, 2026-12-07), so it uses the live SHIFT High form.
+   */
+  applyUrl: "/shift/high" as string | null,
 } as const;
 
 /** Shown wherever a fact is still unknown. */
