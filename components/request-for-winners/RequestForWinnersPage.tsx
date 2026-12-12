@@ -2,6 +2,9 @@ import Link from "next/link";
 
 import { trirong } from "@/components/hackathon/elemental/fonts";
 import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
+import { ShiftHighInterestForm } from "@/components/shift/high/ShiftHighInterestForm";
+import { highAnuphan, highTrirong } from "@/components/shift/high/fonts";
+import high from "@/components/shift/high/shiftHigh.module.css";
 
 import {
   RFW,
@@ -110,13 +113,13 @@ function ApplyAction() {
   const opens = opensLine();
   if (RFW.applyUrl) {
     return (
-      <Link
-        href={RFW.applyUrl}
+      <a
+        href="#apply"
         className="inline-block bg-[#f3efe6] px-7 py-4 text-lg text-[#1d211f] transition-colors hover:bg-[#ffd57a]"
         style={{ fontFamily: BODY_FONT, fontWeight: 600 }}
       >
         สมัคร {RFW.name}
-      </Link>
+      </a>
     );
   }
   return (
@@ -369,10 +372,36 @@ function Closing() {
  * because the program is open to winners of any contest. Every fact comes
  * from ./facts.ts.
  */
+/**
+ * The form people reach from the roll-up QR. Request for Winners is SHIFT High
+ * (brain decisions/log.md, 2026-12-07), so it is the live SHIFT High form,
+ * which saves to shift_high_interest.
+ */
+function ApplyForm() {
+  if (!RFW.applyUrl) return null;
+  return (
+    <section id="apply" className={`scroll-mt-6 border-t ${LINE} py-16 sm:py-24`}>
+      <div className="mx-auto max-w-2xl px-5 sm:px-10">
+        <SectionTitle>สมัคร {RFW.name}</SectionTitle>
+        <div
+          className={`${high.page} ${highTrirong.variable} ${highAnuphan.variable} mt-8`}
+          style={{ minHeight: 0, background: "transparent" }}
+          lang="th"
+        >
+          <div className={high.panel}>
+            <ShiftHighInterestForm />
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export function RequestForWinnersPage() {
   return (
     <main className={`${trirong.variable} min-h-screen bg-[#0c0d0c]`}>
       <Hero />
+      <ApplyForm />
       <WhoCanApply />
       <FourWeeks />
       <GiveAndGet />
