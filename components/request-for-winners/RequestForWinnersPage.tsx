@@ -2,9 +2,6 @@ import Link from "next/link";
 
 import { trirong } from "@/components/hackathon/elemental/fonts";
 import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
-import { ShiftHighInterestForm } from "@/components/shift/high/ShiftHighInterestForm";
-import { highAnuphan, highTrirong } from "@/components/shift/high/fonts";
-import high from "@/components/shift/high/shiftHigh.module.css";
 
 import {
   RFW,
@@ -14,6 +11,7 @@ import {
   priceLine,
   weekLines,
 } from "./facts";
+import { RfwQuickForm } from "./RfwQuickForm";
 
 const BODY_FONT = "var(--font-bai-jamjuree), sans-serif";
 const LINE = "border-[#f3efe6]/16";
@@ -373,26 +371,39 @@ function Closing() {
  * from ./facts.ts.
  */
 /**
- * The form people reach from the roll-up QR. Request for Winners is SHIFT High
- * (brain decisions/log.md, 2026-12-07), so it is the live SHIFT High form,
- * which saves to shift_high_interest.
+ * First thing on the page: what this is in one line, then a form with name
+ * and phone. People arrive from the roll-up QR and don't know the program.
+ * The longer explanation follows below for anyone who wants it.
  */
-function ApplyForm() {
+function QuickApply() {
   if (!RFW.applyUrl) return null;
   return (
-    <section id="apply" className={`scroll-mt-6 border-t ${LINE} py-16 sm:py-24`}>
-      <div className="mx-auto max-w-2xl px-5 sm:px-10">
-        <SectionTitle>สมัคร {RFW.name}</SectionTitle>
-        <div
-          className={`${high.page} ${highTrirong.variable} ${highAnuphan.variable} mt-8`}
-          style={{ minHeight: 0, background: "transparent" }}
-          lang="th"
-        >
-          <div className={high.panel}>
-            <ShiftHighInterestForm />
-          </div>
-        </div>
+    <section id="apply" className="scroll-mt-6 mx-auto max-w-xl px-5 pb-14 pt-24 sm:px-10 sm:pt-32">
+      <p
+        className="text-3xl italic sm:text-4xl"
+        style={{ fontFamily: EL_FONT.display, fontWeight: 300, color: EL.flameCore }}
+      >
+        {RFW.name}
+      </p>
+      <p
+        className="mt-4 text-lg leading-relaxed text-[#faf8f4] sm:text-xl"
+        style={{ fontFamily: BODY_FONT }}
+      >
+        เคยชนะการแข่งขันมาแล้ว? เอาผลงานนั้นไปทำให้เป็นธุรกิจจริง บ่มเพาะ {RFW.weeks} สัปดาห์ จบด้วย Demo Day
+      </p>
+      <p className="mt-2 text-base text-[#e8e3d9]" style={{ fontFamily: BODY_FONT }}>
+        ทิ้งชื่อกับเบอร์ไว้ ทีม PassionSeed จะติดต่อกลับ
+      </p>
+      <div className="mt-8">
+        <RfwQuickForm />
       </div>
+      <a
+        href="#more"
+        className="mt-8 inline-block text-base text-[#e8e3d9] underline underline-offset-4"
+        style={{ fontFamily: BODY_FONT }}
+      >
+        อ่านรายละเอียดเพิ่ม
+      </a>
     </section>
   );
 }
@@ -400,8 +411,10 @@ function ApplyForm() {
 export function RequestForWinnersPage() {
   return (
     <main className={`${trirong.variable} min-h-screen bg-[#0c0d0c]`}>
-      <Hero />
-      <ApplyForm />
+      <QuickApply />
+      <div id="more">
+        <Hero />
+      </div>
       <WhoCanApply />
       <FourWeeks />
       <GiveAndGet />
