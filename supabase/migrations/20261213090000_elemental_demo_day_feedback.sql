@@ -6,6 +6,9 @@
 -- at /admin/hackathon/elemental/mentoring, next to what the web app already
 -- knows about each student and team.
 --
+-- Staff record how each follow-up went: a status (not contacted yet, interested,
+-- not interested, can't contact) and a free note. The import never touches those.
+--
 -- Rows are copied in by scripts/elemental-import-demo-day-feedback.ts from an
 -- export of the vote app. source_key is a hash of the vote app's row key, so
 -- running the import twice updates rows instead of adding them.
@@ -40,6 +43,12 @@ create table if not exists public.elemental_demo_day_feedback (
   voted_popular text check (voted_popular is null or char_length(voted_popular) <= 120),
   voted_talk text check (voted_talk is null or char_length(voted_talk) <= 120),
   answered_at timestamptz,
+  -- Staff follow-up, set on the admin page.
+  follow_up_status text not null default 'not_contacted'
+    check (follow_up_status in ('not_contacted', 'interested', 'not_interested', 'cant_contact')),
+  follow_up_note text check (follow_up_note is null or char_length(follow_up_note) <= 2000),
+  follow_up_updated_at timestamptz,
+  follow_up_updated_by uuid,
   created_at timestamptz not null default now(),
   constraint elemental_demo_day_feedback_source unique (edition, source_key)
 );

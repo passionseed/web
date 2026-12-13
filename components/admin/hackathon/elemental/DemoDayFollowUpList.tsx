@@ -1,23 +1,91 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, useTransition, type ReactNode } from "react";
+
+import { saveFollowUp } from "@/app/admin/hackathon/elemental/mentoring/actions";
 
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
   FOLLOW_UP_FILTERS,
+  FOLLOW_UP_NOTE_MAX,
+  FOLLOW_UP_STATUSES,
+  FOLLOW_UP_STATUS_LABEL,
+  countByStatus,
   discordProfileUrl,
   filterFollowUps,
   followUpTotals,
   gradeLabel,
   type FollowUpFilter,
+  type FollowUpStatus,
   type FollowUpStudent,
 } from "@/lib/hackathon/elemental/demo-day-followup";
 
 const ELEMENT_LABEL: Record<string, string> = { fire: "Fire", air: "Air", earth: "Earth", water: "Water", aether: "Aether" };
 
 const dash = <span className="text-muted-foreground">—</span>;
+
+const STATUS_STYLE: Record<FollowUpStatus, string> = {
+  not_contacted: "bg-muted text-muted-foreground",
+  interested: "bg-emerald-100 text-emerald-900",
+  not_interested: "bg-rose-100 text-rose-900",
+  cant_contact: "bg-amber-100 text-amber-900",
+};
+
+function StatusBadge({ status }: { status: FollowUpStatus }) {
+  return <span className={`inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_STYLE[status]}`}>{FOLLOW_UP_STATUS_LABEL[status]}</span>;
+}
+
+/** Status and note for one student. Saves on the button, so a half-typed note is never stored. */
+function FollowUpEditor({ s }: { s: FollowUpStudent }) {
+  const [status, setStatus] = useState<FollowUpStatus>(s.status);
+  const [note, setNote] = useState(s.note ?? "");
+  const [pending, start] = useTransition();
+  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+
+  // Another student opened in the same dialog, or fresh data after a save.
+  useEffect(() => {
+    setStatus(s.status);
+    setNote(s.note ?? "");
+    setMessage(null);
+  }, [s.id, s.status, s.note]);
+
+  const changed = status !== s.status || note.trim() !== (s.note ?? "");
+  const save = () =>
+    start(async () => {
+      const result = await saveFollowUp(s.id, status, note);
+      setMessage(result.ok ? { ok: true, text: "Saved" } : { ok: false, text: result.error });
+    });
+
+  return (
+    <section className="space-y-3 rounded-lg border bg-muted/30 p-3">
+      <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Follow-up</h3>
+      <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Follow-up status">
+        {FOLLOW_UP_STATUSES.map((key) => (
+          <Button key={key} type="button" size="sm" role="radio" aria-checked={status === key} variant={status === key ? "default" : "outline"} disabled={pending} onClick={() => setStatus(key)}>
+            {FOLLOW_UP_STATUS_LABEL[key]}
+          </Button>
+        ))}
+      </div>
+      <div className="space-y-1">
+        <label htmlFor={`note-${s.id}`} className="text-xs text-muted-foreground">
+          Note
+        </label>
+        <Textarea id={`note-${s.id}`} value={note} maxLength={FOLLOW_UP_NOTE_MAX} rows={3} disabled={pending} placeholder="What happened, what was agreed, when to try again" onChange={(e) => setNote(e.target.value)} />
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="button" size="sm" disabled={pending || !changed} onClick={save}>
+          {pending ? "Saving…" : "Save"}
+        </Button>
+        <span role="status" aria-live="polite" className={`text-xs ${message && !message.ok ? "text-destructive" : "text-muted-foreground"}`}>
+          {message ? message.text : s.followUpUpdatedAt ? `Last changed ${new Date(s.followUpUpdatedAt).toLocaleString("en-GB", { timeZone: "Asia/Bangkok", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}, Bangkok` : ""}
+        </span>
+      </div>
+    </section>
+  );
+}
 
 function Tile({ value, label }: { value: number; label: string }) {
   return (
@@ -59,6 +127,7 @@ function StudentDetails({ s }: { s: FollowUpStudent }) {
   const profile = discordProfileUrl(s.discordUserId);
   return (
     <div className="space-y-5">
+      <FollowUpEditor s={s} />
       {!s.matched && <p className="rounded-md border border-dashed p-2 text-xs text-muted-foreground">Not matched to a registration. The name is as typed on the form.</p>}
       <Section title="About the student">
         <Row label="School">{s.school ?? dash}</Row>
@@ -138,6 +207,7 @@ export function DemoDayFollowUpList({ students }: { students: FollowUpStudent[] 
   const [openId, setOpenId] = useState<string | null>(null);
   const totals = useMemo(() => followUpTotals(students), [students]);
   const shown = useMemo(() => filterFollowUps(students, filter), [students, filter]);
+  const statusCounts = useMemo(() => countByStatus(shown), [shown]);
   const index = shown.findIndex((s) => s.id === openId);
   const open = index >= 0 ? shown[index] : null;
 
@@ -158,11 +228,17 @@ export function DemoDayFollowUpList({ students }: { students: FollowUpStudent[] 
         ))}
       </div>
 
+      <p className="text-sm text-muted-foreground">
+        {FOLLOW_UP_STATUSES.map((key) => `${FOLLOW_UP_STATUS_LABEL[key]} ${statusCounts[key]}`).join(" · ")}
+      </p>
+
       <div className="overflow-x-auto rounded-lg border">
         <Table>
           <TableHeader>
             <TableRow>
               <TableHead>Student</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead>Note</TableHead>
               <TableHead>School</TableHead>
               <TableHead>Grade</TableHead>
               <TableHead>Exp. 0–10</TableHead>
@@ -182,6 +258,12 @@ export function DemoDayFollowUpList({ students }: { students: FollowUpStudent[] 
                   </button>
                   {s.nickname && <span className="text-muted-foreground"> ({s.nickname})</span>}
                 </TableCell>
+                <TableCell>
+                  <StatusBadge status={s.status} />
+                </TableCell>
+                <TableCell className="max-w-[16rem] truncate text-muted-foreground" title={s.note ?? undefined}>
+                  {s.note ?? dash}
+                </TableCell>
                 <TableCell>{s.school ?? dash}</TableCell>
                 <TableCell>{gradeLabel(s.grade) ?? dash}</TableCell>
                 <TableCell className="tabular-nums">{s.experience ?? dash}</TableCell>
@@ -194,7 +276,7 @@ export function DemoDayFollowUpList({ students }: { students: FollowUpStudent[] 
             ))}
             {shown.length === 0 && (
               <TableRow>
-                <TableCell colSpan={9} className="text-center text-sm text-muted-foreground">
+                <TableCell colSpan={11} className="text-center text-sm text-muted-foreground">
                   Nobody in this group.
                 </TableCell>
               </TableRow>

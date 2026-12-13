@@ -22,8 +22,43 @@ export type FollowUpTeam = {
   scores: FollowUpScores | null;
 };
 
+export const FOLLOW_UP_STATUSES = ["not_contacted", "interested", "not_interested", "cant_contact"] as const;
+export type FollowUpStatus = (typeof FOLLOW_UP_STATUSES)[number];
+
+export const FOLLOW_UP_STATUS_LABEL: Record<FollowUpStatus, string> = {
+  not_contacted: "Haven't contacted yet",
+  interested: "Interested",
+  not_interested: "Not interested",
+  cant_contact: "Can't contact",
+};
+
+export const FOLLOW_UP_NOTE_MAX = 2000;
+
+export function isFollowUpStatus(value: unknown): value is FollowUpStatus {
+  return typeof value === "string" && (FOLLOW_UP_STATUSES as readonly string[]).includes(value);
+}
+
+/** Trims a staff note; an empty note is stored as null. Null when it is too long or not text. */
+export function parseFollowUpNote(value: unknown): { ok: true; note: string | null } | { ok: false } {
+  if (value === null || value === undefined) return { ok: true, note: null };
+  if (typeof value !== "string") return { ok: false };
+  const note = value.trim();
+  if (note.length > FOLLOW_UP_NOTE_MAX) return { ok: false };
+  return { ok: true, note: note === "" ? null : note };
+}
+
+export function countByStatus(students: { status: FollowUpStatus }[]): Record<FollowUpStatus, number> {
+  const counts: Record<FollowUpStatus, number> = { not_contacted: 0, interested: 0, not_interested: 0, cant_contact: 0 };
+  for (const s of students) counts[s.status] += 1;
+  return counts;
+}
+
 export type FollowUpStudent = {
   id: string;
+  status: FollowUpStatus;
+  note: string | null;
+  /** When staff last changed the status or note. */
+  followUpUpdatedAt: string | null;
   /** Registration name, or the name typed on the form when no registration matched. */
   name: string;
   nickname: string | null;

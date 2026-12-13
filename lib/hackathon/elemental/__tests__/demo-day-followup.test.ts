@@ -1,16 +1,22 @@
 import {
+  countByStatus,
   discordProfileUrl,
   filterFollowUps,
   followUpTotals,
   gradeLabel,
+  isFollowUpStatus,
   matchMemberByName,
   meanScores,
+  parseFollowUpNote,
   safeHttpsUrl,
   type FollowUpStudent,
 } from "@/lib/hackathon/elemental/demo-day-followup";
 
 const student = (over: Partial<FollowUpStudent>): FollowUpStudent => ({
   id: "s",
+  status: "not_contacted",
+  note: null,
+  followUpUpdatedAt: null,
   name: "Demo Student",
   nickname: null,
   matched: true,
@@ -108,5 +114,24 @@ describe("demo day follow-up", () => {
     expect(matchMemberByName("Mali", members)).toBeNull();
     expect(matchMemberByName("Nobody", members)).toBeNull();
     expect(matchMemberByName("", members)).toBeNull();
+  });
+
+  it("accepts only the four statuses, and starts at not contacted", () => {
+    for (const ok of ["not_contacted", "interested", "not_interested", "cant_contact"]) expect(isFollowUpStatus(ok)).toBe(true);
+    for (const bad of ["Interested", "done", "", null, 1]) expect(isFollowUpStatus(bad)).toBe(false);
+    expect(countByStatus([student({}), student({ status: "interested" }), student({ status: "interested" }), student({ status: "cant_contact" })])).toEqual({
+      not_contacted: 1,
+      interested: 2,
+      not_interested: 0,
+      cant_contact: 1,
+    });
+  });
+
+  it("trims a note, stores an empty one as null, and refuses one that is too long", () => {
+    expect(parseFollowUpNote("  called, will join  ")).toEqual({ ok: true, note: "called, will join" });
+    expect(parseFollowUpNote("   ")).toEqual({ ok: true, note: null });
+    expect(parseFollowUpNote(null)).toEqual({ ok: true, note: null });
+    expect(parseFollowUpNote("x".repeat(2001))).toEqual({ ok: false });
+    expect(parseFollowUpNote(42)).toEqual({ ok: false });
   });
 });

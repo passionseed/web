@@ -1,7 +1,7 @@
 import "server-only";
 
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
-import { meanScores, safeHttpsUrl, type FollowUpStudent, type FollowUpTeam } from "@/lib/hackathon/elemental/demo-day-followup";
+import { isFollowUpStatus, meanScores, safeHttpsUrl, type FollowUpStatus, type FollowUpStudent, type FollowUpTeam } from "@/lib/hackathon/elemental/demo-day-followup";
 import { ELEMENTAL_EVENT_EDITION } from "@/lib/supabase/elemental";
 import { createAdminClient } from "@/utils/supabase/admin";
 
@@ -44,6 +44,9 @@ type FeedbackRow = {
   other: string | null;
   voted_popular: string | null;
   voted_talk: string | null;
+  follow_up_status: string;
+  follow_up_note: string | null;
+  follow_up_updated_at: string | null;
 };
 type MemberRow = { id: string; registration_id: string; full_name: string; nickname: string | null; age: number | null; school: string | null; grade: string | null };
 type RegistrationRow = { id: string; contact_phone: string | null; discord_username: string | null; discord_user_id: string | null; member_count: number | null };
@@ -60,7 +63,7 @@ export async function listDemoDayFollowUps(): Promise<FollowUpStudent[]> {
   const { data, error } = await db
     .from(FEEDBACK)
     .select(
-      "id, team_id, registration_member_id, typed_name, typed_team, contact, wants_mentoring, wants_continue, rating_day, rating_hackathon, nps, liked, improve, other, voted_popular, voted_talk",
+      "id, team_id, registration_member_id, typed_name, typed_team, contact, wants_mentoring, wants_continue, rating_day, rating_hackathon, nps, liked, improve, other, voted_popular, voted_talk, follow_up_status, follow_up_note, follow_up_updated_at",
     )
     .eq("edition", ELEMENTAL_EVENT_EDITION)
     .order("typed_team", { ascending: true })
@@ -138,6 +141,9 @@ export async function listDemoDayFollowUps(): Promise<FollowUpStudent[]> {
     const own = registration !== null && (registration.member_count === 1 || (discordUserId !== null && registration.discord_user_id === discordUserId));
     return {
       id: r.id,
+      status: isFollowUpStatus(r.follow_up_status) ? r.follow_up_status : "not_contacted",
+      note: r.follow_up_note,
+      followUpUpdatedAt: r.follow_up_updated_at,
       name: member?.full_name ?? r.typed_name ?? "",
       nickname: member?.nickname ?? null,
       matched: member !== null,
@@ -165,4 +171,17 @@ export async function listDemoDayFollowUps(): Promise<FollowUpStudent[]> {
       team: r.team_id ? (teams.get(r.team_id) ?? null) : null,
     };
   });
+}
+
+/** Saves how a follow-up went. Returns false when the row does not exist. The caller checks admin. */
+export async function saveDemoDayFollowUp(input: { id: string; status: FollowUpStatus; note: string | null; adminId: string }): Promise<boolean> {
+  const db = createAdminClient();
+  const { data, error } = await db
+    .from(FEEDBACK)
+    .update({ follow_up_status: input.status, follow_up_note: input.note, follow_up_updated_at: new Date().toISOString(), follow_up_updated_by: input.adminId })
+    .eq("id", input.id)
+    .eq("edition", ELEMENTAL_EVENT_EDITION)
+    .select("id");
+  if (error) throw dbError(FEEDBACK, error);
+  return (data ?? []).length === 1;
 }

@@ -37,7 +37,7 @@ export default async function AdminElementalMentoringPage() {
         <div className="min-w-0">
           <h2 className="text-lg font-medium tracking-tight">Mentoring follow-up</h2>
           <p className="text-sm text-muted-foreground">
-            Students who asked for follow-up on the Demo Day feedback form, 12 Dec. Click a student for everything we know about them. Staff only: do not share or screenshot.
+            Students who asked for follow-up on the Demo Day feedback form, 12 Dec. Click a student for everything we know about them, and to set a status and a note. Staff only: do not share or screenshot.
           </p>
         </div>
         <Link
