@@ -40,7 +40,7 @@ def target(slot):
     except FileNotFoundError:
         return None
     name = deployment["name"]
-    if not re.fullmatch(rf"passionseed-csii-{slot}-[a-f0-9]{{12}}", name):
+    if not re.fullmatch(rf"passionseed-csii-{slot}-[a-f0-9]{{12}}(-r[0-9]+)?", name):
         raise ValueError(f"Unexpected container name for {slot}")
     address = subprocess.check_output(
         ["docker", "port", name, "3000/tcp"], text=True,
