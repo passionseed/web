@@ -48,6 +48,14 @@ export function homeMoments() {
   };
 }
 
+/**
+ * Demo Day is over (Angpao, 2026-12-13): from the day after it, the home drops
+ * the Demo Day cards and its line, and leads with the certificate.
+ */
+export function demoDayOver(now: Date = new Date()): boolean {
+  return now.getTime() >= homeMoments().demoDayFrom.getTime() + 24 * 60 * 60_000;
+}
+
 export function homePhase(now: Date = new Date()): HomePhase {
   const m = homeMoments();
   const t = now.getTime();
@@ -139,7 +147,7 @@ export function nextStep(phase: HomePhase, facts: HomeFacts, now: Date = new Dat
       return { kind: "hand-in", at: m.handInAt, handedIn: facts.handedIn };
     case "after":
       if (now.getTime() < m.demoDayFrom.getTime()) return { kind: "judging" };
-      if (now.getTime() < m.demoDayFrom.getTime() + 24 * 60 * 60_000) return { kind: "demo-day" };
+      if (!demoDayOver(now)) return { kind: "demo-day" };
       return { kind: "certificate", handedIn: facts.handedIn };
   }
 }
@@ -215,6 +223,7 @@ export function phaseLineTh(phase: HomePhase, now: Date = new Date()): string {
     case "handin":
       return `วันส่งงาน · ปิด ${thaiWhen(m.handInAt).split(" ").slice(-2).join(" ")}`;
     case "after":
+      if (demoDayOver(now)) return "จบงานแล้ว ขอบคุณที่ร่วมสร้างด้วยกัน";
       return now.getTime() < m.demoDayFrom.getTime() ? "กรรมการกำลังตรวจผลงาน" : demoDayLine();
   }
 }
