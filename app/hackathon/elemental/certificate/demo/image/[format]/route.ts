@@ -1,4 +1,4 @@
-import { CERTIFICATE_CONTENT_TYPE, certificateFilename, isCertificateFormat, printable } from "@/lib/hackathon/elemental/certificate";
+import { CERT_GALLERY_INDEX, CERTIFICATE_CONTENT_TYPE, certificateFilename, isCertificateFormat, printable } from "@/lib/hackathon/elemental/certificate";
 import { isElementKey } from "@/lib/elemental/core/elements";
 import { renderCertificateLandscape, renderCertificatePdf, renderCertificateStory } from "@/lib/og/elemental-certificate";
 
@@ -20,6 +20,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ form
     element: isElementKey(el) ? el : "water",
     serial: "EL26-SAMPLE",
     sample: true,
+    galleryUrl: CERT_GALLERY_INDEX,
   };
   try {
     const body =

@@ -28,7 +28,17 @@ export type CertificateContent = {
   /** The demo: marked ตัวอย่าง / SAMPLE across the whole image. */
   sample?: boolean;
   signer?: CertificateSigner;
+  /** The team's page in the public gallery, printed as a QR on the A4. Only once staff approve the project. */
+  galleryUrl?: string | null;
 };
+
+/** The public gallery page of one approved hand-in. Always the live site: the link is printed. */
+export function certificateGalleryUrl(handInId: string): string {
+  return `https://passionseed.org/hackathon/elemental/gallery/${handInId}`;
+}
+
+/** The demo's QR points at the gallery itself. */
+export const CERT_GALLERY_INDEX = "https://passionseed.org/hackathon/elemental/gallery";
 
 /** "4 ถึง 12 ธันวาคม 2569", from the event's dates in facts.ts (Buddhist year). */
 export function eventDatesTh(): string {
@@ -70,6 +80,7 @@ export const CERT_SIGNER_FALLBACK: CertificateSigner = { name: "Bunyasit Fang", 
  */
 export const CERT_LOGOS = {
   elementalLight: "/hackathon/elemental/press/elemental-hackathon-logo-light.png",
+  elementalDark: "/hackathon/elemental/press/elemental-hackathon-logo-dark.png",
   passionseedDark: "/hackathon/elemental/press/passionseed-wordmark-dark.png",
   passionseedLight: "/hackathon/elemental/press/passionseed-wordmark-light.png",
   nextDecadeDark: "/hackathon/elemental/press/the-next-decade-dark.png",
@@ -87,13 +98,19 @@ export const CERT_SPONSOR_LOGOS: readonly string[] = [
   "/hackathon/elemental/sponsor/rdcw-slip-verify-trim.png",
 ];
 
-/** The orb's four quarters (the quad key art), each a tile holding one quarter of the circle. */
-export const CERT_ORB_TILES = [
-  { key: "air", src: "/hackathon/poster/elemental/quad/air.png" },
-  { key: "fire", src: "/hackathon/poster/elemental/quad/fire.png" },
-  { key: "water", src: "/hackathon/poster/elemental/quad/water.png" },
-  { key: "earth", src: "/hackathon/poster/elemental/quad/earth.png" },
-] as const;
+/**
+ * Each element's place, whole (the frame its video opens on), at print
+ * size: public/hackathon/poster/elemental/bg, credits in
+ * public/hackathon/elemental/media/README.md. `focus` is where the crop sits
+ * along the cut axis (0 left or top, 1 right or bottom).
+ */
+export const CERT_PHOTOS: Record<ElementKey, { file: string; focus: number }> = {
+  water: { file: "/hackathon/poster/elemental/bg/river-joana-abreu-unsplash.jpg", focus: 0.45 },
+  earth: { file: "/hackathon/poster/elemental/bg/terraces-rawpixel-3288128.jpg", focus: 0.45 },
+  air: { file: "/hackathon/poster/elemental/bg/air-lamar-valley-nps.jpg", focus: 0.45 },
+  fire: { file: "/hackathon/poster/elemental/bg/fire-bismarck-meadow-commons.jpg", focus: 0.45 },
+  aether: { file: "/hackathon/poster/elemental/bg/powerlines-rawpixel-3340500.jpg", focus: 0.45 },
+};
 
 /** Letters, marks, digits, punctuation and spaces only: emoji and symbols the fonts can't draw are dropped. */
 export function printable(text: string, max: number): string {

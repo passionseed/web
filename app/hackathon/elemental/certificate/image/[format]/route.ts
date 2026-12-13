@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-import { CERTIFICATE_CONTENT_TYPE, certificateFilename, certificateSerial, isCertificateFormat } from "@/lib/hackathon/elemental/certificate";
+import { CERTIFICATE_CONTENT_TYPE, certificateFilename, certificateGalleryUrl, certificateSerial, isCertificateFormat } from "@/lib/hackathon/elemental/certificate";
 import { renderCertificateLandscape, renderCertificatePdf, renderCertificateStory } from "@/lib/og/elemental-certificate";
 import { loadCertificateSigner } from "@/lib/supabase/elemental-demo-day-letters";
 import { loadCertificateOwner } from "@/lib/supabase/elemental-feedback";
@@ -33,6 +33,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ form
       teamName: owner.state.facts.teamName,
       element: owner.state.facts.element,
       serial: certificateSerial(createHash("sha256").update(owner.registrationId).digest("hex")),
+      galleryUrl: owner.galleryId ? certificateGalleryUrl(owner.galleryId) : null,
     };
     const body =
       format === "story" ? await renderCertificateStory(content) : format === "pdf" ? await renderCertificatePdf(content) : await renderCertificateLandscape(content, 1);

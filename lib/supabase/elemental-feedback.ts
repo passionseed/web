@@ -33,6 +33,8 @@ export type CertificateOwner = {
   registrationId: string;
   userId: string;
   state: CertificatePageState;
+  /** The team's hand-in, when staff approved it for the public gallery (its QR goes on the certificate). */
+  galleryId: string | null;
 };
 
 type Row = { answers: unknown; step: number; certificate_name: string | null; submitted_at: string | null; updated_at: string | null };
@@ -62,6 +64,19 @@ async function teamName(teamId: string | null): Promise<string | null> {
   return name || null;
 }
 
+/** The id of the team's hand-in when it is in the public gallery (staff approved it), or null. */
+async function publishedHandInId(key: string): Promise<string | null> {
+  const { data, error } = await createAdminClient()
+    .from("hackathon_event_handins")
+    .select("id")
+    .eq("event_slug", ELEMENTAL.slug)
+    .eq("team_key", key)
+    .eq("is_published", true)
+    .maybeSingle();
+  if (error) throw new Error(`gallery lookup failed: ${error.code ?? "error"}`);
+  return (data as { id: string } | null)?.id ?? null;
+}
+
 /** The hand-in's track first (the team picked it when handing in), then the team's element now. Null when none. */
 async function teamElement(teamId: string | null, handInElement: string | null): Promise<ElementKey | null> {
   if (isElementKey(handInElement)) return handInElement;
@@ -87,10 +102,12 @@ export async function loadCertificateOwner(user: User): Promise<CertificateOwner
   const reg = await getRegistrationForResearch(token);
   if (!reg || reg.status !== "paid" || reg.eventSlug !== ELEMENTAL.slug) return null;
   const member = reg.members[0] ?? null;
-  const [handIn, feedback, name] = await Promise.all([
-    getHandIn(ELEMENTAL.slug, teamKey(reg.teamId, reg.id)),
+  const key = teamKey(reg.teamId, reg.id);
+  const [handIn, feedback, name, galleryId] = await Promise.all([
+    getHandIn(ELEMENTAL.slug, key),
     readFeedback(reg.id),
     teamName(reg.teamId),
+    publishedHandInId(key),
   ]);
   const element = await teamElement(reg.teamId, handIn?.element ?? null);
   let gate: CertificateGate = "open";
@@ -99,6 +116,7 @@ export async function loadCertificateOwner(user: User): Promise<CertificateOwner
   return {
     registrationId: reg.id,
     userId: user.id,
+    galleryId,
     state: {
       gate,
       facts: { suggestedName: member?.full_name?.trim() || member?.nickname?.trim() || "", teamName: name, element },

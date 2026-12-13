@@ -108,7 +108,7 @@ const nextConfig = {
     // The Elemental certificate (lib/og/elemental-certificate.ts): Thai fonts, the element photos and the logos.
     "/hackathon/elemental/certificate/**": [
       "./lib/shift-round/certificate/fonts/*.ttf",
-      "./public/hackathon/poster/elemental/quad/*.png",
+      "./public/hackathon/poster/elemental/bg/*.jpg",
       "./public/hackathon/elemental/press/*.png",
       "./public/hackathon/elemental/sponsor/*-trim.png",
       "./public/hackathon/elemental/sponsor/airgradient-blue.svg",
