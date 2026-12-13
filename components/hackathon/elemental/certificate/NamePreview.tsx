@@ -53,7 +53,7 @@ export function NamePreview({ name, teamName, element }: { name: string; teamNam
         {/* eslint-disable-next-line @next/next/no-img-element -- the event's logotype */}
         <img src={CERT_LOGOS.elementalDark} alt="" className="mb-[6%] h-auto w-[55%]" aria-hidden="true" />
         <p className="text-[clamp(16px,5vw,30px)] leading-tight" style={{ fontFamily: EL_FONT.display, fontWeight: 200 }}>
-          {CERT_COPY.titleTh}
+          {CERT_COPY.title}
         </p>
         <p
           className="mt-0.5 truncate text-[clamp(14px,4.6vw,28px)] leading-[1.35]"

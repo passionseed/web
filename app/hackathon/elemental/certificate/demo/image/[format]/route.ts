@@ -1,4 +1,4 @@
-import { CERT_GALLERY_INDEX, CERTIFICATE_CONTENT_TYPE, certificateFilename, isCertificateFormat, printable } from "@/lib/hackathon/elemental/certificate";
+import { CERT_GALLERY_INDEX, CERTIFICATE_CONTENT_TYPE, certificateFilename, isCertificateFormat, isCertificateKind, printable } from "@/lib/hackathon/elemental/certificate";
 import { isElementKey } from "@/lib/elemental/core/elements";
 import { renderCertificateLandscape, renderCertificateLayers, renderCertificatePdf, renderCertificateStory } from "@/lib/og/elemental-certificate";
 
@@ -14,7 +14,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ form
   if (!isCertificateFormat(format)) return new Response("Not found", { status: 404 });
   const q = new URL(request.url).searchParams;
   const el = q.get("element");
+  const kind = q.get("kind");
   const content = {
+    kind: isCertificateKind(kind) ? kind : ("participation" as const),
     name: printable(q.get("name") || "ชื่อ นามสกุล", 60) || "ชื่อ นามสกุล",
     teamName: printable(q.get("team") ?? "ทีมตัวอย่าง", 48) || null,
     element: isElementKey(el) ? el : "water",

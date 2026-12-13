@@ -10,7 +10,7 @@ import type { ElementKey } from "@/components/hackathon/elemental/media";
 import { ELEMENT_ICON_COLOR } from "@/components/hackathon/poster/elemental/element-icons";
 import { EL, EL_FIRE } from "@/components/hackathon/poster/elemental/brand";
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
-import { CERT_COPY, CERT_LAYER_COUNT, CERT_LOGOS, CERT_PHOTOS, CERT_SIGNER_FALLBACK, CERT_SPONSOR_LOGOS, eventDatesTh, printable, teamLine, type CertificateContent } from "@/lib/hackathon/elemental/certificate";
+import { CERT_COPY, CERT_LAYER_COUNT, CERT_LOGOS, CERT_PHOTOS, CERT_SIGNER_FALLBACK, CERT_SPONSOR_LOGOS, certificateCopy, eventDatesTh, printable, teamLine, type CertificateContent } from "@/lib/hackathon/elemental/certificate";
 import { drawIcon } from "@/lib/og/elemental-quiz";
 import { qrMatrix } from "@/lib/shift-round/certificate/qr";
 import { ensureFonts as ensureCertificateFonts } from "@/lib/shift-round/certificate/render";
@@ -115,6 +115,44 @@ function random(seedText: string): () => number {
 }
 
 type Ctx = SKRSContext2D;
+
+/** The three prizes carry a pixel numeral in the medal's colour: gold, silver, bronze. */
+const MEDAL = ["#c8a24a", "#8f969d", "#b5713c"] as const;
+const placeOf = (kind: CertificateContent["kind"]): 0 | 1 | 2 | 3 => (kind === "first" ? 1 : kind === "second" ? 2 : kind === "third" ? 3 : 0);
+const DIGITS: Record<1 | 2 | 3, readonly string[]> = {
+  1: ["00100", "01100", "00100", "00100", "00100", "00100", "01110"],
+  2: ["01110", "10001", "00001", "00010", "00100", "01000", "11111"],
+  3: ["11110", "00001", "00001", "01110", "00001", "00001", "11110"],
+};
+
+/**
+ * A big pixel numeral, 7 cells tall, its right edge at `rightX`. Like the
+ * photo, it breaks up toward the right, with a few of the element's pixels
+ * in it.
+ */
+function pixelDigit(ctx: Ctx, n: 1 | 2 | 3, rightX: number, y0: number, cell: number, color: string, pixels: readonly string[], seed: string) {
+  const rows = DIGITS[n];
+  const lastCol = Math.max(...rows.map((r) => r.lastIndexOf("1")));
+  const x0 = rightX - (lastCol + 1) * cell;
+  const rnd = random(`digit:${seed}`);
+  // A small numeral (the story) keeps coarser grains and loses fewer, so it still reads.
+  const sub = cell >= 30 ? 4 : 2;
+  const loss = cell >= 30 ? 0.5 : 0.28;
+  const s = cell / sub;
+  rows.forEach((row, r) =>
+    [...row].forEach((on, col) => {
+      if (on !== "1") return;
+      for (let sy = 0; sy < sub; sy++) {
+        for (let sx = 0; sx < sub; sx++) {
+          const t = (col + sx / sub) / 5;
+          if (rnd() < 0.03 + loss * t * t) continue;
+          ctx.fillStyle = rnd() < 0.07 ? pixels[Math.floor(rnd() * pixels.length)] : color;
+          ctx.fillRect(x0 + col * cell + sx * s, y0 + r * cell + sy * s, Math.ceil(s), Math.ceil(s));
+        }
+      }
+    }),
+  );
+}
 
 /** Film grain over everything (brand rule for this campaign). */
 function grain(ctx: Ctx, x: number, y: number, width: number, height: number, strength: number, seed: string) {
@@ -436,7 +474,7 @@ async function drawSignature(ctx: Ctx, c: CertificateContent, x: number, lineY: 
   } else if (c.sample) {
     ctx.font = font(Math.round(sizes.title * 0.8), MONO);
     ctx.fillStyle = INK_FAINT;
-    ctx.fillText("[ ลายเซ็นจริงอยู่บนเกียรติบัตรจริง ]", x, lineY - sizes.sigH * 0.3);
+    ctx.fillText("[ SIGNED ON THE REAL CERTIFICATE ]", x, lineY - sizes.sigH * 0.3);
   }
   ctx.strokeStyle = "rgba(29,33,31,0.45)";
   ctx.lineWidth = 1.5;
@@ -552,12 +590,33 @@ async function drawLandscape(ctx: Ctx, c: CertificateContent, parts?: Parts) {
 
   drawLogo(ctx, await image(LOGO.elementalDark), x, 120, 96);
 
-  ctx.font = font(124, LIGHT);
+  const kind = certificateCopy(c.kind, c.element);
+  const place = placeOf(c.kind);
+  // A prize's title is a little smaller, to leave room for its numeral.
+  ctx.font = font(place ? 112 : 124, LIGHT);
   ctx.fillStyle = INK;
-  ctx.fillText(CERT_COPY.titleTh, x - 6, 330);
-  ctx.font = font(38, ITALIC);
-  ctx.fillStyle = INK_SOFT;
-  ctx.fillText(CERT_COPY.titleEn, x, 384);
+  ctx.fillText(CERT_COPY.title, x - 6, 322);
+  if (place) {
+    // The three prizes (Angpao, 2026-12-13): a big pixel numeral, "Place" at its bottom right, no other award line.
+    const cell = 38;
+    const top = 140;
+    ctx.font = font(52, ITALIC);
+    const placeW = ctx.measureText("Place").width;
+    pixelDigit(ctx, place, right - placeW - 16, top, cell, MEDAL[place - 1], L.pixels, seed);
+    ctx.fillStyle = INK;
+    ctx.fillText("Place", right - placeW, top + 7 * cell);
+  } else if (c.kind === "element") {
+    // The element's winner: a larger award line, and the element's icon beside the title.
+    ctx.font = font(54, ITALIC);
+    ctx.fillStyle = INK;
+    ctx.fillText(kind.award, x, 398);
+    if (c.element) drawIcon(ctx, c.element, right - 9 * 18, 210, 18, true);
+  } else {
+    // Quiet for taking part, larger and in ink for Demo Day.
+    ctx.font = font(kind.prize ? 52 : 38, ITALIC);
+    ctx.fillStyle = kind.prize ? INK : INK_SOFT;
+    ctx.fillText(kind.award, x, kind.prize ? 392 : 384);
+  }
 
   ctx.font = font(26, REGULAR);
   ctx.fillStyle = INK_SOFT;
@@ -575,16 +634,17 @@ async function drawLandscape(ctx: Ctx, c: CertificateContent, parts?: Parts) {
   // The rule under the name, starting with three of the element's pixels.
   y += 38;
   L.pixels.slice(0, 3).forEach((color, i) => {
-    ctx.fillStyle = color;
+    ctx.fillStyle = place ? MEDAL[place - 1] : color;
     ctx.fillRect(x + i * 14, y - 5, 10, 10);
   });
   ctx.fillStyle = "rgba(29,33,31,0.25)";
   ctx.fillRect(x + 50, y - 1, maxW - 50, 2);
 
   y += 62;
-  ctx.font = font(fitSize(ctx, CERT_COPY.bodyTh, REGULAR, 29, 22, maxW), REGULAR);
+  const bodyTh = kind.bodyTh;
+  ctx.font = font(fitSize(ctx, bodyTh, REGULAR, 29, 22, maxW), REGULAR);
   ctx.fillStyle = INK;
-  ctx.fillText(CERT_COPY.bodyTh, x, y);
+  ctx.fillText(bodyTh, x, y);
 
   // Team, element and dates as labelled fields.
   y += 70;
@@ -734,7 +794,21 @@ export async function renderCertificateStory(c: CertificateContent): Promise<Buf
   ctx.font = font(20, MONO);
   ctx.fillStyle = EL.ember;
   ctx.textAlign = "right";
-  ctx.fillText("[ CERTIFICATE ]", right, y + 8);
+  const kind = certificateCopy(c.kind, c.element);
+  const place = placeOf(c.kind);
+  if (place) {
+    // A prize: the pixel numeral with "Place" at its bottom right, the tag under them.
+    ctx.fillText("[ CERTIFICATE ]", right, y + 62);
+    ctx.font = font(40, ITALIC);
+    const placeW = ctx.measureText("Place").width;
+    ctx.fillStyle = INK;
+    ctx.fillText("Place", right, y + 24);
+    pixelDigit(ctx, place, right - placeW - 12, y + 24 - 7 * 16, 16, MEDAL[place - 1], L.pixels, seed);
+  } else {
+    ctx.fillText("[ CERTIFICATE ]", right, y - 6);
+    ctx.fillStyle = kind.prize ? INK : INK_FAINT;
+    ctx.fillText(`[ ${kind.award.toUpperCase()} ]`, right, y + 24);
+  }
   y += 20;
   ctx.textAlign = "left";
 
@@ -772,7 +846,7 @@ export async function renderCertificateStory(c: CertificateContent): Promise<Buf
     ctx.fillText(`/ ${words.en}`, x + w + 18, y);
     y += 60;
   }
-  const body = `${CERT_COPY.storyBodyTh} ${CERT_COPY.eventName}`;
+  const body = kind.storyBodyTh;
   ctx.font = font(fitSize(ctx, body, REGULAR, 28, 22, maxW), REGULAR);
   ctx.fillStyle = INK_SOFT;
   ctx.fillText(body, x, y);

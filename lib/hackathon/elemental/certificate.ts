@@ -19,7 +19,21 @@ export function isCertificateFormat(v: string): v is CertificateFormat {
   return (CERTIFICATE_FORMATS as readonly string[]).includes(v);
 }
 
+/**
+ * Which certificate: taking part, reaching Demo Day (the onsite day), one of
+ * the three prizes, or winning the team's element. Same paper, another award
+ * line and sentence.
+ */
+export type CertificateKind = "participation" | "finalist" | "first" | "second" | "third" | "element";
+export const CERTIFICATE_KINDS: readonly CertificateKind[] = ["participation", "finalist", "first", "second", "third", "element"];
+
+export function isCertificateKind(v: unknown): v is CertificateKind {
+  return typeof v === "string" && (CERTIFICATE_KINDS as readonly string[]).includes(v);
+}
+
 export type CertificateContent = {
+  /** Default: participation. */
+  kind?: CertificateKind;
   name: string;
   teamName: string | null;
   element: ElementKey | null;
@@ -53,16 +67,36 @@ export function eventDatesTh(): string {
 
 // DRAFT copy, for Big to confirm.
 export const CERT_COPY = {
-  titleTh: "เกียรติบัตร",
-  titleEn: "Certificate of Participation",
+  /** The main line, in English (Angpao, 2026-12-13); the award sits under it. */
+  title: "Certificate",
   presentedTh: "มอบให้ไว้เพื่อแสดงว่า",
-  bodyTh: `ได้ร่วมแข่งขันและส่งผลงานใน ${ELEMENTAL.series}: ${ELEMENTAL.edition} Hackathon`,
-  bodyLeadTh: "ได้ร่วมแข่งขันและส่งผลงานใน",
   eventName: `${ELEMENTAL.series}: ${ELEMENTAL.edition} Hackathon`,
-  storyKicker: "เกียรติบัตร",
-  storyBodyTh: "ร่วมแข่งขันและส่งผลงานใน",
   site: "passionseed.org/hackathon/elemental",
 } as const;
+
+/**
+ * Per kind: the award line under "Certificate", and the Thai sentence that
+ * leads into the event's name (A4, then the shorter one on the story).
+ * DRAFT copy, for Big to confirm.
+ */
+export const CERT_KIND_COPY: Record<CertificateKind, { award: string; prize: boolean; leadTh: string; storyLeadTh: string }> = {
+  participation: { award: "of Participation", prize: false, leadTh: "ได้ร่วมแข่งขันและส่งผลงานใน", storyLeadTh: "ร่วมแข่งขันและส่งผลงานใน" },
+  finalist: { award: "Demo Day Finalist", prize: true, leadTh: "ได้ผ่านเข้ารอบ Demo Day ใน", storyLeadTh: "ผ่านเข้ารอบ Demo Day ใน" },
+  first: { award: "1st Place", prize: true, leadTh: "ได้รับรางวัลชนะเลิศใน", storyLeadTh: "รางวัลชนะเลิศใน" },
+  second: { award: "2nd Place", prize: true, leadTh: "ได้รับรางวัลรองชนะเลิศอันดับ 1 ใน", storyLeadTh: "รางวัลรองชนะเลิศอันดับ 1 ใน" },
+  third: { award: "3rd Place", prize: true, leadTh: "ได้รับรางวัลรองชนะเลิศอันดับ 2 ใน", storyLeadTh: "รางวัลรองชนะเลิศอันดับ 2 ใน" },
+  // The element's name goes in front of the award and after ธาตุ: certificateCopy().
+  element: { award: "Element Winner", prize: true, leadTh: "ได้รับรางวัลชนะเลิศประจำธาตุ", storyLeadTh: "รางวัลชนะเลิศประจำธาตุ" },
+};
+
+/** The award line and the two Thai sentences for one certificate; the element winner's name its element. */
+export function certificateCopy(kind: CertificateKind = "participation", element: ElementKey | null = null): { award: string; prize: boolean; bodyTh: string; storyBodyTh: string } {
+  const k = CERT_KIND_COPY[kind];
+  const e = kind === "element" && element ? ELEMENTAL.elements.find((x) => x.key === element) : null;
+  const award = e ? `${e.en} ${k.award}` : k.award;
+  const lead = (th: string) => (kind === "element" ? `${th}${e ? e.th : ""}ใน` : th);
+  return { award, prize: k.prize, bodyTh: `${lead(k.leadTh)} ${CERT_COPY.eventName}`, storyBodyTh: `${lead(k.storyLeadTh)} ${CERT_COPY.eventName}` };
+}
 
 /**
  * Who signs: the signer, title and signature Big set for the Demo Day letters
