@@ -3,11 +3,20 @@
 
 The service runs `sync.py --watch`. Every 15 seconds it asks GitHub for the
 current commits with one `git ls-remote`, and starts a build as soon as staging
-or an opted-in PR preview needs one. Staging has its own worker and previews
-share one more, so at most two builds run at once and staging never waits for
-a preview. The GitHub API (which PRs carry the label) is read only when a PR
-ref moved or once a minute. A slot that already serves the wanted commit is
-never rebuilt, unless its container stopped running.
+or a PR preview needs one. Every open PR from this repository gets a preview,
+drafts included, the way Vercel does it (see preview_pull_requests for the
+exceptions). Staging has its own worker and previews share one more, so at
+most two builds run at once and staging never waits for a preview. The most
+recently pushed PR builds first, and a push to a PR whose previous commit is
+still building cancels that build. The GitHub API (the PR list and its labels)
+is read only when a PR ref moved or once a minute. A slot that already serves
+the wanted commit is never rebuilt, unless its container stopped running or
+someone adds the `csii-redeploy` label.
+
+Each commit's progress shows on GitHub as it happens (see Reports): a
+deployment with a "View deployment" button, a commit status in the PR's
+checks, and one comment on the PR that goes from queued to building to the
+link, or to the failed build's last log lines.
 
 CSII's disk is a spinning disk, so a build happens in RAM: each slot keeps a
 work directory under /dev/shm with its source, node_modules, pnpm store and
@@ -24,7 +33,9 @@ kept on disk for `--rollback`.
 previous deployment back and holds the newer commit until another one lands.
 """
 
+from collections import deque
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
 import fcntl
 import hashlib
 import json
@@ -51,8 +62,18 @@ TAILSCALE = (
     "tailscale", "--socket=/tmp/preview-tailscaled.sock",
 )
 STAGING_PORT = 8447
+# Every open same-repository PR gets a preview, except bot PRs (dependency
+# bumps) and PRs nobody touched for PREVIEW_IDLE_DAYS. `csii-preview` brings
+# one of those back, `no-preview` opts any PR out, and `csii-redeploy`
+# rebuilds the PR's commit now (the service removes that label again).
 PREVIEW_LABEL = "csii-preview"
+OPT_OUT_LABEL = "no-preview"
+REDEPLOY_LABEL = "csii-redeploy"
+PREVIEW_IDLE_DAYS = 7
 GITHUB_TOKEN = STATE / "github.token"
+# GitHub deployment per slot and commit, so a restart keeps reporting to it.
+DEPLOYMENTS = STATE / "github-deployments.json"
+LOG_TAIL_LINES = 60  # of a failed build, in its PR comment
 COMMENT_MARKER = "<!-- csii-preview -->"
 NAME = "passionseed-csii"  # image, container and work directory prefix
 # Marketing renders (more than half the tree's bytes) that the app never
@@ -112,6 +133,12 @@ ops_lock = threading.Lock()  # Tailscale Serve, slot records, routes and cleanup
 image_lock = threading.Lock()
 etags = {}
 routes_ready = False
+# A build thread keeps its recent log lines here, for its failure report.
+build_log = threading.local()
+
+
+class Cancelled(Exception):
+    """A newer commit replaced the one this build was for."""
 
 
 def log(message, error=False):
@@ -119,6 +146,9 @@ def log(message, error=False):
         stream = sys.stderr if error else sys.stdout
         stream.write(f"{message}\n")
         stream.flush()
+    lines = getattr(build_log, "lines", None)
+    if lines is not None:
+        lines.append(message)
 
 
 def run(*args, capture=False, **kwargs):
@@ -208,9 +238,27 @@ def github(method, path, payload=None, auth=True):
         raise
 
 
+def wants_preview(pull, now):
+    """Every open PR from this repository, drafts and any base branch
+    included, like a Vercel preview. Not a fork (its code is not ours to run),
+    not one labeled `no-preview`, and, unless labeled `csii-preview`, not a bot's
+    and not one idle for PREVIEW_IDLE_DAYS, so dependency bumps and forgotten
+    PRs do not fill CSII's RAM and disk."""
+    labels = {label["name"] for label in pull["labels"]}
+    if (pull["head"]["repo"] or {}).get("full_name") != REPO or OPT_OUT_LABEL in labels:
+        return False
+    if PREVIEW_LABEL in labels:
+        return True
+    updated = datetime.strptime(pull["updated_at"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+    return pull["user"]["type"] != "Bot" and now - updated < timedelta(days=PREVIEW_IDLE_DAYS)
+
+
 def preview_pull_requests():
+    """The PRs that get a preview (slot -> head commit), and those of them
+    labeled `csii-redeploy`."""
     # Fetch the full list before using it for cleanup.
-    previews = {}
+    previews, redeploy = {}, set()
+    now = datetime.now(timezone.utc)
     url = f"https://api.github.com/repos/{REPO}/pulls?state=open&per_page=100"
     while url:
         try:
@@ -222,18 +270,25 @@ def preview_pull_requests():
             log("GitHub rejected github.token; listing PRs anonymously", error=True)
             pulls, link = github("GET", url, auth=False)
         for pull in pulls:
-            head = pull["head"]
-            number = pull["number"]
-            if (
-                not pull["draft"]
-                and pull["base"]["ref"] == "main"
-                and (head["repo"] or {}).get("full_name") == REPO
-                and any(label["name"] == PREVIEW_LABEL for label in pull["labels"])
-            ):
-                previews[f"pr-{number}"] = head["sha"]
+            if not wants_preview(pull, now):
+                continue
+            slot = f"pr-{pull['number']}"
+            previews[slot] = pull["head"]["sha"]
+            if any(label["name"] == REDEPLOY_LABEL for label in pull["labels"]):
+                redeploy.add(slot)
         next_page = re.search(r'<([^>]+)>; rel="next"', link)
         url = next_page[1] if next_page else None
-    return previews
+    return previews, redeploy
+
+
+def remove_label(number, label):
+    """True once the label is off the PR (already gone counts)."""
+    try:
+        github("DELETE", f"/repos/{REPO}/issues/{number}/labels/{label}")
+    except HTTPError as error:
+        if error.code != 404:
+            raise
+    return True
 
 
 def port_for(slot):
@@ -247,6 +302,15 @@ def port_for(slot):
 
 def site_url_for(slot):
     return f"https://{TAILSCALE_HOST}:{port_for(slot)}"
+
+
+def public_url(slot):
+    """The link reviewers open: Cloudflare when its DNS is set up, else the tailnet."""
+    if slot == "staging":
+        return "https://staging.passionseed.org/"
+    if (STATE / "cloudflare-dns.json").exists():
+        return f"https://pr-{slot.removeprefix('pr-')}.passionseed.org/"
+    return f"{site_url_for(slot)}/"
 
 
 def remote_ref(slot):
@@ -607,8 +671,13 @@ def install_runtime(work, slot, sha, current):
     # "image" names the image the container runs. The runtime is what makes
     # this deployment; the field keeps the record readable by the previous
     # sync.py if CSII ever goes back to it.
+    name = f"{NAME}-{slot}-{sha[:12]}"
+    if current and current.get("name") == name:
+        # A rebuild of the commit the slot serves (a redeploy, or a container
+        # that stopped) starts beside it, so it needs a name of its own.
+        name = f"{name}-r{int(time.time())}"
     return {
-        "sha": sha, "name": f"{NAME}-{slot}-{sha[:12]}",
+        "sha": sha, "name": name,
         "runtime": str(runtime), "command": command, "image": node_image(),
     }
 
@@ -691,7 +760,7 @@ def go_live(slot, record, held=None):
             current = served(slot)
             run(*TAILSCALE, "serve", "--bg", f"--https={port_for(slot)}", local_url)
             # A rebuild of the same commit keeps the older previous deployment.
-            if current and current["name"] != record["name"]:
+            if current and current["sha"] != record["sha"]:
                 previous = artifact(current)
             else:
                 previous = (current or {}).get("previous")
@@ -716,9 +785,16 @@ def go_live(slot, record, held=None):
         raise
 
 
-def deploy(slot, sha):
+def cancel_build(slot):
+    """Stop the slot's build container; its build then fails and ends."""
+    quiet("docker", "rm", "-f", f"{NAME}-build-{slot}")
+
+
+def deploy(slot, sha, cancelled=lambda: False):
     """Build `sha` in the slot's work directory, copy its server to disk, and
-    move the slot to it once it answers."""
+    move the slot to it once it answers. `cancelled` says whether a newer
+    commit replaced this one; it is checked before the build starts, and
+    cancel_build stops one that already started."""
     if not re.fullmatch(r"[a-f0-9]{40}", sha):
         raise ValueError("Expected a full commit SHA")
     started = time.monotonic()
@@ -728,6 +804,8 @@ def deploy(slot, sha):
     try:
         refresh_source(work, sha)
         prepared = time.monotonic()
+        if cancelled():
+            raise Cancelled(sha)
         build(slot, work, site_url_for(slot))
         built = time.monotonic()
         record = install_runtime(work, slot, sha, served(slot))
@@ -760,7 +838,7 @@ def rollback(slot):
 
 
 def remove_preview(slot):
-    """Take down a preview whose PR closed, lost its label, or became a draft."""
+    """Take down a preview whose PR closed, went idle, or was labeled `no-preview`."""
     current = served(slot)
     run(*TAILSCALE, "serve", f"--https={port_for(slot)}", "off")
     if current:
@@ -791,52 +869,295 @@ def tidy():
                 remove_tree(runtime)
 
 
-def comment_preview(number, sha):
-    """Keep one comment on the PR with the preview link for its latest commit.
+def clean_log(slot, lines):
+    """A failed build's last log lines, fit for a public PR comment."""
+    tail = []
+    for line in list(lines)[-LOG_TAIL_LINES:]:
+        line = re.sub(r"\x1b\[[0-9;?]*[A-Za-z]", "", line).removeprefix(f"{slot} | ")
+        tail.append(line[:300].replace("````", "'''"))
+    return "\n".join(tail)
 
-    Only call this once the link works. Anyone who opens it earlier can get a
-    cached "site not found" for up to 30 minutes.
-    """
-    if not GITHUB_TOKEN.exists() or not (STATE / "cloudflare-dns.json").exists():
-        return
-    body = (
-        f"{COMMENT_MARKER}\n"
-        f"**Preview is ready** for `{sha[:8]}`: https://pr-{number}.passionseed.org/\n\n"
-        "Sign in with a `@passionseed.org` email and the code Cloudflare sends you. "
-        "If the browser says the site can't be found, wait a few minutes and reload."
-    )
-    login = github("GET", "/user")[0]["login"]
-    comments = github("GET", f"/repos/{REPO}/issues/{number}/comments?per_page=100")[0]
-    mine = next(
-        (c for c in comments if c["user"]["login"] == login and c["body"].startswith(COMMENT_MARKER)),
-        None,
-    )
-    if mine is None:
-        github("POST", f"/repos/{REPO}/issues/{number}/comments", {"body": body})
-    elif mine["body"] != body:
-        github("PATCH", f"/repos/{REPO}/issues/comments/{mine['id']}", {"body": body})
+
+class Reports:
+    """Tell GitHub what CSII does with each commit, the way Vercel does:
+
+    - a deployment per slot and commit (environment Preview or Staging), which
+      puts a "View deployment" button on the PR once it is live;
+    - a commit status (`CSII preview` or `CSII staging`) in the PR's checks:
+      pending while queued or building, then success or failure;
+    - one comment on each PR that goes from queued to building to the link,
+      or to the failed build's last log lines. A staging build that fails
+      comments once on the PR whose merge it built.
+
+    The calls run one at a time, in order, on their own thread, so a slow
+    GitHub never holds up a poll or a build, and every one is best effort.
+    They need `github.token` with Pull requests, Deployments and Commit
+    statuses (read and write) on this repository."""
+
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.pool = ThreadPoolExecutor(1, thread_name_prefix="github")
+        self.login = None
+        self.denied = set()  # kinds of call the token was refused, logged once
+        try:
+            self.records = json.loads(DEPLOYMENTS.read_text())
+        except (OSError, ValueError):
+            self.records = {}  # "slot sha" -> {"state", "id", "commented"}
+
+    # What the syncer reports. Each records the new state at once, so a
+    # report is never sent twice, and sends it in the background.
+
+    def queued(self, slot, sha):
+        self._report(slot, sha, "queued", "Waiting for the builds ahead of it")
+
+    def building(self, slot, sha, live_sha):
+        self._report(slot, sha, "in_progress", "Building", live_sha=live_sha)
+
+    def ready(self, slot, sha):
+        if self._report(slot, sha, "success", "Live"):
+            # The slot no longer serves its older commits.
+            for old in self._shas(slot, ("success",), but=sha):
+                self._report(slot, old, "inactive", "Replaced by a newer deployment", forget=True)
+
+    def failed(self, slot, sha, lines, live_sha):
+        self._report(slot, sha, "failure", "Build failed: see the log lines",
+                     log_text=clean_log(slot, lines), live_sha=live_sha)
+
+    def cancelled(self, slot, sha, newer):
+        self._report(slot, sha, "inactive", f"Cancelled: {newer[:8]} replaced it",
+                     commit_state="error", forget=True)
+
+    def removed(self, slot):
+        # A commit still waiting would keep a pending check on the PR forever.
+        unfinished = self.unfinished(slot)
+        for sha in self._shas(slot):
+            self._report(slot, sha, "inactive", "No preview: PR closed, idle or labeled no-preview",
+                         commit_state="success" if sha in unfinished else None, forget=True)
+
+    def unfinished(self, slot):
+        """Commits of the slot still reported as queued or building."""
+        return self._shas(slot, ("queued", "in_progress"))
+
+    def slots(self):
+        with self.lock:
+            return {key.split(" ")[0] for key in self.records}
+
+    def state(self, slot, sha):
+        with self.lock:
+            return (self.records.get(f"{slot} {sha}") or {}).get("state")
+
+    def drain(self):
+        self.pool.shutdown(wait=True)
+
+    def _shas(self, slot, states=None, but=None):
+        with self.lock:
+            return [
+                key.split(" ")[1] for key, record in self.records.items()
+                if key.split(" ")[0] == slot and key.split(" ")[1] != but
+                and (states is None or record.get("state") in states)
+            ]
+
+    def _save(self):
+        pending = DEPLOYMENTS.with_suffix(".tmp")
+        pending.write_text(json.dumps(self.records) + "\n")
+        pending.replace(DEPLOYMENTS)
+
+    def _report(self, slot, sha, state, description, commit_state=None, log_text=None,
+                live_sha=None, forget=False):
+        key = f"{slot} {sha}"
+        with self.lock:
+            record = self.records.get(key)
+            if record and record["state"] == state:
+                return False
+            if forget and not record:
+                return False
+            record = self.records.setdefault(key, {})
+            record["state"] = state
+            self._save()
+        if GITHUB_TOKEN.exists():
+            self.pool.submit(
+                self._send, slot, sha, state, description, commit_state, log_text, live_sha, forget,
+            )
+        elif forget:
+            self._drop(key, state)
+        return True
+
+    def _drop(self, key, state):
+        """Forget a record, unless a newer report changed it since."""
+        with self.lock:
+            if (self.records.get(key) or {}).get("state") == state:
+                del self.records[key]
+                self._save()
+
+    def _send(self, slot, sha, state, description, commit_state, log_text, live_sha, forget):
+        key = f"{slot} {sha}"
+        try:
+            with self.lock:
+                record = dict(self.records.get(key) or {})
+            # Each part on its own: a token without Deployments or Commit
+            # statuses permission must not stop the comment.
+            if "id" not in record and not forget:
+                deployment = self._attempt("deployments", slot, state, sha, lambda: github(
+                    "POST", f"/repos/{REPO}/deployments", {
+                        "ref": sha,
+                        "environment": "Staging" if slot == "staging" else "Preview",
+                        "description": f"CSII {slot}",
+                        "auto_merge": False,
+                        "required_contexts": [],
+                        "transient_environment": slot != "staging",
+                        "production_environment": False,
+                    })[0])
+                if deployment:
+                    record["id"] = deployment["id"]
+                    with self.lock:
+                        if key in self.records:
+                            self.records[key]["id"] = deployment["id"]
+                            self._save()
+            link = self._attempt("pull request comments", slot, state, sha, lambda: self._comment(
+                slot, sha, state, log_text, live_sha, record))
+            url = public_url(slot) if state == "success" else None
+            if "id" in record:
+                self._attempt("deployments", slot, state, sha, lambda: github(
+                    "POST", f"/repos/{REPO}/deployments/{record['id']}/statuses", {
+                        "state": state,
+                        "description": description[:140],
+                        **({"environment_url": url} if url else {}),
+                        **({"log_url": link} if link else {}),
+                        "auto_inactive": False,
+                    }))
+            commit_state = commit_state or {
+                "queued": "pending", "in_progress": "pending",
+                "success": "success", "failure": "failure",
+            }.get(state)
+            if commit_state:
+                target = url or link
+                self._attempt("commit statuses", slot, state, sha, lambda: github(
+                    "POST", f"/repos/{REPO}/statuses/{sha}", {
+                        "state": commit_state,
+                        "description": description[:140],
+                        "context": "CSII staging" if slot == "staging" else "CSII preview",
+                        **({"target_url": target} if target else {}),
+                    }))
+        finally:
+            if forget:
+                self._drop(key, state)
+
+    def _attempt(self, what, slot, state, sha, call):
+        """Run one GitHub call; log a failure and return None. A permission
+        the token lacks is logged once, not on every report."""
+        try:
+            return call()
+        except HTTPError as error:
+            if error.code == 403:
+                if what not in self.denied:
+                    self.denied.add(what)
+                    log(f"github.token may not write {what} (HTTP 403); skipping them "
+                        "until it can (see DEPLOYMENT_SETUP.md)", error=True)
+                return None
+            log(f"{slot}: could not report {state} for {sha[:12]} ({what}): {error}", error=True)
+        except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
+            log(f"{slot}: could not report {state} for {sha[:12]} ({what}): {error}", error=True)
+        return None
+
+    def _comment(self, slot, sha, state, log_text, live_sha, record):
+        """Update the PR's comment, or for a failed staging build comment on
+        the PR it merged. Returns the comment's URL, or None."""
+        if slot == "staging":
+            if state != "failure" or record.get("commented"):
+                return None
+            subject = git("log", "-1", "--format=%s", sha, capture=True)
+            merged = re.search(r"\(#([0-9]+)\)$", subject)
+            if not merged:
+                return None
+            body = (
+                f"**Staging build failed** for this merge, `{sha[:8]}`. "
+                f"{f'Staging still serves `{live_sha[:8]}`. ' if live_sha else ''}"
+                "It builds again on the next merge, or in 15 minutes.\n\n"
+                f"<details><summary>Last lines of the build log</summary>\n\n````\n{log_text}\n````\n</details>"
+            )
+            comment = github("POST", f"/repos/{REPO}/issues/{merged[1]}/comments", {"body": body})[0]
+            with self.lock:
+                if f"{slot} {sha}" in self.records:
+                    self.records[f"{slot} {sha}"]["commented"] = True
+                    self._save()
+            return comment["html_url"]
+        body = self._preview_body(slot, sha, state, log_text, live_sha)
+        return body and self._upsert(slot.removeprefix("pr-"), body)
+
+    def _preview_body(self, slot, sha, state, log_text, live_sha):
+        still = (
+            f"The preview of `{live_sha[:8]}` still works meanwhile: {public_url(slot)}\n\n"
+            if live_sha and live_sha != sha else ""
+        )
+        if state == "queued":
+            return (
+                f"{COMMENT_MARKER}\n**Preview queued** for `{sha[:8]}`, after the builds ahead "
+                f"of it. This comment updates when it is live.\n\n{still}"
+            ).rstrip()
+        if state == "in_progress":
+            return (
+                f"{COMMENT_MARKER}\n**Building a preview** of `{sha[:8]}`. This comment updates "
+                f"when it is live, usually about two minutes from now.\n\n{still}"
+            ).rstrip()
+        if state == "success":
+            return (
+                f"{COMMENT_MARKER}\n**Preview is ready** for `{sha[:8]}`: {public_url(slot)}\n\n"
+                "Sign in with a `@passionseed.org` email and the code Cloudflare sends you. "
+                "If the browser says the site can't be found, wait a few minutes and reload. "
+                f"To build it again, add the `{REDEPLOY_LABEL}` label. A preview goes away after "
+                f"{PREVIEW_IDLE_DAYS} days without activity on the PR; a push or comment brings it back."
+            )
+        if state == "failure":
+            return (
+                f"{COMMENT_MARKER}\n**Preview build failed** for `{sha[:8]}`.\n\n{still}"
+                f"Push a fix, or add the `{REDEPLOY_LABEL}` label to build the same commit "
+                "again now. It also tries again by itself after 15 minutes.\n\n"
+                f"<details><summary>Last lines of the build log</summary>\n\n````\n{log_text}\n````\n</details>"
+            )
+        return None  # a cancelled commit leaves the comment to the newer one
+
+    def _upsert(self, number, body):
+        """Keep one comment on the PR; return its URL."""
+        if self.login is None:
+            self.login = github("GET", "/user")[0]["login"]
+        comments = github("GET", f"/repos/{REPO}/issues/{number}/comments?per_page=100")[0]
+        mine = next(
+            (c for c in comments
+             if c["user"]["login"] == self.login and c["body"].startswith(COMMENT_MARKER)),
+            None,
+        )
+        if mine is None:
+            return github("POST", f"/repos/{REPO}/issues/{number}/comments", {"body": body})[0]["html_url"]
+        if mine["body"] != body:
+            github("PATCH", f"/repos/{REPO}/issues/comments/{mine['id']}", {"body": body})
+        return mine["html_url"]
 
 
 class Syncer:
     def __init__(self, previews_enabled):
         self.previews_enabled = previews_enabled
-        self.lock = threading.Lock()  # guards building, failed and first_seen
+        self.lock = threading.Lock()  # guards building, failed, first_seen, cancel, forced
         self.building = {}  # slot -> commit being built
         self.failed = {}  # slot -> (commit, monotonic time of the failure)
         self.first_seen = {}  # slot -> (commit, monotonic time a poll first saw it)
+        self.cancel = {}  # slot -> commit whose build a newer commit replaced
+        self.forced = set()  # slots to rebuild even if live (csii-redeploy)
         self.any_failed = False
         self.previews = None  # slot -> commit, from the last complete PR list
+        self.redeploy = set()  # slots labeled csii-redeploy, not handled yet
         self.pulls_heads = None  # PR refs when that list was read
         self.pulls_at = float("-inf")
-        self.commented = {}  # slot -> (commit, monotonic time of the last try)
+        self.reports = Reports()
+        self.wake = threading.Event()  # a build ended: poll again now
         self.staging_pool = ThreadPoolExecutor(1, thread_name_prefix="staging")
         self.preview_pool = ThreadPoolExecutor(PREVIEW_BUILDS, thread_name_prefix="preview")
 
     def step(self):
         """One poll. Returns how many builds it started."""
         heads = remote_heads()
-        started = self.submit("staging", heads["refs/heads/main"])
+        started = self.submit("staging", heads["refs/heads/main"]) == "started"
         if not self.previews_enabled:
+            self.report_ready()
             return started
         try:
             self.refresh_previews(heads)
@@ -844,16 +1165,42 @@ class Syncer:
             log(f"Could not read the PR list: {error}", error=True)
         if self.previews is None:
             return started
-        for slot, sha in sorted(self.previews.items(), key=lambda item: int(item[0][3:])):
-            started += self.submit(slot, sha)
-        self.comment_ready()
+        self.take_redeploys()
+        # The most recently pushed commit builds first, as on Vercel; PRs seen
+        # in the same poll go newest PR first.
+        now = time.monotonic()
+        for slot, sha in self.previews.items():
+            self.note(slot, sha, now)
+        with self.lock:
+            order = sorted(
+                self.previews.items(),
+                key=lambda item: (self.first_seen[item[0]][1], int(item[0][3:])),
+                reverse=True,
+            )
+        for slot, sha in order:
+            outcome = self.submit(slot, sha)
+            started += outcome == "started"
+            if outcome == "busy" and not self.reports.state(slot, sha):
+                self.reports.queued(slot, sha)
+            with self.lock:
+                building = self.building.get(slot)
+            live_sha = (served(slot) or {}).get("sha")
+            for stale in self.reports.unfinished(slot):
+                if stale not in (sha, building, live_sha):
+                    self.reports.cancelled(slot, stale, sha)
+        self.report_ready()
         return started
+
+    def note(self, slot, sha, now):
+        with self.lock:
+            if self.first_seen.get(slot, (None,))[0] != sha:
+                self.first_seen[slot] = (sha, now)
 
     def refresh_previews(self, heads):
         pr_heads = {ref: sha for ref, sha in heads.items() if ref.startswith("refs/pull/")}
         has_token = GITHUB_TOKEN.exists()
         age = time.monotonic() - self.pulls_at
-        # A push to any PR, or a labeled PR whose listed commit differs from
+        # A push to any PR, or a previewed PR whose listed commit differs from
         # its ref, means the list is out of date. Anonymous reads stay rarer.
         changed = pr_heads != self.pulls_heads or (self.previews is not None and any(
             pr_heads.get(remote_ref(slot)) != sha for slot, sha in self.previews.items()
@@ -861,11 +1208,9 @@ class Syncer:
         interval = PULLS_REFRESH_SECONDS if has_token else PULLS_REFRESH_SECONDS_NO_TOKEN
         if age < interval and not (changed and (has_token or age >= 60)):
             return
-        self.previews = preview_pull_requests()
+        self.previews, self.redeploy = preview_pull_requests()
         self.pulls_heads = pr_heads
         self.pulls_at = time.monotonic()
-        for slot in set(self.commented) - set(self.previews):
-            del self.commented[slot]
         with self.lock:
             gone = [
                 file.stem for file in STATE.glob("pr-*.json")
@@ -881,29 +1226,70 @@ class Syncer:
                     except (subprocess.SubprocessError, OSError, ValueError) as error:
                         log(f"{slot}: cleanup failed: {error}", error=True)
                 publish_routes()
+        for slot in self.reports.slots() - set(self.previews) - {"staging"}:
+            with self.lock:
+                if slot in self.building:
+                    continue
+            self.reports.removed(slot)
+
+    def take_redeploys(self):
+        """A `csii-redeploy` label rebuilds the PR's commit now: past the wait
+        after a failure, and even when it is live. The label comes off first,
+        so one label is one rebuild."""
+        for slot in sorted(self.redeploy):
+            try:
+                remove_label(slot.removeprefix("pr-"), REDEPLOY_LABEL)
+            except (OSError, ValueError) as error:
+                log(f"{slot}: could not remove {REDEPLOY_LABEL}: {error}", error=True)
+                continue
+            log(f"{slot}: {REDEPLOY_LABEL} label: rebuilding")
+            with self.lock:
+                self.failed.pop(slot, None)
+                self.forced.add(slot)
+        self.redeploy = set()
 
     def submit(self, slot, sha):
+        """Start a build of `sha` if the slot needs one. Returns started, busy
+        (waiting for the preview worker), or why it needs none."""
         now = time.monotonic()
         current = served(slot)
         # A container that stopped (a lost runtime, say) is rebuilt, not left down.
         live = bool(current) and current["sha"] == sha and container_alive(current["name"])
         held = bool(current) and current.get("held") == sha
+        self.note(slot, sha, now)
+        cancel = None
         with self.lock:
-            if self.first_seen.get(slot, (None,))[0] != sha:
-                self.first_seen[slot] = (sha, now)
-            if slot in self.building or live or held:
-                return 0
-            failed = self.failed.get(slot)
-            if failed and failed[0] == sha and now - failed[1] < RETRY_FAILED_SECONDS:
-                return 0
-            if slot != "staging" and sum(s != "staging" for s in self.building) >= PREVIEW_BUILDS:
-                return 0
-            self.building[slot] = sha
-        pool = self.staging_pool if slot == "staging" else self.preview_pool
-        pool.submit(self.build, slot, sha)
-        return 1
+            forced = slot in self.forced
+            building = self.building.get(slot)
+            if building:
+                # A newer commit cancels a preview's build, as on Vercel. Staging
+                # finishes what it started: every merge is a release candidate.
+                if building != sha and slot != "staging" and self.cancel.get(slot) != building:
+                    self.cancel[slot] = cancel = building
+                outcome = "building"
+            elif (live or held) and not forced:
+                outcome = "live"
+            elif (failed := self.failed.get(slot)) and failed[0] == sha \
+                    and now - failed[1] < RETRY_FAILED_SECONDS:
+                outcome = "failed"
+            elif slot != "staging" and sum(s != "staging" for s in self.building) >= PREVIEW_BUILDS:
+                outcome = "busy"
+            else:
+                self.building[slot] = sha
+                self.forced.discard(slot)
+                outcome = "started"
+        if cancel:
+            log(f"{slot}: {sha[:12]} replaces {cancel[:12]}; cancelling its build")
+            cancel_build(slot)
+        if outcome == "started":
+            pool = self.staging_pool if slot == "staging" else self.preview_pool
+            pool.submit(self.build, slot, sha)
+        return outcome
 
     def build(self, slot, sha):
+        build_log.lines = deque(maxlen=LOG_TAIL_LINES * 4)
+        live_sha = (served(slot) or {}).get("sha")
+        ran = False
         try:
             fetched = fetch(remote_ref(slot), f"refs/csii/{slot}")
             if fetched != sha:
@@ -911,41 +1297,46 @@ class Syncer:
                 # next poll asks again.
                 log(f"{slot}: GitHub lists {sha[:12]} but the ref is at {fetched[:12]}; retrying")
                 return
-            deploy(slot, sha)
+            ran = True
+            self.reports.building(slot, sha, live_sha)
+            deploy(slot, sha, cancelled=lambda: self.cancel.get(slot) == sha)
             with self.lock:
                 self.failed.pop(slot, None)
                 seen = self.first_seen.get(slot)
             if seen and seen[0] == sha:
                 log(f"{slot}: {sha[:12]} live {time.monotonic() - seen[1]:.0f}s after it was first seen")
         except Exception as error:  # a worker must report every failure, then carry on
+            with self.lock:
+                cancelled = self.cancel.get(slot) == sha
+                newer = self.first_seen.get(slot, (sha,))[0]
+            if cancelled:
+                log(f"{slot}: {sha[:12]} cancelled")
+                self.reports.cancelled(slot, sha, newer)
+                return
             log(f"{slot}: {sha[:12]} failed: {error!r}", error=True)
             with self.lock:
                 self.failed[slot] = (sha, time.monotonic())
                 self.any_failed = True
+            self.reports.failed(slot, sha, build_log.lines, live_sha)
         finally:
+            build_log.lines = None
             with self.lock:
                 self.building.pop(slot, None)
+                if self.cancel.get(slot) == sha:
+                    del self.cancel[slot]
+            if ran:
+                self.wake.set()
 
-    def comment_ready(self):
-        """Post or update the preview link once its route and DNS record exist."""
-        if not routes_ready:
-            return
-        now = time.monotonic()
-        for slot in self.previews:
+    def report_ready(self):
+        """Report each slot's live commit once its link works: a preview's
+        route and DNS record must exist first, because a browser that opens
+        the link earlier can cache "site not found" for up to 30 minutes."""
+        for slot in ["staging", *(self.previews or {})]:
             current = served(slot)
-            if not current:
+            if not current or (slot != "staging" and not routes_ready):
                 continue
-            tried = self.commented.get(slot)
-            if tried and tried[0] == current["sha"] and (
-                tried[1] is None or now - tried[1] < RETRY_COMMENT_SECONDS
-            ):
-                continue
-            try:
-                comment_preview(slot.removeprefix("pr-"), current["sha"])
-                self.commented[slot] = (current["sha"], None)
-            except (OSError, ValueError, KeyError) as error:
-                log(f"{slot}: comment failed: {error}", error=True)
-                self.commented[slot] = (current["sha"], now)
+            if self.reports.state(slot, current["sha"]) != "success":
+                self.reports.ready(slot, current["sha"])
 
     def busy(self):
         with self.lock:
@@ -955,6 +1346,8 @@ class Syncer:
         # Builds in progress finish and go live; nothing new starts.
         self.staging_pool.shutdown(wait=True)
         self.preview_pool.shutdown(wait=True)
+        self.report_ready()
+        self.reports.drain()
 
 
 def hold_deploy_lock(wait):
@@ -984,8 +1377,13 @@ def main():
 
     syncer = Syncer(previews_enabled="--staging-only" not in sys.argv)
     stop = threading.Event()
-    signal.signal(signal.SIGTERM, lambda *_: stop.set())
-    signal.signal(signal.SIGINT, lambda *_: stop.set())
+
+    def on_signal(*_):
+        stop.set()
+        syncer.wake.set()
+
+    signal.signal(signal.SIGTERM, on_signal)
+    signal.signal(signal.SIGINT, on_signal)
     try:
         while not stop.is_set():
             try:
@@ -995,7 +1393,9 @@ def main():
                 started = 0
             if not watch and not started and not syncer.busy():
                 break
-            stop.wait(POLL_SECONDS if watch else 5)
+            # A finished build wakes the loop, so the next one starts at once.
+            syncer.wake.wait(POLL_SECONDS if watch else 5)
+            syncer.wake.clear()
     finally:
         if stop.is_set():
             log("Stopping: waiting for running builds to finish")

@@ -2,21 +2,53 @@
 
 | Trigger | Environment |
 | --- | --- |
-| Ready PR from a PassionSeed branch with the `csii-preview` label | Private CSII preview for its latest commit |
+| Any open PR from a PassionSeed branch, drafts included | Private CSII preview for its latest commit |
 | Merge to `main` | [Private CSII staging](https://staging.passionseed.org) |
 | Maintainer runs the release command with the staged SHA | Production on Vercel |
 
 CSII checks GitHub every 15 seconds and starts a build as soon as `main` or a
-labeled PR has a new commit. Staging builds on its own worker and never waits
-for a preview; one preview builds beside it. A merge is usually live on staging
+PR has a new commit, the way Vercel and Cloudflare Pages do: no label needed.
+Staging builds on its own worker and never waits for a preview; one preview
+builds beside it, most recently pushed first. A push to a PR whose previous
+commit is still building cancels that build. A merge is usually live on staging
 about two minutes later. A slot that already serves a commit is not rebuilt, and
 a build that fails is retried after 15 minutes or on the next commit, whichever
 comes first. A preview lives at `https://pr-<number>.passionseed.org`, for example
 `https://pr-500.passionseed.org`. The same preview also answers on the team
-tailnet at `https://shift-high-preview.lion-yo.ts.net:<20000 + number>`. A
-closed, unlabeled, fork, or draft PR has no preview. Failed builds leave the last healthy deployment
-available. The deployments use placeholder backend settings for public-page
-review. Login, real data, and scheduled jobs require a separate test backend.
+tailnet at `https://shift-high-preview.lion-yo.ts.net:<20000 + number>`. Failed
+builds leave the last healthy deployment available. The deployments use
+placeholder backend settings for public-page review. Login, real data, and
+scheduled jobs require a separate test backend.
+
+### What a PR shows
+
+Like a Vercel preview, each commit reports its progress on GitHub as it happens:
+
+- **A comment** that CSII keeps up to date: queued, then building, then the
+  link. If the build fails, it shows the last lines of the build log, and the
+  previous preview stays up.
+- **A `CSII preview` check** in the PR's checks: pending while queued or
+  building, then success (its Details link opens the preview) or failure (its
+  Details link opens the log in the comment).
+- **A deployment** in the PR timeline, with a **View deployment** button once
+  it is live.
+
+Commits on `main` get a `CSII staging` check and a Staging deployment the same
+way. A staging build that fails comments once on the PR whose merge it built.
+
+### Which PRs get a preview
+
+Every open PR from a `passionseed/web` branch, drafts and any base branch
+included, except:
+
+- forks (their code is not ours to run on CSII);
+- PRs labeled `no-preview`;
+- bot PRs (dependency bumps) and PRs with no activity for 7 days, unless
+  labeled `csii-preview`. Any push or comment on an idle PR brings its preview back.
+
+To rebuild a PR's commit now, for example after a flaky failure, add the
+`csii-redeploy` label. CSII removes it within about a minute and starts the
+build, even when that commit is already live.
 
 ## Operate CSII
 
@@ -149,7 +181,7 @@ hostname to the staging container and to each deployed `pr-<number>` container.
 `sync.py` runs `cloudflare-gateway.py` after every deploy and after cleanup. The
 script rewrites the Nginx routes and keeps one proxied CNAME per deployed PR
 slot, pointing to the named `passionseed-csii-previews` tunnel. It removes the
-record when the PR closes, loses its label, or goes back to draft. It never
+record when the PR closes, goes idle, or is labeled `no-preview`. It never
 touches records that do not match `pr-<number>.passionseed.org` and the tunnel
 target. The `passionseed-web-cloudflare-gateway.path` user unit refreshes the
 staging route when `staging.json` changes.
@@ -170,12 +202,17 @@ One-time Cloudflare setup, already done for `passionseed.org`:
   `cloudflare-dns.json` with `zone_id` and `target` (`<tunnel-id>.cfargotunnel.com`).
   Without these two files the script routes PRs but skips DNS.
 
-When a preview is live, `sync.py` keeps one comment on the PR with its link
-and the latest commit. It comments only after the route and DNS record exist,
-because a browser that opened the link earlier can cache "site not found" for up
-to 30 minutes. This needs `github.token` in `~/passionseed/web-deploy/` (mode 600,
-a fine-grained token for `passionseed/web` with Pull requests read and write).
-Without it, previews work and no comment is posted.
+`sync.py` posts the link only after the route and DNS record exist, because a
+browser that opened it earlier can cache "site not found" for up to 30 minutes.
+The comment, checks and deployments need `github.token` in
+`~/passionseed/web-deploy/` (mode 600): a fine-grained token for
+`passionseed/web` with **Pull requests**, **Deployments** and **Commit
+statuses**, each read and write. With only Pull requests, the comment still
+works and the checks and deployments are skipped (the journal logs each
+refusal). Without the token, previews work, nothing is posted, and the
+`csii-redeploy` label does nothing. Which GitHub deployment belongs to which
+slot and commit is kept in `github-deployments.json`, so a restart keeps
+updating the same ones.
 
 The `Preview health` workflow opens staging through Cloudflare Access every 15
 minutes and fails after four tries over about three minutes. It uses an Access
