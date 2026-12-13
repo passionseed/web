@@ -75,10 +75,18 @@ const PIXELS: Record<ElementKey, readonly string[]> = {
   aether: [EL.aetherViolet, EL.aetherLilac, EL.aetherGrey, "#6a54c9"],
 };
 
+/**
+ * How the loose pieces travel across the cut, per unit away from the photo
+ * (negative is up on the A4, left on the story): fire rises, water and earth
+ * sink, air lifts a little, aether goes straight out.
+ */
+const DRIFT: Record<ElementKey, number> = { fire: -0.45, water: 0.3, earth: 0.4, air: -0.2, aether: 0 };
+
 /** With no element the certificate takes the key visual: the river, and fire's pixels. */
 const look = (element: ElementKey | null) => ({
   photo: CERT_PHOTOS[element ?? "water"],
   pixels: element ? PIXELS[element] : EL_FIRE,
+  drift: DRIFT[element ?? "water"],
 });
 
 const imageCache = new Map<string, Promise<Image>>();
@@ -176,9 +184,19 @@ async function fadingPhoto(
   ctx: Ctx,
   photo: { file: string; focus: number },
   box: Box,
-  opts: { axis: "x" | "y"; solid: number; end: number; cell: number; colors: readonly string[]; seed: string; overlay?: (o: Ctx) => void },
+  opts: {
+    axis: "x" | "y";
+    solid: number;
+    end: number;
+    cell: number;
+    colors: readonly string[];
+    seed: string;
+    /** Which way the loose pieces travel, across the cut axis per unit along it: fire rises, water and earth sink. */
+    drift: number;
+    overlay?: (o: Ctx) => void;
+  },
 ) {
-  const { axis, solid, end, cell, colors, seed } = opts;
+  const { axis, solid, end, cell, colors, seed, drift } = opts;
   const img = await image(photo.file);
   // Draw at the canvas's own resolution, so the 300 dpi PDF keeps its detail.
   const k = ctx.getTransform().a;
@@ -200,6 +218,24 @@ async function fadingPhoto(
   o.fillRect(0, 0, box.w, box.h);
   o.globalAlpha = 1;
   opts.overlay?.(o);
+
+  // An untouched copy, for the pieces that lift off, and a coarse one to read colours from.
+  const src = createCanvas(off.width, off.height);
+  src.getContext("2d").drawImage(off, 0, 0);
+  const SAMPLE = 6;
+  const sw = Math.ceil(box.w / SAMPLE);
+  const sh = Math.ceil(box.h / SAMPLE);
+  const small = createCanvas(sw, sh);
+  small.getContext("2d").drawImage(src, 0, 0, sw, sh);
+  const pixels = small.getContext("2d").getImageData(0, 0, sw, sh).data;
+  /** The photo's colour at a point on the page, and how light it is (0 to 1). */
+  const photoAt = (px: number, py: number) => {
+    const ix = Math.max(0, Math.min(sw - 1, Math.floor((px - box.x) / SAMPLE)));
+    const iy = Math.max(0, Math.min(sh - 1, Math.floor((py - box.y) / SAMPLE)));
+    const i = (iy * sw + ix) * 4;
+    const rgb = [pixels[i], pixels[i + 1], pixels[i + 2]] as const;
+    return { rgb, light: (0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]) / 255 };
+  };
 
   // The mask: solid, then grains that drop out, ever fewer. The edge wanders
   // (a few slow waves across the rows), and grains come in mixed sizes, so it
@@ -246,35 +282,59 @@ async function fadingPhoto(
   o.drawImage(mask, 0, 0);
   ctx.drawImage(off, box.x, box.y, box.w, box.h);
 
-  const pick = () => colors[Math.floor(rnd() * colors.length)];
-  // The element's colour, as grains of mixed size among the photo's, thinning out across the fade.
-  const count = Math.round(lanes * (span / cell) * 0.09);
-  for (let i = 0; i < count; i++) {
-    const lane = Math.floor(rnd() * lanes);
-    const { from, to } = edges[lane];
-    const t = Math.pow(rnd(), 1.1);
-    const along = Math.round((from - span * 0.08 + t * (to - from + span * 0.08)) / cell) * cell;
-    const r = rnd();
-    const size = r < 0.1 ? cell * 4 : r < 0.3 ? cell * 2 : cell;
-    ctx.globalAlpha = Math.max(0.45, 1 - t * 0.6);
-    ctx.fillStyle = pick();
-    rect(ctx, along, lane, size, { x: 0, y: 0 });
-  }
-  {
-    // And a little way into the photo: small clumps of the colour, as if the pixels were still settling.
-    const clumps = Math.round(lanes * 0.22);
-    for (let i = 0; i < clumps; i++) {
+  /** The element's colour, mixed a little toward the photo's colour under it, so the dots belong to the place. */
+  const dot = (px: number, py: number, mix: number) => {
+    const hex = colors[Math.floor(rnd() * colors.length)];
+    const c = [1, 3, 5].map((j) => parseInt(hex.slice(j, j + 2), 16));
+    const under = photoAt(px, py).rgb;
+    const m = c.map((v, j) => Math.round(v * (1 - mix) + under[j] * mix));
+    return `rgb(${m[0]},${m[1]},${m[2]})`;
+  };
+  /** Page position of a point `along` the cut axis in row `cross` (page units across). */
+  const at = (along: number, cross: number) => (axis === "x" ? { px: along, py: cross } : { px: cross, py: along });
+  const crossOf = (lane: number) => (axis === "x" ? box.y : box.x) + lane * cell;
+
+  // Pieces of the photo itself lift off the edge and drift, in three depths:
+  // far ones small and barely moved, near ones bigger and carried furthest,
+  // so the edge reads in depth. Light parts (sky, water) let go more easily
+  // and travel further than dark ones (trees, ground).
+  const layers = [
+    { n: 1.2, min: 1, max: 2, reach: 0.12, alpha: 0.85, dots: 0.03 },
+    { n: 0.5, min: 2, max: 4, reach: 0.3, alpha: 1, dots: 0.016 },
+    { n: 0.16, min: 4, max: 8, reach: 0.55, alpha: 1, dots: 0.006 },
+  ];
+  for (const layer of layers) {
+    const pieces = Math.round(lanes * layer.n);
+    for (let i = 0; i < pieces; i++) {
       const lane = Math.floor(rnd() * lanes);
-      const depth = Math.pow(rnd(), 1.6) * span * 0.6;
-      const at = edges[lane].from - depth;
-      const n = 2 + Math.floor(rnd() * 6);
-      ctx.globalAlpha = 0.75 + rnd() * 0.25;
-      for (let j = 0; j < n; j++) {
-        const dl = Math.floor((rnd() - 0.5) * 5);
-        const da = Math.round(((rnd() - 0.5) * 5 * cell + at) / cell) * cell;
-        ctx.fillStyle = pick();
-        rect(ctx, da, Math.max(0, lane + dl), rnd() < 0.25 ? cell * 2 : cell, { x: 0, y: 0 });
-      }
+      const { from } = edges[lane];
+      const fromAlong = from - Math.pow(rnd(), 1.5) * span * 0.35;
+      const p0 = at(fromAlong, crossOf(lane));
+      const { light } = photoAt(p0.px, p0.py);
+      if (rnd() > 0.35 + light * 0.65) continue;
+      const size = cell * (layer.min + Math.floor(rnd() * (layer.max - layer.min + 1)));
+      const travel = span * layer.reach * (0.4 + light * 0.6) * (0.5 + rnd());
+      const toAlong = fromAlong + travel;
+      if (toAlong + size > end) continue;
+      const toCross = crossOf(lane) + travel * drift + (rnd() - 0.5) * size * 2;
+      const p1 = at(toAlong, toCross);
+      ctx.globalAlpha = layer.alpha * (1 - (travel / span) * 0.35);
+      ctx.drawImage(src, (p0.px - box.x) * k, (p0.py - box.y) * k, size * k, size * k, p1.px, p1.py, size, size);
+    }
+    // Between the depths, the element's colour, in step with the pieces.
+    const count = Math.round(lanes * (span / cell) * layer.dots);
+    for (let i = 0; i < count; i++) {
+      const lane = Math.floor(rnd() * lanes);
+      const { from, to } = edges[lane];
+      const t = Math.pow(rnd(), 1.1);
+      const along = Math.round((from - span * 0.12 + t * (to - from + span * 0.12)) / cell) * cell;
+      const travel = span * layer.reach * 0.3 * t;
+      const p = at(along, crossOf(lane) + travel * drift);
+      const r = rnd();
+      const size = cell * (r < 0.15 ? 2 : 1) * (layer.min > 2 ? 2 : 1);
+      ctx.globalAlpha = Math.max(0.45, 1 - t * 0.6) * layer.alpha;
+      ctx.fillStyle = dot(p.px, p.py, 0.3);
+      ctx.fillRect(p.px, p.py, size, size);
     }
   }
   ctx.globalAlpha = 1;
@@ -458,7 +518,7 @@ async function drawLandscape(ctx: Ctx, c: CertificateContent) {
     o.fillStyle = head;
     o.fillRect(0, 0, 820, 240);
   };
-  await fadingPhoto(ctx, L.photo, { x: 0, y: 0, w: 820, h: H }, { axis: "x", solid: 470, end: 770, cell: 3, colors: L.pixels, seed, overlay: shade });
+  await fadingPhoto(ctx, L.photo, { x: 0, y: 0, w: 820, h: H }, { axis: "x", solid: 470, end: 770, cell: 3, colors: L.pixels, seed, drift: L.drift, overlay: shade });
 
   ctx.font = font(18, MONO);
   ctx.fillStyle = EL.cream;
@@ -623,7 +683,7 @@ export async function renderCertificateStory(c: CertificateContent): Promise<Buf
     o.fillStyle = g;
     o.fillRect(0, 0, W, 640);
   };
-  await fadingPhoto(ctx, L.photo, { x: 0, y: 0, w: W, h: 940 }, { axis: "y", solid: 640, end: 910, cell: 3, colors: L.pixels, seed, overlay: shade });
+  await fadingPhoto(ctx, L.photo, { x: 0, y: 0, w: W, h: 940 }, { axis: "y", solid: 640, end: 910, cell: 3, colors: L.pixels, seed, drift: L.drift * 0.6, overlay: shade });
 
   // IG covers about the top 250 px and the bottom 200 px: everything to read sits between.
   const x = 80;
