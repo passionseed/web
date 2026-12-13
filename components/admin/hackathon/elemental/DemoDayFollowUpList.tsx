@@ -87,6 +87,11 @@ function FollowUpEditor({ s }: { s: FollowUpStudent }) {
   );
 }
 
+function askedFor(s: FollowUpStudent): string {
+  const asks = [s.wantsMentoring ? "Mentoring" : null, s.wantsShiftHigh ? "SHIFT High" : null, s.wantsContinue ? "Keep building" : null].filter(Boolean);
+  return asks.length > 0 ? asks.join(" · ") : "—";
+}
+
 function Tile({ value, label }: { value: number; label: string }) {
   return (
     <div className="rounded-lg border bg-card p-3">
@@ -187,6 +192,7 @@ function StudentDetails({ s }: { s: FollowUpStudent }) {
         <Row label="Ticks">
           mentoring {s.wantsMentoring ? "✓" : "✗"} · keep building {s.wantsContinue ? "✓" : "✗"}
         </Row>
+        <Row label="SHIFT High form">{s.wantsShiftHigh ? <>signed up{s.shiftHighReason ? `: ${s.shiftHighReason}` : ""}</> : "not signed up"}</Row>
         <Row label="Ratings">
           Demo Day {s.ratingDay ?? "—"}/5 · whole hackathon {s.ratingHackathon ?? "—"}/5 · would bring others {s.nps ?? "—"}/10
         </Row>
@@ -203,7 +209,7 @@ function StudentDetails({ s }: { s: FollowUpStudent }) {
 
 /** Staff list of Demo Day follow-ups. A row opens that student's details in a dialog. */
 export function DemoDayFollowUpList({ students }: { students: FollowUpStudent[] }) {
-  const [filter, setFilter] = useState<FollowUpFilter>("mentoring");
+  const [filter, setFilter] = useState<FollowUpFilter>("all");
   const [openId, setOpenId] = useState<string | null>(null);
   const totals = useMemo(() => followUpTotals(students), [students]);
   const shown = useMemo(() => filterFollowUps(students, filter), [students, filter]);
@@ -217,7 +223,7 @@ export function DemoDayFollowUpList({ students }: { students: FollowUpStudent[] 
         <Tile value={totals.mentoring} label="students asked for mentoring" />
         <Tile value={totals.mentoringTeams} label="teams with at least one of them" />
         <Tile value={totals.keepBuilding} label="want to keep building" />
-        <Tile value={totals.both} label="ticked both" />
+        <Tile value={totals.shiftHigh} label="signed up for SHIFT High" />
       </div>
 
       <div className="flex flex-wrap gap-2" role="group" aria-label="Filter students">
@@ -246,7 +252,7 @@ export function DemoDayFollowUpList({ students }: { students: FollowUpStudent[] 
               <TableHead>Phone</TableHead>
               <TableHead>Team</TableHead>
               <TableHead>Project</TableHead>
-              <TableHead>Keep building</TableHead>
+              <TableHead>Asked for</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -271,7 +277,7 @@ export function DemoDayFollowUpList({ students }: { students: FollowUpStudent[] 
                 <TableCell className="whitespace-nowrap tabular-nums">{s.phone ?? dash}</TableCell>
                 <TableCell>{s.team?.name ?? s.typedTeam ?? dash}</TableCell>
                 <TableCell>{s.team?.project ?? dash}</TableCell>
-                <TableCell>{s.wantsContinue ? "✓" : "✗"}</TableCell>
+                <TableCell className="whitespace-nowrap">{askedFor(s)}</TableCell>
               </TableRow>
             ))}
             {shown.length === 0 && (

@@ -36,6 +36,8 @@ type FeedbackRow = {
   contact: string | null;
   wants_mentoring: boolean;
   wants_continue: boolean;
+  wants_shift_high: boolean;
+  shift_high_reason: string | null;
   rating_day: number | null;
   rating_hackathon: number | null;
   nps: number | null;
@@ -63,7 +65,7 @@ export async function listDemoDayFollowUps(): Promise<FollowUpStudent[]> {
   const { data, error } = await db
     .from(FEEDBACK)
     .select(
-      "id, team_id, registration_member_id, typed_name, typed_team, contact, wants_mentoring, wants_continue, rating_day, rating_hackathon, nps, liked, improve, other, voted_popular, voted_talk, follow_up_status, follow_up_note, follow_up_updated_at",
+      "id, team_id, registration_member_id, typed_name, typed_team, contact, wants_mentoring, wants_continue, wants_shift_high, shift_high_reason, rating_day, rating_hackathon, nps, liked, improve, other, voted_popular, voted_talk, follow_up_status, follow_up_note, follow_up_updated_at",
     )
     .eq("edition", ELEMENTAL_EVENT_EDITION)
     .order("typed_team", { ascending: true })
@@ -159,6 +161,8 @@ export async function listDemoDayFollowUps(): Promise<FollowUpStudent[]> {
       contact: r.contact,
       wantsMentoring: r.wants_mentoring,
       wantsContinue: r.wants_continue,
+      wantsShiftHigh: r.wants_shift_high === true,
+      shiftHighReason: r.shift_high_reason,
       ratingDay: r.rating_day,
       ratingHackathon: r.rating_hackathon,
       nps: r.nps,

@@ -32,6 +32,8 @@ const student = (over: Partial<FollowUpStudent>): FollowUpStudent => ({
   contact: null,
   wantsMentoring: false,
   wantsContinue: false,
+  wantsShiftHigh: false,
+  shiftHighReason: null,
   ratingDay: null,
   ratingHackathon: null,
   nps: null,
@@ -65,16 +67,18 @@ describe("demo day follow-up", () => {
     student({ id: "b", wantsMentoring: true, team: team("t1") }),
     student({ id: "c", wantsMentoring: true, typedTeam: "Typed team" }),
     student({ id: "d", wantsContinue: true, team: team("t2") }),
+    student({ id: "e", wantsShiftHigh: true, team: team("t3") }),
   ];
 
   it("filters by tick", () => {
     expect(filterFollowUps(students, "mentoring").map((s) => s.id)).toEqual(["a", "b", "c"]);
     expect(filterFollowUps(students, "continue").map((s) => s.id)).toEqual(["a", "d"]);
-    expect(filterFollowUps(students, "all")).toHaveLength(4);
+    expect(filterFollowUps(students, "shift_high").map((s) => s.id)).toEqual(["e"]);
+    expect(filterFollowUps(students, "all")).toHaveLength(5);
   });
 
   it("counts students and teams, a typed-in team as its own team", () => {
-    expect(followUpTotals(students)).toEqual({ students: 4, mentoring: 3, keepBuilding: 2, both: 1, mentoringTeams: 2 });
+    expect(followUpTotals(students)).toEqual({ students: 5, mentoring: 3, keepBuilding: 2, shiftHigh: 1, both: 1, mentoringTeams: 2 });
   });
 
   it("means judge scores to one decimal, and none without judges", () => {

@@ -76,6 +76,9 @@ export type FollowUpStudent = {
   contact: string | null;
   wantsMentoring: boolean;
   wantsContinue: boolean;
+  /** Left their contact on the SHIFT High form (/shift/high). */
+  wantsShiftHigh: boolean;
+  shiftHighReason: string | null;
   ratingDay: number | null;
   ratingHackathon: number | null;
   nps: number | null;
@@ -88,16 +91,18 @@ export type FollowUpStudent = {
   team: FollowUpTeam | null;
 };
 
-export type FollowUpFilter = "mentoring" | "continue" | "all";
+export type FollowUpFilter = "all" | "mentoring" | "shift_high" | "continue";
 
 export const FOLLOW_UP_FILTERS: { key: FollowUpFilter; label: string }[] = [
-  { key: "mentoring", label: "Asked for mentoring" },
-  { key: "continue", label: "Want to keep building" },
   { key: "all", label: "Everyone" },
+  { key: "mentoring", label: "Asked for mentoring" },
+  { key: "shift_high", label: "Signed up for SHIFT High" },
+  { key: "continue", label: "Want to keep building" },
 ];
 
 export function filterFollowUps(students: FollowUpStudent[], filter: FollowUpFilter): FollowUpStudent[] {
   if (filter === "mentoring") return students.filter((s) => s.wantsMentoring);
+  if (filter === "shift_high") return students.filter((s) => s.wantsShiftHigh);
   if (filter === "continue") return students.filter((s) => s.wantsContinue);
   return students;
 }
@@ -108,6 +113,7 @@ export function followUpTotals(students: FollowUpStudent[]) {
     students: students.length,
     mentoring: mentoring.length,
     keepBuilding: students.filter((s) => s.wantsContinue).length,
+    shiftHigh: students.filter((s) => s.wantsShiftHigh).length,
     both: mentoring.filter((s) => s.wantsContinue).length,
     mentoringTeams: new Set(mentoring.map((s) => s.team?.id ?? `typed:${s.typedTeam ?? ""}`)).size,
   };
