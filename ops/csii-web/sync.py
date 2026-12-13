@@ -107,11 +107,17 @@ BUILD_CPUS = "16"
 BUILD_MEMORY = "20g"
 RUNTIME_LIMITS = ("--cpus", "2", "--memory", "2g", "--pids-limit", "256")
 HARDENING = ("--cap-drop", "ALL", "--security-opt", "no-new-privileges")
-APP_ENV = (
-    "--env", "NEXT_PUBLIC_SUPABASE_URL=https://placeholder.invalid",
-    "--env", "NEXT_PUBLIC_SUPABASE_ANON_KEY=placeholder-anon-key",
-    "--env", "NEXT_TELEMETRY_DISABLED=1",
-)
+# The app's public settings come from app.env (installed by the operator, mode
+# 600), as on Vercel: with the real Supabase URL and anon key, staging and
+# previews can sign in and read data like production. Only these public keys
+# are read from it. Every PR's code runs with them, so a server secret such as
+# SUPABASE_SERVICE_ROLE_KEY must never reach a build; any other key is ignored.
+# Without app.env, placeholders: public pages work, login does not.
+APP_ENV_FILE = STATE / "app.env"
+APP_ENV_DEFAULTS = {
+    "NEXT_PUBLIC_SUPABASE_URL": "https://placeholder.invalid",
+    "NEXT_PUBLIC_SUPABASE_ANON_KEY": "placeholder-anon-key",
+}
 # Runs in the builder container, in the slot's work directory (/w). A build
 # that fails with a warm Turbopack cache runs once more from an empty one; if
 # that fails too, the commit is broken and the warm cache is kept for the next.
@@ -319,6 +325,43 @@ def remote_ref(slot):
 
 def state_file(slot):
     return STATE / f"{slot}.json"
+
+
+app_env_ignored = set()
+
+
+def app_env_values():
+    values = dict(APP_ENV_DEFAULTS)
+    try:
+        lines = APP_ENV_FILE.read_text().splitlines()
+    except FileNotFoundError:
+        lines = []
+    for line in lines:
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        key, _, value = line.removeprefix("export ").partition("=")
+        key, value = key.strip(), value.strip().strip("\"'")
+        if key not in APP_ENV_DEFAULTS:
+            if key not in app_env_ignored:  # every poll reads the file: say it once
+                app_env_ignored.add(key)
+                log(f"app.env: ignoring {key}; builds only get public settings", error=True)
+            continue
+        if value:
+            values[key] = value
+    return values
+
+
+def app_env():
+    """docker --env arguments for the app, and a hash of them. NEXT_PUBLIC_
+    values are compiled into the build, so a slot built with other values
+    is rebuilt (see Syncer.submit)."""
+    values = app_env_values()
+    digest = hashlib.sha256(json.dumps(values, sort_keys=True).encode()).hexdigest()[:12]
+    args = ["--env", "NEXT_TELEMETRY_DISABLED=1"]
+    for key, value in values.items():
+        args += ["--env", f"{key}={value}"]
+    return tuple(args), digest
 
 
 def served(slot):
@@ -605,7 +648,7 @@ def build(slot, work, site_url):
         "--mount", f"type=bind,src={work},dst=/w", "--workdir", "/w/app",
         "--env", "HOME=/w/home", "--env", "TMPDIR=/w/tmp", "--env", "CSII_STANDALONE=1",
         "--env", "CIRCLE_NODE_TOTAL=7", "--env", f"NEXT_PUBLIC_SITE_URL={site_url}",
-        *APP_ENV,
+        *app_env()[0],
         node_image(), "sh", "-ec", BUILD_SCRIPT,
         timeout=BUILD_TIMEOUT_SECONDS, on_timeout=lambda: quiet("docker", "rm", "-f", builder),
     )
@@ -677,7 +720,7 @@ def install_runtime(work, slot, sha, current):
         # that stopped) starts beside it, so it needs a name of its own.
         name = f"{name}-r{int(time.time())}"
     return {
-        "sha": sha, "name": name,
+        "sha": sha, "name": name, "env": app_env()[1],
         "runtime": str(runtime), "command": command, "image": node_image(),
     }
 
@@ -706,7 +749,7 @@ def start_container(record, site_url):
         "docker", "run", "--detach", "--name", name, "--restart", "unless-stopped",
         *RUNTIME_LIMITS, *HARDENING, "--publish", "127.0.0.1::3000",
         "--env", f"NEXT_PUBLIC_SITE_URL={site_url}",
-        *APP_ENV,
+        *app_env()[0],
         *source, capture=True,
     )
     local_url = f"http://{run('docker', 'port', name, '3000/tcp', capture=True)}"
@@ -728,7 +771,7 @@ def start_container(record, site_url):
     raise RuntimeError(f"{name} did not pass the HTTP health check")
 
 
-ARTIFACT_KEYS = ("sha", "name", "runtime", "command", "image")
+ARTIFACT_KEYS = ("sha", "name", "runtime", "command", "image", "env")
 
 
 def artifact(record):
@@ -1254,7 +1297,9 @@ class Syncer:
         now = time.monotonic()
         current = served(slot)
         # A container that stopped (a lost runtime, say) is rebuilt, not left down.
-        live = bool(current) and current["sha"] == sha and container_alive(current["name"])
+        # A build with other app.env values is rebuilt too: they are compiled in.
+        live = bool(current) and current["sha"] == sha and current.get("env") == app_env()[1] \
+            and container_alive(current["name"])
         held = bool(current) and current.get("held") == sha
         self.note(slot, sha, now)
         cancel = None
