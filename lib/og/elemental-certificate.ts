@@ -3,18 +3,16 @@ import "server-only";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-import { createCanvas, GlobalFonts, loadImage, type Image, type SKRSContext2D } from "@napi-rs/canvas";
+import { createCanvas, GlobalFonts, loadImage, type Canvas, type Image, type SKRSContext2D } from "@napi-rs/canvas";
 import { PDFDocument } from "pdf-lib";
 
-import { ELEMENT_ICON_COLOR } from "@/components/hackathon/poster/elemental/element-icons";
-import { EL, EL_FIRE } from "@/components/hackathon/poster/elemental/brand";
-import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 import type { ElementKey } from "@/components/hackathon/elemental/media";
-import { CERT_COPY, CERT_SIGNERS, eventDatesTh, printable, teamLine, type CertificateContent } from "@/lib/hackathon/elemental/certificate";
-import { QUIZ_PALETTE } from "@/lib/hackathon/elemental/quiz";
-import { ICON_SIZE } from "@/lib/hackathon/elemental/quiz-pixels";
-import { drawCrest, drawIcon } from "@/lib/og/elemental-quiz";
-import { ensureFonts as ensureCertificateFonts, wrapText } from "@/lib/shift-round/certificate/render";
+import { ELEMENT_ICON_COLOR } from "@/components/hackathon/poster/elemental/element-icons";
+import { EL } from "@/components/hackathon/poster/elemental/brand";
+import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
+import { CERT_COPY, CERT_LOGOS, CERT_SIGNER_FALLBACK, CERT_SPONSOR_LOGOS, eventDatesTh, printable, teamLine, type CertificateContent } from "@/lib/hackathon/elemental/certificate";
+import { drawIcon } from "@/lib/og/elemental-quiz";
+import { ensureFonts as ensureCertificateFonts } from "@/lib/shift-round/certificate/render";
 
 /**
  * The Elemental certificate (HAC-128): a landscape A4 to print and a 9:16
@@ -22,11 +20,12 @@ import { ensureFonts as ensureCertificateFonts, wrapText } from "@/lib/shift-rou
  * the SHIFT certificate, because Skia shapes stacked Thai tone marks that
  * Satori drops (lib/shift-round/certificate/render.ts).
  *
- * The idea, from the brand (components/hackathon/poster/elemental/brand.ts):
- * a calm, healthy place, and the pixels that corrupt it. On the certificate
- * the team's element photo breaks apart at its edge, and the pixels drift
- * away across the paper: the student worked on that damage. Trirong for
- * Thai, Space Mono for small [tags], only the pixels are loud.
+ * The idea: the Elemental orb from the key art (the four quad tiles,
+ * public/hackathon/poster/elemental/quad) on a night ground. The student's
+ * element burns at full colour, the other three rest dim, so every team
+ * gets its own certificate from one design. Aether, the fifth, lights the
+ * whole orb and rings it in violet. The print copy ends in a paper band
+ * with the organisers and sponsors (no CSII until CSII approves); Big signs it.
  */
 
 const LIGHT = "EC Trirong Light";
@@ -54,47 +53,39 @@ function ensureFonts(): void {
   fontsReady = true;
 }
 
-/** Each element's calm photo (the landing's "before" scenes, credits in public/hackathon/elemental/media/README.md). */
-const PHOTO: Record<ElementKey, string> = {
-  water: "river-joana-abreu-unsplash.jpg",
-  earth: "terraces-rawpixel-3288128.jpg",
-  air: "air-lamar-valley-nps.jpg",
-  fire: "fire-bismarck-meadow-commons.jpg",
-  aether: "powerlines-rawpixel-3340500.jpg",
-};
-const PHOTO_DIR = path.join(process.cwd(), "public/hackathon/poster/elemental/bg");
-const LOCKUP = path.join(process.cwd(), "lib/hackathon/elemental/letter-assets/passionseed-lockup.png");
-const SEED = path.join(process.cwd(), "public/hackathon/poster/elemental/qa/passionseed-seed.png");
+const PUBLIC = path.join(process.cwd(), "public");
+const asset = (p: string) => path.join(PUBLIC, p.replace(/^\//, ""));
 
-/** The loud pixels for each element, hottest first. */
-const PIXELS: Record<ElementKey, readonly string[]> = {
-  fire: EL_FIRE,
-  water: [EL.toxicCyan, "#1f7f7a", EL.toxicGreen, "#8fe3dc"],
-  earth: [EL.toxicRust, EL.burnt, "#8a5a32", EL.char],
-  air: [EL.toxicYellow, EL.ash, EL.smoke, EL.smokeDark],
-  aether: [EL.aetherViolet, EL.aetherLilac, EL.aetherGrey, "#6a54c9"],
+/** The orb: four quad tiles, each holding one quarter of the circle. */
+type QuadKey = "air" | "fire" | "water" | "earth";
+const QUAD: Record<QuadKey, { file: string; col: 0 | 1; row: 0 | 1 }> = {
+  air: { file: "hackathon/poster/elemental/quad/air.png", col: 0, row: 0 },
+  fire: { file: "hackathon/poster/elemental/quad/fire.png", col: 1, row: 0 },
+  water: { file: "hackathon/poster/elemental/quad/water.png", col: 0, row: 1 },
+  earth: { file: "hackathon/poster/elemental/quad/earth.png", col: 1, row: 1 },
 };
+const QUAD_TILE = 1080;
+/** The circle's radius inside the 2160 px square the four tiles make. */
+const QUAD_RADIUS = 946;
 
-/** With no element the certificate takes the key visual: the river, and fire's pixels (the campaign's hero). */
-const look = (element: ElementKey | null) => ({
-  photo: PHOTO[element ?? "water"],
-  pixels: element ? PIXELS[element] : EL_FIRE,
-  icon: element,
-  palette: QUIZ_PALETTE[element ?? "fire"],
-});
+const LOGO = CERT_LOGOS;
+const SPONSOR_LOGOS = CERT_SPONSOR_LOGOS;
+
+const NIGHT = "#0c0c0b";
+const PAPER = "#f3f0e9";
 
 const imageCache = new Map<string, Promise<Image>>();
-function image(file: string): Promise<Image> {
-  let hit = imageCache.get(file);
+function image(rel: string): Promise<Image> {
+  let hit = imageCache.get(rel);
   if (!hit) {
-    hit = loadImage(readFileSync(file));
-    imageCache.set(file, hit);
-    hit.catch(() => imageCache.delete(file));
+    hit = loadImage(readFileSync(asset(rel)));
+    imageCache.set(rel, hit);
+    hit.catch(() => imageCache.delete(rel));
   }
   return hit;
 }
 
-/** mulberry32: the same certificate always draws the same pixels. */
+/** mulberry32: the same certificate always draws the same grain. */
 function random(seedText: string): () => number {
   let h = 2166136261;
   for (let i = 0; i < seedText.length; i++) h = Math.imul(h ^ seedText.charCodeAt(i), 16777619);
@@ -109,29 +100,9 @@ function random(seedText: string): () => number {
 }
 
 type Ctx = SKRSContext2D;
-type Box = { x: number; y: number; w: number; h: number };
-
-/** Cover-fits the photo into `box`, faded like old film: less colour, a warm veil. */
-function drawPhoto(ctx: Ctx, img: Image, box: Box, focusX = 0.5) {
-  const scale = Math.max(box.w / img.width, box.h / img.height);
-  const w = img.width * scale;
-  const h = img.height * scale;
-  ctx.drawImage(img, box.x + (box.w - w) * focusX, box.y + (box.h - h) / 2, w, h);
-  ctx.save();
-  ctx.globalCompositeOperation = "saturation";
-  ctx.globalAlpha = 0.35;
-  ctx.fillStyle = "#808080";
-  ctx.fillRect(box.x, box.y, box.w, box.h);
-  ctx.restore();
-  ctx.save();
-  ctx.globalAlpha = 0.12;
-  ctx.fillStyle = EL.cream;
-  ctx.fillRect(box.x, box.y, box.w, box.h);
-  ctx.restore();
-}
 
 /** Film grain over everything (brand rule for this campaign). */
-function grain(ctx: Ctx, width: number, height: number, strength: number, seed: string) {
+function grain(ctx: Ctx, x: number, y: number, width: number, height: number, strength: number, seed: string) {
   const tileSize = 256;
   const tile = createCanvas(tileSize, tileSize);
   const tctx = tile.getContext("2d");
@@ -148,73 +119,117 @@ function grain(ctx: Ctx, width: number, height: number, strength: number, seed: 
   const pattern = ctx.createPattern(tile, "repeat");
   ctx.save();
   ctx.fillStyle = pattern;
-  ctx.fillRect(0, 0, width, height);
+  ctx.fillRect(x, y, width, height);
   ctx.restore();
 }
 
-/**
- * The photo's edge breaking into pixels, then the pixels drifting off.
- * `edge` is where the photo stops along the main axis; `dir` 1 runs right
- * (landscape) or down (story). Returns nothing: it paints the photo clipped
- * to a ragged pixel edge, then the coloured pixels.
- */
-function pixelEdge(
-  ctx: Ctx,
-  img: Image,
-  photoBox: Box,
-  opts: {
-    axis: "x" | "y";
-    edge: number;
-    cell: number;
-    depth: number;
-    drift: number;
-    colors: readonly string[];
-    seed: string;
-    focusX?: number;
-    /** Painted over the photo inside its ragged edge (shades for legibility), so no straight seam shows. */
-    overlay?: () => void;
-  },
-) {
-  const { axis, edge, cell, depth, drift, colors, seed } = opts;
-  const rnd = random(seed);
-  const across = axis === "x" ? photoBox.h : photoBox.w;
-  const lanes = Math.ceil(across / cell);
-
-  // 1. The photo, clipped to the edge with a pixel-ragged border.
-  ctx.save();
-  ctx.beginPath();
-  const solid = edge - depth;
-  if (axis === "x") ctx.rect(photoBox.x, photoBox.y, solid - photoBox.x, photoBox.h);
-  else ctx.rect(photoBox.x, photoBox.y, photoBox.w, solid - photoBox.y);
-  for (let lane = 0; lane < lanes; lane++) {
-    const steps = Math.ceil((depth * 2) / cell);
-    for (let s = 0; s < steps; s++) {
-      const t = s / steps; // 0 at the solid photo, 1 far out
-      if (rnd() > Math.pow(1 - t, 1.6)) continue;
-      const along = solid + s * cell;
-      if (axis === "x") ctx.rect(along, photoBox.y + lane * cell, cell, cell);
-      else ctx.rect(photoBox.x + lane * cell, along, cell, cell);
+/** An image recoloured to one flat colour, keeping its shape: dark ink (or alpha) becomes `color`. */
+function tint(img: Image | Canvas, color: string, fromInk: boolean): Canvas {
+  const c = createCanvas(img.width, img.height);
+  const cx = c.getContext("2d");
+  cx.drawImage(img as Image, 0, 0);
+  if (fromInk) {
+    // A signature on white paper: the darker the pixel, the more opaque the ink.
+    const d = cx.getImageData(0, 0, c.width, c.height);
+    for (let i = 0; i < d.data.length; i += 4) {
+      const lum = 0.299 * d.data[i] + 0.587 * d.data[i + 1] + 0.114 * d.data[i + 2];
+      const ink = Math.max(0, Math.min(1, (235 - lum) / 175));
+      d.data[i + 3] = Math.round((d.data[i + 3] / 255) * ink * 255);
     }
+    cx.putImageData(d, 0, 0);
   }
-  ctx.clip();
-  drawPhoto(ctx, img, axis === "x" ? { ...photoBox, w: photoBox.w + depth * 2 } : { ...photoBox, h: photoBox.h + depth * 2 }, opts.focusX);
-  opts.overlay?.();
-  ctx.restore();
+  cx.globalCompositeOperation = "source-in";
+  cx.fillStyle = color;
+  cx.fillRect(0, 0, c.width, c.height);
+  return c;
+}
 
-  // 2. Coloured pixels: thick along the edge, thinning and fading as they drift away.
-  const count = Math.round(lanes * 5);
-  for (let i = 0; i < count; i++) {
-    const t = Math.pow(rnd(), 1.8); // most stay near the edge
-    const along = edge - depth * 0.8 + t * (depth * 0.8 + drift);
-    const lane = Math.floor(rnd() * lanes);
-    const size = cell * (t > 0.55 ? (rnd() < 0.5 ? 0.5 : 0.75) : 1);
-    ctx.globalAlpha = Math.max(0.12, 1 - t * 0.95);
-    ctx.fillStyle = colors[Math.min(colors.length - 1, Math.floor(rnd() * colors.length))];
-    const snap = (v: number) => Math.round(v / (cell / 2)) * (cell / 2);
-    if (axis === "x") ctx.fillRect(snap(along), photoBox.y + lane * cell, size, size);
-    else ctx.fillRect(photoBox.x + lane * cell, snap(along), size, size);
+/** Draws `img` at height `h` (width follows), or narrower if it would pass `maxW`; returns the width used. */
+function drawLogo(ctx: Ctx, img: Image | Canvas, x: number, yMid: number, h: number, maxW = Infinity): number {
+  let w = (img.width / img.height) * h;
+  let hh = h;
+  if (w > maxW) {
+    w = maxW;
+    hh = (img.height / img.width) * w;
   }
-  ctx.globalAlpha = 1;
+  ctx.drawImage(img as Image, x, yMid - hh / 2, w, hh);
+  return w;
+}
+
+/**
+ * The orb, centred at (cx, cy) with radius r. The student's quarter at full
+ * colour, the rest dim and cool; Aether (or no element) lights all four.
+ */
+async function drawOrb(ctx: Ctx, cx: number, cy: number, r: number, element: ElementKey | null) {
+  const scale = r / QUAD_RADIUS;
+  const tile = QUAD_TILE * scale;
+  const lit = (k: QuadKey) => !element || element === "aether" || element === k;
+  const gutter = Math.max(4, r * 0.012);
+
+  // A soft glow of the lit colour around the orb; the orb itself sits on clean night.
+  const glowColor = element ? ELEMENT_ICON_COLOR[element] : EL.flameCore;
+  ctx.save();
+  ctx.shadowColor = glowColor;
+  ctx.shadowBlur = r * 0.3;
+  ctx.globalAlpha = element === "aether" ? 0.6 : 0.4;
+  ctx.fillStyle = glowColor;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r * 0.97, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+  ctx.fillStyle = NIGHT;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.fill();
+
+  for (const key of Object.keys(QUAD) as QuadKey[]) {
+    const q = QUAD[key];
+    const img = await image(q.file);
+    const x = cx - tile + q.col * tile;
+    const y = cy - tile + q.row * tile;
+    if (lit(key)) {
+      ctx.drawImage(img, x, y, tile, tile);
+      continue;
+    }
+    // Dim: drained of colour, pushed back into the night.
+    const off = createCanvas(Math.ceil(tile), Math.ceil(tile));
+    const o = off.getContext("2d");
+    o.drawImage(img, 0, 0, tile, tile);
+    o.globalCompositeOperation = "saturation";
+    o.fillStyle = "#808080";
+    o.globalAlpha = 0.85;
+    o.fillRect(0, 0, tile, tile);
+    o.globalCompositeOperation = "destination-in";
+    o.globalAlpha = 1;
+    o.drawImage(img, 0, 0, tile, tile);
+    ctx.save();
+    ctx.globalAlpha = 0.28;
+    ctx.drawImage(off, x, y);
+    ctx.restore();
+  }
+
+  // The cross between the quarters, as on the quad poster.
+  ctx.fillStyle = NIGHT;
+  ctx.fillRect(cx - gutter / 2, cy - r - 4, gutter, r * 2 + 8);
+  ctx.fillRect(cx - r - 4, cy - gutter / 2, r * 2 + 8, gutter);
+
+  if (element === "aether") {
+    // The fifth element holds the other four: a violet ring, broken into pixels.
+    const ringR = r + r * 0.06;
+    const cell = Math.max(6, Math.round(r * 0.018));
+    const steps = Math.round((Math.PI * 2 * ringR) / (cell * 1.6));
+    const rnd = random(`aether-ring:${r}`);
+    for (let i = 0; i < steps; i++) {
+      const a = (i / steps) * Math.PI * 2;
+      const jitter = (rnd() - 0.5) * cell * 3;
+      ctx.globalAlpha = 0.35 + rnd() * 0.65;
+      ctx.fillStyle = rnd() < 0.7 ? EL.aetherViolet : EL.aetherLilac;
+      const px = Math.round((cx + Math.cos(a) * (ringR + jitter)) / cell) * cell;
+      const py = Math.round((cy + Math.sin(a) * (ringR + jitter)) / cell) * cell;
+      ctx.fillRect(px, py, cell, cell);
+    }
+    ctx.globalAlpha = 1;
+  }
 }
 
 /** The largest size from `max` down to `min` at which `text` fits on one line. */
@@ -228,13 +243,51 @@ function fitSize(ctx: Ctx, text: string, family: string, max: number, min: numbe
   return size;
 }
 
+/**
+ * A name in at most two lines, broken only at spaces: a Thai surname is one
+ * word to its owner even where a word breaker would cut it. Null when it
+ * can't fit at this font.
+ */
+function nameLines(ctx: Ctx, name: string, maxW: number): string[] | null {
+  const words = name.split(" ");
+  if (words.some((w) => ctx.measureText(w).width > maxW)) return null;
+  // Of all two-line splits that fit, the most balanced one.
+  let best: string[] | null = null;
+  let bestDiff = Infinity;
+  for (let i = 1; i < words.length; i++) {
+    const a = words.slice(0, i).join(" ");
+    const b = words.slice(i).join(" ");
+    const wa = ctx.measureText(a).width;
+    const wb = ctx.measureText(b).width;
+    if (wa > maxW || wb > maxW) continue;
+    if (Math.abs(wa - wb) < bestDiff) {
+      bestDiff = Math.abs(wa - wb);
+      best = [a, b];
+    }
+  }
+  return best;
+}
+
+/** The name: as big as one line allows between `max` and `min`, else two lines from `twoLineMax` down. */
+function fitName(ctx: Ctx, name: string, maxW: number, max: number, min: number, twoLineMax: number): { size: number; lines: string[] } {
+  const size = fitSize(ctx, name, LIGHT, max, min, maxW);
+  if (ctx.measureText(name).width <= maxW) return { size, lines: [name] };
+  for (let s = twoLineMax; s >= 36; s -= 2) {
+    ctx.font = font(s, LIGHT);
+    const lines = nameLines(ctx, name, maxW);
+    if (lines) return { size: s, lines };
+  }
+  // One very long word: shrink it onto one line.
+  return { size: fitSize(ctx, name, LIGHT, min, 24, maxW), lines: [name] };
+}
+
 /** The demo's mark: ตัวอย่าง · SAMPLE in rows across the whole image. */
 function sampleMark(ctx: Ctx, width: number, height: number, size: number) {
   ctx.save();
   ctx.translate(width / 2, height / 2);
   ctx.rotate(-Math.PI / 9);
   ctx.font = font(size, REGULAR);
-  ctx.fillStyle = "rgba(184,48,26,0.22)";
+  ctx.fillStyle = "rgba(255,120,90,0.2)";
   ctx.textAlign = "center";
   const span = Math.hypot(width, height);
   for (let y = -span / 2; y < span / 2; y += size * 2.4) {
@@ -248,174 +301,183 @@ function elementWords(element: ElementKey | null): { th: string; en: string } | 
   return e ? { th: `ธาตุ${e.th}`, en: e.en.toUpperCase() } : null;
 }
 
+const accentOf = (element: ElementKey | null) => (element ? ELEMENT_ICON_COLOR[element] : EL.flameCore);
+
+/**
+ * Big's signature in cream over a hairline, then the name and title. The
+ * public demo never draws it (a note marks the place, over a dashed line);
+ * a real certificate whose image won't load keeps the plain line.
+ */
+async function drawSignature(ctx: Ctx, c: CertificateContent, x: number, lineY: number, width: number, sizes: { sigH: number; name: number; title: number }) {
+  const signer = c.signer ?? CERT_SIGNER_FALLBACK;
+  const sigBytes = c.sample ? null : signer.signature;
+  if (sigBytes) {
+    const raw = await loadImage(Buffer.from(sigBytes));
+    const ink = tint(raw, EL.cream, true);
+    const h = sizes.sigH;
+    const w = Math.min(width, (ink.width / ink.height) * h);
+    const hh = (ink.height / ink.width) * w;
+    ctx.drawImage(ink as unknown as Image, x - w * 0.04, lineY - hh + hh * 0.18, w, hh);
+  } else if (c.sample) {
+    ctx.font = font(Math.round(sizes.title * 0.8), MONO);
+    ctx.fillStyle = "rgba(243,239,230,0.4)";
+    ctx.fillText("[ ลายเซ็นจริงอยู่บนเกียรติบัตรจริง ]", x, lineY - sizes.sigH * 0.3);
+  }
+  ctx.strokeStyle = "rgba(243,239,230,0.45)";
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash(c.sample ? [6, 6] : []);
+  ctx.beginPath();
+  ctx.moveTo(x, lineY);
+  ctx.lineTo(x + width, lineY);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.font = font(sizes.name, REGULAR);
+  ctx.fillStyle = EL.cream;
+  ctx.fillText(signer.name, x, lineY + sizes.name * 1.45);
+  ctx.font = font(sizes.title, REGULAR);
+  ctx.fillStyle = EL.creamSoft;
+  ctx.fillText(signer.title, x, lineY + sizes.name * 1.45 + sizes.title * 1.5);
+}
+
 /* ------------------------------------------------------------------ */
 /* Landscape A4                                                        */
 /* ------------------------------------------------------------------ */
 
 /** Layout units: A4 landscape at 150 dpi. `scale` 2 gives 300 dpi for print. */
 const A4 = { width: 1754, height: 1240 };
+const BAND_H = 150;
 
 async function drawLandscape(ctx: Ctx, c: CertificateContent) {
   const { width: W, height: H } = A4;
-  const L = look(c.element);
+  const bandTop = H - BAND_H;
   const words = elementWords(c.element);
+  const accent = accentOf(c.element);
   const seed = `${c.serial}:${c.name}`;
-  const photo = await image(path.join(PHOTO_DIR, L.photo));
-
-  ctx.fillStyle = EL.cream;
-  ctx.fillRect(0, 0, W, H);
-
-  // The photo panel and its pixel edge.
-  const panel = { x: 0, y: 0, w: 600, h: H };
-  // Dark fades at the panel's head and foot, so the tags and the element read on any photo.
-  const shade = () => {
-    const fade = ctx.createLinearGradient(0, 700, 0, H);
-    fade.addColorStop(0, "rgba(12,13,12,0)");
-    fade.addColorStop(1, "rgba(12,13,12,0.78)");
-    ctx.fillStyle = fade;
-    ctx.fillRect(0, 700, 800, H - 700);
-    const top = ctx.createLinearGradient(0, 0, 0, 240);
-    top.addColorStop(0, "rgba(12,13,12,0.5)");
-    top.addColorStop(1, "rgba(12,13,12,0)");
-    ctx.fillStyle = top;
-    ctx.fillRect(0, 0, 800, 240);
-  };
-  // The drift stays in the gutter: it never reaches the text column at x = 760.
-  pixelEdge(ctx, photo, panel, { axis: "x", edge: 600, cell: 20, depth: 60, drift: 90, colors: L.pixels, seed, focusX: 0.45, overlay: shade });
-
   ctx.textBaseline = "alphabetic";
-  ctx.font = font(18, MONO);
+
+  ctx.fillStyle = NIGHT;
+  ctx.fillRect(0, 0, W, bandTop);
+
+  // The orb, cut by the right edge and the band.
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 0, W, bandTop);
+  ctx.clip();
+  await drawOrb(ctx, 1330, 545, 470, c.element);
+  ctx.restore();
+
+  // The element's mark on its lit quarter's outer edge.
+  const x = 110;
+  const maxW = 760;
+
+  const elemental = await image(LOGO.elementalLight);
+  drawLogo(ctx, elemental, x, 128, 60);
+
+  ctx.font = font(17, MONO);
+  ctx.fillStyle = accent;
+  ctx.fillText(`[ CERTIFICATE ] // ${ELEMENTAL.series.toUpperCase()}`, x, 232);
+
+  ctx.font = font(108, LIGHT);
   ctx.fillStyle = EL.cream;
-  ctx.fillText(`[ ${ELEMENTAL.series.toUpperCase()} ]`, 56, 84);
+  ctx.fillText(CERT_COPY.titleTh, x - 4, 340);
+
+  ctx.font = font(25, REGULAR);
   ctx.fillStyle = EL.creamSoft;
-  ctx.fillText(`// ${ELEMENTAL.edition.toUpperCase()} ${ELEMENTAL.startDate.slice(0, 4)}`, 56, 112);
+  ctx.fillText(CERT_COPY.presentedTh, x, 412);
 
-  if (L.icon) {
-    const cell = 14;
-    drawIcon(ctx, L.icon, 64, 880, cell, true);
-    void ICON_SIZE;
-  }
-  if (words) {
-    ctx.font = font(68, LIGHT);
-    ctx.fillStyle = EL.cream;
-    ctx.fillText(words.th, 56, 1118);
-    ctx.font = font(20, MONO);
-    ctx.fillStyle = L.icon ? ELEMENT_ICON_COLOR[L.icon] : EL.flameCore;
-    ctx.fillText(`[ ${words.en} ]`, 60, 1166);
-  }
-
-  // The text column.
-  const x = 760;
-  const right = W - 100;
-  const maxW = right - x;
-
-  ctx.font = font(18, MONO);
-  ctx.fillStyle = EL.ember;
-  ctx.fillText("[ CERTIFICATE ] // ELEMENTAL HACKATHON", x, 118);
-  ctx.textAlign = "right";
-  ctx.fillStyle = "rgba(29,33,31,0.55)";
-  ctx.fillText(`No. ${c.serial}`, right, 118);
-  ctx.textAlign = "left";
-
-  ctx.font = font(132, LIGHT);
-  ctx.fillStyle = EL.ink;
-  ctx.fillText(CERT_COPY.titleTh, x - 6, 300);
-  ctx.font = font(40, ITALIC);
-  ctx.fillStyle = EL.inkSoft;
-  ctx.fillText(CERT_COPY.titleEn, x, 360);
-
-  ctx.font = font(27, REGULAR);
-  ctx.fillStyle = EL.inkSoft;
-  ctx.fillText(CERT_COPY.presentedTh, x, 478);
-
-  // The name: as big as one line allows, two lines only when it must.
+  // The name and its rule stop short of the orb's widest point (x = 860).
+  const nameW = 690;
   const name = printable(c.name, 60);
-  let size = fitSize(ctx, name, LIGHT, 112, 64, maxW);
-  let nameLines = [name];
-  if (ctx.measureText(name).width > maxW) {
-    size = 64;
-    ctx.font = font(size, LIGHT);
-    nameLines = wrapText(ctx, name, maxW, 2);
-  }
-  ctx.font = font(size, LIGHT);
-  ctx.fillStyle = EL.ink;
-  let y = 478 + 34 + size * 0.95;
-  nameLines.forEach((line, i) => ctx.fillText(line, x - size * 0.03, y + i * size * 1.1));
-  y += (nameLines.length - 1) * size * 1.1;
+  const fitted = fitName(ctx, name, nameW, 104, 64, 72);
+  ctx.font = font(fitted.size, LIGHT);
+  ctx.fillStyle = EL.cream;
+  let y = 412 + 28 + fitted.size * 0.98;
+  const step = fitted.size * 1.12;
+  fitted.lines.forEach((line, i) => ctx.fillText(line, x - fitted.size * 0.03, y + i * step));
+  y += (fitted.lines.length - 1) * step;
 
-  // The rule under the name, starting with three of the element's pixels.
+  // A rule of the element's pixels under the name.
   y += 40;
-  L.pixels.slice(0, 3).forEach((color, i) => {
-    ctx.fillStyle = color;
-    ctx.fillRect(x + i * 14, y - 5, 10, 10);
-  });
-  ctx.fillStyle = "rgba(29,33,31,0.25)";
-  ctx.fillRect(x + 50, y - 1, maxW - 50, 2);
+  for (let i = 0; i < 3; i++) {
+    ctx.globalAlpha = 1 - i * 0.3;
+    ctx.fillStyle = accent;
+    ctx.fillRect(x + i * 16, y - 5, 10, 10);
+  }
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = "rgba(243,239,230,0.22)";
+  ctx.fillRect(x + 56, y - 1, nameW - 56, 2);
 
-  y += 70;
-  ctx.font = font(29, REGULAR);
-  ctx.fillStyle = EL.ink;
-  for (const line of wrapText(ctx, CERT_COPY.bodyTh, maxW, 2)) {
+  // The body breaks before the event's name, so the name stays whole.
+  y += 62;
+  ctx.font = font(27, REGULAR);
+  ctx.fillStyle = EL.cream;
+  for (const line of [CERT_COPY.bodyLeadTh, CERT_COPY.eventName]) {
     ctx.fillText(line, x, y);
-    y += 46;
+    y += 42;
   }
 
-  // Team and element, as labelled fields.
-  y += 30;
-  const teamW = words ? maxW - 300 : maxW;
-  // With no team, the element takes the first column.
-  const elementX = c.teamName ? x + teamW + 40 : x;
-  ctx.font = font(16, MONO);
-  ctx.fillStyle = "rgba(29,33,31,0.55)";
-  if (c.teamName) ctx.fillText("[ TEAM ]", x, y);
-  if (words) ctx.fillText("[ ELEMENT ]", elementX, y);
-  if (c.teamName) {
-    const team = teamLine(printable(c.teamName, 48));
-    const teamSize = fitSize(ctx, team, REGULAR, 34, 22, teamW);
-    ctx.font = font(teamSize, REGULAR);
-    ctx.fillStyle = EL.ink;
-    ctx.fillText(team, x, y + 46);
-  }
-  if (words) {
-    ctx.font = font(34, REGULAR);
-    ctx.fillStyle = EL.ink;
-    ctx.fillText(words.th, elementX, y + 46);
-  }
-
-  ctx.font = font(24, REGULAR);
-  ctx.fillStyle = EL.inkSoft;
-  ctx.fillText(eventDatesTh(), x, y + 112);
-
-  // Signatures (placeholders until Big names the signers) and the PassionSeed lockup.
-  const sigY = 1060;
-  CERT_SIGNERS.forEach((s, i) => {
-    const sx = x + i * 300;
-    ctx.strokeStyle = "rgba(29,33,31,0.45)";
-    ctx.lineWidth = 1.5;
-    ctx.setLineDash(s.placeholder ? [6, 6] : []);
-    ctx.beginPath();
-    ctx.moveTo(sx, sigY);
-    ctx.lineTo(sx + 250, sigY);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.font = font(19, REGULAR);
-    ctx.fillStyle = s.placeholder ? EL.ember : EL.ink;
-    ctx.fillText(s.nameTh, sx, sigY + 34);
-    ctx.font = font(17, REGULAR);
-    ctx.fillStyle = s.placeholder ? EL.ember : EL.inkSoft;
-    ctx.fillText(s.roleTh, sx, sigY + 62);
+  // Team, element and dates as labelled fields in one row.
+  y += 34;
+  const fields: { label: string; value: string; color: string }[] = [];
+  if (c.teamName) fields.push({ label: "[ TEAM ]", value: teamLine(printable(c.teamName, 48)), color: EL.cream });
+  if (words) fields.push({ label: "[ ELEMENT ]", value: words.th, color: accent });
+  fields.push({ label: "[ DATES ]", value: eventDatesTh(), color: EL.cream });
+  const widths = fields.map((f) => (f.label === "[ TEAM ]" ? 0 : f.label === "[ ELEMENT ]" ? 150 : 250));
+  const fixed = widths.reduce((a, b) => a + b, 0) + (fields.length - 1) * 40;
+  let fx = x;
+  fields.forEach((f, i) => {
+    const w = widths[i] || maxW - fixed;
+    ctx.font = font(15, MONO);
+    ctx.fillStyle = "rgba(243,239,230,0.5)";
+    ctx.fillText(f.label, fx, y);
+    ctx.font = font(fitSize(ctx, f.value, REGULAR, 29, 20, w), REGULAR);
+    ctx.fillStyle = f.color;
+    ctx.fillText(f.value, fx, y + 42);
+    fx += w + 40;
   });
-  const lockup = await image(LOCKUP);
-  const lh = 42;
-  const lw = (lockup.width / lockup.height) * lh;
-  ctx.drawImage(lockup, right - lw, sigY - 30, lw, lh);
-  ctx.font = font(15, MONO);
-  ctx.fillStyle = "rgba(29,33,31,0.55)";
-  ctx.textAlign = "right";
-  ctx.fillText("passionseed.org", right, sigY + 40);
-  ctx.textAlign = "left";
 
-  grain(ctx, W, H, 0.07, seed);
+  // Big's signature, bottom left.
+  await drawSignature(ctx, c, x, 975, 300, { sigH: 96, name: 20, title: 17 });
+
+  // The serial, under the signer.
+  ctx.font = font(13, MONO);
+  ctx.fillStyle = "rgba(243,239,230,0.45)";
+  ctx.fillText(`No. ${c.serial}  ·  passionseed.org`, x, bandTop - 22);
+
+  grain(ctx, 0, 0, W, bandTop, 0.06, seed);
+
+  // The paper band: who made it happen.
+  ctx.fillStyle = PAPER;
+  ctx.fillRect(0, bandTop, W, BAND_H);
+  const mid = bandTop + BAND_H / 2 + 8;
+  const label = (text: string, lx: number) => {
+    ctx.font = font(14, MONO);
+    ctx.fillStyle = "rgba(29,33,31,0.55)";
+    ctx.fillText(text, lx, bandTop + 34);
+  };
+  label("[ จัดโดย ]", x);
+  let bx = x;
+  bx += drawLogo(ctx, await image(LOGO.passionseedDark), bx, mid, 34) + 40;
+  bx += drawLogo(ctx, await image(LOGO.nextDecadeDark), bx, mid, 52) + 40;
+  // No CSII: the share posters leave it out until CSII approves (Big, 2026-11-28), and no approval is on record.
+  bx += 8;
+  ctx.fillStyle = "rgba(29,33,31,0.18)";
+  ctx.fillRect(bx, bandTop + 26, 1.5, BAND_H - 52);
+  bx += 48;
+  label("[ ผู้สนับสนุน ]", bx);
+  const sponsors = await Promise.all(SPONSOR_LOGOS.map((f) => image(f)));
+  const room = W - 60 - bx;
+  const gap = 30;
+  // Every sponsor gets the same height; the widest ones are capped so the row fits.
+  let h = 44;
+  const rowW = (hh: number) => sponsors.reduce((sum, s) => sum + Math.min(130, (s.width / s.height) * hh), 0) + gap * (sponsors.length - 1);
+  while (rowW(h) > room && h > 24) h -= 2;
+  ctx.save();
+  ctx.globalCompositeOperation = "multiply";
+  for (const s of sponsors) bx += drawLogo(ctx, s, bx, mid, h, 130) + gap;
+  ctx.restore();
+
+  grain(ctx, 0, bandTop, W, BAND_H, 0.03, `${seed}:band`);
   if (c.sample) sampleMark(ctx, W, H, 64);
 }
 
@@ -455,119 +517,106 @@ export async function renderCertificateStory(c: CertificateContent): Promise<Buf
   ensureFonts();
   const W = 1080;
   const H = 1920;
-  const L = look(c.element);
-  const p = L.palette;
   const words = elementWords(c.element);
+  const accent = accentOf(c.element);
   const seed = `${c.serial}:${c.name}:story`;
   const canvas = createCanvas(W, H);
   const ctx = canvas.getContext("2d");
   ctx.textBaseline = "alphabetic";
-  ctx.fillStyle = p.bg;
+  ctx.fillStyle = NIGHT;
   ctx.fillRect(0, 0, W, H);
 
-  // The photo across the top, breaking into pixels at its foot, darker at the head for the tags.
-  const photo = await image(path.join(PHOTO_DIR, L.photo));
-  const shade = () => {
-    const g = ctx.createLinearGradient(0, 0, 0, 900);
-    g.addColorStop(0, "rgba(12,13,12,0.7)");
-    g.addColorStop(0.42, "rgba(12,13,12,0.12)");
-    g.addColorStop(1, "rgba(12,13,12,0.4)");
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, W, 1000);
-  };
-  // Pixels reach y = edge + drift + cell (850) at most, clear of the text block (its first marks start near 910).
-  pixelEdge(ctx, photo, { x: 0, y: 0, w: W, h: 740 }, { axis: "y", edge: 740, cell: 30, depth: 70, drift: 80, colors: L.pixels, seed, overlay: shade });
+  // The orb fills the top; IG's own bar sits over its crown.
+  await drawOrb(ctx, W / 2, 560, 470, c.element);
 
-  // The element's crest rising from the bottom edge, mirrored, under IG's own buttons.
-  if (L.icon) {
-    ctx.save();
-    ctx.translate(0, H);
-    ctx.scale(1, -1);
-    drawCrest(ctx, L.icon, W, 30);
-    ctx.restore();
+  // The element's icon at the lit quarter's outer corner.
+  if (c.element) {
+    const cell = 12;
+    const corner: Record<ElementKey, [number, number]> = {
+      air: [40, 200],
+      fire: [W - 40 - 9 * cell, 200],
+      water: [40, 900],
+      earth: [W - 40 - 9 * cell, 900],
+      aether: [W / 2 - 4.5 * cell, 1050],
+    };
+    if (c.element !== "aether") drawIcon(ctx, c.element, corner[c.element][0], corner[c.element][1], cell, true);
   }
 
-  // IG covers about the top 250 px and the bottom 380 px: everything to read sits between.
+  // IG covers about the top 250 px and the bottom 160 px with its own bar: everything to read sits between.
   const x = 80;
   const right = W - x;
   const maxW = right - x;
-  ctx.font = font(28, MONO);
-  ctx.fillStyle = EL.cream;
-  ctx.fillText(`[ ${ELEMENTAL.series.toUpperCase()} ]`, x, 300);
-  ctx.fillStyle = EL.creamSoft;
-  ctx.fillText(`// ${ELEMENTAL.edition.toUpperCase()} ${ELEMENTAL.startDate.slice(0, 4)}`, x, 342);
+  let y = 1135;
 
-  if (L.icon) drawIcon(ctx, L.icon, right - 9 * 22, 450, 22, true);
+  const elemental = await image(LOGO.elementalLight);
+  drawLogo(ctx, elemental, x, y - 14, 48);
+  ctx.font = font(20, MONO);
+  ctx.fillStyle = accent;
+  ctx.textAlign = "right";
+  ctx.fillText("[ CERTIFICATE ]", right, y - 4);
+  ctx.textAlign = "left";
 
-  // The text block starts below the pixels (y = 1000) and must end above the footer:
-  // the name takes the biggest size that fits in one line, or else in two, without cutting a word.
-  const footerTop = 1470;
-  const top = 950;
+  // The block (name, team, element, two body lines) must end above the signature (its ink starts near 1600).
   const name = printable(c.name, 60);
-  const rest = (c.teamName ? 62 : 0) + (words ? 72 : 0) + 50;
-  const blockFits = (size: number, lines: number) => top + 34 + size * 0.95 + (lines - 1) * size * 1.08 + 104 + rest <= footerTop - 40;
-  let size = fitSize(ctx, name, LIGHT, 150, 84, maxW);
-  while (!blockFits(size, 1) && size > 84) size -= 4;
-  ctx.font = font(size, LIGHT);
-  let nameLines = [name];
-  if (ctx.measureText(name).width > maxW) {
-    size = 96;
-    for (;;) {
-      ctx.font = font(size, LIGHT);
-      nameLines = wrapText(ctx, name, maxW, 2);
-      const cut = nameLines.join("").replace(/…$/, "").replace(/\s/g, "").length < name.replace(/\s/g, "").length || nameLines.some((l) => l.endsWith("…"));
-      if ((!cut && blockFits(size, nameLines.length)) || size <= 56) break;
-      size -= 4;
-    }
+  const rest = 86 + (c.teamName ? 60 : 0) + (words ? 60 : 0) + 42;
+  const ends = (size: number, lines: number) => y + 40 + size * 0.98 + (lines - 1) * size * 1.08 + rest;
+  let fitted = fitName(ctx, name, maxW, 120, 76, 84);
+  while (ends(fitted.size, fitted.lines.length) > 1570 && fitted.size > 56) {
+    const smaller = fitted.size - 4;
+    ctx.font = font(smaller, LIGHT);
+    fitted = { size: smaller, lines: ctx.measureText(name).width <= maxW ? [name] : (nameLines(ctx, name, maxW) ?? [name]) };
   }
-  const nameStep = size * 1.08;
-  let y = top;
-
-  ctx.font = font(50, REGULAR);
-  ctx.fillStyle = p.accent;
-  ctx.fillText(CERT_COPY.storyKicker, x, y);
-
-  ctx.font = font(size, LIGHT);
-  ctx.fillStyle = p.ink;
-  y += 34 + size * 0.95;
-  nameLines.forEach((line, i) => ctx.fillText(line, x - size * 0.03, y + i * nameStep));
-  y += (nameLines.length - 1) * nameStep + 104;
+  ctx.font = font(fitted.size, LIGHT);
+  ctx.fillStyle = EL.cream;
+  y += 40 + fitted.size * 0.98;
+  const step = fitted.size * 1.08;
+  fitted.lines.forEach((line, i) => ctx.fillText(line, x - fitted.size * 0.03, y + i * step));
+  y += (fitted.lines.length - 1) * step + 86;
 
   if (c.teamName) {
     const team = teamLine(printable(c.teamName, 48));
-    ctx.font = font(fitSize(ctx, team, REGULAR, 48, 30, maxW), REGULAR);
-    ctx.fillStyle = p.ink;
+    ctx.font = font(fitSize(ctx, team, REGULAR, 44, 28, maxW), REGULAR);
+    ctx.fillStyle = EL.cream;
     ctx.fillText(team, x, y);
-    y += 62;
+    y += 60;
   }
   if (words) {
-    ctx.font = font(44, REGULAR);
-    ctx.fillStyle = p.accent;
+    ctx.font = font(40, REGULAR);
+    ctx.fillStyle = accent;
     ctx.fillText(words.th, x, y);
     const w = ctx.measureText(words.th).width;
-    ctx.font = font(26, MONO);
-    ctx.fillStyle = p.soft;
-    ctx.fillText(`/ ${words.en}`, x + w + 20, y);
-    y += 72;
+    ctx.font = font(22, MONO);
+    ctx.fillStyle = EL.creamSoft;
+    ctx.fillText(`/ ${words.en}`, x + w + 18, y);
+    y += 60;
   }
+  const body = `${CERT_COPY.storyBodyTh} ${CERT_COPY.eventName}`;
+  ctx.font = font(fitSize(ctx, body, REGULAR, 28, 22, maxW), REGULAR);
+  ctx.fillStyle = EL.creamSoft;
+  ctx.fillText(body, x, y);
+  ctx.fillText(eventDatesTh(), x, y + 42);
 
-  ctx.font = font(32, REGULAR);
-  ctx.fillStyle = p.soft;
-  ctx.fillText(CERT_COPY.storyBodyTh, x, y);
-  ctx.fillText(`${ELEMENTAL.series}: ${ELEMENTAL.edition} Hackathon · ${eventDatesTh()}`, x, y + 50);
+  // Signature, then our logos in a row above IG's reply bar.
+  const sigLine = 1690;
+  await drawSignature(ctx, c, x, sigLine, 300, { sigH: 92, name: 22, title: 18 });
+  const logoMid = sigLine - 24;
+  let lx = right;
+  const place = async (img: Image | Canvas, h: number) => {
+    const w = (img.width / img.height) * h;
+    lx -= w;
+    drawLogo(ctx, img, lx, logoMid, h);
+    lx -= 34;
+  };
+  await place(await image(LOGO.nextDecadeLight), 46);
+  await place(await image(LOGO.passionseedLight), 28);
 
-  // The footer, above IG's own buttons.
-  const seedImg = await image(SEED);
-  ctx.drawImage(seedImg, x, footerTop + 16, 48, 48);
-  ctx.font = font(24, MONO);
-  ctx.fillStyle = p.soft;
-  ctx.fillText(CERT_COPY.site, x + 66, footerTop + 49);
+  ctx.font = font(18, MONO);
+  ctx.fillStyle = "rgba(243,239,230,0.5)";
   ctx.textAlign = "right";
-  ctx.font = font(20, MONO);
-  ctx.fillText(`No. ${c.serial}`, right, footerTop + 98);
+  ctx.fillText(`No. ${c.serial}`, right, sigLine + 62);
   ctx.textAlign = "left";
 
-  grain(ctx, W, H, 0.09, seed);
+  grain(ctx, 0, 0, W, H, 0.07, seed);
   if (c.sample) sampleMark(ctx, W, H, 64);
   return canvas.toBuffer("image/png");
 }

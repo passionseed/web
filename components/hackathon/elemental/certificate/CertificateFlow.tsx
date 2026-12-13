@@ -21,6 +21,17 @@ type Phase = "intro" | "form" | "certificate";
  * five-step form, then the certificate with its reveal. A student who has
  * already answered lands straight on the certificate.
  */
+
+/** The page's motion: steps fading in, and the question games (roads, hops, shakes, lines drawing, sparks). */
+const CERTIFICATE_KEYFRAMES = [
+  "@keyframes elFadeUp { from { opacity: 0; transform: translateY(12px) } to { opacity: 1; transform: none } }",
+  "@keyframes elRoad { to { stroke-dashoffset: -28 } }",
+  "@keyframes elHop { 0% { transform: translateY(0) } 40% { transform: translateY(-8px) } 100% { transform: translateY(0) } }",
+  "@keyframes elShake { 0%, 100% { transform: translateX(0) } 25% { transform: translateX(-4px) } 75% { transform: translateX(4px) } }",
+  "@keyframes elDraw { from { stroke-dashoffset: 1 } to { stroke-dashoffset: 0 } }",
+  "@keyframes elPop { 0% { transform: scale(0) rotate(-30deg) } 100% { transform: scale(1) rotate(0) } }",
+].join("\n");
+
 export function CertificateFlow({ state, api, imageUrl, draftKey }: { state: CertificatePageState; api: FeedbackApi; imageUrl: ImageUrl; draftKey: string }) {
   const [record, setRecord] = useState<FeedbackRecord | null>(state.feedback);
   const submitted = Boolean(record?.submittedAt);
@@ -30,7 +41,7 @@ export function CertificateFlow({ state, api, imageUrl, draftKey }: { state: Cer
 
   return (
     <>
-      <style>{`@keyframes elFadeUp { from { opacity: 0; transform: translateY(12px) } to { opacity: 1; transform: none } }`}</style>
+      <style>{CERTIFICATE_KEYFRAMES}</style>
       {phase === "intro" && <Intro state={state} draft={record} onStart={() => {
             setPhase("form");
             window.scrollTo({ top: 0 });
@@ -92,7 +103,7 @@ function Intro({ state, draft, onStart }: { state: CertificatePageState; draft: 
       title: "ส่งผลงานเข้าแกลเลอรี",
       body: gate === "no_handin" ? "ยังไม่พบผลงานของทีมเรา ตอบแบบสอบถามได้ แต่เกียรติบัตรต้องรอผลงานก่อน" : "ทีมเราส่งผลงานแล้ว",
     },
-    { done: false, title: "ตอบแบบสอบถาม", body: `${STEP_COUNT} ขั้น ประมาณ 3 นาที บันทึกให้ทุกขั้น ออกแล้วกลับมาทำต่อได้` },
+    { done: false, title: "ตอบแบบสอบถาม", body: `${STEP_COUNT} ขั้น ประมาณ 4 นาที แตะ ลาก เลือกเป็นส่วนใหญ่ บันทึกให้ทุกขั้น ออกแล้วกลับมาทำต่อได้` },
     {
       done: gate === "parent" ? "wait" : false,
       title: "รับเกียรติบัตร",

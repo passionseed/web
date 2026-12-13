@@ -12,6 +12,7 @@ import {
   certificateNameSchema,
   firstMissing,
   type Answers,
+  type Question,
   type CertificateFacts,
   type CertificateGate,
   type FeedbackRecord,
@@ -165,7 +166,9 @@ export function FeedbackForm({
   const isName = step === FEEDBACK_STEPS.length;
   const current = isName ? NAME_STEP : FEEDBACK_STEPS[step];
   const color = accent(current.element);
-  const firstNumber = FEEDBACK_STEPS.slice(0, step).reduce((n, s) => n + s.questions.length, 1);
+  // Numbers count what the student sees: the reason map's own node is part of the map.
+  const shown = (qs: readonly Question[]) => qs.filter((q) => !(q.kind === "text" && q.widget === "mapNode"));
+  const firstNumber = FEEDBACK_STEPS.slice(0, step).reduce((n, s) => n + shown(s.questions).length, 1);
   const primary = primaryButton();
   const ghost = ghostButton(false);
 
@@ -178,7 +181,7 @@ export function FeedbackForm({
       <div className="mt-6 flex items-end justify-between gap-4">
         <div>
           <Tag color={color}>
-            [ {String(step + 1).padStart(2, "0")} / {String(STEP_COUNT).padStart(2, "0")} ] // {current.element}
+            [ {String(step + 1).padStart(2, "0")} / {String(STEP_COUNT).padStart(2, "0")} ] // {current.element ?? "certificate"}
           </Tag>
           <h2 id="feedback-step-title" ref={headingRef} tabIndex={-1} className="mt-1 text-[40px] leading-[1.15] outline-none" style={display}>
             {isName ? COPY.nameTitle : current.title}
@@ -190,9 +193,18 @@ export function FeedbackForm({
       </div>
 
       {!isName ? (
-        <div key={step} className="mt-5 grid gap-4 motion-safe:animate-[elFadeUp_360ms_ease-out]">
-          {FEEDBACK_STEPS[step].questions.map((q, i) => (
-            <QuestionField key={q.id} q={q} n={firstNumber + i} value={answers[q.id]} error={errors[q.id]} color={color} onChange={(v) => setAnswer(q.id, v)} />
+        <div key={step} className="mt-8 grid gap-12 motion-safe:animate-[elFadeUp_360ms_ease-out]">
+          {shown(FEEDBACK_STEPS[step].questions).map((q, i) => (
+            <QuestionField
+              key={q.id}
+              q={q}
+              n={firstNumber + i}
+              answers={answers}
+              error={errors[q.id]}
+              color={color}
+              onChange={(v) => setAnswer(q.id, v)}
+              onAnswer={setAnswer}
+            />
           ))}
         </div>
       ) : (

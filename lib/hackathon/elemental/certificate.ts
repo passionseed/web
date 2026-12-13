@@ -9,8 +9,7 @@ import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
  * only the name the student typed or confirmed, the team name and the
  * element. No school, contact, photo or project details.
  *
- * DRAFT copy: the wording below waits for Big's OK. The signatories are
- * unknown and print as an obvious placeholder until Big names them.
+ * DRAFT copy: the wording below waits for Big's OK.
  */
 
 export type CertificateFormat = "story" | "print" | "pdf";
@@ -28,6 +27,7 @@ export type CertificateContent = {
   serial: string;
   /** The demo: marked ตัวอย่าง / SAMPLE across the whole image. */
   sample?: boolean;
+  signer?: CertificateSigner;
 };
 
 /** "4 ถึง 12 ธันวาคม 2569", from the event's dates in facts.ts (Buddhist year). */
@@ -44,19 +44,56 @@ export const CERT_COPY = {
   titleEn: "Certificate of Participation",
   presentedTh: "มอบให้ไว้เพื่อแสดงว่า",
   bodyTh: `ได้ร่วมแข่งขันและส่งผลงานใน ${ELEMENTAL.series}: ${ELEMENTAL.edition} Hackathon`,
+  bodyLeadTh: "ได้ร่วมแข่งขันและส่งผลงานใน",
+  eventName: `${ELEMENTAL.series}: ${ELEMENTAL.edition} Hackathon`,
   storyKicker: "เกียรติบัตร",
   storyBodyTh: "ร่วมแข่งขันและส่งผลงานใน",
   site: "passionseed.org/hackathon/elemental",
 } as const;
 
 /**
- * Who signs. Unknown: Big to confirm names, roles and signature images. Each
- * prints as a visible placeholder until then.
+ * Who signs: the signer, title and signature Big set for the Demo Day letters
+ * (admin, Demo Day page; private storage), read when a certificate is drawn.
+ * The signature image never ships in this public repo, and the public demo
+ * never draws it: anyone can type any name there.
  */
-export const CERT_SIGNERS: readonly { nameTh: string; roleTh: string; placeholder: boolean }[] = [
-  { nameTh: "ชื่อผู้ลงนาม (รอยืนยัน)", roleTh: "ตำแหน่ง (รอยืนยัน)", placeholder: true },
-  { nameTh: "ชื่อผู้ลงนาม (รอยืนยัน)", roleTh: "ตำแหน่ง (รอยืนยัน)", placeholder: true },
+export type CertificateSigner = { name: string; title: string; signature?: Uint8Array | null };
+
+/** What the letters record when nothing is set: Big signs as co-founder. */
+export const CERT_SIGNER_FALLBACK: CertificateSigner = { name: "Bunyasit Fang", title: "กรรมการและผู้ร่วมก่อตั้ง PassionSeed" };
+
+/**
+ * The logos on the certificate's paper band. Organisers: PassionSeed and The
+ * Next Decade. No CSII: the share posters leave it out until CSII approves
+ * (Big, 2026-11-28) and no approval is on record. Sponsors: those with a logo
+ * file on the press page (Big, 2026-12-11), trimmed where a trim exists.
+ */
+export const CERT_LOGOS = {
+  elementalLight: "/hackathon/elemental/press/elemental-hackathon-logo-light.png",
+  passionseedDark: "/hackathon/elemental/press/passionseed-wordmark-dark.png",
+  passionseedLight: "/hackathon/elemental/press/passionseed-wordmark-light.png",
+  nextDecadeDark: "/hackathon/elemental/press/the-next-decade-dark.png",
+  nextDecadeLight: "/hackathon/elemental/press/the-next-decade-light.png",
+} as const;
+
+export const CERT_SPONSOR_LOGOS: readonly string[] = [
+  "/hackathon/elemental/sponsor/airgradient-blue.svg",
+  "/hackathon/elemental/sponsor/gepp-trim.png",
+  "/hackathon/elemental/sponsor/yintian-trim.png",
+  "/hackathon/elemental/sponsor/dhas-trim.png",
+  "/hackathon/elemental/sponsor/delalita-trim.png",
+  "/hackathon/elemental/sponsor/cocori-trim.png",
+  "/hackathon/elemental/sponsor/ai-kid-school-trim.png",
+  "/hackathon/elemental/sponsor/rdcw-slip-verify-trim.png",
 ];
+
+/** The orb's four quarters (the quad key art), each a tile holding one quarter of the circle. */
+export const CERT_ORB_TILES = [
+  { key: "air", src: "/hackathon/poster/elemental/quad/air.png" },
+  { key: "fire", src: "/hackathon/poster/elemental/quad/fire.png" },
+  { key: "water", src: "/hackathon/poster/elemental/quad/water.png" },
+  { key: "earth", src: "/hackathon/poster/elemental/quad/earth.png" },
+] as const;
 
 /** Letters, marks, digits, punctuation and spaces only: emoji and symbols the fonts can't draw are dropped. */
 export function printable(text: string, max: number): string {

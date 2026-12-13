@@ -3,13 +3,17 @@ import { EL_GROUND as G } from "@/components/hackathon/poster/elemental/brand";
 import { FEEDBACK_STEPS, NAME_STEP, STEP_COUNT } from "@/lib/hackathon/elemental/feedback";
 
 import { accent, mono } from "./ui";
+import { Glyph } from "./widgets/shared";
 
-const STEPS = [...FEEDBACK_STEPS.map((s) => ({ element: s.element, title: s.title })), NAME_STEP];
+const STEPS: { element: (typeof FEEDBACK_STEPS)[number]["element"] | null; title: string }[] = [...FEEDBACK_STEPS.map((s) => ({ element: s.element, title: s.title })), NAME_STEP];
+
+/** The certificate's seal, the last stop after the five elements. */
+const SEAL = ["..#####..", ".#.....#.", "#..###..#", "#.#...#.#", "#.#...#.#", "#..###..#", ".#.....#.", "..#####..", "..#...#..", ".#.....#."];
 
 /**
- * The form's progress as the five elements: each step lights its element up,
- * Earth to Aether. Done steps keep their colour, the current one is marked,
- * the rest wait in grey.
+ * The form's progress as the five elements, then the seal: each step lights
+ * its element up, Earth to Aether. Done steps keep their colour, the current
+ * one is marked, the rest wait in grey.
  */
 export function ElementProgress({ step }: { step: number }) {
   return (
@@ -20,13 +24,13 @@ export function ElementProgress({ step }: { step: number }) {
       aria-valuenow={step + 1}
       aria-valuetext={`ขั้น ${step + 1} จาก ${STEP_COUNT}: ${STEPS[step]?.title ?? ""}`}
     >
-      <ol className="grid grid-cols-5 gap-1">
+      <ol className="grid grid-cols-6 gap-0.5">
         {STEPS.map((s, i) => {
           const done = i < step;
           const current = i === step;
           const lit = done || current;
           return (
-            <li key={s.element} className="flex flex-col items-center gap-1.5">
+            <li key={s.element ?? "seal"} className="flex flex-col items-center gap-1.5">
               <span
                 className="flex h-11 w-11 items-center justify-center rounded-full transition-[background-color,transform] duration-300"
                 style={{
@@ -35,9 +39,13 @@ export function ElementProgress({ step }: { step: number }) {
                   transform: current ? "scale(1.06)" : "none",
                 }}
               >
-                <ElementIcon element={s.element} size={22} id={`progress-${s.element}`} color={lit ? undefined : "rgba(243,239,230,0.2)"} />
+                {s.element ? (
+                  <ElementIcon element={s.element} size={22} id={`progress-${s.element}`} color={lit ? undefined : "rgba(243,239,230,0.2)"} />
+                ) : (
+                  <Glyph rows={SEAL} color={lit ? accent(null) : "rgba(243,239,230,0.2)"} cell={2.2} />
+                )}
               </span>
-              <span className="text-center text-[12px] leading-normal" style={{ color: lit ? G.text : G.fine, fontWeight: current ? 600 : 400 }}>
+              <span className="text-center text-[11px] leading-normal sm:text-[12px]" style={{ color: lit ? G.text : G.fine, fontWeight: current ? 600 : 400 }}>
                 {s.title}
               </span>
             </li>

@@ -21,6 +21,7 @@ import { nps, summarizeFeedback } from "../feedback-summary";
 const FULL = {
   overall: 5,
   recommend: 9,
+  reasons: ["real_problem", "time"],
   projectStage: "working",
   confidence: 4,
   helped: ["mentors", "island"],
@@ -29,9 +30,18 @@ const FULL = {
 };
 
 describe("Elemental feedback form", () => {
-  it("has five steps, one per element, the last one being the name", () => {
-    expect(STEP_COUNT).toBe(5);
-    expect(FEEDBACK_STEPS.map((s) => s.element)).toEqual(["earth", "water", "air", "fire"]);
+  it("has one step per element, Earth to Aether, then the name", () => {
+    expect(STEP_COUNT).toBe(6);
+    expect(FEEDBACK_STEPS.map((s) => s.element)).toEqual(["earth", "water", "air", "fire", "aether"]);
+  });
+
+  it("gives every question its own game", () => {
+    for (const q of QUESTIONS) expect(q.widget).toBeTruthy();
+  });
+
+  it("caps the reason map at five links", () => {
+    expect(finalAnswersSchema.safeParse({ ...FULL, reasons: ["real_problem", "team", "mentors", "owners", "fun", "time"] }).success).toBe(false);
+    expect(finalAnswersSchema.safeParse({ ...FULL, reasons: [] }).success).toBe(false);
   });
 
   it("never asks for a name, school or contact", () => {
@@ -45,7 +55,8 @@ describe("Elemental feedback form", () => {
     expect(firstMissing(0, {})?.id).toBe("overall");
     expect(firstMissing(0, { overall: 4 })?.id).toBe("recommend");
     expect(firstMissing(0, { overall: 4, recommend: 0 })).toBeNull();
-    expect(firstMissing(2, { helped: ["mentors"] })).toBeNull();
+    expect(firstMissing(1, { reasonOther: "x" })?.id).toBe("reasons");
+    expect(firstMissing(3, { helped: ["mentors"] })).toBeNull();
     expect(firstMissing(9, {})).toBeNull();
   });
 
@@ -65,7 +76,7 @@ describe("Elemental feedback form", () => {
 
   it("saves a partial draft but needs every required answer to submit", () => {
     expect(saveFeedbackSchema.safeParse({ action: "draft", step: 1, answers: { overall: 3 } }).success).toBe(true);
-    expect(saveFeedbackSchema.safeParse({ action: "draft", step: 5, answers: {} }).success).toBe(false);
+    expect(saveFeedbackSchema.safeParse({ action: "draft", step: 6, answers: {} }).success).toBe(false);
     expect(saveFeedbackSchema.safeParse({ action: "submit", answers: { overall: 3 }, certificateName: "Mint" }).success).toBe(false);
     expect(saveFeedbackSchema.safeParse({ action: "submit", answers: FULL, certificateName: "Mint" }).success).toBe(true);
   });

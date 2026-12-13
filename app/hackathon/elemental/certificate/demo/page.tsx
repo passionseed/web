@@ -37,7 +37,13 @@ const SAMPLE_TEAM = "น้ำใสไร้สารพิษ";
 
 function fixture(state: DemoState, element: ElementKey | null): CertificatePageState {
   const now = new Date().toISOString();
-  const draft: FeedbackRecord = { answers: { overall: 5, recommend: 9, projectStage: "working", confidence: 4 }, step: 2, certificateName: null, submittedAt: null, updatedAt: now };
+  const draft: FeedbackRecord = {
+    answers: { overall: 4, recommend: 8, reasons: ["real_problem", "mentors", "time"], reasonOther: "ได้เพื่อนต่างโรงเรียน", projectStage: "working" },
+    step: 2,
+    certificateName: null,
+    submittedAt: null,
+    updatedAt: now,
+  };
   const done: FeedbackRecord = { answers: { overall: 5, recommend: 9 }, step: 4, certificateName: SAMPLE_NAME, submittedAt: now, updatedAt: now };
   return {
     gate: state === "no_handin" ? "no_handin" : state === "parent" ? "parent" : "open",

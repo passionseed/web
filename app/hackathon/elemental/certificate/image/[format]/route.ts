@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 
 import { CERTIFICATE_CONTENT_TYPE, certificateFilename, certificateSerial, isCertificateFormat } from "@/lib/hackathon/elemental/certificate";
 import { renderCertificateLandscape, renderCertificatePdf, renderCertificateStory } from "@/lib/og/elemental-certificate";
+import { loadCertificateSigner } from "@/lib/supabase/elemental-demo-day-letters";
 import { loadCertificateOwner } from "@/lib/supabase/elemental-feedback";
 import { createClient } from "@/utils/supabase/server";
 
@@ -24,7 +25,10 @@ export async function GET(request: Request, { params }: { params: Promise<{ form
     const owner = await loadCertificateOwner(user);
     const name = owner?.state.feedback?.submittedAt ? owner.state.feedback.certificateName : null;
     if (!owner || owner.state.gate !== "open" || !name) return new Response("Not available", { status: 403 });
+    // A signer that won't load still gives the student a certificate, with the fallback name and no image.
+    const signer = await loadCertificateSigner().catch(() => undefined);
     const content = {
+      signer,
       name,
       teamName: owner.state.facts.teamName,
       element: owner.state.facts.element,

@@ -108,9 +108,10 @@ const nextConfig = {
     // The Elemental certificate (lib/og/elemental-certificate.ts): Thai fonts, the element photos and the logos.
     "/hackathon/elemental/certificate/**": [
       "./lib/shift-round/certificate/fonts/*.ttf",
-      "./lib/hackathon/elemental/letter-assets/*.png",
-      "./public/hackathon/poster/elemental/bg/*.jpg",
-      "./public/hackathon/poster/elemental/qa/passionseed-seed.png",
+      "./public/hackathon/poster/elemental/quad/*.png",
+      "./public/hackathon/elemental/press/*.png",
+      "./public/hackathon/elemental/sponsor/*-trim.png",
+      "./public/hackathon/elemental/sponsor/airgradient-blue.svg",
     ],
   },
   // Native Skia binding for the SHIFT certificate renderer: load from node_modules, never bundle.

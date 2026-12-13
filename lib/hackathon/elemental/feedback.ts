@@ -15,22 +15,61 @@ import type { ElementKey } from "@/components/hackathon/elemental/media";
  * mentors, the owner Q&A, the team's Discord room, the island and the AI
  * tools guide.
  *
- * Five steps, one per element, so the progress bar is the five elements
- * lighting up. Answers are stored as one JSON object keyed by question id.
- * Change a question's meaning only together with FEEDBACK_FORM_VERSION.
+ * Every question has its own small game, named by `widget` (Big, 2026-12-13:
+ * "not just multiple choice and a text box"): lighting the orb, friends
+ * walking onto the island, a reason map, the project's trail, stairs, sparks
+ * on the event map, a sentence to finish, a fork in the road, a raised hand
+ * and a message in a bottle. Under each is a plain scale, choice, multi-pick
+ * or text, so staff totals and validation stay simple.
+ *
+ * Five question steps, one per element, then the name. Answers are stored as
+ * one JSON object keyed by question id. Change a question's meaning only
+ * together with FEEDBACK_FORM_VERSION.
  *
  * Privacy (participants are minors): no question asks for a name, school,
  * contact or family detail. Staff see totals only (/admin/hackathon/feedback).
  */
 
-export const FEEDBACK_FORM_VERSION = "2026-12-13";
+export const FEEDBACK_FORM_VERSION = "2026-12-13.2";
 
 export type Option = { value: string; th: string };
+export type ReasonOption = Option & { side: "like" | "block" };
 
-export type ScaleQuestion = { kind: "scale"; id: string; th: string; min: number; max: number; lowTh: string; highTh: string };
-export type ChoiceQuestion = { kind: "choice"; id: string; th: string; options: readonly Option[] };
-export type MultiQuestion = { kind: "multi"; id: string; th: string; hint: string; options: readonly Option[]; max: number };
-export type TextQuestion = { kind: "text"; id: string; th: string; hint: string; max: number };
+export type ScaleQuestion = {
+  kind: "scale";
+  id: string;
+  th: string;
+  min: number;
+  max: number;
+  lowTh: string;
+  highTh: string;
+  widget: "orb" | "friends" | "stairs";
+  /** One word per point, shown big as the student picks. */
+  levelsTh?: readonly string[];
+};
+export type ChoiceQuestion = { kind: "choice"; id: string; th: string; options: readonly Option[]; widget: "trail" | "fork" | "hands" };
+export type MultiQuestion = {
+  kind: "multi";
+  id: string;
+  th: string;
+  hint: string;
+  options: readonly (Option | ReasonOption)[];
+  max: number;
+  widget: "reasonMap" | "sparks";
+};
+export type TextQuestion = {
+  kind: "text";
+  id: string;
+  th: string;
+  hint: string;
+  max: number;
+  widget: "sentence" | "bottle" | "mapNode";
+  /** The sentence around the blank (widget "sentence"). */
+  prefix?: string;
+  suffix?: string;
+  /** Tap to drop into the blank. */
+  suggestions?: readonly string[];
+};
 export type Question = ScaleQuestion | ChoiceQuestion | MultiQuestion | TextQuestion;
 
 export type FeedbackStep = {
@@ -40,91 +79,157 @@ export type FeedbackStep = {
   questions: readonly Question[];
 };
 
+export const REASON_OPTIONS: readonly ReasonOption[] = [
+  { value: "real_problem", th: "ได้แก้ปัญหาจริง", side: "like" },
+  { value: "team", th: "ได้ทีมดี", side: "like" },
+  { value: "mentors", th: "พี่ mentor ช่วยได้จริง", side: "like" },
+  { value: "owners", th: "ได้คุยกับเจ้าของโจทย์", side: "like" },
+  { value: "portfolio", th: "ได้ผลงานใส่พอร์ต", side: "like" },
+  { value: "ai", th: "ได้ลองเครื่องมือ AI", side: "like" },
+  { value: "fun", th: "สนุก", side: "like" },
+  { value: "time", th: "เวลาน้อยไป", side: "block" },
+  { value: "unclear", th: "โจทย์ไม่ค่อยชัด", side: "block" },
+  { value: "team_gap", th: "ทีมไม่ค่อยลงตัว", side: "block" },
+  { value: "discord", th: "Discord ใช้ยาก", side: "block" },
+  { value: "school", th: "ชนกับเรียนหรือสอบ", side: "block" },
+  { value: "online", th: "ออนไลน์แล้วไม่ค่อยอิน", side: "block" },
+];
+
 export const FEEDBACK_STEPS: readonly FeedbackStep[] = [
   {
     element: "earth",
     title: "ภาพรวม",
     questions: [
-      { kind: "scale", id: "overall", th: "โดยรวม Elemental เป็นยังไงบ้าง", min: 1, max: 5, lowTh: "ไม่โอเคเลย", highTh: "ดีมาก" },
-      { kind: "scale", id: "recommend", th: "ถ้ามีงานแบบนี้อีก จะชวนเพื่อนมาไหม", min: 0, max: 10, lowTh: "ไม่ชวนแน่นอน", highTh: "ชวนแน่นอน" },
+      {
+        kind: "scale",
+        id: "overall",
+        widget: "orb",
+        th: "โดยรวม Elemental เป็นยังไง",
+        min: 1,
+        max: 5,
+        lowTh: "ไม่โอเคเลย",
+        highTh: "ดีมาก",
+        levelsTh: ["ไม่โอเคเลย", "พอได้", "โอเค", "ดี", "ดีมาก"],
+      },
+      { kind: "scale", id: "recommend", widget: "friends", th: "ถ้ามีอีกรอบ จะชวนเพื่อนมาไหม", min: 0, max: 10, lowTh: "ไม่ชวนเลย", highTh: "ชวนแน่นอน" },
     ],
   },
   {
     element: "water",
+    title: "เหตุผล",
+    questions: [
+      {
+        kind: "multi",
+        id: "reasons",
+        widget: "reasonMap",
+        th: "อะไรทำให้รู้สึกแบบนี้",
+        hint: "แตะเพื่อโยงเข้าแผนที่ ได้สูงสุด 5 ข้อ ทั้งที่ชอบและที่ติด",
+        max: 5,
+        options: REASON_OPTIONS,
+      },
+      { kind: "text", id: "reasonOther", widget: "mapNode", th: "เหตุผลอื่น", hint: "เพิ่มเองได้ 1 ข้อ", max: 120 },
+    ],
+  },
+  {
+    element: "air",
     title: "ผลงาน",
     questions: [
       {
         kind: "choice",
         id: "projectStage",
-        th: "ผลงานของทีมไปถึงไหนแล้ว",
+        widget: "trail",
+        th: "ผลงานของทีมเดินมาถึงไหนแล้ว",
         options: [
-          { value: "idea", th: "ยังเป็นไอเดียหรือแผน" },
-          { value: "prototype", th: "มีต้นแบบ แต่ยังใช้งานไม่ได้จริง" },
-          { value: "working", th: "ใช้งานได้ แต่ยังไม่ได้ให้คนที่เจอปัญหาลองใช้" },
-          { value: "tested", th: "ใช้งานได้ และให้คนที่เจอปัญหาลองใช้แล้ว" },
+          { value: "idea", th: "ไอเดียหรือแผน" },
+          { value: "prototype", th: "ต้นแบบ ยังใช้จริงไม่ได้" },
+          { value: "working", th: "ใช้งานได้ ยังไม่มีคนลอง" },
+          { value: "tested", th: "คนที่เจอปัญหาได้ลองใช้แล้ว" },
           { value: "unsure", th: "ไม่แน่ใจ" },
         ],
       },
-      { kind: "scale", id: "confidence", th: "ตอนนี้มั่นใจแค่ไหน ที่จะเริ่มโปรเจกต์ใหม่เองโดยไม่มีพี่ mentor", min: 1, max: 5, lowTh: "ยังไม่มั่นใจ", highTh: "มั่นใจมาก" },
+      {
+        kind: "scale",
+        id: "confidence",
+        widget: "stairs",
+        th: "ถ้าพรุ่งนี้ต้องเริ่มโปรเจกต์ใหม่เอง โดยไม่มีพี่ mentor มั่นใจแค่ไหน",
+        min: 1,
+        max: 5,
+        lowTh: "ยังไม่ไหว",
+        highTh: "ลุยเลย",
+        levelsTh: ["ยังไม่ไหว", "ลังเล", "พอไหว", "มั่นใจ", "ลุยเลย"],
+      },
     ],
   },
   {
-    element: "air",
+    element: "fire",
     title: "สิ่งที่ได้",
     questions: [
       {
         kind: "multi",
         id: "helped",
+        widget: "sparks",
         th: "อะไรช่วยทีมเรามากที่สุด",
-        hint: "เลือกได้สูงสุด 3 ข้อ",
+        hint: "วางประกายไฟได้ 3 ดวง",
         max: 3,
         options: [
-          { value: "ws_interview", th: "เวิร์กช็อปสัมภาษณ์และหากลุ่มลูกค้า" },
+          { value: "ws_interview", th: "เวิร์กช็อปสัมภาษณ์" },
           { value: "ws_build", th: "เวิร์กช็อปสร้างผลงาน" },
-          { value: "ws_pitch", th: "เวิร์กช็อปการนำเสนอ" },
+          { value: "ws_pitch", th: "เวิร์กช็อปนำเสนอ" },
           { value: "mentors", th: "พี่ mentor" },
-          { value: "owner_qa", th: "Q&A กับเจ้าของโจทย์" },
+          { value: "owner_qa", th: "Q&A เจ้าของโจทย์" },
           { value: "team_room", th: "ห้องทีมใน Discord" },
           { value: "island", th: "เกาะ Elemental" },
-          { value: "ai_tools", th: "คู่มือเครื่องมือ AI" },
+          { value: "ai_tools", th: "คู่มือ AI" },
         ],
       },
-      { kind: "text", id: "canDoNow", th: "ตอนนี้ทำอะไรได้ ที่ก่อนมา Elemental ยังทำไม่ได้", hint: "เล่าเป็นงานจริงสักอย่าง สั้นๆ ก็ได้ ข้ามได้", max: 600 },
+      {
+        kind: "text",
+        id: "canDoNow",
+        widget: "sentence",
+        th: "เติมประโยคให้จบ",
+        hint: "เล่าเป็นงานจริงสักอย่าง ข้ามได้",
+        prefix: "ตอนนี้ฉัน",
+        suffix: "ได้แล้ว",
+        suggestions: ["สัมภาษณ์คนที่เจอปัญหา", "ทำต้นแบบด้วย AI", "pitch ต่อหน้ากรรมการ", "ทำงานกับทีมออนไลน์"],
+        max: 300,
+      },
     ],
   },
   {
-    element: "fire",
+    element: "aether",
     title: "ต่อจากนี้",
     questions: [
       {
         kind: "choice",
         id: "continueProject",
-        th: "หลังจบงาน อยากทำอะไรต่อ",
+        widget: "fork",
+        th: "จบงานแล้ว จะเดินทางไหนต่อ",
         options: [
-          { value: "own", th: "ทำผลงานของทีมเราต่อ" },
+          { value: "own", th: "ทำผลงานทีมเราต่อ" },
           { value: "new", th: "เริ่มโปรเจกต์ใหม่" },
-          { value: "join", th: "ไปช่วยโปรเจกต์ของเพื่อน" },
-          { value: "not_now", th: "ยังไม่ตอนนี้" },
+          { value: "join", th: "ไปช่วยโปรเจกต์เพื่อน" },
+          { value: "not_now", th: "พักก่อน" },
         ],
       },
       {
         kind: "choice",
         id: "supportInterest",
-        th: "ถ้ามีที่ให้ทำโปรเจกต์ต่อ โดยมีพี่ช่วยดู สนใจไหม",
+        widget: "hands",
+        th: "ถ้ามีที่ให้ทำโปรเจกต์ต่อ โดยมีพี่ช่วยดู ยกมือไหม",
         options: [
-          { value: "yes", th: "สนใจ" },
+          { value: "yes", th: "ยกเลย" },
           { value: "maybe", th: "อาจจะ" },
-          { value: "no", th: "ไม่สนใจ" },
-          { value: "unsure", th: "ยังไม่แน่ใจ" },
+          { value: "unsure", th: "ยังไม่รู้" },
+          { value: "no", th: "ไม่ยก" },
         ],
       },
-      { kind: "text", id: "changeNext", th: "ถ้าจัดอีกครั้ง อยากให้เปลี่ยนหรือเพิ่มอะไร", hint: "ตรงๆ ได้เลย ข้ามได้", max: 600 },
+      { kind: "text", id: "changeNext", widget: "bottle", th: "ฝากข้อความใส่ขวด: ถ้าจัดอีกครั้ง อยากให้เปลี่ยนหรือเพิ่มอะไร", hint: "ตรงๆ ได้เลย ข้ามได้", max: 600 },
     ],
   },
 ];
 
-/** The fifth step, Aether: the name that goes on the certificate. */
-export const NAME_STEP = { element: "aether" as ElementKey, title: "เกียรติบัตร" };
+/** The last step: the name that goes on the certificate. */
+export const NAME_STEP = { element: null, title: "เกียรติบัตร" } as const;
 
 export const STEP_COUNT = FEEDBACK_STEPS.length + 1;
 
