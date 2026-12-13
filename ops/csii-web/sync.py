@@ -898,6 +898,7 @@ class Reports:
         self.lock = threading.Lock()
         self.pool = ThreadPoolExecutor(1, thread_name_prefix="github")
         self.login = None
+        self.denied = set()  # kinds of call the token was refused, logged once
         try:
             self.records = json.loads(DEPLOYMENTS.read_text())
         except (OSError, ValueError):
@@ -993,48 +994,70 @@ class Reports:
         try:
             with self.lock:
                 record = dict(self.records.get(key) or {})
+            # Each part on its own: a token without Deployments or Commit
+            # statuses permission must not stop the comment.
             if "id" not in record and not forget:
-                deployment = github("POST", f"/repos/{REPO}/deployments", {
-                    "ref": sha,
-                    "environment": "Staging" if slot == "staging" else "Preview",
-                    "description": f"CSII {slot}",
-                    "auto_merge": False,
-                    "required_contexts": [],
-                    "transient_environment": slot != "staging",
-                    "production_environment": False,
-                })[0]
-                record["id"] = deployment["id"]
-                with self.lock:
-                    if key in self.records:
-                        self.records[key]["id"] = deployment["id"]
-                        self._save()
-            link = self._comment(slot, sha, state, log_text, live_sha, record)
+                deployment = self._attempt("deployments", slot, state, sha, lambda: github(
+                    "POST", f"/repos/{REPO}/deployments", {
+                        "ref": sha,
+                        "environment": "Staging" if slot == "staging" else "Preview",
+                        "description": f"CSII {slot}",
+                        "auto_merge": False,
+                        "required_contexts": [],
+                        "transient_environment": slot != "staging",
+                        "production_environment": False,
+                    })[0])
+                if deployment:
+                    record["id"] = deployment["id"]
+                    with self.lock:
+                        if key in self.records:
+                            self.records[key]["id"] = deployment["id"]
+                            self._save()
+            link = self._attempt("pull request comments", slot, state, sha, lambda: self._comment(
+                slot, sha, state, log_text, live_sha, record))
             url = public_url(slot) if state == "success" else None
             if "id" in record:
-                github("POST", f"/repos/{REPO}/deployments/{record['id']}/statuses", {
-                    "state": state,
-                    "description": description[:140],
-                    **({"environment_url": url} if url else {}),
-                    **({"log_url": link} if link else {}),
-                    "auto_inactive": False,
-                })
+                self._attempt("deployments", slot, state, sha, lambda: github(
+                    "POST", f"/repos/{REPO}/deployments/{record['id']}/statuses", {
+                        "state": state,
+                        "description": description[:140],
+                        **({"environment_url": url} if url else {}),
+                        **({"log_url": link} if link else {}),
+                        "auto_inactive": False,
+                    }))
             commit_state = commit_state or {
                 "queued": "pending", "in_progress": "pending",
                 "success": "success", "failure": "failure",
             }.get(state)
             if commit_state:
                 target = url or link
-                github("POST", f"/repos/{REPO}/statuses/{sha}", {
-                    "state": commit_state,
-                    "description": description[:140],
-                    "context": "CSII staging" if slot == "staging" else "CSII preview",
-                    **({"target_url": target} if target else {}),
-                })
-        except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
-            log(f"{slot}: could not report {state} for {sha[:12]} to GitHub: {error}", error=True)
+                self._attempt("commit statuses", slot, state, sha, lambda: github(
+                    "POST", f"/repos/{REPO}/statuses/{sha}", {
+                        "state": commit_state,
+                        "description": description[:140],
+                        "context": "CSII staging" if slot == "staging" else "CSII preview",
+                        **({"target_url": target} if target else {}),
+                    }))
         finally:
             if forget:
                 self._drop(key, state)
+
+    def _attempt(self, what, slot, state, sha, call):
+        """Run one GitHub call; log a failure and return None. A permission
+        the token lacks is logged once, not on every report."""
+        try:
+            return call()
+        except HTTPError as error:
+            if error.code == 403:
+                if what not in self.denied:
+                    self.denied.add(what)
+                    log(f"github.token may not write {what} (HTTP 403); skipping them "
+                        "until it can (see DEPLOYMENT_SETUP.md)", error=True)
+                return None
+            log(f"{slot}: could not report {state} for {sha[:12]} ({what}): {error}", error=True)
+        except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
+            log(f"{slot}: could not report {state} for {sha[:12]} ({what}): {error}", error=True)
+        return None
 
     def _comment(self, slot, sha, state, log_text, live_sha, record):
         """Update the PR's comment, or for a failed staging build comment on
