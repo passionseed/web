@@ -3,15 +3,13 @@
 import { Download, FileText, Loader2, Lock, Pencil, RotateCw, Share2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
-import type { ElementKey } from "@/components/hackathon/elemental/media";
 import { useReducedMotionSafe } from "@/components/hackathon/elemental/use-reduced-motion";
-import { EL, EL_GROUND as G, EL_FIRE } from "@/components/hackathon/poster/elemental/brand";
+import { EL, EL_GROUND as G } from "@/components/hackathon/poster/elemental/brand";
 import { SHIFT_PAYMENT } from "@/lib/content/shift-cohort";
 import { certificateFilename, type CertificateFormat } from "@/lib/hackathon/elemental/certificate";
 import { CERTIFICATE_NAME_MAX, certificateNameSchema, type CertificateFacts, type CertificateGate, type FeedbackRecord } from "@/lib/hackathon/elemental/feedback";
 
 import { errorText, type FeedbackApi } from "./api";
-import { PixelVeil } from "./PixelVeil";
 import { TiltCertificate } from "./TiltCertificate";
 import { Tag, accent, display, ghostButton, primaryButton } from "./ui";
 
@@ -19,19 +17,10 @@ import { Tag, accent, display, ghostButton, primaryButton } from "./ui";
 export type ImageUrl = (format: CertificateFormat, opts?: { download?: boolean; name?: string; layers?: boolean }) => string;
 
 /** Each element's loud pixels, for the reveal (the same families the certificate draws). */
-const VEIL: Record<ElementKey, readonly string[]> = {
-  fire: EL_FIRE,
-  water: [EL.toxicCyan, "#1f7f7a", EL.toxicGreen, "#8fe3dc"],
-  earth: [EL.toxicRust, EL.burnt, "#8a5a32", EL.char],
-  air: [EL.toxicYellow, EL.ash, EL.smoke, EL.smokeDark],
-  aether: [EL.aetherViolet, EL.aetherLilac, EL.aetherGrey, "#6a54c9"],
-};
-
 // DRAFT copy
 const COPY = {
   unlockedTag: "[ UNLOCKED ] // ELEMENTAL 2026",
   title: "เกียรติบัตรของเรา",
-  revealTitle: "ปลดล็อกแล้ว",
   landscape: "แนวนอน สำหรับพิมพ์",
   story: "IG Story",
   saveStory: "ดาวน์โหลดรูปสำหรับ IG Story",
@@ -55,7 +44,6 @@ export function CertificateView({
   record,
   imageUrl,
   api,
-  reveal,
   onRenamed,
   galleryQr,
 }: {
@@ -65,22 +53,16 @@ export function CertificateView({
   record: FeedbackRecord;
   imageUrl: ImageUrl;
   api: FeedbackApi;
-  /** Just submitted: play the pixel reveal once. */
-  reveal: boolean;
+  /** Just submitted. The certificate shows at once either way (Angpao, 2026-12-13). */
+  reveal?: boolean;
   onRenamed: (record: FeedbackRecord) => void;
 }) {
   const reduced = useReducedMotionSafe();
   const [format, setFormat] = useState<"print" | "story">("print");
-  const [revealed, setRevealed] = useState(!reveal);
-  // The actions never stay hidden: if the image is slow or fails, they show anyway.
-  useEffect(() => {
-    if (revealed) return;
-    const t = window.setTimeout(() => setRevealed(true), 6000);
-    return () => window.clearTimeout(t);
-  }, [revealed]);
+  // The certificate and its downloads show at once (Angpao, 2026-12-13): no pixel reveal to sit through first.
+  const revealed = true;
   const name = record.certificateName ?? "";
   const color = accent(facts.element);
-  const colors = facts.element ? VEIL[facts.element] : EL_FIRE;
   const primary = primaryButton();
   const ghost = ghostButton();
 
@@ -89,16 +71,13 @@ export function CertificateView({
       <div>
         <Tag color={color}>{COPY.unlockedTag}</Tag>
         <h1 id="certificate-title" className="mt-2 text-[44px] leading-[1.1] sm:text-[56px]" style={display}>
-          {reveal && !revealed ? COPY.revealTitle : COPY.title}
+          {COPY.title}
         </h1>
       </div>
 
       <FormatSwitch
         value={format}
-        onChange={(f) => {
-          setFormat(f);
-          setRevealed(true);
-        }}
+        onChange={setFormat}
       />
 
       <Preview
@@ -107,11 +86,7 @@ export function CertificateView({
         src={imageUrl(format, { name })}
         layersSrc={format === "print" && !reduced ? imageUrl("print", { name, layers: true }) : null}
         alt={`เกียรติบัตร Elemental ของ ${name}`}
-        veil={
-          reveal && format === "print" && !revealed
-            ? (ready: boolean) => <PixelVeil colors={colors} play={ready} reduced={reduced} seed={name} onDone={() => setRevealed(true)} />
-            : null
-        }
+        veil={null}
       />
 
       <div className={`grid gap-3 transition-opacity duration-500 ${revealed ? "opacity-100" : "pointer-events-none opacity-0"}`} aria-hidden={!revealed}>

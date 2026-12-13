@@ -1,7 +1,7 @@
 import type { ElementKey } from "@/components/hackathon/elemental/media";
 import { ElementIcon } from "@/components/hackathon/poster/elemental/element-icons";
 import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
-import { CERT_COPY, CERT_LOGOS, teamLine } from "@/lib/hackathon/elemental/certificate";
+import { CERT_COPY, CERT_LOGOS, certificateCopy, eventDatesTh, teamLine } from "@/lib/hackathon/elemental/certificate";
 
 import { accent, elementPhoto, elementWords } from "./ui";
 
@@ -12,22 +12,37 @@ const DRIFT: readonly (readonly [number, number, number])[] = [
   [28, 12, 0.35], [34, 24, 0.3], [32, 38, 0.35], [26, 55, 0.5], [37, 70, 0.3], [30, 90, 0.35],
 ];
 
+/** A size on the A4 (1754 units wide) as a share of the preview's width. */
+const u = (units: number) => `${(units / 1754) * 100}cqw`;
+/** A position down the A4 (1240 units tall). */
+const y = (units: number) => `${(units / 1240) * 100}%`;
+
 /**
  * A small live copy of the certificate on the name step, so the student sees
- * their name set in Trirong as they type. The real file is drawn on the
- * server (lib/og/elemental-certificate.ts) with the same layout: the team's
- * place fading into the paper, the Elemental logotype, the name. The
- * signature, the QR and the logos at the foot are left out at this size.
+ * their name set in Trirong as they type. It follows the real file drawn on
+ * the server (lib/og/elemental-certificate.ts, drawLandscape) position for
+ * position: the team's place fading into the paper, the logotype,
+ * "Certificate" and its award line, the name over its rule, the sentence and
+ * the team, element and dates. The signature, the QR and the logos at the
+ * foot are left out at this size.
  */
 export function NamePreview({ name, teamName, element }: { name: string; teamName: string | null; element: ElementKey | null }) {
   const words = elementWords(element);
   const color = accent(element);
+  const copy = certificateCopy("participation", element);
   const fade = "linear-gradient(90deg, #000 0 57%, rgba(0,0,0,0.5) 70%, rgba(0,0,0,0.15) 82%, transparent 92%)";
+  const thai = { fontFamily: EL_FONT.display } as const;
+  const tag = { fontFamily: EL_FONT.mono, fontSize: u(15), color: "rgba(29,33,31,0.55)", letterSpacing: "0.04em" } as const;
+  const fields = [
+    teamName ? { label: "[ TEAM ]", value: teamLine(teamName), grow: true } : null,
+    words ? { label: "[ ELEMENT ]", value: words.th, grow: false } : null,
+    { label: "[ DATES ]", value: eventDatesTh(), grow: false },
+  ].filter((f): f is { label: string; value: string; grow: boolean } => f !== null);
   return (
     <figure
       aria-label="ตัวอย่างเกียรติบัตร"
       className="relative overflow-hidden rounded-lg shadow-[0_20px_60px_-20px_rgba(0,0,0,0.8)]"
-      style={{ aspectRatio: "1754 / 1240", backgroundColor: EL.cream, color: EL.ink }}
+      style={{ aspectRatio: "1754 / 1240", backgroundColor: EL.cream, color: EL.ink, containerType: "inline-size" }}
     >
       {/* eslint-disable-next-line @next/next/no-img-element -- the element's place, whole */}
       <img
@@ -41,30 +56,55 @@ export function NamePreview({ name, teamName, element }: { name: string; teamNam
           <span key={i} className="absolute" style={{ left: `${l}%`, top: `${t}%`, width: `${s}%`, aspectRatio: "1", backgroundColor: color, opacity: 0.9 - (l - 25) / 25 }} />
         ))}
       </div>
-      <div className="absolute bottom-[6%] left-[3.5%]">
+      <div className="absolute left-[3.2%]" style={{ top: y(880) }}>
         {element && <ElementIcon element={element} size={22} id="preview-icon" />}
-        {words && (
-          <p className="mt-1 text-[clamp(12px,3.2vw,18px)] leading-normal" style={{ fontFamily: EL_FONT.display, fontWeight: 200, color: EL.cream }}>
+      </div>
+      {words && (
+        <>
+          <p className="absolute left-[3.2%] whitespace-nowrap leading-none" style={{ ...thai, top: y(1060), fontSize: u(68), fontWeight: 200, color: EL.cream }}>
             {words.th}
           </p>
-        )}
-      </div>
-      <div className="absolute inset-y-0 left-[46.75%] right-[5.7%] flex flex-col justify-center">
+          <p className="absolute left-[3.4%] whitespace-nowrap leading-none" style={{ fontFamily: EL_FONT.mono, top: y(1148), fontSize: u(20), color }}>
+            [ {words.en} ]
+          </p>
+        </>
+      )}
+
+      {/* The text column: x 820 to 1654 of 1754. */}
+      <div className="absolute inset-y-0 left-[46.75%] right-[5.7%]">
         {/* eslint-disable-next-line @next/next/no-img-element -- the event's logotype */}
-        <img src={CERT_LOGOS.elementalDark} alt="" className="mb-[6%] h-auto w-[55%]" aria-hidden="true" />
-        <p className="text-[clamp(16px,5vw,30px)] leading-tight" style={{ fontFamily: EL_FONT.display, fontWeight: 200 }}>
+        <img src={CERT_LOGOS.elementalDark} alt="" className="absolute left-0 w-auto" style={{ top: y(72), height: y(96) }} aria-hidden="true" />
+        <p className="absolute left-0 whitespace-nowrap leading-none" style={{ ...thai, top: y(214), fontSize: u(124), fontWeight: 200 }}>
           {CERT_COPY.title}
         </p>
+        <p className="absolute left-0 whitespace-nowrap italic leading-none" style={{ ...thai, top: y(352), fontSize: u(38), fontWeight: 300, color: EL.inkSoft }}>
+          {copy.award}
+        </p>
+        <p className="absolute left-0 whitespace-nowrap leading-none" style={{ ...thai, top: y(436), fontSize: u(26), color: EL.inkSoft }}>
+          {CERT_COPY.presentedTh}
+        </p>
         <p
-          className="mt-0.5 truncate text-[clamp(14px,4.6vw,28px)] leading-[1.35]"
-          style={{ fontFamily: EL_FONT.display, fontWeight: 200, color: name ? EL.ink : "rgba(29,33,31,0.35)" }}
+          className="absolute inset-x-0 truncate leading-[1.5]"
+          style={{ ...thai, top: y(486), fontSize: u(96), fontWeight: 200, color: name ? EL.ink : "rgba(29,33,31,0.35)" }}
         >
           {name || "ชื่อของเรา"}
         </p>
-        <span className="mt-[2%] block h-px w-full" style={{ backgroundColor: "rgba(29,33,31,0.25)" }} />
-        <p className="mt-[3%] truncate text-[clamp(10px,2.6vw,13px)] leading-normal" style={{ fontFamily: EL_FONT.display }}>
-          {[teamName ? teamLine(teamName) : null, words?.th].filter(Boolean).join(" · ")}
+        <span className="absolute inset-x-0 block" style={{ top: y(629), height: "max(1px, 0.12cqw)", backgroundColor: "rgba(29,33,31,0.25)" }} />
+        <p className="absolute inset-x-0 truncate leading-none" style={{ ...thai, top: y(668), fontSize: u(27) }}>
+          {copy.bodyTh}
         </p>
+        <div className="absolute inset-x-0 flex" style={{ top: y(746), gap: u(40) }}>
+          {fields.map((f) => (
+            <div key={f.label} className={f.grow ? "min-w-0 flex-1" : "shrink-0"}>
+              <p className="whitespace-nowrap leading-none" style={tag}>
+                {f.label}
+              </p>
+              <p className="truncate leading-[1.5]" style={{ ...thai, marginTop: u(10), fontSize: u(28) }}>
+                {f.value}
+              </p>
+            </div>
+          ))}
+        </div>
       </div>
     </figure>
   );
