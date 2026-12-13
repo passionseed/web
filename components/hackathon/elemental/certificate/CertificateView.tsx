@@ -12,9 +12,11 @@ import { CERTIFICATE_NAME_MAX, certificateNameSchema, type CertificateFacts, typ
 
 import { errorText, type FeedbackApi } from "./api";
 import { PixelVeil } from "./PixelVeil";
+import { TiltCertificate } from "./TiltCertificate";
 import { Tag, accent, display, ghostButton, primaryButton } from "./ui";
 
-export type ImageUrl = (format: CertificateFormat, opts?: { download?: boolean; name?: string }) => string;
+/** `layers`: the A4 as the tilt's layer sprite rather than one flat image. */
+export type ImageUrl = (format: CertificateFormat, opts?: { download?: boolean; name?: string; layers?: boolean }) => string;
 
 /** Each element's loud pixels, for the reveal (the same families the certificate draws). */
 const VEIL: Record<ElementKey, readonly string[]> = {
@@ -99,6 +101,7 @@ export function CertificateView({
         key={`${format}:${name}`}
         format={format}
         src={imageUrl(format, { name })}
+        layersSrc={format === "print" && !reduced ? imageUrl("print", { name, layers: true }) : null}
         alt={`เกียรติบัตร Elemental ของ ${name}`}
         veil={
           reveal && format === "print" && !revealed
@@ -158,12 +161,66 @@ function FormatSwitch({ value, onChange }: { value: "print" | "story"; onChange:
   );
 }
 
-/** The image with its own loading and error states; the reveal veil sits on top. */
-function Preview({ format, src, alt, veil }: { format: "print" | "story"; src: string; alt: string; veil: ((ready: boolean) => React.ReactNode) | null }) {
+/**
+ * The image with its own loading and error states; the reveal veil sits on
+ * top. With `layersSrc` (the A4, motion allowed) it is the tilting card.
+ */
+function Preview({
+  format,
+  src,
+  layersSrc,
+  alt,
+  veil,
+}: {
+  format: "print" | "story";
+  src: string;
+  layersSrc: string | null;
+  alt: string;
+  veil: ((ready: boolean) => React.ReactNode) | null;
+}) {
   const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
   const [attempt, setAttempt] = useState(0);
   const story = format === "story";
-  const url = attempt ? `${src}${src.includes("?") ? "&" : "?"}r=${attempt}` : src;
+  const retry = (u: string) => (attempt ? `${u}${u.includes("?") ? "&" : "?"}r=${attempt}` : u);
+  const overlays = (
+    <>
+      {state === "loading" && !veil && (
+        <div className="absolute inset-0 flex items-center justify-center" role="status">
+          <Loader2 className="h-6 w-6 animate-spin" style={{ color: story ? G.fine : EL.inkSoft }} aria-hidden="true" />
+          <span className="sr-only">กำลังทำเกียรติบัตร</span>
+        </div>
+      )}
+      {state === "failed" && (
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-4 text-center" role="alert" style={{ color: story ? G.text : EL.ink }}>
+          <p className="text-[15px]">{COPY.loadFailed}</p>
+          <button
+            type="button"
+            onClick={() => {
+              setState("loading");
+              setAttempt((a) => a + 1);
+            }}
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 text-[14px] font-semibold"
+            style={{ boxShadow: `inset 0 0 0 1px currentColor` }}
+          >
+            <RotateCw className="h-4 w-4" aria-hidden="true" />
+            {COPY.retry}
+          </button>
+        </div>
+      )}
+      {/* During the reveal the certificate waits under its pixels while it is drawn, then they clear. */}
+      {veil && state !== "failed" && veil(state === "ready")}
+    </>
+  );
+
+  if (layersSrc) {
+    return (
+      <div className={`transition-opacity duration-300 ${state === "loading" && !veil ? "opacity-90" : "opacity-100"}`}>
+        <TiltCertificate key={attempt} src={retry(layersSrc)} alt={alt} onLoad={() => setState("ready")} onError={() => setState("failed")}>
+          {overlays}
+        </TiltCertificate>
+      </div>
+    );
+  }
   return (
     <div className={story ? "mx-auto w-full max-w-[300px]" : "w-full"}>
       <div
@@ -172,37 +229,13 @@ function Preview({ format, src, alt, veil }: { format: "print" | "story"; src: s
       >
         {/* eslint-disable-next-line @next/next/no-img-element -- drawn per student on the server */}
         <img
-          src={url}
+          src={retry(src)}
           alt={alt}
           onLoad={() => setState("ready")}
           onError={() => setState("failed")}
           className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-300 ${state === "ready" ? "opacity-100" : "opacity-0"}`}
         />
-        {state === "loading" && !veil && (
-          <div className="absolute inset-0 flex items-center justify-center" role="status">
-            <Loader2 className="h-6 w-6 animate-spin" style={{ color: story ? G.fine : EL.inkSoft }} aria-hidden="true" />
-            <span className="sr-only">กำลังทำเกียรติบัตร</span>
-          </div>
-        )}
-        {state === "failed" && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-4 text-center" role="alert" style={{ color: story ? G.text : EL.ink }}>
-            <p className="text-[15px]">{COPY.loadFailed}</p>
-            <button
-              type="button"
-              onClick={() => {
-                setState("loading");
-                setAttempt((a) => a + 1);
-              }}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 text-[14px] font-semibold"
-              style={{ boxShadow: `inset 0 0 0 1px currentColor` }}
-            >
-              <RotateCw className="h-4 w-4" aria-hidden="true" />
-              {COPY.retry}
-            </button>
-          </div>
-        )}
-        {/* During the reveal the certificate waits under its pixels while it is drawn, then they clear. */}
-        {veil && state !== "failed" && veil(state === "ready")}
+        {overlays}
       </div>
     </div>
   );

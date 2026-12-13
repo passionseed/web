@@ -10,7 +10,7 @@ import type { ElementKey } from "@/components/hackathon/elemental/media";
 import { ELEMENT_ICON_COLOR } from "@/components/hackathon/poster/elemental/element-icons";
 import { EL, EL_FIRE } from "@/components/hackathon/poster/elemental/brand";
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
-import { CERT_COPY, CERT_LOGOS, CERT_PHOTOS, CERT_SIGNER_FALLBACK, CERT_SPONSOR_LOGOS, eventDatesTh, printable, teamLine, type CertificateContent } from "@/lib/hackathon/elemental/certificate";
+import { CERT_COPY, CERT_LAYER_COUNT, CERT_LOGOS, CERT_PHOTOS, CERT_SIGNER_FALLBACK, CERT_SPONSOR_LOGOS, eventDatesTh, printable, teamLine, type CertificateContent } from "@/lib/hackathon/elemental/certificate";
 import { drawIcon } from "@/lib/og/elemental-quiz";
 import { qrMatrix } from "@/lib/shift-round/certificate/qr";
 import { ensureFonts as ensureCertificateFonts } from "@/lib/shift-round/certificate/render";
@@ -173,6 +173,9 @@ function drawLogo(ctx: Ctx, img: Image | Canvas, x: number, yMid: number, h: num
 
 type Box = { x: number; y: number; w: number; h: number };
 
+/** Separate layers for the page's tilt: the photo, and the loose pieces at three depths (far to near). */
+type Parts = { photo: Ctx; depths: [Ctx, Ctx, Ctx] };
+
 /**
  * The team's place, whole, dissolving into the paper. The photo is solid up
  * to `solid` along `axis`, then breaks into cells that thin out and fade
@@ -194,6 +197,8 @@ async function fadingPhoto(
     /** Which way the loose pieces travel, across the cut axis per unit along it: fire rises, water and earth sink. */
     drift: number;
     overlay?: (o: Ctx) => void;
+    /** For the page's tilt: draw the photo and each depth of loose pieces on its own layer instead of `ctx`. */
+    parts?: Parts;
   },
 ) {
   const { axis, solid, end, cell, colors, seed, drift } = opts;
@@ -280,7 +285,7 @@ async function fadingPhoto(
   o.setTransform(1, 0, 0, 1, 0, 0);
   o.globalCompositeOperation = "destination-in";
   o.drawImage(mask, 0, 0);
-  ctx.drawImage(off, box.x, box.y, box.w, box.h);
+  (opts.parts?.photo ?? ctx).drawImage(off, box.x, box.y, box.w, box.h);
 
   /** The element's colour, mixed a little toward the photo's colour under it, so the dots belong to the place. */
   const dot = (px: number, py: number, mix: number) => {
@@ -303,7 +308,8 @@ async function fadingPhoto(
     { n: 0.5, min: 2, max: 4, reach: 0.3, alpha: 1, dots: 0.016 },
     { n: 0.16, min: 4, max: 8, reach: 0.55, alpha: 1, dots: 0.006 },
   ];
-  for (const layer of layers) {
+  for (const [depth, layer] of layers.entries()) {
+    const g = opts.parts?.depths[depth] ?? ctx;
     const pieces = Math.round(lanes * layer.n);
     for (let i = 0; i < pieces; i++) {
       const lane = Math.floor(rnd() * lanes);
@@ -318,8 +324,8 @@ async function fadingPhoto(
       if (toAlong + size > end) continue;
       const toCross = crossOf(lane) + travel * drift + (rnd() - 0.5) * size * 2;
       const p1 = at(toAlong, toCross);
-      ctx.globalAlpha = layer.alpha * (1 - (travel / span) * 0.35);
-      ctx.drawImage(src, (p0.px - box.x) * k, (p0.py - box.y) * k, size * k, size * k, p1.px, p1.py, size, size);
+      g.globalAlpha = layer.alpha * (1 - (travel / span) * 0.35);
+      g.drawImage(src, (p0.px - box.x) * k, (p0.py - box.y) * k, size * k, size * k, p1.px, p1.py, size, size);
     }
     // Between the depths, the element's colour, in step with the pieces.
     const count = Math.round(lanes * (span / cell) * layer.dots);
@@ -332,10 +338,11 @@ async function fadingPhoto(
       const p = at(along, crossOf(lane) + travel * drift);
       const r = rnd();
       const size = cell * (r < 0.15 ? 2 : 1) * (layer.min > 2 ? 2 : 1);
-      ctx.globalAlpha = Math.max(0.45, 1 - t * 0.6) * layer.alpha;
-      ctx.fillStyle = dot(p.px, p.py, 0.3);
-      ctx.fillRect(p.px, p.py, size, size);
+      g.globalAlpha = Math.max(0.45, 1 - t * 0.6) * layer.alpha;
+      g.fillStyle = dot(p.px, p.py, 0.3);
+      g.fillRect(p.px, p.py, size, size);
     }
+    g.globalAlpha = 1;
   }
   ctx.globalAlpha = 1;
 }
@@ -494,7 +501,8 @@ async function drawSponsors(ctx: Ctx, x: number, right: number, mid: number, max
 /** Layout units: A4 landscape at 150 dpi. `scale` 2 gives 300 dpi for print. */
 const A4 = { width: 1754, height: 1240 };
 
-async function drawLandscape(ctx: Ctx, c: CertificateContent) {
+/** The A4. With `parts`, `ctx` gets only the paper's print (text, logos, grain, no paper colour) and the rest goes to the parts. */
+async function drawLandscape(ctx: Ctx, c: CertificateContent, parts?: Parts) {
   const { width: W, height: H } = A4;
   const L = look(c.element);
   const words = elementWords(c.element);
@@ -502,8 +510,10 @@ async function drawLandscape(ctx: Ctx, c: CertificateContent) {
   const seed = `${c.serial}:${c.name}`;
   ctx.textBaseline = "alphabetic";
 
-  ctx.fillStyle = PAPER;
-  ctx.fillRect(0, 0, W, H);
+  if (!parts) {
+    ctx.fillStyle = PAPER;
+    ctx.fillRect(0, 0, W, H);
+  }
 
   // The place: solid to x = 470, grained away into the paper by x = 760, before the text at 820.
   const shade = (o: Ctx) => {
@@ -518,7 +528,7 @@ async function drawLandscape(ctx: Ctx, c: CertificateContent) {
     o.fillStyle = head;
     o.fillRect(0, 0, 820, 240);
   };
-  await fadingPhoto(ctx, L.photo, { x: 0, y: 0, w: 820, h: H }, { axis: "x", solid: 470, end: 770, cell: 3, colors: L.pixels, seed, drift: L.drift, overlay: shade });
+  await fadingPhoto(ctx, L.photo, { x: 0, y: 0, w: 820, h: H }, { axis: "x", solid: 470, end: 770, cell: 3, colors: L.pixels, seed, drift: L.drift, overlay: shade, parts });
 
   ctx.font = font(18, MONO);
   ctx.fillStyle = EL.cream;
@@ -636,6 +646,29 @@ export async function renderCertificateLandscape(c: CertificateContent, scale = 
   ctx.scale(scale, scale);
   await drawLandscape(ctx, c);
   return canvas.toBuffer("image/png");
+}
+
+/**
+ * The A4 in layers for the page's tilt, stacked in one WebP (1754 wide, 1240
+ * per layer, transparent between): the photo, the print on the paper (text,
+ * logos, grain; the paper colour is the page's), then the loose pieces far,
+ * mid and near. The page moves them apart as the card tilts.
+ */
+export async function renderCertificateLayers(c: CertificateContent): Promise<Buffer> {
+  ensureFonts();
+  const { width: W, height: H } = A4;
+  const layer = () => createCanvas(W, H);
+  const print = layer();
+  const photo = layer();
+  const depths = [layer(), layer(), layer()] as const;
+  await drawLandscape(print.getContext("2d"), c, {
+    photo: photo.getContext("2d"),
+    depths: [depths[0].getContext("2d"), depths[1].getContext("2d"), depths[2].getContext("2d")],
+  });
+  const sheet = createCanvas(W, H * CERT_LAYER_COUNT);
+  const g = sheet.getContext("2d");
+  [photo, print, ...depths].forEach((l, i) => g.drawImage(l, 0, H * i));
+  return sheet.toBuffer("image/webp", 88);
 }
 
 /** A one-page A4 landscape PDF at 300 dpi, to print. */

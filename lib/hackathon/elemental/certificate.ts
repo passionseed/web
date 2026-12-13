@@ -37,6 +37,9 @@ export function certificateGalleryUrl(handInId: string): string {
   return `https://passionseed.org/hackathon/elemental/gallery/${handInId}`;
 }
 
+/** The layers in the A4's tilt sprite (?layers=1): the photo, the print, then the loose pieces far, mid and near. */
+export const CERT_LAYER_COUNT = 5;
+
 /** The demo's QR points at the gallery itself. */
 export const CERT_GALLERY_INDEX = "https://passionseed.org/hackathon/elemental/gallery";
 

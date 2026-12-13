@@ -19,6 +19,7 @@ export function LiveCertificateApp({ state, draftKey }: { state: CertificatePage
     // The name in the query only busts the browser's copy after a rename; the server reads the saved name.
     if (opts?.name) q.set("v", String(hash(opts.name)));
     if (opts?.download) q.set("download", "1");
+    if (opts?.layers) q.set("layers", "1");
     return `${CERTIFICATE_PATH}/image/${format}?${q}`;
   };
   return <CertificateFlow state={state} api={liveApi} imageUrl={imageUrl} draftKey={draftKey} />;
@@ -33,6 +34,7 @@ export function DemoCertificateApp({ state, element, draftKey }: { state: Certif
     if (state.facts.teamName) q.set("team", state.facts.teamName);
     if (element) q.set("element", element);
     if (opts?.download) q.set("download", "1");
+    if (opts?.layers) q.set("layers", "1");
     return `${CERTIFICATE_PATH}/demo/image/${format}?${q}`;
   };
   return <CertificateFlow key={JSON.stringify(state)} state={state} api={api} imageUrl={imageUrl} draftKey={draftKey} />;

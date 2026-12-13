@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 
 import { CERTIFICATE_CONTENT_TYPE, certificateFilename, certificateGalleryUrl, certificateSerial, isCertificateFormat } from "@/lib/hackathon/elemental/certificate";
-import { renderCertificateLandscape, renderCertificatePdf, renderCertificateStory } from "@/lib/og/elemental-certificate";
+import { renderCertificateLandscape, renderCertificateLayers, renderCertificatePdf, renderCertificateStory } from "@/lib/og/elemental-certificate";
 import { loadCertificateSigner } from "@/lib/supabase/elemental-demo-day-letters";
 import { loadCertificateOwner } from "@/lib/supabase/elemental-feedback";
 import { createClient } from "@/utils/supabase/server";
@@ -35,12 +35,19 @@ export async function GET(request: Request, { params }: { params: Promise<{ form
       serial: certificateSerial(createHash("sha256").update(owner.registrationId).digest("hex")),
       galleryUrl: owner.galleryId ? certificateGalleryUrl(owner.galleryId) : null,
     };
-    const body =
-      format === "story" ? await renderCertificateStory(content) : format === "pdf" ? await renderCertificatePdf(content) : await renderCertificateLandscape(content, 1);
+    // ?layers=1 on the A4: the same certificate in layers, for the page's tilt.
+    const layers = format === "print" && new URL(request.url).searchParams.get("layers") === "1";
+    const body = layers
+      ? await renderCertificateLayers(content)
+      : format === "story"
+        ? await renderCertificateStory(content)
+        : format === "pdf"
+          ? await renderCertificatePdf(content)
+          : await renderCertificateLandscape(content, 1);
     const download = new URL(request.url).searchParams.get("download") === "1";
     return new Response(new Uint8Array(body), {
       headers: {
-        "Content-Type": CERTIFICATE_CONTENT_TYPE[format],
+        "Content-Type": layers ? "image/webp" : CERTIFICATE_CONTENT_TYPE[format],
         // Personal: never cached by a shared cache.
         "Cache-Control": "private, no-store",
         "Content-Disposition": `${download ? "attachment" : "inline"}; filename="${certificateFilename(format)}"`,

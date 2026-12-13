@@ -1,6 +1,6 @@
 import { CERT_GALLERY_INDEX, CERTIFICATE_CONTENT_TYPE, certificateFilename, isCertificateFormat, printable } from "@/lib/hackathon/elemental/certificate";
 import { isElementKey } from "@/lib/elemental/core/elements";
-import { renderCertificateLandscape, renderCertificatePdf, renderCertificateStory } from "@/lib/og/elemental-certificate";
+import { renderCertificateLandscape, renderCertificateLayers, renderCertificatePdf, renderCertificateStory } from "@/lib/og/elemental-certificate";
 
 export const runtime = "nodejs";
 
@@ -23,11 +23,18 @@ export async function GET(request: Request, { params }: { params: Promise<{ form
     galleryUrl: CERT_GALLERY_INDEX,
   };
   try {
-    const body =
-      format === "story" ? await renderCertificateStory(content) : format === "pdf" ? await renderCertificatePdf(content) : await renderCertificateLandscape(content, 1);
+    // ?layers=1 on the A4: the same certificate in layers, for the page's tilt.
+    const layers = format === "print" && new URL(request.url).searchParams.get("layers") === "1";
+    const body = layers
+      ? await renderCertificateLayers(content)
+      : format === "story"
+        ? await renderCertificateStory(content)
+        : format === "pdf"
+          ? await renderCertificatePdf(content)
+          : await renderCertificateLandscape(content, 1);
     return new Response(new Uint8Array(body), {
       headers: {
-        "Content-Type": CERTIFICATE_CONTENT_TYPE[format],
+        "Content-Type": layers ? "image/webp" : CERTIFICATE_CONTENT_TYPE[format],
         "Cache-Control": "public, max-age=300",
         "Content-Disposition": `${q.get("download") === "1" ? "attachment" : "inline"}; filename="sample-${certificateFilename(format)}"`,
         "X-Robots-Tag": "noindex",
