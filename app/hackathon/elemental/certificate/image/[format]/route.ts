@@ -1,0 +1,48 @@
+import { createHash } from "node:crypto";
+
+import { CERTIFICATE_CONTENT_TYPE, certificateFilename, certificateSerial, isCertificateFormat } from "@/lib/hackathon/elemental/certificate";
+import { renderCertificateLandscape, renderCertificatePdf, renderCertificateStory } from "@/lib/og/elemental-certificate";
+import { loadCertificateOwner } from "@/lib/supabase/elemental-feedback";
+import { createClient } from "@/utils/supabase/server";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+/**
+ * The signed-in student's own certificate: story (9:16 PNG), print (A4 PNG
+ * for the screen) or pdf (A4 at 300 dpi). Only after the feedback is in, the
+ * team has handed in and, under 20, a parent said yes. `?download=1` saves it.
+ */
+export async function GET(request: Request, { params }: { params: Promise<{ format: string }> }) {
+  const { format } = await params;
+  if (!isCertificateFormat(format)) return new Response("Not found", { status: 404 });
+  const {
+    data: { user },
+  } = await (await createClient()).auth.getUser();
+  if (!user || user.is_anonymous) return new Response("Sign in first", { status: 401 });
+  try {
+    const owner = await loadCertificateOwner(user);
+    const name = owner?.state.feedback?.submittedAt ? owner.state.feedback.certificateName : null;
+    if (!owner || owner.state.gate !== "open" || !name) return new Response("Not available", { status: 403 });
+    const content = {
+      name,
+      teamName: owner.state.facts.teamName,
+      element: owner.state.facts.element,
+      serial: certificateSerial(createHash("sha256").update(owner.registrationId).digest("hex")),
+    };
+    const body =
+      format === "story" ? await renderCertificateStory(content) : format === "pdf" ? await renderCertificatePdf(content) : await renderCertificateLandscape(content, 1);
+    const download = new URL(request.url).searchParams.get("download") === "1";
+    return new Response(new Uint8Array(body), {
+      headers: {
+        "Content-Type": CERTIFICATE_CONTENT_TYPE[format],
+        // Personal: never cached by a shared cache.
+        "Cache-Control": "private, no-store",
+        "Content-Disposition": `${download ? "attachment" : "inline"}; filename="${certificateFilename(format)}"`,
+      },
+    });
+  } catch (error) {
+    console.error("[elemental certificate] render failed", error instanceof Error ? error.message : "error");
+    return new Response("Could not make the certificate", { status: 500 });
+  }
+}

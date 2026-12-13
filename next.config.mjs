@@ -105,6 +105,13 @@ const nextConfig = {
     "/api/hackathon/elemental/demo-day/**": ["./lib/shift-round/certificate/fonts/*.ttf", "./lib/hackathon/elemental/letter-assets/*.png"],
     "/api/admin/hackathon/demo-day/letter/**": ["./lib/shift-round/certificate/fonts/*.ttf", "./lib/hackathon/elemental/letter-assets/*.png"],
     "/hackathon/elemental/demo-day/test-letter": ["./lib/shift-round/certificate/fonts/*.ttf", "./lib/hackathon/elemental/letter-assets/*.png"],
+    // The Elemental certificate (lib/og/elemental-certificate.ts): Thai fonts, the element photos and the logos.
+    "/hackathon/elemental/certificate/**": [
+      "./lib/shift-round/certificate/fonts/*.ttf",
+      "./lib/hackathon/elemental/letter-assets/*.png",
+      "./public/hackathon/poster/elemental/bg/*.jpg",
+      "./public/hackathon/poster/elemental/qa/passionseed-seed.png",
+    ],
   },
   // Native Skia binding for the SHIFT certificate renderer: load from node_modules, never bundle.
   serverExternalPackages: ["@napi-rs/canvas"],
