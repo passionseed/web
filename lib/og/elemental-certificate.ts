@@ -191,33 +191,54 @@ async function fadingPhoto(
   o.drawImage(img, (box.w - w) * (axis === "x" ? photo.focus : 0.5), (box.h - h) * (axis === "y" ? photo.focus : 0.5), w, h);
   // A little less colour and a warm veil, like an old print.
   o.globalCompositeOperation = "saturation";
-  o.globalAlpha = 0.3;
+  o.globalAlpha = 0.15;
   o.fillStyle = "#808080";
   o.fillRect(0, 0, box.w, box.h);
   o.globalCompositeOperation = "source-over";
-  o.globalAlpha = 0.1;
+  o.globalAlpha = 0.04;
   o.fillStyle = PAPER;
   o.fillRect(0, 0, box.w, box.h);
   o.globalAlpha = 1;
   opts.overlay?.(o);
 
-  // The mask: solid, then cells that fade and drop out, none past `end`.
+  // The mask: solid, then grains that drop out, ever fewer. The edge wanders
+  // (a few slow waves across the rows), and grains come in mixed sizes, so it
+  // breaks up like a real print, not an even dither. Each grain is whole or
+  // absent, so the photo keeps its colour as it thins.
   const mask = createCanvas(off.width, off.height);
   const m = mask.getContext("2d");
   m.scale(k, k);
   m.fillStyle = "#000";
-  if (axis === "x") m.fillRect(0, 0, solid - box.x, box.h);
-  else m.fillRect(0, 0, box.w, solid - box.y);
   const rnd = random(`fade:${seed}`);
   const lanes = Math.ceil((axis === "x" ? box.h : box.w) / cell);
-  for (let along = solid; along < end; along += cell) {
-    const t = (along - solid) / (end - solid);
-    for (let lane = 0; lane < lanes; lane++) {
-      const a = Math.round(Math.max(0, Math.min(1, (1 - t) * 1.35 - rnd() * 0.6)) * 4) / 4;
-      if (a <= 0) continue;
-      m.globalAlpha = a;
-      if (axis === "x") m.fillRect(along - box.x, lane * cell, cell, cell);
-      else m.fillRect(lane * cell, along - box.y, cell, cell);
+  const span = end - solid;
+  const waves = [0, 1, 2].map(() => rnd() * Math.PI * 2);
+  const wander = (lane: number) => {
+    const p = lane * cell;
+    return Math.sin(p / 157 + waves[0]) * 0.5 + Math.sin(p / 61 + waves[1]) * 0.3 + Math.sin(p / 19 + waves[2]) * 0.2;
+  };
+  const grainSize = () => {
+    const r = rnd();
+    return r < 0.06 ? cell * 4 : r < 0.18 ? cell * 3 : r < 0.42 ? cell * 2 : cell;
+  };
+  /** A grain at `along` on the cut axis, in row `lane`; `origin` is where (0, 0) of `g` sits on the page. */
+  const rect = (g: SKRSContext2D, along: number, lane: number, size: number, origin: { x: number; y: number }) => {
+    if (axis === "x") g.fillRect(along - origin.x, box.y - origin.y + lane * cell, size, size);
+    else g.fillRect(box.x - origin.x + lane * cell, along - origin.y, size, size);
+  };
+  const edges: { from: number; to: number }[] = [];
+  for (let lane = 0; lane < lanes; lane++) {
+    const w = wander(lane);
+    const from = solid + w * span * 0.22;
+    // Some rows reach further than others; none past `end`.
+    const to = Math.min(end, from + span * (0.55 + 0.45 * rnd()));
+    edges.push({ from, to });
+    if (axis === "x") m.fillRect(0, lane * cell, from - box.x, cell);
+    else m.fillRect(lane * cell, 0, cell, from - box.y);
+    for (let along = from; along < to; along += cell) {
+      const t = (along - from) / (to - from);
+      if (rnd() > Math.pow(1 - t, 1.8)) continue;
+      rect(m, along, lane, grainSize(), box);
     }
   }
   o.setTransform(1, 0, 0, 1, 0, 0);
@@ -225,19 +246,18 @@ async function fadingPhoto(
   o.drawImage(mask, 0, 0);
   ctx.drawImage(off, box.x, box.y, box.w, box.h);
 
-  // The element's pixels, sparse, fading as they drift onto the paper.
-  const count = Math.round(lanes * 1.6);
-  const span = end - solid;
+  // The element's colour, as grains of mixed size among the photo's, thinning out across the fade.
+  const count = Math.round(lanes * (span / cell) * 0.03);
   for (let i = 0; i < count; i++) {
-    const t = Math.pow(rnd(), 1.4);
-    // They stay inside the fade: none lands on the text past `end`.
-    const along = Math.round((solid + span * 0.15 + t * span * 0.8) / (cell / 2)) * (cell / 2);
     const lane = Math.floor(rnd() * lanes);
-    const size = t > 0.5 ? cell / 2 : cell;
-    ctx.globalAlpha = Math.max(0.15, 0.95 - t * 0.85);
+    const { from, to } = edges[lane];
+    const t = Math.pow(rnd(), 1.2);
+    const along = Math.round((from - span * 0.08 + t * (to - from + span * 0.08)) / cell) * cell;
+    const r = rnd();
+    const size = r < 0.08 ? cell * 4 : r < 0.25 ? cell * 2 : cell;
+    ctx.globalAlpha = Math.max(0.3, 1 - t * 0.7);
     ctx.fillStyle = colors[Math.floor(rnd() * colors.length)];
-    if (axis === "x") ctx.fillRect(along, box.y + lane * cell, size, size);
-    else ctx.fillRect(box.x + lane * cell, along, size, size);
+    rect(ctx, along, lane, size, { x: 0, y: 0 });
   }
   ctx.globalAlpha = 1;
 }
@@ -407,7 +427,7 @@ async function drawLandscape(ctx: Ctx, c: CertificateContent) {
   ctx.fillStyle = PAPER;
   ctx.fillRect(0, 0, W, H);
 
-  // The place: solid to x = 380, gone into the paper by x = 800, where the text starts.
+  // The place: solid to x = 470, grained away into the paper by x = 760, before the text at 820.
   const shade = (o: Ctx) => {
     const foot = o.createLinearGradient(0, 760, 0, H);
     foot.addColorStop(0, "rgba(12,13,12,0)");
@@ -420,7 +440,7 @@ async function drawLandscape(ctx: Ctx, c: CertificateContent) {
     o.fillStyle = head;
     o.fillRect(0, 0, 820, 240);
   };
-  await fadingPhoto(ctx, L.photo, { x: 0, y: 0, w: 820, h: H }, { axis: "x", solid: 380, end: 800, cell: 20, colors: L.pixels, seed, overlay: shade });
+  await fadingPhoto(ctx, L.photo, { x: 0, y: 0, w: 820, h: H }, { axis: "x", solid: 470, end: 770, cell: 3, colors: L.pixels, seed, overlay: shade });
 
   ctx.font = font(18, MONO);
   ctx.fillStyle = EL.cream;
@@ -442,14 +462,14 @@ async function drawLandscape(ctx: Ctx, c: CertificateContent) {
   const right = W - 100;
   const maxW = right - x;
 
-  drawLogo(ctx, await image(LOGO.elementalDark), x, 112, 62);
+  drawLogo(ctx, await image(LOGO.elementalDark), x, 120, 96);
 
   ctx.font = font(124, LIGHT);
   ctx.fillStyle = INK;
-  ctx.fillText(CERT_COPY.titleTh, x - 6, 318);
+  ctx.fillText(CERT_COPY.titleTh, x - 6, 330);
   ctx.font = font(38, ITALIC);
   ctx.fillStyle = INK_SOFT;
-  ctx.fillText(CERT_COPY.titleEn, x, 374);
+  ctx.fillText(CERT_COPY.titleEn, x, 384);
 
   ctx.font = font(26, REGULAR);
   ctx.fillStyle = INK_SOFT;
@@ -506,16 +526,16 @@ async function drawLandscape(ctx: Ctx, c: CertificateContent) {
     rx = drawGalleryQr(ctx, c.galleryUrl, right - size, sigLine - 84, size, accent) - 48;
   }
   // The organisers, stacked, ending at rx.
-  const ps = await image(LOGO.passionseedDark);
+  const ps = await image(LOGO.passionseedLockup);
   const nd = await image(LOGO.nextDecadeDark);
-  const psW = (ps.width / ps.height) * 30;
+  const psW = (ps.width / ps.height) * 44;
   const ndW = (nd.width / nd.height) * 54;
   const orgX = rx - Math.max(psW, ndW);
   ctx.font = font(14, MONO);
   ctx.fillStyle = INK_FAINT;
-  ctx.fillText("[ จัดโดย ]", orgX, sigLine - 66);
-  drawLogo(ctx, ps, orgX, sigLine - 28, 30);
-  drawLogo(ctx, nd, orgX, sigLine + 30, 54);
+  ctx.fillText("[ จัดโดย ]", orgX, sigLine - 72);
+  drawLogo(ctx, ps, orgX, sigLine - 28, 44);
+  drawLogo(ctx, nd, orgX, sigLine + 32, 54);
 
   // No CSII: the share posters leave it out until CSII approves (Big, 2026-11-28), and no approval is on record.
   const rowTop = 1124;
@@ -576,7 +596,7 @@ export async function renderCertificateStory(c: CertificateContent): Promise<Buf
   ctx.fillStyle = PAPER;
   ctx.fillRect(0, 0, W, H);
 
-  // The place across the top, dissolving into the paper by y = 920.
+  // The place across the top, grained away into the paper by y = 900.
   const shade = (o: Ctx) => {
     const g = o.createLinearGradient(0, 0, 0, 640);
     g.addColorStop(0, "rgba(12,13,12,0.6)");
@@ -585,7 +605,7 @@ export async function renderCertificateStory(c: CertificateContent): Promise<Buf
     o.fillStyle = g;
     o.fillRect(0, 0, W, 640);
   };
-  await fadingPhoto(ctx, L.photo, { x: 0, y: 0, w: W, h: 940 }, { axis: "y", solid: 500, end: 920, cell: 30, colors: L.pixels, seed, overlay: shade });
+  await fadingPhoto(ctx, L.photo, { x: 0, y: 0, w: W, h: 940 }, { axis: "y", solid: 640, end: 910, cell: 3, colors: L.pixels, seed, overlay: shade });
 
   // IG covers about the top 250 px and the bottom 200 px: everything to read sits between.
   const x = 80;
@@ -598,12 +618,13 @@ export async function renderCertificateStory(c: CertificateContent): Promise<Buf
   ctx.fillText(`// ${ELEMENTAL.edition.toUpperCase()} ${ELEMENTAL.startDate.slice(0, 4)}`, x, 340);
   if (c.element) drawIcon(ctx, c.element, right - 9 * 20, 262, 20, true);
 
-  let y = 1010;
-  drawLogo(ctx, await image(LOGO.elementalDark), x, y, 54);
+  let y = 1000;
+  drawLogo(ctx, await image(LOGO.elementalDark), x, y, 88);
   ctx.font = font(20, MONO);
   ctx.fillStyle = EL.ember;
   ctx.textAlign = "right";
   ctx.fillText("[ CERTIFICATE ]", right, y + 8);
+  y += 20;
   ctx.textAlign = "left";
 
   // The block (name, team, element, two body lines) must end above the signature (its ink starts near 1590).
@@ -649,12 +670,12 @@ export async function renderCertificateStory(c: CertificateContent): Promise<Buf
   // Signature, then our logos, above IG's reply bar.
   const sigLine = 1690;
   await drawSignature(ctx, c, x, sigLine, 300, { sigH: 92, name: 22, title: 18 });
-  const ps = await image(LOGO.passionseedDark);
+  const ps = await image(LOGO.passionseedLockup);
   const nd = await image(LOGO.nextDecadeDark);
   const ndW = (nd.width / nd.height) * 56;
-  const psW = (ps.width / ps.height) * 30;
+  const psW = (ps.width / ps.height) * 44;
   drawLogo(ctx, nd, right - ndW, sigLine - 30, 56);
-  drawLogo(ctx, ps, right - ndW - 34 - psW, sigLine - 30, 30);
+  drawLogo(ctx, ps, right - ndW - 34 - psW, sigLine - 30, 44);
 
   grain(ctx, 0, 0, W, H, 0.07, seed);
   if (c.sample) sampleMark(ctx, W, H, 64);

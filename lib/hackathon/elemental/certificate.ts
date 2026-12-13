@@ -82,6 +82,8 @@ export const CERT_LOGOS = {
   elementalLight: "/hackathon/elemental/press/elemental-hackathon-logo-light.png",
   elementalDark: "/hackathon/elemental/press/elemental-hackathon-logo-dark.png",
   passionseedDark: "/hackathon/elemental/press/passionseed-wordmark-dark.png",
+  /** The seed mark and the wordmark, for the paper. */
+  passionseedLockup: "/hackathon/elemental/press/passionseed-lockup-dark.png",
   passionseedLight: "/hackathon/elemental/press/passionseed-wordmark-light.png",
   nextDecadeDark: "/hackathon/elemental/press/the-next-decade-dark.png",
   nextDecadeLight: "/hackathon/elemental/press/the-next-decade-light.png",

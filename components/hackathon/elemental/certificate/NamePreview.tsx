@@ -7,8 +7,9 @@ import { accent, elementPhoto, elementWords } from "./ui";
 
 /** A fixed scatter of the element's pixels in the fade: [left %, top %, size %]. */
 const DRIFT: readonly (readonly [number, number, number])[] = [
-  [30, 8, 1.1], [36, 17, 0.8], [27, 29, 1.1], [41, 36, 0.6], [33, 47, 1.1], [38, 58, 0.8],
-  [29, 66, 1.1], [43, 73, 0.6], [35, 84, 1.1], [40, 93, 0.8], [25, 41, 0.8], [31, 78, 0.6],
+  [30, 8, 0.5], [36, 17, 0.35], [27, 29, 0.5], [41, 36, 0.3], [33, 47, 0.5], [38, 58, 0.35],
+  [29, 66, 0.5], [42, 73, 0.3], [35, 84, 0.5], [40, 93, 0.35], [25, 41, 0.35], [31, 78, 0.3],
+  [28, 12, 0.35], [34, 24, 0.3], [32, 38, 0.35], [26, 55, 0.5], [37, 70, 0.3], [30, 90, 0.35],
 ];
 
 /**
@@ -21,7 +22,7 @@ const DRIFT: readonly (readonly [number, number, number])[] = [
 export function NamePreview({ name, teamName, element }: { name: string; teamName: string | null; element: ElementKey | null }) {
   const words = elementWords(element);
   const color = accent(element);
-  const fade = "linear-gradient(90deg, #000 0 46%, rgba(0,0,0,0.55) 58%, rgba(0,0,0,0.15) 74%, transparent 90%)";
+  const fade = "linear-gradient(90deg, #000 0 57%, rgba(0,0,0,0.5) 70%, rgba(0,0,0,0.15) 82%, transparent 92%)";
   return (
     <figure
       aria-label="ตัวอย่างเกียรติบัตร"
@@ -50,7 +51,7 @@ export function NamePreview({ name, teamName, element }: { name: string; teamNam
       </div>
       <div className="absolute inset-y-0 left-[46.75%] right-[5.7%] flex flex-col justify-center">
         {/* eslint-disable-next-line @next/next/no-img-element -- the event's logotype */}
-        <img src={CERT_LOGOS.elementalDark} alt="" className="mb-[6%] h-auto w-[36%]" aria-hidden="true" />
+        <img src={CERT_LOGOS.elementalDark} alt="" className="mb-[6%] h-auto w-[55%]" aria-hidden="true" />
         <p className="text-[clamp(16px,5vw,30px)] leading-tight" style={{ fontFamily: EL_FONT.display, fontWeight: 200 }}>
           {CERT_COPY.titleTh}
         </p>
