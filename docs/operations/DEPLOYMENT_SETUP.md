@@ -16,9 +16,43 @@ a build that fails is retried after 15 minutes or on the next commit, whichever
 comes first. A preview lives at `https://pr-<number>.passionseed.org`, for example
 `https://pr-500.passionseed.org`. The same preview also answers on the team
 tailnet at `https://shift-high-preview.lion-yo.ts.net:<20000 + number>`. Failed
-builds leave the last healthy deployment available. The deployments use
-placeholder backend settings for public-page review. Login, real data, and
-scheduled jobs require a separate test backend.
+builds leave the last healthy deployment available.
+
+### Login and data
+
+Like Vercel previews, staging and every preview use **production Supabase**
+with its public URL and anon key, so you can sign in and see real data. Sign-in
+returns to the preview you started on (`/auth/callback` reads the forwarded
+host). Each preview's address keeps its own login cookie; the passionseed.org
+session is never shared with it.
+
+Previews get only those two public values. Every PR's code runs with them, so
+no server secret (the service-role key, Discord or payment tokens) reaches a
+build. Anything that needs one, such as admin pages that use the service-role
+client, scheduled jobs and webhooks, does not work on staging or previews.
+Anyone who signs in to a preview gives that PR's code their real session, so
+sign in only to previews of PRs you trust. Only people with push access to
+this repository can make one.
+
+The values live in `~/passionseed/web-deploy/app.env` on CSII (mode 600):
+
+```bash
+NEXT_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=<the publishable key production uses>
+```
+
+`sync.py` ignores every other key, and logs it once. The values are compiled
+into each build, so after changing `app.env` every slot rebuilds once on its
+own. Delete the file to go back to placeholders: public pages work and login
+does not.
+
+Supabase must allow the preview addresses as sign-in redirects. In the
+Supabase dashboard, Authentication → URL Configuration → Redirect URLs, add:
+
+- `https://staging.passionseed.org/**`
+- `https://pr-*.passionseed.org/**`
+
+Without them, Supabase sends people back to production after they sign in.
 
 ### What a PR shows
 
@@ -220,8 +254,8 @@ service token, with its ID and secret in the repository secrets
 `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET`. The token has a policy on
 the staging and PR applications, so agent QA can use it too.
 
-The connector uses its own read-only credential file on CSII. Previews use
-placeholder backend settings, so login and real data do not work in them.
+The connector uses its own read-only credential file on CSII. For login and
+data on previews, see [Login and data](#login-and-data).
 
 ## Release
 
