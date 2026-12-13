@@ -28,7 +28,7 @@ import { NOT_MINE_LINK_TH, elementalNotMinePath, shownDiscordOutcome, type Eleme
 import { homeFacts, type HomeData } from "@/lib/hackathon/elemental/home-facts";
 import { placeholderName, type LobbyPayload } from "@/lib/hackathon/elemental/lobby";
 import { CERTIFICATE_PATH } from "@/lib/hackathon/elemental/research";
-import { checklist, handInShown, homePhase, nextStep, phaseLineTh, thaiWhen, type CheckKey, type NextStep } from "@/lib/hackathon/elemental/home-phase";
+import { checklist, demoDayOver, handInShown, homePhase, nextStep, phaseLineTh, thaiWhen, type CheckKey, type NextStep } from "@/lib/hackathon/elemental/home-phase";
 import { GUIDEBOOK_PATH } from "@/lib/hackathon/elemental/guidebook";
 import { ORIENTATION_PATH } from "@/lib/hackathon/elemental/orientation-form";
 import { TEAM_NOTES_COPY, teamNotesHref } from "@/lib/hackathon/elemental/team-notes";
@@ -538,7 +538,7 @@ export function HomeView({ data, now, discordOutcome, lobby, demo }: Props) {
           </p>
 
           {/* Invited teams' Demo Day form (Angpao, 2026-12-09), above the next step: it has its own deadline. */}
-          {data.demoDay && <DemoDayCard state={data.demoDay.state} />}
+          {data.demoDay && !demoDayOver(now) && <DemoDayCard state={data.demoDay.state} />}
           <NowCard step={step} data={data} now={now} demo={demo} />
           {shown && shown !== "joined" && (
             <div className="space-y-1">
@@ -552,7 +552,7 @@ export function HomeView({ data, now, discordOutcome, lobby, demo }: Props) {
           {/* The guidebook, made to stand out, then the orientation form (Angpao, 2026-12-04): for everyone, Discord or not. DRAFT copy. */}
           <div className="space-y-3">
             {/* The Demo Day form again, first in the list, where students look for forms (Angpao, 2026-12-09). */}
-            {data.demoDay && <StepCard icon={CalendarCheck} {...demoDayStepCard(data.demoDay.state, demo)} />}
+            {data.demoDay && !demoDayOver(now) && <StepCard icon={CalendarCheck} {...demoDayStepCard(data.demoDay.state, demo)} />}
             {/* The team's Discord room (Big, 2026-12-05): students asked why they can't see it. */}
             {data.reg.team && data.teamRoom && (
               <TeamRoomCard room={data.teamRoom} />
