@@ -246,18 +246,36 @@ async function fadingPhoto(
   o.drawImage(mask, 0, 0);
   ctx.drawImage(off, box.x, box.y, box.w, box.h);
 
+  const pick = () => colors[Math.floor(rnd() * colors.length)];
   // The element's colour, as grains of mixed size among the photo's, thinning out across the fade.
-  const count = Math.round(lanes * (span / cell) * 0.03);
+  const count = Math.round(lanes * (span / cell) * 0.09);
   for (let i = 0; i < count; i++) {
     const lane = Math.floor(rnd() * lanes);
     const { from, to } = edges[lane];
-    const t = Math.pow(rnd(), 1.2);
+    const t = Math.pow(rnd(), 1.1);
     const along = Math.round((from - span * 0.08 + t * (to - from + span * 0.08)) / cell) * cell;
     const r = rnd();
-    const size = r < 0.08 ? cell * 4 : r < 0.25 ? cell * 2 : cell;
-    ctx.globalAlpha = Math.max(0.3, 1 - t * 0.7);
-    ctx.fillStyle = colors[Math.floor(rnd() * colors.length)];
+    const size = r < 0.1 ? cell * 4 : r < 0.3 ? cell * 2 : cell;
+    ctx.globalAlpha = Math.max(0.45, 1 - t * 0.6);
+    ctx.fillStyle = pick();
     rect(ctx, along, lane, size, { x: 0, y: 0 });
+  }
+  {
+    // And a little way into the photo: small clumps of the colour, as if the pixels were still settling.
+    const clumps = Math.round(lanes * 0.22);
+    for (let i = 0; i < clumps; i++) {
+      const lane = Math.floor(rnd() * lanes);
+      const depth = Math.pow(rnd(), 1.6) * span * 0.6;
+      const at = edges[lane].from - depth;
+      const n = 2 + Math.floor(rnd() * 6);
+      ctx.globalAlpha = 0.75 + rnd() * 0.25;
+      for (let j = 0; j < n; j++) {
+        const dl = Math.floor((rnd() - 0.5) * 5);
+        const da = Math.round(((rnd() - 0.5) * 5 * cell + at) / cell) * cell;
+        ctx.fillStyle = pick();
+        rect(ctx, da, Math.max(0, lane + dl), rnd() < 0.25 ? cell * 2 : cell, { x: 0, y: 0 });
+      }
+    }
   }
   ctx.globalAlpha = 1;
 }
