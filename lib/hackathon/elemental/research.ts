@@ -82,6 +82,26 @@ export function handInOpen(now: Date = new Date()): boolean {
 }
 
 /**
+ * After the deadline (Angpao, 2026-12-13): a team that never handed in may
+ * still hand in, for the gallery and the certificate. Judging is over, so a
+ * late hand-in is not judged, and one that made the deadline stays as the
+ * judges saw it. A late one can still be edited. `submittedAt` is the team's
+ * hand-in, or null when it has none.
+ */
+export function lateHandIn(submittedAt: string | null | undefined, now: Date = new Date()): boolean {
+  if (now.getTime() <= HAND_IN_DEADLINE.getTime()) return false;
+  return !submittedAt || new Date(submittedAt).getTime() > HAND_IN_DEADLINE.getTime();
+}
+
+/** Whether this team may hand in or edit now: before the deadline, or late (lateHandIn). */
+export function handInAllowed(submittedAt: string | null | undefined, now: Date = new Date()): boolean {
+  return handInOpen(now) || lateHandIn(submittedAt, now);
+}
+
+/** The certificate, for a team with a hand-in. */
+export const CERTIFICATE_PATH = "/hackathon/elemental/certificate";
+
+/**
  * How long a parent's emailed link works. The link is a permalink (Big,
  * 2026-12-06; parent-link.ts), so this is far past the event: a parent can
  * answer, change the research choice or withdraw from the same email for as

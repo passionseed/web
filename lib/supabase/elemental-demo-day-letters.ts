@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 
 import sharp from "sharp";
 
+import { CERT_SIGNER_FALLBACK, type CertificateSigner } from "@/lib/hackathon/elemental/certificate";
 import { LETTER_DEFAULTS, LETTER_FIRST_NUMBER, letterContent, letterStatus, lettersReady, type LetterSettings, type LetterStatus } from "@/lib/hackathon/elemental/demo-day-letter";
 import { renderLetterPdf } from "@/lib/hackathon/elemental/demo-day-letter-pdf";
 import { demoDayOpenToStudents } from "@/lib/hackathon/elemental/demo-day-rsvp";
@@ -133,6 +134,28 @@ async function download(path: string | null): Promise<Buffer | undefined> {
   const { data, error } = await db().storage.from(LETTER_ASSET_BUCKET).download(path);
   if (error || !data) return undefined;
   return Buffer.from(await data.arrayBuffer());
+}
+
+/**
+ * Who signs the Elemental certificate: the same signer, title and signature
+ * as the Demo Day letters, so Big sets them in one place. Kept for 5 minutes
+ * per server; a missing image draws the certificate without one.
+ */
+let signerCache: { at: number; value: Promise<CertificateSigner> } | null = null;
+export function loadCertificateSigner(now: number = Date.now()): Promise<CertificateSigner> {
+  if (signerCache && now - signerCache.at < 5 * 60_000) return signerCache.value;
+  const value = (async () => {
+    const r = await settingsRow();
+    const name = r?.signer_name?.trim() || CERT_SIGNER_FALLBACK.name;
+    const title = r?.signer_title?.trim() ? `${r.signer_title.trim()} ${r.org_name?.trim() || LETTER_DEFAULTS.orgName}` : CERT_SIGNER_FALLBACK.title;
+    const signature = await download(r?.signature_path ?? null);
+    return { name, title, signature: signature ? new Uint8Array(signature) : null };
+  })();
+  signerCache = { at: now, value };
+  value.catch(() => {
+    signerCache = null;
+  });
+  return value;
 }
 
 /** Gives the student a letter (a new number) or updates theirs (same number; the version goes up when what it says changes). */

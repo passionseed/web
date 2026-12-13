@@ -91,7 +91,13 @@ export type NextStep =
   | { kind: "consent"; handInAt: Date }
   | { kind: "hand-in"; at: Date; handedIn: boolean }
   | { kind: "judging" }
-  | { kind: "demo-day" };
+  | { kind: "demo-day" }
+  /**
+   * From the day after Demo Day (Angpao, 2026-12-13): the certificate for a
+   * team that handed in; for a team that didn't, the hand-in, still open to
+   * it (research.ts, lateHandIn), and the certificate after.
+   */
+  | { kind: "certificate"; handedIn: boolean };
 
 /**
  * The workshop to show. One that started today stays up ("started") until
@@ -132,7 +138,9 @@ export function nextStep(phase: HomePhase, facts: HomeFacts, now: Date = new Dat
       if (facts.beforeStartDone === false) return { kind: "consent", handInAt: m.handInAt };
       return { kind: "hand-in", at: m.handInAt, handedIn: facts.handedIn };
     case "after":
-      return now.getTime() < m.demoDayFrom.getTime() ? { kind: "judging" } : { kind: "demo-day" };
+      if (now.getTime() < m.demoDayFrom.getTime()) return { kind: "judging" };
+      if (now.getTime() < m.demoDayFrom.getTime() + 24 * 60 * 60_000) return { kind: "demo-day" };
+      return { kind: "certificate", handedIn: facts.handedIn };
   }
 }
 

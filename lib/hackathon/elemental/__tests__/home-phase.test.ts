@@ -102,6 +102,9 @@ describe("nextStep later on", () => {
   it("after hand-in: judging, then Demo Day", () => {
     expect(nextStep("after", fresh, bkk("2026-12-11T12:00:00")).kind).toBe("judging");
     expect(nextStep("after", fresh, bkk("2026-12-12T09:00:00")).kind).toBe("demo-day");
+    // From the day after Demo Day: the certificate, or the hand-in that leads to it.
+    expect(nextStep("after", { ...fresh, handedIn: true }, bkk("2026-12-13T09:00:00"))).toEqual({ kind: "certificate", handedIn: true });
+    expect(nextStep("after", { ...fresh, handedIn: false }, bkk("2026-12-13T09:00:00"))).toEqual({ kind: "certificate", handedIn: false });
   });
 });
 

@@ -42,7 +42,7 @@ function ensureFonts(): void {
 type Ctx = SKRSContext2D;
 
 /** The crest tiled across the top edge, `cell` px per art pixel, drawn as runs so no seams show between pixels. */
-function drawCrest(ctx: Ctx, key: ElementKey, width: number, cell: number) {
+export function drawCrest(ctx: Ctx, key: ElementKey, width: number, cell: number) {
   const runs = pixelRuns(QUIZ_CRESTS[key]);
   for (let x = 0; x < width; x += CREST_COLS * cell) {
     for (const [rx, ry, length, color] of runs) {
@@ -58,7 +58,7 @@ function drawCrest(ctx: Ctx, key: ElementKey, width: number, cell: number) {
  * violet blur behind lilac and violet cells at uneven strengths. Returns the
  * edges of everything drawn, effect included.
  */
-function drawIcon(ctx: Ctx, key: ElementKey, x: number, y: number, cell: number, fx: boolean) {
+export function drawIcon(ctx: Ctx, key: ElementKey, x: number, y: number, cell: number, fx: boolean) {
   const pixels = fx ? fxFrame(key, 0) : iconPixels(key);
   const ox = x - FX_OFFSET * cell;
   const oy = y - FX_OFFSET * cell;

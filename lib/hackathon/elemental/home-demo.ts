@@ -23,7 +23,9 @@ function isRsvpState(v: string | undefined): v is RsvpState {
  * ?phase=workshops&live=1
  * ?phase=build&island=1
  * ?phase=handin&step=consent|handin|done
- * ?phase=after&step=judging|demo
+ * ?phase=after&step=judging|demo|certificate|nohandin (the day after Demo
+ * Day: the certificate for a team that handed in, the hand-in for one that
+ * didn't)
  * ?state=signedout|notfound, &element=fire|water|earth|air|aether|none
  * &island=1 and &mentors=1 turn on the island and the mentors page, so the
  * next-steps cards under the main card show. &conflict=1 shows a Discord account
@@ -71,6 +73,7 @@ export function demoNow(q: DemoQuery): Date {
     case "handin":
       return new Date(m.handInAt.getTime() - 5 * HOUR);
     case "after":
+      if (q.step === "certificate" || q.step === "nohandin") return new Date(m.demoDayFrom.getTime() + DAY + 10 * HOUR);
       return q.step === "demo" ? new Date(m.demoDayFrom.getTime() + 10 * HOUR) : new Date(m.judgeFrom.getTime() + 12 * HOUR);
     default:
       return new Date(m.openAt.getTime() - 2 * DAY - 7 * HOUR);
@@ -102,7 +105,9 @@ export function demoHome(q: DemoQuery): HomeData {
         : step === "done"
           ? demoBeforeStart("done")
           : { ...demoBeforeStart("done")!, handedIn: false }
-      : demoBeforeStart(before ? "new" : "waiting");
+      : q.phase === "after" && (step === "certificate" || step === "nohandin")
+        ? { ...demoBeforeStart("done")!, handedIn: step === "certificate" }
+        : demoBeforeStart(before ? "new" : "waiting");
   return {
     token: "demo",
     reg: {

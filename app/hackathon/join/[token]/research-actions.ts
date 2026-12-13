@@ -10,6 +10,7 @@ import {
   RESEARCH_VOICE_TH,
   actsAsSelf,
   HAND_IN_NOT_YET_TH,
+  handInAllowed,
   handInOpen,
   handInStarted,
   handInSchema,
@@ -256,12 +257,14 @@ export async function handInUploadUrl(input: {
 }): Promise<{ ok: true; uploadUrl: string; ref: string } | { ok: false; error: string }> {
   try {
     if (!handInStarted()) return { ok: false, error: HAND_IN_NOT_YET_TH };
-    if (!handInOpen()) return { ok: false, error: "ปิดรับผลงานแล้ว" };
     if (!isHandInUploadKind(input?.kind)) return { ok: false, error: SYSTEM_ERROR };
     const problem = uploadProblem(input.kind, String(input.contentType), Number(input.size));
     if (problem) return { ok: false, error: problem };
     const owned = await ownedPaidRegistration(input.token);
     if ("error" in owned) return { ok: false, error: owned.error };
+    // After the deadline only a team with no hand-in, or a late one, may upload (research.ts, lateHandIn).
+    const saved = handInOpen() ? null : await getHandIn(owned.reg.eventSlug, teamKey(owned.reg.teamId, owned.reg.id));
+    if (!handInAllowed(saved?.submittedAt)) return { ok: false, error: "ปิดรับผลงานแล้ว" };
     const prefix = handInPrefix(owned.reg.eventSlug, teamKey(owned.reg.teamId, owned.reg.id));
     const key = handInUploadKey(prefix, input.kind, input.contentType, crypto.randomUUID());
     const uploadUrl = await b2.getPresignedPutUrl(key, input.contentType, 3 * 3600);
@@ -306,9 +309,11 @@ export async function submitHandIn(input: {
 }): Promise<ActionResult> {
   try {
     if (!handInStarted()) return { ok: false, error: HAND_IN_NOT_YET_TH };
-    if (!handInOpen()) return { ok: false, error: "ปิดรับผลงานแล้ว" };
     const owned = await ownedPaidRegistration(input?.token);
     if ("error" in owned) return { ok: false, error: owned.error };
+    // After the deadline only a team with no hand-in, or a late one, may hand in (research.ts, lateHandIn).
+    const saved = handInOpen() ? null : await getHandIn(owned.reg.eventSlug, teamKey(owned.reg.teamId, owned.reg.id));
+    if (!handInAllowed(saved?.submittedAt)) return { ok: false, error: "ปิดรับผลงานแล้ว" };
     const parsed = handInSchema.safeParse(input);
     if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "ข้อมูลไม่ครบ" };
     const d = parsed.data;
