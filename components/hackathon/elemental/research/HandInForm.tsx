@@ -2,12 +2,13 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { CircleCheck, Film, ImagePlus, Loader2, Upload, X } from "lucide-react";
+import { Award, CircleCheck, Film, ImagePlus, Loader2, Upload, X } from "lucide-react";
 
 import { EL } from "@/components/hackathon/poster/elemental/brand";
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 import { handInUploadUrl, submitHandIn } from "@/app/hackathon/join/[token]/research-actions";
 import { HANDIN_UPLOADS, uploadAccept, uploadContentType, uploadProblem, type HandInUploadKind } from "@/lib/hackathon/elemental/handin-uploads";
+import { CERTIFICATE_PATH } from "@/lib/hackathon/elemental/research";
 import { ELEMENT_EMOJI } from "@/lib/hackathon/elemental/boards-overview";
 import type { ElementKey } from "@/components/hackathon/elemental/media";
 import type { HandIn } from "@/lib/supabase/hackathon-research";
@@ -334,17 +335,30 @@ export function HandInForm({
               </p>
             )
           )}
-          <button
-            type="button"
-            onClick={submit}
-            disabled={busy}
-            aria-busy={pending}
-            className="inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-full px-6 text-lg font-bold disabled:opacity-50 motion-safe:transition-transform motion-safe:active:scale-[0.98]"
-            style={{ ...filled, boxShadow: `0 6px 20px ${EL.flame}66` }}
-          >
-            {pending ? <Loader2 className="h-5 w-5 motion-safe:animate-spin" aria-hidden="true" /> : <Upload className="h-5 w-5" aria-hidden="true" />}
-            {existing ? "บันทึกผลงาน" : "ส่งผลงาน"}
-          </button>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={submit}
+              disabled={busy}
+              aria-busy={pending}
+              className="inline-flex min-h-14 min-w-0 flex-1 items-center justify-center gap-2 rounded-full px-4 text-lg font-bold disabled:opacity-50 motion-safe:transition-transform motion-safe:active:scale-[0.98]"
+              style={{ ...filled, boxShadow: `0 6px 20px ${EL.flame}66` }}
+            >
+              {pending ? <Loader2 className="h-5 w-5 motion-safe:animate-spin" aria-hidden="true" /> : <Upload className="h-5 w-5" aria-hidden="true" />}
+              {existing || saved ? "บันทึกผลงาน" : "ส่งผลงาน"}
+            </button>
+            {/* Once the team has handed in: the certificate, beside saving again (Angpao, 2026-12-13). */}
+            {saved && !pending && !error && (
+              <a
+                href={CERTIFICATE_PATH}
+                className="inline-flex min-h-14 min-w-0 flex-1 items-center justify-center gap-2 rounded-full px-4 text-lg font-bold motion-safe:transition-transform motion-safe:active:scale-[0.98]"
+                style={{ backgroundColor: EL.cream, color: EL.ink, boxShadow: `inset 0 0 0 2px ${EL.ink}` }}
+              >
+                <Award className="h-5 w-5" aria-hidden="true" />
+                รับเกียรติบัตร
+              </a>
+            )}
+          </div>
         </div>
       </div>
     </div>
