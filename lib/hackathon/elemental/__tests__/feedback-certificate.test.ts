@@ -146,3 +146,19 @@ describe("certificate copy helpers", () => {
     expect(isCertificateFormat("svg")).toBe(false);
   });
 });
+
+describe("late hand-in (Angpao, 2026-12-13)", () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { HAND_IN_DEADLINE, handInAllowed, lateHandIn } = require("@/lib/hackathon/elemental/research");
+  const before = new Date(HAND_IN_DEADLINE.getTime() - 60_000);
+  const after = new Date(HAND_IN_DEADLINE.getTime() + 60_000);
+  it("is never late before the deadline", () => {
+    expect(lateHandIn(null, before)).toBe(false);
+    expect(handInAllowed(null, before)).toBe(true);
+  });
+  it("after the deadline, opens for a team with no hand-in or a late one, not for one that made the deadline", () => {
+    expect(handInAllowed(null, after)).toBe(true);
+    expect(handInAllowed(after.toISOString(), new Date(after.getTime() + 60_000))).toBe(true);
+    expect(handInAllowed(before.toISOString(), after)).toBe(false);
+  });
+});

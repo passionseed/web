@@ -47,6 +47,8 @@ function fixture(state: DemoState, element: ElementKey | null): CertificatePageS
   const done: FeedbackRecord = { answers: { overall: 5, recommend: 9 }, step: 4, certificateName: SAMPLE_NAME, submittedAt: now, updatedAt: now };
   return {
     gate: state === "no_handin" ? "no_handin" : state === "parent" ? "parent" : "open",
+    handInHref: state === "no_handin" ? "/hackathon/join/demo/hand-in" : null,
+    galleryQr: true,
     facts: { suggestedName: SAMPLE_NAME, teamName: SAMPLE_TEAM, element },
     feedback: state === "draft" ? draft : state === "done" ? done : null,
   };

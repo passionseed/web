@@ -119,6 +119,8 @@ export async function loadCertificateOwner(user: User): Promise<CertificateOwner
     galleryId,
     state: {
       gate,
+      handInHref: gate === "no_handin" ? `/hackathon/join/${token}/hand-in` : null,
+      galleryQr: Boolean(galleryId),
       facts: { suggestedName: member?.full_name?.trim() || member?.nickname?.trim() || "", teamName: name, element },
       feedback,
     },

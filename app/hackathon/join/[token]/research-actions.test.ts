@@ -54,6 +54,7 @@ let mockReg: Record<string, unknown> | null;
 let mockTeam: { name: string; ready: boolean; parent: string; answered: boolean }[];
 
 const mockSaveHandIn = jest.fn(async () => undefined);
+let mockExistingHandIn: { submittedAt: string } | null = null;
 const mockSaveResponse = jest.fn(async () => undefined);
 const mockSetStudentResearchOptIn = jest.fn(async () => undefined);
 const mockOpenShared = jest.fn(async () => ({ token: "b".repeat(43), expiresAt: "2026-12-15T10:00:00.000Z" }));
@@ -61,7 +62,7 @@ const mockSetParentLink = jest.fn(async () => ({ token: "a".repeat(43), expiresA
 jest.mock("@/lib/supabase/hackathon-research", () => ({
   getRegistrationForResearch: async () => mockReg,
   teamReadiness: async () => mockTeam,
-  getHandIn: async () => null,
+  getHandIn: async () => mockExistingHandIn,
   saveHandIn: (...a: unknown[]) => mockSaveHandIn(...(a as [])),
   saveResponse: (...a: unknown[]) => mockSaveResponse(...(a as [])),
   setParentLink: (...a: unknown[]) => mockSetParentLink(...(a as [])),
@@ -201,9 +202,25 @@ describe("submitHandIn", () => {
   it("needs a video", async () => {
     expect(await submitHandIn({ ...handIn, video: "" })).toMatchObject({ ok: false, error: expect.stringContaining("คลิป") });
   });
-  it("closes after the deadline", async () => {
+  it("closes after the deadline for a team that handed in on time", async () => {
     jest.setSystemTime(new Date(HAND_IN_DEADLINE.getTime() + 60_000));
-    expect(await submitHandIn(handIn)).toEqual({ ok: false, error: "ปิดรับผลงานแล้ว" });
+    mockExistingHandIn = { submittedAt: new Date(HAND_IN_DEADLINE.getTime() - 60_000).toISOString() };
+    try {
+      expect(await submitHandIn(handIn)).toEqual({ ok: false, error: "ปิดรับผลงานแล้ว" });
+      expect(mockSaveHandIn).not.toHaveBeenCalled();
+    } finally {
+      mockExistingHandIn = null;
+    }
+  });
+  it("after the deadline, still takes a team with no hand-in, and lets it edit its late one (Angpao, 2026-12-13)", async () => {
+    jest.setSystemTime(new Date(HAND_IN_DEADLINE.getTime() + 3 * 24 * 60 * 60_000));
+    expect(await submitHandIn(handIn)).toEqual({ ok: true });
+    mockExistingHandIn = { submittedAt: new Date(HAND_IN_DEADLINE.getTime() + 2 * 24 * 60 * 60_000).toISOString() };
+    try {
+      expect(await submitHandIn(handIn)).toEqual({ ok: true });
+    } finally {
+      mockExistingHandIn = null;
+    }
   });
   it("doesn't open before kickoff, and says when it does (Big, 2026-12-01)", async () => {
     jest.setSystemTime(new Date(KICKOFF_AT.getTime() - 60_000));

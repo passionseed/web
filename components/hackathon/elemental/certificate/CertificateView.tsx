@@ -45,6 +45,7 @@ const COPY = {
   loadFailed: "โหลดเกียรติบัตรไม่สำเร็จ",
   retry: "ลองอีกครั้ง",
   thanks: "ขอบคุณที่ตอบแบบสอบถาม คำตอบไม่มีผลกับการตัดสิน ทีมงานดูเป็นภาพรวมเพื่อทำงานครั้งหน้าให้ดีขึ้น",
+  qrLater: "QR ไปหน้าผลงานของทีมในแกลเลอรีจะขึ้นบนเกียรติบัตรแนวนอน เมื่อทีมงานอนุมัติผลงานแล้ว กลับมาดาวน์โหลดใหม่ได้ที่หน้านี้",
   help: `ติดปัญหา ทักไลน์ ${SHIFT_PAYMENT.lineId}`,
 };
 
@@ -56,7 +57,10 @@ export function CertificateView({
   api,
   reveal,
   onRenamed,
+  galleryQr,
 }: {
+  /** False: the team's hand-in isn't approved for the gallery yet, so the A4 has no QR. */
+  galleryQr?: boolean;
   facts: CertificateFacts;
   record: FeedbackRecord;
   imageUrl: ImageUrl;
@@ -124,6 +128,12 @@ export function CertificateView({
           {COPY.savePng}
         </a>
       </div>
+
+      {revealed && galleryQr === false && (
+        <p className="text-[14px] leading-relaxed" style={{ color: G.secondary }}>
+          {COPY.qrLater}
+        </p>
+      )}
 
       {revealed && <Rename name={name} api={api} onRenamed={onRenamed} />}
 
@@ -363,11 +373,11 @@ function Rename({ name, api, onRenamed }: { name: string; api: FeedbackApi; onRe
 }
 
 /** Submitted, but the certificate can't be given yet: why, and what to do. */
-export function LockedCertificate({ gate }: { gate: Exclude<CertificateGate, "open"> }) {
+export function LockedCertificate({ gate, handInHref }: { gate: Exclude<CertificateGate, "open">; handInHref?: string | null }) {
   // DRAFT copy
   const body =
     gate === "no_handin"
-      ? "เกียรติบัตรมอบให้ทีมที่ส่งผลงานเข้าแกลเลอรี ระบบยังไม่พบผลงานของทีมเรา ถ้าทีมส่งแล้ว ทักไลน์ทีมงานให้ตรวจให้"
+      ? "เกียรติบัตรมอบให้ทีมที่ส่งผลงานเข้าแกลเลอรี ระบบยังไม่พบผลงานของทีมเรา ส่งผลงานได้เลยตอนนี้ ใครในทีมส่งก็ได้ แล้วกลับมาที่หน้านี้เพื่อดาวน์โหลด"
       : "นักเรียนอายุต่ำกว่า 20 ปีต้องมีผู้ปกครองยืนยันก่อน จึงจะได้เกียรติบัตร เปิดหน้าหลักเพื่อส่งลิงก์ให้ผู้ปกครอง พอผู้ปกครองยืนยันแล้ว กลับมาหน้านี้ได้เลย";
   return (
     <div className="space-y-4 rounded-2xl p-5" style={{ backgroundColor: "rgba(243,239,230,0.04)", boxShadow: `inset 0 0 0 1px ${G.rule}` }}>
@@ -381,6 +391,11 @@ export function LockedCertificate({ gate }: { gate: Exclude<CertificateGate, "op
         {body}
       </p>
       <div className="flex flex-wrap gap-x-5 gap-y-1 text-[15px]">
+        {gate === "no_handin" && handInHref && (
+          <a href={handInHref} className="inline-flex min-h-[44px] items-center font-semibold underline underline-offset-4" style={{ color: G.text }}>
+            ส่งผลงานตอนนี้
+          </a>
+        )}
         {gate === "parent" && (
           <a href="/hackathon/elemental/home" className="inline-flex min-h-[44px] items-center underline underline-offset-4" style={{ color: G.text }}>
             ไปหน้าหลัก

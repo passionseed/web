@@ -27,6 +27,7 @@ import { SHIFT_PAYMENT } from "@/lib/content/shift-cohort";
 import { NOT_MINE_LINK_TH, elementalNotMinePath, shownDiscordOutcome, type ElementalDiscordOutcome } from "@/lib/hackathon/elemental/discordLink";
 import { homeFacts, type HomeData } from "@/lib/hackathon/elemental/home-facts";
 import { placeholderName, type LobbyPayload } from "@/lib/hackathon/elemental/lobby";
+import { CERTIFICATE_PATH } from "@/lib/hackathon/elemental/research";
 import { checklist, handInShown, homePhase, nextStep, phaseLineTh, thaiWhen, type CheckKey, type NextStep } from "@/lib/hackathon/elemental/home-phase";
 import { GUIDEBOOK_PATH } from "@/lib/hackathon/elemental/guidebook";
 import { ORIENTATION_PATH } from "@/lib/hackathon/elemental/orientation-form";
@@ -294,6 +295,32 @@ function NowCard({ step, data, now, demo }: { step: NextStep; data: HomeData; no
           <p>{demoDayLine()}</p>
         </Card>
       );
+    case "certificate": {
+      const handInHref = demo ? "/hackathon/join/demo/hand-in" : `/hackathon/join/${data.token}/hand-in`;
+      return step.handedIn ? (
+        <Card
+          title="รับเกียรติบัตร"
+          action={
+            <Link href={CERTIFICATE_PATH} className={bright} style={brightStyle}>
+              รับเกียรติบัตร
+            </Link>
+          }
+        >
+          <p>ทีมเราส่งผลงานแล้ว ตอบแบบสอบถามสั้นๆ แล้วดาวน์โหลดเกียรติบัตรได้เลย</p>
+        </Card>
+      ) : (
+        <Card
+          title="ส่งผลงานเพื่อรับเกียรติบัตร"
+          action={
+            <Link href={handInHref} className={bright} style={brightStyle}>
+              ส่งผลงาน
+            </Link>
+          }
+        >
+          <p>ทีมเรายังไม่ได้ส่งผลงาน ยังส่งได้เพื่อขึ้นแกลเลอรีและรับเกียรติบัตร ผลงานที่ส่งตอนนี้ไม่เข้ารอบตัดสิน</p>
+        </Card>
+      );
+    }
     case "demo-day":
       return (
         <Card title={demoDayLine()} action={<DiscordAction data={data} label="ติดตามใน Discord" demo={demo} />}>

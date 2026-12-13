@@ -5,7 +5,7 @@ import { HandInForm } from "@/components/hackathon/elemental/research/HandInForm
 import { NotOwner } from "@/components/hackathon/elemental/research/NotOwner";
 import { BackLink, Muted, Page, outline, primaryClass } from "@/components/hackathon/elemental/research/ui";
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
-import { HAND_IN_NOT_YET_TH, HAND_IN_TH, handInOpen, handInStarted, soloSignUp, teamKey } from "@/lib/hackathon/elemental/research";
+import { CERTIFICATE_PATH, HAND_IN_NOT_YET_TH, HAND_IN_TH, handInAllowed, handInOpen, handInStarted, lateHandIn, soloSignUp, teamKey } from "@/lib/hackathon/elemental/research";
 import { ownerView } from "@/lib/hackathon/elemental/research-owner";
 import { itemsFor } from "@/lib/hackathon/elemental/research-questionnaire";
 import { loadTeamElement } from "@/lib/supabase/elemental-team-element";
@@ -50,7 +50,9 @@ export default async function HandInPage({ params }: { params: Promise<{ token: 
   const waiting = team.filter((m) => !m.ready);
   const noCertificate = team.filter((m) => m.ready && !m.certificate).map((m) => m.name);
   const started = handInStarted();
-  const open = handInOpen();
+  // After the deadline a team with no hand-in (or a late one) may still hand in, for the gallery and the certificate.
+  const late = started && lateHandIn(existing?.submittedAt);
+  const open = started && handInAllowed(existing?.submittedAt);
   // The end questionnaire is the student's own, so only on a one-person sign-up (research.ts, soloSignUp).
   const self = soloSignUp(view.reg) ? view.reg.members[0] : null;
   const endOpen = Boolean(existing) && itemsFor("end").length > 0 && Boolean(self?.start_answered_at) && !self?.end_answered_at;
@@ -63,6 +65,20 @@ export default async function HandInPage({ params }: { params: Promise<{ token: 
 
       {!started && <p className="font-semibold">{HAND_IN_NOT_YET_TH}</p>}
       {started && !open && <p className="font-semibold">ปิดรับผลงานแล้ว</p>}
+      {late && (
+        <p className="font-semibold">
+          ปิดรับผลงานเพื่อตัดสินแล้ว แต่ยังส่งได้เพื่อขึ้นแกลเลอรีและรับเกียรติบัตร ผลงานที่ส่งตอนนี้ไม่เข้ารอบตัดสิน
+        </p>
+      )}
+
+      {existing && (
+        <section className="space-y-3">
+          <p className="text-[15px]">ทีมเราส่งผลงานแล้ว ทุกคนในทีมรับเกียรติบัตรได้ที่นี่ ตอบแบบสอบถามสั้นๆ แล้วดาวน์โหลด</p>
+          <Link href={CERTIFICATE_PATH} className={primaryClass} style={outline}>
+            รับเกียรติบัตร
+          </Link>
+        </section>
+      )}
 
       {open && waiting.length > 0 && (
         <section className="space-y-3 rounded-2xl p-4" style={outline}>

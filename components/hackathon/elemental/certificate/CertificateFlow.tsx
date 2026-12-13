@@ -68,7 +68,7 @@ export function CertificateFlow({ state, api, imageUrl, draftKey }: { state: Cer
         <div className="mx-auto w-full max-w-xl space-y-8 px-4 pb-16 pt-6 sm:px-6">
           <TopLink />
           {gate === "open" ? (
-            <CertificateView facts={facts} record={record} imageUrl={imageUrl} api={api} reveal={justSubmitted} onRenamed={setRecord} />
+            <CertificateView facts={facts} record={record} imageUrl={imageUrl} api={api} reveal={justSubmitted} onRenamed={setRecord} galleryQr={state.galleryQr} />
           ) : (
             <section className="space-y-6" aria-labelledby="thanks-title">
               <div>
@@ -80,7 +80,7 @@ export function CertificateFlow({ state, api, imageUrl, draftKey }: { state: Cer
                   คำตอบบันทึกแล้ว เกียรติบัตรจะเปิดที่หน้านี้ทันทีที่ครบเงื่อนไขข้างล่าง
                 </p>
               </div>
-              <LockedCertificate gate={gate} />
+              <LockedCertificate gate={gate} handInHref={state.handInHref} />
             </section>
           )}
         </div>
@@ -97,11 +97,13 @@ function Intro({ state, draft, onStart }: { state: CertificatePageState; draft: 
   const resuming = Boolean(draft && Object.keys(draft.answers).length > 0);
   const primary = primaryButton();
   // DRAFT copy
-  const steps: { done: boolean | "blocked" | "wait"; title: string; body: string }[] = [
+  const steps: { done: boolean | "blocked" | "wait"; title: string; body: string; href?: string | null; link?: string }[] = [
     {
       done: gate === "no_handin" ? "blocked" : true,
       title: "ส่งผลงานเข้าแกลเลอรี",
-      body: gate === "no_handin" ? "ยังไม่พบผลงานของทีมเรา ตอบแบบสอบถามได้ แต่เกียรติบัตรต้องรอผลงานก่อน" : "ทีมเราส่งผลงานแล้ว",
+      href: gate === "no_handin" ? state.handInHref : null,
+      link: "ส่งผลงานตอนนี้",
+      body: gate === "no_handin" ? "ยังไม่พบผลงานของทีมเรา ส่งผลงานได้เลยตอนนี้ แล้วกลับมารับเกียรติบัตร" : "ทีมเราส่งผลงานแล้ว",
     },
     { done: false, title: "ตอบแบบสอบถาม", body: `${STEP_COUNT} ขั้น ประมาณ 4 นาที แตะ ลาก เลือกเป็นส่วนใหญ่ บันทึกให้ทุกขั้น ออกแล้วกลับมาทำต่อได้` },
     {
@@ -162,6 +164,12 @@ function Intro({ state, draft, onStart }: { state: CertificatePageState; draft: 
                 <p className="mt-1 text-[15px] leading-relaxed" style={{ color: G.secondary }}>
                   {s.body}
                 </p>
+                {s.href && (
+                  <a href={s.href} className="mt-1 inline-flex min-h-[44px] items-center gap-2 text-[15px] font-semibold underline underline-offset-4" style={{ color: G.text }}>
+                    {s.link}
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </a>
+                )}
               </div>
             </li>
           ))}

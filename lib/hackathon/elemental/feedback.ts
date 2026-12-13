@@ -318,4 +318,8 @@ export type CertificatePageState = {
   gate: CertificateGate;
   facts: CertificateFacts;
   feedback: FeedbackRecord | null;
+  /** Gate "no_handin": the team's own hand-in page, still open to a team with no hand-in (research.ts, lateHandIn). */
+  handInHref?: string | null;
+  /** The team's hand-in is approved for the public gallery, so the A4 carries a QR to its page. */
+  galleryQr?: boolean;
 };
