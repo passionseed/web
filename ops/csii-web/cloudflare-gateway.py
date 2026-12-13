@@ -70,6 +70,13 @@ server {{
         proxy_set_header Upgrade $http_upgrade;
         proxy_set_header Connection $connection_upgrade;
         proxy_buffering off;
+        # Next.js sends a Link header preloading every font and the hero
+        # image, with its query string URL-encoded (Thai text triples in
+        # size). nginx's default 4 KB header buffer answered 502 for those
+        # pages (PR 725's certificate demo); Vercel takes headers this size.
+        proxy_buffer_size 64k;
+        proxy_buffers 4 64k;
+        proxy_busy_buffers_size 128k;
     }}
 }}
 """)
