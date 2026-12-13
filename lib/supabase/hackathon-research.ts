@@ -442,8 +442,9 @@ export async function getHandIn(eventSlug: string, key: string): Promise<HandIn 
 
 /**
  * One hand-in per team: a later save from any teammate replaces it. A saved
- * entry goes back to unpublished, so staff look at every change before the
- * public gallery shows it.
+ * entry goes straight into the public gallery (Angpao, 2026-12-13: no staff
+ * check first, so every certificate carries the QR to its team's page). Staff
+ * can still hide one (setHandInPublished).
  */
 export async function saveHandIn(input: {
   eventSlug: string;
@@ -485,8 +486,8 @@ export async function saveHandIn(input: {
         prototype_url: input.prototypeUrl,
         cover_image_url: input.coverImageUrl,
         screenshot_urls: input.screenshotUrls,
-        is_published: false,
-        published_at: null,
+        is_published: true,
+        published_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
       },
       { onConflict: "event_slug,team_key" },
@@ -717,7 +718,7 @@ export async function clearOfflineParentConsent(memberId: string): Promise<boole
 
 /**
  * Staff show or hide a hand-in in the public gallery
- * (/hackathon/elemental/gallery). A team's next save hides it again.
+ * (/hackathon/elemental/gallery). A team's next save shows it again.
  */
 export async function setHandInPublished(id: string, published: boolean): Promise<void> {
   const { error } = await createAdminClient()

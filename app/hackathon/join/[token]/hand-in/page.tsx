@@ -60,7 +60,7 @@ export default async function HandInPage({ params }: { params: Promise<{ token: 
   return (
     <Page eyebrow={EYEBROW} title="ส่งผลงาน">
       <p className="text-[15px] leading-relaxed">
-        ทีมละ 1 ชิ้น ใครในทีมส่งก็ได้ ส่งแล้วแก้ได้จนถึง {HAND_IN_TH} กรรมการตัดสินจากหน้านี้ และหลังสตาฟตรวจ ผลงานจะขึ้นแกลเลอรีของงาน (แสดงชื่อทีมและผลงาน ไม่แสดงชื่อคน)
+        ทีมละ 1 ชิ้น ใครในทีมส่งก็ได้ ส่งแล้วแก้ได้จนถึง {HAND_IN_TH} กรรมการตัดสินจากหน้านี้ และผลงานจะขึ้นแกลเลอรีของงานทันทีที่ส่ง (แสดงชื่อทีมและผลงาน ไม่แสดงชื่อคน)
       </p>
 
       {!started && <p className="font-semibold">{HAND_IN_NOT_YET_TH}</p>}
