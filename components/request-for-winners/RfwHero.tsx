@@ -6,7 +6,7 @@ import { formatThaiDate } from "@/lib/content/shift-cohort";
 import { RFW, maybeThaiDate, priceLine } from "./facts";
 import { daysLeftToApply } from "./journey";
 import { BODY_FONT, LINE, PRIMARY_BUTTON, TEXT_LINK } from "./parts";
-import { RfwHeroScene } from "./RfwScenes";
+import { ShiftNextHero } from "@/components/shift/next/ShiftNextHero";
 import { RfwTopBar } from "./RfwTopBar";
 
 type Stat = { value: string; label: string };
@@ -40,16 +40,23 @@ export function RfwHero({ now }: { now: Date }) {
   const stats = heroStats();
   const deadline = deadlineLine(now);
   return (
-    <RfwHeroScene>
-      <RfwTopBar applyHref="#apply" />
-      <header className="mx-auto flex min-h-[calc(100svh-4rem)] max-w-6xl flex-col justify-between px-5 pb-12 pt-8 sm:px-10 sm:pb-16 sm:pt-16">
+    <ShiftNextHero focusThailand destination="ประเทศไทย · ออนไลน์บน Discord">
+      <div className="absolute inset-x-0 top-0 z-20">
+        <RfwTopBar applyHref="#apply" />
+      </div>
+      {/* A scrim on the copy side, so the globe's bright dots never sit behind the numbers and the date. */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 z-0 bg-[linear-gradient(180deg,transparent_28%,rgba(3,4,11,0.88)_58%,rgba(3,4,11,0.95)_100%)] lg:bg-[linear-gradient(90deg,rgba(3,4,11,0.92)_0%,rgba(3,4,11,0.78)_40%,rgba(3,4,11,0)_68%)]"
+      />
+      <div className="relative z-10 mx-auto flex min-h-[100svh] max-w-6xl flex-col justify-between px-5 pb-12 pt-24 sm:px-10 sm:pb-16 sm:pt-32">
         <div>
           <h1
             className="italic leading-[0.95]"
             style={{
               fontFamily: EL_FONT.display,
               fontWeight: 300,
-              fontSize: "clamp(3.25rem, 11vw, 8.5rem)",
+              fontSize: "clamp(3.25rem, 9vw, 6.75rem)",
               color: EL.flameCore,
               letterSpacing: "-0.02em",
             }}
@@ -75,7 +82,7 @@ export function RfwHero({ now }: { now: Date }) {
 
         <div>
           <dl
-            className={`mt-12 grid grid-cols-3 border-y ${LINE} bg-[#0c0d0c]/40 backdrop-blur-[2px]`}
+            className={`mt-12 grid grid-cols-3 border-y ${LINE}`}
           >
             {stats.map((s, i) => (
               <div
@@ -132,7 +139,7 @@ export function RfwHero({ now }: { now: Date }) {
             </p>
           )}
         </div>
-      </header>
-    </RfwHeroScene>
+      </div>
+    </ShiftNextHero>
   );
 }
