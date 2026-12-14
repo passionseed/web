@@ -32,6 +32,8 @@ const PUBLIC_ROUTE_PREFIXES = [
   "/plan",
   "/qr",
   "/pay",
+  // Company details for suppliers who issue our tax invoices. They have no account.
+  "/tax-invoice",
   "/api/trials",
   "/faculty-radar",
   "/api/cron/parent-pathlab-updates",
