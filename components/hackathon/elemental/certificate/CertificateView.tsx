@@ -10,6 +10,7 @@ import { certificateFilename, type CertificateFormat, type CertificateLang } fro
 import { CERTIFICATE_NAME_MAX, certificateNameEnSchema, certificateNameSchema, type CertificateFacts, type CertificateGate, type FeedbackRecord } from "@/lib/hackathon/elemental/feedback";
 
 import { errorText, type FeedbackApi } from "./api";
+import { MotionDownloads } from "./MotionDownloads";
 import { TiltCertificate } from "./TiltCertificate";
 import { Tag, accent, display, ghostButton, primaryButton } from "./ui";
 
@@ -110,6 +111,7 @@ export function CertificateView({
           <Download className="h-5 w-5" aria-hidden="true" />
           {COPY.saveStory}
         </a>
+        <MotionDownloads spriteUrl={imageUrl("story", { name, layers: true, lang })} lang={lang} />
         <a href={imageUrl("pdf", { download: true, name, lang })} download={certificateFilename("pdf", lang)} className={ghost.className} style={ghost.style}>
           <FileText className="h-5 w-5" aria-hidden="true" />
           {COPY.savePdf}
