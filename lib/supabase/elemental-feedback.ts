@@ -29,7 +29,7 @@ import { createAdminClient } from "@/utils/supabase/admin";
 const TABLE = "hackathon_event_feedback";
 /** The bot's edition key for this event (elemental_teams, elemental_demo_day_invites). */
 const EDITION = "elemental-2026";
-const COLUMNS = "answers, step, certificate_name, submitted_at, updated_at";
+const COLUMNS = "answers, step, certificate_name, certificate_name_en, submitted_at, updated_at";
 
 /** The signed-in student's sign-up, with what the certificate needs. Null when there is no paid sign-up. */
 export type CertificateOwner = {
@@ -40,12 +40,12 @@ export type CertificateOwner = {
   galleryId: string | null;
 };
 
-type Row = { answers: unknown; step: number; certificate_name: string | null; submitted_at: string | null; updated_at: string | null };
+type Row = { answers: unknown; step: number; certificate_name: string | null; certificate_name_en: string | null; submitted_at: string | null; updated_at: string | null };
 
 function toRecord(row: Row | null): FeedbackRecord | null {
   if (!row) return null;
   const answers = row.answers && typeof row.answers === "object" && !Array.isArray(row.answers) ? (row.answers as Answers) : {};
-  return { answers, step: row.step ?? 0, certificateName: row.certificate_name, submittedAt: row.submitted_at, updatedAt: row.updated_at };
+  return { answers, step: row.step ?? 0, certificateName: row.certificate_name, certificateNameEn: row.certificate_name_en ?? null, submittedAt: row.submitted_at, updatedAt: row.updated_at };
 }
 
 async function readFeedback(registrationId: string): Promise<FeedbackRecord | null> {
@@ -203,6 +203,21 @@ export async function renameCertificate(owner: CertificateOwner, certificateName
   const { data, error } = await createAdminClient()
     .from(TABLE)
     .update({ certificate_name: certificateName, updated_at: new Date().toISOString() })
+    .eq("event_slug", ELEMENTAL.slug)
+    .eq("registration_id", owner.registrationId)
+    .not("submitted_at", "is", null)
+    .select(COLUMNS)
+    .maybeSingle();
+  if (error) throw new Error(`certificate rename failed: ${error.code ?? "error"}`);
+  if (!data) throw new Error("certificate rename failed: not submitted");
+  return toRecord(data as Row)!;
+}
+
+/** Sets the name for the English certificate, after the form is submitted. */
+export async function renameCertificateEn(owner: CertificateOwner, certificateNameEn: string): Promise<FeedbackRecord> {
+  const { data, error } = await createAdminClient()
+    .from(TABLE)
+    .update({ certificate_name_en: certificateNameEn, updated_at: new Date().toISOString() })
     .eq("event_slug", ELEMENTAL.slug)
     .eq("registration_id", owner.registrationId)
     .not("submitted_at", "is", null)

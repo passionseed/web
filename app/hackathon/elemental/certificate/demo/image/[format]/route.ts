@@ -15,7 +15,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ form
   const q = new URL(request.url).searchParams;
   const el = q.get("element");
   const kind = q.get("kind");
+  const lang = q.get("lang") === "en" ? ("en" as const) : ("th" as const);
   const content = {
+    lang,
     kind: isCertificateKind(kind) ? kind : ("participation" as const),
     name: printable(q.get("name") || "ชื่อ นามสกุล", 60) || "ชื่อ นามสกุล",
     teamName: printable(q.get("team") ?? "ทีมตัวอย่าง", 48) || null,
@@ -38,7 +40,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ form
       headers: {
         "Content-Type": layers ? "image/webp" : CERTIFICATE_CONTENT_TYPE[format],
         "Cache-Control": "public, max-age=300",
-        "Content-Disposition": `${q.get("download") === "1" ? "attachment" : "inline"}; filename="sample-${certificateFilename(format)}"`,
+        "Content-Disposition": `${q.get("download") === "1" ? "attachment" : "inline"}; filename="sample-${certificateFilename(format, lang)}"`,
         "X-Robots-Tag": "noindex",
       },
     });

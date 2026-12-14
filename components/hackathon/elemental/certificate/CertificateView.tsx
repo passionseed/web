@@ -6,15 +6,15 @@ import { useEffect, useMemo, useState } from "react";
 import { useReducedMotionSafe } from "@/components/hackathon/elemental/use-reduced-motion";
 import { EL, EL_GROUND as G } from "@/components/hackathon/poster/elemental/brand";
 import { SHIFT_PAYMENT } from "@/lib/content/shift-cohort";
-import { certificateFilename, type CertificateFormat } from "@/lib/hackathon/elemental/certificate";
-import { CERTIFICATE_NAME_MAX, certificateNameSchema, type CertificateFacts, type CertificateGate, type FeedbackRecord } from "@/lib/hackathon/elemental/feedback";
+import { certificateFilename, type CertificateFormat, type CertificateLang } from "@/lib/hackathon/elemental/certificate";
+import { CERTIFICATE_NAME_MAX, certificateNameEnSchema, certificateNameSchema, type CertificateFacts, type CertificateGate, type FeedbackRecord } from "@/lib/hackathon/elemental/feedback";
 
 import { errorText, type FeedbackApi } from "./api";
 import { TiltCertificate } from "./TiltCertificate";
 import { Tag, accent, display, ghostButton, primaryButton } from "./ui";
 
 /** `layers`: the A4 as the tilt's layer sprite rather than one flat image. */
-export type ImageUrl = (format: CertificateFormat, opts?: { download?: boolean; name?: string; layers?: boolean }) => string;
+export type ImageUrl = (format: CertificateFormat, opts?: { download?: boolean; name?: string; layers?: boolean; lang?: CertificateLang }) => string;
 
 /** Each element's loud pixels, for the reveal (the same families the certificate draws). */
 // DRAFT copy
@@ -29,6 +29,14 @@ const COPY = {
   share: "แชร์",
   shareFailed: "แชร์ไม่สำเร็จ ดาวน์โหลดรูปแล้วแชร์เองได้",
   rename: "ชื่อผิด? แก้ชื่อ",
+  langThai: "ภาษาไทย",
+  langEnglish: "English",
+  enTitle: "ชื่อภาษาอังกฤษของเรา",
+  enHint: "พิมพ์ชื่อและนามสกุลเป็นตัวอักษรภาษาอังกฤษ ชื่อนี้จะอยู่บนเกียรติบัตรฉบับภาษาอังกฤษ แก้ทีหลังได้",
+  enPlaceholder: "Firstname Lastname",
+  enSave: "บันทึก แล้วดูเกียรติบัตรภาษาอังกฤษ",
+  renameEn: "ชื่อภาษาอังกฤษผิด? แก้ชื่อ",
+  renameEnLabel: "ชื่อภาษาอังกฤษบนเกียรติบัตร",
   renameSave: "บันทึกชื่อ",
   renameCancel: "ยกเลิก",
   loadFailed: "โหลดเกียรติบัตรไม่สำเร็จ",
@@ -61,7 +69,11 @@ export function CertificateView({
   const [format, setFormat] = useState<"print" | "story">("print");
   // The certificate and its downloads show at once (Angpao, 2026-12-13): no pixel reveal to sit through first.
   const revealed = true;
-  const name = record.certificateName ?? "";
+  // Thai first; English needs the name in Latin letters before it can be drawn (Angpao, 2026-12-14).
+  const [lang, setLang] = useState<CertificateLang>("th");
+  const nameEn = record.certificateNameEn ?? "";
+  const name = lang === "en" ? nameEn : (record.certificateName ?? "");
+  const needsEnglishName = lang === "en" && !nameEn;
   const color = accent(facts.element);
   const primary = primaryButton();
   const ghost = ghostButton();
@@ -75,47 +87,184 @@ export function CertificateView({
         </h1>
       </div>
 
-      <FormatSwitch
+      <LangSwitch value={lang} onChange={setLang} />
+
+      {needsEnglishName && <EnglishName api={api} onSaved={onRenamed} />}
+
+      {!needsEnglishName && <FormatSwitch
         value={format}
         onChange={setFormat}
-      />
+      />}
 
-      <Preview
-        key={`${format}:${name}`}
+      {!needsEnglishName && <Preview
+        key={`${lang}:${format}:${name}`}
         format={format}
-        src={imageUrl(format, { name })}
-        layersSrc={format === "print" && !reduced ? imageUrl("print", { name, layers: true }) : null}
+        src={imageUrl(format, { name, lang })}
+        layersSrc={format === "print" && !reduced ? imageUrl("print", { name, layers: true, lang }) : null}
         alt={`เกียรติบัตร Elemental ของ ${name}`}
         veil={null}
-      />
+      />}
 
-      <div className={`grid gap-3 transition-opacity duration-500 ${revealed ? "opacity-100" : "pointer-events-none opacity-0"}`} aria-hidden={!revealed}>
-        <a href={imageUrl("story", { download: true, name })} download={certificateFilename("story")} className={primary.className} style={primary.style}>
+      {!needsEnglishName && <div className={`grid gap-3 transition-opacity duration-500 ${revealed ? "opacity-100" : "pointer-events-none opacity-0"}`} aria-hidden={!revealed}>
+        <a href={imageUrl("story", { download: true, name, lang })} download={certificateFilename("story", lang)} className={primary.className} style={primary.style}>
           <Download className="h-5 w-5" aria-hidden="true" />
           {COPY.saveStory}
         </a>
-        <a href={imageUrl("pdf", { download: true, name })} download={certificateFilename("pdf")} className={ghost.className} style={ghost.style}>
+        <a href={imageUrl("pdf", { download: true, name, lang })} download={certificateFilename("pdf", lang)} className={ghost.className} style={ghost.style}>
           <FileText className="h-5 w-5" aria-hidden="true" />
           {COPY.savePdf}
         </a>
-        <ShareButton url={imageUrl("story", { name })} enabled={revealed} />
-        <a href={imageUrl("print", { download: true, name })} download={certificateFilename("print")} className="mx-auto inline-flex min-h-[44px] items-center gap-2 text-[14px] underline underline-offset-4" style={{ color: G.secondary }}>
+        <ShareButton url={imageUrl("story", { name, lang })} enabled={revealed} />
+        <a href={imageUrl("print", { download: true, name, lang })} download={certificateFilename("print", lang)} className="mx-auto inline-flex min-h-[44px] items-center gap-2 text-[14px] underline underline-offset-4" style={{ color: G.secondary }}>
           {COPY.savePng}
         </a>
-      </div>
+      </div>}
 
-      {revealed && galleryQr === false && (
+      {!needsEnglishName && revealed && galleryQr === false && (
         <p className="text-[14px] leading-relaxed" style={{ color: G.secondary }}>
           {COPY.qrLater}
         </p>
       )}
 
-      {revealed && <Rename name={name} api={api} onRenamed={onRenamed} />}
+      {!needsEnglishName && revealed && <Rename key={lang} lang={lang} name={name} api={api} onRenamed={onRenamed} />}
 
       <p className="text-[14px] leading-relaxed" style={{ color: G.fine }}>
         {COPY.thanks}
       </p>
     </section>
+  );
+}
+
+/** Thai or English certificate. English asks for the name in Latin letters first. */
+function LangSwitch({
+  value,
+  onChange,
+}: {
+  value: CertificateLang;
+  onChange: (v: CertificateLang) => void;
+}) {
+  const options = [
+    { value: "th" as const, label: COPY.langThai },
+    { value: "en" as const, label: COPY.langEnglish },
+  ];
+  return (
+    <div
+      role="tablist"
+      aria-label="ภาษาของเกียรติบัตร"
+      className="grid grid-cols-2 rounded-full p-1"
+      style={{
+        backgroundColor: "rgba(243,239,230,0.06)",
+        boxShadow: `inset 0 0 0 1px ${G.ruleSoft}`,
+      }}
+    >
+      {options.map((o) => {
+        const on = o.value === value;
+        return (
+          <button
+            key={o.value}
+            type="button"
+            role="tab"
+            aria-selected={on}
+            onClick={() => onChange(o.value)}
+            className="min-h-[44px] rounded-full px-3 text-[15px] transition-colors duration-150 focus-visible:outline focus-visible:outline-2"
+            style={{
+              backgroundColor: on ? G.text : "transparent",
+              color: on ? G.bg : G.secondary,
+              fontWeight: on ? 600 : 400,
+              outlineColor: G.focus,
+            }}
+          >
+            {o.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** The step before the English certificate: the student's name in Latin letters. */
+function EnglishName({
+  api,
+  onSaved,
+}: {
+  api: FeedbackApi;
+  onSaved: (r: FeedbackRecord) => void;
+}) {
+  const [value, setValue] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const primary = primaryButton();
+  return (
+    <form
+      className="space-y-4 rounded-2xl p-5"
+      style={{
+        backgroundColor: "rgba(243,239,230,0.04)",
+        boxShadow: `inset 0 0 0 1px ${G.ruleSoft}`,
+      }}
+      onSubmit={async (e) => {
+        e.preventDefault();
+        const parsed = certificateNameEnSchema.safeParse(value);
+        if (!parsed.success)
+          return setError(parsed.error.issues[0]?.message ?? "");
+        setSaving(true);
+        const res = await api.save({
+          action: "rename_en",
+          certificateNameEn: parsed.data,
+        });
+        setSaving(false);
+        if (!res.ok || !res.feedback)
+          return setError(errorText(res.ok ? "network" : res.error));
+        setError(null);
+        onSaved(res.feedback);
+      }}
+    >
+      <div>
+        <label htmlFor="name-en" className="block text-[20px]" style={display}>
+          {COPY.enTitle}
+        </label>
+        <p
+          className="mt-1 text-[14px] leading-relaxed"
+          style={{ color: G.secondary }}
+        >
+          {COPY.enHint}
+        </p>
+      </div>
+      <input
+        id="name-en"
+        value={value}
+        maxLength={CERTIFICATE_NAME_MAX}
+        placeholder={COPY.enPlaceholder}
+        autoComplete="off"
+        autoCapitalize="words"
+        spellCheck={false}
+        lang="en"
+        onChange={(e) => setValue(e.target.value)}
+        aria-invalid={Boolean(error)}
+        className="block min-h-[52px] w-full rounded-xl px-4 text-[18px] outline-none focus-visible:ring-2"
+        style={{
+          backgroundColor: G.inputFill,
+          color: G.text,
+          boxShadow: `inset 0 0 0 1px ${error ? G.error : G.inputBorder}`,
+          ["--tw-ring-color" as string]: G.focus,
+        }}
+      />
+      {error && (
+        <p className="text-[14px]" style={{ color: G.error }} role="alert">
+          {error}
+        </p>
+      )}
+      <button
+        type="submit"
+        disabled={saving}
+        className={primary.className}
+        style={primary.style}
+      >
+        {saving && (
+          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+        )}
+        {COPY.enSave}
+      </button>
+    </form>
   );
 }
 
@@ -285,7 +434,8 @@ function ShareButton({ url, enabled }: { url: string; enabled: boolean }) {
   );
 }
 
-function Rename({ name, api, onRenamed }: { name: string; api: FeedbackApi; onRenamed: (r: FeedbackRecord) => void }) {
+function Rename({ name, lang, api, onRenamed }: { name: string; lang: CertificateLang; api: FeedbackApi; onRenamed: (r: FeedbackRecord) => void }) {
+  const en = lang === "en";
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState(name);
   const [error, setError] = useState<string | null>(null);
@@ -296,7 +446,7 @@ function Rename({ name, api, onRenamed }: { name: string; api: FeedbackApi; onRe
     return (
       <button type="button" onClick={() => setOpen(true)} className="inline-flex min-h-[44px] items-center gap-2 text-[15px] underline underline-offset-4" style={{ color: G.secondary }}>
         <Pencil className="h-4 w-4" aria-hidden="true" />
-        {COPY.rename}
+        {en ? COPY.renameEn : COPY.rename}
       </button>
     );
   }
@@ -306,10 +456,10 @@ function Rename({ name, api, onRenamed }: { name: string; api: FeedbackApi; onRe
       style={{ backgroundColor: "rgba(243,239,230,0.04)", boxShadow: `inset 0 0 0 1px ${G.ruleSoft}` }}
       onSubmit={async (e) => {
         e.preventDefault();
-        const parsed = certificateNameSchema.safeParse(value);
+        const parsed = (en ? certificateNameEnSchema : certificateNameSchema).safeParse(value);
         if (!parsed.success) return setError(parsed.error.issues[0]?.message ?? "");
         setSaving(true);
-        const res = await api.save({ action: "rename", certificateName: parsed.data });
+        const res = await api.save(en ? { action: "rename_en", certificateNameEn: parsed.data } : { action: "rename", certificateName: parsed.data });
         setSaving(false);
         if (!res.ok || !res.feedback) return setError(errorText(res.ok ? "network" : res.error));
         setOpen(false);
@@ -318,7 +468,7 @@ function Rename({ name, api, onRenamed }: { name: string; api: FeedbackApi; onRe
       }}
     >
       <label htmlFor="rename" className="block text-[15px]">
-        ชื่อบนเกียรติบัตร
+        {en ? COPY.renameEnLabel : "ชื่อบนเกียรติบัตร"}
       </label>
       <input
         id="rename"

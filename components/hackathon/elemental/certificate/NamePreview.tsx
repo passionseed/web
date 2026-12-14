@@ -127,7 +127,7 @@ export function NamePreview({
         </p>
         <span className="absolute inset-x-0 block" style={{ top: y(629), height: "max(1px, 0.12cqw)", backgroundColor: "rgba(29,33,31,0.25)" }} />
         <p className="absolute inset-x-0 truncate leading-none" style={{ ...thai, top: y(668), fontSize: u(27) }}>
-          {copy.bodyTh}
+          {copy.body}
         </p>
         <div className="absolute inset-x-0 flex" style={{ top: y(746), gap: u(40) }}>
           {fields.map((f) => (

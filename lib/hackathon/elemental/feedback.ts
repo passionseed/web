@@ -286,10 +286,23 @@ export const certificateNameSchema = z
       .regex(/^[\p{L}\p{M}][\p{L}\p{M} .'-]*$/u, "ใช้ได้แค่ตัวอักษร เว้นวรรค จุด และขีด"),
   );
 
+/** The name on the English certificate: Latin letters, spaces and . - ' only (Angpao, 2026-12-14). */
+export const certificateNameEnSchema = z
+  .string()
+  .transform((v) => v.normalize("NFC").replace(/\s+/g, " ").trim())
+  .pipe(
+    z
+      .string()
+      .min(2, "ใส่ชื่ออย่างน้อย 2 ตัวอักษร")
+      .max(CERTIFICATE_NAME_MAX, `ชื่อยาวได้ไม่เกิน ${CERTIFICATE_NAME_MAX} ตัวอักษร`)
+      .regex(/^[A-Za-z][A-Za-z .'-]*$/, "ใช้ตัวอักษรภาษาอังกฤษ เว้นวรรค จุด และขีด"),
+  );
+
 export const saveFeedbackSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("draft"), step: z.number().int().min(0).max(STEP_COUNT - 1), answers: draftAnswersSchema }),
   z.object({ action: z.literal("submit"), answers: finalAnswersSchema, certificateName: certificateNameSchema }),
   z.object({ action: z.literal("rename"), certificateName: certificateNameSchema }),
+  z.object({ action: z.literal("rename_en"), certificateNameEn: certificateNameEnSchema }),
 ]);
 export type SaveFeedbackInput = z.input<typeof saveFeedbackSchema>;
 
@@ -314,6 +327,8 @@ export type FeedbackRecord = {
   answers: Answers;
   step: number;
   certificateName: string | null;
+  /** The name in Latin letters, for the English certificate. Null until the student types it. */
+  certificateNameEn?: string | null;
   submittedAt: string | null;
   updatedAt: string | null;
 };
