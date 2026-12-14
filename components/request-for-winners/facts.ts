@@ -53,6 +53,11 @@ export const RFW = {
     "ทุกวันจันทร์ พุธ และเสาร์ 19:00 น. หยุดช่วงปีใหม่ 28 ธ.ค. ถึง 3 ม.ค." as
       | string
       | null,
+  /** Days the group meets, 0 = Sunday (Big, 2026-12-14: Monday, Wednesday, Saturday). */
+  sessionWeekdays: [1, 3, 6] as readonly number[] | null,
+  /** The New Year break, first and last day off (Big, 2026-12-14: 28 December to 3 January). */
+  breakFrom: "2026-12-28" as string | null,
+  breakTo: "2027-01-03" as string | null,
   /** Start time of every session, 24-hour (Big, 2026-12-14: 19:00). */
   sessionTime: "19:00" as string | null,
   /**

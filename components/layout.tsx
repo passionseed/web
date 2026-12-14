@@ -52,6 +52,8 @@ export function Layout({ children }: LayoutProps) {
     pathname === "/business-model-canvas" ||
     // SHIFT landing is a standalone shareable page with its own sticky CTA
     pathname?.startsWith("/shift") ||
+    // Request for Winners pages carry their own top bar.
+    pathname?.startsWith("/request-for-winners") ||
     // Certificate verification is a standalone public credential page
     pathname?.startsWith("/c/") ||
     pathname?.startsWith("/slide") ||

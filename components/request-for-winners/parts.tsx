@@ -7,7 +7,7 @@ import { SOON_TH } from "./facts";
 /** Building blocks shared by the Request for Winners pages (info, parent, welcome). */
 
 export const BODY_FONT = "var(--font-bai-jamjuree), sans-serif";
-export const LINE = "border-[#f3efe6]/16";
+export const LINE = "border-[#f3efe6]/15";
 
 /** A fact, or a quiet "announced soon" when the brain still says (fill in). */
 export function Fact({ value }: { value: string | null }) {
