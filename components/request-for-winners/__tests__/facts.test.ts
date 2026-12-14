@@ -40,3 +40,30 @@ describe("Request for Winners facts", () => {
     expect(RFW.scheduleTh).not.toMatch(/[—–]/);
   });
 });
+
+describe("journey copy", () => {
+  /* eslint-disable @typescript-eslint/no-require-imports */
+  const { rfwNextSteps } = require("../RfwNextSteps");
+  const { parentShareText, parentShareUrl } = require("../RfwParentShare");
+  const { parentPriceLine } = require("../RfwParentPage");
+  const { firstSessionLine } = require("../RfwWelcomePage");
+  /* eslint-enable @typescript-eslint/no-require-imports */
+
+  it("tells people what happens next from the facts, without em dashes", () => {
+    const steps: string[] = rfwNextSteps();
+    expect(steps).toHaveLength(3);
+    expect(steps[1]).toContain("฿499");
+    expect(steps[2]).toContain("19:00");
+    for (const line of [...steps, parentShareText(), parentPriceLine(), firstSessionLine()]) {
+      expect(line).not.toMatch(/[—–]/);
+    }
+  });
+
+  it("tags the parent link so a parent's visit counts in the funnel", () => {
+    const url = new URL(parentShareUrl("https://www.passionseed.org", "ig"));
+    expect(url.pathname).toBe("/request-for-winners/parent");
+    expect(url.searchParams.get("utm_source")).toBe("ig");
+    expect(url.searchParams.get("utm_medium")).toBe("parent_share");
+    expect(new URL(parentShareUrl("https://x.org", undefined)).searchParams.get("utm_source")).toBe("parent_share");
+  });
+});

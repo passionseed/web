@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { RFW_FORMS, rfwAttributionSchema } from "@/lib/shift/rfwFunnel";
+
 /**
  * SHIFT High interest contract, shared by the /shift/high form and
  * /api/shift/high-interest. People scan a QR on a slide and leave their
@@ -35,6 +37,10 @@ export const shiftHighInterestSchema = z.object({
     ),
   lineId: trimmed(50, "ใส่ LINE ID ด้วยนะ"),
   reason: trimmed(1000, "เล่าสั้นๆ ก็ได้ ว่าทำไมถึงสนใจ"),
+  /** Which form sent it (quick: the info page, high: /shift/high). Dropped when malformed. */
+  form: z.enum(RFW_FORMS).optional().catch(undefined),
+  /** Where the visit came from (UTM tags, referrer, app). Never fails a sign-up. */
+  attribution: rfwAttributionSchema.optional().catch(undefined),
   /** Honeypot. Humans never see it; bots fill it. */
   website: z.string().max(0).optional(),
 });

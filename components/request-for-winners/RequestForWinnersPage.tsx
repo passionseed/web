@@ -5,83 +5,15 @@ import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
 
 import {
   RFW,
-  SOON_TH,
   maybeThaiDate,
   opensLine,
   thaiDateWithYear,
   priceLine,
   weekLines,
 } from "./facts";
+import { BODY_FONT, Fact, LINE, Row, Section, SectionTitle } from "./parts";
 import { RfwQuickForm } from "./RfwQuickForm";
-
-const BODY_FONT = "var(--font-bai-jamjuree), sans-serif";
-const LINE = "border-[#f3efe6]/16";
-
-/** A fact, or a quiet "announced soon" when the brain still says (fill in). */
-function Fact({ value }: { value: string | null }) {
-  if (value) return <>{value}</>;
-  return (
-    <span
-      className="border-b border-dashed border-[#f3efe6]/40"
-      style={{ color: EL.creamSoft }}
-    >
-      {SOON_TH}
-    </span>
-  );
-}
-
-function SectionTitle({ children }: { children: React.ReactNode }) {
-  return (
-    <h2
-      className="text-[#faf8f4]"
-      style={{
-        fontFamily: EL_FONT.display,
-        fontSize: "clamp(2rem, 4.5vw, 3.5rem)",
-        fontWeight: 200,
-        lineHeight: 1.15,
-      }}
-    >
-      {children}
-    </h2>
-  );
-}
-
-/** A label on the left, its answer on the right; stacks on phones. */
-function Row({
-  label,
-  children,
-}: {
-  label: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <li
-      className={`grid grid-cols-1 gap-2 border-b ${LINE} py-6 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] sm:gap-8`}
-    >
-      <span
-        className="text-xl text-[#faf8f4] sm:text-2xl"
-        style={{ fontFamily: EL_FONT.display, fontWeight: 300 }}
-      >
-        {label}
-      </span>
-      <span
-        className="text-base leading-relaxed text-[#e8e3d9] sm:text-lg"
-        style={{ fontFamily: BODY_FONT }}
-      >
-        {children}
-      </span>
-    </li>
-  );
-}
-
-/** A full-width band with a hairline on top. */
-function Section({ children }: { children: React.ReactNode }) {
-  return (
-    <section className={`border-t ${LINE} py-20 sm:py-28`}>
-      <div className="mx-auto max-w-6xl px-5 sm:px-10">{children}</div>
-    </section>
-  );
-}
+import { RfwTracker } from "./RfwTracker";
 
 /** One step in the 4 weeks: a mono tag on the left, what happens on the right. */
 function TimelineRow({
@@ -108,12 +40,13 @@ function TimelineRow({
   );
 }
 
-function ApplyAction() {
+function ApplyAction({ cta }: { cta: string }) {
   const opens = opensLine();
   if (RFW.applyUrl) {
     return (
       <a
         href="#apply"
+        data-rfw-cta={cta}
         className="inline-block bg-[#f3efe6] px-7 py-4 text-lg text-[#1d211f] transition-colors hover:bg-[#ffd57a]"
         style={{ fontFamily: BODY_FONT, fontWeight: 600 }}
       >
@@ -194,9 +127,10 @@ function Hero() {
       </dl>
 
       <div className="mt-12 flex flex-col items-start gap-6 sm:flex-row sm:items-center">
-        <ApplyAction />
+        <ApplyAction cta="hero" />
         <Link
           href="/hackathon"
+          data-rfw-cta="not_winner"
           className="text-base text-[#e8e3d9] underline underline-offset-4 hover:text-[#faf8f4]"
           style={{ fontFamily: BODY_FONT }}
         >
@@ -209,7 +143,7 @@ function Hero() {
 
 function WhoCanApply() {
   return (
-    <Section>
+    <Section track="who">
       <SectionTitle>ใครสมัครได้</SectionTitle>
       <ul className={`mt-10 border-t ${LINE}`}>
         <Row label="นักเรียนที่เคยชนะการแข่งขัน">
@@ -232,7 +166,7 @@ function WhoCanApply() {
 function FourWeeks() {
   const weeks = weekLines(RFW.weeks, RFW.weeksTh);
   return (
-    <Section>
+    <Section track="weeks">
       <SectionTitle>
         {RFW.weeks} สัปดาห์
         <span
@@ -314,7 +248,7 @@ function GiveAndGet() {
     </div>
   );
   return (
-    <section className={`border-t ${LINE} py-20 sm:py-28`}>
+    <section className={`border-t ${LINE} py-20 sm:py-28`} data-rfw-section="give_get">
       <div className="mx-auto grid max-w-6xl grid-cols-1 gap-14 px-5 sm:px-10 md:grid-cols-2">
         {column("สิ่งที่คุณได้", get, "#faf8f4")}
         {column("สิ่งที่เราขอ", ask, "#e8e3d9")}
@@ -326,7 +260,7 @@ function GiveAndGet() {
 /** Where the money goes (Big, 2026-11-22): every baht of Elemental fees left after its costs hosts this. */
 function WhereTheMoneyGoes() {
   return (
-    <Section>
+    <Section track="money">
       <SectionTitle>เงินจาก Elemental ไปไหน</SectionTitle>
       <p
         className="mt-6 max-w-2xl text-base leading-relaxed text-[#e8e3d9] sm:text-lg"
@@ -338,6 +272,7 @@ function WhereTheMoneyGoes() {
       </p>
       <Link
         href="/hackathon/elemental/sponsor"
+        data-rfw-cta="sponsor"
         className="mt-6 inline-block text-base text-[#e8e3d9] underline underline-offset-4 hover:text-[#faf8f4]"
         style={{ fontFamily: BODY_FONT }}
       >
@@ -349,7 +284,7 @@ function WhereTheMoneyGoes() {
 
 function SafeSpace() {
   return (
-    <Section>
+    <Section track="parents">
       <SectionTitle>สำหรับผู้ปกครอง</SectionTitle>
       <p
         className="mt-6 max-w-2xl text-base leading-relaxed text-[#e8e3d9] sm:text-lg"
@@ -357,13 +292,21 @@ function SafeSpace() {
       >
         ทุกการพูดคุยอยู่ในพื้นที่ของทีมที่ทุกคนในทีมเห็น ไม่มีแชตส่วนตัวระหว่างผู้ใหญ่กับนักเรียน
       </p>
+      <Link
+        href="/request-for-winners/parent"
+        data-rfw-cta="parent_page"
+        className="mt-6 inline-block text-base text-[#e8e3d9] underline underline-offset-4 hover:text-[#faf8f4]"
+        style={{ fontFamily: BODY_FONT }}
+      >
+        รายละเอียดสำหรับผู้ปกครอง
+      </Link>
     </Section>
   );
 }
 
 function Closing() {
   return (
-    <section className={`border-t ${LINE} py-24 sm:py-32`}>
+    <section className={`border-t ${LINE} py-24 sm:py-32`} data-rfw-section="closing">
       <div className="mx-auto flex max-w-6xl flex-col items-start gap-8 px-5 sm:px-10">
         <p
           className="max-w-3xl text-[#faf8f4]"
@@ -376,7 +319,7 @@ function Closing() {
         >
           ชนะมาแล้ว อย่าให้ผลงานจบแค่บนเวที
         </p>
-        <ApplyAction />
+        <ApplyAction cta="closing" />
       </div>
     </section>
   );
@@ -417,6 +360,7 @@ function QuickApply() {
       </div>
       <a
         href="#more"
+        data-rfw-cta="read_more"
         className="mt-8 inline-block text-base text-[#e8e3d9] underline underline-offset-4"
         style={{ fontFamily: BODY_FONT }}
       >
@@ -429,8 +373,9 @@ function QuickApply() {
 export function RequestForWinnersPage() {
   return (
     <main className={`${trirong.variable} min-h-screen bg-[#0c0d0c]`}>
+      <RfwTracker page="info" />
       <QuickApply />
-      <div id="more">
+      <div id="more" data-rfw-section="details">
         <Hero />
       </div>
       <WhoCanApply />

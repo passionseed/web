@@ -53,6 +53,15 @@ export const RFW = {
     "ทุกวันจันทร์ พุธ และเสาร์ 19:00 น. หยุดช่วงปีใหม่ 28 ธ.ค. ถึง 3 ม.ค." as
       | string
       | null,
+  /** Start time of every session, 24-hour (Big, 2026-12-14: 19:00). */
+  sessionTime: "19:00" as string | null,
+  /**
+   * The Discord invite paid members get on /request-for-winners/welcome.
+   * (fill in) Until it's set, the page says the team sends it on LINE.
+   */
+  discordInviteUrl: null as string | null,
+  /** PassionSeed's LINE official account, where staff follow up and send the PromptPay QR. */
+  lineUrl: "https://line.me/R/ti/p/@passionseed",
   /** Which contests count, in Thai. (fill in) */
   whichContestsTh: null as string | null,
   /** What proof of a win we ask for, in Thai. (fill in) */

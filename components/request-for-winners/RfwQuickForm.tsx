@@ -7,6 +7,10 @@ import {
   toHighInterestErrors,
   type ShiftHighInterestErrors,
 } from "@/lib/shift/highInterest";
+import { trackMetaEvent } from "@/components/shift/MetaPixel";
+
+import { RfwNextSteps } from "./RfwNextSteps";
+import { getRfwAttribution, trackRfw } from "./rfwTrack";
 
 /**
  * The shortest way in from the roll-up QR: name and phone, LINE optional.
@@ -54,10 +58,14 @@ export function RfwQuickForm() {
       lineId: lineId.trim() || NOT_GIVEN,
       teamName: FROM_HERE,
       reason: FROM_HERE,
+      form: "quick" as const,
+      attribution: getRfwAttribution(),
     };
     const parsed = shiftHighInterestSchema.safeParse(payload);
     if (!parsed.success) {
-      setErrors(toHighInterestErrors(parsed.error));
+      const found = toHighInterestErrors(parsed.error);
+      setErrors(found);
+      trackRfw("invalid", Object.keys(found).join(","), { once: false });
       return;
     }
 
@@ -73,12 +81,16 @@ export function RfwQuickForm() {
       if (res.status === 422 && body.fields) {
         setErrors(body.fields);
         setStatus("idle");
+        trackRfw("invalid", Object.keys(body.fields).join(","), { once: false });
         return;
       }
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       setStatus("done");
+      trackRfw("submitted", "quick");
+      trackMetaEvent("Lead", { content_name: "request_for_winners" });
     } catch {
       setStatus("failed");
+      trackRfw("submit_failed", "quick", { once: false });
     } finally {
       sendingRef.current = false;
     }
@@ -92,13 +104,19 @@ export function RfwQuickForm() {
         style={{ fontFamily: BODY_FONT }}
       >
         <p className="text-2xl font-semibold">ได้รับแล้ว ขอบคุณนะ</p>
-        <p className="mt-2 text-base text-[#e8e3d9]">ทีม PassionSeed จะติดต่อกลับ</p>
+        <RfwNextSteps className="mt-6 text-[#e8e3d9]" />
       </div>
     );
   }
 
   return (
-    <form onSubmit={submit} noValidate className="space-y-5" style={{ fontFamily: BODY_FONT }}>
+    <form
+      onSubmit={submit}
+      onFocus={() => trackRfw("form_start", "quick")}
+      noValidate
+      className="space-y-5"
+      style={{ fontFamily: BODY_FONT }}
+    >
       <label className="block text-base text-[#faf8f4]">
         ชื่อ-นามสกุล
         <input
