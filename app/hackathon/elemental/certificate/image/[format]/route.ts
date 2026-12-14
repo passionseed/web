@@ -29,6 +29,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ form
     const signer = await loadCertificateSigner().catch(() => undefined);
     const content = {
       signer,
+      kind: owner.state.facts.kind,
       name,
       teamName: owner.state.facts.teamName,
       element: owner.state.facts.element,

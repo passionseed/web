@@ -1,7 +1,7 @@
 import type { ElementKey } from "@/components/hackathon/elemental/media";
 import { ElementIcon } from "@/components/hackathon/poster/elemental/element-icons";
 import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
-import { CERT_COPY, CERT_LOGOS, certificateCopy, eventDatesTh, teamLine } from "@/lib/hackathon/elemental/certificate";
+import { CERT_COPY, CERT_LOGOS, certificateCopy, eventDatesTh, teamLine, type CertificateKind } from "@/lib/hackathon/elemental/certificate";
 
 import { accent, elementPhoto, elementWords } from "./ui";
 
@@ -11,6 +11,13 @@ const DRIFT: readonly (readonly [number, number, number])[] = [
   [29, 66, 0.5], [42, 73, 0.3], [35, 84, 0.5], [40, 93, 0.35], [25, 41, 0.35], [31, 78, 0.3],
   [28, 12, 0.35], [34, 24, 0.3], [32, 38, 0.35], [26, 55, 0.5], [37, 70, 0.3], [30, 90, 0.35],
 ];
+
+/** The three prizes: the numeral's medal colour and its pixel shape, as the server draws them (pixelDigit). */
+const PLACE: Partial<Record<CertificateKind, { color: string; rows: readonly string[] }>> = {
+  first: { color: "#c8a24a", rows: ["00100", "01100", "00100", "00100", "00100", "00100", "01110"] },
+  second: { color: "#8f969d", rows: ["01110", "10001", "00001", "00010", "00100", "01000", "11111"] },
+  third: { color: "#b5713c", rows: ["11110", "00001", "00001", "01110", "00001", "00001", "11110"] },
+};
 
 /** A size on the A4 (1754 units wide) as a share of the preview's width. */
 const u = (units: number) => `${(units / 1754) * 100}cqw`;
@@ -26,10 +33,22 @@ const y = (units: number) => `${(units / 1240) * 100}%`;
  * the team, element and dates. The signature, the QR and the logos at the
  * foot are left out at this size.
  */
-export function NamePreview({ name, teamName, element }: { name: string; teamName: string | null; element: ElementKey | null }) {
+export function NamePreview({
+  name,
+  teamName,
+  element,
+  kind = "participation",
+}: {
+  name: string;
+  teamName: string | null;
+  element: ElementKey | null;
+  kind?: CertificateKind;
+}) {
   const words = elementWords(element);
   const color = accent(element);
-  const copy = certificateCopy("participation", element);
+  const copy = certificateCopy(kind, element);
+  const place = PLACE[kind];
+  const lastCol = place ? Math.max(...place.rows.map((r) => r.lastIndexOf("1"))) : 0;
   const fade = "linear-gradient(90deg, #000 0 57%, rgba(0,0,0,0.5) 70%, rgba(0,0,0,0.15) 82%, transparent 92%)";
   const thai = { fontFamily: EL_FONT.display } as const;
   const tag = { fontFamily: EL_FONT.mono, fontSize: u(15), color: "rgba(29,33,31,0.55)", letterSpacing: "0.04em" } as const;
@@ -74,12 +93,29 @@ export function NamePreview({ name, teamName, element }: { name: string; teamNam
       <div className="absolute inset-y-0 left-[46.75%] right-[5.7%]">
         {/* eslint-disable-next-line @next/next/no-img-element -- the event's logotype */}
         <img src={CERT_LOGOS.elementalDark} alt="" className="absolute left-0 w-auto" style={{ top: y(72), height: y(96) }} aria-hidden="true" />
-        <p className="absolute left-0 whitespace-nowrap leading-none" style={{ ...thai, top: y(214), fontSize: u(124), fontWeight: 200 }}>
+        <p className="absolute left-0 whitespace-nowrap leading-none" style={{ ...thai, top: y(place ? 224 : 214), fontSize: u(place ? 112 : 124), fontWeight: 200 }}>
           {CERT_COPY.title}
         </p>
-        <p className="absolute left-0 whitespace-nowrap italic leading-none" style={{ ...thai, top: y(352), fontSize: u(38), fontWeight: 300, color: EL.inkSoft }}>
-          {copy.award}
-        </p>
+        {place ? (
+          // A prize: the big pixel numeral with "Place" at its bottom right, and no other award line.
+          <div className="absolute right-0 flex items-end" style={{ top: y(140), gap: u(16) }} aria-label={copy.award}>
+            <div className="grid" style={{ gridTemplateColumns: `repeat(${lastCol + 1}, ${u(38)})`, gridAutoRows: u(38) }} aria-hidden="true">
+              {place.rows.flatMap((row, r) =>
+                [...row.slice(0, lastCol + 1)].map((on, col) => <span key={`${r}-${col}`} style={{ backgroundColor: on === "1" ? place.color : "transparent" }} />),
+              )}
+            </div>
+            <span className="whitespace-nowrap italic leading-none" style={{ ...thai, fontSize: u(52), fontWeight: 300 }}>
+              Place
+            </span>
+          </div>
+        ) : (
+          <p
+            className="absolute left-0 whitespace-nowrap italic leading-none"
+            style={{ ...thai, top: y(copy.prize ? 346 : 352), fontSize: u(kind === "element" ? 54 : copy.prize ? 52 : 38), fontWeight: 300, color: copy.prize ? EL.ink : EL.inkSoft }}
+          >
+            {copy.award}
+          </p>
+        )}
         <p className="absolute left-0 whitespace-nowrap leading-none" style={{ ...thai, top: y(436), fontSize: u(26), color: EL.inkSoft }}>
           {CERT_COPY.presentedTh}
         </p>
