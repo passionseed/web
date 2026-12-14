@@ -116,15 +116,18 @@ stay off it:
    and only recompiles what the commit changed. A new preview starts from a
    copy of staging's Turbopack cache, so its first build is warm too. Slots
    share no files, so a PR build cannot change what staging runs.
-2. **Within a budget.** All work directories together stay under 20 GiB, and a
-   build starts in RAM only if `/dev/shm` and the machine's available memory
-   both keep 16 GiB free for others. Otherwise the least recently used work
+2. **Within a budget.** All work directories together stay under 40 GiB while
+   builds run, and idle ones are trimmed back to 20 GiB (longest unused preview
+   first, never staging's) when a build ends. A build starts in RAM only if
+   `/dev/shm` and the machine's available memory both keep 16 GiB free for
+   others. Otherwise the least recently used work
    directories go first (a preview never pushes out staging), and if it still
    does not fit the build runs in `~/passionseed/web-deploy/work/` on disk:
    slower, same result. A `.next/cache` past 3 GiB starts again empty.
 3. **In a throwaway container** (`passionseed-csii-build-<slot>`, 16 CPUs,
    20 GB memory, no capabilities) that sees only that slot's work directory.
-   A cold build peaks at about 12.5 GiB of memory, a warm one at about 6.5.
+   A cold build peaks at about 12.5 GiB of memory, a warm one at about 11
+   (cgroup peak, page cache included).
    It runs `pnpm install --frozen-lockfile` and `pnpm build` with
    `CSII_STANDALONE=1`, which makes `next.config.mjs` emit a standalone server.
    A build that fails with a warm cache runs once more from an empty one.
@@ -143,6 +146,24 @@ stay off it:
    before the HTTPS route and slot JSON (`staging.json`, `pr-<number>.json`)
    move to it. Then the old container stops; its runtime stays on disk as the
    slot's previous deployment, and the one before it is deleted.
+
+### Builds side by side
+
+Staging has its own worker, and up to three previews build beside it, so a
+burst of pushes no longer waits in one line. Two warm builds side by side take
+as long as one alone (78 s each, measured on 14 December), so both PRs are live
+in about 80 seconds instead of 150.
+
+Memory decides how many run. With nothing else building, any build starts.
+Otherwise a build starts only if the machine's available memory, after the
+16 GiB kept free for others, has 10 GiB for it on top of what the running
+builds may still take (each build container's memory is read from its cgroup,
+so one that has just started counts in full). Two warm builds lower available
+memory by about 19 GiB together, so on a normal day that is two builds at once,
+more when CSII is quiet. A PR that waits shows "queued" and starts when a build
+ends; the log says `waiting for memory` once. Staging waits too, but it is
+asked first on every poll, so it goes ahead of queued previews. The limits are
+`PREVIEW_BUILDS`, `BUILD_RESERVE` and `RAM_BUDGET` at the top of `sync.py`.
 
 Both images and containers come from `Dockerfile`, a Node image with pnpm
 that `sync.py` builds once as `passionseed-csii-node:<hash of the file>`.
