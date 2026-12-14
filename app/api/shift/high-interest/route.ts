@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 
 import { safeServerError } from "@/lib/security/route-guards";
 import { shiftHighInterestSchema, toHighInterestErrors } from "@/lib/shift/highInterest";
-import { saveShiftHighInterest } from "@/lib/shift/highInterestStore";
+import { rfwPayPath, saveShiftHighInterest } from "@/lib/shift/highInterestStore";
 import { createAdminClient } from "@/utils/supabase/admin";
 
 /**
@@ -32,8 +32,9 @@ export async function POST(request: Request) {
   }
 
   try {
-    await saveShiftHighInterest(createAdminClient(), interest);
-    return NextResponse.json({ ok: true });
+    const { payToken } = await saveShiftHighInterest(createAdminClient(), interest);
+    // The pay link is the only thing sent back: the page goes straight to paying.
+    return NextResponse.json(payToken ? { ok: true, payUrl: rfwPayPath(payToken) } : { ok: true });
   } catch (error) {
     return safeServerError("Failed to save SHIFT High interest", error);
   }

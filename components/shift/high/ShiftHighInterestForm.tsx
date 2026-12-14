@@ -139,9 +139,14 @@ export function ShiftHighInterestForm() {
         return;
       }
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      setStatus("done");
       trackRfw("submitted", "high");
       trackMetaEvent("Lead", { content_name: "shift_high" });
+      // Straight to paying (Big, 2026-12-14). Without a pay link, the thank-you.
+      if (typeof body.payUrl === "string" && body.payUrl.startsWith("/request-for-winners/pay/")) {
+        window.location.assign(body.payUrl);
+        return;
+      }
+      setStatus("done");
     } catch {
       setStatus("error");
       trackRfw("submit_failed", "high", { once: false });

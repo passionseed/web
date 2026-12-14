@@ -17,7 +17,8 @@ import {
 /**
  * Staff view of SHIFT High / Request for Winners: the funnel by source on top,
  * then who left their contact, newest first, with a follow-up status per row.
- * Marking a row Paid is what counts a paid member.
+ * A slip from the pay page sets a row to "Slip sent"; staff open the slip,
+ * check it against the bank, and set the row to Paid. Paid is what counts.
  */
 
 type Load =
@@ -233,6 +234,16 @@ export function ShiftHighInterestTable({ rows, total }: { rows: ShiftHighInteres
                   </TableCell>
                   <TableCell>
                     <StatusSelect row={row} />
+                    {row.slip_path && (
+                      <a
+                        href={`/api/admin/shift/high-interest/slip?id=${row.id}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-1 block whitespace-nowrap text-xs font-medium underline underline-offset-2"
+                      >
+                        View slip{row.slip_uploaded_at ? ` (${formatSubmittedAt(row.slip_uploaded_at)})` : ""}
+                      </a>
+                    )}
                   </TableCell>
                   <TableCell className="font-medium">{row.full_name}</TableCell>
                   <TableCell>{row.team_name}</TableCell>

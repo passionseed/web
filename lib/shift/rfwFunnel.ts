@@ -20,6 +20,7 @@ export const RFW_PAGES = {
   apply: "/shift/high",
   parent: "/request-for-winners/parent",
   welcome: "/request-for-winners/welcome",
+  pay: "/request-for-winners/pay/[token]",
 } as const;
 export type RfwPage = keyof typeof RFW_PAGES;
 
@@ -32,6 +33,8 @@ export type RfwPage = keyof typeof RFW_PAGES;
  * - invalid (detail: field keys that failed, never their values).
  * - submitted / submit_failed (detail: which form).
  * - parent_shared (detail: line or copy): sent the parent page on.
+ * - qr_saved: saved the PromptPay QR on the pay page.
+ * - slip_sent / slip_failed: uploaded a slip on the pay page.
  */
 export const RFW_STEPS = [
   "view",
@@ -42,6 +45,9 @@ export const RFW_STEPS = [
   "submitted",
   "submit_failed",
   "parent_shared",
+  "qr_saved",
+  "slip_sent",
+  "slip_failed",
 ] as const;
 export type RfwStep = (typeof RFW_STEPS)[number];
 
@@ -191,12 +197,13 @@ export function sourceLabel(touch: Pick<RfwTouch, "source" | "app" | "ref"> | nu
 /* ---------------------------- admin summary ---------------------------- */
 
 /** Staff marks on each sign-up, in the order a sign-up moves through them. */
-export const RFW_STATUSES = ["new", "contacted", "awaiting_payment", "paid", "free", "declined"] as const;
+export const RFW_STATUSES = ["new", "contacted", "awaiting_payment", "slip_sent", "paid", "free", "declined"] as const;
 export type RfwStatus = (typeof RFW_STATUSES)[number];
 export const RFW_STATUS_LABELS: Record<RfwStatus, string> = {
   new: "New",
   contacted: "Contacted",
   awaiting_payment: "QR sent, waiting",
+  slip_sent: "Slip sent: check it",
   paid: "Paid",
   free: "Free seat",
   declined: "Declined",
@@ -290,6 +297,8 @@ export function summarizeRfwFunnel(rows: RfwFunnelRow[], signups: RfwSignup[]): 
   const sawApply = new Set<string>();
   const started = new Set<string>();
   const submitted = new Set<string>();
+  const sawPay = new Set<string>();
+  const sentSlip = new Set<string>();
   const sourceVisitors = new Map<string, Set<string>>();
   const sourceStarts = new Map<string, Set<string>>();
   const firstSources = new Map<string, Set<string>>();
@@ -310,6 +319,7 @@ export function summarizeRfwFunnel(rows: RfwFunnelRow[], signups: RfwSignup[]): 
         visitors.add(e.sid);
         add(pages, e.detail, e.sid);
         if (e.detail === "apply") sawApply.add(e.sid);
+        if (e.detail === "pay") sawPay.add(e.sid);
         add(sourceVisitors, e.source, e.sid);
         add(firstSources, e.firstSource ?? e.source, e.sid);
         add(campaigns, e.campaign, e.sid);
@@ -332,6 +342,9 @@ export function summarizeRfwFunnel(rows: RfwFunnelRow[], signups: RfwSignup[]): 
       case "submitted":
         submitted.add(e.sid);
         break;
+      case "slip_sent":
+        sentSlip.add(e.sid);
+        break;
       case "parent_shared":
         add(parent, e.detail, e.sid);
         break;
@@ -348,6 +361,8 @@ export function summarizeRfwFunnel(rows: RfwFunnelRow[], signups: RfwSignup[]): 
     { key: "form_start", label: "Started a form", people: started.size, outOf: visitors.size },
     { key: "submitted", label: "Sent a form (browsers)", people: submitted.size, outOf: started.size },
     { key: "signups", label: "Sign-ups saved (table, not declined)", people: live.length, outOf: null },
+    { key: "pay", label: "Opened the pay page", people: sawPay.size, outOf: submitted.size },
+    { key: "slip", label: "Sent a slip (browsers)", people: sentSlip.size, outOf: sawPay.size },
     { key: "paid", label: "Paid (marked by staff)", people: paid.length, outOf: live.length },
   ];
   const stages: RfwStage[] = raw.map(({ key, label, people: n, outOf }) => ({

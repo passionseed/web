@@ -85,9 +85,14 @@ export function RfwQuickForm() {
         return;
       }
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      setStatus("done");
       trackRfw("submitted", "quick");
       trackMetaEvent("Lead", { content_name: "request_for_winners" });
+      // Straight to paying (Big, 2026-12-14). Without a pay link, the thank-you.
+      if (typeof body.payUrl === "string" && body.payUrl.startsWith("/request-for-winners/pay/")) {
+        window.location.assign(body.payUrl);
+        return;
+      }
+      setStatus("done");
     } catch {
       setStatus("failed");
       trackRfw("submit_failed", "quick", { once: false });

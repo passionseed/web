@@ -121,7 +121,10 @@ export function trackRfw(step: RfwStep, detail?: string, { once = true } = {}) {
   const { first, last } = getRfwAttribution();
   const body = JSON.stringify({
     event_type: RFW_EVENT_TYPE,
-    page_path: window.location.pathname,
+    // A pay link's token never goes into analytics.
+    page_path: window.location.pathname.startsWith("/request-for-winners/pay/")
+      ? "/request-for-winners/pay/[token]"
+      : window.location.pathname,
     event_data: {
       sid,
       step,

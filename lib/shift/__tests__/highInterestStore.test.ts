@@ -2,6 +2,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import {
   attributionColumns,
+  getPayByToken,
+  PAY_CLOSED,
   listShiftHighInterest,
   saveShiftHighInterest,
   setShiftHighInterestStatus,
@@ -27,7 +29,7 @@ function insertClient(error: { code?: string; details?: string } | null, ...more
 describe("saveShiftHighInterest", () => {
   it("inserts the five answers under the form's id", async () => {
     const { client, from, insert } = insertClient(null);
-    await saveShiftHighInterest(client, interest);
+    const { payToken } = await saveShiftHighInterest(client, interest);
     expect(from).toHaveBeenCalledWith("shift_high_interest");
     expect(insert).toHaveBeenCalledWith({
       id: interest.id,
@@ -36,7 +38,9 @@ describe("saveShiftHighInterest", () => {
       phone: "0812345678",
       line_id: "test.line",
       reason: "อยากทำโปรเจกต์ต่อ",
+      pay_token: payToken,
     });
+    expect(payToken).toMatch(/^[A-Za-z0-9_-]{32}$/);
   });
 
   it("lets the database pick the id when the form sent none", async () => {
@@ -45,9 +49,14 @@ describe("saveShiftHighInterest", () => {
     expect(insert.mock.calls[0][0]).not.toHaveProperty("id");
   });
 
-  it("treats the same submission arriving twice as saved", async () => {
-    const { client } = insertClient({ code: "23505" });
-    await expect(saveShiftHighInterest(client, interest)).resolves.toBeUndefined();
+  it("treats the same submission arriving twice as saved, with the first row's pay link", async () => {
+    const insert = jest.fn().mockResolvedValue({ error: { code: "23505" } });
+    const maybeSingle = jest.fn().mockResolvedValue({ data: { pay_token: "first-token" }, error: null });
+    const eq = jest.fn().mockReturnValue({ maybeSingle });
+    const select = jest.fn().mockReturnValue({ eq });
+    const client = { from: () => ({ insert, select }) } as unknown as SupabaseClient;
+    await expect(saveShiftHighInterest(client, interest)).resolves.toEqual({ payToken: "first-token" });
+    expect(eq).toHaveBeenCalledWith("id", interest.id);
   });
 
   it("throws only the error code, never the row", async () => {
@@ -112,6 +121,42 @@ describe("attribution", () => {
       form_name: "quick",
     });
     expect(signup).toEqual({ source: "line (app)", status: "paid", form: "quick" });
+  });
+});
+
+describe("getPayByToken", () => {
+  function lookupClient(data: unknown) {
+    const maybeSingle = jest.fn().mockResolvedValue({ data, error: null });
+    const eq = jest.fn().mockReturnValue({ maybeSingle });
+    const select = jest.fn().mockReturnValue({ eq });
+    return { client: { from: () => ({ select }) } as unknown as SupabaseClient, select, eq };
+  }
+
+  it("returns the first name and status only, never contact details", async () => {
+    const { client, select, eq } = lookupClient({
+      id: "a",
+      full_name: "ทดสอบ ระบบ",
+      status: "new",
+      slip_uploaded_at: null,
+    });
+    await expect(getPayByToken(client, "abcdefghijklmnopqrstuvwxyz012345")).resolves.toEqual({
+      id: "a",
+      firstName: "ทดสอบ",
+      status: "new",
+      slipUploadedAt: null,
+    });
+    expect(select.mock.calls[0][0]).not.toMatch(/phone|line_id/);
+    expect(eq).toHaveBeenCalledWith("pay_token", "abcdefghijklmnopqrstuvwxyz012345");
+  });
+
+  it("refuses a malformed token without asking the database", async () => {
+    const { client, select } = lookupClient(null);
+    await expect(getPayByToken(client, "../etc")).resolves.toBeNull();
+    expect(select).not.toHaveBeenCalled();
+  });
+
+  it("closes the pay page once a row is paid, free or declined", () => {
+    expect(PAY_CLOSED).toEqual(["paid", "free", "declined"]);
   });
 });
 
