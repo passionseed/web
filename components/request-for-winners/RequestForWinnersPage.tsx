@@ -10,7 +10,6 @@ import { RfwCalendar } from "./RfwCalendar";
 import { RfwProcess } from "./RfwProcess";
 import { RfwQuickForm } from "./RfwQuickForm";
 import { RfwSteps } from "./RfwSteps";
-import { RfwTopBar } from "./RfwTopBar";
 import { RfwTracker } from "./RfwTracker";
 
 function ApplyAction({ cta }: { cta: string }) {
@@ -162,7 +161,6 @@ export function RequestForWinnersPage({ now = new Date() }: { now?: Date }) {
   return (
     <main className={`${trirong.variable} min-h-screen bg-[#0c0d0c]`}>
       <RfwTracker page="info" />
-      <RfwTopBar applyHref="#apply" />
       <RfwHero now={now} />
       <Apply />
       <RfwProcess />
