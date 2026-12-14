@@ -33,6 +33,7 @@ export function DemoCertificateApp({ state, element, draftKey }: { state: Certif
     q.set("name", opts?.name || state.facts.suggestedName);
     if (state.facts.teamName) q.set("team", state.facts.teamName);
     if (element) q.set("element", element);
+    if (state.facts.kind) q.set("kind", state.facts.kind);
     if (opts?.download) q.set("download", "1");
     if (opts?.layers) q.set("layers", "1");
     return `${CERTIFICATE_PATH}/demo/image/${format}?${q}`;

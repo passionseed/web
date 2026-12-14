@@ -9,6 +9,7 @@ import { CertificateShell } from "@/components/hackathon/elemental/certificate/u
 import { EL_FONT, EL_GROUND as G } from "@/components/hackathon/poster/elemental/brand";
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 import { isElementKey } from "@/lib/elemental/core/elements";
+import { isCertificateKind, type CertificateKind } from "@/lib/hackathon/elemental/certificate";
 import type { CertificatePageState, FeedbackRecord } from "@/lib/hackathon/elemental/feedback";
 
 export const metadata: Metadata = {
@@ -19,7 +20,7 @@ export const metadata: Metadata = {
 /**
  * The certificate flow with made-up data, for review on a preview build
  * (previews have no database or sign-in). Nothing is saved; every image is
- * marked ตัวอย่าง / SAMPLE. ?state= and ?element= pick what to look at.
+ * marked ตัวอย่าง / SAMPLE. ?state=, ?element= and ?kind= pick what to look at.
  */
 
 const STATES = {
@@ -35,7 +36,7 @@ type DemoState = keyof typeof STATES;
 const SAMPLE_NAME = "ณัฐณิชา ตัวอย่าง";
 const SAMPLE_TEAM = "น้ำใสไร้สารพิษ";
 
-function fixture(state: DemoState, element: ElementKey | null): CertificatePageState {
+function fixture(state: DemoState, element: ElementKey | null, kind: CertificateKind): CertificatePageState {
   const now = new Date().toISOString();
   const draft: FeedbackRecord = {
     answers: { overall: 4, recommend: 8, reasons: ["real_problem", "mentors", "time"], reasonOther: "ได้เพื่อนต่างโรงเรียน", projectStage: "working" },
@@ -49,16 +50,17 @@ function fixture(state: DemoState, element: ElementKey | null): CertificatePageS
     gate: state === "no_handin" ? "no_handin" : state === "parent" ? "parent" : "open",
     handInHref: state === "no_handin" ? "/hackathon/join/demo/hand-in" : null,
     galleryQr: true,
-    facts: { suggestedName: SAMPLE_NAME, teamName: SAMPLE_TEAM, element },
+    facts: { suggestedName: SAMPLE_NAME, teamName: SAMPLE_TEAM, element, kind },
     feedback: state === "draft" ? draft : state === "done" ? done : null,
   };
 }
 
-export default async function CertificateDemoPage({ searchParams }: { searchParams: Promise<{ state?: string; element?: string }> }) {
+export default async function CertificateDemoPage({ searchParams }: { searchParams: Promise<{ state?: string; element?: string; kind?: string }> }) {
   const sp = await searchParams;
   const state: DemoState = sp.state && sp.state in STATES ? (sp.state as DemoState) : "new";
   const element: ElementKey = isElementKey(sp.element) ? sp.element : "water";
-  const href = (s: DemoState, e: ElementKey) => `/hackathon/elemental/certificate/demo?state=${s}&element=${e}`;
+  const kind: CertificateKind = isCertificateKind(sp.kind) ? sp.kind : "participation";
+  const href = (s: DemoState, e: ElementKey) => `/hackathon/elemental/certificate/demo?state=${s}&element=${e}${kind === "participation" ? "" : `&kind=${kind}`}`;
 
   const switcher = (
     <details className="border-b text-[13px]" style={{ borderColor: G.rule, backgroundColor: "#16130f", color: G.secondary, fontFamily: EL_FONT.body }}>
@@ -96,7 +98,7 @@ export default async function CertificateDemoPage({ searchParams }: { searchPara
     <div className={trirong.variable}>
       <CertificateShell>
         {switcher}
-        <DemoCertificateApp state={fixture(state, element)} element={element} draftKey={`demo-${state}-${element}`} />
+        <DemoCertificateApp state={fixture(state, element, kind)} element={element} draftKey={`demo-${state}-${element}-${kind}`} />
       </CertificateShell>
     </div>
   );

@@ -2,6 +2,8 @@ import { z } from "zod";
 
 import type { ElementKey } from "@/components/hackathon/elemental/media";
 
+import type { CertificateKind } from "./certificate";
+
 /**
  * The Elemental end-of-event feedback form (HAC-128, Big, 2026-12-13): a
  * student answers it, then the certificate unlocks.
@@ -304,6 +306,8 @@ export type CertificateFacts = {
   suggestedName: string;
   teamName: string | null;
   element: ElementKey | null;
+  /** Which certificate the team earned (certificate-awards.ts). Default: participation. */
+  kind?: CertificateKind;
 };
 
 export type FeedbackRecord = {

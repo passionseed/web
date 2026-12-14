@@ -236,7 +236,7 @@ export function FeedbackForm({
               </p>
             )}
           </div>
-          <NamePreview name={name.trim()} teamName={facts.teamName} element={facts.element} />
+          <NamePreview name={name.trim()} teamName={facts.teamName} element={facts.element} kind={facts.kind} />
           <p className="text-[14px] leading-relaxed" style={{ color: G.fine }}>
             {COPY.namePrivacy}
           </p>

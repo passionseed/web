@@ -12,6 +12,7 @@ import {
   type CertificatePageState,
   type FeedbackRecord,
 } from "@/lib/hackathon/elemental/feedback";
+import { certificateKindFor, certificatePrize } from "@/lib/hackathon/elemental/certificate-awards";
 import { certificateAllowed, parentState, teamKey } from "@/lib/hackathon/elemental/research";
 import { extractDiscordIdentity } from "@/lib/projectseed/discord";
 import { homePayTokenFor } from "@/lib/supabase/hackathon-event-registrations";
@@ -26,6 +27,8 @@ import { createAdminClient } from "@/utils/supabase/admin";
  */
 
 const TABLE = "hackathon_event_feedback";
+/** The bot's edition key for this event (elemental_teams, elemental_demo_day_invites). */
+const EDITION = "elemental-2026";
 const COLUMNS = "answers, step, certificate_name, submitted_at, updated_at";
 
 /** The signed-in student's sign-up, with what the certificate needs. Null when there is no paid sign-up. */
@@ -77,6 +80,19 @@ async function publishedHandInId(key: string): Promise<string | null> {
   return (data as { id: string } | null)?.id ?? null;
 }
 
+/** True when the team has a live invite to Demo Day, the onsite day (its finalist certificate). */
+async function invitedToDemoDay(teamId: string | null): Promise<boolean> {
+  if (!teamId) return false;
+  const db = createAdminClient();
+  const team = await db.from("elemental_teams").select("id").eq("edition", EDITION).eq("hackathon_team_id", teamId).maybeSingle();
+  if (team.error) throw new Error(`certificate team lookup failed: ${team.error.code ?? "error"}`);
+  const id = (team.data as { id: string } | null)?.id;
+  if (!id) return false;
+  const invite = await db.from("elemental_demo_day_invites").select("id").eq("edition", EDITION).eq("team_id", id).is("revoked_at", null).limit(1);
+  if (invite.error) throw new Error(`certificate invite lookup failed: ${invite.error.code ?? "error"}`);
+  return (invite.data ?? []).length > 0;
+}
+
 /** The hand-in's track first (the team picked it when handing in), then the team's element now. Null when none. */
 async function teamElement(teamId: string | null, handInElement: string | null): Promise<ElementKey | null> {
   if (isElementKey(handInElement)) return handInElement;
@@ -103,11 +119,13 @@ export async function loadCertificateOwner(user: User): Promise<CertificateOwner
   if (!reg || reg.status !== "paid" || reg.eventSlug !== ELEMENTAL.slug) return null;
   const member = reg.members[0] ?? null;
   const key = teamKey(reg.teamId, reg.id);
-  const [handIn, feedback, name, galleryId] = await Promise.all([
+  const [handIn, feedback, name, galleryId, invited] = await Promise.all([
     getHandIn(ELEMENTAL.slug, key),
     readFeedback(reg.id),
     teamName(reg.teamId),
     publishedHandInId(key),
+    // A prize is known from the team alone, so only the other teams are looked up.
+    certificatePrize(reg.teamId) ? false : invitedToDemoDay(reg.teamId),
   ]);
   const element = await teamElement(reg.teamId, handIn?.element ?? null);
   let gate: CertificateGate = "open";
@@ -121,7 +139,7 @@ export async function loadCertificateOwner(user: User): Promise<CertificateOwner
       gate,
       handInHref: gate === "no_handin" ? `/hackathon/join/${token}/hand-in` : null,
       galleryQr: Boolean(galleryId),
-      facts: { suggestedName: member?.full_name?.trim() || member?.nickname?.trim() || "", teamName: name, element },
+      facts: { suggestedName: member?.full_name?.trim() || member?.nickname?.trim() || "", teamName: name, element, kind: certificateKindFor(reg.teamId, invited) },
       feedback,
     },
   };
