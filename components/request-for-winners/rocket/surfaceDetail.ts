@@ -15,7 +15,7 @@ import * as THREE from "three";
  *   grime    everything else: light dirt
  */
 
-export type SurfaceKind = "hull" | "ink" | "bell" | "rust" | "deck" | "grime";
+export type SurfaceKind = "hull" | "ink" | "bell" | "rust" | "truss" | "deck" | "grime";
 
 /** Which pattern each Sculta material name gets. */
 export function surfaceFor(materialName: string): SurfaceKind {
@@ -23,6 +23,7 @@ export function surfaceFor(materialName: string): SurfaceKind {
   if (materialName === "black") return "ink";
   if (materialName === "engine") return "bell";
   if (materialName === "lut") return "rust";
+  if (materialName === "arm") return "truss";
   if (materialName === "mlp") return "deck";
   return "grime";
 }
@@ -30,6 +31,7 @@ export function surfaceFor(materialName: string): SurfaceKind {
 const NOISE = /* glsl */ `
   varying vec3 vObj;
   uniform float uSoot;
+  uniform float uFrost;
   float sd_hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
   float sd_noise(vec2 p) {
     vec2 i = floor(p); vec2 f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
@@ -38,6 +40,29 @@ const NOISE = /* glsl */ `
   float sd_fbm(vec2 p) { return 0.55 * sd_noise(p) + 0.3 * sd_noise(p * 2.3 + 7.1) + 0.15 * sd_noise(p * 5.1 + 3.7); }
   // Distance (metres) to the nearest line of a set spaced \`step\` apart.
   float sd_line(float x, float step) { return (0.5 - abs(fract(x / step) - 0.5)) * step; }
+  // Swing arms are trusses (pad.sculta: 14.6 x 2.2 x 1.6 m boxes, centred x -12.6, every 14.8 m from y 20):
+  // keep the chords, posts and diagonals, cut the rest. Negative = metal.
+  float sd_truss(vec3 o) {
+    vec3 n = normalize(cross(dFdx(o), dFdy(o)));
+    float panel = 14.6 / 6.0;
+    float u = o.x + 12.6 + 7.3;
+    float v = mod(o.y - 20.0 + 7.4, 14.8) - 7.4;
+    float s = fract(u / panel);
+    float post = min(s, 1.0 - s) * panel;
+    float flip = mod(floor(u / panel), 2.0);
+    float along = flip > 0.5 ? s : 1.0 - s;
+    if (abs(n.z) > 0.5) return min(min(1.1 - abs(v), post), abs(v - mix(-1.1, 1.1, along)) * 0.74) - 0.17;
+    if (abs(n.y) > 0.5) return min(min(0.8 - abs(o.z), post), abs(o.z - mix(-0.8, 0.8, along)) * 0.9) - 0.14;
+    return -1.0;
+  }
+  // Cryogenic frost on the tank walls once the stack is fuelled: S-IC LOX tank, S-II, S-IVB.
+  float sd_frost(float y, float arc) {
+    float band = step(24.0, y) * step(y, 38.6) + step(49.0, y) * step(y, 69.5) + step(77.5, y) * step(y, 90.5);
+    // A hard, slightly wavy frost line at each tank's lower edge, patchy above it.
+    float n = sd_fbm(vec2(arc * 0.55, y * 0.8));
+    float streak = sd_fbm(vec2(arc * 2.4, y * 0.12));
+    return uFrost * band * smoothstep(0.3, 0.55, n * 0.7 + streak * 0.5);
+  }
 `;
 
 const PATTERNS: Record<SurfaceKind, string> = {
@@ -59,12 +84,16 @@ const PATTERNS: Record<SurfaceKind, string> = {
     float soot = uSoot * (1.0 - smoothstep(3.0, 15.0, y)) * (0.55 + 0.45 * sd_noise(vec2(arc * 0.7, y * 0.5)));
     diffuseColor.rgb *= panel * ribs * grime;
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.14, 0.12), clamp(soot, 0.0, 0.85));
+    float frost = sd_frost(y, arc);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.8, 0.84, 0.9), frost * 0.55);
   `,
   ink: /* glsl */ `
+    float frost = sd_frost(vObj.y, atan(vObj.z, vObj.x) * max(length(vObj.xz), 0.001));
     float wear = sd_fbm(vObj.xy * 0.4 + vObj.zy * 0.3);
     diffuseColor.rgb *= 0.85 + 0.3 * wear;
     float soot = uSoot * (1.0 - smoothstep(3.0, 15.0, vObj.y));
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.05, 0.045, 0.04), clamp(soot, 0.0, 0.6));
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.6, 0.64, 0.7), frost * 0.7);
   `,
   bell: /* glsl */ `
     float ang = atan(vObj.z, vObj.x);
@@ -80,6 +109,12 @@ const PATTERNS: Record<SurfaceKind, string> = {
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.36, 0.13, 0.08), smoothstep(0.45, 0.85, n) * 0.6);
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.55, 0.5, 0.46), flake * 0.25);
   `,
+  truss: /* glsl */ `
+    if (sd_truss(vObj) > 0.0) discard;
+    float n = sd_fbm(vObj.xy * 0.35 + vObj.zy * 0.27);
+    diffuseColor.rgb = vec3(0.3, 0.028, 0.02);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.3, 0.11, 0.07), smoothstep(0.45, 0.85, n) * 0.6);
+  `,
   deck: /* glsl */ `
     float grid = 1.0 - smoothstep(0.0, 0.07, min(sd_line(vObj.x, 4.0), sd_line(vObj.z, 4.0)));
     float stain = sd_fbm(vObj.xz * 0.08);
@@ -93,19 +128,24 @@ const PATTERNS: Record<SurfaceKind, string> = {
 };
 
 const ROUGH: Record<SurfaceKind, string> = {
-  hull: "roughnessFactor = clamp(roughnessFactor + 0.12 * (sd_fbm(vObj.xy * 0.5) - 0.5), 0.2, 1.0);",
-  ink: "roughnessFactor = clamp(roughnessFactor - 0.08, 0.2, 1.0);",
+  hull: "roughnessFactor = clamp(roughnessFactor + 0.12 * (sd_fbm(vObj.xy * 0.5) - 0.5) + 0.4 * frost, 0.2, 1.0);",
+  ink: "roughnessFactor = clamp(roughnessFactor - 0.08 + 0.5 * frost, 0.2, 1.0);",
   bell: "roughnessFactor = clamp(roughnessFactor + 0.15 * (sd_fbm(vObj.xy * 2.0) - 0.5), 0.15, 1.0);",
   rust: "roughnessFactor = clamp(roughnessFactor + 0.15, 0.3, 1.0);",
+  truss: "roughnessFactor = 0.7;",
   deck: "roughnessFactor = clamp(roughnessFactor + 0.1, 0.3, 1.0);",
   grime: "",
 };
 
-/** Add the pattern for `kind` to a standard material. `soot` is shared, so the scene can raise it after ignition. */
-export function addSurfaceDetail(material: THREE.MeshStandardMaterial, kind: SurfaceKind, soot: { value: number }) {
+/** Shared by every textured material: exhaust soot after ignition, frost while the stack is fuelled. */
+export type SurfaceUniforms = { uSoot: { value: number }; uFrost: { value: number } };
+
+/** Add the pattern for `kind` to a standard material. */
+export function addSurfaceDetail(material: THREE.MeshStandardMaterial, kind: SurfaceKind, uniforms: SurfaceUniforms) {
   material.customProgramCacheKey = () => `rfw-surface-${kind}`;
   material.onBeforeCompile = (shader) => {
-    shader.uniforms.uSoot = soot;
+    shader.uniforms.uSoot = uniforms.uSoot;
+    shader.uniforms.uFrost = uniforms.uFrost;
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", "#include <common>\nvarying vec3 vObj;")
       .replace("#include <begin_vertex>", "#include <begin_vertex>\nvObj = position;");
@@ -114,5 +154,21 @@ export function addSurfaceDetail(material: THREE.MeshStandardMaterial, kind: Sur
       .replace("#include <color_fragment>", `#include <color_fragment>\n${PATTERNS[kind]}`)
       .replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>\n${ROUGH[kind]}`);
   };
+  if (kind === "truss") material.side = THREE.DoubleSide;
   material.needsUpdate = true;
+}
+
+/** Shadow-pass material for the trusses, cut the same way, so their shadows are lattices too. */
+export function trussDepthMaterial(): THREE.MeshDepthMaterial {
+  const material = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide });
+  material.customProgramCacheKey = () => "rfw-truss-depth";
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nvarying vec3 vObj;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvObj = position;");
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", `#include <common>\n${NOISE}`)
+      .replace("#include <clipping_planes_fragment>", "#include <clipping_planes_fragment>\nif (sd_truss(vObj) > 0.0) discard;");
+  };
+  return material;
 }

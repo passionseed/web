@@ -158,20 +158,21 @@ const STOPS: Stop[] = [
   [0.19, 24, -8, 430, 56, 0.45],
   [0.22, 22, -6, 440, 70, 0.45],
   // Shot 3: tracking beside it, through the clouds and max-Q.
-  [0.27, 2, 2, 300, 60, 0.5],
-  [0.5, 0, 0, 280, 62, 0.5],
+  [0.27, 6, -4, 360, 22, 0.5],
+  [0.42, 2, -7, 380, 18, 0.5],
+  [0.5, 0, -3, 320, 40, 0.5],
   // Shot 4: staging, the camera swings around the separation plane.
   [0.55, 0, 0, 130, 44, 0.45],
   [0.585, 48, -22, 82, 40, 0.35],
   [0.625, -38, 12, 140, 58, 0.4],
   [0.66, 0, 6, 220, 64, 0.5],
   // Shot 5: pull right back; the view becomes a screen in mission control.
-  [0.74, 0, 4, 1400, 80, 0.1],
-  [0.86, 0, 4, 1500, 88, 0.1],
+  [0.74, 0, 12, 1400, 80, 0.1],
+  [0.86, 0, 13, 1500, 88, 0.1],
   // Shot 6: orbit, then push in on the PassionSeed sticker.
-  [0.885, 4, 3, 260, 92, 0.5],
-  [0.93, -6, 2, 30, 88, 0.3],
-  [1.0, -10, 2, 26, 88, 0.3],
+  [0.885, 4, 14, 260, 92, 0.5],
+  [0.93, -6, 13, 30, 88, 0.3],
+  [1.0, -10, 13, 26, 88, 0.3],
 ];
 
 /** When the camera rides with the vehicle (1) instead of staying on the ground (0). */

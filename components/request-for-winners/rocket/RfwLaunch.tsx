@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { motion, motionValue, useMotionValueEvent, useScroll, type MotionValue } from "framer-motion";
+import { motion, motionValue, useMotionValueEvent, useScroll, useTransform, type MotionValue } from "framer-motion";
 
 import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
 import { formatThaiDate } from "@/lib/content/shift-cohort";
@@ -11,6 +11,12 @@ import { RFW, thaiDateWithYear } from "../facts";
 import { RFW_PROCESS } from "../journey";
 import { BODY_FONT, LINE } from "../parts";
 import { Interstage, PART, ROCKET_H, StageOne, StageTwo, Tower, Upper, type RocketPart } from "./RocketParts";
+import { CheckScreen } from "./CheckScreen";
+import { checkState, type CheckState } from "./checks";
+import { LaunchHud } from "./LaunchHud";
+import { DemoDayBack, DemoDayFront } from "./DemoDayStage";
+import { MissionControlBack, MissionControlFront } from "./MissionControl";
+import { MISSION_SCREEN, screenTransform, STAGE_SCREEN, WIDE_QUERY } from "./sceneRects";
 import type { LabelSpec } from "./SaturnScene";
 
 /**
@@ -25,6 +31,31 @@ import type { LabelSpec } from "./SaturnScene";
  */
 
 const SaturnScene = dynamic(() => import("./SaturnScene").then((m) => m.SaturnScene), { ssr: false });
+
+const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+const ramp = (v: number, a: number, b: number) => clamp01((v - a) / (b - a));
+
+/**
+ * The two rooms (0..1 each): shot 5 pulls back from the flight into mission
+ * control, where the "prepare for launch" checks run on the consoles, then
+ * pushes back into the wall screen; shot 6 ends on the Demo Day stage, the
+ * PassionSeed sticker on its big screen.
+ */
+const missionAt = (v: number) => Math.min(ramp(v, 0.655, 0.715), 1 - ramp(v, 0.845, 0.875));
+const stageAt = (v: number) => ramp(v, 0.94, 0.985);
+
+/** True on screens at least 1024px wide (the rooms' wide layout). */
+function useWide() {
+  const [wide, setWide] = useState(true);
+  useEffect(() => {
+    const mq = window.matchMedia(WIDE_QUERY);
+    const update = () => setWide(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
+  return wide;
+}
 
 /** Scroll points (0..1 through the section) where each chapter starts. */
 const CHAPTER_AT = [0, 0.178, 0.235, 0.56, 0.87];
@@ -42,29 +73,6 @@ const LABELS: LabelSpec[] = [
   { group: "stage2", text: `02 · ${RFW_PROCESS[1].titleTh}`, color: EL.flameCore, radius: 5.9, y: 61 },
   { group: "stage1", text: `01 · ${RFW_PROCESS[0].titleTh}`, color: EL.toxicCyan, radius: 5.9, y: 24 },
 ];
-
-type CheckState = "pending" | "checking" | "failed" | "passed";
-
-/**
- * When each check runs while the rocket climbs (scroll), and which ones fail
- * once and pass on the retry: the struggle of shot 3. Stage 2's checks run in
- * order without failing.
- */
-const CHECK_RUNS: Record<0 | 1, { start: number; step: number; fails: number[] }> = {
-  0: { start: 0.262, step: 0.052, fails: [1, 3] },
-  1: { start: 0.6, step: 0.045, fails: [] },
-};
-
-function checkState(p: number, index: 0 | 1, i: number): CheckState {
-  const run = CHECK_RUNS[index];
-  const s = run.start + i * run.step;
-  if (p < s) return "pending";
-  if (!run.fails.includes(i)) return p < s + 0.016 ? "checking" : "passed";
-  if (p < s + 0.012) return "checking";
-  if (p < s + 0.026) return "failed";
-  if (p < s + 0.036) return "checking";
-  return "passed";
-}
 
 function CheckMark({ state, color }: { state: CheckState; color: string }) {
   if (state === "passed") {
@@ -184,6 +192,8 @@ function chapters(progress?: MotionValue<number>): ReactNode[] {
     <div key="viability">
       <Tag color={EL.toxicCyan}>01 · {RFW_PROCESS[0].titleEn}</Tag>
       <ChapterTitle>{RFW_PROCESS[0].titleTh}</ChapterTitle>
+      {/* Live, each check runs as a graphic on a screen while the rocket climbs. */}
+      {progress && <CheckScreen progress={progress} className="mt-5" />}
       <Checks index={0} progress={progress} />
     </div>,
     <div key="launch">
@@ -282,6 +292,17 @@ function LaunchScene({ onList }: { onList: () => void }) {
   });
 
   const content = chapters(p);
+  const wide = useWide();
+  const mission = useTransform(p, missionAt);
+  const stage = useTransform(p, stageAt);
+  // The flight shrinks into each room's screen; the rooms want it in place by 0.6 of their reveal.
+  const canvasTransform = useTransform(p, (v) => {
+    const s = stageAt(v);
+    if (s > 0) return screenTransform(wide ? STAGE_SCREEN.wide : STAGE_SCREEN.narrow, clamp01(s / 0.6));
+    return screenTransform(wide ? MISSION_SCREEN.wide : MISSION_SCREEN.narrow, clamp01(missionAt(v) / 0.6));
+  });
+  // The chapter copy steps aside while a room is on screen; the room carries the story there.
+  const copy = useTransform(p, (v) => 1 - clamp01(Math.max(missionAt(v), stageAt(v)) * 3));
 
   return (
     <section ref={ref} className="relative h-[520svh]" data-rfw-section="process" aria-label={`${RFW.weeks} สัปดาห์ของโครงการ`}>
@@ -294,16 +315,23 @@ function LaunchScene({ onList }: { onList: () => void }) {
       </ol>
 
       <div className="sticky top-0 h-[100svh] overflow-hidden">
-        {/* Shown until the 3D sky loads (and if WebGL is unavailable). */}
-        <div
-          aria-hidden="true"
-          className="absolute inset-0"
-          style={{ background: "linear-gradient(180deg, #06102e 0%, #0e2c86 40%, #2c66e4 74%, #86b3ff 100%)" }}
-        />
-        <SaturnScene progress={p} active={onScreen} labels={LABELS} labelEls={labelEls} />
+        <MissionControlBack reveal={mission} />
+        <DemoDayBack reveal={stage} />
+        {/* The flight. In the rooms it shrinks onto their screens. */}
+        <motion.div aria-hidden="true" className="absolute inset-0 overflow-hidden" style={{ transform: canvasTransform }}>
+          {/* Shown until the 3D sky loads (and if WebGL is unavailable). */}
+          <div
+            className="absolute inset-0"
+            style={{ background: "linear-gradient(180deg, #06102e 0%, #0e2c86 40%, #2c66e4 74%, #86b3ff 100%)" }}
+          />
+          <SaturnScene progress={p} active={onScreen} labels={LABELS} labelEls={labelEls} />
+        </motion.div>
+        <MissionControlFront reveal={mission} progress={p} />
+        <DemoDayFront reveal={stage} />
         {/* A scrim on the text side, so the copy reads over any shot. */}
-        <div
+        <motion.div
           aria-hidden="true"
+          style={{ opacity: copy }}
           className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(3,4,11,0.78)_0%,rgba(3,4,11,0.45)_38%,rgba(3,4,11,0)_60%)] lg:bg-[linear-gradient(90deg,rgba(3,4,11,0.72)_0%,rgba(3,4,11,0.42)_34%,rgba(3,4,11,0)_56%)]"
         />
         {/* While the team stacks the rocket, each stage says which part of the 4 weeks it is. The scene places them. */}
@@ -324,7 +352,7 @@ function LaunchScene({ onList }: { onList: () => void }) {
         </div>
 
         <div className="relative mx-auto grid h-full max-w-6xl grid-rows-[auto_1fr] px-5 pt-[8svh] sm:px-10 lg:grid-cols-[minmax(0,1fr)_300px] lg:grid-rows-1 lg:items-center lg:gap-16 lg:pt-0">
-          <div className="grid" aria-hidden="true">
+          <motion.div className="grid" aria-hidden="true" style={{ opacity: copy }}>
             {content.map((node, i) => (
               <div
                 key={i}
@@ -337,9 +365,10 @@ function LaunchScene({ onList }: { onList: () => void }) {
                 {node}
               </div>
             ))}
-          </div>
+          </motion.div>
         </div>
 
+        <LaunchHud progress={p} />
         <div aria-hidden="true" className="absolute inset-x-5 bottom-4 h-px bg-[#f3efe6]/15 sm:inset-x-10">
           <motion.div className="h-px origin-left bg-[#ffd57a]" style={{ scaleX: p }} />
         </div>

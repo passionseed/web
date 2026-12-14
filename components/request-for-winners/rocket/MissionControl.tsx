@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useId, useState, type CSSProperties, type ReactNode } from "react";
 import {
   motion,
   useMotionValueEvent,
@@ -13,6 +13,7 @@ import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
 
 import { RFW_PROCESS } from "../journey";
 import { BODY_FONT } from "../parts";
+import { CHECK_RUNS, checkState, type CheckState } from "./checks";
 import { MISSION_SCREEN, RECT_CLASS, rectVars } from "./sceneRects";
 
 /**
@@ -172,6 +173,7 @@ export function idleFrame(beat: number, offset: number): PseedFrame {
 /** Thin light strips on the ceiling, running back to the wall. */
 function Ceiling() {
   const strips = [6, 28, 50, 72, 94];
+  const id = useId();
   return (
     <svg
       className="absolute inset-x-0 top-0 h-[calc(var(--rt)_-_1.5%)] w-full lg:h-[calc(var(--rtw)_-_2.5%)]"
@@ -179,7 +181,7 @@ function Ceiling() {
       preserveAspectRatio="none"
     >
       <defs>
-        <linearGradient id="mc-strip" x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id={`${id}s`} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor={CREAM} stopOpacity="0.26" />
           <stop offset="1" stopColor={CREAM} stopOpacity="0.07" />
         </linearGradient>
@@ -191,7 +193,7 @@ function Ceiling() {
           <polygon
             key={x}
             points={`${x - 0.7},0 ${x + 0.7},0 ${far + 0.35},9.2 ${far - 0.35},9.2`}
-            fill="url(#mc-strip)"
+            fill={`url(#${id}s)`}
           />
         );
       })}
@@ -201,7 +203,7 @@ function Ceiling() {
 }
 
 /** A slow, endless line of readings with no figures on it. */
-function Telemetry({ color, seed, rows = 3 }: { color: string; seed: number; rows?: number }) {
+function Telemetry({ color, seed, rows = 3, live }: { color: string; seed: number; rows?: number; live: boolean }) {
   const reduce = useReducedMotion();
   // A deterministic walk, drawn twice side by side so the drift loops cleanly.
   const points = (row: number) => {
@@ -218,7 +220,7 @@ function Telemetry({ color, seed, rows = 3 }: { color: string; seed: number; row
     <div className="absolute inset-0 overflow-hidden">
       <motion.div
         className="absolute inset-y-0 left-0 w-[200%]"
-        animate={reduce ? undefined : { x: ["0%", "-50%"] }}
+        animate={reduce || !live ? undefined : { x: ["0%", "-50%"] }}
         transition={{ duration: 14 + seed * 3, ease: "linear", repeat: Infinity }}
       >
         {Array.from({ length: rows }, (_, row) => (
@@ -249,7 +251,19 @@ function Telemetry({ color, seed, rows = 3 }: { color: string; seed: number; row
 }
 
 /** A small wall screen: a thin grid and drifting readings. */
-function WallScreen({ className, color, seed, rows }: { className: string; color: string; seed: number; rows?: number }) {
+function WallScreen({
+  className,
+  color,
+  seed,
+  rows,
+  live,
+}: {
+  className: string;
+  color: string;
+  seed: number;
+  rows?: number;
+  live: boolean;
+}) {
   return (
     <div
       className={`absolute border-[3px] border-[#0c0f1b] ${className}`}
@@ -258,7 +272,7 @@ function WallScreen({ className, color, seed, rows }: { className: string; color
         boxShadow: `0 0 0 1px ${CREAM}12`,
       }}
     >
-      <Telemetry color={color} seed={seed} rows={rows} />
+      <Telemetry color={color} seed={seed} rows={rows} live={live} />
     </div>
   );
 }
@@ -284,6 +298,7 @@ export function MissionControlBack({ reveal }: { reveal: MotionValue<number> }) 
   const room = useTransform(reveal, [0, 0.3], [0, 1]);
   const screens = useTransform(reveal, [0.3, 0.75], [0, 1]);
   const bezel = useTransform(reveal, [0.6, 0.85], [0, 1]);
+  const live = useRevealPast(reveal, 0.3);
   return (
     <motion.div
       aria-hidden="true"
@@ -307,10 +322,10 @@ export function MissionControlBack({ reveal }: { reveal: MotionValue<number> }) 
       />
       <Ceiling />
       <motion.div className="absolute inset-0" style={{ opacity: screens }}>
-        <WallScreen className="left-[4%] top-[9%] h-[17%] w-[19%] lg:left-[4%] lg:top-[16%] lg:h-[17%] lg:w-[17%]" color={CYAN} seed={1} rows={2} />
-        <WallScreen className="right-[4%] top-[9%] h-[17%] w-[19%] lg:right-[4%] lg:top-[16%] lg:h-[17%] lg:w-[17%]" color={GOLD} seed={2} rows={2} />
-        <WallScreen className="hidden lg:left-[4%] lg:top-[37%] lg:block lg:h-[13%] lg:w-[17%]" color={GOLD} seed={3} />
-        <WallScreen className="hidden lg:right-[4%] lg:top-[37%] lg:block lg:h-[13%] lg:w-[17%]" color={CYAN} seed={4} />
+        <WallScreen className="left-[4%] top-[9%] h-[17%] w-[19%] lg:left-[4%] lg:top-[16%] lg:h-[17%] lg:w-[17%]" color={CYAN} seed={1} rows={2} live={live} />
+        <WallScreen className="right-[4%] top-[9%] h-[17%] w-[19%] lg:right-[4%] lg:top-[16%] lg:h-[17%] lg:w-[17%]" color={GOLD} seed={2} rows={2} live={live} />
+        <WallScreen className="hidden lg:left-[4%] lg:top-[37%] lg:block lg:h-[13%] lg:w-[17%]" color={GOLD} seed={3} live={live} />
+        <WallScreen className="hidden lg:right-[4%] lg:top-[37%] lg:block lg:h-[13%] lg:w-[17%]" color={CYAN} seed={4} live={live} />
       </motion.div>
       <motion.div className={RECT_CLASS} style={{ opacity: bezel }}>
         <Bezel />
@@ -488,19 +503,26 @@ const TILT: [number, number][] = [
 /** Outer screens sit lower on the curved desk (wide only). */
 const DROP = [3.2, 1, 0, 1, 3.2];
 
+/** Each console runs its "prepare for launch" check live with the scroll (./checks.ts): it draws while checking, then stamps. */
 function ConsoleScreen({
   index,
-  reveal,
+  progress,
   children,
 }: {
   index: number;
-  reveal: MotionValue<number>;
+  progress: MotionValue<number>;
   children: (on: MotionValue<number>) => ReactNode;
 }) {
   const item = RFW_PROCESS[1].checks[index];
-  const start = 0.5 + index * 0.06;
-  const on = useTransform(reveal, [start, start + 0.3], [0, 1]);
-  const content = useTransform(on, [0, 0.25], [0, 1]);
+  const run = CHECK_RUNS[1];
+  const start = run.start + index * run.step;
+  const on = useTransform(progress, [start, start + 0.016], [0, 1]);
+  const content = useTransform(progress, [start - 0.03, start], [0.35, 1]);
+  const [state, setState] = useState<CheckState>(() => checkState(progress.get(), 1, index));
+  useMotionValueEvent(progress, "change", (v) => {
+    const next = checkState(v, 1, index);
+    if (next !== state) setState(next);
+  });
   const [tn, tw] = TILT[index];
   return (
     <div
@@ -516,12 +538,23 @@ function ConsoleScreen({
       }
     >
       <div
-        className="flex flex-1 flex-col border-[3px] border-[#0d1120] px-2 pb-2 pt-1.5 lg:border-4 lg:px-3 lg:pb-3 lg:pt-2.5"
+        className="relative flex flex-1 flex-col border-[3px] border-[#0d1120] px-2 pb-2 pt-1.5 lg:border-4 lg:px-3 lg:pb-3 lg:pt-2.5"
         style={{
           background: "linear-gradient(180deg, #08101d 0%, #050a14 100%)",
-          boxShadow: `0 0 0 1px ${CREAM}14`,
+          boxShadow: state === "checking" ? `0 0 0 1px ${GOLD}aa` : `0 0 0 1px ${CREAM}14`,
         }}
       >
+        <span
+          aria-hidden="true"
+          className={`absolute right-1.5 top-1.5 grid h-3 w-3 place-items-center text-[9px] leading-none lg:right-2 lg:top-2 ${state === "checking" ? "animate-pulse" : ""}`}
+          style={{
+            color: INK,
+            backgroundColor: state === "passed" ? GOLD : state === "checking" ? `${GOLD}66` : "transparent",
+            border: state === "pending" ? `1px solid ${GOLD}55` : "none",
+          }}
+        >
+          {state === "passed" ? "✓" : ""}
+        </span>
         <motion.div className="flex flex-1 flex-col" style={{ opacity: content }}>
           <p
             className="min-h-[2.5em] text-[11px] leading-[1.25] lg:min-h-0 lg:text-sm lg:leading-snug"
@@ -546,20 +579,21 @@ function ConsoleScreen({
 
 /** A long console desk, its top catching the screens' light. */
 function NearDesk() {
+  const id = useId();
   return (
     <svg className="absolute inset-x-0 bottom-0 h-[30%] w-full lg:h-[44%]" viewBox="0 0 1000 200" preserveAspectRatio="none">
       <defs>
-        <linearGradient id="mc-desktop" x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id={`${id}t`} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#151a2c" />
           <stop offset="1" stopColor="#0c1020" />
         </linearGradient>
-        <linearGradient id="mc-deskfront" x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id={`${id}f`} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#080a14" />
           <stop offset="1" stopColor="#020308" />
         </linearGradient>
       </defs>
-      <path d="M-20 40 Q500 0 1020 40 L1020 92 Q500 52 -20 92 Z" fill="url(#mc-desktop)" />
-      <path d="M-20 92 Q500 52 1020 92 L1020 200 L-20 200 Z" fill="url(#mc-deskfront)" />
+      <path d="M-20 40 Q500 0 1020 40 L1020 92 Q500 52 -20 92 Z" fill={`url(#${id}t)`} />
+      <path d="M-20 92 Q500 52 1020 92 L1020 200 L-20 200 Z" fill={`url(#${id}f)`} />
       <path d="M-20 40 Q500 0 1020 40" stroke={CYAN} strokeOpacity="0.28" fill="none" vectorEffect="non-scaling-stroke" />
       <path d="M-20 92 Q500 52 1020 92" stroke={CREAM} strokeOpacity="0.1" fill="none" vectorEffect="non-scaling-stroke" />
     </svg>
@@ -608,7 +642,7 @@ function FarRow({ beat }: { beat: number }) {
   );
 }
 
-export function MissionControlFront({ reveal }: { reveal: MotionValue<number> }) {
+export function MissionControlFront({ reveal, progress }: { reveal: MotionValue<number>; progress: MotionValue<number> }) {
   const beat = usePseedBeat(reveal);
   const show = useTransform(reveal, [0, 0.35], [0, 1]);
   const farY = useTransform(reveal, [0, 0.6], ["40%", "0%"]);
@@ -629,7 +663,7 @@ export function MissionControlFront({ reveal }: { reveal: MotionValue<number> })
           style={{ perspective: "900px" }}
         >
           {GRAPHICS.map((Graphic, i) => (
-            <ConsoleScreen key={i} index={i} reveal={reveal}>
+            <ConsoleScreen key={i} index={i} progress={progress}>
               {(on) => <Graphic on={on} />}
             </ConsoleScreen>
           ))}

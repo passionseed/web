@@ -1,5 +1,6 @@
 "use client";
 
+import { useId } from "react";
 import { motion, useTransform, type MotionValue } from "framer-motion";
 
 import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
@@ -35,22 +36,23 @@ const FLOOR = {
 
 /** The lighting truss across the top, its lamps, and their beams. */
 function Rig({ floor, lamps, className }: { floor: number; lamps: [number, number][]; className: string }) {
+  const id = useId();
   return (
     <svg className={`absolute inset-0 h-full w-full ${className}`} viewBox="0 0 100 100" preserveAspectRatio="none">
       <defs>
-        <linearGradient id="dd-beam" x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id={`${id}b`} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor={GOLD} stopOpacity="0.16" />
           <stop offset="1" stopColor={GOLD} stopOpacity="0.03" />
         </linearGradient>
-        <radialGradient id="dd-pool">
+        <radialGradient id={`${id}p`}>
           <stop offset="0" stopColor={GOLD} stopOpacity="0.2" />
           <stop offset="1" stopColor={GOLD} stopOpacity="0" />
         </radialGradient>
       </defs>
       {lamps.map(([from, to]) => (
         <g key={from}>
-          <polygon points={`${from - 0.6},5.6 ${from + 0.6},5.6 ${to + 7},${floor} ${to - 7},${floor}`} fill="url(#dd-beam)" />
-          <ellipse cx={to} cy={floor} rx="8" ry="2.2" fill="url(#dd-pool)" />
+          <polygon points={`${from - 0.6},5.6 ${from + 0.6},5.6 ${to + 7},${floor} ${to - 7},${floor}`} fill={`url(#${id}b)`} />
+          <ellipse cx={to} cy={floor} rx="8" ry="2.2" fill={`url(#${id}p)`} />
         </g>
       ))}
       {/* The truss: two rails and the zigzag between them. */}
@@ -72,15 +74,16 @@ function Rig({ floor, lamps, className }: { floor: number; lamps: [number, numbe
 
 /** The stage floor in perspective, its front lip and the fascia under it. */
 function Floor({ back, lip, face, className }: { back: number; lip: number; face: number; className: string }) {
+  const id = useId();
   return (
     <svg className={`absolute inset-0 h-full w-full ${className}`} viewBox="0 0 100 100" preserveAspectRatio="none">
       <defs>
-        <linearGradient id="dd-floor" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#0b0c14" />
-          <stop offset="1" stopColor="#151622" />
+        <linearGradient id={`${id}f`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#0d0e17" />
+          <stop offset="1" stopColor="#1a1b28" />
         </linearGradient>
       </defs>
-      <polygon points={`3,${back} 97,${back} 103,${lip} -3,${lip}`} fill="url(#dd-floor)" />
+      <polygon points={`3,${back} 97,${back} 103,${lip} -3,${lip}`} fill={`url(#${id}f)`} />
       <line x1="-3" y1={lip} x2="103" y2={lip} stroke={GOLD} strokeOpacity="0.35" vectorEffect="non-scaling-stroke" />
       <rect x="-3" y={lip} width="106" height={face - lip} fill="#06070c" />
       <rect x="-3" y={face} width="106" height={100 - face} fill="#020306" />
@@ -158,25 +161,31 @@ function cheerFrame(beat: number, offset: number): PseedFrame {
 }
 
 type Row = {
-  /** Seats below 1024px and from 1024px up. */
+  /** Seats below 1024px and from 1024px up; the edge seats run off the stage. */
   narrow: number;
   wide: number;
   step: PseedStep;
   wideStep: PseedStep;
-  /** Top of the row's heads, in % of the stage height. */
-  top: string;
-  /** Shift every other row by half a seat. */
-  stagger?: boolean;
+  /** Row position and seat width, as classes for both breakpoints. */
+  place: string;
+  seat: string;
+  /** Closer rows sit darker. */
+  dim: number;
+  back: string;
 };
 
-/** Back to front: farther rows are smaller and dimmer. */
+/**
+ * Back to front. Seat backs cover everything below the flames, so the crowd
+ * reads as seen from behind without redrawing P'Seed.
+ */
 const ROWS: Row[] = [
-  { narrow: 8, wide: 15, step: 1, wideStep: 2, top: "top-[71%] lg:top-[75%]" },
-  { narrow: 5, wide: 10, step: 2, wideStep: 3, top: "top-[77.5%] lg:top-[82%]", stagger: true },
-  { narrow: 4, wide: 7, step: 3, wideStep: 4, top: "top-[87%] lg:top-[91%]" },
+  { narrow: 9, wide: 17, step: 1, wideStep: 2, place: "top-[72%] lg:top-[76%]", seat: "w-[44px] lg:w-[86px]", dim: 0.55, back: "#0b0c15" },
+  { narrow: 6, wide: 12, step: 2, wideStep: 3, place: "top-[77%] lg:top-[81.5%]", seat: "w-[78px] lg:w-[124px]", dim: 0.45, back: "#080910" },
+  { narrow: 4, wide: 9, step: 3, wideStep: 4, place: "top-[86%] lg:top-[89%]", seat: "w-[118px] lg:w-[168px]", dim: 0.36, back: "#05060b" },
 ];
 
-const RIM = "rgba(255,213,122,0.6)";
+/** Stage light catching the tops of their flames. */
+const CROWD_LIGHT = `linear-gradient(180deg, ${GOLD}55 0%, transparent 30%)`;
 
 function Audience({ beat, cheering }: { beat: number; cheering: boolean }) {
   return (
@@ -184,28 +193,26 @@ function Audience({ beat, cheering }: { beat: number; cheering: boolean }) {
       {ROWS.map((row, r) => {
         const seats = Math.max(row.narrow, row.wide);
         return (
-          <div
-            key={r}
-            className={`absolute inset-x-0 flex justify-around ${row.top} ${row.stagger ? "px-[6%]" : "px-[1%]"}`}
-          >
+          <div key={r} className={`absolute inset-x-0 flex justify-center ${row.place}`}>
             {Array.from({ length: seats }, (_, i) => {
               const offset = (i * 7 + r * 11) % 23;
               const frame = cheering ? cheerFrame(beat, offset) : idleFrame(beat, offset * 2);
-              const hop = cheering && frame === "cheer" ? -row.step * 3 : 0;
-              const show = `${i < row.narrow ? "block" : "hidden"} ${i < row.wide ? "lg:block" : "lg:hidden"}`;
+              const hop = cheering && frame === "cheer" ? -row.step * 2 : 0;
+              const show = `${i < row.narrow ? "flex" : "hidden"} ${i < row.wide ? "lg:flex" : "lg:hidden"}`;
               return (
-                <div key={i} className={`relative ${show}`}>
+                <div key={i} className={`relative shrink-0 justify-center ${row.seat} ${show}`}>
                   <PSeed
                     frame={frame}
                     step={row.step}
                     wideStep={row.wideStep}
-                    silhouette={RIM}
+                    dim={row.dim}
+                    light={CROWD_LIGHT}
                     style={{ transform: `translateY(${hop}px)`, transition: "transform 120ms ease-out" }}
                   />
                   {/* The seat back in front of them. */}
                   <span
-                    className="absolute -inset-x-[14%] top-[62%] block h-[60%] rounded-t-[6px]"
-                    style={{ background: "#07080e", boxShadow: `inset 0 1px 0 ${CREAM}14` }}
+                    className="absolute inset-x-[2px] top-[34%] block h-[200%] rounded-t-[7px] lg:inset-x-[3px] lg:rounded-t-[10px]"
+                    style={{ background: row.back, boxShadow: `inset 0 1px 0 ${GOLD}1f` }}
                   />
                 </div>
               );
