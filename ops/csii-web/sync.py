@@ -80,12 +80,19 @@ NAME = "passionseed-csii"  # image, container and work directory prefix
 # reads. They stay out of every build.
 ARCHIVE_EXCLUDE = (":(exclude)output",)
 
+GIB = 2**30
 POLL_SECONDS = 15
 # Labels, drafts and closed PRs do not move a ref, so the PR list is also
 # re-read on a timer. Without a token GitHub allows 60 requests an hour.
 PULLS_REFRESH_SECONDS = 60
 PULLS_REFRESH_SECONDS_NO_TOKEN = 300
-PREVIEW_BUILDS = 1  # beside staging's own worker: two builds at most
+# Builds run side by side, as on Vercel: staging in its own worker, up to
+# PREVIEW_BUILDS previews beside it. Past the first, a build starts only while
+# the machine has memory for it (Syncer.memory_allows): CSII is shared and its
+# swap is small. Two warm builds side by side take as long as one alone
+# (78 s each on 14 Dec) and lower MemAvailable by about 19 GiB together.
+PREVIEW_BUILDS = 3
+BUILD_RESERVE = 10 * GIB  # MemAvailable one more build may take
 RETRY_FAILED_SECONDS = 15 * 60
 RETRY_COMMENT_SECONDS = 5 * 60
 BUILD_TIMEOUT_SECONDS = 1800
@@ -94,10 +101,10 @@ BUILD_TIMEOUT_SECONDS = 1800
 # on 1 Dec under load.
 HEALTH_TIMEOUT_SECONDS = 180
 
-GIB = 2**30
 # /dev/shm is shared with everyone on CSII.
 RAM_WORK = Path("/dev/shm") / f"{NAME}-{os.getuid()}"
-RAM_BUDGET = 20 * GIB  # every work directory under RAM_WORK together
+RAM_BUDGET = 40 * GIB  # every work directory under RAM_WORK together, while builds run
+RAM_IDLE_BUDGET = 20 * GIB  # what idle work directories may keep once builds end
 RAM_PER_BUILD = 5 * GIB  # room one build may add (a cold build adds ~4 GiB)
 SHM_KEEP_FREE = 16 * GIB  # /dev/shm space and MemAvailable left for others
 CACHE_MAX = 3 * GIB  # a slot's .next/cache past this starts again empty
@@ -543,6 +550,25 @@ class Workspaces:
     def release(self, slot):
         with self.lock:
             self.active.pop(slot, None)
+            self._trim()
+
+    def _trim(self):
+        """Builds side by side may fill RAM_BUDGET; once they end, idle preview
+        directories go, longest unused first, until RAM_IDLE_BUDGET is left.
+        Staging's stays warm."""
+        if not RAM_WORK.is_dir():
+            return
+        idle = sorted(
+            (work for work in RAM_WORK.iterdir() if work.name not in self.active and work.name != "staging"),
+            key=lambda work: work.stat().st_mtime,
+        )
+        used = disk_usage(RAM_WORK)
+        while idle and used > RAM_IDLE_BUDGET:
+            victim = idle.pop(0)
+            size = disk_usage(victim)
+            log(f"{victim.name}: freeing RAM after the builds: removing its work directory")
+            remove_tree(victim)
+            used -= size
 
     def remove(self, slot):
         with self.lock:
@@ -826,6 +852,19 @@ def go_live(slot, record, held=None):
         if not switched:
             quiet("docker", "rm", "-f", record["name"])
         raise
+
+
+def build_memory(slot):
+    """Bytes the slot's build container uses now (cgroup v2 memory.current);
+    0 before its container starts."""
+    try:
+        container = subprocess.run(
+            ["docker", "inspect", "-f", "{{.Id}}", f"{NAME}-build-{slot}"],
+            capture_output=True, text=True, timeout=10, check=True,
+        ).stdout.strip()
+        return int(Path(f"/sys/fs/cgroup/system.slice/docker-{container}.scope/memory.current").read_text())
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return 0
 
 
 def cancel_build(slot):
@@ -1181,6 +1220,7 @@ class Syncer:
         self.previews_enabled = previews_enabled
         self.lock = threading.Lock()  # guards building, failed, first_seen, cancel, forced
         self.building = {}  # slot -> commit being built
+        self.memory_wait = False  # a preview is waiting for memory (logged once)
         self.failed = {}  # slot -> (commit, monotonic time of the failure)
         self.first_seen = {}  # slot -> (commit, monotonic time a poll first saw it)
         self.cancel = {}  # slot -> commit whose build a newer commit replaced
@@ -1317,7 +1357,8 @@ class Syncer:
             elif (failed := self.failed.get(slot)) and failed[0] == sha \
                     and now - failed[1] < RETRY_FAILED_SECONDS:
                 outcome = "failed"
-            elif slot != "staging" and sum(s != "staging" for s in self.building) >= PREVIEW_BUILDS:
+            elif slot != "staging" and sum(s != "staging" for s in self.building) >= PREVIEW_BUILDS \
+                    or self.building and not self.memory_allows(slot):
                 outcome = "busy"
             else:
                 self.building[slot] = sha
@@ -1330,6 +1371,22 @@ class Syncer:
             pool = self.staging_pool if slot == "staging" else self.preview_pool
             pool.submit(self.build, slot, sha)
         return outcome
+
+    def memory_allows(self, slot):
+        """Whether one more build fits beside the ones running (called with the
+        lock held, only when some are). MemAvailable must keep SHM_KEEP_FREE for
+        others after BUILD_RESERVE for this build and what each running build
+        may still take before its peak: one that just started has taken little
+        yet. Staging is asked first in every poll, so it goes ahead of previews
+        when memory frees up; with nothing else running, any build starts."""
+        growth = sum(max(BUILD_RESERVE - build_memory(other), 0) for other in self.building)
+        spare = memory_available() - SHM_KEEP_FREE - growth
+        allowed = spare >= BUILD_RESERVE
+        if allowed == self.memory_wait:
+            self.memory_wait = not allowed
+            log(f"{slot}: {'waiting for' if not allowed else 'enough'} memory to build beside "
+                f"{len(self.building)} other build(s) ({spare / GIB:.0f} GiB spare)")
+        return allowed
 
     def build(self, slot, sha):
         build_log.lines = deque(maxlen=LOG_TAIL_LINES * 4)
