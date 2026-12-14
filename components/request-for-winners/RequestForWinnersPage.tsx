@@ -8,6 +8,7 @@ import {
   SOON_TH,
   maybeThaiDate,
   opensLine,
+  thaiDateWithYear,
   priceLine,
   weekLines,
 } from "./facts";
@@ -133,7 +134,12 @@ function ApplyAction() {
 function Hero() {
   const details: [string, string | null][] = [
     ["เปิดรับสมัคร", opensLine()],
-    ["ระยะเวลา", `${RFW.weeks} สัปดาห์`],
+    [
+      "ระยะเวลา",
+      RFW.startsOn
+        ? `${RFW.weeks} สัปดาห์ · เริ่ม ${thaiDateWithYear(RFW.startsOn)}`
+        : `${RFW.weeks} สัปดาห์`,
+    ],
     ["Demo Day", maybeThaiDate(RFW.demoDayOn)],
     ["ค่าเข้าร่วม", priceLine(RFW.priceBaht)],
   ];
@@ -261,6 +267,18 @@ function FourWeeks() {
         <Row label="ทำงานที่ไหน">PassionSeed whiteboard และเช็กอินทุกสัปดาห์</Row>
         <Row label="ออนไลน์หรือตัวจริง">
           <Fact value={RFW.formatTh} />
+        </Row>
+        <Row label="เจอกันวันไหน">
+          <Fact value={RFW.scheduleTh} />
+        </Row>
+        <Row label="ค่าเข้าร่วม">
+          <Fact
+            value={
+              priceLine(RFW.priceBaht) && RFW.payTh
+                ? `${priceLine(RFW.priceBaht)} ตลอด ${RFW.weeks} สัปดาห์ ${RFW.payTh}`
+                : priceLine(RFW.priceBaht)
+            }
+          />
         </Row>
       </ul>
     </Section>

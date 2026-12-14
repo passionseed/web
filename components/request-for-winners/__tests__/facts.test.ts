@@ -32,4 +32,11 @@ describe("Request for Winners facts", () => {
     expect(weekLines(4, null)).toEqual([null, null, null, null]);
     expect(weekLines(3, ["a"])).toEqual(["a", null, null]);
   });
+
+  it("prints the schedule Big set on 2026-12-14", () => {
+    expect(RFW.startsOn).toBe("2026-12-21");
+    expect(RFW.demoDayOn).toBe("2027-01-23");
+    expect(priceLine(RFW.priceBaht)).toBe("฿499");
+    expect(RFW.scheduleTh).not.toMatch(/[—–]/);
+  });
 });
