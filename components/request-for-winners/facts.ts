@@ -24,6 +24,11 @@ import { formatThaiDate } from "@/lib/content/shift-cohort";
  *   then "all of it"). PassionSeed keeps no profit from Elemental.
  * - Made public by Big, 2026-11-22.
  *
+ * - Schedule (Big, 2026-12-14): starts Monday 21 December 2026, online on
+ *   Discord every Monday, Wednesday and Saturday at 19:00, 4 working weeks
+ *   with a New Year break (28 December to 3 January), Demo Day Saturday
+ *   23 January 2027. ฿499 for the 4 weeks, paid by PromptPay.
+ *
  * Every `null` is still "(fill in)" in the brain. The page shows it as
  * "announced soon" until someone sets it here. Never guess one.
  * Change a fact here, never in the page.
@@ -35,18 +40,39 @@ export const RFW = {
   opensOn: "2026-12-12" as string | null,
   /** Last day to apply (same decision). */
   closesOn: "2026-12-19" as string | null,
-  /** First day of the 4 weeks. (fill in) */
-  startsOn: null as string | null,
-  /** Demo day date. (fill in) */
-  demoDayOn: null as string | null,
-  /** Price for students, in baht; 0 means free. (fill in) */
-  priceBaht: null as number | null,
+  /** First day of the 4 weeks (Big, 2026-12-14). */
+  startsOn: "2026-12-21" as string | null,
+  /** Demo day date: last Saturday of week 4 (Big, 2026-12-14). */
+  demoDayOn: "2027-01-23" as string | null,
+  /** Price for students for the 4 weeks, in baht; 0 means free (Big, 2026-12-14). */
+  priceBaht: 499 as number | null,
+  /** How students pay, in Thai (Big, 2026-12-14). */
+  payTh: "จ่ายครั้งเดียวผ่าน PromptPay" as string | null,
+  /** When the group meets, in Thai (Big, 2026-12-14). */
+  scheduleTh:
+    "ทุกวันจันทร์ พุธ และเสาร์ 19:00 น. หยุดช่วงปีใหม่ 28 ธ.ค. ถึง 3 ม.ค." as
+      | string
+      | null,
+  /** Days the group meets, 0 = Sunday (Big, 2026-12-14: Monday, Wednesday, Saturday). */
+  sessionWeekdays: [1, 3, 6] as readonly number[] | null,
+  /** The New Year break, first and last day off (Big, 2026-12-14: 28 December to 3 January). */
+  breakFrom: "2026-12-28" as string | null,
+  breakTo: "2027-01-03" as string | null,
+  /** Start time of every session, 24-hour (Big, 2026-12-14: 19:00). */
+  sessionTime: "19:00" as string | null,
+  /**
+   * The Discord invite paid members get on /request-for-winners/welcome.
+   * (fill in) Until it's set, the page says the team sends it on LINE.
+   */
+  discordInviteUrl: null as string | null,
+  /** PassionSeed's LINE official account, where staff follow up and send the PromptPay QR. */
+  lineUrl: "https://line.me/R/ti/p/@passionseed",
   /** Which contests count, in Thai. (fill in) */
   whichContestsTh: null as string | null,
   /** What proof of a win we ask for, in Thai. (fill in) */
   proofTh: null as string | null,
-  /** Online, onsite or both, in Thai. (fill in) */
-  formatTh: null as string | null,
+  /** Online, onsite or both, in Thai (Big, 2026-12-14). */
+  formatTh: "ออนไลน์ทาง Discord" as string | null,
   /** What happens in each of the 4 weeks, in Thai. (fill in) */
   weeksTh: null as readonly string[] | null,
   /**

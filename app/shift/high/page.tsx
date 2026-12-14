@@ -6,11 +6,8 @@ import { ShiftHighInterestForm } from "@/components/shift/high/ShiftHighInterest
 import { ShiftHighMesh } from "@/components/shift/high/ShiftHighMesh";
 import { highAnuphan, highTrirong } from "@/components/shift/high/fonts";
 import local from "@/components/shift/high/shiftHigh.module.css";
-import {
-  SHIFT_HIGH_ELEMENTAL_PRICE_BAHT,
-  SHIFT_HIGH_PRICE_FOR,
-  SHIFT_HIGH_PRICE_UNIT,
-} from "@/lib/content/shift-high-offer";
+import { RFW } from "@/components/request-for-winners/facts";
+import { RfwTracker } from "@/components/request-for-winners/RfwTracker";
 import { SHIFT_HIGH_INTEREST_PATH } from "@/lib/shift/highInterest";
 
 /**
@@ -33,6 +30,7 @@ export default function ShiftHighInterestPage() {
     <div className={`${local.page} ${highTrirong.variable} ${highAnuphan.variable} antialiased`} lang="th">
       <ShiftHighMesh />
       <ShiftPageView pagePath={SHIFT_HIGH_INTEREST_PATH} />
+      <RfwTracker page="apply" />
 
       <div className={local.main}>
         <nav className={local.hud} aria-label="PassionSeed" lang="en">
@@ -47,11 +45,13 @@ export default function ShiftHighInterestPage() {
           <p className={local.name} lang="en">
             SHIFT High
           </p>
-          <p className={local.price}>
-            <span className={local.priceBig}>{SHIFT_HIGH_ELEMENTAL_PRICE_BAHT}</span>
-            <span className={local.priceUnit}>{SHIFT_HIGH_PRICE_UNIT}</span>
-          </p>
-          <p className={local.priceFor}>{SHIFT_HIGH_PRICE_FOR}</p>
+          {RFW.priceBaht !== null && (
+            <p className={local.price}>
+              <span className={local.priceBig}>{RFW.priceBaht.toLocaleString("en-US")}</span>
+              <span className={local.priceUnit}>บาท ตลอด {RFW.weeks} สัปดาห์</span>
+            </p>
+          )}
+          {RFW.payTh && <p className={local.priceFor}>{RFW.payTh}</p>}
         </header>
 
         <section className={local.panel} aria-labelledby="high-form-title">

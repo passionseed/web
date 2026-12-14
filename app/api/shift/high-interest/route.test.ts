@@ -2,7 +2,10 @@
 import { POST } from "./route";
 import { saveShiftHighInterest } from "@/lib/shift/highInterestStore";
 
-jest.mock("@/lib/shift/highInterestStore", () => ({ saveShiftHighInterest: jest.fn() }));
+jest.mock("@/lib/shift/highInterestStore", () => ({
+  ...jest.requireActual("@/lib/shift/highInterestStore"),
+  saveShiftHighInterest: jest.fn(),
+}));
 jest.mock("@/utils/supabase/admin", () => ({ createAdminClient: jest.fn(() => ({})) }));
 
 const valid = {
@@ -24,13 +27,13 @@ const post = (body: unknown) =>
 
 beforeEach(() => {
   jest.clearAllMocks();
-  (saveShiftHighInterest as jest.Mock).mockResolvedValue(undefined);
+  (saveShiftHighInterest as jest.Mock).mockResolvedValue({ payToken: "tok_abcdefghijklmnopqrstuvwxyz" });
 });
 
-test("saves a valid sign-up without login and answers ok only", async () => {
+test("saves a valid sign-up without login and answers with the pay link only", async () => {
   const res = await post(valid);
   expect(res.status).toBe(200);
-  expect(await res.json()).toEqual({ ok: true });
+  expect(await res.json()).toEqual({ ok: true, payUrl: "/request-for-winners/pay/tok_abcdefghijklmnopqrstuvwxyz" });
   expect(saveShiftHighInterest).toHaveBeenCalledWith(
     expect.anything(),
     expect.objectContaining({ id: valid.id, phone: "0812345678", fullName: "ทดสอบ ระบบ" }),

@@ -9,6 +9,9 @@ import {
   type ShiftHighInterestErrors,
   type ShiftHighInterestInput,
 } from "@/lib/shift/highInterest";
+import { RfwNextSteps } from "@/components/request-for-winners/RfwNextSteps";
+import { getRfwAttribution, trackRfw } from "@/components/request-for-winners/rfwTrack";
+import { trackMetaEvent } from "@/components/shift/MetaPixel";
 
 import local from "./shiftHigh.module.css";
 
@@ -19,7 +22,7 @@ import local from "./shiftHigh.module.css";
  */
 
 type Status = "idle" | "sending" | "done" | "error";
-type Field = Exclude<keyof ShiftHighInterestInput, "id">;
+type Field = Exclude<keyof ShiftHighInterestInput, "id" | "form" | "attribution">;
 
 const EMPTY: Record<Field, string> = {
   fullName: "",
@@ -85,7 +88,7 @@ function Done() {
         <Check className="h-7 w-7" strokeWidth={2.5} />
       </span>
       <h2 className={local.doneTitle}>ได้รับข้อมูลแล้ว ขอบคุณนะ</h2>
-      <p className={local.doneText}>เดี๋ยวพี่ๆ โทรคุยรายละเอียดกับเราอีกทีวันอาทิตย์</p>
+      <RfwNextSteps className={local.doneText} />
     </div>
   );
 }
@@ -109,10 +112,12 @@ export function ShiftHighInterestForm() {
     if (sendingRef.current) return;
 
     idRef.current ??= newSubmissionId();
-    const payload = { ...values, id: idRef.current };
+    const payload = { ...values, id: idRef.current, form: "high" as const, attribution: getRfwAttribution() };
     const parsed = shiftHighInterestSchema.safeParse(payload);
     if (!parsed.success) {
-      setErrors(toHighInterestErrors(parsed.error));
+      const found = toHighInterestErrors(parsed.error);
+      setErrors(found);
+      trackRfw("invalid", Object.keys(found).join(","), { once: false });
       revealFirstError(formRef.current);
       return;
     }
@@ -130,12 +135,21 @@ export function ShiftHighInterestForm() {
         setErrors(body.fields);
         setStatus("idle");
         revealFirstError(formRef.current);
+        trackRfw("invalid", Object.keys(body.fields).join(","), { once: false });
         return;
       }
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      trackRfw("submitted", "high");
+      trackMetaEvent("Lead", { content_name: "shift_high" });
+      // Straight to paying (Big, 2026-12-14). Without a pay link, the thank-you.
+      if (typeof body.payUrl === "string" && body.payUrl.startsWith("/request-for-winners/pay/")) {
+        window.location.assign(body.payUrl);
+        return;
+      }
       setStatus("done");
     } catch {
       setStatus("error");
+      trackRfw("submit_failed", "high", { once: false });
     } finally {
       sendingRef.current = false;
     }
@@ -144,7 +158,7 @@ export function ShiftHighInterestForm() {
   if (status === "done") return <Done />;
 
   return (
-    <form ref={formRef} onSubmit={submit} noValidate>
+    <form ref={formRef} onSubmit={submit} onFocus={() => trackRfw("form_start", "high")} noValidate>
       <Question label="ชื่อ-นามสกุล" htmlFor="high-full-name" error={errors.fullName}>
         <input
           id="high-full-name"

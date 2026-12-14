@@ -6,6 +6,7 @@ import { createHash } from "crypto";
 import { cleanFunnelEvent, FUNNEL_EVENT_TYPE } from "@/lib/hackathon/elemental/funnel";
 import { AB_COOKIE, tagVariant } from "@/lib/hackathon/elemental/ab";
 import { isTrustedAdminRequest } from "@/lib/security/request-origin";
+import { cleanRfwEvent, RFW_EVENT_TYPE } from "@/lib/shift/rfwFunnel";
 
 /**
  * Track hackathon user events for analytics
@@ -36,6 +37,15 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ success: false, error: "invalid event" }, { status: 400 });
       }
       event_data = tagVariant(clean, request.cookies.get(AB_COOKIE)?.value);
+    }
+
+    // Request for Winners funnel: same rules, from lib/shift/rfwFunnel.ts.
+    if (event_type === RFW_EVENT_TYPE) {
+      const clean = isTrustedAdminRequest(request) ? cleanRfwEvent(event_data, request.headers.get("host")) : null;
+      if (!clean) {
+        return NextResponse.json({ success: false, error: "invalid event" }, { status: 400 });
+      }
+      event_data = clean;
     }
 
     const token = extractHackathonToken(request);
