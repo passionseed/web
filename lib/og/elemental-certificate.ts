@@ -715,19 +715,19 @@ export async function renderCertificateLandscape(c: CertificateContent, scale = 
 }
 
 /**
- * The A4 in layers for the page's tilt, stacked in one WebP (1754 wide, 1240
- * per layer, transparent between): the photo, the print on the paper (text,
- * logos, grain; the paper colour is the page's), then the loose pieces far,
- * mid and near. The page moves them apart as the card tilts.
+ * A certificate in layers for the page's tilt, stacked in one WebP (full
+ * width, one image height per layer, transparent between): the photo, the
+ * print on the paper (text, logos, grain; the paper colour is the page's),
+ * then the loose pieces far, mid and near. The page moves them apart as the
+ * card tilts.
  */
-export async function renderCertificateLayers(c: CertificateContent): Promise<Buffer> {
+async function renderLayers(W: number, H: number, draw: (print: Ctx, parts: Parts) => Promise<void>): Promise<Buffer> {
   ensureFonts();
-  const { width: W, height: H } = A4;
   const layer = () => createCanvas(W, H);
   const print = layer();
   const photo = layer();
   const depths = [layer(), layer(), layer()] as const;
-  await drawLandscape(print.getContext("2d"), c, {
+  await draw(print.getContext("2d"), {
     photo: photo.getContext("2d"),
     depths: [depths[0].getContext("2d"), depths[1].getContext("2d"), depths[2].getContext("2d")],
   });
@@ -735,6 +735,11 @@ export async function renderCertificateLayers(c: CertificateContent): Promise<Bu
   const g = sheet.getContext("2d");
   [photo, print, ...depths].forEach((l, i) => g.drawImage(l, 0, H * i));
   return sheet.toBuffer("image/webp", 88);
+}
+
+/** The A4 in the tilt's layers (1754 x 1240 each). */
+export function renderCertificateLayers(c: CertificateContent): Promise<Buffer> {
+  return renderLayers(A4.width, A4.height, (print, parts) => drawLandscape(print, c, parts));
 }
 
 /** A one-page A4 landscape PDF at 300 dpi, to print. */
@@ -759,20 +764,35 @@ export async function renderCertificatePdf(c: CertificateContent): Promise<Buffe
 /* IG Story, 1080 x 1920                                               */
 /* ------------------------------------------------------------------ */
 
+const STORY = { width: 1080, height: 1920 };
+
+/** The 9:16 card for an IG Story as a PNG. */
 export async function renderCertificateStory(c: CertificateContent): Promise<Buffer> {
   ensureFonts();
-  const W = 1080;
-  const H = 1920;
+  const canvas = createCanvas(STORY.width, STORY.height);
+  await drawStory(canvas.getContext("2d"), c);
+  return canvas.toBuffer("image/png");
+}
+
+/** The story in the tilt's layers (1080 x 1920 each). */
+export function renderCertificateStoryLayers(c: CertificateContent): Promise<Buffer> {
+  return renderLayers(STORY.width, STORY.height, (print, parts) => drawStory(print, c, parts));
+}
+
+/** The story. With `parts`, as drawLandscape: `ctx` gets only the print and the rest goes to the parts. */
+async function drawStory(ctx: Ctx, c: CertificateContent, parts?: Parts) {
+  const W = STORY.width;
+  const H = STORY.height;
   const L = look(c.element);
   const lang = c.lang ?? "th";
   const words = elementWords(c.element, lang);
   const accent = accentOf(c.element);
   const seed = `${c.serial}:${c.name}:story`;
-  const canvas = createCanvas(W, H);
-  const ctx = canvas.getContext("2d");
   ctx.textBaseline = "alphabetic";
-  ctx.fillStyle = PAPER;
-  ctx.fillRect(0, 0, W, H);
+  if (!parts) {
+    ctx.fillStyle = PAPER;
+    ctx.fillRect(0, 0, W, H);
+  }
 
   // The place across the top, grained away into the paper by y = 900.
   const shade = (o: Ctx) => {
@@ -783,7 +803,7 @@ export async function renderCertificateStory(c: CertificateContent): Promise<Buf
     o.fillStyle = g;
     o.fillRect(0, 0, W, 640);
   };
-  await fadingPhoto(ctx, L.photo, { x: 0, y: 0, w: W, h: 940 }, { axis: "y", solid: 640, end: 910, cell: 3, colors: L.pixels, seed, drift: L.drift * 0.6, overlay: shade });
+  await fadingPhoto(ctx, L.photo, { x: 0, y: 0, w: W, h: 940 }, { axis: "y", solid: 640, end: 910, cell: 3, colors: L.pixels, seed, drift: L.drift * 0.6, overlay: shade, parts });
 
   // IG covers about the top 250 px and the bottom 200 px: everything to read sits between.
   const x = 80;
@@ -871,5 +891,4 @@ export async function renderCertificateStory(c: CertificateContent): Promise<Buf
 
   grain(ctx, 0, 0, W, H, 0.07, seed);
   if (c.sample) sampleMark(ctx, W, H, 64);
-  return canvas.toBuffer("image/png");
 }

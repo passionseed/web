@@ -4,7 +4,7 @@
 jest.mock("server-only", () => ({}));
 
 import { certificateGalleryUrl } from "@/lib/hackathon/elemental/certificate";
-import { renderCertificateLandscape, renderCertificateLayers, renderCertificatePdf, renderCertificateStory } from "@/lib/og/elemental-certificate";
+import { renderCertificateLandscape, renderCertificateLayers, renderCertificatePdf, renderCertificateStory, renderCertificateStoryLayers } from "@/lib/og/elemental-certificate";
 
 function pngSize(buf: Buffer) {
   expect(buf.subarray(1, 4).toString()).toBe("PNG");
@@ -33,9 +33,10 @@ describe("Elemental certificate renders", () => {
     }
   });
 
-  it("stacks the tilt's layers in one WebP: photo, print, three depths of pieces", async () => {
-    const webp = await renderCertificateLayers(CONTENT);
-    expect(webp.subarray(8, 12).toString()).toBe("WEBP");
+  it("stacks the tilt's layers in one WebP, for the A4 and the story", async () => {
+    for (const webp of [await renderCertificateLayers(CONTENT), await renderCertificateStoryLayers(CONTENT)]) {
+      expect(webp.subarray(8, 12).toString()).toBe("WEBP");
+    }
   });
 
   it("makes a one-page PDF", async () => {

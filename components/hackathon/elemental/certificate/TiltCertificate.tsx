@@ -6,7 +6,8 @@ import { EL } from "@/components/hackathon/poster/elemental/brand";
 import { CERT_LAYER_COUNT } from "@/lib/hackathon/elemental/certificate";
 
 /**
- * The CERT_LAYER_COUNT layers in the sprite the server draws (renderCertificateLayers in
+ * The CERT_LAYER_COUNT layers in the sprite the server draws
+ * (renderCertificateLayers and renderCertificateStoryLayers in
  * lib/og/elemental-certificate.ts), top to bottom: the photo, the print on
  * the paper, then the loose pieces far, mid and near.
  */
@@ -38,13 +39,16 @@ type OrientationPermission = { requestPermission?: () => Promise<"granted" | "de
  */
 export function TiltCertificate({
   src,
+  aspect,
   alt,
   onLoad,
   onError,
   children,
 }: {
-  /** The layer sprite: the A4 image route with ?layers=1. */
+  /** The layer sprite: the A4 or story image route with ?layers=1. */
   src: string;
+  /** The card's shape, as a CSS aspect-ratio ("1754 / 1240", "1080 / 1920"). */
+  aspect: string;
   alt: string;
   onLoad: () => void;
   onError: () => void;
@@ -143,7 +147,7 @@ export function TiltCertificate({
         role="img"
         aria-label={alt}
         className="relative overflow-hidden rounded-lg shadow-[0_30px_80px_-30px_rgba(0,0,0,0.9)]"
-        style={{ aspectRatio: "1754 / 1240", backgroundColor: EL.cream, willChange: "transform" }}
+        style={{ aspectRatio: aspect, backgroundColor: EL.cream, willChange: "transform" }}
       >
         {LAYERS.map((l, i) => (
           <div
