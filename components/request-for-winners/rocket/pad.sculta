@@ -1,0 +1,11 @@
+# Saturn V launch pad: mobile launcher platform and launch umbilical tower. Z up, metres; MLP deck at z=0.
+mlp = box(64, 41, 7.6) | move(-8, 0, -3.8) | cut(box(14, 14, 10), at=(0, 0, -3.8)) | mat("mlp", color=(0.46, 0.47, 0.48), roughness=0.8) | group("pad")
+_col = box(0.9, 0.9, 122)
+lut_cols = [_col | move(-32.1 + 11.6 * floor(k / 2), -5.8 + 11.6 * (k % 2), 61) for k in range(4)] | mat("lut", color=(0.62, 0.16, 0.12), roughness=0.7) | group("pad")
+_ring = box(13, 13, 0.6) | cut(box(11.2, 11.2, 2))
+lut_rings = [_ring | move(-26.3, 0, 6 + 6 * i) for i in range(20)] | mat("lut", color=(0.62, 0.16, 0.12), roughness=0.7) | group("pad")
+_brace = box(0.35, 0.35, 8.5) | rot(45, 0, 0)
+lut_braces = [_brace | move(-32.8, 0, 9 + 6 * i) for i in range(19)] | add([_brace | rot(0, 0, 90) | move(-26.3, 6.5, 9 + 6 * i) for i in range(19)]) | mat("lut", color=(0.62, 0.16, 0.12), roughness=0.7) | group("pad")
+_arm = box(14.6, 2.2, 1.6)
+lut_arms = [_arm | move(-12.6, 0, 20 + 14.8 * i) for i in range(7)] | mat("arm", color=(0.55, 0.56, 0.57), roughness=0.7) | group("pad")
+lut_cap = box(13, 13, 2.5) | move(-26.3, 0, 123) | add(cyl(0.4, 12, segs=8, at=(-26.3, 0, 130))) | mat("lut", color=(0.62, 0.16, 0.12), roughness=0.7) | group("pad")

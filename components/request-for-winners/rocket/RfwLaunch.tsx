@@ -2,12 +2,12 @@
 
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { motion, useMotionValueEvent, useScroll } from "framer-motion";
+import { motion, motionValue, useMotionValueEvent, useScroll, type MotionValue } from "framer-motion";
 
 import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
 import { formatThaiDate } from "@/lib/content/shift-cohort";
 
-import { RFW } from "../facts";
+import { RFW, thaiDateWithYear } from "../facts";
 import { RFW_PROCESS } from "../journey";
 import { BODY_FONT, LINE } from "../parts";
 import { Interstage, PART, ROCKET_H, StageOne, StageTwo, Tower, Upper, type RocketPart } from "./RocketParts";
@@ -27,7 +27,7 @@ import type { LabelSpec } from "./SaturnScene";
 const SaturnScene = dynamic(() => import("./SaturnScene").then((m) => m.SaturnScene), { ssr: false });
 
 /** Scroll points (0..1 through the section) where each chapter starts. */
-const CHAPTER_AT = [0, 0.2, 0.56, 0.87];
+const CHAPTER_AT = [0, 0.178, 0.235, 0.56, 0.87];
 
 function chapterOf(p: number): number {
   let index = 0;
@@ -43,20 +43,85 @@ const LABELS: LabelSpec[] = [
   { group: "stage1", text: `01 · ${RFW_PROCESS[0].titleTh}`, color: EL.toxicCyan, radius: 5.9, y: 24 },
 ];
 
-function Checks({ index }: { index: 0 | 1 }) {
+type CheckState = "pending" | "checking" | "failed" | "passed";
+
+/**
+ * When each check runs while the rocket climbs (scroll), and which ones fail
+ * once and pass on the retry: the struggle of shot 3. Stage 2's checks run in
+ * order without failing.
+ */
+const CHECK_RUNS: Record<0 | 1, { start: number; step: number; fails: number[] }> = {
+  0: { start: 0.262, step: 0.052, fails: [1, 3] },
+  1: { start: 0.6, step: 0.045, fails: [] },
+};
+
+function checkState(p: number, index: 0 | 1, i: number): CheckState {
+  const run = CHECK_RUNS[index];
+  const s = run.start + i * run.step;
+  if (p < s) return "pending";
+  if (!run.fails.includes(i)) return p < s + 0.016 ? "checking" : "passed";
+  if (p < s + 0.012) return "checking";
+  if (p < s + 0.026) return "failed";
+  if (p < s + 0.036) return "checking";
+  return "passed";
+}
+
+function CheckMark({ state, color }: { state: CheckState; color: string }) {
+  if (state === "passed") {
+    return (
+      <span aria-hidden="true" className="grid h-3 w-3 place-items-center text-[9px] leading-none text-[#03040b]" style={{ backgroundColor: color }}>
+        ✓
+      </span>
+    );
+  }
+  if (state === "failed") {
+    return (
+      <span aria-hidden="true" className="grid h-3 w-3 place-items-center text-[10px] font-bold leading-none text-[#ff6b5a]">
+        ✕
+      </span>
+    );
+  }
+  return (
+    <span
+      aria-hidden="true"
+      className={`block h-3 w-3 border ${state === "checking" ? "animate-pulse" : ""}`}
+      style={{ borderColor: color, backgroundColor: state === "checking" ? `${color}66` : "transparent" }}
+    />
+  );
+}
+
+/** One check: static in the list view, or live (pending, checking, failed, passed) with the scroll. */
+function CheckRow({ index, i, progress }: { index: 0 | 1; i: number; progress?: MotionValue<number> }) {
   const color = index === 0 ? EL.toxicCyan : EL.flameCore;
+  const check = RFW_PROCESS[index].checks[i];
+  const [state, setState] = useState<CheckState>(() => (progress ? checkState(progress.get(), index, i) : "pending"));
+  useMotionValueEvent(progress ?? STILL, "change", (v) => {
+    const next = checkState(v, index, i);
+    if (next !== state) setState(next);
+  });
+  return (
+    <li
+      className={`grid grid-cols-[0.75rem_1fr] items-center gap-3 transition-opacity duration-300 ${state === "failed" ? "rfw-shake" : ""}`}
+      style={{ opacity: progress && state === "pending" ? 0.45 : 1 }}
+    >
+      <CheckMark state={progress ? state : "pending"} color={color} />
+      <span className="text-sm text-[#faf8f4] sm:text-base" style={{ fontFamily: BODY_FONT }}>
+        {check.th}
+        <span className="ml-2 text-[11px] text-[#e8e3d9]/60 sm:text-xs" style={{ fontFamily: EL_FONT.mono }}>
+          {check.en}
+        </span>
+      </span>
+    </li>
+  );
+}
+
+const STILL = motionValue(0);
+
+function Checks({ index, progress }: { index: 0 | 1; progress?: MotionValue<number> }) {
   return (
     <ul className="mt-4 space-y-1.5 sm:mt-5 sm:space-y-2.5">
-      {RFW_PROCESS[index].checks.map((check) => (
-        <li key={check.en} className="grid grid-cols-[0.75rem_1fr] items-baseline gap-3">
-          <span aria-hidden="true" className="block h-2 w-2 border" style={{ borderColor: color }} />
-          <span className="text-sm text-[#faf8f4] sm:text-base" style={{ fontFamily: BODY_FONT }}>
-            {check.th}
-            <span className="ml-2 text-[11px] text-[#e8e3d9]/60 sm:text-xs" style={{ fontFamily: EL_FONT.mono }}>
-              {check.en}
-            </span>
-          </span>
-        </li>
+      {RFW_PROCESS[index].checks.map((check, i) => (
+        <CheckRow key={check.en} index={index} i={i} progress={progress} />
       ))}
     </ul>
   );
@@ -95,8 +160,12 @@ function SectionHeading() {
   );
 }
 
-/** The four chapters, in order. The first carries the section heading. */
-function chapters(): ReactNode[] {
+/**
+ * The chapters, in order: the stack, lift-off (when it starts), test
+ * viability, prepare for launch, Demo Day. Pass the scroll progress to make
+ * the checks run live.
+ */
+function chapters(progress?: MotionValue<number>): ReactNode[] {
   const demo = RFW.demoDayOn ? formatThaiDate(RFW.demoDayOn) : null;
   return [
     <div key="assemble">
@@ -105,15 +174,22 @@ function chapters(): ReactNode[] {
         ผลงานที่ชนะมาแล้วคือจุดเริ่มต้น ทีมประกอบมันขึ้นเป็นจรวดทีละท่อน
       </p>
     </div>,
+    <div key="liftoff">
+      <Tag color={EL.flame}>T-0 · Lift-off</Tag>
+      {RFW.startsOn && <ChapterTitle>เริ่ม {thaiDateWithYear(RFW.startsOn)}</ChapterTitle>}
+      <p className="mt-4 text-base text-[#e8e3d9] sm:text-lg" style={{ fontFamily: BODY_FONT }}>
+        {[RFW.sessionTime && `${RFW.sessionTime} น.`, RFW.formatTh].filter(Boolean).join(" · ")}
+      </p>
+    </div>,
     <div key="viability">
       <Tag color={EL.toxicCyan}>01 · {RFW_PROCESS[0].titleEn}</Tag>
       <ChapterTitle>{RFW_PROCESS[0].titleTh}</ChapterTitle>
-      <Checks index={0} />
+      <Checks index={0} progress={progress} />
     </div>,
     <div key="launch">
       <Tag color={EL.flameCore}>02 · {RFW_PROCESS[1].titleEn}</Tag>
       <ChapterTitle>{RFW_PROCESS[1].titleTh}</ChapterTitle>
-      <Checks index={1} />
+      <Checks index={1} progress={progress} />
     </div>,
     <div key="demo">
       <Tag color={EL.flame}>03 · Demo Day</Tag>
@@ -205,10 +281,11 @@ function LaunchScene({ onList }: { onList: () => void }) {
     }
   });
 
-  const content = chapters();
+  const content = chapters(p);
 
   return (
     <section ref={ref} className="relative h-[520svh]" data-rfw-section="process" aria-label={`${RFW.weeks} สัปดาห์ของโครงการ`}>
+      <style>{`@keyframes rfw-shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}.rfw-shake{animation:rfw-shake .22s linear infinite}@media (prefers-reduced-motion: reduce){.rfw-shake{animation:none}}`}</style>
       {/* Screen readers get every chapter in order, not just the visible one. */}
       <ol className="sr-only">
         {content.map((node, i) => (
@@ -224,6 +301,11 @@ function LaunchScene({ onList }: { onList: () => void }) {
           style={{ background: "linear-gradient(180deg, #06102e 0%, #0e2c86 40%, #2c66e4 74%, #86b3ff 100%)" }}
         />
         <SaturnScene progress={p} active={onScreen} labels={LABELS} labelEls={labelEls} />
+        {/* A scrim on the text side, so the copy reads over any shot. */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(3,4,11,0.78)_0%,rgba(3,4,11,0.45)_38%,rgba(3,4,11,0)_60%)] lg:bg-[linear-gradient(90deg,rgba(3,4,11,0.72)_0%,rgba(3,4,11,0.42)_34%,rgba(3,4,11,0)_56%)]"
+        />
         {/* While the team stacks the rocket, each stage says which part of the 4 weeks it is. The scene places them. */}
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 hidden sm:block">
           {LABELS.map((label, i) => (

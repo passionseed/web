@@ -4,40 +4,25 @@ import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import type { MotionValue } from "framer-motion";
 
+import { cameraAt, flightPos, key as fkey, LIFTOFF, releasedMatrix, vehicleMatrix, wobble } from "./flightRig";
 import { holoMaterial, logoSticker, stickerGeometry } from "./holoStickers";
+import { addSurfaceDetail, surfaceFor } from "./surfaceDetail";
 import { Sky } from "./Sky";
 
 /**
- * The Saturn V in 3D, flown by scroll. The model is built with Sculta from
- * ./saturn-v.sculta (metres, engine exits at 0, 124 m tall) and exported as
- * public/request-for-winners/saturn-v.glb with five groups: stage1,
- * interstage, stage2, upper (S-IVB + instrument unit + adapter + CSM), tower.
- *
- * Flight, against the Apollo 11 sequence (simplified, scaled to scroll):
- *   .00-.17  stacked from the bottom up
- *   .18      F-1 ignition; .20 lift-off; pitch-over begins at .23
- *   .55      F-1 cutoff; .56 stage 1 separates and tumbles away
- *   .57      S-II ignition; the ullage flash ring travels rearward
- *   .61      interstage ring drops; .63 escape tower jettisons
- *   .87      S-II cutoff and separation (with the S-IVB adapter)
- *   .88-.95  S-IVB burn; then coast in orbit with the CSM attached
- * The camera tracks the vehicle: the stack re-centres on what is still
- * flying, and pulls back as it climbs.
+ * The Saturn V launch in 3D, flown by scroll. Models are built with Sculta
+ * (./saturn-v.sculta, ./pad.sculta) and exported to public/request-for-winners.
+ * The flight path, staging physics and the camera's shot list live in
+ * ./flightRig.ts as pure functions of scroll progress; this file draws them:
+ * the stack in five groups (stage1, interstage, stage2, upper, tower), the
+ * exhaust, the separation flash, the holo logo stickers, the pad and the
+ * P'Seed crew.
  */
 
 export const SATURN_URL = "/request-for-winners/saturn-v.glb";
-
-/** Piecewise-linear keyframes: value at p between the given stops (clamped). */
-function key(p: number, at: readonly number[], v: readonly number[]): number {
-  if (p <= at[0]) return v[0];
-  for (let i = 1; i < at.length; i++) {
-    if (p <= at[i]) {
-      const t = (p - at[i - 1]) / (at[i] - at[i - 1]);
-      return v[i - 1] + (v[i] - v[i - 1]) * t;
-    }
-  }
-  return v[v.length - 1];
-}
+/** The pad: mobile launcher platform and the red launch umbilical tower (./pad.sculta). */
+export const PAD_URL = "/request-for-winners/pad.glb";
+const PSEED_FRAMES = ["idle", "talk", "blink", "flick", "wink", "cheer"] as const;
 
 const ease = (t: number) => t * t * (3 - 2 * t);
 
@@ -51,7 +36,6 @@ const SPAN = {
 } as const;
 type Group = keyof typeof SPAN;
 const mid = (g: Group) => (SPAN[g][0] + SPAN[g][1]) / 2;
-const STACK_H = 123.9;
 
 /* ------------------------------ exhaust ------------------------------ */
 
@@ -215,9 +199,106 @@ function useRingMaterial() {
   );
 }
 
-/* ------------------------------ vehicle ------------------------------ */
 
-type PartState = { y: number; x: number; rot: number; opacity: number };
+/* ------------------------------ ground and smoke ------------------------------ */
+
+/** The ground: concrete around the pad, scrub beyond, hazing into the horizon with distance. */
+function useGroundMaterial() {
+  return useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: /* glsl */ `
+          varying vec3 vW;
+          void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }
+        `,
+        fragmentShader: /* glsl */ `
+          varying vec3 vW;
+          float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+          float noise(vec2 p) {
+            vec2 i = floor(p); vec2 f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
+            return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
+          }
+          void main() {
+            float r = length(vW.xz);
+            float n = noise(vW.xz * 0.02) * 0.6 + noise(vW.xz * 0.11) * 0.4;
+            vec3 concrete = vec3(0.30, 0.31, 0.32) * (0.9 + 0.15 * n);
+            vec3 scrub = mix(vec3(0.13, 0.17, 0.12), vec3(0.2, 0.22, 0.15), n);
+            vec3 col = mix(concrete, scrub, smoothstep(70.0, 110.0, r));
+            float d = length(vW - cameraPosition);
+            col = mix(col, vec3(0.58, 0.74, 0.95), smoothstep(500.0, 8000.0, d) * 0.9);
+            gl_FragColor = vec4(col, 1.0);
+          }
+        `,
+      }),
+    [],
+  );
+}
+
+/** A soft puff, drawn once on a canvas, for the pad's steam and exhaust cloud. */
+function usePuffTexture() {
+  return useMemo(() => {
+    const c = document.createElement("canvas");
+    c.width = c.height = 128;
+    const ctx = c.getContext("2d")!;
+    for (let i = 0; i < 14; i++) {
+      const x = 64 + Math.cos(i * 2.4) * 18 * ((i % 3) / 2);
+      const y = 64 + Math.sin(i * 2.4) * 18 * ((i % 3) / 2);
+      const g = ctx.createRadialGradient(x, y, 0, x, y, 40 - (i % 4) * 4);
+      g.addColorStop(0, "rgba(255,255,255,0.35)");
+      g.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 128, 128);
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  }, []);
+}
+
+const PUFFS = Array.from({ length: 46 }, (_, i) => {
+  // Most of the steam leaves sideways along the flame trench (x), some rolls out all round.
+  const trench = i % 3 !== 0;
+  const side = i % 2 === 0 ? 0 : Math.PI;
+  const angle = trench ? side + ((i * 0.618) % 1 - 0.5) * 0.7 : (i * 2.399) % (Math.PI * 2);
+  return { angle, delay: (i % 9) * 0.006, reach: 60 + ((i * 37) % 70), rise: 6 + ((i * 13) % 30), grow: 26 + ((i * 7) % 40) };
+});
+
+function PadSmoke({ progress }: { progress: MotionValue<number> }) {
+  const texture = usePuffTexture();
+  const refs = useRef<(THREE.Sprite | null)[]>([]);
+  useFrame(() => {
+    const p = progress.get();
+    PUFFS.forEach((puff, i) => {
+      const sprite = refs.current[i];
+      if (!sprite) return;
+      const life = THREE.MathUtils.clamp((p - 0.185 - puff.delay) / 0.12, 0, 1);
+      sprite.visible = life > 0 && life < 1;
+      if (!sprite.visible) return;
+      const out = Math.pow(life, 0.6);
+      sprite.position.set(Math.cos(puff.angle) * puff.reach * out, -4 + puff.rise * life, Math.sin(puff.angle) * puff.reach * out * 0.8);
+      const size = 12 + puff.grow * out;
+      sprite.scale.set(size, size, 1);
+      (sprite.material as THREE.SpriteMaterial).opacity = Math.min(1, life * 8) * Math.pow(1 - life, 1.1) * 0.9;
+    });
+  });
+  return (
+    <>
+      {PUFFS.map((_, i) => (
+        <sprite
+          key={i}
+          ref={(el) => {
+            refs.current[i] = el;
+          }}
+          visible={false}
+        >
+          <spriteMaterial map={texture} color="#e9edf2" transparent depthWrite={false} opacity={0} />
+        </sprite>
+      ))}
+    </>
+  );
+}
+
+/* ------------------------------ vehicle ------------------------------ */
 
 function setOpacity(object: THREE.Object3D, opacity: number) {
   object.visible = opacity > 0.01;
@@ -234,11 +315,11 @@ export type LabelSpec = { group: Group; text: string; color: string; radius: num
 
 /**
  * The holo logo stickers the team presses on (metres on the stack), and when
- * (scroll). The Next Decade goes on stage 1: the contest they won is the
- * first stage, and it falls away. PassionSeed goes on the third stage, the
- * part that reaches orbit; it is turned a quarter so it stands upright once
- * the rocket lies nose-right in orbit. phi -0.31 cancels the roll program,
- * so after the roll each faces the camera.
+ * (scroll; the camera is close on each at that moment). The Next Decade goes
+ * on stage 1: the contest they won is the first stage, and it falls away.
+ * PassionSeed goes on the third stage, the part that reaches orbit; it is
+ * turned a quarter so it stands upright once the rocket lies nose-right in
+ * orbit. phi -0.31 cancels the roll program, so afterwards each faces the camera.
  */
 const STICKERS = [
   {
@@ -251,7 +332,7 @@ const STICKERS = [
     phi: -0.31,
     width: 8.2,
     y: 36,
-    at: [0.13, 0.16] as [number, number],
+    at: [0.122, 0.138] as [number, number],
   },
   {
     id: "passionseed",
@@ -263,7 +344,7 @@ const STICKERS = [
     phi: -0.31,
     width: 5.4,
     y: 88.2,
-    at: [0.15, 0.18] as [number, number],
+    at: [0.142, 0.156] as [number, number],
   },
 ];
 
@@ -282,6 +363,102 @@ function useStickers() {
   );
 }
 
+/* ------------------------------ crew ------------------------------ */
+
+/**
+ * The crew: P'Seed (public/brand/pseed), pixel art, so nearest-neighbour
+ * filtering and no smoothing. Each stands as a billboard; `cheer` is the
+ * scroll range where they cheer instead of idling.
+ */
+type CrewMember = { pos: [number, number, number]; size: number; cheer: [number, number]; phase: number };
+
+function crewList(): CrewMember[] {
+  const crew: CrewMember[] = [
+    // On the swing arms, pressing the stickers on.
+    { pos: [-9.5, 36.6, 4], size: 4.4, cheer: [0.138, 0.2], phase: 0.2 },
+    { pos: [-7.5, 95.8, 3], size: 4, cheer: [0.156, 0.2], phase: 1.1 },
+    // On the launcher deck while the stack goes up.
+    { pos: [-24, 0, 14], size: 5.5, cheer: [0.17, 0.2], phase: 0.6 },
+    { pos: [16, 0, 15], size: 5.5, cheer: [0.17, 0.2], phase: 1.7 },
+    { pos: [26, 0, -4], size: 5.5, cheer: [0.17, 0.2], phase: 2.4 },
+  ];
+  // The crowd at the lift-off viewpoint: between the shot-2 camera and the pad, on the ground.
+  const shot = cameraAt(0.2);
+  const az = THREE.MathUtils.degToRad(shot.az);
+  const cam = new THREE.Vector3(Math.sin(az), 0, Math.cos(az)).multiplyScalar(shot.dist * Math.cos(THREE.MathUtils.degToRad(shot.el)));
+  const side = new THREE.Vector3(Math.cos(az), 0, -Math.sin(az));
+  for (let i = 0; i < 11; i++) {
+    const along = 0.8 + 0.035 * (i % 4) + (i > 6 ? 0.03 : 0);
+    const spread = (i - 5) * 9 + (i % 2 ? 3 : -2);
+    const at = cam.clone().multiplyScalar(along).add(side.clone().multiplyScalar(spread));
+    crew.push({ pos: [at.x, -7.6, at.z], size: 7 + (i % 3), cheer: [0.19, 0.3], phase: i * 0.37 });
+  }
+  return crew;
+}
+
+function usePseedTextures() {
+  return useMemo(() => {
+    const loader = new THREE.TextureLoader();
+    return PSEED_FRAMES.map((frame) => {
+      const t = loader.load(`/brand/pseed/pseed-${frame}.png`);
+      t.magFilter = THREE.NearestFilter;
+      t.minFilter = THREE.NearestFilter;
+      t.generateMipmaps = false;
+      t.colorSpace = THREE.SRGBColorSpace;
+      return t;
+    });
+  }, []);
+}
+
+/** Which frame a crew member shows: idle, flick and a blink while waiting; cheer and wink while cheering. */
+function pseedFrame(time: number, p: number, member: CrewMember): number {
+  const cheering = p >= member.cheer[0] && p <= member.cheer[1];
+  const beat = Math.floor((time + member.phase) * (cheering ? 5 : 2.2));
+  if (cheering) return beat % 2 === 0 ? 5 : 4;
+  return [0, 3, 0, 3, 2][beat % 5];
+}
+
+/* ------------------------------ vehicle ------------------------------ */
+
+/** Exhaust soot on the hull and the deck, raised after ignition (shared by every textured material). */
+const SOOT = { value: 0 };
+
+function useCleanClone(url: string) {
+  const { scene } = useGLTF(url);
+  return useMemo(() => {
+    const root = scene.clone(true);
+    root.traverse((child) => {
+      const mesh = child as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      const material = (mesh.material as THREE.MeshStandardMaterial).clone();
+      addSurfaceDetail(material, surfaceFor(material.name), SOOT);
+      mesh.material = material;
+    });
+    // Sculta models Z-up; glTF is Y-up. Turn it upright if the exporter kept Z.
+    const size = new THREE.Box3().setFromObject(root).getSize(new THREE.Vector3());
+    if (size.z > size.y * 1.05) root.rotation.x = -Math.PI / 2;
+    root.updateMatrixWorld(true);
+    return root;
+  }, [scene, url]);
+}
+
+/** When each part leaves, and how it moves away (see releasedMatrix). */
+const RELEASE: Partial<Record<Group, { at: number; keep: number; push: number; tumble: number; side?: number; fade: [number, number] }>> = {
+  stage1: { at: 0.56, keep: 0.93, push: -420, tumble: 0.45, fade: [0.7, 0.8] },
+  interstage: { at: 0.61, keep: 0.94, push: -300, tumble: -0.6, side: 120, fade: [0.68, 0.76] },
+  tower: { at: 0.63, keep: 1.04, push: 900, tumble: -0.5, side: -160, fade: [0.68, 0.74] },
+  stage2: { at: 0.875, keep: 0.95, push: -380, tumble: 0.4, fade: [0.95, 0.99] },
+};
+
+/** While stacking: how far above (or below) its place each part hangs, and its fade-in. */
+const STACK_IN: Record<Group, { from: number; at: [number, number] }> = {
+  stage1: { from: -30, at: [0, 0.05] },
+  interstage: { from: 40, at: [0.035, 0.065] },
+  stage2: { from: 55, at: [0.045, 0.085] },
+  upper: { from: 60, at: [0.075, 0.11] },
+  tower: { from: 45, at: [0.1, 0.12] },
+};
+
 function Saturn({
   progress,
   labels,
@@ -291,20 +468,14 @@ function Saturn({
   labels: LabelSpec[];
   labelEls: React.RefObject<(HTMLElement | null)[]>;
 }) {
-  const { scene } = useGLTF(SATURN_URL);
+  const root = useCleanClone(SATURN_URL);
+  const pad = useCleanClone(PAD_URL);
   const stickers = useStickers();
+  const pseed = usePseedTextures();
+  const crew = useMemo(() => crewList(), []);
+  const ground = useGroundMaterial();
 
-  // One private copy with its own materials, so fading a stage never touches the cache.
   const parts = useMemo(() => {
-    const root = scene.clone(true);
-    root.traverse((child) => {
-      const mesh = child as THREE.Mesh;
-      if (mesh.isMesh) mesh.material = (mesh.material as THREE.Material).clone();
-    });
-    // Sculta models Z-up; glTF is Y-up. Turn it upright if the exporter kept Z.
-    const size = new THREE.Box3().setFromObject(root).getSize(new THREE.Vector3());
-    if (size.z > size.y) root.rotation.x = -Math.PI / 2;
-    root.updateMatrixWorld(true);
     const take = (name: Group) => {
       const node = root.getObjectByName(name) ?? new THREE.Group();
       const holder = new THREE.Group();
@@ -319,10 +490,9 @@ function Saturn({
       upper: take("upper"),
       tower: take("tower"),
     } satisfies Record<Group, THREE.Object3D>;
-  }, [scene]);
+  }, [root]);
 
   const vehicle = useRef<THREE.Group>(null);
-  const track = useRef<THREE.Group>(null);
   const wrap = {
     stage1: useRef<THREE.Group>(null),
     interstage: useRef<THREE.Group>(null),
@@ -330,6 +500,7 @@ function Saturn({
     upper: useRef<THREE.Group>(null),
     tower: useRef<THREE.Group>(null),
   };
+  const crewRefs = useRef<(THREE.Sprite | null)[]>([]);
   const f1 = useRef<PlumeHandle>(null);
   const j2a = useRef<PlumeHandle>(null);
   const j2b = useRef<PlumeHandle>(null);
@@ -342,170 +513,185 @@ function Saturn({
     for (const g of Object.keys(parts) as Group[]) setOpacity(parts[g], 0);
   }, [parts]);
 
-  const anchor = useMemo(() => new THREE.Vector3(), []);
+  // Scratch objects, reused every frame.
+  const m = useMemo(
+    () => ({
+      v: new THREE.Matrix4(),
+      inv: new THREE.Matrix4(),
+      rel: new THREE.Matrix4(),
+      a: new THREE.Vector3(),
+      b: new THREE.Vector3(),
+      cam: new THREE.Vector3(),
+      aim: new THREE.Vector3(),
+      pad: new THREE.Vector3(),
+      anchor: new THREE.Vector3(),
+    }),
+    [],
+  );
 
+  // The camera and the vehicle move first, before the sky reads the camera.
   useFrame((state) => {
     const p = progress.get();
     const time = state.clock.elapsedTime;
-    const { viewport, size } = state;
+    const { size } = state;
     const wide = size.width >= 1024;
+    const veh = vehicle.current;
+    if (!veh) return;
 
-    // Framing: the stack fills 70% of the screen height on wide screens, 42% on phones.
-    const baseScale = ((wide ? 0.7 : 0.42) * viewport.height) / STACK_H;
-    const pull = key(p, [0.23, 0.56, 0.87, 0.97], [1, 0.82, 0.72, 1.35]);
-    const v = vehicle.current;
-    if (v) {
-      v.scale.setScalar(baseScale * pull);
-      const lift = key(p, [0.2, 0.3], [0, 0.1]) * viewport.height;
-      const coast = key(p, [0.95, 1], [0, 0.08]) * viewport.width;
-      v.position.set((wide ? 0.24 * viewport.width : 0) + coast, (wide ? -0.02 : -0.2) * viewport.height + lift, 0);
-      // Pitch-over (gravity turn), downrange to the right.
-      v.rotation.z = -THREE.MathUtils.degToRad(key(p, [0.2, 0.23, 0.35, 0.56, 0.87, 1], [0, 0, 15, 50, 85, 85]));
-    }
-    // The camera follows what is still flying: re-centre on the remaining stack.
-    // Right after clearing the tower the vehicle rolls to its flight azimuth (Apollo 11: 18 degrees).
-    if (track.current) {
-      track.current.position.y = -key(p, [0.56, 0.64, 0.875, 0.93], [STACK_H / 2, 83, 83, 94]);
-      track.current.rotation.y = key(p, [0.21, 0.27], [0, 0.31]);
-    }
+    // Vehicle on its path.
+    vehicleMatrix(p, m.v);
+    veh.matrix.copy(m.v);
+    veh.matrixWorldNeedsUpdate = true;
+    m.inv.copy(m.v).invert();
 
-    // Assembly from the bottom up, then each stage's fate.
-    const states: Record<Group, PartState> = {
-      stage1: {
-        y: key(p, [0, 0.07], [-40, 0]) - 90 * ease(key(p, [0.56, 0.75], [0, 1])),
-        x: 0,
-        rot: 25 * ease(key(p, [0.58, 0.75], [0, 1])),
-        opacity: Math.min(key(p, [0, 0.05], [0, 1]), key(p, [0.66, 0.75], [1, 0])),
-      },
-      interstage: {
-        y: key(p, [0.03, 0.08], [40, 0]) - 70 * ease(key(p, [0.61, 0.75], [0, 1])),
-        x: 0,
-        rot: -20 * ease(key(p, [0.61, 0.75], [0, 1])),
-        opacity: Math.min(key(p, [0.03, 0.07], [0, 1]), key(p, [0.68, 0.75], [1, 0])),
-      },
-      stage2: {
-        y: key(p, [0.04, 0.1], [60, 0]) - 80 * ease(key(p, [0.875, 0.97], [0, 1])),
-        x: 0,
-        rot: 25 * ease(key(p, [0.88, 0.97], [0, 1])),
-        opacity: Math.min(key(p, [0.04, 0.08], [0, 1]), key(p, [0.92, 0.97], [1, 0])),
-      },
-      upper: {
-        y: key(p, [0.08, 0.14], [70, 0]),
-        x: 0,
-        rot: 0,
-        opacity: key(p, [0.08, 0.12], [0, 1]),
-      },
-      tower: {
-        y: key(p, [0.11, 0.16], [60, 0]) + 60 * ease(key(p, [0.63, 0.72], [0, 1])),
-        x: 12 * ease(key(p, [0.63, 0.72], [0, 1])),
-        rot: -15 * ease(key(p, [0.63, 0.72], [0, 1])),
-        opacity: Math.min(key(p, [0.11, 0.15], [0, 1]), key(p, [0.66, 0.72], [1, 0])),
-      },
-    };
-    for (const g of Object.keys(states) as Group[]) {
+    // Each part: lowered into place while stacking, then flying with the stack, then on its own.
+    for (const g of Object.keys(wrap) as Group[]) {
       const w = wrap[g].current;
       if (!w) continue;
-      const s = states[g];
-      w.position.set(s.x, mid(g) + s.y, 0);
-      w.rotation.z = -THREE.MathUtils.degToRad(s.rot);
-      setOpacity(parts[g], s.opacity);
-    }
-
-    // Holo stickers: pressed on during assembly, shimmering after, leaving with their stage.
-    for (const sticker of stickers) {
-      const u = sticker.material.uniforms;
-      u.uReveal.value = ease(key(p, sticker.at, [0, 1]));
-      u.uOpacity.value = states[sticker.group].opacity;
-      u.uTime.value = time;
+      const rel = RELEASE[g];
+      const stackIn = STACK_IN[g];
+      let opacity = fkey(p, stackIn.at, [0, 1]);
+      if (rel && p > rel.at) {
+        releasedMatrix(p, rel.at, mid(g), rel, m.rel);
+        w.matrix.copy(m.inv).multiply(m.rel);
+        opacity = Math.min(opacity, fkey(p, rel.fade, [1, 0]));
+      } else {
+        const t = fkey(p, stackIn.at, [1, 0]);
+        w.matrix.makeTranslation(0, stackIn.from * t * t, 0);
+      }
+      w.matrixWorldNeedsUpdate = true;
+      setOpacity(parts[g], opacity);
+      for (const sticker of stickers) {
+        if (sticker.group !== g) continue;
+        const u = sticker.material.uniforms;
+        u.uReveal.value = ease(fkey(p, sticker.at, [0, 1]));
+        u.uOpacity.value = opacity;
+        u.uTime.value = time;
+      }
     }
 
     // Engines.
-    const f1On = Math.min(key(p, [0.18, 0.21], [0, 1]), key(p, [0.545, 0.555], [1, 0]));
-    f1.current?.set(f1On, key(p, [0.24, 0.55], [1, 1.6]), time);
-    j2a.current?.set(Math.min(key(p, [0.57, 0.59], [0, 1]), key(p, [0.865, 0.875], [1, 0])), 1.4, time);
-    j2b.current?.set(Math.min(key(p, [0.88, 0.9], [0, 1]), key(p, [0.945, 0.955], [1, 0])), 1.3, time);
-    if (engineLight.current) engineLight.current.intensity = 900 * f1On * (0.9 + 0.1 * Math.sin(time * 31));
-    if (ambient.current) ambient.current.intensity = key(p, [0.2, 0.6], [0.55, 0.12]);
+    const f1On = Math.min(fkey(p, [0.18, 0.205], [0, 1]), fkey(p, [0.545, 0.553], [1, 0]));
+    f1.current?.set(f1On, fkey(p, [0.24, 0.55], [1, 1.7]), time);
+    j2a.current?.set(Math.min(fkey(p, [0.57, 0.585], [0, 1]), fkey(p, [0.866, 0.874], [1, 0])), 1.5, time);
+    j2b.current?.set(Math.min(fkey(p, [0.882, 0.895], [0, 1]), fkey(p, [0.945, 0.953], [1, 0])), 1.4, time);
+    if (engineLight.current) engineLight.current.intensity = 1400 * f1On * (0.88 + 0.12 * Math.sin(time * 31));
+    if (ambient.current) ambient.current.intensity = fkey(p, [0.2, 0.6], [0.6, 0.14]);
+    SOOT.value = fkey(p, [0.185, 0.3], [0, 1]);
 
     // The separation flash travels rearward, keeping its size.
     if (ring.current) {
-      ring.current.position.y = 42.1 - 20 * key(p, [0.565, 0.69], [0, 1]);
-      ringMat.uniforms.uOpacity.value = key(p, [0.565, 0.58, 0.69], [0, 1, 0]);
+      ring.current.position.y = 42.1 - 20 * fkey(p, [0.565, 0.69], [0, 1]);
+      ringMat.uniforms.uOpacity.value = fkey(p, [0.565, 0.58, 0.69], [0, 1, 0]);
       ring.current.visible = ringMat.uniforms.uOpacity.value > 0.01;
     }
 
-    // Part labels while the team stacks it: each anchored at its part's silhouette, projected to the screen.
-    const labelOpacity = key(p, [0.12, 0.16, 0.2, 0.24], [0, 1, 1, 0]);
+    // Crew frames.
+    crew.forEach((member, i) => {
+      const sprite = crewRefs.current[i];
+      if (!sprite) return;
+      (sprite.material as THREE.SpriteMaterial).map = pseed[pseedFrame(time, p, member)];
+    });
+
+    // Camera: aim at a point up the stack, orbit it by azimuth/elevation/distance.
+    const shot = cameraAt(p);
+    m.aim.set(0, shot.aim, 0).applyMatrix4(m.v);
+    // On the ground the camera stays put and only tilts a little after the rocket.
+    flightPos(LIFTOFF, m.pad);
+    m.pad.y += shot.aim + Math.min(flightPos(p, m.b).y * 0.35, 90);
+    m.aim.lerpVectors(m.pad, m.aim, shot.follow);
+    const az = THREE.MathUtils.degToRad(shot.az);
+    const el = THREE.MathUtils.degToRad(shot.el);
+    m.cam.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(shot.dist).add(m.aim);
+    // Shake: buffeting scaled to the shot distance.
+    const amp = shot.shake * shot.dist * 0.006;
+    m.cam.x += wobble(time, 1) * amp;
+    m.cam.y += wobble(time, 2) * amp;
+    m.aim.x += wobble(time, 3) * amp * 0.6;
+    m.aim.y += wobble(time, 4) * amp * 0.6;
+    const camera = state.camera as THREE.PerspectiveCamera;
+    camera.position.copy(m.cam);
+    camera.lookAt(m.aim);
+    camera.rotateZ(wobble(time, 5) * 0.004 * shot.shake);
+    // Framing: the subject sits right of centre on wide screens (text on the left), low on phones.
+    if (wide) camera.setViewOffset(size.width, size.height, -shot.frame * 0.5 * size.width, 0, size.width, size.height);
+    else camera.setViewOffset(size.width, size.height, 0, -shot.frame * 0.42 * size.height, size.width, size.height);
+    camera.updateProjectionMatrix();
+
+    // Part labels while the stack stands complete: anchored at each part's silhouette, projected to the screen.
+    const labelOpacity = fkey(p, [0.166, 0.176, 0.19, 0.2], [0, 1, 1, 0]);
     const els = labelEls.current ?? [];
+    veh.updateMatrixWorld(true);
     labels.forEach((label, i) => {
       const el = els[i];
       if (!el) return;
       el.style.opacity = String(labelOpacity);
-      if (labelOpacity <= 0 || !track.current) return;
-      anchor.set(label.radius, label.y, 0);
-      track.current.localToWorld(anchor);
-      anchor.project(state.camera);
-      const x = ((anchor.x + 1) / 2) * size.width;
-      const y = ((1 - anchor.y) / 2) * size.height;
+      if (labelOpacity <= 0) return;
+      m.anchor.set(label.radius, label.y, 0).applyMatrix4(veh.matrixWorld);
+      m.anchor.project(camera);
+      const x = ((m.anchor.x + 1) / 2) * size.width;
+      const y = ((1 - m.anchor.y) / 2) * size.height;
       el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translateY(-50%)`;
     });
-  });
+  }, -1);
 
   const holder = (g: Group, extra?: React.ReactNode) => (
-    <group ref={wrap[g]}>
-      <primitive object={parts[g]} position={[0, -mid(g), 0]} />
+    <group ref={wrap[g]} matrixAutoUpdate={false}>
+      <primitive object={parts[g]} />
       {stickers
         .filter((sticker) => sticker.group === g)
         .map((sticker) => (
-          <mesh
-            key={sticker.id}
-            geometry={sticker.geometry}
-            material={sticker.material}
-            position={[0, sticker.y - mid(g), 0]}
-            renderOrder={4}
-          />
+          <mesh key={sticker.id} geometry={sticker.geometry} material={sticker.material} position={[0, sticker.y, 0]} renderOrder={4} />
         ))}
       {extra}
     </group>
   );
 
   return (
-    <group ref={vehicle}>
-      <group ref={track}>
+    <>
+      {/* The pad and the ground. */}
+      <primitive object={pad} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -7.6, 0]} material={ground}>
+        <circleGeometry args={[9000, 64]} />
+      </mesh>
+      <PadSmoke progress={progress} />
+      {crew.map((member, i) => (
+        <sprite
+          key={i}
+          ref={(el) => {
+            crewRefs.current[i] = el;
+          }}
+          position={member.pos}
+          scale={[member.size, member.size, 1]}
+          center={new THREE.Vector2(0.5, 0)}
+        >
+          <spriteMaterial map={pseed[0]} transparent alphaTest={0.5} />
+        </sprite>
+      ))}
+
+      <group ref={vehicle} matrixAutoUpdate={false}>
         {holder(
           "stage1",
-          <group position={[0, -mid("stage1"), 0]}>
-            <Plume y={0} radius={5.4} length={38} outer={F1_OUTER} core={F1_CORE} collar plumeRef={f1} />
-            <pointLight ref={engineLight} position={[0, -4, 6]} color="#ffb060" intensity={0} distance={70} decay={1.6} />
-          </group>,
+          <>
+            <Plume y={0} radius={5.4} length={42} outer={F1_OUTER} core={F1_CORE} collar plumeRef={f1} />
+            <pointLight ref={engineLight} position={[0, -6, 8]} color="#ffb060" intensity={0} distance={140} decay={1.4} />
+          </>,
         )}
         {holder("interstage")}
-        {holder(
-          "stage2",
-          <group position={[0, -mid("stage2"), 0]}>
-            <Plume y={44.4} radius={3.3} length={30} outer={J2_OUTER} core={J2_CORE} plumeRef={j2a} />
-          </group>,
-        )}
-        {holder(
-          "upper",
-          <group position={[0, -mid("upper"), 0]}>
-            <Plume y={74.9} radius={1.1} length={22} outer={J2_OUTER} core={J2_CORE} plumeRef={j2b} />
-          </group>,
-        )}
+        {holder("stage2", <Plume y={44.4} radius={3.3} length={34} outer={J2_OUTER} core={J2_CORE} plumeRef={j2a} />)}
+        {holder("upper", <Plume y={74.9} radius={1.1} length={24} outer={J2_OUTER} core={J2_CORE} plumeRef={j2b} />)}
         {holder("tower")}
         <mesh ref={ring} material={ringMat} rotation={[-Math.PI / 2, 0, 0]} visible={false}>
           <ringGeometry args={[4.6, 9.2, 72, 1]} />
         </mesh>
-
       </group>
-      <ambientLight ref={ambient} intensity={0.55} />
-    </group>
+      <ambientLight ref={ambient} intensity={0.6} />
+    </>
   );
 }
 
 /**
- * The canvas: transparent over the page's sky and stars. It only draws while
- * the launch section is on screen (`active`).
+ * The canvas. It only draws while the launch section is on screen (`active`).
  */
 export function SaturnScene({
   progress,
@@ -523,15 +709,15 @@ export function SaturnScene({
     <Canvas
       className="!absolute inset-0"
       frameloop={active ? "always" : "never"}
-      dpr={[1, 1.75]}
+      dpr={[1, 1.6]}
       gl={{ alpha: true, antialias: true, powerPreference: "high-performance" }}
-      camera={{ fov: 26, position: [0, 0, 420], near: 1, far: 2000 }}
+      camera={{ fov: 34, position: [0, 40, 300], near: 1, far: 120000 }}
       style={{ pointerEvents: "none" }}
     >
       <Sky progress={progress} />
       {/* Sunlight from the upper left (where the sky draws the sun), a cool rim from behind. */}
-      <directionalLight position={[-60, 80, 120]} intensity={2.6} color="#fff6ea" />
-      <directionalLight position={[80, -30, -60]} intensity={0.9} color="#9cbcff" />
+      <directionalLight position={[-600, 800, 1200]} intensity={2.6} color="#fff6ea" />
+      <directionalLight position={[800, -300, -600]} intensity={0.9} color="#9cbcff" />
       <Saturn progress={progress} labels={labels} labelEls={labelEls} />
       <Sky progress={progress} front />
     </Canvas>
@@ -539,3 +725,4 @@ export function SaturnScene({
 }
 
 useGLTF.preload(SATURN_URL);
+useGLTF.preload(PAD_URL);

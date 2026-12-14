@@ -161,6 +161,20 @@ function key(p: number, at: readonly number[], v: readonly number[]): number {
 }
 
 /** `front` draws only the near clouds, over the rocket; the default draws the whole sky behind it. */
+const _dir = new THREE.Vector3();
+const _far = new THREE.Vector3();
+
+/** Where the true horizon falls on screen (0 = bottom, 1 = top) for this camera. */
+function horizonOnScreen(camera: THREE.Camera): number {
+  camera.getWorldDirection(_dir);
+  _dir.y = 0;
+  if (_dir.lengthSq() < 1e-6) return -1;
+  _far.copy(camera.position).addScaledVector(_dir.normalize(), 1e6);
+  _far.y = camera.position.y;
+  _far.project(camera);
+  return (_far.y + 1) / 2;
+}
+
 export function Sky({ progress, front = false }: { progress: MotionValue<number>; front?: boolean }) {
   const material = useMemo(
     () =>
@@ -192,8 +206,9 @@ export function Sky({ progress, front = false }: { progress: MotionValue<number>
     u.uTime.value = state.clock.elapsedTime;
     // Altitude: 0 on the pad, near-vacuum by stage 1 cutoff, space after.
     u.uAlt.value = key(p, [0.2, 0.42, 0.57, 0.87], [0, 0.55, 0.92, 1]);
-    // The horizon drops away as the camera climbs with the rocket.
-    u.uHorizon.value = key(p, [0.2, 0.34], [0.1, -0.7]);
+    // On the ground the horizon is wherever the camera's tilt puts it; once the camera rides the rocket up, it drops away.
+    const climb = key(p, [0.22, 0.32], [0, 1]);
+    u.uHorizon.value = horizonOnScreen(state.camera) * (1 - climb) + -0.7 * climb;
     // The rocket climbs through the cloud deck, then past cirrus.
     u.uCloudY.value = key(p, [0, 0.2, 0.27, 0.36], [1.45, 1.1, 0.5, -0.45]);
     u.uCirrusY.value = key(p, [0.3, 0.38, 0.48], [1.25, 0.6, -0.3]);
