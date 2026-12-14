@@ -44,6 +44,11 @@ export function RfwHero({ now }: { now: Date }) {
       <div className="absolute inset-x-0 top-0 z-20">
         <RfwTopBar applyHref="#apply" />
       </div>
+      {/* A scrim on the copy side, so the globe's bright dots never sit behind the numbers and the date. */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 z-0 bg-[linear-gradient(180deg,transparent_28%,rgba(3,4,11,0.88)_58%,rgba(3,4,11,0.95)_100%)] lg:bg-[linear-gradient(90deg,rgba(3,4,11,0.92)_0%,rgba(3,4,11,0.78)_40%,rgba(3,4,11,0)_68%)]"
+      />
       <div className="relative z-10 mx-auto flex min-h-[100svh] max-w-6xl flex-col justify-between px-5 pb-12 pt-24 sm:px-10 sm:pb-16 sm:pt-32">
         <div>
           <h1
@@ -77,7 +82,7 @@ export function RfwHero({ now }: { now: Date }) {
 
         <div>
           <dl
-            className={`mt-12 grid grid-cols-3 border-y ${LINE} bg-[#0c0d0c]/40 backdrop-blur-[2px]`}
+            className={`mt-12 grid grid-cols-3 border-y ${LINE}`}
           >
             {stats.map((s, i) => (
               <div

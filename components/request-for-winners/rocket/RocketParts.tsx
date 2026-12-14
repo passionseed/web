@@ -1,194 +1,257 @@
 /**
- * A three-stage rocket drawn for Request for Winners, in the proportions of a
- * Saturn V: escape tower and capsule (Demo Day), stage 2 (prepare for launch),
- * stage 1 (test viability) with fins and five engines. Every part is its own
- * SVG on one shared grid, 100 wide and ROCKET_H tall, so the launch scene can
- * move, burn and drop each stage on its own.
+ * A Saturn V drawn for Request for Winners, side on, on one shared grid
+ * (100 wide, ROCKET_H tall) so the launch scene can move and drop each part:
+ *
+ *   tower       launch escape tower, jettisoned after stage 2 lights
+ *   upper       command and service module, adapter, instrument unit and the
+ *               third stage (S-IVB): what reaches orbit
+ *   stage2      S-II with the tapered adapter to the third stage
+ *   interstage  the ring between stage 1 and stage 2, dropped ~30 s after them
+ *   stage1      S-IC: roll pattern, fins, F-1 engines
+ *
+ * Proportions follow the Apollo 11 vehicle drawings (S-IC 42 m, S-II 25 m,
+ * S-IVB 18 m; 10.1 m and 6.6 m wide), scaled to the grid.
  */
 
 export const ROCKET_W = 100;
 export const ROCKET_H = 560;
 
-/** Where each part sits on the shared grid (y and height, in grid units). */
 export const PART = {
-  capsule: { y: 0, h: 112 },
-  stage2: { y: 112, h: 190 },
-  stage1: { y: 302, h: 258 },
+  tower: { y: 0, h: 42 },
+  upper: { y: 42, h: 179 },
+  stage2: { y: 221, h: 126 },
+  interstage: { y: 347, h: 10 },
+  stage1: { y: 357, h: 203 },
+} as const;
+export type RocketPart = keyof typeof PART;
+
+/** Where each burning stage's exhaust leaves its bells (grid units). */
+export const EXIT = {
+  stage1: { y: 563, x0: 22.5, x1: 77.5 },
+  stage2: { y: 359, x0: 33, x1: 67 },
+  upper: { y: 233, x0: 44, x1: 56 },
 } as const;
 
-const WHITE = "#f4f1ea";
+/** Right-hand edge of each part's silhouette, as a share of the grid width. */
+export const EDGE = { upper: 66.75, stage2: 75.5, stage1: 75.5 } as const;
+
 const INK = "#16181c";
 
-/** Light from the left: the cylinder shades toward its right edge. */
 function BodyShade({ id }: { id: string }) {
   return (
     <linearGradient id={id} x1="0" x2="1" y1="0" y2="0">
-      <stop offset="0" stopColor="#bdb9b1" />
-      <stop offset="0.22" stopColor="#fbfaf6" />
-      <stop offset="0.55" stopColor={WHITE} />
-      <stop offset="0.82" stopColor="#c8c4bb" />
-      <stop offset="1" stopColor="#8d8a84" />
+      <stop offset="0" stopColor="#b9b5ad" />
+      <stop offset="0.2" stopColor="#fbfaf6" />
+      <stop offset="0.55" stopColor="#f2efe8" />
+      <stop offset="0.84" stopColor="#c4c0b7" />
+      <stop offset="1" stopColor="#85827c" />
     </linearGradient>
   );
 }
 
-/** The same shading for the black roll-pattern panels. */
 function InkShade({ id }: { id: string }) {
   return (
     <linearGradient id={id} x1="0" x2="1" y1="0" y2="0">
-      <stop offset="0" stopColor="#3a3d44" />
-      <stop offset="0.3" stopColor="#24272d" />
-      <stop offset="1" stopColor="#08090b" />
+      <stop offset="0" stopColor="#3b3e45" />
+      <stop offset="0.3" stopColor="#23262c" />
+      <stop offset="1" stopColor="#07080a" />
     </linearGradient>
   );
 }
 
-function partBox(part: keyof typeof PART) {
-  const { y, h } = PART[part];
-  return { viewBox: `0 ${y} ${ROCKET_W} ${h}`, width: "100%", height: "100%" };
+function Bell({ cx, top, exit, mouth, neck, gradient }: { cx: number; top: number; exit: number; mouth: number; neck: number; gradient: string }) {
+  return (
+    <path
+      d={`M${cx - neck / 2} ${top} C${cx - neck / 2} ${top + (exit - top) * 0.45} ${cx - mouth / 2} ${exit - 4} ${cx - mouth / 2} ${exit} L${cx + mouth / 2} ${exit} C${cx + mouth / 2} ${exit - 4} ${cx + neck / 2} ${top + (exit - top) * 0.45} ${cx + neck / 2} ${top} Z`}
+      fill={`url(#${gradient})`}
+    />
+  );
 }
 
-/** Escape tower, capsule and the tapered adapter under it. */
-export function Capsule() {
+function BellShade({ id }: { id: string }) {
   return (
-    <svg {...partBox("capsule")} aria-hidden="true" overflow="visible">
+    <linearGradient id={id} x1="0" x2="1">
+      <stop offset="0" stopColor="#4d4034" />
+      <stop offset="0.35" stopColor="#a78660" />
+      <stop offset="0.6" stopColor="#7b6249" />
+      <stop offset="1" stopColor="#2d241c" />
+    </linearGradient>
+  );
+}
+
+function box(part: RocketPart) {
+  const { y, h } = PART[part];
+  return { viewBox: `0 ${y} ${ROCKET_W} ${h}`, width: "100%", height: "100%", overflow: "visible" as const };
+}
+
+/** The escape tower: a lattice on the boost cover with its motor and canard on top. */
+export function Tower() {
+  return (
+    <svg {...box("tower")} aria-hidden="true">
       <defs>
-        <BodyShade id="rk-cap-body" />
-        <InkShade id="rk-cap-ink" />
+        <InkShade id="rk-tw" />
       </defs>
-      {/* Tower: a thin lattice with a small motor at the top. */}
-      <path d="M50 0 L48 8 L52 8 Z" fill={INK} />
-      <rect x="47.5" y="8" width="5" height="10" fill="url(#rk-cap-ink)" />
-      <path d="M48 18 L44 40 M52 18 L56 40 M48 18 L56 40 M52 18 L44 40" stroke={INK} strokeWidth="0.9" fill="none" />
-      {/* Command module: the cone the crew rides home in. */}
-      <path d="M44 40 L56 40 L64 64 L36 64 Z" fill="url(#rk-cap-ink)" />
-      {/* Service module and the adapter that widens to the stage below. */}
-      <rect x="36" y="64" width="28" height="14" fill="url(#rk-cap-body)" />
-      <path d="M36 78 L64 78 L73 112 L27 112 Z" fill="url(#rk-cap-body)" />
-      <path d="M36 78 L64 78" stroke={INK} strokeWidth="0.6" opacity="0.5" />
+      <path d="M50 0 L48.6 5 L51.4 5 Z" fill={INK} />
+      <rect x="47.6" y="5" width="4.8" height="15" rx="0.8" fill="url(#rk-tw)" />
+      <path d="M47.6 20 L52.4 20 L53.5 23 L46.5 23 Z" fill={INK} />
+      <path d="M47.5 23 L44.5 42 M52.5 23 L55.5 42 M47.5 23 L55.5 42 M52.5 23 L44.5 42 M46.5 32 H53.5" stroke={INK} strokeWidth="0.8" fill="none" />
     </svg>
   );
 }
 
-/** Stage 2: a long white cylinder with a black band at the top and the interstage ring at the bottom. */
+/** Command module under its boost cover, service module, adapter, instrument unit, and the third stage. */
+export function Upper() {
+  return (
+    <svg {...box("upper")} aria-hidden="true">
+      <defs>
+        <BodyShade id="rk-up" />
+        <InkShade id="rk-up-ink" />
+        <BellShade id="rk-up-bell" />
+      </defs>
+      {/* J-2 of the third stage: hidden inside stage 2's adapter until stage 2 drops. */}
+      <Bell cx={50} top={221} exit={233} mouth={12} neck={5} gradient="rk-up-bell" />
+      {/* Boost protective cover over the command module. */}
+      <path d="M44.5 42 L55.5 42 L60 60 L40 60 Z" fill="url(#rk-up)" />
+      {/* Service module. */}
+      <rect x="40" y="60" width="20" height="20" fill="url(#rk-up)" />
+      <path d="M40 66 H60" stroke={INK} strokeWidth="0.5" opacity="0.35" />
+      {/* Spacecraft adapter, widening to the third stage. */}
+      <path d="M40 80 L60 80 L66.75 126 L33.25 126 Z" fill="url(#rk-up)" />
+      {/* Instrument unit. */}
+      <rect x="33.25" y="126" width="33.5" height="4" fill="#d9d5cc" />
+      {/* Third stage (S-IVB), with its black aft roll pattern. */}
+      <rect x="33.25" y="130" width="33.5" height="91" fill="url(#rk-up)" />
+      <rect x="33.25" y="203" width="8.4" height="18" fill="url(#rk-up-ink)" />
+      <rect x="50" y="203" width="8.4" height="18" fill="url(#rk-up-ink)" />
+      <path d="M33.25 168 H66.75" stroke={INK} strokeWidth="0.5" opacity="0.25" />
+    </svg>
+  );
+}
+
+/** Stage 2 (S-II): the tapered adapter from the third stage, the long white tank, five J-2s underneath. */
 export function StageTwo() {
   return (
-    <svg {...partBox("stage2")} aria-hidden="true" overflow="visible">
+    <svg {...box("stage2")} aria-hidden="true">
       <defs>
-        <BodyShade id="rk-s2-body" />
-        <InkShade id="rk-s2-ink" />
+        <BodyShade id="rk-s2" />
+        <BellShade id="rk-s2-bell" />
       </defs>
-      <rect x="27" y="112" width="46" height="190" fill="url(#rk-s2-body)" />
-      <rect x="27" y="112" width="46" height="16" fill="url(#rk-s2-ink)" />
-      <rect x="27" y="196" width="46" height="4" fill="url(#rk-s2-ink)" />
-      <rect x="27" y="288" width="46" height="14" fill="url(#rk-s2-ink)" />
-      {/* Seam lines. */}
-      <path d="M27 160 H73 M27 240 H73" stroke={INK} strokeWidth="0.5" opacity="0.25" />
+      {[38, 62, 50].map((cx) => (
+        <Bell key={cx} cx={cx} top={347} exit={359} mouth={10} neck={4} gradient="rk-s2-bell" />
+      ))}
+      <path d="M33.25 221 L66.75 221 L75.5 241 L24.5 241 Z" fill="url(#rk-s2)" />
+      <rect x="24.5" y="241" width="51" height="106" fill="url(#rk-s2)" />
+      <path d="M24.5 241 H75.5 M24.5 296 H75.5" stroke={INK} strokeWidth="0.5" opacity="0.28" />
     </svg>
   );
 }
 
-/** Stage 1: the roll pattern, the name down its side, four fins and five engine bells. */
+/** The ring between stages 1 and 2, around stage 2's engines. */
+export function Interstage() {
+  return (
+    <svg {...box("interstage")} aria-hidden="true">
+      <defs>
+        <BodyShade id="rk-is" />
+      </defs>
+      <rect x="24.5" y="347" width="51" height="10" fill="url(#rk-is)" />
+      <path d="M24.5 347.5 H75.5" stroke={INK} strokeWidth="0.6" opacity="0.45" />
+    </svg>
+  );
+}
+
+/** Stage 1 (S-IC): roll pattern, the name down one quarter, fins on their fairings, F-1 engines. */
 export function StageOne() {
   return (
-    <svg {...partBox("stage1")} aria-hidden="true" overflow="visible">
+    <svg {...box("stage1")} aria-hidden="true">
       <defs>
-        <BodyShade id="rk-s1-body" />
+        <BodyShade id="rk-s1" />
         <InkShade id="rk-s1-ink" />
-        <linearGradient id="rk-s1-bell" x1="0" x2="1">
-          <stop offset="0" stopColor="#6d5a44" />
-          <stop offset="0.4" stopColor="#b9946a" />
-          <stop offset="1" stopColor="#3b3026" />
-        </linearGradient>
+        <BellShade id="rk-s1-bell" />
       </defs>
-      <rect x="27" y="302" width="46" height="208" fill="url(#rk-s1-body)" />
-      {/* Roll pattern: black panels in alternate quarters, top and bottom. */}
-      <rect x="27" y="302" width="11.5" height="46" fill="url(#rk-s1-ink)" />
-      <rect x="50" y="302" width="11.5" height="46" fill="url(#rk-s1-ink)" />
-      <rect x="38.5" y="452" width="11.5" height="58" fill="url(#rk-s1-ink)" />
-      <rect x="61.5" y="452" width="11.5" height="58" fill="url(#rk-s1-ink)" />
+      {/* Engines first, so the body covers their tops. Seen side on, three of the five show. */}
+      <Bell cx={33} top={544} exit={563} mouth={20.5} neck={9} gradient="rk-s1-bell" />
+      <Bell cx={67} top={544} exit={563} mouth={20.5} neck={9} gradient="rk-s1-bell" />
+      <Bell cx={50} top={544} exit={563} mouth={21} neck={9} gradient="rk-s1-bell" />
+      <rect x="24.5" y="357" width="51" height="189" fill="url(#rk-s1)" />
+      {/* Upper roll pattern: short panels in alternate quarters. */}
+      <rect x="37.25" y="357" width="12.75" height="22" fill="url(#rk-s1-ink)" />
+      <rect x="62.75" y="357" width="12.75" height="22" fill="url(#rk-s1-ink)" />
+      {/* Lower roll pattern, running down into the fin fairings. */}
+      <rect x="24.5" y="496" width="12.75" height="50" fill="url(#rk-s1-ink)" />
+      <rect x="50" y="496" width="12.75" height="50" fill="url(#rk-s1-ink)" />
       <text
-        x="55"
-        y="372"
+        x="44"
+        y="400"
         fill={INK}
-        fontSize="9"
+        fontSize="8.5"
         fontFamily="var(--font-space-mono), monospace"
-        letterSpacing="2"
+        letterSpacing="2.4"
         writingMode="vertical-rl"
-        opacity="0.85"
+        opacity="0.82"
       >
         SHIFT
       </text>
+      <path d="M24.5 430 H75.5" stroke={INK} strokeWidth="0.5" opacity="0.22" />
       {/* Fins. */}
-      <path d="M27 486 L13 536 L27 528 Z" fill="url(#rk-s1-ink)" />
-      <path d="M73 486 L87 536 L73 528 Z" fill="url(#rk-s1-ink)" />
-      <path d="M47 500 L50 540 L53 500 Z" fill={INK} opacity="0.7" />
-      {/* Thrust structure and engine bells. */}
-      <rect x="29" y="510" width="42" height="16" fill="#2a2c31" />
-      {[32, 41, 50, 59, 68].map((cx, i) => (
-        <path
-          key={cx}
-          d={`M${cx - 3} 526 L${cx - 5.5} 556 L${cx + 5.5} 556 L${cx + 3} 526 Z`}
-          fill="url(#rk-s1-bell)"
-          opacity={i === 2 ? 0.9 : 1}
-        />
-      ))}
+      <path d="M24.5 508 L2 546 V551 L24.5 546 Z" fill="url(#rk-s1-ink)" />
+      <path d="M75.5 508 L98 546 V551 L75.5 546 Z" fill="url(#rk-s1-ink)" />
+      {/* Thrust structure skirt. */}
+      <rect x="25.5" y="542" width="49" height="4" fill="#2a2c31" />
     </svg>
   );
 }
 
 /**
- * Exhaust: a hot white core inside a long orange-to-violet plume that frays
- * at its tail. A turbulence filter makes it flicker; `hot` picks stage 1's
- * orange or stage 2's cooler blue-white.
+ * Stage 1's F-1 exhaust: a short dark collar at the bells (the turbine
+ * exhaust that shields the nozzle walls), then a white-hot core inside a long
+ * orange plume with a ragged edge. Static shapes; the scene widens it with
+ * altitude and gives it a cheap flicker.
  */
-export function Flame({ id, hot = true }: { id: string; hot?: boolean }) {
-  const outer = hot
-    ? ["#fff7e0", "#ffd27a", "#ff8a3d", "#e2457a", "rgba(120,80,220,0)"]
-    : ["#ffffff", "#cfe6ff", "#7fb8ff", "#6a7bff", "rgba(80,90,255,0)"];
+export function F1Plume() {
   return (
-    <svg viewBox="0 0 100 300" width="100%" height="100%" aria-hidden="true" overflow="visible">
+    <svg viewBox="0 0 100 200" width="100%" height="100%" preserveAspectRatio="none" aria-hidden="true">
       <defs>
-        <linearGradient id={`${id}-outer`} x1="0" x2="0" y1="0" y2="1">
-          {outer.map((c, i) => (
-            <stop key={i} offset={[0, 0.12, 0.38, 0.7, 1][i]} stopColor={c} />
-          ))}
+        <linearGradient id="rk-f1-outer" x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stopColor="#ffd9a0" />
+          <stop offset="0.16" stopColor="#ffb24a" />
+          <stop offset="0.5" stopColor="#f2772c" />
+          <stop offset="0.8" stopColor="rgba(196,72,38,0.55)" />
+          <stop offset="1" stopColor="rgba(150,60,40,0)" />
         </linearGradient>
-        <linearGradient id={`${id}-core`} x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stopColor="#ffffff" />
-          <stop offset="0.5" stopColor={hot ? "#fff1c4" : "#e8f3ff"} />
-          <stop offset="1" stopColor="rgba(255,255,255,0)" />
+        <linearGradient id="rk-f1-core" x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stopColor="#fffef6" />
+          <stop offset="0.55" stopColor="#fff0c2" />
+          <stop offset="1" stopColor="rgba(255,240,194,0)" />
         </linearGradient>
-        <filter id={`${id}-fray`} x="-50%" y="-10%" width="200%" height="130%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.035 0.09" numOctaves="2" seed="3">
-            <animate attributeName="seed" values="1;6;2;8;3" dur="0.6s" repeatCount="indefinite" />
-          </feTurbulence>
-          <feDisplacementMap in="SourceGraphic" scale="14" />
-          <feGaussianBlur stdDeviation="1.4" />
-        </filter>
       </defs>
-      <g filter={`url(#${id}-fray)`}>
-        <path d="M24 0 C10 70 2 160 22 300 L78 300 C98 160 90 70 76 0 Z" fill={`url(#${id}-outer)`} opacity="0.85" />
-        <path d="M38 0 C32 40 34 100 44 170 L56 170 C66 100 68 40 62 0 Z" fill={`url(#${id}-core)`} />
-      </g>
+      <path
+        d="M22 6 C17 30 12 52 13 74 C9 92 14 108 11 126 C14 146 20 160 24 176 C31 188 40 196 50 200 C60 196 69 188 76 176 C80 160 86 146 89 126 C86 108 91 92 87 74 C88 52 83 30 78 6 Z"
+        fill="url(#rk-f1-outer)"
+      />
+      <path d="M31 8 C29 34 33 62 40 96 C43 108 47 116 50 120 C53 116 57 108 60 96 C67 62 71 34 69 8 Z" fill="url(#rk-f1-core)" />
+      <path d="M22.5 0 H77.5 L76 8 C62 13 38 13 24 8 Z" fill="#2b2119" opacity="0.92" />
     </svg>
   );
 }
 
-/** The ring of fire where two stages part (the reference's halo at separation). */
-export function SeparationRing() {
+/** A J-2's exhaust in thin air: almost colourless, a pale core inside a wide, faint skirt. */
+export function J2Plume() {
   return (
-    <svg viewBox="-100 -40 200 80" width="100%" height="100%" aria-hidden="true" overflow="visible">
+    <svg viewBox="0 0 100 200" width="100%" height="100%" preserveAspectRatio="none" aria-hidden="true">
       <defs>
-        <radialGradient id="rk-ring" cx="0.5" cy="0.5" r="0.5">
-          <stop offset="0.45" stopColor="rgba(255,190,110,0)" />
-          <stop offset="0.66" stopColor="#ffd27a" />
-          <stop offset="0.78" stopColor="#ff8a3d" />
-          <stop offset="0.92" stopColor="rgba(226,69,122,0.5)" />
-          <stop offset="1" stopColor="rgba(120,80,220,0)" />
-        </radialGradient>
+        <linearGradient id="rk-j2-skirt" x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stopColor="rgba(224,236,255,0.6)" />
+          <stop offset="0.45" stopColor="rgba(176,206,255,0.26)" />
+          <stop offset="1" stopColor="rgba(150,190,255,0)" />
+        </linearGradient>
+        <linearGradient id="rk-j2-core" x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stopColor="#ffffff" />
+          <stop offset="0.5" stopColor="rgba(220,236,255,0.75)" />
+          <stop offset="1" stopColor="rgba(220,236,255,0)" />
+        </linearGradient>
       </defs>
-      <ellipse cx="0" cy="0" rx="100" ry="34" fill="url(#rk-ring)" />
+      <path d="M30 0 C20 46 9 104 2 200 L98 200 C91 104 80 46 70 0 Z" fill="url(#rk-j2-skirt)" />
+      <path d="M41 0 C39 30 43 62 47 96 L53 96 C57 62 61 30 59 0 Z" fill="url(#rk-j2-core)" />
     </svg>
   );
 }
