@@ -1,13 +1,15 @@
 import Link from "next/link";
 
 import { trirong } from "@/components/hackathon/elemental/fonts";
+import { ShiftNextCosmos } from "@/components/shift/next/ShiftNextHero";
+import shiftStyles from "@/components/shift/next/shiftNext.module.css";
 import { EL_FONT } from "@/components/hackathon/poster/elemental/brand";
 
 import { RFW, opensLine } from "./facts";
 import { BODY_FONT, LINE, PRIMARY_BUTTON, Row, Section, SectionTitle, TEXT_LINK } from "./parts";
 import { RfwHero } from "./RfwHero";
 import { RfwCalendar } from "./RfwCalendar";
-import { RfwProcess } from "./RfwProcess";
+import { RfwLaunch } from "./rocket/RfwLaunch";
 import { RfwQuickForm } from "./RfwQuickForm";
 import { RfwSteps } from "./RfwSteps";
 import { RfwTracker } from "./RfwTracker";
@@ -159,11 +161,12 @@ function Closing() {
  */
 export function RequestForWinnersPage({ now = new Date() }: { now?: Date }) {
   return (
-    <main className={`${trirong.variable} min-h-screen bg-[#0c0d0c]`}>
+    <main className={`${trirong.variable} ${shiftStyles.page} min-h-screen`}>
+      <ShiftNextCosmos />
       <RfwTracker page="info" />
       <RfwHero now={now} />
       <Apply />
-      <RfwProcess />
+      <RfwLaunch />
       <RfwCalendar />
       <RfwSteps />
       <WhoCanApply />

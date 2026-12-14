@@ -6,7 +6,7 @@ import { formatThaiDate } from "@/lib/content/shift-cohort";
 import { RFW, maybeThaiDate, priceLine } from "./facts";
 import { daysLeftToApply } from "./journey";
 import { BODY_FONT, LINE, PRIMARY_BUTTON, TEXT_LINK } from "./parts";
-import { RfwHeroScene } from "./RfwScenes";
+import { ShiftNextHero } from "@/components/shift/next/ShiftNextHero";
 import { RfwTopBar } from "./RfwTopBar";
 
 type Stat = { value: string; label: string };
@@ -40,16 +40,18 @@ export function RfwHero({ now }: { now: Date }) {
   const stats = heroStats();
   const deadline = deadlineLine(now);
   return (
-    <RfwHeroScene>
-      <RfwTopBar applyHref="#apply" />
-      <header className="mx-auto flex min-h-[calc(100svh-4rem)] max-w-6xl flex-col justify-between px-5 pb-12 pt-8 sm:px-10 sm:pb-16 sm:pt-16">
+    <ShiftNextHero focusThailand destination="ประเทศไทย · ออนไลน์บน Discord">
+      <div className="absolute inset-x-0 top-0 z-20">
+        <RfwTopBar applyHref="#apply" />
+      </div>
+      <div className="relative z-10 mx-auto flex min-h-[100svh] max-w-6xl flex-col justify-between px-5 pb-12 pt-24 sm:px-10 sm:pb-16 sm:pt-32">
         <div>
           <h1
             className="italic leading-[0.95]"
             style={{
               fontFamily: EL_FONT.display,
               fontWeight: 300,
-              fontSize: "clamp(3.25rem, 11vw, 8.5rem)",
+              fontSize: "clamp(3.25rem, 9vw, 6.75rem)",
               color: EL.flameCore,
               letterSpacing: "-0.02em",
             }}
@@ -132,7 +134,7 @@ export function RfwHero({ now }: { now: Date }) {
             </p>
           )}
         </div>
-      </header>
-    </RfwHeroScene>
+      </div>
+    </ShiftNextHero>
   );
 }
