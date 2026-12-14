@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-import { CERTIFICATE_CONTENT_TYPE, certificateFilename, certificateGalleryUrl, certificateSerial, isCertificateFormat } from "@/lib/hackathon/elemental/certificate";
+import { CERTIFICATE_CONTENT_TYPE, certificateFilename, certificateGalleryUrl, certificateSerial, isCertificateFormat, type CertificateLang } from "@/lib/hackathon/elemental/certificate";
 import { renderCertificateLandscape, renderCertificateLayers, renderCertificatePdf, renderCertificateStory } from "@/lib/og/elemental-certificate";
 import { loadCertificateSigner } from "@/lib/supabase/elemental-demo-day-letters";
 import { loadCertificateOwner } from "@/lib/supabase/elemental-feedback";
@@ -23,12 +23,16 @@ export async function GET(request: Request, { params }: { params: Promise<{ form
   if (!user || user.is_anonymous) return new Response("Sign in first", { status: 401 });
   try {
     const owner = await loadCertificateOwner(user);
-    const name = owner?.state.feedback?.submittedAt ? owner.state.feedback.certificateName : null;
+    // ?lang=en: the English certificate, with the name the student typed in Latin letters.
+    const lang: CertificateLang = new URL(request.url).searchParams.get("lang") === "en" ? "en" : "th";
+    const saved = owner?.state.feedback?.submittedAt ? owner.state.feedback : null;
+    const name = saved ? (lang === "en" ? (saved.certificateNameEn ?? null) : saved.certificateName) : null;
     if (!owner || owner.state.gate !== "open" || !name) return new Response("Not available", { status: 403 });
     // A signer that won't load still gives the student a certificate, with the fallback name and no image.
     const signer = await loadCertificateSigner().catch(() => undefined);
     const content = {
       signer,
+      lang,
       kind: owner.state.facts.kind,
       name,
       teamName: owner.state.facts.teamName,
@@ -51,7 +55,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ form
         "Content-Type": layers ? "image/webp" : CERTIFICATE_CONTENT_TYPE[format],
         // Personal: never cached by a shared cache.
         "Cache-Control": "private, no-store",
-        "Content-Disposition": `${download ? "attachment" : "inline"}; filename="${certificateFilename(format)}"`,
+        "Content-Disposition": `${download ? "attachment" : "inline"}; filename="${certificateFilename(format, lang)}"`,
       },
     });
   } catch (error) {

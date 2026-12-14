@@ -10,7 +10,7 @@ import type { ElementKey } from "@/components/hackathon/elemental/media";
 import { ELEMENT_ICON_COLOR } from "@/components/hackathon/poster/elemental/element-icons";
 import { EL, EL_FIRE } from "@/components/hackathon/poster/elemental/brand";
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
-import { CERT_COPY, CERT_LAYER_COUNT, CERT_LOGOS, CERT_PHOTOS, CERT_SIGNER_FALLBACK, CERT_SPONSOR_LOGOS, certificateCopy, eventDatesTh, printable, teamLine, type CertificateContent } from "@/lib/hackathon/elemental/certificate";
+import { CERT_COPY, CERT_LAYER_COUNT, CERT_LOGOS, CERT_PHOTOS, CERT_SIGNER_FALLBACK, CERT_SPONSOR_LOGOS, CERT_TEXT, certificateCopy, eventDates, printable, teamLine, type CertificateContent, type CertificateLang } from "@/lib/hackathon/elemental/certificate";
 import { drawIcon } from "@/lib/og/elemental-quiz";
 import { qrMatrix } from "@/lib/shift-round/certificate/qr";
 import { ensureFonts as ensureCertificateFonts } from "@/lib/shift-round/certificate/render";
@@ -449,9 +449,11 @@ function sampleMark(ctx: Ctx, width: number, height: number, size: number) {
   ctx.restore();
 }
 
-function elementWords(element: ElementKey | null): { th: string; en: string } | null {
+/** The element's name large and its tag small: "ธาตุน้ำ" over "WATER", or on the English certificate "Water" over "ELEMENT". */
+function elementWords(element: ElementKey | null, lang: CertificateLang = "th"): { th: string; en: string } | null {
   const e = element ? ELEMENTAL.elements.find((x) => x.key === element) : null;
-  return e ? { th: `ธาตุ${e.th}`, en: e.en.toUpperCase() } : null;
+  if (!e) return null;
+  return lang === "en" ? { th: e.en, en: "ELEMENT" } : { th: `ธาตุ${e.th}`, en: e.en.toUpperCase() };
 }
 
 const accentOf = (element: ElementKey | null) => (element ? ELEMENT_ICON_COLOR[element] : EL.flameCore);
@@ -487,13 +489,16 @@ async function drawSignature(ctx: Ctx, c: CertificateContent, x: number, lineY: 
   ctx.font = font(sizes.name, REGULAR);
   ctx.fillStyle = INK;
   ctx.fillText(signer.name, x, lineY + sizes.name * 1.45);
-  ctx.font = font(sizes.title, REGULAR);
+  // The title stays inside the signature's width, so a longer English title never runs into the logos beside it.
+  const title = CERT_TEXT[c.lang ?? "th"].signerTitle ?? signer.title;
+  ctx.font = font(fitSize(ctx, title, REGULAR, sizes.title, 13, width), REGULAR);
   ctx.fillStyle = INK_SOFT;
-  ctx.fillText(signer.title, x, lineY + sizes.name * 1.45 + sizes.title * 1.5);
+  ctx.fillText(title, x, lineY + sizes.name * 1.45 + sizes.title * 1.5);
 }
 
 /** A QR in ink at (x, y), `size` square; its label sits to the left, right-aligned. Returns the label's left edge. */
-function drawGalleryQr(ctx: Ctx, url: string, x: number, y: number, size: number, accent: string): number {
+function drawGalleryQr(ctx: Ctx, url: string, x: number, y: number, size: number, accent: string, lang: CertificateLang): number {
+  const [line1, line2] = CERT_TEXT[lang].qr;
   const qr = qrMatrix(url);
   const cell = size / qr.size;
   ctx.fillStyle = INK;
@@ -509,10 +514,10 @@ function drawGalleryQr(ctx: Ctx, url: string, x: number, y: number, size: number
   ctx.fillText("[ SCAN ]", lx, y + 24);
   ctx.font = font(20, REGULAR);
   ctx.fillStyle = INK;
-  ctx.fillText("ดูผลงานของทีม", lx, y + 60);
-  const w1 = ctx.measureText("ดูผลงานของทีม").width;
+  ctx.fillText(line1, lx, y + 60);
+  const w1 = ctx.measureText(line1).width;
   ctx.fillStyle = INK_SOFT;
-  ctx.fillText("ในแกลเลอรี", lx, y + 90);
+  ctx.fillText(line2, lx, y + 90);
   ctx.textAlign = "left";
   return lx - w1;
 }
@@ -543,7 +548,8 @@ const A4 = { width: 1754, height: 1240 };
 async function drawLandscape(ctx: Ctx, c: CertificateContent, parts?: Parts) {
   const { width: W, height: H } = A4;
   const L = look(c.element);
-  const words = elementWords(c.element);
+  const lang = c.lang ?? "th";
+  const words = elementWords(c.element, lang);
   const accent = accentOf(c.element);
   const seed = `${c.serial}:${c.name}`;
   ctx.textBaseline = "alphabetic";
@@ -590,7 +596,7 @@ async function drawLandscape(ctx: Ctx, c: CertificateContent, parts?: Parts) {
 
   drawLogo(ctx, await image(LOGO.elementalDark), x, 120, 96);
 
-  const kind = certificateCopy(c.kind, c.element);
+  const kind = certificateCopy(c.kind, c.element, lang);
   const place = placeOf(c.kind);
   // A prize's title is a little smaller, to leave room for its numeral.
   ctx.font = font(place ? 112 : 124, LIGHT);
@@ -620,7 +626,7 @@ async function drawLandscape(ctx: Ctx, c: CertificateContent, parts?: Parts) {
 
   ctx.font = font(26, REGULAR);
   ctx.fillStyle = INK_SOFT;
-  ctx.fillText(CERT_COPY.presentedTh, x, 460);
+  ctx.fillText(CERT_TEXT[lang].presented, x, 460);
 
   const name = printable(c.name, 60);
   const fitted = fitName(ctx, name, maxW, 108, 64, 72);
@@ -641,17 +647,17 @@ async function drawLandscape(ctx: Ctx, c: CertificateContent, parts?: Parts) {
   ctx.fillRect(x + 50, y - 1, maxW - 50, 2);
 
   y += 62;
-  const bodyTh = kind.bodyTh;
-  ctx.font = font(fitSize(ctx, bodyTh, REGULAR, 29, 22, maxW), REGULAR);
+  const body = kind.body;
+  ctx.font = font(fitSize(ctx, body, REGULAR, 29, 22, maxW), REGULAR);
   ctx.fillStyle = INK;
-  ctx.fillText(bodyTh, x, y);
+  ctx.fillText(body, x, y);
 
   // Team, element and dates as labelled fields.
   y += 70;
   const fields: { label: string; value: string; color: string; w: number }[] = [];
-  if (c.teamName) fields.push({ label: "[ TEAM ]", value: teamLine(printable(c.teamName, 48)), color: INK, w: 0 });
+  if (c.teamName) fields.push({ label: "[ TEAM ]", value: teamLine(printable(c.teamName, 48), lang), color: INK, w: 0 });
   if (words) fields.push({ label: "[ ELEMENT ]", value: words.th, color: INK, w: 150 });
-  fields.push({ label: "[ DATES ]", value: eventDatesTh(), color: INK, w: 260 });
+  fields.push({ label: "[ DATES ]", value: eventDates(lang), color: INK, w: lang === "en" ? 300 : 260 });
   const fixed = fields.reduce((a, f) => a + f.w, 0) + (fields.length - 1) * 40;
   let fx = x;
   for (const f of fields) {
@@ -671,7 +677,7 @@ async function drawLandscape(ctx: Ctx, c: CertificateContent, parts?: Parts) {
   let rx = right;
   if (c.galleryUrl) {
     const size = 116;
-    rx = drawGalleryQr(ctx, c.galleryUrl, right - size, sigLine - 84, size, accent) - 48;
+    rx = drawGalleryQr(ctx, c.galleryUrl, right - size, sigLine - 84, size, accent, lang) - (lang === "en" ? 28 : 48);
   }
   // The organisers, stacked, ending at rx.
   const ps = await image(LOGO.passionseedLockup);
@@ -681,7 +687,7 @@ async function drawLandscape(ctx: Ctx, c: CertificateContent, parts?: Parts) {
   const orgX = rx - Math.max(psW, ndW);
   ctx.font = font(14, MONO);
   ctx.fillStyle = INK_FAINT;
-  ctx.fillText("[ จัดโดย ]", orgX, sigLine - 72);
+  ctx.fillText(CERT_TEXT[lang].organisers, orgX, sigLine - 72);
   drawLogo(ctx, ps, orgX, sigLine - 28, 44);
   drawLogo(ctx, nd, orgX, sigLine + 32, 54);
 
@@ -691,7 +697,7 @@ async function drawLandscape(ctx: Ctx, c: CertificateContent, parts?: Parts) {
   ctx.fillRect(x, rowTop, maxW, 1.5);
   ctx.font = font(14, MONO);
   ctx.fillStyle = INK_FAINT;
-  ctx.fillText("[ ผู้สนับสนุน ]", x, rowTop + 62);
+  ctx.fillText(CERT_TEXT[lang].sponsors, x, rowTop + 62);
   await drawSponsors(ctx, x + 150, right, rowTop + 56, 34);
 
   grain(ctx, 0, 0, W, H, 0.06, seed);
@@ -758,7 +764,8 @@ export async function renderCertificateStory(c: CertificateContent): Promise<Buf
   const W = 1080;
   const H = 1920;
   const L = look(c.element);
-  const words = elementWords(c.element);
+  const lang = c.lang ?? "th";
+  const words = elementWords(c.element, lang);
   const accent = accentOf(c.element);
   const seed = `${c.serial}:${c.name}:story`;
   const canvas = createCanvas(W, H);
@@ -794,7 +801,7 @@ export async function renderCertificateStory(c: CertificateContent): Promise<Buf
   ctx.font = font(20, MONO);
   ctx.fillStyle = EL.ember;
   ctx.textAlign = "right";
-  const kind = certificateCopy(c.kind, c.element);
+  const kind = certificateCopy(c.kind, c.element, lang);
   const place = placeOf(c.kind);
   if (place) {
     // A prize: the pixel numeral with "Place" at its bottom right, the tag under them.
@@ -830,7 +837,7 @@ export async function renderCertificateStory(c: CertificateContent): Promise<Buf
   y += (fitted.lines.length - 1) * step + 86;
 
   if (c.teamName) {
-    const team = teamLine(printable(c.teamName, 48));
+    const team = teamLine(printable(c.teamName, 48), lang);
     ctx.font = font(fitSize(ctx, team, REGULAR, 44, 28, maxW), REGULAR);
     ctx.fillStyle = INK;
     ctx.fillText(team, x, y);
@@ -846,11 +853,11 @@ export async function renderCertificateStory(c: CertificateContent): Promise<Buf
     ctx.fillText(`/ ${words.en}`, x + w + 18, y);
     y += 60;
   }
-  const body = kind.storyBodyTh;
+  const body = kind.storyBody;
   ctx.font = font(fitSize(ctx, body, REGULAR, 28, 22, maxW), REGULAR);
   ctx.fillStyle = INK_SOFT;
   ctx.fillText(body, x, y);
-  ctx.fillText(eventDatesTh(), x, y + 42);
+  ctx.fillText(eventDates(lang), x, y + 42);
 
   // Signature, then our logos, above IG's reply bar.
   const sigLine = 1690;

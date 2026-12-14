@@ -20,6 +20,7 @@ export function LiveCertificateApp({ state, draftKey }: { state: CertificatePage
     if (opts?.name) q.set("v", String(hash(opts.name)));
     if (opts?.download) q.set("download", "1");
     if (opts?.layers) q.set("layers", "1");
+    if (opts?.lang === "en") q.set("lang", "en");
     return `${CERTIFICATE_PATH}/image/${format}?${q}`;
   };
   return <CertificateFlow state={state} api={liveApi} imageUrl={imageUrl} draftKey={draftKey} />;
@@ -36,6 +37,7 @@ export function DemoCertificateApp({ state, element, draftKey }: { state: Certif
     if (state.facts.kind) q.set("kind", state.facts.kind);
     if (opts?.download) q.set("download", "1");
     if (opts?.layers) q.set("layers", "1");
+    if (opts?.lang === "en") q.set("lang", "en");
     return `${CERTIFICATE_PATH}/demo/image/${format}?${q}`;
   };
   return <CertificateFlow key={JSON.stringify(state)} state={state} api={api} imageUrl={imageUrl} draftKey={draftKey} />;

@@ -45,6 +45,7 @@ export function demoApi(): FeedbackApi {
       const prev: FeedbackRecord = record ?? { answers: {}, step: 0, certificateName: null, submittedAt: null, updatedAt: null };
       if (input.action === "draft") record = { ...prev, answers: input.answers as Answers, step: input.step, updatedAt: now };
       else if (input.action === "submit") record = { ...prev, answers: input.answers as Answers, step: 4, certificateName: input.certificateName.trim(), submittedAt: now, updatedAt: now };
+      else if (input.action === "rename_en") record = { ...prev, certificateNameEn: input.certificateNameEn.trim(), updatedAt: now };
       else record = { ...prev, certificateName: input.certificateName.trim(), updatedAt: now };
       return { ok: true, feedback: record };
     },
