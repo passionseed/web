@@ -214,6 +214,11 @@ export function certificateFilename(format: CertificateFormat, lang: Certificate
   return format === "story" ? `elemental-certificate-story${en}.png` : `elemental-certificate${en}.png`;
 }
 
+/** The moving IG story the student makes on their phone: an MP4 for Instagram, a GIF for chats. */
+export function certificateMotionFilename(kind: "mp4" | "gif", lang: CertificateLang = "th"): string {
+  return `elemental-certificate-story${lang === "en" ? "-en" : ""}.${kind}`;
+}
+
 export const CERTIFICATE_CONTENT_TYPE: Record<CertificateFormat, string> = {
   story: "image/png",
   print: "image/png",
