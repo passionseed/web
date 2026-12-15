@@ -158,10 +158,14 @@ export const ATM_GLSL = /* glsl */ `
     // Marsh ponds, never on the pad.
     water = max(water, smoothstep(0.655, 0.675 + fp / 400.0, mid * 0.62 + big * 0.38) * step(300.0, r));
     // The coast: beach, then the Atlantic, downrange.
-    float coastX = 2300.0 + 900.0 * (a_fbm(vec2(xz.y / 7000.0, 1.7), fp / 7000.0, 4) - 0.5);
+    // The coast wanders at every scale, so from orbit it reads as a coastline, not a ruled line.
+    float coastX = 2300.0 + 900.0 * (a_fbm(vec2(xz.y / 7000.0, 1.7), fp / 7000.0, 4) - 0.5)
+      + 60000.0 * (a_fbm(vec2(xz.y / 260000.0, 5.3), fp / 260000.0, 3) - 0.5) + 9000.0 * (a_fbm(vec2(xz.y / 40000.0, 8.1), fp / 40000.0, 3) - 0.5);
+    // Man-made lines (roads, the crawlerway) belong to the pad's neighbourhood only.
+    float local = 1.0 - smoothstep(12000.0, 25000.0, r);
     col = mix(col, vec3(0.46, 0.4, 0.29), smoothstep(coastX - 95.0 - fp, coastX - 75.0, xz.x));
     // A dune road behind the beach.
-    col = mix(col, vec3(0.05, 0.05, 0.05), a_band(xz.x - (coastX - 420.0), 9.0, fp) * 0.85);
+    col = mix(col, vec3(0.05, 0.05, 0.05), a_band(xz.x - (coastX - 420.0), 9.0, fp) * 0.85 * local);
     float sea = smoothstep(coastX - fp * 0.5, coastX + 2.0 + fp, xz.x);
     // The Banana River behind the pad.
     float lagoonX = -3900.0 + 1200.0 * (a_fbm(vec2(xz.y / 6000.0, 4.2), fp / 6000.0, 4) - 0.5);
@@ -171,7 +175,7 @@ export const ATM_GLSL = /* glsl */ `
     vec2 u = normalize(vec2(0.32, 1.0));
     float along = dot(xz, u);
     float across = dot(xz, vec2(u.y, -u.x));
-    float lanes = (a_band(across - 13.5, 12.0, fp) + a_band(across + 13.5, 12.0, fp)) * step(60.0, along);
+    float lanes = (a_band(across - 13.5, 12.0, fp) + a_band(across + 13.5, 12.0, fp)) * step(60.0, along) * (1.0 - smoothstep(3000.0, 5000.0, along));
     col = mix(col, vec3(0.2, 0.185, 0.16) * (0.85 + 0.3 * fine), lanes);
     // The perimeter road around the hardstand.
     col = mix(col, vec3(0.045, 0.045, 0.045), a_band(r - 150.0, 8.0, fp) * 0.9);

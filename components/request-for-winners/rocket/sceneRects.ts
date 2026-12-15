@@ -8,7 +8,12 @@ import type { CSSProperties } from "react";
  * the viewport's aspect ratio. MissionControl and DemoDayStage frame exactly
  * this rect, so change a value here and both the canvas and the rooms follow.
  */
-export type ScreenRect = { cx: number; cy: number; scale: number };
+/**
+ * `aspect` (width / height), when set, makes the screen a fixed shape instead
+ * of the viewport's: on phones the screens are 16:9, and the canvas is
+ * clipped to a band across its middle (see screenClip).
+ */
+export type ScreenRect = { cx: number; cy: number; scale: number; aspect?: number };
 export type SceneRect = { wide: ScreenRect; narrow: ScreenRect };
 
 /** Same breakpoint as Tailwind's `lg`. */
@@ -17,13 +22,13 @@ export const WIDE_QUERY = "(min-width: 1024px)";
 /** Shot 5, "Prepare for launch": the main wall screen of mission control. */
 export const MISSION_SCREEN: SceneRect = {
   wide: { cx: 0.5, cy: 0.35, scale: 0.52 },
-  narrow: { cx: 0.5, cy: 0.27, scale: 0.46 },
+  narrow: { cx: 0.5, cy: 0.18, scale: 0.92, aspect: 16 / 9 },
 };
 
 /** Shot 6, "Demo Day": the big screen on the stage. */
 export const STAGE_SCREEN: SceneRect = {
   wide: { cx: 0.5, cy: 0.34, scale: 0.5 },
-  narrow: { cx: 0.5, cy: 0.29, scale: 0.48 },
+  narrow: { cx: 0.5, cy: 0.22, scale: 0.92, aspect: 16 / 9 },
 };
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -39,6 +44,18 @@ export function screenTransform(rect: ScreenRect, t = 1): string {
   const y = lerp(0, (rect.cy - 0.5) * 100, k);
   const s = lerp(1, rect.scale, k);
   return `translate(${x}%, ${y}%) scale(${s})`;
+}
+
+/**
+ * The clip on the canvas wrapper at `t` for a fixed-shape screen: a band
+ * across the middle of the full-stage canvas, as tall as the screen's shape
+ * needs at the viewport's width. "none" for viewport-shaped screens.
+ */
+export function screenClip(rect: ScreenRect, t = 1): string {
+  if (!rect.aspect) return "none";
+  const k = Math.min(1, Math.max(0, t));
+  const band = `${(50 / rect.aspect).toFixed(3)}vw`;
+  return `inset(calc(${k} * (50% - ${band})) 0 calc(${k} * (50% - ${band})) 0)`;
 }
 
 /** The rect's edges in percent of the stage: left, top, width, height. */
@@ -59,12 +76,14 @@ export function rectBox(rect: ScreenRect) {
 export function rectVars(scene: SceneRect): CSSProperties {
   const n = rectBox(scene.narrow);
   const w = rectBox(scene.wide);
+  // A fixed-shape screen is as tall as its width allows: half of that above and below its centre.
+  const half = scene.narrow.aspect ? `${((scene.narrow.scale * 50) / scene.narrow.aspect).toFixed(3)}vw` : null;
   return {
     "--rl": `${n.left}%`,
-    "--rt": `${n.top}%`,
+    "--rt": half ? `calc(${scene.narrow.cy * 100}% - ${half})` : `${n.top}%`,
     "--rw": `${n.width}%`,
-    "--rh": `${n.height}%`,
-    "--rb": `${n.top + n.height}%`,
+    "--rh": half ? `calc(2 * ${half})` : `${n.height}%`,
+    "--rb": half ? `calc(${scene.narrow.cy * 100}% + ${half})` : `${n.top + n.height}%`,
     "--rlw": `${w.left}%`,
     "--rtw": `${w.top}%`,
     "--rww": `${w.width}%`,

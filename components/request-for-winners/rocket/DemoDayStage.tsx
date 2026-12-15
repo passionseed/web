@@ -411,6 +411,13 @@ export function DemoDayFront({ reveal }: { reveal: MotionValue<number> }) {
         style={{ opacity: cta, y: ctaY }}
         aria-hidden={!ctaOn}
       >
+        {/* The payoff, in the hero's own words. */}
+        <p
+          className="mb-4 max-w-md text-center text-[#faf8f4] lg:mb-5"
+          style={{ fontFamily: EL_FONT.display, fontWeight: 300, fontSize: "clamp(1.25rem, 3.2vw, 2rem)", lineHeight: 1.25 }}
+        >
+          เอาผลงานนั้นไปทำให้เป็นธุรกิจจริง
+        </p>
         <a
           href="#apply"
           data-rfw-cta="demo_stage"
@@ -424,7 +431,7 @@ export function DemoDayFront({ reveal }: { reveal: MotionValue<number> }) {
           <p
             suppressHydrationWarning
             className="mt-3 text-center text-xs lg:text-sm"
-            style={{ fontFamily: EL_FONT.mono, color: EL.flame }}
+            style={{ fontFamily: EL_FONT.mono, color: EL.flameCore }}
           >
             {deadline}
           </p>

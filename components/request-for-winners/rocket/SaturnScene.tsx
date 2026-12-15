@@ -7,7 +7,7 @@ import type { MotionValue } from "framer-motion";
 import { cameraAt, flightPos, flightVel, key as fkey, LIFTOFF, releasedMatrix, vehicleMatrix, wobble } from "./flightRig";
 import { holoMaterial, logoSticker, stickerGeometry } from "./holoStickers";
 import { ATM, ATM_GLSL, descentScale, HALF_FLOAT_OK, sceneScale, SUN_COLOR, SUN_DIR, SUN_INTENSITY, VIEW } from "./atmosphere";
-import { canvasScaleAt } from "./sceneRects";
+import { canvasScaleAt, stageAt } from "./sceneRects";
 import { PSEED_SHEET_FRAMES, pseedOutfitGrid, pseedOutfitPalette, type PSeedOutfitId } from "./pseedOutfits";
 import { addSurfaceDetail, surfaceFor, trussDepthMaterial, type SurfaceUniforms } from "./surfaceDetail";
 import { Sky } from "./Sky";
@@ -1185,6 +1185,8 @@ function Saturn({
       shot.frame *= 1 - e;
       shot.shake = 0;
     }
+    // Phones see the Demo Day screen as a 16:9 band of a tall frame: stand back so the sticker fits it.
+    if (PHONE) shot.dist *= 1 + 1.5 * stageAt(p);
     VIEW.subject = shot.dist * kd;
     m.aim.set(0, shot.aim, 0).applyMatrix4(m.v);
     // On the ground the camera stays put and only tilts a little after the rocket.

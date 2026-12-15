@@ -53,7 +53,7 @@ const FRAG = /* glsl */ `
   void main() {
     vec3 d = rayDir();
     // Interleaved gradient noise: a fixed, even dither for the cloud march (no crawling stipple).
-    float jitter = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+    float jitter = 0.3 + 0.4 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
 
     if (uFront > 0.5) {
       // The near stretch of the deck, premultiplied and linear: the lens pass tone-maps and composites it.

@@ -16,7 +16,7 @@ import { activeCheck, checkState, type CheckState } from "./checks";
 import { LaunchHud } from "./LaunchHud";
 import { DemoDayBack, DemoDayFront } from "./DemoDayStage";
 import { MissionControlBack, MissionControlFront } from "./MissionControl";
-import { MISSION_SCREEN, missionAt, screenTransform, STAGE_SCREEN, stageAt, WIDE_QUERY } from "./sceneRects";
+import { MISSION_SCREEN, missionAt, screenClip, screenTransform, STAGE_SCREEN, stageAt, WIDE_QUERY } from "./sceneRects";
 import type { LabelSpec } from "./SaturnScene";
 
 /**
@@ -370,7 +370,6 @@ function LaunchScene({ onList }: { onList: () => void }) {
   const p = useTransform(scroll, SCROLL_AT, STORY_AT);
   // The rooms follow the raw scroll, not the spring: the apply button is in place the moment the reader is.
   const pRaw = useTransform(scrollYProgress, SCROLL_AT, STORY_AT);
-  const visible = useMotionValue(0);
   // 1 while the camera falls from orbit to the pad, at the very start.
   const descent = useTransform(scroll, [0, DESCENT_END], [1, 0]);
   useMotionValueEvent(p, "change", (v) => {
@@ -383,15 +382,33 @@ function LaunchScene({ onList }: { onList: () => void }) {
 
   const content = chapters(p);
   const wide = useWide();
-  useEffect(() => visible.set(onScreen ? 1 : 0), [onScreen, visible]);
-  // Off screen the rooms are switched off, so their crowds and clocks stop ticking.
-  const mission = useTransform([pRaw, visible], ([v, on]: number[]) => (on ? missionAt(v) : 0));
-  const stage = useTransform([pRaw, visible], ([v, on]: number[]) => (on ? stageAt(v) : 0));
+  // Off screen the rooms are switched off, so their crowds and clocks stop ticking. Set from events
+  // (never computed during a render), so the rooms never update while this component renders.
+  const mission = useMotionValue(0);
+  const stage = useMotionValue(0);
+  const onScreenRef = useRef(onScreen);
+  const syncRooms = () => {
+    const v = pRaw.get();
+    mission.set(onScreenRef.current ? missionAt(v) : 0);
+    stage.set(onScreenRef.current ? stageAt(v) : 0);
+  };
+  useMotionValueEvent(pRaw, "change", syncRooms);
+  useEffect(() => {
+    onScreenRef.current = onScreen;
+    syncRooms();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- syncRooms reads only refs and motion values
+  }, [onScreen]);
   // The flight shrinks into each room's screen; the rooms want it in place by 0.6 of their reveal.
   const canvasTransform = useTransform(p, (v) => {
     const s = stageAt(v);
     if (s > 0) return screenTransform(wide ? STAGE_SCREEN.wide : STAGE_SCREEN.narrow, clamp01(s / 0.6));
     return screenTransform(wide ? MISSION_SCREEN.wide : MISSION_SCREEN.narrow, clamp01(missionAt(v) / 0.6));
+  });
+  // On phones the screens are 16:9: the canvas is cut to a band across its middle as it shrinks.
+  const canvasClip = useTransform(p, (v) => {
+    const s = stageAt(v);
+    if (s > 0) return screenClip(wide ? STAGE_SCREEN.wide : STAGE_SCREEN.narrow, clamp01(s / 0.6));
+    return screenClip(wide ? MISSION_SCREEN.wide : MISSION_SCREEN.narrow, clamp01(missionAt(v) / 0.6));
   });
   // The chapter copy steps aside while a room is on screen; the room carries the story there.
   const copy = useTransform(p, (v) => 1 - clamp01(Math.max(missionAt(v), stageAt(v)) * 3));
@@ -410,7 +427,7 @@ function LaunchScene({ onList }: { onList: () => void }) {
         <MissionControlBack reveal={mission} progress={p} />
         <DemoDayBack reveal={stage} />
         {/* The flight. In the rooms it shrinks onto their screens. */}
-        <motion.div aria-hidden="true" className="absolute inset-0 overflow-hidden" style={{ transform: canvasTransform }}>
+        <motion.div aria-hidden="true" className="absolute inset-0 overflow-hidden" style={{ transform: canvasTransform, clipPath: canvasClip }}>
           {/* Shown until the 3D sky loads (and if WebGL is unavailable). */}
           <div
             className="absolute inset-0"
@@ -428,7 +445,7 @@ function LaunchScene({ onList }: { onList: () => void }) {
         <motion.div
           aria-hidden="true"
           style={{ opacity: copy }}
-          className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(3,4,11,0.78)_0%,rgba(3,4,11,0.45)_38%,rgba(3,4,11,0)_60%)] lg:bg-[linear-gradient(90deg,rgba(3,4,11,0.72)_0%,rgba(3,4,11,0.42)_34%,rgba(3,4,11,0)_56%)]"
+          className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(3,4,11,0.86)_0%,rgba(3,4,11,0.6)_40%,rgba(3,4,11,0)_64%)] lg:bg-[linear-gradient(90deg,rgba(3,4,11,0.72)_0%,rgba(3,4,11,0.42)_34%,rgba(3,4,11,0)_56%)]"
         />
         {/* While the team stacks the rocket, each stage says which part of the 4 weeks it is. The scene places them. */}
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 hidden sm:block">
@@ -465,7 +482,7 @@ function LaunchScene({ onList }: { onList: () => void }) {
         </div>
 
         {/* A low band of shade so the telemetry stays readable over exhaust and cloud. */}
-        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-[linear-gradient(0deg,rgba(3,4,11,0.72),rgba(3,4,11,0))]" />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-48 bg-[linear-gradient(0deg,rgba(3,4,11,0.86)_0%,rgba(3,4,11,0.6)_45%,rgba(3,4,11,0))] sm:h-40" />
         <LaunchHud progress={p} />
         <div aria-hidden="true" className="absolute inset-x-5 bottom-4 h-px bg-[#f3efe6]/15 sm:inset-x-10">
           <motion.div className="h-px origin-left bg-[#ffd57a]" style={{ scaleX: scroll }} />
