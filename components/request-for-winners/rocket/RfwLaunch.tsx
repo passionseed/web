@@ -313,7 +313,8 @@ class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean
 }
 
 /**
- * Latches true on the first bit of scroll toward the element (it starts well below the hero): the 3D
+ * Latches true on the first bit of scroll toward the element. It starts 1.6 screens down (the hero is 1.85
+ * tall, this section overlaps its end by 0.25), so the margin must stay under 60% or it loads at once. The 3D
  * code, the models and the rooms' sprites load then, while the hero's own launch plays. Someone who
  * only reads the first screen, or pays from it, never downloads them.
  */
@@ -322,7 +323,7 @@ function useNear(ref: React.RefObject<HTMLElement | null>) {
   useEffect(() => {
     const el = ref.current;
     if (!el || near || typeof IntersectionObserver === "undefined") return;
-    const io = new IntersectionObserver(([entry]) => entry.isIntersecting && setNear(true), { rootMargin: "78% 0px" });
+    const io = new IntersectionObserver(([entry]) => entry.isIntersecting && setNear(true), { rootMargin: "48% 0px" });
     io.observe(el);
     return () => io.disconnect();
   }, [ref, near]);
