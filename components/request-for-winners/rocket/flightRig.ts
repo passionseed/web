@@ -171,8 +171,10 @@ const STOPS: Stop[] = [
   [0.86, 0, 13, 1500, 88, 0.1],
   // Shot 6: orbit, then push in on the PassionSeed sticker.
   [0.885, 4, 14, 260, 92, 0.5],
-  [0.93, -6, 13, 30, 88, 0.3],
-  [1.0, -10, 13, 26, 88, 0.3],
+  [0.93, -6, 12, 30, 88, 0.25],
+  // On the Demo Day screen the sticker sits dead centre and fills it.
+  [0.965, -8, 10, 21, 88.2, 0],
+  [1.0, -10, 10, 17, 88.2, 0],
 ];
 
 /** When the camera rides with the vehicle (1) instead of staying on the ground (0). */

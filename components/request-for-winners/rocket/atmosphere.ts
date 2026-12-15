@@ -54,6 +54,22 @@ export const ATM = {
   uK: { value: 1 },
 };
 
+/**
+ * The opening descent (1 in orbit, 0 on the pad) and the distance from the
+ * camera to what it looks at, in virtual metres; set by the scene each frame.
+ */
+export const VIEW = { descent: 0, subject: 300 };
+
+/** Extra scale while falling from orbit to the pad: the whole pad world shrinks to a speck, about 200 km down. */
+export function descentScale(descent: number): number {
+  return descent > 0 ? Math.exp(Math.log(650) * Math.pow(descent, 1.4)) : 1;
+}
+
+/** World to virtual metres for the static world (pad, ground, crew), by scroll progress and the descent. */
+export function sceneScale(p: number): number {
+  return worldScale(p) * descentScale(VIEW.descent);
+}
+
 /** Ground scale: world metres to virtual metres, by scroll progress. */
 export function worldScale(p: number): number {
   // 1 until the rocket clears the tower, so the pad stays true; then up through the deck in time with max-Q.
@@ -62,7 +78,7 @@ export function worldScale(p: number): number {
 
 /** Update the per-frame uniforms from the camera (world metres; the ground is at y = -7.6). */
 export function updateAtmosphere(p: number, camera: THREE.PerspectiveCamera, height: number, time: number) {
-  const k = worldScale(p);
+  const k = sceneScale(p);
   const alt = Math.max(1.5, (camera.position.y + 7.6) * k);
   ATM.uAlt.value = alt;
   ATM.uCam.value.set(camera.position.x * k, alt, camera.position.z * k);
@@ -185,7 +201,9 @@ export const ATM_GLSL = /* glsl */ `
     float H = 8000.0;
     float avgDens = uAlt < 20.0 ? 1.0 : H * (1.0 - exp(-uAlt / H)) / uAlt;
     // Rayleigh: blue scatters most, red least (sea-level extinction lengths, metres).
-    vec3 T = exp(-t * avgDens / vec3(95000.0, 52000.0, 30000.0));
+    // From orbit the air is a thin, clear shell (ref 10): less veil over the ocean and the clouds.
+    float clear = mix(1.0, 0.5, smoothstep(30000.0, 150000.0, uAlt));
+    vec3 T = exp(-t * avgDens * clear / vec3(95000.0, 52000.0, 30000.0));
     float mu = max(dot(d, uSunDir), 0.0);
     vec3 haze = vec3(0.3, 0.48, 0.86) + uSunCol * 0.06 * pow(mu, 5.0);
     return col * T + haze * (1.0 - T);

@@ -1,8 +1,8 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { motion, motionValue, useMotionValueEvent, useScroll, useTransform, type MotionValue } from "framer-motion";
+import { Component, useEffect, useRef, useState, type ReactNode } from "react";
+import { motion, motionValue, useMotionValueEvent, useScroll, useSpring, useTransform, type MotionValue } from "framer-motion";
 
 import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
 import { formatThaiDate } from "@/lib/content/shift-cohort";
@@ -12,11 +12,11 @@ import { RFW_PROCESS } from "../journey";
 import { BODY_FONT, LINE } from "../parts";
 import { Interstage, PART, ROCKET_H, StageOne, StageTwo, Tower, Upper, type RocketPart } from "./RocketParts";
 import { CheckScreen } from "./CheckScreen";
-import { checkState, type CheckState } from "./checks";
+import { activeCheck, checkState, type CheckState } from "./checks";
 import { LaunchHud } from "./LaunchHud";
 import { DemoDayBack, DemoDayFront } from "./DemoDayStage";
 import { MissionControlBack, MissionControlFront } from "./MissionControl";
-import { MISSION_SCREEN, screenTransform, STAGE_SCREEN, WIDE_QUERY } from "./sceneRects";
+import { MISSION_SCREEN, missionAt, screenTransform, STAGE_SCREEN, stageAt, WIDE_QUERY } from "./sceneRects";
 import type { LabelSpec } from "./SaturnScene";
 
 /**
@@ -33,7 +33,6 @@ import type { LabelSpec } from "./SaturnScene";
 const SaturnScene = dynamic(() => import("./SaturnScene").then((m) => m.SaturnScene), { ssr: false });
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
-const ramp = (v: number, a: number, b: number) => clamp01((v - a) / (b - a));
 
 /**
  * The two rooms (0..1 each): shot 5 pulls back from the flight into mission
@@ -41,8 +40,17 @@ const ramp = (v: number, a: number, b: number) => clamp01((v - a) / (b - a));
  * pushes back into the wall screen; shot 6 ends on the Demo Day stage, the
  * PassionSeed sticker on its big screen.
  */
-const missionAt = (v: number) => Math.min(ramp(v, 0.655, 0.715), 1 - ramp(v, 0.845, 0.875));
-const stageAt = (v: number) => ramp(v, 0.94, 0.985);
+/**
+ * Scroll (0..1 through the section) to story progress p. Each beat gets its
+ * own share of the scroll, so nothing rushes: the opening descent from orbit
+ * (p stays 0), the stack, lift-off, the five viability checks, staging,
+ * mission control, orbit and the sticker, Demo Day, then a short hold so the
+ * apply button settles before the section lets go.
+ */
+const DESCENT_END = 0.06;
+const SCROLL_AT = [0, DESCENT_END, 0.17, 0.23, 0.5, 0.58, 0.8, 0.88, 0.985, 1];
+const STORY_AT = [0, 0, 0.178, 0.235, 0.56, 0.66, 0.875, 0.94, 1, 1];
+
 
 /** True on screens at least 1024px wide (the rooms' wide layout). */
 function useWide() {
@@ -125,6 +133,29 @@ function CheckRow({ index, i, progress }: { index: 0 | 1; i: number; progress?: 
 
 const STILL = motionValue(0);
 
+/** Phones: under the check screen, only the running check in Thai, so the list never runs into the rocket. */
+function ActiveCheckLine({ progress }: { progress: MotionValue<number> }) {
+  const checks = RFW_PROCESS[0].checks;
+  const read = (v: number) => {
+    const i = activeCheck(v, 0, checks.length);
+    return { i, state: checkState(v, 0, i) };
+  };
+  const [now, setNow] = useState(() => read(progress.get()));
+  useMotionValueEvent(progress, "change", (v) => {
+    const next = read(v);
+    if (next.i !== now.i || next.state !== now.state) setNow(next);
+  });
+  return (
+    <p
+      className={`mt-3 grid grid-cols-[0.75rem_1fr] items-center gap-3 text-sm text-[#faf8f4] sm:hidden ${now.state === "failed" ? "rfw-shake" : ""}`}
+      style={{ fontFamily: BODY_FONT }}
+    >
+      <CheckMark state={now.state} color={EL.toxicCyan} />
+      {checks[now.i].th}
+    </p>
+  );
+}
+
 function Checks({ index, progress }: { index: 0 | 1; progress?: MotionValue<number> }) {
   return (
     <ul className="mt-4 space-y-1.5 sm:mt-5 sm:space-y-2.5">
@@ -132,14 +163,6 @@ function Checks({ index, progress }: { index: 0 | 1; progress?: MotionValue<numb
         <CheckRow key={check.en} index={index} i={i} progress={progress} />
       ))}
     </ul>
-  );
-}
-
-function Tag({ color, children }: { color: string; children: ReactNode }) {
-  return (
-    <p className="text-xs tracking-[0.06em]" style={{ fontFamily: EL_FONT.mono, color }}>
-      {children}
-    </p>
   );
 }
 
@@ -183,26 +206,25 @@ function chapters(progress?: MotionValue<number>): ReactNode[] {
       </p>
     </div>,
     <div key="liftoff">
-      <Tag color={EL.flame}>T-0 · Lift-off</Tag>
       {RFW.startsOn && <ChapterTitle>เริ่ม {thaiDateWithYear(RFW.startsOn)}</ChapterTitle>}
       <p className="mt-4 text-base text-[#e8e3d9] sm:text-lg" style={{ fontFamily: BODY_FONT }}>
         {[RFW.sessionTime && `${RFW.sessionTime} น.`, RFW.formatTh].filter(Boolean).join(" · ")}
       </p>
     </div>,
     <div key="viability">
-      <Tag color={EL.toxicCyan}>01 · {RFW_PROCESS[0].titleEn}</Tag>
       <ChapterTitle>{RFW_PROCESS[0].titleTh}</ChapterTitle>
       {/* Live, each check runs as a graphic on a screen while the rocket climbs. */}
       {progress && <CheckScreen progress={progress} className="mt-5" />}
-      <Checks index={0} progress={progress} />
+      {progress && <ActiveCheckLine progress={progress} />}
+      <div className={progress ? "hidden sm:block" : undefined}>
+        <Checks index={0} progress={progress} />
+      </div>
     </div>,
     <div key="launch">
-      <Tag color={EL.flameCore}>02 · {RFW_PROCESS[1].titleEn}</Tag>
       <ChapterTitle>{RFW_PROCESS[1].titleTh}</ChapterTitle>
       <Checks index={1} progress={progress} />
     </div>,
     <div key="demo">
-      <Tag color={EL.flame}>03 · Demo Day</Tag>
       <ChapterTitle>ขึ้นเวที Demo Day</ChapterTitle>
       {demo && (
         <p className="mt-4 text-base text-[#e8e3d9] sm:text-lg" style={{ fontFamily: BODY_FONT }}>
@@ -276,13 +298,60 @@ function useOnScreen(ref: React.RefObject<HTMLElement | null>) {
   return on;
 }
 
+/** If the 3D scene throws (no WebGL, a failed model), the section keeps its painted sky and all of its story. */
+class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
+
+/** Latches true once the element comes within a screen and a half: the 3D code and models load only then. */
+function useNear(ref: React.RefObject<HTMLElement | null>) {
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || near || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([entry]) => entry.isIntersecting && setNear(true), { rootMargin: "150% 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [ref, near]);
+  return near;
+}
+
+/** Readers who get the list instead (less motion, short screens) never download the 3D scene. */
+const LITE_QUERY = "(prefers-reduced-motion: reduce), (max-height: 560px)";
+function useLite() {
+  const [lite, setLite] = useState(true);
+  useEffect(() => {
+    const mq = window.matchMedia(LITE_QUERY);
+    const update = () => setLite(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
+  return lite;
+}
+
 function LaunchScene({ onList }: { onList: () => void }) {
   const ref = useRef<HTMLElement>(null);
   const onScreen = useOnScreen(ref);
+  const near = useNear(ref);
+  const lite = useLite();
+  // iOS can drop the WebGL context under memory pressure: fall back to the painted sky rather than a frozen frame.
+  const [lost, setLost] = useState(false);
   const labelEls = useRef<(HTMLElement | null)[]>([]);
   const [chapter, setChapter] = useState(0);
   const chapterRef = useRef(0);
-  const { scrollYProgress: p } = useScroll({ target: ref, offset: ["start start", "end end"] });
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
+  // A light spring on the raw scroll: wheel steps and touch flicks glide instead of jumping frames.
+  const scroll = useSpring(scrollYProgress, { stiffness: 170, damping: 34, mass: 0.5, restDelta: 0.00005 });
+  const p = useTransform(scroll, SCROLL_AT, STORY_AT);
+  // 1 while the camera falls from orbit to the pad, at the very start.
+  const descent = useTransform(scroll, [0, DESCENT_END], [1, 0]);
   useMotionValueEvent(p, "change", (v) => {
     const next = chapterOf(v);
     if (next !== chapterRef.current) {
@@ -305,7 +374,7 @@ function LaunchScene({ onList }: { onList: () => void }) {
   const copy = useTransform(p, (v) => 1 - clamp01(Math.max(missionAt(v), stageAt(v)) * 3));
 
   return (
-    <section ref={ref} className="relative h-[520svh]" data-rfw-section="process" aria-label={`${RFW.weeks} สัปดาห์ของโครงการ`}>
+    <section ref={ref} className="relative h-[1000svh]" data-rfw-section="process" aria-label={`${RFW.weeks} สัปดาห์ของโครงการ`}>
       <style>{`@keyframes rfw-shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}.rfw-shake{animation:rfw-shake .22s linear infinite}@media (prefers-reduced-motion: reduce){.rfw-shake{animation:none}}`}</style>
       {/* Screen readers get every chapter in order, not just the visible one. */}
       <ol className="sr-only">
@@ -324,7 +393,11 @@ function LaunchScene({ onList }: { onList: () => void }) {
             className="absolute inset-0"
             style={{ background: "linear-gradient(180deg, #06102e 0%, #0e2c86 40%, #2c66e4 74%, #86b3ff 100%)" }}
           />
-          <SaturnScene progress={p} active={onScreen} labels={LABELS} labelEls={labelEls} />
+          {near && !lite && !lost && (
+            <SceneBoundary>
+              <SaturnScene progress={p} descent={descent} active={onScreen} wide={wide} labels={LABELS} labelEls={labelEls} onLost={() => setLost(true)} />
+            </SceneBoundary>
+          )}
         </motion.div>
         <MissionControlFront reveal={mission} progress={p} />
         <DemoDayFront reveal={stage} />
@@ -351,7 +424,7 @@ function LaunchScene({ onList }: { onList: () => void }) {
           ))}
         </div>
 
-        <div className="relative mx-auto grid h-full max-w-6xl grid-rows-[auto_1fr] px-5 pt-[8svh] sm:px-10 lg:grid-cols-[minmax(0,1fr)_300px] lg:grid-rows-1 lg:items-center lg:gap-16 lg:pt-0">
+        <div className="pointer-events-none relative mx-auto grid h-full max-w-6xl grid-rows-[auto_1fr] px-5 pt-[8svh] sm:px-10 lg:grid-cols-[minmax(0,1fr)_300px] lg:grid-rows-1 lg:items-center lg:gap-16 lg:pt-0">
           <motion.div className="grid" aria-hidden="true" style={{ opacity: copy }}>
             {content.map((node, i) => (
               <div
@@ -368,9 +441,11 @@ function LaunchScene({ onList }: { onList: () => void }) {
           </motion.div>
         </div>
 
+        {/* A low band of shade so the telemetry stays readable over exhaust and cloud. */}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-[linear-gradient(0deg,rgba(3,4,11,0.72),rgba(3,4,11,0))]" />
         <LaunchHud progress={p} />
         <div aria-hidden="true" className="absolute inset-x-5 bottom-4 h-px bg-[#f3efe6]/15 sm:inset-x-10">
-          <motion.div className="h-px origin-left bg-[#ffd57a]" style={{ scaleX: p }} />
+          <motion.div className="h-px origin-left bg-[#ffd57a]" style={{ scaleX: scroll }} />
         </div>
         <button
           type="button"

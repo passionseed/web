@@ -1,10 +1,10 @@
 import { useMemo } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
+import { useFBO } from "@react-three/drei";
 import * as THREE from "three";
 import type { MotionValue } from "framer-motion";
 
-import { ATM, ATM_GLSL, updateAtmosphere } from "./atmosphere";
-import { cameraAt } from "./flightRig";
+import { ATM, ATM_GLSL, updateAtmosphere, VIEW } from "./atmosphere";
 
 /**
  * The world beyond the rocket, as one full-screen shader that casts a ray per
@@ -52,7 +52,8 @@ const FRAG = /* glsl */ `
 
   void main() {
     vec3 d = rayDir();
-    float jitter = a_hash(gl_FragCoord.xy + fract(uTime * 3.7) * 61.0);
+    // Interleaved gradient noise: a fixed, even dither for the cloud march (no crawling stipple).
+    float jitter = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
 
     if (uFront > 0.5) {
       vec4 cl = uFrontClouds > 0.5 ? a_clouds(uCam, d, 0.5, uSplit, uSteps, jitter) : vec4(0.0);
@@ -78,7 +79,9 @@ const FRAG = /* glsl */ `
       float shade = 1.0 - 0.72 * a_cloudShadow(P.xz);
       vec3 sun = uSunCol * max(uSunDir.y, 0.0) / 3.14159 * shade;
       vec3 land = ter.rgb * (sun + uSkyAmb);
-      // Water: dark, mirroring the sky, with the sun's glint spreading as the waves blur with distance.
+      col = land;
+      // Water: dark, mirroring the sky, with the sun's glint spreading as the waves blur with distance (only where there is water).
+      if (ter.a > 0.002) {
       vec2 wv = vec2(a_fbm(P.xz / 11.0 + uTime * 0.05, fp / 11.0, 3), a_fbm(P.xz / 11.0 + 5.3 - uTime * 0.04, fp / 11.0, 3)) - 0.5;
       vec3 n = normalize(vec3(wv.x * 0.3, 1.0, wv.y * 0.3));
       vec3 rd = reflect(d, n);
@@ -88,6 +91,7 @@ const FRAG = /* glsl */ `
       float spec = pow(max(dot(rd, uSunDir), 0.0), mix(1200.0, 30.0, rough)) * mix(80.0, 2.5, rough) * shade;
       vec3 sea = vec3(0.006, 0.026, 0.04) * (sun + uSkyAmb) * 2.0 + (a_sky(rd) + uSunCol * spec) * fres;
       col = mix(land, sea, ter.a);
+      }
       col = a_air(col, tg, d);
     } else {
       col = a_sky(d);
@@ -106,9 +110,29 @@ const FRAG = /* glsl */ `
 /** Where the front pass starts drawing the deck: the camera is within this of it (metres). */
 const NEAR_DECK = 400;
 
-/** `front` draws the near clouds and the lens over everything; the default draws the world behind. */
-export function Sky({ progress, front = false }: { progress: MotionValue<number>; front?: boolean }) {
-  const material = useMemo(() => {
+/** The sky is soft, so it is ray-marched at a fraction of the screen's pixels and upscaled: about 4x less work. */
+const SKY_SCALE_WIDE = 0.5;
+const SKY_SCALE_PHONE = 0.42;
+
+const SHOW_VERT = /* glsl */ `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = vec4(position.xy, 0.9999, 1.0);
+  }
+`;
+const SHOW_FRAG = /* glsl */ `
+  uniform sampler2D tSky;
+  varying vec2 vUv;
+  void main() {
+    gl_FragColor = vec4(texture2D(tSky, vUv).rgb, 1.0);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }
+`;
+
+function useSkyMaterial(front: boolean) {
+  return useMemo(() => {
     const m = new THREE.ShaderMaterial({
       vertexShader: VERT,
       fragmentShader: FRAG,
@@ -122,7 +146,7 @@ export function Sky({ progress, front = false }: { progress: MotionValue<number>
         uFront: { value: front ? 1 : 0 },
         uFrontClouds: { value: 0 },
       },
-      depthTest: !front,
+      depthTest: false,
       depthWrite: false,
       transparent: front,
     });
@@ -134,27 +158,81 @@ export function Sky({ progress, front = false }: { progress: MotionValue<number>
     }
     return m;
   }, [front]);
+}
+
+/** Per-frame uniforms shared by both passes. */
+function updateSky(material: THREE.ShaderMaterial, p: number, camera: THREE.PerspectiveCamera, width: number, height: number) {
+  const u = material.uniforms;
+  u.uProjInv.value.copy(camera.projectionMatrixInverse);
+  u.uCamWorld.value.copy(camera.matrixWorld);
+  u.uRes.value.set(width, height);
+  u.uSteps.value = width >= 1024 ? 10 : 6;
+  // While the camera is in or near the deck, the stretch in front of the rocket is drawn over it.
+  const alt = ATM.uAlt.value;
+  const subject = VIEW.subject;
+  const near = alt > ATM.uCloudBase.value - subject - NEAR_DECK && alt < ATM.uCloudTop.value + subject + NEAR_DECK;
+  u.uFrontClouds.value = near ? 1 : 0;
+  u.uSplit.value = near ? subject : 0;
+}
+
+/**
+ * The world behind the rocket: ray-marched into a small linear (HDR) target
+ * each frame, then shown full screen behind everything with the scene's tone
+ * mapping. `front` draws the near clouds and the lens over everything, at
+ * full resolution (it is cheap: the deck only shows while the camera is in it).
+ */
+export function Sky({ progress, front = false }: { progress: MotionValue<number>; front?: boolean }) {
+  const material = useSkyMaterial(front);
+  const { size, viewport } = useThree();
+  const scale = size.width >= 1024 ? SKY_SCALE_WIDE : SKY_SCALE_PHONE;
+  const target = useFBO(Math.max(1, Math.round(size.width * viewport.dpr * scale)), Math.max(1, Math.round(size.height * viewport.dpr * scale)), {
+    type: THREE.HalfFloatType,
+    depthBuffer: false,
+    stencilBuffer: false,
+  });
+  const offscreen = useMemo(() => {
+    const scene = new THREE.Scene();
+    const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
+    quad.frustumCulled = false;
+    scene.add(quad);
+    return scene;
+  }, [material]);
+  const show = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: SHOW_VERT,
+        fragmentShader: SHOW_FRAG,
+        uniforms: { tSky: { value: null } },
+        depthTest: true,
+        depthWrite: false,
+      }),
+    [],
+  );
 
   useFrame((state) => {
     const p = progress.get();
     const camera = state.camera as THREE.PerspectiveCamera;
     camera.updateMatrixWorld();
-    if (!front) updateAtmosphere(p, camera, state.size.height, state.clock.elapsedTime);
-    const u = material.uniforms;
-    u.uProjInv.value.copy(camera.projectionMatrixInverse);
-    u.uCamWorld.value.copy(camera.matrixWorld);
-    u.uRes.value.set(state.size.width, state.size.height);
-    u.uSteps.value = state.size.width >= 1024 ? 10 : 6;
-    // While the camera is in or near the deck, the stretch in front of the rocket is drawn over it.
-    const alt = ATM.uAlt.value;
-    const subject = cameraAt(p).dist;
-    const near = alt > ATM.uCloudBase.value - subject - NEAR_DECK && alt < ATM.uCloudTop.value + subject + NEAR_DECK;
-    u.uFrontClouds.value = near ? 1 : 0;
-    u.uSplit.value = near ? subject : 0;
+    if (!front) updateAtmosphere(p, camera, state.size.height * scale, state.clock.elapsedTime);
+    updateSky(material, p, camera, state.size.width, state.size.height);
+    if (front) return;
+    const gl = state.gl;
+    const previous = gl.getRenderTarget();
+    gl.setRenderTarget(target);
+    gl.render(offscreen, camera);
+    gl.setRenderTarget(previous);
+    show.uniforms.tSky.value = target.texture;
   });
 
+  if (front) {
+    return (
+      <mesh material={material} frustumCulled={false} renderOrder={50}>
+        <planeGeometry args={[2, 2]} />
+      </mesh>
+    );
+  }
   return (
-    <mesh material={material} frustumCulled={false} renderOrder={front ? 50 : 10}>
+    <mesh material={show} frustumCulled={false} renderOrder={10}>
       <planeGeometry args={[2, 2]} />
     </mesh>
   );

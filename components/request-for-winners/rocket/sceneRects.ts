@@ -76,3 +76,21 @@ export function rectVars(scene: SceneRect): CSSProperties {
 /** Positions an absolutely placed element on the rect set by rectVars. */
 export const RECT_CLASS =
   "absolute left-[var(--rl)] top-[var(--rt)] h-[var(--rh)] w-[var(--rw)] lg:left-[var(--rlw)] lg:top-[var(--rtw)] lg:h-[var(--rhw)] lg:w-[var(--rww)]";
+
+const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+const ramp = (v: number, a: number, b: number) => clamp01((v - a) / (b - a));
+
+/**
+ * The two rooms over story progress p (0..1 each): shot 5 pulls back from the
+ * flight into mission control and later pushes back into its wall screen;
+ * shot 6 ends on the Demo Day stage.
+ */
+export const missionAt = (p: number) => Math.min(ramp(p, 0.655, 0.715), 1 - ramp(p, 0.845, 0.875));
+export const stageAt = (p: number) => ramp(p, 0.94, 0.985);
+
+/** How large the 3D canvas is drawn on screen at p (1 = full stage), so it can render fewer pixels inside a room. */
+export function canvasScaleAt(p: number, wide: boolean): number {
+  const s = stageAt(p);
+  if (s > 0) return 1 + ((wide ? STAGE_SCREEN.wide : STAGE_SCREEN.narrow).scale - 1) * clamp01(s / 0.6);
+  return 1 + ((wide ? MISSION_SCREEN.wide : MISSION_SCREEN.narrow).scale - 1) * clamp01(missionAt(p) / 0.6);
+}
