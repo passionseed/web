@@ -4,8 +4,9 @@ import { RfwCalendar } from "./RfwCalendar";
 import { RfwFinale } from "./RfwFinale";
 import { RfwHero } from "./RfwHero";
 import { RfwPaySheet } from "./RfwPaySheet";
+import { RfwPinnedBar } from "./RfwPinnedBar";
 import { RfwQuestions } from "./RfwQuestions";
-import { RfwTopBar } from "./RfwTopBar";
+
 import { RfwTracker } from "./RfwTracker";
 import { RfwLaunch } from "./rocket/RfwLaunch";
 
@@ -21,7 +22,7 @@ export function RequestForWinnersPage() {
   return (
     <main className={`${trirong.variable} min-h-screen overflow-x-clip bg-[#05060c] text-[#faf8f4]`}>
       <RfwTracker page="info" />
-      <RfwTopBar payHref="#pay" pinned />
+      <RfwPinnedBar />
       <RfwHero />
       <RfwLaunch />
       <RfwCalendar />

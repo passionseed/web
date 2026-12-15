@@ -1,8 +1,9 @@
 "use client";
 
-import { motion, motionValue, useTransform, type MotionValue } from "framer-motion";
-import type { CSSProperties } from "react";
+import { motion, useTransform, type MotionValue } from "framer-motion";
+import { useRef, type CSSProperties } from "react";
 
+import { useOnScreenValue } from "./useOnScreenValue";
 import { PSeed, idleFrame, usePseedBeat, useRevealPast } from "./rocket/MissionControl";
 
 /**
@@ -76,8 +77,6 @@ const place = (wide: Box, tall: Box) =>
 const WIDE_MEDIA = "(min-aspect-ratio: 5/8)";
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
-/** The P'Seeds on the podium are always showing: their clock just needs a value past its threshold. */
-const SHOWING = motionValue(1);
 
 /** One still, filling its box. Only the version that fits the screen is downloaded. */
 function Still({ name, band, style, first }: { name: string; band: boolean; style?: CSSProperties; first?: boolean }) {
@@ -123,7 +122,8 @@ const STAGE_CSS = `
  * `band` keeps the wide picture whatever the screen, for a short strip.
  */
 export function LaunchStage({ launch, band = false }: { launch: MotionValue<number>; band?: boolean }) {
-  const beat = usePseedBeat(SHOWING);
+  const ref = useRef<HTMLDivElement>(null);
+  const beat = usePseedBeat(useOnScreenValue(ref));
   const cheering = useRevealPast(launch, 0.06);
   const share = (v: number) => `calc(var(--H) * ${v.toFixed(4)})`;
   // Slow off the pad, then away: the climb goes with the square of time.
@@ -139,7 +139,7 @@ export function LaunchStage({ launch, band = false }: { launch: MotionValue<numb
   const stand = (wide: [number, number], tall: [number, number]) =>
     place({ left: wide[0], top: wide[1], width: 0, height: 0 }, { left: tall[0], top: tall[1], width: 0, height: 0 });
   return (
-    <div aria-hidden="true" className={`rfw-stage absolute inset-0 overflow-hidden bg-[#16100f] ${band ? "rfw-band" : ""}`}>
+    <div ref={ref} aria-hidden="true" className={`rfw-stage absolute inset-0 overflow-hidden bg-[#16100f] ${band ? "rfw-band" : ""}`}>
       <style>{STAGE_CSS}</style>
       <motion.div className="rfw-sky absolute left-1/2" style={{ x: "-50%", y: air }}>
         <Still name="sky" band={band} first />

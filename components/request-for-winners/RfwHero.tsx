@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRef } from "react";
-import { motion, useReducedMotion, useScroll, useTransform, motionValue } from "framer-motion";
+import { motion, useScroll, useTransform } from "framer-motion";
 
 import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
 import { formatThaiDate } from "@/lib/content/shift-cohort";
@@ -11,8 +11,6 @@ import { DeadlineLine } from "./DeadlineLine";
 import { RFW } from "./facts";
 import { LaunchStage } from "./LaunchStage";
 import { BODY_FONT, PAY_BUTTON, payLabel } from "./parts";
-
-const GROUNDED = motionValue(0);
 
 /** What a student asks before paying: how long, from when, and what it ends with. */
 function facts(): { value: string; label: string }[] {
@@ -30,32 +28,32 @@ function facts(): { value: string; label: string }[] {
  */
 export function RfwHero() {
   const ref = useRef<HTMLElement>(null);
-  const still = useReducedMotion();
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
-  const copy = useTransform(scrollYProgress, [0.04, 0.34], [1, 0]);
-  const copyY = useTransform(scrollYProgress, [0.04, 0.34], [0, -40]);
-  const hidden = useTransform(scrollYProgress, (v) => (v > 0.36 ? "hidden" : "visible"));
-  const space = useTransform(scrollYProgress, [0.5, 0.96], [0, 1]);
+  // Readers who ask for less motion get a hero one screen tall (CSS below), so there is no scroll to launch
+  // on: the rocket stays put. Same markup either way, so the server's HTML always matches.
+  const launch = useTransform(scrollYProgress, (v) => (ref.current && ref.current.offsetHeight > window.innerHeight * 1.3 ? v : 0));
+  const copy = useTransform(launch, [0.04, 0.34], [1, 0]);
+  const copyY = useTransform(launch, [0.04, 0.34], [0, -40]);
+  const hidden = useTransform(launch, (v) => (v > 0.36 ? "hidden" : "visible"));
+  const space = useTransform(launch, [0.5, 0.96], [0, 1]);
 
   return (
-    <section ref={ref} data-rfw-section="hero" className="relative h-[185svh] [--H:100svh] motion-reduce:h-[100svh]">
-      <div className="sticky top-0 h-[100svh] overflow-hidden">
-        <LaunchStage launch={still ? GROUNDED : scrollYProgress} />
+    <section ref={ref} data-rfw-section="hero" className="relative h-[185vh] [--H:100vh] supports-[height:100svh]:h-[185svh] supports-[height:100svh]:[--H:100svh] motion-reduce:!h-[var(--H)]">
+      <div className="sticky top-0 h-[var(--H)] overflow-hidden">
+        <LaunchStage launch={launch} />
         {/* Shade on the copy's side only: the picture keeps its light. */}
         <motion.div
           aria-hidden="true"
-          style={{ opacity: still ? 1 : copy }}
+          style={{ opacity: copy }}
           className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(16,16,44,0.72)_0%,rgba(16,16,44,0.36)_26%,rgba(16,16,44,0)_42%,rgba(14,11,16,0)_74%,rgba(14,11,16,0.7)_86%)] [@media(min-aspect-ratio:5/8)]:bg-[linear-gradient(90deg,rgba(16,16,44,0.82)_0%,rgba(16,16,44,0.6)_34%,rgba(16,16,44,0)_62%)]"
         />
-        {!still && (
-          <motion.div
-            aria-hidden="true"
-            style={{ opacity: space }}
-            className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,#030b20_0%,#06204c_100%)]"
-          />
-        )}
         <motion.div
-          style={still ? undefined : { opacity: copy, y: copyY, visibility: hidden }}
+          aria-hidden="true"
+          style={{ opacity: space }}
+          className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,#030b20_0%,#06204c_100%)] motion-reduce:hidden"
+        />
+        <motion.div
+          style={{ opacity: copy, y: copyY, visibility: hidden }}
           className="relative mx-auto flex h-full max-w-6xl flex-col justify-between px-5 pb-6 pt-[4.75rem] sm:px-10 [@media(min-aspect-ratio:5/8)]:justify-center [@media(min-aspect-ratio:5/8)]:gap-9 [@media(min-aspect-ratio:5/8)]:pb-10"
         >
           <h1 className="max-w-[36rem] text-[#faf8f4] [text-shadow:0_1px_18px_rgba(16,16,44,0.5)]" style={{ fontFamily: EL_FONT.display }}>

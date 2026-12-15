@@ -21,33 +21,43 @@ const ERRORS: Record<string, string> = {
   closed: "ลิงก์นี้ไม่รับสลิปแล้ว รีเฟรชหน้านี้ดูสถานะ",
 };
 
-/** Save the QR to the phone's photos: the share sheet where there is one (iPhone), a download elsewhere. */
-async function saveQr(src: string): Promise<"shared" | "downloaded" | "cancelled" | "failed"> {
-  const name = "passionseed-promptpay.png";
-  try {
-    const blob = await (await fetch(src)).blob();
-    const file = new File([blob], name, { type: blob.type || "image/png" });
-    const phone = window.matchMedia("(pointer: coarse)").matches;
-    if (phone && navigator.canShare?.({ files: [file] })) {
-      try {
-        await navigator.share({ files: [file] });
-        return "shared";
-      } catch (error) {
-        if ((error as Error).name === "AbortError") return "cancelled";
-      }
+const QR_FILE = "passionseed-promptpay.png";
+
+/** The QR as a file, ready before the tap: iPhones only open the share sheet straight from one. */
+function useQrFile(src: string): File | null {
+  const [file, setFile] = useState<File | null>(null);
+  useEffect(() => {
+    let live = true;
+    fetch(src)
+      .then((res) => res.blob())
+      .then((blob) => live && setFile(new File([blob], QR_FILE, { type: blob.type || "image/png" })))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [src]);
+  return file;
+}
+
+/** Offer the QR for saving: the share sheet on phones that have one, a download elsewhere. */
+async function offerQr(file: File | null, src: string) {
+  const phone = window.matchMedia("(pointer: coarse)").matches;
+  if (file && phone && navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file] });
+      return;
+    } catch (error) {
+      if ((error as Error).name === "AbortError") return;
     }
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = name;
-    document.body.append(link);
-    link.click();
-    link.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
-    return "downloaded";
-  } catch {
-    return "failed";
   }
+  const url = file ? URL.createObjectURL(file) : src;
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = QR_FILE;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  if (file) window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
 /**
@@ -70,9 +80,17 @@ export function RfwPayForm({
   const [state, setState] = useState<State>(alreadySent ? "sent" : "idle");
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
-  const [saved, setSaved] = useState(false);
+  const [offered, setOffered] = useState(false);
+  const done = useRef<HTMLDivElement>(null);
   // Come back to this QR from the main page later, on this device.
   useEffect(() => savePayUrl(window.location.pathname), []);
+
+  const saveSrc = qrSrc ?? SHIFT_PAYMENT.qrSrc;
+  const qrFile = useQrFile(saveSrc);
+  // The slip is in: take keyboard and screen reader users to the confirmation.
+  useEffect(() => {
+    if (state === "sent" && !alreadySent) done.current?.focus({ preventScroll: true });
+  }, [state, alreadySent]);
 
   async function upload(file: File | undefined) {
     if (!file) return;
@@ -123,10 +141,10 @@ export function RfwPayForm({
   }
 
   const qr = qrSrc ?? SHIFT_PAYMENT.qrCardSrc;
-  const save = async () => {
+  const save = () => {
     trackRfw("qr_saved");
-    const result = await saveQr(qrSrc ?? SHIFT_PAYMENT.qrSrc);
-    if (result === "shared" || result === "downloaded") setSaved(true);
+    setOffered(true);
+    void offerQr(qrFile, saveSrc);
   };
 
   const uploadInput = (
@@ -148,7 +166,7 @@ export function RfwPayForm({
   if (state === "sent") {
     return (
       <div style={{ fontFamily: BODY_FONT }}>
-        <div role="status">
+        <div ref={done} role="status" tabIndex={-1} className="outline-none">
           <p className="text-3xl text-[#faf8f4]" style={{ fontFamily: EL_FONT.display, fontWeight: 300, lineHeight: 1.25 }}>
             ได้รับสลิปแล้ว ขอบคุณนะ
           </p>
@@ -195,11 +213,14 @@ export function RfwPayForm({
         </p>
       </div>
       {/* One phone can't scan its own screen: saving the QR is the way to pay on it. */}
-      <button type="button" onClick={() => void save()} className={`${PAY_BUTTON} mt-3 w-full`}>
-        {saved ? "บันทึกแล้ว เปิดในแอปธนาคารได้เลย" : "บันทึกรูป QR"}
+      <button type="button" onClick={save} className={`${PAY_BUTTON} mt-3 w-full`}>
+        บันทึกรูป QR
       </button>
-      <p className="mt-3 text-sm leading-relaxed text-[#e8e3d9]">
-        จ่ายจากมือถือเครื่องนี้: บันทึกรูป QR แล้วเปิดแอปธนาคาร เลือกสแกนจากรูปภาพ ถ้าปุ่มไม่ทำงาน กดค้างที่รูป QR เพื่อบันทึก
+      {/* We can't see whether the picture reached their photos, so say how to tell, never "saved". */}
+      <p className={`mt-3 text-sm leading-relaxed ${offered ? "text-[#ffd57a]" : "text-[#e8e3d9]"}`} aria-live="polite">
+        {offered
+          ? "เลือก “บันทึกรูปภาพ” แล้วเปิดแอปธนาคาร เลือกสแกนจากรูปภาพ ถ้าไม่เห็นรูปในเครื่อง กดค้างที่ QR หรือแคปหน้าจอนี้ได้"
+          : "จ่ายจากมือถือเครื่องนี้: บันทึกรูป QR แล้วเปิดแอปธนาคาร เลือกสแกนจากรูปภาพ"}
       </p>
 
       <div className={`mt-9 border-t ${LINE} pt-8`}>

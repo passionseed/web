@@ -85,7 +85,7 @@ export function RfwPayPage({ token, row, qrSrc }: { token: string; row: RfwPayRo
       <RfwTracker page="pay" />
       <div className="relative h-[19rem] sm:h-[24rem]">
         <RfwPayStage gone={sent} />
-        <RfwTopBar payHref={null} />
+        <RfwTopBar />
         <div className="relative mx-auto max-w-6xl px-5 pt-4 sm:px-10 sm:pt-8">
           <p className="text-lg italic sm:text-2xl" style={{ fontFamily: EL_FONT.display, fontWeight: 300, color: EL.flameCore }}>
             {RFW.name}

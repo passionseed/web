@@ -24,9 +24,10 @@ export function savedPayUrl(): string | null {
   }
 }
 
-export function forgetPayUrl() {
+/** Drop the saved link, if it is this one: a mistyped link must not lose the real one. */
+export function forgetPayUrl(url: string) {
   try {
-    localStorage.removeItem(KEY);
+    if (localStorage.getItem(KEY) === url) localStorage.removeItem(KEY);
   } catch {
     // Nothing to forget.
   }
