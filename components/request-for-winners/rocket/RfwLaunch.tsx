@@ -312,13 +312,17 @@ class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean
   }
 }
 
-/** Latches true once the element comes within a screen and a half: the 3D code and models load only then. */
+/**
+ * Latches true on the first bit of scroll toward the element (it starts well below the hero): the 3D
+ * code, the models and the rooms' sprites load then, while the hero's own launch plays. Someone who
+ * only reads the first screen, or pays from it, never downloads them.
+ */
 function useNear(ref: React.RefObject<HTMLElement | null>) {
   const [near, setNear] = useState(false);
   useEffect(() => {
     const el = ref.current;
     if (!el || near || typeof IntersectionObserver === "undefined") return;
-    const io = new IntersectionObserver(([entry]) => entry.isIntersecting && setNear(true), { rootMargin: "150% 0px" });
+    const io = new IntersectionObserver(([entry]) => entry.isIntersecting && setNear(true), { rootMargin: "78% 0px" });
     io.observe(el);
     return () => io.disconnect();
   }, [ref, near]);
@@ -424,8 +428,8 @@ function LaunchScene({ onList }: { onList: () => void }) {
       </ol>
 
       <div className="sticky top-0 h-[100svh] overflow-hidden">
-        <MissionControlBack reveal={mission} progress={p} />
-        <DemoDayBack reveal={stage} />
+        {near && <MissionControlBack reveal={mission} progress={p} />}
+        {near && <DemoDayBack reveal={stage} />}
         {/* The flight. In the rooms it shrinks onto their screens. */}
         <motion.div aria-hidden="true" className="absolute inset-0 overflow-hidden" style={{ transform: canvasTransform, clipPath: canvasClip }}>
           {/* Shown until the 3D sky loads (and if WebGL is unavailable). */}
@@ -439,8 +443,8 @@ function LaunchScene({ onList }: { onList: () => void }) {
             </SceneBoundary>
           )}
         </motion.div>
-        <MissionControlFront reveal={mission} progress={p} />
-        <DemoDayFront reveal={stage} />
+        {near && <MissionControlFront reveal={mission} progress={p} />}
+        {near && <DemoDayFront reveal={stage} />}
         {/* A scrim on the text side, so the copy reads over any shot. */}
         <motion.div
           aria-hidden="true"
@@ -464,7 +468,14 @@ function LaunchScene({ onList }: { onList: () => void }) {
           ))}
         </div>
 
-        <div className="pointer-events-none relative mx-auto grid h-full max-w-6xl grid-rows-[auto_1fr] px-5 pt-[8svh] sm:px-10 lg:grid-cols-[minmax(0,1fr)_300px] lg:grid-rows-1 lg:items-center lg:gap-16 lg:pt-0">
+        {/* The hero ends on this same blue (RfwHero): the top of the frame starts there too, so the join never shows. */}
+        <motion.div
+          aria-hidden="true"
+          style={{ opacity: descent }}
+          className="pointer-events-none absolute inset-x-0 top-0 h-[46%] bg-[linear-gradient(180deg,#06204c_0%,rgba(6,32,76,0.82)_38%,rgba(6,32,76,0)_100%)]"
+        />
+
+        <div className="pointer-events-none relative mx-auto grid h-full max-w-6xl grid-rows-[auto_1fr] px-5 pt-[max(8svh,4.75rem)] sm:px-10 lg:grid-cols-[minmax(0,1fr)_300px] lg:grid-rows-1 lg:items-center lg:gap-16 lg:pt-0">
           <motion.div className="grid" aria-hidden="true" style={{ opacity: copy }}>
             {content.map((node, i) => (
               <div

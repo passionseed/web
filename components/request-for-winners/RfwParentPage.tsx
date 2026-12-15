@@ -3,7 +3,7 @@ import Link from "next/link";
 import { trirong } from "@/components/hackathon/elemental/fonts";
 
 import { RFW, maybeThaiDate, priceLine } from "./facts";
-import { BODY_FONT, Fact, Headline, Kicker, LINE, PRIMARY_BUTTON, Row, Section, TEXT_LINK } from "./parts";
+import { BODY_FONT, Fact, Headline, Kicker, LINE, PAY_BUTTON, Row, Section, TEXT_LINK, payLabel } from "./parts";
 import { RfwTracker } from "./RfwTracker";
 
 /** "฿499 ตลอด 4 สัปดาห์ จ่ายครั้งเดียวผ่าน PromptPay", or null while the price is unknown. */
@@ -47,7 +47,7 @@ export function RfwParentPage() {
           <Row label="ค่าเข้าร่วม">
             <Fact value={parentPriceLine()} />
           </Row>
-          <Row label="จ่ายอย่างไร">ทีม PassionSeed ส่ง QR PromptPay ให้ทาง LINE หลังคุยรายละเอียดกับนักเรียน</Row>
+          <Row label="จ่ายอย่างไร">กรอกชื่อกับเบอร์ของนักเรียน แล้วสแกน QR PromptPay บนเว็บนี้ อัปโหลดสลิป ทีมตรวจแล้วส่งลิงก์เข้า Discord ให้ทาง LINE</Row>
           <Row label="ปิดรับสมัคร">
             <Fact value={maybeThaiDate(RFW.closesOn)} />
           </Row>
@@ -67,12 +67,12 @@ export function RfwParentPage() {
         </ul>
         <div className="mt-12 flex flex-col items-start gap-6 sm:flex-row sm:items-center">
           <Link
-            href="/request-for-winners#apply"
+            href="/request-for-winners#pay"
             data-rfw-cta="apply"
-            className={PRIMARY_BUTTON}
+            className={PAY_BUTTON}
             style={{ fontFamily: BODY_FONT, fontWeight: 600 }}
           >
-            ไปหน้าสมัคร
+            {payLabel()}
           </Link>
           <Link href="/request-for-winners" data-rfw-cta="info" className={TEXT_LINK} style={{ fontFamily: BODY_FONT }}>
             อ่านรายละเอียดโครงการทั้งหมด

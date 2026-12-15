@@ -549,10 +549,10 @@ function Bezel() {
 // Phones: the 16:9 main screen spans the top, the operators sit under it, and the four telemetry
 // screens run in one row above the consoles. Wide screens: two a side of the main screen.
 const WALL = {
-  altitude: "left-[2%] top-[43%] h-[14%] w-[23%] lg:left-[4%] lg:top-[12%] lg:h-[19%] lg:w-[17%]",
-  events: "left-[26.5%] top-[43%] h-[14%] w-[23%] lg:left-[4%] lg:top-[34%] lg:h-[19%] lg:w-[17%]",
-  velocity: "left-[51%] top-[43%] h-[14%] w-[23%] lg:left-auto lg:right-[4%] lg:top-[12%] lg:h-[19%] lg:w-[17%]",
-  engines: "left-[75.5%] top-[43%] h-[14%] w-[22.5%] lg:left-auto lg:right-[4%] lg:top-[34%] lg:h-[19%] lg:w-[17%]",
+  altitude: "left-[2%] top-[45.5%] h-[14%] w-[23%] lg:left-[4%] lg:top-[12%] lg:h-[19%] lg:w-[17%]",
+  events: "left-[26.5%] top-[45.5%] h-[14%] w-[23%] lg:left-[4%] lg:top-[34%] lg:h-[19%] lg:w-[17%]",
+  velocity: "left-[51%] top-[45.5%] h-[14%] w-[23%] lg:left-auto lg:right-[4%] lg:top-[12%] lg:h-[19%] lg:w-[17%]",
+  engines: "left-[75.5%] top-[45.5%] h-[14%] w-[22.5%] lg:left-auto lg:right-[4%] lg:top-[34%] lg:h-[19%] lg:w-[17%]",
 };
 
 export function MissionControlBack({ reveal, progress }: { reveal: MotionValue<number>; progress: MotionValue<number> }) {

@@ -5,9 +5,8 @@ import { motion, useTransform, type MotionValue } from "framer-motion";
 
 import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
 
-import { RFW } from "../facts";
-import { BODY_FONT, PRIMARY_BUTTON } from "../parts";
-import { deadlineLine } from "../RfwHero";
+import { DeadlineLine } from "../DeadlineLine";
+import { BODY_FONT, PAY_BUTTON, payLabel } from "../parts";
 import { PSeed, idleFrame, usePseedBeat, useRevealPast, type PseedFrame, type PseedStep } from "./MissionControl";
 import type { PSeedOutfitId } from "./pseedOutfits";
 import { RECT_CLASS, STAGE_SCREEN, rectVars } from "./sceneRects";
@@ -380,7 +379,6 @@ export function DemoDayFront({ reveal }: { reveal: MotionValue<number> }) {
   const presenter = useTransform(reveal, [0.5, 0.75], [0, 1]);
   const cta = useTransform(reveal, [0.78, 0.92], [0, 1]);
   const ctaY = useTransform(reveal, [0.78, 0.92], [14, 0]);
-  const deadline = deadlineLine(new Date());
   const talk = beat < 0 ? "idle" : TALK_LOOP[beat % TALK_LOOP.length];
   return (
     <div className="pointer-events-none absolute inset-0 overflow-hidden" style={rectVars(STAGE_SCREEN)}>
@@ -419,23 +417,16 @@ export function DemoDayFront({ reveal }: { reveal: MotionValue<number> }) {
           เอาผลงานนั้นไปทำให้เป็นธุรกิจจริง
         </p>
         <a
-          href="#apply"
+          href="#pay"
           data-rfw-cta="demo_stage"
           tabIndex={ctaOn ? 0 : -1}
-          className={`${PRIMARY_BUTTON} ${ctaOn ? "pointer-events-auto" : ""} !px-6 !py-3 !text-base focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#ffd57a] lg:!px-7 lg:!py-4 lg:!text-lg`}
-          style={{ fontFamily: BODY_FONT, fontWeight: 600 }}
+          className={`${PAY_BUTTON} ${ctaOn ? "pointer-events-auto" : ""} !min-h-12 !px-6 !py-2.5 !text-base lg:!min-h-14 lg:!px-8 lg:!text-lg`}
+          style={{ fontFamily: BODY_FONT }}
         >
-          สมัคร {RFW.name}
+          {payLabel()}
         </a>
-        {deadline && (
-          <p
-            suppressHydrationWarning
-            className="mt-3 text-center text-xs lg:text-sm"
-            style={{ fontFamily: EL_FONT.mono, color: EL.flameCore }}
-          >
-            {deadline}
-          </p>
-        )}
+        {/* Wide stages seat the crowd right under the button: the date stays in the hero and by the form. */}
+        <DeadlineLine className="mt-3 text-center text-xs text-[#ffd57a] lg:hidden" />
       </motion.div>
     </div>
   );

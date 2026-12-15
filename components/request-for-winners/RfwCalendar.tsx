@@ -109,7 +109,7 @@ export function RfwCalendar() {
                   className="pointer-events-none absolute inset-0 flex items-center justify-center text-sm text-[#e8e3d9]"
                   style={{ fontFamily: BODY_FONT }}
                 >
-                  <span className="bg-[#0c0d0c] px-3 py-1">หยุดปีใหม่</span>
+                  <span className="bg-[#05060c] px-3 py-1">หยุดปีใหม่</span>
                 </span>
               )}
             </div>
