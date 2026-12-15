@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { Component, useEffect, useRef, useState, type ReactNode } from "react";
-import { motion, motionValue, useMotionValueEvent, useScroll, useSpring, useTransform, type MotionValue } from "framer-motion";
+import { motion, motionValue, useMotionValue, useMotionValueEvent, useScroll, useSpring, useTransform, type MotionValue } from "framer-motion";
 
 import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
 import { formatThaiDate } from "@/lib/content/shift-cohort";
@@ -348,13 +348,18 @@ function LaunchScene({ onList }: { onList: () => void }) {
   // (twice at most); after that, stay on the painted sky rather than a frozen frame.
   const [lost, setLost] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const retry = useRef<number | null>(null);
+  useEffect(() => () => {
+    if (retry.current !== null) window.clearTimeout(retry.current);
+  }, []);
   const onLost = () => {
     setLost(true);
-    if (attempt < 2)
-      window.setTimeout(() => {
-        setAttempt((a) => a + 1);
-        setLost(false);
-      }, 1200);
+    if (attempt >= 2 || retry.current !== null) return;
+    retry.current = window.setTimeout(() => {
+      retry.current = null;
+      setAttempt((a) => a + 1);
+      setLost(false);
+    }, 1200);
   };
   const labelEls = useRef<(HTMLElement | null)[]>([]);
   const [chapter, setChapter] = useState(0);
@@ -363,6 +368,9 @@ function LaunchScene({ onList }: { onList: () => void }) {
   // A light spring on the raw scroll: wheel steps and touch flicks glide instead of jumping frames.
   const scroll = useSpring(scrollYProgress, { stiffness: 170, damping: 34, mass: 0.5, restDelta: 0.00005 });
   const p = useTransform(scroll, SCROLL_AT, STORY_AT);
+  // The rooms follow the raw scroll, not the spring: the apply button is in place the moment the reader is.
+  const pRaw = useTransform(scrollYProgress, SCROLL_AT, STORY_AT);
+  const visible = useMotionValue(0);
   // 1 while the camera falls from orbit to the pad, at the very start.
   const descent = useTransform(scroll, [0, DESCENT_END], [1, 0]);
   useMotionValueEvent(p, "change", (v) => {
@@ -375,8 +383,10 @@ function LaunchScene({ onList }: { onList: () => void }) {
 
   const content = chapters(p);
   const wide = useWide();
-  const mission = useTransform(p, missionAt);
-  const stage = useTransform(p, stageAt);
+  useEffect(() => visible.set(onScreen ? 1 : 0), [onScreen, visible]);
+  // Off screen the rooms are switched off, so their crowds and clocks stop ticking.
+  const mission = useTransform([pRaw, visible], ([v, on]: number[]) => (on ? missionAt(v) : 0));
+  const stage = useTransform([pRaw, visible], ([v, on]: number[]) => (on ? stageAt(v) : 0));
   // The flight shrinks into each room's screen; the rooms want it in place by 0.6 of their reveal.
   const canvasTransform = useTransform(p, (v) => {
     const s = stageAt(v);
@@ -391,7 +401,7 @@ function LaunchScene({ onList }: { onList: () => void }) {
       <style>{`@keyframes rfw-shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}.rfw-shake{animation:rfw-shake .22s linear infinite}@media (prefers-reduced-motion: reduce){.rfw-shake{animation:none}}`}</style>
       {/* Screen readers get every chapter in order, not just the visible one. */}
       <ol className="sr-only">
-        {content.map((node, i) => (
+        {chapters().map((node, i) => (
           <li key={i}>{node}</li>
         ))}
       </ol>

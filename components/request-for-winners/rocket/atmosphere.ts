@@ -33,6 +33,23 @@ export const SKY_AMBIENT = new THREE.Color(0.15, 0.24, 0.46);
 
 const EARTH_R = 6.371e6;
 
+/**
+ * Whether this device can render into half-float targets (the sky and the
+ * environment map need it). Probed once with a throwaway WebGL2 context.
+ */
+export const HALF_FLOAT_OK = (() => {
+  if (typeof document === "undefined") return true;
+  try {
+    const gl = document.createElement("canvas").getContext("webgl2");
+    if (!gl) return false;
+    const ok = !!(gl.getExtension("EXT_color_buffer_half_float") || gl.getExtension("EXT_color_buffer_float"));
+    gl.getExtension("WEBGL_lose_context")?.loseContext();
+    return ok;
+  } catch {
+    return false;
+  }
+})();
+
 /** Uniforms shared, by reference, by every material that draws the world. */
 export const ATM = {
   uSunDir: { value: SUN_DIR.clone() },

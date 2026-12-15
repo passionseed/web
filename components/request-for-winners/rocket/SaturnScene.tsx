@@ -1,12 +1,12 @@
-import { useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type Ref } from "react";
-import { Canvas, useFrame } from "@react-three/fiber";
+import { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type Ref } from "react";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Environment, PerformanceMonitor, useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import type { MotionValue } from "framer-motion";
 
 import { cameraAt, flightPos, flightVel, key as fkey, LIFTOFF, releasedMatrix, vehicleMatrix, wobble } from "./flightRig";
 import { holoMaterial, logoSticker, stickerGeometry } from "./holoStickers";
-import { ATM, ATM_GLSL, descentScale, sceneScale, SUN_COLOR, SUN_DIR, SUN_INTENSITY, VIEW } from "./atmosphere";
+import { ATM, ATM_GLSL, descentScale, HALF_FLOAT_OK, sceneScale, SUN_COLOR, SUN_DIR, SUN_INTENSITY, VIEW } from "./atmosphere";
 import { canvasScaleAt } from "./sceneRects";
 import { PSEED_SHEET_FRAMES, pseedOutfitGrid, pseedOutfitPalette, type PSeedOutfitId } from "./pseedOutfits";
 import { addSurfaceDetail, surfaceFor, trussDepthMaterial, type SurfaceUniforms } from "./surfaceDetail";
@@ -1168,22 +1168,9 @@ function Saturn({
       ring.current.visible = ringMat.uniforms.uOpacity.value > 0.01;
     }
 
-    // Crew: each frame of its sheet, and a size snapped to whole multiples of the 32 px grid on screen.
-    const cam = state.camera as THREE.PerspectiveCamera;
-    const pxPerUnitAtOne = (state.size.height * state.viewport.dpr) / (2 * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)));
+    // Crew frames (their on-screen size is set after the camera moves, below).
     crew.forEach((member, i) => {
-      const sprite = crewRefs.current[i];
-      if (!sprite) return;
       pseed[i].offset.x = pseedFrame(time, p, member) / PSEED_SHEET_FRAMES.length;
-      sprite.getWorldPosition(m.b);
-      const depth = Math.max(1, m.b.sub(cam.position).dot(cam.getWorldDirection(m.a)));
-      const px = pxPerUnitAtOne / depth;
-      const worldSize = member.size / k;
-      // Smaller than half a grid on screen, a pixel character cannot be drawn honestly: leave it out.
-      sprite.visible = worldSize * px >= 16;
-      const steps = Math.max(1, Math.round((worldSize * px) / 32));
-      const local = ((steps * 32) / px) * k;
-      sprite.scale.set(local, local, 1);
     });
 
     // Camera: aim at a point up the stack, orbit it by azimuth/elevation/distance.
@@ -1238,6 +1225,34 @@ function Saturn({
       el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translateY(-50%)`;
     });
   }, -1);
+
+  // Crew sizes, snapped to whole multiples of the 32 px grid on screen, from this frame's camera.
+  const crewScratch = useMemo(() => ({ pos: new THREE.Vector3(), dir: new THREE.Vector3() }), []);
+  useFrame((state) => {
+    const cam = state.camera as THREE.PerspectiveCamera;
+    const heightPx = state.size.height * state.viewport.dpr;
+    if (heightPx <= 0) return;
+    const k = sceneScale(progress.get());
+    const pxPerUnitAtOne = heightPx / (2 * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)));
+    cam.getWorldDirection(crewScratch.dir);
+    crew.forEach((member, i) => {
+      const sprite = crewRefs.current[i];
+      if (!sprite) return;
+      sprite.getWorldPosition(crewScratch.pos);
+      const depth = crewScratch.pos.sub(cam.position).dot(crewScratch.dir);
+      if (depth <= cam.near) {
+        sprite.visible = false;
+        return;
+      }
+      const px = pxPerUnitAtOne / depth;
+      const worldSize = member.size / k;
+      // Smaller than half a grid on screen, a pixel character cannot be drawn honestly: leave it out.
+      sprite.visible = worldSize * px >= 16;
+      const steps = Math.max(1, Math.round((worldSize * px) / 32));
+      const local = ((steps * 32) / px) * k;
+      sprite.scale.set(local, local, 1);
+    });
+  });
 
   const holder = (g: Group, extra?: React.ReactNode) => (
     <group ref={wrap[g]} matrixAutoUpdate={false}>
@@ -1362,6 +1377,21 @@ function Saturn({
 /**
  * The canvas. It only draws while the launch section is on screen (`active`).
  */
+/** Tells the page if the browser drops this canvas's WebGL context; the listener goes before R3F's own teardown. */
+function ContextLossWatch({ onLost }: { onLost?: () => void }) {
+  const gl = useThree((state) => state.gl);
+  useEffect(() => {
+    const el = gl.domElement;
+    const handle = (event: Event) => {
+      event.preventDefault();
+      onLost?.();
+    };
+    el.addEventListener("webglcontextlost", handle);
+    return () => el.removeEventListener("webglcontextlost", handle);
+  }, [gl, onLost]);
+  return null;
+}
+
 /** Reports the canvas's on-screen scale in steps of 0.1, so the drawing buffer follows it into the rooms without re-rendering every frame. */
 function RoomResolution({ progress, wide, onChange }: { progress: MotionValue<number>; wide: boolean; onChange: (scale: number) => void }) {
   const last = useRef(1);
@@ -1401,6 +1431,18 @@ export function SaturnScene({
   const [dpr, setDpr] = useState(() => (PHONE ? 1 : 1.4));
   // Inside a room the canvas is drawn at about half size: render about a quarter of the pixels.
   const [room, setRoom] = useState(1);
+  // Baked once: a fresh element on every render would make drei bake the cube map again.
+  const environment = useMemo(
+    () =>
+      HALF_FLOAT_OK ? (
+        <Environment frames={1} resolution={PHONE ? 64 : 128}>
+          <EnvSky />
+        </Environment>
+      ) : (
+        <hemisphereLight args={["#9cbcff", "#2a2c22", 1.1]} />
+      ),
+    [],
+  );
   return (
     <Canvas
       className="!absolute inset-0"
@@ -1408,10 +1450,6 @@ export function SaturnScene({
       dpr={Math.max(0.6, dpr * Math.max(room, 0.7))}
       onCreated={({ gl }) => {
         gl.shadowMap.autoUpdate = false;
-        gl.domElement.addEventListener("webglcontextlost", (event) => {
-          event.preventDefault();
-          onLost?.();
-        });
       }}
       shadows="soft"
       // Measure layout size, not the on-screen box: the rooms scale this canvas down with a CSS transform.
@@ -1425,13 +1463,11 @@ export function SaturnScene({
         flipflops={3}
         onFallback={() => setDpr(range[0])}
       />
-      <Environment frames={1} resolution={PHONE ? 64 : 128}>
-        <EnvSky />
-      </Environment>
+      {environment}
+      <ContextLossWatch onLost={onLost} />
       <RoomResolution progress={progress} wide={wide} onChange={setRoom} />
       <Sky progress={progress} />
       <Saturn progress={progress} descent={descent} labels={labels} labelEls={labelEls} />
-      <Sky progress={progress} front />
     </Canvas>
   );
 }

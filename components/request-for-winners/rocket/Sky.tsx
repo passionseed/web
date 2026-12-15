@@ -4,7 +4,7 @@ import { useFBO } from "@react-three/drei";
 import * as THREE from "three";
 import type { MotionValue } from "framer-motion";
 
-import { ATM, ATM_GLSL, updateAtmosphere, VIEW } from "./atmosphere";
+import { ATM, ATM_GLSL, HALF_FLOAT_OK, updateAtmosphere, VIEW } from "./atmosphere";
 
 /**
  * The world beyond the rocket, as one full-screen shader that casts a ray per
@@ -56,17 +56,8 @@ const FRAG = /* glsl */ `
     float jitter = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
 
     if (uFront > 0.5) {
-      vec4 cl = uFrontClouds > 0.5 ? a_clouds(uCam, d, 0.5, uSplit, uSteps, jitter) : vec4(0.0);
-      gl_FragColor = vec4(cl.a > 0.001 ? cl.rgb / cl.a : vec3(0.0), 1.0);
-      #include <tonemapping_fragment>
-      #include <colorspace_fragment>
-      // Lens: a soft vignette, and grain (darkening through alpha, brightening added).
-      vec2 q = vUv - 0.5;
-      q.x *= uRes.x / max(uRes.y, 1.0);
-      float g = a_hash(gl_FragCoord.xy * 1.37 + fract(uTime * 7.3) * 91.0) - 0.5;
-      float v = (1.0 - 0.3 * pow(clamp(length(q) * 1.05, 0.0, 1.0), 2.2)) * (1.0 + min(g, 0.0) * 0.06);
-      float a = cl.a;
-      gl_FragColor = vec4(gl_FragColor.rgb * a + max(g, 0.0) * 0.03, 1.0 - (1.0 - a) * v);
+      // The near stretch of the deck, premultiplied and linear: the lens pass tone-maps and composites it.
+      gl_FragColor = uFrontClouds > 0.5 ? a_clouds(uCam, d, 0.5, uSplit, uSteps, jitter) : vec4(0.0);
       return;
     }
 
@@ -131,37 +122,53 @@ const SHOW_FRAG = /* glsl */ `
   }
 `;
 
+/** The lens over everything: the near clouds (from their small target), a soft vignette, and grain. */
+const LENS_FRAG = /* glsl */ `
+  uniform sampler2D tFront;
+  uniform float uHasFront;
+  uniform vec2 uRes;
+  uniform float uTime;
+  varying vec2 vUv;
+  float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+  void main() {
+    vec4 cl = uHasFront > 0.5 ? texture2D(tFront, vUv) : vec4(0.0);
+    gl_FragColor = vec4(cl.a > 0.001 ? cl.rgb / cl.a : vec3(0.0), 1.0);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+    vec2 q = vUv - 0.5;
+    q.x *= uRes.x / max(uRes.y, 1.0);
+    float g = hash(gl_FragCoord.xy * 1.37 + fract(uTime * 7.3) * 91.0) - 0.5;
+    float v = (1.0 - 0.3 * pow(clamp(length(q) * 1.05, 0.0, 1.0), 2.2)) * (1.0 + min(g, 0.0) * 0.06);
+    // Premultiplied out: darkening goes through alpha, the grain's bright half is added.
+    gl_FragColor = vec4(gl_FragColor.rgb * cl.a + max(g, 0.0) * 0.03, 1.0 - (1.0 - cl.a) * v);
+  }
+`;
+
 function useSkyMaterial(front: boolean) {
-  return useMemo(() => {
-    const m = new THREE.ShaderMaterial({
-      vertexShader: VERT,
-      fragmentShader: FRAG,
-      uniforms: {
-        ...ATM,
-        uProjInv: { value: new THREE.Matrix4() },
-        uCamWorld: { value: new THREE.Matrix4() },
-        uRes: { value: new THREE.Vector2(1, 1) },
-        uSplit: { value: 0 },
-        uSteps: { value: 10 },
-        uFront: { value: front ? 1 : 0 },
-        uFrontClouds: { value: 0 },
-      },
-      depthTest: false,
-      depthWrite: false,
-      transparent: front,
-    });
-    if (front) {
-      // Premultiplied: src + dst * (1 - srcAlpha), so the vignette can darken and the grain can brighten.
-      m.blending = THREE.CustomBlending;
-      m.blendSrc = THREE.OneFactor;
-      m.blendDst = THREE.OneMinusSrcAlphaFactor;
-    }
-    return m;
-  }, [front]);
+  return useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: VERT,
+        fragmentShader: FRAG,
+        uniforms: {
+          ...ATM,
+          uProjInv: { value: new THREE.Matrix4() },
+          uCamWorld: { value: new THREE.Matrix4() },
+          uRes: { value: new THREE.Vector2(1, 1) },
+          uSplit: { value: 0 },
+          uSteps: { value: 10 },
+          uFront: { value: front ? 1 : 0 },
+          uFrontClouds: { value: 0 },
+        },
+        depthTest: false,
+        depthWrite: false,
+      }),
+    [front],
+  );
 }
 
 /** Per-frame uniforms shared by both passes. */
-function updateSky(material: THREE.ShaderMaterial, p: number, camera: THREE.PerspectiveCamera, width: number, height: number) {
+function updateSky(material: THREE.ShaderMaterial, camera: THREE.PerspectiveCamera, width: number, height: number) {
   const u = material.uniforms;
   u.uProjInv.value.copy(camera.projectionMatrixInverse);
   u.uCamWorld.value.copy(camera.matrixWorld);
@@ -173,30 +180,38 @@ function updateSky(material: THREE.ShaderMaterial, p: number, camera: THREE.Pers
   const near = alt > ATM.uCloudBase.value - subject - NEAR_DECK && alt < ATM.uCloudTop.value + subject + NEAR_DECK;
   u.uFrontClouds.value = near ? 1 : 0;
   u.uSplit.value = near ? subject : 0;
+  return near;
 }
 
-/**
- * The world behind the rocket: ray-marched into a small linear (HDR) target
- * each frame, then shown full screen behind everything with the scene's tone
- * mapping. `front` draws the near clouds and the lens over everything, at
- * full resolution (it is cheap: the deck only shows while the camera is in it).
- */
-export function Sky({ progress, front = false }: { progress: MotionValue<number>; front?: boolean }) {
-  const material = useSkyMaterial(front);
-  const { size, viewport } = useThree();
-  const scale = size.width >= 1024 ? SKY_SCALE_WIDE : SKY_SCALE_PHONE;
-  const target = useFBO(Math.max(1, Math.round(size.width * viewport.dpr * scale)), Math.max(1, Math.round(size.height * viewport.dpr * scale)), {
-    type: THREE.HalfFloatType,
-    depthBuffer: false,
-    stencilBuffer: false,
-  });
-  const offscreen = useMemo(() => {
+/** A full-screen quad in its own scene, for drawing a pass into a small target. */
+function useOffscreen(material: THREE.ShaderMaterial) {
+  return useMemo(() => {
     const scene = new THREE.Scene();
     const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
     quad.frustumCulled = false;
     scene.add(quad);
     return scene;
   }, [material]);
+}
+
+/**
+ * The world around the rocket, ray-marched at a fraction of the screen's
+ * pixels into small linear (HDR) targets, then shown full screen with the
+ * scene's tone mapping: the world behind everything, and in front the near
+ * clouds plus the lens (vignette and grain) at full resolution.
+ */
+export function Sky({ progress }: { progress: MotionValue<number> }) {
+  const back = useSkyMaterial(false);
+  const front = useSkyMaterial(true);
+  const { size, viewport } = useThree();
+  const scale = size.width >= 1024 ? SKY_SCALE_WIDE : SKY_SCALE_PHONE;
+  const w = Math.max(1, Math.round(size.width * viewport.dpr * scale));
+  const h = Math.max(1, Math.round(size.height * viewport.dpr * scale));
+  const settings = { type: HALF_FLOAT_OK ? THREE.HalfFloatType : THREE.UnsignedByteType, depthBuffer: false, stencilBuffer: false };
+  const backTarget = useFBO(w, h, settings);
+  const frontTarget = useFBO(w, h, settings);
+  const backScene = useOffscreen(back);
+  const frontScene = useOffscreen(front);
   const show = useMemo(
     () =>
       new THREE.ShaderMaterial({
@@ -208,32 +223,53 @@ export function Sky({ progress, front = false }: { progress: MotionValue<number>
       }),
     [],
   );
+  const lens = useMemo(() => {
+    const m = new THREE.ShaderMaterial({
+      vertexShader: SHOW_VERT,
+      fragmentShader: LENS_FRAG,
+      uniforms: { tFront: { value: null }, uHasFront: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) }, uTime: { value: 0 } },
+      depthTest: false,
+      depthWrite: false,
+      transparent: true,
+    });
+    // Premultiplied: src + dst * (1 - srcAlpha), so the vignette can darken and the grain can brighten.
+    m.blending = THREE.CustomBlending;
+    m.blendSrc = THREE.OneFactor;
+    m.blendDst = THREE.OneMinusSrcAlphaFactor;
+    return m;
+  }, []);
 
   useFrame((state) => {
     const p = progress.get();
     const camera = state.camera as THREE.PerspectiveCamera;
     camera.updateMatrixWorld();
-    if (!front) updateAtmosphere(p, camera, state.size.height * scale, state.clock.elapsedTime);
-    updateSky(material, p, camera, state.size.width, state.size.height);
-    if (front) return;
+    updateAtmosphere(p, camera, state.size.height * scale, state.clock.elapsedTime);
+    updateSky(back, camera, state.size.width, state.size.height);
+    const near = updateSky(front, camera, state.size.width, state.size.height);
     const gl = state.gl;
     const previous = gl.getRenderTarget();
-    gl.setRenderTarget(target);
-    gl.render(offscreen, camera);
+    gl.setRenderTarget(backTarget);
+    gl.render(backScene, camera);
+    if (near) {
+      gl.setRenderTarget(frontTarget);
+      gl.render(frontScene, camera);
+    }
     gl.setRenderTarget(previous);
-    show.uniforms.tSky.value = target.texture;
+    show.uniforms.tSky.value = backTarget.texture;
+    lens.uniforms.tFront.value = frontTarget.texture;
+    lens.uniforms.uHasFront.value = near ? 1 : 0;
+    lens.uniforms.uRes.value.set(state.size.width, state.size.height);
+    lens.uniforms.uTime.value = state.clock.elapsedTime;
   });
 
-  if (front) {
-    return (
-      <mesh material={material} frustumCulled={false} renderOrder={50}>
+  return (
+    <>
+      <mesh material={show} frustumCulled={false} renderOrder={10}>
         <planeGeometry args={[2, 2]} />
       </mesh>
-    );
-  }
-  return (
-    <mesh material={show} frustumCulled={false} renderOrder={10}>
-      <planeGeometry args={[2, 2]} />
-    </mesh>
+      <mesh material={lens} frustumCulled={false} renderOrder={50}>
+        <planeGeometry args={[2, 2]} />
+      </mesh>
+    </>
   );
 }
