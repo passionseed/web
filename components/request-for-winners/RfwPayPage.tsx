@@ -6,7 +6,7 @@ import { formatThaiDate } from "@/lib/content/shift-cohort";
 import type { RfwPayRow } from "@/lib/shift/highInterestStore";
 
 import { RFW, priceLine } from "./facts";
-import { BODY_FONT, PAY_BUTTON, TEXT_LINK } from "./parts";
+import { BODY_FONT, ButtonFace, PAY_BUTTON, TEXT_LINK } from "./parts";
 import { RfwPayForm } from "./RfwPayForm";
 import { RfwPayStage, RfwPayTitle } from "./RfwPayStage";
 import { RfwTopBar } from "./RfwTopBar";
@@ -36,7 +36,7 @@ function Settled({ status }: { status: RfwPayRow["status"] }) {
         </p>
       )}
       <Link href="/request-for-winners/welcome" className={`mt-8 ${PAY_BUTTON}`} style={{ fontFamily: BODY_FONT }}>
-        ดูสิ่งที่ต้องเตรียม
+        <ButtonFace>ดูสิ่งที่ต้องเตรียม</ButtonFace>
       </Link>
     </div>
   );

@@ -1407,6 +1407,17 @@ function RoomResolution({ progress, wide, onChange }: { progress: MotionValue<nu
   return null;
 }
 
+/** Says when the scene is really on screen: models loaded, shaders built, one frame drawn. */
+function FirstFrame({ onDrawn }: { onDrawn?: () => void }) {
+  const frames = useRef(0);
+  useFrame(() => {
+    frames.current += 1;
+    // This runs before each draw, so the second call means the first frame is out.
+    if (frames.current === 2) onDrawn?.();
+  });
+  return null;
+}
+
 export function SaturnScene({
   progress,
   descent,
@@ -1415,6 +1426,7 @@ export function SaturnScene({
   labels,
   labelEls,
   onLost,
+  onDrawn,
 }: {
   progress: MotionValue<number>;
   /** 1 while the camera falls from orbit to the pad at the start, then 0. */
@@ -1424,6 +1436,8 @@ export function SaturnScene({
   wide: boolean;
   /** Called if the browser drops the WebGL context. */
   onLost?: () => void;
+  /** Called once, when the first frame is on screen. */
+  onDrawn?: () => void;
   labels: LabelSpec[];
   /** Plain DOM labels the scene positions each frame (one per entry in `labels`). */
   labelEls: React.RefObject<(HTMLElement | null)[]>;
@@ -1470,6 +1484,7 @@ export function SaturnScene({
       <RoomResolution progress={progress} wide={wide} onChange={setRoom} />
       <Sky progress={progress} />
       <Saturn progress={progress} descent={descent} labels={labels} labelEls={labelEls} />
+      <FirstFrame onDrawn={onDrawn} />
     </Canvas>
   );
 }

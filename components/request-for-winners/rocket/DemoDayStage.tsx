@@ -6,7 +6,7 @@ import { motion, useTransform, type MotionValue } from "framer-motion";
 import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
 
 import { DeadlineLine } from "../DeadlineLine";
-import { BODY_FONT, PAY_BUTTON, payLabel } from "../parts";
+import { BODY_FONT, ButtonFace, PAY_BUTTON, payLabel } from "../parts";
 import { PSeed, idleFrame, usePseedBeat, useRevealPast, type PseedFrame, type PseedStep } from "./MissionControl";
 import type { PSeedOutfitId } from "./pseedOutfits";
 import { RECT_CLASS, STAGE_SCREEN, rectVars } from "./sceneRects";
@@ -420,10 +420,10 @@ export function DemoDayFront({ reveal }: { reveal: MotionValue<number> }) {
           href="#pay"
           data-rfw-cta="demo_stage"
           tabIndex={ctaOn ? 0 : -1}
-          className={`${PAY_BUTTON} ${ctaOn ? "pointer-events-auto" : ""} !min-h-12 !px-6 !py-2.5 !text-base lg:!min-h-14 lg:!px-8 lg:!text-lg`}
+          className={`${PAY_BUTTON} ${ctaOn ? "pointer-events-auto" : ""} !min-h-12 lg:!min-h-14`}
           style={{ fontFamily: BODY_FONT }}
         >
-          {payLabel()}
+          <ButtonFace>{payLabel()}</ButtonFace>
         </a>
         {/* Wide stages seat the crowd right under the button: the date stays in the hero and by the form. */}
         <DeadlineLine className="mt-3 text-center text-xs text-[#ffd57a] lg:hidden" />

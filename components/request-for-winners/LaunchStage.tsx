@@ -3,6 +3,7 @@
 import { motion, useTransform, type MotionValue } from "framer-motion";
 import { useRef, type CSSProperties } from "react";
 
+import { RfwLoading } from "./RfwLoading";
 import { useOnScreenValue } from "./useOnScreenValue";
 import { PSeed, idleFrame, usePseedBeat, useRevealPast } from "./rocket/MissionControl";
 
@@ -102,11 +103,14 @@ const WIDE_RULES = `{--aspect:${WIDE.aspect};--hz:${WIDE.horizon};--fh:calc(var(
 /** On phones the picture is a little smaller and ends higher, so the button stands on open ground. */
 const STAGE_CSS = `
 .rfw-stage{--aspect:${TALL.aspect};--hz:${TALL.horizon};--fh:calc(var(--H) * .9);--ft:calc(var(--H) * .004);--left:calc(50vw - var(--fh) * ${TALL.aspect / 2})}
+.rfw-wait{left:50%;top:52%}
 .rfw-box{left:var(--tl);top:var(--tt);width:var(--tw);height:var(--th)}
 .rfw-band${WIDE_RULES}
+.rfw-band .rfw-wait{left:var(--rx,71vw)}
 .rfw-band .rfw-box{left:var(--wl);top:var(--wt);width:var(--ww);height:var(--wh)}
 @media ${WIDE_MEDIA}{
 .rfw-stage${WIDE_RULES}
+.rfw-wait{left:var(--rx,71vw)}
 .rfw-box{left:var(--wl);top:var(--wt);width:var(--ww);height:var(--wh)}
 }
 .rfw-stage{--fw:calc(var(--fh) * var(--aspect));--sw:max(100vw,var(--fw));--skyh:calc(max(var(--sw) / var(--aspect), var(--H) * 1.12))}
@@ -148,6 +152,8 @@ export function LaunchStage({ launch, band = false }: { launch: MotionValue<numb
   return (
     <div ref={ref} aria-hidden="true" className={`rfw-stage absolute inset-0 overflow-hidden bg-[#16100f] ${band ? "rfw-band" : ""}`}>
       <style>{STAGE_CSS}</style>
+      {/* Behind the sky: the picture covers it on arrival, so it works before any script has run. */}
+      <RfwLoading className="rfw-wait" />
       <motion.div className="rfw-sky absolute left-1/2" style={{ x: "-50%", y: air }}>
         <Still name="sky" band={band} first />
       </motion.div>

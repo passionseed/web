@@ -3,7 +3,7 @@ import Link from "next/link";
 import { trirong } from "@/components/hackathon/elemental/fonts";
 
 import { RFW, maybeThaiDate, priceLine } from "./facts";
-import { BODY_FONT, Fact, Headline, Kicker, LINE, PAY_BUTTON, Row, Section, TEXT_LINK, payLabel } from "./parts";
+import { BODY_FONT, ButtonFace, Fact, Headline, Kicker, LINE, PAY_BUTTON, Row, Section, TEXT_LINK, payLabel } from "./parts";
 import { RfwTracker } from "./RfwTracker";
 
 /** "฿499 ตลอด 4 สัปดาห์ จ่ายครั้งเดียวผ่าน PromptPay", or null while the price is unknown. */
@@ -70,9 +70,9 @@ export function RfwParentPage() {
             href="/request-for-winners#pay"
             data-rfw-cta="apply"
             className={PAY_BUTTON}
-            style={{ fontFamily: BODY_FONT, fontWeight: 600 }}
+            style={{ fontFamily: BODY_FONT }}
           >
-            {payLabel()}
+            <ButtonFace>{payLabel()}</ButtonFace>
           </Link>
           <Link href="/request-for-winners" data-rfw-cta="info" className={TEXT_LINK} style={{ fontFamily: BODY_FONT }}>
             อ่านรายละเอียดโครงการทั้งหมด

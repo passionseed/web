@@ -12,7 +12,7 @@ import { trackMetaEvent } from "@/components/shift/MetaPixel";
 import { useApplyClock } from "./applyClock";
 import { submissionId, useApplyDraft } from "./applyDraft";
 import { RFW, maybeThaiDate, priceLine } from "./facts";
-import { PAY_BUTTON } from "./parts";
+import { ButtonFace, PAY_BUTTON } from "./parts";
 import { savedPayUrl, savePayUrl } from "./payLink";
 import { RfwNextSteps } from "./RfwNextSteps";
 import { getRfwAttribution, trackRfw } from "./rfwTrack";
@@ -213,7 +213,9 @@ export function RfwQuickForm() {
         </p>
       )}
       <button type="submit" disabled={busy || !ready} className={`${PAY_BUTTON} w-full ${busy ? "opacity-60" : ""}`}>
-        {status === "leaving" ? "กำลังเปิด QR..." : busy ? "กำลังส่ง..." : price && RFW.priceBaht ? `ถัดไป: สแกน QR จ่าย ${price}` : "ส่ง"}
+        <ButtonFace busy={busy}>
+          {status === "leaving" ? "กำลังเปิด QR..." : busy ? "กำลังส่ง..." : price && RFW.priceBaht ? `ถัดไป: สแกน QR จ่าย ${price}` : "ส่ง"}
+        </ButtonFace>
       </button>
       <noscript>
         <a href={RFW.lineUrl} className="block text-base text-[#faf8f4] underline underline-offset-4">

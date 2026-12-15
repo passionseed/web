@@ -1,0 +1,93 @@
+/* The login page's buttons (components/auth/login.module.css), for these pages.
+   Copied, not composed: theirs live in the 49 KB /shift/next stylesheet, which
+   phones opening this page should not have to download. */
+
+.primary,
+.ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 3.5rem;
+  padding: 0.5rem 1.5rem;
+  border-radius: 999px;
+  font-size: 1rem;
+  line-height: 1.5;
+  text-align: left;
+  cursor: pointer;
+}
+
+.primary {
+  font-weight: 600;
+  color: #070815;
+  background: #f4f6ff;
+  transition:
+    translate 160ms ease-out,
+    box-shadow 160ms ease-out,
+    opacity 200ms ease-out,
+    transform 200ms ease-out;
+}
+
+.ghost {
+  font-weight: 500;
+  color: #f4f6ff;
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+  transition:
+    background-color 160ms ease-out,
+    box-shadow 160ms ease-out;
+}
+
+.primary svg,
+.ghost svg {
+  flex-shrink: 0;
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+.primary > svg {
+  transition: translate 160ms ease-out;
+}
+
+.primary:active {
+  translate: 0 1px;
+}
+
+.primary:disabled,
+.ghost:disabled {
+  cursor: wait;
+}
+
+.primary:focus-visible,
+.ghost:focus-visible {
+  outline: 3px solid #7fe3ff;
+  outline-offset: 5px;
+}
+
+@media (hover: hover) {
+  .primary:hover:not(:disabled) {
+    animation: lift 520ms cubic-bezier(0.05, 0.7, 0.35, 0.99) forwards;
+  }
+
+  .primary:hover:not(:disabled) > svg {
+    translate: 2px 0;
+  }
+
+  .ghost:hover {
+    background: rgba(255, 255, 255, 0.09);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22);
+  }
+}
+
+@keyframes lift {
+  to {
+    translate: 0 -2px;
+    box-shadow: 0 22px 50px -16px rgba(150, 175, 255, 0.95);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .primary:hover:not(:disabled) {
+    animation: none;
+  }
+}

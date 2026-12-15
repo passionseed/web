@@ -1,7 +1,9 @@
+import { ArrowUpRight, Loader2, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
 
+import buttons from "./buttons.module.css";
 import { RFW, SOON_TH, priceLine } from "./facts";
 
 /** Building blocks shared by the Request for Winners pages (info, parent, welcome). */
@@ -92,14 +94,22 @@ export function Headline({ children }: { children: ReactNode }) {
   );
 }
 
-/** The cream primary button. */
-export const PRIMARY_BUTTON =
-  "inline-block bg-[#f3efe6] px-7 py-4 text-lg text-[#1d211f] transition-colors hover:bg-[#ffd57a]";
 export const TEXT_LINK = "text-base text-[#e8e3d9] underline underline-offset-4 hover:text-[#faf8f4]";
 
-/** The one gold button on these pages: it always leads to paying. */
-export const PAY_BUTTON =
-  "inline-flex min-h-14 items-center justify-center bg-[#ffd57a] px-7 py-3 text-center text-lg font-semibold text-[#1b1720] transition-colors hover:bg-[#ffe3a3] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#ffd57a]";
+/** The white pill from the login page: the one main button on a screen. */
+export const PAY_BUTTON = buttons.primary;
+/** The login page's glass pill, for the second button. */
+export const GHOST_BUTTON = buttons.ghost;
+
+/** What sits inside a pill: the words on the left, an icon on the right (a spinner while busy). */
+export function ButtonFace({ children, icon: Icon = ArrowUpRight, busy = false }: { children: ReactNode; icon?: LucideIcon; busy?: boolean }) {
+  return (
+    <>
+      <span>{children}</span>
+      {busy ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Icon aria-hidden="true" />}
+    </>
+  );
+}
 
 /** "สมัครและจ่าย ฿499": the button says what it does and what it costs. */
 export function payLabel(): string {

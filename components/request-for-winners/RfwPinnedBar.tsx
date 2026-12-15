@@ -5,13 +5,13 @@ import { useEffect, useState } from "react";
 
 import { Wordmark } from "@/components/brand/Wordmark";
 
-import { BODY_FONT, PAY_BUTTON, payLabel } from "./parts";
+import { BODY_FONT, ButtonFace, PAY_BUTTON, payLabel } from "./parts";
 
 /**
  * The bar that stays on screen all the way down the main page, so paying is
  * never more than a tap away. Its button comes in once the hero's rocket
  * has gone, and the whole bar steps aside for the form at the end:
- * one gold button in view at a time, and nothing over the form.
+ * one pay button in view at a time, and nothing over the form.
  */
 export function RfwPinnedBar() {
   const [past, setPast] = useState(false);
@@ -49,10 +49,10 @@ export function RfwPinnedBar() {
           data-rfw-cta="topbar"
           aria-hidden={!pay}
           tabIndex={pay ? 0 : -1}
-          className={`${PAY_BUTTON} !min-h-11 !px-5 !py-1 !text-sm transition-[opacity,transform] duration-200 ${pay ? "pointer-events-auto" : "-translate-y-2 opacity-0"}`}
+          className={`${PAY_BUTTON} !min-h-11 !gap-2 !px-5 !py-1 !text-sm ${pay ? "pointer-events-auto" : "-translate-y-2 opacity-0"}`}
           style={{ fontFamily: BODY_FONT }}
         >
-          {payLabel()}
+          <ButtonFace>{payLabel()}</ButtonFace>
         </a>
       </div>
     </header>

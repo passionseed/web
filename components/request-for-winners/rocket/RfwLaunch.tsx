@@ -10,6 +10,7 @@ import { formatThaiDate } from "@/lib/content/shift-cohort";
 import { RFW, thaiDateWithYear } from "../facts";
 import { RFW_PROCESS } from "../journey";
 import { BODY_FONT, LINE } from "../parts";
+import { RfwLoading } from "../RfwLoading";
 import { Interstage, PART, ROCKET_H, StageOne, StageTwo, Tower, Upper, type RocketPart } from "./RocketParts";
 import { CheckScreen } from "./CheckScreen";
 import { activeCheck, checkState, type CheckState } from "./checks";
@@ -299,13 +300,14 @@ function useOnScreen(ref: React.RefObject<HTMLElement | null>) {
 }
 
 /** If the 3D scene throws (no WebGL, a failed model), the section keeps its painted sky and all of its story. */
-class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+class SceneBoundary extends Component<{ children: ReactNode; onFail: () => void }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() {
     return { failed: true };
   }
   componentDidCatch(error: unknown) {
     console.error("RFW launch scene failed; showing the painted sky instead.", error);
+    this.props.onFail();
   }
   render() {
     return this.state.failed ? null : this.props.children;
@@ -353,6 +355,9 @@ function LaunchScene({ onList }: { onList: () => void }) {
   // (twice at most); after that, stay on the painted sky rather than a frozen frame.
   const [lost, setLost] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  // True once the rocket is drawn, or never will be: the spinner goes either way.
+  const [settled, setSettled] = useState(false);
+  const settle = () => setSettled(true);
   const retry = useRef<number | null>(null);
   useEffect(() => () => {
     if (retry.current !== null) window.clearTimeout(retry.current);
@@ -363,6 +368,7 @@ function LaunchScene({ onList }: { onList: () => void }) {
     retry.current = window.setTimeout(() => {
       retry.current = null;
       setAttempt((a) => a + 1);
+      setSettled(false);
       setLost(false);
     }, 1200);
   };
@@ -438,9 +444,10 @@ function LaunchScene({ onList }: { onList: () => void }) {
             className="absolute inset-0"
             style={{ background: "linear-gradient(180deg, #06102e 0%, #0e2c86 40%, #2c66e4 74%, #86b3ff 100%)" }}
           />
+          {near && !lite && !lost && !settled && <RfwLoading className="left-1/2 top-[62%] lg:left-[68%] lg:top-1/2" />}
           {near && !lite && !lost && (
-            <SceneBoundary key={attempt}>
-              <SaturnScene progress={p} descent={descent} active={onScreen} wide={wide} labels={LABELS} labelEls={labelEls} onLost={onLost} />
+            <SceneBoundary key={attempt} onFail={settle}>
+              <SaturnScene progress={p} descent={descent} active={onScreen} wide={wide} labels={LABELS} labelEls={labelEls} onLost={onLost} onDrawn={settle} />
             </SceneBoundary>
           )}
         </motion.div>

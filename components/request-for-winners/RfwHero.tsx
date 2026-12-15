@@ -10,7 +10,7 @@ import { formatThaiDate } from "@/lib/content/shift-cohort";
 import { DeadlineLine } from "./DeadlineLine";
 import { RFW } from "./facts";
 import { LaunchStage } from "./LaunchStage";
-import { BODY_FONT, PAY_BUTTON, payLabel } from "./parts";
+import { BODY_FONT, ButtonFace, PAY_BUTTON, payLabel } from "./parts";
 
 /** What a student asks before paying: how long, from when, and what it ends with. */
 function facts(): { value: string; label: string }[] {
@@ -77,7 +77,7 @@ export function RfwHero() {
               ))}
             </dl>
             <a href="#pay" data-rfw-cta="hero" className={`${PAY_BUTTON} mt-4 w-full sm:mt-6 sm:w-auto sm:min-w-[20rem]`}>
-              {payLabel()}
+              <ButtonFace>{payLabel()}</ButtonFace>
             </a>
             <div className="mt-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-1 text-sm sm:mt-4 sm:justify-start">
               <DeadlineLine className="font-semibold text-[#ffd57a]" />

@@ -60,7 +60,7 @@ export function RfwParentShare({ className = "" }: { className?: string }) {
       <button
         type="button"
         onClick={line}
-        className="min-h-12 bg-[#06c755] px-5 py-3 text-base font-semibold text-white"
+        className="min-h-12 rounded-full bg-[#06c755] px-6 py-3 text-base font-semibold text-white"
       >
         ส่งรายละเอียดให้ผู้ปกครองทาง LINE
       </button>
