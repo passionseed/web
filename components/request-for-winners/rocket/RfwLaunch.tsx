@@ -418,7 +418,7 @@ function LaunchScene({ onList }: { onList: () => void }) {
   const copy = useTransform(p, (v) => 1 - clamp01(Math.max(missionAt(v), stageAt(v)) * 3));
 
   return (
-    <section ref={ref} className="relative h-[1000svh]" data-rfw-section="process" aria-label={`${RFW.weeks} สัปดาห์ของโครงการ`}>
+    <section ref={ref} className="relative -mt-[25svh] h-[1000svh]" data-rfw-section="process" aria-label={`${RFW.weeks} สัปดาห์ของโครงการ`}>
       <style>{`@keyframes rfw-shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}.rfw-shake{animation:rfw-shake .22s linear infinite}@media (prefers-reduced-motion: reduce){.rfw-shake{animation:none}}`}</style>
       {/* Screen readers get every chapter in order, not just the visible one. */}
       <ol className="sr-only">

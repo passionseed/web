@@ -45,7 +45,7 @@ const WIDE: Frame = {
   rocket: box(2560, 1440, 1703, 17, 176, 1048),
   podium: box(2560, 1440, 0, 1000, 2560, 440),
   flame: box(2560, 1440, 1693, 1022, 192, 418),
-  smoke: box(2560, 1440, 640, 692, 1920, 600),
+  smoke: box(2560, 1440, 640, 748, 1920, 600),
   second: [61.2, 77.1],
   third: [79.6, 81],
 };
@@ -55,7 +55,7 @@ const TALL: Frame = {
   rocket: box(1080, 2340, 449, 658, 180, 1112),
   podium: box(1080, 2340, 0, 1710, 1080, 630),
   flame: box(1080, 2340, 437, 1735, 212, 599),
-  smoke: box(1080, 2340, 0, 1432, 1080, 560),
+  smoke: box(1080, 2340, 0, 1500, 1080, 560),
   second: [27.5, 78.1],
   third: [73.6, 80.5],
 };
@@ -98,7 +98,7 @@ function Still({ name, band, style, first }: { name: string; band: boolean; styl
   );
 }
 
-const WIDE_RULES = `{--aspect:${WIDE.aspect};--hz:${WIDE.horizon};--fh:var(--H);--ft:0px;--left:calc(var(--rx, 71vw) - var(--fh) * ${WIDE.aspect} * 0.6995)}`;
+const WIDE_RULES = `{--aspect:${WIDE.aspect};--hz:${WIDE.horizon};--fh:calc(var(--H) * .972);--ft:calc(var(--H) * .022);--left:calc(var(--rx, 71vw) - var(--fh) * ${WIDE.aspect} * 0.6995)}`;
 /** On phones the picture is a little smaller and ends higher, so the button stands on open ground. */
 const STAGE_CSS = `
 .rfw-stage{--aspect:${TALL.aspect};--hz:${TALL.horizon};--fh:calc(var(--H) * .9);--ft:calc(var(--H) * .004);--left:calc(50vw - var(--fh) * ${TALL.aspect / 2})}
@@ -127,15 +127,22 @@ export function LaunchStage({ launch, band = false }: { launch: MotionValue<numb
   const cheering = useRevealPast(launch, 0.06);
   const share = (v: number) => `calc(var(--H) * ${v.toFixed(4)})`;
   // Slow off the pad, then away: the climb goes with the square of time.
-  const climb = useTransform(launch, (v) => share(-1.5 * Math.pow(clamp01((v - 0.1) / 0.75), 2)));
+  const climb = useTransform(launch, (v) => share(-1.5 * Math.pow(clamp01((v - 0.08) / 0.54), 2)));
   const flame = useTransform(launch, [0.03, 0.1], [0, 1]);
   const smoke = useTransform(launch, [0.04, 0.14], [0, 1]);
-  const roll = useTransform(launch, [0.04, 0.55], [0.5, 1.12]);
+  const roll = useTransform(launch, [0.04, 0.5], [0.5, 1.22]);
   // The camera goes up after it: the ground sinks, the sky follows more slowly.
-  const ground = useTransform(launch, (v) => share(0.2 * Math.pow(clamp01((v - 0.35) / 0.65), 1.6)));
-  const air = useTransform(launch, (v) => share(0.08 * Math.pow(clamp01((v - 0.35) / 0.65), 1.6)));
+  const ground = useTransform(launch, (v) => share(0.2 * Math.pow(clamp01((v - 0.28) / 0.6), 1.6)));
+  const air = useTransform(launch, (v) => share(0.08 * Math.pow(clamp01((v - 0.28) / 0.6), 1.6)));
   const sides = "linear-gradient(90deg, transparent 0%, #000 10%, #000 90%, transparent 100%)";
   const tail = "linear-gradient(180deg, #000 45%, transparent 96%)";
+  // Smoke thins out at both ends and settles into the ground instead of ending on a line.
+  const cloud: CSSProperties = {
+    maskImage: `${sides}, linear-gradient(180deg, #000 80%, transparent 99%)`,
+    maskComposite: "intersect",
+    WebkitMaskImage: `${sides}, linear-gradient(180deg, #000 80%, transparent 99%)`,
+    WebkitMaskComposite: "source-in",
+  };
   const stand = (wide: [number, number], tall: [number, number]) =>
     place({ left: wide[0], top: wide[1], width: 0, height: 0 }, { left: tall[0], top: tall[1], width: 0, height: 0 });
   return (
@@ -156,6 +163,11 @@ export function LaunchStage({ launch, band = false }: { launch: MotionValue<numb
           </div>
         </motion.div>
         <motion.div className="absolute inset-0 will-change-transform" style={{ y: ground }}>
+          {/* The tarmac beyond the picture's edges, in its own colour. */}
+          <div
+            className="absolute -bottom-1/4 -left-[100vw] -right-[100vw] bg-[linear-gradient(180deg,#2a2023_0%,#1e1719_45%,#1a1416_100%)]"
+            style={{ top: "calc(var(--hz) * 100% + 0.4%)" }}
+          />
           <div className="rfw-box absolute" style={place(WIDE.podium, TALL.podium)}>
             <Still name="podium" band={band} first style={{ maskImage: sides, WebkitMaskImage: sides }} />
           </div>
@@ -175,7 +187,7 @@ export function LaunchStage({ launch, band = false }: { launch: MotionValue<numb
             className="rfw-box absolute origin-[55%_90%] will-change-transform"
             style={{ ...place(WIDE.smoke, TALL.smoke), opacity: smoke, scale: roll }}
           >
-            <Still name="smoke" band={band} style={{ maskImage: sides, WebkitMaskImage: sides }} />
+            <Still name="smoke" band={band} style={cloud} />
           </motion.div>
         </motion.div>
       </div>

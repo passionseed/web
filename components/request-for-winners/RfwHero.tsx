@@ -35,7 +35,7 @@ export function RfwHero() {
   const copy = useTransform(launch, [0.04, 0.34], [1, 0]);
   const copyY = useTransform(launch, [0.04, 0.34], [0, -40]);
   const hidden = useTransform(launch, (v) => (v > 0.36 ? "hidden" : "visible"));
-  const space = useTransform(launch, [0.5, 0.96], [0, 1]);
+  const space = useTransform(launch, [0.42, 0.7], [0, 1]);
 
   return (
     <section ref={ref} data-rfw-section="hero" className="relative h-[185vh] [--H:100vh] supports-[height:100svh]:h-[185svh] supports-[height:100svh]:[--H:100svh] motion-reduce:!h-[var(--H)]">
@@ -50,7 +50,7 @@ export function RfwHero() {
         <motion.div
           aria-hidden="true"
           style={{ opacity: space }}
-          className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,#030b20_0%,#06204c_100%)] motion-reduce:hidden"
+          className="pointer-events-none absolute inset-0 bg-[#06204c] motion-reduce:hidden"
         />
         <motion.div
           style={{ opacity: copy, y: copyY, visibility: hidden }}

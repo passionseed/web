@@ -9,15 +9,17 @@ import { BODY_FONT, PAY_BUTTON, payLabel } from "./parts";
 
 /**
  * The bar that stays on screen all the way down the main page, so paying is
- * never more than a tap away. Its button comes in once the hero's own button
- * has scrolled off, and the whole bar steps aside for the form at the end:
+ * never more than a tap away. Its button comes in once the hero's rocket
+ * has gone, and the whole bar steps aside for the form at the end:
  * one gold button in view at a time, and nothing over the form.
  */
 export function RfwPinnedBar() {
   const [past, setPast] = useState(false);
   const [atForm, setAtForm] = useState(false);
   useEffect(() => {
-    const onScroll = () => setPast(window.scrollY > window.innerHeight * 0.3);
+    const hero = document.querySelector<HTMLElement>('[data-rfw-section="hero"]');
+    // In once the rocket has left the frame, so the button never sits on its flame.
+    const onScroll = () => setPast(window.scrollY > (hero?.offsetHeight ?? 0) - window.innerHeight * 1.28);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     const form = document.getElementById("pay");

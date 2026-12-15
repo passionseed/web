@@ -207,9 +207,9 @@ export function RfwPayForm({
       <div className="mt-4 bg-white p-4">
         {/* A data URL or a fixed file: next/image adds nothing here. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={qr} alt="QR PromptPay ของ PassionSeed" className="mx-auto block w-full max-w-[280px]" />
+        <img src={qr} alt="QR PromptPay ของ PassionSeed" className="mx-auto block w-full max-w-[240px]" />
         <p className="mt-1 text-center text-base font-semibold text-[#1b1720]">
-          {amountLabel} {qrSrc ? "ยอดใส่ไว้ให้แล้ว" : "ใส่ยอดเองในแอป"}
+          {qrSrc ? `ยอด ${amountLabel} ใส่ไว้ให้แล้ว` : `ใส่ยอด ${amountLabel} เองในแอป`}
         </p>
       </div>
       {/* One phone can't scan its own screen: saving the QR is the way to pay on it. */}

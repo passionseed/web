@@ -213,7 +213,7 @@ export function RfwQuickForm() {
         </p>
       )}
       <button type="submit" disabled={busy || !ready} className={`${PAY_BUTTON} w-full ${busy ? "opacity-60" : ""}`}>
-        {status === "leaving" ? "กำลังเปิด QR..." : busy ? "กำลังส่ง..." : price && RFW.priceBaht ? `ไปสแกน QR จ่าย ${price}` : "ส่ง"}
+        {status === "leaving" ? "กำลังเปิด QR..." : busy ? "กำลังส่ง..." : price && RFW.priceBaht ? `ถัดไป: สแกน QR จ่าย ${price}` : "ส่ง"}
       </button>
       <noscript>
         <a href={RFW.lineUrl} className="block text-base text-[#faf8f4] underline underline-offset-4">

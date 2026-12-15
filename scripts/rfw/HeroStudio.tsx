@@ -545,7 +545,7 @@ const TRAIL_FRAG = /* glsl */ `
     vec2 off = p.xz - path(y);
     float r = length(off) / R;
     if (r > 1.7) return 0.0;
-    float d = 1.1 - r - 0.9 * lobes(vec3(off.x / R * 0.75, y * 0.045 + 2.0 * log(1.0 + y * 0.02), off.y / R * 0.75) + 4.0);
+    float d = 1.06 - r - 0.62 * lobes(vec3(off.x / R * 1.15, y * 0.09 + 3.0 * log(1.0 + y * 0.02), off.y / R * 1.15) + 4.0);
     return clamp(d * 2.4, 0.0, 1.0);
   }
   void main() {

@@ -106,10 +106,10 @@ export function RfwCalendar() {
               ))}
               {week.isBreak && (
                 <span
-                  className="pointer-events-none absolute inset-0 flex items-center justify-center text-sm text-[#e8e3d9]"
+                  className="pointer-events-none absolute inset-x-0 bottom-0.5 text-center text-[11px] leading-none text-[#e8e3d9] sm:bottom-2 sm:text-sm"
                   style={{ fontFamily: BODY_FONT }}
                 >
-                  <span className="bg-[#05060c] px-3 py-1">หยุดปีใหม่</span>
+                  หยุดปีใหม่
                 </span>
               )}
             </div>

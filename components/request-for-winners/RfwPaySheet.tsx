@@ -15,7 +15,10 @@ export function offerLine(): string {
   return [`${RFW.weeks} สัปดาห์`, RFW.startsOn && `เริ่ม ${formatThaiDate(RFW.startsOn)}`, RFW.payTh].filter(Boolean).join(" · ");
 }
 
-/** The price and what it covers, at the top of both forms. */
+/** The whole way to paid, before anyone starts typing. */
+const STEPS = ["กรอกชื่อกับเบอร์", "สแกน QR จ่าย", "อัปโหลดสลิป"];
+
+/** The price, what it covers and the three steps, at the top of both forms. */
 export function Offer({ heading = "h2" }: { heading?: "h2" | "p" }) {
   const Tag = heading;
   const price = priceLine(RFW.priceBaht);
@@ -32,6 +35,14 @@ export function Offer({ heading = "h2" }: { heading?: "h2" | "p" }) {
       <p className="mt-1 text-sm text-[#e8e3d9]" style={{ fontFamily: BODY_FONT }}>
         {offerLine()}
       </p>
+      <ol className="mt-4 flex justify-between gap-2 border-y border-[#f3efe6]/15 py-2.5 text-[0.8rem] text-[#e8e3d9]" style={{ fontFamily: BODY_FONT }}>
+        {STEPS.map((step, i) => (
+          <li key={step} className="whitespace-nowrap">
+            <span className="mr-1 font-semibold text-[#ffd57a]">{i + 1}</span>
+            {step}
+          </li>
+        ))}
+      </ol>
     </div>
   );
 }

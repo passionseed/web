@@ -8,7 +8,7 @@ import type { RfwPayRow } from "@/lib/shift/highInterestStore";
 import { RFW, priceLine } from "./facts";
 import { BODY_FONT, PAY_BUTTON, TEXT_LINK } from "./parts";
 import { RfwPayForm } from "./RfwPayForm";
-import { RfwPayStage } from "./RfwPayStage";
+import { RfwPayStage, RfwPayTitle } from "./RfwPayStage";
 import { RfwTopBar } from "./RfwTopBar";
 import { RfwTracker } from "./RfwTracker";
 import { firstSessionLine } from "./RfwWelcomePage";
@@ -91,7 +91,7 @@ export function RfwPayPage({ token, row, qrSrc }: { token: string; row: RfwPayRo
             {RFW.name}
           </p>
           <h1 className="mt-1 text-3xl sm:text-5xl" style={{ fontFamily: EL_FONT.display, fontWeight: 300, lineHeight: 1.2 }}>
-            {sent || !open ? "สถานะการสมัคร" : "จ่ายค่าเข้าร่วม"}
+            {open ? <RfwPayTitle sent={sent}>จ่ายค่าเข้าร่วม</RfwPayTitle> : "สถานะการสมัคร"}
           </h1>
           {row.firstName && (
             <p className="mt-2 text-base text-[#f3efe6]" style={{ fontFamily: BODY_FONT }}>

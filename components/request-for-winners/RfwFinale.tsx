@@ -9,8 +9,6 @@ import { BODY_FONT } from "./parts";
 import { Offer } from "./RfwPaySheet";
 import { RfwQuickForm } from "./RfwQuickForm";
 
-const STEPS = ["กรอกชื่อกับเบอร์", "สแกน QR จ่ายด้วยแอปธนาคาร", "อัปโหลดสลิป"];
-
 /**
  * The last screen: the same podium at dusk, the rocket gone and its trail
  * still in the sky, next to the form that pays. The picture is a still from
@@ -19,7 +17,7 @@ const STEPS = ["กรอกชื่อกับเบอร์", "สแกน
 export function RfwFinale() {
   return (
     <section className="relative overflow-hidden bg-[#17131a]">
-      <div aria-hidden="true" className="absolute inset-x-0 top-0 h-screen supports-[height:100svh]:h-[100svh] lg:!h-full">
+      <div aria-hidden="true" className="absolute inset-x-0 top-0 h-[76vh] supports-[height:100svh]:h-[76svh] lg:!h-full">
         <picture>
           <source media="(min-width: 1024px)" srcSet="/request-for-winners/hero/wide-after.webp" />
           {/* Already sized and compressed: next/image adds nothing here. */}
@@ -40,7 +38,7 @@ export function RfwFinale() {
         <div className="lg:w-[27rem]">
           {/* Phones: the picture gets its own screen, words in the dark above it, the form on the ground below. */}
           <p
-            className="h-[84vh] supports-[height:100svh]:h-[84svh] pt-24 text-[#faf8f4] [text-shadow:0_2px_24px_rgba(20,14,40,0.7)] lg:h-auto lg:pb-7 lg:pt-0"
+            className="h-[58vh] supports-[height:100svh]:h-[58svh] pt-20 text-[#faf8f4] [text-shadow:0_2px_24px_rgba(20,14,40,0.7)] lg:h-auto lg:pb-7 lg:pt-0"
             style={{ fontFamily: EL_FONT.display, fontSize: "clamp(1.9rem, 3vw, 2.5rem)", fontWeight: 300, lineHeight: 1.25 }}
           >
             <span className="block">ชนะมาแล้ว</span>
@@ -48,14 +46,6 @@ export function RfwFinale() {
           </p>
           <div id="pay" data-rfw-section="pay" className="scroll-mt-20 border-t-2 border-[#ffd57a] bg-[#17131d] p-5 sm:p-8">
           <Offer />
-          <ol className="mt-5 grid grid-cols-3 gap-3 border-y border-[#f3efe6]/15 py-3 text-xs leading-snug text-[#e8e3d9]" style={{ fontFamily: BODY_FONT }}>
-            {STEPS.map((step, i) => (
-              <li key={step}>
-                <span className="mr-1 font-semibold text-[#ffd57a]">{i + 1}</span>
-                {step}
-              </li>
-            ))}
-          </ol>
           <div className="mt-5">
             <RfwQuickForm />
           </div>

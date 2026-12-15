@@ -30,7 +30,7 @@ function questions(): Question[] {
     },
     {
       key: "pay",
-      q: "จ่ายอย่างไร",
+      q: "จ่ายยังไง",
       a: (
         <>
           {price} ตลอด {RFW.weeks} สัปดาห์ {RFW.payTh} กรอกชื่อกับเบอร์ สแกน QR แล้วอัปโหลดสลิปบนเว็บนี้ ทีมตรวจสลิปแล้วส่งลิงก์เข้า
@@ -64,7 +64,7 @@ function questions(): Question[] {
     },
     {
       key: "ask",
-      q: "PassionSeed ขออะไรกลับ",
+      q: `นอกจาก ${price} PassionSeed ขออะไรอีกไหม`,
       a: "เล่าประสบการณ์ของคุณให้คนอื่นฟัง และช่วยบอกต่อ PassionSeed",
     },
     {
