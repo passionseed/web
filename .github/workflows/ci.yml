@@ -13,6 +13,16 @@ concurrency:
 permissions:
   contents: read
 
+# What the Elemental database jobs (elemental-sql, elemental-int) read: the
+# migrations their test database loads, the SQL and integration tests, and
+# every repo file those tests import, directly or not (169 files on
+# 2026-12-15, found by bundling the *.int.test.ts files with esbuild). The
+# certificate and page work in app/, components/ and lib/hackathon/ is not
+# among them. If an integration test starts importing from somewhere new,
+# add that path here.
+env:
+  ELEMENTAL_TEST_PATHS: '^(supabase/migrations/[^/]*(elemental|hackathon|whiteboard)[^/]*\.sql$|supabase/tests/elemental/|scripts/elemental|scripts/lib/shift-quest-roles\.ts$|jest\.elemental-int\.config\.js$|bot/src/(elemental/|quests/|commands\.ts$|db\.ts$|pg\.ts$)|bot/assets/|lib/elemental/|lib/shift-island/|lib/content/shift-cohort\.ts$|components/hackathon/poster/elemental/facts\.ts$|package\.json$|pnpm-lock\.yaml$|\.github/workflows/ci\.yml$)'
+
 # How the run stays short: every job starts at once and the slowest one sets
 # the wall time, so each job is kept near the same length.
 # - Checkouts skip the marketing renders in output/ (images and video, more
@@ -224,6 +234,24 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The pull request's merge commit and its first parent, main's tip.
+          fetch-depth: 2
+
+      # Elemental is over: a pull request runs this job's checks only when it
+      # changes a file in ELEMENTAL_TEST_PATHS (top of this file). main runs
+      # them on every push.
+      - name: Did Elemental files change?
+        id: changes
+        run: |
+          if [ "${{ github.event_name }}" != pull_request ] || ! git rev-parse -q --verify HEAD^2 >/dev/null; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          elif grep -qE "$ELEMENTAL_TEST_PATHS" <<<"$(git diff --name-only HEAD^1 HEAD)"; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No Elemental files changed; skipping."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
 
       # supabase db push refuses a migration older than the newest one applied,
       # and production runs what main has. So every elemental migration main
@@ -254,18 +282,22 @@ jobs:
           exit "$status"
 
       - uses: pnpm/action-setup@v4
+        if: steps.changes.outputs.run == 'true'
         with:
           version: 10
 
       - uses: actions/setup-node@v4
+        if: steps.changes.outputs.run == 'true'
         with:
           node-version: 22
           cache: pnpm
 
       - name: Install dependencies
+        if: steps.changes.outputs.run == 'true'
         run: pnpm install --frozen-lockfile
 
       - name: Elemental SQL tests on Postgres 15
+        if: steps.changes.outputs.run == 'true'
         run: pnpm test:db:elemental
         env:
           ELEMENTAL_PG_BACKEND: docker
@@ -279,23 +311,46 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The pull request's merge commit and its first parent, main's tip.
+          fetch-depth: 2
+
+      # Elemental is over: a pull request runs this job's checks only when it
+      # changes a file in ELEMENTAL_TEST_PATHS (top of this file). main runs
+      # them on every push.
+      - name: Did Elemental files change?
+        id: changes
+        run: |
+          if [ "${{ github.event_name }}" != pull_request ] || ! git rev-parse -q --verify HEAD^2 >/dev/null; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          elif grep -qE "$ELEMENTAL_TEST_PATHS" <<<"$(git diff --name-only HEAD^1 HEAD)"; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No Elemental files changed; skipping."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
 
       - uses: pnpm/action-setup@v4
+        if: steps.changes.outputs.run == 'true'
         with:
           version: 10
 
       - uses: actions/setup-node@v4
+        if: steps.changes.outputs.run == 'true'
         with:
           node-version: 22
           cache: pnpm
 
       - name: Install dependencies
+        if: steps.changes.outputs.run == 'true'
         run: pnpm install --frozen-lockfile
 
       - name: Pull Postgres 15
+        if: steps.changes.outputs.run == 'true'
         run: docker pull -q postgres:15-alpine
 
       - name: Elemental integration tests
+        if: steps.changes.outputs.run == 'true'
         run: pnpm test:elemental:integration
         env:
           ELEMENTAL_PG_BACKEND: docker
