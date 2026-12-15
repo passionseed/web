@@ -25,7 +25,6 @@ import { Sky } from "./Sky";
 export const SATURN_URL = "/request-for-winners/saturn-v.glb";
 /** The pad: mobile launcher platform and the red launch umbilical tower (./pad.sculta). */
 export const PAD_URL = "/request-for-winners/pad.glb";
-const PSEED_FRAMES = ["idle", "talk", "blink", "flick", "wink", "cheer"] as const;
 
 const ease = (t: number) => t * t * (3 - 2 * t);
 
@@ -962,7 +961,7 @@ function useCleanClone(url: string) {
     if (size.z > size.y * 1.05) root.rotation.x = -Math.PI / 2;
     root.updateMatrixWorld(true);
     return root;
-  }, [scene, url]);
+  }, [scene]);
 }
 
 /** When each part leaves, and how it moves away (see releasedMatrix). */
