@@ -14,18 +14,31 @@ import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
 import { RFW_PROCESS } from "../journey";
 import { BODY_FONT } from "../parts";
 import { CHECK_RUNS, checkState, type CheckState } from "./checks";
+import {
+  ALT_AT,
+  ALT_KM,
+  END_S,
+  FLIGHT_EVENTS,
+  SPEED_AT,
+  SPEED_KMH,
+  metAt,
+  mmss,
+} from "./LaunchHud";
+import { PSEED_OUTFIT_SHEET, type PSeedOutfitId } from "./pseedOutfits";
 import { MISSION_SCREEN, RECT_CLASS, rectVars } from "./sceneRects";
 
 /**
  * Shot 5, "Prepare for launch": the rocket canvas becomes the main wall screen
- * of a quiet mission control room. MissionControlBack sits behind the canvas
- * (wall, ceiling lights, side screens, the main screen's bezel);
- * MissionControlFront sits in front of it (P'Seed operators at the far desks,
- * and five console screens, one per "prepare for launch" item).
+ * of a dark mission control room, lit only by its screens. MissionControlBack
+ * sits behind the canvas (wall, ceiling, four wall screens with this flight's
+ * telemetry, the main screen's bezel); MissionControlFront sits in front of it
+ * (P'Seed flight controllers at the far desk, and five console screens, one
+ * per "prepare for launch" item).
  *
  * `reveal` runs 0..1: at 0 nothing shows, at 1 the room is in place. The
  * parent should have the canvas inside MISSION_SCREEN by about 0.6, when the
- * bezel starts to fade in.
+ * bezel starts to fade in. `progress` is the launch's scroll progress p: the
+ * wall screens read the same Apollo 11 tables as the launch HUD.
  */
 
 const INK = "#03040b";
@@ -35,19 +48,19 @@ const CYAN = EL.toxicCyan;
 const FLAME = EL.flame;
 
 // ---------------------------------------------------------------------------
-// P'Seed, the mascot (public/brand/pseed). Frames come from the kit's sheet,
-// never redrawn; the art is a 32-pixel grid, so it only ever shows at whole
-// steps of it (32, 64, 96, 128 px) with pixelated scaling.
+// P'Seed, the mascot (public/brand/pseed). Frames come from the kit's sheets
+// (the host, or a seed in an outfit: ./pseedOutfits), never redrawn; the art
+// is a 32-pixel grid, so it only ever shows at whole steps of it (32, 64, 96,
+// 128 px) with pixelated scaling, the light overlay's mask included.
 
-const SHEET = "/brand/pseed/pseed-sheet.png";
 const FRAME_INDEX = { idle: 0, talk: 1, blink: 2, flick: 3, wink: 4, cheer: 5 } as const;
 export type PseedFrame = keyof typeof FRAME_INDEX;
 /** Multiples of P'Seed's 32-pixel grid. */
 export type PseedStep = 1 | 2 | 3 | 4;
 
-function sheetAt(frame: PseedFrame) {
+function sheetAt(sheet: PSeedOutfitId, frame: PseedFrame) {
   return {
-    image: `url(${SHEET})`,
+    image: `url(${PSEED_OUTFIT_SHEET[sheet]})`,
     size: "calc(var(--p) * 6) var(--p)",
     position: `calc(var(--p) * ${-FRAME_INDEX[frame]}) 0`,
   };
@@ -55,6 +68,7 @@ function sheetAt(frame: PseedFrame) {
 
 /**
  * One P'Seed. `step` is its size below 1024px, `wideStep` from 1024px up.
+ * `sheet` picks the outfit (default: the host with the mic).
  * `light` is a CSS background laid over the character only (screen light on
  * its face); `dim` darkens it to the room; `silhouette` turns it into a dark
  * shape with a lit rim, for an audience seen from behind.
@@ -63,6 +77,7 @@ export function PSeed({
   frame,
   step,
   wideStep = step,
+  sheet: outfit = "host",
   light,
   dim = 1,
   silhouette,
@@ -72,13 +87,14 @@ export function PSeed({
   frame: PseedFrame;
   step: PseedStep;
   wideStep?: PseedStep;
+  sheet?: PSeedOutfitId;
   light?: string;
   dim?: number;
   silhouette?: string;
   className?: string;
   style?: CSSProperties;
 }) {
-  const sheet = sheetAt(frame);
+  const sheet = sheetAt(outfit, frame);
   const vars = { "--pn": `${step * 32}px`, "--pw": `${wideStep * 32}px` } as CSSProperties;
   const filter = silhouette
     ? `brightness(0) drop-shadow(0 -1px 0 ${silhouette})`
@@ -107,6 +123,7 @@ export function PSeed({
           className="absolute inset-0"
           style={{
             background: light,
+            imageRendering: "pixelated",
             WebkitMaskImage: sheet.image,
             WebkitMaskSize: sheet.size,
             WebkitMaskPosition: sheet.position,

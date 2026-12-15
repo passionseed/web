@@ -44,6 +44,8 @@ type Group = keyof typeof SPAN;
 const mid = (g: Group) => (SPAN[g][0] + SPAN[g][1]) / 2;
 /** Hull radius at the top of each group, where the crane's slings attach. */
 const RADIUS: Record<Group, number> = { stage1: 5.1, interstage: 5.1, stage2: 5.1, upper: 3.3, tower: 1.2 };
+/** Where the swing arms hinge on the tower (pad.sculta: 14.6 m arms centred at x -12.6). */
+const ARM_HINGE_X = -19.9;
 const craneMaterial = new THREE.MeshStandardMaterial({ color: "#2a2b2d", roughness: 0.5, metalness: 0.7 });
 
 /* ------------------------------ exhaust ------------------------------ */
@@ -877,7 +879,7 @@ function crewList(): CrewMember[] {
     const along = (PHONE ? 0.62 : 0.74) + 0.035 * (i % 4) + (i > 6 ? 0.03 : 0);
     const spread = (i - 5) * 9 + (i % 2 ? 3 : -2);
     const at = cam.clone().multiplyScalar(along).add(side.clone().multiplyScalar(spread));
-    crew.push({ pos: [at.x, -7.6, at.z], size: 7 + (i % 3), cheer: [0.19, 0.3], phase: i * 0.37, outfit: fans[i % fans.length] });
+    crew.push({ pos: [at.x, -7.6, at.z], size: 5 + (i % 3) * 0.8, cheer: [0.19, 0.3], phase: i * 0.37, outfit: fans[i % fans.length] });
   }
   return crew;
 }
@@ -991,6 +993,11 @@ function Saturn({
 }) {
   const root = useCleanClone(SATURN_URL);
   const pad = useCleanClone(PAD_URL);
+  // The seven swing arms (pad.sculta arm0..arm6), hinged at the tower's face.
+  const arms = useMemo(
+    () => Array.from({ length: 7 }, (_, i) => pad.getObjectByName(`arm${i}`)).filter((arm): arm is THREE.Object3D => !!arm),
+    [pad],
+  );
   const stickers = useStickers();
   const crew = useMemo(() => crewList(), []);
   const pseed = usePseedSheets(crew);
@@ -1126,6 +1133,12 @@ function Saturn({
       stagingLight.current.intensity = 900 * fire + 260 * j2 * (0.9 + 0.1 * Math.sin(time * 37));
       stagingLight.current.color.setRGB(1, 0.62 + 0.3 * (j2 / (fire + j2 + 1e-3)), 0.32 + 0.6 * (j2 / (fire + j2 + 1e-3)));
     }
+    // Swing arms retract at T-0, bottom to top, swinging round the tower face and away from the stack.
+    arms.forEach((arm, i) => {
+      const a = 1.35 * ease(fkey(p, [0.186 + 0.0012 * i, 0.192 + 0.0012 * i], [0, 1]));
+      arm.rotation.y = a;
+      arm.position.set(ARM_HINGE_X - ARM_HINGE_X * Math.cos(a), 0, ARM_HINGE_X * Math.sin(a));
+    });
     SURFACE.uSoot.value = fkey(p, [0.185, 0.3], [0, 1]);
     SURFACE.uFrost.value = fkey(p, [0.158, 0.175, 0.198, 0.235], [0, 1, 1, 0]);
     // Space: harder light, less sky fill.
