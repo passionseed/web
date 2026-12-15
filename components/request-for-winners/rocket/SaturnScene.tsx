@@ -812,7 +812,7 @@ const STICKERS = [
   {
     id: "next-decade",
     group: "stage1" as Group,
-    url: "/hackathon/elemental/press/the-next-decade-light.png",
+    url: "/request-for-winners/sticker-next-decade.webp",
     imageAspect: 4096 / 1636,
     turn: false,
     radius: 5.09,
@@ -824,7 +824,7 @@ const STICKERS = [
   {
     id: "passionseed",
     group: "upper" as Group,
-    url: "/passion-seed-logo.png",
+    url: "/request-for-winners/sticker-passionseed.webp",
     imageAspect: 1,
     turn: true,
     radius: 3.35,
@@ -839,7 +839,8 @@ function useStickers() {
   return useMemo(
     () =>
       STICKERS.map((spec) => {
-        const sticker = logoSticker(spec.url, spec.imageAspect, spec.turn);
+        // Phones get half-size sticker canvases: a quarter of the texture memory, still sharp at phone sizes.
+        const sticker = logoSticker(spec.url, spec.imageAspect, spec.turn, PHONE ? 512 : 1024);
         return {
           ...spec,
           geometry: stickerGeometry(spec.radius, spec.phi, spec.width, spec.width / sticker.aspect),
