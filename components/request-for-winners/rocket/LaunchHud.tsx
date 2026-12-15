@@ -12,10 +12,13 @@ import { BODY_FONT } from "../parts";
 /**
  * Launch webcast telemetry along the bottom of the pinned launch stage:
  * speed and altitude gauges on the left (from 640px), the mission clock and
- * the flight timeline in the centre. Every number is Apollo 11's: max Q at
- * T+1:23, first stage cutoff (MECO) at 2:41, separation at 2:45, second stage
- * cutoff at 9:08, orbit at 11:39. Under the timeline the program's two phases
- * map the flight onto the 4 weeks.
+ * the flight timeline in the centre. Every number is Apollo 11's (AS-506
+ * flight evaluation): max Q at T+1:23, first stage cutoff (MECO) at 2:41,
+ * separation at 2:42, second stage cutoff at 9:08, orbit at 11:39. Under the
+ * timeline the program's two phases map the flight onto the 4 weeks.
+ *
+ * The flight tables and FLIGHT_EVENTS are exported: mission control's wall
+ * screens plot the same flight.
  *
  * Everything is driven by motion values, so scrolling never re-renders React.
  */
@@ -25,17 +28,32 @@ const CYAN = EL.toxicCyan;
 const GOLD = EL.flameCore;
 
 /** Mission elapsed seconds against scroll progress. */
-const MET_AT = [0.2, 0.56, 0.87, 1];
-const MET_S = [0, 161, 548, 699];
+export const MET_AT = [0.2, 0.56, 0.87, 1];
+export const MET_S = [0, 161, 548, 699];
 /** The last seconds of the countdown, before lift-off at p 0.2. */
 const COUNT_AT = [0.17, 0.2];
 const COUNT_S = [9, 0];
-const SPEED_AT = [0.2, 0.25, 0.3, 0.4, 0.56, 0.6, 0.87, 1];
-const SPEED_KMH = [0, 180, 800, 3200, 9900, 9600, 24500, 28000];
-const ALT_AT = [0.2, 0.3, 0.36, 0.42, 0.56, 0.87, 1];
-const ALT_KM = [0, 2.1, 10, 25, 68, 171, 185];
+export const SPEED_AT = [0.2, 0.25, 0.3, 0.4, 0.56, 0.6, 0.87, 1];
+export const SPEED_KMH = [0, 180, 800, 3200, 9900, 9600, 24500, 28000];
+export const ALT_AT = [0.2, 0.3, 0.36, 0.42, 0.56, 0.87, 1];
+export const ALT_KM = [0, 2.1, 10, 25, 68, 171, 185];
 
-const END_S = MET_S[MET_S.length - 1];
+export const END_S = MET_S[MET_S.length - 1];
+
+/**
+ * Apollo 11's flight events, mission elapsed seconds (AS-506 flight
+ * evaluation, rounded down). `short` fits a 70px wall screen.
+ */
+export const FLIGHT_EVENTS: { s: number; label: string; short: string }[] = [
+  { s: 0, label: "LIFTOFF", short: "LIFTOFF" },
+  { s: 83, label: "MAX-Q", short: "MAX-Q" },
+  { s: 161, label: "MECO", short: "MECO" },
+  { s: 162, label: "STAGE SEP", short: "SEP" },
+  { s: 164, label: "S-II IGNITION", short: "S-II IGN" },
+  { s: 197, label: "LET JETTISON", short: "LET JETT" },
+  { s: 460, label: "S-II CENTER CUTOFF", short: "S-II CECO" },
+  { s: 548, label: "S-II CUTOFF", short: "SECO" },
+];
 
 /** Shown from p 0.17 to 0.655 (the climb) and 0.875 to 0.945 (orbit); the rooms take the screen between. */
 const SHOW_AT = [0.17, 0.18, 0.645, 0.655, 0.875, 0.885, 0.935, 0.945];
@@ -45,12 +63,21 @@ const SHOW = [0, 1, 1, 0, 0, 1, 1, 0];
  * Piecewise linear, clamped: the same as `key` in ./flightRig, kept here so
  * this overlay does not pull three.js into the page's first load.
  */
-function between(x: number, at: readonly number[], v: readonly number[]): number {
+export function between(x: number, at: readonly number[], v: readonly number[]): number {
   if (x <= at[0]) return v[0];
   for (let i = 1; i < at.length; i++) {
     if (x <= at[i]) return v[i - 1] + ((v[i] - v[i - 1]) * (x - at[i - 1])) / (at[i] - at[i - 1]);
   }
   return v[v.length - 1];
+}
+
+/** Mission elapsed seconds at scroll progress p (0 before lift-off). */
+export const metAt = (p: number) => between(p, MET_AT, MET_S);
+
+/** 161 to "02:41". */
+export function mmss(seconds: number): string {
+  const s = Math.max(0, Math.floor(seconds));
+  return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 }
 
 function hms(seconds: number): string {
@@ -66,12 +93,16 @@ function clockAt(p: number): string {
 const pct = (s: number) => `${(s / END_S) * 100}%`;
 
 type Align = "start" | "center" | "end";
-/** `low` sits one row nearer the bar, clear of its neighbours' labels. */
+/**
+ * `low` sits one row nearer the bar, clear of its neighbours' labels. MECO and
+ * stage separation are one second apart (about 2px on the bar), so they share
+ * one tick and one label. Checked at 350px (phone) and 520px bars: every label
+ * keeps at least 5px from the next one on its row.
+ */
 const EVENTS: { s: number; label: string; align: Align; low?: boolean }[] = [
   { s: 0, label: "LIFTOFF", align: "start" },
   { s: 83, label: "MAX-Q", align: "center", low: true },
-  { s: 161, label: "MECO", align: "end" },
-  { s: 165, label: "STAGE SEP", align: "start" },
+  { s: 161, label: "MECO · STAGE SEP", align: "start" },
   { s: 548, label: "SECO", align: "center" },
   { s: 699, label: "ORBIT", align: "end" },
 ];
@@ -110,7 +141,7 @@ function Timeline({ progress }: { progress: MotionValue<number> }) {
   const demo = RFW.demoDayOn ? formatThaiDate(RFW.demoDayOn) : null;
   const phases = [
     { index: 0, from: 0, to: 161, color: CYAN },
-    { index: 1, from: 165, to: 548, color: GOLD },
+    { index: 1, from: 164, to: 548, color: GOLD },
   ] as const;
   return (
     <div className="w-full">

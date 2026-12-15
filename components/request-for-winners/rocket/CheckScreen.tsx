@@ -1,7 +1,14 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { motion, useMotionValueEvent, useReducedMotion, type MotionValue, type Transition } from "framer-motion";
+import {
+  motion,
+  useMotionValueEvent,
+  useReducedMotion,
+  useTransform,
+  type MotionValue,
+  type Transition,
+} from "framer-motion";
 
 import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
 
@@ -11,7 +18,9 @@ import { CHECK_RUNS, activeCheck, checkState, type CheckState } from "./checks";
 /**
  * Stage 1's live checks ("Test viability") as one monitor. It shows the check
  * that is running (activeCheck) and reacts to its state:
- *   pending   standby: the faint grid only
+ *   pending   standby, before the first check: the five checks queued as
+ *             dim thumbnails of their graphics, and check 1 arming, its bar
+ *             filling with the scroll until the run starts
  *   checking  the graphic draws itself in while a scan line sweeps
  *   failed    the graphic jolts and dims under a red cross; the retry redraws it
  *   passed    a cyan tick in the corner once the graphic has finished drawing
@@ -30,6 +39,9 @@ const RED = "#ff6b5a";
 
 const CHECKS = RFW_PROCESS[0].checks;
 const COUNT = CHECKS.length;
+
+/** The chapter (and this screen) comes in at p 0.235; check 1 arms from there until its run starts. */
+const ARM_FROM = 0.235;
 
 /** Every graphic finishes drawing within this time; the pass stamp waits for it. */
 const DRAW_MS = 1250;
@@ -423,6 +435,51 @@ function Stamp({ kind, instant }: { kind: "passed" | "failed"; instant: boolean 
   );
 }
 
+/**
+ * Before the first check: the five queued as small, dim thumbnails of their
+ * graphics (fully drawn, no motion), numbered, with check 1 outlined and its
+ * arming bar filling with the scroll up to the moment the run starts.
+ */
+function Standby({ progress }: { progress: MotionValue<number> }) {
+  const arm = useTransform(progress, [ARM_FROM, CHECK_RUNS[0].start], [0, 1]);
+  return (
+    <div className="absolute inset-x-[5%] bottom-[7%] top-[6%] flex flex-col" style={{ fontFamily: EL_FONT.mono }}>
+      <p className="flex items-baseline justify-between whitespace-nowrap text-[9px] uppercase leading-none tracking-[0.08em] sm:text-[10px]">
+        <span style={{ color: CREAM, opacity: 0.5 }}>{COUNT} checks queued</span>
+        <span style={{ color: CREAM, opacity: 0.5 }}>0/{COUNT}</span>
+      </p>
+      <div className="mt-auto grid grid-cols-5 gap-1.5 sm:gap-2">
+        {GRAPHICS.map((Graphic, i) => (
+          <div key={i} className="flex flex-col gap-1">
+            <div
+              className="relative aspect-[2/1] p-[2px]"
+              style={{ boxShadow: `inset 0 0 0 1px ${i === 0 ? `${CYAN}b3` : `${CREAM}1f`}` }}
+            >
+              <div className="h-full w-full" style={{ opacity: i === 0 ? 0.55 : 0.22 }}>
+                <Graphic instant />
+              </div>
+            </div>
+            <span className="text-[8px] leading-none sm:text-[9px]" style={{ color: i === 0 ? CYAN : CREAM, opacity: i === 0 ? 1 : 0.4 }}>
+              {i + 1}
+            </span>
+          </div>
+        ))}
+      </div>
+      <div className="mt-auto">
+        <p className="flex items-baseline justify-between whitespace-nowrap text-[8px] uppercase leading-none tracking-[0.08em] sm:text-[9px]">
+          <span style={{ color: CYAN }}>Arming check 1</span>
+          <span className="truncate pl-2" style={{ color: CREAM, opacity: 0.5 }}>
+            {CHECKS[0].en}
+          </span>
+        </p>
+        <div className="relative mt-1.5 h-px" style={{ background: `${CREAM}24` }}>
+          <motion.div className="absolute inset-0 origin-left" style={{ background: CYAN, scaleX: arm }} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /** Size it with `className` if needed; by default 232, 272 and 320 px wide (phones, sm, lg). */
 export function CheckScreen({ progress, className = "" }: { progress: MotionValue<number>; className?: string }) {
   const instant = useReducedMotion() ?? false;
@@ -464,6 +521,7 @@ export function CheckScreen({ progress, className = "" }: { progress: MotionValu
         boxShadow: `0 0 0 1px ${CREAM}14`,
       }}
     >
+      {!live && <Standby progress={progress} />}
       {live && (
         <>
           <p

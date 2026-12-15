@@ -1,12 +1,14 @@
-import { useImperativeHandle, useLayoutEffect, useMemo, useRef, type Ref } from "react";
-import { Canvas, useFrame } from "@react-three/fiber";
-import { Environment, useGLTF } from "@react-three/drei";
+import { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type Ref } from "react";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { Environment, PerformanceMonitor, useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import type { MotionValue } from "framer-motion";
 
 import { cameraAt, flightPos, flightVel, key as fkey, LIFTOFF, releasedMatrix, vehicleMatrix, wobble } from "./flightRig";
 import { holoMaterial, logoSticker, stickerGeometry } from "./holoStickers";
-import { ATM, ATM_GLSL, SUN_COLOR, SUN_DIR, SUN_INTENSITY, worldScale } from "./atmosphere";
+import { ATM, ATM_GLSL, descentScale, HALF_FLOAT_OK, sceneScale, SUN_COLOR, SUN_DIR, SUN_INTENSITY, VIEW } from "./atmosphere";
+import { canvasScaleAt, stageAt } from "./sceneRects";
+import { PSEED_SHEET_FRAMES, pseedOutfitGrid, pseedOutfitPalette, type PSeedOutfitId } from "./pseedOutfits";
 import { addSurfaceDetail, surfaceFor, trussDepthMaterial, type SurfaceUniforms } from "./surfaceDetail";
 import { Sky } from "./Sky";
 
@@ -23,9 +25,11 @@ import { Sky } from "./Sky";
 export const SATURN_URL = "/request-for-winners/saturn-v.glb";
 /** The pad: mobile launcher platform and the red launch umbilical tower (./pad.sculta). */
 export const PAD_URL = "/request-for-winners/pad.glb";
-const PSEED_FRAMES = ["idle", "talk", "blink", "flick", "wink", "cheer"] as const;
 
 const ease = (t: number) => t * t * (3 - 2 * t);
+
+/** A phone-sized screen (decided once, on load): cheaper shadows, environment and resolution. */
+const PHONE = typeof window !== "undefined" && Math.min(window.innerWidth, window.innerHeight) < 600;
 
 /** Vertical extent of each group (metres): its centre is where it tumbles about. */
 const SPAN = {
@@ -39,6 +43,8 @@ type Group = keyof typeof SPAN;
 const mid = (g: Group) => (SPAN[g][0] + SPAN[g][1]) / 2;
 /** Hull radius at the top of each group, where the crane's slings attach. */
 const RADIUS: Record<Group, number> = { stage1: 5.1, interstage: 5.1, stage2: 5.1, upper: 3.3, tower: 1.2 };
+/** Where the swing arms hinge on the tower (pad.sculta: 14.6 m arms centred at x -12.6). */
+const ARM_HINGE_X = -19.9;
 const craneMaterial = new THREE.MeshStandardMaterial({ color: "#2a2b2d", roughness: 0.5, metalness: 0.7 });
 
 /* ------------------------------ exhaust ------------------------------ */
@@ -321,12 +327,12 @@ function usePuffTexture() {
   }, []);
 }
 
-const PUFFS = Array.from({ length: 84 }, (_, i) => {
+const PUFFS = Array.from({ length: PHONE ? 64 : 110 }, (_, i) => {
   // Most of the steam leaves sideways along the flame trench (x), some rolls out all round.
   const trench = i % 3 !== 0;
   const side = i % 2 === 0 ? 0 : Math.PI;
   const angle = trench ? side + ((i * 0.618) % 1 - 0.5) * 0.7 : (i * 2.399) % (Math.PI * 2);
-  return { angle, delay: (i % 11) * 0.005, reach: 70 + ((i * 37) % 150), rise: 4 + ((i * 13) % 46), grow: 34 + ((i * 7) % 70) };
+  return { angle, delay: (i % 11) * 0.005, reach: 90 + ((i * 37) % 220), rise: 4 + ((i * 13) % 70), grow: 50 + ((i * 7) % 110) };
 });
 
 function PadSmoke({ progress }: { progress: MotionValue<number> }) {
@@ -666,7 +672,7 @@ function ShockCollars({ progress }: { progress: MotionValue<number> }) {
  * fireball ring, and around it a vortex of vapour and exhaust thrown out
  * from the separation plane, swirling as it expands and falls back.
  */
-const SWIRL = 110;
+const SWIRL = PHONE ? 60 : 110;
 const SWIRL_SEEDS = Array.from({ length: SWIRL }, (_, i) => ({
   angle: (i / SWIRL) * Math.PI * 2 + Math.sin(i * 7.1) * 0.2,
   lane: (i % 3) / 2,
@@ -691,10 +697,11 @@ function StagingSwirl({ progress }: { progress: MotionValue<number> }) {
       const size = (6 + 30 * e) * seed.size;
       sprite.scale.set(size, size, 1);
       const material = sprite.material as THREE.SpriteMaterial;
-      material.opacity = Math.min(1, s * 3.5) * Math.pow(1 - s, 1.3) * 0.7;
+      // Wisps, not a wall: thin enough to see the stages and the stars through.
+      material.opacity = Math.min(1, s * 3.5) * Math.pow(1 - s, 1.6) * 0.42;
       // Fire-lit near the ring, cooling to the lavender-white of the painting as it spreads.
       const warm = 1 - THREE.MathUtils.smoothstep(e, 0.05, 0.35);
-      material.color.setRGB(1, 0.86 - 0.3 * warm + 0.1 * e, 0.95 - 0.6 * warm);
+      material.color.setRGB(1.15, 0.95 - 0.35 * warm + 0.1 * e, 1.1 - 0.65 * warm);
     });
   });
   return (
@@ -804,19 +811,19 @@ const STICKERS = [
   {
     id: "next-decade",
     group: "stage1" as Group,
-    url: "/hackathon/elemental/press/the-next-decade-light.png",
+    url: "/request-for-winners/sticker-next-decade.webp",
     imageAspect: 4096 / 1636,
     turn: false,
     radius: 5.09,
     phi: -0.31,
-    width: 8.2,
+    width: 6.0,
     y: 36,
     at: [0.122, 0.138] as [number, number],
   },
   {
     id: "passionseed",
     group: "upper" as Group,
-    url: "/passion-seed-logo.png",
+    url: "/request-for-winners/sticker-passionseed.webp",
     imageAspect: 1,
     turn: true,
     radius: 3.35,
@@ -831,7 +838,8 @@ function useStickers() {
   return useMemo(
     () =>
       STICKERS.map((spec) => {
-        const sticker = logoSticker(spec.url, spec.imageAspect, spec.turn);
+        // Phones get half-size sticker canvases: a quarter of the texture memory, still sharp at phone sizes.
+        const sticker = logoSticker(spec.url, spec.imageAspect, spec.turn, PHONE ? 512 : 1024);
         return {
           ...spec,
           geometry: stickerGeometry(spec.radius, spec.phi, spec.width, spec.width / sticker.aspect),
@@ -849,44 +857,75 @@ function useStickers() {
  * filtering and no smoothing. Each stands as a billboard; `cheer` is the
  * scroll range where they cheer instead of idling.
  */
-type CrewMember = { pos: [number, number, number]; size: number; cheer: [number, number]; phase: number };
+type CrewMember = { pos: [number, number, number]; size: number; cheer: [number, number]; phase: number; outfit: PSeedOutfitId };
 
 function crewList(): CrewMember[] {
   const crew: CrewMember[] = [
     // On the swing arms, pressing the stickers on.
-    { pos: [-9.5, 36.6, 4], size: 4.4, cheer: [0.138, 0.2], phase: 0.2 },
-    { pos: [-7.5, 95.8, 3], size: 4, cheer: [0.156, 0.2], phase: 1.1 },
+    { pos: [-9.5, 36.6, 4], size: 4.4, cheer: [0.138, 0.2], phase: 0.2, outfit: "crew" },
+    { pos: [-7.5, 95.8, 3], size: 4, cheer: [0.156, 0.2], phase: 1.1, outfit: "crew2" },
     // On the launcher deck while the stack goes up.
-    { pos: [-24, 0, 14], size: 5.5, cheer: [0.17, 0.2], phase: 0.6 },
-    { pos: [16, 0, 15], size: 5.5, cheer: [0.17, 0.2], phase: 1.7 },
-    { pos: [26, 0, -4], size: 5.5, cheer: [0.17, 0.2], phase: 2.4 },
+    { pos: [-24, 0, 14], size: 5.5, cheer: [0.17, 0.2], phase: 0.6, outfit: "crew2" },
+    { pos: [16, 0, 15], size: 5.5, cheer: [0.17, 0.2], phase: 1.7, outfit: "crew" },
+    { pos: [26, 0, -4], size: 5.5, cheer: [0.17, 0.2], phase: 2.4, outfit: "crew2" },
   ];
   // The crowd at the lift-off viewpoint: between the shot-2 camera and the pad, on the ground.
   const shot = cameraAt(0.2);
   const az = THREE.MathUtils.degToRad(shot.az);
   const cam = new THREE.Vector3(Math.sin(az), 0, Math.cos(az)).multiplyScalar(shot.dist * Math.cos(THREE.MathUtils.degToRad(shot.el)));
   const side = new THREE.Vector3(Math.cos(az), 0, -Math.sin(az));
+  const fans: PSeedOutfitId[] = ["fan-a", "fan-b", "fan-c", "fan-b", "fan-a", "fan-c"];
   for (let i = 0; i < 11; i++) {
-    const along = 0.8 + 0.035 * (i % 4) + (i > 6 ? 0.03 : 0);
+    // Phones see the shot taller and narrower: stand the crowd further off so it never buries the frame.
+    const along = (PHONE ? 0.62 : 0.74) + 0.035 * (i % 4) + (i > 6 ? 0.03 : 0);
     const spread = (i - 5) * 9 + (i % 2 ? 3 : -2);
     const at = cam.clone().multiplyScalar(along).add(side.clone().multiplyScalar(spread));
-    crew.push({ pos: [at.x, -7.6, at.z], size: 7 + (i % 3), cheer: [0.19, 0.3], phase: i * 0.37 });
+    crew.push({ pos: [at.x, -7.6, at.z], size: 5 + (i % 3) * 0.8, cheer: [0.19, 0.3], phase: i * 0.37, outfit: fans[i % fans.length] });
   }
   return crew;
 }
 
-function usePseedTextures() {
+/**
+ * One small sheet per outfit, drawn from P'Seed's 32x32 grids (./pseedOutfits.ts):
+ * the six frames side by side, 192x32, nearest-neighbour. A few kilobytes each
+ * on the GPU instead of the 3072 px sheets, and pixel-exact at any whole-number scale.
+ */
+function usePseedSheets(crew: CrewMember[]) {
   return useMemo(() => {
-    const loader = new THREE.TextureLoader();
-    return PSEED_FRAMES.map((frame) => {
-      const t = loader.load(`/brand/pseed/pseed-${frame}.png`);
+    const sheets = new Map<PSeedOutfitId, THREE.CanvasTexture>();
+    const sheetFor = (outfit: PSeedOutfitId) => {
+      const cached = sheets.get(outfit);
+      if (cached) return cached;
+      const c = document.createElement("canvas");
+      c.width = 32 * PSEED_SHEET_FRAMES.length;
+      c.height = 32;
+      const ctx = c.getContext("2d")!;
+      const palette = pseedOutfitPalette(outfit);
+      PSEED_SHEET_FRAMES.forEach((frame, f) => {
+        pseedOutfitGrid(outfit, frame).forEach((row, y) => {
+          for (let x = 0; x < row.length; x++) {
+            const colour = palette[row[x]];
+            if (!colour || row[x] === ".") continue;
+            ctx.fillStyle = colour;
+            ctx.fillRect(f * 32 + x, y, 1, 1);
+          }
+        });
+      });
+      const t = new THREE.CanvasTexture(c);
       t.magFilter = THREE.NearestFilter;
       t.minFilter = THREE.NearestFilter;
       t.generateMipmaps = false;
       t.colorSpace = THREE.SRGBColorSpace;
+      sheets.set(outfit, t);
+      return t;
+    };
+    // Each member gets its own view of its outfit's sheet (shared image), so frames can differ.
+    return crew.map((member) => {
+      const t = sheetFor(member.outfit).clone();
+      t.repeat.set(1 / PSEED_SHEET_FRAMES.length, 1);
       return t;
     });
-  }, []);
+  }, [crew]);
 }
 
 /** Which frame a crew member shows: idle, flick and a blink while waiting; cheer and wink while cheering. */
@@ -922,7 +961,7 @@ function useCleanClone(url: string) {
     if (size.z > size.y * 1.05) root.rotation.x = -Math.PI / 2;
     root.updateMatrixWorld(true);
     return root;
-  }, [scene, url]);
+  }, [scene]);
 }
 
 /** When each part leaves, and how it moves away (see releasedMatrix). */
@@ -944,23 +983,31 @@ const STACK_IN: Record<Group, { from: number; at: [number, number] }> = {
 
 function Saturn({
   progress,
+  descent,
   labels,
   labelEls,
 }: {
   progress: MotionValue<number>;
+  descent: MotionValue<number>;
   labels: LabelSpec[];
   labelEls: React.RefObject<(HTMLElement | null)[]>;
 }) {
   const root = useCleanClone(SATURN_URL);
   const pad = useCleanClone(PAD_URL);
+  // The seven swing arms (pad.sculta arm0..arm6), hinged at the tower's face.
+  const arms = useMemo(
+    () => Array.from({ length: 7 }, (_, i) => pad.getObjectByName(`arm${i}`)).filter((arm): arm is THREE.Object3D => !!arm),
+    [pad],
+  );
   const stickers = useStickers();
-  const pseed = usePseedTextures();
   const crew = useMemo(() => crewList(), []);
+  const pseed = usePseedSheets(crew);
   const ground = useGroundMaterial();
   const blob = useBlobTexture();
   const sun = useRef<THREE.DirectionalLight>(null);
   const sunTarget = useMemo(() => new THREE.Object3D(), []);
   const staticWorld = useRef<THREE.Group>(null);
+  const lastPose = useRef({ p: -1, d: -1 });
 
   const parts = useMemo(() => {
     const take = (name: Group) => {
@@ -1026,8 +1073,20 @@ function Saturn({
     const veh = vehicle.current;
     if (!veh) return;
 
+    // Shadows are redrawn only when something that casts them has moved (scroll), not every frame.
+    const d = descent.get();
+    if (p !== lastPose.current.p || d !== lastPose.current.d) {
+      state.gl.shadowMap.needsUpdate = true;
+      lastPose.current = { p, d };
+    }
+
+    // The opening fall from orbit: the pad world (and the stack on it) is drawn shrunk about the ground under the pad.
+    VIEW.descent = d;
+    const kd = descentScale(VIEW.descent);
+
     // Vehicle on its path.
     vehicleMatrix(p, m.v);
+    if (kd > 1) m.v.premultiply(m.rel.makeScale(1 / kd, 1 / kd, 1 / kd).setPosition(0, -7.6 + 7.6 / kd, 0));
     veh.matrix.copy(m.v);
     veh.matrixWorldNeedsUpdate = true;
     m.inv.copy(m.v).invert();
@@ -1066,21 +1125,29 @@ function Saturn({
     // As the air thins the F-1 plume balloons out, wider and longer than the stage (painting; Apollo 11 film at T+2 min).
     f1.current?.set(f1On, fkey(p, [0.24, 0.4, 0.55], [1, 1.9, 4.6]), time, fkey(p, [0.3, 0.55], [1, 2.4]));
     j2a.current?.set(Math.min(fkey(p, [0.57, 0.585], [0, 1]), fkey(p, [0.866, 0.874], [1, 0])), 1.5, time);
-    j2b.current?.set(Math.min(fkey(p, [0.882, 0.895], [0, 1]), fkey(p, [0.945, 0.953], [1, 0])), 1.4, time);
-    if (engineLight.current) engineLight.current.intensity = 1400 * f1On * (0.88 + 0.12 * Math.sin(time * 31));
+    // In vacuum the exhaust spreads wide and faint instead of holding a column.
+    j2b.current?.set(0.7 * Math.min(fkey(p, [0.882, 0.895], [0, 1]), fkey(p, [0.945, 0.953], [1, 0])), 3.2, time, 0.8);
+    // The flame lights the pad, the tower and the underside of the cloud it makes (refs 05, 06, 14).
+    if (engineLight.current) engineLight.current.intensity = 4200 * f1On * (0.88 + 0.12 * Math.sin(time * 31));
     if (stagingLight.current) {
       const fire = fkey(p, [0.562, 0.567, 0.585, 0.6], [0, 1, 0.6, 0]);
       const j2 = j2On(p);
       stagingLight.current.intensity = 900 * fire + 260 * j2 * (0.9 + 0.1 * Math.sin(time * 37));
       stagingLight.current.color.setRGB(1, 0.62 + 0.3 * (j2 / (fire + j2 + 1e-3)), 0.32 + 0.6 * (j2 / (fire + j2 + 1e-3)));
     }
+    // Swing arms retract at T-0, bottom to top, swinging round the tower face and away from the stack.
+    arms.forEach((arm, i) => {
+      const a = 1.35 * ease(fkey(p, [0.186 + 0.0012 * i, 0.192 + 0.0012 * i], [0, 1]));
+      arm.rotation.y = a;
+      arm.position.set(ARM_HINGE_X - ARM_HINGE_X * Math.cos(a), 0, ARM_HINGE_X * Math.sin(a));
+    });
     SURFACE.uSoot.value = fkey(p, [0.185, 0.3], [0, 1]);
     SURFACE.uFrost.value = fkey(p, [0.158, 0.175, 0.198, 0.235], [0, 1, 1, 0]);
     // Space: harder light, less sky fill.
     state.scene.environmentIntensity = fkey(p, [0.3, 0.6], [1, 0.35]);
 
     // The static world (pad, ground, crew) at the sky's scale: shrunk about the ground under the pad.
-    const k = worldScale(p);
+    const k = sceneScale(p);
     if (staticWorld.current) {
       staticWorld.current.scale.setScalar(1 / k);
       staticWorld.current.position.set(0, -7.6 + 7.6 / k, 0);
@@ -1101,15 +1168,26 @@ function Saturn({
       ring.current.visible = ringMat.uniforms.uOpacity.value > 0.01;
     }
 
-    // Crew frames.
+    // Crew frames (their on-screen size is set after the camera moves, below).
     crew.forEach((member, i) => {
-      const sprite = crewRefs.current[i];
-      if (!sprite) return;
-      (sprite.material as THREE.SpriteMaterial).map = pseed[pseedFrame(time, p, member)];
+      pseed[i].offset.x = pseedFrame(time, p, member) / PSEED_SHEET_FRAMES.length;
     });
 
     // Camera: aim at a point up the stack, orbit it by azimuth/elevation/distance.
     const shot = cameraAt(p);
+    if (VIEW.descent > 0) {
+      // From orbit, looking down past the limb at the pad, then down through the deck into shot 1.
+      const e = ease(VIEW.descent);
+      shot.el += (17 - shot.el) * e;
+      shot.az *= 1 - e;
+      shot.dist = Math.exp(Math.log(shot.dist) + (Math.log(430) - Math.log(shot.dist)) * e);
+      shot.aim *= 1 - e;
+      shot.frame *= 1 - e;
+      shot.shake = 0;
+    }
+    // Phones see the Demo Day screen as a 16:9 band of a tall frame: stand back so the sticker fits it.
+    if (PHONE) shot.dist *= 1 + 1.5 * stageAt(p);
+    VIEW.subject = shot.dist * kd;
     m.aim.set(0, shot.aim, 0).applyMatrix4(m.v);
     // On the ground the camera stays put and only tilts a little after the rocket.
     flightPos(LIFTOFF, m.pad);
@@ -1149,6 +1227,34 @@ function Saturn({
       el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translateY(-50%)`;
     });
   }, -1);
+
+  // Crew sizes, snapped to whole multiples of the 32 px grid on screen, from this frame's camera.
+  const crewScratch = useMemo(() => ({ pos: new THREE.Vector3(), dir: new THREE.Vector3() }), []);
+  useFrame((state) => {
+    const cam = state.camera as THREE.PerspectiveCamera;
+    const heightPx = state.size.height * state.viewport.dpr;
+    if (heightPx <= 0) return;
+    const k = sceneScale(progress.get());
+    const pxPerUnitAtOne = heightPx / (2 * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)));
+    cam.getWorldDirection(crewScratch.dir);
+    crew.forEach((member, i) => {
+      const sprite = crewRefs.current[i];
+      if (!sprite) return;
+      sprite.getWorldPosition(crewScratch.pos);
+      const depth = crewScratch.pos.sub(cam.position).dot(crewScratch.dir);
+      if (depth <= cam.near) {
+        sprite.visible = false;
+        return;
+      }
+      const px = pxPerUnitAtOne / depth;
+      const worldSize = member.size / k;
+      // Smaller than half a grid on screen, a pixel character cannot be drawn honestly: leave it out.
+      sprite.visible = worldSize * px >= 16;
+      const steps = Math.max(1, Math.round((worldSize * px) / 32));
+      const local = ((steps * 32) / px) * k;
+      sprite.scale.set(local, local, 1);
+    });
+  });
 
   const holder = (g: Group, extra?: React.ReactNode) => (
     <group ref={wrap[g]} matrixAutoUpdate={false}>
@@ -1216,7 +1322,7 @@ function Saturn({
           scale={[member.size, member.size, 1]}
           center={new THREE.Vector2(0.5, 0)}
         >
-          <spriteMaterial map={pseed[0]} transparent alphaTest={0.5} />
+          <spriteMaterial map={pseed[i]} transparent alphaTest={0.5} />
         </sprite>
       ))}
       </group>
@@ -1228,15 +1334,15 @@ function Saturn({
           <>
             <Plume y={0} radius={5.4} length={42} outer={F1_OUTER} core={F1_CORE} collar plumeRef={f1} />
             <Jets progress={progress} at={RETRO_AT} y={8} radius={0.7} length={26} look={F1_CORE} up on={retroOn} />
-            <pointLight ref={engineLight} position={[0, -6, 8]} color="#ffb060" intensity={0} distance={140} decay={1.4} />
+            <pointLight ref={engineLight} position={[0, -6, 8]} color="#ffb060" intensity={0} distance={280} decay={1.3} />
           </>,
         )}
-        {holder("interstage", <Jets progress={progress} at={ULLAGE_AT} y={42.2} radius={0.45} length={14} look={F1_CORE} on={ullageOn} />)}
+        {holder("interstage", <Jets progress={progress} at={ULLAGE_AT} y={42.2} radius={0.55} length={7} look={F1_OUTER} on={ullageOn} />)}
         {holder(
           "stage2",
           <>
             <Plume y={44.4} radius={3.3} length={34} outer={J2_OUTER} core={J2_CORE} plumeRef={j2a} />
-            <Jets progress={progress} at={J2_AT} y={44.4} radius={0.75} length={9} look={J2_CORE} on={j2On} />
+            <Jets progress={progress} at={J2_AT} y={44.4} radius={0.95} length={4.5} look={J2_CORE} on={j2On} />
             {/* The fireball at separation, then the J-2s, light both faces of the gap. */}
             <pointLight ref={stagingLight} position={[0, 43, 0]} distance={90} decay={1.3} intensity={0} />
           </>,
@@ -1256,7 +1362,7 @@ function Saturn({
         castShadow
         intensity={SUN_INTENSITY}
         color={SUN_COLOR}
-        shadow-mapSize={[2048, 2048]}
+        shadow-mapSize={PHONE ? [1024, 1024] : [2048, 2048]}
         shadow-bias={-0.0003}
         shadow-normalBias={0.05}
         shadow-camera-left={-170}
@@ -1273,23 +1379,80 @@ function Saturn({
 /**
  * The canvas. It only draws while the launch section is on screen (`active`).
  */
+/** Tells the page if the browser drops this canvas's WebGL context; the listener goes before R3F's own teardown. */
+function ContextLossWatch({ onLost }: { onLost?: () => void }) {
+  const gl = useThree((state) => state.gl);
+  useEffect(() => {
+    const el = gl.domElement;
+    const handle = (event: Event) => {
+      event.preventDefault();
+      onLost?.();
+    };
+    el.addEventListener("webglcontextlost", handle);
+    return () => el.removeEventListener("webglcontextlost", handle);
+  }, [gl, onLost]);
+  return null;
+}
+
+/** Reports the canvas's on-screen scale in steps of 0.1, so the drawing buffer follows it into the rooms without re-rendering every frame. */
+function RoomResolution({ progress, wide, onChange }: { progress: MotionValue<number>; wide: boolean; onChange: (scale: number) => void }) {
+  const last = useRef(1);
+  useFrame(() => {
+    const scale = Math.round(canvasScaleAt(progress.get(), wide) * 10) / 10;
+    if (scale !== last.current) {
+      last.current = scale;
+      onChange(scale);
+    }
+  });
+  return null;
+}
+
 export function SaturnScene({
   progress,
+  descent,
   active,
+  wide,
   labels,
   labelEls,
+  onLost,
 }: {
   progress: MotionValue<number>;
+  /** 1 while the camera falls from orbit to the pad at the start, then 0. */
+  descent: MotionValue<number>;
   active: boolean;
+  /** The rooms' wide layout (1024px and up): picks the screen rect the canvas shrinks into. */
+  wide: boolean;
+  /** Called if the browser drops the WebGL context. */
+  onLost?: () => void;
   labels: LabelSpec[];
   /** Plain DOM labels the scene positions each frame (one per entry in `labels`). */
   labelEls: React.RefObject<(HTMLElement | null)[]>;
 }) {
+  // Resolution follows the device: start modest on phones, then let the frame rate move it within the range.
+  const [range] = useState<[number, number]>(() => (PHONE ? [0.7, 1.25] : [1, 1.6]));
+  const [dpr, setDpr] = useState(() => (PHONE ? 1 : 1.4));
+  // Inside a room the canvas is drawn at about half size: render about a quarter of the pixels.
+  const [room, setRoom] = useState(1);
+  // Baked once: a fresh element on every render would make drei bake the cube map again.
+  const environment = useMemo(
+    () =>
+      HALF_FLOAT_OK ? (
+        <Environment frames={1} resolution={PHONE ? 64 : 128}>
+          <EnvSky />
+        </Environment>
+      ) : (
+        <hemisphereLight args={["#9cbcff", "#2a2c22", 1.1]} />
+      ),
+    [],
+  );
   return (
     <Canvas
       className="!absolute inset-0"
       frameloop={active ? "always" : "never"}
-      dpr={[1, 1.6]}
+      dpr={Math.max(0.6, dpr * Math.max(room, 0.7))}
+      onCreated={({ gl }) => {
+        gl.shadowMap.autoUpdate = false;
+      }}
       shadows="soft"
       // Measure layout size, not the on-screen box: the rooms scale this canvas down with a CSS transform.
       resize={{ offsetSize: true, scroll: false }}
@@ -1297,12 +1460,16 @@ export function SaturnScene({
       camera={{ fov: 34, position: [0, 40, 300], near: 1, far: 120000 }}
       style={{ pointerEvents: "none" }}
     >
-      <Environment frames={1} resolution={128}>
-        <EnvSky />
-      </Environment>
+      <PerformanceMonitor
+        onChange={({ factor }) => setDpr(Math.round((range[0] + (range[1] - range[0]) * factor) * 20) / 20)}
+        flipflops={3}
+        onFallback={() => setDpr(range[0])}
+      />
+      {environment}
+      <ContextLossWatch onLost={onLost} />
+      <RoomResolution progress={progress} wide={wide} onChange={setRoom} />
       <Sky progress={progress} />
-      <Saturn progress={progress} labels={labels} labelEls={labelEls} />
-      <Sky progress={progress} front />
+      <Saturn progress={progress} descent={descent} labels={labels} labelEls={labelEls} />
     </Canvas>
   );
 }
