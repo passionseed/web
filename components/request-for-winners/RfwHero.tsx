@@ -1,145 +1,97 @@
+"use client";
+
 import Link from "next/link";
+import { useRef } from "react";
+import { motion, useScroll, useTransform } from "framer-motion";
 
 import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
 import { formatThaiDate } from "@/lib/content/shift-cohort";
 
-import { RFW, maybeThaiDate, priceLine } from "./facts";
-import { daysLeftToApply } from "./journey";
-import { BODY_FONT, LINE, PRIMARY_BUTTON, TEXT_LINK } from "./parts";
-import { ShiftNextHero } from "@/components/shift/next/ShiftNextHero";
-import { RfwTopBar } from "./RfwTopBar";
+import { DeadlineLine } from "./DeadlineLine";
+import { RFW } from "./facts";
+import { LaunchStage } from "./LaunchStage";
+import { BODY_FONT, PAY_BUTTON, payLabel } from "./parts";
 
-type Stat = { value: string; label: string };
-
-/** The three numbers a student and a parent ask first: how long, how much, until when. */
-function heroStats(): Stat[] {
-  const stats: Stat[] = [
-    { value: `${RFW.weeks} สัปดาห์`, label: RFW.formatTh ?? "" },
-  ];
-  const price = priceLine(RFW.priceBaht);
-  if (price) stats.push({ value: price, label: "จ่ายครั้งเดียว" });
-  if (RFW.demoDayOn)
-    stats.push({
-      value: formatThaiDate(RFW.demoDayOn, false),
-      label: "Demo Day",
-    });
-  return stats;
+/** What a student asks before paying: how long, from when, and what it ends with. */
+function facts(): { value: string; label: string }[] {
+  const rows = [{ value: `${RFW.weeks} สัปดาห์`, label: RFW.formatTh ?? "" }];
+  if (RFW.startsOn)
+    rows.push({ value: `เริ่ม ${formatThaiDate(RFW.startsOn, false)}`, label: RFW.sessionTime ? `${RFW.sessionTime} น.` : "" });
+  if (RFW.demoDayOn) rows.push({ value: "Demo Day", label: formatThaiDate(RFW.demoDayOn, false) });
+  return rows;
 }
 
-/** "ปิดรับสมัคร ส. 19 ธ.ค. 2569 · เหลืออีก 5 วัน", or "วันนี้วันสุดท้าย" on the day. */
-export function deadlineLine(now: Date): string | null {
-  const closes = maybeThaiDate(RFW.closesOn);
-  if (!closes) return null;
-  const left = daysLeftToApply(now);
-  if (left === null) return `ปิดรับสมัครแล้ว ${closes}`;
-  if (left === 1) return `ปิดรับสมัคร ${closes} · วันนี้วันสุดท้าย`;
-  return `ปิดรับสมัคร ${closes} · เหลืออีก ${left} วัน`;
-}
+/**
+ * The first screen: a rocket on a winners' podium, what this is in one line,
+ * and the button that pays. Scrolling launches the rocket; the sky darkens
+ * into the colour the launch section opens on, so the two join without a cut.
+ */
+export function RfwHero() {
+  const ref = useRef<HTMLElement>(null);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
+  // Readers who ask for less motion get a hero one screen tall (CSS below), so there is no scroll to launch
+  // on: the rocket stays put. Same markup either way, so the server's HTML always matches.
+  const launch = useTransform(scrollYProgress, (v) => (ref.current && ref.current.offsetHeight > window.innerHeight * 1.3 ? v : 0));
+  const copy = useTransform(launch, [0.04, 0.34], [1, 0]);
+  const copyY = useTransform(launch, [0.04, 0.34], [0, -40]);
+  const hidden = useTransform(launch, (v) => (v > 0.36 ? "hidden" : "visible"));
+  const space = useTransform(launch, [0.42, 0.7], [0, 1]);
 
-export function RfwHero({ now }: { now: Date }) {
-  const stats = heroStats();
-  const deadline = deadlineLine(now);
   return (
-    <ShiftNextHero focusThailand destination="ประเทศไทย · ออนไลน์บน Discord">
-      <div className="absolute inset-x-0 top-0 z-20">
-        <RfwTopBar applyHref="#apply" />
-      </div>
-      {/* A scrim on the copy side, so the globe's bright dots never sit behind the numbers and the date. */}
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 z-0 bg-[linear-gradient(180deg,transparent_28%,rgba(3,4,11,0.88)_58%,rgba(3,4,11,0.95)_100%)] lg:bg-[linear-gradient(90deg,rgba(3,4,11,0.92)_0%,rgba(3,4,11,0.78)_40%,rgba(3,4,11,0)_68%)]"
-      />
-      <div className="relative z-10 mx-auto flex min-h-[100svh] max-w-6xl flex-col justify-between px-5 pb-12 pt-24 sm:px-10 sm:pb-16 sm:pt-32">
-        <div>
-          <h1
-            className="italic leading-[0.95]"
-            style={{
-              fontFamily: EL_FONT.display,
-              fontWeight: 300,
-              fontSize: "clamp(3.25rem, 9vw, 6.75rem)",
-              color: EL.flameCore,
-              letterSpacing: "-0.02em",
-            }}
-          >
-            Request
-            <br />
-            for Winners
+    <section ref={ref} data-rfw-section="hero" className="relative h-[185vh] [--H:100vh] supports-[height:100svh]:h-[185svh] supports-[height:100svh]:[--H:100svh] motion-reduce:!h-[var(--H)]">
+      <div className="sticky top-0 h-[var(--H)] overflow-hidden">
+        <LaunchStage launch={launch} />
+        {/* Shade on the copy's side only: the picture keeps its light. */}
+        <motion.div
+          aria-hidden="true"
+          style={{ opacity: copy }}
+          className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(16,16,44,0.72)_0%,rgba(16,16,44,0.36)_26%,rgba(16,16,44,0)_42%,rgba(14,11,16,0)_74%,rgba(14,11,16,0.7)_86%)] [@media(min-aspect-ratio:5/8)]:bg-[linear-gradient(90deg,rgba(16,16,44,0.82)_0%,rgba(16,16,44,0.6)_34%,rgba(16,16,44,0)_62%)]"
+        />
+        <motion.div
+          aria-hidden="true"
+          style={{ opacity: space }}
+          className="pointer-events-none absolute inset-0 bg-[#06204c] motion-reduce:hidden"
+        />
+        <motion.div
+          style={{ opacity: copy, y: copyY, visibility: hidden }}
+          className="relative mx-auto flex h-full max-w-6xl flex-col justify-between px-5 pb-6 pt-[4.75rem] sm:px-10 [@media(min-aspect-ratio:5/8)]:justify-center [@media(min-aspect-ratio:5/8)]:gap-9 [@media(min-aspect-ratio:5/8)]:pb-10"
+        >
+          <h1 className="max-w-[36rem] text-[#faf8f4] [text-shadow:0_1px_18px_rgba(16,16,44,0.5)]" style={{ fontFamily: EL_FONT.display }}>
+            <span className="block italic" style={{ fontWeight: 300, color: EL.flameCore, fontSize: "clamp(1.35rem, 2.6vw, 2.25rem)", lineHeight: 1.2 }}>
+              {RFW.name}
+            </span>
+            <span className="mt-2 block sm:mt-4" style={{ fontWeight: 300, fontSize: "clamp(1.85rem, 4.1vw, 3.6rem)", lineHeight: 1.22 }}>
+              <span className="block whitespace-nowrap">เคยชนะการแข่งขันมาแล้ว</span>
+              <span className="whitespace-nowrap">เอาผลงานนั้นไปทำให้</span>
+              <span className="whitespace-nowrap">เป็นธุรกิจจริง</span>
+            </span>
           </h1>
-          <p
-            className="mt-6 max-w-3xl text-[#faf8f4]"
-            style={{
-              fontFamily: EL_FONT.display,
-              fontWeight: 200,
-              fontSize: "clamp(1.6rem, 4.2vw, 3rem)",
-              lineHeight: 1.25,
-            }}
-          >
-            เคยชนะการแข่งขันมาแล้ว
-            <br />
-            เอาผลงานนั้นไปทำให้เป็นธุรกิจจริง
-          </p>
-        </div>
 
-        <div>
-          <dl
-            className={`mt-12 grid grid-cols-3 border-y ${LINE}`}
-          >
-            {stats.map((s, i) => (
-              <div
-                key={s.value}
-                className={`flex flex-col-reverse justify-end py-5 pr-3 ${
-                  i > 0 ? `border-l ${LINE} pl-4 sm:pl-8` : ""
-                }`}
-              >
-                <dt
-                  className="mt-2 text-xs text-[#e8e3d9]/80 sm:text-sm"
-                  style={{ fontFamily: BODY_FONT }}
-                >
-                  {s.label}
-                </dt>
-                <dd
-                  className="text-[#faf8f4]"
-                  style={{
-                    fontFamily: EL_FONT.display,
-                    fontWeight: 300,
-                    fontSize: "clamp(1.35rem, 4vw, 2.75rem)",
-                    lineHeight: 1.1,
-                  }}
-                >
-                  {s.value}
-                </dd>
-              </div>
-            ))}
-          </dl>
-
-          <div className="mt-10 flex flex-col items-start gap-5 sm:flex-row sm:items-center sm:gap-8">
-            <a
-              href="#apply"
-              data-rfw-cta="hero"
-              className={PRIMARY_BUTTON}
-              style={{ fontFamily: BODY_FONT, fontWeight: 600 }}
-            >
-              สมัคร {RFW.name}
+          <div className="max-w-[34rem]" style={{ fontFamily: BODY_FONT }}>
+            <dl className="grid grid-cols-3 gap-3 sm:gap-8">
+              {facts().map((f) => (
+                <div key={f.value} className="flex flex-col-reverse justify-end">
+                  <dt className="text-xs text-[#f3efe6]/85 sm:text-sm">{f.label}</dt>
+                  <dd className="text-[0.95rem] font-semibold text-[#faf8f4] sm:text-xl">{f.value}</dd>
+                </div>
+              ))}
+            </dl>
+            <a href="#pay" data-rfw-cta="hero" className={`${PAY_BUTTON} mt-4 w-full sm:mt-6 sm:w-auto sm:min-w-[20rem]`}>
+              {payLabel()}
             </a>
-            <Link
-              href="/request-for-winners/parent"
-              data-rfw-cta="hero_parent"
-              className={TEXT_LINK}
-              style={{ fontFamily: BODY_FONT }}
-            >
-              รายละเอียดสำหรับผู้ปกครอง
-            </Link>
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-1 text-sm sm:mt-4 sm:justify-start">
+              <DeadlineLine className="font-semibold text-[#ffd57a]" />
+              <Link
+                href="/request-for-winners/parent"
+                data-rfw-cta="hero_parent"
+                className="text-[#f3efe6] underline underline-offset-4 hover:text-white"
+              >
+                สำหรับผู้ปกครอง
+              </Link>
+            </div>
           </div>
-          {deadline && (
-            <p
-              className="mt-6 text-sm"
-              style={{ fontFamily: EL_FONT.mono, color: EL.flame }}
-            >
-              {deadline}
-            </p>
-          )}
-        </div>
+        </motion.div>
       </div>
-    </ShiftNextHero>
+    </section>
   );
 }

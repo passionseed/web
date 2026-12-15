@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 
 import { RequestForWinnersPage } from "@/components/request-for-winners/RequestForWinnersPage";
-import { RFW, opensLine } from "@/components/request-for-winners/facts";
+import { RFW, priceLine, thaiDateWithYear } from "@/components/request-for-winners/facts";
 
 const TITLE = `${RFW.name} | PassionSeed`;
-const DESCRIPTION = `เคยชนะการแข่งขันมาแล้ว เอาผลงานนั้นไปทำให้เป็นธุรกิจจริง บ่มเพาะ ${RFW.weeks} สัปดาห์ จบด้วย Demo Day เปิดรับสมัคร ${opensLine()}`;
+const DESCRIPTION = `เคยชนะการแข่งขันมาแล้ว เอาผลงานนั้นไปทำให้เป็นธุรกิจจริง ${[priceLine(RFW.priceBaht), `ตลอด ${RFW.weeks} สัปดาห์ จบด้วย Demo Day`, RFW.closesOn && `ปิดรับสมัคร ${thaiDateWithYear(RFW.closesOn)}`].filter(Boolean).join(" ")}`;
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -18,7 +18,7 @@ export const metadata: Metadata = {
     description: DESCRIPTION,
     url: "/request-for-winners",
   },
-  twitter: { card: "summary", title: TITLE, description: DESCRIPTION },
+  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION },
 };
 
 export default function Page() {

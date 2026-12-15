@@ -22,7 +22,7 @@ export const WIDE_QUERY = "(min-width: 1024px)";
 /** Shot 5, "Prepare for launch": the main wall screen of mission control. */
 export const MISSION_SCREEN: SceneRect = {
   wide: { cx: 0.5, cy: 0.35, scale: 0.52 },
-  narrow: { cx: 0.5, cy: 0.18, scale: 0.92, aspect: 16 / 9 },
+  narrow: { cx: 0.5, cy: 0.205, scale: 0.92, aspect: 16 / 9 },
 };
 
 /** Shot 6, "Demo Day": the big screen on the stage. */

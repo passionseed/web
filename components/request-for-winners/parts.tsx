@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
 
-import { SOON_TH } from "./facts";
+import { RFW, SOON_TH, priceLine } from "./facts";
 
 /** Building blocks shared by the Request for Winners pages (info, parent, welcome). */
 
@@ -96,3 +96,13 @@ export function Headline({ children }: { children: ReactNode }) {
 export const PRIMARY_BUTTON =
   "inline-block bg-[#f3efe6] px-7 py-4 text-lg text-[#1d211f] transition-colors hover:bg-[#ffd57a]";
 export const TEXT_LINK = "text-base text-[#e8e3d9] underline underline-offset-4 hover:text-[#faf8f4]";
+
+/** The one gold button on these pages: it always leads to paying. */
+export const PAY_BUTTON =
+  "inline-flex min-h-14 items-center justify-center bg-[#ffd57a] px-7 py-3 text-center text-lg font-semibold text-[#1b1720] transition-colors hover:bg-[#ffe3a3] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#ffd57a]";
+
+/** "สมัครและจ่าย ฿499": the button says what it does and what it costs. */
+export function payLabel(): string {
+  const price = priceLine(RFW.priceBaht);
+  return price && RFW.priceBaht ? `สมัครและจ่าย ${price}` : "สมัคร";
+}

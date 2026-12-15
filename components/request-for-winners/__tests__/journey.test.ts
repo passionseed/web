@@ -1,6 +1,6 @@
 import { RFW } from "../facts";
 import { applicationsOpen, buildCalendar, daysLeftToApply, monthRange, RFW_PROCESS, sessionCount } from "../journey";
-import { deadlineLine } from "../RfwHero";
+import { deadlineLine } from "../applyClock";
 
 /** 10:00 in Bangkok on that day. */
 const bkk = (iso: string) => new Date(`${iso}T03:00:00Z`);

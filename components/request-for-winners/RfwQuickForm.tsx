@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import {
   shiftHighInterestSchema,
@@ -9,11 +9,17 @@ import {
 } from "@/lib/shift/highInterest";
 import { trackMetaEvent } from "@/components/shift/MetaPixel";
 
+import { useApplyClock } from "./applyClock";
+import { submissionId, useApplyDraft } from "./applyDraft";
+import { RFW, maybeThaiDate, priceLine } from "./facts";
+import { PAY_BUTTON } from "./parts";
+import { savedPayUrl, savePayUrl } from "./payLink";
 import { RfwNextSteps } from "./RfwNextSteps";
 import { getRfwAttribution, trackRfw } from "./rfwTrack";
 
 /**
- * The shortest way in from the roll-up QR: name and phone, LINE optional.
+ * The shortest way to paying: name and phone, LINE optional, then straight to
+ * the PromptPay QR.
  * It saves through the live SHIFT High form's API (Request for Winners is
  * SHIFT High, brain decisions/log.md 2026-12-07). That table needs a team,
  * a LINE ID and a reason, so this form fills them with clear markers and
@@ -23,36 +29,43 @@ import { getRfwAttribution, trackRfw } from "./rfwTrack";
 const FROM_HERE = "Request for Winners (สแกน QR)";
 const NOT_GIVEN = "-";
 
-type Status = "idle" | "sending" | "done" | "failed";
+type Status = "idle" | "sending" | "leaving" | "done" | "failed";
 
 const BODY_FONT = "var(--font-bai-jamjuree), sans-serif";
 const INPUT =
-  "mt-2 block w-full border border-[#f3efe6]/30 bg-[#0c0d0c] px-4 py-3 text-base text-[#faf8f4] placeholder:text-[#f3efe6]/40 focus:border-[#ffd57a] focus:outline-none";
-
-function newSubmissionId(): string | undefined {
-  try {
-    return crypto.randomUUID();
-  } catch {
-    return undefined;
-  }
-}
+  "mt-1.5 block min-h-12 w-full border border-[#f3efe6]/35 bg-[#0b0a10] px-4 py-2.5 text-base text-[#faf8f4] placeholder:text-[#f3efe6]/40 focus:border-[#ffd57a] focus:outline-none";
 
 export function RfwQuickForm() {
-  const idRef = useRef<string | undefined>(undefined);
   const sendingRef = useRef(false);
-  const [fullName, setFullName] = useState("");
-  const [phone, setPhone] = useState("");
-  const [lineId, setLineId] = useState("");
+  const [draft, setDraft] = useApplyDraft();
+  const { fullName, phone, lineId } = draft;
+  // Until the page is interactive a tap can't reach submit(): hold the button rather than lose the answers.
+  const [ready, setReady] = useState(false);
   const [errors, setErrors] = useState<ShiftHighInterestErrors>({});
   const [status, setStatus] = useState<Status>("idle");
+  const { closed } = useApplyClock();
+  // Applied on this phone before, and left to pay later: one tap back to the QR.
+  const [resume, setResume] = useState<string | null>(null);
+  useEffect(() => {
+    setReady(true);
+    setResume(savedPayUrl());
+    // Back from the QR page: browsers restore this page as it was left, mid-"opening". Make it usable again.
+    const onShow = (event: PageTransitionEvent) => {
+      if (!event.persisted) return;
+      setStatus("idle");
+      setResume(savedPayUrl());
+    };
+    window.addEventListener("pageshow", onShow);
+    return () => window.removeEventListener("pageshow", onShow);
+  }, []);
+  const price = priceLine(RFW.priceBaht);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (sendingRef.current) return;
 
-    idRef.current ??= newSubmissionId();
     const payload = {
-      id: idRef.current,
+      id: submissionId(draft),
       fullName,
       phone,
       lineId: lineId.trim() || NOT_GIVEN,
@@ -89,7 +102,10 @@ export function RfwQuickForm() {
       trackMetaEvent("Lead", { content_name: "request_for_winners" });
       // Straight to paying (Big, 2026-12-14). Without a pay link, the thank-you.
       if (typeof body.payUrl === "string" && body.payUrl.startsWith("/request-for-winners/pay/")) {
+        savePayUrl(body.payUrl);
         window.location.assign(body.payUrl);
+        // Stay on "opening the QR" while the pay page loads.
+        setStatus("leaving");
         return;
       }
       setStatus("done");
@@ -114,21 +130,53 @@ export function RfwQuickForm() {
     );
   }
 
+  const resumeLink = resume && (
+    <a
+      href={resume}
+      data-rfw-cta="resume_pay"
+      className="block border-l-2 border-[#ffd57a] bg-[#ffd57a]/10 px-4 py-3 text-base text-[#faf8f4]"
+    >
+      สมัครไว้แล้ว? <span className="underline underline-offset-4">ดูสถานะหรือจ่ายต่อ</span>
+    </a>
+  );
+
+  if (closed) {
+    return (
+      <div className="space-y-4" style={{ fontFamily: BODY_FONT }}>
+        {resumeLink}
+        <p className="text-xl font-semibold text-[#faf8f4]">ปิดรับสมัครแล้ว {maybeThaiDate(RFW.closesOn)}</p>
+        <a
+          href={RFW.lineUrl}
+          data-rfw-cta="closed_line"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-block text-base text-[#e8e3d9] underline underline-offset-4"
+        >
+          ทักทีมทาง LINE @passionseed
+        </a>
+      </div>
+    );
+  }
+
+  const busy = status === "sending" || status === "leaving";
   return (
     <form
+      // Without JavaScript a form defaults to GET, which would put a student's name and phone in the address.
+      method="post"
       onSubmit={submit}
       onFocus={() => trackRfw("form_start", "quick")}
       noValidate
-      className="space-y-5"
+      className="space-y-4"
       style={{ fontFamily: BODY_FONT }}
     >
+      {resumeLink}
       <label className="block text-base text-[#faf8f4]">
         ชื่อ-นามสกุล
         <input
           name="fullName"
           autoComplete="name"
           value={fullName}
-          onChange={(e) => setFullName(e.target.value)}
+          onChange={(e) => setDraft({ fullName: e.target.value })}
           className={INPUT}
           aria-invalid={Boolean(errors.fullName)}
         />
@@ -143,19 +191,19 @@ export function RfwQuickForm() {
           autoComplete="tel"
           placeholder="0812345678"
           value={phone}
-          onChange={(e) => setPhone(e.target.value)}
+          onChange={(e) => setDraft({ phone: e.target.value })}
           className={INPUT}
           aria-invalid={Boolean(errors.phone)}
         />
         {errors.phone && <span role="alert" className="mt-1 block text-sm text-[#ffb8a8]">{errors.phone}</span>}
       </label>
       <label className="block text-base text-[#faf8f4]">
-        LINE ID <span className="text-[#f3efe6]/50">(ไม่ใส่ก็ได้)</span>
+        LINE ID <span className="text-[#f3efe6]/60">(ไว้ส่งลิงก์ Discord ไม่ใส่ก็ได้)</span>
         <input
           name="lineId"
           autoComplete="off"
           value={lineId}
-          onChange={(e) => setLineId(e.target.value)}
+          onChange={(e) => setDraft({ lineId: e.target.value })}
           className={INPUT}
         />
       </label>
@@ -164,13 +212,26 @@ export function RfwQuickForm() {
           ส่งไม่สำเร็จ ลองกดอีกครั้งนะ
         </p>
       )}
-      <button
-        type="submit"
-        disabled={status === "sending"}
-        className="w-full bg-[#ffd57a] px-7 py-4 text-lg font-semibold text-[#1d211f] disabled:opacity-60"
-      >
-        {status === "sending" ? "กำลังส่ง..." : "ส่ง"}
+      <button type="submit" disabled={busy || !ready} className={`${PAY_BUTTON} w-full ${busy ? "opacity-60" : ""}`}>
+        {status === "leaving" ? "กำลังเปิด QR..." : busy ? "กำลังส่ง..." : price && RFW.priceBaht ? `ถัดไป: สแกน QR จ่าย ${price}` : "ส่ง"}
       </button>
+      <noscript>
+        <a href={RFW.lineUrl} className="block text-base text-[#faf8f4] underline underline-offset-4">
+          ส่งฟอร์มไม่ได้? สมัครทาง LINE @passionseed
+        </a>
+      </noscript>
+      <p className="text-center text-sm text-[#e8e3d9]">
+        ทีมที่ได้รางวัลจาก Elemental Hackathon เข้าร่วมฟรี{" "}
+        <a
+          href={RFW.lineUrl}
+          data-rfw-cta="winner_line"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="whitespace-nowrap underline underline-offset-4 hover:text-white"
+        >
+          ทัก LINE ทีม
+        </a>
+      </p>
     </form>
   );
 }
