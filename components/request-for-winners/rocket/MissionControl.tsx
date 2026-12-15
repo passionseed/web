@@ -21,6 +21,7 @@ import {
   FLIGHT_EVENTS,
   SPEED_AT,
   SPEED_KMH,
+  between,
   metAt,
   mmss,
 } from "./LaunchHud";
@@ -187,7 +188,7 @@ export function idleFrame(beat: number, offset: number): PseedFrame {
 // ---------------------------------------------------------------------------
 // Behind the canvas.
 
-/** Thin light strips on the ceiling, running back to the wall. */
+/** Ceiling baffles running back to the wall, lights off: only the screens light the room. */
 function Ceiling() {
   const strips = [6, 28, 50, 72, 94];
   const id = useId();
@@ -198,12 +199,13 @@ function Ceiling() {
       preserveAspectRatio="none"
     >
       <defs>
+        {/* The baffles catch a little of the main screen's light near the wall. */}
         <linearGradient id={`${id}s`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor={CREAM} stopOpacity="0.26" />
-          <stop offset="1" stopColor={CREAM} stopOpacity="0.07" />
+          <stop offset="0" stopColor={CREAM} stopOpacity="0.015" />
+          <stop offset="1" stopColor={SCREEN_BLUE} stopOpacity="0.1" />
         </linearGradient>
       </defs>
-      <rect width="100" height="10" fill="#070912" />
+      <rect width="100" height="10" fill="#04050b" />
       {strips.map((x) => {
         const far = 50 + (x - 50) * 0.62;
         return (
@@ -214,83 +216,315 @@ function Ceiling() {
           />
         );
       })}
-      <line x1="0" y1="10" x2="100" y2="10" stroke={CREAM} strokeOpacity="0.12" vectorEffect="non-scaling-stroke" />
+      <line x1="0" y1="10" x2="100" y2="10" stroke={CREAM} strokeOpacity="0.06" vectorEffect="non-scaling-stroke" />
     </svg>
   );
 }
 
-/** A slow, endless line of readings with no figures on it. */
-function Telemetry({ color, seed, rows = 3, live }: { color: string; seed: number; rows?: number; live: boolean }) {
-  const reduce = useReducedMotion();
-  // A deterministic walk, drawn twice side by side so the drift loops cleanly.
-  const points = (row: number) => {
-    const out: string[] = [];
-    let y = 0;
-    for (let i = 0; i <= 40; i++) {
-      const wave = Math.sin((i + seed * 7 + row * 13) * 0.55) * 0.55 + Math.sin((i + row * 5) * 1.7 + seed) * 0.35;
-      y = i % 40 === 0 ? 0 : wave;
-      out.push(`${(i / 40) * 100},${y.toFixed(2)}`);
-    }
-    return out.join(" ");
-  };
+/** The blue-white of the main screen (sky and Earth), for the light it throws. */
+const SCREEN_BLUE = "#8fb4ff";
+
+const stroke = { vectorEffect: "non-scaling-stroke" as const, strokeWidth: 1 };
+
+/** Mission elapsed time at p as a fraction of the whole flight (lift-off to orbit). */
+const flownAt = (p: number) => Math.min(1, metAt(p) / END_S);
+
+function hms(seconds: number): string {
+  const s = Math.max(0, Math.floor(seconds));
+  return [Math.floor(s / 3600), Math.floor((s % 3600) / 60), s % 60].map((n) => String(n).padStart(2, "0")).join(":");
+}
+
+/**
+ * A monotone cubic through the points (the same curve as d3's monotoneX), so
+ * a plot never swings past a reading it was given.
+ */
+function monotonePath(points: readonly (readonly [number, number])[]): string {
+  const n = points.length;
+  const h: number[] = [];
+  const m: number[] = [];
+  for (let i = 0; i < n - 1; i++) {
+    h.push(points[i + 1][0] - points[i][0]);
+    m.push(h[i] ? (points[i + 1][1] - points[i][1]) / h[i] : 0);
+  }
+  const t: number[] = new Array(n).fill(0);
+  for (let i = 1; i < n - 1; i++) {
+    const p = (m[i - 1] * h[i] + m[i] * h[i - 1]) / (h[i - 1] + h[i]);
+    t[i] = (Math.sign(m[i - 1]) + Math.sign(m[i])) * Math.min(Math.abs(m[i - 1]), Math.abs(m[i]), 0.5 * Math.abs(p)) || 0;
+  }
+  t[0] = (3 * m[0] - t[1]) / 2;
+  t[n - 1] = (3 * m[n - 2] - t[n - 2]) / 2;
+  const f = (v: number) => Number(v.toFixed(2));
+  let d = `M${f(points[0][0])} ${f(points[0][1])}`;
+  for (let i = 0; i < n - 1; i++) {
+    const [x0, y0] = points[i];
+    const [x1, y1] = points[i + 1];
+    const k = h[i] / 3;
+    d += ` C${f(x0 + k)} ${f(y0 + t[i] * k)} ${f(x1 - k)} ${f(y1 - t[i + 1] * k)} ${f(x1)} ${f(y1)}`;
+  }
+  return d;
+}
+
+/** One of the room's wall screens: a title, its unit, and what it shows. */
+function WallScreen({
+  className,
+  title,
+  unit,
+  children,
+}: {
+  className: string;
+  title: string;
+  unit: ReactNode;
+  children: ReactNode;
+}) {
   return (
-    <div className="absolute inset-0 overflow-hidden">
-      <motion.div
-        className="absolute inset-y-0 left-0 w-[200%]"
-        animate={reduce || !live ? undefined : { x: ["0%", "-50%"] }}
-        transition={{ duration: 14 + seed * 3, ease: "linear", repeat: Infinity }}
+    <div
+      className={`absolute flex flex-col overflow-hidden border-[3px] border-[#090b14] px-1.5 pb-1.5 pt-1 lg:border-4 lg:px-2.5 lg:pb-2 lg:pt-1.5 ${className}`}
+      style={{
+        background: `linear-gradient(${CREAM}06 1px, transparent 1px) 0 0 / 100% 20%, #03050c`,
+        boxShadow: `0 0 0 1px ${CREAM}0d`,
+        fontFamily: EL_FONT.mono,
+      }}
+    >
+      <div
+        className="flex items-baseline justify-between gap-1 whitespace-nowrap text-[7px] leading-[10px] tracking-[0.06em] lg:text-[9px] lg:leading-[12px] lg:tracking-[0.1em]"
+        style={{ color: CREAM }}
       >
-        {Array.from({ length: rows }, (_, row) => (
-          <svg
-            key={row}
-            className="absolute left-0 w-full"
-            style={{ top: `${((row + 0.5) / rows) * 100 - 12}%`, height: "24%" }}
-            viewBox="0 -1.2 200 2.4"
-            preserveAspectRatio="none"
-          >
-            {[0, 100].map((dx) => (
-              <polyline
-                key={dx}
-                transform={`translate(${dx} 0)`}
-                points={points(row)}
-                fill="none"
-                stroke={row === 0 ? color : CREAM}
-                strokeOpacity={row === 0 ? 0.75 : 0.28}
-                strokeWidth="1"
-                vectorEffect="non-scaling-stroke"
-              />
-            ))}
-          </svg>
-        ))}
-      </motion.div>
+        <span style={{ opacity: 0.6 }}>{title}</span>
+        <span style={{ opacity: 0.4 }}>{unit}</span>
+      </div>
+      {children}
     </div>
   );
 }
 
-/** A small wall screen: a thin grid and drifting readings. */
-function WallScreen({
-  className,
-  color,
-  seed,
-  rows,
-  live,
-}: {
-  className: string;
-  color: string;
-  seed: number;
-  rows?: number;
-  live: boolean;
-}) {
+/** The big live number on a wall screen. */
+function Readout({ value, color = CREAM }: { value: MotionValue<string>; color?: string }) {
   return (
-    <div
-      className={`absolute border-[3px] border-[#0c0f1b] ${className}`}
-      style={{
-        background: `linear-gradient(${CREAM}0a 1px, transparent 1px) 0 0 / 100% 25%, #050812`,
-        boxShadow: `0 0 0 1px ${CREAM}12`,
-      }}
+    <motion.span
+      className="block whitespace-nowrap text-[12px] leading-[16px] tabular-nums lg:text-[22px] lg:leading-[28px]"
+      style={{ color }}
     >
-      <Telemetry color={color} seed={seed} rows={rows} live={live} />
+      {value}
+    </motion.span>
+  );
+}
+
+/**
+ * A flight table plotted against mission time, lift-off to orbit: the planned
+ * flight dashed and faint, the flown part solid up to now, a hairline at now,
+ * and a reference line (the orbit it is climbing to).
+ */
+function FlightPlot({
+  at,
+  values,
+  max,
+  target,
+  targetLabel,
+  grid,
+  color,
+  progress,
+}: {
+  at: readonly number[];
+  values: readonly number[];
+  max: number;
+  target: number;
+  targetLabel: string;
+  grid: readonly number[];
+  color: string;
+  progress: MotionValue<number>;
+}) {
+  const y = (v: number) => 100 - (v / max) * 100;
+  const d = monotonePath(at.map((p, i) => [flownAt(p) * 100, y(values[i])] as const));
+  const clip = useTransform(progress, (p) => `inset(0 ${(1 - flownAt(p)) * 100}% 0 0)`);
+  const now = useTransform(progress, (p) => `${flownAt(p) * 100}%`);
+  return (
+    <div className="relative mt-1 min-h-0 flex-1 lg:mt-1.5">
+      <svg className="absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none" fill="none">
+        {grid.map((v) => (
+          <line key={v} x1="0" y1={y(v)} x2="100" y2={y(v)} stroke={CREAM} strokeOpacity="0.07" {...stroke} />
+        ))}
+        <line x1="0" y1={y(target)} x2="100" y2={y(target)} stroke={CREAM} strokeOpacity="0.28" strokeDasharray="1 2" {...stroke} />
+        <path d="M0 0 V100 H100" stroke={CREAM} strokeOpacity="0.2" {...stroke} />
+        <path d={d} stroke={CREAM} strokeOpacity="0.16" strokeDasharray="2 2" {...stroke} />
+      </svg>
+      <motion.svg
+        className="absolute inset-0 h-full w-full"
+        viewBox="0 0 100 100"
+        preserveAspectRatio="none"
+        fill="none"
+        style={{ clipPath: clip }}
+      >
+        <path d={d} stroke={color} {...stroke} strokeWidth={1.5} />
+      </motion.svg>
+      <motion.span className="absolute inset-y-0 w-px" style={{ left: now, background: CREAM, opacity: 0.3 }} />
+      <span
+        className="absolute right-0.5 text-[6px] leading-none tracking-[0.06em] lg:right-1 lg:text-[8px]"
+        style={{ bottom: `calc(${100 - y(target)}% + 2px)`, color: CREAM, opacity: 0.5 }}
+      >
+        {targetLabel}
+      </span>
+      <span
+        className="absolute -bottom-px left-1 hidden translate-y-full pt-0.5 text-[8px] leading-none lg:block"
+        style={{ color: CREAM, opacity: 0.35 }}
+      >
+        T+ 00:00
+      </span>
+      <span
+        className="absolute -bottom-px right-0 hidden translate-y-full pt-0.5 text-[8px] leading-none lg:block"
+        style={{ color: CREAM, opacity: 0.35 }}
+      >
+        {mmss(END_S)}
+      </span>
     </div>
+  );
+}
+
+const kmhText = (v: number) => Math.round(v).toLocaleString("en-US");
+const kmText = (v: number) => v.toFixed(1);
+
+function AltitudeScreen({ progress, className }: { progress: MotionValue<number>; className: string }) {
+  const value = useTransform(progress, (p) => kmText(between(p, ALT_AT, ALT_KM)));
+  return (
+    <WallScreen className={className} title="ALTITUDE" unit="KM">
+      <Readout value={value} />
+      <div className="flex min-h-0 flex-1 flex-col pb-0 lg:pb-2.5">
+        <FlightPlot
+          at={ALT_AT}
+          values={ALT_KM}
+          max={200}
+          target={185}
+          targetLabel="ORBIT 185"
+          grid={[50, 100, 150]}
+          color={CYAN}
+          progress={progress}
+        />
+      </div>
+    </WallScreen>
+  );
+}
+
+function VelocityScreen({ progress, className }: { progress: MotionValue<number>; className: string }) {
+  const value = useTransform(progress, (p) => kmhText(between(p, SPEED_AT, SPEED_KMH)));
+  return (
+    <WallScreen className={className} title="VELOCITY" unit="KM/H">
+      <Readout value={value} />
+      <div className="flex min-h-0 flex-1 flex-col pb-0 lg:pb-2.5">
+        <FlightPlot
+          at={SPEED_AT}
+          values={SPEED_KMH}
+          max={30000}
+          target={28000}
+          targetLabel="ORBIT 28,000"
+          grid={[10000, 20000]}
+          color={GOLD}
+          progress={progress}
+        />
+      </div>
+    </WallScreen>
+  );
+}
+
+/** Every event of the flight, lift-off to orbit: the flight evaluation's list, then the third stage. */
+const LOG = [
+  ...FLIGHT_EVENTS,
+  { s: 552, label: "S-IVB IGNITION", short: "S-IVB IGN" },
+  { s: 699, label: "S-IVB CUTOFF, ORBIT", short: "ORBIT" },
+];
+
+/** Passed events read bright, the latest in gold; the ones still to come stay dim. */
+function LogRow({ index, progress }: { index: number; progress: MotionValue<number> }) {
+  const event = LOG[index];
+  const next = LOG[index + 1]?.s ?? Infinity;
+  const color = useTransform(progress, (p) => {
+    const s = metAt(p);
+    if (s < event.s) return `${CREAM}40`;
+    return s < next ? GOLD : `${CREAM}c0`;
+  });
+  return (
+    <motion.li className="flex gap-1.5 whitespace-nowrap lg:gap-3" style={{ color }}>
+      <span className="tabular-nums">{mmss(event.s)}</span>
+      <span className="lg:hidden">{event.short}</span>
+      <span className="hidden lg:inline">{event.label}</span>
+    </motion.li>
+  );
+}
+
+function EventScreen({ progress, className }: { progress: MotionValue<number>; className: string }) {
+  return (
+    <WallScreen className={className} title="EVENTS" unit="T+">
+      <ol className="mt-1 text-[7px] leading-[10.5px] lg:mt-1.5 lg:text-[10px] lg:leading-[12.5px]">
+        {LOG.map((event, i) => (
+          <LogRow key={event.s} index={i} progress={progress} />
+        ))}
+      </ol>
+    </WallScreen>
+  );
+}
+
+/**
+ * The stage burning now and its engines, seen from below: four outboard and
+ * one centre. Apollo 11's cutoffs: the S-IC centre engine at T+2:15, all at
+ * 2:41; S-II ignition at 2:44, its centre engine out at 7:40, all at 9:08;
+ * the S-IVB's one J-2 from 9:12 to 11:39.
+ */
+const STAGES = [
+  { until: 162, name: "S-IC", kind: "5 × F-1", count: 5, ignite: 0, centerOff: 135, outerOff: 161 },
+  { until: 550, name: "S-II", kind: "5 × J-2", count: 5, ignite: 164, centerOff: 460, outerOff: 548 },
+  { until: Infinity, name: "S-IVB", kind: "1 × J-2", count: 1, ignite: 552, centerOff: 699, outerOff: 699 },
+] as const;
+
+const stageOf = (s: number) => STAGES.find((stage) => s < stage.until) ?? STAGES[STAGES.length - 1];
+
+/** Engine 0 is the centre one. */
+function burning(s: number, engine: number): boolean {
+  const stage = stageOf(s);
+  if (engine > 0 && stage.count === 1) return false;
+  return s >= stage.ignite && s < (engine === 0 ? stage.centerOff : stage.outerOff);
+}
+
+const ENGINE_AT: [number, number][] = [
+  [20, 20],
+  [8, 8],
+  [32, 8],
+  [8, 32],
+  [32, 32],
+];
+
+function Engine({ index, progress }: { index: number; progress: MotionValue<number> }) {
+  const fill = useTransform(progress, (p) => (burning(metAt(p), index) ? 0.9 : 0));
+  const ring = useTransform(progress, (p) => (index > 0 && stageOf(metAt(p)).count === 1 ? 0 : 0.45));
+  const [cx, cy] = ENGINE_AT[index];
+  return (
+    <>
+      <motion.circle cx={cx} cy={cy} r="5.5" stroke={CREAM} style={{ strokeOpacity: ring }} {...stroke} />
+      <motion.circle cx={cx} cy={cy} r="3.6" fill={GOLD} style={{ opacity: fill }} />
+    </>
+  );
+}
+
+function EngineScreen({ progress, className }: { progress: MotionValue<number>; className: string }) {
+  const clock = useTransform(progress, (p) => hms(metAt(p)));
+  const stage = useTransform(progress, (p): string => stageOf(metAt(p)).name);
+  const kind = useTransform(progress, (p): string => stageOf(metAt(p)).kind);
+  return (
+    <WallScreen className={className} title="MISSION TIME" unit="T+">
+      <Readout value={clock} />
+      <div className="mt-1 flex min-h-0 flex-1 flex-col items-start gap-1 lg:mt-1.5 lg:flex-row lg:items-center lg:gap-4">
+        <svg viewBox="0 0 40 40" className="h-9 w-9 shrink-0 lg:h-[60px] lg:w-[60px]" fill="none">
+          {ENGINE_AT.map((_, i) => (
+            <Engine key={i} index={i} progress={progress} />
+          ))}
+        </svg>
+        <div className="text-[7px] leading-[10px] lg:text-[10px] lg:leading-[14px]" style={{ color: CREAM }}>
+          <motion.span className="block" style={{ opacity: 0.85 }}>
+            {stage}
+          </motion.span>
+          <motion.span className="block" style={{ opacity: 0.45 }}>
+            {kind}
+          </motion.span>
+        </div>
+      </div>
+    </WallScreen>
   );
 }
 
@@ -299,8 +533,8 @@ function Bezel() {
   return (
     <>
       <div
-        className="absolute -inset-[7px] border-[6px] border-[#0b0e19] lg:-inset-[10px] lg:border-[9px]"
-        style={{ boxShadow: `0 0 0 1px ${CREAM}1f, inset 0 0 0 1px #000` }}
+        className="absolute -inset-[7px] border-[6px] border-[#0a0c16] lg:-inset-[10px] lg:border-[9px]"
+        style={{ boxShadow: `0 0 0 1px ${CREAM}14, inset 0 0 0 1px #000` }}
       />
       <div className="absolute -bottom-[7px] right-3 flex translate-y-[1px] gap-1.5 lg:-bottom-[10px] lg:right-5 lg:gap-2">
         {[CYAN, GOLD, CYAN].map((c, i) => (
@@ -311,38 +545,52 @@ function Bezel() {
   );
 }
 
-export function MissionControlBack({ reveal }: { reveal: MotionValue<number> }) {
+/** Wall screens: two a side, beside the main screen. */
+const WALL = {
+  altitude: "left-[2.5%] top-[6%] h-[20%] w-[21%] lg:left-[4%] lg:top-[12%] lg:h-[19%] lg:w-[17%]",
+  events: "left-[2.5%] top-[28.5%] h-[20%] w-[21%] lg:left-[4%] lg:top-[34%] lg:h-[19%] lg:w-[17%]",
+  velocity: "right-[2.5%] top-[6%] h-[20%] w-[21%] lg:right-[4%] lg:top-[12%] lg:h-[19%] lg:w-[17%]",
+  engines: "right-[2.5%] top-[28.5%] h-[20%] w-[21%] lg:right-[4%] lg:top-[34%] lg:h-[19%] lg:w-[17%]",
+};
+
+export function MissionControlBack({ reveal, progress }: { reveal: MotionValue<number>; progress: MotionValue<number> }) {
   const room = useTransform(reveal, [0, 0.3], [0, 1]);
   const screens = useTransform(reveal, [0.3, 0.75], [0, 1]);
   const bezel = useTransform(reveal, [0.6, 0.85], [0, 1]);
-  const live = useRevealPast(reveal, 0.3);
   return (
     <motion.div
       aria-hidden="true"
       className="pointer-events-none absolute inset-0 overflow-hidden"
       style={{ ...rectVars(MISSION_SCREEN), opacity: room }}
     >
-      {/* The back wall: dark panels with faint seams. */}
+      {/* The back wall: near black, its panel seams barely there. */}
       <div
         className="absolute inset-0"
         style={{
           background: [
-            `repeating-linear-gradient(90deg, transparent 0 calc(12.5% - 1px), ${CREAM}08 calc(12.5% - 1px) 12.5%)`,
-            "linear-gradient(180deg, #070a15 0%, #080c19 45%, #05070f 75%, #030409 100%)",
+            `repeating-linear-gradient(90deg, transparent 0 calc(12.5% - 1px), ${CREAM}05 calc(12.5% - 1px) 12.5%)`,
+            "linear-gradient(180deg, #03040a 0%, #04060d 45%, #030409 75%, #020306 100%)",
           ].join(", "),
         }}
       />
-      {/* The wainscot rail the main screen stands on. */}
+      {/* The main screen's light on the wall round it, falling off fast. */}
+      <motion.div className={RECT_CLASS} style={{ opacity: bezel }}>
+        <div
+          className="absolute -inset-x-[22%] -inset-y-[16%]"
+          style={{ background: `radial-gradient(closest-side, ${SCREEN_BLUE}14, ${SCREEN_BLUE}06 55%, transparent)` }}
+        />
+      </motion.div>
+      {/* The wainscot rail the main screen stands on, lit only under it. */}
       <div
         className="absolute inset-x-0 top-[calc(var(--rb)_+_1.5%)] h-px lg:top-[calc(var(--rbw)_+_2.5%)]"
-        style={{ background: `${CREAM}14` }}
+        style={{ background: `linear-gradient(90deg, transparent 8%, ${SCREEN_BLUE}26 35%, ${SCREEN_BLUE}26 65%, transparent 92%)` }}
       />
       <Ceiling />
       <motion.div className="absolute inset-0" style={{ opacity: screens }}>
-        <WallScreen className="left-[4%] top-[9%] h-[17%] w-[19%] lg:left-[4%] lg:top-[16%] lg:h-[17%] lg:w-[17%]" color={CYAN} seed={1} rows={2} live={live} />
-        <WallScreen className="right-[4%] top-[9%] h-[17%] w-[19%] lg:right-[4%] lg:top-[16%] lg:h-[17%] lg:w-[17%]" color={GOLD} seed={2} rows={2} live={live} />
-        <WallScreen className="hidden lg:left-[4%] lg:top-[37%] lg:block lg:h-[13%] lg:w-[17%]" color={GOLD} seed={3} live={live} />
-        <WallScreen className="hidden lg:right-[4%] lg:top-[37%] lg:block lg:h-[13%] lg:w-[17%]" color={CYAN} seed={4} live={live} />
+        <AltitudeScreen progress={progress} className={WALL.altitude} />
+        <EventScreen progress={progress} className={WALL.events} />
+        <VelocityScreen progress={progress} className={WALL.velocity} />
+        <EngineScreen progress={progress} className={WALL.engines} />
       </motion.div>
       <motion.div className={RECT_CLASS} style={{ opacity: bezel }}>
         <Bezel />
@@ -355,8 +603,6 @@ export function MissionControlBack({ reveal }: { reveal: MotionValue<number> }) 
 // The five console screens: one small graphic per item, no figures on any.
 
 type GraphicProps = { on: MotionValue<number> };
-
-const stroke = { vectorEffect: "non-scaling-stroke" as const, strokeWidth: 1 };
 
 /** Business model: the nine boxes of a business model canvas, with notes. */
 function CanvasGraphic({ on }: GraphicProps) {
@@ -543,7 +789,7 @@ function ConsoleScreen({
   const [tn, tw] = TILT[index];
   return (
     <div
-      className={`${SLOT[index]} flex flex-col [--tilt:var(--tn)] [--drop:0px] lg:[--drop:var(--dw)] lg:[--tilt:var(--tw)]`}
+      className={`${SLOT[index]} relative flex flex-col [--tilt:var(--tn)] [--drop:0px] lg:[--drop:var(--dw)] lg:[--tilt:var(--tw)]`}
       style={
         {
           "--tn": `${tn}deg`,
@@ -573,8 +819,9 @@ function ConsoleScreen({
           {state === "passed" ? "✓" : ""}
         </span>
         <motion.div className="flex flex-1 flex-col" style={{ opacity: content }}>
+          {/* Clear of the stamp in the corner. */}
           <p
-            className="min-h-[2.5em] text-[11px] leading-[1.25] lg:min-h-0 lg:text-sm lg:leading-snug"
+            className="min-h-[2.5em] pr-4 text-[11px] leading-[1.25] lg:min-h-0 lg:pr-3 lg:text-sm lg:leading-snug"
             style={{ fontFamily: BODY_FONT, color: CREAM }}
           >
             {item.th}
@@ -588,72 +835,106 @@ function ConsoleScreen({
           <div className="mt-auto pt-1.5 lg:pt-2.5">{children(on)}</div>
         </motion.div>
       </div>
+      {/* The screen's light on the desk top round its stand (the top row's stands sit behind the bottom row on phones). */}
+      <span
+        aria-hidden="true"
+        className={`absolute -bottom-[2.4svh] -left-[14%] -right-[14%] h-[4.8svh] ${index < 3 ? "hidden lg:block" : ""}`}
+        style={{
+          background: `radial-gradient(closest-side, ${state === "checking" ? `${GOLD}24` : state === "passed" ? `${SCREEN_BLUE}1c` : `${SCREEN_BLUE}0e`}, transparent)`,
+        }}
+      />
       {/* The stand. */}
-      <div className="mx-auto h-[1.2svh] w-[22%] bg-[#0b0e1a] lg:h-[1.6svh]" style={{ boxShadow: `inset 1px 0 0 ${CREAM}0d` }} />
+      <div className="relative mx-auto h-[1.2svh] w-[22%] bg-[#070912] lg:h-[1.6svh]" style={{ boxShadow: `inset 1px 0 0 ${CREAM}0d` }} />
     </div>
   );
 }
 
-/** A long console desk, its top catching the screens' light. */
+/**
+ * The long console desk nearest the viewer. Its top is lit only by the console
+ * screens standing on it (their pools are drawn with each screen), fading to
+ * near black at the near edge, which reads as a silhouette against them.
+ */
 function NearDesk() {
   const id = useId();
   return (
     <svg className="absolute inset-x-0 bottom-0 h-[30%] w-full lg:h-[44%]" viewBox="0 0 1000 200" preserveAspectRatio="none">
       <defs>
         <linearGradient id={`${id}t`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#151a2c" />
-          <stop offset="1" stopColor="#0c1020" />
-        </linearGradient>
-        <linearGradient id={`${id}f`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#080a14" />
-          <stop offset="1" stopColor="#020308" />
+          <stop offset="0" stopColor="#0c1020" />
+          <stop offset="0.6" stopColor="#070912" />
+          <stop offset="1" stopColor="#030409" />
         </linearGradient>
       </defs>
       <path d="M-20 40 Q500 0 1020 40 L1020 92 Q500 52 -20 92 Z" fill={`url(#${id}t)`} />
-      <path d="M-20 92 Q500 52 1020 92 L1020 200 L-20 200 Z" fill={`url(#${id}f)`} />
-      <path d="M-20 40 Q500 0 1020 40" stroke={CYAN} strokeOpacity="0.28" fill="none" vectorEffect="non-scaling-stroke" />
-      <path d="M-20 92 Q500 52 1020 92" stroke={CREAM} strokeOpacity="0.1" fill="none" vectorEffect="non-scaling-stroke" />
+      <path d="M-20 92 Q500 52 1020 92 L1020 200 L-20 200 Z" fill="#010205" />
+      <path d="M-20 40 Q500 0 1020 40" stroke={SCREEN_BLUE} strokeOpacity="0.16" fill="none" vectorEffect="non-scaling-stroke" />
     </svg>
   );
 }
 
-/** The far row: operators behind their desks, lit by the consoles facing them. */
-const OPERATORS: { x: string; offset: number }[] = [
-  { x: "left-[3%] lg:left-[7%]", offset: 0 },
-  { x: "hidden lg:block lg:left-[17%]", offset: 17 },
-  { x: "hidden lg:block lg:right-[17%]", offset: 9 },
-  { x: "right-[3%] lg:right-[7%]", offset: 26 },
+/** The far row: flight controllers behind their desk, facing us, their backs to the main screen. */
+const OPERATORS: { x: string; offset: number; side: "left" | "right" }[] = [
+  { x: "left-[3%] lg:left-[7%]", offset: 0, side: "left" },
+  { x: "hidden lg:block lg:left-[17%]", offset: 17, side: "left" },
+  { x: "hidden lg:block lg:right-[17%]", offset: 9, side: "right" },
+  { x: "right-[3%] lg:right-[7%]", offset: 26, side: "right" },
 ];
 
-/** Console light on their faces, strongest just above the desk edge. */
-const SCREEN_LIGHT = `linear-gradient(0deg, ${CYAN}59 0%, ${CYAN}40 22%, ${CYAN}14 45%, transparent 62%)`;
+/**
+ * Their own console's light on their faces, strongest just above the desk
+ * edge, and the main screen behind them catching the edge nearer to it.
+ */
+function operatorLight(side: "left" | "right") {
+  const own = `linear-gradient(0deg, ${CYAN}52 0%, ${CYAN}38 22%, ${CYAN}12 45%, transparent 62%)`;
+  const screen = `linear-gradient(${side === "left" ? "270deg" : "90deg"}, ${SCREEN_BLUE}38 0%, ${SCREEN_BLUE}10 16%, transparent 30%)`;
+  return `${own}, ${screen}`;
+}
 
 function FarRow({ beat }: { beat: number }) {
   return (
     <div className="absolute inset-x-0 top-[calc(var(--rb)_+_0.5%)] h-[12%] lg:top-[calc(var(--rbw)_+_0.5%)] lg:h-[13%]">
       {OPERATORS.map((op) => (
         <div key={op.x} className={`absolute bottom-[45%] ${op.x}`}>
-          {/* The desk edge hides the legs. */}
-          <div className="translate-y-[22%]">
-            <PSeed frame={idleFrame(beat, op.offset)} step={2} wideStep={3} dim={0.8} light={SCREEN_LIGHT} />
+          {/* The desk edge hides the legs; the collar and tie show above it. */}
+          <div className="translate-y-[7%]">
+            <PSeed
+              frame={idleFrame(beat, op.offset)}
+              step={2}
+              wideStep={3}
+              sheet="control"
+              dim={0.62}
+              light={operatorLight(op.side)}
+            />
           </div>
         </div>
       ))}
+      {/* The desk top: dark, with the main screen's light falling on it from behind. */}
       <div
         className="absolute inset-x-0 bottom-0 h-[45%]"
-        style={{ background: "linear-gradient(180deg, #11152b 0%, #070912 100%)", boxShadow: `inset 0 1px 0 ${CREAM}1f` }}
+        style={{
+          background: [
+            `radial-gradient(ellipse 30% 120% at 50% 0%, ${SCREEN_BLUE}1f, transparent 70%)`,
+            "linear-gradient(180deg, #0a0d1a 0%, #04050b 100%)",
+          ].join(", "),
+          boxShadow: `inset 0 1px 0 ${SCREEN_BLUE}1f`,
+        }}
       />
-      {/* Each operator's low console, its screen tilted up toward them. */}
+      {/* Each operator's low console, its screen tilted up toward them, its light pooled on the desk. */}
       {OPERATORS.map((op) => (
-        <div
-          key={`c${op.x}`}
-          className={`absolute bottom-[45%] h-1.5 w-16 lg:h-2 lg:w-24 ${op.x}`}
-          style={{
-            background: "#0a0d18",
-            boxShadow: `inset 0 1px 0 ${CYAN}80`,
-            clipPath: "polygon(8% 0, 92% 0, 100% 100%, 0 100%)",
-          }}
-        />
+        <div key={`c${op.x}`} className={`absolute bottom-[45%] w-16 lg:w-24 ${op.x}`}>
+          <div
+            className="h-1.5 lg:h-2"
+            style={{
+              background: "#080a14",
+              boxShadow: `inset 0 1px 0 ${CYAN}80`,
+              clipPath: "polygon(8% 0, 92% 0, 100% 100%, 0 100%)",
+            }}
+          />
+          <span
+            className="absolute -inset-x-1/4 top-full block h-3 lg:h-4"
+            style={{ background: `radial-gradient(closest-side, ${CYAN}26, transparent)` }}
+          />
+        </div>
       ))}
     </div>
   );

@@ -1406,7 +1406,7 @@ export function SaturnScene({
     <Canvas
       className="!absolute inset-0"
       frameloop={active ? "always" : "never"}
-      dpr={Math.max(0.5, dpr * room)}
+      dpr={Math.max(0.6, dpr * Math.max(room, 0.7))}
       onCreated={({ gl }) => {
         gl.shadowMap.autoUpdate = false;
         gl.domElement.addEventListener("webglcontextlost", (event) => {
