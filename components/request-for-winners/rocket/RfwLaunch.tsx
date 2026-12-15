@@ -304,6 +304,9 @@ class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean
   static getDerivedStateFromError() {
     return { failed: true };
   }
+  componentDidCatch(error: unknown) {
+    console.error("RFW launch scene failed; showing the painted sky instead.", error);
+  }
   render() {
     return this.state.failed ? null : this.props.children;
   }
@@ -341,8 +344,18 @@ function LaunchScene({ onList }: { onList: () => void }) {
   const onScreen = useOnScreen(ref);
   const near = useNear(ref);
   const lite = useLite();
-  // iOS can drop the WebGL context under memory pressure: fall back to the painted sky rather than a frozen frame.
+  // iOS can drop the WebGL context under memory pressure. Show the painted sky, then rebuild the scene
+  // (twice at most); after that, stay on the painted sky rather than a frozen frame.
   const [lost, setLost] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const onLost = () => {
+    setLost(true);
+    if (attempt < 2)
+      window.setTimeout(() => {
+        setAttempt((a) => a + 1);
+        setLost(false);
+      }, 1200);
+  };
   const labelEls = useRef<(HTMLElement | null)[]>([]);
   const [chapter, setChapter] = useState(0);
   const chapterRef = useRef(0);
@@ -384,7 +397,7 @@ function LaunchScene({ onList }: { onList: () => void }) {
       </ol>
 
       <div className="sticky top-0 h-[100svh] overflow-hidden">
-        <MissionControlBack reveal={mission} />
+        <MissionControlBack reveal={mission} progress={p} />
         <DemoDayBack reveal={stage} />
         {/* The flight. In the rooms it shrinks onto their screens. */}
         <motion.div aria-hidden="true" className="absolute inset-0 overflow-hidden" style={{ transform: canvasTransform }}>
@@ -394,8 +407,8 @@ function LaunchScene({ onList }: { onList: () => void }) {
             style={{ background: "linear-gradient(180deg, #06102e 0%, #0e2c86 40%, #2c66e4 74%, #86b3ff 100%)" }}
           />
           {near && !lite && !lost && (
-            <SceneBoundary>
-              <SaturnScene progress={p} descent={descent} active={onScreen} wide={wide} labels={LABELS} labelEls={labelEls} onLost={() => setLost(true)} />
+            <SceneBoundary key={attempt}>
+              <SaturnScene progress={p} descent={descent} active={onScreen} wide={wide} labels={LABELS} labelEls={labelEls} onLost={onLost} />
             </SceneBoundary>
           )}
         </motion.div>

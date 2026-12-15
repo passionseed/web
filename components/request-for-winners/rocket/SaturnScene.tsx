@@ -698,10 +698,11 @@ function StagingSwirl({ progress }: { progress: MotionValue<number> }) {
       const size = (6 + 30 * e) * seed.size;
       sprite.scale.set(size, size, 1);
       const material = sprite.material as THREE.SpriteMaterial;
-      material.opacity = Math.min(1, s * 3.5) * Math.pow(1 - s, 1.3) * 0.7;
+      // Wisps, not a wall: thin enough to see the stages and the stars through.
+      material.opacity = Math.min(1, s * 3.5) * Math.pow(1 - s, 1.6) * 0.42;
       // Fire-lit near the ring, cooling to the lavender-white of the painting as it spreads.
       const warm = 1 - THREE.MathUtils.smoothstep(e, 0.05, 0.35);
-      material.color.setRGB(1, 0.86 - 0.3 * warm + 0.1 * e, 0.95 - 0.6 * warm);
+      material.color.setRGB(1.15, 0.95 - 0.35 * warm + 0.1 * e, 1.1 - 0.65 * warm);
     });
   });
   return (
@@ -1124,7 +1125,8 @@ function Saturn({
     // As the air thins the F-1 plume balloons out, wider and longer than the stage (painting; Apollo 11 film at T+2 min).
     f1.current?.set(f1On, fkey(p, [0.24, 0.4, 0.55], [1, 1.9, 4.6]), time, fkey(p, [0.3, 0.55], [1, 2.4]));
     j2a.current?.set(Math.min(fkey(p, [0.57, 0.585], [0, 1]), fkey(p, [0.866, 0.874], [1, 0])), 1.5, time);
-    j2b.current?.set(Math.min(fkey(p, [0.882, 0.895], [0, 1]), fkey(p, [0.945, 0.953], [1, 0])), 1.4, time);
+    // In vacuum the exhaust spreads wide and faint instead of holding a column.
+    j2b.current?.set(0.7 * Math.min(fkey(p, [0.882, 0.895], [0, 1]), fkey(p, [0.945, 0.953], [1, 0])), 3.2, time, 0.8);
     // The flame lights the pad, the tower and the underside of the cloud it makes (refs 05, 06, 14).
     if (engineLight.current) engineLight.current.intensity = 4200 * f1On * (0.88 + 0.12 * Math.sin(time * 31));
     if (stagingLight.current) {
@@ -1318,12 +1320,12 @@ function Saturn({
             <pointLight ref={engineLight} position={[0, -6, 8]} color="#ffb060" intensity={0} distance={280} decay={1.3} />
           </>,
         )}
-        {holder("interstage", <Jets progress={progress} at={ULLAGE_AT} y={42.2} radius={0.45} length={14} look={F1_CORE} on={ullageOn} />)}
+        {holder("interstage", <Jets progress={progress} at={ULLAGE_AT} y={42.2} radius={0.55} length={7} look={F1_OUTER} on={ullageOn} />)}
         {holder(
           "stage2",
           <>
             <Plume y={44.4} radius={3.3} length={34} outer={J2_OUTER} core={J2_CORE} plumeRef={j2a} />
-            <Jets progress={progress} at={J2_AT} y={44.4} radius={0.75} length={9} look={J2_CORE} on={j2On} />
+            <Jets progress={progress} at={J2_AT} y={44.4} radius={0.95} length={4.5} look={J2_CORE} on={j2On} />
             {/* The fireball at separation, then the J-2s, light both faces of the gap. */}
             <pointLight ref={stagingLight} position={[0, 43, 0]} distance={90} decay={1.3} intensity={0} />
           </>,

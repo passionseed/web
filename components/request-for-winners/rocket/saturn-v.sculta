@@ -21,6 +21,10 @@ _fair = cone(2.15, 1.1, 6.0)
 s1_fairings = [_fair | move(3.1 * cos(pi / 4 + k * pi / 2), 3.1 * sin(pi / 4 + k * pi / 2), 8.0) for k in range(4)] | mat("white", color=(0.93, 0.92, 0.89), roughness=0.55) | group("stage1")
 _f1 = bell(0.55, 1.85, 5.8)
 s1_engines = [_f1 | move(3.0 * cos(pi / 4 + k * pi / 2), 3.0 * sin(pi / 4 + k * pi / 2), 0) for k in range(4)] | add(_f1) | mat("engine", color=(0.30, 0.24, 0.19), metallic=0.65, roughness=0.42) | group("stage1")
+# Each F-1's signature hardware (ref 11): the turbine exhaust manifold ringing the bell a third of the way down,
+# and above the bell the turbopump, gas generator and propellant ducts.
+_f1kit = torus(1.32, 0.2, segs=40, rings=8) | move(0, 0, 3.9) | add(cyl(0.42, 1.5, segs=14) | move(0.75, 0.35, 6.3)) | add(cyl(0.22, 1.3, segs=10) | move(-0.6, 0.55, 6.2)) | add(cyl(0.16, 2.2, segs=8) | rot(0, 35, 0) | move(0.2, -0.6, 6.0)) | add(cyl(0.12, 1.6, segs=8) | rot(30, 0, 0) | move(1.05, -0.2, 4.9))
+s1_kit = [_f1kit | rot(0, 0, 90 * k) | move(3.0 * cos(pi / 4 + k * pi / 2), 3.0 * sin(pi / 4 + k * pi / 2), 0) for k in range(4)] | add(_f1kit) | mat("engine_dark", color=(0.16, 0.16, 0.18), metallic=0.4, roughness=0.5) | group("stage1")
 
 # ---- Interstage S-IC/S-II ----
 interstage = revolve([(R1 - 0.12, 42.1), (R1, 42.1), (R1, 47.6), (R1 - 0.12, 47.6)], segs=64) | mat("white", color=(0.93, 0.92, 0.89), roughness=0.55) | group("interstage")
