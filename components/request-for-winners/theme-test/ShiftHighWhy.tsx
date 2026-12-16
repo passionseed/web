@@ -1,4 +1,6 @@
-import { Check, HandCoins, RefreshCcw, Scale, SearchCheck, Send, ShieldCheck, Sparkles, Users, X, type LucideIcon } from "lucide-react";
+import { Building2, Check, HandCoins, HeartPulse, RefreshCcw, Scale, SearchCheck, Send, ShieldCheck, Sparkles, Users, X, type LucideIcon } from "lucide-react";
+
+import { RFW } from "../facts";
 
 import styles from "./theme.module.css";
 import { IcebergArt, TrashArt, ValueArt } from "./Vectors";
@@ -8,7 +10,8 @@ import { IcebergArt, TrashArt, ValueArt } from "./Vectors";
  * The idea is Angpao's (2026-12-16): AI makes most projects easy to build, the hard part is bringing
  * one to real use, and that is what separates a student project that ends in the bin from one with
  * real value. The examples and the Thai wording below are a first draft written from that brief and
- * are waiting for his review. None of it is a number, a date or a promise.
+ * are waiting for his review. None of it is a number, a date or a promise. The example project at
+ * the end is the exception: it is a fact from facts.ts.
  */
 
 /** What a project still needs after it is built, in the order the iceberg numbers them. */
@@ -95,6 +98,42 @@ export function ShiftHighWhy() {
           ))}
         </div>
       </section>
+
+      {RFW.example && (
+        <section className={styles.card}>
+          <h2 className={styles.cardTitle}>
+            <HeartPulse aria-hidden="true" />
+            <span>ตัวอย่าง project ที่ไปถึงการใช้งานจริง</span>
+          </h2>
+          <figure className={styles.example}>
+            {/* Already sized and compressed: next/image adds nothing here. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={RFW.example.image} alt={`หน้าจอของ ${RFW.example.name} ${RFW.example.whatTh}`} width={910} height={550} loading="lazy" decoding="async" />
+            <figcaption>
+              <strong>{RFW.example.name}</strong>
+              {RFW.example.whatTh}
+            </figcaption>
+          </figure>
+          {/* from the project to the people who use it, one dot for each week */}
+          <div className={styles.exampleTrack} aria-hidden="true">
+            <span className={styles.exampleEnd}>
+              <HeartPulse />
+            </span>
+            <span className={styles.exampleLine}>
+              {Array.from({ length: RFW.example.weeks }, (_, i) => (
+                <i key={i} />
+              ))}
+            </span>
+            <span className={styles.exampleEnd}>
+              <Building2 />
+            </span>
+          </div>
+          <p className={styles.exampleFact}>
+            <span className={styles.statBig}>{RFW.example.weeks} สัปดาห์</span>
+            ร่วมมือและนำไปทดสอบกับ {RFW.example.partner} {RFW.example.partnerTh} ภายในเวลา {RFW.example.weeks} สัปดาห์
+          </p>
+        </section>
+      )}
     </>
   );
 }

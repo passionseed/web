@@ -19,12 +19,13 @@ import { getRfwAttribution, trackRfw } from "./rfwTrack";
 
 /**
  * The short form, for both ways in:
- * - pay: name and phone, LINE optional, then straight to the PromptPay QR.
+ * - pay: name, phone and LINE ID (needed to send the Discord link; Angpao, 2026-12-16), then
+ *   straight to the PromptPay QR.
  * - talk: name and phone only; staff call back, nothing to pay.
  * It saves through the live SHIFT High form's API (Request for Winners is
  * SHIFT High, brain decisions/log.md 2026-12-07). That table needs a team,
- * a LINE ID and a reason, so this form fills them with clear markers and
- * staff can tell these rows came from here.
+ * a LINE ID and a reason, so this form fills the ones it doesn't ask for with
+ * clear markers and staff can tell these rows came from here.
  */
 
 const FROM_HERE: Record<ApplyWay, string> = {
@@ -99,7 +100,8 @@ export function RfwQuickForm({ way }: { way: ApplyWay }) {
       id: submissionId(draft, way),
       fullName,
       phone,
-      lineId: lineId.trim() || NOT_GIVEN,
+      // Paying needs a real LINE ID; the talk-first form doesn't ask for one.
+      lineId: paying ? lineId.trim() : NOT_GIVEN,
       teamName: FROM_HERE[way],
       reason: FROM_HERE[way],
       form: formName,
@@ -236,14 +238,18 @@ export function RfwQuickForm({ way }: { way: ApplyWay }) {
       </label>
       {paying && (
         <label className="block text-base text-[#faf8f4]">
-          LINE ID <span className="text-[#f3efe6]/60">(ไว้ส่งลิงก์ Discord ไม่ใส่ก็ได้)</span>
+          LINE ID <span className="text-[#f3efe6]/60">(ไว้ส่งลิงก์ Discord)</span>
           <input
             name="lineId"
             autoComplete="off"
+            autoCapitalize="none"
+            required
             value={lineId}
             onChange={(e) => setDraft({ lineId: e.target.value })}
             className={INPUT}
+            aria-invalid={Boolean(errors.lineId)}
           />
+          {errors.lineId && <span role="alert" className="mt-1 block text-sm text-[#ffb8a8]">{errors.lineId}</span>}
         </label>
       )}
       {status === "failed" && (

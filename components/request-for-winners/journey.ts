@@ -122,5 +122,7 @@ export function daysLeftToApply(now: Date, closesOn = RFW.closesOn): number | nu
 export function applicationsOpen(now: Date, facts = RFW): boolean {
   const today = bangkokIso(now);
   if (facts.opensOn && today < facts.opensOn) return false;
+  // No closing day: open from the opening day on.
+  if (!facts.closesOn) return true;
   return daysLeftToApply(now, facts.closesOn) !== null;
 }

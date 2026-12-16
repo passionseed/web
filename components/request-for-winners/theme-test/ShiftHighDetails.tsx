@@ -24,7 +24,8 @@ import { questions } from "../RfwQuestions";
 
 import { ShiftHighWhy } from "./ShiftHighWhy";
 import styles from "./theme.module.css";
-import { FinaleArt, FrameworkArt, JourneyArt, LoopArt, MentorArt, PriceArt, StartArt, ToolsArt, WeeksArt } from "./Vectors";
+import { VARIANTS, type Variant } from "./variants";
+import { FinaleArt, FrameworkArt, JourneyArt, LoopArt, MentorArt, PriceArt, StartArt, ToolsArt, WeeksArt, WinnerArt } from "./Vectors";
 
 const WEEKDAYS = ["จ", "อ", "พ", "พฤ", "ศ", "ส", "อา"];
 
@@ -48,11 +49,19 @@ const HELP_ART: Record<string, ReactNode> = {
 
 type Stat = { art: ReactNode; big: string; label: string; note: string | null };
 
-/** What is true whichever start a student picks. A fact still unknown in facts.ts leaves its tile out. */
-function stats(): Stat[] {
+/**
+ * What is true whichever start a student picks: the length, and the price of this page (free for
+ * winners, the paid price on Shift[High]). A fact still unknown in facts.ts leaves its tile out.
+ */
+function stats(variant: Variant): Stat[] {
   const rows: Stat[] = [{ art: <WeeksArt />, big: String(RFW.weeks), label: "สัปดาห์", note: RFW.formatTh }];
-  const price = priceLine(RFW.priceBaht);
-  if (price) rows.push({ art: <PriceArt />, big: price, label: `ตลอด ${RFW.weeks} สัปดาห์`, note: RFW.payTh });
+  if (variant === "winners") {
+    const free = priceLine(RFW.winnersPriceBaht);
+    if (free) rows.push({ art: <WinnerArt />, big: free, label: "สำหรับผู้ชนะการแข่งขัน", note: null });
+  } else {
+    const price = priceLine(RFW.priceBaht);
+    if (price) rows.push({ art: <PriceArt />, big: price, label: `ตลอด ${RFW.weeks} สัปดาห์`, note: RFW.payTh });
+  }
   return rows;
 }
 
@@ -118,7 +127,7 @@ function Starts() {
               เริ่ม {formatThaiDate(RFW.secondStartsOn)}
               {RFW.secondEndsOn && <> ถึง {formatThaiDate(RFW.secondEndsOn)}</>}
             </p>
-            <p className={styles.startSoon}>Demo Day และวันปิดรับสมัคร {SOON_TH}</p>
+            <p className={styles.startSoon}>Demo Day {SOON_TH}</p>
           </div>
         )}
       </div>
@@ -256,17 +265,28 @@ function Calendar() {
  * comes from ../facts.ts, ../journey.ts and ../RfwQuestions.tsx. Cards are dark glass so they read
  * over the planet too.
  */
-export function ShiftHighDetails() {
+export function ShiftHighDetails({ variant }: { variant: Variant }) {
+  const { cta, hideQuestions } = VARIANTS[variant];
+  const winners = variant === "winners";
   return (
     <div className={styles.details}>
       <section className={styles.card}>
-        <JourneyArt />
+        <JourneyArt from={winners ? "trophy" : "project"} />
         <h2 className={styles.lead}>
-          <span>เคยชนะการแข่งขันมาแล้ว</span> <span>เอาผลงานนั้นไปทำให้</span>
-          <span>เป็นธุรกิจจริง</span>
+          {winners ? (
+            <>
+              <span>เคยชนะการแข่งขันมาแล้ว</span> <span>เอาผลงานนั้นไปทำให้</span>
+              <span>เป็นธุรกิจจริง</span>
+            </>
+          ) : (
+            <>
+              <span>เอาผลงานไปทำให้</span>
+              <span>เป็นธุรกิจจริง</span>
+            </>
+          )}
         </h2>
         <dl className={styles.stats}>
-          {stats().map((s) => (
+          {stats(variant).map((s) => (
             <div key={s.label}>
               {s.art}
               <dd className={styles.statBig}>{s.big}</dd>
@@ -288,7 +308,9 @@ export function ShiftHighDetails() {
           ถามก่อนสมัคร
         </h2>
         <div className={styles.faq}>
-          {questions().map(({ key, q, a }, i) => {
+          {questions()
+            .filter(({ key }) => !hideQuestions.includes(key))
+            .map(({ key, q, a }, i) => {
             const Icon = QUESTION_ICON[key];
             return (
               <details key={key} open={i === 0}>
@@ -306,20 +328,32 @@ export function ShiftHighDetails() {
         </div>
         <p className={styles.body}>
           ยังไม่แน่ใจว่าเหมาะไหม?{" "}
-          <a href="#talk" className={styles.link}>
-            คุยกับทีมก่อน
-          </a>
+          {winners ? (
+            <a href={RFW.lineUrl} target="_blank" rel="noopener noreferrer" className={styles.link}>
+              ทักทีมทาง LINE @passionseed
+            </a>
+          ) : (
+            <a href="#talk" className={styles.link}>
+              คุยกับทีมก่อน
+            </a>
+          )}
         </p>
       </section>
 
       <section className={styles.finale}>
-        <FinaleArt />
+        <FinaleArt from={winners ? "trophy" : "project"} />
         <h2>
-          <span>ชนะมาแล้ว</span>
-          <span>อย่าให้ผลงานจบแค่บนเวที</span>
+          {winners ? (
+            <>
+              <span>ชนะมาแล้ว</span>
+              <span>อย่าให้ผลงานจบแค่บนเวที</span>
+            </>
+          ) : (
+            <span>ส่งต่อ project สู่การใช้งานจริง</span>
+          )}
         </h2>
-        <a href="#pay" className={styles.mainButton}>
-          สมัครเลย <span aria-hidden="true">→</span>
+        <a href={cta.href} className={styles.mainButton} {...(cta.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
+          {cta.label} <span aria-hidden="true">→</span>
         </a>
         <p className={styles.footLinks}>
           <Link href="/request-for-winners/parent" className={styles.link}>

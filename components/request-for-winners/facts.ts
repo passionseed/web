@@ -38,8 +38,11 @@ export const RFW = {
   weeks: 4,
   /** First day to apply (brain decisions/log.md, 2026-11-27: 12 to 19 December). */
   opensOn: "2026-12-12" as string | null,
-  /** Last day to apply (same decision). */
-  closesOn: "2026-12-19" as string | null,
+  /**
+   * Last day to apply. None: applications stay open (Angpao, 2026-12-16). It was 19 December 2026
+   * (brain decisions/log.md, 2026-11-27).
+   */
+  closesOn: null as string | null,
   /** First day of the 4 weeks (Big, 2026-12-14). */
   startsOn: "2026-12-21" as string | null,
   /** Demo day date: last Saturday of week 4 (Big, 2026-12-14). */
@@ -63,10 +66,31 @@ export const RFW = {
     { key: "framework", title: "Framework ช่วยคิด", body: "เครื่องมือและ framework ที่ช่วยให้คิดเป็นระบบ" },
     { key: "tools", title: "อัปเดตและเรียนเครื่องมือ", body: "ในเวลา mentor ทีมอัปเดตความคืบหน้า และเราสอนเครื่องมือที่จำเป็น" },
   ] as readonly { key: string; title: string; body: string }[] | null,
+  /**
+   * An example of a project that reached real use (Angpao, 2026-12-16): Growa, an elderly-care
+   * system, worked with Nonthaburi Group (a group of elderly-care and patient-rehabilitation
+   * centres, as its own poster says) and was tested with them within 3 weeks. The picture is a
+   * screenshot of Growa that Angpao sent. Whether the Growa team and Nonthaburi Group agreed to be
+   * named in public: (fill in).
+   */
+  example: {
+    name: "Growa",
+    whatTh: "ระบบดูแลผู้สูงอายุ",
+    partner: "Nonthaburi Group",
+    partnerTh: "เครือศูนย์ดูแลผู้สูงอายุและศูนย์ฟื้นฟูผู้ป่วย",
+    weeks: 3,
+    image: "/request-for-winners/example-growa.webp",
+  } as { name: string; whatTh: string; partner: string; partnerTh: string; weeks: number; image: string } | null,
   /** The goal of the first month, in Thai (Angpao, 2026-12-16). */
   goalTh: "พา project เข้าสู่ feedback loop" as string | null,
   /** Price for students for the 4 weeks, in baht; 0 means free (Big, 2026-12-14). */
   priceBaht: 499 as number | null,
+  /**
+   * Request for Winners and Shift[High] are two pages of the same program (Angpao, 2026-12-16):
+   * Request for Winners is for contest winners only and is free; Shift[High] is the paid one, at
+   * `priceBaht`. Which contests count for the free place: (fill in).
+   */
+  winnersPriceBaht: 0 as number | null,
   /** How students pay, in Thai (Big, 2026-12-14). */
   payTh: "จ่ายครั้งเดียวผ่าน PromptPay" as string | null,
   /** When the group meets, in Thai (Big, 2026-12-14). */

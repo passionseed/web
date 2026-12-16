@@ -49,9 +49,11 @@ export function RfwParentPage() {
             <Fact value={parentPriceLine()} />
           </Row>
           <Row label="จ่ายอย่างไร">กรอกชื่อกับเบอร์ของนักเรียน แล้วสแกน QR PromptPay บนเว็บนี้ อัปโหลดสลิป ทีมตรวจแล้วส่งลิงก์เข้า Discord ให้ทาง LINE</Row>
-          <Row label="ปิดรับสมัคร">
-            <Fact value={maybeThaiDate(RFW.closesOn)} />
-          </Row>
+          {RFW.closesOn && (
+            <Row label="ปิดรับสมัคร">
+              <Fact value={maybeThaiDate(RFW.closesOn)} />
+            </Row>
+          )}
         </ul>
       </Section>
 
