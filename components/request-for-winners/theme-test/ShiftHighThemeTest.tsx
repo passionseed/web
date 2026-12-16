@@ -6,6 +6,7 @@ import { RfwPaySheet } from "../RfwPaySheet";
 
 import { SceneBackdrop } from "./SceneBackdrop";
 import { ShiftHighDetails } from "./ShiftHighDetails";
+import { VARIANTS, type Variant } from "./variants";
 import styles from "./theme.module.css";
 
 const BODY = "M236 40 C 212 33.5, 182 29.6, 150 29 L 60 29.5 L 48 32.5 L 48 47.5 L 60 50.5 L 150 51 C 182 50.4, 212 46.5, 236 40 Z";
@@ -214,14 +215,15 @@ const STREAKS = [
 ] as const;
 
 /**
- * Test look for Request for Winners as Shift[High], after Angpao's mockup and sketch (2026-12-16):
+ * Test look shared by two pages (see ./variants.ts), after Angpao's mockup and sketch (2026-12-16):
  * a rocket climbing to the upper right over the edge of a red planet, its exhaust a white beam that
  * opens into one soft rainbow, the name in Instrument Serif and every other line in Anuphan.
  * Scrolling moves the camera down and left along the planet's edge (SceneBackdrop) and out into
  * open space, past the details (ShiftHighDetails).
  * Everything that moves stops for readers who ask for less motion.
  */
-export function ShiftHighThemeTest() {
+export function ShiftHighThemeTest({ variant }: { variant: Variant }) {
+  const { wordmark, cta } = VARIANTS[variant];
   return (
     <main className={`${highAnuphan.variable} ${styles.page}`}>
       <div className={styles.stars} aria-hidden="true" />
@@ -263,18 +265,23 @@ export function ShiftHighThemeTest() {
             </div>
           </div>
           <h1>
-            <span className={styles.wordmark}>Shift[High]</span>
+            <span className={`${styles.wordmark} ${wordmark.length > 1 ? styles.wordmarkLong : ""}`}>
+              {wordmark.map((line) => (
+                <span key={line}>{line}</span>
+              ))}
+            </span>
             <span className={styles.tagline}>ส่งต่อ project สู่การใช้งานจริง</span>
           </h1>
 
-          <a href="#pay" className={styles.mainButton}>
-            สมัครเลย <span aria-hidden="true">→</span>
+          <a href={cta.href} className={styles.mainButton} {...(cta.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
+            {cta.label} <span aria-hidden="true">→</span>
           </a>
         </div>
       </section>
 
-      <ShiftHighDetails />
-      <RfwPaySheet />
+      <ShiftHighDetails variant={variant} />
+      {/* Only the paid page opens the pay form. */}
+      {variant === "high" && <RfwPaySheet />}
     </main>
   );
 }

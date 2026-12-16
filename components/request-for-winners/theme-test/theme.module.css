@@ -392,6 +392,16 @@
   white-space: nowrap;
 }
 
+.wordmark span {
+  display: block;
+}
+
+/* "Request for Winners" runs to two lines, so it is set smaller. */
+.wordmarkLong {
+  font-size: clamp(3.1rem, 15.5vw, 5.6rem);
+  line-height: 0.98;
+}
+
 .tagline {
   display: block;
   margin-top: 0.7rem;
@@ -898,6 +908,89 @@
   color: #46f07a;
 }
 
+/* The example project: its screen, then the road from the project to the people who tested it. */
+.example {
+  margin-top: 1.25rem;
+}
+
+.example img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 1rem;
+}
+
+.example figcaption {
+  margin-top: 0.9rem;
+  font-size: 1rem;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.example figcaption strong {
+  display: block;
+  font-family: var(--font-instrument-serif), var(--text);
+  font-size: 2.4rem;
+  font-weight: 400;
+  line-height: 1.05;
+  color: #fff;
+}
+
+.exampleTrack {
+  margin-top: 1.25rem;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.exampleEnd {
+  flex: none;
+  display: flex;
+  width: 2.6rem;
+  height: 2.6rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #fff;
+  color: #06166a;
+}
+
+.exampleEnd svg {
+  width: 1.35rem;
+  height: 1.35rem;
+}
+
+.exampleLine {
+  flex: 1;
+  display: flex;
+  height: 0.3rem;
+  align-items: center;
+  justify-content: space-around;
+  border-radius: 999px;
+  background: linear-gradient(to right, #9a5cff, #4d8dff, #2ee6e6, #46f07a, #ffe94d, #ff9a3d, #ff3d5a);
+}
+
+.exampleLine i {
+  width: 0.95rem;
+  height: 0.95rem;
+  border: 3px solid #06166a;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.exampleFact {
+  margin-top: 1rem;
+  font-size: 1rem;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.exampleFact .statBig {
+  display: block;
+  margin-bottom: 0.35rem;
+  color: #fff;
+}
+
 /* What the team helps with: a drawing beside each line, then the goal. */
 .helpList {
   margin-top: 1.25rem;
@@ -1070,6 +1163,9 @@
   }
   .wordmark {
     font-size: clamp(5rem, 9.5vw, 9.5rem);
+  }
+  .wordmarkLong {
+    font-size: clamp(4.2rem, 7.4vw, 7.6rem);
   }
   .tagline {
     font-size: clamp(1.4rem, 2.3vw, 2.2rem);

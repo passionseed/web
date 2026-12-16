@@ -32,6 +32,21 @@ function Trophy() {
   );
 }
 
+/** A project on a screen, in the trophy's place, for the page that says nothing about winning. */
+function ProjectMark() {
+  return (
+    <g>
+      <rect x="0" y="6" width="28" height="22" rx="4" fill="#0b1240" stroke="#fff" strokeWidth="1.4" />
+      <path d="M0 12 V10 a4 4 0 0 1 4 -4 H24 a4 4 0 0 1 4 4 V12 Z" fill="#ffd34d" />
+      <path d="M5 17 H17 M5 22 H23" stroke="#c9d6ff" strokeWidth="1.8" strokeLinecap="round" />
+      <path d="M10 28 L8 36 H20 L18 28 Z" fill="#c9d6ff" />
+    </g>
+  );
+}
+
+/** Where a journey starts: a trophy on the winners' page, a project on the other. */
+type From = "trophy" | "project";
+
 /** The rocket, nose to the right, tail at (0,0); about 34 long. */
 function MiniRocket() {
   return (
@@ -62,8 +77,8 @@ function Sparkle({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
   return <path transform={`translate(${x} ${y}) scale(${s})`} d="M0 -5 L1.2 -1.2 L5 0 L1.2 1.2 L0 5 L-1.2 1.2 L-5 0 L-1.2 -1.2 Z" fill="#fff" />;
 }
 
-/** From the trophy, by rocket, to a flag on the planet: the headline as a picture. */
-export function JourneyArt() {
+/** From the trophy (or the project), by rocket, to a flag on the planet: the headline as a picture. */
+export function JourneyArt({ from = "trophy" }: { from?: From }) {
   return (
     <svg className={styles.journey} viewBox="0 0 320 104" aria-hidden="true">
       <defs>
@@ -90,9 +105,7 @@ export function JourneyArt() {
         {/* the flag where it lands */}
         <path d="M252 62 V32" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" />
         <path d="M253 32 L272 38 L253 45 Z" fill="#fff" />
-        <g transform="translate(22 42)">
-          <Trophy />
-        </g>
+        <g transform="translate(22 42)">{from === "trophy" ? <Trophy /> : <ProjectMark />}</g>
         <Sparkle x={104} y={66} s={0.7} />
         <Sparkle x={198} y={34} />
         <Sparkle x={228} y={12} s={0.6} />
@@ -225,6 +238,19 @@ export function LoopArt() {
   );
 }
 
+/** Free for winners: the trophy itself. */
+export function WinnerArt() {
+  return (
+    <svg className={styles.statArt} viewBox="0 0 64 64" aria-hidden="true">
+      <g transform="translate(12 8) scale(1.4)">
+        <Trophy />
+      </g>
+      <Sparkle x={8} y={12} s={0.8} />
+      <Sparkle x={58} y={30} s={0.6} />
+    </svg>
+  );
+}
+
 /** The price: a baht coin and a QR mark for PromptPay. */
 export function PriceArt() {
   return (
@@ -242,8 +268,8 @@ export function PriceArt() {
   );
 }
 
-/** The ending: the trophy's light opens into a rainbow and carries the rocket off the stage. */
-export function FinaleArt() {
+/** The ending: light from the trophy (or the project) opens into a rainbow and carries the rocket off the stage. */
+export function FinaleArt({ from = "trophy" }: { from?: From }) {
   return (
     <svg className={styles.finaleArt} viewBox="0 0 240 132" aria-hidden="true">
       <defs>
@@ -270,9 +296,7 @@ export function FinaleArt() {
           <MiniRocket />
         </g>
       </g>
-      <g transform="translate(34 64) scale(1.45)">
-        <Trophy />
-      </g>
+      <g transform="translate(34 64) scale(1.45)">{from === "trophy" ? <Trophy /> : <ProjectMark />}</g>
       <Sparkle x={128} y={58} />
       <Sparkle x={168} y={62} s={0.7} />
       <Sparkle x={150} y={30} s={0.6} />
