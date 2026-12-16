@@ -70,17 +70,17 @@ export function RfwParentPage() {
         </ul>
         <div className="mt-12 flex flex-col items-start gap-6 sm:flex-row sm:items-center">
           <Link
-            href="/request-for-winners#pay"
+            href="/shift-high#pay"
             data-rfw-cta="apply"
             className={MAIN_BUTTON}
             style={{ fontFamily: BODY_FONT }}
           >
             <ButtonFace>{APPLY_LABEL}</ButtonFace>
           </Link>
-          <Link href="/request-for-winners#talk" data-rfw-cta="talk" className={GHOST_BUTTON} style={{ fontFamily: BODY_FONT }}>
+          <Link href="/shift-high#talk" data-rfw-cta="talk" className={GHOST_BUTTON} style={{ fontFamily: BODY_FONT }}>
             คุยกับทีมก่อน
           </Link>
-          <Link href="/request-for-winners" data-rfw-cta="info" className={TEXT_LINK} style={{ fontFamily: BODY_FONT }}>
+          <Link href="/shift-high" data-rfw-cta="info" className={TEXT_LINK} style={{ fontFamily: BODY_FONT }}>
             อ่านรายละเอียดโครงการทั้งหมด
           </Link>
         </div>

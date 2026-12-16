@@ -59,6 +59,7 @@ test("Request for Winners is readable without an account", () => {
   // Contest winners and their parents land here from posts. A login wall
   // would stop them before they read anything.
   assert.equal(isPublicRoute("/request-for-winners"), true);
+  assert.equal(isPublicRoute("/shift-high"), true);
 });
 
 test("The BAScii internship page is reachable without an account", () => {
