@@ -8,8 +8,8 @@ import { BODY_FONT } from "./parts";
 import { RfwFinalePanel } from "./RfwFinalePanel";
 
 /**
- * The last screen: the same podium at dusk, the rocket gone and its trail
- * still in the sky, next to the form. The picture is a still from
+ * The last screen: the same podium at dusk, empty now the rocket has
+ * gone, next to the form. The picture is a still from
  * scripts/rfw/HeroStudio.tsx.
  */
 export function RfwFinale() {

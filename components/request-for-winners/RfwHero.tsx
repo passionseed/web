@@ -35,10 +35,11 @@ export function RfwHero() {
   const copy = useTransform(launch, [0.04, 0.34], [1, 0]);
   const copyY = useTransform(launch, [0.04, 0.34], [0, -40]);
   const hidden = useTransform(launch, (v) => (v > 0.36 ? "hidden" : "visible"));
-  const space = useTransform(launch, [0.42, 0.7], [0, 1]);
+  // Solid by 0.84: that is where the next section starts sliding over this one.
+  const space = useTransform(launch, [0.54, 0.83], [0, 1]);
 
   return (
-    <section ref={ref} data-rfw-section="hero" className="relative h-[185vh] [--H:100vh] supports-[height:100svh]:h-[185svh] supports-[height:100svh]:[--H:100svh] motion-reduce:!h-[var(--H)]">
+    <section ref={ref} data-rfw-section="hero" className="relative h-[260vh] [--H:100vh] supports-[height:100svh]:h-[260svh] supports-[height:100svh]:[--H:100svh] motion-reduce:!h-[var(--H)]">
       <div className="sticky top-0 h-[var(--H)] overflow-hidden">
         <LaunchStage launch={launch} />
         {/* Shade on the copy's side only: the picture keeps its light. */}

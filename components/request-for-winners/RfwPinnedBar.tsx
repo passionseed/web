@@ -19,7 +19,7 @@ export function RfwPinnedBar() {
   useEffect(() => {
     const hero = document.querySelector<HTMLElement>('[data-rfw-section="hero"]');
     // In once the rocket has left the frame, so the button never sits on its flame.
-    const onScroll = () => setPast(window.scrollY > (hero?.offsetHeight ?? 0) - window.innerHeight * 1.28);
+    const onScroll = () => setPast(window.scrollY > ((hero?.offsetHeight ?? 0) - window.innerHeight) * 0.78);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     const form = document.getElementById("pay");

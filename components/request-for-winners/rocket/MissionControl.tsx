@@ -13,6 +13,7 @@ import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
 
 import { RFW_PROCESS } from "../journey";
 import { BODY_FONT } from "../parts";
+import { CheckFocus } from "./CheckFocus";
 import { CHECK_RUNS, checkState, type CheckState } from "./checks";
 import {
   ALT_AT,
@@ -34,7 +35,8 @@ import { MISSION_SCREEN, RECT_CLASS, rectVars } from "./sceneRects";
  * sits behind the canvas (wall, ceiling, four wall screens with this flight's
  * telemetry, the main screen's bezel); MissionControlFront sits in front of it
  * (P'Seed flight controllers at the far desk, and five console screens, one
- * per "prepare for launch" item).
+ * per "prepare for launch" item). Phones have no room for nine screens, so
+ * they get the main one and, under it, one check at a time (./CheckFocus).
  *
  * `reveal` runs 0..1: at 0 nothing shows, at 1 the room is in place. The
  * parent should have the canvas inside MISSION_SCREEN by about 0.6, when the
@@ -588,7 +590,7 @@ export function MissionControlBack({ reveal, progress }: { reveal: MotionValue<n
         style={{ background: `linear-gradient(90deg, transparent 8%, ${SCREEN_BLUE}26 35%, ${SCREEN_BLUE}26 65%, transparent 92%)` }}
       />
       <Ceiling />
-      <motion.div className="absolute inset-0" style={{ opacity: screens }}>
+      <motion.div className="absolute inset-0 hidden lg:block" style={{ opacity: screens }}>
         <AltitudeScreen progress={progress} className={WALL.altitude} />
         <EventScreen progress={progress} className={WALL.events} />
         <VelocityScreen progress={progress} className={WALL.velocity} />
@@ -956,7 +958,13 @@ export function MissionControlFront({ reveal, progress }: { reveal: MotionValue<
       <motion.div className="absolute inset-0" style={{ y: farY }}>
         <FarRow beat={beat} />
       </motion.div>
-      <motion.div className="absolute inset-x-0 bottom-0 h-[42%] lg:h-[33%]" style={{ y: nearY }}>
+      <div className="absolute inset-x-5 top-[calc(var(--rb)_+_20%)] sm:inset-x-10 lg:hidden">
+        <p className="text-lg text-[#e8e3d9]" style={{ fontFamily: EL_FONT.display }}>
+          {RFW_PROCESS[1].titleTh}
+        </p>
+        <CheckFocus index={1} progress={progress} className="mt-4" />
+      </div>
+      <motion.div className="absolute inset-x-0 bottom-0 hidden h-[33%] lg:block" style={{ y: nearY }}>
         <NearDesk />
         <div
           className="relative mx-auto grid h-[86%] w-full max-w-[1320px] grid-cols-6 content-start gap-x-2 gap-y-[2svh] px-3 pt-[1svh] lg:h-[74%] lg:grid-cols-5 lg:gap-x-[1.6%] lg:px-[4%] lg:pt-[2.5svh]"

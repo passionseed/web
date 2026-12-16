@@ -1,9 +1,10 @@
 "use client";
 
 import { motion, useTransform, type MotionValue } from "framer-motion";
-import { useRef, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 
 import { RfwLoading } from "./RfwLoading";
+import { stillsReady } from "./stillsReady";
 import { useOnScreenValue } from "./useOnScreenValue";
 import { PSeed, idleFrame, usePseedBeat, useRevealPast } from "./rocket/MissionControl";
 
@@ -127,14 +128,23 @@ const STAGE_CSS = `
  */
 export function LaunchStage({ launch, band = false }: { launch: MotionValue<number>; band?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
+  // The exhaust and the cloud only show once the rocket lifts off: the picture itself comes first.
+  const [standing, setStanding] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    if (ref.current) void stillsReady(ref.current).then(() => !cancelled && setStanding(true));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   const beat = usePseedBeat(useOnScreenValue(ref));
   const cheering = useRevealPast(launch, 0.06);
   const share = (v: number) => `calc(var(--H) * ${v.toFixed(4)})`;
   // Slow off the pad, then away: the climb goes with the square of time.
-  const climb = useTransform(launch, (v) => share(-1.5 * Math.pow(clamp01((v - 0.08) / 0.54), 2)));
+  const climb = useTransform(launch, (v) => share(-1.5 * Math.pow(clamp01((v - 0.08) / 0.7), 2)));
   const flame = useTransform(launch, [0.03, 0.1], [0, 1]);
   const smoke = useTransform(launch, [0.04, 0.14], [0, 1]);
-  const roll = useTransform(launch, [0.04, 0.5], [0.5, 1.22]);
+  const roll = useTransform(launch, [0.04, 0.65], [0.5, 1.22]);
   // The camera goes up after it: the ground sinks, the sky follows more slowly.
   const ground = useTransform(launch, (v) => share(0.2 * Math.pow(clamp01((v - 0.28) / 0.6), 1.6)));
   const air = useTransform(launch, (v) => share(0.08 * Math.pow(clamp01((v - 0.28) / 0.6), 1.6)));
@@ -161,7 +171,7 @@ export function LaunchStage({ launch, band = false }: { launch: MotionValue<numb
         <motion.div className="absolute inset-0 will-change-transform" style={{ y: climb }}>
           <motion.div className="rfw-box absolute" style={{ ...place(WIDE.flame, TALL.flame), opacity: flame }}>
             <div className="rfw-flame absolute inset-0">
-              <Still name="flame" band={band} style={{ maskImage: tail, WebkitMaskImage: tail }} />
+              {standing && <Still name="flame" band={band} style={{ maskImage: tail, WebkitMaskImage: tail }} />}
             </div>
           </motion.div>
           <div className="rfw-box absolute" style={place(WIDE.rocket, TALL.rocket)}>
@@ -193,7 +203,7 @@ export function LaunchStage({ launch, band = false }: { launch: MotionValue<numb
             className="rfw-box absolute origin-[55%_90%] will-change-transform"
             style={{ ...place(WIDE.smoke, TALL.smoke), opacity: smoke, scale: roll }}
           >
-            <Still name="smoke" band={band} style={cloud} />
+            {standing && <Still name="smoke" band={band} style={cloud} />}
           </motion.div>
         </motion.div>
       </div>
