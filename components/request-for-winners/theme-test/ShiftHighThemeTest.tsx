@@ -288,8 +288,8 @@ export function ShiftHighThemeTest({ variant }: { variant: Variant }) {
       </section>
 
       <ShiftHighDetails variant={variant} />
-      {/* Only the paid page opens the pay form. */}
-      {variant === "high" && <RfwPaySheet openOnHash />}
+      {/* The paid page opens the pay form; the winners' page opens its free form. */}
+      {variant === "high" ? <RfwPaySheet openOnHash /> : <RfwPaySheet winners />}
     </main>
   );
 }

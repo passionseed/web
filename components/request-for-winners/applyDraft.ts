@@ -7,8 +7,11 @@ import { useSyncExternalStore } from "react";
  * (the sheet and the end of the page): start in one, finish in the other,
  * and it is still one sign-up. Lives in memory only, never in storage.
  */
-/** The two ways in: apply and pay now, or leave a number and talk first. */
-export type ApplyWay = "pay" | "talk";
+/**
+ * The ways in: apply and pay now, leave a number and talk first, or (on /request-for-winners) a
+ * contest winner's free sign-up.
+ */
+export type ApplyWay = "pay" | "talk" | "winner";
 
 export type ApplyDraft = { fullName: string; phone: string; lineId: string };
 

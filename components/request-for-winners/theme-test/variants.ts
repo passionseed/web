@@ -1,9 +1,8 @@
-import { RFW } from "../facts";
-
 /**
  * The two pages that share this design (Angpao, 2026-12-16):
  * - "winners": Request for Winners, for contest winners only, and free. It keeps the lines about
- *   having won. Nobody pays, so its button goes to the team on LINE, not to the pay form.
+ *   having won. Nobody pays: its button opens a short free form, which ends on a screen that tells
+ *   the winner to message the team on LINE.
  * - "high": Shift[High], open to anyone and paid. Every line about winning is left out.
  */
 export type Variant = "winners" | "high";
@@ -20,7 +19,7 @@ export const VARIANTS: Record<
 > = {
   winners: {
     wordmark: ["Request for", "Winners"],
-    cta: { href: RFW.lineUrl, label: "สมัครทาง LINE", external: true },
+    cta: { href: "#apply", label: "สมัครเลย", external: false },
     hideQuestions: ["pay", "ask"],
   },
   high: {
