@@ -15,7 +15,7 @@ DO $$
 DECLARE
   bad text;
 BEGIN
-  -- 30 here (elemental_final_scores: 20261209000000_elemental_final_scores.sql;
+  -- 36 here (elemental_ai_reviews: 20261211120000_elemental_ai_reviews.sql; elemental_final_scores: 20261209000000_elemental_final_scores.sql;
   -- elemental_voice_notice_asks: 20261208010000_elemental_voice_notice_dm.sql;
   -- elemental_voice_consents and elemental_voice_notice_posts: 20261208000000_elemental_voice_consent.sql;
   -- elemental_voice_sessions and elemental_voice_spans: 20261207220000_elemental_voice_sessions.sql;

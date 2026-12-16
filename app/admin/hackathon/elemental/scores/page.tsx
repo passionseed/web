@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { AiReviewsSection } from "@/components/admin/hackathon/elemental/AiReviewsSection";
 import { DashSection, QuietNotice } from "@/components/admin/hackathon/elemental/ProgressMeter";
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 import { requireAdmin } from "@/lib/admin/requireAdmin";
 import { SCORE_FIELDS, SCORE_MAX, judgeLabel, scoreCriteria } from "@/lib/hackathon/elemental/final-score";
 import { loadStaffScores, parseExpected } from "@/lib/hackathon/elemental/final-score-staff";
 import { OWNER_ELEMENTS } from "@/lib/hackathon/elemental/owner-link";
+import { loadAiReviews } from "@/lib/supabase/elemental-ai-reviews";
 
 import { setScoresLockAction, staffScoreAction } from "./actions";
 import { FinalistPicker } from "./FinalistPicker";
@@ -38,7 +40,7 @@ export default async function AdminElementalScoresPage({ searchParams }: { searc
   await requireAdmin();
   const sp = await searchParams;
   const expected = parseExpected(sp.expected);
-  const data = await loadStaffScores(expected);
+  const [data, aiReviews] = await Promise.all([loadStaffScores(expected), loadAiReviews().catch((): Awaited<ReturnType<typeof loadAiReviews>> => ({ status: "error", message: "unknown" }))]);
   const csvHref = `/admin/hackathon/elemental/scores/csv${expected ? `?expected=${expected}` : ""}`;
 
   return (
@@ -176,6 +178,8 @@ export default async function AdminElementalScoresPage({ searchParams }: { searc
               </div>
             )}
           </DashSection>
+
+          <AiReviewsSection reviews={aiReviews} teams={data.picks} />
 
           <DashSection id="scores-enter" title="Enter for a judge" meta="marked entered by staff">
             <form action={staffScoreAction} className="flex flex-wrap items-end gap-3 text-sm">
