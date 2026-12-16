@@ -29,10 +29,10 @@ const RFW_GOLD = "#ffd57a";
 /**
  * While Request for Winners takes applications (facts.ts opensOn to
  * closesOn), the first thing on the home page points contest winners to it.
- * It disappears on its own after the closing day.
+ * It disappears on its own after the closing day, when there is one.
  */
 function RfwStrip({ now }: { now: Date }) {
-  if (!applicationsOpen(now) || !RFW.closesOn) return null;
+  if (!applicationsOpen(now)) return null;
   return (
     <Link
       href="/request-for-winners?utm_source=home&utm_medium=hero_strip&utm_campaign=rfw"
@@ -43,7 +43,7 @@ function RfwStrip({ now }: { now: Date }) {
         {RFW.name}
       </span>
       <span className="hidden sm:inline">เคยชนะการแข่งขัน?</span>
-      <span style={{ color: paper("b3") }}>ปิดรับ {formatThaiDate(RFW.closesOn)}</span>
+      {RFW.closesOn && <span style={{ color: paper("b3") }}>ปิดรับ {formatThaiDate(RFW.closesOn)}</span>}
       <span aria-hidden="true">→</span>
     </Link>
   );

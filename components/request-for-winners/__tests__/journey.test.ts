@@ -34,29 +34,40 @@ describe("buildCalendar", () => {
   });
 });
 
+/** A closing day to test with: the page itself has none now. */
+const CLOSES = "2026-12-19";
+
 describe("deadline", () => {
   it("counts today and the closing day", () => {
-    expect(daysLeftToApply(bkk("2026-12-14"))).toBe(6);
-    expect(daysLeftToApply(bkk("2026-12-19"))).toBe(1);
-    expect(daysLeftToApply(bkk("2026-12-20"))).toBeNull();
+    expect(daysLeftToApply(bkk("2026-12-14"), CLOSES)).toBe(6);
+    expect(daysLeftToApply(bkk("2026-12-19"), CLOSES)).toBe(1);
+    expect(daysLeftToApply(bkk("2026-12-20"), CLOSES)).toBeNull();
   });
 
   it("uses Bangkok's date, not UTC's", () => {
     // 23:30 UTC on the 19th is already the 20th in Bangkok.
-    expect(daysLeftToApply(new Date("2026-12-19T17:30:00Z"))).toBeNull();
+    expect(daysLeftToApply(new Date("2026-12-19T17:30:00Z"), CLOSES)).toBeNull();
   });
 
   it("is open only from opening day through closing day", () => {
-    expect(applicationsOpen(bkk("2026-12-11"))).toBe(false);
-    expect(applicationsOpen(bkk("2026-12-12"))).toBe(true);
-    expect(applicationsOpen(bkk("2026-12-19"))).toBe(true);
-    expect(applicationsOpen(bkk("2026-12-20"))).toBe(false);
+    const dated = { ...RFW, closesOn: CLOSES };
+    expect(applicationsOpen(bkk("2026-12-11"), dated)).toBe(false);
+    expect(applicationsOpen(bkk("2026-12-12"), dated)).toBe(true);
+    expect(applicationsOpen(bkk("2026-12-19"), dated)).toBe(true);
+    expect(applicationsOpen(bkk("2026-12-20"), dated)).toBe(false);
+  });
+
+  it("stays open, with no deadline line, when there is no closing day", () => {
+    const open = { ...RFW, closesOn: null };
+    expect(applicationsOpen(bkk("2026-12-11"), open)).toBe(false);
+    expect(applicationsOpen(bkk("2027-03-01"), open)).toBe(true);
+    expect(deadlineLine(bkk("2027-03-01"), null)).toBeNull();
   });
 
   it("says the last day plainly, without dashes", () => {
-    expect(deadlineLine(bkk("2026-12-14"))).toContain("เหลืออีก 6 วัน");
-    expect(deadlineLine(bkk("2026-12-19"))).toContain("วันนี้วันสุดท้าย");
-    expect(deadlineLine(bkk("2026-12-14"))).not.toMatch(/[—–]/);
+    expect(deadlineLine(bkk("2026-12-14"), CLOSES)).toContain("เหลืออีก 6 วัน");
+    expect(deadlineLine(bkk("2026-12-19"), CLOSES)).toContain("วันนี้วันสุดท้าย");
+    expect(deadlineLine(bkk("2026-12-14"), CLOSES)).not.toMatch(/[—–]/);
   });
 });
 

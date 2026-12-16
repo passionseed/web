@@ -127,7 +127,7 @@ function Starts() {
               เริ่ม {formatThaiDate(RFW.secondStartsOn)}
               {RFW.secondEndsOn && <> ถึง {formatThaiDate(RFW.secondEndsOn)}</>}
             </p>
-            <p className={styles.startSoon}>Demo Day และวันปิดรับสมัคร {SOON_TH}</p>
+            <p className={styles.startSoon}>Demo Day {SOON_TH}</p>
           </div>
         )}
       </div>

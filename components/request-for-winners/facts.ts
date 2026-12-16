@@ -38,8 +38,11 @@ export const RFW = {
   weeks: 4,
   /** First day to apply (brain decisions/log.md, 2026-11-27: 12 to 19 December). */
   opensOn: "2026-12-12" as string | null,
-  /** Last day to apply (same decision). */
-  closesOn: "2026-12-19" as string | null,
+  /**
+   * Last day to apply. None: applications stay open (Angpao, 2026-12-16). It was 19 December 2026
+   * (brain decisions/log.md, 2026-11-27).
+   */
+  closesOn: null as string | null,
   /** First day of the 4 weeks (Big, 2026-12-14). */
   startsOn: "2026-12-21" as string | null,
   /** Demo day date: last Saturday of week 4 (Big, 2026-12-14). */

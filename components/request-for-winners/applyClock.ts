@@ -5,11 +5,11 @@ import { useEffect, useState } from "react";
 import { RFW, maybeThaiDate } from "./facts";
 import { daysLeftToApply } from "./journey";
 
-/** "ปิดรับสมัคร ส. 19 ธ.ค. 2569 · เหลืออีก 5 วัน", or "วันนี้วันสุดท้าย" on the day. */
-export function deadlineLine(now: Date): string | null {
-  const closes = maybeThaiDate(RFW.closesOn);
+/** "ปิดรับสมัคร ส. 19 ธ.ค. 2569 · เหลืออีก 5 วัน", or "วันนี้วันสุดท้าย" on the day. Nothing when there is no closing day. */
+export function deadlineLine(now: Date, closesOn = RFW.closesOn): string | null {
+  const closes = maybeThaiDate(closesOn);
   if (!closes) return null;
-  const left = daysLeftToApply(now);
+  const left = daysLeftToApply(now, closesOn);
   if (left === null) return `ปิดรับสมัครแล้ว ${closes}`;
   if (left === 1) return `ปิดรับสมัคร ${closes} · วันนี้วันสุดท้าย`;
   return `ปิดรับสมัคร ${closes} · เหลืออีก ${left} วัน`;
