@@ -51,8 +51,11 @@ export const RFW_STEPS = [
 ] as const;
 export type RfwStep = (typeof RFW_STEPS)[number];
 
-/** The forms that save to shift_high_interest. `talk` is someone who wants a call before deciding. */
-export const RFW_FORMS = ["quick", "high", "talk"] as const;
+/**
+ * The forms that save to shift_high_interest. `talk` is someone who wants a call before deciding.
+ * `winner` is a contest winner's free sign-up on /request-for-winners: nothing to pay.
+ */
+export const RFW_FORMS = ["quick", "high", "talk", "winner"] as const;
 export type RfwForm = (typeof RFW_FORMS)[number];
 
 /** Apps whose in-app browser we can tell from the user agent. */
@@ -340,8 +343,8 @@ export function summarizeRfwFunnel(rows: RfwFunnelRow[], signups: RfwSignup[]): 
         for (const f of (e.detail ?? "").split(",").filter(Boolean)) add(invalid, f, e.sid);
         break;
       case "submitted":
-        // Asking for a call isn't a step towards the pay page.
-        if (e.detail !== "talk") submitted.add(e.sid);
+        // Asking for a call, or a winner's free sign-up, isn't a step towards the pay page.
+        if (e.detail !== "talk" && e.detail !== "winner") submitted.add(e.sid);
         break;
       case "slip_sent":
         sentSlip.add(e.sid);
@@ -352,10 +355,12 @@ export function summarizeRfwFunnel(rows: RfwFunnelRow[], signups: RfwSignup[]): 
     }
   }
 
-  // Someone who asked to talk first counts as a sign-up once they join.
+  // Someone who asked to talk first, or a winner who pays nothing, counts as a sign-up once they join.
   const joined = (s: RfwSignup) => s.status === "paid" || s.status === "free";
-  const live = signups.filter((s) => s.status !== "declined" && (s.form !== "talk" || joined(s)));
+  const sideDoor = (s: RfwSignup) => s.form === "talk" || s.form === "winner";
+  const live = signups.filter((s) => s.status !== "declined" && (!sideDoor(s) || joined(s)));
   const talks = signups.filter((s) => s.form === "talk");
+  const winners = signups.filter((s) => s.form === "winner");
   const paid = signups.filter((s) => s.status === "paid");
   // Each stage's share is out of the stage it names; /shift/high is a side
   // door (the quick form is on the info page), so it has no share.
@@ -365,6 +370,7 @@ export function summarizeRfwFunnel(rows: RfwFunnelRow[], signups: RfwSignup[]): 
     { key: "form_start", label: "Started a form", people: started.size, outOf: visitors.size },
     { key: "submitted", label: "Sent a form (browsers)", people: submitted.size, outOf: started.size },
     { key: "talk", label: "Asked to talk first (table)", people: talks.length, outOf: null },
+    { key: "winner", label: "Winners' free sign-ups (table)", people: winners.length, outOf: null },
     { key: "signups", label: "Sign-ups saved (table, not declined)", people: live.length, outOf: null },
     { key: "pay", label: "Opened the pay page", people: sawPay.size, outOf: submitted.size },
     { key: "slip", label: "Sent a slip (browsers)", people: sentSlip.size, outOf: sawPay.size },

@@ -4,14 +4,17 @@ import { useEffect, useRef, useState } from "react";
 
 import type { ApplyWay } from "./applyDraft";
 import { RFW } from "./facts";
+import { EL_FONT } from "@/components/hackathon/poster/elemental/brand";
+
 import { RfwApplyPanel } from "./RfwApplyPanel";
+import { RfwQuickForm } from "./RfwQuickForm";
 
 /**
  * Every `<a href="#pay">` and `<a href="#talk">` on the page opens the form
  * right where the reader is, on that way in, so nobody scrolls through a ten-screen launch to find it. Without
  * JavaScript (or <dialog>), the link still goes to the same form at the end.
  */
-export function RfwPaySheet({ openOnHash = false }: { openOnHash?: boolean }) {
+export function RfwPaySheet({ openOnHash = false, winners = false }: { openOnHash?: boolean; winners?: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null);
   // Mounted on first use: two forms on first paint would be waste.
   const [used, setUsed] = useState(false);
@@ -20,7 +23,7 @@ export function RfwPaySheet({ openOnHash = false }: { openOnHash?: boolean }) {
   useEffect(() => {
     const onClick = (event: MouseEvent) => {
       if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
-      const link = (event.target as Element | null)?.closest?.('a[href="#pay"], a[href="#talk"]');
+      const link = (event.target as Element | null)?.closest?.('a[href="#pay"], a[href="#talk"], a[href="#apply"]');
       const el = dialog.current;
       if (!link || !el || typeof el.showModal !== "function") return;
       event.preventDefault();
@@ -75,7 +78,19 @@ export function RfwPaySheet({ openOnHash = false }: { openOnHash?: boolean }) {
         >
           ×
         </button>
-        {used && <RfwApplyPanel way={way} onWay={setWay} />}
+        {used &&
+          (winners ? (
+            // The winners' page: one free form, no price and no pay step.
+            <div style={{ fontFamily: "var(--font-bai-jamjuree), sans-serif" }}>
+              <h2 className="pr-10 text-xl text-[#faf8f4] sm:text-2xl" style={{ fontFamily: EL_FONT.display, fontWeight: 300 }}>
+                {RFW.name}
+              </h2>
+              <p className="mb-5 mt-2 text-base text-[#e8e3d9]">ฟรีสำหรับผู้ชนะการแข่งขัน ไม่ต้องจ่าย</p>
+              <RfwQuickForm way="winner" />
+            </div>
+          ) : (
+            <RfwApplyPanel way={way} onWay={setWay} />
+          ))}
       </div>
     </dialog>
   );

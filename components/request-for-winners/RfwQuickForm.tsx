@@ -22,6 +22,8 @@ import { getRfwAttribution, trackRfw } from "./rfwTrack";
  * - pay: name, phone and LINE ID (needed to send the Discord link; Angpao, 2026-12-16), then
  *   straight to the PromptPay QR.
  * - talk: name and phone only; staff call back, nothing to pay.
+ * - winner: a contest winner's free place (Angpao, 2026-12-16): name, phone and LINE ID, nothing
+ *   to pay, then a screen that tells them to message the team on LINE.
  * It saves through the live SHIFT High form's API (Request for Winners is
  * SHIFT High, brain decisions/log.md 2026-12-07). That table needs a team,
  * a LINE ID and a reason, so this form fills the ones it doesn't ask for with
@@ -31,7 +33,9 @@ import { getRfwAttribution, trackRfw } from "./rfwTrack";
 const FROM_HERE: Record<ApplyWay, string> = {
   pay: "Request for Winners (สแกน QR)",
   talk: "Request for Winners (ขอคุยก่อน)",
+  winner: "Request for Winners (ผู้ชนะ สมัครฟรี)",
 };
+const FORM_NAME = { pay: "quick", talk: "talk", winner: "winner" } as const;
 const NOT_GIVEN = "-";
 
 type Status = "idle" | "sending" | "leaving" | "done" | "failed";
@@ -44,6 +48,7 @@ function submitLabel(status: Status, way: ApplyWay): string {
   if (status === "leaving") return "กำลังเปิด QR...";
   if (status === "sending") return "กำลังส่ง...";
   if (way === "talk") return "ฝากเบอร์ให้ทีมโทรกลับ";
+  if (way === "winner") return "ส่งใบสมัคร";
   return RFW.priceBaht ? "ถัดไป: สแกน QR" : "ส่ง";
 }
 
@@ -66,9 +71,33 @@ function TalkThanks() {
   );
 }
 
+/** After a winner's free sign-up: nothing to pay, one thing left to do, on LINE. */
+function WinnerThanks() {
+  return (
+    <div role="status" className="text-[#faf8f4]" style={{ fontFamily: BODY_FONT }}>
+      <p className="text-2xl font-semibold">ได้รับใบสมัครแล้ว ขอบคุณนะ</p>
+      <p className="mt-3 text-base leading-relaxed text-[#e8e3d9]">
+        ขั้นต่อไป ทัก LINE @passionseed บอกทีมว่าสมัคร {RFW.name} แล้ว ทีมจะส่งลิงก์เข้า Discord ให้ทาง LINE
+      </p>
+      <a
+        href={RFW.lineUrl}
+        data-rfw-cta="winner_done_line"
+        target="_blank"
+        rel="noopener noreferrer"
+        className={`${MAIN_BUTTON} mt-5 w-full`}
+      >
+        <ButtonFace>ทัก LINE @passionseed</ButtonFace>
+      </a>
+    </div>
+  );
+}
+
 export function RfwQuickForm({ way }: { way: ApplyWay }) {
   const paying = way === "pay";
-  const formName = paying ? "quick" : "talk";
+  const winner = way === "winner";
+  // Both the paid place and the winner's free place need a LINE ID: the Discord link goes there.
+  const asksLine = paying || winner;
+  const formName = FORM_NAME[way];
   const sendingRef = useRef(false);
   const [draft, setDraft] = useApplyDraft();
   const { fullName, phone, lineId } = draft;
@@ -100,8 +129,8 @@ export function RfwQuickForm({ way }: { way: ApplyWay }) {
       id: submissionId(draft, way),
       fullName,
       phone,
-      // Paying needs a real LINE ID; the talk-first form doesn't ask for one.
-      lineId: paying ? lineId.trim() : NOT_GIVEN,
+      // These need a real LINE ID; the talk-first form doesn't ask for one.
+      lineId: asksLine ? lineId.trim() : NOT_GIVEN,
       teamName: FROM_HERE[way],
       reason: FROM_HERE[way],
       form: formName,
@@ -132,7 +161,7 @@ export function RfwQuickForm({ way }: { way: ApplyWay }) {
       }
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       trackRfw("submitted", formName);
-      trackMetaEvent(paying ? "Lead" : "Contact", { content_name: "request_for_winners" });
+      trackMetaEvent(way === "talk" ? "Contact" : "Lead", { content_name: "request_for_winners" });
       // Straight to paying (Big, 2026-12-14). Without a pay link, the thank-you.
       if (paying && typeof body.payUrl === "string" && body.payUrl.startsWith("/request-for-winners/pay/")) {
         savePayUrl(body.payUrl);
@@ -151,6 +180,7 @@ export function RfwQuickForm({ way }: { way: ApplyWay }) {
   }
 
   if (status === "done") {
+    if (winner) return <WinnerThanks />;
     if (!paying) return <TalkThanks />;
     return (
       <div
@@ -204,7 +234,7 @@ export function RfwQuickForm({ way }: { way: ApplyWay }) {
       style={{ fontFamily: BODY_FONT }}
     >
       {resumeLink}
-      {!paying && (
+      {way === "talk" && (
         <p className="text-base leading-relaxed text-[#e8e3d9]">
           ไม่แน่ใจว่าเหมาะกับเราไหม? ฝากเบอร์ไว้ ทีมจะโทรกลับไปคุยก่อน ยังไม่ต้องจ่าย
         </p>
@@ -222,7 +252,7 @@ export function RfwQuickForm({ way }: { way: ApplyWay }) {
         {errors.fullName && <span role="alert" className="mt-1 block text-sm text-[#ffb8a8]">{errors.fullName}</span>}
       </label>
       <label className="block text-base text-[#faf8f4]">
-        {paying ? "เบอร์โทร" : "เบอร์โทร (ของนักเรียนหรือผู้ปกครอง)"}
+        {way === "talk" ? "เบอร์โทร (ของนักเรียนหรือผู้ปกครอง)" : "เบอร์โทร"}
         <input
           name="phone"
           type="tel"
@@ -236,7 +266,7 @@ export function RfwQuickForm({ way }: { way: ApplyWay }) {
         />
         {errors.phone && <span role="alert" className="mt-1 block text-sm text-[#ffb8a8]">{errors.phone}</span>}
       </label>
-      {paying && (
+      {asksLine && (
         <label className="block text-base text-[#faf8f4]">
           LINE ID <span className="text-[#f3efe6]/60">(ไว้ส่งลิงก์ Discord)</span>
           <input
