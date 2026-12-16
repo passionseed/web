@@ -19,7 +19,7 @@ export function RfwPayLost() {
           ไม่พบลิงก์จ่ายเงินนี้
         </h1>
         <p className="mt-3 text-base text-[#e8e3d9]">ลิงก์อาจถูกตัดตอนส่งต่อ ลองเปิดจากข้อความเดิมอีกครั้ง หรือสมัครใหม่ได้เลย</p>
-        <Link href="/request-for-winners#pay" data-rfw-cta="lost_apply" className={`${MAIN_BUTTON} mt-6 w-full`}>
+        <Link href="/shift-high#pay" data-rfw-cta="lost_apply" className={`${MAIN_BUTTON} mt-6 w-full`}>
           <ButtonFace>{APPLY_LABEL}</ButtonFace>
         </Link>
         <a href={RFW.lineUrl} target="_blank" rel="noopener noreferrer" className="mt-5 inline-block text-base text-[#e8e3d9] underline underline-offset-4">

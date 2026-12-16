@@ -10,6 +10,8 @@ const PUBLIC_ROUTE_PREFIXES = [
   "/hackathon",
   "/hackathon-old",
   "/request-for-winners",
+  // Shift[High], the paid page of the same program: read before anyone has an account.
+  "/shift-high",
   "/api/hackathon",
   "/app/beta",
   "/expert-interview",

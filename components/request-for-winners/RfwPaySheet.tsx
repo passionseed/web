@@ -11,7 +11,7 @@ import { RfwApplyPanel } from "./RfwApplyPanel";
  * right where the reader is, on that way in, so nobody scrolls through a ten-screen launch to find it. Without
  * JavaScript (or <dialog>), the link still goes to the same form at the end.
  */
-export function RfwPaySheet() {
+export function RfwPaySheet({ openOnHash = false }: { openOnHash?: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null);
   // Mounted on first use: two forms on first paint would be waste.
   const [used, setUsed] = useState(false);
@@ -38,12 +38,21 @@ export function RfwPaySheet() {
     };
     document.addEventListener("click", onClick);
     el?.addEventListener("close", onClose);
+    // A link from another page (the parents' page, a lost pay link) arrives as /shift-high#pay or #talk:
+    // this page has no form at the end to scroll to, so open the form.
+    const hash = window.location.hash;
+    if (openOnHash && el && typeof el.showModal === "function" && (hash === "#pay" || hash === "#talk")) {
+      setWay(hash === "#talk" ? "talk" : "pay");
+      setUsed(true);
+      if (!el.open) el.showModal();
+      document.documentElement.style.overflow = "hidden";
+    }
     return () => {
       document.removeEventListener("click", onClick);
       el?.removeEventListener("close", onClose);
       onClose();
     };
-  }, []);
+  }, [openOnHash]);
 
   return (
     <dialog

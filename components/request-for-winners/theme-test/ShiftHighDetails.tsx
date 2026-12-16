@@ -352,13 +352,21 @@ export function ShiftHighDetails({ variant }: { variant: Variant }) {
             <span>ส่งต่อ project สู่การใช้งานจริง</span>
           )}
         </h2>
-        <a href={cta.href} className={styles.mainButton} {...(cta.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
+        <a
+          href={cta.href}
+          data-rfw-cta={cta.external ? "final_line" : "final"}
+          className={styles.mainButton}
+          {...(cta.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+        >
           {cta.label} <span aria-hidden="true">→</span>
         </a>
         <p className={styles.footLinks}>
-          <Link href="/request-for-winners/parent" className={styles.link}>
-            สำหรับผู้ปกครอง
-          </Link>
+          {/* The parents' page explains the paid program, so only the paid page links to it. */}
+          {!winners && (
+            <Link href="/request-for-winners/parent" data-rfw-cta="final_parent" className={styles.link}>
+              สำหรับผู้ปกครอง
+            </Link>
+          )}
           <a href={RFW.lineUrl} target="_blank" rel="noopener noreferrer" className={styles.link}>
             LINE @passionseed
           </a>

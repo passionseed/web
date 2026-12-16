@@ -3,6 +3,7 @@ import type { CSSProperties } from "react";
 import { highAnuphan } from "@/components/shift/high/fonts";
 
 import { RfwPaySheet } from "../RfwPaySheet";
+import { RfwTracker } from "../RfwTracker";
 
 import { SceneBackdrop } from "./SceneBackdrop";
 import { ShiftHighDetails } from "./ShiftHighDetails";
@@ -215,7 +216,7 @@ const STREAKS = [
 ] as const;
 
 /**
- * Test look shared by two pages (see ./variants.ts), after Angpao's mockup and sketch (2026-12-16):
+ * The look shared by two pages, /request-for-winners and /shift-high (see ./variants.ts), after Angpao's mockup and sketch (2026-12-16):
  * a rocket climbing to the upper right over the edge of a red planet, its exhaust a white beam that
  * opens into one soft rainbow, the name in Instrument Serif and every other line in Anuphan.
  * Scrolling moves the camera down and left along the planet's edge (SceneBackdrop) and out into
@@ -226,6 +227,8 @@ export function ShiftHighThemeTest({ variant }: { variant: Variant }) {
   const { wordmark, cta } = VARIANTS[variant];
   return (
     <main className={`${highAnuphan.variable} ${styles.page}`}>
+      {/* Both pages count as the funnel's "info" page; the button names tell them apart. */}
+      <RfwTracker page="info" />
       <div className={styles.stars} aria-hidden="true" />
       <SceneBackdrop />
       <div className={styles.light} aria-hidden="true" />
@@ -273,7 +276,12 @@ export function ShiftHighThemeTest({ variant }: { variant: Variant }) {
             <span className={styles.tagline}>ส่งต่อ project สู่การใช้งานจริง</span>
           </h1>
 
-          <a href={cta.href} className={styles.mainButton} {...(cta.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
+          <a
+            href={cta.href}
+            data-rfw-cta={cta.external ? "hero_line" : "hero"}
+            className={styles.mainButton}
+            {...(cta.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+          >
             {cta.label} <span aria-hidden="true">→</span>
           </a>
         </div>
@@ -281,7 +289,7 @@ export function ShiftHighThemeTest({ variant }: { variant: Variant }) {
 
       <ShiftHighDetails variant={variant} />
       {/* Only the paid page opens the pay form. */}
-      {variant === "high" && <RfwPaySheet />}
+      {variant === "high" && <RfwPaySheet openOnHash />}
     </main>
   );
 }
