@@ -10,23 +10,27 @@ import {
 import { trackMetaEvent } from "@/components/shift/MetaPixel";
 
 import { useApplyClock } from "./applyClock";
-import { submissionId, useApplyDraft } from "./applyDraft";
-import { RFW, maybeThaiDate, priceLine } from "./facts";
-import { PAY_BUTTON } from "./parts";
+import { submissionId, useApplyDraft, type ApplyWay } from "./applyDraft";
+import { RFW, maybeThaiDate } from "./facts";
+import { ButtonFace, MAIN_BUTTON } from "./parts";
 import { savedPayUrl, savePayUrl } from "./payLink";
 import { RfwNextSteps } from "./RfwNextSteps";
 import { getRfwAttribution, trackRfw } from "./rfwTrack";
 
 /**
- * The shortest way to paying: name and phone, LINE optional, then straight to
- * the PromptPay QR.
+ * The short form, for both ways in:
+ * - pay: name and phone, LINE optional, then straight to the PromptPay QR.
+ * - talk: name and phone only; staff call back, nothing to pay.
  * It saves through the live SHIFT High form's API (Request for Winners is
  * SHIFT High, brain decisions/log.md 2026-12-07). That table needs a team,
  * a LINE ID and a reason, so this form fills them with clear markers and
  * staff can tell these rows came from here.
  */
 
-const FROM_HERE = "Request for Winners (สแกน QR)";
+const FROM_HERE: Record<ApplyWay, string> = {
+  pay: "Request for Winners (สแกน QR)",
+  talk: "Request for Winners (ขอคุยก่อน)",
+};
 const NOT_GIVEN = "-";
 
 type Status = "idle" | "sending" | "leaving" | "done" | "failed";
@@ -35,7 +39,35 @@ const BODY_FONT = "var(--font-bai-jamjuree), sans-serif";
 const INPUT =
   "mt-1.5 block min-h-12 w-full border border-[#f3efe6]/35 bg-[#0b0a10] px-4 py-2.5 text-base text-[#faf8f4] placeholder:text-[#f3efe6]/40 focus:border-[#ffd57a] focus:outline-none";
 
-export function RfwQuickForm() {
+function submitLabel(status: Status, way: ApplyWay): string {
+  if (status === "leaving") return "กำลังเปิด QR...";
+  if (status === "sending") return "กำลังส่ง...";
+  if (way === "talk") return "ฝากเบอร์ให้ทีมโทรกลับ";
+  return RFW.priceBaht ? "ถัดไป: สแกน QR" : "ส่ง";
+}
+
+/** After leaving a number: what happens next, and no bill. */
+function TalkThanks() {
+  return (
+    <div role="status" className="text-[#faf8f4]" style={{ fontFamily: BODY_FONT }}>
+      <p className="text-2xl font-semibold">ได้รับเบอร์แล้ว ขอบคุณนะ</p>
+      <p className="mt-3 text-base leading-relaxed text-[#e8e3d9]">ทีม PassionSeed จะโทรกลับ ชวนผู้ปกครองมาคุยด้วยกันได้เลย</p>
+      <a
+        href={RFW.lineUrl}
+        data-rfw-cta="talk_line"
+        target="_blank"
+        rel="noopener noreferrer"
+        className="mt-4 inline-block text-base underline underline-offset-4"
+      >
+        อยากถามเลย? ทัก LINE @passionseed
+      </a>
+    </div>
+  );
+}
+
+export function RfwQuickForm({ way }: { way: ApplyWay }) {
+  const paying = way === "pay";
+  const formName = paying ? "quick" : "talk";
   const sendingRef = useRef(false);
   const [draft, setDraft] = useApplyDraft();
   const { fullName, phone, lineId } = draft;
@@ -58,20 +90,19 @@ export function RfwQuickForm() {
     window.addEventListener("pageshow", onShow);
     return () => window.removeEventListener("pageshow", onShow);
   }, []);
-  const price = priceLine(RFW.priceBaht);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (sendingRef.current) return;
 
     const payload = {
-      id: submissionId(draft),
+      id: submissionId(draft, way),
       fullName,
       phone,
       lineId: lineId.trim() || NOT_GIVEN,
-      teamName: FROM_HERE,
-      reason: FROM_HERE,
-      form: "quick" as const,
+      teamName: FROM_HERE[way],
+      reason: FROM_HERE[way],
+      form: formName,
       attribution: getRfwAttribution(),
     };
     const parsed = shiftHighInterestSchema.safeParse(payload);
@@ -98,10 +129,10 @@ export function RfwQuickForm() {
         return;
       }
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      trackRfw("submitted", "quick");
-      trackMetaEvent("Lead", { content_name: "request_for_winners" });
+      trackRfw("submitted", formName);
+      trackMetaEvent(paying ? "Lead" : "Contact", { content_name: "request_for_winners" });
       // Straight to paying (Big, 2026-12-14). Without a pay link, the thank-you.
-      if (typeof body.payUrl === "string" && body.payUrl.startsWith("/request-for-winners/pay/")) {
+      if (paying && typeof body.payUrl === "string" && body.payUrl.startsWith("/request-for-winners/pay/")) {
         savePayUrl(body.payUrl);
         window.location.assign(body.payUrl);
         // Stay on "opening the QR" while the pay page loads.
@@ -111,13 +142,14 @@ export function RfwQuickForm() {
       setStatus("done");
     } catch {
       setStatus("failed");
-      trackRfw("submit_failed", "quick", { once: false });
+      trackRfw("submit_failed", formName, { once: false });
     } finally {
       sendingRef.current = false;
     }
   }
 
   if (status === "done") {
+    if (!paying) return <TalkThanks />;
     return (
       <div
         role="status"
@@ -130,7 +162,7 @@ export function RfwQuickForm() {
     );
   }
 
-  const resumeLink = resume && (
+  const resumeLink = paying && resume && (
     <a
       href={resume}
       data-rfw-cta="resume_pay"
@@ -164,12 +196,17 @@ export function RfwQuickForm() {
       // Without JavaScript a form defaults to GET, which would put a student's name and phone in the address.
       method="post"
       onSubmit={submit}
-      onFocus={() => trackRfw("form_start", "quick")}
+      onFocus={() => trackRfw("form_start", formName)}
       noValidate
       className="space-y-4"
       style={{ fontFamily: BODY_FONT }}
     >
       {resumeLink}
+      {!paying && (
+        <p className="text-base leading-relaxed text-[#e8e3d9]">
+          ไม่แน่ใจว่าเหมาะกับเราไหม? ฝากเบอร์ไว้ ทีมจะโทรกลับไปคุยก่อน ยังไม่ต้องจ่าย
+        </p>
+      )}
       <label className="block text-base text-[#faf8f4]">
         ชื่อ-นามสกุล
         <input
@@ -183,7 +220,7 @@ export function RfwQuickForm() {
         {errors.fullName && <span role="alert" className="mt-1 block text-sm text-[#ffb8a8]">{errors.fullName}</span>}
       </label>
       <label className="block text-base text-[#faf8f4]">
-        เบอร์โทร
+        {paying ? "เบอร์โทร" : "เบอร์โทร (ของนักเรียนหรือผู้ปกครอง)"}
         <input
           name="phone"
           type="tel"
@@ -197,41 +234,45 @@ export function RfwQuickForm() {
         />
         {errors.phone && <span role="alert" className="mt-1 block text-sm text-[#ffb8a8]">{errors.phone}</span>}
       </label>
-      <label className="block text-base text-[#faf8f4]">
-        LINE ID <span className="text-[#f3efe6]/60">(ไว้ส่งลิงก์ Discord ไม่ใส่ก็ได้)</span>
-        <input
-          name="lineId"
-          autoComplete="off"
-          value={lineId}
-          onChange={(e) => setDraft({ lineId: e.target.value })}
-          className={INPUT}
-        />
-      </label>
+      {paying && (
+        <label className="block text-base text-[#faf8f4]">
+          LINE ID <span className="text-[#f3efe6]/60">(ไว้ส่งลิงก์ Discord ไม่ใส่ก็ได้)</span>
+          <input
+            name="lineId"
+            autoComplete="off"
+            value={lineId}
+            onChange={(e) => setDraft({ lineId: e.target.value })}
+            className={INPUT}
+          />
+        </label>
+      )}
       {status === "failed" && (
         <p role="alert" className="text-sm text-[#ffb8a8]">
           ส่งไม่สำเร็จ ลองกดอีกครั้งนะ
         </p>
       )}
-      <button type="submit" disabled={busy || !ready} className={`${PAY_BUTTON} w-full ${busy ? "opacity-60" : ""}`}>
-        {status === "leaving" ? "กำลังเปิด QR..." : busy ? "กำลังส่ง..." : price && RFW.priceBaht ? `ถัดไป: สแกน QR จ่าย ${price}` : "ส่ง"}
+      <button type="submit" disabled={busy || !ready} className={`${MAIN_BUTTON} w-full ${busy ? "opacity-60" : ""}`}>
+        <ButtonFace busy={busy}>{submitLabel(status, way)}</ButtonFace>
       </button>
       <noscript>
         <a href={RFW.lineUrl} className="block text-base text-[#faf8f4] underline underline-offset-4">
           ส่งฟอร์มไม่ได้? สมัครทาง LINE @passionseed
         </a>
       </noscript>
-      <p className="text-center text-sm text-[#e8e3d9]">
-        ทีมที่ได้รางวัลจาก Elemental Hackathon เข้าร่วมฟรี{" "}
-        <a
-          href={RFW.lineUrl}
-          data-rfw-cta="winner_line"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="whitespace-nowrap underline underline-offset-4 hover:text-white"
-        >
-          ทัก LINE ทีม
-        </a>
-      </p>
+      {paying && (
+        <p className="text-center text-sm text-[#e8e3d9]">
+          ทีมที่ได้รางวัลจาก Elemental Hackathon เข้าร่วมฟรี{" "}
+          <a
+            href={RFW.lineUrl}
+            data-rfw-cta="winner_line"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="whitespace-nowrap underline underline-offset-4 hover:text-white"
+          >
+            ทัก LINE ทีม
+          </a>
+        </p>
+      )}
     </form>
   );
 }

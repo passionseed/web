@@ -1,5 +1,6 @@
 "use client";
 
+import { Download, Upload } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
@@ -7,7 +8,7 @@ import { prepareSlip } from "@/lib/hackathon/elemental/slip-image";
 import { SHIFT_PAYMENT } from "@/lib/content/shift-cohort";
 
 import { RFW } from "./facts";
-import { BODY_FONT, LINE, PAY_BUTTON } from "./parts";
+import { BODY_FONT, ButtonFace, GHOST_BUTTON, LINE, MAIN_BUTTON } from "./parts";
 import { savePayUrl } from "./payLink";
 import { SLIP_SENT_EVENT } from "./RfwPayStage";
 import { trackRfw } from "./rfwTrack";
@@ -177,7 +178,7 @@ export function RfwPayForm({
           data-rfw-cta="slip_line"
           target="_blank"
           rel="noopener noreferrer"
-          className="mt-6 inline-flex min-h-12 items-center bg-[#06c755] px-6 text-base font-semibold text-white"
+          className="mt-6 inline-flex min-h-12 items-center rounded-full bg-[#06c755] px-6 text-base font-semibold text-white"
         >
           เพิ่มเพื่อน LINE @passionseed
         </a>
@@ -213,8 +214,8 @@ export function RfwPayForm({
         </p>
       </div>
       {/* One phone can't scan its own screen: saving the QR is the way to pay on it. */}
-      <button type="button" onClick={save} className={`${PAY_BUTTON} mt-3 w-full`}>
-        บันทึกรูป QR
+      <button type="button" onClick={save} className={`${MAIN_BUTTON} mt-3 w-full`}>
+        <ButtonFace icon={Download}>บันทึกรูป QR</ButtonFace>
       </button>
       {/* We can't see whether the picture reached their photos, so say how to tell, never "saved". */}
       <p className={`mt-3 text-sm leading-relaxed ${offered ? "text-[#ffd57a]" : "text-[#e8e3d9]"}`} aria-live="polite">
@@ -229,9 +230,11 @@ export function RfwPayForm({
           type="button"
           onClick={() => input.current?.click()}
           disabled={state === "sending"}
-          className="mt-4 inline-flex min-h-14 w-full items-center justify-center border border-[#ffd57a] px-7 text-lg font-semibold text-[#ffd57a] transition-colors hover:bg-[#ffd57a] hover:text-[#1b1720] disabled:opacity-60"
+          className={`${GHOST_BUTTON} mt-4 w-full disabled:opacity-60`}
         >
-          {state === "sending" ? "กำลังส่ง..." : "เลือกรูปสลิป"}
+          <ButtonFace icon={Upload} busy={state === "sending"}>
+            {state === "sending" ? "กำลังส่ง..." : "เลือกรูปสลิป"}
+          </ButtonFace>
         </button>
         {uploadInput}
         {problem}
@@ -240,7 +243,7 @@ export function RfwPayForm({
       <div className={`mt-9 border-t ${LINE} pt-8`}>
         <p className="text-base text-[#faf8f4]">ผู้ปกครองเป็นคนจ่าย? ส่งหน้านี้ให้ผู้ปกครองได้เลย</p>
         <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-3">
-          <button type="button" onClick={sharePayLink} className="min-h-12 bg-[#06c755] px-5 py-3 text-base font-semibold text-white">
+          <button type="button" onClick={sharePayLink} className="min-h-12 rounded-full bg-[#06c755] px-6 py-3 text-base font-semibold text-white">
             ส่งลิงก์จ่ายเงินทาง LINE
           </button>
           <button type="button" onClick={() => void copyPayLink()} className="min-h-12 text-base text-[#e8e3d9] underline underline-offset-4">

@@ -10,7 +10,7 @@ import { formatThaiDate } from "@/lib/content/shift-cohort";
 import { DeadlineLine } from "./DeadlineLine";
 import { RFW } from "./facts";
 import { LaunchStage } from "./LaunchStage";
-import { BODY_FONT, PAY_BUTTON, payLabel } from "./parts";
+import { BODY_FONT, ButtonFace, GHOST_BUTTON, MAIN_BUTTON, APPLY_LABEL } from "./parts";
 
 /** What a student asks before paying: how long, from when, and what it ends with. */
 function facts(): { value: string; label: string }[] {
@@ -23,7 +23,7 @@ function facts(): { value: string; label: string }[] {
 
 /**
  * The first screen: a rocket on a winners' podium, what this is in one line,
- * and the button that pays. Scrolling launches the rocket; the sky darkens
+ * and the two ways in: apply, or talk to the team first. Scrolling launches the rocket; the sky darkens
  * into the colour the launch section opens on, so the two join without a cut.
  */
 export function RfwHero() {
@@ -35,10 +35,11 @@ export function RfwHero() {
   const copy = useTransform(launch, [0.04, 0.34], [1, 0]);
   const copyY = useTransform(launch, [0.04, 0.34], [0, -40]);
   const hidden = useTransform(launch, (v) => (v > 0.36 ? "hidden" : "visible"));
-  const space = useTransform(launch, [0.42, 0.7], [0, 1]);
+  // Solid by 0.84: that is where the next section starts sliding over this one.
+  const space = useTransform(launch, [0.54, 0.83], [0, 1]);
 
   return (
-    <section ref={ref} data-rfw-section="hero" className="relative h-[185vh] [--H:100vh] supports-[height:100svh]:h-[185svh] supports-[height:100svh]:[--H:100svh] motion-reduce:!h-[var(--H)]">
+    <section ref={ref} data-rfw-section="hero" className="relative h-[260vh] [--H:100vh] supports-[height:100svh]:h-[260svh] supports-[height:100svh]:[--H:100svh] motion-reduce:!h-[var(--H)]">
       <div className="sticky top-0 h-[var(--H)] overflow-hidden">
         <LaunchStage launch={launch} />
         {/* Shade on the copy's side only: the picture keeps its light. */}
@@ -76,9 +77,14 @@ export function RfwHero() {
                 </div>
               ))}
             </dl>
-            <a href="#pay" data-rfw-cta="hero" className={`${PAY_BUTTON} mt-4 w-full sm:mt-6 sm:w-auto sm:min-w-[20rem]`}>
-              {payLabel()}
-            </a>
+            <div className="mt-4 grid grid-cols-2 gap-3 sm:mt-6 sm:flex">
+              <a href="#pay" data-rfw-cta="hero" className={`${MAIN_BUTTON} sm:min-w-[12rem]`}>
+                <ButtonFace>{APPLY_LABEL}</ButtonFace>
+              </a>
+              <a href="#talk" data-rfw-cta="hero_talk" className={`${GHOST_BUTTON} !px-4 sm:!px-6`}>
+                คุยกับทีมก่อน
+              </a>
+            </div>
             <div className="mt-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-1 text-sm sm:mt-4 sm:justify-start">
               <DeadlineLine className="font-semibold text-[#ffd57a]" />
               <Link

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { trirong } from "@/components/hackathon/elemental/fonts";
 
 import { RFW, maybeThaiDate, priceLine } from "./facts";
-import { BODY_FONT, Fact, Headline, Kicker, LINE, PAY_BUTTON, Row, Section, TEXT_LINK, payLabel } from "./parts";
+import { BODY_FONT, ButtonFace, Fact, GHOST_BUTTON, Headline, Kicker, LINE, MAIN_BUTTON, Row, Section, TEXT_LINK, APPLY_LABEL } from "./parts";
 import { RfwTracker } from "./RfwTracker";
 
 /** "฿499 ตลอด 4 สัปดาห์ จ่ายครั้งเดียวผ่าน PromptPay", or null while the price is unknown. */
@@ -26,7 +26,7 @@ export function RfwParentPage() {
         <Kicker>{RFW.name}</Kicker>
         <Headline>รายละเอียดสำหรับผู้ปกครอง</Headline>
         <p className="mt-8 max-w-2xl text-base leading-relaxed text-[#e8e3d9] sm:text-xl" style={{ fontFamily: BODY_FONT }}>
-          บ่มเพาะ {RFW.weeks} สัปดาห์ สำหรับนักเรียนที่เคยชนะการแข่งขัน เอาผลงานนั้นไปทำให้เป็นธุรกิจจริง จบด้วย Demo Day
+          บ่มเพาะ {RFW.weeks} สัปดาห์ สำหรับนักเรียนที่เคยชนะการแข่งขัน เอาผลงานนั้นไปทำให้เป็นธุรกิจจริง จบด้วย Demo Day{RFW.demoDayTh && ` ที่ได้${RFW.demoDayTh}`}
         </p>
       </header>
 
@@ -43,6 +43,7 @@ export function RfwParentPage() {
           </Row>
           <Row label="Demo Day">
             <Fact value={maybeThaiDate(RFW.demoDayOn)} />
+            {RFW.demoDayTh && <span className="block">{RFW.demoDayTh}</span>}
           </Row>
           <Row label="ค่าเข้าร่วม">
             <Fact value={parentPriceLine()} />
@@ -69,10 +70,13 @@ export function RfwParentPage() {
           <Link
             href="/request-for-winners#pay"
             data-rfw-cta="apply"
-            className={PAY_BUTTON}
-            style={{ fontFamily: BODY_FONT, fontWeight: 600 }}
+            className={MAIN_BUTTON}
+            style={{ fontFamily: BODY_FONT }}
           >
-            {payLabel()}
+            <ButtonFace>{APPLY_LABEL}</ButtonFace>
+          </Link>
+          <Link href="/request-for-winners#talk" data-rfw-cta="talk" className={GHOST_BUTTON} style={{ fontFamily: BODY_FONT }}>
+            คุยกับทีมก่อน
           </Link>
           <Link href="/request-for-winners" data-rfw-cta="info" className={TEXT_LINK} style={{ fontFamily: BODY_FONT }}>
             อ่านรายละเอียดโครงการทั้งหมด

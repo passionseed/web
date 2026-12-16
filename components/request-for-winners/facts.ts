@@ -44,6 +44,8 @@ export const RFW = {
   startsOn: "2026-12-21" as string | null,
   /** Demo day date: last Saturday of week 4 (Big, 2026-12-14). */
   demoDayOn: "2027-01-23" as string | null,
+  /** What teams do on Demo Day, in Thai: pitch to real investors (Big, 2026-12-16). */
+  demoDayTh: "นำเสนอให้นักลงทุนจริงฟัง" as string | null,
   /** Price for students for the 4 weeks, in baht; 0 means free (Big, 2026-12-14). */
   priceBaht: 499 as number | null,
   /** How students pay, in Thai (Big, 2026-12-14). */

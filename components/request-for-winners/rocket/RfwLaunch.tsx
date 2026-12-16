@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { Component, useEffect, useRef, useState, type ReactNode } from "react";
-import { motion, motionValue, useMotionValue, useMotionValueEvent, useScroll, useSpring, useTransform, type MotionValue } from "framer-motion";
+import { motion, useMotionValue, useMotionValueEvent, useScroll, useSpring, useTransform, type MotionValue } from "framer-motion";
 
 import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
 import { formatThaiDate } from "@/lib/content/shift-cohort";
@@ -10,9 +10,11 @@ import { formatThaiDate } from "@/lib/content/shift-cohort";
 import { RFW, thaiDateWithYear } from "../facts";
 import { RFW_PROCESS } from "../journey";
 import { BODY_FONT, LINE } from "../parts";
+import { RfwLoading } from "../RfwLoading";
 import { Interstage, PART, ROCKET_H, StageOne, StageTwo, Tower, Upper, type RocketPart } from "./RocketParts";
-import { CheckScreen } from "./CheckScreen";
-import { activeCheck, checkState, type CheckState } from "./checks";
+import { stillsReady } from "../stillsReady";
+import { CheckFocus } from "./CheckFocus";
+import { CheckMark } from "./CheckMark";
 import { LaunchHud } from "./LaunchHud";
 import { DemoDayBack, DemoDayFront } from "./DemoDayStage";
 import { MissionControlBack, MissionControlFront } from "./MissionControl";
@@ -30,7 +32,9 @@ import type { LabelSpec } from "./SaturnScene";
  * รายการ" get the same chapters as a plain list beside a still rocket.
  */
 
-const SaturnScene = dynamic(() => import("./SaturnScene").then((m) => m.SaturnScene), { ssr: false });
+/** Importing the scene also starts its models downloading (useGLTF.preload). */
+const loadScene = () => import("./SaturnScene").then((m) => m.SaturnScene);
+const SaturnScene = dynamic(loadScene, { ssr: false });
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
@@ -82,85 +86,23 @@ const LABELS: LabelSpec[] = [
   { group: "stage1", text: `01 · ${RFW_PROCESS[0].titleTh}`, color: EL.toxicCyan, radius: 5.9, y: 24 },
 ];
 
-function CheckMark({ state, color }: { state: CheckState; color: string }) {
-  if (state === "passed") {
-    return (
-      <span aria-hidden="true" className="grid h-3 w-3 place-items-center text-[9px] leading-none text-[#03040b]" style={{ backgroundColor: color }}>
-        ✓
-      </span>
-    );
-  }
-  if (state === "failed") {
-    return (
-      <span aria-hidden="true" className="grid h-3 w-3 place-items-center text-[10px] font-bold leading-none text-[#ff6b5a]">
-        ✕
-      </span>
-    );
-  }
-  return (
-    <span
-      aria-hidden="true"
-      className={`block h-3 w-3 border ${state === "checking" ? "animate-pulse" : ""}`}
-      style={{ borderColor: color, backgroundColor: state === "checking" ? `${color}66` : "transparent" }}
-    />
-  );
-}
-
-/** One check: static in the list view, or live (pending, checking, failed, passed) with the scroll. */
-function CheckRow({ index, i, progress }: { index: 0 | 1; i: number; progress?: MotionValue<number> }) {
+/** A phase's checks as a plain list. The terms a team will meet in a pitch (English) show in the list view only. */
+function Checks({ index, withTerms }: { index: 0 | 1; withTerms: boolean }) {
   const color = index === 0 ? EL.toxicCyan : EL.flameCore;
-  const check = RFW_PROCESS[index].checks[i];
-  const [state, setState] = useState<CheckState>(() => (progress ? checkState(progress.get(), index, i) : "pending"));
-  useMotionValueEvent(progress ?? STILL, "change", (v) => {
-    const next = checkState(v, index, i);
-    if (next !== state) setState(next);
-  });
   return (
-    <li
-      className={`grid grid-cols-[0.75rem_1fr] items-center gap-3 transition-opacity duration-300 ${state === "failed" ? "rfw-shake" : ""}`}
-      style={{ opacity: progress && state === "pending" ? 0.45 : 1 }}
-    >
-      <CheckMark state={progress ? state : "pending"} color={color} />
-      <span className="text-sm text-[#faf8f4] sm:text-base" style={{ fontFamily: BODY_FONT }}>
-        {check.th}
-        <span className="ml-2 text-[11px] text-[#e8e3d9]/60 sm:text-xs" style={{ fontFamily: EL_FONT.mono }}>
-          {check.en}
-        </span>
-      </span>
-    </li>
-  );
-}
-
-const STILL = motionValue(0);
-
-/** Phones: under the check screen, only the running check in Thai, so the list never runs into the rocket. */
-function ActiveCheckLine({ progress }: { progress: MotionValue<number> }) {
-  const checks = RFW_PROCESS[0].checks;
-  const read = (v: number) => {
-    const i = activeCheck(v, 0, checks.length);
-    return { i, state: checkState(v, 0, i) };
-  };
-  const [now, setNow] = useState(() => read(progress.get()));
-  useMotionValueEvent(progress, "change", (v) => {
-    const next = read(v);
-    if (next.i !== now.i || next.state !== now.state) setNow(next);
-  });
-  return (
-    <p
-      className={`mt-3 grid grid-cols-[0.75rem_1fr] items-center gap-3 text-sm text-[#faf8f4] sm:hidden ${now.state === "failed" ? "rfw-shake" : ""}`}
-      style={{ fontFamily: BODY_FONT }}
-    >
-      <CheckMark state={now.state} color={EL.toxicCyan} />
-      {checks[now.i].th}
-    </p>
-  );
-}
-
-function Checks({ index, progress }: { index: 0 | 1; progress?: MotionValue<number> }) {
-  return (
-    <ul className="mt-4 space-y-1.5 sm:mt-5 sm:space-y-2.5">
-      {RFW_PROCESS[index].checks.map((check, i) => (
-        <CheckRow key={check.en} index={index} i={i} progress={progress} />
+    <ul className="mt-4 space-y-2.5 sm:mt-5">
+      {RFW_PROCESS[index].checks.map((check) => (
+        <li key={check.en} className="grid grid-cols-[0.75rem_1fr] items-center gap-3">
+          <CheckMark state="pending" color={color} />
+          <span className="text-base text-[#faf8f4]" style={{ fontFamily: BODY_FONT }}>
+            {check.th}
+            {withTerms && (
+              <span className="ml-2 text-xs text-[#e8e3d9]/60" style={{ fontFamily: EL_FONT.mono }}>
+                {check.en}
+              </span>
+            )}
+          </span>
+        </li>
       ))}
     </ul>
   );
@@ -194,7 +136,7 @@ function SectionHeading() {
 /**
  * The chapters, in order: the stack, lift-off (when it starts), test
  * viability, prepare for launch, Demo Day. Pass the scroll progress to make
- * the checks run live.
+ * the first phase's checks run live.
  */
 function chapters(progress?: MotionValue<number>): ReactNode[] {
   const demo = RFW.demoDayOn ? formatThaiDate(RFW.demoDayOn) : null;
@@ -214,21 +156,17 @@ function chapters(progress?: MotionValue<number>): ReactNode[] {
     <div key="viability">
       <ChapterTitle>{RFW_PROCESS[0].titleTh}</ChapterTitle>
       {/* Live, each check runs as a graphic on a screen while the rocket climbs. */}
-      {progress && <CheckScreen progress={progress} className="mt-5" />}
-      {progress && <ActiveCheckLine progress={progress} />}
-      <div className={progress ? "hidden sm:block" : undefined}>
-        <Checks index={0} progress={progress} />
-      </div>
+      {progress ? <CheckFocus index={0} progress={progress} className="mt-5 lg:mt-7" /> : <Checks index={0} withTerms />}
     </div>,
     <div key="launch">
       <ChapterTitle>{RFW_PROCESS[1].titleTh}</ChapterTitle>
-      <Checks index={1} progress={progress} />
+      <Checks index={1} withTerms={!progress} />
     </div>,
     <div key="demo">
       <ChapterTitle>ขึ้นเวที Demo Day</ChapterTitle>
       {demo && (
         <p className="mt-4 text-base text-[#e8e3d9] sm:text-lg" style={{ fontFamily: BODY_FONT }}>
-          นำเสนอผลงาน {demo}
+          {RFW.demoDayTh ?? "นำเสนอผลงาน"} {demo}
         </p>
       )}
     </div>,
@@ -299,13 +237,14 @@ function useOnScreen(ref: React.RefObject<HTMLElement | null>) {
 }
 
 /** If the 3D scene throws (no WebGL, a failed model), the section keeps its painted sky and all of its story. */
-class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+class SceneBoundary extends Component<{ children: ReactNode; onFail: () => void }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() {
     return { failed: true };
   }
   componentDidCatch(error: unknown) {
     console.error("RFW launch scene failed; showing the painted sky instead.", error);
+    this.props.onFail();
   }
   render() {
     return this.state.failed ? null : this.props.children;
@@ -313,17 +252,41 @@ class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean
 }
 
 /**
- * Latches true on the first bit of scroll toward the element. It starts 1.6 screens down (the hero is 1.85
- * tall, this section overlaps its end by 0.25), so the margin must stay under 60% or it loads at once. The 3D
- * code, the models and the rooms' sprites load then, while the hero's own launch plays. Someone who
- * only reads the first screen, or pays from it, never downloads them.
+ * Fetches the 3D code and models in the background once the hero's pictures
+ * are in, so they are usually there by the time anyone scrolls this far.
+ * Skipped for readers who get the list, and for phones set to save data
+ * (they still get it when they scroll near).
+ */
+function useSceneAfterHero(lite: boolean) {
+  useEffect(() => {
+    const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+    if (lite || saveData) return;
+    let timer: number | undefined;
+    let cancelled = false;
+    void stillsReady(document).then(() => {
+      if (cancelled) return;
+      // A beat for the hero to paint and settle. A failed fetch is retried when the scene mounts.
+      timer = window.setTimeout(() => void loadScene().catch(() => undefined), 300);
+    });
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [lite]);
+}
+
+/**
+ * Latches true on the first bit of scroll toward the element, which mounts
+ * the scene and the rooms. It starts 2.35 screens down (the hero is 2.6 tall,
+ * this section overlaps its end by 0.25), so the margin must stay under 135%
+ * or it mounts at once.
  */
 function useNear(ref: React.RefObject<HTMLElement | null>) {
   const [near, setNear] = useState(false);
   useEffect(() => {
     const el = ref.current;
     if (!el || near || typeof IntersectionObserver === "undefined") return;
-    const io = new IntersectionObserver(([entry]) => entry.isIntersecting && setNear(true), { rootMargin: "48% 0px" });
+    const io = new IntersectionObserver(([entry]) => entry.isIntersecting && setNear(true), { rootMargin: "110% 0px" });
     io.observe(el);
     return () => io.disconnect();
   }, [ref, near]);
@@ -349,10 +312,14 @@ function LaunchScene({ onList }: { onList: () => void }) {
   const onScreen = useOnScreen(ref);
   const near = useNear(ref);
   const lite = useLite();
+  useSceneAfterHero(lite);
   // iOS can drop the WebGL context under memory pressure. Show the painted sky, then rebuild the scene
   // (twice at most); after that, stay on the painted sky rather than a frozen frame.
   const [lost, setLost] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  // True once the rocket is drawn, or never will be: the spinner goes either way.
+  const [settled, setSettled] = useState(false);
+  const settle = () => setSettled(true);
   const retry = useRef<number | null>(null);
   useEffect(() => () => {
     if (retry.current !== null) window.clearTimeout(retry.current);
@@ -363,6 +330,7 @@ function LaunchScene({ onList }: { onList: () => void }) {
     retry.current = window.setTimeout(() => {
       retry.current = null;
       setAttempt((a) => a + 1);
+      setSettled(false);
       setLost(false);
     }, 1200);
   };
@@ -419,7 +387,7 @@ function LaunchScene({ onList }: { onList: () => void }) {
   const copy = useTransform(p, (v) => 1 - clamp01(Math.max(missionAt(v), stageAt(v)) * 3));
 
   return (
-    <section ref={ref} className="relative -mt-[25svh] h-[1000svh]" data-rfw-section="process" aria-label={`${RFW.weeks} สัปดาห์ของโครงการ`}>
+    <section ref={ref} className="relative -mt-[25svh] h-[1700svh]" data-rfw-section="process" aria-label={`${RFW.weeks} สัปดาห์ของโครงการ`}>
       <style>{`@keyframes rfw-shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}.rfw-shake{animation:rfw-shake .22s linear infinite}@media (prefers-reduced-motion: reduce){.rfw-shake{animation:none}}`}</style>
       {/* Screen readers get every chapter in order, not just the visible one. */}
       <ol className="sr-only">
@@ -438,9 +406,10 @@ function LaunchScene({ onList }: { onList: () => void }) {
             className="absolute inset-0"
             style={{ background: "linear-gradient(180deg, #06102e 0%, #0e2c86 40%, #2c66e4 74%, #86b3ff 100%)" }}
           />
+          {near && !lite && !lost && !settled && <RfwLoading className="left-1/2 top-[62%] lg:left-[68%] lg:top-1/2" />}
           {near && !lite && !lost && (
-            <SceneBoundary key={attempt}>
-              <SaturnScene progress={p} descent={descent} active={onScreen} wide={wide} labels={LABELS} labelEls={labelEls} onLost={onLost} />
+            <SceneBoundary key={attempt} onFail={settle}>
+              <SaturnScene progress={p} descent={descent} active={onScreen} wide={wide} labels={LABELS} labelEls={labelEls} onLost={onLost} onDrawn={settle} />
             </SceneBoundary>
           )}
         </motion.div>

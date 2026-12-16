@@ -5,13 +5,13 @@ import { useEffect, useState } from "react";
 
 import { Wordmark } from "@/components/brand/Wordmark";
 
-import { BODY_FONT, PAY_BUTTON, payLabel } from "./parts";
+import { BODY_FONT, ButtonFace, MAIN_BUTTON, APPLY_LABEL } from "./parts";
 
 /**
  * The bar that stays on screen all the way down the main page, so paying is
  * never more than a tap away. Its button comes in once the hero's rocket
  * has gone, and the whole bar steps aside for the form at the end:
- * one gold button in view at a time, and nothing over the form.
+ * one pay button in view at a time, and nothing over the form.
  */
 export function RfwPinnedBar() {
   const [past, setPast] = useState(false);
@@ -19,7 +19,7 @@ export function RfwPinnedBar() {
   useEffect(() => {
     const hero = document.querySelector<HTMLElement>('[data-rfw-section="hero"]');
     // In once the rocket has left the frame, so the button never sits on its flame.
-    const onScroll = () => setPast(window.scrollY > (hero?.offsetHeight ?? 0) - window.innerHeight * 1.28);
+    const onScroll = () => setPast(window.scrollY > ((hero?.offsetHeight ?? 0) - window.innerHeight) * 0.78);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     const form = document.getElementById("pay");
@@ -49,10 +49,10 @@ export function RfwPinnedBar() {
           data-rfw-cta="topbar"
           aria-hidden={!pay}
           tabIndex={pay ? 0 : -1}
-          className={`${PAY_BUTTON} !min-h-11 !px-5 !py-1 !text-sm transition-[opacity,transform] duration-200 ${pay ? "pointer-events-auto" : "-translate-y-2 opacity-0"}`}
+          className={`${MAIN_BUTTON} !min-h-11 !gap-2 !px-5 !py-1 !text-sm ${pay ? "pointer-events-auto" : "-translate-y-2 opacity-0"}`}
           style={{ fontFamily: BODY_FONT }}
         >
-          {payLabel()}
+          <ButtonFace>{APPLY_LABEL}</ButtonFace>
         </a>
       </div>
     </header>

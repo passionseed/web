@@ -12,7 +12,7 @@
  *   ?layer=flame    the engines' exhaust on transparent
  *   ?layer=smoke    the ground cloud at lift-off on transparent
  *   ?layer=all      everything, to judge the framing
- *   ?layer=after    the closing shot: blue hour, the rocket gone, its trail in the sky
+ *   ?layer=after    the closing shot: blue hour, the rocket gone, the podium empty
  *   &shot=wide|tall the camera for landscape or portrait
  */
 
@@ -311,7 +311,7 @@ const VOLUME_NOISE = /* glsl */ `
   float billow(vec3 p) { float v = 0.0; float a = 0.5; for (int i = 0; i < 4; i++) { v += a * abs(n3(p) * 2.0 - 1.0); p = p * 2.2 + 3.7; a *= 0.5; } return v; }
 `;
 
-/** A full-screen pass over the scene camera: flame, smoke or trail, each on transparent. */
+/** A full-screen pass over the scene camera: flame or smoke, each on transparent. */
 const RAY_HEAD = /* glsl */ `
   precision highp float;
   uniform mat4 uProjInv;
@@ -534,54 +534,6 @@ const SMOKE_FRAG = /* glsl */ `
   }
 `;
 
-/** The trail the rocket left: a twisting column, dark near the ground, still in sunlight high up. */
-const TRAIL_FRAG = /* glsl */ `
-  ${RAY_HEAD}
-  vec2 path(float y) { float t = max(y, 0.0) / 1500.0; return vec2(230.0 * t * t * 3.0 + 20.0 * sin(y / 95.0) * t, -420.0 * t * t * 2.0); }
-  float dens(vec3 p, bool fine) {
-    float y = p.y - uTopY;
-    if (y < 0.0) return 0.0;
-    float R = 4.0 + y * 0.085;
-    vec2 off = p.xz - path(y);
-    float r = length(off) / R;
-    if (r > 1.7) return 0.0;
-    float d = 1.06 - r - 0.62 * lobes(vec3(off.x / R * 1.15, y * 0.09 + 3.0 * log(1.0 + y * 0.02), off.y / R * 1.15) + 4.0);
-    return clamp(d * 2.4, 0.0, 1.0);
-  }
-  void main() {
-    vec3 d = ray();
-    vec3 o = uCamWorld[3].xyz;
-    float mid = length(o.xz);
-    vec3 acc = vec3(0.0);
-    float T = 1.0;
-    float j = h3(vec3(gl_FragCoord.xy, 5.0));
-    // Follow the column: march a slab around the depth where this ray meets it.
-    float t = mid;
-    for (int k = 0; k < 8; k++) { vec3 p = o + d * t; t += (path(p.y - uTopY).y - p.z) / min(d.z, -0.2); }
-    float y0 = max((o + d * t).y - uTopY, 0.0);
-    float span = (4.0 + y0 * 0.085) * 3.6;
-    for (int i = 0; i < 110; i++) {
-      vec3 p = o + d * (t - span * 0.5 + span * (float(i) + j) / 110.0);
-      float den = dens(p, true);
-      if (den < 0.004) continue;
-      float R = 4.0 + (p.y - uTopY) * 0.085;
-      float tau = 0.0;
-      vec3 L = normalize(vec3(-0.75, 0.15, -0.35));
-      for (int k = 0; k < 5; k++) tau += dens(p + L * (float(k) + 0.6) * R * 0.22, k < 2);
-      float sunlit = smoothstep(10.0, 260.0, p.y);
-      vec3 c = mix(vec3(0.2, 0.15, 0.2) * (0.35 + 0.65 * exp(-tau * 0.7)), vec3(1.0, 0.5, 0.36) * 1.25, sunlit * exp(-tau * 0.9)) + vec3(0.035, 0.025, 0.04);
-      float a = 1.0 - exp(-den * span / R * 0.22);
-      acc += T * a * c;
-      T *= 1.0 - a;
-      if (T < 0.01) break;
-    }
-    float a = (1.0 - T) * 0.94;
-    gl_FragColor = vec4(min(acc / max(1.0 - T, 1e-3), vec3(1.0)), a);
-    #include <tonemapping_fragment>
-    #include <colorspace_fragment>
-  }
-`;
-
 function RayPass({ fragment, order }: { fragment: string; order: number }) {
   const material = useMemo(
     () =>
@@ -719,7 +671,6 @@ export function HeroStudio() {
         <Sun />
         {after && <directionalLight position={[-120, 90, 200]} intensity={0.55} color="#c9a7b8" />}
         {has("sky") && <GoldenSky />}
-        {after && <RayPass fragment={TRAIL_FRAG} order={-10} />}
         {layer === "flame" && <RayPass fragment={FLAME_FRAG} order={10} />}
         {layer === "smoke" && <RayPass fragment={SMOKE_FRAG} order={10} />}
         {has("podium") && (

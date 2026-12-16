@@ -11,11 +11,13 @@ import { BODY_FONT } from "../parts";
 
 /**
  * Launch webcast telemetry along the bottom of the pinned launch stage:
- * speed and altitude gauges on the left (from 640px), the mission clock and
+ * speed and altitude gauges on the left, the mission clock and
  * the flight timeline in the centre. Every number is Apollo 11's (AS-506
  * flight evaluation): max Q at T+1:23, first stage cutoff (MECO) at 2:41,
  * separation at 2:42, second stage cutoff at 9:08, orbit at 11:39. Under the
  * timeline the program's two phases map the flight onto the 4 weeks.
+ * From 640px only: on phones it is too small to read, and the chapter's own
+ * words say the same.
  *
  * The flight tables and FLIGHT_EVENTS are exported: mission control's wall
  * screens plot the same flight.
@@ -278,7 +280,7 @@ export function LaunchHud({ progress }: { progress: MotionValue<number> }) {
   return (
     <motion.div
       aria-hidden="true"
-      className="pointer-events-none absolute inset-x-5 bottom-14 select-none sm:inset-x-10"
+      className="pointer-events-none absolute inset-x-10 bottom-14 hidden select-none sm:block"
       style={{ opacity, visibility }}
     >
       <div className="grid items-end gap-8 sm:grid-cols-[auto_minmax(0,1fr)] lg:grid-cols-[1fr_minmax(0,520px)_1fr]">
