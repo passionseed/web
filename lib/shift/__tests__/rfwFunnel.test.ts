@@ -122,6 +122,22 @@ describe("summarizeRfwFunnel", () => {
     expect(summary.statuses.find((s) => s.status === "paid")?.count).toBe(1);
   });
 
+  it("keeps people who asked to talk first out of sign-ups until they join", () => {
+    const summary = summarizeRfwFunnel(
+      [row({ sid: SID, step: "submitted", detail: "talk" }), row({ sid: SID2, step: "submitted", detail: "quick" })],
+      [
+        { source: "ig", status: "new", form: "talk" },
+        { source: "ig", status: "paid", form: "talk" },
+        { source: "ig", status: "new", form: "quick" },
+      ],
+    );
+    const people = (key: string) => summary.stages.find((s) => s.key === key)!.people;
+    expect(people("talk")).toBe(2);
+    expect(people("signups")).toBe(2);
+    expect(people("paid")).toBe(1);
+    expect(people("submitted")).toBe(1);
+  });
+
   it("ignores rows that aren't funnel events", () => {
     expect(summarizeRfwFunnel([row({ nope: true })], []).stages[0].people).toBe(0);
   });

@@ -26,7 +26,7 @@ function questions(): Question[] {
     {
       key: "get",
       q: "ได้อะไรบ้าง",
-      a: `เวลา ${RFW.weeks} สัปดาห์เพื่อทำผลงานให้เป็นธุรกิจจริง เช็กอินกับทีมทุกสัปดาห์ และเวที Demo Day เพื่อนำเสนอผลงาน`,
+      a: `เวลา ${RFW.weeks} สัปดาห์เพื่อทำผลงานให้เป็นธุรกิจจริง เช็กอินกับทีมทุกสัปดาห์ และเวที Demo Day${RFW.demoDayTh ? ` ที่ได้${RFW.demoDayTh}` : ""}`,
     },
     {
       key: "pay",
@@ -90,7 +90,7 @@ export function RfwQuestions() {
       <style>{`.rfw-q summary::-webkit-details-marker{display:none}.rfw-q[open] .rfw-plus{transform:rotate(45deg)}`}</style>
       <div className="mx-auto grid max-w-6xl gap-8 px-5 sm:px-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] lg:gap-16">
         <div className="flex items-end justify-between lg:flex-col lg:items-start lg:justify-start lg:gap-10">
-          <SectionTitle>ถามก่อนจ่าย</SectionTitle>
+          <SectionTitle>ถามก่อนสมัคร</SectionTitle>
           <HostSeed />
         </div>
         <div className="border-t border-[#f3efe6]/20">
@@ -110,6 +110,12 @@ export function RfwQuestions() {
               </p>
             </details>
           ))}
+          <p className="pt-6 text-base text-[#e8e3d9]" style={{ fontFamily: BODY_FONT }}>
+            ยังไม่แน่ใจว่าเหมาะไหม?{" "}
+            <a href="#talk" data-rfw-cta="questions_talk" className={TEXT_LINK}>
+              คุยกับทีมก่อน
+            </a>
+          </p>
         </div>
       </div>
     </section>

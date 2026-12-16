@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 
 import { Wordmark } from "@/components/brand/Wordmark";
 
-import { BODY_FONT, ButtonFace, PAY_BUTTON, payLabel } from "./parts";
+import { BODY_FONT, ButtonFace, MAIN_BUTTON, APPLY_LABEL } from "./parts";
 
 /**
  * The bar that stays on screen all the way down the main page, so paying is
@@ -49,10 +49,10 @@ export function RfwPinnedBar() {
           data-rfw-cta="topbar"
           aria-hidden={!pay}
           tabIndex={pay ? 0 : -1}
-          className={`${PAY_BUTTON} !min-h-11 !gap-2 !px-5 !py-1 !text-sm ${pay ? "pointer-events-auto" : "-translate-y-2 opacity-0"}`}
+          className={`${MAIN_BUTTON} !min-h-11 !gap-2 !px-5 !py-1 !text-sm ${pay ? "pointer-events-auto" : "-translate-y-2 opacity-0"}`}
           style={{ fontFamily: BODY_FONT }}
         >
-          <ButtonFace>{payLabel()}</ButtonFace>
+          <ButtonFace>{APPLY_LABEL}</ButtonFace>
         </a>
       </div>
     </header>

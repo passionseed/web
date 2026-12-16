@@ -10,7 +10,7 @@ import { formatThaiDate } from "@/lib/content/shift-cohort";
 import { DeadlineLine } from "./DeadlineLine";
 import { RFW } from "./facts";
 import { LaunchStage } from "./LaunchStage";
-import { BODY_FONT, ButtonFace, PAY_BUTTON, payLabel } from "./parts";
+import { BODY_FONT, ButtonFace, GHOST_BUTTON, MAIN_BUTTON, APPLY_LABEL } from "./parts";
 
 /** What a student asks before paying: how long, from when, and what it ends with. */
 function facts(): { value: string; label: string }[] {
@@ -23,7 +23,7 @@ function facts(): { value: string; label: string }[] {
 
 /**
  * The first screen: a rocket on a winners' podium, what this is in one line,
- * and the button that pays. Scrolling launches the rocket; the sky darkens
+ * and the two ways in: apply, or talk to the team first. Scrolling launches the rocket; the sky darkens
  * into the colour the launch section opens on, so the two join without a cut.
  */
 export function RfwHero() {
@@ -76,9 +76,14 @@ export function RfwHero() {
                 </div>
               ))}
             </dl>
-            <a href="#pay" data-rfw-cta="hero" className={`${PAY_BUTTON} mt-4 w-full sm:mt-6 sm:w-auto sm:min-w-[20rem]`}>
-              <ButtonFace>{payLabel()}</ButtonFace>
-            </a>
+            <div className="mt-4 grid grid-cols-2 gap-3 sm:mt-6 sm:flex">
+              <a href="#pay" data-rfw-cta="hero" className={`${MAIN_BUTTON} sm:min-w-[12rem]`}>
+                <ButtonFace>{APPLY_LABEL}</ButtonFace>
+              </a>
+              <a href="#talk" data-rfw-cta="hero_talk" className={`${GHOST_BUTTON} !px-4 sm:!px-6`}>
+                คุยกับทีมก่อน
+              </a>
+            </div>
             <div className="mt-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-1 text-sm sm:mt-4 sm:justify-start">
               <DeadlineLine className="font-semibold text-[#ffd57a]" />
               <Link

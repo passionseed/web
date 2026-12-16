@@ -3,15 +3,13 @@ import Link from "next/link";
 import { Wordmark } from "@/components/brand/Wordmark";
 import { EL_FONT } from "@/components/hackathon/poster/elemental/brand";
 
-import { DeadlineLine } from "./DeadlineLine";
 import { RFW } from "./facts";
 import { BODY_FONT } from "./parts";
-import { Offer } from "./RfwPaySheet";
-import { RfwQuickForm } from "./RfwQuickForm";
+import { RfwFinalePanel } from "./RfwFinalePanel";
 
 /**
  * The last screen: the same podium at dusk, the rocket gone and its trail
- * still in the sky, next to the form that pays. The picture is a still from
+ * still in the sky, next to the form. The picture is a still from
  * scripts/rfw/HeroStudio.tsx.
  */
 export function RfwFinale() {
@@ -44,13 +42,7 @@ export function RfwFinale() {
             <span className="block">ชนะมาแล้ว</span>
             <span className="block whitespace-nowrap">อย่าให้ผลงานจบแค่บนเวที</span>
           </p>
-          <div id="pay" data-rfw-section="pay" className="scroll-mt-20 border-t-2 border-[#ffd57a] bg-[#17131d] p-5 sm:p-8">
-          <Offer />
-          <div className="mt-5">
-            <RfwQuickForm />
-          </div>
-          <DeadlineLine className="mt-4 text-center text-sm text-[#ffd57a]" />
-          </div>
+          <RfwFinalePanel />
         </div>
       </div>
 

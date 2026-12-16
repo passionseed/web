@@ -7,6 +7,9 @@ import { useSyncExternalStore } from "react";
  * (the sheet and the end of the page): start in one, finish in the other,
  * and it is still one sign-up. Lives in memory only, never in storage.
  */
+/** The two ways in: apply and pay now, or leave a number and talk first. */
+export type ApplyWay = "pay" | "talk";
+
 export type ApplyDraft = { fullName: string; phone: string; lineId: string };
 
 const EMPTY: ApplyDraft = { fullName: "", phone: "", lineId: "" };
@@ -38,10 +41,12 @@ let submission: { id: string | undefined; who: string } | null = null;
 
 /**
  * One id per person applying: a retry or a second tap keeps it, so the row and
- * its pay link stay the same; another name or phone gets its own.
+ * its pay link stay the same; another name or phone gets its own. So does the
+ * other way in, or a person who applied and then asks to talk would be dropped
+ * as a repeat.
  */
-export function submissionId({ fullName, phone }: ApplyDraft): string | undefined {
-  const who = `${fullName.trim()}|${phone.trim()}`;
+export function submissionId({ fullName, phone }: ApplyDraft, way: ApplyWay): string | undefined {
+  const who = `${way}|${fullName.trim()}|${phone.trim()}`;
   if (submission?.who !== who) {
     let id: string | undefined;
     try {

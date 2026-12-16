@@ -8,7 +8,7 @@ import { prepareSlip } from "@/lib/hackathon/elemental/slip-image";
 import { SHIFT_PAYMENT } from "@/lib/content/shift-cohort";
 
 import { RFW } from "./facts";
-import { BODY_FONT, ButtonFace, GHOST_BUTTON, LINE, PAY_BUTTON } from "./parts";
+import { BODY_FONT, ButtonFace, GHOST_BUTTON, LINE, MAIN_BUTTON } from "./parts";
 import { savePayUrl } from "./payLink";
 import { SLIP_SENT_EVENT } from "./RfwPayStage";
 import { trackRfw } from "./rfwTrack";
@@ -214,7 +214,7 @@ export function RfwPayForm({
         </p>
       </div>
       {/* One phone can't scan its own screen: saving the QR is the way to pay on it. */}
-      <button type="button" onClick={save} className={`${PAY_BUTTON} mt-3 w-full`}>
+      <button type="button" onClick={save} className={`${MAIN_BUTTON} mt-3 w-full`}>
         <ButtonFace icon={Download}>บันทึกรูป QR</ButtonFace>
       </button>
       {/* We can't see whether the picture reached their photos, so say how to tell, never "saved". */}

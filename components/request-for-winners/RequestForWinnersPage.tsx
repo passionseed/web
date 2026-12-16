@@ -11,10 +11,10 @@ import { RfwTracker } from "./RfwTracker";
 import { RfwLaunch } from "./rocket/RfwLaunch";
 
 /**
- * /request-for-winners: for students who have won a contest. One job, paying
- * ฿499 to join, so every white button opens the same short form (RfwPaySheet)
- * and that form hands over to the PromptPay QR. Top to bottom: what it is and
- * the price, the 4 weeks as a launch, the dates, the questions people ask
+ * /request-for-winners: for students who have won a contest. One job, joining,
+ * so every button opens the same short form (RfwPaySheet) on one of its two
+ * ways in: apply and pay by PromptPay QR, or leave a number and talk first. Top to bottom: what it is,
+ * the 4 weeks as a launch, the dates, the questions people ask
  * first, and the form again.
  * Every fact comes from ./facts.ts; unknown facts stay off the page.
  */

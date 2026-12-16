@@ -6,7 +6,8 @@ import { motion, useTransform, type MotionValue } from "framer-motion";
 import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
 
 import { DeadlineLine } from "../DeadlineLine";
-import { BODY_FONT, ButtonFace, PAY_BUTTON, payLabel } from "../parts";
+import { RFW } from "../facts";
+import { BODY_FONT, ButtonFace, MAIN_BUTTON, APPLY_LABEL } from "../parts";
 import { PSeed, idleFrame, usePseedBeat, useRevealPast, type PseedFrame, type PseedStep } from "./MissionControl";
 import type { PSeedOutfitId } from "./pseedOutfits";
 import { RECT_CLASS, STAGE_SCREEN, rectVars } from "./sceneRects";
@@ -409,21 +410,21 @@ export function DemoDayFront({ reveal }: { reveal: MotionValue<number> }) {
         style={{ opacity: cta, y: ctaY }}
         aria-hidden={!ctaOn}
       >
-        {/* The payoff, in the hero's own words. */}
+        {/* What the stage is for. */}
         <p
           className="mb-4 max-w-md text-center text-[#faf8f4] lg:mb-5"
           style={{ fontFamily: EL_FONT.display, fontWeight: 300, fontSize: "clamp(1.25rem, 3.2vw, 2rem)", lineHeight: 1.25 }}
         >
-          เอาผลงานนั้นไปทำให้เป็นธุรกิจจริง
+          {RFW.demoDayTh ?? "เอาผลงานนั้นไปทำให้เป็นธุรกิจจริง"}
         </p>
         <a
           href="#pay"
           data-rfw-cta="demo_stage"
           tabIndex={ctaOn ? 0 : -1}
-          className={`${PAY_BUTTON} ${ctaOn ? "pointer-events-auto" : ""} !min-h-12 lg:!min-h-14`}
+          className={`${MAIN_BUTTON} ${ctaOn ? "pointer-events-auto" : ""} !min-h-12 lg:!min-h-14`}
           style={{ fontFamily: BODY_FONT }}
         >
-          <ButtonFace>{payLabel()}</ButtonFace>
+          <ButtonFace>{APPLY_LABEL}</ButtonFace>
         </a>
         {/* Wide stages seat the crowd right under the button: the date stays in the hero and by the form. */}
         <DeadlineLine className="mt-3 text-center text-xs text-[#ffd57a] lg:hidden" />

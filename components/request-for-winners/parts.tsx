@@ -1,10 +1,10 @@
-import { ArrowUpRight, Loader2, type LucideIcon } from "lucide-react";
+import { ArrowRight, Loader2, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
 
 import buttons from "./buttons.module.css";
-import { RFW, SOON_TH, priceLine } from "./facts";
+import { SOON_TH } from "./facts";
 
 /** Building blocks shared by the Request for Winners pages (info, parent, welcome). */
 
@@ -96,13 +96,13 @@ export function Headline({ children }: { children: ReactNode }) {
 
 export const TEXT_LINK = "text-base text-[#e8e3d9] underline underline-offset-4 hover:text-[#faf8f4]";
 
-/** The white pill from the login page: the one main button on a screen. */
-export const PAY_BUTTON = buttons.primary;
-/** The login page's glass pill, for the second button. */
+/** The site's clear glass pill: the one main button on a screen. */
+export const MAIN_BUTTON = buttons.main;
+/** The same glass, fainter, for the second button. */
 export const GHOST_BUTTON = buttons.ghost;
 
-/** What sits inside a pill: the words on the left, an icon on the right (a spinner while busy). */
-export function ButtonFace({ children, icon: Icon = ArrowUpRight, busy = false }: { children: ReactNode; icon?: LucideIcon; busy?: boolean }) {
+/** What sits inside a pill: the words, then an icon (a spinner while busy). */
+export function ButtonFace({ children, icon: Icon = ArrowRight, busy = false }: { children: ReactNode; icon?: LucideIcon; busy?: boolean }) {
   return (
     <>
       <span>{children}</span>
@@ -111,8 +111,5 @@ export function ButtonFace({ children, icon: Icon = ArrowUpRight, busy = false }
   );
 }
 
-/** "สมัครและจ่าย ฿499": the button says what it does and what it costs. */
-export function payLabel(): string {
-  const price = priceLine(RFW.priceBaht);
-  return price && RFW.priceBaht ? `สมัครและจ่าย ${price}` : "สมัคร";
-}
+/** The main button's words. The price is on the form it opens, never on the button (Big, 2026-12-16). */
+export const APPLY_LABEL = "สมัครเลย";

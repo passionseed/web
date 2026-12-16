@@ -1,7 +1,7 @@
 import { trirong } from "@/components/hackathon/elemental/fonts";
 
 import { RFW, maybeThaiDate } from "./facts";
-import { BODY_FONT, ButtonFace, Fact, Headline, Kicker, LINE, PAY_BUTTON, Row, Section, TEXT_LINK } from "./parts";
+import { BODY_FONT, ButtonFace, Fact, Headline, Kicker, LINE, MAIN_BUTTON, Row, Section, TEXT_LINK } from "./parts";
 import { RfwTracker } from "./RfwTracker";
 
 /** "จันทร์ 21 ธ.ค. 2569 เวลา 19:00 น.", or null while the start date is unknown. */
@@ -51,7 +51,7 @@ export function RfwWelcomePage() {
             <a
               href={RFW.discordInviteUrl}
               data-rfw-cta="discord"
-              className={PAY_BUTTON}
+              className={MAIN_BUTTON}
               style={{ fontFamily: BODY_FONT }}
               target="_blank"
               rel="noopener noreferrer"

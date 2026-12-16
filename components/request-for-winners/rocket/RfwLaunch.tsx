@@ -229,7 +229,7 @@ function chapters(progress?: MotionValue<number>): ReactNode[] {
       <ChapterTitle>ขึ้นเวที Demo Day</ChapterTitle>
       {demo && (
         <p className="mt-4 text-base text-[#e8e3d9] sm:text-lg" style={{ fontFamily: BODY_FONT }}>
-          นำเสนอผลงาน {demo}
+          {RFW.demoDayTh ?? "นำเสนอผลงาน"} {demo}
         </p>
       )}
     </div>,
