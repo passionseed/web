@@ -46,6 +46,25 @@ export const RFW = {
   demoDayOn: "2027-01-23" as string | null,
   /** What teams do on Demo Day, in Thai: pitch to real investors (Big, 2026-12-16). */
   demoDayTh: "นำเสนอให้นักลงทุนจริงฟัง" as string | null,
+  /**
+   * A second start, after the New Year, that a student can choose instead (Angpao, 2026-12-16):
+   * Monday 4 January to Friday 29 January 2027. Its session days, Demo Day and apply dates are (fill in).
+   */
+  secondStartsOn: "2027-01-04" as string | null,
+  secondEndsOn: "2027-01-29" as string | null,
+  /**
+   * What the team does for students in the 4 weeks (Angpao, 2026-12-16): mentor sessions 3 times a
+   * week, frameworks as tools to think with, and in mentor time students give their update and learn
+   * the tools they need. The goal of the first month is to get the project into a feedback loop.
+   */
+  mentorPerWeek: 3 as number | null,
+  helpTh: [
+    { key: "mentor", title: "Mentor สัปดาห์ละ 3 ครั้ง", body: "เจอ mentor ทุกสัปดาห์" },
+    { key: "framework", title: "Framework ช่วยคิด", body: "เครื่องมือและ framework ที่ช่วยให้คิดเป็นระบบ" },
+    { key: "tools", title: "อัปเดตและเรียนเครื่องมือ", body: "ในเวลา mentor ทีมอัปเดตความคืบหน้า และเราสอนเครื่องมือที่จำเป็น" },
+  ] as readonly { key: string; title: string; body: string }[] | null,
+  /** The goal of the first month, in Thai (Angpao, 2026-12-16). */
+  goalTh: "พา project เข้าสู่ feedback loop" as string | null,
   /** Price for students for the 4 weeks, in baht; 0 means free (Big, 2026-12-14). */
   priceBaht: 499 as number | null,
   /** How students pay, in Thai (Big, 2026-12-14). */

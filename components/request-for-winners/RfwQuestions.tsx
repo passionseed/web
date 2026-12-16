@@ -10,7 +10,7 @@ import { BODY_FONT, SectionTitle, TEXT_LINK } from "./parts";
 type Question = { key: string; q: string; a: ReactNode };
 
 /** What students and parents ask before paying. Every answer comes from facts.ts or the brain's decision log. */
-function questions(): Question[] {
+export function questions(): Question[] {
   const price = priceLine(RFW.priceBaht);
   return [
     {
