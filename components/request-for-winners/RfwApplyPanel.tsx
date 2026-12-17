@@ -18,7 +18,7 @@ const WAYS: { way: ApplyWay; title: string; note: string }[] = [
 /** The whole way to paid, before anyone starts typing. */
 const STEPS = ["กรอกชื่อกับเบอร์", "สแกน QR จ่าย", "อัปโหลดสลิป"];
 
-/** "4 สัปดาห์ · เริ่ม จ. 21 ธ.ค. · จ่ายครั้งเดียวผ่าน PromptPay" */
+/** "4 สัปดาห์ · เริ่ม จ. 4 ม.ค. · จ่ายครั้งเดียวผ่าน PromptPay" */
 function offerLine(): string {
   return [`${RFW.weeks} สัปดาห์`, RFW.startsOn && `เริ่ม ${formatThaiDate(RFW.startsOn)}`, RFW.payTh].filter(Boolean).join(" · ");
 }

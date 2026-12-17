@@ -24,10 +24,13 @@ import { formatThaiDate } from "@/lib/content/shift-cohort";
  *   then "all of it"). PassionSeed keeps no profit from Elemental.
  * - Made public by Big, 2026-11-22.
  *
- * - Schedule (Big, 2026-12-14): starts Monday 21 December 2026, online on
- *   Discord every Monday, Wednesday and Saturday at 19:00, 4 working weeks
- *   with a New Year break (28 December to 3 January), Demo Day Saturday
- *   23 January 2027. ฿499 for the 4 weeks, paid by PromptPay.
+ * - Schedule: one start for everyone, Monday 4 January 2027 (Big, 2026-12-17;
+ *   it replaces 21 December, which fell in midterm week, and the choice of two
+ *   starts). Online on Discord every Monday, Wednesday and Saturday at 19:00,
+ *   last session Wednesday 27 January, a pause for TGAT/TPAT (30 January to
+ *   1 February), then Demo Day Saturday 6 February. That keeps the 4 weeks and
+ *   11 sessions students were sold. ฿499 for the 4 weeks, paid by PromptPay
+ *   (Big, 2026-12-14).
  *
  * Every `null` is still "(fill in)" in the brain. The page shows it as
  * "announced soon" until someone sets it here. Never guess one.
@@ -43,18 +46,15 @@ export const RFW = {
    * (brain decisions/log.md, 2026-11-27).
    */
   closesOn: null as string | null,
-  /** First day of the 4 weeks (Big, 2026-12-14). */
-  startsOn: "2026-12-21" as string | null,
-  /** Demo day date: last Saturday of week 4 (Big, 2026-12-14). */
-  demoDayOn: "2027-01-23" as string | null,
+  /** First day of the 4 weeks, the same for everyone (Big, 2026-12-17). */
+  startsOn: "2027-01-04" as string | null,
+  /** Demo day date: the first Saturday after TGAT/TPAT, once the 4 weeks are done. */
+  demoDayOn: "2027-02-06" as string | null,
   /** What teams do on Demo Day, in Thai: pitch to real investors (Big, 2026-12-16). */
   demoDayTh: "นำเสนอให้นักลงทุนจริงฟัง" as string | null,
-  /**
-   * A second start, after the New Year, that a student can choose instead (Angpao, 2026-12-16):
-   * Monday 4 January to Friday 29 January 2027. Its session days, Demo Day and apply dates are (fill in).
-   */
-  secondStartsOn: "2027-01-04" as string | null,
-  secondEndsOn: "2027-01-29" as string | null,
+  /** A second start a student can choose instead. None: everyone starts together (Big, 2026-12-17). */
+  secondStartsOn: null as string | null,
+  secondEndsOn: null as string | null,
   /**
    * What the team does for students in the 4 weeks (Angpao, 2026-12-16): mentor sessions 3 times a
    * week, frameworks as tools to think with, and in mentor time students give their update and learn
@@ -93,16 +93,18 @@ export const RFW = {
   winnersPriceBaht: 0 as number | null,
   /** How students pay, in Thai (Big, 2026-12-14). */
   payTh: "จ่ายครั้งเดียวผ่าน PromptPay" as string | null,
-  /** When the group meets, in Thai (Big, 2026-12-14). */
+  /** When the group meets, in Thai. */
   scheduleTh:
-    "ทุกวันจันทร์ พุธ และเสาร์ 19:00 น. หยุดช่วงปีใหม่ 28 ธ.ค. ถึง 3 ม.ค." as
+    "ทุกวันจันทร์ พุธ และเสาร์ 19:00 น. ถึงวันพุธที่ 27 ม.ค. แล้วหยุดช่วงสอบ TGAT/TPAT ก่อน Demo Day" as
       | string
       | null,
   /** Days the group meets, 0 = Sunday (Big, 2026-12-14: Monday, Wednesday, Saturday). */
   sessionWeekdays: [1, 3, 6] as readonly number[] | null,
-  /** The New Year break, first and last day off (Big, 2026-12-14: 28 December to 3 January). */
-  breakFrom: "2026-12-28" as string | null,
-  breakTo: "2027-01-03" as string | null,
+  /** The pause around TGAT/TPAT (30 January to 1 February), first and last day off. */
+  breakFrom: "2027-01-28" as string | null,
+  breakTo: "2027-02-05" as string | null,
+  /** What the calendar calls the pause, in Thai. */
+  breakLabelTh: "หยุดช่วงสอบ",
   /** Start time of every session, 24-hour (Big, 2026-12-14: 19:00). */
   sessionTime: "19:00" as string | null,
   /**

@@ -10,23 +10,26 @@ describe("buildCalendar", () => {
 
   it("runs Monday-first from the start week to the Demo Day week", () => {
     expect(weeks).toHaveLength(5);
-    expect(weeks[0].days[0].iso).toBe("2026-12-21");
-    expect(weeks[4].days[6].iso).toBe("2027-01-24");
+    expect(weeks[0].days[0].iso).toBe("2027-01-04");
+    expect(weeks[4].days[6].iso).toBe("2027-02-07");
   });
 
-  it("meets Monday, Wednesday and Saturday: 11 sessions, none in the New Year break", () => {
+  it("meets Monday, Wednesday and Saturday: 11 sessions, none in the TGAT/TPAT pause", () => {
     expect(sessionCount(weeks)).toBe(11);
-    expect(weeks[1].isBreak).toBe(true);
-    expect(weeks[1].days.every((d) => d.kind !== "session")).toBe(true);
+    expect(weeks[4].isBreak).toBe(true);
+    expect(weeks[4].days.every((d) => d.kind !== "session")).toBe(true);
+    // Exam days, 30 January to 1 February, stay free.
+    const exams = weeks.flatMap((w) => w.days).filter((d) => d.iso >= "2027-01-30" && d.iso <= "2027-02-01");
+    expect(exams.map((d) => d.kind)).toEqual(["break", "break", "break"]);
   });
 
   it("marks the start and Demo Day", () => {
     expect(weeks[0].days[0]).toMatchObject({ isStart: true, kind: "session" });
-    expect(weeks[4].days[5]).toMatchObject({ iso: "2027-01-23", kind: "demo" });
+    expect(weeks[4].days[5]).toMatchObject({ iso: "2027-02-06", kind: "demo" });
   });
 
   it("names the months it spans in Buddhist-era years", () => {
-    expect(monthRange(weeks)).toBe("ธ.ค. 2569 ถึง ม.ค. 2570");
+    expect(monthRange(weeks)).toBe("ม.ค. 2570 ถึง ก.พ. 2570");
   });
 
   it("is hidden while a date is unknown", () => {
