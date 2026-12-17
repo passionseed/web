@@ -4,8 +4,10 @@ import { revalidatePath } from "next/cache";
 
 import { requireAdmin } from "@/lib/admin/requireAdmin";
 import { isKitUnitId, kitDecisionMessage, unitFitsType } from "@/lib/hackathon/elemental/airgradient-kits";
+import { prizeTeamFor } from "@/lib/hackathon/elemental/airgradient-prizes";
 import { postKitDecisionToTeamRoom } from "@/lib/hackathon/elemental/kit-discord";
 import { loadKitRequestForAdmin, teamDiscordChannelId, updateKitRequest } from "@/lib/supabase/elemental-kit-requests";
+import { markPrizeShipped } from "@/lib/supabase/elemental-prize-claims";
 
 export type KitAdminResult =
   | { ok: true; message?: string; posted?: boolean }
@@ -79,6 +81,16 @@ export async function markKitWinner(id: string, winner: boolean): Promise<KitAdm
   await requireAdmin();
   if (!isId(id)) return { ok: false, error: "Bad request" };
   await updateKitRequest(id, { winner });
+  revalidatePath(PATH);
+  return { ok: true };
+}
+
+/** Marks a prize team's monitor shipped (or undoes it). Only a monitor answer can ship. */
+export async function markPrizeMonitorShipped(teamId: string, shipped: boolean): Promise<KitAdminResult> {
+  const admin = await requireAdmin();
+  if (!isId(teamId) || !prizeTeamFor(teamId)) return { ok: false, error: "Not a prize team" };
+  const result = await markPrizeShipped(teamId, shipped, admin.id);
+  if (result.state === "not_monitor") return { ok: false, error: "This team has not chosen the monitor" };
   revalidatePath(PATH);
   return { ok: true };
 }
