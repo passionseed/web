@@ -1,3 +1,6 @@
+import { PORT_GUIDES, portGuidePath } from "@/lib/content/port-guides";
+import { SHIFT_COHORTS } from "@/lib/content/shift-cohort";
+
 /**
  * Links people share in chats, and Thai text that gets stuck to the end of them.
  *
@@ -5,8 +8,11 @@
  * arrives as /radar%20ดูนี่. The proxy sends those to the page before the Thai text.
  *
  * Only addresses on this list are cut, so a route whose own address can hold Thai (such as
- * /communities/[slug]) keeps working: leave those out. "*" is one slug, id or token. A page
- * that is missing here only means its broken links get the not-found page.
+ * /communities/[slug]) keeps working: leave those out. A page that is missing here only means
+ * its broken links get the not-found page.
+ *
+ * "*" is one id or token that only the database knows; its page says so when it doesn't exist.
+ * Where the code knows every address (SHIFT rounds, guides, quiz results), list them instead.
  * pasted-thai.test.ts checks that each line is a route in app/.
  */
 export const SHARED_PAGES = [
@@ -22,12 +28,11 @@ export const SHARED_PAGES = [
   "/pathlab/for-parents",
   "/pathlab/partner",
   "/port",
-  "/port/*",
+  ...PORT_GUIDES.map(portGuidePath),
   "/projectseed",
   "/projectseed/parents",
   "/radar",
   "/radar/*",
-  "/radar/*/*",
   "/radar/skills/*",
   "/support",
   "/talent",
@@ -35,7 +40,7 @@ export const SHARED_PAGES = [
   "/whiteboard",
   // SHIFT, SHIFT High and Request for Winners
   "/shift",
-  "/shift/*",
+  ...SHIFT_COHORTS.map((cohort) => `/shift/${cohort.round}`),
   "/shift/island/guide",
   "/shift/island/parent/*",
   "/shift/join/*",
@@ -68,7 +73,11 @@ export const SHARED_PAGES = [
   "/hackathon/elemental/problems",
   "/hackathon/elemental/qa",
   "/hackathon/elemental/quiz",
-  "/hackathon/elemental/quiz/*",
+  "/hackathon/elemental/quiz/earth",
+  "/hackathon/elemental/quiz/fire",
+  "/hackathon/elemental/quiz/water",
+  "/hackathon/elemental/quiz/air",
+  "/hackathon/elemental/quiz/aether",
   "/hackathon/elemental/sponsor",
   "/hackathon/elemental/teacher",
   "/hackathon/elemental/teacher/*",
@@ -77,7 +86,6 @@ export const SHARED_PAGES = [
   "/hackathon/gallery/*",
   "/hackathon/island",
   "/hackathon/island/learn",
-  "/hackathon/island/learn/*",
   "/hackathon/join",
   "/hackathon/join/*",
   "/hackathon/join/*/hand-in",
@@ -92,7 +100,7 @@ export const SHARED_PAGES = [
   "/plan",
   "/plan/*",
   "/report/*",
-] as const;
+];
 
 const SHARED_PAGE = new RegExp(`^(?:${SHARED_PAGES.map((page) => page.replaceAll("*", "[A-Za-z0-9_-]+")).join("|")})$`);
 

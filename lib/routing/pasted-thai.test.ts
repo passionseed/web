@@ -10,6 +10,8 @@ describe("pageBeforeThai", () => {
     ["/radar/ผ", "/radar"],
     ["/faculty-radar/cs/ผู้สมัคร", "/faculty-radar/cs"],
     ["/shift-highสมัครเลย", "/shift-high"],
+    ["/shift/3 รอบนี้", "/shift/3"],
+    ["/hackathon/elemental/quiz/fireได้ธาตุนี้", "/hackathon/elemental/quiz/fire"],
     ["/shift-high (สมัคร", "/shift-high"],
     ["/request-for-winners​\nดูนี่/อันนี้ด้วย/radar", "/request-for-winners"],
     ["/ดูนี่", "/"],
@@ -26,6 +28,10 @@ describe("pageBeforeThai", () => {
     expect(pageBeforeThai("/radar")).toBeNull();
     expect(pageBeforeThai("/radar/nothing-here")).toBeNull();
     expect(pageBeforeThai("/no-such-page ดูนี่")).toBeNull();
+    expect(pageBeforeThai("/shift/bananaสมัคร")).toBeNull();
+    expect(pageBeforeThai("/port/no-such-guide ดูนี่")).toBeNull();
+    expect(pageBeforeThai("/hackathon/elemental/quiz/metalดูนี่")).toBeNull();
+    expect(pageBeforeThai("/radar/unknown/unknownดูนี่")).toBeNull();
     // A community's address can be Thai.
     expect(pageBeforeThai("/communities/ชุมชนหุ่นยนต์")).toBeNull();
     expect(pageBeforeThai("//evil.example/ผ")).toBeNull();
@@ -51,7 +57,7 @@ function appRoutes(dir: string, address = ""): string[] {
 }
 
 it("lists only real pages", () => {
-  const routes = new Set(appRoutes(join(process.cwd(), "app")));
+  const routes = appRoutes(join(process.cwd(), "app")).map((route) => new RegExp(`^${route.replaceAll("*", "[^/]+")}$`));
   // next.config.mjs sends /hackathon to the current edition.
-  expect(SHARED_PAGES.filter((page) => page !== "/hackathon" && !routes.has(page))).toEqual([]);
+  expect(SHARED_PAGES.filter((page) => page !== "/hackathon" && !routes.some((route) => route.test(page)))).toEqual([]);
 });
