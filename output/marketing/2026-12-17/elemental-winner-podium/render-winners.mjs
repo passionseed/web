@@ -301,7 +301,7 @@ async function render(page, html, name, png = false) {
   await load(page, html);
   const overflow = await page.evaluate(() => {
     const limit = document.querySelector("footer")?.getBoundingClientRect().top ?? innerHeight;
-    return [...document.querySelectorAll(".nm,.nm1,.pj,.pj1,.statement,.lines,.prize,.swipe")].filter(el => {
+    return [...document.querySelectorAll(".nm,.nm1,.pj,.pj1,.statement,.lines,.prize,.swipe,.gallery")].filter(el => {
       const box = el.getBoundingClientRect();
       return el.scrollWidth > el.clientWidth + 1 || box.left < 0 ||
         box.right > innerWidth || box.bottom > limit;
@@ -325,7 +325,7 @@ async function carousel(page, frame) {
       element: prize.key, size: 108, id: prize.key,
     }));
     const file = `carousel/0${index+2}-${prize.key}.png`;
-    const html = prizeSlide(frame, prize, index, prizes.length, icon);
+    const html = await prizeSlide(frame, prize, index, prizes.length, icon);
     await render(page, html, file, true);
     files.push(file);
   }

@@ -1,3 +1,5 @@
+import QRCode from "qrcode";
+
 // One character is one whole pixel. The three cups use the same flat palette
 // as the first podium draft, with their ranks cut into the bowls.
 const cups = {
@@ -162,7 +164,13 @@ export function awards({ base, head, photo, teams }) {
   </div>${frameFooter()}`;
 }
 
-export function prizeSlide({ base, head, photo }, item, index, total, icon) {
+export async function prizeSlide({ base, head, photo }, item, index, total, icon) {
+  const gallery = await QRCode.toString(`https://www.passionseed.org/hackathon/elemental/gallery/${item.gallery}`, {
+    type: "svg",
+    margin: 4,
+    width: 196,
+    color: { dark: "#0c1009", light: "#fff9eb" },
+  });
   const art = item.images
     .map(
       (file) =>
@@ -179,9 +187,11 @@ export function prizeSlide({ base, head, photo }, item, index, total, icon) {
     .counter{margin-left:auto;font:26px SpaceMono;letter-spacing:.04em;align-self:flex-start;margin-top:41px}
     .art{position:absolute;top:375px;left:64px;right:64px;height:510px;display:flex;justify-content:center;gap:16px}
     .art img{max-width:100%;max-height:100%;object-fit:contain}
-    .story{position:absolute;top:918px;left:64px;right:64px}
-    .statement{color:${item.color};font-size:53px;font-weight:600;line-height:1.36;white-space:nowrap}
-    .lines{margin-top:14px;font-size:37px;font-weight:400;line-height:1.49;white-space:nowrap}
+    .story{position:absolute;top:922px;left:64px;right:284px}
+    .statement{color:${item.color};font-size:46px;font-weight:600;line-height:1.44;white-space:nowrap}
+    .lines{margin-top:14px;font-size:33px;font-weight:400;line-height:1.62;white-space:nowrap}
+    .gallery{position:absolute;right:64px;top:925px;color:${item.color};text-align:center;font-size:28px;font-weight:600;line-height:1.4}
+    .gallery svg{display:block;margin-bottom:9px}
   </style><div class="bg"></div><div class="mast"></div>${head}
     <div class="identity"><div class="mark">${mark}</div>
       <div><div class="prize">${item.award} · ${item.project}</div><div class="nm">${item.team}</div></div>
@@ -189,5 +199,6 @@ export function prizeSlide({ base, head, photo }, item, index, total, icon) {
     </div>
     <div class="art">${art}</div>
     <div class="story"><div class="statement">${item.headline}</div><div class="lines">${item.lines.join("<br>")}</div></div>
+    <div class="gallery">${gallery}สแกนดูผลงาน</div>
     ${frameFooter()}`;
 }

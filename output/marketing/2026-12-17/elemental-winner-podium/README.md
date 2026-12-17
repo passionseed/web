@@ -8,7 +8,7 @@ Use [top3.png](top3.png) first, then the numbered PNGs in [carousel/](carousel/)
 
 The cover uses the main poster’s full-color title, a smaller first-place cup, and the prompt “เลื่อนเพื่อดูว่าทำไมชนะ”. Each prize slide shows the team’s submitted cover or, for Compul, photos of the app and sensor. The sponsor strip follows the Q&A posts.
 
-The Thai highlights describe what stands out in each [public submission](claim-ledger.md#winner-carousel). They are editorial summaries. The judges’ private comments and scores stay out of the carousel.
+On slides 02–09, scan the code marked “สแกนดูผลงาน” at the bottom right to open that team’s [gallery submission](claim-ledger.md#winner-carousel). The Thai highlights are editorial summaries. The judges’ private comments and scores stay out of the carousel.
 
 ## Earlier drafts
 
