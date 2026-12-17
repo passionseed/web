@@ -1,40 +1,38 @@
-import "@/components/shift/round/shiftRound.css";
 import "./home.css";
 
-import { INK, RisoPageTexture } from "@/components/shift/ShiftRiso";
-import { leadCta, type HomeLead } from "@/lib/content/home-lead";
+import { INK } from "@/components/shift/ShiftRiso";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { SiteNav } from "@/components/site/SiteNav";
-import { HomeContrast } from "./HomeContrast";
+import { leadCta, type HomeLead } from "@/lib/content/home-lead";
+import type { HomeGallery as Gallery } from "@/lib/content/home-winners";
 import { HomeFinalCta } from "./HomeFinalCta";
+import { HomeGallery } from "./HomeGallery";
 import { HomeHero } from "./HomeHero";
-import { HomeLadder } from "./HomeLadder";
+import { HomeLoop } from "./HomeLoop";
 import { HomeParents } from "./HomeParents";
-import { HomeProof } from "./HomeProof";
-import { HomeShowcase } from "./HomeShowcase";
-import { HomeWeek } from "./HomeWeek";
+import { HomeVoices } from "./HomeVoices";
 import { iannnnnCow } from "./notesFont";
 
 /**
- * Public home page. The hero, nav button and last call follow the lead
- * (lib/content/home-lead.ts); the sections between tell the SHIFT story.
+ * Public home page, in /about's look and built to be played with. The hero,
+ * nav button and last call follow the lead (lib/content/home-lead.ts).
+ *
+ * Kept fast on purpose: nothing here blurs, blends or animates while the page
+ * scrolls. Motion only answers a tap.
  */
-export function HomePage({ studentCount, lead }: { studentCount: number | null; lead: HomeLead }) {
+export function HomePage({ gallery, lead }: { gallery: Gallery; lead: HomeLead }) {
   return (
     <div
-      className={`${iannnnnCow.variable} site-shell home-handwritten-notes relative min-h-screen font-bai-jamjuree antialiased`}
-      style={{ backgroundColor: INK.black, color: INK.paper }}
+      className={`${iannnnnCow.variable} site-shell home-page home-handwritten-notes relative min-h-screen font-bai-jamjuree antialiased`}
+      style={{ color: INK.paper }}
     >
-      <RisoPageTexture />
-      <SiteNav cta={leadCta(lead, "home")} />
-      <HomeHero lead={lead} />
-      <main className="relative mx-auto max-w-5xl px-5 pb-10 sm:px-8">
-        <HomeContrast />
-        <HomeShowcase />
-        <HomeWeek />
-        <HomeProof studentCount={studentCount} />
+      <SiteNav cta={leadCta(lead, "home", "nav")} />
+      <main>
+        <HomeHero lead={lead} winners={gallery.winners} />
+        <HomeGallery gallery={gallery} />
+        <HomeLoop />
+        <HomeVoices />
         <HomeParents />
-        <HomeLadder />
       </main>
       <HomeFinalCta lead={lead} />
       <SiteFooter />

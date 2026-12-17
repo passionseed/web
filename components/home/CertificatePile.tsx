@@ -1,0 +1,131 @@
+"use client";
+
+import { useRef, useState, type PointerEvent } from "react";
+import { ArrowRight } from "lucide-react";
+import Link from "next/link";
+
+import { HOME_HERO } from "@/lib/content/home";
+import { winnerHref, winnerImage, type HomeWinner } from "@/lib/content/home-winners";
+
+/** How far a certificate must be dragged before it leaves. */
+const THROW_PX = 56;
+/** How each one lies in the pile, top first. */
+const REST = [
+  { x: -2, y: 1, r: -5 },
+  { x: 3, y: -3, r: 4 },
+  { x: 0, y: 3, r: -1.5 },
+];
+
+function Certificate({ line }: { line: string }) {
+  return (
+    <span className="home-cert">
+      <span className="home-cert-title">{HOME_HERO.certificateTitle}</span>
+      <span className="home-cert-small">{HOME_HERO.certificateLine}</span>
+      <span className="home-cert-line">{line}</span>
+      <svg viewBox="0 0 40 52" className="home-cert-seal" aria-hidden="true">
+        <path d="M12 28 L8 51 L20 44 L32 51 L28 28 Z" fill="#b5483a" />
+        <circle cx="20" cy="18" r="17" fill="#d9a53a" />
+        <circle cx="20" cy="18" r="12.5" fill="none" stroke="#8a6214" strokeWidth="1.4" />
+      </svg>
+    </span>
+  );
+}
+
+/**
+ * The page's argument as a toy: a pile of certificates on top of something a
+ * student team really built. Throw them off, by dragging or tapping, and the
+ * project is underneath, with a link to its own page.
+ */
+export function CertificatePile({ winner }: { winner: HomeWinner }) {
+  /** Which way each thrown certificate went, in order. */
+  const [thrown, setThrown] = useState<number[]>([]);
+  const drag = useRef<{ x: number; moved: number } | null>(null);
+  const top = useRef<HTMLSpanElement | null>(null);
+  const total = HOME_HERO.certificates.length;
+  const left = total - thrown.length;
+
+  const throwTop = (direction: number) => {
+    // It keeps the distance it was dragged and flies on from there.
+    setThrown((t) => (t.length < total ? [...t, direction] : t));
+  };
+
+  const onPointerDown = (e: PointerEvent<HTMLButtonElement>) => {
+    drag.current = { x: e.clientX, moved: 0 };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+  const onPointerMove = (e: PointerEvent) => {
+    if (!drag.current || !top.current) return;
+    drag.current.moved = e.clientX - drag.current.x;
+    top.current.style.translate = `${drag.current.moved}px 0`;
+  };
+  const onPointerEnd = () => {
+    if (!drag.current) return;
+    const { moved } = drag.current;
+    if (Math.abs(moved) >= THROW_PX) throwTop(Math.sign(moved));
+    else if (top.current) top.current.style.translate = "";
+  };
+  const onClick = () => {
+    // A drag also ends in a click: it has already thrown the certificate, or let it fall back.
+    const moved = Math.abs(drag.current?.moved ?? 0);
+    drag.current = null;
+    if (moved < 6) throwTop(thrown.length % 2 === 0 ? 1 : -1);
+  };
+
+  return (
+    <div className="mx-auto w-full max-w-[312px] lg:max-w-[440px]">
+      <div className="relative">
+        <div className="home-screen">
+          {/* eslint-disable-next-line @next/next/no-img-element -- already sized, and images are not optimized here */}
+          <img src={winnerImage(winner)} width={880} height={495} alt={`ผลงาน ${winner.project}`} className="block h-auto w-full" />
+        </div>
+        {HOME_HERO.certificates.map((line, i) => {
+          const gone = thrown[i];
+          const rest = REST[i % REST.length];
+          return (
+            <span
+              key={line}
+              ref={i === thrown.length ? top : undefined}
+              aria-hidden="true"
+              className="home-cert-slot"
+              data-gone={gone !== undefined}
+              style={{
+                zIndex: total - i,
+                transform:
+                  gone === undefined
+                    ? `translate(${rest.x}%, ${rest.y}%) rotate(${rest.r}deg)`
+                    : `translate(${gone * 130}%, -46%) rotate(${gone * 38}deg)`,
+              }}
+            >
+              <Certificate line={line} />
+            </span>
+          );
+        })}
+        {left > 0 && (
+          <button
+            type="button"
+            className="absolute -inset-3 z-10 cursor-grab touch-pan-y rounded-lg active:cursor-grabbing"
+            aria-label={`${HOME_HERO.hint} (เหลือ ${left} ใบ)`}
+            onPointerDown={onPointerDown}
+            onPointerMove={onPointerMove}
+            onPointerUp={onPointerEnd}
+            onPointerCancel={() => {
+              onPointerEnd();
+              drag.current = null;
+            }}
+            onClick={onClick}
+          />
+        )}
+      </div>
+      <p className="mt-4 flex min-h-11 items-center justify-center gap-2 text-center text-[15px]" aria-live="polite">
+        {left > 0 ? (
+          <span className="pathlab-note">{HOME_HERO.hint}</span>
+        ) : (
+          <Link href={winnerHref(winner)} className="home-link">
+            {winner.project} · ทีม {winner.team}
+            <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+          </Link>
+        )}
+      </p>
+    </div>
+  );
+}

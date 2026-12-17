@@ -1,12 +1,13 @@
 /**
- * Copy for the public home page, site nav, and site footer. SHIFT is the lead
- * offer, so every section here points back at /shift. Cohort facts (dates,
- * price, seats) are never written here: they come from the cohort data so a new
- * round only edits lib/content/shift-cohort.ts.
+ * Copy for the public home page, site nav, and site footer. Facts (dates,
+ * prices, weekdays) are never written here: SHIFT High's come from
+ * components/request-for-winners/facts.ts and a SHIFT round's from
+ * lib/content/shift-cohort.ts, so a change there is enough.
+ *
+ * "|" marks a safe line break inside Thai text for phones (see Phrases).
  */
 
-import type { RisoIconName } from "@/components/shift/poster/RisoIcons";
-import { SHIFT_COHORT_0, SHIFT_PAYMENT, type ShiftShowcaseProject } from "@/lib/content/shift-cohort";
+import { SHIFT_PAYMENT } from "@/lib/content/shift-cohort";
 
 export interface HomeLink {
   href: string;
@@ -14,8 +15,8 @@ export interface HomeLink {
 }
 
 export const SITE_NAV_LINKS: HomeLink[] = [
-  { href: "/shift", label: "SHIFT" },
-  { href: "/hackathon", label: "Hackathon" },
+  { href: "/shift-high", label: "SHIFT High" },
+  { href: "/hackathon/elemental/gallery", label: "ผลงาน Hackathon" },
   { href: "/techseed", label: "TechSeed" },
   { href: "/radar", label: "Career Radar" },
   { href: "/about", label: "เกี่ยวกับเรา" },
@@ -30,10 +31,10 @@ export const SITE_FOOTER_COLUMNS: FooterColumn[] = [
   {
     title: "Programs",
     links: [
+      { href: "/shift-high", label: "SHIFT High" },
       { href: "/shift", label: "SHIFT 7-Day Sandbox" },
-      { href: "/shift/apply", label: "สมัคร SHIFT" },
       { href: "/techseed", label: "TechSeed Gallery" },
-      { href: "/hackathon", label: "Hackathon" },
+      { href: "/hackathon/elemental/gallery", label: "ผลงาน Elemental Hackathon" },
     ],
   },
   {
@@ -66,92 +67,72 @@ export const SITE_SOCIAL_LINKS: HomeLink[] = [
   { href: "https://github.com/passionseed", label: "GitHub" },
 ];
 
-/** Certificate camp vs SHIFT, row by row. */
-export const HOME_CONTRAST = {
-  camp: [
-    "นั่งฟังบรรยายทั้งวัน แล้วรับใบเซอร์",
-    "ใบเซอร์ที่เด็กอีก 1,000 คนก็มีเหมือนกัน",
-    "พอร์ตสวยเพอร์เฟกต์ ที่อาจารย์มองว่าเมค",
-  ],
-  shift: [
-    "ลงมือสร้างตั้งแต่วันแรก ไม่มีสไลด์บรรยาย",
-    "ของจริงที่คนนอกได้ลองใช้ พร้อมตัวเลขจริง",
-    "บันทึกจุดพัง ว่าอะไรพัง และเราแก้ยังไง",
-  ],
+export const HOME_HERO = {
+  title: ["เลิกสะสมใบเซอร์", "มาสร้างของจริง"],
+  /** Follows the wordmark. */
+  lede: "ทำโปรแกรมสั้นๆ ให้|นักเรียนไทย|ลงมือสร้างของจริง|ด้วยตัวเอง",
+  grades: "ม.ปลาย",
+  /** On the pile, before anyone has touched it. */
+  hint: "ปัดใบเซอร์ออกดูสิ",
+  /** One certificate each: what it really proves. */
+  certificates: ["นั่งฟังครบ 6 ชั่วโมง", "เข้าร่วมค่ายครบ 3 วัน", "ลงชื่อเข้างานครบ"],
+  certificateTitle: "เกียรติบัตร",
+  certificateLine: "ให้ไว้เพื่อแสดงว่า",
 };
 
-/** Real screens from the apps SHIFT[0] shipped, two per app, keyed by title. */
-const SHOWCASE_SHOTS: Record<string, [string, string]> = {
-  "Magnified Lens": ["/shift/testimonial/lens-zoom.png", "/shift/testimonial/lens-label.png"],
-  TradBid: ["/shift/testimonial/tradbid.png", "/shift/testimonial/tradbid-sim.png"],
-  "ปฏิทิน กสพท70": ["/shift/testimonial/kaspt70-countdown.png", "/shift/testimonial/kaspt70-timeline.png"],
+export const HOME_GALLERY = {
+  heading: "ของจริงจาก Elemental Hackathon",
+  open: "ดูผลงานนี้",
+  all: "ดูผลงานทั้งหมด",
+  /** {n} is the live count of the public gallery. */
+  allCount: "ดูผลงานทั้ง {n} ชิ้น",
+  photos: "Demo Day ที่ตึก CSII จุฬาฯ",
+  note: "กดเปลี่ยนช่องได้เลย",
 };
 
-export interface HomeShowcaseProject extends ShiftShowcaseProject {
-  shots: [string, string];
-}
+/** The feedback loop as a toy. The app and what testers say are a labelled example, from /about. */
+export const HOME_LOOP = {
+  heading: "ให้ผลงานที่ทำ|ได้ถึงมือคนจริง",
+  example: "ตัวอย่าง",
+  steps: ["รอบ 1", "รอบ 2", "รอบ 3", "Demo Day"],
+  /** The button, by step. The last one starts over. */
+  buttons: ["ให้คนจริงลอง", "แก้แล้วให้ลองใหม่", "แก้อีกรอบ", "เล่นใหม่"],
+  app: { title: "เตือนกินยา", button: "เริ่ม", time: "08:00", pill: "ยาหลังอาหาร", done: "กินแล้ว" },
+  /** What testers say back after each round. */
+  feedback: [[], ["หาปุ่มเริ่ม|ไม่เจอ", "ตัวหนังสือ|เล็กไป"], ["อันนี้ใช้ได้|จริงนะ"], ["ขอใช้ต่อ|ได้ไหม"]],
+  link: "ดูว่า SHIFT High ทำอะไรบ้าง",
+  note: "ของพังก็เป็นหลักฐานได้",
+};
 
-/** The pilot's featured apps that have screens to show. */
-export const HOME_SHOWCASE: HomeShowcaseProject[] = (SHIFT_COHORT_0.showcase ?? [])
-  .filter((p) => p.featured && SHOWCASE_SHOTS[p.title])
-  .map((p) => ({ ...p, shots: SHOWCASE_SHOTS[p.title] }));
+/** Quotes are verbatim, by their id in shift-testimonials.ts. */
+export const HOME_VOICES = {
+  heading: "เสียงจริงจากรุ่นพี่|ที่ลงมือสร้าง",
+  ids: ["shift-2-talking-to-strangers", "shift-2-questioning-ideas"],
+};
 
-/** One icon per sprint day, in schedule order. */
-export const HOME_DAY_ICONS: RisoIconName[] = ["lock", "chat", "hammer", "send", "bug", "gauge", "mic"];
-
-/** What a parent's three worries get answered with, in HOME_PARENT_POINTS order. */
-export const HOME_PARENT_ICONS: RisoIconName[] = ["search", "lock", "target"];
-
-export const HOME_DELIVERABLES = [
-  "ผลงานที่คนนอกใช้ได้จริง",
-  "บันทึกการทดลองและจุดพัง",
-  "พอร์ต TCAS 1 หน้า",
-];
-
-export interface HomeParentPoint {
-  title: string;
-  body: string;
-}
-
-/** What the buyer needs: evidence, safety, and a way out if it fails. */
-export const HOME_PARENT_POINTS: HomeParentPoint[] = [
-  {
-    title: "หลักฐานที่ลอกกันไม่ได้",
-    body: "ลิงก์ผลงานจริง ตัวเลขผู้ใช้ และบันทึกจุดพังที่มีวันที่กำกับ กรรมการถามต่อได้ทุกบรรทัด",
+export const HOME_PARENTS = {
+  heading: "สำหรับผู้ปกครอง",
+  get: {
+    q: "ลูกได้อะไร",
+    a: "โปรเจกต์ของตัวเองที่คนอื่นได้ลองใช้ มีพี่เลี้ยงช่วยคิด แต่ไม่ทำแทน แล้วนำเสนอใน Demo Day",
   },
-  {
-    title: "ปลอดภัยทุกช่องทาง",
-    body: "ทุกการคุยกับพี่เลี้ยงเกิดในห้องกลุ่มหรือเธรดที่ทีมงานเห็น ไม่มีแชทส่วนตัว 1:1 กับน้อง",
+  safe: {
+    q: "ปลอดภัยไหม",
+    a: "คุยกับพี่เลี้ยงในห้องกลุ่มที่ทีมงานเห็น ไม่มีแชทส่วนตัว 1:1 กับนักเรียน",
   },
-  {
-    title: "ทำครบแล้วไม่คุ้ม คืนเงินเต็ม",
-    body: "ถ้าทำครบทุกขั้นตอนทั้ง 7 วันแล้วยังรู้สึกว่าไม่คุ้ม คืนเงินเต็มจำนวน",
-  },
-];
+  cost: { q: "ค่าใช้จ่าย" },
+  ask: "ถามทีมงานทาง LINE",
+};
 
-export interface HomeLadderStep {
-  step: string;
-  name: string;
-  href: string;
-  body: string;
-}
+/** The last call when nothing has a date: the next round's free sign-up. */
+export const HOME_SHIFT_NEXT = {
+  status: "รอบถัดไปยังไม่กำหนดวัน",
+  free: "ลงชื่อฟรี",
+};
 
-/** The product ladder, spark first, then the sandbox. */
-export const HOME_LADDER: HomeLadderStep[] = [
-  {
-    step: "01",
-    name: "TechSeed",
-    href: "/techseed",
-    body: "ลองลงมือสร้างครั้งแรก จากคนใช้เป็นคนทำ รุ่นพี่ที่จบไปกลับมาเป็นพี่เลี้ยงรุ่นถัดไป",
-  },
-  {
-    step: "02",
-    name: "SHIFT",
-    href: "/shift",
-    body: "7 วัน 1 โปรเจกต์จริง ปล่อยให้คนนอกใช้ เก็บ failure data แล้วเล่าเป็นพอร์ต 1 หน้า",
-  },
-];
+export const HOME_LAST_CALL = ["มีไอเดียดิบ|อยู่ในหัว?", "มาทำให้มัน|เป็นของจริง"];
 
+/** What each place is for, in one line. /about's departures board prints these on its tickets. */
 export const HOME_EXPLORE: (HomeLink & { body: string })[] = [
   {
     href: "/radar",
@@ -163,41 +144,4 @@ export const HOME_EXPLORE: (HomeLink & { body: string })[] = [
     label: "PathLab",
     body: "ลองทำโจทย์จากงานจริงของสายอาชีพที่สนใจ ก่อนตัดสินใจ",
   },
-  {
-    href: "/hackathon",
-    label: "Hackathon",
-    body: "แข่งสร้างของจริงเป็นทีม กับโจทย์จากคนทำงานจริง",
-  },
 ];
-
-/**
- * The hero and last call while the Elemental Hackathon leads (no SHIFT round
- * open). Dates, prices and the deadline come from ELEMENTAL, never from here.
- */
-export const HOME_HACKATHON = {
-  tag: "งานแข่ง",
-  pitch:
-    "3 วันช่วงหยุดยาว แข่งแก้ปัญหาสิ่งแวดล้อม เลือกโจทย์เองจาก 5 ธาตุ ลงมือสร้างจริง แล้วส่งเป็นคลิปผลงาน",
-  finalHeading: ["มีไอเดียดิบอยู่ในหัว?", "หยุดยาวนี้ทำให้มันเป็นของจริง"],
-  shiftLink: "ลงชื่อรอ SHIFT รอบถัดไป",
-  note: "มือใหม่แข่งได้ มีพี่เลี้ยง",
-};
-
-/** The hero and last call when nothing is on sale: the next round's free sign-up. */
-export const HOME_SHIFT_NEXT = {
-  status: "รอบถัดไปยังไม่กำหนดวัน",
-  /** The rule, said once: shown under the status and in the last call. */
-  howItOpens: "เลือกสัปดาห์ที่ว่าง พอมี {min} คนว่างสัปดาห์เดียวกันก็เปิดรอบ",
-  free: "ลงชื่อฟรี",
-  finalHeading: ["มีไอเดียดิบอยู่ในหัว?", "รอบหน้าทำให้มันเป็นของจริง"],
-};
-
-/** Basecamp-style margin notes, one per section. */
-export const HOME_NOTES = {
-  hero: "เขียนโค้ดไม่เป็นก็มาได้",
-  contrast: "ของพังก็ใส่พอร์ตได้นะ",
-  showcase: "กดลองใช้ได้จริงนะ ไม่ใช่ภาพม็อก",
-  week: "วันละ 1-2 ชั่วโมง ไม่ต้องลาเรียน",
-  proof: "รุ่นพี่เขียนเองทุกคน",
-  parents: "พี่เลี้ยงไม่ทำงานแทนน้อง",
-};

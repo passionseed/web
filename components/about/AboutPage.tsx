@@ -4,7 +4,7 @@ import "./about.css";
 
 import { HomeFinalCta } from "@/components/home/HomeFinalCta";
 import { iannnnnCow } from "@/components/home/notesFont";
-import { INK, RisoPageTexture } from "@/components/shift/ShiftRiso";
+import { INK } from "@/components/shift/ShiftRiso";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { SiteNav } from "@/components/site/SiteNav";
 import { leadCta, type HomeLead } from "@/lib/content/home-lead";
@@ -19,10 +19,9 @@ export function AboutPage({ lead }: { lead: HomeLead }) {
   return (
     <div
       className={`${iannnnnCow.variable} about-page site-shell home-handwritten-notes relative min-h-screen font-bai-jamjuree antialiased`}
-      style={{ backgroundColor: INK.black, color: INK.paper }}
+      style={{ color: INK.paper }}
     >
-      <RisoPageTexture />
-      <SiteNav cta={leadCta(lead, "about")} />
+      <SiteNav cta={leadCta(lead, "about", "nav")} />
       <AboutHero />
       <main className="relative mx-auto max-w-5xl px-5 pb-10 sm:px-8">
         <AboutMachine />
