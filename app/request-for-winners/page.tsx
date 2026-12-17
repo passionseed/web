@@ -12,7 +12,8 @@ const DESCRIPTION = `เคยชนะการแข่งขันมาแ�
  * are pointed at /shift-high.
  */
 export const metadata: Metadata = {
-  title: TITLE,
+  // TITLE already names PassionSeed, so the layout's template would say it twice.
+  title: { absolute: TITLE },
   description: DESCRIPTION,
   alternates: { canonical: "/shift-high" },
   openGraph: {

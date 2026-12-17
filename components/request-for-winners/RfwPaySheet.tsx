@@ -67,7 +67,7 @@ export function RfwPaySheet({ openOnHash = false }: { openOnHash?: boolean }) {
     <dialog
       ref={dialog}
       tabIndex={-1}
-      aria-label={`สมัคร ${RFW.name}`}
+      aria-label={`สมัคร ${way === "winner" ? RFW.name : RFW.paidName}`}
       onClick={(event) => {
         // A tap on the backdrop lands on the dialog itself.
         if (event.target === event.currentTarget) event.currentTarget.close();

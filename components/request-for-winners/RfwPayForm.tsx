@@ -127,7 +127,7 @@ export function RfwPayForm({
 
   function sharePayLink() {
     trackRfw("parent_shared", "pay_line", { once: false });
-    const text = `ค่าเข้าร่วม ${RFW.name} ${amountLabel ?? ""} จ่ายผ่าน PromptPay แล้วอัปโหลดสลิปที่ลิงก์นี้\n${window.location.href}`;
+    const text = `ค่าเข้าร่วม ${RFW.paidName} ${amountLabel ?? ""} จ่ายผ่าน PromptPay แล้วอัปโหลดสลิปที่ลิงก์นี้\n${window.location.href}`;
     window.open(`https://line.me/R/share?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
   }
 

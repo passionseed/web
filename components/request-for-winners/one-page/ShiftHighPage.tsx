@@ -100,8 +100,8 @@ function Faq() {
       <div className={styles.faq}>
         {questions()
           .filter(({ key }) => !NOT_HERE.includes(key))
-          .map(({ key, q, a }) => (
-            <details key={key}>
+          .map(({ key, q, a }, i) => (
+            <details key={key} open={i === 0}>
               <summary>{q}</summary>
               <p>{a}</p>
             </details>
@@ -118,6 +118,40 @@ function Faq() {
 }
 
 /**
+ * Both ways in, side by side at the top and at the end, so a winner is never left with only the paid
+ * button. The price stands next to the paid link, not on it (Big, 2026-12-16).
+ */
+function WaysIn({ at, winnersFirst }: { at: "hero" | "final"; winnersFirst: boolean }) {
+  const pay = (
+    <a href="#pay" data-rfw-cta={at} className={winnersFirst ? styles.link : styles.mainButton}>
+      {APPLY_LABEL}
+    </a>
+  );
+  const free = (
+    <a href="#winners" data-rfw-cta={`${at}_winners`} className={winnersFirst ? styles.mainButton : styles.link}>
+      {COPY.winnersHook}
+    </a>
+  );
+  return (
+    <p className={styles.actions}>
+      {winnersFirst ? (
+        <>
+          {free}
+          <span>
+            {COPY.notWinner} {priceLine(RFW.priceBaht)} {pay}
+          </span>
+        </>
+      ) : (
+        <>
+          {pay}
+          {free}
+        </>
+      )}
+    </p>
+  );
+}
+
+/**
  * One page for SHIFT High and Request for Winners, which are the same program (Big, 2026-12-07 and
  * 2026-12-17). /shift-high and /request-for-winners both show it; `winnersFirst` only moves the
  * winners' section to the top, so a winner never meets the paid button first.
@@ -126,11 +160,7 @@ function Faq() {
  * shifts finished tiles. Keep it that way: __tests__/one-page.test.ts fails on those CSS properties.
  */
 export function ShiftHighPage({ winnersFirst = false }: { winnersFirst?: boolean }) {
-  const pay = { href: "#pay", "data-rfw-cta": "hero", label: APPLY_LABEL };
-  const free = { href: "#winners", "data-rfw-cta": "hero_winners", label: COPY.winnersHook };
-  const [{ label: mainLabel, ...main }, { label: otherLabel, ...other }] = winnersFirst
-    ? [free, { ...pay, label: `${APPLY_LABEL} ${priceLine(RFW.priceBaht) ?? ""}` }]
-    : [pay, free];
+  const facts = [`${RFW.weeks} สัปดาห์`, RFW.formatTh, !winnersFirst && priceLine(RFW.priceBaht)].filter(Boolean).join(" · ");
   return (
     <main className={`${highAnuphan.variable} ${styles.page}`}>
       {/* Both addresses count as the funnel's "info" page; page_path and the button names tell them apart. */}
@@ -146,14 +176,12 @@ export function ShiftHighPage({ winnersFirst = false }: { winnersFirst?: boolean
             </span>
             <span className={styles.tagline}>{COPY.tagline}</span>
           </h1>
-          <p className={styles.actions}>
-            <a {...main} className={styles.mainButton}>
-              {mainLabel}
-            </a>
-            <a {...other} className={styles.link}>
-              {otherLabel}
-            </a>
+          <p className={styles.forWho}>
+            {COPY.forWho}
+            <br />
+            {facts}
           </p>
+          <WaysIn at="hero" winnersFirst={winnersFirst} />
         </div>
         <SessionSteps />
       </header>
@@ -170,11 +198,7 @@ export function ShiftHighPage({ winnersFirst = false }: { winnersFirst?: boolean
       <footer className={styles.finale} data-rfw-section="final">
         <div className={styles.inner}>
           <h2 className={styles.finaleTitle}>{COPY.tagline}</h2>
-          <p className={styles.actions}>
-            <a href="#pay" data-rfw-cta="final" className={styles.mainButton}>
-              {APPLY_LABEL}
-            </a>
-          </p>
+          <WaysIn at="final" winnersFirst={winnersFirst} />
           <p className={styles.footLinks}>
             <Link href="/request-for-winners/parent" data-rfw-cta="final_parent" className={styles.link}>
               สำหรับผู้ปกครอง

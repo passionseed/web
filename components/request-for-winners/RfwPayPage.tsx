@@ -88,7 +88,7 @@ export function RfwPayPage({ token, row, qrSrc }: { token: string; row: RfwPayRo
         <RfwTopBar />
         <div className="relative mx-auto max-w-6xl px-5 pt-4 sm:px-10 sm:pt-8">
           <p className="text-lg italic sm:text-2xl" style={{ fontFamily: EL_FONT.display, fontWeight: 300, color: EL.flameCore }}>
-            {RFW.name}
+            {RFW.paidName}
           </p>
           <h1 className="mt-1 text-3xl sm:text-5xl" style={{ fontFamily: EL_FONT.display, fontWeight: 300, lineHeight: 1.2 }}>
             {open ? <RfwPayTitle sent={sent}>จ่ายค่าเข้าร่วม</RfwPayTitle> : "สถานะการสมัคร"}

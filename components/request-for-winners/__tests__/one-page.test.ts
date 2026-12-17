@@ -1,7 +1,14 @@
 import { readFileSync, readdirSync } from "fs";
 import { join } from "path";
 
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+
 import { COPY, NEEDS } from "../one-page/copy";
+import { ShiftHighPage } from "../one-page/ShiftHighPage";
+
+jest.mock("@/components/shift/high/fonts", () => ({ highAnuphan: { variable: "" } }));
+jest.mock("../RfwPaySheet", () => ({ RfwPaySheet: () => null }));
 
 const DIR = join(__dirname, "../one-page");
 const css = readFileSync(join(DIR, "page.module.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
@@ -39,8 +46,23 @@ describe("the one page keeps every way in", () => {
   });
 
   it("keeps the button names the funnel already counts", () => {
-    for (const name of ["hero", "final", "final_parent", "final_line", "questions_talk"]) {
-      expect(source).toMatch(new RegExp(`data-rfw-cta"?[=:] ?"${name}"`));
+    for (const name of ["final_parent", "final_line", "questions_talk"]) {
+      expect(source).toContain(`data-rfw-cta="${name}"`);
+    }
+    // "hero" and "final" are WaysIn's `at`.
+    for (const at of ["hero", "final"]) expect(source).toContain(`<WaysIn at="${at}" winnersFirst={winnersFirst} />`);
+  });
+
+  it("shows the free way in wherever it shows the paid button", () => {
+    for (const winnersFirst of [false, true]) {
+      const html = renderToStaticMarkup(createElement(ShiftHighPage, { winnersFirst }));
+      const count = (text: string) => html.split(text).length - 1;
+      expect(count('href="#pay"')).toBe(2);
+      expect(count('href="#winners"')).toBe(2);
+      // The main button (the filled one) is the free way in on the winners' address, the paid one on the other.
+      const main = html.match(/<a [^>]*class="mainButton"[^>]*>/g) ?? [];
+      expect(main).toHaveLength(2);
+      for (const button of main) expect(button).toContain(winnersFirst ? 'href="#winners"' : 'href="#pay"');
     }
   });
 

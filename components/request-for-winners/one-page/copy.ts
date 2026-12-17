@@ -5,7 +5,9 @@
  */
 export const COPY = {
   tagline: "ส่งต่อ project สู่การใช้งานจริง",
+  forWho: "สำหรับนักเรียนที่มี project อยู่แล้ว", // [TH-REVIEW]
   winnersHook: "ชนะการแข่งขันมา? เข้าร่วมฟรี", // [TH-REVIEW]
+  notWinner: "ยังไม่เคยชนะ?", // [TH-REVIEW]
   why: {
     title: "สร้างด้วย AI ง่ายขึ้นมาก แต่ใช้งานจริงต้องมีมากกว่านั้น",
     body: "ทุกวันนี้ project ส่วนใหญ่สร้างให้เสร็จได้ง่ายด้วย AI ส่วนที่ยากคือการพาไปถึงการใช้งานจริง",
@@ -23,7 +25,7 @@ export const COPY = {
     first: "ทดสอบข้อนี้ก่อน", // [TH-REVIEW]
     /** The card a team fills in before testing (the mentoring plan of 29 Nov 2026, in the brain). [TH-REVIEW] */
     card: {
-      title: "ตั้งเส้นผ่านก่อนเริ่มทดสอบ",
+      title: "ตั้งเกณฑ์ผ่านก่อนเริ่มทดสอบ",
       rows: [
         ["เราเชื่อว่า", "ใคร"],
         ["จะ", "ทำอะไร"],
@@ -47,7 +49,7 @@ export const COPY = {
     body: "ทำชิ้นเล็กที่สุดก่อน แล้วให้คนจริงเป็นคนบอกว่าต้องแก้อะไร", // [TH-REVIEW]
     steps: [
       { en: "Build", th: "สร้าง", body: "สร้างชิ้นเล็กที่สุด" }, // quest 4
-      { en: "Measure", th: "วัด", body: "ให้เขาลองเองจนจบ ห้ามบอกใบ้" }, // board copy, the test column
+      { en: "Measure", th: "วัด", body: "ให้เขาลองเองจนจบ ไม่บอกใบ้" }, // board copy, the test column
       { en: "Learn", th: "เรียนรู้", body: "แก้เรื่องที่เห็นบ่อยที่สุด" }, // quest 5
     ],
     goal: "เป้าหมายเดือนแรก",
@@ -70,9 +72,11 @@ export const COPY = {
     line: "ทัก LINE @passionseed",
     form: "หรือกรอกฟอร์มสมัครฟรี", // [TH-REVIEW]
     /** What happens after the tap. The last two are what the free form already says. [TH-REVIEW] */
-    steps: ["ทัก LINE ทีม", "บอกว่าชนะรายการไหน", "รับลิงก์เข้า Discord"],
+    steps: ["ทัก LINE ทีมงาน", "บอกว่าชนะรายการไหน", "รับลิงก์เข้า Discord"],
     elemental: "ทีมที่ได้รางวัลจาก Elemental Hackathon เข้าร่วมฟรี",
     contests: "รายการอื่นที่นับ",
+    /** Shown until facts.ts says which contests count: a way to find out, not a promise. [TH-REVIEW] */
+    askContest: "ชนะรายการอื่นมา ทัก LINE ถามทีมงานได้เลย",
   },
   faq: "ถามก่อนสมัคร",
 } as const;

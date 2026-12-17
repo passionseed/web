@@ -80,9 +80,9 @@ function Loop() {
           <path d="M34 170 C 30 116, 44 66, 68 46" />
         </g>
         <g fill="#761941">
-          <path d="M274 142 L298 145 L283 164 Z" />
-          <path d="M112 262 L108 287 L88 266 Z" />
-          <path d="M61 37 L77 55 L86 33 Z" />
+          <path d="M273.5 145 L298.5 147 L284.4 166 Z" />
+          <path d="M112.8 263.5 L103.2 286.5 L89.5 267.3 Z" />
+          <path d="M60 36.4 L76 55.6 L83.4 33.2 Z" />
         </g>
       </svg>
       <ol>
@@ -106,7 +106,7 @@ function Loop() {
   );
 }
 
-/** One unit sold, twice: the cost stops before the price, or runs past it. */
+/** One unit sold, twice, under the same price line: the cost stops before it, or runs past it. */
 function Unit() {
   const { price, cost, profit, loss, good, bad } = COPY.money;
   return (
@@ -117,10 +117,12 @@ function Unit() {
         <span className={styles.unitProfit}>{profit}</span>
       </div>
       <p className={styles.unitNote}>{good}</p>
+      <p className={styles.unitPrice}>{price}</p>
       <div className={styles.unitBar}>
-        <span className={`${styles.unitCost} ${styles.unitCostOver}`}>{cost}</span>
+        <span className={`${styles.unitCost} ${styles.unitCostOver}`} />
         <span className={styles.unitLoss}>{loss}</span>
       </div>
+      <p className={styles.unitCostLine}>{cost}</p>
       <p className={styles.unitNote}>{bad}</p>
     </div>
   );

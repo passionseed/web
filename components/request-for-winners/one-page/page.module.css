@@ -63,7 +63,6 @@
 }
 
 .body .link {
-  min-height: 0;
   color: var(--wine);
   font-weight: 600;
 }
@@ -145,6 +144,10 @@
 }
 
 /* Each session is a step up; the exam pause is a gap; Demo Day is the top. */
+.forWho {
+  margin-top: 0.75rem;
+}
+
 .steps {
   display: flex;
   align-items: flex-end;
@@ -202,6 +205,10 @@
 /* ---- Price and dates ---- */
 
 .figure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
   font-size: 3.25rem;
   font-weight: 600;
   line-height: 1.1;
@@ -209,8 +216,6 @@
 }
 
 .figure span {
-  display: inline-block;
-  vertical-align: baseline;
   font-size: 1rem;
   font-weight: 500;
   line-height: 1.5;
@@ -374,6 +379,16 @@
   color: var(--wine);
 }
 
+.talkBad .gets {
+  color: #6b5a50;
+}
+
+/* Follow-ups belong to the good question, so they can't wear the crossed-out one's colour. */
+.talkGood li.bubble {
+  border: 2px solid var(--flame);
+  background: var(--paper);
+}
+
 .talkGood ul {
   display: grid;
   gap: 0.5rem;
@@ -434,7 +449,6 @@
   top: 27%;
   left: 27%;
   width: 46%;
-  background: var(--flame);
   padding: 0.5rem;
   text-align: center;
   font-weight: 600;
@@ -483,6 +497,15 @@
   width: 26%;
   background: var(--wine);
   color: var(--paper);
+}
+
+/* The whole cost of the second unit: the price, plus the part that runs past it. */
+.unitCostLine {
+  width: 96%;
+  margin-top: 0.4rem;
+  border-top: 2px solid var(--ink);
+  text-align: center;
+  font-weight: 600;
 }
 
 .unitNote {
@@ -570,6 +593,10 @@
 .legend i {
   width: 1rem;
   height: 1rem;
+}
+
+.legend .dayBreak {
+  border: 1px solid #b8a990;
 }
 
 /* ---- Request for Winners ---- */
@@ -716,5 +743,16 @@
 
   .h3 {
     font-size: 1.6rem;
+  }
+
+  .split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 30rem);
+    gap: 4rem;
+  }
+
+  .example {
+    grid-template-columns: minmax(0, 34rem) minmax(0, 1fr);
+    gap: 2.5rem;
   }
 }

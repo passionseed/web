@@ -8,7 +8,7 @@ import styles from "./page.module.css";
  * form (#apply) stays as the second way. Which contests count is (fill in) in facts.ts.
  */
 export function Winners() {
-  const { title, line, form, steps, elemental, contests } = COPY.winners;
+  const { title, line, form, steps, elemental, contests, askContest } = COPY.winners;
   return (
     <section id="winners" className={styles.winners} data-rfw-section="winners">
       <div className={styles.inner}>
@@ -27,7 +27,7 @@ export function Winners() {
         <p className={styles.body}>
           {elemental}
           <br />
-          {contests}: {RFW.whichContestsTh ?? SOON_TH}
+          {RFW.whichContestsTh ? `${contests}: ${RFW.whichContestsTh}` : askContest}
         </p>
         <p className={styles.actions}>
           <a href={RFW.lineUrl} data-rfw-cta="winners_line" target="_blank" rel="noopener noreferrer" className={styles.lineButton}>
