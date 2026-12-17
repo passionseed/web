@@ -5,7 +5,8 @@
  * recognisable is on a team where every parent ticked the photo box on the Demo Day
  * form (`elemental_demo_day_rsvps.parent_photo_ok`). Names and student numbers on
  * shirts are blurred. The files live on the CDN, never in this public repo, so a
- * photo can be taken down: remove its line here, then delete both of its files there.
+ * photo can be taken down: remove its line here, delete both of its files from the B2
+ * bucket, then purge both URLs on the CDN, which otherwise keeps serving them for a year.
  */
 export const DEMO_DAY_PHOTO_CDN = "https://cdn.passionseed.org/hackathon/elemental/demo-day/v1";
 
