@@ -1,16 +1,20 @@
 import type { Metadata } from "next";
 
 import { RFW, priceLine } from "@/components/request-for-winners/facts";
-import { ShiftHighThemeTest } from "@/components/request-for-winners/theme-test/ShiftHighThemeTest";
+import { ShiftHighPage } from "@/components/request-for-winners/one-page/ShiftHighPage";
 
 const TITLE = `${RFW.name} | PassionSeed`;
 const DESCRIPTION = `เคยชนะการแข่งขันมาแล้ว เอาผลงานนั้นไปทำให้เป็นธุรกิจจริง ${[priceLine(RFW.winnersPriceBaht) && `${priceLine(RFW.winnersPriceBaht)}สำหรับผู้ชนะการแข่งขัน`, `ตลอด ${RFW.weeks} สัปดาห์ จบด้วย Demo Day`].filter(Boolean).join(" ")}`;
 
-/** Request for Winners: for contest winners only, free (Angpao, 2026-12-16). The paid page is /shift-high. */
+/**
+ * The same page as /shift-high with the winners' section first (Big, 2026-12-17). This address keeps
+ * its own title and share picture, because home, Elemental and shared links use it; search engines
+ * are pointed at /shift-high.
+ */
 export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
-  alternates: { canonical: "/request-for-winners" },
+  alternates: { canonical: "/shift-high" },
   openGraph: {
     type: "website",
     siteName: "PassionSeed",
@@ -23,5 +27,5 @@ export const metadata: Metadata = {
 };
 
 export default function Page() {
-  return <ShiftHighThemeTest variant="winners" />;
+  return <ShiftHighPage winnersFirst />;
 }

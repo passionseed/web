@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 
 import { RFW, priceLine } from "@/components/request-for-winners/facts";
-import { ShiftHighThemeTest } from "@/components/request-for-winners/theme-test/ShiftHighThemeTest";
+import { ShiftHighPage } from "@/components/request-for-winners/one-page/ShiftHighPage";
 
 const TITLE = "Shift[High] | PassionSeed";
 const DESCRIPTION = `ส่งต่อ project สู่การใช้งานจริง ${[priceLine(RFW.priceBaht), `ตลอด ${RFW.weeks} สัปดาห์ จบด้วย Demo Day`].filter(Boolean).join(" ")}`;
 
 /**
- * Shift[High]: the paid page, open to anyone, with no lines about winning (Angpao, 2026-12-16).
- * It is at /shift-high, not under /shift, because the /shift layout wraps every page in the globe scene.
+ * Shift[High] and Request for Winners are one program and one page (Big, 2026-12-17).
+ * /request-for-winners shows the same page with the winners' section first. It is at /shift-high, not under /shift, because the /shift layout wraps every page in the globe scene.
  */
 export const metadata: Metadata = {
   title: TITLE,
@@ -26,5 +26,5 @@ export const metadata: Metadata = {
 };
 
 export default function Page() {
-  return <ShiftHighThemeTest variant="high" />;
+  return <ShiftHighPage />;
 }
