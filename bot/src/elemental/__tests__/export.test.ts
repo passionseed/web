@@ -91,7 +91,7 @@ class FakeDb {
       },
       rows: async <T>(fn: string, ...args: unknown[]): Promise<T[]> => {
         this.calls.push(fn);
-        if (fn === "elemental_bot_island_state") {
+        if (fn === "elemental_bot_island_evidence") {
           expect(args).toEqual(["elemental-dryrun"]);
           return this.island as T[];
         }
@@ -128,14 +128,17 @@ function seed(db: FakeDb) {
       element: "fire",
       project_name: "ถังแยกขยะ, รุ่น 2",
       status: "active",
-      counted: 10,
+      // The tree stage (filled board columns): never the testers column.
+      counted: 4,
+      testers: 10,
+      boxes: 15,
       lit: true,
       badges: ["voice"],
       member_ids: [MEMBER_A, MEMBER_B],
       channel_id: CHANNEL,
     },
-    { team_id: team(1), slot: 3, element: "water", project_name: "Water map", status: "active", counted: 2, lit: true, badges: [] },
-    { team_id: team(3), slot: 12, element: "aether", project_name: '=HYPERLINK("x")', status: "channel_pending", counted: 0, lit: false, badges: [] },
+    { team_id: team(1), slot: 3, element: "water", project_name: "Water map", status: "active", counted: 7, testers: 2, boxes: 127, lit: true, badges: [] },
+    { team_id: team(3), slot: 12, element: "aether", project_name: '=HYPERLINK("x")', status: "channel_pending", counted: 1, testers: 0, boxes: 1, lit: false, badges: [] },
   ];
   db.handins.set(team(1), { url: "https://youtu.be/abc123", late: false });
   db.handins.set(team(2), { url: "https://drive.google.com/file/d/xyz/view?usp=sharing,1", late: true });

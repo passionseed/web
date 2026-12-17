@@ -90,7 +90,7 @@ export default async function QuestionsPage({
     <Page eyebrow={EYEBROW} title={phase === "start" ? "คำถามก่อนเริ่ม" : "คำถามหลังจบ"}>
       <p className="text-[15px] leading-relaxed">
         {phase === "start"
-          ? "ตอบครั้งเดียว ใช้เวลาไม่กี่นาที ต้องตอบให้ครบทุกคนในทีมก่อนส่งผลงาน"
+          ? "ตอบครั้งเดียว ใช้เวลาไม่กี่นาที"
           : "คำถามชุดเดิมอีกรอบ เพื่อดูว่าหลังแข่งเปลี่ยนไปแค่ไหน"}
       </p>
       <Notice title={ELEMENTAL_NOTICE.title} rows={ELEMENTAL_NOTICE.rows} folded />

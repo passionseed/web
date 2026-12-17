@@ -11,6 +11,7 @@ import { formatThaiDate } from "@/lib/content/shift-cohort";
 import { EditorialLink } from "../EditorialLink";
 import { GlyphTitle } from "../GlyphTitle";
 import { KEY_VISUAL_MEDIA } from "../media";
+import { hackingLineTh, PARTICIPANT_HOME_PATH, PARTICIPANT_SIGNIN_LABEL, useTeamsHacking } from "../ParticipantEntry";
 import { useSectionScroll } from "../use-section-scroll";
 import { useReducedMotionSafe } from "../use-reduced-motion";
 
@@ -190,12 +191,7 @@ export function ElementalHero({ joinHref, open }: { joinHref: string; open: bool
                       สมัคร →
                     </EditorialLink>
                   ) : (
-                    <span
-                      className="text-lg text-[#f3efe6]/40"
-                      style={{ fontFamily: EL_FONT.display, fontWeight: 300 }}
-                    >
-                      ปิดรับสมัครแล้ว
-                    </span>
+                    <ClassicParticipants />
                   )}
                 </div>
               </div>
@@ -204,5 +200,24 @@ export function ElementalHero({ joinHref, open }: { joinHref: string; open: bool
         </div>
       </div>
     </section>
+  );
+}
+
+/** Sign-up closed: how many teams are hacking, and the participants' way in. */
+function ClassicParticipants() {
+  const teams = useTeamsHacking();
+  return (
+    <div className="space-y-1">
+      <p className="text-sm text-[#f3efe6]/70" style={{ fontFamily: EL_FONT.body }}>
+        {hackingLineTh(teams)}
+      </p>
+      <EditorialLink
+        href={PARTICIPANT_HOME_PATH}
+        className="text-xl italic sm:text-2xl"
+        style={{ fontFamily: EL_FONT.display, fontWeight: 300, color: EL.flameCore }}
+      >
+        {PARTICIPANT_SIGNIN_LABEL} →
+      </EditorialLink>
+    </div>
   );
 }

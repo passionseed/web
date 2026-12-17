@@ -2,9 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { KitRequestsList } from "@/components/admin/hackathon/elemental/KitRequestsList";
+import { PrizeClaimsList } from "@/components/admin/hackathon/elemental/PrizeClaimsList";
 import { requireAdmin } from "@/lib/admin/requireAdmin";
 import { KIT_REQUEST_DEADLINE, kitRequestsOpen } from "@/lib/hackathon/elemental/airgradient-kits";
+import { PRIZE_CLAIM_DEADLINE, PRIZE_CLAIM_PATH, prizeClaimsOpen } from "@/lib/hackathon/elemental/airgradient-prizes";
 import { KitRequestsNotSetUpError, listKitRequestsForAdmin, type AdminKitRequest } from "@/lib/supabase/elemental-kit-requests";
+import { listPrizeClaimsForAdmin, PrizeClaimsNotSetUpError, type AdminPrizeTeam } from "@/lib/supabase/elemental-prize-claims";
 
 // Reads Supabase on every request, never at build time.
 export const dynamic = "force-dynamic";
@@ -23,13 +26,55 @@ async function load(): Promise<Load> {
   }
 }
 
+type PrizeLoad = { status: "ok"; teams: AdminPrizeTeam[] } | { status: "not_set_up" } | { status: "failed" };
+
+async function loadPrizes(): Promise<PrizeLoad> {
+  try {
+    return { status: "ok", teams: await listPrizeClaimsForAdmin() };
+  } catch (error) {
+    if (error instanceof PrizeClaimsNotSetUpError) return { status: "not_set_up" };
+    console.error("[admin prize claims] load failed", error instanceof Error ? error.message : "error");
+    return { status: "failed" };
+  }
+}
+
+function bangkok(date: Date): string {
+  return date.toLocaleString("en-GB", { timeZone: "Asia/Bangkok", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+}
+
+/** The 5 prize teams: monitor or Claude API credit (Big, 2026-12-14). */
+function PrizeSection({ result }: { result: PrizeLoad }) {
+  return (
+    <section className="space-y-3 border-t pt-6">
+      <div className="min-w-0">
+        <h2 className="text-lg font-medium tracking-tight">Prize monitors: AirGradient</h2>
+        <p className="text-sm text-muted-foreground">
+          5 prize teams pick their monitor or Claude API credit instead · answers {prizeClaimsOpen() ? "close" : "closed"} {bangkok(PRIZE_CLAIM_DEADLINE)}, Bangkok ·{" "}
+          <Link href={PRIZE_CLAIM_PATH} className="underline underline-offset-4">
+            claim page
+          </Link>
+        </p>
+      </div>
+      {result.status === "ok" ? (
+        <PrizeClaimsList teams={result.teams} />
+      ) : result.status === "not_set_up" ? (
+        <p className="rounded-md border border-dashed p-4 text-sm text-muted-foreground">
+          Not set up yet: waiting on migration 20261214150000_elemental_prize_claims.sql.
+        </p>
+      ) : (
+        <p className="text-sm text-muted-foreground">Prize answers did not load. Refresh to try again.</p>
+      )}
+    </section>
+  );
+}
+
 /**
- * AirGradient kit requests from Air teams (Big, 2026-12-05). Admin only: the
+ * AirGradient kit requests from Elemental teams, any element (Big, 2026-12-05). Admin only: the
  * shipping address shows here and nowhere else.
  */
 export default async function AdminElementalKitRequestsPage() {
   await requireAdmin();
-  const result = await load();
+  const [result, prizes] = await Promise.all([load(), loadPrizes()]);
   const open = kitRequestsOpen();
   return (
     <div className="min-w-0 space-y-4">
@@ -60,6 +105,7 @@ export default async function AdminElementalKitRequestsPage() {
       ) : (
         <p className="text-sm text-muted-foreground">Kit requests did not load. Refresh to try again.</p>
       )}
+      <PrizeSection result={prizes} />
     </div>
   );
 }

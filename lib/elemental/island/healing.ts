@@ -2,7 +2,8 @@
  * Healing island states: how healthy each element's sector looks.
  *
  * The island starts sick and each element's teams heal their own sector by
- * logging tester entries. healthFor turns tonight's tallies into a health per
+ * filling their boards' evidence columns (counted = filled columns since
+ * 2026-12-06; before that, tester entries). healthFor turns tonight's tallies into a health per
  * element; renderIsland passes it to paintHealth, which paints the sick look
  * over the sectors below full health. The bot's schedule (E19) always calls
  * healthFor, so healing is on whenever a guild's settings say so.
@@ -25,14 +26,15 @@
  */
 import { BARE_BRANCHES, BARE_PALETTE, SICK_COLOURS, SICK_HAZE } from "../../../bot/assets/elemental/sick-sprites";
 
-import { sectorOfTile, tileAt, type ElementalLayout } from "./layout";
+import { groundAt, sectorOfTile, type ElementalLayout } from "./layout";
+import { groundPixel } from "./terrain";
 import { SECTOR_ORDER, type SectorElement } from "./sectors";
 import { bitmap, hexRgba, pack, type Surface } from "./surface";
 
 /** Health per element sector, 0 (sick) to 1 (healthy). */
 export type ElementHealth = Record<SectorElement, number>;
 
-/** One element's tally for healing: counted tester entries and active teams. Numbers only. */
+/** One element's tally for healing: filled board columns of its teams and active teams. Numbers only. */
 export interface ElementTally {
   counted: number;
   teams: number;
@@ -45,7 +47,7 @@ export type HealthTotals = Partial<Record<SectorElement, ElementTally>>;
 export interface HealthSettings {
   /** Healing is off (every sector healthy) unless this is exactly true (the column defaults to false). */
   healing_enabled?: boolean | null;
-  /** Counted entries each team owes for its element to be fully healed. 1..50, default 3. */
+  /** Filled board columns each team owes, on average, for its element to be fully healed. 1..50, default 3. */
   heal_per_team?: number | null;
   /** How many visible steps from sick to healthy. 1..20, default 5. */
   heal_steps?: number | null;
@@ -120,6 +122,13 @@ export interface HealthPaint {
   layout: ElementalLayout;
   health: Readonly<ElementHealth>;
   trees: readonly HealthTree[];
+  /**
+   * Strip the sick trees' leaves (default true). The web's live island draws
+   * its trees on a layer that sways above the ground, so it tints the sector
+   * only: bare crowns baked under or over a moving tree would show as a fixed
+   * speckle.
+   */
+  bare?: boolean;
 }
 
 // ---- Masks ----
@@ -248,8 +257,11 @@ function bareTree(surface: Surface, layout: ElementalLayout, tree: HealthTree, s
       const branch = BARE_PX[j + shift]?.[i] ?? 0;
       let v = branch;
       if (!v) {
-        const tile = bitmap(tileAt(layout, Math.floor(x / t), Math.floor(y / t)));
-        v = tile.px[(y % t) * tile.w + (x % t)];
+        v = groundPixel(layout, x, y);
+        if (!v) {
+          const tile = bitmap(groundAt(layout, Math.floor(x / t), Math.floor(y / t)));
+          v = tile.px[(y % t) * tile.w + (x % t)];
+        }
       }
       if (v) surface.px[y * surface.width + x] = v;
     }
@@ -271,9 +283,11 @@ export function paintHealth(surface: Surface, paint: HealthPaint): void {
   });
   if (sick.every((s) => s <= 0)) return;
 
-  for (const tree of trees) {
-    const k = SECTOR_ORDER.indexOf(tree.sector);
-    if (k >= 0 && sick[k] > 0) bareTree(surface, layout, tree, sick[k]);
+  if (paint.bare !== false) {
+    for (const tree of trees) {
+      const k = SECTOR_ORDER.indexOf(tree.sector);
+      if (k >= 0 && sick[k] > 0) bareTree(surface, layout, tree, sick[k]);
+    }
   }
 
   const mask = healthSectorMask(layout, trees);

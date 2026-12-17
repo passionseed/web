@@ -100,6 +100,23 @@ export interface LiveIslandProps {
    * actor indexes pointing into `actors`. Absent or empty: no outline.
    */
   targets?: readonly InteractTarget[];
+  /**
+   * A ground of the caller's own in place of SHIFT's terrain (the Elemental
+   * country, lib/elemental/island/frames.ts): fx.ts bakeLand's `ground`,
+   * painted on the land layer after the water and before every shadow.
+   * Absent (SHIFT): the terrain, as always. Give a new function only with
+   * new art: a new one rebuilds the land.
+   */
+  ground?: (land: CanvasRenderingContext2D) => void;
+  /**
+   * Pixels of the caller's own on the overlay layer, after the signposts and
+   * the pin: in front of the trees, behind the plaza's people (Elemental's
+   * flags, lanterns, team-name tags and badge pips). Absent (SHIFT): nothing.
+   * A new function rebuilds the land, like `ground`.
+   */
+  decor?: (overlay: CanvasRenderingContext2D) => void;
+  /** False: no signpost by each plot (Elemental tags its plots in `decor`). Absent or true (SHIFT): the signposts. */
+  signposts?: boolean;
 }
 
 export interface LiveIslandEvents {
@@ -279,7 +296,9 @@ export class LiveIsland {
       // The fire, the countdown board and the goal's bulbs light the ground round them; the
       // signposts follow the view (bigger on the whole island) and the names hung on them.
       const postsChanged = next.fit !== prev.fit || signsKey(next.signs) !== signsKey(prev.signs);
-      if ((actorsChanged || postsChanged) && !sceneChanged && !cropChanged) {
+      // The caller's own art (Elemental's ground and decor): never set by SHIFT, so never changed there.
+      const artChanged = next.ground !== prev.ground || next.decor !== prev.decor || next.signposts !== prev.signposts;
+      if ((actorsChanged || postsChanged || artChanged) && !sceneChanged && !cropChanged) {
         this.buildLand();
         repaint = true;
       }
@@ -661,12 +680,12 @@ export class LiveIsland {
     if (!model) return;
     const atlas = this.atlas(this.phase);
     this.atlasData = atlas.data;
-    const posts = this.posts(model);
+    const posts = this.props.signposts === false ? [] : this.posts(model);
     this.landCanvas = this.sized(this.landCanvas, model.scene.width, model.scene.height);
     const land = context(this.landCanvas);
     land.clearRect(0, 0, model.scene.width, model.scene.height);
     paintLand(land as DrawContext<Img>, model, atlas.image, atlas.data.rects);
-    this.fx.bakeLand(land, model, this.phase, this.cast, atlas.image, atlas.data.rects, posts);
+    this.fx.bakeLand(land, model, this.phase, this.cast, atlas.image, atlas.data.rects, posts, this.props.ground);
     // The signposts and the pin, in front of the trees and behind the plaza's people.
     this.overlayCanvas = this.sized(this.overlayCanvas, model.scene.width, model.scene.height);
     const overlay = context(this.overlayCanvas);
@@ -675,6 +694,7 @@ export class LiveIsland {
     paintPieces(overlay as DrawContext<Img>, mapPieces(model.scene.trees, sceneBuilds(model.scene)), atlas.image, atlas.data.rects);
     paintSignposts(overlay as DrawContext<Img>, posts, atlas.image, atlas.data.rects);
     paintMarker(overlay as DrawContext<Img>, model, atlas.image, atlas.data.rects);
+    this.props.decor?.(overlay);
     this.layers = {
       atlas: atlas.image,
       rects: atlas.data.rects,

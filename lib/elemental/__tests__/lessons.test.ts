@@ -23,6 +23,91 @@ import {
   lessonsOpen,
 } from "../web/lessons";
 
+// The behaviour tests run on two fixture lessons (the shapes the shipped
+// placeholders had: every stop kind, a last part with and without a stop), so
+// they keep working whatever the real lessons are. The shipped lessons are
+// checked on their own below.
+jest.mock("../web/lessons", () => {
+  const actual = jest.requireActual("../web/lessons");
+  const mockLessons = [
+  {
+    id: "todo-lesson-1",
+    title: "บทเรียนที่ 1 (รอเนื้อหา)",
+    parts: [
+      {
+        title: "ช่วงที่ 1",
+        youtubeId: null,
+        stop: {
+          kind: "question",
+          prompt: "คำถามท้ายช่วงนี้ (รอเนื้อหา)",
+          placeholder: "พิมพ์คำตอบ",
+        },
+      },
+      {
+        title: "ช่วงที่ 2",
+        youtubeId: null,
+        stop: {
+          kind: "choice",
+          prompt: "เลือกหนึ่งข้อ (รอเนื้อหา)",
+          options: [
+            { id: "a", label: "ตัวเลือก ก" },
+            { id: "b", label: "ตัวเลือก ข" },
+            { id: "c", label: "ตัวเลือก ค" },
+          ],
+        },
+      },
+      {
+        title: "ช่วงที่ 3",
+        youtubeId: null,
+        stop: {
+          kind: "do_it_now",
+          prompt: "ลองทำตอนนี้ แล้วเขียนสิ่งที่ได้ (ขึ้นแคนวาสของทีม) (รอเนื้อหา)",
+          placeholder: "ได้อะไรมาบ้าง",
+        },
+      },
+      {
+        title: "สรุป",
+        youtubeId: null,
+        stop: null,
+      },
+    ],
+  },
+  {
+    id: "todo-lesson-2",
+    title: "บทเรียนที่ 2 (รอเนื้อหา)",
+    parts: [
+      {
+        title: "ช่วงที่ 1",
+        youtubeId: null,
+        stop: {
+          kind: "choice",
+          prompt: "เลือกหนึ่งข้อ (รอเนื้อหา)",
+          options: [
+            { id: "a", label: "ตัวเลือก ก" },
+            { id: "b", label: "ตัวเลือก ข" },
+          ],
+        },
+      },
+      {
+        title: "ช่วงที่ 2",
+        youtubeId: null,
+        stop: {
+          kind: "do_it_now",
+          prompt: "ลองทำตอนนี้ แล้วเขียนสิ่งที่ได้ (ขึ้นแคนวาสของทีม) (รอเนื้อหา)",
+          placeholder: "ได้อะไรมาบ้าง",
+        },
+      },
+    ],
+  },
+];
+  return {
+    ...actual,
+    LESSONS: mockLessons,
+    getLesson: (id: unknown, lessons = mockLessons) => actual.getLesson(id, lessons),
+  };
+});
+const SHIPPED: readonly Lesson[] = jest.requireActual("../web/lessons").LESSONS;
+
 // --- Session -----------------------------------------------------------------
 
 /** Fixture snowflakes are built, never real: 9 followed by 17 digits. */
@@ -224,8 +309,62 @@ function answerEarlierStops(member: string, lesson: Lesson) {
 
 describe("lessons schema", () => {
   it("the shipped lessons are valid", () => {
+    expect(lessonProblems(SHIPPED)).toEqual([]);
+    expect(SHIPPED.length).toBeGreaterThanOrEqual(2);
     expect(lessonProblems(LESSONS)).toEqual([]);
-    expect(LESSONS.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("every shipped part has a real clip (YouTube or Drive) and a stretch that fits it", () => {
+    for (const lesson of SHIPPED) {
+      for (const part of lesson.parts) {
+        if (part.driveId !== undefined) {
+          expect(part.driveId).toMatch(/^[A-Za-z0-9_-]{25,}$/);
+          expect(part.youtubeId ?? null).toBeNull();
+        } else {
+          expect(part.youtubeId).toMatch(/^[A-Za-z0-9_-]{11}$/);
+        }
+        if (part.end !== undefined) expect(part.end).toBeGreaterThan(part.start ?? 0);
+      }
+    }
+  });
+
+  // A sample lesson on Google Drive: one file per part, so no start or end.
+  const DRIVE_ID = "1AbCdEfGhIjKlMnOpQrStUvWxYz0123";
+  const DRIVE_LESSON: Lesson = {
+    id: "drive-sample",
+    title: "Drive sample",
+    thumbnail: "/elemental/lessons/drive-sample.jpg",
+    parts: [
+      { title: "p1", driveId: DRIVE_ID, stop: { kind: "question", prompt: "q" } },
+      { title: "p2", driveId: `${DRIVE_ID}b`, stop: null },
+    ],
+  };
+
+  it("takes a Drive lesson with a thumbnail", () => {
+    expect(lessonProblems([DRIVE_LESSON])).toEqual([]);
+  });
+
+  it("refuses a bad Drive id, a part with both clips, and a Drive part with a stretch", () => {
+    const withPart = (extra: Partial<Lesson["parts"][number]>): Lesson => ({ ...DRIVE_LESSON, parts: [{ ...DRIVE_LESSON.parts[1], ...extra }] });
+    expect(lessonProblems([withPart({ driveId: "short" })])).toEqual([expect.stringContaining("not a Drive file id")]);
+    expect(lessonProblems([withPart({ driveId: `${DRIVE_ID}/view` })])).toEqual([expect.stringContaining("not a Drive file id")]);
+    expect(lessonProblems([withPart({ youtubeId: "dQw4w9WgXcQ" })])).toEqual([expect.stringContaining("both youtubeId and driveId")]);
+    expect(lessonProblems([withPart({ youtubeId: null })])).toEqual([]);
+    expect(lessonProblems([withPart({ start: 10 })])).toEqual([expect.stringContaining("no start or end")]);
+    expect(lessonProblems([withPart({ end: 10 })])).toEqual([expect.stringContaining("no start or end")]);
+  });
+
+  it("refuses a thumbnail outside /elemental/lessons/ or not a jpg", () => {
+    for (const thumbnail of ["/elemental/lessons/a.png", "https://example.com/a.jpg", "/elemental/a.jpg", "/elemental/lessons/../x.jpg", ""]) {
+      expect(lessonProblems([{ ...DRIVE_LESSON, thumbnail }])).toEqual([expect.stringContaining("thumbnail")]);
+    }
+    expect(lessonProblems([{ ...DRIVE_LESSON, thumbnail: "/elemental/lessons/2026-12-07/drive-sample.jpg" }])).toEqual([]);
+  });
+
+  it("refuses a stretch that ends before it starts", () => {
+    const bad: Lesson = { id: "a", title: "t", parts: [{ title: "p", youtubeId: "dQw4w9WgXcQ", start: 30, end: 10, stop: null }] };
+    expect(lessonProblems([bad])).toEqual([expect.stringContaining("end must come after start")]);
+    expect(lessonProblems([{ ...bad, parts: [{ ...bad.parts[0], start: 1.5, end: 10 }] }])).toEqual([expect.stringContaining("whole seconds")]);
   });
 
   it("covers every stop kind", () => {

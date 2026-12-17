@@ -13,7 +13,6 @@ import {
   VOICE_BOT_ALLOW,
   VOICE_MEMBER_ALLOW,
   VOICE_STAFF_ALLOW,
-  VOICE_STAFF_DENY,
   lockedVoiceOverwrites,
   setChannelPortFactory,
   type ChannelInfo,
@@ -29,7 +28,7 @@ import { createKeyedQueue } from "../queue";
 import { buildRegistry, registry } from "../registry";
 import type { ElementKey } from "../roles";
 import { setMemberRolesPortFactory } from "../staffcheck";
-import { channelSlug } from "../teamRoom";
+import { ELEMENT_EMOJI, channelSlug } from "../teamRoom";
 import {
   ARCHIVE_ACTION,
   LOCKED_STAFF_ALLOW,
@@ -769,7 +768,7 @@ describe("/el team-create", () => {
 // ---------------------------------------------------------------------------
 
 describe("/el team-set-element", () => {
-  test("a new slot in the new sector, channel renamed and moved, canvas link dropped, team told to link on the new board", async () => {
+  test("a new slot in the new sector, channel renamed and moved, canvas link dropped, team told its board stays", async () => {
     const { db, guild, rt } = setup();
     const t = db.liveTeam("fire", [user(1), user(2)]);
     const ch = guild.channelFor(db, t);
@@ -792,7 +791,9 @@ describe("/el team-set-element", () => {
     // The notice in the team's channel, pinging only the team.
     const notice = ch.messages.at(-1)!;
     expect(notice.content).toBe(OPS.newBoardNotice({ slot: t.slot!, element: "water", memberIds: [user(1), user(2)] }));
-    expect(notice.content).toContain("/canvas link");
+    // Team boards on: the bot links the team's board again, so no /canvas link step.
+    expect(notice.content).toContain("บอร์ดของทีมยังเป็นอันเดิม");
+    expect(notice.content).not.toContain("/canvas link");
     expect(notice.payload.allowedMentions).toEqual({ parse: [], users: [user(1), user(2)] });
     expect(last(sent)).toContain(OPS.elementChanged({ oldSlot, slot: t.slot!, from: "fire", to: "water" }));
   });
@@ -1078,26 +1079,26 @@ describe("/el team-archive", () => {
 
 // ---------------------------------------------------------------------------
 // Voice rooms: every staff tool that touches the text channel touches the
-// team's voice room too (safeguarding: staff see it, never join it).
+// team's voice room too. Host, Helper and Mentor may join every one (Big, 2026-12-06).
 // ---------------------------------------------------------------------------
 
 describe("team voice rooms", () => {
   const isVoice = (c: FakeChannel) => c.kind === "voice";
   const staffOf = (ch: FakeChannel) => ch.overwrites.filter((o) => o.type === "role" && o.id !== GUILD);
 
-  function expectStaffViewOnly(ch: FakeChannel) {
+  function expectStaffMayJoin(ch: FakeChannel) {
     const staff = staffOf(ch);
     expect(staff.map((o) => o.id)).toEqual([ROLE.host, ROLE.helper, ROLE.mentor]);
     for (const o of staff) {
       expect(o.allow).toBe(VOICE_STAFF_ALLOW);
-      expect(o.deny).toBe(VOICE_STAFF_DENY);
-      expect(o.allow & PermissionFlagsBits.Connect).toBe(BigInt(0));
+      expect(o.deny).toBe(BigInt(0));
+      expect(o.allow & PermissionFlagsBits.Connect).toBe(PermissionFlagsBits.Connect);
     }
     expect(ch.overwrites.map((o) => o.id)).not.toContain(ROLE.judge);
     expect(ch.overwrites.find((o) => o.id === BOT)?.allow).toBe(VOICE_BOT_ALLOW);
   }
 
-  test("team-create makes the voice room next to the channel: same name and category, the team can talk, staff only see it", async () => {
+  test("team-create makes the voice room next to the channel: same name and category, the team can talk, staff may join", async () => {
     const { db, guild, rt } = setup();
     for (const k of [1, 2, 3]) db.claim(user(k));
     await el(rt, SUB.create, { members: `<@${user(1)}> <@${user(2)}> <@${user(3)}>`, project: "Rain Catcher", element: "water" });
@@ -1109,7 +1110,7 @@ describe("team voice rooms", () => {
     expect(voice.parentId).toBe(text.parentId);
     expect(people(voice)).toEqual([user(1), user(2), user(3)]);
     for (const o of voice.overwrites.filter((x) => x.type === "member" && x.id !== BOT)) expect(o.allow).toBe(VOICE_MEMBER_ALLOW);
-    expectStaffViewOnly(voice);
+    expectStaffMayJoin(voice);
     expect(guild.channels.filter(isVoice)).toHaveLength(1);
   });
 
@@ -1120,7 +1121,8 @@ describe("team voice rooms", () => {
     const voice = guild.voiceFor(db, t);
     await el(rt, SUB.setElement, { slot: t.slot, element: "water" });
     expect(t.voiceId).toBe(voice.id);
-    expect(voice.name).toBe(t.name);
+    // A room from before the element emoji (2026-12-07) is renamed to carry the new element's.
+    expect(voice.name).toBe(`${ELEMENT_EMOJI.water} ${t.name}`);
     expect(voice.parentId).toBe(CATS.water[0]);
     expect(people(voice)).toEqual([user(1), user(2)]);
     expect(guild.channels.filter(isVoice)).toHaveLength(1);
@@ -1140,10 +1142,10 @@ describe("team voice rooms", () => {
 
     await el(rt, SUB.move, { member: { id: user(2) }, slot: b.slot });
     expect(people(voiceA)).toEqual([user(1)]);
-    expectStaffViewOnly(voiceA);
+    expectStaffMayJoin(voiceA);
   });
 
-  test("team-archive locks the voice room too: no member, staff still only see it", async () => {
+  test("team-archive locks the voice room too: no member, staff may still join", async () => {
     const { db, guild, rt } = setup();
     const t = db.liveTeam("fire", [user(1), user(2), user(3)]);
     guild.channelFor(db, t);
@@ -1153,7 +1155,7 @@ describe("team voice rooms", () => {
     const { sent } = await click(rt, payload.components[0].components[0].custom_id);
     expect(last(sent)).toContain(OPS.channelLocked);
     expect(people(voice)).toEqual([]);
-    expectStaffViewOnly(voice);
+    expectStaffMayJoin(voice);
     expect(voice.overwrites.find((o) => o.id === GUILD)?.deny).toBe(PermissionFlagsBits.ViewChannel | PermissionFlagsBits.Connect);
   });
 

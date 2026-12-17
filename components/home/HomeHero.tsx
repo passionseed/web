@@ -14,6 +14,8 @@ import {
   type ShiftCohort,
 } from "@/lib/content/shift-cohort";
 import { MIN_BUILDERS, NEXT_ROUND_NAME } from "@/lib/content/shift-next";
+import { RFW } from "@/components/request-for-winners/facts";
+import { applicationsOpen } from "@/components/request-for-winners/journey";
 import { HomeHackathonHero } from "./HomeHackathonHero";
 import { LeadButton } from "./LeadButton";
 import { MarginNote } from "./MarginNote";
@@ -21,6 +23,31 @@ import { MarginNote } from "./MarginNote";
 const HORIZON = "clamp(600px, 78svh, 860px)";
 
 const baht = (n: number) => `฿${n.toLocaleString("en-US")}`;
+
+const RFW_GOLD = "#ffd57a";
+
+/**
+ * While Request for Winners takes applications (facts.ts opensOn to
+ * closesOn), the first thing on the home page points contest winners to it.
+ * It disappears on its own after the closing day, when there is one.
+ */
+function RfwStrip({ now }: { now: Date }) {
+  if (!applicationsOpen(now)) return null;
+  return (
+    <Link
+      href="/request-for-winners?utm_source=home&utm_medium=hero_strip&utm_campaign=rfw"
+      className="inline-flex items-center gap-2.5 whitespace-nowrap rounded-full bg-[rgba(10,10,20,0.45)] px-4 py-1.5 text-xs font-semibold backdrop-blur-sm transition hover:bg-[rgba(10,10,20,0.6)] sm:text-sm"
+      style={{ color: INK.paper, boxShadow: `inset 0 0 0 1.5px ${RFW_GOLD}` }}
+    >
+      <span className="italic" style={{ color: RFW_GOLD }}>
+        {RFW.name}
+      </span>
+      <span className="hidden sm:inline">เคยชนะการแข่งขัน?</span>
+      {RFW.closesOn && <span style={{ color: paper("b3") }}>ปิดรับ {formatThaiDate(RFW.closesOn)}</span>}
+      <span aria-hidden="true">→</span>
+    </Link>
+  );
+}
 
 /** While a round is building, say so: the next round is the one on sale. */
 function LiveRoundStrip({ cohort }: { cohort: ShiftCohort }) {
@@ -91,7 +118,7 @@ function NextRoundFacts() {
  * Home hero, pointed at the lead (lib/content/home-lead.ts). The hackathon
  * gets its own scene; SHIFT keeps the sky and chrome wordmark.
  */
-export function HomeHero({ lead }: { lead: HomeLead }) {
+export function HomeHero({ lead, now = new Date() }: { lead: HomeLead; now?: Date }) {
   const cta = leadCta(lead, "home");
   if (lead.kind === "hackathon") return <HomeHackathonHero cta={cta} />;
 
@@ -108,9 +135,10 @@ export function HomeHero({ lead }: { lead: HomeLead }) {
           className="flex flex-col items-center justify-center pb-10 pt-28 text-center"
           style={{ minHeight: HORIZON }}
         >
-          {running && running.round !== cohort?.round && (
-            <LiveRoundStrip cohort={running} />
-          )}
+          <div className="flex flex-col items-center gap-3">
+            <RfwStrip now={now} />
+            {running && running.round !== cohort?.round && <LiveRoundStrip cohort={running} />}
+          </div>
           <h1
             className="mt-6 font-kodchasan text-[clamp(38px,6.6vw,76px)] font-bold leading-[1.3] tracking-tight"
             style={MISREG_TEXT}

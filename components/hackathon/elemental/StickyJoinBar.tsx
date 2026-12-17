@@ -7,6 +7,7 @@ import { EL_FONT, EL_GROUND } from "@/components/hackathon/poster/elemental/bran
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 
 import styles from "./elemental-cinema.module.css";
+import { hackingLineTh, PARTICIPANT_HOME_PATH, PARTICIPANT_SIGNIN_LABEL, useTeamsHacking } from "./ParticipantEntry";
 import { Arrow } from "./share/Arrow";
 import { thaiDayDate } from "./journey-steps";
 import { trackCtaClick } from "./track";
@@ -30,6 +31,7 @@ function sheetIsOpen(): boolean {
 }
 
 export function StickyJoinBar({ joinHref, open, show }: { joinHref: string; open: boolean; show: boolean }) {
+  const teams = useTeamsHacking();
   const barRef = useRef<HTMLAnchorElement>(null);
   const [ctaInView, setCtaInView] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -92,15 +94,14 @@ export function StickyJoinBar({ joinHref, open, show }: { joinHref: string; open
     };
   }, []);
 
-  if (!open) return null;
   const visible = show && !ctaInView && !sheetOpen;
 
   return (
     <Link
       ref={barRef}
-      href={joinHref}
-      data-cta="sticky"
-      onClick={() => trackCtaClick("sticky")}
+      href={open ? joinHref : PARTICIPANT_HOME_PATH}
+      data-cta={open ? "sticky" : "sticky-participant"}
+      onClick={open ? () => trackCtaClick("sticky") : undefined}
       aria-hidden={visible ? undefined : true}
       tabIndex={visible ? undefined : -1}
       className={`fixed inset-x-0 bottom-0 z-30 block transition-[transform,visibility] duration-200 ease-out focus-visible:!outline-offset-[-4px] motion-reduce:transition-none sm:hidden ${
@@ -115,14 +116,20 @@ export function StickyJoinBar({ joinHref, open, show }: { joinHref: string; open
     >
       <span className="flex h-14 items-center justify-between gap-3 px-4">
         <span className="min-w-0 truncate text-[15px]" style={{ fontFamily: EL_FONT.body }}>
-          <span style={{ color: EL_GROUND.number }}>฿{ELEMENTAL.groupPriceBaht}/คน กับเพื่อน</span>
-          <span style={{ color: EL_GROUND.secondary }}> · ปิด {thaiDayDate(ELEMENTAL.registrationClosesOn)}</span>
+          {open ? (
+            <>
+              <span style={{ color: EL_GROUND.number }}>฿{ELEMENTAL.groupPriceBaht}/คน กับเพื่อน</span>
+              <span style={{ color: EL_GROUND.secondary }}> · ปิด {thaiDayDate(ELEMENTAL.registrationClosesOn)}</span>
+            </>
+          ) : (
+            <span style={{ color: EL_GROUND.secondary }}>{hackingLineTh(teams)}</span>
+          )}
         </span>
         <span
           className="inline-flex h-10 shrink-0 items-center px-4 text-[16px] font-semibold"
           style={{ fontFamily: EL_FONT.body, backgroundColor: EL_GROUND.action, color: EL_GROUND.actionInk }}
         >
-          สมัคร <Arrow weight="bold" className="ml-1.5" />
+          {open ? "สมัคร" : "เข้าสู่ระบบ"} <Arrow weight="bold" className="ml-1.5" />
         </span>
       </span>
     </Link>
@@ -138,9 +145,16 @@ export function StickyJoinBar({ joinHref, open, show }: { joinHref: string; open
 export function TopBarJoinLink({ href, open }: { href: string; open: boolean }) {
   if (!open) {
     return (
-      <span className="text-[14px] opacity-50" style={{ fontFamily: EL_FONT.display, fontWeight: 300 }}>
-        ปิดรับสมัครแล้ว
-      </span>
+      <Link
+        href={PARTICIPANT_HOME_PATH}
+        data-cta="topbar-participant"
+        className="-mr-2 inline-flex min-h-11 items-center px-2 text-[15px] italic"
+        style={{ fontFamily: EL_FONT.display, fontWeight: 300 }}
+      >
+        <span className={styles.textLink}>
+          {PARTICIPANT_SIGNIN_LABEL} <Arrow />
+        </span>
+      </Link>
     );
   }
   return (

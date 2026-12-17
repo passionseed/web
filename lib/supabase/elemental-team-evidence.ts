@@ -4,7 +4,7 @@ import { ELEMENT_KEYS, type ElementKey } from "@/lib/elemental/core/elements";
 import { buildTeamEvidence, type EvidenceAudience, type TeamEvidence, type TesterRowInput } from "@/lib/hackathon/elemental/team-evidence";
 import { createAdminClient } from "@/utils/supabase/admin";
 
-import { chunk, isMissingSchema, loadLiveTeams, loadTeamBoardsMap, loadWhiteboardElements, type Db } from "./elemental-boards";
+import { chunk, isMissingSchema, loadLiveTeams, loadTeamBoardsMap, loadWhiteboardElements, type Db, type LiveTeam } from "./elemental-boards";
 import { loadBoardNames } from "./elemental-owner-feed";
 
 /**
@@ -54,6 +54,35 @@ async function loadTesterRows(db: Db, teamIds: readonly string[]): Promise<Map<s
   return out;
 }
 
+/** The evidence view of these teams: their boards' notes and tester entries, redacted for the audience. */
+async function evidenceFor(db: Db, edition: string, teams: readonly LiveTeam[], audience: EvidenceAudience, nowMs: number): Promise<TeamEvidence[]> {
+  const hackathonIds = teams.map((t) => t.hackathonTeamId).filter((id): id is string => Boolean(id));
+  const [{ byTeamId }, names, testers] = await Promise.all([
+    loadTeamBoardsMap(db, edition),
+    loadBoardNames(db, hackathonIds),
+    loadTesterRows(
+      db,
+      teams.map((t) => t.id),
+    ),
+  ]);
+  const boardIds = [...new Set(teams.map((t) => byTeamId.get(t.id)).filter((id): id is string => Boolean(id)))];
+  const elementsByBoard = await loadWhiteboardElements(db, boardIds);
+  return teams.map((team) => {
+    const boardId = byTeamId.get(team.id) ?? null;
+    const name = team.hackathonTeamId ? names.get(team.hackathonTeamId) : undefined;
+    return buildTeamEvidence({
+      team,
+      boardName: name?.name ?? null,
+      boardHidden: name?.hidden ?? false,
+      elements: boardId ? (elementsByBoard.get(boardId) ?? []) : [],
+      testers: testers.get(team.id) ?? [],
+      boardId,
+      audience,
+      nowMs,
+    });
+  });
+}
+
 export async function loadTeamEvidence(opts: {
   edition: string;
   element: ElementKey;
@@ -76,42 +105,47 @@ export async function loadTeamEvidence(opts: {
     const teams = all.filter((t) => t.element === opts.element);
     if (teams.length === 0) return { status: "ok", element: opts.element, teams: [], counts };
 
-    const hackathonIds = teams.map((t) => t.hackathonTeamId).filter((id): id is string => Boolean(id));
-    const [{ byTeamId }, names, testers] = await Promise.all([
-      loadTeamBoardsMap(db, opts.edition),
-      loadBoardNames(db, hackathonIds),
-      loadTesterRows(
-        db,
-        teams.map((t) => t.id),
-      ),
-    ]);
-    const boardIds = [...new Set(teams.map((t) => byTeamId.get(t.id)).filter((id): id is string => Boolean(id)))];
-    const elementsByBoard = await loadWhiteboardElements(db, boardIds);
-    const nowMs = (opts.now ?? new Date()).getTime();
-
-    return {
-      status: "ok",
-      element: opts.element,
-      counts,
-      teams: teams.map((team) => {
-        const boardId = byTeamId.get(team.id) ?? null;
-        const name = team.hackathonTeamId ? names.get(team.hackathonTeamId) : undefined;
-        return buildTeamEvidence({
-          team,
-          boardName: name?.name ?? null,
-          boardHidden: name?.hidden ?? false,
-          elements: boardId ? (elementsByBoard.get(boardId) ?? []) : [],
-          testers: testers.get(team.id) ?? [],
-          boardId,
-          audience: opts.audience,
-          nowMs,
-        });
-      }),
-    };
+    return { status: "ok", element: opts.element, counts, teams: await evidenceFor(db, opts.edition, teams, opts.audience, (opts.now ?? new Date()).getTime()) };
   } catch (error) {
     // Codes only: an error message could quote a row.
     const code = (error as { code?: string } | null)?.code ?? (error instanceof Error ? error.name : "unknown");
     console.error("[elemental team evidence] load failed", { element: opts.element, code });
     return { status: "failed" };
   }
+}
+
+export type OneTeamEvidenceLoad = { status: "ok"; team: TeamEvidence; element: ElementKey } | { status: "not_found" } | { status: "failed" };
+
+/**
+ * One live team's evidence view, by island team id. The caller has already
+ * decided this reader may see this team (a mentor the team booked:
+ * elemental-mentor-board.ts).
+ */
+export async function loadOneTeamEvidence(opts: { edition: string; teamId: string; audience: EvidenceAudience; now?: Date }): Promise<OneTeamEvidenceLoad> {
+  try {
+    const db = createAdminClient();
+    const team = (await loadLiveTeams(db, opts.edition)).find((t) => t.id === opts.teamId);
+    if (!team) return { status: "not_found" };
+    const [evidence] = await evidenceFor(db, opts.edition, [team], opts.audience, (opts.now ?? new Date()).getTime());
+    return { status: "ok", team: evidence, element: team.element };
+  } catch (error) {
+    const code = (error as { code?: string } | null)?.code ?? (error instanceof Error ? error.name : "unknown");
+    console.error("[elemental team evidence] one team load failed", { code });
+    return { status: "failed" };
+  }
+}
+
+/** Every live team (all elements) with its evidence view, for the staff standings page. Throws on failure. */
+export async function loadAllTeamEvidence(opts: {
+  edition: string;
+  audience: EvidenceAudience;
+  now?: Date;
+  /** The live teams, when the caller already read them (saves a round trip). */
+  teams?: readonly LiveTeam[];
+}): Promise<{ team: LiveTeam; evidence: TeamEvidence }[]> {
+  const db = createAdminClient();
+  const teams = opts.teams ?? (await loadLiveTeams(db, opts.edition));
+  if (teams.length === 0) return [];
+  const evidence = await evidenceFor(db, opts.edition, teams, opts.audience, (opts.now ?? new Date()).getTime());
+  return teams.map((team, i) => ({ team, evidence: evidence[i] }));
 }

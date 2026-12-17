@@ -10,6 +10,8 @@ const PUBLIC_ROUTE_PREFIXES = [
   "/hackathon",
   "/hackathon-old",
   "/request-for-winners",
+  // Shift[High], the paid page of the same program: read before anyone has an account.
+  "/shift-high",
   "/api/hackathon",
   "/app/beta",
   "/expert-interview",
@@ -23,6 +25,8 @@ const PUBLIC_ROUTE_PREFIXES = [
   "/tos",
   "/cookies",
   "/link",
+  // Elemental live room (word cloud + reactions on the projector), no sign-in.
+  "/live",
   "/experimental-graphic",
   "/experimental-wall",
   "/business-model-canvas",
@@ -30,6 +34,8 @@ const PUBLIC_ROUTE_PREFIXES = [
   "/plan",
   "/qr",
   "/pay",
+  // Company details for suppliers who issue our tax invoices. They have no account.
+  "/tax-invoice",
   "/api/trials",
   "/faculty-radar",
   "/api/cron/parent-pathlab-updates",

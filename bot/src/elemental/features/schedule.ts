@@ -1,8 +1,12 @@
 import {
   ApplicationCommandOptionType,
+  ButtonStyle,
+  ComponentType,
   DiscordAPIError,
   Routes,
+  type APIActionRowComponent,
   type APIApplicationCommandSubcommandOption,
+  type APIButtonComponent,
   type RESTPostAPIChannelMessageJSONBody,
 } from "discord.js";
 
@@ -19,17 +23,27 @@ import {
   type ElementalSchedule,
 } from "../../../../lib/elemental/core/index";
 import { cardPng } from "../../../../lib/elemental/island/card";
+import { renderElementalGif } from "../../../../lib/elemental/island/gif";
+import { elementalLayout } from "../../../../lib/elemental/island/layout";
 import { healthFor, type ElementHealth, type HealthSettings, type HealthTotals } from "../../../../lib/elemental/island/healing";
-import { renderIsland } from "../../../../lib/elemental/island/render";
-import { buildElementalScene, type ElementalPlotInput } from "../../../../lib/elemental/island/scene";
+import { encodePng, renderIsland } from "../../../../lib/elemental/island/render";
+import type { NameFont } from "../../../../lib/elemental/island/names";
+import { buildElementalScene, MAX_STAGE, type ElementalPlotInput } from "../../../../lib/elemental/island/scene";
 import { ElementalDbError, ElementalError } from "../api";
+import { BOARD_HEIGHT, canvasLib, drawBoard, FONT } from "../board";
+import { renderWebIslandGif } from "../webIsland";
 import { say, type ElCtx, type ElementalFeature, type ElementalRuntime, type ElementalSettings } from "../context";
+import { NEWS, type FirstFacts } from "../copy/news";
 import { SCHEDULE, type CaptionTotals, type SchedulePostName } from "../copy/schedule";
+import { newsDigestOn } from "../env";
 import { startDbWatch } from "../dbWatch";
-import { isSnowflake } from "../ids";
+import { refreshEvidenceForCard, startEvidenceSync } from "../evidenceSync";
+import { cid, isSnowflake, isUuid } from "../ids";
+import { startUsageReport } from "../usageReport";
 import { buildLegend, legendRows, type LegendRow } from "../legend";
 import { realSleep, withRetry } from "../queue";
 import { roleId } from "../roles";
+import { ACTIONS as TESTER_ACTIONS } from "./tester";
 
 /**
  * Scheduled posts (E19). Every 30 seconds, for each guild in
@@ -41,16 +55,18 @@ import { roleId } from "../roles";
  * - call (call_at): the news post with the campfire voice link, then in the
  *   campfire channel's chat the island PNG and the LEGEND (one line per live
  *   team, "NN · element · project", legend.ts);
- * - card (card_at): the nightly card in news: the override for that day, else
- *   ELEMENTAL_CARD_URL (secret header, 10 s timeout), else the E14 pixel card;
- *   the totals go in the caption as text.
+ * - card (card_at): the nightly card in news, ONE message: the override for
+ *   that day, else ELEMENTAL_CARD_URL (secret header, 10 s timeout), each one
+ *   image as it is; else two images, the moving landscape island
+ *   (card-map.gif) then the leaderboard (card-board.png, cardFiles), with the
+ *   E14 pixel card as the fallback; the totals go in the caption as text.
  * - nudge (nudge_at, 21:00 from Sat 5 to Wed 9 Dec; none on Thu 10 Dec,
  *   after the 18:00 hand-in): one short line in each live team's OWN
  *   channel that has no check-in that day (elemental_bot_teams_to_nudge: no
  *   /checkin, tester entry or finished lesson). Never a DM and never a mention; each team's line is its own part
  *   claim, so no team is nudged twice.
- * - demo (demo_at, Demo Day only): one post in news, the final card with a
- *   Demo Day caption.
+ * - demo (demo_at, Demo Day only): one post in news, the final card (the same
+ *   images as the nightly card) with a Demo Day caption.
  *
  * Exactly once, across pollers and restarts. Each post is a GROUP claim
  * (elemental_bot_post_claim, kind sch_<post>, key = Bangkok day, no lease),
@@ -67,6 +83,13 @@ import { roleId } from "../roles";
  * not sent (never claimed, failed, or stuck): the probe releases the group as
  * 'failed' (parts already sent stay sent) and claims the note
  * (sch_missed, "<post>:<day>"), so staff get exactly one note per post.
+ *
+ * News digest (ELEMENTAL_NEWS_DIGEST, HAC-120): in a server where it is on,
+ * the card's caption becomes the digest (copy/news.ts): where teams stand,
+ * the teams whose first real tester was logged since the last post, and one
+ * next step. Those teams are claimed with the bell's own claim (kind 'bell',
+ * key = team id), so a team is announced once whichever path gets there
+ * first, and bell.ts posts nothing in news there. Off: today's caption.
  *
  * Health always comes from healthFor (E10 stub, E25 healing), never from the
  * SHIFT calendar or lib/shift/voiceWindow. A day with no schedule entry is
@@ -138,6 +161,8 @@ export interface ScheduleDeps {
   now?: () => number;
   sleep?: (ms: number) => Promise<void>;
   fetch?: FetchLike;
+  /** A fresh board evidence read before the card (evidenceSync.ts refreshEvidenceForCard); never throws. */
+  refreshEvidence?: (rt: ElementalRuntime) => Promise<void>;
 }
 
 export interface Env {
@@ -145,6 +170,7 @@ export interface Env {
   now: () => number;
   sleep: (ms: number) => Promise<void>;
   fetch: FetchLike;
+  refreshEvidence: (rt: ElementalRuntime) => Promise<void>;
 }
 
 const DEPS = new WeakMap<ElementalRuntime, ScheduleDeps>();
@@ -155,6 +181,7 @@ export function envFor(rt: ElementalRuntime, deps: ScheduleDeps = DEPS.get(rt) ?
     now: deps.now ?? Date.now,
     sleep: deps.sleep ?? realSleep,
     fetch: deps.fetch ?? ((input, init) => fetch(input, init)),
+    refreshEvidence: deps.refreshEvidence ?? ((r) => refreshEvidenceForCard(r)),
   };
 }
 
@@ -173,6 +200,8 @@ function reasonOf(error: unknown): string {
 interface Island {
   plots: ElementalPlotInput[];
   legend: LegendRow[];
+  /** Live teams whose lantern is lit (first real tester logged), with their team id: the digest's candidates. */
+  lit: (FirstFacts & { teamId: string })[];
 }
 
 function count(value: unknown): number {
@@ -187,9 +216,21 @@ async function loadIsland(env: Env, settings: ElementalSettings): Promise<Island
   const bySlot = new Map(rows.map((r) => [r.slot, r]));
   const plots = legend.map((l): ElementalPlotInput => {
     const r = bySlot.get(l.slot) ?? {};
-    return { slot: l.slot, element: l.element, counted: count(r.counted), lit: r.lit === true, badges: Array.isArray(r.badges) ? r.badges.length : 0 };
+    return {
+      slot: l.slot,
+      element: l.element,
+      counted: count(r.counted),
+      lit: r.lit === true,
+      badges: Array.isArray(r.badges) ? r.badges.length : 0,
+      // The team's project name, drawn on its plot in place of the number (Big, 2026-12-05).
+      name: l.projectName,
+    };
   });
-  return { plots, legend };
+  const lit = legend.flatMap((l) => {
+    const r = bySlot.get(l.slot) ?? {};
+    return r.lit === true && isUuid(r.team_id) ? [{ teamId: r.team_id, slot: l.slot, element: l.element, projectName: l.projectName }] : [];
+  });
+  return { plots, legend, lit };
 }
 
 /** What elemental_bot_totals returns. */
@@ -225,7 +266,7 @@ export function healthSettings(settings: ElementalSettings): HealthSettings {
   return { healing_enabled: settings.healingEnabled, heal_per_team: settings.healPerTeam, heal_steps: settings.healSteps };
 }
 
-/** healthFor's input from elemental_bot_totals: counted entries (levels) and live teams per element. */
+/** healthFor's input from elemental_bot_totals: filled board columns (levels) and live teams per element. */
 export function healthTotalsFrom(totals: Pick<Totals, "levels" | "teams">): HealthTotals {
   return Object.fromEntries(ELEMENT_KEYS.map((e) => [e, { counted: totals.levels[e] ?? 0, teams: totals.teams[e] ?? 0 }])) as HealthTotals;
 }
@@ -241,14 +282,75 @@ export function healthTotalsOfPlots(plots: readonly ElementalPlotInput[]): Healt
   return healthTotalsFrom({ levels, teams });
 }
 
+/**
+ * Bai Jamjuree Bold on @napi-rs/canvas for the team names on the plots
+ * (lib/elemental/island/names.ts); undefined when the canvas module cannot
+ * load, and the pictures show plot numbers instead.
+ */
+export function islandNames(): NameFont | undefined {
+  try {
+    const lib = canvasLib();
+    return { createCanvas: (w, h) => lib.createCanvas(w, h), family: FONT };
+  } catch {
+    return undefined;
+  }
+}
+
 /** The landscape island PNG for Discord, or null (logged) when it cannot be drawn. */
 export function islandPng(plots: readonly ElementalPlotInput[], health: ElementHealth): Buffer | null {
   try {
-    return renderIsland(buildElementalScene(plots), { layout: "landscape", health }).png;
+    return renderIsland(buildElementalScene(plots), { layout: "landscape", health, names: islandNames() }).png;
   } catch (error) {
     console.error(`[elemental] schedule: island not drawn (${(error as Error)?.name ?? "error"})`);
     return null;
   }
+}
+
+/**
+ * GIFs take a second or two to draw and a day's posts often draw the same
+ * island: the last few are kept, keyed by everything that goes into them.
+ */
+const GIF_MEMO = new Map<string, Buffer>();
+const GIF_MEMO_SIZE = 4;
+function memoGif(inputs: unknown, draw: () => Buffer): Buffer {
+  const key = JSON.stringify(inputs);
+  const hit = GIF_MEMO.get(key);
+  if (hit) return hit;
+  const gif = draw();
+  GIF_MEMO.set(key, gif);
+  while (GIF_MEMO.size > GIF_MEMO_SIZE) GIF_MEMO.delete(GIF_MEMO.keys().next().value!);
+  return gif;
+}
+
+/**
+ * The island GIF in the web's own look (webIsland.ts); when that cannot be
+ * drawn (the canvas module failed to load, say), the same island with the
+ * bot's plain tiles. Throws only when neither can be drawn.
+ */
+function islandGif(scene: Parameters<typeof renderElementalGif>[0], base: Parameters<typeof renderElementalGif>[1]): Buffer {
+  const options = { ...base, names: base.names ?? islandNames() };
+  try {
+    return renderWebIslandGif(scene, options).gif;
+  } catch (error) {
+    console.error(`[elemental] schedule: web-look island not drawn, using plain tiles (${(error as Error)?.name ?? "error"}: ${(error as Error)?.message?.slice(0, 120) ?? ""})`);
+    return renderElementalGif(scene, options).gif;
+  }
+}
+
+/**
+ * The moving landscape island for Discord (a GIF, like the main SHIFT server's),
+ * with the plaza's campfire; the still PNG when the GIF cannot be drawn; null
+ * (logged) when neither can.
+ */
+export function islandImage(plots: readonly ElementalPlotInput[], health: ElementHealth): Img | null {
+  try {
+    const data = memoGif(["island", plots, health], () => islandGif(buildElementalScene(plots), { layout: "landscape", health, campfire: 0 }));
+    return { data, contentType: "image/gif" };
+  } catch (error) {
+    console.error(`[elemental] schedule: island GIF not drawn, using the PNG (${(error as Error)?.name ?? "error"})`);
+  }
+  const png = islandPng(plots, health);
+  return png ? { data: png, contentType: "image/png" } : null;
 }
 
 // ---------------------------------------------------------------------------
@@ -327,12 +429,99 @@ export async function webCard(env: Env, settings: ElementalSettings, day: string
   return img;
 }
 
-function pixelCard(island: Island, totals: Totals, settings: ElementalSettings): Img | null {
+/**
+ * The board's width next to the landscape map: the map's own aspect ratio
+ * (1600 x 1152, the country map) at the board's fixed height (600), about
+ * 833 px. Discord lays a message's two images side by side at one height, so
+ * with the same shape both show whole and their edges line up. At 833 px the
+ * element bars and the top three's two-line names still fit (checked by render).
+ */
+export const CARD_BOARD_WIDTH = Math.round((BOARD_HEIGHT * elementalLayout("landscape").width) / elementalLayout("landscape").height);
+
+/** A generated image Discord would refuse (over MAX_IMAGE_BYTES) counts as not drawn. */
+function fits(img: Img | null): Img | null {
+  return img && img.data.length > 0 && img.data.length <= MAX_IMAGE_BYTES ? img : null;
+}
+
+/**
+ * The card's map: the landscape island in the web's look, as the 19:55
+ * campfire post draws it, with tonight's health and one campfire figure (and
+ * one stroller) per team checked in today. The still PNG when the GIF cannot
+ * be drawn.
+ */
+function cardMap(island: Pick<Island, "plots">, totals: Totals, settings: ElementalSettings): Img | null {
+  const health = healthFor(healthTotalsFrom(totals), healthSettings(settings));
+  try {
+    const gif = fits({
+      data: memoGif(["card-map", island.plots, health, totals.checked_in], () =>
+        islandGif(buildElementalScene(island.plots), { layout: "landscape", health, campfire: totals.checked_in, visitors: totals.checked_in })
+      ),
+      contentType: "image/gif",
+    });
+    if (gif) return gif;
+    console.error("[elemental] schedule: card map GIF too big, using the PNG");
+  } catch (error) {
+    console.error(`[elemental] schedule: card map GIF not drawn, using the PNG (${(error as Error)?.name ?? "error"})`);
+  }
+  const png = islandPng(island.plots, health);
+  return fits(png ? { data: png, contentType: "image/png" } : null);
+}
+
+/**
+ * The card's numbers: the leaderboard (board.ts) as a still PNG, CARD_BOARD_WIDTH
+ * wide. Its top three show each team's project name (from the same
+ * island_state rows as the legend), or the plot number when the name is empty.
+ */
+function cardBoard(island: CardIsland, totals: Totals): Img | null {
+  try {
+    const names = new Map((island.legend ?? []).map((l) => [l.slot, l.projectName]));
+    const board = drawBoard(
+      {
+        labels: SCHEDULE.board,
+        helped: totals.helped,
+        helpedToday: totals.helped_today,
+        checkedIn: totals.checked_in,
+        teamsTotal: totals.teams_total,
+        levels: totals.levels,
+        teams: totals.teams,
+        plots: island.plots.map((p) => ({ ...p, name: names.get(p.slot) ?? "" })),
+      },
+      CARD_BOARD_WIDTH
+    );
+    return fits({ data: encodePng(board.px, board.width, board.height), contentType: "image/png" });
+  } catch (error) {
+    console.error(`[elemental] schedule: card board not drawn (${(error as Error)?.name ?? "error"})`);
+    return null;
+  }
+}
+
+/** What the card draws from the island: the plots, and the legend rows for the board's team names. */
+export type CardIsland = Pick<Island, "plots"> & { legend?: readonly LegendRow[] };
+
+/**
+ * The nightly card's files, in this order: the map (card-map.gif, the moving
+ * landscape island, or its still PNG) then the numbers (card-board.png, the
+ * leaderboard). When either cannot be drawn, the one still pixel card
+ * (card.png) instead, so the numbers never go out without the island. When
+ * even that fails, the map alone if it drew (the caption still carries every
+ * number as text), else no picture: never the board without an island.
+ */
+export function cardFiles(island: CardIsland, totals: Totals, settings: ElementalSettings): FileOut[] {
+  const map = cardMap(island, totals, settings);
+  const board = cardBoard(island, totals);
+  if (map && board) return [file("card-map", map, SCHEDULE.cardMapAlt), file("card-board", board, SCHEDULE.cardBoardAlt)];
+  const pixel = fits(pixelCard(island, totals, settings));
+  if (pixel) return [file("card", pixel, SCHEDULE.cardAlt)];
+  return map ? [file("card-map", map, SCHEDULE.cardMapAlt)] : [];
+}
+
+function pixelCard(island: Pick<Island, "plots">, totals: Totals, settings: ElementalSettings): Img | null {
   try {
     const data = cardPng({
       island: {
         plots: buildElementalScene(island.plots).plots,
         health: healthFor(healthTotalsFrom(totals), healthSettings(settings)),
+        names: islandNames(),
       },
       helped: totals.helped,
       checkedIn: totals.checked_in,
@@ -350,7 +539,7 @@ function pixelCard(island: Island, totals: Totals, settings: ElementalSettings):
 // Messages
 // ---------------------------------------------------------------------------
 
-interface FileOut {
+export interface FileOut {
   name: string;
   data: Buffer;
   contentType: string;
@@ -366,6 +555,55 @@ export interface Part {
   channelId: string | null;
   content: string;
   files: FileOut[];
+  /** Buttons under the message (the nudge's check-in button). */
+  components?: APIActionRowComponent<APIButtonComponent>[];
+  /**
+   * The digest only: teams that may be new first testers. Each is claimed as
+   * its bell right before the send; the content is rendered with the ones
+   * this post won, and their claims are marked with the post's outcome.
+   */
+  firsts?: { candidates: readonly (FirstFacts & { teamId: string })[]; render: (fresh: readonly FirstFacts[]) => string };
+}
+
+/** The bell's claim kind (bell.ts BELL_KIND; schedule.test.ts holds them equal). */
+export const FIRST_KIND = "bell";
+
+/**
+ * A first-tester claim is retaken after this long if the process died between
+ * the claim and the mark (Grok review): the team is then named the next night
+ * instead of never.
+ */
+export const FIRST_LEASE_SECONDS = 15 * 60;
+
+/**
+ * The digest's new first testers: claims each candidate's bell (with a lease)
+ * and returns the content with the ones won, plus their keys to mark after the
+ * send. A claim that errors is marked failed (a no-op when it never landed),
+ * and a render that throws releases every team it won before rethrowing. A
+ * part without firsts is returned as it is.
+ */
+async function claimFirsts(env: Env, guildId: string, part: Part): Promise<{ content: string; keys: string[] }> {
+  if (!part.firsts) return { content: part.content, keys: [] };
+  const won: (FirstFacts & { teamId: string })[] = [];
+  for (const c of part.firsts.candidates) {
+    try {
+      if (await env.rt.api.call<boolean>("elemental_bot_post_claim", guildId, FIRST_KIND, c.teamId, FIRST_LEASE_SECONDS)) won.push(c);
+    } catch (error) {
+      console.error(`[elemental] schedule: a first-tester claim failed (${reasonOf(error)})`);
+      await mark(env, guildId, FIRST_KIND, c.teamId, "failed");
+    }
+  }
+  const keys = won.map((c) => c.teamId);
+  try {
+    return { content: part.firsts.render(won), keys };
+  } catch (error) {
+    await markFirsts(env, guildId, keys, "failed", null);
+    throw error;
+  }
+}
+
+async function markFirsts(env: Env, guildId: string, keys: readonly string[], status: "sent" | "failed", messageId: string | null): Promise<void> {
+  for (const key of keys) await mark(env, guildId, FIRST_KIND, key, status, status === "sent" ? messageId : null);
 }
 
 /** A short stable tag of the guild (FNV-1a, base 36, at most 7 characters). */
@@ -392,7 +630,7 @@ function file(name: string, img: Img, description: string): FileOut {
   return { name: `${name}.${IMAGE_TYPES[img.contentType] ?? "png"}`, data: img.data, contentType: img.contentType, description };
 }
 
-function campfireParts(settings: ElementalSettings, day: string, island: Island, png: Buffer | null): Part[] {
+function campfireParts(settings: ElementalSettings, day: string, island: Island, img: Img | null): Part[] {
   const g = settings.guildId;
   const channelId = settings.channels.campfire ?? settings.channels.news ?? null;
   const teams = island.legend.length;
@@ -403,7 +641,7 @@ function campfireParts(settings: ElementalSettings, day: string, island: Island,
       nonce: nonceFor(g, "ci", day),
       channelId,
       content: teams ? SCHEDULE.campfireHeader(teams) : SCHEDULE.campfireEmpty,
-      files: png ? [file("island", { data: png, contentType: "image/png" }, SCHEDULE.islandAlt)] : [],
+      files: img ? [file("island", img, SCHEDULE.islandAlt)] : [],
     },
   ];
   const legend = buildLegend(island.legend);
@@ -430,7 +668,15 @@ interface NudgeRow {
   channel_id: string;
 }
 
-/** One line per live team channel with no check-in that day. Mentions nobody. */
+/** The nudge's button: the same check-in as /checkin (features/tester.ts ACTIONS.checkin). */
+export function checkinButtonRow(): APIActionRowComponent<APIButtonComponent> {
+  return {
+    type: ComponentType.ActionRow,
+    components: [{ type: ComponentType.Button, style: ButtonStyle.Primary, custom_id: cid(TESTER_ACTIONS.checkin), label: SCHEDULE.nudgeButton }],
+  };
+}
+
+/** One line per live team channel with no check-in that day (no /checkin, /tester, lesson or board edit). Mentions nobody. */
 async function nudgeParts(env: Env, settings: ElementalSettings, day: string): Promise<Part[]> {
   const rows = await env.rt.api.rows<NudgeRow>("elemental_bot_teams_to_nudge", settings.guildId, day);
   return rows
@@ -442,6 +688,7 @@ async function nudgeParts(env: Env, settings: ElementalSettings, day: string): P
       channelId: r.channel_id,
       content: SCHEDULE.nudge,
       files: [],
+      components: [checkinButtonRow()],
     }));
 }
 
@@ -450,9 +697,15 @@ export async function buildParts(env: Env, settings: ElementalSettings, kind: No
   const news = settings.channels.news ?? null;
   if (kind === "nudge") return nudgeParts(env, settings, day);
   if (kind === "card" || kind === "demo") {
+    // The trees and the element levels are the boards' evidence: read the boards once more first
+    // (at most CARD_REFRESH_TIMEOUT_MS; on failure the card draws the stages stored up to 10 minutes ago).
+    await env.refreshEvidence(env.rt).catch(() => undefined);
     const [rawTotals, island] = await Promise.all([env.rt.api.call<unknown>("elemental_bot_totals", settings.edition, day), loadIsland(env, settings)]);
     const totals = normalizeTotals(rawTotals);
-    const img = (await overrideImage(env, settings, day)) ?? (await webCard(env, settings, day)) ?? pixelCard(island, totals, settings);
+    // One image from staff (that day's override) or the web card goes out as
+    // it is (card.<ext>); otherwise the map and the numbers as two files.
+    const img = (await overrideImage(env, settings, day)) ?? (await webCard(env, settings, day));
+    const files = img ? [file("card", img, SCHEDULE.cardAlt)] : cardFiles(island, totals, settings);
     const caption: CaptionTotals = {
       helped: totals.helped,
       helpedToday: totals.helped_today,
@@ -460,8 +713,31 @@ export async function buildParts(env: Env, settings: ElementalSettings, kind: No
       teamsTotal: totals.teams_total,
       topElement: totals.top_element,
       levels: totals.levels,
+      // The goal number: teams whose board has all 7 columns written (the island's full-grown trees).
+      fullBoards: island.plots.filter((p) => p.counted >= MAX_STAGE).length,
     };
     const demo = kind === "demo";
+    if (!demo && newsDigestOn(env.rt.env, settings.guildId)) {
+      const stats = {
+        day,
+        teamsTotal: totals.teams_total,
+        withTester: island.lit.length,
+        checkedIn: totals.checked_in,
+        fullBoards: caption.fullBoards ?? 0,
+        levels: totals.levels,
+      };
+      return [
+        {
+          kind: PART_KIND.card,
+          key: day,
+          nonce: nonceFor(settings.guildId, "cd", day),
+          channelId: news,
+          content: NEWS.digest(stats, []),
+          files,
+          firsts: { candidates: island.lit, render: (fresh) => NEWS.digest(stats, fresh) },
+        },
+      ];
+    }
     return [
       {
         kind: demo ? PART_KIND.demo : PART_KIND.card,
@@ -469,7 +745,7 @@ export async function buildParts(env: Env, settings: ElementalSettings, kind: No
         nonce: nonceFor(settings.guildId, demo ? "dd" : "cd", day),
         channelId: news,
         content: demo ? SCHEDULE.demo(caption) : SCHEDULE.caption(caption),
-        files: img ? [file("card", img, SCHEDULE.cardAlt)] : [],
+        files,
       },
     ];
   }
@@ -477,10 +753,7 @@ export async function buildParts(env: Env, settings: ElementalSettings, kind: No
   const island = await loadIsland(env, settings);
   const health = healthFor(healthTotalsOfPlots(island.plots), healthSettings(settings));
   if (kind === "opening") {
-    const img = (await overrideImage(env, settings, day)) ?? (() => {
-      const png = islandPng(island.plots, health);
-      return png ? { data: png, contentType: "image/png" } : null;
-    })();
+    const img = (await overrideImage(env, settings, day)) ?? islandImage(island.plots, health);
     return [
       {
         kind: PART_KIND.opening,
@@ -493,8 +766,7 @@ export async function buildParts(env: Env, settings: ElementalSettings, kind: No
     ];
   }
 
-  const png = islandPng(island.plots, health);
-  const campfire = campfireParts(settings, day, island, png);
+  const campfire = campfireParts(settings, day, island, islandImage(island.plots, health));
   if (kind === "legend") return campfire;
   return [
     {
@@ -517,6 +789,7 @@ async function postMessage(env: Env, part: Part, nonce: string): Promise<string 
     allowed_mentions: { parse: [] },
     nonce,
     enforce_nonce: true,
+    ...(part.components?.length ? { components: part.components } : {}),
     ...(part.files.length ? { attachments: part.files.map((f, id) => ({ id, filename: f.name, ...(f.description ? { description: f.description } : {}) })) } : {}),
   };
   const channelId = part.channelId;
@@ -542,15 +815,20 @@ async function mark(env: Env, guildId: string, kind: string, key: string, status
 async function sendClaimedPart(env: Env, guildId: string, part: Part): Promise<Outcome> {
   const claimed = await env.rt.api.call<boolean>("elemental_bot_post_claim", guildId, part.kind, part.key, null);
   if (!claimed) return "skip";
+  let keys: string[] = [];
   let messageId: string | null;
   try {
-    messageId = await postMessage(env, part, part.nonce);
+    const claimedFirsts = await claimFirsts(env, guildId, part);
+    keys = claimedFirsts.keys;
+    messageId = await postMessage(env, { ...part, content: claimedFirsts.content }, part.nonce);
   } catch (error) {
     console.error(`[elemental] schedule: ${part.kind} not sent (${reasonOf(error)})`);
     await mark(env, guildId, part.kind, part.key, "failed");
+    await markFirsts(env, guildId, keys, "failed", null);
     return "failed";
   }
   await mark(env, guildId, part.kind, part.key, "sent", messageId);
+  await markFirsts(env, guildId, keys, "sent", messageId);
   return "sent";
 }
 
@@ -749,11 +1027,16 @@ export async function postNow(env: Env, settings: ElementalSettings, kind: NowKi
   let sent = 0;
   let failed = 0;
   for (const [i, part] of parts.entries()) {
+    let keys: string[] = [];
     try {
-      await postMessage(env, part, `elnow${stamp}${i}`.slice(0, 25));
+      const claimedFirsts = await claimFirsts(env, settings.guildId, part);
+      keys = claimedFirsts.keys;
+      const messageId = await postMessage(env, { ...part, content: claimedFirsts.content }, `elnow${stamp}${i}`.slice(0, 25));
+      await markFirsts(env, settings.guildId, keys, "sent", messageId);
       sent += 1;
     } catch (error) {
       console.error(`[elemental] post-now ${kind}: a message failed (${reasonOf(error)})`);
+      await markFirsts(env, settings.guildId, keys, "failed", null);
       failed += 1;
     }
   }
@@ -877,7 +1160,13 @@ export const feature: ElementalFeature = {
     scheduler.start();
     // The database watchdog posts its notes where the missed-post note goes (dbWatch.ts).
     const stopDbWatch = startDbWatch(rt, { channelFor: staffChannel });
+    // The daily usage chart at 22:00 goes to the same channel (usageReport.ts).
+    const stopUsageReport = startUsageReport(rt, { channelFor: staffChannel });
+    // Each team's filled board columns, the island's tree stage, every 10 minutes (evidenceSync.ts).
+    const stopEvidenceSync = startEvidenceSync(rt);
     return () => {
+      stopEvidenceSync();
+      stopUsageReport();
       stopDbWatch();
       scheduler.stop();
     };

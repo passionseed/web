@@ -46,8 +46,9 @@ and project canvases). The rehearsal checklist is
 - **Hand-in** is on the web (by Thu 10 Dec 18:00). The bot's `/handin` is not
   registered (`ELEMENTAL_STUDENT_HANDIN` unset). **Lessons**
   (`/hackathon/island/learn`) are off (`ELEMENTAL_LESSONS` unset).
-  **Healing** stays off. The **web card** is not built; the nightly card is
-  the pixel card (`ELEMENTAL_CARD_URL` unset).
+  **Healing** stays off. The **web card** is not built (`ELEMENTAL_CARD_URL`
+  unset), so the nightly card is one message with two images: the moving
+  island map and the leaderboard PNG.
 
 **Never paste a secret on a command line**: it stays in your shell history.
 Read it into a variable instead, which prints nothing:
@@ -211,6 +212,7 @@ servers it needs these permissions (integer `2252188813478992`;
 | Create Private Threads | `#start-here` and `#news` deny it to students; a channel overwrite may only deny what the bot holds |
 | Connect, Speak, Use Voice Activity | The campfire call, the stage and the mentor rooms allow these to Paid and staff; team voice rooms allow them to the team and deny Connect to staff. Without them the bot makes no team voice room |
 | Pin Messages | The team welcome and the canvas link pins |
+| Move Members | The team panel's 👢 kick: disconnects people who are not on the team from its voice room. Not in `setup-guild.ts`'s list (it is not needed to set the server up); without it the kick still locks the voice room and tells the team to ask staff |
 | Add Reactions, Use Application Commands | A channel overwrite may only grant what the bot holds |
 
 - [ ] **Drag the bot's role above Paid** (Server Settings > Roles). Roles the
@@ -304,9 +306,10 @@ once; the 5-minute audit catches any other rename. Each channel has its own
 overwrites (the team, Host, Helper, Mentor), and next to it a **voice room**
 named after the project as typed: only the team's students may connect
 (at least 2; with fewer it is locked to the bot). Host, Helper and Mentor
-see it but are denied Connect, and a Judge does not see it: voice is
-presence-based, so one student alone in it with one adult would be a
-private 1:1. Adults talk to a team in the open `mentor-N` rooms instead. A
+may join every team's voice room, locked or not (Big, 2026-12-06), and a
+Judge does not see it. **Safeguarding exception, decided by Big:** there is
+no presence guard, so an adult can end up in voice with a single student.
+A
 category holds 50 channels, so **25 teams** now that each has two. If an
 element passes 25 teams, make a second category for it ("Fire teams 2",
 @everyone denied View, the bot's overwrite as the first) and add its id
@@ -315,16 +318,34 @@ script warns if anyone outside this plan can see a private channel.
 
 **Team room panel (Big, 2026-12-04).** The bot pins one control panel in each
 team channel. Only that team's members (and Host or Safety) can press it;
-every answer is private.
+every answer is private, except the one line a voice press posts.
 
-- 🔓/🔒 toggle: **Open** lets every Paid student read and post in the text
-  channel and join the voice room. Staff rules do not change: Host, Helper
-  and Mentor still see the voice room but cannot connect, Judges and Safety
-  see neither. Private is the default and what every team starts with. The
-  state is the Paid role's overwrite on the text channel (no database flag).
-  A staff account that also holds Paid gets a member overwrite that keeps it
-  out (Judge, Safety) or out of voice (Host, Helper, Mentor), but only if it
-  is linked as staff (`/el link`), so **staff accounts should not hold Paid**.
+- The text channel is **always private** to the team and its staff (Big,
+  2026-12-06): other teams never read a team's chat. Only the voice room
+  opens. A text channel still holding the Paid overwrite from the old text
+  toggle is closed by the next channel audit.
+- 🔒/🔓 voice lock (Big, 2026-12-05): **unlocked** lets every Paid student
+  join the voice room. Staff rules do not change: Host, Helper and Mentor
+  may always join, Judges and Safety never see it. Locked is
+  the default and means only the team can connect. The state is the Paid
+  role's overwrite on the voice room (no database flag), so syncs and the
+  audit keep it. A staff account that also holds Paid gets a member
+  overwrite that keeps it out (Judge, Safety), but only if it is linked as
+  staff (`/el link`), so **staff accounts should not hold Paid**.
+- 📣 Call staff (Big, 2026-12-06): any team member may press it. The bot
+  posts in the staff mirror channel (else #reports), pinging the Host,
+  Helper and Mentor roles with a link to the team's voice room. The first of
+  them to press 🙋 ฉันรับเอง takes it: the button goes, and the team chat
+  says who is coming. One call per team every 3 minutes. Needs `mirror` or
+  `reports` in `channel_ids`, or the team is told the call failed.
+- 👢 kick outsiders (Big, 2026-12-05): any team member may press it. It
+  locks the voice room first, then disconnects everyone in it who is not on
+  the team (needs Move Members, above).
+- Each voice press posts one line in the team channel saying who pressed it
+  (a mention that never pings), and the pinned panel shows the new state.
+  Older pinned panels (with the old text toggle, or without the voice
+  buttons) are updated in place by the channel audit, once per team after
+  the bot restarts.
 - 🧭 element picker (optional): the same move as `/el team-set-element`
   (new plot, category, board). It locks once the team has run `/handin`;
   after that only `/el team-set-element` can change it.
@@ -428,6 +449,11 @@ them only the Q&A posts are off; the web page and the owner page still work.
 ELEMENTAL_QA_URL=https://www.passionseed.org/api/hackathon/elemental/owner-qa/feed
 ELEMENTAL_QA_SECRET=<same random value as on Vercel>
 ```
+
+Optional, only after Big's go: `ELEMENTAL_QA_STUDENT_REMINDER=elemental-2026`
+sends the Meet link 5 minutes before each session with the speaker's poster,
+instead of the 10-minute post (see `docs/features/elemental-owner-qa.md`).
+Leave it unset to keep the 10-minute post.
 
 What protects the SHIFT bot:
 
@@ -602,7 +628,7 @@ says "already claimed".
 |---|---|
 | Fri 4 19:00 | Opening post in news: the island, "connect Discord on your seat page", teams from the web already have a plot, solos pick an element and `/team create` |
 | 19:55, Fri 4 to Thu 10 | News: the campfire call with the voice link. Campfire chat: the island and the legend. Not sent if more than an hour late |
-| 20:30, Fri 4 to Thu 10 | The pixel card in news (or that day's `/el card-override`), totals in the caption |
+| 20:30, Fri 4 to Thu 10 | The pixel card in news (or that day's `/el card-override`), totals in the caption; with `ELEMENTAL_NEWS_DIGEST` on, the caption is the digest and the bell posts nothing ([news digest](../hackathon/elemental-news-digest.md)) |
 | 21:00, Sat 5 to Wed 9 | One line in each live team's own channel that has no check-in that day (a `/checkin`, a tester entry or a finished lesson count). No DM, no mention. Teams that checked in get nothing |
 | Fri 11 | Nothing (judges review) |
 | Sat 12 12:00 | The Demo Day post in news: the final card, how many times the island tested with real people (tester entries), invited teams see you at CSII 13:00 to 17:00 |
@@ -616,9 +642,42 @@ real server only) when one of these holds for 3 minutes: the database doesn't
 answer, a read takes over 3 s, connections reach 85% of the limit, 3 or more
 queries run over 30 s, or whiteboard saves average over 2 s across the last
 5 minutes. It posts again only for a new kind of problem, once when all is
-clear for 3 minutes, and once when Postgres restarts. No mention, numbers
-only. Before the migration is pushed it still reports "not answering" and
+clear for 3 minutes, and once when Postgres restarts. The ⚠️ problem notes
+tag the Host role (when it is set); the all-clear and the restart note don't.
+Numbers only. Before the migration is pushed it still reports "not answering" and
 "slow". Switch it off with `ELEMENTAL_DB_WATCH=off` and a bot restart.
+
+**Daily usage report (22:00).** Every night at 22:00 Bangkok time the bot posts
+one chart to the same staff channel: board saves per 10 minutes on this
+edition's Elemental boards (element boards and team boards) over the 24 hours
+ending at that 22:00 (22:00 the day before to 22:00 today, with a dashed line at
+midnight), with a caption giving the saves, how many people saved on how many
+boards, the busiest 10 minutes, and how many ⚠️ watchdog notes the bot posted in
+those 24 hours (counted in memory, so after a restart it says since when). No
+pings, numbers only. It reads `elemental_bot_usage_window` (migration
+`20261205180000_elemental_bot_usage_day.sql`; `bot/src/elemental/usageReport.ts`)
+and posts nothing until that migration is pushed. A restart never re-posts a
+day; a timer that wakes more than 2 hours late skips that night. It runs to `ELEMENTAL_USAGE_REPORT_UNTIL` (YYYY-MM-DD), else the last day
+of the schedule, else Sat 12 Dec. Switch it off with `ELEMENTAL_USAGE_REPORT=off`
+and a bot restart.
+
+**Board evidence sync (from 6 Dec, every 10 minutes).** The island's trees grow
+with the evidence on each team's board, not with `/tester` entries (founder
+decision 2026-12-06): a tree's stage is how many of the board's 7 columns
+(map, target, interview, problem, idea, test, pitch) hold a written note, under
+the same rule the mentors' evidence view uses (`lib/elemental/board/evidence.ts`;
+a `/tester` entry also fills the test column). Every 10 minutes, and once right
+before the nightly card, the bot reads the boards a page at a time
+(`elemental_bot_evidence_inputs`), works out each team's columns and writes the
+changes (`elemental_bot_evidence_set`; migration
+`20261206210000_elemental_board_evidence.sql`, `bot/src/elemental/evidenceSync.ts`).
+One log line per run: `evidence sync <edition>: N teams, N changed, N written,
+N with all 7 columns`. Push the migration, then deploy the bot: until the bot's
+first run every tree reads stage 0, and before the migration the sync logs a
+code and changes nothing. The judges' `/el export` reads the new
+`elemental_bot_island_evidence`, so it also needs the migration. Switch the sync
+off with `ELEMENTAL_EVIDENCE_SYNC=off` and a bot restart: the trees then keep
+the last stages written.
 
 ## M. 19:30 every night: pre-flight and fallbacks
 

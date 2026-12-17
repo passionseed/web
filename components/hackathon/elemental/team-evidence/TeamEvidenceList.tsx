@@ -152,6 +152,17 @@ function TeamRow({ team, accent }: { team: TeamEvidence; accent: string }) {
   );
 }
 
+/** One team's evidence blocks, open (no row to expand): the "กล่อง" view on a team's notes page. */
+export function TeamEvidenceBlocks({ team, accent }: { team: TeamEvidence; accent: string }) {
+  return (
+    <div>
+      {team.blocks.map((b) => (
+        <Block key={b.zone} block={b} team={team} accent={accent} />
+      ))}
+    </div>
+  );
+}
+
 export function TeamEvidenceList({ teams, accent }: { teams: readonly TeamEvidence[]; accent: string }) {
   if (teams.length === 0) {
     return (

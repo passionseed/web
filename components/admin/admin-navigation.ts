@@ -27,6 +27,7 @@ import {
   Repeat,
   ScanSearch,
   ShoppingBag,
+  Sprout,
   Tent,
   Trophy,
   Users,
@@ -154,6 +155,13 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         description: "SHIFT High members and alumni meetups",
         icon: HandHeart,
         keywords: ["high", "community"],
+      },
+      {
+        href: "/admin/shift/high-interest",
+        label: "SHIFT High interest",
+        description: "Who left their contact on the SHIFT High QR form",
+        icon: Sprout,
+        keywords: ["high", "qr", "leads", "sign-ups"],
       },
       {
         href: "/admin/shift/feedback",

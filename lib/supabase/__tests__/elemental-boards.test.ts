@@ -1,6 +1,7 @@
 /**
  * Tests for the staff Elemental team boards loader:
- * - selects only safe columns (never project_name, student names, schools, Discord ids, or tester text)
+ * - selects only safe columns: team names (project_name) in one query of their own for this staff page,
+ *   and never student names, schools, Discord ids, or tester text
  * - summarizes whiteboards with readTeamBoard and merges counted /tester entries
  * - falls back gracefully when elemental_boards.team_id or elemental_teams does not exist yet
  */
@@ -47,8 +48,8 @@ beforeEach(() => {
   failing = {};
   tables = {
     elemental_teams: [
-      { id: "team-fire", edition: "elemental-2026", element: "fire", slot: 5, status: "active" },
-      { id: "team-water", edition: "elemental-2026", element: "water", slot: 3, status: "channel_pending" },
+      { id: "team-fire", edition: "elemental-2026", element: "fire", slot: 5, status: "active", project_name: "  " },
+      { id: "team-water", edition: "elemental-2026", element: "water", slot: 3, status: "channel_pending", project_name: " Rainmakers " },
     ],
     elemental_boards: [
       { board_id: "board-water", team_id: "team-water" },
@@ -87,10 +88,16 @@ beforeEach(() => {
 });
 
 describe("loadElementalTeamBoards", () => {
-  it("never selects project_name, names, schools, Discord ids or tester free-text", async () => {
+  it("selects team names only in their own query, and never student names, schools, Discord ids or tester free-text", async () => {
     const res = await loadElementalTeamBoards("elemental-2026", NOW);
     expect(res.status).toBe("ok");
-    const selected = queries.map((q) => `${q.table}: ${q.columns}`).join("\n");
+    // Team names are for this staff page: one query of their own, id and project_name only.
+    const nameQueries = queries.filter((q) => /\bproject_name\b/.test(q.columns));
+    expect(nameQueries.map((q) => `${q.table}: ${q.columns}`)).toEqual(["elemental_teams: id, project_name"]);
+    const selected = queries
+      .filter((q) => !nameQueries.includes(q))
+      .map((q) => `${q.table}: ${q.columns}`)
+      .join("\n");
     for (const banned of [
       "project_name",
       "discord",
@@ -118,6 +125,7 @@ describe("loadElementalTeamBoards", () => {
     const water = res.rows[0];
     expect(water).toMatchObject({
       plot: "water-03",
+      teamName: "Rainmakers",
       boardId: "board-water",
       frameId: "frame-w3",
       columns: { map: 0, target: 0, interview: 1, problem: 1, idea: 1, test: 2, pitch: 0 },
@@ -131,6 +139,8 @@ describe("loadElementalTeamBoards", () => {
     const fire = res.rows[1];
     expect(fire).toMatchObject({
       plot: "fire-05",
+      // A blank name is no name: the page shows the plot label instead.
+      teamName: null,
       boardId: null,
       frameId: null,
       columns: { map: 0, target: 0, interview: 0, problem: 0, idea: 0, test: 0, pitch: 0 },

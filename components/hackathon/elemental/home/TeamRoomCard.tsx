@@ -3,7 +3,8 @@ import { MessagesSquare, UsersRound } from "lucide-react";
 import { EL } from "@/components/hackathon/poster/elemental/brand";
 import type { TeamRoom } from "@/lib/hackathon/elemental/team-room";
 
-import { CONNECT_DISCORD_LABEL } from "../ConnectDiscord";
+// From the lib, not ../ConnectDiscord: that file is a client module, and this server component would get a stub instead of the text.
+import { ELEMENTAL_DISCORD_BUTTON_TH as CONNECT_DISCORD_LABEL } from "@/lib/hackathon/elemental/discordLink";
 import { StepCardBody, stepCardFrame } from "./StepCardBody";
 
 // [TH-REVIEW] DRAFT copy. The students asked in #ถามทีมงาน (4 Dec): "ไม่เห็นช่องแชทของทีม".

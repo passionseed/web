@@ -77,7 +77,7 @@ export function CanvasTeamLayer({ api, meId, manager, people, nameOf, onInvite }
             onClick={() => setOpenId(openId === frame.id ? null : frame.id)}
             aria-haspopup="dialog"
             aria-expanded={openId === frame.id}
-            className="wb-version-chip pointer-events-auto absolute flex -translate-x-full -translate-y-[calc(100%+6px)] items-center gap-1.5 rounded-md px-3 text-xs font-semibold"
+            className="wb-version-chip pointer-events-auto absolute flex -translate-x-full -translate-y-[calc(100%+6px)] items-center gap-1.5 whitespace-nowrap rounded-md px-3 text-xs font-semibold"
             style={{ left: pos.x, top: pos.y }}
           >
             {mine ? (

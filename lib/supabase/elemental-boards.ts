@@ -12,9 +12,10 @@ import { createAdminClient } from "@/utils/supabase/admin";
  * (/admin/hackathon/elemental/boards). Uses the service role: callers must run
  * requireAdmin() first.
  *
- * Privacy: selects only the columns needed for plot labels, board elements and
- * tester entry counts. Never reads project names, student names, schools,
- * Discord ids or tester free-text fields.
+ * Privacy: selects only the columns needed for plot labels, team names
+ * (loadTeamNames, this staff page only), board elements and tester entry
+ * counts. Never reads student names, schools, Discord ids or tester free-text
+ * fields.
  */
 
 export type Db = ReturnType<typeof createAdminClient>;
@@ -126,17 +127,117 @@ export async function loadTeamBoardsMap(
   return { byTeamId, migrationPending: false };
 }
 
+/*
+ * Board elements, cached in this server instance.
+ *
+ * Team boards are large (up to about 1 MB of jsonb each, about 9 MB for every
+ * Elemental board), and the staff pages read all of them on every view: the
+ * standings on each team-notes page alone did. On 2026-12-08, during the
+ * qualifier, those reads ran the database out of disk reads and Postgres
+ * restarted. So a board's elements are read again only when the board changed:
+ * every elements write goes through whiteboard_merge_elements, which sets
+ * updated_at. A cached board is trusted for RECHECK_MS without asking, then
+ * checked with a cheap `id, updated_at` read, and read in full again after
+ * MAX_AGE_MS whatever updated_at says. Rows without updated_at are never cached.
+ * Concurrent requests for the same board share one read. Callers must not
+ * mutate the arrays: the same array goes to every request.
+ */
+type CachedBoard = { updatedAt: string; elements: unknown[]; checkedAt: number; loadedAt: number };
+const RECHECK_MS = 10_000;
+const MAX_AGE_MS = 5 * 60_000;
+const MAX_CACHED_BOARDS = 300;
+const ELEMENTS_BATCH = 10;
+const boardCache = new Map<string, CachedBoard>();
+const boardReads = new Map<string, Promise<unknown[] | null>>();
+
+/** Empties the board cache. Tests only. */
+export function resetWhiteboardElementsCache(): void {
+  boardCache.clear();
+  boardReads.clear();
+}
+
+function rememberBoard(id: string, updatedAt: unknown, elements: unknown[], now: number): void {
+  boardCache.delete(id);
+  if (typeof updatedAt !== "string") return;
+  boardCache.set(id, { updatedAt, elements, checkedAt: now, loadedAt: now });
+  while (boardCache.size > MAX_CACHED_BOARDS) {
+    const oldest = boardCache.keys().next().value;
+    if (oldest === undefined) break;
+    boardCache.delete(oldest);
+  }
+}
+
+/** Reads these boards' elements in small batches, joining reads already in flight. Null: no such board. */
+function readBoards(db: Db, ids: readonly string[], now: number): Map<string, Promise<unknown[] | null>> {
+  const out = new Map<string, Promise<unknown[] | null>>();
+  const fresh: string[] = [];
+  for (const id of ids) {
+    const pending = boardReads.get(id);
+    if (pending) out.set(id, pending);
+    else fresh.push(id);
+  }
+  for (const batch of chunk(fresh, ELEMENTS_BATCH)) {
+    const wanted = new Set(batch);
+    const request = Promise.resolve(db.from("whiteboards").select("id, updated_at, elements").in("id", batch)).then(({ data, error }) => {
+      if (error) throw error;
+      const rows = new Map<string, unknown[]>();
+      for (const row of (data ?? []) as { id: string; updated_at?: unknown; elements: unknown }[]) {
+        if (typeof row.id !== "string" || !wanted.has(row.id)) continue;
+        const elements = Array.isArray(row.elements) ? row.elements : [];
+        rememberBoard(row.id, row.updated_at, elements, now);
+        rows.set(row.id, elements);
+      }
+      return rows;
+    });
+    for (const id of batch) {
+      const one = request.then((rows) => rows.get(id) ?? null).finally(() => boardReads.delete(id));
+      boardReads.set(id, one);
+      out.set(id, one);
+    }
+  }
+  return out;
+}
+
 export async function loadWhiteboardElements(db: Db, boardIds: readonly string[]): Promise<Map<string, unknown[]>> {
   const out = new Map<string, unknown[]>();
-  if (boardIds.length === 0) return out;
-  for (const batch of chunk(boardIds, 50)) {
-    const { data, error } = await db.from("whiteboards").select("id, elements").in("id", batch);
-    if (error) throw error;
-    for (const row of (data ?? []) as { id: string; elements: unknown }[]) {
-      if (typeof row.id === "string") {
-        out.set(row.id, Array.isArray(row.elements) ? row.elements : []);
+  const ids = [...new Set(boardIds)];
+  if (ids.length === 0) return out;
+  const now = Date.now();
+
+  const toCheck = ids.filter((id) => {
+    const cached = boardCache.get(id);
+    return !cached || now - cached.checkedAt > RECHECK_MS || now - cached.loadedAt > MAX_AGE_MS;
+  });
+  const toRead: string[] = [];
+  if (toCheck.length > 0) {
+    const versions = new Map<string, unknown>();
+    for (const batch of chunk(toCheck, 200)) {
+      const { data, error } = await db.from("whiteboards").select("id, updated_at").in("id", batch);
+      if (error) throw error;
+      for (const row of (data ?? []) as { id: string; updated_at?: unknown }[]) {
+        if (typeof row.id === "string") versions.set(row.id, row.updated_at);
       }
     }
+    for (const id of toCheck) {
+      if (!versions.has(id)) {
+        boardCache.delete(id);
+        continue;
+      }
+      const cached = boardCache.get(id);
+      const version = versions.get(id);
+      if (cached && typeof version === "string" && cached.updatedAt === version && now - cached.loadedAt <= MAX_AGE_MS) {
+        cached.checkedAt = now;
+      } else {
+        toRead.push(id);
+      }
+    }
+  }
+
+  const reads = readBoards(db, toRead, now);
+  const read = new Map(await Promise.all(toRead.map(async (id) => [id, await reads.get(id)!] as const)));
+  for (const id of ids) {
+    const elements = read.has(id) ? read.get(id) : boardCache.get(id)?.elements;
+    if (elements) out.set(id, elements);
   }
   return out;
 }
@@ -163,6 +264,30 @@ async function loadCountedTesters(db: Db, teamIds: readonly string[]): Promise<M
   return counts;
 }
 
+/**
+ * Team names (elemental_teams.project_name, as the team's Discord room shows
+ * it) by team id, for this staff page only. Kept out of loadLiveTeams, which
+ * the mentor and problem-owner evidence pages share and must never carry
+ * names. Empty on any error, so the page falls back to plot labels.
+ */
+async function loadTeamNames(db: Db, teamIds: readonly string[]): Promise<Map<string, string>> {
+  const names = new Map<string, string>();
+  try {
+    for (const batch of chunk(teamIds, 100)) {
+      const { data, error } = await db.from("elemental_teams").select("id, project_name").in("id", batch);
+      if (error) throw error;
+      for (const row of (data ?? []) as { id: string | null; project_name: string | null }[]) {
+        const name = typeof row.project_name === "string" ? row.project_name.trim() : "";
+        if (typeof row.id === "string" && name) names.set(row.id, name);
+      }
+    }
+  } catch (error) {
+    const code = error && typeof error === "object" && "code" in error ? String((error as { code: unknown }).code) : "unknown";
+    console.error(`[admin/hackathon/elemental/boards] team names failed: ${code}`);
+  }
+  return names;
+}
+
 export async function loadElementalTeamBoards(
   edition: string,
   now: Date = new Date(),
@@ -179,12 +304,11 @@ export async function loadElementalTeamBoards(
       throw error;
     }
 
-    const [{ byTeamId, migrationPending }, testerCounts] = await Promise.all([
+    const teamIds = teams.map((t) => t.id);
+    const [{ byTeamId, migrationPending }, testerCounts, names] = await Promise.all([
       loadTeamBoardsMap(db, edition),
-      loadCountedTesters(
-        db,
-        teams.map((t) => t.id),
-      ),
+      loadCountedTesters(db, teamIds),
+      loadTeamNames(db, teamIds),
     ]);
 
     if (migrationPending && teams.length === 0) {
@@ -206,12 +330,14 @@ export async function loadElementalTeamBoards(
         element: team.element,
         slot: team.slot,
         plot: plotLabel(team.element, team.slot),
+        teamName: names.get(team.id) ?? null,
         boardId,
         frameId: read.frame?.id ?? null,
         columns: { ...read.columns, test: Math.max(read.columns.test, countedTesters) },
         countedTesters,
         prototypeWritten: read.prototypeWritten,
         changeWritten: read.changeWritten,
+        mapArrows: read.mapArrows,
         lastEdited: read.lastEdited,
         editorsLast24h: read.editorsLast24h,
       };
@@ -307,23 +433,29 @@ export async function teamBoardOnOtherAccount(registrationId: string, edition: s
  * element and slot. Null when the board is missing or has no team frame.
  */
 export async function loadBoardPreviewRow(boardId: string, now: Date = new Date()): Promise<TeamBoardRow | null> {
-  if (!/^[0-9a-f-]{36}$/i.test(boardId)) return null;
-  const elements = (await loadWhiteboardElements(createAdminClient(), [boardId])).get(boardId);
+  const uuid = /^[0-9a-f-]{36}$/i;
+  if (!uuid.test(boardId)) return null;
+  const db = createAdminClient();
+  const elements = (await loadWhiteboardElements(db, [boardId])).get(boardId);
   if (!elements) return null;
   const read = readTeamBoard(elements, undefined, now.getTime());
   const match = read.frame?.label?.match(/^([a-z]+)-(\d{2,3})$/);
   if (!read.frame || !match || !isElementKey(match[1])) return null;
+  const teamId = read.frame.teamId;
+  const teamName = teamId && uuid.test(teamId) ? ((await loadTeamNames(db, [teamId])).get(teamId) ?? null) : null;
   return {
-    teamId: read.frame.teamId ?? boardId,
+    teamId: teamId ?? boardId,
     element: match[1],
     slot: Number(match[2]),
     plot: read.frame.label!,
+    teamName,
     boardId,
     frameId: read.frame.id,
     columns: read.columns,
     countedTesters: 0,
     prototypeWritten: read.prototypeWritten,
     changeWritten: read.changeWritten,
+    mapArrows: read.mapArrows,
     lastEdited: read.lastEdited,
     editorsLast24h: read.editorsLast24h,
   };

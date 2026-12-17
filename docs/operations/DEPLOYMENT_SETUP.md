@@ -2,21 +2,87 @@
 
 | Trigger | Environment |
 | --- | --- |
-| Ready PR from a PassionSeed branch with the `csii-preview` label | Private CSII preview for its latest commit |
+| Any open PR from a PassionSeed branch, drafts included | Private CSII preview for its latest commit |
 | Merge to `main` | [Private CSII staging](https://staging.passionseed.org) |
 | Maintainer runs the release command with the staged SHA | Production on Vercel |
 
 CSII checks GitHub every 15 seconds and starts a build as soon as `main` or a
-labeled PR has a new commit. Staging builds on its own worker and never waits
-for a preview; one preview builds beside it. A merge is usually live on staging
+PR has a new commit, the way Vercel and Cloudflare Pages do: no label needed.
+Staging builds on its own worker and never waits for a preview; one preview
+builds beside it, most recently pushed first. A push to a PR whose previous
+commit is still building cancels that build. A merge is usually live on staging
 about two minutes later. A slot that already serves a commit is not rebuilt, and
 a build that fails is retried after 15 minutes or on the next commit, whichever
 comes first. A preview lives at `https://pr-<number>.passionseed.org`, for example
 `https://pr-500.passionseed.org`. The same preview also answers on the team
-tailnet at `https://shift-high-preview.lion-yo.ts.net:<20000 + number>`. A
-closed, unlabeled, fork, or draft PR has no preview. Failed builds leave the last healthy deployment
-available. The deployments use placeholder backend settings for public-page
-review. Login, real data, and scheduled jobs require a separate test backend.
+tailnet at `https://shift-high-preview.lion-yo.ts.net:<20000 + number>`. Failed
+builds leave the last healthy deployment available.
+
+### Login and data
+
+Like Vercel previews, staging and every preview use **production Supabase**
+with its public URL and anon key, so you can sign in and see real data. Sign-in
+returns to the preview you started on (`/auth/callback` reads the forwarded
+host). Each preview's address keeps its own login cookie; the passionseed.org
+session is never shared with it.
+
+Previews get only those two public values. Every PR's code runs with them, so
+no server secret (the service-role key, Discord or payment tokens) reaches a
+build. Anything that needs one, such as admin pages that use the service-role
+client, scheduled jobs and webhooks, does not work on staging or previews.
+Anyone who signs in to a preview gives that PR's code their real session, so
+sign in only to previews of PRs you trust. Only people with push access to
+this repository can make one.
+
+The values live in `~/passionseed/web-deploy/app.env` on CSII (mode 600):
+
+```bash
+NEXT_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=<the publishable key production uses>
+```
+
+`sync.py` ignores every other key, and logs it once. The values are compiled
+into each build, so after changing `app.env` every slot rebuilds once on its
+own. Delete the file to go back to placeholders: public pages work and login
+does not.
+
+Supabase must allow the preview addresses as sign-in redirects. In the
+Supabase dashboard, Authentication → URL Configuration → Redirect URLs, add:
+
+- `https://staging.passionseed.org/**`
+- `https://pr-*.passionseed.org/**`
+
+Without them, Supabase sends people back to production after they sign in.
+
+### What a PR shows
+
+Like a Vercel preview, each commit reports its progress on GitHub as it happens:
+
+- **A comment** that CSII keeps up to date: queued, then building, then the
+  link. If the build fails, it shows the last lines of the build log, and the
+  previous preview stays up.
+- **A `CSII preview` check** in the PR's checks: pending while queued or
+  building, then success (its Details link opens the preview) or failure (its
+  Details link opens the log in the comment).
+- **A deployment** in the PR timeline, with a **View deployment** button once
+  it is live.
+
+Commits on `main` get a `CSII staging` check and a Staging deployment the same
+way. A staging build that fails comments once on the PR whose merge it built.
+
+### Which PRs get a preview
+
+Every open PR from a `passionseed/web` branch, drafts and any base branch
+included, except:
+
+- forks (their code is not ours to run on CSII);
+- PRs labeled `no-preview`;
+- bot PRs (dependency bumps) and PRs with no activity for 7 days, unless
+  labeled `csii-preview`. Any push or comment on an idle PR brings its preview back.
+
+To rebuild a PR's commit now, for example after a flaky failure, add the
+`csii-redeploy` label. CSII removes it within about a minute and starts the
+build, even when that commit is already live.
 
 ## Operate CSII
 
@@ -50,15 +116,18 @@ stay off it:
    and only recompiles what the commit changed. A new preview starts from a
    copy of staging's Turbopack cache, so its first build is warm too. Slots
    share no files, so a PR build cannot change what staging runs.
-2. **Within a budget.** All work directories together stay under 20 GiB, and a
-   build starts in RAM only if `/dev/shm` and the machine's available memory
-   both keep 16 GiB free for others. Otherwise the least recently used work
+2. **Within a budget.** All work directories together stay under 40 GiB while
+   builds run, and idle ones are trimmed back to 20 GiB (longest unused preview
+   first, never staging's) when a build ends. A build starts in RAM only if
+   `/dev/shm` and the machine's available memory both keep 16 GiB free for
+   others. Otherwise the least recently used work
    directories go first (a preview never pushes out staging), and if it still
    does not fit the build runs in `~/passionseed/web-deploy/work/` on disk:
    slower, same result. A `.next/cache` past 3 GiB starts again empty.
 3. **In a throwaway container** (`passionseed-csii-build-<slot>`, 16 CPUs,
    20 GB memory, no capabilities) that sees only that slot's work directory.
-   A cold build peaks at about 12.5 GiB of memory, a warm one at about 6.5.
+   A cold build peaks at about 12.5 GiB of memory, a warm one at about 11
+   (cgroup peak, page cache included).
    It runs `pnpm install --frozen-lockfile` and `pnpm build` with
    `CSII_STANDALONE=1`, which makes `next.config.mjs` emit a standalone server.
    A build that fails with a warm cache runs once more from an empty one.
@@ -77,6 +146,24 @@ stay off it:
    before the HTTPS route and slot JSON (`staging.json`, `pr-<number>.json`)
    move to it. Then the old container stops; its runtime stays on disk as the
    slot's previous deployment, and the one before it is deleted.
+
+### Builds side by side
+
+Staging has its own worker, and up to three previews build beside it, so a
+burst of pushes no longer waits in one line. Two warm builds side by side take
+as long as one alone (78 s each, measured on 14 December), so both PRs are live
+in about 80 seconds instead of 150.
+
+Memory decides how many run. With nothing else building, any build starts.
+Otherwise a build starts only if the machine's available memory, after the
+16 GiB kept free for others, has 10 GiB for it on top of what the running
+builds may still take (each build container's memory is read from its cgroup,
+so one that has just started counts in full). Two warm builds lower available
+memory by about 19 GiB together, so on a normal day that is two builds at once,
+more when CSII is quiet. A PR that waits shows "queued" and starts when a build
+ends; the log says `waiting for memory` once. Staging waits too, but it is
+asked first on every poll, so it goes ahead of queued previews. The limits are
+`PREVIEW_BUILDS`, `BUILD_RESERVE` and `RAM_BUDGET` at the top of `sync.py`.
 
 Both images and containers come from `Dockerfile`, a Node image with pnpm
 that `sync.py` builds once as `passionseed-csii-node:<hash of the file>`.
@@ -149,7 +236,7 @@ hostname to the staging container and to each deployed `pr-<number>` container.
 `sync.py` runs `cloudflare-gateway.py` after every deploy and after cleanup. The
 script rewrites the Nginx routes and keeps one proxied CNAME per deployed PR
 slot, pointing to the named `passionseed-csii-previews` tunnel. It removes the
-record when the PR closes, loses its label, or goes back to draft. It never
+record when the PR closes, goes idle, or is labeled `no-preview`. It never
 touches records that do not match `pr-<number>.passionseed.org` and the tunnel
 target. The `passionseed-web-cloudflare-gateway.path` user unit refreshes the
 staging route when `staging.json` changes.
@@ -170,12 +257,17 @@ One-time Cloudflare setup, already done for `passionseed.org`:
   `cloudflare-dns.json` with `zone_id` and `target` (`<tunnel-id>.cfargotunnel.com`).
   Without these two files the script routes PRs but skips DNS.
 
-When a preview is live, `sync.py` keeps one comment on the PR with its link
-and the latest commit. It comments only after the route and DNS record exist,
-because a browser that opened the link earlier can cache "site not found" for up
-to 30 minutes. This needs `github.token` in `~/passionseed/web-deploy/` (mode 600,
-a fine-grained token for `passionseed/web` with Pull requests read and write).
-Without it, previews work and no comment is posted.
+`sync.py` posts the link only after the route and DNS record exist, because a
+browser that opened it earlier can cache "site not found" for up to 30 minutes.
+The comment, checks and deployments need `github.token` in
+`~/passionseed/web-deploy/` (mode 600): a fine-grained token for
+`passionseed/web` with **Pull requests**, **Deployments** and **Commit
+statuses**, each read and write. With only Pull requests, the comment still
+works and the checks and deployments are skipped (the journal logs each
+refusal). Without the token, previews work, nothing is posted, and the
+`csii-redeploy` label does nothing. Which GitHub deployment belongs to which
+slot and commit is kept in `github-deployments.json`, so a restart keeps
+updating the same ones.
 
 The `Preview health` workflow opens staging through Cloudflare Access every 15
 minutes and fails after four tries over about three minutes. It uses an Access
@@ -183,8 +275,8 @@ service token, with its ID and secret in the repository secrets
 `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET`. The token has a policy on
 the staging and PR applications, so agent QA can use it too.
 
-The connector uses its own read-only credential file on CSII. Previews use
-placeholder backend settings, so login and real data do not work in them.
+The connector uses its own read-only credential file on CSII. For login and
+data on previews, see [Login and data](#login-and-data).
 
 ## Release
 

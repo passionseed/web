@@ -4,17 +4,25 @@
 import { ApplicationCommandOptionType, MessageFlags, Routes, type Client } from "discord.js";
 
 import { ELEMENT_LABELS, atBangkok } from "../../../../lib/elemental/core/index";
-import { CARD_HEIGHT, CARD_WIDTH } from "../../../../lib/elemental/island/card";
+import { elementalLayout } from "../../../../lib/elemental/island/layout";
+import { BOARD_HEIGHT } from "../board";
 import { SECTOR_ORDER, candidateSlots } from "../../../../lib/elemental/island/sectors";
 import type { ElementalApi } from "../api";
 import type { ElementalRuntime, RepliableInteraction } from "../context";
 import { COMMON } from "../copy/common";
 import { DEMO_DAY, SCHEDULE } from "../copy/schedule";
+import { FIRSTS_SHOWN, NEWS } from "../copy/news";
+import { BELL_KIND } from "../features/bell";
+import { ACTIONS as TESTER_ACTIONS } from "../features/tester";
 import type { ElementalEnv } from "../env";
 import { ELEMENTAL } from "../../../../components/hackathon/poster/elemental/facts";
 import {
+  CARD_BOARD_WIDTH,
   CARD_OVERRIDE,
+  FIRST_KIND,
+  FIRST_LEASE_SECONDS,
   GROUP_KIND,
+  MAX_IMAGE_BYTES,
   MISSED_KIND,
   PART_KIND,
   POST_NOW,
@@ -146,6 +154,9 @@ function fakeDb(clock: { now: number }, opts: { teams?: number; names?: (k: numb
         return { ...TOTALS, edition: args[0], day: args[1] };
       case "elemental_bot_teams_to_nudge":
         return opts.nudge ?? NUDGE_ROWS;
+      // The card's fresh board evidence read (evidenceSync.ts): nothing to change here.
+      case "elemental_bot_evidence_inputs":
+        return [];
       case "elemental_bot_post_claim": {
         const key = `${edition(args[0])}|${args[1]}|${args[2]}`;
         const lease = args[3] as number | null;
@@ -183,7 +194,7 @@ function fakeDb(clock: { now: number }, opts: { teams?: number; names?: (k: numb
 
 interface Sent {
   channelId: string;
-  body: { content?: string; allowed_mentions?: unknown; nonce?: string; enforce_nonce?: boolean; attachments?: unknown[] };
+  body: { content?: string; allowed_mentions?: unknown; nonce?: string; enforce_nonce?: boolean; attachments?: unknown[]; components?: unknown[] };
   files: { name: string; data: Buffer; contentType?: string }[];
 }
 
@@ -241,13 +252,41 @@ function setup(opts: { teams?: number; names?: (k: number) => string; nudge?: ty
   return { clock, at, rt, runtime, scheduler, fetchFn, ...db, ...discord };
 }
 
+/** A PNG's or a GIF's size from its header. */
 function pngSize(data: Buffer): { width: number; height: number } {
+  if (data.subarray(0, 6).toString("latin1") === "GIF89a") return { width: data.readUInt16LE(6), height: data.readUInt16LE(8) };
   expect(data.subarray(0, 8).equals(PNG_SIG)).toBe(true);
   return { width: data.readUInt32BE(16), height: data.readUInt32BE(20) };
 }
 
+/**
+ * The nightly card is ONE message with two files: the moving landscape island
+ * (as the 19:55 campfire post draws it) and the leaderboard as a still PNG, as
+ * wide as keeps the map's shape at the board's height.
+ */
+const LANDSCAPE = elementalLayout("landscape");
+const CARD_MAP = { width: LANDSCAPE.width, height: LANDSCAPE.height };
+const CARD_BOARD = { width: CARD_BOARD_WIDTH, height: BOARD_HEIGHT };
+
+/** The card's message carries exactly the map GIF then the board PNG, with valid signatures, sizes and alt text. */
+function expectSplitCard(post: Sent): void {
+  expect(post.files.map((f) => f.name)).toEqual(["card-map.gif", "card-board.png"]);
+  const [map, board] = post.files;
+  expect(map.data.subarray(0, 6).toString("latin1")).toBe("GIF89a");
+  expect(map.contentType).toBe("image/gif");
+  expect(board.data.subarray(0, 8).equals(PNG_SIG)).toBe(true);
+  expect(board.contentType).toBe("image/png");
+  expect(pngSize(map.data)).toEqual(CARD_MAP);
+  expect(pngSize(board.data)).toEqual(CARD_BOARD);
+  for (const f of post.files) expect(f.data.length).toBeLessThanOrEqual(MAX_IMAGE_BYTES);
+  expect(post.body.attachments).toEqual([
+    { id: 0, filename: "card-map.gif", description: SCHEDULE.cardMapAlt },
+    { id: 1, filename: "card-board.png", description: SCHEDULE.cardBoardAlt },
+  ]);
+}
+
 const inChannel = (sent: Sent[], channelId: string) => sent.filter((s) => s.channelId === channelId);
-const cards = (sent: Sent[]) => sent.filter((s) => s.files.some((f) => f.name.startsWith("card.")));
+const cards = (sent: Sent[]) => sent.filter((s) => s.files.some((f) => /^card[.-]/.test(f.name)));
 
 let errorSpy: jest.SpyInstance;
 beforeEach(() => {
@@ -275,10 +314,24 @@ describe("the 20:30 card", () => {
     expect(cards(s.sent)).toHaveLength(1);
     const card = cards(s.sent)[0];
     expect(card.channelId).toBe(CHANNEL.news);
-    expect(pngSize(card.files[0].data)).toEqual({ width: CARD_WIDTH, height: CARD_HEIGHT });
+    expectSplitCard(card);
     expect(card.body.allowed_mentions).toEqual({ parse: [] });
     expect(card.body.enforce_nonce).toBe(true);
     expect(card.body.nonce!.length).toBeLessThanOrEqual(25);
+  });
+
+  test("the card is ONE message with exactly two attachments: the map GIF, then the board PNG", async () => {
+    const s = setup();
+    s.at(EVENT_DAY, "20:30");
+    await s.scheduler().tick();
+    const sent = cards(s.sent);
+    expect(sent).toHaveLength(1);
+    expect(sent[0].files).toHaveLength(2);
+    expect(sent[0].body.attachments).toHaveLength(2);
+    expectSplitCard(sent[0]);
+    // The board keeps the map's shape (1600 x 1152) at its own height, so Discord shows the two side by side whole.
+    expect(CARD_BOARD_WIDTH).toBe(Math.round((BOARD_HEIGHT * 1600) / 1152));
+    expect(CARD_MAP).toEqual({ width: 1600, height: 1152 });
   });
 
   test("13:30Z is 20:30 Bangkok", async () => {
@@ -409,6 +462,16 @@ describe("the 20:30 card", () => {
 describe("card sources", () => {
   const webEnv = { cardUrl: "https://card.example.test/api/elemental/card", cardSecret: "test-secret" };
 
+  test("a web card is still one image, sent as it is", async () => {
+    const s = setup({ env: webEnv, fetch: async () => pngResponse(WEB_PNG) });
+    s.at(EVENT_DAY, "20:30");
+    await s.scheduler().tick();
+    const card = cards(s.sent)[0];
+    expect(card.files.map((f) => f.name)).toEqual(["card.png"]);
+    expect(card.files[0].data.equals(WEB_PNG)).toBe(true);
+    expect(card.body.attachments).toEqual([{ id: 0, filename: "card.png", description: SCHEDULE.cardAlt }]);
+  });
+
   test("the web card is used when ELEMENTAL_CARD_URL answers a PNG: secret header, edition and day, a timeout signal", async () => {
     const s = setup({ env: webEnv, fetch: async () => pngResponse(WEB_PNG) });
     s.at(EVENT_DAY, "20:30");
@@ -420,7 +483,7 @@ describe("card sources", () => {
     expect(init.signal).toBeInstanceOf(AbortSignal);
   });
 
-  test("a failed web card falls back to the pixel card", async () => {
+  test("a failed web card falls back to the bot's own card: the map and the board", async () => {
     for (const answer of [
       async () => new Response("down", { status: 503 }),
       async () => {
@@ -432,16 +495,16 @@ describe("card sources", () => {
       s.at(EVENT_DAY, "20:30");
       await s.scheduler().tick();
       expect(s.fetchFn).toHaveBeenCalled();
-      expect(pngSize(cards(s.sent)[0].files[0].data)).toEqual({ width: CARD_WIDTH, height: CARD_HEIGHT });
+      expectSplitCard(cards(s.sent)[0]);
     }
   });
 
-  test("no card URL: the pixel card, and nothing is fetched", async () => {
+  test("no card URL: the bot's own card (map and board), and nothing is fetched", async () => {
     const s = setup();
     s.at(EVENT_DAY, "20:30");
     await s.scheduler().tick();
     expect(s.fetchFn).not.toHaveBeenCalled();
-    expect(pngSize(cards(s.sent)[0].files[0].data)).toEqual({ width: CARD_WIDTH, height: CARD_HEIGHT });
+    expectSplitCard(cards(s.sent)[0]);
   });
 
   test("the override applies to its day only (card and opening), re-reading the kept message for a fresh link", async () => {
@@ -458,11 +521,12 @@ describe("card sources", () => {
     s.at(EVENT_DAY, "20:30");
     await poller.tick();
     expect(cards(s.sent)[0].files[0].data.equals(OVERRIDE_PNG)).toBe(true);
+    expect(cards(s.sent)[0].files).toHaveLength(1);
 
     s.at(NEXT_DAY, "20:30");
     await poller.tick();
     const next = cards(s.sent)[1];
-    expect(pngSize(next.files[0].data)).toEqual({ width: CARD_WIDTH, height: CARD_HEIGHT });
+    expectSplitCard(next);
   });
 });
 
@@ -481,7 +545,7 @@ describe("opening and campfire call", () => {
     expect(post.body.content).not.toContain("/join");
     expect(post.body.content).toContain("Discord");
     expect(post.body.content).toContain(`<#${CHANNEL.start_here}>`);
-    expect(pngSize(post.files[0].data)).toEqual({ width: 1600, height: 896 });
+    expect(pngSize(post.files[0].data)).toEqual({ width: 1600, height: 1152 });
   });
 
   test("call at 19:55: news call with the campfire link; island and legend in the campfire chat", async () => {
@@ -492,7 +556,9 @@ describe("opening and campfire call", () => {
     const call = inChannel(s.sent, CHANNEL.news).find((m) => m.body.content === SCHEDULE.call(CHANNEL.campfire));
     expect(call).toBeDefined();
     const campfire = inChannel(s.sent, CHANNEL.campfire);
-    expect(pngSize(campfire[0].files[0].data)).toEqual({ width: 1600, height: 896 });
+    expect(pngSize(campfire[0].files[0].data)).toEqual({ width: 1600, height: 1152 });
+    expect(campfire[0].files[0].name).toBe("island.gif");
+    expect(campfire[0].body.content).toContain("https://passionseed.org/hackathon/island");
     const legend = campfire.slice(1).map((m) => m.body.content).join("\n");
     for (const row of s.rows) {
       expect(legend).toContain(`${String(row.slot).padStart(2, "0")} · ${ELEMENT_LABELS[row.element].th} · ${row.project_name}`);
@@ -542,6 +608,9 @@ describe("the 21:00 check-in nudge (founder decision 2026-11-30)", () => {
       expect(m.body.content).not.toMatch(/<@/);
       expect(m.body.enforce_nonce).toBe(true);
       expect(m.body.nonce!.length).toBeLessThanOrEqual(25);
+      // One check-in button, the same action as /checkin.
+      expect(JSON.stringify(m.body.components)).toContain(`"custom_id":"el|${TESTER_ACTIONS.checkin}"`);
+      expect(JSON.stringify(m.body.components)).toContain(SCHEDULE.nudgeButton);
     }
     expect(nudges(inChannel(s.sent, CHANNEL.news))).toHaveLength(0);
 
@@ -620,7 +689,7 @@ describe("Demo Day (founder decision 2026-11-30)", () => {
     expect(post.channelId).toBe(CHANNEL.news);
     expect(post.body.content).toBe(SCHEDULE.demo({ helped: 1234, helpedToday: 56, checkedIn: 27, teamsTotal: 30, topElement: "fire", levels: TOTALS.levels }));
     expect(post.body.content).toContain("1234");
-    expect(pngSize(post.files[0].data)).toEqual({ width: CARD_WIDTH, height: CARD_HEIGHT });
+    expectSplitCard(post);
     expect(s.posts.get(`elemental-2026|${GROUP_KIND.demo}|${DEMO_DAY_DATE}`)?.status).toBe("sent");
   });
 
@@ -983,5 +1052,134 @@ describe("/el post-now and /el card-override", () => {
       await poller.tick();
     }
     expect(s.createDM).not.toHaveBeenCalled();
+  });
+});
+
+describe("news digest (ELEMENTAL_NEWS_DIGEST, HAC-120)", () => {
+  const ON = { env: { newsDigest: [GUILD] } };
+  const litTeams = (rows: { team_id: string; lit: boolean }[]) => rows.filter((r) => r.lit).map((r) => r.team_id);
+
+  test("off (unset): the 20:30 card keeps today's caption and claims no team's bell", async () => {
+    const s = setup();
+    s.at(EVENT_DAY, "20:30");
+    await s.scheduler().tick();
+    const card = cards(s.sent)[0];
+    expect(card.body.content!.startsWith(SCHEDULE.caption({ ...{ helped: 1234, helpedToday: 56, checkedIn: 27, teamsTotal: 30, topElement: "fire", levels: TOTALS.levels } }).split("\n")[0])).toBe(true);
+    expect(card.body.content).not.toContain(NEWS.head(EVENT_DAY));
+    expect(s.calls.filter((c) => c.fn === "elemental_bot_post_claim" && c.args[1] === FIRST_KIND)).toHaveLength(0);
+  });
+
+  test("on: ONE news post at 20:30 with the card images, where teams stand, the new first testers and one next step", async () => {
+    const s = setup(ON);
+    s.at(NEXT_DAY, "20:30");
+    await s.scheduler().tick();
+    const news = inChannel(s.sent, CHANNEL.news);
+    // The 19:55 call and the 20:30 digest: nothing else in news.
+    expect(news).toHaveLength(2);
+    const digest = cards(s.sent);
+    expect(digest).toHaveLength(1);
+    expectSplitCard(digest[0]);
+    const text = digest[0].body.content!;
+    expect(text.startsWith(NEWS.head(NEXT_DAY))).toBe(true);
+    const lit = litTeams(s.rows);
+    expect(text).toContain(NEWS.withTester(lit.length, TOTALS.teams_total));
+    expect(text).toContain(NEWS.firstsHead);
+    expect((text.match(/^• /gm) ?? []).length).toBe(Math.min(lit.length, FIRSTS_SHOWN));
+    if (lit.length > FIRSTS_SHOWN) expect(text).toContain(NEWS.firstsMore(lit.length - FIRSTS_SHOWN));
+    expect(text).toContain(NEWS.step.board.split(" ")[0]);
+    expect(text).toContain(NEWS.countdown(NEXT_DAY));
+    expect(text.length).toBeLessThanOrEqual(2000);
+    expect(digest[0].body.allowed_mentions).toEqual({ parse: [] });
+    // Every named team's bell claim is now sent: the bell never posts it later.
+    for (const id of lit) expect(s.posts.get(`elemental-2026|${BELL_KIND}|${id}`)?.status).toBe("sent");
+  });
+
+  test("on: a team already rung (or named) is not named again the next night", async () => {
+    const s = setup(ON);
+    const [first, ...rest] = litTeams(s.rows);
+    s.posts.set(`elemental-2026|${BELL_KIND}|${first}`, { status: "sent", claimedAt: s.clock.now });
+    s.at(EVENT_DAY, "20:30");
+    await s.scheduler().tick();
+    const night1 = cards(s.sent)[0].body.content!;
+    expect((night1.match(/^• /gm) ?? []).length).toBe(Math.min(rest.length, FIRSTS_SHOWN));
+
+    s.at(NEXT_DAY, "20:30");
+    await s.scheduler().tick();
+    const night2 = cards(s.sent)[1].body.content!;
+    expect(night2).not.toContain(NEWS.firstsHead);
+    expect(night2).toContain(NEWS.withTester(rest.length + 1, TOTALS.teams_total));
+  });
+
+  test("on: a digest that fails to send releases its teams, and the retry names them once", async () => {
+    const s = setup(ON);
+    s.failing.add(CHANNEL.news);
+    s.at(EVENT_DAY, "20:30");
+    const poller = s.scheduler();
+    await poller.tick();
+    expect(cards(s.sent)).toHaveLength(0);
+    const lit = litTeams(s.rows);
+    for (const id of lit) expect(s.posts.get(`elemental-2026|${BELL_KIND}|${id}`)?.status).toBe("failed");
+    s.failing.delete(CHANNEL.news);
+    s.at(EVENT_DAY, "20:31");
+    await poller.tick();
+    expect(cards(s.sent)).toHaveLength(1);
+    expect((cards(s.sent)[0].body.content!.match(/^• /gm) ?? []).length).toBe(Math.min(lit.length, FIRSTS_SHOWN));
+  });
+
+  test("on: a team whose claim was left by a crash is named the next night, after the lease", async () => {
+    const s = setup(ON);
+    const [stuck] = litTeams(s.rows);
+    // A digest claimed this team at 20:30 on day 1 and the process died before the mark.
+    s.posts.set(`elemental-2026|${BELL_KIND}|${stuck}`, { status: "claimed", claimedAt: atBangkok(EVENT_DAY, "20:30").getTime() });
+    s.at(NEXT_DAY, "20:30");
+    await s.scheduler().tick();
+    const claims = s.calls.filter((c) => c.fn === "elemental_bot_post_claim" && c.args[1] === FIRST_KIND);
+    expect(claims.every((c) => c.args[3] === FIRST_LEASE_SECONDS)).toBe(true);
+    expect(s.posts.get(`elemental-2026|${BELL_KIND}|${stuck}`)?.status).toBe("sent");
+  });
+
+  test("on: a first-tester claim that errors is marked failed and the digest still goes", async () => {
+    const s = setup(ON);
+    const [broken] = litTeams(s.rows);
+    const call = s.api.call as jest.Mock;
+    const real = call.getMockImplementation()!;
+    call.mockImplementation(async (fn: string, ...args: unknown[]) => {
+      if (fn === "elemental_bot_post_claim" && args[1] === FIRST_KIND && args[2] === broken) {
+        await real(fn, ...args);
+        throw new Error("connection reset");
+      }
+      return real(fn, ...args);
+    });
+    s.at(EVENT_DAY, "20:30");
+    await s.scheduler().tick();
+    expect(cards(s.sent)).toHaveLength(1);
+    expect(s.posts.get(`elemental-2026|${BELL_KIND}|${broken}`)?.status).toBe("failed");
+  });
+
+  test("on: 175 teams with long names, all new, still one message under 2,000 characters", async () => {
+    const s = setup({ ...ON, teams: 175, names: (k) => `${"ชื่อโปรเจกต์ที่ยาวมาก".repeat(6)} ${k}` });
+    s.at(EVENT_DAY, "20:30");
+    await s.scheduler().tick();
+    const text = cards(s.sent)[0].body.content!;
+    expect(text.length).toBeLessThanOrEqual(2000);
+    expect((text.match(/^• /gm) ?? []).length).toBe(FIRSTS_SHOWN);
+  });
+
+  test("on only in the rehearsal server: the real server keeps today's caption", async () => {
+    const s = setup({ env: { newsDigest: [REHEARSAL] } });
+    s.at(EVENT_DAY, "20:30");
+    await s.scheduler().tick();
+    expect(inChannel(cards(s.sent), CHANNEL.news)[0].body.content).not.toContain(NEWS.head(EVENT_DAY));
+  });
+
+  test("on: the Demo Day post is unchanged", async () => {
+    const s = setup(ON);
+    s.at(DEMO_DAY_DATE, "12:00");
+    await s.scheduler().tick();
+    expect(inChannel(s.sent, CHANNEL.news)[0].body.content!.startsWith(SCHEDULE.demo({ helped: 0, helpedToday: 0, checkedIn: 0, teamsTotal: 0, topElement: null, levels: {} }).split("\n")[0])).toBe(true);
+  });
+
+  test("the digest claims under the bell's own kind", () => {
+    expect(FIRST_KIND).toBe(BELL_KIND);
   });
 });

@@ -3,13 +3,14 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { ELEMENT_CHAPTERS, elementLabel } from "@/components/hackathon/elemental/media";
-import { SignOutToDiscord } from "@/components/hackathon/elemental/team-evidence/SignOutToDiscord";
-import { TeamEvidenceNotice, TeamEvidenceResult } from "@/components/hackathon/elemental/team-evidence/TeamEvidenceList";
+import { StaffMenu } from "@/components/hackathon/elemental/staff/StaffMenu";
+import { MentorGate } from "@/components/hackathon/elemental/team-evidence/MentorGate";
+import { TeamEvidenceResult } from "@/components/hackathon/elemental/team-evidence/TeamEvidenceList";
 import { EL_FONT, EL_GROUND } from "@/components/hackathon/poster/elemental/brand";
 import { ELEMENT_KEYS, isElementKey, type ElementKey } from "@/lib/elemental/core/elements";
 import { EVIDENCE_COPY as C } from "@/lib/hackathon/elemental/team-evidence-copy";
 import { ELEMENTAL_EVENT_EDITION } from "@/lib/supabase/elemental";
-import { checkMentorAccess, type MentorRefusal } from "@/lib/supabase/elemental-mentor-access";
+import { checkMentorAccess } from "@/lib/supabase/elemental-mentor-access";
 import { loadTeamEvidence } from "@/lib/supabase/elemental-team-evidence";
 import { createClient } from "@/utils/supabase/server";
 
@@ -22,13 +23,14 @@ export const metadata: Metadata = {
 };
 
 const PATH = "/hackathon/elemental/team-boards";
-const SIGN_IN_HREF = `/login?next=${encodeURIComponent(PATH)}`;
 const G = EL_GROUND;
 
-function Shell({ children }: { children: ReactNode }) {
+/** `menu` only once the access check has passed: a refused visitor gets the gate alone. */
+function Shell({ children, menu = false }: { children: ReactNode; menu?: boolean }) {
   return (
     <main className="min-h-screen" style={{ background: G.bg, color: G.text, fontFamily: EL_FONT.body }}>
-      <div className="mx-auto max-w-[640px] px-5 pb-16 pt-8" lang="th">
+      <div className="mx-auto max-w-[640px] px-5 pb-16 pt-6" lang="th">
+        {menu && <StaffMenu current="boards" className="mb-6" />}
         <p className="text-[15px]" style={{ fontFamily: EL_FONT.mono, color: G.fine }}>
           Elemental Hackathon
         </p>
@@ -38,35 +40,6 @@ function Shell({ children }: { children: ReactNode }) {
         {children}
       </div>
     </main>
-  );
-}
-
-function Gate({ reason }: { reason: MentorRefusal }) {
-  if (reason === "signed_out") {
-    return (
-      <div className="mt-6">
-        <p className="text-[18px]" style={{ fontWeight: 500 }}>
-          {C.gate.signedOutTitle}
-        </p>
-        <p className="mt-1 text-[17px] leading-[1.55]" style={{ color: G.secondary }}>
-          {C.gate.signedOut}
-        </p>
-        <Link
-          href={SIGN_IN_HREF}
-          className="mt-5 flex min-h-[56px] w-full items-center justify-center px-4 text-[18px]"
-          style={{ background: G.action, color: G.actionInk, fontWeight: 500 }}
-        >
-          {C.gate.signIn}
-        </Link>
-      </div>
-    );
-  }
-  const text = { no_discord: C.gate.noDiscord, not_member: C.gate.notMember, no_role: C.gate.noRole, unavailable: C.gate.unavailable }[reason];
-  return (
-    <div className="mt-6">
-      <TeamEvidenceNotice alert={reason === "unavailable"}>{text}</TeamEvidenceNotice>
-      {reason === "no_discord" && <SignOutToDiscord next={SIGN_IN_HREF} label={C.gate.signIn} />}
-    </div>
   );
 }
 
@@ -115,7 +88,7 @@ export default async function TeamBoardsPage({ searchParams }: { searchParams: P
   if (!access.ok) {
     return (
       <Shell>
-        <Gate reason={access.reason} />
+        <MentorGate reason={access.reason} path={PATH} />
       </Shell>
     );
   }
@@ -126,7 +99,7 @@ export default async function TeamBoardsPage({ searchParams }: { searchParams: P
   const result = await loadTeamEvidence({ edition: ELEMENTAL_EVENT_EDITION, element, audience: "mentor" });
 
   return (
-    <Shell>
+    <Shell menu>
       <p className="mt-2 text-[16px] leading-[1.5]" style={{ color: G.secondary }}>
         {C.mentorLead}
       </p>

@@ -7,6 +7,7 @@
  * without an import cycle. Pure and deterministic; no fonts.
  */
 import { ELEMENTAL_PALETTE, ELEMENTAL_SPRITES } from "../../../bot/assets/elemental/sprites";
+import { TERRAIN_PALETTE, TERRAIN_SPRITES } from "../../../bot/assets/elemental/terrain";
 import { PALETTE, SPRITES } from "../../../bot/assets/island/sprites";
 import { RenderError } from "../../../bot/src/quests/island/scene";
 
@@ -46,10 +47,12 @@ function decode(rows: readonly string[], palette: Readonly<Record<string, string
   return { w, h: rows.length, px };
 }
 
-/** The rows of a sprite: Elemental's own first, then SHIFT's island art. */
+/** The rows of a sprite: Elemental's own first, then the country's terrain art, then SHIFT's island art. */
 function spriteRows(name: string): { rows: readonly string[]; palette: Readonly<Record<string, string>> } | null {
   const own = Object.prototype.hasOwnProperty.call(ELEMENTAL_SPRITES, name) ? ELEMENTAL_SPRITES[name] : undefined;
   if (own?.length) return { rows: own, palette: ELEMENTAL_PALETTE };
+  const terrain = Object.prototype.hasOwnProperty.call(TERRAIN_SPRITES, name) ? TERRAIN_SPRITES[name] : undefined;
+  if (terrain?.length) return { rows: terrain, palette: TERRAIN_PALETTE };
   const shift = Object.prototype.hasOwnProperty.call(SPRITES, name) ? SPRITES[name] : undefined;
   if (shift?.length) return { rows: shift, palette: PALETTE };
   return null;

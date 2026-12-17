@@ -209,6 +209,15 @@ async function canvasPins(rt: ElementalRuntime, channelId: string): Promise<Canv
   return pins;
 }
 
+/**
+ * The team's whiteboard link: the bot's newest canvas pin in the team's text
+ * channel (the team board syncTeamBoard links, or a /canvas link), or null.
+ * Throws when the pins cannot be read. Used by features/vcboard.ts.
+ */
+export async function teamCanvasUrl(rt: ElementalRuntime, channelId: string): Promise<string | null> {
+  return (await canvasPins(rt, channelId))[0]?.url ?? null;
+}
+
 /** Whether a message's components already hold the interview button. */
 function hasInterviewButton(components: unknown): boolean {
   return JSON.stringify(components ?? []).includes(JSON.stringify(INTERVIEW_OPEN_ID));

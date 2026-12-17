@@ -50,6 +50,14 @@ describe("parseQaFeed", () => {
     expect(parseQaFeed(null)).toEqual([]);
   });
 
+  it("keeps a poster path under /hackathon/poster/ and drops anything else", () => {
+    const base = { org: "a-org", name: "A", element: "air", startsAt: "2026-12-06T10:00:00+07:00", minutes: 60 };
+    const [kept] = parseQaFeed({ sessions: [{ ...base, posterPath: "/hackathon/poster/elemental/qa/sheets/qa-a-org.webp" }] });
+    expect(kept.posterPath).toBe("/hackathon/poster/elemental/qa/sheets/qa-a-org.webp");
+    const [dropped] = parseQaFeed({ sessions: [{ ...base, posterPath: "https://evil.test/x.webp" }] });
+    expect("posterPath" in dropped).toBe(false);
+  });
+
   it("groups by element in the fixed order", () => {
     const grouped = qaByElement([{ element: "fire" as const }, { element: "water" as const }, { element: null }]);
     expect([...grouped.keys()]).toEqual(["water", "fire"]);

@@ -17,13 +17,15 @@ export { RULE, Tag } from "./kit-ui";
 
 const PLATE = "/hackathon/poster/elemental/plate-key-blue.png";
 
-export function OwnerFrame({ tag, children }: { tag: string; children: ReactNode }) {
+/** overflow-x-clip, not hidden: hidden would make <main> a scroll box and break sticky bars inside it. */
+/** `quiet`: a near-solid veil for work pages (the judge desk), so the plate never competes with the text. */
+export function OwnerFrame({ tag, children, quiet = false }: { tag: string; children: ReactNode; quiet?: boolean }) {
   return (
-    <main className={`${trirong.variable} relative min-h-screen overflow-x-hidden`} style={{ backgroundColor: EL.char, color: EL.cream, fontFamily: EL_FONT.display }}>
+    <main className={`${trirong.variable} relative min-h-screen overflow-x-clip`} style={{ backgroundColor: EL.char, color: EL.cream, fontFamily: EL_FONT.display }}>
       {/* The key plate behind a dark veil, then grain, fixed while the page scrolls. */}
       <div className="pointer-events-none fixed inset-0" aria-hidden="true">
         <Image src={PLATE} alt="" fill sizes="100vw" className="object-cover" />
-        <div className="absolute inset-0" style={{ backgroundColor: EL.char, opacity: 0.82 }} />
+        <div className="absolute inset-0" style={{ backgroundColor: EL.char, opacity: quiet ? 0.95 : 0.82 }} />
         <svg className="absolute inset-0 h-full w-full" style={{ opacity: 0.16, mixBlendMode: "screen" }}>
           <filter id="owner-kit-grain">
             <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7" />

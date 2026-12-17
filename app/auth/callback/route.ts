@@ -11,16 +11,19 @@ import { isShiftPath, shiftJoinPath, tokenFromShiftJoinPath } from "@/lib/shift/
 import { shiftDiscordAuthError } from "@/lib/shift/discordAuth";
 import { safeRedirectPath } from "@/lib/security/redirects";
 import { createClient } from "@/utils/supabase/server";
-import { completeElementalDiscordLink } from "@/lib/hackathon/elemental/discordJoin";
+import { completeElementalDiscordFromAccount, completeElementalDiscordLink } from "@/lib/hackathon/elemental/discordJoin";
 import {
   DISCORD_LINK_STATE_COOKIE,
   discordLinkStateCookieOptions,
 } from "@/lib/hackathon/elemental/discord-link-state";
 import {
-  elementalJoinPath,
+  ELEMENTAL_DISCORD_PAGE,
+  elementalLinkReturnPath,
+  isElementalDiscordPage,
   isHackathonPath,
   tokenFromElementalJoinPath,
 } from "@/lib/hackathon/elemental/discordLink";
+import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 import { hasHackathonRegistration } from "@/lib/hackathon/elemental/onboardExempt";
 
 type PendingCookie = {
@@ -132,10 +135,23 @@ export async function GET(request: Request) {
           providerToken: data.session.provider_token,
           linkState: cookieStore.getAll().find((c) => c.name === DISCORD_LINK_STATE_COOKIE)?.value ?? null,
         });
-        const target = new URL(elementalJoinPath(elementalToken), origin);
+        const target = new URL(elementalLinkReturnPath(next, elementalToken), origin);
         target.searchParams.set("discord", outcome);
         // The state is single use either way: drop the cookie.
         pendingCookies.push({ name: DISCORD_LINK_STATE_COOKIE, value: "", options: discordLinkStateCookieOptions(0) });
+        return redirectWithCookies(target, pendingCookies);
+      }
+
+      // The permanent Discord link (HAC-117): a Discord sign-in there finishes
+      // the account's paid sign-up (link, server, team room) in the same trip.
+      if (isElementalDiscordPage(next)) {
+        const outcome = await completeElementalDiscordFromAccount({
+          user: data.user,
+          providerToken: data.session.provider_token,
+          eventSlug: ELEMENTAL.slug,
+        });
+        const target = new URL(ELEMENTAL_DISCORD_PAGE, origin);
+        if (outcome) target.searchParams.set("discord", outcome);
         return redirectWithCookies(target, pendingCookies);
       }
 
@@ -227,7 +243,7 @@ export async function GET(request: Request) {
   // reason it can show, instead of the generic error page.
   const failedElementalToken = tokenFromElementalJoinPath(next);
   if (failedElementalToken) {
-    const retry = new URL(elementalJoinPath(failedElementalToken), origin);
+    const retry = new URL(elementalLinkReturnPath(next, failedElementalToken), origin);
     const reason = shiftDiscordAuthError(searchParams);
     // Linking a Discord the signed-in account already has: nothing failed, so
     // finish the sign-up with the session instead (no provider token, so the
@@ -257,6 +273,13 @@ export async function GET(request: Request) {
       reason === "discord_email" ? "email" : reason === "discord_identity_exists" && !toSelf ? "identity_taken" : "auth"
     );
     return NextResponse.redirect(retry);
+  }
+
+  // A refused Discord sign-in on the permanent link: back there with a reason it can show.
+  if (isElementalDiscordPage(next)) {
+    const back = new URL(ELEMENTAL_DISCORD_PAGE, origin);
+    back.searchParams.set("discord", shiftDiscordAuthError(searchParams) === "discord_email" ? "email" : "auth");
+    return NextResponse.redirect(back);
   }
 
   const nextPath = next.split(/[?#]/)[0];

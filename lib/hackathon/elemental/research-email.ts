@@ -32,7 +32,12 @@ export const PARENT_EMAIL_BUTTON = "เปิดหน้าขอความ�
  * act, so opening the link only shows the page. The full notice and the
  * optional research question are on the page.
  */
-export function buildElementalParentEmail(input: { nickname: string; url: string; until: string }): {
+export function buildElementalParentEmail(input: {
+  nickname: string;
+  url: string;
+  /** Staff's broadcast to parents who haven't answered: says older links may be dead, with its own subject so it isn't buried in an old thread. */
+  reminder?: boolean;
+}): {
   subject: string;
   html: string;
 } {
@@ -47,10 +52,15 @@ export function buildElementalParentEmail(input: { nickname: string; url: string
     )
     .join("");
   return {
-    subject: `ขอความยินยอมจากผู้ปกครองของ ${input.nickname}: ${ELEMENTAL.edition} Hackathon`,
+    subject: `${input.reminder ? "ลิงก์ใหม่ ใช้ได้ตลอด: " : ""}ขอความยินยอมจากผู้ปกครองของ ${input.nickname}: ${ELEMENTAL.edition} Hackathon`,
     html: `
       <div style="font-family:Arial,sans-serif;font-size:16px;line-height:1.6;color:${INK};max-width:560px">
-        <p style="${P}">สวัสดีค่ะ</p>
+        <p style="${P}">สวัสดีค่ะ</p>${
+          input.reminder
+            ? `
+        <p style="${P}">ลิงก์ในอีเมลฉบับก่อนอาจใช้ไม่ได้แล้ว ขอโทษด้วยค่ะ ใช้ลิงก์ในอีเมลนี้แทนได้เลยค่ะ</p>`
+            : ""
+        }
         <p style="${P}">${who} สมัคร ${ELEMENTAL.edition} Hackathon แล้วค่ะ เนื่องจากอายุยังไม่ถึง ${ADULT_AGE} ปี จึงต้องได้รับความยินยอมจากผู้ปกครองก่อน ทีมถึงจะส่งผลงานได้ค่ะ</p>
         <table role="presentation" cellpadding="0" cellspacing="0" style="border-collapse:collapse;width:100%;border-top:1px solid ${RULE};margin:16px 0">${rows}
         </table>
@@ -61,7 +71,7 @@ export function buildElementalParentEmail(input: { nickname: string; url: string
             </td>
           </tr>
         </table>
-        <p style="${P}font-size:14px;color:${SOFT}">ในหน้านั้นกด &ldquo;${PARENT_AGREE_LABEL}&rdquo; ครั้งเดียวก็เสร็จค่ะ การเปิดลิงก์อย่างเดียวยังไม่นับเป็นการยินยอม ลิงก์ใช้ได้ถึง ${escapeHtml(input.until)} ค่ะ</p>
+        <p style="${P}font-size:14px;color:${SOFT}">ในหน้านั้นกด &ldquo;${PARENT_AGREE_LABEL}&rdquo; ครั้งเดียวก็เสร็จค่ะ การเปิดลิงก์อย่างเดียวยังไม่นับเป็นการยินยอม ลิงก์นี้ไม่หมดอายุ ส่งมาอีกกี่ครั้งก็เป็นลิงก์เดิมค่ะ</p>
         <p style="${P}font-size:13px;color:${SOFT}">ถ้าคุณไม่ได้เป็นผู้ปกครองของ ${who} ไม่ต้องทำอะไรค่ะ หรือแจ้งเราทางไลน์ ${escapeHtml(SHIFT_PAYMENT.lineId)} ได้ค่ะ</p>
       </div>
     `,

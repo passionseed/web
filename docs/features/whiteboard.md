@@ -87,6 +87,12 @@ again afterwards.
   `realtime.send` (migration `20261202180000_elemental_canvas_broadcast.sql`). A `saved` notice
   first sorts any scene that is still waiting for the next frame, so canvas notes sent with it are
   fetched at once.
+- **When saves fail:** the browser keeps its localStorage backup and retries with exponential
+  backoff and full jitter (2 s base, doubling, 60 s cap, reset on success; `lib/whiteboard/save-retry.ts`),
+  so boards don't all retry in step after an outage. The save route gives up after 6 s, well inside
+  Vercel's 10 s limit, and answers 503 with `Retry-After` (also for statement timeouts, 57014, and
+  PostgREST pool timeouts, PGRST003); the browser waits at least that long, plus jitter. Ctrl+S
+  still saves at once.
 - **Keeping it smooth:** every Excalidraw update re-renders the whole editor, and its
   `onChange` fires on every one (each cursor, each frame of a drag). So incoming cursors and
   edits are applied at most once per animation frame, the localStorage backup runs at most
@@ -326,15 +332,24 @@ Canvas, so mentors (and an AI reading the board) can follow each student without
     version comes back. What only Postgres knows (who is on the board, who started a project)
     arrives in its answer to the save.
   - **Live edits from others**: a live edit says who sent it, but the sender writes that, so it
-    proves nothing. Live edits that touch a canvas are not shown as they arrive: the browser waits
-    for the sender's `saved` notice (or 6 seconds) and then shows the copy Postgres saved
-    (`POST /api/whiteboards/<id>/elements`). An element that has touched a canvas stays on this
-    path for the session, so a fake live edit cannot move it out first. So teammates see each
-    other's canvas edits a moment after the writer pauses (the save waits 1.2 seconds for typing to
-    stop), not keystroke by keystroke. Cursors and everything outside canvases stay live. The cost:
-    two teammates changing the same element within those seconds (one drags the canvas while the
-    other types in a note on it) are more likely to overwrite each other, since the element with
-    more changes wins.
+    proves nothing. Live edits that touch a canvas are never trusted as they arrive: the browser
+    waits for the sender's `saved` notice (or 6 seconds) and then fetches the copy Postgres saved
+    (`POST /api/whiteboards/<id>/elements`), which replaces whatever it showed. Meanwhile, an edit
+    whose claimed sender may change every canvas the element has touched (the team, the owner or
+    a moderator) is shown at once as a *provisional* copy, so a teammate's drag or typing moves
+    live (from 2026-12-06; before, it showed only after the writer paused for 1.2 seconds and
+    saved, which students called lag). A provisional copy is locked, never saved or sent on from
+    this browser, and nobody here can edit it (an edit on it is put back), so a forged copy is
+    never saved under someone else's name. The Elemental layout fixes and canvas refit wait until
+    it is confirmed. If no saved copy confirms it within 30 seconds of the last live edit (or 60
+    seconds from the first), the trusted copy comes back (a note never saved is removed), and that
+    element is not shown early again until a saved copy arrives. So a tampered client can at worst
+    make a fake edit show for up to a minute on others' screens, never stored. A canvas's own
+    frame (its owner and team) is never shown early. Edits
+    claimed by someone outside the canvas, and edits into a canvas this browser does not trust
+    yet, are not shown until saved. An element that has touched a canvas stays on this path for
+    the session, so a fake live edit cannot move it out first. Cursors and everything outside
+    canvases stay live, and edits go out at most every 40 ms.
   Canvases from before owners existed fall back to their creator. Things lying on top of a
   canvas without being in it are not read as part of the project.
 - **Projects across boards:** `whiteboard_projects` records who started each project id. The id
@@ -460,6 +475,22 @@ copies the two typefaces over.
   runs, and taken back after. The image dialog copies the app state as it opens, so it is
   closed and reopened once with the colour in place. Thumbnails pass it in themselves
   (`boardThumbnail`). The same hook puts the canvas back after "Reset the canvas".
+- **Opening view** (`fitOnOpen` in `focusElement.ts`): without `?focus` or a template, a board
+  that still reads at 25% or more opens fitted and centred (an Elemental team board on a laptop
+  opens at about 29% with all six columns). Phones and huge boards keep Excalidraw's opening.
+  It sets `zoom` and `scroll` itself, because `scrollToContent({ fitToViewport })` rounds the
+  zoom down to a 10% step (29% became 20%).
+- **Main menu:** Excalidraw's own items are English only, so ours open the same dialogs under
+  bilingual labels (`openDialog` with `imageExport`, `jsonExport`, `help`; search is the
+  default sidebar's `search` tab). "Reset the canvas" shows only to the owner and moderators.
+- **Save status** (`SaveStatus` in `BoardChrome.tsx`): offline, then a failing save, then
+  connecting, then saving or saved. Offline and a failing save show their words beside the icon
+  (`.wb-status--text`), since phones have no hover; connecting has its own icon.
+- **Share vs people:** only the owner gets the bloom **แชร์** (it opens link settings). Everyone
+  else gets a plain **คนในบอร์ด** button for the member list. The title card on the left takes
+  whatever width the right card leaves: `PeopleCorner` measures itself into `--wb-right-w`.
+- Panels that fetch (version history, comments) keep loading, failed (with a retry) and empty
+  apart; a failed fetch never reads as "nothing yet".
 - A person's avatar ring (indigo, vermilion or ultramarine) comes from their id
   (`chrome/ring.ts`), so it is the same in the people card and in games.
 - Hover styles sit inside `@media (hover: hover)`; touch gets `:active`. Controls are 44px
@@ -486,6 +517,11 @@ copies the two typefaces over.
   `components/whiteboard/wheelBridge.ts` passes wheels over anything marked `WHEEL_THROUGH`
   (and frame names) to the canvas, and stops a pinch over our panels from zooming the page.
   Mark new chips with it; leave it off anything that scrolls.
+- `scrollToContent(..., { fitToViewport: true })` floors the zoom to 10% steps. When the exact
+  fit matters, compute it and set `appState.zoom` and `scrollX`/`scrollY` with `updateScene`
+  (a scene point is drawn at `(x + scrollX) * zoom`).
+- Excalidraw's hint line (`.HintViewer`) and the empty board's menu arrow hint are English only.
+  The hint is hidden on touch, where it also ran under the title card; the arrow is hidden.
 - Excalidraw's Library button is hidden (`.default-sidebar-trigger` in `whiteboard.css`): it
   opened a second right-hand panel next to the board kit. The kit's **สร้าง** tab opens the
   Library instead (`toggleSidebar({ name: "default", tab: "library" })`).
@@ -596,6 +632,17 @@ for parked ideas), ให้เขาลองใช้ (test, where /tester not
 evidence codes are shown to students. Each column starts with fill-in notes ("…" blanks, tagged
 `customData.template`); a note still reading as its template counts for nothing.
 
+Every column has an **อ่านก่อนทำ** chip on its title row, for everyone who can see the board
+(`components/whiteboard/shift/ColumnGuideLayer.tsx`, from 2026-12-06). It opens that step's guide on
+one flat panel: why it matters, three or four steps (the Mom Test rules for interviews, system
+mapping for the problem map), and one prompt. **เปิดใน ChatGPT** opens `chatgpt.com/?q=…` with it
+(copied too, in case ChatGPT opens empty). The prompt makes ChatGPT a coach: it teaches the idea in
+about five minutes, asks about the student's own team, has them try it and only points out
+mistakes, never writes their questions, summaries or picks, and ends with one thing to do today
+(Big: "dont put food in their mouth"). Nothing from the board goes out. A vermilion dot marks
+guides this browser has not opened. Copy lives in `lib/elemental/board/guides.ts` and is a draft
+until the Thai review.
+
 Generic pieces the columns use, for any project canvas:
 
 - A zone may carry its own note (`customData.note`: text and colour) and title. **+ เพิ่ม**
@@ -608,3 +655,20 @@ Generic pieces the columns use, for any project canvas:
 
 Boards are group spaces. Every member sees the full member list, comments are visible to
 everyone on the board, and admins can open any board read-only. There is no private chat.
+
+## Screenshots without signing in (for design reviews)
+
+Every board page needs a PassionSeed account, so agents can't open a real one with a fresh
+browser. What worked for HAC-119 (2026-12-07), kept out of the repo:
+
+- A throwaway page under a public prefix, such as `app/hackathon/zz-wb-preview/page.tsx`
+  (`/hackathon` is public in `utils/supabase/public-routes.ts`; a folder starting with `_` is
+  private in the App Router and 404s). It renders `<WhiteboardRoom>` with a fake
+  `WhiteboardDetail` built from `buildTeamFrame` (`lib/elemental/board/frame.ts`) and returns
+  `notFound()` in production.
+- A small client component that replaces `window.fetch` for the fake board id only
+  (`/versions`, `/comments`, `/people`, `PATCH` save), so panels show content, and
+  `?net=fail` answers 503 to show the failing-save state. Nothing reaches Supabase.
+- Realtime never connects there, so the save icon stays on "connecting"; judge it from code.
+- `agent-browser set viewport 390 844 3` for phones; Excalidraw's main menu stays open on
+  phones after Escape, so close it with its trigger before the next shot.

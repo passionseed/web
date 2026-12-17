@@ -11,6 +11,7 @@ import { ELEMENTAL, prizeTotal, thaiDayRange } from "@/components/hackathon/post
 import { deadlineLineTh } from "./countdown";
 import { GlyphTitle } from "./GlyphTitle";
 import { KEY_VISUAL_MEDIA } from "./media";
+import { hackingLineTh, PARTICIPANT_HOME_PATH, PARTICIPANT_SIGNIN_LABEL, useTeamsHacking } from "./ParticipantEntry";
 import { Arrow } from "./share/Arrow";
 import { trackCtaClick } from "./track";
 import { useRegistrationCountdown } from "./use-countdown";
@@ -263,19 +264,43 @@ function HeroFacts({ joinHref, open }: { joinHref: string; open: boolean }) {
   );
 }
 
+/** Sign-up closed: how many teams are hacking, and the participants' way in. */
+function HeroParticipants() {
+  const teams = useTeamsHacking();
+  return (
+    <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-3 sm:px-8 sm:py-4">
+      <div className="min-w-0" style={{ fontFamily: EL_FONT.body }}>
+        <p className="text-[15px] sm:text-[16px]" style={{ color: EL_GROUND.text }}>
+          {hackingLineTh(teams)}
+        </p>
+        <p className="text-[14px]" style={{ color: EL_GROUND.secondary }}>
+          {teams ? "ปิดรับสมัครแล้ว" : "ผู้เข้าร่วมเข้าหน้าหลักได้ที่นี่"}
+        </p>
+      </div>
+      <Link
+        href={PARTICIPANT_HOME_PATH}
+        data-cta="hero-participant"
+        className="inline-flex min-h-12 shrink-0 items-center justify-center bg-[var(--hero-cta)] px-6 text-[17px] font-semibold transition-colors duration-150 [@media(hover:hover)]:hover:bg-[var(--hero-cta-pressed)] active:bg-[var(--hero-cta-pressed)]"
+        style={
+          {
+            fontFamily: EL_FONT.body,
+            color: EL_GROUND.actionInk,
+            "--hero-cta": EL_GROUND.action,
+            "--hero-cta-pressed": EL_GROUND.actionPressed,
+          } as CSSProperties
+        }
+      >
+        {PARTICIPANT_SIGNIN_LABEL} <Arrow weight="bold" className="ml-1.5" />
+      </Link>
+    </div>
+  );
+}
+
 /** "ปิดรับสมัคร ศ. 4 ธ.ค. 23:59", the live count (filled in after mount), and the solid button. */
 function HeroDeadline({ joinHref, open }: { joinHref: string; open: boolean }) {
   const countdown = useRegistrationCountdown();
 
-  if (!open) {
-    return (
-      <div className="mx-auto max-w-7xl px-5 py-4 sm:px-8">
-        <p className="text-[16px]" style={{ fontFamily: EL_FONT.body, color: EL_GROUND.secondary }}>
-          ปิดรับสมัครแล้ว
-        </p>
-      </div>
-    );
-  }
+  if (!open) return <HeroParticipants />;
 
   return (
     <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-3 sm:px-8 sm:py-4">

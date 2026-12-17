@@ -9,7 +9,7 @@ import { APP_PLUGINS, GAME_PLUGINS, PluginRows } from "../plugins/PluginMenu";
 import type { BoardPlugin } from "../plugins/types";
 import { grainTile, type GrainTile } from "./Grain";
 
-/** A section; whiteboard.css numbers its label ("01 เกม · Games") and rules it off with a dashed line. */
+/** A section: a small label, ruled off from the one above with a dashed line. Board tools come first, games last. */
 function Section({ label, children }: { label: string; children: ReactNode }) {
   return (
     <section className="wb-menu-section" aria-label={label}>
@@ -79,21 +79,11 @@ export function AppsMenu({
 
   return (
     <div className="wb-apps" role="menu" aria-label="แอปและเครื่องมือ · Apps and tools">
-      {GAME_PLUGINS.length > 0 && (
-        <Section label="เกม · Games">
-          <PluginRows plugins={GAME_PLUGINS} open={openWindows} onToggle={onToggleWindow} onPlace={onPlace} onDone={onDone} />
-        </Section>
-      )}
-      {APP_PLUGINS.length > 0 && (
-        <Section label="แอป · Apps">
-          <PluginRows plugins={APP_PLUGINS} open={openWindows} onToggle={onToggleWindow} onPlace={onPlace} onDone={onDone} />
-        </Section>
-      )}
       <Section label="บอร์ด · Board">
         {editable && (
           <>
             <Row tile="c" icon={<LayoutTemplate aria-hidden />} name="เทมเพลต · Templates" hint="เช็กอิน ระดมไอเดีย รีโทร คัมบัง" onClick={kit("templates")} />
-            <Row tile="d" icon={<Sticker aria-hidden />} name="สติกเกอร์และแสตมป์ · Stickies and stamps" hint="โน้ตทุกสี แสตมป์ไว้โหวต" onClick={kit("create")} />
+            <Row tile="d" icon={<Sticker aria-hidden />} name="โน้ตและแสตมป์ · Stickies and stamps" hint="โน้ตทุกสี แสตมป์ไว้โหวต" onClick={kit("create")} />
             <Row tile="b" icon={<Ticket aria-hidden />} name="การ์ดห้อง · Room cards" hint="มาถึงแล้ว ขอความเห็น ช่วยได้ ปิดท้าย" onClick={kit("create", KIT_CARDS_ID)} />
             <Row tile="a" icon={<Frame aria-hidden />} name="SHIFT · Project canvas" hint="แคนวาสโปรเจกต์ แก้ได้เฉพาะทีม" onClick={kit("shift")} />
           </>
@@ -106,7 +96,7 @@ export function AppsMenu({
           tile="g"
           icon={<ScrollText aria-hidden />}
           name="สคริปต์ · Speaker script"
-          hint={script.isOpen ? "เปิดอยู่ กดเพื่อปิด" : "เห็นคนเดียว ไม่ติดไปตอนแชร์แท็บ · Shift-click เปิดเป็นป๊อปอัป"}
+          hint={script.isOpen ? "เปิดอยู่ กดเพื่อปิด" : "เห็นคนเดียว ไม่ติดไปตอนแชร์แท็บ"}
           on={script.isOpen}
           onClick={(e) => {
             script.toggle(e.shiftKey);
@@ -124,6 +114,16 @@ export function AppsMenu({
           }}
         />
       </Section>
+      {APP_PLUGINS.length > 0 && (
+        <Section label="แอป · Apps">
+          <PluginRows plugins={APP_PLUGINS} open={openWindows} onToggle={onToggleWindow} onPlace={onPlace} onDone={onDone} />
+        </Section>
+      )}
+      {GAME_PLUGINS.length > 0 && (
+        <Section label="เกม · Games">
+          <PluginRows plugins={GAME_PLUGINS} open={openWindows} onToggle={onToggleWindow} onPlace={onPlace} onDone={onDone} />
+        </Section>
+      )}
     </div>
   );
 }

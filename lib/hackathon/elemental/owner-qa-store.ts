@@ -1,8 +1,9 @@
 import { b2 } from "@/lib/backblaze";
-import { qaLinkOpen, type QaFeedSession } from "@/lib/elemental/core/qa";
+import { qaEndMs, type QaFeedSession } from "@/lib/elemental/core/qa";
 
 import { parseOwnerConfirmRecord } from "./owner-confirm";
 import { groupOwnerFolders, type OwnerFolder } from "./owner-admin";
+import { qaPosterPath } from "./qa-posters";
 import { parseOwnerQaRecord, parseQaStaffRecord, type OwnerQaRecord, type QaStaffRecord } from "./owner-qa";
 import { qaStaffDefaultKey, qaStaffKey } from "./owner-qa-key";
 import { ownerUploadsOpen, parseOwnerOrgMeta } from "./owner-register";
@@ -135,22 +136,25 @@ export async function withQaStaff<T extends { org: string }>(sessions: readonly 
   return Promise.all(sessions.map(async (s) => ({ ...s, staff: await loadQaStaff(s.org).catch(() => null) })));
 }
 
-/** What the Discord bot reads (the feed route): the sessions students see, with the Meet link. */
+/** What the Discord bot reads (the feed route): the sessions students see, with the Meet link and the org's poster, if it has one. */
 export async function loadQaFeed(): Promise<QaFeedSession[]> {
   const visible = (await loadQaBoard()).filter((s) => s.visible);
   const rows = await withQaStaff(visible);
-  return rows.map((s) => ({ org: s.org, name: s.name, element: s.element, startsAt: s.startsAt, minutes: s.minutes, meetUrl: s.staff?.meetUrl ?? null }));
+  return rows.map((s) => {
+    const posterPath = qaPosterPath(s.org);
+    return { org: s.org, name: s.name, element: s.element, startsAt: s.startsAt, minutes: s.minutes, meetUrl: s.staff?.meetUrl ?? null, ...(posterPath ? { posterPath } : {}) };
+  });
 }
 
-/** A session on the student page. meetUrl only inside its link window, and only when the page may show links. */
+/** A session on the student page. meetUrl until the session ends, and only when the page may show links (a signed-in student). */
 export type StudentQaSession = Omit<QaFeedSession, "org"> & { key: string };
 
-/** The student mentors page's Q&A list. Meet links are read only for sessions open now. */
+/** The student mentors page's Q&A list. Meet links are read for every session that hasn't ended (Big, 2026-12-06). */
 export async function loadStudentQa(now: number, showLinks: boolean): Promise<StudentQaSession[]> {
   const visible = (await loadQaBoard()).filter((s) => s.visible);
   return Promise.all(
     visible.map(async (s) => {
-      const open = showLinks && qaLinkOpen(s, now);
+      const open = showLinks && now < qaEndMs(s);
       const staff = open ? await loadQaStaff(s.org).catch(() => null) : null;
       return { key: `${s.startsAt}|${s.name}`, name: s.name, element: s.element, startsAt: s.startsAt, minutes: s.minutes, meetUrl: staff?.meetUrl ?? null };
     })

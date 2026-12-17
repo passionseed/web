@@ -25,6 +25,8 @@ export const LEARN_COPY = {
   backToList: "บทเรียนทั้งหมด",
   // [TH-REVIEW] link from the lesson list to the island picture.
   toIsland: "ดูเกาะ",
+  // A workshop section's link to its YouTube Shorts playlist (product name, kept in English).
+  shortsLink: "YouTube Shorts",
 
   // [TH-REVIEW] "part 2 of 4" above the clip.
   partOf: (part: number, total: number) => `ช่วงที่ ${part} จาก ${total}`,
@@ -46,6 +48,8 @@ export const LEARN_COPY = {
   clipTitle: (title: string) => `คลิป: ${title}`,
   // [TH-REVIEW] placeholder where a clip is not picked yet.
   clipTodo: "คลิปของช่วงนี้กำลังจะมา",
+  // [TH-REVIEW] under a Drive clip (Drive cannot tell us the clip ended): the viewer says so, and the stop opens.
+  driveWatched: "ดูจบแล้ว",
 
   // [TH-REVIEW] a stop's label: a written question.
   stopQuestion: "ตอบคำถาม",

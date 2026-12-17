@@ -73,11 +73,11 @@ export const TESTER = {
   notCounted: (cap: number) => `บันทึกแล้ว แต่ไม่นับเพิ่ม (ทีมครบ ${cap} คนแล้ว)`,
   repeated: "บันทึกเดิมนี้ส่งไปแล้ว ไม่ได้บันทึกซ้ำ",
   // [TH-REVIEW] the canvas status line under it, edited when the write finishes.
-  canvasPending: "แคนวาส: กำลังเขียนโน้ตลงแคนวาสของทีม…",
-  canvasWritten: "แคนวาส: เขียนโน้ตแล้ว รีโหลดบอร์ดเพื่อดู",
-  canvasFailed: "แคนวาส: เขียนโน้ตไม่สำเร็จ บอทจะลองใหม่ให้เอง บันทึกนี้ยังอยู่",
-  canvasNotLinked: "แคนวาส: ทีมยังไม่ได้เชื่อมแคนวาส ใช้ /canvas link แล้วโน้ตจะตามไปเอง",
-  canvasRemoved: "แคนวาส: บันทึกนี้ถูกทีมงานลบแล้ว จึงไม่เขียนลงแคนวาส",
+  canvasPending: "บอร์ด: กำลังเขียนโน้ตลงบอร์ดของทีม…",
+  canvasWritten: "บอร์ด: เขียนโน้ตแล้ว รีโหลดบอร์ดเพื่อดู",
+  canvasFailed: "บอร์ด: เขียนโน้ตไม่สำเร็จ บอทจะลองใหม่ให้เอง บันทึกนี้ยังอยู่",
+  canvasNotLinked: "บอร์ด: ทีมยังไม่ได้เชื่อมแคนวาส ใช้ /canvas link แล้วโน้ตจะตามไปเอง",
+  canvasRemoved: "บอร์ด: บันทึกนี้ถูกทีมงานลบแล้ว จึงไม่เขียนลงแคนวาส",
   // [TH-REVIEW] the Edit button on the /tester answer (max 80 characters).
   editButton: "แก้ (ภายใน 10 นาที)",
 
@@ -89,8 +89,11 @@ export const TESTER = {
   entryNotFound: "ไม่พบบันทึกนี้",
   noRecent: "ไม่พบบันทึกล่าสุดของคุณ ใช้ปุ่ม \"แก้\" ใต้คำตอบของ /tester แทน",
 
-  // [TH-REVIEW] /checkin: posted in the team channel the first time, private the second time.
-  checkedIn: (slot: number | null) => (slot ? `ทีมเช็กอินวันนี้แล้ว (แปลง ${plot(slot)})` : "ทีมเช็กอินวันนี้แล้ว"),
+  // /checkin and the nudge's button: posted in the team channel the first time, private the second
+  // time. The second line points to /tester (Big picked the plain wording, 2026-12-05).
+  // "Team checked in today (plot NN). Talked to someone? Log it with /tester."
+  checkedIn: (slot: number | null) =>
+    `${slot ? `ทีมเช็กอินวันนี้แล้ว (แปลง ${plot(slot)})` : "ทีมเช็กอินวันนี้แล้ว"}\nคุยกับใครมา บันทึกด้วย /tester`,
   alreadyCheckedIn: "ทีมของคุณเช็กอินวันนี้ไปแล้ว ไม่ต้องทำซ้ำ",
 
   // --- The canvas note (a 'test' sticky in the team board's ให้เขาลองใช้ column). ---
