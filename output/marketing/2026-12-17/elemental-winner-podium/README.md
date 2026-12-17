@@ -1,0 +1,40 @@
+# Elemental winner posters (podium and bands), 2026-12-17
+
+Drafts only. Nothing here was posted. Angpao is still choosing the top 3 layout.
+
+Three posters at 1080x1350, a different look from the per-winner set in web PR #724. All three use the
+main poster's title and logo row, on a new photo of the Þórsmörk highlands.
+
+| File | What it is | State |
+|---|---|---|
+| [pod-A.jpg](pod-A.jpg) | Top 3 on a podium, a different cup for each place | Angpao: "still stuck", asked for a redesign |
+| [re-sheet.jpg](re-sheet.jpg) | Four redesigns of the top 3 poster, A to D ([A](re-A.jpg), [B](re-B.jpg), [C](re-C.jpg), [D](re-D.jpg)) | **Waiting for his pick** |
+| [elements-A.jpg](elements-A.jpg) | The five element winners, one band each on that element's artwork | Built from his sketch; not yet confirmed |
+| [air5-A.jpg](air5-A.jpg) | Air top 5 | Not yet confirmed |
+
+## What Angpao has decided (11 to 17 Dec)
+
+- The title is the main poster's "Elemental Hackathon", with The Next Decade, PassionSeed and CSII logos in their own colours.
+- The heading is "Winner" only, no "ผู้ชนะ".
+- No element tags on the top 3 poster.
+- Every top 3 team gets a cup, each a different design, the 1st the grandest.
+- No pixel-filled podium steps ("that's look so ai"). Gold, silver and bronze are flat colour only.
+- Background: photo 220 of the candidates he saw, close to the main poster's mood.
+- The element winners poster is one poster: "Winner" on top, then a band per element with that element's background.
+
+## Still open
+
+- Which top 3 redesign (A to D).
+- "Winner" sits over all five teams on the Air top 5 poster, though only the first won Air by score.
+- The element winners poster names Compul for Air while the Air top 5 poster puts Primadon first. Primadon took overall 1st, so Compul is the Air prize winner.
+- "[ Each element ]" and "[ Air · Top 5 ]" above "Winner" are Claude's additions.
+- Project names are shortened from the hand-in titles where those were full sentences.
+
+## How these were made
+
+`render-winners.mjs` holds the text and layouts; photos, logos and fonts are in [sources/](sources/).
+It needs Playwright, which this repo doesn't depend on:
+
+    PLAYWRIGHT=/path/to/playwright/index.mjs node output/marketing/2026-12-17/elemental-winner-podium/render-winners.mjs re A B C D
+
+Other posters: `pod A`, `elements A`, `air5 A`. Facts and credits: [claim-ledger.md](claim-ledger.md).
