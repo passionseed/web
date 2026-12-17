@@ -10,7 +10,6 @@ import { HomeGallery } from "./HomeGallery";
 import { HomeHero } from "./HomeHero";
 import { HomeLoop } from "./HomeLoop";
 import { HomeParents } from "./HomeParents";
-import { HomeVoices } from "./HomeVoices";
 import { iannnnnCow } from "./notesFont";
 
 /**
@@ -31,7 +30,6 @@ export function HomePage({ gallery, lead }: { gallery: Gallery; lead: HomeLead }
         <HomeHero lead={lead} winners={gallery.winners} />
         <HomeGallery gallery={gallery} />
         <HomeLoop />
-        <HomeVoices />
         <HomeParents />
       </main>
       <HomeFinalCta lead={lead} />

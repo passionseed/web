@@ -70,8 +70,9 @@ export const SITE_SOCIAL_LINKS: HomeLink[] = [
 export const HOME_HERO = {
   title: ["เลิกสะสมใบเซอร์", "มาสร้างของจริง"],
   /** Follows the wordmark. */
-  lede: "ทำโปรแกรมสั้นๆ ให้|นักเรียนไทย|ลงมือสร้างของจริง|ด้วยตัวเอง",
-  grades: "ม.ปลาย",
+  lede: "ทำโปรแกรมสั้นๆ ให้|นักเรียน ม.ปลาย|ลงมือสร้างของจริง|ด้วยตัวเอง",
+  /** What SHIFT High does, as its own page puts it (/shift-high). */
+  shiftHigh: "พาโปรเจกต์|สู่การใช้งานจริง",
   /** On the pile, before anyone has touched it. */
   hint: "ปัดใบเซอร์ออกดูสิ",
   /** One certificate each: what it really proves. */
@@ -86,28 +87,25 @@ export const HOME_GALLERY = {
   all: "ดูผลงานทั้งหมด",
   /** {n} is the live count of the public gallery. */
   allCount: "ดูผลงานทั้ง {n} ชิ้น",
-  photos: "Demo Day ที่ตึก CSII จุฬาฯ",
-  note: "กดเปลี่ยนช่องได้เลย",
+  /** {grades} comes from ELEMENTAL. */
+  what: "งานแข่งแก้ปัญหาสิ่งแวดล้อม|ของนักเรียน {grades}",
+  keys: "เลือกทีมที่ได้รางวัล",
+  photos: "วันนำเสนอผลงาน|ที่ตึก CSII จุฬาฯ",
 };
 
 /** The feedback loop as a toy. The app and what testers say are a labelled example, from /about. */
 export const HOME_LOOP = {
   heading: "ให้ผลงานที่ทำ|ได้ถึงมือคนจริง",
   example: "ตัวอย่าง",
-  steps: ["รอบ 1", "รอบ 2", "รอบ 3", "Demo Day"],
+  steps: ["ร่าง", "ลอง", "แก้", "Demo Day"],
+  untested: "ยังไม่มีใครได้ลอง",
   /** The button, by step. The last one starts over. */
-  buttons: ["ให้คนจริงลอง", "แก้แล้วให้ลองใหม่", "แก้อีกรอบ", "เล่นใหม่"],
+  buttons: ["ให้คนจริงลอง", "แก้แล้วให้ลองใหม่", "ส่งขึ้น Demo Day", "เล่นใหม่"],
   app: { title: "เตือนกินยา", button: "เริ่ม", time: "08:00", pill: "ยาหลังอาหาร", done: "กินแล้ว" },
   /** What testers say back after each round. */
   feedback: [[], ["หาปุ่มเริ่ม|ไม่เจอ", "ตัวหนังสือ|เล็กไป"], ["อันนี้ใช้ได้|จริงนะ"], ["ขอใช้ต่อ|ได้ไหม"]],
   link: "ดูว่า SHIFT High ทำอะไรบ้าง",
   note: "ของพังก็เป็นหลักฐานได้",
-};
-
-/** Quotes are verbatim, by their id in shift-testimonials.ts. */
-export const HOME_VOICES = {
-  heading: "เสียงจริงจากรุ่นพี่|ที่ลงมือสร้าง",
-  ids: ["shift-2-talking-to-strangers", "shift-2-questioning-ideas"],
 };
 
 export const HOME_PARENTS = {
@@ -117,11 +115,12 @@ export const HOME_PARENTS = {
     a: "โปรเจกต์ของตัวเองที่คนอื่นได้ลองใช้ มีพี่เลี้ยงช่วยคิด แต่ไม่ทำแทน แล้วนำเสนอใน Demo Day",
   },
   safe: {
-    q: "ปลอดภัยไหม",
+    q: "ลูกปลอดภัยไหม",
     a: "คุยกับพี่เลี้ยงในห้องกลุ่มที่ทีมงานเห็น ไม่มีแชทส่วนตัว 1:1 กับนักเรียน",
   },
   cost: { q: "ค่าใช้จ่าย" },
-  ask: "ถามทีมงานทาง LINE",
+  ask: "ถามทีมงานทาง LINE @passionseed",
+  about: "PassionSeed คือใคร",
 };
 
 /** The last call when nothing has a date: the next round's free sign-up. */

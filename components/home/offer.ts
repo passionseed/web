@@ -6,26 +6,26 @@ import { NEXT_ROUND_NAME } from "@/lib/content/shift-next";
 
 const WEEKDAYS_TH = ["อา.", "จ.", "อ.", "พ.", "พฤ.", "ศ.", "ส."];
 
-/** What the lead is, in short facts: name and who, then when and how much. Every fact comes from its own data. */
+/** What the lead is, in short facts: its name, then when and how much. Every fact comes from its own data. */
 export function offerLines(lead: HomeLead, now: Date): { name: string; facts: string[] } {
   switch (lead.kind) {
     case "shift-high": {
       // Once the round has started, its start date stops being news.
       const starts = RFW.startsOn && bangkokToday(now) <= RFW.startsOn ? `เริ่ม ${formatThaiDate(RFW.startsOn)}` : null;
       return {
-        name: `SHIFT High สำหรับ ${HOME_HERO.grades}`,
+        name: `SHIFT High ${HOME_HERO.shiftHigh}`,
         facts: [`ออนไลน์ ${RFW.weeks} สัปดาห์`, starts, priceLine(RFW.priceBaht)].filter((f): f is string => Boolean(f)),
       };
     }
     case "shift": {
       const { name, startDate, endDate, priceBaht } = lead.cohort;
       return {
-        name: `${name} สำหรับ ${HOME_HERO.grades}`,
+        name,
         facts: [formatThaiDateRange(startDate, endDate), `฿${priceBaht.toLocaleString("en-US")}`],
       };
     }
     case "shift-next":
-      return { name: `${NEXT_ROUND_NAME} สำหรับ ${HOME_HERO.grades}`, facts: [HOME_SHIFT_NEXT.status, HOME_SHIFT_NEXT.free] };
+      return { name: NEXT_ROUND_NAME, facts: [HOME_SHIFT_NEXT.status, HOME_SHIFT_NEXT.free] };
   }
 }
 

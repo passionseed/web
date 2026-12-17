@@ -40,8 +40,8 @@ export function HomeHero({ lead, winners, now = new Date() }: { lead: HomeLead; 
           <p className="max-w-md text-base leading-relaxed lg:text-lg" style={{ color: INK.paper }}>
             <Wordmark className="text-[1.08em]" /> <Phrases text={HOME_HERO.lede} />
           </p>
-          <p className="mt-4 font-kodchasan text-lg font-semibold leading-snug" style={{ color: INK.paper }}>
-            {offer.name}
+          <p className="mt-4 font-kodchasan text-[17px] font-semibold leading-snug lg:text-xl" style={{ color: INK.paper }}>
+            <Phrases text={offer.name} />
           </p>
           <p className="mt-1 text-base" style={{ color: INK.paper }}>
             {offer.facts.join(" · ")}

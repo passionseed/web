@@ -19,7 +19,7 @@ export function HomeFinalCta({ lead, src = "home", now = new Date() }: { lead: H
           <Phrases text={HOME_LAST_CALL[1]} />
         </RisoHeading>
         <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed">
-          {offer.name}
+          <Phrases text={offer.name} />
           <br />
           {offer.facts.join(" · ")}
         </p>

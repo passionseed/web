@@ -32,7 +32,7 @@ function FooterBrand() {
         <Wordmark className="text-xl" style={{ color: INK.paper }} />
       </Link>
       <p className="mt-4 text-sm leading-relaxed" style={{ color: paper("99") }}>
-        พื้นที่ที่การลงมือสร้างของจริงเป็นเรื่องปกติ สำหรับน้อง ม.ปลาย ที่อยากเป็นคนเลือกทางเดินของตัวเอง
+        โปรแกรมสั้นๆ ให้นักเรียน ม.ปลาย ลงมือสร้างของจริงด้วยตัวเอง
       </p>
       <ul className="mt-5 flex gap-5">
         {SITE_SOCIAL_LINKS.map((link) => (

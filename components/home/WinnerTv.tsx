@@ -55,7 +55,7 @@ export function WinnerTv({ winners }: { winners: readonly HomeWinner[] }) {
           <img src={winnerImage(winner)} width={880} height={495} alt="" loading="lazy" decoding="async" className="block h-full w-full object-cover" />
           {tuning && <span aria-hidden="true" className="home-tv-static" />}
         </Link>
-        <div role="radiogroup" aria-label={HOME_GALLERY.note} className="home-tv-keys">
+        <div role="radiogroup" aria-label={HOME_GALLERY.keys} className="home-tv-keys">
           {winners.map((w, i) => (
             <button
               key={w.id}
@@ -71,7 +71,10 @@ export function WinnerTv({ winners }: { winners: readonly HomeWinner[] }) {
               onKeyDown={(e) => onKeyDown(e, i)}
               className="home-tv-key"
             >
-              <span aria-hidden="true" className="home-tv-light" style={{ backgroundColor: winnerColor(w) }} />
+              {/* A light only on the element keys, where its colour means something. */}
+              {w.prize.startsWith("รางวัลธาตุ") && (
+                <span aria-hidden="true" className="home-tv-light" style={{ backgroundColor: winnerColor(w) }} />
+              )}
               {w.key}
             </button>
           ))}

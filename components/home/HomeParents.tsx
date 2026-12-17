@@ -1,4 +1,5 @@
-import { ArrowUpRight } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 
 import { RFW } from "@/components/request-for-winners/facts";
 import { RisoHeading } from "@/components/shift/ShiftRiso";
@@ -23,10 +24,16 @@ export function HomeParents() {
               ) : null,
             )}
           </dl>
-          <a href={RFW.lineUrl} target="_blank" rel="noopener noreferrer" className="home-link mt-2">
-            {HOME_PARENTS.ask}
-            <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-          </a>
+          <p className="mt-2 flex flex-wrap gap-x-8">
+            <a href={RFW.lineUrl} target="_blank" rel="noopener noreferrer" className="home-link">
+              {HOME_PARENTS.ask}
+              <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+            </a>
+            <Link href="/about" className="home-link">
+              {HOME_PARENTS.about}
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          </p>
         </div>
       </div>
     </section>

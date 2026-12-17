@@ -17,7 +17,7 @@ const { app } = HOME_LOOP;
 const hand = { fontFamily: "var(--font-iannnnn-cow), sans-serif" };
 const type = { fontFamily: "var(--font-bai-jamjuree), sans-serif" };
 
-/** Round 1: a phone sketched in pencil, its start button lost at the very bottom. */
+/** The sketch: a phone sketched in pencil, its start button lost at the very bottom. */
 function Sketch({ circled }: { circled: boolean }) {
   return (
     <g>
@@ -31,7 +31,7 @@ function Sketch({ circled }: { circled: boolean }) {
       <text x="64" y="36" textAnchor="middle" fontSize="17" fill={PENCIL} transform="rotate(-2 64 36)" style={hand}>
         {app.title}
       </text>
-      <text x="29" y="163" fontSize="7" fill={PENCIL} style={hand}>
+      <text x="29" y="164" fontSize="8.5" fill={PENCIL} style={hand}>
         {app.time} {app.pill}
       </text>
       <rect x="48" y="186" width="32" height="14" rx="3" fill="none" stroke={PENCIL} strokeWidth="1.2" />
@@ -45,7 +45,7 @@ function Sketch({ circled }: { circled: boolean }) {
   );
 }
 
-/** Round 2: drawn straight, the type bigger, the button moved up where thumbs look first. */
+/** Fixed: drawn straight, the type bigger, the button moved up where thumbs look first. */
 function Straight() {
   return (
     <g>
@@ -134,6 +134,7 @@ export function LoopToy() {
           </g>
         </svg>
         <div className="flex min-w-0 flex-1 flex-col justify-end gap-3" aria-live="polite">
+          {step === 0 && <p className="text-base font-semibold text-[#5d564b]">{HOME_LOOP.untested}</p>}
           {step === LAST && <p className="home-stamp">DEMO DAY</p>}
           <ul className="flex flex-wrap gap-2">
             {HOME_LOOP.feedback[step].map((line, i) => (
