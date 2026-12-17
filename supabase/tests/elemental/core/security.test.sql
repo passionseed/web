@@ -15,7 +15,8 @@ DO $$
 DECLARE
   bad text;
 BEGIN
-  -- 31 here (elemental_gallery_contacts: 20261217180000_elemental_gallery_contacts.sql;
+  -- 32 here (elemental_gallery_contacts: 20261217180000_elemental_gallery_contacts.sql;
+  -- elemental_prize_claims: 20261214150000_elemental_prize_claims.sql;
   -- elemental_final_scores: 20261209000000_elemental_final_scores.sql;
   -- elemental_voice_notice_asks: 20261208010000_elemental_voice_notice_dm.sql;
   -- elemental_voice_consents and elemental_voice_notice_posts: 20261208000000_elemental_voice_consent.sql;
@@ -28,8 +29,8 @@ BEGIN
   -- elemental_interview_entries: 20261204150000_elemental_interview_notes.sql;
   -- elemental_session_links and elemental_session_views: 20261207210000_elemental_session_views.sql); elemental_canvas_links (20261201230100_elemental_testers_canvas.sql) and
   -- elemental_mentors (20261201233000_elemental_mentor_door.sql) are checked by these rules too.
-  ASSERT (SELECT count(*) FROM el_tables WHERE relname NOT IN ('elemental_canvas_links', 'elemental_mentors', 'elemental_interview_entries')) = 37,
-    'expected 37 core elemental tables, got ' || (SELECT count(*) FROM el_tables WHERE relname NOT IN ('elemental_canvas_links', 'elemental_mentors', 'elemental_interview_entries'));
+  ASSERT (SELECT count(*) FROM el_tables WHERE relname NOT IN ('elemental_canvas_links', 'elemental_mentors', 'elemental_interview_entries')) = 38,
+    'expected 38 core elemental tables, got ' || (SELECT count(*) FROM el_tables WHERE relname NOT IN ('elemental_canvas_links', 'elemental_mentors', 'elemental_interview_entries'));
   SELECT string_agg(relname, ', ') INTO bad FROM el_tables t
   WHERE NOT (SELECT relrowsecurity FROM pg_class WHERE oid = t.oid);
   ASSERT bad IS NULL, 'RLS off on ' || bad;
