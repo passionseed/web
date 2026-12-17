@@ -15,7 +15,8 @@ Drafts only. Nothing posted. Team names only, no student names and no scores.
 
 | Picture | Source | Licence |
 |---|---|---|
-| Header and top 3 background | "Þórsmörk in summer 2009 (4).jpg", Chmee2, Wikimedia Commons | CC BY 3.0. Credited in the top right corner of every poster |
+| Header and top 3 background | "Þórsmörk in summer 2009 (4).jpg", Chmee2, Wikimedia Commons | CC BY 3.0. Credited on the right edge of top3.png and in the top right of the earlier drafts |
+| Numbered trophies, laurels and ribbon on top3.png | Original artwork drawn in [awards.mjs](awards.mjs) | No external assets |
 | Element band artwork | The five element plates from branch `feat/elemental-element-posters` (web PR #353, not merged), saved here as JPEG | Their photo credits are in that PR |
 | Logos and title | Crops made for the Demo Day schedule poster, from the main poster's lockup | Our own, and CSII's logo as shared by Angpao on 2026-11-26 |
 | Fonts | Trirong, Space Mono | SIL Open Font License |

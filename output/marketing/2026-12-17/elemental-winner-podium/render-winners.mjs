@@ -1,10 +1,13 @@
 // Elemental winner posters, 1080x1350.
 // usage: PLAYWRIGHT=<path to playwright/index.mjs> node render-winners.mjs <poster> <variants...>
+//   top3             the new overall winner poster (PNG)
 //   pod A            the podium top 3 (the version Angpao was iterating on)
 //   re A B C D       four redesigns of the top 3 poster, plus re-sheet.jpg
 //   elements A       the five element winners, one band each
 //   air5 A           Air top 5
 // This repo doesn't depend on Playwright; point PLAYWRIGHT at any install of it.
+import { awards, drawTrophies } from "./awards.mjs";
+import { tmpdir } from "node:os";
 import { pathToFileURL, fileURLToPath } from "url"; import fs from "fs"; import path from "path";
 const pw = await import(process.env.PLAYWRIGHT || "playwright");
 const { chromium } = pw.default ?? pw;
@@ -274,20 +277,66 @@ const P = {
     <div class="grain"></div>`; },
   },
 };
-const [poster, ...vars] = process.argv.slice(2);
-const browser = await chromium.launch();
-const page = await browser.newPage({ viewport: { width: 1080, height: 1350 } });
-for (const v of vars) {
-  const f = `${OUT}/_${poster}-${v}.html`; fs.writeFileSync(f, `<!doctype html><meta charset="utf-8"><body>${P[poster][v]()}</body>`);
-  await page.goto(u(f)); await page.evaluate(() => document.fonts.ready); await page.waitForTimeout(300);
-  const over = await page.evaluate(() => [...document.querySelectorAll('.nm,.nm1')].filter(e => e.scrollWidth > e.clientWidth + 1 || e.getBoundingClientRect().right > 1080).map(e => e.textContent));
-  await page.screenshot({ path: `${OUT}/${poster}-${v}.jpg`, type: "jpeg", quality: 90 });
-  console.log(v, "overflow:", over);
+
+const [poster, ...variants] = process.argv.slice(2);
+const isTop3 = poster === "top3";
+if (isTop3 ? variants.length : !variants.length || variants.some(v => !Object.hasOwn(P[poster] ?? {}, v))) {
+  throw new Error("Expected top3, pod A, re A B C D, elements A or air5 A");
 }
-await page.setViewportSize({ width: 600*vars.length, height: 860 });
-const sf = `${OUT}/_${poster}-sheet.html`;
-fs.writeFileSync(sf, `<!doctype html><meta charset="utf-8"><body style="margin:0;background:#e9e6df;font-family:Helvetica;display:flex;gap:30px;padding:30px;width:${600*vars.length}px;height:860px;box-sizing:border-box">${vars.map(k => `<div style="flex:1;text-align:center"><div style="font-size:40px;font-weight:700;margin-bottom:12px">${k}</div><img src="${u(`${OUT}/${poster}-${k}.jpg`)}" style="width:100%;display:block"></div>`).join("")}</body>`);
-await page.goto(u(sf)); await page.waitForTimeout(300);
-await page.screenshot({ path: `${OUT}/${poster}-sheet.jpg`, type: "jpeg", quality: 88 });
-await browser.close();
-for (const f of fs.readdirSync(OUT)) if (/^_.*\.html$/.test(f)) fs.rmSync(path.join(OUT, f));
+
+const browser = await chromium.launch();
+const temp = fs.mkdtempSync(path.join(tmpdir(), "elemental-posters-"));
+
+async function load(page, html) {
+  const file = path.join(temp, "poster.html");
+  fs.writeFileSync(file, `<!doctype html><meta charset="utf-8"><body>${html}</body>`);
+  await page.goto(u(file));
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    await Promise.all(Array.from(document.images, img => img.decode()));
+  });
+}
+
+async function render(page, html, name, png = false) {
+  await load(page, html);
+  if (png) await page.evaluate(drawTrophies);
+  const overflow = await page.evaluate(() => {
+    return [...document.querySelectorAll(".nm,.nm1,.pj,.pj1")].filter(el => {
+      const box = el.getBoundingClientRect();
+      return el.scrollWidth > el.clientWidth + 1 || box.left < 0 ||
+        box.right > innerWidth || box.bottom > innerHeight;
+    }).map(el => el.textContent);
+  });
+  if (overflow.length && png) throw new Error(`Text outside poster: ${overflow.join(", ")}`);
+  if (overflow.length) console.warn(name, "overflow:", overflow);
+  const options = png ? { type: "png" } : { type: "jpeg", quality: 90 };
+  await page.screenshot({ path: path.join(OUT, name), ...options });
+}
+
+async function sheet(page) {
+  const width = 600 * variants.length;
+  await page.setViewportSize({ width, height: 860 });
+  const items = variants.map(v => `<div style="flex:1;text-align:center">
+    <div style="font-size:40px;font-weight:700;margin-bottom:12px">${v}</div>
+    <img src="${u(`${OUT}/${poster}-${v}.jpg`)}" style="width:100%;display:block">
+  </div>`).join("");
+  await load(page, `<style>body{margin:0;background:#e9e6df;font-family:Helvetica;display:flex;
+    gap:30px;padding:30px;width:${width}px;height:860px;box-sizing:border-box}</style>${items}`);
+  await page.screenshot({ path: `${OUT}/${poster}-sheet.jpg`, type: "jpeg", quality: 88 });
+}
+
+try {
+  const page = await browser.newPage({ viewport: { width: 1080, height: 1350 } });
+  if (isTop3) {
+    const html = awards({ base, head, photo: PH, teams: DATA.top3 });
+    await render(page, html, "top3.png", true);
+  } else {
+    for (const v of variants) {
+      await render(page, P[poster][v](), `${poster}-${v}.jpg`);
+    }
+    await sheet(page);
+  }
+} finally {
+  fs.rmSync(temp, { recursive: true, force: true });
+  await browser.close();
+}
