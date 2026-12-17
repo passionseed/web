@@ -15,8 +15,9 @@ Drafts only. Nothing posted. Team names only, no student names and no scores.
 
 | Picture | Source | Licence |
 |---|---|---|
-| Header and top 3 background | "Þórsmörk in summer 2009 (4).jpg", Chmee2, Wikimedia Commons | CC BY 3.0. Credited on the right edge of top3.png and in the top right of the earlier drafts |
-| Numbered trophies, laurels and ribbon on top3.png | Original artwork drawn in [awards.mjs](awards.mjs) | No external assets |
+| Earlier draft backgrounds | "Þórsmörk in summer 2009 (4).jpg", Chmee2, Wikimedia Commons | CC BY 3.0. Credited in the top right of the earlier drafts |
+| Yellow field on top3.png | [Namtok Mae Surin, Yellow flowers, Blooming fields, Thailand](https://commons.wikimedia.org/wiki/File:Namtok_Mae_Surin,_Yellow_flowers,_Blooming_fields,_Thailand.jpg) by Vyacheslav Argenberg, Wikimedia Commons | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Cropped to portrait with a dark overlay and credited on the right edge. |
+| Numbered cups and highlights on top3.png | Original artwork drawn in [awards.mjs](awards.mjs) | No external assets |
 | Element band artwork | The five element plates from branch `feat/elemental-element-posters` (web PR #353, not merged), saved here as JPEG | Their photo credits are in that PR |
 | Logos and title | Crops made for the Demo Day schedule poster, from the main poster's lockup | Our own, and CSII's logo as shared by Angpao on 2026-11-26 |
 | Fonts | Trirong, Space Mono | SIL Open Font License |

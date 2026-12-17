@@ -25,7 +25,7 @@ main poster's title and logo row, on a new photo of the Þórsmörk highlands.
 - No element tags on the top 3 poster.
 - Every top 3 team gets a cup, each a different design, the 1st the grandest.
 - No pixel-filled podium steps ("that's look so ai"). Gold, silver and bronze are flat colour only.
-- Background: photo 220 of the candidates he saw, close to the main poster's mood.
+- The earlier drafts use photo 220. The latest top 3 draft tries the requested yellow flower field at Namtok Mae Surin with simpler, larger pixels.
 - The element winners poster is one poster: "Winner" on top, then a band per element with that element's background.
 
 ## Still open
@@ -38,7 +38,7 @@ main poster's title and logo row, on a new photo of the Þórsmörk highlands.
 
 ## How these were made
 
-`render-winners.mjs` supplies the existing names, project titles and branding. [awards.mjs](awards.mjs) draws the new trophies, ribbon and laurels. Photos, logos and fonts are in [sources/](sources/).
+`render-winners.mjs` supplies the existing names, project titles and branding. [awards.mjs](awards.mjs) draws the three numbered cups and the four highlights. Photos, logos and fonts are in [sources/](sources/).
 It needs Playwright, which this repo doesn't depend on:
 
     PLAYWRIGHT=/path/to/playwright/index.mjs node output/marketing/2026-12-17/elemental-winner-podium/render-winners.mjs top3

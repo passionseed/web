@@ -6,7 +6,7 @@
 //   elements A       the five element winners, one band each
 //   air5 A           Air top 5
 // This repo doesn't depend on Playwright; point PLAYWRIGHT at any install of it.
-import { awards, drawTrophies } from "./awards.mjs";
+import { awards } from "./awards.mjs";
 import { tmpdir } from "node:os";
 import { pathToFileURL, fileURLToPath } from "url"; import fs from "fs"; import path from "path";
 const pw = await import(process.env.PLAYWRIGHT || "playwright");
@@ -299,7 +299,6 @@ async function load(page, html) {
 
 async function render(page, html, name, png = false) {
   await load(page, html);
-  if (png) await page.evaluate(drawTrophies);
   const overflow = await page.evaluate(() => {
     return [...document.querySelectorAll(".nm,.nm1,.pj,.pj1")].filter(el => {
       const box = el.getBoundingClientRect();
@@ -328,7 +327,7 @@ async function sheet(page) {
 try {
   const page = await browser.newPage({ viewport: { width: 1080, height: 1350 } });
   if (isTop3) {
-    const html = awards({ base, head, photo: PH, teams: DATA.top3 });
+    const html = awards({ base, head, photo: `url(${u(SRC + "/mae-surin.jpg")})`, teams: DATA.top3 });
     await render(page, html, "top3.png", true);
   } else {
     for (const v of variants) {
