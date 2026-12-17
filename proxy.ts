@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { routingPathname, updateSession } from "@/utils/supabase/proxy";
+import { headerSafePath, routingPathname, updateSession } from "@/utils/supabase/proxy";
 import { adminPreviewPath } from "@/lib/og/linkPreviewBots";
 import { isTrustedAdminRequest } from "@/lib/security/request-origin";
 import {
@@ -147,7 +147,9 @@ export default async function proxy(request: NextRequest) {
   }
 
   // The root layout reads this to set <html lang> (lib/i18n/page-language.ts).
-  request.headers.set("x-page-path", routePath);
+  // Header values must be Latin-1: a link with Thai pasted onto it (/hackathon/join จบวัน...)
+  // made this throw and every such page answered 500. Escaped, it is a plain 404 instead.
+  request.headers.set("x-page-path", headerSafePath(routePath));
 
   const abCookie = elementalAbCookie(request, routePath);
 
