@@ -4,12 +4,12 @@ import { INK, MISREG_TEXT } from "@/components/shift/ShiftRiso";
 import { SiteSky } from "@/components/site/SiteSky";
 import { HOME_HERO } from "@/lib/content/home";
 import { leadCta, type HomeLead } from "@/lib/content/home-lead";
-import { HOME_WINNERS, type HomeWinner } from "@/lib/content/home-winners";
+import type { HomeWinner } from "@/lib/content/home-winners";
 import { CertificatePile } from "./CertificatePile";
 import { LeadButton } from "./LeadButton";
 import { offerLines } from "./offer";
 
-/** The winner whose cover reads best at phone size. Falls back to the first one still public. */
+/** The winner whose cover reads best at phone size. Any other public one will do. */
 const UNDER_THE_PILE = "lungsure";
 
 /**
@@ -18,7 +18,7 @@ const UNDER_THE_PILE = "lungsure";
  */
 export function HomeHero({ lead, winners, now = new Date() }: { lead: HomeLead; winners: readonly HomeWinner[]; now?: Date }) {
   const offer = offerLines(lead, now);
-  const winner = winners.find((w) => w.image === UNDER_THE_PILE) ?? winners[0] ?? HOME_WINNERS[0];
+  const winner = winners.find((w) => w.image === UNDER_THE_PILE) ?? winners[0];
 
   return (
     <section className="home-hero relative overflow-hidden">
@@ -32,9 +32,11 @@ export function HomeHero({ lead, winners, now = new Date() }: { lead: HomeLead; 
           <br />
           {HOME_HERO.title[1]}
         </h1>
-        <div className="home-hero-pile">
-          <CertificatePile winner={winner} />
-        </div>
+        {winner && (
+          <div className="home-hero-pile">
+            <CertificatePile winner={winner} />
+          </div>
+        )}
         {/* Below the horizon, where small type has the dark ground behind it. */}
         <div className="home-hero-offer">
           <p className="max-w-md text-base leading-relaxed lg:text-lg" style={{ color: INK.paper }}>

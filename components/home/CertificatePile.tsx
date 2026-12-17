@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type PointerEvent } from "react";
+import { useRef, useState, type MouseEvent, type PointerEvent } from "react";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 
@@ -9,6 +9,8 @@ import { winnerHref, winnerImage, type HomeWinner } from "@/lib/content/home-win
 
 /** How far a certificate must be dragged before it leaves. */
 const THROW_PX = 56;
+/** Less movement than this is a tap. */
+const TAP_PX = 6;
 /** How each one lies in the pile, top first. */
 const REST = [
   { x: -2, y: 1, r: -5 },
@@ -40,6 +42,8 @@ export function CertificatePile({ winner }: { winner: HomeWinner }) {
   /** Which way each thrown certificate went, in order. */
   const [thrown, setThrown] = useState<number[]>([]);
   const drag = useRef<{ x: number; moved: number } | null>(null);
+  /** The drag that just ended was a real one, so the click it may end in is not a tap. */
+  const swiped = useRef(false);
   const top = useRef<HTMLSpanElement | null>(null);
   const total = HOME_HERO.certificates.length;
   const left = total - thrown.length;
@@ -50,6 +54,8 @@ export function CertificatePile({ winner }: { winner: HomeWinner }) {
   };
 
   const onPointerDown = (e: PointerEvent<HTMLButtonElement>) => {
+    if (!e.isPrimary || e.button !== 0) return;
+    swiped.current = false;
     drag.current = { x: e.clientX, moved: 0 };
     e.currentTarget.setPointerCapture(e.pointerId);
   };
@@ -58,17 +64,22 @@ export function CertificatePile({ winner }: { winner: HomeWinner }) {
     drag.current.moved = e.clientX - drag.current.x;
     top.current.style.translate = `${drag.current.moved}px 0`;
   };
-  const onPointerEnd = () => {
+  const letGo = () => {
+    drag.current = null;
+    if (top.current) top.current.style.translate = "";
+  };
+  const onPointerUp = () => {
     if (!drag.current) return;
     const { moved } = drag.current;
-    if (Math.abs(moved) >= THROW_PX) throwTop(Math.sign(moved));
-    else if (top.current) top.current.style.translate = "";
-  };
-  const onClick = () => {
-    // A drag also ends in a click: it has already thrown the certificate, or let it fall back.
-    const moved = Math.abs(drag.current?.moved ?? 0);
+    swiped.current = Math.abs(moved) >= TAP_PX;
+    if (Math.abs(moved) < THROW_PX) return letGo();
     drag.current = null;
-    if (moved < 6) throwTop(thrown.length % 2 === 0 ? 1 : -1);
+    throwTop(Math.sign(moved));
+  };
+  const onClick = (e: MouseEvent) => {
+    // detail is 0 for a keyboard press, which is never the end of a drag.
+    if (swiped.current && e.detail > 0) return;
+    throwTop(thrown.length % 2 === 0 ? 1 : -1);
   };
 
   return (
@@ -107,11 +118,8 @@ export function CertificatePile({ winner }: { winner: HomeWinner }) {
             aria-label={`${HOME_HERO.hint} (เหลือ ${left} ใบ)`}
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
-            onPointerUp={onPointerEnd}
-            onPointerCancel={() => {
-              onPointerEnd();
-              drag.current = null;
-            }}
+            onPointerUp={onPointerUp}
+            onPointerCancel={letGo}
             onClick={onClick}
           />
         )}

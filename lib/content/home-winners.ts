@@ -8,8 +8,8 @@ import { ELEMENT_CHAPTERS, type ElementKey } from "@/components/hackathon/elemen
  *
  * The pictures are small copies of covers (for Compul, two screenshots) that
  * are public on the same gallery page. None shows a student. To take a team
- * down, unpublish its gallery entry: the home page drops it within minutes
- * (lib/supabase/home-gallery.ts). Then delete its line and picture here.
+ * down, hide its gallery entry in /admin/hackathon/hand-ins: the home page drops
+ * it at once (lib/supabase/home-gallery.ts). Then delete its line and picture here.
  */
 export interface HomeWinner {
   /** The gallery entry: /hackathon/elemental/gallery/<id>. */
@@ -136,12 +136,8 @@ export interface HomeGallery {
   total: number | null;
 }
 
-/**
- * The winners still in the public gallery, given every published id. Without
- * ids (a preview with no database, an outage) it keeps the fixed list.
- */
-export function pickHomeGallery(ids: readonly string[] | null): HomeGallery {
-  if (!ids) return { winners: HOME_WINNERS, total: null };
+/** The winners still in the public gallery, given every published id. */
+export function pickHomeGallery(ids: readonly string[]): HomeGallery {
   const published = new Set(ids);
   return { winners: HOME_WINNERS.filter((w) => published.has(w.id)), total: published.size || null };
 }

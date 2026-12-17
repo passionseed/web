@@ -48,7 +48,8 @@ export function HomeGallery({ gallery }: { gallery: Gallery }) {
         </p>
         {gallery.winners.length > 0 && (
           <div className="mt-6 lg:mt-9">
-            <WinnerTv winners={gallery.winners} />
+            {/* A changed list starts the TV again, so its channel always exists. */}
+            <WinnerTv key={gallery.winners.map((w) => w.id).join()} winners={gallery.winners} />
           </div>
         )}
       </div>

@@ -13,10 +13,6 @@ describe("pickHomeGallery", () => {
     expect(gallery.total).toBe(rest.length + 1);
   });
 
-  it("keeps the winners, without a count, when the database is out of reach", () => {
-    expect(pickHomeGallery(null)).toEqual({ winners: HOME_WINNERS, total: null });
-  });
-
   it("shows no winners when nothing is published", () => {
     expect(pickHomeGallery([])).toEqual({ winners: [], total: null });
   });

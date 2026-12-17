@@ -18,6 +18,49 @@ describe("CertificatePile", () => {
   });
 });
 
+describe("CertificatePile, dragged", () => {
+  const drag = (end: "pointerUp" | "pointerCancel", init: { button?: number } = {}) => {
+    const pile = screen.getByRole("button");
+    pile.setPointerCapture = () => {};
+    const at = (clientX: number) => ({ clientX, isPrimary: true, button: 0, ...init });
+    fireEvent.pointerDown(pile, at(0));
+    fireEvent.pointerMove(pile, at(80));
+    fireEvent[end](pile, at(80));
+  };
+  const left = () => screen.queryByRole("button")?.getAttribute("aria-label")?.match(/\d/)?.[0];
+
+  beforeAll(() => {
+    // jsdom has no PointerEvent: a mouse event with isPrimary is all the pile reads.
+    class FakePointer extends MouseEvent {
+      isPrimary: boolean;
+      constructor(type: string, init: MouseEventInit & { isPrimary?: boolean } = {}) {
+        super(type, init);
+        this.isPrimary = init.isPrimary ?? false;
+      }
+    }
+    Object.assign(window, { PointerEvent: FakePointer });
+  });
+  beforeEach(() => void render(<CertificatePile winner={HOME_WINNERS[7]} />));
+
+  it("throws one, and the click a drag ends in throws no second", () => {
+    drag("pointerUp");
+    fireEvent.click(screen.getByRole("button"), { detail: 1 });
+    expect(left()).toBe("2");
+  });
+
+  it("keeps the certificate when the touch becomes a page scroll", () => {
+    drag("pointerCancel");
+    expect(left()).toBe("3");
+  });
+
+  it("ignores the right mouse button, and the keyboard still works after", () => {
+    drag("pointerUp", { button: 2 });
+    expect(left()).toBe("3");
+    fireEvent.click(screen.getByRole("button"), { detail: 0 });
+    expect(left()).toBe("2");
+  });
+});
+
 describe("WinnerTv", () => {
   beforeEach(() => {
     jest.useFakeTimers();
