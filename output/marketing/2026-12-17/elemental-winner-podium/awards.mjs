@@ -164,6 +164,52 @@ export function awards({ base, head, photo, teams }) {
   </div>${frameFooter()}`;
 }
 
+export function elementWinners({ base, head }, winners, iconFor, cup) {
+  // Place each illustration's focal point in the narrow strip beside its winner.
+  const plates = {
+    fire: ["#23120d", "60%", 590],
+    water: ["#0b211f", "74%", 545],
+    air: ["#1f2016", "61%", 600],
+    earth: ["#211a11", "66%", 525],
+    aether: ["#19132a", "41%", 530],
+  };
+  const bands = Object.entries(plates).map(([key, [ink, focus, width]]) => {
+    const { award, color, team, project } = winners.find((winner) => winner.key === key);
+    const src = new URL(`./sources/plate-${key}.jpg`, import.meta.url);
+    return `<section class="band ${key}" style="--ink:${ink};--accent:${color}">
+      <div class="plate" style="background:url(${src}) center ${focus}/cover;width:${width}px"></div>
+      <div class="symbol">${iconFor(key, 90)}</div>
+      <div class="copy">
+        <div class="prize">${award} · ${project}</div>
+        <div class="nm">${team}</div>
+      </div>
+    </section>`;
+  });
+  return `<style>${base("#0e100b", "#fff9eb")}
+    ${frameCss}
+    .banner{position:absolute;inset:186px 0 auto;height:168px;display:flex;align-items:center;justify-content:center;gap:96px;padding-left:42px}
+    .mast,.banner{background:#fff}
+    .cup{position:relative}
+    .stars{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:212px}
+    .stars path:first-child{fill:#243829}
+    .stars path:last-child{fill:#db9217}
+    .winner{color:#1d211f;font-size:126px;line-height:1;letter-spacing:-.025em;margin-bottom:0}
+    .lock span{color:#171911}
+    .bands{position:absolute;inset:354px 0 136px;display:grid;grid-template-rows:repeat(5,1fr)}
+    .band{position:relative;display:flex;align-items:center;gap:36px;padding-left:58px;background:var(--ink);overflow:hidden}
+    .plate{position:absolute;inset:0 0 0 auto;mask-image:linear-gradient(90deg,transparent,#0002 16%,black 58%)}
+    .water .plate{transform:scaleX(-1);mask-image:linear-gradient(270deg,transparent,#0002 16%,black 58%)}
+    .earth .symbol{transform:translateY(-10px)}
+    .water .symbol{transform:translateX(10px)}
+    .symbol{width:108px;display:grid;place-items:center}
+    .copy{position:relative;white-space:nowrap}
+    .prize{font-size:33px;font-weight:500;line-height:1.4;color:var(--accent)}
+    .nm{font-size:63px;line-height:1.26;font-weight:600}
+  </style><div class="mast"></div>${head}
+    <div class="banner"><div class="cup">${cup}${stars()}</div><div class="winner">Winner</div></div>
+    <main class="bands">${bands.join("")}</main>${sponsorBand()}`;
+}
+
 export async function prizeSlide({ base, head, photo }, item, index, total, icon) {
   const gallery = await QRCode.toString(`https://www.passionseed.org/hackathon/elemental/gallery/${item.gallery}`, {
     type: "svg",

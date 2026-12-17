@@ -1,6 +1,8 @@
 # Elemental Hackathon winner carousel, 2026-12-17
 
-[**Preview the carousel**](carousel.jpg) · [Full-size cover](top3.png) · [Prize slides](carousel/)
+[**Five element winners**](element-winners.png) · [Preview the carousel](carousel.jpg) · [Full-size cover](top3.png) · [Prize slides](carousel/)
+
+The [standalone poster](element-winners.png) shows all five element winners. Each band pairs the element icon and landscape with the project and team from the corresponding prize slide. The Fire team is เมนิเฟส and its project is RAI-SHARE.
 
 ![Cover and one slide per prize, in posting order](carousel.jpg)
 
@@ -19,7 +21,7 @@ main poster's title and logo row, on a new photo of the Þórsmörk highlands.
 |---|---|---|
 | [pod-A.jpg](pod-A.jpg) | Top 3 on a podium, a different cup for each place | Angpao: "still stuck", asked for a redesign |
 | [re-sheet.jpg](re-sheet.jpg) | Four redesigns of the top 3 poster, A to D ([A](re-A.jpg), [B](re-B.jpg), [C](re-C.jpg), [D](re-D.jpg)) | Earlier options |
-| [elements-A.jpg](elements-A.jpg) | The five element winners, one band each on that element's artwork | Built from his sketch; not yet confirmed |
+| [elements-A.jpg](elements-A.jpg) | First layout with one band per element | Superseded by [the five-element poster](element-winners.png) |
 | [air5-A.jpg](air5-A.jpg) | Air top 5 | Not yet confirmed |
 
 ## What Angpao has decided (11 to 17 Dec)
@@ -37,7 +39,7 @@ main poster's title and logo row, on a new photo of the Þórsmörk highlands.
 - Review the project highlights and the QR codes in Primadon’s original artwork before posting. The [claim ledger](claim-ledger.md) records the third-place spelling and the Fire team name.
 - "Winner" sits over all five teams on the Air top 5 poster, though only the first won Air by score.
 - The element winners poster names Compul for Air while the Air top 5 poster puts Primadon first. Primadon took overall 1st, so Compul is the Air prize winner.
-- "[ Each element ]" and "[ Air · Top 5 ]" above "Winner" are Claude's additions.
+- The earlier Air draft includes “[ Air · Top 5 ]” above “Winner”.
 - Project names are shortened from the hand-in titles where those were full sentences.
 
 ## How these were made
@@ -47,4 +49,4 @@ Run from the web checkout with its dependencies installed and a separate Playwri
 
     PLAYWRIGHT=/path/to/playwright/index.mjs node output/marketing/2026-12-17/elemental-winner-podium/render-winners.mjs carousel
 
-Use `top3` for the cover alone. To reproduce the earlier posters, replace `carousel` with `re A B C D`, `pod A`, `elements A`, `air5 A`. Facts and credits: [claim-ledger.md](claim-ledger.md).
+Use `element-winners` for the standalone five-element poster or `top3` for the carousel cover alone. Earlier drafts use `re A B C D`, `pod A`, `elements A` or `air5 A`. See the [claim ledger](claim-ledger.md) for sources and credits.
