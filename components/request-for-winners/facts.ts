@@ -38,6 +38,11 @@ import { formatThaiDate } from "@/lib/content/shift-cohort";
  */
 export const RFW = {
   name: "Request for Winners",
+  /**
+   * The ฿499 way in. On the one page "Request for Winners" is the free section for contest winners,
+   * so the paid form and the pay page carry this name, or a student would pay under the free one.
+   */
+  paidName: "Shift[High]",
   weeks: 4,
   /** First day to apply (brain decisions/log.md, 2026-11-27: 12 to 19 December). */
   opensOn: "2026-12-12" as string | null,
