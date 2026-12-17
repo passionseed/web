@@ -169,10 +169,40 @@ export default async function AdminHackathonElementalPage() {
             Team boards →
           </Link>
           <Link
+            href="/admin/hackathon/elemental/usage"
+            className="inline-flex h-9 items-center rounded-md border border-input bg-background px-3 text-xs font-medium text-foreground shadow-sm transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:h-8"
+          >
+            Board usage →
+          </Link>
+          <Link
             href="/admin/hackathon/elemental/kits"
             className="inline-flex h-9 items-center rounded-md border border-input bg-background px-3 text-xs font-medium text-foreground shadow-sm transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:h-8"
           >
             Kit requests →
+          </Link>
+          <Link
+            href="/admin/hackathon/elemental/mentoring"
+            className="inline-flex h-9 items-center rounded-md border border-input bg-background px-3 text-xs font-medium text-foreground shadow-sm transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:h-8"
+          >
+            Mentoring follow-up →
+          </Link>
+          <Link
+            href="/admin/hackathon/elemental/scores"
+            className="inline-flex h-9 items-center rounded-md border border-input bg-background px-3 text-xs font-medium text-foreground shadow-sm transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:h-8"
+          >
+            Final scores →
+          </Link>
+          <Link
+            href="/admin/hackathon/elemental/voice"
+            className="inline-flex h-9 items-center rounded-md border border-input bg-background px-3 text-xs font-medium text-foreground shadow-sm transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:h-8"
+          >
+            Voice rooms →
+          </Link>
+          <Link
+            href="/admin/hackathon/elemental/discord"
+            className="inline-flex h-9 items-center rounded-md border border-input bg-background px-3 text-xs font-medium text-foreground shadow-sm transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:h-8"
+          >
+            Discord chase list →
           </Link>
           <CopyLineButton line={summary} />
         </div>

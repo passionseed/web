@@ -59,7 +59,7 @@ describe("the parent page: one tap, less text (Big, 2026-12-01)", () => {
     expect(all.open).toBe(false);
     expect(within(all).getByText("สิทธิและช่องทางติดต่อ")).toBeInTheDocument();
     expect(within(all).getByText(/ผู้ควบคุมข้อมูลคือ PassionSeed/)).toBeInTheDocument();
-    expect(within(all).getByText(/ทีมจะส่งผลงานได้เมื่อทุกคนในทีมทำขั้นก่อนเริ่มครบ/)).toBeInTheDocument();
+    expect(within(all).getByText(/จะได้รับเกียรติบัตรเมื่อผู้ปกครองยินยอมแล้วเท่านั้น/)).toBeInTheDocument();
   });
 
   it("agrees in one tap, then offers the research question, still unanswered", () => {

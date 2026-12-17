@@ -61,6 +61,12 @@ export interface IslandCanvasProps {
   targets?: readonly InteractTarget[];
   /** Filled with the outline's steering while the engine lives (null otherwise). */
   interact?: { current: IslandInteract | null };
+  /** A ground of the caller's own in place of SHIFT's terrain (LiveIslandProps.ground). SHIFT leaves it out. */
+  ground?: LiveIslandProps["ground"];
+  /** The caller's own pixels on the overlay layer (LiveIslandProps.decor). SHIFT leaves it out. */
+  decor?: LiveIslandProps["decor"];
+  /** False: no signposts (LiveIslandProps.signposts). SHIFT leaves it out. */
+  signposts?: boolean;
 }
 
 const NO_ACTORS: LiveActor[] = [];
@@ -92,6 +98,9 @@ export default function IslandCanvas({
   signs = NO_SIGNS,
   targets = NO_TARGETS,
   interact,
+  ground,
+  decor,
+  signposts,
 }: IslandCanvasProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const engine = useRef<LiveIsland | null>(null);
@@ -111,6 +120,10 @@ export default function IslandCanvas({
     scroller: scroller?.current ?? null,
     signs,
     targets,
+    // Only the caller's own art is passed: SHIFT's props stay exactly as they were.
+    ...(ground ? { ground } : {}),
+    ...(decor ? { decor } : {}),
+    ...(signposts === false ? { signposts } : {}),
   });
   const latest = useRef(props);
 
@@ -145,7 +158,7 @@ export default function IslandCanvas({
   useEffect(() => {
     engine.current?.update(latest.current());
     // cropKey stands for crop and signsKey for signs; the engine compares actors by value.
-  }, [scene, phase, paused, still, actors, ambient, cropKey, fit, scroller, signsKey, targets]);
+  }, [scene, phase, paused, still, actors, ambient, cropKey, fit, scroller, signsKey, targets, ground, decor, signposts]);
 
   return (
     <canvas

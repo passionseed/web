@@ -8,6 +8,7 @@ import { deleteBoard, loadElements, patchBoard, removeMember } from "@/lib/supab
 import { compactElements } from "@/lib/whiteboard/compact";
 import { MAX_ELEMENTS, patchBoardSchema, stampAuthor } from "@/lib/whiteboard/core";
 import { guardBoard, readJson } from "@/lib/whiteboard/route-guard";
+import { isOverloadError, SAVE_RETRY_AFTER_S, SAVE_TIMEOUT_MS } from "@/lib/whiteboard/save-retry";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -26,6 +27,9 @@ export async function PATCH(request: Request, { params }: Params) {
   const guard = await guardBoard(id, ownerOnly ? "manage" : "edit");
   if (!guard.ok) return guard.response;
 
+  // Give up well inside Vercel's 10 s limit: a quick 503 frees the function and tells the
+  // browser to back off, where hanging held a connection until the platform killed it.
+  const signal = AbortSignal.timeout(SAVE_TIMEOUT_MS);
   try {
     // The server, not the client, says who last changed each element. Postgres answers with
     // what it kept differently or left out, so the saver's browser can put its copy right.
@@ -37,8 +41,8 @@ export async function PATCH(request: Request, { params }: Params) {
       const frameIds = teamFrameIdsIn(elements as { id?: unknown; frameId?: unknown }[]);
       if (frameIds.length) {
         const incoming = elements as unknown as BoardEl[];
-        const frames = (await loadElements(id, frameIds)) as BoardEl[];
-        const saved = (await loadElements(id, idsToLoad(frames, incoming))) as BoardEl[];
+        const frames = (await loadElements(id, frameIds, signal)) as BoardEl[];
+        const saved = (await loadElements(id, idsToLoad(frames, incoming), signal)) as BoardEl[];
         const guarded = guardSave(new Map(saved.map((el) => [el.id, el])), incoming);
         // Stamp again: a layout fix is a copy of the stored piece, so it still names whoever
         // saved it before, and Postgres reads the saver (and their rights) from updatedBy.
@@ -49,12 +53,19 @@ export async function PATCH(request: Request, { params }: Params) {
         }
       }
     }
-    const result = await patchBoard(id, elements ? { ...patch, elements } : patch);
+    const result = await patchBoard(id, elements ? { ...patch, elements } : patch, signal);
     // Postgres's own corrections win where both name an element: they are what it kept.
     const settled = new Set(result.corrected.map((el) => (el as { id?: string }).id));
     const corrected = [...result.corrected, ...layoutFixes.filter((el) => !settled.has((el as { id: string }).id))];
     return NextResponse.json({ ok: true, ...result, corrected });
   } catch (error) {
+    if (signal.aborted || isOverloadError(error)) {
+      console.warn("Board save gave up: database busy", { board: id, aborted: signal.aborted });
+      return NextResponse.json(
+        { error: "The board is busy, saving again shortly" },
+        { status: 503, headers: { "Retry-After": String(SAVE_RETRY_AFTER_S) } },
+      );
+    }
     return safeServerError("Failed to save board", error);
   }
 }

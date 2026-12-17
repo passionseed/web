@@ -125,9 +125,9 @@ describe("submitElementalParentDecision", () => {
 });
 
 describe("the parent's token comes from the httpOnly cookie, never the page (security review of #451)", () => {
-  it("asks them to open the email link again when the cookie is gone, and records nothing", async () => {
+  it("asks them to open the link again when the cookie is gone, and records nothing", async () => {
     mockCookies = [];
-    expect(await submitElementalParentDecision(answer)).toEqual({ ok: false, error: expect.stringContaining("เปิดลิงก์จากอีเมลอีกครั้ง") });
+    expect(await submitElementalParentDecision(answer)).toEqual({ ok: false, error: expect.stringContaining("เปิดลิงก์ที่ได้รับอีกครั้ง") });
     expect(await changeElementalParentResearch(false, FORM)).toMatchObject({ ok: false });
     expect(await withdrawElementalParentDecision(FORM)).toMatchObject({ ok: false });
     expect(mockRecord).not.toHaveBeenCalled();
@@ -149,15 +149,10 @@ describe("the parent's token comes from the httpOnly cookie, never the page (sec
   });
 });
 
-describe("the notice to the sign-up's contact email (security review of #451)", () => {
-  it("goes out when a parent answers, saying only that they answered", async () => {
-    await submitElementalParentDecision(answer);
-    expect(mockSend).toHaveBeenCalledTimes(1);
-    const sent = (mockSend.mock.calls[0] as unknown as [{ to: string; subject: string; html: string }])[0];
-    expect(sent.to).toBe("contact@example.com");
-    expect(sent.subject).toContain("มีการตอบแบบฟอร์มความยินยอมในนามผู้ปกครองของ มิว แล้ว");
-    expect(sent.html).toContain("ถ้าผู้ปกครองของ มิว ไม่ได้เป็นคนตอบ");
-    expect(sent.html).not.toMatch(/งานวิจัย|ไม่ยินยอม/);
+describe("the withdrawal notice to the sign-up's contact email (security review of #451)", () => {
+  it("isn't sent when a parent answers: the home shows it (Big, 2026-12-10: fewer emails)", async () => {
+    expect(await submitElementalParentDecision(answer)).toEqual({ ok: true });
+    expect(mockSend).not.toHaveBeenCalled();
   });
   it("goes out when a parent withdraws", async () => {
     mockTarget = { ...mockTarget!, parent_consented_at: "2026-12-01T00:00:00Z" };
@@ -166,14 +161,15 @@ describe("the notice to the sign-up's contact email (security review of #451)", 
     expect(sent.subject).toContain("มีการถอนความยินยอมในนามผู้ปกครองของ");
   });
   it("isn't sent to the parent's own address", async () => {
-    mockTarget = { ...mockTarget!, contactEmail: "p@example.com" };
-    await submitElementalParentDecision(answer);
+    mockTarget = { ...mockTarget!, contactEmail: "p@example.com", parent_consented_at: "2026-12-01T00:00:00Z" };
+    await withdrawElementalParentDecision(FORM);
     expect(mockSend).not.toHaveBeenCalled();
   });
-  it("never fails the parent's answer", async () => {
+  it("never fails the parent's withdrawal", async () => {
+    mockTarget = { ...mockTarget!, parent_consented_at: "2026-12-01T00:00:00Z" };
     mockSend.mockResolvedValueOnce({ ok: false, code: "provider_unavailable" } as never);
     jest.spyOn(console, "error").mockImplementation(() => {});
-    expect(await submitElementalParentDecision(answer)).toEqual({ ok: true });
+    expect(await withdrawElementalParentDecision(FORM)).toEqual({ ok: true });
   });
   it("logs only the parent address's domain", async () => {
     const info = jest.spyOn(console, "info").mockImplementation(() => {});

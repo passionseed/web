@@ -22,8 +22,8 @@ import { bitmap, hexRgba } from "../island/surface";
  * Update only with a sprite or layout change you meant (and look at the PNG).
  */
 const PINNED: Record<Orientation, string> = {
-  landscape: "b3c80c8d1122b3fc95fcb8c5360dc14358cd05d2488c85908b296996f25f0a0c",
-  portrait: "3a5df3be658567ba38a6afdf1531a69532ed4c22ca22e9a84c453dc4c906ed12",
+  landscape: "de9d1fbc0377e678bbc13b063a1128667dc9ac6e21fa5ca8914bb63b7b9ee972",
+  portrait: "27cc46e6524f10dd6e21898b18fa92edeabf85acda82da20a9c883ebdfc5c393",
 };
 
 const sha = (b: Buffer | Uint8Array) => createHash("sha256").update(b).digest("hex");
@@ -93,12 +93,12 @@ describe("renderIsland", () => {
     expect(pixelHash(a.png)).toBe(PINNED[layout]);
   });
 
-  it("draws the two layouts at 1600 x 896 and 896 x 1600", () => {
+  it("draws the two layouts at 1600 x 1152 and 1152 x 1600", () => {
     const scene = fixture();
     const wide = renderIsland(scene, { layout: "landscape" });
     const tall = renderIsland(scene, { layout: "portrait" });
-    expect([wide.width, wide.height]).toEqual([1600, 896]);
-    expect([tall.width, tall.height]).toEqual([896, 1600]);
+    expect([wide.width, wide.height]).toEqual([1600, 1152]);
+    expect([tall.width, tall.height]).toEqual([1152, 1600]);
   });
 
   it.each(ORIENTATIONS)("%s: 175 teams with 60 in Fire draw with no overlapping plot boxes, inside the picture, in under 1.5 s", (layout) => {
@@ -253,7 +253,7 @@ describe("renderIsland", () => {
     expect(renderIslandPixels(scene, { layout: "landscape" }).plots.map((p) => p.tree.sprite)).toEqual(["stage_0", "stage_4", "stage_7"]);
   });
 
-  it("ignores fields outside the scene: extra strings never reach the picture", () => {
+  it("ignores fields outside the scene, and names without a font: extra strings never reach the picture", () => {
     const scene = fixture();
     const base = sha(renderIsland(scene, { layout: "landscape" }).png);
     const tainted = {
@@ -325,7 +325,8 @@ describe("sprites", () => {
   });
 });
 
-// ---- Type tests: no input type carries a free-text string. ----
+// ---- Type tests: no input type carries a free-text string but the team's name. ----
+// The one string is a plot's `name`, the team's project name drawn in place of its number (Big, 2026-12-05; names.ts).
 
 /** true when some field (at any depth) is typed as plain `string` rather than a fixed set of keys. */
 type HasFreeString<T> = T extends string
@@ -340,9 +341,9 @@ type HasFreeString<T> = T extends string
 type NoFreeString<T> = [HasFreeString<T>] extends [never] ? true : false;
 
 const typeChecks: {
-  scene: NoFreeString<ElementalScene>;
-  plotInput: NoFreeString<ElementalPlotInput>;
-  options: NoFreeString<ElementalRenderOptions>;
+  scene: NoFreeString<Omit<ElementalScene, "plots"> & { plots: Omit<ElementalScene["plots"][number], "name">[] }>;
+  plotInput: NoFreeString<Omit<ElementalPlotInput, "name">>;
+  options: NoFreeString<Omit<ElementalRenderOptions, "names">>;
   totals: NoFreeString<HealthTotals>;
   settings: NoFreeString<HealthSettings>;
   control: NoFreeString<{ a: { name: string } }>;

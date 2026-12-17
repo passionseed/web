@@ -5,6 +5,8 @@ export type MentorProfile = {
   id: string;
   user_id: string;
   full_name: string;
+  /** ชื่อเล่น: what students call them. Optional. */
+  nickname?: string | null;
   email: string;
   profession: string;
   institution: string;

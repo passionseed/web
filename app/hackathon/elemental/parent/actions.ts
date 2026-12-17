@@ -27,7 +27,7 @@ type Result = { ok: true } | { ok: false; error: string };
 
 const LINK_DEAD = `ลิงก์นี้ใช้ไม่ได้แล้วค่ะ ถ้ายังไม่ได้ตอบ ขอลิงก์ใหม่จากนักเรียนได้เลยค่ะ ถ้าตอบไปแล้ว ทักไลน์ ${SHIFT_PAYMENT.lineId} ได้เลยค่ะ`;
 // The page sat open past the cookie's hour.
-const REOPEN = "เปิดลิงก์จากอีเมลอีกครั้งนะคะ แล้วลองใหม่ค่ะ";
+const REOPEN = "เปิดลิงก์ที่ได้รับอีกครั้งนะคะ แล้วลองใหม่ค่ะ";
 const ALREADY_AGREED = "บันทึกความยินยอมไว้แล้วค่ะ";
 const SYSTEM_ERROR = `ระบบขัดข้อง ลองใหม่อีกครั้ง หรือทักไลน์ ${SHIFT_PAYMENT.lineId} ได้เลยค่ะ`;
 const RELATIONSHIPS = new Set<string>(PARENT_RELATIONSHIPS);
@@ -54,10 +54,12 @@ async function requestOrigin(): Promise<Pick<ParentSignature, "ip" | "userAgent"
 }
 
 /**
- * Tells the sign-up's contact email that a parent answered or withdrew, so a
- * student who signs as their own parent is seen by whoever made the sign-up
- * (security review of #451). Skipped when the contact is the parent's own
- * address. A failed notice never fails the parent's answer.
+ * Tells the sign-up's contact email that a parent withdrew (security review
+ * of #451). Skipped when the contact is the parent's own address. A failed
+ * notice never fails the parent's answer. An answer sends nothing since
+ * 2026-12-10 (Big: fewer emails): the student's home shows it, and the
+ * parent may now sign on the student's own phone, which a notice to the
+ * student's own inbox never guarded against.
  */
 async function noticeToContact(target: ParentTarget, kind: ParentNoticeKind): Promise<void> {
   const to = target.contactEmail;
@@ -129,7 +131,6 @@ export async function submitElementalParentDecision(input: {
     // The update itself refuses an already-agreed row, so a racing answer lands here too.
     if (!saved) return { ok: false, error: ALREADY_AGREED };
     console.info(`[elemental-parent] answer recorded (domain ${emailDomain(target.parent_email)})`);
-    await noticeToContact(target, "answered");
     revalidatePath(PARENT_PAGE_PATH);
     return { ok: true };
   } catch (error) {

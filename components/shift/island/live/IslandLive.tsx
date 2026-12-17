@@ -14,7 +14,7 @@ interface BoundaryProps {
 }
 
 /** A failed chunk load or render keeps the PNG instead of breaking the page. */
-class LiveBoundary extends Component<BoundaryProps, { failed: boolean }> {
+export class LiveBoundary extends Component<BoundaryProps, { failed: boolean }> {
   state = { failed: false };
 
   static getDerivedStateFromError(): { failed: boolean } {

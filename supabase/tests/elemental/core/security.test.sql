@@ -15,11 +15,22 @@ DO $$
 DECLARE
   bad text;
 BEGIN
-  -- 16 here (elemental_kit_requests and elemental_kit_shipping: 20261205150000_elemental_kit_requests.sql;
-  -- elemental_interview_entries: 20261204150000_elemental_interview_notes.sql); elemental_canvas_links (20261201230100_elemental_testers_canvas.sql) and
+  -- 32 here (elemental_gallery_contacts: 20261217180000_elemental_gallery_contacts.sql;
+  -- elemental_prize_claims: 20261214150000_elemental_prize_claims.sql;
+  -- elemental_final_scores: 20261209000000_elemental_final_scores.sql;
+  -- elemental_voice_notice_asks: 20261208010000_elemental_voice_notice_dm.sql;
+  -- elemental_voice_consents and elemental_voice_notice_posts: 20261208000000_elemental_voice_consent.sql;
+  -- elemental_voice_sessions and elemental_voice_spans: 20261207220000_elemental_voice_sessions.sql;
+  -- elemental_evidence_log: 20261207150100_elemental_evidence_log.sql;
+  -- elemental_demo_day_guests: 20261207140000_elemental_demo_day_guests.sql;
+  -- elemental_team_memos and elemental_team_note_reads: 20261207100000_elemental_team_notes_v2.sql;
+  -- elemental_team_notes and elemental_team_onsite_scores: 20261206200000_elemental_team_notes.sql;
+  -- elemental_kit_requests and elemental_kit_shipping: 20261205150000_elemental_kit_requests.sql;
+  -- elemental_interview_entries: 20261204150000_elemental_interview_notes.sql;
+  -- elemental_session_links and elemental_session_views: 20261207210000_elemental_session_views.sql); elemental_canvas_links (20261201230100_elemental_testers_canvas.sql) and
   -- elemental_mentors (20261201233000_elemental_mentor_door.sql) are checked by these rules too.
-  ASSERT (SELECT count(*) FROM el_tables WHERE relname NOT IN ('elemental_canvas_links', 'elemental_mentors', 'elemental_interview_entries')) = 16,
-    'expected 16 core elemental tables, got ' || (SELECT count(*) FROM el_tables WHERE relname NOT IN ('elemental_canvas_links', 'elemental_mentors', 'elemental_interview_entries'));
+  ASSERT (SELECT count(*) FROM el_tables WHERE relname NOT IN ('elemental_canvas_links', 'elemental_mentors', 'elemental_interview_entries')) = 38,
+    'expected 38 core elemental tables, got ' || (SELECT count(*) FROM el_tables WHERE relname NOT IN ('elemental_canvas_links', 'elemental_mentors', 'elemental_interview_entries'));
   SELECT string_agg(relname, ', ') INTO bad FROM el_tables t
   WHERE NOT (SELECT relrowsecurity FROM pg_class WHERE oid = t.oid);
   ASSERT bad IS NULL, 'RLS off on ' || bad;
@@ -89,6 +100,13 @@ DECLARE
   bad text;
 BEGIN
   ASSERT (SELECT count(*) FROM el_functions WHERE proname LIKE 'elemental\_bot\_%') >= 28, 'elemental_bot_* functions missing';
+  -- The board evidence sync and island reads (20261206210000): the bot's three, granted to it alone.
+  SELECT string_agg(s, ', ') INTO bad FROM unnest(ARRAY[
+    'public.elemental_bot_evidence_inputs(text,integer,integer)', 'public.elemental_bot_evidence_set(text,jsonb)',
+    'public.elemental_bot_island_evidence(text)']) AS s
+  WHERE NOT has_function_privilege('elemental_bot', s::regprocedure, 'EXECUTE')
+     OR has_function_privilege('service_role', s::regprocedure, 'EXECUTE');
+  ASSERT bad IS NULL, 'evidence function grants wrong on ' || bad;
   SELECT string_agg(sig::text, ', ') INTO bad FROM el_functions
   WHERE has_function_privilege('elemental_bot', oid, 'EXECUTE') <> (proname LIKE 'elemental\_bot\_%' AND proname NOT LIKE 'elemental\_bot\_\_%');
   ASSERT bad IS NULL, 'elemental_bot EXECUTE is wrong on ' || bad;
@@ -98,11 +116,14 @@ BEGIN
   SELECT string_agg(sig::text, ', ') INTO bad FROM el_functions f
   WHERE EXISTS (SELECT 1 FROM aclexplode(coalesce((SELECT proacl FROM pg_proc WHERE oid = f.oid), acldefault('f', 10))) a WHERE a.grantee = 0);
   ASSERT bad IS NULL, 'PUBLIC may execute ' || bad;
-  -- The five service_role entry points.
+  -- The service_role entry points: five staff actions, the two admin usage reads (20261206020000)
+  -- and the public island with its evidence bitmask (20261206210000).
   SELECT string_agg(s, ', ') INTO bad FROM unnest(ARRAY[
     'public.elemental_issue_claims(text)', 'public.elemental_issue_rehearsal_claims(text,integer)',
     'public.elemental_island_public(text)', 'public.elemental_reset_edition(text,text)',
-    'public.elemental_purge_edition(text,text)']) AS s
+    'public.elemental_purge_edition(text,text)',
+    'public.elemental_admin_usage(text,date,timestamptz)', 'public.elemental_admin_db_health()',
+    'public.elemental_island_public_evidence(text)']) AS s
   WHERE NOT has_function_privilege('service_role', s::regprocedure, 'EXECUTE')
      OR has_function_privilege('elemental_bot', s::regprocedure, 'EXECUTE');
   ASSERT bad IS NULL, 'service_role function grants wrong on ' || bad;

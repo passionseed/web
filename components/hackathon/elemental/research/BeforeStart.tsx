@@ -6,6 +6,7 @@ import { SHIFT_PAYMENT } from "@/lib/content/shift-cohort";
 import { HAND_IN_TH, beforeStartMemberDone, type ParentState } from "@/lib/hackathon/elemental/research";
 
 import { ParentEmailForm } from "./ParentEmailForm";
+import { ParentShareLink } from "./ParentShareLink";
 import { filled, outline, primaryClass } from "./ui";
 
 export type BeforeStartMember = {
@@ -32,7 +33,7 @@ export type BeforeStartData = {
 
 // Reviewed by Gemini and Codex.
 export const GROUP_NOTE =
-  "สมัครเป็นกลุ่ม ไม่ต้องตอบคำถามก่อนเริ่ม และเราจะไม่ใช้ข้อมูลของกลุ่มนี้ในงานวิจัย เหลือแค่ให้ผู้ปกครองของคนที่อายุยังไม่ถึง 20 ปียืนยันทางอีเมล";
+  "สมัครเป็นกลุ่ม ไม่ต้องตอบคำถามก่อนเริ่ม และเราจะไม่ใช้ข้อมูลของกลุ่มนี้ในงานวิจัย เหลือแค่ให้ผู้ปกครองของคนที่อายุยังไม่ถึง 20 ปียืนยัน";
 
 function Step({ done, children }: { done: boolean; children: React.ReactNode }) {
   const Icon = done ? CircleCheck : Circle;
@@ -56,21 +57,21 @@ function ParentStep({ token, m, quiet, demo }: { token: string; m: BeforeStartMe
       if (m.parentLinkExpired) {
         return (
           <Step done={false}>
-            <p>ลิงก์ที่ส่งไปที่ {m.parentEmailMasked} หมดอายุแล้ว ส่งลิงก์ใหม่ได้เลย</p>
-            <ParentEmailForm token={token} memberId={m.id} demo={demo} />
+            <p>ลิงก์ที่ส่งไปที่ {m.parentEmailMasked} หมดอายุแล้ว เปิดลิงก์ใหม่ได้เลย</p>
+            <ParentShareLink token={token} memberId={m.id} name={m.name} demo={demo} />
           </Step>
         );
       }
       return (
         <Step done={false}>
-          <p>ส่งลิงก์ไปที่ {m.parentEmailMasked} แล้ว รอผู้ปกครองตอบในอีเมล</p>
-          <ParentEmailForm token={token} memberId={m.id} resend quiet={quiet} demo={demo} />
+          <p>ส่งลิงก์ไปที่ {m.parentEmailMasked} แล้ว รอผู้ปกครองกดยืนยัน หรือเปิดลิงก์ให้ผู้ปกครองกดในเครื่องนี้ก็ได้</p>
+          <ParentShareLink token={token} memberId={m.id} name={m.name} quiet demo={demo} />
         </Step>
       );
     case "declined":
       return (
         <Step done={false}>
-          <p>ผู้ปกครองไม่ยินยอมให้เข้าร่วมงาน ทีมเลยยังส่งผลงานไม่ได้ ถ้าผู้ปกครองเปลี่ยนใจ ใช้ลิงก์เดิมได้ถ้ายังไม่หมดอายุ หรือส่งลิงก์ใหม่ไปให้</p>
+          <p>ผู้ปกครองไม่ยินยอมให้เข้าร่วมงาน ทีมเลยยังส่งผลงานไม่ได้ ถ้าผู้ปกครองเปลี่ยนใจ ใช้ลิงก์เดิมในอีเมลได้เลย หรือส่งอีเมลอีกครั้ง</p>
           <ParentEmailForm token={token} memberId={m.id} resend demo={demo} />
         </Step>
       );
@@ -87,8 +88,8 @@ function ParentStep({ token, m, quiet, demo }: { token: string; m: BeforeStartMe
     case "not_sent":
       return (
         <Step done={false}>
-          <p>อายุยังไม่ถึง 20 ปี ให้ผู้ปกครองยืนยันทางอีเมล</p>
-          <ParentEmailForm token={token} memberId={m.id} quiet={quiet} demo={demo} />
+          <p>อายุยังไม่ถึง 20 ปี ให้ผู้ปกครองกดยืนยัน ในเครื่องนี้เลย หรือส่งลิงก์ทาง LINE</p>
+          <ParentShareLink token={token} memberId={m.id} name={m.name} quiet={quiet} demo={demo} />
         </Step>
       );
   }
@@ -126,7 +127,8 @@ export function BeforeStart({
           ก่อนเริ่ม
         </h2>
         <p className="text-sm" style={{ color: EL.inkSoft }}>
-          ต้องครบทุกคนในทีมก่อนส่งผลงาน ({HAND_IN_TH}) ระหว่างนี้เข้า Discord และเวิร์กช็อปได้ตามปกติ
+          ทำให้ครบก่อนส่งผลงาน ({HAND_IN_TH}) ถ้ายังไม่ครบ ทีมก็ส่งผลงานได้
+          แต่คนที่ผู้ปกครองยังไม่ยืนยันจะยังไม่ได้เกียรติบัตรจนกว่าผู้ปกครองจะยืนยัน ระหว่างนี้เข้า Discord และเวิร์กช็อปได้ตามปกติ
         </p>
         {!data.solo && (
           <p className="text-sm" style={{ color: EL.inkSoft }}>

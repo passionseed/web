@@ -14,7 +14,20 @@ import {
 } from "@excalidraw/excalidraw";
 import type { NonDeleted, OrderedExcalidrawElement, ExcalidrawEmbeddableElement } from "@excalidraw/excalidraw/element/types";
 import type { AppState, BinaryFiles, ExcalidrawProps } from "@excalidraw/excalidraw/types";
-import { ArrowLeft, Copy, FileUp, GraduationCap, LayoutTemplate, Save, Settings } from "lucide-react";
+import {
+  ArrowLeft,
+  CircleHelp,
+  Copy,
+  Download,
+  FileUp,
+  GraduationCap,
+  ImageDown,
+  LayoutTemplate,
+  Save,
+  Search,
+  Settings,
+  SunMoon,
+} from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -34,7 +47,8 @@ import { GrainDefs } from "./chrome/Grain";
 import { PeopleCorner } from "./chrome/PeopleCorner";
 import { CommentsLayer } from "./CommentsLayer";
 import { EmoteLayer, useEmotes } from "./EmoteLayer";
-import { focusElement } from "./focusElement";
+import { fitOnOpen, focusElement } from "./focusElement";
+import { openInNewTab, prefersReducedMotion } from "./browser";
 import { WB_FONT_VARS } from "./fonts";
 import { insertElements, insertSkeletons, insertWidget } from "./insert";
 import { KitSidebar, openKit } from "./KitSidebar";
@@ -50,6 +64,7 @@ import { CanvasTeamLayer } from "./shift/CanvasTeamLayer";
 import { CardVersionsLayer } from "./shift/CardVersionsLayer";
 import { useShiftCardCaret } from "./shift/useShiftCardCaret";
 import { useCanvasFit } from "./shift/useCanvasFit";
+import { ColumnGuideLayer } from "./shift/ColumnGuideLayer";
 import { ZoneAddLayer } from "./shift/ZoneAddLayer";
 import { openQuestPanel, QuestPane, useQuestPane } from "./quest/QuestPane";
 import { useBoardPeople } from "./useBoardPeople";
@@ -158,7 +173,7 @@ export default function WhiteboardCanvas({
     newElementData: editable ? quest.newElementData : undefined,
   });
   const api = sync.excalidrawAPI;
-  localEdit.current = useCanvasFit(api, me.id, isManager);
+  localEdit.current = useCanvasFit(api, me.id, isManager, sync.hasProvisional);
   // Loads and saves the Library, and installs libraries from libraries.excalidraw.com (#addLibrary links).
   useHandleLibrary({ excalidrawAPI: api, adapter: LIBRARY_ADAPTER });
   const { send: syncSend, on: syncOn, onChange: syncOnChange, onPointerUpdate: syncOnPointer, saveNow, refreshFiles } = sync;
@@ -279,10 +294,17 @@ export default function WhiteboardCanvas({
   useEffect(() => {
     if (!api || !sceneReady || !focusId || focused.current) return;
     focused.current = true;
-    const reduced = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    focusElement(api, focusId, reduced);
+    focusElement(api, focusId, prefersReducedMotion());
     window.history.replaceState(null, "", `/whiteboard/${board.id}`);
   }, [api, board.id, focusId, sceneReady]);
+
+  // Without ?focus or a template, a board that still reads when fitted opens showing all of it (view only, nothing saved).
+  const openedFit = useRef(false);
+  useEffect(() => {
+    if (!api || !sceneReady || focusId || templateId || openedFit.current) return;
+    openedFit.current = true;
+    fitOnOpen(api, { width: window.innerWidth, height: window.innerHeight });
+  }, [api, focusId, sceneReady, templateId]);
 
   const saveAndTell = useCallback(async () => {
     if (!editable) return;
@@ -310,7 +332,7 @@ export default function WhiteboardCanvas({
         const elements = scene.elements.filter((el) => !el.isDeleted);
         if (scene.files) api.addFiles(Object.values(scene.files));
         const placed = insertElements(api, elements);
-        api.scrollToContent(placed, { fitToViewport: true, viewportZoomFactor: 0.8, animate: true });
+        api.scrollToContent(placed, { fitToViewport: true, viewportZoomFactor: 0.8, animate: !prefersReducedMotion() });
       } catch {
         toast.error("เปิดไฟล์นี้ไม่ได้ ใช้ไฟล์ .excalidraw หรือ PNG ที่ส่งออกจากบอร์ด");
       }
@@ -320,8 +342,10 @@ export default function WhiteboardCanvas({
 
   const duplicate = useCallback(async () => {
     try {
-      const { id } = await boardApi<{ id: string }>(`/api/whiteboards/${board.id}/duplicate`, { method: "POST", body: "{}" });
-      window.open(`/whiteboard/${id}`, "_blank");
+      await openInNewTab(async () => {
+        const { id } = await boardApi<{ id: string }>(`/api/whiteboards/${board.id}/duplicate`, { method: "POST", body: "{}" });
+        return `/whiteboard/${id}`;
+      });
     } catch {
       toast.error("คัดลอกไม่สำเร็จ · Could not copy");
     }
@@ -368,6 +392,11 @@ export default function WhiteboardCanvas({
   );
   const canReviewQuests = questLeads.has(me.id);
 
+  const openDialog = useCallback(
+    (name: "imageExport" | "jsonExport" | "help") => api?.updateScene({ appState: { openDialog: { name } } }),
+    [api],
+  );
+
   // Excalidraw re-renders itself whenever its children change, so they are memoized
   // on exactly what they read.
   const mainMenu = useMemo(
@@ -391,20 +420,40 @@ export default function WhiteboardCanvas({
             นำเข้าไฟล์ · Import
           </MainMenu.Item>
         )}
-        <MainMenu.DefaultItems.SaveAsImage />
-        <MainMenu.DefaultItems.Export />
-        <MainMenu.DefaultItems.SearchMenu />
-        <MainMenu.DefaultItems.Help />
-        {editable && <MainMenu.DefaultItems.ClearCanvas />}
+        {/* Excalidraw's own items are English only, so these open the same dialogs under Thai labels. */}
+        <MainMenu.Item icon={<ImageDown size={16} />} shortcut="Ctrl+Shift+E" onSelect={() => openDialog("imageExport")}>
+          ส่งออกเป็นรูป · Export image
+        </MainMenu.Item>
+        <MainMenu.Item icon={<Download size={16} />} onSelect={() => openDialog("jsonExport")}>
+          บันทึกเป็นไฟล์ · Save to file
+        </MainMenu.Item>
+        <MainMenu.Item
+          icon={<Search size={16} />}
+          shortcut="Ctrl+F"
+          onSelect={() => api?.toggleSidebar({ name: "default", tab: "search", force: true })}
+        >
+          ค้นหาในบอร์ด · Find on board
+        </MainMenu.Item>
+        <MainMenu.Item icon={<CircleHelp size={16} />} shortcut="?" onSelect={() => openDialog("help")}>
+          วิธีใช้และปุ่มลัด · Help
+        </MainMenu.Item>
+        {/* Wiping the board is for its owner and moderators, not every teammate (one misclick on a team board). */}
+        {(board.role === "owner" || isManager) && <MainMenu.DefaultItems.ClearCanvas />}
         <MainMenu.Separator />
-        <MainMenu.DefaultItems.ToggleTheme />
+        <MainMenu.Item
+          icon={<SunMoon size={16} />}
+          shortcut="Shift+Alt+D"
+          onSelect={() => api?.updateScene({ appState: { theme: api.getAppState().theme === "dark" ? "light" : "dark" } })}
+        >
+          สลับโหมดมืด · Dark or light
+        </MainMenu.Item>
         {/* The canvas colour and the dot grid: the one place for them (Excalidraw's own picker is left out). */}
         <MainMenu.Item icon={<Settings size={16} />} onSelect={openSettings}>
           ตั้งค่าบอร์ด · Board settings
         </MainMenu.Item>
       </MainMenu>
     ),
-    [api, duplicate, editable, openSettings, saveAndTell],
+    [api, board.role, duplicate, editable, isManager, openDialog, openSettings, saveAndTell],
   );
 
   const welcomeScreen = useMemo(
@@ -422,13 +471,17 @@ export default function WhiteboardCanvas({
                 เริ่มจากเทมเพลต · Start from a template
               </WelcomeScreen.Center.MenuItem>
             )}
-            <WelcomeScreen.Center.MenuItem onSelect={openShare}>ชวนเพื่อนมาวาดด้วยกัน · Invite friends</WelcomeScreen.Center.MenuItem>
-            <WelcomeScreen.Center.MenuItemHelp />
+            <WelcomeScreen.Center.MenuItem onSelect={openShare}>
+              {board.role === "owner" ? "ชวนเพื่อนมาวาดด้วยกัน · Invite friends" : "คนในบอร์ด · People"}
+            </WelcomeScreen.Center.MenuItem>
+            <WelcomeScreen.Center.MenuItem onSelect={() => openDialog("help")} icon={<CircleHelp size={16} />} shortcut="?">
+              วิธีใช้และปุ่มลัด · Help
+            </WelcomeScreen.Center.MenuItem>
           </WelcomeScreen.Center.Menu>
         </WelcomeScreen.Center>
       </WelcomeScreen>
     ),
-    [api, editable, openShare, title],
+    [api, board.role, editable, openDialog, openShare, title],
   );
 
   const activity = useMemo(
@@ -478,10 +531,11 @@ export default function WhiteboardCanvas({
           refreshFiles={refreshFiles}
           onVersionSaved={onVersionSaved}
           onVersionsChanged={onVersionsChanged}
+          nameOf={nameOf}
           activity={activity}
         />
       ) : null,
-    [api, board.id, editable, me.name, comments, showResolved, saveNow, refreshFiles, onVersionSaved, onVersionsChanged, activity],
+    [api, board.id, editable, me.name, comments, showResolved, saveNow, refreshFiles, onVersionSaved, onVersionsChanged, nameOf, activity],
   );
 
   const timer = useMemo(
@@ -537,6 +591,7 @@ export default function WhiteboardCanvas({
           />
           <EmoteLayer api={api} bursts={emotes.bursts} />
           {editable && <ZoneAddLayer api={api} meId={me.id} manager={isManager} />}
+          <ColumnGuideLayer api={api} />
           {editable && (
             <QuestLayer
               api={api}
@@ -574,7 +629,15 @@ export default function WhiteboardCanvas({
         connected={sync.connected}
         readOnly={!editable}
       />
-      <PeopleCorner api={api} present={sync.present} meId={me.id} timer={timer} mentor={mentorButton} onShare={openShare} />
+      <PeopleCorner
+        api={api}
+        present={sync.present}
+        meId={me.id}
+        timer={timer}
+        mentor={mentorButton}
+        onShare={openShare}
+        canShare={board.role === "owner"}
+      />
       <BottomBar
         api={api}
         boardId={board.id}

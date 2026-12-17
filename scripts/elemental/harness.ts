@@ -464,10 +464,33 @@ export function migrationPlan(): { whiteboard: string[]; registration: string[];
   };
 }
 
-function applyFile(database: string, file: string, pass: number) {
-  const { ok, output } = runSqlFile(join(MIGRATIONS_DIR, file), database, { singleTransaction: true });
-  if (!ok) throw new Error(`${file} did not apply (pass ${pass}):\n${output}`);
-  psql(`INSERT INTO test_harness.applied (file, pass) VALUES (${quoteLiteral(file)}, ${pass});`, database);
+const APPLYING = "@@applying ";
+
+/**
+ * Applies `steps` in order through one psql session: a session per file cost two
+ * psql starts (a `docker exec` each) per file, most of every test file's setup.
+ * Each file still runs in its own transaction, as `supabase db push` runs it, and
+ * DISCARD ALL after each one resets the session (settings, role, temp tables), so
+ * the next file starts as it would on a new connection.
+ */
+function applyFiles(database: string, steps: { file: string; pass: number }[]) {
+  const script = steps
+    .map(({ file, pass }) =>
+      [
+        `\\echo ${APPLYING}${pass} ${file}`,
+        "BEGIN;",
+        `\\i '${psqlPath(join(MIGRATIONS_DIR, file)).replace(/'/g, "\\'")}'`,
+        `INSERT INTO test_harness.applied (file, pass) VALUES (${quoteLiteral(file)}, ${pass});`,
+        "COMMIT;",
+        "DISCARD ALL;",
+      ].join("\n"),
+    )
+    .join("\n");
+  const result = psqlRun(database, ["-q"], script);
+  if (result.status === 0) return;
+  const last = (result.stdout ?? "").split("\n").filter((line) => line.startsWith(APPLYING)).pop();
+  const [pass, file] = last ? last.slice(APPLYING.length).split(" ") : ["?", "a migration"];
+  throw new Error(`${file} did not apply (pass ${pass}):\n${(result.stderr ?? "").trim()}`);
 }
 
 /**
@@ -480,9 +503,8 @@ export function applyAll(database: string = DATABASE): Applied {
   createDatabase(database);
   psql(SUPABASE_DEFAULTS + WHITEBOARD_STUBS + ELEMENTAL_STUBS, database, { singleTransaction: true });
   const first = [...plan.whiteboard, ...plan.registration, ...plan.elemental];
-  for (const file of first) applyFile(database, file, 1);
   const again = [...plan.registration, ...plan.elemental];
-  for (const file of again) applyFile(database, file, 2);
+  applyFiles(database, [...first.map((file) => ({ file, pass: 1 })), ...again.map((file) => ({ file, pass: 2 }))]);
   return { first, again };
 }
 

@@ -68,7 +68,7 @@ export async function findMentorById(id: string): Promise<MentorProfile | null> 
   const { data } = await getClient()
     .from("mentor_profiles")
     .select(
-      "id, user_id, full_name, email, profession, institution, bio, photo_url, line_user_id, instagram_url, linkedin_url, website_url, max_hours_per_week, session_type, is_approved, is_accepting_bookings, created_at, updated_at"
+      "id, user_id, full_name, nickname, email, profession, institution, bio, photo_url, line_user_id, instagram_url, linkedin_url, website_url, max_hours_per_week, session_type, is_approved, is_accepting_bookings, created_at, updated_at"
     )
     .eq("id", id)
     .single();
@@ -125,7 +125,7 @@ export async function createMentorProfile(params: {
       { onConflict: "user_id" }
     )
     .select(
-      "id, user_id, full_name, email, profession, institution, bio, photo_url, line_user_id, instagram_url, linkedin_url, website_url, max_hours_per_week, session_type, is_approved, is_accepting_bookings, created_at, updated_at"
+      "id, user_id, full_name, nickname, email, profession, institution, bio, photo_url, line_user_id, instagram_url, linkedin_url, website_url, max_hours_per_week, session_type, is_approved, is_accepting_bookings, created_at, updated_at"
     )
     .single();
   if (error) {
@@ -143,7 +143,7 @@ export async function createMentorProfile(params: {
 export async function updateMentorProfile(
   id: string,
   updates: Partial<
-    Pick<MentorProfile, "full_name" | "profession" | "institution" | "bio" | "photo_url" | "session_type">
+    Pick<MentorProfile, "full_name" | "nickname" | "profession" | "institution" | "bio" | "photo_url" | "session_type">
   >
 ): Promise<MentorProfile> {
   const { data, error } = await getClient()
@@ -151,7 +151,7 @@ export async function updateMentorProfile(
     .update(updates)
     .eq("id", id)
     .select(
-      "id, user_id, full_name, email, profession, institution, bio, photo_url, line_user_id, instagram_url, linkedin_url, website_url, max_hours_per_week, session_type, is_approved, is_accepting_bookings, created_at, updated_at"
+      "id, user_id, full_name, nickname, email, profession, institution, bio, photo_url, line_user_id, instagram_url, linkedin_url, website_url, max_hours_per_week, session_type, is_approved, is_accepting_bookings, created_at, updated_at"
     )
     .single();
   if (error) throw error;
@@ -176,7 +176,7 @@ export async function getMentorBySessionToken(token: string): Promise<MentorProf
   const { data } = await getClient()
     .from("mentor_auth_sessions")
     .select(
-      "expires_at, mentor_profiles(id, user_id, full_name, email, profession, institution, bio, photo_url, line_user_id, instagram_url, linkedin_url, website_url, max_hours_per_week, session_type, is_approved, is_accepting_bookings, created_at, updated_at)"
+      "expires_at, mentor_profiles(id, user_id, full_name, nickname, email, profession, institution, bio, photo_url, line_user_id, instagram_url, linkedin_url, website_url, max_hours_per_week, session_type, is_approved, is_accepting_bookings, created_at, updated_at)"
     )
     .eq("token", token)
     .gt("expires_at", now)
@@ -188,7 +188,7 @@ export async function getMentorBySessionToken(token: string): Promise<MentorProf
 export async function getMentorByLineUserId(lineUserId: string): Promise<MentorProfile | null> {
   const { data } = await getClient()
     .from("mentor_profiles")
-    .select("id, user_id, full_name, email, profession, institution, bio, photo_url, line_user_id, instagram_url, linkedin_url, website_url, max_hours_per_week, session_type, is_approved, is_accepting_bookings, created_at, updated_at")
+    .select("id, user_id, full_name, nickname, email, profession, institution, bio, photo_url, line_user_id, instagram_url, linkedin_url, website_url, max_hours_per_week, session_type, is_approved, is_accepting_bookings, created_at, updated_at")
     .eq("line_user_id", lineUserId)
     .single();
   return (data as MentorProfile) ?? null;
@@ -448,7 +448,7 @@ export async function getMentorTeamAssignments(mentorId: string): Promise<Mentor
 // --- Elemental problem owners as mentors (owner page, 2026-11-30) ---
 
 const MENTOR_PUBLIC_COLUMNS =
-  "id, user_id, full_name, email, profession, institution, bio, photo_url, line_user_id, instagram_url, linkedin_url, website_url, max_hours_per_week, session_type, is_approved, is_accepting_bookings, created_at, updated_at";
+  "id, user_id, full_name, nickname, email, profession, institution, bio, photo_url, line_user_id, instagram_url, linkedin_url, website_url, max_hours_per_week, session_type, is_approved, is_accepting_bookings, created_at, updated_at";
 
 /**
  * A mentor profile for a problem owner, who never logs in with a password:
@@ -509,6 +509,7 @@ export async function createOwnerMentorProfile(params: {
  */
 export async function createSelfServeMentorProfile(params: {
   full_name: string;
+  nickname?: string;
   email: string;
   password_hash: string;
   profession: string;
@@ -529,6 +530,7 @@ export async function createSelfServeMentorProfile(params: {
     .insert({
       user_id: auth.user.id,
       full_name: params.full_name,
+      nickname: params.nickname?.trim() || null,
       email: params.email.toLowerCase(),
       password_hash: params.password_hash,
       profession: params.profession,

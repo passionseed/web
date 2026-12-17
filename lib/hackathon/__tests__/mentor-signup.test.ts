@@ -2,6 +2,7 @@ import { checkMentorSignup, mentorSignedUpMessage } from "../mentor-signup";
 
 const base = {
   full_name: " Mint ",
+  nickname: "",
   email: " Mint@Chula.ac.th ",
   password: "longenough",
   profession: "Data science",

@@ -1,0 +1,12 @@
+[Unit]
+Description=Check the production Supabase API once and alert staff on Discord if it is down or slow
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/passionseed/ops
+# SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_WATCH_DISCORD_WEBHOOK (chmod 600, never in the repo).
+EnvironmentFile=%h/.config/passionseed/supabase-watch.env
+ExecStart=/usr/bin/python3 -I -u %h/passionseed/ops/supabase-watch.py
+TimeoutStartSec=50

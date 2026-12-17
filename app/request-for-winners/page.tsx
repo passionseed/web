@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 
-import { RequestForWinnersPage } from "@/components/request-for-winners/RequestForWinnersPage";
-import { RFW, opensLine } from "@/components/request-for-winners/facts";
+import { RFW, priceLine } from "@/components/request-for-winners/facts";
+import { ShiftHighThemeTest } from "@/components/request-for-winners/theme-test/ShiftHighThemeTest";
 
 const TITLE = `${RFW.name} | PassionSeed`;
-const DESCRIPTION = `เคยชนะการแข่งขันมาแล้ว เอาผลงานนั้นไปทำให้เป็นธุรกิจจริง บ่มเพาะ ${RFW.weeks} สัปดาห์ จบด้วย Demo Day เปิดรับสมัคร ${opensLine()}`;
+const DESCRIPTION = `เคยชนะการแข่งขันมาแล้ว เอาผลงานนั้นไปทำให้เป็นธุรกิจจริง ${[priceLine(RFW.winnersPriceBaht) && `${priceLine(RFW.winnersPriceBaht)}สำหรับผู้ชนะการแข่งขัน`, `ตลอด ${RFW.weeks} สัปดาห์ จบด้วย Demo Day`].filter(Boolean).join(" ")}`;
 
+/** Request for Winners: for contest winners only, free (Angpao, 2026-12-16). The paid page is /shift-high. */
 export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
@@ -18,9 +19,9 @@ export const metadata: Metadata = {
     description: DESCRIPTION,
     url: "/request-for-winners",
   },
-  twitter: { card: "summary", title: TITLE, description: DESCRIPTION },
+  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION },
 };
 
 export default function Page() {
-  return <RequestForWinnersPage />;
+  return <ShiftHighThemeTest variant="winners" />;
 }

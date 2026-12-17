@@ -1,4 +1,5 @@
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
+import type { RsvpState } from "./demo-day-rsvp";
 import type { BeforeStartData } from "@/components/hackathon/elemental/research/BeforeStart";
 import type { PublicRegistration } from "@/lib/supabase/hackathon-event-registrations";
 
@@ -38,6 +39,8 @@ export type HomeData = {
   nameStyle: HomeNameStyle | null;
   /** The team's Discord room and why it isn't open yet. Null with no team, or when it can't be read. */
   teamRoom?: TeamRoom | null;
+  /** The Demo Day form's state for a student on an invited team; null when not invited or it can't be read. */
+  demoDay?: { state: RsvpState } | null;
 };
 
 /** What the home's waiting-room preview and style buttons need (components/hackathon/elemental/home/TeamNamePreview.tsx). */

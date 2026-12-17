@@ -20,12 +20,13 @@ export interface BellFacts {
 }
 
 export const BELL = {
-  // [TH-REVIEW] the bell: a team's first tester was counted; its plot's lantern is lit.
-  // Line 1 is the plot sign ("07 · ไฟ · project", as the campfire legend writes it).
+  // The bell: a team's first tester was counted; its plot's lantern is lit (the picture shows it).
+  // Line 1 is the plot sign ("07 · ไฟ · project", as the campfire legend writes it). Line 2 is
+  // the plain fact, no cheer (Big, 2026-12-05: the old "ตะเกียงแปลงนี้จุดติดแล้ว!" read cringe).
   post: (f: BellFacts) =>
     [
       `${slotLabel(f.slot)} · ${ELEMENT_LABELS[f.element].th} · ${escapeMarkdown(oneLine(f.projectName)) || "-"}`,
-      "บันทึกคนลองใช้คนแรกของโปรเจกต์นี้แล้ว ตะเกียงแปลงนี้จุดติดแล้ว!",
+      "ได้คนจริงมาลองใช้คนแรกแล้ว",
     ].join("\n"),
   // [TH-REVIEW] alt text of the island picture with the plot lit.
   islandAlt: (slot: number) => `เกาะ Elemental แปลง ${slotLabel(slot)} ตะเกียงติด`,

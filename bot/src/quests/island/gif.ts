@@ -64,6 +64,19 @@ export interface SceneGifOptions {
   actors?: readonly LiveActor[];
   /** The part of the scene to show, in native pixels (default all of it). */
   view?: Rect;
+  /**
+   * Called on every native frame before the upscale: draws over it, or returns
+   * a new picture (another size is fine, the same for every frame). Must be
+   * pure, so equal frames stay equal. Elemental uses it for its flags, tags
+   * and its leaderboard panel.
+   */
+  decorate?: (frame: PixelImage) => PixelImage;
+  /**
+   * Called once on the baked land layer (tiles, well, banner) before any
+   * frame is drawn: paints over the ground under the trees. Elemental uses it
+   * for its country's terrain; SHIFT never passes it.
+   */
+  land?: (land: PixelImage) => void;
 }
 
 export interface RenderedGif {
@@ -141,12 +154,13 @@ interface Painter {
   night: boolean;
 }
 
-function painter(scene: IslandScene, phase: LightPhase): Painter {
+function painter(scene: IslandScene, phase: LightPhase, paintGround?: (land: PixelImage) => void): Painter {
   const data = buildAtlasData(phase, allSprites(), stylesOf(scene.trees));
   const atlas = new PixelImage(data.width, data.height, data.data);
   const model = sceneModel(scene);
   const land = new PixelImage(scene.width, scene.height);
   paintLand(new PixelContext(land), model, atlas, data.rects);
+  paintGround?.(land);
   const overlay = new PixelImage(scene.width, scene.height);
   paintOverlay(new PixelContext(overlay), model, atlas, data.rects);
   return {
@@ -248,8 +262,8 @@ export function renderSceneGif(scene: IslandScene, options: SceneGifOptions = {}
   const view = options.view ?? { x: 0, y: 0, w: scene.width, h: scene.height };
   if (view.w < 1 || view.h < 1) throw new RenderError("bad_plot", `empty view ${view.w}x${view.h}`);
   const actors = (options.actors ?? []).map(loopActor);
-  const p = painter(scene, options.phase ?? "day");
-  const k = scaleFor(view.w, options.scale, options.maxWidth);
+  const p = painter(scene, options.phase ?? "day", options.land);
+  const decorate = options.decorate ?? ((frame: PixelImage) => frame);
 
   // Ticks grouped into frames: a new frame only where something changed.
   const runs: { motion: Motion; ticks: number }[] = [];
@@ -262,24 +276,40 @@ export function renderSceneGif(scene: IslandScene, options: SceneGifOptions = {}
     lastKey = key;
   }
 
-  const frames = runs.map((r) => upscale(paint(p, r.motion, view, actors), k));
-  const { palette, indexOf } = paletteFor(frames);
+  const native = runs.map((r) => decorate(paint(p, r.motion, view, actors)));
+  return encodeLoop(
+    native.map((img, n) => ({ img, ticks: runs[n].ticks })),
+    options.scale,
+    options.maxWidth
+  );
+}
+
+/**
+ * Frames of one LOOP_TICKS loop as a looping GIF: each frame lasts its ticks,
+ * upscaled by the largest integer that fits the width cap. Only the pixels a
+ * frame changes are encoded. Every frame must be the same size.
+ */
+export function encodeLoop(frames: readonly { img: PixelImage; ticks: number }[], scale?: number, maxWidth?: number): RenderedGif {
+  if (!frames.length) throw new RenderError("bad_plot", "no frames");
+  const k = scaleFor(frames[0].img.width, scale, maxWidth);
+  const words = frames.map((f) => upscale(f.img, k));
+  const { palette, indexOf } = paletteFor(words);
   // The free index after the island's colours; its own colour is never shown.
   const clear = palette.length;
-  const indexed = indexFrames(frames, indexOf, clear);
-  const width = view.w * k;
-  const height = view.h * k;
+  const indexed = indexFrames(words, indexOf, clear);
+  const width = frames[0].img.width * k;
+  const height = frames[0].img.height * k;
   const gif = GIFEncoder();
   // GIF delays are whole centiseconds and a tick is 12.5: rounding where each frame
   // starts and ends (not each delay) keeps the loop exactly 6 seconds.
   const at = (ticks: number) => Math.round((ticks * TICK_MS) / 10) * 10;
   let start = 0;
   indexed.forEach((index, n) => {
-    const delay = at(start + runs[n].ticks) - at(start);
-    start += runs[n].ticks;
+    const delay = at(start + frames[n].ticks) - at(start);
+    start += frames[n].ticks;
     if (n === 0) gif.writeFrame(index, width, height, { palette: [...palette, [0, 0, 0]], delay, repeat: 0 });
     else gif.writeFrame(index, width, height, { delay, transparent: true, transparentIndex: clear, dispose: 1 });
   });
   gif.finish();
-  return { gif: Buffer.from(gif.bytes()), width, height, scale: k, frames: runs.length };
+  return { gif: Buffer.from(gif.bytes()), width, height, scale: k, frames: frames.length };
 }

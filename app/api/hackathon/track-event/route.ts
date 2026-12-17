@@ -6,6 +6,7 @@ import { createHash } from "crypto";
 import { cleanFunnelEvent, FUNNEL_EVENT_TYPE } from "@/lib/hackathon/elemental/funnel";
 import { AB_COOKIE, tagVariant } from "@/lib/hackathon/elemental/ab";
 import { isTrustedAdminRequest } from "@/lib/security/request-origin";
+import { cleanRfwEvent, RFW_EVENT_TYPE } from "@/lib/shift/rfwFunnel";
 
 /**
  * Track hackathon user events for analytics
@@ -38,6 +39,15 @@ export async function POST(request: NextRequest) {
       event_data = tagVariant(clean, request.cookies.get(AB_COOKIE)?.value);
     }
 
+    // Request for Winners funnel: same rules, from lib/shift/rfwFunnel.ts.
+    if (event_type === RFW_EVENT_TYPE) {
+      const clean = isTrustedAdminRequest(request) ? cleanRfwEvent(event_data, request.headers.get("host")) : null;
+      if (!clean) {
+        return NextResponse.json({ success: false, error: "invalid event" }, { status: 400 });
+      }
+      event_data = clean;
+    }
+
     const token = extractHackathonToken(request);
     const participant = token ? await getSessionParticipant(token) : null;
 
@@ -53,17 +63,27 @@ export async function POST(request: NextRequest) {
       .update(`${ip}-${userAgent}`)
       .digest("hex");
 
+    // The signed-in PassionSeed account, from the session only (HAC-117):
+    // Elemental students have no hackathon token, so without it their events
+    // were anonymous. Anonymous visitors stay anonymous.
+    const {
+      data: { user },
+    } = await supabase.auth.getUser().catch(() => ({ data: { user: null } }));
+    const row = {
+      visitor_fingerprint: visitorFingerprint,
+      participant_id: participant?.id ?? null,
+      event_type,
+      event_data,
+      page_path,
+      user_agent: userAgent,
+    };
+
     // Insert event record
-    const { error } = await supabase
-      .from("hackathon_events")
-      .insert({
-        visitor_fingerprint: visitorFingerprint,
-        participant_id: participant?.id ?? null,
-        event_type,
-        event_data,
-        page_path,
-        user_agent: userAgent,
-      });
+    let { error } = await supabase.from("hackathon_events").insert(user && !user.is_anonymous ? { ...row, user_id: user.id } : row);
+    // Before 20261207130000_hackathon_events_user_id.sql is applied, keep tracking without the account.
+    if (error && (error.code === "PGRST204" || error.code === "42703")) {
+      ({ error } = await supabase.from("hackathon_events").insert(row));
+    }
 
     if (error) {
       console.error("Error tracking event:", error);

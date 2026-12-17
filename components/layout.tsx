@@ -52,6 +52,8 @@ export function Layout({ children }: LayoutProps) {
     pathname === "/business-model-canvas" ||
     // SHIFT landing is a standalone shareable page with its own sticky CTA
     pathname?.startsWith("/shift") ||
+    // Request for Winners pages carry their own top bar.
+    pathname?.startsWith("/request-for-winners") ||
     // Certificate verification is a standalone public credential page
     pathname?.startsWith("/c/") ||
     pathname?.startsWith("/slide") ||
@@ -60,6 +62,9 @@ export function Layout({ children }: LayoutProps) {
     pathname?.startsWith("/worksheet") ||
     // Tips links are a pass-through to a PDF: spinner only, no site chrome
     pathname?.startsWith("/tips") ||
+    // Elemental live room: phone page and projector screen, no site chrome
+    pathname === "/live" ||
+    pathname?.startsWith("/live/") ||
     pathname?.startsWith("/talent") ||
     // BAScii internship listing is a standalone poster-style page with its own Apply buttons
     pathname === "/internship" ||

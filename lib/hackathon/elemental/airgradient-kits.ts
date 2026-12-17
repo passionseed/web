@@ -1,8 +1,9 @@
 /**
- * AirGradient kit requests for Elemental Air teams (Big, 2026-12-05).
+ * AirGradient kit requests for Elemental teams (Big, 2026-12-05; open to every
+ * element since the same day: "Let other teams get too").
  *
  * AirGradient sent 5 kits: 4 × Open Air (outdoor) and 1 × ONE (indoor).
- * Air teams ask for one kit per team until Sun 6 Dec 2026 09:00 Bangkok;
+ * Teams ask for one kit per team until Sun 6 Dec 2026 12:00 Bangkok;
  * staff pick, lend, track the return, and mark the winners' kits.
  *
  * Pure logic only (no database), so the gate, deadline and validation are
@@ -12,8 +13,8 @@
 
 import type { ElementKey } from "@/lib/elemental/core/elements";
 
-/** Requests close Sun 6 Dec 2026 09:00 Bangkok (UTC+7), enforced on the server. */
-export const KIT_REQUEST_DEADLINE = new Date("2026-12-06T09:00:00+07:00");
+/** Requests close Sun 6 Dec 2026 12:00 Bangkok (reopened from 09:00, Big 6 Dec 11:30) (UTC+7), enforced on the server. */
+export const KIT_REQUEST_DEADLINE = new Date("2026-12-06T12:00:00+07:00");
 
 export function kitRequestsOpen(now: Date = new Date()): boolean {
   return now.getTime() < KIT_REQUEST_DEADLINE.getTime();
@@ -59,14 +60,13 @@ export type KitGate =
   | { kind: "not_found" }
   | { kind: "no_team" }
   | { kind: "no_element" }
-  | { kind: "not_air"; element: ElementKey }
   | { kind: "requested" }
   | { kind: "closed" }
   | { kind: "open" };
 
 /**
- * Who may ask: a signed-in student with a paid sign-up, on a team whose
- * element is air, that has not asked yet, before the deadline. A team that
+ * Who may ask: a signed-in student with a paid sign-up, on a team that has
+ * picked its element (any element) and has not asked yet, before the deadline. A team that
  * already asked always sees its request, even after the deadline.
  */
 export function kitGate(input: {
@@ -81,7 +81,6 @@ export function kitGate(input: {
   if (!input.paid) return { kind: "not_found" };
   if (!input.teamId) return { kind: "no_team" };
   if (!input.element) return { kind: "no_element" };
-  if (input.element !== "air") return { kind: "not_air", element: input.element };
   if (input.hasRequest) return { kind: "requested" };
   if (!kitRequestsOpen(input.now)) return { kind: "closed" };
   return { kind: "open" };
@@ -218,7 +217,7 @@ export function kitDecisionMessage(input: { status: "approved" | "declined"; kit
   }
   return [
     `${team}: รอบนี้ยังไม่ได้ยืม ${kit}`,
-    "เครื่องมีแค่ 5 เครื่อง ขอบคุณที่ส่งไอเดียมานะ ทีมยังสร้างงานด้านอากาศได้เต็มที่ เปิดดูเอกสารและข้อมูลเปิดของ AirGradient ได้ที่",
+    "เครื่องมีแค่ 5 เครื่อง ขอบคุณที่ส่งไอเดียมานะ ทีมยังสร้างงานต่อได้เต็มที่ เปิดดูเอกสารและข้อมูลเปิดของ AirGradient ได้ที่",
     "https://passionseed.org/hackathon/elemental/airgradient",
   ].join("\n");
 }

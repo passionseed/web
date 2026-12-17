@@ -56,10 +56,10 @@ export function CalendarPlugin({ api, board, editable, broadcast, onBroadcast }:
         />
       ) : (
         <div className="flex items-center gap-2">
-          <button type="button" onClick={() => setAdding(true)} className="wb-btn wb-btn--solid inline-flex min-h-8 items-center gap-1 px-3 text-xs font-medium">
+          <button type="button" onClick={() => setAdding(true)} className="wb-btn wb-btn--solid wb-touch-44 inline-flex min-h-8 items-center gap-1 px-3 text-xs font-medium">
             <Plus className="h-3.5 w-3.5" /> เพิ่มนัด
           </button>
-          <a href="/calendar" target="_blank" rel="noreferrer" className="wb-link ml-auto inline-flex items-center gap-1 text-xs">
+          <a href="/calendar" target="_blank" rel="noreferrer" className="wb-link wb-touch-44 ml-auto inline-flex items-center gap-1 text-xs">
             ดูทั้งสัปดาห์ <ExternalLink className="h-3.5 w-3.5" />
           </a>
         </div>

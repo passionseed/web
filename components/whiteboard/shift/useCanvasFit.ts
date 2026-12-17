@@ -67,19 +67,28 @@ function frameUnder(scene: ReadonlyMap<string, Placed & { id: string; type: stri
  * people never move the same rows at once. Returns the callback for
  * useWhiteboardSync's onLocalEdit.
  */
-export function useCanvasFit(api: ExcalidrawImperativeAPI | null, meId: string, manager: boolean) {
+export function useCanvasFit(
+  api: ExcalidrawImperativeAPI | null,
+  meId: string,
+  manager: boolean,
+  /** Whether a teammate's live edit is on screen but not confirmed yet: layout fixes wait for it, so they never act on a copy that may change. */
+  hasProvisional: () => boolean = () => false,
+) {
   const pending = useRef(new Set<string>());
   // Cards this person edited on canvases that keep versions by themselves, until their version is saved.
   const edited = useRef(new Set<string>());
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const who = useRef({ meId, manager });
   who.current = { meId, manager };
+  const provisional = useRef(hasProvisional);
+  provisional.current = hasProvisional;
 
   const run = useCallback(() => {
     timer.current = null;
     if (!api || (pending.current.size === 0 && edited.current.size === 0)) return;
-    // Not while something is being dragged or resized: refit once it is let go.
-    if (isBusy(api.getAppState())) {
+    // Not while something is being dragged or resized (here, or by a teammate whose edit is not
+    // confirmed yet): refit once it is let go.
+    if (isBusy(api.getAppState()) || provisional.current()) {
       timer.current = setTimeout(run, SETTLE_MS);
       return;
     }
@@ -114,7 +123,7 @@ export function useCanvasFit(api: ExcalidrawImperativeAPI | null, meId: string, 
         return !access || canEditCanvas(access, who.current.meId, who.current.manager);
       });
       if (frames.length || tries >= 20) clearInterval(heal);
-      if (frames.length && !isBusy(api.getAppState())) keepLayout(api, frames);
+      if (frames.length && !isBusy(api.getAppState()) && !provisional.current()) keepLayout(api, frames);
     }, 1000);
     return () => clearInterval(heal);
   }, [api]);

@@ -50,6 +50,8 @@ function fakeDb(responses: Record<string, { data?: unknown; error?: unknown; cou
 }
 
 const TOKEN = "a".repeat(43);
+// parent-link.ts keys the permalink with it.
+process.env.SUPABASE_SERVICE_ROLE_KEY ??= "test-service-role-key";
 const NOW = new Date("2026-12-02T03:00:00Z");
 
 beforeEach(() => {
@@ -64,15 +66,24 @@ function filters(q: Query, method: string): unknown[][] {
 }
 
 describe("parent link expiry", () => {
-  it("issues a link that works for 14 days", async () => {
+  it("issues a permalink that works for a year (Big, 2026-12-06)", async () => {
     const queries = fakeDb({ hackathon_event_registration_members: [{ data: [{ id: "m1" }] }] });
     const link = await setParentLink("m1", "parent@example.com");
     expect(link?.token).toMatch(/^[A-Za-z0-9_-]{43}$/);
-    expect(link?.expiresAt).toBe("2026-12-16T03:00:00.000Z");
+    expect(link?.expiresAt).toBe("2027-12-02T03:00:00.000Z");
     const patch = filters(queries[0], "update")[0][0] as Record<string, unknown>;
-    expect(patch.parent_token_expires_at).toBe("2026-12-16T03:00:00.000Z");
+    expect(patch.parent_token_expires_at).toBe("2027-12-02T03:00:00.000Z");
     // Only the hash is stored, never the raw token.
     expect(Object.values(patch)).not.toContain(link?.token);
+  });
+
+  it("a resend to the same address keeps the link the parent already has; a new address gets a new one", async () => {
+    fakeDb({ hackathon_event_registration_members: [{ data: [{ id: "m1" }] }, { data: [{ id: "m1" }] }, { data: [{ id: "m1" }] }] });
+    const first = await setParentLink("m1", "parent@example.com");
+    const again = await setParentLink("m1", "Parent@Example.com ");
+    const other = await setParentLink("m1", "other@example.com");
+    expect(again?.token).toBe(first?.token);
+    expect(other?.token).not.toBe(first?.token);
   });
 
   it("finds a parent only through a link that has not expired", async () => {

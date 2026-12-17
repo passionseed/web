@@ -1,5 +1,6 @@
 import {
   BookOpen,
+  CalendarCheck,
   CircleCheck,
   ClipboardCheck,
   ClipboardList,
@@ -9,6 +10,7 @@ import {
   MessageCircle,
   MessagesSquare,
   PenLine,
+  MessageSquareText,
   Shapes,
   Share2,
   Target,
@@ -25,9 +27,11 @@ import { SHIFT_PAYMENT } from "@/lib/content/shift-cohort";
 import { NOT_MINE_LINK_TH, elementalNotMinePath, shownDiscordOutcome, type ElementalDiscordOutcome } from "@/lib/hackathon/elemental/discordLink";
 import { homeFacts, type HomeData } from "@/lib/hackathon/elemental/home-facts";
 import { placeholderName, type LobbyPayload } from "@/lib/hackathon/elemental/lobby";
-import { checklist, handInShown, homePhase, nextStep, phaseLineTh, thaiWhen, type CheckKey, type NextStep } from "@/lib/hackathon/elemental/home-phase";
+import { CERTIFICATE_PATH } from "@/lib/hackathon/elemental/research";
+import { checklist, demoDayOver, handInShown, homePhase, nextStep, phaseLineTh, thaiWhen, type CheckKey, type NextStep } from "@/lib/hackathon/elemental/home-phase";
 import { GUIDEBOOK_PATH } from "@/lib/hackathon/elemental/guidebook";
 import { ORIENTATION_PATH } from "@/lib/hackathon/elemental/orientation-form";
+import { TEAM_NOTES_COPY, teamNotesHref } from "@/lib/hackathon/elemental/team-notes";
 import { elementalTeamSignupOpen } from "@/lib/hackathon/elemental/registration";
 import { TEAM_ELEMENT_READY, elementTh } from "@/lib/hackathon/elemental/team-element";
 import { paidInviteState } from "@/lib/hackathon/elemental/team-invite";
@@ -36,6 +40,7 @@ import { CONNECT_DISCORD_LABEL, ConnectDiscord } from "../ConnectDiscord";
 import { StepCardBody, stepCardFrame, type StepCardContent } from "./StepCardBody";
 import { TeamBoardCard } from "./TeamBoardCard";
 import { TeamRoomCard } from "./TeamRoomCard";
+import { DemoDayCard, demoDayStepCard } from "@/components/hackathon/elemental/demo-day-rsvp/DemoDayCard";
 import { DISCORD_OUTCOME_COPY, DiscordOutcomeNote } from "../PaidAccount";
 import { PaidInvite } from "../PaidInvite";
 import { BuddySection, joinNotes, Team, whoAndPeople } from "../PayView";
@@ -266,8 +271,14 @@ function NowCard({ step, data, now, demo }: { step: NextStep; data: HomeData; no
         <Card
           title={step.handedIn ? "ส่งผลงานแล้ว" : "ส่งผลงานวันนี้"}
           action={
-            <Link href={demo ? "/hackathon/join/demo/hand-in" : `/hackathon/join/${data.token}/hand-in`} className={bright} style={brightStyle}>
-              {step.handedIn ? "ดูหรือแก้ผลงาน" : "ส่งผลงาน"}
+            // The main hand-in (Angpao, 2026-12-10): the biggest, brightest button on the page.
+            <Link
+              href={demo ? "/hackathon/join/demo/hand-in" : `/hackathon/join/${data.token}/hand-in`}
+              className="inline-flex min-h-16 w-full items-center justify-center gap-3 rounded-full px-6 py-4 text-xl font-bold motion-safe:transition-transform motion-safe:hover:scale-[1.02] motion-safe:active:scale-[0.98]"
+              style={{ ...brightStyle, boxShadow: `0 0 0 4px ${EL.flameCore}, 0 10px 28px ${EL.flame}80` }}
+            >
+              <Upload className="h-6 w-6" aria-hidden="true" />
+              {step.handedIn ? "ดูหรือแก้ผลงาน" : "ส่งผลงานที่นี่"}
             </Link>
           }
         >
@@ -275,6 +286,7 @@ function NowCard({ step, data, now, demo }: { step: NextStep; data: HomeData; no
             ปิดรับ {time(step.at)} · <Countdown at={step.at.toISOString()} frozenNow={frozen} prefix="อีก " doneText="ปิดรับแล้ว" />
             {step.handedIn ? " แก้ได้จนปิดรับ" : ""}
           </p>
+          <p>คลิป รูปปก ภาพหน้าจอ และเล่าปัญหากับวิธีแก้ ใช้ตัดสินและขึ้นแกลเลอรีของงาน</p>
         </Card>
       );
     case "judging":
@@ -283,6 +295,32 @@ function NowCard({ step, data, now, demo }: { step: NextStep; data: HomeData; no
           <p>{demoDayLine()}</p>
         </Card>
       );
+    case "certificate": {
+      const handInHref = demo ? "/hackathon/join/demo/hand-in" : `/hackathon/join/${data.token}/hand-in`;
+      return step.handedIn ? (
+        <Card
+          title="รับเกียรติบัตร"
+          action={
+            <Link href={CERTIFICATE_PATH} className={bright} style={brightStyle}>
+              รับเกียรติบัตร
+            </Link>
+          }
+        >
+          <p>ทีมเราส่งผลงานแล้ว ตอบแบบสอบถามสั้นๆ แล้วดาวน์โหลดเกียรติบัตรได้เลย</p>
+        </Card>
+      ) : (
+        <Card
+          title="ส่งผลงานเพื่อรับเกียรติบัตร"
+          action={
+            <Link href={handInHref} className={bright} style={brightStyle}>
+              ส่งผลงาน
+            </Link>
+          }
+        >
+          <p>ทีมเรายังไม่ได้ส่งผลงาน ยังส่งได้เพื่อขึ้นแกลเลอรีและรับเกียรติบัตร ผลงานที่ส่งตอนนี้ไม่เข้ารอบตัดสิน</p>
+        </Card>
+      );
+    }
     case "demo-day":
       return (
         <Card title={demoDayLine()} action={<DiscordAction data={data} label="ติดตามใน Discord" demo={demo} />}>
@@ -377,18 +415,16 @@ function StepCard({ href, ...content }: StepCardProps) {
 }
 
 /**
- * What comes after Discord: the team's seat on the island and a talk with the
- * problem owner (the team's whiteboard sits under the guidebook). Quiet cards under the main one;
- * the main card keeps the only bright button. Each shows only once its page
- * is live (its env flag).
+ * What comes after Discord: the team's seat on the island (the team's
+ * whiteboard and the mentor booking card sit under the guidebook). Quiet cards
+ * under the main one; the main card keeps the only bright button. Each shows
+ * only once its page is live (its env flag).
  */
 function NextSteps({ data, showIsland }: { data: HomeData; showIsland: boolean }) {
   const cards = [
+    // [TH-REVIEW] the island card's body: the team's tree grows with the columns it has written on its board (2026-12-06).
     ...(showIsland && data.islandUrl
-      ? [{ key: "island", icon: MapIcon, href: data.islandUrl, title: "แปลงของทีมบนเกาะ Elemental", body: "แปลงของทีมเราบนเกาะ โตตามจำนวนคนที่ลองใช้ผลงาน", link: "ไปที่เกาะ" }]
-      : []),
-    ...(data.mentorsUrl
-      ? [{ key: "mentors", icon: MessageCircle, href: data.mentorsUrl, title: "คุยกับพี่เจ้าของโจทย์หรือพี่ mentor", body: "จองเวลาให้ทั้งทีมเข้าคุยพร้อมกัน", link: "จองเวลาคุย" }]
+      ? [{ key: "island", icon: MapIcon, href: data.islandUrl, title: "แปลงของทีมบนเกาะ Elemental", body: "แปลงของทีมเราบนเกาะ ต้นไม้โตตามช่องบนบอร์ดที่ทีมเขียนแล้ว", link: "ไปที่เกาะ" }]
       : []),
   ];
   if (cards.length === 0) return null;
@@ -501,6 +537,8 @@ export function HomeView({ data, now, discordOutcome, lobby, demo }: Props) {
             {phaseLineTh(phase, now)}
           </p>
 
+          {/* Invited teams' Demo Day form (Angpao, 2026-12-09), above the next step: it has its own deadline. */}
+          {data.demoDay && !demoDayOver(now) && <DemoDayCard state={data.demoDay.state} />}
           <NowCard step={step} data={data} now={now} demo={demo} />
           {shown && shown !== "joined" && (
             <div className="space-y-1">
@@ -513,6 +551,8 @@ export function HomeView({ data, now, discordOutcome, lobby, demo }: Props) {
 
           {/* The guidebook, made to stand out, then the orientation form (Angpao, 2026-12-04): for everyone, Discord or not. DRAFT copy. */}
           <div className="space-y-3">
+            {/* The Demo Day form again, first in the list, where students look for forms (Angpao, 2026-12-09). */}
+            {data.demoDay && !demoDayOver(now) && <StepCard icon={CalendarCheck} {...demoDayStepCard(data.demoDay.state, demo)} />}
             {/* The team's Discord room (Big, 2026-12-05): students asked why they can't see it. */}
             {data.reg.team && data.teamRoom && (
               <TeamRoomCard room={data.teamRoom} />
@@ -526,6 +566,16 @@ export function HomeView({ data, now, discordOutcome, lobby, demo }: Props) {
                 title={data.element ? `ธาตุของทีม: ธาตุ${elementTh(data.element)}` : "เลือกธาตุของทีม"}
                 body={`ดูโจทย์ทั้ง 5 ธาตุ แล้วเลือกหรือเปลี่ยนธาตุของทีมได้ถึง ${teamElementLockTh()}`}
                 link={data.element ? "ดูหรือเปลี่ยนธาตุ" : "เลือกธาตุ"}
+              />
+            )}
+            {/* Staff notes on the team and their onsite estimate (Big, 2026-12-06; HAC-116). Read-only for the team. DRAFT copy [TH-REVIEW]. */}
+            {!demo && data.reg.team && (
+              <StepCard
+                icon={MessageSquareText}
+                href={teamNotesHref(data.reg.team.id)}
+                title={TEAM_NOTES_COPY.homeCardTitle}
+                body={TEAM_NOTES_COPY.homeCardBody}
+                link={TEAM_NOTES_COPY.homeCardLink}
               />
             )}
             <StepCard
@@ -542,6 +592,10 @@ export function HomeView({ data, now, discordOutcome, lobby, demo }: Props) {
               otherAccount={Boolean(data.teamBoardOtherAccount)}
               discordAction={<DiscordAction data={data} label={facts.discordConnected ? "เข้า Discord" : "ไปตั้งค่า Discord"} demo={demo} />}
             />
+            {/* Booking a mentor, straight under the board (Angpao, 2026-12-05). Booking needs the Discord account, so it waits for that; shows once the mentors page is live (its env flag). */}
+            {facts.discordConnected && data.mentorsUrl && (
+              <StepCard icon={MessageCircle} href={data.mentorsUrl} title="คุยกับพี่เจ้าของโจทย์หรือพี่ mentor" body="จองเวลาให้ทั้งทีมเข้าคุยพร้อมกัน" link="จองเวลาคุย" />
+            )}
             <StepCard
               icon={ClipboardList}
               href={demo ? `${ORIENTATION_PATH}/demo` : ORIENTATION_PATH}

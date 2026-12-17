@@ -89,8 +89,11 @@ export const TESTER = {
   entryNotFound: "ไม่พบบันทึกนี้",
   noRecent: "ไม่พบบันทึกล่าสุดของคุณ ใช้ปุ่ม \"แก้\" ใต้คำตอบของ /tester แทน",
 
-  // [TH-REVIEW] /checkin: posted in the team channel the first time, private the second time.
-  checkedIn: (slot: number | null) => (slot ? `ทีมเช็กอินวันนี้แล้ว (แปลง ${plot(slot)})` : "ทีมเช็กอินวันนี้แล้ว"),
+  // /checkin and the nudge's button: posted in the team channel the first time, private the second
+  // time. The second line points to /tester (Big picked the plain wording, 2026-12-05).
+  // "Team checked in today (plot NN). Talked to someone? Log it with /tester."
+  checkedIn: (slot: number | null) =>
+    `${slot ? `ทีมเช็กอินวันนี้แล้ว (แปลง ${plot(slot)})` : "ทีมเช็กอินวันนี้แล้ว"}\nคุยกับใครมา บันทึกด้วย /tester`,
   alreadyCheckedIn: "ทีมของคุณเช็กอินวันนี้ไปแล้ว ไม่ต้องทำซ้ำ",
 
   // --- The canvas note (a 'test' sticky in the team board's ให้เขาลองใช้ column). ---

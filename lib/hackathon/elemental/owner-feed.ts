@@ -78,7 +78,7 @@ export type FeedTeamInput = {
   hackathonTeamId: string | null;
   boardName: string | null;
   boardHidden: boolean;
-  /** Bangkok days with a /checkin. */
+  /** Bangkok days with a /checkin or a member's edit on the team board. */
   checkinDays: string[];
   testers: FeedTesterInput[];
   /** This owner's mentor talks booked by the team. */
@@ -200,9 +200,11 @@ export function buildOwnerFeed(input: FeedInput): OwnerFeed {
       .map((e) => ({ at: e.at, tried: safeProgressText(e.tried), changed: safeProgressText(e.changed) }))
       .filter((n) => n.tried || n.changed)
       .slice(0, OWNER_FEED_NOTES_PER_TEAM);
-    const checkedInToday = t.checkinDays.includes(today);
-    const checkedInYesterday = t.checkinDays.includes(yesterday);
+    // Checked in as the nightly card counts it: a /checkin or board edit (checkinDays), or a /tester entry that day.
     const testedToday = recent.some((e) => bangkokDay(new Date(e.at)) === today);
+    const testedYesterday = recent.some((e) => bangkokDay(new Date(e.at)) === yesterday);
+    const checkedInToday = t.checkinDays.includes(today) || testedToday;
+    const checkedInYesterday = t.checkinDays.includes(yesterday) || testedYesterday;
     const { label, named } = ownerTeamLabel(t);
     return {
       id: t.id,

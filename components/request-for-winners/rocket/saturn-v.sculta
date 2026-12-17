@@ -1,0 +1,65 @@
+# Saturn V, Z up, metres. Engine exits at z=0.
+R1 = 5.03
+R3 = 3.3
+def quarter(r, z0, h, k) = pipe(r + 0.03, r - 0.05, h, segs=64) | move(0, 0, z0 + h / 2) | intersect(box(r * 2.2, r * 2.2, h + 1, at=(r * 1.1, r * 1.1, z0 + h / 2))) | rot(0, 0, 90 * k)
+def bell(rt, re, h) = revolve([(0.01, h), (rt, h), (rt * 1.25, h * 0.7), (re * 0.8, h * 0.25), (re, 0), (re - 0.08, 0), (re * 0.8 - 0.08, h * 0.25), (rt * 1.25 - 0.08, h * 0.7), (0.01, h - 0.1)], segs=40)
+
+# ---- Stage 1 (S-IC) ----
+s1_body = revolve([(0.01, 5.6), (R1, 5.6), (R1, 38.0), (0.01, 38.0)], segs=64) | mat("white", color=(0.93, 0.92, 0.89), roughness=0.55) | group("stage1")
+# Forward skirt: an open ring above the LOX tank, so at separation you look down onto the tank dome,
+# its ring frames and stringers, and the LOX vent line.
+s1_skirt = pipe(R1, R1 - 0.1, 4.1, segs=64) | move(0, 0, 40.05) | mat("white", color=(0.93, 0.92, 0.89), roughness=0.55) | group("stage1")
+s1_dome = revolve([(0.01, 38.0), (4.9, 38.0), (4.5, 38.55), (3.6, 39.25), (2.2, 39.85), (0.01, 40.15)], segs=64) | mat("dome", color=(0.74, 0.74, 0.72), metallic=0.55, roughness=0.38) | group("stage1")
+s1_frames = [torus(R1 - 0.16, 0.07, segs=64, rings=8) | move(0, 0, 38.6 + 1.15 * k) for k in range(3)] | mat("frame", color=(0.2, 0.2, 0.22), metallic=0.5, roughness=0.5) | group("stage1")
+s1_stringers = [box(0.07, 0.22, 4.0) | move(R1 - 0.2, 0, 40.05) | rot(0, 0, 10 * k) for k in range(36)] | mat("frame", color=(0.2, 0.2, 0.22), metallic=0.5, roughness=0.5) | group("stage1")
+s1_vent = cyl(0.2, 2.6, segs=12) | move(1.6, 0.9, 40.6) | add(torus(0.5, 0.09, segs=16, rings=6) | rot(90, 0, 0) | move(1.6, 0.9, 41.9)) | mat("frame", color=(0.2, 0.2, 0.22), metallic=0.5, roughness=0.5) | group("stage1")
+s1_tunnels = [box(0.5, 0.35, 4.0) | move(R1 - 0.35, 0, 40.05) | rot(0, 0, 90 * k + 20) for k in range(2)] | mat("white", color=(0.86, 0.85, 0.82), roughness=0.6) | group("stage1")
+s1_ink = [quarter(R1, 38.0, 4.1, k * 2 + 1) for k in range(2)] | add([quarter(R1, 5.6, 11.0, k * 2) for k in range(2)]) | mat("black", color=(0.05, 0.05, 0.06), roughness=0.5) | group("stage1")
+_fin2d = extrude2d([(4.6, 5.2), (9.4, 5.2), (9.4, 6.0), (4.6, 14.0)], -0.18, 0.18) | rot(90, 0, 0)
+s1_fins = [_fin2d | rot(0, 0, 45 + 90 * k) for k in range(4)] | mat("black", color=(0.05, 0.05, 0.06), roughness=0.5) | group("stage1")
+_fair = cone(2.15, 1.1, 6.0)
+s1_fairings = [_fair | move(3.1 * cos(pi / 4 + k * pi / 2), 3.1 * sin(pi / 4 + k * pi / 2), 8.0) for k in range(4)] | mat("white", color=(0.93, 0.92, 0.89), roughness=0.55) | group("stage1")
+_f1 = bell(0.55, 1.85, 5.8)
+s1_engines = [_f1 | move(3.0 * cos(pi / 4 + k * pi / 2), 3.0 * sin(pi / 4 + k * pi / 2), 0) for k in range(4)] | add(_f1) | mat("engine", color=(0.30, 0.24, 0.19), metallic=0.65, roughness=0.42) | group("stage1")
+# Each F-1's signature hardware (ref 11): the turbine exhaust manifold ringing the bell a third of the way down,
+# and above the bell the turbopump, gas generator and propellant ducts.
+_f1kit = torus(1.32, 0.2, segs=40, rings=8) | move(0, 0, 3.9) | add(cyl(0.42, 1.5, segs=14) | move(0.75, 0.35, 6.3)) | add(cyl(0.22, 1.3, segs=10) | move(-0.6, 0.55, 6.2)) | add(cyl(0.16, 2.2, segs=8) | rot(0, 35, 0) | move(0.2, -0.6, 6.0)) | add(cyl(0.12, 1.6, segs=8) | rot(30, 0, 0) | move(1.05, -0.2, 4.9))
+s1_kit = [_f1kit | rot(0, 0, 90 * k) | move(3.0 * cos(pi / 4 + k * pi / 2), 3.0 * sin(pi / 4 + k * pi / 2), 0) for k in range(4)] | add(_f1kit) | mat("engine_dark", color=(0.16, 0.16, 0.18), metallic=0.4, roughness=0.5) | group("stage1")
+
+# ---- Interstage S-IC/S-II ----
+interstage = revolve([(R1 - 0.12, 42.1), (R1, 42.1), (R1, 47.6), (R1 - 0.12, 47.6)], segs=64) | mat("white", color=(0.93, 0.92, 0.89), roughness=0.55) | group("interstage")
+# Its aft frame, and the eight ullage motors that fire at staging to settle stage 2's propellant.
+is_frame = torus(R1 - 0.22, 0.14, segs=64, rings=8) | move(0, 0, 42.35) | mat("frame", color=(0.2, 0.2, 0.22), metallic=0.5, roughness=0.5) | group("interstage")
+_ullage = cyl(0.3, 2.4, segs=16) | add(cone(0.3, 0.05, 0.7, segs=16) | move(0, 0, 1.55)) | add(cone(0.16, 0.26, 0.35, segs=16) | move(0, 0, -1.37))
+is_ullage = [_ullage | move((R1 + 0.3) * cos(pi / 8 + k * pi / 4), (R1 + 0.3) * sin(pi / 8 + k * pi / 4), 43.9) for k in range(8)] | mat("white", color=(0.9, 0.89, 0.86), roughness=0.55) | group("interstage")
+
+# ---- Stage 2 (S-II) with the adapter to stage 3 ----
+s2_body = revolve([(0.01, 47.6), (R1, 47.6), (R1, 72.5), (R3, 78.1), (0.01, 78.1)], segs=64) | mat("white", color=(0.93, 0.92, 0.89), roughness=0.55) | group("stage2")
+_j2 = bell(0.3, 1.0, 3.2)
+s2_engines = [_j2 | move(2.4 * cos(pi / 4 + k * pi / 2), 2.4 * sin(pi / 4 + k * pi / 2), 44.4) for k in range(4)] | add(_j2 | move(0, 0, 44.4)) | mat("engine", color=(0.30, 0.24, 0.19), metallic=0.65, roughness=0.42) | group("stage2")
+# Above the bells: each J-2's powerhead and its two turbopumps, under the quilted base heat shield.
+_head = box(0.62, 0.62, 0.5) | move(0, 0, 47.35) | add(cyl(0.2, 1.0, segs=12) | move(0.5, 0.15, 47.0)) | add(cyl(0.17, 0.9, segs=12) | move(-0.45, -0.25, 47.05)) | add(cyl(0.08, 0.9, segs=8) | rot(0, 28, 0) | move(0.2, 0.42, 46.9))
+s2_heads = [_head | move(2.4 * cos(pi / 4 + k * pi / 2), 2.4 * sin(pi / 4 + k * pi / 2), 0) for k in range(4)] | add(_head) | mat("engine_dark", color=(0.16, 0.16, 0.18), metallic=0.4, roughness=0.5) | group("stage2")
+s2_shield = cyl(R1 - 0.14, 0.18, segs=64) | move(0, 0, 47.5) | mat("heatshield", color=(0.58, 0.56, 0.52), metallic=0.3, roughness=0.7) | group("stage2")
+
+# ---- Stage 3 (S-IVB), instrument unit, adapter, service and command modules ----
+s3_engine = bell(0.3, 1.0, 3.2) | move(0, 0, 74.9) | mat("engine", color=(0.30, 0.24, 0.19), metallic=0.65, roughness=0.42) | group("upper")
+s3_body = revolve([(0.01, 78.1), (R3, 78.1), (R3, 96.8), (1.96, 105.3), (1.96, 109.2), (0.01, 109.2)], segs=64) | mat("white", color=(0.93, 0.92, 0.89), roughness=0.55) | group("upper")
+s3_ink = [quarter(R3, 78.1, 3.4, k * 2) for k in range(2)] | mat("black", color=(0.05, 0.05, 0.06), roughness=0.5) | group("upper")
+# S-IVB aft end: the conical thrust structure around the J-2, and the two auxiliary propulsion pods on the skirt.
+s3_thrust = cone(2.2, 0.75, 1.5) | move(0, 0, 77.35) | mat("engine_dark", color=(0.16, 0.16, 0.18), metallic=0.4, roughness=0.5) | group("upper")
+_aps = box(1.1, 0.9, 2.6) | bevel(vertical, 0.25, segs=2)
+s3_aps = [_aps | move(3.55 * cos(k * pi), 3.55 * sin(k * pi), 80.0) for k in range(2)] | mat("white", color=(0.93, 0.92, 0.89), roughness=0.55) | group("upper")
+iu = pipe(R3 + 0.02, R3 - 0.1, 0.9, segs=64) | move(0, 0, 96.35) | mat("iu", color=(0.78, 0.77, 0.74), roughness=0.6) | group("upper")
+cm = revolve([(0.01, 109.2), (1.96, 109.2), (0.55, 112.4), (0.01, 112.6)], segs=64) | mat("white", color=(0.93, 0.92, 0.89), roughness=0.55) | group("upper")
+
+# ---- Launch escape tower ----
+_leg = cyl(0.06, 5.0, segs=8)
+tower_frame = [_leg | rot(9 * cos(k * pi / 2), 9 * sin(k * pi / 2), 0) | move(0.75 * cos(k * pi / 2 + pi / 4), 0.75 * sin(k * pi / 2 + pi / 4), 114.9) for k in range(4)] | mat("black", color=(0.08, 0.08, 0.09), roughness=0.6) | group("tower")
+tower_motor = revolve([(0.01, 117.2), (0.36, 117.2), (0.36, 122.0), (0.2, 123.2), (0.01, 123.9)], segs=32) | mat("white", color=(0.93, 0.92, 0.89), roughness=0.55) | group("tower")
+
+# "SHIFT" down stage 1, where Saturn V carried "USA": one letter per line, tangent to the hull.
+_ang = asin(2.4 / R1) * 180 / pi
+_ly = -sqrt(R1 * R1 - 2.4 * 2.4) - 0.05
+def letter(t, i) = text3d(t, height=1.9, depth=0.14) | align(x, center, 0) | align(y, center, 0) | rot(90, 0, 0) | rot(0, 0, _ang) | move(2.4, _ly, 30.5 - i * 2.4)
+s1_name = [letter("S", 0), letter("H", 1), letter("I", 2), letter("F", 3), letter("T", 4)] | mat("black", color=(0.05, 0.05, 0.06), roughness=0.5) | group("stage1")

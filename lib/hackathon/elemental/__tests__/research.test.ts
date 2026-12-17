@@ -7,7 +7,9 @@ import {
   handInOpen,
   handInSchema,
   maskEmail,
+  certificateAllowed,
   memberReady,
+  parentBlocksHandIn,
   offlineConsentAllowed,
   offlineConsentSchema,
   parentDone,
@@ -60,7 +62,8 @@ describe("parent sign-off staff recorded from LINE or paper", () => {
     expect(parentState(offline)).toBe("agreed_offline");
     expect(parentDone(offline)).toBe(true);
     expect(memberReady(offline, true)).toBe(true);
-    expect(memberReady({ ...offline, start_answered_at: null }, true)).toBe(false);
+    // The questionnaire no longer holds up the hand-in (Angpao, 2026-12-10).
+    expect(memberReady({ ...offline, start_answered_at: null }, true)).toBe(true);
   });
 
   it("is never a research yes, whatever the opt-in columns say", () => {
@@ -101,9 +104,12 @@ describe("parent sign-off staff recorded from LINE or paper", () => {
 });
 
 describe("memberReady", () => {
-  it("needs both the questionnaire and, under 20, the parent's yes", () => {
-    expect(memberReady({ ...base, start_answered_at: at }, true)).toBe(false);
-    expect(memberReady({ ...base, parent_consented_at: at }, true)).toBe(false);
+  it("is held up only by a parent's no: not by the questionnaire or a parent who hasn't answered (Angpao, 2026-12-10)", () => {
+    expect(memberReady({ ...base, start_answered_at: at }, true)).toBe(true);
+    expect(memberReady({ ...base, parent_email: "p@x.com", start_answered_at: at }, true)).toBe(true);
+    expect(memberReady({ ...base, parent_declined_at: at, start_answered_at: at }, true)).toBe(false);
+    expect(memberReady({ ...base, parent_consented_at: at }, true)).toBe(true);
+    expect(memberReady(base, true)).toBe(true);
     expect(memberReady({ ...base, parent_consented_at: at, start_answered_at: at }, true)).toBe(true);
     expect(memberReady({ ...base, age: 21, start_answered_at: at }, true)).toBe(true);
   });
@@ -135,7 +141,8 @@ describe("a group sign-up (security review of #451)", () => {
   it("isn't held up by a questionnaire nobody on it can answer: the parent is the only step", () => {
     expect(memberReady({ ...base, parent_consented_at: at }, false)).toBe(true);
     expect(memberReady({ ...base, parent_offline_consent_at: at }, false)).toBe(true);
-    expect(memberReady({ ...base, parent_email: "p@x.com" }, false)).toBe(false);
+    expect(memberReady({ ...base, parent_email: "p@x.com" }, false)).toBe(true);
+    expect(memberReady({ ...base, parent_declined_at: at }, false)).toBe(false);
     expect(memberReady({ ...base, age: 21 }, false)).toBe(true);
   });
 
@@ -174,11 +181,23 @@ describe("hand-in", () => {
     expect(handInOpen(new Date(HAND_IN_DEADLINE.getTime() - 1000))).toBe(true);
     expect(handInOpen(new Date(HAND_IN_DEADLINE.getTime() + 1000))).toBe(false);
   });
-  it("needs a name, an http(s) video link and a description", () => {
-    const ok = { projectName: "ดินดี", videoUrl: "https://youtu.be/x", description: "เครื่องวัดสารหนูราคาถูกสำหรับชุมชน", prototypeUrl: "" };
+  it("needs Thai name, element, problem, solution and 1 to 4 screenshots; English and the cover are optional", () => {
+    const ok = {
+      projectName: "ดินดี",
+      element: "earth",
+      problemTh: "ชุมชนไม่รู้ว่าน้ำบ่อมีสารหนู",
+      description: "เครื่องวัดสารหนูราคาถูกสำหรับชุมชน",
+      prototypeUrl: "",
+      cover: "k/cover-x.jpg",
+      screenshots: ["k/screenshot-x.png"],
+    };
     expect(handInSchema.safeParse(ok).success).toBe(true);
-    expect(handInSchema.safeParse({ ...ok, videoUrl: "javascript:alert(1)" }).success).toBe(false);
+    expect(handInSchema.safeParse({ ...ok, prototypeUrl: "javascript:alert(1)" }).success).toBe(false);
     expect(handInSchema.safeParse({ ...ok, description: "สั้น" }).success).toBe(false);
+    expect(handInSchema.safeParse({ ...ok, element: "metal" }).success).toBe(false);
+    expect(handInSchema.safeParse({ ...ok, cover: "" }).success).toBe(true);
+    expect(handInSchema.safeParse({ ...ok, screenshots: [] }).success).toBe(false);
+    expect(handInSchema.safeParse({ ...ok, screenshots: ["a", "b", "c", "d", "e"] }).success).toBe(false);
   });
   it("keys a team by its id, a lone sign-up by itself", () => {
     expect(teamKey("t1", "r1")).toBe("t1");
@@ -215,25 +234,33 @@ describe("maskEmail", () => {
 
 describe("parent link", () => {
   const now = new Date("2026-12-02T03:00:00Z");
-  it("works for 14 days from when it is sent", () => {
+  it("works for a year from when it is sent: a permalink (Big, 2026-12-06)", () => {
     const expires = parentLinkExpiry(now).toISOString();
-    expect(expires).toBe("2026-12-16T03:00:00.000Z");
-    expect(parentLinkLive(expires, new Date("2026-12-16T02:59:59Z"))).toBe(true);
-    expect(parentLinkLive(expires, new Date("2026-12-16T03:00:00Z"))).toBe(false);
+    expect(expires).toBe("2027-12-02T03:00:00.000Z");
+    expect(parentLinkLive(expires, new Date("2027-12-02T02:59:59Z"))).toBe(true);
+    expect(parentLinkLive(expires, new Date("2027-12-02T03:00:00Z"))).toBe(false);
   });
   it("is dead with no expiry or a bad one", () => {
     expect(parentLinkLive(null, now)).toBe(false);
     expect(parentLinkLive("not a date", now)).toBe(false);
   });
-  it("tells the parent until when the link works, and escapes the name", () => {
-    const email = buildElementalParentEmail({ nickname: "<b>มิว</b>", url: "https://example.com/x", until: "16 ธ.ค." });
-    expect(email.html).toContain("16 ธ.ค.");
+  it("tells the parent the link doesn't expire, and escapes the name", () => {
+    const email = buildElementalParentEmail({ nickname: "<b>มิว</b>", url: "https://example.com/x" });
+    expect(email.html).toContain("ลิงก์นี้ไม่หมดอายุ");
     expect(email.html).not.toContain("<b>มิว</b>");
+  });
+  it("the staff reminder has its own subject and says older links may be dead", () => {
+    const plain = buildElementalParentEmail({ nickname: "มิว", url: "https://example.com/x" });
+    const reminder = buildElementalParentEmail({ nickname: "มิว", url: "https://example.com/x", reminder: true });
+    expect(reminder.subject).not.toBe(plain.subject);
+    expect(reminder.subject).toContain("ลิงก์ใหม่");
+    expect(reminder.html).toContain("อีเมลฉบับก่อนอาจใช้ไม่ได้แล้ว");
+    expect(plain.html).not.toContain("อีเมลฉบับก่อน");
   });
 });
 
 describe("the parent email: a short summary and one button (Big, 2026-12-01)", () => {
-  const email = buildElementalParentEmail({ nickname: "มิว", url: "https://example.com/hackathon/elemental/parent/x", until: "16 ธ.ค." });
+  const email = buildElementalParentEmail({ nickname: "มิว", url: "https://example.com/hackathon/elemental/parent/x" });
   const text = email.html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 
   it("summarises the event with the dates from facts.ts", () => {
@@ -284,5 +311,16 @@ describe("researchVoice: the student's research choice comes from their own Disc
     for (const line of [...Object.values(RESEARCH_VOICE_TH), RESEARCH_VOICE_LATER_TH]) {
       expect(line).not.toMatch(/—|น้อง/);
     }
+  });
+});
+
+describe("no certificate without a parent's yes (Angpao, 2026-12-10)", () => {
+  it("lets the team hand in while a parent hasn't answered, and stops it on a parent's no", () => {
+    expect((["not_needed", "not_sent", "waiting", "agreed", "agreed_offline"] as const).map(parentBlocksHandIn)).toEqual([false, false, false, false, false]);
+    expect((["declined", "withdrawn"] as const).map(parentBlocksHandIn)).toEqual([true, true]);
+  });
+  it("gives a certificate only to adults and members whose parent said yes", () => {
+    expect((["not_needed", "agreed", "agreed_offline"] as const).map(certificateAllowed)).toEqual([true, true, true]);
+    expect((["not_sent", "waiting", "declined", "withdrawn"] as const).map(certificateAllowed)).toEqual([false, false, false, false]);
   });
 });

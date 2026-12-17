@@ -1,6 +1,6 @@
 "use client";
 
-import { CloudOff, Eye, Loader2, TriangleAlert } from "lucide-react";
+import { Cloud, CloudOff, Eye, Loader2, TriangleAlert } from "lucide-react";
 import { memo, useState } from "react";
 import { toast } from "sonner";
 
@@ -93,16 +93,25 @@ function CloudCheck({ className }: { className?: string }) {
   );
 }
 
-const SAVE_STATUS: Record<"saved" | "saving" | "offline" | "connecting" | "error", { label: string; icon: React.ReactNode; tone?: "quiet" | "error" }> = {
+const SAVE_STATUS: Record<
+  "saved" | "saving" | "offline" | "connecting" | "error",
+  { label: string; icon: React.ReactNode; tone?: "quiet" | "error"; /** Shown beside the icon, so phones (no hover) see it too. */ text?: string }
+> = {
   saved: { label: "บันทึกแล้ว · Saved", icon: <CloudCheck className="h-[18px] w-[18px]" /> },
   saving: { label: "กำลังบันทึก · Saving", icon: <Loader2 className="h-[18px] w-[18px] animate-spin motion-reduce:animate-none" /> },
   offline: {
     label: "ออฟไลน์ บันทึกให้เมื่อกลับมาออนไลน์ · Offline, saves when you are back",
     icon: <CloudOff className="h-[18px] w-[18px]" />,
     tone: "quiet",
+    text: "ออฟไลน์",
   },
-  connecting: { label: "กำลังเชื่อมต่อ · Connecting", icon: <CloudOff className="h-[18px] w-[18px]" />, tone: "quiet" },
-  error: { label: "บันทึกไม่ได้ กำลังลองใหม่ · Retrying", icon: <TriangleAlert className="h-[18px] w-[18px]" />, tone: "error" },
+  connecting: { label: "กำลังเชื่อมต่อ · Connecting", icon: <Cloud className="h-[18px] w-[18px]" />, tone: "quiet" },
+  error: {
+    label: "บันทึกไม่ได้ กำลังลองใหม่ · Retrying",
+    icon: <TriangleAlert className="h-[18px] w-[18px]" />,
+    tone: "error",
+    text: "ยังบันทึกไม่ได้",
+  },
 };
 
 /** A small save-state icon with a tooltip; viewers see a "view only" chip instead. */
@@ -117,7 +126,7 @@ export const SaveStatus = memo(function SaveStatus({
 }) {
   if (readOnly) {
     return (
-      <span className="wb-chip" data-tip="ดูได้อย่างเดียว แก้ไขไม่ได้ · View only" data-tip-side="bottom" tabIndex={0}>
+      <span className="wb-chip" data-tip="ดูได้อย่างเดียว ถ้าต้องแก้ ให้เจ้าของบอร์ดเปลี่ยนสิทธิ์ให้ · View only" data-tip-side="bottom" tabIndex={0}>
         <Eye className="h-3.5 w-3.5" aria-hidden /> ดูอย่างเดียว
       </span>
     );
@@ -125,17 +134,25 @@ export const SaveStatus = memo(function SaveStatus({
   const key =
     state === "offline"
       ? "offline"
-      : !connected
-        ? "connecting"
-        : state === "error"
-          ? "error"
+      : state === "error"
+        ? "error"
+        : !connected
+          ? "connecting"
           : state === "saving" || state === "unsaved"
             ? "saving"
             : "saved";
-  const { label, icon, tone } = SAVE_STATUS[key];
+  const { label, icon, tone, text } = SAVE_STATUS[key];
   return (
-    <span className={`wb-status ${tone ? `wb-status--${tone}` : ""}`} role="status" aria-label={label} data-tip={label} data-tip-side="bottom" tabIndex={0}>
+    <span
+      className={`wb-status ${tone ? `wb-status--${tone}` : ""} ${text ? "wb-status--text" : ""}`}
+      role="status"
+      aria-label={label}
+      data-tip={label}
+      data-tip-side="bottom"
+      tabIndex={0}
+    >
       {icon}
+      {text && <span aria-hidden>{text}</span>}
     </span>
   );
 });

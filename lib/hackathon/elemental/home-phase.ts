@@ -48,6 +48,14 @@ export function homeMoments() {
   };
 }
 
+/**
+ * Demo Day is over (Angpao, 2026-12-13): from the day after it, the home drops
+ * the Demo Day cards and its line, and leads with the certificate.
+ */
+export function demoDayOver(now: Date = new Date()): boolean {
+  return now.getTime() >= homeMoments().demoDayFrom.getTime() + 24 * 60 * 60_000;
+}
+
 export function homePhase(now: Date = new Date()): HomePhase {
   const m = homeMoments();
   const t = now.getTime();
@@ -91,7 +99,13 @@ export type NextStep =
   | { kind: "consent"; handInAt: Date }
   | { kind: "hand-in"; at: Date; handedIn: boolean }
   | { kind: "judging" }
-  | { kind: "demo-day" };
+  | { kind: "demo-day" }
+  /**
+   * From the day after Demo Day (Angpao, 2026-12-13): the certificate for a
+   * team that handed in; for a team that didn't, the hand-in, still open to
+   * it (research.ts, lateHandIn), and the certificate after.
+   */
+  | { kind: "certificate"; handedIn: boolean };
 
 /**
  * The workshop to show. One that started today stays up ("started") until
@@ -132,7 +146,9 @@ export function nextStep(phase: HomePhase, facts: HomeFacts, now: Date = new Dat
       if (facts.beforeStartDone === false) return { kind: "consent", handInAt: m.handInAt };
       return { kind: "hand-in", at: m.handInAt, handedIn: facts.handedIn };
     case "after":
-      return now.getTime() < m.demoDayFrom.getTime() ? { kind: "judging" } : { kind: "demo-day" };
+      if (now.getTime() < m.demoDayFrom.getTime()) return { kind: "judging" };
+      if (!demoDayOver(now)) return { kind: "demo-day" };
+      return { kind: "certificate", handedIn: facts.handedIn };
   }
 }
 
@@ -207,6 +223,7 @@ export function phaseLineTh(phase: HomePhase, now: Date = new Date()): string {
     case "handin":
       return `วันส่งงาน · ปิด ${thaiWhen(m.handInAt).split(" ").slice(-2).join(" ")}`;
     case "after":
+      if (demoDayOver(now)) return "จบงานแล้ว ขอบคุณที่ร่วมสร้างด้วยกัน";
       return now.getTime() < m.demoDayFrom.getTime() ? "กรรมการกำลังตรวจผลงาน" : demoDayLine();
   }
 }

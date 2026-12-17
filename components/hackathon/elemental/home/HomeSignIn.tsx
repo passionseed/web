@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import { EL } from "@/components/hackathon/poster/elemental/brand";
-import { ELEMENTAL_DISCORD_SCOPES } from "@/lib/hackathon/elemental/discordLink";
+import { ELEMENTAL_DISCORD_SCOPES, isElementalDiscordPage } from "@/lib/hackathon/elemental/discordLink";
 import { createClient } from "@/utils/supabase/client";
 
 import { EmailCode, HOME_PATH } from "../EmailCodeStep";
@@ -11,8 +11,19 @@ import { EmailCode, HOME_PATH } from "../EmailCodeStep";
 const button = "inline-flex w-full items-center justify-center rounded-full px-6 py-3.5 text-base font-semibold";
 const filled = { backgroundColor: EL.flame, color: EL.flameWhite };
 
-/** Discord sign-in that comes back to the home (or to `next`). */
-function DiscordSignIn({ demo, next = HOME_PATH }: { demo?: boolean; next?: string }) {
+/** Discord sign-in that comes back to the home (or to `next`). The permanent link reuses it to put a linked Discord back in the server. */
+export function DiscordSignIn({
+  demo,
+  next = HOME_PATH,
+  label = "เข้าด้วย Discord",
+  consent,
+}: {
+  demo?: boolean;
+  next?: string;
+  label?: string;
+  /** Show Discord's account screen even when already authorised, so a shared device can't go through on someone else's Discord. */
+  consent?: boolean;
+}) {
   const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState(false);
   async function go() {
@@ -23,7 +34,7 @@ function DiscordSignIn({ demo, next = HOME_PATH }: { demo?: boolean; next?: stri
     url.searchParams.set("next", next);
     const { error } = await createClient().auth.signInWithOAuth({
       provider: "discord",
-      options: { redirectTo: url.toString(), scopes: ELEMENTAL_DISCORD_SCOPES },
+      options: { redirectTo: url.toString(), scopes: ELEMENTAL_DISCORD_SCOPES, ...(consent ? { queryParams: { prompt: "consent" } } : {}) },
     });
     if (error) {
       setFailed(true);
@@ -34,7 +45,7 @@ function DiscordSignIn({ demo, next = HOME_PATH }: { demo?: boolean; next?: stri
   return (
     <div className="space-y-2">
       <button type="button" onClick={go} disabled={pending} aria-busy={pending} className={button} style={filled}>
-        {pending ? "กำลังเปิด Discord…" : "เข้าด้วย Discord"}
+        {pending ? "กำลังเปิด Discord…" : label}
       </button>
       {failed && (
         <p className="text-sm" style={{ color: EL.flame }} role="alert">
@@ -137,7 +148,8 @@ function EmailSignIn({ demo, startOpen, offerDiscord, next = HOME_PATH }: { demo
 export function HomeSignIn({ demo, emailOnly, next }: { demo?: boolean; emailOnly?: boolean; next?: string }) {
   return (
     <div className="space-y-4">
-      {!emailOnly && <DiscordSignIn demo={demo} next={next} />}
+      {/* The permanent link can claim a sign-up by email: show Discord's account screen, so a shared browser can't sign in as whoever used it last. */}
+      {!emailOnly && <DiscordSignIn demo={demo} next={next} consent={next ? isElementalDiscordPage(next) : false} />}
       <EmailSignIn demo={demo} startOpen={emailOnly} offerDiscord={emailOnly} next={next} />
     </div>
   );

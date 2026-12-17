@@ -15,6 +15,25 @@ jest.mock("@/lib/supabase/elemental", () => ({
   ELEMENTAL_EVENT_EDITION: "elemental-2026",
   resolvePublicEdition: (v: unknown) => (v === "elemental-dryrun" ? v : "elemental-2026"),
 }));
+// The speaker sessions (HAC-120): one fixture session, read without a database.
+jest.mock("@/lib/supabase/elemental-sessions", () => ({
+  loadSessions: async () => ({
+    stored: true,
+    sessions: [
+      {
+        id: "fixture-session",
+        date: "2026-12-06",
+        time: "10:30",
+        when: "Sun",
+        title: "Fixture talk",
+        speaker: "Fixture Speaker",
+        fullUrl: "https://youtu.be/AAAAAAAAAAA",
+        clips: [{ title: "Fixture clip", url: "https://youtu.be/BBBBBBBBBBB" }],
+        shortsUrl: null,
+      },
+    ],
+  }),
+}));
 jest.mock("@/components/hackathon/elemental/fonts", () => ({ trirong: { variable: "font-trirong" } }));
 jest.mock("@/utils/supabase/client", () => ({ createClient: () => ({ auth: { signInWithOAuth: jest.fn(), signOut: jest.fn() } }) }));
 const mockNotFound = jest.fn(() => {
@@ -50,6 +69,20 @@ describe("/hackathon/island/learn", () => {
         `/hackathon/island/learn/${lesson.id}`,
       );
     }
+  });
+
+  it("shows the speaker sessions with tracked links; ?from=calendar counts as calendar", async () => {
+    render(await LearnPage({ searchParams: Promise.resolve({}) }));
+    expect(screen.getByText(/Fixture Speaker/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Fixture clip" })).toHaveAttribute(
+      "href",
+      "/hackathon/elemental/go/fixture-session/clip-1?src=island",
+    );
+    render(await LearnPage({ searchParams: Promise.resolve({ from: "calendar" }) }));
+    expect(screen.getAllByRole("link", { name: "คลิปเต็ม" })[1]).toHaveAttribute(
+      "href",
+      "/hackathon/elemental/go/fixture-session/full?src=calendar",
+    );
   });
 
   it("keeps the rehearsal edition on every link", async () => {
