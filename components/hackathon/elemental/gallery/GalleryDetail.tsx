@@ -4,10 +4,12 @@ import type { ReactNode } from "react";
 
 import { EL, EL_GROUND } from "@/components/hackathon/poster/elemental/brand";
 import { videoEmbed, type GalleryEntry } from "@/lib/hackathon/elemental/gallery";
+import { CONTACT_ANCHOR } from "@/lib/hackathon/elemental/gallery-contact";
 
+import { ContactTeam } from "./ContactTeam";
 import { ElementTag, display, elementColor, mono, teamLabel } from "./GalleryShell";
 
-/** One project's page in look A: the clip first, then what it solves and how, screenshots and a try-it link. */
+/** One project's page in look A: the clip first, then what it solves and how, screenshots, a try-it link and a form to reach the team through staff. */
 export function GalleryDetail({ entry, backHref }: { entry: GalleryEntry; backHref: string }) {
   const color = elementColor(entry.element);
   const hasEnglish = Boolean(entry.projectNameEn || entry.problemEn || entry.solutionEn);
@@ -39,17 +41,26 @@ export function GalleryDetail({ entry, backHref }: { entry: GalleryEntry; backHr
         <Video url={entry.videoUrl} title={entry.projectName} />
       </div>
 
-      {entry.prototypeUrl && (
+      <div className="flex flex-wrap gap-3">
+        {entry.prototypeUrl && (
+          <a
+            href={entry.prototypeUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-14 items-center gap-3 px-7 text-lg font-semibold motion-safe:transition-transform motion-safe:hover:-translate-y-0.5"
+            style={{ backgroundColor: EL.flameCore, color: EL_GROUND.bg }}
+          >
+            ลองใช้ผลงาน <ArrowUpRight className="h-5 w-5" aria-hidden="true" />
+          </a>
+        )}
         <a
-          href={entry.prototypeUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex min-h-14 items-center gap-3 px-7 text-lg font-semibold motion-safe:transition-transform motion-safe:hover:-translate-y-0.5"
-          style={{ backgroundColor: EL.flameCore, color: EL_GROUND.bg }}
+          href={`#${CONTACT_ANCHOR}`}
+          className="inline-flex min-h-14 items-center border px-7 text-lg font-semibold motion-safe:transition-transform motion-safe:hover:-translate-y-0.5"
+          style={{ borderColor: EL_GROUND.outline }}
         >
-          ลองใช้ผลงาน <ArrowUpRight className="h-5 w-5" aria-hidden="true" />
+          อยากคุยกับทีมนี้
         </a>
-      )}
+      </div>
 
       <div className="grid gap-10 sm:grid-cols-2">
         {entry.problemTh && (
@@ -91,6 +102,8 @@ export function GalleryDetail({ entry, backHref }: { entry: GalleryEntry; backHr
           )}
         </section>
       )}
+
+      <ContactTeam entryId={entry.id} />
     </article>
   );
 }
