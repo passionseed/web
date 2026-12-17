@@ -1,12 +1,14 @@
 // Elemental winner posters, 1080x1350.
 // usage: PLAYWRIGHT=<path to playwright/index.mjs> node render-winners.mjs <poster> <variants...>
+//   carousel         cover, prize slides and a numbered review sheet
 //   top3             the new overall winner poster (PNG)
 //   pod A            the podium top 3 (the version Angpao was iterating on)
 //   re A B C D       four redesigns of the top 3 poster, plus re-sheet.jpg
 //   elements A       the five element winners, one band each
 //   air5 A           Air top 5
 // This repo doesn't depend on Playwright; point PLAYWRIGHT at any install of it.
-import { awards } from "./awards.mjs";
+import { awards, prizeSlide } from "./awards.mjs";
+import { prizes } from "./prizes.mjs";
 import { tmpdir } from "node:os";
 import { pathToFileURL, fileURLToPath } from "url"; import fs from "fs"; import path from "path";
 const pw = await import(process.env.PLAYWRIGHT || "playwright");
@@ -17,11 +19,9 @@ const WEB = path.resolve(OUT, "../../../../public/hackathon/poster/elemental");
 const u = (p) => pathToFileURL(p).href;
 const EL = { fire: ["FIRE", "ไฟ", "#ec6424"], earth: ["EARTH", "ดิน", "#c9b452"], air: ["AIR", "ลม", "#d8d3ca"], water: ["WATER", "น้ำ", "#9cc23a"], aether: ["AETHER", "อีเธอร์", "#9d7bff"] };
 const DATA = {
-  top3: [
-    { n: 1, team: "Primadon", proj: "แต้มสู้ฝุ่น", el: "air" },
-    { n: 2, team: "NambahWon", proj: "ล้างฟีดให้แม่", el: "aether" },
-    { n: 3, team: "วัตถุดิปทำลาบ", proj: "RU TUN KON", el: "aether" },
-  ],
+  top3: prizes.slice(0, 3).map(({ team, project }, i) => ({
+    n: i + 1, team, proj: project, el: i === 0 ? "air" : "aether",
+  })),
 };
 const notch = (n) => `polygon(${n}px 0,calc(100% - ${n}px) 0,calc(100% - ${n}px) ${n}px,100% ${n}px,100% calc(100% - ${n}px),calc(100% - ${n}px) calc(100% - ${n}px),calc(100% - ${n}px) 100%,${n}px 100%,${n}px calc(100% - ${n}px),0 calc(100% - ${n}px),0 ${n}px,${n}px ${n}px)`;
 const TROPHY = ["..YYYYYYYYYY..", "YYYWYYYYYYYYYY", "Y.YWYYYYYYYY.Y", "Y.YWYYYYYYYY.Y", "YYYWYYYYYYYYYY", "..YYWYYYYYYY..", "...YYYYYYYY...", "....YYYYYY....", "......YY......", "......YY......", "....YYYYYY....", "...DDDDDDDD...", "...DDDDDDDD..."];
@@ -279,9 +279,9 @@ const P = {
 };
 
 const [poster, ...variants] = process.argv.slice(2);
-const isTop3 = poster === "top3";
-if (isTop3 ? variants.length : !variants.length || variants.some(v => !Object.hasOwn(P[poster] ?? {}, v))) {
-  throw new Error("Expected top3, pod A, re A B C D, elements A or air5 A");
+const isWinnerExport = poster === "top3" || poster === "carousel";
+if (isWinnerExport ? variants.length : !variants.length || variants.some(v => !Object.hasOwn(P[poster] ?? {}, v))) {
+  throw new Error("Expected carousel, top3, pod A, re A B C D, elements A or air5 A");
 }
 
 const browser = await chromium.launch();
@@ -300,16 +300,39 @@ async function load(page, html) {
 async function render(page, html, name, png = false) {
   await load(page, html);
   const overflow = await page.evaluate(() => {
-    return [...document.querySelectorAll(".nm,.nm1,.pj,.pj1")].filter(el => {
+    const limit = document.querySelector("footer")?.getBoundingClientRect().top ?? innerHeight;
+    return [...document.querySelectorAll(".nm,.nm1,.pj,.pj1,.statement,.lines,.prize,.swipe")].filter(el => {
       const box = el.getBoundingClientRect();
       return el.scrollWidth > el.clientWidth + 1 || box.left < 0 ||
-        box.right > innerWidth || box.bottom > innerHeight;
+        box.right > innerWidth || box.bottom > limit;
     }).map(el => el.textContent);
   });
   if (overflow.length && png) throw new Error(`Text outside poster: ${overflow.join(", ")}`);
   if (overflow.length) console.warn(name, "overflow:", overflow);
   const options = png ? { type: "png" } : { type: "jpeg", quality: 90 };
   await page.screenshot({ path: path.join(OUT, name), ...options });
+}
+
+async function carousel(page, frame) {
+  const { tsImport } = await import("tsx/esm/api");
+  const { ElementIcon } = await tsImport("../../../../components/hackathon/poster/elemental/element-icons.tsx", import.meta.url);
+  const { createElement } = await import("react");
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const files = ["top3.png"];
+  fs.mkdirSync(path.join(OUT, "carousel"), { recursive: true });
+  for (const [index, prize] of prizes.entries()) {
+    const icon = index < 3 ? null : renderToStaticMarkup(createElement(ElementIcon, {
+      element: prize.key, size: 108, id: prize.key,
+    }));
+    const file = `carousel/0${index+2}-${prize.key}.png`;
+    const html = prizeSlide(frame, prize, index, prizes.length, icon);
+    await render(page, html, file, true);
+    files.push(file);
+  }
+  await page.setViewportSize({ width: 1134, height: 1404 });
+  await load(page, '<style>body{margin:0;display:grid;grid-template-columns:repeat(3,360px);gap:12px;padding:15px;background:#272720}</style>' +
+    files.map(file => `<img width="360" src="${u(path.join(OUT, file))}">`).join(""));
+  await page.screenshot({ path: path.join(OUT, "carousel.jpg"), type: "jpeg", quality: 94 });
 }
 
 async function sheet(page) {
@@ -326,9 +349,10 @@ async function sheet(page) {
 
 try {
   const page = await browser.newPage({ viewport: { width: 1080, height: 1350 } });
-  if (isTop3) {
-    const html = awards({ base, head, photo: `url(${u(SRC + "/mae-surin.jpg")})`, teams: DATA.top3 });
-    await render(page, html, "top3.png", true);
+  if (isWinnerExport) {
+    const frame = { base, head, photo: `url(${u(SRC + "/mae-surin.jpg")})` };
+    await render(page, awards({ ...frame, teams: DATA.top3 }), "top3.png", true);
+    if (poster === "carousel") await carousel(page, frame);
   } else {
     for (const v of variants) {
       await render(page, P[poster][v](), `${poster}-${v}.jpg`);
