@@ -33,9 +33,10 @@ describe("Request for Winners facts", () => {
     expect(weekLines(3, ["a"])).toEqual(["a", null, null]);
   });
 
-  it("prints the schedule Big set on 2026-12-14", () => {
-    expect(RFW.startsOn).toBe("2026-12-21");
-    expect(RFW.demoDayOn).toBe("2027-01-23");
+  it("prints one start for everyone, 4 January, with Demo Day after TGAT/TPAT", () => {
+    expect(RFW.startsOn).toBe("2027-01-04");
+    expect(RFW.demoDayOn).toBe("2027-02-06");
+    expect(RFW.secondStartsOn).toBeNull();
     expect(priceLine(RFW.priceBaht)).toBe("฿499");
     expect(RFW.scheduleTh).not.toMatch(/[—–]/);
   });
@@ -54,6 +55,7 @@ describe("journey copy", () => {
     expect(steps).toHaveLength(3);
     expect(steps[1]).toContain("฿499");
     expect(steps[2]).toContain("19:00");
+    expect(firstSessionLine()).toMatch(/4 ม\.ค\. 2570/);
     for (const line of [...steps, parentShareText(), parentPriceLine(), firstSessionLine()]) {
       expect(line).not.toMatch(/[—–]/);
     }

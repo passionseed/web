@@ -8,7 +8,7 @@ import { BODY_FONT, Section, SectionTitle } from "./parts";
 
 const WEEKDAYS = ["จ", "อ", "พ", "พฤ", "ศ", "ส", "อา"];
 
-/** Diagonal hatching for the New Year break, drawn in CSS so it stays crisp. */
+/** Diagonal hatching for the break, drawn in CSS so it stays crisp. */
 const HATCH = "repeating-linear-gradient(135deg, rgba(243,239,230,0.08) 0 1px, transparent 1px 7px)";
 
 function Cell({ day }: { day: CalendarDay }) {
@@ -46,7 +46,7 @@ function Cell({ day }: { day: CalendarDay }) {
 
 /**
  * The whole run as a month grid, built from facts.ts: a cyan dot on every
- * live session, the New Year break hatched, Demo Day in flame. Hidden while
+ * live session, the break hatched, Demo Day in flame. Hidden while
  * any date it needs is unknown.
  */
 export function RfwCalendar() {
@@ -75,7 +75,7 @@ export function RfwCalendar() {
             </li>
             <li className="flex items-center gap-3">
               <span aria-hidden="true" className="block h-3 w-5" style={{ backgroundImage: HATCH, outline: "1px solid rgba(243,239,230,0.16)" }} />
-              หยุดปีใหม่
+              {RFW.breakLabelTh}
             </li>
             <li className="flex items-center gap-3">
               <span aria-hidden="true" className="block h-3 w-5" style={{ backgroundColor: EL.flame }} />
@@ -109,7 +109,7 @@ export function RfwCalendar() {
                   className="pointer-events-none absolute inset-x-0 bottom-0.5 text-center text-[11px] leading-none text-[#e8e3d9] sm:bottom-2 sm:text-sm"
                   style={{ fontFamily: BODY_FONT }}
                 >
-                  หยุดปีใหม่
+                  {RFW.breakLabelTh}
                 </span>
               )}
             </div>

@@ -4,7 +4,7 @@ import { RFW, maybeThaiDate } from "./facts";
 import { BODY_FONT, ButtonFace, Fact, Headline, Kicker, LINE, MAIN_BUTTON, Row, Section, TEXT_LINK } from "./parts";
 import { RfwTracker } from "./RfwTracker";
 
-/** "จันทร์ 21 ธ.ค. 2569 เวลา 19:00 น.", or null while the start date is unknown. */
+/** "จันทร์ 4 ม.ค. 2570 เวลา 19:00 น.", or null while the start date is unknown. */
 export function firstSessionLine(): string | null {
   const day = maybeThaiDate(RFW.startsOn);
   if (!day) return null;

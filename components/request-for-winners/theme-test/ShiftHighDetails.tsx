@@ -98,19 +98,19 @@ function Help() {
   );
 }
 
-/** The two starts a student can choose between. The second hides until its dates are in facts.ts. */
+/** The start, or two to choose between. The second hides while its dates are not in facts.ts. */
 function Starts() {
   if (!RFW.startsOn) return null;
   return (
     <section className={styles.card}>
       <h2 className={styles.cardTitle}>
         <Rocket aria-hidden="true" />
-        เลือกวันเริ่มที่สะดวก
+        {RFW.secondStartsOn ? "เลือกวันเริ่มที่สะดวก" : "เริ่มวันไหน"}
       </h2>
       <div className={styles.starts}>
-        <div className={styles.start}>
-          <StartArt />
-          <p className={styles.startLabel}>เริ่มก่อนปีใหม่</p>
+        <div className={styles.start} style={RFW.secondStartsOn ? undefined : { gridColumn: "1 / -1" }}>
+          <StartArt newYear={!RFW.secondStartsOn} />
+          <p className={styles.startLabel}>{RFW.secondStartsOn ? "เริ่มก่อนปีใหม่" : "เริ่มหลังปีใหม่ พร้อมกันทุกทีม"}</p>
           <p className={styles.statBig}>{formatThaiDate(RFW.startsOn, false)}</p>
           <p className={styles.startLine}>
             เริ่ม {formatThaiDate(RFW.startsOn)}
@@ -204,7 +204,7 @@ function Calendar() {
             {week.days.map((day) => (
               <Cell key={day.iso} day={day} />
             ))}
-            {week.isBreak && <span className={styles.calBreakLabel}>หยุดปีใหม่</span>}
+            {week.isBreak && <span className={styles.calBreakLabel}>{RFW.breakLabelTh}</span>}
           </div>
         ))}
       </div>
@@ -221,7 +221,7 @@ function Calendar() {
         )}
         <li>
           <i className={styles.legendBreak} aria-hidden="true" />
-          หยุดปีใหม่
+          {RFW.breakLabelTh}
         </li>
         <li>
           <i className={styles.legendDemo} aria-hidden="true" />
