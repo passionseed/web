@@ -1,21 +1,24 @@
-# Elemental Hackathon winner carousel, 2026-12-17
+# Elemental Hackathon winner posts, 2026-12-17
 
-[**Five element winners**](element-winners.png) · [Preview the carousel](carousel.jpg) · [Full-size cover](top3.png) · [Prize slides](carousel/)
+Use the numbered PNGs in **each folder as a separate post**, starting with 01. All slides are 1080 × 1350. The JPEGs are review sheets. Nothing has been posted.
 
-The [standalone poster](element-winners.png) shows all five element winners. Each band pairs the element icon and landscape with the project and team from the corresponding prize slide. The Fire team is เมนิเฟส and its project is RAI-SHARE.
+## Post 1 · [Top three](posts/01-top-three/)
 
-![Cover and one slide per prize, in posting order](carousel.jpg)
+The podium cover is followed by the projects in first, second and third place.
 
-Use [top3.png](top3.png) first, then the numbered PNGs in [carousel/](carousel/) from 02 through 09. All are 1080 × 1350. The JPEG above is a review sheet. Nothing has been posted.
+[![Four slides in posting order](posts/01-top-three.jpg)](posts/01-top-three/)
 
-The cover uses the main poster’s full-color title, a smaller first-place cup, and the prompt “เลื่อนเพื่อดูว่าทำไมชนะ”. Each prize slide shows the team’s submitted cover or, for Compul, photos of the app and sensor. The sponsor strip follows the Q&A posts.
+## Post 2 · [Element winners](posts/02-elements/)
 
-On slides 02–09, scan the code marked “สแกนดูผลงาน” at the bottom right to open that team’s [gallery submission](claim-ledger.md#winner-carousel). The Thai highlights are editorial summaries. The judges’ private comments and scores stay out of the carousel.
+The white header and five landscapes introduce Fire, Water, Air, Earth and Aether. Each project follows in the same order.
+
+[![Six slides in posting order](posts/02-elements.jpg)](posts/02-elements/)
+
+Each project slide shows the submitted artwork or, for Compul, photos of the app and sensor. Scan “สแกนดูผลงาน” at the bottom right to open the team’s [gallery submission](claim-ledger.md#winner-carousel). The Thai highlights are editorial summaries. The judges’ private comments and scores stay out of the posts.
 
 ## Earlier drafts
 
-Three posters at 1080x1350, a different look from the per-winner set in web PR #724. All three use the
-main poster's title and logo row, on a new photo of the Þórsmörk highlands.
+The [earlier combined carousel](carousel.jpg) has been split into the two posts above. The earlier layouts below use the main poster’s title and logo row.
 
 | File | What it is | State |
 |---|---|---|
@@ -45,8 +48,8 @@ main poster's title and logo row, on a new photo of the Þórsmörk highlands.
 ## How these were made
 
 [prizes.mjs](prizes.mjs) lists each award, team, project, Thai copy and gallery images. [awards.mjs](awards.mjs) draws the three numbered cups and the four highlights. The background photo, event logos and fonts are in [sources/](sources/). The footer uses the [sponsor logos](../../../../public/hackathon/elemental/sponsor/) in the web checkout.
-Run from the web checkout with its dependencies installed and a separate Playwright installation with Chromium. Rendering the carousel needs network access for the approved images. The exported PNGs work offline.
+Run from the web checkout with its dependencies installed and a separate Playwright installation with Chromium. Rendering the project slides needs network access for the approved images. The exported PNGs work offline.
 
-    PLAYWRIGHT=/path/to/playwright/index.mjs node output/marketing/2026-12-17/elemental-winner-podium/render-winners.mjs carousel
+    PLAYWRIGHT=/path/to/playwright/index.mjs node output/marketing/2026-12-17/elemental-winner-podium/render-winners.mjs posts
 
-Use `element-winners` for the standalone five-element poster or `top3` for the carousel cover alone. Earlier drafts use `re A B C D`, `pod A`, `elements A` or `air5 A`. See the [claim ledger](claim-ledger.md) for sources and credits.
+Use `element-winners` for the standalone five-element poster or `top3` for the carousel cover alone. Earlier drafts use `carousel`, `re A B C D`, `pod A`, `elements A` or `air5 A`. See the [claim ledger](claim-ledger.md) for sources and credits.

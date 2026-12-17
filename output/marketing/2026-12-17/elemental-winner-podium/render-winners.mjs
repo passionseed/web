@@ -1,6 +1,7 @@
 // Elemental winner posters, 1080x1350.
 // usage: PLAYWRIGHT=<path to playwright/index.mjs> node render-winners.mjs <poster> <variants...>
-//   carousel         cover, prize slides and a numbered review sheet
+//   posts            two numbered carousels with separate covers and review sheets
+//   carousel         earlier combined carousel
 //   element-winners  standalone poster for the five element prizes (PNG)
 //   top3             the new overall winner poster (PNG)
 //   pod A            the podium top 3 (the version Angpao was iterating on)
@@ -280,9 +281,9 @@ const P = {
 };
 
 const [poster, ...variants] = process.argv.slice(2);
-const isWinnerExport = ["top3", "carousel", "element-winners"].includes(poster);
+const isWinnerExport = ["posts", "top3", "carousel", "element-winners"].includes(poster);
 if (isWinnerExport ? variants.length : !variants.length || variants.some(v => !Object.hasOwn(P[poster] ?? {}, v))) {
-  throw new Error("Expected carousel, top3, element-winners, pod A, re A B C D, elements A or air5 A");
+  throw new Error("Expected posts, carousel, top3, element-winners, pod A, re A B C D, elements A or air5 A");
 }
 
 const browser = await chromium.launch();
@@ -322,21 +323,29 @@ async function loadElementIcon() {
   return (element, size) => renderToStaticMarkup(createElement(ElementIcon, { element, size, id: element }));
 }
 
-async function carousel(page, frame) {
+const overallPrizes = prizes.slice(0, 3);
+const elementsInOrder = ["fire", "water", "air", "earth", "aether"].map(
+  key => prizes.find(prize => prize.key === key),
+);
+
+async function carousel(page, frame, folder, cover, projects) {
   const iconFor = await loadElementIcon();
-  const files = ["top3.png"];
-  fs.mkdirSync(path.join(OUT, "carousel"), { recursive: true });
-  for (const [index, prize] of prizes.entries()) {
-    const icon = index < 3 ? null : iconFor(prize.key, 108);
-    const file = `carousel/0${index+2}-${prize.key}.png`;
-    const html = await prizeSlide(frame, prize, index, prizes.length, icon);
+  const files = [cover];
+  await page.setViewportSize({ width: 1080, height: 1350 });
+  fs.mkdirSync(path.join(OUT, folder), { recursive: true });
+  for (const [index, prize] of projects.entries()) {
+    const icon = overallPrizes.includes(prize) ? null : iconFor(prize.key, 108);
+    const file = `${folder}/0${index + 2}-${prize.key}.png`;
+    const html = await prizeSlide(frame, prize, index, projects.length, icon);
     await render(page, html, file, true);
     files.push(file);
   }
-  await page.setViewportSize({ width: 1134, height: 1404 });
-  await load(page, '<style>body{margin:0;display:grid;grid-template-columns:repeat(3,360px);gap:12px;padding:15px;background:#272720}</style>' +
+  const columns = files.length === 4 ? 4 : 3;
+  const rows = Math.ceil(files.length / columns);
+  await page.setViewportSize({ width: columns * 372 + 18, height: rows * 462 + 18 });
+  await load(page, `<style>body{margin:0;display:grid;grid-template-columns:repeat(${columns},360px);gap:12px;padding:15px;background:#272720}</style>` +
     files.map(file => `<img width="360" src="${u(path.join(OUT, file))}">`).join(""));
-  await page.screenshot({ path: path.join(OUT, "carousel.jpg"), type: "jpeg", quality: 94 });
+  await page.screenshot({ path: path.join(OUT, folder + ".jpg"), type: "jpeg", quality: 94 });
 }
 
 async function sheet(page) {
@@ -355,14 +364,26 @@ try {
   const page = await browser.newPage({ viewport: { width: 1080, height: 1350 } });
   if (isWinnerExport) {
     const frame = { base, head, photo: `url(${u(SRC + "/mae-surin.jpg")})` };
-    if (poster === "element-winners") {
-      const cup = goldCup(9, { Y: "#f5b12b", W: "#fff4dc", D: "#a96b0b" });
-      const html = elementWinners(frame, prizes.slice(3), await loadElementIcon(), cup);
-      await render(page, html, "element-winners.png", true);
-    } else {
+    if (poster !== "element-winners") {
       await render(page, awards({ ...frame, teams: DATA.top3 }), "top3.png", true);
-      if (poster === "carousel") await carousel(page, frame);
     }
+    if (poster === "element-winners" || poster === "posts") {
+      const cup = goldCup(9, { Y: "#f5b12b", W: "#fff4dc", D: "#a96b0b" });
+      const html = elementWinners(frame, elementsInOrder, await loadElementIcon(), cup);
+      await render(page, html, "element-winners.png", true);
+    }
+    if (poster === "posts") {
+      for (const [folder, source, projects] of [
+        ["posts/01-top-three", "top3.png", overallPrizes],
+        ["posts/02-elements", "element-winners.png", elementsInOrder],
+      ]) {
+        const cover = folder + "/01-cover.png";
+        fs.mkdirSync(path.join(OUT, folder), { recursive: true });
+        fs.copyFileSync(path.join(OUT, source), path.join(OUT, cover));
+        await carousel(page, frame, folder, cover, projects);
+      }
+    }
+    if (poster === "carousel") await carousel(page, frame, "carousel", "top3.png", prizes);
   } else {
     for (const v of variants) {
       await render(page, P[poster][v](), `${poster}-${v}.jpg`);

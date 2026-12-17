@@ -173,8 +173,8 @@ export function elementWinners({ base, head }, winners, iconFor, cup) {
     earth: ["#211a11", "66%", 525],
     aether: ["#19132a", "41%", 530],
   };
-  const bands = Object.entries(plates).map(([key, [ink, focus, width]]) => {
-    const { award, color, team, project } = winners.find((winner) => winner.key === key);
+  const bands = winners.map(({ key, award, color, team, project }) => {
+    const [ink, focus, width] = plates[key];
     const src = new URL(`./sources/plate-${key}.jpg`, import.meta.url);
     return `<section class="band ${key}" style="--ink:${ink};--accent:${color}">
       <div class="plate" style="background:url(${src}) center ${focus}/cover;width:${width}px"></div>
