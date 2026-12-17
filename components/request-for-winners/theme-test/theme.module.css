@@ -15,7 +15,8 @@
   --gap: 13vmin;
   /* how many pixels the scene slides right for each pixel scrolled */
   --drift: 0.36;
-  --shift: 0px;
+  /* the whole slide over the whole scroll, set by SceneBackdrop */
+  --travel: 0px;
   --text: var(--font-high-anuphan), sans-serif;
   position: relative;
   isolation: isolate;
@@ -40,8 +41,6 @@
   width: 0;
   height: 0;
   z-index: -3;
-  transform: translateX(var(--shift));
-  will-change: transform;
 }
 
 /* A turned frame with the rocket's tail at its origin: "right" is the way it flies, "down" is toward the planet. */
@@ -54,17 +53,19 @@
   transform: rotate(calc(var(--tilt) * -1));
 }
 
-/* The planet's layer covers the page and pins one screen of itself to the viewport. */
+/* The planet's layer covers the page and scrolls with it. */
 .backdrop {
   position: absolute;
   inset: 0;
   z-index: -3;
+  overflow: hidden;
+  overflow: clip;
   pointer-events: none;
 }
 
 /*
  * The planet and the sky around it, one radial gradient read outward from the planet's centre
- * (--cx, --cy, set every frame by SceneBackdrop; the values here are a first guess until it runs):
+ * (--cx, --cy, measured by SceneBackdrop on load; the values here are a first guess until it runs):
  * dark body, wine, a flat red rim, a thin peach edge, one flat white band of atmosphere, a short haze,
  * royal blue, navy, then clear so the stars show.
  */
@@ -72,10 +73,12 @@
   --r: var(--planet);
   --cx: calc(var(--ax) + (var(--gap) + var(--r)) * 0.669);
   --cy: calc(16.5rem + var(--drop) + (var(--gap) + var(--r)) * 0.743);
-  position: sticky;
+  /* SceneBackdrop sets left, width and height once it has measured the page. */
+  position: absolute;
   top: 0;
-  height: 100vh;
-  height: 100lvh;
+  left: 0;
+  width: 100%;
+  height: 100%;
   background: radial-gradient(
     circle at var(--cx) var(--cy),
     #0a151d 0,
@@ -372,6 +375,20 @@
   background-image:
     url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='3' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/><feComponentTransfer><feFuncR type='linear' slope='2.4' intercept='-0.7'/><feFuncG type='linear' slope='2.4' intercept='-0.7'/><feFuncB type='linear' slope='2.4' intercept='-0.7'/></feComponentTransfer></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
     url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='340' height='340'><filter id='m'><feTurbulence type='fractalNoise' baseFrequency='0.55' numOctaves='2' seed='7' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='100%' height='100%' filter='url(%23m)' opacity='0.6'/></svg>");
+}
+
+/*
+ * Touch screens: blending the grain over a whole page costs a full-screen pass on every frame of a
+ * scroll. Light and dark specks with their own transparency look much the same and need no blending.
+ */
+@media (hover: none) {
+  .grain {
+    opacity: 0.1;
+    mix-blend-mode: normal;
+    background-image:
+      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 2.6 -1.25'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
+      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='260'><filter id='m'><feTurbulence type='fractalNoise' baseFrequency='1.05' numOctaves='3' seed='11' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 2.6 -1.25'/></filter><rect width='100%' height='100%' filter='url(%23m)'/></svg>");
+  }
 }
 
 /* The bottom padding is the room the rocket, the white band and the red need under the words. */
@@ -1178,6 +1195,27 @@
   }
   .card {
     padding: 2rem 1.9rem;
+  }
+}
+
+/*
+ * The camera moves down and to the left as the page scrolls: the planet and the rocket slide right.
+ * Driven by the scroll position itself, so it keeps step with the scroll on phones.
+ */
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .planet,
+    .anchor {
+      animation: sceneDrift linear both;
+      animation-timeline: scroll(root block);
+      will-change: transform;
+    }
+  }
+}
+
+@keyframes sceneDrift {
+  to {
+    transform: translateX(var(--travel));
   }
 }
 
