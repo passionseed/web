@@ -91,8 +91,9 @@ again afterwards.
   backoff and full jitter (2 s base, doubling, 60 s cap, reset on success; `lib/whiteboard/save-retry.ts`),
   so boards don't all retry in step after an outage. The save route gives up after 6 s, well inside
   Vercel's 10 s limit, and answers 503 with `Retry-After` (also for statement timeouts, 57014, and
-  PostgREST pool timeouts, PGRST003); the browser waits at least that long, plus jitter. Ctrl+S
-  still saves at once.
+  PostgREST pool timeouts, PGRST003); the browser waits at least that long, plus jitter. New edits
+  wait out the same pause, so drawing on does not retry early. Ctrl+S, leaving the tab and coming
+  back online still save at once.
 - **Keeping it smooth:** every Excalidraw update re-renders the whole editor, and its
   `onChange` fires on every one (each cursor, each frame of a drag). So incoming cursors and
   edits are applied at most once per animation frame, the localStorage backup runs at most
