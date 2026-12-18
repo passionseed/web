@@ -112,8 +112,6 @@ export function ShiftHighThemeTest({ winnersFirst = false }: { winnersFirst?: bo
             <span className={styles.tagline}>{COPY.tagline}</span>
           </h1>
           <p className={styles.forWho}>
-            {COPY.forWho}
-            <br />
             {COPY.noProject.lead}{" "}
             <Link href="/shift" data-rfw-cta="hero_shift" className={styles.link}>
               {COPY.noProject.link}
