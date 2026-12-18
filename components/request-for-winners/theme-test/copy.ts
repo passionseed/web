@@ -9,8 +9,8 @@ export const COPY = {
   forWho: "สำหรับนักเรียนที่มี project อยู่แล้ว", // [TH-REVIEW]
   /** One line for a student with no project yet: SHIFT is where they start. [TH-REVIEW] */
   noProject: { lead: "ยังไม่มี project?", link: "เริ่มที่ SHIFT ก่อน" },
-  winnersHook: "ชนะการแข่งขันมา? เข้าร่วมฟรี", // [TH-REVIEW]
-  notWinner: "ยังไม่เคยชนะ?", // [TH-REVIEW]
+  winnersHook: "ทีม Elemental เข้าร่วมฟรี", // [TH-REVIEW] Elemental only (Big, 2026-12-18)
+  notWinner: "ไม่ได้มาจาก Elemental?", // [TH-REVIEW]
   methods: {
     title: "4 วิธีที่ mentor พาทำ", // [TH-REVIEW]
     example: "ตัวอย่าง",
@@ -70,10 +70,8 @@ export const COPY = {
     line: "ทัก LINE @passionseed",
     form: "หรือกรอกฟอร์มสมัครฟรี", // [TH-REVIEW]
     /** What happens after the tap. The last two are what the free form already says. [TH-REVIEW] */
-    steps: ["ทัก LINE ทีมงาน", "บอกว่าชนะรายการไหน", "รับลิงก์เข้า Discord"],
-    elemental: "ทีมที่ได้รางวัลจาก Elemental Hackathon เข้าร่วมฟรี",
-    contests: "รายการอื่นที่นับ",
-    /** Any other contest: message the team on LINE (Big, 2026-12-18: "Other contest just line us"). [TH-REVIEW] */
-    askContest: "ชนะรายการอื่นมา ทัก LINE หาเราได้เลย",
+    steps: ["ทัก LINE ทีมงาน", "บอกชื่อทีม Elemental", "รับลิงก์เข้า Discord"], // [TH-REVIEW]
+    /** Any other contest pays the normal price (Big, 2026-12-18: only Elemental winners join free). [TH-REVIEW] */
+    otherContest: "ชนะรายการอื่นมา สมัครได้ในราคา",
   },
 } as const;

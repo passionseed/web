@@ -7,7 +7,7 @@ import { motion, useMotionValue, useMotionValueEvent, useScroll, useSpring, useT
 import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
 import { formatThaiDate } from "@/lib/content/shift-cohort";
 
-import { RFW, thaiDateWithYear } from "../facts";
+import { RFW, startsLineTh } from "../facts";
 import { RFW_PROCESS } from "../journey";
 import { BODY_FONT, LINE } from "../parts";
 import { RfwLoading } from "../RfwLoading";
@@ -148,7 +148,7 @@ function chapters(progress?: MotionValue<number>): ReactNode[] {
       </p>
     </div>,
     <div key="liftoff">
-      {RFW.startsOn && <ChapterTitle>เริ่ม {thaiDateWithYear(RFW.startsOn)}</ChapterTitle>}
+      {RFW.startsOn && <ChapterTitle>เริ่ม {startsLineTh()}</ChapterTitle>}
       <p className="mt-4 text-base text-[#e8e3d9] sm:text-lg" style={{ fontFamily: BODY_FONT }}>
         {[RFW.sessionTime && `${RFW.sessionTime} น.`, RFW.formatTh].filter(Boolean).join(" · ")}
       </p>

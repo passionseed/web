@@ -3,6 +3,7 @@ import {
   maybeThaiDate,
   opensLine,
   priceLine,
+  startsLineTh,
   thaiDateWithYear,
   weekLines,
 } from "../facts";
@@ -33,12 +34,20 @@ describe("Request for Winners facts", () => {
     expect(weekLines(3, ["a"])).toEqual(["a", null, null]);
   });
 
-  it("prints one start for everyone, 4 January, with Demo Day after TGAT/TPAT", () => {
-    expect(RFW.startsOn).toBe("2027-01-04");
+  it("starts on 21 December, can also be joined on 4 January, with one Demo Day after TGAT/TPAT", () => {
+    expect(RFW.startsOn).toBe("2026-12-21");
+    expect(RFW.secondStartsOn).toBe("2027-01-04");
+    expect(RFW.secondEndsOn).toBeNull();
     expect(RFW.demoDayOn).toBe("2027-02-06");
-    expect(RFW.secondStartsOn).toBeNull();
+    expect(startsLineTh()).toBe("21 ธ.ค. หรือ 4 ม.ค.");
+    expect(startsLineTh(true)).toMatch(/21 ธ\.ค\. 2569 หรือ .+4 ม\.ค\. 2570$/);
     expect(priceLine(RFW.priceBaht)).toBe("฿499");
     expect(RFW.scheduleTh).not.toMatch(/[—–]/);
+  });
+
+  it("takes the New Year week off (Big, 2026-12-18)", () => {
+    expect([RFW.holidayFrom, RFW.holidayTo]).toEqual(["2026-12-28", "2027-01-03"]);
+    expect(RFW.scheduleTh).toContain("ปีใหม่");
   });
 });
 
@@ -55,7 +64,7 @@ describe("journey copy", () => {
     expect(steps).toHaveLength(3);
     expect(steps[1]).toContain("฿499");
     expect(steps[2]).toContain("19:00");
-    expect(firstSessionLine()).toMatch(/4 ม\.ค\. 2570/);
+    expect(firstSessionLine()).toMatch(/21 ธ\.ค\. 2569 หรือ .+4 ม\.ค\. 2570 เวลา 19:00 น\.$/);
     for (const line of [...steps, parentShareText(), parentPriceLine(), firstSessionLine()]) {
       expect(line).not.toMatch(/[—–]/);
     }

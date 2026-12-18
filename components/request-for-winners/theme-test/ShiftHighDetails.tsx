@@ -17,8 +17,8 @@ import type { ReactNode } from "react";
 import { formatThaiDate } from "@/lib/content/shift-cohort";
 
 import { DeadlineLine } from "../DeadlineLine";
-import { RFW, priceLine } from "../facts";
-import { buildCalendar, monthRange, sessionCount, type CalendarDay } from "../journey";
+import { RFW, priceLine, startsLineTh } from "../facts";
+import { buildCalendar, monthRange, sessionsLineTh, type CalendarDay } from "../journey";
 import { questions } from "../RfwQuestions";
 
 import { COPY } from "./copy";
@@ -55,9 +55,9 @@ const HELP_ART: Record<string, ReactNode> = {
 function offerRows(): [string, string][] {
   const mentor = RFW.helpTh?.find((h) => h.key === "tools");
   const rows: [string, string | null | undefined][] = [
-    ["เริ่ม", RFW.startsOn && `${formatThaiDate(RFW.startsOn)} พร้อมกันทุกทีม`],
+    ["เริ่ม", startsLineTh(true)],
     ["ที่ไหน", RFW.formatTh],
-    ["Mentor", RFW.mentorPerWeek && [RFW.mentorName, `สัปดาห์ละ ${RFW.mentorPerWeek} ครั้ง ${mentor?.body ?? ""}`].filter(Boolean).join(" ")],
+    ["Mentor", RFW.mentorPerWeek ? [RFW.mentorName, `สัปดาห์ละ ${RFW.mentorPerWeek} ครั้ง ${mentor?.body ?? ""}`].filter(Boolean).join(" ") : null],
     ["Demo Day", RFW.demoDayOn && [formatThaiDate(RFW.demoDayOn), RFW.demoDayTh].filter(Boolean).join(" ")],
   ];
   return rows.filter((row): row is [string, string] => Boolean(row[1]));
@@ -134,11 +134,16 @@ const KIND: Record<CalendarDay["kind"], string> = {
   off: styles.dayOff,
 };
 
+/** A start day gets a ring. */
+function dayClass(d: CalendarDay): string {
+  return d.isStart ? `${KIND[d.kind]} ${styles.dayStart}` : KIND[d.kind];
+}
+
 /** Every day from the first session to Demo Day, drawn from facts.ts, the legend first (from #762). */
 function Calendar() {
   const weeks = buildCalendar();
   if (!weeks) return null;
-  const sessions = sessionCount(weeks);
+  const sessions = sessionsLineTh(weeks);
   return (
     <section className={styles.card} data-rfw-section="calendar">
       <h2 className={styles.cardTitle}>
@@ -146,14 +151,20 @@ function Calendar() {
         เจอกันวันไหน
       </h2>
       <p className={styles.body}>
-        {sessions} ครั้ง {RFW.scheduleTh} {RFW.formatTh}
+        {sessions} {RFW.scheduleTh} {RFW.formatTh}
       </p>
       <ul className={styles.legend}>
         <li>
           <i className={styles.daySession} aria-hidden="true" /> เจอกันออนไลน์{RFW.sessionTime && ` ${RFW.sessionTime} น.`}
         </li>
+        {RFW.startsOn && (
+          <li>
+            <i className={`${styles.daySession} ${styles.dayStart}`} aria-hidden="true" /> วันเริ่ม {startsLineTh()}
+          </li>
+        )}
         <li>
-          <i className={styles.dayBreak} aria-hidden="true" /> {RFW.breakLabelTh}
+          <i className={styles.dayBreak} aria-hidden="true" />{" "}
+          {[RFW.holidayFrom && RFW.holidayLabelTh, RFW.breakLabelTh].filter(Boolean).join(" และ")}
         </li>
         {RFW.demoDayOn && (
           <li>
@@ -161,7 +172,7 @@ function Calendar() {
           </li>
         )}
       </ul>
-      <div className={styles.calendar} role="img" aria-label={`ปฏิทิน ${sessions} ครั้ง และ Demo Day`}>
+      <div className={styles.calendar} role="img" aria-label={`ปฏิทิน ${sessions} และ Demo Day`}>
         <p>{monthRange(weeks)}</p>
         <div className={styles.week}>
           {WEEKDAYS.map((d) => (
@@ -171,7 +182,7 @@ function Calendar() {
         {weeks.map((week) => (
           <div key={week.days[0].iso} className={styles.week}>
             {week.days.map((d) => (
-              <span key={d.iso} className={KIND[d.kind]}>
+              <span key={d.iso} className={dayClass(d)}>
                 {d.day}
               </span>
             ))}
