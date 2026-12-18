@@ -83,8 +83,11 @@ export function SceneBackdrop() {
 
   return (
     <div className={styles.backdrop} aria-hidden="true">
-      {/* eslint-disable-next-line @next/next/no-img-element -- one fixed decorative image */}
-      <img ref={ref} className={styles.planet} src="/shift-high/scene/planet.webp" alt="" decoding="async" />
+      <picture>
+        {/* wide screens draw a smaller planet (--planet in theme.module.css) */}
+        <source media="(min-aspect-ratio: 5/4)" srcSet="/shift-high/scene/planet-wide.webp" />
+        <img ref={ref} className={styles.planet} src="/shift-high/scene/planet.webp" alt="" decoding="async" />
+      </picture>
     </div>
   );
 }

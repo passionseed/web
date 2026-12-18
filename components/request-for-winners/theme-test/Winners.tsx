@@ -11,18 +11,18 @@ import styles from "./theme.module.css";
  * The free form (#apply) stays as the second way. Which contests count is (fill in) in facts.ts.
  */
 export function Winners() {
-  const { title, line, form, steps, elemental, contests, askContest } = COPY.winners;
+  const { title, same, line, form, steps, elemental, contests, askContest } = COPY.winners;
   return (
     <section id="winners" className={`${styles.card} ${styles.winners}`} data-rfw-section="winners">
-      <p className={styles.winnersName} lang="en">
-        {RFW.name}
-      </p>
       <h2 className={styles.cardTitle}>
         <Trophy aria-hidden="true" />
         {title}
       </h2>
       <p className={styles.figure}>
         {priceLine(RFW.winnersPriceBaht) ?? SOON_TH} <span>สำหรับผู้ชนะการแข่งขัน</span>
+      </p>
+      <p className={styles.body}>
+        <span lang="en">{RFW.name}</span>: {same}
       </p>
       <ol className={styles.winnersSteps}>
         {steps.map((s) => (

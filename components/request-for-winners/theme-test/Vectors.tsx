@@ -115,51 +115,6 @@ export function JourneyArt({ from = "trophy" }: { from?: From }) {
   );
 }
 
-/** Four weeks: four moons on one orbit round the planet. */
-export function WeeksArt() {
-  return (
-    <svg className={styles.statArt} viewBox="0 0 64 64" aria-hidden="true">
-      <ellipse cx="32" cy="32" rx="27" ry="11" transform="rotate(-22 32 32)" fill="none" stroke="#fff" strokeWidth="1.2" opacity="0.6" />
-      <Planet cx={32} cy={32} r={13} />
-      <circle cx="8.6" cy="37" r="3.6" fill="#fff" />
-      <circle cx="22" cy="46.3" r="3" fill="#ffe94d" />
-      <circle cx="52" cy="35.5" r="3" fill="#46f07a" />
-      <circle cx="48" cy="18.4" r="3" fill="#4d8dff" />
-    </svg>
-  );
-}
-
-/** A start: the rocket leaving the pad. `newYear` adds fireworks, for the start after the New Year. */
-export function StartArt({ newYear = false }: { newYear?: boolean }) {
-  const id = newYear ? "shv-flame2" : "shv-flame";
-  return (
-    <svg className={styles.statArt} viewBox="0 0 64 64" aria-hidden="true">
-      <defs>
-        <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#fff" />
-          <stop offset="0.35" stopColor="#ffe94d" />
-          <stop offset="0.7" stopColor="#ff9a3d" />
-          <stop offset="1" stopColor="#ff3d5a" stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      {newYear && (
-        <g strokeWidth="1.6" strokeLinecap="round" fill="none">
-          <path d="M11 13 V7 M11 13 L6 9.5 M11 13 L16 9.5 M11 13 L6.5 17 M11 13 L15.5 17" stroke="#ffe94d" />
-          <path d="M53 20 V14 M53 20 L48 16.5 M53 20 L58 16.5 M53 20 L48.5 24 M53 20 L57.5 24" stroke="#2ee6e6" />
-          <path d="M50 4 V1 M50 4 L47.4 5.6 M50 4 L52.6 5.6" stroke="#ff8fb0" />
-        </g>
-      )}
-      <path d="M26 38 C 26 48, 29 55, 32 62 C 35 55, 38 48, 38 38 Z" fill={`url(#${id})`} />
-      <path d="M23 30 L15 42 H23 Z M41 30 L49 42 H41 Z" fill="#f5132f" />
-      <path d="M32 4 C 39 11, 41 22, 41 38 H23 C 23 22, 25 11, 32 4 Z" fill="#0b1240" stroke="#c9d6ff" strokeWidth="1.2" strokeLinejoin="round" />
-      <path d="M32 4 C 39 11, 41 22, 41 38 H32 Z" fill="#05081f" />
-      <path d="M26.6 14 H37.4" stroke="#f5132f" strokeWidth="2" />
-      <circle cx="32" cy="24" r="4" fill="#8fb4ff" stroke="#fff" strokeWidth="1.2" />
-      <path d="M8 52 H18 M46 52 H56 M4 58 H14 M50 58 H60" stroke="#fff" strokeWidth="1.4" strokeLinecap="round" opacity="0.55" />
-    </svg>
-  );
-}
-
 /** Mentor sessions: a mentor and a student, and three beats in the speech bubble for three times a week. */
 export function MentorArt() {
   return (
@@ -234,36 +189,6 @@ export function LoopArt() {
       <path d="M9 12 l3.5 3.5 l7 -7" fill="none" stroke="#17a34a" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
       <Sparkle x={108} y={62} s={0.8} />
       <Sparkle x={98} y={10} s={0.6} />
-    </svg>
-  );
-}
-
-/** Free for winners: the trophy itself. */
-export function WinnerArt() {
-  return (
-    <svg className={styles.statArt} viewBox="0 0 64 64" aria-hidden="true">
-      <g transform="translate(12 8) scale(1.4)">
-        <Trophy />
-      </g>
-      <Sparkle x={8} y={12} s={0.8} />
-      <Sparkle x={58} y={30} s={0.6} />
-    </svg>
-  );
-}
-
-/** The price: a baht coin and a QR mark for PromptPay. */
-export function PriceArt() {
-  return (
-    <svg className={styles.statArt} viewBox="0 0 64 64" aria-hidden="true">
-      <circle cx="26" cy="28" r="20" fill="#e8a11a" />
-      <circle cx="26" cy="26" r="20" fill="#ffd34d" />
-      <circle cx="26" cy="26" r="15" fill="none" stroke="#e8a11a" strokeWidth="1.6" />
-      <text x="26" y="33" textAnchor="middle" fontSize="20" fontWeight="600" fill="#7a4a00" style={{ fontFamily: "var(--font-high-anuphan), sans-serif" }}>
-        ฿
-      </text>
-      <rect x="36" y="36" width="24" height="24" rx="5" fill="#0b1240" stroke="#fff" strokeWidth="1.4" />
-      <path d="M41 41 h6 v6 h-6 Z M50 41 h5 v5 h-5 Z M41 50 h5 v5 h-5 Z" fill="none" stroke="#fff" strokeWidth="1.6" />
-      <path d="M50.5 50 h2 v2 h-2 Z M54 53.5 h1.6 v1.6 H54 Z" fill="#fff" />
     </svg>
   );
 }

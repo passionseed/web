@@ -191,8 +191,9 @@ function Calendar() {
 export function ShiftHighDetails({ winnersFirst }: { winnersFirst: boolean }) {
   return (
     <div className={styles.details}>
-      <Offer />
+      {/* A winner meets the free way in before any price. */}
       {winnersFirst && <Winners />}
+      <Offer />
       <ShiftHighWhy />
       <Help />
       <Methods />

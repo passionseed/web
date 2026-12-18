@@ -43,11 +43,15 @@ for (const [name, w, h, scale] of [["beam-tall", 390, 844, 2], ["beam-wide", 144
     <span class="beamRays"></span><span class="beamHot"></span><span class="dust"></span><span class="beamCore"></span><span class="flare"></span></div></div>`, 80);
 }
 
-// The planet: the left half of its gradient, the only half ever on screen, at 2 px per vmin.
+// The planet: the left half of its gradient, the only half ever on screen, at 2 px per vmin. Phones use a
+// 375vmin radius, wide screens 210vmin (--planet in theme.module.css); it clears 140vmin past the radius.
 const planet = read("planet.css");
-const gradient = planet.slice(planet.indexOf("radial-gradient("), planet.lastIndexOf(");") + 1)
-  .replace("circle at var(--cx) var(--cy)", "circle at 1030px 1030px").replace(/(-?\d*\.?\d+)vmin/g, "calc($1 * 2px)");
-await shoot("planet", { width: 1030, height: 2060 }, 1, `<div style="--r:750px;width:1030px;height:2060px;background:${gradient}"></div>`, 88);
+for (const [name, radius] of [["planet", 375], ["planet-wide", 210]]) {
+  const half = (radius + 140) * 2;
+  const gradient = planet.slice(planet.indexOf("radial-gradient("), planet.lastIndexOf(");") + 1)
+    .replace("circle at var(--cx) var(--cy)", `circle at ${half}px ${half}px`).replace(/(-?\d*\.?\d+)vmin/g, "calc($1 * 2px)");
+  await shoot(name, { width: half, height: 2 * half }, 1, `<div style="--r:${radius * 2}px;width:${half}px;height:${2 * half}px;background:${gradient}"></div>`, 88);
+}
 
 // Stars and grain tiles.
 const tiles = read("tiles.css");

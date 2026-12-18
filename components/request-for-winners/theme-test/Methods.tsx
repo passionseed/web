@@ -1,8 +1,6 @@
 import { ClipboardCheck, Ear, Repeat, Scale, Wrench } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { RFW } from "../facts";
-
 import { COPY } from "./copy";
 import styles from "./theme.module.css";
 
@@ -96,13 +94,6 @@ function Loop() {
           </li>
         ))}
       </ol>
-      {RFW.goalTh && (
-        <p className={styles.lapGoal}>
-          เป้าหมายเดือนแรก
-          <br />
-          {RFW.goalTh}
-        </p>
-      )}
     </div>
   );
 }

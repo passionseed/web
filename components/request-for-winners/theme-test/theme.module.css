@@ -68,16 +68,18 @@
  * gradient read outward from the planet's centre, dark body, wine, a flat red rim, a thin peach edge, one
  * flat white band of atmosphere, a short haze, royal blue, navy, then clear so the stars show. Only the
  * left half is ever on screen. SceneBackdrop puts its right edge on the centre (--cx, --cy).
- * 515vmin is the radius where the gradient has gone clear (--planet + 140vmin).
+ * --reach is the radius where the gradient has gone clear (--planet + 140vmin). Wide screens have a
+ * smaller planet and their own image (planet-wide.webp).
  */
 .planet {
+  --reach: 515vmin;
   --cx: calc(var(--ax) + (var(--gap) + var(--planet)) * 0.669);
   --cy: calc(16.5rem + var(--drop) + (var(--gap) + var(--planet)) * 0.743);
   position: absolute;
-  left: calc(var(--cx) - 515vmin);
-  top: calc(var(--cy) - 515vmin);
-  width: 515vmin;
-  height: 1030vmin;
+  left: calc(var(--cx) - var(--reach));
+  top: calc(var(--cy) - var(--reach));
+  width: var(--reach);
+  height: calc(var(--reach) * 2);
   max-width: none;
 }
 
@@ -119,7 +121,8 @@
 /*
  * The exhaust as light through a prism, drawn once (beam-tall.webp, beam-wide.webp): one beam that fans
  * out 9deg from the engines, a compact white line at the rocket that opens into one soft rainbow, with a
- * bright middle, fine rays and glitter in it. The image is the beam's box plus 48px of glow on each side.
+ * bright middle, fine rays and glitter in it. The image is the beam's box plus a margin of glow on each
+ * side (--glow: 48px on the screen it was drawn for, in vmax so the whole image scales as one).
  */
 .beamWrap {
   position: absolute;
@@ -130,12 +133,19 @@
 }
 
 .beamImg {
+  --glow: 5.687vmax;
   position: absolute;
-  right: calc(-3vmax - 48px);
-  top: calc(-15vmax - 48px);
-  width: calc(173vmax + 96px);
-  height: calc(30vmax + 96px);
+  right: calc(-3vmax - var(--glow));
+  top: calc(-15vmax - var(--glow));
+  width: calc(173vmax + var(--glow) * 2);
+  height: calc(30vmax + var(--glow) * 2);
   max-width: none;
+}
+
+@media (orientation: landscape) {
+  .beamImg {
+    --glow: 3.333vmax;
+  }
 }
 
 /* The plume breathes from the engine bells (x = 46 of the hull's 280). */
@@ -256,11 +266,6 @@
   display: block;
 }
 
-/* "Request for Winners" runs to two lines, so it is set smaller. */
-.wordmarkLong {
-  font-size: clamp(3.1rem, 15.5vw, 5.6rem);
-  line-height: 0.98;
-}
 
 .tagline {
   display: block;
@@ -370,7 +375,7 @@
 
 .cardTitle {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 0.6rem;
   font-size: 1.5rem;
   font-weight: 600;
@@ -379,6 +384,7 @@
 
 .cardTitle svg {
   flex: none;
+  margin-top: 0.1rem;
   width: 1.6rem;
   height: 1.6rem;
   color: #ff8fb0;
@@ -440,8 +446,8 @@
   align-items: baseline;
   gap: 0.25rem 0.75rem;
   margin-top: 1.25rem;
-  font-family: var(--font-instrument-serif), var(--text);
-  font-size: clamp(2.6rem, 12vw, 3.25rem);
+  font-size: clamp(2.4rem, 11vw, 3rem);
+  font-weight: 600;
   line-height: 1;
 }
 
@@ -519,12 +525,12 @@
   min-height: 2.6rem;
   align-items: center;
   justify-content: center;
-  border-radius: 0.3rem;
+  border-radius: 0.5rem;
   font-size: 1.05rem;
 }
 
 .week .dayOff {
-  color: rgba(255, 255, 255, 0.4);
+  color: rgba(255, 255, 255, 0.55);
 }
 
 .daySession {
@@ -534,8 +540,9 @@
 }
 
 .dayBreak {
-  background: rgba(255, 255, 255, 0.12);
-  color: rgba(255, 255, 255, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.18);
+  color: rgba(255, 255, 255, 0.7);
 }
 
 .dayDemo {
@@ -1084,7 +1091,7 @@
   position: relative;
   max-width: 20rem;
   margin-inline: auto;
-  aspect-ratio: 320 / 290;
+  aspect-ratio: 320 / 315;
 }
 
 .lap svg {
@@ -1098,7 +1105,9 @@
   position: absolute;
   width: 46%;
   text-align: center;
+  font-size: 0.875rem;
   line-height: 1.35;
+  text-wrap: balance;
   color: rgba(255, 255, 255, 0.85);
 }
 
@@ -1128,15 +1137,6 @@
   left: 0;
 }
 
-/* What the lap is for, in the middle of it. */
-.lapGoal {
-  position: absolute;
-  top: 29%;
-  left: 25%;
-  width: 50%;
-  text-align: center;
-  font-weight: 600;
-}
 
 /* 4. One unit: the price is the same width in both bars. */
 .unit {
@@ -1204,12 +1204,6 @@
   border-color: rgba(255, 233, 77, 0.45);
 }
 
-.winnersName {
-  margin-bottom: 0.6rem;
-  font-family: var(--font-instrument-serif), var(--text);
-  font-size: 1.9rem;
-  line-height: 1.1;
-}
 
 .winnersSteps {
   display: flex;
@@ -1265,15 +1259,15 @@
     --planet: 210vmin;
     --drift: 0.65;
   }
+  .planet {
+    --reach: 350vmin;
+  }
   .copy {
     padding: max(calc(var(--site-nav-h, 64px) + 2rem), 11vh) 0 var(--scene) max(2.5rem, 6vw);
     max-width: calc(34rem + max(2.5rem, 6vw));
   }
   .wordmark {
     font-size: clamp(5rem, 9.5vw, 9.5rem);
-  }
-  .wordmarkLong {
-    font-size: clamp(4.2rem, 7.4vw, 7.6rem);
   }
   .tagline {
     font-size: clamp(1.4rem, 2.3vw, 2.2rem);
@@ -1362,11 +1356,6 @@
   }
 }
 
-@keyframes stream {
-  to {
-    transform: translateX(-46vmin);
-  }
-}
 
 @keyframes wispPass {
   0% {
@@ -1414,7 +1403,8 @@
   .flight,
   .wordmark,
   .tagline,
-  .copy .mainButton,
+  .forWho,
+  .copy .ways,
   .rocket,
   .plume,
   .strobe,
