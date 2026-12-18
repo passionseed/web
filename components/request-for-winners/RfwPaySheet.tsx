@@ -91,7 +91,7 @@ export function RfwPaySheet({ openOnHash = false }: { openOnHash?: boolean }) {
               <h2 className="pr-10 text-xl text-[#faf8f4] sm:text-2xl" style={{ fontFamily: EL_FONT.display, fontWeight: 300 }}>
                 {RFW.name}
               </h2>
-              <p className="mb-5 mt-2 text-base text-[#e8e3d9]">ฟรีสำหรับผู้ชนะการแข่งขัน ไม่ต้องจ่าย</p>
+              <p className="mb-5 mt-2 text-base text-[#e8e3d9]">ฟรีสำหรับทีมที่ได้รางวัลจาก {RFW.whichContestsTh} ไม่ต้องจ่าย</p>
               <RfwQuickForm way="winner" />
             </div>
           ) : (

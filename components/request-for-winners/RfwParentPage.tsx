@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { trirong } from "@/components/hackathon/elemental/fonts";
 
-import { RFW, maybeThaiDate, priceLine } from "./facts";
+import { RFW, maybeThaiDate, priceLine, startsLineTh } from "./facts";
 import { BODY_FONT, ButtonFace, Fact, GHOST_BUTTON, Headline, Kicker, LINE, MAIN_BUTTON, Row, Section, TEXT_LINK, APPLY_LABEL } from "./parts";
 import { RfwTracker } from "./RfwTracker";
 
@@ -26,14 +26,14 @@ export function RfwParentPage() {
         <Kicker>{RFW.name}</Kicker>
         <Headline>รายละเอียดสำหรับผู้ปกครอง</Headline>
         <p className="mt-8 max-w-2xl text-base leading-relaxed text-[#e8e3d9] sm:text-xl" style={{ fontFamily: BODY_FONT }}>
-          บ่มเพาะ {RFW.weeks} สัปดาห์ สำหรับนักเรียนที่เคยชนะการแข่งขัน เอาผลงานนั้นไปทำให้เป็นธุรกิจจริง จบด้วย Demo Day{RFW.demoDayTh && ` ที่ได้${RFW.demoDayTh}`}
+          บ่มเพาะ {RFW.weeks} สัปดาห์ เอาผลงานของนักเรียนไปทำให้เป็นธุรกิจจริง จบด้วย Demo Day{RFW.demoDayTh && ` ที่ได้${RFW.demoDayTh}`}
         </p>
       </header>
 
       <Section track="facts">
         <ul className={`border-t ${LINE}`}>
           <Row label="เริ่ม">
-            <Fact value={maybeThaiDate(RFW.startsOn)} />
+            <Fact value={startsLineTh(true)} />
           </Row>
           <Row label="เจอกันวันไหน">
             <Fact value={RFW.scheduleTh} />

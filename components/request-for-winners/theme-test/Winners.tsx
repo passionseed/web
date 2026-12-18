@@ -8,10 +8,10 @@ import styles from "./theme.module.css";
 
 /**
  * Request for Winners: the free way in for contest winners, with its own button to LINE (from #762).
- * The free form (#apply) stays as the second way. Which contests count is (fill in) in facts.ts.
+ * The free form (#apply) stays as the second way. Only Elemental winners join free (Big, 2026-12-18).
  */
 export function Winners() {
-  const { title, same, line, form, steps, elemental, contests, askContest } = COPY.winners;
+  const { title, same, line, form, steps, otherContest } = COPY.winners;
   return (
     <section id="winners" className={`${styles.card} ${styles.winners}`} data-rfw-section="winners">
       <h2 className={styles.cardTitle}>
@@ -19,7 +19,7 @@ export function Winners() {
         {title}
       </h2>
       <p className={styles.figure}>
-        {priceLine(RFW.winnersPriceBaht) ?? SOON_TH} <span>สำหรับผู้ชนะการแข่งขัน</span>
+        {priceLine(RFW.winnersPriceBaht) ?? SOON_TH} <span>สำหรับทีมที่ได้รางวัลจาก {RFW.whichContestsTh}</span>
       </p>
       <p className={styles.body}>
         <span lang="en">{RFW.name}</span>: {same}
@@ -30,9 +30,10 @@ export function Winners() {
         ))}
       </ol>
       <p className={styles.body}>
-        {elemental}
-        <br />
-        {RFW.whichContestsTh ? `${contests}: ${RFW.whichContestsTh}` : askContest}
+        {otherContest} {priceLine(RFW.priceBaht)}{" "}
+        <a href="#pay" data-rfw-cta="winners_pay" className={styles.link}>
+          {APPLY_LABEL}
+        </a>
       </p>
       <p className={styles.actions}>
         <a href={RFW.lineUrl} data-rfw-cta="winners_line" target="_blank" rel="noopener noreferrer" className={styles.lineButton}>

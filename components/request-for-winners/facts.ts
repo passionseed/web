@@ -8,8 +8,9 @@ import { formatThaiDate } from "@/lib/content/shift-cohort";
  * Known:
  * - A 4-week incubation that turns a contest project into a real business,
  *   ending in a demo day (Big, 2026-11-19).
- * - Any student who has won a contest qualifies, not only Elemental's winners
- *   (Angpao, 2026-11-18 and 2026-11-19).
+ * - Only Elemental Hackathon's prize-winning teams join free; every other
+ *   student pays `priceBaht` (Big, 2026-12-18). It replaces "any contest
+ *   winner qualifies" (Angpao, 2026-11-18 and 2026-11-19).
  * - Starts after Elemental's Demo Day on Saturday 12 December 2026 (Big,
  *   2026-11-26; company-brain decisions/log.md, PR #134). The exact date is
  *   (fill in). It replaces Friday 11 December (Angpao, 2026-11-19), which
@@ -24,13 +25,15 @@ import { formatThaiDate } from "@/lib/content/shift-cohort";
  *   then "all of it"). PassionSeed keeps no profit from Elemental.
  * - Made public by Big, 2026-11-22.
  *
- * - Schedule: one start for everyone, Monday 4 January 2027 (Big, 2026-12-17;
- *   it replaces 21 December, which fell in midterm week, and the choice of two
- *   starts). Online on Discord every Monday, Wednesday and Saturday at 19:00,
- *   last session Wednesday 27 January, a pause for TGAT/TPAT (30 January to
- *   1 February), then Demo Day Saturday 6 February. That keeps the 4 weeks and
- *   11 sessions students were sold. ฿499 for the 4 weeks, paid by PromptPay
- *   (Big, 2026-12-14).
+ * - Schedule: two ways in (Big, 2026-12-18: "21dec will run, and 4jan will
+ *   joins"; brain decisions/log.md, it replaces one start on 4 January).
+ *   Round 1 starts Monday 21 December 2026; students who can't start then join
+ *   on Monday 4 January 2027. Online on Discord every Monday, Wednesday and
+ *   Saturday at 19:00 (Big, 2026-12-14). From 4 January: 11 sessions to
+ *   Wednesday 27 January, a pause for TGAT/TPAT (30 January to 1 February),
+ *   then Demo Day Saturday 6 February (Big, 2026-12-17). The New Year week
+ *   (28 December to 3 January) is a holiday (Big, 2026-12-18).
+ *   ฿499 for the 4 weeks, paid by PromptPay (Big, 2026-12-14).
  *
  * Every `null` is still "(fill in)" in the brain. The page shows it as
  * "announced soon" until someone sets it here. Never guess one.
@@ -51,8 +54,8 @@ export const RFW = {
    * (brain decisions/log.md, 2026-11-27).
    */
   closesOn: null as string | null,
-  /** First day of the 4 weeks, the same for everyone (Big, 2026-12-17). */
-  startsOn: "2027-01-04" as string | null,
+  /** First session of round 1 (Big, 2026-12-18). */
+  startsOn: "2026-12-21" as string | null,
   /** Demo day date: the first Saturday after TGAT/TPAT, once the 4 weeks are done. */
   demoDayOn: "2027-02-06" as string | null,
   /**
@@ -60,9 +63,17 @@ export const RFW = {
    * Demo Day, so it says only that teams present (Big, 2026-12-18: no investor wording anywhere). [TH-REVIEW]
    */
   demoDayTh: "นำเสนอผลงานที่ทำมา" as string | null,
-  /** A second start a student can choose instead. None: everyone starts together (Big, 2026-12-17). */
-  secondStartsOn: null as string | null,
+  /**
+   * The other day a student can join instead (Big, 2026-12-18). It is the same round: from here both
+   * groups meet together, with the same Demo Day, so it has no end of its own.
+   */
+  secondStartsOn: "2027-01-04" as string | null,
   secondEndsOn: null as string | null,
+  /** The New Year holiday, first and last day off (Big, 2026-12-18). No sessions. */
+  holidayFrom: "2026-12-28" as string | null,
+  holidayTo: "2027-01-03" as string | null,
+  /** What the calendar calls the holiday, in Thai. */
+  holidayLabelTh: "หยุดปีใหม่",
   /**
    * What the team does for students in the 4 weeks (Angpao, 2026-12-16): mentor sessions 3 times a
    * week, frameworks as tools to think with, and in mentor time students give their update and learn
@@ -97,15 +108,15 @@ export const RFW = {
   priceBaht: 499 as number | null,
   /**
    * Request for Winners and Shift[High] are two pages of the same program (Angpao, 2026-12-16):
-   * Request for Winners is for contest winners only and is free; Shift[High] is the paid one, at
-   * `priceBaht`. Which contests count for the free place: (fill in).
+   * Request for Winners is the free way in; Shift[High] is the paid one, at `priceBaht`. Only
+   * Elemental Hackathon's prize-winning teams get the free place (Big, 2026-12-18).
    */
   winnersPriceBaht: 0 as number | null,
   /** How students pay, in Thai (Big, 2026-12-14). */
   payTh: "จ่ายครั้งเดียวผ่าน PromptPay" as string | null,
   /** When the group meets, in Thai. */
   scheduleTh:
-    "ทุกวันจันทร์ พุธ และเสาร์ 19:00 น. ถึงวันพุธที่ 27 ม.ค. แล้วหยุดช่วงสอบ TGAT/TPAT ก่อน Demo Day" as
+    "ทุกวันจันทร์ พุธ และเสาร์ 19:00 น. หยุดช่วงปีใหม่ เจอกันถึงวันพุธที่ 27 ม.ค. แล้วหยุดช่วงสอบ TGAT/TPAT ก่อน Demo Day" as
       | string
       | null,
   /** Days the group meets, 0 = Sunday (Big, 2026-12-14: Monday, Wednesday, Saturday). */
@@ -124,8 +135,8 @@ export const RFW = {
   discordInviteUrl: null as string | null,
   /** PassionSeed's LINE official account, where staff follow up and send the PromptPay QR. */
   lineUrl: "https://line.me/R/ti/p/@passionseed",
-  /** Which contests count, in Thai. Empty on purpose: any other contest messages us on LINE (Big, 2026-12-18). */
-  whichContestsTh: null as string | null,
+  /** Which contest's winners join free (Big, 2026-12-18: Elemental only; everyone else pays). */
+  whichContestsTh: "Elemental Hackathon" as string | null,
   /** What proof of a win we ask for, in Thai. (fill in) */
   proofTh: null as string | null,
   /** Online, onsite or both, in Thai (Big, 2026-12-14). */
@@ -138,6 +149,16 @@ export const RFW = {
    */
   applyUrl: "/shift/high" as string | null,
 } as const;
+
+/**
+ * "21 ธ.ค. หรือ 4 ม.ค.": the days a student can start, short. Null while the first is unknown.
+ * Pass `true` for weekdays and years ("จันทร์ 21 ธ.ค. 2569 หรือ จันทร์ 4 ม.ค. 2570").
+ */
+export function startsLineTh(long = false): string | null {
+  const fmt = (iso: string) => (long ? thaiDateWithYear(iso) : formatThaiDate(iso, false));
+  if (!RFW.startsOn) return null;
+  return RFW.secondStartsOn ? `${fmt(RFW.startsOn)} หรือ ${fmt(RFW.secondStartsOn)}` : fmt(RFW.startsOn);
+}
 
 /** Shown wherever a fact is still unknown. */
 export const SOON_TH = "ประกาศเร็ว ๆ นี้";
