@@ -53,8 +53,11 @@ export const RFW = {
   startsOn: "2026-12-21" as string | null,
   /** Demo day date: the first Saturday after TGAT/TPAT, once the 4 weeks are done. */
   demoDayOn: "2027-02-06" as string | null,
-  /** What teams do on Demo Day, in Thai: pitch to real investors (Big, 2026-12-16). */
-  demoDayTh: "นำเสนอให้นักลงทุนจริงฟัง" as string | null,
+  /**
+   * What teams do on Demo Day, in Thai, read after "ที่ได้". No investor or professor is confirmed for
+   * Demo Day, so it says only that teams present (Big, 2026-12-18: no investor wording anywhere). [TH-REVIEW]
+   */
+  demoDayTh: "นำเสนอผลงานที่ทำมา" as string | null,
   /**
    * The other day a student can join instead (Big, 2026-12-18). It is the same round: from here both
    * groups meet together, with the same Demo Day, so it has no end of its own.
