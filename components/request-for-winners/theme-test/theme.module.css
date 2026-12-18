@@ -64,47 +64,21 @@
 }
 
 /*
- * The planet and the sky around it, one radial gradient read outward from the planet's centre
- * (--cx, --cy, measured by SceneBackdrop on load; the values here are a first guess until it runs):
- * dark body, wine, a flat red rim, a thin peach edge, one flat white band of atmosphere, a short haze,
- * royal blue, navy, then clear so the stars show.
+ * The planet and the sky around it, drawn once as an image (planet.webp): the left half of one radial
+ * gradient read outward from the planet's centre, dark body, wine, a flat red rim, a thin peach edge, one
+ * flat white band of atmosphere, a short haze, royal blue, navy, then clear so the stars show. Only the
+ * left half is ever on screen. SceneBackdrop puts its right edge on the centre (--cx, --cy).
+ * 515vmin is the radius where the gradient has gone clear (--planet + 140vmin).
  */
 .planet {
-  --r: var(--planet);
-  --cx: calc(var(--ax) + (var(--gap) + var(--r)) * 0.669);
-  --cy: calc(16.5rem + var(--drop) + (var(--gap) + var(--r)) * 0.743);
-  /* SceneBackdrop sets left, width and height once it has measured the page. */
+  --cx: calc(var(--ax) + (var(--gap) + var(--planet)) * 0.669);
+  --cy: calc(16.5rem + var(--drop) + (var(--gap) + var(--planet)) * 0.743);
   position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: radial-gradient(
-    circle at var(--cx) var(--cy),
-    #0a151d 0,
-    #0d1b24 calc(var(--r) - 90vmin),
-    #17222f calc(var(--r) - 71vmin),
-    #3b1c36 calc(var(--r) - 59vmin),
-    #6d1638 calc(var(--r) - 51vmin),
-    #a80d38 calc(var(--r) - 43vmin),
-    #e00030 calc(var(--r) - 35vmin),
-    #ee0530 calc(var(--r) - 27vmin),
-    #f5132f calc(var(--r) - 23.5vmin),
-    #f88a72 calc(var(--r) - 20.5vmin),
-    #e6cdb9 calc(var(--r) - 18vmin),
-    #d4d6e2 calc(var(--r) - 15vmin),
-    #d2d6e3 calc(var(--r) - 4vmin),
-    #cdd2e2 calc(var(--r) - 1.5vmin),
-    #a9b9e6 calc(var(--r) + 1.5vmin),
-    #5b82f0 calc(var(--r) + 5.5vmin),
-    #1f4ef4 calc(var(--r) + 12vmin),
-    #0a34f2 calc(var(--r) + 22vmin),
-    #0626e8 calc(var(--r) + 38vmin),
-    #061fc8 calc(var(--r) + 58vmin),
-    #04148c calc(var(--r) + 82vmin),
-    #020b44 calc(var(--r) + 110vmin),
-    rgba(1, 6, 43, 0) calc(var(--r) + 140vmin)
-  );
+  left: calc(var(--cx) - 515vmin);
+  top: calc(var(--cy) - 515vmin);
+  width: 515vmin;
+  height: 1030vmin;
+  max-width: none;
 }
 
 /* The rocket and its trails, in the sky's turned frame, back on the anchor point. */
@@ -126,19 +100,28 @@
   left: calc(var(--size) * -0.25);
   top: 0;
   width: var(--size);
-  height: auto;
-  overflow: visible;
+  aspect-ratio: 280 / 80;
   transform: translateY(-50%);
   animation: shake 0.14s linear infinite;
 }
 
+.rocket img {
+  position: absolute;
+  max-width: none;
+}
+
+.hull {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
 /*
- * The exhaust as light through a prism: one beam that fans out from the engines (--fan is the whole
- * spread). At the rocket it is a compact white line; with distance it opens into a single soft rainbow,
- * violet toward the planet and red toward the sky, with a bright middle, fine rays and glitter in it.
+ * The exhaust as light through a prism, drawn once (beam-tall.webp, beam-wide.webp): one beam that fans
+ * out 9deg from the engines, a compact white line at the rocket that opens into one soft rainbow, with a
+ * bright middle, fine rays and glitter in it. The image is the beam's box plus 48px of glow on each side.
  */
 .beamWrap {
-  --fan: 9deg;
   position: absolute;
   right: calc(var(--size) * 0.03);
   top: 0;
@@ -146,168 +129,55 @@
   height: 0;
 }
 
-.beam,
-.beamRays,
-.beamHot,
-.dust {
-  /* the fan's point sits --pad inside the box, so the box's own edge never draws */
-  --pad: 3vmax;
-  --tip: calc(100% - var(--pad)) 50%;
-  --from: calc(270deg - var(--fan) / 2);
+.beamImg {
   position: absolute;
-  right: calc(var(--pad) * -1);
-  top: -15vmax;
-  width: 173vmax;
-  height: 30vmax;
+  right: calc(-3vmax - 48px);
+  top: calc(-15vmax - 48px);
+  width: calc(173vmax + 96px);
+  height: calc(30vmax + 96px);
+  max-width: none;
 }
 
-.beam {
-  background:
-    /* white near the engines, clearing with distance */
-    linear-gradient(to left, #fff 0, #fff var(--pad), rgba(255, 255, 255, 0.95) calc(var(--pad) + 6vmin), rgba(255, 255, 255, 0.5) calc(var(--pad) + 18vmin), rgba(255, 255, 255, 0) calc(var(--pad) + 40vmin)),
-    /* one continuous spectrum across the beam */
-    conic-gradient(
-      from var(--from) at var(--tip),
-      rgba(150, 80, 255, 0) 0deg,
-      #9a5cff 1.3deg,
-      #4d8dff 2.5deg,
-      #2ee6e6 3.5deg,
-      #46f07a 4.4deg,
-      #ffe94d 5.4deg,
-      #ff9a3d 6.4deg,
-      #ff3d5a 7.6deg,
-      rgba(255, 61, 90, 0) 9deg,
-      rgba(255, 61, 90, 0) 360deg
-    );
-  /* feathered edges, and the light thinning out with distance */
-  mask-image:
-    conic-gradient(from var(--from) at var(--tip), transparent 0deg, rgba(0, 0, 0, 0.9) 1.8deg, #000 3deg, #000 6deg, rgba(0, 0, 0, 0.9) 7.2deg, transparent 9deg, transparent 360deg),
-    linear-gradient(to left, transparent 0, transparent var(--pad), #000 var(--pad), rgba(0, 0, 0, 0.85) 35%, transparent 100%);
-  mask-composite: intersect;
-  filter: blur(1.5px);
-}
-
-/* The same light again, wide and soft: the glow around the beam. */
-.beamGlow {
-  filter: blur(14px);
-  opacity: 0.75;
-}
-
-/* Fine rays inside the beam. */
-.beamRays {
-  background: repeating-conic-gradient(from var(--from) at var(--tip), rgba(255, 255, 255, 0) 0deg, rgba(255, 255, 255, 0.34) 0.11deg, rgba(255, 255, 255, 0) 0.27deg, rgba(255, 255, 255, 0.16) 0.4deg, rgba(255, 255, 255, 0) 0.62deg);
-  mask-image:
-    conic-gradient(from var(--from) at var(--tip), transparent 0.8deg, #000 3deg, #000 6deg, transparent 8.2deg, transparent 360deg),
-    linear-gradient(to left, transparent 0, transparent calc(var(--pad) + 6vmin), #000 calc(var(--pad) + 30vmin), rgba(0, 0, 0, 0.7) 40%, transparent 95%);
-  mask-composite: intersect;
-  filter: blur(0.6px);
-}
-
-/* The bright middle of the beam: white the whole way at first, then only a thin hot line. */
-.beamHot {
-  background: conic-gradient(from var(--from) at var(--tip), rgba(255, 255, 255, 0) 2.4deg, rgba(255, 255, 255, 0.55) 3.8deg, rgba(255, 255, 255, 0.9) 4.5deg, rgba(255, 255, 255, 0.55) 5.2deg, rgba(255, 255, 255, 0) 6.6deg, rgba(255, 255, 255, 0) 360deg);
-  mask-image: linear-gradient(to left, transparent 0, transparent var(--pad), #000 var(--pad), rgba(0, 0, 0, 0.55) calc(var(--pad) + 30vmin), rgba(0, 0, 0, 0.18) calc(var(--pad) + 70vmin), transparent calc(var(--pad) + 120vmin));
-  filter: blur(3px);
-}
-
-/* The compact white line right behind the engines. */
-.beamCore {
-  position: absolute;
-  right: 0;
-  top: calc(var(--size) * -0.02);
-  width: 42vmin;
-  height: calc(var(--size) * 0.04);
-  border-radius: 999px;
-  background: linear-gradient(to left, #fff 0, rgba(255, 255, 255, 0.95) 30%, rgba(255, 255, 255, 0) 100%);
-  filter: blur(1.2px) drop-shadow(0 0 6px rgba(255, 255, 255, 0.9));
-}
-
-/* The glare where the light leaves the engines. */
-.flare {
-  position: absolute;
-  right: calc(var(--size) * -0.16);
-  top: calc(var(--size) * -0.17);
-  width: calc(var(--size) * 0.34);
-  height: calc(var(--size) * 0.34);
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.95) 0, rgba(255, 255, 255, 0.5) 22%, rgba(214, 228, 255, 0.18) 48%, rgba(214, 228, 255, 0) 70%);
-}
-
-/* Glitter caught in the beam, drifting back at two speeds. */
-.dust {
-  overflow: hidden;
-  mask-image:
-    conic-gradient(from var(--from) at var(--tip), transparent 0.6deg, #000 2deg, #000 7deg, transparent 8.4deg, transparent 360deg),
-    linear-gradient(to left, transparent 0, transparent calc(var(--pad) + 8vmin), #000 calc(var(--pad) + 26vmin), #000 45%, transparent 95%);
-  mask-composite: intersect;
-}
-
-.dust::before,
-.dust::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  right: -46vmin;
-  background-repeat: repeat;
-  animation: stream 1.5s linear infinite;
-}
-
-.dust::before {
-  background-size: 46vmin 7vmin;
-  background-image:
-    radial-gradient(circle at 8% 22%, #fff 0, #fff 1px, transparent 1.7px),
-    radial-gradient(circle at 31% 71%, #fff 0, #fff 0.8px, transparent 1.4px),
-    radial-gradient(circle at 54% 38%, #fff 0, #fff 1.2px, transparent 2px),
-    radial-gradient(circle at 77% 84%, #fff 0, #fff 0.8px, transparent 1.4px),
-    radial-gradient(circle at 92% 12%, #fff 0, #fff 1px, transparent 1.7px);
-}
-
-.dust::after {
-  background-size: 46vmin 11vmin;
-  opacity: 0.75;
-  animation-duration: 2.4s;
-  background-image:
-    radial-gradient(circle at 18% 60%, #fff 0, #fff 0.7px, transparent 1.3px),
-    radial-gradient(circle at 44% 15%, #fff 0, #fff 1px, transparent 1.7px),
-    radial-gradient(circle at 66% 78%, #fff 0, #fff 0.7px, transparent 1.3px),
-    radial-gradient(circle at 86% 45%, #fff 0, #fff 0.9px, transparent 1.5px);
-}
-
-/* The plumes breathe from the engine bells. */
+/* The plume breathes from the engine bells (x = 46 of the hull's 280). */
 .plume {
-  transform-box: fill-box;
-  transform-origin: right center;
+  left: 0;
+  top: 25%;
+  width: calc(100% * 90 / 280);
+  height: 50%;
+  transform-origin: 84.4% 50%;
   animation: flicker 0.16s ease-in-out infinite alternate;
 }
 
 .strobe {
+  left: calc(100% * 68 / 280);
+  top: 0;
+  width: calc(100% * 20 / 280);
+  height: 25%;
   animation: blink 1.4s steps(1, end) infinite;
 }
 
-/* Haze streaks sliding back through the atmosphere under the rocket. Faded at both ends, where the planet curves away. */
+/*
+ * Haze streaks sliding back through the atmosphere under the rocket, fading in and out at the ends of
+ * the box, where the planet curves away. Each streak moves and fades by transform and opacity only.
+ */
 .wispBox {
   position: absolute;
   left: -52vmin;
   top: calc(var(--gap) - 8vmin);
   width: 104vmin;
   height: 10vmin;
-  overflow: hidden;
-  mask-image: linear-gradient(to right, transparent 0, #000 32%, #000 68%, transparent 100%);
 }
 
-.wisps {
+.wisp {
   position: absolute;
-  inset: 0 auto 0 0;
-  width: calc(100% + 140vmin);
-  background-repeat: repeat-x;
-  background-size: 140vmin 100%;
-  background-image:
-    radial-gradient(ellipse 26vmin 1.5vmin at 22% 62%, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0) 70%),
-    radial-gradient(ellipse 36vmin 1.1vmin at 64% 34%, rgba(214, 226, 255, 0.4), rgba(214, 226, 255, 0) 70%),
-    radial-gradient(ellipse 16vmin 0.9vmin at 90% 80%, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0) 70%);
-  animation: slide 2.6s linear infinite;
+  left: 100%;
+  top: var(--y);
+  width: var(--w);
+  height: var(--h);
+  margin-top: calc(var(--h) / -2);
+  opacity: 0;
+  background: radial-gradient(closest-side, var(--c), transparent 70%);
+  animation: wispPass var(--dur) linear var(--delay) infinite;
 }
 
 /* Speed lines, anchored on the rocket. */
@@ -350,52 +220,25 @@
   inset: 0;
   z-index: -4;
   pointer-events: none;
-  background-size: 420px 420px;
-  background-image:
-    radial-gradient(circle at 6% 14%, rgba(255, 255, 255, 0.9) 0, rgba(255, 255, 255, 0.9) 1px, transparent 1.6px),
-    radial-gradient(circle at 23% 58%, rgba(255, 255, 255, 0.6) 0, rgba(255, 255, 255, 0.6) 0.8px, transparent 1.4px),
-    radial-gradient(circle at 38% 27%, rgba(200, 215, 255, 0.8) 0, rgba(200, 215, 255, 0.8) 1.2px, transparent 1.9px),
-    radial-gradient(circle at 47% 83%, rgba(255, 255, 255, 0.5) 0, rgba(255, 255, 255, 0.5) 0.8px, transparent 1.4px),
-    radial-gradient(circle at 61% 44%, rgba(255, 255, 255, 0.85) 0, rgba(255, 255, 255, 0.85) 1px, transparent 1.6px),
-    radial-gradient(circle at 72% 9%, rgba(255, 220, 230, 0.7) 0, rgba(255, 220, 230, 0.7) 0.9px, transparent 1.5px),
-    radial-gradient(circle at 84% 69%, rgba(255, 255, 255, 0.7) 0, rgba(255, 255, 255, 0.7) 1.1px, transparent 1.8px),
-    radial-gradient(circle at 93% 36%, rgba(255, 255, 255, 0.45) 0, rgba(255, 255, 255, 0.45) 0.8px, transparent 1.4px),
-    radial-gradient(circle at 14% 91%, rgba(255, 255, 255, 0.75) 0, rgba(255, 255, 255, 0.75) 1px, transparent 1.6px),
-    radial-gradient(circle at 55% 64%, rgba(200, 215, 255, 0.5) 0, rgba(200, 215, 255, 0.5) 0.7px, transparent 1.3px);
+  background: url("/shift-high/scene/stars.webp") 0 0 / 420px 420px;
 }
 
-/* Film grain. */
+/* Film grain: light and dark specks with their own transparency, so nothing is blended over the page. */
 .grain {
   position: absolute;
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  opacity: 0.3;
-  mix-blend-mode: overlay;
-  background-image:
-    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='3' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/><feComponentTransfer><feFuncR type='linear' slope='2.4' intercept='-0.7'/><feFuncG type='linear' slope='2.4' intercept='-0.7'/><feFuncB type='linear' slope='2.4' intercept='-0.7'/></feComponentTransfer></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
-    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='340' height='340'><filter id='m'><feTurbulence type='fractalNoise' baseFrequency='0.55' numOctaves='2' seed='7' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='100%' height='100%' filter='url(%23m)' opacity='0.6'/></svg>");
-}
-
-/*
- * Touch screens: blending the grain over a whole page costs a full-screen pass on every frame of a
- * scroll. Light and dark specks with their own transparency look much the same and need no blending.
- */
-@media (hover: none) {
-  .grain {
-    opacity: 0.1;
-    mix-blend-mode: normal;
-    background-image:
-      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 2.6 -1.25'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
-      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='260'><filter id='m'><feTurbulence type='fractalNoise' baseFrequency='1.05' numOctaves='3' seed='11' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 2.6 -1.25'/></filter><rect width='100%' height='100%' filter='url(%23m)'/></svg>");
-  }
+  opacity: 0.1;
+  background: url("/shift-high/scene/grain.webp") 0 0 / 256px 256px;
 }
 
 /* The bottom padding is the room the rocket, the white band and the red need under the words. */
 .copy {
   position: relative;
   max-width: 36rem;
-  padding: max(4.25rem, 8svh) 1.5rem var(--scene);
+  /* the site's bar sits over the top of this screen */
+  padding: max(calc(var(--site-nav-h, 64px) + 1.5rem), 8svh) 1.5rem var(--scene);
   text-shadow: 0 1px 18px rgba(1, 6, 50, 0.5);
 }
 
@@ -479,13 +322,14 @@
   padding: 1rem 1rem 4rem;
 }
 
-/* Dark glass, so the words read over the planet, its white band and open space alike. */
+/*
+ * Dark glass, so the words read over the planet, its white band and open space alike. Tinted, not
+ * blurred: a blur behind the card is redrawn on every frame of a scroll.
+ */
 .card {
   border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 1.5rem;
-  background: rgba(3, 8, 44, 0.72);
-  -webkit-backdrop-filter: blur(18px) saturate(1.25);
-  backdrop-filter: blur(18px) saturate(1.25);
+  background: rgba(3, 8, 44, 0.86);
   padding: 1.5rem 1.35rem;
 }
 
@@ -1175,7 +1019,7 @@
     --drift: 0.65;
   }
   .copy {
-    padding: max(4.5rem, 11vh) 0 var(--scene) max(2.5rem, 6vw);
+    padding: max(calc(var(--site-nav-h, 64px) + 2rem), 11vh) 0 var(--scene) max(2.5rem, 6vw);
     max-width: calc(34rem + max(2.5rem, 6vw));
   }
   .wordmark {
@@ -1277,9 +1121,18 @@
   }
 }
 
-@keyframes slide {
-  to {
-    transform: translateX(-140vmin);
+@keyframes wispPass {
+  0% {
+    transform: translateX(0);
+    opacity: 0;
+  }
+  35%,
+  65% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(calc(-104vmin - var(--w)));
+    opacity: 0;
   }
 }
 
@@ -1303,17 +1156,22 @@
   }
 }
 
+/* SceneBackdrop sets data-still while the first screen is off screen: its loops stop until it is back. */
+.page[data-still] .anchor *,
+.page[data-still] .anchor *::before,
+.page[data-still] .anchor *::after {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .flight,
   .wordmark,
   .tagline,
   .copy .mainButton,
-  .dust::before,
-  .dust::after,
   .rocket,
   .plume,
   .strobe,
-  .wisps,
+  .wisp,
   .streak {
     animation: none;
   }

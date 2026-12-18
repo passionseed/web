@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { RFW, priceLine } from "@/components/request-for-winners/facts";
 import { ShiftHighThemeTest } from "@/components/request-for-winners/theme-test/ShiftHighThemeTest";
+import { SiteChrome } from "@/components/site/SiteChrome";
 
 const TITLE = `${RFW.name} | PassionSeed`;
 const DESCRIPTION = `เคยชนะการแข่งขันมาแล้ว เอาผลงานนั้นไปทำให้เป็นธุรกิจจริง ${[priceLine(RFW.winnersPriceBaht) && `${priceLine(RFW.winnersPriceBaht)}สำหรับผู้ชนะการแข่งขัน`, `ตลอด ${RFW.weeks} สัปดาห์ จบด้วย Demo Day`].filter(Boolean).join(" ")}`;
@@ -23,5 +24,9 @@ export const metadata: Metadata = {
 };
 
 export default function Page() {
-  return <ShiftHighThemeTest variant="winners" />;
+  return (
+    <SiteChrome src="request-for-winners" underNav>
+      <ShiftHighThemeTest variant="winners" />
+    </SiteChrome>
+  );
 }

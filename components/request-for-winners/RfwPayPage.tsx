@@ -9,7 +9,6 @@ import { RFW, priceLine } from "./facts";
 import { BODY_FONT, ButtonFace, MAIN_BUTTON, TEXT_LINK } from "./parts";
 import { RfwPayForm } from "./RfwPayForm";
 import { RfwPayStage, RfwPayTitle } from "./RfwPayStage";
-import { RfwTopBar } from "./RfwTopBar";
 import { RfwTracker } from "./RfwTracker";
 import { firstSessionLine } from "./RfwWelcomePage";
 
@@ -85,7 +84,6 @@ export function RfwPayPage({ token, row, qrSrc }: { token: string; row: RfwPayRo
       <RfwTracker page="pay" />
       <div className="relative h-[19rem] sm:h-[24rem]">
         <RfwPayStage gone={sent} />
-        <RfwTopBar />
         <div className="relative mx-auto max-w-6xl px-5 pt-4 sm:px-10 sm:pt-8">
           <p className="text-lg italic sm:text-2xl" style={{ fontFamily: EL_FONT.display, fontWeight: 300, color: EL.flameCore }}>
             {RFW.name}
