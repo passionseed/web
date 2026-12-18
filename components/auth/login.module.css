@@ -6,7 +6,7 @@
   --line: var(--site-hair);
   --flare: var(--site-pink);
   --aurora: var(--site-amber);
-  --horizon: clamp(260px, 34svh, 320px);
+  --horizon: clamp(280px, 38svh, 340px);
   position: relative;
   overflow: hidden;
 }
@@ -19,6 +19,37 @@
   min-height: 100svh;
   /* The copy starts on the dark ground below the sky. */
   padding: calc(var(--horizon) + 1.5rem) 20px 4rem;
+}
+
+/* The planet runs on under the copy; the ground darkens over it there so
+   the text and buttons stay readable. */
+.scrim {
+  position: absolute;
+  inset: var(--horizon) 0 0;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgb(23 21 28 / 0) 0, rgb(23 21 28 / 0.78) 96px, rgb(23 21 28 / 0.9) 100%);
+}
+
+/* Wide screens: the copy on the left, the planet rising into the sky on the
+   right, as on the live site. */
+@media (min-width: 900px) {
+  .scene {
+    --horizon: clamp(260px, 34svh, 320px);
+  }
+
+  .inner {
+    justify-content: flex-start;
+    max-width: 72rem;
+    margin-inline: auto;
+    padding-inline: 2.5rem;
+  }
+
+  .scrim {
+    inset: var(--horizon) auto 0 0;
+    width: min(46rem, 60%);
+    background: linear-gradient(90deg, rgb(23 21 28 / 0.9) 60%, rgb(23 21 28 / 0));
+  }
 }
 
 .copy {

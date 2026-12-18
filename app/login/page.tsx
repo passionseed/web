@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { SiteChrome } from "@/components/site/SiteChrome";
 import { SiteSky } from "@/components/site/SiteSky";
+import { ShiftNextHero } from "@/components/shift/next/ShiftNextHero";
 import styles from "@/components/auth/login.module.css";
 import { LoginForm, type LoginContext } from "@/components/login-form";
 import { previewByToken } from "@/lib/supabase/whiteboards";
@@ -22,6 +23,26 @@ export const metadata: Metadata = {
 };
 
 export const dynamic = "force-dynamic";
+
+/**
+ * The live site's sign-in planet (Big preferred it, 2026-12-18), now rising
+ * into the home page's sunset sky: the planet turns slowly to Thailand,
+ * close enough to find Bangkok, far enough to stay a planet.
+ */
+const LOGIN_GLOBE = {
+  zoom: 1.35,
+  seconds: 7,
+  tint: 0.55,
+  drift: 1,
+  // Quiet rings that stop soon after arriving, so the beacon marks Bangkok
+  // without pulling the eye off the sign-in buttons.
+  rings: 0.4,
+  ringSeconds: 11,
+  // Phones: Bangkok up in the sky, above the copy and the thumb-height buttons.
+  phoneLift: 0.29,
+  phoneZoom: 0.5,
+  blink: false,
+};
 
 /** Whiteboard links land here when signed out; say so, and show the board for share links. */
 async function loginContext(next: string): Promise<LoginContext | undefined> {
@@ -88,13 +109,16 @@ export default async function LoginPage({
     <SiteChrome src="login" underNav>
       <main className={styles.scene} lang="th">
         <SiteSky />
-        <div className={styles.inner}>
-          <LoginForm
-            next={next}
-            context={await loginContext(next)}
-            primary={isHackathonPath(next) ? "discord" : "google"}
-          />
-        </div>
+        <ShiftNextHero focusThailand animateFocus shade={false} destination={null} look={LOGIN_GLOBE}>
+          <div className={styles.scrim} aria-hidden="true" />
+          <div className={styles.inner}>
+            <LoginForm
+              next={next}
+              context={await loginContext(next)}
+              primary={isHackathonPath(next) ? "discord" : "google"}
+            />
+          </div>
+        </ShiftNextHero>
       </main>
     </SiteChrome>
   );
