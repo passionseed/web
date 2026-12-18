@@ -5,7 +5,7 @@ import "./site.css";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { User } from "@supabase/supabase-js";
 
 import { LeadButton } from "@/components/home/LeadButton";
@@ -122,9 +122,20 @@ export function SiteNav({ cta }: { cta: LeadCta }) {
   const pathname = usePathname() ?? "/";
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
+  const headerRef = useRef<HTMLElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    if (!open) return;
+    const header = headerRef.current;
+    const button = buttonRef.current;
+    if (!open || !header) return;
+    // While the menu covers the screen, everything else in the site shell is
+    // inert, so Tab and a screen reader stay on the logo, the button and the
+    // menu.
+    const behind = Array.from(header.parentElement?.children ?? []).filter(
+      (el): el is HTMLElement => el !== header && el instanceof HTMLElement,
+    );
+    behind.forEach((el) => (el.inert = true));
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
     // The menu is phone-only: widening the window past it closes it.
     const wide = window.matchMedia("(min-width: 768px)");
@@ -133,6 +144,10 @@ export function SiteNav({ cta }: { cta: LeadCta }) {
     window.addEventListener("keydown", onKey);
     wide.addEventListener("change", onWide);
     return () => {
+      behind.forEach((el) => (el.inert = false));
+      // Focus inside the closing menu would be lost: hand it back to the button.
+      const active = document.activeElement;
+      if (!active || active === document.body || active.closest("#site-menu")) button?.focus();
       document.documentElement.style.overflow = "";
       window.removeEventListener("keydown", onKey);
       wide.removeEventListener("change", onWide);
@@ -140,8 +155,11 @@ export function SiteNav({ cta }: { cta: LeadCta }) {
   }, [open]);
 
   return (
-    <header data-site-header className="site-header-float">
-      <nav className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-3 sm:px-6">
+    <header ref={headerRef} data-site-header className="site-header-float">
+      <a href="#site-content" className="site-skip site-glass site-glass-pill px-5">
+        ข้ามไปที่เนื้อหา
+      </a>
+      <nav aria-label="เมนูหลัก" className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-3 sm:px-6">
         <HomeLink onClick={close} />
 
         <div className="hidden items-center gap-2 md:flex">
@@ -166,9 +184,10 @@ export function SiteNav({ cta }: { cta: LeadCta }) {
 
         <button
           type="button"
+          ref={buttonRef}
           onClick={() => setOpen((v) => !v)}
           className="site-glass site-glass-circle md:hidden"
-          aria-label={open ? "ปิดเมนู" : "เปิดเมนู"}
+          aria-label="เมนู"
           aria-expanded={open}
           aria-controls="site-menu"
         >

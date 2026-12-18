@@ -29,7 +29,9 @@ export function SiteChrome({
   return (
     <div data-site-chrome className={`site-shell relative antialiased ${className}`}>
       <SiteNav cta={leadCta(lead, src, "nav")} />
-      <div style={underNav ? undefined : { paddingTop: "var(--site-nav-h)" }}>{children}</div>
+      <div id="site-content" tabIndex={-1} className="outline-none" style={underNav ? undefined : { paddingTop: "var(--site-nav-h)" }}>
+        {children}
+      </div>
       <SiteFooter />
     </div>
   );

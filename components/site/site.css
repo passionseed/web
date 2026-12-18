@@ -74,11 +74,13 @@ body:has([data-site-chrome]) .site-header {
   align-items: center;
   height: 48px;
   color: var(--site-paper);
-  background: rgb(23 21 28 / 0.42);
+  /* Tint measured, not guessed: at 0.42 the wordmark fell to 2.5:1 over the
+     home sky. 0.66 keeps the cream text at 4.5:1 or better on every page. */
+  background: rgb(23 21 28 / 0.66);
   border: 1px solid rgb(242 234 217 / 0.2);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1);
-  -webkit-backdrop-filter: blur(14px) saturate(1.5);
-  backdrop-filter: blur(14px) saturate(1.5);
+  -webkit-backdrop-filter: blur(16px) saturate(1.2);
+  backdrop-filter: blur(16px) saturate(1.2);
 }
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
@@ -112,7 +114,10 @@ body:has([data-site-chrome]) .site-header {
 }
 
 .site-glass-circle:focus-visible,
-.site-glass-pill:focus-visible {
+.site-glass-pill:focus-visible,
+.site-nav-link:focus-visible,
+.site-menu-link:focus-visible,
+.site-menu .shift-button:focus-visible {
   outline: 2px solid var(--site-amber);
   outline-offset: 2px;
 }
@@ -120,20 +125,36 @@ body:has([data-site-chrome]) .site-header {
 .site-nav-link {
   font-size: 14px;
   font-weight: 600;
-  color: rgb(242 234 217 / 0.82);
+  color: var(--site-paper);
   text-underline-offset: 6px;
   text-decoration-thickness: 2px;
   transition: color 0.15s;
 }
 
-.site-nav-link:hover,
-.site-nav-link[aria-current="page"] {
-  color: var(--site-paper);
+.site-nav-link:hover {
+  text-decoration-line: underline;
+  text-decoration-color: rgb(242 234 217 / 0.45);
 }
 
 .site-nav-link[aria-current="page"] {
   text-decoration-line: underline;
   text-decoration-color: var(--site-amber);
+}
+
+/* Skip link: off screen until a keyboard user tabs to it. */
+.site-skip {
+  position: absolute;
+  top: max(10px, env(safe-area-inset-top));
+  left: 12px;
+  z-index: 1;
+  font-size: 15px;
+  font-weight: 600;
+  pointer-events: auto;
+  transform: translateY(-160%);
+}
+
+.site-skip:focus-visible {
+  transform: none;
 }
 
 /* Phone menu. A glass sheet clipped to the menu circle grows to fill the
