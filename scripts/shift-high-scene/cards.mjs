@@ -1,6 +1,8 @@
-// Draws the two card pictures (public/shift-high/scene/card-cruise.webp, card-launch.webp) from the
-// scene's own images: the planet, the wide beam and the rocket, set as one still frame each.
-// One small image per card, so scrolling never has to decode the 3,882px beam just for a card.
+// Draws the two card pictures from the scene's own images, two layers each, so the rocket can move
+// against the planet as the page scrolls (Big, 2026-12-18):
+//   card-<kind>-bg.webp   the sky, stars and planet, the card's size
+//   card-<kind>-fly.webp  the beam and the rocket on a transparent sheet PAD wider on every side
+// Small images, so scrolling never has to decode the 3,882px beam just for a card.
 // usage: node scripts/shift-high-scene/cards.mjs   Needs cwebp (brew install webp).
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
@@ -20,9 +22,13 @@ const CARDS = {
 };
 const W = 1120; // pixels: twice the widest the card shows it
 const H = Math.round((W * 7) / 16);
+const PAD = Math.round(W * 0.2); // room for the fly layer to slide (SceneArt's --pad: 20%)
 
 const css = `
-html,body{margin:0}
+html,body{margin:0;background:transparent}
+body{padding:${PAD}px}
+.fly .s{background:none;overflow:visible}.fly .p{display:none}
+.bg .f{display:none}
 .s{position:relative;container-type:inline-size;width:${W}px;height:${H}px;overflow:hidden;
   background:url(file://${scene}/stars.webp) 0 0/60cqw,radial-gradient(120% 90% at 30% 10%,#1b2a8f 0%,#0a1250 55%,#050a2e 100%)}
 .p{position:absolute;left:calc(var(--px) - var(--r));top:calc(var(--py) - var(--r));width:var(--r);height:calc(var(--r)*2);transform-origin:100% 50%;transform:rotate(90deg)}
@@ -37,19 +43,22 @@ html,body{margin:0}
 const browser = await chromium.launch();
 for (const [name, c] of Object.entries(CARDS)) {
   const vars = `--r:${c.r}cqw;--px:${c.px}cqw;--py:${c.py}cqw;--ax:${c.ax}cqw;--ay:${c.ay}cqw;--tilt:${c.tilt}deg;--size:${c.size}cqw;--u:${c.u}cqw`;
-  const page = await browser.newPage({ viewport: { width: W, height: H } });
-  const html = `${tmp}/${name}.html`; // a file page, so it may load the file:// images
-  fs.writeFileSync(html, `<style>${css}</style><div class="s" style="${vars}">
+  for (const layer of ["bg", "fly"]) {
+    const page = await browser.newPage({ viewport: { width: W + 2 * PAD, height: H + 2 * PAD } });
+    const html = `${tmp}/${name}-${layer}.html`; // a file page, so it may load the file:// images
+    fs.writeFileSync(html, `<style>${css}</style><body class="${layer}"><div class="s" style="${vars}">
     <img class="p" src="file://${scene}/planet.webp">
     <div class="f"><img class="b" src="file://${scene}/beam-wide.webp"><span class="r">
       <img class="pl" src="file://${scene}/rocket-plume.webp"><img class="h" src="file://${scene}/rocket-body.webp"><img class="st" src="file://${scene}/rocket-strobe.webp">
-    </span></div></div>`);
-  await page.goto(`file://${html}`);
-  await page.evaluate(() => Promise.all([...document.images].map((i) => i.decode())));
-  const png = `${tmp}/${name}.png`;
-  await page.screenshot({ path: png, clip: { x: 0, y: 0, width: W, height: H } });
-  execFileSync("cwebp", ["-quiet", "-q", "82", "-m", "6", png, "-o", `${scene}/${name}.webp`]);
-  await page.close();
+    </span></div></div></body>`);
+    await page.goto(`file://${html}`);
+    await page.evaluate(() => Promise.all([...document.images].filter((i) => i.offsetParent).map((i) => i.decode())));
+    const png = `${tmp}/${name}-${layer}.png`;
+    const clip = layer === "bg" ? { x: PAD, y: PAD, width: W, height: H } : { x: 0, y: 0, width: W + 2 * PAD, height: H + 2 * PAD };
+    await page.screenshot({ path: png, clip, omitBackground: layer === "fly" });
+    execFileSync("cwebp", ["-quiet", "-q", "82", "-alpha_q", "90", "-m", "6", png, "-o", `${scene}/${name}-${layer}.webp`]);
+    await page.close();
+  }
 }
 await browser.close();
 fs.rmSync(tmp, { recursive: true });

@@ -391,21 +391,65 @@
 }
 
 /* The drawings. */
-/* The card pictures (SceneArt): one still image each, drawn by scripts/shift-high-scene/cards.mjs. */
+/*
+ * The card pictures (SceneArt): the sky and planet (.sceneBg), and the rocket with its beam (.sceneFly),
+ * drawn by scripts/shift-high-scene/cards.mjs. The fly sheet is 20% wider than the card on every side,
+ * so it can slide without showing its edge. --dx/--dy: how far it travels, along the rocket's heading.
+ */
 .sceneArt {
-  display: block;
-  width: 100%;
-  height: auto;
+  position: relative;
+  container-type: inline-size;
   aspect-ratio: 16 / 7;
+  /* clip, not hidden: hidden would make the card its own scroller, and view() would never move */
+  overflow: clip;
   border-radius: 0.9rem;
 }
 
+.sceneBg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.sceneFly {
+  position: absolute;
+  left: -20%;
+  top: calc(-20cqw);
+  width: 140%;
+  max-width: none;
+  height: auto;
+}
+
 .sceneCruise {
+  --dx: 13cqw;
+  --dy: -3.25cqw; /* tan(-14deg) */
   margin-bottom: 1.25rem;
 }
 
 .sceneLaunch {
+  --dx: 11cqw;
+  --dy: -5.4cqw; /* tan(-26deg) */
+  width: 100%;
   margin-bottom: 1.5rem;
+}
+
+/* The rocket flies on as the card scrolls up the screen; transform only, so it stays on the compositor. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .sceneFly {
+      animation: cardFly linear both;
+      animation-timeline: view();
+    }
+  }
+}
+
+@keyframes cardFly {
+  from {
+    transform: translate(calc(var(--dx) * -1), calc(var(--dy) * -1));
+  }
+  to {
+    transform: translate(var(--dx), var(--dy));
+  }
 }
 
 .statArt {
@@ -929,10 +973,16 @@
   font-weight: 500;
 }
 
+/* Each belief is a slab of the hero's ice blue, lit from above, with its thickness showing below. */
 .pile li {
   width: 66%;
-  border-radius: 0.3rem;
-  background: rgba(255, 255, 255, 0.12);
+  border-radius: 0.45rem;
+  background: linear-gradient(to bottom, #4a63d8, #2c3fa8);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 5px 0 #18237a,
+    0 9px 14px rgba(0, 0, 0, 0.35);
+  margin-bottom: 5px;
   padding: 0.65rem 0.5rem;
 }
 
@@ -951,7 +1001,11 @@
 .pile .pileBase {
   width: 48%;
   min-width: 10.5rem;
-  background: #ffe94d;
+  background: linear-gradient(to bottom, #fff27a, #ffd21f);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.7),
+    0 5px 0 #c99a00,
+    0 9px 18px rgba(255, 210, 31, 0.3);
   color: #06166a;
   font-weight: 600;
 }
@@ -965,6 +1019,10 @@
 
 .blank {
   margin-top: 1.25rem;
+  border-radius: 0.9rem;
+  background: linear-gradient(160deg, rgba(74, 99, 216, 0.35), rgba(10, 18, 80, 0.5));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  padding: 0.9rem 1rem 1rem;
 }
 
 .blank > p {
@@ -997,13 +1055,19 @@
   gap: 1.25rem;
 }
 
+/* Chat bubbles, lit from above like the slabs. */
 .bubble {
   width: fit-content;
   max-width: 88%;
-  border-radius: 1.1rem 1.1rem 1.1rem 0;
-  background: rgba(255, 255, 255, 0.12);
+  border-radius: 1.1rem 1.1rem 1.1rem 0.25rem;
+  background: linear-gradient(to bottom, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.08));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
   padding: 0.6rem 1rem;
   font-weight: 500;
+}
+
+.talkBad > .bubble {
+  color: rgba(255, 255, 255, 0.6);
 }
 
 .bubble s {
@@ -1012,7 +1076,10 @@
 }
 
 .talkGood > .bubble {
-  background: #ffe94d;
+  background: linear-gradient(to bottom, #fff27a, #ffd21f);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.7),
+    0 6px 16px rgba(255, 210, 31, 0.25);
   color: #06166a;
   font-weight: 600;
 }
@@ -1030,7 +1097,8 @@
 /* Follow-ups belong to the good question, so they can't wear the crossed-out one's colour. */
 .talkGood li.bubble {
   border: 1.5px solid #ffe94d;
-  background: transparent;
+  background: linear-gradient(to bottom, rgba(255, 233, 77, 0.14), rgba(255, 233, 77, 0.04));
+  box-shadow: none;
 }
 
 .talkGood ul {
@@ -1105,11 +1173,20 @@
   font-weight: 600;
 }
 
+/* Bars lit from above, with rounded ends. */
 .unitBar {
   display: flex;
   height: 3.25rem;
   margin-top: 0.4rem;
   font-weight: 600;
+}
+
+.unitBar span:first-child {
+  border-radius: 0.6rem 0 0 0.6rem;
+}
+
+.unitBar span:last-child {
+  border-radius: 0 0.6rem 0.6rem 0;
 }
 
 .unitBar span {
@@ -1120,12 +1197,14 @@
 
 .unitCost {
   width: 42%;
-  background: rgba(255, 255, 255, 0.16);
+  background: linear-gradient(to bottom, #4a63d8, #2c3fa8);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
 }
 
 .unitProfit {
   width: 28%;
-  background: #ffe94d;
+  background: linear-gradient(to bottom, #fff27a, #ffd21f);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
   color: #06166a;
 }
 
@@ -1133,9 +1212,11 @@
   width: var(--price);
 }
 
+/* The red of the planet's rim. */
 .unitLoss {
   width: 26%;
-  background: #ff4d7a;
+  background: linear-gradient(to bottom, #ff4d6a, #c4122f);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
 }
 
 /* The whole cost of the second unit: the price, plus the part that runs past it. */

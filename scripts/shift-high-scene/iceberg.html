@@ -33,31 +33,38 @@
  <path d="M70 62 L84 62 L60 196 L36 196 Z" fill="url(#ray)" opacity=".5"/>
  <path d="M262 62 L276 62 L304 196 L282 196 Z" fill="url(#ray)" opacity=".45"/>
 </g>
-<!-- the mass below -->
+<!-- the mass below: one shape that carries on from the tip, seen through the water -->
+<defs>
+ <linearGradient id="bergBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9cbff" stop-opacity=".95"/><stop offset=".45" stop-color="#6d8cf5" stop-opacity=".8"/><stop offset="1" stop-color="#2a3fb8" stop-opacity=".35"/></linearGradient>
+ <linearGradient id="bergShade" x1="0" y1="0" x2="1" y2="0"><stop offset=".45" stop-color="#0a1680" stop-opacity="0"/><stop offset="1" stop-color="#0a1680" stop-opacity=".55"/></linearGradient>
+ <linearGradient id="bergLit" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e6eeff" stop-opacity=".45"/><stop offset=".35" stop-color="#e6eeff" stop-opacity="0"/></linearGradient>
+ <linearGradient id="tipBody" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#eef2ff"/><stop offset="1" stop-color="#a9b6e3"/></linearGradient>
+ <clipPath id="bergClip"><path d="M136 62 C 122 67, 106 71, 96 82 L 84 99 C 74 111, 66 124, 70 139 L 77 155 C 85 168, 100 176, 118 181 L 145 188 C 160 192, 176 189, 190 192 L 215 186 C 233 181, 248 171, 256 157 L 266 136 C 272 120, 267 104, 259 92 L 250 79 C 244 70, 238 66, 232 62 Z"/></clipPath>
+ <clipPath id="tipClip"><path d="M136 62 C 146 52, 152 42, 159 31 L 167 22 C 171 17, 175 18, 178 24 L 184 35 L 191 15 C 193 10, 198 10, 200 15 L 211 43 C 216 52, 222 58, 232 62 Z"/></clipPath>
+</defs>
 <g clip-path="url(#below)">
- <path d="M196 64 L260 64 L246 96" fill="none"/>
- <ellipse cx="176" cy="128" rx="110" ry="70" fill="#4d74f5" opacity=".35" filter="url(#b6)"/>
- <path d="M96 62 L84 90 L62 112 L76 150 L122 180 L176 190 L230 174 L262 134 L250 98 L264 62 Z" fill="url(#iceDeep)"/>
- <path d="M176 62 L264 62 L250 98 L262 134 L230 174 L176 190 L200 120 Z" fill="url(#iceDeepR)"/>
- <path d="M96 62 L142 104 L84 90 Z" fill="#c9d8ff" opacity=".35"/>
- <path d="M142 104 L76 150 L62 112 L84 90 Z" fill="#7f9cff" opacity=".25"/>
- <path d="M142 104 L122 180 L76 150 Z" fill="#2a40c0" opacity=".25"/>
- <path d="M142 104 L200 120 L176 190 L122 180 Z" fill="#3b57d8" opacity=".25"/>
- <path d="M142 104 L210 96 L176 62 L96 62 Z" fill="#dfe8ff" opacity=".22"/>
- <path d="M210 96 L264 62 L250 98 Z" fill="#a8bdff" opacity=".2"/>
- <path d="M96 62 L142 104 L84 90 M142 104 L76 150 M142 104 L122 180 M142 104 L200 120 L176 190 M200 120 L210 96 L264 62 M210 96 L250 98 M200 120 L262 134 M200 120 L230 174 M142 104 L210 96" fill="none" stroke="#e8efff" stroke-width=".6" opacity=".45"/>
- <path d="M96 62 L84 90 L62 112 L76 150 L122 180 L176 190 L230 174 L262 134 L250 98 L264 62" fill="none" stroke="#dfe8ff" stroke-width=".9" opacity=".55"/>
+ <path d="M136 62 C 122 67, 106 71, 96 82 L 84 99 C 74 111, 66 124, 70 139 L 77 155 C 85 168, 100 176, 118 181 L 145 188 C 160 192, 176 189, 190 192 L 215 186 C 233 181, 248 171, 256 157 L 266 136 C 272 120, 267 104, 259 92 L 250 79 C 244 70, 238 66, 232 62 Z" fill="#6d8cf5" opacity=".35" filter="url(#b6)"/>
+ <path d="M136 62 C 122 67, 106 71, 96 82 L 84 99 C 74 111, 66 124, 70 139 L 77 155 C 85 168, 100 176, 118 181 L 145 188 C 160 192, 176 189, 190 192 L 215 186 C 233 181, 248 171, 256 157 L 266 136 C 272 120, 267 104, 259 92 L 250 79 C 244 70, 238 66, 232 62 Z" fill="url(#bergBody)"/>
+ <g clip-path="url(#bergClip)">
+  <rect x="60" y="62" width="220" height="134" fill="url(#bergShade)"/>
+  <rect x="60" y="62" width="220" height="134" fill="url(#bergLit)"/>
+  <!-- soft ridges, no outlines -->
+  <path d="M150 62 C 140 100, 120 140, 110 190" stroke="#fff" stroke-opacity=".18" stroke-width="10" fill="none" filter="url(#b3)"/>
+  <path d="M200 62 C 210 100, 222 140, 226 190" stroke="#0a1680" stroke-opacity=".25" stroke-width="12" fill="none" filter="url(#b3)"/>
+  <path d="M172 70 C 176 110, 168 150, 172 196" stroke="#fff" stroke-opacity=".1" stroke-width="8" fill="none" filter="url(#b3)"/>
+ </g>
  <rect y="62" width="320" height="134" fill="url(#fog)"/>
 </g>
 <!-- glow and tip -->
-<ellipse cx="180" cy="50" rx="46" ry="26" fill="url(#glowTip)"/>
-<path d="M148 62 L163 27 L176 42 L189 15 L210 62 Z" fill="url(#tipL)"/>
-<path d="M176 42 L189 15 L210 62 H184 Z" fill="url(#tipR)"/>
-<path d="M163 27 L169 62 H148 Z" fill="#ffffff"/>
-<path d="M163 27 L176 42 L169 62 Z" fill="#dfe5fb"/>
-<path d="M189 15 L184 62 L176 42 Z" fill="#eef2ff"/>
-<!-- reflection of the tip -->
-<g opacity=".35" filter="url(#b1)"><path d="M148 62 L163 92 L176 80 L189 104 L210 62 Z" fill="#cfe0ff"/></g>
+<ellipse cx="184" cy="50" rx="50" ry="26" fill="url(#glowTip)"/>
+<path d="M136 62 C 146 52, 152 42, 159 31 L 167 22 C 171 17, 175 18, 178 24 L 184 35 L 191 15 C 193 10, 198 10, 200 15 L 211 43 C 216 52, 222 58, 232 62 Z" fill="url(#tipBody)"/>
+<g clip-path="url(#tipClip)">
+ <path d="M191 15 L 186 62 L 232 62 Z" fill="#8f9ccc" opacity=".45"/>
+ <path d="M167 22 L 160 62 L 136 62 Z" fill="#ffffff" opacity=".6"/>
+ <path d="M178 24 L 184 35 L 176 62 L 170 62 Z" fill="#c9d3f5" opacity=".5"/>
+</g>
+<!-- the tip's reflection on the water -->
+<g opacity=".14" filter="url(#b1)"><path d="M136 62 C 150 70, 160 80, 168 92 L 178 82 L 190 104 L 211 76 C 218 70, 224 66, 232 62 Z" fill="#dfe8ff"/></g>
 <!-- waterline -->
 <path d="M0 62 C 14 59, 26 65, 40 62 S 66 59, 80 62 S 106 65, 120 62 S 146 59, 160 62 S 186 65, 200 62 S 226 59, 240 62 S 266 65, 280 62 S 306 59, 320 62" fill="none" stroke="url(#rain)" stroke-width="4" filter="url(#b3)" opacity=".8"/>
 <path d="M0 62 C 14 59, 26 65, 40 62 S 66 59, 80 62 S 106 65, 120 62 S 146 59, 160 62 S 186 65, 200 62 S 226 59, 240 62 S 266 65, 280 62 S 306 59, 320 62" fill="none" stroke="url(#rain)" stroke-width="1.6"/>
