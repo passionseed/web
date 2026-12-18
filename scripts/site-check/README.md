@@ -10,7 +10,9 @@ The browser checks need Playwright's Chromium and WebKit binaries. Run `pnpm dev
 
 ```sh
 # For https://pr-<n>.passionseed.org, substitute the PR number.
-export BASE_URL=https://pr-761.passionseed.org
+export BASE_URL=https://pr-763.passionseed.org
+# Previews have no database: check the gallery on its sample-data pages.
+export SITE_CHECK_GALLERY=demo
 pnpm check:chrome
 pnpm check:scroll
 pnpm check:sheet

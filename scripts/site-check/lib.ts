@@ -50,16 +50,27 @@ async function load(page: Page, path: string, allow404 = false) {
   }
 }
 
+// CSII previews have no database, so the gallery can't list projects there.
+// SITE_CHECK_GALLERY=demo checks the same components on the gallery's
+// sample-data pages (/hackathon/elemental/gallery/demo) instead.
+const GALLERY = "/hackathon/elemental/gallery";
+const galleryBase = process.env.SITE_CHECK_GALLERY === "demo" ? `${GALLERY}/demo` : GALLERY;
+
+function routePath(path: string) {
+  return path === GALLERY ? galleryBase : path;
+}
+
 async function firstProject(page: Page) {
-  await load(page, "/hackathon/elemental/gallery");
-  const path = await page
-    .locator('a[href^="/hackathon/elemental/gallery/"]')
-    .evaluateAll((links) =>
+  await load(page, galleryBase);
+  const prefix = `${galleryBase}/`;
+  const path = await page.locator(`a[href^="${prefix}"]`).evaluateAll(
+    (links, prefix) =>
       links
         .map((link) => (link as HTMLAnchorElement).pathname)
-        .find((path) => /^\/hackathon\/elemental\/gallery\/[^/]+\/?$/.test(path)),
-    );
-  if (!path) throw Error("No project link found in /hackathon/elemental/gallery");
+        .find((path) => path.startsWith(prefix) && /^[^/]+\/?$/.test(path.slice(prefix.length))),
+    prefix,
+  );
+  if (!path) throw Error(`No project link found in ${galleryBase}`);
   return path;
 }
 
@@ -78,7 +89,7 @@ export async function visit<T>(
     hasTouch: true,
   });
   try {
-    const path = route.path.includes(":first") ? await firstProject(page) : route.path;
+    const path = route.path.includes(":first") ? await firstProject(page) : routePath(route.path);
     await load(page, path, route.file === "app/not-found.tsx");
     return await measure(page, path);
   } finally {
