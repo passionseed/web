@@ -1,26 +1,29 @@
 import type { Metadata } from "next";
-import { cookies } from "next/headers";
+import Link from "next/link";
+import type { CSSProperties } from "react";
 
-import { ElementalLandingClassic } from "@/components/hackathon/elemental/classic/ElementalLandingClassic";
-import { ElementalLanding } from "@/components/hackathon/elemental/ElementalLanding";
-import { TeamsHackingProvider } from "@/components/hackathon/elemental/ParticipantEntry";
 import { TrackLinkView } from "@/components/hackathon/elemental/TrackLinkView";
 import { TrackStep } from "@/components/hackathon/elemental/TrackStep";
-import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
-import { AB_COOKIE, abVariantToShow } from "@/lib/hackathon/elemental/ab";
+import { ELEMENTAL, thaiDateLine } from "@/components/hackathon/poster/elemental/facts";
+import { SiteChrome } from "@/components/site/SiteChrome";
+import { SiteSky } from "@/components/site/SiteSky";
+import { formatThaiDate } from "@/lib/content/shift-cohort";
 import { elementalRegistrationOpen, normalizeSource } from "@/lib/hackathon/elemental/registration";
 import posterBase from "@/lib/hackathon/elemental/share/poster-base.json";
 import {
   demoPagesOn,
   elementalShareDescription,
   SHARE_DEMO_CODE,
-  shareOpen,
   TEACHER_DEMO_CODE,
   type ShareKind,
 } from "@/lib/hackathon/elemental/share";
 import { CANONICAL_ORIGIN } from "@/lib/seo/canonical-origin";
-import { countTeamsHacking } from "@/lib/supabase/elemental-teams-hacking";
 import { findLinkKind } from "@/lib/supabase/hackathon-share-links";
+
+import { ParticipantSignIn } from "./ParticipantSignIn";
+
+// The nav button follows what is open today, not at build time.
+export const dynamic = "force-dynamic";
 
 const TITLE = `${ELEMENTAL.edition} Hackathon | ${ELEMENTAL.series}`;
 const DESCRIPTION = elementalShareDescription();
@@ -78,7 +81,9 @@ export async function generateMetadata({ searchParams }: { searchParams: SearchP
 }
 
 /**
- * Event data for Google (schema.org Event), all from facts.ts. Mixed: online
+ * Event data for Google (schema.org Event), all from facts.ts. The event is
+ * over: EventScheduled is still right (it ran as planned), and the past
+ * dates say it has happened. Mixed: online
  * on Discord until Demo Day, which is onsite. The Discord link isn't public,
  * so the online location is this page. No street address is on record for
  * the Demo Day venue, so it gives only the city.
@@ -120,32 +125,56 @@ function eventSchema(open: boolean) {
   };
 }
 
+/** No lower than the sky picture is tall on a wide screen (as on /about). */
+const HORIZON = "clamp(400px, 62svh, 460px)";
+
+/** "ส. 12 ธ.ค. 2569 · ตึก CSII จุฬาฯ", from facts.ts. */
+function demoDayLine(): string {
+  const { date, venueTh } = ELEMENTAL.demoDay;
+  return `${formatThaiDate(date)} ${Number(date.slice(0, 4)) + 543} · ${venueTh}`;
+}
+
 /**
- * ELEMENTAL's permanent home. /hackathon redirects here while it is the current hackathon (next.config.mjs).
- * During the landing A/B test (lib/hackathon/elemental/ab.ts) the el_ab cookie, set by proxy.ts,
- * picks the page body: A is the classic page, B the remake. Metadata, event data and tracking are shared.
+ * ELEMENTAL's permanent home. The hackathon is over (Demo Day was the last
+ * day), so the page is now a short way into the gallery, plus the
+ * participants' way back to their team space. The old landings
+ * (ElementalLanding, ElementalLandingClassic) and the A/B test are no longer
+ * rendered here. Metadata, event data and link tracking stay.
  */
 export default async function ElementalPage({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
-  // Keep the tracked link (?src=ig, or utm_source) through to the sign-up form.
   const src = normalizeSource(first(params.src) ?? first(params.utm_source));
-  const joinHref = src ? `/hackathon/join?src=${src}` : "/hackathon/join";
-  const open = elementalRegistrationOpen();
-  const variant = abVariantToShow((await cookies()).get(AB_COOKIE)?.value);
-  // Sign-up closed: the page becomes the participants' way in, with a live team count.
-  const teamsHacking = open ? null : await countTeamsHacking(ELEMENTAL.slug);
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(eventSchema(open)) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(eventSchema(elementalRegistrationOpen())) }} />
       <TrackStep step="landing" source={src} />
       <TrackLinkView source={src} />
-      <TeamsHackingProvider teams={teamsHacking}>
-        {variant === "a" ? (
-          <ElementalLandingClassic joinHref={joinHref} open={open} shareLive={shareOpen()} />
-        ) : (
-          <ElementalLanding joinHref={joinHref} open={open} shareLive={shareOpen()} />
-        )}
-      </TeamsHackingProvider>
+      <SiteChrome src="elemental" underNav>
+        <main>
+          <section className="relative overflow-hidden" style={{ "--horizon": HORIZON } as CSSProperties}>
+            <SiteSky />
+            <div className="site-wrap relative">
+              <div className="flex flex-col items-center justify-center pb-10 pt-28 text-center" style={{ minHeight: HORIZON }}>
+                <h1 className="site-display">{ELEMENTAL.edition} Hackathon</h1>
+                <p className="mt-3 font-kodchasan text-xl font-bold sm:text-2xl">{thaiDateLine()}</p>
+              </div>
+              <div className="flex flex-col items-center pb-20 pt-12 text-center sm:pb-28 sm:pt-16">
+                <p className="site-body max-w-xl">{ELEMENTAL.taglineTh.join(" ")}</p>
+                <p className="site-muted mt-2 max-w-xl text-[15px]">
+                  {ELEMENTAL.series} · Demo Day {demoDayLine()}
+                </p>
+                <div className="mt-8 flex flex-col items-center gap-3 sm:flex-row">
+                  <Link href="/hackathon/elemental/gallery" className="site-button">
+                    ดูผลงาน
+                  </Link>
+                  <ParticipantSignIn />
+                </div>
+                <p className="site-muted mt-10 max-w-md text-[15px]">ผลงานของทีมที่แก้ปัญหาสิ่งแวดล้อมตามธาตุ น้ำ ดิน ลม ไฟ และอีเธอร์</p>
+              </div>
+            </div>
+          </section>
+        </main>
+      </SiteChrome>
     </>
   );
 }

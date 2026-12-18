@@ -5,53 +5,56 @@ import { Play } from "lucide-react";
 import { useState } from "react";
 
 import type { ElementKey } from "@/components/hackathon/elemental/media";
-import { EL, EL_GROUND } from "@/components/hackathon/poster/elemental/brand";
 import { GALLERY_ELEMENTS, countByElement, filterByElement, type GalleryEntry } from "@/lib/hackathon/elemental/gallery";
 
-import { ElementTag, catalogueNo, display, elementColor, elementTh, mono, teamLabel } from "./GalleryShell";
+import { ElementTag, elementTh, teamLabel } from "./GalleryShell";
 
-/** Layout A with look A (Angpao, 2026-12-10): catalogue cards on the dark ground, filtered by element. */
+/** The projects, filtered by element, as flat cards on the site's ink. */
 export function GalleryGrid({ entries, basePath }: { entries: GalleryEntry[]; basePath: string }) {
   const [picked, setPicked] = useState<ElementKey | "all">("all");
   const counts = countByElement(entries);
-  // Catalogue numbers follow the whole gallery, so a card keeps its number under any filter.
-  const numbers = new Map(entries.map((e, i) => [e.id, catalogueNo(i)]));
   const shown = filterByElement(entries, picked);
 
   const chip = (key: ElementKey | "all", label: string, n: number) => {
     const on = picked === key;
-    const color = key === "all" ? EL.flameCore : elementColor(key);
     return (
       <button
         key={key}
         type="button"
         aria-pressed={on}
         onClick={() => setPicked(key)}
-        className="min-h-11 border px-3 py-2 text-sm tracking-[0.08em] motion-safe:transition-colors"
-        style={{ ...mono, borderColor: on ? color : EL_GROUND.rule, color: on ? color : EL_GROUND.secondary, backgroundColor: on ? `${color}14` : "transparent" }}
+        className="inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-[15px] font-medium motion-safe:transition-colors"
+        style={
+          on
+            ? { backgroundColor: "var(--site-paper)", color: "var(--site-ink)" }
+            : { boxShadow: "inset 0 0 0 1px var(--site-hair)", color: "var(--site-paper)" }
+        }
       >
-        [ {label} {n} ]
+        {label}
+        <span style={{ opacity: 0.6 }}>{n}</span>
       </button>
     );
   };
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 px-4 pb-20 sm:px-8">
+    <div className="site-wrap space-y-6">
       {/* One swipeable row on phones, wrapping on wider screens. */}
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 [&>button]:shrink-0" role="group" aria-label="กรองตามธาตุ">
+      <div
+        className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 [&>button]:shrink-0"
+        role="group"
+        aria-label="กรองตามธาตุ"
+      >
         {chip("all", "ทั้งหมด", entries.length)}
         {GALLERY_ELEMENTS.map((k) => chip(k, elementTh(k) ?? k, counts[k]))}
       </div>
 
       {shown.length === 0 ? (
-        <p className="border px-5 py-8 text-[15px]" style={{ borderColor: EL_GROUND.ruleSoft, color: EL_GROUND.secondary }}>
-          ธาตุนี้ยังไม่มีผลงานในแกลเลอรี
-        </p>
+        <p className="site-muted py-8 text-[17px]">ธาตุนี้ยังไม่มีผลงานในแกลเลอรี</p>
       ) : (
-        <ul className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid grid-cols-1 items-start gap-x-5 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
           {shown.map((e) => (
             <li key={e.id}>
-              <Card entry={e} n={numbers.get(e.id) ?? ""} href={`${basePath}/${e.id}`} />
+              <Card entry={e} href={`${basePath}/${e.id}`} />
             </li>
           ))}
         </ul>
@@ -60,47 +63,31 @@ export function GalleryGrid({ entries, basePath }: { entries: GalleryEntry[]; ba
   );
 }
 
-function Card({ entry, n, href }: { entry: GalleryEntry; n: string; href: string }) {
-  const color = elementColor(entry.element);
+function Card({ entry, href }: { entry: GalleryEntry; href: string }) {
   return (
-    <Link
-      href={href}
-      className="group block border motion-safe:transition-colors"
-      style={{ backgroundColor: "#141513", borderColor: EL_GROUND.ruleSoft }}
-    >
-      <span className="block h-[3px]" style={{ backgroundColor: color }} aria-hidden="true" />
-      {entry.coverImageUrl && (
-        <span className="relative block">
+    <Link href={href} className="group block">
+      {entry.coverImageUrl ? (
+        <span className="relative block overflow-hidden rounded-[var(--site-radius)]" style={{ backgroundColor: "var(--site-ink-raised)" }}>
           {/* eslint-disable-next-line @next/next/no-img-element -- a team's Backblaze upload, shown as is */}
-          <img src={entry.coverImageUrl} alt="" loading="lazy" className="aspect-video w-full object-cover opacity-90 group-hover:opacity-100" />
-          <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 px-2 py-1 text-[11px]" style={{ ...mono, backgroundColor: `${EL_GROUND.bg}cc` }}>
-            <Play className="h-3 w-3" aria-hidden="true" /> CLIP
+          <img src={entry.coverImageUrl} alt="" loading="lazy" decoding="async" width={640} height={360} className="block aspect-video w-full object-cover" />
+          <span
+            className="absolute bottom-2 right-2 inline-flex h-8 w-8 items-center justify-center rounded-full"
+            style={{ backgroundColor: "var(--site-ink)", color: "var(--site-paper)" }}
+            aria-hidden="true"
+          >
+            <Play className="h-3.5 w-3.5" />
           </span>
         </span>
+      ) : (
+        <span className="block h-px" style={{ backgroundColor: "var(--site-hair)" }} aria-hidden="true" />
       )}
-      <span className="block p-5">
-        <span className="flex items-start justify-between gap-3">
-          <span className="text-5xl leading-none" style={{ ...display, color: EL_GROUND.number }}>
-            {n}
-          </span>
-          <ElementTag element={entry.element} />
-        </span>
-        <span className={`block ${entry.coverImageUrl ? "mt-5" : "mt-14"} text-xl font-semibold leading-snug group-hover:underline group-hover:underline-offset-4`}>
+      <span className="mt-4 block">
+        <ElementTag element={entry.element} />
+        <span className="mt-1 block font-kodchasan text-xl font-bold leading-snug group-hover:underline group-hover:decoration-[var(--site-amber)] group-hover:decoration-2 group-hover:underline-offset-4">
           {entry.projectName}
         </span>
-        {entry.teamName && (
-          <span className="mt-1 block text-sm" style={{ color: EL_GROUND.secondary }}>
-            {teamLabel(entry.teamName)}
-          </span>
-        )}
-        {entry.problemTh && (
-          <span className="mt-3 line-clamp-2 block text-[15px] leading-relaxed" style={{ color: EL_GROUND.fine }}>
-            {entry.problemTh}
-          </span>
-        )}
-        <span className="mt-4 block text-xs tracking-[0.12em] opacity-70 group-hover:opacity-100" style={{ ...mono, color }}>
-          ดูผลงาน →
-        </span>
+        {entry.teamName && <span className="site-muted mt-1 block text-[15px]">{teamLabel(entry.teamName)}</span>}
+        {entry.problemTh && <span className="site-muted mt-2 line-clamp-2 block text-[15px] leading-relaxed">{entry.problemTh}</span>}
       </span>
     </Link>
   );
