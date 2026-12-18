@@ -59,12 +59,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "weekly",
       priority: 0.8,
     },
-    {
-      url: `${baseUrl}/request-for-winners`,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 0.7,
-    },
+    // /request-for-winners shows the same page, so only this address is listed.
     {
       url: `${baseUrl}/shift-high`,
       lastModified: now,

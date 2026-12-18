@@ -5,7 +5,7 @@ import { useEffect, useRef } from "react";
 import styles from "./theme.module.css";
 
 /**
- * The planet, drawn once as part of the page so it scrolls with the page itself.
+ * The planet, drawn once as an image (planet.webp) that scrolls with the page itself.
  *
  * It used to be repainted from a scroll listener on every frame. Phones scroll on another thread
  * than the one scripts run on, so the planet fell behind the rest of the page. Now a script only
@@ -18,7 +18,7 @@ import styles from "./theme.module.css";
  * for less motion, get a straight scroll.
  */
 export function SceneBackdrop() {
-  const ref = useRef<HTMLDivElement>(null);
+  const ref = useRef<HTMLImageElement>(null);
 
   useEffect(() => {
     const planet = ref.current;
@@ -47,21 +47,13 @@ export function SceneBackdrop() {
       const reach = (num("--gap") + num("--planet")) * vmin;
       const centreX = tailX + reach * Math.sin(tilt);
       const centreY = tailY + reach * Math.cos(tilt);
-      // Past this radius the sky has gone clear (the last stop of the planet's gradient).
-      const extent = (num("--planet") + 142) * vmin;
 
       // The scroll animation runs over the whole scroll, so the whole slide is drift x that distance.
       const scrollMax = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
       const drift = drifts && !still.matches ? num("--drift") : 0;
-      // The layer only needs to reach as far down as the planet does, and as far left as it slides by then.
-      const height = Math.min(page.offsetHeight, Math.ceil(centreY + extent));
-      const slide = Math.ceil(drift * Math.min(scrollMax, height));
 
       page.style.setProperty("--travel", `${(drift * scrollMax).toFixed(1)}px`);
-      planet.style.left = `${-slide}px`;
-      planet.style.width = `${page.clientWidth + slide}px`;
-      planet.style.height = `${height}px`;
-      planet.style.setProperty("--cx", `${(centreX + slide).toFixed(1)}px`);
+      planet.style.setProperty("--cx", `${centreX.toFixed(1)}px`);
       planet.style.setProperty("--cy", `${centreY.toFixed(1)}px`);
     };
     const queue = () => {
@@ -70,6 +62,11 @@ export function SceneBackdrop() {
 
     place();
     document.fonts?.ready.then(queue).catch(() => {});
+    const hero = anchor.closest("section");
+    const seen = hero
+      ? new IntersectionObserver(([entry]) => page.toggleAttribute("data-still", !entry.isIntersecting))
+      : null;
+    if (hero) seen?.observe(hero);
     const watch = new ResizeObserver(queue);
     watch.observe(page);
     watch.observe(copy);
@@ -78,6 +75,7 @@ export function SceneBackdrop() {
     return () => {
       if (frame) window.cancelAnimationFrame(frame);
       watch.disconnect();
+      seen?.disconnect();
       window.removeEventListener("resize", queue);
       still.removeEventListener("change", queue);
     };
@@ -85,7 +83,11 @@ export function SceneBackdrop() {
 
   return (
     <div className={styles.backdrop} aria-hidden="true">
-      <div ref={ref} className={styles.planet} />
+      <picture>
+        {/* wide screens draw a smaller planet (--planet in theme.module.css) */}
+        <source media="(min-aspect-ratio: 5/4)" srcSet="/shift-high/scene/planet-wide.webp" />
+        <img ref={ref} className={styles.planet} src="/shift-high/scene/planet.webp" alt="" decoding="async" />
+      </picture>
     </div>
   );
 }

@@ -38,6 +38,11 @@ import { formatThaiDate } from "@/lib/content/shift-cohort";
  */
 export const RFW = {
   name: "Request for Winners",
+  /**
+   * The ฿499 way in. On the one page "Request for Winners" is the free section for contest winners,
+   * so the paid form and the pay page carry this name, or a student would pay under the free one.
+   */
+  paidName: "Shift[High]",
   weeks: 4,
   /** First day to apply (brain decisions/log.md, 2026-11-27: 12 to 19 December). */
   opensOn: "2026-12-12" as string | null,
@@ -50,8 +55,11 @@ export const RFW = {
   startsOn: "2027-01-04" as string | null,
   /** Demo day date: the first Saturday after TGAT/TPAT, once the 4 weeks are done. */
   demoDayOn: "2027-02-06" as string | null,
-  /** What teams do on Demo Day, in Thai: pitch to real investors (Big, 2026-12-16). */
-  demoDayTh: "นำเสนอให้นักลงทุนจริงฟัง" as string | null,
+  /**
+   * What teams do on Demo Day, in Thai, read after "ที่ได้". No investor or professor is confirmed for
+   * Demo Day, so it says only that teams present (Big, 2026-12-18: no investor wording anywhere). [TH-REVIEW]
+   */
+  demoDayTh: "นำเสนอผลงานที่ทำมา" as string | null,
   /** A second start a student can choose instead. None: everyone starts together (Big, 2026-12-17). */
   secondStartsOn: null as string | null,
   secondEndsOn: null as string | null,

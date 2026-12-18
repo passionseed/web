@@ -7,7 +7,6 @@ import {
   Megaphone,
   MessageCircleQuestion,
   QrCode,
-  Rocket,
   ShieldCheck,
   Trophy,
   type LucideIcon,
@@ -18,16 +17,21 @@ import type { ReactNode } from "react";
 import { formatThaiDate } from "@/lib/content/shift-cohort";
 
 import { DeadlineLine } from "../DeadlineLine";
-import { RFW, SOON_TH, priceLine } from "../facts";
+import { RFW, priceLine } from "../facts";
 import { buildCalendar, monthRange, sessionCount, type CalendarDay } from "../journey";
 import { questions } from "../RfwQuestions";
 
+import { COPY } from "./copy";
+import { Methods } from "./Methods";
 import { ShiftHighWhy } from "./ShiftHighWhy";
 import styles from "./theme.module.css";
-import { VARIANTS, type Variant } from "./variants";
-import { FinaleArt, FrameworkArt, JourneyArt, LoopArt, MentorArt, PriceArt, StartArt, ToolsArt, WeeksArt, WinnerArt } from "./Vectors";
+import { FinaleArt, FrameworkArt, JourneyArt, LoopArt, MentorArt, ToolsArt } from "./Vectors";
+import { Winners, WaysIn } from "./Winners";
 
 const WEEKDAYS = ["จ", "อ", "พ", "พฤ", "ศ", "ส", "อา"];
+
+/** Answered in the winners' section instead. */
+const NOT_HERE = ["who", "elemental"];
 
 /** A small icon for each question on the live page, by its key. A question without one just shows no icon. */
 const QUESTION_ICON: Record<string, LucideIcon> = {
@@ -47,22 +51,47 @@ const HELP_ART: Record<string, ReactNode> = {
   tools: <ToolsArt />,
 };
 
-type Stat = { art: ReactNode; big: string; label: string; note: string | null };
+/** Price, length, place and dates, as a table (from #762). A fact that is still unknown leaves its row out. */
+function offerRows(): [string, string][] {
+  const mentor = RFW.helpTh?.find((h) => h.key === "tools");
+  const rows: [string, string | null | undefined][] = [
+    ["เริ่ม", RFW.startsOn && `${formatThaiDate(RFW.startsOn)} พร้อมกันทุกทีม`],
+    ["ที่ไหน", RFW.formatTh],
+    ["Mentor", RFW.mentorPerWeek && `สัปดาห์ละ ${RFW.mentorPerWeek} ครั้ง ${mentor?.body ?? ""}`],
+    ["Demo Day", RFW.demoDayOn && [formatThaiDate(RFW.demoDayOn), RFW.demoDayTh].filter(Boolean).join(" ")],
+  ];
+  return rows.filter((row): row is [string, string] => Boolean(row[1]));
+}
 
-/**
- * What is true whichever start a student picks: the length, and the price of this page (free for
- * winners, the paid price on Shift[High]). A fact still unknown in facts.ts leaves its tile out.
- */
-function stats(variant: Variant): Stat[] {
-  const rows: Stat[] = [{ art: <WeeksArt />, big: String(RFW.weeks), label: "สัปดาห์", note: RFW.formatTh }];
-  if (variant === "winners") {
-    const free = priceLine(RFW.winnersPriceBaht);
-    if (free) rows.push({ art: <WinnerArt />, big: free, label: "สำหรับผู้ชนะการแข่งขัน", note: null });
-  } else {
-    const price = priceLine(RFW.priceBaht);
-    if (price) rows.push({ art: <PriceArt />, big: price, label: `ตลอด ${RFW.weeks} สัปดาห์`, note: RFW.payTh });
-  }
-  return rows;
+/** What it is, what it costs and when, in one card. */
+function Offer() {
+  const price = priceLine(RFW.priceBaht);
+  return (
+    <section className={styles.card} data-rfw-section="offer">
+      <JourneyArt from="project" />
+      <h2 className={styles.lead}>
+        <span>เอาผลงานไปทำให้</span>
+        <span>เป็นธุรกิจจริง</span>
+      </h2>
+      {price && (
+        <p className={styles.figure}>
+          {price}{" "}
+          <span>
+            ตลอด {RFW.weeks} สัปดาห์ {RFW.payTh}
+          </span>
+        </p>
+      )}
+      <dl className={styles.offer}>
+        {offerRows().map(([label, value]) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <DeadlineLine className={styles.deadline} />
+    </section>
+  );
 }
 
 /** What the team does for a student, then the goal it all works toward. Shown before any date. */
@@ -98,276 +127,122 @@ function Help() {
   );
 }
 
-/** The start, or two to choose between. The second hides while its dates are not in facts.ts. */
-function Starts() {
-  if (!RFW.startsOn) return null;
-  return (
-    <section className={styles.card}>
-      <h2 className={styles.cardTitle}>
-        <Rocket aria-hidden="true" />
-        {RFW.secondStartsOn ? "เลือกวันเริ่มที่สะดวก" : "เริ่มวันไหน"}
-      </h2>
-      <div className={styles.starts}>
-        <div className={styles.start} style={RFW.secondStartsOn ? undefined : { gridColumn: "1 / -1" }}>
-          <StartArt newYear={!RFW.secondStartsOn} />
-          <p className={styles.startLabel}>{RFW.secondStartsOn ? "เริ่มก่อนปีใหม่" : "เริ่มหลังปีใหม่ พร้อมกันทุกทีม"}</p>
-          <p className={styles.statBig}>{formatThaiDate(RFW.startsOn, false)}</p>
-          <p className={styles.startLine}>
-            เริ่ม {formatThaiDate(RFW.startsOn)}
-            {RFW.demoDayOn && <> ถึง Demo Day {formatThaiDate(RFW.demoDayOn)}</>}
-          </p>
-          <DeadlineLine className={styles.startDeadline} />
-        </div>
-        {RFW.secondStartsOn && (
-          <div className={styles.start}>
-            <StartArt newYear />
-            <p className={styles.startLabel}>เริ่มหลังปีใหม่</p>
-            <p className={styles.statBig}>{formatThaiDate(RFW.secondStartsOn, false)}</p>
-            <p className={styles.startLine}>
-              เริ่ม {formatThaiDate(RFW.secondStartsOn)}
-              {RFW.secondEndsOn && <> ถึง {formatThaiDate(RFW.secondEndsOn)}</>}
-            </p>
-            <p className={styles.startSoon}>Demo Day {SOON_TH}</p>
-          </div>
-        )}
-      </div>
-    </section>
-  );
-}
+const KIND: Record<CalendarDay["kind"], string> = {
+  session: styles.daySession,
+  demo: styles.dayDemo,
+  break: styles.dayBreak,
+  off: styles.dayOff,
+};
 
-function Cell({ day }: { day: CalendarDay }) {
-  const kind = day.kind === "demo" ? styles.calDemo : day.kind === "session" ? styles.calSession : styles.calOff;
-  return (
-    <div className={`${styles.calCell} ${kind} ${day.isStart ? styles.calStart : ""}`}>
-      <span>{day.day}</span>
-      {day.kind === "session" && <i aria-hidden="true" />}
-      {day.kind === "demo" && <small>Demo Day</small>}
-    </div>
-  );
-}
-
-function Weekdays() {
-  return (
-    <div className={styles.calRow}>
-      {WEEKDAYS.map((d) => (
-        <span key={d} className={styles.calHead}>
-          {d}
-        </span>
-      ))}
-    </div>
-  );
-}
-
-/** Whole weeks, Monday to Sunday, covering `from` to `to`. Days inside the span are lit; the ends are ringed. */
-function spanWeeks(from: string, to: string): { iso: string; day: number; inside: boolean; edge: boolean }[][] {
-  const iso = (d: Date) => d.toISOString().slice(0, 10);
-  const cursor = new Date(`${from}T00:00:00Z`);
-  cursor.setUTCDate(cursor.getUTCDate() - ((cursor.getUTCDay() + 6) % 7));
-  const weeks: { iso: string; day: number; inside: boolean; edge: boolean }[][] = [];
-  while (iso(cursor) <= to) {
-    const week = [];
-    for (let i = 0; i < 7; i++, cursor.setUTCDate(cursor.getUTCDate() + 1)) {
-      const day = iso(cursor);
-      week.push({ iso: day, day: cursor.getUTCDate(), inside: day >= from && day <= to, edge: day === from || day === to });
-    }
-    weeks.push(week);
-  }
-  return weeks;
-}
-
-/**
- * The days, one grid for each start. The first is the live page's own calendar. The second only marks
- * its first and last day, because which days it meets is not set yet.
- */
+/** Every day from the first session to Demo Day, drawn from facts.ts, the legend first (from #762). */
 function Calendar() {
   const weeks = buildCalendar();
   if (!weeks) return null;
   const sessions = sessionCount(weeks);
-  const second = RFW.secondStartsOn && RFW.secondEndsOn ? spanWeeks(RFW.secondStartsOn, RFW.secondEndsOn) : null;
   return (
-    <section className={styles.card}>
+    <section className={styles.card} data-rfw-section="calendar">
       <h2 className={styles.cardTitle}>
         <CalendarDays aria-hidden="true" />
         เจอกันวันไหน
       </h2>
-
-      {RFW.startsOn && <h3 className={styles.calTitle}>เริ่ม {formatThaiDate(RFW.startsOn)}</h3>}
       <p className={styles.body}>
-        {sessions} ครั้ง {RFW.scheduleTh}
-        {RFW.formatTh ? ` ${RFW.formatTh}` : ""}
+        {sessions} ครั้ง {RFW.scheduleTh} {RFW.formatTh}
       </p>
-      <div className={styles.cal} role="img" aria-label={`ปฏิทิน ${sessions} ครั้ง และ Demo Day`}>
-        <p className={styles.calMonth}>{monthRange(weeks)}</p>
-        <Weekdays />
+      <ul className={styles.legend}>
+        <li>
+          <i className={styles.daySession} aria-hidden="true" /> เจอกันออนไลน์{RFW.sessionTime && ` ${RFW.sessionTime} น.`}
+        </li>
+        <li>
+          <i className={styles.dayBreak} aria-hidden="true" /> {RFW.breakLabelTh}
+        </li>
+        {RFW.demoDayOn && (
+          <li>
+            <i className={styles.dayDemo} aria-hidden="true" /> Demo Day {formatThaiDate(RFW.demoDayOn)}
+          </li>
+        )}
+      </ul>
+      <div className={styles.calendar} role="img" aria-label={`ปฏิทิน ${sessions} ครั้ง และ Demo Day`}>
+        <p>{monthRange(weeks)}</p>
+        <div className={styles.week}>
+          {WEEKDAYS.map((d) => (
+            <span key={d}>{d}</span>
+          ))}
+        </div>
         {weeks.map((week) => (
-          <div key={week.days[0].iso} className={`${styles.calRow} ${week.isBreak ? styles.calBreak : ""}`}>
-            {week.days.map((day) => (
-              <Cell key={day.iso} day={day} />
+          <div key={week.days[0].iso} className={styles.week}>
+            {week.days.map((d) => (
+              <span key={d.iso} className={KIND[d.kind]}>
+                {d.day}
+              </span>
             ))}
-            {week.isBreak && <span className={styles.calBreakLabel}>{RFW.breakLabelTh}</span>}
           </div>
         ))}
       </div>
-      <ul className={styles.legend}>
-        <li>
-          <i className={styles.legendDot} aria-hidden="true" />
-          เจอกันออนไลน์{RFW.sessionTime ? ` ${RFW.sessionTime} น.` : ""}
-        </li>
-        {RFW.startsOn && (
-          <li>
-            <i className={styles.legendStart} aria-hidden="true" />
-            ครั้งแรก {formatThaiDate(RFW.startsOn)}
-          </li>
-        )}
-        <li>
-          <i className={styles.legendBreak} aria-hidden="true" />
-          {RFW.breakLabelTh}
-        </li>
-        <li>
-          <i className={styles.legendDemo} aria-hidden="true" />
-          Demo Day
-        </li>
-      </ul>
-
-      {second && RFW.secondStartsOn && RFW.secondEndsOn && (
-        <>
-          <h3 className={`${styles.calTitle} ${styles.calTitleNext}`}>เริ่ม {formatThaiDate(RFW.secondStartsOn)}</h3>
-          <p className={styles.body}>
-            {formatThaiDate(RFW.secondStartsOn)} ถึง {formatThaiDate(RFW.secondEndsOn)}
-            {RFW.mentorPerWeek ? ` สัปดาห์ละ ${RFW.mentorPerWeek} ครั้ง` : ""} วันที่เจอกัน {SOON_TH}
-          </p>
-          <div
-            className={styles.cal}
-            role="img"
-            aria-label={`ปฏิทิน ${formatThaiDate(RFW.secondStartsOn)} ถึง ${formatThaiDate(RFW.secondEndsOn)}`}
-          >
-            <Weekdays />
-            {second.map((week) => (
-              <div key={week[0].iso} className={styles.calRow}>
-                {week.map((d) => (
-                  <div key={d.iso} className={`${styles.calCell} ${d.inside ? styles.calIn : styles.calOff} ${d.edge ? styles.calStart : ""}`}>
-                    <span>{d.day}</span>
-                  </div>
-                ))}
-              </div>
-            ))}
-          </div>
-        </>
-      )}
     </section>
   );
 }
 
 /**
- * Everything under the first screen, in the new look: what it is, why building is only the start
- * (ShiftHighWhy), what the team helps with, the two
- * starts to choose from, the days, the questions people ask first, and the way in again. Every fact
- * comes from ../facts.ts, ../journey.ts and ../RfwQuestions.tsx. Cards are dark glass so they read
- * over the planet too.
+ * Everything under the first screen: what it costs and when, the winners' way in (first on
+ * /request-for-winners), why building is only the start (ShiftHighWhy), what the team helps with, the
+ * four methods, the days, the questions people ask first, and both ways in again. Every fact comes from
+ * ../facts.ts, ../journey.ts and ../RfwQuestions.tsx. Cards are dark tint so they read over the planet.
  */
-export function ShiftHighDetails({ variant }: { variant: Variant }) {
-  const { cta, hideQuestions } = VARIANTS[variant];
-  const winners = variant === "winners";
+export function ShiftHighDetails({ winnersFirst }: { winnersFirst: boolean }) {
   return (
     <div className={styles.details}>
-      <section className={styles.card}>
-        <JourneyArt from={winners ? "trophy" : "project"} />
-        <h2 className={styles.lead}>
-          {winners ? (
-            <>
-              <span>เคยชนะการแข่งขันมาแล้ว</span> <span>เอาผลงานนั้นไปทำให้</span>
-              <span>เป็นธุรกิจจริง</span>
-            </>
-          ) : (
-            <>
-              <span>เอาผลงานไปทำให้</span>
-              <span>เป็นธุรกิจจริง</span>
-            </>
-          )}
-        </h2>
-        <dl className={styles.stats}>
-          {stats(variant).map((s) => (
-            <div key={s.label}>
-              {s.art}
-              <dd className={styles.statBig}>{s.big}</dd>
-              <dt className={styles.statLabel}>{s.label}</dt>
-              {s.note && <dd className={styles.statNote}>{s.note}</dd>}
-            </div>
-          ))}
-        </dl>
-      </section>
-
+      {/* A winner meets the free way in before any price. */}
+      {winnersFirst && <Winners />}
+      <Offer />
       <ShiftHighWhy />
       <Help />
-      <Starts />
+      <Methods />
       <Calendar />
+      {!winnersFirst && <Winners />}
 
-      <section className={styles.card}>
+      <section className={styles.card} data-rfw-section="questions">
         <h2 className={styles.cardTitle}>
           <MessageCircleQuestion aria-hidden="true" />
           ถามก่อนสมัคร
         </h2>
         <div className={styles.faq}>
           {questions()
-            .filter(({ key }) => !hideQuestions.includes(key))
+            .filter(({ key }) => !NOT_HERE.includes(key))
             .map(({ key, q, a }, i) => {
-            const Icon = QUESTION_ICON[key];
-            return (
-              <details key={key} open={i === 0}>
-                <summary>
-                  {Icon && <Icon className={styles.faqIcon} aria-hidden="true" />}
-                  <span className={styles.faqQ}>{q}</span>
-                  <span className={styles.faqPlus} aria-hidden="true">
-                    +
-                  </span>
-                </summary>
-                <p>{a}</p>
-              </details>
-            );
-          })}
+              const Icon = QUESTION_ICON[key];
+              return (
+                <details key={key} open={i === 0}>
+                  <summary>
+                    {Icon && <Icon className={styles.faqIcon} aria-hidden="true" />}
+                    <span className={styles.faqQ}>{q}</span>
+                    <span className={styles.faqPlus} aria-hidden="true">
+                      +
+                    </span>
+                  </summary>
+                  <p>{a}</p>
+                </details>
+              );
+            })}
         </div>
         <p className={styles.body}>
           ยังไม่แน่ใจว่าเหมาะไหม?{" "}
-          {winners ? (
-            <a href={RFW.lineUrl} target="_blank" rel="noopener noreferrer" className={styles.link}>
-              ทักทีมทาง LINE @passionseed
-            </a>
-          ) : (
-            <a href="#talk" className={styles.link}>
-              คุยกับทีมก่อน
-            </a>
-          )}
+          <a href="#talk" data-rfw-cta="questions_talk" className={styles.link}>
+            คุยกับทีมก่อน
+          </a>
         </p>
       </section>
 
-      <section className={styles.finale}>
-        <FinaleArt from={winners ? "trophy" : "project"} />
+      <section className={styles.finale} data-rfw-section="final">
+        <FinaleArt from={winnersFirst ? "trophy" : "project"} />
         <h2>
-          {winners ? (
-            <>
-              <span>ชนะมาแล้ว</span>
-              <span>อย่าให้ผลงานจบแค่บนเวที</span>
-            </>
-          ) : (
-            <span>ส่งต่อ project สู่การใช้งานจริง</span>
-          )}
+          <span>{COPY.tagline}</span>
         </h2>
-        <a
-          href={cta.href}
-          data-rfw-cta={cta.external ? "final_line" : "final"}
-          className={styles.mainButton}
-          {...(cta.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-        >
-          {cta.label} <span aria-hidden="true">→</span>
-        </a>
+        <WaysIn at="final" winnersFirst={winnersFirst} />
         <p className={styles.footLinks}>
-          {/* The parents' page explains the paid program, so only the paid page links to it. */}
-          {!winners && (
-            <Link href="/request-for-winners/parent" data-rfw-cta="final_parent" className={styles.link}>
-              สำหรับผู้ปกครอง
-            </Link>
-          )}
-          <a href={RFW.lineUrl} target="_blank" rel="noopener noreferrer" className={styles.link}>
+          <Link href="/request-for-winners/parent" data-rfw-cta="final_parent" className={styles.link}>
+            สำหรับผู้ปกครอง
+          </Link>
+          <a href={RFW.lineUrl} data-rfw-cta="final_line" target="_blank" rel="noopener noreferrer" className={styles.link}>
             LINE @passionseed
           </a>
         </p>
