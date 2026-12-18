@@ -4,10 +4,17 @@
 Staging and every deployed `pr-<number>` slot get a hostname on the gateway.
 When the DNS settings and token are installed, each deployed PR slot also gets
 a proxied CNAME to the preview tunnel, and the record goes away with the slot.
+
+A PR closed in the last 30 days (sync.py writes them to closed-previews.json)
+keeps its hostname: a merged PR's link sends people to the same page on
+staging once staging serves the merge, and a PR closed without merging shows
+a short page that links to it. Those hostnames reach the tunnel through the
+`*.passionseed.org` wildcard record, not a record of their own.
 """
 
 import fcntl
 import json
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import re
 import subprocess
@@ -23,6 +30,15 @@ DOMAIN = "passionseed.org"
 DNS_SETTINGS = STATE / "cloudflare-dns.json"
 DNS_TOKEN = STATE / "cloudflare-dns.token"
 PR_HOST = re.compile(rf"pr-[0-9]+\.{re.escape(DOMAIN)}")
+CLOSED_PREVIEWS = STATE / "closed-previews.json"
+CLOSED_KEEP_DAYS = 30  # the same as sync.py; this side only drops stale entries
+SOURCE = STATE / "source.git"
+STAGING_URL = f"https://staging.{DOMAIN}"
+PULL_URL = "https://github.com/passionseed/web/pull/"
+# Closed-PR answers must not be kept by Cloudflare or the browser: the page
+# turns into a redirect once staging catches up, and a reopened PR gets its
+# preview back on the same hostname.
+NO_STORE = 'add_header Cache-Control "no-store" always;'
 
 
 def hosts():
@@ -50,13 +66,106 @@ def target(slot):
     return address
 
 
+def closed_previews(now=None):
+    """host -> entry for PRs closed in the last CLOSED_KEEP_DAYS. Anything
+    that is not a well-formed `pr-<number>` entry is ignored."""
+    try:
+        entries = json.loads(CLOSED_PREVIEWS.read_text())
+    except FileNotFoundError:
+        return {}
+    cutoff = (now or datetime.now(timezone.utc)) - timedelta(days=CLOSED_KEEP_DAYS)
+    closed = {}
+    for slot, entry in entries.items():
+        if not re.fullmatch(r"pr-[0-9]+", slot) or not isinstance(entry, dict):
+            continue
+        try:
+            closed_at = datetime.strptime(entry["closed_at"], "%Y-%m-%dT%H:%M:%SZ")
+        except (KeyError, TypeError, ValueError):
+            continue
+        if closed_at.replace(tzinfo=timezone.utc) < cutoff:
+            continue
+        sha = entry.get("merge_sha")
+        if entry.get("merged") is True and not (isinstance(sha, str) and re.fullmatch(r"[0-9a-f]{40}", sha)):
+            continue
+        closed[f"{slot}.{DOMAIN}"] = entry
+    return closed
+
+
+def staging_commits():
+    """The commit staging serves and those before it, newest first, enough to
+    cover every merge in the last CLOSED_KEEP_DAYS. Empty when staging has no
+    deployment or its commit is missing from source.git."""
+    try:
+        staging = json.loads((STATE / "staging.json").read_text())["sha"]
+    except (FileNotFoundError, KeyError, ValueError):
+        return set()
+    result = subprocess.run(
+        ["git", "--git-dir", str(SOURCE), "rev-list", "--max-count=5000", staging, "--"],
+        capture_output=True, text=True, check=False,
+    )
+    return set(result.stdout.split()) if result.returncode == 0 else set()
+
+
+def page(title, body, refresh=False):
+    """A small HTML page for nginx's `return 200 '...'`. The text is fixed
+    here and holds no quote, backslash or `$`, so nginx needs no escaping."""
+    meta = '<meta http-equiv="refresh" content="20">' if refresh else ""
+    html = (
+        '<!doctype html><html lang="en"><head><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width, initial-scale=1">'
+        f"{meta}<title>{title}</title></head>"
+        '<body style="font: 18px/1.5 system-ui, sans-serif; max-width: 32rem; margin: 15vh auto; padding: 0 1.5rem">'
+        f"<h1 style=\"font-size: 1.5rem\">{title}</h1>{body}</body></html>"
+    )
+    if set(html) & {"'", "\\", "$"}:
+        raise ValueError("Page text would break the nginx string")
+    return html
+
+
+def closed_server(host, entry, on_staging):
+    number = host.split(".", 1)[0].removeprefix("pr-")
+    pull = f'<a href="{PULL_URL}{number}">PR {number}</a>'
+    if not entry.get("merged"):
+        answer = "return 200 '" + page(
+            "This preview was closed",
+            f"<p>{pull} was closed without merging, so its preview is gone.</p>",
+        ) + "';"
+    elif entry["merge_sha"] in on_staging:
+        # Path and query go along; staging is a different host, so no loop.
+        answer = f"return 302 {STAGING_URL}$request_uri;"
+    else:
+        answer = "return 200 '" + page(
+            "Merged, staging is updating",
+            f"<p>{pull} was merged. Staging is still building it, usually for about "
+            "two minutes. This page opens the same address on staging once it is ready.</p>",
+            refresh=True,
+        ) + "';"
+    return f"""
+server {{
+    listen 127.0.0.1:18447;
+    server_name {host};
+    default_type "text/html; charset=utf-8";
+    {NO_STORE}
+    location / {{
+        {answer}
+    }}
+}}
+"""
+
+
 def routing_config():
     servers = [
+        # Closed PRs add a few hundred hostnames; nginx's default hash for
+        # server names is too small for them and refuses to load.
+        "server_names_hash_max_size 4096;",
+        "server_names_hash_bucket_size 128;",
         "server { listen 127.0.0.1:18447 default_server; return 404; }",
     ]
+    routed = set()
     for host, slot in hosts().items():
         address = target(slot)
         if address:
+            routed.add(host)
             servers.append(f"""
 server {{
     listen 127.0.0.1:18447;
@@ -80,6 +189,11 @@ server {{
     }}
 }}
 """)
+    # A deployed preview wins: a reopened PR serves its preview again.
+    closed = {host: entry for host, entry in closed_previews().items() if host not in routed}
+    on_staging = staging_commits() if closed else set()
+    for host, entry in sorted(closed.items()):
+        servers.append(closed_server(host, entry, on_staging))
     return "\n".join(servers) + "\n"
 
 
