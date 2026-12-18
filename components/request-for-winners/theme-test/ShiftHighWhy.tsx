@@ -3,7 +3,7 @@ import { Building2, Check, HandCoins, HeartPulse, RefreshCcw, Scale, SearchCheck
 import { RFW } from "../facts";
 
 import styles from "./theme.module.css";
-import { IcebergArt, TrashArt, ValueArt } from "./Vectors";
+import { IcebergArt } from "./Vectors";
 
 /**
  * Why the program exists, as two pictures, shown before what the team helps with.
@@ -77,11 +77,9 @@ export function ShiftHighWhy() {
         </h2>
         <div className={styles.versus}>
           <div className={`${styles.versusHead} ${styles.versusTrash}`}>
-            <TrashArt />
             <h3>project ที่จบแล้วทิ้ง</h3>
           </div>
           <div className={`${styles.versusHead} ${styles.versusValue}`}>
-            <ValueArt />
             <h3>project ที่มีคุณค่าจริง</h3>
           </div>
           {VERSUS.map((row) => (
