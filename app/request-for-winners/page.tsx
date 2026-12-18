@@ -26,7 +26,7 @@ export const metadata: Metadata = {
 export default function Page() {
   return (
     <SiteChrome src="request-for-winners" underNav>
-      <ShiftHighThemeTest variant="winners" />
+      <ShiftHighThemeTest winnersFirst />
     </SiteChrome>
   );
 }

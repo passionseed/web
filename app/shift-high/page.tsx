@@ -29,7 +29,7 @@ export const metadata: Metadata = {
 export default function Page() {
   return (
     <SiteChrome src="shift-high" underNav>
-      <ShiftHighThemeTest variant="high" />
+      <ShiftHighThemeTest />
     </SiteChrome>
   );
 }

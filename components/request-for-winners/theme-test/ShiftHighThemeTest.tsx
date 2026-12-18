@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { CSSProperties } from "react";
 
 import { highAnuphan } from "@/components/shift/high/fonts";
@@ -7,7 +8,8 @@ import { RfwTracker } from "../RfwTracker";
 
 import { SceneBackdrop } from "./SceneBackdrop";
 import { ShiftHighDetails } from "./ShiftHighDetails";
-import { VARIANTS, type Variant } from "./variants";
+import { COPY } from "./copy";
+import { WaysIn } from "./Winners";
 import styles from "./theme.module.css";
 
 const SCENE = "/shift-high/scene";
@@ -48,15 +50,16 @@ const STREAKS = [
 ] as const;
 
 /**
- * The look shared by two pages, /request-for-winners and /shift-high (see ./variants.ts), after Angpao's mockup and sketch (2026-12-16):
+ * One page for SHIFT High and Request for Winners, which are the same program (Big, 2026-12-07 and
+ * 2026-12-18): /shift-high and /request-for-winners both show it, and `winnersFirst` only moves the
+ * winners' way in to the front. The look, after Angpao's mockup and sketch (2026-12-16):
  * a rocket climbing to the upper right over the edge of a red planet, its exhaust a white beam that
  * opens into one soft rainbow, the name in Instrument Serif and every other line in Anuphan.
  * Scrolling moves the camera down and left along the planet's edge (SceneBackdrop) and out into
  * open space, past the details (ShiftHighDetails).
  * Everything that moves stops for readers who ask for less motion.
  */
-export function ShiftHighThemeTest({ variant }: { variant: Variant }) {
-  const { wordmark, cta } = VARIANTS[variant];
+export function ShiftHighThemeTest({ winnersFirst = false }: { winnersFirst?: boolean }) {
   return (
     <main className={`${highAnuphan.variable} ${styles.page}`}>
       {/* Both pages count as the funnel's "info" page; the button names tell them apart. */}
@@ -103,28 +106,26 @@ export function ShiftHighThemeTest({ variant }: { variant: Variant }) {
             </div>
           </div>
           <h1>
-            <span className={`${styles.wordmark} ${wordmark.length > 1 ? styles.wordmarkLong : ""}`}>
-              {wordmark.map((line) => (
-                <span key={line}>{line}</span>
-              ))}
+            <span className={styles.wordmark} lang="en">
+              <span>Shift[High]</span>
             </span>
-            <span className={styles.tagline}>ส่งต่อ project สู่การใช้งานจริง</span>
+            <span className={styles.tagline}>{COPY.tagline}</span>
           </h1>
-
-          <a
-            href={cta.href}
-            data-rfw-cta={cta.external ? "hero_line" : "hero"}
-            className={styles.mainButton}
-            {...(cta.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-          >
-            {cta.label} <span aria-hidden="true">→</span>
-          </a>
+          <p className={styles.forWho}>
+            {COPY.forWho}
+            <br />
+            {COPY.noProject.lead}{" "}
+            <Link href="/shift" data-rfw-cta="hero_shift" className={styles.link}>
+              {COPY.noProject.link}
+            </Link>
+          </p>
+          <WaysIn at="hero" winnersFirst={winnersFirst} />
         </div>
       </section>
 
-      <ShiftHighDetails variant={variant} />
-      {/* The paid page opens the pay form; the winners' page opens its free form. */}
-      {variant === "high" ? <RfwPaySheet openOnHash /> : <RfwPaySheet winners />}
+      <ShiftHighDetails winnersFirst={winnersFirst} />
+      {/* #pay opens the paid form, #apply the winners' free one, #talk a question to the team. */}
+      <RfwPaySheet openOnHash />
     </main>
   );
 }

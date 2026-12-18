@@ -11,7 +11,7 @@ import { SiteChrome } from "@/components/site/SiteChrome";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: `จ่ายค่าเข้าร่วม ${RFW.name} | PassionSeed`,
+  title: `จ่ายค่าเข้าร่วม ${RFW.paidName} | PassionSeed`,
   // A private link per sign-up.
   robots: { index: false, follow: false },
   referrer: "no-referrer",
