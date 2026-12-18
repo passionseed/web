@@ -1,0 +1,78 @@
+<!doctype html><html><head><style>html,body{margin:0;background:#000}
+@font-face{font-family:A;src:local("Anuphan"),local("Helvetica Neue")}
+</style></head><body>
+<svg id="art" width="960" height="588" viewBox="0 0 320 196" xmlns="http://www.w3.org/2000/svg" style="display:block">
+<defs>
+ <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#050a2e"/><stop offset="1" stop-color="#16258a"/></linearGradient>
+ <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c46ff"/><stop offset=".35" stop-color="#0b23a8"/><stop offset="1" stop-color="#030a3a"/></linearGradient>
+ <linearGradient id="rain" x1="0" x2="1"><stop offset="0" stop-color="#9a5cff"/><stop offset=".17" stop-color="#4d8dff"/><stop offset=".33" stop-color="#2ee6e6"/><stop offset=".5" stop-color="#46f07a"/><stop offset=".67" stop-color="#ffe94d"/><stop offset=".83" stop-color="#ff9a3d"/><stop offset="1" stop-color="#ff3d5a"/></linearGradient>
+ <linearGradient id="iceDeep" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fb6ff" stop-opacity=".95"/><stop offset=".55" stop-color="#5a7cf0" stop-opacity=".75"/><stop offset="1" stop-color="#2a3fb8" stop-opacity=".35"/></linearGradient>
+ <linearGradient id="iceDeepR" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3a55d6" stop-opacity=".0"/><stop offset="1" stop-color="#0a1680" stop-opacity=".65"/></linearGradient>
+ <linearGradient id="tipL" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e6ebff"/></linearGradient>
+ <linearGradient id="tipR" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c9d3f5"/><stop offset="1" stop-color="#8f9ccc"/></linearGradient>
+ <radialGradient id="glowTip" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#cfe0ff" stop-opacity=".55"/><stop offset="1" stop-color="#cfe0ff" stop-opacity="0"/></radialGradient>
+ <radialGradient id="spark" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff"/><stop offset=".25" stop-color="#fff3b0"/><stop offset=".6" stop-color="#ffd34d" stop-opacity=".45"/><stop offset="1" stop-color="#ffd34d" stop-opacity="0"/></radialGradient>
+ <linearGradient id="ray" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bcd0ff" stop-opacity=".35"/><stop offset="1" stop-color="#bcd0ff" stop-opacity="0"/></linearGradient>
+ <linearGradient id="fog" x1="0" y1="0" x2="0" y2="1"><stop offset=".55" stop-color="#030a3a" stop-opacity="0"/><stop offset="1" stop-color="#030a3a" stop-opacity=".85"/></linearGradient>
+ <filter id="b1" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1.2"/></filter>
+ <filter id="b3" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter>
+ <filter id="b6" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter>
+ <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency="1.6" numOctaves="2" seed="3"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .05 0"/></filter>
+ <filter id="shadow" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy=".6" stdDeviation=".8" flood-color="#000" flood-opacity=".45"/></filter>
+ <clipPath id="below"><rect y="62" width="320" height="134"/></clipPath>
+</defs>
+<rect width="320" height="62" fill="url(#sky)"/>
+<image href="file://SCENE/stars.webp" x="0" y="0" width="140" height="140" opacity=".9"/>
+<image href="file://SCENE/stars.webp" x="140" y="-30" width="140" height="140" opacity=".9"/>
+<image href="file://SCENE/stars.webp" x="260" y="-60" width="140" height="140" opacity=".9"/>
+<rect y="62" width="320" height="134" fill="url(#sea)"/>
+<!-- light rays under water -->
+<g clip-path="url(#below)" filter="url(#b3)" opacity=".9">
+ <path d="M150 62 L176 62 L150 196 L110 196 Z" fill="url(#ray)"/>
+ <path d="M196 62 L214 62 L236 196 L206 196 Z" fill="url(#ray)" opacity=".7"/>
+ <path d="M70 62 L84 62 L60 196 L36 196 Z" fill="url(#ray)" opacity=".5"/>
+ <path d="M262 62 L276 62 L304 196 L282 196 Z" fill="url(#ray)" opacity=".45"/>
+</g>
+<!-- the mass below: one shape that carries on from the tip, seen through the water -->
+<defs>
+ <linearGradient id="bergBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9cbff" stop-opacity=".95"/><stop offset=".45" stop-color="#6d8cf5" stop-opacity=".8"/><stop offset="1" stop-color="#2a3fb8" stop-opacity=".35"/></linearGradient>
+ <linearGradient id="bergShade" x1="0" y1="0" x2="1" y2="0"><stop offset=".45" stop-color="#0a1680" stop-opacity="0"/><stop offset="1" stop-color="#0a1680" stop-opacity=".55"/></linearGradient>
+ <linearGradient id="bergLit" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e6eeff" stop-opacity=".45"/><stop offset=".35" stop-color="#e6eeff" stop-opacity="0"/></linearGradient>
+ <linearGradient id="tipBody" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#eef2ff"/><stop offset="1" stop-color="#a9b6e3"/></linearGradient>
+ <clipPath id="bergClip"><path d="M136 62 C 122 67, 106 71, 96 82 L 84 99 C 74 111, 66 124, 70 139 L 77 155 C 85 168, 100 176, 118 181 L 145 188 C 160 192, 176 189, 190 192 L 215 186 C 233 181, 248 171, 256 157 L 266 136 C 272 120, 267 104, 259 92 L 250 79 C 244 70, 238 66, 232 62 Z"/></clipPath>
+ <clipPath id="tipClip"><path d="M136 62 C 146 52, 152 42, 159 31 L 167 22 C 171 17, 175 18, 178 24 L 184 35 L 191 15 C 193 10, 198 10, 200 15 L 211 43 C 216 52, 222 58, 232 62 Z"/></clipPath>
+</defs>
+<g clip-path="url(#below)">
+ <path d="M136 62 C 122 67, 106 71, 96 82 L 84 99 C 74 111, 66 124, 70 139 L 77 155 C 85 168, 100 176, 118 181 L 145 188 C 160 192, 176 189, 190 192 L 215 186 C 233 181, 248 171, 256 157 L 266 136 C 272 120, 267 104, 259 92 L 250 79 C 244 70, 238 66, 232 62 Z" fill="#6d8cf5" opacity=".35" filter="url(#b6)"/>
+ <path d="M136 62 C 122 67, 106 71, 96 82 L 84 99 C 74 111, 66 124, 70 139 L 77 155 C 85 168, 100 176, 118 181 L 145 188 C 160 192, 176 189, 190 192 L 215 186 C 233 181, 248 171, 256 157 L 266 136 C 272 120, 267 104, 259 92 L 250 79 C 244 70, 238 66, 232 62 Z" fill="url(#bergBody)"/>
+ <g clip-path="url(#bergClip)">
+  <rect x="60" y="62" width="220" height="134" fill="url(#bergShade)"/>
+  <rect x="60" y="62" width="220" height="134" fill="url(#bergLit)"/>
+  <!-- soft ridges, no outlines -->
+  <path d="M150 62 C 140 100, 120 140, 110 190" stroke="#fff" stroke-opacity=".18" stroke-width="10" fill="none" filter="url(#b3)"/>
+  <path d="M200 62 C 210 100, 222 140, 226 190" stroke="#0a1680" stroke-opacity=".25" stroke-width="12" fill="none" filter="url(#b3)"/>
+  <path d="M172 70 C 176 110, 168 150, 172 196" stroke="#fff" stroke-opacity=".1" stroke-width="8" fill="none" filter="url(#b3)"/>
+ </g>
+ <rect y="62" width="320" height="134" fill="url(#fog)"/>
+</g>
+<!-- glow and tip -->
+<ellipse cx="184" cy="50" rx="50" ry="26" fill="url(#glowTip)"/>
+<path d="M136 62 C 146 52, 152 42, 159 31 L 167 22 C 171 17, 175 18, 178 24 L 184 35 L 191 15 C 193 10, 198 10, 200 15 L 211 43 C 216 52, 222 58, 232 62 Z" fill="url(#tipBody)"/>
+<g clip-path="url(#tipClip)">
+ <path d="M191 15 L 186 62 L 232 62 Z" fill="#8f9ccc" opacity=".45"/>
+ <path d="M167 22 L 160 62 L 136 62 Z" fill="#ffffff" opacity=".6"/>
+ <path d="M178 24 L 184 35 L 176 62 L 170 62 Z" fill="#c9d3f5" opacity=".5"/>
+</g>
+<!-- the tip's reflection on the water -->
+<g opacity=".14" filter="url(#b1)"><path d="M136 62 C 150 70, 160 80, 168 92 L 178 82 L 190 104 L 211 76 C 218 70, 224 66, 232 62 Z" fill="#dfe8ff"/></g>
+<!-- waterline -->
+<path d="M0 62 C 14 59, 26 65, 40 62 S 66 59, 80 62 S 106 65, 120 62 S 146 59, 160 62 S 186 65, 200 62 S 226 59, 240 62 S 266 65, 280 62 S 306 59, 320 62" fill="none" stroke="url(#rain)" stroke-width="4" filter="url(#b3)" opacity=".8"/>
+<path d="M0 62 C 14 59, 26 65, 40 62 S 66 59, 80 62 S 106 65, 120 62 S 146 59, 160 62 S 186 65, 200 62 S 226 59, 240 62 S 266 65, 280 62 S 306 59, 320 62" fill="none" stroke="url(#rain)" stroke-width="1.6"/>
+<path d="M0 62 C 14 59, 26 65, 40 62 S 66 59, 80 62 S 106 65, 120 62 S 146 59, 160 62 S 186 65, 200 62 S 226 59, 240 62 S 266 65, 280 62 S 306 59, 320 62" fill="none" stroke="#fff" stroke-width=".5" opacity=".7"/>
+<!-- the AI spark -->
+<circle cx="224" cy="24" r="16" fill="url(#spark)"/>
+<path d="M224 14 L225.8 22.2 L234 24 L225.8 25.8 L224 34 L222.2 25.8 L214 24 L222.2 22.2 Z" fill="#fff"/>
+<!-- numbers -->
+<g filter="url(#shadow)"><circle cx="122" cy="92" r="9.5" fill="#fff"/></g><text x="122" y="96" text-anchor="middle" font-size="11.5" font-weight="700" fill="#06166a" font-family="Anuphan, Helvetica Neue, sans-serif">1</text><g filter="url(#shadow)"><circle cx="196" cy="88" r="9.5" fill="#fff"/></g><text x="196" y="92" text-anchor="middle" font-size="11.5" font-weight="700" fill="#06166a" font-family="Anuphan, Helvetica Neue, sans-serif">2</text><g filter="url(#shadow)"><circle cx="104" cy="128" r="9.5" fill="#fff"/></g><text x="104" y="132" text-anchor="middle" font-size="11.5" font-weight="700" fill="#06166a" font-family="Anuphan, Helvetica Neue, sans-serif">3</text><g filter="url(#shadow)"><circle cx="160" cy="122" r="9.5" fill="#fff"/></g><text x="160" y="126" text-anchor="middle" font-size="11.5" font-weight="700" fill="#06166a" font-family="Anuphan, Helvetica Neue, sans-serif">4</text><g filter="url(#shadow)"><circle cx="222" cy="126" r="9.5" fill="#fff"/></g><text x="222" y="130" text-anchor="middle" font-size="11.5" font-weight="700" fill="#06166a" font-family="Anuphan, Helvetica Neue, sans-serif">5</text><g filter="url(#shadow)"><circle cx="168" cy="162" r="9.5" fill="#fff"/></g><text x="168" y="166" text-anchor="middle" font-size="11.5" font-weight="700" fill="#06166a" font-family="Anuphan, Helvetica Neue, sans-serif">6</text>
+<rect width="320" height="196" filter="url(#grain)"/>
+</svg></body></html>
