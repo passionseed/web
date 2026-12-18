@@ -8,7 +8,7 @@ import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
 import { formatThaiDate } from "@/lib/content/shift-cohort";
 
 import { DeadlineLine } from "./DeadlineLine";
-import { RFW } from "./facts";
+import { RFW, startsLineTh } from "./facts";
 import { LaunchStage } from "./LaunchStage";
 import { BODY_FONT, ButtonFace, GHOST_BUTTON, MAIN_BUTTON, APPLY_LABEL } from "./parts";
 
@@ -16,7 +16,7 @@ import { BODY_FONT, ButtonFace, GHOST_BUTTON, MAIN_BUTTON, APPLY_LABEL } from ".
 function facts(): { value: string; label: string }[] {
   const rows = [{ value: `${RFW.weeks} สัปดาห์`, label: RFW.formatTh ?? "" }];
   if (RFW.startsOn)
-    rows.push({ value: `เริ่ม ${formatThaiDate(RFW.startsOn, false)}`, label: RFW.sessionTime ? `${RFW.sessionTime} น.` : "" });
+    rows.push({ value: `เริ่ม ${startsLineTh()}`, label: RFW.sessionTime ? `${RFW.sessionTime} น.` : "" });
   if (RFW.demoDayOn) rows.push({ value: "Demo Day", label: formatThaiDate(RFW.demoDayOn, false) });
   return rows;
 }

@@ -551,6 +551,18 @@
   font-weight: 600;
 }
 
+/* The two days a student can start on. */
+.dayStart {
+  box-shadow: inset 0 0 0 2px #fff;
+}
+
+/* New Year week: sessions not set yet (facts unsetFrom to unsetTo). */
+.week .dayUnset,
+.dayUnset {
+  border: 1px dashed rgba(255, 255, 255, 0.45);
+  color: rgba(255, 255, 255, 0.6);
+}
+
 .faq {
   margin-top: 1rem;
   border-top: 1px solid rgba(255, 255, 255, 0.18);
