@@ -6,7 +6,7 @@
   --line: var(--site-hair);
   --flare: var(--site-pink);
   --aurora: var(--site-amber);
-  --horizon: 200px;
+  --horizon: clamp(260px, 34svh, 320px);
   position: relative;
   overflow: hidden;
 }
@@ -16,8 +16,9 @@
   z-index: 1;
   display: flex;
   justify-content: center;
-  min-height: calc(100svh - var(--site-nav-h));
-  padding: 15rem 20px 4rem;
+  min-height: 100svh;
+  /* The copy starts on the dark ground below the sky. */
+  padding: calc(var(--horizon) + 1.5rem) 20px 4rem;
 }
 
 .copy {

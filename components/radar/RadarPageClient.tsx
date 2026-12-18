@@ -345,25 +345,25 @@ export function RadarPageClient({
         <SiteSky />
         <div className="site-wrap relative">
           <div
-            className="flex flex-col justify-start pb-16 pt-20 sm:pt-24"
+            className="flex flex-col justify-start pb-16 pt-24"
             style={{ minHeight: "var(--horizon)" }}
           >
-            <nav aria-label="Radar" className="mb-6 flex flex-wrap gap-2">
-              <Link href="/radar" aria-current="page" className="radar-mode">
-                Career Radar
-              </Link>
-              <Link href="/faculty-radar" className="radar-mode">
-                Faculty Gallery
-              </Link>
-            </nav>
             <h1 className="site-display" style={MISREG_TEXT}>
               Career Radar
             </h1>
           </div>
-          <p className="site-body site-muted max-w-2xl pb-8 pt-6 sm:text-lg">
+          <p className="site-body site-muted max-w-2xl pt-6 sm:text-lg">
             สำรวจสายอาชีพ ค้นหาสิ่งที่ใช่ และมองเห็นทิศทางของตัวเอง
             เลื่อนดูการ์ดเพื่อทำความรู้จักแต่ละเส้นทาง
           </p>
+          <nav aria-label="Radar" className="flex flex-wrap gap-2 pb-8 pt-5">
+            <Link href="/radar" aria-current="page" className="radar-mode">
+              Career Radar
+            </Link>
+            <Link href="/faculty-radar" className="radar-mode">
+              Faculty Gallery
+            </Link>
+          </nav>
         </div>
       </section>
 
@@ -494,10 +494,11 @@ const FieldTile = memo(function FieldTile({
       : primaryLabel.length > 28
         ? "text-xl sm:text-2xl"
         : "text-2xl sm:text-[1.75rem]";
+  // Flat, in the site's ink: the career's figure is the only art on the card.
   const cardStyle: RadarCardStyle = {
-    background: visual.background,
-    color: visual.textColor,
-    ...visual.dotStyle,
+    background: "var(--site-ink-raised)",
+    color: "var(--site-paper)",
+    border: "1px solid var(--site-hair)",
   };
 
   return (
@@ -505,11 +506,9 @@ const FieldTile = memo(function FieldTile({
       href={fieldHref}
       prefetch={false}
       data-radar-href={fieldHref}
-      className="radar-career-card group relative isolate block aspect-[4/5] w-full cursor-pointer overflow-visible rounded-lg text-left shadow-[0_18px_50px_rgba(0,0,0,0.28)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/60 sm:aspect-[3/5]"
+      className="radar-career-card group relative isolate block aspect-[4/5] w-full cursor-pointer overflow-hidden rounded-[10px] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--site-paper)] sm:aspect-[3/5]"
       style={cardStyle}
     >
-      <span className="radar-career-card__grain" aria-hidden="true" />
-
       <span className="radar-career-card__figure" aria-hidden="true">
         <Image
           src={visual.figure}
@@ -524,31 +523,27 @@ const FieldTile = memo(function FieldTile({
 
       <span
         className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-[62%]"
-        style={{ background: visual.scrim }}
+        style={{ background: "linear-gradient(to top, var(--site-ink-raised) 30%, transparent)" }}
         aria-hidden="true"
       />
 
       <span
         className="absolute inset-x-0 bottom-0 z-[110] block p-4 sm:p-5"
-        style={{ textShadow: visual.textShadow }}
       >
         <span
-          className={`block break-words font-radar-title font-normal leading-[0.9] ${titleSize}`}
+          className={`block break-words font-kodchasan font-bold leading-[1.05] ${titleSize}`}
         >
           {primaryLabel}
         </span>
-        <span className="mt-1 block line-clamp-2 font-radar-thai text-sm font-semibold leading-tight opacity-90">
+        <span className="site-muted mt-1 block line-clamp-2 font-bai-jamjuree text-sm leading-tight">
           {secondaryLabel}
         </span>
         <span className={`mt-3 grid gap-1.5 ${tags.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
           {tags.map((tag, index) => (
             <span
               key={`${tag}-${index}`}
-              className="min-w-0 truncate rounded-md border px-2 py-1 text-center font-mono text-xs font-bold"
-              style={{
-                borderColor: "currentColor",
-                backgroundColor: visual.tagBackground,
-              }}
+              className="min-w-0 truncate rounded-full px-2 py-1 text-center font-bai-jamjuree text-xs"
+              style={{ boxShadow: "inset 0 0 0 1px var(--site-hair)", color: "var(--site-muted)" }}
             >
               {tag}
             </span>

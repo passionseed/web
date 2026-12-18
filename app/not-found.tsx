@@ -10,10 +10,10 @@ export const metadata: Metadata = { title: "ไม่พบหน้านี้
 /** Any address that doesn't exist, in the site's look with its header and footer. */
 export default function NotFound() {
   return (
-    <SiteChrome src="not-found">
-      <main className="relative overflow-hidden" style={{ ["--horizon" as string]: "200px" }} lang="th">
+    <SiteChrome src="not-found" underNav>
+      <main className="relative overflow-hidden" style={{ ["--horizon" as string]: "clamp(260px, 34svh, 320px)" }} lang="th">
         <SiteSky />
-        <div className="site-wrap relative flex min-h-[calc(100svh-var(--site-nav-h))] flex-col justify-start pb-16 pt-60">
+        <div className="site-wrap relative flex min-h-[100svh] flex-col justify-start pb-16 pt-[calc(var(--horizon)+1.5rem)]">
           {/* NEW COPY for Big */}
           <h1 className="site-display">ไม่พบหน้านี้</h1>
           {/* NEW COPY for Big */}

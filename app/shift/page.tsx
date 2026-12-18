@@ -21,7 +21,7 @@ import { loadAlumniCalendar } from "@/lib/supabase/shift-alumni-calendar";
 import styles from "@/components/shift/shiftGallery.module.css";
 
 /** Where the sky's ground starts: the same horizon as /about. */
-const HORIZON = "clamp(400px, 62svh, 460px)";
+const HORIZON = "clamp(320px, 46svh, 380px)";
 
 /**
  * /shift: every SHIFT round in one place. Each card links to its own page
@@ -113,7 +113,7 @@ export default async function ShiftGalleryPage() {
         <section className="relative overflow-hidden" style={{ "--horizon": HORIZON } as CSSProperties}>
           <SiteSky />
           <div className="site-wrap relative">
-            <div className="flex flex-col justify-start pb-20 pt-20 sm:pb-24 sm:pt-24" style={{ minHeight: HORIZON }}>
+            <div className="flex flex-col justify-start pb-10 pt-20 sm:pt-24" style={{ minHeight: HORIZON }}>
               <p
                 aria-hidden="true"
                 className="font-kodchasan text-[clamp(72px,18vw,112px)] font-bold leading-none tracking-tight"
@@ -224,9 +224,9 @@ export default async function ShiftGalleryPage() {
             </Link>
           </section>
 
-          <div className={styles.footer}>
+          <p className="pb-6 pt-10">
             <a href="#rounds" className={styles.textLink}>กลับไปเลือกรุ่น <ArrowUpRight size={16} aria-hidden="true" /></a>
-          </div>
+          </p>
         </div>
       </div>
     </SiteChrome>

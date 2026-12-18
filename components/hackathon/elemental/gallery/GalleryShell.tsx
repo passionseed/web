@@ -3,31 +3,43 @@ import type { ReactNode } from "react";
 import { ELEMENT_CHAPTERS, type ElementKey } from "@/components/hackathon/elemental/media";
 import { EL } from "@/components/hackathon/poster/elemental/brand";
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
+import type { CSSProperties } from "react";
+
 import { SiteChrome } from "@/components/site/SiteChrome";
+import { SiteSky } from "@/components/site/SiteSky";
 
 /**
  * The gallery in the site's one look (components/site): the shared header
  * and footer, ink ground, Kodchasan headings and hairlines.
  */
-export function GalleryShell({ children }: { children: ReactNode }) {
+export function GalleryShell({ children, underNav = false }: { children: ReactNode; underNav?: boolean }) {
   return (
-    <SiteChrome src="gallery">
+    <SiteChrome src="gallery" underNav={underNav}>
       <main className="pb-20">{children}</main>
     </SiteChrome>
   );
 }
 
-/** The top of the gallery: the title, what it is and how many projects. */
+const HERO_HORIZON = "clamp(260px, 36svh, 320px)";
+
+/** The top of the gallery on the dawn sky (pass `underNav` to GalleryShell). */
 export function GalleryHero({ count }: { count: number }) {
   return (
-    <div className="site-wrap pb-10 pt-12 sm:pb-14 sm:pt-20">
-      <h1 className="site-display">ผลงาน Elemental</h1>
-      <p className="site-body site-muted mt-4 max-w-xl">ผลงานของทีมที่แก้ปัญหาสิ่งแวดล้อมตามธาตุ น้ำ ดิน ลม ไฟ และอีเธอร์</p>
-      {count > 0 && (
-        // NEW COPY for Big
-        <p className="site-muted mt-2 text-[15px]">ทั้งหมด {count} ชิ้น</p>
-      )}
-    </div>
+    <section className="relative overflow-hidden" style={{ "--horizon": HERO_HORIZON } as CSSProperties}>
+      <SiteSky />
+      <div className="site-wrap relative">
+        <div className="flex flex-col justify-start pt-24 sm:pt-28" style={{ minHeight: HERO_HORIZON }}>
+          <h1 className="site-display">ผลงาน Elemental</h1>
+        </div>
+        <div className="pb-10 pt-6 sm:pb-14">
+          <p className="site-body site-muted max-w-xl">ผลงานของทีมที่แก้ปัญหาสิ่งแวดล้อมตามธาตุ น้ำ ดิน ลม ไฟ และอีเธอร์</p>
+          {count > 0 && (
+            // NEW COPY for Big
+            <p className="site-muted mt-2 text-[15px]">ทั้งหมด {count} ชิ้น</p>
+          )}
+        </div>
+      </div>
+    </section>
   );
 }
 
