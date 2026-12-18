@@ -1,6 +1,7 @@
 import { RadarLandingBeacon } from "@/components/radar/RadarLandingBeacon";
 import { RadarPageClient } from "@/components/radar/RadarPageClient";
 import { RecentReelsStrip } from "@/components/radar/RecentReelsStrip";
+import { SiteChrome } from "@/components/site/SiteChrome";
 import type { Database } from "@/lib/supabase/database.types";
 import { isRadarPreview, radarReadClient } from "@/lib/radar/preview";
 import { getCachedRecentRadarReels } from "@/lib/radar/recent-reels";
@@ -52,17 +53,17 @@ export default async function RadarPage({
   });
 
   return (
-    <>
+    <SiteChrome src="radar" underNav>
       {/* Hub visit and utm capture run in the browser; the server never reads utm. */}
       <RadarLandingBeacon />
-      {/* Students arriving from a plan are mid-task; the reel strip is for social arrivals. */}
-      {from === "plan" ? null : <RecentReelsStrip reels={recentReels} />}
       <RadarPageClient
         initialFields={gridFields}
         initialCollections={(collectionsResult.data || []) as RadarCollection[]}
         initialError={error ? "Radar request failed" : null}
         fromPlan={from === "plan"}
+        // Students arriving from a plan are mid-task; the reel strip is for social arrivals.
+        reels={from === "plan" ? null : <RecentReelsStrip reels={recentReels} />}
       />
-    </>
+    </SiteChrome>
   );
 }

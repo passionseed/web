@@ -16,12 +16,19 @@ export const metadata: Metadata = {
 
 /** The public gallery (Angpao, 2026-12-10): only hand-ins staff approved. */
 export default async function ElementalGalleryPage() {
-  const entries = await listGallery();
+  // A database error keeps the page (header, Demo Day photos, footer) and says
+  // so, instead of the bare error screen.
+  const entries = await listGallery().catch((error: unknown) => {
+    console.error("[gallery] list failed:", error);
+    return null;
+  });
   return (
-    <GalleryShell>
-      <GalleryHero count={entries.length} />
+    <GalleryShell underNav>
+      <GalleryHero count={entries?.length ?? 0} />
       <DemoDayPhotos />
-      {entries.length === 0 ? (
+      {entries === null ? (
+        <GalleryEmpty failed />
+      ) : entries.length === 0 ? (
         <GalleryEmpty />
       ) : (
         <GalleryGrid entries={entries} basePath="/hackathon/elemental/gallery" />

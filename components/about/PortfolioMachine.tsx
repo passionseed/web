@@ -280,9 +280,9 @@ function NotebookPage({ copy, name }: { copy: Copy; name: string }) {
       <span
         aria-hidden="true"
         className="pointer-events-none absolute bottom-0 right-0 h-6 w-[40%] rotate-[2.5deg] rounded-[50%]"
-        style={{ background: "radial-gradient(ellipse at 72% 62%, rgba(0,0,0,0.82) 0%, rgba(0,0,0,0) 75%)", filter: "blur(5px)" }}
+        style={{ background: "radial-gradient(ellipse at 72% 62%, rgba(0,0,0,0.82) 0%, rgba(0,0,0,0) 75%)" }}
       />
-      <div className="relative" style={{ filter: "drop-shadow(5px 14px 12px rgba(0,0,0,0.6))" }}>
+      <div className="relative">
         {/* Torn-edge fibres: a pale white paper core peeking 2px along the tear. */}
         <span
           aria-hidden="true"

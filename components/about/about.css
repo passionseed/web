@@ -39,16 +39,18 @@
 
 /* ---------- Materials ---------- */
 
-/* Uncoated paper: warm, with a little fibre running across the sheet. */
+/* Uncoated paper: warm, with a little fibre running across the sheet.
+   The noise tiles are pre-rendered (public/about/*.webp): live SVG noise
+   made Safari drop frames while scrolling. */
 .about-paper {
   background-color: #f5efe0;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.035 0.9' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0.42  0 0 0 0 0.36  0 0 0 0 0.28  0 0 0 0.16 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E"), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' seed='9'/%3E%3CfeColorMatrix values='0 0 0 0 0.3  0 0 0 0 0.26  0 0 0 0 0.2  0 0 0 0.09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  background-image: url("/about/fibre.webp"), url("/about/speck.webp");
 }
 
 /* Rubber-stamp ink: the pad never inks the rubber evenly. */
 .about-ink {
-  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='i'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' seed='2'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  3.2 0 0 0 -0.62'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23i)'/%3E%3C/svg%3E");
-  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='i'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' seed='2'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  3.2 0 0 0 -0.62'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23i)'/%3E%3C/svg%3E");
+  -webkit-mask-image: url("/about/ink.webp");
+  mask-image: url("/about/ink.webp");
   -webkit-mask-size: 150px;
   mask-size: 150px;
 }
@@ -59,7 +61,7 @@
   height: 22px;
   width: 86px;
   background: linear-gradient(180deg, rgba(247, 238, 205, 0.8), rgba(231, 219, 178, 0.74));
-  background-image: linear-gradient(180deg, rgba(247, 238, 205, 0.8), rgba(231, 219, 178, 0.74)), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' seed='9'/%3E%3CfeColorMatrix values='0 0 0 0 0.3  0 0 0 0 0.26  0 0 0 0 0.2  0 0 0 0.09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  background-image: linear-gradient(180deg, rgba(247, 238, 205, 0.8), rgba(231, 219, 178, 0.74)), url("/about/speck.webp");
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.22);
   clip-path: polygon(0 10%, 4% 0, 96% 6%, 100% 18%, 97% 34%, 100% 52%, 96% 70%, 100% 86%, 95% 100%, 5% 95%, 0 82%, 3% 64%, 0 46%, 4% 28%);
 }
@@ -146,8 +148,8 @@
   background-image:
     linear-gradient(90deg, transparent 84px, rgba(255, 72, 176, 0.5) 84px, rgba(255, 72, 176, 0.5) 85.5px, transparent 85.5px),
     repeating-linear-gradient(180deg, transparent 0, transparent calc(var(--rule) - 1px), rgba(0, 120, 191, 0.22) calc(var(--rule) - 1px), rgba(0, 120, 191, 0.22) var(--rule)),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.035 0.9' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0.42  0 0 0 0 0.36  0 0 0 0 0.28  0 0 0 0.16 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E"),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' seed='9'/%3E%3CfeColorMatrix values='0 0 0 0 0.3  0 0 0 0 0.26  0 0 0 0 0.2  0 0 0 0.09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+    url("/about/fibre.webp"),
+    url("/about/speck.webp");
   background-position: 0 0, 0 14px, 0 0, 0 0;
 }
 .about-hand {
@@ -378,13 +380,13 @@
 }
 
 /* The object you pick up lifts off the table. */
+/* No drop-shadow filter: Safari repaints it on scroll. The contact shadow
+   under each object (a gradient) does the grounding. */
 .about-object {
-  transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1), filter 220ms ease-out;
-  filter: drop-shadow(3px 8px 8px rgba(0, 0, 0, 0.55));
+  transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 [aria-checked="true"] > .about-object {
   transform: translateY(-6px) rotate(var(--lift-r, -1deg));
-  filter: drop-shadow(8px 20px 16px rgba(0, 0, 0, 0.6));
 }
 
 /* ---------- The group chat ---------- */
@@ -515,7 +517,6 @@
   from {
     opacity: 0;
     transform: perspective(400px) rotateX(-70deg);
-    filter: blur(3px);
   }
   to {
     opacity: 1;

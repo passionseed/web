@@ -85,7 +85,7 @@ export default async function LoginPage({
   }
 
   return (
-    <SiteChrome src="login">
+    <SiteChrome src="login" underNav>
       <main className={styles.scene} lang="th">
         <SiteSky />
         <div className={styles.inner}>

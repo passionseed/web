@@ -104,7 +104,7 @@ export function ShiftCohortCard({
 
         <div className={styles.roundActions}>
           {status === "open" && (
-            <ShiftApplyButton href={cohort.applyUrl} location={`gallery_${cohort.round}`} className={styles.apply}>
+            <ShiftApplyButton href={cohort.applyUrl} location={`gallery_${cohort.round}`} className={`${styles.apply} site-lead`}>
               สมัครรุ่นนี้
             </ShiftApplyButton>
           )}
