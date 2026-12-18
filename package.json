@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
+    "check:chrome": "tsx scripts/site-check/chrome.ts",
+    "check:scroll": "tsx scripts/site-check/scroll.ts",
+    "check:sheet": "tsx scripts/site-check/sheet.ts",
     "dev": "next dev --turbopack -H 0.0.0.0 -p 3000",
     "dev:prod": "dotenv -e .env.production -o -- next dev --turbopack -H 0.0.0.0 -p 3000",
     "dev:local": "next dev --turbopack -H 0.0.0.0 -p 3000",
@@ -241,6 +244,7 @@
     "jest": "^30.5.2",
     "jest-environment-jsdom": "^30.5.2",
     "p-limit": "^4.0.0",
+    "playwright": "1.59.1",
     "postcss": "^8.5.34",
     "sharp": "^0.35.5",
     "tailwindcss": "^3.4.19",
