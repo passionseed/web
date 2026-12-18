@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { trirong } from "@/components/hackathon/elemental/fonts";
 
-import { RFW, maybeThaiDate, priceLine } from "./facts";
+import { RFW, maybeThaiDate, priceLine, startsLineTh } from "./facts";
 import { BODY_FONT, ButtonFace, Fact, GHOST_BUTTON, Headline, Kicker, LINE, MAIN_BUTTON, Row, Section, TEXT_LINK, APPLY_LABEL } from "./parts";
 import { RfwTracker } from "./RfwTracker";
 
@@ -33,7 +33,7 @@ export function RfwParentPage() {
       <Section track="facts">
         <ul className={`border-t ${LINE}`}>
           <Row label="เริ่ม">
-            <Fact value={maybeThaiDate(RFW.startsOn)} />
+            <Fact value={startsLineTh(true)} />
           </Row>
           <Row label="เจอกันวันไหน">
             <Fact value={RFW.scheduleTh} />

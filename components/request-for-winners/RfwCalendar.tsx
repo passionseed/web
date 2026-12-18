@@ -1,9 +1,8 @@
 import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
 
-import { formatThaiDate } from "@/lib/content/shift-cohort";
 
-import { RFW } from "./facts";
-import { buildCalendar, monthRange, sessionCount, type CalendarDay } from "./journey";
+import { RFW, startsLineTh } from "./facts";
+import { buildCalendar, monthRange, sessionsLineTh, type CalendarDay } from "./journey";
 import { BODY_FONT, Section, SectionTitle } from "./parts";
 
 const WEEKDAYS = ["จ", "อ", "พ", "พฤ", "ศ", "ส", "อา"];
@@ -52,21 +51,21 @@ function Cell({ day }: { day: CalendarDay }) {
 export function RfwCalendar() {
   const weeks = buildCalendar();
   if (!weeks) return null;
-  const sessions = sessionCount(weeks);
+  const sessions = sessionsLineTh(weeks);
   return (
     <Section track="calendar">
       <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] lg:gap-16">
         <div>
           <SectionTitle>เจอกันวันไหน</SectionTitle>
           <p className="mt-6 text-base leading-relaxed text-[#e8e3d9] sm:text-lg" style={{ fontFamily: BODY_FONT }}>
-            {sessions} ครั้ง {RFW.scheduleTh}
+            {sessions} {RFW.scheduleTh}
             {RFW.formatTh ? ` ${RFW.formatTh}` : ""}
           </p>
           <ul className="mt-8 space-y-3 text-sm text-[#e8e3d9]" style={{ fontFamily: BODY_FONT }}>
             {RFW.startsOn && (
               <li className="flex items-center gap-3">
                 <span aria-hidden="true" className="block h-3 w-5" style={{ boxShadow: `inset 0 0 0 1px ${EL.toxicCyan}` }} />
-                ครั้งแรก {formatThaiDate(RFW.startsOn)}
+                วันเริ่ม {startsLineTh()}
               </li>
             )}
             <li className="flex items-center gap-3">
@@ -84,7 +83,7 @@ export function RfwCalendar() {
           </ul>
         </div>
 
-        <div role="img" aria-label={`ปฏิทิน ${sessions} ครั้ง และ Demo Day`}>
+        <div role="img" aria-label={`ปฏิทิน ${sessions} และ Demo Day`}>
           <p className="mb-4 text-sm text-[#e8e3d9]/80" style={{ fontFamily: EL_FONT.mono }}>
             {monthRange(weeks)}
           </p>
@@ -110,6 +109,14 @@ export function RfwCalendar() {
                   style={{ fontFamily: BODY_FONT }}
                 >
                   {RFW.breakLabelTh}
+                </span>
+              )}
+              {week.isUnset && (
+                <span
+                  className="pointer-events-none absolute inset-x-0 bottom-0.5 text-center text-[11px] leading-none text-[#e8e3d9] sm:bottom-2 sm:text-sm"
+                  style={{ fontFamily: BODY_FONT }}
+                >
+                  {RFW.unsetLabelTh}
                 </span>
               )}
             </div>

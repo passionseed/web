@@ -1,12 +1,15 @@
 import { trirong } from "@/components/hackathon/elemental/fonts";
 
-import { RFW, maybeThaiDate } from "./facts";
+import { RFW, maybeThaiDate, startsLineTh } from "./facts";
 import { BODY_FONT, ButtonFace, Fact, Headline, Kicker, LINE, MAIN_BUTTON, Row, Section, TEXT_LINK } from "./parts";
 import { RfwTracker } from "./RfwTracker";
 
-/** "จันทร์ 4 ม.ค. 2570 เวลา 19:00 น.", or null while the start date is unknown. */
+/**
+ * "จันทร์ 21 ธ.ค. 2569 หรือ จันทร์ 4 ม.ค. 2570 เวลา 19:00 น.", or null while the start date is unknown.
+ * Both days, because the page doesn't know which one a member picked.
+ */
 export function firstSessionLine(): string | null {
-  const day = maybeThaiDate(RFW.startsOn);
+  const day = startsLineTh(true);
   if (!day) return null;
   return RFW.sessionTime ? `${day} เวลา ${RFW.sessionTime} น.` : day;
 }

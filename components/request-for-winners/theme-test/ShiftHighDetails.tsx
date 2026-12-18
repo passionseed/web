@@ -18,8 +18,8 @@ import type { ReactNode } from "react";
 import { formatThaiDate } from "@/lib/content/shift-cohort";
 
 import { DeadlineLine } from "../DeadlineLine";
-import { RFW, SOON_TH, priceLine } from "../facts";
-import { buildCalendar, monthRange, sessionCount, type CalendarDay } from "../journey";
+import { RFW, SOON_TH, priceLine, startsLineTh } from "../facts";
+import { buildCalendar, monthRange, sessionsLineTh, type CalendarDay } from "../journey";
 import { questions } from "../RfwQuestions";
 
 import { ShiftHighWhy } from "./ShiftHighWhy";
@@ -110,7 +110,7 @@ function Starts() {
       <div className={styles.starts}>
         <div className={styles.start} style={RFW.secondStartsOn ? undefined : { gridColumn: "1 / -1" }}>
           <StartArt newYear={!RFW.secondStartsOn} />
-          <p className={styles.startLabel}>{RFW.secondStartsOn ? "เริ่มก่อนปีใหม่" : "เริ่มหลังปีใหม่ พร้อมกันทุกทีม"}</p>
+          <p className={styles.startLabel}>{RFW.secondStartsOn ? "เริ่มก่อนปีใหม่" : "เริ่มพร้อมกันทุกทีม"}</p>
           <p className={styles.statBig}>{formatThaiDate(RFW.startsOn, false)}</p>
           <p className={styles.startLine}>
             เริ่ม {formatThaiDate(RFW.startsOn)}
@@ -121,13 +121,13 @@ function Starts() {
         {RFW.secondStartsOn && (
           <div className={styles.start}>
             <StartArt newYear />
-            <p className={styles.startLabel}>เริ่มหลังปีใหม่</p>
+            <p className={styles.startLabel}>เข้าร่วมหลังปีใหม่</p>
             <p className={styles.statBig}>{formatThaiDate(RFW.secondStartsOn, false)}</p>
             <p className={styles.startLine}>
               เริ่ม {formatThaiDate(RFW.secondStartsOn)}
-              {RFW.secondEndsOn && <> ถึง {formatThaiDate(RFW.secondEndsOn)}</>}
+              {RFW.secondEndsOn ? <> ถึง {formatThaiDate(RFW.secondEndsOn)}</> : RFW.demoDayOn && <> ถึง Demo Day {formatThaiDate(RFW.demoDayOn)}</>}
             </p>
-            <p className={styles.startSoon}>Demo Day {SOON_TH}</p>
+            {!RFW.secondEndsOn && !RFW.demoDayOn && <p className={styles.startSoon}>Demo Day {SOON_TH}</p>}
           </div>
         )}
       </div>
@@ -182,7 +182,7 @@ function spanWeeks(from: string, to: string): { iso: string; day: number; inside
 function Calendar() {
   const weeks = buildCalendar();
   if (!weeks) return null;
-  const sessions = sessionCount(weeks);
+  const sessions = sessionsLineTh(weeks);
   const second = RFW.secondStartsOn && RFW.secondEndsOn ? spanWeeks(RFW.secondStartsOn, RFW.secondEndsOn) : null;
   return (
     <section className={styles.card}>
@@ -191,12 +191,12 @@ function Calendar() {
         เจอกันวันไหน
       </h2>
 
-      {RFW.startsOn && <h3 className={styles.calTitle}>เริ่ม {formatThaiDate(RFW.startsOn)}</h3>}
+      {RFW.startsOn && <h3 className={styles.calTitle}>เริ่ม {startsLineTh()}</h3>}
       <p className={styles.body}>
-        {sessions} ครั้ง {RFW.scheduleTh}
+        {sessions} {RFW.scheduleTh}
         {RFW.formatTh ? ` ${RFW.formatTh}` : ""}
       </p>
-      <div className={styles.cal} role="img" aria-label={`ปฏิทิน ${sessions} ครั้ง และ Demo Day`}>
+      <div className={styles.cal} role="img" aria-label={`ปฏิทิน ${sessions} และ Demo Day`}>
         <p className={styles.calMonth}>{monthRange(weeks)}</p>
         <Weekdays />
         {weeks.map((week) => (
@@ -205,6 +205,7 @@ function Calendar() {
               <Cell key={day.iso} day={day} />
             ))}
             {week.isBreak && <span className={styles.calBreakLabel}>{RFW.breakLabelTh}</span>}
+            {week.isUnset && <span className={styles.calBreakLabel}>{RFW.unsetLabelTh}</span>}
           </div>
         ))}
       </div>
@@ -216,7 +217,7 @@ function Calendar() {
         {RFW.startsOn && (
           <li>
             <i className={styles.legendStart} aria-hidden="true" />
-            ครั้งแรก {formatThaiDate(RFW.startsOn)}
+            วันเริ่ม {startsLineTh()}
           </li>
         )}
         <li>

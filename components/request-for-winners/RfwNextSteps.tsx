@@ -1,4 +1,4 @@
-import { RFW, maybeThaiDate, priceLine } from "./facts";
+import { RFW, maybeThaiDate, priceLine, startsLineTh } from "./facts";
 import { RfwParentShare } from "./RfwParentShare";
 
 /**
@@ -12,7 +12,7 @@ export function rfwNextSteps(): string[] {
   const pay = price
     ? `ตกลงเข้าร่วมแล้ว ทีมส่ง QR PromptPay ให้ทาง LINE ค่าเข้าร่วม ${price} ตลอด ${RFW.weeks} สัปดาห์ จ่ายครั้งเดียว`
     : "ตกลงเข้าร่วมแล้ว ทีมส่ง QR PromptPay ให้ทาง LINE";
-  const start = maybeThaiDate(RFW.startsOn);
+  const start = startsLineTh(true);
   const first = start
     ? `จ่ายแล้วได้ลิงก์เข้า Discord เจอกันครั้งแรก ${start}${RFW.sessionTime ? ` เวลา ${RFW.sessionTime} น.` : ""}`
     : "จ่ายแล้วได้ลิงก์เข้า Discord";
