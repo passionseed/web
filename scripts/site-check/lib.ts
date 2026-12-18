@@ -22,6 +22,10 @@ export function launch(engine: Engine) {
           "--disable-backgrounding-occluded-windows",
           "--disable-renderer-backgrounding",
           "--disable-background-timer-throttling",
+          // SITE_CHECK_GPU=1 draws WebGL on this machine's GPU, as a phone
+          // would. Without it headless Chromium uses SwiftShader, which draws
+          // on the throttled CPU and fails any live 3D scene.
+          ...(process.env.SITE_CHECK_GPU === "1" ? ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"] : []),
         ],
       });
 }

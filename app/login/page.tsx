@@ -33,7 +33,12 @@ const LOGIN_GLOBE = {
   zoom: 1.35,
   seconds: 7,
   tint: 0.55,
-  drift: 1,
+  // Still, so the canvas can stop drawing once Bangkok's rings have faded.
+  drift: 0,
+  settle: true,
+  // No starfield in a daytime sky, and fewer pixels to draw on dense screens.
+  stars: false,
+  maxDpr: 1.25,
   // Quiet rings that stop soon after arriving, so the beacon marks Bangkok
   // without pulling the eye off the sign-in buttons.
   rings: 0.4,
