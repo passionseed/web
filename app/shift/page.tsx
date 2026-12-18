@@ -113,7 +113,7 @@ export default async function ShiftGalleryPage() {
         <section className="relative overflow-hidden" style={{ "--horizon": HORIZON } as CSSProperties}>
           <SiteSky />
           <div className="site-wrap relative">
-            <div className="flex flex-col justify-center pb-20 pt-24 sm:pb-24" style={{ minHeight: HORIZON }}>
+            <div className="flex flex-col justify-start pb-20 pt-20 sm:pb-24 sm:pt-24" style={{ minHeight: HORIZON }}>
               <p
                 aria-hidden="true"
                 className="font-kodchasan text-[clamp(72px,18vw,112px)] font-bold leading-none tracking-tight"

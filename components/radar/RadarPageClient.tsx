@@ -345,7 +345,7 @@ export function RadarPageClient({
         <SiteSky />
         <div className="site-wrap relative">
           <div
-            className="flex flex-col justify-center pb-16 pt-24"
+            className="flex flex-col justify-start pb-16 pt-20 sm:pt-24"
             style={{ minHeight: "var(--horizon)" }}
           >
             <nav aria-label="Radar" className="mb-6 flex flex-wrap gap-2">

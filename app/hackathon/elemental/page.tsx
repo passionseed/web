@@ -154,7 +154,7 @@ export default async function ElementalPage({ searchParams }: { searchParams: Se
           <section className="relative overflow-hidden" style={{ "--horizon": HORIZON } as CSSProperties}>
             <SiteSky />
             <div className="site-wrap relative">
-              <div className="flex flex-col items-center justify-center pb-10 pt-28 text-center" style={{ minHeight: HORIZON }}>
+              <div className="flex flex-col items-center justify-start pb-10 pt-24 text-center sm:pt-28" style={{ minHeight: HORIZON }}>
                 <h1 className="site-display">{ELEMENTAL.edition} Hackathon</h1>
                 <p className="mt-3 font-kodchasan text-xl font-bold sm:text-2xl">{thaiDateLine()}</p>
               </div>

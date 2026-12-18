@@ -208,7 +208,7 @@ export function DoorPicker({ copy }: { copy: Copy }) {
           className="relative z-20 mx-auto -mt-[11px] w-[92%]"
           style={{ clipPath: "inset(0 -80px -80px -80px)" }}
         >
-          <div key={picked} className="about-feed" style={{ filter: "drop-shadow(5px 14px 12px rgba(0,0,0,0.6))" }}>
+          <div key={picked} className="about-feed">
             <article className="about-ticket about-paper relative rounded-b-[10px]" style={{ color: BLACK }}>
               {/* Shadow cast by the dispenser lip onto the top of the ticket. */}
               <span

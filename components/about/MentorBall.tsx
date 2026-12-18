@@ -31,7 +31,7 @@ export function MentorBall({ copy }: { copy: typeof ABOUT_CHOOSE }) {
           <span
             aria-hidden="true"
             className="absolute -bottom-1 left-[53%] h-2.5 w-[46%] -translate-x-1/2 rounded-[50%]"
-            style={{ background: "rgba(0,0,0,0.85)", filter: "blur(3px)" }}
+            style={{ background: "radial-gradient(ellipse at center, rgba(0,0,0,0.8) 0%, rgba(0,0,0,0.45) 45%, rgba(0,0,0,0) 72%)" }}
           />
           <span key={`shake-${asked}`} className={`relative block ${asked > 0 ? "about-shake" : ""}`}>
             <span className="about-ball relative block aspect-square w-full rounded-full transition-transform duration-150">
@@ -57,7 +57,7 @@ export function MentorBall({ copy }: { copy: typeof ABOUT_CHOOSE }) {
                     viewBox="0 0 100 88"
                     className="block w-full"
                     aria-hidden="true"
-                    style={asked === 0 ? { opacity: 0.35, filter: "blur(0.6px)" } : undefined}
+                    style={asked === 0 ? { opacity: 0.35 } : undefined}
                   >
                     <defs>
                       <linearGradient id="about-die" x1="0" y1="0" x2="0" y2="1">

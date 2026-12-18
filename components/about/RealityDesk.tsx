@@ -184,8 +184,7 @@ export function RealityDesk({ copy }: { copy: Copy }) {
               aria-hidden="true"
               className="pointer-events-none absolute -bottom-1 left-1/2 h-2 w-[90%] rounded-[50%]"
               style={{
-                background: "rgba(0,0,0,0.82)",
-                filter: "blur(3px)",
+                background: "radial-gradient(ellipse at center, rgba(0,0,0,0.8) 0%, rgba(0,0,0,0.45) 45%, rgba(0,0,0,0) 72%)",
                 transform: "translateX(calc(-50% + 4px))",
               }}
             />
