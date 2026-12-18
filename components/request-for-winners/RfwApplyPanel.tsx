@@ -1,11 +1,10 @@
 "use client";
 
 import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
-import { formatThaiDate } from "@/lib/content/shift-cohort";
 
 import type { ApplyWay } from "./applyDraft";
 import { DeadlineLine } from "./DeadlineLine";
-import { RFW, priceLine } from "./facts";
+import { RFW, priceLine, startsLineTh } from "./facts";
 import { BODY_FONT } from "./parts";
 import { RfwQuickForm } from "./RfwQuickForm";
 
@@ -20,7 +19,7 @@ const STEPS = ["กรอกชื่อกับเบอร์", "สแกน
 
 /** "4 สัปดาห์ · เริ่ม จ. 4 ม.ค. · จ่ายครั้งเดียวผ่าน PromptPay" */
 function offerLine(): string {
-  return [`${RFW.weeks} สัปดาห์`, RFW.startsOn && `เริ่ม ${formatThaiDate(RFW.startsOn)}`, RFW.payTh].filter(Boolean).join(" · ");
+  return [`${RFW.weeks} สัปดาห์`, RFW.startsOn && `เริ่ม ${startsLineTh()}`, RFW.payTh].filter(Boolean).join(" · ");
 }
 
 /** The price, what it covers and the three steps. */

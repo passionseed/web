@@ -24,13 +24,16 @@ import { formatThaiDate } from "@/lib/content/shift-cohort";
  *   then "all of it"). PassionSeed keeps no profit from Elemental.
  * - Made public by Big, 2026-11-22.
  *
- * - Schedule: one start for everyone, Monday 4 January 2027 (Big, 2026-12-17;
- *   it replaces 21 December, which fell in midterm week, and the choice of two
- *   starts). Online on Discord every Monday, Wednesday and Saturday at 19:00,
- *   last session Wednesday 27 January, a pause for TGAT/TPAT (30 January to
- *   1 February), then Demo Day Saturday 6 February. That keeps the 4 weeks and
- *   11 sessions students were sold. ฿499 for the 4 weeks, paid by PromptPay
- *   (Big, 2026-12-14).
+ * - Schedule: two ways in (Big, 2026-12-18: "21dec will run, and 4jan will
+ *   joins"; brain decisions/log.md, it replaces one start on 4 January).
+ *   Round 1 starts Monday 21 December 2026; students who can't start then join
+ *   on Monday 4 January 2027. Online on Discord every Monday, Wednesday and
+ *   Saturday at 19:00 (Big, 2026-12-14). From 4 January: 11 sessions to
+ *   Wednesday 27 January, a pause for TGAT/TPAT (30 January to 1 February),
+ *   then Demo Day Saturday 6 February (Big, 2026-12-17). Whether the New Year
+ *   week (28 December to 3 January) has sessions is (fill in): the 14 December
+ *   plan skipped it, and that plan's break was replaced on 17 December.
+ *   ฿499 for the 4 weeks, paid by PromptPay (Big, 2026-12-14).
  *
  * Every `null` is still "(fill in)" in the brain. The page shows it as
  * "announced soon" until someone sets it here. Never guess one.
@@ -46,15 +49,27 @@ export const RFW = {
    * (brain decisions/log.md, 2026-11-27).
    */
   closesOn: null as string | null,
-  /** First day of the 4 weeks, the same for everyone (Big, 2026-12-17). */
-  startsOn: "2027-01-04" as string | null,
+  /** First session of round 1 (Big, 2026-12-18). */
+  startsOn: "2026-12-21" as string | null,
   /** Demo day date: the first Saturday after TGAT/TPAT, once the 4 weeks are done. */
   demoDayOn: "2027-02-06" as string | null,
   /** What teams do on Demo Day, in Thai: pitch to real investors (Big, 2026-12-16). */
   demoDayTh: "นำเสนอให้นักลงทุนจริงฟัง" as string | null,
-  /** A second start a student can choose instead. None: everyone starts together (Big, 2026-12-17). */
-  secondStartsOn: null as string | null,
+  /**
+   * The other day a student can join instead (Big, 2026-12-18). It is the same round: from here both
+   * groups meet together, with the same Demo Day, so it has no end of its own.
+   */
+  secondStartsOn: "2027-01-04" as string | null,
   secondEndsOn: null as string | null,
+  /**
+   * Days whose sessions are not set yet: the New Year week. (fill in) Until someone sets them, the
+   * calendar shows no session in them and says they are announced soon. Set both to null once decided,
+   * and add the days to `breakFrom`/`breakTo` or leave them as sessions.
+   */
+  unsetFrom: "2026-12-28" as string | null,
+  unsetTo: "2027-01-03" as string | null,
+  /** What the calendar calls those days, in Thai. */
+  unsetLabelTh: "ช่วงปีใหม่ ประกาศเร็ว ๆ นี้",
   /**
    * What the team does for students in the 4 weeks (Angpao, 2026-12-16): mentor sessions 3 times a
    * week, frameworks as tools to think with, and in mentor time students give their update and learn
@@ -95,7 +110,7 @@ export const RFW = {
   payTh: "จ่ายครั้งเดียวผ่าน PromptPay" as string | null,
   /** When the group meets, in Thai. */
   scheduleTh:
-    "ทุกวันจันทร์ พุธ และเสาร์ 19:00 น. ถึงวันพุธที่ 27 ม.ค. แล้วหยุดช่วงสอบ TGAT/TPAT ก่อน Demo Day" as
+    "ทุกวันจันทร์ พุธ และเสาร์ 19:00 น. ช่วงปีใหม่ประกาศเร็ว ๆ นี้ เจอกันถึงวันพุธที่ 27 ม.ค. แล้วหยุดช่วงสอบ TGAT/TPAT ก่อน Demo Day" as
       | string
       | null,
   /** Days the group meets, 0 = Sunday (Big, 2026-12-14: Monday, Wednesday, Saturday). */
@@ -128,6 +143,16 @@ export const RFW = {
    */
   applyUrl: "/shift/high" as string | null,
 } as const;
+
+/**
+ * "21 ธ.ค. หรือ 4 ม.ค.": the days a student can start, short. Null while the first is unknown.
+ * Pass `true` for weekdays and years ("จันทร์ 21 ธ.ค. 2569 หรือ จันทร์ 4 ม.ค. 2570").
+ */
+export function startsLineTh(long = false): string | null {
+  const fmt = (iso: string) => (long ? thaiDateWithYear(iso) : formatThaiDate(iso, false));
+  if (!RFW.startsOn) return null;
+  return RFW.secondStartsOn ? `${fmt(RFW.startsOn)} หรือ ${fmt(RFW.secondStartsOn)}` : fmt(RFW.startsOn);
+}
 
 /** Shown wherever a fact is still unknown. */
 export const SOON_TH = "ประกาศเร็ว ๆ นี้";

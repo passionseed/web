@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import { RFW_PAGES } from "@/lib/shift/rfwFunnel";
 
-import { RFW, maybeThaiDate, priceLine } from "./facts";
+import { RFW, priceLine, startsLineTh } from "./facts";
 import { currentRfwSource, trackRfw } from "./rfwTrack";
 
 /** The parent page link, tagged so the admin funnel can see parents arriving from a share. */
@@ -22,7 +22,7 @@ export function parentShareText(): string {
     `${RFW.name} (SHIFT High) ของ PassionSeed`,
     `บ่มเพาะ ${RFW.weeks} สัปดาห์`,
     RFW.formatTh,
-    RFW.startsOn && `เริ่ม ${maybeThaiDate(RFW.startsOn)}`,
+    RFW.startsOn && `เริ่ม ${startsLineTh(true)}`,
     priceLine(RFW.priceBaht) && `ค่าเข้าร่วม ${priceLine(RFW.priceBaht)}${RFW.payTh ? ` ${RFW.payTh}` : ""}`,
   ].filter(Boolean);
   return `${parts.join(" · ")}\nรายละเอียดสำหรับผู้ปกครอง:`;
