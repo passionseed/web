@@ -5,9 +5,8 @@ import "./site.css";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import type { User } from "@supabase/supabase-js";
-import { Menu, X } from "lucide-react";
 
 import { LeadButton } from "@/components/home/LeadButton";
 import { UserNav } from "@/components/user-nav";
@@ -49,12 +48,31 @@ function AccountLink({ user }: { user: User | null }) {
   );
 }
 
-function MobileMenu({ user, cta, pathname, onClose }: { user: User | null; cta: LeadCta; pathname: string; onClose: () => void }) {
+/**
+ * The phone menu stays mounted so it can animate both ways: a glass sheet that
+ * grows out of the menu circle, then the rows rise in one after another.
+ * Closed, it is clipped to the circle, hidden and inert.
+ */
+function MobileMenu({
+  open,
+  user,
+  cta,
+  pathname,
+  onClose,
+}: {
+  open: boolean;
+  user: User | null;
+  cta: LeadCta;
+  pathname: string;
+  onClose: () => void;
+}) {
+  let i = 0;
+  const step = () => ({ "--i": i++ }) as CSSProperties;
   return (
-    <div className="site-menu md:hidden" id="site-menu">
+    <div className="site-menu md:hidden" id="site-menu" data-open={open} inert={!open}>
       <ul className="flex flex-col">
         {SITE_NAV_LINKS.map((link) => (
-          <li key={link.href}>
+          <li key={link.href} className="site-menu-item" style={step()}>
             <Link
               href={link.href}
               onClick={onClose}
@@ -65,7 +83,7 @@ function MobileMenu({ user, cta, pathname, onClose }: { user: User | null; cta: 
             </Link>
           </li>
         ))}
-        <li className={user ? "pt-5" : undefined}>
+        <li className={`site-menu-item ${user ? "pt-5" : ""}`} style={step()}>
           {user ? (
             <UserNav user={user} />
           ) : (
@@ -75,8 +93,20 @@ function MobileMenu({ user, cta, pathname, onClose }: { user: User | null; cta: 
           )}
         </li>
       </ul>
-      <LeadButton cta={cta} label={cta.label} location="site_nav_mobile" className="site-lead mt-8 w-full" />
+      <div className="site-menu-item mt-8" style={step()}>
+        <LeadButton cta={cta} label={cta.label} location="site_nav_mobile" className="site-lead w-full" />
+      </div>
     </div>
+  );
+}
+
+/** Two bars that cross into an X while the menu is open. */
+function MenuIcon() {
+  return (
+    <span className="site-burger" aria-hidden>
+      <span />
+      <span />
+    </span>
   );
 }
 
@@ -96,11 +126,16 @@ export function SiteNav({ cta }: { cta: LeadCta }) {
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    // The menu is phone-only: widening the window past it closes it.
+    const wide = window.matchMedia("(min-width: 768px)");
+    const onWide = () => wide.matches && setOpen(false);
     document.documentElement.style.overflow = "hidden";
     window.addEventListener("keydown", onKey);
+    wide.addEventListener("change", onWide);
     return () => {
       document.documentElement.style.overflow = "";
       window.removeEventListener("keydown", onKey);
+      wide.removeEventListener("change", onWide);
     };
   }, [open]);
 
@@ -137,11 +172,11 @@ export function SiteNav({ cta }: { cta: LeadCta }) {
           aria-expanded={open}
           aria-controls="site-menu"
         >
-          {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          <MenuIcon />
         </button>
       </nav>
 
-      {open && <MobileMenu user={user} cta={cta} pathname={pathname} onClose={close} />}
+      <MobileMenu open={open} user={user} cta={cta} pathname={pathname} onClose={close} />
     </header>
   );
 }

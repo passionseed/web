@@ -136,15 +136,106 @@ body:has([data-site-chrome]) .site-header {
   text-decoration-color: var(--site-amber);
 }
 
-/* Phone menu: a full screen of page ink under the two glass shapes. */
+/* Phone menu. A glass sheet clipped to the menu circle grows to fill the
+   screen (clip-path, so nothing reflows), the two burger bars cross into an
+   X, and the rows rise in 35 ms apart. Closing runs it back, faster. The
+   sheet stays mounted for that; closed, it is hidden and inert. */
+.site-header-float {
+  --menu-ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --menu-origin: calc(100% - 36px) calc(max(10px, env(safe-area-inset-top)) + 24px);
+}
+
 .site-menu {
   position: fixed;
   inset: 0;
   z-index: -1;
   overflow-y: auto;
   padding: calc(max(10px, env(safe-area-inset-top)) + 72px) 20px 40px;
-  background: var(--site-ink) url("/home/grain.webp") 0 0 / 128px 128px;
+  background: rgb(23 21 28 / 0.86);
+  -webkit-backdrop-filter: blur(20px) saturate(1.4);
+  backdrop-filter: blur(20px) saturate(1.4);
   pointer-events: auto;
+  clip-path: circle(24px at var(--menu-origin));
+  visibility: hidden;
+  transition:
+    clip-path 300ms cubic-bezier(0.4, 0, 0.2, 1) 60ms,
+    visibility 0s linear 360ms;
+}
+
+.site-menu[data-open="true"] {
+  clip-path: circle(150vmax at var(--menu-origin));
+  visibility: visible;
+  transition:
+    clip-path 560ms var(--menu-ease),
+    visibility 0s;
+}
+
+.site-menu-item {
+  opacity: 0;
+  transform: translateY(14px);
+  transition:
+    opacity 140ms ease-in,
+    transform 200ms ease-in;
+}
+
+.site-menu[data-open="true"] .site-menu-item {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 320ms ease-out calc(110ms + var(--i, 0) * 35ms),
+    transform 520ms var(--menu-ease) calc(110ms + var(--i, 0) * 35ms);
+}
+
+.site-burger {
+  position: relative;
+  display: block;
+  width: 18px;
+  height: 12px;
+}
+
+.site-burger > span {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  transition: transform 380ms var(--menu-ease);
+}
+
+.site-burger > span:first-child {
+  top: 2px;
+}
+
+.site-burger > span:last-child {
+  bottom: 2px;
+}
+
+[aria-expanded="true"] > .site-burger > span:first-child {
+  transform: translateY(3px) rotate(45deg);
+}
+
+[aria-expanded="true"] > .site-burger > span:last-child {
+  transform: translateY(-3px) rotate(-45deg);
+}
+
+.site-glass-circle {
+  transition: transform 160ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.site-glass-circle:active {
+  transform: scale(0.92);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-menu,
+  .site-menu[data-open="true"],
+  .site-menu-item,
+  .site-menu[data-open="true"] .site-menu-item,
+  .site-burger > span,
+  .site-glass-circle {
+    transition: none;
+  }
 }
 
 .site-menu-link {
@@ -158,6 +249,15 @@ body:has([data-site-chrome]) .site-header {
 
 .site-menu-link[aria-current="page"] {
   color: var(--site-amber);
+}
+
+.site-menu-link {
+  transition: color 160ms cubic-bezier(0.4, 0, 0.2, 1), translate 160ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.site-menu-link:active {
+  color: var(--site-amber);
+  translate: 4px 0;
 }
 
 .site-menu-link-quiet {
