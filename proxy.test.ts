@@ -29,12 +29,23 @@ it("does not apply the admin origin requirement to signed webhooks", async () =>
   expect(response.headers.get("x-middleware-next")).toBe("1");
 });
 
-it("does not crash on a link with Thai text pasted onto it", async () => {
+it.each([
+  ["/hackathon/join%20%E0%B8%88%E0%B8%9A?utm_source=line&src=ig", "/hackathon/join?utm_source=line&src=ig"],
+  ["/radar/%E0%B8%9C", "/radar"],
+  ["/faculty-radar/cs/%E0%B8%9C%E0%B8%B9%E0%B9%89", "/faculty-radar/cs"],
+])("sends %s, a link with Thai text stuck to it, to %s", async (pasted, page) => {
+  const response = await proxy(new NextRequest(`https://passionseed.org${pasted}`));
+  expect(response.status).toBe(307);
+  expect(response.headers.get("location")).toBe(`https://passionseed.org${page}`);
+  expect(updateSession).not.toHaveBeenCalled();
+});
+
+it("serves any other Thai address instead of crashing on it", async () => {
   (updateSession as jest.Mock).mockImplementation(async (req: NextRequest) => {
-    expect(req.headers.get("x-page-path")).toBe("/hackathon/join%20%E0%B8%88%E0%B8%9A");
+    expect(req.headers.get("x-page-path")).toBe("/communities/%E0%B8%9C");
     return new Response(null, { status: 200 });
   });
-  const response = await proxy(new NextRequest("https://passionseed.org/hackathon/join%20%E0%B8%88%E0%B8%9A"));
+  const response = await proxy(new NextRequest("https://passionseed.org/communities/%E0%B8%9C"));
   expect(response.status).toBe(200);
   expect(updateSession).toHaveBeenCalled();
 });

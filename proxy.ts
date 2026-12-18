@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { headerSafePath, routingPathname, updateSession } from "@/utils/supabase/proxy";
 import { adminPreviewPath } from "@/lib/og/linkPreviewBots";
+import { pageBeforeThai } from "@/lib/routing/pasted-thai";
 import { isTrustedAdminRequest } from "@/lib/security/request-origin";
 import {
   AB_COOKIE,
@@ -146,9 +147,17 @@ export default async function proxy(request: NextRequest) {
     return NextResponse.next({ request });
   }
 
+  // A shared link with Thai text stuck to its end (/hackathon/join จบวัน...) goes to
+  // the page itself, query string included. Temporary, so no browser remembers it.
+  const sharedPage = request.method === "GET" || request.method === "HEAD" ? pageBeforeThai(routePath) : null;
+  if (sharedPage) {
+    const target = request.nextUrl.clone();
+    target.pathname = sharedPage;
+    return NextResponse.redirect(target);
+  }
+
   // The root layout reads this to set <html lang> (lib/i18n/page-language.ts).
-  // Header values must be Latin-1: a link with Thai pasted onto it (/hackathon/join จบวัน...)
-  // made this throw and every such page answered 500. Escaped, it is a plain 404 instead.
+  // Header values must be Latin-1, so any other Thai path travels escaped.
   request.headers.set("x-page-path", headerSafePath(routePath));
 
   const abCookie = elementalAbCookie(request, routePath);
