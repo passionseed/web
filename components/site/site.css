@@ -1,0 +1,208 @@
+/* One look for the public site: colours, type and buttons shared by every
+   page that wears the site header and footer (components/site/SiteChrome).
+
+   Use the variables, not the hex values, so a page restyled later follows
+   the rest. The same values live in components/site/tokens.ts for inline
+   styles and canvas drawing.
+
+   Speed rule for every page: no backdrop-filter, no live blur, no blend
+   modes, no fixed full-page painted layer, and nothing animates off screen.
+   `pnpm check:scroll` fails a page that drops frames on a fast fling. */
+
+:root {
+  /* Ink and paper: the page and its text. */
+  --site-ink: #17151c;
+  --site-ink-raised: #221f29;
+  --site-paper: #f2ead9;
+  --site-muted: #c4bcae;
+  --site-hair: rgba(242, 234, 217, 0.12);
+
+  /* The one thing we ask for. Amber is for the main button and nothing else. */
+  --site-amber: #f0bd4a;
+  --site-amber-hover: #f8cf6c;
+
+  /* Riso spot inks, for drawings, numerals and small accents only. */
+  --site-orange: #ff6c2f;
+  --site-pink: #ff48b0;
+  --site-yellow: #ffe800;
+  --site-blue: #0078bf;
+
+  /* Type: Kodchasan bold for display, Bai Jamjuree for body. The name is
+     always the Wordmark component. Mitr and bold Kanit are banned. */
+  --site-font-display: var(--font-kodchasan), var(--font-bai-jamjuree), sans-serif;
+  --site-font-body: var(--font-bai-jamjuree), sans-serif;
+
+  --site-radius: 10px;
+  --site-max: 1080px;
+  --site-nav-h: 64px;
+}
+
+/* Page ink with the print grain already in it. One opaque tile, so there is
+   nothing to blend while scrolling. */
+.site-shell {
+  min-height: 100svh;
+  color: var(--site-paper);
+  font-family: var(--site-font-body);
+  background: var(--site-ink) url("/home/grain.webp") 0 0 / 128px 128px;
+}
+
+.site-wrap {
+  margin-inline: auto;
+  max-width: var(--site-max);
+  padding-inline: 20px;
+}
+
+/* ---------- Type ---------- */
+
+.site-display {
+  font-family: var(--site-font-display);
+  font-weight: 700;
+  font-size: clamp(34px, 5.6vw, 64px);
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+}
+.site-h2 {
+  font-family: var(--site-font-display);
+  font-weight: 700;
+  font-size: clamp(26px, 3.6vw, 40px);
+  line-height: 1.2;
+}
+.site-body {
+  font-size: 1.0625rem;
+  line-height: 1.75;
+}
+.site-muted {
+  color: var(--site-muted);
+}
+
+/* Underlined text link with a tap target of 44 px. */
+.site-link {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 0.45rem;
+  font-weight: 600;
+  color: var(--site-paper);
+  text-decoration: underline;
+  text-decoration-color: var(--site-amber);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+}
+@media (hover: hover) {
+  .site-link:hover {
+    color: var(--site-amber);
+  }
+}
+
+/* ---------- Buttons ----------
+   .site-button          the main ask: solid amber, one per screen
+   .site-button-ghost    a quiet second action beside it
+   .site-button-toy      works a toy on the page (paper pill)
+   The older class names (.shift-button.site-lead, .site-ghost, .about-ghost)
+   still work inside .site-shell. */
+
+.site-button,
+.site-shell .shift-button.site-lead {
+  display: inline-flex;
+  min-height: 54px;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  padding: 0.8rem 1.9rem;
+  border: 0;
+  border-radius: var(--site-radius);
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--site-ink);
+  background: var(--site-amber);
+  box-shadow: none;
+  transition: background-color 140ms ease-out, translate 140ms ease-out;
+}
+@media (hover: hover) {
+  .site-button:hover,
+  .site-shell .shift-button.site-lead:hover {
+    color: var(--site-ink);
+    background: var(--site-amber-hover);
+  }
+}
+
+.site-button-ghost,
+.site-shell .about-ghost,
+.site-shell .site-ghost {
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  gap: 0.5rem;
+  border: 0;
+  border-radius: 999px;
+  padding: 0.85rem 1.4rem;
+  font-weight: 500;
+  color: var(--site-paper);
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2);
+  transition: background-color 140ms ease-out;
+}
+@media (hover: hover) {
+  .site-button-ghost:hover,
+  .site-shell .about-ghost:hover,
+  .site-shell .site-ghost:hover {
+    color: var(--site-paper);
+    background: rgba(255, 255, 255, 0.12);
+  }
+}
+
+.site-button-toy,
+.site-shell .shift-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.85rem 1.6rem;
+  border-radius: 999px;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  color: #faf8f4;
+  background: #36323f;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28);
+  transition: background-color 140ms ease-out, translate 140ms ease-out;
+}
+.site-shell .shift-button:hover {
+  animation: none;
+}
+@media (hover: hover) {
+  .site-button-toy:hover,
+  .site-shell .shift-button:hover,
+  .site-shell .about-ball-btn:hover .shift-button {
+    background: #454050;
+  }
+}
+
+.site-button:active,
+.site-button-toy:active,
+.site-shell .shift-button:active {
+  translate: 0 1px;
+}
+.site-button:focus-visible,
+.site-button-ghost:focus-visible,
+.site-button-toy:focus-visible,
+.site-shell .shift-button:focus-visible,
+.site-link:focus-visible {
+  outline: 2px solid var(--site-paper);
+  outline-offset: 3px;
+}
+
+/* ---------- The sky ----------
+   A flat render of the dawn sky (see SiteSky). --horizon is where the ground
+   should start; the picture hangs 120 px below it and is cut from the top. */
+.site-sky {
+  top: calc(var(--horizon) - 640px);
+  height: 760px;
+  background: url("/home/sky-s.webp") center bottom / max(100%, 480px) 760px no-repeat;
+}
+@media (min-width: 640px) {
+  .site-sky {
+    top: calc(var(--horizon) - 460px);
+    height: 580px;
+    background-image: url("/home/sky-l.webp");
+    background-size: max(100%, 2000px) 580px;
+  }
+}

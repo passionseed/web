@@ -8,7 +8,7 @@ const WIDE = "(min-width: 640px)";
  * filters, a blend layer and a 7,200 px planet, which dropped frames on every
  * scroll. `OrbitSky` still draws it for posters; these files are a render of
  * it. Set --horizon on the section to say how far down the ground starts
- * (.site-sky in components/home/home.css).
+ * (.site-sky in components/site/site.css).
  */
 export function SiteSky() {
   preload("/home/sky-s.webp", { as: "image", media: SMALL, fetchPriority: "high" });

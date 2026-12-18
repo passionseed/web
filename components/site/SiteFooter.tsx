@@ -48,7 +48,7 @@ function FooterBrand() {
 /** Public-site footer, same riso ink as the SHIFT page. */
 export function SiteFooter() {
   return (
-    <footer className={`relative border-t ${HAIR}`} style={{ backgroundColor: INK.black }}>
+    <footer data-site-footer className={`relative border-t ${HAIR}`} style={{ backgroundColor: INK.black }}>
       <div className="mx-auto max-w-6xl px-5 py-16 sm:px-8">
         <div className="grid gap-12 md:grid-cols-[1.4fr_repeat(3,1fr)]">
           <FooterBrand />

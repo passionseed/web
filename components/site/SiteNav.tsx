@@ -103,6 +103,7 @@ export function SiteNav({ cta }: { cta: LeadCta }) {
   return (
     // The ink backing switches on at once: fading it cost Safari a 50 to 100 ms frame on every first scroll.
     <header
+      data-site-header
       className="fixed inset-x-0 top-0 z-50 border-b"
       style={{
         backgroundColor: solid ? INK.black : "transparent",
