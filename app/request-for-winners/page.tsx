@@ -9,7 +9,7 @@ const DESCRIPTION = `เคยชนะการแข่งขันมาแ�
 
 /** Request for Winners: for contest winners only, free (Angpao, 2026-12-16). The paid page is /shift-high. */
 export const metadata: Metadata = {
-  title: TITLE,
+  title: { absolute: TITLE },
   description: DESCRIPTION,
   alternates: { canonical: "/request-for-winners" },
   openGraph: {

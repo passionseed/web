@@ -12,7 +12,7 @@ const DESCRIPTION = `ส่งต่อ project สู่การใช้ง�
  * It is at /shift-high, not under /shift, because the /shift layout wraps every page in the globe scene.
  */
 export const metadata: Metadata = {
-  title: TITLE,
+  title: { absolute: TITLE },
   description: DESCRIPTION,
   alternates: { canonical: "/shift-high" },
   openGraph: {
