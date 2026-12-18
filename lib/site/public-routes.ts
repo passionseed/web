@@ -27,5 +27,15 @@ export const PUBLIC_ROUTES: PublicRoute[] = [
   { name: "gallery-project", path: "/hackathon/elemental/gallery/:first", file: "app/hackathon/elemental/gallery/[id]/page.tsx" },
   { name: "radar", path: "/radar", file: "app/radar/page.tsx" },
   { name: "login", path: "/login", file: "app/login/page.tsx" },
-  { name: "not-found", path: "/this-page-does-not-exist", file: "app/not-found.tsx" },
+  { name: "not-found", path: "/about/no-such-page", file: "app/not-found.tsx" },
 ];
+
+/** Whether a pathname is one of the public routes (so the old app header stays off). */
+export function usesSiteChrome(pathname: string | null | undefined): boolean {
+  if (!pathname) return false;
+  const path = pathname.split("?")[0].replace(/\/$/, "") || "/";
+  return PUBLIC_ROUTES.some((route) => {
+    if (route.path.endsWith("/:first")) return path.startsWith(route.path.slice(0, -":first".length));
+    return route.path === path;
+  });
+}

@@ -46,6 +46,12 @@
   background: var(--site-ink) url("/home/grain.webp") 0 0 / 128px 128px;
 }
 
+/* A page in the site look (including not-found at any address) never shows
+   the app's old header from components/layout.tsx. */
+body:has([data-site-chrome]) .site-header {
+  display: none;
+}
+
 .site-wrap {
   margin-inline: auto;
   max-width: var(--site-max);

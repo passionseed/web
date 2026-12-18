@@ -1,5 +1,5 @@
 /**
- * Copy for the public home page, site nav, and site footer. Facts (dates,
+ * Copy for the public home page (the site nav and footer are in lib/content/site.ts). Facts (dates,
  * prices, weekdays) are never written here: SHIFT High's come from
  * components/request-for-winners/facts.ts and a SHIFT round's from
  * lib/content/shift-cohort.ts, so a change there is enough.
@@ -7,65 +7,9 @@
  * "|" marks a safe line break inside Thai text for phones (see Phrases).
  */
 
-import { SHIFT_PAYMENT } from "@/lib/content/shift-cohort";
+import type { HomeLink } from "@/lib/content/site";
 
-export interface HomeLink {
-  href: string;
-  label: string;
-}
-
-export const SITE_NAV_LINKS: HomeLink[] = [
-  { href: "/shift-high", label: "SHIFT High" },
-  { href: "/hackathon/elemental/gallery", label: "ผลงาน Hackathon" },
-  { href: "/techseed", label: "TechSeed" },
-  { href: "/radar", label: "Career Radar" },
-  { href: "/about", label: "เกี่ยวกับเรา" },
-];
-
-export interface FooterColumn {
-  title: string;
-  links: HomeLink[];
-}
-
-export const SITE_FOOTER_COLUMNS: FooterColumn[] = [
-  {
-    title: "Programs",
-    links: [
-      { href: "/shift-high", label: "SHIFT High" },
-      { href: "/shift", label: "SHIFT 7-Day Sandbox" },
-      { href: "/techseed", label: "TechSeed Gallery" },
-      { href: "/hackathon/elemental/gallery", label: "ผลงาน Elemental Hackathon" },
-    ],
-  },
-  {
-    title: "Explore",
-    links: [
-      { href: "/radar", label: "Career Radar" },
-      { href: "/map", label: "PathLab" },
-      { href: "/tcas", label: "TCAS" },
-    ],
-  },
-  {
-    title: "PassionSeed",
-    links: [
-      { href: "/about", label: "เกี่ยวกับเรา" },
-      { href: "/contact", label: "ติดต่อเรา" },
-      { href: SHIFT_PAYMENT.lineUrl, label: `LINE OA: ${SHIFT_PAYMENT.lineId}` },
-      { href: "/support", label: "ช่วยเหลือ" },
-    ],
-  },
-];
-
-export const SITE_LEGAL_LINKS: HomeLink[] = [
-  { href: "/privacy", label: "Privacy" },
-  { href: "/terms", label: "Terms" },
-  { href: "/cookies", label: "Cookies" },
-];
-
-export const SITE_SOCIAL_LINKS: HomeLink[] = [
-  { href: "https://www.instagram.com/passionseed", label: "Instagram" },
-  { href: "https://github.com/passionseed", label: "GitHub" },
-];
+export type { HomeLink };
 
 export const HOME_HERO = {
   title: ["เลิกสะสมใบเซอร์", "มาสร้างของจริง"],

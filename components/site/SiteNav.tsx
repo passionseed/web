@@ -1,5 +1,7 @@
 "use client";
 
+import "./site.css";
+
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -9,7 +11,7 @@ import { Menu, X } from "lucide-react";
 import { LeadButton } from "@/components/home/LeadButton";
 import { INK, paper } from "@/components/shift/ShiftRiso";
 import { UserNav } from "@/components/user-nav";
-import { SITE_NAV_LINKS } from "@/lib/content/home";
+import { SITE_NAV_LINKS } from "@/lib/content/site";
 import type { LeadCta } from "@/lib/content/home-lead";
 import { createClient } from "@/utils/supabase/client";
 import { Wordmark } from "@/components/brand/Wordmark";

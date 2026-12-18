@@ -5,9 +5,7 @@ import Link from "next/link";
 import { ArrowUpRight, Loader2 } from "lucide-react";
 import { SiDiscord, SiGoogle } from "@icons-pack/react-simple-icons";
 
-import { Wordmark } from "@/components/brand/Wordmark";
 import { createClient } from "@/utils/supabase/client";
-import space from "@/components/shift/next/shiftNext.module.css";
 import styles from "@/components/auth/login.module.css";
 
 type Provider = "discord" | "google";
@@ -78,11 +76,7 @@ export function LoginForm({ next = "/", context, primary = "google" }: {
 
   return (
     <section className={styles.copy} aria-labelledby="login-title">
-      {context?.board ? (
-        <BoardInvite board={context.board} />
-      ) : (
-        <p className={styles.brand}><Wordmark /></p>
-      )}
+      {context?.board && <BoardInvite board={context.board} />}
       {context ? (
         <>
           <h1 id="login-title" className={styles.title}>
@@ -107,7 +101,7 @@ export function LoginForm({ next = "/", context, primary = "google" }: {
           <button
             key={id}
             type="button"
-            className={id === filled ? `${space.cta} ${styles.flat}` : space.ghost}
+            className={id === filled ? `site-button ${styles.provider}` : `site-button-ghost ${styles.provider}`}
             onClick={() => void signIn(id)}
             disabled={pending !== null}
           >
