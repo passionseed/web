@@ -5,13 +5,16 @@ import type { CSSProperties } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
+import type { ReactNode } from "react";
 import { getRadarFields, getRadarCollections } from "@/lib/supabase/radar";
 import { normalizeRadarCollections } from "@/lib/radar/filters";
 import type { Database } from "@/lib/supabase/database.types";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Search } from "lucide-react";
+import { MISREG_TEXT } from "@/components/shift/poster/riso";
+import { SiteSky } from "@/components/site/SiteSky";
 import { getCareerCardVisual } from "@/lib/radar/card-visuals";
+
+import "./radarLanding.css";
 
 // Moved to lib so the field page can import it without this client bundle (spec 2.9).
 export { getCareerCardVisual };
@@ -228,12 +231,15 @@ export function RadarPageClient({
   initialCollections,
   initialError = null,
   fromPlan = false,
+  reels = null,
 }: {
   initialFields: RadarField[];
   initialCollections: RadarCollection[];
   initialError?: string | null;
   /** Arrived from the My Path wizard — field pages then offer the plan decision. */
   fromPlan?: boolean;
+  /** The "from which clip?" strip, shown between the heading and the filters. */
+  reels?: ReactNode;
 }) {
   const router = useRouter();
   const [fields, setFields] = useState<RadarField[]>(initialFields);
@@ -334,38 +340,50 @@ export function RadarPageClient({
   }, [filteredFields, router]);
 
   return (
-    <div ref={pageRef} className="radar-index-page min-h-screen">
-      <div className="radar-index-hero relative overflow-hidden">
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-8 md:pt-20 md:pb-10">
-          <div className="mb-6 flex flex-wrap gap-2">
-            <Link href="/radar" className="faculty-radar-mode faculty-radar-mode--active">
+    <div ref={pageRef} className="radar-landing min-h-screen">
+      <section className="radar-landing-hero relative overflow-hidden">
+        <SiteSky />
+        <div className="site-wrap relative">
+          <div
+            className="flex flex-col justify-center pb-16 pt-24"
+            style={{ minHeight: "var(--horizon)" }}
+          >
+            <nav aria-label="Radar" className="mb-6 flex flex-wrap gap-2">
+              <Link href="/radar" aria-current="page" className="radar-mode">
+                Career Radar
+              </Link>
+              <Link href="/faculty-radar" className="radar-mode">
+                Faculty Gallery
+              </Link>
+            </nav>
+            <h1 className="site-display" style={MISREG_TEXT}>
               Career Radar
-            </Link>
-            <Link href="/faculty-radar" className="faculty-radar-mode">
-              Faculty Gallery
-            </Link>
+            </h1>
           </div>
-          <h1 className="mb-4 font-radar-title text-5xl font-normal leading-none tracking-normal text-white sm:text-6xl md:text-7xl lg:text-8xl">
-            Career Radar
-          </h1>
-          <p className="max-w-2xl font-radar-thai text-lg font-medium leading-relaxed text-white/85 sm:text-xl md:text-2xl">
+          <p className="site-body site-muted max-w-2xl pb-8 pt-6 sm:text-lg">
             สำรวจสายอาชีพ ค้นหาสิ่งที่ใช่ และมองเห็นทิศทางของตัวเอง
             เลื่อนดูการ์ดเพื่อทำความรู้จักแต่ละเส้นทาง
           </p>
         </div>
-      </div>
+      </section>
 
-      <div className="radar-filter-shell relative z-30 border-b border-white/10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-          <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center">
+      {reels}
+
+      <div className="relative z-30 border-b border-[color:var(--site-hair)]">
+        <div className="site-wrap py-4">
+          <div className="flex flex-col gap-4 items-start sm:flex-row sm:items-center">
             <div className="relative w-full sm:w-72">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-neutral-500" />
-              <Input
+              <Search
+                aria-hidden="true"
+                className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[color:var(--site-muted)]"
+              />
+              <input
+                type="search"
                 placeholder="Search fields..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 aria-label="ค้นหาอาชีพ"
-                className="pl-10 border-white/[0.12] bg-white/[0.06] text-white placeholder:text-white/40 focus:border-emerald-300/50 focus:ring-emerald-300/20"
+                className="radar-search"
               />
             </div>
 
@@ -377,26 +395,20 @@ export function RadarPageClient({
                 className="radar-filter-chips flex min-w-0 gap-2 overflow-x-auto py-1 pr-8"
               >
                 <button
+                  type="button"
                   onClick={() => handleCollectionClick(null)}
                   aria-pressed={activeCollection === null}
-                  className={`shrink-0 min-h-11 px-4 py-2 rounded-full text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-200/70 ${
-                    activeCollection === null
-                      ? "border border-emerald-200/[0.36] bg-emerald-200/[0.16] text-emerald-50"
-                      : "border border-white/10 bg-white/5 text-white/[0.62] hover:bg-white/10 hover:text-white"
-                  }`}
+                  className="radar-chip"
                 >
                   {allLabel}
                 </button>
                 {CAREER_SEARCH_TAGS.map((tag) => (
                   <button
+                    type="button"
                     key={tag.key}
                     onClick={() => handleCollectionClick(tag.key)}
                     aria-pressed={activeCollection === tag.key}
-                    className={`shrink-0 min-h-11 px-4 py-2 rounded-full text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-200/70 ${
-                      activeCollection === tag.key
-                        ? "border border-emerald-200/[0.36] bg-emerald-200/[0.16] text-emerald-50"
-                        : "border border-white/10 bg-white/5 text-white/[0.62] hover:bg-white/10 hover:text-white"
-                    }`}
+                    className="radar-chip"
                   >
                     {tag.label}
                   </button>
@@ -408,30 +420,26 @@ export function RadarPageClient({
       </div>
 
       <div className="radar-card-stage">
-        <div className="max-w-7xl mx-auto px-4 pb-8 pt-8 sm:px-6 lg:px-8">
+        <div className="site-wrap pb-16 pt-8">
           {isLoading && isInitialLoad ? (
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
               {Array.from({ length: 8 }).map((_, i) => (
                 <div
                   key={i}
-                  className="animate-pulse rounded-xl bg-white/5 border border-white/10 h-48"
+                  className="h-48 animate-pulse rounded-lg border border-[color:var(--site-hair)]"
                 />
               ))}
             </div>
           ) : error ? (
             <div className="text-center py-20">
-              <p className="text-red-400 mb-4">{error}</p>
-              <Button
-                variant="outline"
-                onClick={loadData}
-                className="border-white/10 text-white hover:bg-white/10"
-              >
+              <p className="site-muted mb-4">{error}</p>
+              <button type="button" onClick={loadData} className="site-button-ghost">
                 Try Again
-              </Button>
+              </button>
             </div>
           ) : filteredFields.length === 0 ? (
             <div className="text-center py-20">
-              <p className="text-neutral-400 text-lg">
+              <p className="site-muted text-lg">
                 No fields found. Try a different filter or search term.
               </p>
             </div>
