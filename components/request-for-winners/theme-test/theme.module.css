@@ -800,48 +800,6 @@
   color: #fff;
 }
 
-.exampleTrack {
-  margin-top: 1.25rem;
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-}
-
-.exampleEnd {
-  flex: none;
-  display: flex;
-  width: 2.6rem;
-  height: 2.6rem;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  background: #fff;
-  color: #06166a;
-}
-
-.exampleEnd svg {
-  width: 1.35rem;
-  height: 1.35rem;
-}
-
-.exampleLine {
-  flex: 1;
-  display: flex;
-  height: 0.3rem;
-  align-items: center;
-  justify-content: space-around;
-  border-radius: 999px;
-  background: linear-gradient(to right, #9a5cff, #4d8dff, #2ee6e6, #46f07a, #ffe94d, #ff9a3d, #ff3d5a);
-}
-
-.exampleLine i {
-  width: 0.95rem;
-  height: 0.95rem;
-  border: 3px solid #06166a;
-  border-radius: 50%;
-  background: #fff;
-}
-
 .exampleFact {
   margin-top: 1rem;
   font-size: 1rem;
@@ -893,7 +851,8 @@
 .loopArt {
   flex: none;
   display: block;
-  width: 6rem;
+  width: 7rem;
+  margin: -0.5rem;
   height: auto;
 }
 
@@ -1085,14 +1044,16 @@
   position: relative;
   max-width: 20rem;
   margin-inline: auto;
-  aspect-ratio: 320 / 315;
+  aspect-ratio: 320 / 350;
 }
 
-.lap svg {
+/* The orbit sits between the steps: build above it, measure and learn below it, either side. */
+.lap img {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  left: 15%;
+  top: 11%;
+  width: 70%;
+  height: auto;
 }
 
 .lap li {
@@ -1122,12 +1083,12 @@
 }
 
 .lap li:nth-child(2) {
-  top: 62%;
+  top: 77%;
   right: 0;
 }
 
 .lap li:nth-child(3) {
-  top: 62%;
+  top: 77%;
   left: 0;
 }
 

@@ -25,7 +25,6 @@ import { Methods } from "./Methods";
 import { ShiftHighWhy } from "./ShiftHighWhy";
 import styles from "./theme.module.css";
 import { SceneArt } from "./SceneArt";
-import { LoopArt } from "./Vectors";
 import { Winners, WaysIn } from "./Winners";
 
 const WEEKDAYS = ["จ", "อ", "พ", "พฤ", "ศ", "ส", "อา"];
@@ -108,7 +107,8 @@ function Help() {
       </ul>
       {RFW.goalTh && (
         <div className={styles.goal}>
-          <LoopArt />
+          {/* eslint-disable-next-line @next/next/no-img-element -- drawn once by scripts/shift-high-scene/graphics.mjs */}
+          <img className={styles.loopArt} src="/shift-high/scene/orbit.webp" width={640} height={640} alt="" aria-hidden="true" loading="lazy" decoding="async" />
           <p>
             <span>เป้าหมายเดือนแรก</span>
             {RFW.goalTh}

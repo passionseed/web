@@ -72,18 +72,8 @@ function Questions() {
 function Loop() {
   return (
     <div className={styles.lap}>
-      <svg viewBox="0 0 320 290" aria-hidden="true">
-        <g fill="none" stroke="#ff8fb0" strokeWidth="5">
-          <path d="M240 34 C 274 56, 290 96, 286 146" />
-          <path d="M226 270 C 190 284, 130 284, 106 274" />
-          <path d="M34 170 C 30 116, 44 66, 68 46" />
-        </g>
-        <g fill="#ff8fb0">
-          <path d="M273.5 145 L298.5 147 L284.4 166 Z" />
-          <path d="M112.8 263.5 L103.2 286.5 L89.5 267.3 Z" />
-          <path d="M60 36.4 L76 55.6 L83.4 33.2 Z" />
-        </g>
-      </svg>
+      {/* eslint-disable-next-line @next/next/no-img-element -- the rocket going round, clockwise: build, measure, learn */}
+      <img src="/shift-high/scene/orbit.webp" width={640} height={640} alt="" aria-hidden="true" loading="lazy" decoding="async" />
       <ol>
         {COPY.loop.steps.map((s) => (
           <li key={s.en}>
