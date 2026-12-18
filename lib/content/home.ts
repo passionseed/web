@@ -17,6 +17,8 @@ export const HOME_HERO = {
   lede: "ทำโปรแกรมสั้นๆ ให้|นักเรียน ม.ปลาย|ลงมือสร้างของจริง|ด้วยตัวเอง",
   /** What SHIFT High does, as its own page puts it (/shift-high). */
   shiftHigh: "พาโปรเจกต์|สู่การใช้งานจริง",
+  /** Under the SHIFT High button: a student with no project starts at SHIFT (brain PR #238). NEW COPY for Big. */
+  noProject: { text: "ยังไม่มีโปรเจกต์? เริ่มจาก SHIFT", href: "/shift" },
   /** On the pile, before anyone has touched it. */
   hint: "ปัดใบเซอร์ออกดูสิ",
   /** One certificate each: what it really proves. */

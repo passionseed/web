@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Wordmark } from "@/components/brand/Wordmark";
 import { Phrases } from "@/components/about/Phrases";
 import { INK, MISREG_TEXT } from "@/components/shift/ShiftRiso";
@@ -49,6 +50,13 @@ export function HomeHero({ lead, winners, now = new Date() }: { lead: HomeLead; 
             {offer.facts.join(" · ")}
           </p>
           <LeadButton cta={leadCta(lead, "home", "hero")} location="home_hero" className="site-lead mt-5 w-full sm:w-auto" />
+          {lead.kind === "shift-high" && (
+            <p className="mt-2">
+              <Link href={HOME_HERO.noProject.href} className="home-link">
+                {HOME_HERO.noProject.text}
+              </Link>
+            </p>
+          )}
         </div>
       </div>
     </section>
