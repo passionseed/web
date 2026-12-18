@@ -14,10 +14,17 @@ import { SiteChrome } from "@/components/site/SiteChrome";
  */
 export function GalleryShell({ children, underNav = false }: { children: ReactNode; underNav?: boolean }) {
   return (
-    <SiteChrome src="gallery" underNav={underNav}>
+    // The ground runs under the floating header either way; pages without a
+    // photo on top start below it.
+    <SiteChrome src="gallery" underNav>
       <main
         className={`${trirong.variable} min-h-[100dvh]`}
-        style={{ backgroundColor: EL_GROUND.bg, color: EL_GROUND.text, fontFamily: EL_FONT.body }}
+        style={{
+          backgroundColor: EL_GROUND.bg,
+          color: EL_GROUND.text,
+          fontFamily: EL_FONT.body,
+          paddingTop: underNav ? undefined : "var(--site-nav-h)",
+        }}
       >
         {children}
       </main>

@@ -52,6 +52,121 @@ body:has([data-site-chrome]) .site-header {
   display: none;
 }
 
+/* The header (SiteNav): no bar, just a glass pill for the logo and a glass
+   circle for the menu, floating over the page (Big, 2026-12-18). The dark
+   tint keeps the cream wordmark readable over light photos too. Only these
+   two small shapes blur, so a scroll frame stays cheap in Safari. */
+.site-header-float {
+  position: fixed;
+  inset-inline: 0;
+  top: 0;
+  z-index: 50;
+  padding-top: max(10px, env(safe-area-inset-top));
+  pointer-events: none;
+}
+
+.site-header-float nav > * {
+  pointer-events: auto;
+}
+
+.site-glass {
+  display: inline-flex;
+  align-items: center;
+  height: 48px;
+  color: var(--site-paper);
+  background: rgb(23 21 28 / 0.42);
+  border: 1px solid rgb(242 234 217 / 0.2);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1);
+  -webkit-backdrop-filter: blur(14px) saturate(1.5);
+  backdrop-filter: blur(14px) saturate(1.5);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .site-glass {
+    background: rgb(23 21 28 / 0.82);
+  }
+}
+
+.site-glass-pill {
+  border-radius: 999px;
+}
+
+@media (min-width: 768px) {
+  .site-glass-circle {
+    display: none;
+  }
+}
+
+/* The amber button beside the desktop links, the same height as the glass. */
+.site-shell .shift-button.site-lead.site-nav-cta {
+  min-height: 48px;
+  padding: 0 1.25rem;
+  border-radius: 999px;
+  font-size: 14px;
+}
+
+.site-glass-circle {
+  justify-content: center;
+  width: 48px;
+  border-radius: 50%;
+}
+
+.site-glass-circle:focus-visible,
+.site-glass-pill:focus-visible {
+  outline: 2px solid var(--site-amber);
+  outline-offset: 2px;
+}
+
+.site-nav-link {
+  font-size: 14px;
+  font-weight: 600;
+  color: rgb(242 234 217 / 0.82);
+  text-underline-offset: 6px;
+  text-decoration-thickness: 2px;
+  transition: color 0.15s;
+}
+
+.site-nav-link:hover,
+.site-nav-link[aria-current="page"] {
+  color: var(--site-paper);
+}
+
+.site-nav-link[aria-current="page"] {
+  text-decoration-line: underline;
+  text-decoration-color: var(--site-amber);
+}
+
+/* Phone menu: a full screen of page ink under the two glass shapes. */
+.site-menu {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow-y: auto;
+  padding: calc(max(10px, env(safe-area-inset-top)) + 72px) 20px 40px;
+  background: var(--site-ink) url("/home/grain.webp") 0 0 / 128px 128px;
+  pointer-events: auto;
+}
+
+.site-menu-link {
+  display: block;
+  padding-block: 16px;
+  border-bottom: 1px solid var(--site-hair);
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--site-paper);
+}
+
+.site-menu-link[aria-current="page"] {
+  color: var(--site-amber);
+}
+
+.site-menu-link-quiet {
+  font-family: var(--site-font-body);
+  font-size: 17px;
+  color: var(--site-muted);
+  border-bottom: 0;
+}
+
 .site-wrap {
   margin-inline: auto;
   max-width: var(--site-max);

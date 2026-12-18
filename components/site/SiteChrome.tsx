@@ -9,8 +9,9 @@ import { SiteNav } from "./SiteNav";
 /**
  * The one header and footer every public page wears, on the site's ink.
  * Pages pass `src` (where the visitor is, for the nav button's UTM tags).
- * `underNav` is for a page whose first screen is drawn to sit under the
- * transparent bar (home, /about); every other page starts below it.
+ * The header floats (glass pill and circle, no bar). `underNav` is for a page
+ * whose first screen runs under it (home, /about); every other page starts
+ * below it.
  */
 export function SiteChrome({
   src,

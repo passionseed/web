@@ -52,7 +52,7 @@ export function ElementalAfterHero() {
   const { date, venueTh } = ELEMENTAL.demoDay;
   return (
     <section
-      className={`${trirong.variable} relative flex min-h-[calc(100svh-var(--site-nav-h))] flex-col justify-between overflow-hidden`}
+      className={`${trirong.variable} relative flex min-h-[100svh] flex-col justify-between overflow-hidden`}
       style={{ backgroundColor: EL_GROUND.bg }}
     >
       <Image
@@ -64,7 +64,7 @@ export function ElementalAfterHero() {
         className="object-cover object-[50%_40%] md:object-[60%_35%]"
       />
 
-      <div className="relative z-10 mx-auto w-full max-w-7xl px-5 pt-[8svh] sm:px-10">
+      <div className="relative z-10 mx-auto w-full max-w-7xl px-5 sm:px-10" style={{ paddingTop: "calc(var(--site-nav-h) + 8svh)" }}>
         <h1 style={{ fontFamily: EL_FONT.display, color: EL.ink, lineHeight: 0.92 }}>
           <span className="block" style={{ fontSize: "clamp(62px, min(13vw, 15svh), 9.5rem)", fontWeight: 200, letterSpacing: "-0.01em" }}>
             <GlyphTitle />

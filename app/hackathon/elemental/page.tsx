@@ -129,7 +129,7 @@ export default async function ElementalPage({ searchParams }: { searchParams: Se
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(eventSchema(elementalRegistrationOpen())) }} />
       <TrackStep step="landing" source={src} />
       <TrackLinkView source={src} />
-      <SiteChrome src="elemental">
+      <SiteChrome src="elemental" underNav>
         <main>
           <ElementalAfterHero />
         </main>
