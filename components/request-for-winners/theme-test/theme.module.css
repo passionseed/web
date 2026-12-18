@@ -391,93 +391,21 @@
 }
 
 /* The drawings. */
-/*
- * The card pictures (SceneArt): the hero's planet, beam and rocket, set as a still frame. Sizes are in
- * cqw, so the picture scales as one. The planet image is the left half of the disc, turned 90deg about
- * the disc's centre (--px, --py) so its rim rises from the bottom.
- */
+/* The card pictures (SceneArt): one still image each, drawn by scripts/shift-high-scene/cards.mjs. */
 .sceneArt {
-  position: relative;
-  container-type: inline-size;
+  display: block;
+  width: 100%;
+  height: auto;
   aspect-ratio: 16 / 7;
-  overflow: hidden;
   border-radius: 0.9rem;
-  background:
-    url("/shift-high/scene/stars.webp") 0 0 / 60cqw,
-    radial-gradient(120% 90% at 30% 10%, #1b2a8f 0%, #0a1250 55%, #050a2e 100%);
 }
 
 .sceneCruise {
-  --r: 80cqw;
-  --px: 80cqw;
-  --py: 96cqw;
-  --ax: 42cqw;
-  --ay: 22cqw;
-  --tilt: -14deg;
-  --size: 36cqw;
-  --u: 0.6cqw;
   margin-bottom: 1.25rem;
 }
 
 .sceneLaunch {
-  --r: 60cqw;
-  --px: 10cqw;
-  --py: 84cqw;
-  --ax: 60cqw;
-  --ay: 30cqw;
-  --tilt: -26deg;
-  --size: 34cqw;
-  --u: 1cqw;
-  width: 100%;
   margin-bottom: 1.5rem;
-}
-
-.scenePlanet {
-  position: absolute;
-  left: calc(var(--px) - var(--r));
-  top: calc(var(--py) - var(--r));
-  width: var(--r);
-  height: calc(var(--r) * 2);
-  max-width: none;
-  transform-origin: 100% 50%;
-  transform: rotate(90deg);
-}
-
-/* The engine point: the beam ends here and the rocket's engine bells sit on it, as in the hero. */
-.sceneFly {
-  position: absolute;
-  left: var(--ax);
-  top: var(--ay);
-  width: 0;
-  height: 0;
-  transform: rotate(var(--tilt));
-}
-
-/* Same geometry as .beamImg, in --u units: a 173 by 30 beam plus a glow margin of 3.333 on each side. */
-.sceneBeam {
-  --glow: calc(var(--u) * 3.333);
-  position: absolute;
-  right: calc(var(--u) * -3 - var(--glow));
-  top: calc(var(--u) * -15 - var(--glow));
-  width: calc(var(--u) * 173 + var(--glow) * 2);
-  height: calc(var(--u) * 30 + var(--glow) * 2);
-  max-width: none;
-}
-
-.sceneRocket {
-  position: absolute;
-  left: calc(var(--size) * -0.25);
-  top: 0;
-  width: var(--size);
-  aspect-ratio: 280 / 80;
-  transform: translateY(-50%);
-}
-
-/* The hero's plume and strobe animate; in a still frame they hold. */
-.sceneRocket img {
-  position: absolute;
-  max-width: none;
-  animation: none;
 }
 
 .statArt {

@@ -8,9 +8,9 @@ import { formatThaiDate } from "@/lib/content/shift-cohort";
  * Known:
  * - A 4-week incubation that turns a contest project into a real business,
  *   ending in a demo day (Big, 2026-11-19).
- * - Only Elemental Hackathon's prize-winning teams join free; every other
- *   student pays `priceBaht` (Big, 2026-12-18). It replaces "any contest
- *   winner qualifies" (Angpao, 2026-11-18 and 2026-11-19).
+ * - Winners of any contest join free, not only Elemental's; every other
+ *   student pays `priceBaht` (Big, 2026-12-18, brain PR #244; first said by
+ *   Angpao, 2026-11-18 and 2026-11-19).
  * - Starts after Elemental's Demo Day on Saturday 12 December 2026 (Big,
  *   2026-11-26; company-brain decisions/log.md, PR #134). The exact date is
  *   (fill in). It replaces Friday 11 December (Angpao, 2026-11-19), which
@@ -108,8 +108,8 @@ export const RFW = {
   priceBaht: 499 as number | null,
   /**
    * Request for Winners and Shift[High] are two pages of the same program (Angpao, 2026-12-16):
-   * Request for Winners is the free way in; Shift[High] is the paid one, at `priceBaht`. Only
-   * Elemental Hackathon's prize-winning teams get the free place (Big, 2026-12-18).
+   * Request for Winners is the free way in; Shift[High] is the paid one, at `priceBaht`. Winners of
+   * any contest get the free place (Big, 2026-12-18).
    */
   winnersPriceBaht: 0 as number | null,
   /** How students pay, in Thai (Big, 2026-12-14). */
@@ -135,8 +135,8 @@ export const RFW = {
   discordInviteUrl: null as string | null,
   /** PassionSeed's LINE official account, where staff follow up and send the PromptPay QR. */
   lineUrl: "https://line.me/R/ti/p/@passionseed",
-  /** Which contest's winners join free (Big, 2026-12-18: Elemental only; everyone else pays). */
-  whichContestsTh: "Elemental Hackathon" as string | null,
+  /** Which contests count, in Thai. Null on purpose: any contest counts (Big, 2026-12-18, brain PR #244). */
+  whichContestsTh: null as string | null,
   /** What proof of a win we ask for, in Thai. (fill in) */
   proofTh: null as string | null,
   /** Online, onsite or both, in Thai (Big, 2026-12-14). */
