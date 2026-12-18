@@ -1,33 +1,29 @@
-import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
-import { formatThaiDate } from "@/lib/content/shift-cohort";
+import { EL_GROUND } from "@/components/hackathon/poster/elemental/brand";
 
+import { display } from "./GalleryShell";
 import { DEMO_DAY_PHOTOS, demoDayPhotoUrl } from "./demo-day-photos";
-
-/** "ส. 12 ธ.ค. 2569 · ตึก CSII จุฬาฯ", from facts.ts. */
-function demoDayLine(): string {
-  const { date, venueTh } = ELEMENTAL.demoDay;
-  return `${formatThaiDate(date)} ${Number(date.slice(0, 4)) + 543} · ${venueTh}`;
-}
 
 /** One swipeable row of Demo Day photos between the gallery's title and its projects. */
 export function DemoDayPhotos() {
   return (
     <section aria-labelledby="demo-day-photos" className="pb-12 sm:pb-16">
-      <div className="site-wrap flex flex-wrap items-baseline gap-x-4 gap-y-1 pb-4">
-        <h2 id="demo-day-photos" className="site-h2">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-baseline gap-x-4 gap-y-1 px-4 pb-4 sm:px-8">
+        <h2 id="demo-day-photos" className="text-3xl italic sm:text-4xl" style={display}>
           Demo Day
         </h2>
-        <p className="site-muted text-[15px]">{demoDayLine()}</p>
+        <p className="text-[15px]" style={{ color: EL_GROUND.secondary }}>
+          เสาร์ 12 ธ.ค. 2569 · ตึก CSII จุฬาฯ
+        </p>
       </div>
       {/* Focusable so the row also scrolls with the arrow keys. The padding lines the first photo up with the page. */}
       <ul
         tabIndex={0}
         aria-label="ภาพจาก Demo Day"
-        className="flex snap-x snap-proximity gap-1.5 overflow-x-auto px-5 pb-3 [scrollbar-width:thin] sm:gap-2 sm:px-[max(20px,calc((100vw-1080px)/2+20px))]"
-        style={{ scrollbarColor: "var(--site-hair) transparent" }}
+        className="flex snap-x snap-proximity gap-1.5 overflow-x-auto px-4 pb-3 [scrollbar-width:thin] sm:gap-2 sm:px-[max(2rem,calc((100vw-72rem)/2+2rem))]"
+        style={{ scrollbarColor: `${EL_GROUND.rule} transparent` }}
       >
         {DEMO_DAY_PHOTOS.map((p, i) => (
-          <li key={p.id} className="h-52 shrink-0 snap-center overflow-hidden rounded-[6px] sm:h-72 lg:h-[23rem]" style={{ aspectRatio: `${p.width} / ${p.height}` }}>
+          <li key={p.id} className="h-52 shrink-0 snap-center sm:h-72 lg:h-[23rem]" style={{ aspectRatio: `${p.width} / ${p.height}` }}>
             {/* eslint-disable-next-line @next/next/no-img-element -- already sized WebP on our CDN */}
             <img
               src={demoDayPhotoUrl(p.id)}

@@ -1,14 +1,10 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import type { CSSProperties } from "react";
 
+import { ElementalAfterHero } from "@/components/hackathon/elemental/ElementalAfterHero";
 import { TrackLinkView } from "@/components/hackathon/elemental/TrackLinkView";
 import { TrackStep } from "@/components/hackathon/elemental/TrackStep";
-import { ELEMENTAL, thaiDateLine } from "@/components/hackathon/poster/elemental/facts";
+import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 import { SiteChrome } from "@/components/site/SiteChrome";
-import { SiteSky } from "@/components/site/SiteSky";
-import { MISREG_TEXT } from "@/components/shift/ShiftRiso";
-import { formatThaiDate } from "@/lib/content/shift-cohort";
 import { elementalRegistrationOpen, normalizeSource } from "@/lib/hackathon/elemental/registration";
 import posterBase from "@/lib/hackathon/elemental/share/poster-base.json";
 import {
@@ -21,7 +17,6 @@ import {
 import { CANONICAL_ORIGIN } from "@/lib/seo/canonical-origin";
 import { findLinkKind } from "@/lib/supabase/hackathon-share-links";
 
-import { ParticipantSignIn } from "./ParticipantSignIn";
 
 // The nav button follows what is open today, not at build time.
 export const dynamic = "force-dynamic";
@@ -126,22 +121,6 @@ function eventSchema(open: boolean) {
   };
 }
 
-/** No lower than the sky picture is tall on a wide screen (as on /about). */
-const HORIZON = "clamp(280px, 40svh, 340px)";
-
-/** "ส. 12 ธ.ค. 2569 · ตึก CSII จุฬาฯ", from facts.ts. */
-function demoDayLine(): string {
-  const { date, venueTh } = ELEMENTAL.demoDay;
-  return `${formatThaiDate(date)} ${Number(date.slice(0, 4)) + 543} · ${venueTh}`;
-}
-
-/**
- * ELEMENTAL's permanent home. The hackathon is over (Demo Day was the last
- * day), so the page is now a short way into the gallery, plus the
- * participants' way back to their team space. The old landings
- * (ElementalLanding, ElementalLandingClassic) and the A/B test are no longer
- * rendered here. Metadata, event data and link tracking stay.
- */
 export default async function ElementalPage({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
   const src = normalizeSource(first(params.src) ?? first(params.utm_source));
@@ -150,30 +129,9 @@ export default async function ElementalPage({ searchParams }: { searchParams: Se
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(eventSchema(elementalRegistrationOpen())) }} />
       <TrackStep step="landing" source={src} />
       <TrackLinkView source={src} />
-      <SiteChrome src="elemental" underNav>
+      <SiteChrome src="elemental">
         <main>
-          <section className="relative overflow-hidden" style={{ "--horizon": HORIZON } as CSSProperties}>
-            <SiteSky />
-            <div className="site-wrap relative">
-              <div className="flex flex-col items-center justify-start pb-10 pt-24 text-center sm:pt-28" style={{ minHeight: HORIZON }}>
-                <h1 className="site-display" style={MISREG_TEXT}>{ELEMENTAL.edition} Hackathon</h1>
-                <p className="mt-3 font-kodchasan text-xl font-bold sm:text-2xl" style={MISREG_TEXT}>{thaiDateLine()}</p>
-              </div>
-              <div className="flex flex-col items-center pb-20 pt-12 text-center sm:pb-28 sm:pt-16">
-                <p className="site-body max-w-xl">{ELEMENTAL.taglineTh.join(" ")}</p>
-                <p className="site-muted mt-2 max-w-xl text-[15px]">
-                  {ELEMENTAL.series} · Demo Day {demoDayLine()}
-                </p>
-                <div className="mt-8 flex w-full max-w-xs flex-col gap-3 sm:w-auto sm:max-w-none sm:flex-row">
-                  <Link href="/hackathon/elemental/gallery" className="site-button">
-                    ดูผลงาน
-                  </Link>
-                  <ParticipantSignIn />
-                </div>
-                <p className="site-muted mt-10 max-w-md text-[15px]">ผลงานของทีมที่แก้ปัญหาสิ่งแวดล้อมตามธาตุ น้ำ ดิน ลม ไฟ และอีเธอร์</p>
-              </div>
-            </div>
-          </section>
+          <ElementalAfterHero />
         </main>
       </SiteChrome>
     </>

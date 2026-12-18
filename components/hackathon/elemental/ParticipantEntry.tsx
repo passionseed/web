@@ -12,8 +12,9 @@ import { createContext, useContext, type ReactNode } from "react";
  * DRAFT copy [TH-REVIEW].
  */
 
-export const PARTICIPANT_HOME_PATH = "/hackathon/elemental/home";
-export const PARTICIPANT_SIGNIN_LABEL = "ผู้เข้าร่วม เข้าสู่ระบบ";
+import { PARTICIPANT_HOME_PATH, PARTICIPANT_SIGNIN_LABEL } from "./participant-path";
+
+export { PARTICIPANT_HOME_PATH, PARTICIPANT_SIGNIN_LABEL };
 
 const TeamsHackingContext = createContext<number | null>(null);
 

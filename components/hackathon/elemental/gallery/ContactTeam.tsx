@@ -3,7 +3,11 @@
 import { startTransition, useActionState, useEffect, useRef, type InputHTMLAttributes, type ReactNode } from "react";
 
 import { submitGalleryContact, type ContactFormState } from "@/app/hackathon/elemental/gallery/actions";
+import { EL_FONT } from "@/components/hackathon/poster/elemental/brand";
 import { CONTACT_ANCHOR, CONTACT_LIMITS, type ContactField } from "@/lib/hackathon/elemental/gallery-contact";
+
+/** The gallery's Trirong heading (GalleryShell's `display`, kept local in this client file). */
+const display = { fontFamily: EL_FONT.display, fontWeight: 300 } as const;
 
 const INITIAL: ContactFormState = { status: "idle" };
 
@@ -32,21 +36,21 @@ const COPY = {
 
 /** A field on the site's ink: a raised fill, a hairline ring, amber when focused, orange when wrong. */
 const FIELD =
-  "block w-full rounded-[6px] bg-[var(--site-ink-raised)] px-4 text-base text-[var(--site-paper)] caret-[var(--site-amber)] shadow-[inset_0_0_0_1px_rgba(242,234,217,0.24)] placeholder:text-[var(--site-muted)] focus:outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--site-amber)] aria-[invalid=true]:shadow-[inset_0_0_0_2px_var(--site-orange)]";
+  "block w-full rounded-[6px] bg-[#1a1b19] px-4 text-base text-[#f3efe6] caret-[#ffd57a] shadow-[inset_0_0_0_1px_rgba(242,234,217,0.24)] placeholder:text-[rgba(243,239,230,0.55)] focus:outline-none focus-visible:shadow-[inset_0_0_0_2px_#ffd57a] aria-[invalid=true]:shadow-[inset_0_0_0_2px_#ec6424]";
 const LABEL = "mb-2 block text-base leading-[26px]";
 
 /** Thai first, English beside it in the quieter colour. */
 function Bi({ th, en }: { th: string; en: string }) {
   return (
     <>
-      {th} <span className="site-muted">· {en}</span>
+      {th} <span style={{ color: "rgba(243,239,230,0.55)" }}>· {en}</span>
     </>
   );
 }
 
 function FieldError({ id, children }: { id: string; children: ReactNode }) {
   return (
-    <p id={id} role="alert" className="mt-1.5 text-sm leading-[22px]" style={{ color: "var(--site-orange)" }}>
+    <p id={id} role="alert" className="mt-1.5 text-sm leading-[22px]" style={{ color: "#ec6424" }}>
       {children}
     </p>
   );
@@ -82,9 +86,9 @@ function Sent() {
   useEffect(() => box.current?.focus(), []);
   return (
     <div ref={box} tabIndex={-1} role="status" className="scroll-mt-20 outline-none">
-      <h2 className="site-h2">{COPY.doneTitle}</h2>
-      <p className="site-body mt-3">{COPY.done}</p>
-      <p className="site-muted mt-1 text-[15px]">{COPY.doneEn}</p>
+      <h2 className="text-3xl italic sm:text-4xl" style={display}>{COPY.doneTitle}</h2>
+      <p className="mt-3 text-[17px] leading-relaxed">{COPY.done}</p>
+      <p className="mt-1 text-[15px]" style={{ color: "rgba(243,239,230,0.55)" }}>{COPY.doneEn}</p>
     </div>
   );
 }
@@ -101,16 +105,16 @@ export function ContactTeam({ entryId }: { entryId: string }) {
     <section
       id={CONTACT_ANCHOR}
       className="scroll-mt-20 border-t pt-10"
-      style={{ borderColor: "var(--site-hair)" }}
+      style={{ borderColor: "rgba(243,239,230,0.18)" }}
     >
       <div className="max-w-xl">
         {state.status === "sent" ? (
           <Sent />
         ) : (
           <>
-            <h2 className="site-h2">{COPY.title}</h2>
-            <p className="site-body mt-3">{COPY.intro}</p>
-            <p className="site-muted mt-1 text-[15px]">{COPY.introEn}</p>
+            <h2 className="text-3xl italic sm:text-4xl" style={display}>{COPY.title}</h2>
+            <p className="mt-3 text-[17px] leading-relaxed">{COPY.intro}</p>
+            <p className="mt-1 text-[15px]" style={{ color: "rgba(243,239,230,0.55)" }}>{COPY.introEn}</p>
             <form
               // action= keeps this a POST before the page hydrates; onSubmit keeps what was typed
               // when the server answers with an error (a plain form action resets every field).
@@ -195,11 +199,11 @@ export function ContactTeam({ entryId }: { entryId: string }) {
               </p>
 
               {state.status === "error" && (
-                <p role="alert" className="text-base leading-[26px]" style={{ color: "var(--site-orange)" }}>
+                <p role="alert" className="text-base leading-[26px]" style={{ color: "#ec6424" }}>
                   {state.message}
                 </p>
               )}
-              <button type="submit" disabled={pending} className="site-button disabled:opacity-60">
+              <button type="submit" disabled={pending} className="inline-flex min-h-12 items-center justify-center bg-[#ffd57a] px-6 text-[17px] font-semibold text-[#0c0d0c] transition-colors duration-150 [@media(hover:hover)]:hover:bg-[#f99a3a] active:bg-[#f99a3a] disabled:opacity-60">
                 {pending ? COPY.sending : `${COPY.submit.th} · ${COPY.submit.en}`}
               </button>
             </form>
