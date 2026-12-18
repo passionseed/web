@@ -5,7 +5,7 @@ import { ShiftHighThemeTest } from "@/components/request-for-winners/theme-test/
 import { SiteChrome } from "@/components/site/SiteChrome";
 
 const TITLE = `${RFW.name} | PassionSeed`;
-const DESCRIPTION = `เอาผลงานไปทำให้เป็นธุรกิจจริง ${[priceLine(RFW.winnersPriceBaht) && `${priceLine(RFW.winnersPriceBaht)}สำหรับทีมที่ได้รางวัลจาก ${RFW.whichContestsTh}`, `ตลอด ${RFW.weeks} สัปดาห์ จบด้วย Demo Day`].filter(Boolean).join(" ")}`;
+const DESCRIPTION = `เอาผลงานไปทำให้เป็นธุรกิจจริง ${[priceLine(RFW.winnersPriceBaht) && `${priceLine(RFW.winnersPriceBaht)}สำหรับผู้ชนะการแข่งขัน`, `ตลอด ${RFW.weeks} สัปดาห์ จบด้วย Demo Day`].filter(Boolean).join(" ")}`;
 
 /** Request for Winners: for contest winners only, free (Angpao, 2026-12-16). The paid page is /shift-high. */
 export const metadata: Metadata = {
