@@ -12,7 +12,6 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
-import type { ReactNode } from "react";
 
 import { formatThaiDate } from "@/lib/content/shift-cohort";
 
@@ -25,7 +24,8 @@ import { COPY } from "./copy";
 import { Methods } from "./Methods";
 import { ShiftHighWhy } from "./ShiftHighWhy";
 import styles from "./theme.module.css";
-import { FinaleArt, FrameworkArt, JourneyArt, LoopArt, MentorArt, ToolsArt } from "./Vectors";
+import { SceneArt } from "./SceneArt";
+import { LoopArt } from "./Vectors";
 import { Winners, WaysIn } from "./Winners";
 
 const WEEKDAYS = ["จ", "อ", "พ", "พฤ", "ศ", "ส", "อา"];
@@ -44,20 +44,13 @@ const QUESTION_ICON: Record<string, LucideIcon> = {
   money: HandCoins,
 };
 
-/** The drawing for each kind of help in facts.ts, by its key. */
-const HELP_ART: Record<string, ReactNode> = {
-  mentor: <MentorArt />,
-  framework: <FrameworkArt />,
-  tools: <ToolsArt />,
-};
-
 /** Price, length, place and dates, as a table (from #762). A fact that is still unknown leaves its row out. */
 function offerRows(): [string, string][] {
   const mentor = RFW.helpTh?.find((h) => h.key === "tools");
   const rows: [string, string | null | undefined][] = [
     ["เริ่ม", RFW.startsOn && `${formatThaiDate(RFW.startsOn)} พร้อมกันทุกทีม`],
     ["ที่ไหน", RFW.formatTh],
-    ["Mentor", RFW.mentorPerWeek && [RFW.mentorName, `สัปดาห์ละ ${RFW.mentorPerWeek} ครั้ง ${mentor?.body ?? ""}`].filter(Boolean).join(" ")],
+    ["Mentor", RFW.mentorPerWeek ? [RFW.mentorName, `สัปดาห์ละ ${RFW.mentorPerWeek} ครั้ง ${mentor?.body ?? ""}`].filter(Boolean).join(" ") : null],
     ["Demo Day", RFW.demoDayOn && [formatThaiDate(RFW.demoDayOn), RFW.demoDayTh].filter(Boolean).join(" ")],
   ];
   return rows.filter((row): row is [string, string] => Boolean(row[1]));
@@ -68,7 +61,7 @@ function Offer() {
   const price = priceLine(RFW.priceBaht);
   return (
     <section className={styles.card} data-rfw-section="offer">
-      <JourneyArt from="project" />
+      <SceneArt kind="cruise" />
       <h2 className={styles.lead}>
         <span>เอาผลงานไปทำให้</span>
         <span>เป็นธุรกิจจริง</span>
@@ -106,7 +99,6 @@ function Help() {
       <ul className={styles.helpList}>
         {RFW.helpTh.map((h) => (
           <li key={h.key}>
-            {HELP_ART[h.key]}
             <div>
               <h3>{h.title}</h3>
               <p>{h.body}</p>
@@ -233,7 +225,7 @@ export function ShiftHighDetails({ winnersFirst }: { winnersFirst: boolean }) {
       </section>
 
       <section className={styles.finale} data-rfw-section="final">
-        <FinaleArt from={winnersFirst ? "trophy" : "project"} />
+        <SceneArt kind="launch" />
         <h2>
           <span>{COPY.tagline}</span>
         </h2>

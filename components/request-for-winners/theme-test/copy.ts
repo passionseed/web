@@ -6,7 +6,6 @@
  */
 export const COPY = {
   tagline: "ส่งต่อ project สู่การใช้งานจริง",
-  forWho: "สำหรับนักเรียนที่มี project อยู่แล้ว", // [TH-REVIEW]
   /** One line for a student with no project yet: SHIFT is where they start. [TH-REVIEW] */
   noProject: { lead: "ยังไม่มี project?", link: "เริ่มที่ SHIFT ก่อน" },
   winnersHook: "ชนะการแข่งขันมา? เข้าร่วมฟรี", // [TH-REVIEW]
