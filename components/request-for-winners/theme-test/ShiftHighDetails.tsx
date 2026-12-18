@@ -57,7 +57,7 @@ function offerRows(): [string, string][] {
   const rows: [string, string | null | undefined][] = [
     ["เริ่ม", RFW.startsOn && `${formatThaiDate(RFW.startsOn)} พร้อมกันทุกทีม`],
     ["ที่ไหน", RFW.formatTh],
-    ["Mentor", RFW.mentorPerWeek && `สัปดาห์ละ ${RFW.mentorPerWeek} ครั้ง ${mentor?.body ?? ""}`],
+    ["Mentor", RFW.mentorPerWeek && [RFW.mentorName, `สัปดาห์ละ ${RFW.mentorPerWeek} ครั้ง ${mentor?.body ?? ""}`].filter(Boolean).join(" ")],
     ["Demo Day", RFW.demoDayOn && [formatThaiDate(RFW.demoDayOn), RFW.demoDayTh].filter(Boolean).join(" ")],
   ];
   return rows.filter((row): row is [string, string] => Boolean(row[1]));

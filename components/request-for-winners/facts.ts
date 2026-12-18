@@ -69,6 +69,8 @@ export const RFW = {
    * the tools they need. The goal of the first month is to get the project into a feedback loop.
    */
   mentorPerWeek: 3 as number | null,
+  /** Who mentors the teams (Big, 2026-12-18: "Mentor is me"). Shown on the page by name. */
+  mentorName: "Bunyasit Fang" as string | null,
   helpTh: [
     { key: "mentor", title: "Mentor สัปดาห์ละ 3 ครั้ง", body: "เจอ mentor ทุกสัปดาห์" },
     { key: "framework", title: "Framework ช่วยคิด", body: "เครื่องมือและ framework ที่ช่วยให้คิดเป็นระบบ" },
@@ -122,7 +124,7 @@ export const RFW = {
   discordInviteUrl: null as string | null,
   /** PassionSeed's LINE official account, where staff follow up and send the PromptPay QR. */
   lineUrl: "https://line.me/R/ti/p/@passionseed",
-  /** Which contests count, in Thai. (fill in) */
+  /** Which contests count, in Thai. Empty on purpose: any other contest messages us on LINE (Big, 2026-12-18). */
   whichContestsTh: null as string | null,
   /** What proof of a win we ask for, in Thai. (fill in) */
   proofTh: null as string | null,

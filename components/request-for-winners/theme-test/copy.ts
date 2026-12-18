@@ -73,7 +73,7 @@ export const COPY = {
     steps: ["ทัก LINE ทีมงาน", "บอกว่าชนะรายการไหน", "รับลิงก์เข้า Discord"],
     elemental: "ทีมที่ได้รางวัลจาก Elemental Hackathon เข้าร่วมฟรี",
     contests: "รายการอื่นที่นับ",
-    /** Shown until facts.ts says which contests count: a way to find out, not a promise. [TH-REVIEW] */
-    askContest: "ชนะรายการอื่นมา ทัก LINE ถามทีมงานได้เลย",
+    /** Any other contest: message the team on LINE (Big, 2026-12-18: "Other contest just line us"). [TH-REVIEW] */
+    askContest: "ชนะรายการอื่นมา ทัก LINE หาเราได้เลย",
   },
 } as const;
