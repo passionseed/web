@@ -1,0 +1,31 @@
+/**
+ * The public pages that share one header, one footer and one look
+ * (components/site/SiteChrome). The header test, `pnpm check:scroll` and
+ * the contact sheet all read this list, so a page added here is checked
+ * everywhere at once.
+ *
+ * `file` is the App Router page that renders the route, for the static
+ * header test. `path` is what a browser opens.
+ */
+export interface PublicRoute {
+  name: string;
+  path: string;
+  file: string;
+}
+
+export const PUBLIC_ROUTES: PublicRoute[] = [
+  { name: "home", path: "/", file: "app/page.tsx" },
+  { name: "about", path: "/about", file: "app/about/page.tsx" },
+  { name: "shift-high", path: "/shift-high", file: "app/shift-high/page.tsx" },
+  { name: "request-for-winners", path: "/request-for-winners", file: "app/request-for-winners/page.tsx" },
+  { name: "rfw-welcome", path: "/request-for-winners/welcome", file: "app/request-for-winners/welcome/page.tsx" },
+  { name: "rfw-parent", path: "/request-for-winners/parent", file: "app/request-for-winners/parent/page.tsx" },
+  { name: "shift", path: "/shift", file: "app/shift/page.tsx" },
+  { name: "elemental", path: "/hackathon/elemental", file: "app/hackathon/elemental/page.tsx" },
+  { name: "gallery", path: "/hackathon/elemental/gallery", file: "app/hackathon/elemental/gallery/page.tsx" },
+  /* ":first" means the first project the gallery links to (resolved by the browser scripts). */
+  { name: "gallery-project", path: "/hackathon/elemental/gallery/:first", file: "app/hackathon/elemental/gallery/[id]/page.tsx" },
+  { name: "radar", path: "/radar", file: "app/radar/page.tsx" },
+  { name: "login", path: "/login", file: "app/login/page.tsx" },
+  { name: "not-found", path: "/this-page-does-not-exist", file: "app/not-found.tsx" },
+];
