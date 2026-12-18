@@ -57,7 +57,7 @@ function offerRows(): [string, string][] {
   const rows: [string, string | null | undefined][] = [
     ["เริ่ม", startsLineTh(true)],
     ["ที่ไหน", RFW.formatTh],
-    ["Mentor", RFW.mentorPerWeek && [RFW.mentorName, `สัปดาห์ละ ${RFW.mentorPerWeek} ครั้ง ${mentor?.body ?? ""}`].filter(Boolean).join(" ")],
+    ["Mentor", RFW.mentorPerWeek ? [RFW.mentorName, `สัปดาห์ละ ${RFW.mentorPerWeek} ครั้ง ${mentor?.body ?? ""}`].filter(Boolean).join(" ") : null],
     ["Demo Day", RFW.demoDayOn && [formatThaiDate(RFW.demoDayOn), RFW.demoDayTh].filter(Boolean).join(" ")],
   ];
   return rows.filter((row): row is [string, string] => Boolean(row[1]));
@@ -134,9 +134,8 @@ const KIND: Record<CalendarDay["kind"], string> = {
   off: styles.dayOff,
 };
 
-/** A start day gets a ring; a day in the New Year week, not set yet, gets a dashed box. */
-function dayClass(d: CalendarDay, unsetWeek: boolean): string {
-  if (unsetWeek && d.kind === "off") return styles.dayUnset;
+/** A start day gets a ring. */
+function dayClass(d: CalendarDay): string {
   return d.isStart ? `${KIND[d.kind]} ${styles.dayStart}` : KIND[d.kind];
 }
 
@@ -164,13 +163,9 @@ function Calendar() {
           </li>
         )}
         <li>
-          <i className={styles.dayBreak} aria-hidden="true" /> {RFW.breakLabelTh}
+          <i className={styles.dayBreak} aria-hidden="true" />{" "}
+          {[RFW.holidayFrom && RFW.holidayLabelTh, RFW.breakLabelTh].filter(Boolean).join(" และ")}
         </li>
-        {RFW.unsetFrom && (
-          <li>
-            <i className={styles.dayUnset} aria-hidden="true" /> {RFW.unsetLabelTh}
-          </li>
-        )}
         {RFW.demoDayOn && (
           <li>
             <i className={styles.dayDemo} aria-hidden="true" /> Demo Day {formatThaiDate(RFW.demoDayOn)}
@@ -187,7 +182,7 @@ function Calendar() {
         {weeks.map((week) => (
           <div key={week.days[0].iso} className={styles.week}>
             {week.days.map((d) => (
-              <span key={d.iso} className={dayClass(d, week.isUnset)}>
+              <span key={d.iso} className={dayClass(d)}>
                 {d.day}
               </span>
             ))}

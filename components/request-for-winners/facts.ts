@@ -8,8 +8,9 @@ import { formatThaiDate } from "@/lib/content/shift-cohort";
  * Known:
  * - A 4-week incubation that turns a contest project into a real business,
  *   ending in a demo day (Big, 2026-11-19).
- * - Any student who has won a contest qualifies, not only Elemental's winners
- *   (Angpao, 2026-11-18 and 2026-11-19).
+ * - Only Elemental Hackathon's prize-winning teams join free; every other
+ *   student pays `priceBaht` (Big, 2026-12-18). It replaces "any contest
+ *   winner qualifies" (Angpao, 2026-11-18 and 2026-11-19).
  * - Starts after Elemental's Demo Day on Saturday 12 December 2026 (Big,
  *   2026-11-26; company-brain decisions/log.md, PR #134). The exact date is
  *   (fill in). It replaces Friday 11 December (Angpao, 2026-11-19), which
@@ -30,9 +31,8 @@ import { formatThaiDate } from "@/lib/content/shift-cohort";
  *   on Monday 4 January 2027. Online on Discord every Monday, Wednesday and
  *   Saturday at 19:00 (Big, 2026-12-14). From 4 January: 11 sessions to
  *   Wednesday 27 January, a pause for TGAT/TPAT (30 January to 1 February),
- *   then Demo Day Saturday 6 February (Big, 2026-12-17). Whether the New Year
- *   week (28 December to 3 January) has sessions is (fill in): the 14 December
- *   plan skipped it, and that plan's break was replaced on 17 December.
+ *   then Demo Day Saturday 6 February (Big, 2026-12-17). The New Year week
+ *   (28 December to 3 January) is a holiday (Big, 2026-12-18).
  *   ฿499 for the 4 weeks, paid by PromptPay (Big, 2026-12-14).
  *
  * Every `null` is still "(fill in)" in the brain. The page shows it as
@@ -69,15 +69,11 @@ export const RFW = {
    */
   secondStartsOn: "2027-01-04" as string | null,
   secondEndsOn: null as string | null,
-  /**
-   * Days whose sessions are not set yet: the New Year week. (fill in) Until someone sets them, the
-   * calendar shows no session in them and says they are announced soon. Set both to null once decided,
-   * and add the days to `breakFrom`/`breakTo` or leave them as sessions.
-   */
-  unsetFrom: "2026-12-28" as string | null,
-  unsetTo: "2027-01-03" as string | null,
-  /** What the calendar calls those days, in Thai. */
-  unsetLabelTh: "ช่วงปีใหม่ ประกาศเร็ว ๆ นี้",
+  /** The New Year holiday, first and last day off (Big, 2026-12-18). No sessions. */
+  holidayFrom: "2026-12-28" as string | null,
+  holidayTo: "2027-01-03" as string | null,
+  /** What the calendar calls the holiday, in Thai. */
+  holidayLabelTh: "หยุดปีใหม่",
   /**
    * What the team does for students in the 4 weeks (Angpao, 2026-12-16): mentor sessions 3 times a
    * week, frameworks as tools to think with, and in mentor time students give their update and learn
@@ -112,15 +108,15 @@ export const RFW = {
   priceBaht: 499 as number | null,
   /**
    * Request for Winners and Shift[High] are two pages of the same program (Angpao, 2026-12-16):
-   * Request for Winners is for contest winners only and is free; Shift[High] is the paid one, at
-   * `priceBaht`. Which contests count for the free place: (fill in).
+   * Request for Winners is the free way in; Shift[High] is the paid one, at `priceBaht`. Only
+   * Elemental Hackathon's prize-winning teams get the free place (Big, 2026-12-18).
    */
   winnersPriceBaht: 0 as number | null,
   /** How students pay, in Thai (Big, 2026-12-14). */
   payTh: "จ่ายครั้งเดียวผ่าน PromptPay" as string | null,
   /** When the group meets, in Thai. */
   scheduleTh:
-    "ทุกวันจันทร์ พุธ และเสาร์ 19:00 น. ช่วงปีใหม่ประกาศเร็ว ๆ นี้ เจอกันถึงวันพุธที่ 27 ม.ค. แล้วหยุดช่วงสอบ TGAT/TPAT ก่อน Demo Day" as
+    "ทุกวันจันทร์ พุธ และเสาร์ 19:00 น. หยุดช่วงปีใหม่ เจอกันถึงวันพุธที่ 27 ม.ค. แล้วหยุดช่วงสอบ TGAT/TPAT ก่อน Demo Day" as
       | string
       | null,
   /** Days the group meets, 0 = Sunday (Big, 2026-12-14: Monday, Wednesday, Saturday). */
@@ -139,8 +135,8 @@ export const RFW = {
   discordInviteUrl: null as string | null,
   /** PassionSeed's LINE official account, where staff follow up and send the PromptPay QR. */
   lineUrl: "https://line.me/R/ti/p/@passionseed",
-  /** Which contests count, in Thai. Empty on purpose: any other contest messages us on LINE (Big, 2026-12-18). */
-  whichContestsTh: null as string | null,
+  /** Which contest's winners join free (Big, 2026-12-18: Elemental only; everyone else pays). */
+  whichContestsTh: "Elemental Hackathon" as string | null,
   /** What proof of a win we ask for, in Thai. (fill in) */
   proofTh: null as string | null,
   /** Online, onsite or both, in Thai (Big, 2026-12-14). */

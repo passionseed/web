@@ -25,10 +25,12 @@ describe("buildCalendar", () => {
     expect(exams.map((d) => d.kind)).toEqual(["break", "break", "break"]);
   });
 
-  it("draws no session in the New Year week until it is decided", () => {
-    expect(weeks[1].isUnset).toBe(true);
-    expect(weeks[1].days.every((d) => d.kind === "off")).toBe(true);
-    expect(weeks.filter((w) => w.isUnset)).toHaveLength(1);
+  it("takes the New Year week off, apart from the TGAT/TPAT pause", () => {
+    expect(weeks[1].isHoliday).toBe(true);
+    expect(weeks[1].isBreak).toBe(false);
+    expect(weeks[1].days.every((d) => d.kind === "break")).toBe(true);
+    expect(weeks.filter((w) => w.isHoliday)).toHaveLength(1);
+    expect(weeks[6].isHoliday).toBe(false);
   });
 
   it("marks both starts and Demo Day", () => {
@@ -38,7 +40,7 @@ describe("buildCalendar", () => {
   });
 
   it("counts one start alone when there is no second", () => {
-    const one = { ...RFW, startsOn: "2027-01-04", secondStartsOn: null, unsetFrom: null, unsetTo: null };
+    const one = { ...RFW, startsOn: "2027-01-04", secondStartsOn: null, holidayFrom: null, holidayTo: null };
     const w = buildCalendar(one)!;
     expect(sessionsLineTh(w, one)).toBe("11 ครั้ง");
   });
