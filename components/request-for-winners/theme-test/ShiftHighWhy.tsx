@@ -1,9 +1,8 @@
-import { Building2, Check, HandCoins, HeartPulse, RefreshCcw, Scale, SearchCheck, Send, ShieldCheck, Sparkles, Users, X, type LucideIcon } from "lucide-react";
+import { Check, HandCoins, HeartPulse, RefreshCcw, Scale, SearchCheck, Send, ShieldCheck, Sparkles, Users, X, type LucideIcon } from "lucide-react";
 
 import { RFW } from "../facts";
 
 import styles from "./theme.module.css";
-import { IcebergArt } from "./Vectors";
 
 /**
  * Why the program exists, as two pictures, shown before what the team helps with.
@@ -43,7 +42,9 @@ export function ShiftHighWhy() {
         <p className={styles.body}>ทุกวันนี้ project ส่วนใหญ่สร้างให้เสร็จได้ง่ายด้วย AI ส่วนที่ยากคือการพาไปถึงการใช้งานจริง</p>
 
         <div className={styles.iceberg}>
-          <IcebergArt />
+          {/* Drawn once by scripts/shift-high-scene/graphics.mjs: one numbered spot per need below. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className={styles.icebergArt} src="/shift-high/scene/iceberg.webp" width={960} height={588} alt="" aria-hidden="true" loading="lazy" decoding="async" />
           <p className={styles.icebergTip}>
             <strong>สร้างให้เสร็จ</strong>
             AI ช่วยได้เยอะ
@@ -112,20 +113,6 @@ export function ShiftHighWhy() {
               {RFW.example.whatTh}
             </figcaption>
           </figure>
-          {/* from the project to the people who use it, one dot for each week */}
-          <div className={styles.exampleTrack} aria-hidden="true">
-            <span className={styles.exampleEnd}>
-              <HeartPulse />
-            </span>
-            <span className={styles.exampleLine}>
-              {Array.from({ length: RFW.example.weeks }, (_, i) => (
-                <i key={i} />
-              ))}
-            </span>
-            <span className={styles.exampleEnd}>
-              <Building2 />
-            </span>
-          </div>
           <p className={styles.exampleFact}>
             <span className={styles.statBig}>{RFW.example.weeks} สัปดาห์</span>
             ร่วมมือและนำไปทดสอบกับ {RFW.example.partner} {RFW.example.partnerTh} ภายในเวลา {RFW.example.weeks} สัปดาห์
