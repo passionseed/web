@@ -3,6 +3,7 @@ import { NextRequest } from "next/server";
 
 import { POST } from "./route";
 import { checkRateLimit } from "@/lib/expert-interview/rate-limiter";
+import { ROUND_DISCORD_INVITE } from "@/lib/shift/discordInvite";
 import { getPayByToken, recordRfwSlip } from "@/lib/shift/highInterestStore";
 import { notifyRfwSlip } from "@/lib/shift/notifyRfw";
 
@@ -34,10 +35,10 @@ beforeEach(() => {
   (recordRfwSlip as jest.Mock).mockResolvedValue(true);
 });
 
-test("stores a slip for staff to check and pings the team", async () => {
+test("stores a slip for staff to check, pings the team, and answers with the Discord invite", async () => {
   const res = await upload(PNG);
   expect(res.status).toBe(200);
-  expect(await res.json()).toEqual({ ok: true, status: "slip_sent" });
+  expect(await res.json()).toEqual({ ok: true, status: "slip_sent", discordUrl: ROUND_DISCORD_INVITE });
   expect(recordRfwSlip).toHaveBeenCalledWith({}, "row-1", expect.any(File), "png", "image/png");
   expect(notifyRfwSlip).toHaveBeenCalled();
 });

@@ -129,8 +129,9 @@ export const RFW = {
   /** Start time of every session, 24-hour (Big, 2026-12-14: 19:00). */
   sessionTime: "19:00" as string | null,
   /**
-   * The Discord invite paid members get on /request-for-winners/welcome.
-   * (fill in) Until it's set, the page says the team sends it on LINE.
+   * The Discord invite on /request-for-winners/welcome. Null on purpose: this file ships to every
+   * visitor, and the welcome page is public. The real invite lives server-side in
+   * lib/shift/discordInvite.ts and reaches students only after they sign up or pay (Big, 2026-12-18).
    */
   discordInviteUrl: null as string | null,
   /** PassionSeed's LINE official account, where staff follow up and send the PromptPay QR. */

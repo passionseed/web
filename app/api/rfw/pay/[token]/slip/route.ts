@@ -7,6 +7,7 @@ import { MAX_SLIP_BYTES } from "@/lib/hackathon/elemental/slip-image";
 import { checkStoryProofBytes, STORY_PROOF_SNIFF_BYTES } from "@/lib/hackathon/elemental/story-proof";
 import { isTrustedAdminRequest } from "@/lib/security/request-origin";
 import { safeServerError } from "@/lib/security/route-guards";
+import { ROUND_DISCORD_INVITE } from "@/lib/shift/discordInvite";
 import { getPayByToken, PAY_CLOSED, recordRfwSlip } from "@/lib/shift/highInterestStore";
 import { notifyRfwSlip } from "@/lib/shift/notifyRfw";
 import { createAdminClient } from "@/utils/supabase/admin";
@@ -50,7 +51,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const saved = await recordRfwSlip(supabase, row.id, file, sniffed.ext, sniffed.contentType);
     if (!saved) return NextResponse.json({ error: "closed" }, { status: 409 });
     await notifyRfwSlip();
-    return NextResponse.json({ ok: true, status: "slip_sent" });
+    // With the slip in, the round's Discord invite comes back (Big, 2026-12-18). Staff open the rooms after checking it.
+    return NextResponse.json({ ok: true, status: "slip_sent", discordUrl: ROUND_DISCORD_INVITE });
   } catch (error) {
     return safeServerError("Failed to save Request for Winners slip", error);
   }

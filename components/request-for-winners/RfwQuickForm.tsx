@@ -14,6 +14,7 @@ import { submissionId, useApplyDraft, type ApplyWay } from "./applyDraft";
 import { RFW, maybeThaiDate } from "./facts";
 import { ButtonFace, MAIN_BUTTON } from "./parts";
 import { savedPayUrl, savePayUrl } from "./payLink";
+import { RfwDiscordJoin } from "./RfwDiscordJoin";
 import { RfwNextSteps } from "./RfwNextSteps";
 import { getRfwAttribution, trackRfw } from "./rfwTrack";
 
@@ -23,7 +24,7 @@ import { getRfwAttribution, trackRfw } from "./rfwTrack";
  *   straight to the PromptPay QR.
  * - talk: name and phone only; staff call back, nothing to pay.
  * - winner: a contest winner's free place (Angpao, 2026-12-16): name, phone and LINE ID, nothing
- *   to pay, then a screen that tells them to message the team on LINE.
+ *   to pay, then the round's Discord invite (from the server's reply) and LINE for anything else.
  * It saves through the live SHIFT High form's API (Request for Winners is
  * SHIFT High, brain decisions/log.md 2026-12-07). That table needs a team,
  * a LINE ID and a reason, so this form fills the ones it doesn't ask for with
@@ -71,23 +72,43 @@ function TalkThanks() {
   );
 }
 
-/** After a winner's free sign-up: nothing to pay, one thing left to do, on LINE. */
-function WinnerThanks() {
+/**
+ * After a winner's free sign-up: nothing to pay. The Discord invite when the server sent one (Big,
+ * 2026-12-18), with LINE under it; without one, LINE as before, and the team sends the link there.
+ */
+function WinnerThanks({ discordUrl }: { discordUrl: string | null }) {
   return (
     <div role="status" className="text-[#faf8f4]" style={{ fontFamily: BODY_FONT }}>
       <p className="text-2xl font-semibold">ได้รับใบสมัครแล้ว ขอบคุณนะ</p>
-      <p className="mt-3 text-base leading-relaxed text-[#e8e3d9]">
-        ขั้นต่อไป ทัก LINE @passionseed บอกทีมว่าสมัคร {RFW.name} แล้ว ทีมจะส่งลิงก์เข้า Discord ให้ทาง LINE
-      </p>
-      <a
-        href={RFW.lineUrl}
-        data-rfw-cta="winner_done_line"
-        target="_blank"
-        rel="noopener noreferrer"
-        className={`${MAIN_BUTTON} mt-5 w-full`}
-      >
-        <ButtonFace>ทัก LINE @passionseed</ButtonFace>
-      </a>
+      {discordUrl ? (
+        <>
+          <RfwDiscordJoin url={discordUrl} className="mt-5" />
+          <a
+            href={RFW.lineUrl}
+            data-rfw-cta="winner_done_line"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-5 inline-block text-base underline underline-offset-4"
+          >
+            มีคำถาม? ทัก LINE @passionseed
+          </a>
+        </>
+      ) : (
+        <>
+          <p className="mt-3 text-base leading-relaxed text-[#e8e3d9]">
+            ขั้นต่อไป ทัก LINE @passionseed บอกทีมว่าสมัคร {RFW.name} แล้ว ทีมจะส่งลิงก์เข้า Discord ให้ทาง LINE
+          </p>
+          <a
+            href={RFW.lineUrl}
+            data-rfw-cta="winner_done_line"
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`${MAIN_BUTTON} mt-5 w-full`}
+          >
+            <ButtonFace>ทัก LINE @passionseed</ButtonFace>
+          </a>
+        </>
+      )}
     </div>
   );
 }
@@ -105,6 +126,7 @@ export function RfwQuickForm({ way }: { way: ApplyWay }) {
   const [ready, setReady] = useState(false);
   const [errors, setErrors] = useState<ShiftHighInterestErrors>({});
   const [status, setStatus] = useState<Status>("idle");
+  const [discordUrl, setDiscordUrl] = useState<string | null>(null);
   const { closed } = useApplyClock();
   // Applied on this phone before, and left to pay later: one tap back to the QR.
   const [resume, setResume] = useState<string | null>(null);
@@ -170,6 +192,7 @@ export function RfwQuickForm({ way }: { way: ApplyWay }) {
         setStatus("leaving");
         return;
       }
+      if (typeof body.discordUrl === "string" && body.discordUrl.startsWith("https://discord.gg/")) setDiscordUrl(body.discordUrl);
       setStatus("done");
     } catch {
       setStatus("failed");
@@ -180,7 +203,7 @@ export function RfwQuickForm({ way }: { way: ApplyWay }) {
   }
 
   if (status === "done") {
-    if (winner) return <WinnerThanks />;
+    if (winner) return <WinnerThanks discordUrl={discordUrl} />;
     if (!paying) return <TalkThanks />;
     return (
       <div

@@ -1,5 +1,6 @@
 /** @jest-environment node */
 import { POST } from "./route";
+import { ROUND_DISCORD_INVITE } from "@/lib/shift/discordInvite";
 import { saveShiftHighInterest } from "@/lib/shift/highInterestStore";
 
 jest.mock("@/lib/shift/highInterestStore", () => ({
@@ -38,6 +39,14 @@ test("saves a valid sign-up without login and answers with the pay link only", a
     expect.anything(),
     expect.objectContaining({ id: valid.id, phone: "0812345678", fullName: "ทดสอบ ระบบ" }),
   );
+});
+
+test("a winner's free sign-up answers with the Discord invite; a paid one never does", async () => {
+  const winner = await (await post({ ...valid, form: "winner" })).json();
+  expect(winner.discordUrl).toBe(ROUND_DISCORD_INVITE);
+  for (const form of ["quick", "talk", undefined]) {
+    expect(await (await post({ ...valid, form })).json()).not.toHaveProperty("discordUrl");
+  }
 });
 
 test("422 with a message per missing field, nothing saved", async () => {

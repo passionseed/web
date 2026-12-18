@@ -10,6 +10,7 @@ import { SHIFT_PAYMENT } from "@/lib/content/shift-cohort";
 import { RFW } from "./facts";
 import { BODY_FONT, ButtonFace, GHOST_BUTTON, LINE, MAIN_BUTTON } from "./parts";
 import { savePayUrl } from "./payLink";
+import { RfwDiscordJoin } from "./RfwDiscordJoin";
 import { SLIP_SENT_EVENT } from "./RfwPayStage";
 import { trackRfw } from "./rfwTrack";
 
@@ -64,24 +65,29 @@ async function offerQr(file: File | null, src: string) {
 /**
  * The QR to pay, then the slip upload. With qrSrc the QR carries the amount;
  * without it, the printed PromptPay QR and the amount to type in. Staff check
- * every slip by hand, so the page says so instead of claiming it's paid.
+ * every slip by hand, so the page says so instead of claiming it's paid. Once the slip is in, the
+ * round's Discord invite: from the upload's reply, or from the server (`discordUrl`) when the slip was
+ * sent before (Big, 2026-12-18).
  */
 export function RfwPayForm({
   token,
   qrSrc,
   amountLabel,
   alreadySent,
+  discordUrl: sentDiscordUrl = null,
 }: {
   token: string;
   qrSrc: string | null;
   amountLabel: string | null;
   alreadySent: boolean;
+  discordUrl?: string | null;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const [state, setState] = useState<State>(alreadySent ? "sent" : "idle");
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [offered, setOffered] = useState(false);
+  const [discordUrl, setDiscordUrl] = useState<string | null>(sentDiscordUrl);
   const done = useRef<HTMLDivElement>(null);
   // Come back to this QR from the main page later, on this device.
   useEffect(() => savePayUrl(window.location.pathname), []);
@@ -113,6 +119,7 @@ export function RfwPayForm({
         trackRfw("slip_failed", String(data.error ?? res.status), { once: false });
         return;
       }
+      if (typeof data.discordUrl === "string" && data.discordUrl.startsWith("https://discord.gg/")) setDiscordUrl(data.discordUrl);
       setState("sent");
       window.dispatchEvent(new Event(SLIP_SENT_EVENT));
       trackRfw("slip_sent");
@@ -171,8 +178,9 @@ export function RfwPayForm({
           <p className="text-3xl text-[#faf8f4]" style={{ fontFamily: EL_FONT.display, fontWeight: 300, lineHeight: 1.25 }}>
             ได้รับสลิปแล้ว ขอบคุณนะ
           </p>
-          <p className="mt-3 text-lg text-[#e8e3d9]">ทีม PassionSeed ตรวจสลิปแล้วจะส่งลิงก์เข้า Discord ให้ทาง LINE</p>
+          {!discordUrl && <p className="mt-3 text-lg text-[#e8e3d9]">ทีม PassionSeed ตรวจสลิปแล้วจะส่งลิงก์เข้า Discord ให้ทาง LINE</p>}
         </div>
+        {discordUrl && <RfwDiscordJoin url={discordUrl} className="mt-6" />}
         <a
           href={RFW.lineUrl}
           data-rfw-cta="slip_line"
