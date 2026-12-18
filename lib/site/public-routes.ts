@@ -17,6 +17,8 @@ export const PUBLIC_ROUTES: PublicRoute[] = [
   { name: "home", path: "/", file: "app/page.tsx" },
   { name: "about", path: "/about", file: "app/about/page.tsx" },
   { name: "shift-high", path: "/shift-high", file: "app/shift-high/page.tsx" },
+  { name: "shift-high-check", path: "/shift-high/check", file: "app/shift-high/check/page.tsx" },
+  { name: "shift-high-kit-1", path: "/shift-high/kit/find-users", file: "app/shift-high/kit/find-users/page.tsx" },
   { name: "request-for-winners", path: "/request-for-winners", file: "app/request-for-winners/page.tsx" },
   { name: "rfw-welcome", path: "/request-for-winners/welcome", file: "app/request-for-winners/welcome/page.tsx" },
   { name: "rfw-parent", path: "/request-for-winners/parent", file: "app/request-for-winners/parent/page.tsx" },
