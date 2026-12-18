@@ -35,6 +35,9 @@ CLOSED_KEEP_DAYS = 30  # the same as sync.py; this side only drops stale entries
 SOURCE = STATE / "source.git"
 STAGING_URL = f"https://staging.{DOMAIN}"
 PULL_URL = "https://github.com/passionseed/web/pull/"
+# A merge staging still lacks this long after the PR closed is not "building"
+# any more: staging is rolled back or failing, so the page stops reloading.
+STAGING_WAIT = timedelta(hours=1)
 # Closed-PR answers must not be kept by Cloudflare or the browser: the page
 # turns into a redirect once staging catches up, and a reopened PR gets its
 # preview back on the same hostname.
@@ -71,7 +74,9 @@ def closed_previews(now=None):
     that is not a well-formed `pr-<number>` entry is ignored."""
     try:
         entries = json.loads(CLOSED_PREVIEWS.read_text())
-    except FileNotFoundError:
+    except (FileNotFoundError, ValueError):
+        return {}
+    if not isinstance(entries, dict):
         return {}
     cutoff = (now or datetime.now(timezone.utc)) - timedelta(days=CLOSED_KEEP_DAYS)
     closed = {}
@@ -85,7 +90,9 @@ def closed_previews(now=None):
         if closed_at.replace(tzinfo=timezone.utc) < cutoff:
             continue
         sha = entry.get("merge_sha")
-        if entry.get("merged") is True and not (isinstance(sha, str) and re.fullmatch(r"[0-9a-f]{40}", sha)):
+        if not isinstance(entry.get("merged"), bool) or not isinstance(entry.get("base"), str):
+            continue
+        if entry["merged"] and not (isinstance(sha, str) and re.fullmatch(r"[0-9a-f]{40}", sha)):
             continue
         closed[f"{slot}.{DOMAIN}"] = entry
     return closed
@@ -122,24 +129,34 @@ def page(title, body, refresh=False):
     return html
 
 
-def closed_server(host, entry, on_staging):
+def closed_server(host, entry, on_staging, now):
     number = host.split(".", 1)[0].removeprefix("pr-")
     pull = f'<a href="{PULL_URL}{number}">PR {number}</a>'
-    if not entry.get("merged"):
-        answer = "return 200 '" + page(
-            "This preview was closed",
-            f"<p>{pull} was closed without merging, so its preview is gone.</p>",
-        ) + "';"
+    staging = f'<a href="{STAGING_URL}/">staging</a>'
+    closed_at = datetime.strptime(entry["closed_at"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+    if not entry["merged"]:
+        answer = page("This preview was closed",
+                      f"<p>{pull} was closed without merging, so its preview is gone.</p>")
+    elif entry["base"] != "main":
+        # A merge into a project branch reaches staging only with that
+        # branch's own merge, under another commit.
+        answer = page("This preview was merged",
+                      f"<p>{pull} was merged into another branch, not main, so staging "
+                      "does not have a page for it yet.</p>")
     elif entry["merge_sha"] in on_staging:
         # Path and query go along; staging is a different host, so no loop.
         answer = f"return 302 {STAGING_URL}$request_uri;"
+    elif now - closed_at < STAGING_WAIT:
+        answer = page("Merged, staging is updating",
+                      f"<p>{pull} was merged. Staging is still building it, usually for about "
+                      "two minutes. This page opens the same address on staging once it is ready.</p>",
+                      refresh=True)
     else:
-        answer = "return 200 '" + page(
-            "Merged, staging is updating",
-            f"<p>{pull} was merged. Staging is still building it, usually for about "
-            "two minutes. This page opens the same address on staging once it is ready.</p>",
-            refresh=True,
-        ) + "';"
+        answer = page("Merged, not on staging yet",
+                      f"<p>{pull} was merged, but {staging} does not serve it yet. Staging may "
+                      "be rolled back, or its build may be failing.</p>")
+    if not answer.startswith("return "):
+        answer = f"return 200 '{answer}';"
     return f"""
 server {{
     listen 127.0.0.1:18447;
@@ -190,10 +207,14 @@ server {{
 }}
 """)
     # A deployed preview wins: a reopened PR serves its preview again.
-    closed = {host: entry for host, entry in closed_previews().items() if host not in routed}
-    on_staging = staging_commits() if closed else set()
-    for host, entry in sorted(closed.items()):
-        servers.append(closed_server(host, entry, on_staging))
+    # Closed PRs are extras: no problem with them may stop the routes above.
+    try:
+        now = datetime.now(timezone.utc)
+        closed = {host: entry for host, entry in closed_previews(now).items() if host not in routed}
+        on_staging = staging_commits() if closed else set()
+        servers += [closed_server(host, entry, on_staging, now) for host, entry in sorted(closed.items())]
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        print(f"Skipping closed PR routes: {error}", file=sys.stderr)
     return "\n".join(servers) + "\n"
 
 

@@ -93,6 +93,8 @@ shared in chat still opens something useful:
 | --- | --- |
 | Merged, and staging serves that merge | 302 to `https://staging.passionseed.org/<path>?<query>`, the same page on staging |
 | Merged, staging still building it | "Merged, staging is updating", which reloads every 20 seconds until the redirect takes over |
+| Merged over an hour ago, staging still without it (rolled back or failing) | "Merged, not on staging yet", with links to the PR and staging, no reloading |
+| Merged into another branch, such as a `proj/` branch | "This preview was merged", with a link to the PR |
 | Closed without merging | "This preview was closed", with a link to the PR |
 | Reopened | its preview again, once it is rebuilt |
 
@@ -103,7 +105,11 @@ any address the gateway does not know.
 
 `sync.py` lists the PRs closed in the last 30 days in `closed-previews.json`:
 in the same pass that takes a closed PR's preview down, and every 10 minutes so
-old ones drop out. `cloudflare-gateway.py` turns each one into a route,
+old ones drop out. It needs `github.token`: without it the closed list is
+skipped (logged once), so anonymous reads stay within GitHub's 60 an hour for
+the PR list previews depend on. If the list cannot be read, the last file stays
+and the next PR list refresh tries again. A broken or unreadable file only
+drops the closed-PR routes, never the routes to staging and live previews. `cloudflare-gateway.py` turns each one into a route,
 checking whether the merge commit is in staging's history in `source.git`. It
 runs again whenever staging deploys, so the redirect starts as soon as staging
 serves the merge. PRs closed before this was installed are included too.

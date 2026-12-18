@@ -323,6 +323,7 @@ def closed_pull_requests(now):
                 continue
             merged = bool(pull["merged_at"])
             closed[f"pr-{pull['number']}"] = {
+                "base": pull["base"]["ref"],
                 "closed_at": pull["closed_at"],
                 "merged": merged,
                 "merge_sha": pull["merge_commit_sha"] if merged else None,
@@ -1280,6 +1281,7 @@ class Syncer:
         self.pulls_heads = None  # PR refs when that list was read
         self.pulls_at = float("-inf")
         self.closed_at = float("-inf")  # when closed-previews.json was last refreshed
+        self.closed_skip_logged = False
         self.reports = Reports()
         self.wake = threading.Event()  # a build ended: poll again now
         self.staging_pool = ThreadPoolExecutor(1, thread_name_prefix="staging")
@@ -1349,10 +1351,10 @@ class Syncer:
                 file.stem for file in STATE.glob("pr-*.json")
                 if file.stem not in self.previews and file.stem not in self.building
             ]
-        closed_changed = self.refresh_closed(force=bool(gone))
+        closed_refreshed = self.refresh_closed(force=bool(gone))
         # Also retry the routes after a failed gateway run, so a preview whose
         # DNS failed still gets its link and comment.
-        if gone or closed_changed or not routes_ready:
+        if gone or closed_refreshed or not routes_ready:
             with ops_lock:
                 for slot in gone:
                     try:
@@ -1369,18 +1371,26 @@ class Syncer:
     def refresh_closed(self, force):
         """Read the recently closed PRs when a preview goes away (so its link
         turns into a redirect in the same pass) and every CLOSED_REFRESH_SECONDS
-        (so entries past CLOSED_KEEP_DAYS drop out). True when the file changed.
-        A failure keeps the last file and is retried on the next poll."""
+        (so old entries drop out and a merge staging never got stops waiting).
+        True when the routes should be published again. A failure keeps the
+        last file and is retried on the next PR list refresh. Without
+        github.token it does nothing: anonymous reads (60 an hour) are kept
+        for the PR list that previews need."""
+        if not GITHUB_TOKEN.exists():
+            if not self.closed_skip_logged:
+                log("No github.token: closed PRs' links are not redirected", error=True)
+                self.closed_skip_logged = True
+            return False
         if not force and time.monotonic() - self.closed_at < CLOSED_REFRESH_SECONDS:
             return False
         try:
-            closed = closed_pull_requests(datetime.now(timezone.utc))
-            changed = save_closed_previews(closed)
-        except (HTTPError, OSError, ValueError, KeyError) as error:
+            save_closed_previews(closed_pull_requests(datetime.now(timezone.utc)))
+        except (HTTPError, OSError, ValueError, KeyError, TypeError) as error:
             log(f"Could not read the closed PRs: {error}", error=True)
+            self.closed_at = float("-inf")
             return False
         self.closed_at = time.monotonic()
-        return changed
+        return True
 
     def take_redeploys(self):
         """A `csii-redeploy` label rebuilds the PR's commit now: past the wait
