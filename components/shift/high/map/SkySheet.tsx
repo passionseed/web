@@ -284,28 +284,56 @@ const levelName = (skill: Skill, n: number) => (n === skill.levels.length ? "MAX
 /** Small line icons for the blocks' left edge: the eye finds a block by its icon before it reads its label. */
 const ICONS = {
   goal: <path d="M12 3a9 9 0 1 0 9 9M12 8a4 4 0 1 0 4 4M12 12l8-8M16 4h4v4" />,
+  // A lifebuoy: the help the team can reach for at this station.
+  help: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <circle cx="12" cy="12" r="3.5" />
+      <path d="M6 6l3.500 3.500M14.500 14.500L18 18M18 6l-3.500 3.500M9.500 14.500L6 18" />
+    </>
+  ),
+  skills: <path d="M12 3l2.600 5.400 5.900.800-4.300 4.100 1 5.900L12 16.400 6.800 19.200l1-5.900L3.500 9.200l5.900-.800z" />,
   how: <path d="M5 12h13M13 6l6 6-6 6" />,
   mentor: <path d="M4 5h16v11H11l-4 3.500V16H4z" />,
   why: <path d="M9 9.500a3 3 0 1 1 4.500 2.600c-1 .600-1.500 1.200-1.500 2.400M12 18v.500" />,
   levels: <path d="M5 19v-5M12 19V9M19 19V4" />,
 } as const;
 
+function Icon({ kind, className }: { kind: keyof typeof ICONS; className: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+      {ICONS[kind]}
+    </svg>
+  );
+}
+
 /**
  * One block of a sheet: its own flat surface, an icon on the left to jump to, a short label, and
- * its content. Every sheet stacks its blocks in the same order: the goal, how, what the mentor
- * asks, why, then the rest.
+ * its content. Every sheet stacks its blocks in the same order: the goal first (the one lifted,
+ * gold-edged block), then the rest on one quieter surface.
  */
 function Block({ kind, label, children }: { kind: keyof typeof ICONS; label: string; children: ReactNode }) {
   return (
     <section className={s.block} data-kind={kind}>
-      <svg className={s.blockIcon} viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-        {ICONS[kind]}
-      </svg>
+      <Icon kind={kind} className={s.blockIcon} />
       <div className={s.blockMain}>
         <h3 className={s.blockLabel}>{label}</h3>
         {children}
       </div>
     </section>
+  );
+}
+
+/** A label over a group of tiles: the same icon column and label as a block, without the surface. */
+function GroupLabel({ kind, label, sub }: { kind: keyof typeof ICONS; label: string; sub?: string }) {
+  return (
+    <div className={s.group}>
+      <Icon kind={kind} className={s.blockIcon} />
+      <div>
+        <h3 className={s.blockLabel}>{label}</h3>
+        {sub && <p className={s.groupSub}>{sub}</p>}
+      </div>
+    </div>
   );
 }
 
@@ -410,8 +438,17 @@ export function StationBody({
         <Checks key={station.n} station={station} />
       </Block>
 
-      <h3 className={s.tilesLabel}>สกิลที่ได้ฝึก</h3>
-      <p className={s.rule}>{LEVEL_RULE}</p>
+      {station.help.length > 0 && (
+        <Block kind="help" label="เราช่วยอะไร">
+          <ul className={s.helpList}>
+            {station.help.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        </Block>
+      )}
+
+      <GroupLabel kind="skills" label="สกิลที่ได้ฝึก" sub={LEVEL_RULE} />
       <div className={s.tiles}>
         {station.skills.map((id) => {
           const skill = skillById(id);

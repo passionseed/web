@@ -198,6 +198,16 @@ function StationBlock({ station }: { station: Station }) {
           <li key={line}>{line}</li>
         ))}
       </ul>
+      {station.help.length > 0 && (
+        <>
+          <p className={s.label}>เราช่วยอะไร</p>
+          <ul className={s.help}>
+            {station.help.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        </>
+      )}
       {skills.length > 0 && (
         <p className={s.links}>
           <span className={s.inlineLabel}>ฝึกสกิล</span>

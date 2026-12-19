@@ -179,8 +179,9 @@ a.mine:active { transform: scale(0.98); background: #dfe5ff; }
 /* ---- small shared pieces */
 .count { flex: none; color: var(--soft); font-size: 14px; font-variant-numeric: tabular-nums; }
 .badge { flex: none; }
-.stationNo { flex: none; display: grid; place-items: center; width: 40px; height: 40px; margin: 0 2px; border-radius: 50%; background: #fff; color: var(--navy);
-  font-weight: 600; font-size: 18px; line-height: 1; }
+/* The station's number in the sheet's head: a gold ring on the sheet, like the gold edge of its goal below. */
+.stationNo { flex: none; display: grid; place-items: center; width: 40px; height: 40px; margin: 0 2px; border-radius: 50%; color: var(--gold);
+  background: rgba(255, 211, 77, 0.1); box-shadow: inset 0 0 0 1.5px rgba(255, 211, 77, 0.7); font-weight: 600; font-size: 18px; line-height: 1; }
 
 /*
  * ---- detail sheet. On a phone it is always its full height and is only slid by a transform
@@ -202,7 +203,7 @@ a.mine:active { transform: scale(0.98); background: #dfe5ff; }
 .sheetMeta { margin: 2px 0 0; color: var(--soft); font-size: 14px; }
 .gloss { margin: 0; color: #e3e7ff; font-size: 14px; line-height: 1.45; }
 /* How a level is earned: one plain line by the rings, never a box. */
-.rule { margin: 0 4px 10px; color: var(--soft); font-size: 14px; line-height: 1.55; }
+.rule { margin: 0 14px 10px; color: var(--soft); font-size: 14px; line-height: 1.55; }
 .close { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: -4px -8px 0 0; border: 0; border-radius: 50%;
   background: rgba(255, 255, 255, 0.1); color: #fff; cursor: pointer; transition: transform 0.1s, background 0.15s; }
 .close:active { transform: scale(0.9); background: rgba(255, 255, 255, 0.22); }
@@ -213,40 +214,53 @@ a.mine:active { transform: scale(0.98); background: #dfe5ff; }
 .sheet[data-snap="peek"][data-drag="false"] .sheetBody { visibility: hidden; }
 
 /*
- * Blocks: each part of a sheet is its own flat surface, with an icon on the left to jump to, a short
- * label, and its content. One surface per block, never one inside another.
+ * Blocks: one system for every part of a sheet. Each block is one flat surface lit faintly from
+ * above, with the same radius, padding, 20px icon column and label; never one inside another.
+ * The goal is the one lifted block: a deeper royal blue with a gold top edge, gold label and gold
+ * boxes, so it reads first without a bright slab. Painted once: gradients and shadows only, no blur.
  */
-.block { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 0 12px; margin: 0 0 10px; padding: 14px 16px 15px 14px; border-radius: 18px;
-  background: rgba(255, 255, 255, 0.07); }
-.blockIcon { margin-top: 1px; color: var(--soft); }
+.block, .tile { border-radius: 16px; background: linear-gradient(to bottom, rgba(255, 255, 255, 0.085), rgba(255, 255, 255, 0.05));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08); }
+.block { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 0 12px; margin: 0 0 10px; padding: 14px 16px 16px 14px; }
+.blockIcon { margin-top: 3px; color: var(--soft); }
 .blockLabel { margin: 0 0 4px; font-size: 14px; font-weight: 600; line-height: 1.6; color: var(--soft); }
-/* The goal is the one block that stands out: read it first. */
-.block[data-kind="goal"] { background: #fff; color: var(--navy); }
-.block[data-kind="goal"] .blockIcon, .block[data-kind="goal"] .blockLabel { color: #2c3a8c; }
-.hero { margin: 0; font-size: 19px; font-weight: 600; line-height: 1.6; }
+.block[data-kind="goal"] { margin-bottom: 12px; padding-top: 16px; background: linear-gradient(165deg, #1a2ca4 0%, #0f1d82 48%, #0a1566 100%);
+  box-shadow: inset 0 2px 0 var(--gold), inset 0 0 0 1px rgba(255, 211, 77, 0.22), 0 10px 24px rgba(0, 2, 24, 0.45); }
+.block[data-kind="goal"] .blockIcon, .block[data-kind="goal"] .blockLabel { color: var(--gold); }
+.hero { margin: 0; color: #fff; font-size: 19px; font-weight: 600; line-height: 1.6; }
 .brief { margin: 0; line-height: 1.65; }
 .brief[data-open="false"] { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .more { margin: 2px 0 -8px -8px; min-height: 40px; padding: 0 8px; border: 0; border-radius: 10px; background: none; color: var(--soft); font: inherit; font-size: 14px;
   font-weight: 600; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; transition: transform 0.1s; }
 .more:active { transform: scale(0.96); }
 .ask { margin: 0; font-size: 16px; line-height: 1.65; }
-/* The checks to clear a station: real boxes to tick, a line each. */
+/* The checks to clear a station: boxes to tick, gold like the block's edge, a line each. */
 .checks { list-style: none; margin: 0; padding: 0; }
-.checks label { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 0 10px; align-items: start; min-height: 44px; padding: 6px 0; line-height: 1.6; cursor: pointer; }
-.checks input { position: absolute; opacity: 0; width: 26px; height: 26px; margin: 0; }
-.box { display: grid; place-items: center; width: 24px; height: 24px; margin-top: 1px; border-radius: 7px; box-shadow: inset 0 0 0 2px currentColor; color: var(--navy);
-  transition: background 0.15s, transform 0.1s; }
-.box svg { opacity: 0; color: #fff; transition: opacity 0.15s; }
-.checks input:checked + .box { background: var(--navy); }
+.checks label { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 0 12px; align-items: start; min-height: 44px; padding: 6px 0; color: #fff;
+  line-height: 1.6; cursor: pointer; }
+.checks input { position: absolute; opacity: 0; width: 24px; height: 24px; margin: 0; }
+.box { display: grid; place-items: center; width: 22px; height: 22px; margin-top: 2px; border-radius: 7px; background: rgba(1, 6, 43, 0.45);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 211, 77, 0.75); color: var(--navy); transition: background 0.15s, box-shadow 0.15s, transform 0.1s; }
+.box svg { opacity: 0; transition: opacity 0.15s; }
+.checks input:checked + .box { background: var(--gold); box-shadow: inset 0 0 0 1.5px var(--gold); }
 .checks input:checked + .box svg { opacity: 1; }
-.checks input:focus-visible + .box { outline: 2px solid #5b82f0; outline-offset: 2px; }
+.checks input:checked ~ span:last-child { color: var(--soft); }
+.checks input:focus-visible + .box { outline: 2px solid var(--gold); outline-offset: 2px; }
 .checks label:active .box { transform: scale(0.9); }
-/* Skills as tiles: each its own surface, two to a row. */
-.tilesLabel { margin: 16px 0 8px 4px; font-size: 14px; font-weight: 600; color: var(--soft); }
-.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0 0 10px; }
+/* What the team gets help with: plain lines, a small mark each, no boxes. */
+.helpList { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.helpList li { position: relative; padding-left: 16px; line-height: 1.6; }
+.helpList li::before { content: ""; position: absolute; left: 2px; top: 0.72em; width: 6px; height: 6px; border-radius: 50%; background: var(--soft); }
+/* A group of tiles under a label: the same icon column and label as a block, without the surface. */
+.group { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 0 12px; margin: 18px 0 8px; padding: 0 16px 0 14px; }
+.group .blockLabel { margin: 0; }
+.groupSub { margin: 0; color: var(--soft); font-size: 14px; line-height: 1.55; opacity: 0.85; }
+/* Other labels over chips sit on the blocks' left edge. */
+.tilesLabel { margin: 16px 0 8px 14px; font-size: 14px; font-weight: 600; color: var(--soft); }
+/* Skills as tiles: the blocks' surface and radius, two to a row. */
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0 0 10px; }
 .tile { display: grid; grid-template-columns: 40px minmax(0, 1fr); grid-template-rows: auto auto; gap: 0 10px; align-items: center; min-height: 68px; padding: 10px 12px;
-  border: 0; border-radius: 16px; background: rgba(255, 255, 255, 0.07); color: #fff; font: inherit; text-align: left; cursor: pointer;
-  transition: background 0.15s, transform 0.1s; }
+  border: 0; color: #fff; font: inherit; text-align: left; cursor: pointer; transition: background 0.15s, transform 0.1s; }
 .tile .badge { grid-row: 1 / 3; }
 .tileName { font-weight: 600; font-size: 15px; line-height: 1.45; align-self: end; }
 .tile .count { align-self: start; }

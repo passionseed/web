@@ -120,6 +120,10 @@
 .checks { margin: 0; padding-left: 1.2em; list-style: disc; max-width: 36em; }
 .checks li { margin: 2px 0; }
 .checks li::marker { color: var(--soft); }
+/* What we help with at the station: the same short list, set a step quieter than the checks. */
+.help { margin: 0; padding-left: 1.2em; list-style: disc; max-width: 36em; color: rgba(255, 255, 255, 0.86); font-size: 15.5px; }
+.help li { margin: 2px 0; }
+.help li::marker { color: var(--gold); }
 
 .links { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 10px 0 0; }
 .chip { display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px;
