@@ -1,3 +1,4 @@
+import { memo } from "react";
 import type { ReactNode } from "react";
 
 import type { BodyId } from "@/lib/shift-high/bodies";
@@ -354,7 +355,7 @@ function Voyager() {
 }
 
 /** One body at (x, y), drawn `r` units in radius. */
-export function Body({ id, x, y, r }: { id: BodyId; x: number; y: number; r: number }) {
+export const Body = memo(function Body({ id, x, y, r }: { id: BodyId; x: number; y: number; r: number }) {
   const place = `translate(${x} ${y}) scale(${r / 100})`;
   if (id === "interstellar" || id === "phobos") {
     return (
@@ -385,7 +386,7 @@ export function Body({ id, x, y, r }: { id: BodyId; x: number; y: number; r: num
       )}
     </g>
   );
-}
+});
 
 /** Belt rock silhouettes in a 20 unit box, 4 per belt, all roughly convex so the lit copy stays inside. */
 const ROCKS: Record<1 | 2 | 3, { shapes: string[]; lit: string; shadow: string }> = {

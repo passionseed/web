@@ -12,3 +12,5 @@ export function skillById(id: string): Skill | undefined {
 }
 export { BELTS, beltByN } from "./belts";
 export type { Belt } from "./belts";
+export { LEVEL_RULE, MAP_INTRO, SAMPLE_SHIP, SHIP_RULE, JOIN_AND_FLY } from "./intro";
+export type { IntroArt, IntroStep } from "./intro";

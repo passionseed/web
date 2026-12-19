@@ -1,3 +1,4 @@
+import { memo } from "react";
 import type { KeyboardEvent, PointerEvent } from "react";
 
 import { Rocket } from "@/components/request-for-winners/theme-test/Rocket";
@@ -9,7 +10,8 @@ import { Body, BodyDefs } from "./Bodies";
 import { SkillGlyphShape } from "./glyphs";
 import s from "./sky.module.css";
 import { SkyBelt, SkyBeltFront, SkySuns } from "./SkyBelt";
-import { SkyShip } from "./SkyShip";
+import { SHIP_ART_ID } from "./shipArt";
+import { SkyDock } from "./SkyShip";
 import { width, wrapText } from "./text";
 
 /** The whole sky with every skill as a moon, and the journey alone (sun, planets, belts). */
@@ -55,7 +57,6 @@ export const NEIGHBOURS = (() => {
   return map;
 })();
 
-const SHIP_ID = "sh-ship-art";
 
 /**
  * The rocket, drawn once per page in an SVG that takes no room. The ship strip and the sky both
@@ -65,7 +66,7 @@ export function SkyDefs() {
   return (
     <svg className={s.defs} width="0" height="0" aria-hidden="true" focusable="false">
       <defs>
-        <Rocket id={SHIP_ID} className={s.shipArt} />
+        <Rocket id={SHIP_ART_ID} className={s.shipArt} />
       </defs>
     </svg>
   );
@@ -75,7 +76,7 @@ export function SkyDefs() {
 export function ShipArt({ className }: { className?: string }) {
   return (
     <svg className={className} viewBox="-30 0 280 80" aria-hidden="true">
-      <use href={`#${SHIP_ID}`} x={-30} y={0} width={280} height={80} />
+      <use href={`#${SHIP_ART_ID}`} x={-30} y={0} width={280} height={80} />
     </svg>
   );
 }
@@ -91,9 +92,7 @@ type Props = {
   levels: Map<string, number>;
   ship: number | null;
   selected: string | null;
-  /** The station in focus: the one in the middle of the screen, or under the mouse. Its skills show their names. */
-  focus: number;
-  /** What the team's own station is marked with: "our ship is here", or the owner's on a shared sky. */
+  /** The tag on the team's docked ship: the project's name, "ยานของเรา", or the owner's ship on a shared sky. */
   here: string;
   onSelect: (id: string) => void;
   /** A mouse moved onto a station or one of its skills. */
@@ -101,7 +100,11 @@ type Props = {
 };
 
 /** Everything in the sky, in sky units: the route, belts, the real bodies, the ship and the moons. */
-export function SkyScene({ sky, levels, ship, selected, focus, here, onSelect, onFocus }: Props) {
+/**
+ * Which station is in focus is not a prop: SkyMap writes data-focus straight onto the elements
+ * marked data-station here, so scrolling never re-renders the sky.
+ */
+export const SkyScene = memo(function SkyScene({ sky, levels, ship, selected, here, onSelect, onFocus }: Props) {
   const lit = selected ? NEIGHBOURS.get(selected) : undefined;
   const isLit = (id: string) => Boolean(lit?.has(id));
   const journeyOnly = sky.moons.length === 0;
@@ -114,11 +117,22 @@ export function SkyScene({ sky, levels, ship, selected, focus, here, onSelect, o
       <BodyDefs />
       <path className={s.route} d={sky.route} />
 
-      {sky.zones.map((z) => (
-        <text key={z.n} className={s.zoneName} x={z.x} y={z.y}>
-          {ZONES.find((zone) => zone.n === z.n)?.name}
-        </text>
-      ))}
+      {sky.zones.map((z) => {
+        const zone = ZONES.find((item) => item.n === z.n);
+        return (
+          <g key={z.n}>
+            <text className={s.zoneName} x={z.x} y={z.y}>
+              {zone?.name}
+            </text>
+            {/* An English name is explained the first time it is read. */}
+            {zone?.gloss && (
+              <text className={s.zoneGloss} x={z.x} y={z.y + 24}>
+                {zone.gloss}
+              </text>
+            )}
+          </g>
+        );
+      })}
 
       <SkySuns sky={sky} />
 
@@ -138,9 +152,10 @@ export function SkyScene({ sky, levels, ship, selected, focus, here, onSelect, o
             className={s.station}
             role="button"
             tabIndex={0}
-            aria-label={`สถานี ${p.n}: ${st.question}`}
+            aria-label={`สถานี ${p.n} ${st.name}: ${st.question}`}
             data-id={id}
-            data-focus={focus === p.n ? "true" : "false"}
+            data-station={p.n}
+            style={{ transformOrigin: `${p.x}px ${p.y}px` }}
             onPointerEnter={hover(p.n)}
             data-hl={isLit(id) ? "true" : "false"}
             data-sel={selected === id ? "true" : "false"}
@@ -150,31 +165,25 @@ export function SkyScene({ sky, levels, ship, selected, focus, here, onSelect, o
             {p.orbit > 0 && <circle className={s.orbit} cx={p.x} cy={p.y} r={p.orbit} />}
             <circle className={s.hit} cx={p.x} cy={p.y} r={p.r + 4} />
             <circle className={s.ring} cx={p.x} cy={p.y} r={p.r + 7} />
-            {body && <Body id={body.id} x={p.x} y={p.y} r={p.r} />}
+            <g className={s.globe}>{body && <Body id={body.id} x={p.x} y={p.y} r={p.r} />}</g>
             <circle className={s.node} cx={p.x - badge} cy={p.y + badge} r={12} />
             <text className={s.stationNum} x={p.x - badge} y={p.y + badge + 5} textAnchor="middle">
               {p.n}
             </text>
-            {/* The team's own station says so while it is in focus. */}
-            {ship === p.n && focus === p.n && (
-              <text className={s.here} x={p.label.x} y={(journeyOnly ? p.label.y - 8 : p.label.y) - 22}>
-                {here}
-              </text>
-            )}
             <text className={s.stationName} x={p.label.x} y={journeyOnly ? p.label.y - 8 : p.label.y}>
-              {st.question}
+              {st.name}
             </text>
             {journeyOnly && (
               <text className={s.stationSub} x={p.label.x} y={p.label.y + 19}>
-                {`ฝึก ${st.skills.length} สกิล`}
+                {st.question}
               </text>
             )}
           </g>
         );
       })}
 
-      <SkyShip sky={sky} station={ship} artId={SHIP_ID} />
-      {/* The near rocks of each belt pass in front of the ship. */}
+      <SkyDock sky={sky} station={ship} name={here} />
+      {/* The near rocks. (The rocket flies in its own layer over the sky: see SkyShip.) */}
       {sky.belts.map((b) => (
         <SkyBeltFront key={b.n} box={b} />
       ))}
@@ -182,7 +191,6 @@ export function SkyScene({ sky, levels, ship, selected, focus, here, onSelect, o
       {sky.moons.map((p) => {
         const skill = skillById(p.id)!;
         const level = Math.min(levels.get(p.id) ?? 0, skill.levels.length);
-        const trainable = ship !== null && skill.stations.includes(ship);
         const name = width(skill.name) > 15 ? wrapText(skill.name, Math.ceil(width(skill.name) / 2) + 2) : [skill.name];
         return (
           <g
@@ -193,7 +201,7 @@ export function SkyScene({ sky, levels, ship, selected, focus, here, onSelect, o
             tabIndex={0}
             aria-label={`${skill.name} เลเวล ${level} จาก ${skill.levels.length}`}
             data-id={p.id}
-            data-focus={focus === p.station ? "true" : "false"}
+            data-station={p.station}
             data-hl={isLit(p.id) ? "true" : "false"}
             data-sel={selected === p.id ? "true" : "false"}
             onPointerEnter={hover(p.station)}
@@ -205,7 +213,7 @@ export function SkyScene({ sky, levels, ship, selected, focus, here, onSelect, o
             <rect className={s.hit} x={-23} y={-22} width={SKY_W - p.x + 15} height={44} rx={22} />
             <circle className={s.disc} r={MOON_R + 3} />
             {ringArcs(skill.levels.length, MOON_R).map((d, i) => (
-              <path key={d} className={s.seg} d={d} data-state={i < level ? "on" : i === level && trainable ? "next" : "off"} />
+              <path key={d} className={s.seg} d={d} data-state={i < level ? "on" : "off"} />
             ))}
             <g transform="translate(-8.4 -8.4) scale(0.7)">
               <SkillGlyphShape id={p.id} />
@@ -220,4 +228,4 @@ export function SkyScene({ sky, levels, ship, selected, focus, here, onSelect, o
       })}
     </>
   );
-}
+});

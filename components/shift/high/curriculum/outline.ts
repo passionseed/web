@@ -27,6 +27,8 @@ export const SKILLS_ANCHOR = "skills";
 export type CurriculumZone = {
   n: number;
   name: string;
+  /** Plain Thai for an English zone name, e.g. Scale. */
+  gloss?: string;
   stations: Station[];
   /** The belt between this zone and the next; the last zone has none. */
   belt?: Belt;
@@ -42,6 +44,7 @@ export function curriculumZones(): CurriculumZone[] {
     return {
       n: zone.n,
       name: zone.name,
+      gloss: zone.gloss,
       stations: STATIONS.filter((st) => st.planet === zone.n).sort((a, b) => a.n - b.n),
       belt,
       nextName: belt ? ZONES.find((z) => z.n === belt.to)?.name : undefined,
@@ -63,4 +66,12 @@ export function stationSkills(station: Station): Skill[] {
 /** Skills that should come first, skipping ids that no longer exist. */
 export function requiredSkills(skill: Skill): Skill[] {
   return (skill.requires ?? []).flatMap((id) => skillById(id) ?? []);
+}
+
+/** "1 ถึง 4", or one number when a zone has a single station. */
+export function stationRange(zone: CurriculumZone): string {
+  const first = zone.stations[0]?.n;
+  const last = zone.stations[zone.stations.length - 1]?.n;
+  if (first === undefined) return "";
+  return first === last ? `${first}` : `${first} ถึง ${last}`;
 }

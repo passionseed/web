@@ -11,14 +11,14 @@
  */
 import { bodyOf, bodyRadius } from "./bodies";
 
-export type Zone = { n: 1 | 2 | 3 | 4; name: string };
+export type Zone = { n: 1 | 2 | 3 | 4; name: string; /** A plain Thai gloss for an English name. */ gloss?: string };
 
 /** The four stretches of the journey. A belt lies between each two. */
 export const ZONES: readonly Zone[] = [
   { n: 1, name: "ปัญหา" },
   { n: 2, name: "ทางแก้" },
   { n: 3, name: "ตลาด" },
-  { n: 4, name: "Scale" },
+  { n: 4, name: "Scale", gloss: "ขยายธุรกิจ" },
 ];
 
 /** The sky's width in its own units. On a 390px phone one unit is one pixel. */
@@ -290,4 +290,10 @@ export function beltWeave(belts: SkyBelt[], y: number): number {
     if (Math.abs(from) < 150) return round2(15 * Math.sin((from / 75) * Math.PI) * Math.cos((from / 300) * Math.PI));
   }
   return 0;
+}
+
+/** Where the ship waits when it has been sent to a planet: in its orbit, on the left, clear of the moons. */
+export function parkPose(planet: Orbited): ShipPose {
+  // A tenth of the way round the orbit is its left side, heading down the page.
+  return onOrbit(planet, 0.1);
 }
