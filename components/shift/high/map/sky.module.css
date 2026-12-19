@@ -171,6 +171,9 @@ a.mine:active { transform: scale(0.98); background: #dfe5ff; }
 .star:focus-visible .disc, .star[data-sel="true"] .disc, .star:active .disc { fill: #0a34f2; }
 .seg { fill: none; stroke: rgba(255, 255, 255, 0.3); stroke-width: 3; }
 .badge .seg { stroke-width: 3.4; }
+.sheet .badge { color: var(--soft); }
+.sheet .badge[data-has="true"], .sheet .badge[data-max="true"] { color: var(--ink); }
+.sheet .seg[data-state="off"] { stroke: rgba(255, 255, 255, 0.16); }
 .seg[data-state="on"] { stroke: var(--gold); }
 .starName { fill: #e3e7ff; font-size: 13.5px; font-weight: 500; }
 .star[data-has="true"] .starName { fill: #fff; font-weight: 600; }
@@ -179,24 +182,30 @@ a.mine:active { transform: scale(0.98); background: #dfe5ff; }
 /* ---- small shared pieces */
 .count { flex: none; color: var(--soft); font-size: 14px; font-variant-numeric: tabular-nums; }
 .badge { flex: none; }
-/* The station's number in the sheet's head: a gold ring on the sheet, like the gold edge of its goal below. */
-.stationNo { flex: none; display: grid; place-items: center; width: 40px; height: 40px; margin: 0 2px; border-radius: 50%; color: var(--gold);
-  background: rgba(255, 211, 77, 0.1); box-shadow: inset 0 0 0 1.5px rgba(255, 211, 77, 0.7); font-weight: 600; font-size: 18px; line-height: 1; }
+/* The station's number in the sheet's head: a quiet raised disc, the same surface as the blocks. */
+.stationNo { flex: none; display: grid; place-items: center; width: 40px; height: 40px; margin: 0 2px; border-radius: 50%; color: var(--ink);
+  background: var(--raised); box-shadow: inset 0 0 0 1px var(--edge); font-weight: 600; font-size: 18px; line-height: 1; }
 
 /*
- * ---- detail sheet. On a phone it is always its full height and is only slid by a transform
+ * ---- detail sheet. A calm near-black sheet over the blue sky, like an iOS dark sheet: neutral
+ * greys, no colour accents. Hierarchy comes from type, spacing and how raised a surface is.
+ * Off-white on #10121a and on the raised greys keeps body text well over AA (4.5:1).
+ * On a phone it is always its full height and is only slid by a transform
  * (--sheet-y is how far down it rests), so moving it never lays out or repaints what is in it.
  */
-.sheet { position: fixed; inset: auto 0 0 0; z-index: 40; display: flex; flex-direction: column; height: var(--sheet-full, calc(100vh - 56px));
-  background: #030a3a; border-top: 1px solid var(--line); border-radius: 22px 22px 0 0; box-shadow: 0 -10px 28px rgba(0, 2, 20, 0.5);
+.sheet { --ink: #f2f1ee; --soft: #9a9cab; --line: rgba(255, 255, 255, 0.06); --edge: rgba(255, 255, 255, 0.07); --raised: #191c26;
+  /* Granted level segments: a soft warm white on the ring only. */
+  --gold: #d9cdb4;
+  position: fixed; inset: auto 0 0 0; z-index: 40; display: flex; flex-direction: column; height: var(--sheet-full, calc(100vh - 56px));
+  color: var(--ink); background: #10121a; border-top: 1px solid rgba(255, 255, 255, 0.08); border-radius: 22px 22px 0 0; box-shadow: 0 -10px 28px rgba(0, 2, 20, 0.5);
   transform: translate3d(0, 104%, 0); visibility: hidden; will-change: transform; contain: layout paint style;
   transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s 0.3s; }
 .sheet[data-open="true"] { transform: translate3d(0, var(--sheet-y, 50%), 0); visibility: visible; transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .sheet[data-drag="true"] { transition: none; }
 .grab { flex: none; touch-action: none; cursor: grab; padding: 0 20px 12px; }
 .handle { display: grid; place-items: center; width: 100%; height: 28px; padding: 0; border: 0; background: none; cursor: pointer; }
-.handle i { width: 44px; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.38); }
-.handle:active i { background: #fff; }
+.handle i { width: 44px; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.24); }
+.handle:active i { background: var(--ink); }
 .head { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
 .headMain { display: flex; gap: 12px; align-items: center; min-width: 0; }
 .sheetTitle { margin: 0; font-size: 21px; font-weight: 600; line-height: 1.45; }
@@ -205,8 +214,8 @@ a.mine:active { transform: scale(0.98); background: #dfe5ff; }
 /* How a level is earned: one plain line by the rings, never a box. */
 .rule { margin: 0 14px 10px; color: var(--soft); font-size: 14px; line-height: 1.55; }
 .close { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: -4px -8px 0 0; border: 0; border-radius: 50%;
-  background: rgba(255, 255, 255, 0.1); color: #fff; cursor: pointer; transition: transform 0.1s, background 0.15s; }
-.close:active { transform: scale(0.9); background: rgba(255, 255, 255, 0.22); }
+  background: var(--raised); box-shadow: inset 0 0 0 1px var(--edge); color: var(--ink); cursor: pointer; transition: transform 0.1s, background 0.15s; }
+.close:active { transform: scale(0.9); background: #262a36; }
 /* The part of the sheet that hangs below the screen is padded out, so the last block can always be scrolled into view. */
 .sheetBody { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
   padding: 2px 14px calc(var(--sheet-y, 0px) + 28px + env(safe-area-inset-bottom)); }
@@ -214,38 +223,37 @@ a.mine:active { transform: scale(0.98); background: #dfe5ff; }
 .sheet[data-snap="peek"][data-drag="false"] .sheetBody { visibility: hidden; }
 
 /*
- * Blocks: one system for every part of a sheet. Each block is one flat surface lit faintly from
- * above, with the same radius, padding, 20px icon column and label; never one inside another.
- * The goal is the one lifted block: a deeper royal blue with a gold top edge, gold label and gold
- * boxes, so it reads first without a bright slab. Painted once: gradients and shadows only, no blur.
+ * Blocks: one system for every part of a sheet. Each block is one flat raised surface with a
+ * hairline edge, the same radius, padding, 20px icon column and label; never one inside another.
+ * The goal is the most raised block: a step lighter, a slightly brighter edge, a soft shadow and
+ * the largest type. No colour does the work. Painted once: no blur.
  */
-.block, .tile { border-radius: 16px; background: linear-gradient(to bottom, rgba(255, 255, 255, 0.085), rgba(255, 255, 255, 0.05));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08); }
+.block, .tile { border-radius: 16px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--edge); }
 .block { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 0 12px; margin: 0 0 10px; padding: 14px 16px 16px 14px; }
-.blockIcon { margin-top: 3px; color: var(--soft); }
-.blockLabel { margin: 0 0 4px; font-size: 14px; font-weight: 600; line-height: 1.6; color: var(--soft); }
-.block[data-kind="goal"] { margin-bottom: 12px; padding-top: 16px; background: linear-gradient(165deg, #1a2ca4 0%, #0f1d82 48%, #0a1566 100%);
-  box-shadow: inset 0 2px 0 var(--gold), inset 0 0 0 1px rgba(255, 211, 77, 0.22), 0 10px 24px rgba(0, 2, 24, 0.45); }
-.block[data-kind="goal"] .blockIcon, .block[data-kind="goal"] .blockLabel { color: var(--gold); }
-.hero { margin: 0; color: #fff; font-size: 19px; font-weight: 600; line-height: 1.6; }
+.blockIcon { margin-top: 1px; color: var(--soft); }
+/* Labels: small and muted, spaced like caps (Thai has none; the Latin in them is set in caps). */
+.blockLabel { margin: 0 0 6px; font-size: 12.5px; font-weight: 600; line-height: 1.6; letter-spacing: 0.04em; text-transform: uppercase; color: var(--soft); }
+.block[data-kind="goal"] { margin-bottom: 14px; padding: 16px 18px 18px 14px; background: #20242f;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.13), inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 12px 28px rgba(0, 0, 0, 0.4); }
+.hero { margin: 0; color: var(--ink); font-size: 20px; font-weight: 600; line-height: 1.6; }
 .brief { margin: 0; line-height: 1.65; }
 .brief[data-open="false"] { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .more { margin: 2px 0 -8px -8px; min-height: 40px; padding: 0 8px; border: 0; border-radius: 10px; background: none; color: var(--soft); font: inherit; font-size: 14px;
   font-weight: 600; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; transition: transform 0.1s; }
 .more:active { transform: scale(0.96); }
 .ask { margin: 0; font-size: 16px; line-height: 1.65; }
-/* The checks to clear a station: boxes to tick, gold like the block's edge, a line each. */
+/* The checks to clear a station: neutral boxes to tick, a line each; ticked fills off-white. */
 .checks { list-style: none; margin: 0; padding: 0; }
-.checks label { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 0 12px; align-items: start; min-height: 44px; padding: 6px 0; color: #fff;
-  line-height: 1.6; cursor: pointer; }
+.checks label { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 0 12px; align-items: start; min-height: 44px; padding: 6px 0; color: var(--ink);
+  font-size: 16.5px; line-height: 1.6; cursor: pointer; }
 .checks input { position: absolute; opacity: 0; width: 24px; height: 24px; margin: 0; }
-.box { display: grid; place-items: center; width: 22px; height: 22px; margin-top: 2px; border-radius: 7px; background: rgba(1, 6, 43, 0.45);
-  box-shadow: inset 0 0 0 1.5px rgba(255, 211, 77, 0.75); color: var(--navy); transition: background 0.15s, box-shadow 0.15s, transform 0.1s; }
+.box { display: grid; place-items: center; width: 22px; height: 22px; margin-top: 2px; border-radius: 7px; background: rgba(0, 0, 0, 0.2);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.6); color: #10121a; transition: background 0.15s, box-shadow 0.15s, transform 0.1s; }
 .box svg { opacity: 0; transition: opacity 0.15s; }
-.checks input:checked + .box { background: var(--gold); box-shadow: inset 0 0 0 1.5px var(--gold); }
+.checks input:checked + .box { background: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); }
 .checks input:checked + .box svg { opacity: 1; }
 .checks input:checked ~ span:last-child { color: var(--soft); }
-.checks input:focus-visible + .box { outline: 2px solid var(--gold); outline-offset: 2px; }
+.checks input:focus-visible + .box { outline: 2px solid var(--ink); outline-offset: 2px; }
 .checks label:active .box { transform: scale(0.9); }
 /* What the team gets help with: plain lines, a small mark each, no boxes. */
 .helpList { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
@@ -254,17 +262,17 @@ a.mine:active { transform: scale(0.98); background: #dfe5ff; }
 /* A group of tiles under a label: the same icon column and label as a block, without the surface. */
 .group { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 0 12px; margin: 18px 0 8px; padding: 0 16px 0 14px; }
 .group .blockLabel { margin: 0; }
-.groupSub { margin: 0; color: var(--soft); font-size: 14px; line-height: 1.55; opacity: 0.85; }
+.groupSub { margin: 0; color: var(--soft); font-size: 14px; line-height: 1.55; }
 /* Other labels over chips sit on the blocks' left edge. */
-.tilesLabel { margin: 16px 0 8px 14px; font-size: 14px; font-weight: 600; color: var(--soft); }
+.tilesLabel { margin: 16px 0 8px 14px; font-size: 12.5px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--soft); }
 /* Skills as tiles: the blocks' surface and radius, two to a row. */
 .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0 0 10px; }
 .tile { display: grid; grid-template-columns: 40px minmax(0, 1fr); grid-template-rows: auto auto; gap: 0 10px; align-items: center; min-height: 68px; padding: 10px 12px;
-  border: 0; color: #fff; font: inherit; text-align: left; cursor: pointer; transition: background 0.15s, transform 0.1s; }
+  border: 0; color: var(--ink); font: inherit; text-align: left; cursor: pointer; transition: background 0.15s, transform 0.1s; }
 .tile .badge { grid-row: 1 / 3; }
 .tileName { font-weight: 600; font-size: 15px; line-height: 1.45; align-self: end; }
 .tile .count { align-self: start; }
-.tile:active { background: rgba(255, 255, 255, 0.14); transform: scale(0.97); }
+.tile:active { background: #232734; transform: scale(0.97); }
 .shipRow { margin: 16px 0 0; }
 .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 22px; border: 0; border-radius: 999px;
   background: #fff; color: var(--navy); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer;
@@ -282,19 +290,22 @@ summary.levelLine { cursor: pointer; }
 summary.levelLine::-webkit-details-marker { display: none; }
 .lv { flex: none; width: 36px; font-weight: 600; font-size: 14px; color: var(--soft); }
 .levelTitle { flex: 1; min-width: 0; margin: 0; line-height: 1.6; color: var(--soft); }
-.tick { flex: none; color: var(--gold); }
-.levels li[data-state="on"] .lv { color: var(--gold); }
-.levels li[data-state="on"] .levelTitle { color: #fff; }
-.levels li[data-state="next"] .lv, .levels li[data-state="next"] .levelTitle { color: #fff; font-weight: 600; }
+.tick { flex: none; color: var(--ink); }
+.levels li[data-state="on"] .lv, .levels li[data-state="on"] .levelTitle { color: var(--ink); }
+.levels li[data-state="next"] .lv, .levels li[data-state="next"] .levelTitle { color: var(--ink); font-weight: 600; }
 .levelMore { padding: 0 0 10px 46px; color: var(--soft); font-size: 15px; line-height: 1.65; }
 .levelMore p { margin: 0; }
 .levelMore p + p { margin-top: 4px; }
-.note { color: var(--gold); }
+.note { color: var(--ink); }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 4px; }
 .chip { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: none; color: #fff;
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3); font: inherit; font-size: 15px; text-decoration: none; cursor: pointer;
   transition: transform 0.1s, background 0.15s; }
 .chip:active { transform: scale(0.96); background: rgba(255, 255, 255, 0.12); }
+/* In the sheet, chips and buttons take its neutrals: hairline chips, an off-white main button. */
+.sheet .chip { color: var(--ink); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16); }
+.sheet .btn { background: var(--ink); color: #10121a; }
+.sheet .btn:active { background: #d9d8d4; }
 
 /*
  * ---- the first-visit intro: three cards over the sky. Flat on one dark surface, swiped with the
