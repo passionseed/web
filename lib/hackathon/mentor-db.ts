@@ -10,8 +10,29 @@ import type {
 import { bookingTeamLabel } from "@/lib/hackathon/elemental/mentor-door";
 import { loadBookingTeams } from "@/lib/supabase/elemental-mentor-door";
 
-const SESSION_EXPIRY_DAYS = 7;
+/**
+ * Mentors stay signed in while they keep using the dashboard: each visit pushes
+ * the session (and its cookie) out to a fresh 90 days. 90 idle days, pressing
+ * log out, or reaching the hard cap of 180 days after login signs them out, so a
+ * leaked token can't be kept alive forever.
+ */
+const SESSION_EXPIRY_DAYS = 90;
+const SESSION_MAX_AGE_DAYS = 180;
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** Renew at most once a day, so busy dashboards don't write on every request. */
+const RENEW_AFTER_MS = DAY_MS;
 export const MENTOR_SESSION_COOKIE = "hackathon_mentor_token";
+
+/** Cookie options for the mentor session; login, register and /me all set it the same way. */
+export function mentorSessionCookieOptions() {
+  return {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax" as const,
+    maxAge: SESSION_EXPIRY_DAYS * 24 * 60 * 60,
+    path: "/",
+  };
+}
 
 function getClient() {
   return createClient(
@@ -176,13 +197,29 @@ export async function getMentorBySessionToken(token: string): Promise<MentorProf
   const { data } = await getClient()
     .from("mentor_auth_sessions")
     .select(
-      "expires_at, mentor_profiles(id, user_id, full_name, nickname, email, profession, institution, bio, photo_url, line_user_id, instagram_url, linkedin_url, website_url, max_hours_per_week, session_type, is_approved, is_accepting_bookings, created_at, updated_at)"
+      "expires_at, created_at, mentor_profiles(id, user_id, full_name, nickname, email, profession, institution, bio, photo_url, line_user_id, instagram_url, linkedin_url, website_url, max_hours_per_week, session_type, is_approved, is_accepting_bookings, created_at, updated_at)"
     )
     .eq("token", token)
     .gt("expires_at", now)
     .single();
   if (!data) return null;
+  await renewMentorSession(token, data.expires_at as string, data.created_at as string);
   return data.mentor_profiles as unknown as MentorProfile;
+}
+
+/**
+ * Slide the session forward once it has aged a day, so active mentors don't hit
+ * the idle expiry. Never past SESSION_MAX_AGE_DAYS after login.
+ */
+async function renewMentorSession(token: string, expiresAt: string, createdAt: string): Promise<void> {
+  const hardCap = new Date(createdAt).getTime() + SESSION_MAX_AGE_DAYS * DAY_MS;
+  const fullExpiry = Math.min(Date.now() + SESSION_EXPIRY_DAYS * DAY_MS, hardCap);
+  if (fullExpiry - new Date(expiresAt).getTime() < RENEW_AFTER_MS) return;
+  const { error } = await getClient()
+    .from("mentor_auth_sessions")
+    .update({ expires_at: new Date(fullExpiry).toISOString() })
+    .eq("token", token);
+  if (error) console.error("Mentor session renew failed:", error.message);
 }
 
 export async function getMentorByLineUserId(lineUserId: string): Promise<MentorProfile | null> {
