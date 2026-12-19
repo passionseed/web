@@ -9,6 +9,7 @@ import type { Skill, Station } from "@/lib/content/shift-high/types";
 import { ringArcs, ZONES } from "@/lib/shift-high/sky";
 
 import { SkillGlyphShape } from "./glyphs";
+import { SeedSays } from "./SeedSays";
 import s from "./sky.module.css";
 
 import { stationKey } from "./SkyScene";
@@ -257,8 +258,11 @@ export function Sheet({
   );
 }
 
-/** A skill's glyph inside its level ring: a gold segment for each level a mentor gave, plain for the rest. */
-export function SkillBadge({ skill, level, size = 44 }: { skill: Skill; level: number; size?: number }) {
+/**
+ * A skill's glyph inside its level ring: a lit segment for each level a mentor gave, plain for the
+ * rest. `fresh` marks the level just granted, which the grant moment settles in.
+ */
+export function SkillBadge({ skill, level, size = 44, fresh }: { skill: Skill; level: number; size?: number; fresh?: number }) {
   return (
     <svg
       className={s.badge}
@@ -270,7 +274,7 @@ export function SkillBadge({ skill, level, size = 44 }: { skill: Skill; level: n
       data-max={level === skill.levels.length ? "true" : "false"}
     >
       {ringArcs(skill.levels.length, 20).map((d, i) => (
-        <path key={d} className={s.seg} d={d} data-state={i < level ? "on" : "off"} />
+        <path key={d} className={s.seg} d={d} data-state={i + 1 === fresh ? "new" : i < level ? "on" : "off"} />
       ))}
       <g transform="translate(-11.4 -11.4) scale(0.95)">
         <SkillGlyphShape id={skill.id} />
@@ -284,14 +288,6 @@ const levelName = (skill: Skill, n: number) => (n === skill.levels.length ? "MAX
 /** Small line icons for the blocks' left edge: the eye finds a block by its icon before it reads its label. */
 const ICONS = {
   goal: <path d="M12 3a9 9 0 1 0 9 9M12 8a4 4 0 1 0 4 4M12 12l8-8M16 4h4v4" />,
-  // A lifebuoy: the help the team can reach for at this station.
-  help: (
-    <>
-      <circle cx="12" cy="12" r="8.5" />
-      <circle cx="12" cy="12" r="3.5" />
-      <path d="M6 6l3.500 3.500M14.500 14.500L18 18M18 6l-3.500 3.500M9.500 14.500L6 18" />
-    </>
-  ),
   skills: <path d="M12 3l2.600 5.400 5.900.800-4.300 4.100 1 5.900L12 16.400 6.800 19.200l1-5.900L3.500 9.200l5.900-.800z" />,
   how: <path d="M5 12h13M13 6l6 6-6 6" />,
   mentor: <path d="M4 5h16v11H11l-4 3.500V16H4z" />,
@@ -308,16 +304,19 @@ function Icon({ kind, className }: { kind: keyof typeof ICONS; className: string
 }
 
 /**
- * One block of a sheet: its own flat surface, an icon on the left to jump to, a short label, and
- * its content. Every sheet stacks its blocks in the same order: the goal first (the one lifted,
- * gold-edged block), then the rest on one quieter surface.
+ * One part of a sheet: an icon on the left to jump to, a short label, and its content. Every sheet
+ * leads with one focal part, its goal: the only raised surface, with the largest type. Every other
+ * part is a plain row under it, split by a hairline, so the eye lands on the goal first.
  */
-function Block({ kind, label, children }: { kind: keyof typeof ICONS; label: string; children: ReactNode }) {
+function Block({ kind, label, aside, children }: { kind: keyof typeof ICONS; label: string; aside?: ReactNode; children: ReactNode }) {
   return (
     <section className={s.block} data-kind={kind}>
       <Icon kind={kind} className={s.blockIcon} />
       <div className={s.blockMain}>
-        <h3 className={s.blockLabel}>{label}</h3>
+        <h3 className={s.blockLabel}>
+          {label}
+          {aside}
+        </h3>
         {children}
       </div>
     </section>
@@ -381,29 +380,30 @@ export function StationHead({ station }: { station: Station }) {
   );
 }
 
-/**
- * The checks that clear a station, as boxes a student can tick for themselves. The ticks are a
- * private note on this device only (nothing is sent anywhere, and no mentor sees them).
- */
-function Checks({ station }: { station: Station }) {
-  const key = `shift-high:checks:${station.n}`;
+/** Ticks kept on this device only: nothing is sent anywhere, and no mentor sees them. */
+function useTicks(key: string, count: number) {
   const [done, setDone] = useState<boolean[]>([]);
   useEffect(() => {
     try {
       const saved = JSON.parse(window.localStorage.getItem(key) ?? "[]");
-      if (Array.isArray(saved)) setDone(saved.map(Boolean));
+      setDone(Array.isArray(saved) ? saved.map(Boolean) : []);
     } catch {}
   }, [key]);
   const toggle = (i: number) => {
-    const next = station.cleared.map((_, k) => (k === i ? !done[k] : Boolean(done[k])));
+    const next = Array.from({ length: count }, (_, k) => (k === i ? !done[k] : Boolean(done[k])));
     setDone(next);
     try {
       window.localStorage.setItem(key, JSON.stringify(next));
     } catch {}
   };
+  return { done, toggle, ticked: done.slice(0, count).filter(Boolean).length };
+}
+
+/** Boxes to tick, a line each. */
+function Checks({ items, done, toggle }: { items: string[]; done: boolean[]; toggle: (i: number) => void }) {
   return (
     <ul className={s.checks}>
-      {station.cleared.map((text, i) => (
+      {items.map((text, i) => (
         <li key={text}>
           <label>
             <input type="checkbox" checked={Boolean(done[i])} onChange={() => toggle(i)} />
@@ -417,6 +417,16 @@ function Checks({ station }: { station: Station }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+/** The station's goal, its one focal part: the checks that clear it, and how many are ticked. */
+function StationGoal({ station }: { station: Station }) {
+  const { done, toggle, ticked } = useTicks(`shift-high:checks:${station.n}`, station.cleared.length);
+  return (
+    <Block kind="goal" label="ผ่านสถานีนี้เมื่อ" aside={<span className={s.labelCount}>{`${ticked}/${station.cleared.length}`}</span>}>
+      <Checks items={station.cleared} done={done} toggle={toggle} />
+    </Block>
   );
 }
 
@@ -434,19 +444,9 @@ export function StationBody({
 }) {
   return (
     <>
-      <Block kind="goal" label="ผ่านสถานีนี้เมื่อ">
-        <Checks key={station.n} station={station} />
-      </Block>
+      <StationGoal key={station.n} station={station} />
 
-      {station.help.length > 0 && (
-        <Block kind="help" label="เราช่วยอะไร">
-          <ul className={s.helpList}>
-            {station.help.map((line) => (
-              <li key={line}>{line}</li>
-            ))}
-          </ul>
-        </Block>
-      )}
+      <SeedSays key={`seed-${station.n}`} station={station} />
 
       <GroupLabel kind="skills" label="สกิลที่ได้ฝึก" sub={LEVEL_RULE} />
       <div className={s.tiles}>
@@ -626,11 +626,22 @@ export function BeltHead({ belt }: { belt: Belt }) {
   );
 }
 
-export function BeltBody({ belt }: { belt: Belt }) {
+/**
+ * A belt is a checkpoint, not a lock. Its one focal part is the gate: the condition as a box the
+ * team ticks for themselves (kept on this device), and once it is ticked, the button that flies
+ * the ship through the ring into the next zone.
+ */
+export function BeltBody({ belt, onFly }: { belt: Belt; onFly: (belt: Belt) => void }) {
+  const { done, toggle, ticked } = useTicks(`shift-high:belt:${belt.n}`, 1);
+  const next = ZONES.find((z) => z.n === belt.to)?.name ?? "";
   return (
     <>
       <Block kind="goal" label="ผ่านได้เมื่อ">
-        <p className={s.hero}>{belt.gate}</p>
+        <Checks items={[belt.gate]} done={done} toggle={toggle} />
+        <button type="button" className={`${s.btn} ${s.wideBtn} ${s.flyBtn}`} disabled={ticked === 0} onClick={() => onFly(belt)}>
+          บินข้ามด่าน
+        </button>
+        <p className={s.flyHint}>{ticked ? `ข้ามไปช่วง ${next}` : "ติ๊กก่อน ถ้าทีมมีสิ่งนี้แล้วจริงๆ"}</p>
       </Block>
       <Block kind="why" label="ทำไมต้องรู้">
         <Brief key={belt.n} text={belt.why} />

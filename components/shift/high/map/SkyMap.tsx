@@ -5,8 +5,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from
 import type { ReactNode } from "react";
 
 import { moveShip } from "@/app/shift-high/actions";
-import { beltByN, MAP_INTRO, SAMPLE_SHIP, SHIP_RULE, SKILLS, skillById } from "@/lib/content/shift-high";
-import { currentLevels, type SkillGrant } from "@/lib/shift-high/progress";
+import { type Belt, beltByN, MAP_INTRO, SAMPLE_SHIP, SHIP_RULE, SKILLS, skillById } from "@/lib/content/shift-high";
+import { currentLevels, newestUnseen, parseSeen, SEEN_GRANTS_KEY, type SkillGrant } from "@/lib/shift-high/progress";
 import { beltPassage, homeStation } from "@/lib/shift-high/sky";
 
 import { onSkyFrame, requestSkyFrame, trackBox } from "./frame";
@@ -18,6 +18,9 @@ import { LaunchButton } from "./LaunchButton";
 import { SkyShip } from "./SkyShip";
 import { SkySpace } from "./SkySpace";
 import { BeltBody, BeltHead, Sheet, SkillBody, SkillHead, type Snap, StationBody, StationHead } from "./SkySheet";
+import { FlyThrough } from "./FlyThrough";
+import { GrantMoment } from "./GrantMoment";
+import { HomeButton } from "./HomeButton";
 
 /** "map" draws the journey alone; "skills" and "both" draw it with every skill as a moon. */
 export type SkyLayer = "map" | "skills" | "both";
@@ -64,6 +67,10 @@ export function SkyMap({ grants, station, signedIn, initialLayer = "both", owner
   const [pending, startTransition] = useTransition();
   /** The three-card intro: shown on a first visit, and again from the link above the sky. */
   const [intro, setIntro] = useState(false);
+  /** A level a mentor granted that this device has not shown yet: its moment is open. */
+  const [moment, setMoment] = useState<SkillGrant | null>(null);
+  /** The belt whose gate the ship is flying through right now. */
+  const [flying, setFlying] = useState<Belt | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   /** The sheet's state as of the last render, for handlers that must not change when it does. */
   const sheet = useRef({ open, snap });
@@ -169,6 +176,25 @@ export function SkyMap({ grants, station, signedIn, initialLayer = "both", owner
     } catch {}
   }, []);
 
+  // A level a mentor granted since this device last looked: its moment opens once, after the intro.
+  const own = signedIn && !ownerName;
+  useEffect(() => {
+    if (!own || intro || !grants.length) return;
+    try {
+      if (window.localStorage.getItem(INTRO_SEEN_KEY) === null) return;
+      const next = newestUnseen(grants, parseSeen(window.localStorage.getItem(SEEN_GRANTS_KEY)));
+      if (next && skillById(next.skillId)) setMoment(next);
+    } catch {}
+  }, [own, intro, grants]);
+  const closeMoment = useCallback(() => {
+    setMoment(null);
+    try {
+      const seen = parseSeen(window.localStorage.getItem(SEEN_GRANTS_KEY));
+      for (const g of grants) seen.add(g.id);
+      window.localStorage.setItem(SEEN_GRANTS_KEY, JSON.stringify([...seen]));
+    } catch {}
+  }, [grants]);
+
   const close = () => {
     setOpen(false);
     setSelected(null);
@@ -215,6 +241,27 @@ export function SkyMap({ grants, station, signedIn, initialLayer = "both", owner
       if (result.ok) setShip(n);
       else setError(result.error);
     });
+
+  /**
+   * Through a belt's gate into the next zone: the sheet shuts, the ship flies through the ring, and
+   * the page moves on to the zone's first planet. Readers who ask for less motion are just taken there.
+   */
+  const flyTo = useCallback(
+    (belt: Belt) => {
+      const svg = svgRef.current;
+      const first = sky.planets.find((p) => p.zone === belt.to);
+      if (!svg || !first) return;
+      const box = svg.getBoundingClientRect();
+      window.scrollTo({ top: window.scrollY + box.top + (first.y * box.width) / sky.w - window.innerHeight * 0.45, behavior: "auto" });
+    },
+    [sky],
+  );
+  const fly = (belt: Belt) => {
+    close();
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) flyTo(belt);
+    else setFlying(belt);
+  };
+  const landed = useCallback(() => setFlying(null), []);
 
   const sheetStation = sheetId?.startsWith("s") ? STATION_BY_N.get(Number(sheetId.slice(1))) : undefined;
   const sheetBelt = sheetId?.startsWith("b") ? beltByN(Number(sheetId.slice(1))) : undefined;
@@ -305,9 +352,9 @@ export function SkyMap({ grants, station, signedIn, initialLayer = "both", owner
           role="group"
           aria-label={label}
         >
-          <SkyScene sky={sky} levels={levels} ship={ship} selected={selected} here={ownerName ? "ยานอยู่ที่นี่" : "ยานเราอยู่ที่นี่"} onSelect={select} onFocus={showFocus} />
+          <SkyScene sky={sky} levels={levels} ship={ship} selected={selected} here={ownerName ? `ยานของ${ownerName}` : (projectName ?? "ยานของเรา")} onSelect={select} onFocus={showFocus} />
         </svg>
-        <SkyShip sky={sky} station={ship} goto={selected} sample={signedIn || ownerName ? undefined : SAMPLE_SHIP} />
+        <SkyShip sky={sky} station={ship} goto={selected} sample={signedIn || ownerName ? undefined : SAMPLE_SHIP} probe={ship !== null} />
         {/* Where the page likes to rest: one invisible mark at each planet's height. */}
         {sky.planets.map((p) => (
           <i key={p.n} className={s.snap} style={{ top: `${((p.y / sky.h) * 100).toFixed(3)}%` }} />
@@ -361,8 +408,25 @@ export function SkyMap({ grants, station, signedIn, initialLayer = "both", owner
             onSelect={select}
           />
         )}
-        {sheetBelt && <BeltBody belt={sheetBelt} />}
+        {sheetBelt && <BeltBody belt={sheetBelt} onFly={fly} />}
       </Sheet>
+
+      {!ownerName && ship !== null && <HomeButton sky={svgRef} watch={`${ship}:${moons}`} hidden={open || intro || Boolean(moment) || Boolean(flying)} />}
+
+      {moment && (
+        <GrantMoment
+          grant={moment}
+          skill={skillById(moment.skillId)!}
+          level={levelOf(moment.skillId)}
+          onClose={closeMoment}
+          onSee={() => {
+            closeMoment();
+            select(moment.skillId);
+          }}
+        />
+      )}
+
+      {flying && <FlyThrough to={flying.to} onMid={() => flyTo(flying)} onDone={landed} />}
 
       <SkyIntro open={intro} onClose={closeIntro} />
     </>

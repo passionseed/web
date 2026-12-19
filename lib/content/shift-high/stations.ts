@@ -4,7 +4,10 @@ export const STATIONS: Station[] = [
   // Planet 1: the problem
   {
     n: 1,
-    help: ["พี่ๆ ช่วยเกลาประโยคปัญหาให้ชัดในประโยคเดียว", "ชุดคำถามแบบ Mom Test ไว้ใช้ตอนไปคุยกับคนจริง", "คลิปจาก Elemental: วาดทั้งระบบก่อนเลือกจุดแก้"], // DRAFT: Big writes these
+    seed: {
+      now: "ก่อนออกไปคุยกับใคร ลองเปิดบทเรียน Mom Test ก่อนนะ จะได้ไม่ถามแล้วได้แต่คำตอบหลอกๆ", // DRAFT: Big rewrites
+      next: "รอบคุยทีมครั้งหน้า เอาคำพูดจริงที่ได้มาด้วย เดี๋ยวพี่ช่วยเกลาประโยคปัญหาให้เหลือประโยคเดียว", // DRAFT: Big rewrites
+    },
     name: "Opportunity", // Big's own terms (19 Dec), short form
     planet: 1,
     question: "ปัญหาคืออะไร",
@@ -19,7 +22,10 @@ export const STATIONS: Station[] = [
   },
   {
     n: 2,
-    help: ["พี่ๆ ช่วยดูว่ากลุ่มไหนเดือดร้อนที่สุดจากบันทึกการคุย", "ผัง 3 วงไว้หาคนมาคุย"], // DRAFT: Big writes these
+    seed: {
+      now: "ลองเปิดบทเรียนเรื่องหาคนจาก 3 วง แล้วลิสต์ชื่อคนที่ไปคุยได้จริงสักวงละ 3 คนก่อน", // DRAFT: Big rewrites
+      next: "รอบคุยทีมครั้งหน้า เอาบันทึกการคุยมาวางด้วยกัน เดี๋ยวพี่ช่วยดูว่ากลุ่มไหนเจอหนักสุด", // DRAFT: Big rewrites
+    },
     name: "Segment", // Big's own terms (19 Dec), short form
     planet: 1,
     question: "ใครเจอหนักสุด",
@@ -34,7 +40,10 @@ export const STATIONS: Station[] = [
   },
   {
     n: 3,
-    help: ["พี่ๆ ช่วยตั้งคำถามว่าตอนนี้เขาแก้ปัญหายังไงอยู่", "ตัวอย่างตารางเทียบทางเลือกที่มีอยู่"], // DRAFT: Big writes these
+    seed: {
+      now: "ลองให้ AI ช่วยลิสต์ว่ามีใครทำเรื่องนี้อยู่บ้าง แล้วลงไปลองใช้ของเขาเองสักเจ้านะ", // DRAFT: Big rewrites
+      next: "รอบคุยทีมครั้งหน้า พี่จะถามว่าตอนนี้เขาแก้ปัญหายังไงอยู่ เตรียมคำตอบจากปากคนจริงมานะ", // DRAFT: Big rewrites
+    },
     name: "Competition", // Big's own terms (19 Dec), short form
     planet: 1,
     question: "ตอนนี้เขาทำยังไงอยู่",
@@ -49,7 +58,10 @@ export const STATIONS: Station[] = [
   },
   {
     n: 4,
-    help: ["พี่ๆ ช่วยดูว่าจุดอ่อนที่เจอมีหลักฐานจริงไหม"], // DRAFT: Big writes these
+    seed: {
+      now: "ลองวาดผังระบบของปัญหาตามบทเรียนวาดระบบก่อนเลือกทางแก้ แล้ววงจุดที่ยังไม่มีใครทำดี", // DRAFT: Big rewrites
+      next: "รอบคุยทีมครั้งหน้า เอาตารางเทียบคู่แข่งมา เดี๋ยวพี่ช่วยดูว่าจุดที่เจอมีหลักฐานจริงไหม", // DRAFT: Big rewrites
+    },
     name: "White Space", // Big's own terms (19 Dec), short form
     planet: 1,
     question: "ตรงไหนยังไม่มีใครทำดี",
@@ -66,7 +78,10 @@ export const STATIONS: Station[] = [
   // Planet 2: the solution
   {
     n: 5,
-    help: ["พี่ๆ ช่วยวางแผนลองแบบเร็วๆ ก่อนลงมือสร้างจริง", "เครื่องมือ AI ไว้สร้างตัวทดลองให้คนลองใช้"], // DRAFT: Big writes these
+    seed: {
+      now: "ยังไม่ต้องสร้างของจริงนะ เปิดบทเรียนยังไม่ต้องทำโปรดักต์ แล้วลองทดสอบแบบเร็วๆ ก่อน", // DRAFT: Big rewrites
+      next: "รอบคุยทีมครั้งหน้า เอาประโยคช่วยใคร ทำอะไร เขาได้อะไร มา เดี๋ยวพี่ช่วยตัดให้คม", // DRAFT: Big rewrites
+    },
     name: "Value Prop", // Big's own terms (19 Dec), short form
     planet: 2,
     question: "ทำไมต้องเป็นของเรา",
@@ -81,7 +96,10 @@ export const STATIONS: Station[] = [
   },
   {
     n: 6,
-    help: ["พี่ๆ ช่วยคิดว่าใครใช้ ใครจ่าย และจะถามเรื่องราคายังไงโดยไม่ต้องเก็บเงิน"], // DRAFT: Big writes these
+    seed: {
+      now: "ลองถามคนที่คุยด้วยว่าตอนนี้เขาจ่ายให้อะไรเรื่องนี้อยู่บ้าง ถามเฉยๆ ไม่ต้องเก็บเงินใครนะ", // DRAFT: Big rewrites
+      next: "รอบคุยทีมครั้งหน้า เดี๋ยวพี่ช่วยแยกว่าใครใช้ ใครจ่าย แล้วเทียบวิธีหาเงินสัก 3 แบบด้วยกัน", // DRAFT: Big rewrites
+    },
     name: "Business Model", // Big's own terms (19 Dec), short form
     planet: 2,
     question: "เราขายอะไร ใครจ่าย",
@@ -98,7 +116,10 @@ export const STATIONS: Station[] = [
   // Planet 3: the market
   {
     n: 7,
-    help: ["พี่ๆ ช่วยเลือกกลุ่มแรกที่ไปหาได้จริงในสัปดาห์นี้"], // DRAFT: Big writes these
+    seed: {
+      now: "ลองนับดูว่ากลุ่มแรกมีกี่คน แล้วจดว่าเขารวมตัวกันที่ไหน กลุ่มไลน์ เพจ หรือที่โรงเรียน", // DRAFT: Big rewrites
+      next: "รอบคุยทีมครั้งหน้า เดี๋ยวพี่ช่วยเลือกกลุ่มแรกที่ทีมไปหาได้จริงภายในสัปดาห์นั้นเลย", // DRAFT: Big rewrites
+    },
     name: "Beachhead", // Big's own terms (19 Dec), short form
     planet: 3,
     question: "เริ่มที่ใครก่อน",
@@ -113,7 +134,10 @@ export const STATIONS: Station[] = [
   },
   {
     n: 8,
-    help: ["พี่ๆ ช่วยเลือกช่องทางแรกและนับผลให้ถูก"], // DRAFT: Big writes these
+    seed: {
+      now: "เลือกช่องทางเดียวพอ แล้วลองชวนคนมาใช้เองสัก 10 คน จดไว้ว่าแต่ละคนมาจากไหน", // DRAFT: Big rewrites
+      next: "รอบคุยทีมครั้งหน้า เอาตัวเลขที่จดไว้มา เดี๋ยวพี่ช่วยดูว่านับถูกไหม แล้วรอบต่อไปควรลองอะไร", // DRAFT: Big rewrites
+    },
     name: "Go-to-Market", // Big's own terms (19 Dec), short form
     planet: 3,
     question: "ไปหาเขายังไง",
@@ -130,7 +154,10 @@ export const STATIONS: Station[] = [
   // Planet 4: the company
   {
     n: 9,
-    help: ["พี่ๆ ช่วยเลือกตัวเลขหลัก 1 ตัวไว้ติดตามทุกสัปดาห์"], // DRAFT: Big writes these
+    seed: {
+      now: "ลองสั่ง AI สร้างตัวที่คนกดใช้ได้จริง บทเรียนวาดแอปเป็นสตอรีบอร์ดก่อนช่วยได้เยอะเลย", // DRAFT: Big rewrites
+      next: "รอบคุยทีมครั้งหน้า เปิดของจริงจากมือถือให้พี่ดูเลย แล้วเราเลือกตัวเลขหลักไว้ติดตามด้วยกัน 1 ตัว", // DRAFT: Big rewrites
+    },
     name: "Progress", // Big's own terms (19 Dec), short form
     planet: 4,
     question: "เราไปถึงไหนแล้ว",
@@ -154,7 +181,10 @@ export const STATIONS: Station[] = [
   },
   {
     n: 10,
-    help: ["พี่ๆ ช่วยดูว่าทีมยังขาดอะไร และควรขอความช่วยเหลือเรื่องไหน"], // DRAFT: Big writes these
+    seed: {
+      now: "ลองเขียนรายการงานทั้งหมด แล้วใส่ชื่อเจ้าของกับวันส่งให้ครบทุกชิ้นก่อนนะ", // DRAFT: Big rewrites
+      next: "รอบคุยทีมครั้งหน้า เดี๋ยวพี่ช่วยดูว่าทีมยังขาดทักษะไหน แล้วหาคนช่วยได้จากตรงไหนบ้าง", // DRAFT: Big rewrites
+    },
     name: "Team", // Big's own terms (19 Dec), short form
     planet: 4,
     question: "ทีมมีใคร ขาดใคร",
@@ -169,7 +199,10 @@ export const STATIONS: Station[] = [
   },
   {
     n: 11,
-    help: ["พี่ๆ ช่วยเช็กว่าตัวเลขแต่ละตัวมาจากไหน"], // DRAFT: Big writes these
+    seed: {
+      now: "ลองติดป้ายตัวเลขทุกตัวว่าวัดมาจริงหรือยังเดาอยู่ จะให้ AI ช่วยเช็กสูตรคำนวณก็ได้", // DRAFT: Big rewrites
+      next: "รอบคุยทีมครั้งหน้า พี่จะไล่ถามว่าเลขแต่ละตัวมาจากไหน เตรียมที่มาไว้ให้พร้อมนะ", // DRAFT: Big rewrites
+    },
     name: "Financials", // Big's own terms (19 Dec), short form
     planet: 4,
     question: "โตได้แค่ไหน",
@@ -184,7 +217,10 @@ export const STATIONS: Station[] = [
   },
   {
     n: 12,
-    help: ["พี่ๆ ช่วยซ้อมเล่าเรื่องโปรเจกต์ก่อน Demo Day"], // DRAFT: Big writes these
+    seed: {
+      now: "ลองเขียนคำขอให้จบในประโยคเดียว ว่าขออะไร จากใคร ภายในเมื่อไหร่", // DRAFT: Big rewrites
+      next: "รอบคุยทีมครั้งหน้า มาซ้อมเล่าทั้งเรื่องให้พี่ฟังใน 3 นาที เดี๋ยวพี่ช่วยตัดส่วนที่ไม่จำเป็นออก", // DRAFT: Big rewrites
+    },
     name: "The Ask", // Big's own terms (19 Dec), short form
     planet: 4,
     question: "เราต้องการอะไร",

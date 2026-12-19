@@ -11,7 +11,7 @@ import { SkillGlyphShape } from "./glyphs";
 import s from "./sky.module.css";
 import { SkyBelt, SkyBeltFront, SkySuns } from "./SkyBelt";
 import { SHIP_ART_ID } from "./shipArt";
-import { SkyBeacon } from "./SkyShip";
+import { SkyDock } from "./SkyShip";
 import { width, wrapText } from "./text";
 
 /** The whole sky with every skill as a moon, and the journey alone (sun, planets, belts). */
@@ -92,7 +92,7 @@ type Props = {
   levels: Map<string, number>;
   ship: number | null;
   selected: string | null;
-  /** What the team's own station is marked with: "our ship is here", or the owner's on a shared sky. */
+  /** The tag on the team's docked ship: the project's name, "ยานของเรา", or the owner's ship on a shared sky. */
   here: string;
   onSelect: (id: string) => void;
   /** A mouse moved onto a station or one of its skills. */
@@ -170,12 +170,6 @@ export const SkyScene = memo(function SkyScene({ sky, levels, ship, selected, he
             <text className={s.stationNum} x={p.x - badge} y={p.y + badge + 5} textAnchor="middle">
               {p.n}
             </text>
-            {/* The team's own station says so while it is in focus. */}
-            {ship === p.n && (
-              <text className={s.here} x={p.label.x} y={(journeyOnly ? p.label.y - 8 : p.label.y) - 22}>
-                {here}
-              </text>
-            )}
             <text className={s.stationName} x={p.label.x} y={journeyOnly ? p.label.y - 8 : p.label.y}>
               {st.name}
             </text>
@@ -188,7 +182,7 @@ export const SkyScene = memo(function SkyScene({ sky, levels, ship, selected, he
         );
       })}
 
-      <SkyBeacon sky={sky} station={ship} />
+      <SkyDock sky={sky} station={ship} name={here} />
       {/* The near rocks. (The rocket flies in its own layer over the sky: see SkyShip.) */}
       {sky.belts.map((b) => (
         <SkyBeltFront key={b.n} box={b} />

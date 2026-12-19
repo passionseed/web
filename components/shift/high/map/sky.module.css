@@ -117,7 +117,11 @@ a.mine:active { transform: scale(0.98); background: #dfe5ff; }
 .gateBack { fill: #5b82f0; }
 .gateLamp { fill: var(--gold); }
 .rocks { pointer-events: none; }
-.beltAsk { fill: #fff; font-size: 17px; font-weight: 600; }
+/* The belt's question rides on its ring as a label to tap: a dark pill with a hairline and a chevron. */
+.gateTag rect { fill: rgba(1, 6, 43, 0.84); stroke: rgba(255, 255, 255, 0.55); stroke-width: 1; transition: fill 0.15s; }
+.gateTag text { fill: #fff; font-size: 14.5px; font-weight: 600; }
+.gateTag path { fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.belt:active .gateTag rect, .belt[data-sel="true"] .gateTag rect, .belt:focus-visible .gateTag rect { fill: #0a34f2; }
 .beltLine { fill: var(--soft); font-size: 13.5px; }
 .beltGate { fill: #fff; font-size: 13.5px; }
 .belt:active .gateRing, .belt[data-sel="true"] .gateRing, .belt:focus-visible .gateRing { fill: var(--gold); }
@@ -147,18 +151,20 @@ a.mine:active { transform: scale(0.98); background: #dfe5ff; }
 .station[data-sel="true"] .node { fill: var(--gold); }
 .station[data-sel="true"] .ring { stroke: var(--gold); }
 .station:active .node { fill: #dfe5ff; }
-/* The team's station is marked by a lamp in its planet's orbit; the rocket is flat art and needs no filter. */
-.beacon { fill: var(--gold); }
-.beaconHalo { fill: var(--gold); opacity: 0.25; }
-.beaconCore { fill: #fff6cf; }
-.here { fill: var(--gold); font-size: 13.5px; font-weight: 600; }
+/* Home: the team's own ship docked in its station's orbit, with a small tag naming it. */
+.dockHalo { fill: #c9d4ff; opacity: 0.2; }
+.dockTag { fill: rgba(1, 6, 43, 0.86); stroke: rgba(255, 255, 255, 0.6); stroke-width: 1; }
+.dockName { fill: #fff; font-size: 12.5px; font-weight: 600; }
 /*
  * The rocket's own layer over the sky, a point at its middle; --k is screen pixels per sky unit.
  * The layer is moved and the art in it turned, each its own GPU layer, so flying repaints nothing.
  */
 .ship { position: absolute; width: 0; height: 0; pointer-events: none; will-change: transform; --k: 1; }
 .craft { position: absolute; left: calc(-29px * var(--k)); top: calc(-8.3px * var(--k)); width: calc(58px * var(--k)); height: calc(16.6px * var(--k));
-  overflow: visible; will-change: transform; }
+  will-change: transform; }
+/* Once the team's ship is docked, what follows the reader is a small probe, so the docked ship reads as home. */
+.probeTurn { position: absolute; left: calc(-12px * var(--k)); top: calc(-7px * var(--k)); width: calc(24px * var(--k)); height: calc(14px * var(--k)); will-change: transform; }
+.craft > svg, .probe { display: block; width: 100%; height: 100%; overflow: visible; }
 /* Over the rocket a signed-out reader sees: it is an example, not their own. Painted once, then only moved. */
 .sample { position: absolute; left: 0; bottom: calc(32px * var(--k)); transform: translateX(-50%); color: #fff; font-size: 12.5px; font-weight: 600;
   line-height: 1; white-space: nowrap; text-shadow: 0 0 3px #01062b, 0 0 2px #01062b; }
@@ -171,9 +177,9 @@ a.mine:active { transform: scale(0.98); background: #dfe5ff; }
 .star:focus-visible .disc, .star[data-sel="true"] .disc, .star:active .disc { fill: #0a34f2; }
 .seg { fill: none; stroke: rgba(255, 255, 255, 0.3); stroke-width: 3; }
 .badge .seg { stroke-width: 3.4; }
-.sheet .badge { color: var(--soft); }
-.sheet .badge[data-has="true"], .sheet .badge[data-max="true"] { color: var(--ink); }
-.sheet .seg[data-state="off"] { stroke: rgba(255, 255, 255, 0.16); }
+.sheet .badge, .moment .badge { color: var(--soft); }
+.sheet .badge[data-has="true"], .sheet .badge[data-max="true"], .moment .badge { color: var(--ink); }
+.sheet .seg[data-state="off"], .moment .seg[data-state="off"] { stroke: rgba(255, 255, 255, 0.16); }
 .seg[data-state="on"] { stroke: var(--gold); }
 .starName { fill: #e3e7ff; font-size: 13.5px; font-weight: 500; }
 .star[data-has="true"] .starName { fill: #fff; font-weight: 600; }
@@ -193,9 +199,10 @@ a.mine:active { transform: scale(0.98); background: #dfe5ff; }
  * On a phone it is always its full height and is only slid by a transform
  * (--sheet-y is how far down it rests), so moving it never lays out or repaints what is in it.
  */
-.sheet { --ink: #f2f1ee; --soft: #9a9cab; --line: rgba(255, 255, 255, 0.06); --edge: rgba(255, 255, 255, 0.07); --raised: #191c26;
+.sheet, .moment { --ink: #f2f1ee; --soft: #9a9cab; --line: rgba(255, 255, 255, 0.08); --edge: rgba(255, 255, 255, 0.07); --raised: #191c26;
   /* Granted level segments: a soft warm white on the ring only. */
-  --gold: #d9cdb4;
+  --gold: #d9cdb4; }
+.sheet {
   position: fixed; inset: auto 0 0 0; z-index: 40; display: flex; flex-direction: column; height: var(--sheet-full, calc(100vh - 56px));
   color: var(--ink); background: #10121a; border-top: 1px solid rgba(255, 255, 255, 0.08); border-radius: 22px 22px 0 0; box-shadow: 0 -10px 28px rgba(0, 2, 20, 0.5);
   transform: translate3d(0, 104%, 0); visibility: hidden; will-change: transform; contain: layout paint style;
@@ -223,18 +230,21 @@ a.mine:active { transform: scale(0.98); background: #dfe5ff; }
 .sheet[data-snap="peek"][data-drag="false"] .sheetBody { visibility: hidden; }
 
 /*
- * Blocks: one system for every part of a sheet. Each block is one flat raised surface with a
- * hairline edge, the same radius, padding, 20px icon column and label; never one inside another.
- * The goal is the most raised block: a step lighter, a slightly brighter edge, a soft shadow and
- * the largest type. No colour does the work. Painted once: no blur.
+ * Every sheet leads with one focal part, its goal: the only raised surface (a step lighter, a
+ * hairline edge, a soft shadow) and the largest type. Every other part is a plain row under it:
+ * the same 20px icon column and label, no surface, split from the next by a hairline. No colour
+ * does the work. Painted once: no blur.
  */
-.block, .tile { border-radius: 16px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--edge); }
-.block { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 0 12px; margin: 0 0 10px; padding: 14px 16px 16px 14px; }
+.block { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 0 12px; margin: 0; padding: 16px 4px 16px 14px; border-top: 1px solid var(--line); }
 .blockIcon { margin-top: 1px; color: var(--soft); }
 /* Labels: small and muted, spaced like caps (Thai has none; the Latin in them is set in caps). */
-.blockLabel { margin: 0 0 6px; font-size: 12.5px; font-weight: 600; line-height: 1.6; letter-spacing: 0.04em; text-transform: uppercase; color: var(--soft); }
-.block[data-kind="goal"] { margin-bottom: 14px; padding: 16px 18px 18px 14px; background: #20242f;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.13), inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 12px 28px rgba(0, 0, 0, 0.4); }
+.blockLabel, .rowLabel { display: flex; justify-content: space-between; gap: 8px; margin: 0 0 6px; font-size: 12.5px; font-weight: 600; line-height: 1.6;
+  letter-spacing: 0.04em; text-transform: uppercase; color: var(--soft); }
+.labelCount { font-variant-numeric: tabular-nums; letter-spacing: 0; }
+.block[data-kind="goal"] { margin: 0 0 6px; padding: 16px 18px 18px 14px; border-top: 0; border-radius: 18px; background: #1d212b;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.13), inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 12px 28px rgba(0, 0, 0, 0.4); }
+.block[data-kind="goal"] .blockIcon, .block[data-kind="goal"] .blockLabel { color: var(--ink); }
+.block[data-kind="goal"] + .block, .block[data-kind="goal"] + .seed { border-top: 0; }
 .hero { margin: 0; color: var(--ink); font-size: 20px; font-weight: 600; line-height: 1.6; }
 .brief { margin: 0; line-height: 1.65; }
 .brief[data-open="false"] { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -255,24 +265,30 @@ a.mine:active { transform: scale(0.98); background: #dfe5ff; }
 .checks input:checked ~ span:last-child { color: var(--soft); }
 .checks input:focus-visible + .box { outline: 2px solid var(--ink); outline-offset: 2px; }
 .checks label:active .box { transform: scale(0.9); }
-/* What the team gets help with: plain lines, a small mark each, no boxes. */
-.helpList { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
-.helpList li { position: relative; padding-left: 16px; line-height: 1.6; }
-.helpList li::before { content: ""; position: absolute; left: 2px; top: 0.72em; width: 6px; height: 6px; border-radius: 50%; background: var(--soft); }
-/* A group of tiles under a label: the same icon column and label as a block, without the surface. */
-.group { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 0 12px; margin: 18px 0 8px; padding: 0 16px 0 14px; }
+/*
+ * P'Seed says how we help: the mascot on the left, its words in a bubble whose low corner points
+ * at it. The bubble is a hairline only, so the goal stays the one raised surface.
+ */
+.seed { padding: 16px 4px 18px 14px; }
+.seedLine { display: flex; align-items: flex-end; gap: 8px; }
+.seedArt { flex: none; margin-bottom: -4px; }
+.bubble { flex: 1; min-width: 0; padding: 12px 14px; border-radius: 18px 18px 18px 4px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+  font-size: 16px; line-height: 1.6; transform-origin: 0 100%; animation: bubbleIn 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) 0.1s both; }
+.bubble p { margin: 0; }
+.bubbleNext { margin-top: 8px !important; padding-top: 8px; border-top: 1px solid var(--line); color: #d9d8d4; }
+@keyframes bubbleIn { from { opacity: 0; transform: translateY(6px) scale(0.97); } }
+/* A group of rows under a label: the same icon column and label as a row. */
+.group { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 0 12px; margin: 0; padding: 16px 4px 6px 14px; border-top: 1px solid var(--line); }
 .group .blockLabel { margin: 0; }
 .groupSub { margin: 0; color: var(--soft); font-size: 14px; line-height: 1.55; }
 /* Other labels over chips sit on the blocks' left edge. */
 .tilesLabel { margin: 16px 0 8px 14px; font-size: 12.5px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--soft); }
-/* Skills as tiles: the blocks' surface and radius, two to a row. */
-.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0 0 10px; }
-.tile { display: grid; grid-template-columns: 40px minmax(0, 1fr); grid-template-rows: auto auto; gap: 0 10px; align-items: center; min-height: 68px; padding: 10px 12px;
-  border: 0; color: var(--ink); font: inherit; text-align: left; cursor: pointer; transition: background 0.15s, transform 0.1s; }
-.tile .badge { grid-row: 1 / 3; }
-.tileName { font-weight: 600; font-size: 15px; line-height: 1.45; align-self: end; }
-.tile .count { align-self: start; }
-.tile:active { background: #232734; transform: scale(0.97); }
+/* Skills as plain rows to tap: ring, name, how far along. No surface until pressed. */
+.tiles { display: grid; gap: 0; margin: 0 0 8px; padding: 0 0 0 36px; }
+.tile { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 0 12px; align-items: center; min-height: 56px; padding: 6px 10px;
+  border: 0; border-radius: 12px; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; transition: background 0.15s, transform 0.1s; }
+.tileName { font-weight: 600; font-size: 15.5px; line-height: 1.45; }
+.tile:active { background: rgba(255, 255, 255, 0.06); transform: scale(0.98); }
 .shipRow { margin: 16px 0 0; }
 .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 22px; border: 0; border-radius: 999px;
   background: #fff; color: var(--navy); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer;
@@ -282,6 +298,13 @@ a.mine:active { transform: scale(0.98); background: #dfe5ff; }
 .ghost { background: none; color: #fff; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.4); }
 .ghost:active { background: rgba(255, 255, 255, 0.12); }
 .wideBtn { width: 100%; margin: 14px 0 10px; }
+/* The belt's way on: enabled once its gate is ticked. */
+.flyBtn { margin: 12px 0 0; }
+.flyHint { margin: 8px 0 0; color: var(--soft); font-size: 14px; text-align: center; }
+/* A quiet second choice under a main button. */
+.quiet { min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: none; color: var(--soft); font: inherit; font-weight: 600; cursor: pointer;
+  transition: transform 0.1s, background 0.15s; }
+.quiet:active { transform: scale(0.96); background: rgba(255, 255, 255, 0.06); }
 /* The ladder, one line a level: a tick on those reached, the next one in bold, the rest closed until tapped. */
 .levels { list-style: none; margin: 0; padding: 0; }
 .levels li + li { border-top: 1px solid var(--line); }
@@ -304,8 +327,59 @@ summary.levelLine::-webkit-details-marker { display: none; }
 .chip:active { transform: scale(0.96); background: rgba(255, 255, 255, 0.12); }
 /* In the sheet, chips and buttons take its neutrals: hairline chips, an off-white main button. */
 .sheet .chip { color: var(--ink); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16); }
-.sheet .btn { background: var(--ink); color: #10121a; }
-.sheet .btn:active { background: #d9d8d4; }
+.sheet .btn, .moment .btn { background: var(--ink); color: #10121a; }
+.sheet .btn:active, .moment .btn:active { background: #d9d8d4; }
+
+/*
+ * ---- the moment a mentor grants a level: a card over a dimmed sky. It rises in, then the new
+ * segment of the skill's ring settles (one opacity and stroke change), all within about a second.
+ */
+.moment { position: fixed; inset: 0; z-index: 80; display: flex; align-items: flex-end; justify-content: center;
+  padding: 0 10px calc(10px + env(safe-area-inset-bottom)); }
+.momentScrim { position: absolute; inset: 0; padding: 0; border: 0; background: rgba(0, 2, 20, 0.6); cursor: default; animation: momentFade 0.25s ease-out both; }
+.momentCard { position: relative; width: 100%; max-width: 440px; padding: 20px 18px 10px; border-radius: 24px; color: var(--ink); background: #10121a;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1), 0 18px 40px rgba(0, 0, 0, 0.5); animation: momentIn 0.34s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.momentHead { display: flex; gap: 14px; align-items: center; }
+.momentTitle { margin: 0; font-size: 20px; font-weight: 600; line-height: 1.45; }
+.momentNote { margin: 18px 0 2px; font-size: 19px; font-weight: 600; line-height: 1.6; }
+.momentActions { display: grid; }
+.momentActions .wideBtn { margin: 14px 0 4px; }
+.moment .seg[data-state="new"] { stroke: var(--gold); stroke-width: 7; opacity: 0; transition: opacity 0.55s ease-out 0.3s, stroke-width 0.55s ease-out 0.3s; }
+.moment[data-settled="true"] .seg[data-state="new"] { stroke-width: 3.4; opacity: 1; }
+@keyframes momentIn { from { opacity: 0; transform: translateY(28px); } }
+@keyframes momentFade { from { opacity: 0; } }
+
+/* ---- "ยานเรา": floats in the corner while the docked ship is off the screen, and takes you back to it. */
+.home { position: fixed; right: 14px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 35; display: inline-flex; align-items: center; gap: 6px;
+  min-height: 48px; padding: 0 14px 0 8px; border: 0; border-radius: 999px; color: #f2f1ee; background: #10121a; font: inherit; font-weight: 600; cursor: pointer;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16), 0 8px 22px rgba(0, 0, 0, 0.45);
+  opacity: 0; visibility: hidden; transform: translateY(12px) scale(0.96);
+  transition: opacity 0.2s, transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s 0.25s; }
+.home[data-show="true"] { opacity: 1; visibility: visible; transform: none; transition: opacity 0.2s, transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.home[data-show="true"]:active { transform: scale(0.95); }
+.homeShip { flex: none; width: 40px; height: auto; overflow: visible; transform: rotate(-38deg); }
+.homeArrow { flex: none; color: var(--soft, #c3caee); transition: transform 0.2s; }
+.homeArrow[data-way="up"] { transform: rotate(180deg); }
+
+/*
+ * ---- through a belt's gate: over the whole screen for a second. The camera follows the ship
+ * through the ring (it grows and passes round the ship), and the next zone's sky fades in.
+ * Transforms and opacity only.
+ */
+.fly { position: fixed; inset: 0; z-index: 70; overflow: hidden; pointer-events: none; }
+.flyDim, .flyTint { position: absolute; inset: 0; }
+.flyDim { background: #01062b; animation: flyDim 1s linear both; }
+.flyTint { background: var(--tint); animation: flyTint 1s ease-in-out both; }
+.flyRing { position: absolute; left: 50%; top: 50%; width: 220px; height: 104px; margin: -52px 0 0 -110px; overflow: visible; will-change: transform, opacity;
+  animation: flyRing 1s cubic-bezier(0.45, 0, 0.7, 0.5) both; }
+.flyShip { position: absolute; left: 50%; top: 50%; width: 0; height: 0; will-change: transform, opacity; animation: flyShip 1s ease-in-out both; }
+.flyShip svg { position: absolute; left: -66px; top: -19px; width: 132px; height: 38px; overflow: visible; transform: rotate(-90deg); }
+@keyframes flyDim { 0% { opacity: 0; } 14% { opacity: 0.92; } 82% { opacity: 0.92; } 100% { opacity: 0; } }
+@keyframes flyTint { 0%, 36% { opacity: 0; } 64% { opacity: 1; } 84% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes flyRing { 0% { opacity: 0; transform: translateY(-26vh) scale(0.25); } 14% { opacity: 1; } 52% { opacity: 1; transform: translateY(8vh) scale(2.1); }
+  74%, 100% { opacity: 0; transform: translateY(14vh) scale(5); } }
+@keyframes flyShip { 0% { opacity: 0; transform: translateY(30vh); } 16% { opacity: 1; transform: translateY(14vh); } 60% { transform: translateY(8vh); }
+  86% { opacity: 1; transform: translateY(-6vh) scale(0.8); } 100% { opacity: 0; transform: translateY(-16vh) scale(0.6); } }
 
 /*
  * ---- the first-visit intro: three cards over the sky. Flat on one dark surface, swiped with the
@@ -349,10 +423,12 @@ summary.levelLine::-webkit-details-marker { display: none; }
   .mine { max-width: 560px; }
   /* On a wide screen the sky is a column, so its light has to reach past it on both sides. */
   .space { left: -100vw; right: -100vw; }
-  .tile:hover { background: rgba(255, 255, 255, 0.12); }
+  .tile:hover { background: rgba(255, 255, 255, 0.06); }
   .station:hover .ring { stroke: rgba(255, 255, 255, 0.7); }
   .star:hover .disc { fill: #0a34f2; }
   .belt:hover .gateRing { fill: var(--gold); }
+  .belt:hover .gateTag rect { fill: #0a34f2; }
+  .home { right: 24px; bottom: 24px; }
   .sheet { inset: var(--site-nav-h, 0px) 0 0 auto; width: 420px; height: auto; border-top: 0; border-left: 1px solid var(--line); border-radius: 0; transform: translate3d(105%, 0, 0); }
   .sheet[data-open="true"] { transform: none; }
   .sheetBody { padding-bottom: 28px; }
@@ -365,4 +441,8 @@ summary.levelLine::-webkit-details-marker { display: none; }
   .stars { will-change: auto; }
   .sheet, .sheet[data-open="true"], .globe, .station, .star, .toggle button, .tile, .mine, .intro, .intro[data-open="true"], .introCard, .introDots i { transition: none; }
   .introCard { transform: none; }
+  .home, .home[data-show="true"], .homeArrow, .quiet { transition: none; }
+  .bubble, .momentCard, .momentScrim { animation: none; }
+  .moment .seg[data-state="new"], .moment[data-settled="true"] .seg[data-state="new"] { stroke-width: 3.4; opacity: 1; transition: none; }
+  .fly { display: none; }
 }

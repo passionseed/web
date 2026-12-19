@@ -2,11 +2,11 @@ import { memo } from "react";
 import type { CSSProperties, KeyboardEvent } from "react";
 
 import type { Belt } from "@/lib/content/shift-high";
-import { beltField, LINE_X, shipPose, type Sky, type SkyBelt as BeltBox } from "@/lib/shift-high/sky";
+import { beltField, LINE_X, shipPose, type Sky, SKY_W, type SkyBelt as BeltBox } from "@/lib/shift-high/sky";
 
 import { BeltRock } from "./Bodies";
 import s from "./sky.module.css";
-import { wrapText } from "./text";
+import { width, wrapText } from "./text";
 
 /**
  * Crossing a belt is a short flight through a field of debris, not a strip of wallpaper.
@@ -130,12 +130,12 @@ export function SkyBelt({ sky, box, belt, selected, onSelect }: { sky: Sky; box:
   const field = beltField(box);
   const gateX = routeX(sky, field.y);
   const textX = LINE_X + 40;
-  const ask = wrapText(belt.question, 22);
-  const lines = [
-    ...wrapText(`ผ่านได้เมื่อ ${belt.gate}`, 30).map((text, i) => ({ text, kind: s.beltGate, gap: i ? 0 : 8 })),
-  ];
-  const top = field.words;
-  let y = top + 22 + (ask.length - 1) * 23;
+  const lines = wrapText(`ผ่านได้เมื่อ ${belt.gate}`, 30);
+  // The question rides on the ring itself, as a label to tap: it starts at the ring's left lamp,
+  // and is kept inside the sky.
+  const tagW = Math.round(width(belt.question) * 8.6 + 50);
+  const tagX = Math.round(Math.min(Math.max(10, gateX - 34), SKY_W - 10 - tagW));
+  const tagY = field.y + 17;
 
   return (
     <g>
@@ -160,19 +160,18 @@ export function SkyBelt({ sky, box, belt, selected, onSelect }: { sky: Sky; box:
           <circle className={s.gateLamp} cx={-30} r={5} />
           <circle className={s.gateLamp} cx={30} r={5} />
         </g>
-        {ask.map((line, i) => (
-          <text key={line} className={s.beltAsk} x={textX} y={top + 22 + i * 23}>
+        <g className={s.gateTag} transform={`translate(${tagX} ${tagY})`}>
+          <rect width={tagW} height={34} rx={17} />
+          <text x={16} y={22.5}>
+            {belt.question}
+          </text>
+          <path d={`M${tagW - 22} 12l5 5-5 5`} />
+        </g>
+        {lines.map((line, i) => (
+          <text key={line} className={s.beltGate} x={textX} y={field.words + 26 + i * 19}>
             {line}
           </text>
         ))}
-        {lines.map((line) => {
-          y += 19 + line.gap;
-          return (
-            <text key={line.text} className={line.kind} x={textX} y={y + 3}>
-              {line.text}
-            </text>
-          );
-        })}
       </g>
     </g>
   );

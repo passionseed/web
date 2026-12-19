@@ -58,8 +58,12 @@ export type Station = {
   soWhat: string;
   /** What the mentor asks instead of saying "you're wrong". Thai. */
   mentorAsks: string;
-  /** What SHIFT High helps the team with at this station, Thai, 1-3 short lines. DRAFT until Big writes them. */
-  help: string[];
+  /**
+   * How we help at this station, said by P'Seed in the first person, in spoken Thai. `now` is one
+   * resource or action the team can use right now; `next` is what a mentor will do with them at the
+   * next team session. Only real help: team sessions, question sets, lessons, AI tools. DRAFT until Big rewrites them.
+   */
+  seed: { now: string; next: string };
   /** Checks to clear the station, Thai, 2-3 items. */
   cleared: string[];
   /** Skill ids this station trains. */

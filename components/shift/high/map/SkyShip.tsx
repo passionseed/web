@@ -2,11 +2,12 @@
 
 import { memo, useEffect, useRef } from "react";
 
-import { beltField, beltWeave, orbitRadius, parkPose, shipPose, type Sky } from "@/lib/shift-high/sky";
+import { beltField, beltWeave, orbitRadius, parkPose, shipPose, type Sky, type SkyPlanet } from "@/lib/shift-high/sky";
 
 import { onSkyFrame, requestSkyFrame, trackBox } from "./frame";
-import { SHIP_ART_ID } from "./shipArt";
+import { SHIP_ART_ID, ShipUse } from "./shipArt";
 import s from "./sky.module.css";
+import { width } from "./text";
 
 /** How much of the gap to where it should be the ship closes each frame: enough to smooth a phone's momentum scroll. */
 const EASE = 0.18;
@@ -34,18 +35,58 @@ function spotFor(sky: Sky, id: string | null): Spot | null {
 /** The rocket's drawn length in sky units; its art is 280 by 80, nose to the right. */
 export const SHIP_W = 58;
 
+/** The docked ship's length in sky units, and the longest name its tag shows before it is cut. */
+const DOCK_W = 54;
+const TAG_MAX = 16;
+
+/** Where the docked ship sits: in its planet's orbit, at the upper left, clear of the words and moons on the right. */
+export function dockPoint(home: Pick<SkyPlanet, "x" | "y" | "r">) {
+  const ro = orbitRadius(home) * 0.707 + 6;
+  return { x: round1(home.x - ro), y: round1(home.y - ro) };
+}
+
+const round1 = (v: number) => Math.round(v * 10) / 10;
+
 /**
- * The team's station: a lamp in its planet's orbit. Still, so it lives in the sky's own SVG.
+ * Home: the team's own ship, docked in its station's orbit with a small tag (the project's name,
+ * or "ยานของเรา"). It is the brand rocket and it never moves, so it lives in the sky's own SVG;
+ * the craft that follows the scroll is a small probe, so the docked ship reads as home.
  */
-export function SkyBeacon({ sky, station }: { sky: Sky; station: number | null }) {
+export function SkyDock({ sky, station, name }: { sky: Sky; station: number | null; name: string }) {
   const home = sky.planets.find((p) => p.n === station);
   if (!home) return null;
+  const at = dockPoint(home);
+  const text = width(name) > TAG_MAX ? `${[...name].slice(0, TAG_MAX).join("")}…` : name;
+  const tagW = Math.round(width(text) * 7.4 + 20);
+  const tagX = Math.max(6, at.x - tagW / 2);
   return (
-    <g aria-hidden="true" transform={`translate(${home.x + orbitRadius(home) * 0.707} ${home.y - orbitRadius(home) * 0.707})`}>
-      <circle className={s.beaconHalo} r={9} />
-      <circle className={s.beacon} r={5} />
-      <circle className={s.beaconCore} r={2.2} />
+    <g data-dock="" aria-label={`${name} จอดอยู่ที่สถานี ${home.n}`} role="img">
+      <circle className={s.dockHalo} cx={at.x} cy={at.y} r={30} />
+      <g transform={`translate(${at.x} ${at.y}) rotate(-38)`}>
+        <ShipUse length={DOCK_W} />
+      </g>
+      <g transform={`translate(${tagX} ${at.y - 50})`}>
+        <rect className={s.dockTag} width={tagW} height={22} rx={11} />
+        <text className={s.dockName} x={tagW / 2} y={15.5} textAnchor="middle">
+          {text}
+        </text>
+      </g>
     </g>
+  );
+}
+
+/** The probe that follows the reader once the team has a docked ship: small, white, two panels, nose to the right. */
+function ProbeArt() {
+  return (
+    <svg className={s.probe} viewBox="-14 -8 28 16" aria-hidden="true">
+      <circle cx={-10} r={2.4} fill="#ffb36b" opacity={0.85} />
+      <rect x={-6} y={-7.5} width={7} height={4.6} rx={0.8} fill="#9fb4ff" />
+      <rect x={-6} y={2.9} width={7} height={4.6} rx={0.8} fill="#9fb4ff" />
+      <path d="M-2.5 -3v6" stroke="#fff" strokeWidth={1.2} />
+      <rect x={-8} y={-3} width={11} height={6} rx={3} fill="#fff" />
+      <path d="M3 -4.5a5 5 0 0 1 0 9" fill="none" stroke="#fff" strokeWidth={1.6} strokeLinecap="round" />
+      <circle cx={8.5} r={1.3} fill="#fff" />
+    </svg>
   );
 }
 
@@ -68,15 +109,18 @@ export const SkyShip = memo(function SkyShip({
   station,
   goto,
   sample,
+  probe = false,
 }: {
   sky: Sky;
   station: number | null;
   goto: string | null;
   /** Written over a rocket that is not the reader's own (signed out). */
   sample?: string;
+  /** Drawn as a small probe rather than the rocket: when the team's own ship is docked at its station. */
+  probe?: boolean;
 }) {
   const layer = useRef<HTMLDivElement>(null);
-  const art = useRef<SVGSVGElement>(null);
+  const art = useRef<HTMLDivElement>(null);
   const rest = parkPose(sky.planets.find((p) => p.n === station) ?? sky.planets[0]);
   const target = useRef<Spot | null>(null);
 
@@ -151,9 +195,15 @@ export const SkyShip = memo(function SkyShip({
       aria-hidden="true"
       style={{ left: `${((rest.x / sky.w) * 100).toFixed(3)}%`, top: `${((rest.y / sky.h) * 100).toFixed(3)}%` }}
     >
-      <svg ref={art} className={s.craft} viewBox="-30 0 280 80" style={{ transform: `rotate(${rest.heading}deg)` }}>
-        <use href={`#${SHIP_ART_ID}`} x={-30} y={0} width={280} height={80} />
-      </svg>
+      <div ref={art} className={probe ? s.probeTurn : s.craft} style={{ transform: `rotate(${rest.heading}deg)` }}>
+        {probe ? (
+          <ProbeArt />
+        ) : (
+          <svg viewBox="-30 0 280 80">
+            <use href={`#${SHIP_ART_ID}`} x={-30} y={0} width={280} height={80} />
+          </svg>
+        )}
+      </div>
       {sample && <span className={s.sample}>{sample}</span>}
     </div>
   );
