@@ -5,10 +5,12 @@ import { BELTS, SKILLS, STATIONS, skillById } from "@/lib/content/shift-high";
 import { bodyOf } from "@/lib/shift-high/bodies";
 import { homeStation, layoutSky, MOON_R, ringArcs, type Sky, SKY_W, ZONES } from "@/lib/shift-high/sky";
 
-import { BeltRock, Body, BodyDefs } from "./Bodies";
+import { Body, BodyDefs } from "./Bodies";
 import { SkillGlyphShape } from "./glyphs";
 import s from "./sky.module.css";
+import { SkyBelt, SkyBeltFront, SkySuns } from "./SkyBelt";
 import { SkyShip } from "./SkyShip";
+import { width, wrapText } from "./text";
 
 /** The whole sky with every skill as a moon, and the journey alone (sun, planets, belts). */
 export const SKY_FULL = layoutSky(STATIONS, SKILLS);
@@ -84,44 +86,6 @@ const onEnterOrSpace = (run: () => void) => (e: KeyboardEvent) => {
   run();
 };
 
-/** Thai vowels and tone marks that sit above or below a letter and take no width. */
-const NO_WIDTH = /[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]/g;
-const width = (text: string) => text.replace(NO_WIDTH, "").length;
-
-/** Breaks a line at its spaces so no part is wider than `max` letters. SVG text does not wrap by itself. */
-export function wrapText(text: string, max: number): string[] {
-  const lines: string[] = [];
-  for (const word of text.split(" ")) {
-    const last = lines[lines.length - 1];
-    if (last !== undefined && width(last) + 1 + width(word) <= max) lines[lines.length - 1] = `${last} ${word}`;
-    else lines.push(word);
-  }
-  return lines;
-}
-
-/** What each belt is made of: the rocky asteroid belt, the few icy centaurs, the Kuiper belt's countless small ice. */
-const BELT_LOOK: Record<number, { count: number; dust: string; size: number }> = {
-  1: { count: 44, dust: "#c9a77a", size: 1 },
-  2: { count: 20, dust: "#7fb6e6", size: 1.2 },
-  3: { count: 70, dust: "#9db4ff", size: 0.6 },
-};
-
-/** Rocks of one belt: the same every time, thick along its two edges and none where the words are. */
-function rocks(belt: { n: number; y: number; h: number }) {
-  const look = BELT_LOOK[belt.n] ?? BELT_LOOK[1];
-  return Array.from({ length: look.count }, (_, k) => {
-    const seed = k * 7 + belt.n * 13;
-    const edge = k % 2 ? 0.08 : 0.92;
-    return {
-      x: (seed * 53) % SKY_W,
-      y: belt.y + belt.h * (edge + (((seed * 29) % 100) / 100 - 0.5) * 0.22),
-      size: (5 + ((seed * 17) % 9)) * look.size,
-      turn: (seed * 37) % 360,
-      variant: seed % 4,
-    };
-  });
-}
-
 type Props = {
   sky: Sky;
   levels: Map<string, number>;
@@ -146,18 +110,6 @@ export function SkyScene({ sky, levels, ship, selected, focus, onSelect, onFocus
   return (
     <>
       <BodyDefs />
-      <defs>
-        {sky.belts.map((b) => (
-          <linearGradient key={b.n} id={`sh-dust-${b.n}`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor={BELT_LOOK[b.n]?.dust} stopOpacity="0" />
-            <stop offset="0.24" stopColor={BELT_LOOK[b.n]?.dust} stopOpacity="0.14" />
-            <stop offset="0.5" stopColor={BELT_LOOK[b.n]?.dust} stopOpacity="0.06" />
-            <stop offset="0.76" stopColor={BELT_LOOK[b.n]?.dust} stopOpacity="0.14" />
-            <stop offset="1" stopColor={BELT_LOOK[b.n]?.dust} stopOpacity="0" />
-          </linearGradient>
-        ))}
-      </defs>
-
       <path className={s.route} d={sky.route} />
 
       {sky.zones.map((z) => (
@@ -166,46 +118,11 @@ export function SkyScene({ sky, levels, ship, selected, focus, onSelect, onFocus
         </text>
       ))}
 
+      <SkySuns sky={sky} />
+
       {sky.belts.map((b) => {
         const belt = BELTS.find((item) => item.n === b.n);
-        if (!belt) return null;
-        const id = beltKey(b.n);
-        const lines = [
-          ...wrapText(belt.why, 36).map((text, i) => ({ text, kind: s.beltLine, gap: i ? 0 : 8 })),
-          ...wrapText(`ข้ามได้เมื่อ ${belt.gate}`, 36).map((text, i) => ({ text, kind: s.beltGate, gap: i ? 0 : 6 })),
-        ];
-        const height = 22 + lines.reduce((sum, line) => sum + 19 + line.gap, 0);
-        let y = b.y + b.h / 2 - height / 2 + 18;
-        return (
-          <g
-            key={b.n}
-            className={s.belt}
-            role="button"
-            tabIndex={0}
-            aria-label={`แถบดาวเคราะห์น้อย: ${belt.question}`}
-            data-id={id}
-            data-sel={selected === id ? "true" : "false"}
-            onClick={() => onSelect(id)}
-            onKeyDown={onEnterOrSpace(() => onSelect(id))}
-          >
-            <rect x={-SKY_W * 2} y={b.y - 30} width={SKY_W * 5} height={b.h + 60} fill={`url(#sh-dust-${b.n})`} />
-            <rect className={s.hit} x={0} y={b.y} width={SKY_W} height={b.h} />
-            {rocks(b).map((rock, k) => (
-              <BeltRock key={k} belt={b.n as 1 | 2 | 3} x={rock.x} y={rock.y} size={rock.size} turn={rock.turn} variant={rock.variant} />
-            ))}
-            <text className={s.beltAsk} x={SKY_W / 2} y={y} textAnchor="middle">
-              {belt.question}
-            </text>
-            {lines.map((line) => {
-              y += 19 + line.gap;
-              return (
-                <text key={line.text} className={line.kind} x={SKY_W / 2} y={y + 3} textAnchor="middle">
-                  {line.text}
-                </text>
-              );
-            })}
-          </g>
-        );
+        return belt ? <SkyBelt key={b.n} sky={sky} box={b} belt={belt} selected={selected === beltKey(b.n)} onSelect={() => onSelect(beltKey(b.n))} /> : null;
       })}
 
       {sky.planets.map((p) => {
@@ -249,6 +166,10 @@ export function SkyScene({ sky, levels, ship, selected, focus, onSelect, onFocus
       })}
 
       {ship !== null && <SkyShip sky={sky} station={ship} artId={SHIP_ID} />}
+      {/* The near rocks of each belt pass in front of the ship. */}
+      {sky.belts.map((b) => (
+        <SkyBeltFront key={b.n} box={b} />
+      ))}
 
       {sky.moons.map((p) => {
         const skill = skillById(p.id)!;

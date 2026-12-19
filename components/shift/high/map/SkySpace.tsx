@@ -11,9 +11,9 @@ import s from "./sky.module.css";
 const DEPTHS = [0.18, 0.36, 0.56] as const;
 
 /**
- * Space behind the sky. Its light changes with each belt the ship crosses: warm near the sun,
- * amber by Jupiter and Saturn, cold blue by Uranus and Neptune, and nearly black past the Kuiper
- * belt, where the galaxy shows. Three layers of stars drift at different speeds as the page scrolls.
+ * Space behind the sky: one smooth blend from the page's royal blue by Earth to near black past
+ * the Kuiper belt, where the galaxy fades in. Three layers of stars drift at different speeds as
+ * the page scrolls. (The sun that shrinks with distance is drawn in the sky itself.)
  *
  * Scrolling only moves layers with transforms, once per frame, and never while the reader asks for
  * less motion. Without scripts the stars simply scroll with the page.
@@ -47,29 +47,29 @@ export function SkySpace({ sky }: { sky: Sky }) {
     };
   }, []);
 
-  // Where each belt's middle lies, as a share of the sky's height: the light turns there.
-  const at = (n: number) => {
-    const belt = sky.belts.find((b) => b.n === n);
-    return belt ? ((belt.y + belt.h / 2) / sky.h) * 100 : 100;
+  // One long, even blend down the whole sky, with a colour pinned at the middle of each zone and
+  // nothing pinned at the belts, so there is no line where one zone ends. The base stays the page's
+  // deep blue; each zone only leans it a little, and past the Kuiper belt it falls to near black.
+  const share = (y: number) => `${((y / sky.h) * 100).toFixed(2)}%`;
+  const middle = (zone: number) => {
+    const own = sky.planets.filter((p) => p.zone === zone);
+    return own.length ? (own[0].y + own[own.length - 1].y) / 2 : 0;
   };
-  const turn = ((sky.belts[0]?.h ?? 0) / sky.h) * 50;
-  const [a, b, c] = [at(1), at(2), at(3)];
+  const kuiper = sky.belts.find((belt) => belt.n === 3);
+  const dark = kuiper ? kuiper.y + kuiper.h / 2 : sky.h;
   const light = `linear-gradient(to bottom,
-    rgba(255, 170, 84, 0.42) 0%,
-    rgba(206, 84, 70, 0.26) ${(a * 0.4).toFixed(2)}%,
-    rgba(120, 36, 76, 0.24) ${(a - turn).toFixed(2)}%,
-    rgba(214, 140, 40, 0.22) ${(a + turn).toFixed(2)}%,
-    rgba(190, 116, 30, 0.2) ${(b - turn).toFixed(2)}%,
-    rgba(8, 86, 190, 0.36) ${(b + turn).toFixed(2)}%,
-    rgba(6, 58, 150, 0.34) ${(c - turn).toFixed(2)}%,
-    rgba(0, 0, 6, 0.88) ${(c + turn).toFixed(2)}%,
+    rgba(10, 52, 242, 0.34) 0%,
+    rgba(10, 46, 226, 0.26) ${share(middle(1))},
+    rgba(34, 40, 214, 0.2) ${share(middle(2))},
+    rgba(4, 58, 170, 0.18) ${share(middle(3))},
+    rgba(0, 4, 26, 0.6) ${share(dark)},
+    rgba(0, 0, 6, 0.9) ${share(middle(4))},
     rgba(0, 0, 4, 0.94) 100%)`;
 
   return (
     <div ref={ref} className={s.space} aria-hidden="true">
-      <div className={s.sunlight} />
       <div className={s.light} style={{ background: light }} />
-      <div className={s.galaxy} style={{ top: `${(c + turn).toFixed(2)}%` }} />
+      <div className={s.galaxy} style={{ top: share(dark - 200) }} />
       <div className={s.starBox}>
         {DEPTHS.map((depth, i) => (
           <div key={depth} className={s.stars} data-layer={i + 1} style={{ "--depth": depth } as CSSProperties} />

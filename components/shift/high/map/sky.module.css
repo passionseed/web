@@ -48,10 +48,6 @@ button.mine:active { transform: scale(0.98); background: #dfe5ff; }
 /* The dark of the last zone carries on to the foot of the page. */
 .space::after { content: ""; position: absolute; top: 100%; left: 0; right: 0; height: 1200px; background: rgba(0, 0, 4, 0.94); }
 .starBox { position: absolute; inset: 0; overflow: hidden; overflow: clip; }
-/* The sun is behind the ship: its light spills over the first screens and fades. */
-.sunlight { position: absolute; inset: -220px 0 auto 0; height: 1100px;
-  background: radial-gradient(520px 620px at 50% 0, rgba(255, 196, 110, 0.5), rgba(255, 140, 60, 0.2) 55%, rgba(255, 140, 60, 0) 100%);
-  mask-image: linear-gradient(to bottom, transparent 0, #000 200px); }
 .light { position: absolute; inset: 0; mask-image: linear-gradient(to bottom, transparent 0, #000 120px); }
 /* Past the Kuiper belt the sky is dark enough to see the galaxy: a faint band of far stars. */
 .galaxy { position: absolute; left: 0; right: 0; bottom: 0; opacity: 0.9;
@@ -60,7 +56,7 @@ button.mine:active { transform: scale(0.98); background: #dfe5ff; }
     radial-gradient(circle at 20% 30%, rgba(255, 255, 255, 0.7) 0, rgba(255, 255, 255, 0.7) 0.6px, transparent 1.1px) 0 0 / 46px 46px,
     radial-gradient(circle at 70% 60%, rgba(220, 225, 255, 0.6) 0, rgba(220, 225, 255, 0.6) 0.5px, transparent 1px) 0 0 / 34px 34px,
     radial-gradient(circle at 45% 85%, rgba(255, 240, 225, 0.6) 0, rgba(255, 240, 225, 0.6) 0.5px, transparent 1px) 0 0 / 58px 58px;
-  mask-image: linear-gradient(118deg, transparent 36%, #000 47%, #000 53%, transparent 64%), linear-gradient(to bottom, transparent 0, #000 160px);
+  mask-image: linear-gradient(118deg, transparent 36%, #000 47%, #000 53%, transparent 64%), linear-gradient(to bottom, transparent 0, #000 620px);
   mask-composite: intersect; }
 /* A layer scrolls slower than the page by its --depth, so it starts above the sky by as much as it will fall behind. */
 .stars { position: absolute; left: 0; right: 0; top: calc(var(--depth) * -100%); height: calc((1 + var(--depth)) * 100%);
@@ -82,12 +78,16 @@ button.mine:active { transform: scale(0.98); background: #dfe5ff; }
 .zoneName { fill: #fff; font-size: 28px; font-weight: 600; }
 
 .belt { cursor: pointer; outline: none; }
-.rock { fill: #cdd2e2; }
+/* The checkpoint ring: flat white with a darker copy behind it, and a lamp at each end. */
+.gateRing { fill: #fff; transition: fill 0.15s; }
+.gateBack { fill: #5b82f0; }
+.gateLamp { fill: var(--gold); }
+.rocks { pointer-events: none; }
+.rock { will-change: transform; }
 .beltAsk { fill: #fff; font-size: 17px; font-weight: 600; }
-.beltLine { fill: #e6eaff; font-size: 13.5px; }
+.beltLine { fill: var(--soft); font-size: 13.5px; }
 .beltGate { fill: #fff; font-size: 13.5px; }
-.beltAsk, .beltLine, .beltGate { paint-order: stroke; stroke: var(--bg); stroke-width: 6px; stroke-linejoin: round; }
-.belt:active .beltAsk, .belt[data-sel="true"] .beltAsk, .belt:focus-visible .beltAsk { fill: var(--gold); }
+.belt:active .gateRing, .belt[data-sel="true"] .gateRing, .belt:focus-visible .gateRing { fill: var(--gold); }
 
 .station, .star, .ship { transition: opacity 0.2s; }
 .station { cursor: pointer; outline: none; }
@@ -202,7 +202,7 @@ button.mine:active { transform: scale(0.98); background: #dfe5ff; }
   .row:hover { background: rgba(255, 255, 255, 0.06); }
   .station:hover .ring { stroke: rgba(255, 255, 255, 0.7); }
   .star:hover .disc { fill: #0a34f2; }
-  .belt:hover .beltAsk { fill: var(--gold); }
+  .belt:hover .gateRing { fill: var(--gold); }
   .sheet { inset: 0 0 0 auto; width: 420px; height: auto; max-height: none; border-top: 0; border-left: 1px solid var(--line); border-radius: 0;
     transform: translateX(105%); }
   .sheet[data-snap="peek"], .sheet[data-snap="full"] { height: auto; }

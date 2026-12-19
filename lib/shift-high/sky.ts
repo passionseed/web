@@ -29,7 +29,8 @@ export const LINE_X = 84;
 export const MOON_R = 15;
 /** Distance between two moons of one planet, centre to centre: a thumb's width. */
 export const MOON_GAP = 46;
-export const BELT_H = 190;
+/** A belt is as tall as its field of rocks round the gate, plus the gate's words under it. */
+export const BELT_H = 380;
 
 /** Where the sky starts: a little room above Earth for the sun's light. */
 const TOP = 70;
@@ -260,4 +261,33 @@ export function flightRoute(planets: Orbited[]): string {
   const points: SkyPoint[] = [];
   for (let y = 0; y <= end.y + orbitRadius(end) + ORBIT_ZONE; y += 3) points.push(shipPose(planets, y));
   return points.map((p, i) => `${i ? "L" : "M"}${p.x} ${p.y}`).join("");
+}
+
+// ---- flying through a belt
+
+/** Where a belt's field of rocks is centred (its gate), and where the gate's words start below it. */
+export function beltField(belt: SkyBelt): SkyPoint & { words: number } {
+  return { x: SKY_W / 2, y: belt.y + 118, words: belt.y + 196 };
+}
+
+/** How much scrolling a belt's fly-through takes: it starts this far before the gate reaches the middle of the screen. */
+const FLY_BEFORE = 400;
+const FLY_AFTER = 230;
+
+/**
+ * How far through a belt the reader is, 0 to 1, when the point `y` of the sky is in the middle of
+ * the screen: 0 as the field comes up from the bottom, 1 once its near rocks have flown past.
+ */
+export function beltPassage(belt: SkyBelt, y: number): number {
+  const gate = beltField(belt).y;
+  return Math.min(1, Math.max(0, round2((y - (gate - FLY_BEFORE)) / (FLY_BEFORE + FLY_AFTER))));
+}
+
+/** The ship's sideways drift as it picks its way through a belt: none outside the field, none at the gate itself. */
+export function beltWeave(belts: SkyBelt[], y: number): number {
+  for (const belt of belts) {
+    const from = y - beltField(belt).y;
+    if (Math.abs(from) < 150) return round2(15 * Math.sin((from / 75) * Math.PI) * Math.cos((from / 300) * Math.PI));
+  }
+  return 0;
 }

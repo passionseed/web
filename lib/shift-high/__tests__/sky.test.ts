@@ -1,7 +1,7 @@
 import { SKILLS, STATIONS } from "@/lib/content/shift-high";
 
 import { BODIES, BODY_MIN_R, bodyOf, bodyRadius } from "../bodies";
-import { homeStation, layoutSky, LINE_X, MOON_GAP, MOON_R, orbitRadius, PARK_AT, ringArcs, routePath, shipPose, SKY_W, ZONES } from "../sky";
+import { beltField, beltPassage, beltWeave, homeStation, layoutSky, LINE_X, MOON_GAP, MOON_R, orbitRadius, PARK_AT, ringArcs, routePath, shipPose, SKY_W, ZONES } from "../sky";
 
 const dist = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
 
@@ -118,6 +118,38 @@ describe("SHIFT High sky as a solar system", () => {
     expect(shipPose(sky.planets, station.y + 5000, station.n)).toEqual(parked);
     // On the way there it is still wherever the scroll puts it.
     expect(shipPose(sky.planets, sky.planets[1].y, station.n)).toEqual(shipPose(sky.planets, sky.planets[1].y));
+  });
+});
+
+describe("flying through a belt", () => {
+  const sky = layoutSky(STATIONS, SKILLS);
+
+  it("runs from 0 to 1 as the belt passes the middle of the screen, and stays there", () => {
+    for (const belt of sky.belts) {
+      const gate = beltField(belt).y;
+      expect(beltPassage(belt, gate - 2000)).toBe(0);
+      expect(beltPassage(belt, gate + 2000)).toBe(1);
+      expect(beltPassage(belt, gate)).toBeGreaterThan(0.4);
+      expect(beltPassage(belt, gate)).toBeLessThan(0.7);
+      expect(beltPassage(belt, gate + 50)).toBeGreaterThan(beltPassage(belt, gate - 50));
+    }
+  });
+
+  it("keeps the gate's words inside the belt and clear of the planets", () => {
+    for (const belt of sky.belts) {
+      const field = beltField(belt);
+      expect(field.y).toBeGreaterThan(belt.y);
+      expect(field.words).toBeGreaterThan(field.y);
+      expect(field.words + 150).toBeLessThan(belt.y + belt.h);
+    }
+  });
+
+  it("weaves the ship only inside a belt, and never at its gate", () => {
+    const gate = beltField(sky.belts[0]).y;
+    expect(beltWeave(sky.belts, gate)).toBe(0);
+    expect(Math.abs(beltWeave(sky.belts, gate + 40))).toBeGreaterThan(5);
+    expect(Math.abs(beltWeave(sky.belts, gate + 40))).toBeLessThanOrEqual(15);
+    expect(beltWeave(sky.belts, sky.planets[0].y)).toBe(0);
   });
 });
 

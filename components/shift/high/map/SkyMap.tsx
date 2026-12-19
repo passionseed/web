@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
 import { moveShip } from "@/app/shift-high/actions";
 import { beltByN, SKILLS, skillById } from "@/lib/content/shift-high";
 import { currentLevels, type SkillGrant } from "@/lib/shift-high/progress";
-import { homeStation } from "@/lib/shift-high/sky";
+import { beltPassage, homeStation } from "@/lib/shift-high/sky";
 
 import m from "./map.module.css";
 import s from "./sky.module.css";
@@ -69,6 +69,7 @@ export function SkyMap({ grants, station, signedIn, initialLayer = "both", owner
   useEffect(() => {
     const svg = svgRef.current;
     if (!svg) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)");
     let frame = 0;
     const find = () => {
       frame = 0;
@@ -77,6 +78,11 @@ export function SkyMap({ grants, station, signedIn, initialLayer = "both", owner
       const y = ((window.innerHeight / 2 - box.top) * sky.w) / box.width;
       const nearest = sky.planets.reduce((best, p) => (Math.abs(p.y - y) < Math.abs(best.y - y) ? p : best));
       setFocus(nearest.n);
+      // How far through each belt the reader is: its rocks fly past by this (see SkyBelt).
+      for (const belt of sky.belts) {
+        if (still.matches) svg.style.removeProperty(`--t${belt.n}`);
+        else svg.style.setProperty(`--t${belt.n}`, String(beltPassage(belt, y)));
+      }
     };
     const queue = () => {
       if (!frame) frame = window.requestAnimationFrame(find);

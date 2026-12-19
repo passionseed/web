@@ -400,8 +400,8 @@ const ROCKS: Record<1 | 2 | 3, { shapes: string[]; lit: string; shadow: string }
     ],
   },
   2: {
-    lit: "#d6ebf8",
-    shadow: "#6f90b4",
+    lit: "#b9725f",
+    shadow: "#5a2f3f",
     shapes: [
       "M-9 -2 L -3 -9 L 6 -7 L 9 2 L 3 9 L -6 7 Z",
       "M-8 -6 L 3 -9 L 9 0 L 4 8 L -6 7 L -10 1 Z",
@@ -423,7 +423,7 @@ export function BeltRock({ belt, x, y, size, turn, variant }: { belt: 1 | 2 | 3;
   const tail = belt === 2 && Math.abs(Math.round(variant)) % 2 === 0;
   return (
     <g transform={`translate(${x} ${y}) scale(${size / 20})`} aria-hidden="true">
-      {tail && <path d="M7 -7 L 30 30 L -7 7 Z" fill="#c4e4ff" opacity={0.5} />}
+      {tail && <path d="M7 -7 L 30 30 L -7 7 Z" fill="#e8b3a0" opacity={0.28} />}
       <path d={shape} fill={shadow} transform={`rotate(${turn})`} />
       <path d={shape} fill={lit} transform={`translate(-1.8 -1.8) rotate(${turn}) scale(0.72)`} />
     </g>

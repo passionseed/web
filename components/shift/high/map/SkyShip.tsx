@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { orbitRadius, PARK_AT, shipPose, type Sky } from "@/lib/shift-high/sky";
+import { beltWeave, orbitRadius, PARK_AT, shipPose, type Sky } from "@/lib/shift-high/sky";
 
 import s from "./sky.module.css";
 
@@ -45,7 +45,9 @@ export function SkyShip({ sky, station, artId }: { sky: Sky; station: number; ar
       // The point of the sky that is in the middle of the screen.
       const y = ((window.innerHeight / 2 - box.top) * sky.w) / box.width;
       const pose = shipPose(sky.planets, y, station);
-      el.setAttribute("transform", `translate(${pose.x} ${pose.y}) rotate(${pose.heading})`);
+      // Inside a belt it drifts from side to side, picking its way between the rocks.
+      const weave = pose.orbiting ? 0 : beltWeave(sky.belts, pose.y);
+      el.setAttribute("transform", `translate(${pose.x + weave} ${pose.y}) rotate(${pose.heading - weave * 1.2})`);
       setParked(pose.orbiting === station && pose.turn >= PARK_AT);
     };
     const queue = () => {
