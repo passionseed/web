@@ -59,14 +59,20 @@ function GrantForm({ studentId, skill, level }: { studentId: string; skill: Skil
 
 function RevokeButton({ studentId, grantId }: { studentId: string; grantId: string }) {
   const [pending, start] = useTransition();
+  const [error, setError] = useState<string | null>(null);
   const revoke = () =>
     start(async () => {
-      await revokeSkill({ studentId, grantId });
+      setError(null);
+      const result = await revokeSkill({ studentId, grantId });
+      if (!result.ok) setError(result.error);
     });
   return (
-    <button className={`${s.btn} ${s.ghost} ${s.small}`} disabled={pending} onClick={revoke}>
-      ถอนเลเวลนี้
-    </button>
+    <>
+      <button className={`${s.btn} ${s.ghost} ${s.small}`} disabled={pending} onClick={revoke}>
+        ถอนเลเวลนี้
+      </button>
+      {error && <p className={s.error}>{error}</p>}
+    </>
   );
 }
 

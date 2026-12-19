@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 
-import { ShiftHighMap } from "@/components/shift/high/map/ShiftHighMap";
 import { ShiftHighShell } from "@/components/shift/high/map/ShiftHighShell";
+import { SkyMap } from "@/components/shift/high/map/SkyMap";
 import { getShiftHighViewer } from "@/lib/shift-high/viewer";
-import { getStation } from "@/lib/supabase/shift-high-skills";
+import { getStation, listGrants } from "@/lib/supabase/shift-high-skills";
 import { createServiceRoleClient } from "@/utils/supabase/server";
 
 export const metadata: Metadata = {
@@ -16,7 +16,8 @@ export const dynamic = "force-dynamic";
 
 export default async function Page() {
   const viewer = await getShiftHighViewer();
-  const station = viewer ? await getStation(createServiceRoleClient(), viewer.userId) : null;
+  const db = viewer ? createServiceRoleClient() : null;
+  const [station, grants] = db && viewer ? await Promise.all([getStation(db, viewer.userId), listGrants(db, viewer.userId)]) : [null, []];
   return (
     <ShiftHighShell
       tab="map"
@@ -24,7 +25,7 @@ export default async function Page() {
       lead="ไม่ต้องผ่านครบทุกสถานี แต่ต้องรู้ว่ายานของทีมอยู่ตรงไหน แล้วไปต่อทางไหน"
       showMentor={Boolean(viewer?.isMentor)}
     >
-      <ShiftHighMap myStation={station} signedIn={Boolean(viewer)} />
+      <SkyMap grants={grants} station={station} signedIn={Boolean(viewer)} initialLayer="map" />
     </ShiftHighShell>
   );
 }

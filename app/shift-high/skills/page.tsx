@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { PrivacyPicker } from "@/components/shift/high/map/PrivacyPicker";
 import { ShiftHighShell } from "@/components/shift/high/map/ShiftHighShell";
-import { SkillTree } from "@/components/shift/high/map/SkillTree";
+import { SkyMap } from "@/components/shift/high/map/SkyMap";
 import { getShiftHighViewer } from "@/lib/shift-high/viewer";
-import { listGrants } from "@/lib/supabase/shift-high-skills";
+import { getStation, getTreeVisibility, listGrants } from "@/lib/supabase/shift-high-skills";
 import { createServiceRoleClient } from "@/utils/supabase/server";
 
 export const metadata: Metadata = {
@@ -17,7 +18,11 @@ export const dynamic = "force-dynamic";
 
 export default async function Page() {
   const viewer = await getShiftHighViewer();
-  const grants = viewer ? await listGrants(createServiceRoleClient(), viewer.userId) : [];
+  const db = viewer ? createServiceRoleClient() : null;
+  const [grants, station, visibility] =
+    db && viewer
+      ? await Promise.all([listGrants(db, viewer.userId), getStation(db, viewer.userId), getTreeVisibility(db, viewer.userId)])
+      : [[], null, null];
   return (
     <ShiftHighShell
       tab="skills"
@@ -25,12 +30,21 @@ export default async function Page() {
       lead="ทำภารกิจบนแผนที่ แล้วเมนเทอร์จะให้เลเวลเมื่อเห็นหลักฐาน แต่ละสกิลลึกไม่เท่ากัน"
       showMentor={Boolean(viewer?.isMentor)}
     >
-      {!viewer && (
-        <p>
-          <Link href="/login?next=/shift-high/skills">ล็อกอิน</Link> เพื่อดูเลเวลของตัวเอง
-        </p>
-      )}
-      <SkillTree grants={grants} />
+      <SkyMap
+        grants={grants}
+        station={station}
+        signedIn={Boolean(viewer)}
+        initialLayer="skills"
+        slot={
+          viewer && visibility ? (
+            <PrivacyPicker userId={viewer.userId} initial={visibility} />
+          ) : (
+            <p>
+              <Link href="/login?next=/shift-high/skills">ล็อกอิน</Link> เพื่อดูเลเวลของตัวเอง
+            </p>
+          )
+        }
+      />
     </ShiftHighShell>
   );
 }

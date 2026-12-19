@@ -89,3 +89,12 @@
 .search { display: flex; gap: 8px; margin: 12px 0 20px; flex-wrap: wrap; }
 .people { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
 .people a { color: var(--ink); }
+
+/* Privacy picker */
+.privacy { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 16px; }
+.privacyLabel { color: var(--soft); font-size: 14px; }
+.segmented { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
+.segment { background: none; border: 0; color: var(--soft); font: inherit; font-size: 14px; padding: 6px 12px; border-radius: 999px;
+  cursor: pointer; transition: background 0.18s, color 0.18s, transform 0.1s; }
+.segment:active { transform: scale(0.96); }
+.segment[data-on="true"] { background: var(--ink); color: var(--bg); }
