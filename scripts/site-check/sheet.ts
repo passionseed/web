@@ -52,7 +52,16 @@ async function compose(browser: Browser, tiles: Tile[], kind: "first" | "full") 
           }
           document.body.append(tile);
         }
-        await Promise.all([...document.images].map((img) => img.decode()));
+        // A capture the browser can't decode becomes a labelled error tile, not a failed sheet.
+        await Promise.all(
+          [...document.images].map((img) =>
+            img.decode().catch(() => {
+              const message = document.createElement("p");
+              message.textContent = "Screenshot could not be decoded";
+              img.replaceWith(message);
+            }),
+          ),
+        );
       },
       tiles.map(({ name, path, error, ...images }) => ({ name, path, error, image: images[kind] })),
     );
