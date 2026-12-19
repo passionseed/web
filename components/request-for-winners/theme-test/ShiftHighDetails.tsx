@@ -19,6 +19,7 @@ import { DeadlineLine } from "../DeadlineLine";
 import { RFW, priceLine, startsLineTh } from "../facts";
 import { buildCalendar, monthRange, sessionsLineTh, type CalendarDay } from "../journey";
 import { questions } from "../RfwQuestions";
+import { WHAT_YOU_GET } from "../toolkit/content";
 
 import { COPY } from "./copy";
 import { Methods } from "./Methods";
@@ -87,17 +88,21 @@ function Offer() {
 }
 
 /** What the team does for a student, then the goal it all works toward. Shown before any date. */
+/**
+ * What a team gets (Big, 2026-12-18: a toolkit students can see, not just "mentoring"): its own
+ * plan, the six kits, mentor time on the filled-in sheet, and proof it keeps. The check and Kit 1
+ * are free, so the card links to the check.
+ */
 function Help() {
-  if (!RFW.helpTh) return null;
   return (
     <section className={styles.card}>
       <h2 className={styles.cardTitle}>
         <HeartHandshake aria-hidden="true" />
-        เราช่วยอะไรบ้าง
+        สิ่งที่ทีมคุณได้
       </h2>
       <ul className={styles.helpList}>
-        {RFW.helpTh.map((h) => (
-          <li key={h.key}>
+        {WHAT_YOU_GET.map((h) => (
+          <li key={h.title}>
             <div>
               <h3>{h.title}</h3>
               <p>{h.body}</p>
@@ -105,6 +110,11 @@ function Help() {
           </li>
         ))}
       </ul>
+      <p className={styles.actions}>
+        <Link href="/shift-high/check" data-rfw-cta="help_check" className={styles.link}>
+          ลองเช็กโปรเจกต์ 6 ด้าน ฟรี →
+        </Link>
+      </p>
       {RFW.goalTh && (
         <div className={styles.goal}>
           {/* eslint-disable-next-line @next/next/no-img-element -- drawn once by scripts/shift-high-scene/graphics.mjs */}

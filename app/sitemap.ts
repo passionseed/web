@@ -66,6 +66,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "weekly",
       priority: 0.7,
     },
+    // The free toolkit pages (Big, 2026-12-18).
+    ...["/shift-high/check", "/shift-high/kit/find-users"].map((path) => ({
+      url: `${baseUrl}${path}`,
+      lastModified: now,
+      changeFrequency: "monthly" as const,
+      priority: 0.5,
+    })),
     {
       url: `${baseUrl}/internship`,
       lastModified: now,
