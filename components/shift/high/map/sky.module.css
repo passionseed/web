@@ -88,7 +88,6 @@ a.mine:active { transform: scale(0.98); background: #dfe5ff; }
 .zoneName { fill: #fff; font-size: 28px; font-weight: 600; }
 .zoneGloss { fill: var(--soft); font-size: 14px; }
 /* Over the rocket a signed-out reader sees: it is an example, not their own. */
-.sample { fill: #fff; font-size: 12.5px; font-weight: 600; paint-order: stroke; stroke: #01062b; stroke-width: 4px; stroke-linejoin: round; }
 
 .belt { cursor: pointer; outline: none; }
 /* The checkpoint ring: flat white with a darker copy behind it, and a lamp at each end. */
@@ -101,7 +100,7 @@ a.mine:active { transform: scale(0.98); background: #dfe5ff; }
 .beltGate { fill: #fff; font-size: 13.5px; }
 .belt:active .gateRing, .belt[data-sel="true"] .gateRing, .belt:focus-visible .gateRing { fill: var(--gold); }
 
-.station, .star, .ship { transition: opacity 0.2s; }
+.station, .star { transition: opacity 0.2s; }
 .station { cursor: pointer; outline: none; }
 .orbit { fill: none; stroke: rgba(255, 255, 255, 0.16); stroke-width: 1; pointer-events: none; }
 .station .ring { fill: none; stroke: transparent; stroke-width: 3.5; transition: stroke 0.2s; }
@@ -131,8 +130,16 @@ a.mine:active { transform: scale(0.98); background: #dfe5ff; }
 .beaconHalo { fill: var(--gold); opacity: 0.25; }
 .beaconCore { fill: #fff6cf; }
 .here { fill: var(--gold); font-size: 13.5px; font-weight: 600; }
-.ship { pointer-events: none; }
-.craft { will-change: transform; }
+/*
+ * The rocket's own layer over the sky, a point at its middle; --k is screen pixels per sky unit.
+ * The layer is moved and the art in it turned, each its own GPU layer, so flying repaints nothing.
+ */
+.ship { position: absolute; width: 0; height: 0; pointer-events: none; will-change: transform; --k: 1; }
+.craft { position: absolute; left: calc(-29px * var(--k)); top: calc(-8.3px * var(--k)); width: calc(58px * var(--k)); height: calc(16.6px * var(--k));
+  overflow: visible; will-change: transform; }
+/* Over the rocket a signed-out reader sees: it is an example, not their own. Painted once, then only moved. */
+.sample { position: absolute; left: 0; bottom: calc(32px * var(--k)); transform: translateX(-50%); color: #fff; font-size: 12.5px; font-weight: 600;
+  line-height: 1; white-space: nowrap; text-shadow: 0 0 3px #01062b, 0 0 2px #01062b; }
 
 .star, .badge { color: #b4bdf0; }
 .star { cursor: pointer; outline: none; }

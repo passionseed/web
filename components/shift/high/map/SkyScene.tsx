@@ -10,7 +10,8 @@ import { Body, BodyDefs } from "./Bodies";
 import { SkillGlyphShape } from "./glyphs";
 import s from "./sky.module.css";
 import { SkyBelt, SkyBeltFront, SkySuns } from "./SkyBelt";
-import { SkyShip } from "./SkyShip";
+import { SHIP_ART_ID } from "./shipArt";
+import { SkyBeacon } from "./SkyShip";
 import { width, wrapText } from "./text";
 
 /** The whole sky with every skill as a moon, and the journey alone (sun, planets, belts). */
@@ -56,7 +57,6 @@ export const NEIGHBOURS = (() => {
   return map;
 })();
 
-const SHIP_ID = "sh-ship-art";
 
 /**
  * The rocket, drawn once per page in an SVG that takes no room. The ship strip and the sky both
@@ -66,7 +66,7 @@ export function SkyDefs() {
   return (
     <svg className={s.defs} width="0" height="0" aria-hidden="true" focusable="false">
       <defs>
-        <Rocket id={SHIP_ID} className={s.shipArt} />
+        <Rocket id={SHIP_ART_ID} className={s.shipArt} />
       </defs>
     </svg>
   );
@@ -76,7 +76,7 @@ export function SkyDefs() {
 export function ShipArt({ className }: { className?: string }) {
   return (
     <svg className={className} viewBox="-30 0 280 80" aria-hidden="true">
-      <use href={`#${SHIP_ID}`} x={-30} y={0} width={280} height={80} />
+      <use href={`#${SHIP_ART_ID}`} x={-30} y={0} width={280} height={80} />
     </svg>
   );
 }
@@ -94,8 +94,6 @@ type Props = {
   selected: string | null;
   /** What the team's own station is marked with: "our ship is here", or the owner's on a shared sky. */
   here: string;
-  /** Written over the rocket when it is not the reader's own (signed out). */
-  sample?: string;
   onSelect: (id: string) => void;
   /** A mouse moved onto a station or one of its skills. */
   onFocus: (station: number) => void;
@@ -106,7 +104,7 @@ type Props = {
  * Which station is in focus is not a prop: SkyMap writes data-focus straight onto the elements
  * marked data-station here, so scrolling never re-renders the sky.
  */
-export const SkyScene = memo(function SkyScene({ sky, levels, ship, selected, here, sample, onSelect, onFocus }: Props) {
+export const SkyScene = memo(function SkyScene({ sky, levels, ship, selected, here, onSelect, onFocus }: Props) {
   const lit = selected ? NEIGHBOURS.get(selected) : undefined;
   const isLit = (id: string) => Boolean(lit?.has(id));
   const journeyOnly = sky.moons.length === 0;
@@ -190,8 +188,8 @@ export const SkyScene = memo(function SkyScene({ sky, levels, ship, selected, he
         );
       })}
 
-      <SkyShip sky={sky} station={ship} goto={selected} sample={sample} />
-      {/* The near rocks of each belt pass in front of the ship. */}
+      <SkyBeacon sky={sky} station={ship} />
+      {/* The near rocks. (The rocket flies in its own layer over the sky: see SkyShip.) */}
       {sky.belts.map((b) => (
         <SkyBeltFront key={b.n} box={b} />
       ))}

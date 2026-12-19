@@ -56,6 +56,8 @@ export function trackBox(el: Element, skyW: number) {
   watch.observe(document.documentElement);
   return {
     skyY: (scrollY: number, viewH: number) => (box.width ? ((scrollY + viewH / 2 - box.top) * skyW) / box.width : 0),
+    /** Screen pixels per sky unit. */
+    scale: () => (box.width ? box.width / skyW : 1),
     stop: () => watch.disconnect(),
   };
 }

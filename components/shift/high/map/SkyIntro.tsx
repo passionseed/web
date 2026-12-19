@@ -9,7 +9,7 @@ import { ZONES } from "@/lib/shift-high/sky";
 
 import { BeltRock, Body } from "./Bodies";
 import s from "./sky.module.css";
-import { Craft } from "./SkyShip";
+import { ShipUse } from "./shipArt";
 
 /** Seen once per browser; the link above the sky opens it again. */
 export const INTRO_SEEN_KEY = "shift-high:map-intro";
@@ -69,8 +69,8 @@ function RouteArt() {
       {STOPS.map((p, i) => (
         <circle key={i} className={s.introStop} cx={p.x} cy={p.y} r={i === 0 ? 7 : 4.5} />
       ))}
-      <g transform={`translate(${(a.x + b.x) / 2} ${(a.y + b.y) / 2 - 2}) rotate(${heading.toFixed(1)}) scale(0.8)`}>
-        <Craft />
+      <g transform={`translate(${(a.x + b.x) / 2} ${(a.y + b.y) / 2 - 2}) rotate(${heading.toFixed(1)})`}>
+        <ShipUse length={80} />
       </g>
     </svg>
   );
@@ -90,7 +90,7 @@ function MentorArt() {
         <circle className={s.beaconCore} r={2.6} />
       </g>
       <g transform="translate(262 112) rotate(-150)">
-        <Craft />
+        <ShipUse length={74} />
       </g>
     </svg>
   );

@@ -9,11 +9,12 @@ import { beltByN, MAP_INTRO, SAMPLE_SHIP, SHIP_RULE, SIGN_IN_TO_SEE_SHIP, SKILLS
 import { currentLevels, type SkillGrant } from "@/lib/shift-high/progress";
 import { beltPassage, homeStation } from "@/lib/shift-high/sky";
 
-import { onSkyFrame, trackBox } from "./frame";
+import { onSkyFrame, requestSkyFrame, trackBox } from "./frame";
 import m from "./map.module.css";
 import s from "./sky.module.css";
 import { pointOf, ShipArt, SKY_FULL, SKY_JOURNEY, SkyDefs, SkyScene, STATION_BY_N, stationKey } from "./SkyScene";
 import { INTRO_SEEN_KEY, SkyIntro } from "./SkyIntro";
+import { SkyShip } from "./SkyShip";
 import { SkySpace } from "./SkySpace";
 import { BeltBody, BeltHead, Sheet, SkillBody, SkillHead, type Snap, StationBody, StationHead } from "./SkySheet";
 
@@ -43,6 +44,9 @@ const VIEWS: { moons: boolean; label: string; key: "journey" | "skills" }[] = [
   { moons: false, label: "เส้นทาง", key: "journey" },
   { moons: true, label: "เส้นทางกับสกิล", key: "skills" },
 ];
+
+/** Pixels a frame: faster than this the page is flung, not read. */
+const FLING_PX = 40;
 
 /** Below this width the sheet rises from the bottom and covers half the screen. */
 const PHONE = "(max-width: 899px)";
@@ -99,13 +103,25 @@ export function SkyMap({ grants, station, signedIn, initialLayer = "both", owner
     const rocks = new Map(sky.belts.map((belt) => [belt.n, [...svg.querySelectorAll<SVGElement>(`[data-belt="${belt.n}"]`)]]));
     const passage = new Map<number, number>();
     let scrolled = false;
+    let lastScroll: number | null = null;
+    let settle = 0;
+    const focusAt = (y: number) => {
+      const nearest = sky.planets.reduce((best, p) => (Math.abs(p.y - y) < Math.abs(best.y - y) ? p : best));
+      if (nearest.n !== focus.current) showFocus(nearest.n);
+    };
     const stop = onSkyFrame((scrollY, viewH) => {
       const y = box.skyY(scrollY, viewH);
-      // Not before the first scroll: until then the team's own station keeps the focus.
-      if (scrolled) {
-        const nearest = sky.planets.reduce((best, p) => (Math.abs(p.y - y) < Math.abs(best.y - y) ? p : best));
-        if (nearest.n !== focus.current) showFocus(nearest.n);
+      // Mid-fling the focus and the belts' rocks wait: each change repaints the sky, and nobody can
+      // read a planet or watch a rock flying past that fast. Both catch up once the page slows or stops.
+      const fast = lastScroll !== null && Math.abs(scrollY - lastScroll) > FLING_PX;
+      lastScroll = scrollY;
+      window.clearTimeout(settle);
+      if (fast) {
+        settle = window.setTimeout(requestSkyFrame, 120);
+        return;
       }
+      // Not before the first scroll: until then the team's own station keeps the focus.
+      if (scrolled) focusAt(y);
       if (still.matches) return;
       for (const belt of sky.belts) {
         const t = beltPassage(belt, y);
@@ -121,6 +137,7 @@ export function SkyMap({ grants, station, signedIn, initialLayer = "both", owner
     return () => {
       stop();
       box.stop();
+      window.clearTimeout(settle);
       window.removeEventListener("scroll", onScroll);
     };
   }, [sky, showFocus]);
@@ -294,8 +311,9 @@ export function SkyMap({ grants, station, signedIn, initialLayer = "both", owner
           role="group"
           aria-label={label}
         >
-          <SkyScene sky={sky} levels={levels} ship={ship} selected={selected} here={ownerName ? "ยานอยู่ที่นี่" : "ยานเราอยู่ที่นี่"} sample={signedIn || ownerName ? undefined : SAMPLE_SHIP} onSelect={select} onFocus={showFocus} />
+          <SkyScene sky={sky} levels={levels} ship={ship} selected={selected} here={ownerName ? "ยานอยู่ที่นี่" : "ยานเราอยู่ที่นี่"} onSelect={select} onFocus={showFocus} />
         </svg>
+        <SkyShip sky={sky} station={ship} goto={selected} sample={signedIn || ownerName ? undefined : SAMPLE_SHIP} />
         {/* Where the page likes to rest: one invisible mark at each planet's height. */}
         {sky.planets.map((p) => (
           <i key={p.n} className={s.snap} style={{ top: `${((p.y / sky.h) * 100).toFixed(3)}%` }} />
