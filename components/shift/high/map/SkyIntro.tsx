@@ -33,6 +33,11 @@ function ZonesArt() {
           <text className={s.introLabel} x={xs[i]} y={136} textAnchor="middle">
             {ZONES[i].name}
           </text>
+          {ZONES[i].gloss && (
+            <text className={s.introGloss} x={xs[i]} y={156} textAnchor="middle">
+              {ZONES[i].gloss}
+            </text>
+          )}
         </g>
       ))}
     </svg>
@@ -183,7 +188,6 @@ export function SkyIntro({ open, onClose }: { open: boolean; onClose: () => void
             <section key={step.title} className={s.introCard} data-step={i} aria-label={`${i + 1} จาก ${steps.length}`}>
               <Art />
               <h2 className={s.introTitle}>{step.title}</h2>
-              <p className={s.introBody}>{step.body}</p>
             </section>
           );
         })}

@@ -18,7 +18,7 @@ export const ZONES: readonly Zone[] = [
   { n: 1, name: "ปัญหา" },
   { n: 2, name: "ทางแก้" },
   { n: 3, name: "ตลาด" },
-  { n: 4, name: "Scale", gloss: "โตให้ได้มากขึ้น" },
+  { n: 4, name: "Scale", gloss: "ขยายธุรกิจ" },
 ];
 
 /** The sky's width in its own units. On a 390px phone one unit is one pixel. */

@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from
 import type { ReactNode } from "react";
 
 import { moveShip } from "@/app/shift-high/actions";
-import { beltByN, MAP_INTRO, SAMPLE_SHIP, SHIP_RULE, SIGN_IN_TO_SEE_SHIP, SKILLS, skillById } from "@/lib/content/shift-high";
+import { beltByN, MAP_INTRO, SAMPLE_SHIP, SHIP_RULE, SKILLS, skillById } from "@/lib/content/shift-high";
 import { currentLevels, type SkillGrant } from "@/lib/shift-high/progress";
 import { beltPassage, homeStation } from "@/lib/shift-high/sky";
 
@@ -14,6 +14,7 @@ import m from "./map.module.css";
 import s from "./sky.module.css";
 import { pointOf, ShipArt, SKY_FULL, SKY_JOURNEY, SkyDefs, SkyScene, STATION_BY_N, stationKey } from "./SkyScene";
 import { INTRO_SEEN_KEY, SkyIntro } from "./SkyIntro";
+import { LaunchButton } from "./LaunchButton";
 import { SkyShip } from "./SkyShip";
 import { SkySpace } from "./SkySpace";
 import { BeltBody, BeltHead, Sheet, SkillBody, SkillHead, type Snap, StationBody, StationHead } from "./SkySheet";
@@ -255,15 +256,8 @@ export function SkyMap({ grants, station, signedIn, initialLayer = "both", owner
           </span>
         </div>
       ) : (
-        // Signed out there is no ship of theirs to show, only the way to see it.
-        <Link className={s.mine} data-signin="true" href="/login?next=/shift-high/map">
-          <span className={s.mineText}>
-            <b>{SIGN_IN_TO_SEE_SHIP}</b>
-          </span>
-          <svg className={s.mineGo} viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-            <path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </Link>
+        // Signed out there is no ship of theirs yet: the way in is a launch.
+        <LaunchButton variant="card" />
       )}
 
       <div className={s.bar}>
@@ -353,9 +347,7 @@ export function SkyMap({ grants, station, signedIn, initialLayer = "both", owner
                   {error && <p className={m.error}>{error}</p>}
                 </>
               ) : (
-                <Link className={`${s.btn} ${s.ghost}`} href="/login?next=/shift-high/map">
-                  {SIGN_IN_TO_SEE_SHIP}
-                </Link>
+                <LaunchButton variant="pill" />
               )
             }
           />

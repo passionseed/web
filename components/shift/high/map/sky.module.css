@@ -44,7 +44,29 @@ button.mine:active { transform: scale(0.98); background: #dfe5ff; }
 /* Signed out: no ship of theirs, only the way in. */
 a.mine { text-decoration: none; }
 a.mine:active { transform: scale(0.98); background: #dfe5ff; }
-.mine[data-signin="true"] { min-height: 64px; padding-left: 18px; }
+/* Signed out: the card is a launch button, the rocket on it ready to go. */
+.launch { cursor: pointer; }
+.launchPill { width: 100%; min-height: 56px; gap: 10px; }
+.launchShip { flex: none; width: 52px; height: auto; overflow: visible; transform: rotate(-24deg); }
+.launchPill .mineText b { font-size: 16px; }
+
+/*
+ * The lift-off after a launch tap: over the whole screen, about a second, then the log-in page.
+ * Earth at the foot, the rocket standing on it; a beat on the pad, then a climb off the top while
+ * Earth falls away. Transforms and opacity only.
+ */
+.liftoff { position: fixed; inset: 0; z-index: 90; overflow: hidden; background: #01062b; animation: liftoffIn 0.15s ease-out both; }
+.liftoffEarth { position: absolute; left: 50%; bottom: 0; width: 520px; height: 286px; overflow: visible; transform: translateX(-50%); animation: earthAway 1s cubic-bezier(0.55, 0, 0.9, 0.5) both; }
+.liftoffShip { position: absolute; left: 50%; bottom: 247px; width: 0; height: 0; will-change: transform; animation: climb 1s cubic-bezier(0.55, 0, 0.85, 0.35) both; }
+.liftoffArt { position: absolute; left: -80px; top: -58px; width: 160px; height: 46px; overflow: visible; transform: rotate(-90deg); }
+.liftoffFlame { position: absolute; left: -15px; top: -6px; width: 30px; height: 84px; border-radius: 50%; transform-origin: 50% 0;
+  background: radial-gradient(ellipse at 50% 18%, #fff 0, #fff3b0 18%, #ffd34d 34%, #ff6a1f 58%, rgba(255, 60, 40, 0) 74%);
+  animation: flameGrow 1s ease-out both, flicker 0.09s steps(2) infinite alternate; }
+@keyframes liftoffIn { from { opacity: 0; } }
+@keyframes climb { 0% { transform: none; } 22% { transform: translateY(3px); } 32% { transform: none; } 100% { transform: translateY(-120vh); } }
+@keyframes earthAway { 0%, 30% { transform: translateX(-50%); } 100% { transform: translateX(-50%) translateY(70%); } }
+@keyframes flameGrow { 0% { transform: scale(0.5, 0.2); } 30% { transform: scale(0.9, 0.8); } 100% { transform: scale(1.1, 2.2); } }
+@keyframes flicker { to { opacity: 0.78; } }
 .slot { margin: 28px 0 0; padding-top: 20px; border-top: 1px solid var(--line); }
 .slot a { color: #fff; text-decoration: underline; text-underline-offset: 4px; }
 
@@ -285,8 +307,8 @@ summary.levelLine::-webkit-details-marker { display: none; }
 .introStop { fill: #fff; }
 .introLabel { fill: #fff; font-size: 15px; font-weight: 600; }
 .introSignal { fill: none; stroke: var(--gold); stroke-width: 1.5; opacity: 0.45; }
-.introTitle { margin: 0 0 8px; font-size: 24px; font-weight: 600; line-height: 1.4; }
-.introBody { margin: 0; color: #e3e7ff; font-size: 17px; line-height: 1.65; text-wrap: pretty; }
+.introTitle { margin: 0; font-size: 30px; font-weight: 600; line-height: 1.4; text-align: center; text-wrap: balance; white-space: pre-line; }
+.introGloss { fill: var(--soft); font-size: 12.5px; }
 .introFoot { flex: none; display: grid; gap: 14px; padding: 12px 22px 0; }
 .introDots { display: flex; justify-content: center; gap: 8px; }
 .introDots i { width: 8px; height: 8px; border-radius: 4px; background: rgba(255, 255, 255, 0.3); transition: width 0.2s, background 0.2s; }
