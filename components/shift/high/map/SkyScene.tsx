@@ -152,7 +152,7 @@ export const SkyScene = memo(function SkyScene({ sky, levels, ship, selected, he
             className={s.station}
             role="button"
             tabIndex={0}
-            aria-label={`สถานี ${p.n}: ${st.question}`}
+            aria-label={`สถานี ${p.n} ${st.name}: ${st.question}`}
             data-id={id}
             data-station={p.n}
             style={{ transformOrigin: `${p.x}px ${p.y}px` }}
@@ -177,11 +177,11 @@ export const SkyScene = memo(function SkyScene({ sky, levels, ship, selected, he
               </text>
             )}
             <text className={s.stationName} x={p.label.x} y={journeyOnly ? p.label.y - 8 : p.label.y}>
-              {st.question}
+              {st.name}
             </text>
             {journeyOnly && (
               <text className={s.stationSub} x={p.label.x} y={p.label.y + 19}>
-                {`ฝึก ${st.skills.length} สกิล`}
+                {st.question}
               </text>
             )}
           </g>

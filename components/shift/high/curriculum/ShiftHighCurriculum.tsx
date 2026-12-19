@@ -187,9 +187,11 @@ function StationBlock({ station }: { station: Station }) {
     <article id={stationAnchor(station.n)} className={s.station}>
       <h3 className={s.stationTitle}>
         <span className={s.stationNum}>{station.n}</span>
-        <span>{station.question}</span>
+        <span>{station.name}</span>
       </h3>
-      <p className={s.soWhat}>{station.soWhat}</p>
+      <p className={s.soWhat}>
+        <strong>{station.question}</strong> {station.soWhat}
+      </p>
       <p className={s.label}>ผ่านเมื่อ</p>
       <ul className={s.checks}>
         {station.cleared.map((line) => (

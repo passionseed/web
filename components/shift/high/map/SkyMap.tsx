@@ -241,7 +241,7 @@ export function SkyMap({ grants, station, signedIn, initialLayer = "both", owner
           <ShipArt className={s.mineShip} />
           <span className={s.mineText}>
             <b>{ownerName ? `ยานของ${ownerName}อยู่สถานี ${shipStation.n}` : `ยานเราอยู่สถานี ${shipStation.n}`}</b>
-            <span>{projectName ? `${projectName} · ${shipStation.question}` : shipStation.question}</span>
+            <span>{projectName ? `${projectName} · ${shipStation.name}` : `สถานี ${shipStation.n} · ${shipStation.name}`}</span>
           </span>
           <svg className={s.mineGo} viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
             <path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />

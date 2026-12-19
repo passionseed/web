@@ -345,7 +345,8 @@ export function StationHead({ station }: { station: Station }) {
     <div className={s.headMain}>
       <span className={s.stationNo}>{station.n}</span>
       <div>
-        <h2 className={s.sheetTitle}>{station.question}</h2>
+        <h2 className={s.sheetTitle}>{station.name}</h2>
+        <p className={s.sheetMeta}>{station.question}</p>
         <p className={s.sheetMeta}>{`สถานี ${station.n} · ช่วง ${zone?.name ?? ""}${zone?.gloss ? ` (${zone.gloss})` : ""}`}</p>
       </div>
     </div>

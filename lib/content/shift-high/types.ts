@@ -50,6 +50,8 @@ export type Station = {
   /** 1-12 */
   n: number;
   planet: 1 | 2 | 3 | 4;
+  /** Short Thai name of the station, 1 to 2 words, what teams say out loud ("we're at ..."). DRAFT until Big writes them. */
+  name: string;
   /** The station's question, Thai, short. */
   question: string;
   /** So what: why this station matters, one Thai sentence. */
