@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { ShiftHighCurriculum } from "@/components/shift/high/curriculum/ShiftHighCurriculum";
+import { SiteChrome } from "@/components/site/SiteChrome";
 
 export const metadata: Metadata = {
   title: "หลักสูตร SHIFT High ทั้งหมด | PassionSeed",
@@ -9,5 +10,9 @@ export const metadata: Metadata = {
 };
 
 export default function Page() {
-  return <ShiftHighCurriculum />;
+  return (
+    <SiteChrome src="shift-high" underNav>
+      <ShiftHighCurriculum inSite />
+    </SiteChrome>
+  );
 }

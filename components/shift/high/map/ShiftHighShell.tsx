@@ -11,18 +11,24 @@ type Tab = "map" | "skills" | "mentor";
  * The frame around every SHIFT High page. The map and the skills are one sky with one control of
  * its own (in SkyMap), so the top only carries small links: the whole curriculum on one page, and
  * the mentors' page for mentors.
+ *
+ * `inSite`: the page sits inside SiteChrome (components/site), whose floating header already
+ * carries the logo, so the top row starts below that header and Shift[High] becomes a small link back.
+ * The header's height is `--site-nav-h` (site.css), for anything sticky in the sky.
  */
 export function ShiftHighShell({
   tab,
   title,
   lead,
   showMentor,
+  inSite = false,
   children,
 }: {
   tab: Tab;
   title: string;
   lead: string;
   showMentor: boolean;
+  inSite?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -30,11 +36,17 @@ export function ShiftHighShell({
       <div className={s.stars} aria-hidden="true" />
       <div className={s.light} aria-hidden="true" />
       <div className={s.grain} aria-hidden="true" />
-      <div className={s.wrap}>
+      <div className={s.wrap} style={inSite ? { paddingTop: "calc(var(--site-nav-h) + 12px)" } : undefined}>
         <div className={s.top}>
-          <Link className={s.wordmark} href="/shift-high">
-            Shift[High]
-          </Link>
+          {inSite ? (
+            <p className={s.nav} style={{ margin: "0 0 0 -10px" }}>
+              <Link href="/shift-high">← Shift[High]</Link>
+            </p>
+          ) : (
+            <Link className={s.wordmark} href="/shift-high">
+              Shift[High]
+            </Link>
+          )}
           <nav className={s.nav} aria-label="SHIFT High">
             {tab === "mentor" && <Link href="/shift-high/map">แผนที่</Link>}
             <Link href="/shift-high/curriculum">ดูทั้งหมด</Link>
