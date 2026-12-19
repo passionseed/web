@@ -84,6 +84,36 @@ To rebuild a PR's commit now, for example after a flaky failure, add the
 `csii-redeploy` label. CSII removes it within about a minute and starts the
 build, even when that commit is already live.
 
+### After a PR closes
+
+A preview's link keeps working for 30 days after its PR closes, so a link
+shared in chat still opens something useful:
+
+| The PR was | `https://pr-<number>.passionseed.org/<path>?<query>` |
+| --- | --- |
+| Merged, and staging serves that merge | 302 to `https://staging.passionseed.org/<path>?<query>`, the same page on staging |
+| Merged, staging still building it | "Merged, staging is updating", which reloads every 20 seconds until the redirect takes over |
+| Merged over an hour ago, staging still without it (rolled back or failing) | "Merged, not on staging yet", with links to the PR and staging, no reloading |
+| Merged into another branch, such as a `proj/` branch | "This preview was merged", with a link to the PR |
+| Closed without merging | "This preview was closed", with a link to the PR |
+| Reopened | its preview again, once it is rebuilt |
+
+Cloudflare Access still asks for the login on both the old link and staging.
+These answers are sent with `Cache-Control: no-store`, so neither Cloudflare nor
+the browser keeps one after it changes. After 30 days the link answers 404, like
+any address the gateway does not know.
+
+`sync.py` lists the PRs closed in the last 30 days in `closed-previews.json`:
+in the same pass that takes a closed PR's preview down, and every 10 minutes so
+old ones drop out. It needs `github.token`: without it the closed list is
+skipped (logged once), so anonymous reads stay within GitHub's 60 an hour for
+the PR list previews depend on. If the list cannot be read, the last file stays
+and the next PR list refresh tries again. A broken or unreadable file only
+drops the closed-PR routes, never the routes to staging and live previews. `cloudflare-gateway.py` turns each one into a route,
+checking whether the merge commit is in staging's history in `source.git`. It
+runs again whenever staging deploys, so the redirect starts as soon as staging
+serves the merge. PRs closed before this was installed are included too.
+
 ## Operate CSII
 
 The files in `ops/csii-web/` run from `~/passionseed/web-deploy/` on CSII, and
@@ -224,6 +254,20 @@ systemctl --user daemon-reload
 systemctl --user enable --now passionseed-web-sync.service
 ```
 
+To check an install, watch the journal for `Could not read the closed PRs`
+(there should be none), then look at what the gateway wrote:
+
+```bash
+python3 -c 'import json; print(len(json.load(open("closed-previews.json"))), "closed PRs")'
+grep -c 'return 302' cloudflare-gateway/routes.conf    # merged PRs that redirect
+curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' \
+  -H 'Host: pr-<a merged number>.passionseed.org' 'http://127.0.0.1:18447/shift-high?x=1'
+```
+
+The last line should print `302 https://staging.passionseed.org/shift-high?x=1`.
+The Python tests for these scripts run in CI and locally with
+`python3 -m unittest discover -s ops/csii-web`.
+
 ## Cloudflare preview links
 
 Reviewers open `https://staging.passionseed.org` and
@@ -256,6 +300,15 @@ One-time Cloudflare setup, already done for `passionseed.org`:
   Cloudflare token limited to DNS edit on the `passionseed.org` zone) and
   `cloudflare-dns.json` with `zone_id` and `target` (`<tunnel-id>.cfargotunnel.com`).
   Without these two files the script routes PRs but skips DNS.
+- A proxied wildcard record `*.passionseed.org`, CNAME to the same
+  `<tunnel-id>.cfargotunnel.com`, so a closed PR's hostname still reaches the
+  gateway after its own record is removed (see [After a PR closes](#after-a-pr-closes)).
+  Without it, closed PRs' links fail as before: the browser cannot find the site.
+  Keeping one record per closed PR instead would mean about 400 records a month.
+  Records that exist (`www`, `staging`, mail) win over the wildcard, so they are
+  unaffected. Any other unknown subdomain now reaches the tunnel, where the
+  connector refuses it: Cloudflare Access only lets through `staging` and
+  `pr-*`, and the gateway answers 404 for any host it does not route.
 
 `sync.py` posts the link only after the route and DNS record exist, because a
 browser that opened it earlier can cache "site not found" for up to 30 minutes.

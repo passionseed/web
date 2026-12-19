@@ -1,0 +1,239 @@
+/*
+ * The sky as a solar system, in the look of /shift-high (royal blue air, planets with a bright rim
+ * and a white atmosphere, the dark rocket, white buttons). The project is the sun; the 12 stations
+ * are planets on one line leading down the page, away from it; skills are moons with their names
+ * beside them. Colours come from .page in map.module.css. The sheet rises from the bottom on a
+ * phone and is a panel on the right from 900px.
+ */
+.defs { position: absolute; }
+.shipArt { overflow: visible; }
+
+/* ---- my ship: the first thing on the page */
+.mine { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 76px; margin: 0 0 16px; padding: 12px 16px 12px 8px;
+  border: 0; border-radius: 20px; background: #fff; color: var(--navy); font: inherit;
+  text-align: left; cursor: pointer; transition: transform 0.12s, background 0.15s; }
+button.mine:active { transform: scale(0.98); background: #dfe5ff; }
+.mine[data-empty="true"] { cursor: default; }
+.mineShip { flex: none; width: 92px; height: auto; overflow: visible; transform: rotate(-24deg); }
+.mineText { flex: 1; min-width: 0; display: grid; gap: 1px; line-height: 1.4; }
+.mineText b { font-weight: 600; font-size: 17px; }
+.mineText span, .mineText a { color: #33428f; font-size: 15px; }
+.mineText a { text-decoration: underline; text-underline-offset: 4px; padding: 6px 0; }
+.mineGo { flex: none; }
+
+/* ---- controls */
+.bar { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; margin: 0; }
+.toggle { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
+.toggle button, .toggle a { background: none; border: 0; color: var(--soft); font: inherit; font-weight: 500; min-height: 44px; min-width: 76px; padding: 0 18px;
+  border-radius: 999px; cursor: pointer; transition: background 0.18s, color 0.18s, transform 0.1s; }
+.toggle a { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+.toggle button:active, .toggle a:active { transform: scale(0.95); }
+.toggle button[aria-pressed="true"], .toggle a[aria-current="page"] { background: #fff; color: var(--navy); font-weight: 600; }
+.legend { display: flex; flex-wrap: wrap; gap: 2px 16px; margin: 0; color: var(--soft); font-size: 14px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.swatch { width: 16px; height: 4px; border-radius: 2px; flex: none; }
+.swatch[data-kind="on"] { background: var(--gold); }
+.swatch[data-kind="next"] { background: var(--next); }
+.hint { margin: 12px 0 0; }
+.hint em { font-style: normal; color: var(--gold); }
+.slot { margin: 28px 0 0; padding-top: 20px; border-top: 1px solid var(--line); }
+.slot a { color: #fff; text-decoration: underline; text-underline-offset: 4px; }
+
+/* ---- the sky: one long page, the sun at the top and the 12 planets leading away from it */
+.stage { position: relative; margin: 14px -20px 0; }
+.sky { position: relative; }
+
+/* ---- space behind it: light that changes at each belt, and three layers of stars that drift apart */
+.space { position: absolute; inset: 0 -100vw; z-index: -1; pointer-events: none; }
+/* The dark of the last zone carries on to the foot of the page. */
+.space::after { content: ""; position: absolute; top: 100%; left: 0; right: 0; height: 1200px; background: rgba(0, 0, 4, 0.94); }
+.starBox { position: absolute; inset: 0; overflow: hidden; overflow: clip; }
+.light { position: absolute; inset: 0; mask-image: linear-gradient(to bottom, transparent 0, #000 120px); }
+/* Past the Kuiper belt the sky is dark enough to see the galaxy: a faint band of far stars. */
+.galaxy { position: absolute; left: 0; right: 0; bottom: 0; opacity: 0.9;
+  background:
+    linear-gradient(118deg, rgba(160, 150, 255, 0) 38%, rgba(160, 150, 255, 0.1) 46%, rgba(255, 236, 214, 0.16) 50%, rgba(160, 150, 255, 0.1) 54%, rgba(160, 150, 255, 0) 62%),
+    radial-gradient(circle at 20% 30%, rgba(255, 255, 255, 0.7) 0, rgba(255, 255, 255, 0.7) 0.6px, transparent 1.1px) 0 0 / 46px 46px,
+    radial-gradient(circle at 70% 60%, rgba(220, 225, 255, 0.6) 0, rgba(220, 225, 255, 0.6) 0.5px, transparent 1px) 0 0 / 34px 34px,
+    radial-gradient(circle at 45% 85%, rgba(255, 240, 225, 0.6) 0, rgba(255, 240, 225, 0.6) 0.5px, transparent 1px) 0 0 / 58px 58px;
+  mask-image: linear-gradient(118deg, transparent 36%, #000 47%, #000 53%, transparent 64%), linear-gradient(to bottom, transparent 0, #000 620px);
+  mask-composite: intersect; }
+/* A layer scrolls slower than the page by its --depth, so it starts above the sky by as much as it will fall behind. */
+.stars { position: absolute; left: 0; right: 0; top: calc(var(--depth) * -100%); height: calc((1 + var(--depth)) * 100%);
+  transform: translate3d(0, calc(var(--passed, 0px) * var(--depth)), 0); will-change: transform; }
+.stars[data-layer="1"] { background:
+    radial-gradient(circle at 18% 22%, #fff 0, #fff 1.3px, transparent 2px) 0 0 / 520px 610px,
+    radial-gradient(circle at 76% 64%, rgba(210, 222, 255, 0.95) 0, rgba(210, 222, 255, 0.95) 1.5px, transparent 2.3px) 0 0 / 640px 470px; }
+.stars[data-layer="2"] { background:
+    radial-gradient(circle at 32% 70%, rgba(255, 255, 255, 0.8) 0, rgba(255, 255, 255, 0.8) 0.9px, transparent 1.5px) 0 0 / 290px 330px,
+    radial-gradient(circle at 84% 18%, rgba(255, 226, 232, 0.7) 0, rgba(255, 226, 232, 0.7) 1px, transparent 1.6px) 0 0 / 370px 250px; }
+.stars[data-layer="3"] { background:
+    radial-gradient(circle at 12% 40%, rgba(255, 255, 255, 0.55) 0, rgba(255, 255, 255, 0.55) 0.6px, transparent 1.1px) 0 0 / 130px 170px,
+    radial-gradient(circle at 62% 82%, rgba(200, 215, 255, 0.5) 0, rgba(200, 215, 255, 0.5) 0.6px, transparent 1.1px) 0 0 / 190px 110px,
+    radial-gradient(circle at 88% 12%, rgba(255, 255, 255, 0.45) 0, rgba(255, 255, 255, 0.45) 0.5px, transparent 1px) 0 0 / 90px 140px; }
+.sky { display: block; width: 100%; height: auto; overflow: visible; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.hit { fill: transparent; }
+/* The way the ship flies: there, but never louder than the planets. */
+.route { fill: none; stroke: #fff; stroke-width: 1.2; stroke-dasharray: 0.5 7; stroke-linecap: round; opacity: 0.3; }
+.zoneName { fill: #fff; font-size: 28px; font-weight: 600; }
+
+.belt { cursor: pointer; outline: none; }
+/* The checkpoint ring: flat white with a darker copy behind it, and a lamp at each end. */
+.gateRing { fill: #fff; transition: fill 0.15s; }
+.gateBack { fill: #5b82f0; }
+.gateLamp { fill: var(--gold); }
+.rocks { pointer-events: none; }
+.rock { will-change: transform; }
+.beltAsk { fill: #fff; font-size: 17px; font-weight: 600; }
+.beltLine { fill: var(--soft); font-size: 13.5px; }
+.beltGate { fill: #fff; font-size: 13.5px; }
+.belt:active .gateRing, .belt[data-sel="true"] .gateRing, .belt:focus-visible .gateRing { fill: var(--gold); }
+
+.station, .star, .ship { transition: opacity 0.2s; }
+.station { cursor: pointer; outline: none; }
+.orbit { fill: none; stroke: rgba(255, 255, 255, 0.16); stroke-width: 1; pointer-events: none; }
+.station .ring { fill: none; stroke: transparent; stroke-width: 2.5; transition: stroke 0.2s; }
+.station .node { fill: #fff; transition: fill 0.15s; }
+.stationNum { font-size: 13.5px; font-weight: 600; fill: var(--navy); pointer-events: none; }
+.stationName { fill: #fff; font-size: 16px; font-weight: 600; }
+.stationSub { fill: var(--soft); font-size: 12.5px; }
+/* In focus, like a selection in a game: a clean white outline, full brightness, and its skills named. */
+.station[data-focus="false"]:not([data-hl="true"]) { opacity: 0.6; }
+.station[data-focus="true"] .ring, .station:focus-visible .ring { stroke: #fff; }
+.station[data-hl="true"] .ring { stroke: rgba(255, 255, 255, 0.6); }
+.star[data-focus="false"]:not([data-hl="true"]) { opacity: 0.5; }
+.star .starName { transition: opacity 0.2s; }
+.star[data-focus="false"]:not([data-hl="true"]) .starName { opacity: 0; }
+.station[data-sel="true"] .node { fill: var(--gold); }
+.station[data-sel="true"] .ring { stroke: var(--gold); }
+.station:active .node { fill: #dfe5ff; }
+/* The team's station is marked by a lamp that circles its planet. */
+.orbiting { animation: orbit 22s linear infinite; }
+.beacon { fill: var(--gold); }
+.beaconHalo { fill: var(--gold); opacity: 0.25; }
+.beaconCore { fill: #fff6cf; }
+.here { fill: var(--gold); font-size: 13.5px; font-weight: 600; }
+@keyframes orbit { to { transform: rotate(-360deg); } }
+.ship { pointer-events: none; filter: drop-shadow(0 0 0.8px rgba(255, 255, 255, 0.95)) drop-shadow(0 0 0.8px rgba(255, 255, 255, 0.8)); }
+
+.star, .badge { color: #b4bdf0; }
+.star { cursor: pointer; outline: none; }
+.star[data-has="true"], .badge[data-has="true"] { color: #fff; }
+.star[data-max="true"], .badge[data-max="true"] { color: var(--gold); }
+.star .disc { fill: #020726; transition: fill 0.15s; }
+.star:focus-visible .disc, .star[data-sel="true"] .disc, .star:active .disc { fill: #0a34f2; }
+.seg { fill: none; stroke: rgba(255, 255, 255, 0.3); stroke-width: 3; }
+.badge .seg { stroke-width: 3.4; }
+.seg[data-state="on"] { stroke: var(--gold); }
+.seg[data-state="next"] { stroke: var(--next); }
+.starName { fill: #e3e7ff; font-size: 13.5px; font-weight: 500; }
+.star[data-has="true"] .starName { fill: #fff; font-weight: 600; }
+.star[data-sel="true"] .starName { fill: #fff; font-weight: 600; }
+
+/* ---- rows in the sheet */
+.rows { list-style: none; margin: 0; padding: 0; }
+.rows li { border-bottom: 1px solid var(--line); }
+.row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 4px; border: 0; border-radius: 12px; background: none;
+  color: #fff; font: inherit; text-align: left; cursor: pointer; transition: background 0.15s, transform 0.1s; }
+.row:active { background: rgba(255, 255, 255, 0.08); transform: scale(0.985); }
+.rowText { flex: 1; min-width: 0; display: grid; line-height: 1.55; }
+.rowText b { font-weight: 600; }
+.rowText small { color: var(--soft); font-size: 14px; line-height: 1.6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.count { flex: none; color: var(--soft); font-size: 15px; font-variant-numeric: tabular-nums; }
+.badge { flex: none; }
+.stationNo { flex: none; display: grid; place-items: center; width: 40px; height: 40px; margin: 0 2px; border-radius: 50%; background: #fff; color: var(--navy);
+  font-weight: 600; font-size: 18px; line-height: 1; }
+
+/* ---- detail sheet: rises from the bottom on a phone and rests at three heights */
+.sheet { position: fixed; inset: auto 0 0 0; z-index: 40; display: flex; flex-direction: column; height: var(--sheet-h, 50vh); max-height: calc(100% - 56px);
+  background: #030a3a; border-top: 1px solid var(--line); border-radius: 22px 22px 0 0; box-shadow: 0 -14px 40px rgba(0, 2, 20, 0.55);
+  transform: translateY(105%); visibility: hidden;
+  transition: transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1), height 0.32s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s 0.32s; }
+.sheet[data-open="true"] { transform: none; visibility: visible;
+  transition: transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1), height 0.32s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.sheet[data-drag="true"] { transition: none; }
+.grab { flex: none; touch-action: none; cursor: grab; padding: 0 20px 12px; }
+.handle { display: grid; place-items: center; width: 100%; height: 28px; padding: 0; border: 0; background: none; cursor: pointer; }
+.handle i { width: 44px; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.38); transition: background 0.15s, width 0.15s; }
+.handle:active i { background: #fff; width: 52px; }
+.head { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
+.headMain { display: flex; gap: 12px; align-items: center; min-width: 0; }
+.sheetTitle { margin: 0; font-size: 21px; font-weight: 600; line-height: 1.45; }
+.sheetMeta { margin: 2px 0 0; color: var(--soft); font-size: 14px; }
+.close { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: -4px -8px 0 0; border: 0; border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1); color: #fff; cursor: pointer; transition: transform 0.1s, background 0.15s; }
+.close:active { transform: scale(0.9); background: rgba(255, 255, 255, 0.22); }
+.sheetBody { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+  padding: 4px 20px calc(28px + env(safe-area-inset-bottom)); }
+/* Resting on its title, the sheet shows only its title. */
+.sheet[data-snap="peek"][data-drag="false"] .sheetBody { visibility: hidden; }
+.sub { margin: 28px 0 6px; font-size: 14px; font-weight: 600; color: var(--soft); }
+.ask { margin: 0; font-size: 16px; line-height: 1.65; }
+.checks { margin: 0; padding-left: 20px; list-style: disc; }
+.checks li { line-height: 1.65; }
+.checks li + li { margin-top: 4px; }
+.wideBtn { width: 100%; margin: 28px 0 10px; }
+.shipRow { margin: 22px 0 0; }
+.goRow { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 22px; border: 0; border-radius: 999px;
+  background: #fff; color: var(--navy); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer;
+  transition: transform 0.1s, opacity 0.15s, background 0.15s; }
+.btn:active { transform: scale(0.96); background: #dfe5ff; }
+.btn:disabled { opacity: 0.55; cursor: default; transform: none; }
+.ghost { background: none; color: #fff; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.4); }
+.ghost:active { background: rgba(255, 255, 255, 0.12); }
+/* The goal: the one thing to read first. */
+.goal { margin: 6px 0 0; }
+.goal .sub { margin-top: 0; color: var(--next); line-height: 1.6; }
+.goalText { margin: 2px 0 0; font-size: 19px; font-weight: 600; line-height: 1.6; }
+.goalHow { margin: 8px 0 0; color: var(--soft); line-height: 1.65; }
+.why { margin: 12px 0 0; color: var(--soft); font-size: 15px; line-height: 1.65; }
+/* The ladder, one line a level: a tick on those reached, the next one marked, the rest closed until tapped. */
+.levels { list-style: none; margin: 28px 0 0; padding: 0; border-top: 1px solid var(--line); }
+.levels li { border-bottom: 1px solid var(--line); }
+.levelLine { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px 0; list-style: none; }
+summary.levelLine { cursor: pointer; }
+summary.levelLine::-webkit-details-marker { display: none; }
+summary.levelLine:active { background: rgba(255, 255, 255, 0.06); }
+.lv { flex: none; width: 40px; font-weight: 600; font-size: 14px; color: var(--soft); }
+.levelTitle { flex: 1; min-width: 0; margin: 0; line-height: 1.6; color: var(--soft); }
+.tick { flex: none; color: var(--gold); }
+.levels li[data-state="on"] .lv { color: var(--gold); }
+.levels li[data-state="on"] .levelTitle { color: #fff; }
+.levels li[data-state="next"] .lv { color: var(--next); }
+.levels li[data-state="next"] .levelTitle { color: #fff; font-weight: 600; }
+.levelMore { padding: 0 0 12px 52px; color: var(--soft); font-size: 15px; line-height: 1.65; animation: reveal 0.2s ease-out; }
+.levelMore p { margin: 0; }
+.levelMore p + p { margin-top: 4px; }
+@keyframes reveal { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.note { color: var(--gold); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: none; color: #fff;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3); font: inherit; font-size: 15px; text-decoration: none; cursor: pointer;
+  transition: transform 0.1s, background 0.15s; }
+.chip:active { transform: scale(0.96); background: rgba(255, 255, 255, 0.12); }
+
+@media (min-width: 560px) {
+  /* The sky keeps a phone's proportions on a wide screen, so its words stay a readable size. */
+  .stage { margin-inline: 0; max-width: 560px; }
+}
+
+@media (min-width: 900px) {
+  .mine { max-width: 560px; }
+  .row:hover { background: rgba(255, 255, 255, 0.06); }
+  .station:hover .ring { stroke: rgba(255, 255, 255, 0.7); }
+  .star:hover .disc { fill: #0a34f2; }
+  .belt:hover .gateRing { fill: var(--gold); }
+  .sheet { inset: 0 0 0 auto; width: 420px; height: auto !important; max-height: none; border-top: 0; border-left: 1px solid var(--line); border-radius: 0;
+    transform: translateX(105%); }
+  .sheet[data-snap="peek"][data-drag="false"] .sheetBody { visibility: visible; }
+  .grab { touch-action: auto; cursor: default; padding-top: 20px; }
+  .handle { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stars { transform: none; will-change: auto; }
+  .orbiting { animation: none; }
+  .levelMore { animation: none; }
+  .sheet, .sheet[data-open="true"], .ship, .station, .star, .toggle button, .row, .mine { transition: none; }
+}

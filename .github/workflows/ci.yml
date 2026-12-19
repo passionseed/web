@@ -64,6 +64,10 @@ jobs:
       - name: Lint
         run: pnpm lint --cache --cache-strategy content --cache-location .eslintcache
 
+      # The CSII deploy scripts (sync.py, cloudflare-gateway.py): a few seconds.
+      - name: CSII script tests
+        run: python3 -m unittest discover -s ops/csii-web
+
       - name: Save ESLint cache
         if: github.ref == 'refs/heads/main'
         uses: actions/cache/save@v4
