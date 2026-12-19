@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import type { PointerEvent as ReactPointerEvent, ReactNode } from "react";
+import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactNode } from "react";
 
 import { type Belt, skillById } from "@/lib/content/shift-high";
 import type { Skill, Station } from "@/lib/content/shift-high/types";
@@ -25,15 +25,40 @@ function capture(e: ReactPointerEvent) {
 export type Snap = "peek" | "half" | "full";
 const ORDER: Snap[] = ["peek", "half", "full"];
 const PEEK_PX = 132;
+/** Below this width the sheet rises from the bottom; above it, it is a fixed panel on the right. */
+const PHONE = "(max-width: 899px)";
+/** Finger speeds, in px per ms: a fast drag moves one stop, a flick down shuts the sheet. */
+const FAST = 0.45;
+const FLICK = 1.1;
 
+/**
+ * The three resting heights in px, from the screen as it is right now. Measured, not written as
+ * dvh, because iOS Safari's bottom toolbar comes and goes and takes the viewport's height with it.
+ */
 function snapHeights(): Record<Snap, number> {
-  const h = window.innerHeight;
-  return { peek: PEEK_PX, half: Math.round(h * 0.5), full: h - 56 };
+  const h = window.visualViewport?.height ?? window.innerHeight;
+  return { peek: PEEK_PX, half: Math.round(h * 0.5), full: Math.round(h - 56) };
 }
 
 /**
- * The detail sheet. On a phone it rises from the bottom and rests at three heights; drag its top,
- * or tap the handle, to move between them, and drag it down past the lowest to close it.
+ * Where a released sheet should settle. A flick down shuts it from anywhere; a fast drag moves one
+ * stop the way it was going (and off the bottom stop, shuts it); a slow drag settles on the nearest
+ * stop, or shuts it when it was pulled well under the lowest one. Returns null for "close".
+ */
+export function settle(from: Snap, height: number, speed: number, heights: Record<Snap, number>): Snap | null {
+  if (speed > FLICK) return null;
+  if (Math.abs(speed) > FAST) {
+    const i = ORDER.indexOf(from) + (speed < 0 ? 1 : -1);
+    return i < 0 ? null : ORDER[Math.min(i, ORDER.length - 1)];
+  }
+  if (height < heights.peek * 0.7) return null;
+  return ORDER.reduce((best, key) => (Math.abs(heights[key] - height) < Math.abs(heights[best] - height) ? key : best), "peek" as Snap);
+}
+
+/**
+ * The detail sheet. On a phone it rises from the bottom and rests at three heights, and behaves
+ * like an iOS sheet: drag its handle or header to move it, and when its content is scrolled to the
+ * top, dragging the content down moves the sheet too. Dragged or flicked down far enough, it shuts.
  * On a wide screen it is a panel on the right and does not move.
  */
 export function Sheet({
@@ -59,68 +84,123 @@ export function Sheet({
 }) {
   const ref = useRef<HTMLElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
-  const drag = useRef<{ id: number; y: number; h: number; t: number; moved: boolean } | null>(null);
+  /** One drag: where and when it began, the sheet's height then, and the last two samples for its speed. */
+  const drag = useRef<{ y: number; h: number; moved: boolean; lastY: number; lastT: number; speed: number } | null>(null);
   const [dragging, setDragging] = useState(false);
+  /** The screen's height in px, once measured: the sheet's resting heights come from it. */
+  const [heights, setHeights] = useState<Record<Snap, number> | null>(null);
+  const live = useRef({ snap, onSnap, onClose });
+  useEffect(() => {
+    live.current = { snap, onSnap, onClose };
+  });
 
   useEffect(() => {
     bodyRef.current?.scrollTo({ top: 0 });
   }, [contentKey]);
 
-  const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+  useEffect(() => {
+    const measure = () => setHeights(snapHeights());
+    measure();
+    window.addEventListener("resize", measure);
+    window.visualViewport?.addEventListener("resize", measure);
+    return () => {
+      window.removeEventListener("resize", measure);
+      window.visualViewport?.removeEventListener("resize", measure);
+    };
+  }, []);
+
+  const begin = (y: number, t: number) => {
     const el = ref.current;
-    // Buttons in the head (close) keep their own taps; the handle is part of the drag.
-    if (!el || (e.target as Element).closest("button:not([data-handle])")) return;
-    // On a wide screen the sheet is a fixed panel.
-    if (!window.matchMedia("(max-width: 899px)").matches) return;
-    drag.current = { id: e.pointerId, y: e.clientY, h: el.getBoundingClientRect().height, t: e.timeStamp, moved: false };
+    if (!el || !window.matchMedia(PHONE).matches) return;
+    drag.current = { y, h: el.getBoundingClientRect().height, moved: false, lastY: y, lastT: t, speed: 0 };
   };
 
-  const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+  /** Returns true once the drag has taken hold and is moving the sheet. */
+  const move = (y: number, t: number): boolean => {
     const d = drag.current;
     const el = ref.current;
-    if (!d || !el || d.id !== e.pointerId) return;
-    const dy = e.clientY - d.y;
+    if (!d || !el) return false;
+    const dy = y - d.y;
     if (!d.moved) {
-      if (Math.abs(dy) < 6) return;
+      if (Math.abs(dy) < 6) return false;
       d.moved = true;
-      capture(e);
       setDragging(true);
     }
-    const max = snapHeights().full;
-    el.style.height = `${Math.max(48, Math.min(max, d.h - dy))}px`;
+    if (t > d.lastT) d.speed = 0.6 * ((y - d.lastY) / (t - d.lastT)) + 0.4 * d.speed;
+    d.lastY = y;
+    d.lastT = t;
+    el.style.height = `${Math.max(0, Math.min(snapHeights().full, d.h - dy))}px`;
+    return true;
   };
 
-  const onPointerUp = (e: ReactPointerEvent<HTMLDivElement>) => {
+  const end = () => {
     const d = drag.current;
     const el = ref.current;
-    if (!d || !el || d.id !== e.pointerId) return;
     drag.current = null;
-    if (!d.moved) return;
+    if (!d || !el || !d.moved) return;
     setDragging(false);
-    const heights = snapHeights();
-    const now = el.getBoundingClientRect().height;
-    const dy = e.clientY - d.y;
-    const speed = dy / Math.max(1, e.timeStamp - d.t);
+    const to = settle(live.current.snap, el.getBoundingClientRect().height, d.speed, snapHeights());
     el.style.height = "";
-    // A quick flick moves one stop in its direction; a slow drag settles on the nearest stop.
-    if (Math.abs(speed) > 0.5) {
-      const i = ORDER.indexOf(snap) + (speed < 0 ? 1 : -1);
-      if (i < 0) onClose();
-      else onSnap(ORDER[Math.min(i, ORDER.length - 1)]);
-      return;
-    }
-    if (now < heights.peek * 0.7) {
-      onClose();
-      return;
-    }
-    onSnap(ORDER.reduce((best, key) => (Math.abs(heights[key] - now) < Math.abs(heights[best] - now) ? key : best), "peek" as Snap));
+    if (to) live.current.onSnap(to);
+    else live.current.onClose();
   };
 
-  const onPointerCancel = () => {
+  const cancel = () => {
     drag.current = null;
     setDragging(false);
     if (ref.current) ref.current.style.height = "";
   };
+
+  // The handle and the header: always a drag.
+  const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    // Buttons in the head (close) keep their own taps; the handle is part of the drag.
+    if ((e.target as Element).closest("button:not([data-handle])")) return;
+    begin(e.clientY, e.timeStamp);
+  };
+  const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const wasMoving = drag.current?.moved;
+    if (move(e.clientY, e.timeStamp) && !wasMoving) capture(e);
+  };
+
+  // The content: a drag only when it starts at the top and goes down; otherwise it scrolls as usual.
+  // Touch listeners are attached by hand because they must be able to stop the scroll (not passive).
+  useEffect(() => {
+    const body = bodyRef.current;
+    if (!body) return;
+    let pulling: boolean | null = null;
+    let startY = 0;
+    const onStart = (e: TouchEvent) => {
+      pulling = null;
+      startY = e.touches[0].clientY;
+    };
+    const onMove = (e: TouchEvent) => {
+      const y = e.touches[0].clientY;
+      if (pulling === null) {
+        if (Math.abs(y - startY) < 6) return;
+        // Decided once per touch: at the top and heading down, the finger has the sheet.
+        pulling = body.scrollTop <= 0 && y > startY;
+        if (pulling) begin(startY, e.timeStamp);
+      }
+      if (!pulling) return;
+      e.preventDefault();
+      move(y, e.timeStamp);
+    };
+    const onEnd = () => {
+      if (pulling) end();
+      pulling = null;
+    };
+    body.addEventListener("touchstart", onStart, { passive: true });
+    body.addEventListener("touchmove", onMove, { passive: false });
+    body.addEventListener("touchend", onEnd);
+    body.addEventListener("touchcancel", onEnd);
+    return () => {
+      body.removeEventListener("touchstart", onStart);
+      body.removeEventListener("touchmove", onMove);
+      body.removeEventListener("touchend", onEnd);
+      body.removeEventListener("touchcancel", onEnd);
+    };
+    // begin, move and end only read refs, so one set of listeners serves for good.
+  }, []);
 
   return (
     <aside
@@ -132,8 +212,9 @@ export function Sheet({
       aria-label={label}
       aria-hidden={!open}
       inert={!open}
+      style={heights ? ({ "--sheet-h": `${heights[snap]}px` } as CSSProperties) : undefined}
     >
-      <div className={s.grab} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerCancel}>
+      <div className={s.grab} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={end} onPointerCancel={cancel}>
         <button
           type="button"
           className={s.handle}
@@ -182,14 +263,17 @@ export function SkillBadge({ skill, level, trainable, size = 44 }: { skill: Skil
   );
 }
 
-/** One skill as a row to tap: its ring, its name, one line on what it is, and how far along. */
+const levelName = (skill: Skill, n: number) => (n === skill.levels.length ? "MAX" : `Lv${n}`);
+
+/** One skill as a row to tap: its ring, its name, and one line naming its next level. The evidence is a tap away. */
 export function SkillRow({ skill, level, trainable, onSelect }: { skill: Skill; level: number; trainable: boolean; onSelect: (id: string) => void }) {
+  const next = skill.levels[level];
   return (
     <button type="button" className={s.row} onClick={() => onSelect(skill.id)}>
       <SkillBadge skill={skill} level={level} trainable={trainable} />
       <span className={s.rowText}>
         <b>{skill.name}</b>
-        <small>{skill.why}</small>
+        <small>{next ? `${levelName(skill, next.level)} ${next.title}` : "ครบทุกเลเวลแล้ว"}</small>
       </span>
       <span className={s.count}>{`${level}/${skill.levels.length}`}</span>
     </button>
@@ -244,18 +328,17 @@ export function StationBody({
         })}
       </ul>
 
-      <h3 className={s.sub}>ทำไมต้องรู้</h3>
-      <p className={m.p}>{station.soWhat}</p>
-
-      <h3 className={s.sub}>เมนเทอร์จะถามว่า</h3>
-      <p className={s.ask}>“{station.mentorAsks}”</p>
-
+      {/* Same order as a skill: what to show, how a mentor checks it, then why it matters. */}
       <h3 className={s.sub}>ผ่านสถานีนี้เมื่อ</h3>
       <ul className={s.checks}>
         {station.cleared.map((c) => (
           <li key={c}>{c}</li>
         ))}
       </ul>
+
+      <h3 className={s.sub}>เมนเทอร์จะถามว่า</h3>
+      <p className={s.ask}>“{station.mentorAsks}”</p>
+      <p className={s.why}>{station.soWhat}</p>
 
       {ship && <div className={s.shipRow}>{ship}</div>}
     </>
@@ -268,12 +351,17 @@ export function SkillHead({ skill, level, trainable }: { skill: Skill; level: nu
       <SkillBadge skill={skill} level={level} trainable={trainable} size={48} />
       <div>
         <h2 className={s.sheetTitle}>{skill.name}</h2>
-        <p className={s.sheetMeta}>{`${skill.nameEn} · เลเวล ${level}/${skill.levels.length}`}</p>
+        <p className={s.sheetMeta}>{`เลเวล ${level}/${skill.levels.length}`}</p>
       </div>
     </div>
   );
 }
 
+/**
+ * A skill, read backwards from the goal: first the evidence for the next level (what to bring a
+ * mentor), then how, then why and what the mentor will ask, then the whole ladder kept short, and
+ * last where to go and train it.
+ */
 export function SkillBody({
   skill,
   level,
@@ -289,52 +377,56 @@ export function SkillBody({
   onSelect: (id: string) => void;
 }) {
   const first = ship !== null && skill.stations.includes(ship) ? ship : skill.stations[0];
-  const trainable = ship !== null && skill.stations.includes(ship);
+  const next = skill.levels[level];
   return (
     <>
-      <p className={m.p}>{skill.why}</p>
-
-      {skill.stations.length > 0 && (
-        <>
-          <div className={s.goRow}>
-            <button type="button" className={s.btn} onClick={() => onSelect(stationKey(first))}>
-              {`ไปสถานี ${first}`}
-            </button>
-          </div>
-          {skill.stations.length > 1 && (
-            <>
-              <h3 className={s.sub}>ฝึกได้อีกที่</h3>
-              <div className={s.chips}>
-                {skill.stations
-                  .filter((n) => n !== first)
-                  .map((n) => (
-                    <button key={n} type="button" className={s.chip} onClick={() => onSelect(stationKey(n))}>
-                      {`สถานี ${n}`}
-                    </button>
-                  ))}
-              </div>
-            </>
-          )}
-        </>
+      {next ? (
+        <section className={s.goal}>
+          <h3 className={s.sub}>{`เป้าต่อไป ${levelName(skill, next.level)} · ${next.title}`}</h3>
+          <p className={s.goalText}>{next.evidence}</p>
+          <p className={s.goalHow}>{next.canDo}</p>
+        </section>
+      ) : (
+        <p className={s.goalText}>ครบทุกเลเวลแล้ว</p>
       )}
 
       <h3 className={s.sub}>เมนเทอร์จะถามว่า</h3>
       <p className={s.ask}>“{skill.mentorAsks}”</p>
+      <p className={s.why}>{skill.why}</p>
 
-      <h3 className={s.sub}>เลเวล</h3>
+      {/* No heading: the header already says "เลเวล 2/5", and each row starts with its level. */}
       <ol className={s.levels}>
         {skill.levels.map((l) => {
-          const note = l.level <= level ? noteFor(l.level) : undefined;
-          const state = l.level <= level ? "on" : l.level === level + 1 && trainable ? "next" : "off";
+          const reached = l.level <= level;
+          const note = reached ? noteFor(l.level) : undefined;
+          const state = reached ? "on" : l.level === level + 1 ? "next" : "off";
+          const title = (
+            <>
+              <span className={s.lv}>{levelName(skill, l.level)}</span>
+              <span className={s.levelTitle}>{l.title}</span>
+              {reached && (
+                <svg className={s.tick} viewBox="0 0 24 24" width="18" height="18" role="img" aria-label="ได้แล้ว">
+                  <path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              )}
+            </>
+          );
           return (
             <li key={l.level} data-state={state}>
-              <span className={s.lv}>{l.level === skill.levels.length ? "MAX" : `Lv${l.level}`}</span>
-              <div>
-                <p className={s.levelTitle}>{l.title}</p>
-                <p className={s.levelText}>{l.canDo}</p>
-                <p className={s.levelText}>{`เมนเทอร์ต้องเห็น: ${l.evidence}`}</p>
-                {note && <p className={s.note}>{`ได้แล้ว · ${note}`}</p>}
-              </div>
+              {state === "next" ? (
+                // Its details are the goal at the top of the sheet; here it only marks the place.
+                <div className={s.levelLine}>{title}</div>
+              ) : (
+                // One open at a time (they share a name), so the next level never scrolls out of sight.
+                <details name={`levels-${skill.id}`}>
+                  <summary className={s.levelLine}>{title}</summary>
+                  <div className={s.levelMore}>
+                    {note && <p className={s.note}>{note}</p>}
+                    {!reached && <p>{l.canDo}</p>}
+                    <p>{`เมนเทอร์ต้องเห็น: ${l.evidence}`}</p>
+                  </div>
+                </details>
+              )}
             </li>
           );
         })}
@@ -365,6 +457,24 @@ export function SkillBody({
           </div>
         </>
       ) : null}
+
+      {skill.stations.length > 0 && (
+        <>
+          {/* One action, full width; the other stations that train it sit under it and need no heading. */}
+          <button type="button" className={`${s.btn} ${s.wideBtn}`} onClick={() => onSelect(stationKey(first))}>
+            {`ไปสถานี ${first}`}
+          </button>
+          <div className={s.chips}>
+            {skill.stations
+              .filter((n) => n !== first)
+              .map((n) => (
+                <button key={n} type="button" className={s.chip} onClick={() => onSelect(stationKey(n))}>
+                  {`สถานี ${n}`}
+                </button>
+              ))}
+          </div>
+        </>
+      )}
     </>
   );
 }

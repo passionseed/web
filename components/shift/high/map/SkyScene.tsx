@@ -93,13 +93,15 @@ type Props = {
   selected: string | null;
   /** The station in focus: the one in the middle of the screen, or under the mouse. Its skills show their names. */
   focus: number;
+  /** What the team's own station is marked with: "our ship is here", or the owner's on a shared sky. */
+  here: string;
   onSelect: (id: string) => void;
   /** A mouse moved onto a station or one of its skills. */
   onFocus: (station: number) => void;
 };
 
 /** Everything in the sky, in sky units: the route, belts, the real bodies, the ship and the moons. */
-export function SkyScene({ sky, levels, ship, selected, focus, onSelect, onFocus }: Props) {
+export function SkyScene({ sky, levels, ship, selected, focus, here, onSelect, onFocus }: Props) {
   const lit = selected ? NEIGHBOURS.get(selected) : undefined;
   const isLit = (id: string) => Boolean(lit?.has(id));
   const journeyOnly = sky.moons.length === 0;
@@ -153,6 +155,12 @@ export function SkyScene({ sky, levels, ship, selected, focus, onSelect, onFocus
             <text className={s.stationNum} x={p.x - badge} y={p.y + badge + 5} textAnchor="middle">
               {p.n}
             </text>
+            {/* The team's own station says so while it is in focus. */}
+            {ship === p.n && focus === p.n && (
+              <text className={s.here} x={p.label.x} y={(journeyOnly ? p.label.y - 8 : p.label.y) - 22}>
+                {here}
+              </text>
+            )}
             <text className={s.stationName} x={p.label.x} y={journeyOnly ? p.label.y - 8 : p.label.y}>
               {st.question}
             </text>
@@ -165,7 +173,7 @@ export function SkyScene({ sky, levels, ship, selected, focus, onSelect, onFocus
         );
       })}
 
-      {ship !== null && <SkyShip sky={sky} station={ship} artId={SHIP_ID} />}
+      <SkyShip sky={sky} station={ship} artId={SHIP_ID} />
       {/* The near rocks of each belt pass in front of the ship. */}
       {sky.belts.map((b) => (
         <SkyBeltFront key={b.n} box={b} />

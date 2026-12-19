@@ -107,8 +107,12 @@ button.mine:active { transform: scale(0.98); background: #dfe5ff; }
 .station[data-sel="true"] .node { fill: var(--gold); }
 .station[data-sel="true"] .ring { stroke: var(--gold); }
 .station:active .node { fill: #dfe5ff; }
-/* The rocket is dark, as on the first screen; a hairline of light keeps it readable over the dark sky. */
-.orbiting { animation: orbit 18s linear infinite; }
+/* The team's station is marked by a lamp that circles its planet. */
+.orbiting { animation: orbit 22s linear infinite; }
+.beacon { fill: var(--gold); }
+.beaconHalo { fill: var(--gold); opacity: 0.25; }
+.beaconCore { fill: #fff6cf; }
+.here { fill: var(--gold); font-size: 13.5px; font-weight: 600; }
 @keyframes orbit { to { transform: rotate(-360deg); } }
 .ship { pointer-events: none; filter: drop-shadow(0 0 0.8px rgba(255, 255, 255, 0.95)) drop-shadow(0 0 0.8px rgba(255, 255, 255, 0.8)); }
 
@@ -132,23 +136,21 @@ button.mine:active { transform: scale(0.98); background: #dfe5ff; }
 .row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 4px; border: 0; border-radius: 12px; background: none;
   color: #fff; font: inherit; text-align: left; cursor: pointer; transition: background 0.15s, transform 0.1s; }
 .row:active { background: rgba(255, 255, 255, 0.08); transform: scale(0.985); }
-.rowText { flex: 1; min-width: 0; display: grid; line-height: 1.4; }
+.rowText { flex: 1; min-width: 0; display: grid; line-height: 1.55; }
 .rowText b { font-weight: 600; }
-.rowText small { color: var(--soft); font-size: 14px; }
+.rowText small { color: var(--soft); font-size: 14px; line-height: 1.6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .count { flex: none; color: var(--soft); font-size: 15px; font-variant-numeric: tabular-nums; }
 .badge { flex: none; }
 .stationNo { flex: none; display: grid; place-items: center; width: 40px; height: 40px; margin: 0 2px; border-radius: 50%; background: #fff; color: var(--navy);
   font-weight: 600; font-size: 18px; line-height: 1; }
 
 /* ---- detail sheet: rises from the bottom on a phone and rests at three heights */
-.sheet { position: fixed; inset: auto 0 0 0; z-index: 40; display: flex; flex-direction: column; height: 50dvh; max-height: calc(100dvh - 56px);
+.sheet { position: fixed; inset: auto 0 0 0; z-index: 40; display: flex; flex-direction: column; height: var(--sheet-h, 50vh); max-height: calc(100% - 56px);
   background: #030a3a; border-top: 1px solid var(--line); border-radius: 22px 22px 0 0; box-shadow: 0 -14px 40px rgba(0, 2, 20, 0.55);
   transform: translateY(105%); visibility: hidden;
   transition: transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1), height 0.32s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s 0.32s; }
 .sheet[data-open="true"] { transform: none; visibility: visible;
   transition: transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1), height 0.32s cubic-bezier(0.2, 0.8, 0.2, 1); }
-.sheet[data-snap="peek"] { height: 132px; }
-.sheet[data-snap="full"] { height: calc(100dvh - 56px); }
 .sheet[data-drag="true"] { transition: none; }
 .grab { flex: none; touch-action: none; cursor: grab; padding: 0 20px 12px; }
 .handle { display: grid; place-items: center; width: 100%; height: 28px; padding: 0; border: 0; background: none; cursor: pointer; }
@@ -156,7 +158,7 @@ button.mine:active { transform: scale(0.98); background: #dfe5ff; }
 .handle:active i { background: #fff; width: 52px; }
 .head { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
 .headMain { display: flex; gap: 12px; align-items: center; min-width: 0; }
-.sheetTitle { margin: 0; font-size: 21px; font-weight: 600; line-height: 1.3; }
+.sheetTitle { margin: 0; font-size: 21px; font-weight: 600; line-height: 1.45; }
 .sheetMeta { margin: 2px 0 0; color: var(--soft); font-size: 14px; }
 .close { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: -4px -8px 0 0; border: 0; border-radius: 50%;
   background: rgba(255, 255, 255, 0.1); color: #fff; cursor: pointer; transition: transform 0.1s, background 0.15s; }
@@ -165,10 +167,12 @@ button.mine:active { transform: scale(0.98); background: #dfe5ff; }
   padding: 4px 20px calc(28px + env(safe-area-inset-bottom)); }
 /* Resting on its title, the sheet shows only its title. */
 .sheet[data-snap="peek"][data-drag="false"] .sheetBody { visibility: hidden; }
-.sub { margin: 20px 0 4px; font-size: 15px; font-weight: 600; color: var(--soft); }
-.ask { margin: 0; font-size: 18px; line-height: 1.5; }
+.sub { margin: 28px 0 6px; font-size: 14px; font-weight: 600; color: var(--soft); }
+.ask { margin: 0; font-size: 16px; line-height: 1.65; }
 .checks { margin: 0; padding-left: 20px; list-style: disc; }
+.checks li { line-height: 1.65; }
 .checks li + li { margin-top: 4px; }
+.wideBtn { width: 100%; margin: 28px 0 10px; }
 .shipRow { margin: 22px 0 0; }
 .goRow { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; }
 .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 22px; border: 0; border-radius: 999px;
@@ -178,14 +182,31 @@ button.mine:active { transform: scale(0.98); background: #dfe5ff; }
 .btn:disabled { opacity: 0.55; cursor: default; transform: none; }
 .ghost { background: none; color: #fff; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.4); }
 .ghost:active { background: rgba(255, 255, 255, 0.12); }
-.levels { list-style: none; margin: 4px 0 0; padding: 0; }
-.levels li { display: grid; grid-template-columns: 48px 1fr; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
-.lv { font-weight: 600; font-size: 14px; color: var(--soft); padding-top: 2px; }
+/* The goal: the one thing to read first. */
+.goal { margin: 6px 0 0; }
+.goal .sub { margin-top: 0; color: var(--next); line-height: 1.6; }
+.goalText { margin: 2px 0 0; font-size: 19px; font-weight: 600; line-height: 1.6; }
+.goalHow { margin: 8px 0 0; color: var(--soft); line-height: 1.65; }
+.why { margin: 12px 0 0; color: var(--soft); font-size: 15px; line-height: 1.65; }
+/* The ladder, one line a level: a tick on those reached, the next one marked, the rest closed until tapped. */
+.levels { list-style: none; margin: 28px 0 0; padding: 0; border-top: 1px solid var(--line); }
+.levels li { border-bottom: 1px solid var(--line); }
+.levelLine { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px 0; list-style: none; }
+summary.levelLine { cursor: pointer; }
+summary.levelLine::-webkit-details-marker { display: none; }
+summary.levelLine:active { background: rgba(255, 255, 255, 0.06); }
+.lv { flex: none; width: 40px; font-weight: 600; font-size: 14px; color: var(--soft); }
+.levelTitle { flex: 1; min-width: 0; margin: 0; line-height: 1.6; color: var(--soft); }
+.tick { flex: none; color: var(--gold); }
 .levels li[data-state="on"] .lv { color: var(--gold); }
+.levels li[data-state="on"] .levelTitle { color: #fff; }
 .levels li[data-state="next"] .lv { color: var(--next); }
-.levelTitle { margin: 0; font-weight: 600; }
-.levelText { margin: 0; color: var(--soft); font-size: 15px; }
-.note { margin: 6px 0 0; color: var(--gold); font-size: 15px; }
+.levels li[data-state="next"] .levelTitle { color: #fff; font-weight: 600; }
+.levelMore { padding: 0 0 12px 52px; color: var(--soft); font-size: 15px; line-height: 1.65; animation: reveal 0.2s ease-out; }
+.levelMore p { margin: 0; }
+.levelMore p + p { margin-top: 4px; }
+@keyframes reveal { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.note { color: var(--gold); }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: none; color: #fff;
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3); font: inherit; font-size: 15px; text-decoration: none; cursor: pointer;
@@ -203,9 +224,8 @@ button.mine:active { transform: scale(0.98); background: #dfe5ff; }
   .station:hover .ring { stroke: rgba(255, 255, 255, 0.7); }
   .star:hover .disc { fill: #0a34f2; }
   .belt:hover .gateRing { fill: var(--gold); }
-  .sheet { inset: 0 0 0 auto; width: 420px; height: auto; max-height: none; border-top: 0; border-left: 1px solid var(--line); border-radius: 0;
+  .sheet { inset: 0 0 0 auto; width: 420px; height: auto !important; max-height: none; border-top: 0; border-left: 1px solid var(--line); border-radius: 0;
     transform: translateX(105%); }
-  .sheet[data-snap="peek"], .sheet[data-snap="full"] { height: auto; }
   .sheet[data-snap="peek"][data-drag="false"] .sheetBody { visibility: visible; }
   .grab { touch-action: auto; cursor: default; padding-top: 20px; }
   .handle { display: none; }
@@ -214,5 +234,6 @@ button.mine:active { transform: scale(0.98); background: #dfe5ff; }
 @media (prefers-reduced-motion: reduce) {
   .stars { transform: none; will-change: auto; }
   .orbiting { animation: none; }
+  .levelMore { animation: none; }
   .sheet, .sheet[data-open="true"], .ship, .station, .star, .toggle button, .row, .mine { transition: none; }
 }

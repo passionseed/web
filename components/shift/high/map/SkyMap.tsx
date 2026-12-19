@@ -216,7 +216,7 @@ export function SkyMap({ grants, station, signedIn, initialLayer = "both", owner
           role="group"
           aria-label={label}
         >
-          <SkyScene sky={sky} levels={levels} ship={ship} selected={selected} focus={shown} onSelect={select} onFocus={setFocus} />
+          <SkyScene sky={sky} levels={levels} ship={ship} selected={selected} focus={shown} here={ownerName ? "ยานอยู่ที่นี่" : "ยานเราอยู่ที่นี่"} onSelect={select} onFocus={setFocus} />
         </svg>
       </div>
 
