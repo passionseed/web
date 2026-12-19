@@ -44,7 +44,7 @@ export const COPY = {
   loop: {
     en: "Build, Measure, Learn",
     title: "วนรอบ: ฟัง แก้ ลองใหม่", // lib/content/shift-island.ts, quest 5
-    body: "ทำชิ้นเล็กที่สุดก่อน แล้วให้คนใช้จริงบอกว่าต้องแก้อะไร", // [TH-REVIEW]
+    body: "ทำเวอร์ชันเล็กที่สุดก่อน ให้คนลองใช้ แล้วดูว่าเขาติดตรงไหน", // [TH-REVIEW]
     steps: [
       { en: "Build", th: "สร้าง", body: "สร้างชิ้นเล็กที่สุด" }, // quest 4
       { en: "Measure", th: "วัด", body: "ให้เขาลองเองจนจบ ไม่บอกใบ้" }, // board copy, the test column
@@ -65,7 +65,7 @@ export const COPY = {
   winners: {
     title: "ชนะมาแล้ว อย่าให้ผลงานจบแค่บนเวที",
     /** Says it is the same program, so a winner doesn't think it is a different one. [TH-REVIEW] */
-    same: "ทางเข้าฟรีของ Shift[High] โปรแกรมเดียวกันทุกอย่าง",
+    same: "เข้า Shift[High] ฟรี โปรแกรมเดียวกันทุกอย่าง",
     line: "ทัก LINE @passionseed",
     form: "หรือกรอกฟอร์มสมัครฟรี", // [TH-REVIEW]
     /** What happens after the tap. The last two are what the free form already says. [TH-REVIEW] */

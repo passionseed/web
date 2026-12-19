@@ -17,7 +17,7 @@ export function RfwDiscordJoin({ url, className = "" }: { url: string; className
         เข้า Discord ของรุ่น
       </a>
       {/* [TH-REVIEW] */}
-      <p className="mt-2 text-sm text-[#e8e3d9]">เข้าไว้ก่อนได้เลย ห้องของรุ่นจะเปิดให้หลังทีมยืนยันแล้ว</p>
+      <p className="mt-2 text-sm text-[#e8e3d9]">เข้าไว้ก่อนได้เลย ห้องของรุ่นจะเปิดให้หลังเรายืนยันทีมแล้ว</p>
     </div>
   );
 }

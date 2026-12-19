@@ -18,7 +18,7 @@ export function KitFindUsers() {
       </header>
 
       <section className={`${styles.card} ${styles.done}`}>
-        <strong>เสร็จเมื่อ</strong>
+        <strong>ถือว่าเสร็จเมื่อ</strong>
         <p className={styles.body}>{KIT.doneWhen}</p>
       </section>
 
@@ -110,11 +110,11 @@ export function KitFindUsers() {
             <dd>{KIT.example.who}</dd>
           </div>
           <div>
-            <dt>รายชื่อ 3 คนแรก</dt>
+            <dt>3 คนแรกในลิสต์</dt>
             <dd>{KIT.example.list.join(" · ")}</dd>
           </div>
           <div>
-            <dt>สิ่งที่ได้ยิน</dt>
+            <dt>สิ่งที่ได้จากการคุย</dt>
             <dd>{KIT.example.heard}</dd>
           </div>
         </dl>
@@ -140,13 +140,13 @@ export function KitFindUsers() {
       <section className={styles.card}>
         {/* [TH-REVIEW] */}
         <h2 className={styles.cardTitle}>ทำครบแล้ว ทำอะไรต่อ</h2>
-        <p className={styles.body}>ทีมใน Shift[High] เอาแผ่นนี้ที่กรอกแล้วมาคุยกับ mentor แล้วไปต่อชุดที่ 2 พิสูจน์ว่าปัญหามีจริง</p>
+        <p className={styles.body}>ทีมใน Shift[High] เอาชีตที่กรอกแล้วมาคุยกับ mentor แล้วไปต่อชุดที่ 2 พิสูจน์ว่าปัญหามีจริง</p>
         <div className={styles.actions}>
           <Link href="/shift-high#pay" className={styles.mainButton} data-rfw-cta="kit_apply">
             สมัคร Shift[High] →
           </Link>
           <Link href="/shift-high/check" className={styles.link} data-rfw-cta="kit_check">
-            เช็กโปรเจกต์ 6 ด้าน ฟรี
+            เช็ก project 6 ด้าน ฟรี
           </Link>
         </div>
       </section>

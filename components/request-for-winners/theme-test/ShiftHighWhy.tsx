@@ -17,10 +17,10 @@ import styles from "./theme.module.css";
 const NEEDS: { icon: LucideIcon; title: string; body: string }[] = [
   { icon: Users, title: "คนใช้จริง", body: "รู้ว่าใครคือคนใช้ และได้คุยกับเขาจริง" },
   { icon: SearchCheck, title: "ปัญหาที่มีอยู่จริง", body: "พิสูจน์ว่ามีคนเจอปัญหานี้จริง ไม่ใช่แค่เราคิดเอง" },
-  { icon: RefreshCcw, title: "Feedback ที่วนกลับมา", body: "ให้คนลองใช้ รับ feedback แล้วกลับมาแก้ ทำซ้ำไปเรื่อย ๆ" },
-  { icon: Send, title: "ทางไปถึงคนใช้", body: "ทำให้คนที่ควรได้ใช้ รู้จักและเข้าถึงได้" },
+  { icon: RefreshCcw, title: "ให้คนลอง แล้วเอามาแก้", body: "ให้คนลองใช้ รับ feedback แล้วกลับมาแก้ ทำซ้ำไปเรื่อย ๆ" },
+  { icon: Send, title: "วิธีเข้าถึงคนใช้", body: "ทำให้คนที่ควรได้ใช้ รู้จักและเข้าถึงได้" },
   { icon: ShieldCheck, title: "ใช้ได้ทุกวัน ไม่ใช่แค่วันเดโม", body: "ระบบไม่ล่ม และมีคนดูแลต่อหลังงานจบ" },
-  { icon: HandCoins, title: "เหตุผลให้ไปต่อ", body: "มีรายได้ ผู้สนับสนุน หรือทีมที่ตั้งใจทำต่อ" },
+  { icon: HandCoins, title: "เหตุผลที่ทีมจะทำต่อ", body: "มีรายได้ มีพาร์ตเนอร์ หรือทีมที่ตั้งใจทำต่อ" },
 ];
 
 /** The same four questions, answered by each kind of project. */
