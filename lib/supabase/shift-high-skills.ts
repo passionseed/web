@@ -8,6 +8,10 @@ import type { SkillGrant } from "@/lib/shift-high/progress";
  * Both tables are service-role only: callers must check who is asking first.
  */
 
+/** The tables are missing until the migration reaches this database; reads then show nothing instead of failing. */
+const MISSING_TABLE = new Set(["42P01", "PGRST205"]);
+const isMissingTable = (error: { code?: string }) => MISSING_TABLE.has(error.code ?? "");
+
 const GRANT_COLUMNS = "id, skill_id, level, evidence, granted_by, created_at";
 
 type GrantRow = {
@@ -36,6 +40,7 @@ export async function listGrants(client: SupabaseClient, userId: string): Promis
     .eq("user_id", userId)
     .is("revoked_at", null)
     .order("created_at", { ascending: false });
+  if (error && isMissingTable(error)) return [];
   if (error) throw error;
   return (data as GrantRow[]).map(toGrant);
 }
@@ -78,6 +83,7 @@ export async function getStation(client: SupabaseClient, userId: string): Promis
     .select("station")
     .eq("user_id", userId)
     .maybeSingle();
+  if (error && isMissingTable(error)) return null;
   if (error) throw error;
   return (data as { station: number } | null)?.station ?? null;
 }
