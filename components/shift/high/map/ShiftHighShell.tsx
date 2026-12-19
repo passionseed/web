@@ -28,14 +28,22 @@ export function ShiftHighShell({
 }) {
   return (
     <main className={`${s.page} ${highAnuphan.variable}`}>
+      <div className={s.stars} aria-hidden="true" />
+      <div className={s.light} aria-hidden="true" />
+      <div className={s.grain} aria-hidden="true" />
       <div className={s.wrap}>
-        <nav className={s.nav} aria-label="SHIFT High">
-          {TABS.filter((t) => t.id !== "mentor" || showMentor).map((t) => (
-            <Link key={t.id} href={t.href} aria-current={t.id === tab ? "page" : undefined}>
-              {t.label}
-            </Link>
-          ))}
-        </nav>
+        <div className={s.top}>
+          <Link className={s.wordmark} href="/shift-high">
+            Shift[High]
+          </Link>
+          <nav className={s.nav} aria-label="SHIFT High">
+            {TABS.filter((t) => t.id !== "mentor" || showMentor).map((t) => (
+              <Link key={t.id} href={t.href} aria-current={t.id === tab ? "page" : undefined}>
+                {t.label}
+              </Link>
+            ))}
+          </nav>
+        </div>
         <h1 className={s.title}>{title}</h1>
         <p className={s.lead}>{lead}</p>
         {children}

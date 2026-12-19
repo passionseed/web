@@ -24,6 +24,8 @@ export const SKY_BOX = { x: 0, y: -70, w: 1500, h: 740 } as const;
 export const ROUTE_START = { x: 40, y: 430 } as const;
 /** Radius of a skill star, ring included. */
 export const STAR_R = 21;
+/** Radius of the area that takes a tap on a star or a station: wider than what is drawn, for thumbs. */
+export const HIT_R = 30;
 
 export type SkyPoint = { x: number; y: number };
 export type SkyStation = SkyPoint & { n: number; planet: number };
@@ -235,4 +237,39 @@ export function layoutSky(skills: SkillInput[], stationList: StationInput[]): Sk
     requires: skills.flatMap((s) => (s.requires ?? []).filter((r) => known.has(r)).map((from) => ({ from, to: s.id }))),
     route: routePath([ROUTE_START, ...stations]),
   };
+}
+
+// ---- one planet per screen (phones)
+
+/** The box a phone shows one planet in, in its own units. Taller than wide, like the screen. */
+export const PLANET_FRAME = { w: 460, h: 520 } as const;
+
+export type PlanetFrame = { n: number; k: number; tx: number; ty: number };
+
+/** The planet a skill star orbits: the planet of the first station that trains it. */
+export function starPlanet(star: Pick<SkyStar, "stations">, stations: SkyStation[]): number | undefined {
+  return stations.find((st) => st.n === star.stations[0])?.planet;
+}
+
+/**
+ * How to place the sky so one planet, its name and its own stars fill PLANET_FRAME:
+ * draw the sky at `scale(k)` after `translate(tx, ty)`.
+ */
+export function planetFrames(sky: Pick<Sky, "stations" | "stars">): PlanetFrame[] {
+  return PLANETS.map((planet) => {
+    const stars = sky.stars.filter((star) => starPlanet(star, sky.stations) === planet.n);
+    const pad = STAR_R + 12;
+    const minX = Math.min(planet.cx - planet.r - 14, ...stars.map((p) => p.x - pad));
+    const maxX = Math.max(planet.cx + planet.r + 14, ...stars.map((p) => p.x + pad));
+    // Above: room for the planet's name. Below: room for a star's name.
+    const minY = Math.min(planet.cy - planet.r - 62, ...stars.map((p) => p.y - pad));
+    const maxY = Math.max(planet.cy + planet.r + 14, ...stars.map((p) => p.y + pad + 16));
+    const k = round2(Math.min(PLANET_FRAME.w / (maxX - minX), PLANET_FRAME.h / (maxY - minY), 1.1));
+    return {
+      n: planet.n,
+      k,
+      tx: round2(PLANET_FRAME.w / 2 - (k * (minX + maxX)) / 2),
+      ty: round2(PLANET_FRAME.h / 2 - (k * (minY + maxY)) / 2),
+    };
+  });
 }

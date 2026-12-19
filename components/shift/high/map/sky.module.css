@@ -1,88 +1,197 @@
-/* The sky: the project map with the skill stars laid over it. Colours come from .page in map.module.css. */
-.bar { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 0 0 12px; }
-.toggle { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
-.toggle button { background: none; border: 0; color: var(--soft); font: inherit; font-weight: 500; min-height: 38px; padding: 0 16px;
-  border-radius: 999px; cursor: pointer; transition: background 0.18s, color 0.18s, transform 0.1s; }
-.toggle button:active { transform: scale(0.96); }
-.toggle button[aria-pressed="true"] { background: var(--ink); color: var(--bg); font-weight: 600; }
-.jump { display: inline-flex; gap: 2px; }
-.jump button { background: none; border: 0; color: var(--soft); font: inherit; font-size: 14px; min-height: 38px; padding: 0 10px;
-  border-radius: 999px; cursor: pointer; transition: background 0.15s, transform 0.1s; }
-.jump button:active { background: var(--line); transform: scale(0.96); }
+/*
+ * The sky: the project map with the skill stars laid over it, in the look of /shift-high
+ * (royal blue air, planets with a bright rim and a white atmosphere, the dark rocket, white buttons).
+ * Colours come from .page in map.module.css. Phone first: one planet per screen and a sheet from
+ * the bottom; from 900px the whole sky shows at once and the sheet is a panel on the right.
+ */
+.defs { position: absolute; }
+.shipArt { overflow: visible; }
 
-.stage { position: relative; height: 560px; margin: 0 -20px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
-  overflow: hidden; }
-.sky { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
-.sky:active { cursor: grabbing; }
+/* ---- my ship: the first thing on the page */
+.mine { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 76px; margin: 0 0 16px; padding: 12px 16px 12px 8px;
+  border: 0; border-radius: 20px; background: #fff; color: var(--navy); font: inherit;
+  text-align: left; cursor: pointer; transition: transform 0.12s, background 0.15s; }
+button.mine:active { transform: scale(0.98); background: #dfe5ff; }
+.mine[data-empty="true"] { cursor: default; }
+.mineShip { flex: none; width: 92px; height: auto; overflow: visible; transform: rotate(-24deg); }
+.mineText { flex: 1; min-width: 0; display: grid; gap: 1px; line-height: 1.4; }
+.mineText b { font-weight: 600; font-size: 17px; }
+.mineText span, .mineText a { color: #33428f; font-size: 15px; }
+.mineText a { text-decoration: underline; text-underline-offset: 4px; padding: 6px 0; }
+.mineGo { flex: none; }
+
+/* ---- controls */
+.bar { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; margin: 12px 0 0; }
+.toggle { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
+.toggle button { background: none; border: 0; color: var(--soft); font: inherit; font-weight: 500; min-height: 44px; min-width: 76px; padding: 0 16px;
+  border-radius: 999px; cursor: pointer; transition: background 0.18s, color 0.18s, transform 0.1s; }
+.toggle button:active { transform: scale(0.95); }
+.toggle button[aria-pressed="true"] { background: #fff; color: var(--navy); font-weight: 600; }
+.legend { display: flex; flex-wrap: wrap; gap: 2px 16px; margin: 0; color: var(--soft); font-size: 14px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.swatch { width: 16px; height: 4px; border-radius: 2px; flex: none; }
+.swatch[data-kind="on"] { background: var(--gold); }
+.swatch[data-kind="next"] { background: var(--next); }
+.hint { margin: 14px 0 0; font-weight: 500; }
+.hint em { font-style: normal; color: var(--gold); }
+.slot { margin: 16px 0 0; }
+.slot a { color: #fff; text-decoration: underline; text-underline-offset: 4px; }
+
+/* ---- the sky on a phone: one planet per screen */
+.wide { display: none; }
+.planets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.planets button { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; min-width: 0; padding: 0 4px; border: 0;
+  border-radius: 999px; background: none; color: var(--soft); font: inherit; font-size: 15px; white-space: nowrap; cursor: pointer;
+  transition: background 0.2s, color 0.2s, transform 0.1s; }
+.planets button b { font-family: var(--font-instrument-serif), serif; font-weight: 400; font-size: 24px; line-height: 1; }
+.planets button:active { transform: scale(0.95); }
+.planets button[aria-pressed="true"] { background: #fff; color: var(--navy); font-weight: 600; }
+.stage { position: relative; margin: 6px -20px 0; aspect-ratio: 460 / 520; max-height: 78dvh; overflow: hidden; scroll-margin-top: 8px; }
+.phone .sky { touch-action: pan-y; cursor: default; }
+.pan { transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1); }
+.pan[data-drag="true"] { transition: none; }
+/* The tabs above already name the planet; its name in the sky steps aside for the star names. */
+.phone .planetName { transition: opacity 0.2s; }
+.phone .sky[data-focus="true"] .planetName { opacity: 0; }
+
+.sky { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent; }
+.wide .sky:active { cursor: grabbing; }
 .zoom { position: absolute; right: 12px; bottom: 12px; display: flex; gap: 6px; }
-.zoom button { width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); color: var(--soft);
+.zoom button { width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); color: #fff;
   font: inherit; font-size: 20px; line-height: 1; cursor: pointer; transition: transform 0.1s; }
 .zoom button:active { transform: scale(0.92); }
 
+/* ---- what is drawn in the sky */
 .base, .ship, .station, .star, .star .in, .link { transition: opacity 0.2s; }
-.planetName { fill: var(--ink); font-size: 30px; font-weight: 600; }
+.hit { fill: transparent; }
+.planetName { fill: #fff; font-size: 27px; font-weight: 600; }
+.planetNo { font-family: var(--font-instrument-serif), serif; font-size: 44px; font-weight: 400; }
+/* The rocket is dark, as on the first screen; a hairline of light keeps it readable over a planet's dark side. */
+.ship { pointer-events: none; filter: drop-shadow(0 0 0.8px rgba(255, 255, 255, 0.95)) drop-shadow(0 0 0.8px rgba(255, 255, 255, 0.8)); }
 .station { cursor: pointer; outline: none; }
-.station .ring { fill: transparent; stroke: transparent; stroke-width: 4; }
-.station .node { fill: #fff8ec; stroke: #01062b; stroke-width: 4; transition: fill 0.15s; }
-.station text { font-size: 22px; font-weight: 700; fill: #01062b; }
-.station:focus-visible .ring, .station[data-hl="true"] .ring { stroke: var(--gold); }
+.station .ring { fill: none; stroke: transparent; stroke-width: 3; }
+.station .node { fill: #fff; transition: fill 0.15s; }
+.station text { font-size: 22px; font-weight: 600; fill: var(--navy); pointer-events: none; }
+.station:focus-visible .ring, .station[data-hl="true"] .ring { stroke: #fff; }
 .station[data-sel="true"] .node { fill: var(--gold); }
+.station[data-sel="true"] .ring { stroke: var(--gold); }
 
-.link { stroke: #fff8ec; stroke-width: 1.5; stroke-dasharray: 2 6; opacity: 0.16; pointer-events: none; }
+.link { stroke: #fff; stroke-width: 1.5; stroke-dasharray: 2 6; opacity: 0.2; pointer-events: none; }
 .link[data-kind="requires"] { stroke-dasharray: none; stroke-width: 2; opacity: 0; }
-.link[data-hl="true"] { opacity: 0.9; }
+.link[data-hl="true"] { opacity: 0.95; }
 
-.star { cursor: pointer; outline: none; color: #8d90b8; }
-.star[data-has="true"] { color: var(--ink); }
-.star[data-max="true"] { color: var(--gold); }
-.star .disc { fill: var(--bg); transition: fill 0.15s; }
-.star:focus-visible .disc, .star[data-sel="true"] .disc { fill: #1a2364; }
-.seg { fill: none; stroke: #454a7d; stroke-width: 3.4; }
-.seg[data-state="on"] { stroke: #ffd166; }
-.seg[data-state="next"] { stroke: #7fd4ff; }
-.starName { display: none; fill: var(--ink); font-size: var(--star-name, 15px); font-weight: 600; paint-order: stroke; stroke: var(--bg); stroke-width: 5px;
-  stroke-linejoin: round; pointer-events: none; }
+.star, .badge { color: #b4bdf0; }
+.star { cursor: pointer; outline: none; }
+.star[data-has="true"], .badge[data-has="true"] { color: #fff; }
+.star[data-max="true"], .badge[data-max="true"] { color: var(--gold); }
+.star .disc { fill: #020a3d; transition: fill 0.15s; }
+.star:focus-visible .disc, .star[data-sel="true"] .disc { fill: #0a34f2; }
+.seg { fill: none; stroke: rgba(255, 255, 255, 0.3); stroke-width: 3.4; }
+.seg[data-state="on"] { stroke: var(--gold); }
+.seg[data-state="next"] { stroke: var(--next); }
+.starName { display: none; fill: #fff; font-weight: 600; paint-order: stroke; stroke: #020a3d; stroke-width: 5px; stroke-linejoin: round;
+  pointer-events: none; }
 .star[data-hl="true"] .starName, .sky[data-names="true"] .starName { display: block; }
 
-.sky[data-focus="true"] .star:not([data-hl="true"]) .in { opacity: 0.42; }
-.sky[data-layer="map"] .star:not([data-hl="true"]) { opacity: 0.15; pointer-events: none; }
-.sky[data-layer="map"] .link:not([data-hl="true"]) { opacity: 0.05; }
-.sky[data-layer="skills"] .base { opacity: 0.2; }
-.sky[data-layer="skills"] .ship, .sky[data-layer="skills"] .station:not([data-hl="true"]) { opacity: 0.4; }
+.sky[data-focus="true"] .star:not([data-hl="true"]) .in { opacity: 0.4; }
+.sky[data-layer="map"] .star:not([data-hl="true"]) { opacity: 0.22; pointer-events: none; }
+.sky[data-layer="map"] .link:not([data-hl="true"]) { opacity: 0.06; }
+.sky[data-layer="skills"] .base { opacity: 0.35; }
+.sky[data-layer="skills"] .ship, .sky[data-layer="skills"] .station:not([data-hl="true"]) { opacity: 0.45; }
 
-.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 10px 0 0; color: var(--soft); font-size: 14px; }
-.legend span { display: inline-flex; align-items: center; gap: 6px; }
-.swatch { width: 14px; height: 4px; border-radius: 2px; flex: none; }
+/* ---- the same things as lists */
+.lists { margin: 26px 0 0; }
+.group[data-current="false"] { display: none; }
+.groupName { display: flex; align-items: baseline; gap: 10px; margin: 0 0 4px; font-size: 22px; font-weight: 600; line-height: 1.2; }
+.groupName b { font-family: var(--font-instrument-serif), serif; font-weight: 400; font-size: 40px; line-height: 1; }
+.rows { list-style: none; margin: 0; padding: 0; }
+.rows li { border-bottom: 1px solid var(--line); }
+.lists[data-layer="map"] .skillRows, .lists[data-layer="skills"] .stationRows { display: none; }
+.row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 4px; border: 0; border-radius: 12px; background: none;
+  color: #fff; font: inherit; text-align: left; cursor: pointer; transition: background 0.15s, transform 0.1s; }
+.row:active { background: rgba(255, 255, 255, 0.08); transform: scale(0.985); }
+.rowText { flex: 1; min-width: 0; display: grid; line-height: 1.4; }
+.rowText b { font-weight: 600; }
+.rowText small { color: var(--soft); font-size: 14px; }
+.rowText .here { color: var(--gold); }
+.count { flex: none; color: var(--soft); font-size: 15px; font-variant-numeric: tabular-nums; }
+.badge { flex: none; }
+.stationNo { flex: none; display: grid; place-items: center; width: 40px; height: 40px; margin: 0 2px; border-radius: 50%; background: #fff; color: var(--navy);
+  font-weight: 600; font-size: 18px; line-height: 1; }
 
-/* Detail sheet: slides up on a phone, in from the right on desktop. */
-.sheet { position: fixed; inset: auto 0 0 0; max-height: 46dvh; overflow-y: auto; background: #0c1240; border-top: 1px solid var(--line);
-  padding: 18px 20px 32px; transform: translateY(100%); visibility: hidden; z-index: 40;
-  transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s 0.28s; }
-.sheet[data-open="true"] { transform: none; visibility: visible; transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
+/* ---- detail sheet: rises from the bottom on a phone and rests at three heights */
+.sheet { position: fixed; inset: auto 0 0 0; z-index: 40; display: flex; flex-direction: column; height: 50dvh; max-height: calc(100dvh - 56px);
+  background: #030a3a; border-top: 1px solid var(--line); border-radius: 22px 22px 0 0; box-shadow: 0 -14px 40px rgba(0, 2, 20, 0.55);
+  transform: translateY(105%); visibility: hidden;
+  transition: transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1), height 0.32s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s 0.32s; }
+.sheet[data-open="true"] { transform: none; visibility: visible;
+  transition: transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1), height 0.32s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.sheet[data-snap="peek"] { height: 132px; }
+.sheet[data-snap="full"] { height: calc(100dvh - 56px); }
+.sheet[data-drag="true"] { transition: none; }
+.grab { flex: none; touch-action: none; cursor: grab; padding: 0 20px 12px; }
+.handle { display: grid; place-items: center; width: 100%; height: 28px; padding: 0; border: 0; background: none; cursor: pointer; }
+.handle i { width: 44px; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.38); transition: background 0.15s, width 0.15s; }
+.handle:active i { background: #fff; width: 52px; }
 .head { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
 .headMain { display: flex; gap: 12px; align-items: center; min-width: 0; }
-.checks { list-style: disc; }
-.goRow { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; }
-.skillList { list-style: none; margin: 0; padding: 0; }
-.skillList li + li { border-top: 1px solid var(--line); }
-.skillList button { display: flex; gap: 12px; align-items: center; width: 100%; background: none; border: 0; color: var(--ink);
-  font: inherit; text-align: left; padding: 9px 0; min-height: 44px; cursor: pointer; transition: transform 0.1s; }
-.skillList button:active { transform: scale(0.98); }
-.skillList b { font-weight: 600; }
-.skillList small { display: block; color: var(--soft); font-size: 14px; }
-.count { color: var(--soft); font-weight: 400; font-size: 14px; margin-left: 6px; }
-.chipButton { background: none; color: var(--ink); border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; font: inherit;
-  font-size: 14px; cursor: pointer; transition: transform 0.1s; }
-.chipButton:active { transform: scale(0.96); }
+.sheetTitle { margin: 0; font-size: 21px; font-weight: 600; line-height: 1.3; }
+.sheetMeta { margin: 2px 0 0; color: var(--soft); font-size: 14px; }
+.close { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: -4px -8px 0 0; border: 0; border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1); color: #fff; cursor: pointer; transition: transform 0.1s, background 0.15s; }
+.close:active { transform: scale(0.9); background: rgba(255, 255, 255, 0.22); }
+.sheetBody { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+  padding: 4px 20px calc(28px + env(safe-area-inset-bottom)); }
+/* Resting on its title, the sheet shows only its title. */
+.sheet[data-snap="peek"][data-drag="false"] .sheetBody { visibility: hidden; }
+.sub { margin: 20px 0 4px; font-size: 15px; font-weight: 600; color: var(--soft); }
+.ask { margin: 0; font-size: 18px; line-height: 1.5; }
+.checks { margin: 0; padding-left: 20px; list-style: disc; }
+.checks li + li { margin-top: 4px; }
+.shipRow { margin: 4px 0 0; }
+.goRow { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 22px; border: 0; border-radius: 999px;
+  background: #fff; color: var(--navy); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer;
+  transition: transform 0.1s, opacity 0.15s, background 0.15s; }
+.btn:active { transform: scale(0.96); background: #dfe5ff; }
+.btn:disabled { opacity: 0.55; cursor: default; transform: none; }
+.ghost { background: none; color: #fff; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.4); }
+.ghost:active { background: rgba(255, 255, 255, 0.12); }
+.levels { list-style: none; margin: 4px 0 0; padding: 0; }
+.levels li { display: grid; grid-template-columns: 48px 1fr; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.lv { font-weight: 600; font-size: 14px; color: var(--soft); padding-top: 2px; }
+.levels li[data-state="on"] .lv { color: var(--gold); }
+.levels li[data-state="next"] .lv { color: var(--next); }
+.levelTitle { margin: 0; font-weight: 600; }
+.levelText { margin: 0; color: var(--soft); font-size: 15px; }
+.note { margin: 6px 0 0; color: var(--gold); font-size: 15px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: none; color: #fff;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3); font: inherit; font-size: 15px; text-decoration: none; cursor: pointer;
+  transition: transform 0.1s, background 0.15s; }
+.chip:active { transform: scale(0.96); background: rgba(255, 255, 255, 0.12); }
+
+@media (min-width: 560px) and (max-width: 899px) {
+  .stage { margin-inline: auto; max-width: 520px; }
+}
 
 @media (min-width: 900px) {
-  .jump { display: none; }
-  .stage { height: auto; aspect-ratio: 1500 / 740; margin: 0; border: 1px solid var(--line); border-radius: 12px; }
+  .phone { display: none; }
+  .wide { display: block; position: relative; aspect-ratio: 1500 / 740; overflow: hidden; }
   /* Make room so the open sheet never covers the part of the sky it describes. */
-  .stage[data-docked="true"] { margin-right: max(0px, calc(436px - (100vw - 100%) / 2)); }
-  .sheet { inset: 0 0 0 auto; width: 420px; max-height: none; border-top: 0; border-left: 1px solid var(--line);
-    transform: translateX(100%); }
+  .wide[data-docked="true"] { margin-right: max(0px, calc(436px - (100vw - 100%) / 2)); }
+  .mine { max-width: 520px; }
+  .lists { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 28px; align-items: start; }
+  .group[data-current="false"] { display: block; }
+  .row:hover { background: rgba(255, 255, 255, 0.06); }
+  .sheet { inset: 0 0 0 auto; width: 420px; height: auto; max-height: none; border-top: 0; border-left: 1px solid var(--line); border-radius: 0;
+    transform: translateX(105%); }
+  .sheet[data-snap="peek"], .sheet[data-snap="full"] { height: auto; }
+  .grab { touch-action: auto; cursor: default; padding-top: 20px; }
+  .handle { display: none; }
 }
+
 @media (prefers-reduced-motion: reduce) {
-  .sheet, .sheet[data-open="true"], .base, .ship, .station, .star, .star .in, .link, .toggle button { transition: none; }
+  .sheet, .sheet[data-open="true"], .pan, .base, .ship, .station, .star, .star .in, .link, .toggle button, .planets button, .row, .mine { transition: none; }
 }
