@@ -170,9 +170,7 @@ function BeltBlock({ belt, nextName }: { belt: Belt; nextName?: string }) {
         {belt.question}
       </h3>
       <dl className={s.facts}>
-        <dt>ทำไมต้องตอบก่อน</dt>
-        <dd>{belt.why}</dd>
-        <dt>{nextName ? `ข้ามไป${nextName}ได้เมื่อ` : "ข้ามได้เมื่อ"}</dt>
+        <dt>{nextName ? `ผ่านไป${nextName}ได้เมื่อ` : "ผ่านได้เมื่อ"}</dt>
         <dd className={s.gate}>{belt.gate}</dd>
       </dl>
     </aside>

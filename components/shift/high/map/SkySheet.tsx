@@ -384,11 +384,9 @@ export function BeltHead({ belt }: { belt: Belt }) {
 export function BeltBody({ belt }: { belt: Belt }) {
   return (
     <>
-      <h3 className={s.sub}>ทำไมต้องตอบให้ได้ก่อน</h3>
-      <p className={m.p}>{belt.why}</p>
-
-      <h3 className={s.sub}>ข้ามได้เมื่อ</h3>
+      <h3 className={s.sub}>ผ่านได้เมื่อ</h3>
       <p className={s.ask}>{belt.gate}</p>
+      <p className={m.note}>{belt.why}</p>
     </>
   );
 }

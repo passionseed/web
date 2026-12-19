@@ -130,8 +130,7 @@ export function SkyBelt({ sky, box, belt, selected, onSelect }: { sky: Sky; box:
   const textX = LINE_X + 40;
   const ask = wrapText(belt.question, 22);
   const lines = [
-    ...wrapText(belt.why, 30).map((text, i) => ({ text, kind: s.beltLine, gap: i ? 0 : 8 })),
-    ...wrapText(`ข้ามได้เมื่อ ${belt.gate}`, 30).map((text, i) => ({ text, kind: s.beltGate, gap: i ? 0 : 7 })),
+    ...wrapText(`ผ่านได้เมื่อ ${belt.gate}`, 30).map((text, i) => ({ text, kind: s.beltGate, gap: i ? 0 : 8 })),
   ];
   const top = field.words;
   let y = top + 22 + (ask.length - 1) * 23;
