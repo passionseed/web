@@ -1,50 +1,44 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import type { CSSProperties } from "react";
+import { memo, useEffect, useRef } from "react";
 
 import type { Sky } from "@/lib/shift-high/sky";
 
+import { onSkyFrame } from "./frame";
 import s from "./sky.module.css";
 
-/** Star layers, nearest first: how much slower than the page each one scrolls. The far ones barely move. */
-const DEPTHS = [0.18, 0.36, 0.56] as const;
+/**
+ * Star layers, nearest first: how fast each moves next to the page (1 would be with it), and the
+ * height its pattern repeats at. A layer is only as big as the screen plus one repeat, and is
+ * slid back by one repeat whenever it has moved that far, so the stars seem endless while the
+ * phone only ever holds three screen-sized layers.
+ */
+const LAYERS = [
+  { speed: 0.82, tile: 600 },
+  { speed: 0.64, tile: 330 },
+  { speed: 0.44, tile: 170 },
+] as const;
 
 /**
  * Space behind the sky: one smooth blend from the page's royal blue by Earth to near black past
- * the Kuiper belt, where the galaxy fades in. Three layers of stars drift at different speeds as
- * the page scrolls. (The sun that shrinks with distance is drawn in the sky itself.)
+ * the Kuiper belt, where the galaxy fades in, and three layers of stars that drift at different
+ * speeds as the page scrolls. (The sun that shrinks with distance is drawn in the sky itself.)
  *
- * Scrolling only moves layers with transforms, once per frame, and never while the reader asks for
- * less motion. Without scripts the stars simply scroll with the page.
+ * Scrolling writes one transform per layer per frame and nothing else. Readers who ask for less
+ * motion get still stars.
  */
-export function SkySpace({ sky }: { sky: Sky }) {
-  const ref = useRef<HTMLDivElement>(null);
+export const SkySpace = memo(function SkySpace({ sky }: { sky: Sky }) {
+  const layers = useRef<(HTMLDivElement | null)[]>([]);
 
   useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let frame = 0;
-    const place = () => {
-      frame = 0;
-      const box = el.getBoundingClientRect();
-      const passed = still.matches ? 0 : Math.min(Math.max(-box.top, 0), box.height);
-      el.style.setProperty("--passed", `${passed.toFixed(0)}px`);
-    };
-    const queue = () => {
-      if (!frame) frame = window.requestAnimationFrame(place);
-    };
-    place();
-    window.addEventListener("scroll", queue, { passive: true });
-    window.addEventListener("resize", queue);
-    still.addEventListener("change", queue);
-    return () => {
-      if (frame) window.cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", queue);
-      window.removeEventListener("resize", queue);
-      still.removeEventListener("change", queue);
-    };
+    return onSkyFrame((scrollY) => {
+      layers.current.forEach((el, i) => {
+        if (!el) return;
+        const { speed, tile } = LAYERS[i];
+        el.style.transform = still.matches ? "" : `translate3d(0, ${(-((scrollY * speed) % tile)).toFixed(1)}px, 0)`;
+      });
+    });
   }, []);
 
   // One long, even blend down the whole sky, with a colour pinned at the middle of each zone and
@@ -58,7 +52,8 @@ export function SkySpace({ sky }: { sky: Sky }) {
   const kuiper = sky.belts.find((belt) => belt.n === 3);
   const dark = kuiper ? kuiper.y + kuiper.h / 2 : sky.h;
   const light = `linear-gradient(to bottom,
-    rgba(10, 52, 242, 0.34) 0%,
+    rgba(10, 52, 242, 0) 0%,
+    rgba(10, 52, 242, 0.3) 3%,
     rgba(10, 46, 226, 0.26) ${share(middle(1))},
     rgba(34, 40, 214, 0.2) ${share(middle(2))},
     rgba(4, 58, 170, 0.18) ${share(middle(3))},
@@ -67,14 +62,24 @@ export function SkySpace({ sky }: { sky: Sky }) {
     rgba(0, 0, 4, 0.94) 100%)`;
 
   return (
-    <div ref={ref} className={s.space} aria-hidden="true">
-      <div className={s.light} style={{ background: light }} />
-      <div className={s.galaxy} style={{ top: share(dark - 200) }} />
-      <div className={s.starBox}>
-        {DEPTHS.map((depth, i) => (
-          <div key={depth} className={s.stars} data-layer={i + 1} style={{ "--depth": depth } as CSSProperties} />
+    <>
+      <div className={s.starField} aria-hidden="true">
+        {LAYERS.map((layer, i) => (
+          <div
+            key={layer.tile}
+            ref={(el) => {
+              layers.current[i] = el;
+            }}
+            className={s.stars}
+            data-layer={i + 1}
+            style={{ height: `calc(100% + ${layer.tile}px)` }}
+          />
         ))}
       </div>
-    </div>
+      <div className={s.space} aria-hidden="true">
+        <div className={s.light} style={{ background: light }} />
+        <div className={s.galaxy} style={{ top: share(dark - 200) }} />
+      </div>
+    </>
   );
-}
+});

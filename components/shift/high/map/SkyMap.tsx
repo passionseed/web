@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import type { ReactNode } from "react";
 
 import { moveShip } from "@/app/shift-high/actions";
@@ -9,6 +9,7 @@ import { beltByN, SKILLS, skillById } from "@/lib/content/shift-high";
 import { currentLevels, type SkillGrant } from "@/lib/shift-high/progress";
 import { beltPassage, homeStation } from "@/lib/shift-high/sky";
 
+import { onSkyFrame, trackBox } from "./frame";
 import m from "./map.module.css";
 import s from "./sky.module.css";
 import { pointOf, ShipArt, SKY_FULL, SKY_JOURNEY, SkyDefs, SkyScene, STATION_BY_N, stationKey } from "./SkyScene";
@@ -56,44 +57,81 @@ export function SkyMap({ grants, station, signedIn, initialLayer = "both", owner
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const svgRef = useRef<SVGSVGElement>(null);
-  /** The station in the middle of the screen (or under the mouse): it gets the outline and its skills get names. */
-  const [focus, setFocus] = useState<number>(station ?? 1);
+  /** The sheet's state as of the last render, for handlers that must not change when it does. */
+  const sheet = useRef({ open, snap });
+  useEffect(() => {
+    sheet.current = { open, snap };
+  });
 
   const sky = moons ? SKY_FULL : SKY_JOURNEY;
   const levels = useMemo(() => currentLevels(grants), [grants]);
   const grantAt = useMemo(() => new Map(grants.map((g) => [`${g.skillId}:${g.level}`, g])), [grants]);
   const levelOf = (id: string) => Math.min(levels.get(id) ?? 0, skillById(id)?.levels.length ?? 0);
-  const trainable = (id: string) => ship !== null && Boolean(skillById(id)?.stations.includes(ship));
 
-  // The planet nearest the middle of the screen is the one in focus, checked once per frame while scrolling.
+  /** The station in focus: the one in the middle of the screen, the one under the mouse, or the open sheet's. */
+  const focus = useRef<number>(station ?? 1);
+  /** While a sheet is open, its station holds the focus whatever the scroll says. */
+  const held = useRef<number | null>(null);
+
+  /**
+   * Marks one station (and its moons) as in focus, straight on the elements. Focus changes while
+   * the page scrolls, and a React render of the whole sky per change is what a slow phone feels.
+   */
+  const showFocus = useCallback((n: number) => {
+    focus.current = n;
+    const svg = svgRef.current;
+    if (!svg) return;
+    const on = String(held.current ?? n);
+    for (const el of svg.querySelectorAll<SVGElement>("[data-station]")) el.dataset.focus = el.dataset.station === on ? "true" : "false";
+  }, []);
+
+  // One pass per frame while scrolling: which planet is nearest the middle of the screen, and how
+  // far through each belt the reader is. Nothing is measured here (see frame.ts), and a value is
+  // only written when it changed, so a frame with nothing to do costs nothing.
   useEffect(() => {
     const svg = svgRef.current;
     if (!svg) return;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let frame = 0;
-    const find = () => {
-      frame = 0;
-      const box = svg.getBoundingClientRect();
-      if (!box.width) return;
-      const y = ((window.innerHeight / 2 - box.top) * sky.w) / box.width;
-      const nearest = sky.planets.reduce((best, p) => (Math.abs(p.y - y) < Math.abs(best.y - y) ? p : best));
-      setFocus(nearest.n);
-      // How far through each belt the reader is: its rocks fly past by this (see SkyBelt).
-      for (const belt of sky.belts) {
-        if (still.matches) svg.style.removeProperty(`--t${belt.n}`);
-        else svg.style.setProperty(`--t${belt.n}`, String(beltPassage(belt, y)));
+    const box = trackBox(svg, sky.w);
+    const rocks = new Map(sky.belts.map((belt) => [belt.n, [...svg.querySelectorAll<SVGElement>(`[data-belt="${belt.n}"]`)]]));
+    const passage = new Map<number, number>();
+    let scrolled = false;
+    const stop = onSkyFrame((scrollY, viewH) => {
+      const y = box.skyY(scrollY, viewH);
+      // Not before the first scroll: until then the team's own station keeps the focus.
+      if (scrolled) {
+        const nearest = sky.planets.reduce((best, p) => (Math.abs(p.y - y) < Math.abs(best.y - y) ? p : best));
+        if (nearest.n !== focus.current) showFocus(nearest.n);
       }
+      if (still.matches) return;
+      for (const belt of sky.belts) {
+        const t = beltPassage(belt, y);
+        if (passage.get(belt.n) === t) continue;
+        passage.set(belt.n, t);
+        for (const el of rocks.get(belt.n) ?? []) el.style.setProperty("--t", String(t));
+      }
+    });
+    const onScroll = () => {
+      scrolled = true;
     };
-    const queue = () => {
-      if (!frame) frame = window.requestAnimationFrame(find);
-    };
-    // Not on load: until the reader scrolls, the ship's own station keeps the focus.
-    window.addEventListener("scroll", queue, { passive: true });
+    window.addEventListener("scroll", onScroll, { passive: true, once: true });
     return () => {
-      if (frame) window.cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", queue);
+      stop();
+      box.stop();
+      window.removeEventListener("scroll", onScroll);
     };
-  }, [sky]);
+  }, [sky, showFocus]);
+
+  // Each planet is a place the page likes to rest (see .snap): the browser settles a slow scroll
+  // on the nearest one, so there is always one planet at the focus line. Not while a sheet is
+  // open, when the page is scrolled to show a planet above the sheet instead.
+  useEffect(() => {
+    const root = document.documentElement;
+    root.style.scrollSnapType = open ? "" : "y proximity";
+    return () => {
+      root.style.scrollSnapType = "";
+    };
+  }, [open]);
 
   const close = () => {
     setOpen(false);
@@ -111,12 +149,16 @@ export function SkyMap({ grants, station, signedIn, initialLayer = "both", owner
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
 
-  /** Opens the sheet for a station, a skill or a belt, and scrolls it into the part of the screen the sheet leaves free. */
-  const select = (id: string) => {
+  /**
+   * Opens the sheet for a station, a skill or a belt, and scrolls it into the part of the screen
+   * the sheet leaves free. The rocket flies to it (see SkyShip). Kept the same function for the
+   * sky's whole life, so the sky does not re-render when the sheet moves.
+   */
+  const select = useCallback((id: string) => {
     setSelected(id);
     setSheetId(id);
     setError(null);
-    if (!open || snap === "peek") setSnap("half");
+    if (!sheet.current.open || sheet.current.snap === "peek") setSnap("half");
     setOpen(true);
     const svg = svgRef.current;
     const point = pointOf(sky, id);
@@ -128,7 +170,7 @@ export function SkyMap({ grants, station, signedIn, initialLayer = "both", owner
     if (y > 80 && y < window.innerHeight * (phone ? 0.42 : 0.85)) return;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     window.scrollTo({ top: window.scrollY + y - window.innerHeight * (phone ? 0.24 : 0.4), behavior: still ? "auto" : "smooth" });
-  };
+  }, [sky]);
 
   const place = (n: number) =>
     startTransition(async () => {
@@ -142,8 +184,13 @@ export function SkyMap({ grants, station, signedIn, initialLayer = "both", owner
   const sheetBelt = sheetId?.startsWith("b") ? beltByN(Number(sheetId.slice(1))) : undefined;
   const sheetSkill = sheetId && !sheetStation && !sheetBelt ? skillById(sheetId) : undefined;
   const shipStation = ship ? STATION_BY_N.get(ship) : undefined;
-  // While a sheet is open, its station holds the focus.
-  const shown = sheetStation && selected ? sheetStation.n : selected && sheetSkill ? (homeStation(sheetSkill) ?? focus) : focus;
+
+  // While a sheet is open, its station holds the focus. After every render too: a render of the
+  // sky draws its elements afresh, without the focus written on them.
+  useEffect(() => {
+    held.current = !selected ? null : sheetStation ? sheetStation.n : sheetSkill ? (homeStation(sheetSkill) ?? null) : null;
+    showFocus(focus.current);
+  });
   const label = `แผนที่ SHIFT High: ออกจากโลก ผ่าน 12 สถานีบนดาวจริง 4 ช่วง กับสกิล ${SKILLS.length} อย่าง${ownerName ? ` ของ${ownerName}` : ""}`;
 
   return (
@@ -196,10 +243,6 @@ export function SkyMap({ grants, station, signedIn, initialLayer = "both", owner
               <i className={s.swatch} data-kind="on" />
               เลเวลที่ได้แล้ว
             </span>
-            <span>
-              <i className={s.swatch} data-kind="next" />
-              ฝึกต่อได้ที่สถานีของยาน
-            </span>
           </p>
         )}
       </div>
@@ -216,8 +259,12 @@ export function SkyMap({ grants, station, signedIn, initialLayer = "both", owner
           role="group"
           aria-label={label}
         >
-          <SkyScene sky={sky} levels={levels} ship={ship} selected={selected} focus={shown} here={ownerName ? "ยานอยู่ที่นี่" : "ยานเราอยู่ที่นี่"} onSelect={select} onFocus={setFocus} />
+          <SkyScene sky={sky} levels={levels} ship={ship} selected={selected} here={ownerName ? "ยานอยู่ที่นี่" : "ยานเราอยู่ที่นี่"} onSelect={select} onFocus={showFocus} />
         </svg>
+        {/* Where the page likes to rest: one invisible mark at each planet's height. */}
+        {sky.planets.map((p) => (
+          <i key={p.n} className={s.snap} style={{ top: `${((p.y / sky.h) * 100).toFixed(3)}%` }} />
+        ))}
       </div>
 
       {slot && <div className={s.slot}>{slot}</div>}
@@ -233,7 +280,7 @@ export function SkyMap({ grants, station, signedIn, initialLayer = "both", owner
           sheetStation ? (
             <StationHead station={sheetStation} />
           ) : sheetSkill ? (
-            <SkillHead skill={sheetSkill} level={levelOf(sheetSkill.id)} trainable={trainable(sheetSkill.id)} />
+            <SkillHead skill={sheetSkill} level={levelOf(sheetSkill.id)} />
           ) : sheetBelt ? (
             <BeltHead belt={sheetBelt} />
           ) : null
@@ -243,7 +290,6 @@ export function SkyMap({ grants, station, signedIn, initialLayer = "both", owner
           <StationBody
             station={sheetStation}
             levels={levels}
-            shipAt={ship}
             onSkill={select}
             ship={
               ownerName ? null : signedIn ? (

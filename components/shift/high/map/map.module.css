@@ -8,7 +8,6 @@
   --soft: #c3caee;
   --line: rgba(255, 255, 255, 0.16);
   --gold: #ffd34d;
-  --next: #6fd0ff;
   --navy: #06166a;
   --ember: #ff8a1f;
   position: relative;
@@ -104,3 +103,8 @@
   cursor: pointer; transition: background 0.18s, color 0.18s, transform 0.1s; }
 .segment:active { transform: scale(0.96); }
 .segment[data-on="true"] { background: #fff; color: var(--navy); font-weight: 600; }
+
+/* The grain is blended over the whole page, which a slow phone pays for on every scrolled frame. Phones go without. */
+@media (max-width: 899px) {
+  .grain { display: none; }
+}

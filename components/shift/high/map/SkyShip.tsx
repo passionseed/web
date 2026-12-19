@@ -1,93 +1,133 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { memo, useEffect, useRef } from "react";
 
-import { beltWeave, orbitRadius, shipPose, type Sky } from "@/lib/shift-high/sky";
+import { beltField, beltWeave, orbitRadius, parkPose, shipPose, type Sky } from "@/lib/shift-high/sky";
 
+import { onSkyFrame, requestSkyFrame, trackBox } from "./frame";
 import s from "./sky.module.css";
 
-/** The ship's drawn length in sky units; its art is 280 by 80, nose to the right. */
-const SHIP_W = 58;
-const SCALE = SHIP_W / 280;
 /** How much of the gap to where it should be the ship closes each frame: enough to smooth a phone's momentum scroll. */
-const EASE = 0.2;
+const EASE = 0.18;
+
+type Spot = { x: number; y: number; heading: number };
+
+/** Where the rocket goes for a tapped station, skill or belt: into the planet's orbit, beside the moon, or onto the gate. */
+function spotFor(sky: Sky, id: string | null): Spot | null {
+  if (!id) return null;
+  const moon = sky.moons.find((m) => m.id === id);
+  // Just left of the moon, nose toward it.
+  if (moon) return { x: moon.x - 34, y: moon.y, heading: 0 };
+  const n = Number(id.slice(1));
+  if (id.startsWith("s")) {
+    const planet = sky.planets.find((p) => p.n === n);
+    return planet ? parkPose(planet) : null;
+  }
+  if (id.startsWith("b")) {
+    const belt = sky.belts.find((b) => b.n === n);
+    return belt ? { x: beltField(belt).x - 70, y: beltField(belt).y - 34, heading: 30 } : null;
+  }
+  return null;
+}
 
 /**
- * The rocket travels with the reader. It sits on the route at the point that is in the middle of
- * the screen, so scrolling down flies it outward (once round each planet, a slingshot to the next,
- * a weave through each belt, always facing the way it goes) and scrolling up flies it back.
- *
- * Where the team really is stays marked: a small beacon parked in that planet's orbit.
- *
- * The flight is moved straight on the element with a transform, once per frame, eased toward where
- * the scroll says it should be. Readers who ask for less motion get the rocket parked at the team's
- * station (or at Earth when there is none), and a beacon that does not circle.
+ * The rocket, drawn flat like the planets (the map's own rocket: white hull, red nose and fins),
+ * so it needs no filter to show on a dark sky. Its middle is at (0, 0) and its nose points along +x.
  */
-export function SkyShip({ sky, station, artId }: { sky: Sky; station: number | null; artId: string }) {
+function Craft() {
+  return (
+    <g>
+      <path d="M-20 -3.6 L -33 0 L -20 3.6 Z" fill="#ffd34d" />
+      <path d="M-20 -2 L -27 0 L -20 2 Z" fill="#fff6cf" />
+      <path d="M-21 -5 L -28 -14 L -17 -14 L -8 -5 Z M-21 5 L -28 14 L -17 14 L -8 5 Z" fill="#f5132f" />
+      <path d="M-21 -6.5 H 6 C 15 -6.5, 21 -3, 25 0 C 21 3, 15 6.5, 6 6.5 H -21 Z" fill="#f4f6ff" />
+      <path d="M-21 0 H 25 C 21 3, 15 6.5, 6 6.5 H -21 Z" fill="#c9d1ee" />
+      <path d="M9 -6.3 C 16 -6, 21 -3, 25 0 C 21 3, 16 6, 9 6.3 Z" fill="#f5132f" />
+      <circle cx={0} cy={0} r={4.2} fill="#06166a" />
+      <circle cx={0} cy={0} r={2.7} fill="#5b82f0" />
+    </g>
+  );
+}
+
+/**
+ * The rocket travels with the reader: it sits on the route at the point that is in the middle of
+ * the screen, so scrolling flies it out and back (round each planet, weaving through each belt,
+ * facing the way it goes). Tap a station, a skill or a belt and it flies there instead and waits,
+ * so it is always where the open sheet is talking about. Where the team really is stays marked by
+ * a small lamp in that planet's orbit.
+ *
+ * One transform per frame, written straight on the element and eased; no React render while it
+ * moves. Readers who ask for less motion get the rocket parked at the team's station (or Earth).
+ */
+export const SkyShip = memo(function SkyShip({ sky, station, goto }: { sky: Sky; station: number | null; goto: string | null }) {
   const flying = useRef<SVGGElement>(null);
   const home = sky.planets.find((p) => p.n === station);
-  const base = home ?? sky.planets[0];
-  // Parked: half way round its planet. Also where it is drawn before the first scroll is measured.
-  const rest = shipPose(sky.planets, base.y + 9999, base.n);
+  const rest = parkPose(home ?? sky.planets[0]);
+  const target = useRef<Spot | null>(null);
+
+  useEffect(() => {
+    target.current = spotFor(sky, goto);
+    requestSkyFrame();
+  }, [sky, goto]);
 
   useEffect(() => {
     const el = flying.current;
     const svg = el?.ownerSVGElement;
     if (!el || !svg) return;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let frame = 0;
-    let at: number | null = null;
-    const step = () => {
-      frame = 0;
+    const box = trackBox(svg, sky.w);
+    const parked = parkPose(sky.planets.find((p) => p.n === station) ?? sky.planets[0]);
+    let at: Spot | null = null;
+    const write = (p: Spot) => {
+      el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) rotate(${p.heading.toFixed(1)}deg)`;
+    };
+    const stop = onSkyFrame((scrollY, viewH) => {
+      const sent = target.current;
       if (still.matches) {
-        el.setAttribute("transform", `translate(${rest.x} ${rest.y}) rotate(${rest.heading})`);
-        at = null;
+        at = sent ?? parked;
+        write(at);
         return;
       }
-      const box = svg.getBoundingClientRect();
-      if (!box.width) return;
-      // The point of the sky that is in the middle of the screen.
-      const want = ((window.innerHeight / 2 - box.top) * sky.w) / box.width;
-      at = at === null ? want : at + (want - at) * EASE;
-      const pose = shipPose(sky.planets, at);
-      // Inside a belt it drifts from side to side, picking its way between the rocks.
-      const weave = pose.orbiting ? 0 : beltWeave(sky.belts, pose.y);
-      el.setAttribute("transform", `translate(${(pose.x + weave).toFixed(1)} ${pose.y.toFixed(1)}) rotate(${(pose.heading - weave * 1.2).toFixed(1)})`);
-      // Keep going until it has caught up with the scroll.
-      if (Math.abs(want - at) > 0.5) frame = window.requestAnimationFrame(step);
-    };
-    const queue = () => {
-      if (!frame) frame = window.requestAnimationFrame(step);
-    };
-    queue();
-    window.addEventListener("scroll", queue, { passive: true });
-    window.addEventListener("resize", queue);
-    still.addEventListener("change", queue);
+      let want: Spot;
+      if (sent) want = sent;
+      else {
+        const pose = shipPose(sky.planets, box.skyY(scrollY, viewH));
+        // Inside a belt it drifts from side to side, picking its way between the rocks.
+        const weave = pose.orbiting ? 0 : beltWeave(sky.belts, pose.y);
+        want = { x: pose.x + weave, y: pose.y, heading: pose.heading - weave * 1.2 };
+      }
+      if (!at) at = want;
+      const dx = want.x - at.x;
+      const dy = want.y - at.y;
+      const far = Math.hypot(dx, dy);
+      // On its way somewhere it faces where it is going; once there it turns to its resting heading.
+      const face = far > 14 ? (Math.atan2(dy, dx) * 180) / Math.PI : want.heading;
+      const turn = ((face - at.heading + 540) % 360) - 180;
+      at = { x: at.x + dx * EASE, y: at.y + dy * EASE, heading: at.heading + turn * 0.25 };
+      write(at);
+      if (far > 0.5 || Math.abs(turn) > 1) requestSkyFrame();
+    });
+    still.addEventListener("change", requestSkyFrame);
     return () => {
-      if (frame) window.cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", queue);
-      window.removeEventListener("resize", queue);
-      still.removeEventListener("change", queue);
+      stop();
+      box.stop();
+      still.removeEventListener("change", requestSkyFrame);
     };
-  }, [sky, rest.x, rest.y, rest.heading]);
+  }, [sky, station]);
 
   return (
     <g className={s.ship} aria-hidden="true">
       {home && (
-        // The team's station: a lamp on a short mast, going slowly round the planet.
-        <g transform={`translate(${home.x} ${home.y})`}>
-          <g className={s.orbiting}>
-            <g transform={`translate(${-orbitRadius(home)} 0)`}>
-              <circle className={s.beaconHalo} r={9} />
-              <circle className={s.beacon} r={5} />
-              <circle className={s.beaconCore} r={2.2} />
-            </g>
-          </g>
+        // The team's station: a lamp in the planet's orbit.
+        <g transform={`translate(${home.x + orbitRadius(home) * 0.707} ${home.y - orbitRadius(home) * 0.707})`}>
+          <circle className={s.beaconHalo} r={9} />
+          <circle className={s.beacon} r={5} />
+          <circle className={s.beaconCore} r={2.2} />
         </g>
       )}
-      <g ref={flying} transform={`translate(${rest.x} ${rest.y}) rotate(${rest.heading})`}>
-        <use href={`#${artId}`} x={-140 * SCALE} y={-40 * SCALE} width={SHIP_W} height={80 * SCALE} />
+      <g ref={flying} className={s.craft} style={{ transform: `translate(${rest.x}px, ${rest.y}px) rotate(${rest.heading}deg)` }}>
+        <Craft />
       </g>
     </g>
   );
-}
+});

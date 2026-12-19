@@ -291,3 +291,9 @@ export function beltWeave(belts: SkyBelt[], y: number): number {
   }
   return 0;
 }
+
+/** Where the ship waits when it has been sent to a planet: in its orbit, on the left, clear of the moons. */
+export function parkPose(planet: Orbited): ShipPose {
+  // A tenth of the way round the orbit is its left side, heading down the page.
+  return onOrbit(planet, 0.1);
+}

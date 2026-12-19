@@ -1,3 +1,4 @@
+import { memo } from "react";
 import type { CSSProperties, KeyboardEvent } from "react";
 
 import type { Belt } from "@/lib/content/shift-high";
@@ -10,8 +11,8 @@ import { wrapText } from "./text";
 /**
  * Crossing a belt is a short flight through a field of debris, not a strip of wallpaper.
  *
- * Every rock has a depth. As the belt climbs the screen, a number --t goes from 0 to 1 (set once
- * per frame by SkyMap), and each rock is scaled about the field's centre by 1 / (1.03 - depth * t):
+ * Every rock has a depth. As the belt climbs the screen, a number --t goes from 0 to 1 (set by
+ * SkyMap on this belt's own rocks, only while it is passing), and each rock is scaled about the field's centre by 1 / (1.03 - depth * t):
  * far rocks barely move, near ones swell and fly off past the screen's edges, as they would past a
  * camera. The field is thickest round the gate, a checkpoint ring on the route, and the gate's
  * words sit just below it on clear sky: no rock starts there, and the near rocks only start above
@@ -97,31 +98,32 @@ function routeX(sky: Sky, y: number): number {
   return best.x;
 }
 
-function Rocks({ box, cx, cy, planes }: { box: BeltBox; cx: number; cy: number; planes: number[] }) {
-  const look = LOOK[box.n] ?? LOOK[1];
+/**
+ * One plane of a belt's rocks. Memoised: the rocks never change, so a tap elsewhere costs nothing here.
+ * The far plane is drawn still (it would move by a hair); the other two take --t from their group,
+ * which SkyMap writes only while that belt is on its way past.
+ */
+const Rocks = memo(function Rocks({ n, cx, cy, plane }: { n: number; cx: number; cy: number; plane: number }) {
+  const look = LOOK[n] ?? LOOK[1];
+  const moves = plane > 0;
   return (
-    <g aria-hidden="true" className={s.rocks} opacity={look.alpha}>
-      {planes.map((plane) => (
-        <g key={PLANES[plane].key} opacity={PLANES[plane].alpha}>
-          {scatter(box.n, cx, cy, plane).map((rock, k) => (
-            <g
-              key={k}
-              className={s.rock}
-              style={
-                {
-                  // Scaled about the field's centre: the nearer the rock, the faster it grows and leaves.
-                  transform: `translate(${cx}px, ${cy}px) scale(calc(1 / (1.03 - var(--t${box.n}, 0.3) * ${rock.depth}))) translate(${-cx}px, ${-cy}px)`,
-                } as CSSProperties
-              }
-            >
-              <BeltRock belt={box.n as 1 | 2 | 3} x={rock.x} y={rock.y} size={rock.size} turn={rock.turn} variant={rock.variant} />
-            </g>
-          ))}
+    <g aria-hidden="true" className={s.rocks} opacity={look.alpha * PLANES[plane].alpha} data-belt={moves ? n : undefined}>
+      {scatter(n, cx, cy, plane).map((rock, k) => (
+        <g
+          key={k}
+          style={
+            moves
+              ? // Scaled about the field's centre: the nearer the rock, the faster it grows and leaves.
+                ({ transform: `translate(${cx}px, ${cy}px) scale(calc(1 / (1.03 - var(--t, 0.3) * ${rock.depth}))) translate(${-cx}px, ${-cy}px)` } as CSSProperties)
+              : undefined
+          }
+        >
+          <BeltRock belt={n as 1 | 2 | 3} x={rock.x} y={rock.y} size={rock.size} turn={rock.turn} variant={rock.variant} />
         </g>
       ))}
     </g>
   );
-}
+});
 
 /** The far and middle rocks, the gate and its words. Drawn under the ship. */
 export function SkyBelt({ sky, box, belt, selected, onSelect }: { sky: Sky; box: BeltBox; belt: Belt; selected: boolean; onSelect: () => void }) {
@@ -137,7 +139,8 @@ export function SkyBelt({ sky, box, belt, selected, onSelect }: { sky: Sky; box:
 
   return (
     <g>
-      <Rocks box={box} cx={field.x} cy={field.y} planes={[0, 1]} />
+      <Rocks n={box.n} cx={field.x} cy={field.y} plane={0} />
+      <Rocks n={box.n} cx={field.x} cy={field.y} plane={1} />
       <g
         className={s.belt}
         role="button"
@@ -177,7 +180,7 @@ export function SkyBelt({ sky, box, belt, selected, onSelect }: { sky: Sky; box:
 /** The near rocks. Drawn over the ship, so it weaves between the two. */
 export function SkyBeltFront({ box }: { box: BeltBox }) {
   const field = beltField(box);
-  return <Rocks box={box} cx={field.x} cy={field.y} planes={[2]} />;
+  return <Rocks n={box.n} cx={field.x} cy={field.y} plane={2} />;
 }
 
 /**
@@ -185,7 +188,7 @@ export function SkyBeltFront({ box }: { box: BeltBox }) {
  * Jupiter, one bright star by Uranus, and past the Kuiper belt lost among the other stars.
  * Flat circles only, like the planets.
  */
-export function SkySuns({ sky }: { sky: Sky }) {
+export const SkySuns = memo(function SkySuns({ sky }: { sky: Sky }) {
   const SIZE: Record<number, number> = { 1: 62, 2: 20, 3: 6 };
   return (
     <g aria-hidden="true">
@@ -209,4 +212,4 @@ export function SkySuns({ sky }: { sky: Sky }) {
       })}
     </g>
   );
-}
+});

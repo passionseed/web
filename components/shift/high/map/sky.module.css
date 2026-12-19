@@ -6,7 +6,9 @@
  * phone and is a panel on the right from 900px.
  */
 .defs { position: absolute; }
+/* The card shows the rocket still: its flicker and blink would repaint blurred art on every frame. */
 .shipArt { overflow: visible; }
+.shipArt * { animation: none !important; }
 
 /* ---- my ship: the first thing on the page */
 .mine { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 76px; margin: 0 0 16px; padding: 12px 16px 12px 8px;
@@ -33,7 +35,6 @@ button.mine:active { transform: scale(0.98); background: #dfe5ff; }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .swatch { width: 16px; height: 4px; border-radius: 2px; flex: none; }
 .swatch[data-kind="on"] { background: var(--gold); }
-.swatch[data-kind="next"] { background: var(--next); }
 .hint { margin: 12px 0 0; }
 .hint em { font-style: normal; color: var(--gold); }
 .slot { margin: 28px 0 0; padding-top: 20px; border-top: 1px solid var(--line); }
@@ -41,37 +42,37 @@ button.mine:active { transform: scale(0.98); background: #dfe5ff; }
 
 /* ---- the sky: one long page, the sun at the top and the 12 planets leading away from it */
 .stage { position: relative; margin: 14px -20px 0; }
+.sky { display: block; width: 100%; height: auto; overflow: visible; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
 .sky { position: relative; }
+/* Where the page likes to rest: one mark per planet, level with it (see SkyMap). */
+.snap { position: absolute; left: 0; width: 1px; height: 1px; pointer-events: none; scroll-snap-align: center; }
 
-/* ---- space behind it: light that changes at each belt, and three layers of stars that drift apart */
-.space { position: absolute; inset: 0 -100vw; z-index: -1; pointer-events: none; }
+/* ---- space behind it: one smooth blend of light, and three layers of stars that drift apart */
+.space { position: absolute; inset: 0; z-index: -1; pointer-events: none; contain: strict; }
 /* The dark of the last zone carries on to the foot of the page. */
-.space::after { content: ""; position: absolute; top: 100%; left: 0; right: 0; height: 1200px; background: rgba(0, 0, 4, 0.94); }
-.starBox { position: absolute; inset: 0; overflow: hidden; overflow: clip; }
-.light { position: absolute; inset: 0; mask-image: linear-gradient(to bottom, transparent 0, #000 120px); }
-/* Past the Kuiper belt the sky is dark enough to see the galaxy: a faint band of far stars. */
-.galaxy { position: absolute; left: 0; right: 0; bottom: 0; opacity: 0.9;
-  background:
-    linear-gradient(118deg, rgba(160, 150, 255, 0) 38%, rgba(160, 150, 255, 0.1) 46%, rgba(255, 236, 214, 0.16) 50%, rgba(160, 150, 255, 0.1) 54%, rgba(160, 150, 255, 0) 62%),
-    radial-gradient(circle at 20% 30%, rgba(255, 255, 255, 0.7) 0, rgba(255, 255, 255, 0.7) 0.6px, transparent 1.1px) 0 0 / 46px 46px,
-    radial-gradient(circle at 70% 60%, rgba(220, 225, 255, 0.6) 0, rgba(220, 225, 255, 0.6) 0.5px, transparent 1px) 0 0 / 34px 34px,
-    radial-gradient(circle at 45% 85%, rgba(255, 240, 225, 0.6) 0, rgba(255, 240, 225, 0.6) 0.5px, transparent 1px) 0 0 / 58px 58px;
-  mask-image: linear-gradient(118deg, transparent 36%, #000 47%, #000 53%, transparent 64%), linear-gradient(to bottom, transparent 0, #000 620px);
-  mask-composite: intersect; }
-/* A layer scrolls slower than the page by its --depth, so it starts above the sky by as much as it will fall behind. */
-.stars { position: absolute; left: 0; right: 0; top: calc(var(--depth) * -100%); height: calc((1 + var(--depth)) * 100%);
-  transform: translate3d(0, calc(var(--passed, 0px) * var(--depth)), 0); will-change: transform; }
+.stage::after { content: ""; position: absolute; top: 100%; left: -100vw; right: -100vw; height: 1200px; z-index: -1; background: rgba(0, 0, 4, 0.94); pointer-events: none; }
+.light { position: absolute; inset: 0; }
+/* Past the Kuiper belt the sky is dark enough to see the galaxy: a faint band across it. */
+.galaxy { position: absolute; left: 0; right: 0; bottom: 0;
+  background: linear-gradient(118deg, rgba(160, 150, 255, 0) 38%, rgba(160, 150, 255, 0.1) 46%, rgba(255, 236, 214, 0.16) 50%, rgba(160, 150, 255, 0.1) 54%, rgba(160, 150, 255, 0) 62%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 620px); }
+/*
+ * The stars: three layers pinned to the screen, each one screen tall plus one repeat of its pattern.
+ * A script slides each up by its own share of the scroll and back by a repeat when it gets there,
+ * so a phone only ever holds three screen-sized layers however long the sky is.
+ */
+.starField { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; contain: strict; }
+.stars { position: absolute; left: 0; right: 0; top: 0; will-change: transform; }
 .stars[data-layer="1"] { background:
-    radial-gradient(circle at 18% 22%, #fff 0, #fff 1.3px, transparent 2px) 0 0 / 520px 610px,
-    radial-gradient(circle at 76% 64%, rgba(210, 222, 255, 0.95) 0, rgba(210, 222, 255, 0.95) 1.5px, transparent 2.3px) 0 0 / 640px 470px; }
+    radial-gradient(circle at 18% 22%, #fff 0, #fff 1.3px, transparent 2px) 0 0 / 520px 600px,
+    radial-gradient(circle at 76% 64%, rgba(210, 222, 255, 0.95) 0, rgba(210, 222, 255, 0.95) 1.5px, transparent 2.3px) 0 0 / 640px 300px; }
 .stars[data-layer="2"] { background:
     radial-gradient(circle at 32% 70%, rgba(255, 255, 255, 0.8) 0, rgba(255, 255, 255, 0.8) 0.9px, transparent 1.5px) 0 0 / 290px 330px,
-    radial-gradient(circle at 84% 18%, rgba(255, 226, 232, 0.7) 0, rgba(255, 226, 232, 0.7) 1px, transparent 1.6px) 0 0 / 370px 250px; }
+    radial-gradient(circle at 84% 18%, rgba(255, 226, 232, 0.7) 0, rgba(255, 226, 232, 0.7) 1px, transparent 1.6px) 0 0 / 370px 165px; }
 .stars[data-layer="3"] { background:
     radial-gradient(circle at 12% 40%, rgba(255, 255, 255, 0.55) 0, rgba(255, 255, 255, 0.55) 0.6px, transparent 1.1px) 0 0 / 130px 170px,
-    radial-gradient(circle at 62% 82%, rgba(200, 215, 255, 0.5) 0, rgba(200, 215, 255, 0.5) 0.6px, transparent 1.1px) 0 0 / 190px 110px,
-    radial-gradient(circle at 88% 12%, rgba(255, 255, 255, 0.45) 0, rgba(255, 255, 255, 0.45) 0.5px, transparent 1px) 0 0 / 90px 140px; }
-.sky { display: block; width: 100%; height: auto; overflow: visible; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+    radial-gradient(circle at 62% 82%, rgba(200, 215, 255, 0.5) 0, rgba(200, 215, 255, 0.5) 0.6px, transparent 1.1px) 0 0 / 190px 85px; }
+
 .hit { fill: transparent; }
 /* The way the ship flies: there, but never louder than the planets. */
 .route { fill: none; stroke: #fff; stroke-width: 1.2; stroke-dasharray: 0.5 7; stroke-linecap: round; opacity: 0.3; }
@@ -83,7 +84,6 @@ button.mine:active { transform: scale(0.98); background: #dfe5ff; }
 .gateBack { fill: #5b82f0; }
 .gateLamp { fill: var(--gold); }
 .rocks { pointer-events: none; }
-.rock { will-change: transform; }
 .beltAsk { fill: #fff; font-size: 17px; font-weight: 600; }
 .beltLine { fill: var(--soft); font-size: 13.5px; }
 .beltGate { fill: #fff; font-size: 13.5px; }
@@ -92,29 +92,35 @@ button.mine:active { transform: scale(0.98); background: #dfe5ff; }
 .station, .star, .ship { transition: opacity 0.2s; }
 .station { cursor: pointer; outline: none; }
 .orbit { fill: none; stroke: rgba(255, 255, 255, 0.16); stroke-width: 1; pointer-events: none; }
-.station .ring { fill: none; stroke: transparent; stroke-width: 2.5; transition: stroke 0.2s; }
+.station .ring { fill: none; stroke: transparent; stroke-width: 3.5; transition: stroke 0.2s; }
 .station .node { fill: #fff; transition: fill 0.15s; }
 .stationNum { font-size: 13.5px; font-weight: 600; fill: var(--navy); pointer-events: none; }
 .stationName { fill: #fff; font-size: 16px; font-weight: 600; }
 .stationSub { fill: var(--soft); font-size: 12.5px; }
-/* In focus, like a selection in a game: a clean white outline, full brightness, and its skills named. */
-.station[data-focus="false"]:not([data-hl="true"]) { opacity: 0.6; }
+/*
+ * In focus, like a selection in a game: the planet in the middle of the screen stands forward with
+ * a clean white outline and its skills named; every other planet steps well back. Before the first
+ * focus is written (no data-focus yet) nothing is dimmed.
+ */
+.globe { transform-box: fill-box; transform-origin: center; transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.station[data-focus="true"] .globe { transform: scale(1.08); }
 .station[data-focus="true"] .ring, .station:focus-visible .ring { stroke: #fff; }
+.station[data-focus="false"]:not([data-hl="true"]) { opacity: 0.42; }
 .station[data-hl="true"] .ring { stroke: rgba(255, 255, 255, 0.6); }
-.star[data-focus="false"]:not([data-hl="true"]) { opacity: 0.5; }
+.star[data-focus="false"]:not([data-hl="true"]) { opacity: 0.32; }
 .star .starName { transition: opacity 0.2s; }
 .star[data-focus="false"]:not([data-hl="true"]) .starName { opacity: 0; }
+.station:not([data-focus="true"]) .here { display: none; }
 .station[data-sel="true"] .node { fill: var(--gold); }
 .station[data-sel="true"] .ring { stroke: var(--gold); }
 .station:active .node { fill: #dfe5ff; }
-/* The team's station is marked by a lamp that circles its planet. */
-.orbiting { animation: orbit 22s linear infinite; }
+/* The team's station is marked by a lamp in its planet's orbit; the rocket is flat art and needs no filter. */
 .beacon { fill: var(--gold); }
 .beaconHalo { fill: var(--gold); opacity: 0.25; }
 .beaconCore { fill: #fff6cf; }
 .here { fill: var(--gold); font-size: 13.5px; font-weight: 600; }
-@keyframes orbit { to { transform: rotate(-360deg); } }
-.ship { pointer-events: none; filter: drop-shadow(0 0 0.8px rgba(255, 255, 255, 0.95)) drop-shadow(0 0 0.8px rgba(255, 255, 255, 0.8)); }
+.ship { pointer-events: none; }
+.craft { will-change: transform; }
 
 .star, .badge { color: #b4bdf0; }
 .star { cursor: pointer; outline: none; }
@@ -125,37 +131,30 @@ button.mine:active { transform: scale(0.98); background: #dfe5ff; }
 .seg { fill: none; stroke: rgba(255, 255, 255, 0.3); stroke-width: 3; }
 .badge .seg { stroke-width: 3.4; }
 .seg[data-state="on"] { stroke: var(--gold); }
-.seg[data-state="next"] { stroke: var(--next); }
 .starName { fill: #e3e7ff; font-size: 13.5px; font-weight: 500; }
 .star[data-has="true"] .starName { fill: #fff; font-weight: 600; }
 .star[data-sel="true"] .starName { fill: #fff; font-weight: 600; }
 
-/* ---- rows in the sheet */
-.rows { list-style: none; margin: 0; padding: 0; }
-.rows li { border-bottom: 1px solid var(--line); }
-.row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 4px; border: 0; border-radius: 12px; background: none;
-  color: #fff; font: inherit; text-align: left; cursor: pointer; transition: background 0.15s, transform 0.1s; }
-.row:active { background: rgba(255, 255, 255, 0.08); transform: scale(0.985); }
-.rowText { flex: 1; min-width: 0; display: grid; line-height: 1.55; }
-.rowText b { font-weight: 600; }
-.rowText small { color: var(--soft); font-size: 14px; line-height: 1.6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.count { flex: none; color: var(--soft); font-size: 15px; font-variant-numeric: tabular-nums; }
+/* ---- small shared pieces */
+.count { flex: none; color: var(--soft); font-size: 14px; font-variant-numeric: tabular-nums; }
 .badge { flex: none; }
 .stationNo { flex: none; display: grid; place-items: center; width: 40px; height: 40px; margin: 0 2px; border-radius: 50%; background: #fff; color: var(--navy);
   font-weight: 600; font-size: 18px; line-height: 1; }
 
-/* ---- detail sheet: rises from the bottom on a phone and rests at three heights */
-.sheet { position: fixed; inset: auto 0 0 0; z-index: 40; display: flex; flex-direction: column; height: var(--sheet-h, 50vh); max-height: calc(100% - 56px);
-  background: #030a3a; border-top: 1px solid var(--line); border-radius: 22px 22px 0 0; box-shadow: 0 -14px 40px rgba(0, 2, 20, 0.55);
-  transform: translateY(105%); visibility: hidden;
-  transition: transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1), height 0.32s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s 0.32s; }
-.sheet[data-open="true"] { transform: none; visibility: visible;
-  transition: transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1), height 0.32s cubic-bezier(0.2, 0.8, 0.2, 1); }
+/*
+ * ---- detail sheet. On a phone it is always its full height and is only slid by a transform
+ * (--sheet-y is how far down it rests), so moving it never lays out or repaints what is in it.
+ */
+.sheet { position: fixed; inset: auto 0 0 0; z-index: 40; display: flex; flex-direction: column; height: var(--sheet-full, calc(100vh - 56px));
+  background: #030a3a; border-top: 1px solid var(--line); border-radius: 22px 22px 0 0; box-shadow: 0 -10px 28px rgba(0, 2, 20, 0.5);
+  transform: translate3d(0, 104%, 0); visibility: hidden; will-change: transform; contain: layout paint style;
+  transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s 0.3s; }
+.sheet[data-open="true"] { transform: translate3d(0, var(--sheet-y, 50%), 0); visibility: visible; transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .sheet[data-drag="true"] { transition: none; }
 .grab { flex: none; touch-action: none; cursor: grab; padding: 0 20px 12px; }
 .handle { display: grid; place-items: center; width: 100%; height: 28px; padding: 0; border: 0; background: none; cursor: pointer; }
-.handle i { width: 44px; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.38); transition: background 0.15s, width 0.15s; }
-.handle:active i { background: #fff; width: 52px; }
+.handle i { width: 44px; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.38); }
+.handle:active i { background: #fff; }
 .head { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
 .headMain { display: flex; gap: 12px; align-items: center; min-width: 0; }
 .sheetTitle { margin: 0; font-size: 21px; font-weight: 600; line-height: 1.45; }
@@ -163,18 +162,52 @@ button.mine:active { transform: scale(0.98); background: #dfe5ff; }
 .close { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: -4px -8px 0 0; border: 0; border-radius: 50%;
   background: rgba(255, 255, 255, 0.1); color: #fff; cursor: pointer; transition: transform 0.1s, background 0.15s; }
 .close:active { transform: scale(0.9); background: rgba(255, 255, 255, 0.22); }
+/* The part of the sheet that hangs below the screen is padded out, so the last block can always be scrolled into view. */
 .sheetBody { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
-  padding: 4px 20px calc(28px + env(safe-area-inset-bottom)); }
+  padding: 2px 14px calc(var(--sheet-y, 0px) + 28px + env(safe-area-inset-bottom)); }
 /* Resting on its title, the sheet shows only its title. */
 .sheet[data-snap="peek"][data-drag="false"] .sheetBody { visibility: hidden; }
-.sub { margin: 28px 0 6px; font-size: 14px; font-weight: 600; color: var(--soft); }
+
+/*
+ * Blocks: each part of a sheet is its own flat surface, with an icon on the left to jump to, a short
+ * label, and its content. One surface per block, never one inside another.
+ */
+.block { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 0 12px; margin: 0 0 10px; padding: 14px 16px 15px 14px; border-radius: 18px;
+  background: rgba(255, 255, 255, 0.07); }
+.blockIcon { margin-top: 1px; color: var(--soft); }
+.blockLabel { margin: 0 0 4px; font-size: 14px; font-weight: 600; line-height: 1.6; color: var(--soft); }
+/* The goal is the one block that stands out: read it first. */
+.block[data-kind="goal"] { background: #fff; color: var(--navy); }
+.block[data-kind="goal"] .blockIcon, .block[data-kind="goal"] .blockLabel { color: #2c3a8c; }
+.hero { margin: 0; font-size: 19px; font-weight: 600; line-height: 1.6; }
+.brief { margin: 0; line-height: 1.65; }
+.brief[data-open="false"] { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.more { margin: 2px 0 -8px -8px; min-height: 40px; padding: 0 8px; border: 0; border-radius: 10px; background: none; color: var(--soft); font: inherit; font-size: 14px;
+  font-weight: 600; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; transition: transform 0.1s; }
+.more:active { transform: scale(0.96); }
 .ask { margin: 0; font-size: 16px; line-height: 1.65; }
-.checks { margin: 0; padding-left: 20px; list-style: disc; }
-.checks li { line-height: 1.65; }
-.checks li + li { margin-top: 4px; }
-.wideBtn { width: 100%; margin: 28px 0 10px; }
-.shipRow { margin: 22px 0 0; }
-.goRow { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; }
+/* The checks to clear a station: real boxes to tick, a line each. */
+.checks { list-style: none; margin: 0; padding: 0; }
+.checks label { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 0 10px; align-items: start; min-height: 44px; padding: 6px 0; line-height: 1.6; cursor: pointer; }
+.checks input { position: absolute; opacity: 0; width: 26px; height: 26px; margin: 0; }
+.box { display: grid; place-items: center; width: 24px; height: 24px; margin-top: 1px; border-radius: 7px; box-shadow: inset 0 0 0 2px currentColor; color: var(--navy);
+  transition: background 0.15s, transform 0.1s; }
+.box svg { opacity: 0; color: #fff; transition: opacity 0.15s; }
+.checks input:checked + .box { background: var(--navy); }
+.checks input:checked + .box svg { opacity: 1; }
+.checks input:focus-visible + .box { outline: 2px solid #5b82f0; outline-offset: 2px; }
+.checks label:active .box { transform: scale(0.9); }
+/* Skills as tiles: each its own surface, two to a row. */
+.tilesLabel { margin: 16px 0 8px 4px; font-size: 14px; font-weight: 600; color: var(--soft); }
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0 0 10px; }
+.tile { display: grid; grid-template-columns: 40px minmax(0, 1fr); grid-template-rows: auto auto; gap: 0 10px; align-items: center; min-height: 68px; padding: 10px 12px;
+  border: 0; border-radius: 16px; background: rgba(255, 255, 255, 0.07); color: #fff; font: inherit; text-align: left; cursor: pointer;
+  transition: background 0.15s, transform 0.1s; }
+.tile .badge { grid-row: 1 / 3; }
+.tileName { font-weight: 600; font-size: 15px; line-height: 1.45; align-self: end; }
+.tile .count { align-self: start; }
+.tile:active { background: rgba(255, 255, 255, 0.14); transform: scale(0.97); }
+.shipRow { margin: 16px 0 0; }
 .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 22px; border: 0; border-radius: 999px;
   background: #fff; color: var(--navy); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer;
   transition: transform 0.1s, opacity 0.15s, background 0.15s; }
@@ -182,32 +215,24 @@ button.mine:active { transform: scale(0.98); background: #dfe5ff; }
 .btn:disabled { opacity: 0.55; cursor: default; transform: none; }
 .ghost { background: none; color: #fff; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.4); }
 .ghost:active { background: rgba(255, 255, 255, 0.12); }
-/* The goal: the one thing to read first. */
-.goal { margin: 6px 0 0; }
-.goal .sub { margin-top: 0; color: var(--next); line-height: 1.6; }
-.goalText { margin: 2px 0 0; font-size: 19px; font-weight: 600; line-height: 1.6; }
-.goalHow { margin: 8px 0 0; color: var(--soft); line-height: 1.65; }
-.why { margin: 12px 0 0; color: var(--soft); font-size: 15px; line-height: 1.65; }
-/* The ladder, one line a level: a tick on those reached, the next one marked, the rest closed until tapped. */
-.levels { list-style: none; margin: 28px 0 0; padding: 0; border-top: 1px solid var(--line); }
-.levels li { border-bottom: 1px solid var(--line); }
-.levelLine { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px 0; list-style: none; }
+.wideBtn { width: 100%; margin: 14px 0 10px; }
+/* The ladder, one line a level: a tick on those reached, the next one in bold, the rest closed until tapped. */
+.levels { list-style: none; margin: 0; padding: 0; }
+.levels li + li { border-top: 1px solid var(--line); }
+.levelLine { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 5px 0; list-style: none; }
 summary.levelLine { cursor: pointer; }
 summary.levelLine::-webkit-details-marker { display: none; }
-summary.levelLine:active { background: rgba(255, 255, 255, 0.06); }
-.lv { flex: none; width: 40px; font-weight: 600; font-size: 14px; color: var(--soft); }
+.lv { flex: none; width: 36px; font-weight: 600; font-size: 14px; color: var(--soft); }
 .levelTitle { flex: 1; min-width: 0; margin: 0; line-height: 1.6; color: var(--soft); }
 .tick { flex: none; color: var(--gold); }
 .levels li[data-state="on"] .lv { color: var(--gold); }
 .levels li[data-state="on"] .levelTitle { color: #fff; }
-.levels li[data-state="next"] .lv { color: var(--next); }
-.levels li[data-state="next"] .levelTitle { color: #fff; font-weight: 600; }
-.levelMore { padding: 0 0 12px 52px; color: var(--soft); font-size: 15px; line-height: 1.65; animation: reveal 0.2s ease-out; }
+.levels li[data-state="next"] .lv, .levels li[data-state="next"] .levelTitle { color: #fff; font-weight: 600; }
+.levelMore { padding: 0 0 10px 46px; color: var(--soft); font-size: 15px; line-height: 1.65; }
 .levelMore p { margin: 0; }
 .levelMore p + p { margin-top: 4px; }
-@keyframes reveal { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 .note { color: var(--gold); }
-.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 4px; }
 .chip { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: none; color: #fff;
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3); font: inherit; font-size: 15px; text-decoration: none; cursor: pointer;
   transition: transform 0.1s, background 0.15s; }
@@ -220,20 +245,21 @@ summary.levelLine:active { background: rgba(255, 255, 255, 0.06); }
 
 @media (min-width: 900px) {
   .mine { max-width: 560px; }
-  .row:hover { background: rgba(255, 255, 255, 0.06); }
+  /* On a wide screen the sky is a column, so its light has to reach past it on both sides. */
+  .space { left: -100vw; right: -100vw; }
+  .tile:hover { background: rgba(255, 255, 255, 0.12); }
   .station:hover .ring { stroke: rgba(255, 255, 255, 0.7); }
   .star:hover .disc { fill: #0a34f2; }
   .belt:hover .gateRing { fill: var(--gold); }
-  .sheet { inset: 0 0 0 auto; width: 420px; height: auto !important; max-height: none; border-top: 0; border-left: 1px solid var(--line); border-radius: 0;
-    transform: translateX(105%); }
+  .sheet { inset: 0 0 0 auto; width: 420px; height: auto; border-top: 0; border-left: 1px solid var(--line); border-radius: 0; transform: translate3d(105%, 0, 0); }
+  .sheet[data-open="true"] { transform: none; }
+  .sheetBody { padding-bottom: 28px; }
   .sheet[data-snap="peek"][data-drag="false"] .sheetBody { visibility: visible; }
   .grab { touch-action: auto; cursor: default; padding-top: 20px; }
   .handle { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .stars { transform: none; will-change: auto; }
-  .orbiting { animation: none; }
-  .levelMore { animation: none; }
-  .sheet, .sheet[data-open="true"], .ship, .station, .star, .toggle button, .row, .mine { transition: none; }
+  .stars { will-change: auto; }
+  .sheet, .sheet[data-open="true"], .globe, .station, .star, .toggle button, .tile, .mine { transition: none; }
 }
