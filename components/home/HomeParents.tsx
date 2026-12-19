@@ -1,25 +1,41 @@
-import { RisoIcon } from "@/components/shift/poster/RisoIcons";
-import { RisoHeading, inkFor, paper } from "@/components/shift/ShiftRiso";
-import { floatClass, revealClass } from "@/components/shift/round/motion";
-import { HOME_NOTES, HOME_PARENT_ICONS, HOME_PARENT_POINTS } from "@/lib/content/home";
-import { MarginNote } from "./MarginNote";
+import Link from "next/link";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 
+import { RFW } from "@/components/request-for-winners/facts";
+import { RisoHeading } from "@/components/shift/ShiftRiso";
+import { HOME_PARENTS } from "@/lib/content/home";
+import { costLine } from "./offer";
+
+/** The three things a parent asks, answered in a line each, then a person to ask. */
 export function HomeParents() {
+  const rows = [HOME_PARENTS.get, HOME_PARENTS.safe, { q: HOME_PARENTS.cost.q, a: costLine() }];
   return (
-    <section className="py-16 sm:py-24">
-      <RisoHeading eyebrow="สำหรับผู้ปกครอง">สิ่งที่ลูกได้ คือหลักฐาน ไม่ใช่คำโฆษณา</RisoHeading>
-      <div className="mt-10 grid gap-5 md:grid-cols-3">
-        {HOME_PARENT_POINTS.map((point, i) => (
-          <div key={point.title} className={`shift-tile ${revealClass(i)} p-6 sm:p-7`}>
-            <RisoIcon name={HOME_PARENT_ICONS[i]} ink={inkFor(i)} size={52} className={floatClass(i)} />
-            <h3 className="mt-5 font-kodchasan text-xl font-semibold">{point.title}</h3>
-            <p className="mt-3 text-sm leading-relaxed" style={{ color: paper("99") }}>
-              {point.body}
-            </p>
-          </div>
-        ))}
+    <section className="home-section">
+      <div className="home-wrap lg:grid lg:grid-cols-[360px_minmax(0,1fr)] lg:gap-16">
+        <RisoHeading>{HOME_PARENTS.heading}</RisoHeading>
+        <div className="mt-5 lg:mt-0">
+          <dl className="home-answers">
+            {rows.map((row) =>
+              row.a ? (
+                <div key={row.q}>
+                  <dt>{row.q}</dt>
+                  <dd>{row.a}</dd>
+                </div>
+              ) : null,
+            )}
+          </dl>
+          <p className="mt-2 flex flex-wrap gap-x-8">
+            <a href={RFW.lineUrl} target="_blank" rel="noopener noreferrer" className="home-link">
+              {HOME_PARENTS.ask}
+              <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+            </a>
+            <Link href="/about" className="home-link">
+              {HOME_PARENTS.about}
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          </p>
+        </div>
       </div>
-      <MarginNote className="mt-10">{HOME_NOTES.parents}</MarginNote>
     </section>
   );
 }

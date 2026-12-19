@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { ArrowDown } from "lucide-react";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 import { MarginNote } from "@/components/home/MarginNote";
-import { OrbitSky } from "@/components/shift/poster/riso";
 import { HAIR, INK, MISREG_TEXT, RisoHeading, paper } from "@/components/shift/ShiftRiso";
+import { SiteSky } from "@/components/site/SiteSky";
 import {
   ABOUT_BELIEFS_HEADING,
   ABOUT_BELIEFS_NOTE,
@@ -26,12 +26,13 @@ import { Phrases } from "./Phrases";
 import { PortfolioMachine } from "./PortfolioMachine";
 import { RealityDesk } from "./RealityDesk";
 
-const HORIZON = "clamp(460px, 62svh, 640px)";
+/** No lower than the sky picture is tall on a wide screen. */
+const HORIZON = "clamp(400px, 62svh, 460px)";
 
 export function AboutHero() {
   return (
-    <section className="relative overflow-hidden">
-      <OrbitSky horizon={HORIZON} speckle={0} />
+    <section className="relative overflow-hidden" style={{ "--horizon": HORIZON } as CSSProperties}>
+      <SiteSky />
       <div className="relative mx-auto max-w-5xl px-5 sm:px-8">
         <div className="flex flex-col items-center justify-center pb-10 pt-28 text-center" style={{ minHeight: HORIZON }}>
           <h1
