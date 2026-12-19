@@ -47,6 +47,11 @@
 .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0 18px; }
 .wordmark { font-family: var(--font-instrument-serif), serif; font-size: 30px; line-height: 1; letter-spacing: -0.01em; color: #fff;
   text-decoration: none; padding: 9px 0; }
+/* Inside the site header: Shift[High] is a small link back, not a second logo. */
+.back { display: inline-flex; align-items: center; min-height: 44px; margin-left: -10px; padding: 0 10px; color: rgba(255, 255, 255, 0.82);
+  font-size: 15px; text-decoration: underline; text-decoration-color: rgba(255, 255, 255, 0.4); text-underline-offset: 5px;
+  transition: color 0.15s, transform 0.1s; }
+.back:active { transform: scale(0.96); }
 .mapLink { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 999px; background: #fff;
   color: var(--navy); font-weight: 600; text-decoration: none; transition: transform 0.1s, background 0.15s; }
 .mapLink:active { transform: scale(0.96); background: #dfe5ff; }
@@ -208,7 +213,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .mapLink, .jumpLink, .chip, .stop, .gateStop, .toggle, .chev { transition: none; }
+  .mapLink, .back, .jumpLink, .chip, .stop, .gateStop, .toggle, .chev { transition: none; }
   .ladder[data-open] .evidence { animation: none; }
 }
 

@@ -26,8 +26,10 @@ import s from "./curriculum.module.css";
  * The whole SHIFT High curriculum in one calm scroll. It opens with the journey at a glance (stages,
  * stations, checkpoints) and what a skill and a level are, then every station and skill in the same
  * short shape. A companion to the animated map at /shift-high/map.
+ * `inSite`: inside SiteChrome, whose floating header carries the logo, so the top row starts below it
+ * and Shift[High] becomes a small link back.
  */
-export function ShiftHighCurriculum() {
+export function ShiftHighCurriculum({ inSite = false }: { inSite?: boolean }) {
   const zones = curriculumZones();
   const branches = curriculumBranches();
   const skillCount = branches.reduce((sum, b) => sum + b.skills.length, 0);
@@ -41,11 +43,17 @@ export function ShiftHighCurriculum() {
     <main className={`${s.page} ${highAnuphan.variable} ${highTrirong.variable}`}>
       <div className={s.stars} aria-hidden="true" />
       <div className={s.light} aria-hidden="true" />
-      <div className={s.wrap}>
+      <div className={s.wrap} style={inSite ? { paddingTop: "var(--site-nav-h)" } : undefined}>
         <header className={s.top}>
-          <Link className={s.wordmark} href="/shift-high">
-            Shift[High]
-          </Link>
+          {inSite ? (
+            <Link className={s.back} href="/shift-high">
+              ← Shift[High]
+            </Link>
+          ) : (
+            <Link className={s.wordmark} href="/shift-high">
+              Shift[High]
+            </Link>
+          )}
           <Link className={s.mapLink} href="/shift-high/map">
             ดูบนแผนที่
           </Link>
