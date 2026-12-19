@@ -1,8 +1,9 @@
 /*
- * The sky: the project map with the skill stars laid over it, in the look of /shift-high
- * (royal blue air, planets with a bright rim and a white atmosphere, the dark rocket, white buttons).
- * Colours come from .page in map.module.css. Phone first: one planet per screen and a sheet from
- * the bottom; from 900px the whole sky shows at once and the sheet is a panel on the right.
+ * The sky as a solar system, in the look of /shift-high (royal blue air, planets with a bright rim
+ * and a white atmosphere, the dark rocket, white buttons). The project is the sun; the 12 stations
+ * are planets on one line leading down the page, away from it; skills are moons with their names
+ * beside them. Colours come from .page in map.module.css. The sheet rises from the bottom on a
+ * phone and is a panel on the right from 900px.
  */
 .defs { position: absolute; }
 .shipArt { overflow: visible; }
@@ -21,9 +22,9 @@ button.mine:active { transform: scale(0.98); background: #dfe5ff; }
 .mineGo { flex: none; }
 
 /* ---- controls */
-.bar { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; margin: 12px 0 0; }
+.bar { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; margin: 0; }
 .toggle { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
-.toggle button { background: none; border: 0; color: var(--soft); font: inherit; font-weight: 500; min-height: 44px; min-width: 76px; padding: 0 16px;
+.toggle button { background: none; border: 0; color: var(--soft); font: inherit; font-weight: 500; min-height: 44px; min-width: 76px; padding: 0 18px;
   border-radius: 999px; cursor: pointer; transition: background 0.18s, color 0.18s, transform 0.1s; }
 .toggle button:active { transform: scale(0.95); }
 .toggle button[aria-pressed="true"] { background: #fff; color: var(--navy); font-weight: 600; }
@@ -32,89 +33,68 @@ button.mine:active { transform: scale(0.98); background: #dfe5ff; }
 .swatch { width: 16px; height: 4px; border-radius: 2px; flex: none; }
 .swatch[data-kind="on"] { background: var(--gold); }
 .swatch[data-kind="next"] { background: var(--next); }
-.hint { margin: 14px 0 0; font-weight: 500; }
+.hint { margin: 12px 0 0; }
 .hint em { font-style: normal; color: var(--gold); }
-.slot { margin: 16px 0 0; }
+.slot { margin: 28px 0 0; padding-top: 20px; border-top: 1px solid var(--line); }
 .slot a { color: #fff; text-decoration: underline; text-underline-offset: 4px; }
 
-/* ---- the sky on a phone: one planet per screen */
-.wide { display: none; }
-.planets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
-.planets button { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; min-width: 0; padding: 0 4px; border: 0;
-  border-radius: 999px; background: none; color: var(--soft); font: inherit; font-size: 15px; white-space: nowrap; cursor: pointer;
-  transition: background 0.2s, color 0.2s, transform 0.1s; }
-.planets button b { font-family: var(--font-instrument-serif), serif; font-weight: 400; font-size: 24px; line-height: 1; }
-.planets button:active { transform: scale(0.95); }
-.planets button[aria-pressed="true"] { background: #fff; color: var(--navy); font-weight: 600; }
-.stage { position: relative; margin: 6px -20px 0; aspect-ratio: 460 / 520; max-height: 78dvh; overflow: hidden; scroll-margin-top: 8px; }
-.phone .sky { touch-action: pan-y; cursor: default; }
-.pan { transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1); }
-.pan[data-drag="true"] { transition: none; }
-/* The tabs above already name the planet; its name in the sky steps aside for the star names. */
-.phone .planetName { transition: opacity 0.2s; }
-.phone .sky[data-focus="true"] .planetName { opacity: 0; }
-
-.sky { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none;
-  -webkit-tap-highlight-color: transparent; }
-.wide .sky:active { cursor: grabbing; }
-.zoom { position: absolute; right: 12px; bottom: 12px; display: flex; gap: 6px; }
-.zoom button { width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); color: #fff;
-  font: inherit; font-size: 20px; line-height: 1; cursor: pointer; transition: transform 0.1s; }
-.zoom button:active { transform: scale(0.92); }
-
-/* ---- what is drawn in the sky */
-.base, .ship, .station, .star, .star .in, .link { transition: opacity 0.2s; }
+/* ---- the sky: one long page, the sun at the top and the 12 planets leading away from it */
+.stage { margin: 14px -20px 0; }
+.sky { display: block; width: 100%; height: auto; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
 .hit { fill: transparent; }
-.planetName { fill: #fff; font-size: 27px; font-weight: 600; }
-.planetNo { font-family: var(--font-instrument-serif), serif; font-size: 44px; font-weight: 400; }
-/* The rocket is dark, as on the first screen; a hairline of light keeps it readable over a planet's dark side. */
-.ship { pointer-events: none; filter: drop-shadow(0 0 0.8px rgba(255, 255, 255, 0.95)) drop-shadow(0 0 0.8px rgba(255, 255, 255, 0.8)); }
+.route { fill: none; stroke: #fff; stroke-width: 2.5; stroke-dasharray: 1.5 10; stroke-linecap: round; opacity: 0.8; }
+.sunName { fill: #fff; font-size: 19px; font-weight: 600; }
+.zoneName { fill: #fff; font-size: 28px; font-weight: 600; }
+
+.belt { cursor: pointer; outline: none; }
+.rock { fill: #cdd2e2; }
+.beltAsk { fill: #fff; font-size: 17px; font-weight: 600; }
+.beltLine { fill: var(--soft); font-size: 13.5px; }
+.beltGate { fill: #fff; font-size: 13.5px; }
+.beltAsk, .beltLine, .beltGate { paint-order: stroke; stroke: var(--bg); stroke-width: 6px; stroke-linejoin: round; }
+.belt:active .beltAsk, .belt[data-sel="true"] .beltAsk, .belt:focus-visible .beltAsk { fill: var(--gold); }
+
+.station, .star, .ship { transition: opacity 0.2s; }
 .station { cursor: pointer; outline: none; }
+.orbit { fill: none; stroke: rgba(255, 255, 255, 0.16); stroke-width: 1; pointer-events: none; }
 .station .ring { fill: none; stroke: transparent; stroke-width: 3; }
 .station .node { fill: #fff; transition: fill 0.15s; }
-.station text { font-size: 22px; font-weight: 600; fill: var(--navy); pointer-events: none; }
+.stationNum { font-size: 16px; font-weight: 600; fill: var(--navy); pointer-events: none; }
+.stationName { fill: #fff; font-size: 16px; font-weight: 600; }
+.stationSub { fill: var(--soft); font-size: 13.5px; }
 .station:focus-visible .ring, .station[data-hl="true"] .ring { stroke: #fff; }
 .station[data-sel="true"] .node { fill: var(--gold); }
 .station[data-sel="true"] .ring { stroke: var(--gold); }
-
-.link { stroke: #fff; stroke-width: 1.5; stroke-dasharray: 2 6; opacity: 0.2; pointer-events: none; }
-.link[data-kind="requires"] { stroke-dasharray: none; stroke-width: 2; opacity: 0; }
-.link[data-hl="true"] { opacity: 0.95; }
+.station:active .node { fill: #dfe5ff; }
+/* The rocket is dark, as on the first screen; a hairline of light keeps it readable over the dark sky. */
+.ship { pointer-events: none; filter: drop-shadow(0 0 0.8px rgba(255, 255, 255, 0.95)) drop-shadow(0 0 0.8px rgba(255, 255, 255, 0.8)); }
 
 .star, .badge { color: #b4bdf0; }
 .star { cursor: pointer; outline: none; }
 .star[data-has="true"], .badge[data-has="true"] { color: #fff; }
 .star[data-max="true"], .badge[data-max="true"] { color: var(--gold); }
 .star .disc { fill: #020a3d; transition: fill 0.15s; }
-.star:focus-visible .disc, .star[data-sel="true"] .disc { fill: #0a34f2; }
-.seg { fill: none; stroke: rgba(255, 255, 255, 0.3); stroke-width: 3.4; }
+.star:focus-visible .disc, .star[data-sel="true"] .disc, .star:active .disc { fill: #0a34f2; }
+.seg { fill: none; stroke: rgba(255, 255, 255, 0.3); stroke-width: 3; }
+.badge .seg { stroke-width: 3.4; }
 .seg[data-state="on"] { stroke: var(--gold); }
 .seg[data-state="next"] { stroke: var(--next); }
-.starName { display: none; fill: #fff; font-weight: 600; paint-order: stroke; stroke: #020a3d; stroke-width: 5px; stroke-linejoin: round;
-  pointer-events: none; }
-.star[data-hl="true"] .starName, .sky[data-names="true"] .starName { display: block; }
+.starName { fill: #e3e7ff; font-size: 13.5px; font-weight: 500; }
+.star[data-has="true"] .starName { fill: #fff; font-weight: 600; }
+.star[data-sel="true"] .starName { fill: #fff; font-weight: 600; }
+/* With something selected, what it does not touch steps back. */
+.sky[data-focus="true"] .star:not([data-hl="true"]) { opacity: 0.4; }
+.sky[data-focus="true"] .station:not([data-hl="true"]) { opacity: 0.55; }
 
-.sky[data-focus="true"] .star:not([data-hl="true"]) .in { opacity: 0.4; }
-.sky[data-layer="map"] .star:not([data-hl="true"]) { opacity: 0.22; pointer-events: none; }
-.sky[data-layer="map"] .link:not([data-hl="true"]) { opacity: 0.06; }
-.sky[data-layer="skills"] .base { opacity: 0.35; }
-.sky[data-layer="skills"] .ship, .sky[data-layer="skills"] .station:not([data-hl="true"]) { opacity: 0.45; }
-
-/* ---- the same things as lists */
-.lists { margin: 26px 0 0; }
-.group[data-current="false"] { display: none; }
-.groupName { display: flex; align-items: baseline; gap: 10px; margin: 0 0 4px; font-size: 22px; font-weight: 600; line-height: 1.2; }
-.groupName b { font-family: var(--font-instrument-serif), serif; font-weight: 400; font-size: 40px; line-height: 1; }
+/* ---- rows in the sheet */
 .rows { list-style: none; margin: 0; padding: 0; }
 .rows li { border-bottom: 1px solid var(--line); }
-.lists[data-layer="map"] .skillRows, .lists[data-layer="skills"] .stationRows { display: none; }
 .row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 4px; border: 0; border-radius: 12px; background: none;
   color: #fff; font: inherit; text-align: left; cursor: pointer; transition: background 0.15s, transform 0.1s; }
 .row:active { background: rgba(255, 255, 255, 0.08); transform: scale(0.985); }
 .rowText { flex: 1; min-width: 0; display: grid; line-height: 1.4; }
 .rowText b { font-weight: 600; }
 .rowText small { color: var(--soft); font-size: 14px; }
-.rowText .here { color: var(--gold); }
 .count { flex: none; color: var(--soft); font-size: 15px; font-variant-numeric: tabular-nums; }
 .badge { flex: none; }
 .stationNo { flex: none; display: grid; place-items: center; width: 40px; height: 40px; margin: 0 2px; border-radius: 50%; background: #fff; color: var(--navy);
@@ -172,26 +152,25 @@ button.mine:active { transform: scale(0.98); background: #dfe5ff; }
   transition: transform 0.1s, background 0.15s; }
 .chip:active { transform: scale(0.96); background: rgba(255, 255, 255, 0.12); }
 
-@media (min-width: 560px) and (max-width: 899px) {
-  .stage { margin-inline: auto; max-width: 520px; }
+@media (min-width: 560px) {
+  /* The sky keeps a phone's proportions on a wide screen, so its words stay a readable size. */
+  .stage { margin-inline: 0; max-width: 560px; }
 }
 
 @media (min-width: 900px) {
-  .phone { display: none; }
-  .wide { display: block; position: relative; aspect-ratio: 1500 / 740; overflow: hidden; }
-  /* Make room so the open sheet never covers the part of the sky it describes. */
-  .wide[data-docked="true"] { margin-right: max(0px, calc(436px - (100vw - 100%) / 2)); }
-  .mine { max-width: 520px; }
-  .lists { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 28px; align-items: start; }
-  .group[data-current="false"] { display: block; }
+  .mine { max-width: 560px; }
   .row:hover { background: rgba(255, 255, 255, 0.06); }
+  .station:hover .ring { stroke: rgba(255, 255, 255, 0.7); }
+  .star:hover .disc { fill: #0a34f2; }
+  .belt:hover .beltAsk { fill: var(--gold); }
   .sheet { inset: 0 0 0 auto; width: 420px; height: auto; max-height: none; border-top: 0; border-left: 1px solid var(--line); border-radius: 0;
     transform: translateX(105%); }
   .sheet[data-snap="peek"], .sheet[data-snap="full"] { height: auto; }
+  .sheet[data-snap="peek"][data-drag="false"] .sheetBody { visibility: visible; }
   .grab { touch-action: auto; cursor: default; padding-top: 20px; }
   .handle { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sheet, .sheet[data-open="true"], .pan, .base, .ship, .station, .star, .star .in, .link, .toggle button, .planets button, .row, .mine { transition: none; }
+  .sheet, .sheet[data-open="true"], .ship, .station, .star, .toggle button, .row, .mine { transition: none; }
 }

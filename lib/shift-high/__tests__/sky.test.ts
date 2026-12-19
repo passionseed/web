@@ -1,97 +1,91 @@
 import { SKILLS, STATIONS } from "@/lib/content/shift-high";
 
-import { HIT_R, layoutSky, PLANET_FRAME, planetFrames, PLANETS, ringArcs, routePath, SKY_BOX, STAR_R, starPlanet, stationPoints } from "../sky";
+import { homeStation, layoutSky, LINE_X, MOON_GAP, MOON_R, PLANET_MIN_R, planetRadius, ringArcs, routePath, SKY_W, ZONES } from "../sky";
 
 const dist = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
 
-describe("SHIFT High sky layout", () => {
-  const sky = layoutSky(SKILLS, STATIONS);
+describe("SHIFT High sky as a solar system", () => {
+  const sky = layoutSky(STATIONS, SKILLS);
 
   it("gives the same positions every time", () => {
-    expect(layoutSky(SKILLS, STATIONS)).toEqual(sky);
+    expect(layoutSky(STATIONS, SKILLS)).toEqual(sky);
   });
 
-  it("places every station on its planet and every skill in the sky", () => {
-    expect(sky.stations.map((s) => s.n)).toEqual(STATIONS.map((s) => s.n));
-    for (const st of sky.stations) {
-      const planet = PLANETS.find((p) => p.n === st.planet)!;
-      expect(dist(st, { x: planet.cx, y: planet.cy })).toBeLessThan(planet.r);
+  it("puts the 12 stations on one line, each further from the sun than the last", () => {
+    expect(sky.planets.map((p) => p.n)).toEqual(STATIONS.map((s) => s.n));
+    let last = sky.sun.y + sky.sun.r;
+    for (const planet of sky.planets) {
+      expect(planet.y - planet.r).toBeGreaterThan(last);
+      expect(Math.abs(planet.x - LINE_X)).toBeLessThanOrEqual(14);
+      last = planet.y + planet.r;
     }
-    expect(sky.stars.map((s) => s.id).sort()).toEqual(SKILLS.map((s) => s.id).sort());
-    for (const star of sky.stars) {
-      expect(star.x).toBeGreaterThanOrEqual(SKY_BOX.x + STAR_R);
-      expect(star.x).toBeLessThanOrEqual(SKY_BOX.x + SKY_BOX.w - STAR_R);
-      expect(star.y).toBeGreaterThanOrEqual(SKY_BOX.y + STAR_R);
-      expect(star.y).toBeLessThanOrEqual(SKY_BOX.y + SKY_BOX.h - STAR_R);
+    expect(sky.h).toBeGreaterThan(last);
+  });
+
+  it("sizes each planet by the skills its station trains, never under a thumb", () => {
+    for (const planet of sky.planets) {
+      const station = STATIONS.find((s) => s.n === planet.n)!;
+      expect(planet.r).toBe(planetRadius(station.skills.length));
+      expect(2 * planet.r).toBeGreaterThanOrEqual(44);
+    }
+    expect(planetRadius(0)).toBe(PLANET_MIN_R);
+    expect(planetRadius(8)).toBeGreaterThan(planetRadius(3));
+  });
+
+  it("splits the line into four zones with a belt between each two, and the last zone is Scale", () => {
+    expect(ZONES.map((z) => z.name)).toEqual(["ปัญหา", "ทางแก้", "ตลาด", "Scale"]);
+    expect(sky.zones.map((z) => z.n)).toEqual([1, 2, 3, 4]);
+    expect(sky.belts.map((b) => b.n)).toEqual([1, 2, 3]);
+    for (const belt of sky.belts) {
+      const before = sky.planets.filter((p) => p.zone === belt.n);
+      const after = sky.planets.filter((p) => p.zone === belt.n + 1);
+      expect(Math.max(...before.map((p) => p.y + p.r))).toBeLessThan(belt.y);
+      expect(Math.min(...after.map((p) => p.y - p.r))).toBeGreaterThan(belt.y + belt.h);
     }
   });
 
-  it("keeps stars apart, off the planets and off the stations", () => {
-    for (let i = 0; i < sky.stars.length; i++) {
-      for (let j = i + 1; j < sky.stars.length; j++) {
-        expect(dist(sky.stars[i], sky.stars[j])).toBeGreaterThan(2 * STAR_R + 6);
+  it("makes every skill a moon of the first station that trains it, and of no other", () => {
+    expect(sky.moons.map((m) => m.id).sort()).toEqual(SKILLS.map((s) => s.id).sort());
+    for (const moon of sky.moons) {
+      const skill = SKILLS.find((s) => s.id === moon.id)!;
+      const planet = sky.planets.find((p) => p.n === moon.station)!;
+      expect(moon.station).toBe(homeStation(skill));
+      expect(dist(moon, planet)).toBeCloseTo(planet.orbit, 1);
+      expect(planet.orbit).toBeGreaterThan(planet.r + MOON_R);
+    }
+  });
+
+  it("keeps moons a thumb apart, inside the sky, with room for a name on the right", () => {
+    for (let i = 0; i < sky.moons.length; i++) {
+      for (let j = i + 1; j < sky.moons.length; j++) {
+        expect(dist(sky.moons[i], sky.moons[j])).toBeGreaterThanOrEqual(MOON_GAP - 0.5);
       }
     }
-    for (const star of sky.stars) {
-      for (const planet of PLANETS) expect(dist(star, { x: planet.cx, y: planet.cy })).toBeGreaterThan(planet.r);
-      for (const st of sky.stations) expect(dist(star, st)).toBeGreaterThan(25 + STAR_R);
+    for (const moon of sky.moons) {
+      expect(moon.x - MOON_R).toBeGreaterThan(0);
+      expect(moon.x).toBeLessThan(SKY_W - 150);
+      expect(moon.y).toBeLessThan(sky.h);
+      for (const belt of sky.belts) expect(moon.y + MOON_R < belt.y || moon.y - MOON_R > belt.y + belt.h).toBe(true);
     }
   });
 
-  it("keeps each star near a station that trains it", () => {
-    const byN = new Map(sky.stations.map((s) => [s.n, s]));
-    for (const star of sky.stars) {
-      const nearest = Math.min(...star.stations.map((n) => dist(star, byN.get(n)!)));
-      expect(nearest).toBeLessThan(330);
-    }
+  it("draws the journey alone, shorter, when the moons are left out", () => {
+    const journey = layoutSky(STATIONS, SKILLS, { moons: false });
+    expect(journey.moons).toEqual([]);
+    expect(journey.planets.map((p) => p.n)).toEqual(sky.planets.map((p) => p.n));
+    expect(journey.h).toBeLessThan(sky.h);
   });
 
-  it("links skills to their stations and to what should come first", () => {
-    expect(sky.links).toHaveLength(SKILLS.reduce((sum, s) => sum + s.stations.length, 0));
-    const ids = new Set(SKILLS.map((s) => s.id));
-    for (const r of sky.requires) {
-      expect(ids.has(r.from)).toBe(true);
-      expect(ids.has(r.to)).toBe(true);
-    }
-  });
-
-  it("matches the map's station layout and route", () => {
-    const points = stationPoints(STATIONS);
-    expect(points[0]).toMatchObject({ n: 1, x: 140, y: 330 });
-    expect(points[11]).toMatchObject({ n: 12, x: 1390, y: 270 });
-    expect(routePath([{ x: 0, y: 0 }, { x: 60, y: 0 }])).toBe("M 0 0 C 10 0, 50 0, 60 0");
-    expect(sky.route.startsWith("M 40 430 C")).toBe(true);
-  });
-
-  it("draws one ring arc per level", () => {
-    expect(ringArcs(5, 19)).toHaveLength(5);
-    expect(ringArcs(2, 19)[0]).toMatch(/^M[-\d. ]+A19 19 0 0 1 [-\d. ]+$/);
+  it("draws the route from the sun through every planet", () => {
+    expect(sky.route.startsWith(`M ${sky.sun.x} ${sky.sun.y} C`)).toBe(true);
+    expect(sky.route.endsWith(`${sky.planets[11].x} ${sky.planets[11].y}`)).toBe(true);
+    expect(routePath([])).toBe("");
   });
 });
 
-describe("SHIFT High sky, one planet per screen", () => {
-  const sky = layoutSky(SKILLS, STATIONS);
-  const frames = planetFrames(sky);
-
-  it("fits each planet, its stations and its own stars inside the frame", () => {
-    expect(frames.map((f) => f.n)).toEqual(PLANETS.map((p) => p.n));
-    for (const frame of frames) {
-      const planet = PLANETS.find((p) => p.n === frame.n)!;
-      const own = sky.stars.filter((star) => starPlanet(star, sky.stations) === frame.n);
-      const points = [...own, ...sky.stations.filter((st) => st.planet === frame.n), { x: planet.cx, y: planet.cy - planet.r }];
-      for (const p of points) {
-        const x = frame.tx + frame.k * p.x;
-        const y = frame.ty + frame.k * p.y;
-        expect(x).toBeGreaterThanOrEqual(STAR_R * frame.k);
-        expect(x).toBeLessThanOrEqual(PLANET_FRAME.w - STAR_R * frame.k);
-        expect(y).toBeGreaterThanOrEqual(STAR_R * frame.k);
-        expect(y).toBeLessThanOrEqual(PLANET_FRAME.h - STAR_R * frame.k);
-      }
-    }
-  });
-
-  it("draws stars big enough for a thumb on a 360px phone", () => {
-    // A star's tap area is HIT_R wide each side; 44px is the smallest comfortable target.
-    for (const frame of frames) expect(2 * HIT_R * frame.k * (360 / PLANET_FRAME.w)).toBeGreaterThanOrEqual(44);
+describe("level ring", () => {
+  it("draws one arc per level", () => {
+    for (const levels of [1, 2, 3, 4, 5, 6]) expect(ringArcs(levels, 19)).toHaveLength(levels);
+    expect(ringArcs(4, 19)[0].startsWith("M")).toBe(true);
   });
 });

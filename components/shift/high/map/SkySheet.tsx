@@ -4,9 +4,9 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent, ReactNode } from "react";
 
-import { skillById } from "@/lib/content/shift-high";
+import { type Belt, skillById } from "@/lib/content/shift-high";
 import type { Skill, Station } from "@/lib/content/shift-high/types";
-import { PLANETS, ringArcs } from "@/lib/shift-high/sky";
+import { ringArcs, ZONES } from "@/lib/shift-high/sky";
 
 import { SkillGlyphShape } from "./glyphs";
 import m from "./map.module.css";
@@ -197,13 +197,13 @@ export function SkillRow({ skill, level, trainable, onSelect }: { skill: Skill; 
 }
 
 export function StationHead({ station }: { station: Station }) {
-  const planet = PLANETS.find((p) => p.n === station.planet);
+  const zone = ZONES.find((z) => z.n === station.planet);
   return (
     <div className={s.headMain}>
       <span className={s.stationNo}>{station.n}</span>
       <div>
         <h2 className={s.sheetTitle}>{station.question}</h2>
-        <p className={s.sheetMeta}>{`สถานี ${station.n} บนดาว ${station.planet} ${planet?.name ?? ""}`}</p>
+        <p className={s.sheetMeta}>{`สถานี ${station.n} · ช่วง ${zone?.name ?? ""}`}</p>
       </div>
     </div>
   );
@@ -295,13 +295,27 @@ export function SkillBody({
       <p className={m.p}>{skill.why}</p>
 
       {skill.stations.length > 0 && (
-        <div className={s.goRow}>
-          {[first, ...skill.stations.filter((n) => n !== first)].map((n) => (
-            <button key={n} type="button" className={n === first ? s.btn : `${s.btn} ${s.ghost}`} onClick={() => onSelect(stationKey(n))}>
-              {n === first ? `ไปสถานี ${n}` : `สถานี ${n}`}
+        <>
+          <div className={s.goRow}>
+            <button type="button" className={s.btn} onClick={() => onSelect(stationKey(first))}>
+              {`ไปสถานี ${first}`}
             </button>
-          ))}
-        </div>
+          </div>
+          {skill.stations.length > 1 && (
+            <>
+              <h3 className={s.sub}>ฝึกได้อีกที่</h3>
+              <div className={s.chips}>
+                {skill.stations
+                  .filter((n) => n !== first)
+                  .map((n) => (
+                    <button key={n} type="button" className={s.chip} onClick={() => onSelect(stationKey(n))}>
+                      {`สถานี ${n}`}
+                    </button>
+                  ))}
+              </div>
+            </>
+          )}
+        </>
       )}
 
       <h3 className={s.sub}>เมนเทอร์จะถามว่า</h3>
@@ -351,6 +365,30 @@ export function SkillBody({
           </div>
         </>
       ) : null}
+    </>
+  );
+}
+
+export function BeltHead({ belt }: { belt: Belt }) {
+  const name = (n: number) => ZONES.find((z) => z.n === n)?.name ?? "";
+  return (
+    <div className={s.headMain}>
+      <div>
+        <h2 className={s.sheetTitle}>{belt.question}</h2>
+        <p className={s.sheetMeta}>{`แถบดาวเคราะห์น้อย ก่อนข้ามจาก ${name(belt.from)} ไป ${name(belt.to)}`}</p>
+      </div>
+    </div>
+  );
+}
+
+export function BeltBody({ belt }: { belt: Belt }) {
+  return (
+    <>
+      <h3 className={s.sub}>ทำไมต้องตอบให้ได้ก่อน</h3>
+      <p className={m.p}>{belt.why}</p>
+
+      <h3 className={s.sub}>ข้ามได้เมื่อ</h3>
+      <p className={s.ask}>{belt.gate}</p>
     </>
   );
 }
