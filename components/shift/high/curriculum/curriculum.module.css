@@ -45,6 +45,11 @@
 .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0 18px; }
 .wordmark { font-family: var(--font-instrument-serif), serif; font-size: 30px; line-height: 1; letter-spacing: -0.01em; color: #fff;
   text-decoration: none; padding: 9px 0; }
+/* Inside the site header: Shift[High] is a small link back, not a second logo. */
+.back { display: inline-flex; align-items: center; min-height: 44px; margin-left: -10px; padding: 0 10px; color: rgba(255, 255, 255, 0.82);
+  font-size: 15px; text-decoration: underline; text-decoration-color: rgba(255, 255, 255, 0.4); text-underline-offset: 5px;
+  transition: color 0.15s, transform 0.1s; }
+.back:active { transform: scale(0.96); }
 .mapLink { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 999px; background: #fff;
   color: var(--navy); font-weight: 600; text-decoration: none; transition: transform 0.1s, background 0.15s; }
 .mapLink:active { transform: scale(0.96); background: #dfe5ff; }
@@ -52,7 +57,7 @@
 .lead { color: rgba(255, 255, 255, 0.86); margin: 6px 0 20px; max-width: 46ch; }
 
 /* ---- sticky jump bar: zones, then skills */
-.jump { position: sticky; top: 0; z-index: 5; background: rgba(1, 6, 43, 0.9); border-block: 1px solid var(--line);
+.jump { position: sticky; top: var(--site-nav-h, 0px); z-index: 5; background: rgba(1, 6, 43, 0.9); border-block: 1px solid var(--line);
   -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
 .jumpRow { max-width: 760px; margin: 0 auto; padding: 0 12px; display: flex; align-items: center; gap: 2px; overflow-x: auto;
   scrollbar-width: none; min-height: var(--jump-h); }
@@ -65,7 +70,7 @@
 .jumpRule { width: 1px; height: 20px; background: var(--line); margin: 0 6px; flex: none; }
 
 /* Every anchor lands below the sticky bar. */
-.zone, .station, .belt, .skills, .branch, .skill { scroll-margin-top: calc(var(--jump-h) + 12px); }
+.zone, .station, .belt, .skills, .branch, .skill { scroll-margin-top: calc(var(--site-nav-h, 0px) + var(--jump-h) + 12px); }
 
 /* ---- zones and stations */
 .zone { padding-top: 40px; }
@@ -153,7 +158,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .mapLink, .jumpLink, .chip { transition: none; }
+  .mapLink, .back, .jumpLink, .chip { transition: none; }
 }
 
 /* ---- print: black on white, no sky, no jump bar, keep each block together */
