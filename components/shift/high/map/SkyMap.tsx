@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from
 import type { ReactNode } from "react";
 
 import { moveShip } from "@/app/shift-high/actions";
-import { beltByN, SKILLS, skillById } from "@/lib/content/shift-high";
+import { beltByN, MAP_INTRO, SAMPLE_SHIP, SHIP_RULE, SIGN_IN_TO_SEE_SHIP, SKILLS, skillById } from "@/lib/content/shift-high";
 import { currentLevels, type SkillGrant } from "@/lib/shift-high/progress";
 import { beltPassage, homeStation } from "@/lib/shift-high/sky";
 
@@ -13,6 +13,7 @@ import { onSkyFrame, trackBox } from "./frame";
 import m from "./map.module.css";
 import s from "./sky.module.css";
 import { pointOf, ShipArt, SKY_FULL, SKY_JOURNEY, SkyDefs, SkyScene, STATION_BY_N, stationKey } from "./SkyScene";
+import { INTRO_SEEN_KEY, SkyIntro } from "./SkyIntro";
 import { SkySpace } from "./SkySpace";
 import { BeltBody, BeltHead, Sheet, SkillBody, SkillHead, type Snap, StationBody, StationHead } from "./SkySheet";
 
@@ -56,6 +57,8 @@ export function SkyMap({ grants, station, signedIn, initialLayer = "both", owner
   const [ship, setShip] = useState<number | null>(station);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  /** The three-card intro: shown on a first visit, and again from the link above the sky. */
+  const [intro, setIntro] = useState(false);
   const svgRef = useRef<SVGSVGElement>(null);
   /** The sheet's state as of the last render, for handlers that must not change when it does. */
   const sheet = useRef({ open, snap });
@@ -133,6 +136,21 @@ export function SkyMap({ grants, station, signedIn, initialLayer = "both", owner
     };
   }, [open]);
 
+  // Read after the first paint, so the server and the browser draw the same page first.
+  useEffect(() => {
+    let seen = true;
+    try {
+      seen = window.localStorage.getItem(INTRO_SEEN_KEY) !== null;
+    } catch {}
+    if (!seen) setIntro(true);
+  }, []);
+  const closeIntro = useCallback(() => {
+    setIntro(false);
+    try {
+      window.localStorage.setItem(INTRO_SEEN_KEY, "1");
+    } catch {}
+  }, []);
+
   const close = () => {
     setOpen(false);
     setSelected(null);
@@ -196,6 +214,8 @@ export function SkyMap({ grants, station, signedIn, initialLayer = "both", owner
   return (
     <>
       <SkyDefs />
+      {/* The top of the page is a resting place too, or the snapping pulls a reader back to Earth and the title is never read. */}
+      <i className={s.snapTop} aria-hidden="true" />
 
       {/* My ship first: where the team is, and one tap to what that station asks. */}
       {shipStation ? (
@@ -209,18 +229,24 @@ export function SkyMap({ grants, station, signedIn, initialLayer = "both", owner
             <path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </button>
-      ) : ownerName ? null : (
+      ) : ownerName ? null : signedIn ? (
         <div className={s.mine} data-empty="true">
           <ShipArt className={s.mineShip} />
           <span className={s.mineText}>
             <b>ยังไม่ได้ปักยาน</b>
-            {signedIn ? (
-              <span>แตะสถานีแรกที่ทีมยังตอบไม่ได้ แล้วกดปักยาน</span>
-            ) : (
-              <Link href="/login?next=/shift-high/map">ล็อกอินเพื่อปักยานของทีม</Link>
-            )}
+            <span>แตะสถานีแรกที่ทีมยังตอบไม่ได้ แล้วกดปักยาน</span>
           </span>
         </div>
+      ) : (
+        // Signed out there is no ship of theirs to show, only the way to see it.
+        <Link className={s.mine} data-signin="true" href="/login?next=/shift-high/map">
+          <span className={s.mineText}>
+            <b>{SIGN_IN_TO_SEE_SHIP}</b>
+          </span>
+          <svg className={s.mineGo} viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+            <path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </Link>
       )}
 
       <div className={s.bar}>
@@ -247,7 +273,16 @@ export function SkyMap({ grants, station, signedIn, initialLayer = "both", owner
         )}
       </div>
       <p className={s.hint}>
-        ยานเราอยู่ที่ <em>สถานีแรกที่ยังตอบไม่ได้</em> แตะสถานีเพื่อดูว่าต้องทำอะไร แตะดาวสกิลเพื่อดูว่าฝึกได้ที่ไหน
+        {signedIn && !ownerName && (
+          <>
+            {SHIP_RULE.before}
+            <em>{SHIP_RULE.em}</em>{" "}
+          </>
+        )}
+        แตะสถานีเพื่อดูว่าต้องทำอะไร แตะดาวสกิลเพื่อดูว่าฝึกได้ที่ไหน{" "}
+        <button type="button" className={s.reopen} onClick={() => setIntro(true)}>
+          {MAP_INTRO.reopen}
+        </button>
       </p>
 
       <div className={s.stage}>
@@ -259,7 +294,7 @@ export function SkyMap({ grants, station, signedIn, initialLayer = "both", owner
           role="group"
           aria-label={label}
         >
-          <SkyScene sky={sky} levels={levels} ship={ship} selected={selected} here={ownerName ? "ยานอยู่ที่นี่" : "ยานเราอยู่ที่นี่"} onSelect={select} onFocus={showFocus} />
+          <SkyScene sky={sky} levels={levels} ship={ship} selected={selected} here={ownerName ? "ยานอยู่ที่นี่" : "ยานเราอยู่ที่นี่"} sample={signedIn || ownerName ? undefined : SAMPLE_SHIP} onSelect={select} onFocus={showFocus} />
         </svg>
         {/* Where the page likes to rest: one invisible mark at each planet's height. */}
         {sky.planets.map((p) => (
@@ -301,7 +336,7 @@ export function SkyMap({ grants, station, signedIn, initialLayer = "both", owner
                 </>
               ) : (
                 <Link className={`${s.btn} ${s.ghost}`} href="/login?next=/shift-high/map">
-                  ล็อกอินเพื่อปักยานของทีม
+                  {SIGN_IN_TO_SEE_SHIP}
                 </Link>
               )
             }
@@ -318,6 +353,8 @@ export function SkyMap({ grants, station, signedIn, initialLayer = "both", owner
         )}
         {sheetBelt && <BeltBody belt={sheetBelt} />}
       </Sheet>
+
+      <SkyIntro open={intro} onClose={closeIntro} />
     </>
   );
 }

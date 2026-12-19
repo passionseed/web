@@ -34,7 +34,7 @@ function spotFor(sky: Sky, id: string | null): Spot | null {
  * The rocket, drawn flat like the planets (the map's own rocket: white hull, red nose and fins),
  * so it needs no filter to show on a dark sky. Its middle is at (0, 0) and its nose points along +x.
  */
-function Craft() {
+export function Craft() {
   return (
     <g>
       <path d="M-20 -3.6 L -33 0 L -20 3.6 Z" fill="#ffd34d" />
@@ -59,8 +59,20 @@ function Craft() {
  * One transform per frame, written straight on the element and eased; no React render while it
  * moves. Readers who ask for less motion get the rocket parked at the team's station (or Earth).
  */
-export const SkyShip = memo(function SkyShip({ sky, station, goto }: { sky: Sky; station: number | null; goto: string | null }) {
+export const SkyShip = memo(function SkyShip({
+  sky,
+  station,
+  goto,
+  sample,
+}: {
+  sky: Sky;
+  station: number | null;
+  goto: string | null;
+  /** Written over a rocket that is not the reader's own (signed out), and stays upright as it turns. */
+  sample?: string;
+}) {
   const flying = useRef<SVGGElement>(null);
+  const turning = useRef<SVGGElement>(null);
   const home = sky.planets.find((p) => p.n === station);
   const rest = parkPose(home ?? sky.planets[0]);
   const target = useRef<Spot | null>(null);
@@ -72,14 +84,17 @@ export const SkyShip = memo(function SkyShip({ sky, station, goto }: { sky: Sky;
 
   useEffect(() => {
     const el = flying.current;
+    const spin = turning.current;
     const svg = el?.ownerSVGElement;
-    if (!el || !svg) return;
+    if (!el || !spin || !svg) return;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)");
     const box = trackBox(svg, sky.w);
     const parked = parkPose(sky.planets.find((p) => p.n === station) ?? sky.planets[0]);
     let at: Spot | null = null;
     const write = (p: Spot) => {
-      el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) rotate(${p.heading.toFixed(1)}deg)`;
+      // Moved and turned apart, so a label riding along stays level.
+      el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)`;
+      spin.style.transform = `rotate(${p.heading.toFixed(1)}deg)`;
     };
     const stop = onSkyFrame((scrollY, viewH) => {
       const sent = target.current;
@@ -125,8 +140,15 @@ export const SkyShip = memo(function SkyShip({ sky, station, goto }: { sky: Sky;
           <circle className={s.beaconCore} r={2.2} />
         </g>
       )}
-      <g ref={flying} className={s.craft} style={{ transform: `translate(${rest.x}px, ${rest.y}px) rotate(${rest.heading}deg)` }}>
-        <Craft />
+      <g ref={flying} className={s.craft} style={{ transform: `translate(${rest.x}px, ${rest.y}px)` }}>
+        <g ref={turning} style={{ transform: `rotate(${rest.heading}deg)` }}>
+          <Craft />
+        </g>
+        {sample && (
+          <text className={s.sample} y={-24} textAnchor="middle">
+            {sample}
+          </text>
+        )}
       </g>
     </g>
   );

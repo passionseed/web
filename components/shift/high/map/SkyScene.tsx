@@ -94,6 +94,8 @@ type Props = {
   selected: string | null;
   /** What the team's own station is marked with: "our ship is here", or the owner's on a shared sky. */
   here: string;
+  /** Written over the rocket when it is not the reader's own (signed out). */
+  sample?: string;
   onSelect: (id: string) => void;
   /** A mouse moved onto a station or one of its skills. */
   onFocus: (station: number) => void;
@@ -104,7 +106,7 @@ type Props = {
  * Which station is in focus is not a prop: SkyMap writes data-focus straight onto the elements
  * marked data-station here, so scrolling never re-renders the sky.
  */
-export const SkyScene = memo(function SkyScene({ sky, levels, ship, selected, here, onSelect, onFocus }: Props) {
+export const SkyScene = memo(function SkyScene({ sky, levels, ship, selected, here, sample, onSelect, onFocus }: Props) {
   const lit = selected ? NEIGHBOURS.get(selected) : undefined;
   const isLit = (id: string) => Boolean(lit?.has(id));
   const journeyOnly = sky.moons.length === 0;
@@ -117,11 +119,22 @@ export const SkyScene = memo(function SkyScene({ sky, levels, ship, selected, he
       <BodyDefs />
       <path className={s.route} d={sky.route} />
 
-      {sky.zones.map((z) => (
-        <text key={z.n} className={s.zoneName} x={z.x} y={z.y}>
-          {ZONES.find((zone) => zone.n === z.n)?.name}
-        </text>
-      ))}
+      {sky.zones.map((z) => {
+        const zone = ZONES.find((item) => item.n === z.n);
+        return (
+          <g key={z.n}>
+            <text className={s.zoneName} x={z.x} y={z.y}>
+              {zone?.name}
+            </text>
+            {/* An English name is explained the first time it is read. */}
+            {zone?.gloss && (
+              <text className={s.zoneGloss} x={z.x} y={z.y + 24}>
+                {zone.gloss}
+              </text>
+            )}
+          </g>
+        );
+      })}
 
       <SkySuns sky={sky} />
 
@@ -177,7 +190,7 @@ export const SkyScene = memo(function SkyScene({ sky, levels, ship, selected, he
         );
       })}
 
-      <SkyShip sky={sky} station={ship} goto={selected} />
+      <SkyShip sky={sky} station={ship} goto={selected} sample={sample} />
       {/* The near rocks of each belt pass in front of the ship. */}
       {sky.belts.map((b) => (
         <SkyBeltFront key={b.n} box={b} />

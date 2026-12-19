@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactNode } from "react";
 
-import { type Belt, skillById } from "@/lib/content/shift-high";
+import { type Belt, LEVEL_RULE, skillById } from "@/lib/content/shift-high";
 import type { Skill, Station } from "@/lib/content/shift-high/types";
 import { ringArcs, ZONES } from "@/lib/shift-high/sky";
 
@@ -34,9 +34,11 @@ const FLICK = 1.1;
  * The three resting heights in px, from the screen as it is right now. Measured, not written as
  * dvh, because iOS Safari's bottom toolbar comes and goes and takes the viewport's height with it.
  */
-function snapHeights(): Record<Snap, number> {
+function snapHeights(el: Element | null): Record<Snap, number> {
   const h = window.visualViewport?.height ?? window.innerHeight;
-  return { peek: PEEK_PX, half: Math.round(h * 0.5), full: Math.round(h - 56) };
+  // The site's floating header, when the page sits under one (set on .site-shell; 0 without it).
+  const nav = el ? parseFloat(getComputedStyle(el).getPropertyValue("--site-nav-h")) || 0 : 0;
+  return { peek: PEEK_PX, half: Math.round(h * 0.5), full: Math.round(h - 56 - nav) };
 }
 
 /**
@@ -102,7 +104,7 @@ export function Sheet({
   }, [contentKey]);
 
   useEffect(() => {
-    const measure = () => setHeights(snapHeights());
+    const measure = () => setHeights(snapHeights(ref.current));
     measure();
     window.addEventListener("resize", measure);
     window.visualViewport?.addEventListener("resize", measure);
@@ -344,7 +346,7 @@ export function StationHead({ station }: { station: Station }) {
       <span className={s.stationNo}>{station.n}</span>
       <div>
         <h2 className={s.sheetTitle}>{station.question}</h2>
-        <p className={s.sheetMeta}>{`สถานี ${station.n} · ช่วง ${zone?.name ?? ""}`}</p>
+        <p className={s.sheetMeta}>{`สถานี ${station.n} · ช่วง ${zone?.name ?? ""}${zone?.gloss ? ` (${zone.gloss})` : ""}`}</p>
       </div>
     </div>
   );
@@ -408,6 +410,7 @@ export function StationBody({
       </Block>
 
       <h3 className={s.tilesLabel}>สกิลที่ได้ฝึก</h3>
+      <p className={s.rule}>{LEVEL_RULE}</p>
       <div className={s.tiles}>
         {station.skills.map((id) => {
           const skill = skillById(id);
@@ -433,6 +436,7 @@ export function SkillHead({ skill, level }: { skill: Skill; level: number }) {
       <SkillBadge skill={skill} level={level} size={48} />
       <div>
         <h2 className={s.sheetTitle}>{skill.name}</h2>
+        {skill.gloss && <p className={s.gloss}>{skill.gloss}</p>}
         <p className={s.sheetMeta}>{`เลเวล ${level}/${skill.levels.length}`}</p>
       </div>
     </div>
@@ -462,6 +466,8 @@ export function SkillBody({
   const next = skill.levels[level];
   return (
     <>
+      {/* How a level is earned, said once, right under the ring in the head. */}
+      <p className={s.rule}>{LEVEL_RULE}</p>
       {next ? (
         <>
           <Block kind="goal" label={`เป้าต่อไป ${levelName(skill, next.level)} · ${next.title}`}>

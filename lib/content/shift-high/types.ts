@@ -20,6 +20,8 @@ export type Skill = {
   /** Thai name students see. */
   name: string;
   nameEn: string;
+  /** A plain Thai gloss for jargon in the name, shown small under it where the skill is first read. */
+  gloss?: string;
   /** Why this skill matters, one Thai sentence. */
   why: string;
   /** 2 to 6 levels. Depth differs per skill. */

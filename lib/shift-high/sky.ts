@@ -11,14 +11,14 @@
  */
 import { bodyOf, bodyRadius } from "./bodies";
 
-export type Zone = { n: 1 | 2 | 3 | 4; name: string };
+export type Zone = { n: 1 | 2 | 3 | 4; name: string; /** A plain Thai gloss for an English name. */ gloss?: string };
 
 /** The four stretches of the journey. A belt lies between each two. */
 export const ZONES: readonly Zone[] = [
   { n: 1, name: "ปัญหา" },
   { n: 2, name: "ทางแก้" },
   { n: 3, name: "ตลาด" },
-  { n: 4, name: "Scale" },
+  { n: 4, name: "Scale", gloss: "โตให้ได้มากขึ้น" },
 ];
 
 /** The sky's width in its own units. On a 390px phone one unit is one pixel. */

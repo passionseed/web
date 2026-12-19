@@ -103,6 +103,7 @@ export const SKILLS: Skill[] = [
     branch: "discover",
     name: "ถามแบบ Mom Test",
     nameEn: "The Mom Test",
+    gloss: "วิธีถามที่ทำให้คนเล่าความจริง ไม่ใช่แค่ชม",
     why: "ถ้าถามผิดวิธี ทุกคนจะชมว่าไอเดียดี แต่สุดท้ายไม่มีใครใช้",
     requires: ["find-people"],
     stations: [1, 2, 3],

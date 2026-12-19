@@ -145,7 +145,8 @@ export function SkyBelt({ sky, box, belt, selected, onSelect }: { sky: Sky; box:
         className={s.belt}
         role="button"
         tabIndex={0}
-        aria-label={`ด่านก่อนข้ามแถบดาวเคราะห์น้อย: ${belt.question}`}
+        // The real belt's name is for screen readers only; on screen the belt is its question.
+        aria-label={`ด่านก่อนข้าม${belt.place}: ${belt.question}`}
         data-id={`b${box.n}`}
         data-sel={selected ? "true" : "false"}
         onClick={onSelect}

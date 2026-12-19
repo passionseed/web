@@ -37,6 +37,14 @@ button.mine:active { transform: scale(0.98); background: #dfe5ff; }
 .swatch[data-kind="on"] { background: var(--gold); }
 .hint { margin: 12px 0 0; }
 .hint em { font-style: normal; color: var(--gold); }
+/* Opens the intro again: a quiet link, still a 44px target. */
+.reopen { display: inline-flex; align-items: center; min-height: 44px; margin: -10px 0; padding: 0 2px; border: 0; background: none; color: #fff; font: inherit;
+  font-weight: 600; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; transition: transform 0.1s, opacity 0.15s; }
+.reopen:active { transform: scale(0.96); opacity: 0.7; }
+/* Signed out: no ship of theirs, only the way in. */
+a.mine { text-decoration: none; }
+a.mine:active { transform: scale(0.98); background: #dfe5ff; }
+.mine[data-signin="true"] { min-height: 64px; padding-left: 18px; }
 .slot { margin: 28px 0 0; padding-top: 20px; border-top: 1px solid var(--line); }
 .slot a { color: #fff; text-decoration: underline; text-underline-offset: 4px; }
 
@@ -45,6 +53,7 @@ button.mine:active { transform: scale(0.98); background: #dfe5ff; }
 .sky { display: block; width: 100%; height: auto; overflow: visible; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
 .sky { position: relative; }
 /* Where the page likes to rest: one mark per planet, level with it (see SkyMap). */
+.snapTop { display: block; height: 0; scroll-snap-align: start; scroll-margin-top: 100vh; }
 .snap { position: absolute; left: 0; width: 1px; height: 1px; pointer-events: none; scroll-snap-align: center; }
 
 /* ---- space behind it: one smooth blend of light, and three layers of stars that drift apart */
@@ -77,6 +86,9 @@ button.mine:active { transform: scale(0.98); background: #dfe5ff; }
 /* The way the ship flies: there, but never louder than the planets. */
 .route { fill: none; stroke: #fff; stroke-width: 1.2; stroke-dasharray: 0.5 7; stroke-linecap: round; opacity: 0.3; }
 .zoneName { fill: #fff; font-size: 28px; font-weight: 600; }
+.zoneGloss { fill: var(--soft); font-size: 14px; }
+/* Over the rocket a signed-out reader sees: it is an example, not their own. */
+.sample { fill: #fff; font-size: 12.5px; font-weight: 600; paint-order: stroke; stroke: #01062b; stroke-width: 4px; stroke-linejoin: round; }
 
 .belt { cursor: pointer; outline: none; }
 /* The checkpoint ring: flat white with a darker copy behind it, and a lamp at each end. */
@@ -159,6 +171,9 @@ button.mine:active { transform: scale(0.98); background: #dfe5ff; }
 .headMain { display: flex; gap: 12px; align-items: center; min-width: 0; }
 .sheetTitle { margin: 0; font-size: 21px; font-weight: 600; line-height: 1.45; }
 .sheetMeta { margin: 2px 0 0; color: var(--soft); font-size: 14px; }
+.gloss { margin: 0; color: #e3e7ff; font-size: 14px; line-height: 1.45; }
+/* How a level is earned: one plain line by the rings, never a box. */
+.rule { margin: 0 4px 10px; color: var(--soft); font-size: 14px; line-height: 1.55; }
 .close { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: -4px -8px 0 0; border: 0; border-radius: 50%;
   background: rgba(255, 255, 255, 0.1); color: #fff; cursor: pointer; transition: transform 0.1s, background 0.15s; }
 .close:active { transform: scale(0.9); background: rgba(255, 255, 255, 0.22); }
@@ -238,6 +253,39 @@ summary.levelLine::-webkit-details-marker { display: none; }
   transition: transform 0.1s, background 0.15s; }
 .chip:active { transform: scale(0.96); background: rgba(255, 255, 255, 0.12); }
 
+/*
+ * ---- the first-visit intro: three cards over the sky. Flat on one dark surface, swiped with the
+ * browser's own scroll snapping. It fades and rises in, and only fades out.
+ */
+.intro { position: fixed; inset: var(--site-nav-h, 0px) 0 0 0; z-index: 60; display: flex; flex-direction: column; background: #01062b;
+  padding: 8px 0 calc(16px + env(safe-area-inset-bottom)); outline: none; touch-action: pan-x; overscroll-behavior: contain; opacity: 0; visibility: hidden;
+  transition: opacity 0.22s ease, visibility 0s 0.22s; }
+.intro[data-open="true"] { opacity: 1; visibility: visible; transition: opacity 0.22s ease; }
+.introTop, .introTrack, .introFoot { width: 100%; max-width: 480px; margin-inline: auto; }
+.introTop { flex: none; display: flex; justify-content: space-between; align-items: center; padding: 0 12px 0 22px; }
+.introCount { color: var(--soft); font-size: 14px; font-variant-numeric: tabular-nums; }
+.introSkip { min-height: 44px; padding: 0 14px; border: 0; border-radius: 999px; background: none; color: var(--soft); font: inherit; font-weight: 600; cursor: pointer;
+  transition: transform 0.1s, background 0.15s; }
+.introSkip:active { transform: scale(0.95); background: rgba(255, 255, 255, 0.1); }
+.introTrack { flex: 1; min-height: 0; display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain;
+  scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.introTrack::-webkit-scrollbar { display: none; }
+.introCard { flex: 0 0 100%; display: flex; flex-direction: column; justify-content: center; padding: 0 26px; scroll-snap-align: center; scroll-snap-stop: always;
+  transform: translateY(14px); transition: transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.intro[data-open="true"] .introCard { transform: none; }
+.introArt { display: block; width: 100%; max-width: 340px; height: auto; margin: 0 auto 22px; overflow: visible; }
+.introRoute { fill: none; stroke: #fff; stroke-width: 1.6; stroke-dasharray: 0.5 7; stroke-linecap: round; opacity: 0.5; }
+.introStop { fill: #fff; }
+.introLabel { fill: #fff; font-size: 15px; font-weight: 600; }
+.introSignal { fill: none; stroke: var(--gold); stroke-width: 1.5; opacity: 0.45; }
+.introTitle { margin: 0 0 8px; font-size: 24px; font-weight: 600; line-height: 1.4; }
+.introBody { margin: 0; color: #e3e7ff; font-size: 17px; line-height: 1.65; text-wrap: pretty; }
+.introFoot { flex: none; display: grid; gap: 14px; padding: 12px 22px 0; }
+.introDots { display: flex; justify-content: center; gap: 8px; }
+.introDots i { width: 8px; height: 8px; border-radius: 4px; background: rgba(255, 255, 255, 0.3); transition: width 0.2s, background 0.2s; }
+.introDots i[data-on="true"] { width: 22px; background: #fff; }
+.introNext { width: 100%; }
+
 @media (min-width: 560px) {
   /* The sky keeps a phone's proportions on a wide screen, so its words stay a readable size. */
   .stage { margin-inline: 0; max-width: 560px; }
@@ -251,7 +299,7 @@ summary.levelLine::-webkit-details-marker { display: none; }
   .station:hover .ring { stroke: rgba(255, 255, 255, 0.7); }
   .star:hover .disc { fill: #0a34f2; }
   .belt:hover .gateRing { fill: var(--gold); }
-  .sheet { inset: 0 0 0 auto; width: 420px; height: auto; border-top: 0; border-left: 1px solid var(--line); border-radius: 0; transform: translate3d(105%, 0, 0); }
+  .sheet { inset: var(--site-nav-h, 0px) 0 0 auto; width: 420px; height: auto; border-top: 0; border-left: 1px solid var(--line); border-radius: 0; transform: translate3d(105%, 0, 0); }
   .sheet[data-open="true"] { transform: none; }
   .sheetBody { padding-bottom: 28px; }
   .sheet[data-snap="peek"][data-drag="false"] .sheetBody { visibility: visible; }
@@ -261,5 +309,6 @@ summary.levelLine::-webkit-details-marker { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .stars { will-change: auto; }
-  .sheet, .sheet[data-open="true"], .globe, .station, .star, .toggle button, .tile, .mine { transition: none; }
+  .sheet, .sheet[data-open="true"], .globe, .station, .star, .toggle button, .tile, .mine, .intro, .intro[data-open="true"], .introCard, .introDots i { transition: none; }
+  .introCard { transform: none; }
 }
