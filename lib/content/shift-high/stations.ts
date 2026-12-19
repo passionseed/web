@@ -4,7 +4,7 @@ export const STATIONS: Station[] = [
   // Planet 1: the problem
   {
     n: 1,
-    name: "ปัญหาจริง", // DRAFT: Big writes the final name
+    name: "Opportunity", // Big's own terms (19 Dec), short form
     planet: 1,
     question: "ปัญหาคืออะไร",
     soWhat: "ถ้าปัญหาไม่มีอยู่จริง ทุกอย่างที่สร้างต่อจากนี้ก็ไม่มีคนใช้",
@@ -18,7 +18,7 @@ export const STATIONS: Station[] = [
   },
   {
     n: 2,
-    name: "คนที่เจอหนัก", // DRAFT: Big writes the final name
+    name: "Segment", // Big's own terms (19 Dec), short form
     planet: 1,
     question: "ใครเจอหนักสุด",
     soWhat: "คนที่เจอหนักสุดคือคนแรกที่จะยอมลองของเรา",
@@ -32,7 +32,7 @@ export const STATIONS: Station[] = [
   },
   {
     n: 3,
-    name: "ทางเดิม", // DRAFT: Big writes the final name
+    name: "Competition", // Big's own terms (19 Dec), short form
     planet: 1,
     question: "ตอนนี้เขาทำยังไงอยู่",
     soWhat: "คู่แข่งตัวจริงคือวิธีที่เขาใช้อยู่ทุกวันนี้ แม้แต่การยอมทนไปเฉยๆ",
@@ -46,7 +46,7 @@ export const STATIONS: Station[] = [
   },
   {
     n: 4,
-    name: "ช่องว่าง", // DRAFT: Big writes the final name
+    name: "White Space", // Big's own terms (19 Dec), short form
     planet: 1,
     question: "ตรงไหนยังไม่มีใครทำดี",
     soWhat: "จุดที่ยังไม่มีใครทำดีแต่คนอยากได้จริง คือโอกาสที่ทีมเล็กชนะได้",
@@ -62,7 +62,7 @@ export const STATIONS: Station[] = [
   // Planet 2: the solution
   {
     n: 5,
-    name: "จุดเด่นเรา", // DRAFT: Big writes the final name
+    name: "Value Prop", // Big's own terms (19 Dec), short form
     planet: 2,
     question: "ทำไมต้องเป็นของเรา",
     soWhat: "ถ้าไม่ดีกว่าของเดิมแบบเห็นชัด เขาจะไม่เปลี่ยนมาใช้",
@@ -76,7 +76,7 @@ export const STATIONS: Station[] = [
   },
   {
     n: 6,
-    name: "วิธีหาเงิน", // DRAFT: Big writes the final name
+    name: "Business Model", // Big's own terms (19 Dec), short form
     planet: 2,
     question: "เราขายอะไร ใครจ่าย",
     soWhat: "คนใช้กับคนจ่ายอาจไม่ใช่คนเดียวกัน และต้องได้ใจทั้งคู่",
@@ -92,7 +92,7 @@ export const STATIONS: Station[] = [
   // Planet 3: the market
   {
     n: 7,
-    name: "กลุ่มแรก", // DRAFT: Big writes the final name
+    name: "Beachhead", // Big's own terms (19 Dec), short form
     planet: 3,
     question: "เริ่มที่ใครก่อน",
     soWhat: "ทำให้กลุ่มเล็กๆ กลุ่มแรกติดใจก่อน แล้วค่อยขยายไปกลุ่มอื่น",
@@ -106,7 +106,7 @@ export const STATIONS: Station[] = [
   },
   {
     n: 8,
-    name: "ทางไปหาคน", // DRAFT: Big writes the final name
+    name: "Go-to-Market", // Big's own terms (19 Dec), short form
     planet: 3,
     question: "ไปหาเขายังไง",
     soWhat: "ของดีที่ไปไม่ถึงมือคน ก็เท่ากับไม่มี",
@@ -122,7 +122,7 @@ export const STATIONS: Station[] = [
   // Planet 4: the company
   {
     n: 9,
-    name: "ความคืบหน้า", // DRAFT: Big writes the final name
+    name: "Progress", // Big's own terms (19 Dec), short form
     planet: 4,
     question: "เราไปถึงไหนแล้ว",
     soWhat: "สิ่งที่ทำไปแล้ว น่าเชื่อกว่าสิ่งที่บอกว่าจะทำ",
@@ -145,7 +145,7 @@ export const STATIONS: Station[] = [
   },
   {
     n: 10,
-    name: "ทีม", // DRAFT: Big writes the final name
+    name: "Team", // Big's own terms (19 Dec), short form
     planet: 4,
     question: "ทีมมีใคร ขาดใคร",
     soWhat: "ทีมที่รู้ว่าตัวเองขาดอะไร หาคนช่วยได้เร็วกว่า",
@@ -159,7 +159,7 @@ export const STATIONS: Station[] = [
   },
   {
     n: 11,
-    name: "การเติบโต", // DRAFT: Big writes the final name
+    name: "Financials", // Big's own terms (19 Dec), short form
     planet: 4,
     question: "โตได้แค่ไหน",
     soWhat: "ตัวเลขจะน่าเชื่อได้ ก็ต่อเมื่อบอกได้ว่าแต่ละตัวมาจากไหน",
@@ -173,7 +173,7 @@ export const STATIONS: Station[] = [
   },
   {
     n: 12,
-    name: "สิ่งที่ขอ", // DRAFT: Big writes the final name
+    name: "The Ask", // Big's own terms (19 Dec), short form
     planet: 4,
     question: "เราต้องการอะไร",
     soWhat: "คนอยากช่วย แต่ต้องรู้ก่อนว่าให้ช่วยอะไร",
