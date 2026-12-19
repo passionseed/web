@@ -98,7 +98,7 @@ export function RfwCalendar() {
             <div
               key={week.days[0].iso}
               className="relative grid grid-cols-7 border-b border-[#f3efe6]/15"
-              style={week.isBreak ? { backgroundImage: HATCH } : undefined}
+              style={week.isBreak || week.isHoliday ? { backgroundImage: HATCH } : undefined}
             >
               {week.days.map((day) => (
                 <Cell key={day.iso} day={day} />
@@ -111,12 +111,12 @@ export function RfwCalendar() {
                   {RFW.breakLabelTh}
                 </span>
               )}
-              {week.isUnset && (
+              {week.isHoliday && (
                 <span
                   className="pointer-events-none absolute inset-x-0 bottom-0.5 text-center text-[11px] leading-none text-[#e8e3d9] sm:bottom-2 sm:text-sm"
                   style={{ fontFamily: BODY_FONT }}
                 >
-                  {RFW.unsetLabelTh}
+                  {RFW.holidayLabelTh}
                 </span>
               )}
             </div>

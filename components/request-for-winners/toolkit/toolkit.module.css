@@ -1,0 +1,390 @@
+/*
+ * The toolkit pages (/shift-high/check, /shift-high/kit/*): the rocket page's look without its scene,
+ * deep blue with the same stars and grain tiles, dark-glass cards, and nothing that moves on scroll.
+ */
+.page {
+  --text: var(--font-high-anuphan), sans-serif;
+  position: relative;
+  isolation: isolate;
+  min-height: 100vh;
+  background:
+    url("/shift-high/scene/stars.webp") 0 0 / 420px 420px,
+    radial-gradient(120% 60% at 50% 0%, #1b2a8f 0%, #06166a 40%, #01062b 100%);
+  color: #fff;
+  font-family: var(--text);
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: calc(var(--site-nav-h, 64px) + 2rem) 1rem 4rem;
+}
+
+.title {
+  font-size: clamp(1.9rem, 8vw, 2.6rem);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.lead {
+  margin-top: 0.6rem;
+  font-size: 1.1rem;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.card {
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 1.5rem;
+  background: rgba(3, 8, 44, 0.86);
+  padding: 1.5rem 1.35rem;
+}
+
+.cardTitle {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  font-size: 1.35rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.step {
+  flex: none;
+  display: inline-flex;
+  width: 2rem;
+  height: 2rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: linear-gradient(to bottom, #fff27a, #ffd21f);
+  color: #06166a;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.body {
+  margin-top: 0.6rem;
+  font-size: 1rem;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.done {
+  border-color: rgba(255, 233, 77, 0.5);
+}
+
+.done strong {
+  display: block;
+  color: #ffe94d;
+  font-size: 0.95rem;
+}
+
+.mainButton {
+  display: inline-flex;
+  min-height: 3.25rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 999px;
+  background: #fff;
+  padding: 0 1.75rem;
+  color: #06166a;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.link {
+  color: #fff;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.5rem;
+  margin-top: 1.25rem;
+}
+
+/* ---- The check: one question per need, three answers as big tap targets ---- */
+
+.area {
+  border: 0;
+}
+
+.area legend {
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+
+.area legend span {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 1rem;
+  font-weight: 400;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.answers {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.85rem;
+}
+
+.answers label {
+  display: flex;
+  min-height: 3rem;
+  align-items: center;
+  gap: 0.75rem;
+  border: 1.5px solid rgba(255, 255, 255, 0.2);
+  border-radius: 0.9rem;
+  padding: 0.6rem 0.9rem;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background-color 0.15s;
+}
+
+.answers input {
+  accent-color: #ffd21f;
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+.answers label:has(input:checked) {
+  border-color: #ffe94d;
+  background: rgba(255, 233, 77, 0.1);
+}
+
+.answers label:has(input:focus-visible) {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+/* The result: one bar per need, the one to start with in yellow. */
+.bars {
+  display: grid;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+
+.bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 6.5rem;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.95rem;
+}
+
+.meter {
+  display: flex;
+  gap: 3px;
+}
+
+.meter i {
+  flex: 1;
+  height: 0.7rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.meter i.on {
+  background: linear-gradient(to bottom, #6f87ff, #3b57d8);
+}
+
+.start .meter i.on,
+.start .meter i {
+  background: rgba(255, 233, 77, 0.25);
+}
+
+.start .meter i.on {
+  background: linear-gradient(to bottom, #fff27a, #ffd21f);
+}
+
+.start {
+  color: #ffe94d;
+  font-weight: 600;
+}
+
+/* ---- The kit sheet ---- */
+
+.fill {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.fill p {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+}
+
+.fill p span {
+  flex: 1;
+  min-width: 4rem;
+  border-bottom: 1.5px solid rgba(255, 255, 255, 0.5);
+}
+
+.versus {
+  display: grid;
+  gap: 0.4rem;
+  margin-top: 0.9rem;
+}
+
+.versus s {
+  color: rgba(255, 255, 255, 0.6);
+  text-decoration-color: #ff4d7a;
+  text-decoration-thickness: 2px;
+}
+
+.versus b {
+  color: #ffe94d;
+}
+
+.table {
+  width: 100%;
+  margin-top: 1rem;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.table th {
+  padding: 0.4rem 0.3rem;
+  text-align: left;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.table td {
+  height: 2.4rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.2);
+  padding: 0 0.3rem;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.table td:last-child {
+  width: 3rem;
+  text-align: center;
+}
+
+.message {
+  margin-top: 1rem;
+  border-radius: 1.1rem 1.1rem 1.1rem 0.25rem;
+  background: linear-gradient(to bottom, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.08));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  padding: 0.9rem 1.1rem;
+  line-height: 1.6;
+}
+
+.questions {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 1rem;
+  counter-reset: q;
+}
+
+.questions li {
+  counter-increment: q;
+  display: flex;
+  gap: 0.6rem;
+  border: 1.5px solid #ffe94d;
+  border-radius: 0.9rem;
+  background: linear-gradient(to bottom, rgba(255, 233, 77, 0.14), rgba(255, 233, 77, 0.04));
+  padding: 0.6rem 0.9rem;
+  font-weight: 500;
+}
+
+.questions li::before {
+  content: counter(q);
+  color: #ffe94d;
+  font-weight: 700;
+}
+
+.dont {
+  margin-top: 0.9rem;
+  color: #ff8fb0;
+  font-weight: 500;
+}
+
+.example {
+  border-color: rgba(143, 180, 255, 0.45);
+}
+
+.example dl {
+  display: grid;
+  gap: 0.8rem;
+  margin-top: 1rem;
+}
+
+.example dt {
+  font-size: 0.9rem;
+  color: #8fb4ff;
+}
+
+.example dd {
+  line-height: 1.55;
+}
+
+.clips {
+  display: grid;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+
+.clips a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border-radius: 0.9rem;
+  background: rgba(255, 255, 255, 0.08);
+  padding: 0.75rem 1rem;
+}
+
+.clips span {
+  color: rgba(255, 255, 255, 0.65);
+  font-variant-numeric: tabular-nums;
+}
+
+.safety {
+  border-color: rgba(255, 143, 176, 0.45);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .answers label {
+    transition: none;
+  }
+}
+
+/* A sheet a team can print and fill in by hand. */
+@media print {
+  .page {
+    background: #fff;
+    color: #000;
+  }
+  .card {
+    border-color: #999;
+    background: none;
+    break-inside: avoid;
+  }
+  .body,
+  .lead,
+  .table th,
+  .table td,
+  .clips span {
+    color: #000;
+  }
+  .table td,
+  .fill p span {
+    border-color: #999;
+  }
+  .actions {
+    display: none;
+  }
+}

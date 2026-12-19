@@ -26,7 +26,7 @@ export function RfwParentPage() {
         <Kicker>{RFW.name}</Kicker>
         <Headline>รายละเอียดสำหรับผู้ปกครอง</Headline>
         <p className="mt-8 max-w-2xl text-base leading-relaxed text-[#e8e3d9] sm:text-xl" style={{ fontFamily: BODY_FONT }}>
-          บ่มเพาะ {RFW.weeks} สัปดาห์ สำหรับนักเรียนที่เคยชนะการแข่งขัน เอาผลงานนั้นไปทำให้เป็นธุรกิจจริง จบด้วย Demo Day{RFW.demoDayTh && ` ที่ได้${RFW.demoDayTh}`}
+          บ่มเพาะ {RFW.weeks} สัปดาห์ เอาผลงานของนักเรียนไปทำให้เป็นธุรกิจจริง จบด้วย Demo Day{RFW.demoDayTh && ` ที่ได้${RFW.demoDayTh}`}
         </p>
       </header>
 

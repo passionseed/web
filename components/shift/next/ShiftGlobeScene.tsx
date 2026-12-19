@@ -35,7 +35,8 @@ export function ShiftGlobeScene({ children }: { children: ReactNode }) {
   }
   const onReady = useCallback(() => setReady(true), []);
   const onArrive = useCallback(() => setRoute((current) => ({ ...current, arrived: true })), []);
-  const active = ["/shift", "/shift/next", "/shift/alumni", "/shift/feedback"].includes(pathname);
+  // /shift itself wears the site look (components/site), so no globe there.
+  const active = ["/shift/next", "/shift/alumni", "/shift/feedback"].includes(pathname);
   const focusThailand = pathname === "/shift/next" || departing;
   const animateFocus = route.from === "/shift" || departing;
   const navigateToNext = useCallback(() => {

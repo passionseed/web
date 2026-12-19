@@ -11,6 +11,7 @@ import type { User } from "@supabase/supabase-js";
 import { Globe } from "lucide-react";
 import { useLanguage } from "@/lib/i18n/language-context";
 import { GUIDE_SLUGS } from "@/lib/radar-guides";
+import { usesSiteChrome } from "@/lib/site/public-routes";
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -38,7 +39,9 @@ export function Layout({ children }: LayoutProps) {
   const isRadarGuideLevel =
     pathParts.length === 4 && pathParts[1] === "radar" && GUIDE_SLUGS.includes(pathParts[2]) && pathParts[3] !== "";
 
+  // Public pages wear the site header (components/site/SiteChrome) instead.
   const hideNavbar =
+    usesSiteChrome(pathname) ||
     pathname === "/admin" ||
     pathname?.startsWith("/admin/") ||
     pathname === "/" ||

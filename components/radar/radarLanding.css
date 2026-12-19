@@ -1,0 +1,111 @@
+/* /radar landing in the site look (components/site/site.css): ink page,
+   Kodchasan heading on the dawn sky, quiet hairline controls. The career
+   cards keep their own art (app/globals.css .radar-career-card). */
+
+.radar-landing-hero {
+  --horizon: clamp(300px, 46svh, 380px);
+}
+
+/* Career Radar / Faculty Gallery switch: two quiet pills, the current one
+   in paper. */
+.radar-mode {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  border-radius: 999px;
+  padding: 0.55rem 1.1rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--site-paper);
+  background: rgba(23, 21, 28, 0.35);
+  box-shadow: inset 0 0 0 1px rgba(242, 234, 217, 0.28);
+  transition: background-color 140ms ease-out;
+}
+.radar-mode[aria-current="page"] {
+  color: var(--site-ink);
+  background: var(--site-paper);
+  box-shadow: none;
+}
+@media (hover: hover) {
+  .radar-mode:not([aria-current="page"]):hover {
+    background: rgba(242, 234, 217, 0.14);
+  }
+}
+
+/* Search box: flat, one hairline, no glow on focus. */
+.radar-search {
+  width: 100%;
+  min-height: 48px;
+  border-radius: var(--site-radius);
+  border: 1px solid var(--site-hair);
+  background: var(--site-ink-raised);
+  padding: 0.6rem 1rem 0.6rem 2.6rem;
+  font-size: 1rem;
+  color: var(--site-paper);
+  transition: border-color 140ms ease-out;
+}
+.radar-search::placeholder {
+  color: var(--site-muted);
+  opacity: 0.8;
+}
+.radar-search:focus,
+.radar-search:focus-visible {
+  outline: none;
+  border-color: var(--site-paper);
+}
+
+/* Filter chips: ghost pills; the chosen one turns paper. */
+.radar-chip {
+  flex-shrink: 0;
+  min-height: 44px;
+  border-radius: 999px;
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--site-muted);
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--site-hair);
+  transition: background-color 140ms ease-out, color 140ms ease-out;
+}
+.radar-chip[aria-pressed="true"] {
+  color: var(--site-ink);
+  background: var(--site-paper);
+  box-shadow: none;
+}
+@media (hover: hover) {
+  .radar-chip[aria-pressed="false"]:hover {
+    color: var(--site-paper);
+    background: rgba(242, 234, 217, 0.08);
+  }
+}
+.radar-chip:focus-visible,
+.radar-mode:focus-visible {
+  outline: 2px solid var(--site-paper);
+  outline-offset: 2px;
+}
+
+/* Recent reels: flat rows on the ink, one hairline each. */
+.radar-reel {
+  display: flex;
+  min-height: 64px;
+  width: 15rem;
+  align-items: center;
+  gap: 0.75rem;
+  border-radius: var(--site-radius);
+  padding: 0.5rem 0.75rem 0.5rem 0.5rem;
+  text-align: left;
+  box-shadow: inset 0 0 0 1px var(--site-hair);
+  transition: background-color 140ms ease-out;
+}
+@media (hover: hover) {
+  .radar-reel:hover {
+    background: rgba(242, 234, 217, 0.06);
+  }
+}
+.radar-reel:active {
+  background: rgba(242, 234, 217, 0.1);
+}
+.radar-reel:focus-visible {
+  outline: 2px solid var(--site-paper);
+  outline-offset: 2px;
+}

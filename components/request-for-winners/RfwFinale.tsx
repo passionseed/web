@@ -1,6 +1,5 @@
 import Link from "next/link";
 
-import { Wordmark } from "@/components/brand/Wordmark";
 import { EL_FONT } from "@/components/hackathon/poster/elemental/brand";
 
 import { RFW } from "./facts";
@@ -46,13 +45,10 @@ export function RfwFinale() {
         </div>
       </div>
 
-      <footer
+      <div
         className="relative mx-auto flex max-w-6xl flex-wrap items-baseline gap-x-8 gap-y-3 px-5 pb-10 pt-12 text-sm text-[#e8e3d9] sm:px-10"
         style={{ fontFamily: BODY_FONT }}
       >
-        <Link href="/" aria-label="PassionSeed หน้าแรก" className="mr-auto text-[22px] text-[#faf8f4]">
-          <Wordmark />
-        </Link>
         <a href={RFW.lineUrl} data-rfw-cta="footer_line" target="_blank" rel="noopener noreferrer" className="underline-offset-4 hover:underline">
           LINE @passionseed
         </a>
@@ -62,7 +58,7 @@ export function RfwFinale() {
         <Link href="/hackathon/elemental/sponsor" data-rfw-cta="footer_sponsor" className="underline-offset-4 hover:underline">
           ผู้สนับสนุน
         </Link>
-      </footer>
+      </div>
     </section>
   );
 }

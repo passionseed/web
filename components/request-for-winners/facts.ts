@@ -8,8 +8,9 @@ import { formatThaiDate } from "@/lib/content/shift-cohort";
  * Known:
  * - A 4-week incubation that turns a contest project into a real business,
  *   ending in a demo day (Big, 2026-11-19).
- * - Any student who has won a contest qualifies, not only Elemental's winners
- *   (Angpao, 2026-11-18 and 2026-11-19).
+ * - Winners of any contest join free, not only Elemental's; every other
+ *   student pays `priceBaht` (Big, 2026-12-18, brain PR #244; first said by
+ *   Angpao, 2026-11-18 and 2026-11-19).
  * - Starts after Elemental's Demo Day on Saturday 12 December 2026 (Big,
  *   2026-11-26; company-brain decisions/log.md, PR #134). The exact date is
  *   (fill in). It replaces Friday 11 December (Angpao, 2026-11-19), which
@@ -30,9 +31,8 @@ import { formatThaiDate } from "@/lib/content/shift-cohort";
  *   on Monday 4 January 2027. Online on Discord every Monday, Wednesday and
  *   Saturday at 19:00 (Big, 2026-12-14). From 4 January: 11 sessions to
  *   Wednesday 27 January, a pause for TGAT/TPAT (30 January to 1 February),
- *   then Demo Day Saturday 6 February (Big, 2026-12-17). Whether the New Year
- *   week (28 December to 3 January) has sessions is (fill in): the 14 December
- *   plan skipped it, and that plan's break was replaced on 17 December.
+ *   then Demo Day Saturday 6 February (Big, 2026-12-17). The New Year week
+ *   (28 December to 3 January) is a holiday (Big, 2026-12-18).
  *   ฿499 for the 4 weeks, paid by PromptPay (Big, 2026-12-14).
  *
  * Every `null` is still "(fill in)" in the brain. The page shows it as
@@ -41,6 +41,11 @@ import { formatThaiDate } from "@/lib/content/shift-cohort";
  */
 export const RFW = {
   name: "Request for Winners",
+  /**
+   * The ฿499 way in. On the one page "Request for Winners" is the free section for contest winners,
+   * so the paid form and the pay page carry this name, or a student would pay under the free one.
+   */
+  paidName: "Shift[High]",
   weeks: 4,
   /** First day to apply (brain decisions/log.md, 2026-11-27: 12 to 19 December). */
   opensOn: "2026-12-12" as string | null,
@@ -64,23 +69,21 @@ export const RFW = {
    */
   secondStartsOn: "2027-01-04" as string | null,
   secondEndsOn: null as string | null,
-  /**
-   * Days whose sessions are not set yet: the New Year week. (fill in) Until someone sets them, the
-   * calendar shows no session in them and says they are announced soon. Set both to null once decided,
-   * and add the days to `breakFrom`/`breakTo` or leave them as sessions.
-   */
-  unsetFrom: "2026-12-28" as string | null,
-  unsetTo: "2027-01-03" as string | null,
-  /** What the calendar calls those days, in Thai. */
-  unsetLabelTh: "ช่วงปีใหม่ ประกาศเร็ว ๆ นี้",
+  /** The New Year holiday, first and last day off (Big, 2026-12-18). No sessions. */
+  holidayFrom: "2026-12-28" as string | null,
+  holidayTo: "2027-01-03" as string | null,
+  /** What the calendar calls the holiday, in Thai. */
+  holidayLabelTh: "หยุดปีใหม่",
   /**
    * What the team does for students in the 4 weeks (Angpao, 2026-12-16): mentor sessions 3 times a
    * week, frameworks as tools to think with, and in mentor time students give their update and learn
    * the tools they need. The goal of the first month is to get the project into a feedback loop.
    */
   mentorPerWeek: 3 as number | null,
+  /** Who mentors the teams (Big, 2026-12-18: "Mentor is me"). Shown on the page by name. */
+  mentorName: "Bunyasit Fang" as string | null,
   helpTh: [
-    { key: "mentor", title: "Mentor สัปดาห์ละ 3 ครั้ง", body: "เจอ mentor ทุกสัปดาห์" },
+    { key: "mentor", title: "Mentor สัปดาห์ละ 3 ครั้ง", body: "เจอ mentor ทุกสัปดาห์ เว้นช่วงหยุดปีใหม่" },
     { key: "framework", title: "Framework ช่วยคิด", body: "เครื่องมือและ framework ที่ช่วยให้คิดเป็นระบบ" },
     { key: "tools", title: "อัปเดตและเรียนเครื่องมือ", body: "ในเวลา mentor ทีมอัปเดตความคืบหน้า และเราสอนเครื่องมือที่จำเป็น" },
   ] as readonly { key: string; title: string; body: string }[] | null,
@@ -100,20 +103,20 @@ export const RFW = {
     image: "/request-for-winners/example-growa.webp",
   } as { name: string; whatTh: string; partner: string; partnerTh: string; weeks: number; image: string } | null,
   /** The goal of the first month, in Thai (Angpao, 2026-12-16). */
-  goalTh: "พา project เข้าสู่ feedback loop" as string | null,
+  goalTh: "พา project ไปให้คนใช้จริง แล้วเอา feedback มาแก้ต่อ" as string | null,
   /** Price for students for the 4 weeks, in baht; 0 means free (Big, 2026-12-14). */
   priceBaht: 499 as number | null,
   /**
    * Request for Winners and Shift[High] are two pages of the same program (Angpao, 2026-12-16):
-   * Request for Winners is for contest winners only and is free; Shift[High] is the paid one, at
-   * `priceBaht`. Which contests count for the free place: (fill in).
+   * Request for Winners is the free way in; Shift[High] is the paid one, at `priceBaht`. Winners of
+   * any contest get the free place (Big, 2026-12-18).
    */
   winnersPriceBaht: 0 as number | null,
   /** How students pay, in Thai (Big, 2026-12-14). */
   payTh: "จ่ายครั้งเดียวผ่าน PromptPay" as string | null,
   /** When the group meets, in Thai. */
   scheduleTh:
-    "ทุกวันจันทร์ พุธ และเสาร์ 19:00 น. ช่วงปีใหม่ประกาศเร็ว ๆ นี้ เจอกันถึงวันพุธที่ 27 ม.ค. แล้วหยุดช่วงสอบ TGAT/TPAT ก่อน Demo Day" as
+    "ทุกวันจันทร์ พุธ และเสาร์ 19:00 น. หยุดช่วงปีใหม่ เจอกันถึงวันพุธที่ 27 ม.ค. แล้วหยุดช่วงสอบ TGAT/TPAT ก่อน Demo Day" as
       | string
       | null,
   /** Days the group meets, 0 = Sunday (Big, 2026-12-14: Monday, Wednesday, Saturday). */
@@ -126,13 +129,14 @@ export const RFW = {
   /** Start time of every session, 24-hour (Big, 2026-12-14: 19:00). */
   sessionTime: "19:00" as string | null,
   /**
-   * The Discord invite paid members get on /request-for-winners/welcome.
-   * (fill in) Until it's set, the page says the team sends it on LINE.
+   * The Discord invite on /request-for-winners/welcome. Null on purpose: this file ships to every
+   * visitor, and the welcome page is public. The real invite lives server-side in
+   * lib/shift/discordInvite.ts and reaches students only after they sign up or pay (Big, 2026-12-18).
    */
   discordInviteUrl: null as string | null,
   /** PassionSeed's LINE official account, where staff follow up and send the PromptPay QR. */
   lineUrl: "https://line.me/R/ti/p/@passionseed",
-  /** Which contests count, in Thai. (fill in) */
+  /** Which contests count, in Thai. Null on purpose: any contest counts (Big, 2026-12-18, brain PR #244). */
   whichContestsTh: null as string | null,
   /** What proof of a win we ask for, in Thai. (fill in) */
   proofTh: null as string | null,

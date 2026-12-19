@@ -4,10 +4,8 @@ import "./about.css";
 
 import { HomeFinalCta } from "@/components/home/HomeFinalCta";
 import { iannnnnCow } from "@/components/home/notesFont";
-import { INK, RisoPageTexture } from "@/components/shift/ShiftRiso";
-import { SiteFooter } from "@/components/site/SiteFooter";
-import { SiteNav } from "@/components/site/SiteNav";
-import { leadCta, type HomeLead } from "@/lib/content/home-lead";
+import { SiteChrome } from "@/components/site/SiteChrome";
+import type { HomeLead } from "@/lib/content/home-lead";
 import { AboutBeliefs, AboutDoors, AboutEnglish, AboutHero, AboutMachine, AboutTrailSection } from "./AboutSections";
 
 /**
@@ -17,12 +15,7 @@ import { AboutBeliefs, AboutDoors, AboutEnglish, AboutHero, AboutMachine, AboutT
  */
 export function AboutPage({ lead }: { lead: HomeLead }) {
   return (
-    <div
-      className={`${iannnnnCow.variable} about-page site-shell home-handwritten-notes relative min-h-screen font-bai-jamjuree antialiased`}
-      style={{ backgroundColor: INK.black, color: INK.paper }}
-    >
-      <RisoPageTexture />
-      <SiteNav cta={leadCta(lead, "about")} />
+    <SiteChrome src="about" lead={lead} underNav className={`${iannnnnCow.variable} about-page home-handwritten-notes`}>
       <AboutHero />
       <main className="relative mx-auto max-w-5xl px-5 pb-10 sm:px-8">
         <AboutMachine />
@@ -32,7 +25,6 @@ export function AboutPage({ lead }: { lead: HomeLead }) {
         <AboutEnglish />
       </main>
       <HomeFinalCta lead={lead} src="about" />
-      <SiteFooter />
-    </div>
+    </SiteChrome>
   );
 }

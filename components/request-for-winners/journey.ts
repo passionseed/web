@@ -43,8 +43,8 @@ export type CalendarDay = {
   kind: "session" | "demo" | "break" | "off";
   isStart: boolean;
 };
-/** `isUnset`: a week whose sessions are not decided yet (facts `unsetFrom` to `unsetTo`). */
-export type CalendarWeek = { days: CalendarDay[]; isBreak: boolean; isUnset: boolean };
+/** `isBreak`: the TGAT/TPAT pause; `isHoliday`: the New Year week. Both weeks have no sessions. */
+export type CalendarWeek = { days: CalendarDay[]; isBreak: boolean; isHoliday: boolean };
 
 const MONTHS_TH = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
 
@@ -70,9 +70,8 @@ export function buildCalendar(facts = RFW): CalendarWeek[] | null {
 
   const inBreak = (iso: string) =>
     Boolean(facts.breakFrom && facts.breakTo && iso >= facts.breakFrom && iso <= facts.breakTo);
-  // Not decided yet: no session is drawn, and the week says so.
-  const unset = (iso: string) =>
-    Boolean(facts.unsetFrom && facts.unsetTo && iso >= facts.unsetFrom && iso <= facts.unsetTo);
+  const inHoliday = (iso: string) =>
+    Boolean(facts.holidayFrom && facts.holidayTo && iso >= facts.holidayFrom && iso <= facts.holidayTo);
 
   const weeks: CalendarWeek[] = [];
   for (const cursor = new Date(first); cursor <= end; ) {
@@ -81,8 +80,7 @@ export function buildCalendar(facts = RFW): CalendarWeek[] | null {
       const iso = toIso(cursor);
       let kind: CalendarDay["kind"] = "off";
       if (iso === demoDayOn) kind = "demo";
-      else if (inBreak(iso)) kind = "break";
-      else if (unset(iso)) kind = "off";
+      else if (inBreak(iso) || inHoliday(iso)) kind = "break";
       else if (iso >= startsOn && iso < demoDayOn && sessionWeekdays.includes(cursor.getUTCDay())) kind = "session";
       days.push({
         iso,
@@ -93,8 +91,8 @@ export function buildCalendar(facts = RFW): CalendarWeek[] | null {
     }
     weeks.push({
       days,
-      isBreak: days.filter((d) => d.kind === "break").length >= 5,
-      isUnset: days.filter((d) => unset(d.iso)).length >= 5,
+      isBreak: days.filter((d) => inBreak(d.iso)).length >= 5,
+      isHoliday: days.filter((d) => inHoliday(d.iso)).length >= 5,
     });
   }
   return weeks;
@@ -115,7 +113,7 @@ export function sessionCount(weeks: CalendarWeek[]): number {
 
 /**
  * "14 ครั้ง", or with a second start "เริ่ม 21 ธ.ค. 14 ครั้ง เริ่ม 4 ม.ค. 11 ครั้ง". Counts only
- * sessions that are set, so an unset week adds nothing.
+ * sessions, so the holiday and the break add nothing.
  */
 export function sessionsLineTh(weeks: CalendarWeek[], facts = RFW): string {
   const all = sessionCount(weeks);

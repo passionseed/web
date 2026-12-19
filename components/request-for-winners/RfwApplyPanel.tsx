@@ -50,7 +50,7 @@ export function RfwApplyPanel({ way, onWay }: { way: ApplyWay; onWay: (way: Appl
   return (
     <div style={{ fontFamily: BODY_FONT }}>
       <h2 className="pr-10 text-xl text-[#faf8f4] sm:text-2xl" style={{ fontFamily: EL_FONT.display, fontWeight: 300 }}>
-        {RFW.name}
+        {RFW.paidName}
       </h2>
       <div className="mt-4 grid grid-cols-2 border-b border-[#f3efe6]/15">
         {WAYS.map((w) => (

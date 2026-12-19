@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { CSSProperties } from "react";
 
 import { highAnuphan } from "@/components/shift/high/fonts";
@@ -5,11 +6,39 @@ import { highAnuphan } from "@/components/shift/high/fonts";
 import { RfwPaySheet } from "../RfwPaySheet";
 import { RfwTracker } from "../RfwTracker";
 
-import { Rocket } from "./Rocket";
 import { SceneBackdrop } from "./SceneBackdrop";
 import { ShiftHighDetails } from "./ShiftHighDetails";
-import { VARIANTS, type Variant } from "./variants";
+import { COPY } from "./copy";
+import { WaysIn } from "./Winners";
 import styles from "./theme.module.css";
+
+const SCENE = "/shift-high/scene";
+
+/**
+ * The rocket in side view, nose to the right, drawn once as images (public/shift-high/scene, made by
+ * scripts/shift-high-scene/render.mjs): the hull, the plume behind it and the strobe on
+ * the far fin. They are separate so the plume can flicker and the strobe blink by transform and opacity
+ * alone, which phones run off the main thread, with no blur or SVG filter redrawn on any frame.
+ */
+function Rocket() {
+  return (
+    <span className={styles.rocket} aria-hidden="true">
+      {/* eslint-disable-next-line @next/next/no-img-element -- a fixed decorative layer, no resizing needed */}
+      <img className={styles.plume} src={`${SCENE}/rocket-plume.webp`} alt="" decoding="async" />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img className={styles.hull} src={`${SCENE}/rocket-body.webp`} alt="" decoding="async" />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img className={styles.strobe} src={`${SCENE}/rocket-strobe.webp`} alt="" decoding="async" />
+    </span>
+  );
+}
+
+/** Haze in the atmosphere: height in its box, size, colour, and timing, at about 54vmin a second. */
+const WISPS = [
+  { y: "62%", w: "52vmin", h: "3vmin", c: "rgba(255, 255, 255, 0.5)", dur: "2.9s", delay: "-0.6s" },
+  { y: "34%", w: "72vmin", h: "2.2vmin", c: "rgba(214, 226, 255, 0.4)", dur: "3.3s", delay: "-2.4s" },
+  { y: "80%", w: "32vmin", h: "1.8vmin", c: "rgba(255, 255, 255, 0.5)", dur: "2.5s", delay: "-1.5s" },
+] as const;
 
 /** Speed lines in the rocket's frame: how far off the flight line, how long, how fast, how faint. */
 const STREAKS = [
@@ -21,15 +50,16 @@ const STREAKS = [
 ] as const;
 
 /**
- * The look shared by two pages, /request-for-winners and /shift-high (see ./variants.ts), after Angpao's mockup and sketch (2026-12-16):
+ * One page for SHIFT High and Request for Winners, which are the same program (Big, 2026-12-07 and
+ * 2026-12-18): /shift-high and /request-for-winners both show it, and `winnersFirst` only moves the
+ * winners' way in to the front. The look, after Angpao's mockup and sketch (2026-12-16):
  * a rocket climbing to the upper right over the edge of a red planet, its exhaust a white beam that
  * opens into one soft rainbow, the name in Instrument Serif and every other line in Anuphan.
  * Scrolling moves the camera down and left along the planet's edge (SceneBackdrop) and out into
  * open space, past the details (ShiftHighDetails).
  * Everything that moves stops for readers who ask for less motion.
  */
-export function ShiftHighThemeTest({ variant }: { variant: Variant }) {
-  const { wordmark, cta } = VARIANTS[variant];
+export function ShiftHighThemeTest({ winnersFirst = false }: { winnersFirst?: boolean }) {
   return (
     <main className={`${highAnuphan.variable} ${styles.page}`}>
       {/* Both pages count as the funnel's "info" page; the button names tell them apart. */}
@@ -46,7 +76,13 @@ export function ShiftHighThemeTest({ variant }: { variant: Variant }) {
             <div className={styles.sky}>
               {/* haze sliding back through the atmosphere */}
               <div className={styles.wispBox}>
-                <div className={styles.wisps} />
+                {WISPS.map((w) => (
+                  <span
+                    key={w.y}
+                    className={styles.wisp}
+                    style={{ "--y": w.y, "--w": w.w, "--h": w.h, "--c": w.c, "--dur": w.dur, "--delay": w.delay } as CSSProperties}
+                  />
+                ))}
               </div>
               <div className={styles.speed}>
                 {STREAKS.map((s) => (
@@ -58,43 +94,36 @@ export function ShiftHighThemeTest({ variant }: { variant: Variant }) {
                 ))}
               </div>
               <div className={styles.flight}>
-                {/* the exhaust as light through a prism: white at the engines, one soft rainbow as it spreads */}
+                {/* the exhaust as light through a prism: white at the engines, one soft rainbow as it spreads, glitter in it */}
                 <div className={styles.beamWrap}>
-                  <span className={`${styles.beam} ${styles.beamGlow}`} />
-                  <span className={styles.beam} />
-                  <span className={styles.beamRays} />
-                  <span className={styles.beamHot} />
-                  <span className={styles.dust} />
-                  <span className={styles.beamCore} />
-                  <span className={styles.flare} />
+                  <picture>
+                    <source media="(orientation: landscape)" srcSet={`${SCENE}/beam-wide.webp`} />
+                    <img className={styles.beamImg} src={`${SCENE}/beam-tall.webp`} alt="" decoding="async" />
+                  </picture>
                 </div>
                 <Rocket />
               </div>
             </div>
           </div>
           <h1>
-            <span className={`${styles.wordmark} ${wordmark.length > 1 ? styles.wordmarkLong : ""}`}>
-              {wordmark.map((line) => (
-                <span key={line}>{line}</span>
-              ))}
+            <span className={styles.wordmark} lang="en">
+              <span>Shift[High]</span>
             </span>
-            <span className={styles.tagline}>ส่งต่อ project สู่การใช้งานจริง</span>
+            <span className={styles.tagline}>{COPY.tagline}</span>
           </h1>
-
-          <a
-            href={cta.href}
-            data-rfw-cta={cta.external ? "hero_line" : "hero"}
-            className={styles.mainButton}
-            {...(cta.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-          >
-            {cta.label} <span aria-hidden="true">→</span>
-          </a>
+          <p className={styles.forWho}>
+            {COPY.noProject.lead}{" "}
+            <Link href="/shift" data-rfw-cta="hero_shift" className={styles.link}>
+              {COPY.noProject.link}
+            </Link>
+          </p>
+          <WaysIn at="hero" winnersFirst={winnersFirst} />
         </div>
       </section>
 
-      <ShiftHighDetails variant={variant} />
-      {/* The paid page opens the pay form; the winners' page opens its free form. */}
-      {variant === "high" ? <RfwPaySheet openOnHash /> : <RfwPaySheet winners />}
+      <ShiftHighDetails winnersFirst={winnersFirst} />
+      {/* #pay opens the paid form, #apply the winners' free one, #talk a question to the team. */}
+      <RfwPaySheet openOnHash />
     </main>
   );
 }

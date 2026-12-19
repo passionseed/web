@@ -1,14 +1,16 @@
 "use client";
 
-import { startTransition, useActionState, useEffect, useRef, type ReactNode } from "react";
+import { startTransition, useActionState, useEffect, useRef, type InputHTMLAttributes, type ReactNode } from "react";
 
 import { submitGalleryContact, type ContactFormState } from "@/app/hackathon/elemental/gallery/actions";
-import shell from "@/components/hackathon/elemental/share/shell.module.css";
-import { Body, Fine, H2, PrimaryButton, surfaceVars, TextInput, v } from "@/components/hackathon/elemental/share/ui";
 import { EL_FONT } from "@/components/hackathon/poster/elemental/brand";
 import { CONTACT_ANCHOR, CONTACT_LIMITS, type ContactField } from "@/lib/hackathon/elemental/gallery-contact";
 
+/** The gallery's Trirong heading (GalleryShell's `display`, kept local in this client file). */
+const display = { fontFamily: EL_FONT.display, fontWeight: 300 } as const;
+
 const INITIAL: ContactFormState = { status: "idle" };
+
 
 // [TH-REVIEW] Draft copy: plain, polite Thai for adults, English beside it.
 const COPY = {
@@ -32,20 +34,49 @@ const COPY = {
   doneEn: "Sent. Our staff will read your message and get back to you.",
 } as const;
 
+/** A field on the site's ink: a raised fill, a hairline ring, amber when focused, orange when wrong. */
+const FIELD =
+  "block w-full rounded-[6px] bg-[#1a1b19] px-4 text-base text-[#f3efe6] caret-[#ffd57a] shadow-[inset_0_0_0_1px_rgba(242,234,217,0.24)] placeholder:text-[rgba(243,239,230,0.55)] focus:outline-none focus-visible:shadow-[inset_0_0_0_2px_#ffd57a] aria-[invalid=true]:shadow-[inset_0_0_0_2px_#ec6424]";
+const LABEL = "mb-2 block text-base leading-[26px]";
+
 /** Thai first, English beside it in the quieter colour. */
 function Bi({ th, en }: { th: string; en: string }) {
   return (
     <>
-      {th} <span style={{ color: v.secondary }}>· {en}</span>
+      {th} <span style={{ color: "rgba(243,239,230,0.55)" }}>· {en}</span>
     </>
   );
 }
 
 function FieldError({ id, children }: { id: string; children: ReactNode }) {
   return (
-    <p id={id} role="alert" className="mt-1.5" style={{ fontFamily: EL_FONT.body, fontSize: 14, lineHeight: "22px", color: v.error }}>
+    <p id={id} role="alert" className="mt-1.5 text-sm leading-[22px]" style={{ color: "#ec6424" }}>
       {children}
     </p>
+  );
+}
+
+/** A labelled one-line input, with its error under it. */
+function TextInput({
+  id,
+  label,
+  error,
+  ...rest
+}: Omit<InputHTMLAttributes<HTMLInputElement>, "id"> & { id: string; label: ReactNode; error?: string }) {
+  return (
+    <div>
+      <label htmlFor={id} className={LABEL}>
+        {label}
+      </label>
+      <input
+        id={id}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${id}-error` : undefined}
+        className={`${FIELD} h-[52px]`}
+        {...rest}
+      />
+      {error && <FieldError id={`${id}-error`}>{error}</FieldError>}
+    </div>
   );
 }
 
@@ -54,12 +85,10 @@ function Sent() {
   // The form is gone: bring the visitor to the answer.
   useEffect(() => box.current?.focus(), []);
   return (
-    <div ref={box} tabIndex={-1} role="status" className="scroll-mt-8 outline-none">
-      <H2>{COPY.doneTitle}</H2>
-      <Body className="mt-3">{COPY.done}</Body>
-      <Body secondary className="mt-1">
-        {COPY.doneEn}
-      </Body>
+    <div ref={box} tabIndex={-1} role="status" className="scroll-mt-20 outline-none">
+      <h2 className="text-3xl italic sm:text-4xl" style={display}>{COPY.doneTitle}</h2>
+      <p className="mt-3 text-[17px] leading-relaxed">{COPY.done}</p>
+      <p className="mt-1 text-[15px]" style={{ color: "rgba(243,239,230,0.55)" }}>{COPY.doneEn}</p>
     </div>
   );
 }
@@ -75,19 +104,17 @@ export function ContactTeam({ entryId }: { entryId: string }) {
   return (
     <section
       id={CONTACT_ANCHOR}
-      className="scroll-mt-8 border-t pt-10"
-      style={{ ...surfaceVars("ground"), borderColor: v.rule }}
+      className="scroll-mt-20 border-t pt-10"
+      style={{ borderColor: "rgba(243,239,230,0.18)" }}
     >
       <div className="max-w-xl">
         {state.status === "sent" ? (
           <Sent />
         ) : (
           <>
-            <H2>{COPY.title}</H2>
-            <Body className="mt-3">{COPY.intro}</Body>
-            <Body secondary className="mt-1">
-              {COPY.introEn}
-            </Body>
+            <h2 className="text-3xl italic sm:text-4xl" style={display}>{COPY.title}</h2>
+            <p className="mt-3 text-[17px] leading-relaxed">{COPY.intro}</p>
+            <p className="mt-1 text-[15px]" style={{ color: "rgba(243,239,230,0.55)" }}>{COPY.introEn}</p>
             <form
               // action= keeps this a POST before the page hydrates; onSubmit keeps what was typed
               // when the server answers with an error (a plain form action resets every field).
@@ -127,7 +154,7 @@ export function ContactTeam({ entryId }: { entryId: string }) {
                 error={errors.organisation}
               />
               <fieldset aria-describedby={errors.contact ? "contact-reach-error" : undefined}>
-                <legend className="mb-3" style={{ fontFamily: EL_FONT.body, fontSize: 16, lineHeight: "26px" }}>
+                <legend className="mb-3 text-base leading-[26px]">
                   <Bi {...COPY.contactHead} />
                 </legend>
                 <div className="grid gap-4 sm:grid-cols-2">
@@ -151,7 +178,7 @@ export function ContactTeam({ entryId }: { entryId: string }) {
                 {errors.contact && <FieldError id="contact-reach-error">{errors.contact}</FieldError>}
               </fieldset>
               <div>
-                <label htmlFor="contact-message" className="mb-2 block" style={{ fontFamily: EL_FONT.body, fontSize: 16, lineHeight: "26px" }}>
+                <label htmlFor="contact-message" className={LABEL}>
                   <Bi {...COPY.message} />
                 </label>
                 <textarea
@@ -162,24 +189,23 @@ export function ContactTeam({ entryId }: { entryId: string }) {
                   maxLength={CONTACT_LIMITS.message}
                   aria-invalid={errors.message ? true : undefined}
                   aria-describedby={errors.message ? "contact-message-error" : undefined}
-                  className={`${shell.input} block min-h-[128px] w-full rounded-[2px] px-4 py-3`}
-                  style={{ fontFamily: EL_FONT.body, fontSize: 16, lineHeight: "24px" }}
+                  className={`${FIELD} min-h-[128px] py-3 leading-6`}
                 />
                 {errors.message && <FieldError id="contact-message-error">{errors.message}</FieldError>}
               </div>
 
-              <Fine>
+              <p className="text-sm leading-[22px]">
                 <Bi {...COPY.privacy} />
-              </Fine>
+              </p>
 
               {state.status === "error" && (
-                <p role="alert" style={{ fontFamily: EL_FONT.body, fontSize: 16, lineHeight: "26px", color: v.error }}>
+                <p role="alert" className="text-base leading-[26px]" style={{ color: "#ec6424" }}>
                   {state.message}
                 </p>
               )}
-              <PrimaryButton type="submit" disabled={pending}>
+              <button type="submit" disabled={pending} className="inline-flex min-h-12 items-center justify-center bg-[#ffd57a] px-6 text-[17px] font-semibold text-[#0c0d0c] transition-colors duration-150 [@media(hover:hover)]:hover:bg-[#f99a3a] active:bg-[#f99a3a] disabled:opacity-60">
                 {pending ? COPY.sending : `${COPY.submit.th} · ${COPY.submit.en}`}
-              </PrimaryButton>
+              </button>
             </form>
           </>
         )}

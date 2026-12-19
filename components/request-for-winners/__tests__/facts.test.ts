@@ -45,8 +45,8 @@ describe("Request for Winners facts", () => {
     expect(RFW.scheduleTh).not.toMatch(/[—–]/);
   });
 
-  it("leaves the New Year week open until someone decides it", () => {
-    expect([RFW.unsetFrom, RFW.unsetTo]).toEqual(["2026-12-28", "2027-01-03"]);
+  it("takes the New Year week off (Big, 2026-12-18)", () => {
+    expect([RFW.holidayFrom, RFW.holidayTo]).toEqual(["2026-12-28", "2027-01-03"]);
     expect(RFW.scheduleTh).toContain("ปีใหม่");
   });
 });

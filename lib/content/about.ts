@@ -18,6 +18,7 @@
 import type { RisoIconName } from "@/components/shift/poster/RisoIcons";
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
 import { HOME_EXPLORE } from "@/lib/content/home";
+import { GALLERY_PATH } from "@/lib/content/home-winners";
 import { SHIFT_COHORT_0, cohortPath } from "@/lib/content/shift-cohort";
 
 export const ABOUT_META = {
@@ -183,7 +184,7 @@ export const ABOUT_DOORS = {
       icon: "trophy",
       label: "Hackathon",
       board: "HACKATHON",
-      href: "/hackathon",
+      href: GALLERY_PATH,
       body: `งานแข่ง ${ELEMENTAL.series} สร้างของจริงเป็นทีมจากโจทย์ปัญหาจริง ล่าสุดคือ ${ELEMENTAL.edition} Hackathon เรื่องสิ่งแวดล้อม สำหรับ ${ELEMENTAL.gradesTh}`,
     },
     {

@@ -3,13 +3,14 @@ import Link from "next/link";
 import { trirong } from "@/components/hackathon/elemental/fonts";
 import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
 import { formatThaiDate } from "@/lib/content/shift-cohort";
+import { ROUND_DISCORD_INVITE } from "@/lib/shift/discordInvite";
 import type { RfwPayRow } from "@/lib/shift/highInterestStore";
 
 import { RFW, priceLine } from "./facts";
 import { BODY_FONT, ButtonFace, MAIN_BUTTON, TEXT_LINK } from "./parts";
+import { RfwDiscordJoin } from "./RfwDiscordJoin";
 import { RfwPayForm } from "./RfwPayForm";
 import { RfwPayStage, RfwPayTitle } from "./RfwPayStage";
-import { RfwTopBar } from "./RfwTopBar";
 import { RfwTracker } from "./RfwTracker";
 import { firstSessionLine } from "./RfwWelcomePage";
 
@@ -35,6 +36,8 @@ function Settled({ status }: { status: RfwPayRow["status"] }) {
           เจอกันครั้งแรก {firstSessionLine()}
         </p>
       )}
+      {/* Paid or free: this private link is theirs, so it carries the round's Discord invite (Big, 2026-12-18). */}
+      <RfwDiscordJoin url={ROUND_DISCORD_INVITE} className="mt-6" />
       <Link href="/request-for-winners/welcome" className={`mt-8 ${MAIN_BUTTON}`} style={{ fontFamily: BODY_FONT }}>
         <ButtonFace>ดูสิ่งที่ต้องเตรียม</ButtonFace>
       </Link>
@@ -85,10 +88,9 @@ export function RfwPayPage({ token, row, qrSrc }: { token: string; row: RfwPayRo
       <RfwTracker page="pay" />
       <div className="relative h-[19rem] sm:h-[24rem]">
         <RfwPayStage gone={sent} />
-        <RfwTopBar />
         <div className="relative mx-auto max-w-6xl px-5 pt-4 sm:px-10 sm:pt-8">
           <p className="text-lg italic sm:text-2xl" style={{ fontFamily: EL_FONT.display, fontWeight: 300, color: EL.flameCore }}>
-            {RFW.name}
+            {RFW.paidName}
           </p>
           <h1 className="mt-1 text-3xl sm:text-5xl" style={{ fontFamily: EL_FONT.display, fontWeight: 300, lineHeight: 1.2 }}>
             {open ? <RfwPayTitle sent={sent}>จ่ายค่าเข้าร่วม</RfwPayTitle> : "สถานะการสมัคร"}
@@ -104,7 +106,9 @@ export function RfwPayPage({ token, row, qrSrc }: { token: string; row: RfwPayRo
       <div className="mx-auto grid max-w-6xl gap-12 px-5 pb-20 pt-8 sm:px-10 lg:grid-cols-[minmax(0,27rem)_minmax(0,1fr)] lg:gap-20 lg:pt-12">
         <div>
           {open ? (
-            <RfwPayForm token={token} qrSrc={qrSrc} amountLabel={price} alreadySent={row.status === "slip_sent"} />
+            <RfwPayForm token={token} qrSrc={qrSrc} amountLabel={price} alreadySent={row.status === "slip_sent"}
+              discordUrl={row.status === "slip_sent" ? ROUND_DISCORD_INVITE : null}
+            />
           ) : (
             <Settled status={row.status} />
           )}

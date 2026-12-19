@@ -1,9 +1,8 @@
-import { Building2, Check, HandCoins, HeartPulse, RefreshCcw, Scale, SearchCheck, Send, ShieldCheck, Sparkles, Users, X, type LucideIcon } from "lucide-react";
+import { Check, HandCoins, HeartPulse, RefreshCcw, Scale, SearchCheck, Send, ShieldCheck, Sparkles, Users, X, type LucideIcon } from "lucide-react";
 
 import { RFW } from "../facts";
 
 import styles from "./theme.module.css";
-import { IcebergArt, TrashArt, ValueArt } from "./Vectors";
 
 /**
  * Why the program exists, as two pictures, shown before what the team helps with.
@@ -18,10 +17,10 @@ import { IcebergArt, TrashArt, ValueArt } from "./Vectors";
 const NEEDS: { icon: LucideIcon; title: string; body: string }[] = [
   { icon: Users, title: "คนใช้จริง", body: "รู้ว่าใครคือคนใช้ และได้คุยกับเขาจริง" },
   { icon: SearchCheck, title: "ปัญหาที่มีอยู่จริง", body: "พิสูจน์ว่ามีคนเจอปัญหานี้จริง ไม่ใช่แค่เราคิดเอง" },
-  { icon: RefreshCcw, title: "Feedback ที่วนกลับมา", body: "ให้คนลองใช้ รับ feedback แล้วกลับมาแก้ ทำซ้ำไปเรื่อย ๆ" },
-  { icon: Send, title: "ทางไปถึงคนใช้", body: "ทำให้คนที่ควรได้ใช้ รู้จักและเข้าถึงได้" },
+  { icon: RefreshCcw, title: "ให้คนลอง แล้วเอามาแก้", body: "ให้คนลองใช้ รับ feedback แล้วกลับมาแก้ ทำซ้ำไปเรื่อย ๆ" },
+  { icon: Send, title: "วิธีเข้าถึงคนใช้", body: "ทำให้คนที่ควรได้ใช้ รู้จักและเข้าถึงได้" },
   { icon: ShieldCheck, title: "ใช้ได้ทุกวัน ไม่ใช่แค่วันเดโม", body: "ระบบไม่ล่ม และมีคนดูแลต่อหลังงานจบ" },
-  { icon: HandCoins, title: "เหตุผลให้ไปต่อ", body: "มีรายได้ ผู้สนับสนุน หรือทีมที่ตั้งใจทำต่อ" },
+  { icon: HandCoins, title: "เหตุผลที่ทีมจะทำต่อ", body: "มีรายได้ มีพาร์ตเนอร์ หรือทีมที่ตั้งใจทำต่อ" },
 ];
 
 /** The same four questions, answered by each kind of project. */
@@ -43,7 +42,9 @@ export function ShiftHighWhy() {
         <p className={styles.body}>ทุกวันนี้ project ส่วนใหญ่สร้างให้เสร็จได้ง่ายด้วย AI ส่วนที่ยากคือการพาไปถึงการใช้งานจริง</p>
 
         <div className={styles.iceberg}>
-          <IcebergArt />
+          {/* Drawn once by scripts/shift-high-scene/graphics.mjs: one numbered spot per need below. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className={styles.icebergArt} src="/shift-high/scene/iceberg.webp" width={960} height={588} alt="" aria-hidden="true" loading="lazy" decoding="async" />
           <p className={styles.icebergTip}>
             <strong>สร้างให้เสร็จ</strong>
             AI ช่วยได้เยอะ
@@ -77,11 +78,9 @@ export function ShiftHighWhy() {
         </h2>
         <div className={styles.versus}>
           <div className={`${styles.versusHead} ${styles.versusTrash}`}>
-            <TrashArt />
             <h3>project ที่จบแล้วทิ้ง</h3>
           </div>
           <div className={`${styles.versusHead} ${styles.versusValue}`}>
-            <ValueArt />
             <h3>project ที่มีคุณค่าจริง</h3>
           </div>
           {VERSUS.map((row) => (
@@ -114,20 +113,6 @@ export function ShiftHighWhy() {
               {RFW.example.whatTh}
             </figcaption>
           </figure>
-          {/* from the project to the people who use it, one dot for each week */}
-          <div className={styles.exampleTrack} aria-hidden="true">
-            <span className={styles.exampleEnd}>
-              <HeartPulse />
-            </span>
-            <span className={styles.exampleLine}>
-              {Array.from({ length: RFW.example.weeks }, (_, i) => (
-                <i key={i} />
-              ))}
-            </span>
-            <span className={styles.exampleEnd}>
-              <Building2 />
-            </span>
-          </div>
           <p className={styles.exampleFact}>
             <span className={styles.statBig}>{RFW.example.weeks} สัปดาห์</span>
             ร่วมมือและนำไปทดสอบกับ {RFW.example.partner} {RFW.example.partnerTh} ภายในเวลา {RFW.example.weeks} สัปดาห์

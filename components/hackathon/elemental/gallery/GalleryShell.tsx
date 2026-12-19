@@ -1,22 +1,34 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { trirong } from "@/components/hackathon/elemental/fonts";
 import { ELEMENT_CHAPTERS, KEY_VISUAL_MEDIA, type ElementKey } from "@/components/hackathon/elemental/media";
 import { EL, EL_FONT, EL_GROUND } from "@/components/hackathon/poster/elemental/brand";
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
+import { SiteChrome } from "@/components/site/SiteChrome";
 
 /**
  * Look A, "night exhibition" (Angpao, 2026-12-10): the landing's dark ground,
- * its river photo at the top, Trirong titles and Space Mono [ tags ].
+ * its river photo at the top, Trirong titles and Space Mono [ tags ]. The
+ * site's one header and footer (SiteChrome) sit around it; `underNav` lets
+ * the river photo run under the header on the gallery's index.
  */
-export function GalleryShell({ children }: { children: ReactNode }) {
+export function GalleryShell({ children, underNav = false }: { children: ReactNode; underNav?: boolean }) {
   return (
-    <div className={trirong.variable}>
-      <main className="min-h-[100dvh]" style={{ backgroundColor: EL_GROUND.bg, color: EL_GROUND.text, fontFamily: EL_FONT.body }}>
+    // The ground runs under the floating header either way; pages without a
+    // photo on top start below it.
+    <SiteChrome src="gallery" underNav>
+      <main
+        className={`${trirong.variable} min-h-[100dvh]`}
+        style={{
+          backgroundColor: EL_GROUND.bg,
+          color: EL_GROUND.text,
+          fontFamily: EL_FONT.body,
+          paddingTop: underNav ? undefined : "var(--site-nav-h)",
+        }}
+      >
         {children}
       </main>
-    </div>
+    </SiteChrome>
   );
 }
 
@@ -26,15 +38,13 @@ export const display = { fontFamily: EL_FONT.display, fontWeight: 300 } as const
 /** The top of the gallery: the calm river photo fading into the dark ground. */
 export function GalleryHero({ count }: { count: number }) {
   return (
-    <header className="relative overflow-hidden">
+    <section className="relative overflow-hidden">
       {/* eslint-disable-next-line @next/next/no-img-element -- the landing's own scene photo */}
       <img src={KEY_VISUAL_MEDIA.scenePoster} alt="" className="absolute inset-0 h-full w-full object-cover opacity-60" />
       <div className="absolute inset-0" style={{ background: `linear-gradient(180deg, ${EL_GROUND.bg}33 0%, ${EL_GROUND.bg}99 55%, ${EL_GROUND.bg} 100%)` }} />
-      <div className="relative mx-auto max-w-6xl px-4 pb-10 pt-8 sm:px-8 sm:pb-14 sm:pt-12">
-        <Link href="/hackathon/elemental" className="text-xs uppercase tracking-[0.2em] underline-offset-4 hover:underline" style={{ ...mono, color: EL_GROUND.secondary }}>
-          ← {ELEMENTAL.series} · {ELEMENTAL.edition}
-        </Link>
-        <p className="mt-16 text-xs tracking-[0.2em] sm:mt-24" style={{ ...mono, color: EL.flameCore }}>
+      {/* Starts below the site header, which sits over the photo. */}
+      <div className="relative mx-auto max-w-6xl px-4 pb-10 pt-36 sm:px-8 sm:pb-14 sm:pt-44">
+        <p className="text-xs tracking-[0.2em]" style={{ ...mono, color: EL.flameCore }}>
           [ GALLERY ] // {ELEMENTAL.slug.split("-").pop()}
         </p>
         <h1 className="mt-2 leading-[0.95]" style={display}>
@@ -50,7 +60,7 @@ export function GalleryHero({ count }: { count: number }) {
           </p>
         )}
       </div>
-    </header>
+    </section>
   );
 }
 

@@ -506,40 +506,70 @@
   }
 }
 
-/* The round gallery shares /shift/next's globe and cosmos. Scope these
-   tokens to /shift so the school page keeps its own material identity. */
-.cosmicGallery {
-  --gallery-paper: var(--star);
-  --gallery-muted: var(--mist);
-  --gallery-hair: var(--line);
-  --gallery-accent: var(--aurora);
+/* /shift wears the public site's look (components/site/site.css): ink,
+   paper, hairlines, Kodchasan headings, amber only on the main button.
+   Scoped here so the school page keeps its own material identity. */
+.siteGallery {
+  --gallery-paper: var(--site-paper);
+  --gallery-muted: var(--site-muted);
+  --gallery-hair: var(--site-hair);
+  --gallery-accent: var(--site-orange);
 }
 
-.cosmicGallery .rounds {
-  padding-top: 4rem;
+.siteGallery .rounds {
+  padding-top: 40px;
+  padding-bottom: 24px;
+  scroll-margin-top: calc(var(--site-nav-h, 64px) + 8px);
 }
 
-.cosmicGallery .sectionHeading h2 {
-  font-weight: 500;
+.siteGallery .sectionHeading h2 {
+  margin-top: 0;
+  font-family: var(--site-font-display);
+  font-weight: 700;
+  line-height: 1.3;
 }
 
-.cosmicGallery .artLink {
-  border-radius: 0;
+.siteGallery .artLink {
+  border-radius: var(--site-radius);
 }
 
-.cosmicGallery a:focus-visible {
-  outline: 3px solid var(--aurora);
-  outline-offset: 5px;
+.siteGallery .roundHeader h3 {
+  font-family: var(--site-font-display);
+}
+
+.siteGallery .textLink,
+.siteGallery .details {
+  color: var(--site-paper);
+  text-decoration: underline;
+  text-decoration-color: var(--site-amber);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+}
+
+.siteGallery .footer {
+  justify-content: flex-start;
+}
+
+.siteGallery a:focus-visible {
+  outline: 2px solid var(--site-paper);
+  outline-offset: 3px;
+}
+
+@media (hover: hover) {
+  .siteGallery .textLink:hover,
+  .siteGallery .details:hover {
+    color: var(--site-amber);
+  }
 }
 
 @media (hover: none) {
-  .cosmicGallery a:active {
+  .siteGallery a:active {
     opacity: 0.8;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cosmicGallery *, .cosmicGallery *::before, .cosmicGallery *::after {
+  .siteGallery *, .siteGallery *::before, .siteGallery *::after {
     animation: none !important;
     transition: none !important;
   }

@@ -1,14 +1,10 @@
+import "./site.css";
+
 import Image from "next/image";
 import Link from "next/link";
 
-import { HAIR, INK, paper } from "@/components/shift/ShiftRiso";
-import {
-  SITE_FOOTER_COLUMNS,
-  SITE_LEGAL_LINKS,
-  SITE_SOCIAL_LINKS,
-  type HomeLink,
-} from "@/lib/content/home";
 import { Wordmark } from "@/components/brand/Wordmark";
+import { SITE_FOOTER_COLUMNS, SITE_LEGAL_LINKS, type HomeLink } from "@/lib/content/site";
 
 function FooterLink({ link }: { link: HomeLink }) {
   const external = link.href.startsWith("http");
@@ -16,65 +12,54 @@ function FooterLink({ link }: { link: HomeLink }) {
     <Link
       href={link.href}
       {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-      className="text-sm transition-colors hover:text-[#ffe800]"
-      style={{ color: paper("99") }}
+      className="inline-flex min-h-[44px] items-center text-[15px] transition-colors hover:text-[color:var(--site-amber)]"
+      style={{ color: "var(--site-muted)" }}
     >
       {link.label}
     </Link>
   );
 }
 
-function FooterBrand() {
-  return (
-    <div className="max-w-xs">
-      <Link href="/" className="flex items-center gap-2.5">
-        <Image src="/passion-seed-logo.png" alt="" width={32} height={32} unoptimized />
-        <Wordmark className="text-xl" style={{ color: INK.paper }} />
-      </Link>
-      <p className="mt-4 text-sm leading-relaxed" style={{ color: paper("99") }}>
-        พื้นที่ที่การลงมือสร้างของจริงเป็นเรื่องปกติ สำหรับน้อง ม.ปลาย ที่อยากเป็นคนเลือกทางเดินของตัวเอง
-      </p>
-      <ul className="mt-5 flex gap-5">
-        {SITE_SOCIAL_LINKS.map((link) => (
-          <li key={link.href}>
-            <FooterLink link={link} />
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-/** Public-site footer, same riso ink as the SHIFT page. */
+/** The one footer on every public page. Links come from lib/content/site.ts. */
 export function SiteFooter() {
   return (
-    <footer className={`relative border-t ${HAIR}`} style={{ backgroundColor: INK.black }}>
-      <div className="mx-auto max-w-6xl px-5 py-16 sm:px-8">
-        <div className="grid gap-12 md:grid-cols-[1.4fr_repeat(3,1fr)]">
-          <FooterBrand />
+    <footer
+      data-site-footer
+      className="relative border-t"
+      style={{ backgroundColor: "var(--site-ink)", borderColor: "var(--site-hair)" }}
+    >
+      <div className="site-wrap py-14 sm:px-8">
+        <div className="grid gap-10 sm:grid-cols-[1.4fr_1fr_1fr]">
+          <div className="max-w-xs">
+            <Link href="/" className="inline-flex min-h-[44px] items-center gap-2.5">
+              <Image src="/passion-seed-logo.png" alt="" width={32} height={32} unoptimized />
+              <Wordmark className="text-xl" style={{ color: "var(--site-paper)" }} />
+            </Link>
+            <p className="mt-3 text-[15px] leading-relaxed" style={{ color: "var(--site-muted)" }}>
+              โปรแกรมสั้นๆ ให้นักเรียน ม.ปลาย ลงมือสร้างของจริงด้วยตัวเอง
+            </p>
+          </div>
           {SITE_FOOTER_COLUMNS.map((column) => (
-            <div key={column.title}>
-              <p
-                className="font-mono text-[11px] font-bold uppercase tracking-[0.24em]"
-                style={{ color: INK.orange }}
-              >
+            <nav key={column.title} aria-label={column.title}>
+              <p className="text-sm font-semibold" style={{ color: "var(--site-paper)" }}>
                 {column.title}
               </p>
-              <ul className="mt-4 space-y-3">
+              <ul className="mt-2">
                 {column.links.map((link) => (
                   <li key={link.href}>
                     <FooterLink link={link} />
                   </li>
                 ))}
               </ul>
-            </div>
+            </nav>
           ))}
         </div>
 
         <div
-          className={`mt-14 flex flex-col gap-4 border-t pt-6 sm:flex-row sm:items-center sm:justify-between ${HAIR}`}
+          className="mt-10 flex flex-col gap-2 border-t pt-5 sm:flex-row sm:items-center sm:justify-between"
+          style={{ borderColor: "var(--site-hair)" }}
         >
-          <p className="font-mono text-[11px] uppercase tracking-[0.18em]" style={{ color: paper("73") }}>
+          <p className="text-[13px]" style={{ color: "var(--site-muted)" }}>
             © {new Date().getFullYear()} PassionSeed · Bangkok
           </p>
           <ul className="flex gap-5">

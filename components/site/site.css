@@ -1,0 +1,451 @@
+/* One look for the public site: colours, type and buttons shared by every
+   page that wears the site header and footer (components/site/SiteChrome).
+
+   Use the variables, not the hex values, so a page restyled later follows
+   the rest. The same values live in components/site/tokens.ts for inline
+   styles and canvas drawing.
+
+   Speed rule for every page: no backdrop-filter, no live blur, no blend
+   modes, no fixed full-page painted layer, and nothing animates off screen.
+   `pnpm check:scroll` fails a page that drops frames on a fast fling. */
+
+:root {
+  /* Ink and paper: the page and its text. */
+  --site-ink: #17151c;
+  --site-ink-raised: #221f29;
+  --site-paper: #f2ead9;
+  --site-muted: #c4bcae;
+  --site-hair: rgba(242, 234, 217, 0.12);
+
+  /* The one thing we ask for. Amber is for the main button and nothing else. */
+  --site-amber: #f0bd4a;
+  --site-amber-hover: #f8cf6c;
+
+  /* Riso spot inks, for drawings, numerals and small accents only. */
+  --site-orange: #ff6c2f;
+  --site-pink: #ff48b0;
+  --site-yellow: #ffe800;
+  --site-blue: #0078bf;
+
+  /* Type: Kodchasan bold for display, Bai Jamjuree for body. The name is
+     always the Wordmark component. Mitr and bold Kanit are banned. */
+  --site-font-display: var(--font-kodchasan), var(--font-bai-jamjuree), sans-serif;
+  --site-font-body: var(--font-bai-jamjuree), sans-serif;
+
+  --site-radius: 10px;
+  --site-max: 1080px;
+  --site-nav-h: 64px;
+}
+
+/* Page ink with the print grain already in it. One opaque tile, so there is
+   nothing to blend while scrolling. */
+.site-shell {
+  min-height: 100svh;
+  color: var(--site-paper);
+  font-family: var(--site-font-body);
+  background: var(--site-ink) url("/home/grain.webp") 0 0 / 128px 128px;
+}
+
+/* A page in the site look (including not-found at any address) never shows
+   the app's old header from components/layout.tsx. */
+body:has([data-site-chrome]) .site-header {
+  display: none;
+}
+
+/* The header (SiteNav): no bar, just a glass pill for the logo and a glass
+   circle for the menu, floating over the page (Big, 2026-12-18). The dark
+   tint keeps the cream wordmark readable over light photos too. Only these
+   two small shapes blur, so a scroll frame stays cheap in Safari. */
+.site-header-float {
+  position: fixed;
+  inset-inline: 0;
+  top: 0;
+  z-index: 50;
+  padding-top: max(10px, env(safe-area-inset-top));
+  pointer-events: none;
+}
+
+.site-header-float nav > * {
+  pointer-events: auto;
+}
+
+.site-glass {
+  display: inline-flex;
+  align-items: center;
+  height: 48px;
+  color: var(--site-paper);
+  /* Tint measured, not guessed: at 0.42 the wordmark fell to 2.5:1 over the
+     home sky. 0.66 keeps the cream text at 4.5:1 or better on every page. */
+  background: rgb(23 21 28 / 0.66);
+  border: 1px solid rgb(242 234 217 / 0.2);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1);
+  -webkit-backdrop-filter: blur(16px) saturate(1.2);
+  backdrop-filter: blur(16px) saturate(1.2);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .site-glass {
+    background: rgb(23 21 28 / 0.82);
+  }
+}
+
+.site-glass-pill {
+  border-radius: 999px;
+}
+
+@media (min-width: 768px) {
+  .site-glass-circle {
+    display: none;
+  }
+}
+
+/* The amber button beside the desktop links, the same height as the glass. */
+.site-shell .shift-button.site-lead.site-nav-cta {
+  min-height: 48px;
+  padding: 0 1.25rem;
+  border-radius: 999px;
+  font-size: 14px;
+}
+
+.site-glass-circle {
+  justify-content: center;
+  width: 48px;
+  border-radius: 50%;
+}
+
+.site-glass-circle:focus-visible,
+.site-glass-pill:focus-visible,
+.site-nav-link:focus-visible,
+.site-menu-link:focus-visible,
+.site-menu .shift-button:focus-visible {
+  outline: 2px solid var(--site-amber);
+  outline-offset: 2px;
+}
+
+.site-nav-link {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--site-paper);
+  text-underline-offset: 6px;
+  text-decoration-thickness: 2px;
+  transition: color 0.15s;
+}
+
+.site-nav-link:hover {
+  text-decoration-line: underline;
+  text-decoration-color: rgb(242 234 217 / 0.45);
+}
+
+.site-nav-link[aria-current="page"] {
+  text-decoration-line: underline;
+  text-decoration-color: var(--site-amber);
+}
+
+/* Skip link: off screen until a keyboard user tabs to it. */
+.site-skip {
+  position: absolute;
+  top: max(10px, env(safe-area-inset-top));
+  left: 12px;
+  z-index: 1;
+  font-size: 15px;
+  font-weight: 600;
+  pointer-events: auto;
+  transform: translateY(-160%);
+}
+
+.site-skip:focus-visible {
+  transform: none;
+}
+
+/* Phone menu. A glass sheet clipped to the menu circle grows to fill the
+   screen (clip-path, so nothing reflows), the two burger bars cross into an
+   X, and the rows rise in 35 ms apart. Closing runs it back, faster. The
+   sheet stays mounted for that; closed, it is hidden and inert. */
+.site-header-float {
+  --menu-ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --menu-origin: calc(100% - 36px) calc(max(10px, env(safe-area-inset-top)) + 24px);
+}
+
+.site-menu {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow-y: auto;
+  padding: calc(max(10px, env(safe-area-inset-top)) + 72px) 20px 40px;
+  background: rgb(23 21 28 / 0.86);
+  -webkit-backdrop-filter: blur(20px) saturate(1.4);
+  backdrop-filter: blur(20px) saturate(1.4);
+  pointer-events: auto;
+  clip-path: circle(24px at var(--menu-origin));
+  visibility: hidden;
+  transition:
+    clip-path 300ms cubic-bezier(0.4, 0, 0.2, 1) 60ms,
+    visibility 0s linear 360ms;
+}
+
+.site-menu[data-open="true"] {
+  clip-path: circle(150vmax at var(--menu-origin));
+  visibility: visible;
+  transition:
+    clip-path 560ms var(--menu-ease),
+    visibility 0s;
+}
+
+.site-menu-item {
+  opacity: 0;
+  transform: translateY(14px);
+  transition:
+    opacity 140ms ease-in,
+    transform 200ms ease-in;
+}
+
+.site-menu[data-open="true"] .site-menu-item {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 320ms ease-out calc(110ms + var(--i, 0) * 35ms),
+    transform 520ms var(--menu-ease) calc(110ms + var(--i, 0) * 35ms);
+}
+
+.site-burger {
+  position: relative;
+  display: block;
+  width: 18px;
+  height: 12px;
+}
+
+.site-burger > span {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  transition: transform 380ms var(--menu-ease);
+}
+
+.site-burger > span:first-child {
+  top: 2px;
+}
+
+.site-burger > span:last-child {
+  bottom: 2px;
+}
+
+[aria-expanded="true"] > .site-burger > span:first-child {
+  transform: translateY(3px) rotate(45deg);
+}
+
+[aria-expanded="true"] > .site-burger > span:last-child {
+  transform: translateY(-3px) rotate(-45deg);
+}
+
+.site-glass-circle {
+  transition: transform 160ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.site-glass-circle:active {
+  transform: scale(0.92);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-menu,
+  .site-menu[data-open="true"],
+  .site-menu-item,
+  .site-menu[data-open="true"] .site-menu-item,
+  .site-burger > span,
+  .site-glass-circle {
+    transition: none;
+  }
+}
+
+.site-menu-link {
+  display: block;
+  padding-block: 16px;
+  border-bottom: 1px solid var(--site-hair);
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--site-paper);
+}
+
+.site-menu-link[aria-current="page"] {
+  color: var(--site-amber);
+}
+
+.site-menu-link {
+  transition: color 160ms cubic-bezier(0.4, 0, 0.2, 1), translate 160ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.site-menu-link:active {
+  color: var(--site-amber);
+  translate: 4px 0;
+}
+
+.site-menu-link-quiet {
+  font-family: var(--site-font-body);
+  font-size: 17px;
+  color: var(--site-muted);
+  border-bottom: 0;
+}
+
+.site-wrap {
+  margin-inline: auto;
+  max-width: var(--site-max);
+  padding-inline: 20px;
+}
+
+/* ---------- Type ---------- */
+
+.site-display {
+  font-family: var(--site-font-display);
+  font-weight: 700;
+  font-size: clamp(34px, 5.6vw, 64px);
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+}
+.site-h2 {
+  font-family: var(--site-font-display);
+  font-weight: 700;
+  font-size: clamp(26px, 3.6vw, 40px);
+  line-height: 1.2;
+}
+.site-body {
+  font-size: 1.0625rem;
+  line-height: 1.75;
+}
+.site-muted {
+  color: var(--site-muted);
+}
+
+/* Underlined text link with a tap target of 44 px. */
+.site-link {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 0.45rem;
+  font-weight: 600;
+  color: var(--site-paper);
+  text-decoration: underline;
+  text-decoration-color: var(--site-amber);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+}
+@media (hover: hover) {
+  .site-link:hover {
+    color: var(--site-amber);
+  }
+}
+
+/* ---------- Buttons ----------
+   .site-button          the main ask: solid amber, one per screen
+   .site-button-ghost    a quiet second action beside it
+   .site-button-toy      works a toy on the page (paper pill)
+   The older class names (.shift-button.site-lead, .site-ghost, .about-ghost)
+   still work inside .site-shell. */
+
+.site-button,
+.site-shell .shift-button.site-lead {
+  display: inline-flex;
+  min-height: 54px;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  padding: 0.8rem 1.9rem;
+  border: 0;
+  border-radius: var(--site-radius);
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--site-ink);
+  background: var(--site-amber);
+  box-shadow: none;
+  transition: background-color 140ms ease-out, translate 140ms ease-out;
+}
+@media (hover: hover) {
+  .site-button:hover,
+  .site-shell .shift-button.site-lead:hover {
+    color: var(--site-ink);
+    background: var(--site-amber-hover);
+  }
+}
+
+.site-button-ghost,
+.site-shell .about-ghost,
+.site-shell .site-ghost {
+  display: inline-flex;
+  min-height: 54px;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border: 0;
+  border-radius: var(--site-radius);
+  padding: 0.85rem 1.4rem;
+  font-weight: 500;
+  color: var(--site-paper);
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2);
+  transition: background-color 140ms ease-out;
+}
+@media (hover: hover) {
+  .site-button-ghost:hover,
+  .site-shell .about-ghost:hover,
+  .site-shell .site-ghost:hover {
+    color: var(--site-paper);
+    background: rgba(255, 255, 255, 0.12);
+  }
+}
+
+.site-button-toy,
+.site-shell .shift-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.85rem 1.6rem;
+  border-radius: 999px;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  color: #faf8f4;
+  background: #36323f;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28);
+  transition: background-color 140ms ease-out, translate 140ms ease-out;
+}
+.site-shell .shift-button:hover {
+  animation: none;
+}
+@media (hover: hover) {
+  .site-button-toy:hover,
+  .site-shell .shift-button:hover,
+  .site-shell .about-ball-btn:hover .shift-button {
+    background: #454050;
+  }
+}
+
+.site-button:active,
+.site-button-toy:active,
+.site-shell .shift-button:active {
+  translate: 0 1px;
+}
+.site-button:focus-visible,
+.site-button-ghost:focus-visible,
+.site-button-toy:focus-visible,
+.site-shell .shift-button:focus-visible,
+.site-link:focus-visible {
+  outline: 2px solid var(--site-paper);
+  outline-offset: 3px;
+}
+
+/* ---------- The sky ----------
+   A flat render of the dawn sky (see SiteSky). --horizon is where the ground
+   should start; the picture hangs 120 px below it and is cut from the top. */
+.site-sky {
+  top: calc(var(--horizon) - 640px);
+  height: 760px;
+  background: url("/home/sky-s.webp") center bottom / max(100%, 480px) 760px no-repeat;
+}
+@media (min-width: 640px) {
+  .site-sky {
+    top: calc(var(--horizon) - 460px);
+    height: 580px;
+    background-image: url("/home/sky-l.webp");
+    background-size: max(100%, 2000px) 580px;
+  }
+}
