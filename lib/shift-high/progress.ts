@@ -43,3 +43,8 @@ export function cleanEvidence(raw: unknown): string | null {
 export function isValidStation(station: number): boolean {
   return Number.isInteger(station) && station >= 1 && station <= 12;
 }
+
+/** Who may open a student's tree: themselves, mentors, or anyone once the student picked "link". */
+export function canSeeTree(visibility: "mentors" | "link", viewer: { isOwner: boolean; isMentor: boolean }): boolean {
+  return visibility === "link" || viewer.isOwner || viewer.isMentor;
+}

@@ -103,3 +103,35 @@ export async function setStation(
   );
   if (error) throw error;
 }
+
+export type TreeVisibility = "mentors" | "link";
+
+export const TREE_VISIBILITIES: readonly TreeVisibility[] = ["mentors", "link"];
+
+export function isTreeVisibility(value: unknown): value is TreeVisibility {
+  return typeof value === "string" && (TREE_VISIBILITIES as readonly string[]).includes(value);
+}
+
+/** The student's choice; "mentors" until they pick, or while the table is missing. */
+export async function getTreeVisibility(client: SupabaseClient, userId: string): Promise<TreeVisibility> {
+  const { data, error } = await client
+    .from("shift_high_profiles")
+    .select("tree_visibility")
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (error && isMissingTable(error)) return "mentors";
+  if (error) throw error;
+  const value = (data as { tree_visibility: string } | null)?.tree_visibility;
+  return isTreeVisibility(value) ? value : "mentors";
+}
+
+export async function setTreeVisibility(
+  client: SupabaseClient,
+  input: { userId: string; visibility: TreeVisibility },
+): Promise<void> {
+  const { error } = await client.from("shift_high_profiles").upsert(
+    { user_id: input.userId, tree_visibility: input.visibility, updated_at: new Date().toISOString() },
+    { onConflict: "user_id" },
+  );
+  if (error) throw error;
+}

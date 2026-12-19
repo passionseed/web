@@ -1,4 +1,4 @@
-import { cleanEvidence, currentLevels, isMentorRole, isValidLevel, isValidStation } from "../progress";
+import { canSeeTree, cleanEvidence, currentLevels, isMentorRole, isValidLevel, isValidStation } from "../progress";
 
 describe("SHIFT High progress helpers", () => {
   it("keeps the highest level per skill", () => {
@@ -35,5 +35,13 @@ describe("SHIFT High progress helpers", () => {
     expect(isValidStation(1)).toBe(true);
     expect(isValidStation(12)).toBe(true);
     expect(isValidStation(13)).toBe(false);
+  });
+
+  it("lets only the owner and mentors see a private tree", () => {
+    const stranger = { isOwner: false, isMentor: false };
+    expect(canSeeTree("mentors", stranger)).toBe(false);
+    expect(canSeeTree("mentors", { isOwner: true, isMentor: false })).toBe(true);
+    expect(canSeeTree("mentors", { isOwner: false, isMentor: true })).toBe(true);
+    expect(canSeeTree("link", stranger)).toBe(true);
   });
 });

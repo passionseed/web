@@ -6,7 +6,13 @@ import { z } from "zod";
 import { skillById } from "@/lib/content/shift-high";
 import { cleanEvidence, isValidLevel, isValidStation } from "@/lib/shift-high/progress";
 import { getShiftHighViewer } from "@/lib/shift-high/viewer";
-import { grantLevel, revokeGrant, setStation } from "@/lib/supabase/shift-high-skills";
+import {
+  grantLevel,
+  isTreeVisibility,
+  revokeGrant,
+  setStation,
+  setTreeVisibility,
+} from "@/lib/supabase/shift-high-skills";
 import { createServiceRoleClient } from "@/utils/supabase/server";
 
 /**
@@ -24,6 +30,7 @@ function refresh() {
   revalidatePath("/shift-high/map");
   revalidatePath("/shift-high/skills");
   revalidatePath("/shift-high/mentor");
+  revalidatePath("/shift-high/u/[id]", "page");
 }
 
 async function guarded(run: () => Promise<ShiftHighActionResult>): Promise<ShiftHighActionResult> {
@@ -93,5 +100,16 @@ export async function revokeSkill(input: { studentId: string; grantId: string })
       revokedBy: viewer.userId,
     });
     return done ? { ok: true } : fail("ไม่พบรายการนี้ ลองรีเฟรชหน้า");
+  });
+}
+
+/** A student picks who may see their own skill tree. */
+export async function setMyTreeVisibility(visibility: string): Promise<ShiftHighActionResult> {
+  return guarded(async () => {
+    const viewer = await getShiftHighViewer();
+    if (!viewer) return fail("ล็อกอินก่อนนะ");
+    if (!isTreeVisibility(visibility)) return fail("ไม่มีตัวเลือกนี้");
+    await setTreeVisibility(createServiceRoleClient(), { userId: viewer.userId, visibility });
+    return { ok: true };
   });
 }

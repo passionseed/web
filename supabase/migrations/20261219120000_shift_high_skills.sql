@@ -50,3 +50,19 @@ revoke all on table public.shift_high_map_positions from anon, authenticated;
 
 comment on table public.shift_high_map_positions is
   'SHIFT High: the map station each student''s ship is at. Service role only.';
+
+-- Who may see a student's skill tree, picked by the student (Big, 19 Dec).
+--   mentors: only the student and mentors (the default).
+--   link:    anyone with the student's link (/shift-high/u/<user id>).
+-- A "team" option arrives with SHIFT High teams (PS-343).
+create table if not exists public.shift_high_profiles (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  tree_visibility text not null default 'mentors' check (tree_visibility in ('mentors', 'link')),
+  updated_at timestamptz not null default now()
+);
+
+alter table public.shift_high_profiles enable row level security;
+revoke all on table public.shift_high_profiles from anon, authenticated;
+
+comment on table public.shift_high_profiles is
+  'SHIFT High: each student''s choice of who may see their skill tree. Service role only.';
