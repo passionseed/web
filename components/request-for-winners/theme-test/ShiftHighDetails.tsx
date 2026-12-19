@@ -112,7 +112,7 @@ function Help() {
       </ul>
       <p className={styles.actions}>
         <Link href="/shift-high/check" data-rfw-cta="help_check" className={styles.link}>
-          ลองเช็กโปรเจกต์ 6 ด้าน ฟรี →
+          ลองเช็ก project 6 ด้าน ฟรี →
         </Link>
       </p>
       {RFW.goalTh && (

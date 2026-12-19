@@ -49,7 +49,7 @@ function Result({ scores }: { scores: Score[] }) {
   const start = CHECK[at];
   return (
     <section className={`${styles.card} ${styles.done}`} aria-live="polite">
-      <h2 className={styles.cardTitle}>{all ? "ผ่านครบทั้ง 6 ด้าน" : `เริ่มที่: ${start.title}`}</h2>
+      <h2 className={styles.cardTitle}>{all ? "ทีมให้คะแนนตัวเองเต็มทั้ง 6 ด้าน" : `เริ่มที่: ${start.title}`}</h2>
       <div className={styles.bars}>
         {CHECK.map((area, i) => (
           <div key={area.key} className={`${styles.bar} ${!all && i === at ? styles.start : ""}`}>
@@ -62,7 +62,7 @@ function Result({ scores }: { scores: Score[] }) {
         ))}
       </div>
       {all ? (
-        <p className={styles.body}>เอาหลักฐานของทั้ง 6 ด้านไปโชว์ที่ Demo Day ได้เลย</p>
+        <p className={styles.body}>ลองเช็กว่าทุกด้านมีหลักฐานจริง เช่น บันทึกการคุย ผลทดสอบ หรือลิงก์ผลงาน</p>
       ) : (
         <p className={styles.body}>
           เครื่องมือที่ใช้: <strong>{start.kit}</strong>

@@ -83,7 +83,7 @@ export const RFW = {
   /** Who mentors the teams (Big, 2026-12-18: "Mentor is me"). Shown on the page by name. */
   mentorName: "Bunyasit Fang" as string | null,
   helpTh: [
-    { key: "mentor", title: "Mentor สัปดาห์ละ 3 ครั้ง", body: "เจอ mentor ทุกสัปดาห์" },
+    { key: "mentor", title: "Mentor สัปดาห์ละ 3 ครั้ง", body: "เจอ mentor ทุกสัปดาห์ เว้นช่วงหยุดปีใหม่" },
     { key: "framework", title: "Framework ช่วยคิด", body: "เครื่องมือและ framework ที่ช่วยให้คิดเป็นระบบ" },
     { key: "tools", title: "อัปเดตและเรียนเครื่องมือ", body: "ในเวลา mentor ทีมอัปเดตความคืบหน้า และเราสอนเครื่องมือที่จำเป็น" },
   ] as readonly { key: string; title: string; body: string }[] | null,
@@ -103,7 +103,7 @@ export const RFW = {
     image: "/request-for-winners/example-growa.webp",
   } as { name: string; whatTh: string; partner: string; partnerTh: string; weeks: number; image: string } | null,
   /** The goal of the first month, in Thai (Angpao, 2026-12-16). */
-  goalTh: "พา project เข้าสู่ feedback loop" as string | null,
+  goalTh: "พา project ไปให้คนใช้จริง แล้วเอา feedback มาแก้ต่อ" as string | null,
   /** Price for students for the 4 weeks, in baht; 0 means free (Big, 2026-12-14). */
   priceBaht: 499 as number | null,
   /**
