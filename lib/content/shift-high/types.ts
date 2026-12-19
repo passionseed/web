@@ -58,6 +58,8 @@ export type Station = {
   soWhat: string;
   /** What the mentor asks instead of saying "you're wrong". Thai. */
   mentorAsks: string;
+  /** What SHIFT High helps the team with at this station, Thai, 1-3 short lines. DRAFT until Big writes them. */
+  help: string[];
   /** Checks to clear the station, Thai, 2-3 items. */
   cleared: string[];
   /** Skill ids this station trains. */
