@@ -1,4 +1,4 @@
-import { render } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 
 import { BELTS, SKILLS, STATIONS } from "@/lib/content/shift-high";
 
@@ -32,4 +32,33 @@ describe("SHIFT High curriculum page", () => {
       expect(levels.length).toBe(sk.levels.length);
     }
   });
+
+  it("opens with the journey at a glance: every stage and checkpoint links to its section", () => {
+    const { container } = render(<ShiftHighCurriculum />);
+    const journey = container.querySelector("ol");
+    expect(journey).not.toBeNull();
+    const links = [...journey!.querySelectorAll("a")].map((a) => a.getAttribute("href"));
+    expect(links.filter((h) => h?.startsWith("#zone-"))).toHaveLength(curriculumZones().length);
+    expect(links.filter((h) => h?.startsWith("#belt-"))).toHaveLength(BELTS.length);
+  });
+
+  it("shows a skill's plain explanation when it has one", () => {
+    const { container } = render(<ShiftHighCurriculum />);
+    for (const sk of SKILLS.filter((x) => x.what)) {
+      expect(container.querySelector(`#${skillAnchor(sk.id)}`)?.textContent).toContain(sk.what);
+    }
+  });
+
+  it("keeps what a mentor must see behind one toggle per skill", () => {
+    const { container } = render(<ShiftHighCurriculum />);
+    const skill = SKILLS[0];
+    const article = container.querySelector<HTMLElement>(`#${skillAnchor(skill.id)}`)!;
+    const toggle = within(article).getByRole("button");
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(article.textContent).toContain(skill.levels[0].evidence);
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getAllByRole("button")).toHaveLength(SKILLS.length);
+  });
 });
+

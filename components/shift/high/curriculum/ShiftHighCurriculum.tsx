@@ -12,23 +12,30 @@ import {
   skillAnchor,
   SKILLS_ANCHOR,
   stationAnchor,
+  stationRange,
   stationSkills,
   zoneAnchor,
   type CurriculumBranch,
   type CurriculumZone,
 } from "./outline";
 import { BeltMark, PlanetMark, zoneColour } from "./PlanetMark";
+import { SkillLevels } from "./SkillLevels";
 import s from "./curriculum.module.css";
 
 /**
- * The whole SHIFT High curriculum in one calm scroll: every zone, station, belt and skill level open,
- * nothing behind a tap. A companion to the animated map at /shift-high/map.
+ * The whole SHIFT High curriculum in one calm scroll. It opens with the journey at a glance (stages,
+ * stations, checkpoints) and what a skill and a level are, then every station and skill in the same
+ * short shape. A companion to the animated map at /shift-high/map.
  */
 export function ShiftHighCurriculum() {
   const zones = curriculumZones();
   const branches = curriculumBranches();
   const skillCount = branches.reduce((sum, b) => sum + b.skills.length, 0);
   const stationCount = zones.reduce((sum, z) => sum + z.stations.length, 0);
+  const beltCount = zones.filter((z) => z.belt).length;
+  const levelCounts = branches.flatMap((b) => b.skills.map((sk) => sk.levels.length));
+  const fewestLevels = Math.min(...levelCounts);
+  const mostLevels = Math.max(...levelCounts);
 
   return (
     <main className={`${s.page} ${highAnuphan.variable} ${highTrirong.variable}`}>
@@ -43,10 +50,62 @@ export function ShiftHighCurriculum() {
             ดูบนแผนที่
           </Link>
         </header>
-        <h1 className={s.title}>หลักสูตรทั้งหมด</h1>
-        <p className={s.lead}>
-          {zones.length} ดาว {stationCount} สถานี {skillCount} สกิล เปิดไว้ครบทุกข้อ อ่านไล่ลงมาได้เลย
-        </p>
+
+        <section className={s.overview} aria-labelledby="overview-title">
+          <h1 id="overview-title" className={s.title}>
+            {zones.length} ช่วง {stationCount} สถานี {beltCount} ด่าน
+          </h1>
+          <p className={s.lead}>ทั้งเส้นทางของ SHIFT High ในหน้าเดียว ตอบคำถามทีละสถานี แล้วผ่านด่านก่อนไปช่วงถัดไป</p>
+
+          <ol className={s.journey}>
+            {zones.map((zone) => (
+              <li key={zone.n} className={s.journeyItem}>
+                <a className={s.stop} href={`#${zoneAnchor(zone.n)}`}>
+                  <PlanetMark n={zone.n} size={30} className={s.stopPlanet} />
+                  <span className={s.stopName}>
+                    {zone.name}
+                    {zone.gloss && <span className={s.stopGloss}> {zone.gloss}</span>}
+                  </span>
+                  <span className={s.stopMeta}>สถานี {stationRange(zone)}</span>
+                </a>
+                {zone.belt && (
+                  <a className={s.gateStop} href={`#${beltAnchor(zone.belt.n)}`}>
+                    <span className={s.gateNum}>ด่าน {zone.belt.n}</span>
+                    <span>{zone.belt.question}</span>
+                  </a>
+                )}
+              </li>
+            ))}
+          </ol>
+
+          <dl className={s.terms}>
+            <div className={s.term}>
+              <dt>สกิล</dt>
+              <dd>
+                สิ่งที่ฝึกได้ระหว่างทาง มี {skillCount} สกิล แบ่งเป็น {branches.length} กลุ่ม
+              </dd>
+            </div>
+            <div className={s.term}>
+              <dt>เลเวล</dt>
+              <dd>
+                บอกว่าทำสกิลนั้นได้ถึงไหน มี {fewestLevels} ถึง {mostLevels} เลเวล เมนเทอร์ให้เมื่อเห็นงานที่ทำจริง
+              </dd>
+            </div>
+          </dl>
+
+          <nav className={s.toc} aria-label="กลุ่มสกิล">
+            <a className={s.tocHead} href={`#${SKILLS_ANCHOR}`}>
+              สกิลทั้ง {branches.length} กลุ่ม
+            </a>
+            <span className={s.links}>
+              {branches.map((branch) => (
+                <a key={branch.id} className={s.chip} href={`#${branchAnchor(branch.id)}`}>
+                  {branch.name}
+                </a>
+              ))}
+            </span>
+          </nav>
+        </section>
       </div>
 
       <JumpBar zones={zones} branches={branches} />
@@ -57,11 +116,11 @@ export function ShiftHighCurriculum() {
         ))}
 
         <section id={SKILLS_ANCHOR} className={s.skills} aria-labelledby="skills-title">
-          <h2 id="skills-title" className={s.skillsTitle}>
+          <h2 id="skills-title" className={s.sectionTitle}>
             สกิลทั้งหมด
           </h2>
-          <p className={s.lead}>
-            {skillCount} สกิล ใน {branches.length} สาย ทุกเลเวลบอกว่าทำอะไรได้ และเมนเทอร์ต้องเห็นอะไร
+          <p className={s.sectionLead}>
+            {skillCount} สกิล ใน {branches.length} กลุ่ม แต่ละสกิลบอกว่าคืออะไร ทำไมต้องมี และแต่ละเลเวลทำอะไรได้
           </p>
           {branches.map((branch) => (
             <BranchSection key={branch.id} branch={branch} />
@@ -97,22 +156,20 @@ function JumpBar({ zones, branches }: { zones: CurriculumZone[]; branches: Curri
 }
 
 function ZoneSection({ zone }: { zone: CurriculumZone }) {
-  const first = zone.stations[0]?.n;
-  const last = zone.stations[zone.stations.length - 1]?.n;
+  const titleId = `${zoneAnchor(zone.n)}-title`;
   return (
     <>
-      <section id={zoneAnchor(zone.n)} className={s.zone} aria-labelledby={`${zoneAnchor(zone.n)}-title`}>
+      <section id={zoneAnchor(zone.n)} className={s.zone} aria-labelledby={titleId}>
         <div className={s.zoneHead}>
-          <PlanetMark n={zone.n} size={44} className={s.planet} />
+          <PlanetMark n={zone.n} size={40} className={s.planet} />
           <div>
-            <h2 id={`${zoneAnchor(zone.n)}-title`} className={s.zoneTitle}>
+            <p className={s.zoneSub}>
+              ช่วงที่ {zone.n} · สถานี {stationRange(zone)}
+            </p>
+            <h2 id={titleId} className={s.zoneTitle}>
               {zone.name}
+              {zone.gloss && <span className={s.zoneGloss}> {zone.gloss}</span>}
             </h2>
-            {first !== undefined && (
-              <p className={s.zoneSub}>
-                ดาว {zone.n} · สถานี {first === last ? first : `${first} ถึง ${last}`}
-              </p>
-            )}
           </div>
         </div>
         {zone.stations.map((station) => (
@@ -133,54 +190,51 @@ function StationBlock({ station }: { station: Station }) {
         <span>{station.question}</span>
       </h3>
       <p className={s.soWhat}>{station.soWhat}</p>
-      <dl className={s.facts}>
-        <dt>เมนเทอร์จะถาม</dt>
-        <dd className={s.ask}>{station.mentorAsks}</dd>
-        <dt>ผ่านเมื่อ</dt>
-        <dd>
-          <ul className={s.checks}>
-            {station.cleared.map((line) => (
-              <li key={line}>{line}</li>
-            ))}
-          </ul>
-        </dd>
-        {skills.length > 0 && (
-          <>
-            <dt>ฝึกสกิล</dt>
-            <dd>
-              <SkillLinks skills={skills} />
-            </dd>
-          </>
-        )}
-      </dl>
+      <p className={s.label}>ผ่านเมื่อ</p>
+      <ul className={s.checks}>
+        {station.cleared.map((line) => (
+          <li key={line}>{line}</li>
+        ))}
+      </ul>
+      {skills.length > 0 && (
+        <p className={s.links}>
+          <span className={s.inlineLabel}>ฝึกสกิล</span>
+          {skills.map((skill) => (
+            <a key={skill.id} className={s.chip} href={`#${skillAnchor(skill.id)}`}>
+              {skill.name}
+            </a>
+          ))}
+        </p>
+      )}
     </article>
   );
 }
 
 function BeltBlock({ belt, nextName }: { belt: Belt; nextName?: string }) {
+  const titleId = `${beltAnchor(belt.n)}-title`;
   return (
-    <aside id={beltAnchor(belt.n)} className={s.belt} aria-labelledby={`${beltAnchor(belt.n)}-title`}>
+    <aside id={beltAnchor(belt.n)} className={s.belt} aria-labelledby={titleId}>
       <p className={s.beltPlace}>
         <BeltMark className={s.beltMark} />
         <span>
-          {belt.place} <span className={s.en}>{belt.placeEn}</span>
+          ด่าน {belt.n} · {belt.place}
         </span>
       </p>
-      <h3 id={`${beltAnchor(belt.n)}-title`} className={s.beltQuestion}>
+      <h3 id={titleId} className={s.beltQuestion}>
         {belt.question}
       </h3>
-      <dl className={s.facts}>
-        <dt>{nextName ? `ผ่านไป${nextName}ได้เมื่อ` : "ผ่านได้เมื่อ"}</dt>
-        <dd className={s.gate}>{belt.gate}</dd>
-      </dl>
+      <p className={s.gate}>
+        <span className={s.inlineLabel}>{nextName ? `ไป${nextName}ได้เมื่อ` : "ผ่านได้เมื่อ"}</span> {belt.gate}
+      </p>
     </aside>
   );
 }
 
 function BranchSection({ branch }: { branch: CurriculumBranch }) {
+  const titleId = `${branchAnchor(branch.id)}-title`;
   return (
-    <section id={branchAnchor(branch.id)} className={s.branch} aria-labelledby={`${branchAnchor(branch.id)}-title`}>
-      <h3 id={`${branchAnchor(branch.id)}-title`} className={s.branchTitle}>
+    <section id={branchAnchor(branch.id)} className={s.branch} aria-labelledby={titleId}>
+      <h3 id={titleId} className={s.branchTitle}>
         {branch.name} <span className={s.en}>{branch.nameEn}</span>
       </h3>
       <p className={s.branchBlurb}>{branch.blurb}</p>
@@ -193,76 +247,48 @@ function BranchSection({ branch }: { branch: CurriculumBranch }) {
 
 function SkillBlock({ skill }: { skill: Skill }) {
   const before = requiredSkills(skill);
-  const maxLevel = skill.levels[skill.levels.length - 1]?.level;
   return (
     <article id={skillAnchor(skill.id)} className={s.skill}>
       <h4 className={s.skillTitle}>
         {skill.name} <span className={s.en}>{skill.nameEn}</span>
       </h4>
-      <p className={s.soWhat}>{skill.why}</p>
-      <dl className={s.facts}>
-        <dt>เมนเทอร์จะถาม</dt>
-        <dd className={s.ask}>{skill.mentorAsks}</dd>
+      {skill.what && <p className={s.what}>{skill.what}</p>}
+      <p className={s.why}>{skill.why}</p>
+      <SkillLevels levels={skill.levels}>
         {skill.stations.length > 0 && (
-          <>
-            <dt>ฝึกที่สถานี</dt>
-            <dd className={s.links}>
-              {skill.stations.map((n) => (
-                <a key={n} className={s.chip} href={`#${stationAnchor(n)}`}>
-                  {n}
-                </a>
-              ))}
-            </dd>
-          </>
+          <span>
+            ฝึกที่สถานี{" "}
+            {skill.stations.map((n, i) => (
+              <span key={n}>
+                {i > 0 && ", "}
+                <a href={`#${stationAnchor(n)}`}>{n}</a>
+              </span>
+            ))}
+          </span>
         )}
-        {before.length > 0 && (
-          <>
-            <dt>ควรมีก่อน</dt>
-            <dd>
-              <SkillLinks skills={before} />
-            </dd>
-          </>
-        )}
-        {skill.learn && skill.learn.length > 0 && (
-          <>
-            <dt>อ่านเพิ่ม</dt>
-            <dd className={s.learn}>
-              {skill.learn.map((item) => (
-                <Link key={item.href} href={item.href}>
-                  {item.label}
-                </Link>
-              ))}
-            </dd>
-          </>
-        )}
-      </dl>
-      <ol className={s.levels}>
-        {skill.levels.map((lv) => (
-          <li key={lv.level} className={s.level}>
-            <p className={s.levelHead}>
-              <span className={s.lv}>Lv{lv.level}</span>
-              <span className={s.levelTitle}>{lv.title}</span>
-              {lv.level === maxLevel && skill.levels.length > 1 && <span className={s.max}>Max</span>}
-            </p>
-            <p className={s.canDo}>{lv.canDo}</p>
-            <p className={s.evidence}>
-              <span className={s.evidenceLabel}>เมนเทอร์ต้องเห็น</span> {lv.evidence}
-            </p>
-          </li>
-        ))}
-      </ol>
+      </SkillLevels>
+      {before.length > 0 && (
+        <p className={s.meta}>
+          ควรมีก่อน{" "}
+          {before.map((sk, i) => (
+            <span key={sk.id}>
+              {i > 0 && ", "}
+              <a href={`#${skillAnchor(sk.id)}`}>{sk.name}</a>
+            </span>
+          ))}
+        </p>
+      )}
+      {skill.learn && skill.learn.length > 0 && (
+        <p className={s.meta}>
+          อ่านเพิ่ม{" "}
+          {skill.learn.map((item, i) => (
+            <span key={item.href}>
+              {i > 0 && ", "}
+              <Link href={item.href}>{item.label}</Link>
+            </span>
+          ))}
+        </p>
+      )}
     </article>
-  );
-}
-
-function SkillLinks({ skills }: { skills: Skill[] }) {
-  return (
-    <span className={s.links}>
-      {skills.map((skill) => (
-        <a key={skill.id} className={s.chip} href={`#${skillAnchor(skill.id)}`}>
-          {skill.name}
-        </a>
-      ))}
-    </span>
   );
 }
