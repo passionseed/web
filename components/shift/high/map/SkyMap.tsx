@@ -11,6 +11,7 @@ import { currentLevels, type SkillGrant } from "@/lib/shift-high/progress";
 import m from "./map.module.css";
 import s from "./sky.module.css";
 import { pointOf, ShipArt, SKY_FULL, SKY_JOURNEY, SkyDefs, SkyScene, STATION_BY_N, stationKey } from "./SkyScene";
+import { SkySpace } from "./SkySpace";
 import { BeltBody, BeltHead, Sheet, SkillBody, SkillHead, type Snap, StationBody, StationHead } from "./SkySheet";
 
 /** "map" draws the journey alone; "skills" and "both" draw it with every skill as a moon. */
@@ -24,21 +25,26 @@ type Props = {
   initialLayer?: SkyLayer;
   /** Set when the sky belongs to someone else: hides the ship button and the mentors' evidence notes. */
   ownerName?: string;
-  /** The team's project, which the sun stands for. There is no project name in the data yet. */
+  /** The team's project, named on the ship's strip. There is no project name in the data yet. */
   projectName?: string;
+  /**
+   * When the two views are two pages (/shift-high/map and /shift-high/skills), the one control
+   * moves between them. Without it (a shared sky) the control only changes what is drawn here.
+   */
+  viewHref?: { journey: string; skills: string };
   /** Rendered under the sky: the privacy picker, or the log-in line. */
   slot?: ReactNode;
 };
 
-const VIEWS: { moons: boolean; label: string }[] = [
-  { moons: false, label: "เส้นทาง" },
-  { moons: true, label: "เส้นทางกับสกิล" },
+const VIEWS: { moons: boolean; label: string; key: "journey" | "skills" }[] = [
+  { moons: false, label: "เส้นทาง", key: "journey" },
+  { moons: true, label: "เส้นทางกับสกิล", key: "skills" },
 ];
 
 /** Below this width the sheet rises from the bottom and covers half the screen. */
 const PHONE = "(max-width: 899px)";
 
-export function SkyMap({ grants, station, signedIn, initialLayer = "both", ownerName, projectName = "โปรเจกต์ของทีม", slot }: Props) {
+export function SkyMap({ grants, station, signedIn, initialLayer = "both", ownerName, projectName, viewHref, slot }: Props) {
   const [moons, setMoons] = useState(initialLayer !== "map");
   const [selected, setSelected] = useState<string | null>(null);
   /** What the sheet shows. It outlives `selected` so the sheet keeps its content while it slides away. */
@@ -103,7 +109,7 @@ export function SkyMap({ grants, station, signedIn, initialLayer = "both", owner
   const sheetBelt = sheetId?.startsWith("b") ? beltByN(Number(sheetId.slice(1))) : undefined;
   const sheetSkill = sheetId && !sheetStation && !sheetBelt ? skillById(sheetId) : undefined;
   const shipStation = ship ? STATION_BY_N.get(ship) : undefined;
-  const label = `แผนที่ SHIFT High: ${projectName}เป็นดวงอาทิตย์ 12 สถานีเรียงออกไป 4 ช่วง กับสกิล ${SKILLS.length} อย่าง${ownerName ? ` ของ${ownerName}` : ""}`;
+  const label = `แผนที่ SHIFT High: ออกจากโลก ผ่าน 12 สถานีบนดาวจริง 4 ช่วง กับสกิล ${SKILLS.length} อย่าง${ownerName ? ` ของ${ownerName}` : ""}`;
 
   return (
     <>
@@ -115,7 +121,7 @@ export function SkyMap({ grants, station, signedIn, initialLayer = "both", owner
           <ShipArt className={s.mineShip} />
           <span className={s.mineText}>
             <b>{ownerName ? `ยานของ${ownerName}อยู่สถานี ${shipStation.n}` : `ยานเราอยู่สถานี ${shipStation.n}`}</b>
-            <span>{shipStation.question}</span>
+            <span>{projectName ? `${projectName} · ${shipStation.question}` : shipStation.question}</span>
           </span>
           <svg className={s.mineGo} viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
             <path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
@@ -137,11 +143,17 @@ export function SkyMap({ grants, station, signedIn, initialLayer = "both", owner
 
       <div className={s.bar}>
         <div className={s.toggle} role="group" aria-label="เลือกว่าจะดูอะไร">
-          {VIEWS.map((v) => (
-            <button key={v.label} type="button" aria-pressed={moons === v.moons} onClick={() => setMoons(v.moons)}>
-              {v.label}
-            </button>
-          ))}
+          {VIEWS.map((v) =>
+            viewHref ? (
+              <Link key={v.key} href={viewHref[v.key]} scroll={false} aria-current={moons === v.moons ? "page" : undefined}>
+                {v.label}
+              </Link>
+            ) : (
+              <button key={v.key} type="button" aria-pressed={moons === v.moons} onClick={() => setMoons(v.moons)}>
+                {v.label}
+              </button>
+            ),
+          )}
         </div>
         {moons && (
           <p className={s.legend}>
@@ -160,7 +172,8 @@ export function SkyMap({ grants, station, signedIn, initialLayer = "both", owner
         ยานเราอยู่ที่ <em>สถานีแรกที่ยังตอบไม่ได้</em> แตะสถานีเพื่อดูว่าต้องทำอะไร แตะดาวสกิลเพื่อดูว่าฝึกได้ที่ไหน
       </p>
 
-      <div className={s.stage} data-docked={open ? "true" : "false"}>
+      <div className={s.stage}>
+        <SkySpace sky={sky} />
         <svg
           ref={svgRef}
           className={s.sky}
@@ -169,7 +182,7 @@ export function SkyMap({ grants, station, signedIn, initialLayer = "both", owner
           aria-label={label}
           data-focus={selected ? "true" : "false"}
         >
-          <SkyScene sky={sky} levels={levels} ship={ship} selected={selected} sunName={projectName} onSelect={select} />
+          <SkyScene sky={sky} levels={levels} ship={ship} selected={selected} onSelect={select} />
         </svg>
       </div>
 

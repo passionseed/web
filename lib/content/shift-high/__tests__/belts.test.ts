@@ -24,6 +24,11 @@ describe("SHIFT High asteroid belts", () => {
     }
   });
 
+  it("names the real belt each one stands for", () => {
+    expect(BELTS.map((b) => b.placeEn)).toEqual(["Asteroid belt", "Centaurs", "Kuiper belt"]);
+    for (const belt of BELTS) expect(belt.place.length).toBeGreaterThan(5);
+  });
+
   it("uses no em dashes", () => {
     for (const belt of BELTS) expect(`${belt.question}${belt.why}${belt.gate}`).not.toMatch(/[—–]/);
   });

@@ -6,6 +6,7 @@ import type { PointerEvent as ReactPointerEvent, ReactNode } from "react";
 
 import { type Belt, skillById } from "@/lib/content/shift-high";
 import type { Skill, Station } from "@/lib/content/shift-high/types";
+import { bodyOf } from "@/lib/shift-high/bodies";
 import { ringArcs, ZONES } from "@/lib/shift-high/sky";
 
 import { SkillGlyphShape } from "./glyphs";
@@ -198,12 +199,13 @@ export function SkillRow({ skill, level, trainable, onSelect }: { skill: Skill; 
 
 export function StationHead({ station }: { station: Station }) {
   const zone = ZONES.find((z) => z.n === station.planet);
+  const body = bodyOf(station.n);
   return (
     <div className={s.headMain}>
       <span className={s.stationNo}>{station.n}</span>
       <div>
         <h2 className={s.sheetTitle}>{station.question}</h2>
-        <p className={s.sheetMeta}>{`สถานี ${station.n} · ช่วง ${zone?.name ?? ""}`}</p>
+        <p className={s.sheetMeta}>{`สถานี ${station.n} · ช่วง ${zone?.name ?? ""}${body ? ` · ${body.name}` : ""}`}</p>
       </div>
     </div>
   );
@@ -375,7 +377,7 @@ export function BeltHead({ belt }: { belt: Belt }) {
     <div className={s.headMain}>
       <div>
         <h2 className={s.sheetTitle}>{belt.question}</h2>
-        <p className={s.sheetMeta}>{`แถบดาวเคราะห์น้อย ก่อนข้ามจาก ${name(belt.from)} ไป ${name(belt.to)}`}</p>
+        <p className={s.sheetMeta}>{`${belt.place} (${belt.placeEn}) ก่อนข้ามจาก ${name(belt.from)} ไป ${name(belt.to)}`}</p>
       </div>
     </div>
   );

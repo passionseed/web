@@ -1,14 +1,15 @@
 /**
- * Geometry for the SHIFT High sky, drawn as a solar system.
+ * Geometry for the SHIFT High sky, drawn as our own solar system.
  *
- * The team's project is the sun. The 12 stations are 12 planets on one line leading away from it,
- * so a ship that moves to the next station is visibly further out. Three asteroid belts split the
- * line into four zones. Each skill is a moon of the first station that trains it, and nothing else:
- * there are no lines between skills and stations.
+ * The ship leaves Earth and flies outward. The 12 stations sit on 12 real bodies on one line, in the
+ * order a ship meets them (see ./bodies.ts), so moving to the next station is visibly further out.
+ * Three real belts split the line into four zones. Each skill is a moon of the first station that
+ * trains it, and nothing else: there are no lines between skills and stations.
  *
  * The line runs down the page, which is how a phone scrolls. Pure and deterministic: everything that
  * touches Math.sin or Math.cos is rounded to 2 decimals, so the server and the browser draw the same sky.
  */
+import { bodyOf, bodyRadius } from "./bodies";
 
 export type Zone = { n: 1 | 2 | 3 | 4; name: string };
 
@@ -28,12 +29,10 @@ export const LINE_X = 84;
 export const MOON_R = 15;
 /** Distance between two moons of one planet, centre to centre: a thumb's width. */
 export const MOON_GAP = 46;
-/** The smallest planet still takes a thumb: 48 units across. */
-export const PLANET_MIN_R = 24;
-export const PLANET_MAX_R = 46;
-export const BELT_H = 168;
+export const BELT_H = 212;
 
-const SUN = { x: LINE_X, y: 92, r: 54 } as const;
+/** Where the sky starts: a little room above Earth for the sun's light. */
+const TOP = 70;
 /** Room above a planet for the ship, which flies along the line toward it. */
 const SHIP_ROOM = 104;
 /** The widest arc a planet's moons may fill, in radians. */
@@ -46,7 +45,7 @@ export type SkyPlanet = SkyPoint & {
   r: number;
   /** Radius of the moons' orbit, or 0 when no skill starts here. */
   orbit: number;
-  /** Where the station's question is written. */
+  /** Where the station's question is written; the body's real name goes on the line below. */
   label: SkyPoint;
 };
 export type SkyMoon = SkyPoint & { id: string; station: number };
@@ -56,12 +55,11 @@ export type SkyZoneLabel = SkyPoint & { n: number };
 export type Sky = {
   w: number;
   h: number;
-  sun: SkyPoint & { r: number };
   planets: SkyPlanet[];
   moons: SkyMoon[];
   belts: SkyBelt[];
   zones: SkyZoneLabel[];
-  /** One smooth line from the sun through every planet, as an SVG path. */
+  /** One smooth line from above Earth through every planet, as an SVG path. */
   route: string;
 };
 
@@ -69,11 +67,6 @@ type StationInput = { n: number; planet: number; skills: string[] };
 type SkillInput = { id: string; stations: number[] };
 
 const round2 = (v: number) => Math.round(v * 100) / 100;
-
-/** A planet is as big as the number of skills its station trains. */
-export function planetRadius(skillCount: number): number {
-  return Math.min(PLANET_MAX_R, Math.max(PLANET_MIN_R, 18 + 4 * skillCount));
-}
 
 /** The station a skill is a moon of: the first one that trains it. */
 export function homeStation(skill: SkillInput): number | undefined {
@@ -120,7 +113,7 @@ export function layoutSky(stations: StationInput[], skills: SkillInput[], { moon
   const moons: SkyMoon[] = [];
   const belts: SkyBelt[] = [];
   const zones: SkyZoneLabel[] = [];
-  let y = SUN.y + SUN.r + 22;
+  let y = TOP;
   let zone = 0;
 
   stations.forEach((station, i) => {
@@ -135,16 +128,19 @@ export function layoutSky(stations: StationInput[], skills: SkillInput[], { moon
     }
 
     const own = withMoons ? skills.filter((skill) => homeStation(skill) === station.n) : [];
-    const r = planetRadius(station.skills.length);
-    // Moons sit on an arc to the right of the planet, a thumb apart, with their names beside them.
-    const orbit = own.length ? round2(Math.max(r + 36, (MOON_GAP * (own.length - 1)) / MAX_SPAN)) : 0;
+    const body = bodyOf(station.n);
+    const r = bodyRadius(body?.km ?? null);
+    // Moons sit on an arc to the right of the planet, a thumb apart, with their names beside them,
+    // and outside its rings when it has them.
+    const reach = r * (body?.rings ?? 1);
+    const orbit = own.length ? round2(Math.max(reach + 34, (MOON_GAP * (own.length - 1)) / MAX_SPAN)) : 0;
     const step = own.length > 1 ? 2 * Math.asin(MOON_GAP / 2 / orbit) : 0;
     const span = step * (own.length - 1);
     const half = own.length ? orbit * Math.sin(span / 2) + MOON_GAP / 2 : 0;
 
     const x = round2(LINE_X + 14 * Math.sin(i * 0.8));
     // The question is written just above the moons, so it reads as this planet's and not the last one's.
-    const cy = round2(y + Math.max(SHIP_ROOM + r, 40 + half));
+    const cy = round2(y + Math.max(SHIP_ROOM + r, 58 + half));
     planets.push({
       n: station.n,
       zone: station.planet,
@@ -153,23 +149,22 @@ export function layoutSky(stations: StationInput[], skills: SkillInput[], { moon
       r,
       orbit,
       // Just above the moons when there are any; beside the planet when it has none.
-      label: own.length ? { x: LINE_X + 40, y: round2(cy - half - 12) } : { x: round2(x + r + 18), y: cy },
+      label: own.length ? { x: LINE_X + 40, y: round2(cy - half - 30) } : { x: round2(x + reach + 18), y: round2(cy - 4) },
     });
     own.forEach((skill, j) => {
       const a = -span / 2 + j * step;
       moons.push({ id: skill.id, station: station.n, x: round2(x + orbit * Math.cos(a)), y: round2(cy + orbit * Math.sin(a)) });
     });
-    y = round2(cy + Math.max(r, half) + 22);
+    y = round2(cy + Math.max(reach * (body?.rings ? 0.6 : 1), half) + 24);
   });
 
   return {
     w: SKY_W,
     h: Math.ceil(y + 16),
-    sun: SUN,
     planets,
     moons,
     belts,
     zones,
-    route: routePath([{ x: SUN.x, y: SUN.y }, ...planets]),
+    route: routePath([{ x: LINE_X, y: 0 }, ...planets]),
   };
 }

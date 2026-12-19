@@ -24,10 +24,11 @@ button.mine:active { transform: scale(0.98); background: #dfe5ff; }
 /* ---- controls */
 .bar { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; margin: 0; }
 .toggle { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
-.toggle button { background: none; border: 0; color: var(--soft); font: inherit; font-weight: 500; min-height: 44px; min-width: 76px; padding: 0 18px;
+.toggle button, .toggle a { background: none; border: 0; color: var(--soft); font: inherit; font-weight: 500; min-height: 44px; min-width: 76px; padding: 0 18px;
   border-radius: 999px; cursor: pointer; transition: background 0.18s, color 0.18s, transform 0.1s; }
-.toggle button:active { transform: scale(0.95); }
-.toggle button[aria-pressed="true"] { background: #fff; color: var(--navy); font-weight: 600; }
+.toggle a { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+.toggle button:active, .toggle a:active { transform: scale(0.95); }
+.toggle button[aria-pressed="true"], .toggle a[aria-current="page"] { background: #fff; color: var(--navy); font-weight: 600; }
 .legend { display: flex; flex-wrap: wrap; gap: 2px 16px; margin: 0; color: var(--soft); font-size: 14px; }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .swatch { width: 16px; height: 4px; border-radius: 2px; flex: none; }
@@ -39,19 +40,53 @@ button.mine:active { transform: scale(0.98); background: #dfe5ff; }
 .slot a { color: #fff; text-decoration: underline; text-underline-offset: 4px; }
 
 /* ---- the sky: one long page, the sun at the top and the 12 planets leading away from it */
-.stage { margin: 14px -20px 0; }
-.sky { display: block; width: 100%; height: auto; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.stage { position: relative; margin: 14px -20px 0; }
+.sky { position: relative; }
+
+/* ---- space behind it: light that changes at each belt, and three layers of stars that drift apart */
+.space { position: absolute; inset: 0 -100vw; z-index: -1; pointer-events: none; }
+/* The dark of the last zone carries on to the foot of the page. */
+.space::after { content: ""; position: absolute; top: 100%; left: 0; right: 0; height: 1200px; background: rgba(0, 0, 4, 0.94); }
+.starBox { position: absolute; inset: 0; overflow: hidden; overflow: clip; }
+/* The sun is behind the ship: its light spills over the first screens and fades. */
+.sunlight { position: absolute; inset: -220px 0 auto 0; height: 1100px;
+  background: radial-gradient(520px 620px at 50% 0, rgba(255, 196, 110, 0.5), rgba(255, 140, 60, 0.2) 55%, rgba(255, 140, 60, 0) 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 200px); }
+.light { position: absolute; inset: 0; mask-image: linear-gradient(to bottom, transparent 0, #000 120px); }
+/* Past the Kuiper belt the sky is dark enough to see the galaxy: a faint band of far stars. */
+.galaxy { position: absolute; left: 0; right: 0; bottom: 0; opacity: 0.9;
+  background:
+    linear-gradient(118deg, rgba(160, 150, 255, 0) 38%, rgba(160, 150, 255, 0.1) 46%, rgba(255, 236, 214, 0.16) 50%, rgba(160, 150, 255, 0.1) 54%, rgba(160, 150, 255, 0) 62%),
+    radial-gradient(circle at 20% 30%, rgba(255, 255, 255, 0.7) 0, rgba(255, 255, 255, 0.7) 0.6px, transparent 1.1px) 0 0 / 46px 46px,
+    radial-gradient(circle at 70% 60%, rgba(220, 225, 255, 0.6) 0, rgba(220, 225, 255, 0.6) 0.5px, transparent 1px) 0 0 / 34px 34px,
+    radial-gradient(circle at 45% 85%, rgba(255, 240, 225, 0.6) 0, rgba(255, 240, 225, 0.6) 0.5px, transparent 1px) 0 0 / 58px 58px;
+  mask-image: linear-gradient(118deg, transparent 36%, #000 47%, #000 53%, transparent 64%), linear-gradient(to bottom, transparent 0, #000 160px);
+  mask-composite: intersect; }
+/* A layer scrolls slower than the page by its --depth, so it starts above the sky by as much as it will fall behind. */
+.stars { position: absolute; left: 0; right: 0; top: calc(var(--depth) * -100%); height: calc((1 + var(--depth)) * 100%);
+  transform: translate3d(0, calc(var(--passed, 0px) * var(--depth)), 0); will-change: transform; }
+.stars[data-layer="1"] { background:
+    radial-gradient(circle at 18% 22%, #fff 0, #fff 1.3px, transparent 2px) 0 0 / 520px 610px,
+    radial-gradient(circle at 76% 64%, rgba(210, 222, 255, 0.95) 0, rgba(210, 222, 255, 0.95) 1.5px, transparent 2.3px) 0 0 / 640px 470px; }
+.stars[data-layer="2"] { background:
+    radial-gradient(circle at 32% 70%, rgba(255, 255, 255, 0.8) 0, rgba(255, 255, 255, 0.8) 0.9px, transparent 1.5px) 0 0 / 290px 330px,
+    radial-gradient(circle at 84% 18%, rgba(255, 226, 232, 0.7) 0, rgba(255, 226, 232, 0.7) 1px, transparent 1.6px) 0 0 / 370px 250px; }
+.stars[data-layer="3"] { background:
+    radial-gradient(circle at 12% 40%, rgba(255, 255, 255, 0.55) 0, rgba(255, 255, 255, 0.55) 0.6px, transparent 1.1px) 0 0 / 130px 170px,
+    radial-gradient(circle at 62% 82%, rgba(200, 215, 255, 0.5) 0, rgba(200, 215, 255, 0.5) 0.6px, transparent 1.1px) 0 0 / 190px 110px,
+    radial-gradient(circle at 88% 12%, rgba(255, 255, 255, 0.45) 0, rgba(255, 255, 255, 0.45) 0.5px, transparent 1px) 0 0 / 90px 140px; }
+.sky { display: block; width: 100%; height: auto; overflow: visible; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
 .hit { fill: transparent; }
 .route { fill: none; stroke: #fff; stroke-width: 2.5; stroke-dasharray: 1.5 10; stroke-linecap: round; opacity: 0.8; }
-.sunName { fill: #fff; font-size: 19px; font-weight: 600; }
 .zoneName { fill: #fff; font-size: 28px; font-weight: 600; }
 
 .belt { cursor: pointer; outline: none; }
 .rock { fill: #cdd2e2; }
 .beltAsk { fill: #fff; font-size: 17px; font-weight: 600; }
-.beltLine { fill: var(--soft); font-size: 13.5px; }
+.beltPlace { fill: var(--soft); font-size: 12.5px; }
+.beltLine { fill: #e6eaff; font-size: 13.5px; }
 .beltGate { fill: #fff; font-size: 13.5px; }
-.beltAsk, .beltLine, .beltGate { paint-order: stroke; stroke: var(--bg); stroke-width: 6px; stroke-linejoin: round; }
+.beltAsk, .beltPlace, .beltLine, .beltGate { paint-order: stroke; stroke: var(--bg); stroke-width: 6px; stroke-linejoin: round; }
 .belt:active .beltAsk, .belt[data-sel="true"] .beltAsk, .belt:focus-visible .beltAsk { fill: var(--gold); }
 
 .station, .star, .ship { transition: opacity 0.2s; }
@@ -59,9 +94,9 @@ button.mine:active { transform: scale(0.98); background: #dfe5ff; }
 .orbit { fill: none; stroke: rgba(255, 255, 255, 0.16); stroke-width: 1; pointer-events: none; }
 .station .ring { fill: none; stroke: transparent; stroke-width: 3; }
 .station .node { fill: #fff; transition: fill 0.15s; }
-.stationNum { font-size: 16px; font-weight: 600; fill: var(--navy); pointer-events: none; }
+.stationNum { font-size: 13.5px; font-weight: 600; fill: var(--navy); pointer-events: none; }
 .stationName { fill: #fff; font-size: 16px; font-weight: 600; }
-.stationSub { fill: var(--soft); font-size: 13.5px; }
+.stationSub { fill: var(--soft); font-size: 12.5px; }
 .station:focus-visible .ring, .station[data-hl="true"] .ring { stroke: #fff; }
 .station[data-sel="true"] .node { fill: var(--gold); }
 .station[data-sel="true"] .ring { stroke: var(--gold); }
@@ -73,7 +108,7 @@ button.mine:active { transform: scale(0.98); background: #dfe5ff; }
 .star { cursor: pointer; outline: none; }
 .star[data-has="true"], .badge[data-has="true"] { color: #fff; }
 .star[data-max="true"], .badge[data-max="true"] { color: var(--gold); }
-.star .disc { fill: #020a3d; transition: fill 0.15s; }
+.star .disc { fill: #020726; transition: fill 0.15s; }
 .star:focus-visible .disc, .star[data-sel="true"] .disc, .star:active .disc { fill: #0a34f2; }
 .seg { fill: none; stroke: rgba(255, 255, 255, 0.3); stroke-width: 3; }
 .badge .seg { stroke-width: 3.4; }
@@ -172,5 +207,6 @@ button.mine:active { transform: scale(0.98); background: #dfe5ff; }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .stars { transform: none; will-change: auto; }
   .sheet, .sheet[data-open="true"], .ship, .station, .star, .toggle button, .row, .mine { transition: none; }
 }

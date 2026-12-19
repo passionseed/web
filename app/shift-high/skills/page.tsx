@@ -16,6 +16,9 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
+/** The two views of the one sky are these two pages; the control in the sky moves between them. */
+const VIEWS = { journey: "/shift-high/map", skills: "/shift-high/skills" };
+
 export default async function Page() {
   const viewer = await getShiftHighViewer();
   const db = viewer ? createServiceRoleClient() : null;
@@ -35,6 +38,7 @@ export default async function Page() {
         station={station}
         signedIn={Boolean(viewer)}
         initialLayer="skills"
+        viewHref={VIEWS}
         slot={
           viewer && visibility ? (
             <PrivacyPicker userId={viewer.userId} initial={visibility} />

@@ -14,6 +14,9 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
+/** The two views of the one sky are these two pages; the control in the sky moves between them. */
+const VIEWS = { journey: "/shift-high/map", skills: "/shift-high/skills" };
+
 export default async function Page() {
   const viewer = await getShiftHighViewer();
   const db = viewer ? createServiceRoleClient() : null;
@@ -25,7 +28,7 @@ export default async function Page() {
       lead="ไม่ต้องผ่านครบทุกสถานี แต่ต้องรู้ว่ายานของทีมอยู่ตรงไหน แล้วไปต่อทางไหน"
       showMentor={Boolean(viewer?.isMentor)}
     >
-      <SkyMap grants={grants} station={station} signedIn={Boolean(viewer)} initialLayer="map" />
+      <SkyMap grants={grants} station={station} signedIn={Boolean(viewer)} initialLayer="map" viewHref={VIEWS} />
     </ShiftHighShell>
   );
 }

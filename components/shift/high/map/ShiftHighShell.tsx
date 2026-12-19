@@ -7,12 +7,11 @@ import s from "./map.module.css";
 
 type Tab = "map" | "skills" | "mentor";
 
-const TABS: { id: Tab; href: string; label: string }[] = [
-  { id: "map", href: "/shift-high/map", label: "แผนที่" },
-  { id: "skills", href: "/shift-high/skills", label: "สกิลของฉัน" },
-  { id: "mentor", href: "/shift-high/mentor", label: "เมนเทอร์" },
-];
-
+/**
+ * The frame around every SHIFT High page. The map and the skills are one sky with one control of
+ * its own (in SkyMap), so the top only carries small links: the whole curriculum on one page, and
+ * the mentors' page for mentors.
+ */
 export function ShiftHighShell({
   tab,
   title,
@@ -37,11 +36,13 @@ export function ShiftHighShell({
             Shift[High]
           </Link>
           <nav className={s.nav} aria-label="SHIFT High">
-            {TABS.filter((t) => t.id !== "mentor" || showMentor).map((t) => (
-              <Link key={t.id} href={t.href} aria-current={t.id === tab ? "page" : undefined}>
-                {t.label}
+            {tab === "mentor" && <Link href="/shift-high/map">แผนที่</Link>}
+            <Link href="/shift-high/curriculum">ดูทั้งหมด</Link>
+            {showMentor && (
+              <Link href="/shift-high/mentor" aria-current={tab === "mentor" ? "page" : undefined}>
+                เมนเทอร์
               </Link>
-            ))}
+            )}
           </nav>
         </div>
         <h1 className={s.title}>{title}</h1>

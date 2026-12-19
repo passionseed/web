@@ -2,8 +2,10 @@ import type { KeyboardEvent } from "react";
 
 import { Rocket } from "@/components/request-for-winners/theme-test/Rocket";
 import { BELTS, SKILLS, STATIONS, skillById } from "@/lib/content/shift-high";
+import { bodyOf } from "@/lib/shift-high/bodies";
 import { homeStation, layoutSky, MOON_R, ringArcs, type Sky, SKY_W, ZONES } from "@/lib/shift-high/sky";
 
+import { Body, BodyDefs } from "./Bodies";
 import { SkillGlyphShape } from "./glyphs";
 import s from "./sky.module.css";
 
@@ -55,57 +57,14 @@ const SHIP_ID = "sh-ship-art";
 const SHIP_W = 92;
 
 /**
- * Each planet is the first screen's planet (dark body, a bright rim, a thin peach edge, a white band
- * of atmosphere), with the rim in its zone's colour: one colour of the rocket's rainbow per zone.
- */
-const ZONE_INK: Record<number, { deep: string; rim: string; bright: string; edge: string }> = {
-  1: { deep: "#6d1638", rim: "#e00030", bright: "#f5132f", edge: "#f88a72" },
-  2: { deep: "#6b2a12", rim: "#ee6400", bright: "#ff8a1f", edge: "#ffc78a" },
-  3: { deep: "#5c1450", rim: "#d4148a", bright: "#f03aa6", edge: "#f9a3d0" },
-  4: { deep: "#2f1a6b", rim: "#6a3df0", bright: "#8b5cff", edge: "#c3b0ff" },
-};
-/** How far the blue air reaches past a planet, as a multiple of its radius. */
-const AIR = 1.3;
-
-/**
- * Drawn once per page, in an SVG that takes no room: the rocket and the planets' paint.
- * Paint inside a hidden SVG does not draw, so it lives here and the sky points at it.
+ * The rocket, drawn once per page in an SVG that takes no room. The ship strip and the sky both
+ * point at it, because its gradients have fixed ids.
  */
 export function SkyDefs() {
   return (
     <svg className={s.defs} width="0" height="0" aria-hidden="true" focusable="false">
       <defs>
         <Rocket id={SHIP_ID} className={s.shipArt} />
-        <radialGradient id="sh-air">
-          <stop offset={1 / AIR} stopColor="#5b82f0" />
-          <stop offset={1.08 / AIR} stopColor="#1f4ef4" stopOpacity="0.9" />
-          <stop offset={1.2 / AIR} stopColor="#0a34f2" stopOpacity="0.55" />
-          <stop offset="1" stopColor="#061fc8" stopOpacity="0" />
-        </radialGradient>
-        <radialGradient id="sh-sun">
-          <stop offset="0" stopColor="#ffffff" />
-          <stop offset="0.5" stopColor="#fff6d6" />
-          <stop offset="0.78" stopColor="#ffe94d" />
-          <stop offset="0.93" stopColor="#ff9a3d" />
-          <stop offset="1" stopColor="#ff3d5a" />
-        </radialGradient>
-        {ZONES.map((z) => {
-          const ink = ZONE_INK[z.n];
-          return (
-            <radialGradient key={z.n} id={`sh-planet-${z.n}`}>
-              <stop offset="0" stopColor="#0a151d" />
-              <stop offset="0.5" stopColor="#0d1b24" />
-              <stop offset="0.6" stopColor="#17222f" />
-              <stop offset="0.68" stopColor={ink.deep} />
-              <stop offset="0.76" stopColor={ink.rim} />
-              <stop offset="0.83" stopColor={ink.bright} />
-              <stop offset="0.86" stopColor={ink.edge} />
-              <stop offset="0.885" stopColor="#e6cdb9" />
-              <stop offset="0.91" stopColor="#d4d6e2" />
-              <stop offset="1" stopColor="#cdd2e2" />
-            </radialGradient>
-          );
-        })}
       </defs>
     </svg>
   );
@@ -141,20 +100,28 @@ export function wrapText(text: string, max: number): string[] {
   return lines;
 }
 
+/** What each belt is made of: the rocky asteroid belt, the few icy centaurs, the Kuiper belt's countless ice. */
+const BELT_LOOK: Record<number, { count: number; fill: string; dust: string; size: number; tails: boolean }> = {
+  1: { count: 54, fill: "#b7a590", dust: "#c9a77a", size: 1, tails: false },
+  2: { count: 20, fill: "#d2ecff", dust: "#7fb6e6", size: 1.15, tails: true },
+  3: { count: 96, fill: "#dfe9ff", dust: "#9db4ff", size: 0.55, tails: false },
+};
+
 /** Rocks of one belt: the same every time, thick along its two edges and thin where the words are. */
 function rocks(belt: { n: number; y: number; h: number }) {
-  return Array.from({ length: 46 }, (_, k) => {
+  const look = BELT_LOOK[belt.n] ?? BELT_LOOK[1];
+  return Array.from({ length: look.count }, (_, k) => {
     const seed = k * 7 + belt.n * 13;
-    const edge = k % 3 === 0 ? 0.5 : k % 2 ? 0.08 : 0.92;
-    const spread = k % 3 === 0 ? 0.8 : 0.2;
+    const middle = k % 4 === 0;
+    const edge = middle ? 0.5 : k % 2 ? 0.07 : 0.93;
     return {
       x: (seed * 53) % SKY_W,
-      y: belt.y + belt.h * (edge + (((seed * 29) % 100) / 100 - 0.5) * spread),
-      rx: 2 + ((seed * 17) % 5),
-      ry: 1.5 + ((seed * 11) % 4),
+      y: belt.y + belt.h * (edge + (((seed * 29) % 100) / 100 - 0.5) * (middle ? 0.8 : 0.2)),
+      rx: (2 + ((seed * 17) % 5)) * look.size,
+      ry: (1.5 + ((seed * 11) % 4)) * look.size,
       turn: (seed * 37) % 180,
       // The few rocks among the words stay faint so the words read.
-      alpha: k % 3 === 0 ? 0.16 : 0.3 + ((seed * 7) % 4) / 10,
+      alpha: middle ? 0.16 : 0.35 + ((seed * 7) % 5) / 10,
     };
   });
 }
@@ -164,30 +131,33 @@ type Props = {
   levels: Map<string, number>;
   ship: number | null;
   selected: string | null;
-  /** What the sun is called: the team's project. */
-  sunName: string;
   onSelect: (id: string) => void;
 };
 
-/** Everything in the sky, in sky units: the sun, the route, belts, planets, the ship and the moons. */
-export function SkyScene({ sky, levels, ship, selected, sunName, onSelect }: Props) {
+/** Everything in the sky, in sky units: the route, belts, the real bodies, the ship and the moons. */
+export function SkyScene({ sky, levels, ship, selected, onSelect }: Props) {
   const lit = selected ? NEIGHBOURS.get(selected) : undefined;
   const isLit = (id: string) => Boolean(lit?.has(id));
   const shipPlanet = ship ? sky.planets.find((p) => p.n === ship) : undefined;
   const shipScale = SHIP_W / 280;
   const journeyOnly = sky.moons.length === 0;
-  const moonCount = (n: number) => sky.moons.filter((moon) => moon.station === n).length;
 
   return (
     <>
-      <path className={s.route} d={sky.route} />
+      <BodyDefs />
+      <defs>
+        {sky.belts.map((b) => (
+          <linearGradient key={b.n} id={`sh-dust-${b.n}`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor={BELT_LOOK[b.n]?.dust} stopOpacity="0" />
+            <stop offset="0.24" stopColor={BELT_LOOK[b.n]?.dust} stopOpacity="0.14" />
+            <stop offset="0.5" stopColor={BELT_LOOK[b.n]?.dust} stopOpacity="0.06" />
+            <stop offset="0.76" stopColor={BELT_LOOK[b.n]?.dust} stopOpacity="0.14" />
+            <stop offset="1" stopColor={BELT_LOOK[b.n]?.dust} stopOpacity="0" />
+          </linearGradient>
+        ))}
+      </defs>
 
-      <g aria-hidden="true">
-        <circle cx={sky.sun.x} cy={sky.sun.y} r={sky.sun.r} fill="url(#sh-sun)" />
-      </g>
-      <text className={s.sunName} x={sky.sun.x + sky.sun.r + 18} y={sky.sun.y + 7}>
-        {sunName}
-      </text>
+      <path className={s.route} d={sky.route} />
 
       {sky.zones.map((z) => (
         <text key={z.n} className={s.zoneName} x={z.x} y={z.y}>
@@ -199,52 +169,61 @@ export function SkyScene({ sky, levels, ship, selected, sunName, onSelect }: Pro
         const belt = BELTS.find((item) => item.n === b.n);
         if (!belt) return null;
         const id = beltKey(b.n);
-        const why = wrapText(belt.why, 36);
-        const gate = wrapText(`ข้ามได้เมื่อ ${belt.gate}`, 36);
-        const top = b.y + b.h / 2 - ((why.length + gate.length) * 19 + 34) / 2;
+        const look = BELT_LOOK[b.n] ?? BELT_LOOK[1];
+        const lines = [
+          ...wrapText(`${belt.place} · ${belt.placeEn}`, 40).map((text) => ({ text, kind: s.beltPlace, gap: 0 })),
+          ...wrapText(belt.why, 36).map((text, i) => ({ text, kind: s.beltLine, gap: i ? 0 : 8 })),
+          ...wrapText(`ข้ามได้เมื่อ ${belt.gate}`, 36).map((text, i) => ({ text, kind: s.beltGate, gap: i ? 0 : 6 })),
+        ];
+        const height = 22 + lines.reduce((sum, line) => sum + 19 + line.gap, 0);
+        let y = b.y + b.h / 2 - height / 2 + 18;
         return (
           <g
             key={b.n}
             className={s.belt}
             role="button"
             tabIndex={0}
-            aria-label={`แถบดาวเคราะห์น้อย: ${belt.question}`}
+            aria-label={`${belt.place}: ${belt.question}`}
             data-id={id}
             data-sel={selected === id ? "true" : "false"}
             onClick={() => onSelect(id)}
             onKeyDown={onEnterOrSpace(() => onSelect(id))}
           >
+            <rect x={-SKY_W * 2} y={b.y - 30} width={SKY_W * 5} height={b.h + 60} fill={`url(#sh-dust-${b.n})`} />
             <rect className={s.hit} x={0} y={b.y} width={SKY_W} height={b.h} />
             {rocks(b).map((rock, k) => (
-              <ellipse key={k} className={s.rock} cx={rock.x} cy={rock.y} rx={rock.rx} ry={rock.ry} opacity={rock.alpha} transform={`rotate(${rock.turn} ${rock.x} ${rock.y})`} />
+              <g key={k} opacity={rock.alpha} transform={`rotate(${rock.turn} ${rock.x} ${rock.y})`}>
+                {look.tails && <path d={`M${rock.x} ${rock.y - rock.ry * 0.6} l ${-rock.rx * 7} ${rock.ry * 0.6} l ${rock.rx * 7} ${rock.ry * 0.6} Z`} fill={look.fill} opacity={0.35} />}
+                <ellipse cx={rock.x} cy={rock.y} rx={rock.rx} ry={rock.ry} fill={look.fill} />
+              </g>
             ))}
-            <text className={s.beltAsk} x={SKY_W / 2} y={top + 18} textAnchor="middle">
+            <text className={s.beltAsk} x={SKY_W / 2} y={y} textAnchor="middle">
               {belt.question}
             </text>
-            {why.map((line, i) => (
-              <text key={line} className={s.beltLine} x={SKY_W / 2} y={top + 44 + i * 19} textAnchor="middle">
-                {line}
-              </text>
-            ))}
-            {gate.map((line, i) => (
-              <text key={line} className={s.beltGate} x={SKY_W / 2} y={top + 50 + (why.length + i) * 19} textAnchor="middle">
-                {line}
-              </text>
-            ))}
+            {lines.map((line) => {
+              y += 19 + line.gap;
+              return (
+                <text key={line.text} className={line.kind} x={SKY_W / 2} y={y + 3} textAnchor="middle">
+                  {line.text}
+                </text>
+              );
+            })}
           </g>
         );
       })}
 
       {sky.planets.map((p) => {
         const st = STATION_BY_N.get(p.n)!;
+        const body = bodyOf(p.n);
         const id = stationKey(p.n);
+        const badge = p.r * 0.72 + 5;
         return (
           <g
             key={p.n}
             className={s.station}
             role="button"
             tabIndex={0}
-            aria-label={`สถานี ${p.n}: ${st.question}`}
+            aria-label={`สถานี ${p.n}: ${st.question}${body ? ` (${body.name})` : ""}`}
             data-id={id}
             data-hl={isLit(id) ? "true" : "false"}
             data-sel={selected === id ? "true" : "false"}
@@ -252,18 +231,24 @@ export function SkyScene({ sky, levels, ship, selected, sunName, onSelect }: Pro
             onKeyDown={onEnterOrSpace(() => onSelect(id))}
           >
             {p.orbit > 0 && <circle className={s.orbit} cx={p.x} cy={p.y} r={p.orbit} />}
-            <circle cx={p.x} cy={p.y} r={p.r * AIR} fill="url(#sh-air)" />
-            <circle className={s.ring} cx={p.x} cy={p.y} r={p.r + 5} />
-            <circle cx={p.x} cy={p.y} r={p.r} fill={`url(#sh-planet-${p.zone})`} />
-            <circle className={s.node} cx={p.x} cy={p.y} r={15} />
-            <text className={s.stationNum} x={p.x} y={p.y + 6} textAnchor="middle">
+            <circle className={s.hit} cx={p.x} cy={p.y} r={p.r + 4} />
+            <circle className={s.ring} cx={p.x} cy={p.y} r={p.r + 6} />
+            {body && <Body id={body.id} x={p.x} y={p.y} r={p.r} />}
+            <circle className={s.node} cx={p.x - badge} cy={p.y + badge} r={12} />
+            <text className={s.stationNum} x={p.x - badge} y={p.y + badge + 5} textAnchor="middle">
               {p.n}
             </text>
-            <text className={s.stationName} x={p.label.x} y={moonCount(p.n) ? p.label.y : p.label.y + (journeyOnly ? -2 : 6)}>
+            <text className={s.stationName} x={p.label.x} y={p.label.y}>
               {st.question}
             </text>
+            {body &&
+              wrapText(`${body.name} · ${body.nameEn}`, 30).map((line, i) => (
+                <text key={line} className={s.stationSub} x={p.label.x} y={p.label.y + 18 + i * 16}>
+                  {line}
+                </text>
+              ))}
             {journeyOnly && (
-              <text className={s.stationSub} x={p.label.x} y={p.label.y + 19}>
+              <text className={s.stationSub} x={p.label.x} y={p.label.y + 18 + 16 * wrapText(`${body?.name} · ${body?.nameEn}`, 30).length}>
                 {`ฝึก ${st.skills.length} สกิล`}
               </text>
             )}
@@ -272,7 +257,7 @@ export function SkyScene({ sky, levels, ship, selected, sunName, onSelect }: Pro
       })}
 
       {shipPlanet && (
-        // Flying along the line, away from the sun, with its nose at the planet it has reached.
+        // Flying along the line, away from Earth, with its nose at the body it has reached.
         <g className={s.ship} transform={`translate(${shipPlanet.x} ${shipPlanet.y - shipPlanet.r - 14}) rotate(90)`} aria-hidden>
           <use href={`#${SHIP_ID}`} x={-278 * shipScale} y={-40 * shipScale} width={SHIP_W} height={80 * shipScale} />
         </g>
