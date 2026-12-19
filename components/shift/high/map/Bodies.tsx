@@ -3,248 +3,291 @@ import type { ReactNode } from "react";
 import type { BodyId } from "@/lib/shift-high/bodies";
 
 /**
- * The real bodies of the journey, drawn by hand in SVG: stylised, but each one recognisable.
- * Every body is drawn in a box where its radius is 100, lit from the upper left (the sun is behind
- * the ship), and placed by <Body>. Decoration only; the station's label carries the name.
+ * The real bodies of the journey, drawn as flat vector art (rules: "Planet art style guide" in
+ * docs/features/shift-high-skill-tree.md). Every body is drawn in a box where its radius is 100,
+ * lit from the upper left, and placed by <Body>. Only solid fills: no strokes, gradients or filters.
+ * Decoration only; the station's label carries the name.
  */
 
-/** Bands across a gas giant, top to bottom: where each starts (from -100) and its colour. */
-function Bands({ rows }: { rows: [number, string][] }) {
+/** A circle as path data, so it can be cut out of another shape with evenodd. */
+function circlePath(cx: number, cy: number, r: number) {
+  return `M${cx - r} ${cy} A ${r} ${r} 0 1 0 ${cx + r} ${cy} A ${r} ${r} 0 1 0 ${cx - r} ${cy} Z`;
+}
+
+const AROUND = "M-170 -170 H 170 V 170 H -170 Z";
+
+/** Night side: everything outside a big circle pushed to the upper left. Draw inside a clip. */
+function Shade({ turn = 0 }: { turn?: number }) {
   return (
-    <>
-      {rows.map(([y, fill], i) => (
-        <rect key={y} x={-100} y={y} width={200} height={(rows[i + 1]?.[0] ?? 100) - y + 0.5} fill={fill} />
-      ))}
-    </>
+    <path
+      d={`${AROUND} ${circlePath(-26, -26, 112)}`}
+      fillRule="evenodd"
+      fill="#0b0a3e"
+      opacity={0.4}
+      transform={turn ? `rotate(${turn})` : undefined}
+    />
   );
 }
 
-/** A soft wavy edge between two bands. */
-function Wave({ y, stroke, opacity = 0.5 }: { y: number; stroke: string; opacity?: number }) {
-  return <path d={`M-100 ${y} q 25 -5 50 0 t 50 0 t 50 0 t 50 0`} fill="none" stroke={stroke} strokeWidth={3} opacity={opacity} />;
+/** Sun side: a lit sliver along the upper left edge. Draw inside a clip. */
+function RimLight({ turn = 0 }: { turn?: number }) {
+  return (
+    <path
+      d={`${AROUND} ${circlePath(12, 12, 100)}`}
+      fillRule="evenodd"
+      fill="#fff"
+      opacity={0.18}
+      transform={turn ? `rotate(${turn})` : undefined}
+    />
+  );
 }
 
-const SURFACE: Record<Exclude<BodyId, "phobos" | "interstellar">, ReactNode> = {
-  earth: (
-    <>
-      <circle r={100} fill="url(#sh-earth)" />
-      {/* land: the Americas on the left, Africa and Europe in the middle, Asia off to the right */}
-      <g fill="#3fae6a">
-        <path d="M10 -55 C 30 -60, 48 -45, 44 -22 C 42 -5, 50 10, 38 30 C 30 48, 14 52, 8 34 C 2 18, -8 8, -10 -10 C -12 -30, -6 -50, 10 -55 Z" />
-        <path d="M-62 -8 C -50 -14, -38 -4, -40 12 C -42 30, -52 48, -60 56 C -68 44, -74 24, -72 8 Z" />
-        <path d="M-86 -50 C -70 -62, -50 -58, -44 -44 C -50 -32, -62 -30, -70 -22 C -80 -28, -88 -38, -86 -50 Z" />
-        <path d="M30 -80 C 50 -78, 72 -62, 84 -44 C 70 -40, 56 -48, 44 -58 C 36 -64, 28 -72, 30 -80 Z" />
-        <path d="M62 -10 C 76 -16, 92 -8, 96 6 C 90 20, 74 22, 66 12 Z" />
-      </g>
-      <g fill="#c9b27a" opacity={0.85}>
-        <path d="M6 -48 C 22 -52, 38 -42, 36 -28 C 26 -22, 10 -24, 0 -32 C -2 -40, 0 -46, 6 -48 Z" />
-        <path d="M-78 -46 C -70 -52, -58 -50, -54 -44 C -60 -40, -70 -38, -76 -40 Z" />
-      </g>
-      <ellipse cy={-97} rx={46} ry={13} fill="#f4f8ff" />
-      <ellipse cy={98} rx={42} ry={11} fill="#f4f8ff" />
-      {/* cloud bands */}
-      <g fill="none" stroke="#fff" strokeLinecap="round" opacity={0.85}>
-        <path d="M-84 -36 C -54 -50, -22 -32, 6 -44" strokeWidth={7} />
-        <path d="M20 -18 C 40 -28, 62 -14, 88 -22" strokeWidth={5} />
-        <path d="M-34 16 C -4 4, 28 24, 72 10" strokeWidth={8} />
-        <path d="M-74 52 C -46 40, -16 60, 14 50" strokeWidth={6} />
-        <path d="M30 62 C 44 56, 58 62, 70 58" strokeWidth={4} />
-      </g>
-      <circle r={98} fill="none" stroke="#a9d8ff" strokeWidth={5} opacity={0.65} />
-    </>
-  ),
-  moon: (
-    <>
-      <circle r={100} fill="url(#sh-moon)" />
-      {/* the dark seas */}
-      <g fill="#868b9b" opacity={0.6}>
-        <ellipse cx={-26} cy={-32} rx={32} ry={25} />
-        <ellipse cx={22} cy={-12} rx={23} ry={19} />
-        <ellipse cx={-12} cy={26} rx={28} ry={17} />
-        <ellipse cx={-58} cy={10} rx={14} ry={20} />
-      </g>
-      {/* craters, each with a lit rim */}
-      {[
-        [42, 46, 11],
-        [-50, 46, 8],
-        [58, -40, 8],
-        [2, -68, 6],
-        [66, 8, 5],
-        [-30, 70, 6],
-      ].map(([cx, cy, r]) => (
-        <g key={`${cx}:${cy}`}>
-          <circle cx={cx} cy={cy} r={r} fill="#989dab" />
-          <path d={`M${cx - r} ${cy} A ${r} ${r} 0 0 0 ${cx + r} ${cy}`} fill="none" stroke="#f6f7fa" strokeWidth={2} opacity={0.8} />
-        </g>
-      ))}
-      {/* Tycho and its rays */}
-      <g stroke="#f6f7fa" strokeWidth={2} opacity={0.55} strokeLinecap="round">
-        <path d="M12 72 L -20 40 M12 72 L 30 30 M12 72 L 56 60 M12 72 L -8 96" />
-      </g>
-      <circle cx={12} cy={72} r={7} fill="#f6f7fa" />
-    </>
-  ),
-  mars: (
-    <>
-      <circle r={100} fill="url(#sh-mars)" />
-      {/* the dark plains */}
-      <path d="M-10 -30 C 10 -42, 32 -22, 26 4 C 22 22, 0 30, -14 16 C -24 4, -22 -20, -10 -30 Z" fill="#6f2416" opacity={0.65} />
-      <path d="M-86 22 C -54 8, -22 30, 20 40 C 50 46, 72 30, 94 36 L 94 56 C 52 66, 0 68, -74 50 Z" fill="#7a2a1a" opacity={0.45} />
-      <path d="M40 -60 C 56 -62, 70 -50, 74 -36 C 62 -34, 48 -44, 40 -60 Z" fill="#7a2a1a" opacity={0.5} />
-      {/* the great canyon, and the tall volcanoes */}
-      <path d="M-60 -4 C -40 -12, -18 -4, 2 -8" fill="none" stroke="#5d1c10" strokeWidth={4} strokeLinecap="round" opacity={0.8} />
-      <circle cx={-52} cy={-36} r={7} fill="#f09a6a" opacity={0.8} />
-      <circle cx={-36} cy={-22} r={4} fill="#f09a6a" opacity={0.7} />
-      {/* polar caps */}
-      <ellipse cy={-95} rx={40} ry={13} fill="#fff7f0" />
-      <ellipse cy={97} rx={28} ry={9} fill="#fff7f0" />
-    </>
-  ),
-  jupiter: (
-    <>
-      <Bands
-        rows={[
-          [-100, "#8f7a63"],
-          [-80, "#d9c4a3"],
-          [-62, "#b98d66"],
-          [-50, "#eadbc2"],
-          [-34, "#a8663c"],
-          [-14, "#f3e7d2"],
-          [12, "#b0704a"],
-          [34, "#e6d3b6"],
-          [52, "#b58a63"],
-          [66, "#d6c1a2"],
-          [82, "#8a745e"],
-        ]}
-      />
-      <Wave y={-34} stroke="#f3e7d2" />
-      <Wave y={-14} stroke="#8a4d2a" opacity={0.6} />
-      <Wave y={12} stroke="#f3e7d2" />
-      <Wave y={34} stroke="#8a4d2a" opacity={0.6} />
-      <Wave y={-62} stroke="#f3e7d2" opacity={0.35} />
-      <Wave y={66} stroke="#8a745e" opacity={0.5} />
-      {/* the Great Red Spot, in the southern belt */}
-      <ellipse cx={36} cy={30} rx={26} ry={15} fill="#f0dcc2" opacity={0.8} />
-      <ellipse cx={36} cy={30} rx={21} ry={12} fill="#c4472e" />
-      <ellipse cx={34} cy={29} rx={12} ry={6} fill="#e2694a" />
-      {/* small white storms */}
-      <ellipse cx={-40} cy={44} rx={6} ry={4} fill="#fbf4e6" />
-      <ellipse cx={-20} cy={46} rx={5} ry={3.5} fill="#fbf4e6" />
-      <ellipse cx={-58} cy={41} rx={5} ry={3.5} fill="#fbf4e6" />
-    </>
-  ),
-  saturn: (
-    <>
-      <Bands
-        rows={[
-          [-100, "#b59a66"],
-          [-72, "#d9c48d"],
-          [-46, "#e9d9a8"],
-          [-20, "#f1e4b8"],
-          [10, "#e2cf9b"],
-          [36, "#cdb67f"],
-          [66, "#a98f5c"],
-        ]}
-      />
-      <Wave y={-46} stroke="#f7edc8" opacity={0.4} />
-      <Wave y={36} stroke="#a98f5c" opacity={0.4} />
-    </>
-  ),
-  uranus: (
-    <>
-      <circle r={100} fill="url(#sh-uranus)" />
-      {/* it lies on its side: faint bands run almost top to bottom, and one pole faces the sun */}
-      <g transform="rotate(82)" fill="#fff" opacity={0.1}>
-        <rect x={-100} y={-64} width={200} height={16} />
-        <rect x={-100} y={-18} width={200} height={22} />
-        <rect x={-100} y={38} width={200} height={14} />
-      </g>
-      <circle cx={-58} cy={-8} r={44} fill="#e9fffb" opacity={0.22} />
-    </>
-  ),
-  neptune: (
-    <>
-      <circle r={100} fill="url(#sh-neptune)" />
-      <rect x={-100} y={8} width={200} height={24} fill="#0e1f70" opacity={0.25} />
-      <rect x={-100} y={-62} width={200} height={14} fill="#8fb0ff" opacity={0.14} />
-      {/* the Great Dark Spot and the white clouds that ride with it */}
-      <ellipse cx={-22} cy={-18} rx={26} ry={14} fill="#12256f" opacity={0.85} />
-      <g fill="none" stroke="#fff" strokeLinecap="round" opacity={0.9}>
-        <path d="M-40 -38 q 18 -7 38 -2" strokeWidth={5} />
-        <path d="M-14 0 q 12 4 26 0" strokeWidth={3.5} />
-        <path d="M14 48 q 22 -6 48 0" strokeWidth={4} />
-        <path d="M-70 40 q 14 -4 28 0" strokeWidth={3} />
-      </g>
-    </>
-  ),
-  pluto: (
-    <>
-      <circle r={100} fill="url(#sh-pluto)" />
-      {/* the dark belt along the left, and the pale heart */}
-      <path d="M-100 -6 C -72 -16, -40 6, -22 38 C -30 70, -58 92, -92 82 Z" fill="#5e3527" opacity={0.75} />
-      <path d="M60 -70 C 76 -60, 90 -40, 96 -20 C 80 -24, 66 -40, 60 -70 Z" fill="#8a5a44" opacity={0.5} />
-      <path d="M18 72 C -22 42, -16 0, 12 4 C 24 6, 30 16, 30 22 C 32 12, 44 2, 58 8 C 84 18, 70 54, 18 72 Z" fill="#f6eddc" />
-      <ellipse cy={-92} rx={44} ry={14} fill="#e8c9a0" opacity={0.7} />
-    </>
-  ),
-  eris: (
-    <>
-      <circle r={100} fill="url(#sh-eris)" />
-      <g fill="#aab4c6" opacity={0.4}>
-        <ellipse cx={-30} cy={-20} rx={26} ry={14} />
-        <ellipse cx={34} cy={30} rx={30} ry={12} />
-        <ellipse cx={10} cy={-60} rx={16} ry={8} />
-      </g>
-      <circle cx={-44} cy={40} r={7} fill="#c3ccdb" />
-      <circle cx={48} cy={-34} r={5} fill="#c3ccdb" />
-    </>
-  ),
-  sedna: (
-    <>
-      <circle r={100} fill="url(#sh-sedna)" />
-      <g fill="#6a2418" opacity={0.45}>
-        <ellipse cx={-24} cy={24} rx={34} ry={16} />
-        <ellipse cx={36} cy={-30} rx={22} ry={12} />
-      </g>
-      <circle cx={-40} cy={-40} r={6} fill="#e7937a" opacity={0.8} />
-      <circle cx={30} cy={48} r={5} fill="#e7937a" opacity={0.7} />
-    </>
-  ),
-};
-
-/** Saturn's rings in its own tilted frame: the C ring, the bright B ring, the Cassini gap, the A ring. */
-function SaturnRings() {
+/** Three flat circles behind a body, in its key colour, fading out. */
+function Halo({ color }: { color: string }) {
   return (
-    <g transform="scale(1 0.3)" fill="none">
-      <circle r={122} stroke="#9d8b66" strokeWidth={14} opacity={0.55} />
-      <circle r={148} stroke="#eadbae" strokeWidth={30} />
-      <circle r={177} stroke="#cdbb8c" strokeWidth={16} />
-      <circle r={177} stroke="#8f7f5c" strokeWidth={1.5} />
+    <g fill={color}>
+      <circle r={142} opacity={0.05} />
+      <circle r={126} opacity={0.1} />
+      <circle r={112} opacity={0.18} />
     </g>
   );
 }
 
-/** Uranus's thin rings, standing almost on end. */
+/** A cloud: a horizontal capsule. (x, y) is its top left corner. */
+function Cloud({ x, y, w, h = 11, fill = "#fff" }: { x: number; y: number; w: number; h?: number; fill?: string }) {
+  return <rect x={x} y={y} width={w} height={h} rx={h / 2} fill={fill} />;
+}
+
+/** A crater: a dark rim, and a lighter floor nudged to the lower right so the upper left wall is in shadow. */
+function Crater({ x, y, r, rim, floor }: { x: number; y: number; r: number; rim: string; floor: string }) {
+  return (
+    <>
+      <circle cx={x} cy={y} r={r} fill={rim} />
+      <circle cx={x + r * 0.24} cy={y + r * 0.24} r={r * 0.74} fill={floor} />
+    </>
+  );
+}
+
+/** One wavy edge from left to right (or back), `waves` bumps of depth `depth`. */
+function waveEdge(y: number, depth: number, waves: number, leftToRight: boolean) {
+  const step = (220 / waves) * (leftToRight ? 1 : -1);
+  const bump = leftToRight ? -depth : depth;
+  let d = `${leftToRight ? -110 : 110} ${y} q ${step / 4} ${bump} ${step / 2} 0`;
+  for (let i = 1; i < waves * 2; i += 1) d += ` t ${step / 2} 0`;
+  return d;
+}
+
+/** A band across a gas giant, from `top` to `bottom`, with scalloped edges when `depth` is set. */
+function Band({ top, bottom, fill, depth = 0, waves = 3 }: { top: number; bottom: number; fill: string; depth?: number; waves?: number }) {
+  const d = `M${waveEdge(top, depth, waves, true)} L ${waveEdge(bottom, -depth, waves, false)} Z`;
+  return <path d={d} fill={fill} />;
+}
+
+/** A flat ring: the space between two circles. Flatten it with the parent's transform. */
+function Annulus({ r1, r2, fill, opacity }: { r1: number; r2: number; fill: string; opacity?: number }) {
+  return <path d={`${circlePath(0, 0, r2)} ${circlePath(0, 0, r1)}`} fillRule="evenodd" fill={fill} opacity={opacity} />;
+}
+
+/** Each body: its key colour for the halo (none for the small rocks) and its flat surface. */
+type Look = { halo?: string; surface: ReactNode };
+
+const LOOKS: Record<Exclude<BodyId, "phobos" | "interstellar">, Look> = {
+  earth: {
+    halo: "#3d8bff",
+    surface: (
+      <>
+        <circle r={100} fill="#2a6fe8" />
+        {/* the Americas on the left, Africa and Europe in the middle, Asia and Australia on the right */}
+        <g fill="#3cc06a">
+          <path d="M-78 -58 C -60 -74 -30 -70 -24 -52 C -20 -40 -34 -30 -44 -22 C -50 -16 -50 -6 -58 -4 C -68 -2 -72 -14 -78 -22 C -88 -34 -90 -48 -78 -58 Z" />
+          <path d="M-50 8 C -36 4 -24 14 -26 28 C -28 44 -38 58 -48 72 C -56 64 -60 48 -62 32 C -64 18 -60 10 -50 8 Z" />
+          <path d="M8 -46 C 24 -54 44 -50 50 -38 C 56 -26 50 -16 54 -4 C 58 12 50 30 40 44 C 32 56 22 58 18 46 C 14 34 12 22 4 12 C -4 2 -6 -14 -2 -26 C 0 -36 2 -42 8 -46 Z" />
+          <path d="M38 -80 C 58 -86 84 -72 94 -52 C 98 -40 84 -34 72 -40 C 62 -44 50 -52 40 -58 C 32 -64 30 -74 38 -80 Z" />
+          <path d="M58 46 C 68 38 84 42 86 54 C 86 66 72 70 62 66 C 52 62 50 52 58 46 Z" />
+        </g>
+        {/* the Sahara */}
+        <path d="M12 -38 C 24 -46 42 -42 46 -30 C 40 -20 24 -18 12 -26 Z" fill="#dcc77c" />
+        {/* polar caps */}
+        <ellipse cy={-97} rx={46} ry={16} fill="#f4f8ff" />
+        <ellipse cy={98} rx={42} ry={13} fill="#f4f8ff" />
+        {/* cloud rows */}
+        {/* cloud masses: staggered capsules that overlap into one shape */}
+        <Cloud x={-78} y={-46} w={46} h={13} />
+        <Cloud x={-64} y={-35} w={44} h={12} />
+        <Cloud x={2} y={-72} w={42} h={12} />
+        <Cloud x={16} y={-62} w={28} h={12} />
+        <Cloud x={-42} y={2} w={58} h={13} />
+        <Cloud x={-24} y={13} w={52} h={13} />
+        <Cloud x={-82} y={44} w={38} h={12} />
+        <Cloud x={-70} y={54} w={32} h={12} />
+        <Cloud x={28} y={70} w={36} h={12} />
+      </>
+    ),
+  },
+  moon: {
+    halo: "#c6cbe0",
+    surface: (
+      <>
+        <circle r={100} fill="#d3d6e0" />
+        {/* the dark seas */}
+        <g fill="#a3a8b9">
+          <path d="M-60 -40 C -42 -60 -8 -56 -4 -36 C 0 -20 -18 -10 -34 -14 C -52 -16 -72 -24 -60 -40 Z" />
+          <path d="M6 -30 C 20 -42 44 -32 42 -16 C 40 0 20 4 10 -4 C 2 -12 0 -24 6 -30 Z" />
+          <path d="M-38 12 C -22 2 6 8 8 22 C 10 38 -12 44 -28 38 C -46 32 -52 20 -38 12 Z" />
+        </g>
+        <Crater x={46} y={36} r={15} rim="#a3a8b9" floor="#c4c8d4" />
+        <Crater x={-56} y={50} r={11} rim="#a3a8b9" floor="#c4c8d4" />
+        <Crater x={58} y={-52} r={10} rim="#a3a8b9" floor="#c4c8d4" />
+        <Crater x={6} y={70} r={12} rim="#a3a8b9" floor="#e6e8ef" />
+        <Crater x={-14} y={-78} r={9} rim="#a3a8b9" floor="#c4c8d4" />
+      </>
+    ),
+  },
+  mars: {
+    halo: "#ff6a3a",
+    surface: (
+      <>
+        <circle r={100} fill="#dc5c30" />
+        {/* the dark plains */}
+        <g fill="#a83c22">
+          <path d="M-4 -36 C 12 -46 32 -32 28 -12 C 24 4 6 10 -6 0 C -16 -10 -16 -28 -4 -36 Z" />
+          <path d="M-104 22 C -70 10 -36 24 0 26 C 32 28 62 16 104 24 L 104 44 C 64 40 30 52 0 50 C -32 48 -66 40 -104 46 Z" />
+          <path d="M44 -60 C 60 -64 78 -52 80 -38 C 66 -34 52 -44 44 -60 Z" />
+        </g>
+        {/* the tall volcanoes catch the light */}
+        <circle cx={-52} cy={-30} r={11} fill="#f08a5c" />
+        <circle cx={-49} cy={-27} r={5} fill="#c74d28" />
+        {/* polar caps */}
+        <ellipse cy={-95} rx={44} ry={18} fill="#fff3ea" />
+        <ellipse cy={97} rx={32} ry={12} fill="#fff3ea" />
+      </>
+    ),
+  },
+  jupiter: {
+    halo: "#f0b46a",
+    surface: (
+      <>
+        <circle r={100} fill="#f4e4c6" />
+        <Band top={-110} bottom={-70} fill="#c99d72" depth={4} />
+        <Band top={-58} bottom={-44} fill="#dcb88e" />
+        <Band top={-32} bottom={-8} fill="#b5683f" depth={5} />
+        <Band top={12} bottom={40} fill="#c47b4e" depth={5} waves={4} />
+        <Band top={56} bottom={70} fill="#dcb88e" />
+        <Band top={80} bottom={110} fill="#c99d72" depth={4} />
+        {/* the Great Red Spot, a white storm beside it */}
+        <ellipse cx={34} cy={28} rx={29} ry={18} fill="#f8eacf" />
+        <ellipse cx={34} cy={28} rx={23} ry={13} fill="#d4553a" />
+        <ellipse cx={31} cy={26} rx={12} ry={6} fill="#ee8a63" />
+        <ellipse cx={-38} cy={26} rx={13} ry={8} fill="#fbf3e4" />
+      </>
+    ),
+  },
+  saturn: {
+    halo: "#f2d488",
+    surface: (
+      <>
+        <circle r={100} fill="#eed9a4" />
+        <Band top={-110} bottom={-68} fill="#c9a96b" />
+        <Band top={-54} bottom={-40} fill="#dcc08a" />
+        <Band top={-18} bottom={-4} fill="#e2c48e" />
+        <Band top={24} bottom={42} fill="#d3b278" />
+        <Band top={64} bottom={110} fill="#c09f63" />
+      </>
+    ),
+  },
+  uranus: {
+    halo: "#7fe7ea",
+    surface: (
+      <>
+        <circle r={100} fill="#9fe2e6" />
+        {/* it lies on its side: its bands run top to bottom, and one pole faces the sun */}
+        <g fill="#86d0d8" transform="rotate(82)">
+          <rect x={-110} y={22} width={220} height={18} />
+          <rect x={-110} y={58} width={220} height={14} />
+        </g>
+        <circle cx={-78} cy={-8} r={50} fill="#cff6f2" />
+      </>
+    ),
+  },
+  neptune: {
+    halo: "#3d6bff",
+    surface: (
+      <>
+        <circle r={100} fill="#2b56e2" />
+        <rect x={-110} y={-66} width={220} height={16} fill="#4a78f5" />
+        <rect x={-110} y={24} width={220} height={20} fill="#1f3fb8" />
+        {/* the Great Dark Spot, with the white clouds that ride beside it */}
+        <ellipse cx={-18} cy={-12} rx={26} ry={15} fill="#1a2e96" />
+        <ellipse cx={-21} cy={-14} rx={14} ry={7} fill="#0f1e6e" />
+        <Cloud x={-50} y={-44} w={44} h={12} />
+        <Cloud x={-36} y={-34} w={28} h={11} />
+        <Cloud x={14} y={-12} w={30} h={11} />
+        <Cloud x={-4} y={56} w={50} h={12} />
+        <Cloud x={14} y={66} w={30} h={11} />
+      </>
+    ),
+  },
+  pluto: {
+    halo: "#e8b98a",
+    surface: (
+      <>
+        <circle r={100} fill="#dcb48c" />
+        {/* the dark belt along the left, and the pale heart */}
+        <path d="M-106 -12 C -80 -24 -50 -10 -34 8 C -22 22 -26 44 -38 58 C -56 76 -84 76 -106 60 Z" fill="#6e3d2c" />
+        <path d="M52 -74 C 70 -66 86 -48 92 -28 C 74 -30 58 -48 52 -74 Z" fill="#b98762" />
+        <path d="M20 76 C -16 56 -22 18 0 6 C 12 0 24 6 28 16 C 34 4 50 -2 62 6 C 84 20 76 56 20 76 Z" fill="#f7ecda" />
+      </>
+    ),
+  },
+  eris: {
+    surface: (
+      <>
+        <circle r={100} fill="#e6ebf2" />
+        <g fill="#c8d0de">
+          <ellipse cx={-30} cy={-18} rx={30} ry={16} />
+          <ellipse cx={34} cy={36} rx={34} ry={14} />
+        </g>
+      </>
+    ),
+  },
+  sedna: {
+    surface: (
+      <>
+        <circle r={100} fill="#c25a3e" />
+        <g fill="#8f3826">
+          <ellipse cx={-22} cy={28} rx={38} ry={18} />
+          <ellipse cx={38} cy={-28} rx={24} ry={13} />
+        </g>
+        <ellipse cx={-34} cy={-42} rx={22} ry={12} fill="#de7a5c" />
+      </>
+    ),
+  },
+};
+
+/** Saturn's rings in their own frame: the dim C ring, the bright B ring, the Cassini gap, the A ring. */
+function SaturnRings() {
+  return (
+    <g transform="scale(1 0.3)">
+      <Annulus r1={100} r2={120} fill="#a8936a" opacity={0.75} />
+      <Annulus r1={122} r2={154} fill="#f3e4b8" />
+      <Annulus r1={166} r2={186} fill="#d6bd86" />
+    </g>
+  );
+}
+
+/** Uranus's ring, standing almost on end and opened wide enough to stay a solid band. */
 function UranusRings() {
   return (
-    <g transform="scale(1 0.2)" fill="none" stroke="#d6f4f2">
-      <circle r={142} strokeWidth={3} opacity={0.7} />
-      <circle r={156} strokeWidth={1.5} opacity={0.5} />
+    <g transform="scale(1 0.42)">
+      <Annulus r1={124} r2={138} fill="#d8f6f4" opacity={0.7} />
     </g>
   );
 }
 
 const PHOBOS = "M-80 -30 C -70 -75, -10 -95, 45 -72 C 88 -55, 100 0, 78 45 C 55 88, -20 95, -62 62 C -95 38, -92 0, -80 -30 Z";
 
-/** Paint shared by the bodies. Rendered once, inside the sky's own SVG. */
+/** Clips shared by the bodies. Rendered once, inside the sky's own SVG. */
 export function BodyDefs() {
-  const ball = (id: string, stops: [number, string][]) => (
-    <radialGradient id={id} gradientUnits="userSpaceOnUse" cx={-30} cy={-38} r={150}>
-      {stops.map(([offset, color]) => (
-        <stop key={offset} offset={offset} stopColor={color} />
-      ))}
-    </radialGradient>
-  );
   return (
     <defs>
       <clipPath id="sh-disc">
@@ -257,79 +300,55 @@ export function BodyDefs() {
       <clipPath id="sh-front">
         <rect x={-220} y={0} width={440} height={120} />
       </clipPath>
-      {/* night falls on the side away from the sun */}
-      <radialGradient id="sh-shade" gradientUnits="userSpaceOnUse" cx={-34} cy={-46} r={172}>
-        <stop offset="0" stopColor="#fff" stopOpacity="0.16" />
-        <stop offset="0.3" stopColor="#fff" stopOpacity="0" />
-        <stop offset="0.56" stopColor="#02041a" stopOpacity="0" />
-        <stop offset="0.8" stopColor="#02041a" stopOpacity="0.5" />
-        <stop offset="1" stopColor="#02041a" stopOpacity="0.88" />
-      </radialGradient>
-      {ball("sh-earth", [
-        [0, "#58b0ff"],
-        [0.5, "#1c62e0"],
-        [1, "#0a2f8f"],
-      ])}
-      {ball("sh-moon", [
-        [0, "#f1f2f5"],
-        [0.55, "#c5c9d3"],
-        [1, "#9ea3b0"],
-      ])}
-      {ball("sh-mars", [
-        [0, "#ee8450"],
-        [0.5, "#c4502c"],
-        [1, "#7e2a18"],
-      ])}
-      {ball("sh-phobos", [
-        [0, "#b3a79c"],
-        [0.55, "#81766d"],
-        [1, "#544b45"],
-      ])}
-      {ball("sh-uranus", [
-        [0, "#d6f7f3"],
-        [0.5, "#93dde0"],
-        [1, "#4fb0c2"],
-      ])}
-      {ball("sh-neptune", [
-        [0, "#6a94ff"],
-        [0.5, "#2f55dc"],
-        [1, "#162a8a"],
-      ])}
-      {ball("sh-pluto", [
-        [0, "#ecd9bd"],
-        [0.55, "#bd9876"],
-        [1, "#805c46"],
-      ])}
-      {ball("sh-eris", [
-        [0, "#ffffff"],
-        [0.55, "#dfe5ee"],
-        [1, "#9ba7ba"],
-      ])}
-      {ball("sh-sedna", [
-        [0, "#e58c6c"],
-        [0.5, "#ae4a32"],
-        [1, "#6c2519"],
-      ])}
     </defs>
   );
 }
 
-/** Voyager, on its way out: the white dish, the gold bus, the long boom and the power source on its arm. */
+/** Phobos: a lumpy potato with Stickney, the crater that takes up a third of it. */
+function Phobos() {
+  return (
+    <>
+      <path d={PHOBOS} fill="#a38d7c" />
+      <g clipPath="url(#sh-phobos-clip)">
+        <path d="M10 40 C 30 30 60 34 80 30 L 100 100 L -20 100 Z" fill="#8a7464" />
+        <Crater x={-36} y={-8} r={32} rim="#6e5b4e" floor="#8f7a6a" />
+        <Crater x={34} y={-42} r={12} rim="#6e5b4e" floor="#8f7a6a" />
+        <Crater x={46} y={20} r={13} rim="#6e5b4e" floor="#8f7a6a" />
+        <Crater x={-6} y={56} r={10} rim="#6e5b4e" floor="#8f7a6a" />
+        <RimLight />
+        <Shade />
+      </g>
+    </>
+  );
+}
+
+/** Voyager, on its way out: the white dish, the gold bus, the boom and the power source on its arm. */
 function Voyager() {
   return (
-    <g transform="rotate(-24) scale(1.45)">
-      <circle r={72} fill="none" stroke="#fff" strokeWidth={1} strokeDasharray="2 6" opacity={0.35} />
-      <path d="M-14 30 L -92 66" stroke="#cfd6ea" strokeWidth={3.5} strokeLinecap="round" />
-      <path d="M-92 66 l -6 -10 m 6 10 l 8 6" stroke="#cfd6ea" strokeWidth={2.5} strokeLinecap="round" />
-      <path d="M14 28 L 78 -6" stroke="#cfd6ea" strokeWidth={4} strokeLinecap="round" />
-      <rect x={66} y={-22} width={30} height={13} rx={3} fill="#8d96ad" transform="rotate(-28 78 -6)" />
-      <path d="M-46 -14 L -15 22 L 15 22 L 46 -14 Z" fill="#aab2c6" />
-      <rect x={-17} y={20} width={34} height={22} rx={3} fill="#e0b84c" />
-      <path d="M-17 31 H 17" stroke="#a9842a" strokeWidth={2} />
-      <ellipse cy={-14} rx={48} ry={15} fill="#f2f5fb" />
-      <ellipse cy={-15} rx={36} ry={9.5} fill="#cdd4e4" />
-      <path d="M0 -15 V -46" stroke="#f2f5fb" strokeWidth={3} strokeLinecap="round" />
-      <circle cy={-48} r={4.5} fill="#f2f5fb" />
+    <g transform="rotate(-24) scale(1.18)">
+      {/* the arm that holds the power source, out to the lower left */}
+      <g transform="rotate(32)">
+        <rect x={-104} y={-4} width={86} height={8} rx={4} fill="#c4cbe0" />
+        <rect x={-110} y={-11} width={13} height={22} rx={4} fill="#8d96ad" />
+        <rect x={-94} y={-11} width={13} height={22} rx={4} fill="#8d96ad" />
+        <rect x={-78} y={-11} width={13} height={22} rx={4} fill="#6f7891" />
+      </g>
+      {/* the science boom out to the right, with its scan platform */}
+      <g transform="rotate(-18)">
+        <rect x={16} y={14} width={78} height={8} rx={4} fill="#c4cbe0" />
+        <rect x={84} y={2} width={28} height={24} rx={4} fill="#e6eaf3" />
+        <rect x={98} y={2} width={14} height={24} rx={4} fill="#a7afc4" />
+      </g>
+      {/* the gold bus, its shadow face on the right */}
+      <rect x={-26} y={0} width={52} height={30} rx={5} fill="#e8bd4a" />
+      <rect x={4} y={0} width={22} height={30} rx={5} fill="#b98d2a" />
+      {/* the back of the dish, then its white face */}
+      <path d="M-64 -28 L -22 6 L 22 6 L 64 -28 Z" fill="#b5bdd0" />
+      <ellipse cy={-30} rx={66} ry={22} fill="#f4f6fb" />
+      <ellipse cx={4} cy={-27} rx={50} ry={14} fill="#d5dbe8" />
+      {/* the feed in the middle of the dish */}
+      <rect x={-4} y={-66} width={8} height={38} rx={4} fill="#f4f6fb" />
+      <circle cy={-68} r={8} fill="#f4f6fb" />
     </g>
   );
 }
@@ -337,43 +356,26 @@ function Voyager() {
 /** One body at (x, y), drawn `r` units in radius. */
 export function Body({ id, x, y, r }: { id: BodyId; x: number; y: number; r: number }) {
   const place = `translate(${x} ${y}) scale(${r / 100})`;
-  if (id === "interstellar") {
+  if (id === "interstellar" || id === "phobos") {
     return (
       <g transform={place} aria-hidden="true">
-        <Voyager />
+        {id === "interstellar" ? <Voyager /> : <Phobos />}
       </g>
     );
   }
-  if (id === "phobos") {
-    return (
-      <g transform={place} aria-hidden="true">
-        <path d={PHOBOS} fill="url(#sh-phobos)" />
-        <g clipPath="url(#sh-phobos-clip)">
-          {/* Stickney, the crater that takes up a third of it, and the grooves that run from it */}
-          <circle cx={30} cy={-12} r={31} fill="#4c443f" />
-          <circle cx={35} cy={-7} r={21} fill="#38312e" />
-          <path d="M30 -43 A 31 31 0 0 0 0 -8" fill="none" stroke="#c9beb3" strokeWidth={3} opacity={0.7} />
-          <g fill="none" stroke="#4c443f" strokeWidth={2.5} opacity={0.6}>
-            <path d="M-70 -20 C -40 -6, -20 20, -10 60 M-60 -44 C -30 -30, -6 10, 10 70 M-76 10 C -56 20, -42 40, -36 70" />
-          </g>
-          <circle cx={-40} cy={30} r={8} fill="#5d544e" />
-          <circle cx={10} cy={56} r={6} fill="#5d544e" />
-          <circle cx={-30} cy={-50} r={5} fill="#5d544e" />
-          <circle r={100} fill="url(#sh-shade)" />
-        </g>
-      </g>
-    );
-  }
+  const { halo, surface } = LOOKS[id];
   const tilt = id === "saturn" ? -20 : id === "uranus" ? 76 : 0;
   const rings = id === "saturn" ? <SaturnRings /> : id === "uranus" ? <UranusRings /> : null;
   return (
     <g transform={place} aria-hidden="true">
+      {halo && <Halo color={halo} />}
       {rings && <g transform={`rotate(${tilt})`}>{rings}</g>}
-      {/* Saturn is a little flattened at its poles */}
+      {/* Saturn is a little flattened at its poles; the light stays at the upper left */}
       <g transform={id === "saturn" ? `rotate(${tilt}) scale(1 0.92)` : undefined}>
         <g clipPath="url(#sh-disc)">
-          {SURFACE[id]}
-          <circle r={100} fill="url(#sh-shade)" />
+          {surface}
+          <RimLight turn={id === "saturn" ? -tilt : 0} />
+          <Shade turn={id === "saturn" ? -tilt : 0} />
         </g>
       </g>
       {rings && (
@@ -381,6 +383,49 @@ export function Body({ id, x, y, r }: { id: BodyId; x: number; y: number; r: num
           {rings}
         </g>
       )}
+    </g>
+  );
+}
+
+/** Belt rock silhouettes in a 20 unit box, 4 per belt, all roughly convex so the lit copy stays inside. */
+const ROCKS: Record<1 | 2 | 3, { shapes: string[]; lit: string; shadow: string }> = {
+  1: {
+    lit: "#ae977f",
+    shadow: "#6b5747",
+    shapes: [
+      "M-9 -3 L -4 -9 L 5 -8 L 10 -1 L 6 8 L -3 9 L -9 4 Z",
+      "M-10 0 L -5 -7 L 6 -6 L 10 2 L 4 7 L -6 6 Z",
+      "M-7 -8 L 4 -9 L 9 -2 L 7 7 L -2 9 L -9 2 Z",
+      "M-9 -5 L 0 -9 L 9 -4 L 8 5 L 0 9 L -8 5 Z",
+    ],
+  },
+  2: {
+    lit: "#d6ebf8",
+    shadow: "#6f90b4",
+    shapes: [
+      "M-9 -2 L -3 -9 L 6 -7 L 9 2 L 3 9 L -6 7 Z",
+      "M-8 -6 L 3 -9 L 9 0 L 4 8 L -6 7 L -10 1 Z",
+      "M-10 -1 L -4 -7 L 8 -6 L 10 3 L 2 8 L -7 5 Z",
+    ],
+  },
+  3: {
+    lit: "#eef2fa",
+    shadow: "#8a97b8",
+    shapes: ["M0 -10 L 9 0 L 0 10 L -9 0 Z", "M-9 -7 L 9 -5 L 2 9 Z", "M-6 -9 L 6 -9 L 10 2 L 0 10 L -10 2 Z", "M-8 -4 L 0 -10 L 8 -4 L 8 5 L 0 10 L -8 5 Z"],
+  },
+};
+
+/** One belt rock at (x, y), about `size` units across, turned `turn` degrees. Light stays at the upper left. */
+export function BeltRock({ belt, x, y, size, turn, variant }: { belt: 1 | 2 | 3; x: number; y: number; size: number; turn: number; variant: number }) {
+  const { shapes, lit, shadow } = ROCKS[belt];
+  const shape = shapes[Math.abs(Math.round(variant)) % shapes.length];
+  // centaurs with an even variant trail a short comet tail, pointing away from the sun
+  const tail = belt === 2 && Math.abs(Math.round(variant)) % 2 === 0;
+  return (
+    <g transform={`translate(${x} ${y}) scale(${size / 20})`} aria-hidden="true">
+      {tail && <path d="M7 -7 L 30 30 L -7 7 Z" fill="#c4e4ff" opacity={0.5} />}
+      <path d={shape} fill={shadow} transform={`rotate(${turn})`} />
+      <path d={shape} fill={lit} transform={`translate(-1.8 -1.8) rotate(${turn}) scale(0.72)`} />
     </g>
   );
 }

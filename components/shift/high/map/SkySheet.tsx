@@ -6,7 +6,6 @@ import type { PointerEvent as ReactPointerEvent, ReactNode } from "react";
 
 import { type Belt, skillById } from "@/lib/content/shift-high";
 import type { Skill, Station } from "@/lib/content/shift-high/types";
-import { bodyOf } from "@/lib/shift-high/bodies";
 import { ringArcs, ZONES } from "@/lib/shift-high/sky";
 
 import { SkillGlyphShape } from "./glyphs";
@@ -153,7 +152,8 @@ export function Sheet({
           </button>
         </div>
       </div>
-      <div ref={bodyRef} className={s.sheetBody}>
+      {/* Reading on means wanting more room: the first scroll inside the sheet opens it fully. */}
+      <div ref={bodyRef} className={s.sheetBody} onScroll={(e) => snap === "half" && !dragging && e.currentTarget.scrollTop > 8 && onSnap("full")}>
         {children}
       </div>
     </aside>
@@ -182,15 +182,14 @@ export function SkillBadge({ skill, level, trainable, size = 44 }: { skill: Skil
   );
 }
 
-/** One skill as a row to tap: its ring, its name, how far along, and what comes next. */
+/** One skill as a row to tap: its ring, its name, one line on what it is, and how far along. */
 export function SkillRow({ skill, level, trainable, onSelect }: { skill: Skill; level: number; trainable: boolean; onSelect: (id: string) => void }) {
-  const next = skill.levels[level];
   return (
     <button type="button" className={s.row} onClick={() => onSelect(skill.id)}>
       <SkillBadge skill={skill} level={level} trainable={trainable} />
       <span className={s.rowText}>
         <b>{skill.name}</b>
-        <small>{next ? `ถัดไป: ${next.title}` : "ครบทุกเลเวลแล้ว"}</small>
+        <small>{skill.why}</small>
       </span>
       <span className={s.count}>{`${level}/${skill.levels.length}`}</span>
     </button>
@@ -199,13 +198,12 @@ export function SkillRow({ skill, level, trainable, onSelect }: { skill: Skill; 
 
 export function StationHead({ station }: { station: Station }) {
   const zone = ZONES.find((z) => z.n === station.planet);
-  const body = bodyOf(station.n);
   return (
     <div className={s.headMain}>
       <span className={s.stationNo}>{station.n}</span>
       <div>
         <h2 className={s.sheetTitle}>{station.question}</h2>
-        <p className={s.sheetMeta}>{`สถานี ${station.n} · ช่วง ${zone?.name ?? ""}${body ? ` · ${body.name}` : ""}`}</p>
+        <p className={s.sheetMeta}>{`สถานี ${station.n} · ช่วง ${zone?.name ?? ""}`}</p>
       </div>
     </div>
   );
@@ -228,21 +226,6 @@ export function StationBody({
 }) {
   return (
     <>
-      {ship && <div className={s.shipRow}>{ship}</div>}
-
-      <h3 className={s.sub}>ทำไมต้องรู้</h3>
-      <p className={m.p}>{station.soWhat}</p>
-
-      <h3 className={s.sub}>เมนเทอร์จะถามว่า</h3>
-      <p className={s.ask}>“{station.mentorAsks}”</p>
-
-      <h3 className={s.sub}>ผ่านสถานีนี้เมื่อ</h3>
-      <ul className={s.checks}>
-        {station.cleared.map((c) => (
-          <li key={c}>{c}</li>
-        ))}
-      </ul>
-
       <h3 className={s.sub}>สกิลที่ได้ฝึก</h3>
       <ul className={s.rows}>
         {station.skills.map((id) => {
@@ -260,6 +243,21 @@ export function StationBody({
           );
         })}
       </ul>
+
+      <h3 className={s.sub}>ทำไมต้องรู้</h3>
+      <p className={m.p}>{station.soWhat}</p>
+
+      <h3 className={s.sub}>เมนเทอร์จะถามว่า</h3>
+      <p className={s.ask}>“{station.mentorAsks}”</p>
+
+      <h3 className={s.sub}>ผ่านสถานีนี้เมื่อ</h3>
+      <ul className={s.checks}>
+        {station.cleared.map((c) => (
+          <li key={c}>{c}</li>
+        ))}
+      </ul>
+
+      {ship && <div className={s.shipRow}>{ship}</div>}
     </>
   );
 }
@@ -377,7 +375,7 @@ export function BeltHead({ belt }: { belt: Belt }) {
     <div className={s.headMain}>
       <div>
         <h2 className={s.sheetTitle}>{belt.question}</h2>
-        <p className={s.sheetMeta}>{`${belt.place} (${belt.placeEn}) ก่อนข้ามจาก ${name(belt.from)} ไป ${name(belt.to)}`}</p>
+        <p className={s.sheetMeta}>{`ก่อนข้ามจาก ${name(belt.from)} ไป ${name(belt.to)}`}</p>
       </div>
     </div>
   );

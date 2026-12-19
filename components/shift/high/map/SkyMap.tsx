@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 import { moveShip } from "@/app/shift-high/actions";
 import { beltByN, SKILLS, skillById } from "@/lib/content/shift-high";
 import { currentLevels, type SkillGrant } from "@/lib/shift-high/progress";
+import { homeStation } from "@/lib/shift-high/sky";
 
 import m from "./map.module.css";
 import s from "./sky.module.css";
@@ -55,12 +56,38 @@ export function SkyMap({ grants, station, signedIn, initialLayer = "both", owner
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const svgRef = useRef<SVGSVGElement>(null);
+  /** The station in the middle of the screen (or under the mouse): it gets the outline and its skills get names. */
+  const [focus, setFocus] = useState<number>(station ?? 1);
 
   const sky = moons ? SKY_FULL : SKY_JOURNEY;
   const levels = useMemo(() => currentLevels(grants), [grants]);
   const grantAt = useMemo(() => new Map(grants.map((g) => [`${g.skillId}:${g.level}`, g])), [grants]);
   const levelOf = (id: string) => Math.min(levels.get(id) ?? 0, skillById(id)?.levels.length ?? 0);
   const trainable = (id: string) => ship !== null && Boolean(skillById(id)?.stations.includes(ship));
+
+  // The planet nearest the middle of the screen is the one in focus, checked once per frame while scrolling.
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    let frame = 0;
+    const find = () => {
+      frame = 0;
+      const box = svg.getBoundingClientRect();
+      if (!box.width) return;
+      const y = ((window.innerHeight / 2 - box.top) * sky.w) / box.width;
+      const nearest = sky.planets.reduce((best, p) => (Math.abs(p.y - y) < Math.abs(best.y - y) ? p : best));
+      setFocus(nearest.n);
+    };
+    const queue = () => {
+      if (!frame) frame = window.requestAnimationFrame(find);
+    };
+    // Not on load: until the reader scrolls, the ship's own station keeps the focus.
+    window.addEventListener("scroll", queue, { passive: true });
+    return () => {
+      if (frame) window.cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", queue);
+    };
+  }, [sky]);
 
   const close = () => {
     setOpen(false);
@@ -109,6 +136,8 @@ export function SkyMap({ grants, station, signedIn, initialLayer = "both", owner
   const sheetBelt = sheetId?.startsWith("b") ? beltByN(Number(sheetId.slice(1))) : undefined;
   const sheetSkill = sheetId && !sheetStation && !sheetBelt ? skillById(sheetId) : undefined;
   const shipStation = ship ? STATION_BY_N.get(ship) : undefined;
+  // While a sheet is open, its station holds the focus.
+  const shown = sheetStation && selected ? sheetStation.n : selected && sheetSkill ? (homeStation(sheetSkill) ?? focus) : focus;
   const label = `แผนที่ SHIFT High: ออกจากโลก ผ่าน 12 สถานีบนดาวจริง 4 ช่วง กับสกิล ${SKILLS.length} อย่าง${ownerName ? ` ของ${ownerName}` : ""}`;
 
   return (
@@ -180,9 +209,8 @@ export function SkyMap({ grants, station, signedIn, initialLayer = "both", owner
           viewBox={`0 0 ${sky.w} ${sky.h}`}
           role="group"
           aria-label={label}
-          data-focus={selected ? "true" : "false"}
         >
-          <SkyScene sky={sky} levels={levels} ship={ship} selected={selected} onSelect={select} />
+          <SkyScene sky={sky} levels={levels} ship={ship} selected={selected} focus={shown} onSelect={select} onFocus={setFocus} />
         </svg>
       </div>
 

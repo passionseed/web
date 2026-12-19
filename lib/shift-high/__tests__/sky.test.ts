@@ -1,7 +1,7 @@
 import { SKILLS, STATIONS } from "@/lib/content/shift-high";
 
 import { BODIES, BODY_MIN_R, bodyOf, bodyRadius } from "../bodies";
-import { homeStation, layoutSky, LINE_X, MOON_GAP, MOON_R, ringArcs, routePath, SKY_W, ZONES } from "../sky";
+import { homeStation, layoutSky, LINE_X, MOON_GAP, MOON_R, orbitRadius, PARK_AT, ringArcs, routePath, shipPose, SKY_W, ZONES } from "../sky";
 
 const dist = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
 
@@ -87,10 +87,37 @@ describe("SHIFT High sky as a solar system", () => {
     expect(journey.h).toBeLessThan(sky.h);
   });
 
-  it("draws the route from above Earth through every planet", () => {
-    expect(sky.route.startsWith(`M ${LINE_X} 0 C`)).toBe(true);
-    expect(sky.route.endsWith(`${sky.planets[11].x} ${sky.planets[11].y}`)).toBe(true);
+  it("flies the ship round every planet and never through one", () => {
+    expect(sky.route.startsWith("M")).toBe(true);
     expect(routePath([])).toBe("");
+    const end = sky.planets[11].y + 200;
+    const seen = new Set<number>();
+    for (let y = 0; y <= end; y += 3) {
+      const pose = shipPose(sky.planets, y);
+      if (pose.orbiting) seen.add(pose.orbiting);
+      for (const planet of sky.planets) expect(dist(pose, planet)).toBeGreaterThanOrEqual(orbitRadius(planet) - 0.5);
+    }
+    expect([...seen]).toEqual(sky.planets.map((p) => p.n));
+  });
+
+  it("moves the ship smoothly: no jump between one step of scrolling and the next", () => {
+    let before = shipPose(sky.planets, 0);
+    for (let y = 1; y <= sky.h; y += 1) {
+      const pose = shipPose(sky.planets, y);
+      expect(dist(pose, before)).toBeLessThan(12);
+      before = pose;
+    }
+  });
+
+  it("parks the ship in orbit at its own station, however far the page scrolls", () => {
+    const station = sky.planets[4];
+    const parked = shipPose(sky.planets, sky.h, station.n);
+    expect(parked.orbiting).toBe(station.n);
+    expect(parked.turn).toBe(PARK_AT);
+    expect(dist(parked, station)).toBeCloseTo(orbitRadius(station), 1);
+    expect(shipPose(sky.planets, station.y + 5000, station.n)).toEqual(parked);
+    // On the way there it is still wherever the scroll puts it.
+    expect(shipPose(sky.planets, sky.planets[1].y, station.n)).toEqual(shipPose(sky.planets, sky.planets[1].y));
   });
 });
 
