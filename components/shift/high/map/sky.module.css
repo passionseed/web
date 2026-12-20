@@ -294,17 +294,6 @@ a.mine:active { transform: scale(0.98); background: #dfe5ff; }
 .tileName { font-weight: 600; font-size: 15.5px; line-height: 1.45; }
 .tile:active { background: rgba(255, 255, 255, 0.06); transform: scale(0.98); }
 .tile[data-shut="true"] .tileName { color: var(--soft); font-weight: 500; }
-/* The skills that open next round: one quiet line, which opens to show them. */
-.later { margin: 0 0 8px; padding: 0 0 0 36px; }
-.later summary { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 10px; border-radius: 12px; color: var(--soft); font-size: 14px;
-  list-style: none; cursor: pointer; transition: background 0.15s, transform 0.1s; }
-.later summary::-webkit-details-marker { display: none; }
-.later summary::after { content: ""; width: 7px; height: 7px; margin-top: -3px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg);
-  transition: transform 0.2s; }
-.later[open] summary::after { margin-top: 3px; transform: rotate(-135deg); }
-.later summary:active { background: rgba(255, 255, 255, 0.06); transform: scale(0.98); }
-.later .tiles { padding: 0; margin: 0; animation: laterIn 0.22s ease-out; }
-@keyframes laterIn { from { opacity: 0; transform: translateY(-4px); } }
 /* A sheet with no goal on top (a skill not open yet) starts on a plain row: no hairline above it. */
 .sheetBody > .block:first-child { border-top: 0; }
 .shipRow { margin: 16px 0 0; }
@@ -441,7 +430,7 @@ summary.levelLine::-webkit-details-marker { display: none; }
   .mine { max-width: 560px; }
   /* On a wide screen the sky is a column, so its light has to reach past it on both sides. */
   .space { left: -100vw; right: -100vw; }
-  .tile:hover, .later summary:hover { background: rgba(255, 255, 255, 0.06); }
+  .tile:hover { background: rgba(255, 255, 255, 0.06); }
   .station:hover .ring { stroke: rgba(255, 255, 255, 0.7); }
   .star:hover .disc { fill: #0a34f2; }
   .belt:hover .gateRing { fill: var(--gold); }
@@ -460,8 +449,7 @@ summary.levelLine::-webkit-details-marker { display: none; }
   .sheet, .sheet[data-open="true"], .globe, .station, .star, .toggle button, .tile, .mine, .intro, .intro[data-open="true"], .introCard, .introDots i { transition: none; }
   .introCard { transform: none; }
   .home, .home[data-show="true"], .homeArrow, .quiet { transition: none; }
-  .bubble, .momentCard, .momentScrim, .later .tiles { animation: none; }
-  .later summary, .later summary::after { transition: none; }
+  .bubble, .momentCard, .momentScrim { animation: none; }
   .moment .seg[data-state="new"], .moment[data-settled="true"] .seg[data-state="new"] { stroke-width: 3.4; opacity: 1; transition: none; }
   .fly { display: none; }
 }

@@ -18,7 +18,7 @@ export const STATIONS: Station[] = [
       "มีคำพูดจริงจากอย่างน้อย 5 คนที่เจอเรื่องนี้กับตัวเอง",
       "เล่าได้ว่าเจอปัญหานี้ยังไง และไล่หาต้นตอไปถึงชั้นไหนแล้ว",
     ],
-    skills: ["find-people", "root-cause", "synthesis"],
+    skills: ["find-people", "root-cause"],
   },
   {
     n: 2,
@@ -36,7 +36,7 @@ export const STATIONS: Station[] = [
       "เทียบอย่างน้อย 2 กลุ่มด้วยหลักฐาน ว่าใครเจอบ่อยและหนักกว่า",
       "บอกได้ชัดว่าตอนนี้ยังไม่ทำให้ใคร",
     ],
-    skills: ["find-people", "segment", "synthesis"],
+    skills: ["find-people", "segment"],
   },
   {
     n: 3,
@@ -72,7 +72,7 @@ export const STATIONS: Station[] = [
       "มีคำพูดจากคนจริง 3 คนที่บ่นถึงปัญหานั้น",
       "ชี้ได้ว่าจุดนี้อยู่ตรงไหนบนผังปัญหาทั้งหมด",
     ],
-    skills: ["white-space", "root-cause", "synthesis"],
+    skills: ["white-space", "root-cause", "find-people"],
   },
 
   // Planet 2: the solution
@@ -92,7 +92,7 @@ export const STATIONS: Station[] = [
       "มีผลทดสอบกับคนจริงว่าเขาเลือกของเราแทนวิธีเดิม",
       "บอกจุดแข็งของทีมและเหตุผลว่าทำไมต้องทำตอนนี้ พร้อมหลักฐาน",
     ],
-    skills: ["value-prop", "assumptions", "test-before-build", "scope-mvp", "ai-build"],
+    skills: ["value-prop", "assumptions", "test-before-build", "ai-build"],
   },
   {
     n: 6,
@@ -110,7 +110,7 @@ export const STATIONS: Station[] = [
       "เทียบวิธีหาเงินอย่างน้อย 3 แบบก่อนเลือก",
       "ราคาที่ตั้งมีที่มาจากสิ่งที่คนเคยจ่ายจริง",
     ],
-    skills: ["business-model", "pricing-test"],
+    skills: ["business-model"],
   },
 
   // Planet 3: the market
@@ -148,7 +148,7 @@ export const STATIONS: Station[] = [
       "ทดสอบราคากับคนจริงแล้ว โดยไม่เก็บเงินใคร",
       "คุยกับคนหรือร้านที่จะร่วมมือด้วยจริงแล้วอย่างน้อย 1 ราย",
     ],
-    skills: ["channels", "pricing-test"],
+    skills: ["channels", "business-model"],
   },
 
   // Planet 4: the company
@@ -168,7 +168,7 @@ export const STATIONS: Station[] = [
       "มีหลักฐานว่าคนจริงลองใช้แล้ว และเห็นว่าทีมแก้อะไรจากสิ่งที่เจอ",
       "มีตัวเลขหลักตัวเดียวที่เช็กทุกสัปดาห์ กับเป้าถัดไปที่มีวันกำหนดชัด",
     ],
-    skills: ["user-test", "iterate", "metric", "weekly-update"],
+    skills: ["user-test", "metric", "weekly-update"],
   },
   {
     n: 10,
@@ -186,7 +186,7 @@ export const STATIONS: Station[] = [
       "นัดคุยทีมทุกสัปดาห์แล้วจบด้วยว่าใครทำอะไรต่อ",
       "บอกได้ว่าทีมยังขาดทักษะอะไร และจะหาทางปิดจุดนั้นยังไง",
     ],
-    skills: ["ownership", "team-rhythm", "feedback", "team-gap"],
+    skills: ["ownership", "feedback", "team-gap"],
   },
   {
     n: 11,
@@ -222,6 +222,6 @@ export const STATIONS: Station[] = [
       "บอกได้ว่าถ้าได้สิ่งที่ขอมา จะพาทีมไปถึงเป้าไหนต่อ",
       "เล่าทั้งเรื่องจบใน 3 นาที พร้อมเปิดของจริงให้ดู",
     ],
-    skills: ["the-ask", "pitch-story", "demo", "make-it-yours"],
+    skills: ["the-ask", "pitch-story", "ai-build"],
   },
 ];

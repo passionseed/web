@@ -1,4 +1,4 @@
-import { CORE_SKILLS, SKILLS, skillById } from "@/lib/content/shift-high";
+import { SKILLS, skillById } from "@/lib/content/shift-high";
 
 import { currentZone, reachLine, skillReach, skillZone } from "../reach";
 
@@ -14,11 +14,11 @@ describe("which skills a team sees now", () => {
     expect(currentZone(99)).toBe(1);
   });
 
-  it("opens only the core skills of the current stage", () => {
+  it("opens every skill of the current stage, core or not", () => {
     expect(skillReach(skill("find-people"), 1, 0)).toBe("open");
-    expect(skillReach(skill("synthesis"), 1, 0)).toBe("next");
+    expect(skillReach(skill("white-space"), 1, 0)).toBe("open");
     expect(skillReach(skill("value-prop"), 1, 0)).toBe("ahead");
-    expect(skillReach(skill("synthesis"), 2, 0)).toBe("behind");
+    expect(skillReach(skill("white-space"), 2, 0)).toBe("behind");
   });
 
   it("keeps a passed stage's core skills open, and the weekly loop open from week 1", () => {
@@ -30,17 +30,19 @@ describe("which skills a team sees now", () => {
 
   it("always shows a level a mentor gave", () => {
     expect(skillReach(skill("pitch-story"), 1, 1)).toBe("open");
-    expect(skillReach(skill("synthesis"), 1, 2)).toBe("open");
+    expect(skillReach(skill("white-space"), 2, 2)).toBe("open");
   });
 
-  it("opens 6 skills in week 1, all of them core", () => {
+  it("opens 7 skills in week 1: stage 1's skills and the weekly loop", () => {
     const open = SKILLS.filter((sk) => skillReach(sk, 1, 0) === "open").map((sk) => sk.id);
-    expect(open.length).toBe(6);
-    for (const id of open) expect(CORE_SKILLS).toContain(id);
+    expect(open.sort()).toEqual(
+      ["find-people", "segment", "root-cause", "white-space", "user-test", "weekly-update", "ownership"].sort(),
+    );
   });
 
   it("says in one line where a quiet skill opens", () => {
     expect(reachLine(skill("find-people"), "open")).toBeNull();
+    expect(reachLine(skill("white-space"), "behind")).toContain("ผ่านมาแล้ว");
     expect(reachLine(skill("value-prop"), "ahead")).toContain("สถานี 5");
     expect(reachLine(skill("numbers"), "ahead")).toContain("Scale");
     expect(skillZone(skill("numbers"))).toBe(4);

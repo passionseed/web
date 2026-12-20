@@ -1,7 +1,8 @@
 /**
- * The skills mentors grant in SHIFT High round 1 (Big, 20 Dec 2026: "you pick the core skills").
- * The other skills stay in the curriculum as the whole road, and switch on in later rounds.
- * Picked for stations 1 to 6 (find-people now holds mom-test, evidence-log and workaround-hunt) plus the weekly build-and-team loop every team runs from week 1.
+ * Round 1's core skills (Big, 20 Dec 2026: "you pick the core skills").
+ * They no longer gate what a team can open: every skill of the team's current stage is open.
+ * The list only orders the mentor page (core first) and tags "รอบ 1" in the curriculum.
+ * Picked for stations 1 to 6 plus the weekly build-and-team loop every team runs from week 1.
  */
 export const CORE_SKILLS: readonly string[] = [
   "find-people",
@@ -9,7 +10,6 @@ export const CORE_SKILLS: readonly string[] = [
   "root-cause",
   "value-prop",
   "test-before-build",
-  "scope-mvp",
   "user-test",
   "weekly-update",
   "ownership",

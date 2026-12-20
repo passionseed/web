@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactNode } from "react";
 
-import { type Belt, isCoreSkill, LEVEL_RULE, skillById } from "@/lib/content/shift-high";
+import { type Belt, LEVEL_RULE, skillById } from "@/lib/content/shift-high";
 import type { Skill, Station } from "@/lib/content/shift-high/types";
 import { type Reach, REACH_TAG, reachLine, skillReach } from "@/lib/shift-high/reach";
 import { ringArcs, ZONES } from "@/lib/shift-high/sky";
@@ -371,31 +371,15 @@ export function SkillTile({ skill, level, reach, onSelect }: { skill: Skill; lev
   );
 }
 
-/**
- * A station's skills: round 1's core skills (and any a mentor already gave a level to) as tiles,
- * then the rest folded into one quiet line that opens to show them.
- */
+/** A station's skills as tiles, in station order. One not open yet shows a quiet word in place of its counter. */
 function StationSkills({ station, levels, zone, onSkill }: { station: Station; levels: Map<string, number>; zone: number; onSkill: (id: string) => void }) {
-  const rows = station.skills.flatMap((id) => {
+  const tiles = station.skills.flatMap((id) => {
     const skill = skillById(id);
     if (!skill) return [];
     const level = Math.min(levels.get(id) ?? 0, skill.levels.length);
-    return [{ skill, level, reach: skillReach(skill, zone, level), core: isCoreSkill(id) }];
+    return [<SkillTile key={id} skill={skill} level={level} reach={skillReach(skill, zone, level)} onSelect={onSkill} />];
   });
-  const shown = [...rows.filter((r) => r.core), ...rows.filter((r) => !r.core && r.level > 0)];
-  const later = rows.filter((r) => !r.core && r.level === 0);
-  const tile = (r: (typeof rows)[number]) => <SkillTile key={r.skill.id} skill={r.skill} level={r.level} reach={r.reach} onSelect={onSkill} />;
-  return (
-    <>
-      {shown.length > 0 && <div className={s.tiles}>{shown.map(tile)}</div>}
-      {later.length > 0 && (
-        <details className={s.later}>
-          <summary>{`อีก ${later.length} สกิลเปิดรอบหน้า`}</summary>
-          <div className={s.tiles}>{later.map(tile)}</div>
-        </details>
-      )}
-    </>
-  );
+  return tiles.length > 0 ? <div className={s.tiles}>{tiles}</div> : null;
 }
 
 export function StationHead({ station }: { station: Station }) {
