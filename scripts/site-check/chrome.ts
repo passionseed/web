@@ -22,6 +22,8 @@ async function inspect(page: Page) {
         rect.right <= 0 ||
         rect.left >= innerWidth ||
         rect.width <= innerWidth / 2 ||
+        // A full-screen backdrop (a star field behind the page) is not a bar.
+        rect.height >= innerHeight / 2 ||
         !element.checkVisibility({ opacityProperty: true, visibilityProperty: true })
       )
         continue;

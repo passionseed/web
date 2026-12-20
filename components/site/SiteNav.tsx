@@ -10,7 +10,7 @@ import type { User } from "@supabase/supabase-js";
 
 import { LeadButton } from "@/components/home/LeadButton";
 import { UserNav } from "@/components/user-nav";
-import { SITE_NAV_LINKS } from "@/lib/content/site";
+import { SITE_NAV_LINKS, type HomeLink as HomeLinkItem } from "@/lib/content/site";
 import type { LeadCta } from "@/lib/content/home-lead";
 import { createClient } from "@/utils/supabase/client";
 import { Wordmark } from "@/components/brand/Wordmark";
@@ -26,8 +26,13 @@ function useSignedInUser() {
   return user;
 }
 
-function isCurrent(pathname: string, href: string) {
-  return pathname === href || pathname.startsWith(`${href}/`);
+const DESKTOP_LINKS = SITE_NAV_LINKS.filter((link) => !link.menuOnly);
+
+/** The link for this page, or for its section; among the links shown, the closest match wins (/shift-high/map over /shift-high). */
+function isCurrent(pathname: string, href: string, links: HomeLinkItem[] = SITE_NAV_LINKS) {
+  const matches = (h: string) => pathname === h || pathname.startsWith(`${h}/`);
+  if (!matches(href)) return false;
+  return !links.some((link) => link.href.length > href.length && matches(link.href));
 }
 
 function HomeLink({ onClick }: { onClick?: () => void }) {
@@ -164,11 +169,11 @@ export function SiteNav({ cta }: { cta: LeadCta }) {
 
         <div className="hidden items-center gap-2 md:flex">
           <ul className="site-glass site-glass-pill gap-6 px-6">
-            {SITE_NAV_LINKS.map((link) => (
+            {DESKTOP_LINKS.map((link) => (
               <li key={link.href}>
                 <Link
                   href={link.href}
-                  aria-current={isCurrent(pathname, link.href) ? "page" : undefined}
+                  aria-current={isCurrent(pathname, link.href, DESKTOP_LINKS) ? "page" : undefined}
                   className="site-nav-link"
                 >
                   {link.label}

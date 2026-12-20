@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { ShiftHighShell } from "@/components/shift/high/map/ShiftHighShell";
+import { SiteChrome } from "@/components/site/SiteChrome";
 import { SkyMap } from "@/components/shift/high/map/SkyMap";
 import { canSeeTree } from "@/lib/shift-high/progress";
 import { getShiftHighViewer } from "@/lib/shift-high/viewer";
@@ -44,13 +45,16 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const name = firstName(student.full_name, student.username);
 
   return (
-    <ShiftHighShell
-      tab="skills"
-      title={`สกิลของ${name}`}
-      lead="เลเวลทุกขั้นได้มาจากหลักฐานที่เมนเทอร์เห็นจริง"
-      showMentor={Boolean(viewer?.isMentor)}
-    >
-      <SkyMap grants={grants} station={station} signedIn={false} initialLayer="skills" ownerName={name} />
-    </ShiftHighShell>
+    <SiteChrome src="shift-high" underNav>
+      <ShiftHighShell
+        tab="skills"
+        title={`สกิลของ${name}`}
+        lead="เลเวลทุกขั้นได้มาจากหลักฐานที่เมนเทอร์เห็นจริง"
+        showMentor={Boolean(viewer?.isMentor)}
+        inSite
+      >
+        <SkyMap grants={grants} station={station} signedIn={false} initialLayer="skills" ownerName={name} />
+      </ShiftHighShell>
+    </SiteChrome>
   );
 }
