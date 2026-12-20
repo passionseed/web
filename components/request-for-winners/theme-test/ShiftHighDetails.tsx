@@ -22,6 +22,7 @@ import { questions } from "../RfwQuestions";
 import { WHAT_YOU_GET } from "../toolkit/content";
 
 import { COPY } from "./copy";
+import { MapEntry } from "./MapEntry";
 import { Methods } from "./Methods";
 import { ShiftHighWhy } from "./ShiftHighWhy";
 import styles from "./theme.module.css";
@@ -196,7 +197,7 @@ function Calendar() {
 }
 
 /**
- * Everything under the first screen: what it costs and when, the winners' way in (first on
+ * Everything under the first screen: what it costs and when, the way into the map, the winners' way in (first on
  * /request-for-winners), why building is only the start (ShiftHighWhy), what the team helps with, the
  * four methods, the days, the questions people ask first, and both ways in again. Every fact comes from
  * ../facts.ts, ../journey.ts and ../RfwQuestions.tsx. Cards are dark tint so they read over the planet.
@@ -207,6 +208,7 @@ export function ShiftHighDetails({ winnersFirst }: { winnersFirst: boolean }) {
       {/* A winner meets the free way in before any price. */}
       {winnersFirst && <Winners />}
       <Offer />
+      <MapEntry />
       <ShiftHighWhy />
       <Help />
       <Methods />
