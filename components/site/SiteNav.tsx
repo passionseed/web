@@ -26,8 +26,11 @@ function useSignedInUser() {
   return user;
 }
 
+/** The link for this page, or for its section; the closest match wins (/shift-high/map over /shift-high). */
 function isCurrent(pathname: string, href: string) {
-  return pathname === href || pathname.startsWith(`${href}/`);
+  const matches = (h: string) => pathname === h || pathname.startsWith(`${h}/`);
+  if (!matches(href)) return false;
+  return !SITE_NAV_LINKS.some((link) => link.href.length > href.length && matches(link.href));
 }
 
 function HomeLink({ onClick }: { onClick?: () => void }) {

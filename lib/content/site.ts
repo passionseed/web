@@ -21,6 +21,7 @@ export const INSTAGRAM_URL = "https://www.instagram.com/passionseed";
 
 export const SITE_NAV_LINKS: HomeLink[] = [
   { href: "/shift-high", label: "SHIFT High" },
+  { href: "/shift-high/map", label: "แผนที่ SHIFT High" },
   { href: "/shift", label: "SHIFT" },
   { href: GALLERY_HREF, label: "ผลงาน Hackathon" },
   { href: "/radar", label: "Career Radar" },
@@ -32,6 +33,7 @@ export const SITE_FOOTER_COLUMNS: FooterColumn[] = [
     title: "โปรแกรม",
     links: [
       { href: "/shift-high", label: "SHIFT High" },
+      { href: "/shift-high/map", label: "แผนที่ SHIFT High" },
       { href: "/shift", label: "SHIFT" },
       { href: GALLERY_HREF, label: "ผลงาน Elemental Hackathon" },
       { href: "/radar", label: "Career Radar" },
