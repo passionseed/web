@@ -407,6 +407,9 @@
  */
 .below {
   position: relative;
+  /* Its own stacking layer under the phone pay bar, so nothing in the cards can paint over the bar. */
+  z-index: 0;
+  isolation: isolate;
   background: linear-gradient(to bottom, rgba(9, 8, 13, 0), rgba(9, 8, 13, 0.62) 20rem, rgba(9, 8, 13, 0.86) 44rem);
 }
 
