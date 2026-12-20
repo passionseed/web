@@ -92,7 +92,7 @@ export const STATIONS: Station[] = [
       "มีผลทดสอบกับคนจริงว่าเขาเลือกของเราแทนวิธีเดิม",
       "บอกจุดแข็งของทีมและเหตุผลว่าทำไมต้องทำตอนนี้ พร้อมหลักฐาน",
     ],
-    skills: ["value-prop", "assumptions", "test-before-build", "scope-mvp"],
+    skills: ["value-prop", "assumptions", "test-before-build", "scope-mvp", "ai-build"],
   },
   {
     n: 6,
@@ -168,16 +168,7 @@ export const STATIONS: Station[] = [
       "มีหลักฐานว่าคนจริงลองใช้แล้ว และเห็นว่าทีมแก้อะไรจากสิ่งที่เจอ",
       "มีตัวเลขหลักตัวเดียวที่เช็กทุกสัปดาห์ กับเป้าถัดไปที่มีวันกำหนดชัด",
     ],
-    skills: [
-      "ai-build",
-      "make-it-yours",
-      "user-test",
-      "iterate",
-      "metric",
-      "evidence-log",
-      "weekly-update",
-      "demo",
-    ],
+    skills: ["user-test", "iterate", "metric", "weekly-update"],
   },
   {
     n: 10,
@@ -231,6 +222,6 @@ export const STATIONS: Station[] = [
       "บอกได้ว่าถ้าได้สิ่งที่ขอมา จะพาทีมไปถึงเป้าไหนต่อ",
       "เล่าทั้งเรื่องจบใน 3 นาที พร้อมเปิดของจริงให้ดู",
     ],
-    skills: ["the-ask", "pitch-story", "demo"],
+    skills: ["the-ask", "pitch-story", "demo", "make-it-yours"],
   },
 ];

@@ -151,7 +151,7 @@ export const SKILLS: Skill[] = [
     nameEn: "Evidence log",
     what: "จดคำพูดและข้อมูลที่ได้จากคนจริงให้เป็นระเบียบ จะได้ย้อนกลับมาดูทีหลังได้",
     why: "ความจำคนเราพลาดได้ง่าย แต่โน้ตที่จดไว้พร้อมวันที่ไม่หลอกเรา",
-    stations: [1, 9],
+    stations: [1],
     mentorAsks: "เรื่องนี้เราไปรู้มาจากไหนเหรอ ขอดูหน่อยได้ไหม",
     learn: [lesson("pollution-evidence", "เก็บข้อมูลพยานหลักฐาน")],
     levels: [
@@ -470,7 +470,7 @@ export const SKILLS: Skill[] = [
     nameEn: "Building with AI tools",
     what: "สั่ง AI ช่วยสร้างเว็บหรือแอปที่เปิดใช้งานได้จริงบนมือถือ และแก้เองได้เมื่อพัง",
     why: "AI ช่วยให้สร้างเร็วขึ้น แต่คนที่รู้ว่าอยากได้อะไรต้องเป็นเรา",
-    stations: [9],
+    stations: [5],
     mentorAsks: "ขอลองเปิดจากมือถือตอนนี้เลยได้ไหม",
     learn: [lesson("install-seedstack", "ติดตั้ง SeedStack ใน 8 ขั้น")],
     levels: [
@@ -513,7 +513,7 @@ export const SKILLS: Skill[] = [
     nameEn: "Design from references",
     what: "ออกแบบหน้าตาเว็บหรือแอปให้มีเอกลักษณ์ของทีม ไม่ดูเหมือนงานที่ AI สุ่มทำให้",
     why: "หน้าตาที่ดูออกว่า AI ทำ ทำให้คนไม่เชื่อใจตั้งแต่วินาทีแรก",
-    stations: [9],
+    stations: [12],
     mentorAsks: "ถ้าลองปิดชื่อทีมไว้ คนดูจะเดาออกไหมว่านี่งานของทีมเรา",
     learn: [lesson("make-it-yours", "หา reference ทำเว็บให้สวยขึ้น")],
     levels: [
@@ -1009,7 +1009,7 @@ export const SKILLS: Skill[] = [
     what: "เปิดของจริงให้คนดูเห็นกับตาว่ามันทำงานยังไง โดยไม่ต้องนั่งฟังสไลด์ยาวๆ",
     why: "เห็นของทำงานจริง 1 นาที น่าเชื่อกว่าสไลด์ 10 หน้า",
     requires: ["ai-build"],
-    stations: [9, 12],
+    stations: [12],
     mentorAsks: "สมมติเน็ตหลุดกลางเดโม เราจะไปต่อยังไงดีนะ",
     levels: [
       {
