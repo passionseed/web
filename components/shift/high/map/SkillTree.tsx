@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 
 import { grantSkill, revokeSkill } from "@/app/shift-high/actions";
-import { BRANCHES, SKILLS, skillById } from "@/lib/content/shift-high";
+import { BRANCHES, CORE_SKILLS, isCoreSkill, SKILLS, skillById } from "@/lib/content/shift-high";
 import type { Skill } from "@/lib/content/shift-high/types";
 import { currentLevels, EVIDENCE_MAX, type SkillGrant } from "@/lib/shift-high/progress";
 
@@ -150,29 +150,43 @@ function SkillRow({ skill, level, grants, studentId }: { skill: Skill; level: nu
   );
 }
 
+/** Round 1's core skills, in the order a team meets them. */
+const CORE = CORE_SKILLS.flatMap((id) => skillById(id) ?? []);
+
+/**
+ * Round 1's core skills first, then every other skill folded under one line, by branch. A mentor
+ * can still give a level in any of them.
+ */
 export function SkillTree({ grants, studentId }: Props) {
   const levels = currentLevels(grants);
   const total = [...levels.values()].reduce((a, b) => a + b, 0);
+  const row = (skill: Skill) => <SkillRow key={skill.id} skill={skill} level={levels.get(skill.id) ?? 0} grants={grants} studentId={studentId} />;
+  const others = SKILLS.filter((sk) => !isCoreSkill(sk.id));
   return (
     <>
       <p className={s.note}>{`เลเวลรวม ${total} · ${levels.size} จาก ${SKILLS.length} สกิล`}</p>
-      {BRANCHES.map((branch) => (
-        <section key={branch.id} className={s.branch}>
-          <div className={s.branchHead}>
-            <h2 className={s.branchName}>{branch.name}</h2>
-            <p className={s.branchBlurb}>{branch.blurb}</p>
-          </div>
-          {SKILLS.filter((sk) => sk.branch === branch.id).map((skill) => (
-            <SkillRow
-              key={skill.id}
-              skill={skill}
-              level={levels.get(skill.id) ?? 0}
-              grants={grants}
-              studentId={studentId}
-            />
-          ))}
-        </section>
-      ))}
+      <section className={s.branch}>
+        <div className={s.branchHead}>
+          <h2 className={s.branchName}>สกิลหลักรอบ 1</h2>
+          <p className={s.branchBlurb}>{`${CORE.length} สกิลที่ทีมฝึกในรอบนี้`}</p>
+        </div>
+        {CORE.map(row)}
+      </section>
+      <details className={s.others}>
+        <summary>
+          <span className={s.branchName}>สกิลอื่น</span>
+          <span className={s.branchBlurb}>{`${others.length} สกิล ให้เลเวลได้เหมือนกัน`}</span>
+        </summary>
+        {BRANCHES.map((branch) => {
+          const inBranch = others.filter((sk) => sk.branch === branch.id);
+          return inBranch.length ? (
+            <section key={branch.id} className={s.otherBranch}>
+              <h3 className={s.otherName}>{branch.name}</h3>
+              {inBranch.map(row)}
+            </section>
+          ) : null;
+        })}
+      </details>
     </>
   );
 }

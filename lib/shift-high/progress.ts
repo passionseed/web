@@ -48,3 +48,29 @@ export function isValidStation(station: number): boolean {
 export function canSeeTree(visibility: "mentors" | "link", viewer: { isOwner: boolean; isMentor: boolean }): boolean {
   return visibility === "link" || viewer.isOwner || viewer.isMentor;
 }
+
+/** Where the grant ids a student has already seen the moment for are kept, on their device. */
+export const SEEN_GRANTS_KEY = "shift-high:seen-grants";
+
+/**
+ * The grant to show the "a mentor granted a level" moment for: the newest one this device has not
+ * shown yet, or null. One at a time, so a student back after a while gets one moment, not a queue.
+ */
+export function newestUnseen<T extends Pick<SkillGrant, "id" | "createdAt">>(grants: T[], seen: ReadonlySet<string>): T | null {
+  let best: T | null = null;
+  for (const g of grants) {
+    if (seen.has(g.id)) continue;
+    if (!best || Date.parse(g.createdAt) > Date.parse(best.createdAt)) best = g;
+  }
+  return best;
+}
+
+/** Reads the seen ids written by `SEEN_GRANTS_KEY`; anything unreadable counts as none seen. */
+export function parseSeen(raw: string | null): Set<string> {
+  try {
+    const list = JSON.parse(raw ?? "[]");
+    return new Set(Array.isArray(list) ? list.filter((id): id is string => typeof id === "string") : []);
+  } catch {
+    return new Set();
+  }
+}

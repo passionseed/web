@@ -32,7 +32,7 @@ export function MentorStation({ studentId, station }: { studentId: string; stati
           ยานอยู่สถานีไหน
         </option>
         {STATIONS.map((st) => (
-          <option key={st.n} value={st.n}>{`สถานี ${st.n}: ${st.question}`}</option>
+          <option key={st.n} value={st.n}>{`สถานี ${st.n} · ${st.name}`}</option>
         ))}
       </select>
       {error && <p className={s.error}>{error}</p>}

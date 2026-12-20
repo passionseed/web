@@ -15,41 +15,13 @@ export const SKILL_GLYPHS: Record<string, ReactNode> = {
       <path d="M16.5 14c3 0 5 1.8 5 5" />
     </>
   ),
-  "mom-test": (
-    <>
-      <path d="M3 4h18v12h-9l-5 4v-4H3z" />
-      <path d="M9.8 8.6c0-1.2 1-2 2.2-2s2.2.8 2.2 1.9c0 1.5-2.2 1.5-2.2 3" />
-      <path d="M12 13.4v.2" />
-    </>
-  ),
-  "evidence-log": (
-    <>
-      <path d="M6 3h12v18H6z" />
-      <path d="M9 8h6M9 12h6M9 16h3" />
-    </>
-  ),
   segment: <path d="M3 4h18l-7 8v7l-4-2v-5z" />,
-  "workaround-hunt": (
-    <>
-      <rect x="2" y="8" width="20" height="8" rx="4" transform="rotate(-45 12 12)" />
-      <path d="M9.2 14.8l5.6-5.6" />
-    </>
-  ),
   // คิดให้ถึงราก
   "root-cause": (
     <path d="M3 10h18M12 10V4M12 5c2-2.5 4.5-2.5 6-1-1.5 2.5-4 3-6 1M12 10v4M12 14l-5 3v4M12 14l5 3v4M12 14v7" />
   ),
   assumptions: (
     <path d="M7 18h10M9 21h6M12 3a6 6 0 0 0-3.5 10.900V15h7v-1.100A6 6 0 0 0 12 3z" strokeDasharray="2.6 2.6" />
-  ),
-  synthesis: (
-    <>
-      <circle cx="5" cy="5" r="1.8" />
-      <circle cx="12" cy="4" r="1.8" />
-      <circle cx="19" cy="5" r="1.8" />
-      <path d="M6 7l4 7.5M12 6v8M18 7l-4 7.5" />
-      <circle cx="12" cy="18" r="3.2" />
-    </>
   ),
   "white-space": (
     <>
@@ -63,24 +35,16 @@ export const SKILL_GLYPHS: Record<string, ReactNode> = {
   "test-before-build": (
     <path d="M9 3h6M10 3v6l-5.5 9.500c-.7 1.200.2 2.500 1.500 2.500h12c1.300 0 2.200-1.300 1.500-2.500L14 9V3M7.500 15h9" />
   ),
-  "scope-mvp": <path d="M7 2v15h15M2 7h15v15" />,
   "ai-build": (
     <>
       <rect x="3" y="4" width="18" height="16" rx="2" />
       <path d="M7 9.500l3 2.500-3 2.500M13 15h4" />
     </>
   ),
-  "make-it-yours": <path d="M4 20l1-5L16 4l4 4L9 19zM14 6l4 4" />,
   "user-test": (
     <>
       <path d="M2 12c3-5 6.500-7 10-7s7 2 10 7c-3 5-6.500 7-10 7s-7-2-10-7z" />
       <circle cx="12" cy="12" r="3" />
-    </>
-  ),
-  iterate: (
-    <>
-      <path d="M20 12a8 8 0 1 1-2.300-5.700" />
-      <path d="M20 3v5h-5" />
     </>
   ),
   // ทำให้ไปรอด
@@ -89,12 +53,6 @@ export const SKILL_GLYPHS: Record<string, ReactNode> = {
     <>
       <ellipse cx="12" cy="7" rx="7" ry="3" />
       <path d="M5 7v5c0 1.700 3.100 3 7 3s7-1.300 7-3V7M5 12v5c0 1.700 3.100 3 7 3s7-1.300 7-3v-5" />
-    </>
-  ),
-  "pricing-test": (
-    <>
-      <path d="M3 3h8l10 10-8 8L3 11z" />
-      <circle cx="7.5" cy="7.5" r="1.2" />
     </>
   ),
   beachhead: <path d="M6 21V3M6 4h11l-3 4 3 4H6M3 21h8" />,
@@ -108,7 +66,6 @@ export const SKILL_GLYPHS: Record<string, ReactNode> = {
       <path d="M11.500 12H21M17 12v4M20.500 12v3" />
     </>
   ),
-  "team-rhythm": <path d="M2 12h5l2.500-7 4 14 2.500-7h6" />,
   feedback: <path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4" />,
   "team-gap": (
     <>
@@ -121,12 +78,6 @@ export const SKILL_GLYPHS: Record<string, ReactNode> = {
     <>
       <rect x="9" y="3" width="6" height="11" rx="3" />
       <path d="M5.500 11a6.500 6.500 0 0 0 13 0M12 17.500V21M8.500 21h7" />
-    </>
-  ),
-  demo: (
-    <>
-      <rect x="3" y="4" width="18" height="13" rx="1.5" />
-      <path d="M10 8v5l4.500-2.500zM8 21h8" />
     </>
   ),
   "the-ask": (

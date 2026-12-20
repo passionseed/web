@@ -1,93 +1,210 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { memo, useEffect, useRef } from "react";
 
-import { beltWeave, orbitRadius, shipPose, type Sky } from "@/lib/shift-high/sky";
+import { beltField, beltWeave, orbitRadius, parkPose, shipPose, type Sky, type SkyPlanet } from "@/lib/shift-high/sky";
 
+import { onSkyFrame, requestSkyFrame, trackBox } from "./frame";
+import { SHIP_ART_ID, ShipUse } from "./shipArt";
 import s from "./sky.module.css";
+import { width } from "./text";
 
-/** The ship's drawn length in sky units; its art is 280 by 80, nose to the right. */
-const SHIP_W = 58;
-const SCALE = SHIP_W / 280;
 /** How much of the gap to where it should be the ship closes each frame: enough to smooth a phone's momentum scroll. */
-const EASE = 0.2;
+const EASE = 0.18;
+
+type Spot = { x: number; y: number; heading: number };
+
+/** Where the rocket goes for a tapped station, skill or belt: into the planet's orbit, beside the moon, or onto the gate. */
+function spotFor(sky: Sky, id: string | null): Spot | null {
+  if (!id) return null;
+  const moon = sky.moons.find((m) => m.id === id);
+  // Just left of the moon, nose toward it.
+  if (moon) return { x: moon.x - 34, y: moon.y, heading: 0 };
+  const n = Number(id.slice(1));
+  if (id.startsWith("s")) {
+    const planet = sky.planets.find((p) => p.n === n);
+    return planet ? parkPose(planet) : null;
+  }
+  if (id.startsWith("b")) {
+    const belt = sky.belts.find((b) => b.n === n);
+    return belt ? { x: beltField(belt).x - 70, y: beltField(belt).y - 34, heading: 30 } : null;
+  }
+  return null;
+}
+
+/** The rocket's drawn length in sky units; its art is 280 by 80, nose to the right. */
+export const SHIP_W = 58;
+
+/** The docked ship's length in sky units, and the longest name its tag shows before it is cut. */
+const DOCK_W = 54;
+const TAG_MAX = 16;
+
+/** Where the docked ship sits: in its planet's orbit, at the upper left, clear of the words and moons on the right. */
+export function dockPoint(home: Pick<SkyPlanet, "x" | "y" | "r">) {
+  const ro = orbitRadius(home) * 0.707 + 6;
+  return { x: round1(home.x - ro), y: round1(home.y - ro) };
+}
+
+const round1 = (v: number) => Math.round(v * 10) / 10;
 
 /**
- * The rocket travels with the reader. It sits on the route at the point that is in the middle of
- * the screen, so scrolling down flies it outward (once round each planet, a slingshot to the next,
- * a weave through each belt, always facing the way it goes) and scrolling up flies it back.
- *
- * Where the team really is stays marked: a small beacon parked in that planet's orbit.
- *
- * The flight is moved straight on the element with a transform, once per frame, eased toward where
- * the scroll says it should be. Readers who ask for less motion get the rocket parked at the team's
- * station (or at Earth when there is none), and a beacon that does not circle.
+ * Home: the team's own ship, docked in its station's orbit with a small tag (the project's name,
+ * or "ยานของเรา"). It is the brand rocket and it never moves, so it lives in the sky's own SVG;
+ * the craft that follows the scroll is a small probe, so the docked ship reads as home.
  */
-export function SkyShip({ sky, station, artId }: { sky: Sky; station: number | null; artId: string }) {
-  const flying = useRef<SVGGElement>(null);
+export function SkyDock({ sky, station, name }: { sky: Sky; station: number | null; name: string }) {
   const home = sky.planets.find((p) => p.n === station);
-  const base = home ?? sky.planets[0];
-  // Parked: half way round its planet. Also where it is drawn before the first scroll is measured.
-  const rest = shipPose(sky.planets, base.y + 9999, base.n);
-
-  useEffect(() => {
-    const el = flying.current;
-    const svg = el?.ownerSVGElement;
-    if (!el || !svg) return;
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let frame = 0;
-    let at: number | null = null;
-    const step = () => {
-      frame = 0;
-      if (still.matches) {
-        el.setAttribute("transform", `translate(${rest.x} ${rest.y}) rotate(${rest.heading})`);
-        at = null;
-        return;
-      }
-      const box = svg.getBoundingClientRect();
-      if (!box.width) return;
-      // The point of the sky that is in the middle of the screen.
-      const want = ((window.innerHeight / 2 - box.top) * sky.w) / box.width;
-      at = at === null ? want : at + (want - at) * EASE;
-      const pose = shipPose(sky.planets, at);
-      // Inside a belt it drifts from side to side, picking its way between the rocks.
-      const weave = pose.orbiting ? 0 : beltWeave(sky.belts, pose.y);
-      el.setAttribute("transform", `translate(${(pose.x + weave).toFixed(1)} ${pose.y.toFixed(1)}) rotate(${(pose.heading - weave * 1.2).toFixed(1)})`);
-      // Keep going until it has caught up with the scroll.
-      if (Math.abs(want - at) > 0.5) frame = window.requestAnimationFrame(step);
-    };
-    const queue = () => {
-      if (!frame) frame = window.requestAnimationFrame(step);
-    };
-    queue();
-    window.addEventListener("scroll", queue, { passive: true });
-    window.addEventListener("resize", queue);
-    still.addEventListener("change", queue);
-    return () => {
-      if (frame) window.cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", queue);
-      window.removeEventListener("resize", queue);
-      still.removeEventListener("change", queue);
-    };
-  }, [sky, rest.x, rest.y, rest.heading]);
-
+  if (!home) return null;
+  const at = dockPoint(home);
+  const text = width(name) > TAG_MAX ? `${[...name].slice(0, TAG_MAX).join("")}…` : name;
+  const tagW = Math.round(width(text) * 7.4 + 20);
+  const tagX = Math.max(6, at.x - tagW / 2);
   return (
-    <g className={s.ship} aria-hidden="true">
-      {home && (
-        // The team's station: a lamp on a short mast, going slowly round the planet.
-        <g transform={`translate(${home.x} ${home.y})`}>
-          <g className={s.orbiting}>
-            <g transform={`translate(${-orbitRadius(home)} 0)`}>
-              <circle className={s.beaconHalo} r={9} />
-              <circle className={s.beacon} r={5} />
-              <circle className={s.beaconCore} r={2.2} />
-            </g>
-          </g>
-        </g>
-      )}
-      <g ref={flying} transform={`translate(${rest.x} ${rest.y}) rotate(${rest.heading})`}>
-        <use href={`#${artId}`} x={-140 * SCALE} y={-40 * SCALE} width={SHIP_W} height={80 * SCALE} />
+    <g data-dock="" aria-label={`${name} จอดอยู่ที่สถานี ${home.n}`} role="img">
+      <circle className={s.dockHalo} cx={at.x} cy={at.y} r={30} />
+      <g transform={`translate(${at.x} ${at.y}) rotate(-38)`}>
+        <ShipUse length={DOCK_W} />
+      </g>
+      <g transform={`translate(${tagX} ${at.y - 50})`}>
+        <rect className={s.dockTag} width={tagW} height={22} rx={11} />
+        <text className={s.dockName} x={tagW / 2} y={15.5} textAnchor="middle">
+          {text}
+        </text>
       </g>
     </g>
   );
 }
+
+/** The probe that follows the reader once the team has a docked ship: small, white, two panels, nose to the right. */
+function ProbeArt() {
+  return (
+    <svg className={s.probe} viewBox="-14 -8 28 16" aria-hidden="true">
+      <circle cx={-10} r={2.4} fill="#ffb36b" opacity={0.85} />
+      <rect x={-6} y={-7.5} width={7} height={4.6} rx={0.8} fill="#9fb4ff" />
+      <rect x={-6} y={2.9} width={7} height={4.6} rx={0.8} fill="#9fb4ff" />
+      <path d="M-2.5 -3v6" stroke="#fff" strokeWidth={1.2} />
+      <rect x={-8} y={-3} width={11} height={6} rx={3} fill="#fff" />
+      <path d="M3 -4.5a5 5 0 0 1 0 9" fill="none" stroke="#fff" strokeWidth={1.6} strokeLinecap="round" />
+      <circle cx={8.5} r={1.3} fill="#fff" />
+    </svg>
+  );
+}
+
+/**
+ * The rocket travels with the reader: it sits on the route at the point that is in the middle of
+ * the screen, so scrolling flies it out and back (round each planet, weaving through each belt,
+ * facing the way it goes). Tap a station, a skill or a belt and it flies there instead and waits,
+ * so it is always where the open sheet is talking about. Where the team really is stays marked by
+ * a lamp in that planet's orbit (SkyBeacon).
+ *
+ * It is the /shift-high brand rocket (drawn once per page, see SkyDefs), in its own small layer
+ * over the sky rather than inside the sky's SVG: moving it is then a compositor job, so the sky and
+ * its words are never repainted as it flies (WebKit repaints an SVG wherever a child moves). The
+ * layer is moved and the art inside it turned, both GPU transforms; a label riding along stays level.
+ * No React render while it moves. Readers who ask for less motion get it parked at the team's
+ * station (or Earth).
+ */
+export const SkyShip = memo(function SkyShip({
+  sky,
+  station,
+  goto,
+  sample,
+  probe = false,
+}: {
+  sky: Sky;
+  station: number | null;
+  goto: string | null;
+  /** Written over a rocket that is not the reader's own (signed out). */
+  sample?: string;
+  /** Drawn as a small probe rather than the rocket: when the team's own ship is docked at its station. */
+  probe?: boolean;
+}) {
+  const layer = useRef<HTMLDivElement>(null);
+  const art = useRef<HTMLDivElement>(null);
+  const rest = parkPose(sky.planets.find((p) => p.n === station) ?? sky.planets[0]);
+  const target = useRef<Spot | null>(null);
+
+  useEffect(() => {
+    target.current = spotFor(sky, goto);
+    requestSkyFrame();
+  }, [sky, goto]);
+
+  useEffect(() => {
+    const el = layer.current;
+    const spin = art.current;
+    const stage = el?.parentElement;
+    if (!el || !spin || !stage) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)");
+    // The stage is exactly as wide as the sky; its top is the sky's top.
+    const box = trackBox(stage, sky.w);
+    const parked = parkPose(sky.planets.find((p) => p.n === station) ?? sky.planets[0]);
+    let at: Spot | null = null;
+    let k = 0;
+    let moved = "";
+    let turned = "";
+    const write = (p: Spot) => {
+      const scale = box.scale();
+      if (scale !== k) {
+        k = scale;
+        el.style.setProperty("--k", String(k));
+      }
+      // Measured from where the server drew it, so the first paint and the first frame agree.
+      const to = `translate3d(${((p.x - rest.x) * k).toFixed(1)}px, ${((p.y - rest.y) * k).toFixed(1)}px, 0)`;
+      const face = `rotate(${p.heading.toFixed(1)}deg)`;
+      if (to !== moved) el.style.transform = moved = to;
+      if (face !== turned) spin.style.transform = turned = face;
+    };
+    const stop = onSkyFrame((scrollY, viewH) => {
+      const sent = target.current;
+      if (still.matches) {
+        at = sent ?? parked;
+        write(at);
+        return;
+      }
+      let want: Spot;
+      if (sent) want = sent;
+      else {
+        const pose = shipPose(sky.planets, box.skyY(scrollY, viewH));
+        // Inside a belt it drifts from side to side, picking its way between the rocks.
+        const weave = pose.orbiting ? 0 : beltWeave(sky.belts, pose.y);
+        want = { x: pose.x + weave, y: pose.y, heading: pose.heading - weave * 1.2 };
+      }
+      if (!at) at = want;
+      const dx = want.x - at.x;
+      const dy = want.y - at.y;
+      const far = Math.hypot(dx, dy);
+      // On its way somewhere it faces where it is going; once there it turns to its resting heading.
+      const face = far > 14 ? (Math.atan2(dy, dx) * 180) / Math.PI : want.heading;
+      const turn = ((face - at.heading + 540) % 360) - 180;
+      at = { x: at.x + dx * EASE, y: at.y + dy * EASE, heading: at.heading + turn * 0.25 };
+      write(at);
+      if (far > 0.5 || Math.abs(turn) > 1) requestSkyFrame();
+    });
+    still.addEventListener("change", requestSkyFrame);
+    return () => {
+      stop();
+      box.stop();
+      still.removeEventListener("change", requestSkyFrame);
+    };
+  }, [sky, station, rest.x, rest.y]);
+
+  return (
+    <div
+      ref={layer}
+      className={s.ship}
+      aria-hidden="true"
+      style={{ left: `${((rest.x / sky.w) * 100).toFixed(3)}%`, top: `${((rest.y / sky.h) * 100).toFixed(3)}%` }}
+    >
+      <div ref={art} className={probe ? s.probeTurn : s.craft} style={{ transform: `rotate(${rest.heading}deg)` }}>
+        {probe ? (
+          <ProbeArt />
+        ) : (
+          <svg viewBox="-30 0 280 80">
+            <use href={`#${SHIP_ART_ID}`} x={-30} y={0} width={280} height={80} />
+          </svg>
+        )}
+      </div>
+      {sample && <span className={s.sample}>{sample}</span>}
+    </div>
+  );
+});

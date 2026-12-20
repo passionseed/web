@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { ShiftHighShell } from "@/components/shift/high/map/ShiftHighShell";
 import { SkyMap } from "@/components/shift/high/map/SkyMap";
+import { PACE } from "@/lib/content/shift-high";
 import { getShiftHighViewer } from "@/lib/shift-high/viewer";
 import { getStation, listGrants } from "@/lib/supabase/shift-high-skills";
 import { createServiceRoleClient } from "@/utils/supabase/server";
@@ -25,7 +26,7 @@ export default async function Page() {
     <ShiftHighShell
       tab="map"
       title="แผนที่ SHIFT High"
-      lead="ไม่ต้องผ่านครบทุกสถานี แต่ต้องรู้ว่ายานของทีมอยู่ตรงไหน แล้วไปต่อทางไหน"
+      lead={PACE}
       showMentor={Boolean(viewer?.isMentor)}
     >
       <SkyMap grants={grants} station={station} signedIn={Boolean(viewer)} initialLayer="map" viewHref={VIEWS} />

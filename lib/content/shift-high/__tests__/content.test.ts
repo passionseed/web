@@ -91,7 +91,7 @@ describe("SHIFT High skill tree", () => {
   });
 
   it("skillById finds a skill and returns undefined for unknown ids", () => {
-    expect(skillById("mom-test")?.nameEn).toBe("The Mom Test");
+    expect(skillById("find-people")?.nameEn).toBe("Talking to the right people");
     expect(skillById("nope")).toBeUndefined();
   });
 });
@@ -112,6 +112,17 @@ describe("SHIFT High stations", () => {
       expect(station.cleared.length).toBeLessThanOrEqual(3);
       expect(station.skills.length).toBeGreaterThan(0);
       expect(new Set(station.skills).size).toBe(station.skills.length);
+    }
+  });
+
+  it("has P'Seed say how we help: one thing to do now, and what a mentor does at the next team session", () => {
+    for (const station of STATIONS) {
+      expect(station.seed.now.length).toBeGreaterThan(0);
+      expect([station.n, station.seed.next.includes("รอบคุยทีม")]).toEqual([station.n, true]);
+      // Only help that is real: no investors, money or private chats are promised.
+      for (const line of [station.seed.now, station.seed.next]) {
+        expect([station.n, /นักลงทุน|ทุนให้|บาท|ส่วนตัว|แชตส่วนตัว|ทักแชต/.test(line)]).toEqual([station.n, false]);
+      }
     }
   });
 
