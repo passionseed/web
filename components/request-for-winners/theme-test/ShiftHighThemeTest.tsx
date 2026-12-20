@@ -3,12 +3,14 @@ import type { CSSProperties } from "react";
 
 import { highAnuphan } from "@/components/shift/high/fonts";
 
+import { RFW, priceLine, startsLineTh } from "../facts";
 import { RfwPaySheet } from "../RfwPaySheet";
 import { RfwTracker } from "../RfwTracker";
 
 import { SceneBackdrop } from "./SceneBackdrop";
 import { ShiftHighDetails } from "./ShiftHighDetails";
 import { COPY } from "./copy";
+import { StickyPay } from "./StickyPay";
 import { WaysIn } from "./Winners";
 import styles from "./theme.module.css";
 
@@ -30,6 +32,26 @@ function Rocket() {
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img className={styles.strobe} src={`${SCENE}/rocket-strobe.webp`} alt="" decoding="async" />
     </span>
+  );
+}
+
+/**
+ * The offer in one glance under the name: price and length (the same words as the page's description),
+ * then the start days. All from facts.ts; a fact that is still unknown leaves its part out.
+ */
+function HeroFacts() {
+  const price = priceLine(RFW.priceBaht);
+  const starts = startsLineTh();
+  if (!price && !starts) return null;
+  return (
+    <p className={styles.heroFacts}>
+      {price && (
+        <span>
+          <strong>{price}</strong> ตลอด {RFW.weeks} สัปดาห์
+        </span>
+      )}
+      {starts && <span>เริ่ม {starts}</span>}
+    </p>
   );
 }
 
@@ -111,17 +133,19 @@ export function ShiftHighThemeTest({ winnersFirst = false }: { winnersFirst?: bo
             </span>
             <span className={styles.tagline}>{COPY.tagline}</span>
           </h1>
+          <HeroFacts />
+          <WaysIn at="hero" winnersFirst={winnersFirst} />
           <p className={styles.forWho}>
             {COPY.noProject.lead}{" "}
             <Link href="/shift" data-rfw-cta="hero_shift" className={styles.link}>
               {COPY.noProject.link}
             </Link>
           </p>
-          <WaysIn at="hero" winnersFirst={winnersFirst} />
         </div>
       </section>
 
       <ShiftHighDetails winnersFirst={winnersFirst} />
+      <StickyPay winnersFirst={winnersFirst} />
       {/* #pay opens the paid form, #apply the winners' free one, #talk a question to the team. */}
       <RfwPaySheet openOnHash />
     </main>

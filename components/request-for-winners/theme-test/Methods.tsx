@@ -9,7 +9,8 @@ import styles from "./theme.module.css";
  * on 2026-12-18). Only methods the brain or facts.ts backs: the riskiest assumption first (Big,
  * 2026-11-29), interviews about what really happened (SHIFT day 1), the feedback loop (Angpao,
  * 2026-12-16) and profit per unit (journey.ts, Big 2026-12-14). The Mom Test by name and jobs to be
- * done wait for Big's yes. Plain boxes and one static SVG: nothing here repaints on scroll.
+ * done wait for Big's yes. Plain boxes and one static image: nothing here repaints on scroll. On a
+ * phone the four sit in a row that snaps card by card, the next one peeking in from the right.
  */
 
 /** Everything a team believes, piled on the one belief the rest needs. */
@@ -119,14 +120,15 @@ const METHODS: { key: string; en: string; title: string; body: string; icon: Rea
 
 export function Methods() {
   return (
-    <section className={styles.card} data-rfw-section="methods">
+    <section className={styles.methodsSection} data-rfw-section="methods">
       <h2 className={styles.cardTitle}>
         <Wrench aria-hidden="true" />
         {COPY.methods.title}
       </h2>
-      <ol className={styles.methods}>
+      {/* One card per method, side by side: a swipe on a phone instead of four screens of scrolling. */}
+      <ol className={styles.methods} tabIndex={0} aria-label={COPY.methods.title}>
         {METHODS.map((m, i) => (
-          <li key={m.key}>
+          <li key={m.key} className={styles.method}>
             <h3 className={styles.methodTitle}>
               {i + 1}. {m.title}
             </h3>

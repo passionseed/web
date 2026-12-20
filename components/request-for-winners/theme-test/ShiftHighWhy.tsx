@@ -5,7 +5,8 @@ import { RFW } from "../facts";
 import styles from "./theme.module.css";
 
 /**
- * Why the program exists, as two pictures, shown before what the team helps with.
+ * Why the program exists, as two pictures in one card (the iceberg, then the two kinds of project),
+ * shown after how it works and before the winners and the price.
  * The idea is Angpao's (2026-12-16): AI makes most projects easy to build, the hard part is bringing
  * one to real use, and that is what separates a student project that ends in the bin from one with
  * real value. The examples and the Thai wording below are a first draft written from that brief and
@@ -69,10 +70,8 @@ export function ShiftHighWhy() {
             </li>
           ))}
         </ol>
-      </section>
 
-      <section className={styles.card}>
-        <h2 className={styles.cardTitle}>
+        <h2 className={`${styles.cardTitle} ${styles.split}`}>
           <Scale aria-hidden="true" />
           <span>ต่างกันตรงไหน</span>
         </h2>

@@ -1,6 +1,7 @@
 import { Map as MapIcon } from "lucide-react";
 import Link from "next/link";
 
+import { SceneArt } from "./SceneArt";
 import styles from "./theme.module.css";
 
 /** PLACEHOLDER copy for Big to rename (curriculum lead, 2026-12-20). */
@@ -24,11 +25,14 @@ const PACE = "แต่ละทีมไปตามจังหวะของ
 
 /**
  * The way into the SHIFT High map from /shift-high (Big, 2026-12-20: Angpao saw students not knowing
- * what the map is, or whether it is the 7-day camp).
+ * what the map is, or whether it is the 7-day camp). It is the page's "how it works" moment, so it
+ * carries the cruise picture.
  */
 export function MapEntry() {
   return (
-    <section className={styles.card} data-rfw-section="map">
+    <section className={`${styles.card} ${styles.mapCard}`} data-rfw-section="map">
+      {/* The rocket over the planet's rim: the journey the map lays out. */}
+      <SceneArt kind="cruise" />
       <h2 className={styles.cardTitle}>
         <MapIcon aria-hidden="true" />
         {TITLE}
@@ -40,7 +44,7 @@ export function MapEntry() {
       </ol>
       <p className={styles.mapPace}>{PACE}</p>
       <p className={styles.actions}>
-        <Link href="/shift-high/map" data-rfw-cta="open_map" className="site-button-ghost">
+        <Link href="/shift-high/map" data-rfw-cta="open_map" className={styles.ghostButton}>
           {OPEN} →
         </Link>
       </p>

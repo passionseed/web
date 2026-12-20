@@ -63,7 +63,7 @@ export function WaysIn({ at, winnersFirst }: { at: "hero" | "final"; winnersFirs
     </a>
   );
   return (
-    <div className={styles.ways}>
+    <div className={styles.ways} data-way-in="" data-way-in-last={at === "final" ? "" : undefined}>
       {winnersFirst ? (
         <>
           {free}
