@@ -5,7 +5,8 @@ import { highAnuphan } from "@/components/shift/high/fonts";
 
 import s from "./map.module.css";
 
-type Tab = "map" | "skills" | "mentor";
+/** "discord" is the link page: not in the tabs, so no tab is marked. */
+type Tab = "map" | "skills" | "mentor" | "discord";
 
 /**
  * The frame around every SHIFT High page. The map and the skills are one sky with one control of
