@@ -144,7 +144,10 @@ export function ShiftHighThemeTest({ winnersFirst = false }: { winnersFirst?: bo
         </div>
       </section>
 
-      <ShiftHighDetails winnersFirst={winnersFirst} />
+      {/* Past the first screen the planet dims to near-black, so the cards sit on a calm ground. */}
+      <div className={styles.below}>
+        <ShiftHighDetails winnersFirst={winnersFirst} />
+      </div>
       <StickyPay winnersFirst={winnersFirst} />
       {/* #pay opens the paid form, #apply the winners' free one, #talk a question to the team. */}
       <RfwPaySheet openOnHash />

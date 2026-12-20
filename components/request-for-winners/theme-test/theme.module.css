@@ -401,6 +401,15 @@
 
 /* ---- Under the first screen ---- */
 
+/*
+ * One still wash over the planet's colours below the hero: clear at the hero's edge, near-black a few
+ * cards down, with the stars still faintly through it. Painted once; it scrolls with the page.
+ */
+.below {
+  position: relative;
+  background: linear-gradient(to bottom, rgba(9, 8, 13, 0), rgba(9, 8, 13, 0.62) 20rem, rgba(9, 8, 13, 0.86) 44rem);
+}
+
 .details {
   position: relative;
   display: flex;
@@ -436,6 +445,10 @@
 .offerCard {
   margin-top: 1rem;
   padding-block: 2rem 1.75rem;
+}
+
+.offerCard .actions {
+  margin-top: 1.25rem;
 }
 
 .offerCard .figure {

@@ -23,19 +23,26 @@ export function StickyPay({ winnersFirst }: { winnersFirst: boolean }) {
     const page = bar?.closest("main");
     if (!bar || !page || typeof IntersectionObserver === "undefined") return;
     const showing = new Set<Element>();
-    const seen = new IntersectionObserver((entries) => {
+    const update = (entries: IntersectionObserverEntry[]) => {
       for (const entry of entries) {
-        // The finale counts from the moment it comes up until the end of the page.
-        const past = entry.target.hasAttribute("data-way-in-last") && entry.boundingClientRect.top < 0;
-        if (entry.isIntersecting || past) showing.add(entry.target);
+        if (entry.isIntersecting) showing.add(entry.target);
         else showing.delete(entry.target);
       }
       const shown = showing.size === 0;
       bar.toggleAttribute("data-shown", shown);
       bar.inert = !shown;
-    });
-    page.querySelectorAll("[data-way-in]").forEach((el) => seen.observe(el));
-    return () => seen.disconnect();
+    };
+    // A way in on screen hides the bar while it is there.
+    const onScreen = new IntersectionObserver(update);
+    page.querySelectorAll("[data-way-in]:not([data-way-in-last])").forEach((el) => onScreen.observe(el));
+    // The finale's way in hides it from the moment it comes up to the end of the page: the root reaches
+    // far above the screen, so the state holds even after a fling jumps past the finale.
+    const fromFinale = new IntersectionObserver(update, { rootMargin: "100000px 0px 0px 0px" });
+    page.querySelectorAll("[data-way-in-last]").forEach((el) => fromFinale.observe(el));
+    return () => {
+      onScreen.disconnect();
+      fromFinale.disconnect();
+    };
   }, []);
 
   const price = priceLine(RFW.priceBaht);
