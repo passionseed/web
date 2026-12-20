@@ -188,6 +188,7 @@ export function SkyIntro({ open, onClose }: { open: boolean; onClose: () => void
             <section key={step.title} className={s.introCard} data-step={i} aria-label={`${i + 1} จาก ${steps.length}`}>
               <Art />
               <h2 className={s.introTitle}>{step.title}</h2>
+              {step.note && <p className={s.introNote}>{step.note}</p>}
             </section>
           );
         })}

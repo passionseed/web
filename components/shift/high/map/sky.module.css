@@ -413,6 +413,7 @@ summary.levelLine::-webkit-details-marker { display: none; }
 .introStop { fill: #fff; }
 .introLabel { fill: #fff; font-size: 15px; font-weight: 600; }
 .introSignal { fill: none; stroke: var(--gold); stroke-width: 1.5; opacity: 0.45; }
+.introNote { margin: 14px 0 0; font-size: 16px; line-height: 1.6; color: #9a9cab; text-align: center; text-wrap: balance; }
 .introTitle { margin: 0; font-size: 30px; font-weight: 600; line-height: 1.4; text-align: center; text-wrap: balance; white-space: pre-line; }
 .introGloss { fill: var(--soft); font-size: 12.5px; }
 .introFoot { flex: none; display: grid; gap: 14px; padding: 12px 22px 0; }

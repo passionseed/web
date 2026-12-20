@@ -12,7 +12,8 @@ import s from "./sky.module.css";
 
 /** How long the lift-off plays before the log-in page opens. */
 const LAUNCH_MS = 1000;
-const LOGIN = "/login?next=/shift-high/map";
+/** The SHIFT High page opens its payment form when the URL ends in #pay. */
+const JOIN = "/shift-high#pay";
 
 /**
  * The way in for a signed-out reader: a button that launches the rocket for real. A tap plays a
@@ -32,13 +33,13 @@ export function LaunchButton({ variant }: { variant: "card" | "pill" }) {
 
   const launch = () => {
     if (launching) return;
-    router.prefetch(LOGIN);
+    router.prefetch("/shift-high");
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      router.push(LOGIN);
+      window.location.assign(JOIN);
       return;
     }
     setLaunching(true);
-    timer.current = window.setTimeout(() => router.push(LOGIN), LAUNCH_MS);
+    timer.current = window.setTimeout(() => window.location.assign(JOIN), LAUNCH_MS);
   };
 
   return (
