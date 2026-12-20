@@ -32,7 +32,7 @@ export function Winners() {
       <p className={styles.body}>
         {anyContest}
       </p>
-      <p className={styles.actions}>
+      <p className={styles.actions} data-way-in="">
         <a href={RFW.lineUrl} data-rfw-cta="winners_line" target="_blank" rel="noopener noreferrer" className={styles.lineButton}>
           {line}
         </a>
@@ -63,7 +63,7 @@ export function WaysIn({ at, winnersFirst }: { at: "hero" | "final"; winnersFirs
     </a>
   );
   return (
-    <div className={styles.ways}>
+    <div className={styles.ways} data-way-in="" data-way-in-last={at === "final" ? "" : undefined}>
       {winnersFirst ? (
         <>
           {free}

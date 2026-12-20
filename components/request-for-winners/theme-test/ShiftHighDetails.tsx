@@ -18,10 +18,12 @@ import { formatThaiDate } from "@/lib/content/shift-cohort";
 import { DeadlineLine } from "../DeadlineLine";
 import { RFW, priceLine, startsLineTh } from "../facts";
 import { buildCalendar, monthRange, sessionsLineTh, type CalendarDay } from "../journey";
+import { APPLY_LABEL } from "../parts";
 import { questions } from "../RfwQuestions";
 import { WHAT_YOU_GET } from "../toolkit/content";
 
 import { COPY } from "./copy";
+import { MapEntry } from "./MapEntry";
 import { Methods } from "./Methods";
 import { ShiftHighWhy } from "./ShiftHighWhy";
 import styles from "./theme.module.css";
@@ -56,12 +58,14 @@ function offerRows(): [string, string][] {
   return rows.filter((row): row is [string, string] => Boolean(row[1]));
 }
 
-/** What it is, what it costs and when, in one card. */
-function Offer() {
+/**
+ * What it is, what it costs and when, in one card: the last stop before the questions, with its own
+ * way in. On /request-for-winners the free way leads, so the paid card keeps the quiet link.
+ */
+function Offer({ winnersFirst }: { winnersFirst: boolean }) {
   const price = priceLine(RFW.priceBaht);
   return (
-    <section className={styles.card} data-rfw-section="offer">
-      <SceneArt kind="cruise" />
+    <section className={`${styles.card} ${styles.offerCard}`} data-rfw-section="offer">
       <h2 className={styles.lead}>
         <span>เอาผลงานไปทำให้</span>
         <span>เป็นธุรกิจจริง</span>
@@ -83,6 +87,12 @@ function Offer() {
         ))}
       </dl>
       <DeadlineLine className={styles.deadline} />
+      <p className={styles.actions} data-way-in="">
+        <a href="#pay" data-rfw-cta="offer" className={winnersFirst ? styles.ghostButton : styles.mainButton}>
+          {APPLY_LABEL}
+          <span aria-hidden="true"> →</span>
+        </a>
+      </p>
     </section>
   );
 }
@@ -95,7 +105,7 @@ function Offer() {
  */
 function Help() {
   return (
-    <section className={styles.card}>
+    <section className={styles.card} data-rfw-section="help">
       <h2 className={styles.cardTitle}>
         <HeartHandshake aria-hidden="true" />
         สิ่งที่ทีมคุณได้
@@ -111,7 +121,7 @@ function Help() {
         ))}
       </ul>
       <p className={styles.actions}>
-        <Link href="/shift-high/check" data-rfw-cta="help_check" className={styles.link}>
+        <Link href="/shift-high/check" data-rfw-cta="help_check" className={styles.ghostButton}>
           ลองเช็ก project 6 ด้าน ฟรี →
         </Link>
       </p>
@@ -196,22 +206,25 @@ function Calendar() {
 }
 
 /**
- * Everything under the first screen: what it costs and when, the winners' way in (first on
- * /request-for-winners), why building is only the start (ShiftHighWhy), what the team helps with, the
- * four methods, the days, the questions people ask first, and both ways in again. Every fact comes from
- * ../facts.ts, ../journey.ts and ../RfwQuestions.tsx. Cards are dark tint so they read over the planet.
+ * Everything under the first screen, as one story (Big, 2026-12-20): what the team gets, how it works
+ * (the map, the four methods, the days), why building is only the start and a project that got there
+ * (ShiftHighWhy), the winners' way in (first on /request-for-winners), what it costs and when, the
+ * questions people ask first, and both ways in again. Every fact comes from ../facts.ts, ../journey.ts
+ * and ../RfwQuestions.tsx. Cards are near-black so they read over the planet and open space alike.
  */
 export function ShiftHighDetails({ winnersFirst }: { winnersFirst: boolean }) {
   return (
     <div className={styles.details}>
       {/* A winner meets the free way in before any price. */}
       {winnersFirst && <Winners />}
-      <Offer />
-      <ShiftHighWhy />
+      {/* What you get, how it works (the map, the methods, the days), why it matters and proof, then the price. */}
       <Help />
+      <MapEntry />
       <Methods />
       <Calendar />
+      <ShiftHighWhy />
       {!winnersFirst && <Winners />}
+      <Offer winnersFirst={winnersFirst} />
 
       <section className={styles.card} data-rfw-section="questions">
         <h2 className={styles.cardTitle}>

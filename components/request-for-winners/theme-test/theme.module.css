@@ -18,6 +18,13 @@
   /* the whole slide over the whole scroll, set by SceneBackdrop */
   --travel: 0px;
   --text: var(--font-high-anuphan), sans-serif;
+  /* The map's calm panels (Big, 2026-12-20): near-black, a hairline, one warm accent from the planet's rim. */
+  --panel: rgba(13, 12, 18, 0.94);
+  --hair: rgba(255, 255, 255, 0.1);
+  --soft: rgba(255, 255, 255, 0.78);
+  --accent: #ff8fb0;
+  --rim: #ff4d7a;
+  --press: cubic-bezier(0.22, 1, 0.36, 1);
   position: relative;
   isolation: isolate;
   overflow: clip;
@@ -233,10 +240,15 @@
   background: url("/shift-high/scene/stars.webp") 0 0 / 420px 420px;
 }
 
-/* Film grain: light and dark specks with their own transparency, so nothing is blended over the page. */
+/*
+ * Film grain on the first screen: light and dark specks with their own transparency, so nothing is
+ * blended over the page. Only the hero: a page-tall layer was one more full surface on every scroll frame.
+ */
 .grain {
   position: absolute;
-  inset: 0;
+  inset: 0 0 auto 0;
+  height: 100vh;
+  height: 100svh;
   z-index: -1;
   pointer-events: none;
   opacity: 0.1;
@@ -272,7 +284,7 @@
   margin-top: 0.7rem;
   font-weight: 400;
   font-size: clamp(1.15rem, 5.2vw, 1.8rem);
-  line-height: 1.4;
+  line-height: 1.5;
   white-space: nowrap;
 }
 
@@ -290,16 +302,46 @@
   font-weight: 600;
   text-shadow: none;
   background: #fff;
-  color: #06166a;
-  box-shadow: 0 6px 24px rgba(255, 70, 160, 0.35);
+  color: #121018;
   transition:
-    box-shadow 0.2s,
-    transform 0.2s;
+    transform 0.18s var(--press),
+    background-color 0.18s;
 }
 
 .mainButton:hover {
-  box-shadow: 0 8px 32px rgba(255, 70, 160, 0.6);
-  transform: translateY(-1px);
+  background: #ece8f2;
+}
+
+/* Every button gives under the finger, and springs back. */
+.mainButton:active,
+.ghostButton:active,
+.lineButton:active {
+  transform: scale(0.96);
+  transition-duration: 0.08s;
+}
+
+/* The quiet second action: an outline pill, never a second white one. */
+.ghostButton {
+  display: inline-flex;
+  min-height: 3rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 999px;
+  padding: 0 1.35rem;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #fff;
+  transition:
+    transform 0.18s var(--press),
+    background-color 0.18s,
+    border-color 0.18s;
+}
+
+.ghostButton:hover {
+  border-color: rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.06);
 }
 
 /* The words on the first screen come up one after another while the rocket flies in. */
@@ -311,17 +353,34 @@
   animation: rise 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.45s backwards;
 }
 
-.forWho,
-.copy .ways {
+.heroFacts,
+.copy .ways,
+.forWho {
   animation: rise 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.65s backwards;
 }
 
-/* Who it is for, and where a student with no project starts instead. */
-.forWho {
+/* The price, the length and the start days, right under the name: the offer in five seconds. */
+.heroFacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 1rem;
   margin-top: 1rem;
-  font-size: 1rem;
+  font-size: 1.05rem;
   line-height: 1.6;
-  color: rgba(255, 255, 255, 0.88);
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.heroFacts strong {
+  font-weight: 600;
+  color: #fff;
+}
+
+/* Where a student with no project starts instead: under the buttons, quieter than them. */
+.forWho {
+  margin-top: 1.25rem;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.8);
 }
 
 /* Both ways in: the main button, and the other way as a link under it. */
@@ -342,31 +401,67 @@
 
 /* ---- Under the first screen ---- */
 
+/*
+ * One still wash over the planet's colours below the hero: clear at the hero's edge, near-black a few
+ * cards down, with the stars still faintly through it. Painted once; it scrolls with the page.
+ */
+.below {
+  position: relative;
+  /* Its own stacking layer under the phone pay bar, so nothing in the cards can paint over the bar. */
+  z-index: 0;
+  isolation: isolate;
+  background: linear-gradient(to bottom, rgba(9, 8, 13, 0), rgba(9, 8, 13, 0.62) 20rem, rgba(9, 8, 13, 0.86) 44rem);
+}
+
 .details {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  gap: 1rem;
   max-width: 36rem;
   margin: 0 auto;
-  padding: 1rem 1rem 4rem;
+  padding: 1rem 1rem 6rem;
 }
 
 /*
- * Dark glass, so the words read over the planet, its white band and open space alike. Tinted, not
- * blurred: a blur behind the card is redrawn on every frame of a scroll.
+ * Near-black panels, like the map's sheets, so the words read over the planet, its white band and open
+ * space alike. Tinted, not blurred: a blur behind the card is redrawn on every frame of a scroll.
  */
 .card {
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  border: 1px solid var(--hair);
   border-radius: 1.5rem;
-  background: rgba(3, 8, 44, 0.86);
+  background: var(--panel);
   padding: 1.5rem 1.35rem;
+}
+
+/* The map card opens on its picture, edge to edge. clip, not hidden: the picture's view() needs it. */
+.mapCard {
+  overflow: clip;
+}
+
+.mapCard .sceneArt {
+  margin: -1.5rem -1.35rem 1.35rem;
+  border-radius: 0;
+}
+
+/* The price card is the end of the story: more room, the price the biggest thing on it. */
+.offerCard {
+  margin-top: 1rem;
+  padding-block: 2rem 1.75rem;
+}
+
+.offerCard .actions {
+  margin-top: 1.25rem;
+}
+
+.offerCard .figure {
+  font-size: clamp(3rem, 15vw, 4rem);
 }
 
 .lead {
   font-size: clamp(1.45rem, 6vw, 1.9rem);
   font-weight: 500;
-  line-height: 1.3;
+  line-height: 1.45;
 }
 
 .lead span {
@@ -377,17 +472,24 @@
   display: flex;
   align-items: flex-start;
   gap: 0.6rem;
-  font-size: 1.5rem;
+  font-size: 1.4rem;
   font-weight: 600;
-  line-height: 1.25;
+  line-height: 1.45;
 }
 
 .cardTitle svg {
   flex: none;
-  margin-top: 0.1rem;
-  width: 1.6rem;
-  height: 1.6rem;
-  color: #ff8fb0;
+  margin-top: 0.3rem;
+  width: 1.4rem;
+  height: 1.4rem;
+  color: var(--accent);
+}
+
+/* A second heading in the same card: a hairline above it, no second box. */
+.split {
+  margin-top: 2rem;
+  border-top: 1px solid var(--hair);
+  padding-top: 1.75rem;
 }
 
 /* The drawings. */
@@ -482,7 +584,8 @@
 .deadline {
   margin-top: 0.9rem;
   font-size: 0.95rem;
-  color: #ffe94d;
+  line-height: 1.6;
+  color: var(--accent);
 }
 
 /* ---- Price and dates (from #762) ---- */
@@ -513,28 +616,29 @@
   display: grid;
   grid-template-columns: 5.5rem minmax(0, 1fr);
   gap: 0.75rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.18);
+  border-top: 1px solid var(--hair);
   padding-block: 0.7rem;
+  line-height: 1.6;
 }
 
 .offer dt {
   font-weight: 600;
-  color: #ff8fb0;
+  color: var(--soft);
 }
 
 .offer dd {
-  color: rgba(255, 255, 255, 0.88);
+  color: #fff;
 }
 
 /* ---- Calendar: the legend first, then one square a day (from #762) ---- */
 
 .legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem 1.4rem;
+  display: grid;
+  gap: 0.35rem;
   margin-top: 1rem;
   font-size: 0.95rem;
-  color: rgba(255, 255, 255, 0.88);
+  line-height: 1.6;
+  color: var(--soft);
 }
 
 .legend li {
@@ -569,32 +673,31 @@
 
 .week span {
   display: flex;
-  min-height: 2.6rem;
+  min-height: 2.3rem;
   align-items: center;
   justify-content: center;
   border-radius: 0.5rem;
-  font-size: 1.05rem;
+  font-size: 0.95rem;
 }
 
 .week .dayOff {
-  color: rgba(255, 255, 255, 0.55);
+  color: rgba(255, 255, 255, 0.4);
 }
 
 .daySession {
-  background: #ff4d7a;
+  background: var(--rim);
   color: #fff;
   font-weight: 600;
 }
 
 .dayBreak {
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  background: rgba(255, 255, 255, 0.18);
-  color: rgba(255, 255, 255, 0.7);
+  background: rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.6);
 }
 
 .dayDemo {
-  background: #ffe94d;
-  color: #06166a;
+  background: #f2ead9;
+  color: #121018;
   font-weight: 600;
 }
 
@@ -605,11 +708,11 @@
 
 .faq {
   margin-top: 1rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.18);
+  border-top: 1px solid var(--hair);
 }
 
 .faq details {
-  border-bottom: 1px solid rgba(255, 255, 255, 0.18);
+  border-bottom: 1px solid var(--hair);
 }
 
 .faq summary {
@@ -620,9 +723,9 @@
   align-items: center;
   gap: 0.75rem;
   padding: 0.7rem 0;
-  font-size: 1.1rem;
+  font-size: 1.05rem;
   font-weight: 500;
-  line-height: 1.35;
+  line-height: 1.5;
 }
 
 .faq summary::-webkit-details-marker {
@@ -631,9 +734,9 @@
 
 .faqIcon {
   flex: none;
-  width: 1.4rem;
-  height: 1.4rem;
-  color: #ff8fb0;
+  width: 1.25rem;
+  height: 1.25rem;
+  color: var(--accent);
 }
 
 .faqQ {
@@ -644,8 +747,8 @@
   flex: none;
   font-size: 1.5rem;
   line-height: 1;
-  color: #ff8fb0;
-  transition: transform 0.2s;
+  color: var(--accent);
+  transition: transform 0.25s var(--press);
 }
 
 .faq details[open] .faqPlus {
@@ -653,10 +756,10 @@
 }
 
 .faq details p {
-  padding: 0 1.5rem 1.2rem 2.15rem;
+  padding: 0 1.5rem 1.2rem 2rem;
   font-size: 1rem;
-  line-height: 1.65;
-  color: rgba(255, 255, 255, 0.85);
+  line-height: 1.7;
+  color: var(--soft);
 }
 
 .faq details p a {
@@ -714,17 +817,18 @@
   gap: 0.75rem;
 }
 
+/* The same numbered rings as the map card. */
 .needNumber {
   display: flex;
   width: 1.75rem;
   height: 1.75rem;
   align-items: center;
   justify-content: center;
+  border: 1px solid rgba(255, 255, 255, 0.28);
   border-radius: 50%;
-  background: #fff;
-  font-size: 0.95rem;
-  font-weight: 700;
-  color: #06166a;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--soft);
 }
 
 .needs h3 {
@@ -733,21 +837,21 @@
   gap: 0.45rem;
   font-size: 1.05rem;
   font-weight: 600;
-  line-height: 1.35;
+  line-height: 1.5;
 }
 
 .needs h3 svg {
   flex: none;
-  width: 1.15rem;
-  height: 1.15rem;
-  color: #ff8fb0;
+  width: 1.1rem;
+  height: 1.1rem;
+  color: var(--accent);
 }
 
 .needs p {
   margin-top: 0.1rem;
   font-size: 0.95rem;
-  line-height: 1.55;
-  color: rgba(255, 255, 255, 0.82);
+  line-height: 1.6;
+  color: var(--soft);
 }
 
 /* The comparison: two columns, the same row answered by each. */
@@ -762,15 +866,14 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  border-radius: 1rem 1rem 0 0;
-  padding: 0.9rem 0.8rem 0.75rem;
+  padding: 0 0 0.6rem;
 }
 
 .versusHead h3 {
   margin-top: 0;
   font-size: 1rem;
   font-weight: 600;
-  line-height: 1.35;
+  line-height: 1.5;
 }
 
 .versusRow {
@@ -781,10 +884,10 @@
   display: flex;
   align-items: flex-start;
   gap: 0.4rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.14);
-  padding: 0.7rem 0.8rem;
-  font-size: 0.9rem;
-  line-height: 1.45;
+  border-top: 1px solid var(--hair);
+  padding: 0.7rem 0;
+  font-size: 0.95rem;
+  line-height: 1.6;
 }
 
 .versusRow p svg {
@@ -794,26 +897,20 @@
   margin-top: 0.15rem;
 }
 
-.versusRow:last-child p {
-  border-radius: 0 0 1rem 1rem;
-}
-
 .versusTrash {
-  background: rgba(255, 255, 255, 0.05);
-  color: rgba(255, 255, 255, 0.7);
+  color: rgba(255, 255, 255, 0.6);
 }
 
 .versusTrash svg {
-  color: #9aa3c7;
+  color: rgba(255, 255, 255, 0.45);
 }
 
 .versusValue {
-  background: linear-gradient(180deg, rgba(10, 52, 242, 0.5), rgba(10, 52, 242, 0.5));
   color: #fff;
 }
 
 .versusValue svg {
-  color: #46f07a;
+  color: #5fd98f;
 }
 
 /* The example project: its screen, then the road from the project to the people who tested it. */
@@ -825,14 +922,15 @@
   display: block;
   width: 100%;
   height: auto;
-  border: 1px solid rgba(255, 255, 255, 0.22);
+  border: 1px solid var(--hair);
   border-radius: 1rem;
 }
 
 .example figcaption {
   margin-top: 0.9rem;
   font-size: 1rem;
-  color: rgba(255, 255, 255, 0.85);
+  line-height: 1.6;
+  color: var(--soft);
 }
 
 .example figcaption strong {
@@ -865,37 +963,37 @@
 }
 
 .helpList li {
-  border-left: 3px solid #ff4d7a;
+  border-left: 2px solid var(--rim);
   padding-left: 0.9rem;
 }
 
 .helpList h3 {
   font-size: 1.1rem;
   font-weight: 600;
-  line-height: 1.35;
+  line-height: 1.5;
 }
 
 .helpList p {
   margin-top: 0.15rem;
   font-size: 0.95rem;
-  line-height: 1.55;
-  color: rgba(255, 255, 255, 0.82);
+  line-height: 1.6;
+  color: var(--soft);
 }
 
+/* The goal: a row under a hairline, the orbit beside it. No box of its own. */
 .goal {
   margin-top: 1.5rem;
   display: flex;
   align-items: center;
   gap: 1rem;
-  border-radius: 1rem;
-  background: linear-gradient(120deg, rgba(10, 52, 242, 0.55), rgba(154, 92, 255, 0.32));
-  padding: 0.9rem 1.1rem;
+  border-top: 1px solid var(--hair);
+  padding-top: 1.25rem;
 }
 
 .loopArt {
   flex: none;
   display: block;
-  width: 7rem;
+  width: 5.5rem;
   margin: -0.5rem;
   height: auto;
 }
@@ -903,14 +1001,14 @@
 .goal p {
   font-size: 1.15rem;
   font-weight: 600;
-  line-height: 1.4;
+  line-height: 1.5;
 }
 
 .goal p span {
   display: block;
-  font-size: 0.85rem;
+  font-size: 0.9rem;
   font-weight: 500;
-  color: rgba(255, 255, 255, 0.8);
+  color: var(--soft);
 }
 
 /* The two starts, side by side. */
@@ -924,7 +1022,7 @@
 .finale h2 {
   font-size: clamp(1.7rem, 7vw, 2.4rem);
   font-weight: 500;
-  line-height: 1.3;
+  line-height: 1.45;
 }
 
 .finale h2 span {
@@ -932,58 +1030,81 @@
   white-space: nowrap;
 }
 
-/* ---- The four methods (from #762), drawn in the page's own colours ---- */
+/* ---- The four methods (from #762): a row of cards that snaps one by one ---- */
 
-.methods {
-  display: grid;
-  gap: 2.25rem;
-  margin-top: 1.25rem;
+/* The heading sits on the page; the cards are the only boxes, so nothing is boxed twice. */
+.methodsSection {
+  margin-top: 1rem;
 }
 
-.methods > li {
-  border-top: 1px solid rgba(255, 255, 255, 0.18);
-  padding-top: 1.25rem;
+.methodsSection > .cardTitle {
+  padding-inline: 0.35rem;
+}
+
+.methods {
+  display: flex;
+  gap: 0.75rem;
+  margin: 1rem -1rem 0;
+  padding: 0 1rem 0.25rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 1rem;
+  scrollbar-width: none;
+}
+
+.methods::-webkit-scrollbar {
+  display: none;
+}
+
+.methods:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.6);
+  outline-offset: 2px;
+}
+
+/* 86% wide: the next card shows at the edge, which says "swipe" without a word. */
+.method {
+  flex: 0 0 86%;
+  scroll-snap-align: start;
+  border: 1px solid var(--hair);
+  border-radius: 1.5rem;
+  background: var(--panel);
+  padding: 1.35rem 1.25rem 1.5rem;
 }
 
 .methodTitle {
   font-size: 1.2rem;
   font-weight: 600;
-  line-height: 1.35;
+  line-height: 1.5;
 }
 
 .english {
-  margin-top: 0.15rem;
+  margin-top: 0.1rem;
   font-family: var(--font-instrument-serif), var(--text);
   font-size: 1.15rem;
-  color: #ff8fb0;
+  color: var(--accent);
 }
 
 .methodArt {
   margin-top: 1.1rem;
   font-size: 0.95rem;
-  line-height: 1.4;
+  line-height: 1.5;
 }
 
-/* 1. Beliefs piled on the one that holds the rest. */
+/* 1. Beliefs piled on the one that holds the rest: flat slabs, the base in the planet's red. */
 .pile {
   display: grid;
   justify-items: center;
-  gap: 3px;
+  gap: 4px;
   text-align: center;
   font-weight: 500;
 }
 
-/* Each belief is a slab of the hero's ice blue, lit from above, with its thickness showing below. */
 .pile li {
-  width: 66%;
-  border-radius: 0.45rem;
-  background: linear-gradient(to bottom, #4a63d8, #2c3fa8);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.35),
-    0 5px 0 #18237a,
-    0 9px 14px rgba(0, 0, 0, 0.35);
-  margin-bottom: 5px;
-  padding: 0.65rem 0.5rem;
+  width: 72%;
+  border-radius: 0.5rem;
+  background: #24212c;
+  padding: 0.55rem 0.5rem;
 }
 
 .pile li:nth-child(1) {
@@ -999,30 +1120,25 @@
 }
 
 .pile .pileBase {
-  width: 48%;
+  width: 56%;
   min-width: 10.5rem;
-  background: linear-gradient(to bottom, #fff27a, #ffd21f);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.7),
-    0 5px 0 #c99a00,
-    0 9px 18px rgba(255, 210, 31, 0.3);
-  color: #06166a;
+  background: var(--rim);
+  color: #fff;
   font-weight: 600;
 }
 
 .pileFirst {
-  margin-top: 0.35rem;
+  margin-top: 0.5rem;
   text-align: center;
   font-weight: 600;
-  color: #ffe94d;
+  color: var(--accent);
 }
 
+/* The card a team fills in: blanks on lines under a hairline, not a box in the card. */
 .blank {
   margin-top: 1.25rem;
-  border-radius: 0.9rem;
-  background: linear-gradient(160deg, rgba(74, 99, 216, 0.35), rgba(10, 18, 80, 0.5));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
-  padding: 0.9rem 1rem 1rem;
+  border-top: 1px solid var(--hair);
+  padding-top: 1rem;
 }
 
 .blank > p {
@@ -1044,9 +1160,9 @@
 
 .blank dd {
   min-width: 5rem;
-  border-bottom: 1.5px solid rgba(255, 255, 255, 0.7);
+  border-bottom: 1.5px solid rgba(255, 255, 255, 0.5);
   text-align: center;
-  color: rgba(255, 255, 255, 0.6);
+  color: rgba(255, 255, 255, 0.55);
 }
 
 /* 2. Two openings and what each one earns. */
@@ -1055,56 +1171,49 @@
   gap: 1.25rem;
 }
 
-/* Chat bubbles, lit from above like the slabs. */
 .bubble {
   width: fit-content;
-  max-width: 88%;
+  max-width: 92%;
   border-radius: 1.1rem 1.1rem 1.1rem 0.25rem;
-  background: linear-gradient(to bottom, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.08));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
-  padding: 0.6rem 1rem;
+  background: rgba(255, 255, 255, 0.09);
+  padding: 0.55rem 1rem;
   font-weight: 500;
 }
 
 .talkBad > .bubble {
-  color: rgba(255, 255, 255, 0.6);
+  color: rgba(255, 255, 255, 0.55);
 }
 
 .bubble s {
   text-decoration-thickness: 2px;
-  text-decoration-color: #ff4d7a;
+  text-decoration-color: var(--rim);
 }
 
+/* The good question in the planet's red; its follow-ups in a faint wash of it. */
 .talkGood > .bubble {
-  background: linear-gradient(to bottom, #fff27a, #ffd21f);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.7),
-    0 6px 16px rgba(255, 210, 31, 0.25);
-  color: #06166a;
+  background: var(--rim);
+  color: #fff;
   font-weight: 600;
 }
 
 .gets {
   margin: 0.4rem 0 0 1rem;
   font-weight: 600;
-  color: #ffe94d;
+  color: var(--accent);
 }
 
 .talkBad .gets {
-  color: rgba(255, 255, 255, 0.6);
+  color: rgba(255, 255, 255, 0.55);
 }
 
-/* Follow-ups belong to the good question, so they can't wear the crossed-out one's colour. */
 .talkGood li.bubble {
-  border: 1.5px solid #ffe94d;
-  background: linear-gradient(to bottom, rgba(255, 233, 77, 0.14), rgba(255, 233, 77, 0.04));
-  box-shadow: none;
+  background: rgba(255, 77, 122, 0.16);
 }
 
 .talkGood ul {
   display: grid;
   gap: 0.5rem;
-  margin: 0.6rem 0 0 2rem;
+  margin: 0.6rem 0 0 1.5rem;
 }
 
 /* 3. One lap, clockwise from the top. */
@@ -1129,16 +1238,16 @@
   width: 46%;
   text-align: center;
   font-size: 0.875rem;
-  line-height: 1.35;
+  line-height: 1.5;
   text-wrap: balance;
-  color: rgba(255, 255, 255, 0.85);
+  color: var(--soft);
 }
 
 .lap li strong {
   display: block;
   font-size: 1.05rem;
   font-weight: 600;
-  color: #ff8fb0;
+  color: var(--accent);
 }
 
 .lap li strong span {
@@ -1160,8 +1269,7 @@
   left: 0;
 }
 
-
-/* 4. One unit: the price is the same width in both bars. */
+/* 4. One unit: the price is the same width in both bars. Flat bars: cost grey, profit green, loss red. */
 .unit {
   --price: 70%;
 }
@@ -1173,20 +1281,19 @@
   font-weight: 600;
 }
 
-/* Bars lit from above, with rounded ends. */
 .unitBar {
   display: flex;
-  height: 3.25rem;
+  height: 3rem;
   margin-top: 0.4rem;
   font-weight: 600;
 }
 
 .unitBar span:first-child {
-  border-radius: 0.6rem 0 0 0.6rem;
+  border-radius: 0.5rem 0 0 0.5rem;
 }
 
 .unitBar span:last-child {
-  border-radius: 0 0.6rem 0.6rem 0;
+  border-radius: 0 0.5rem 0.5rem 0;
 }
 
 .unitBar span {
@@ -1197,15 +1304,13 @@
 
 .unitCost {
   width: 42%;
-  background: linear-gradient(to bottom, #4a63d8, #2c3fa8);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  background: #34303e;
 }
 
 .unitProfit {
   width: 28%;
-  background: linear-gradient(to bottom, #fff27a, #ffd21f);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
-  color: #06166a;
+  background: #2f9e63;
+  color: #fff;
 }
 
 .unitCostOver {
@@ -1215,8 +1320,7 @@
 /* The red of the planet's rim. */
 .unitLoss {
   width: 26%;
-  background: linear-gradient(to bottom, #ff4d6a, #c4122f);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  background: #c4122f;
 }
 
 /* The whole cost of the second unit: the price, plus the part that runs past it. */
@@ -1230,14 +1334,14 @@
 
 .unitNote {
   margin: 0.4rem 0 1.1rem;
-  color: rgba(255, 255, 255, 0.85);
+  line-height: 1.6;
+  color: var(--soft);
 }
 
 /* ---- Request for Winners: the free way in (from #762) ---- */
 
 .winners {
   scroll-margin-top: calc(var(--site-nav-h, 64px) + 1rem);
-  border-color: rgba(255, 233, 77, 0.45);
 }
 
 
@@ -1247,11 +1351,52 @@
   gap: 0.25rem 0.6rem;
   margin-top: 1rem;
   font-weight: 600;
+  line-height: 1.6;
 }
 
 .winnersSteps li:not(:last-child)::after {
   content: " →";
-  color: #ffe94d;
+  color: var(--accent);
+}
+
+/* The way into the map: three numbered lines, then the pace line. Neutral, like the map's own sheets. */
+.mapSteps {
+  margin-top: 1.25rem;
+  display: grid;
+  gap: 0.85rem;
+  counter-reset: map-step;
+}
+
+.mapSteps li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.8rem;
+  font-size: 1.1rem;
+  font-weight: 600;
+  line-height: 1.5;
+  counter-increment: map-step;
+}
+
+.mapSteps li::before {
+  content: counter(map-step);
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 999px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.85);
+  transform: translateY(-0.1rem);
+}
+
+.mapPace {
+  margin-top: 1.1rem;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: var(--soft);
 }
 
 .actions {
@@ -1274,6 +1419,60 @@
   font-weight: 600;
   background: #06c755;
   color: #fff;
+  transition: transform 0.18s var(--press);
+}
+
+/*
+ * The way in, at the bottom of a phone screen (StickyPay). It slides up once the hero's buttons are gone
+ * and back down wherever the page shows a way in itself. Transform only, so it costs a scroll nothing.
+ */
+.stickyPay {
+  position: fixed;
+  inset: auto 0 0 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border-top: 1px solid var(--hair);
+  background: rgb(13, 12, 18);
+  padding: 0.7rem 1rem max(0.7rem, env(safe-area-inset-bottom));
+  transform: translateY(110%);
+  transition: transform 0.32s var(--press);
+}
+
+.stickyPay[data-shown] {
+  transform: none;
+}
+
+.stickyPay p {
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: var(--soft);
+}
+
+.stickyPay strong {
+  display: block;
+  font-size: 1.35rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: #fff;
+}
+
+.stickyPay .mainButton {
+  margin-top: 0;
+  min-width: 9.5rem;
+  min-height: 3rem;
+}
+
+.stickyPay .mainButton:only-child {
+  flex: 1;
+}
+
+@media (min-width: 48rem) {
+  .stickyPay {
+    display: none;
+  }
 }
 
 .footLinks {
@@ -1316,6 +1515,14 @@
   }
   .card {
     padding: 2rem 1.9rem;
+  }
+  .mapCard .sceneArt {
+    margin: -2rem -1.9rem 1.5rem;
+  }
+  .methods {
+    margin-inline: 0;
+    padding-inline: 0;
+    scroll-padding-inline: 0;
   }
 }
 
@@ -1450,5 +1657,11 @@
   }
   .streak {
     display: none;
+  }
+  .stickyPay,
+  .mainButton,
+  .ghostButton,
+  .lineButton {
+    transition: none;
   }
 }
