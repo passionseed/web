@@ -1435,7 +1435,7 @@
   justify-content: space-between;
   gap: 1rem;
   border-top: 1px solid var(--hair);
-  background: rgba(13, 12, 18, 0.97);
+  background: rgb(13, 12, 18);
   padding: 0.7rem 1rem max(0.7rem, env(safe-area-inset-bottom));
   transform: translateY(110%);
   transition: transform 0.32s var(--press);
