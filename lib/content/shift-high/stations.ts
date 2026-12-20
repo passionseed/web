@@ -18,7 +18,7 @@ export const STATIONS: Station[] = [
       "มีคำพูดจริงจากอย่างน้อย 5 คนที่เจอเรื่องนี้กับตัวเอง",
       "เล่าได้ว่าเจอปัญหานี้ยังไง และไล่หาต้นตอไปถึงชั้นไหนแล้ว",
     ],
-    skills: ["find-people", "mom-test", "evidence-log", "root-cause", "synthesis"],
+    skills: ["find-people", "root-cause", "synthesis"],
   },
   {
     n: 2,
@@ -36,7 +36,7 @@ export const STATIONS: Station[] = [
       "เทียบอย่างน้อย 2 กลุ่มด้วยหลักฐาน ว่าใครเจอบ่อยและหนักกว่า",
       "บอกได้ชัดว่าตอนนี้ยังไม่ทำให้ใคร",
     ],
-    skills: ["find-people", "mom-test", "segment", "synthesis"],
+    skills: ["find-people", "segment", "synthesis"],
   },
   {
     n: 3,
@@ -54,7 +54,7 @@ export const STATIONS: Station[] = [
       "ลองใช้ของคู่แข่งเองแล้วอย่างน้อย 3 เจ้า",
       "บอกได้ว่าวิธีเดิมทำให้เขาเสียเวลา เงิน หรือแรงเท่าไหร่",
     ],
-    skills: ["mom-test", "workaround-hunt", "white-space"],
+    skills: ["find-people", "white-space"],
   },
   {
     n: 4,

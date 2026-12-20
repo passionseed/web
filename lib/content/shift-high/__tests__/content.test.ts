@@ -91,7 +91,7 @@ describe("SHIFT High skill tree", () => {
   });
 
   it("skillById finds a skill and returns undefined for unknown ids", () => {
-    expect(skillById("mom-test")?.nameEn).toBe("The Mom Test");
+    expect(skillById("find-people")?.nameEn).toBe("Talking to the right people");
     expect(skillById("nope")).toBeUndefined();
   });
 });
