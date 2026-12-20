@@ -1,6 +1,8 @@
 import { Map as MapIcon } from "lucide-react";
 import Link from "next/link";
 
+import { MAP_INTRO, PACE } from "@/lib/content/shift-high";
+
 import { SceneArt } from "./SceneArt";
 import styles from "./theme.module.css";
 
@@ -8,25 +10,11 @@ import styles from "./theme.module.css";
 const TITLE = "แผนที่ของ Shift[High]";
 const OPEN = "ดูแผนที่";
 
-/*
- * TEMPORARY copies of the map's own lines, until #780 lands: then import MAP_INTRO and PACE from
- * "@/lib/content/shift-high" and delete these, so the page and the map never say different things.
- */
-/** The map intro's three cards, copy by Big (2026-12-19). */
-const MAP_INTRO = {
-  steps: [
-    { title: "4 ช่วงสู่ความสำเร็จของ startup", art: "zones" },
-    { title: "12 สถานี ทำกันไปยาวๆ", art: "route" },
-    { title: "พี่ๆ ที่ผ่านมาแล้ว\nช่วยดูแลทุกทีม\nตามความต้องการที่ต่างกัน", art: "mentor" },
-  ],
-};
-/** Thai DRAFT from Big's words (2026-12-20), awaiting his edit. */
-const PACE = "แต่ละทีมไปตามจังหวะของตัวเอง เร็วหรือช้าขึ้นกับความยากของโปรเจกต์และจังหวะการเรียนของทีม พี่ๆ ดูแลแต่ละทีมในแบบที่ดีที่สุดสำหรับทีมนั้น";
-
 /**
  * The way into the SHIFT High map from /shift-high (Big, 2026-12-20: Angpao saw students not knowing
  * what the map is, or whether it is the 7-day camp). It is the page's "how it works" moment, so it
- * carries the cruise picture.
+ * carries the cruise picture. The three lines are the map intro's own cards and PACE is the map's own
+ * pace line, both imported, so the page and the map never say different things.
  */
 export function MapEntry() {
   return (
