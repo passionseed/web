@@ -9,6 +9,8 @@ import { SHIFT_PAYMENT } from "@/lib/content/shift-cohort";
 export interface HomeLink {
   href: string;
   label: string;
+  /** In the phone menu only: the desktop bar has no room for a sub-page. */
+  menuOnly?: boolean;
 }
 
 export interface FooterColumn {
@@ -21,7 +23,7 @@ export const INSTAGRAM_URL = "https://www.instagram.com/passionseed";
 
 export const SITE_NAV_LINKS: HomeLink[] = [
   { href: "/shift-high", label: "SHIFT High" },
-  { href: "/shift-high/map", label: "แผนที่ SHIFT High" },
+  { href: "/shift-high/map", label: "แผนที่ SHIFT High", menuOnly: true },
   { href: "/shift", label: "SHIFT" },
   { href: GALLERY_HREF, label: "ผลงาน Hackathon" },
   { href: "/radar", label: "Career Radar" },
