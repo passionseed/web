@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { highAnuphan, highTrirong } from "@/components/shift/high/fonts";
-import type { Belt, Skill, Station } from "@/lib/content/shift-high";
+import { type Belt, isCoreSkill, type Skill, type Station } from "@/lib/content/shift-high";
 
 import {
   beltAnchor,
@@ -258,6 +258,7 @@ function SkillBlock({ skill }: { skill: Skill }) {
     <article id={skillAnchor(skill.id)} className={s.skill}>
       <h4 className={s.skillTitle}>
         {skill.name} <span className={s.en}>{skill.nameEn}</span>
+        {isCoreSkill(skill.id) && <span className={s.round}>รอบ 1</span>}
       </h4>
       {skill.what && <p className={s.what}>{skill.what}</p>}
       <p className={s.why}>{skill.why}</p>

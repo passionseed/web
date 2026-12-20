@@ -18,3 +18,6 @@ export const CORE_SKILLS: readonly string[] = [
 export function isCoreSkill(id: string): boolean {
   return CORE_SKILLS.includes(id);
 }
+
+/** Core skills every team practises from week 1, whatever its stage: the build-and-team loop. */
+export const EVERY_WEEK_SKILLS: readonly string[] = ["user-test", "weekly-update", "ownership"];

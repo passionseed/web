@@ -19,7 +19,7 @@ describe("SHIFT High curriculum page", () => {
     for (const st of STATIONS) expect(container.querySelector(`#${stationAnchor(st.n)}`)).not.toBeNull();
     for (const sk of SKILLS) expect(container.querySelector(`#${skillAnchor(sk.id)}`)).not.toBeNull();
     expect(container.querySelector("#station-1")).not.toBeNull();
-    expect(container.querySelector("#skill-mom-test")).not.toBeNull();
+    expect(container.querySelector("#skill-find-people")).not.toBeNull();
 
     const hashes = [...container.querySelectorAll<HTMLAnchorElement>('a[href^="#"]')].map((a) => a.getAttribute("href")!.slice(1));
     for (const id of hashes) expect(container.querySelector(`[id="${id}"]`)).not.toBeNull();

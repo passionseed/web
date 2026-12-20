@@ -15,26 +15,7 @@ export const SKILL_GLYPHS: Record<string, ReactNode> = {
       <path d="M16.5 14c3 0 5 1.8 5 5" />
     </>
   ),
-  "mom-test": (
-    <>
-      <path d="M3 4h18v12h-9l-5 4v-4H3z" />
-      <path d="M9.8 8.6c0-1.2 1-2 2.2-2s2.2.8 2.2 1.9c0 1.5-2.2 1.5-2.2 3" />
-      <path d="M12 13.4v.2" />
-    </>
-  ),
-  "evidence-log": (
-    <>
-      <path d="M6 3h12v18H6z" />
-      <path d="M9 8h6M9 12h6M9 16h3" />
-    </>
-  ),
   segment: <path d="M3 4h18l-7 8v7l-4-2v-5z" />,
-  "workaround-hunt": (
-    <>
-      <rect x="2" y="8" width="20" height="8" rx="4" transform="rotate(-45 12 12)" />
-      <path d="M9.2 14.8l5.6-5.6" />
-    </>
-  ),
   // คิดให้ถึงราก
   "root-cause": (
     <path d="M3 10h18M12 10V4M12 5c2-2.5 4.5-2.5 6-1-1.5 2.5-4 3-6 1M12 10v4M12 14l-5 3v4M12 14l5 3v4M12 14v7" />

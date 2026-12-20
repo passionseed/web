@@ -4,8 +4,9 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactNode } from "react";
 
-import { type Belt, LEVEL_RULE, skillById } from "@/lib/content/shift-high";
+import { type Belt, isCoreSkill, LEVEL_RULE, skillById } from "@/lib/content/shift-high";
 import type { Skill, Station } from "@/lib/content/shift-high/types";
+import { type Reach, REACH_TAG, reachLine, skillReach } from "@/lib/shift-high/reach";
 import { ringArcs, ZONES } from "@/lib/shift-high/sky";
 
 import { SkillGlyphShape } from "./glyphs";
@@ -260,9 +261,10 @@ export function Sheet({
 
 /**
  * A skill's glyph inside its level ring: a lit segment for each level a mentor gave, plain for the
- * rest. `fresh` marks the level just granted, which the grant moment settles in.
+ * rest. `fresh` marks the level just granted, which the grant moment settles in. A `shut` skill (not
+ * open to the team yet) is its glyph alone, faint, with no ring.
  */
-export function SkillBadge({ skill, level, size = 44, fresh }: { skill: Skill; level: number; size?: number; fresh?: number }) {
+export function SkillBadge({ skill, level, size = 44, fresh, shut }: { skill: Skill; level: number; size?: number; fresh?: number; shut?: boolean }) {
   return (
     <svg
       className={s.badge}
@@ -272,11 +274,13 @@ export function SkillBadge({ skill, level, size = 44, fresh }: { skill: Skill; l
       aria-hidden="true"
       data-has={level > 0 ? "true" : "false"}
       data-max={level === skill.levels.length ? "true" : "false"}
+      data-shut={shut ? "true" : "false"}
     >
-      {ringArcs(skill.levels.length, 20).map((d, i) => (
-        <path key={d} className={s.seg} d={d} data-state={i + 1 === fresh ? "new" : i < level ? "on" : "off"} />
-      ))}
-      <g transform="translate(-11.4 -11.4) scale(0.95)">
+      {!shut &&
+        ringArcs(skill.levels.length, 20).map((d, i) => (
+          <path key={d} className={s.seg} d={d} data-state={i + 1 === fresh ? "new" : i < level ? "on" : "off"} />
+        ))}
+      <g className={s.glyph} transform="translate(-11.4 -11.4) scale(0.95)">
         <SkillGlyphShape id={skill.id} />
       </g>
     </svg>
@@ -355,14 +359,42 @@ function Brief({ text }: { text: string }) {
   );
 }
 
-/** One skill as a tile to tap: its ring, its name, and how far along. */
-export function SkillTile({ skill, level, onSelect }: { skill: Skill; level: number; onSelect: (id: string) => void }) {
+/** One skill as a tile to tap: its ring, its name, and how far along (or, not open yet, a quiet word). */
+export function SkillTile({ skill, level, reach, onSelect }: { skill: Skill; level: number; reach: Reach; onSelect: (id: string) => void }) {
+  const shut = reach !== "open";
   return (
-    <button type="button" className={s.tile} onClick={() => onSelect(skill.id)}>
-      <SkillBadge skill={skill} level={level} size={40} />
+    <button type="button" className={s.tile} data-shut={shut ? "true" : "false"} onClick={() => onSelect(skill.id)}>
+      <SkillBadge skill={skill} level={level} size={40} shut={shut} />
       <span className={s.tileName}>{skill.name}</span>
-      <span className={s.count}>{`${level}/${skill.levels.length}`}</span>
+      <span className={s.count}>{shut ? REACH_TAG[reach] : `${level}/${skill.levels.length}`}</span>
     </button>
+  );
+}
+
+/**
+ * A station's skills: round 1's core skills (and any a mentor already gave a level to) as tiles,
+ * then the rest folded into one quiet line that opens to show them.
+ */
+function StationSkills({ station, levels, zone, onSkill }: { station: Station; levels: Map<string, number>; zone: number; onSkill: (id: string) => void }) {
+  const rows = station.skills.flatMap((id) => {
+    const skill = skillById(id);
+    if (!skill) return [];
+    const level = Math.min(levels.get(id) ?? 0, skill.levels.length);
+    return [{ skill, level, reach: skillReach(skill, zone, level), core: isCoreSkill(id) }];
+  });
+  const shown = [...rows.filter((r) => r.core), ...rows.filter((r) => !r.core && r.level > 0)];
+  const later = rows.filter((r) => !r.core && r.level === 0);
+  const tile = (r: (typeof rows)[number]) => <SkillTile key={r.skill.id} skill={r.skill} level={r.level} reach={r.reach} onSelect={onSkill} />;
+  return (
+    <>
+      {shown.length > 0 && <div className={s.tiles}>{shown.map(tile)}</div>}
+      {later.length > 0 && (
+        <details className={s.later}>
+          <summary>{`อีก ${later.length} สกิลเปิดรอบหน้า`}</summary>
+          <div className={s.tiles}>{later.map(tile)}</div>
+        </details>
+      )}
+    </>
   );
 }
 
@@ -433,11 +465,14 @@ function StationGoal({ station }: { station: Station }) {
 export function StationBody({
   station,
   levels,
+  zone,
   ship,
   onSkill,
 }: {
   station: Station;
   levels: Map<string, number>;
+  /** The team's stage (see lib/shift-high/reach). */
+  zone: number;
   /** The ship button or the log-in link; nothing on someone else's sky. */
   ship: ReactNode;
   onSkill: (id: string) => void;
@@ -449,12 +484,7 @@ export function StationBody({
       <SeedSays key={`seed-${station.n}`} station={station} />
 
       <GroupLabel kind="skills" label="สกิลที่ได้ฝึก" sub={LEVEL_RULE} />
-      <div className={s.tiles}>
-        {station.skills.map((id) => {
-          const skill = skillById(id);
-          return skill ? <SkillTile key={id} skill={skill} level={Math.min(levels.get(id) ?? 0, skill.levels.length)} onSelect={onSkill} /> : null;
-        })}
-      </div>
+      <StationSkills key={`skills-${station.n}`} station={station} levels={levels} zone={zone} onSkill={onSkill} />
 
       <Block kind="mentor" label="เมนเทอร์จะถามว่า">
         <p className={s.ask}>“{station.mentorAsks}”</p>
@@ -468,14 +498,16 @@ export function StationBody({
   );
 }
 
-export function SkillHead({ skill, level }: { skill: Skill; level: number }) {
+export function SkillHead({ skill, level, reach }: { skill: Skill; level: number; reach: Reach }) {
+  const line = reachLine(skill, reach);
   return (
     <div className={s.headMain}>
-      <SkillBadge skill={skill} level={level} size={48} />
+      <SkillBadge skill={skill} level={level} size={48} shut={line !== null} />
       <div>
         <h2 className={s.sheetTitle}>{skill.name}</h2>
         {skill.gloss && <p className={s.gloss}>{skill.gloss}</p>}
-        <p className={s.sheetMeta}>{`เลเวล ${level}/${skill.levels.length}`}</p>
+        {/* Not open yet: one line on when it opens, in place of the counter. */}
+        <p className={s.sheetMeta}>{line ?? `เลเวล ${level}/${skill.levels.length}`}</p>
       </div>
     </div>
   );
@@ -489,24 +521,28 @@ export function SkillHead({ skill, level }: { skill: Skill; level: number }) {
 export function SkillBody({
   skill,
   level,
+  reach,
   ship,
   noteFor,
   onSelect,
 }: {
   skill: Skill;
   level: number;
+  /** Not open yet: no next goal, only what the skill is and where it is trained. */
+  reach: Reach;
   ship: number | null;
   /** The mentor's evidence note for a granted level, when the viewer may see it. */
   noteFor: (level: number) => string | undefined;
   onSelect: (id: string) => void;
 }) {
   const first = ship !== null && skill.stations.includes(ship) ? ship : skill.stations[0];
+  const shut = reach !== "open";
   const next = skill.levels[level];
   return (
     <>
       {/* How a level is earned, said once, right under the ring in the head. */}
-      <p className={s.rule}>{LEVEL_RULE}</p>
-      {next ? (
+      {!shut && <p className={s.rule}>{LEVEL_RULE}</p>}
+      {shut ? null : next ? (
         <>
           <Block kind="goal" label={`เป้าต่อไป ${levelName(skill, next.level)} · ${next.title}`}>
             <p className={s.hero}>{next.evidence}</p>
@@ -533,7 +569,8 @@ export function SkillBody({
           {skill.levels.map((l) => {
             const reached = l.level <= level;
             const note = reached ? noteFor(l.level) : undefined;
-            const state = reached ? "on" : l.level === level + 1 ? "next" : "off";
+            // A skill not open yet has no goal at the top, so its next level opens here like the rest.
+            const state = reached ? "on" : !shut && l.level === level + 1 ? "next" : "off";
             const title = (
               <>
                 <span className={s.lv}>{levelName(skill, l.level)}</span>

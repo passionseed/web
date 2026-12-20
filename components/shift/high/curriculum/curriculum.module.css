@@ -151,6 +151,9 @@
 .skill { padding: 18px 0 16px; border-bottom: 1px solid var(--line); }
 .skill:last-child { border-bottom: 0; }
 .skillTitle { font-size: 20px; font-weight: 600; line-height: 1.4; margin: 0; }
+/* Round 1's core skills: a small hairline tag, no colour. */
+.round { display: inline-block; margin-left: 8px; padding: 0 8px; border: 1px solid var(--line); border-radius: 999px; color: var(--soft);
+  font-size: 12.5px; font-weight: 600; line-height: 20px; vertical-align: 3px; white-space: nowrap; }
 .what { margin: 4px 0 0; font-size: 17px; line-height: 1.65; color: #fff; max-width: 36em; }
 .why { margin: 2px 0 0; color: var(--soft); font-size: 15px; line-height: 1.6; max-width: 36em; }
 

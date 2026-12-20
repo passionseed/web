@@ -80,6 +80,16 @@
 .pip { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--soft); }
 .pip[data-on="true"] { background: var(--gold); border-color: var(--gold); }
 .max { font-size: 12px; font-weight: 600; color: var(--gold); margin-left: 4px; }
+/* Every skill outside round 1's core, folded under one line. */
+.others { margin-top: 32px; }
+.others > summary { list-style: none; display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; min-height: 44px; padding: 0 0 8px;
+  border-bottom: 1px solid var(--line); cursor: pointer; }
+.others > summary::-webkit-details-marker { display: none; }
+.others > summary::after { content: ""; align-self: center; width: 8px; height: 8px; margin: -4px 0 0 auto; border: solid var(--soft);
+  border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); transition: transform 0.2s; }
+.others[open] > summary::after { margin-top: 4px; transform: rotate(-135deg); }
+.otherBranch { margin-top: 18px; animation: open 0.22s ease-out; }
+.otherName { color: var(--soft); font-size: 15px; font-weight: 600; margin: 0; padding-bottom: 4px; border-bottom: 1px solid var(--line); }
 .skillBody { padding: 0 0 16px; animation: open 0.22s ease-out; }
 @keyframes open { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 .levels { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 10px; }

@@ -4,6 +4,7 @@ import type { KeyboardEvent, PointerEvent } from "react";
 import { Rocket } from "@/components/request-for-winners/theme-test/Rocket";
 import { BELTS, SKILLS, STATIONS, skillById } from "@/lib/content/shift-high";
 import { bodyOf } from "@/lib/shift-high/bodies";
+import { REACH_TAG, skillReach } from "@/lib/shift-high/reach";
 import { homeStation, layoutSky, MOON_R, ringArcs, type Sky, SKY_W, ZONES } from "@/lib/shift-high/sky";
 
 import { Body, BodyDefs } from "./Bodies";
@@ -91,6 +92,8 @@ type Props = {
   sky: Sky;
   levels: Map<string, number>;
   ship: number | null;
+  /** The team's stage (see lib/shift-high/reach): only its core skills show their rings. */
+  zone: number;
   selected: string | null;
   /** The tag on the team's docked ship: the project's name, "ยานของเรา", or the owner's ship on a shared sky. */
   here: string;
@@ -104,7 +107,7 @@ type Props = {
  * Which station is in focus is not a prop: SkyMap writes data-focus straight onto the elements
  * marked data-station here, so scrolling never re-renders the sky.
  */
-export const SkyScene = memo(function SkyScene({ sky, levels, ship, selected, here, onSelect, onFocus }: Props) {
+export const SkyScene = memo(function SkyScene({ sky, levels, ship, zone, selected, here, onSelect, onFocus }: Props) {
   const lit = selected ? NEIGHBOURS.get(selected) : undefined;
   const isLit = (id: string) => Boolean(lit?.has(id));
   const journeyOnly = sky.moons.length === 0;
@@ -191,6 +194,9 @@ export const SkyScene = memo(function SkyScene({ sky, levels, ship, selected, he
       {sky.moons.map((p) => {
         const skill = skillById(p.id)!;
         const level = Math.min(levels.get(p.id) ?? 0, skill.levels.length);
+        const reach = skillReach(skill, zone, level);
+        // Not open yet: the glyph alone, faint, and a quiet word after its name. No ring, no counter.
+        const tag = reach === "open" ? null : REACH_TAG[reach];
         const name = width(skill.name) > 15 ? wrapText(skill.name, Math.ceil(width(skill.name) / 2) + 2) : [skill.name];
         return (
           <g
@@ -199,7 +205,7 @@ export const SkyScene = memo(function SkyScene({ sky, levels, ship, selected, he
             transform={`translate(${p.x} ${p.y})`}
             role="button"
             tabIndex={0}
-            aria-label={`${skill.name} เลเวล ${level} จาก ${skill.levels.length}`}
+            aria-label={tag ? `${skill.name} ${tag}` : `${skill.name} เลเวล ${level} จาก ${skill.levels.length}`}
             data-id={p.id}
             data-station={p.station}
             data-hl={isLit(p.id) ? "true" : "false"}
@@ -207,20 +213,25 @@ export const SkyScene = memo(function SkyScene({ sky, levels, ship, selected, he
             onPointerEnter={hover(p.station)}
             data-has={level > 0 ? "true" : "false"}
             data-max={level === skill.levels.length ? "true" : "false"}
+            data-shut={tag ? "true" : "false"}
             onClick={() => onSelect(p.id)}
             onKeyDown={onEnterOrSpace(() => onSelect(p.id))}
           >
             <rect className={s.hit} x={-23} y={-22} width={SKY_W - p.x + 15} height={44} rx={22} />
             <circle className={s.disc} r={MOON_R + 3} />
-            {ringArcs(skill.levels.length, MOON_R).map((d, i) => (
-              <path key={d} className={s.seg} d={d} data-state={i < level ? "on" : "off"} />
-            ))}
-            <g transform="translate(-8.4 -8.4) scale(0.7)">
+            {!tag &&
+              ringArcs(skill.levels.length, MOON_R).map((d, i) => <path key={d} className={s.seg} d={d} data-state={i < level ? "on" : "off"} />)}
+            <g className={s.glyph} transform="translate(-8.4 -8.4) scale(0.7)">
               <SkillGlyphShape id={p.id} />
             </g>
             {name.map((line, i) => (
               <text key={line} className={s.starName} x={MOON_R + 10} y={4.5 - (name.length - 1) * 8 + i * 16}>
                 {line}
+                {tag && i === name.length - 1 && (
+                  <tspan className={s.starTag} dx={6}>
+                    {tag}
+                  </tspan>
+                )}
               </text>
             ))}
           </g>

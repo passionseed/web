@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 import { moveShip } from "@/app/shift-high/actions";
 import { type Belt, beltByN, MAP_INTRO, SAMPLE_SHIP, SHIP_RULE, SKILLS, skillById } from "@/lib/content/shift-high";
 import { currentLevels, newestUnseen, parseSeen, SEEN_GRANTS_KEY, type SkillGrant } from "@/lib/shift-high/progress";
+import { currentZone, skillReach } from "@/lib/shift-high/reach";
 import { beltPassage, homeStation } from "@/lib/shift-high/sky";
 
 import { onSkyFrame, requestSkyFrame, trackBox } from "./frame";
@@ -82,6 +83,8 @@ export function SkyMap({ grants, station, signedIn, initialLayer = "both", owner
   const levels = useMemo(() => currentLevels(grants), [grants]);
   const grantAt = useMemo(() => new Map(grants.map((g) => [`${g.skillId}:${g.level}`, g])), [grants]);
   const levelOf = (id: string) => Math.min(levels.get(id) ?? 0, skillById(id)?.levels.length ?? 0);
+  /** The team's stage: only its skills are open (see lib/shift-high/reach). */
+  const zone = currentZone(ship);
 
   /** The station in focus: the one in the middle of the screen, the one under the mouse, or the open sheet's. */
   const focus = useRef<number>(station ?? 1);
@@ -352,7 +355,7 @@ export function SkyMap({ grants, station, signedIn, initialLayer = "both", owner
           role="group"
           aria-label={label}
         >
-          <SkyScene sky={sky} levels={levels} ship={ship} selected={selected} here={ownerName ? `ยานของ${ownerName}` : (projectName ?? "ยานของเรา")} onSelect={select} onFocus={showFocus} />
+          <SkyScene sky={sky} levels={levels} ship={ship} zone={zone} selected={selected} here={ownerName ? `ยานของ${ownerName}` : (projectName ?? "ยานของเรา")} onSelect={select} onFocus={showFocus} />
         </svg>
         <SkyShip sky={sky} station={ship} goto={selected} sample={signedIn || ownerName ? undefined : SAMPLE_SHIP} probe={ship !== null} />
         {/* Where the page likes to rest: one invisible mark at each planet's height. */}
@@ -374,7 +377,7 @@ export function SkyMap({ grants, station, signedIn, initialLayer = "both", owner
           sheetStation ? (
             <StationHead station={sheetStation} />
           ) : sheetSkill ? (
-            <SkillHead skill={sheetSkill} level={levelOf(sheetSkill.id)} />
+            <SkillHead skill={sheetSkill} level={levelOf(sheetSkill.id)} reach={skillReach(sheetSkill, zone, levelOf(sheetSkill.id))} />
           ) : sheetBelt ? (
             <BeltHead belt={sheetBelt} />
           ) : null
@@ -384,6 +387,7 @@ export function SkyMap({ grants, station, signedIn, initialLayer = "both", owner
           <StationBody
             station={sheetStation}
             levels={levels}
+            zone={zone}
             onSkill={select}
             ship={
               ownerName ? null : signedIn ? (
@@ -403,6 +407,7 @@ export function SkyMap({ grants, station, signedIn, initialLayer = "both", owner
           <SkillBody
             skill={sheetSkill}
             level={levelOf(sheetSkill.id)}
+            reach={skillReach(sheetSkill, zone, levelOf(sheetSkill.id))}
             ship={ship}
             noteFor={(n) => (ownerName ? undefined : grantAt.get(`${sheetSkill.id}:${n}`)?.evidence)}
             onSelect={select}
