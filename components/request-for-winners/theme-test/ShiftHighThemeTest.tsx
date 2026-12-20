@@ -1,4 +1,3 @@
-import Link from "next/link";
 import type { CSSProperties } from "react";
 
 import { highAnuphan } from "@/components/shift/high/fonts";
@@ -134,13 +133,8 @@ export function ShiftHighThemeTest({ winnersFirst = false }: { winnersFirst?: bo
             <span className={styles.tagline}>{COPY.tagline}</span>
           </h1>
           <HeroFacts />
+          {/* Three ways in: paid, free for winners and finalists, and SHIFT for no project yet. */}
           <WaysIn at="hero" winnersFirst={winnersFirst} />
-          <p className={styles.forWho}>
-            {COPY.noProject.lead}{" "}
-            <Link href="/shift" data-rfw-cta="hero_shift" className={styles.link}>
-              {COPY.noProject.link}
-            </Link>
-          </p>
         </div>
       </section>
 
