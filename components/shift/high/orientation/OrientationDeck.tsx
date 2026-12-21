@@ -55,7 +55,7 @@ function useStill(): boolean {
 }
 
 function Big({ children }: { children: ReactNode }) {
-  return <h2 className="text-[clamp(2.2rem,5.4vw,5rem)] font-bold leading-[1.2]">{children}</h2>;
+  return <h2 className="text-[clamp(2.2rem,5.4vw,5rem)] font-semibold leading-[1.2]">{children}</h2>;
 }
 
 function Line({ children, muted }: { children: ReactNode; muted?: boolean }) {
@@ -79,7 +79,7 @@ function Steps({ items }: { items: ReactNode[] }) {
     <ol className="mt-[4vh] space-y-[2.2vh] text-[clamp(1.15rem,2.4vw,2.2rem)] leading-snug">
       {items.map((item, i) => (
         <li key={i} className="flex gap-[1.4vw]">
-          <span className="font-bold tabular-nums" style={{ color: ACCENT }}>
+          <span className="font-semibold tabular-nums" style={{ color: ACCENT }}>
             {i + 1}
           </span>
           <span>{item}</span>
@@ -170,7 +170,7 @@ function LoopArt() {
         return (
           <span
             key={step}
-            className="absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-2xl border border-white/20 bg-[#01062b] px-[1vw] py-[0.8vh] text-[clamp(0.9rem,1.7vw,1.6rem)] font-bold"
+            className="absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-2xl border border-white/20 bg-[#01062b] px-[1vw] py-[0.8vh] text-[clamp(0.9rem,1.7vw,1.6rem)] font-semibold"
             style={{ left: `${50 + r * Math.cos(angle)}%`, top: `${50 + r * Math.sin(angle)}%` }}
           >
             {step}
@@ -221,7 +221,7 @@ function BlackHoleArt() {
       </Turn>
       <circle r={50} fill="#000" />
       <circle r={52} fill="none" stroke="#ffd34d" strokeWidth={2.5} />
-      <text y={-124} textAnchor="middle" fill={DANGER} fontSize={22} fontWeight={700}>
+      <text y={-124} textAnchor="middle" fill={DANGER} fontSize={22} fontWeight={600}>
         หลุมดำ
       </text>
       <Turn dur={9}>
@@ -267,7 +267,7 @@ function WhiteboardArt() {
       />
       <g className={d.pop} style={{ animationDelay: "0.95s" }}>
         <rect x={232} y={206} width={112} height={48} rx={24} fill="#0a34f2" />
-        <text x={288} y={238} textAnchor="middle" fill="#fff" fontSize={22} fontWeight={700}>
+        <text x={288} y={238} textAnchor="middle" fill="#fff" fontSize={22} fontWeight={600}>
           ส่งคำตอบ
         </text>
       </g>
@@ -312,7 +312,7 @@ const SLIDES: { id: string; body: ReactNode }[] = [
         text={
           <>
             <Wordmark className="text-[clamp(1.4rem,3vw,2.6rem)]" />
-            <h1 className="mt-[4vh] text-[clamp(3rem,7.4vw,7rem)] font-bold leading-[1.1]">SHIFT High รอบ 1</h1>
+            <h1 className="mt-[4vh] text-[clamp(3rem,7.4vw,7rem)] font-semibold leading-[1.1]">SHIFT High รอบ 1</h1>
             <Line>ปฐมนิเทศ · จันทร์ 21 ธ.ค.</Line>
             <Line muted>
               เริ่มลุยจริง <Hi>จันทร์ 4 ม.ค.</Hi>
@@ -326,7 +326,7 @@ const SLIDES: { id: string; body: ReactNode }[] = [
   {
     id: "ice",
     body: (
-      <h1 className="text-center text-[clamp(3.4rem,9vw,8.5rem)] font-bold">
+      <h1 className="text-center text-[clamp(3.4rem,9vw,8.5rem)] font-semibold">
         Ice <Hi>breaking</Hi>
       </h1>
     ),
@@ -481,7 +481,7 @@ const SLIDES: { id: string; body: ReactNode }[] = [
         <div className="mt-[4vh] grid grid-cols-2 gap-[1.6vw] md:grid-cols-3">
           {HELP.map((item) => (
             <div key={item.title} data-in className="rounded-2xl border border-white/15 bg-white/[0.03] p-[1.6vw]">
-              <p className="text-[clamp(1.05rem,2vw,1.9rem)] font-bold leading-snug" style={{ color: ACCENT }}>
+              <p className="text-[clamp(1.05rem,2vw,1.9rem)] font-semibold leading-snug" style={{ color: ACCENT }}>
                 {item.title}
               </p>
               {item.body && <p className="mt-[1vh] text-[clamp(0.85rem,1.35vw,1.25rem)] leading-snug">{item.body}</p>}
