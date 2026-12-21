@@ -91,14 +91,15 @@
     radial-gradient(circle at 62% 82%, rgba(200, 215, 255, 0.5) 0, rgba(200, 215, 255, 0.5) 0.6px, transparent 1.1px) 0 0 / 190px 85px;
 }
 
-/* A card: one step lighter than the page, nothing else (Big, 2026-12-21:
-   "subtle but intentional"; no rims, no outlines). 16 px corners that the
-   pictures inside nest into at 10 px. */
+/* A card: one step lighter than the page, and it thins as it goes down so
+   the stars come through at the foot (Big, 2026-12-21: "a bit more
+   transparent, like gradient"). No rims, no outlines, no blur. 16 px corners
+   that the pictures inside nest into at 10 px. */
 .site-card {
   --card-r: 16px;
   position: relative;
   border-radius: var(--card-r);
-  background: var(--site-ink-raised);
+  background: linear-gradient(to bottom, rgb(20 20 28 / 0.94), rgb(20 20 28 / 0.62));
   padding: 1.5rem 1.25rem;
 }
 @media (min-width: 1024px) {
