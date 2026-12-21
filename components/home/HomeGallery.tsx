@@ -1,10 +1,9 @@
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Trophy } from "lucide-react";
 
 import { Phrases } from "@/components/about/Phrases";
 import { DEMO_DAY_PHOTOS, demoDayPhotoUrl } from "@/components/hackathon/elemental/gallery/demo-day-photos";
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
-import { RisoHeading } from "@/components/shift/ShiftRiso";
 import { HOME_GALLERY } from "@/lib/content/home";
 import { GALLERY_PATH, HOME_PHOTO_IDS, type HomeGallery as Gallery } from "@/lib/content/home-winners";
 import { WinnerTv } from "./WinnerTv";
@@ -40,18 +39,23 @@ export function HomeGallery({ gallery }: { gallery: Gallery }) {
   return (
     <section id="gallery" className="home-section">
       <div className="home-wrap">
-        <RisoHeading>
-          <Phrases text={HOME_GALLERY.heading} />
-        </RisoHeading>
-        <p className="mt-3 text-base leading-relaxed">
-          <Phrases text={HOME_GALLERY.what.replace("{grades}", ELEMENTAL.gradesTh)} />
-        </p>
-        {gallery.winners.length > 0 && (
-          <div className="mt-6 lg:mt-9">
-            {/* A changed list starts the TV again, so its channel always exists. */}
-            <WinnerTv key={gallery.winners.map((w) => w.id).join()} winners={gallery.winners} />
-          </div>
-        )}
+        <div className="site-card">
+          <h2 className="site-card-title">
+            <Trophy aria-hidden="true" />
+            <span>
+              <Phrases text={HOME_GALLERY.heading} />
+            </span>
+          </h2>
+          <p className="home-soft mt-3 text-base leading-relaxed">
+            <Phrases text={HOME_GALLERY.what.replace("{grades}", ELEMENTAL.gradesTh)} />
+          </p>
+          {gallery.winners.length > 0 && (
+            <div className="mt-6 lg:mt-9">
+              {/* A changed list starts the TV again, so its channel always exists. */}
+              <WinnerTv key={gallery.winners.map((w) => w.id).join()} winners={gallery.winners} />
+            </div>
+          )}
+        </div>
       </div>
       <FilmStrip />
       <div className="home-wrap flex flex-wrap items-center justify-between gap-x-8">

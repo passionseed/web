@@ -1,5 +1,5 @@
 /* The home page's own objects (.home-*). The shared look (.site-shell,
-   buttons, the sky) is in components/site/site.css.
+   buttons, panels) is in components/site/site.css.
 
    Speed rule for both: nothing here uses backdrop-filter, a live blur, a blend
    mode or a fixed full-page layer, and nothing moves until it is tapped. Those
@@ -14,22 +14,23 @@
   line-height: 1.6;
 }
 
-/* On the home page the toy's button is paper, so it reads as ready to press. */
+/* A toy's button is the outline pill, so the white one stays the only ask. */
 .home-page main .shift-button:not(.site-lead) {
-  color: #17151c;
-  background: #f2ead9;
-  box-shadow: none;
+  color: #fff;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3);
 }
 @media (hover: hover) {
   .home-page main .shift-button:not(.site-lead):hover {
-    background: #fffaf0;
+    background: rgba(255, 255, 255, 0.06);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.55);
   }
 }
 
 /* ---------- Home: layout ---------- */
 
 .home-page :focus-visible {
-  outline: 2px solid #f0bd4a;
+  outline: 2px solid var(--site-accent);
   outline-offset: 3px;
   border-radius: 4px;
 }
@@ -39,10 +40,13 @@
   padding-inline: 20px;
 }
 .home-section {
-  padding-block: 36px;
+  padding-block: 12px;
 }
 .home-muted {
-  color: #c4bcae;
+  color: rgba(255, 255, 255, 0.6);
+}
+.home-soft {
+  color: rgba(255, 255, 255, 0.78);
 }
 .home-link {
   display: inline-flex;
@@ -51,20 +55,36 @@
   gap: 0.45rem;
   font-size: 1rem;
   font-weight: 600;
-  color: #f2ead9;
+  color: #fff;
   text-decoration: underline;
-  text-decoration-color: #f0bd4a;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 6px;
+  text-decoration-color: rgba(255, 255, 255, 0.4);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
+  transition: text-decoration-color 0.18s;
 }
 @media (hover: hover) {
   .home-link:hover {
-    color: #f0bd4a;
+    text-decoration-color: var(--site-accent);
   }
 }
-/* The horizon runs behind the lower half of the pile. */
+
+/* SHIFT High's first screen without the rocket: deep blue night, a dark
+   corner top left and a cobalt bloom top right, stars over it, settling into
+   the page's near-black. Painted once; it scrolls with the page. */
 .home-hero {
-  --horizon: 390px;
+  background:
+    url("/shift-high/scene/stars.webp") 0 0 / 420px 420px,
+    radial-gradient(85% 60% at 0% 0%, rgba(1, 3, 36, 0.8), rgba(1, 3, 36, 0) 70%),
+    radial-gradient(60% 38% at 100% 0%, rgba(14, 58, 255, 0.5), rgba(14, 58, 255, 0) 70%),
+    linear-gradient(to bottom, #01062b, #01062b 55%, var(--site-ink));
+}
+.home-hero-title {
+  text-shadow: 0 1px 18px rgba(1, 6, 50, 0.5);
+}
+
+/* The last ask: the hero's cobalt bloom again, rising from the bottom. */
+.home-finale {
+  background: radial-gradient(70% 55% at 50% 100%, rgba(14, 58, 255, 0.4), rgba(14, 58, 255, 0) 70%);
 }
 .home-hero-grid {
   display: grid;
@@ -79,9 +99,6 @@
 }
 /* Short phones: a smaller pile keeps the button on the first screen. */
 @media (max-width: 639px) and (max-height: 700px) {
-  .home-hero {
-    --horizon: 330px;
-  }
   .home-hero-grid {
     padding-top: 72px;
   }
@@ -95,10 +112,7 @@
 }
 @media (min-width: 1024px) {
   .home-section {
-    padding-block: 60px;
-  }
-  .home-hero {
-    --horizon: 386px;
+    padding-block: 16px;
   }
   .home-hero-grid {
     grid-template-columns: minmax(0, 1fr) 440px;
@@ -174,25 +188,18 @@
   width: 30px;
 }
 
-/* ---------- The TV ---------- */
+/* ---------- The TV ----------
+   No cabinet: it sits in a card, so the screen is a picture with a hairline
+   and the channel keys are pills, like SHIFT High's. */
 
-.home-tv {
-  padding: 12px 12px 14px;
-  border-radius: 20px;
-  background: #4b3a2e;
-  box-shadow: inset 0 2px 0 #6d5645, inset 0 -3px 0 #33271e, 5px 14px 18px -12px rgba(0, 0, 0, 0.8);
-}
 .home-tv-screen {
   position: relative;
   display: block;
   overflow: hidden;
   aspect-ratio: 16 / 9;
-  border: 6px solid #141216;
-  border-radius: 16px;
-  background: #141216;
-}
-.home-tv-screen img {
-  border-radius: 10px;
+  border: 1px solid var(--site-hair);
+  border-radius: 1rem;
+  background: #05070f;
 }
 .home-tv-static {
   position: absolute;
@@ -217,12 +224,20 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  border-radius: 7px;
-  background: #221b17;
-  color: #e6dccb;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.85);
   font-size: 0.9375rem;
   font-weight: 600;
-  box-shadow: inset 0 -3px 0 #120e0b;
+  transition:
+    transform 0.18s var(--site-press),
+    background-color 0.18s,
+    border-color 0.18s;
+}
+.home-tv-key:active {
+  transform: scale(0.96);
+  transition-duration: 0.08s;
 }
 .home-tv-light {
   width: 7px;
@@ -230,17 +245,11 @@
   flex-shrink: 0;
   border-radius: 99px;
 }
-/* The pressed key sits lower, as a real one would. */
+/* The channel on air: the white pill. */
 .home-tv-key[aria-checked="true"] {
-  background: #f2ead9;
-  color: #17151c;
-  box-shadow: none;
-  translate: 0 2px;
-}
-@media (min-width: 1024px) {
-  .home-tv {
-    padding: 18px 18px 20px;
-  }
+  border-color: #fff;
+  background: #fff;
+  color: #121018;
 }
 
 /* ---------- The film ---------- */
@@ -305,13 +314,13 @@
   text-align: center;
 }
 .home-steps li {
-  border-top: 4px solid #3a3644;
+  border-top: 3px solid rgba(255, 255, 255, 0.14);
   padding-top: 6px;
-  color: #a9a194;
+  color: rgba(255, 255, 255, 0.5);
 }
 .home-steps li[data-on="true"] {
-  border-color: #f0bd4a;
-  color: #f2ead9;
+  border-color: var(--site-rim);
+  color: #fff;
 }
 .home-sheet {
   position: relative;
@@ -401,20 +410,23 @@
 
 /* ---------- Parents ---------- */
 
+.home-answers {
+  border-top: 1px solid var(--site-hair);
+}
 .home-answers > div {
-  padding-block: 1rem;
-  border-bottom: 1px solid #3a3644;
+  padding-block: 0.9rem;
+  border-bottom: 1px solid var(--site-hair);
 }
 .home-answers dt {
-  font-family: var(--font-kodchasan), var(--font-bai-jamjuree), sans-serif;
-  font-size: 1.125rem;
+  font-size: 1.05rem;
   font-weight: 600;
+  line-height: 1.5;
 }
 .home-answers dd {
   margin-top: 0.25rem;
   font-size: 1rem;
-  line-height: 1.65;
-  color: #d9d1c2;
+  line-height: 1.7;
+  color: rgba(255, 255, 255, 0.78);
 }
 
 @media (prefers-reduced-motion: reduce) {

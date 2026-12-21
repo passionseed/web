@@ -5,13 +5,16 @@
  */
 
 export const SITE_COLOR = {
-  ink: "#17151c",
-  inkRaised: "#221f29",
-  paper: "#f2ead9",
-  muted: "#c4bcae",
-  hair: "rgba(242, 234, 217, 0.12)",
-  amber: "#f0bd4a",
-  amberHover: "#f8cf6c",
+  ink: "#070b22",
+  inkRaised: "#10152e",
+  paper: "#ffffff",
+  muted: "#c9c8d2",
+  hair: "rgba(255, 255, 255, 0.1)",
+  panel: "rgba(13, 12, 18, 0.94)",
+  accent: "#ff8fb0",
+  rim: "#ff4d7a",
+  amber: "#ff8fb0",
+  amberHover: "#ffa9c3",
   orange: "#ff6c2f",
   pink: "#ff48b0",
   yellow: "#ffe800",
@@ -29,7 +32,7 @@ export function siteVar(key: SiteColor): string {
 
 /** Paper text at an alpha (0 to 1), for secondary lines. */
 export function paperAt(alpha: number): string {
-  return `rgba(242, 234, 217, ${alpha})`;
+  return `rgba(255, 255, 255, ${alpha})`;
 }
 
 /** Class names for the shared type and buttons (defined in site.css). */

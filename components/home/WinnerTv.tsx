@@ -84,7 +84,7 @@ export function WinnerTv({ winners }: { winners: readonly HomeWinner[] }) {
         <p className="text-[15px] font-semibold" style={{ color: winnerColor(winner) }}>
           {winner.prize}
         </p>
-        <h3 className="mt-1 font-kodchasan text-2xl font-bold leading-snug lg:text-[32px]">{winner.project}</h3>
+        <h3 className="mt-1 text-2xl font-semibold leading-snug lg:text-[32px]">{winner.project}</h3>
         <p className="mt-1 text-base leading-relaxed">{winner.what}</p>
         <p className="home-muted mt-1 text-[15px]">ทีม {winner.team}</p>
         <Link href={winnerHref(winner)} className="home-link mt-1">
