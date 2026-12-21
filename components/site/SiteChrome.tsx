@@ -6,6 +6,7 @@ import { highAnuphan } from "@/components/shift/high/fonts";
 import { getHomeLead, leadCta, type HomeLead } from "@/lib/content/home-lead";
 import { SiteFooter } from "./SiteFooter";
 import { SiteNav } from "./SiteNav";
+import { SiteStars } from "./SiteStars";
 
 /**
  * The one header and footer every public page wears, on SHIFT High's night.
@@ -19,16 +20,20 @@ export function SiteChrome({
   children,
   lead = getHomeLead(),
   underNav = false,
+  stars = false,
   className = "",
 }: {
   src: string;
   children: ReactNode;
   lead?: HomeLead;
   underNav?: boolean;
+  /** The drifting star field behind the page (SiteStars). */
+  stars?: boolean;
   className?: string;
 }) {
   return (
     <div data-site-chrome className={`site-shell ${highAnuphan.variable} relative antialiased ${className}`}>
+      {stars && <SiteStars />}
       <SiteNav cta={leadCta(lead, src, "nav")} />
       <div id="site-content" tabIndex={-1} className="outline-none" style={underNav ? undefined : { paddingTop: "var(--site-nav-h)" }}>
         {children}

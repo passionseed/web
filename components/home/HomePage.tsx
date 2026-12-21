@@ -19,7 +19,7 @@ import { iannnnnCow } from "./notesFont";
  */
 export function HomePage({ gallery, lead }: { gallery: Gallery; lead: HomeLead }) {
   return (
-    <SiteChrome src="home" lead={lead} underNav className={`${iannnnnCow.variable} home-page`}>
+    <SiteChrome src="home" lead={lead} underNav stars className={`${iannnnnCow.variable} home-page`}>
       <main>
         <HomeHero lead={lead} winners={gallery.winners} />
         <HomeGallery gallery={gallery} />

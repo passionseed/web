@@ -50,13 +50,45 @@
   --site-press: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* SHIFT High's night: faint stars on near-black, one tile that scrolls with
-   the page, so there is nothing to blend while scrolling. */
+/* SHIFT High's night. A page that passes `stars` to SiteChrome gets the
+   drifting star field (SiteStars) between the page colour and its content. */
 .site-shell {
+  isolation: isolate;
   min-height: 100svh;
   color: var(--site-paper);
   font-family: var(--site-font-body);
-  background: var(--site-ink) url("/shift-high/scene/stars.webp") 0 0 / 420px 420px;
+  background: var(--site-ink);
+}
+
+/* Three layers of stars, the same as the SHIFT High map's: pinned to the
+   screen, each slid by its own share of the scroll (transform only). */
+.site-stars {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+}
+.site-stars-layer {
+  position: absolute;
+  inset: 0 0 auto 0;
+  will-change: transform;
+}
+.site-stars-layer[data-layer="1"] {
+  background:
+    radial-gradient(circle at 18% 22%, #fff 0, #fff 1.3px, transparent 2px) 0 0 / 520px 600px,
+    radial-gradient(circle at 76% 64%, rgba(210, 222, 255, 0.95) 0, rgba(210, 222, 255, 0.95) 1.5px, transparent 2.3px) 0 0 / 640px 300px;
+}
+.site-stars-layer[data-layer="2"] {
+  background:
+    radial-gradient(circle at 32% 70%, rgba(255, 255, 255, 0.8) 0, rgba(255, 255, 255, 0.8) 0.9px, transparent 1.5px) 0 0 / 290px 330px,
+    radial-gradient(circle at 84% 18%, rgba(220, 230, 255, 0.7) 0, rgba(220, 230, 255, 0.7) 1px, transparent 1.6px) 0 0 / 370px 165px;
+}
+.site-stars-layer[data-layer="3"] {
+  background:
+    radial-gradient(circle at 12% 40%, rgba(255, 255, 255, 0.55) 0, rgba(255, 255, 255, 0.55) 0.6px, transparent 1.1px) 0 0 / 130px 170px,
+    radial-gradient(circle at 62% 82%, rgba(200, 215, 255, 0.5) 0, rgba(200, 215, 255, 0.5) 0.6px, transparent 1.1px) 0 0 / 190px 85px;
 }
 
 /* A card: one step lighter than the page, nothing else (Big, 2026-12-21:
