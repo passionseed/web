@@ -7,10 +7,11 @@ import { toast } from "sonner";
 
 import { stationByN } from "@/lib/content/shift-high";
 import { PlanetIcon } from "@/components/shift/high/map/PlanetIcon";
-import { lassoPick, withCompanions, type LassoElement, type Point } from "@/lib/shift-high/teams";
+import { answerTarget, lassoPick, withCompanions, type LassoElement, type Point } from "@/lib/shift-high/teams";
 import type { BoardTeam } from "@/lib/supabase/shift-high-teams";
 
 import { useViewportTick } from "../useViewportTick";
+import { StationDrawer } from "./StationDrawer";
 import { boardApi } from "../useWhiteboardSync";
 
 /**
@@ -47,15 +48,22 @@ export function TeamAnswerBar({
   const [mode, setMode] = useState<Mode>("idle");
   const [sending, setSending] = useState(false);
   const [showNote, setShowNote] = useState(false);
+  // ดูเพิ่ม: the journey and this station's sheet, in a drawer over the board.
+  const [drawer, setDrawer] = useState(false);
+  const closeDrawer = useCallback(() => setDrawer(false), []);
   const [loop, setLoop] = useState<{ x: number; y: number }[]>([]);
   const drawing = useRef(false);
   // While choosing, the bar follows the board's selection.
   const tick = useViewportTick(api, { selection: mode === "confirm" });
 
-  const station = stationByN(team.station);
-  const latest = team.latest;
-  const waiting = latest?.status === "pending";
-  const returned = latest?.status === "returned" && latest.station === team.station;
+  // The station the bar works on: the ship's, or one ahead while that one waits for a mentor.
+  const { target, ahead } = answerTarget(team);
+  const station = stationByN(target);
+  const targetAnswer = ahead ? team.ahead : team.current;
+  const waiting = targetAnswer?.status === "pending";
+  // Sent back always shows first (answerTarget keeps the bar on that station).
+  const returned = team.current?.status === "returned";
+  const latest = team.current;
 
   // A mentor's review arrives while the board is open: look again when the tab comes back.
   useEffect(() => {
@@ -122,11 +130,11 @@ export function TeamAnswerBar({
         .getSceneElements()
         .filter((el) => picked.has(el.id))
         .map((el) => JSON.parse(JSON.stringify(el)) as unknown);
-      const { team: fresh } = await boardApi<{ team: BoardTeam }>(`/api/whiteboards/${boardId}/submissions`, {
+      const { team: fresh } = await boardApi<{ team: BoardTeam | null }>(`/api/whiteboards/${boardId}/submissions`, {
         method: "POST",
-        body: JSON.stringify({ elements }),
+        body: JSON.stringify({ elements, station: target }),
       });
-      setTeam(fresh);
+      if (fresh) setTeam(fresh);
       setMode("idle");
       api.updateScene({ appState: { selectedElementIds: {} } });
       toast.success("ส่งคำตอบแล้ว", { description: "พี่ๆ ตรวจแล้วจะบอกที่นี่และในหน้าทีม" });
@@ -173,20 +181,26 @@ export function TeamAnswerBar({
         >
           {mode === "idle" && (
             <>
-              <PlanetIcon station={team.station} size={22} className="shrink-0" />
+              <PlanetIcon station={target} size={22} className="shrink-0" />
               <span className="min-w-0 truncate">
-                <b>สถานี {team.station}</b>
+                <b>สถานี {target}</b>
                 {station && <span className="wb-quest-soft"> · {station.question}</span>}
               </span>
-              <a
-                href={`/shift-high/map?station=${team.station}`}
-                target="_blank"
-                rel="noopener"
+              <button
+                type="button"
+                onClick={() => setDrawer(true)}
+                aria-expanded={drawer}
                 className="wb-quest-option shrink-0 rounded-full px-2 py-1 text-xs"
               >
                 ดูเพิ่ม
-              </a>
-              {waiting && (
+              </button>
+              {ahead && (
+                <span className="wb-quest-soft shrink-0 text-xs">
+                  <span className="min-[420px]:hidden">{team.station} รอตรวจ</span>
+                  <span className="hidden min-[420px]:inline">สถานี {team.station} รอพี่ตรวจ</span>
+                </span>
+              )}
+              {waiting && !ahead && (
                 <span className="wb-quest-soft shrink-0 text-xs">
                   <span className="min-[420px]:hidden">รอตรวจ</span>
                   <span className="hidden min-[420px]:inline">รอพี่ตรวจ</span>
@@ -210,7 +224,7 @@ export function TeamAnswerBar({
           {mode === "lasso" && (
             <>
               <Lasso className="h-4 w-4 shrink-0 text-emerald-600" aria-hidden />
-              <span className="min-w-0 truncate">วาดวงล้อมคำตอบสถานี {team.station}</span>
+              <span className="min-w-0 truncate">วาดวงล้อมคำตอบสถานี {target}</span>
               <CancelButton onClick={cancel} />
             </>
           )}
@@ -219,7 +233,7 @@ export function TeamAnswerBar({
               <span className="min-w-0 truncate">
                 {picked.size > 0 ? (
                   <>
-                    ส่ง <b>{picked.size} ชิ้น</b> เป็นคำตอบสถานี {team.station}
+                    ส่ง <b>{picked.size} ชิ้น</b> เป็นคำตอบสถานี {target}
                     {waiting && <span className="wb-quest-soft"> แทนอันที่รอตรวจ</span>}
                   </>
                 ) : (
@@ -248,6 +262,7 @@ export function TeamAnswerBar({
           </div>
         )}
       </div>
+      <StationDrawer open={drawer} onClose={closeDrawer} station={team.station} focus={target} shipSeed={team.shipSeed} />
     </>
   );
 }

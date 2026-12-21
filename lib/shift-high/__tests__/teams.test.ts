@@ -1,6 +1,7 @@
 import {
   ANSWER_MAX_ELEMENTS,
   answerFileIds,
+  answerTarget,
   answerText,
   boardIdFrom,
   centerOf,
@@ -174,5 +175,24 @@ describe("team status", () => {
       shipSeed: 0,
     });
     expect(mapTeamOf(null)).toBeNull();
+  });
+});
+
+describe("answerTarget (work ahead)", () => {
+  it("works on the ship's station until its answer waits", () => {
+    expect(answerTarget({ station: 2, current: null })).toEqual({ target: 2, ahead: false });
+    expect(answerTarget({ station: 2, current: { status: "approved" } })).toEqual({ target: 2, ahead: false });
+  });
+
+  it("moves one station ahead while the answer waits for a mentor", () => {
+    expect(answerTarget({ station: 2, current: { status: "pending" } })).toEqual({ target: 3, ahead: true });
+  });
+
+  it("puts an answer that was sent back first", () => {
+    expect(answerTarget({ station: 2, current: { status: "returned" } })).toEqual({ target: 2, ahead: false });
+  });
+
+  it("has nowhere ahead at the last station", () => {
+    expect(answerTarget({ station: 12, current: { status: "pending" } })).toEqual({ target: 12, ahead: false });
   });
 });

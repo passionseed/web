@@ -239,16 +239,24 @@ export async function listSubmissions(client: SupabaseClient, teamId: string, li
 }
 
 /** Sends an answer for the team's current station, replacing one still waiting. */
+/** Working one station ahead needs migration 20261221150000; until then only the current station can be answered. */
+export class WorkAheadUnavailable extends Error {}
+
+/**
+ * Sends an answer for `station`: the team's current one, or the next while the current one waits
+ * (shift_high_submit checks both). Replaces a waiting answer for the same station.
+ */
 export async function submitAnswer(
   client: SupabaseClient,
-  input: { teamId: string; userId: string; boardId: string; elements: unknown[] },
+  input: { teamId: string; userId: string; boardId: string; elements: unknown[]; station: number; current: number },
 ): Promise<Submission> {
-  const { data, error } = await client.rpc("shift_high_submit", {
-    p_team: input.teamId,
-    p_user: input.userId,
-    p_board: input.boardId,
-    p_elements: input.elements,
-  });
+  const base = { p_team: input.teamId, p_user: input.userId, p_board: input.boardId, p_elements: input.elements };
+  let { data, error } = await client.rpc("shift_high_submit", { ...base, p_station: input.station });
+  if (error?.code === "PGRST202") {
+    // The 5-argument function is not on this database yet.
+    if (input.station !== input.current) throw new WorkAheadUnavailable("work ahead is not available yet");
+    ({ data, error } = await client.rpc("shift_high_submit", base));
+  }
   if (error) throw error;
   const row = (Array.isArray(data) ? data[0] : data) as SubmissionRow & { elements?: unknown };
   return toSubmission(row);
@@ -266,7 +274,12 @@ export async function pendingQueue(client: SupabaseClient, limit = 40): Promise<
     .limit(limit);
   if (isMissing(error)) return [];
   if (error) throw error;
-  return (data as (SubmissionRow & { elements: unknown[] })[]).map((row) => ({ ...toSubmission(row), elements: row.elements }));
+  const rows = (data as (SubmissionRow & { elements: unknown[] })[]).map((row) => ({ ...toSubmission(row), elements: row.elements }));
+  // A team that worked ahead has two waiting; mentors review them in station order, so only the
+  // lower one shows. Approving it moves the ship, and the next one shows on the next load.
+  const lowest = new Map<string, number>();
+  for (const r of rows) lowest.set(r.teamId, Math.min(lowest.get(r.teamId) ?? Infinity, r.station));
+  return rows.filter((r) => r.station === lowest.get(r.teamId));
 }
 
 export async function getSubmission(client: SupabaseClient, id: string): Promise<SubmissionWithElements | null> {
@@ -305,7 +318,12 @@ export type BoardTeam = {
   teamId: string;
   name: string;
   station: number;
-  latest: AnswerStatus | null;
+  /** The newest answer for the team's current station (not one that was replaced). */
+  current: AnswerStatus | null;
+  /** The newest answer for the next station, sent while the current one waits for a mentor. */
+  ahead: AnswerStatus | null;
+  /** The team's rocket design, for the ship on the board's minimap. */
+  shipSeed: number;
 };
 
 export type AnswerStatus = Pick<Submission, "id" | "status" | "station" | "note" | "submittedAt">;
@@ -318,14 +336,23 @@ export function answerStatus(answer: Submission): AnswerStatus {
 export async function boardTeamFor(client: SupabaseClient, boardId: string, userId: string): Promise<BoardTeam | null> {
   const team = await teamByBoard(client, boardId);
   if (!team) return null;
-  const [members, answers] = await Promise.all([memberIds(client, team.id), listSubmissions(client, team.id, 5)]);
+  const [members, answers, shipSeed] = await Promise.all([
+    memberIds(client, team.id),
+    listSubmissions(client, team.id, 10),
+    teamShipSeed(client, team.id),
+  ]);
   if (!members.includes(userId)) return null;
-  const latest = answers.find((a) => a.status !== "withdrawn") ?? null;
+  // Newest first: the first live answer for each station is the one that counts.
+  const newest = (station: number) => answers.find((a) => a.status !== "withdrawn" && a.station === station) ?? null;
+  const current = newest(team.station);
+  const ahead = newest(team.station + 1);
   return {
     teamId: team.id,
     name: team.name,
     station: team.station,
-    latest: latest && answerStatus(latest),
+    current: current && answerStatus(current),
+    ahead: ahead && answerStatus(ahead),
+    shipSeed,
   };
 }
 
