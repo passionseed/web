@@ -171,6 +171,7 @@ describe("team status", () => {
       station: 3,
       danger: true,
       boardId: null,
+      shipSeed: 0,
     });
     expect(mapTeamOf(null)).toBeNull();
   });

@@ -27,7 +27,7 @@ export function InviteLink({ path }: { path: string }) {
       >
         {copied ? "ก๊อปแล้ว" : "ก๊อปลิงก์ชวนเพื่อนเข้าทีม"}
       </button>
-      <span className={s.soft}>ส่งในห้อง Discord ของทีม</span>
+      <span className={s.soft}>เพื่อนกดลิงก์แล้วเข้าทีม และวาดบนบอร์ดทีมได้เลย</span>
     </div>
   );
 }

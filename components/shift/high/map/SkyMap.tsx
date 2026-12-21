@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 
 import { type Belt, beltByN, MAP_INTRO, SAMPLE_SHIP, SHIP_RULE, SKILLS, skillById } from "@/lib/content/shift-high";
 import { currentLevels, newestUnseen, parseSeen, SEEN_GRANTS_KEY, type SkillGrant } from "@/lib/shift-high/progress";
+import { rocketColors } from "@/lib/shift-high/rocket";
 import type { MapTeam } from "@/lib/shift-high/teams";
 import { currentZone, skillReach } from "@/lib/shift-high/reach";
 import { beltPassage, homeStation } from "@/lib/shift-high/sky";
@@ -47,6 +48,8 @@ type Props = {
   viewHref?: { journey: string; skills: string };
   /** Rendered under the sky: the privacy picker, or the log-in line. */
   slot?: ReactNode;
+  /** A station to open on arrival (/shift-high/map?station=N, from the board's ดูเพิ่ม). */
+  openStation?: number | null;
 };
 
 const VIEWS: { moons: boolean; label: string; key: "journey" | "skills" }[] = [
@@ -60,7 +63,7 @@ const FLING_PX = 40;
 /** Below this width the sheet rises from the bottom and covers half the screen. */
 const PHONE = "(max-width: 899px)";
 
-export function SkyMap({ grants, station, team = null, signedIn, initialLayer = "both", ownerName, projectName, viewHref, slot }: Props) {
+export function SkyMap({ grants, station, team = null, signedIn, initialLayer = "both", ownerName, projectName, viewHref, slot, openStation = null }: Props) {
   const [moons, setMoons] = useState(initialLayer !== "map");
   const [selected, setSelected] = useState<string | null>(null);
   /** What the sheet shows. It outlives `selected` so the sheet keeps its content while it slides away. */
@@ -173,8 +176,9 @@ export function SkyMap({ grants, station, team = null, signedIn, initialLayer = 
     try {
       seen = window.localStorage.getItem(INTRO_SEEN_KEY) !== null;
     } catch {}
-    if (!seen) setIntro(true);
-  }, []);
+    // Someone who came for one station's detail gets it, not the intro.
+    if (!seen && !openStation) setIntro(true);
+  }, [openStation]);
   const closeIntro = useCallback(() => {
     setIntro(false);
     try {
@@ -239,6 +243,11 @@ export function SkyMap({ grants, station, team = null, signedIn, initialLayer = 
     window.scrollTo({ top: window.scrollY + y - window.innerHeight * (phone ? 0.24 : 0.4), behavior: still ? "auto" : "smooth" });
   }, [sky]);
 
+  // ?station=N: open that station's sheet once the sky is drawn.
+  useEffect(() => {
+    if (openStation && STATION_BY_N.has(openStation)) select(stationKey(openStation));
+  }, [openStation, select]);
+
   /**
    * Through a belt's gate into the next zone: the sheet shuts, the ship flies through the ring, and
    * the page moves on to the zone's first planet. Readers who ask for less motion are just taken there.
@@ -275,7 +284,7 @@ export function SkyMap({ grants, station, team = null, signedIn, initialLayer = 
 
   return (
     <>
-      <SkyDefs />
+      <SkyDefs design={team && !ownerName ? rocketColors(team.shipSeed) : undefined} />
       {/* The top of the page is a resting place too, or the snapping pulls a reader back to Earth and the title is never read. */}
       <i className={s.snapTop} aria-hidden="true" />
 

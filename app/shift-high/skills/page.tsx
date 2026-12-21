@@ -8,7 +8,7 @@ import { SkyMap } from "@/components/shift/high/map/SkyMap";
 import { getShiftHighViewer } from "@/lib/shift-high/viewer";
 import { mapTeamOf } from "@/lib/shift-high/teams";
 import { getTreeVisibility, listGrants } from "@/lib/supabase/shift-high-skills";
-import { teamForUser } from "@/lib/supabase/shift-high-teams";
+import { teamForUser, teamShipSeed } from "@/lib/supabase/shift-high-teams";
 import { createServiceRoleClient } from "@/utils/supabase/server";
 
 export const metadata: Metadata = {
@@ -29,7 +29,7 @@ export default async function Page() {
     db && viewer
       ? await Promise.all([listGrants(db, viewer.userId), teamForUser(db, viewer.userId), getTreeVisibility(db, viewer.userId)])
       : [[], null, null];
-  const mapTeam = mapTeamOf(team);
+  const mapTeam = mapTeamOf(team, team && db ? await teamShipSeed(db, team.id) : 0);
   return (
     <SiteChrome src="shift-high" underNav>
       <ShiftHighShell

@@ -37,3 +37,13 @@
 .danger { color: var(--ember); font-weight: 600; }
 .more { margin-top: 14px; }
 .more summary { color: var(--soft); font-size: 14px; cursor: pointer; }
+/* The team's rocket, nose to the right, on its own row under the name. */
+.rocketWrap { display: grid; justify-items: start; gap: 6px; margin: 4px 0 8px; }
+.rocket { width: min(320px, 82vw); height: auto; overflow: visible; display: block; margin-left: 8px; }
+.roll { display: inline-flex; align-items: center; gap: 6px; }
+/* The board button is the page's main action. */
+.primary { display: flex; justify-content: center; width: 100%; max-width: 420px; text-align: center; text-decoration: none; }
+.stationRow { display: flex; gap: 12px; align-items: center; }
+.stationRow p { margin: 0; }
+.mentorNote { border-left: 2px solid var(--gold); padding: 2px 0 2px 12px; margin: 12px 0 0; }
+.mentorNote span { display: block; color: var(--soft); font-size: 13px; }

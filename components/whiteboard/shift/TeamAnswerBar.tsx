@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { stationByN } from "@/lib/content/shift-high";
+import { PlanetIcon } from "@/components/shift/high/map/PlanetIcon";
 import { lassoPick, withCompanions, type LassoElement, type Point } from "@/lib/shift-high/teams";
 import type { BoardTeam } from "@/lib/supabase/shift-high-teams";
 
@@ -172,10 +173,19 @@ export function TeamAnswerBar({
         >
           {mode === "idle" && (
             <>
+              <PlanetIcon station={team.station} size={22} className="shrink-0" />
               <span className="min-w-0 truncate">
                 <b>สถานี {team.station}</b>
                 {station && <span className="wb-quest-soft"> · {station.question}</span>}
               </span>
+              <a
+                href={`/shift-high/map?station=${team.station}`}
+                target="_blank"
+                rel="noopener"
+                className="wb-quest-option shrink-0 rounded-full px-2 py-1 text-xs"
+              >
+                ดูเพิ่ม
+              </a>
               {waiting && <span className="wb-quest-soft shrink-0 text-xs">รอพี่ตรวจ</span>}
               {returned && (
                 <button type="button" onClick={() => setShowNote((v) => !v)} className="shrink-0 text-xs font-semibold text-amber-700 underline">

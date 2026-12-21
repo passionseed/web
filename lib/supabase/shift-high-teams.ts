@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { seedFromId } from "@/lib/shift-high/rocket";
 import { MAX_MEMBERS, type Submission, type SubmissionStatus, type Team } from "@/lib/shift-high/teams";
 
 /**
@@ -318,4 +319,62 @@ export async function boardTeamFor(client: SupabaseClient, boardId: string, user
     station: team.station,
     latest: latest && answerStatus(latest),
   };
+}
+
+/**
+ * The team's rocket seed (lib/shift-high/rocket.ts). Until the team rolls one, or while the
+ * ship_seed column is missing (migration 20261221130000 not applied), its id picks the look.
+ */
+export async function teamShipSeed(client: SupabaseClient, teamId: string): Promise<number> {
+  const { data, error } = await client.from("shift_high_teams").select("ship_seed").eq("id", teamId).maybeSingle();
+  const seed = !error ? (data as { ship_seed: number | null } | null)?.ship_seed : null;
+  return seed ?? seedFromId(teamId);
+}
+
+/** Saves a rolled design. False while the column is missing. */
+export async function setTeamShipSeed(client: SupabaseClient, teamId: string, seed: number): Promise<boolean> {
+  const { error } = await client.from("shift_high_teams").update({ ship_seed: seed }).eq("id", teamId);
+  if (error?.code === "42703" || error?.code === "PGRST204") return false;
+  if (error) throw error;
+  return true;
+}
+
+/**
+ * Board access follows the team (Big, 21 Dec: "will teammates always have access to the team's
+ * board?"). Joining makes someone an editor; this is the other half: after someone leaves, it
+ * takes them off the team's board. If they owned it, the member who joined earliest becomes the
+ * owner, so the board stays with the team. With nobody left, it stays with them.
+ */
+export async function leaveTeamBoard(client: SupabaseClient, boardId: string, userId: string, remaining: string[]): Promise<void> {
+  const { data: board, error } = await client.from("whiteboards").select("owner_id").eq("id", boardId).maybeSingle();
+  if (error) throw error;
+  if (!board) return;
+  if (board.owner_id !== userId) {
+    const { error: removeError } = await client.from("whiteboard_members").delete().eq("whiteboard_id", boardId).eq("user_id", userId);
+    if (removeError) throw removeError;
+    return;
+  }
+  const heir = remaining[0];
+  if (!heir) return;
+  const { error: ownerError } = await client.from("whiteboards").update({ owner_id: heir }).eq("id", boardId).eq("owner_id", userId);
+  if (ownerError) throw ownerError;
+  // The owner has no member row; the old owner keeps no seat.
+  const { error: seatError } = await client.from("whiteboard_members").delete().eq("whiteboard_id", boardId).eq("user_id", heir);
+  if (seatError) throw seatError;
+}
+
+/**
+ * Why a change to a team board is refused, or null. While a board belongs to a team, nobody can
+ * delete it, and a team member can't be taken off it or made a viewer: leaving the team is the way.
+ */
+export async function teamBoardLock(
+  client: SupabaseClient,
+  boardId: string,
+  change: { kind: "delete-board" } | { kind: "member"; userId: string },
+): Promise<string | null> {
+  const team = await teamByBoard(client, boardId);
+  if (!team) return null;
+  if (change.kind === "delete-board") return "บอร์ดนี้เป็นบอร์ดของทีม ลบไม่ได้ขณะที่ทีมยังอยู่";
+  const members = await memberIds(client, team.id);
+  return members.includes(change.userId) ? "คนในทีมออกจากบอร์ดทีมได้ด้วยการออกจากทีมเท่านั้น" : null;
 }

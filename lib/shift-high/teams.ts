@@ -236,8 +236,10 @@ export type MapTeam = {
   /** Parked in the black hole (หลุมดำ): stuck or pivoting. */
   danger: boolean;
   boardId: string | null;
+  /** The team's rocket design (lib/shift-high/rocket.ts). */
+  shipSeed: number;
 };
 
-export function mapTeamOf(team: Pick<Team, "name" | "station" | "dangerSince" | "whiteboardId"> | null): MapTeam | null {
-  return team ? { name: team.name, station: team.station, danger: Boolean(team.dangerSince), boardId: team.whiteboardId } : null;
+export function mapTeamOf(team: Pick<Team, "name" | "station" | "dangerSince" | "whiteboardId"> | null, shipSeed = 0): MapTeam | null {
+  return team ? { name: team.name, station: team.station, danger: Boolean(team.dangerSince), boardId: team.whiteboardId, shipSeed } : null;
 }

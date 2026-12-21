@@ -14,13 +14,16 @@ import {
   REVIEW_NOTE_MAX,
   TEAM_NAME_MAX,
 } from "@/lib/shift-high/teams";
+import { isSeed } from "@/lib/shift-high/rocket";
 import { getShiftHighViewer } from "@/lib/shift-high/viewer";
 import {
   createTeam,
   joinTeam,
   leaveTeam,
+  leaveTeamBoard,
   memberIds,
   reviewSubmission,
+  setTeamShipSeed,
   shareBoardWithTeam,
   teamById,
   teamByToken,
@@ -156,8 +159,9 @@ export async function leaveMyTeam(): Promise<TeamActionResult> {
     const db = createServiceRoleClient();
     const team = await teamForUser(db, viewer.userId);
     if (!team) return fail(NO_TEAM);
-    // Leaving does not take them off the board: the board's owner decides that in Share.
     await leaveTeam(db, team.id, viewer.userId);
+    // Board access follows the team: off the board too, and the board passes on if they owned it.
+    if (team.whiteboardId) await leaveTeamBoard(db, team.whiteboardId, viewer.userId, await memberIds(db, team.id));
     return { ok: true };
   });
 }
@@ -205,6 +209,20 @@ export async function setMyDanger(on: boolean, note?: string): Promise<TeamActio
     if (on && note?.trim() && !text) return fail(`เล่าได้ไม่เกิน ${DANGER_NOTE_MAX} ตัวอักษร`);
     await updateTeam(db, team.id, { danger: on ? { on: true, note: text } : { on: false } });
     return { ok: true, teamId: team.id };
+  });
+}
+
+/** Saves the team's rolled rocket design. Any member may roll it. */
+export async function setMyRocket(seed: number): Promise<TeamActionResult> {
+  return guarded(async () => {
+    const viewer = await getShiftHighViewer();
+    if (!viewer) return fail(SIGN_IN);
+    if (!isSeed(seed)) return fail("ลายยานนี้ใช้ไม่ได้");
+    const db = createServiceRoleClient();
+    const team = await teamForUser(db, viewer.userId);
+    if (!team) return fail(NO_TEAM);
+    const saved = await setTeamShipSeed(db, team.id, seed);
+    return saved ? { ok: true, teamId: team.id } : fail("ยังบันทึกลายยานไม่ได้ ลายที่เห็นยังไม่ถูกเก็บ");
   });
 }
 

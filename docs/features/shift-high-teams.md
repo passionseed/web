@@ -48,6 +48,19 @@ one. A team in the black hole is drawn parked in a black hole in its own patch o
   everyone holding the team's invite link. Attaching,
   and joining a team that has a board, makes every member an editor of the board (viewers are raised;
   owners and editors are left alone). Leaving a team does not remove anyone from the board.
+- **Board access follows the team:** joining makes you an editor; leaving takes you off the board,
+  and if you owned it, the member who joined earliest becomes the owner. While a board belongs to a
+  team, nobody can delete it, and a teammate can't be removed or made a viewer in Share: the API
+  answers 409 (`teamBoardLock` in `lib/supabase/shift-high-teams.ts`).
+- **The team's rocket:** one number, `shift_high_teams.ship_seed` (migration
+  `20261221130000_shift_high_team_ship.sql`); `lib/shift-high/rocket.ts` turns it into colours for the
+  brand rocket. Until a team rolls, or while the column is missing, the team's id picks its look.
+  The map's docked ship and "my ship" card use the same colours.
+- **The board bar** shows the station's planet and **ดูเพิ่ม**, which opens `/shift-high/map?station=N`
+  with that station's sheet open.
+- **/shift-high** shows **ไปหน้าทีม** to signed-in viewers in a team (`MyTeamLink`, asking
+  `/api/shift-high/my-team` after load, so the page stays static). Payments are not linked to
+  accounts, so team membership is the test.
 - **Onboarding:** `/shift-high` pages skip the onboard gate in `utils/supabase/proxy.ts`, like
   `/whiteboard`, because SHIFT alumni signed up through SHIFT and never onboarded. A brand-new
   account from an invite link still goes through `/onboard?next=<the link>` after sign-in.

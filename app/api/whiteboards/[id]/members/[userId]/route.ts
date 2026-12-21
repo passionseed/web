@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
 
 import { safeServerError } from "@/lib/security/route-guards";
+import { teamBoardLock } from "@/lib/supabase/shift-high-teams";
 import { removeMember, setMemberRole, setQuestReviewer } from "@/lib/supabase/whiteboards";
 import { memberPatchSchema } from "@/lib/whiteboard/core";
 import { guardBoard, readJson } from "@/lib/whiteboard/route-guard";
+import { createServiceRoleClient } from "@/utils/supabase/server";
 
 type Params = { params: Promise<{ id: string; userId: string }> };
 
@@ -14,6 +16,11 @@ export async function PATCH(request: Request, { params }: Params) {
   const parsed = memberPatchSchema.safeParse(await readJson(request));
   if (!parsed.success) return NextResponse.json({ error: "Invalid role" }, { status: 422 });
   try {
+    // A SHIFT High teammate stays an editor of the team board while in the team (PS-343).
+    if (parsed.data.role && parsed.data.role !== "editor") {
+      const locked = await teamBoardLock(createServiceRoleClient(), id, { kind: "member", userId });
+      if (locked) return NextResponse.json({ error: locked }, { status: 409 });
+    }
     // Owner only (guard "manage"): who may edit, and who may see everyone's quest work.
     if (parsed.data.role) await setMemberRole(id, userId, parsed.data.role);
     if (parsed.data.questReviewer !== undefined) await setQuestReviewer(id, userId, parsed.data.questReviewer);
@@ -28,6 +35,8 @@ export async function DELETE(_request: Request, { params }: Params) {
   const guard = await guardBoard(id, "manage");
   if (!guard.ok) return guard.response;
   try {
+    const locked = await teamBoardLock(createServiceRoleClient(), id, { kind: "member", userId });
+    if (locked) return NextResponse.json({ error: locked }, { status: 409 });
     await removeMember(id, userId);
     return NextResponse.json({ ok: true });
   } catch (error) {
