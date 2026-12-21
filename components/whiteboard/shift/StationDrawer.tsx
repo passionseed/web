@@ -8,34 +8,37 @@ import { highAnuphan } from "@/components/shift/high/fonts";
 import { PlanetIcon } from "@/components/shift/high/map/PlanetIcon";
 import { StationBody, StationHead } from "@/components/shift/high/map/SkySheet";
 import s from "@/components/shift/high/map/sky.module.css";
-import { STATIONS, stationByN } from "@/lib/content/shift-high";
+import { stationByN } from "@/lib/content/shift-high";
 import { currentZone } from "@/lib/shift-high/reach";
 import { rocketColors } from "@/lib/shift-high/rocket";
-import { ZONES } from "@/lib/shift-high/sky";
+import { LAST_STATION } from "@/lib/shift-high/teams";
 
 /**
  * What the board bar's ดูเพิ่ม opens (Big, 21 Dec: "show minimap of where ur ship are at, and show
  * the side drawer content"): a drawer over the team's board, so nobody leaves the board to read.
- * On top, the journey in small: the four stages and their planets, the team's own rocket at its
- * station; tap any planet to read it. Under it, the same station sheet as the map's.
+ * On top, the stretch of the journey around the ship: the planet before, the ship's own with the
+ * team's rocket docked on it, and the next one; tap one to read it. Under it, the same station sheet as the map's.
  */
 export function StationDrawer({
   open,
   onClose,
   station: teamStation,
+  focus,
   shipSeed,
 }: {
   open: boolean;
   onClose: () => void;
   /** Where the team's ship is. */
   station: number;
+  /** The station the board is working on: the ship's, or the next one while it waits. */
+  focus: number;
   shipSeed: number;
 }) {
-  // Which station is being read; back to the team's own each time the drawer opens.
-  const [reading, setReading] = useState(teamStation);
+  // Which station is being read; back to the board's station each time the drawer opens.
+  const [reading, setReading] = useState(focus);
   useEffect(() => {
-    if (open) setReading(teamStation);
-  }, [open, teamStation]);
+    if (open) setReading(focus);
+  }, [open, focus]);
 
   useEffect(() => {
     if (!open) return;
@@ -79,13 +82,7 @@ export function StationDrawer({
             zone={currentZone(teamStation)}
             onSkill={openSkill}
             ship={
-              reading === teamStation ? (
-                <p className={s.boardDrawerNote}>ยานของทีมอยู่ที่นี่ ตอบบนบอร์ดแล้วกด ส่งคำตอบ</p>
-              ) : reading < teamStation ? (
-                <p className={s.boardDrawerNote}>ทีมผ่านสถานีนี้แล้ว</p>
-              ) : (
-                <p className={s.boardDrawerNote}>ยังไม่ถึง ยานไปต่อเมื่อพี่ๆ ตรวจผ่านสถานีก่อนหน้า</p>
-              )
+              <p className={s.boardDrawerNote}>{whereNote(reading, teamStation, focus)}</p>
             }
           />
         </div>
@@ -94,7 +91,19 @@ export function StationDrawer({
   );
 }
 
-/** The four stages and their planets; passed and current lit, the rest dim, the team's rocket at its own. */
+/** One line under the sheet: where the team stands against the station being read. */
+function whereNote(reading: number, ship: number, focus: number): string {
+  if (reading < ship) return "ทีมผ่านสถานีนี้แล้ว";
+  if (reading === ship && focus > ship) return "ยานของทีมอยู่ที่นี่ ส่งคำตอบแล้ว รอพี่ตรวจ";
+  if (reading === ship) return "ยานของทีมอยู่ที่นี่ ตอบบนบอร์ดแล้วกด ส่งคำตอบ";
+  if (reading === focus) return "ทำล่วงหน้าได้ระหว่างรอพี่ตรวจ ยานไปต่อเมื่อพี่ตรวจผ่าน";
+  return "ยังไม่ถึง ยานไปต่อเมื่อพี่ๆ ตรวจผ่านสถานีก่อนหน้า";
+}
+
+/**
+ * Three planets on a dotted line: the station before the ship, the ship's own (bigger, the team's
+ * rocket docked on it) and the next one (Big, 21 Dec: "only shows 1 previous and one next").
+ */
 function MiniMap({
   teamStation,
   reading,
@@ -107,34 +116,35 @@ function MiniMap({
   onPick: (n: number) => void;
 }) {
   const design = useMemo(() => rocketColors(shipSeed), [shipSeed]);
+  const stops = [teamStation - 1, teamStation, teamStation + 1].filter((n) => n >= 1 && n <= LAST_STATION);
   return (
     <ol className={s.miniMap} aria-label={`ยานของทีมอยู่สถานี ${teamStation}`}>
-      {ZONES.map((zone) => (
-        <li key={zone.n} className={s.miniZone}>
-          <span className={s.miniZoneName}>{zone.name}</span>
-          <span className={s.miniStops}>
-            {STATIONS.filter((st) => st.planet === zone.n).map((st) => (
-              <button
-                key={st.n}
-                type="button"
-                className={s.miniStop}
-                data-state={st.n < teamStation ? "done" : st.n === teamStation ? "here" : "ahead"}
-                aria-current={st.n === reading ? "true" : undefined}
-                aria-label={`สถานี ${st.n} ${st.name}${st.n === teamStation ? " ยานของทีมอยู่ที่นี่" : ""}`}
-                onClick={() => onPick(st.n)}
-              >
-                <PlanetIcon station={st.n} size={30} />
-                <span className={s.miniNo}>{st.n}</span>
-                {st.n === teamStation && (
-                  <span className={s.miniShip} aria-hidden="true">
-                    <Rocket className={s.miniRocket} design={design} idPrefix="mini-rocket" />
-                  </span>
-                )}
-              </button>
-            ))}
-          </span>
-        </li>
-      ))}
+      {stops.map((n) => {
+        const st = stationByN(n)!;
+        const here = n === teamStation;
+        return (
+          <li key={n} className={s.miniCell}>
+            <button
+              type="button"
+              className={s.miniStop}
+              data-state={n < teamStation ? "done" : here ? "here" : "ahead"}
+              aria-current={n === reading ? "true" : undefined}
+              aria-label={`สถานี ${n} ${st.name}${here ? " ยานของทีมอยู่ที่นี่" : ""}`}
+              onClick={() => onPick(n)}
+            >
+              <PlanetIcon station={n} size={here ? 58 : 38} />
+              {here && (
+                <span className={s.miniShip} aria-hidden="true">
+                  <Rocket className={s.miniRocket} design={design} idPrefix="mini-rocket" />
+                </span>
+              )}
+            </button>
+            <span className={s.miniLabel}>
+              <b>{n}</b> {st.name}
+            </span>
+          </li>
+        );
+      })}
     </ol>
   );
 }

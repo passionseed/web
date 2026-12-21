@@ -483,19 +483,18 @@ summary.levelLine::-webkit-details-marker { display: none; }
 .boardDrawerBody { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 14px 14px calc(28px + env(safe-area-inset-bottom)); }
 .boardDrawerNote { margin: 0; color: var(--soft); font-size: 14px; }
 
-/* The journey in small: one row per stage, its planets (4, 2, 2, 4) on a dotted line. */
-.miniMap { flex: none; list-style: none; margin: 0; padding: 6px 20px 14px; display: grid; gap: 4px; border-bottom: 1px solid var(--line); }
-.miniZone { display: grid; grid-template-columns: 64px 1fr; align-items: center; gap: 8px; }
-.miniZoneName { color: var(--soft); font-size: 13px; }
-.miniStops { position: relative; display: flex; width: fit-content; gap: 10px; align-items: center; }
-.miniStops::before { content: ""; position: absolute; left: 26px; right: 26px; top: 50%; border-top: 1.5px dotted rgba(255, 255, 255, 0.22); }
-.miniStop { position: relative; display: grid; place-items: center; width: 52px; height: 52px; padding: 0; border: 0; border-radius: 50%;
+/* The stretch around the ship: three planets on a dotted line, the ship's own in the middle. */
+.miniMap { position: relative; flex: none; list-style: none; margin: 0; padding: 10px 20px 16px; display: grid; grid-template-columns: repeat(3, 1fr);
+  align-items: center; border-bottom: 1px solid var(--line); }
+.miniMap::before { content: ""; position: absolute; left: 16%; right: 16%; top: 48px; border-top: 1.5px dotted rgba(255, 255, 255, 0.24); }
+.miniCell { position: relative; display: grid; justify-items: center; gap: 4px; }
+.miniStop { position: relative; display: grid; place-items: center; width: 76px; height: 76px; padding: 0; border: 0; border-radius: 50%;
   background: none; cursor: pointer; transition: transform 0.12s, opacity 0.15s; }
 .miniStop:active { transform: scale(0.92); }
-.miniStop[data-state="ahead"] { opacity: 0.4; }
+.miniStop[data-state="ahead"] { opacity: 0.55; }
 .miniStop[aria-current="true"] { box-shadow: inset 0 0 0 1.5px rgba(242, 241, 238, 0.7); }
-.miniNo { position: absolute; right: 2px; bottom: 2px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: var(--raised);
-  box-shadow: inset 0 0 0 1px var(--edge); color: var(--ink); font-size: 11px; font-weight: 600; line-height: 18px; text-align: center; }
-/* The team's own rocket, nose up-right, resting on its planet. */
-.miniShip { position: absolute; left: -22px; top: -14px; width: 58px; pointer-events: none; transform: rotate(-30deg); }
+.miniLabel { color: var(--soft); font-size: 12.5px; text-align: center; line-height: 1.35; }
+.miniLabel b { color: var(--ink); font-weight: 600; }
+/* The team's rocket docked at the lower left of its planet, nose up toward it, like the map's dock. */
+.miniShip { position: absolute; left: -10px; bottom: 2px; width: 52px; pointer-events: none; transform: rotate(-32deg); transform-origin: 60% 50%; }
 .miniRocket { display: block; width: 100%; height: auto; overflow: visible; }

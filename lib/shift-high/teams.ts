@@ -243,3 +243,17 @@ export type MapTeam = {
 export function mapTeamOf(team: Pick<Team, "name" | "station" | "dangerSince" | "whiteboardId"> | null, shipSeed = 0): MapTeam | null {
   return team ? { name: team.name, station: team.station, danger: Boolean(team.dangerSince), boardId: team.whiteboardId, shipSeed } : null;
 }
+
+/**
+ * Which station a team works on from its board (Big, 21 Dec: "can keep working on the next one when
+ * submitted and i havent graded"). Normally its ship's station. While that station's answer waits for
+ * a mentor, the next one, one station ahead at most. An answer sent back always comes first.
+ */
+export function answerTarget(input: {
+  station: number;
+  current: Pick<Submission, "status"> | null;
+}): { target: number; ahead: boolean } {
+  const waiting = input.current?.status === "pending";
+  const ahead = waiting && input.station < LAST_STATION;
+  return { target: ahead ? input.station + 1 : input.station, ahead };
+}
