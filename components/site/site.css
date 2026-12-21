@@ -206,48 +206,66 @@ body:has([data-site-chrome]) .site-header {
   }
 }
 
-/* The desktop button to SHIFT High is its rocket in the white circle (white
-   is the one ask): it
-   climbs a little when pointed at and gives when pressed. The circle shows
-   on desktop only (the phone has the menu circle in that corner). */
-.site-shell .shift-button.site-nav-rocket {
+/* The desktop button to SHIFT High: its rocket in the white circle (white is
+   the one ask). See RocketLink in SiteNav. Idle, it hovers along its heading
+   with a rumble, and every few seconds the engine revs; pointed at, it leans
+   forward; clicked, it winds up and blasts off out of the corner, leaving a
+   trail, while the circle recoils. Transform and opacity only. Desktop only:
+   on a phone that corner is the menu circle. */
+.site-nav-rocket {
+  position: relative;
   display: none;
   width: 48px;
   height: 48px;
-  padding: 0;
+  align-items: center;
   justify-content: center;
-  color: var(--site-accent-ink);
+  border-radius: 999px;
   background: #fff;
   box-shadow: 0 8px 24px -12px rgb(0 0 0 / 0.6);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-  transition: transform 0.18s var(--site-press);
-}
-.site-nav-rocket::before {
-  display: none;
+  transition:
+    transform 0.18s var(--site-press),
+    background-color 0.18s;
 }
 @media (min-width: 768px) {
-  .site-shell .shift-button.site-nav-rocket {
+  .site-nav-rocket {
     display: inline-flex;
   }
 }
+.site-nav-rocket:focus-visible {
+  outline: 2px solid var(--site-accent);
+  outline-offset: 3px;
+}
+.site-nav-rocket:active {
+  transform: scale(0.92);
+  transition-duration: 0.08s;
+}
 @media (hover: hover) {
-  .site-shell .shift-button.site-nav-rocket:hover {
+  .site-nav-rocket:hover {
     background: #ece8f2;
   }
-  .site-nav-rocket:hover .site-nav-rocket-art {
-    transform: rotate(-38deg) translate(3px, 0);
+  .site-nav-rocket:hover .site-nav-rocket-fly {
+    translate: 3px 0;
+  }
+  .site-nav-rocket:hover .site-nav-rocket-plume {
+    scale: 1.35 1;
   }
 }
+
+/* Turned so "right" is the way it flies. */
 .site-nav-rocket-art {
   position: relative;
   display: block;
   width: 44px;
   aspect-ratio: 280 / 80;
   transform: rotate(-38deg);
-  transition: transform 0.35s var(--site-press);
 }
-.site-nav-rocket-art img {
+.site-nav-rocket-fly {
+  position: absolute;
+  inset: 0;
+  transition: translate 0.35s var(--site-press);
+  animation: site-rocket-hover 2.6s ease-in-out infinite alternate;
+}
+.site-nav-rocket-fly > img {
   position: absolute;
   max-width: none;
 }
@@ -255,26 +273,130 @@ body:has([data-site-chrome]) .site-header {
   inset: 0;
   width: 100%;
   height: 100%;
+  animation: site-rocket-rumble 0.14s linear infinite;
 }
-/* The plume breathes from the engine bells (x = 46 of the hull's 280). */
+/* The plume breathes from the engine bells, and every 5 s it revs. */
 .site-nav-rocket-plume {
   left: 0;
   top: 25%;
   width: calc(100% * 90 / 280);
   height: 50%;
   transform-origin: 84.4% 50%;
-  animation: site-plume 0.16s ease-in-out infinite alternate;
+  transition: scale 0.25s var(--site-press);
+  animation:
+    site-plume 0.16s ease-in-out infinite alternate,
+    site-rocket-rev 5s ease-in-out 2s infinite;
 }
+/* The trail it leaves on launch: a streak behind the engines, grown from
+   nothing, fading toward its tail. */
+.site-nav-rocket-trail {
+  position: absolute;
+  right: 92%;
+  top: 50%;
+  width: 260px;
+  height: 3px;
+  margin-top: -1.5px;
+  border-radius: 999px;
+  background: linear-gradient(to left, #fff, rgb(255 255 255 / 0));
+  transform-origin: 100% 50%;
+  transform: scaleX(0);
+  opacity: 0;
+}
+
+.site-nav-rocket[data-launching] {
+  animation: site-rocket-recoil 0.5s var(--site-press);
+}
+.site-nav-rocket[data-launching] .site-nav-rocket-fly {
+  animation: site-rocket-launch 0.56s cubic-bezier(0.55, 0, 0.8, 0.2) forwards;
+}
+.site-nav-rocket[data-launching] .site-nav-rocket-plume {
+  animation: site-plume 0.08s ease-in-out infinite alternate;
+  scale: 2.2 1.3;
+}
+.site-nav-rocket[data-launching] .site-nav-rocket-trail {
+  animation: site-rocket-trail 0.56s ease-in forwards;
+}
+
 @keyframes site-plume {
   to {
     transform: scaleX(0.82);
   }
 }
+@keyframes site-rocket-hover {
+  from {
+    transform: translateX(-1.5px);
+  }
+  to {
+    transform: translateX(1.5px);
+  }
+}
+@keyframes site-rocket-rumble {
+  0%,
+  100% {
+    transform: none;
+  }
+  50% {
+    transform: translateY(0.4px);
+  }
+}
+@keyframes site-rocket-rev {
+  0%,
+  88%,
+  100% {
+    scale: 1 1;
+  }
+  92% {
+    scale: 1.8 1.25;
+  }
+  96% {
+    scale: 1.3 1.1;
+  }
+}
+/* Wind up (a short pull back), then away, fast, up and out of the corner. */
+@keyframes site-rocket-launch {
+  0% {
+    transform: none;
+  }
+  18% {
+    transform: translateX(-5px);
+  }
+  100% {
+    transform: translateX(340px);
+  }
+}
+@keyframes site-rocket-trail {
+  0%,
+  18% {
+    transform: scaleX(0);
+    opacity: 0;
+  }
+  40% {
+    opacity: 1;
+  }
+  100% {
+    transform: scaleX(1);
+    opacity: 0.85;
+  }
+}
+@keyframes site-rocket-recoil {
+  0% {
+    transform: none;
+  }
+  20% {
+    transform: scale(0.88);
+  }
+  60% {
+    transform: scale(1.06);
+  }
+  100% {
+    transform: none;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
+  .site-nav-rocket-fly,
+  .site-nav-rocket-hull,
   .site-nav-rocket-plume {
     animation: none;
-  }
-  .site-nav-rocket-art {
     transition: none;
   }
 }
