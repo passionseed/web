@@ -206,6 +206,79 @@ body:has([data-site-chrome]) .site-header {
   }
 }
 
+/* The desktop button to SHIFT High is its rocket in the white circle (white
+   is the one ask): it
+   climbs a little when pointed at and gives when pressed. The circle shows
+   on desktop only (the phone has the menu circle in that corner). */
+.site-shell .shift-button.site-nav-rocket {
+  display: none;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  justify-content: center;
+  color: var(--site-accent-ink);
+  background: #fff;
+  box-shadow: 0 8px 24px -12px rgb(0 0 0 / 0.6);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  transition: transform 0.18s var(--site-press);
+}
+.site-nav-rocket::before {
+  display: none;
+}
+@media (min-width: 768px) {
+  .site-shell .shift-button.site-nav-rocket {
+    display: inline-flex;
+  }
+}
+@media (hover: hover) {
+  .site-shell .shift-button.site-nav-rocket:hover {
+    background: #ece8f2;
+  }
+  .site-nav-rocket:hover .site-nav-rocket-art {
+    transform: rotate(-38deg) translate(3px, 0);
+  }
+}
+.site-nav-rocket-art {
+  position: relative;
+  display: block;
+  width: 44px;
+  aspect-ratio: 280 / 80;
+  transform: rotate(-38deg);
+  transition: transform 0.35s var(--site-press);
+}
+.site-nav-rocket-art img {
+  position: absolute;
+  max-width: none;
+}
+.site-nav-rocket-hull {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* The plume breathes from the engine bells (x = 46 of the hull's 280). */
+.site-nav-rocket-plume {
+  left: 0;
+  top: 25%;
+  width: calc(100% * 90 / 280);
+  height: 50%;
+  transform-origin: 84.4% 50%;
+  animation: site-plume 0.16s ease-in-out infinite alternate;
+}
+@keyframes site-plume {
+  to {
+    transform: scaleX(0.82);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-nav-rocket-plume {
+    animation: none;
+  }
+  .site-nav-rocket-art {
+    transition: none;
+  }
+}
+
 /* The white pill beside the desktop links, the same height as the glass. */
 .site-shell .shift-button.site-lead.site-nav-cta {
   min-height: 48px;

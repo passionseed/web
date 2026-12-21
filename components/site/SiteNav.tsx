@@ -123,6 +123,22 @@ function MenuIcon() {
  * shows the links in a second pill. The button asks for whatever leads right
  * now (lib/content/home-lead.ts), worked out on the server.
  */
+/**
+ * SHIFT High's own rocket, climbing, as the desktop button to it (Big,
+ * 2026-12-21: "just show the rocket"). The same drawing as the /shift-high
+ * hero: the hull, with its plume breathing at the engines.
+ */
+function NavRocket() {
+  return (
+    <span aria-hidden="true" className="site-nav-rocket-art">
+      {/* eslint-disable-next-line @next/next/no-img-element -- tiny fixed art, already sized WebP */}
+      <img src="/shift-high/scene/rocket-plume.webp" alt="" className="site-nav-rocket-plume" />
+      {/* eslint-disable-next-line @next/next/no-img-element -- tiny fixed art, already sized WebP */}
+      <img src="/shift-high/scene/rocket-body.webp" alt="" className="site-nav-rocket-hull" />
+    </span>
+  );
+}
+
 export function SiteNav({ cta }: { cta: LeadCta }) {
   const user = useSignedInUser();
   const pathname = usePathname() ?? "/";
@@ -196,7 +212,17 @@ export function SiteNav({ cta }: { cta: LeadCta }) {
               <AccountLink user={user} />
             </li>
           </ul>
-          <LeadButton cta={cta} label={cta.short} location="site_nav" className="site-lead site-nav-cta" />
+          {cta.kind === "shift-high" ? (
+            <LeadButton
+              cta={cta}
+              label={cta.label}
+              icon={<NavRocket />}
+              location="site_nav"
+              className="site-nav-rocket"
+            />
+          ) : (
+            <LeadButton cta={cta} label={cta.short} location="site_nav" className="site-lead site-nav-cta" />
+          )}
         </div>
 
         <button
