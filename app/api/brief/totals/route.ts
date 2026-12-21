@@ -4,8 +4,9 @@
  * Asked for by Angpao on 21 Dec 2026. The brief's server (on CSII) calls this every time a
  * brief opens. It answers with totals only: never a name, contact, slip or any row.
  *
- *   SHIFT High students in: sign-ups marked paid or free. Elemental winners who join free
- *     count the same as paid (Angpao, 21 Dec 2026).
+ *   SHIFT High students in: sign-ups marked paid or free, plus every sign-up from the Request
+ *     for Winners winners' form that isn't marked declined. Winners join free, so they count
+ *     the same as paid without staff marking each one (Angpao, 21 Dec 2026).
  *   SHIFT paid registrations per round: applications with a payment recorded (paid_at).
  *
  * Needs `Authorization: Bearer <BRIEF_TOTALS_TOKEN>`. Without that env var the route is off (503).
@@ -18,7 +19,8 @@ import { createAdminClient } from "@/utils/supabase/admin";
 export const dynamic = "force-dynamic";
 
 const NO_STORE = { "Cache-Control": "no-store" };
-const SHIFT_HIGH_IN_STATUSES = ["paid", "free"] as const;
+// PostgREST "or": paid or free, or a winners' form sign-up that staff haven't declined.
+const SHIFT_HIGH_IN = "status.in.(paid,free),and(form_name.eq.winner,status.neq.declined)";
 
 function allowed(header: string | null, expected: string): boolean {
   const match = /^Bearer\s+(\S+)$/.exec(header ?? "");
@@ -42,7 +44,7 @@ export async function GET(request: Request) {
     const shiftHigh = await db
       .from("shift_high_interest")
       .select("id", { count: "exact", head: true })
-      .in("status", [...SHIFT_HIGH_IN_STATUSES]);
+      .or(SHIFT_HIGH_IN);
     if (shiftHigh.error) throw shiftHigh.error;
 
     const shift = await Promise.all(
