@@ -28,7 +28,7 @@ import {
   updateTeam,
 } from "@/lib/supabase/shift-high-teams";
 import { roleFor } from "@/lib/supabase/whiteboards";
-import { canEdit } from "@/lib/whiteboard/core";
+import { canManage } from "@/lib/whiteboard/core";
 import { createServiceRoleClient } from "@/utils/supabase/server";
 
 /**
@@ -45,7 +45,7 @@ const SIGN_IN = "ล็อกอินก่อนนะ";
 const NO_TEAM = "คุณยังไม่มีทีม";
 const IN_OTHER_TEAM = "คุณอยู่ในทีมอื่นแล้ว ออกจากทีมเดิมก่อน";
 const BAD_BOARD_LINK = "ลิงก์บอร์ดไม่ถูก ก๊อปลิงก์จากแถบที่อยู่ของบอร์ดมาวาง";
-const BOARD_NOT_MINE = "เปิดบอร์ดนี้ไม่ได้ ต้องเป็นคนที่แก้บอร์ดได้ก่อน";
+const BOARD_NOT_MINE = "ผูกได้เฉพาะคนที่สร้างบอร์ดนี้ ให้เพื่อนที่สร้างบอร์ดเป็นคนผูก";
 const MENTORS_ONLY = "เฉพาะเมนเทอร์";
 const uuid = z.string().uuid();
 
@@ -66,10 +66,13 @@ async function guarded(run: () => Promise<TeamActionResult>): Promise<TeamAction
   }
 }
 
-/** Checks the caller may draw on the board (owner or editor). Admins without a seat on it may not attach it. */
+/**
+ * Only the board's owner may attach it: attaching makes every team member (anyone holding the
+ * team's invite link) an editor of the board, which is the owner's call, not an editor's.
+ */
 async function mayAttach(boardId: string, userId: string): Promise<boolean> {
   const role = await roleFor(boardId, { id: userId, name: "", avatarUrl: null, isAdmin: false });
-  return Boolean(role && canEdit(role));
+  return Boolean(role && canManage(role));
 }
 
 async function attach(teamId: string, boardId: string): Promise<TeamActionResult> {

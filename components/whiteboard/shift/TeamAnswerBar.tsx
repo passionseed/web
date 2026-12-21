@@ -116,7 +116,7 @@ export function TeamAnswerBar({
     setSending(true);
     try {
       // Pictures in the answer must reach the board's files before a mentor opens it.
-      await saveNow();
+      if (!(await saveNow())) throw new Error("บอร์ดยังบันทึกไม่ได้ รอสักครู่แล้วกดส่งอีกครั้ง");
       const elements = api
         .getSceneElements()
         .filter((el) => picked.has(el.id))
@@ -165,7 +165,7 @@ export function TeamAnswerBar({
         </div>
       )}
 
-      <div className="pointer-events-none fixed inset-x-0 top-16 z-[7] flex flex-col items-center gap-2 px-4">
+      <div className="pointer-events-none fixed inset-x-0 top-16 z-[7] flex flex-col items-center gap-2 px-4 md:top-3">
         <div
           role="status"
           className="wb-quest-pill pointer-events-auto flex max-w-[min(680px,100%)] items-center gap-2 rounded-full py-1.5 pl-3 pr-1.5 text-sm"

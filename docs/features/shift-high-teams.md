@@ -44,7 +44,8 @@ one. A team in the black hole is drawn parked in a black hole beside its station
 - **The lasso** catches every live element whose middle is inside the loop, then whatever must go
   with it: a note's words (and the note a caught word sits in), the rest of a group, everything in a
   caught frame. Excalidraw 0.18 has no lasso of its own, so the loop is our overlay.
-- **Board access:** attaching a board needs the attacher to be its owner or an editor. Attaching,
+- **Board access:** only the board's owner may attach it, because attaching hands edit rights to
+  everyone holding the team's invite link. Attaching,
   and joining a team that has a board, makes every member an editor of the board (viewers are raised;
   owners and editors are left alone). Leaving a team does not remove anyone from the board.
 - **Onboarding:** `/shift-high` pages skip the onboard gate in `utils/supabase/proxy.ts`, like

@@ -12,7 +12,6 @@ import { finished, formatWhen, latestAnswer, type Submission } from "@/lib/shift
 import { getShiftHighViewer } from "@/lib/shift-high/viewer";
 import { listSubmissions, memberIds, teamForUser } from "@/lib/supabase/shift-high-teams";
 import { getViewer, listBoards, profilesById } from "@/lib/supabase/whiteboards";
-import { canEdit } from "@/lib/whiteboard/core";
 import { createServiceRoleClient } from "@/utils/supabase/server";
 
 export const metadata: Metadata = {
@@ -28,6 +27,11 @@ const STATUS: Record<Submission["status"], string> = {
   returned: "พี่ส่งกลับ",
   withdrawn: "ส่งใหม่แทนแล้ว",
 };
+
+/** First name only: students are minors (as on /shift-high/u/[id]). */
+function firstName(name: string | undefined): string {
+  return name?.trim().split(/\s+/)[0] || "สมาชิก";
+}
 
 /** The team's own page: who is in it, its board, where its ship is, and what mentors said (PS-343). */
 export default async function Page() {
@@ -45,7 +49,7 @@ export default async function Page() {
   const db = createServiceRoleClient();
   const [team, boardViewer] = await Promise.all([teamForUser(db, viewer.userId), getViewer()]);
   const boards: BoardOption[] = boardViewer
-    ? (await listBoards(boardViewer)).filter((b) => canEdit(b.role)).map((b) => ({ id: b.id, title: b.title }))
+    ? (await listBoards(boardViewer)).filter((b) => b.role === "owner").map((b) => ({ id: b.id, title: b.title }))
     : [];
 
   if (!team) {
@@ -133,7 +137,7 @@ export default async function Page() {
               ) : (
                 <span className={s.avatar} aria-hidden />
               )}
-              {people[id]?.name ?? "สมาชิก"}
+              {firstName(people[id]?.name)}
             </li>
           ))}
         </ul>

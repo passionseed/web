@@ -55,7 +55,7 @@ export function BoardPicker({ boards, value, onChange }: { boards: BoardOption[]
     <>
       {boards.length > 0 && (
         <label className={s.field}>
-          <span>ไวท์บอร์ดของทีม</span>
+          <span>ไวท์บอร์ดของทีม (บอร์ดที่คุณสร้าง)</span>
           <select className={m.input} value={known ? value : ""} onChange={(e) => onChange(e.target.value)}>
             <option value="">เลือกบอร์ด หรือวางลิงก์ด้านล่าง</option>
             {boards.map((b) => (

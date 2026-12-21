@@ -155,7 +155,11 @@ export async function joinTeam(client: SupabaseClient, teamId: string, userId: s
   if (countError) throw countError;
   if ((count ?? 0) >= MAX_MEMBERS) return "full";
   const { error } = await client.from("shift_high_team_members").insert({ team_id: teamId, user_id: userId });
-  if (error?.code === "23505") return "other-team";
+  if (error?.code === "23505") {
+    // Joined somewhere in the meantime: a double tap on this team's link, or another team.
+    const now = await client.from("shift_high_team_members").select("team_id").eq("user_id", userId).maybeSingle();
+    return (now.data as { team_id: string } | null)?.team_id === teamId ? "already" : "other-team";
+  }
   if (error) throw error;
   return "joined";
 }

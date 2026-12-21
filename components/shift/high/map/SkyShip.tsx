@@ -79,7 +79,7 @@ export function SkyDock({ sky, station, name, danger = false }: { sky: Sky; stat
 /** The black hole's middle: below and left of the station's planet, on the side away from its words and moons. */
 export function holePoint(home: Pick<SkyPlanet, "x" | "y" | "r">) {
   const ro = orbitRadius(home) * 0.707 + 6;
-  return { x: round1(Math.max(HOLE_R + 6, home.x - ro - 4)), y: round1(home.y + ro + 10) };
+  return { x: round1(Math.max(HOLE_R + 10, home.x - ro - 4)), y: round1(home.y + ro + 26) };
 }
 
 const HOLE_R = 24;
@@ -99,10 +99,10 @@ function BlackHoleDock({ home, name }: { home: Pick<SkyPlanet, "x" | "y" | "r" |
       <circle className={s.holeGlow} cx={at.x} cy={at.y} r={HOLE_R + 10} />
       <ellipse className={s.holeDisc} cx={at.x} cy={at.y} rx={HOLE_R + 8} ry={(HOLE_R + 8) * 0.34} transform={`rotate(-18 ${at.x} ${at.y})`} />
       <circle className={s.holeCore} cx={at.x} cy={at.y} r={HOLE_R * 0.62} />
-      <g transform={`translate(${at.x + HOLE_R * 0.7} ${at.y - HOLE_R * 0.55}) rotate(130)`}>
+      <g transform={`translate(${at.x + HOLE_R * 1.05} ${at.y + HOLE_R * 0.15}) rotate(165)`}>
         <ShipUse length={DOCK_W * 0.72} />
       </g>
-      <g transform={`translate(${tagX} ${at.y + HOLE_R + 12})`}>
+      <g transform={`translate(${tagX} ${at.y + HOLE_R + 6})`}>
         <rect className={s.dockTag} width={tagW} height={22} rx={11} />
         <text className={s.dockName} x={tagW / 2} y={15.5} textAnchor="middle">
           {label}
