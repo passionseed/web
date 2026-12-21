@@ -185,56 +185,6 @@ function LoopArt() {
  * The danger zone is a black hole: a team that is stuck parks its ship there, and the mentors see
  * it. The disc turns, and the rocket circles it, being pulled in.
  */
-/** Turns its children round (0, 0), once per `dur` seconds; still for readers who ask for less motion. */
-function Turn({ dur, children }: { dur: number; children: ReactNode }) {
-  const still = useStill();
-  return (
-    <g>
-      {!still && <animateTransform attributeName="transform" type="rotate" from="0 0 0" to="360 0 0" dur={`${dur}s`} repeatCount="indefinite" />}
-      {children}
-    </g>
-  );
-}
-
-function BlackHoleArt() {
-  const arms = [0, 72, 144, 216, 288];
-  return (
-    <svg viewBox="-170 -150 340 300" className="w-full max-w-[36vw]" aria-hidden="true">
-      <defs>
-        <radialGradient id="deck-hole-disc">
-          <stop offset="0.34" stopColor="#ff8a1f" stopOpacity="0" />
-          <stop offset="0.42" stopColor="#ffd34d" stopOpacity="0.95" />
-          <stop offset="0.58" stopColor="#ff6b5b" stopOpacity="0.55" />
-          <stop offset="1" stopColor="#6b1fd1" stopOpacity="0" />
-        </radialGradient>
-      </defs>
-      <circle r={140} fill="url(#deck-hole-disc)" />
-      <Turn dur={6}>
-        {arms.map((turn) => (
-          <path key={turn} d="M0 -52 C 46 -60, 92 -30, 118 18" transform={`rotate(${turn})`} fill="none" stroke="#ffd34d" strokeOpacity={0.55} strokeWidth={4} strokeLinecap="round" />
-        ))}
-      </Turn>
-      <Turn dur={3}>
-        {arms.map((turn) => (
-          <path key={turn} d="M0 -50 C 30 -56, 60 -40, 76 -8" transform={`rotate(${turn + 36})`} fill="none" stroke="#fff" strokeOpacity={0.45} strokeWidth={2.5} strokeLinecap="round" />
-        ))}
-      </Turn>
-      <circle r={50} fill="#000" />
-      <circle r={52} fill="none" stroke="#ffd34d" strokeWidth={2.5} />
-      <text y={-124} textAnchor="middle" fill={DANGER} fontSize={22} fontWeight={600}>
-        หลุมดำ
-      </text>
-      <Turn dur={9}>
-        <g transform="translate(0 -96)">
-          <g className={d.float}>
-            <ShipUse length={70} />
-          </g>
-        </g>
-      </Turn>
-    </svg>
-  );
-}
-
 /**
  * The team's whiteboard: notes on a board, and the lasso that draws itself round one of them to
  * send it in as the station's answer.
@@ -275,26 +225,34 @@ function WhiteboardArt() {
   );
 }
 
-const MOVE_PATH = "M95 200 C 170 200, 230 120, 320 95";
-
 /**
- * Every ship waits at the first station; a mentor's check pops, then the rocket flies to the next
- * planet.
+ * Real phone screens of the team board and map (PS-343 build, test team only, no students), fanned
+ * out left to right in the order a team meets them.
  */
-function MoveArt() {
+function Phones({ shots }: { shots: { src: string; alt: string }[] }) {
+  const tilt = shots.length === 1 ? [0] : shots.map((_, i) => (i - (shots.length - 1) / 2) * 4);
   return (
-    <svg viewBox="0 0 400 300" className="w-full max-w-[40vw]" aria-hidden="true">
-      <path d={MOVE_PATH} fill="none" stroke="rgba(255,255,255,0.3)" strokeDasharray="2 9" strokeWidth={3} strokeLinecap="round" />
-      <Body id="earth" x={80} y={210} r={58} />
-      <Body id="jupiter" x={330} y={90} r={44} />
-      <g className={d.pop} style={{ animationDelay: "0.35s" }}>
-        <circle cx={262} cy={205} r={24} fill={ACCENT} />
-        <path d="M250 205 l8 9 l16 -18" fill="none" stroke="#01062b" strokeWidth={5} strokeLinecap="round" strokeLinejoin="round" />
-      </g>
-      <FlyingShip path={MOVE_PATH} from={0.2} to={0.82} wait={0.8} fly={1} length={120} still={<Ship x={205} y={160} length={120} turn={-28} />} />
-    </svg>
+    <div className="flex items-center justify-center">
+      {shots.map((shot, i) => (
+        <div
+          key={shot.src}
+          className="overflow-hidden rounded-[2vh] border-[3px] border-white/20 shadow-2xl"
+          style={{ transform: `rotate(${tilt[i]}deg) translateY(${i % 2 ? -2 : 2}vh)`, marginLeft: i ? "-3vw" : 0, zIndex: i }}
+        >
+          <Image src={shot.src} alt={shot.alt} width={390} height={844} className={`${shots.length === 1 ? "h-[72vh]" : "h-[58vh]"} w-auto`} />
+        </div>
+      ))}
+    </div>
   );
 }
+
+const MOVE_SHOTS = [
+  { src: "/shift-high/orientation/05-lasso-confirm.webp", alt: "วาดวงรอบคำตอบบนไวท์บอร์ดทีม แล้วกดส่ง" },
+  { src: "/shift-high/orientation/06-waiting-for-mentor.webp", alt: "คำตอบรอพี่ๆ ตรวจ" },
+  { src: "/shift-high/orientation/08b-map-ship-docked.webp", alt: "ยานของทีมไปจอดที่สถานีต่อไปบนแผนที่" },
+];
+
+const HOLE_SHOT = [{ src: "/shift-high/orientation/09-black-hole.webp", alt: "ยานของทีมติดอยู่ที่หลุมดำบนแผนที่" }];
 
 function PhoneShot() {
   return (
@@ -447,7 +405,7 @@ const SLIDES: { id: string; body: ReactNode }[] = [
             />
           </>
         }
-        art={<MoveArt />}
+        art={<Phones shots={MOVE_SHOTS} />}
       />
     ),
   },
@@ -467,7 +425,7 @@ const SLIDES: { id: string; body: ReactNode }[] = [
             <Line muted>เปิดบนแผนที่ 4 ม.ค. ก่อนหน้านั้นบอกพี่ในห้องทีมได้เลย</Line>
           </>
         }
-        art={<BlackHoleArt />}
+        art={<Phones shots={HOLE_SHOT} />}
       />
     ),
   },
