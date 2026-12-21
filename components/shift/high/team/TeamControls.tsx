@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 
-import { attachMyBoard, leaveMyTeam, updateMyTeam } from "@/app/shift-high/team/actions";
+import { attachMyBoard, leaveMyTeam, makeMyTeamBoard, updateMyTeam } from "@/app/shift-high/team/actions";
 import m from "@/components/shift/high/map/map.module.css";
 import { PROJECT_MAX, TEAM_NAME_MAX } from "@/lib/shift-high/teams";
 
@@ -117,6 +117,31 @@ export function AttachBoard({ boards, hasBoard }: { boards: BoardOption[]; hasBo
       </div>
       {error && <p className={m.error}>{error}</p>}
     </form>
+  );
+}
+
+/** For a team without a board: make its fresh whiteboard now. */
+export function MakeTeamBoard() {
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  return (
+    <div className={s.row}>
+      <button
+        type="button"
+        className={`${m.btn} ${m.small}`}
+        disabled={pending}
+        onClick={() =>
+          start(async () => {
+            setError(null);
+            const result = await makeMyTeamBoard();
+            if (!result.ok) setError(result.error);
+          })
+        }
+      >
+        {pending ? "กำลังสร้างบอร์ด" : "สร้างไวท์บอร์ดของทีม"}
+      </button>
+      {error && <p className={m.error}>{error}</p>}
+    </div>
   );
 }
 

@@ -6,7 +6,7 @@ import { ShiftHighShell } from "@/components/shift/high/map/ShiftHighShell";
 import { CreateTeamForm, type BoardOption } from "@/components/shift/high/team/CreateTeamForm";
 import { DangerToggle } from "@/components/shift/high/team/DangerToggle";
 import s from "@/components/shift/high/team/team.module.css";
-import { AttachBoard, EditTeam, InviteLink, LeaveTeam } from "@/components/shift/high/team/TeamControls";
+import { AttachBoard, EditTeam, InviteLink, LeaveTeam, MakeTeamBoard } from "@/components/shift/high/team/TeamControls";
 import { SHIP_RULE, stationByN } from "@/lib/content/shift-high";
 import { finished, formatWhen, latestAnswer, type Submission } from "@/lib/shift-high/teams";
 import { getShiftHighViewer } from "@/lib/shift-high/viewer";
@@ -47,18 +47,26 @@ export default async function Page() {
   }
 
   const db = createServiceRoleClient();
-  const [team, boardViewer] = await Promise.all([teamForUser(db, viewer.userId), getViewer()]);
-  const boards: BoardOption[] = boardViewer
-    ? (await listBoards(boardViewer)).filter((b) => b.role === "owner").map((b) => ({ id: b.id, title: b.title }))
-    : [];
+  const team = await teamForUser(db, viewer.userId);
 
   if (!team) {
     return (
-      <ShiftHighShell tab="team" title="สร้างทีม" lead="เพื่อนในทีมมีลิงก์ชวนแล้ว? เปิดลิงก์นั้นเลย ไม่ต้องสร้างใหม่" showMentor={viewer.isMentor}>
-        <CreateTeamForm boards={boards} />
+      <ShiftHighShell
+        tab="team"
+        title="สร้างทีม"
+        lead="สร้างทีมแล้วได้ไวท์บอร์ดของทีมทันที เพื่อนในทีมมีลิงก์ชวนแล้ว? เปิดลิงก์นั้นเลย ไม่ต้องสร้างใหม่"
+        showMentor={viewer.isMentor}
+      >
+        <CreateTeamForm />
       </ShiftHighShell>
     );
   }
+
+  // Only for the small "use a board you already made" option.
+  const boardViewer = await getViewer();
+  const boards: BoardOption[] = boardViewer
+    ? (await listBoards(boardViewer)).filter((b) => b.role === "owner" && b.id !== team.whiteboardId).map((b) => ({ id: b.id, title: b.title }))
+    : [];
 
   const [ids, answers, board] = await Promise.all([
     memberIds(db, team.id),
@@ -122,11 +130,6 @@ export default async function Page() {
       </section>
 
       <section className={s.section}>
-        <h2 className={s.h}>หลุมดำ</h2>
-        <DangerToggle on={Boolean(team.dangerSince)} note={team.dangerNote} />
-      </section>
-
-      <section className={s.section}>
         <h2 className={s.h}>คนในทีม</h2>
         <ul className={s.members}>
           {ids.map((id) => (
@@ -142,20 +145,29 @@ export default async function Page() {
           ))}
         </ul>
         <InviteLink path={`/shift-high/team/join/${team.inviteToken}`} />
+        <p className={s.soft}>เพื่อนกดลิงก์ ล็อกอิน แล้วเข้าทีมและวาดบนบอร์ดทีมได้เลย</p>
+      </section>
+
+      <section className={s.section}>
+        <h2 className={s.h}>หลุมดำ</h2>
+        <DangerToggle on={Boolean(team.dangerSince)} note={team.dangerNote} />
       </section>
 
       <section className={s.section}>
         <h2 className={s.h}>ไวท์บอร์ดของทีม</h2>
         {board ? (
-          <p className={m.p}>
-            <Link href={`/whiteboard/${board.id}`} style={{ color: "inherit" }}>
-              {board.title}
+          <div className={s.row}>
+            <Link className={`${m.btn} ${m.small}`} href={`/whiteboard/${board.id}`}>
+              เปิด {board.title}
             </Link>
-          </p>
+          </div>
         ) : (
-          <p className={s.soft}>ยังไม่ได้ผูกบอร์ด ใช้บอร์ดที่ทีมทำไว้ใน passionseed.org/whiteboard</p>
+          <MakeTeamBoard />
         )}
-        <AttachBoard boards={boards} hasBoard={Boolean(board)} />
+        <details className={s.more}>
+          <summary>หรือใช้บอร์ดที่คุณสร้างไว้แล้วแทน</summary>
+          <AttachBoard boards={boards} hasBoard={false} />
+        </details>
       </section>
 
       <section className={s.section}>

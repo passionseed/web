@@ -27,7 +27,7 @@ import {
   teamForUser,
   updateTeam,
 } from "@/lib/supabase/shift-high-teams";
-import { roleFor } from "@/lib/supabase/whiteboards";
+import { createBoard, roleFor } from "@/lib/supabase/whiteboards";
 import { canManage } from "@/lib/whiteboard/core";
 import { createServiceRoleClient } from "@/utils/supabase/server";
 
@@ -84,7 +84,20 @@ async function attach(teamId: string, boardId: string): Promise<TeamActionResult
   return { ok: true, teamId };
 }
 
-export async function createMyTeam(input: { name: string; project?: string; board?: string }): Promise<TeamActionResult> {
+/** Makes a fresh board for the team, owned by `ownerId` and named after the team, and links it. */
+async function newTeamBoard(teamId: string, teamName: string, ownerId: string): Promise<void> {
+  const boardId = await createBoard({ id: ownerId, name: "", avatarUrl: null, isAdmin: false }, teamName);
+  const db = createServiceRoleClient();
+  await updateTeam(db, teamId, { whiteboardId: boardId });
+  await shareBoardWithTeam(db, boardId, await memberIds(db, teamId));
+}
+
+/**
+ * Makes a team with its own fresh whiteboard (Big, 21 Dec: "just create a new board at team page
+ * and invite friends there"). Friends join through the team's invite link, which also lets them
+ * draw on the board.
+ */
+export async function createMyTeam(input: { name: string; project?: string }): Promise<TeamActionResult> {
   return guarded(async () => {
     const viewer = await getShiftHighViewer();
     if (!viewer) return fail(SIGN_IN);
@@ -92,17 +105,30 @@ export async function createMyTeam(input: { name: string; project?: string; boar
     if (!name) return fail(`ตั้งชื่อทีม ไม่เกิน ${TEAM_NAME_MAX} ตัวอักษร`);
     const project = input.project?.trim() ? cleanLine(input.project, PROJECT_MAX) : null;
     if (input.project?.trim() && !project) return fail(`เล่าโปรเจกต์ได้ไม่เกิน ${PROJECT_MAX} ตัวอักษร`);
-    const boardId = input.board?.trim() ? boardIdFrom(input.board) : null;
-    if (input.board?.trim() && !boardId) return fail(BAD_BOARD_LINK);
-    if (boardId && !(await mayAttach(boardId, viewer.userId))) return fail(BOARD_NOT_MINE);
 
     const db = createServiceRoleClient();
     const team = await createTeam(db, { name, project, createdBy: viewer.userId });
     if (!team) return fail(IN_OTHER_TEAM);
-    if (boardId) {
-      const attached = await attach(team.id, boardId);
-      if (!attached.ok) return { ok: false, error: `สร้างทีมแล้ว แต่${attached.error}` };
+    try {
+      await newTeamBoard(team.id, name, viewer.userId);
+    } catch (error) {
+      // The team stands; the team page offers to make the board again.
+      console.error("SHIFT High team board failed:", error);
     }
+    return { ok: true, teamId: team.id };
+  });
+}
+
+/** For a team without a board (it failed, or it was deleted): make a fresh one. */
+export async function makeMyTeamBoard(): Promise<TeamActionResult> {
+  return guarded(async () => {
+    const viewer = await getShiftHighViewer();
+    if (!viewer) return fail(SIGN_IN);
+    const db = createServiceRoleClient();
+    const team = await teamForUser(db, viewer.userId);
+    if (!team) return fail(NO_TEAM);
+    if (team.whiteboardId) return { ok: true, teamId: team.id };
+    await newTeamBoard(team.id, team.name, viewer.userId);
     return { ok: true, teamId: team.id };
   });
 }

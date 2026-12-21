@@ -7,8 +7,8 @@ whiteboard, and its ship moves on only when a mentor approves the answer (Big, 2
 
 | Who | Where | What |
 |---|---|---|
-| A student | `/shift-high/team` | Makes a team (name, one line on the project), attaches the board the team made on `/whiteboard`, copies the invite link for the team's Discord room |
-| A teammate | `/shift-high/team/join/<token>` | Joins with their own PassionSeed account. Signed out, the page sends them to log in and back. One team per person, at most 8 per team |
+| A student | `/shift-high/team` | Makes a team (name, one line on the project). The team's whiteboard is made with it (owned by the maker, named after the team). Copies the invite link for the team's Discord room. Using a board the maker already made is a small secondary option |
+| A teammate | `/shift-high/team/join/<token>` | Joins with their own PassionSeed account and becomes an editor of the team board: the invite link is the one way in, no board share link needed. Signed out, the page sends them to log in and back. One team per person, at most 8 per team |
 | The team | its whiteboard | The bar at the top names the station and its question. **ส่งคำตอบ** opens the lasso: draw a loop round the answer, the board selects what it caught (shift-click adds or removes), **ส่ง** sends a copy. Sending again replaces an answer still waiting |
 | A mentor | `/shift-high/mentor/teams` | Teams in the black hole first, then answers waiting (oldest first) with the station's "cleared" checklist and a drawing of the answer, then every team. **ผ่าน** moves the ship one station on; **ส่งกลับ** needs a note, which the whole team reads on its board and team page |
 | The team | `/shift-high/team`, map | Parks its ship in the black hole (หลุมดำ) when stuck or pivoting, with an optional line on what it is stuck on. Approving an answer, or a mentor's **พาออกจากหลุมดำ**, takes it out |

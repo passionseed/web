@@ -35,3 +35,5 @@
 .table th { color: var(--soft); font-weight: 500; font-size: 13px; }
 .table a { color: var(--ink); }
 .danger { color: var(--ember); font-weight: 600; }
+.more { margin-top: 14px; }
+.more summary { color: var(--soft); font-size: 14px; cursor: pointer; }

@@ -10,11 +10,10 @@ import s from "./team.module.css";
 
 export type BoardOption = { id: string; title: string };
 
-/** Makes a team. The board the team made on /whiteboard can be attached now or later. */
-export function CreateTeamForm({ boards }: { boards: BoardOption[] }) {
+/** Makes a team; the server makes the team's whiteboard with it. */
+export function CreateTeamForm() {
   const [name, setName] = useState("");
   const [project, setProject] = useState("");
-  const [board, setBoard] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
@@ -24,7 +23,7 @@ export function CreateTeamForm({ boards }: { boards: BoardOption[] }) {
         e.preventDefault();
         start(async () => {
           setError(null);
-          const result = await createMyTeam({ name, project, board });
+          const result = await createMyTeam({ name, project });
           if (!result.ok) setError(result.error);
         });
       }}
@@ -37,7 +36,6 @@ export function CreateTeamForm({ boards }: { boards: BoardOption[] }) {
         <span>ทีมกำลังทำอะไร (เล่าสั้นๆ ไว้ก่อน แก้ทีหลังได้)</span>
         <input className={m.input} value={project} onChange={(e) => setProject(e.target.value)} maxLength={PROJECT_MAX} />
       </label>
-      <BoardPicker boards={boards} value={board} onChange={setBoard} />
       <div className={s.row}>
         <button className={m.btn} type="submit" disabled={pending || !name.trim()}>
           {pending ? "กำลังสร้าง" : "สร้างทีม"}
@@ -55,7 +53,7 @@ export function BoardPicker({ boards, value, onChange }: { boards: BoardOption[]
     <>
       {boards.length > 0 && (
         <label className={s.field}>
-          <span>ไวท์บอร์ดของทีม (บอร์ดที่คุณสร้าง)</span>
+          <span>บอร์ดที่คุณสร้างไว้</span>
           <select className={m.input} value={known ? value : ""} onChange={(e) => onChange(e.target.value)}>
             <option value="">เลือกบอร์ด หรือวางลิงก์ด้านล่าง</option>
             {boards.map((b) => (
