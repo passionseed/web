@@ -146,3 +146,8 @@ __pycache__/
 
 # Local public-site screenshots and frame timings
 output/site-check/
+
+# Cloudflare spike (OpenNext) build output
+.open-next/
+.wrangler/
+.dev.vars*
