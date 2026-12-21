@@ -33,13 +33,13 @@ export function HomeHero({ lead, winners, now = new Date() }: { lead: HomeLead; 
           </div>
         )}
         <div className="home-hero-offer">
-          <p className="max-w-md text-base leading-relaxed text-white/90 lg:text-lg">
+          <p className="max-w-md text-base leading-relaxed home-soft lg:text-lg">
             <Wordmark className="text-[1.08em]" /> <Phrases text={HOME_HERO.lede} />
           </p>
           <p className="mt-4 text-[17px] font-semibold leading-snug lg:text-xl">
             <Phrases text={offer.name} />
           </p>
-          <p className="mt-1 text-base text-white/90">
+          <p className="mt-1 text-base home-soft">
             {offer.facts.join(" · ")}
           </p>
           <LeadButton cta={leadCta(lead, "home", "hero")} location="home_hero" className="site-lead mt-5 w-full sm:w-auto" />

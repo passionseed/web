@@ -10,24 +10,26 @@
    `pnpm check:scroll` fails a page that drops frames on a fast fling. */
 
 :root {
-  /* SHIFT High's night (Big, 2026-12-21: "shift high theme" for the whole
-     site, "not just black"). Page and text: deep blue night, white words. */
-  --site-ink: #070b22;
-  --site-ink-raised: #10152e;
-  --site-paper: #ffffff;
-  --site-muted: #c9c8d2;
+  /* SHIFT High's calm night, after a design review (2026-12-21): neutral
+     near-black, no saturated blue, one cool accent. Ratios are WCAG, against
+     the surface each colour sits on. */
+  --site-ink: #080811; /* page */
+  --site-ink-raised: #14141c; /* cards, 1.09:1 on the page: a step, not a box */
+  --site-raised: #252630; /* controls inside a card */
+  --site-paper: #f5f5f7; /* text, 16.8:1 on a card */
+  --site-secondary: #c8c9d2; /* body under a heading, 11.1:1 */
+  --site-muted: #999baa; /* captions, 5.45:1 even on a control */
   --site-hair: rgba(255, 255, 255, 0.1);
+  --site-panel: #14141c;
 
-  /* Panels: near-black, a hairline, like SHIFT High's cards and the map's sheets. */
-  --site-panel: rgba(13, 12, 18, 0.94);
+  /* The one accent: icons, the chosen channel, progress, link arrows. */
+  --site-accent: #9ebcff; /* 9.7:1 on a card */
+  --site-accent-ink: #10111a; /* text on the accent, 9.9:1 */
+  --site-rim: #9ebcff;
 
-  /* The one warm accent, from the planet's rim: icons, numbers, underlines. */
-  --site-accent: #ff8fb0;
-  --site-rim: #ff4d7a;
-
-  /* Kept so older pages still compile; the amber is now the white pill. */
-  --site-amber: #ff8fb0;
-  --site-amber-hover: #ffa9c3;
+  /* Kept so older pages still compile. */
+  --site-amber: #9ebcff;
+  --site-amber-hover: #b9cfff;
 
   /* Spot colours for drawings only. */
   --site-orange: #ff6c2f;
@@ -57,19 +59,14 @@
   background: var(--site-ink) url("/shift-high/scene/stars.webp") 0 0 / 420px 420px;
 }
 
-/* A card: a window onto the night (Big, 2026-12-21: "raised night", "subtle
-   but intentional"; no rims). One step lighter than the page, the same stars
-   faintly through it, a 1 px lit top edge, and a tight 16 px corner that
-   everything inside nests into (pictures 10 px, pills round). */
+/* A card: one step lighter than the page, nothing else (Big, 2026-12-21:
+   "subtle but intentional"; no rims, no outlines). 16 px corners that the
+   pictures inside nest into at 10 px. */
 .site-card {
   --card-r: 16px;
   position: relative;
   border-radius: var(--card-r);
-  background:
-    linear-gradient(rgb(14 20 51 / 0.9), rgb(14 20 51 / 0.9)),
-    url("/shift-high/scene/stars.webp") 0 0 / 420px 420px,
-    #0e1433;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06);
+  background: var(--site-ink-raised);
   padding: 1.5rem 1.25rem;
 }
 @media (min-width: 1024px) {
@@ -89,42 +86,12 @@
   font-weight: 600;
   line-height: 1.45;
 }
-/* The icon sits on a small tile of the accent, cornered like the card. */
 .site-card-title > svg {
   flex: none;
-  box-sizing: content-box;
-  width: 1.1rem;
-  height: 1.1rem;
-  margin-top: 0.15em;
-  padding: 0.45rem;
-  border-radius: 9px;
+  width: 1.3rem;
+  height: 1.3rem;
+  margin-top: 0.4em;
   color: var(--site-accent);
-  background: rgb(255 143 176 / 0.12);
-}
-
-/* Home's cards count down the page in the bottom corner, in the serif. */
-.site-chapters {
-  counter-reset: site-chapter;
-}
-.site-chapters .site-card {
-  counter-increment: site-chapter;
-}
-.site-chapters .site-card::after {
-  content: "0" counter(site-chapter);
-  position: absolute;
-  right: 1.25rem;
-  bottom: 1.1rem;
-  font-family: var(--site-font-serif);
-  font-size: 1.25rem;
-  line-height: 1;
-  color: rgb(255 255 255 / 0.28);
-  pointer-events: none;
-}
-@media (min-width: 1024px) {
-  .site-chapters .site-card::after {
-    right: 2rem;
-    bottom: 1.75rem;
-  }
 }
 
 /* A page in the site look (including not-found at any address) never shows
@@ -437,7 +404,7 @@ body:has([data-site-chrome]) .site-header {
   border-radius: 999px;
   font-size: 1.1rem;
   font-weight: 600;
-  color: #121018;
+  color: var(--site-accent-ink);
   background: #fff;
   box-shadow: none;
   transition:

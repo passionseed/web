@@ -42,10 +42,10 @@
   padding-block: 12px;
 }
 .home-muted {
-  color: rgba(255, 255, 255, 0.6);
+  color: var(--site-muted);
 }
 .home-soft {
-  color: rgba(255, 255, 255, 0.78);
+  color: var(--site-secondary);
 }
 .home-link {
   display: inline-flex;
@@ -70,24 +70,14 @@
   }
 }
 
-/* SHIFT High's first screen without the rocket: deep blue night, a dark
-   corner top left and a cobalt bloom top right, stars over it, settling into
-   the page's near-black. Painted once; it scrolls with the page. */
-.home-hero {
-  background:
-    url("/shift-high/scene/stars.webp") 0 0 / 420px 420px,
-    radial-gradient(85% 60% at 0% 0%, rgba(1, 3, 36, 0.8), rgba(1, 3, 36, 0) 70%),
-    radial-gradient(60% 38% at 100% 0%, rgba(14, 58, 255, 0.5), rgba(14, 58, 255, 0) 70%),
-    linear-gradient(to bottom, #01062b, #01062b 55%, var(--site-ink));
-}
-.home-hero-title {
-  text-shadow: 0 1px 18px rgba(1, 6, 50, 0.5);
+/* The hint under the pile is a plain caption, not a sticky note. */
+.home-page .pathlab-note {
+  all: unset;
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--site-muted);
 }
 
-/* The last ask: the hero's cobalt bloom again, rising from the bottom. */
-.home-finale {
-  background: radial-gradient(70% 55% at 50% 100%, rgba(14, 58, 255, 0.4), rgba(14, 58, 255, 0) 70%);
-}
 .home-hero-grid {
   display: grid;
   padding-top: 84px;
@@ -96,8 +86,16 @@
 .home-hero-pile {
   margin-top: 28px;
 }
+/* On phones the offer and the button come straight under the headline;
+   the pile is the proof under them. */
 .home-hero-offer {
-  margin-top: 14px;
+  order: 2;
+  margin-top: 18px;
+}
+.home-hero-pile {
+  order: 3;
+  margin-inline: auto;
+  width: 87%;
 }
 /* Short phones: a smaller pile keeps the button on the first screen. */
 @media (max-width: 639px) and (max-height: 700px) {
@@ -105,11 +103,7 @@
     padding-top: 72px;
   }
   .home-hero-pile {
-    margin-inline: 34px;
     margin-top: 20px;
-  }
-  .home-hero-offer {
-    margin-top: 4px;
   }
 }
 @media (min-width: 1024px) {
@@ -127,9 +121,10 @@
   }
   .home-hero-offer {
     grid-area: 2 / 1;
-    margin-top: 110px;
+    margin-top: 28px;
   }
   .home-hero-pile {
+    width: 87%;
     grid-area: 1 / 2 / 3 / 3;
     align-self: start;
     margin-top: 6px;
@@ -163,10 +158,10 @@
   align-items: center;
   justify-content: center;
   border-radius: 2px;
-  background: #f6f0e0;
+  background: #ddd9cf;
   color: #2b2620;
   text-align: center;
-  box-shadow: inset 0 0 0 7px #f6f0e0, inset 0 0 0 8.5px #b08a3c, inset 0 0 0 11px #f6f0e0, inset 0 0 0 11.7px #b08a3c, 2px 4px 7px rgba(0, 0, 0, 0.35);
+  box-shadow: inset 0 0 0 7px #ddd9cf, inset 0 0 0 8.5px #b08a3c, inset 0 0 0 11px #ddd9cf, inset 0 0 0 11.7px #b08a3c, 2px 4px 7px rgba(0, 0, 0, 0.35);
 }
 .home-cert-title {
   font-family: var(--font-noto-serif-thai), serif;
@@ -200,7 +195,7 @@
   overflow: hidden;
   aspect-ratio: 16 / 9;
   border-radius: 10px;
-  background: #05070f;
+  background: #05050a;
 }
 .home-tv-static {
   position: absolute;
@@ -226,8 +221,9 @@
   justify-content: center;
   gap: 6px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
-  color: rgba(255, 255, 255, 0.85);
+  background: var(--site-raised);
+  color: var(--site-secondary);
+  font-size: 1rem;
   font-size: 0.9375rem;
   font-weight: 600;
   transition:
@@ -239,16 +235,10 @@
   transform: scale(0.96);
   transition-duration: 0.08s;
 }
-.home-tv-light {
-  width: 7px;
-  height: 7px;
-  flex-shrink: 0;
-  border-radius: 99px;
-}
-/* The channel on air: the white pill. */
+/* The channel on air: the accent. White pills are only for signing up. */
 .home-tv-key[aria-checked="true"] {
-  background: #fff;
-  color: #121018;
+  background: var(--site-accent);
+  color: var(--site-accent-ink);
 }
 
 /* ---------- The film ---------- */
@@ -270,7 +260,7 @@
   scroll-snap-type: x proximity;
   scrollbar-width: none;
   background-color: #050406;
-  background-image: repeating-linear-gradient(90deg, #cfc6b4 0 10px, #050406 10px 22px), repeating-linear-gradient(90deg, #cfc6b4 0 10px, #050406 10px 22px);
+  background-image: repeating-linear-gradient(90deg, #34353f 0 10px, #050406 10px 22px), repeating-linear-gradient(90deg, #34353f 0 10px, #050406 10px 22px);
   background-position: 0 7px, 0 calc(100% - 7px);
   background-repeat: repeat-x;
   background-size: 100% 8px;
@@ -313,23 +303,23 @@
   text-align: center;
 }
 .home-steps li {
-  border-top: 3px solid rgba(255, 255, 255, 0.14);
+  border-top: 3px solid var(--site-raised);
   padding-top: 6px;
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--site-muted);
 }
 .home-steps li[data-on="true"] {
-  border-color: var(--site-rim);
-  color: #fff;
+  border-color: var(--site-accent);
+  color: var(--site-paper);
 }
 .home-sheet {
   position: relative;
   display: flex;
-  height: 318px;
+  height: 286px;
   align-items: stretch;
   gap: 16px;
   padding: 18px 16px 18px 22px;
   border-radius: 3px;
-  background: #f5efe0;
+  background: #ddd9cf;
   color: #17151c;
   box-shadow: 4px 12px 16px -10px rgba(0, 0, 0, 0.8);
 }
@@ -342,7 +332,7 @@
 }
 .home-sticky {
   padding: 0.7rem 0.9rem 0.8rem;
-  background: #ffe27a;
+  background: #f5f5f7;
   color: #2b2620;
   font-family: var(--font-iannnnn-cow), var(--font-bai-jamjuree), sans-serif;
   font-size: 1.375rem;
@@ -352,7 +342,7 @@
   animation: home-stick 260ms cubic-bezier(0.2, 0.8, 0.3, 1) 120ms both;
 }
 .home-sticky[data-second="true"] {
-  background: #ffb0d6;
+  background: #ebe8e0;
   rotate: 2.5deg;
   animation-delay: 340ms;
 }
@@ -421,7 +411,7 @@
   margin-top: 0.25rem;
   font-size: 1rem;
   line-height: 1.7;
-  color: rgba(255, 255, 255, 0.78);
+  color: var(--site-secondary);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -124,7 +124,7 @@ export function CertificatePile({ winner }: { winner: HomeWinner }) {
           />
         )}
       </div>
-      <p className="mt-4 flex min-h-11 items-center justify-center gap-2 text-center text-[15px]" aria-live="polite">
+      <p className="mt-4 flex min-h-11 items-center justify-center gap-2 text-center text-base" aria-live="polite">
         {left > 0 ? (
           <span className="pathlab-note">{HOME_HERO.hint}</span>
         ) : (

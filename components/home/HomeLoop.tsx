@@ -5,7 +5,6 @@ import { Phrases } from "@/components/about/Phrases";
 import { HOME_LOOP } from "@/lib/content/home";
 import { shiftHighHref } from "@/lib/content/home-lead";
 import { LoopToy } from "./LoopToy";
-import { MarginNote } from "./MarginNote";
 import { meetingLine } from "./offer";
 
 /** What SHIFT High does to a project, as something to press. */
@@ -27,9 +26,6 @@ export function HomeLoop() {
               {HOME_LOOP.link}
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
-            <div className="mt-4 hidden lg:block">
-              <MarginNote>{HOME_LOOP.note}</MarginNote>
-            </div>
           </div>
           <div className="mt-6 lg:mt-0">
             <LoopToy />

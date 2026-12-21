@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { ArrowRight } from "lucide-react";
 
 import { HOME_GALLERY } from "@/lib/content/home";
-import { winnerColor, winnerHref, winnerImage, type HomeWinner } from "@/lib/content/home-winners";
+import { winnerHref, winnerImage, type HomeWinner } from "@/lib/content/home-winners";
 
 /** Long enough to read as changing channel, short enough not to wait for. */
 const STATIC_MS = 180;
@@ -71,22 +71,18 @@ export function WinnerTv({ winners }: { winners: readonly HomeWinner[] }) {
               onKeyDown={(e) => onKeyDown(e, i)}
               className="home-tv-key"
             >
-              {/* A light only on the element keys, where its colour means something. */}
-              {w.prize.startsWith("รางวัลธาตุ") && (
-                <span aria-hidden="true" className="home-tv-light" style={{ backgroundColor: winnerColor(w) }} />
-              )}
               {w.key}
             </button>
           ))}
         </div>
       </div>
       <div className="mt-5 min-h-[168px] lg:mt-0" aria-live="polite">
-        <p className="text-[15px] font-semibold" style={{ color: winnerColor(winner) }}>
+        <p className="home-soft text-base font-semibold">
           {winner.prize}
         </p>
         <h3 className="mt-1 text-2xl font-semibold leading-snug lg:text-[32px]">{winner.project}</h3>
         <p className="mt-1 text-base leading-relaxed">{winner.what}</p>
-        <p className="home-muted mt-1 text-[15px]">ทีม {winner.team}</p>
+        <p className="home-muted mt-1 text-base">ทีม {winner.team}</p>
         <Link href={winnerHref(winner)} className="home-link mt-1">
           {HOME_GALLERY.open}
           <ArrowRight className="h-4 w-4" aria-hidden="true" />

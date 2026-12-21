@@ -59,7 +59,7 @@ export function HomeGallery({ gallery }: { gallery: Gallery }) {
       </div>
       <FilmStrip />
       <div className="home-wrap flex flex-wrap items-center justify-between gap-x-8">
-        <p className="home-muted text-[15px]">
+        <p className="home-muted text-base">
           <Phrases text={HOME_GALLERY.photos} />
         </p>
         <Link href={GALLERY_PATH} className="home-link">
