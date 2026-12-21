@@ -395,3 +395,84 @@
   font-variant-numeric: tabular-nums;
   color: var(--accent);
 }
+
+/* ---- The pay page's strip (RfwPayStage): flat space, a planet's edge, the map's brand rocket ---- */
+
+.stage {
+  background: #09080d;
+}
+
+.stageArt {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  height: 100%;
+  width: auto;
+  overflow: visible;
+}
+
+@media (min-width: 640px) {
+  .stageArt {
+    right: 8%;
+  }
+}
+
+/* The rocket the picture points at: drawn once, its own flicker switched off. */
+.stageShipDef {
+  overflow: visible;
+}
+
+.stageShipDef * {
+  animation: none !important;
+}
+
+.stageShip {
+  transform-box: view-box;
+}
+
+/* Waiting on the pad: a slow, small bob. */
+.wait {
+  animation: bob 2.8s ease-in-out infinite alternate;
+}
+
+/* The slip is in: up and out of the frame, gathering speed. */
+.launch {
+  animation: launch 1.5s cubic-bezier(0.55, 0, 0.8, 0.2) forwards;
+}
+
+.away {
+  transform: translateY(-420px);
+  opacity: 0;
+}
+
+@keyframes bob {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes launch {
+  0% {
+    transform: translateY(0);
+  }
+  12% {
+    transform: translateY(4px);
+  }
+  100% {
+    transform: translateY(-420px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wait {
+    animation: none;
+  }
+  .launch {
+    animation: none;
+    transform: translateY(-420px);
+    opacity: 0;
+  }
+}
