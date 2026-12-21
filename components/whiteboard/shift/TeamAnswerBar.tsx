@@ -1,7 +1,7 @@
 "use client";
 
 import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
-import { Lasso, RefreshCw, Send, X } from "lucide-react";
+import { Lasso, RefreshCw, Send, Wrench, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -12,6 +12,7 @@ import type { BoardTeam } from "@/lib/supabase/shift-high-teams";
 
 import { useViewportTick } from "../useViewportTick";
 import { StationDrawer } from "./StationDrawer";
+import { StationToolsPanel } from "./StationToolsPanel";
 import { boardApi } from "../useWhiteboardSync";
 
 /**
@@ -56,6 +57,8 @@ export function TeamAnswerBar({
   // ดูเพิ่ม: the journey and this station's sheet, in a drawer over the board.
   const [drawer, setDrawer] = useState(false);
   const closeDrawer = useCallback(() => setDrawer(false), []);
+  const [tools, setTools] = useState(false);
+  const closeTools = useCallback(() => setTools(false), []);
   const [loop, setLoop] = useState<{ x: number; y: number }[]>([]);
   const drawing = useRef(false);
   // While choosing, the bar follows the board's selection.
@@ -232,6 +235,17 @@ export function TeamAnswerBar({
               >
                 ดูเพิ่ม
               </button>
+              <button
+                type="button"
+                onClick={() => setTools(true)}
+                aria-expanded={tools}
+                aria-label="เครื่องมือสถานีนี้"
+                title="เครื่องมือสถานีนี้"
+                className="wb-quest-option inline-flex shrink-0 items-center gap-1 rounded-full p-1.5 text-xs sm:px-2 sm:py-1"
+              >
+                <Wrench className="h-3.5 w-3.5" aria-hidden />
+                <span className="hidden sm:inline">เครื่องมือ</span>
+              </button>
               {ahead && (
                 // Working ahead: the waiting answer can still be updated from its chip.
                 <button
@@ -318,7 +332,8 @@ export function TeamAnswerBar({
           </div>
         )}
       </div>
-      <StationDrawer open={drawer} onClose={closeDrawer} station={team.station} focus={target} shipSeed={team.shipSeed} />
+      <StationDrawer open={drawer} onClose={closeDrawer} station={team.station} focus={target} shipSeed={team.shipSeed} coach={team.coach} />
+      <StationToolsPanel api={api} open={tools} onClose={closeTools} station={target} coach={team.coach} />
     </>
   );
 }

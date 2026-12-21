@@ -8,7 +8,7 @@ import { getShiftHighViewer } from "@/lib/shift-high/viewer";
 import { mapTeamOf } from "@/lib/shift-high/teams";
 import { listGrants } from "@/lib/supabase/shift-high-skills";
 import { publicTeamShips } from "@/lib/shift-high/teamShips";
-import { listTeamShipRows, teamForUser, teamShipSeed } from "@/lib/supabase/shift-high-teams";
+import { coachTeamFor, listTeamShipRows, teamForUser, teamShipSeed } from "@/lib/supabase/shift-high-teams";
 import { createServiceRoleClient } from "@/utils/supabase/server";
 
 export const metadata: Metadata = {
@@ -33,7 +33,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
     db && viewer
       ? await Promise.all([teamForUser(db, viewer.userId), listGrants(db, viewer.userId), listTeamShipRows(db)])
       : [null, [], []];
-  const mapTeam = mapTeamOf(team, team && db ? await teamShipSeed(db, team.id) : 0);
+  const [shipSeed, coach] = team && db ? await Promise.all([teamShipSeed(db, team.id), coachTeamFor(db, team)]) : [0, null];
+  const mapTeam = mapTeamOf(team, shipSeed);
+  if (mapTeam) mapTeam.coach = coach;
   // Only id, name, station and rocket seed of the other teams reach the browser.
   const others = publicTeamShips(shipRows, team?.id ?? null);
   return (
