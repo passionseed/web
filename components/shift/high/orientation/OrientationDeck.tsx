@@ -197,10 +197,10 @@ function Phones({ shots }: { shots: { src: string; alt: string }[] }) {
       {shots.map((shot, i) => (
         <div
           key={shot.src}
-          className="overflow-hidden rounded-[2vh] border-[3px] border-white/20 shadow-2xl"
-          style={{ transform: `rotate(${tilt[i]}deg) translateY(${i % 2 ? -2 : 2}vh)`, marginLeft: i ? "-3vw" : 0, zIndex: i }}
+          className="shrink-0 overflow-hidden rounded-[2vh] border-[3px] border-white/20 shadow-2xl"
+          style={{ transform: `rotate(${tilt[i]}deg) translateY(${i % 2 ? -2 : 2}vh)`, marginLeft: i ? "-4vw" : 0, zIndex: i }}
         >
-          <Image src={shot.src} alt={shot.alt} width={390} height={844} className={`${shots.length === 1 ? "h-[72vh]" : "h-[58vh]"} w-auto`} />
+          <Image src={shot.src} alt={shot.alt} width={390} height={844} className={`${shots.length === 1 ? "h-[72vh]" : shots.length === 2 ? "h-[60vh]" : "h-[50vh]"} w-auto max-w-none`} />
         </div>
       ))}
     </div>
@@ -224,8 +224,8 @@ const HOLE_SHOT = [{ src: "/shift-high/orientation/09-black-hole.webp", alt: "�
 
 function PhoneShot() {
   return (
-    <div className="overflow-hidden rounded-[2.2vh] border-4 border-white/15 shadow-2xl">
-      <Image src="/shift-high/orientation/map-phone.webp" alt="แผนที่ SHIFT High บนมือถือ" width={390} height={844} className="h-[72vh] w-auto" priority />
+    <div className="shrink-0 overflow-hidden rounded-[2.2vh] border-4 border-white/15 shadow-2xl">
+      <Image src="/shift-high/orientation/map-phone.webp" alt="แผนที่ SHIFT High บนมือถือ" width={390} height={844} className="h-[72vh] w-auto max-w-none" priority />
     </div>
   );
 }
