@@ -8,7 +8,7 @@ import { RFW } from "@/components/request-for-winners/facts";
 import { BeltRock, Body, BodyDefs } from "@/components/shift/high/map/Bodies";
 import { SkyDefs } from "@/components/shift/high/map/SkyScene";
 import { ShipUse } from "@/components/shift/high/map/shipArt";
-import { BELTS, MAP_INTRO, PACE, SHIP_RULE, STATIONS } from "@/lib/content/shift-high";
+import { BELTS, MAP_INTRO, STATIONS } from "@/lib/content/shift-high";
 import { bodyOf, type BodyId } from "@/lib/shift-high/bodies";
 import { ZONES } from "@/lib/shift-high/sky";
 
@@ -219,6 +219,20 @@ function ParkedArt({ danger }: { danger?: boolean }) {
   );
 }
 
+/** Every ship waits at the first station; a mentor's check sends it on to the next one. */
+function MoveArt() {
+  return (
+    <svg viewBox="0 0 400 300" className="w-full max-w-[40vw]" aria-hidden="true">
+      <path d="M95 200 C 170 200, 230 120, 320 95" fill="none" stroke="rgba(255,255,255,0.3)" strokeDasharray="2 9" strokeWidth={3} strokeLinecap="round" />
+      <Body id="earth" x={80} y={210} r={58} />
+      <Body id="jupiter" x={330} y={90} r={44} />
+      <Ship x={205} y={160} length={120} turn={-28} />
+      <circle cx={262} cy={205} r={24} fill={ACCENT} />
+      <path d="M250 205 l8 9 l16 -18" fill="none" stroke="#070b2a" strokeWidth={5} strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 function PhoneShot() {
   return (
     <div className="overflow-hidden rounded-[2.2vh] border-4 border-white/15 shadow-2xl">
@@ -267,20 +281,9 @@ const SLIDES: { id: string; body: ReactNode }[] = [
               ให้<Hi>คนจริง</Hi>ใช้
             </Big>
             <Line muted>แล้วยังทำต่อหลังจบรอบ</Line>
-            {RFW.example && (
-              <Line>
-                <Hi>{RFW.example.name}</Hi> {RFW.example.whatTh} ได้ลองกับศูนย์ดูแลจริงภายใน {RFW.example.weeks} สัปดาห์
-              </Line>
-            )}
           </>
         }
-        art={
-          RFW.example && (
-            <div className="overflow-hidden rounded-2xl border border-white/15">
-              <Image src={RFW.example.image} alt={RFW.example.name} width={910} height={550} className="h-auto w-[40vw]" />
-            </div>
-          )
-        }
+        art={<TitleArt />}
       />
     ),
   },
@@ -331,20 +334,28 @@ const SLIDES: { id: string; body: ReactNode }[] = [
     ),
   },
   {
-    id: "pace",
+    id: "move",
     body: (
       <Split
         text={
           <>
             <Big>
-              {SHIP_RULE.before}
+              ทุกทีมเริ่มที่สถานีแรก
               <br />
-              <Hi>{SHIP_RULE.em}</Hi>
+              <Hi>พร้อมกัน</Hi>
             </Big>
-            <Line muted>{PACE}</Line>
+            <Steps
+              items={[
+                "ตอบคำถามของสถานีบนไวท์บอร์ดของทีม",
+                "พี่ๆ ตรวจคำตอบ",
+                <>
+                  <Hi>ผ่าน</Hi> ยานไปสถานีต่อไป
+                </>,
+              ]}
+            />
           </>
         }
-        art={<ParkedArt />}
+        art={<MoveArt />}
       />
     ),
   },
@@ -364,8 +375,9 @@ const SLIDES: { id: string; body: ReactNode }[] = [
                 <>
                   เปิด <Hi>passionseed.org/shift-high/map</Hi>
                 </>,
-                "บอกพี่ว่าทีมยังตอบสถานีไหนไม่ได้",
-                "พี่วางยานให้ แล้วเช็กว่าเห็นยานตัวเอง",
+                <>
+                  หายานของเราที่<Hi>สถานีแรก</Hi>
+                </>,
               ]}
             />
           </>
