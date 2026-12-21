@@ -408,7 +408,7 @@ const SLIDES: { id: string; body: ReactNode }[] = [
                   เปิด <Hi className="whitespace-nowrap">passionseed.org/whiteboard</Hi>
                 </>,
                 <>
-                  คนหนึ่งในทีมกด <Hi>บอร์ดใหม่</Hi> ตั้งชื่อเป็นชื่อทีม
+                  คนหนึ่งกด <Hi>บอร์ดใหม่</Hi> ตั้งชื่อทีม
                 </>,
                 <>
                   กด <Hi>แชร์</Hi> คัดลอกลิงก์ ส่งในห้องทีมใน Discord
