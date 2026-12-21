@@ -47,9 +47,16 @@ export function UserNav({ user }: UserNavProps) {
     if (user?.id) {
       fetchProfile();
 
-      // Subscribe to profile changes
+      // Subscribe to profile changes. The channel name must be unique per
+      // mount: supabase.channel() returns the existing channel for a reused
+      // name, and adding .on() to an already-subscribed channel throws. That
+      // happens when two UserNavs are on the page, or on a quick remount
+      // before removeChannel() has finished.
+      const channelName = `profile-changes:${user.id}:${Math.random()
+        .toString(36)
+        .slice(2)}`;
       const channel = supabase
-        .channel("profile-changes")
+        .channel(channelName)
         .on(
           "postgres_changes",
           {
