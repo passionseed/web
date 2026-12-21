@@ -1,26 +1,48 @@
 "use client";
 
+import Image from "next/image";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 
 import { Wordmark } from "@/components/brand/Wordmark";
+import { RFW } from "@/components/request-for-winners/facts";
+import { BeltRock, Body, BodyDefs } from "@/components/shift/high/map/Bodies";
+import { SkyDefs } from "@/components/shift/high/map/SkyScene";
+import { ShipUse } from "@/components/shift/high/map/shipArt";
 import { BELTS, MAP_INTRO, PACE, SHIP_RULE, STATIONS } from "@/lib/content/shift-high";
+import { bodyOf, type BodyId } from "@/lib/shift-high/bodies";
+import { ZONES } from "@/lib/shift-high/sky";
 
 /**
- * The round 1 orientation, one idea per slide, read from a screen share. The map slides read the
- * map's own copy, so they never drift from /shift-high/map.
+ * The round 1 orientation, one idea per slide, read from a screen share. The pictures are the map's
+ * own art (planets, belt rocks, the rocket) and a screenshot of the live map, and the map slides read
+ * the map's own copy, so the deck never drifts from /shift-high/map.
  * Thai lines that are not map copy are DRAFTS from Big's words (21 Dec 2026), for Big to edit.
  */
 
 const ACCENT = "#f5c542";
-const MUTED = "rgba(255,255,255,0.6)";
+const MUTED = "rgba(255,255,255,0.62)";
+const DANGER = "#ff6b5b";
+
+/** The first planet of each zone, as on the map's intro: Earth, Jupiter, Uranus, Pluto. */
+const ZONE_BODIES: BodyId[] = ["earth", "jupiter", "uranus", "pluto"];
+
+const LOOP = ["คุยกับคนจริง", "สร้างแค่ชิ้นเล็กๆ", "ให้เขาลองใช้", "ดูตัวเลข 1 ตัว", "ปรับ แล้ววนใหม่"];
+
+/** What the team helps with. Mentor and framework lines are the SHIFT High page's own facts. */
+const HELP: { title: string; body?: string }[] = [
+  { title: "หาเพื่อนร่วมทีม", body: "ขาดคนเขียนโค้ด ออกแบบ หรือขาย บอกพี่ เราช่วยหาให้" },
+  { title: "หาพาร์ทเนอร์", body: "คนหรือองค์กรที่จะลองของเราจริง เราช่วยหาและแนะนำให้" },
+  ...(RFW.helpTh ?? []).slice(0, 2).map((h) => ({ title: h.title, body: h.body })),
+  { title: "กิจกรรมและ resource อื่นๆ" },
+];
 
 function Big({ children }: { children: ReactNode }) {
-  return <h2 className="text-[clamp(2.2rem,5.6vw,5.2rem)] font-bold leading-[1.2]">{children}</h2>;
+  return <h2 className="text-[clamp(2.2rem,5.4vw,5rem)] font-bold leading-[1.2]">{children}</h2>;
 }
 
 function Line({ children, muted }: { children: ReactNode; muted?: boolean }) {
   return (
-    <p className="mt-[2vh] text-[clamp(1.2rem,2.6vw,2.4rem)] leading-snug" style={muted ? { color: MUTED } : undefined}>
+    <p className="mt-[2vh] text-[clamp(1.15rem,2.4vw,2.2rem)] leading-snug" style={muted ? { color: MUTED } : undefined}>
       {children}
     </p>
   );
@@ -32,7 +54,7 @@ function Hi({ children }: { children: ReactNode }) {
 
 function Steps({ items }: { items: ReactNode[] }) {
   return (
-    <ol className="mt-[4vh] space-y-[2.2vh] text-[clamp(1.2rem,2.6vw,2.4rem)] leading-snug">
+    <ol className="mt-[4vh] space-y-[2.2vh] text-[clamp(1.15rem,2.4vw,2.2rem)] leading-snug">
       {items.map((item, i) => (
         <li key={i} className="flex gap-[1.4vw]">
           <span className="font-bold tabular-nums" style={{ color: ACCENT }}>
@@ -45,98 +67,257 @@ function Steps({ items }: { items: ReactNode[] }) {
   );
 }
 
-const ZONES = [1, 2, 3, 4] as const;
+/** Text on the left, a picture on the right; stacked on narrow screens. */
+function Split({ text, art }: { text: ReactNode; art: ReactNode }) {
+  return (
+    <div className="grid items-center gap-[4vw] md:grid-cols-[1.1fr_1fr]">
+      <div>{text}</div>
+      <div className="flex justify-center">{art}</div>
+    </div>
+  );
+}
 
-const LOOP = ["คุยกับคนจริง", "สร้างแค่ชิ้นเล็กๆ", "ให้เขาลองใช้", "ดูตัวเลข 1 ตัว", "ปรับ แล้ววนใหม่"];
+function Ship({ x, y, length, turn }: { x: number; y: number; length: number; turn: number }) {
+  return (
+    <g transform={`translate(${x} ${y}) rotate(${turn})`}>
+      <ShipUse length={length} />
+    </g>
+  );
+}
+
+function TitleArt() {
+  return (
+    <svg viewBox="0 0 400 300" className="w-full max-w-[42vw]" aria-hidden="true">
+      <path d="M40 260 C 140 230, 220 150, 330 60" fill="none" stroke="rgba(255,255,255,0.25)" strokeDasharray="2 8" strokeWidth={3} strokeLinecap="round" />
+      <Body id="earth" x={70} y={240} r={52} />
+      <Body id="jupiter" x={330} y={70} r={40} />
+      <Ship x={215} y={150} length={150} turn={-38} />
+    </svg>
+  );
+}
+
+function LoopArt() {
+  const r = 38;
+  return (
+    <div className="relative aspect-square w-[min(40vw,58vh)]">
+      <div className="absolute inset-[12%] rounded-full border-2 border-dashed" style={{ borderColor: "rgba(245,197,66,0.45)" }} />
+      <svg viewBox="-100 -100 200 200" className="absolute inset-[34%]" aria-hidden="true">
+        <Ship x={0} y={0} length={150} turn={-90} />
+      </svg>
+      {LOOP.map((step, i) => {
+        const angle = -Math.PI / 2 + (i * 2 * Math.PI) / LOOP.length;
+        return (
+          <span
+            key={step}
+            className="absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-2xl border border-white/20 bg-[#0b1036] px-[1vw] py-[0.8vh] text-[clamp(0.9rem,1.7vw,1.6rem)] font-semibold"
+            style={{ left: `${50 + r * Math.cos(angle)}%`, top: `${50 + r * Math.sin(angle)}%` }}
+          >
+            {step}
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
+function ZonesArt() {
+  const xs = [60, 190, 320, 450];
+  return (
+    <svg viewBox="0 0 510 220" className="mt-[5vh] w-full max-w-[80vw]" aria-hidden="true">
+      <path d="M60 90 H 450" stroke="rgba(255,255,255,0.3)" strokeDasharray="2 10" strokeWidth={3} strokeLinecap="round" />
+      {ZONE_BODIES.map((id, i) => (
+        <g key={id}>
+          <Body id={id} x={xs[i]} y={90} r={id === "jupiter" ? 54 : 44} />
+          <text x={xs[i]} y={185} textAnchor="middle" fill="#fff" fontSize={26} fontWeight={700}>
+            {ZONES[i].name}
+          </text>
+          {ZONES[i].gloss && (
+            <text x={xs[i]} y={212} textAnchor="middle" fill={MUTED} fontSize={17}>
+              {ZONES[i].gloss}
+            </text>
+          )}
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+function StationsArt() {
+  return (
+    <div className="mt-[4vh] grid grid-cols-2 gap-[1.6vw] md:grid-cols-4">
+      {ZONES.map((zone) => (
+        <div key={zone.n} className="rounded-2xl border border-white/15 bg-white/[0.03] p-[1.2vw]">
+          <p className="mb-[1vh] text-[clamp(0.95rem,1.5vw,1.4rem)] font-bold" style={{ color: ACCENT }}>
+            {zone.name}
+          </p>
+          {STATIONS.filter((s) => s.planet === zone.n).map((s) => {
+            const body = bodyOf(s.n);
+            return (
+              <div key={s.n} className="flex items-center gap-[0.8vw] py-[0.6vh]">
+                <svg viewBox="-60 -60 120 120" className="h-[5.2vh] w-[5.2vh] shrink-0" aria-hidden="true">
+                  {body && <Body id={body.id} x={0} y={0} r={body.id === "interstellar" ? 40 : 50} />}
+                </svg>
+                <p className="text-[clamp(0.8rem,1.3vw,1.2rem)] leading-snug">
+                  <span className="tabular-nums" style={{ color: MUTED }}>
+                    {s.n}
+                  </span>{" "}
+                  {s.question}
+                </p>
+              </div>
+            );
+          })}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function BeltsArt() {
+  return (
+    <div className="mt-[4vh] space-y-[3vh]">
+      {BELTS.map((belt) => (
+        <div key={belt.n} className="flex items-center gap-[2vw]">
+          <svg viewBox="0 0 160 60" className="h-[8vh] w-[18vh] shrink-0" aria-hidden="true">
+            {[0, 1, 2, 3, 4, 5].map((k) => (
+              <BeltRock key={k} belt={belt.n} x={14 + k * 26} y={30 + (k % 2 ? 12 : -10)} size={belt.n === 3 ? 13 : 16} turn={k * 41} variant={k} />
+            ))}
+          </svg>
+          <div>
+            <p className="text-[clamp(1.15rem,2.4vw,2.2rem)] font-semibold leading-snug">{belt.question}</p>
+            <p className="text-[clamp(0.85rem,1.3vw,1.2rem)]" style={{ color: MUTED }}>
+              {belt.place} · {belt.placeEn}
+            </p>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** A team's ship parked at its planet, the way the map shows a team's place. */
+function ParkedArt({ danger }: { danger?: boolean }) {
+  return (
+    <svg viewBox="0 0 340 260" className="w-full max-w-[36vw]" aria-hidden="true">
+      <circle
+        cx={150}
+        cy={130}
+        r={92}
+        fill="none"
+        stroke={danger ? DANGER : "rgba(255,255,255,0.28)"}
+        strokeWidth={danger ? 4 : 2}
+        strokeDasharray={danger ? "14 10" : "2 8"}
+        strokeLinecap="round"
+      />
+      <Body id="mars" x={150} y={130} r={60} />
+      {danger && (
+        <text x={150} y={22} textAnchor="middle" fill={DANGER} fontSize={22} fontWeight={700}>
+          โซนอันตราย
+        </text>
+      )}
+      <Ship x={272} y={196} length={110} turn={-150} />
+    </svg>
+  );
+}
+
+function PhoneShot() {
+  return (
+    <div className="overflow-hidden rounded-[2.2vh] border-4 border-white/15 shadow-2xl">
+      <Image src="/shift-high/orientation/map-phone.webp" alt="แผนที่ SHIFT High บนมือถือ" width={390} height={844} className="h-[72vh] w-auto" priority />
+    </div>
+  );
+}
 
 const SLIDES: { id: string; body: ReactNode }[] = [
   {
     id: "title",
     body: (
-      <>
-        <Wordmark className="text-[clamp(1.4rem,3vw,2.6rem)]" />
-        <h1 className="mt-[4vh] text-[clamp(3rem,8vw,7.5rem)] font-bold leading-[1.1]">SHIFT High รอบ 1</h1>
-        <Line>ปฐมนิเทศ · จันทร์ 21 ธ.ค.</Line>
-        <Line muted>
-          เริ่มลุยจริง <Hi>จันทร์ 4 ม.ค.</Hi>
-        </Line>
-      </>
+      <Split
+        text={
+          <>
+            <Wordmark className="text-[clamp(1.4rem,3vw,2.6rem)]" />
+            <h1 className="mt-[4vh] text-[clamp(3rem,7.4vw,7rem)] font-bold leading-[1.1]">SHIFT High รอบ 1</h1>
+            <Line>ปฐมนิเทศ · จันทร์ 21 ธ.ค.</Line>
+            <Line muted>
+              เริ่มลุยจริง <Hi>จันทร์ 4 ม.ค.</Hi>
+            </Line>
+          </>
+        }
+        art={<TitleArt />}
+      />
     ),
   },
   {
     id: "ice",
     body: (
-      <>
-        <Line muted>ทีมละ 1 นาที</Line>
-        <Big>แนะนำทีมกันหน่อย</Big>
-        <Steps
-          items={[
-            "โปรเจกต์เราคืออะไร ใน 1 ประโยค",
-            <>
-              เรื่องที่เรา<Hi>ยังไม่รู้ที่สุด</Hi>เกี่ยวกับคนใช้
-            </>,
-          ]}
-        />
-      </>
+      <h1 className="text-center text-[clamp(3.4rem,9vw,8.5rem)] font-bold">
+        Ice <Hi>breaking</Hi>
+      </h1>
     ),
   },
   {
     id: "why",
     body: (
-      <>
-        <Line muted>เป้าของรอบนี้</Line>
-        <Big>
-          ส่งของจริง
-          <br />
-          ให้<Hi>คนจริง</Hi>ใช้
-        </Big>
-        <Line muted>แล้วยังทำต่อหลังจบรอบ</Line>
-      </>
+      <Split
+        text={
+          <>
+            <Line muted>เป้าของรอบนี้</Line>
+            <Big>
+              ส่งของจริง
+              <br />
+              ให้<Hi>คนจริง</Hi>ใช้
+            </Big>
+            <Line muted>แล้วยังทำต่อหลังจบรอบ</Line>
+            {RFW.example && (
+              <Line>
+                <Hi>{RFW.example.name}</Hi> {RFW.example.whatTh} ได้ลองกับศูนย์ดูแลจริงภายใน {RFW.example.weeks} สัปดาห์
+              </Line>
+            )}
+          </>
+        }
+        art={
+          RFW.example && (
+            <div className="overflow-hidden rounded-2xl border border-white/15">
+              <Image src={RFW.example.image} alt={RFW.example.name} width={910} height={550} className="h-auto w-[40vw]" />
+            </div>
+          )
+        }
+      />
     ),
   },
   {
     id: "loop",
     body: (
+      <Split
+        text={
+          <>
+            <Line muted>startup จริงไม่ได้เดินเป็นเส้นตรง</Line>
+            <Big>
+              แต่<Hi>วนเป็นลูป</Hi>
+            </Big>
+            <Line>ทุกสัปดาห์ และพี่ๆ เห็นลูปของทุกทีม</Line>
+          </>
+        }
+        art={<LoopArt />}
+      />
+    ),
+  },
+  {
+    id: "zones",
+    body: (
       <>
-        <Line muted>startup จริงไม่ได้เดินเป็นเส้นตรง แต่วนเป็นลูป</Line>
-        <div className="mt-[5vh] flex flex-wrap items-center gap-x-[1.2vw] gap-y-[2vh] text-[clamp(1.1rem,2.4vw,2.2rem)] font-semibold">
-          {LOOP.map((step, i) => (
-            <span key={step} className="flex items-center gap-[1.2vw]">
-              <span className="rounded-2xl border border-white/20 px-[1.4vw] py-[1.2vh]">{step}</span>
-              {i < LOOP.length - 1 && <span style={{ color: ACCENT }}>→</span>}
-            </span>
-          ))}
-        </div>
-        <Line>
-          <Hi>ทุกสัปดาห์</Hi> และพี่ๆ เห็นลูปของทุกทีม
-        </Line>
+        <Big>{MAP_INTRO.steps[0].title}</Big>
+        <ZonesArt />
       </>
     ),
   },
   {
-    id: "map",
+    id: "stations",
     body: (
       <>
         <Big>
-          {MAP_INTRO.steps[0].title}
-          <br />
-          <Hi>{MAP_INTRO.steps[1].title}</Hi>
+          12 สถานี <Hi>ขาดข้อไหนก็ไปไม่รอด</Hi>
         </Big>
-        <div className="mt-[4vh] grid grid-cols-2 gap-[2vw] md:grid-cols-4">
-          {ZONES.map((zone) => (
-            <div key={zone} className="rounded-2xl border border-white/15 p-[1.4vw]">
-              {STATIONS.filter((s) => s.planet === zone).map((s) => (
-                <p key={s.n} className="py-[0.6vh] text-[clamp(0.85rem,1.4vw,1.3rem)] leading-snug">
-                  <span className="tabular-nums" style={{ color: ACCENT }}>
-                    {s.n}
-                  </span>{" "}
-                  {s.question}
-                </p>
-              ))}
-            </div>
-          ))}
-        </div>
-        <Line muted>passionseed.org/shift-high/map</Line>
+        <StationsArt />
       </>
     ),
   },
@@ -145,69 +326,91 @@ const SLIDES: { id: string; body: ReactNode }[] = [
     body: (
       <>
         <Line muted>ระหว่างทางมี 3 ด่าน เป็นจุดเช็ก ไม่ใช่กำแพง</Line>
-        <Steps items={BELTS.map((belt) => belt.question)} />
+        <BeltsArt />
       </>
     ),
   },
   {
     id: "pace",
     body: (
-      <>
-        <Big>
-          {SHIP_RULE.before}
-          <br />
-          <Hi>{SHIP_RULE.em}</Hi>
-        </Big>
-        <Line muted>{PACE}</Line>
-      </>
+      <Split
+        text={
+          <>
+            <Big>
+              {SHIP_RULE.before}
+              <br />
+              <Hi>{SHIP_RULE.em}</Hi>
+            </Big>
+            <Line muted>{PACE}</Line>
+          </>
+        }
+        art={<ParkedArt />}
+      />
     ),
   },
   {
     id: "onboard",
     body: (
-      <>
-        <Line muted>ทำกันตอนนี้เลย</Line>
-        <Big>เอายานขึ้นแผนที่</Big>
-        <Steps
-          items={[
-            <>
-              ล็อกอินที่ <Hi>passionseed.org</Hi>
-            </>,
-            <>
-              เปิด <Hi>passionseed.org/shift-high/map</Hi>
-            </>,
-            "บอกพี่ว่าทีมยังตอบสถานีไหนไม่ได้",
-            "พี่วางยานให้ แล้วเช็กว่าเห็นยานตัวเอง",
-          ]}
-        />
-      </>
+      <Split
+        text={
+          <>
+            <Line muted>ทำกันตอนนี้เลย</Line>
+            <Big>เอายานขึ้นแผนที่</Big>
+            <Steps
+              items={[
+                <>
+                  ล็อกอินที่ <Hi>passionseed.org</Hi>
+                </>,
+                <>
+                  เปิด <Hi>passionseed.org/shift-high/map</Hi>
+                </>,
+                "บอกพี่ว่าทีมยังตอบสถานีไหนไม่ได้",
+                "พี่วางยานให้ แล้วเช็กว่าเห็นยานตัวเอง",
+              ]}
+            />
+          </>
+        }
+        art={<PhoneShot />}
+      />
     ),
   },
   {
     id: "stuck",
     body: (
-      <>
-        <Big>
-          ติด = <Hi>ปกติ</Hi>
-        </Big>
-        <Line>ไอเดียไม่เวิร์ก เปลี่ยนได้ นั่นคือการ pivot</Line>
-        <Line>
-          จอดยานที่<Hi>โซนอันตราย</Hi> พี่จะเห็นแล้วเข้าไปช่วย
-        </Line>
-        <Line muted>โซนอันตรายเปิดบนแผนที่ 4 ม.ค. ก่อนหน้านั้นบอกพี่ในห้องทีมได้เลย</Line>
-      </>
+      <Split
+        text={
+          <>
+            <Big>
+              ติด = <Hi>ปกติ</Hi>
+            </Big>
+            <Line>ไอเดียไม่เวิร์ก เปลี่ยนได้ นั่นคือการ pivot</Line>
+            <Line>
+              จอดยานที่<span style={{ color: DANGER }}>โซนอันตราย</span> พี่จะเห็นแล้วเข้าไปช่วย
+            </Line>
+            <Line muted>เปิดบนแผนที่ 4 ม.ค. ก่อนหน้านั้นบอกพี่ในห้องทีมได้เลย</Line>
+          </>
+        }
+        art={<ParkedArt danger />}
+      />
     ),
   },
   {
-    id: "partners",
+    id: "help",
     body: (
       <>
         <Big>
-          ขาดเพื่อนร่วมทีม
-          <br />
-          หรืออยากได้<Hi>พาร์ทเนอร์</Hi>
+          เราช่วย<Hi>อะไร</Hi>ได้บ้าง
         </Big>
-        <Line>บอกพี่ เราช่วยหาให้</Line>
+        <div className="mt-[4vh] grid grid-cols-2 gap-[1.6vw] md:grid-cols-3">
+          {HELP.map((item) => (
+            <div key={item.title} className="rounded-2xl border border-white/15 bg-white/[0.03] p-[1.6vw]">
+              <p className="text-[clamp(1.05rem,2vw,1.9rem)] font-bold leading-snug" style={{ color: ACCENT }}>
+                {item.title}
+              </p>
+              {item.body && <p className="mt-[1vh] text-[clamp(0.85rem,1.35vw,1.25rem)] leading-snug">{item.body}</p>}
+            </div>
+          ))}
+        </div>
       </>
     ),
   },
@@ -245,10 +448,15 @@ const SLIDES: { id: string; body: ReactNode }[] = [
   {
     id: "qa",
     body: (
-      <>
-        <Big>ถามได้เลย</Big>
-        <Wordmark className="mt-[6vh] block text-[clamp(1.2rem,2.4vw,2rem)]" />
-      </>
+      <Split
+        text={
+          <>
+            <Big>ถามได้เลย</Big>
+            <Wordmark className="mt-[6vh] block text-[clamp(1.2rem,2.4vw,2rem)]" />
+          </>
+        }
+        art={<TitleArt />}
+      />
     ),
   },
 ];
@@ -285,11 +493,16 @@ export function OrientationDeck() {
 
   return (
     <main
-      className="relative flex min-h-[100dvh] cursor-pointer select-none flex-col justify-center bg-[#0b0b0c] px-[7vw] py-[8vh] text-white"
+      className="relative flex min-h-[100dvh] cursor-pointer select-none flex-col justify-center bg-[#070b2a] px-[7vw] py-[8vh] text-white"
       style={{ fontFamily: "var(--font-noto-sans-thai), var(--font-libre-franklin), sans-serif" }}
       onClick={(event) => go(event.clientX < window.innerWidth / 3 ? -1 : 1)}
     >
-      <section key={SLIDES[index].id} aria-live="polite" className="max-w-[86vw]">
+      {/* The map's shared art: the rocket symbol and the planets' clips, drawn once for every slide. */}
+      <SkyDefs />
+      <svg width="0" height="0" className="absolute" aria-hidden="true" focusable="false">
+        <BodyDefs />
+      </svg>
+      <section key={SLIDES[index].id} aria-live="polite">
         {SLIDES[index].body}
       </section>
       <div className="absolute bottom-[3vh] left-[7vw] right-[7vw] flex gap-1.5" aria-hidden>
