@@ -3,7 +3,16 @@ import type { Skill } from "./types";
 
 export * from "./types";
 export { BRANCHES, SKILLS } from "./skills";
-export { STATIONS } from "./stations";
+import { STATIONS } from "./stations";
+import type { Station } from "./types";
+
+export { STATIONS };
+
+const STATION_INDEX = new Map(STATIONS.map((station) => [station.n, station]));
+
+export function stationByN(n: number): Station | undefined {
+  return STATION_INDEX.get(n);
+}
 
 const SKILL_INDEX = new Map(SKILLS.map((skill) => [skill.id, skill]));
 

@@ -4,11 +4,13 @@ import { safeServerError } from "@/lib/security/route-guards";
 import type { BoardEl } from "@/lib/elemental/board/layout";
 import { teamFrameIdsIn } from "@/lib/elemental/board/layout";
 import { guardSave, idsToLoad } from "@/lib/elemental/board/save-guard";
+import { teamBoardLock } from "@/lib/supabase/shift-high-teams";
 import { deleteBoard, loadElements, patchBoard, removeMember } from "@/lib/supabase/whiteboards";
 import { compactElements } from "@/lib/whiteboard/compact";
 import { MAX_ELEMENTS, patchBoardSchema, stampAuthor } from "@/lib/whiteboard/core";
 import { guardBoard, readJson } from "@/lib/whiteboard/route-guard";
 import { isOverloadError, SAVE_RETRY_AFTER_S, SAVE_TIMEOUT_MS } from "@/lib/whiteboard/save-retry";
+import { createServiceRoleClient } from "@/utils/supabase/server";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -76,6 +78,13 @@ export async function DELETE(_request: Request, { params }: Params) {
   const guard = await guardBoard(id, "view");
   if (!guard.ok) return guard.response;
   try {
+    // A SHIFT High team board lives as long as its team; teammates leave it by leaving the team (PS-343).
+    const locked = await teamBoardLock(
+      createServiceRoleClient(),
+      id,
+      guard.role === "owner" ? { kind: "delete-board" } : { kind: "member", userId: guard.viewer.id },
+    );
+    if (locked) return NextResponse.json({ error: locked }, { status: 409 });
     if (guard.role === "owner") await deleteBoard(id);
     else await removeMember(id, guard.viewer.id);
     return NextResponse.json({ ok: true });

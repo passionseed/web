@@ -7,7 +7,8 @@ import { SkyMap } from "@/components/shift/high/map/SkyMap";
 import { canSeeTree } from "@/lib/shift-high/progress";
 import { getShiftHighViewer } from "@/lib/shift-high/viewer";
 import { getAdminUser } from "@/lib/supabase/admin-users";
-import { getStation, getTreeVisibility, listGrants } from "@/lib/supabase/shift-high-skills";
+import { getTreeVisibility, listGrants } from "@/lib/supabase/shift-high-skills";
+import { teamForUser } from "@/lib/supabase/shift-high-teams";
 import { createServiceRoleClient } from "@/utils/supabase/server";
 
 export const metadata: Metadata = {
@@ -38,7 +39,8 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
 
   const student = await getAdminUser(db, id);
   if (!student) notFound();
-  const [allGrants, ownStation] = await Promise.all([listGrants(db, id), getStation(db, id)]);
+  const [allGrants, team] = await Promise.all([listGrants(db, id), teamForUser(db, id)]);
+  const ownStation = team?.station ?? null;
   // Someone with the link sees levels only: never the mentors' evidence notes, who granted them, or where the ship is.
   const grants = trusted ? allGrants : allGrants.map((g) => ({ ...g, evidence: "", grantedBy: null }));
   const station = trusted ? ownStation : null;

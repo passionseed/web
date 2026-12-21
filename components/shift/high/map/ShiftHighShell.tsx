@@ -6,7 +6,7 @@ import { highAnuphan } from "@/components/shift/high/fonts";
 import s from "./map.module.css";
 
 /** "discord" is the link page: not in the tabs, so no tab is marked. */
-type Tab = "map" | "skills" | "mentor" | "discord";
+type Tab = "map" | "skills" | "mentor" | "mentor-teams" | "team" | "discord";
 
 /**
  * The frame around every SHIFT High page. The map and the skills are one sky with one control of
@@ -49,11 +49,19 @@ export function ShiftHighShell({
             </Link>
           )}
           <nav className={s.nav} aria-label="SHIFT High">
-            {tab === "mentor" && <Link href="/shift-high/map">แผนที่</Link>}
+            {(tab === "mentor" || tab === "mentor-teams" || tab === "team") && <Link href="/shift-high/map">แผนที่</Link>}
+            <Link href="/shift-high/team" aria-current={tab === "team" ? "page" : undefined}>
+              ทีมเรา
+            </Link>
             <Link href="/shift-high/curriculum">ดูทั้งหมด</Link>
             {showMentor && (
+              <Link href="/shift-high/mentor/teams" aria-current={tab === "mentor-teams" ? "page" : undefined}>
+                ตรวจคำตอบ
+              </Link>
+            )}
+            {showMentor && (
               <Link href="/shift-high/mentor" aria-current={tab === "mentor" ? "page" : undefined}>
-                เมนเทอร์
+                ให้เลเวล
               </Link>
             )}
           </nav>

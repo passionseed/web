@@ -1,0 +1,49 @@
+/* SHIFT High team pages (PS-343). Colours come from .page in map.module.css. One flat surface per
+   section, split by hairlines: no cards inside cards. */
+.section { border-top: 1px solid var(--line); padding: 18px 0 20px; }
+.section:first-of-type { border-top: 0; padding-top: 4px; }
+.h { font-size: 20px; font-weight: 600; margin: 0 0 8px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+.field { display: grid; gap: 4px; margin-top: 12px; max-width: 560px; }
+.field span { color: var(--soft); font-size: 14px; }
+.textarea { min-height: 88px; resize: vertical; }
+.members { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.member { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px 4px 4px; }
+.avatar { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; background: rgba(255, 255, 255, 0.12); }
+.station { font-size: 18px; margin: 0; }
+.station b { color: var(--gold); }
+.answers { list-style: none; padding: 0; margin: 0; display: grid; gap: 0; }
+.answer { border-top: 1px solid var(--line); padding: 12px 0; }
+.answer:first-child { border-top: 0; }
+.status { display: inline-block; font-size: 13px; font-weight: 600; border-radius: 999px; padding: 2px 10px; margin-right: 8px; border: 1px solid var(--line); }
+.status[data-status="pending"] { color: var(--soft); }
+.status[data-status="approved"] { color: #0b2a12; background: #9be7b0; border-color: transparent; }
+.status[data-status="returned"] { color: #2b1600; background: #ffd08a; border-color: transparent; }
+.note { white-space: pre-line; margin: 6px 0 0; color: var(--ink); }
+.soft { color: var(--soft); font-size: 14px; }
+.hole { display: flex; gap: 12px; align-items: flex-start; }
+.holeArt { flex: none; width: 44px; height: 44px; border-radius: 50%;
+  background: radial-gradient(circle, #000 0 42%, #1b0c33 52%, rgba(255, 138, 31, 0.55) 60%, rgba(1, 6, 43, 0) 72%); }
+.queue { list-style: none; padding: 0; margin: 0; display: grid; gap: 0; }
+.item { border-top: 1px solid var(--line); padding: 18px 0; display: grid; gap: 10px; }
+.item:first-child { border-top: 0; }
+.preview { background: #f5f5f3; border-radius: 12px; min-height: 120px; max-height: 520px; overflow: auto; display: grid; place-items: center; padding: 12px; }
+.preview svg { max-width: 100%; height: auto; }
+.cleared { margin: 0; padding-left: 20px; color: var(--soft); font-size: 14px; }
+.table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.table th, .table td { text-align: left; padding: 8px 8px 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.table th { color: var(--soft); font-weight: 500; font-size: 13px; }
+.table a { color: var(--ink); }
+.danger { color: var(--ember); font-weight: 600; }
+.more { margin-top: 14px; }
+.more summary { color: var(--soft); font-size: 14px; cursor: pointer; }
+/* The team's rocket, nose to the right, on its own row under the name. */
+.rocketWrap { display: grid; justify-items: start; gap: 6px; margin: 4px 0 8px; }
+.rocket { width: min(320px, 82vw); height: auto; overflow: visible; display: block; margin-left: 8px; }
+.roll { display: inline-flex; align-items: center; gap: 6px; }
+/* The board button is the page's main action. */
+.primary { display: flex; justify-content: center; width: 100%; max-width: 420px; text-align: center; text-decoration: none; }
+.stationRow { display: flex; gap: 12px; align-items: center; }
+.stationRow p { margin: 0; }
+.mentorNote { border-left: 2px solid var(--gold); padding: 2px 0 2px 12px; margin: 12px 0 0; }
+.mentorNote span { display: block; color: var(--soft); font-size: 13px; }

@@ -43,8 +43,11 @@ export const LEVEL_RULE = "Level up ตามสิ่งที่เราท�
 /** For signed-out readers, on the launch button that takes them to the SHIFT High payment form. */
 export const JOIN_AND_FLY = "เข้าร่วมแล้วบินไปด้วยกัน";
 
-/** How the team's station is chosen. Only for signed-in students, who have a ship to place. */
-export const SHIP_RULE = { before: "ยานของทีมจะไปจอดที่", em: "สถานีแรกที่ทีมยังตอบไม่ได้" };
+/**
+ * How the team's ship moves. Big, 21 Dec: every team starts at the first station together, answers
+ * on its team whiteboard, and moves on only when a mentor approves (PS-343). Thai DRAFT for Big.
+ */
+export const SHIP_RULE = { before: "ทุกทีมเริ่มที่สถานีแรกพร้อมกัน", em: "ตอบคำถามบนไวท์บอร์ดของทีม พี่ๆ ตรวจผ่านแล้วยานจึงไปต่อ" };
 
 /** Marks the rocket a signed-out reader sees, so it is not mistaken for their own. */
 export const SAMPLE_SHIP = "ตัวอย่าง";

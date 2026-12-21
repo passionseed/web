@@ -5,7 +5,9 @@ import { SkyMap } from "@/components/shift/high/map/SkyMap";
 import { SiteChrome } from "@/components/site/SiteChrome";
 import { PACE } from "@/lib/content/shift-high";
 import { getShiftHighViewer } from "@/lib/shift-high/viewer";
-import { getStation, listGrants } from "@/lib/supabase/shift-high-skills";
+import { mapTeamOf } from "@/lib/shift-high/teams";
+import { listGrants } from "@/lib/supabase/shift-high-skills";
+import { teamForUser, teamShipSeed } from "@/lib/supabase/shift-high-teams";
 import { createServiceRoleClient } from "@/utils/supabase/server";
 
 export const metadata: Metadata = {
@@ -19,10 +21,14 @@ export const dynamic = "force-dynamic";
 /** The two views of the one sky are these two pages; the control in the sky moves between them. */
 const VIEWS = { journey: "/shift-high/map", skills: "/shift-high/skills" };
 
-export default async function Page() {
+export default async function Page({ searchParams }: { searchParams: Promise<{ station?: string }> }) {
+  const asked = Number((await searchParams).station);
+  const openStation = Number.isInteger(asked) && asked >= 1 && asked <= 12 ? asked : null;
   const viewer = await getShiftHighViewer();
   const db = viewer ? createServiceRoleClient() : null;
-  const [station, grants] = db && viewer ? await Promise.all([getStation(db, viewer.userId), listGrants(db, viewer.userId)]) : [null, []];
+  // The ship is the team's (PS-343): it moves when a mentor approves the team's answer.
+  const [team, grants] = db && viewer ? await Promise.all([teamForUser(db, viewer.userId), listGrants(db, viewer.userId)]) : [null, []];
+  const mapTeam = mapTeamOf(team, team && db ? await teamShipSeed(db, team.id) : 0);
   return (
     <SiteChrome src="shift-high" underNav>
       <ShiftHighShell
@@ -32,7 +38,7 @@ export default async function Page() {
         showMentor={Boolean(viewer?.isMentor)}
         inSite
       >
-        <SkyMap grants={grants} station={station} signedIn={Boolean(viewer)} initialLayer="map" viewHref={VIEWS} />
+        <SkyMap grants={grants} station={mapTeam?.station ?? null} team={mapTeam} signedIn={Boolean(viewer)} initialLayer="map" viewHref={VIEWS} openStation={openStation} />
       </ShiftHighShell>
     </SiteChrome>
   );

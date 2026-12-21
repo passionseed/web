@@ -2,6 +2,7 @@ import { memo } from "react";
 import type { KeyboardEvent, PointerEvent } from "react";
 
 import { Rocket } from "@/components/request-for-winners/theme-test/Rocket";
+import type { RocketColors } from "@/lib/shift-high/rocket";
 import { BELTS, SKILLS, STATIONS, skillById } from "@/lib/content/shift-high";
 import { bodyOf } from "@/lib/shift-high/bodies";
 import { REACH_TAG, skillReach } from "@/lib/shift-high/reach";
@@ -63,11 +64,11 @@ export const NEIGHBOURS = (() => {
  * The rocket, drawn once per page in an SVG that takes no room. The ship strip and the sky both
  * point at it, because its gradients have fixed ids.
  */
-export function SkyDefs() {
+export function SkyDefs({ design }: { design?: RocketColors }) {
   return (
     <svg className={s.defs} width="0" height="0" aria-hidden="true" focusable="false">
       <defs>
-        <Rocket id={SHIP_ART_ID} className={s.shipArt} />
+        <Rocket id={SHIP_ART_ID} className={s.shipArt} design={design} idPrefix="shr-sky" />
       </defs>
     </svg>
   );
@@ -92,6 +93,8 @@ type Props = {
   sky: Sky;
   levels: Map<string, number>;
   ship: number | null;
+  /** The team parked its ship in the black hole (หลุมดำ) beside its station. */
+  danger?: boolean;
   /** The team's stage (see lib/shift-high/reach): only its core skills show their rings. */
   zone: number;
   selected: string | null;
@@ -107,7 +110,7 @@ type Props = {
  * Which station is in focus is not a prop: SkyMap writes data-focus straight onto the elements
  * marked data-station here, so scrolling never re-renders the sky.
  */
-export const SkyScene = memo(function SkyScene({ sky, levels, ship, zone, selected, here, onSelect, onFocus }: Props) {
+export const SkyScene = memo(function SkyScene({ sky, levels, ship, danger = false, zone, selected, here, onSelect, onFocus }: Props) {
   const lit = selected ? NEIGHBOURS.get(selected) : undefined;
   const isLit = (id: string) => Boolean(lit?.has(id));
   const journeyOnly = sky.moons.length === 0;
@@ -185,7 +188,7 @@ export const SkyScene = memo(function SkyScene({ sky, levels, ship, zone, select
         );
       })}
 
-      <SkyDock sky={sky} station={ship} name={here} />
+      <SkyDock sky={sky} station={ship} name={here} danger={danger} />
       {/* The near rocks. (The rocket flies in its own layer over the sky: see SkyShip.) */}
       {sky.belts.map((b) => (
         <SkyBeltFront key={b.n} box={b} />
