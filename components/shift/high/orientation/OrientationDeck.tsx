@@ -186,46 +186,6 @@ function LoopArt() {
  * it. The disc turns, and the rocket circles it, being pulled in.
  */
 /**
- * The team's whiteboard: notes on a board, and the lasso that draws itself round one of them to
- * send it in as the station's answer.
- */
-function WhiteboardArt() {
-  const notes = [
-    { x: 40, y: 50, fill: "#ffd34d", turn: -4 },
-    { x: 170, y: 40, fill: "#ff9eb5", turn: 3 },
-    { x: 100, y: 150, fill: "#8fd3ff", turn: -2 },
-  ];
-  return (
-    <svg viewBox="0 0 380 290" className="w-full max-w-[38vw]" aria-hidden="true">
-      <rect x={4} y={4} width={372} height={282} rx={18} fill="#f6f4ee" />
-      {notes.map((n, i) => (
-        <g key={i} transform={`translate(${n.x} ${n.y}) rotate(${n.turn})`}>
-          <rect width={96} height={84} rx={6} fill={n.fill} />
-          <path d="M14 26 H 80 M14 44 H 70 M14 62 H 58" stroke="#01062b" strokeOpacity={0.45} strokeWidth={5} strokeLinecap="round" />
-        </g>
-      ))}
-      <path
-        className={d.draw}
-        pathLength={1}
-        style={{ animationDelay: "0.25s" }}
-        d="M88 142 C 70 180, 92 252, 160 250 C 226 248, 236 176, 208 146 C 180 120, 116 120, 94 140"
-        fill="none"
-        stroke="#0a34f2"
-        strokeWidth={4}
-        strokeDasharray="1"
-        strokeLinecap="round"
-      />
-      <g className={d.pop} style={{ animationDelay: "0.95s" }}>
-        <rect x={232} y={206} width={112} height={48} rx={24} fill="#0a34f2" />
-        <text x={288} y={238} textAnchor="middle" fill="#fff" fontSize={22} fontWeight={600}>
-          ส่งคำตอบ
-        </text>
-      </g>
-    </svg>
-  );
-}
-
-/**
  * Real phone screens of the team board and map (PS-343 build, test team only, no students), fanned
  * out left to right in the order a team meets them.
  */
@@ -251,6 +211,13 @@ const MOVE_SHOTS = [
   { src: "/shift-high/orientation/06-waiting-for-mentor.webp", alt: "คำตอบรอพี่ๆ ตรวจ" },
   { src: "/shift-high/orientation/08b-map-ship-docked.webp", alt: "ยานของทีมไปจอดที่สถานีต่อไปบนแผนที่" },
 ];
+
+const TEAM_SHOTS = [
+  { src: "/shift-high/orientation/02-team-page.webp", alt: "หน้าทีม: ชื่อทีม ยานของทีม สมาชิก ลิงก์ชวนเพื่อน และปุ่มเปิดไวท์บอร์ดทีม" },
+  { src: "/shift-high/orientation/03-join-page.webp", alt: "หน้าลิงก์ชวนเพื่อน: เข้าทีมนี้" },
+];
+
+const BOARD_SHOT = [{ src: "/shift-high/orientation/04-board-station-bar.webp", alt: "ไวท์บอร์ดทีม แถบบนสุดบอกสถานีและปุ่มส่งคำตอบ" }];
 
 const HOLE_SHOT = [{ src: "/shift-high/orientation/09-black-hole.webp", alt: "ยานของทีมติดอยู่ที่หลุมดำบนแผนที่" }];
 
@@ -326,29 +293,32 @@ const SLIDES: { id: string; body: ReactNode }[] = [
     ),
   },
   {
-    id: "onboard",
+    id: "team",
     body: (
       <Split
         text={
           <>
             <Line muted>ทำกันตอนนี้เลย</Line>
-            <Big>เอายานขึ้นแผนที่</Big>
+            <Big>สร้างทีมก่อน</Big>
             <Steps
               items={[
                 <>
-                  ล็อกอินที่ <Hi>passionseed.org</Hi>
+                  คนหนึ่งเปิด <Hi className="whitespace-nowrap">passionseed.org/shift-high/team</Hi>
                 </>,
                 <>
-                  เปิด <Hi className="whitespace-nowrap">passionseed.org/shift-high/map</Hi>
+                  ใส่ชื่อทีม กับโปรเจกต์ 1 บรรทัด แล้วกด <Hi>สร้างทีม</Hi>
                 </>,
                 <>
-                  หายานของเราที่<Hi>สถานีแรก</Hi>
+                  กด <Hi>ก๊อปลิงก์ชวนเพื่อนเข้าทีม</Hi> ส่งในห้องทีมใน Discord
+                </>,
+                <>
+                  เพื่อนเปิดลิงก์ ล็อกอิน แล้วกด <Hi>เข้าทีมนี้</Hi>
                 </>,
               ]}
             />
           </>
         }
-        art={<PhoneShot />}
+        art={<Phones shots={TEAM_SHOTS} />}
       />
     ),
   },
@@ -358,26 +328,47 @@ const SLIDES: { id: string; body: ReactNode }[] = [
       <Split
         text={
           <>
-            <Line muted>ทำกันตอนนี้เลย</Line>
+            <Line muted>ทีมได้ไวท์บอร์ดอัตโนมัติ</Line>
             <Big>ไวท์บอร์ดของทีม</Big>
             <Steps
               items={[
                 <>
-                  เปิด <Hi className="whitespace-nowrap">passionseed.org/whiteboard</Hi>
+                  หน้าทีม กด <Hi>เปิดไวท์บอร์ดทีม</Hi>
                 </>,
                 <>
-                  คนหนึ่งกด <Hi>บอร์ดใหม่</Hi> ตั้งชื่อทีม
+                  แถบบนสุดบอกสถานีของทีม <Hi>สถานี 1 · ปัญหาคืออะไร</Hi>
                 </>,
-                <>
-                  กด <Hi>แชร์</Hi> คัดลอกลิงก์ ส่งในห้องทีมใน Discord
-                </>,
-                "ทุกคนเปิดลิงก์ แล้วลองวาดด้วยกัน",
+                "ลองวาดด้วยกันทั้งทีม",
               ]}
             />
             <Line muted>วาดวงล้อมคำตอบเพื่อส่ง เปิดใช้ 4 ม.ค.</Line>
           </>
         }
-        art={<WhiteboardArt />}
+        art={<Phones shots={BOARD_SHOT} />}
+      />
+    ),
+  },
+  {
+    id: "map",
+    body: (
+      <Split
+        text={
+          <>
+            <Line muted>แล้วมาดูแผนที่จริงกัน</Line>
+            <Big>ยานของทีมบนแผนที่</Big>
+            <Steps
+              items={[
+                <>
+                  เปิด <Hi className="whitespace-nowrap">passionseed.org/shift-high/map</Hi>
+                </>,
+                <>
+                  หายานของทีมที่<Hi>สถานีแรก</Hi>
+                </>,
+              ]}
+            />
+          </>
+        }
+        art={<PhoneShot />}
       />
     ),
   },
