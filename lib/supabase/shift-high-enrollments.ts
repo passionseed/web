@@ -43,3 +43,11 @@ export async function setEnrollment(
   if (error) throw error;
   return true;
 }
+
+/** How many students are marked unpaid; 0 while the table is missing. */
+export async function countUnpaid(client: SupabaseClient): Promise<number> {
+  const { count, error } = await client.from("shift_high_enrollments").select("user_id", { count: "exact", head: true }).eq("status", "unpaid");
+  if (error && MISSING.has(error.code ?? "")) return 0;
+  if (error) throw error;
+  return count ?? 0;
+}

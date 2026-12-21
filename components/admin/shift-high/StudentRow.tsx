@@ -42,14 +42,22 @@ export function StudentRow({ row, teams, teamRoles }: { row: StudentRowData; tea
 
   const run = (work: () => Promise<{ ok: true; message?: string } | { ok: false; error: string }>, done?: string) =>
     start(async () => {
-      const result = await work();
-      setNote(result.ok ? { ok: true, text: result.message ?? done ?? "บันทึกแล้ว" } : { ok: false, text: result.error });
+      try {
+        const result = await work();
+        setNote(result.ok ? { ok: true, text: result.message ?? done ?? "บันทึกแล้ว" } : { ok: false, text: result.error });
+      } catch {
+        setNote({ ok: false, text: "ไม่สำเร็จ ลองอีกครั้ง" });
+      }
     });
 
   return (
     <li className="space-y-3 p-3 sm:p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-        <p className="font-semibold">{row.name}</p>
+        <p className="font-semibold">
+          {row.name}
+          {/* Unpaid blocks nothing (team, board, roles all work); it only shows. */}
+          {status === "unpaid" && <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">ยังไม่จ่าย</span>}
+        </p>
         <p className="break-all text-sm text-muted-foreground">{row.email ?? "ไม่มีอีเมล"}</p>
       </div>
 
@@ -139,11 +147,15 @@ export function StudentRow({ row, teams, teamRoles }: { row: StudentRowData; tea
                 disabled={pending || query.trim().length < 2}
                 onClick={() =>
                   start(async () => {
-                    const found = await findDiscordPeople(query);
-                    if (found.ok) {
-                      setPeople(found.people);
-                      setNote(found.people.length ? null : { ok: false, text: "ไม่พบในเซิร์ฟเวอร์ ให้น้องเข้า Discord ก่อน" });
-                    } else setNote({ ok: false, text: found.error });
+                    try {
+                      const found = await findDiscordPeople(query);
+                      if (found.ok) {
+                        setPeople(found.people);
+                        setNote(found.people.length ? null : { ok: false, text: "ไม่พบในเซิร์ฟเวอร์ ให้น้องเข้า Discord ก่อน" });
+                      } else setNote({ ok: false, text: found.error });
+                    } catch {
+                      setNote({ ok: false, text: "ค้นใน Discord ไม่ได้" });
+                    }
                   })
                 }
               >
@@ -159,14 +171,14 @@ export function StudentRow({ row, teams, teamRoles }: { row: StudentRowData; tea
                       className="w-full rounded-md border px-3 py-2 text-left"
                       disabled={pending}
                       onClick={() =>
-                        start(async () => {
+                        run(async () => {
                           const result = await linkDiscord(row.id, p.id);
                           if (result.ok) {
                             setDiscordId(p.id);
                             setPeople(null);
-                            setNote({ ok: true, text: "ลิงก์ Discord แล้ว" });
-                          } else setNote({ ok: false, text: result.error });
-                        })
+                          }
+                          return result;
+                        }, "ลิงก์ Discord แล้ว")
                       }
                     >
                       <b>{p.nick ?? p.displayName ?? p.username}</b> <span className="text-muted-foreground">@{p.username}</span>

@@ -4,7 +4,7 @@ import { StudentRow, type StudentRowData } from "@/components/admin/shift-high/S
 import { requireAdmin } from "@/lib/admin/requireAdmin";
 import { isGuildMember, shiftHighRoles } from "@/lib/discord/shiftHighAdmin";
 import { DEFAULT_ADMIN_USERS_QUERY, listAdminUsers, userDisplayName } from "@/lib/supabase/admin-users";
-import { enrollmentsFor } from "@/lib/supabase/shift-high-enrollments";
+import { countUnpaid, enrollmentsFor } from "@/lib/supabase/shift-high-enrollments";
 import { listTeams, teamForUser } from "@/lib/supabase/shift-high-teams";
 import { createServiceRoleClient } from "@/utils/supabase/server";
 
@@ -34,10 +34,16 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ q
     shiftHighRoles().catch(() => ({ cohort: null, teams: [] })),
   ]);
   const users = found?.users ?? [];
-  const statuses = await enrollmentsFor(db, users.map((u) => u.id));
+  const [statuses, unpaid] = await Promise.all([
+    enrollmentsFor(db, users.map((u) => u.id)).catch(() => new Map()),
+    countUnpaid(db).catch(() => null),
+  ]);
   const rows: StudentRowData[] = await Promise.all(
     users.map(async (u) => {
-      const [discord, team] = await Promise.all([discordOf(db, u.id, u.discord_uid), teamForUser(db, u.id)]);
+      const [discord, team] = await Promise.all([
+        discordOf(db, u.id, u.discord_uid).catch(() => ({ id: null, fromLogin: false })),
+        teamForUser(db, u.id).catch(() => null),
+      ]);
       const inServer = discord.id ? await isGuildMember(discord.id).catch(() => null) : null;
       return {
         id: u.id,
@@ -60,6 +66,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ q
         title="นักเรียน SHIFT High"
         description="ค้นด้วยอีเมลที่สมัครเว็บ แล้วตั้งสถานะ ลิงก์ Discord ให้ role และใส่ทีม"
       />
+      {unpaid !== null && (
+        <p className="text-sm">
+          ยังไม่จ่าย <b>{unpaid}</b> คน <span className="text-muted-foreground">· ไม่ได้บล็อกอะไร ทีม บอร์ด และ role ใช้ได้ตามปกติ</span>
+        </p>
+      )}
       <form action="/admin/shift/high/students" className="flex gap-2">
         <input
           name="q"

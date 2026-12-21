@@ -20,13 +20,25 @@ const uuid = z.string().uuid();
 const DISCORD_ID = /^\d{15,22}$/;
 const PATH = "/admin/shift/high/students";
 
+/** Runs an action's body; any error becomes a short message on the row instead of a broken page. */
+async function safely<T extends { ok: boolean }>(work: () => Promise<T>, fallback: string): Promise<T | { ok: false; error: string }> {
+  try {
+    return await work();
+  } catch (error) {
+    console.error("SHIFT High students action failed:", error instanceof Error ? error.message : "unknown");
+    return { ok: false, error: fallback };
+  }
+}
+
 export async function setStudentStatus(userId: string, status: string): Promise<AdminResult> {
   const admin = await requireAdmin();
   if (!uuid.safeParse(userId).success || !isEnrollmentStatus(status)) return { ok: false, error: "ข้อมูลไม่ถูก" };
-  const saved = await setEnrollment(createServiceRoleClient(), { userId, status, updatedBy: admin.id });
-  if (!saved) return { ok: false, error: "ยังบันทึกสถานะไม่ได้ (รอ migration)" };
-  revalidatePath(PATH);
-  return { ok: true };
+  return safely(async () => {
+    const saved = await setEnrollment(createServiceRoleClient(), { userId, status, updatedBy: admin.id });
+    if (!saved) return { ok: false as const, error: "ยังบันทึกสถานะไม่ได้" };
+    revalidatePath(PATH);
+    return { ok: true as const };
+  }, "บันทึกสถานะไม่สำเร็จ ลองอีกครั้ง");
 }
 
 export async function findDiscordPeople(query: string): Promise<{ ok: true; people: GuildPerson[] } | { ok: false; error: string }> {
@@ -45,10 +57,12 @@ export async function findDiscordPeople(query: string): Promise<{ ok: true; peop
 export async function linkDiscord(userId: string, discordId: string): Promise<AdminResult> {
   await requireAdmin();
   if (!uuid.safeParse(userId).success || !DISCORD_ID.test(discordId)) return { ok: false, error: "ข้อมูลไม่ถูก" };
-  const { error } = await createServiceRoleClient().from("profiles").update({ discord_uid: discordId }).eq("id", userId);
-  if (error) return { ok: false, error: "บันทึกไม่สำเร็จ" };
-  revalidatePath(PATH);
-  return { ok: true };
+  return safely(async () => {
+    const { error } = await createServiceRoleClient().from("profiles").update({ discord_uid: discordId }).eq("id", userId);
+    if (error) return { ok: false as const, error: "บันทึกไม่สำเร็จ" };
+    revalidatePath(PATH);
+    return { ok: true as const };
+  }, "บันทึกไม่สำเร็จ ลองอีกครั้ง");
 }
 
 /** Gives "SHIFT High R1", and a team role ("R1 ·…") when picked. The student must be in the server already. */
@@ -70,14 +84,16 @@ export async function giveShiftHighRoles(discordId: string, teamRoleId?: string)
 export async function addStudentToTeam(userId: string, teamId: string): Promise<AdminResult> {
   await requireAdmin();
   if (!uuid.safeParse(userId).success || !uuid.safeParse(teamId).success) return { ok: false, error: "ข้อมูลไม่ถูก" };
-  const db = createServiceRoleClient();
-  const team = await teamById(db, teamId);
-  if (!team) return { ok: false, error: "ไม่พบทีมนี้" };
-  const outcome = await joinTeam(db, teamId, userId);
-  if (outcome === "other-team") return { ok: false, error: "อยู่ทีมอื่นแล้ว ให้ออกจากทีมเดิมก่อน" };
-  if (outcome === "full") return { ok: false, error: "ทีมนี้คนเต็มแล้ว" };
-  if (team.whiteboardId) await shareBoardWithTeam(db, team.whiteboardId, [userId]);
-  revalidatePath(PATH);
-  revalidatePath("/shift-high/mentor/teams");
-  return { ok: true, message: outcome === "already" ? "อยู่ทีมนี้แล้ว" : "เพิ่มเข้าทีมแล้ว" };
+  return safely(async () => {
+    const db = createServiceRoleClient();
+    const team = await teamById(db, teamId);
+    if (!team) return { ok: false as const, error: "ไม่พบทีมนี้" };
+    const outcome = await joinTeam(db, teamId, userId);
+    if (outcome === "other-team") return { ok: false as const, error: "อยู่ทีมอื่นแล้ว ให้ออกจากทีมเดิมก่อน" };
+    if (outcome === "full") return { ok: false as const, error: "ทีมนี้คนเต็มแล้ว" };
+    if (team.whiteboardId) await shareBoardWithTeam(db, team.whiteboardId, [userId]);
+    revalidatePath(PATH);
+    revalidatePath("/shift-high/mentor/teams");
+    return { ok: true as const, message: outcome === "already" ? "อยู่ทีมนี้แล้ว" : "เพิ่มเข้าทีมแล้ว" };
+  }, "ใส่ทีมไม่สำเร็จ ลองอีกครั้ง");
 }
