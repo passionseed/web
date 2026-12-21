@@ -351,7 +351,7 @@ export async function setTeamShipSeed(client: SupabaseClient, teamId: string, se
  * Board access follows the team (Big, 21 Dec: "will teammates always have access to the team's
  * board?"). Joining makes someone an editor; this is the other half: after someone leaves, it
  * takes them off the team's board. If they owned it, the member who joined earliest becomes the
- * owner, so the board stays with the team. With nobody left, it stays with them.
+ * owner, so the board stays with the team. With nobody left, it stays with them and leaves the team.
  */
 export async function leaveTeamBoard(client: SupabaseClient, boardId: string, userId: string, remaining: string[]): Promise<void> {
   const { data: board, error } = await client.from("whiteboards").select("owner_id").eq("id", boardId).maybeSingle();
@@ -363,7 +363,12 @@ export async function leaveTeamBoard(client: SupabaseClient, boardId: string, us
     return;
   }
   const heir = remaining[0];
-  if (!heir) return;
+  if (!heir) {
+    // Nobody left: the board stays with them, but it is no longer a team board.
+    const { error: unlinkError } = await client.from("shift_high_teams").update({ whiteboard_id: null }).eq("whiteboard_id", boardId);
+    if (unlinkError) throw unlinkError;
+    return;
+  }
   const { error: ownerError } = await client.from("whiteboards").update({ owner_id: heir }).eq("id", boardId).eq("owner_id", userId);
   if (ownerError) throw ownerError;
   // The owner has no member row; the old owner keeps no seat.

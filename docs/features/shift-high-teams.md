@@ -52,7 +52,8 @@ one. A team in the black hole is drawn parked in a black hole in its own patch o
   and if you owned it, the member who joined earliest becomes the owner. While a board belongs to a
   team, nobody can delete it, and a teammate can't be made a viewer or leave the board alone: the
   API answers 409 (`teamBoardLock` in `lib/supabase/shift-high-teams.ts`). The board owner can still
-  remove anyone in Share, which takes them out of the team as well, and any member can make a new
+  remove anyone in Share if they are in the team themselves; that takes the person out of the team
+  too and makes a new invite link, so the old one can't bring them back. Any member can also make a new
   invite link (**เปลี่ยนลิงก์ชวน**) so a leaked one stops working.
 - **The team's rocket:** one number, `shift_high_teams.ship_seed` (migration
   `20261221130000_shift_high_team_ship.sql`); `lib/shift-high/rocket.ts` turns it into colours for the

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { safeServerError } from "@/lib/security/route-guards";
-import { leaveTeam, teamBoardLock, teamByBoard } from "@/lib/supabase/shift-high-teams";
+import { leaveTeam, memberIds, rotateInvite, teamBoardLock, teamByBoard } from "@/lib/supabase/shift-high-teams";
 import { removeMember, setMemberRole, setQuestReviewer } from "@/lib/supabase/whiteboards";
 import { memberPatchSchema } from "@/lib/whiteboard/core";
 import { guardBoard, readJson } from "@/lib/whiteboard/route-guard";
@@ -39,7 +39,18 @@ export async function DELETE(_request: Request, { params }: Params) {
     // so board access keeps following the team and the owner can always remove someone (PS-343).
     const db = createServiceRoleClient();
     const team = await teamByBoard(db, id);
-    if (team && userId !== guard.viewer.id) await leaveTeam(db, team.id, userId);
+    if (team && userId !== guard.viewer.id) {
+      const members = await memberIds(db, team.id);
+      if (members.includes(userId)) {
+        // Only an owner who is in the team may take someone out of it.
+        if (!members.includes(guard.viewer.id)) {
+          return NextResponse.json({ error: "เอาคนออกจากทีมได้เฉพาะเจ้าของบอร์ดที่อยู่ในทีม" }, { status: 403 });
+        }
+        await leaveTeam(db, team.id, userId);
+        // A new invite link, so the old one can't bring them straight back.
+        await rotateInvite(db, team.id);
+      }
+    }
     await removeMember(id, userId);
     return NextResponse.json({ ok: true });
   } catch (error) {
