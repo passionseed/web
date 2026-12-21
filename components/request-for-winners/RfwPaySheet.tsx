@@ -4,10 +4,10 @@ import { useEffect, useRef, useState } from "react";
 
 import type { ApplyWay } from "./applyDraft";
 import { RFW } from "./facts";
-import { EL_FONT } from "@/components/hackathon/poster/elemental/brand";
 
 import { RfwApplyPanel } from "./RfwApplyPanel";
 import { RfwQuickForm } from "./RfwQuickForm";
+import s from "./sheet.module.css";
 
 /** Which form each link opens. `#apply` is the contest winner's free form: no price, no pay step. */
 const WAY_BY_HASH: Record<string, ApplyWay> = { "#pay": "pay", "#talk": "talk", "#apply": "winner" };
@@ -54,6 +54,8 @@ export function RfwPaySheet({ openOnHash = false }: { openOnHash?: boolean }) {
       setWay(fromHash);
       setUsed(true);
       if (!el.open) el.showModal();
+      // The sheet itself takes focus, not the close button, so no ring shows on a phone; Tab still reaches it.
+      window.requestAnimationFrame(() => el.focus());
       document.documentElement.style.overflow = "hidden";
     }
     return () => {
@@ -72,26 +74,18 @@ export function RfwPaySheet({ openOnHash = false }: { openOnHash?: boolean }) {
         // A tap on the backdrop lands on the dialog itself.
         if (event.target === event.currentTarget) event.currentTarget.close();
       }}
-      className="rfw-sheet m-0 mt-auto w-full max-w-none bg-transparent p-0 text-left outline-none sm:m-auto sm:max-w-[27rem]"
+      className={`${s.scope} ${s.sheet} m-0 mt-auto w-full max-w-none bg-transparent p-0 text-left outline-none sm:m-auto sm:max-w-[27rem]`}
     >
-      <style>{`.rfw-sheet::backdrop{background:rgba(6,6,16,.72)}.rfw-sheet[open]{animation:rfw-sheet .28s cubic-bezier(.22,1,.36,1)}@keyframes rfw-sheet{from{transform:translateY(32px);opacity:0}}@media (prefers-reduced-motion: reduce){.rfw-sheet[open]{animation:none}}`}</style>
-      <div className="relative max-h-[92svh] overflow-y-auto border-t-2 border-[#ffd57a] bg-[#17131d] px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-6 sm:px-8 sm:pb-8 sm:pt-8">
-        <button
-          type="button"
-          onClick={() => dialog.current?.close()}
-          aria-label="ปิด"
-          className="absolute right-2 top-2 grid h-11 w-11 place-items-center text-2xl leading-none text-[#e8e3d9] hover:text-white"
-        >
+      <div className={s.panel}>
+        <button type="button" onClick={() => dialog.current?.close()} aria-label="ปิด" className={s.close}>
           ×
         </button>
         {used &&
           (way === "winner" ? (
             // A contest winner: one free form, no price and no pay step.
-            <div style={{ fontFamily: "var(--font-bai-jamjuree), sans-serif" }}>
-              <h2 className="pr-10 text-xl text-[#faf8f4] sm:text-2xl" style={{ fontFamily: EL_FONT.display, fontWeight: 300 }}>
-                {RFW.name}
-              </h2>
-              <p className="mb-5 mt-2 text-base text-[#e8e3d9]">ฟรีสำหรับผู้ชนะการแข่งขัน ไม่ต้องจ่าย</p>
+            <div>
+              <h2 className={s.title}>{RFW.name}</h2>
+              <p className={s.lead}>ฟรีสำหรับผู้ชนะการแข่งขัน ไม่ต้องจ่าย</p>
               <RfwQuickForm way="winner" />
             </div>
           ) : (

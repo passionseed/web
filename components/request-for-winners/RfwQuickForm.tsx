@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from "react";
 
 import {
   shiftHighInterestSchema,
@@ -12,11 +12,13 @@ import { trackMetaEvent } from "@/components/shift/MetaPixel";
 import { useApplyClock } from "./applyClock";
 import { submissionId, useApplyDraft, type ApplyWay } from "./applyDraft";
 import { RFW, maybeThaiDate } from "./facts";
-import { ButtonFace, MAIN_BUTTON } from "./parts";
+import { ButtonFace } from "./parts";
 import { savedPayUrl, savePayUrl } from "./payLink";
 import { RfwDiscordJoin } from "./RfwDiscordJoin";
 import { RfwNextSteps } from "./RfwNextSteps";
 import { getRfwAttribution, trackRfw } from "./rfwTrack";
+import { SLOTS } from "./theme-test/slots";
+import s from "./sheet.module.css";
 
 /**
  * The short form, for both ways in:
@@ -41,9 +43,17 @@ const NOT_GIVEN = "-";
 
 type Status = "idle" | "sending" | "leaving" | "done" | "failed";
 
-const BODY_FONT = "var(--font-bai-jamjuree), sans-serif";
-const INPUT =
-  "mt-1.5 block min-h-12 w-full border border-[#f3efe6]/35 bg-[#0b0a10] px-4 py-2.5 text-base text-[#faf8f4] placeholder:text-[#f3efe6]/40 focus:border-[#ffd57a] focus:outline-none";
+/**
+ * Winners and finalists of any contest join free (Big, 2026-12-21). On /shift-high the link goes to that
+ * section of the page and closes the sheet; where the page has no such section, to LINE as before.
+ */
+function toWinners(event: MouseEvent<HTMLAnchorElement>) {
+  const winners = document.getElementById("winners");
+  if (!winners) return;
+  event.preventDefault();
+  event.currentTarget.closest("dialog")?.close();
+  winners.scrollIntoView({ behavior: "smooth", block: "start" });
+}
 
 function submitLabel(status: Status, way: ApplyWay): string {
   if (status === "leaving") return "กำลังเปิด QR...";
@@ -56,15 +66,15 @@ function submitLabel(status: Status, way: ApplyWay): string {
 /** After leaving a number: what happens next, and no bill. */
 function TalkThanks() {
   return (
-    <div role="status" className="text-[#faf8f4]" style={{ fontFamily: BODY_FONT }}>
-      <p className="text-2xl font-semibold">ได้รับเบอร์แล้ว ขอบคุณนะ</p>
-      <p className="mt-3 text-base leading-relaxed text-[#e8e3d9]">ทีม PassionSeed จะโทรกลับ ชวนผู้ปกครองมาคุยด้วยกันได้เลย</p>
+    <div role="status">
+      <p className={s.done}>ได้รับเบอร์แล้ว ขอบคุณนะ</p>
+      <p className={`mt-3 ${s.body}`}>ทีม PassionSeed จะโทรกลับ ชวนผู้ปกครองมาคุยด้วยกันได้เลย</p>
       <a
         href={RFW.lineUrl}
         data-rfw-cta="talk_line"
         target="_blank"
         rel="noopener noreferrer"
-        className="mt-4 inline-block text-base underline underline-offset-4"
+        className={`mt-4 inline-block text-base ${s.link}`}
       >
         อยากถามเลย? ทัก LINE @passionseed
       </a>
@@ -78,24 +88,24 @@ function TalkThanks() {
  */
 function WinnerThanks({ discordUrl }: { discordUrl: string | null }) {
   return (
-    <div role="status" className="text-[#faf8f4]" style={{ fontFamily: BODY_FONT }}>
-      <p className="text-2xl font-semibold">ได้รับใบสมัครแล้ว ขอบคุณนะ</p>
+    <div role="status">
+      <p className={s.done}>ได้รับใบสมัครแล้ว ขอบคุณนะ</p>
       {discordUrl ? (
         <>
-          <RfwDiscordJoin url={discordUrl} className="mt-5" />
+          <RfwDiscordJoin url={discordUrl} className="mt-5" buttonClassName={s.main} />
           <a
             href={RFW.lineUrl}
             data-rfw-cta="winner_done_line"
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-5 inline-block text-base underline underline-offset-4"
+            className={`mt-5 inline-block text-base ${s.link}`}
           >
             มีคำถาม? ทัก LINE @passionseed
           </a>
         </>
       ) : (
         <>
-          <p className="mt-3 text-base leading-relaxed text-[#e8e3d9]">
+          <p className={`mt-3 ${s.body}`}>
             ขั้นต่อไป ทัก LINE @passionseed บอกทีมว่าสมัคร {RFW.name} แล้ว ทีมจะส่งลิงก์เข้า Discord ให้ทาง LINE
           </p>
           <a
@@ -103,7 +113,7 @@ function WinnerThanks({ discordUrl }: { discordUrl: string | null }) {
             data-rfw-cta="winner_done_line"
             target="_blank"
             rel="noopener noreferrer"
-            className={`${MAIN_BUTTON} mt-5 w-full`}
+            className={`${s.main} mt-5 w-full`}
           >
             <ButtonFace>ทัก LINE @passionseed</ButtonFace>
           </a>
@@ -206,13 +216,9 @@ export function RfwQuickForm({ way }: { way: ApplyWay }) {
     if (winner) return <WinnerThanks discordUrl={discordUrl} />;
     if (!paying) return <TalkThanks />;
     return (
-      <div
-        role="status"
-        className="border border-[#f3efe6]/30 px-5 py-8 text-[#faf8f4]"
-        style={{ fontFamily: BODY_FONT }}
-      >
-        <p className="text-2xl font-semibold">ได้รับแล้ว ขอบคุณนะ</p>
-        <RfwNextSteps className="mt-6 text-[#e8e3d9]" />
+      <div role="status">
+        <p className={s.done}>ได้รับแล้ว ขอบคุณนะ</p>
+        <RfwNextSteps className={`mt-6 ${s.body}`} />
       </div>
     );
   }
@@ -221,23 +227,23 @@ export function RfwQuickForm({ way }: { way: ApplyWay }) {
     <a
       href={resume}
       data-rfw-cta="resume_pay"
-      className="block border-l-2 border-[#ffd57a] bg-[#ffd57a]/10 px-4 py-3 text-base text-[#faf8f4]"
+      className="block border-b border-white/10 pb-4 text-base text-white"
     >
-      สมัครไว้แล้ว? <span className="underline underline-offset-4">ดูสถานะหรือจ่ายต่อ</span>
+      สมัครไว้แล้ว? <span className={s.link}>ดูสถานะหรือจ่ายต่อ</span>
     </a>
   );
 
   if (closed) {
     return (
-      <div className="space-y-4" style={{ fontFamily: BODY_FONT }}>
+      <div className="space-y-4">
         {resumeLink}
-        <p className="text-xl font-semibold text-[#faf8f4]">ปิดรับสมัครแล้ว {maybeThaiDate(RFW.closesOn)}</p>
+        <p className={s.done}>ปิดรับสมัครแล้ว {maybeThaiDate(RFW.closesOn)}</p>
         <a
           href={RFW.lineUrl}
           data-rfw-cta="closed_line"
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-block text-base text-[#e8e3d9] underline underline-offset-4"
+          className={`inline-block text-base ${s.link}`}
         >
           ทักทีมทาง LINE @passionseed
         </a>
@@ -254,27 +260,26 @@ export function RfwQuickForm({ way }: { way: ApplyWay }) {
       onFocus={() => trackRfw("form_start", formName)}
       noValidate
       className="space-y-4"
-      style={{ fontFamily: BODY_FONT }}
     >
       {resumeLink}
       {way === "talk" && (
-        <p className="text-base leading-relaxed text-[#e8e3d9]">
+        <p className={s.body}>
           ไม่แน่ใจว่าเหมาะกับเราไหม? ฝากเบอร์ไว้ ทีมจะโทรกลับไปคุยก่อน ยังไม่ต้องจ่าย
         </p>
       )}
-      <label className="block text-base text-[#faf8f4]">
+      <label className={s.label}>
         ชื่อ-นามสกุล
         <input
           name="fullName"
           autoComplete="name"
           value={fullName}
           onChange={(e) => setDraft({ fullName: e.target.value })}
-          className={INPUT}
+          className={s.input}
           aria-invalid={Boolean(errors.fullName)}
         />
-        {errors.fullName && <span role="alert" className="mt-1 block text-sm text-[#ffb8a8]">{errors.fullName}</span>}
+        {errors.fullName && <span role="alert" className={s.error}>{errors.fullName}</span>}
       </label>
-      <label className="block text-base text-[#faf8f4]">
+      <label className={s.label}>
         {way === "talk" ? "เบอร์โทร (ของนักเรียนหรือผู้ปกครอง)" : "เบอร์โทร"}
         <input
           name="phone"
@@ -284,14 +289,14 @@ export function RfwQuickForm({ way }: { way: ApplyWay }) {
           placeholder="0812345678"
           value={phone}
           onChange={(e) => setDraft({ phone: e.target.value })}
-          className={INPUT}
+          className={s.input}
           aria-invalid={Boolean(errors.phone)}
         />
-        {errors.phone && <span role="alert" className="mt-1 block text-sm text-[#ffb8a8]">{errors.phone}</span>}
+        {errors.phone && <span role="alert" className={s.error}>{errors.phone}</span>}
       </label>
       {asksLine && (
-        <label className="block text-base text-[#faf8f4]">
-          LINE ID <span className="text-[#f3efe6]/60">(ไว้ส่งลิงก์ Discord)</span>
+        <label className={s.label}>
+          LINE ID <small>(ไว้ส่งลิงก์ Discord)</small>
           <input
             name="lineId"
             autoComplete="off"
@@ -299,36 +304,36 @@ export function RfwQuickForm({ way }: { way: ApplyWay }) {
             required
             value={lineId}
             onChange={(e) => setDraft({ lineId: e.target.value })}
-            className={INPUT}
+            className={s.input}
             aria-invalid={Boolean(errors.lineId)}
           />
-          {errors.lineId && <span role="alert" className="mt-1 block text-sm text-[#ffb8a8]">{errors.lineId}</span>}
+          {errors.lineId && <span role="alert" className={s.error}>{errors.lineId}</span>}
         </label>
       )}
       {status === "failed" && (
-        <p role="alert" className="text-sm text-[#ffb8a8]">
+        <p role="alert" className={s.error}>
           ส่งไม่สำเร็จ ลองกดอีกครั้งนะ
         </p>
       )}
-      <button type="submit" disabled={busy || !ready} className={`${MAIN_BUTTON} w-full ${busy ? "opacity-60" : ""}`}>
+      <button type="submit" disabled={busy || !ready} className={`${s.main} w-full ${busy ? "opacity-60" : ""}`}>
         <ButtonFace busy={busy}>{submitLabel(status, way)}</ButtonFace>
       </button>
       <noscript>
-        <a href={RFW.lineUrl} className="block text-base text-[#faf8f4] underline underline-offset-4">
+        <a href={RFW.lineUrl} className={`block text-base ${s.link}`}>
           ส่งฟอร์มไม่ได้? สมัครทาง LINE @passionseed
         </a>
       </noscript>
       {paying && (
-        <p className="text-center text-sm text-[#e8e3d9]">
-          ทีมที่ได้รางวัลจาก Elemental Hackathon เข้าร่วมฟรี{" "}
+        <p className={s.note}>
           <a
             href={RFW.lineUrl}
             data-rfw-cta="winner_line"
             target="_blank"
             rel="noopener noreferrer"
-            className="whitespace-nowrap underline underline-offset-4 hover:text-white"
+            onClick={toWinners}
+            className={s.link}
           >
-            ทัก LINE ทีม
+            {SLOTS.S1_B}
           </a>
         </p>
       )}

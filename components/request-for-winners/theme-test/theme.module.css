@@ -354,8 +354,7 @@
 }
 
 .heroFacts,
-.copy .ways,
-.forWho {
+.copy .ways {
   animation: rise 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.65s backwards;
 }
 
@@ -373,14 +372,6 @@
 .heroFacts strong {
   font-weight: 600;
   color: #fff;
-}
-
-/* Where a student with no project starts instead: under the buttons, quieter than them. */
-.forWho {
-  margin-top: 1.25rem;
-  font-size: 0.95rem;
-  line-height: 1.6;
-  color: rgba(255, 255, 255, 0.8);
 }
 
 /* Both ways in: the main button, and the other way as a link under it. */
@@ -437,11 +428,6 @@
 /* The map card opens on its picture, edge to edge. clip, not hidden: the picture's view() needs it. */
 .mapCard {
   overflow: clip;
-}
-
-.mapCard .sceneArt {
-  margin: -1.5rem -1.35rem 1.35rem;
-  border-radius: 0;
 }
 
 /* The price card is the end of the story: more room, the price the biggest thing on it. */
@@ -766,153 +752,6 @@
   color: #fff;
 }
 
-/* The iceberg: the drawing with its two labels laid over it, then the numbered needs. */
-.iceberg {
-  position: relative;
-  margin-top: 1.25rem;
-}
-
-.icebergArt {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
-.icebergTip,
-.icebergDeep {
-  position: absolute;
-  font-size: 0.8rem;
-  line-height: 1.35;
-  color: rgba(255, 255, 255, 0.85);
-}
-
-.icebergTip strong,
-.icebergDeep strong {
-  display: block;
-  font-size: 0.95rem;
-  font-weight: 600;
-  color: #fff;
-}
-
-.icebergTip {
-  left: 4%;
-  top: 9%;
-}
-
-.icebergDeep {
-  right: 3%;
-  bottom: 6%;
-  text-align: right;
-}
-
-.needs {
-  margin-top: 1.25rem;
-  display: grid;
-  gap: 0.95rem;
-}
-
-.needs li {
-  display: grid;
-  grid-template-columns: 1.75rem minmax(0, 1fr);
-  gap: 0.75rem;
-}
-
-/* The same numbered rings as the map card. */
-.needNumber {
-  display: flex;
-  width: 1.75rem;
-  height: 1.75rem;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  border-radius: 50%;
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: var(--soft);
-}
-
-.needs h3 {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-  font-size: 1.05rem;
-  font-weight: 600;
-  line-height: 1.5;
-}
-
-.needs h3 svg {
-  flex: none;
-  width: 1.1rem;
-  height: 1.1rem;
-  color: var(--accent);
-}
-
-.needs p {
-  margin-top: 0.1rem;
-  font-size: 0.95rem;
-  line-height: 1.6;
-  color: var(--soft);
-}
-
-/* The comparison: two columns, the same row answered by each. */
-.versus {
-  margin-top: 1.25rem;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  column-gap: 0.75rem;
-}
-
-.versusHead {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  padding: 0 0 0.6rem;
-}
-
-.versusHead h3 {
-  margin-top: 0;
-  font-size: 1rem;
-  font-weight: 600;
-  line-height: 1.5;
-}
-
-.versusRow {
-  display: contents;
-}
-
-.versusRow p {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.4rem;
-  border-top: 1px solid var(--hair);
-  padding: 0.7rem 0;
-  font-size: 0.95rem;
-  line-height: 1.6;
-}
-
-.versusRow p svg {
-  flex: none;
-  width: 1.05rem;
-  height: 1.05rem;
-  margin-top: 0.15rem;
-}
-
-.versusTrash {
-  color: rgba(255, 255, 255, 0.6);
-}
-
-.versusTrash svg {
-  color: rgba(255, 255, 255, 0.45);
-}
-
-.versusValue {
-  color: #fff;
-}
-
-.versusValue svg {
-  color: #5fd98f;
-}
-
 /* The example project: its screen, then the road from the project to the people who tested it. */
 .example {
   margin-top: 1.25rem;
@@ -955,62 +794,6 @@
   color: #fff;
 }
 
-/* What the team helps with: a drawing beside each line, then the goal. */
-.helpList {
-  margin-top: 1.25rem;
-  display: grid;
-  gap: 1.15rem;
-}
-
-.helpList li {
-  border-left: 2px solid var(--rim);
-  padding-left: 0.9rem;
-}
-
-.helpList h3 {
-  font-size: 1.1rem;
-  font-weight: 600;
-  line-height: 1.5;
-}
-
-.helpList p {
-  margin-top: 0.15rem;
-  font-size: 0.95rem;
-  line-height: 1.6;
-  color: var(--soft);
-}
-
-/* The goal: a row under a hairline, the orbit beside it. No box of its own. */
-.goal {
-  margin-top: 1.5rem;
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  border-top: 1px solid var(--hair);
-  padding-top: 1.25rem;
-}
-
-.loopArt {
-  flex: none;
-  display: block;
-  width: 5.5rem;
-  margin: -0.5rem;
-  height: auto;
-}
-
-.goal p {
-  font-size: 1.15rem;
-  font-weight: 600;
-  line-height: 1.5;
-}
-
-.goal p span {
-  display: block;
-  font-size: 0.9rem;
-  font-weight: 500;
-  color: var(--soft);
-}
-
 /* The two starts, side by side. */
 .finale {
   display: flex;
@@ -1028,314 +811,6 @@
 .finale h2 span {
   display: block;
   white-space: nowrap;
-}
-
-/* ---- The four methods (from #762): a row of cards that snaps one by one ---- */
-
-/* The heading sits on the page; the cards are the only boxes, so nothing is boxed twice. */
-.methodsSection {
-  margin-top: 1rem;
-}
-
-.methodsSection > .cardTitle {
-  padding-inline: 0.35rem;
-}
-
-.methods {
-  display: flex;
-  gap: 0.75rem;
-  margin: 1rem -1rem 0;
-  padding: 0 1rem 0.25rem;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scroll-snap-type: x mandatory;
-  scroll-padding-inline: 1rem;
-  scrollbar-width: none;
-}
-
-.methods::-webkit-scrollbar {
-  display: none;
-}
-
-.methods:focus-visible {
-  outline: 2px solid rgba(255, 255, 255, 0.6);
-  outline-offset: 2px;
-}
-
-/* 86% wide: the next card shows at the edge, which says "swipe" without a word. */
-.method {
-  flex: 0 0 86%;
-  scroll-snap-align: start;
-  border: 1px solid var(--hair);
-  border-radius: 1.5rem;
-  background: var(--panel);
-  padding: 1.35rem 1.25rem 1.5rem;
-}
-
-.methodTitle {
-  font-size: 1.2rem;
-  font-weight: 600;
-  line-height: 1.5;
-}
-
-.english {
-  margin-top: 0.1rem;
-  font-family: var(--font-instrument-serif), var(--text);
-  font-size: 1.15rem;
-  color: var(--accent);
-}
-
-.methodArt {
-  margin-top: 1.1rem;
-  font-size: 0.95rem;
-  line-height: 1.5;
-}
-
-/* 1. Beliefs piled on the one that holds the rest: flat slabs, the base in the planet's red. */
-.pile {
-  display: grid;
-  justify-items: center;
-  gap: 4px;
-  text-align: center;
-  font-weight: 500;
-}
-
-.pile li {
-  width: 72%;
-  border-radius: 0.5rem;
-  background: #24212c;
-  padding: 0.55rem 0.5rem;
-}
-
-.pile li:nth-child(1) {
-  transform: translateX(9%);
-}
-
-.pile li:nth-child(2) {
-  transform: translateX(-5%);
-}
-
-.pile li:nth-child(3) {
-  transform: translateX(4%);
-}
-
-.pile .pileBase {
-  width: 56%;
-  min-width: 10.5rem;
-  background: var(--rim);
-  color: #fff;
-  font-weight: 600;
-}
-
-.pileFirst {
-  margin-top: 0.5rem;
-  text-align: center;
-  font-weight: 600;
-  color: var(--accent);
-}
-
-/* The card a team fills in: blanks on lines under a hairline, not a box in the card. */
-.blank {
-  margin-top: 1.25rem;
-  border-top: 1px solid var(--hair);
-  padding-top: 1rem;
-}
-
-.blank > p {
-  font-weight: 600;
-}
-
-.blank dl {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 0.6rem;
-  margin-top: 0.5rem;
-}
-
-.blank dl > div {
-  display: flex;
-  align-items: baseline;
-  gap: 0.5rem;
-}
-
-.blank dd {
-  min-width: 5rem;
-  border-bottom: 1.5px solid rgba(255, 255, 255, 0.5);
-  text-align: center;
-  color: rgba(255, 255, 255, 0.55);
-}
-
-/* 2. Two openings and what each one earns. */
-.talk {
-  display: grid;
-  gap: 1.25rem;
-}
-
-.bubble {
-  width: fit-content;
-  max-width: 92%;
-  border-radius: 1.1rem 1.1rem 1.1rem 0.25rem;
-  background: rgba(255, 255, 255, 0.09);
-  padding: 0.55rem 1rem;
-  font-weight: 500;
-}
-
-.talkBad > .bubble {
-  color: rgba(255, 255, 255, 0.55);
-}
-
-.bubble s {
-  text-decoration-thickness: 2px;
-  text-decoration-color: var(--rim);
-}
-
-/* The good question in the planet's red; its follow-ups in a faint wash of it. */
-.talkGood > .bubble {
-  background: var(--rim);
-  color: #fff;
-  font-weight: 600;
-}
-
-.gets {
-  margin: 0.4rem 0 0 1rem;
-  font-weight: 600;
-  color: var(--accent);
-}
-
-.talkBad .gets {
-  color: rgba(255, 255, 255, 0.55);
-}
-
-.talkGood li.bubble {
-  background: rgba(255, 77, 122, 0.16);
-}
-
-.talkGood ul {
-  display: grid;
-  gap: 0.5rem;
-  margin: 0.6rem 0 0 1.5rem;
-}
-
-/* 3. One lap, clockwise from the top. */
-.lap {
-  position: relative;
-  max-width: 20rem;
-  margin-inline: auto;
-  aspect-ratio: 320 / 350;
-}
-
-/* The orbit sits between the steps: build above it, measure and learn below it, either side. */
-.lap img {
-  position: absolute;
-  left: 15%;
-  top: 11%;
-  width: 70%;
-  height: auto;
-}
-
-.lap li {
-  position: absolute;
-  width: 46%;
-  text-align: center;
-  font-size: 0.875rem;
-  line-height: 1.5;
-  text-wrap: balance;
-  color: var(--soft);
-}
-
-.lap li strong {
-  display: block;
-  font-size: 1.05rem;
-  font-weight: 600;
-  color: var(--accent);
-}
-
-.lap li strong span {
-  font-weight: 500;
-}
-
-.lap li:nth-child(1) {
-  top: 0;
-  left: 27%;
-}
-
-.lap li:nth-child(2) {
-  top: 77%;
-  right: 0;
-}
-
-.lap li:nth-child(3) {
-  top: 77%;
-  left: 0;
-}
-
-/* 4. One unit: the price is the same width in both bars. Flat bars: cost grey, profit green, loss red. */
-.unit {
-  --price: 70%;
-}
-
-.unitPrice {
-  width: var(--price);
-  border-bottom: 1.5px solid #fff;
-  text-align: center;
-  font-weight: 600;
-}
-
-.unitBar {
-  display: flex;
-  height: 3rem;
-  margin-top: 0.4rem;
-  font-weight: 600;
-}
-
-.unitBar span:first-child {
-  border-radius: 0.5rem 0 0 0.5rem;
-}
-
-.unitBar span:last-child {
-  border-radius: 0 0.5rem 0.5rem 0;
-}
-
-.unitBar span {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.unitCost {
-  width: 42%;
-  background: #34303e;
-}
-
-.unitProfit {
-  width: 28%;
-  background: #2f9e63;
-  color: #fff;
-}
-
-.unitCostOver {
-  width: var(--price);
-}
-
-/* The red of the planet's rim. */
-.unitLoss {
-  width: 26%;
-  background: #c4122f;
-}
-
-/* The whole cost of the second unit: the price, plus the part that runs past it. */
-.unitCostLine {
-  width: 96%;
-  margin-top: 0.4rem;
-  border-top: 1.5px solid #fff;
-  text-align: center;
-  font-weight: 600;
-}
-
-.unitNote {
-  margin: 0.4rem 0 1.1rem;
-  line-height: 1.6;
-  color: var(--soft);
 }
 
 /* ---- Request for Winners: the free way in (from #762) ---- */
@@ -1397,6 +872,90 @@
   font-size: 0.95rem;
   line-height: 1.6;
   color: var(--soft);
+}
+
+/*
+ * The four stages as planets (MapEntry): edge to edge at the top of the map card, the stage names
+ * under them in four equal columns, so each name sits under its planet. Still: nothing here moves.
+ */
+.planets {
+  margin: -0.5rem -1.35rem 1.25rem;
+}
+
+.planets svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* The rocket the picture points at: drawn once, its flicker and blink switched off. */
+.planetsShipDef {
+  overflow: visible;
+}
+
+.planetsShipDef * {
+  animation: none !important;
+}
+
+.zones {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-top: 0.15rem;
+  text-align: center;
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.zones small {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--soft);
+}
+
+/* What a team gets: four short lines under a hairline, in the same card. */
+.getList {
+  display: grid;
+  gap: 1.15rem;
+  margin-top: 1.5rem;
+  border-top: 1px solid var(--hair);
+  padding-top: 1.35rem;
+}
+
+.getList li {
+  border-left: 2px solid rgba(255, 255, 255, 0.28);
+  padding-left: 0.9rem;
+}
+
+.getList h3 {
+  font-size: 1.1rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.getList p {
+  margin-top: 0.15rem;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: var(--soft);
+}
+
+/* The price card's two rows, paid and free: one surface, a hairline between them. */
+.priceRow + .priceRow {
+  margin-top: 2rem;
+  border-top: 1px solid var(--hair);
+  padding-top: 1.75rem;
+}
+
+.priceRow h3 {
+  font-size: 1.2rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.priceRow h3 + .figure {
+  margin-top: 0.9rem;
 }
 
 .actions {
@@ -1516,13 +1075,8 @@
   .card {
     padding: 2rem 1.9rem;
   }
-  .mapCard .sceneArt {
-    margin: -2rem -1.9rem 1.5rem;
-  }
-  .methods {
-    margin-inline: 0;
-    padding-inline: 0;
-    scroll-padding-inline: 0;
+  .planets {
+    margin: -0.75rem -1.9rem 1.5rem;
   }
 }
 
@@ -1646,7 +1200,6 @@
   .flight,
   .wordmark,
   .tagline,
-  .forWho,
   .copy .ways,
   .rocket,
   .plume,

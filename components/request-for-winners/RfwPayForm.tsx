@@ -3,16 +3,16 @@
 import { Download, Upload } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
-import { EL, EL_FONT } from "@/components/hackathon/poster/elemental/brand";
 import { prepareSlip } from "@/lib/hackathon/elemental/slip-image";
 import { SHIFT_PAYMENT } from "@/lib/content/shift-cohort";
 
 import { RFW } from "./facts";
-import { BODY_FONT, ButtonFace, GHOST_BUTTON, LINE, MAIN_BUTTON } from "./parts";
+import { ButtonFace } from "./parts";
 import { savePayUrl } from "./payLink";
 import { RfwDiscordJoin } from "./RfwDiscordJoin";
 import { SLIP_SENT_EVENT } from "./RfwPayStage";
 import { trackRfw } from "./rfwTrack";
+import s from "./sheet.module.css";
 
 type State = "idle" | "sending" | "sent" | "error";
 
@@ -166,21 +166,21 @@ export function RfwPayForm({
     />
   );
   const problem = error && (
-    <p role="alert" className="mt-3 text-sm text-[#ffb8a8]">
+    <p role="alert" className={`mt-3 ${s.error}`}>
       {error}
     </p>
   );
 
   if (state === "sent") {
     return (
-      <div style={{ fontFamily: BODY_FONT }}>
+      <div>
         <div ref={done} role="status" tabIndex={-1} className="outline-none">
-          <p className="text-3xl text-[#faf8f4]" style={{ fontFamily: EL_FONT.display, fontWeight: 300, lineHeight: 1.25 }}>
+          <p className={s.done}>
             ได้รับสลิปแล้ว ขอบคุณนะ
           </p>
-          {!discordUrl && <p className="mt-3 text-lg text-[#e8e3d9]">ทีม PassionSeed ตรวจสลิปแล้วจะส่งลิงก์เข้า Discord ให้ทาง LINE</p>}
+          {!discordUrl && <p className={`mt-3 ${s.body}`}>ทีม PassionSeed ตรวจสลิปแล้วจะส่งลิงก์เข้า Discord ให้ทาง LINE</p>}
         </div>
-        {discordUrl && <RfwDiscordJoin url={discordUrl} className="mt-6" />}
+        {discordUrl && <RfwDiscordJoin url={discordUrl} className="mt-6" buttonClassName={s.main} />}
         <a
           href={RFW.lineUrl}
           data-rfw-cta="slip_line"
@@ -191,7 +191,7 @@ export function RfwPayForm({
           เพิ่มเพื่อน LINE @passionseed
         </a>
         <p className="mt-6">
-          <button type="button" onClick={() => input.current?.click()} className="min-h-11 text-sm text-[#e8e3d9] underline underline-offset-4">
+          <button type="button" onClick={() => input.current?.click()} className={`min-h-11 text-sm ${s.link}`}>
             ส่งผิดรูป? ส่งสลิปใหม่
           </button>
         </p>
@@ -202,43 +202,41 @@ export function RfwPayForm({
   }
 
   const step = (n: number, title: string) => (
-    <h2 className="flex items-baseline gap-3 text-xl text-[#faf8f4]" style={{ fontFamily: EL_FONT.display, fontWeight: 300 }}>
-      <span className="text-2xl tabular-nums" style={{ color: EL.flameCore }}>
-        {n}
-      </span>
+    <h2 className={s.step}>
+      <b>{n}</b>
       {title}
     </h2>
   );
 
   return (
-    <div style={{ fontFamily: BODY_FONT }}>
+    <div>
       {step(1, `สแกน QR จ่าย ${amountLabel ?? ""}`)}
-      <div className="mt-4 bg-white p-4">
+      <div className="mx-auto mt-4 max-w-[17rem] rounded-2xl bg-white p-4">
         {/* A data URL or a fixed file: next/image adds nothing here. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={qr} alt="QR PromptPay ของ PassionSeed" className="mx-auto block w-full max-w-[240px]" />
-        <p className="mt-1 text-center text-base font-semibold text-[#1b1720]">
+        <p className="mt-1 text-center text-base font-semibold text-[#121018]">
           {qrSrc ? `ยอด ${amountLabel} ใส่ไว้ให้แล้ว` : `ใส่ยอด ${amountLabel} เองในแอป`}
         </p>
       </div>
       {/* One phone can't scan its own screen: saving the QR is the way to pay on it. */}
-      <button type="button" onClick={save} className={`${MAIN_BUTTON} mt-3 w-full`}>
+      <button type="button" onClick={save} className={`${s.main} mt-4 w-full`}>
         <ButtonFace icon={Download}>บันทึกรูป QR</ButtonFace>
       </button>
       {/* We can't see whether the picture reached their photos, so say how to tell, never "saved". */}
-      <p className={`mt-3 text-sm leading-relaxed ${offered ? "text-[#ffd57a]" : "text-[#e8e3d9]"}`} aria-live="polite">
+      <p className={`mt-3 text-sm leading-relaxed ${offered ? "text-white" : "text-white/75"}`} aria-live="polite">
         {offered
           ? "เลือก “บันทึกรูปภาพ” แล้วเปิดแอปธนาคาร เลือกสแกนจากรูปภาพ ถ้าไม่เห็นรูปในเครื่อง กดค้างที่ QR หรือแคปหน้าจอนี้ได้"
           : "จ่ายจากมือถือเครื่องนี้: บันทึกรูป QR แล้วเปิดแอปธนาคาร เลือกสแกนจากรูปภาพ"}
       </p>
 
-      <div className={`mt-9 border-t ${LINE} pt-8`}>
+      <div className="mt-9 border-t border-white/10 pt-8">
         {step(2, "อัปโหลดสลิป")}
         <button
           type="button"
           onClick={() => input.current?.click()}
           disabled={state === "sending"}
-          className={`${GHOST_BUTTON} mt-4 w-full disabled:opacity-60`}
+          className={`${s.ghost} mt-4 w-full disabled:opacity-60`}
         >
           <ButtonFace icon={Upload} busy={state === "sending"}>
             {state === "sending" ? "กำลังส่ง..." : "เลือกรูปสลิป"}
@@ -248,13 +246,13 @@ export function RfwPayForm({
         {problem}
       </div>
 
-      <div className={`mt-9 border-t ${LINE} pt-8`}>
-        <p className="text-base text-[#faf8f4]">ผู้ปกครองเป็นคนจ่าย? ส่งหน้านี้ให้ผู้ปกครองได้เลย</p>
+      <div className="mt-9 border-t border-white/10 pt-8">
+        <p className="text-base text-white">ผู้ปกครองเป็นคนจ่าย? ส่งหน้านี้ให้ผู้ปกครองได้เลย</p>
         <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-3">
           <button type="button" onClick={sharePayLink} className="min-h-12 rounded-full bg-[#06c755] px-6 py-3 text-base font-semibold text-white">
             ส่งลิงก์จ่ายเงินทาง LINE
           </button>
-          <button type="button" onClick={() => void copyPayLink()} className="min-h-12 text-base text-[#e8e3d9] underline underline-offset-4">
+          <button type="button" onClick={() => void copyPayLink()} className={`min-h-12 text-base ${s.link}`}>
             {copied ? "คัดลอกลิงก์แล้ว" : "คัดลอกลิงก์"}
           </button>
         </div>
