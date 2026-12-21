@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import { ArrowRight } from "lucide-react";
 
 import { HOME_GALLERY } from "@/lib/content/home";
-import { winnerHref, winnerImage, type HomeWinner } from "@/lib/content/home-winners";
+import { winnerColor, winnerHref, winnerImage, type HomeWinner } from "@/lib/content/home-winners";
 
 /** Long enough to read as changing channel, short enough not to wait for. */
 const STATIC_MS = 180;
@@ -96,13 +96,18 @@ export function WinnerTv({ winners }: { winners: readonly HomeWinner[] }) {
               className="home-tv-key"
               data-aim={i === aim}
             >
+              {/* A light only on the element keys, where its colour means something. */}
+              {w.prize.startsWith("รางวัลธาตุ") && (
+                <span aria-hidden="true" className="home-tv-light" style={{ backgroundColor: winnerColor(w) }} />
+              )}
               {w.key}
             </button>
           ))}
         </div>
       </div>
       <div className="mt-5 min-h-[168px] lg:mt-0" aria-live="polite">
-        <p className="home-soft text-base font-semibold">
+        {/* The prize in its element's colour, lifted a little so even earth reads at 4.5:1 on the card. */}
+        <p className="text-base font-semibold" style={{ color: `color-mix(in oklab, ${winnerColor(winner)} 82%, white)` }}>
           {winner.prize}
         </p>
         <h3 className="mt-1 text-2xl font-semibold leading-snug lg:text-[32px]">{winner.project}</h3>
