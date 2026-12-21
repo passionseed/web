@@ -34,6 +34,7 @@ const HELP: { title: string; body?: string }[] = [
   { title: "หาเพื่อนร่วมทีม", body: "ขาดคนเขียนโค้ด ออกแบบ หรือขาย บอกพี่ เราช่วยหาให้" },
   { title: "หาพาร์ทเนอร์", body: "คนหรือองค์กรที่จะลองของเราจริง เราช่วยหาและแนะนำให้" },
   ...(RFW.helpTh ?? []).slice(0, 2).map((h) => ({ title: h.title, body: h.body })),
+  { title: "หา VC และช่วยหาทุน", body: "ร่วมกับพาร์ทเนอร์ Micro Group: Sakol, CSII และอีกหลายที่" },
   { title: "กิจกรรมและ resource อื่นๆ" },
 ];
 
