@@ -1,27 +1,32 @@
 "use client";
 
 import Image from "next/image";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
 import { Wordmark } from "@/components/brand/Wordmark";
 import { RFW } from "@/components/request-for-winners/facts";
-import { highAnuphan } from "@/components/shift/high/fonts";
 import { Body, BodyDefs } from "@/components/shift/high/map/Bodies";
 import m from "@/components/shift/high/map/map.module.css";
 import { SkyDefs } from "@/components/shift/high/map/SkyScene";
 import { ShipUse } from "@/components/shift/high/map/shipArt";
 
+import d from "./deck.module.css";
+import { deckLineSeed } from "./fonts";
+
 /**
  * The round 1 orientation, one idea per slide, read from a screen share. It wears the map's look
- * (navy space, royal blue light, stars, grain, Anuphan, the map's gold) and the map's own art. The
- * map itself is not explained here: on the "open the map" slide everyone opens /shift-high/map and
- * Big walks through the real one, so the deck never drifts from it.
+ * (navy space, royal blue light, stars, grain, the map's gold) and the map's own art, set in LINE
+ * Seed Sans TH. The map itself is not explained here: on the "open the map" slide everyone opens
+ * /shift-high/map and Big walks through the real one, so the deck never drifts from it.
+ * Each slide comes in one line at a time in reading order, then its picture moves (deck.module.css).
  * Thai lines that are not map copy are DRAFTS from Big's words (21 Dec 2026), for Big to edit.
  */
 
 const ACCENT = "#ffd34d";
 const MUTED = "rgba(255,255,255,0.62)";
 const DANGER = "#ff6b5b";
+/** Time between one line coming in and the next, in ms. */
+const STEP = 450;
 
 const LOOP = ["คุยกับคนจริง", "สร้างแค่ชิ้นเล็กๆ", "ให้เขาลองใช้", "ดูตัวเลข 1 ตัว", "ปรับ แล้ววนใหม่"];
 
@@ -33,8 +38,25 @@ const HELP: { title: string; body?: string }[] = [
   { title: "กิจกรรมและ resource อื่นๆ" },
 ];
 
+const REDUCE = "(prefers-reduced-motion: reduce)";
+
+function subscribeMotion(onChange: () => void): () => void {
+  const query = window.matchMedia(REDUCE);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
+/** True when the reader asked for less motion (and on the server, so the first paint is still). */
+function useStill(): boolean {
+  return useSyncExternalStore(
+    subscribeMotion,
+    () => window.matchMedia(REDUCE).matches,
+    () => true,
+  );
+}
+
 function Big({ children }: { children: ReactNode }) {
-  return <h2 className="text-[clamp(2.2rem,5.4vw,5rem)] font-semibold leading-[1.2]">{children}</h2>;
+  return <h2 className="text-[clamp(2.2rem,5.4vw,5rem)] font-bold leading-[1.2]">{children}</h2>;
 }
 
 function Line({ children, muted }: { children: ReactNode; muted?: boolean }) {
@@ -58,7 +80,7 @@ function Steps({ items }: { items: ReactNode[] }) {
     <ol className="mt-[4vh] space-y-[2.2vh] text-[clamp(1.15rem,2.4vw,2.2rem)] leading-snug">
       {items.map((item, i) => (
         <li key={i} className="flex gap-[1.4vw]">
-          <span className="font-semibold tabular-nums" style={{ color: ACCENT }}>
+          <span className="font-bold tabular-nums" style={{ color: ACCENT }}>
             {i + 1}
           </span>
           <span>{item}</span>
@@ -68,31 +90,67 @@ function Steps({ items }: { items: ReactNode[] }) {
   );
 }
 
-/** Text on the left, a picture on the right; stacked on narrow screens. */
+/** Text on the left, a picture on the right; stacked on narrow screens. The picture leans with the mouse. */
 function Split({ text, art }: { text: ReactNode; art: ReactNode }) {
   return (
     <div className="grid items-center gap-[4vw] md:grid-cols-[1.1fr_1fr]">
       <div>{text}</div>
-      <div className="flex justify-center">{art}</div>
+      <div data-in className="flex justify-center">
+        <div className={`flex w-full justify-center ${d.near}`}>{art}</div>
+      </div>
     </div>
   );
 }
 
+/** The map's rocket, hovering where it is parked. */
 function Ship({ x, y, length, turn }: { x: number; y: number; length: number; turn: number }) {
   return (
     <g transform={`translate(${x} ${y}) rotate(${turn})`}>
-      <ShipUse length={length} />
+      <g className={d.float}>
+        <ShipUse length={length} />
+      </g>
     </g>
   );
 }
 
-function TitleArt() {
+/**
+ * The rocket waits on its path, then flies along it and hovers where it stops. `from` and `to` are
+ * shares of the path's length; `wait` and `fly` are seconds from the slide coming in. Still readers
+ * get the rocket where it stops.
+ */
+function FlyingShip({ path, from, to, wait, fly, length, still }: { path: string; from: number; to: number; wait: number; fly: number; length: number; still: ReactNode }) {
+  const quiet = useStill();
+  if (quiet) return <>{still}</>;
+  const total = wait + fly;
+  return (
+    <g>
+      <animateMotion
+        path={path}
+        dur={`${total}s`}
+        fill="freeze"
+        rotate="auto"
+        calcMode="spline"
+        keyTimes={`0;${(wait / total).toFixed(3)};1`}
+        keyPoints={`${from};${from};${to}`}
+        keySplines="0 0 1 1;0.3 0.1 0.2 1"
+      />
+      <g className={d.float}>
+        <ShipUse length={length} />
+      </g>
+    </g>
+  );
+}
+
+const TITLE_PATH = "M40 260 C 140 230, 220 150, 330 60";
+
+/** Comes in 4th on the title slide (title, 2 lines, picture), so the rocket leaves after that. */
+function TitleArt({ wait = 2 }: { wait?: number }) {
   return (
     <svg viewBox="0 0 400 300" className="w-full max-w-[42vw]" aria-hidden="true">
-      <path d="M40 260 C 140 230, 220 150, 330 60" fill="none" stroke="rgba(255,255,255,0.25)" strokeDasharray="2 8" strokeWidth={3} strokeLinecap="round" />
+      <path d={TITLE_PATH} fill="none" stroke="rgba(255,255,255,0.25)" strokeDasharray="2 8" strokeWidth={3} strokeLinecap="round" />
       <Body id="earth" x={70} y={240} r={52} />
       <Body id="jupiter" x={330} y={70} r={40} />
-      <Ship x={215} y={150} length={150} turn={-38} />
+      <FlyingShip path={TITLE_PATH} from={0.12} to={0.56} wait={wait} fly={2.2} length={150} still={<Ship x={215} y={150} length={150} turn={-38} />} />
     </svg>
   );
 }
@@ -101,7 +159,11 @@ function LoopArt() {
   const r = 38;
   return (
     <div className="relative aspect-square w-[min(40vw,58vh)]">
-      <div className="absolute inset-[12%] rounded-full border-2 border-dashed" style={{ borderColor: "rgba(245,197,66,0.45)" }} />
+      <div className={`absolute inset-[12%] rounded-full border-2 border-dashed ${d.spin}`} style={{ borderColor: "rgba(255,211,77,0.45)" }} />
+      {/* The dot that goes round the loop, the way the work does. */}
+      <div className={`absolute inset-[12%] ${d.orbit}`}>
+        <span className="absolute left-1/2 top-0 h-[1.6vh] w-[1.6vh] -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ background: ACCENT }} />
+      </div>
       <svg viewBox="-100 -100 200 200" className="absolute inset-[33%]" aria-hidden="true">
         <Body id="earth" x={0} y={0} r={80} />
       </svg>
@@ -110,7 +172,7 @@ function LoopArt() {
         return (
           <span
             key={step}
-            className="absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-2xl border border-white/20 bg-[#01062b] px-[1vw] py-[0.8vh] text-[clamp(0.9rem,1.7vw,1.6rem)] font-semibold"
+            className="absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-2xl border border-white/20 bg-[#01062b] px-[1vw] py-[0.8vh] text-[clamp(0.9rem,1.7vw,1.6rem)] font-bold"
             style={{ left: `${50 + r * Math.cos(angle)}%`, top: `${50 + r * Math.sin(angle)}%` }}
           >
             {step}
@@ -134,10 +196,11 @@ function ParkedArt({ danger }: { danger?: boolean }) {
         strokeWidth={danger ? 4 : 2}
         strokeDasharray={danger ? "14 10" : "2 8"}
         strokeLinecap="round"
+        className={danger ? d.march : undefined}
       />
       <Body id="mars" x={150} y={130} r={60} />
       {danger && (
-        <text x={150} y={22} textAnchor="middle" fill={DANGER} fontSize={22} fontWeight={600}>
+        <text x={150} y={22} textAnchor="middle" fill={DANGER} fontSize={22} fontWeight={700}>
           โซนอันตราย
         </text>
       )}
@@ -146,16 +209,23 @@ function ParkedArt({ danger }: { danger?: boolean }) {
   );
 }
 
-/** Every ship waits at the first station; a mentor's check sends it on to the next one. */
+const MOVE_PATH = "M95 200 C 170 200, 230 120, 320 95";
+
+/**
+ * Every ship waits at the first station; a mentor's check sends it on to the next one. The picture
+ * comes in 5th (headline, 3 steps), the check pops, then the rocket flies to the next planet.
+ */
 function MoveArt() {
   return (
     <svg viewBox="0 0 400 300" className="w-full max-w-[40vw]" aria-hidden="true">
-      <path d="M95 200 C 170 200, 230 120, 320 95" fill="none" stroke="rgba(255,255,255,0.3)" strokeDasharray="2 9" strokeWidth={3} strokeLinecap="round" />
+      <path d={MOVE_PATH} fill="none" stroke="rgba(255,255,255,0.3)" strokeDasharray="2 9" strokeWidth={3} strokeLinecap="round" />
       <Body id="earth" x={80} y={210} r={58} />
       <Body id="jupiter" x={330} y={90} r={44} />
-      <Ship x={205} y={160} length={120} turn={-28} />
-      <circle cx={262} cy={205} r={24} fill={ACCENT} />
-      <path d="M250 205 l8 9 l16 -18" fill="none" stroke="#070b2a" strokeWidth={5} strokeLinecap="round" strokeLinejoin="round" />
+      <g className={d.pop} style={{ animationDelay: "2.7s" }}>
+        <circle cx={262} cy={205} r={24} fill={ACCENT} />
+        <path d="M250 205 l8 9 l16 -18" fill="none" stroke="#01062b" strokeWidth={5} strokeLinecap="round" strokeLinejoin="round" />
+      </g>
+      <FlyingShip path={MOVE_PATH} from={0.2} to={0.82} wait={3.4} fly={2} length={120} still={<Ship x={205} y={160} length={120} turn={-28} />} />
     </svg>
   );
 }
@@ -176,7 +246,7 @@ const SLIDES: { id: string; body: ReactNode }[] = [
         text={
           <>
             <Wordmark className="text-[clamp(1.4rem,3vw,2.6rem)]" />
-            <h1 className="mt-[4vh] text-[clamp(3rem,7.4vw,7rem)] font-semibold leading-[1.1]">SHIFT High รอบ 1</h1>
+            <h1 className="mt-[4vh] text-[clamp(3rem,7.4vw,7rem)] font-extrabold leading-[1.1]">SHIFT High รอบ 1</h1>
             <Line>ปฐมนิเทศ · จันทร์ 21 ธ.ค.</Line>
             <Line muted>
               เริ่มลุยจริง <Hi>จันทร์ 4 ม.ค.</Hi>
@@ -190,7 +260,7 @@ const SLIDES: { id: string; body: ReactNode }[] = [
   {
     id: "ice",
     body: (
-      <h1 className="text-center text-[clamp(3.4rem,9vw,8.5rem)] font-semibold">
+      <h1 className="text-center text-[clamp(3.4rem,9vw,8.5rem)] font-bold">
         Ice <Hi>breaking</Hi>
       </h1>
     ),
@@ -315,8 +385,8 @@ const SLIDES: { id: string; body: ReactNode }[] = [
         </Big>
         <div className="mt-[4vh] grid grid-cols-2 gap-[1.6vw] md:grid-cols-3">
           {HELP.map((item) => (
-            <div key={item.title} className="rounded-2xl border border-white/15 bg-white/[0.03] p-[1.6vw]">
-              <p className="text-[clamp(1.05rem,2vw,1.9rem)] font-semibold leading-snug" style={{ color: ACCENT }}>
+            <div key={item.title} data-in className="rounded-2xl border border-white/15 bg-white/[0.03] p-[1.6vw]">
+              <p className="text-[clamp(1.05rem,2vw,1.9rem)] font-bold leading-snug" style={{ color: ACCENT }}>
                 {item.title}
               </p>
               {item.body && <p className="mt-[1vh] text-[clamp(0.85rem,1.35vw,1.25rem)] leading-snug">{item.body}</p>}
@@ -367,7 +437,7 @@ const SLIDES: { id: string; body: ReactNode }[] = [
             <Wordmark className="mt-[6vh] block text-[clamp(1.2rem,2.4vw,2rem)]" />
           </>
         }
-        art={<TitleArt />}
+        art={<TitleArt wait={1} />}
       />
     ),
   },
@@ -383,6 +453,8 @@ function toggleFullscreen(): void {
 
 export function OrientationDeck() {
   const [index, setIndex] = useState(0);
+  const page = useRef<HTMLElement>(null);
+  const slide = useRef<HTMLElement>(null);
   const last = SLIDES.length - 1;
   const go = useCallback((step: number) => setIndex((i) => Math.min(last, Math.max(0, i + step))), [last]);
 
@@ -403,13 +475,43 @@ export function OrientationDeck() {
     return () => window.removeEventListener("keydown", onKey);
   }, [go]);
 
+  // Each slide comes in one line at a time, in reading order: headings, lines, steps, tiles, picture.
+  useEffect(() => {
+    const root = slide.current;
+    if (!root || window.matchMedia(REDUCE).matches) return;
+    const all = Array.from(root.querySelectorAll<HTMLElement>("h1, h2, p, li, [data-in]"));
+    const outer = all.filter((el) => !all.some((other) => other !== el && other.contains(el)));
+    const runs = outer.map((el, i) =>
+      el.animate([{ opacity: 0, transform: "translateY(18px)" }, { opacity: 1, transform: "none" }], {
+        duration: 550,
+        delay: i * STEP,
+        easing: "cubic-bezier(0.2, 0.7, 0.2, 1)",
+        fill: "backwards",
+      }),
+    );
+    return () => runs.forEach((run) => run.cancel());
+  }, [index]);
+
+  // Mouse parallax: stars lean away from the mouse, pictures lean toward it.
+  useEffect(() => {
+    const el = page.current;
+    if (!el) return;
+    function onMove(event: PointerEvent): void {
+      el?.style.setProperty("--px", ((event.clientX / window.innerWidth) * 2 - 1).toFixed(3));
+      el?.style.setProperty("--py", ((event.clientY / window.innerHeight) * 2 - 1).toFixed(3));
+    }
+    window.addEventListener("pointermove", onMove);
+    return () => window.removeEventListener("pointermove", onMove);
+  }, []);
+
   return (
     <main
-      className={`${highAnuphan.variable} relative isolate flex min-h-[100dvh] cursor-pointer select-none flex-col justify-center overflow-clip bg-[#01062b] px-[7vw] py-[8vh] text-white`}
-      style={{ fontFamily: "var(--font-high-anuphan), var(--font-noto-sans-thai), sans-serif" }}
+      ref={page}
+      className={`${deckLineSeed.variable} relative isolate flex min-h-[100dvh] cursor-pointer select-none flex-col justify-center overflow-clip bg-[#01062b] px-[7vw] py-[8vh] text-white`}
+      style={{ fontFamily: "var(--font-deck-line-seed), var(--font-noto-sans-thai), sans-serif" }}
       onClick={(event) => go(event.clientX < window.innerWidth / 3 ? -1 : 1)}
     >
-      <div className={m.stars} aria-hidden="true" />
+      <div className={`${m.stars} ${d.far}`} aria-hidden="true" />
       <div className={m.light} aria-hidden="true" />
       <div className={m.grain} aria-hidden="true" />
       {/* The map's shared art: the rocket symbol and the planets' clips, drawn once for every slide. */}
@@ -417,7 +519,7 @@ export function OrientationDeck() {
       <svg width="0" height="0" className="absolute" aria-hidden="true" focusable="false">
         <BodyDefs />
       </svg>
-      <section key={SLIDES[index].id} aria-live="polite">
+      <section ref={slide} key={SLIDES[index].id} aria-live="polite">
         {SLIDES[index].body}
       </section>
       <div className="absolute bottom-[3vh] left-[7vw] right-[7vw] flex gap-1.5" aria-hidden>
