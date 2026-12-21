@@ -5,6 +5,8 @@ import styles from "./theme.module.css";
 const BODY = "M236 40 C 212 33.5, 182 29.6, 150 29 L 60 29.5 L 48 32.5 L 48 47.5 L 60 50.5 L 150 51 C 182 50.4, 212 46.5, 236 40 Z";
 const FAR_FIN = "M94 29.4 L60 8.5 L46 9.5 L56 29.6 Z";
 const NEAR_FIN = "M102 50.8 L60 76.5 L42 75 L54 50.5 Z";
+/** The plume's right end sits on the engine bells; it stretches from there. */
+const PLUME_ORIGIN = { transformBox: "fill-box", transformOrigin: "100% 50%" } as const;
 const STRAKE = "M172 50.1 L160 57.5 L151 57.5 L157 50.8 Z";
 
 /**
@@ -102,7 +104,10 @@ export function Rocket({
       </defs>
 
       {/* plumes: one white haze, then a flame and a white-hot core for each engine */}
-      <g className={styles.plume}>
+      {/* The flame flickers by stretching from the engines. On an SVG group the origin must be
+          measured on the group itself (fill-box), or it is taken from the whole drawing and the
+          flame slides off the nozzles as it scales ("it moves funny", Big, 21 Dec). */}
+      <g className={styles.plume} style={PLUME_ORIGIN}>
         <path d="M46 29 C 22 27, 0 35, -28 40 C 0 45, 22 53, 46 51 Z" fill={`url(#${ns}-plume)`} filter={`url(#${ns}-blur3)`} />
         <path d="M44 32.4 C 30 32.4, 14 34.8, -2 36 C 14 37.2, 30 39, 44 38.9 Z" fill="#ffe9f1" filter={`url(#${ns}-blur1)`} />
         <path d="M44 41.1 C 30 41, 14 42.8, -2 44 C 14 45.2, 30 47.6, 44 47.6 Z" fill="#ffe9f1" filter={`url(#${ns}-blur1)`} />
