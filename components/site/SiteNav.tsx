@@ -13,6 +13,7 @@ import { UserNav } from "@/components/user-nav";
 import { SITE_NAV_LINKS, type HomeLink as HomeLinkItem } from "@/lib/content/site";
 import type { LeadCta } from "@/lib/content/home-lead";
 import { createClient } from "@/utils/supabase/client";
+import { onSkyFrame } from "@/components/shift/high/map/frame";
 import { Wordmark } from "@/components/brand/Wordmark";
 
 function useSignedInUser() {
@@ -129,6 +130,17 @@ export function SiteNav({ cta }: { cta: LeadCta }) {
   const close = () => setOpen(false);
   const headerRef = useRef<HTMLElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
+
+  // Liquid Glass's moving light, on our glass: the highlight round the pill
+  // and the circle turns as the page scrolls, as if the light stayed put and
+  // the glass moved under it. One custom property on the header per frame.
+  useEffect(() => {
+    const header = headerRef.current;
+    if (!header || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    return onSkyFrame((scrollY) => {
+      header.style.setProperty("--site-spec", `${(150 + scrollY * 0.12) % 360}deg`);
+    });
+  }, []);
 
   useEffect(() => {
     const header = headerRef.current;

@@ -209,10 +209,14 @@
   }
 }
 .home-tv-keys {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
+  gap: 2px;
   margin-top: 12px;
+  padding: 4px;
+  border-radius: 28px;
+  background: var(--site-raised);
 }
 .home-tv-key {
   display: flex;
@@ -221,10 +225,9 @@
   justify-content: center;
   gap: 6px;
   border-radius: 999px;
-  background: var(--site-raised);
+  background: transparent;
   color: var(--site-secondary);
   font-size: 1rem;
-  font-size: 0.9375rem;
   font-weight: 600;
   transition:
     transform 0.18s var(--site-press),
@@ -235,10 +238,54 @@
   transform: scale(0.96);
   transition-duration: 0.08s;
 }
-/* The channel on air: the accent. White pills are only for signing up. */
-.home-tv-key[aria-checked="true"] {
-  background: var(--site-accent);
+/* The keys are words on one quiet track; the chosen one sits in a drop of
+   glass that flows from key to key. The outer
+   span slides (transform, with a little overshoot); the glass inside squashes
+   and settles each time it lands, like a drop. */
+.home-tv-key[data-aim="true"] {
+  background: transparent;
   color: var(--site-accent-ink);
+  transition: color 0.2s 0.12s;
+}
+.home-tv-key {
+  position: relative;
+  z-index: 1;
+}
+.home-tv-drop {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  pointer-events: none;
+  transition:
+    transform 0.5s cubic-bezier(0.34, 1.32, 0.64, 1),
+    width 0.5s cubic-bezier(0.34, 1.32, 0.64, 1),
+    height 0.5s cubic-bezier(0.34, 1.32, 0.64, 1);
+}
+.home-tv-drop-glass {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background:
+    linear-gradient(to bottom, rgb(255 255 255 / 0.42), rgb(255 255 255 / 0) 55%),
+    var(--site-accent);
+  box-shadow:
+    inset 0 1px 1px rgb(255 255 255 / 0.7),
+    inset 0 -2px 4px rgb(16 17 26 / 0.18),
+    0 6px 14px -8px rgb(158 188 255 / 0.55);
+  mix-blend-mode: normal;
+  animation: home-drop 0.62s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes home-drop {
+  0% {
+    transform: scale(1.16, 0.82);
+  }
+  45% {
+    transform: scale(0.94, 1.06);
+  }
+  100% {
+    transform: none;
+  }
 }
 
 /* ---------- The film ---------- */
@@ -416,10 +463,12 @@
 
 @media (prefers-reduced-motion: reduce) {
   .home-cert-slot,
+  .home-tv-drop,
   .site-shell .shift-button {
     transition: none;
   }
   .home-tv-static,
+  .home-tv-drop-glass,
   .home-sticky,
   .home-stamp,
   .home-swap,
