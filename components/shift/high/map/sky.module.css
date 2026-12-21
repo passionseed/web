@@ -397,8 +397,12 @@ summary.levelLine::-webkit-details-marker { display: none; }
  * ---- the first-visit intro: three cards over the sky. Flat on one dark surface, swiped with the
  * browser's own scroll snapping. It fades and rises in, and only fades out.
  */
-.intro { position: fixed; inset: var(--site-nav-h, 0px) 0 0 0; z-index: 60; display: flex; flex-direction: column; background: #01062b;
-  padding: 8px 0 calc(16px + env(safe-area-inset-bottom)); outline: none; touch-action: pan-x; overscroll-behavior: contain; opacity: 0; visibility: hidden;
+/* The whole screen, header included: it is drawn in <body>, above the site header (z-index 50), so
+   it carries the page's colours and type itself. */
+.intro { position: fixed; inset: 0; z-index: 70; display: flex; flex-direction: column; background: #01062b;
+  --ink: #fff; --soft: #c3caee; --line: rgba(255, 255, 255, 0.16); --gold: #ffd34d; --navy: #06166a; --ember: #ff8a1f;
+  color: var(--ink); font-family: var(--font-high-anuphan), sans-serif; line-height: 1.6;
+  padding: calc(8px + env(safe-area-inset-top)) 0 calc(16px + env(safe-area-inset-bottom)); outline: none; touch-action: pan-x; overscroll-behavior: contain; opacity: 0; visibility: hidden;
   transition: opacity 0.22s ease, visibility 0s 0.22s; }
 .intro[data-open="true"] { opacity: 1; visibility: visible; transition: opacity 0.22s ease; }
 .introTop, .introTrack, .introFoot { width: 100%; max-width: 480px; margin-inline: auto; }

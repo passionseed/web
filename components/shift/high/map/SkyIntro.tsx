@@ -1,11 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import type { JSX } from "react";
 
 import { type IntroArt, MAP_INTRO } from "@/lib/content/shift-high";
 import type { BodyId } from "@/lib/shift-high/bodies";
 import { ZONES } from "@/lib/shift-high/sky";
+
+import { highAnuphan } from "@/components/shift/high/fonts";
 
 import { BeltRock, Body } from "./Bodies";
 import s from "./sky.module.css";
@@ -103,12 +106,21 @@ function MentorArt() {
 
 const ART: Record<IntroArt, () => JSX.Element> = { zones: ZonesArt, route: RouteArt, mentor: MentorArt };
 
+const noSubscribe = () => () => undefined;
+const bodyOf = () => document.body;
+const noBody = () => null;
+
 /**
  * Three short cards before the map: the four stages, the map of 12 stations, and that each team
  * gets its own path. Swiped with the browser's own scroll snapping (no script runs while a finger
  * moves); which card is showing is read once a card settles, not per frame.
  */
 export function SkyIntro({ open, onClose }: { open: boolean; onClose: () => void }) {
+  // Drawn straight into <body>, so it covers the whole screen, the site's header included (Big,
+  // 21 Dec: "the onboarding thing should fill the navbar too"). Inside the page it sat in the
+  // page's own stacking context, under the header. Only in the browser: the server draws nothing,
+  // and hydration matches it before the portal appears.
+  const host = useSyncExternalStore(noSubscribe, bodyOf, noBody);
   const [at, setAt] = useState(0);
   const track = useRef<HTMLDivElement>(null);
   const dialog = useRef<HTMLDivElement>(null);
@@ -140,7 +152,8 @@ export function SkyIntro({ open, onClose }: { open: boolean; onClose: () => void
       window.removeEventListener("keydown", onKey);
       el.removeEventListener("wheel", onWheel);
     };
-  }, [open]);
+    // `host`: the dialog only exists once the portal has mounted.
+  }, [open, host]);
 
   useEffect(() => {
     const el = track.current;
@@ -153,7 +166,7 @@ export function SkyIntro({ open, onClose }: { open: boolean; onClose: () => void
     );
     for (const card of el.children) seen.observe(card);
     return () => seen.disconnect();
-  }, []);
+  }, [host]);
 
   const go = (i: number) => {
     const el = track.current;
@@ -162,10 +175,11 @@ export function SkyIntro({ open, onClose }: { open: boolean; onClose: () => void
     el.scrollTo({ left: i * el.clientWidth, behavior: still ? "auto" : "smooth" });
   };
 
-  return (
+  if (!host) return null;
+  return createPortal(
     <div
       ref={dialog}
-      className={s.intro}
+      className={`${s.intro} ${highAnuphan.variable}`}
       data-open={open ? "true" : "false"}
       role="dialog"
       aria-modal="true"
@@ -204,6 +218,7 @@ export function SkyIntro({ open, onClose }: { open: boolean; onClose: () => void
           {last ? MAP_INTRO.done : MAP_INTRO.next}
         </button>
       </div>
-    </div>
+    </div>,
+    host,
   );
 }
