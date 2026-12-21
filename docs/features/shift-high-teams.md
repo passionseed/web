@@ -15,7 +15,7 @@ whiteboard, and its ship moves on only when a mentor approves the answer (Big, 2
 
 The map (`/shift-high/map`, `/shift-high/skills`) reads the team's station. There is no button to
 move the ship any more: a signed-in student without a team sees "ยังไม่มีทีม" with a link to make
-one. A team in the black hole is drawn parked in a black hole beside its station.
+one. A team in the black hole is drawn parked in a black hole in its own patch of sky on the right, halfway to the next station, with a dotted line back to its station.
 
 ## How it works
 
