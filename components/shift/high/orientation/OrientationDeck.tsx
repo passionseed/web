@@ -101,8 +101,8 @@ function LoopArt() {
   return (
     <div className="relative aspect-square w-[min(40vw,58vh)]">
       <div className="absolute inset-[12%] rounded-full border-2 border-dashed" style={{ borderColor: "rgba(245,197,66,0.45)" }} />
-      <svg viewBox="-100 -100 200 200" className="absolute inset-[34%]" aria-hidden="true">
-        <Ship x={0} y={0} length={150} turn={-90} />
+      <svg viewBox="-100 -100 200 200" className="absolute inset-[33%]" aria-hidden="true">
+        <Body id="earth" x={0} y={0} r={80} />
       </svg>
       {LOOP.map((step, i) => {
         const angle = -Math.PI / 2 + (i * 2 * Math.PI) / LOOP.length;
