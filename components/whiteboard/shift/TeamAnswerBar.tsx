@@ -186,8 +186,12 @@ export function TeamAnswerBar({
               >
                 ดูเพิ่ม
               </a>
-              {/* On a narrow phone "ส่งใหม่" on the button says it is waiting. */}
-              {waiting && <span className="wb-quest-soft hidden shrink-0 text-xs min-[420px]:inline">รอพี่ตรวจ</span>}
+              {waiting && (
+                <span className="wb-quest-soft shrink-0 text-xs">
+                  <span className="min-[420px]:hidden">รอตรวจ</span>
+                  <span className="hidden min-[420px]:inline">รอพี่ตรวจ</span>
+                </span>
+              )}
               {returned && (
                 <button type="button" onClick={() => setShowNote((v) => !v)} className="shrink-0 text-xs font-semibold text-amber-700 underline">
                   โน้ตพี่
