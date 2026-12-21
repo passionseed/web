@@ -11,22 +11,21 @@ import { SkyDefs } from "@/components/shift/high/map/SkyScene";
 import { ShipUse } from "@/components/shift/high/map/shipArt";
 
 import d from "./deck.module.css";
-import { deckLineSeed } from "./fonts";
+import { deckThai } from "./fonts";
 
 /**
  * The round 1 orientation, one idea per slide, read from a screen share. It wears the map's look
- * (navy space, royal blue light, stars, grain, the map's gold) and the map's own art, set in LINE
- * Seed Sans TH. The map itself is not explained here: on the "open the map" slide everyone opens
+ * (navy space, royal blue light, stars, grain, the map's gold) and the map's own art, set in IBM
+ * Plex Sans Thai. The map itself is not explained here: on the "open the map" slide everyone opens
  * /shift-high/map and Big walks through the real one, so the deck never drifts from it.
- * Each slide comes in one line at a time in reading order, then its picture moves (deck.module.css).
+ * Motion is fast: a slide's text is there at once, the stars rush past, the picture snaps in and
+ * moves (deck.module.css).
  * Thai lines that are not map copy are DRAFTS from Big's words (21 Dec 2026), for Big to edit.
  */
 
 const ACCENT = "#ffd34d";
 const MUTED = "rgba(255,255,255,0.62)";
 const DANGER = "#ff6b5b";
-/** Time between one line coming in and the next, in ms. */
-const STEP = 450;
 
 const LOOP = ["คุยกับคนจริง", "สร้างแค่ชิ้นเล็กๆ", "ให้เขาลองใช้", "ดูตัวเลข 1 ตัว", "ปรับ แล้ววนใหม่"];
 
@@ -143,14 +142,13 @@ function FlyingShip({ path, from, to, wait, fly, length, still }: { path: string
 
 const TITLE_PATH = "M40 260 C 140 230, 220 150, 330 60";
 
-/** Comes in 4th on the title slide (title, 2 lines, picture), so the rocket leaves after that. */
-function TitleArt({ wait = 2 }: { wait?: number }) {
+function TitleArt() {
   return (
     <svg viewBox="0 0 400 300" className="w-full max-w-[42vw]" aria-hidden="true">
       <path d={TITLE_PATH} fill="none" stroke="rgba(255,255,255,0.25)" strokeDasharray="2 8" strokeWidth={3} strokeLinecap="round" />
       <Body id="earth" x={70} y={240} r={52} />
       <Body id="jupiter" x={330} y={70} r={40} />
-      <FlyingShip path={TITLE_PATH} from={0.12} to={0.56} wait={wait} fly={2.2} length={150} still={<Ship x={215} y={150} length={150} turn={-38} />} />
+      <FlyingShip path={TITLE_PATH} from={0.12} to={0.56} wait={0.35} fly={1} length={150} still={<Ship x={215} y={150} length={150} turn={-38} />} />
     </svg>
   );
 }
@@ -183,28 +181,96 @@ function LoopArt() {
   );
 }
 
-/** A team's ship parked at its planet, the way the map shows a team's place. */
-function ParkedArt({ danger }: { danger?: boolean }) {
+/**
+ * The danger zone is a black hole: a team that is stuck parks its ship there, and the mentors see
+ * it. The disc turns, and the rocket circles it, being pulled in.
+ */
+/** Turns its children round (0, 0), once per `dur` seconds; still for readers who ask for less motion. */
+function Turn({ dur, children }: { dur: number; children: ReactNode }) {
+  const still = useStill();
   return (
-    <svg viewBox="0 0 340 260" className="w-full max-w-[36vw]" aria-hidden="true">
-      <circle
-        cx={150}
-        cy={130}
-        r={92}
+    <g>
+      {!still && <animateTransform attributeName="transform" type="rotate" from="0 0 0" to="360 0 0" dur={`${dur}s`} repeatCount="indefinite" />}
+      {children}
+    </g>
+  );
+}
+
+function BlackHoleArt() {
+  const arms = [0, 72, 144, 216, 288];
+  return (
+    <svg viewBox="-170 -150 340 300" className="w-full max-w-[36vw]" aria-hidden="true">
+      <defs>
+        <radialGradient id="deck-hole-disc">
+          <stop offset="0.34" stopColor="#ff8a1f" stopOpacity="0" />
+          <stop offset="0.42" stopColor="#ffd34d" stopOpacity="0.95" />
+          <stop offset="0.58" stopColor="#ff6b5b" stopOpacity="0.55" />
+          <stop offset="1" stopColor="#6b1fd1" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <circle r={140} fill="url(#deck-hole-disc)" />
+      <Turn dur={6}>
+        {arms.map((turn) => (
+          <path key={turn} d="M0 -52 C 46 -60, 92 -30, 118 18" transform={`rotate(${turn})`} fill="none" stroke="#ffd34d" strokeOpacity={0.55} strokeWidth={4} strokeLinecap="round" />
+        ))}
+      </Turn>
+      <Turn dur={3}>
+        {arms.map((turn) => (
+          <path key={turn} d="M0 -50 C 30 -56, 60 -40, 76 -8" transform={`rotate(${turn + 36})`} fill="none" stroke="#fff" strokeOpacity={0.45} strokeWidth={2.5} strokeLinecap="round" />
+        ))}
+      </Turn>
+      <circle r={50} fill="#000" />
+      <circle r={52} fill="none" stroke="#ffd34d" strokeWidth={2.5} />
+      <text y={-124} textAnchor="middle" fill={DANGER} fontSize={22} fontWeight={700}>
+        หลุมดำ
+      </text>
+      <Turn dur={9}>
+        <g transform="translate(0 -96)">
+          <g className={d.float}>
+            <ShipUse length={70} />
+          </g>
+        </g>
+      </Turn>
+    </svg>
+  );
+}
+
+/**
+ * The team's whiteboard: notes on a board, and the lasso that draws itself round one of them to
+ * send it in as the station's answer.
+ */
+function WhiteboardArt() {
+  const notes = [
+    { x: 40, y: 50, fill: "#ffd34d", turn: -4 },
+    { x: 170, y: 40, fill: "#ff9eb5", turn: 3 },
+    { x: 100, y: 150, fill: "#8fd3ff", turn: -2 },
+  ];
+  return (
+    <svg viewBox="0 0 380 290" className="w-full max-w-[38vw]" aria-hidden="true">
+      <rect x={4} y={4} width={372} height={282} rx={18} fill="#f6f4ee" />
+      {notes.map((n, i) => (
+        <g key={i} transform={`translate(${n.x} ${n.y}) rotate(${n.turn})`}>
+          <rect width={96} height={84} rx={6} fill={n.fill} />
+          <path d="M14 26 H 80 M14 44 H 70 M14 62 H 58" stroke="#01062b" strokeOpacity={0.45} strokeWidth={5} strokeLinecap="round" />
+        </g>
+      ))}
+      <path
+        className={d.draw}
+        pathLength={1}
+        style={{ animationDelay: "0.25s" }}
+        d="M88 142 C 70 180, 92 252, 160 250 C 226 248, 236 176, 208 146 C 180 120, 116 120, 94 140"
         fill="none"
-        stroke={danger ? DANGER : "rgba(255,255,255,0.28)"}
-        strokeWidth={danger ? 4 : 2}
-        strokeDasharray={danger ? "14 10" : "2 8"}
+        stroke="#0a34f2"
+        strokeWidth={4}
+        strokeDasharray="1"
         strokeLinecap="round"
-        className={danger ? d.march : undefined}
       />
-      <Body id="mars" x={150} y={130} r={60} />
-      {danger && (
-        <text x={150} y={22} textAnchor="middle" fill={DANGER} fontSize={22} fontWeight={700}>
-          โซนอันตราย
+      <g className={d.pop} style={{ animationDelay: "0.95s" }}>
+        <rect x={232} y={206} width={112} height={48} rx={24} fill="#0a34f2" />
+        <text x={288} y={238} textAnchor="middle" fill="#fff" fontSize={22} fontWeight={700}>
+          ส่งคำตอบ
         </text>
-      )}
-      <Ship x={272} y={196} length={110} turn={-150} />
+      </g>
     </svg>
   );
 }
@@ -212,8 +278,8 @@ function ParkedArt({ danger }: { danger?: boolean }) {
 const MOVE_PATH = "M95 200 C 170 200, 230 120, 320 95";
 
 /**
- * Every ship waits at the first station; a mentor's check sends it on to the next one. The picture
- * comes in 5th (headline, 3 steps), the check pops, then the rocket flies to the next planet.
+ * Every ship waits at the first station; a mentor's check pops, then the rocket flies to the next
+ * planet.
  */
 function MoveArt() {
   return (
@@ -221,11 +287,11 @@ function MoveArt() {
       <path d={MOVE_PATH} fill="none" stroke="rgba(255,255,255,0.3)" strokeDasharray="2 9" strokeWidth={3} strokeLinecap="round" />
       <Body id="earth" x={80} y={210} r={58} />
       <Body id="jupiter" x={330} y={90} r={44} />
-      <g className={d.pop} style={{ animationDelay: "2.7s" }}>
+      <g className={d.pop} style={{ animationDelay: "0.35s" }}>
         <circle cx={262} cy={205} r={24} fill={ACCENT} />
         <path d="M250 205 l8 9 l16 -18" fill="none" stroke="#01062b" strokeWidth={5} strokeLinecap="round" strokeLinejoin="round" />
       </g>
-      <FlyingShip path={MOVE_PATH} from={0.2} to={0.82} wait={3.4} fly={2} length={120} still={<Ship x={205} y={160} length={120} turn={-28} />} />
+      <FlyingShip path={MOVE_PATH} from={0.2} to={0.82} wait={0.8} fly={1} length={120} still={<Ship x={205} y={160} length={120} turn={-28} />} />
     </svg>
   );
 }
@@ -246,7 +312,7 @@ const SLIDES: { id: string; body: ReactNode }[] = [
         text={
           <>
             <Wordmark className="text-[clamp(1.4rem,3vw,2.6rem)]" />
-            <h1 className="mt-[4vh] text-[clamp(3rem,7.4vw,7rem)] font-extrabold leading-[1.1]">SHIFT High รอบ 1</h1>
+            <h1 className="mt-[4vh] text-[clamp(3rem,7.4vw,7rem)] font-bold leading-[1.1]">SHIFT High รอบ 1</h1>
             <Line>ปฐมนิเทศ · จันทร์ 21 ธ.ค.</Line>
             <Line muted>
               เริ่มลุยจริง <Hi>จันทร์ 4 ม.ค.</Hi>
@@ -329,6 +395,35 @@ const SLIDES: { id: string; body: ReactNode }[] = [
     ),
   },
   {
+    id: "whiteboard",
+    body: (
+      <Split
+        text={
+          <>
+            <Line muted>ทำกันตอนนี้เลย</Line>
+            <Big>ไวท์บอร์ดของทีม</Big>
+            <Steps
+              items={[
+                <>
+                  เปิด <Hi className="whitespace-nowrap">passionseed.org/whiteboard</Hi>
+                </>,
+                <>
+                  คนหนึ่งในทีมกด <Hi>บอร์ดใหม่</Hi> ตั้งชื่อเป็นชื่อทีม
+                </>,
+                <>
+                  กด <Hi>แชร์</Hi> คัดลอกลิงก์ ส่งในห้องทีมใน Discord
+                </>,
+                "ทุกคนเปิดลิงก์ แล้วลองวาดด้วยกัน",
+              ]}
+            />
+            <Line muted>วาดวงล้อมคำตอบเพื่อส่ง เปิดใช้ 4 ม.ค.</Line>
+          </>
+        }
+        art={<WhiteboardArt />}
+      />
+    ),
+  },
+  {
     id: "move",
     body: (
       <Split
@@ -367,12 +462,12 @@ const SLIDES: { id: string; body: ReactNode }[] = [
             </Big>
             <Line>ไอเดียไม่เวิร์ก เปลี่ยนได้ นั่นคือการ pivot</Line>
             <Line>
-              จอดยานที่<span style={{ color: DANGER }}>โซนอันตราย</span> พี่จะเห็นแล้วเข้าไปช่วย
+              จอดยานที่<span style={{ color: DANGER }}>หลุมดำ</span> พี่จะเห็นแล้วเข้าไปช่วย
             </Line>
             <Line muted>เปิดบนแผนที่ 4 ม.ค. ก่อนหน้านั้นบอกพี่ในห้องทีมได้เลย</Line>
           </>
         }
-        art={<ParkedArt danger />}
+        art={<BlackHoleArt />}
       />
     ),
   },
@@ -437,7 +532,7 @@ const SLIDES: { id: string; body: ReactNode }[] = [
             <Wordmark className="mt-[6vh] block text-[clamp(1.2rem,2.4vw,2rem)]" />
           </>
         }
-        art={<TitleArt wait={1} />}
+        art={<TitleArt />}
       />
     ),
   },
@@ -455,6 +550,7 @@ export function OrientationDeck() {
   const [index, setIndex] = useState(0);
   const page = useRef<HTMLElement>(null);
   const slide = useRef<HTMLElement>(null);
+  const stars = useRef<HTMLDivElement>(null);
   const last = SLIDES.length - 1;
   const go = useCallback((step: number) => setIndex((i) => Math.min(last, Math.max(0, i + step))), [last]);
 
@@ -475,20 +571,36 @@ export function OrientationDeck() {
     return () => window.removeEventListener("keydown", onKey);
   }, [go]);
 
-  // Each slide comes in one line at a time, in reading order: headings, lines, steps, tiles, picture.
+  // Fast slide change: the stars rush past the way we are going, the slide slides in, the picture snaps in.
+  const from = useRef(0);
   useEffect(() => {
+    const dir = index >= from.current ? 1 : -1;
+    from.current = index;
+    if (window.matchMedia(REDUCE).matches) return;
+    const runs: Animation[] = [];
+    if (stars.current) {
+      runs.push(
+        stars.current.animate([{ transform: `translate3d(${dir * 140}px, 0, 0)` }, { transform: "translate3d(0, 0, 0)" }], {
+          duration: 420,
+          easing: "cubic-bezier(0.2, 0.8, 0.2, 1)",
+          composite: "add",
+        }),
+      );
+    }
     const root = slide.current;
-    if (!root || window.matchMedia(REDUCE).matches) return;
-    const all = Array.from(root.querySelectorAll<HTMLElement>("h1, h2, p, li, [data-in]"));
-    const outer = all.filter((el) => !all.some((other) => other !== el && other.contains(el)));
-    const runs = outer.map((el, i) =>
-      el.animate([{ opacity: 0, transform: "translateY(18px)" }, { opacity: 1, transform: "none" }], {
-        duration: 550,
-        delay: i * STEP,
-        easing: "cubic-bezier(0.2, 0.7, 0.2, 1)",
-        fill: "backwards",
-      }),
-    );
+    if (root) {
+      runs.push(root.animate([{ opacity: 0, transform: `translateX(${dir * 36}px)` }, { opacity: 1, transform: "none" }], { duration: 260, easing: "ease-out" }));
+      root.querySelectorAll<HTMLElement>("[data-in]").forEach((el) =>
+        runs.push(
+          el.animate([{ opacity: 0, transform: "scale(0.86)" }, { opacity: 1, transform: "none" }], {
+            duration: 380,
+            delay: 60,
+            easing: "cubic-bezier(0.3, 1.4, 0.5, 1)",
+            fill: "backwards",
+          }),
+        ),
+      );
+    }
     return () => runs.forEach((run) => run.cancel());
   }, [index]);
 
@@ -507,11 +619,11 @@ export function OrientationDeck() {
   return (
     <main
       ref={page}
-      className={`${deckLineSeed.variable} relative isolate flex min-h-[100dvh] cursor-pointer select-none flex-col justify-center overflow-clip bg-[#01062b] px-[7vw] py-[8vh] text-white`}
-      style={{ fontFamily: "var(--font-deck-line-seed), var(--font-noto-sans-thai), sans-serif" }}
+      className={`${deckThai.variable} relative isolate flex min-h-[100dvh] cursor-pointer select-none flex-col justify-center overflow-clip bg-[#01062b] px-[7vw] py-[8vh] text-white`}
+      style={{ fontFamily: "var(--font-deck-thai), var(--font-noto-sans-thai), sans-serif" }}
       onClick={(event) => go(event.clientX < window.innerWidth / 3 ? -1 : 1)}
     >
-      <div className={`${m.stars} ${d.far}`} aria-hidden="true" />
+      <div ref={stars} className={`${m.stars} ${d.far}`} aria-hidden="true" />
       <div className={m.light} aria-hidden="true" />
       <div className={m.grain} aria-hidden="true" />
       {/* The map's shared art: the rocket symbol and the planets' clips, drawn once for every slide. */}

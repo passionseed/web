@@ -1,24 +1,25 @@
 /*
- * The deck's motion. Each moving thing has a reason: the rocket hovers because it is waiting, the
- * loop's dot goes round because the work goes round, the danger ring marches because it wants
- * attention, the mentor's check pops just before the rocket moves on. Readers who ask for less
- * motion get the still slide.
+ * The deck's motion: fast and dynamic. Text is there at once; pictures snap in and move. The rocket
+ * hovers because it is waiting, the loop's dot goes round because the work goes round, the black
+ * hole turns and pulls, the lasso draws itself round an answer. Readers who ask for less motion get
+ * the still slide.
  */
-.float { animation: float 3.2s ease-in-out infinite; }
-.spin { animation: spin 60s linear infinite; }
-.orbit { animation: spin 7s linear infinite; }
-.march { animation: march 1.4s linear infinite; }
-.pop { transform-box: fill-box; transform-origin: center; animation: pop 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) both; }
+.float { animation: float 2.2s ease-in-out infinite; }
+.spin { animation: spin 40s linear infinite; }
+.orbit { animation: spin 3.5s linear infinite; }
+.pop { transform-box: fill-box; transform-origin: center; animation: pop 0.4s cubic-bezier(0.3, 1.6, 0.5, 1) both; }
+.draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 0.7s cubic-bezier(0.5, 0, 0.3, 1) forwards; }
 /* Mouse parallax: the page sets --px and --py (-1 to 1); stars move least, pictures most. */
-.far { inset: -40px !important; transform: translate3d(calc(var(--px, 0) * -14px), calc(var(--py, 0) * -10px), 0); transition: transform 0.4s ease-out; }
+.far { inset: -160px !important; transform: translate3d(calc(var(--px, 0) * -14px), calc(var(--py, 0) * -10px), 0); transition: transform 0.4s ease-out; }
 .near { transform: translate3d(calc(var(--px, 0) * 18px), calc(var(--py, 0) * 12px), 0); transition: transform 0.4s ease-out; }
 
-@keyframes float { 50% { transform: translateY(-5px); } }
+@keyframes float { 50% { transform: translateY(-6px); } }
 @keyframes spin { to { transform: rotate(360deg); } }
-@keyframes march { to { stroke-dashoffset: -24; } }
 @keyframes pop { from { opacity: 0; transform: scale(0.3); } }
+@keyframes draw { to { stroke-dashoffset: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .float, .spin, .orbit, .march, .pop { animation: none; }
+  .float, .spin, .orbit, .pop { animation: none; }
+  .draw { animation: none; stroke-dashoffset: 0; }
   .far, .near { transform: none; }
 }
