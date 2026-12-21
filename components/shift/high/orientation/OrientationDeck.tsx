@@ -48,8 +48,12 @@ function Line({ children, muted }: { children: ReactNode; muted?: boolean }) {
   );
 }
 
-function Hi({ children }: { children: ReactNode }) {
-  return <span style={{ color: ACCENT }}>{children}</span>;
+function Hi({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <span className={className} style={{ color: ACCENT }}>
+      {children}
+    </span>
+  );
 }
 
 function Steps({ items }: { items: ReactNode[] }) {
@@ -340,9 +344,9 @@ const SLIDES: { id: string; body: ReactNode }[] = [
         text={
           <>
             <Big>
-              ทุกทีมเริ่มที่สถานีแรก
+              ทุกทีมเริ่ม
               <br />
-              <Hi>พร้อมกัน</Hi>
+              ที่สถานีแรก <Hi>พร้อมกัน</Hi>
             </Big>
             <Steps
               items={[
@@ -373,7 +377,7 @@ const SLIDES: { id: string; body: ReactNode }[] = [
                   ล็อกอินที่ <Hi>passionseed.org</Hi>
                 </>,
                 <>
-                  เปิด <Hi>passionseed.org/shift-high/map</Hi>
+                  เปิด <Hi className="whitespace-nowrap">passionseed.org/shift-high/map</Hi>
                 </>,
                 <>
                   หายานของเราที่<Hi>สถานีแรก</Hi>
