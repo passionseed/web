@@ -25,6 +25,8 @@ const SHIFT_ADMIN_LINKS: { href: string; label: string; exact?: boolean }[] = [
   { href: "/admin/shift/alumni/board", label: "Alumni board" },
   // Who left their contact on /shift/high, the QR form on the SHIFT High slide.
   { href: "/admin/shift/high-interest", label: "SHIFT High interest" },
+  // Orientation: find a student by email, mark paid or free, link Discord, give roles, put in a team.
+  { href: "/admin/shift/high/students", label: "SHIFT High students" },
   { href: "/admin/shift/views", label: "Views" },
 ];
 
