@@ -170,6 +170,14 @@ export async function leaveTeam(client: SupabaseClient, teamId: string, userId: 
   if (error) throw error;
 }
 
+/** A new invite link: the old one stops working. People already in the team stay. */
+export async function rotateInvite(client: SupabaseClient, teamId: string): Promise<string> {
+  const token = crypto.randomUUID().replace(/-/g, "");
+  const { error } = await client.from("shift_high_teams").update({ invite_token: token, updated_at: new Date().toISOString() }).eq("id", teamId);
+  if (error) throw error;
+  return token;
+}
+
 export type TeamPatch = {
   name?: string;
   project?: string | null;
@@ -365,7 +373,8 @@ export async function leaveTeamBoard(client: SupabaseClient, boardId: string, us
 
 /**
  * Why a change to a team board is refused, or null. While a board belongs to a team, nobody can
- * delete it, and a team member can't be taken off it or made a viewer: leaving the team is the way.
+ * delete it, and a teammate can't be made a viewer or leave the board on their own: leaving the
+ * team is the way. (The owner removing a teammate in Share takes them out of the team too.)
  */
 export async function teamBoardLock(
   client: SupabaseClient,

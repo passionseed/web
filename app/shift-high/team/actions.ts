@@ -23,6 +23,7 @@ import {
   leaveTeamBoard,
   memberIds,
   reviewSubmission,
+  rotateInvite,
   setTeamShipSeed,
   shareBoardWithTeam,
   teamById,
@@ -208,6 +209,19 @@ export async function setMyDanger(on: boolean, note?: string): Promise<TeamActio
     const text = note?.trim() ? cleanLine(note, DANGER_NOTE_MAX) : null;
     if (on && note?.trim() && !text) return fail(`เล่าได้ไม่เกิน ${DANGER_NOTE_MAX} ตัวอักษร`);
     await updateTeam(db, team.id, { danger: on ? { on: true, note: text } : { on: false } });
+    return { ok: true, teamId: team.id };
+  });
+}
+
+/** A new invite link, for when the old one reached someone it shouldn't. Any member may do it. */
+export async function newInviteLink(): Promise<TeamActionResult> {
+  return guarded(async () => {
+    const viewer = await getShiftHighViewer();
+    if (!viewer) return fail(SIGN_IN);
+    const db = createServiceRoleClient();
+    const team = await teamForUser(db, viewer.userId);
+    if (!team) return fail(NO_TEAM);
+    await rotateInvite(db, team.id);
     return { ok: true, teamId: team.id };
   });
 }

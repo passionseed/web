@@ -50,8 +50,10 @@ one. A team in the black hole is drawn parked in a black hole in its own patch o
   owners and editors are left alone). Leaving a team does not remove anyone from the board.
 - **Board access follows the team:** joining makes you an editor; leaving takes you off the board,
   and if you owned it, the member who joined earliest becomes the owner. While a board belongs to a
-  team, nobody can delete it, and a teammate can't be removed or made a viewer in Share: the API
-  answers 409 (`teamBoardLock` in `lib/supabase/shift-high-teams.ts`).
+  team, nobody can delete it, and a teammate can't be made a viewer or leave the board alone: the
+  API answers 409 (`teamBoardLock` in `lib/supabase/shift-high-teams.ts`). The board owner can still
+  remove anyone in Share, which takes them out of the team as well, and any member can make a new
+  invite link (**เปลี่ยนลิงก์ชวน**) so a leaked one stops working.
 - **The team's rocket:** one number, `shift_high_teams.ship_seed` (migration
   `20261221130000_shift_high_team_ship.sql`); `lib/shift-high/rocket.ts` turns it into colours for the
   brand rocket. Until a team rolls, or while the column is missing, the team's id picks its look.

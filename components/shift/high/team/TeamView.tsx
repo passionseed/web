@@ -9,7 +9,7 @@ import { finished, formatWhen, latestAnswer, type Submission, type Team } from "
 import type { BoardOption } from "./CreateTeamForm";
 import { DangerToggle } from "./DangerToggle";
 import s from "./team.module.css";
-import { AttachBoard, EditTeam, InviteLink, LeaveTeam, MakeTeamBoard } from "./TeamControls";
+import { AttachBoard, EditTeam, InviteLink, LeaveTeam, MakeTeamBoard, NewInviteLink } from "./TeamControls";
 import { TeamRocket } from "./TeamRocket";
 
 const STATUS: Record<Submission["status"], string> = {
@@ -143,6 +143,7 @@ export function TeamView({ team, isMentor, memberNames, answers, board, boards, 
             <summary>ใช้บอร์ดที่คุณสร้างไว้แล้วแทน</summary>
             <AttachBoard boards={boards} hasBoard={false} />
           </details>
+          <NewInviteLink />
           <LeaveTeam />
         </details>
       </section>

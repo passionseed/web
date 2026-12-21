@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 
-import { attachMyBoard, leaveMyTeam, makeMyTeamBoard, updateMyTeam } from "@/app/shift-high/team/actions";
+import { attachMyBoard, leaveMyTeam, makeMyTeamBoard, newInviteLink, updateMyTeam } from "@/app/shift-high/team/actions";
 import m from "@/components/shift/high/map/map.module.css";
 import { PROJECT_MAX, TEAM_NAME_MAX } from "@/lib/shift-high/teams";
 
@@ -141,6 +141,30 @@ export function MakeTeamBoard() {
         {pending ? "กำลังสร้างบอร์ด" : "สร้างไวท์บอร์ดของทีม"}
       </button>
       {error && <p className={m.error}>{error}</p>}
+    </div>
+  );
+}
+
+/** Makes a new invite link; the old one stops working. For a link that reached the wrong person. */
+export function NewInviteLink() {
+  const [done, setDone] = useState(false);
+  const [pending, start] = useTransition();
+  return (
+    <div className={s.row}>
+      <button
+        type="button"
+        className={`${m.btn} ${m.ghost} ${m.small}`}
+        disabled={pending}
+        onClick={() =>
+          start(async () => {
+            const result = await newInviteLink();
+            setDone(result.ok);
+          })
+        }
+      >
+        เปลี่ยนลิงก์ชวน
+      </button>
+      <span className={s.soft}>{done ? "ลิงก์เก่าใช้ไม่ได้แล้ว ก๊อปลิงก์ใหม่ด้านบน" : "ลิงก์เก่าจะใช้ไม่ได้ คนที่อยู่ในทีมแล้วยังอยู่"}</span>
     </div>
   );
 }
