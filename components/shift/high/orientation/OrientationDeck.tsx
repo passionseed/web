@@ -106,7 +106,6 @@ const SLIDES: { id: string; body: ReactNode }[] = [
               {i < LOOP.length - 1 && <span style={{ color: ACCENT }}>→</span>}
             </span>
           ))}
-          <span style={{ color: ACCENT }}>↺</span>
         </div>
         <Line>
           <Hi>ทุกสัปดาห์</Hi> และพี่ๆ เห็นลูปของทุกทีม
