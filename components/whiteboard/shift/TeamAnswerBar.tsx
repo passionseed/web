@@ -11,6 +11,7 @@ import { lassoPick, withCompanions, type LassoElement, type Point } from "@/lib/
 import type { BoardTeam } from "@/lib/supabase/shift-high-teams";
 
 import { useViewportTick } from "../useViewportTick";
+import { StationDrawer } from "./StationDrawer";
 import { boardApi } from "../useWhiteboardSync";
 
 /**
@@ -47,6 +48,9 @@ export function TeamAnswerBar({
   const [mode, setMode] = useState<Mode>("idle");
   const [sending, setSending] = useState(false);
   const [showNote, setShowNote] = useState(false);
+  // ดูเพิ่ม: the journey and this station's sheet, in a drawer over the board.
+  const [drawer, setDrawer] = useState(false);
+  const closeDrawer = useCallback(() => setDrawer(false), []);
   const [loop, setLoop] = useState<{ x: number; y: number }[]>([]);
   const drawing = useRef(false);
   // While choosing, the bar follows the board's selection.
@@ -178,14 +182,14 @@ export function TeamAnswerBar({
                 <b>สถานี {team.station}</b>
                 {station && <span className="wb-quest-soft"> · {station.question}</span>}
               </span>
-              <a
-                href={`/shift-high/map?station=${team.station}`}
-                target="_blank"
-                rel="noopener"
+              <button
+                type="button"
+                onClick={() => setDrawer(true)}
+                aria-expanded={drawer}
                 className="wb-quest-option shrink-0 rounded-full px-2 py-1 text-xs"
               >
                 ดูเพิ่ม
-              </a>
+              </button>
               {waiting && (
                 <span className="wb-quest-soft shrink-0 text-xs">
                   <span className="min-[420px]:hidden">รอตรวจ</span>
@@ -248,6 +252,7 @@ export function TeamAnswerBar({
           </div>
         )}
       </div>
+      <StationDrawer open={drawer} onClose={closeDrawer} station={team.station} shipSeed={team.shipSeed} />
     </>
   );
 }

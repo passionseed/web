@@ -306,6 +306,8 @@ export type BoardTeam = {
   name: string;
   station: number;
   latest: AnswerStatus | null;
+  /** The team's rocket design, for the ship on the board's minimap. */
+  shipSeed: number;
 };
 
 export type AnswerStatus = Pick<Submission, "id" | "status" | "station" | "note" | "submittedAt">;
@@ -318,7 +320,11 @@ export function answerStatus(answer: Submission): AnswerStatus {
 export async function boardTeamFor(client: SupabaseClient, boardId: string, userId: string): Promise<BoardTeam | null> {
   const team = await teamByBoard(client, boardId);
   if (!team) return null;
-  const [members, answers] = await Promise.all([memberIds(client, team.id), listSubmissions(client, team.id, 5)]);
+  const [members, answers, shipSeed] = await Promise.all([
+    memberIds(client, team.id),
+    listSubmissions(client, team.id, 5),
+    teamShipSeed(client, team.id),
+  ]);
   if (!members.includes(userId)) return null;
   const latest = answers.find((a) => a.status !== "withdrawn") ?? null;
   return {
@@ -326,6 +332,7 @@ export async function boardTeamFor(client: SupabaseClient, boardId: string, user
     name: team.name,
     station: team.station,
     latest: latest && answerStatus(latest),
+    shipSeed,
   };
 }
 
