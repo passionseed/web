@@ -4,9 +4,9 @@
  */
 export const SLOTS = {
   /** Hero and finale, the paid way in (opens #pay): for a team with a project that didn't win. Must say ฿499. */
-  S1_A: "มี project แต่ยังไม่ชนะ? ลุยต่อ ฿499", // DRAFT 2026-12-21, Big edits
+  S1_A: "ลุยกันเลย", // DRAFT 2026-12-21, Big edits
   /** Hero and finale, the free way in (jumps to the free row in the price block): won or reached the finals? Free, whole team. */
-  S1_B: "ชนะหรือเข้ารอบชิงมา? ฟรีทั้งทีม", // DRAFT 2026-12-21, Big edits
+  S1_B: "ฟรี! เมื่อชนะงานแข่งมา", // DRAFT 2026-12-21, Big edits
   /** Hero and finale, links to /shift: no project yet? Where to start instead. */
   S1_C: "ยังไม่มี project? เริ่มที่ SHIFT ก่อน", // DRAFT 2026-12-21, Big edits
 
