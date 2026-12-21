@@ -215,7 +215,9 @@ body:has([data-site-chrome]) .site-header {
 .site-nav-rocket {
   position: relative;
   display: none;
-  width: 48px;
+  /* A pill, wide enough to hold the whole ship (Big: "make the white button
+     wider"). */
+  width: 84px;
   height: 48px;
   align-items: center;
   justify-content: center;
