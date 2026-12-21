@@ -166,10 +166,10 @@ export function TeamAnswerBar({
         </div>
       )}
 
-      <div className="pointer-events-none fixed inset-x-0 top-16 z-[7] flex flex-col items-center gap-2 px-4 md:top-3">
+      <div className="wb-team-bar pointer-events-none fixed inset-x-0 top-16 z-[7] flex flex-col items-center gap-2 px-3 md:top-3">
         <div
           role="status"
-          className="wb-quest-pill pointer-events-auto flex max-w-[min(680px,100%)] items-center gap-2 rounded-full py-1.5 pl-3 pr-1.5 text-sm"
+          className="wb-quest-pill pointer-events-auto flex max-w-[min(680px,100%)] items-center gap-1.5 rounded-full py-1.5 pl-2 pr-1.5 text-[13px] sm:gap-2 sm:pl-3 sm:text-sm"
         >
           {mode === "idle" && (
             <>
@@ -186,10 +186,11 @@ export function TeamAnswerBar({
               >
                 ดูเพิ่ม
               </a>
-              {waiting && <span className="wb-quest-soft shrink-0 text-xs">รอพี่ตรวจ</span>}
+              {/* On a narrow phone "ส่งใหม่" on the button says it is waiting. */}
+              {waiting && <span className="wb-quest-soft hidden shrink-0 text-xs min-[420px]:inline">รอพี่ตรวจ</span>}
               {returned && (
                 <button type="button" onClick={() => setShowNote((v) => !v)} className="shrink-0 text-xs font-semibold text-amber-700 underline">
-                  พี่ส่งกลับ ดูโน้ต
+                  โน้ตพี่
                 </button>
               )}
               <button

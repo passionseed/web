@@ -3198,3 +3198,9 @@ body:has([data-quest-menu][role="dialog"]) .wb-quest-label-card {
     min-height: 44px;
   }
 }
+
+/* SHIFT High team boards: the station bar takes the top middle, where Excalidraw's English hint
+   line would sit under it (PS-343). */
+.whiteboard-room:has(.wb-team-bar) .HintViewer {
+  display: none;
+}
