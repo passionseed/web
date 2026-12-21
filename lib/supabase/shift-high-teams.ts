@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { seedFromId } from "@/lib/shift-high/rocket";
+import type { TeamShipRow } from "@/lib/shift-high/teamShips";
 import { MAX_MEMBERS, type Submission, type SubmissionStatus, type Team } from "@/lib/shift-high/teams";
 
 /**
@@ -364,6 +365,20 @@ export async function teamShipSeed(client: SupabaseClient, teamId: string): Prom
   const { data, error } = await client.from("shift_high_teams").select("ship_seed").eq("id", teamId).maybeSingle();
   const seed = !error ? (data as { ship_seed: number | null } | null)?.ship_seed : null;
   return seed ?? seedFromId(teamId);
+}
+
+/**
+ * Every team's public ship for the shared map: id, name, station and rocket seed, one query.
+ * Only these columns are read, so a board, answers, notes, members or the black hole never leave
+ * here (lib/shift-high/teamShips.ts narrows them again). Without ship_seed (migration
+ * 20261221130000 not applied) it reads the rest and the ids pick the looks.
+ */
+export async function listTeamShipRows(client: SupabaseClient): Promise<TeamShipRow[]> {
+  const first = await client.from("shift_high_teams").select("id, name, station, ship_seed");
+  const { data, error } = first.error?.code === "42703" ? await client.from("shift_high_teams").select("id, name, station") : first;
+  if (isMissing(error)) return [];
+  if (error) throw error;
+  return (data ?? []) as TeamShipRow[];
 }
 
 /** Saves a rolled design. False while the column is missing. */
