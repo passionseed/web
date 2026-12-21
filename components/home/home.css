@@ -199,7 +199,7 @@
   display: block;
   overflow: hidden;
   aspect-ratio: 16 / 9;
-  border-radius: 1rem;
+  border-radius: 10px;
   background: #05070f;
 }
 .home-tv-static {
