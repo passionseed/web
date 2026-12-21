@@ -1,0 +1,58 @@
+# SHIFT High teams, lasso answers and the black hole
+
+Linear PS-343. Every team starts at station 1 together, answers each station on its own
+whiteboard, and its ship moves on only when a mentor approves the answer (Big, 21 Dec 2026).
+
+## What people do
+
+| Who | Where | What |
+|---|---|---|
+| A student | `/shift-high/team` | Makes a team (name, one line on the project), attaches the board the team made on `/whiteboard`, copies the invite link for the team's Discord room |
+| A teammate | `/shift-high/team/join/<token>` | Joins with their own PassionSeed account. Signed out, the page sends them to log in and back. One team per person, at most 8 per team |
+| The team | its whiteboard | The bar at the top names the station and its question. **ส่งคำตอบ** opens the lasso: draw a loop round the answer, the board selects what it caught (shift-click adds or removes), **ส่ง** sends a copy. Sending again replaces an answer still waiting |
+| A mentor | `/shift-high/mentor/teams` | Teams in the black hole first, then answers waiting (oldest first) with the station's "cleared" checklist and a drawing of the answer, then every team. **ผ่าน** moves the ship one station on; **ส่งกลับ** needs a note, which the whole team reads on its board and team page |
+| The team | `/shift-high/team`, map | Parks its ship in the black hole (หลุมดำ) when stuck or pivoting, with an optional line on what it is stuck on. Approving an answer, or a mentor's **พาออกจากหลุมดำ**, takes it out |
+
+The map (`/shift-high/map`, `/shift-high/skills`) reads the team's station. There is no button to
+move the ship any more: a signed-in student without a team sees "ยังไม่มีทีม" with a link to make
+one. A team in the black hole is drawn parked in a black hole beside its station.
+
+## How it works
+
+| Piece | Where |
+|---|---|
+| Tables and the two functions | `supabase/migrations/20261221120000_shift_high_teams.sql` |
+| Database access | `lib/supabase/shift-high-teams.ts` (service role; callers check who is asking) |
+| Pure logic (lasso, answer checks, cleaning) | `lib/shift-high/teams.ts`, tests in `lib/shift-high/__tests__/teams.test.ts` |
+| Team and mentor writes | `app/shift-high/team/actions.ts` (server actions) |
+| Answer route | `app/api/whiteboards/[id]/submissions/route.ts` (team members only) |
+| Answer pictures for mentors | `app/api/shift-high/submissions/[id]/files/route.ts` (mentors only, only the answer's own images) |
+| Board bar | `components/whiteboard/shift/TeamAnswerBar.tsx` |
+| Pages | `app/shift-high/team/`, `app/shift-high/mentor/teams/`, components in `components/shift/high/team/` |
+| Black hole on the map | `BlackHoleDock` in `components/shift/high/map/SkyShip.tsx` |
+
+- **Tables:** `shift_high_teams` (name, project line, board, station 1 to 12, black-hole flag and
+  note, invite token), `shift_high_team_members` (one team per person), `shift_high_submissions`
+  (team, station, a copy of the lassoed elements, status, reviewer and note). RLS on with no
+  policies; anon and authenticated have no grants. `shift_high_map_positions` (the old station per
+  person) stays but the map no longer reads it.
+- **Submitting** calls `shift_high_submit`, which locks the team row, withdraws an answer still
+  waiting and inserts the new one at the team's current station. **Reviewing** calls
+  `shift_high_review_submission`, which locks the team row then the answer (the same order, so
+  the two never deadlock), refuses a send-back without a note, and on approval moves the ship
+  only if the team is still at the answer's station, so two mentors approving at once move it once.
+- **The lasso** catches every live element whose middle is inside the loop, then whatever must go
+  with it: a note's words (and the note a caught word sits in), the rest of a group, everything in a
+  caught frame. Excalidraw 0.18 has no lasso of its own, so the loop is our overlay.
+- **Board access:** attaching a board needs the attacher to be its owner or an editor. Attaching,
+  and joining a team that has a board, makes every member an editor of the board (viewers are raised;
+  owners and editors are left alone). Leaving a team does not remove anyone from the board.
+- **Onboarding:** `/shift-high` pages skip the onboard gate in `utils/supabase/proxy.ts`, like
+  `/whiteboard`, because SHIFT alumni signed up through SHIFT and never onboarded. A brand-new
+  account from an invite link still goes through `/onboard?next=<the link>` after sign-in.
+
+## Safeguarding
+
+Teams are group spaces: every member sees the member list, and a mentor's note goes to the whole
+team, never to one student. Names and notes are written by the team or the mentor; nothing else
+about a student is stored here.

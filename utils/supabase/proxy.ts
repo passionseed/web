@@ -41,7 +41,9 @@ function shouldSkipOnboardGate(pathname: string): boolean {
  * profile row; a bounce to /onboard drops the link they came for. Pages under
  * these prefixes check access themselves (board membership, hackathon
  * session), so the onboard gate only got in the way. This also stops the
- * bounce for SHIFT students opening a whiteboard.
+ * bounce for SHIFT students opening a whiteboard, and for SHIFT High alumni
+ * (who signed up through SHIFT and never onboarded) opening a team invite link
+ * or the map: /shift-high pages check sign-in themselves (PS-343).
  *
  * Matches the decoded routing path (see routingPathname) and refuses dot
  * segments, so an escaped look-alike such as /whiteboard/%2e%2e/dashboard
@@ -49,7 +51,7 @@ function shouldSkipOnboardGate(pathname: string): boolean {
  */
 function isBoardOrHackathonPath(pathname: string): boolean {
   const path = routingPathname(pathname)
-  if (!/^\/(?:whiteboard|hackathon)(?:\/|$)/.test(path)) return false
+  if (!/^\/(?:whiteboard|hackathon|shift-high)(?:\/|$)/.test(path)) return false
   return !path.split('/').some((segment) => segment === '.' || segment === '..')
 }
 

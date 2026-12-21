@@ -6,7 +6,9 @@ import { ShiftHighShell } from "@/components/shift/high/map/ShiftHighShell";
 import { SiteChrome } from "@/components/site/SiteChrome";
 import { SkyMap } from "@/components/shift/high/map/SkyMap";
 import { getShiftHighViewer } from "@/lib/shift-high/viewer";
-import { getStation, getTreeVisibility, listGrants } from "@/lib/supabase/shift-high-skills";
+import { mapTeamOf } from "@/lib/shift-high/teams";
+import { getTreeVisibility, listGrants } from "@/lib/supabase/shift-high-skills";
+import { teamForUser } from "@/lib/supabase/shift-high-teams";
 import { createServiceRoleClient } from "@/utils/supabase/server";
 
 export const metadata: Metadata = {
@@ -23,10 +25,11 @@ const VIEWS = { journey: "/shift-high/map", skills: "/shift-high/skills" };
 export default async function Page() {
   const viewer = await getShiftHighViewer();
   const db = viewer ? createServiceRoleClient() : null;
-  const [grants, station, visibility] =
+  const [grants, team, visibility] =
     db && viewer
-      ? await Promise.all([listGrants(db, viewer.userId), getStation(db, viewer.userId), getTreeVisibility(db, viewer.userId)])
+      ? await Promise.all([listGrants(db, viewer.userId), teamForUser(db, viewer.userId), getTreeVisibility(db, viewer.userId)])
       : [[], null, null];
+  const mapTeam = mapTeamOf(team);
   return (
     <SiteChrome src="shift-high" underNav>
       <ShiftHighShell
@@ -38,7 +41,8 @@ export default async function Page() {
       >
         <SkyMap
           grants={grants}
-          station={station}
+          station={mapTeam?.station ?? null}
+          team={mapTeam}
           signedIn={Boolean(viewer)}
           initialLayer="skills"
           viewHref={VIEWS}

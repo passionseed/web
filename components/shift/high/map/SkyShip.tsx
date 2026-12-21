@@ -52,9 +52,10 @@ const round1 = (v: number) => Math.round(v * 10) / 10;
  * or "ยานของเรา"). It is the brand rocket and it never moves, so it lives in the sky's own SVG;
  * the craft that follows the scroll is a small probe, so the docked ship reads as home.
  */
-export function SkyDock({ sky, station, name }: { sky: Sky; station: number | null; name: string }) {
+export function SkyDock({ sky, station, name, danger = false }: { sky: Sky; station: number | null; name: string; danger?: boolean }) {
   const home = sky.planets.find((p) => p.n === station);
   if (!home) return null;
+  if (danger) return <BlackHoleDock home={home} name={name} />;
   const at = dockPoint(home);
   const text = width(name) > TAG_MAX ? `${[...name].slice(0, TAG_MAX).join("")}…` : name;
   const tagW = Math.round(width(text) * 7.4 + 20);
@@ -69,6 +70,42 @@ export function SkyDock({ sky, station, name }: { sky: Sky; station: number | nu
         <rect className={s.dockTag} width={tagW} height={22} rx={11} />
         <text className={s.dockName} x={tagW / 2} y={15.5} textAnchor="middle">
           {text}
+        </text>
+      </g>
+    </g>
+  );
+}
+
+/** The black hole's middle: below and left of the station's planet, on the side away from its words and moons. */
+export function holePoint(home: Pick<SkyPlanet, "x" | "y" | "r">) {
+  const ro = orbitRadius(home) * 0.707 + 6;
+  return { x: round1(Math.max(HOLE_R + 6, home.x - ro - 4)), y: round1(home.y + ro + 10) };
+}
+
+const HOLE_R = 24;
+
+/**
+ * The danger zone (PS-343), drawn as a black hole (หลุมดำ) beside the team's station: a stuck or
+ * pivoting team parks its ship in it so mentors see it first. Deck copy: "จอดยานที่หลุมดำ พี่จะเห็นแล้วเข้าไปช่วย".
+ * A dark core, a thin ember ring tilted like a disc, and the ship nose-down at its edge.
+ */
+function BlackHoleDock({ home, name }: { home: Pick<SkyPlanet, "x" | "y" | "r" | "n">; name: string }) {
+  const at = holePoint(home);
+  const label = "ติดอยู่ที่หลุมดำ";
+  const tagW = Math.round(width(label) * 7.4 + 20);
+  const tagX = Math.max(6, at.x - tagW / 2);
+  return (
+    <g data-dock="" data-danger="" aria-label={`${name} จอดอยู่ที่หลุมดำ ข้างสถานี ${home.n}`} role="img">
+      <circle className={s.holeGlow} cx={at.x} cy={at.y} r={HOLE_R + 10} />
+      <ellipse className={s.holeDisc} cx={at.x} cy={at.y} rx={HOLE_R + 8} ry={(HOLE_R + 8) * 0.34} transform={`rotate(-18 ${at.x} ${at.y})`} />
+      <circle className={s.holeCore} cx={at.x} cy={at.y} r={HOLE_R * 0.62} />
+      <g transform={`translate(${at.x + HOLE_R * 0.7} ${at.y - HOLE_R * 0.55}) rotate(130)`}>
+        <ShipUse length={DOCK_W * 0.72} />
+      </g>
+      <g transform={`translate(${tagX} ${at.y + HOLE_R + 12})`}>
+        <rect className={s.dockTag} width={tagW} height={22} rx={11} />
+        <text className={s.dockName} x={tagW / 2} y={15.5} textAnchor="middle">
+          {label}
         </text>
       </g>
     </g>

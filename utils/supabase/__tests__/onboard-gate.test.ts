@@ -51,6 +51,9 @@ describe("onboard gate for a signed-in user who has not finished onboard", () =>
     "/hackathon",
     "/hackathon/join/abc",
     "/hackathon/island",
+    "/shift-high/team",
+    "/shift-high/team/join/abc",
+    "/shift-high/map",
   ])("lets %s through without a bounce to /onboard", async (path) => {
     const response = await visit(path);
     expect(response.headers.get("location")).toBeNull();
@@ -72,7 +75,7 @@ describe("onboard gate for a signed-in user who has not finished onboard", () =>
     expect(rpc).not.toHaveBeenCalled();
   });
 
-  it.each(["/dashboard", "/hackathon-old", "/whiteboards"])(
+  it.each(["/dashboard", "/hackathon-old", "/whiteboards", "/shift-highs"])(
     "still sends %s to /onboard",
     async (path) => {
       const response = await visit(path);

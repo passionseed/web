@@ -4,7 +4,9 @@ import { notFound, redirect } from "next/navigation";
 import { NoBoardAccess } from "@/components/whiteboard/NoBoardAccess";
 import { WhiteboardRoom } from "@/components/whiteboard/WhiteboardRoom";
 import { ELEMENT_ID } from "@/lib/shift-island/canvas-link";
+import { boardTeamFor } from "@/lib/supabase/shift-high-teams";
 import { getViewer, openBoard } from "@/lib/supabase/whiteboards";
+import { createServiceRoleClient } from "@/utils/supabase/server";
 
 export const dynamic = "force-dynamic";
 
@@ -38,6 +40,11 @@ export default async function WhiteboardPage({
   if (!opened) notFound();
   if ("denied" in opened) return <NoBoardAccess email={opened.email} next={back} />;
   const { viewer, board } = opened;
+  // SHIFT High: on a team's own board its members get the lasso submit bar (PS-343).
+  const team = await boardTeamFor(createServiceRoleClient(), board.id, viewer.id).catch((error) => {
+    console.error("SHIFT High team lookup failed:", error);
+    return null;
+  });
 
   return (
     <WhiteboardRoom
@@ -45,6 +52,7 @@ export default async function WhiteboardPage({
       me={{ id: viewer.id, name: viewer.name, avatarUrl: viewer.avatarUrl, isAdmin: viewer.isAdmin }}
       templateId={typeof template === "string" ? template : null}
       focusId={focusId}
+      team={team}
     />
   );
 }

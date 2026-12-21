@@ -255,6 +255,12 @@ they make until they end it counts as their work for that quest. Code: `lib/whit
 - **Reading the work:** `pnpm whiteboard:read <id>` ends with **Quest work**: per quest, per person,
   the words they wrote and how many drawings. A tag whose label was deleted is still listed.
 
+## SHIFT High team answers (lasso submit)
+
+On a SHIFT High team's own board, its members get a bar at the top: the team's station, its
+question, and **ส่งคำตอบ**, which opens a lasso to send part of the board as the team's answer for
+a mentor to approve. See [`shift-high-teams.md`](shift-high-teams.md).
+
 ## SHIFT project canvas and note versions
 
 SHIFT and SHIFT High students log their project on a canvas laid out like a Business Model

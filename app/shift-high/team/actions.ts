@@ -1,0 +1,227 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+
+import {
+  boardIdFrom,
+  cleanLine,
+  cleanNote,
+  DANGER_NOTE_MAX,
+  isInviteToken,
+  isValidStation,
+  PROJECT_MAX,
+  REVIEW_NOTE_MAX,
+  TEAM_NAME_MAX,
+} from "@/lib/shift-high/teams";
+import { getShiftHighViewer } from "@/lib/shift-high/viewer";
+import {
+  createTeam,
+  joinTeam,
+  leaveTeam,
+  memberIds,
+  reviewSubmission,
+  shareBoardWithTeam,
+  teamById,
+  teamByToken,
+  teamForUser,
+  updateTeam,
+} from "@/lib/supabase/shift-high-teams";
+import { roleFor } from "@/lib/supabase/whiteboards";
+import { canEdit } from "@/lib/whiteboard/core";
+import { createServiceRoleClient } from "@/utils/supabase/server";
+
+/**
+ * Every write for SHIFT High teams (PS-343). Each action checks who is calling, then writes
+ * with the service role (the tables have no RLS policies). Students change only their own
+ * team; only mentors review answers or move a ship by hand.
+ */
+
+export type TeamActionResult = { ok: true; teamId?: string } | { ok: false; error: string };
+
+const fail = (error: string): TeamActionResult => ({ ok: false, error });
+
+const SIGN_IN = "ล็อกอินก่อนนะ";
+const NO_TEAM = "คุณยังไม่มีทีม";
+const IN_OTHER_TEAM = "คุณอยู่ในทีมอื่นแล้ว ออกจากทีมเดิมก่อน";
+const BAD_BOARD_LINK = "ลิงก์บอร์ดไม่ถูก ก๊อปลิงก์จากแถบที่อยู่ของบอร์ดมาวาง";
+const BOARD_NOT_MINE = "เปิดบอร์ดนี้ไม่ได้ ต้องเป็นคนที่แก้บอร์ดได้ก่อน";
+const MENTORS_ONLY = "เฉพาะเมนเทอร์";
+const uuid = z.string().uuid();
+
+function refresh() {
+  revalidatePath("/shift-high/team");
+  revalidatePath("/shift-high/map");
+  revalidatePath("/shift-high/mentor/teams");
+}
+
+async function guarded(run: () => Promise<TeamActionResult>): Promise<TeamActionResult> {
+  try {
+    const result = await run();
+    if (result.ok) refresh();
+    return result;
+  } catch (error) {
+    console.error("SHIFT High team action failed:", error);
+    return fail("บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง");
+  }
+}
+
+/** Checks the caller may draw on the board (owner or editor). Admins without a seat on it may not attach it. */
+async function mayAttach(boardId: string, userId: string): Promise<boolean> {
+  const role = await roleFor(boardId, { id: userId, name: "", avatarUrl: null, isAdmin: false });
+  return Boolean(role && canEdit(role));
+}
+
+async function attach(teamId: string, boardId: string): Promise<TeamActionResult> {
+  const db = createServiceRoleClient();
+  const ok = await updateTeam(db, teamId, { whiteboardId: boardId });
+  if (!ok) return fail("บอร์ดนี้เป็นของทีมอื่นแล้ว");
+  await shareBoardWithTeam(db, boardId, await memberIds(db, teamId));
+  revalidatePath(`/whiteboard/${boardId}`);
+  return { ok: true, teamId };
+}
+
+export async function createMyTeam(input: { name: string; project?: string; board?: string }): Promise<TeamActionResult> {
+  return guarded(async () => {
+    const viewer = await getShiftHighViewer();
+    if (!viewer) return fail(SIGN_IN);
+    const name = cleanLine(input.name, TEAM_NAME_MAX);
+    if (!name) return fail(`ตั้งชื่อทีม ไม่เกิน ${TEAM_NAME_MAX} ตัวอักษร`);
+    const project = input.project?.trim() ? cleanLine(input.project, PROJECT_MAX) : null;
+    if (input.project?.trim() && !project) return fail(`เล่าโปรเจกต์ได้ไม่เกิน ${PROJECT_MAX} ตัวอักษร`);
+    const boardId = input.board?.trim() ? boardIdFrom(input.board) : null;
+    if (input.board?.trim() && !boardId) return fail(BAD_BOARD_LINK);
+    if (boardId && !(await mayAttach(boardId, viewer.userId))) return fail(BOARD_NOT_MINE);
+
+    const db = createServiceRoleClient();
+    const team = await createTeam(db, { name, project, createdBy: viewer.userId });
+    if (!team) return fail(IN_OTHER_TEAM);
+    if (boardId) {
+      const attached = await attach(team.id, boardId);
+      if (!attached.ok) return { ok: false, error: `สร้างทีมแล้ว แต่${attached.error}` };
+    }
+    return { ok: true, teamId: team.id };
+  });
+}
+
+export async function joinTeamByInvite(token: string): Promise<TeamActionResult> {
+  return guarded(async () => {
+    const viewer = await getShiftHighViewer();
+    if (!viewer) return fail(SIGN_IN);
+    if (!isInviteToken(token)) return fail("ลิงก์ชวนนี้ใช้ไม่ได้");
+    const db = createServiceRoleClient();
+    const team = await teamByToken(db, token);
+    if (!team) return fail("ลิงก์ชวนนี้ใช้ไม่ได้ ขอลิงก์ใหม่จากเพื่อนในทีม");
+    const outcome = await joinTeam(db, team.id, viewer.userId);
+    if (outcome === "other-team") return fail(IN_OTHER_TEAM);
+    if (outcome === "full") return fail("ทีมนี้คนเต็มแล้ว");
+    if (team.whiteboardId) await shareBoardWithTeam(db, team.whiteboardId, [viewer.userId]);
+    return { ok: true, teamId: team.id };
+  });
+}
+
+export async function leaveMyTeam(): Promise<TeamActionResult> {
+  return guarded(async () => {
+    const viewer = await getShiftHighViewer();
+    if (!viewer) return fail(SIGN_IN);
+    const db = createServiceRoleClient();
+    const team = await teamForUser(db, viewer.userId);
+    if (!team) return fail(NO_TEAM);
+    // Leaving does not take them off the board: the board's owner decides that in Share.
+    await leaveTeam(db, team.id, viewer.userId);
+    return { ok: true };
+  });
+}
+
+export async function updateMyTeam(input: { name: string; project: string }): Promise<TeamActionResult> {
+  return guarded(async () => {
+    const viewer = await getShiftHighViewer();
+    if (!viewer) return fail(SIGN_IN);
+    const name = cleanLine(input.name, TEAM_NAME_MAX);
+    if (!name) return fail(`ตั้งชื่อทีม ไม่เกิน ${TEAM_NAME_MAX} ตัวอักษร`);
+    const project = input.project.trim() ? cleanLine(input.project, PROJECT_MAX) : null;
+    if (input.project.trim() && !project) return fail(`เล่าโปรเจกต์ได้ไม่เกิน ${PROJECT_MAX} ตัวอักษร`);
+    const db = createServiceRoleClient();
+    const team = await teamForUser(db, viewer.userId);
+    if (!team) return fail(NO_TEAM);
+    await updateTeam(db, team.id, { name, project });
+    return { ok: true, teamId: team.id };
+  });
+}
+
+/** Attaches the board the team made on /whiteboard, from its link. */
+export async function attachMyBoard(link: string): Promise<TeamActionResult> {
+  return guarded(async () => {
+    const viewer = await getShiftHighViewer();
+    if (!viewer) return fail(SIGN_IN);
+    const boardId = boardIdFrom(link);
+    if (!boardId) return fail(BAD_BOARD_LINK);
+    const db = createServiceRoleClient();
+    const team = await teamForUser(db, viewer.userId);
+    if (!team) return fail(NO_TEAM);
+    if (!(await mayAttach(boardId, viewer.userId))) return fail(BOARD_NOT_MINE);
+    return attach(team.id, boardId);
+  });
+}
+
+/** Parks the team's ship in the black hole (stuck or pivoting), or takes it out. */
+export async function setMyDanger(on: boolean, note?: string): Promise<TeamActionResult> {
+  return guarded(async () => {
+    const viewer = await getShiftHighViewer();
+    if (!viewer) return fail(SIGN_IN);
+    const db = createServiceRoleClient();
+    const team = await teamForUser(db, viewer.userId);
+    if (!team) return fail(NO_TEAM);
+    const text = note?.trim() ? cleanLine(note, DANGER_NOTE_MAX) : null;
+    if (on && note?.trim() && !text) return fail(`เล่าได้ไม่เกิน ${DANGER_NOTE_MAX} ตัวอักษร`);
+    await updateTeam(db, team.id, { danger: on ? { on: true, note: text } : { on: false } });
+    return { ok: true, teamId: team.id };
+  });
+}
+
+// ── Mentors ──────────────────────────────────────────────────────────────────
+
+/** Approve: the ship moves one station on. Send back: the note is required and the whole team reads it. */
+export async function reviewAnswer(input: { submissionId: string; approve: boolean; note?: string }): Promise<TeamActionResult> {
+  return guarded(async () => {
+    const viewer = await getShiftHighViewer();
+    if (!viewer?.isMentor) return fail(MENTORS_ONLY);
+    if (!uuid.safeParse(input.submissionId).success) return fail("ไม่พบคำตอบนี้");
+    const note = input.note?.trim() ? cleanNote(input.note, REVIEW_NOTE_MAX) : null;
+    if (input.note?.trim() && !note) return fail(`โน้ตยาวได้ไม่เกิน ${REVIEW_NOTE_MAX} ตัวอักษร`);
+    if (!input.approve && !note) return fail("ส่งกลับต้องมีโน้ตบอกทีมว่าให้ไปดูตรงไหน");
+    const outcome = await reviewSubmission(createServiceRoleClient(), {
+      id: input.submissionId,
+      reviewerId: viewer.userId,
+      approve: input.approve,
+      note,
+    });
+    if (!outcome) return fail("คำตอบนี้มีคนตรวจไปแล้ว หรือทีมส่งใหม่แล้ว ลองรีเฟรชหน้า");
+    return { ok: true, teamId: outcome.teamId };
+  });
+}
+
+/** A mentor corrects where a team's ship is. Approving answers is the usual way it moves. */
+export async function setTeamStation(teamId: string, station: number): Promise<TeamActionResult> {
+  return guarded(async () => {
+    const viewer = await getShiftHighViewer();
+    if (!viewer?.isMentor) return fail(MENTORS_ONLY);
+    if (!uuid.safeParse(teamId).success) return fail("ไม่พบทีมนี้");
+    if (!isValidStation(station)) return fail("ไม่มีสถานีนี้");
+    const db = createServiceRoleClient();
+    if (!(await teamById(db, teamId))) return fail("ไม่พบทีมนี้");
+    await updateTeam(db, teamId, { station });
+    return { ok: true, teamId };
+  });
+}
+
+/** A mentor takes a team's ship out of the black hole once they have helped. */
+export async function clearTeamDanger(teamId: string): Promise<TeamActionResult> {
+  return guarded(async () => {
+    const viewer = await getShiftHighViewer();
+    if (!viewer?.isMentor) return fail(MENTORS_ONLY);
+    if (!uuid.safeParse(teamId).success) return fail("ไม่พบทีมนี้");
+    await updateTeam(createServiceRoleClient(), teamId, { danger: { on: false } });
+    return { ok: true, teamId };
+  });
+}
