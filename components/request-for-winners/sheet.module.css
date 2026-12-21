@@ -1,0 +1,345 @@
+/*
+ * The sign-up sheet, in the /shift-high page's look (theme-test/theme.module.css): one calm near-black
+ * surface, hairlines, white text, the page's pink accent and its white main pill. Opaque, so nothing
+ * under it shows through. No gold, no glow, no box inside the sheet.
+ * `.scope` carries the colours and the face; the sheet has it, and so does the form where it sits in a page.
+ */
+.scope {
+  --panel: rgb(13, 12, 18);
+  --field: rgb(7, 6, 10);
+  --hair: rgba(255, 255, 255, 0.1);
+  --edge: rgba(255, 255, 255, 0.28);
+  --soft: rgba(255, 255, 255, 0.78);
+  --faint: rgba(255, 255, 255, 0.55);
+  --accent: #ff8fb0;
+  --error: #ffb8a8;
+  --press: cubic-bezier(0.22, 1, 0.36, 1);
+  color: #fff;
+  /* The page's Thai face; the old Request for Winners page doesn't load it, so its own body face there. */
+  font-family: var(--font-high-anuphan, var(--font-bai-jamjuree)), sans-serif;
+}
+
+.sheet {
+  /* Closing slides back down; opening is the keyframes below, so browsers without @starting-style still get it. */
+  transition:
+    transform 0.22s var(--press),
+    opacity 0.22s ease-out,
+    overlay 0.22s allow-discrete,
+    display 0.22s allow-discrete;
+  transform: translateY(32px);
+  opacity: 0;
+}
+
+.sheet[open] {
+  transform: none;
+  opacity: 1;
+  animation: rise 0.28s var(--press);
+}
+
+.sheet::backdrop {
+  background: rgba(3, 3, 6, 0.72);
+  opacity: 0;
+  transition:
+    opacity 0.22s ease-out,
+    overlay 0.22s allow-discrete,
+    display 0.22s allow-discrete;
+}
+
+.sheet[open]::backdrop {
+  opacity: 1;
+  animation: fade 0.28s ease-out;
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(32px);
+    opacity: 0;
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet,
+  .sheet::backdrop {
+    transition: none;
+  }
+  .sheet[open],
+  .sheet[open]::backdrop {
+    animation: none;
+  }
+}
+
+/* The one surface. Rounded on top on a phone; a whole rounded card when centred on a wide screen. */
+.panel {
+  position: relative;
+  max-height: 92svh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--hair);
+  border-bottom: 0;
+  border-radius: 1.5rem 1.5rem 0 0;
+  background: var(--panel);
+  padding: 1.5rem 1.25rem max(1.5rem, env(safe-area-inset-bottom));
+}
+
+@media (min-width: 640px) {
+  .panel {
+    border-bottom: 1px solid var(--hair);
+    border-radius: 1.5rem;
+    padding: 2rem;
+  }
+}
+
+/* Every control: a pink ring for the keyboard, nothing for a tap. */
+.scope :is(a, button, input):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.close {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 999px;
+  font-size: 1.5rem;
+  line-height: 1;
+  color: var(--soft);
+  transition:
+    transform 0.18s var(--press),
+    color 0.18s,
+    background-color 0.18s;
+}
+
+.close:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.title {
+  padding-right: 2.5rem;
+  font-family: var(--font-instrument-serif), serif;
+  font-weight: 400;
+  font-size: 2rem;
+  line-height: 1.1;
+}
+
+.lead {
+  margin: 0.5rem 0 1.25rem;
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--soft);
+}
+
+/* The two ways in: a white underline under the chosen one. */
+.ways {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-top: 1rem;
+  border-bottom: 1px solid var(--hair);
+}
+
+.way {
+  margin-bottom: -1px;
+  min-height: 3.5rem;
+  border-bottom: 2px solid transparent;
+  padding: 0.25rem 0 0.65rem;
+  text-align: left;
+  color: var(--faint);
+  transition: color 0.18s;
+}
+
+.way:hover {
+  color: #fff;
+}
+
+.way[aria-pressed="true"] {
+  border-bottom-color: #fff;
+  color: #fff;
+}
+
+.way strong {
+  display: block;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.way span {
+  display: block;
+  font-size: 0.875rem;
+}
+
+/* The price, as on the page's price card: the biggest thing here, in white. */
+.price {
+  font-size: clamp(2.4rem, 11vw, 3rem);
+  font-weight: 600;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.offerLine {
+  margin-top: 0.4rem;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: var(--soft);
+}
+
+.steps {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 1rem;
+  border-block: 1px solid var(--hair);
+  padding: 0.65rem 0;
+  font-size: 0.8rem;
+  color: var(--soft);
+}
+
+.steps li {
+  white-space: nowrap;
+}
+
+.steps b {
+  margin-right: 0.3rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.label {
+  display: block;
+  font-size: 1rem;
+  color: #fff;
+}
+
+.label small {
+  font-size: 1rem;
+  color: var(--faint);
+}
+
+/* 16px text, so iOS doesn't zoom in on focus. */
+.input {
+  display: block;
+  width: 100%;
+  min-height: 3rem;
+  margin-top: 0.4rem;
+  border: 1px solid var(--edge);
+  border-radius: 0.75rem;
+  background: var(--field);
+  padding: 0.6rem 1rem;
+  font: inherit;
+  font-size: 1rem;
+  color: #fff;
+  transition: border-color 0.18s;
+}
+
+.input::placeholder {
+  color: rgba(255, 255, 255, 0.38);
+}
+
+.input:hover {
+  border-color: rgba(255, 255, 255, 0.45);
+}
+
+.scope .input:focus-visible,
+.input:focus {
+  border-color: var(--accent);
+  outline: 1px solid var(--accent);
+  outline-offset: 0;
+}
+
+.input[aria-invalid="true"] {
+  border-color: var(--error);
+}
+
+.error {
+  margin-top: 0.3rem;
+  display: block;
+  font-size: 0.875rem;
+  color: var(--error);
+}
+
+.body {
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--soft);
+}
+
+.note {
+  text-align: center;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: var(--soft);
+}
+
+.link {
+  color: #fff;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: rgba(255, 255, 255, 0.4);
+  transition: text-decoration-color 0.18s;
+}
+
+.link:hover {
+  text-decoration-color: #fff;
+}
+
+.deadline {
+  margin-top: 1rem;
+  text-align: center;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: var(--accent);
+}
+
+/* The page's main call to action: a white pill, dark words, gives under the finger. */
+.main {
+  display: inline-flex;
+  min-height: 3.25rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 999px;
+  padding: 0 1.75rem;
+  font-size: 1.1rem;
+  font-weight: 600;
+  background: #fff;
+  color: #121018;
+  transition:
+    transform 0.18s var(--press),
+    background-color 0.18s,
+    opacity 0.18s;
+}
+
+.main svg {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+.main:hover {
+  background: #ece8f2;
+}
+
+.main:disabled {
+  cursor: default;
+}
+
+.main:active,
+.close:active,
+.way:active {
+  transform: scale(0.96);
+  transition-duration: 0.08s;
+}
+
+.done {
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
