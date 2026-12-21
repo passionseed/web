@@ -343,3 +343,55 @@
   font-weight: 600;
   line-height: 1.4;
 }
+
+/* The quiet second action: an outline pill, never a second white one. */
+.ghost {
+  display: inline-flex;
+  min-height: 3.25rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 999px;
+  padding: 0 1.5rem;
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: #fff;
+  transition:
+    transform 0.18s var(--press),
+    background-color 0.18s,
+    border-color 0.18s,
+    opacity 0.18s;
+}
+
+.ghost svg {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+.ghost:hover {
+  border-color: rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.ghost:active {
+  transform: scale(0.96);
+  transition-duration: 0.08s;
+}
+
+/* A numbered step on the pay page: the number in the page's pink, the words in white. */
+.step {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.step b {
+  font-size: 1.4rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}

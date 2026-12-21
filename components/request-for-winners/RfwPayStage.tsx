@@ -40,8 +40,8 @@ export function RfwPayStage({ gone }: { gone: boolean }) {
   return (
     <div className="absolute inset-0 [--H:19rem] [--rx:74vw] sm:[--H:24rem] sm:[--rx:74vw]">
       <LaunchStage launch={launch} band />
-      <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(90deg,rgba(16,16,44,0.78),rgba(16,16,44,0.3)_60%,rgba(16,16,44,0)_80%)]" />
-      <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-10 bg-[linear-gradient(0deg,#17131a,rgba(23,19,26,0))]" />
+      <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(90deg,rgba(9,8,13,0.78),rgba(9,8,13,0.3)_60%,rgba(9,8,13,0)_80%)]" />
+      <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-10 bg-[linear-gradient(0deg,#09080d,rgba(9,8,13,0))]" />
     </div>
   );
 }
