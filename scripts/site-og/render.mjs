@@ -1,10 +1,13 @@
 /**
  * Renders the share (Open Graph) images for the pages in the site look, in the
  * SHIFT High night: stars, the wordmark, the page's own headline from its
- * content file, and its one object (home: the certificate pile; SHIFT High:
- * the rocket). Committed as PNGs so the build never fetches fonts.
+ * content file, and its one object (home: the certificate pile). SHIFT High's
+ * is its own first screen (the rocket over the planet, Big: "i like the old
+ * shift high"), shot from a running site with the header, offer and buttons
+ * hidden. Committed as PNGs so the build never fetches fonts.
  *
- *   node scripts/site-og/render.mjs
+ *   node scripts/site-og/render.mjs            # SHIFT High from staging
+ *   BASE_URL=http://localhost:3000 node scripts/site-og/render.mjs
  *
  * Needs Playwright's Chromium and the network (Google Fonts). Copy changes go
  * in og.html, from the page's real copy only.
@@ -15,7 +18,8 @@ import path from "node:path";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "../..");
-const OUT = { home: "app/opengraph-image.png", about: "app/about/opengraph-image.png", "shift-high": "app/shift-high/opengraph-image.png" };
+const OUT = { home: "app/opengraph-image.png", about: "app/about/opengraph-image.png" };
+const BASE_URL = process.env.BASE_URL ?? "https://staging.passionseed.org";
 
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1200, height: 630 } });
@@ -26,4 +30,12 @@ for (const [kind, out] of Object.entries(OUT)) {
   await page.screenshot({ path: path.join(root, out) });
   console.log("wrote", out);
 }
+
+await page.goto(`${BASE_URL}/shift-high`, { waitUntil: "networkidle" });
+await page.addStyleTag({
+  content: `[data-site-header], [class*="StickyPay"], [class*="heroFacts"], [class*="ways"] { display: none !important; }`,
+});
+await page.waitForTimeout(3200); // the rocket flies in
+await page.screenshot({ path: path.join(root, "app/shift-high/opengraph-image.png") });
+console.log("wrote app/shift-high/opengraph-image.png");
 await browser.close();
