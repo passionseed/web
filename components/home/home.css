@@ -14,16 +14,15 @@
   line-height: 1.6;
 }
 
-/* A toy's button is the outline pill, so the white one stays the only ask. */
+/* A toy's button is a soft pill, so the white one stays the only ask. */
 .home-page main .shift-button:not(.site-lead) {
   color: #fff;
-  background: transparent;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: none;
 }
 @media (hover: hover) {
   .home-page main .shift-button:not(.site-lead):hover {
-    background: rgba(255, 255, 255, 0.06);
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.55);
+    background: rgba(255, 255, 255, 0.16);
   }
 }
 
@@ -56,15 +55,18 @@
   font-size: 1rem;
   font-weight: 600;
   color: #fff;
-  text-decoration: underline;
-  text-decoration-color: rgba(255, 255, 255, 0.4);
-  text-decoration-thickness: 1px;
-  text-underline-offset: 5px;
-  transition: text-decoration-color 0.18s;
+  transition: color 0.18s;
+}
+.home-link > svg {
+  color: var(--site-accent);
+  transition: translate 0.18s var(--site-press);
 }
 @media (hover: hover) {
   .home-link:hover {
-    text-decoration-color: var(--site-accent);
+    color: var(--site-accent);
+  }
+  .home-link:hover > svg {
+    translate: 3px 0;
   }
 }
 
@@ -189,15 +191,14 @@
 }
 
 /* ---------- The TV ----------
-   No cabinet: it sits in a card, so the screen is a picture with a hairline
-   and the channel keys are pills, like SHIFT High's. */
+   No cabinet: it sits in a card, so the screen is a plain picture and the
+   channel keys are soft pills. */
 
 .home-tv-screen {
   position: relative;
   display: block;
   overflow: hidden;
   aspect-ratio: 16 / 9;
-  border: 1px solid var(--site-hair);
   border-radius: 1rem;
   background: #05070f;
 }
@@ -224,9 +225,8 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 999px;
-  background: transparent;
+  background: rgba(255, 255, 255, 0.08);
   color: rgba(255, 255, 255, 0.85);
   font-size: 0.9375rem;
   font-weight: 600;
@@ -247,7 +247,6 @@
 }
 /* The channel on air: the white pill. */
 .home-tv-key[aria-checked="true"] {
-  border-color: #fff;
   background: #fff;
   color: #121018;
 }
@@ -410,12 +409,8 @@
 
 /* ---------- Parents ---------- */
 
-.home-answers {
-  border-top: 1px solid var(--site-hair);
-}
 .home-answers > div {
-  padding-block: 0.9rem;
-  border-bottom: 1px solid var(--site-hair);
+  padding-block: 0.75rem;
 }
 .home-answers dt {
   font-size: 1.05rem;

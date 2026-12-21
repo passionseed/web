@@ -57,9 +57,9 @@
   background: var(--site-ink) url("/shift-high/scene/stars.webp") 0 0 / 420px 420px;
 }
 
-/* A panel, like SHIFT High's cards: near-black, a hairline, round corners. */
+/* A panel, like SHIFT High's cards: near-black, round corners, no outline
+   (Big, 2026-12-21: "too much lines"). */
 .site-card {
-  border: 1px solid var(--site-hair);
   border-radius: var(--site-radius);
   background: var(--site-panel);
   padding: 1.5rem 1.35rem;
