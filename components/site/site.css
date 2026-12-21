@@ -252,10 +252,13 @@ body:has([data-site-chrome]) .site-header {
 }
 
 /* Turned so "right" is the way it flies. */
+/* Bigger than its circle (Big, 2026-12-21: "make the ship bigger"): nose and
+   plume break out past the edge, so it reads as a ship, not an icon. */
 .site-nav-rocket-art {
   position: relative;
   display: block;
-  width: 44px;
+  flex: none;
+  width: 64px;
   aspect-ratio: 280 / 80;
   transform: rotate(-38deg);
 }
