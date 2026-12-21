@@ -346,7 +346,9 @@ const SLIDES: { id: string; body: ReactNode }[] = [
             <Big>
               ทุกทีมเริ่ม
               <br />
-              ที่สถานีแรก <Hi>พร้อมกัน</Hi>
+              ที่สถานีแรก
+              <br />
+              <Hi>พร้อมกัน</Hi>
             </Big>
             <Steps
               items={[
