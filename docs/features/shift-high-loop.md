@@ -15,7 +15,7 @@ and what it needs. A student opens the team page and knows what to do next withi
 | Team page | `/shift-high/loop` | One thing to do now, one main button (`nextStep`). The mentor's note sets the one thing; the team may replace it |
 | Learn | `/shift-high/loop/stop/<n>` | One lesson, one activity, the board frame, ถาม AI |
 | Send | `/shift-high/loop/send` | Was the last one thing done, circled work, what changed our mind, what help we want |
-| Foundation | `/shift-high/loop/foundation` (**not built yet**) | How solid each block is, by its evidence, and the riskiest one |
+| Foundation | `/shift-high/loop/foundation` | How solid each block is, by its evidence, and the riskiest one |
 | Book | `/shift-high/loop/book` | Next free 19:00 first; on Mon, Wed and Sat the talk happens during the session |
 | Queue | `/shift-high/loop/mentor` | Black hole first, then talks by time, then unanswered work |
 | Brief | `/shift-high/loop/mentor/<team>` | What the team needs, where it is, its latest work, how to judge both checks, the last note |

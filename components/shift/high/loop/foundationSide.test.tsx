@@ -33,7 +33,17 @@ describe("loop team side", () => {
     expect(screen.getByRole("link").getAttribute("href")).toBe("/shift-high/loop/foundation?block=who");
   });
 
-  it("makes the small test the one thing", () => {
+  it("makes the small test the one thing, unless the team is already on that block", () => {
+    const { unmount } = render(
+      <LoopProvider>
+        <FoundationCheck open={null} />
+      </LoopProvider>,
+    );
+    expect(screen.queryByRole("button", { name: "ทีมจะทำข้อนี้ก่อน" })).toBeNull();
+    unmount();
+
+    const teams = SAMPLE_TEAMS.map((team) => (team.id === teamA.id ? { ...team, focus: null } : team));
+    window.sessionStorage.setItem("shift-high:loop-preview:2", JSON.stringify({ teams, minutes: 0 }));
     render(
       <LoopProvider>
         <FoundationCheck open="who" />

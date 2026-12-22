@@ -44,12 +44,12 @@ export const SAMPLE_TEAMS: LoopTeam[] = [
     foundation: foundation({
       who: {
         level: "heard",
-        evidence: { text: "คุยกับนักเรียน ม.ปลาย 5 คน ทุกคนบอกว่าอ่านไม่ทัน", item: "people" },
+        evidence: { text: "คุยกับนักเรียน ม.ปลาย 5 คน ทุกคนบอกว่าอ่านไม่ทัน", item: null },
         verdict: { kind: "questioned", why: "5 คนนี้อ่านไม่ทันคนละแบบ ม.4 ติดการบ้าน ม.6 สอบหลายวิชาติดกัน", mentor: "พี่สมมติ 1", at: "2027-01-20T20:20:00+07:00" },
       },
       problem: {
         level: "heard",
-        evidence: { text: "4 ใน 5 คนเล่าคืนก่อนสอบครั้งล่าสุดได้", item: "people" },
+        evidence: { text: "4 ใน 5 คนเล่าคืนก่อนสอบครั้งล่าสุดได้", item: null },
         verdict: { kind: "confirmed", why: null, mentor: "พี่สมมติ 1", at: "2027-01-06T20:30:00+07:00" },
       },
       today: {

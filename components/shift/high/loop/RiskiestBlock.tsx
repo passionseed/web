@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { type Block, FOUNDATION_COPY, LEVEL_COPY } from "@/lib/content/shift-high/blocks";
-import { type Foundation, riskiest, traceBack } from "@/lib/shift-high/foundation";
+import { type BlockState, type Foundation, riskiest, traceBack } from "@/lib/shift-high/foundation";
 import { lastSend, type LoopTeam, poorReaction } from "@/lib/shift-high/loop";
 import { LOOP_ROUTES } from "@/lib/shift-high/loopRoutes";
 
@@ -15,6 +15,12 @@ export function blockToFix(team: LoopTeam): { block: Block; path: Block[] | null
   return { block: trace.fix, path: trace.path };
 }
 
+/** "ได้ยินจากคนจริง", with the mentor's doubt when there is one: that is what makes a block count as a guess. */
+export function levelLine({ level, verdict }: BlockState): string {
+  const { label } = LEVEL_COPY[level];
+  return verdict?.kind === "questioned" ? `${label} · ${FOUNDATION_COPY.questioned}` : label;
+}
+
 /** From the product down to the roots, with the block to fix marked. */
 export function TracePath({ path, fix, state, compact }: { path: Block[]; fix: Block; state: Foundation; compact?: boolean }) {
   return (
@@ -22,7 +28,7 @@ export function TracePath({ path, fix, state, compact }: { path: Block[]; fix: B
       {path.map((block) => (
         <li key={block.id} data-fix={block.id === fix.id} aria-current={block.id === fix.id ? "true" : undefined}>
           <span>{block.name}</span>
-          {!compact && <span>{LEVEL_COPY[state[block.id].level].label}</span>}
+          {!compact && <span>{levelLine(state[block.id])}</span>}
         </li>
       ))}
     </ol>
@@ -47,6 +53,11 @@ export function RiskiestBlock({ team }: { team: LoopTeam }) {
       <h2>{block.name}</h2>
       {/* DRAFT */}
       <p>{state.evidence?.text ?? "ยังไม่มีหลักฐาน"}</p>
+      {state.verdict?.kind === "questioned" && (
+        <p>
+          <b>{state.verdict.mentor}</b> {state.verdict.why}
+        </p>
+      )}
       <Link className={s.link} href={LOOP_ROUTES.foundation(block.id)}>
         {/* DRAFT */}
         ดูฐานของทีม

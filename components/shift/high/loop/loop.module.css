@@ -53,7 +53,7 @@ ol.list { list-style: decimal; }
 .form { max-width: 640px; }
 .step { display: block; margin: 0; padding: 20px 0; border: 0; border-top: 1px solid var(--line); min-inline-size: 0; }
 .step h2, .step > legend, .stepTitle { display: block; margin: 0; padding: 0; font-size: 19px; font-weight: 600; line-height: 1.45; }
-.step > legend { float: left; width: 100%; }
+.step > legend { float: left; width: 100%; padding-bottom: 10px; }
 .step > legend + * { clear: both; }
 .step > p { margin: 4px 0 0; }
 .form textarea { display: block; width: 100%; margin-top: 8px; padding: 10px 14px; border: 1px solid rgba(255, 255, 255, 0.4); border-radius: 12px; background: rgba(1, 6, 43, 0.5); color: #fff;

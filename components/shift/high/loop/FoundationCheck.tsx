@@ -4,7 +4,7 @@ import Link from "next/link";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 
 import m from "@/components/shift/high/map/map.module.css";
-import { type Block, type BlockId, FOUNDATION_COPY, LEVEL_COPY } from "@/lib/content/shift-high/blocks";
+import { type Block, type BlockId, FOUNDATION_COPY } from "@/lib/content/shift-high/blocks";
 import { type BlockState, reached, setBlock, strength } from "@/lib/shift-high/foundation";
 import type { LoopTeam } from "@/lib/shift-high/loop";
 import { LOOP_ROUTES } from "@/lib/shift-high/loopRoutes";
@@ -15,7 +15,7 @@ import f from "./foundation.module.css";
 import s from "./loop.module.css";
 import { useLoop } from "./LoopProvider";
 import { Back } from "./LoopShell";
-import { blockToFix, TracePath } from "./RiskiestBlock";
+import { blockToFix, levelLine, TracePath } from "./RiskiestBlock";
 
 /** The team's blocks, roots first, with the one to work on at the top. A weak block never blocks anything. */
 export function FoundationCheck({ open }: { open: BlockId | null }) {
@@ -52,14 +52,15 @@ export function FoundationCheck({ open }: { open: BlockId | null }) {
 /** The block to work on, its small test, and the button that makes the test the team's one thing. */
 function Target({ team, block }: { team: LoopTeam; block: Block }) {
   const { update } = useLoop();
-  const chosen = team.focus?.text === block.test;
+  // The mentor may have worded the test for this team already; then it is theirs, not the general one.
+  const chosen = team.focus?.block === block.id;
   const choose = () => update(team.id, (old) => ({ ...old, focus: { text: block.test, by: "team", block: block.id } }));
   return (
     <section className={s.step} aria-label={FOUNDATION_COPY.riskiest}>
       <p className={f.label}>{FOUNDATION_COPY.riskiest}</p>
       <h2>{block.name}</h2>
       <p className={s.soft}>{FOUNDATION_COPY.test}</p>
-      <p>{block.test}</p>
+      <p>{chosen ? team.focus?.text : block.test}</p>
       {/* DRAFT */}
       {chosen && (
         <p role="status">
@@ -93,7 +94,7 @@ function BlockRow({ team, block, target, open }: { team: LoopTeam; block: Block;
         <summary>
           <span className={f.name}>{block.name}</span>
           <span className={f.meta}>
-            {LEVEL_COPY[state.level].label}
+            {levelLine(state)}
             {target && <b> · {FOUNDATION_COPY.riskiest}</b>}
           </span>
         </summary>

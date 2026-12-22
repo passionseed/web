@@ -7,8 +7,9 @@ import { Rocket } from "@/components/request-for-winners/theme-test/Rocket";
 import m from "@/components/shift/high/map/map.module.css";
 import { Flight } from "@/components/shift/high/team/Flight";
 import t from "@/components/shift/high/team/team.module.css";
+import { blockById } from "@/lib/content/shift-high/blocks";
 import { STOPS, STOPS_COPY } from "@/lib/content/shift-high/stops";
-import { focusOf, lastNote, lastSend, LAST_STOP, LINE_MAX, type LoopTeam, nextStep, slotLabel } from "@/lib/shift-high/loop";
+import { focusOf, lastNote, lastSend, LAST_STOP, LINE_MAX, type LoopTeam, nextStep, slotLabel, workStop } from "@/lib/shift-high/loop";
 import { rocketColors } from "@/lib/shift-high/rocket";
 import { cleanLine } from "@/lib/shift-high/teams";
 import { LOOP_ROUTES } from "@/lib/shift-high/loopRoutes";
@@ -86,14 +87,15 @@ function NowCard({ team }: { team: LoopTeam }) {
       </section>
     );
   }
-  const waiting = lastSend(team)?.status === "waiting";
+  // Fixing an earlier block: say so, or the task looks like it belongs to the stop the ship is at.
+  const wentBack = team.focus?.block && workStop(team) < team.stop ? blockById(team.focus.block) : null;
   return (
     <section className={s.now} aria-label="สิ่งที่ต้องทำตอนนี้">
-      <p className={s.nowWhere}>{`สถานี ${team.stop} จาก ${LAST_STOP} · ${stop.question}`}</p>
+      <p className={s.nowWhere}>{`สถานี ${team.stop} จาก ${LAST_STOP} · ${wentBack ? `กลับไปเสริมฐาน ${wentBack.name}` : stop.question}`}</p>
       {step === "book" ? (
         <>
           <h2>ส่งงานแล้ว จองเวลาคุยกับพี่</h2>
-          <p>{waiting ? "สถานีสุดท้ายต้องให้พี่ดูก่อนถึงจะผ่าน" : `ยานไปสถานี ${team.stop} แล้ว ทำต่อได้เลยระหว่างรอคุย`}</p>
+          <p>{afterSend(team)}</p>
           <Link className={s.nowBtn} href={LOOP_ROUTES.book}>
             เลือกเวลาคุย
           </Link>
@@ -112,14 +114,14 @@ function NowCard({ team }: { team: LoopTeam }) {
               ทำแล้ว ส่งให้พี่ดู
             </Link>
           ) : (
-            <Link className={s.nowBtn} href={LOOP_ROUTES.stop(team.stop)}>
+            <Link className={s.nowBtn} href={LOOP_ROUTES.stop(workStop(team))}>
               ดูวิธีทำสถานีนี้
             </Link>
           )}
         </>
       )}
       {step === "send" && (
-        <Link className={s.nowLink} href={LOOP_ROUTES.stop(team.stop)}>
+        <Link className={s.nowLink} href={LOOP_ROUTES.stop(workStop(team))}>
           ดูวิธีทำสถานีนี้
         </Link>
       )}
@@ -127,11 +129,24 @@ function NowCard({ team }: { team: LoopTeam }) {
   );
 }
 
+function afterSend(team: LoopTeam): string {
+  const send = lastSend(team);
+  if (send?.status === "waiting") return "สถานีสุดท้ายต้องให้พี่ดูก่อนถึงจะผ่าน";
+  // Work on an earlier block leaves the ship where it is.
+  const ship = send?.block ? `ยานยังอยู่สถานี ${team.stop}` : `ยานไปสถานี ${team.stop} แล้ว`;
+  return `${ship} ทำต่อได้เลยระหว่างรอคุย`;
+}
+
 /** The one thing, which the team may swap for its own. */
 function Focus({ team }: { team: LoopTeam }) {
   const { update } = useLoop();
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState(focusOf(team));
+  // The one thing may have changed on the foundation page since this was drawn.
+  const edit = () => {
+    setText(focusOf(team));
+    setEditing(true);
+  };
   const save = () => {
     const line = cleanLine(text, LINE_MAX);
     if (!line) return;
@@ -155,10 +170,7 @@ function Focus({ team }: { team: LoopTeam }) {
     <>
       <p className={s.nowLabel}>ทำสิ่งนี้ก่อน</p>
       <h2>{focusOf(team)}</h2>
-      <button type="button" className={s.nowSwap} onClick={() => {
-        setText(focusOf(team));
-        setEditing(true);
-      }}>
+      <button type="button" className={s.nowSwap} onClick={edit}>
         ทีมอยากทำอย่างอื่นก่อน
       </button>
     </>
