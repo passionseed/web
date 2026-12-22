@@ -22,7 +22,7 @@ export interface PathStyleConfig {
   description: string;
 }
 
-export const PROJECT_PATH_STYLES: Record<ProjectPathType, PathStyleConfig> = {
+const PROJECT_PATH_STYLES: Record<ProjectPathType, PathStyleConfig> = {
   dependency: {
     stroke: "#3b82f6", // Blue - solid, directional
     strokeWidth: 2.5,

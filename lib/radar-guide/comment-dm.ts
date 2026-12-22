@@ -49,9 +49,9 @@ export interface RadarDmComment {
   commented_at: string;
 }
 
-export type RadarDmStatus = "sent" | "failed" | "skipped";
+type RadarDmStatus = "sent" | "failed" | "skipped";
 
-export type RadarDmReason =
+type RadarDmReason =
   | "sent"
   | "sent_quick_reply"
   | "not_radar"
@@ -105,7 +105,7 @@ export function isRadarAutoDmEnabled(env: NodeJS.ProcessEnv = process.env): bool
   return env.RADAR_COMMENT_DM_AUTO === "on";
 }
 
-export function isRadarQuickReplyEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+function isRadarQuickReplyEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
   return env.RADAR_DM_QUICK_REPLY === "on";
 }
 
@@ -133,7 +133,7 @@ export function radarSendErrorCode(error: unknown): string {
  * Checks that do not need the database: who wrote it and how old it is.
  * Returns the skip reason, or null when the comment may be sent to.
  */
-export function radarCommentBlockReason(comment: RadarDmComment, now: number): RadarDmReason | null {
+function radarCommentBlockReason(comment: RadarDmComment, now: number): RadarDmReason | null {
   if (isSelfAuthored({ igUserId: comment.ig_user_id, username: comment.username })) return "self";
   if (isExcludedFromAutoReply(comment.username)) return "excluded";
   const at = Date.parse(comment.commented_at);
@@ -147,7 +147,7 @@ export function radarCommentBlockReason(comment: RadarDmComment, now: number): R
  * - request_phrase: only on a mapped reel with DMs on (resolve already checks).
  * - needsReview: never automatic; the admin may send it.
  */
-export function radarTargetBlockReason(
+function radarTargetBlockReason(
   target: CommentTarget | null,
   mode: RadarCommentDmMode
 ): RadarDmReason | null {
@@ -365,7 +365,7 @@ export async function sendRadarDmFromAdmin(
 }
 
 /** The production wiring: Supabase service role and Graph. Imported lazily. */
-export function defaultRadarDmDeps(): RadarDmDeps {
+function defaultRadarDmDeps(): RadarDmDeps {
   const reels = () => import("@/lib/supabase/radar-reels");
   const graph = () => import("@/lib/meta/graph");
   return {

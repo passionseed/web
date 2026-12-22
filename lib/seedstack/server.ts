@@ -161,7 +161,7 @@ export async function recordParentDecision(params: {
 }
 
 /** Mints a CLI token. Caller must have checked consent is active. */
-export async function mintSeedstackToken(userId: string): Promise<string> {
+async function mintSeedstackToken(userId: string): Promise<string> {
   const raw = generateSeedstackToken();
   const { error } = await createServiceRoleClient()
     .from("seedstack_tokens")

@@ -22,10 +22,10 @@ export type BoardSettings = {
   dots: boolean;
 };
 
-export const DEFAULT_BOARD_SETTINGS: BoardSettings = { background: null, dots: true };
+const DEFAULT_BOARD_SETTINGS: BoardSettings = { background: null, dots: true };
 
 /** The paper under a board whose colour was never chosen. Dark is Excalidraw's own dark canvas. */
-export const DEFAULT_BACKGROUND: Record<BoardTheme, string> = { light: "#f5f5f3", dark: "#121212" };
+const DEFAULT_BACKGROUND: Record<BoardTheme, string> = { light: "#f5f5f3", dark: "#121212" };
 
 /** In the dark theme each of these is its ink counterpart, so every one suits both themes. */
 export const BACKGROUND_SWATCHES: readonly { name: string; value: string | null }[] = [
@@ -39,8 +39,8 @@ export const BACKGROUND_SWATCHES: readonly { name: string; value: string | null 
 ];
 
 /** Scene units between dots at 100%, and the dot's diameter in pixels. */
-export const DOT_SPACING = 24;
-export const DOT_SIZE = 1.5;
+const DOT_SPACING = 24;
+const DOT_SIZE = 1.5;
 /** Dots never sit closer than this on screen: zoomed out, every 2nd, 4th, 8th... one is drawn. */
 const MIN_DOT_GAP = 14;
 
@@ -97,7 +97,7 @@ const hueTurn = (rgb: number[]): number[] => HUE_180.map((row) => row[0] * rgb[0
  * drawing, `invert(93%) hue-rotate(180deg)`; this is the same sum, so the paper under the
  * canvas turns dark exactly the way the things drawn on it do.
  */
-export function darkCounterpart(hex: string): string {
+function darkCounterpart(hex: string): string {
   return toHex(hueTurn(channels(hex).map((c) => 0.93 * 255 - 0.86 * c)));
 }
 

@@ -1,27 +1,5 @@
-export type FunnelEvent = 
-  | 'hackathon_signup'
-  | 'app_register'
-  | 'onboarding_start'
-  | 'onboarding_complete'
-  | 'portfolio_start'
-  | 'portfolio_upload'
-  | 'portfolio_complete'
-  | 'grading_request'
-  | 'grading_complete'
-  | 'payment_intent'
-  | 'payment_convert';
-
-export type AcquisitionChannel =
-  | 'hackathon'
-  | 'organic'
-  | 'referral'
-  | 'social_media'
-  | 'paid_ads'
-  | 'camp'
-  | 'discord';
-
-export type AlertSeverity = 'critical' | 'warning' | 'info' | 'success';
-export type AlertType = 
+type AlertSeverity = 'critical' | 'warning' | 'info' | 'success';
+type AlertType = 
   | 'funnel_drop'
   | 'retention_drop'
   | 'conversion_spike'
@@ -29,12 +7,6 @@ export type AlertType =
   | 'revenue_milestone'
   | 'users_stuck'
   | 'system_error';
-
-export interface FunnelMetrics {
-  event_name: string;
-  event_count: number;
-  unique_users: number;
-}
 
 export interface CohortData {
   cohort_date: string;

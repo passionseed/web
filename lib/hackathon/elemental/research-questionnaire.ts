@@ -16,14 +16,14 @@ import { SCALE_SECTIONS, SCALES_VERSION } from "./research-scales";
 
 export type Phase = "start" | "end";
 
-export type ChoiceItem = {
+type ChoiceItem = {
   kind: "choice";
   id: string;
   th: string;
   options: readonly { value: string; th: string }[];
 };
-export type TextItem = { kind: "text"; id: string; th: string; hint?: string; min: number; max: number };
-export type LikertItem = { kind: "likert"; id: string; th: string };
+type TextItem = { kind: "text"; id: string; th: string; hint?: string; min: number; max: number };
+type LikertItem = { kind: "likert"; id: string; th: string };
 
 export type Item = ChoiceItem | TextItem | LikertItem;
 
@@ -90,8 +90,6 @@ export const SCREENING: Section = {
     },
   ],
 };
-
-export const RESEARCH_ITEM_ID = "researchOptIn";
 
 export const QUESTIONNAIRE_VERSION = `2026-11-30+${SCALES_VERSION}`;
 

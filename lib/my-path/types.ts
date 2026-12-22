@@ -61,7 +61,7 @@ export interface PossibilitySignal {
   updatedAt: string;
 }
 
-export interface SavedQuestion {
+interface SavedQuestion {
   id: string;
   text: string;
   careerSlugs: string[];
@@ -112,7 +112,7 @@ export interface DirectionHypothesis {
   enoughSignal: boolean;
 }
 
-export type RecommendationLaneId =
+type RecommendationLaneId =
   | "strong-signal"
   | "worth-comparing"
   | "unexpected";

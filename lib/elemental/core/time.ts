@@ -7,7 +7,7 @@
  * the bot container. Pure and dependency-free: the bot imports this file.
  */
 
-export const BANGKOK_OFFSET_MINUTES = 7 * 60;
+const BANGKOK_OFFSET_MINUTES = 7 * 60;
 const OFFSET_MS = BANGKOK_OFFSET_MINUTES * 60_000;
 const DAY_MS = 24 * 60 * 60_000;
 

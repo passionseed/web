@@ -18,10 +18,10 @@ import { deckHref } from "./guide-routes";
 
 export const LEVEL_ONE_HEADING_TH = "Level 1 · ลองเล่นดูก่อน";
 export const LEVEL_TWO_HEADING_TH = "Level 2 · เจาะลึกของจริง";
-export const LEVEL_TWO_DECK_TH = "ข้อมูลจัดเต็มของสายนี้ ทั้งเงินเดือน ตลาดงาน และทางเรียน";
-export const LEVEL_TWO_DECK_CTA_TH = "ไป Level 2";
+const LEVEL_TWO_DECK_TH = "ข้อมูลจัดเต็มของสายนี้ ทั้งเงินเดือน ตลาดงาน และทางเรียน";
+const LEVEL_TWO_DECK_CTA_TH = "ไป Level 2";
 /** Under the Level 2 map: the deck as the last stop of Level 2. */
-export const LEVEL_TWO_FULL_DECK_CTA_TH = "ดูข้อมูลเต็ม";
+const LEVEL_TWO_FULL_DECK_CTA_TH = "ดูข้อมูลเต็ม";
 
 export interface TieredLevelMapProps {
   slug: string;

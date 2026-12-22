@@ -8,7 +8,7 @@ import { parseSessionSource, resolveSessionLink, type SessionLink, type SessionS
  * daily visitor when signed out.
  */
 
-export interface RedirectViewer {
+interface RedirectViewer {
   userId: string;
   teamId: string | null;
 }

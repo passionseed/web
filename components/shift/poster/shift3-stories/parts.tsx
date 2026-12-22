@@ -14,11 +14,11 @@ import horizon from "./horizon.png";
  * slots a person fills in Instagram by hand.
  */
 
-export const STORY_W = 1080;
+const STORY_W = 1080;
 export const STORY_H = 1920;
 /** Instagram's own UI: the progress bar and handle on top, the reply bar below. */
-export const SAFE_TOP = 220;
-export const SAFE_BOTTOM = 340;
+const SAFE_TOP = 220;
+const SAFE_BOTTOM = 340;
 export const LATIN = "var(--font-libre-franklin), ui-sans-serif, system-ui, sans-serif";
 
 /** Mirrors render-horizon.mjs: where the PNG starts and where Bangkok sits. */

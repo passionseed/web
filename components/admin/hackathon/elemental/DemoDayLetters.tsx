@@ -5,7 +5,7 @@ import { useActionState } from "react";
 import { saveLetterSettingsAction, uploadLetterAssetAction, type LetterSettingsResult } from "@/app/admin/hackathon/demo-day/actions";
 import { lettersReady, type LetterSettings } from "@/lib/hackathon/elemental/demo-day-letter";
 
-export type AdminLetterStatus = "waiting_signature" | "waiting_bot" | "sent" | "dm_closed" | "no_discord" | "failed";
+type AdminLetterStatus = "waiting_signature" | "waiting_bot" | "sent" | "dm_closed" | "no_discord" | "failed";
 export type AdminLetter = { memberId: string; number: number; studentName: string; school: string; teamName: string; status: AdminLetterStatus };
 
 const STATUS: Record<AdminLetterStatus, string> = {

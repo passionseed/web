@@ -37,28 +37,6 @@ export async function getStudentPlanByToken(
 }
 
 /**
- * Fetch all student plans linked to a DM conversation.
- */
-export async function getStudentPlansByConversationId(
-  conversationId: string
-): Promise<StudentPlan[]> {
-  const supabase = createAdminClient();
-
-  const { data, error } = await supabase
-    .from("student_plans")
-    .select("*")
-    .eq("conversation_id", conversationId)
-    .order("created_at", { ascending: false });
-
-  if (error) {
-    console.error("Error fetching student plans by conversation:", error);
-    return [];
-  }
-
-  return (data || []) as StudentPlan[];
-}
-
-/**
  * Create a new student plan.
  */
 export async function createStudentPlan(

@@ -73,9 +73,9 @@ export function toBoxes(lines: readonly string[]): string[] {
  * plays HOST_IDLE_LOOP: the flame flickers and the eyes blink.
  */
 export const HOST_CHEER_SRC = "/radar/guides/host/host-cheer.webp";
-export const HOST_WINK_SRC = "/radar/guides/host/host-wink.webp";
-export const HOST_FLICK_SRC = "/radar/guides/host/host-flick.webp";
-export const HOST_BLINK_SRC = "/radar/guides/host/host-blink.webp";
+const HOST_WINK_SRC = "/radar/guides/host/host-wink.webp";
+const HOST_FLICK_SRC = "/radar/guides/host/host-flick.webp";
+const HOST_BLINK_SRC = "/radar/guides/host/host-blink.webp";
 export type HostFrameName = "idle" | "talk" | "wink" | "cheer" | "flick" | "blink";
 export const HOST_FRAME_NAMES: readonly HostFrameName[] = ["idle", "talk", "wink", "cheer", "flick", "blink"];
 

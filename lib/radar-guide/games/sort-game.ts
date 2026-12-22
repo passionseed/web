@@ -29,13 +29,13 @@ export interface Placement {
 
 export type Placements = Readonly<Record<string, Placement>>;
 
-export const GOAL_FLAG = "@goal";
+const GOAL_FLAG = "@goal";
 
 export function isScored(item: SortItem): boolean {
   return item.scored !== false;
 }
 
-export function answerBins(item: SortItem): readonly string[] {
+function answerBins(item: SortItem): readonly string[] {
   return typeof item.answer === "string" ? [item.answer] : item.answer;
 }
 

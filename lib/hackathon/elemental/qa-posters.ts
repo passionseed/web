@@ -9,7 +9,7 @@
  * then add its org here.
  */
 
-export const QA_POSTER_DIR = "/hackathon/poster/elemental/qa/sheets";
+const QA_POSTER_DIR = "/hackathon/poster/elemental/qa/sheets";
 
 export const QA_POSTER_ORGS: readonly string[] = ["enlaw", "breath-council-cm", "mekong-school", "airgradient", "panthipa", "waraporn-cmu"];
 

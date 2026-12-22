@@ -10,7 +10,7 @@ export const FB_GRAPH_HOST = "https://graph.facebook.com";
 
 export type GraphParams = Record<string, string | number | undefined>;
 
-export interface GraphPage<T> {
+interface GraphPage<T> {
   data: T[];
   paging?: { next?: string };
 }

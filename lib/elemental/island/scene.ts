@@ -43,7 +43,7 @@ export interface ElementalPlotInput {
 /** Most badge pips drawn on one plot. */
 export const MAX_BADGE_PIPS = 5;
 
-export interface ElementalScenePlot {
+interface ElementalScenePlot {
   slot: number;
   element: SectorElement;
   /** The sector the slot sits in; differs from element for a team that overflowed its own sector. */

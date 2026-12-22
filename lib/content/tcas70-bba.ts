@@ -14,7 +14,7 @@
 
 import type { TcasDate, TcasPosterData, TcasReality, TcasSourceLink, TcasTakeaway, TcasUniversity } from "./tcas70-poster";
 
-export const TCAS_BBA_AS_OF = "29 ต.ค. 2569";
+const TCAS_BBA_AS_OF = "29 ต.ค. 2569";
 
 const CU_BBA_APPLY = "26 พ.ย.-25 ธ.ค. 69";
 const KMITL_TH_APPLY = "วันนี้-22 ม.ค. 70 · สัมภาษณ์ 10 ก.พ. 70";
@@ -22,7 +22,7 @@ const KU_APPLY = "18 ก.ย.-14 ต.ค. 69";
 const CMU_APPLY = "28 ต.ค.-5 พ.ย. 69";
 const KKU_APPLY = "15 ต.ค.-2 พ.ย. 69";
 
-export const TCAS_BBA_UNIVERSITIES: TcasUniversity[] = [
+const TCAS_BBA_UNIVERSITIES: TcasUniversity[] = [
   {
     key: "cu",
     nameTh: "จุฬาฯ",
@@ -321,7 +321,7 @@ export const TCAS_BBA_UNIVERSITIES: TcasUniversity[] = [
 ];
 
 /** What they have in common, for a student building a portfolio. */
-export const TCAS_BBA_TAKEAWAYS: TcasTakeaway[] = [
+const TCAS_BBA_TAKEAWAYS: TcasTakeaway[] = [
   {
     en: "English Score First",
     icon: "screen",
@@ -361,7 +361,7 @@ export const TCAS_BBA_TAKEAWAYS: TcasTakeaway[] = [
 ];
 
 /** Key dates on one line, oldest first. */
-export const TCAS_BBA_DATES: TcasDate[] = [
+const TCAS_BBA_DATES: TcasDate[] = [
   { date: "10 ก.ย. 69", label: "มหิดล ปิดรอบ 1/1 แล้ว", done: true },
   { date: "14 ต.ค. 69", label: "ม.เกษตร ปิดรับแล้ว", done: true },
   { date: "2 พ.ย. 69", label: "ขอนแก่น ปิดรับ" },
@@ -375,7 +375,7 @@ export const TCAS_BBA_DATES: TcasDate[] = [
   { date: "11 ก.พ. 70", label: "ม.อ. ผลการเรียนดี ปิดรับ" },
 ];
 
-export const TCAS_BBA_SOURCES = [
+const TCAS_BBA_SOURCES = [
   "admission.chula.ac.th",
   "bba.acc.chula.ac.th",
   "admission.reg.kmitl.ac.th",
@@ -395,7 +395,7 @@ export const TCAS_BBA_SOURCES = [
  * Published outcomes only. Most faculties publish no Round 1 scores; projects
  * without data are listed in TCAS_BBA_NO_DATA instead of guessed.
  */
-export const TCAS_BBA_REALITY: TcasReality[] = [
+const TCAS_BBA_REALITY: TcasReality[] = [
   {
     uni: "จุฬาฯ",
     project: "BBA นานาชาติ · Early Admission",
@@ -437,10 +437,10 @@ export const TCAS_BBA_REALITY: TcasReality[] = [
   },
 ];
 
-export const TCAS_BBA_NO_DATA =
+const TCAS_BBA_NO_DATA =
   "ไม่พบข้อมูลคะแนนคนที่ติดที่เผยแพร่: จุฬาฯ ภาคไทยและ NextGen · ลาดกระบัง · ม.อ. · เชียงใหม่ · มหิดล · ขอนแก่น · มศว";
 
-export const TCAS_BBA_SOURCE_LINKS: TcasSourceLink[] = [
+const TCAS_BBA_SOURCE_LINKS: TcasSourceLink[] = [
   { uni: "จุฬาฯ", links: ["admission.chula.ac.th/upload/adm_announce/file_372_1_3050.pdf", "bba.acc.chula.ac.th/early-admission (Early Admission และ NextGen)"] },
   {
     uni: "ลาดกระบัง",

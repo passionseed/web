@@ -12,11 +12,11 @@ import { RADAR_REEL_SERIES_TAG, toReelLine } from "./payload";
 import "./radarReel.css";
 
 /** The element radar:reel films; it fills the 432x768 viewport in render mode. */
-export const DEMO_FRAME_ID = "radar-demo-frame";
+const DEMO_FRAME_ID = "radar-demo-frame";
 
 type Phase = "idle" | "hook" | "page" | "end" | "done";
 
-export interface RadarDemoHandle {
+interface RadarDemoHandle {
   ready: boolean;
   started: boolean;
   done: boolean;

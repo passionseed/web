@@ -202,7 +202,7 @@ export function zoneNoteSkeleton(kind: unknown, note: ZoneNote): ExcalidrawEleme
 }
 
 /** The "…" a fill-in note marks each blank with. */
-export const FILL_IN_BLANK = "…";
+const FILL_IN_BLANK = "…";
 
 /**
  * Where editing a fill-in note should start: its first "…" blank, selected so
@@ -482,9 +482,9 @@ export const MAX_VERSIONS = 20;
 export const MAX_VERSION_TEXT = 5000;
 export const MAX_WHY = 280;
 /** Version numbers stay at or below this; anything higher is malformed. */
-export const MAX_VERSION_NUMBER = 1_000_000;
+const MAX_VERSION_NUMBER = 1_000_000;
 /** A version written within this long of now counts as written just now (whiteboard_card_versions). */
-export const FRESH_VERSION_MS = 10 * 60 * 1000;
+const FRESH_VERSION_MS = 10 * 60 * 1000;
 
 const isVersion = (x: unknown): x is CardVersion => {
   const v = x as CardVersion;

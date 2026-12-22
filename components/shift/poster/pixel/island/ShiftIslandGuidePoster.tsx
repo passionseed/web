@@ -20,7 +20,7 @@ import { ISLAND_GUIDE_POSTER as COPY, type GuidePart, type GuideStep } from "./g
  * island's dawn light. Copy: ./guidePosterCopy.ts.
  */
 
-export const ISLAND_GUIDE_POSTER_ID = "shift-island-guide";
+const ISLAND_GUIDE_POSTER_ID = "shift-island-guide";
 
 const W = 1080;
 const H = 1350;

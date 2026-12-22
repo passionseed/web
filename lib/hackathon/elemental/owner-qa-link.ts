@@ -25,7 +25,7 @@ import { cleanQaName } from "./owner-qa";
 
 const PURPOSE = "elemental-owner-qa-link:v1";
 
-export const QA_LINK_PATH = "/hackathon/elemental/qa";
+const QA_LINK_PATH = "/hackathon/elemental/qa";
 
 export const LINK_ROLES = ["owner", "qa", "judge", "demo"] as const;
 export type LinkRole = (typeof LINK_ROLES)[number];

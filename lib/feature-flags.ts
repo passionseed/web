@@ -42,27 +42,3 @@ export const FEATURE_FLAGS = {
     10
   ),
 } as const;
-
-/**
- * Check if a feature is enabled
- */
-export function isFeatureEnabled(flag: keyof typeof FEATURE_FLAGS): boolean {
-  const value = FEATURE_FLAGS[flag];
-  return typeof value === 'boolean' ? value : true;
-}
-
-/**
- * Get feature flag value
- */
-export function getFeatureFlagValue<K extends keyof typeof FEATURE_FLAGS>(
-  flag: K
-): typeof FEATURE_FLAGS[K] {
-  return FEATURE_FLAGS[flag];
-}
-
-/**
- * Feature flag hook for client components
- */
-export function useFeatureFlag(flag: keyof typeof FEATURE_FLAGS): boolean {
-  return isFeatureEnabled(flag);
-}

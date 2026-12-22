@@ -11,7 +11,7 @@ import { embedded, errorMessage, timeoutSignal } from "./query";
 import { addDays, bangkokDayKey, bangkokDayStart, hoursAgoIso } from "./time";
 
 /** How far back the feed looks. */
-export const ACTIVITY_WINDOW_HOURS = 72;
+const ACTIVITY_WINDOW_HOURS = 72;
 /** Rows read per source; the merged feed is cut to the caller's limit. */
 const PER_SOURCE = 40;
 
@@ -351,6 +351,3 @@ export async function getAdminActivity(limit = 20): Promise<AdminActivityItem[]>
     return [];
   }
 }
-
-/** Exported for tests. */
-export const ACTIVITY_SOURCES = SOURCES;

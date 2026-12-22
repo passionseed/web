@@ -50,27 +50,6 @@ export function useAuth(requiredRole?: UserRole) {
   return authState;
 }
 
-/**
- * Hook specifically for checking if user is authenticated (no role check)
- */
-export function useAuthState() {
-  return useAuth();
-}
-
-/**
- * Hook for checking instructor role
- */
-export function useInstructor() {
-  return useAuth("instructor");
-}
-
-/**
- * Hook for checking TA role
- */
-export function useTA() {
-  return useAuth("TA");
-}
-
 
 /**
  * Hook for checking admin role

@@ -36,7 +36,7 @@ import {
 } from "./guide-types";
 import { DIALOGUE_BOX_MAX_CHARS, trackableGames, type GuideStoryMeta } from "./story";
 
-export type LintLevel = "error" | "warn";
+type LintLevel = "error" | "warn";
 export interface LintIssue {
   level: LintLevel;
   /** null for guide-wide issues (meta, facts, story). */
@@ -46,7 +46,7 @@ export interface LintIssue {
   message: string;
 }
 
-export interface ClipCheckInput {
+interface ClipCheckInput {
   manifest: ClipManifest;
   /** Reads lib/radar-guides/<slug>/<captionsFile>; null when missing. */
   readVtt(captionsFile: string): string | null;
@@ -66,8 +66,8 @@ export interface GuideLintOptions {
   requireClips?: boolean;
 }
 
-export const STALE_WARN_DAYS = 45;
-export const STALE_ERROR_DAYS = 120;
+const STALE_WARN_DAYS = 45;
+const STALE_ERROR_DAYS = 120;
 export const VTT_MAX_BYTES = 20 * 1024;
 
 /** sha256(scriptLinesTh.join("\n")).slice(0, 12): recorded in clips.json by radar:clip. */

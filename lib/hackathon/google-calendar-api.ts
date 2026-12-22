@@ -14,7 +14,7 @@ import type { CalendarEvent } from "@/lib/hackathon/elemental/mentor-calendar-sy
  */
 
 export const CALENDAR_SCOPE = "https://www.googleapis.com/auth/calendar.app.created";
-export const CALENDAR_NAME = "PassionSeed Mentor";
+const CALENDAR_NAME = "PassionSeed Mentor";
 
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
 const API = "https://www.googleapis.com/calendar/v3";

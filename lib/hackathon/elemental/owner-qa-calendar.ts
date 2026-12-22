@@ -23,7 +23,7 @@ export type QaCalendarEvent = {
 
 export const QA_EVENT_TITLE = "Q&A กับน้อง ๆ Elemental Hackathon";
 
-export function qaEventDetails(ownerUrl: string): string {
+function qaEventDetails(ownerUrl: string): string {
   return [
     "Q&A ออนไลน์ น้อง ๆ หลายทีมเข้ามาฟังและถามพร้อมกัน มีทีมงานอยู่ด้วยทุกครั้ง",
     `ลิงก์ Google Meet อยู่ที่หน้าเจ้าของโจทย์: ${ownerUrl}`,

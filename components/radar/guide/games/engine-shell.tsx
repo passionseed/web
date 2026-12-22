@@ -26,8 +26,8 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import type { EngineId, EngineProps, GameResult } from "@/lib/radar-guide/guide-types";
 
 export const SKIP_LABEL_TH = "ข้ามเกม ดูเฉลย";
-export const NO_TIMER_TH = "ไม่จับเวลา";
-export const SIMULATED_TH = "จำลอง";
+const NO_TIMER_TH = "ไม่จับเวลา";
+const SIMULATED_TH = "จำลอง";
 
 /** `data-demo` id for one part of one engine block. */
 export function demoId(blockId: string, part: string): string {
@@ -137,7 +137,7 @@ export function useGameTimer(seconds: number | undefined, running: boolean) {
 
 // ---------------------------------------------------------------- pieces
 
-export function SimBadge({ text = SIMULATED_TH }: { text?: string }) {
+function SimBadge({ text = SIMULATED_TH }: { text?: string }) {
   return <span className="rg-game__sim">{text}</span>;
 }
 
@@ -244,7 +244,7 @@ export function GameSkipLink({ onSkip, disabled, blockId }: { onSkip(): void; di
   );
 }
 
-export type FrameStatus = "play" | "clear" | "solved";
+type FrameStatus = "play" | "clear" | "solved";
 
 export interface EngineFrameProps {
   engine: EngineId;

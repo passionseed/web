@@ -30,7 +30,7 @@ import { createAdminClient } from "@/utils/supabase/admin";
 const MEMBER_RESEARCH_COLUMNS =
   "id, position, nickname, full_name, age, parent_email, parent_email_sent_at, parent_token_expires_at, parent_consented_at, parent_declined_at, parent_withdrawn_at, parent_research_opt_in, student_research_opt_in, start_answered_at, end_answered_at, parent_offline_consent_at";
 
-export type ResearchMember = MemberResearchRow & {
+type ResearchMember = MemberResearchRow & {
   id: string;
   position: number;
   nickname: string | null;

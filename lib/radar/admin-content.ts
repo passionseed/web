@@ -4,7 +4,7 @@ const requiredText = z.string().trim().min(1).max(500);
 const optionalText = z.string().trim().max(2_000).optional();
 const stableId = z.string().trim().min(1).max(80).regex(/^[a-z0-9][a-z0-9-]*$/);
 
-export const bilingualTextSchema = z.object({
+const bilingualTextSchema = z.object({
   th: requiredText,
   en: requiredText,
 });

@@ -39,7 +39,7 @@ export interface AdminHotkeyHandlers {
 }
 
 /** IME composition (Thai, Japanese, and others) must never trigger a shortcut. */
-export function isComposingKey(event: KeyboardEvent): boolean {
+function isComposingKey(event: KeyboardEvent): boolean {
   return event.isComposing || event.keyCode === 229;
 }
 
@@ -48,7 +48,7 @@ export function isComposingKey(event: KeyboardEvent): boolean {
  * G key types "เ", so a non-ASCII key falls back to its physical position.
  * Latin layouts (including Dvorak) keep the key they type.
  */
-export function shortcutKey(event: KeyboardEvent): string {
+function shortcutKey(event: KeyboardEvent): string {
   const { key, code } = event;
   if (key.length === 1 && key.charCodeAt(0) < 128) return key;
   const letter = /^Key([A-Z])$/.exec(code ?? "");

@@ -12,8 +12,8 @@ import type { GuideStoryMeta, HostMood } from "./story";
 
 // ---------------------------------------------------------------- primitives
 export type IsoDate = `${number}-${number}-${number}`; // "2026-11-11"
-export type IsoMonth = `${number}-${number}`; // "2026-04"
-export type IsoDateTime = `${number}-${number}-${number}T${string}`; // "2027-01-28T16:30:00+07:00"
+type IsoMonth = `${number}-${number}`; // "2026-04"
+type IsoDateTime = `${number}-${number}-${number}T${string}`; // "2027-01-28T16:30:00+07:00"
 export type Json = string | number | boolean | null | Json[] | { [k: string]: Json };
 export type JsonObject = { [k: string]: Json };
 
@@ -24,7 +24,7 @@ export const RESERVED_PAGE_KEYS = ["ig", "tt", "yt", "story", "deck", "cover", "
 /** Static siblings of app/radar/[slug]: a career slug can never be one of these. */
 export const RESERVED_GUIDE_SLUGS = ["keep", "skills", "territory"] as const;
 
-export type GuideStatus = "draft" | "live"; // draft: rendered on preview/dev builds only
+type GuideStatus = "draft" | "live"; // draft: rendered on preview/dev builds only
 
 // ---------------------------------------------------------------- index (light)
 export interface GuideIndexPage {
@@ -80,7 +80,7 @@ export const FACT_BADGE_TH: Record<FactBadge, string> = {
   simulated: "จำลอง",
 };
 export type FactId = `f.${string}` | `sim.${string}`;
-export interface FactSource {
+interface FactSource {
   outlet: string; // "Mozilla Hacks"
   url: `https://${string}`;
   publishedAt: IsoDate | IsoMonth;
@@ -412,7 +412,7 @@ export type GameSpec =
   | { engine: "EvidenceMaker"; data: EvidenceMakerData }
   | { engine: "RecapCard"; data: RecapCardData };
 export type EngineId = GameSpec["engine"];
-export type EngineData<E extends EngineId> = Extract<GameSpec, { engine: E }>["data"];
+type EngineData<E extends EngineId> = Extract<GameSpec, { engine: E }>["data"];
 
 // ---------------------------------------------------------------- blocks and pages
 export type GuideBlock =

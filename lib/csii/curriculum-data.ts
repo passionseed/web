@@ -622,20 +622,6 @@ export function getCategoryColors(): CategoryColor[] {
     .sort((a, b) => b.count - a.count);
 }
 
-// Get all unique semesters
-export function getAllSemesters(): string[] {
-  const courses = parseRawCourses();
-  const semesters = new Set<string>();
-
-  for (const course of courses) {
-    if (course.semester) {
-      semesters.add(course.semester);
-    }
-  }
-
-  return Array.from(semesters).sort();
-}
-
 // Filter graph data based on criteria
 export function filterGraphData(
   data: CurriculumGraphData,

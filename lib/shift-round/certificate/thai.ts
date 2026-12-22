@@ -14,7 +14,7 @@ const THAI_RE = /[฀-๿]/;
 const wordSegmenter = new Intl.Segmenter("th", { granularity: "word" });
 const graphemeSegmenter = new Intl.Segmenter("th", { granularity: "grapheme" });
 
-export function hasThai(text: string): boolean {
+function hasThai(text: string): boolean {
   return THAI_RE.test(text);
 }
 
@@ -26,7 +26,7 @@ export function graphemeLength(text: string): number {
   return graphemes(text).length;
 }
 
-export function wordSegments(text: string): string[] {
+function wordSegments(text: string): string[] {
   return Array.from(wordSegmenter.segment(text), (part) => part.segment);
 }
 

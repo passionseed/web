@@ -5,7 +5,7 @@
  * always happens. A cold start forgets everything, which is fine: the goal is
  * to keep a simple loop from growing the table and skewing click counts.
  */
-export const CLICK_LOG_LIMIT_PER_MINUTE = 20;
+const CLICK_LOG_LIMIT_PER_MINUTE = 20;
 const WINDOW_MS = 60_000;
 /** Keeps memory bounded under a spray of distinct keys. */
 const MAX_KEYS = 5_000;

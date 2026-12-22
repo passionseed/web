@@ -10,7 +10,7 @@ import s from "./sky.module.css";
 const ZONE_TINT: Record<number, string> = { 2: "#1d26c4", 3: "#06358f", 4: "#02041a" };
 
 /** The flight takes this long; the page moves on to the next zone, out of sight, at MID. */
-export const FLY_MS = 1000;
+const FLY_MS = 1000;
 const MID_MS = 560;
 
 /**

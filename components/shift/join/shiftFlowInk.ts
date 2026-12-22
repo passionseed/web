@@ -23,7 +23,6 @@ export const FLOW_TEXT = {
 
 /** Extends the global .shift-button; set data-variant="discord" | "quiet". */
 export const flowButtonClass = `shift-button ${styles.button}`;
-export type FlowButtonVariant = "primary" | "discord" | "quiet";
 
 export const flowPanelClass = styles.panel;
 export const flowPanelWarnClass = styles.panelWarn;

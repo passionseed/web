@@ -299,11 +299,3 @@ export async function personalizeMessage(request: PersonalizeRequest): Promise<s
     return template;
   }
 }
-
-export async function personalizeMany(
-  templates: string[],
-  lead: PersonalizeLead,
-  kind: PersonalizeKind = "composed"
-): Promise<string[]> {
-  return Promise.all(templates.map((template) => personalizeMessage({ template, lead, kind })));
-}

@@ -87,7 +87,7 @@ export interface OutreachDraft {
   usedAI: boolean;
 }
 
-export type CRMOutcome =
+type CRMOutcome =
   | "positive_reply"
   | "meeting_booked"
   | "closed_won"

@@ -32,7 +32,7 @@ const H = DISCORD_FRAME_H / CELL;
  * Each mission and the interview habit it trains, kept secret until the reveal.
  * `\n` sets the card line break, so Thai compounds never split mid-word.
  */
-export const MISSIONS: { text: string; skill: string }[] = [
+const MISSIONS: { text: string; skill: string }[] = [
   { text: "ทำให้ใครสักคนเล่า\n“เรื่องที่เกิดขึ้นจริง” ให้ฟัง 1 เรื่อง\nไม่ใช่แค่ความเห็น", skill: "ฟังเรื่องจริง ไม่ใช่ความเห็น" },
   { text: "ถาม “ทำไม” ต่อกันให้ได้ 3 ครั้ง กับคนเดียว", skill: "ขุดให้ลึก" },
   { text: "หาให้ได้ว่าอีกคนหงุดหงิด\nกับอะไรในชีวิตประจำวัน", skill: "หาปัญหาจริง" },
@@ -44,7 +44,7 @@ export const MISSIONS: { text: string; skill: string }[] = [
 ];
 
 /** One shared fun topic per rotation, on top of each student's own question. */
-export const ROUND_TOPICS = [
+const ROUND_TOPICS = [
   "แอปหรือของที่ใช้ทุกวัน\nแต่หงุดหงิดทุกครั้งที่ใช้",
   "ถ้ามีพลังวิเศษได้ 1 อย่าง\nแต่ใช้ได้แค่กับเรื่องน่าเบื่อในชีวิตประจำวัน\nจะเอาพลังอะไร?",
   "เรื่องที่เคยทำพลาด\nแต่ตอนนี้เล่าแล้วขำ",

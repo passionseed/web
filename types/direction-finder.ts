@@ -3,7 +3,7 @@
 // ==========================================
 
 // Q1: Energy & Flow Discovery
-export interface Q1FlowData {
+interface Q1FlowData {
   description: string;           // Free text (3-4 sentences) - min 20 chars
   activities: string[];          // Checkboxes: creating, helping, solving, etc.
   engagement_factors?: string;   // NEW: "What part of this activity kept you engaged?" (1 sentence)
@@ -18,12 +18,12 @@ export interface ZoneGridItem {
 }
 
 // Q2: Zone Grid (2x2 matrix result)
-export interface Q2ZoneGridData {
+interface Q2ZoneGridData {
   items: ZoneGridItem[];  // All items with their ratings
 }
 
 // Q3: Work Style Preferences
-export interface Q3WorkStyleData {
+interface Q3WorkStyleData {
   indoor_outdoor: 'indoor' | 'outdoor' | 'neutral';
   structured_flexible: 'structured' | 'flexible' | 'neutral';
   solo_team: 'solo' | 'team' | 'neutral';
@@ -32,14 +32,14 @@ export interface Q3WorkStyleData {
 }
 
 // Q5: Proud Moment
-export interface Q5ProudData {
+interface Q5ProudData {
   story: string;          // Free text
   role_description: string; // NEW: "What part of this did you actually do?" (Initiator vs contributor)
   tags: string[];         // What made it meaningful
 }
 
 // Q6: Secret Weapon (Optional)
-export interface Q6UniqueData {
+interface Q6UniqueData {
   description: string;    // Free text (optional)
   skipped: boolean;       // "I can't think of anything"
 }
@@ -89,51 +89,6 @@ export interface ProfileContext {
 }
 
 // ==========================================
-// Legacy Interface (V1) - For backwards compatibility
-// ==========================================
-export interface LegacyAssessmentAnswers {
-  // Part 1: What Energizes You
-  q1_time_flies: string[];
-  q2_energy_sources: string[];
-  q3_work_style: {
-    indoor_outdoor: number;
-    structured_flexible: number;
-    solo_team: number;
-    hands_on_theory: number;
-    routine_challenge: number;
-  };
-  q4_subject_interests: {
-    subject: string;
-    love: number;
-    capable: number;
-  }[];
-  q5_flow_state: {
-    activity: string;
-    engaging_factors: string[];
-  };
-
-  // Part 2: What You're Good At
-  q6_strongest_skills: string[];
-  q7_proud_moments: string[];
-  q8_learning_style: string[];
-  q9_help_requests: string[];
-  q10_fast_learner: {
-    is_fast_learner: boolean;
-    topic?: string;
-    speed?: 'bit' | 'noticeably' | 'way';
-  };
-  q12_confidence: {
-    creative: number;
-    analytical: number;
-    technical: number;
-    people: number;
-    organizational: number;
-    physical: number;
-  };
-  q13_recognition: string;
-}
-
-// ==========================================
 // Result Types (Unchanged)
 // ==========================================
 
@@ -143,14 +98,14 @@ export interface ProfileItem {
   insight: string;
 }
 
-export interface IkigaiProfile {
+interface IkigaiProfile {
   energizers: ProfileItem[];
   strengths: ProfileItem[];
   values: ProfileItem[];
   reality: string[];
 }
 
-export interface SkillTreeLevel {
+interface SkillTreeLevel {
   skill_name: string;
   description: string;
   time_estimate: string;
@@ -207,7 +162,7 @@ export interface DirectionVector {
   first_step: string;
 }
 
-export interface RecommendedProgram {
+interface RecommendedProgram {
   name: string;
   match_level: 'High' | 'Good' | 'Stretch';
   match_percentage: number;
@@ -237,7 +192,7 @@ export interface ActionPlan {
   commitment: Commitment;
 }
 
-export interface DebugMetadata {
+interface DebugMetadata {
   modelId?: string;
   prompt?: string;
   generationTime?: number;
@@ -283,13 +238,6 @@ export interface Message {
 // ==========================================
 // Helper Types
 // ==========================================
-
-// Redirect result for Q1 validation
-export interface RedirectResult {
-  shouldRedirect: boolean;
-  path?: string;
-  message?: string;
-}
 
 // Zone quadrant classification
 export type ZoneQuadrant = 'genius' | 'growth' | 'trap' | 'ignore';

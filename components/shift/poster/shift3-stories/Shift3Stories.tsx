@@ -501,5 +501,3 @@ export const SHIFT3_STORIES: StorySheet[] = [
   { id: "shift3-story-day1", title: "Day 1 tonight", note: T.day1.note, Sheet: Day1Story },
   { id: "shift3-story-demoday", title: "Demo Day tonight", note: T.demoday.note, Sheet: DemoDayStory },
 ];
-
-export const SHIFT3_STORY_IDS = SHIFT3_STORIES.map((s) => s.id);

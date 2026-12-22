@@ -397,7 +397,7 @@ export function tokenize(text: string): string[] {
  * Every query word must start a word in the item's label, keywords,
  * description, or group. Label hits rank highest. Returns 0 for no match.
  */
-export function scoreAdminNavEntry(
+function scoreAdminNavEntry(
   query: string,
   entry: AdminNavEntry,
 ): number {

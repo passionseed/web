@@ -66,7 +66,7 @@ const PARTICLES = new Set([
 /** Words that lead into a number: a number stays with a word ending in one ("ยื่นรอบ 1", "ส่งออกกว่า 21"). */
 const NUMBER_LEADS = /(?:รอบ|ปี|มี|กว่า|ราว|ประมาณ|เกือบ|ถึง|ทุก|ตั้ง|แค่|เหลือ|สูงสุด|อันดับ|ข้อ|ชั้น|ม\.|ที่|คือ|ละ|ครั้ง|วัน|เดือน|ชั่วโมง|นาที|ได้|เป็น|อีก)$/;
 
-export const PHRASE_RULES = {
+const PHRASE_RULES = {
   /** A word this short (or shorter) before a number stays with it ("มี 4", "ราว 2.2"); so does any word ending in a NUMBER_LEADS word. */
   beforeNumber: 6,
   /** A word this short (or shorter) after a number stays with it ("40 รายการ", "21 ล้านเครื่อง"); a longer tail starts a new phrase. */
@@ -130,10 +130,6 @@ export function beatMs(beat: Pick<StoryBeat, "lineTh" | "ms">): number {
 /** Whole frames for a duration (at least one). */
 export function toFrames(ms: number): number {
   return Math.max(1, Math.round(ms / FRAME_MS));
-}
-
-export function framesToMs(frames: number): number {
-  return frames * FRAME_MS;
 }
 
 export interface StoryFrames {

@@ -23,13 +23,13 @@ import { LESSON_GROUPS } from "./lessons";
 
 export const SESSION_ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,63}$/;
 /** A link key: "full", "shorts" or "clip-<n>" (n from 1). */
-export const LINK_KEY_PATTERN = /^(full|shorts|clip-[1-9][0-9]?)$/;
-export const CLIPS_MAX = 20;
+const LINK_KEY_PATTERN = /^(full|shorts|clip-[1-9][0-9]?)$/;
+const CLIPS_MAX = 20;
 /** The tracked redirect, under /hackathon so signed-out visitors from Discord are not sent to sign in. */
 export const TRACKED_PREFIX = "/hackathon/elemental/go";
-export const SESSION_SOURCES = ["island", "calendar", "discord", "link"] as const;
+const SESSION_SOURCES = ["island", "calendar", "discord", "link"] as const;
 export type SessionSource = (typeof SESSION_SOURCES)[number];
-export type SessionLinkKind = "full" | "clip" | "shorts";
+type SessionLinkKind = "full" | "clip" | "shorts";
 
 export interface SessionClip {
   title: string;

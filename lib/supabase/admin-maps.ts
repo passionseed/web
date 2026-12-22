@@ -22,9 +22,9 @@ export type MapVisibility = (typeof MAP_VISIBILITIES)[number];
 export const ADMIN_MAPS_PAGE_SIZE = 50;
 export const ADMIN_MAPS_MAX_PAGE_SIZE = 100;
 /** `learning_maps.difficulty` is CHECK (1..10). */
-export const MAP_DIFFICULTY_MAX = 10;
+const MAP_DIFFICULTY_MAX = 10;
 
-export function isMapVisibility(value: unknown): value is MapVisibility {
+function isMapVisibility(value: unknown): value is MapVisibility {
   return typeof value === "string" && (MAP_VISIBILITIES as readonly string[]).includes(value);
 }
 
@@ -35,14 +35,6 @@ export interface AdminMapsQuery {
   page: number;
   limit: number;
 }
-
-export const DEFAULT_ADMIN_MAPS_QUERY: AdminMapsQuery = {
-  q: "",
-  visibility: null,
-  difficulty: null,
-  page: 1,
-  limit: ADMIN_MAPS_PAGE_SIZE,
-};
 
 type ParamSource = URLSearchParams | Record<string, string | string[] | undefined>;
 
@@ -78,9 +70,9 @@ export function adminMapsQueryToParams(query: Partial<AdminMapsQuery>): URLSearc
   return params;
 }
 
-export const MAP_SEARCH_COLUMNS = ["title", "description", "category"] as const;
-export const CREATOR_SEARCH_COLUMNS = ["username", "full_name"] as const;
-export const MAX_CREATOR_MATCHES = 50;
+const MAP_SEARCH_COLUMNS = ["title", "description", "category"] as const;
+const CREATOR_SEARCH_COLUMNS = ["username", "full_name"] as const;
+const MAX_CREATOR_MATCHES = 50;
 
 /**
  * Map text search, optionally widened to maps made by matching creators.
@@ -159,7 +151,7 @@ export function toAdminMapRow(record: MapRecord): AdminMapRow {
 }
 
 /** Creators whose name matches the search, so "maps by Jane" finds them. */
-export async function findCreatorIds(client: SupabaseClient, raw: string): Promise<string[]> {
+async function findCreatorIds(client: SupabaseClient, raw: string): Promise<string[]> {
   const filter = buildIlikeSearchFilter(raw, CREATOR_SEARCH_COLUMNS);
   if (!filter) return [];
   const { data, error } = await client.from("profiles").select("id").or(filter).limit(MAX_CREATOR_MATCHES);
@@ -228,7 +220,7 @@ export async function listAdminMaps(client: SupabaseClient, query: AdminMapsQuer
 // ---------------------------------------------------------------------------
 
 export const BULK_DELETE_MAX = 100;
-export const BULK_DELETE_CONCURRENCY = 3;
+const BULK_DELETE_CONCURRENCY = 3;
 
 export function parseBulkDeleteIds(body: unknown): { ok: true; ids: string[] } | { ok: false; error: string } {
   const ids = (body as { ids?: unknown } | null)?.ids;

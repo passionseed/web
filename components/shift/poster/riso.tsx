@@ -21,8 +21,8 @@ export const INK = {
   yellow: "#ffe800",
 } as const;
 
-export const POSTER_W = 1080;
-export const POSTER_H = 1350;
+const POSTER_W = 1080;
+const POSTER_H = 1350;
 /** Riso can't print to the edge, so the ink sits inside a paper margin. */
 export const PAPER_MARGIN = 26;
 

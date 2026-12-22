@@ -19,7 +19,7 @@ export const COLORS = {
   line: "#E7E2F4",
 } as const;
 
-export const FONT_FAMILY = '"SR Latin", "SR Thai"';
+const FONT_FAMILY = '"SR Latin", "SR Thai"';
 
 export interface TextStyle {
   size: number;

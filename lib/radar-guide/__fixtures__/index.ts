@@ -18,7 +18,7 @@ export const RADAR_FIXTURE_SLUGS = [
 ] as const;
 export type RadarFixtureSlug = (typeof RADAR_FIXTURE_SLUGS)[number];
 
-export interface RadarFixtureSource {
+interface RadarFixtureSource {
   id: string;
   ref: number;
   url: string;

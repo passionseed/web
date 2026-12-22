@@ -3,7 +3,7 @@
  * NEXT_PUBLIC_SHIFT_CERT_BASE_URL; default https://www.passionseed.org.
  * Verify URL = <base>/c/<public_id>.
  */
-export const DEFAULT_CERT_BASE_URL = "https://www.passionseed.org";
+const DEFAULT_CERT_BASE_URL = "https://www.passionseed.org";
 
 export function certificateBaseUrl(env: NodeJS.ProcessEnv = process.env): string {
   const raw = env.SHIFT_CERT_BASE_URL || env.NEXT_PUBLIC_SHIFT_CERT_BASE_URL || DEFAULT_CERT_BASE_URL;

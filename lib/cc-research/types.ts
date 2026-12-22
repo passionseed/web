@@ -50,15 +50,6 @@ export interface CcLeadDiscoveryFilters {
   personaSegments?: CcPersona[];
 }
 
-export interface CcCampaignInput {
-  title: string;
-  goal?: string | null;
-  state?: CcCampaignState;
-  filters?: CcLeadDiscoveryFilters;
-  activeWeights?: Partial<CcICPWeights>;
-  slug?: string;
-}
-
 export interface CcCampaign {
   id: string;
   slug: string;
@@ -113,7 +104,7 @@ export interface CcEnrichedLead {
   redFlags: string[];
 }
 
-export interface CcDimensionBreakdown {
+interface CcDimensionBreakdown {
   score: number;
   weight: number;
   weightedScore: number;

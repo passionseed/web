@@ -1,6 +1,6 @@
 import { createAdminClient } from "@/utils/supabase/admin";
 
-export type CompetitionSource = "contester" | "devpost";
+type CompetitionSource = "contester" | "devpost";
 export type EligibilityStatus = "eligible" | "ineligible" | "needs_review";
 
 export interface CompetitionOpsFilters {
@@ -11,7 +11,7 @@ export interface CompetitionOpsFilters {
   page?: number;
 }
 
-export interface CompetitionSourceItem {
+interface CompetitionSourceItem {
   source: CompetitionSource;
   external_id: string;
   title: string;
@@ -29,7 +29,7 @@ export interface CompetitionSourceItem {
   source_checked_at: string;
 }
 
-export interface CompetitionSyncRun {
+interface CompetitionSyncRun {
   id: string;
   status: "running" | "succeeded" | "partial" | "failed";
   started_at: string;
@@ -46,7 +46,7 @@ export interface CompetitionSyncRun {
   error_code: string | null;
 }
 
-export interface CompetitionReviewItem {
+interface CompetitionReviewItem {
   id: string;
   review_type: "expired" | "annual_refresh" | "stale_source";
   title: string;

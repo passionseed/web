@@ -1,9 +1,4 @@
-import type {
-  CcEnrichedLead,
-  CcLeadDiscoveryFilters,
-  CcScoredLead,
-  CcSeedLead,
-} from "@/lib/cc-research/types";
+import type { CcLeadDiscoveryFilters, CcScoredLead, CcSeedLead } from "@/lib/cc-research/types";
 
 function normalizeText(value: string | undefined): string {
   return (value || "").toLowerCase().trim();
@@ -124,27 +119,6 @@ export function discoverCcLeads(
   }
 
   return Array.from(dedupe.values());
-}
-
-export function toCcEnrichedSeeds(leads: CcSeedLead[]): CcEnrichedLead[] {
-  return leads.map((seed) => ({
-    id: seed.id || slug(seed.institutionWebsite),
-    institutionName: seed.institutionName,
-    institutionWebsite: seed.institutionWebsite,
-    geography: seed.geography,
-    studentCount: seed.studentCount,
-    tuition: seed.tuition,
-    programTags: seed.programTags || [],
-    notes: seed.notes,
-    source: seed.source || null,
-    decisionMakers: seed.decisionMakers || [],
-    inferredEmailPatterns: [],
-    careerTransitionSignals: [],
-    transferSignals: [],
-    advisorSignals: [],
-    roleSignals: [],
-    redFlags: [],
-  }));
 }
 
 export function parseCsvLeads(csvText: string): CcSeedLead[] {

@@ -27,7 +27,7 @@ import { trirong } from "./fonts";
 import { STORY_FRAME_ID, StoryReel } from "./StoryReel";
 import { buildStoryTimeline } from "./storyTimeline";
 
-export interface RadarStoryHandle {
+interface RadarStoryHandle {
   ready: boolean;
   started: boolean;
   id: string;

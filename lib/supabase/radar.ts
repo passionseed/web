@@ -13,7 +13,6 @@ import type { Database } from "./database.types";
 export { shouldSkipRadarAnalytics } from "@/lib/radar/analytics-host";
 
 type RadarField = Database["public"]["Tables"]["radar_fields"]["Row"];
-type RadarCard = Database["public"]["Tables"]["radar_cards"]["Row"];
 type RadarCollection = Database["public"]["Tables"]["radar_collections"]["Row"];
 type RadarReflectionInsert = Database["public"]["Tables"]["radar_reflections"]["Insert"];
 
@@ -98,40 +97,7 @@ export async function getRadarField(slug: string): Promise<RadarField | null> {
 
 // ── Cards ────────────────────────────────────────────────────────
 
-export async function getRadarCards(fieldId: string): Promise<RadarCard[]> {
-  const supabase = createClient();
-  const { data, error } = await supabase
-    .from("radar_cards")
-    .select("*")
-    .eq("field_id", fieldId)
-    .eq("is_hidden", false)
-    .order("position", { ascending: true });
-
-  if (error) {
-    console.error("Error fetching radar cards:", error);
-    throw new Error("Radar request failed");
-  }
-
-  return data || [];
-}
-
 // ── Sources ──────────────────────────────────────────────────────
-
-export async function getRadarSources(fieldId: string) {
-  const supabase = createClient();
-  const { data, error } = await supabase
-    .from("radar_sources")
-    .select("*")
-    .eq("field_id", fieldId)
-    .order("ref", { ascending: true });
-
-  if (error) {
-    console.error("Error fetching radar sources:", error);
-    throw new Error("Radar request failed");
-  }
-
-  return data || [];
-}
 
 // ── Reflections ──────────────────────────────────────────────────
 
@@ -164,7 +130,7 @@ export interface RadarReflectionData {
   lang?: string;
 }
 
-export interface PendingRadarReflection extends RadarReflectionData {
+interface PendingRadarReflection extends RadarReflectionData {
   id: string;
   sessionId: string;
   createdAt: string;
@@ -264,7 +230,7 @@ function toRadarReflectionInsert(
   };
 }
 
-export function saveRadarReflectionLocally(
+function saveRadarReflectionLocally(
   data: RadarReflectionData
 ): PendingRadarReflection {
   const reflection: PendingRadarReflection = {

@@ -118,7 +118,7 @@ export const SHIP_HALO = 7;
 export const SHIP_HALO_GAIN = 1.5;
 
 /** How far the lantern warms the ship itself round it (the stall, the board, the hull and the sail's foot), native px. */
-export const SHIP_GLOW = { rx: 22, ry: 10 } as const;
+const SHIP_GLOW = { rx: 22, ry: 10 } as const;
 /** The warm copy's alpha per step of that light (1 the rim .. 3 the heart), at the lantern's full strength: the fire's on faces. */
 export const SHIP_GLOW_ALPHA = [0, 0.3, 0.44, 0.58] as const;
 
@@ -179,7 +179,7 @@ const WASH: readonly (Ink | null)[] = [
  * pixel always gets the same ink, so the pool sits still while the sea
  * moves under it.
  */
-export function shipPoolInk(x: number, y: number, cy: number, step: number): Ink | null {
+function shipPoolInk(x: number, y: number, cy: number, step: number): Ink | null {
   if (step <= 0 || step > 3) return null;
   if (((y - cy) & 1) === 0 && mix(Math.floor((x + ((y >> 1) & 3) * 5) / 3), y, 13) < STREAK_DENSITY[step]) return STREAK[step];
   // The rim's wash on every other pixel only, so the pool's edge stays soft.

@@ -56,7 +56,7 @@ export const TEAM_SHIRTS: Readonly<Record<string, string>> = {
   "leaf:dusk": "w",
   "leaf:sky": "u",
 };
-export const DEFAULT_TEAM_SHIRT = TEAM_SHIRTS["leaf:forest"];
+const DEFAULT_TEAM_SHIRT = TEAM_SHIRTS["leaf:forest"];
 /** Hair for the viewer and their teammates, in figure order. */
 export const TEAM_HAIRS: readonly string[] = ["o", "b"];
 

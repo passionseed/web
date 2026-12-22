@@ -21,7 +21,7 @@ export interface PaintTarget {
   height: number;
 }
 
-export interface Decor {
+interface Decor {
   sprite: string;
   x: number;
   y: number;
@@ -219,7 +219,7 @@ function edgePiece(layout: ElementalLayout, x: number, y: number, terrain: strin
 }
 
 /** The pieces on the land, back to front (by their base row, then column), leaving the drawn plots clear. */
-export function decorFor(layout: ElementalLayout, drawnSlots: Iterable<number>): Decor[] {
+function decorFor(layout: ElementalLayout, drawnSlots: Iterable<number>): Decor[] {
   const t = layout.tile;
   const taken = occupied(layout, drawnSlots);
   const list: (Decor & { base: number })[] = [];

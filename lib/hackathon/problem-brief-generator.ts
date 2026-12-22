@@ -58,7 +58,7 @@ function buildBriefWriterPrompt(
   ].join("\n");
 }
 
-export async function planProblemBriefResearch(params: {
+async function planProblemBriefResearch(params: {
   seed: ProblemBrief;
   sourceDossier: string;
 }): Promise<ProblemBriefResearchPlan> {

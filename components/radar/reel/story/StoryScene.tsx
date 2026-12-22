@@ -10,7 +10,7 @@ import type { Scene } from "@/lib/radar-stories/types";
 import { STORY_FRAME } from "./cast";
 
 /** The phone feed scrolls this many CSS px per frame (4 device px: crisp). */
-export const FEED_SCROLL_PX = 1.6;
+const FEED_SCROLL_PX = 1.6;
 const WIPE_BLOCK = 48;
 
 export function SceneArt({ scene, frame }: { scene: Scene; frame: number }) {

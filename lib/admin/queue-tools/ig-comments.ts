@@ -17,7 +17,7 @@ import {
  *   ?page=<n>          page of the all and unreplied lists, newest first
  */
 
-export const IG_COMMENTS_PATH = "/admin/ig-comments";
+const IG_COMMENTS_PATH = "/admin/ig-comments";
 
 export const IG_STAGE_FILTERS = ["all", "unknown", "exploring", "building", "job_seeking"] as const;
 export type IgStageFilter = (typeof IG_STAGE_FILTERS)[number];

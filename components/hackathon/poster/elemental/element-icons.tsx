@@ -26,11 +26,6 @@ export const ELEMENT_ICON_COLOR: Record<ElementIconKey, string> = {
   aether: EL.aetherViolet,
 };
 
-/** The filled cells of an icon, as [x, y] on its 9x9 grid. */
-export function iconCells(key: ElementIconKey): [number, number][] {
-  return ELEMENT_ICON_ROWS[key].flatMap((row, y) => Array.from(row).flatMap((c, x): [number, number][] => (c === "#" ? [[x, y]] : [])));
-}
-
 export function Pixels({ rows, color, size }: { rows: readonly string[]; color: string; size: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 9 9" shapeRendering="crispEdges" aria-hidden="true" style={{ display: "block" }}>

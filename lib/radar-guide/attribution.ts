@@ -16,21 +16,21 @@
 import { sanitizeUtmToken } from "./utm";
 import type { RadarAttribution, UaApp } from "./types";
 
-export const UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_content"] as const;
+const UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_content"] as const;
 type UtmKey = (typeof UTM_KEYS)[number];
 
 export const RADAR_LAST_TOUCH_KEY = "radar_last_touch";
-export const RADAR_VISIT_KEY_PREFIX = "radar_visit:";
+const RADAR_VISIT_KEY_PREFIX = "radar_visit:";
 /** A visit ends after 30 minutes without activity on that page. */
 export const RADAR_VISIT_IDLE_MS = 30 * 60 * 1000;
 /** A tagged touch stops being inherited by untagged visits after a day. */
-export const RADAR_LAST_TOUCH_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+const RADAR_LAST_TOUCH_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
 const OWN_HOSTS = ["passionseed.org"];
 const REFERRER_HOST_PATTERN = /^[a-z0-9.-]{1,253}$/;
 const UUID_V4_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-export const EMPTY_ATTRIBUTION: RadarAttribution = {
+const EMPTY_ATTRIBUTION: RadarAttribution = {
   utm_source: null,
   utm_medium: null,
   utm_campaign: null,
@@ -117,7 +117,7 @@ export function parseAttribution(
   };
 }
 
-export function hasUtm(attribution: RadarAttribution): boolean {
+function hasUtm(attribution: RadarAttribution): boolean {
   return Boolean(
     attribution.utm_source ||
       attribution.utm_medium ||

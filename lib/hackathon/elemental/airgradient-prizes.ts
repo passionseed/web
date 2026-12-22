@@ -73,7 +73,7 @@ export const MONITOR_NAME: Record<KitType, string> = {
   indoor: "AirGradient ONE (วัดในอาคาร)",
 };
 
-export const PRIZE_CHOICES = ["monitor", "credit"] as const;
+const PRIZE_CHOICES = ["monitor", "credit"] as const;
 export type PrizeChoice = (typeof PRIZE_CHOICES)[number];
 
 export function isPrizeChoice(value: unknown): value is PrizeChoice {
@@ -130,7 +130,7 @@ export type PrizeClaimInput = { choice: "monitor"; delivery: PrizeDelivery } | {
 export type PrizeValidation = { ok: true; claim: PrizeClaimInput } | { ok: false; errors: Partial<Record<PrizeField, string>> };
 
 // [TH-REVIEW] DRAFT error copy.
-export const PRIZE_ERRORS = {
+const PRIZE_ERRORS = {
   choice: "เลือกก่อนว่าจะรับเครื่อง หรือรับเครดิตแทน",
   required: "ช่องนี้ต้องกรอก",
   tooShort: (min: number) => `เขียนอีกนิด อย่างน้อย ${min} ตัวอักษร`,

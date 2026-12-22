@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-export type PortfolioTrack = "dev" | "video" | "strategy" | "design" | "other";
-export type PortfolioSeeking =
+type PortfolioTrack = "dev" | "video" | "strategy" | "design" | "other";
+type PortfolioSeeking =
   | "internship"
   | "freelance"
   | "collaboration"

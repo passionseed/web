@@ -17,7 +17,7 @@ import { PassionSeedMark } from "./riso";
  * Export: screenshot #shift-high.
  */
 
-export const SHIFT_HIGH_POSTER_ID = "shift-high";
+const SHIFT_HIGH_POSTER_ID = "shift-high";
 const C = SHIFT_COHORT_2;
 const PRICE = COMMUNITY_TEST_PRICE;
 const { firstDate, startTime, endTime } = ALUMNI_DEFAULT_DOC.defaults;

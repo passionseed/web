@@ -17,7 +17,7 @@ function getClient() {
   );
 }
 
-export async function getMentorBookingById(
+async function getMentorBookingById(
   mentorId: string,
   bookingId: string
 ): Promise<MentorBooking | null> {

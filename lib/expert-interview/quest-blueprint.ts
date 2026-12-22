@@ -1,6 +1,6 @@
 import type { ExtractedLearningObjective, ExtractedQuestBlueprint } from "@/types/expert-interview";
 
-export const DEFAULT_FIVE_DAY_ARC: ExtractedLearningObjective[] = [
+const DEFAULT_FIVE_DAY_ARC: ExtractedLearningObjective[] = [
   {
     day: 1,
     title: "See the real work",

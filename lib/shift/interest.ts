@@ -12,9 +12,9 @@ import { cleanIgHandle } from "@/lib/shift/application";
 /** A round is 7 evenings in a row, so a usable window is 7 days. */
 export const SHIFT_WINDOW_DAYS = 7;
 /** Earliest pickable day, so a round has time to fill before it starts. */
-export const PICK_LEAD_DAYS = 7;
+const PICK_LEAD_DAYS = 7;
 /** Latest pickable day: further out than this, nobody really knows. */
-export const PICK_HORIZON_DAYS = 150;
+const PICK_HORIZON_DAYS = 150;
 export const MAX_RANGES = 6;
 
 export const SHIFT_INTEREST_STAGES = [
@@ -26,7 +26,7 @@ export const SHIFT_INTEREST_STAGES = [
   { value: "other", label: "อื่นๆ" },
 ] as const;
 
-export type ShiftInterestStage = (typeof SHIFT_INTEREST_STAGES)[number]["value"];
+type ShiftInterestStage = (typeof SHIFT_INTEREST_STAGES)[number]["value"];
 
 export interface DateRange {
   start: string;
@@ -94,7 +94,7 @@ const dateRangeSchema = z.object({
  * The ranges a person is free. `today` pins the pickable bounds. The server
  * passes `graceDays: 1` so a form opened before Bangkok midnight still fits.
  */
-export function freeRangesSchema(today: string, graceDays = 0) {
+function freeRangesSchema(today: string, graceDays = 0) {
   const bounds = pickBounds(today);
   bounds.start = addDays(bounds.start, -graceDays);
   return z

@@ -18,8 +18,8 @@ import {
   reviewStatusToSubmissionStatus,
 } from "@/lib/hackathon/admin-submissions";
 
-export type AiDraftStatus = "passed" | "revision_required" | "pending_review";
-export type AiDraftSource = "manual" | "bulk" | "auto_on_submit";
+type AiDraftStatus = "passed" | "revision_required" | "pending_review";
+type AiDraftSource = "manual" | "bulk" | "auto_on_submit";
 
 export type ConsensusAgreement = "agree" | "disagree" | "single_model";
 
@@ -75,7 +75,7 @@ export type PersistDraftOptions = {
  * activities. `revision_required` and unparseable outputs still wait for a
  * human to click Approve/Edit/Discard.
  */
-export function maybeAutoApprove(draft: AiDraft): boolean {
+function maybeAutoApprove(draft: AiDraft): boolean {
   return draft.status === "passed";
 }
 

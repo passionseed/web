@@ -2,7 +2,7 @@
 
 import { useMemo, type CSSProperties, type ReactNode } from "react";
 
-import { timing, type Timed } from "@/components/shift/poster/testimonial/reelParts";
+import { timing } from "@/components/shift/poster/testimonial/reelParts";
 
 import { canDotType, dotGrid, DUSK, GLYPH_ROWS, KANIT, PLEX_MONO, skyline } from "./duskCity";
 import type { ReelLine } from "./payload";
@@ -18,11 +18,6 @@ import type { RadarReelScene } from "./radarReel";
 export const CONTENT_TOP = 260;
 export const CONTENT_BOTTOM = 1240;
 export const SIDE = 84;
-
-/** In a scene, gone when it ends (the last scene keeps its content). */
-export function sceneTiming(scene: RadarReelScene, start: number, isLast: boolean): Timed {
-  return isLast ? timing(start) : timing(start, scene.end);
-}
 
 /* ---------- Backdrop ---------- */
 
@@ -112,7 +107,7 @@ export function SeriesTag({ tag }: { tag: string }) {
   );
 }
 
-export function SunsetBand({ height = 14 }: { height?: number }) {
+function SunsetBand({ height = 14 }: { height?: number }) {
   return (
     <div
       style={{

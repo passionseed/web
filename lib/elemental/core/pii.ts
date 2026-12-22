@@ -21,7 +21,7 @@
 
 export type PiiKind = "email" | "url" | "phone" | "line" | "social" | "handle";
 
-export interface PiiRefusal<F extends string = string> {
+interface PiiRefusal<F extends string = string> {
   ok: false;
   /** The first field (in the order given) that holds something that looks like a contact. */
   field: F;

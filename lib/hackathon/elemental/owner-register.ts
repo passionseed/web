@@ -146,7 +146,7 @@ export type PendingRegistration = OwnerRegistration & {
   org?: string;
 };
 
-export const PENDING_ID = /^[a-f0-9]{32}$/;
+const PENDING_ID = /^[a-f0-9]{32}$/;
 
 export const pendingKey = (id: string) => {
   if (!PENDING_ID.test(id)) throw new Error("Bad pending id");

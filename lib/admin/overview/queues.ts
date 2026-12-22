@@ -262,9 +262,6 @@ const LOADERS: Record<AdminQueueKey, QueueLoader> = {
   },
 };
 
-/** One loader per queue key, exported for tests. */
-export const QUEUE_LOADERS = LOADERS;
-
 export function createQueueContext(now: Date = new Date()): QueueContext {
   let rounds: Promise<OverviewRound[]> | null = null;
   return {

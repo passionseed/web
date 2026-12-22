@@ -28,7 +28,7 @@ export interface IslandCta {
  * change, and someone who never did SHIFT is sent to SHIFT first.
  * `null` (the viewer couldn't be read) falls back to the island's own gate.
  */
-export function islandCta(viewer: IslandViewer["kind"] | null): IslandCta {
+function islandCta(viewer: IslandViewer["kind"] | null): IslandCta {
   switch (viewer) {
     case "notAlumni":
       return {

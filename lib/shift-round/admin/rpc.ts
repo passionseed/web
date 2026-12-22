@@ -27,7 +27,7 @@ export function fail(
  * session is bad) onto the X5 categories. A missing function is `unavailable`,
  * never a business "not found".
  */
-export function mapTransportError(
+function mapTransportError(
   error: NonNullable<RpcResponse["error"]>,
   status?: number,
 ): { ok: false; error: AdminError } {

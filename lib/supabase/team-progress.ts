@@ -1,8 +1,5 @@
 import { createClient } from "@/utils/supabase/client";
-import {
-  startNodeProgress as startIndividualNodeProgress,
-  getStudentProgress,
-} from "./progresses";
+import { startNodeProgress as startIndividualNodeProgress } from "./progresses";
 
 export interface TeamNodeProgress {
   id: string;
@@ -28,7 +25,7 @@ export interface TeamNodeProgress {
   updated_at: string;
 }
 
-export interface TeamMemberProgress {
+interface TeamMemberProgress {
   user_id: string;
   username: string;
   full_name: string | null;

@@ -12,7 +12,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 export const PARENT_PAGE_PATH = "/hackathon/elemental/parent";
 export const PARENT_COOKIE = "el_parent";
 /** Long enough to read the notice and sign; then they open the email link again. */
-export const PARENT_COOKIE_MAX_AGE_SECONDS = 60 * 60;
+const PARENT_COOKIE_MAX_AGE_SECONDS = 60 * 60;
 
 const TOKEN_SHAPE = /^[A-Za-z0-9_-]{32,100}$/;
 

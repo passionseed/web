@@ -121,7 +121,7 @@ const pairPrice = pairPriceBaht(AD_COHORT);
  * The questions people keep DMing, answered before they ask. The full lines
  * go in the primary text; card 5 carries the short versions.
  */
-export const AD_FAQ = [
+const AD_FAQ = [
   { full: "ไม่ต้องมีพื้นฐาน ม.4-ม.6 สมัครได้ ใช้ AI ช่วยสร้าง", short: "ม.4-ม.6 ไม่ต้องมีพื้นฐาน" },
   { full: "ทำคนเดียว 2 คน หรือ 3 คนก็ได้ ไม่ต้องหาทีมเพิ่ม", short: `ทำคนเดียวหรือทีม ${teamSizeLabel(AD_COHORT)}` },
   { full: "ยังไม่มีไอเดียก็สมัครได้ มีแค่ปัญหาที่เจอเองก็พอ", short: "ยังไม่มีไอเดียก็สมัครได้" },

@@ -31,7 +31,7 @@ export interface ParentUpdateSubscription {
   lastProgressDeliveredAt: string | null;
 }
 
-export interface ParentUpdateTrialProjection {
+interface ParentUpdateTrialProjection {
   id: string;
   seedTitle: string;
 }

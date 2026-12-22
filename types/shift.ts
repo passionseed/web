@@ -1,4 +1,4 @@
-export interface ShiftStudent {
+interface ShiftStudent {
   id: string;
   full_name: string;
   ig_handle: string | null;

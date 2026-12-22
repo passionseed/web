@@ -16,13 +16,13 @@ import { planetBox, planetSpec, planetSrc } from "./planet";
 
 const SOURCE = "feed" as const;
 
-export interface BannerOrbit {
+interface BannerOrbit {
   rx: number;
   ry: number;
   tilt: number;
 }
 
-export interface BannerRocket {
+interface BannerRocket {
   x: number;
   y: number;
   /** Degrees; 0 points straight up, negative leans left. */
@@ -43,7 +43,7 @@ export interface BannerPlanetProps {
 }
 
 /** Where the globe image and Bangkok land on the banner. */
-export function bannerPlanetGeometry({ cx, cy, r }: { cx: number; cy: number; r: number }) {
+function bannerPlanetGeometry({ cx, cy, r }: { cx: number; cy: number; r: number }) {
   const spec = planetSpec(SOURCE);
   const box = planetBox(spec);
   const s = r / spec.r;

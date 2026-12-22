@@ -48,7 +48,7 @@ export function siteUrl(): string {
   ).replace(/\/+$/, "");
 }
 
-export function buildShiftApplicationPayload(notice: ShiftApplicationNotice) {
+function buildShiftApplicationPayload(notice: ShiftApplicationNotice) {
   const { application: app, cohortName, seats, applicationNumber } = notice;
   const counter = applicationNumber === null ? "" : ` #${applicationNumber}/${seats}`;
 

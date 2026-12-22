@@ -87,7 +87,7 @@ export interface DmMessageAttachment {
   created_at: string;
 }
 
-export interface DmMessageReaction {
+interface DmMessageReaction {
   id: string;
   message_id: string | null;
   target_platform_message_id: string;

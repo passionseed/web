@@ -14,7 +14,7 @@ import { CommentCta, DIM, FAINT, QuoteCard, RisoSlide, Stamp } from "./RisoSlide
 
 const sheet = (n: number) => ({ id: `shift2-grid-b-${n}`, page: n, total: COVER_TOTALS.b });
 
-export function VoiceIntrovert() {
+function VoiceIntrovert() {
   return (
     <RisoSlide {...sheet(2)} tag="ไม่ต้องเป็นคนกล้าก่อน" title="introvert ก็ทำได้">
       <QuoteCard voice={SHIFT_VOICES.potterIntrovert} size={44} />
@@ -25,7 +25,7 @@ export function VoiceIntrovert() {
   );
 }
 
-export function VoiceSelfTaught() {
+function VoiceSelfTaught() {
   return (
     <RisoSlide {...sheet(3)} tag="ไม่มีใครทำให้" title="ค้นเอง ทำเอง">
       <QuoteCard voice={SHIFT_VOICES.potterSelfTaught} size={44} />
@@ -33,7 +33,7 @@ export function VoiceSelfTaught() {
   );
 }
 
-export function VoiceFishingRod() {
+function VoiceFishingRod() {
   return (
     <RisoSlide {...sheet(4)} tag="จากผู้ก่อตั้ง" title="ให้เบ็ด ไม่ใช่ให้ปลา">
       <QuoteCard voice={SHIFT_VOICES.founderFishingRod} size={44} hot />
@@ -46,7 +46,7 @@ export function VoiceFishingRod() {
 
 const shortUrl = (url: string) => url.replace(/^https?:\/\//, "").replace(/\/$/, "");
 
-export function VoiceProjects() {
+function VoiceProjects() {
   const projects = (SHIFT_COHORT_0.showcase ?? []).filter((p) => p.featured).slice(0, 3);
   return (
     <RisoSlide {...sheet(5)} tag={`${SHIFT_COHORT_0.name} · เปิดดูได้จริง`} title="สิ่งที่รุ่นแรกสร้างใน 7 วัน">

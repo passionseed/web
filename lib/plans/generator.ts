@@ -60,7 +60,7 @@ function formatMonthTh(dateStr: string | null): string {
 /**
  * Extract subfield and specific interests directly from conversation text
  */
-export function extractSpecificFieldFromText(text: string, fallbackInterests: string[] = []): string {
+function extractSpecificFieldFromText(text: string, fallbackInterests: string[] = []): string {
   const lower = text.toLowerCase();
 
   // Specific high-intent subfields
@@ -145,7 +145,7 @@ export function extractSpecificFieldFromText(text: string, fallbackInterests: st
 /**
  * Format student name cleanly for display and DM greetings
  */
-export function formatStudentDisplayName(rawName?: string | null, username?: string | null): string {
+function formatStudentDisplayName(rawName?: string | null, username?: string | null): string {
   if (rawName && rawName.trim() && rawName !== "null" && rawName !== "undefined") {
     return rawName.replace(/^@+/, "").trim();
   }
@@ -483,7 +483,7 @@ function getMonth6MilestoneForGrade(gradeLevel: string): PlanTimelineItem {
 /**
  * Format Value-First DM Copy
  */
-export function formatPlanDmCopy(draft: {
+function formatPlanDmCopy(draft: {
   studentName: string;
   gradeLevel: string;
   targetField: string;

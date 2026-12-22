@@ -26,7 +26,7 @@ type Load =
   | { state: "error"; message: string }
   | { state: "ready"; interest: ShiftHighInterestRow[]; total: number; funnel: RfwFunnelSummary | null };
 
-export function formatSubmittedAt(iso: string): string {
+function formatSubmittedAt(iso: string): string {
   return new Date(iso).toLocaleString("en-GB", {
     timeZone: "Asia/Bangkok",
     day: "numeric",
@@ -63,7 +63,7 @@ function Ranked({ title, items }: { title: string; items: { label: string; n: nu
 }
 
 /** The Request for Winners funnel: people per step, then by source, then the details. */
-export function RfwFunnelCard({ funnel }: { funnel: RfwFunnelSummary }) {
+function RfwFunnelCard({ funnel }: { funnel: RfwFunnelSummary }) {
   const paid = funnel.statuses.find((s) => s.status === "paid")?.count ?? 0;
   return (
     <Card>
@@ -201,7 +201,7 @@ function StatusSelect({ row }: { row: ShiftHighInterestRow }) {
 }
 
 /** The list itself: total on top, one row per sign-up, in the order given. */
-export function ShiftHighInterestTable({ rows, total }: { rows: ShiftHighInterestRow[]; total: number }) {
+function ShiftHighInterestTable({ rows, total }: { rows: ShiftHighInterestRow[]; total: number }) {
   return (
     <Card>
       <CardHeader>

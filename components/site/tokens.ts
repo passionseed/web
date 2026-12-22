@@ -27,25 +27,6 @@ export function siteVar(key: SiteColor): string {
   return `var(${cssName(key)})`;
 }
 
-/** Paper text at an alpha (0 to 1), for secondary lines. */
-export function paperAt(alpha: number): string {
-  return `rgba(242, 234, 217, ${alpha})`;
-}
-
-/** Class names for the shared type and buttons (defined in site.css). */
-export const SITE_CLASS = {
-  shell: "site-shell",
-  wrap: "site-wrap",
-  display: "site-display",
-  h2: "site-h2",
-  body: "site-body",
-  muted: "site-muted",
-  link: "site-link",
-  button: "site-button",
-  ghost: "site-button-ghost",
-  toy: "site-button-toy",
-} as const;
-
 export const SITE_CSS_VARS = Object.fromEntries(
   Object.keys(SITE_COLOR).map((key) => [key, cssName(key)]),
 ) as Record<SiteColor, string>;

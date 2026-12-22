@@ -12,7 +12,7 @@ import { latestIn, scrollToMiddle } from "./follow-scroll";
 import { stepShown, type StepMeta } from "./level-steps";
 import { useGuideShell } from "./shell-context";
 
-export interface LevelStepView {
+interface LevelStepView {
   meta: StepMeta;
   content: ReactNode;
 }

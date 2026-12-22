@@ -8,7 +8,7 @@ import { StoryProofActions } from "./StoryProofActions";
 const ORDER: Record<AdminStoryProof["status"], number> = { pending: 0, unlocked: 1, revoked: 2 };
 
 /** Waiting first (oldest first, so nobody waits longest), then approved and revoked, newest first. */
-export function sortProofsForReview(proofs: readonly AdminStoryProof[]): AdminStoryProof[] {
+function sortProofsForReview(proofs: readonly AdminStoryProof[]): AdminStoryProof[] {
   return [...proofs].sort((a, b) => {
     if (a.status !== b.status) return ORDER[a.status] - ORDER[b.status];
     const at = (p: AdminStoryProof) => new Date(p.uploadedAt).getTime();

@@ -20,10 +20,10 @@ import {
  * The tap areas are set in LINE OA Manager; this only draws them.
  */
 
-export const LINE_MENU_W = 2500;
-export const LINE_MENU_H = 843;
+const LINE_MENU_W = 2500;
+const LINE_MENU_H = 843;
 /** Tap-area right edges. Mirror these in LINE OA Manager. */
-export const LINE_MENU_SPLITS = [1250, 1875] as const;
+const LINE_MENU_SPLITS = [1250, 1875] as const;
 
 const COHORT = POSTER_COHORT;
 /** Paper gutter between windows, centred on each tap boundary. */

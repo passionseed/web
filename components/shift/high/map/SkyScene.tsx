@@ -21,7 +21,7 @@ export const SKY_FULL = layoutSky(STATIONS, SKILLS);
 export const SKY_JOURNEY = layoutSky(STATIONS, SKILLS, { moons: false });
 export const STATION_BY_N = new Map(STATIONS.map((st) => [st.n, st]));
 export const stationKey = (n: number) => `s${n}`;
-export const beltKey = (n: number) => `b${n}`;
+const beltKey = (n: number) => `b${n}`;
 
 /** Where a station, a skill or a belt sits in a sky, for scrolling to it. */
 export function pointOf(sky: Sky, id: string): { x: number; y: number } | undefined {

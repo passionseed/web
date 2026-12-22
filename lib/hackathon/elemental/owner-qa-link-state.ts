@@ -11,12 +11,12 @@ import { ownerUploadsAllowed } from "./owner-register-store";
 import { linkBase } from "./registration-email";
 
 /** The page behind the org's own link: the calendar entries point back here, where the Meet link shows. */
-export const qaLinkUrl = (link: QaLink) => `${linkBase()}${qaLinkPath(link)}`;
+const qaLinkUrl = (link: QaLink) => `${linkBase()}${qaLinkPath(link)}`;
 
 const JUDGE_EVENT_TITLE = "ตัดสินผลงาน Elemental Hackathon";
 
 /** The preview page shows where the Meet button goes, never the real room: its link may be shared. */
-export const PREVIEW_MEET_URL = "https://meet.google.com/";
+const PREVIEW_MEET_URL = "https://meet.google.com/";
 
 /**
  * The Meet room for an org with a saved time. The shared default room only

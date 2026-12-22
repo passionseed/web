@@ -22,7 +22,7 @@ import { linkUrl, type ShareKind } from "./share";
  * sharp after LINE shrinks the image.
  */
 
-export type PosterBase = {
+type PosterBase = {
   version: string;
   scale: number;
   qr: { x: number; y: number; size: number };
@@ -32,7 +32,7 @@ export type PosterBase = {
 };
 
 /** The Instagram Story base (1080×1920): the same poster moved down, with a box for the link sticker. */
-export type StoryBase = PosterBase & {
+type StoryBase = PosterBase & {
   /** How far down the poster sits. */
   top: number;
   sticker: { x: number; y: number; width: number; height: number };

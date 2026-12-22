@@ -15,12 +15,6 @@ export type HackathonMatchedTeam = {
   score: number;
 };
 
-export type HackathonMatchingInput = {
-  participants: HackathonMatchingParticipant[];
-  minTeamSize?: number;
-  maxTeamSize?: number;
-};
-
 const MIN_TEAM_SIZE = 3;
 const MAX_TEAM_SIZE = 5;
 const MUTUAL_BASE_SCORE = 200;
@@ -269,37 +263,11 @@ export function buildHackathonTeams(
   }));
 }
 
-export function isValidTeamSize(memberCount: number): boolean {
+function isValidTeamSize(memberCount: number): boolean {
   return memberCount >= MIN_TEAM_SIZE && memberCount <= MAX_TEAM_SIZE;
 }
 
 export function canCreateValidTeams(participantCount: number): boolean {
   if (participantCount === 0) return true;
   return plannedTeamSizes(participantCount).every(isValidTeamSize);
-}
-
-export function generateHackathonTeams(input: HackathonMatchingInput) {
-  return {
-    teams: buildHackathonTeams(input.participants),
-  };
-}
-
-export function scoreParticipantPair(
-  a: HackathonMatchingParticipant,
-  b: HackathonMatchingParticipant
-): number {
-  return pairScore(a, b);
-}
-
-export function getParticipantById(
-  participants: HackathonMatchingParticipant[],
-  participantId: string
-): HackathonMatchingParticipant | null {
-  return participantMapOrNull(participants).get(participantId) ?? null;
-}
-
-function participantMapOrNull(
-  participants: HackathonMatchingParticipant[]
-): Map<string, HackathonMatchingParticipant> {
-  return new Map(participants.map((participant) => [participant.id, participant]));
 }

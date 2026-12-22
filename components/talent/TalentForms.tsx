@@ -1,11 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef } from "react";
-import {
-  submitProjectBrief,
-  submitTalentProfile,
-  type TalentFormState,
-} from "@/app/talent/actions";
+import { submitProjectBrief, type TalentFormState } from "@/app/talent/actions";
 
 const INITIAL_STATE: TalentFormState = { ok: false, error: null };
 
@@ -44,74 +40,6 @@ function FormMessage({ state }: { state: TalentFormState }) {
     return <p className="text-sm font-medium text-[#C43E1D]">{state.error}</p>;
   }
   return null;
-}
-
-export function TalentProfileForm() {
-  const [state, formAction, pending] = useActionState(submitTalentProfile, INITIAL_STATE);
-  const formRef = useRef<HTMLFormElement>(null);
-
-  useEffect(() => {
-    if (state.ok) formRef.current?.reset();
-  }, [state]);
-
-  return (
-    <form
-      ref={formRef}
-      action={formAction}
-      className="flex flex-col gap-4 rounded-2xl border border-[#524746]/15 bg-[#524746]/[0.04] p-6 sm:p-8"
-    >
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <input
-          name="full_name"
-          required
-          placeholder="Full name *"
-          className={inputClass}
-          maxLength={120}
-        />
-        <input
-          name="nickname"
-          required
-          placeholder="Nickname *"
-          className={inputClass}
-          maxLength={60}
-        />
-        <input
-          name="age"
-          type="number"
-          min={10}
-          max={100}
-          placeholder="Age"
-          className={inputClass}
-        />
-        <input name="school" placeholder="School" className={inputClass} maxLength={120} />
-        <input name="line_id" placeholder="LINE ID" className={inputClass} maxLength={60} />
-        <select name="track" required defaultValue="" className={inputClass}>
-          <option value="" disabled>
-            Track *
-          </option>
-          <option value="dev">/Software-Developer</option>
-          <option value="video">/Video-Editor</option>
-          <option value="strategy">/Business-Strategy</option>
-          <option value="design">/Design</option>
-        </select>
-      </div>
-      <input
-        name="tools"
-        placeholder="Tools you use (comma separated — e.g. Figma, Premiere, Python)"
-        className={inputClass}
-      />
-      <textarea
-        name="portfolio_links"
-        rows={2}
-        placeholder="Portfolio links (one per line — GitHub, Behance, TikTok…)"
-        className={inputClass}
-      />
-      <div className="mt-2 flex flex-col items-center gap-3">
-        <SubmitButton pending={pending} />
-        <FormMessage state={state} />
-      </div>
-    </form>
-  );
 }
 
 export function ProjectBriefForm() {

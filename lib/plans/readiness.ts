@@ -29,7 +29,7 @@ const STAGE_BASE: Record<DmLeadStage, number> = {
  * Normalize "ม.4" / "ม4" / "Grade 10" style strings to a 1–6 level.
  * Returns null when the grade is unrecognized.
  */
-export function parseGradeLevel(gradeLevel: string | null | undefined): number | null {
+function parseGradeLevel(gradeLevel: string | null | undefined): number | null {
   if (!gradeLevel) return null;
 
   const thai = gradeLevel.match(/ม\.?\s*([1-6])/);

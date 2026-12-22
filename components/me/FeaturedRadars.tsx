@@ -3,7 +3,7 @@ import { ArrowRight } from "lucide-react";
 
 import type { FeaturedRadar } from "@/lib/radar/featured";
 
-export const FEATURED_RADARS_COPY = {
+const FEATURED_RADARS_COPY = {
   title: "ลองส่องอาชีพ",
   body: "Career Radar พาไปดูว่างานจริงของแต่ละอาชีพหน้าตาเป็นยังไง",
   playable: "มีด่านให้เล่น",

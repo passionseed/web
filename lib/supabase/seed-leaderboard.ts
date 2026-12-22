@@ -29,33 +29,6 @@ export async function getSeedRoomLeaderboard(
 }
 
 /**
- * Get total points for a user in a seed room
- */
-export async function getUserSeedTotalPoints(
-    userId: string,
-    roomId: string
-): Promise<number> {
-    const supabase = createClient();
-
-    const { data, error } = await supabase.rpc("get_user_seed_total_points", {
-        p_user_id: userId,
-        p_room_id: roomId,
-    });
-
-    if (error) {
-        console.error("Error fetching user seed total points:", {
-            message: error.message,
-            details: error.details,
-            hint: error.hint,
-            code: error.code,
-        });
-        return 0;
-    }
-
-    return data || 0;
-}
-
-/**
  * Get percentile data for a user in a seed room
  * Only counts students who have completed the seed
  */

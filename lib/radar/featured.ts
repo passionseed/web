@@ -30,7 +30,7 @@ export interface FeaturedRadarRow {
   territory: unknown;
 }
 
-export const FEATURED_RADARS_LIMIT = 4;
+const FEATURED_RADARS_LIMIT = 4;
 
 /** Pure: drops rows a visitor can't open, ranks the rest, keeps `limit`. */
 export function pickFeaturedRadars(

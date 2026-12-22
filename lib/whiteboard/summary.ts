@@ -59,9 +59,9 @@ export type SummaryItem = {
  * `project` is the SHIFT project id of a project frame. `zone` is the kind of a
  * SHIFT canvas zone, and `parent` the id of the project frame it belongs to.
  */
-export type SummaryArea = { id: string; title: string; items: SummaryItem[]; project?: string; zone?: string; parent?: string };
+type SummaryArea = { id: string; title: string; items: SummaryItem[]; project?: string; zone?: string; parent?: string };
 /** `fromId` and `toId` are the ids of the elements an arrow is bound to, to tell which canvas it belongs to. */
-export type SummaryLink = { from: string; to: string; label?: string; fromId?: string; toId?: string };
+type SummaryLink = { from: string; to: string; label?: string; fromId?: string; toId?: string };
 export type BoardSummary = { areas: SummaryArea[]; loose: SummaryItem[]; links: SummaryLink[]; counts: Record<string, number> };
 
 export type SummaryComment = {
@@ -95,7 +95,7 @@ function cardOf(e: El, text: string): { card: string; written: boolean } | null 
 }
 
 /** How a card is named in Markdown, e.g. "🎤 สัมภาษณ์". */
-export function cardName(kind: string): string {
+function cardName(kind: string): string {
   if (isShiftCardKind(kind)) return `${SHIFT_CARDS[kind].emoji} ${shortTitle(kind)}`;
   if (isCardKind(kind)) return `${CARDS[kind].emoji} ${CARDS[kind].title.split(" · ")[0]}`;
   return kind;

@@ -1,6 +1,6 @@
 import { createClient } from "@/utils/supabase/client";
 
-export type HackathonChallenge = {
+type HackathonChallenge = {
   id: string;
   track_id: string;
   num: string;

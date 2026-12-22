@@ -50,7 +50,7 @@ export function curriculumHref(key: string): string {
 }
 
 /** Missions config, read-only (v2 spec 3), followed by the two computed habits. */
-export function MissionsReadOnly({ missions }: { missions?: MissionConfig[] | null }) {
+function MissionsReadOnly({ missions }: { missions?: MissionConfig[] | null }) {
   const config = missions?.length ? missions : DEFAULT_MISSIONS;
   return (
     <div className="space-y-1">

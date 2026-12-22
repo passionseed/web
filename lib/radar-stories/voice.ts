@@ -29,7 +29,7 @@ export interface ScriptVoiceOverride {
  * Per-script overrides keyed by `StoryScript.id`.
  * Example: `{ "lost-01-dinner": { excludeBeats: [5] } }`.
  */
-export const VOICE_OVERRIDES: Readonly<Record<string, ScriptVoiceOverride>> = {};
+const VOICE_OVERRIDES: Readonly<Record<string, ScriptVoiceOverride>> = {};
 
 /**
  * Single easy-to-edit global voicing rule: every P'Seed line (`who === "host"`)
@@ -190,7 +190,7 @@ export const LINE_HASH_PATTERN = /^[0-9a-f]{8}$/;
 // Voiced line plans & direction context
 // ---------------------------------------------------------------------------
 
-export interface BeatPreview {
+interface BeatPreview {
   beatIndex: number;
   who: Who;
   lineTh: string;
@@ -281,7 +281,7 @@ export interface VoiceTakeRef {
   picked: boolean;
 }
 
-export type VoiceLineStatus = "picked" | "recorded" | "stale" | "missing";
+type VoiceLineStatus = "picked" | "recorded" | "stale" | "missing";
 
 export interface ClassifiedLineTakes<T extends VoiceTakeRef = VoiceTakeRef> {
   line: VoicedLine;
@@ -454,7 +454,7 @@ export const MOOD_DIRECTION_TH: Readonly<Record<Mood, { label: string; cue: stri
   idle: { label: "idle", cue: "นิ่งๆ สบายๆ" },
 };
 
-export const SCENE_LABEL_TH: Readonly<Record<string, string>> = {
+const SCENE_LABEL_TH: Readonly<Record<string, string>> = {
   "bedroom-night": "ห้องนอนตอนดึก",
   classroom: "ห้องเรียน",
   "dinner-table": "โต๊ะกินข้าวกับที่บ้าน",

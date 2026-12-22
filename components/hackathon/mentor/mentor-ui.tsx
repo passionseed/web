@@ -77,7 +77,7 @@ export function Section({ title, lead, children }: { title: string; lead?: React
  * The mentors' invite to the Elemental Discord server, where talks happen in
  * voice rooms with the whole team. Joining through it gives the Mentor role.
  */
-export const MENTOR_DISCORD_INVITE = "https://discord.gg/56GGWqCzp";
+const MENTOR_DISCORD_INVITE = "https://discord.gg/56GGWqCzp";
 
 /** First thing on the mentor dashboard: join Discord and get the role, or the talks can't be joined. */
 export function DiscordJoin() {

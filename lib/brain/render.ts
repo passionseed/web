@@ -7,7 +7,7 @@ import type { StoredBrainEvent } from "./schema";
  * em dashes appear (company-brain AGENTS.md rules 1 to 4 and 8).
  */
 
-export const FILL_IN = "(fill in)";
+const FILL_IN = "(fill in)";
 export const SOURCE = "passionseed.org admin";
 
 export const PAGES = {
@@ -177,7 +177,7 @@ function upsertSectionRow(
 
 // ---- shift.md -----------------------------------------------------------
 
-export const ROUNDS_HEADING = "## Rounds in the web app";
+const ROUNDS_HEADING = "## Rounds in the web app";
 const ROUNDS_TABLE: SectionTable = {
   heading: ROUNDS_HEADING,
   intro:
@@ -214,7 +214,7 @@ export function upsertRoundRow(
 
 // ---- alumni.md ----------------------------------------------------------
 
-export const SESSIONS_HEADING = "## Sessions in the web app";
+const SESSIONS_HEADING = "## Sessions in the web app";
 const SESSIONS_TABLE: SectionTable = {
   heading: SESSIONS_HEADING,
   intro:
@@ -224,7 +224,7 @@ const SESSIONS_TABLE: SectionTable = {
 };
 
 /** The weekly series row's key in the sessions table. */
-export const WEEKLY_SERIES = "Weekly series";
+const WEEKLY_SERIES = "Weekly series";
 
 export interface SessionFacts {
   title?: string;
@@ -454,7 +454,7 @@ const PAGE_TITLES: Record<string, string> = {
 };
 
 /** Header for a page that does not exist yet (company-brain rule 3). */
-export function seedPage(path: string, today: string): string {
+function seedPage(path: string, today: string): string {
   const title = PAGE_TITLES[path] ?? path.replace(/\.md$/, "");
   const intro =
     path === PAGES.log

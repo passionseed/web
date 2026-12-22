@@ -22,7 +22,7 @@ import type { ContributionMode } from "@/types/expert-interview";
 
 /* ── Types ── */
 
-export interface TeacherPortrait {
+interface TeacherPortrait {
   /** Two short eyebrow lines inside the avatar tile (drawn, not photographed). */
   eyebrow: string;
   /**

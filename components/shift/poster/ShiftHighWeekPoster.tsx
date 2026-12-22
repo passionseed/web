@@ -10,7 +10,7 @@ import { Eyebrow, Glass, LATIN, Planet, Wordmark } from "./ShiftHighPoster";
  * 1080x1350. Export: screenshot #shift-high-week-1.
  */
 
-export const SHIFT_HIGH_WEEK_POSTER_ID = "shift-high-week-1";
+const SHIFT_HIGH_WEEK_POSTER_ID = "shift-high-week-1";
 const { startTime, endTime } = ALUMNI_DEFAULT_DOC.defaults;
 
 const RUN = [

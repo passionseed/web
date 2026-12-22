@@ -22,7 +22,7 @@ export const DAY3_SCHEDULE: ScheduleRow[] = [
   ["20:50", "Mission ก่อน Day 4", "เตรียมลิงก์ให้คนแปลกหน้า"],
 ];
 
-export const FIX_PROMPT = `Here is my app. A real user tried it and got stuck at:
+const FIX_PROMPT = `Here is my app. A real user tried it and got stuck at:
 [where they got stuck, in their words]
 
 Fix only that one thing. Keep everything else the same.

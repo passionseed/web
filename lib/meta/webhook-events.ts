@@ -39,7 +39,7 @@ interface MetaEventBase {
   metadata: UnknownRecord;
 }
 
-export interface NormalizedMessageEvent extends MetaEventBase {
+interface NormalizedMessageEvent extends MetaEventBase {
   kind: "message.text" | "message.attachment" | "message.quick_reply" | "message.echo";
   messageId: string | null;
   text: string | null;
@@ -48,31 +48,31 @@ export interface NormalizedMessageEvent extends MetaEventBase {
   isEcho: boolean;
 }
 
-export interface NormalizedReactionEvent extends MetaEventBase {
+interface NormalizedReactionEvent extends MetaEventBase {
   kind: "message.reaction";
   targetMessageId: string;
   action: "react" | "unreact";
   reaction: string | null;
 }
 
-export interface NormalizedPostbackEvent extends MetaEventBase {
+interface NormalizedPostbackEvent extends MetaEventBase {
   kind: "messaging.postback";
   title: string | null;
   payload: string | null;
 }
 
-export interface NormalizedDeliveryEvent extends MetaEventBase {
+interface NormalizedDeliveryEvent extends MetaEventBase {
   kind: "messaging.delivery";
   messageIds: string[];
   watermark: string | null;
 }
 
-export interface NormalizedReadEvent extends MetaEventBase {
+interface NormalizedReadEvent extends MetaEventBase {
   kind: "messaging.read";
   watermark: string | null;
 }
 
-export interface NormalizedCommentEvent extends MetaEventBase {
+interface NormalizedCommentEvent extends MetaEventBase {
   kind: "comment.created_or_updated";
   commentId: string;
   text: string;
@@ -82,7 +82,7 @@ export interface NormalizedCommentEvent extends MetaEventBase {
   platformUserId: string | null;
 }
 
-export interface NormalizedIgnoredEvent extends MetaEventBase {
+interface NormalizedIgnoredEvent extends MetaEventBase {
   kind:
     | "messaging.referral"
     | "messaging.optin"
@@ -146,7 +146,7 @@ function stableValue(value: unknown): unknown {
   );
 }
 
-export function hashMetaValue(value: unknown): string {
+function hashMetaValue(value: unknown): string {
   return createHash("sha256").update(JSON.stringify(stableValue(value))).digest("hex");
 }
 

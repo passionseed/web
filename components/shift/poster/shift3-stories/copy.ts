@@ -22,7 +22,7 @@ import {
  * glass slot each sheet leaves; `note` says which sticker and what to type.
  */
 
-export type StickerKind = "link" | "poll" | "slider";
+type StickerKind = "link" | "poll" | "slider";
 
 export interface StoryNote {
   /** When to post, Bangkok. */
@@ -43,7 +43,7 @@ const baht = (n: number) => `฿${n.toLocaleString("en-US")}`;
 /** The poll options, in the order the answer sheet takes them. */
 export const POLL_OPTIONS = ["ไม่มีไอเดีย", "ไม่กล้าคุยกับคนแปลกหน้า", "เขียนโค้ดไม่เป็น"] as const;
 
-export const STORY_UTM = "ig-story";
+const STORY_UTM = "ig-story";
 
 export function shift3StoryCopy(c: ShiftCohort = SHIFT_COHORT_3) {
   const price = priceLabel(c);

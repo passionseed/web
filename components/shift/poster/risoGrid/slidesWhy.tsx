@@ -15,7 +15,7 @@ const sheet = (n: number) => ({ id: `shift2-grid-a-${n}`, page: n, total: COVER_
 
 const PILLAR_INKS = [INK.orange, INK.pink, INK.yellow];
 
-export function WhyNotLecture() {
+function WhyNotLecture() {
   return (
     <RisoSlide {...sheet(2)} tag="SDT Theory" title="ทำไมนั่งฟังแล้วไม่เปลี่ยน แต่ลงมือแล้วเปลี่ยน">
       <div className="space-y-10">
@@ -61,7 +61,7 @@ function ChangeRow({ change, n }: { change: ShiftChange; n: number }) {
   );
 }
 
-export function WhyChanges1() {
+function WhyChanges1() {
   return (
     <RisoSlide {...sheet(3)} tag="SHIFT[0] → SHIFT[1]" title="รุ่นแรกบอกอะไร เราแก้อะไร">
       <div className="space-y-12">
@@ -73,7 +73,7 @@ export function WhyChanges1() {
   );
 }
 
-export function WhyChanges2() {
+function WhyChanges2() {
   return (
     <RisoSlide {...sheet(4)} tag="SHIFT[0] → SHIFT[1]" title="รุ่นแรกบอกอะไร เราแก้อะไร (ต่อ)">
       <div className="space-y-12">
@@ -91,7 +91,7 @@ const NIGHT_BEATS = [
   { title: "เรียนรู้อะไร", detail: "สอนเพื่อนอีกทีมใน 1 นาที" },
 ];
 
-export function WhyNights() {
+function WhyNights() {
   return (
     <RisoSlide {...sheet(5)} tag="Every night" title={`ทุกเย็นใน ${"SHIFT[2]"}`}>
       <div className="space-y-7">

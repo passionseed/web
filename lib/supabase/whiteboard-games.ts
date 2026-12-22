@@ -25,7 +25,7 @@ const ROUND_COLUMNS =
   "id, host_id, phase, locations, location, spy_count, round_seconds, round_ends_at, version, spy_guess_by, spy_guess, spy_guess_correct, created_at, updated_at";
 
 /** A rule failure the route turns into an HTTP error. */
-export type GameFailure = { ok: false; status: 403 | 409 | 422; error: string };
+type GameFailure = { ok: false; status: 403 | 409 | 422; error: string };
 export type GameResult = { ok: true; view: GameView } | GameFailure;
 
 type Live = { round: GameRoundRow | null; players: GamePlayerRow[] };

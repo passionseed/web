@@ -13,7 +13,7 @@ export const BLOCK_KINDS = ["meetup", "work", "deadline", "other"] as const;
 export type BlockKind = (typeof BLOCK_KINDS)[number];
 
 /** Where a block comes from; only "block" can be edited or joined here. */
-export type BlockSource = "block" | "alumni" | "team";
+type BlockSource = "block" | "alumni" | "team";
 
 export const KIND_STYLE: Record<BlockKind | "alumni" | "team", { label: string; color: string }> = {
   meetup: { label: "นัดเจอ", color: "#f59f00" },
@@ -24,7 +24,7 @@ export const KIND_STYLE: Record<BlockKind | "alumni" | "team", { label: string; 
   team: { label: "ประชุมทีม", color: "#40c057" },
 };
 
-export type BlockPerson = { userId: string; name: string; avatarUrl: string | null };
+type BlockPerson = { userId: string; name: string; avatarUrl: string | null };
 
 export type CalendarBlock = {
   id: string;

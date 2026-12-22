@@ -115,7 +115,7 @@ export function browserCanShare(data: ShareData): boolean {
   }
 }
 
-export type FollowPlatform = "instagram" | "tiktok";
+type FollowPlatform = "instagram" | "tiktok";
 
 export interface FollowTarget {
   platform: FollowPlatform;

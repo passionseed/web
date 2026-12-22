@@ -19,7 +19,7 @@ export const TAKE_THE_KEYS = "side-take-the-keys";
 export const TAKE_THE_KEYS_CHECKED = "keys-checked";
 
 /** Where the checklist is ticked. */
-export const OWNERSHIP_COMMAND = "/project ownership";
+const OWNERSHIP_COMMAND = "/project ownership";
 
 export const OWNERSHIP_ITEMS = ["access", "export", "team", "costs", "portability"] as const;
 export type OwnershipItem = (typeof OWNERSHIP_ITEMS)[number];
@@ -60,7 +60,7 @@ export const OWNERSHIP_ICON: Readonly<Record<OwnershipState, string>> = {
 };
 
 /** Appended to a snapshot line for work in an account a mentor holds (DRAFT copy). */
-export const MENTOR_HELD = "งานอยู่ในบัญชีที่พี่เลี้ยงถือ";
+const MENTOR_HELD = "งานอยู่ในบัญชีที่พี่เลี้ยงถือ";
 
 const isItem = (v: unknown): v is OwnershipItem => typeof v === "string" && (OWNERSHIP_ITEMS as readonly string[]).includes(v);
 const isState = (v: unknown): v is OwnershipState => typeof v === "string" && (OWNERSHIP_STATES as readonly string[]).includes(v);

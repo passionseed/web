@@ -23,7 +23,7 @@ const STATUS_BADGE: Record<AlumniMemberStatus, { label: string; variant: "defaul
   declined: { label: "Declined", variant: "destructive" },
 };
 
-export function AccountBadge({ status }: { status: AlumniMemberStatus | null }) {
+function AccountBadge({ status }: { status: AlumniMemberStatus | null }) {
   if (!status) return <span className="text-muted-foreground">No account (old RSVP)</span>;
   const { label, variant } = STATUS_BADGE[status];
   return <Badge variant={variant}>{label}</Badge>;

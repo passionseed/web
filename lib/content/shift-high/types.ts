@@ -1,6 +1,6 @@
 /** SHIFT High skill tree and map: content types. Content lives in code; grants live in the database. */
 
-export type BranchId = string;
+type BranchId = string;
 
 export type SkillLevel = {
   /** 1-based. The last level of a skill is its Max. */

@@ -22,7 +22,7 @@ import { ISLAND_CONSENT_VERSION } from "@/lib/supabase/shift-quests/playerTypes"
  * substance: adding or dropping a use, a recipient or a right.
  */
 
-export const ISLAND_NOTICE_VERSION = ISLAND_CONSENT_VERSION;
+const ISLAND_NOTICE_VERSION = ISLAND_CONSENT_VERSION;
 
 /** The data controller and the rights, worded once in SHIFT_NOTICE; reused so the address lives in one place. */
 const SHIFT_RIGHTS = SHIFT_NOTICE.rows.find((row) => row.lead === "สิทธิและช่องทางติดต่อ");

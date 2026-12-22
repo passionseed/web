@@ -136,7 +136,7 @@ export function silhouette(shape: OutlineShape, frame: Pick<OutlineFrame, "model
 }
 
 /** A shape's parts relative to their top-left corner: the key a ring is kept by. */
-export function shapeSig(parts: readonly Part[]): string {
+function shapeSig(parts: readonly Part[]): string {
   const { x0, y0 } = corner(parts);
   return parts.map((p) => `${p.name}|${p.flip ? 1 : 0}|${p.x - x0}|${p.y - y0}`).join(";");
 }
@@ -288,7 +288,7 @@ const opaque = ([r, g, b]: readonly number[]) => ((255 << 24) | (b << 16) | (g <
  * 2 * mask.h: the ring in OUTLINE_RGB over the same ring in OUTLINE_LIT_RGB,
  * clear elsewhere.
  */
-export function ringWords(mask: RingMask): Uint32Array<ArrayBuffer> {
+function ringWords(mask: RingMask): Uint32Array<ArrayBuffer> {
   const gold = opaque(OUTLINE_RGB);
   const cream = opaque(OUTLINE_LIT_RGB);
   const n = mask.w * mask.h;
@@ -309,7 +309,7 @@ export function pulseAt(tick: number, still: boolean): number {
 }
 
 /** Two rings draw the same pixels. */
-export function sameRing<Img>(a: Ring<Img> | null, b: Ring<Img> | null): boolean {
+function sameRing<Img>(a: Ring<Img> | null, b: Ring<Img> | null): boolean {
   if (!a || !b) return a === b;
   return a.key === b.key && a.sig === b.sig && a.glow === b.glow && a.box.x === b.box.x && a.box.y === b.box.y && a.slot.hook === b.slot.hook && a.slot.index === b.slot.index;
 }
@@ -369,7 +369,7 @@ export function targetTight(target: InteractTarget, frame: Pick<OutlineFrame, "a
  * actors' boxes on each, grown by its slop): it can only come near an aim
  * that is near this. Null for a target with a box of its own.
  */
-export function walkerReach(target: InteractTarget, actors: readonly LiveActor[], rects: AlphaAtlas["rects"]): Rect | null {
+function walkerReach(target: InteractTarget, actors: readonly LiveActor[], rects: AlphaAtlas["rects"]): Rect | null {
   if (target.box || target.shape.kind !== "actors") return null;
   let box: Rect | null = null;
   for (const index of target.shape.actors) {

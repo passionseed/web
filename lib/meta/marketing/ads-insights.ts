@@ -7,7 +7,7 @@ import { normalizeShiftSource } from "@/lib/shift/attribution";
  * ad accounts.
  */
 
-export interface GraphAction {
+interface GraphAction {
   action_type: string;
   value: string;
 }
@@ -160,7 +160,7 @@ function toDecimal(value: string | undefined): number | null {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
-export function actionCount(actions: GraphAction[], types: readonly string[]): number | null {
+function actionCount(actions: GraphAction[], types: readonly string[]): number | null {
   for (const type of types) {
     const match = actions.find((a) => a.action_type === type);
     if (match) return toInt(match.value);

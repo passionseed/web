@@ -28,7 +28,7 @@ export interface StorageLike {
 }
 
 /** window.localStorage, or null when the accessor throws (private mode, blocked storage, SSR). */
-export function safeLocalStorage(): StorageLike | null {
+function safeLocalStorage(): StorageLike | null {
   try {
     if (typeof window === "undefined") return null;
     return window.localStorage ?? null;

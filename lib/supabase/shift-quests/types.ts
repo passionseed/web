@@ -47,7 +47,7 @@ export const TEXT_LIMITS = {
   proposeNextStep: 500,
 } as const;
 
-export interface InFlight {
+interface InFlight {
   instance_id: string;
   state: QuestState;
   version: number;
@@ -66,7 +66,7 @@ export interface IslandProject {
   show_name: boolean;
   name_visible: boolean;
 }
-export interface IslandMilestone {
+interface IslandMilestone {
   milestone: number;
   template_id: string;
   title: string;

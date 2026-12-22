@@ -190,7 +190,7 @@ const SHIPPED: ShippedProject[] = [LENS, TRADBID, KSPT70, USE_NEXT, HABITPERK, T
 export const SHIFT3_FEATURED_SHORTS: StudioPoint[] = [LENS.short, TRADBID.short, KSPT70.short, TCAS_CC.short];
 
 /** What a student holds on Demo Day. Shared by the launch and Halloween carousels. */
-export const SHIFT3_LEAVE_WITH: StudioPoint[] = [
+const SHIFT3_LEAVE_WITH: StudioPoint[] = [
   { title: "==ของจริงที่ชวนคนนอกมาลองใช้==", body: "ใช้ AI ช่วยสร้าง ไม่ต้องเขียนโค้ดเป็น แต่เราเป็นคนตัดสินใจทุกขั้น" },
   { title: "บันทึกว่าอะไรพัง แล้วแก้ยังไง", body: "จดพร้อมวันที่ ทุกจุดที่คนลองแล้วติด และสิ่งที่แก้" },
   { title: "พอร์ต 1 หน้า สำหรับ TCAS รอบ 1", body: "ปัญหา คนที่ไปคุยด้วย จุดที่พัง และสิ่งที่แก้ ในหน้าเดียว" },
@@ -198,9 +198,9 @@ export const SHIFT3_LEAVE_WITH: StudioPoint[] = [
 ];
 
 /** Footnotes the launch carousel uses under those two lists. */
-export const SHIFT3_LEAVE_WITH_NOTE =
+const SHIFT3_LEAVE_WITH_NOTE =
   "รุ่นก่อนบอกว่ากลัวรอบสัมภาษณ์พอร์ตที่สุด พอร์ต 1 หน้า เลยเรียงเป็นเรื่องเดียวที่เล่าเองได้";
-export const SHIFT3_FEATURED_NOTE = "ตัวเลขเป็นของแต่ละโปรเจกต์ ไม่ใช่ของทั้งรุ่น";
+const SHIFT3_FEATURED_NOTE = "ตัวเลขเป็นของแต่ละโปรเจกต์ ไม่ใช่ของทั้งรุ่น";
 
 /**
  * Latin-only so the eyebrow face draws the square brackets of the cohort

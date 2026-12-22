@@ -22,8 +22,6 @@ export type DeckSection<C extends DeckCardInput = DeckCardRow> =
   | { type: "midShare"; index: number }
   | { type: "outro"; index: number };
 
-export type DeckSectionType = DeckSection["type"];
-
 /** `interactive_tap` targets the deck fires (they match GUIDE_EVENT_TARGET_PATTERN). */
 export type DeckInteractTarget =
   | "salary:level"
@@ -78,7 +76,7 @@ const KIND_TO_GROUP: ReadonlyMap<string, DeckGroup> = new Map<string, DeckGroup>
 ]);
 
 /** Kinds that never render in the deck. */
-export const DECK_EXCLUDED_KINDS: ReadonlySet<string> = new Set([
+const DECK_EXCLUDED_KINDS: ReadonlySet<string> = new Set([
   "reflection",
   "jobs",
   "growthCompare",

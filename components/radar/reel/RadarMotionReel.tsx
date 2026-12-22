@@ -21,7 +21,7 @@ import { StartStep } from "./scenes/StartStep";
 import "./radarReel.css";
 
 /** The element scripts/radar-guide/reel.ts films. */
-export const RADAR_REEL_ELEMENT_ID = "radar-reel";
+const RADAR_REEL_ELEMENT_ID = "radar-reel";
 
 function SceneView({ scene, payload, last }: { scene: RadarReelScene; payload: RadarReelPayload; last: boolean }) {
   const common = { scene, last };

@@ -59,7 +59,7 @@ export type FunnelStep = (typeof FUNNEL_STEPS)[number]["key"];
  * which one (hero, sticky, steps, teaser, price, closing, topbar, or
  * sheet_<element>), so the admin page can see which buttons send people on.
  */
-export type FunnelDetailEvent =
+type FunnelDetailEvent =
   | "invalid"
   | "submit_failed"
   | "slip_result"

@@ -13,7 +13,7 @@ import {
  *   ?id=<uuid>                                     the open submission
  */
 
-export const EXPERTS_PATH = "/admin/experts";
+const EXPERTS_PATH = "/admin/experts";
 export const EXPERTS_PAGE_SIZE = 20;
 
 /** Matches the expert_profiles.status CHECK constraint, plus "all". */

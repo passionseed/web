@@ -10,7 +10,7 @@ export const MAX_DOCUMENT_SIZE = 40 * 1024 * 1024; // 40MB
 export const MAX_GENERAL_SIZE = 10 * 1024 * 1024; // 10MB
 
 // Maximum file name length
-export const MAX_FILE_NAME_LENGTH = 255;
+const MAX_FILE_NAME_LENGTH = 255;
 
 // Allowed MIME types
 export const ALLOWED_IMAGE_TYPES = new Set([
@@ -50,7 +50,7 @@ export const ALLOWED_GENERAL_TYPES = new Set([
 export const ALLOWED_UPLOAD_TYPES = new Set([...ALLOWED_GENERAL_TYPES, ...ALLOWED_IMAGE_TYPES]);
 
 // Dangerous file extensions to block
-export const DANGEROUS_EXTENSIONS = [
+const DANGEROUS_EXTENSIONS = [
   ".exe",
   ".bat",
   ".cmd",
@@ -63,15 +63,12 @@ export const DANGEROUS_EXTENSIONS = [
   ".rpm",
 ];
 
-// Upload configuration
-export const MAX_CONCURRENT_UPLOADS = 3;
-export const UPLOAD_TIMEOUT = 5 * 60 * 1000; // 5 minutes
 export const CHUNK_SIZE = 5 * 1024 * 1024; // 5MB chunks for resumable uploads
 
 /**
  * Validate file size
  */
-export function validateFileSize(
+function validateFileSize(
   fileSize: number,
   maxSize: number
 ): { valid: boolean; error?: string } {
@@ -92,7 +89,7 @@ export function validateFileSize(
 /**
  * Validate file name
  */
-export function validateFileName(
+function validateFileName(
   fileName: string
 ): { valid: boolean; error?: string } {
   if (!fileName || fileName.trim().length === 0) {
@@ -118,7 +115,7 @@ export function validateFileName(
 /**
  * Validate MIME type
  */
-export function validateMimeType(
+function validateMimeType(
   mimeType: string,
   allowedTypes: Set<string>
 ): { valid: boolean; error?: string } {

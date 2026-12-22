@@ -1,6 +1,4 @@
 export type MentoringPreference = "none" | "free" | "paid";
-export type ExpertStatus = "pending" | "approved" | "rejected" | "claimed";
-export type GenerationStatus = "pending" | "generating" | "completed" | "failed";
 export type InterviewType = "expert" | "student";
 
 /**
@@ -33,13 +31,13 @@ export interface InterviewProgress {
   total: number;
 }
 
-export interface ExtractedExpertIdentity {
+interface ExtractedExpertIdentity {
   specialization?: string;
   workContext?: string;
   credibilityMarkers?: string[];
 }
 
-export interface ExtractedCareerTruths {
+interface ExtractedCareerTruths {
   mostImportant?: string[];
   mundaneButRequired?: string[];
   beginnersUnderestimate?: string[];
@@ -89,69 +87,4 @@ export interface ExtractedCareerData {
   expertIdentity?: ExtractedExpertIdentity;
   careerTruths?: ExtractedCareerTruths;
   questBlueprint?: ExtractedQuestBlueprint;
-}
-
-export interface ExpertProfile {
-  id: string;
-  userId?: string;
-  name: string;
-  title: string;
-  company: string;
-  photoUrl?: string;
-  fieldCategory: string;
-  linkedinUrl?: string;
-  interviewSessionId: string;
-  interviewData: ExtractedCareerData;
-  interviewTranscript: ChatMessage[];
-  mentoringPreference: MentoringPreference;
-  bookingUrl?: string;
-  /** Acquisition source, e.g. "partner" for /pathlab/partner. */
-  source?: string | null;
-  /** What the expert wants to contribute, when they arrived with a mode. */
-  contributionMode?: ContributionMode | null;
-  status: ExpertStatus;
-  adminNotes?: string;
-  ipAddress?: string;
-  userAgent?: string;
-  createdAt: string;
-  updatedAt: string;
-  reviewedAt?: string;
-  reviewedBy?: string;
-}
-
-export interface ExpertPathLab {
-  id: string;
-  expertProfileId: string;
-  seedId?: string;
-  pathId?: string;
-  generationStatus: GenerationStatus;
-  generationError?: string;
-  createdAt: string;
-  generatedAt?: string;
-}
-
-export interface MentorSession {
-  id: string;
-  expertProfileId: string;
-  bookedByUserId?: string;
-  sessionType: "free" | "paid";
-  status: "scheduled" | "completed" | "cancelled" | "no_show";
-  scheduledAt: string;
-  durationMinutes: number;
-  notesFromBooker?: string;
-  notesFromExpert?: string;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface InterviewSessionResponse {
-  sessionId: string;
-  firstQuestion: InterviewQuestion;
-}
-
-export interface InterviewChatResponse {
-  nextQuestion?: InterviewQuestion;
-  progress: InterviewProgress;
-  isComplete: boolean;
-  extractedData?: ExtractedCareerData;
 }

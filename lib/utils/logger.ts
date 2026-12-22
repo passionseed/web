@@ -108,32 +108,6 @@ export const logger = new Logger()
 
 // Convenience exports for common patterns
 export const debugLog = (message: string, context?: LogContext) => logger.debug(message, context)
-export const infoLog = (message: string, context?: LogContext) => logger.info(message, context)
-export const warnLog = (message: string, context?: LogContext) => logger.warn(message, context)
 export const errorLog = (message: string, error?: Error | unknown, context?: LogContext) => logger.error(message, error, context)
-
-// Component-specific loggers
-export const createComponentLogger = (componentName: string) => ({
-  debug: (message: string, context?: LogContext) => 
-    logger.debug(message, { ...context, component: componentName }),
-  info: (message: string, context?: LogContext) => 
-    logger.info(message, { ...context, component: componentName }),
-  warn: (message: string, context?: LogContext) => 
-    logger.warn(message, { ...context, component: componentName }),
-  error: (message: string, error?: Error | unknown, context?: LogContext) => 
-    logger.error(message, error, { ...context, component: componentName }),
-})
-
-// API-specific logger
-export const createApiLogger = (endpoint: string) => ({
-  debug: (message: string, context?: LogContext) => 
-    logger.debug(message, { ...context, endpoint }),
-  info: (message: string, context?: LogContext) => 
-    logger.info(message, { ...context, endpoint }),
-  warn: (message: string, context?: LogContext) => 
-    logger.warn(message, { ...context, endpoint }),
-  error: (message: string, error?: Error | unknown, context?: LogContext) => 
-    logger.error(message, error, { ...context, endpoint }),
-})
 
 export default logger

@@ -3,14 +3,14 @@
  * These make API calls to avoid RLS issues
  */
 
-export interface EnrollmentResponse {
+interface EnrollmentResponse {
   success: boolean;
   data: any;
   message: string;
   error?: string;
 }
 
-export interface EnrollmentCheckResponse {
+interface EnrollmentCheckResponse {
   success: boolean;
   data: {
     isEnrolled: boolean;
@@ -23,7 +23,7 @@ export interface EnrollmentCheckResponse {
 /**
  * Check if user is enrolled in a map and their progress status
  */
-export async function checkUserEnrollmentStatus(mapId: string): Promise<{
+async function checkUserEnrollmentStatus(mapId: string): Promise<{
   isEnrolled: boolean;
   hasStarted: boolean;
 }> {

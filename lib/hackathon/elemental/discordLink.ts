@@ -4,7 +4,7 @@
  * button, the auth callback and the proxy onboarding gate.
  */
 
-export const ELEMENTAL_JOIN_PREFIX = "/hackathon/join/";
+const ELEMENTAL_JOIN_PREFIX = "/hackathon/join/";
 
 const PAY_TOKEN = /^[0-9a-f]{32}$/;
 

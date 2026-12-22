@@ -2,7 +2,7 @@
  * Fixed palette for cluster coloring. Picks colors in order and wraps around
  * if k exceeds palette length (unlikely with default maxK=8).
  */
-export const CLUSTER_PALETTE = [
+const CLUSTER_PALETTE = [
   "#3b82f6", // blue
   "#ef4444", // red
   "#10b981", // green

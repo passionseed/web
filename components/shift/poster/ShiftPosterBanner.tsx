@@ -26,8 +26,8 @@ import {
  * dates and price on the planet below the horizon.
  */
 
-export const BANNER_W = 1200;
-export const BANNER_H = 630;
+const BANNER_W = 1200;
+const BANNER_H = 630;
 
 const INKED_W = BANNER_W - PAPER_MARGIN * 2;
 const HORIZON_Y = 462;

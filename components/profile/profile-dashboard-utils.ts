@@ -10,7 +10,7 @@ type DashboardAssessment = {
   id: string;
 };
 
-export type DashboardNode = {
+type DashboardNode = {
   id: string;
   title: string;
   difficulty: number;
@@ -20,7 +20,7 @@ export type DashboardNode = {
   node_assessments?: DashboardAssessment[] | null;
 };
 
-export type DashboardMap = {
+type DashboardMap = {
   id: string;
   title: string;
   category?: MapCategory | string | null;
@@ -39,7 +39,7 @@ export type DashboardProgress = {
   status: ProgressStatus | string;
 };
 
-export type DashboardNextNode = {
+type DashboardNextNode = {
   node: Pick<DashboardNode, "id" | "title" | "difficulty" | "node_type" | "metadata">;
   map: {
     id: string;
@@ -49,7 +49,7 @@ export type DashboardNextNode = {
   status: string;
 };
 
-export type DashboardMapSummary = {
+type DashboardMapSummary = {
   mapId: string;
   title: string;
   category: string | null;

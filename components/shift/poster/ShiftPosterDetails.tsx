@@ -246,7 +246,7 @@ export function CertPile() {
 }
 
 /** The one thing only you made: a live project with real users on it. */
-export function OwnProjectCard() {
+function OwnProjectCard() {
   return (
     <div
       className="w-[118px] overflow-hidden rounded-[8px]"

@@ -34,11 +34,11 @@ import {
 } from "./time";
 
 /** Sparkline length for every KPI. */
-export const SERIES_DAYS = 30;
+const SERIES_DAYS = 30;
 
 const TRUNCATED_HINT = `Read capped at ${ROW_CAP.toLocaleString("en-US")} rows, so this may be low.`;
 
-export interface KpiContext {
+interface KpiContext {
   db: () => ServiceDb;
   now: Date;
   /** Elemental sign-ups, read once and shared by the seat KPIs. */
@@ -265,7 +265,7 @@ async function dailyKpi(
 
 const ELEMENTAL_HREF = "/admin/hackathon/elemental";
 
-export const KPI_DEFINITIONS: readonly KpiDefinition[] = [
+const KPI_DEFINITIONS: readonly KpiDefinition[] = [
   {
     key: "elemental_seats",
     format: "ratio",

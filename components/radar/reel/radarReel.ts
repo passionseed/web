@@ -8,7 +8,7 @@ import type { ReelCues } from "../../shift/poster/testimonial/reelEngine";
 import type { RadarReelPayload } from "./payload";
 
 /** Dusk City's soft synth loop runs at about 84 bpm. */
-export const RADAR_REEL_BPM = 84;
+const RADAR_REEL_BPM = 84;
 export const RADAR_REEL_BEAT = 60 / RADAR_REEL_BPM;
 
 export type RadarReelSceneId = "hook" | "reality" | "money" | "ai" | "day" | "study" | "start" | "compare" | "end";
@@ -50,7 +50,7 @@ export const MARKS = {
 const COMPARE_ROWS = 3;
 
 /** Beats each scene needs for its content (before stretching to the target). */
-export function sceneBeats(id: RadarReelSceneId, payload: RadarReelPayload): number {
+function sceneBeats(id: RadarReelSceneId, payload: RadarReelPayload): number {
   switch (id) {
     case "hook":
       return payload.hook.stat ? 5 : 4;
@@ -124,10 +124,6 @@ export function buildRadarReelTimeline(payload: RadarReelPayload): RadarReelTime
 }
 
 const round = (n: number) => Math.round(n * 1000) / 1000;
-
-export function sceneById(timeline: RadarReelTimeline, id: RadarReelSceneId): RadarReelScene | null {
-  return timeline.scenes.find((s) => s.id === id) ?? null;
-}
 
 function buildCues(payload: RadarReelPayload, scenes: RadarReelScene[], seconds: number): ReelCues {
   const slams: number[] = [];

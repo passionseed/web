@@ -43,7 +43,7 @@ export type SlipVerdict = (
   account?: number;
 };
 
-export type SlipRejectReason = "duplicate" | "amount" | "receiver" | "unreadable" | "expired";
+type SlipRejectReason = "duplicate" | "amount" | "receiver" | "unreadable" | "expired";
 
 export type SlipOkAccount = { number: number; key: string; branch: string };
 
@@ -61,10 +61,6 @@ export function slipOkAccounts(env: Record<string, string | undefined> = process
     if (key && branch) accounts.push({ number, key, branch });
   }
   return accounts;
-}
-
-export function slipOkConfigured(): boolean {
-  return slipOkAccounts().length > 0;
 }
 
 type SlipOkBody = {

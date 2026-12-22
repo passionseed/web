@@ -20,7 +20,7 @@ import { listTesters } from "./elemental-demo-day-testers";
  */
 
 const ED = ELEMENTAL_EVENT_EDITION;
-export const LETTER_ASSET_BUCKET = "hackathon-demo-day-letters";
+const LETTER_ASSET_BUCKET = "hackathon-demo-day-letters";
 const T = { letters: "elemental_demo_day_letters", settings: "elemental_demo_day_letter_settings", rsvps: "elemental_demo_day_rsvps", island: "elemental_members" } as const;
 /** A claim older than this is free again (a bot that died mid-send). */
 const CLAIM_MS = 10 * 60_000;
@@ -232,7 +232,7 @@ export async function letterPdfById(id: string, version?: number): Promise<Buffe
   return pdfFor(row);
 }
 
-export async function listLettersForAdmin(): Promise<LetterRow[]> {
+async function listLettersForAdmin(): Promise<LetterRow[]> {
   const { data, error } = await db().from(T.letters).select("*").eq("edition", ED);
   if (error) fail("letters", error);
   return ((data as LetterRow[] | null) ?? []).sort((x, y) => x.number - y.number);

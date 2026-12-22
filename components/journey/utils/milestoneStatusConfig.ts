@@ -63,24 +63,3 @@ export function getMilestoneStatusConfig(
 
   return configs[status] || configs.not_started;
 }
-
-/**
- * Get all available milestone statuses with their configurations
- */
-export function getAllMilestoneStatuses(): Array<{
-  value: MilestoneStatus;
-  config: MilestoneStatusConfig;
-}> {
-  const statuses: MilestoneStatus[] = [
-    "not_started",
-    "in_progress",
-    "blocked",
-    "completed",
-    "skipped",
-  ];
-
-  return statuses.map((status) => ({
-    value: status,
-    config: getMilestoneStatusConfig(status),
-  }));
-}

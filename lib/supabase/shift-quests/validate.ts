@@ -42,7 +42,7 @@ const optionalUrl = optionalText(TEXT_LIMITS.artifactUrl).refine((v) => v === nu
 const id = z.string().uuid();
 
 const ROUTES = ["software", "creative", "service", "other"] as const satisfies readonly ProjectRoute[];
-export const routeSchema = z.enum(ROUTES);
+const routeSchema = z.enum(ROUTES);
 
 export const createProjectSchema = z.object({
   name: requiredText(TEXT_LIMITS.projectName),

@@ -22,7 +22,7 @@ const range = formatThaiDateRange(C.startDate, C.endDate);
 const deadline = formatThaiDate(C.applyDeadline);
 const pair = pairPriceBaht(C);
 
-export const COSMOS_PREVIEW: StudioSet = {
+const COSMOS_PREVIEW: StudioSet = {
   slug: "cosmos-preview",
   title: "Cosmos theme preview (QA, every slide kind)",
   channel: "instagram",

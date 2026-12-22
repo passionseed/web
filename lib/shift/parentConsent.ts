@@ -17,7 +17,7 @@ import type { ShiftApplicationRow } from "@/types/shift";
  */
 
 export const SHIFT_NOTICE_VERSION = "2026-11-08";
-export const SHIFT_ADULT_AGE = SEEDSTACK_ADULT_AGE;
+const SHIFT_ADULT_AGE = SEEDSTACK_ADULT_AGE;
 export const PARENT_RELATIONSHIPS = ["พ่อ", "แม่", "ผู้ปกครอง"] as const;
 
 /**

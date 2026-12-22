@@ -374,7 +374,7 @@ export const AI_NOT_PROXY: StudioSet = {
   ],
 };
 
-export const PROBLEM_AT_HOME: StudioSet = {
+const PROBLEM_AT_HOME: StudioSet = {
   ...BASE,
   slug: "guide-problem-at-home",
   title: "Guide: find a project idea at home (KK and his grandpa)",
@@ -438,7 +438,7 @@ export const PROBLEM_AT_HOME: StudioSet = {
   ],
 };
 
-export const INTROVERT_INTERVIEWS: StudioSet = {
+const INTROVERT_INTERVIEWS: StudioSet = {
   ...BASE,
   slug: "guide-introvert-interviews",
   title: "Guide: user interviews for introverts",
@@ -570,7 +570,7 @@ export const SCOPE_CUT: StudioSet = {
   ],
 };
 
-export const PARENT_QUESTIONS: StudioSet = {
+const PARENT_QUESTIONS: StudioSet = {
   slug: "parent-camp-questions",
   title: "Parents: 5 questions to ask before paying for any camp",
   channel: "instagram",
