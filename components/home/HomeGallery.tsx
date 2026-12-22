@@ -2,38 +2,11 @@ import Link from "next/link";
 import { ArrowRight, Trophy } from "lucide-react";
 
 import { Phrases } from "@/components/about/Phrases";
-import { DEMO_DAY_PHOTOS, demoDayPhotoUrl } from "@/components/hackathon/elemental/gallery/demo-day-photos";
 import { HOME_GALLERY } from "@/lib/content/home";
-import { GALLERY_PATH, HOME_PHOTO_IDS, type HomeGallery as Gallery } from "@/lib/content/home-winners";
+import { GALLERY_PATH, type HomeGallery as Gallery } from "@/lib/content/home-winners";
 import { WinnerTv } from "./WinnerTv";
 
-/** The photos the home page shows, in its own order, minus any taken off the gallery page. */
-const PHOTOS = HOME_PHOTO_IDS.flatMap((id) => DEMO_DAY_PHOTOS.filter((photo) => photo.id === id));
-
-/** Demo Day as a strip of film: swipe it sideways. */
-function FilmStrip() {
-  return (
-    <div className="home-film">
-      <ul tabIndex={0} aria-label={HOME_GALLERY.photos.replace("|", "")} className="home-film-frames">
-        {PHOTOS.map((photo) => (
-          <li key={photo.id} className="home-film-frame">
-            {/* eslint-disable-next-line @next/next/no-img-element -- already sized WebP on our CDN */}
-            <img
-              src={demoDayPhotoUrl(photo.id, "small")}
-              width={Math.round(photo.width / 2)}
-              height={photo.height / 2}
-              alt={photo.alt}
-              loading="lazy"
-              decoding="async"
-            />
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-/** Real work from the hackathon: the winners on a TV, the day itself on film, and the way to every project. */
+/** Real work from the hackathon: the winners on a TV and the way to every project. */
 export function HomeGallery({ gallery }: { gallery: Gallery }) {
   return (
     <section id="gallery" className="home-section">
@@ -52,10 +25,7 @@ export function HomeGallery({ gallery }: { gallery: Gallery }) {
             </div>
           )}
         </div>
-      </div>
-      <FilmStrip />
-      <div className="home-wrap">
-        <Link href={GALLERY_PATH} className="home-link">
+        <Link href={GALLERY_PATH} className="home-link mt-3 px-1">
           {gallery.total ? HOME_GALLERY.allCount.replace("{n}", String(gallery.total)) : HOME_GALLERY.all}
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </Link>

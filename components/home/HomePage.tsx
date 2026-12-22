@@ -22,7 +22,7 @@ export function HomePage({ gallery, lead }: { gallery: Gallery; lead: HomeLead }
   return (
     <SiteChrome src="home" lead={lead} underNav stars className={`${iannnnnCow.variable} home-page`}>
       <main>
-        <HomeHero lead={lead} winners={gallery.winners} />
+        <HomeHero lead={lead} />
         <HomeCertificates lead={lead} winners={gallery.winners} />
         <HomeGallery gallery={gallery} />
         <HomeLoop />

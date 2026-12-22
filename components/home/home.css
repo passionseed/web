@@ -78,57 +78,15 @@
   color: var(--site-muted);
 }
 
-/* ---------- The first screen ----------
-   A photo of a real team, faded into the night on every side, with the words
-   starting where the photo ends. */
+/* ---------- The first screen ---------- */
 
 .home-hero {
-  --shot-top: 46px;
-  --shot-h: clamp(330px, 66svh, 560px);
-  position: relative;
   overflow: hidden;
-}
-.home-hero[data-shot="false"] {
   padding-top: 60px;
 }
-.home-shot {
-  position: absolute;
-  inset: var(--shot-top) 0 auto;
-  height: var(--shot-h);
-  /* Plain night behind the photo, so no star shows through a face. */
-  background: var(--site-ink);
-}
-.home-shot-fade {
-  height: 100%;
-  overflow: hidden;
-  mask-image: linear-gradient(to bottom, transparent, #000 13%, #000 66%, transparent);
-}
-.home-shot-move {
-  height: 100%;
-}
-.home-shot-img {
-  display: block;
-  height: 100%;
-  width: 100%;
-  object-fit: cover;
-  object-position: var(--focus);
-  animation: home-shot-in 1.4s var(--site-press) both;
-  transform-origin: 70% 40%;
-}
-/* It only settles: it is visible from the first frame. */
-@keyframes home-shot-in {
-  from {
-    transform: scale(1.07);
-  }
-}
 .home-hero-copy {
-  position: relative;
-  padding-top: 32px;
+  padding-top: 10px;
   padding-bottom: 28px;
-}
-.home-hero[data-shot="true"] .home-hero-copy {
-  /* The headline starts inside the photo's bottom fade. */
-  padding-top: calc(var(--shot-top) + var(--shot-h) - 66px);
 }
 .home-hero-title {
   font-size: clamp(44px, 13.4vw, 60px);
@@ -136,8 +94,11 @@
   line-height: 1.3;
   letter-spacing: -0.015em;
 }
-.home-hero-facts {
+.home-hero-ask {
   margin-top: 14px;
+}
+.home-hero-facts {
+  margin-top: 12px;
   line-height: 1.65;
   text-align: center;
   color: var(--site-secondary);
@@ -148,34 +109,106 @@
   }
 }
 @media (min-width: 1024px) {
-  .home-hero-copy,
-  .home-hero[data-shot="true"] .home-hero-copy {
+  .home-hero {
+    padding-top: 84px;
+  }
+  .home-hero-copy {
     display: flex;
-    min-height: min(100svh, 860px);
-    flex-direction: column;
-    align-items: flex-start;
-    justify-content: center;
-    padding-block: 110px 60px;
-  }
-  .home-shot {
-    inset: 0 0 0 auto;
-    width: min(78vw, 1500px);
-    height: auto;
-  }
-  .home-shot-fade {
-    mask-image: linear-gradient(to right, transparent 6%, rgb(0 0 0 / 0.3) 32%, #000 56%), linear-gradient(to bottom, #000 70%, transparent);
-    mask-composite: intersect;
-  }
-  .home-shot-img {
-    object-position: var(--focus-wide);
+    align-items: center;
+    justify-content: space-between;
+    padding-block: 22px 40px;
   }
   .home-hero-title {
     font-size: 84px;
     line-height: 1.25;
   }
+  .home-hero-ask {
+    margin-top: 0;
+    padding-top: 14px;
+  }
+  .home-hero-facts {
+    text-align: center;
+  }
+}
+
+/* ---------- The film ---------- */
+
+.home-film {
+  /* What is left after the header, the headline, the button and the price. */
+  --frame-h: clamp(216px, calc(100svh - 362px), 440px);
+  overflow: hidden;
+  padding-block: 12px;
+}
+.home-film-frames {
+  display: flex;
+  gap: 10px;
+  width: 104%;
+  margin-left: -2%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  padding: 26px calc(2% + 20px);
+  rotate: -1.6deg;
+  scrollbar-width: none;
+  background-color: #050406;
+  background-image: repeating-linear-gradient(90deg, #34353f 0 11px, #050406 11px 24px), repeating-linear-gradient(90deg, #34353f 0 11px, #050406 11px 24px);
+  /* The holes belong to the film, so they travel with it. */
+  background-attachment: local;
+  background-position: 0 8px, 0 calc(100% - 8px);
+  background-repeat: repeat-x;
+  background-size: 100% 10px;
+  animation: home-film-holes 1.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+/* Snapping would fight the page pulling the film, so it starts with the first swipe. */
+.home-film-frames[data-held="true"] {
+  scroll-snap-type: x proximity;
+}
+.home-film-frames::-webkit-scrollbar {
+  display: none;
+}
+.home-film-frame {
+  flex-shrink: 0;
+  scroll-snap-align: center;
+  animation: home-film-wind 1.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+/* It runs back to the first frame, so there are pictures on screen from the start. */
+@keyframes home-film-wind {
+  from {
+    transform: translateX(-648px);
+  }
+}
+/* 648 is 27 holes, so the pattern lands where it started. */
+@keyframes home-film-holes {
+  from {
+    background-position-x: -648px;
+  }
+}
+.home-film-frame img {
+  display: block;
+  width: 78vw;
+  max-width: 420px;
+  height: var(--frame-h);
+  object-fit: cover;
+  object-position: var(--focus);
+  border-radius: 4px;
+}
+@media (min-width: 1024px) {
+  .home-film {
+    --frame-h: clamp(340px, 58svh, 600px);
+  }
+  .home-film-frames {
+    gap: 14px;
+    padding-block: 32px;
+    padding-inline: max(4%, calc(52vw - 520px));
+    background-size: 100% 13px;
+  }
+  .home-film-frame img {
+    width: auto;
+    max-width: none;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .home-shot-img {
+  .home-film-frames,
+  .home-film-frame {
     animation: none;
   }
 }
@@ -377,56 +410,6 @@
   }
   100% {
     transform: none;
-  }
-}
-
-/* ---------- The film ---------- */
-
-.home-film {
-  margin-block: 30px 14px;
-  overflow: hidden;
-  padding-block: 12px;
-}
-.home-film-frames {
-  display: flex;
-  gap: 8px;
-  width: 104%;
-  margin-left: -2%;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  padding: 22px 8%;
-  rotate: -1.2deg;
-  scroll-snap-type: x proximity;
-  scrollbar-width: none;
-  background-color: #050406;
-  background-image: repeating-linear-gradient(90deg, #34353f 0 10px, #050406 10px 22px), repeating-linear-gradient(90deg, #34353f 0 10px, #050406 10px 22px);
-  background-position: 0 7px, 0 calc(100% - 7px);
-  background-repeat: repeat-x;
-  background-size: 100% 8px;
-}
-.home-film-frames::-webkit-scrollbar {
-  display: none;
-}
-.home-film-frame {
-  flex-shrink: 0;
-  scroll-snap-align: center;
-}
-.home-film-frame img {
-  display: block;
-  width: auto;
-  height: 176px;
-  max-width: none;
-  border-radius: 3px;
-}
-@media (min-width: 1024px) {
-  .home-film {
-    margin-block: 56px 18px;
-  }
-  .home-film-frames {
-    padding-inline: max(8%, calc(50vw - 500px));
-  }
-  .home-film-frame img {
-    height: 250px;
   }
 }
 
