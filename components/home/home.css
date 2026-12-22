@@ -136,73 +136,141 @@
 .home-film {
   /* What is left after the header, the headline, the button and the price. */
   --frame-h: clamp(216px, calc(100svh - 362px), 440px);
+  --frame-w: min(78vw, 420px);
+  --frame-gap: 10px;
+  /* Three frames are wound past, and the end of the third still shows on the left. */
+  --film-start: calc(3 * (var(--frame-w) + var(--frame-gap)) - 13vw);
+  position: relative;
   overflow: hidden;
   padding-block: 12px;
 }
-.home-film-frames {
-  display: flex;
-  gap: 10px;
+.home-film-strip {
   width: 104%;
   margin-left: -2%;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  padding: 26px calc(2% + 20px);
+  overflow: hidden;
   rotate: -1.6deg;
-  scrollbar-width: none;
-  background-color: #050406;
+  background: #050406;
+  cursor: grab;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.home-film-strip:active {
+  cursor: grabbing;
+}
+.home-film-strip:focus-visible {
+  outline: 2px solid var(--site-accent);
+  outline-offset: -4px;
+}
+/* Two identical rolls, moved by exactly one roll and then around again: the film has no end.
+   One layer carries photos and holes together, so moving it repaints nothing. */
+.home-film-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation: home-film-drift 80s linear infinite, home-film-wind 1.8s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes home-film-drift {
+  from {
+    transform: translateX(calc(-1 * var(--film-start)));
+  }
+  to {
+    transform: translateX(calc(-50% - var(--film-start)));
+  }
+}
+/* It winds in the way it drifts, over film that is already there. */
+@keyframes home-film-wind {
+  from {
+    translate: min(calc(2 * var(--frame-w)), 640px) 0;
+  }
+}
+.home-film-roll {
+  display: flex;
+  flex-shrink: 0;
+  gap: var(--frame-gap);
+  padding: 26px var(--frame-gap) 26px 0;
   background-image: repeating-linear-gradient(90deg, #34353f 0 11px, #050406 11px 24px), repeating-linear-gradient(90deg, #34353f 0 11px, #050406 11px 24px);
-  /* The holes belong to the film, so they travel with it. */
-  background-attachment: local;
   background-position: 0 8px, 0 calc(100% - 8px);
   background-repeat: repeat-x;
   background-size: 100% 10px;
 }
-/* Snapping would fight the page pulling the film, so it starts with the first swipe. */
-.home-film-frames[data-held="true"] {
-  scroll-snap-type: x proximity;
-}
-.home-film-frames::-webkit-scrollbar {
-  display: none;
-}
-.home-film-frame {
+.home-film-roll > li {
   flex-shrink: 0;
-  scroll-snap-align: center;
-  animation: home-film-wind 1.5s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
-/* It runs back to the first frame, so there are pictures on screen from the start.
-   The holes stay put: moving them repaints the strip and drops frames in Safari. */
-@keyframes home-film-wind {
-  from {
-    transform: translateX(-648px);
-  }
-}
-.home-film-frame img {
+.home-film-roll img {
   display: block;
-  width: 78vw;
-  max-width: 420px;
+  width: var(--frame-w);
   height: var(--frame-h);
   object-fit: cover;
   object-position: var(--focus);
   border-radius: 4px;
 }
+.home-film-pause {
+  position: absolute;
+  right: 14px;
+  bottom: 48px;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border-radius: 50%;
+  background: rgb(8 8 17 / 0.72);
+  color: #fff;
+  transition: scale 0.18s var(--site-press), background-color 0.18s;
+}
+.home-film-pause:active {
+  scale: 0.92;
+}
+.home-film-pause > svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
+@media (hover: hover) {
+  .home-film-pause:hover {
+    background: rgb(8 8 17 / 0.92);
+  }
+}
 @media (min-width: 1024px) {
   .home-film {
     --frame-h: clamp(340px, 58svh, 600px);
+    --frame-w: calc(1.5 * var(--frame-h));
+    --frame-gap: 14px;
+    --film-start: calc(3 * (var(--frame-w) + var(--frame-gap)) - 16vw);
   }
-  .home-film-frames {
-    gap: 14px;
+  .home-film-track {
+    animation-duration: 150s, 1.8s;
+  }
+  .home-film-roll {
     padding-block: 32px;
-    padding-inline: max(4%, calc(52vw - 520px));
     background-size: 100% 13px;
   }
-  .home-film-frame img {
+  .home-film-roll img {
     width: auto;
-    max-width: none;
+  }
+  .home-film-pause {
+    right: 28px;
+    bottom: 64px;
   }
 }
+/* Standing still: one roll, moved by hand. */
 @media (prefers-reduced-motion: reduce) {
-  .home-film-frame {
+  .home-film-strip {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    touch-action: auto;
+    scrollbar-width: none;
+  }
+  .home-film-track {
     animation: none;
+  }
+  .home-film-roll[aria-hidden],
+  .home-film-pause {
+    display: none;
+  }
+  /* Nothing is wound past, so those three go to the end. */
+  .home-film-roll > li:nth-child(-n + 3) {
+    order: 1;
   }
 }
 

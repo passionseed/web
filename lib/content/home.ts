@@ -31,6 +31,8 @@ export const HOME_GALLERY = {
   allCount: "ดูผลงานทั้ง {n} ชิ้น",
   keys: "เลือกทีมที่ได้รางวัล",
   photos: "วันนำเสนอผลงาน|ที่ตึก CSII จุฬาฯ",
+  /** The film's pause button, read out by screen readers. */
+  pause: "หยุดภาพ",
 };
 
 /** The feedback loop as a toy. The app and what testers say are a labelled example, from /about. */
