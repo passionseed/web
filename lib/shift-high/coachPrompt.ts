@@ -62,8 +62,3 @@ export function coachPrompt(n: number, team: CoachTeam | null): string {
   parts.push(COACH_COPY.rules);
   return parts.join("\n\n");
 }
-
-/** A ChatGPT link that opens with the prompt filled in. */
-export function chatgptUrl(prompt: string): string {
-  return `https://chatgpt.com/?q=${encodeURIComponent(prompt)}`;
-}

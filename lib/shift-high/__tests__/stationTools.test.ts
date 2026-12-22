@@ -3,7 +3,7 @@ import path from "path";
 
 import { STATIONS, stationByN } from "@/lib/content/shift-high";
 import { STATION_TOOLS, VERIFIED_LINKS } from "@/lib/content/shift-high/station-tools";
-import { chatgptUrl, coachPrompt, type CoachTeam } from "@/lib/shift-high/coachPrompt";
+import { coachPrompt, type CoachTeam } from "@/lib/shift-high/coachPrompt";
 import { findEmptySpot, frameSize, frameTitle, frameworkBoxes, frameworkSkeleton } from "@/lib/shift-high/stationTools";
 
 const CONTENT = readFileSync(path.join(process.cwd(), "lib/content/shift-high/station-tools.ts"), "utf8");
@@ -98,10 +98,5 @@ describe("coachPrompt", () => {
       expect(text).not.toMatch(/@|อีเมล|email/i);
     }
     expect(Object.keys(team).sort()).toEqual(["answers", "project", "station"]);
-  });
-
-  it("opens ChatGPT with the prompt filled in", () => {
-    const text = coachPrompt(1, null);
-    expect(chatgptUrl(text)).toBe(`https://chatgpt.com/?q=${encodeURIComponent(text)}`);
   });
 });

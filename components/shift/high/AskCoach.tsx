@@ -1,10 +1,10 @@
 "use client";
 
-import { Check, Copy, ExternalLink } from "lucide-react";
+import { Check, Copy } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import s from "@/components/shift/high/map/sky.module.css";
-import { chatgptUrl, coachPrompt, type CoachTeam } from "@/lib/shift-high/coachPrompt";
+import { coachPrompt, type CoachTeam } from "@/lib/shift-high/coachPrompt";
 
 /**
  * ถาม AI for one station, on the board's tools panel, the ดูเพิ่ม drawer and the map's sheet (the
@@ -23,13 +23,8 @@ export function AskCoach({ station, team }: { station: number; team: CoachTeam |
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1800);
     } catch {
-      // Clipboard blocked: the text box can still be selected, and the ChatGPT link carries the prompt.
+      // Clipboard blocked: the text box selects all on focus, so it can still be copied by hand.
     }
-  };
-  // Copied too, so the prompt is ready to paste if ChatGPT opens without it.
-  const open = () => {
-    void copy();
-    window.open(chatgptUrl(text), "_blank", "noopener,noreferrer");
   };
 
   return (
@@ -38,13 +33,9 @@ export function AskCoach({ station, team }: { station: number; team: CoachTeam |
       <p className={s.coachSoft}>ข้อความนี้จะให้ AI สอนแนวคิดของสถานีนี้ แล้วถามเรื่องโปรเจกต์ของทีม โดยไม่ตอบแทน ดูให้ครบก่อนส่ง</p>
       <textarea className={s.coachText} readOnly value={text} rows={7} aria-label="ข้อความที่จะส่งให้ AI" onFocus={(e) => e.currentTarget.select()} />
       <div className={s.coachRow}>
-        <button type="button" className={s.coachBtn} onClick={() => void copy()}>
+        <button type="button" className={s.coachBtn} data-main="true" onClick={() => void copy()}>
           {copied ? <Check size={16} aria-hidden /> : <Copy size={16} aria-hidden />}
           {copied ? "คัดลอกแล้ว" : "คัดลอก"}
-        </button>
-        <button type="button" className={s.coachBtn} data-main="true" onClick={open}>
-          <ExternalLink size={16} aria-hidden />
-          เปิดใน ChatGPT
         </button>
       </div>
     </section>

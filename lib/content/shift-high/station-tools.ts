@@ -10,7 +10,7 @@
  * - `video` and `read`: links. Only links in VERIFIED_LINKS may go here (a test checks it);
  *   an empty list hides that row.
  * - `how`: the short read, shown in the panel itself.
- * - `teach`: what the ChatGPT coach teaches first (lib/shift-high/coachPrompt.ts builds the prompt).
+ * - `teach`: what the AI coach teaches first (lib/shift-high/coachPrompt.ts builds the prompt).
  *
  * Stations 1 to 4 are filled. A station that is missing here still gets ถาม AI (with DEFAULT_TEACH),
  * but no frame, video or reading.
