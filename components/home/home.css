@@ -156,7 +156,6 @@
   background-position: 0 8px, 0 calc(100% - 8px);
   background-repeat: repeat-x;
   background-size: 100% 10px;
-  animation: home-film-holes 1.5s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 /* Snapping would fight the page pulling the film, so it starts with the first swipe. */
 .home-film-frames[data-held="true"] {
@@ -170,16 +169,11 @@
   scroll-snap-align: center;
   animation: home-film-wind 1.5s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
-/* It runs back to the first frame, so there are pictures on screen from the start. */
+/* It runs back to the first frame, so there are pictures on screen from the start.
+   The holes stay put: moving them repaints the strip and drops frames in Safari. */
 @keyframes home-film-wind {
   from {
     transform: translateX(-648px);
-  }
-}
-/* 648 is 27 holes, so the pattern lands where it started. */
-@keyframes home-film-holes {
-  from {
-    background-position-x: -648px;
   }
 }
 .home-film-frame img {
@@ -207,7 +201,6 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .home-film-frames,
   .home-film-frame {
     animation: none;
   }
