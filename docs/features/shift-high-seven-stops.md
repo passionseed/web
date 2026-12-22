@@ -14,15 +14,16 @@ Linear PS-343. Big asked to see it first (22 Dec 2026: "go 7, show me the previe
 
 | New stop | Old stations | What an old approval already proves | What it does not prove |
 |---|---|---|---|
-| 1. Who has it worst | 1, 2 | Station 1 has both new checks: quotes from 5 people, the problem in one sentence | Nothing. Station 2 (compare 2 groups) is no longer asked |
+| 1. Who has it worst | 1, 2 | Station 1: quotes from 5 people, the problem in one sentence | That the sentence says who has it worst. Station 2 asks about groups, so an approved 2 covers it |
 | 2. Continue or change | 3, 4 | Station 3: what people do today and what it costs them | The decision to continue, shrink or drop. Neither old station asks for it |
 | 3. What we do for them | 5 | The one-sentence promise, and a test with real people | Nothing |
 | 4. Does it open and work | 9 | A link an outsider finishes the main task on | Nothing |
 | 5. What happens when people use it | 8, 9 | Station 9: people tried it and the team fixed something | That it was 5 people, watched |
 | 6. Does anyone come back | none | Nothing: this stop is new | Both checks |
-| 7. Tell it in 3 minutes | 12 | A 3-minute story with the real thing open | The one thing the team got wrong |
+| 7. Tell it in 3 minutes | 12 | A 3-minute story with the real thing open | The one thing the team got wrong. The clear ask is covered: old 12 asks for it too |
 
-Not stops: 6, 7 and 11 are bonus stations, 10 is a weekly habit. Answers already approved there stay
+Not stops: 6, 7 and 11 are bonus stations, 10 becomes one step of the
+weekly loop (show one real person, write down what they did, fix one thing). Answers already approved there stay
 in the team's history. They do not hold a team back or move it forward.
 
 ## Where an existing team lands
@@ -30,12 +31,13 @@ in the team's history. They do not hold a team back or move it forward.
 Walk the stops in order. A team lands on the first stop it has not passed. Two rules are possible:
 
 - **By content (recommended).** A stop is passed when the team's approved answers cover both new
-  checks: stop 1 needs old 1; stop 3 needs old 5; stop 4 needs old 9. Stops 2, 5, 6 and 7 are never
+  checks: stop 1 needs old 1, plus a mentor confirming that the answer says who has it worst (or an
+  approved old 2); stop 3 needs old 5; stop 4 needs old 9. Stops 2, 5, 6 and 7 are never
   passed by old answers alone, because each has a check no old station asked for. A mentor can
   still move a team past them by hand.
 - **Strict.** A stop is passed only when every old station merged into it was approved (1 and 2 for
-  stop 1). It is simpler to explain, but a team approved at station 1 would do stop 1 again,
-  although its approved answer already covers both checks.
+  stop 1). It is simpler to explain, but a team approved at station 1 would do stop 1 again
+  even when its answer already says who has the problem worst.
 
 Under both rules:
 

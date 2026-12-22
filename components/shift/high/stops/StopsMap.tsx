@@ -88,6 +88,15 @@ export function StopsMap({ station, green }: Props) {
         </button>
       </section>
 
+      {/* The weekly loop sits with what to do now, not under the map: it runs from week 1. */}
+      <button type="button" className={s.loop} onClick={() => show({ kind: "extra", n: HABIT_STATION })}>
+        <span>
+          <small>{STOPS_COPY.habit.label}</small>
+          {STOPS_COPY.habit.title}
+        </span>
+        <Chevron />
+      </button>
+
       <div className={`${sky.stage} ${s.stage}`}>
         <SkySpace sky={STOPS_SKY} light={LIGHT} />
         <svg ref={svgRef} className={sky.sky} viewBox={`0 0 ${STOPS_SKY.w} ${STOPS_SKY.h}`} role="group" aria-label={`แผนที่ SHIFT High ${STOPS.length} สถานี`}>
@@ -95,14 +104,6 @@ export function StopsMap({ station, green }: Props) {
         </svg>
       </div>
 
-      <section className={s.extras}>
-        <h2>{STOPS_COPY.habit.label}</h2>
-        <p>{STOPS_COPY.habit.when}</p>
-        <button type="button" onClick={() => show({ kind: "extra", n: HABIT_STATION })}>
-          {STOPS_COPY.habit.title}
-          <Chevron />
-        </button>
-      </section>
       <section className={s.extras}>
         <h2>{STOPS_COPY.bonus.label}</h2>
         <p>{STOPS_COPY.bonus.when}</p>

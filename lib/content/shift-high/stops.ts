@@ -30,7 +30,7 @@ export const STOPS: Stop[] = [
     question: "ใครเจอปัญหานี้หนักสุด", // DRAFT: Big rewrites
     checks: [
       "คุยกับคนที่เจอเรื่องนี้จริงครบ 5 คน", // DRAFT: Big rewrites
-      "เขียนปัญหาได้ในประโยคเดียว โดยไม่มีวิธีแก้ปนอยู่", // DRAFT: Big rewrites
+      "เขียนได้ในประโยคเดียวว่าใครเจอปัญหาอะไรหนักสุด โดยไม่มีวิธีแก้ปนอยู่", // DRAFT: Big rewrites
     ],
     seed: {
       now: "ลิสต์คนที่ไปคุยได้จริง 5 คน แล้วเปิดบทเรียน Mom Test ก่อนเริ่มถาม", // DRAFT: Big rewrites
@@ -117,7 +117,7 @@ export const STOPS: Stop[] = [
     n: 7,
     question: "เล่าให้ฟังใน 3 นาที", // DRAFT: Big rewrites
     checks: [
-      "เปิดของจริงให้ดูสดๆ ระหว่างเล่า", // DRAFT: Big rewrites
+      "เปิดของจริงให้ดูสดๆ แล้วปิดด้วยคำขอ 1 อย่าง ว่าขออะไร จากใคร", // DRAFT: Big rewrites
       "เล่าเรื่องที่ทีมเคยคิดผิดด้วย 1 เรื่อง", // DRAFT: Big rewrites
     ],
     seed: {
@@ -134,7 +134,7 @@ export const GREEN_STOP = 6;
 /** Old stations kept as optional extras for teams people come back to. Their content stays in ./stations.ts. */
 export const BONUS_STATIONS: readonly number[] = [6, 7, 11];
 
-/** Old station 10 (Team) becomes something every team does each week, not a stop. */
+/** Old station 10 (Team) is no stop any more: its job of giving work an owner is one step of the weekly loop (STOPS_COPY.habit). */
 export const HABIT_STATION = 10;
 
 /** Everything else the 7-stop map says. DRAFT: Big rewrites. */
@@ -149,5 +149,16 @@ export const STOPS_COPY = {
     earned: "มีคนกลับมาใช้เองแล้ว",
   },
   bonus: { label: "โบนัส", when: "สำหรับทีมที่มีคนกลับมาใช้เอง ไม่ทำก็ไปจนจบได้" },
-  habit: { label: "ทำทุกสัปดาห์", title: "นัดคุยทีม แบ่งงานให้มีเจ้าของ", when: "ทำไปพร้อมกับทุกสถานี ไม่ต้องรอตรวจ" },
+  /** The weekly feedback loop, whatever stop the team is at (Big, 22 Dec: "I want them to be on the feedback loop so fast"). */
+  habit: {
+    label: "ทำทุกสัปดาห์",
+    title: "ให้คนจริงลอง แล้วแก้ 1 อย่าง",
+    when: "เริ่มได้ตั้งแต่สัปดาห์แรก ไม่ต้องรอพี่ตรวจ",
+    steps: [
+      "เอาของที่มีตอนนี้ไปให้คนที่เจอปัญหานี้ดูหรือลอง 1 คน แค่ภาพร่างก็ได้",
+      "จดว่าเขาทำอะไร และหยุดตรงไหน",
+      "เลือกแก้ 1 อย่าง ตกลงว่าใครทำ แล้วสัปดาห์หน้าเอาไปให้ลองใหม่",
+    ],
+    why: "ยิ่งรู้เร็วว่าคิดผิดตรงไหน ยิ่งเสียเวลาสร้างของที่ไม่มีใครใช้น้อยลง",
+  },
 } as const;

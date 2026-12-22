@@ -82,23 +82,26 @@ export function ExtraHead({ station }: { station: Station }) {
   );
 }
 
-/** An old station kept beside the 7 stops, with its own checks from the 12-station map. */
+/** A bonus shows the old station's own checks; the weekly loop has its own three steps. */
 export function ExtraBody({ station }: { station: Station }) {
-  const { when } = isBonus(station.n) ? STOPS_COPY.bonus : STOPS_COPY.habit;
+  const { habit, bonus } = STOPS_COPY;
+  const extra = isBonus(station.n)
+    ? { when: bonus.when, label: "สิ่งที่ทีมจะได้", lines: station.cleared, why: station.soWhat }
+    : { when: habit.when, label: "วนแบบนี้ทุกสัปดาห์", lines: habit.steps, why: habit.why };
   return (
     <>
-      <p className={sky.rule}>{when}</p>
-      <Block kind="goal" label="สิ่งที่ทีมจะได้">
+      <p className={sky.rule}>{extra.when}</p>
+      <Block kind="goal" label={extra.label}>
         <ul className={s.care}>
-          {station.cleared.map((line) => (
+          {extra.lines.map((line) => (
             <li key={line}>{line}</li>
           ))}
         </ul>
       </Block>
-      <Block kind="why" label="ทำไมต้องรู้">
-        <p className={sky.brief}>{station.soWhat}</p>
+      <Block kind="why" label="ทำไมต้องทำ">
+        <p className={sky.brief}>{extra.why}</p>
       </Block>
-      <p className={s.origin}>{`สำหรับคนตรวจตัวอย่าง: คือสถานีเดิม ${station.n}`}</p>
+      <p className={s.origin}>{`สำหรับคนตรวจตัวอย่าง: ${isBonus(station.n) ? "คือ" : "มาแทน"}สถานีเดิม ${station.n}`}</p>
     </>
   );
 }
