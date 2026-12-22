@@ -52,18 +52,18 @@ Teams build a good idea and still get no good feedback, often because the target
 - **Notes** name the block their one thing strengthens (`Note.block`), and carry the verdicts.
 - Teams ก and ข show the case: a working product, a lukewarm reaction, a target group that is too broad.
 
-## Who builds what next
+## The mentor's page
 
-The shared part is done: `blocks.ts`, `foundation.ts`, `loop.ts`, `loopSample.ts`, `loopRoutes.ts`,
-`LoopProvider`, `LoopShell`. Change those only through the lead. The rest splits without shared files:
+A fresh reader who saw only the page (22 Dec) found the weak block and explained it from the evidence.
+It also said the page told it what to think and hid the best fact. So the page now:
 
-| Part | Files | Still to do |
-|---|---|---|
-| A. Team side | `TeamHome`, `SendWork`, `LassoBoard`, new `FoundationCheck` and its page | Riskiest block and trace-back on the team page; the foundation page; reaction and evidence when sending |
-| B. Mentor side | `MentorQueue`, `TeamBrief`, `NoteForm`, `NoteView` | Open the brief with the weakest block and its evidence; verdicts; one thing tied to a block |
-| C. Curriculum | `stop-guide.ts`, `StopLesson`, `stopCoach.ts` | Each stop's block, how to tell it is weak, its small test |
+- opens with what happened when people tried the product, then the block to check, worded as a
+  suggestion ("น่าเช็กก่อน"), then an opening question;
+- calls a guess what the team says, not evidence, and says when "seen" means people were seen shrugging;
+- shows the last mentor's question with the team's answer, or that there is none;
+- keeps the note form closed until after the talk.
 
-Each part puts its styles in its own CSS module and imports shared ones from `loop.module.css`.
+`weakPoint` in `lib/shift-high/loop.ts` picks the block for the team and the mentor alike.
 
 Content: `lib/content/shift-high/stops.ts` (stops) and `stop-guide.ts` (lesson, activity, frame, mentor
 guide). Stop 7 has no fitting lesson yet. Stop 6 reuses the stop 1 lesson. The stop 5 lesson covers
@@ -90,7 +90,7 @@ Elemental, as patterns for the real version (no Elemental code runs in this prev
 Build order. Each database step needs Big's go.
 
 1. **Stops in the database**: see `shift-high-seven-stops.md` (new `stop` columns, never reusing `station`).
-2. **Submissions**: add `changed_mind`, `help_wanted`, `last_thing` and `last_thing_done`
+2. **Submissions**: add `changed_mind`, `help_wanted`, `answer` (to the last note's question), `last_thing` and `last_thing_done`
    (yes, partly, no) to `shift_high_submissions`. Rework `shift_high_submit` to move the team on.
 3. **Notes**: new table `shift_high_team_notes` (team, stop, submission, mentor, four lines with length
    checks, two "seen" flags, created_at), plus `shift_high_team_note_reads` for the unread dot. RLS on,

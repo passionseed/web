@@ -8,7 +8,7 @@ import m from "@/components/shift/high/map/map.module.css";
 import { blockById } from "@/lib/content/shift-high/blocks";
 import { STOPS, STOPS_COPY } from "@/lib/content/shift-high/stops";
 import { setBlock } from "@/lib/shift-high/foundation";
-import { type Done, LINE_MAX, nextStep, type Reaction, sendWork, workStop } from "@/lib/shift-high/loop";
+import { type Done, LINE_MAX, lastNote, nextStep, type Reaction, sendWork, workStop } from "@/lib/shift-high/loop";
 import { SAMPLE_BOARD } from "@/lib/shift-high/loopSample";
 import { cleanLine } from "@/lib/shift-high/teams";
 import { LOOP_ROUTES } from "@/lib/shift-high/loopRoutes";
@@ -47,8 +47,10 @@ export function SendWork() {
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   const [changed, setChanged] = useState("");
   const [help, setHelp] = useState("");
+  const [answer, setAnswer] = useState("");
   const [error, setError] = useState<string | null>(null);
   const stop = STOPS[workStop(team) - 1];
+  const question = lastNote(team)?.question;
   const block = team.focus?.block ? blockById(team.focus.block) : null;
 
   const submit = (e: FormEvent) => {
@@ -60,7 +62,7 @@ export function SendWork() {
     if (picked.size === 0) return setError("วงงานบนบอร์ดก่อนส่ง");
     if (!mind) return setError("เขียนโน้ตว่าอะไรทำให้เปลี่ยนใจ ถ้าไม่เปลี่ยน บอกว่าอะไรยืนยันความคิดเดิม");
     const work = SAMPLE_BOARD.filter((item) => picked.has(item.id)).map((item) => item.text);
-    const input = { work, changed: mind, help: cleanLine(help, LINE_MAX), reaction, done: done ?? "yes" };
+    const input = { work, changed: mind, help: cleanLine(help, LINE_MAX), answer: cleanLine(answer, LINE_MAX), reaction, done: done ?? "yes" };
     update(team.id, (old, at) => {
       const next = sendWork(old, input, at);
       if (!block || !blockDraft || !changesBlock(old.foundation[block.id], blockDraft)) return next;
@@ -142,6 +144,15 @@ export function SendWork() {
         <span className={s.stepTitle}>{STOPS_COPY.note.ask}</span>
         <textarea value={changed} rows={3} maxLength={LINE_MAX} onChange={(e) => setChanged(e.target.value)} />
       </label>
+
+      {question && (
+        <label className={s.step}>
+          {/* DRAFT */}
+          <span className={s.stepTitle}>พี่ถามไว้ว่า</span>
+          <span>{question}</span>
+          <textarea value={answer} rows={2} maxLength={LINE_MAX} placeholder="ยังไม่รู้ก็เว้นไว้ได้" onChange={(e) => setAnswer(e.target.value)} />
+        </label>
+      )}
 
       <div className={s.step}>
         <label>

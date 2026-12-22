@@ -1,24 +1,36 @@
 import { FOUNDATION_COPY, LEVEL_COPY } from "@/lib/content/shift-high/blocks";
-import { dayLabel, lastSend, type LoopTeam, type Reaction, weakPoint } from "@/lib/shift-high/loop";
+import { lastSend, type LoopTeam, type Reaction, weakPoint } from "@/lib/shift-high/loop";
 
 import c from "./mentor.module.css";
 
 // DRAFT Thai, all of it, until Big rewrites it.
 const REACTION: Partial<Record<Reaction, string>> = { lukewarm: "คนลองแล้วยังเฉยๆ", bad: "คนลองแล้วไม่ชอบ" };
 
-/** The first thing on the brief: the weakest block, what the team points at, and what to ask. */
+/**
+ * The first thing on the brief. Facts before the pointer: what happened when people tried it, then the
+ * block with the least under it and what the team says about it. It suggests where to look and never
+ * says what the answer is.
+ */
 export function WeakestCard({ team }: { team: LoopTeam }) {
   const { block, path } = weakPoint(team);
-  const send = lastSend(team);
   const { level, evidence, verdict } = team.foundation[block.id];
+  const send = lastSend(team);
+  const tried = team.foundation.used.evidence;
   return (
     <section className={c.card} aria-labelledby="weakest-title">
-      <h2 id="weakest-title">{`เสี่ยงสุดตอนนี้: ${block.name}`}</h2>
+      {send && path && (
+        <div className={c.happened}>
+          <p>{REACTION[send.reaction]}</p>
+          {tried && <p>{tried.text}</p>}
+          <p>{send.changed}</p>
+        </div>
+      )}
+      <h2 id="weakest-title">{`น่าเช็กก่อน: ${block.name}`}</h2>
       <p className={c.level}>{`${LEVEL_COPY[level].label} (${LEVEL_COPY[level].means})`}</p>
       <dl>
         <div>
-          <dt>หลักฐานที่ทีมให้</dt>
-          <dd className={c.evidence}>{evidence?.text ?? "ยังไม่มีหลักฐาน"}</dd>
+          <dt>ทีมบอกว่า</dt>
+          <dd className={c.evidence}>{evidence?.text ?? "ยังไม่ได้บอกอะไร"}</dd>
         </div>
         {verdict?.kind === "questioned" && (
           <div>
@@ -27,26 +39,10 @@ export function WeakestCard({ team }: { team: LoopTeam }) {
           </div>
         )}
         <div>
-          <dt>ฐานข้อนี้อ่อนมักเป็นแบบนี้</dt>
-          <dd>{block.weak}</dd>
-        </div>
-        <div>
-          <dt>ลองถามทีม</dt>
-          <dd className={c.ask}>{block.ask}</dd>
+          <dt>คำถามที่ใช้เปิดได้</dt>
+          <dd>{block.ask}</dd>
         </div>
       </dl>
-      {send && path && (
-        <div className={c.trace}>
-          <p>{`${REACTION[send.reaction]} (${dayLabel(send.at)}) ไล่จากของที่สร้างลงไปหาฐาน`}</p>
-          <ol aria-label="ไล่จากของที่สร้างลงไปหาฐาน">
-            {path.map((step) => (
-              <li key={step.id} aria-current={step.id === block.id ? "true" : undefined}>
-                {step.name}
-              </li>
-            ))}
-          </ol>
-        </div>
-      )}
     </section>
   );
 }

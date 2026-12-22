@@ -5,7 +5,7 @@ import { useState } from "react";
 
 import m from "@/components/shift/high/map/map.module.css";
 import { STOPS, STOPS_COPY } from "@/lib/content/shift-high/stops";
-import { dayLabel, type Done, focusOf, lastNote, lastSend, LAST_STOP, type LoopTeam, type Send, slotLabel, weakPoint } from "@/lib/shift-high/loop";
+import { dayLabel, type Done, lastNote, lastSend, LAST_STOP, type LoopTeam, type Send, slotLabel, weakPoint } from "@/lib/shift-high/loop";
 import { LOOP_ROUTES } from "@/lib/shift-high/loopRoutes";
 
 import s from "./loop.module.css";
@@ -58,8 +58,8 @@ export function TeamBrief({ id }: { id: string }) {
       <p className={s.goal}>{team.goal}</p>
       <WeakestCard team={team} />
       <Summary team={team} send={send} />
-      {send && <Work send={send} />}
-      <BlockList foundation={team.foundation} stop={team.stop} weakest={weakest.id} />
+      {send && <Work send={send} asked={askedBefore(team, send)} />}
+      <BlockList team={team} weakest={weakest.id} />
       <StopChecks stop={stop} />
 
       <section className={s.step}>
@@ -76,7 +76,10 @@ export function TeamBrief({ id }: { id: string }) {
       </section>
 
       {/* The key restarts the form's starting block when the weakest one changes. */}
-      <NoteForm key={weakest.id} team={team} stop={stop} weakest={weakest} onSaved={() => setSaved(true)} />
+      <details className={c.write}>
+        <summary>คุยเสร็จแล้ว เขียนโน้ตถึงทีม</summary>
+        <NoteForm key={weakest.id} team={team} stop={stop} weakest={weakest} onSaved={() => setSaved(true)} />
+      </details>
     </div>
   );
 }
@@ -114,10 +117,12 @@ function Summary({ team, send }: { team: LoopTeam; send?: Send }) {
           )}
         </dd>
       </div>
-      <div>
-        <dt>ตอนนี้กำลังทำ</dt>
-        <dd>{focusOf(team)}</dd>
-      </div>
+      {team.focus && (
+        <div>
+          <dt>ตอนนี้กำลังทำ</dt>
+          <dd>{team.focus.text}</dd>
+        </div>
+      )}
       <div>
         <dt>คุยกัน</dt>
         <dd>{team.talk ? `${slotLabel(team.talk)} ห้องของทีมบน Discord` : "ยังไม่ได้จอง"} · {team.people.join(" ")}</dd>
@@ -126,7 +131,12 @@ function Summary({ team, send }: { team: LoopTeam; send?: Send }) {
   );
 }
 
-function Work({ send }: { send: Send }) {
+/** The question the team had been given when it sent this work. */
+function askedBefore(team: LoopTeam, send: Send): string | undefined {
+  return team.notes.filter((note) => note.at < send.at).at(-1)?.question;
+}
+
+function Work({ send, asked }: { send: Send; asked?: string }) {
   return (
     <section className={s.step}>
       <h2>งานล่าสุด</h2>
@@ -138,6 +148,13 @@ function Work({ send }: { send: Send }) {
       </ul>
       <p className={s.soft}>{STOPS_COPY.note.ask}</p>
       <p className={s.strong}>{send.changed}</p>
+      {/* DRAFT */}
+      {asked && (
+        <>
+          <p className={s.soft}>{`พี่คนก่อนถามไว้: ${asked}`}</p>
+          <p className={s.strong}>{send.answer ?? "ทีมยังไม่ได้ตอบ"}</p>
+        </>
+      )}
     </section>
   );
 }

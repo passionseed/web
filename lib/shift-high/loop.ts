@@ -44,6 +44,8 @@ export type Send = {
   work: string[];
   /** The sticky note: what the team thought first, and what changed its mind. */
   changed: string;
+  /** The team's answer to the question in the last note. Null: no question, or no answer yet. */
+  answer: string | null;
   /** What it wants help with, in its own words. Null: nothing for now. */
   help: string | null;
   /** The one thing agreed last time, and whether the team did it. */
@@ -132,7 +134,7 @@ export function weakPoint(team: LoopTeam): { block: Block; path: Block[] | null 
   return { block: fix, path };
 }
 
-export function sendWork(team: LoopTeam, input: Pick<Send, "work" | "changed" | "help" | "reaction"> & { done: Done }, at: string): LoopTeam {
+export function sendWork(team: LoopTeam, input: Pick<Send, "work" | "changed" | "help" | "reaction" | "answer"> & { done: Done }, at: string): LoopTeam {
   const { done, ...rest } = input;
   const stop = workStop(team);
   const wentBack = stop < team.stop;
