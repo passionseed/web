@@ -35,7 +35,7 @@ describe("the mentor's brief", () => {
 
   it("opens with the weakest block, its evidence and the question", () => {
     open("b");
-    const first = screen.getByRole("region", { name: /เสี่ยงสุดตอนนี้/ });
+    const first = screen.getByRole("region", { name: /น่าเช็กก่อน/ });
     expect(within(first).getByText("ร้านอาหารทุกร้านน่าจะเจอเหมือนกัน")).toBeInTheDocument();
     expect(within(first).getByText(blockById("who").ask)).toBeInTheDocument();
   });

@@ -6,12 +6,7 @@
 .card dl { display: grid; gap: 10px; margin: 12px 0 0; }
 .card dt { color: #33428f; font-size: 14px; }
 .card dd { margin: 0; }
-.evidence, .ask { font-size: 18px; font-weight: 600; line-height: 1.55; }
-.trace { margin-top: 14px; padding-top: 10px; border-top: 1px solid rgba(6, 22, 106, 0.16); }
-.trace p { margin: 0; font-weight: 600; }
-.trace ol { display: flex; flex-wrap: wrap; gap: 2px 6px; margin: 6px 0 0; padding: 0; list-style: none; font-size: 15px; }
-.trace li + li::before { content: "→"; margin-right: 6px; color: #6a74ad; }
-.trace li[aria-current="true"] { font-weight: 700; text-decoration: underline; text-underline-offset: 5px; }
+.evidence { font-size: 18px; font-weight: 600; line-height: 1.55; }
 
 .summary { display: grid; gap: 12px; margin: 0; }
 .summary dt { color: var(--soft); font-size: 14px; }
@@ -35,3 +30,10 @@
 .select { display: block; width: 100%; min-height: 48px; margin-top: 8px; padding: 0 12px; border: 1px solid rgba(255, 255, 255, 0.4); border-radius: 12px; background: #01062b; color: #fff; font: inherit; }
 
 .noteBlock { margin: 8px 0 0; font-size: 15px; }
+
+.happened { margin: 0 0 14px; padding: 0 0 12px; border-bottom: 1px solid rgba(6, 22, 106, 0.14); }
+.happened p { margin: 4px 0 0; }
+.happened p:first-child { margin: 0; font-weight: 600; }
+/* The form waits until after the talk. */
+.write { border-top: 1px solid var(--line); }
+.write > summary { min-height: 60px; padding: 18px 0; font-size: 19px; font-weight: 600; cursor: pointer; }
