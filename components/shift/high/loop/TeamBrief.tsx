@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useState } from "react";
 
 import m from "@/components/shift/high/map/map.module.css";
-import { STOP_GUIDES } from "@/lib/content/shift-high/stop-guide";
 import { STOPS, STOPS_COPY } from "@/lib/content/shift-high/stops";
 import { dayLabel, type Done, focusOf, lastNote, lastSend, LAST_STOP, type LoopTeam, type Send, slotLabel } from "@/lib/shift-high/loop";
 import { LOOP_ROUTES } from "@/lib/shift-high/loopRoutes";
@@ -12,12 +11,17 @@ import { LOOP_ROUTES } from "@/lib/shift-high/loopRoutes";
 import s from "./loop.module.css";
 import { useLoop } from "./LoopProvider";
 import { Back } from "./LoopShell";
+import { BlockList } from "./mentor/BlockList";
+import c from "./mentor/mentor.module.css";
+import { StopChecks } from "./mentor/StopChecks";
+import { weakestOf } from "./mentor/weakest";
+import { WeakestCard } from "./mentor/WeakestCard";
 import { NoteForm } from "./NoteForm";
 import { NoteView } from "./NoteView";
 
 const DONE: Record<Done, string> = { yes: "ทำแล้ว", partly: "ทำได้บางส่วน", no: "ยังไม่ได้ทำ" };
 
-/** One page for a mentor who has never met the team: where it is and what it needs first, evidence after. */
+/** One page for a mentor who has never met the team: the weakest block first, then what it needs and the rest. */
 export function TeamBrief({ id }: { id: string }) {
   const { teams } = useLoop();
   const team = teams.find((item) => item.id === id);
@@ -28,13 +32,14 @@ export function TeamBrief({ id }: { id: string }) {
   const stop = send?.stop ?? team.stop;
   const older = team.notes.slice(0, -1).reverse();
   const note = lastNote(team);
+  const weakest = weakestOf(team);
 
   if (saved) {
     return (
       <div className={s.form}>
         <h1 className={m.title}>ส่งโน้ตถึงทีมแล้ว</h1>
         <p className={s.goal}>ทั้งทีมอ่านได้เลย พี่คนต่อไปจะเริ่มจากโน้ตนี้</p>
-        {note && <NoteView note={note} />}
+        {note && <NoteView note={note} foundation={team.foundation} />}
         <Link className={s.main} href={LOOP_ROUTES.queue}>
           ไปทีมต่อไป
         </Link>
@@ -52,50 +57,27 @@ export function TeamBrief({ id }: { id: string }) {
       <Back href={LOOP_ROUTES.queue}>ทีมที่รอพี่</Back>
       <h1 className={m.title}>{team.name}</h1>
       <p className={s.goal}>{team.goal}</p>
+      <WeakestCard weakest={weakest} foundation={team.foundation} />
       <Summary team={team} send={send} />
-
       {send && <Work send={send} />}
-
-      <section className={s.step}>
-        <h2>{`ดู 2 ข้อของสถานี ${stop}: ${STOPS[stop - 1].question}`}</h2>
-        {STOPS[stop - 1].checks.map((check, i) => {
-          const guide = STOP_GUIDES[stop].guide[i];
-          return (
-            <div key={check} className={s.check}>
-              <h3>{check}</h3>
-              <dl>
-                <div>
-                  <dt>นับว่าผ่าน</dt>
-                  <dd>{guide.seen}</dd>
-                </div>
-                <div>
-                  <dt>ยังไม่ถึง</dt>
-                  <dd>{guide.notYet}</dd>
-                </div>
-                <div>
-                  <dt>ลองถาม</dt>
-                  <dd>{guide.ask}</dd>
-                </div>
-              </dl>
-            </div>
-          );
-        })}
-      </section>
+      <BlockList foundation={team.foundation} stop={team.stop} weakest={weakest.block.id} />
+      <StopChecks stop={stop} />
 
       <section className={s.step}>
         <h2>โน้ตจากพี่คนก่อน</h2>
-        {note ? <NoteView note={note} /> : <p>ยังไม่มีใครคุยกับทีมนี้ พี่เป็นคนแรก</p>}
+        {note ? <NoteView note={note} foundation={team.foundation} /> : <p>ยังไม่มีใครคุยกับทีมนี้ พี่เป็นคนแรก</p>}
         {older.length > 0 && (
           <details className={s.more}>
             <summary>{`โน้ตก่อนหน้านี้ ${older.length}`}</summary>
             {older.map((item) => (
-              <NoteView key={item.at} note={item} />
+              <NoteView key={item.at} note={item} foundation={team.foundation} />
             ))}
           </details>
         )}
       </section>
 
-      <NoteForm team={team} stop={stop} onSaved={() => setSaved(true)} />
+      {/* The key restarts the form's starting block when the weakest one changes. */}
+      <NoteForm key={weakest.block.id} team={team} stop={stop} weakest={weakest.block} onSaved={() => setSaved(true)} />
     </div>
   );
 }
@@ -106,10 +88,10 @@ function need(team: LoopTeam, send: Send | undefined): string {
   return send?.status === "waiting" ? "ให้พี่ดูว่าผ่านสถานีสุดท้ายไหม" : "ทีมไม่ได้ขออะไรเป็นพิเศษ";
 }
 
-/** The part that answers "where are they, and what do they need" without scrolling. */
+/** What the team asked for, where it is and whether the last one thing was done. */
 function Summary({ team, send }: { team: LoopTeam; send?: Send }) {
   return (
-    <dl className={s.summary}>
+    <dl className={`${s.step} ${c.summary}`}>
       <div>
         <dt>ทีมต้องการ</dt>
         <dd className={s.big}>{need(team, send)}</dd>

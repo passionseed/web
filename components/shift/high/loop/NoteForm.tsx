@@ -3,27 +3,57 @@
 import { type FormEvent, useState } from "react";
 
 import m from "@/components/shift/high/map/map.module.css";
+import { type Block, blockById, type BlockId } from "@/lib/content/shift-high/blocks";
 import { NOTE_LINES, TALK_GUIDE } from "@/lib/content/shift-high/stop-guide";
 import { GREEN_STOP, STOPS, STOPS_COPY } from "@/lib/content/shift-high/stops";
-import { lastSend, LINE_MAX, type LoopTeam, writeNote } from "@/lib/shift-high/loop";
+import { reached } from "@/lib/shift-high/foundation";
+import { lastSend, LINE_MAX, type LoopTeam, type NoteInput, writeNote } from "@/lib/shift-high/loop";
 import { SAMPLE_MENTOR } from "@/lib/shift-high/loopSample";
 import { cleanLine } from "@/lib/shift-high/teams";
 
 import s from "./loop.module.css";
 import { useLoop } from "./LoopProvider";
+import c from "./mentor/mentor.module.css";
+import { type Draft, NO_DRAFT, VerdictField } from "./mentor/VerdictField";
 
 type Line = keyof typeof NOTE_LINES;
 const LINES = Object.keys(NOTE_LINES) as Line[];
 const EMPTY: Record<Line, string> = { saw: "", better: "", question: "", oneThing: "" };
+type Drafts = Partial<Record<BlockId, Draft>>;
 
-/** After the talk: the two checks, then four lines the whole team reads. */
-export function NoteForm({ team, stop, onSaved }: { team: LoopTeam; stop: number; onSaved: () => void }) {
+const testOf = (id: BlockId | null) => (id ? blockById(id).test : "");
+
+/** The verdicts the mentor chose, or the first one that questions a block without saying why. */
+function readVerdicts(blocks: readonly Block[], drafts: Drafts): { verdicts: NoteInput["verdicts"] } | { missing: Block } {
+  const verdicts: NoteInput["verdicts"] = {};
+  for (const block of blocks) {
+    const draft = drafts[block.id];
+    if (!draft?.kind) continue;
+    const why = cleanLine(draft.why, LINE_MAX);
+    if (draft.kind === "questioned" && !why) return { missing: block };
+    verdicts[block.id] = { kind: draft.kind, why };
+  }
+  return { verdicts };
+}
+
+/** After the talk: what the mentor thinks of the foundation, then four lines the whole team reads. */
+export function NoteForm({ team, stop, weakest, onSaved }: { team: LoopTeam; stop: number; weakest: Block; onSaved: () => void }) {
   const { update } = useLoop();
-  const [lines, setLines] = useState(EMPTY);
+  const [lines, setLines] = useState({ ...EMPTY, oneThing: weakest.test });
+  const [tied, setTied] = useState<BlockId | null>(weakest.id);
+  const [drafts, setDrafts] = useState<Drafts>({});
   const [seen, setSeen] = useState<[boolean, boolean]>([false, false]);
   const [green, setGreen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const waiting = lastSend(team)?.status === "waiting";
+  const blocks = reached(team.stop);
+  const others = blocks.filter((block) => block.id !== weakest.id);
+  const judge = (id: BlockId) => (draft: Draft) => setDrafts({ ...drafts, [id]: draft });
+  // The offered text follows the chosen block until the mentor writes their own.
+  const tie = (id: BlockId | null) => {
+    if (!lines.oneThing || lines.oneThing === testOf(tied)) setLines({ ...lines, oneThing: testOf(id) });
+    setTied(id);
+  };
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -33,7 +63,10 @@ export function NoteForm({ team, stop, onSaved }: { team: LoopTeam; stop: number
       if (!line) return setError(`ยังขาดบรรทัด "${NOTE_LINES[key].label}"`);
       clean[key] = line;
     }
-    update(team.id, (old, at) => writeNote(old, { ...clean, mentor: SAMPLE_MENTOR, block: null, seen: waiting ? seen : null, green, verdicts: {} }, at));
+    const read = readVerdicts(blocks, drafts);
+    if ("missing" in read) return setError(`บอกเหตุผลสั้นๆ ว่าทำไมยังไม่แน่ใจเรื่อง "${read.missing.name}"`);
+    const { verdicts } = read;
+    update(team.id, (old, at) => writeNote(old, { ...clean, mentor: SAMPLE_MENTOR, block: tied, seen: waiting ? seen : null, green, verdicts }, at));
     onSaved();
     window.scrollTo({ top: 0 });
   };
@@ -43,32 +76,64 @@ export function NoteForm({ team, stop, onSaved }: { team: LoopTeam; stop: number
     <form className={s.step} onSubmit={submit}>
       <h2>คุยแล้ว เขียนโน้ต 4 บรรทัด</h2>
       <p>ทั้งทีมอ่านได้ทุกบรรทัด ไม่มีโน้ตลับ</p>
-      <ul className={s.list}>
-        {TALK_GUIDE.map((line) => (
-          <li key={line}>{line}</li>
-        ))}
-      </ul>
-      <fieldset className={s.seen}>
-        <legend>ติ๊กเฉพาะข้อที่เห็นหลักฐานแล้ว</legend>
-        {STOPS[stop - 1].checks.map((text, i) => (
-          <label key={text}>
-            <input type="checkbox" checked={seen[i]} onChange={() => check(i as 0 | 1)} />
-            {text}
-          </label>
-        ))}
-        {stop === GREEN_STOP && (
+      {/* DRAFT */}
+      <details className={s.more}>
+        <summary>วิธีคุยกับทีม</summary>
+        <ul className={s.list}>
+          {TALK_GUIDE.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+      </details>
+      <VerdictField block={weakest} draft={drafts[weakest.id] ?? NO_DRAFT} onChange={judge(weakest.id)} />
+      {others.length > 0 && (
+        <details className={s.more}>
+          <summary>ให้ความเห็นฐานข้ออื่นด้วย</summary>
+          {others.map((block) => (
+            <details key={block.id} className={c.other}>
+              <summary>{block.name}</summary>
+              <VerdictField block={block} draft={drafts[block.id] ?? NO_DRAFT} onChange={judge(block.id)} />
+            </details>
+          ))}
+        </details>
+      )}
+      {waiting && (
+        <fieldset className={s.seen}>
+          <legend>ติ๊กเฉพาะข้อที่เห็นหลักฐานแล้ว</legend>
+          {STOPS[stop - 1].checks.map((text, i) => (
+            <label key={text}>
+              <input type="checkbox" checked={seen[i]} onChange={() => check(i as 0 | 1)} />
+              {text}
+            </label>
+          ))}
+          <p className={s.soft}>ติ๊กครบ 2 ข้อ ทีมผ่านสถานีนี้ ถ้าไม่ครบ ทีมแก้แล้วส่งใหม่ได้</p>
+        </fieldset>
+      )}
+      {stop === GREEN_STOP && (
+        <div className={s.seen}>
           <label>
             <input type="checkbox" checked={green} onChange={() => setGreen(!green)} />
             {STOPS_COPY.green.earned} โดยที่ทีมไม่ได้ตาม
           </label>
-        )}
-        {waiting && <p className={s.soft}>ติ๊กครบ 2 ข้อ ทีมผ่านสถานีนี้ ถ้าไม่ครบ ทีมแก้แล้วส่งใหม่ได้</p>}
-      </fieldset>
+        </div>
+      )}
+      <label className={s.line}>
+        <span className={s.stepTitle}>ข้อที่ต้องทำต่อ ช่วยฐานข้อไหน</span>
+        <select className={c.select} value={tied ?? ""} onChange={(e) => tie((e.target.value || null) as BlockId | null)}>
+          {blocks.map((block) => (
+            <option key={block.id} value={block.id}>
+              {block.name}
+            </option>
+          ))}
+          <option value="">ไม่ผูกกับฐานข้อไหน</option>
+        </select>
+      </label>
       {LINES.map((key) => (
         <label key={key} className={s.line}>
           <span className={s.stepTitle}>{NOTE_LINES[key].label}</span>
           <span className={s.soft}>{NOTE_LINES[key].hint}</span>
-          <textarea rows={2} maxLength={LINE_MAX} value={lines[key]} onChange={(e) => setLines({ ...lines, [key]: e.target.value })} />
+          {key === "oneThing" && tied && <span className={`${s.soft} ${c.hint}`}>ใส่ข้อทดลองเล็กๆ ของฐานนี้ไว้ให้ แก้ได้</span>}
+          <textarea rows={key === "oneThing" ? 3 : 2} maxLength={LINE_MAX} value={lines[key]} onChange={(e) => setLines({ ...lines, [key]: e.target.value })} />
         </label>
       ))}
       {error && (
