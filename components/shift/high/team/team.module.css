@@ -7,9 +7,10 @@
 .field { display: grid; gap: 4px; margin-top: 12px; max-width: 560px; }
 .field span { color: var(--soft); font-size: 14px; }
 .textarea { min-height: 88px; resize: vertical; }
-.members { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
-.member { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px 4px 4px; }
-.avatar { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; background: rgba(255, 255, 255, 0.12); }
+.members { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 12px 12px; margin-left: -6px; }
+.member { display: grid; justify-items: center; gap: 4px; width: 60px; font-size: 14px; text-align: center; }
+.memberName { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.avatar { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; display: grid; place-items: center; background: #dfe5ff; color: var(--navy); font-size: 19px; font-weight: 600; }
 .station { font-size: 18px; margin: 0; }
 .station b { color: var(--gold); }
 .answers { list-style: none; padding: 0; margin: 0; display: grid; gap: 0; }
@@ -37,13 +38,49 @@
 .danger { color: var(--ember); font-weight: 600; }
 .more { margin-top: 14px; }
 .more summary { color: var(--soft); font-size: 14px; cursor: pointer; }
-/* The team's rocket, nose to the right, on its own row under the name. */
-.rocketWrap { display: grid; justify-items: start; gap: 6px; margin: 4px 0 8px; }
-.rocket { width: min(320px, 82vw); height: auto; overflow: visible; display: block; margin-left: 8px; }
-.roll { display: inline-flex; align-items: center; gap: 6px; }
-/* The board button is the page's main action. */
-.primary { display: flex; justify-content: center; width: 100%; max-width: 420px; text-align: center; text-decoration: none; }
-.stationRow { display: flex; gap: 12px; align-items: center; }
-.stationRow p { margin: 0; }
-.mentorNote { border-left: 2px solid var(--gold); padding: 2px 0 2px 12px; margin: 12px 0 0; }
-.mentorNote span { display: block; color: var(--soft); font-size: 13px; }
+/* The team's rocket flying at its station's planet, which hangs off the page's right edge. */
+.flight { position: relative; height: 172px; max-width: 640px; margin: 0 -20px; padding: 0 20px; overflow: clip; overflow-clip-margin: 40px; }
+.planet { position: absolute; right: -34px; top: 0; line-height: 0; }
+.bigHole { display: block; width: 172px; height: 172px; border-radius: 50%;
+  background: radial-gradient(circle, #000 0 42%, #1b0c33 50%, rgba(255, 138, 31, 0.6) 55%, rgba(255, 138, 31, 0.12) 62%, rgba(1, 6, 43, 0) 70%); }
+.rocket { position: absolute; left: 8px; top: 34px; width: min(250px, 64vw); height: auto; overflow: visible; animation: arrive 0.55s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+@keyframes arrive { from { transform: translateX(-70%); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .rocket { animation: none; } }
+.roll { position: absolute; left: 20px; bottom: 4px; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; }
+.rollError { position: absolute; left: 150px; bottom: 12px; }
+/* The 12 stations. */
+.route { display: flex; align-items: center; max-width: 600px; margin: 14px 0 16px; }
+.stop { position: relative; flex: 1; height: 20px; display: flex; align-items: center; justify-content: flex-end; }
+.stop:first-child { flex: none; width: 16px; justify-content: center; }
+.stop::before { content: ""; position: absolute; left: 0; right: 8px; top: 50%; height: 2px; margin-top: -1px; background: var(--line); }
+.stop:first-child::before { display: none; }
+.stop::after { content: ""; position: relative; flex: none; box-sizing: border-box; width: 10px; height: 10px; border-radius: 50%; background: #2a3a8f; }
+.stop[data-at="passed"]::before, .stop[data-at="here"]::before { background: var(--gold); }
+.stop[data-at="passed"]::after { background: var(--gold); }
+.stop[data-at="here"]::after { width: 16px; height: 16px; background: var(--bg); border: 3px solid var(--gold); }
+.columns { display: grid; gap: 0; }
+.columns > div > .section:first-child { border-top: 0; }
+.columns > div + div > .section:first-child { border-top: 1px solid var(--line); padding-top: 18px; }
+@media (min-width: 900px) {
+  .columns { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 64px; margin-top: 8px; }
+  .columns > div + div > .section:first-child { border-top: 0; padding-top: 4px; }
+  .flight { margin: 0; padding: 0; }
+  .planet { right: 40px; }
+  .rocket { width: 320px; top: 24px; }
+  .roll { left: 0; }
+}
+.question { font-size: clamp(26px, 7vw, 34px); font-weight: 600; line-height: 1.35; margin: 0; text-wrap: balance; }
+.waiting { margin: 0 0 16px; }
+.waiting b { font-weight: 600; }
+.act { display: grid; gap: 8px; margin-top: 16px; }
+.act p { margin: 0; }
+.passHead { font-size: 16px; font-weight: 600; margin: 24px 0 4px; }
+.pass { list-style: disc; margin: 0 0 8px; padding-left: 20px; display: grid; gap: 6px; }
+.pass li::marker { color: var(--gold); }
+.textLink { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink); text-decoration: underline; text-underline-offset: 5px; text-decoration-color: rgba(255, 255, 255, 0.4); }
+.invite { display: grid; justify-items: start; gap: 6px; margin-top: 14px; }
+.tap { min-height: 44px; font-size: 15px; }
+/* The page's one main action. */
+.primary { display: flex; justify-content: center; align-items: center; width: 100%; max-width: 420px; min-height: 52px; font-size: 17px; text-align: center; text-decoration: none; }
+.mentorNote { border-left: 2px solid var(--gold); padding: 2px 0 2px 12px; margin: 14px 0 0; }
+.mentorNote span { display: block; color: var(--soft); font-size: 14px; }
