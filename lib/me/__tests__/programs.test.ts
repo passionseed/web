@@ -1,65 +1,50 @@
 import { ME_DEMO_CASES, meDemo } from "@/lib/me/demo";
-import { meView, NO_FACTS, nextHighSession, type HighTeam, type MeFacts } from "@/lib/me/programs";
+import { meView, NO_FACTS, type MeFacts } from "@/lib/me/programs";
+import { NO_THINGS } from "@/lib/me/types";
+import { ago, nextHighSession } from "@/lib/me/when";
 
 const NOW = new Date("2026-12-22T12:00:00+07:00");
-const TEAM: HighTeam = { name: "A", station: 3, boardId: "b", shipSeed: 1, danger: false, answer: "none", finished: false };
 const view = (facts: Partial<MeFacts>, now = NOW) => meView({ ...NO_FACTS, ...facts }, now);
 
-test("a SHIFT High team member goes to the team page, with the station and its question", () => {
-  const { main, kind } = view({ highTeam: TEAM });
-  expect(kind).toBe("program");
-  expect(main.action.href).toBe("/shift-high/team");
-  expect(main.lines[1]).toMatch(/^สถานี 3 จาก 12: /);
-  expect(main.links.map((l) => l.href)).toEqual(["/whiteboard/b", "/shift-high/map"]);
+test("enrolled without a team: they make one here, with the round's next session, and nothing about paying", () => {
+  const made = view({ highEnrolled: true, discord: "d" });
+  expect(made.lead).toBe("no-team");
+  expect(made.noTeam).toMatchObject({ winner: false, session: "จ. 4 ม.ค. 19:00 น.", discord: "d" });
+  expect(made.noTeam?.help?.where).toBe("สถานี 1");
+  expect(JSON.stringify(made)).not.toMatch(/บาท|฿/);
 });
 
-test("the team's state changes the words, not the button's place", () => {
-  const said = (over: Partial<HighTeam>) => view({ highTeam: { ...TEAM, ...over } }).main.lines.join("\n");
-  expect(said({ answer: "pending" })).toContain("รอพี่ตรวจ");
-  expect(said({ answer: "returned" })).toContain("ส่งคำตอบกลับมา");
-  expect(said({ danger: true, answer: "pending" })).toContain("หลุมดำ");
-  expect(said({ station: 12, finished: true })).toContain("ผ่านครบ 12 สถานี");
+test("mentors lead with their queue, even when it couldn't be read", () => {
+  expect(view({ roles: ["instructor"] })).toMatchObject({ lead: "mentor", mentor: { waiting: [], stuck: [] } });
+  expect(view({ roles: ["student", "beta-tester"] }).lead).toBe("explore");
+  expect(view({ roles: ["admin"] }).mentor?.links.map((l) => l.href)).toContain("/admin");
+  expect(view({ roles: ["TA"] }).mentor?.links.map((l) => l.href)).not.toContain("/admin");
 });
 
-test("enrolled without a team: make or join one on the team page, and nothing about paying", () => {
-  const { main } = view({ highEnrolled: true });
-  expect(main.action).toEqual({ href: "/shift-high/team", label: "สร้างหรือเข้าทีม" });
-  expect(JSON.stringify(main)).not.toMatch(/จ่าย|บาท|฿/);
-  expect(view({ highEnrolled: true, contestWinner: true }).main.lines[0]).toContain("Request for Winners");
+test("several programs: the team leads, mentoring follows, finished ones are kept", () => {
+  const several = meDemo("several").view;
+  expect(several.lead).toBe("high");
+  expect(several.mentor).not.toBeNull();
+  expect(several.past.map((p) => p.key)).toEqual(["elemental"]);
 });
 
-test("mentors go to the review page, with or without the counts", () => {
-  expect(view({ roles: ["instructor"] }).main.action.href).toBe("/shift-high/mentor/teams");
-  expect(view({ roles: ["TA"], review: { waiting: 2, stuck: 1 } }).main.lines).toEqual(["มี 2 ทีมรอให้ตรวจคำตอบ", "1 ทีมอยู่ในหลุมดำ"]);
-  expect(view({ roles: ["student", "beta-tester"] }).kind).toBe("next");
-});
-
-test("several programs: their own team first, other running ones next, finished ones below", () => {
-  const { main, also, past } = view({
-    highTeam: TEAM,
-    highEnrolled: true,
-    roles: ["admin"],
-    elemental: true,
-    shift: [{ cohort: "SHIFT[2]", joinToken: null, confirmed: true }],
-  });
-  expect(main.key).toBe("shift-high");
-  expect(also.map((c) => c.key)).toEqual(["mentor"]);
-  expect(past.map((p) => p.key)).toEqual(["elemental", "SHIFT[2]"]);
-});
-
-test("Elemental is the main card until Demo Day is over, then a finished program with the certificate", () => {
+test("Elemental leads until Demo Day is over, then what they keep leads, never an invitation", () => {
   const during = view({ elemental: true }, new Date("2026-12-12T15:00:00+07:00"));
-  expect(during.main.action.href).toBe("/hackathon/elemental/home");
+  expect(during.lead).toBe("card");
+  expect(during.cards[0].action.href).toBe("/hackathon/elemental/home");
   const after = view({ elemental: true }, new Date("2026-12-13T00:00:00+07:00"));
-  expect(after.kind).toBe("next");
+  expect(after.lead).toBe("finished");
+  // The certificate has its own block once it could be read.
   expect(after.past[0].links[0].href).toBe("/hackathon/elemental/certificate");
+  expect(meDemo("finished").view.past[0].links.map((l) => l.label)).not.toContain("เกียรติบัตร");
+  expect(JSON.stringify(after)).not.toContain("SHIFT High");
 });
 
 test("a SHIFT round is current until its last day, paid or not", () => {
   const seat = { cohort: "SHIFT[3]", joinToken: "tok", confirmed: false };
   const running = view({ shift: [seat] }, new Date("2026-11-15T23:00:00+07:00"));
-  expect(running.main.lines[0]).toMatch(/^วันที่ 7 จาก 7/);
-  expect(running.main.action.href).toBe("/shift/join/tok");
+  expect(running.cards[0].lines[0]).toMatch(/^วันที่ 7 จาก 7/);
+  expect(running.cards[0].action.href).toBe("/shift/join/tok");
   // Over, and the seat was never confirmed: they did not take part.
   expect(view({ shift: [seat] }).past).toEqual([]);
   expect(view({ shift: [{ ...seat, confirmed: true }] }).past[0].when).toContain("จบแล้ว 15 พ.ย.");
@@ -77,32 +62,42 @@ test("the same round from an application and the alumni page shows once, the con
   expect(past[0].when).toContain("จบแล้ว");
 });
 
-test("nobody yet: one next step", () => {
-  const { main, kind, also, past } = view({});
-  expect(kind).toBe("next");
-  expect(main.action.href).toMatch(/^\/shift-high\?/);
-  expect(main.lines[0]).not.toContain("|");
-  expect([also, past]).toEqual([[], []]);
-});
-
 test("a failed lookup never reads as no program", () => {
-  expect(view({ incomplete: true }).kind).toBe("unknown");
-  expect(view({ incomplete: true, elemental: true }).kind).toBe("unknown");
-  expect(view({ incomplete: true, roles: ["admin"] }).kind).toBe("program");
+  expect(view({}).lead).toBe("explore");
+  expect(view({ incomplete: true }).lead).toBe("unknown");
+  expect(view({ incomplete: true, elemental: true }).lead).toBe("finished");
 });
 
-test("the next session skips days off and the New Year holiday", () => {
-  expect(nextHighSession(NOW)).toBe("พ. 23 ธ.ค. 19:00 น.");
-  expect(nextHighSession(new Date("2026-12-23T19:30:00+07:00"))).toContain("23 ธ.ค.");
-  expect(nextHighSession(new Date("2026-12-23T20:01:00+07:00"))).toContain("26 ธ.ค.");
-  expect(nextHighSession(new Date("2026-12-27T12:00:00+07:00"))).toContain("4 ม.ค.");
-  expect(nextHighSession(new Date("2027-03-01T12:00:00+07:00"))).toBeNull();
+test("on today's data, nothing that needs the loop's tables appears", () => {
+  for (const [key, demo] of Object.entries(ME_DEMO_CASES)) {
+    if ("loop" in demo) continue;
+    const { high, mentor } = meDemo(key).view;
+    if (high) expect(high).toMatchObject({ loop: null, better: [], talk: { booked: null, times: [] }, help: { activity: null } });
+    if (mentor) expect(mentor.tonight).toEqual([]);
+    expect(JSON.stringify(meDemo(key).view)).not.toContain("/shift-high/loop");
+  }
 });
 
-test("no case links to the Island or uses an em dash", () => {
+test("no case links to the island game or uses an em dash", () => {
   for (const key of Object.keys(ME_DEMO_CASES)) {
-    const { facts, now } = meDemo(key);
-    const drawn = JSON.stringify(meView(facts, now));
+    // Lessons live under /hackathon/island/learn; the game itself is never linked.
+    const drawn = JSON.stringify(meDemo(key).view).replaceAll("/hackathon/island/learn/", "");
     expect(drawn).not.toMatch(/island|เกาะ|—/i);
   }
 });
+
+test("the next session starts on 4 January and skips the exam break", () => {
+  expect(nextHighSession(NOW)).toBe("จ. 4 ม.ค. 19:00 น.");
+  expect(nextHighSession(new Date("2027-01-04T19:30:00+07:00"))).toContain("4 ม.ค.");
+  expect(nextHighSession(new Date("2027-01-04T20:01:00+07:00"))).toContain("6 ม.ค.");
+  expect(nextHighSession(new Date("2027-03-01T12:00:00+07:00"))).toBeNull();
+});
+
+test("time is told in Bangkok days", () => {
+  expect(ago("2026-12-22T00:30:00+07:00", NOW)).toBe("วันนี้");
+  expect(ago("2026-12-21T23:30:00+07:00", NOW)).toBe("เมื่อวาน");
+  expect(ago("2026-12-19T12:00:00+07:00", NOW)).toBe("3 วันก่อน");
+  expect(ago("2026-11-01T12:00:00+07:00", NOW)).toBe("1 พ.ย.");
+});
+
+test("nobody starts with things", () => expect(view({}).things).toEqual(NO_THINGS));

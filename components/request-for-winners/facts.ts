@@ -25,14 +25,13 @@ import { formatThaiDate } from "@/lib/content/shift-cohort";
  *   then "all of it"). PassionSeed keeps no profit from Elemental.
  * - Made public by Big, 2026-11-22.
  *
- * - Schedule: two ways in (Big, 2026-12-18: "21dec will run, and 4jan will
- *   joins"; brain decisions/log.md, it replaces one start on 4 January).
- *   Round 1 starts Monday 21 December 2026; students who can't start then join
- *   on Monday 4 January 2027. Online on Discord every Monday, Wednesday and
+ * - Schedule: round 1 starts Monday 4 January 2027 for everyone (Big,
+ *   2026-12-21). The sessions planned for 23 and 26 December are cancelled
+ *   (Big, 2026-12-21, confirmed 2026-12-22). It replaces two ways in, 21
+ *   December and 4 January (Big, 2026-12-18). Online on Discord every Monday, Wednesday and
  *   Saturday at 19:00 (Big, 2026-12-14). From 4 January: 11 sessions to
  *   Wednesday 27 January, a pause for TGAT/TPAT (30 January to 1 February),
- *   then Demo Day Saturday 6 February (Big, 2026-12-17). The New Year week
- *   (28 December to 3 January) is a holiday (Big, 2026-12-18).
+ *   then Demo Day Saturday 6 February (Big, 2026-12-17).
  *   ฿499 for the 4 weeks, paid by PromptPay (Big, 2026-12-14).
  *
  * Every `null` is still "(fill in)" in the brain. The page shows it as
@@ -54,8 +53,10 @@ export const RFW = {
    * (brain decisions/log.md, 2026-11-27).
    */
   closesOn: null as string | null,
-  /** First session of round 1 (Big, 2026-12-18). */
-  startsOn: "2026-12-21" as string | null,
+  /** First session of round 1 (Big, 2026-12-21). */
+  startsOn: "2027-01-04" as string | null,
+  /** Sessions that were announced and then called off (Big, 2026-12-21). The calendar says so in words. */
+  cancelledOn: ["2026-12-23", "2026-12-26"] as readonly string[],
   /** Demo day date: the first Saturday after TGAT/TPAT, once the 4 weeks are done. */
   demoDayOn: "2027-02-06" as string | null,
   /**
@@ -64,14 +65,14 @@ export const RFW = {
    */
   demoDayTh: "นำเสนอผลงานที่ทำมา" as string | null,
   /**
-   * The other day a student can join instead (Big, 2026-12-18). It is the same round: from here both
-   * groups meet together, with the same Demo Day, so it has no end of its own.
+   * Another day a student can join the same round instead. None since everyone starts on 4 January
+   * (Big, 2026-12-21).
    */
-  secondStartsOn: "2027-01-04" as string | null,
+  secondStartsOn: null as string | null,
   secondEndsOn: null as string | null,
-  /** The New Year holiday, first and last day off (Big, 2026-12-18). No sessions. */
-  holidayFrom: "2026-12-28" as string | null,
-  holidayTo: "2027-01-03" as string | null,
+  /** A holiday inside the round, first and last day off. None: the round starts after New Year. */
+  holidayFrom: null as string | null,
+  holidayTo: null as string | null,
   /** What the calendar calls the holiday, in Thai. */
   holidayLabelTh: "หยุดปีใหม่",
   /**
@@ -83,7 +84,7 @@ export const RFW = {
   /** Who mentors the teams (Big, 2026-12-18: "Mentor is me"). Shown on the page by name. */
   mentorName: "Bunyasit Fang" as string | null,
   helpTh: [
-    { key: "mentor", title: "Mentor สัปดาห์ละ 3 ครั้ง", body: "เจอ mentor ทุกสัปดาห์ เว้นช่วงหยุดปีใหม่" },
+    { key: "mentor", title: "Mentor สัปดาห์ละ 3 ครั้ง", body: "เจอ mentor ทุกสัปดาห์ เว้นช่วงหยุดสอบ" },
     { key: "framework", title: "Framework ช่วยคิด", body: "เครื่องมือและ framework ที่ช่วยให้คิดเป็นระบบ" },
     { key: "tools", title: "อัปเดตและเรียนเครื่องมือ", body: "ในเวลา mentor ทีมอัปเดตความคืบหน้า และเราสอนเครื่องมือที่จำเป็น" },
   ] as readonly { key: string; title: string; body: string }[] | null,
@@ -116,7 +117,7 @@ export const RFW = {
   payTh: "จ่ายครั้งเดียวผ่าน PromptPay" as string | null,
   /** When the group meets, in Thai. */
   scheduleTh:
-    "ทุกวันจันทร์ พุธ และเสาร์ 19:00 น. หยุดช่วงปีใหม่ เจอกันถึงวันพุธที่ 27 ม.ค. แล้วหยุดช่วงสอบ TGAT/TPAT ก่อน Demo Day" as
+    "ทุกวันจันทร์ พุธ และเสาร์ 19:00 น. เจอกันถึงวันพุธที่ 27 ม.ค. แล้วหยุดช่วงสอบ TGAT/TPAT ก่อน Demo Day" as
       | string
       | null,
   /** Days the group meets, 0 = Sunday (Big, 2026-12-14: Monday, Wednesday, Saturday). */
@@ -152,13 +153,18 @@ export const RFW = {
 } as const;
 
 /**
- * "21 ธ.ค. หรือ 4 ม.ค.": the days a student can start, short. Null while the first is unknown.
- * Pass `true` for weekdays and years ("จันทร์ 21 ธ.ค. 2569 หรือ จันทร์ 4 ม.ค. 2570").
+ * "4 ม.ค.": the day a student can start, short, or both days joined with "หรือ" when there are two.
+ * Null while the first is unknown. Pass `true` for the weekday and year ("จ. 4 ม.ค. 2570").
  */
 export function startsLineTh(long = false): string | null {
   const fmt = (iso: string) => (long ? thaiDateWithYear(iso) : formatThaiDate(iso, false));
   if (!RFW.startsOn) return null;
   return RFW.secondStartsOn ? `${fmt(RFW.startsOn)} หรือ ${fmt(RFW.secondStartsOn)}` : fmt(RFW.startsOn);
+}
+
+/** "ไม่มีเรียนวันที่ 23 ธ.ค. และ 26 ธ.ค.": the sessions called off, or null when there are none. */
+export function cancelledLineTh(days: readonly string[] = RFW.cancelledOn): string | null {
+  return days.length > 0 ? `ไม่มีเรียนวันที่ ${days.map((iso) => formatThaiDate(iso, false)).join(" และ ")}` : null;
 }
 
 /** Shown wherever a fact is still unknown. */

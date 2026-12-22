@@ -13,6 +13,7 @@ import s from "./team.module.css";
  * Deck copy (21 Dec): "จอดยานที่หลุมดำ พี่จะเห็นแล้วเข้าไปช่วย".
  */
 export function DangerToggle({ on, note }: { on: boolean; note: string | null }) {
+  const [open, setOpen] = useState(false);
   const [text, setText] = useState(note ?? "");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -20,19 +21,21 @@ export function DangerToggle({ on, note }: { on: boolean; note: string | null })
     start(async () => {
       setError(null);
       const result = await setMyDanger(next, next ? text : undefined);
-      if (!result.ok) setError(result.error);
+      if (result.ok) setOpen(false);
+      else setError(result.error);
     });
 
   return (
     <div className={s.hole}>
-      <span className={s.holeArt} aria-hidden />
+      {/* When parked, the page already draws the black hole large at the top. */}
+      {!on && <span className={s.holeArt} aria-hidden />}
       <div style={{ flex: 1 }}>
         {on ? (
           <>
             <p className={m.p}>ยานของทีมจอดอยู่ที่หลุมดำ พี่ๆ เห็นแล้วจะเข้าไปช่วย</p>
             {note && <p className={s.note}>{note}</p>}
             <div className={s.row}>
-              <button type="button" className={`${m.btn} ${m.small}`} disabled={pending} onClick={() => save(false)}>
+              <button type="button" className={`${m.btn} ${m.ghost} ${s.tap}`} disabled={pending} onClick={() => save(false)}>
                 ออกจากหลุมดำ
               </button>
             </div>
@@ -40,15 +43,33 @@ export function DangerToggle({ on, note }: { on: boolean; note: string | null })
         ) : (
           <>
             <p className={m.p}>ติดอยู่ หรือกำลังเปลี่ยนทาง? จอดยานที่หลุมดำ พี่จะเห็นแล้วเข้าไปช่วย</p>
-            <label className={s.field}>
-              <span>ติดตรงไหน (ไม่ใส่ก็ได้)</span>
-              <input className={m.input} value={text} maxLength={DANGER_NOTE_MAX} onChange={(e) => setText(e.target.value)} />
-            </label>
-            <div className={s.row}>
-              <button type="button" className={`${m.btn} ${m.small}`} disabled={pending} onClick={() => save(true)}>
-                จอดยานที่หลุมดำ
-              </button>
-            </div>
+            {open ? (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  save(true);
+                }}
+              >
+                <label className={s.field}>
+                  <span>ติดตรงไหน (ไม่ใส่ก็ได้)</span>
+                  <input className={m.input} value={text} maxLength={DANGER_NOTE_MAX} onChange={(e) => setText(e.target.value)} autoFocus />
+                </label>
+                <div className={s.row}>
+                  <button type="submit" className={`${m.btn} ${s.tap}`} disabled={pending}>
+                    จอดยานที่หลุมดำ
+                  </button>
+                  <button type="button" className={`${m.btn} ${m.ghost} ${s.tap}`} onClick={() => setOpen(false)}>
+                    ยกเลิก
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <div className={s.row}>
+                <button type="button" className={`${m.btn} ${m.ghost} ${s.tap}`} onClick={() => setOpen(true)}>
+                  จอดยานที่หลุมดำ
+                </button>
+              </div>
+            )}
           </>
         )}
         {error && <p className={m.error}>{error}</p>}

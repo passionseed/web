@@ -312,7 +312,7 @@ function Icon({ kind, className }: { kind: keyof typeof ICONS; className: string
  * leads with one focal part, its goal: the only raised surface, with the largest type. Every other
  * part is a plain row under it, split by a hairline, so the eye lands on the goal first.
  */
-function Block({ kind, label, aside, children }: { kind: keyof typeof ICONS; label: string; aside?: ReactNode; children: ReactNode }) {
+export function Block({ kind, label, aside, children }: { kind: keyof typeof ICONS; label: string; aside?: ReactNode; children: ReactNode }) {
   return (
     <section className={s.block} data-kind={kind}>
       <Icon kind={kind} className={s.blockIcon} />
@@ -416,7 +416,7 @@ function useTicks(key: string, count: number) {
 }
 
 /** Boxes to tick, a line each. */
-function Checks({ items, done, toggle }: { items: string[]; done: boolean[]; toggle: (i: number) => void }) {
+export function Checks({ items, done, toggle }: { items: string[]; done: boolean[]; toggle: (i: number) => void }) {
   return (
     <ul className={s.checks}>
       {items.map((text, i) => (

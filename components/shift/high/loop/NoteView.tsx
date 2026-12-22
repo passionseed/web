@@ -1,0 +1,39 @@
+import { blockById, FOUNDATION_COPY } from "@/lib/content/shift-high/blocks";
+import { NOTE_LINES } from "@/lib/content/shift-high/stop-guide";
+import type { Foundation } from "@/lib/shift-high/foundation";
+import { dayLabel, type Note } from "@/lib/shift-high/loop";
+
+import s from "./loop.module.css";
+import c from "./mentor/mentor.module.css";
+import { verdictsAt } from "./mentor/verdictsAt";
+
+const LINES = ["saw", "better", "question", "oneThing"] as const;
+
+/**
+ * A mentor's four lines, the same for the team and for the next mentor. With the team's foundation it
+ * also shows the verdicts given together with the note.
+ */
+export function NoteView({ note, foundation }: { note: Note; foundation?: Foundation }) {
+  const verdicts = foundation ? verdictsAt(foundation, note.at) : [];
+  return (
+    <article className={s.note}>
+      <p className={s.soft}>{`${note.mentor} · ${dayLabel(note.at)} · สถานี ${note.stop}`}</p>
+      <dl>
+        {LINES.map((key) => (
+          <div key={key}>
+            <dt>{NOTE_LINES[key].label}</dt>
+            <dd>{note[key]}</dd>
+          </div>
+        ))}
+      </dl>
+      {/* DRAFT */}
+      {note.block && <p className={c.noteBlock}>{`ข้อที่ต้องทำต่อ ช่วยฐาน: ${blockById(note.block).name}`}</p>}
+      {verdicts.map(({ id, name, verdict }) => (
+        <p key={id} className={c.noteBlock}>
+          {`${FOUNDATION_COPY[verdict.kind]}: ${name}`}
+          {verdict.why && ` (${verdict.why})`}
+        </p>
+      ))}
+    </article>
+  );
+}

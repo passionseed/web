@@ -1,158 +1,153 @@
-import Link from "next/link";
-import { ArrowRight } from "lucide-react";
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 
 import { MyPathSummaryCard, type MyPathSummary } from "@/components/my-path/MyPathSummaryCard";
-import { Rocket } from "@/components/request-for-winners/theme-test/Rocket";
 import { highAnuphan } from "@/components/shift/high/fonts";
 import { SiteChrome } from "@/components/site/SiteChrome";
 import { SHIFT_PAYMENT } from "@/lib/content/shift-cohort";
-import type { MeCard, MeLink, MeView as View } from "@/lib/me/programs";
+import type { MeCard, MeView as View } from "@/lib/me/programs";
 import type { FeaturedRadar } from "@/lib/radar/featured";
-import { rocketColors } from "@/lib/shift-high/rocket";
 
-import { FeaturedRadars } from "./FeaturedRadars";
+import { FeaturedRadars, StartRadar } from "./FeaturedRadars";
+import { HighBlocks, NoTeam } from "./HighBlocks";
+import { Finished, Kept } from "./Kept";
 import s from "./me.module.css";
+import { MentorBlocks } from "./MentorBlocks";
+import { Links, MainButton, Section } from "./parts";
 
-/**
- * /me: the program you're in and the one thing to press, then what else you have (PS-343).
- * Data comes in as props, so /me/demo can draw every case with made-up data.
- */
-export function MeView({
-  view,
-  plan,
-  radars,
-  email,
-  children,
-}: {
+type Props = {
   view: View;
   plan: MyPathSummary | null;
   radars: FeaturedRadar[];
   /** The account they signed in with: shown when we find no program, since a second account is the usual reason. */
   email: string | null;
   children?: ReactNode;
-}) {
-  const { main, kind, also, past, incomplete } = view;
+};
+
+/**
+ * /me, a home to come back to (PS-343): what to do now, then who can help, then what they keep.
+ * `view.lead` picks the top; every block after it appears only when it has something in it.
+ * Data comes in as props, so /me/demo can draw every case with made-up data.
+ */
+export function MeView({ view, plan, radars, email, children }: Props) {
+  const { lead, high, mentor, noTeam, cards, things, past, incomplete } = view;
+  const searching = lead === "explore" || lead === "unknown";
+  const [start, ...others] = radars;
   return (
     <SiteChrome src="me" underNav className={`${s.shell} ${highAnuphan.variable}`}>
       <main className={s.page} lang="th">
-        <section className={s.main} aria-labelledby="me-heading">
-          {main.ship && <Journey {...main.ship} />}
-          <h1 id="me-heading" className={s.title}>
-            {main.title}
-          </h1>
-          <CardBody card={main} />
-        </section>
+        {high && <HighBlocks home={high} />}
+        {lead === "card" && <CardLead card={cards[0]} />}
+        {lead === "finished" && <Finished things={things} past={past} />}
+        {lead === "unknown" && <Unknown />}
+        {lead === "explore" && plan && <Plan plan={plan} leads />}
+        {lead === "explore" && !plan && (start ? <StartRadar radar={start} /> : <MakePlan leads />)}
 
-        {kind !== "program" && <OtherAccount email={email} />}
-        {kind === "program" && incomplete && <p className={s.note}>บางโปรแกรมเปิดไม่ได้ตอนนี้ ลองโหลดหน้านี้ใหม่อีกครั้ง</p>}
+        {incomplete && lead !== "unknown" && <p className={s.note}>บางอย่างเปิดไม่ได้ตอนนี้ ลองโหลดหน้านี้ใหม่อีกครั้ง</p>}
+        {mentor && <MentorBlocks home={mentor} leads={lead === "mentor"} />}
+        {noTeam && <NoTeam data={noTeam} leads={lead === "no-team"} />}
+        <OtherPrograms cards={lead === "card" ? cards.slice(1) : cards} />
 
-        {also.length > 0 && (
-          <Rows title="ตอนนี้คุณยังมี">
-            {also.map((card) => (
-              <li key={card.key} className={s.row}>
-                <h3 className={s.rowName}>{card.title}</h3>
-                {card.lines.slice(0, 2).map((line) => (
-                  <p key={line} className={s.rowText}>
-                    {line}
-                  </p>
-                ))}
-                <Links links={[card.action, ...card.links]} />
-              </li>
-            ))}
-          </Rows>
+        {lead !== "finished" && <Kept things={things} past={past} />}
+        {plan && lead !== "explore" && <Plan plan={plan} leads={false} />}
+        {searching && (lead === "explore" && !plan ? <FeaturedRadars title="อาชีพอื่นที่ลองส่องได้" radars={others} /> : <FeaturedRadars title="ลองส่องอาชีพ" radars={radars} />)}
+        {lead === "explore" && !plan && start && <MakePlan leads={false} />}
+        {searching && <OtherAccount email={email} />}
+        {/* The round isn't promoted here (Big, 21 Dec): one plain link for whoever wants to go on. */}
+        {lead === "finished" && (
+          <p className={s.note}>
+            อยากทำโปรเจกต์ต่อ? <a href="/shift-high">ดู SHIFT High</a>
+          </p>
         )}
-
-        {past.length > 0 && (
-          <Rows title="ที่ผ่านมาแล้ว">
-            {past.map((program) => (
-              <li key={program.key} className={s.row}>
-                <h3 className={s.rowName}>{program.name}</h3>
-                <p className={s.rowText}>{program.when}</p>
-                <Links links={program.links} />
-              </li>
-            ))}
-          </Rows>
-        )}
-
-        {/* /plan promises a saved plan can be found again at /me#my-path. */}
-        {plan && (
-          <div id="my-path" className={s.section}>
-            <MyPathSummaryCard summary={plan} />
-          </div>
-        )}
-
-        {/* Someone in a program has their next step already. */}
-        {kind === "next" && <FeaturedRadars radars={radars} />}
         {children}
       </main>
     </SiteChrome>
   );
 }
 
-function CardBody({ card }: { card: MeCard }) {
+/** /plan promises a saved plan can be found again at /me#my-path. */
+function Plan({ plan, leads }: { plan: MyPathSummary; leads: boolean }) {
   return (
-    <>
-      <div className={s.lines}>
-        {card.lines.map((line) => (
-          <p key={line}>{line}</p>
-        ))}
-      </div>
+    <div id="my-path" className={leads ? s.main : s.section}>
+      <MyPathSummaryCard summary={plan} leads={leads} />
+    </div>
+  );
+}
+
+function MakePlan({ leads }: { leads: boolean }) {
+  const link = { href: "/plan", label: "ทำแผนของตัวเอง" };
+  const text = "เลือกสิ่งที่สนใจกับเป้าหมาย แล้วได้แผนรายเดือนเก็บไว้ที่หน้านี้";
+  if (!leads) {
+    return (
+      <Section title="ยังไม่รู้จะเริ่มตรงไหน">
+        <p className={s.text}>{text}</p>
+        <Links links={[link]} />
+      </Section>
+    );
+  }
+  return (
+    <section className={s.main}>
+      <h1 className={s.title}>เริ่มจากทำแผน</h1>
+      <p className={s.text}>{text}</p>
       <div className={s.actions}>
-        {/* A plain anchor for "try again": a client navigation to the same page would not reload it. */}
-        {card.key === "unknown" ? (
-          <a className={s.button} href={card.action.href}>
-            {card.action.label}
-          </a>
-        ) : (
-          <Link className={s.button} href={card.action.href}>
-            {card.action.label}
-            <ArrowRight className="h-5 w-5" aria-hidden="true" />
-          </Link>
-        )}
-        <Links links={card.links} />
+        <MainButton link={link} />
       </div>
-    </>
-  );
-}
-
-function Links({ links }: { links: MeLink[] }) {
-  if (links.length === 0) return null;
-  return (
-    <ul className={s.links}>
-      {links.map((link) => (
-        <li key={link.href}>
-          <Link className={s.link} href={link.href}>
-            {link.label}
-          </Link>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function Rows({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className={s.section}>
-      <h2 className={s.heading}>{title}</h2>
-      <ul className={s.rows}>{children}</ul>
     </section>
   );
 }
 
-/** Decorative: the lines under the title say the same in words. */
-function Journey({ seed, station, of }: { seed: number; station: number; of: number }) {
+function CardLead({ card }: { card: MeCard }) {
   return (
-    <div className={s.journey} aria-hidden="true">
-      <div className={s.ship} style={{ "--at": `${((station - 0.5) / of) * 100}%` } as CSSProperties}>
-        <Rocket design={rocketColors(seed)} idPrefix="me-rocket" className="" />
+    <section className={s.main} aria-labelledby="me-heading">
+      <h1 id="me-heading" className={s.title}>
+        {card.title}
+      </h1>
+      {card.lines.map((line, i) => (
+        <p key={line} className={i === 0 ? s.lead : s.text}>
+          {line}
+        </p>
+      ))}
+      <div className={s.actions}>
+        <MainButton link={card.action} />
+        <Links links={card.links} />
       </div>
-      <div className={s.stops}>
-        {Array.from({ length: of }, (_, i) => (
-          <span key={i} className={s.stop} data-done={i + 1 < station} data-now={i + 1 === station} />
-        ))}
+    </section>
+  );
+}
+
+function OtherPrograms({ cards }: { cards: MeCard[] }) {
+  return cards.map((card) => (
+    <Section key={card.key} title={card.title}>
+      {card.lines.map((line) => (
+        <p key={line} className={s.text}>
+          {line}
+        </p>
+      ))}
+      <Links links={[card.action, ...card.links]} />
+    </Section>
+  ));
+}
+
+function Unknown() {
+  return (
+    <section className={s.main} aria-labelledby="me-heading">
+      <h1 id="me-heading" className={s.title}>
+        ตอนนี้เปิดข้อมูลโปรแกรมของคุณไม่ได้
+      </h1>
+      <p className={s.text}>ลองโหลดหน้านี้ใหม่ หรือเข้าโปรแกรมของคุณจากลิงก์ข้างล่าง</p>
+      <div className={s.actions}>
+        {/* A plain anchor: a client navigation to the same page would not load it again. */}
+        <a className={s.button} href="/me">
+          ลองใหม่
+        </a>
+        <Links
+          links={[
+            { href: "/shift-high/team", label: "ทีม SHIFT High" },
+            { href: "/hackathon/elemental/home", label: "Elemental Hackathon" },
+            { href: "/whiteboard", label: "ไวท์บอร์ด" },
+          ]}
+        />
       </div>
-    </div>
+    </section>
   );
 }
 

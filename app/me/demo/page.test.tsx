@@ -9,6 +9,7 @@ jest.mock("next/navigation", () => ({
     throw new Error("NEXT_NOT_FOUND");
   },
 }));
+jest.mock("@/app/shift-high/team/actions", () => ({}));
 jest.mock("next/font/google", () => new Proxy({}, { get: () => () => ({ variable: "font" }) }));
 jest.mock("@/components/site/SiteChrome", () => ({ SiteChrome: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
 jest.mock("@/lib/hackathon/elemental/demo-gate", () => ({ demoPagesAllowed: jest.fn() }));

@@ -23,8 +23,8 @@ async function savedPlanSummary(client: MyPathReadClient): Promise<MyPathSummary
 }
 
 /**
- * /me, where people land after signing in: the program they're in and what to press next
- * (lib/me/programs.ts), what they keep from finished ones, and a plan saved from /plan.
+ * /me, the home people land on after signing in and come back to: this week's one thing, their
+ * mentor and team, and everything they keep (lib/me/programs.ts), plus a plan saved from /plan.
  * Every case with made-up data: /me/demo.
  */
 export default async function PortalPage() {
@@ -37,11 +37,12 @@ export default async function PortalPage() {
     redirect("/login");
   }
 
+  const now = new Date();
   const [facts, radars, plan] = await Promise.all([
-    loadMeFacts(user, supabase),
+    loadMeFacts(user, supabase, now),
     loadFeaturedRadars(),
     savedPlanSummary(supabase as unknown as MyPathReadClient),
   ]);
 
-  return <MeView view={meView(facts, new Date())} plan={plan} radars={radars} email={user.email ?? null} />;
+  return <MeView view={meView(facts, now)} plan={plan} radars={radars} email={user.email ?? null} />;
 }
