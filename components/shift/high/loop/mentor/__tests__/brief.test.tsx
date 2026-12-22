@@ -1,7 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 
 import { LoopProvider } from "@/components/shift/high/loop/LoopProvider";
-import { MentorQueue } from "@/components/shift/high/loop/MentorQueue";
 import { TeamBrief } from "@/components/shift/high/loop/TeamBrief";
 import { blockById } from "@/lib/content/shift-high/blocks";
 import { weakPoint } from "@/lib/shift-high/loop";
@@ -33,13 +32,29 @@ describe("the mentor's brief", () => {
     expect(weakPoint(teamOf("d"))).toMatchObject({ block: { id: "today" }, path: null });
   });
 
-  it("shows the evidence before it suggests a block, and says the suggestion can be wrong", () => {
+  it("shows the evidence first, and the suggestion only as one line that says it can be wrong", () => {
     open("e");
     const text = document.body.textContent ?? "";
     expect(text.indexOf("เดินขึ้นไปแล้วเต็ม")).toBeGreaterThan(-1);
-    expect(text.indexOf("เดินขึ้นไปแล้วเต็ม")).toBeLessThan(text.indexOf("อาจลองเช็ก"));
-    expect(text).toContain("จึงผิดได้");
+    expect(text.indexOf("เดินขึ้นไปแล้วเต็ม")).toBeLessThan(text.indexOf("จึงผิดได้"));
+    expect(screen.queryByRole("heading", { name: /เช็ก/ })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "เปิดผลงานของทีม" })).toHaveAttribute("href", "/shift-high/loop/product/e");
+  });
+
+  it("puts who it is for in every answer side by side, in the team's words, and judges nothing", () => {
+    open("f");
+    const section = screen.getByRole("heading", { name: "ทีมบอกว่าทำให้ใคร" }).closest("section")!;
+    const words = [...section.querySelectorAll("dd")].map((el) => el.textContent);
+    expect(words).toEqual(teamOf("f").sends.map((item) => item.forWho));
+    expect(new Set(words).size).toBe(3);
+    expect(section.textContent).not.toMatch(/ไม่ตรง|ขัดกัน|เปลี่ยน/);
+  });
+
+  it("shows the last mentor's question and task once", () => {
+    open("e");
+    const { question, oneThing } = teamOf("e").notes[0];
+    const text = document.body.textContent ?? "";
+    for (const line of [question, oneThing]) expect(text.split(line)).toHaveLength(2);
   });
 
   it("lets the mentor pick another block than the suggested one, and the team then sees that one", () => {
@@ -56,7 +71,7 @@ describe("the mentor's brief", () => {
     fill(/ต้องเขียน/, "ตัวเลขไม่ตรงกับที่นั่งจริง");
     send();
     expect(screen.getByText("ข้อที่ต้องทำต่อ ช่วยฐาน: ใช้ได้จริง")).toBeInTheDocument();
-    const saved = JSON.parse(window.sessionStorage.getItem("shift-high:loop-preview:3")!);
+    const saved = JSON.parse(window.sessionStorage.getItem("shift-high:loop-preview:4")!);
     expect(weakPoint(saved.teams.find((team: { id: string }) => team.id === "e")).block.id).toBe("works");
   });
 
@@ -74,14 +89,5 @@ describe("the mentor's brief", () => {
   it("shows them on the last stop", () => {
     open("d");
     expect(screen.getByText("ติ๊กเฉพาะข้อที่เห็นหลักฐานแล้ว")).toBeInTheDocument();
-  });
-
-  it("names the weakest block in the queue", () => {
-    render(
-      <LoopProvider>
-        <MentorQueue />
-      </LoopProvider>,
-    );
-    expect(screen.getByRole("link", { name: /ทีมสมมติ ข/ })).toHaveTextContent(blockById("who").name);
   });
 });

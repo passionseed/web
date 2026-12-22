@@ -37,7 +37,7 @@ function readVerdicts(blocks: readonly Block[], drafts: Drafts): { verdicts: Not
 }
 
 /** After the talk: which block the mentor thinks is riskiest, then four lines the whole team reads. */
-export function NoteForm({ team, stop, suggested, onSaved }: { team: LoopTeam; stop: number; suggested: BlockId; onSaved: () => void }) {
+export function NoteForm({ team, stop, onSaved }: { team: LoopTeam; stop: number; onSaved: () => void }) {
   const { update } = useLoop();
   const [lines, setLines] = useState(EMPTY);
   // Undefined until the mentor picks: the form never picks for them. Null: not tied to a block.
@@ -93,7 +93,6 @@ export function NoteForm({ team, stop, suggested, onSaved }: { team: LoopTeam; s
           <label key={block.id}>
             <input type="radio" name="riskiest" checked={tied === block.id} onChange={() => tie(block.id)} />
             {block.name}
-            {block.id === suggested && <span className={s.soft}>หน้านี้แนะนำ</span>}
           </label>
         ))}
         <label>

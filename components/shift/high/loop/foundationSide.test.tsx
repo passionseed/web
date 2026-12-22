@@ -44,7 +44,7 @@ describe("loop team side", () => {
     unmount();
 
     const teams = SAMPLE_TEAMS.map((team) => (team.id === teamA.id ? { ...team, focus: null } : team));
-    window.sessionStorage.setItem("shift-high:loop-preview:3", JSON.stringify({ teams, minutes: 0 }));
+    window.sessionStorage.setItem("shift-high:loop-preview:4", JSON.stringify({ teams, minutes: 0 }));
     render(
       <LoopProvider>
         <FoundationCheck open="who" />
@@ -54,14 +54,22 @@ describe("loop team side", () => {
     expect(screen.getByRole("status")).toBeTruthy();
   });
 
-  it("asks for people's reaction before sending", () => {
+  it("asks who it is for and how people took it before sending", () => {
     render(
       <LoopProvider>
         <SendWork />
       </LoopProvider>,
     );
     fireEvent.click(screen.getByLabelText("ทำแล้ว"));
-    fireEvent.submit(screen.getByRole("button", { name: "ส่งให้พี่ดู" }).closest("form")!);
-    expect(screen.getByRole("alert").textContent).toContain("คนที่ลอง");
+    const submit = () => fireEvent.submit(screen.getByRole("button", { name: "ส่งให้พี่ดู" }).closest("form")!);
+    const alert = () => screen.getByRole("alert").textContent;
+    submit();
+    expect(alert()).toContain("ทำให้ใคร");
+    fireEvent.change(screen.getByLabelText("งานนี้ทำให้ใคร"), { target: { value: "ม.6 ที่สอบหลายวิชาติดกัน" } });
+    submit();
+    expect(alert()).toContain("คนที่ลองรู้สึกยังไง");
+    fireEvent.click(screen.getByLabelText("เฉยๆ"));
+    submit();
+    expect(alert()).toContain("ทำหรือพูดอะไร");
   });
 });

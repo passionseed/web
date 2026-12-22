@@ -71,9 +71,9 @@ export const BLOCKS: readonly Block[] = [
     id: "works",
     stop: 4,
     name: "ใช้ได้จริง",
-    ask: "คนที่เพิ่งเคยเห็น ทำงานหลักจนจบเองได้ไหม",
-    weak: "ใช้ได้เมื่อทีมคอยบอก",
-    test: "ส่งลิงก์ให้คนนอกทีม 1 คน แล้วดูเงียบๆ ว่าทำจบไหม",
+    ask: "คนที่เพิ่งเคยเห็น ทำงานหลักจนจบเองได้ไหม แล้วสิ่งที่ได้ตรงกับของจริงไหม",
+    weak: "ใช้ได้เมื่อทีมคอยบอก หรือเปิดได้แต่ข้อมูลไม่ตรงกับของจริง",
+    test: "ส่งลิงก์ให้คนนอกทีม 1 คน ดูเงียบๆ ว่าทำจบไหม แล้วเทียบสิ่งที่ได้กับของจริง",
   },
   {
     id: "used",
@@ -99,6 +99,14 @@ export function blockById(id: BlockId): Block {
   return INDEX.get(id)!;
 }
 
+/** What a team can pick for how people took its work. The same words show on the mentor's page. */
+export const REACTION_COPY = {
+  good: "ชอบ อยากใช้ต่อ",
+  lukewarm: "เฉยๆ",
+  bad: "ไม่ชอบ หรือใช้ไม่ได้",
+  none: "ยังไม่มีใครลอง",
+} as const;
+
 /** Everything else the foundation check says. */
 export const FOUNDATION_COPY = {
   title: "ฐานของทีมแน่นแค่ไหน",
@@ -106,7 +114,7 @@ export const FOUNDATION_COPY = {
   riskiest: "ตรงนี้เสี่ยงสุดตอนนี้",
   test: "ลองทำสัปดาห์นี้",
   /** Shown when people's reaction was lukewarm or bad. */
-  trace: "คนลองแล้วยังเฉยๆ ไม่ต้องทำใหม่ทั้งหมด ไล่ลงไปดูว่าฐานข้อไหนยังไม่แน่น แล้วแก้ข้อนั้น",
+  trace: "คนลองแล้วยังไม่อยากใช้ต่อ ไม่ต้องทำใหม่ทั้งหมด ไล่ลงไปดูว่าฐานข้อไหนยังไม่แน่น แล้วแก้ข้อนั้น",
   back: "งานที่ทำไว้ยังอยู่ครบ",
   confirmed: "พี่เห็นด้วย",
   questioned: "พี่ยังไม่แน่ใจ",

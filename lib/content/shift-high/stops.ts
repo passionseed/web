@@ -74,7 +74,7 @@ export const STOPS: Stop[] = [
     question: "เปิดใช้ได้จริงไหม", // DRAFT: Big rewrites
     checks: [
       "มีลิงก์ที่คนอื่นเปิดเองได้ โดยทีมไม่ต้องช่วย", // DRAFT: Big rewrites
-      "คนนอกทีมที่เพิ่งเคยเห็น ใช้งานหลักได้จนจบ", // DRAFT: Big rewrites
+      "คนนอกทีมที่เพิ่งเคยเห็น ใช้งานหลักได้จนจบ และได้ผลตรงกับของจริง", // DRAFT: Big rewrites
     ],
     seed: {
       now: "สั่ง AI สร้างแค่งานหลักอย่างเดียวก่อน แล้วส่งลิงก์ให้คนนอกทีมลองกด 1 คน", // DRAFT: Big rewrites

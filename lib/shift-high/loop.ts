@@ -46,6 +46,10 @@ export type Send = {
   /** Set when the work strengthens an earlier block. The ship stays where it is. */
   block: BlockId | null;
   reaction: Reaction;
+  /** What people did or said when they tried it, in the team's words. Null: nobody tried it. */
+  happened: string | null;
+  /** Who this is for, asked afresh with every answer, so a change of mind (or a mismatch) shows. */
+  forWho: string;
   at: string;
   /** The words of what the team circled on its board. */
   work: string[];
@@ -147,7 +151,7 @@ export function weakPoint(team: LoopTeam): { block: Block; path: Block[] | null 
   return { block: picked ?? fix, path };
 }
 
-export function sendWork(team: LoopTeam, input: Pick<Send, "work" | "board" | "changed" | "help" | "reaction" | "answer"> & { done: Done }, at: string): LoopTeam {
+export function sendWork(team: LoopTeam, input: Pick<Send, "work" | "board" | "changed" | "help" | "reaction" | "happened" | "forWho" | "answer"> & { done: Done }, at: string): LoopTeam {
   const { done, ...rest } = input;
   const stop = workStop(team);
   const wentBack = stop < team.stop;
@@ -245,6 +249,11 @@ export function openSlots(now: string, taken: readonly Slot[], students: number,
 
 export function dayLabel(at: string): string {
   return new Date(at).toLocaleDateString("th-TH", { weekday: "long", day: "numeric", month: "short", timeZone: "Asia/Bangkok" });
+}
+
+/** "19 ม.ค." */
+export function shortDay(at: string): string {
+  return new Date(at).toLocaleDateString("th-TH", { day: "numeric", month: "short", timeZone: "Asia/Bangkok" });
 }
 
 export function slotLabel(slot: Slot): string {

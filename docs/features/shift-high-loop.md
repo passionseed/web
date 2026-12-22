@@ -58,13 +58,19 @@ Tested by giving fresh readers only the page (22 Dec). They explained the weak b
 page told them what to think and hid the team's work. So the page now goes from facts to suggestion:
 
 1. What the team asks for, where it is, whether the last one thing was done, the next talk.
-2. The product (a picture and a link), how people took it, and the board part the team sent, readable in place.
-3. What the team says about each block, with the level it chose. Nothing is marked as weak here.
-4. "อาจลองเช็ก": the block `weakPoint` picks. It reads only the levels, so it can be wrong, and says so.
+2. The product (a picture and a link), what people did or said in the team's words, and the board part
+   the team sent, readable in place.
+3. Who the team said it is for, in every answer, side by side with dates (`Send.forWho`, asked afresh with
+   each send). Answers can each read fine and still be for different people. The page never says so.
+4. What the team says about each block, with the level it chose. Under it, one quiet line with the block
+   `weakPoint` picks. It reads only the levels, so it can be wrong, and says so.
 5. After the talk, the note. The mentor picks the riskiest block; nothing is chosen for them. The pick then
    goes before the page's own suggestion, for the team too, until the team sends again.
 
-Team จ is there to test this: the page suggests one block, the evidence points at another.
+"It works" (stop 4 and its block) means people finish the main task **and** what they get is right.
+
+Team จ tests a wrong suggestion: a fresh reader (22 Dec) rejected it from the evidence. Team ฉ shows answers
+that are for different people.
 
 Content: `lib/content/shift-high/stops.ts` (stops) and `stop-guide.ts` (lesson, activity, frame, mentor
 guide). Stop 7 has no fitting lesson yet. Stop 6 reuses the stop 1 lesson. The stop 5 lesson covers
@@ -91,7 +97,7 @@ Elemental, as patterns for the real version (no Elemental code runs in this prev
 Build order. Each database step needs Big's go.
 
 1. **Stops in the database**: see `shift-high-seven-stops.md` (new `stop` columns, never reusing `station`).
-2. **Submissions**: the circled elements are already saved (`elements`), so the brief can draw them. Add `changed_mind`, `help_wanted`, `answer` (to the last note's question), `last_thing` and `last_thing_done`
+2. **Submissions**: the circled elements are already saved (`elements`), so the brief can draw them. Add `for_who`, `happened`, `changed_mind`, `help_wanted`, `answer` (to the last note's question), `last_thing` and `last_thing_done`
    (yes, partly, no) to `shift_high_submissions`. Rework `shift_high_submit` to move the team on.
 3. **Notes**: new table `shift_high_team_notes` (team, stop, submission, mentor, four lines with length
    checks, two "seen" flags, created_at), plus `shift_high_team_note_reads` for the unread dot. RLS on,

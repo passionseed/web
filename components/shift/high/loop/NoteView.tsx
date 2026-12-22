@@ -8,18 +8,19 @@ import c from "./mentor/mentor.module.css";
 import { verdictsAt } from "./mentor/verdictsAt";
 
 const LINES = ["saw", "better", "question", "oneThing"] as const;
+export type NoteLine = (typeof LINES)[number];
 
 /**
  * A mentor's four lines, the same for the team and for the next mentor. With the team's foundation it
- * also shows the verdicts given together with the note.
+ * also shows the verdicts given together with the note. `hide` leaves out lines the page shows elsewhere.
  */
-export function NoteView({ note, foundation }: { note: Note; foundation?: Foundation }) {
+export function NoteView({ note, foundation, hide = [] }: { note: Note; foundation?: Foundation; hide?: readonly NoteLine[] }) {
   const verdicts = foundation ? verdictsAt(foundation, note.at) : [];
   return (
     <article className={s.note}>
       <p className={s.soft}>{`${note.mentor} · ${dayLabel(note.at)} · สถานี ${note.stop}`}</p>
       <dl>
-        {LINES.map((key) => (
+        {LINES.filter((key) => !hide.includes(key)).map((key) => (
           <div key={key}>
             <dt>{NOTE_LINES[key].label}</dt>
             <dd>{note[key]}</dd>

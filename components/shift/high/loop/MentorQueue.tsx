@@ -3,7 +3,7 @@
 import Link from "next/link";
 
 import m from "@/components/shift/high/map/map.module.css";
-import { type LoopTeam, mentorQueue, slotLabel, unanswered, weakPoint } from "@/lib/shift-high/loop";
+import { type LoopTeam, mentorQueue, slotLabel, unanswered } from "@/lib/shift-high/loop";
 import { LOOP_ROUTES } from "@/lib/shift-high/loopRoutes";
 
 import s from "./loop.module.css";
@@ -32,8 +32,6 @@ export function MentorQueue() {
                 <b>{team.name}</b>
                 <span data-stuck={team.stuck ? "true" : undefined}>{why(team)}</span>
                 <span className={s.soft}>{`สถานี ${team.stop} จาก 7`}</span>
-                {/* DRAFT */}
-                <span className={s.soft}>{`อาจลองเช็ก: ${weakPoint(team).block.name}`}</span>
                 {help && <p>{`ขอให้ช่วย: ${help}`}</p>}
               </Link>
             </li>
