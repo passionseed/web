@@ -5,48 +5,53 @@ import { deadlineLine } from "../applyClock";
 /** 10:00 in Bangkok on that day. */
 const bkk = (iso: string) => new Date(`${iso}T03:00:00Z`);
 
+/** Two ways in with the New Year week off, as planned before 21 December 2026. Kept to test those rules. */
+const TWO_STARTS = {
+  ...RFW,
+  startsOn: "2026-12-21",
+  secondStartsOn: "2027-01-04",
+  cancelledOn: [],
+  holidayFrom: "2026-12-28",
+  holidayTo: "2027-01-03",
+};
+const sessions = (weeks: NonNullable<ReturnType<typeof buildCalendar>>) =>
+  weeks.flatMap((w) => w.days).filter((d) => d.kind === "session").map((d) => d.iso);
+
 describe("buildCalendar", () => {
   const weeks = buildCalendar()!;
 
   it("runs Monday-first from the first start week to the Demo Day week", () => {
-    expect(weeks).toHaveLength(7);
-    expect(weeks[0].days[0].iso).toBe("2026-12-21");
-    expect(weeks[6].days[6].iso).toBe("2027-02-07");
+    expect(weeks).toHaveLength(5);
+    expect(weeks[0].days[0]).toMatchObject({ iso: "2027-01-04", isStart: true, kind: "session" });
+    expect(weeks[4].days[5]).toMatchObject({ iso: "2027-02-06", kind: "demo" });
+    expect(weeks[4].days[6].iso).toBe("2027-02-07");
   });
 
-  it("meets Monday, Wednesday and Saturday: 3 sessions before New Year, 11 from 4 January, none in the TGAT/TPAT pause", () => {
-    expect(sessionCount(weeks)).toBe(14);
-    expect(weeks[0].days.filter((d) => d.kind === "session").map((d) => d.iso)).toEqual(["2026-12-21", "2026-12-23", "2026-12-26"]);
-    expect(sessionsLineTh(weeks)).toBe("เริ่ม 21 ธ.ค. 14 ครั้ง เริ่ม 4 ม.ค. 11 ครั้ง");
-    expect(weeks[6].isBreak).toBe(true);
-    expect(weeks[6].days.every((d) => d.kind !== "session")).toBe(true);
+  it("meets Monday, Wednesday and Saturday, 11 times, none in the TGAT/TPAT pause", () => {
+    expect(sessionCount(weeks)).toBe(11);
+    expect(sessions(weeks).slice(0, 3)).toEqual(["2027-01-04", "2027-01-06", "2027-01-09"]);
+    expect(sessionsLineTh(weeks)).toBe("11 ครั้ง");
+    expect(weeks[4].isBreak).toBe(true);
     // Exam days, 30 January to 1 February, stay free.
     const exams = weeks.flatMap((w) => w.days).filter((d) => d.iso >= "2027-01-30" && d.iso <= "2027-02-01");
     expect(exams.map((d) => d.kind)).toEqual(["break", "break", "break"]);
   });
 
-  it("takes the New Year week off, apart from the TGAT/TPAT pause", () => {
-    expect(weeks[1].isHoliday).toBe(true);
-    expect(weeks[1].isBreak).toBe(false);
-    expect(weeks[1].days.every((d) => d.kind === "break")).toBe(true);
-    expect(weeks.filter((w) => w.isHoliday)).toHaveLength(1);
-    expect(weeks[6].isHoliday).toBe(false);
+  it("has no session on 23 or 26 December, even if the round had started before them", () => {
+    const early = buildCalendar({ ...TWO_STARTS, cancelledOn: RFW.cancelledOn })!;
+    expect(sessions(early).slice(0, 2)).toEqual(["2026-12-21", "2027-01-04"]);
   });
 
-  it("marks both starts and Demo Day", () => {
-    expect(weeks[0].days[0]).toMatchObject({ iso: "2026-12-21", isStart: true, kind: "session" });
-    expect(weeks[2].days[0]).toMatchObject({ iso: "2027-01-04", isStart: true, kind: "session" });
-    expect(weeks[6].days[5]).toMatchObject({ iso: "2027-02-06", kind: "demo" });
-  });
-
-  it("counts one start alone when there is no second", () => {
-    const one = { ...RFW, startsOn: "2027-01-04", secondStartsOn: null, holidayFrom: null, holidayTo: null };
-    const w = buildCalendar(one)!;
-    expect(sessionsLineTh(w, one)).toBe("11 ครั้ง");
+  it("can hold two starts and a holiday week", () => {
+    const two = buildCalendar(TWO_STARTS)!;
+    expect(sessionsLineTh(two, TWO_STARTS)).toBe("เริ่ม 21 ธ.ค. 14 ครั้ง เริ่ม 4 ม.ค. 11 ครั้ง");
+    expect(two.map((w) => w.isHoliday)).toEqual([false, true, false, false, false, false, false]);
+    expect(two[1].days.every((d) => d.kind === "break")).toBe(true);
+    expect(two[2].days[0].isStart).toBe(true);
   });
 
   it("names the months it spans in Buddhist-era years", () => {
-    expect(monthRange(weeks)).toBe("ธ.ค. 2569 ถึง ก.พ. 2570");
+    expect(monthRange(weeks)).toBe("ม.ค. 2570 ถึง ก.พ. 2570");
   });
 
   it("is hidden while a date is unknown", () => {
