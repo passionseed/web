@@ -2,7 +2,6 @@
 
 import { MainNav } from "@/components/main-nav";
 import { UserNav } from "@/components/user-nav";
-// import { LavaFooter } from "@/components/lava-footer";
 import { Button } from "@/components/ui/button";
 import { createClient } from "@/utils/supabase/client";
 import { usePathname } from "next/navigation";

@@ -302,7 +302,7 @@ export function contrastRatio(a: string, b: string): number {
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
 }
 
-/** What the pay page's team row needs (components/hackathon/elemental/team-style/TeamStyleRow.tsx). */
+/** What the pay page's team row needs (the team style row on the pay page). */
 export type TeamStyleCardData = {
   /** This team's row key on the board (lib/hackathon/elemental/team-style-board.ts). */
   key: string;
