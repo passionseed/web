@@ -1,3 +1,4 @@
+import { DEMO_DAY_PHOTOS, type DemoDayPhoto } from "@/components/hackathon/elemental/gallery/demo-day-photos";
 import { ELEMENT_CHAPTERS, type ElementKey } from "@/components/hackathon/elemental/media";
 
 /**
@@ -129,6 +130,25 @@ export function winnerColor(winner: HomeWinner): string {
  * photo removed there (a parent changed their mind) disappears here too.
  */
 export const HOME_PHOTO_IDS: readonly string[] = ["01", "02", "05", "08", "07", "11", "09", "12"];
+
+/** Photos that can fill the first screen, best first, each with the team in it (HomeWinner.image). */
+const HERO_SHOTS = [
+  { photo: "07", winner: "watthudip" },
+  { photo: "05", winner: "lungsure" },
+];
+
+/** The first hero photo whose photo and project are both still public. */
+export function pickHeroShot(
+  winners: readonly HomeWinner[],
+  photos: readonly DemoDayPhoto[] = DEMO_DAY_PHOTOS,
+): { photo: DemoDayPhoto; winner: HomeWinner } | null {
+  for (const shot of HERO_SHOTS) {
+    const photo = photos.find((p) => p.id === shot.photo);
+    const winner = winners.find((w) => w.image === shot.winner);
+    if (photo && winner) return { photo, winner };
+  }
+  return null;
+}
 
 export interface HomeGallery {
   winners: readonly HomeWinner[];

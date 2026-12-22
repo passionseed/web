@@ -200,7 +200,7 @@ body:has([data-site-chrome]) .site-header {
   border-radius: 999px;
 }
 
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   .site-glass-circle {
     display: none;
   }
@@ -228,7 +228,7 @@ body:has([data-site-chrome]) .site-header {
     transform 0.18s var(--site-press),
     background-color 0.18s;
 }
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   .site-nav-rocket {
     display: inline-flex;
   }
