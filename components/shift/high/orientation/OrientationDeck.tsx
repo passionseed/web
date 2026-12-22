@@ -4,12 +4,13 @@ import Image from "next/image";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
 import { Wordmark } from "@/components/brand/Wordmark";
-import { RFW } from "@/components/request-for-winners/facts";
 import { Body, BodyDefs } from "@/components/shift/high/map/Bodies";
 import m from "@/components/shift/high/map/map.module.css";
 import { SkyDefs } from "@/components/shift/high/map/SkyScene";
 import { ShipUse } from "@/components/shift/high/map/shipArt";
+import { formatThaiDate } from "@/lib/content/shift-cohort";
 
+import { BUTTONS, DEMO_DAY_ON, DEMO_DAY_TH, FIRST_CLASS_ON, HELP, longDayTh, TASK } from "./content";
 import d from "./deck.module.css";
 import { deckThai } from "./fonts";
 
@@ -28,15 +29,6 @@ const MUTED = "rgba(255,255,255,0.62)";
 const DANGER = "#ff6b5b";
 
 const LOOP = ["คุยกับคนจริง", "สร้างแค่ชิ้นเล็กๆ", "ให้เขาลองใช้", "ดูตัวเลข 1 ตัว", "ปรับ แล้ววนใหม่"];
-
-/** What the team helps with. Mentor and framework lines are the SHIFT High page's own facts. */
-const HELP: { title: string; body?: string }[] = [
-  { title: "หาเพื่อนร่วมทีม", body: "ขาดคนเขียนโค้ด ออกแบบ หรือขาย บอกพี่ เราช่วยหาให้" },
-  { title: "หาพาร์ทเนอร์", body: "คนหรือองค์กรที่จะลองของเราจริง เราช่วยหาและแนะนำให้" },
-  ...(RFW.helpTh ?? []).slice(0, 2).map((h) => ({ title: h.title, body: h.body })),
-  { title: "หา VC และช่วยหาทุน", body: "ร่วมกับพาร์ทเนอร์ Micro Group: Sakol, CSII และอีกหลายที่" },
-  { title: "กิจกรรมและ resource อื่นๆ" },
-];
 
 const REDUCE = "(prefers-reduced-motion: reduce)";
 
@@ -241,7 +233,7 @@ const SLIDES: { id: string; body: ReactNode }[] = [
             <h1 className="mt-[4vh] text-[clamp(3rem,7.4vw,7rem)] font-semibold leading-[1.1]">SHIFT High รอบ 1</h1>
             <Line>ปฐมนิเทศ · จันทร์ 21 ธ.ค.</Line>
             <Line muted>
-              เริ่มลุยจริง <Hi>จันทร์ 4 ม.ค.</Hi>
+              เริ่มลุยจริง <Hi>{FIRST_CLASS_ON && longDayTh(FIRST_CLASS_ON)}</Hi>
             </Line>
           </>
         }
@@ -307,13 +299,13 @@ const SLIDES: { id: string; body: ReactNode }[] = [
                   คนหนึ่งเปิด <Hi className="whitespace-nowrap">passionseed.org/shift-high/team</Hi>
                 </>,
                 <>
-                  ใส่ชื่อทีม กับโปรเจกต์ 1 บรรทัด แล้วกด <Hi>สร้างทีม</Hi>
+                  ใส่ชื่อทีม กับโปรเจกต์ 1 บรรทัด แล้วกด <Hi>{BUTTONS.create}</Hi>
                 </>,
                 <>
-                  กด <Hi>ก๊อปลิงก์ชวนเพื่อนเข้าทีม</Hi> ส่งในห้องทีมใน Discord
+                  กด <Hi>{BUTTONS.invite}</Hi> ส่งในห้องทีมใน Discord
                 </>,
                 <>
-                  เพื่อนเปิดลิงก์ ล็อกอิน แล้วกด <Hi>เข้าทีมนี้</Hi>
+                  เพื่อนเปิดลิงก์ ล็อกอิน แล้วกด <Hi>{BUTTONS.join}</Hi>
                 </>,
               ]}
             />
@@ -334,7 +326,7 @@ const SLIDES: { id: string; body: ReactNode }[] = [
             <Steps
               items={[
                 <>
-                  หน้าทีม กด <Hi>เปิดไวท์บอร์ดทีม</Hi>
+                  หน้าทีม กด <Hi>{BUTTONS.board}</Hi>
                 </>,
                 <>
                   แถบบนสุดบอกสถานีของทีม <Hi>สถานี 1 · ปัญหาคืออะไร</Hi>
@@ -449,11 +441,11 @@ const SLIDES: { id: string; body: ReactNode }[] = [
         <Steps
           items={[
             <>
-              <Hi>จ. 4 ม.ค.</Hi> เริ่มลุยจริง
+              <Hi>{FIRST_CLASS_ON && formatThaiDate(FIRST_CLASS_ON)}</Hi> เริ่มลุยจริง
             </>,
             "30 ม.ค. ถึง 1 ก.พ. พักสอบ TGAT/TPAT",
             <>
-              <Hi>ส. 6 ก.พ.</Hi> Demo Day: ของใช้ได้จริง และมีหลักฐานจากคนจริง
+              <Hi>{DEMO_DAY_ON && formatThaiDate(DEMO_DAY_ON)}</Hi> Demo Day: {DEMO_DAY_TH}
             </>,
           ]}
         />
@@ -464,11 +456,11 @@ const SLIDES: { id: string; body: ReactNode }[] = [
     id: "homework",
     body: (
       <>
-        <Line muted>ก่อนเจอกัน 4 ม.ค.</Line>
+        <Line muted>ก่อนเจอกัน {FIRST_CLASS_ON && formatThaiDate(FIRST_CLASS_ON, false)}</Line>
         <Big>
-          คุยกับคนจริง <Hi>3 คน</Hi>
+          คุยกับคนจริง <Hi>{TASK.people} คน</Hi>
         </Big>
-        <Line>จดคำพูดของเขามาตรงๆ ไม่ต้องสรุปให้สวย</Line>
+        <Line>{TASK.note}</Line>
       </>
     ),
   },
