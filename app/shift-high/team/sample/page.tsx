@@ -11,6 +11,7 @@ import { Flight } from "@/components/shift/high/team/Flight";
 import { JoinTeamButton } from "@/components/shift/high/team/JoinTeamButton";
 import s from "@/components/shift/high/team/team.module.css";
 import { TeamView } from "@/components/shift/high/team/TeamView";
+import { demoPagesAllowed } from "@/lib/hackathon/elemental/demo-gate";
 import { rocketColors } from "@/lib/shift-high/rocket";
 import type { Submission, Team } from "@/lib/shift-high/teams";
 
@@ -88,10 +89,10 @@ function Sample({ state }: { state: State }) {
 
 /**
  * The team pages with a made-up team, for looking at them on a PR preview. Previews run without the
- * service role key, so the real pages can't load there. Where the key exists (the live site), this is a 404.
+ * service role key, so the real pages can't load there. 404 on production and staging.
  */
 export default async function Page({ searchParams }: { searchParams: Promise<{ state?: string }> }) {
-  if (process.env.SUPABASE_SERVICE_ROLE_KEY) notFound();
+  if (!demoPagesAllowed()) notFound();
   const { state } = await searchParams;
   const current: State = state && Object.hasOwn(STATES, state) ? (state as State) : "alone";
   return (
