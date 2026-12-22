@@ -1,19 +1,12 @@
 import Link from "next/link";
 
 import { type Block, FOUNDATION_COPY, LEVEL_COPY } from "@/lib/content/shift-high/blocks";
-import { type BlockState, type Foundation, riskiest, traceBack } from "@/lib/shift-high/foundation";
-import { lastSend, type LoopTeam, poorReaction } from "@/lib/shift-high/loop";
+import type { BlockState, Foundation } from "@/lib/shift-high/foundation";
+import { type LoopTeam, weakPoint } from "@/lib/shift-high/loop";
 import { LOOP_ROUTES } from "@/lib/shift-high/loopRoutes";
 
 import f from "./foundation.module.css";
 import s from "./loop.module.css";
-
-/** The one block to look at: after a poor reaction the one the trace back finds, otherwise the riskiest. */
-export function blockToFix(team: LoopTeam): { block: Block; path: Block[] | null } {
-  if (!poorReaction(lastSend(team)?.reaction)) return { block: riskiest(team.foundation, team.stop), path: null };
-  const trace = traceBack(team.foundation, team.stop);
-  return { block: trace.fix, path: trace.path };
-}
 
 /** "ได้ยินจากคนจริง", with the mentor's doubt when there is one: that is what makes a block count as a guess. */
 export function levelLine({ level, verdict }: BlockState): string {
@@ -37,7 +30,7 @@ export function TracePath({ path, fix, state, compact }: { path: Block[]; fix: B
 
 /** Compact: the block to look at and what it stands on. Needs SHIFT High's night colours (map.module.css .page). */
 export function RiskiestBlock({ team }: { team: LoopTeam }) {
-  const { block, path } = blockToFix(team);
+  const { block, path } = weakPoint(team);
   const state = team.foundation[block.id];
   return (
     <section className={f.risk} aria-label={FOUNDATION_COPY.title}>

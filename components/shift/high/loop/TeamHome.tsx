@@ -42,7 +42,7 @@ export function TeamHome() {
           {note && (
             <section className={t.section}>
               <h2 className={t.h}>โน้ตล่าสุดจากพี่</h2>
-              <NoteView note={note} />
+              <NoteView note={note} foundation={team.foundation} />
             </section>
           )}
         </div>

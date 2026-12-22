@@ -1,17 +1,16 @@
 import { FOUNDATION_COPY, LEVEL_COPY } from "@/lib/content/shift-high/blocks";
-import type { Foundation } from "@/lib/shift-high/foundation";
-import { dayLabel, type Reaction } from "@/lib/shift-high/loop";
+import { dayLabel, lastSend, type LoopTeam, type Reaction, weakPoint } from "@/lib/shift-high/loop";
 
 import c from "./mentor.module.css";
-import type { Weakest } from "./weakest";
 
 // DRAFT Thai, all of it, until Big rewrites it.
 const REACTION: Partial<Record<Reaction, string>> = { lukewarm: "คนลองแล้วยังเฉยๆ", bad: "คนลองแล้วไม่ชอบ" };
 
 /** The first thing on the brief: the weakest block, what the team points at, and what to ask. */
-export function WeakestCard({ weakest, foundation }: { weakest: Weakest; foundation: Foundation }) {
-  const { block, poor } = weakest;
-  const { level, evidence, verdict } = foundation[block.id];
+export function WeakestCard({ team }: { team: LoopTeam }) {
+  const { block, path } = weakPoint(team);
+  const send = lastSend(team);
+  const { level, evidence, verdict } = team.foundation[block.id];
   return (
     <section className={c.card} aria-labelledby="weakest-title">
       <h2 id="weakest-title">{`เสี่ยงสุดตอนนี้: ${block.name}`}</h2>
@@ -36,11 +35,11 @@ export function WeakestCard({ weakest, foundation }: { weakest: Weakest; foundat
           <dd className={c.ask}>{block.ask}</dd>
         </div>
       </dl>
-      {poor && (
+      {send && path && (
         <div className={c.trace}>
-          <p>{`${REACTION[poor.send.reaction]} (${dayLabel(poor.send.at)}) ไล่จากของที่สร้างลงไปหาฐาน`}</p>
+          <p>{`${REACTION[send.reaction]} (${dayLabel(send.at)}) ไล่จากของที่สร้างลงไปหาฐาน`}</p>
           <ol aria-label="ไล่จากของที่สร้างลงไปหาฐาน">
-            {poor.path.map((step) => (
+            {path.map((step) => (
               <li key={step.id} aria-current={step.id === block.id ? "true" : undefined}>
                 {step.name}
               </li>

@@ -3,12 +3,11 @@
 import Link from "next/link";
 
 import m from "@/components/shift/high/map/map.module.css";
-import { type LoopTeam, mentorQueue, slotLabel, unanswered } from "@/lib/shift-high/loop";
+import { type LoopTeam, mentorQueue, slotLabel, unanswered, weakPoint } from "@/lib/shift-high/loop";
 import { LOOP_ROUTES } from "@/lib/shift-high/loopRoutes";
 
 import s from "./loop.module.css";
 import { useLoop } from "./LoopProvider";
-import { weakestOf } from "./mentor/weakest";
 
 function why(team: LoopTeam): string {
   if (team.stuck) return "อยู่ในหลุมดำ ขอให้พี่เข้าไปช่วย";
@@ -34,7 +33,7 @@ export function MentorQueue() {
                 <span data-stuck={team.stuck ? "true" : undefined}>{why(team)}</span>
                 <span className={s.soft}>{`สถานี ${team.stop} จาก 7`}</span>
                 {/* DRAFT */}
-                <span className={s.soft}>{`ฐานที่เสี่ยงสุด: ${weakestOf(team).block.name}`}</span>
+                <span className={s.soft}>{`ฐานที่เสี่ยงสุด: ${weakPoint(team).block.name}`}</span>
                 {help && <p>{`ขอให้ช่วย: ${help}`}</p>}
               </Link>
             </li>

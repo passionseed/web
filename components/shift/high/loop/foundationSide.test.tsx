@@ -2,12 +2,13 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 
 import { EMPTY_BLOCK, foundation } from "@/lib/shift-high/foundation";
+import { weakPoint } from "@/lib/shift-high/loop";
 import { SAMPLE_TEAMS } from "@/lib/shift-high/loopSample";
 
 import { changesBlock, draftOf, lacksEvidence } from "./BlockFields";
 import { FoundationCheck } from "./FoundationCheck";
 import { LoopProvider } from "./LoopProvider";
-import { blockToFix, RiskiestBlock } from "./RiskiestBlock";
+import { RiskiestBlock } from "./RiskiestBlock";
 import { SendWork } from "./SendWork";
 
 jest.mock("next/navigation", () => ({ useRouter: () => ({ push: jest.fn() }), usePathname: () => "/shift-high/loop" }));
@@ -26,9 +27,9 @@ describe("loop team side", () => {
   });
 
   it("traces back after a poor reaction, otherwise shows the riskiest block", () => {
-    expect(blockToFix(teamA).block.id).toBe("who");
-    expect(blockToFix(teamA).path?.map((b) => b.id)).toEqual(["used", "works", "promise", "today", "problem", "who"]);
-    expect(blockToFix({ ...teamA, sends: [], foundation: foundation() }).path).toBeNull();
+    expect(weakPoint(teamA).block.id).toBe("who");
+    expect(weakPoint(teamA).path?.map((b) => b.id)).toEqual(["used", "works", "promise", "today", "problem", "who"]);
+    expect(weakPoint({ ...teamA, sends: [], foundation: foundation() }).path).toBeNull();
     render(<RiskiestBlock team={teamA} />);
     expect(screen.getByRole("link").getAttribute("href")).toBe("/shift-high/loop/foundation?block=who");
   });

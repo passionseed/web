@@ -5,7 +5,7 @@ import { dayLabel, type Note } from "@/lib/shift-high/loop";
 
 import s from "./loop.module.css";
 import c from "./mentor/mentor.module.css";
-import { verdictsAt } from "./mentor/weakest";
+import { verdictsAt } from "./mentor/verdictsAt";
 
 const LINES = ["saw", "better", "question", "oneThing"] as const;
 

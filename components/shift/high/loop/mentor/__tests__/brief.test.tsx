@@ -4,9 +4,8 @@ import { LoopProvider } from "@/components/shift/high/loop/LoopProvider";
 import { MentorQueue } from "@/components/shift/high/loop/MentorQueue";
 import { TeamBrief } from "@/components/shift/high/loop/TeamBrief";
 import { blockById } from "@/lib/content/shift-high/blocks";
+import { weakPoint } from "@/lib/shift-high/loop";
 import { SAMPLE_TEAMS } from "@/lib/shift-high/loopSample";
-
-import { weakestOf } from "../weakest";
 
 const teamOf = (id: string) => SAMPLE_TEAMS.find((team) => team.id === id)!;
 const open = (id: string) =>
@@ -25,13 +24,13 @@ beforeAll(() => {
 
 describe("the mentor's brief", () => {
   it("traces a poor reaction from the product down to the weak root", () => {
-    const { block, poor } = weakestOf(teamOf("b"));
+    const { block, path } = weakPoint(teamOf("b"));
     expect(block.id).toBe("who");
-    expect(poor?.path.map((step) => step.id)).toEqual(["used", "works", "promise", "today", "problem", "who"]);
+    expect(path?.map((step) => step.id)).toEqual(["used", "works", "promise", "today", "problem", "who"]);
   });
 
   it("uses the riskiest block when nobody reacted badly", () => {
-    expect(weakestOf(teamOf("d"))).toMatchObject({ block: { id: "today" }, poor: null });
+    expect(weakPoint(teamOf("d"))).toMatchObject({ block: { id: "today" }, path: null });
   });
 
   it("opens with the weakest block, its evidence and the question", () => {

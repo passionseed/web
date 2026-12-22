@@ -6,7 +6,7 @@ import { type FormEvent, useEffect, useRef, useState } from "react";
 import m from "@/components/shift/high/map/map.module.css";
 import { type Block, type BlockId, FOUNDATION_COPY } from "@/lib/content/shift-high/blocks";
 import { type BlockState, reached, setBlock, strength } from "@/lib/shift-high/foundation";
-import type { LoopTeam } from "@/lib/shift-high/loop";
+import { type LoopTeam, weakPoint } from "@/lib/shift-high/loop";
 import { LOOP_ROUTES } from "@/lib/shift-high/loopRoutes";
 import { SAMPLE_BOARD } from "@/lib/shift-high/loopSample";
 
@@ -15,12 +15,12 @@ import f from "./foundation.module.css";
 import s from "./loop.module.css";
 import { useLoop } from "./LoopProvider";
 import { Back } from "./LoopShell";
-import { blockToFix, levelLine, TracePath } from "./RiskiestBlock";
+import { levelLine, TracePath } from "./RiskiestBlock";
 
 /** The team's blocks, roots first, with the one to work on at the top. A weak block never blocks anything. */
 export function FoundationCheck({ open }: { open: BlockId | null }) {
   const { mine: team } = useLoop();
-  const { block: target, path } = blockToFix(team);
+  const { block: target, path } = weakPoint(team);
   return (
     <div className={s.form}>
       <Back href={LOOP_ROUTES.team}>หน้าทีม</Back>

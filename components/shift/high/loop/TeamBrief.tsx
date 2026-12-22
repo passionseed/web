@@ -5,7 +5,7 @@ import { useState } from "react";
 
 import m from "@/components/shift/high/map/map.module.css";
 import { STOPS, STOPS_COPY } from "@/lib/content/shift-high/stops";
-import { dayLabel, type Done, focusOf, lastNote, lastSend, LAST_STOP, type LoopTeam, type Send, slotLabel } from "@/lib/shift-high/loop";
+import { dayLabel, type Done, focusOf, lastNote, lastSend, LAST_STOP, type LoopTeam, type Send, slotLabel, weakPoint } from "@/lib/shift-high/loop";
 import { LOOP_ROUTES } from "@/lib/shift-high/loopRoutes";
 
 import s from "./loop.module.css";
@@ -14,7 +14,6 @@ import { Back } from "./LoopShell";
 import { BlockList } from "./mentor/BlockList";
 import c from "./mentor/mentor.module.css";
 import { StopChecks } from "./mentor/StopChecks";
-import { weakestOf } from "./mentor/weakest";
 import { WeakestCard } from "./mentor/WeakestCard";
 import { NoteForm } from "./NoteForm";
 import { NoteView } from "./NoteView";
@@ -32,7 +31,7 @@ export function TeamBrief({ id }: { id: string }) {
   const stop = send?.stop ?? team.stop;
   const older = team.notes.slice(0, -1).reverse();
   const note = lastNote(team);
-  const weakest = weakestOf(team);
+  const { block: weakest } = weakPoint(team);
 
   if (saved) {
     return (
@@ -57,10 +56,10 @@ export function TeamBrief({ id }: { id: string }) {
       <Back href={LOOP_ROUTES.queue}>ทีมที่รอพี่</Back>
       <h1 className={m.title}>{team.name}</h1>
       <p className={s.goal}>{team.goal}</p>
-      <WeakestCard weakest={weakest} foundation={team.foundation} />
+      <WeakestCard team={team} />
       <Summary team={team} send={send} />
       {send && <Work send={send} />}
-      <BlockList foundation={team.foundation} stop={team.stop} weakest={weakest.block.id} />
+      <BlockList foundation={team.foundation} stop={team.stop} weakest={weakest.id} />
       <StopChecks stop={stop} />
 
       <section className={s.step}>
@@ -77,7 +76,7 @@ export function TeamBrief({ id }: { id: string }) {
       </section>
 
       {/* The key restarts the form's starting block when the weakest one changes. */}
-      <NoteForm key={weakest.block.id} team={team} stop={stop} weakest={weakest.block} onSaved={() => setSaved(true)} />
+      <NoteForm key={weakest.id} team={team} stop={stop} weakest={weakest} onSaved={() => setSaved(true)} />
     </div>
   );
 }

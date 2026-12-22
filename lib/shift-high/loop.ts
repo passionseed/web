@@ -3,10 +3,10 @@
  * PREVIEW ONLY for now (/shift-high/loop, made-up teams). What the real version needs:
  * docs/features/shift-high-loop.md.
  */
-import { blockById, type BlockId } from "@/lib/content/shift-high/blocks";
+import { type Block, blockById, type BlockId } from "@/lib/content/shift-high/blocks";
 import { STOPS } from "@/lib/content/shift-high/stops";
 
-import { type Foundation, judgeBlock, type Verdict } from "./foundation";
+import { type Foundation, judgeBlock, riskiest, traceBack, type Verdict } from "./foundation";
 
 /**
  * Stops where the ship waits for a mentor's yes. Everywhere else the team moves on the moment it
@@ -121,6 +121,16 @@ export function workStop(team: LoopTeam): number {
 
 /** Whether people's reaction says to look at the foundation rather than build more. */
 export const poorReaction = (reaction: Reaction | undefined): boolean => reaction === "lukewarm" || reaction === "bad";
+
+/**
+ * The one block to look at, the same for the team and its mentor: the riskiest, or after a poor
+ * reaction the one found by walking down from the product (`path`) to the roots.
+ */
+export function weakPoint(team: LoopTeam): { block: Block; path: Block[] | null } {
+  if (!poorReaction(lastSend(team)?.reaction)) return { block: riskiest(team.foundation, team.stop), path: null };
+  const { path, fix } = traceBack(team.foundation, team.stop);
+  return { block: fix, path };
+}
 
 export function sendWork(team: LoopTeam, input: Pick<Send, "work" | "changed" | "help" | "reaction"> & { done: Done }, at: string): LoopTeam {
   const { done, ...rest } = input;
