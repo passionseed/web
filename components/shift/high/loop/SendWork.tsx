@@ -5,12 +5,15 @@ import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 
 import m from "@/components/shift/high/map/map.module.css";
+import { blockById } from "@/lib/content/shift-high/blocks";
 import { STOPS, STOPS_COPY } from "@/lib/content/shift-high/stops";
-import { type Done, LINE_MAX, nextStep, sendWork, workStop } from "@/lib/shift-high/loop";
+import { setBlock } from "@/lib/shift-high/foundation";
+import { type Done, LINE_MAX, nextStep, type Reaction, sendWork, workStop } from "@/lib/shift-high/loop";
 import { SAMPLE_BOARD } from "@/lib/shift-high/loopSample";
 import { cleanLine } from "@/lib/shift-high/teams";
 import { LOOP_ROUTES } from "@/lib/shift-high/loopRoutes";
 
+import { type BlockDraft, BlockFields, changesBlock, draftOf, evidenceOf, lacksEvidence, NEEDS_EVIDENCE } from "./BlockFields";
 import { LassoBoard } from "./LassoBoard";
 import s from "./loop.module.css";
 import { useLoop } from "./LoopProvider";
@@ -22,28 +25,47 @@ const DONE: { value: Done; label: string }[] = [
   { value: "no", label: "ยังไม่ได้ทำ" },
 ];
 
+/** What people did when they tried it. DRAFT. */
+const REACTIONS: { value: Reaction; label: string }[] = [
+  { value: "good", label: "ชอบ อยากใช้ต่อ" },
+  { value: "lukewarm", label: "เฉยๆ" },
+  { value: "bad", label: "ไม่ชอบ หรือใช้ไม่ได้" },
+  { value: "none", label: "ยังไม่มีใครลอง" },
+];
+
 /** Starters for the help line. The team can change the words. DRAFT. */
 const HELP = ["ช่วยดูว่าเราคิดข้ามอะไรไปไหม", "เลือกไม่ได้ว่าจะทำอะไรก่อน", "หาคนมาลองไม่ได้", "ติดเรื่องเครื่องมือ"];
 
-/** Send work: was the last thing done, circle the work, what changed your mind, what help you want. */
+/** Send work: was the last thing done, how people reacted, circle the work, what changed your mind, what help you want. */
 export function SendWork() {
   const { mine: team, update } = useLoop();
   const router = useRouter();
   const [done, setDone] = useState<Done | null>(null);
+  const [reaction, setReaction] = useState<Reaction | null>(null);
+  // Null until the team touches it, so the fields show what is saved now.
+  const [blockDraft, setBlockDraft] = useState<BlockDraft | null>(null);
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   const [changed, setChanged] = useState("");
   const [help, setHelp] = useState("");
   const [error, setError] = useState<string | null>(null);
   const stop = STOPS[workStop(team) - 1];
+  const block = team.focus?.block ? blockById(team.focus.block) : null;
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const mind = cleanLine(changed, LINE_MAX);
     if (team.focus && !done) return setError("บอกก่อนว่าสิ่งที่ตกลงไว้ทำแล้วหรือยัง ยังไม่ได้ทำก็ส่งได้");
+    if (!reaction) return setError("เลือกว่าคนที่ลองรู้สึกยังไง ถ้ายังไม่มีใครลอง เลือกข้อนั้นได้");
+    if (blockDraft && lacksEvidence(blockDraft)) return setError(NEEDS_EVIDENCE);
     if (picked.size === 0) return setError("วงงานบนบอร์ดก่อนส่ง");
     if (!mind) return setError("เขียนโน้ตว่าอะไรทำให้เปลี่ยนใจ ถ้าไม่เปลี่ยน บอกว่าอะไรยืนยันความคิดเดิม");
     const work = SAMPLE_BOARD.filter((item) => picked.has(item.id)).map((item) => item.text);
-    update(team.id, (old, at) => sendWork(old, { work, changed: mind, help: cleanLine(help, LINE_MAX), reaction: "none", done: done ?? "yes" }, at));
+    const input = { work, changed: mind, help: cleanLine(help, LINE_MAX), reaction, done: done ?? "yes" };
+    update(team.id, (old, at) => {
+      const next = sendWork(old, input, at);
+      if (!block || !blockDraft || !changesBlock(old.foundation[block.id], blockDraft)) return next;
+      return { ...next, foundation: setBlock(next.foundation, block.id, blockDraft.level, evidenceOf(blockDraft)) };
+    });
     router.push(LOOP_ROUTES.book);
   };
 
@@ -80,6 +102,26 @@ export function SendWork() {
             ))}
           </div>
         </fieldset>
+      )}
+
+      {/* DRAFT */}
+      <fieldset className={s.step}>
+        <legend>คนลองแล้วเป็นยังไง</legend>
+        <div className={s.choices}>
+          {REACTIONS.map((item) => (
+            <label key={item.value}>
+              <input type="radio" name="reaction" aria-required="true" checked={reaction === item.value} onChange={() => setReaction(item.value)} />
+              {item.label}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      {block && (
+        <div className={s.step}>
+          {/* DRAFT */}
+          <BlockFields legend={`${block.name}: ตอนนี้แน่นแค่ไหน`} draft={blockDraft ?? draftOf(team.foundation[block.id])} onChange={setBlockDraft} />
+        </div>
       )}
 
       <section className={s.step}>
