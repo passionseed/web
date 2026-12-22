@@ -35,80 +35,11 @@ const checkIsAdmin = async (): Promise<boolean> => {
   }
 };
 
-import { ClassroomError, ClassroomExclusiveMap, ClassroomMapFeature, ClassroomMapFeatureType } from "@/types/classroom";
-
-/**
- * Generates a unique classroom join code
- */
-const generateUniqueJoinCode = async (): Promise<string> => {
-  const supabase = createClient();
-  let attempts = 0;
-  const maxAttempts = 10;
-
-  while (attempts < maxAttempts) {
-    // Generate 6-character alphanumeric code
-    const code = Math.random()
-      .toString(36)
-      .substring(2, 8)
-      .toUpperCase()
-      .replace(/[0O1IL]/g, () => {
-        const chars = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-        return chars[Math.floor(Math.random() * chars.length)];
-      });
-
-    console.log("Generated code:", code);
-    // Check if code already exists - use count to avoid RLS policy issues
-    const { count, error } = await supabase
-      .from("classrooms")
-      .select("*", { count: "exact", head: true })
-      .eq("join_code", code);
-
-    console.log("Join code check:", code, count, error);
-
-    if (!error && count === 0) {
-      // Code doesn't exist, we can use it
-      return code.padEnd(6, "X").substring(0, 6);
-    }
-
-    attempts++;
-  }
-
-  throw new Error(
-    "Failed to generate unique join code after multiple attempts"
-  );
-};
+import { ClassroomError, ClassroomExclusiveMap, } from "@/types/classroom";
 
 // ========================================
 // CLASSROOM-EXCLUSIVE MAPS FUNCTIONS
 // ========================================
-
-/**
- * Update or add a feature to a classroom-exclusive map
- */
-const updateClassroomMapFeature = async (
-  mapId: string,
-  featureType: ClassroomMapFeatureType,
-  featureConfig: Record<string, any> = {},
-  isEnabled: boolean = true
-): Promise<ClassroomMapFeature> => {
-  const supabase = createClient();
-
-  const { data, error } = await supabase.rpc("update_classroom_map_feature", {
-    map_uuid: mapId,
-    feature_type_param: featureType,
-    feature_config_param: featureConfig,
-    is_enabled_param: isEnabled,
-  });
-
-  if (error) {
-    throw new ClassroomError(
-      "UPDATE_FAILED",
-      `Failed to update classroom map feature: ${error.message}`
-    );
-  }
-
-  return data;
-};
 
 /**
  * Convert an existing map to classroom-exclusive

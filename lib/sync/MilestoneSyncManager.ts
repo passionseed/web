@@ -290,4 +290,3 @@ export class MilestoneSyncManager {
     MilestoneSyncManager.instance = null;
   }
 }
-

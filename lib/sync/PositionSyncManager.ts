@@ -301,4 +301,3 @@ export class PositionSyncManager {
     PositionSyncManager.instance = null;
   }
 }
-

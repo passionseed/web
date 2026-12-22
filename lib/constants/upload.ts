@@ -63,7 +63,6 @@ const DANGEROUS_EXTENSIONS = [
   ".rpm",
 ];
 
- // 5 minutes
 export const CHUNK_SIZE = 5 * 1024 * 1024; // 5MB chunks for resumable uploads
 
 /**

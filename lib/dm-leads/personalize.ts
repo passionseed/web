@@ -299,4 +299,3 @@ export async function personalizeMessage(request: PersonalizeRequest): Promise<s
     return template;
   }
 }
-

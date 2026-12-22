@@ -507,4 +507,3 @@ export const PSEED_OUTFIT_SHEET: Readonly<Record<PSeedOutfitId, string>> = {
   "fan-b": "/brand/pseed/outfits/pseed-fan-b-sheet.png",
   "fan-c": "/brand/pseed/outfits/pseed-fan-c-sheet.png",
 };
-

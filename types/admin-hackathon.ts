@@ -116,22 +116,6 @@ export interface Review {
   reviewed_at: string | null;
 }
 
-interface SubmissionRevision {
-  n: number;
-  text_answer: string | null;
-  image_url: string | null;
-  file_urls: string[] | null;
-  submitted_at: string;
-  review: {
-    status: ReviewStatus;
-    score_awarded: number | null;
-    points_possible: number | null;
-    feedback: string;
-    reviewed_by: string | null;
-    reviewed_at: string | null;
-  } | null;
-}
-
 // Activity grouping (used in team submissions)
 export interface ActivityGroup {
   activity_id: string;

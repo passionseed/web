@@ -23,25 +23,6 @@ export interface University {
   updated_at?: string;
 }
 
-export interface UserUniversityTarget {
-  id: string;
-  user_id: string;
-  university_id: string;
-  university?: University; // Joined data
-  priority_rank: 1 | 2 | 3; // Top 3 choices
-  created_at: string;
-  updated_at: string;
-}
-
-export interface UserInterestPriority {
-  id: string;
-  user_id: string;
-  interest_name: string;
-  priority_rank: number; // 1 = highest priority
-  created_at: string;
-  updated_at: string;
-}
-
 export interface SimpleMilestone {
   title: string;
   description: string;
@@ -77,18 +58,6 @@ export interface RecommendedUniversity {
   major: string;
   matchScore: number;
   reasoning: string;
-}
-
-export interface AIRoadmap {
-  id: string;
-  user_id: string;
-  vision_statement: string;
-  top_university_id?: string;
-  top_university?: University; // Joined data
-  primary_interest: string;
-  roadmap_data: SimpleRoadmap;
-  created_at: string;
-  updated_at: string;
 }
 
 // Props for components

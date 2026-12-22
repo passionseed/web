@@ -393,21 +393,3 @@ export const getSubmissionGrade = async (
 
   return data || null;
 };
-
-// Bulk grading utilities
-interface BulkGradeOptions {
-  submissionIds: string[];
-  grade: Grade;
-  comments?: string;
-  rating?: number;
-  pointsAwarded?: number;
-  userId: string;
-}
-
-interface BulkGradeResult {
-  successful: number;
-  failed: number;
-  errors: Array<{ submissionId: string; error: string }>;
-  totalProcessed: number;
-}
-

@@ -19,12 +19,6 @@ class PathLabError extends Error {
   }
 }
 
-class NetworkError extends PathLabError {
-  constructor(message: string) {
-    super(message, 'Network error. Please check your connection.', 'NETWORK_ERROR', 503);
-  }
-}
-
 export class PartialBatchError extends PathLabError {
   constructor(
     message: string,

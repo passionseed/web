@@ -42,12 +42,3 @@ export const FEATURE_FLAGS = {
     10
   ),
 } as const;
-
-/**
- * Check if a feature is enabled
- */
-function isFeatureEnabled(flag: keyof typeof FEATURE_FLAGS): boolean {
-  const value = FEATURE_FLAGS[flag];
-  return typeof value === 'boolean' ? value : true;
-}
-

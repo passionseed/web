@@ -125,4 +125,3 @@ export function SyncRolesButton({ token }: { token: string }) {
     </div>
   );
 }
-

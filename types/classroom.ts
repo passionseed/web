@@ -15,16 +15,6 @@ export interface Classroom {
   updated_at: string; // timestamp with time zone
 }
 
-export interface ClassroomMembership {
-  id: string; // uuid
-  classroom_id: string; // uuid
-  user_id: string; // uuid
-  role: ClassroomRole;
-  joined_at: string; // timestamp with time zone
-}
-
-type ClassroomRole = "student" | "ta" | "instructor";
-
 export interface ClassroomAssignment {
   id: string; // uuid
   classroom_id: string; // uuid
@@ -75,16 +65,6 @@ interface AssignmentGroupMember {
 
 type GroupMemberRole = "leader" | "member";
 
-interface AssignmentGroupAssignment {
-  id: string; // uuid
-  assignment_id: string; // uuid
-  group_id: string; // uuid
-  due_date: string | null; // timestamp with time zone
-  instructions: string | null; // group-specific instructions
-  created_at: string; // timestamp with time zone
-  created_by: string; // uuid
-}
-
 export interface AssignmentGroupWithProgress extends AssignmentGroup {
   members: (AssignmentGroupMember & {
     profiles: {
@@ -119,8 +99,6 @@ export interface AssignmentGroupWithProgress extends AssignmentGroup {
 // CLASSROOM-EXCLUSIVE MAPS TYPES
 // ========================================
 
-type MapType = 'public' | 'private' | 'classroom_exclusive' | 'seed';
-
 export type ClassroomMapFeatureType =
   | 'live_collaboration'
   | 'auto_assessment'
@@ -154,64 +132,6 @@ export interface ClassroomExclusiveMap {
   features: ClassroomMapFeature[];
 }
 
-export interface CreateClassroomMapRequest {
-  title: string;
-  description?: string;
-  initial_features?: {
-    feature_type: ClassroomMapFeatureType;
-    feature_config: Record<string, any>;
-  }[];
-}
-
-export interface UpdateClassroomMapFeatureRequest {
-  feature_type: ClassroomMapFeatureType;
-  feature_config: Record<string, any>;
-  is_enabled: boolean;
-}
-
-export interface GroupGradingSummary {
-  group_id: string;
-  group_name: string;
-  assignment_id: string;
-  assignment_title: string;
-  average_score: number | null;
-  submission_count: number;
-  total_members: number;
-  grading_status: "not_started" | "in_progress" | "completed";
-  graded_submissions: number;
-  due_date: string | null;
-  members: Array<{
-    user_id: string;
-    username: string;
-    full_name: string | null;
-    submission_status: "not_started" | "in_progress" | "submitted" | "graded";
-    score: number | null;
-    last_activity: string | null;
-  }>;
-}
-
-export interface GroupMapProgress {
-  group_id: string;
-  map_id: string;
-  total_nodes: number;
-  completed_nodes: number;
-  average_completion: number;
-  member_progress: Array<{
-    user_id: string;
-    username: string;
-    completed_nodes: number;
-    completion_percentage: number;
-    last_activity: string | null;
-  }>;
-  recent_completions: Array<{
-    node_id: string;
-    node_title: string;
-    completed_by: string;
-    completed_at: string;
-    username: string;
-  }>;
-}
-
 export interface AssignmentEnrollment {
   id: string; // uuid
   assignment_id: string; // uuid
@@ -233,116 +153,9 @@ export type AssignmentStatus =
 
 // New types for classroom-map linking
 
-interface ClassroomMap {
-  id: string; // uuid
-  classroom_id: string; // uuid
-  map_id: string; // uuid
-  added_by: string; // uuid
-  added_at: string; // timestamp with time zone
-  is_active: boolean;
-  display_order: number;
-  notes: string | null;
-}
-
-export interface ClassroomMapWithDetails extends ClassroomMap {
-  map: {
-    id: string;
-    title: string;
-    description: string | null;
-    node_count: number;
-    category: string | null;
-    difficulty_level: number | null;
-  };
-  added_by_user: {
-    id: string;
-    username: string;
-    full_name: string | null;
-  };
-}
-
-interface AvailableMapNode {
-  node_id: string;
-  node_title: string;
-  node_description: string | null;
-  has_content: boolean;
-  has_assessment: boolean;
-  difficulty: number | null;
-  estimated_time: number | null;
-}
-
-export interface AvailableMap {
-  map_id: string;
-  map_title: string;
-  map_description: string | null;
-  nodes: AvailableMapNode[];
-}
-
 // Extended types with relations for UI components
 
-export interface ClassroomWithMembers extends Classroom {
-  members: (ClassroomMembership & {
-    profiles: {
-      id: string;
-      username: string;
-      full_name: string | null;
-      avatar_url: string | null;
-    };
-  })[];
-  member_count: number;
-  student_count: number;
-}
-
-export interface ClassroomWithAssignments extends Classroom {
-  assignments: ClassroomAssignment[];
-  assignment_count: number;
-  active_assignment_count: number;
-}
-
-interface ClassroomWithMaps extends Classroom {
-  linked_maps: ClassroomMapWithDetails[];
-  map_count: number;
-  available_nodes_count: number;
-}
-
-interface AssignmentWithNodes extends ClassroomAssignment {
-  assignment_nodes: (AssignmentNode & {
-    map_nodes: {
-      id: string;
-      title: string;
-      map_id: string;
-      difficulty: number;
-      learning_maps: {
-        id: string;
-        title: string;
-        category: string | null;
-      };
-    };
-  })[];
-  node_count: number;
-  required_node_count: number;
-}
-
 // Request/Response types for API
-
-export interface CreateClassroomRequest {
-  name: string;
-  description?: string;
-  max_students?: number;
-}
-
-export interface CreateClassroomResponse {
-  classroom: Classroom;
-  join_code: string;
-}
-
-export interface JoinClassroomRequest {
-  join_code: string;
-}
-
-export interface JoinClassroomResponse {
-  classroom: Classroom;
-  membership: ClassroomMembership;
-}
 
 export interface CreateAssignmentRequest {
   classroom_id: string;
@@ -356,29 +169,6 @@ export interface CreateAssignmentRequest {
   custom_due_dates?: Record<string, string>; // student_id -> due_date overrides
   auto_enroll?: boolean; // Whether to auto-enroll all classroom students
   auto_assign?: boolean; // Whether this assignment auto-enrolls future students
-}
-
-export interface CreateAssignmentFromMapRequest {
-  classroom_id: string;
-  map_id: string;
-  title: string;
-  description?: string;
-  selected_node_ids?: string[]; // If not provided, uses all nodes from map
-  auto_enroll?: boolean;
-}
-
-export interface LinkMapToClassroomRequest {
-  classroom_id: string;
-  map_id: string;
-  notes?: string;
-}
-
-export interface LinkMapToClassroomResponse {
-  link_id: string;
-  classroom_id: string;
-  map_id: string;
-  display_order: number;
-  added_at: string;
 }
 
 export interface CreateAssignmentResponse {
@@ -414,28 +204,4 @@ export class ClassroomError extends Error {
   }
 }
 
-export class JoinCodeError extends Error {
-  constructor(
-    public code:
-      | "INVALID_CODE"
-      | "EXPIRED_CODE"
-      | "CLASSROOM_FULL"
-      | "ALREADY_MEMBER",
-    message: string
-  ) {
-    super(message);
-    this.name = "JoinCodeError";
-  }
-}
-
 // Constants
-
-export const CLASSROOM_CONSTANTS = {
-  MIN_JOIN_CODE_LENGTH: 6,
-  MAX_JOIN_CODE_LENGTH: 8,
-  DEFAULT_MAX_STUDENTS: 30,
-  JOIN_CODE_EXPIRY_DAYS: 90,
-  MAX_ASSIGNMENTS_PER_CLASSROOM: 100,
-  MAX_NODES_PER_ASSIGNMENT: 50,
-} as const;
-

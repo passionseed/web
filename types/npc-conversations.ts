@@ -214,18 +214,6 @@ export interface MakeChoiceResponse {
 // BUILDER TYPES
 // =====================================================
 
-/**
- * ConversationBuilderNode - Node representation for conversation builder UI
- */
-interface ConversationBuilderNode extends NPCConversationNode {
-  x?: number;  // Position for visual editor
-  y?: number;
-  choices: (NPCConversationChoice & {
-    to_node_id: string | null;
-  })[];
-}
-
 // =====================================================
 // UTILITY TYPES
 // =====================================================
-

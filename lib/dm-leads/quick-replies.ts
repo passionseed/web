@@ -333,4 +333,3 @@ export function getQuickReplies(ctx: QuickReplyContext): QuickReply[] {
 
   return replies.slice(0, 4);
 }
-

@@ -1,20 +1,3 @@
-import { Resend } from "resend";
-
-// Lazy initialization - only create Resend client when needed (server-side)
-let resend: Resend | null = null;
-function getResend(): Resend {
-  if (!resend) {
-    const apiKey = process.env.RESEND_API_KEY;
-    if (!apiKey) {
-      throw new Error("Missing RESEND_API_KEY environment variable");
-    }
-    resend = new Resend(apiKey);
-  }
-  return resend;
-}
-
-const FROM_EMAIL = process.env.RESEND_FROM_EMAIL || "hi@noreply.passionseed.org";
-
 /** Variables available in email templates */
 export interface EmailTemplateVars {
   name: string;
@@ -50,13 +33,3 @@ export const TEMPLATE_VARIABLES: { key: keyof EmailTemplateVars; label: string }
   { key: "team_name", label: "Team Name" },
   { key: "role", label: "Role" },
 ];
-
-interface SendBatchEmailsParams {
-  recipients: Array<{
-    email: string;
-    vars: EmailTemplateVars;
-  }>;
-  subjectTemplate: string;
-  bodyTemplate: string;
-}
-

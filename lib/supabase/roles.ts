@@ -112,4 +112,3 @@ export const hasRole = async (
   const authResult = await checkServerAuth(role);
   return authResult.user?.id === userId && authResult.hasRole === true;
 };
-

@@ -1,6 +1,4 @@
 export type MentoringPreference = "none" | "free" | "paid";
-type ExpertStatus = "pending" | "approved" | "rejected" | "claimed";
-type GenerationStatus = "pending" | "generating" | "completed" | "failed";
 export type InterviewType = "expert" | "student";
 
 /**
@@ -90,4 +88,3 @@ export interface ExtractedCareerData {
   careerTruths?: ExtractedCareerTruths;
   questBlueprint?: ExtractedQuestBlueprint;
 }
-

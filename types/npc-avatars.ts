@@ -7,4 +7,3 @@ export interface NPCAvatarData {
     created_at: string;
     updated_at: string;
 }
-

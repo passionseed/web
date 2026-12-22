@@ -437,4 +437,3 @@ export const getAssessmentSubmissions = async (
 
   return data || [];
 };
-

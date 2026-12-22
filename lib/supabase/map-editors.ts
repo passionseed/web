@@ -218,4 +218,3 @@ export async function removeMapEditor(
 
   return { success: true, message: "Editor removed successfully" };
 }
-

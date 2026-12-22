@@ -43,4 +43,3 @@ export const INTEREST_QUICK_REPLIES: QuickReplySet = {
 };
 
 export const QUICK_REPLY_SETS: QuickReplySet[] = [GRADE_LEVEL_QUICK_REPLIES, INTEREST_QUICK_REPLIES];
-

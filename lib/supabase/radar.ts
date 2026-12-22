@@ -13,7 +13,6 @@ import type { Database } from "./database.types";
 export { shouldSkipRadarAnalytics } from "@/lib/radar/analytics-host";
 
 type RadarField = Database["public"]["Tables"]["radar_fields"]["Row"];
-type RadarCard = Database["public"]["Tables"]["radar_cards"]["Row"];
 type RadarCollection = Database["public"]["Tables"]["radar_collections"]["Row"];
 type RadarReflectionInsert = Database["public"]["Tables"]["radar_reflections"]["Insert"];
 

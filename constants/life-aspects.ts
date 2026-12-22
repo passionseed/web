@@ -63,4 +63,3 @@ export const LIFE_ASPECTS = [
     description: "Meaning, values, spiritual growth, life purpose",
   },
 ] as const;
-

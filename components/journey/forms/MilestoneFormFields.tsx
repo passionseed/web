@@ -8,7 +8,6 @@
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { MilestoneStatus } from "@/types/journey";
 
 // ========================================
 // TITLE FIELD
@@ -102,22 +101,3 @@ export function DetailsField({ value, onChange, disabled }: DetailsFieldProps) {
     </div>
   );
 }
-
-// ========================================
-// PROGRESS SLIDER
-// ========================================
-interface ProgressSliderProps {
-  value: number;
-  onChange: (value: number) => void;
-  disabled?: boolean;
-}
-
-// ========================================
-// STATUS SELECTOR
-// ========================================
-interface StatusSelectorProps {
-  value: MilestoneStatus;
-  onChange: (value: MilestoneStatus) => void;
-  disabled?: boolean;
-}
-

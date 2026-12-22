@@ -235,4 +235,3 @@ export function buildCertificateData(
         accent_color: config.accent_color,
     };
 }
-

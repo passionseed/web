@@ -41,17 +41,6 @@ export interface PathDay {
   migration_completed_at?: string | null;
 }
 
-export interface PathEnrollment {
-  id: string;
-  user_id: string;
-  path_id: string;
-  current_day: number;
-  status: PathEnrollmentStatus;
-  why_joined: string | null;
-  enrolled_at: string;
-  completed_at: string | null;
-}
-
 export interface PathExitReflection {
   id: string;
   enrollment_id: string;

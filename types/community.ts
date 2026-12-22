@@ -25,42 +25,13 @@ export type CommunityPost = Database['public']['Tables']['community_posts']['Row
   is_liked: boolean;
 };
 
-export type CreateCommunityInput = {
-  name: string;
-  description: string;
-  short_description: string;
-  is_public: boolean;
-};
-
-export type UpdateCommunityInput = {
-  name?: string;
-  description?: string;
-  short_description?: string;
-  is_public?: boolean;
-};
-
 export type CreatePostInput = {
   community_id: string;
   content: string;
   media_ids?: string[];
 };
 
-export type CreateCommentInput = {
-  post_id: string;
-  content: string;
-  parent_id?: string;
-};
-
 export type JoinCommunityInput = {
   community_id: string;
   role?: 'member' | 'moderator' | 'admin' | 'owner';
-};
-
-export type CommunityFilters = {
-  search?: string;
-  is_member?: boolean;
-  is_public?: boolean;
-  sort_by?: 'newest' | 'popular' | 'name';
-  page?: number;
-  limit?: number;
 };

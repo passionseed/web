@@ -45,11 +45,3 @@ export interface UserBadgeWithSeed extends UserBadge {
         cover_image_url: string | null;
     };
 }
-
-// Badge statistics
-export interface BadgeStats {
-    total_awarded: number;
-    awarded_this_month: number;
-    awarded_this_week: number;
-}
-

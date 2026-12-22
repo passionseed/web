@@ -1,8 +1,6 @@
 import { createClient } from "@/utils/supabase/client";
 import { Community, CreatePostInput, JoinCommunityInput } from "@/types/community";
 
-const COMMUNITY_PAGE_SIZE = 10;
-
 // Initialize Supabase client
 const supabase = createClient();
 

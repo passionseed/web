@@ -227,7 +227,7 @@ export interface SubmissionGrade {
 export type GroupFormationMethod = 'manual' | 'shuffle';
 export type GroupSubmissionMode = 'all_members' | 'single_submission';
 
-export interface AssessmentGroup {
+interface AssessmentGroup {
   id: string;
   assessment_id: string;
   group_name: string;

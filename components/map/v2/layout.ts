@@ -1,10 +1,3 @@
-interface LayoutOptions {
-  nodeWidth?: number;
-  nodeHeight?: number;
-  horizontalGap?: number;
-  verticalGap?: number;
-}
-
 interface LayoutNode {
   id: string;
   data: any;
@@ -18,13 +11,6 @@ interface LayoutEdge {
   target: string;
   [key: string]: any;
 }
-
-const DEFAULTS = {
-  nodeWidth: 200,
-  nodeHeight: 120,
-  horizontalGap: 80,
-  verticalGap: 150,
-};
 
 /**
  * Returns a map of node ID to its depth level based on longest path from roots.
@@ -93,4 +79,3 @@ export function getNodeDepthMap(
 
   return depth;
 }
-

@@ -393,28 +393,6 @@ export async function deletePathQuizQuestion(questionId: string): Promise<void> 
 // =====================================================
 
 /**
- * Get user progress for all activities in a day
- */
-async function getPathDayProgress(
-  enrollmentId: string,
-  dayId: string
-): Promise<PathActivityProgress[]> {
-  const supabase = await createClient();
-
-  const { data, error } = await supabase
-    .from("path_activity_progress")
-    .select(`
-      *,
-      activity:path_activities (*)
-    `)
-    .eq("enrollment_id", enrollmentId)
-    .eq("activity.path_day_id", dayId);
-
-  if (error) throw error;
-  return (data || []) as PathActivityProgress[];
-}
-
-/**
  * Create or update activity progress
  */
 export async function upsertPathActivityProgress(
@@ -602,4 +580,3 @@ export async function submitPathAssessment(
 // =====================================================
 // BULK OPERATIONS
 // =====================================================
-

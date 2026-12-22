@@ -63,4 +63,3 @@ export function getMilestoneStatusConfig(
 
   return configs[status] || configs.not_started;
 }
-

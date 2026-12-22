@@ -1,4 +1,3 @@
-
 /**
  * Public certificate copy (spec 6.1 web keys, 5.9 track labels). Wording is a
  * factual record of completed activities and never implies an admissions

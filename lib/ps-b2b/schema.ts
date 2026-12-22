@@ -60,4 +60,3 @@ export const phase1WorkflowInputSchema = z.object({
   currentWeights: weightsSchema.optional(),
   feedbackEvents: z.array(feedbackEventSchema).optional(),
 });
-

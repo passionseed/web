@@ -22,7 +22,6 @@ export class ValidationError extends Error {
 export const MAX_ACTIVITIES_PER_PAGE = 20;
 const MAX_TITLE_LENGTH = 200;
 const MAX_INSTRUCTIONS_LENGTH = 5000;
-const MAX_CONTENT_BODY_LENGTH = 50000; // 50KB
 const MAX_BATCH_SIZE = MAX_ACTIVITIES_PER_PAGE;
 
 /**

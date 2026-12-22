@@ -193,4 +193,3 @@ export const X_POSTS: XPost[] = [
     ].join("\n"),
   },
 ];
-

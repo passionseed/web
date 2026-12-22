@@ -136,4 +136,3 @@ export const anonymousEventSchema = z
     message: "Analytics metadata is too large",
     path: ["metadata"],
   });
-

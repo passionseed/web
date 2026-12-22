@@ -1,5 +1,5 @@
 import { createClient } from "@/utils/supabase/client";
-import { JourneyProject, ProjectMilestone, ProjectPath, MilestoneJournal, ProjectReflection, ProjectCreateData, MilestoneCreateData, ProjectWithMilestones, MilestoneWithJournals, MilestoneWithPaths, DailyActivitySummary, WeeklyProgress } from "@/types/journey";
+import { JourneyProject, ProjectMilestone, ProjectPath, MilestoneJournal, ProjectReflection, ProjectCreateData, MilestoneCreateData, ProjectWithMilestones, MilestoneWithJournals, MilestoneWithPaths, DailyActivitySummary, } from "@/types/journey";
 
 // ========================================
 // TABLE NAMES
@@ -1039,70 +1039,6 @@ export async function getDailyActivity(
   };
 }
 
-/**
- * Get week's activity summary
- */
-async function getWeeklyActivity(): Promise<WeeklyProgress> {
-  const supabase = createClient();
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    throw new Error("User not authenticated");
-  }
-
-  const today = new Date();
-  const weekStart = new Date(today);
-  weekStart.setDate(today.getDate() - today.getDay());
-  weekStart.setHours(0, 0, 0, 0);
-
-  const weekEnd = new Date(weekStart);
-  weekEnd.setDate(weekStart.getDate() + 7);
-
-  // Get projects worked on this week
-  const { data: activeProjects } = await supabase
-    .from(TABLES.JOURNEY_PROJECTS)
-    .select("id")
-    .eq("user_id", user.id)
-    .eq("status", "in_progress");
-
-  // Get milestones completed this week
-  const { data: completedMilestones } = await supabase
-    .from(TABLES.PROJECT_MILESTONES)
-    .select(
-      `
-      *,
-      project:journey_projects!inner(user_id)
-    `
-    )
-    .eq("project.user_id", user.id)
-    .eq("status", "completed")
-    .gte("completed_at", weekStart.toISOString())
-    .lt("completed_at", weekEnd.toISOString());
-
-  const dailySummaries: DailyActivitySummary[] = [];
-  for (let i = 0; i < 7; i++) {
-    const date = new Date(weekStart);
-    date.setDate(weekStart.getDate() + i);
-    const summary = await getDailyActivity(date);
-    dailySummaries.push(summary);
-  }
-
-  return {
-    week_start: weekStart.toISOString(),
-    week_end: weekEnd.toISOString(),
-    projects_active: activeProjects?.length || 0,
-    milestones_completed: completedMilestones?.length || 0,
-    total_hours: 0, // For future expansion
-    daily_summaries: dailySummaries,
-    mood_trend: null,
-    energy_trend: null,
-    top_activities: [],
-  };
-}
-
 // ========================================
 // PROJECT PATHS (Project-to-Project Linking)
 // ========================================
@@ -1299,4 +1235,3 @@ export async function getProjectsByNorthStarId(
       0,
   }));
 }
-

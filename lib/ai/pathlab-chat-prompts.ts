@@ -120,4 +120,3 @@ export function buildGreetingMessage(): string {
     "What topic do you want students to test, and who is the audience?"
   ].join("\n");
 }
-

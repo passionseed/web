@@ -256,4 +256,3 @@ async function updateSearchCache(
       updated_at: new Date().toISOString(),
     }, { onConflict: "team_id" });
 }
-

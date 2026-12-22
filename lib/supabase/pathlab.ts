@@ -89,4 +89,3 @@ export async function createOrResumePathEnrollment(params: {
 
   return data;
 }
-

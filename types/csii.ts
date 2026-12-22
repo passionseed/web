@@ -75,4 +75,3 @@ export const CATEGORY_COLORS: Record<string, string> = {
   "Trandisciplinary": "#ec4899", // pink
   "input": "#6b7280", // gray (for uncategorized)
 };
-

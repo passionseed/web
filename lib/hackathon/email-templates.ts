@@ -452,4 +452,3 @@ export function renderCustomEmail(
     text: htmlToText(bodyHtml),
   };
 }
-

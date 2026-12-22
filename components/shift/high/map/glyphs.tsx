@@ -109,4 +109,3 @@ const STROKE = {
 export function SkillGlyphShape({ id }: { id: string }) {
   return <g {...STROKE}>{SKILL_GLYPHS[id] ?? FALLBACK}</g>;
 }
-

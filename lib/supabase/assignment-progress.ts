@@ -134,88 +134,6 @@ const calculateAssignmentProgress = async (
 };
 
 /**
- * Updates assignment enrollment status and progress
- */
-const updateAssignmentStatus = async (
-  enrollmentId: string,
-  status: AssignmentStatus,
-  completedAt?: string
-): Promise<AssignmentEnrollment> => {
-  const supabase = createClient();
-
-  // Get current user for permission check
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
-
-  if (authError || !user) {
-    throw new ClassroomError("AUTH_ERROR", "User must be authenticated");
-  }
-
-  // Get enrollment to check permissions
-  const { data: enrollment, error: enrollmentError } = await supabase
-    .from("assignment_enrollments")
-    .select(
-      `
-      *,
-      classroom_assignments!inner(classroom_id)
-    `
-    )
-    .eq("id", enrollmentId)
-    .single();
-
-  if (enrollmentError) {
-    throw new ClassroomError(
-      "ENROLLMENT_NOT_FOUND",
-      "Assignment enrollment not found"
-    );
-  }
-
-  // Check permission - user must be the student or an instructor/TA
-  if (enrollment.user_id !== user.id) {
-    const { data: membership, error: membershipError } = await supabase
-      .from("classroom_memberships")
-      .select("role")
-      .eq("classroom_id", enrollment.classroom_assignments.classroom_id)
-      .eq("user_id", user.id)
-      .in("role", ["instructor", "ta"])
-      .single();
-
-    if (membershipError || !membership) {
-      throw new ClassroomError(
-        "INSUFFICIENT_PERMISSIONS",
-        "Cannot update status for this assignment"
-      );
-    }
-  }
-
-  // Update enrollment status
-  const updateData: any = {
-    status,
-    updated_at: new Date().toISOString(),
-  };
-
-  if (status === "completed" && !enrollment.completed_at) {
-    updateData.completed_at = completedAt || new Date().toISOString();
-  }
-
-  const { data: updatedEnrollment, error: updateError } = await supabase
-    .from("assignment_enrollments")
-    .update(updateData)
-    .eq("id", enrollmentId)
-    .select()
-    .single();
-
-  if (updateError) {
-    throw new ClassroomError("UPDATE_FAILED", updateError.message);
-  }
-
-  console.log(`✅ Assignment status updated: ${enrollmentId} -> ${status}`);
-  return updatedEnrollment;
-};
-
-/**
  * Gets comprehensive progress statistics for an assignment
  */
 export const getAssignmentProgressStats = async (
@@ -378,4 +296,3 @@ export const getAssignmentProgressStats = async (
     };
   }
 };
-
