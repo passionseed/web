@@ -1,0 +1,30 @@
+import { SKILLS, STATIONS } from "../index";
+import { BONUS_STATIONS, HABIT_STATION, STOPS, STOPS_COPY } from "../stops";
+
+const strings = (value: unknown): string[] => {
+  if (typeof value === "string") return [value];
+  return value && typeof value === "object" ? Object.values(value).flatMap(strings) : [];
+};
+
+describe("the 7-stop map", () => {
+  it("has 7 stops numbered in order, with 14 checks", () => {
+    expect(STOPS.map((s) => s.n)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect(STOPS.flatMap((s) => s.checks)).toHaveLength(14);
+  });
+
+  it("gives every old station a place, and every skill with it", () => {
+    const placed = new Set([...STOPS.flatMap((s) => s.from), ...BONUS_STATIONS, HABIT_STATION]);
+    expect([...placed].sort((a, b) => a - b)).toEqual(STATIONS.map((s) => s.n));
+    for (const skill of SKILLS) expect(skill.stations.some((n) => placed.has(n))).toBe(true);
+  });
+
+  it("uses no em or en dashes", () => {
+    for (const text of strings([STOPS, STOPS_COPY])) expect(text).not.toMatch(/[\u2013\u2014]/);
+  });
+
+  it("asks permission and keeps names off the board at stop 1", () => {
+    const care = (STOPS[0].care ?? []).join(" ");
+    expect(care).toContain("ขอเขาก่อน");
+    expect(care).toContain("ไม่ใส่ชื่อจริง");
+  });
+});
