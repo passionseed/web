@@ -92,6 +92,7 @@ Code that assumes 12 stations:
 - Board: `components/whiteboard/shift/TeamAnswerBar.tsx`, `StationDrawer.tsx`
 - Map: `SkyMap`, `SkyScene`, `SkySheet`, `lib/shift-high/sky.ts`, `reach.ts` (zones), `belts.ts`
 - Mentor and team pages: `mentor/teams`, `TeamRowControls`, `TeamView` ("ผ่านครบ 12 สถานีแล้ว"), `MentorStation`
+- `/me` (#805): the SHIFT High card says "สถานี X จาก 12" and draws 12 steps
 - Words: `intro.ts` ("12 สถานี"), `curriculum/outline.ts`, `CORE_SKILLS`
 - The Discord bot (`bot/src/elemental/features/shifthigh.ts`) reads `STATIONS` and the old per-person
   `shift_high_map_positions`, not the team's station. Bot releases are separate from the website
