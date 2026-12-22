@@ -131,21 +131,30 @@ export function winnerColor(winner: HomeWinner): string {
  */
 export const HOME_PHOTO_IDS: readonly string[] = ["01", "02", "05", "08", "07", "11", "09", "12"];
 
-/** Photos that can fill the first screen, best first, each with the team in it (HomeWinner.image). */
+/** Which part of a photo stays in view when it is cropped (CSS object-position). */
+export interface HeroFocus {
+  phone: string;
+  wide: string;
+}
+
+/**
+ * Photos that can fill the first screen, best first, each with the team in it
+ * (HomeWinner.image). First is a student on the mic with the product behind
+ * them, which says what this place is with no words.
+ */
 const HERO_SHOTS = [
-  { photo: "07", winner: "watthudip" },
-  { photo: "05", winner: "lungsure" },
+  { photo: "05", winner: "lungsure", focus: { phone: "74% 0", wide: "50% 0" } },
+  { photo: "07", winner: "watthudip", focus: { phone: "96% 0", wide: "100% 12%" } },
 ];
 
 /** The first hero photo whose photo and project are both still public. */
 export function pickHeroShot(
   winners: readonly HomeWinner[],
   photos: readonly DemoDayPhoto[] = DEMO_DAY_PHOTOS,
-): { photo: DemoDayPhoto; winner: HomeWinner } | null {
+): { photo: DemoDayPhoto; focus: HeroFocus } | null {
   for (const shot of HERO_SHOTS) {
     const photo = photos.find((p) => p.id === shot.photo);
-    const winner = winners.find((w) => w.image === shot.winner);
-    if (photo && winner) return { photo, winner };
+    if (photo && winners.some((w) => w.image === shot.winner)) return { photo, focus: shot.focus };
   }
   return null;
 }

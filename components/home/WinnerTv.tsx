@@ -105,18 +105,14 @@ export function WinnerTv({ winners }: { winners: readonly HomeWinner[] }) {
           ))}
         </div>
       </div>
-      <div className="mt-5 min-h-[168px] lg:mt-0" aria-live="polite">
-        {/* The prize in its element's colour, lifted a little so even earth reads at 4.5:1 on the card. */}
-        <p className="text-base font-semibold" style={{ color: `color-mix(in oklab, ${winnerColor(winner)} 82%, white)` }}>
-          {winner.prize}
-        </p>
-        <h3 className="mt-1 text-2xl font-semibold leading-snug lg:text-[32px]">{winner.project}</h3>
-        <p className="mt-1 text-base leading-relaxed">{winner.what}</p>
-        <p className="home-muted mt-1 text-base">ทีม {winner.team}</p>
-        <Link href={winnerHref(winner)} className="home-link mt-1">
-          {HOME_GALLERY.open}
-          <ArrowRight className="h-4 w-4" aria-hidden="true" />
-        </Link>
+      <div className="mt-4 min-h-[104px] lg:mt-0" aria-live="polite">
+        <h3>
+          <Link href={winnerHref(winner)} className="home-link home-tv-name">
+            {winner.project}
+            <ArrowRight aria-hidden="true" />
+          </Link>
+        </h3>
+        <p className="home-soft text-base leading-relaxed">{winner.what}</p>
       </div>
     </div>
   );

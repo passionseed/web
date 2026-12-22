@@ -1,11 +1,10 @@
-import Link from "next/link";
-import { ArrowRight, ArrowUpRight, ShieldCheck } from "lucide-react";
+import { ArrowUpRight, Plus, ShieldCheck } from "lucide-react";
 
 import { RFW } from "@/components/request-for-winners/facts";
 import { HOME_PARENTS } from "@/lib/content/home";
 import { costLine } from "./offer";
 
-/** The three things a parent asks, answered in a line each, then a person to ask. */
+/** The three things a parent asks. Only the questions show, so a student scrolls past in a second. */
 export function HomeParents() {
   const rows = [HOME_PARENTS.get, HOME_PARENTS.safe, { q: HOME_PARENTS.cost.q, a: costLine() }];
   return (
@@ -17,26 +16,23 @@ export function HomeParents() {
             <span>{HOME_PARENTS.heading}</span>
           </h2>
           <div className="mt-4 lg:mt-0">
-            <dl className="home-answers">
+            <div className="home-answers">
               {rows.map((row) =>
                 row.a ? (
-                  <div key={row.q}>
-                    <dt>{row.q}</dt>
-                    <dd>{row.a}</dd>
-                  </div>
+                  <details key={row.q}>
+                    <summary>
+                      {row.q}
+                      <Plus aria-hidden="true" />
+                    </summary>
+                    <p>{row.a}</p>
+                  </details>
                 ) : null,
               )}
-            </dl>
-            <p className="mt-2 flex flex-wrap gap-x-8">
-              <a href={RFW.lineUrl} target="_blank" rel="noopener noreferrer" className="home-link">
-                {HOME_PARENTS.ask}
-                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-              </a>
-              <Link href="/about" className="home-link">
-                {HOME_PARENTS.about}
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
-            </p>
+            </div>
+            <a href={RFW.lineUrl} target="_blank" rel="noopener noreferrer" className="home-link mt-2">
+              {HOME_PARENTS.ask}
+              <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+            </a>
           </div>
         </div>
       </div>

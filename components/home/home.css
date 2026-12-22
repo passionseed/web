@@ -84,7 +84,7 @@
 
 .home-hero {
   --shot-top: 46px;
-  --shot-h: clamp(300px, 49svh, 430px);
+  --shot-h: clamp(330px, 66svh, 560px);
   position: relative;
   overflow: hidden;
 }
@@ -111,7 +111,7 @@
   height: 100%;
   width: 100%;
   object-fit: cover;
-  object-position: 96% 0;
+  object-position: var(--focus);
   animation: home-shot-in 1.4s var(--site-press) both;
   transform-origin: 70% 40%;
 }
@@ -128,7 +128,7 @@
 }
 .home-hero[data-shot="true"] .home-hero-copy {
   /* The headline starts inside the photo's bottom fade. */
-  padding-top: calc(var(--shot-top) + var(--shot-h) - 62px);
+  padding-top: calc(var(--shot-top) + var(--shot-h) - 66px);
 }
 .home-hero-title {
   font-size: clamp(44px, 13.4vw, 60px);
@@ -136,53 +136,15 @@
   line-height: 1.3;
   letter-spacing: -0.015em;
 }
-.home-hero-lede {
-  margin-top: 6px;
-  max-width: 28rem;
-  font-size: 1rem;
-  line-height: 1.65;
-  color: var(--site-secondary);
-}
 .home-hero-facts {
   margin-top: 14px;
   line-height: 1.65;
   text-align: center;
   color: var(--site-secondary);
 }
-.home-hero-facts b {
-  font-weight: 600;
-  color: var(--site-paper);
-}
-.home-hero-credit {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-top: 26px;
-  line-height: 1.6;
-  color: var(--site-muted);
-}
-.home-hero-credit b {
-  font-weight: 600;
-  color: var(--site-paper);
-}
-.home-hero-credit > svg {
-  width: 1.1rem;
-  flex: none;
-  color: var(--site-accent);
-  transition: translate 0.18s var(--site-press);
-}
-@media (hover: hover) {
-  .home-hero-credit:hover > svg {
-    translate: 3px 0;
-  }
-}
 @media (min-width: 640px) {
   .home-hero-facts {
     text-align: left;
-  }
-  .home-hero-credit {
-    justify-content: flex-start;
   }
 }
 @media (min-width: 1024px) {
@@ -205,16 +167,11 @@
     mask-composite: intersect;
   }
   .home-shot-img {
-    object-position: 100% 12%;
+    object-position: var(--focus-wide);
   }
   .home-hero-title {
     font-size: 84px;
     line-height: 1.25;
-  }
-  .home-hero-lede {
-    margin-top: 14px;
-    max-width: 25rem;
-    font-size: 1.2rem;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -223,42 +180,24 @@
   }
 }
 
-/* ---------- What holds a student back ---------- */
+/* ---------- Throwing the certificates off ---------- */
 
 .home-turn {
-  display: grid;
-  gap: 64px;
-  padding-block: 44px 56px;
-}
-.home-first-day blockquote {
-  font-size: clamp(1.55rem, 6.6vw, 2.2rem);
-  font-weight: 500;
-  line-height: 1.5;
-  text-wrap: balance;
-}
-.home-first-day blockquote::before {
-  content: "“";
-  margin-left: -0.42em;
-}
-.home-first-day blockquote::after {
-  content: "”";
-}
-.home-first-day figcaption {
-  margin-top: 0.75rem;
-  color: var(--site-muted);
+  padding-block: 40px 44px;
+  text-align: center;
 }
 .home-turn-title {
-  margin-bottom: 28px;
-  font-size: clamp(1.7rem, 7.4vw, 2.6rem);
+  margin-bottom: 26px;
+  font-size: clamp(1.9rem, 8.4vw, 3rem);
   font-weight: 600;
   line-height: 1.4;
-  text-align: center;
 }
 @media (min-width: 1024px) {
   .home-turn {
-    grid-template-columns: minmax(0, 1fr) 440px;
-    align-items: center;
-    padding-block: 90px 110px;
+    padding-block: 80px 90px;
+  }
+  .home-turn-title {
+    margin-bottom: 40px;
   }
 }
 
@@ -314,6 +253,20 @@
   right: 22px;
   bottom: 16px;
   width: 30px;
+}
+
+.home-tv-name {
+  font-size: 1.5rem;
+  line-height: 1.35;
+}
+.home-tv-name > svg {
+  width: 1.2rem;
+  flex: none;
+}
+@media (min-width: 1024px) {
+  .home-tv-name {
+    font-size: 2rem;
+  }
 }
 
 /* ---------- The TV ----------
@@ -585,16 +538,45 @@
 
 /* ---------- Parents ---------- */
 
-.home-answers > div {
-  padding-block: 0.75rem;
+.home-answers {
+  interpolate-size: allow-keywords;
 }
-.home-answers dt {
-  font-size: 1.05rem;
+.home-answers summary {
+  display: flex;
+  min-height: 52px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 1.1rem;
   font-weight: 600;
   line-height: 1.5;
+  list-style: none;
+  cursor: pointer;
 }
-.home-answers dd {
-  margin-top: 0.25rem;
+.home-answers summary::-webkit-details-marker {
+  display: none;
+}
+.home-answers summary > svg {
+  width: 1.25rem;
+  flex: none;
+  color: var(--site-accent);
+  transition: rotate 0.3s var(--site-press);
+}
+.home-answers details[open] summary > svg {
+  rotate: 135deg;
+}
+.home-answers details::details-content {
+  height: 0;
+  overflow: clip;
+  opacity: 0;
+  transition: height 0.32s var(--site-press), opacity 0.24s, content-visibility 0.32s allow-discrete;
+}
+.home-answers details[open]::details-content {
+  height: auto;
+  opacity: 1;
+}
+.home-answers p {
+  padding-bottom: 0.75rem;
   font-size: 1rem;
   line-height: 1.7;
   color: var(--site-secondary);
@@ -603,6 +585,8 @@
 @media (prefers-reduced-motion: reduce) {
   .home-cert-slot,
   .home-tv-drop,
+  .home-answers summary > svg,
+  .home-answers details::details-content,
   .site-shell .shift-button {
     transition: none;
   }

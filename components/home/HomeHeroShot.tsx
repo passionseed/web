@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type CSSProperties } from "react";
 
 import { demoDayPhotoUrl, type DemoDayPhoto } from "@/components/hackathon/elemental/gallery/demo-day-photos";
 import { onSkyFrame } from "@/components/shift/high/map/frame";
+import type { HeroFocus } from "@/lib/content/home-winners";
 
 /** How much slower than the page the photo scrolls. */
 const LAG = 0.22;
@@ -14,7 +15,7 @@ const LAG = 0.22;
  * little as the page scrolls, like the stars, while the fades stay where they
  * are; reduced motion keeps it still.
  */
-export function HomeHeroShot({ photo }: { photo: DemoDayPhoto }) {
+export function HomeHeroShot({ photo, focus }: { photo: DemoDayPhoto; focus: HeroFocus }) {
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -38,6 +39,7 @@ export function HomeHeroShot({ photo }: { photo: DemoDayPhoto }) {
             fetchPriority="high"
             decoding="async"
             className="home-shot-img"
+            style={{ "--focus": focus.phone, "--focus-wide": focus.wide } as CSSProperties}
           />
         </div>
       </div>

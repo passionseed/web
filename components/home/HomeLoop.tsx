@@ -5,11 +5,9 @@ import { Phrases } from "@/components/about/Phrases";
 import { HOME_LOOP } from "@/lib/content/home";
 import { shiftHighHref } from "@/lib/content/home-lead";
 import { LoopToy } from "./LoopToy";
-import { meetingLine } from "./offer";
 
 /** What SHIFT High does to a project, as something to press. */
 export function HomeLoop() {
-  const when = meetingLine();
   return (
     <section className="home-section">
       <div className="home-wrap">
@@ -21,7 +19,6 @@ export function HomeLoop() {
                 <Phrases text={HOME_LOOP.heading} />
               </span>
             </h2>
-            {when && <p className="home-soft mt-4 text-base leading-relaxed">{when}</p>}
             <Link href={shiftHighHref("home", "loop")} className="home-link mt-1">
               {HOME_LOOP.link}
               <ArrowRight className="h-4 w-4" aria-hidden="true" />

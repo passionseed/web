@@ -32,13 +32,13 @@ describe("HOME_WINNERS", () => {
 });
 
 describe("pickHeroShot", () => {
-  it("shows the team holding its own project", () => {
-    expect(pickHeroShot(HOME_WINNERS)).toMatchObject({ photo: { id: "07" }, winner: { image: "watthudip" } });
+  it("shows the student on stage with the team's product", () => {
+    expect(pickHeroShot(HOME_WINNERS)?.photo.id).toBe("05");
   });
 
   it("moves on when the photo or the project was taken down", () => {
-    expect(pickHeroShot(HOME_WINNERS, DEMO_DAY_PHOTOS.filter((p) => p.id !== "07"))?.photo.id).toBe("05");
-    expect(pickHeroShot(HOME_WINNERS.filter((w) => w.image !== "watthudip"))?.photo.id).toBe("05");
+    expect(pickHeroShot(HOME_WINNERS, DEMO_DAY_PHOTOS.filter((p) => p.id !== "05"))?.photo.id).toBe("07");
+    expect(pickHeroShot(HOME_WINNERS.filter((w) => w.image !== "lungsure"))?.photo.id).toBe("07");
     expect(pickHeroShot([])).toBeNull();
   });
 });
