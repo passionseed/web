@@ -1,9 +1,10 @@
 import {
   CalendarDays,
   Flame,
+  Footprints,
   Gift,
   HandCoins,
-  HeartHandshake,
+  HeartPulse,
   Megaphone,
   MessageCircleQuestion,
   QrCode,
@@ -20,20 +21,20 @@ import { RFW, priceLine, startsLineTh } from "../facts";
 import { buildCalendar, monthRange, sessionsLineTh, type CalendarDay } from "../journey";
 import { APPLY_LABEL } from "../parts";
 import { questions } from "../RfwQuestions";
-import { WHAT_YOU_GET } from "../toolkit/content";
 
 import { COPY } from "./copy";
 import { MapEntry } from "./MapEntry";
-import { Methods } from "./Methods";
-import { ShiftHighWhy } from "./ShiftHighWhy";
-import styles from "./theme.module.css";
 import { SceneArt } from "./SceneArt";
-import { Winners, WaysIn } from "./Winners";
+import { SLOTS } from "./slots";
+import styles from "./theme.module.css";
+import { WaysIn, WinnersRow } from "./Winners";
 
 const WEEKDAYS = ["จ", "อ", "พ", "พฤ", "ศ", "ส", "อา"];
 
-/** Answered in the winners' section instead. */
+/** Answered in the price card's free row instead. */
 const NOT_HERE = ["who", "elemental"];
+/** Also left off /shift-high (2026-12-20): the map block says what a team gets, and Elemental's money is a winners' question. */
+const NOT_ON_SHIFT_HIGH = ["get", "money"];
 
 /** A small icon for each question on the live page, by its key. A question without one just shows no icon. */
 const QUESTION_ICON: Record<string, LucideIcon> = {
@@ -48,28 +49,24 @@ const QUESTION_ICON: Record<string, LucideIcon> = {
 
 /** Price, length, place and dates, as a table (from #762). A fact that is still unknown leaves its row out. */
 function offerRows(): [string, string][] {
-  const mentor = RFW.helpTh?.find((h) => h.key === "tools");
   const rows: [string, string | null | undefined][] = [
     ["เริ่ม", startsLineTh(true)],
     ["ที่ไหน", RFW.formatTh],
-    ["Mentor", RFW.mentorPerWeek ? [RFW.mentorName, `สัปดาห์ละ ${RFW.mentorPerWeek} ครั้ง ${mentor?.body ?? ""}`].filter(Boolean).join(" ") : null],
+    ["Mentor", SLOTS.S5],
     ["Demo Day", RFW.demoDayOn && [formatThaiDate(RFW.demoDayOn), RFW.demoDayTh].filter(Boolean).join(" ")],
   ];
   return rows.filter((row): row is [string, string] => Boolean(row[1]));
 }
 
 /**
- * What it is, what it costs and when, in one card: the last stop before the questions, with its own
- * way in. On /request-for-winners the free way leads, so the paid card keeps the quiet link.
+ * What it costs, as two rows in one card (2026-12-20): the paid way (price, dates, mentor, the pay
+ * button) and the free way for winners and finalists (WinnersRow, which used to be its own card).
+ * On /request-for-winners the free row leads and the paid button goes quiet.
  */
 function Offer({ winnersFirst }: { winnersFirst: boolean }) {
   const price = priceLine(RFW.priceBaht);
-  return (
-    <section className={`${styles.card} ${styles.offerCard}`} data-rfw-section="offer">
-      <h2 className={styles.lead}>
-        <span>เอาผลงานไปทำให้</span>
-        <span>เป็นธุรกิจจริง</span>
-      </h2>
+  const paid = (
+    <div className={styles.priceRow}>
       {price && (
         <p className={styles.figure}>
           {price}{" "}
@@ -93,48 +90,73 @@ function Offer({ winnersFirst }: { winnersFirst: boolean }) {
           <span aria-hidden="true"> →</span>
         </a>
       </p>
+    </div>
+  );
+  return (
+    <section className={`${styles.card} ${styles.offerCard}`} data-rfw-section="offer">
+      <h2 className={styles.lead}>
+        <span>เอาผลงานไปทำให้</span>
+        <span>เป็นธุรกิจจริง</span>
+      </h2>
+      {winnersFirst ? (
+        <>
+          <WinnersRow />
+          {paid}
+        </>
+      ) : (
+        <>
+          {paid}
+          <WinnersRow />
+        </>
+      )}
     </section>
   );
 }
 
-/** What the team does for a student, then the goal it all works toward. Shown before any date. */
-/**
- * What a team gets (Big, 2026-12-18: a toolkit students can see, not just "mentoring"): its own
- * plan, the six kits, mentor time on the filled-in sheet, and proof it keeps. The check and Kit 1
- * are free, so the card links to the check.
- */
-function Help() {
+/** The first week, in three steps (2026-12-20, it replaces the four methods). Every word is a slot. */
+function WeekOne() {
   return (
-    <section className={styles.card} data-rfw-section="help">
+    <section className={styles.card} data-rfw-section="week1">
       <h2 className={styles.cardTitle}>
-        <HeartHandshake aria-hidden="true" />
-        สิ่งที่ทีมคุณได้
+        <Footprints aria-hidden="true" />
+        {SLOTS.S2_TITLE}
       </h2>
-      <ul className={styles.helpList}>
-        {WHAT_YOU_GET.map((h) => (
-          <li key={h.title}>
-            <div>
-              <h3>{h.title}</h3>
-              <p>{h.body}</p>
-            </div>
-          </li>
+      <ol className={styles.mapSteps}>
+        {[SLOTS.S2_1, SLOTS.S2_2, SLOTS.S2_3].map((step) => (
+          <li key={step}>{step}</li>
         ))}
-      </ul>
-      <p className={styles.actions}>
-        <Link href="/shift-high/check" data-rfw-cta="help_check" className={styles.ghostButton}>
-          ลองเช็ก project 6 ด้าน ฟรี →
-        </Link>
+      </ol>
+    </section>
+  );
+}
+
+/**
+ * A project that got to real use (facts.ts), under one line on why that is the hard part (a slot).
+ * The iceberg, the six needs and the comparison table it replaces were cut on 2026-12-20.
+ */
+function Proof() {
+  const ex = RFW.example;
+  if (!ex) return null;
+  return (
+    <section className={styles.card} data-rfw-section="proof">
+      <p className={styles.lead}>{SLOTS.AI_LINE}</p>
+      <h2 className={`${styles.cardTitle} ${styles.split}`}>
+        <HeartPulse aria-hidden="true" />
+        <span>ตัวอย่าง project ที่ไปถึงการใช้งานจริง</span>
+      </h2>
+      <figure className={styles.example}>
+        {/* Already sized and compressed: next/image adds nothing here. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={ex.image} alt={`หน้าจอของ ${ex.name} ${ex.whatTh}`} width={910} height={550} loading="lazy" decoding="async" />
+        <figcaption>
+          <strong>{ex.name}</strong>
+          {ex.whatTh}
+        </figcaption>
+      </figure>
+      <p className={styles.exampleFact}>
+        <span className={styles.statBig}>{ex.weeks} สัปดาห์</span>
+        ร่วมมือและนำไปทดสอบกับ {ex.partner} {ex.partnerTh} ภายในเวลา {ex.weeks} สัปดาห์
       </p>
-      {RFW.goalTh && (
-        <div className={styles.goal}>
-          {/* eslint-disable-next-line @next/next/no-img-element -- drawn once by scripts/shift-high-scene/graphics.mjs */}
-          <img className={styles.loopArt} src="/shift-high/scene/orbit.webp" width={640} height={640} alt="" aria-hidden="true" loading="lazy" decoding="async" />
-          <p>
-            <span>เป้าหมายเดือนแรก</span>
-            {RFW.goalTh}
-          </p>
-        </div>
-      )}
     </section>
   );
 }
@@ -201,29 +223,26 @@ function Calendar() {
           </div>
         ))}
       </div>
+      <p className={styles.body}>{SLOTS.S4}</p>
     </section>
   );
 }
 
 /**
- * Everything under the first screen, as one story (Big, 2026-12-20): what the team gets, how it works
- * (the map, the four methods, the days), why building is only the start and a project that got there
- * (ShiftHighWhy), the winners' way in (first on /request-for-winners), what it costs and when, the
- * questions people ask first, and both ways in again. Every fact comes from ../facts.ts, ../journey.ts
- * and ../RfwQuestions.tsx. Cards are near-black so they read over the planet and open space alike.
+ * Everything under the first screen, in seven blocks (2026-12-20, cut from ten): the map and what a
+ * team gets, the first week, the days, a project that got to real use, the price (paid and free in
+ * one card), then the questions and both ways in again. Every fact comes from ../facts.ts,
+ * ../journey.ts and ../RfwQuestions.tsx; every new line is a slot in ./slots.ts. Cards are near-black
+ * so they read over the planet and open space alike.
  */
 export function ShiftHighDetails({ winnersFirst }: { winnersFirst: boolean }) {
+  const hidden = winnersFirst ? NOT_HERE : [...NOT_HERE, ...NOT_ON_SHIFT_HIGH];
   return (
     <div className={styles.details}>
-      {/* A winner meets the free way in before any price. */}
-      {winnersFirst && <Winners />}
-      {/* What you get, how it works (the map, the methods, the days), why it matters and proof, then the price. */}
-      <Help />
       <MapEntry />
-      <Methods />
+      <WeekOne />
       <Calendar />
-      <ShiftHighWhy />
-      {!winnersFirst && <Winners />}
+      <Proof />
       <Offer winnersFirst={winnersFirst} />
 
       <section className={styles.card} data-rfw-section="questions">
@@ -233,7 +252,7 @@ export function ShiftHighDetails({ winnersFirst }: { winnersFirst: boolean }) {
         </h2>
         <div className={styles.faq}>
           {questions()
-            .filter(({ key }) => !NOT_HERE.includes(key))
+            .filter(({ key }) => !hidden.includes(key))
             .map(({ key, q, a }, i) => {
               const Icon = QUESTION_ICON[key];
               return (

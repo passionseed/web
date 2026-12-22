@@ -1,37 +1,30 @@
-import { Trophy } from "lucide-react";
+import Link from "next/link";
 
-import { APPLY_LABEL } from "../parts";
 import { RFW, SOON_TH, priceLine } from "../facts";
 
 import { COPY } from "./copy";
+import { SLOTS } from "./slots";
 import styles from "./theme.module.css";
 
 /**
- * Request for Winners: the free way in for contest winners, with its own button to LINE (from #762).
- * The free form (#apply) stays as the second way. Winners of any contest join free (Big, 2026-12-18).
+ * Request for Winners: the free way in for contest winners, as the second row of the price card
+ * (2026-12-20, it was a card of its own), with its own button to LINE (from #762). The free form
+ * (#apply) stays as the second way. `id="winners"` keeps every #winners link landing here.
  */
-export function Winners() {
-  const { title, same, line, form, steps, anyContest } = COPY.winners;
+export function WinnersRow() {
+  const { title, line, form, steps, anyContest } = COPY.winners;
   return (
-    <section id="winners" className={`${styles.card} ${styles.winners}`} data-rfw-section="winners">
-      <h2 className={styles.cardTitle}>
-        <Trophy aria-hidden="true" />
-        {title}
-      </h2>
+    <div id="winners" className={`${styles.priceRow} ${styles.winners}`} data-rfw-section="winners">
+      <h3>{title}</h3>
       <p className={styles.figure}>
-        {priceLine(RFW.winnersPriceBaht) ?? SOON_TH} <span>สำหรับผู้ชนะการแข่งขัน</span>
-      </p>
-      <p className={styles.body}>
-        <span lang="en">{RFW.name}</span>: {same}
+        {priceLine(RFW.winnersPriceBaht) ?? SOON_TH} <span>{SLOTS.FREE_WHO}</span>
       </p>
       <ol className={styles.winnersSteps}>
         {steps.map((s) => (
           <li key={s}>{s}</li>
         ))}
       </ol>
-      <p className={styles.body}>
-        {anyContest}
-      </p>
+      <p className={styles.body}>{anyContest}</p>
       <p className={styles.actions} data-way-in="">
         <a href={RFW.lineUrl} data-rfw-cta="winners_line" target="_blank" rel="noopener noreferrer" className={styles.lineButton}>
           {line}
@@ -40,43 +33,37 @@ export function Winners() {
           {form}
         </a>
       </p>
-    </section>
+    </div>
   );
 }
 
 /**
- * Both ways in, at the top and at the end, so a winner is never left with only the paid button. The
- * price stands next to the paid link, not on it (Big, 2026-12-16). On /request-for-winners the free
- * way leads.
+ * The three ways in, at the top and at the end (2026-12-20): a project that didn't win (paid), a
+ * winner or finalist (free, the whole team), and no project yet (SHIFT). Each line is its own slot.
+ * On /request-for-winners the free way leads.
  */
 export function WaysIn({ at, winnersFirst }: { at: "hero" | "final"; winnersFirst: boolean }) {
   const pay = (
     <a href="#pay" data-rfw-cta={at} className={winnersFirst ? styles.link : styles.mainButton}>
-      {APPLY_LABEL}
+      {SLOTS.S1_A}
       {!winnersFirst && <span aria-hidden="true"> →</span>}
     </a>
   );
   const free = (
     <a href="#winners" data-rfw-cta={`${at}_winners`} className={winnersFirst ? styles.mainButton : styles.link}>
-      {COPY.winnersHook}
+      {SLOTS.S1_B}
       {winnersFirst && <span aria-hidden="true"> →</span>}
     </a>
   );
   return (
     <div className={styles.ways} data-way-in="" data-way-in-last={at === "final" ? "" : undefined}>
-      {winnersFirst ? (
-        <>
-          {free}
-          <p>
-            {COPY.notWinner} {priceLine(RFW.priceBaht)} {pay}
-          </p>
-        </>
-      ) : (
-        <>
-          {pay}
-          <p>{free}</p>
-        </>
-      )}
+      {winnersFirst ? free : pay}
+      <p>{winnersFirst ? pay : free}</p>
+      <p>
+        <Link href="/shift" data-rfw-cta={`${at}_shift`} className={styles.link}>
+          {SLOTS.S1_C}
+        </Link>
+      </p>
     </div>
   );
 }
