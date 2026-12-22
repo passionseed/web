@@ -67,6 +67,8 @@ export type HighHome = {
 export type MentorRow = { key: string; team: string; where: string; detail: string | null; when: string | null; href: string };
 
 export type MentorHome = {
+  /** False when the queue couldn't be read: an empty one must not read as "all done". */
+  known: boolean;
   /** Work nobody has answered, longest wait first. */
   waiting: MentorRow[];
   /** Tonight's talks, by time. */

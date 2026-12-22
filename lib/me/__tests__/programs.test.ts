@@ -15,7 +15,9 @@ test("enrolled without a team: they make one here, with the round's next session
 });
 
 test("mentors lead with their queue, even when it couldn't be read", () => {
-  expect(view({ roles: ["instructor"] })).toMatchObject({ lead: "mentor", mentor: { waiting: [], stuck: [] } });
+  // Not read is not "all done".
+  expect(view({ roles: ["instructor"] })).toMatchObject({ lead: "mentor", mentor: { known: false, waiting: [] } });
+  expect(view({ roles: ["instructor"], mentor: { teams: [], pending: [], discord: null } }).mentor?.known).toBe(true);
   expect(view({ roles: ["student", "beta-tester"] }).lead).toBe("explore");
   expect(view({ roles: ["admin"] }).mentor?.links.map((l) => l.href)).toContain("/admin");
   expect(view({ roles: ["TA"] }).mentor?.links.map((l) => l.href)).not.toContain("/admin");

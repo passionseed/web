@@ -44,7 +44,7 @@ export function mentorFromTeams({ teams, pending, discord }: MentorFacts, sessio
     .filter((t) => t.dangerSince)
     .sort((a, b) => Date.parse(a.dangerSince!) - Date.parse(b.dangerSince!))
     .map((t) => ({ key: t.id, team: t.name, where: `สถานี ${t.station} จาก ${LAST_STATION}`, detail: t.dangerNote, when: `จอดมาตั้งแต่ ${ago(t.dangerSince!, now)}`, href: REVIEW }));
-  return { waiting, tonight: [], stuck, session, discord, links: [{ href: REVIEW, label: "ทุกทีม" }, ...links] };
+  return { known: true, waiting, tonight: [], stuck, session, discord, links: [{ href: REVIEW, label: "ทุกทีม" }, ...links] };
 }
 
 /** The loop model. A team shows once: stuck before tonight's talk before unanswered work, as in mentorQueue. */
@@ -60,6 +60,7 @@ export function mentorFromLoop(teams: readonly LoopTeam[], discord: string | nul
   const today = bangkokToday(now);
   const free = teams.filter((team) => !team.stuck);
   return {
+    known: true,
     waiting: free
       .filter((team) => !team.talk && unanswered(team))
       .sort((a, b) => Date.parse(unanswered(a)!.at) - Date.parse(unanswered(b)!.at))

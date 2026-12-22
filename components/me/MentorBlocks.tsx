@@ -15,7 +15,7 @@ export function MentorBlocks({ home, leads }: { home: MentorHome; leads: boolean
     <>
       <section className={s.main}>
         <p className={s.where}>mentor ของ SHIFT High</p>
-        <Title className={s.task}>{teams > 0 ? `${teams} ทีมรอคุณอยู่` : "ตรวจครบทุกทีมแล้ว"}</Title>
+        <Title className={s.task}>{queueTitle(home.known, teams)}</Title>
         <Queue title="คุยคืนนี้" rows={tonight} />
         <Queue title="รอคำตอบจากพี่" rows={waiting} />
         <Queue title="อยู่ในหลุมดำ" rows={stuck} />
@@ -29,6 +29,11 @@ export function MentorBlocks({ home, leads }: { home: MentorHome; leads: boolean
       )}
     </>
   );
+}
+
+function queueTitle(known: boolean, teams: number): string {
+  if (!known) return "เปิดรายชื่อทีมที่รอไม่ได้ตอนนี้";
+  return teams > 0 ? `${teams} ทีมรอคุณอยู่` : "ตรวจครบทุกทีมแล้ว";
 }
 
 /** The panel stays short: the page every row leads to lists all of them. */

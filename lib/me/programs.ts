@@ -179,6 +179,12 @@ function liveCards(facts: MeFacts, seats: ReturnType<typeof shiftSeats>, now: Da
   ];
 }
 
+function mentorHome(facts: MeFacts, session: string | null, now: Date): MentorHome {
+  const links = mentorLinks(facts.roles);
+  if (facts.mentor) return mentorFromTeams(facts.mentor, session, links, now);
+  return { ...mentorFromTeams({ teams: [], pending: [], discord: facts.discord }, session, links, now), known: false };
+}
+
 /** Their own team first, then a round running now, then mentoring, then making a team, then what they keep. */
 function leadOf(view: Omit<MeView, "lead">, live: number): MeView["lead"] {
   if (view.high) return "high";
@@ -198,7 +204,7 @@ export function meView(facts: MeFacts, now: Date): MeView {
   const first = stationByN(1);
   const view: Omit<MeView, "lead"> = {
     high: facts.high && highFromTeam(facts.high, session, now),
-    mentor: isMentor ? mentorFromTeams(facts.mentor ?? { teams: [], pending: [], discord: facts.discord }, session, mentorLinks(facts.roles), now) : null,
+    mentor: isMentor ? mentorHome(facts, session, now) : null,
     noTeam:
       facts.highEnrolled && !facts.high
         ? { winner: facts.contestWinner, session, discord: facts.discord, help: first ? stationHelp(first, null) : null }

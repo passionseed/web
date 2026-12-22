@@ -8,7 +8,7 @@ import type { Submission, Team } from "@/lib/shift-high/teams";
 import { highFromLoop, type TeamFacts } from "./high";
 import { type MentorFacts, mentorFromLoop } from "./mentor";
 import { type MeFacts, mentorLinks, meView, type MeView, NO_FACTS } from "./programs";
-import type { Board, Person, Things } from "./types";
+import type { Board, MeLink, Person, Things } from "./types";
 import { nextHighSession } from "./when";
 
 /** Made-up people for /me/demo, one per case. No real team, name, account or board. */
@@ -197,7 +197,15 @@ export function meDemo(key: string | undefined): MeDemo {
   const found: DemoCase = Object.hasOwn(ME_DEMO_CASES, key ?? "") ? ME_DEMO_CASES[key as MeDemoKey] : ME_DEMO_CASES.student;
   const now = new Date(found.now ?? TODAY);
   const view = meView({ ...NO_FACTS, ...found.facts }, now);
-  return { view: found.loop ? found.loop(view, now) : view, plan: found.plan ? demoPlan() : null, radars: RADARS, loop: Boolean(found.loop) };
+  return { view: found.loop ? found.loop(view, now) : withoutBoard(view), plan: found.plan ? demoPlan() : null, radars: RADARS, loop: Boolean(found.loop) };
+}
+
+/** The made-up team has no board, so its buttons lead to the note that says so. */
+function withoutBoard(view: MeView): MeView {
+  if (!view.high) return view;
+  const { week } = view.high;
+  const stop = <T extends MeLink>(link: T): T => (link.href.startsWith("/whiteboard/") ? { ...link, href: DEMO_STOP } : link);
+  return { ...view, high: { ...view.high, week: { ...week, action: week.action && stop(week.action), links: week.links.map(stop) } } };
 }
 
 function demoPlan(): MyPathSummary {
