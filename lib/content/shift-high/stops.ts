@@ -141,8 +141,20 @@ export const HABIT_STATION = 10;
 export const STOPS_COPY = {
   title: "แผนที่ SHIFT High",
   lead: "เริ่มสร้างได้ตั้งแต่วันแรก แต่ละสถานีไว้เช็กว่าทีมคิดถูกทางหรือยัง",
-  /** The one sticky note that goes with every answer. */
-  note: { label: "แปะโน้ตไปกับคำตอบ 1 ใบ", ask: "ตอนแรกคิดว่าอะไร แล้วอะไรทำให้เปลี่ยนใจ" },
+  /** Each member's own note beside the team's answer. The whole team sees every one. */
+  note: { ask: "ตอนแรกคิดว่าอะไร แล้วอะไรทำให้เปลี่ยนใจ", same: "ยังคิดเหมือนเดิม", none: "เขียนได้คนละใบบนบอร์ด" },
+  /** The panel is the door to the team's board: the answer is made there, in any form. */
+  board: {
+    open: { empty: "เริ่มบนบอร์ดของทีม", working: "ทำต่อบนบอร์ดของทีม", sent: "ดูบนบอร์ดของทีม" },
+    forms: "โน้ต ภาพวาด รูป หรือลิงก์ แบบไหนก็ได้",
+    canvas: "วางแคนวาสช่วยคิด",
+    canvasOptional: "ไม่ใช้ก็ได้",
+    canvasOff: "เอาแคนวาสออก",
+    sent: "ส่งแล้ว",
+    trail: "ที่ทีมส่งมาแล้ว",
+    /** Names of the three sample states, for whoever reviews the preview. */
+    works: { empty: "ยังว่าง", working: "กำลังทำ", sent: "ส่งแล้ว" },
+  },
   green: {
     label: "เครื่องหมายสีเขียว",
     how: "ถ้ามีคนกลับมาใช้เองโดยที่ทีมไม่ได้ตาม ทีมจะได้เครื่องหมายนี้ แปลว่าเรื่องนี้อาจโตเป็น startup ได้",

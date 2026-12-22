@@ -1,0 +1,53 @@
+import { STOPS } from "@/lib/content/shift-high/stops";
+
+import { boardHref, mapHref, readView, workAt } from "./stopView";
+import { mindsAt, piecesAt, SAMPLE_WORK } from "./stopWorkSample";
+
+const read = (href: string) => readView(Object.fromEntries(new URL(href, "https://x.test").searchParams));
+
+describe("the 7-stop preview's address", () => {
+  it("starts with a team at stop 3, part way, and nothing open", () => {
+    expect(readView({})).toEqual({ station: 3, green: false, work: "working", canvas: null, stop: null });
+  });
+
+  it("ignores values it does not know", () => {
+    expect(readView({ work: "done", stop: "8", team: ["green"], canvas: "yes" })).toEqual(readView({}));
+  });
+
+  it("keeps the state on the way to the board and back", () => {
+    const view = { ...readView({ team: "green", work: "sent", canvas: "7" }), stop: 5 };
+    expect(read(mapHref(view))).toEqual(view);
+    expect(read(boardHref(view, 2))).toEqual({ ...view, stop: 2 });
+  });
+
+  it("has sent every stop behind the ship and nothing ahead of it", () => {
+    const view = readView({ work: "working" });
+    expect(STOPS.map((stop) => workAt(view, stop.n))).toEqual(["sent", "sent", "working", "empty", "empty", "empty", "empty"]);
+  });
+});
+
+describe("the made-up team's work", () => {
+  it("covers every stop, and grows from empty to sent", () => {
+    for (const { n } of STOPS) {
+      expect(SAMPLE_WORK[n]).toBeDefined();
+      expect(piecesAt(n, "empty")).toHaveLength(0);
+      expect(mindsAt(n, "empty")).toHaveLength(0);
+      expect(piecesAt(n, "working").length).toBeGreaterThan(1);
+      expect(piecesAt(n, "sent").length).toBeGreaterThan(piecesAt(n, "working").length);
+      expect(mindsAt(n, "sent").length).toBeGreaterThan(mindsAt(n, "working").length);
+    }
+  });
+
+  it("keeps every piece inside its area and off the others", () => {
+    for (const { n } of STOPS) {
+      const pieces = piecesAt(n, "sent");
+      for (const [i, a] of pieces.entries()) {
+        expect(a.x >= 0 && a.y >= 0 && a.x + a.width <= 360 && a.y + a.height <= 190).toBe(true);
+        for (const b of pieces.slice(i + 1)) {
+          const apart = a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y;
+          expect(apart).toBe(true);
+        }
+      }
+    }
+  });
+});

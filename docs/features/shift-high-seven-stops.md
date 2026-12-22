@@ -6,6 +6,8 @@ Linear PS-343. Big asked to see it first (22 Dec 2026: "go 7, show me the previe
 
 - Preview: `/shift-high/map/seven` on a pull request preview or local dev. 404 on production and
   staging (`demoPagesAllowed`). It shows a made-up team and reads no session and no database.
+- The panel's states: `?work=empty|working|sent&stop=3`. The made-up board it opens:
+  `/shift-high/map/seven/board?work=working&stop=3`, with `&canvas=3` for the optional canvas.
 - Content: `lib/content/shift-high/stops.ts`. All Thai there is a draft for Big.
 
 ## Which old station goes where
@@ -96,6 +98,56 @@ Code that assumes 12 stations:
 - The Discord bot (`bot/src/elemental/features/shifthigh.ts`) reads `STATIONS` and the old per-person
   `shift_high_map_positions`, not the team's station. Bot releases are separate from the website
 - #800 (tools and AI for the old stations) and #801 (team page) must be reworked for stops
+
+## The stop panel and the board
+
+A stop's panel has no answer form. It shows what to do now and a picture of the team's area for that
+stop, and its main button opens the board there. The team answers on the board in any form and sends
+with the lasso that is live today (`TeamAnswerBar`). The canvas is optional. Each member can add
+one note, "what I thought at first, what changed my mind", and the whole team sees every note.
+
+In the preview all of it is acted out: `StopArea` draws made-up pieces (`lib/shift-high/stopWorkSample.ts`),
+the board page is not the real whiteboard, the loop draws itself, and a typed note is not saved.
+
+### Finding a stop's area on a real board
+
+Boards have no stop areas today: a team draws anywhere and lassoes. Proposal, with no new table:
+
+- An area is an Excalidraw frame with `customData.shiftStop = n`. Find it by that tag, never by its
+  name or position, so a team can move or rename it. If a copied frame leaves two, use the older one.
+- Create it when a member first opens a stop, to the right of everything on the board, as
+  `insertProjectCanvas` does for SHIFT canvases. Two members can open it at once, so its element id must be
+  derived from the board and the stop: both browsers then make the same element.
+- Open it with `/whiteboard/<id>?focus=<frame id>`. That link works today and fits a frame to the screen.
+- What is in it: the elements whose `frameId` is that frame. The server already records who made each one
+  (`customData.createdBy`), so the owner's letter needs nothing new.
+- The picture: the panel needs those elements, read on the server after checking that the viewer is in
+  the team. Draw them with Excalidraw's `exportToSvg`, loaded only when a panel opens because it is
+  heavy on a phone, or save a small picture when the board saves.
+- The canvas: a group of elements in that frame tagged `customData.shiftCanvas = n`, placed once.
+  Removing it must leave alone anything a teammate wrote on it.
+
+### The 3 teams' existing boards
+
+Never move or retag what is already there. A new area is added to the right of the old work, and old
+answers stay in the trail from their saved copies (`shift_high_submissions.elements`). A team can drag
+old notes into the area. The lasso keeps working anywhere on the board, so a team that ignores the areas
+can still send. Its panel picture then falls back to the last answer it sent. Check the number of teams
+and their boards again on the day.
+
+### Where member notes live
+
+Recommended: on the board, as notes in the area tagged `customData.shiftMind = n`, with `createdBy` as the
+member. No migration, the team sees them where it works, and a lasso sends them with the answer, so the
+mentor sees what was sent. The one-note-per-member rule is then only a convention, and a teammate can
+edit another's note, as with anything on the board.
+
+The other way is a table `shift_high_stop_notes (team_id, stop, user_id, first, now)` with RLS and one row
+per member and stop. It enforces one note each and is easy to list, but needs a migration, a second
+place to write, and its own rule for what a mentor sees. It is only worth it if notes must be counted.
+
+Either way the notes replace the text column for the sticky note proposed above in "What the real switch
+needs". Tell students before they write that the team sees the note, and mentors see it once sent.
 
 ## Risks to settle first
 

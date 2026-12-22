@@ -50,7 +50,39 @@
 .extras button svg { flex: none; color: var(--soft); }
 
 /* In the sheet. */
-.honest { margin: 8px 0 0; color: var(--soft); font-size: 15px; line-height: 1.6; }
+.doNow { margin: 2px 14px 16px; font-size: 18px; font-weight: 500; line-height: 1.6; }
+.door { margin: 0 0 4px; }
+.picture { display: block; overflow: hidden; border-radius: 16px; background: #ecebe7; transition: transform 0.15s; }
+.picture:active { transform: scale(0.985); }
+.open { width: 100%; margin-top: 12px; text-decoration: none; }
+.forms { margin: 8px 0 0; color: var(--soft); font-size: 15px; text-align: center; }
+.canvasOffer { display: flex; align-items: center; gap: 14px; min-height: 64px; margin: 10px 0 0; padding: 8px 14px; color: var(--ink); font-weight: 500; text-decoration: none; transition: transform 0.1s, opacity 0.15s; }
+.canvasOffer:active { transform: scale(0.98); opacity: 0.7; }
+.canvasOffer svg { flex: none; width: 92px; height: auto; border-radius: 6px; opacity: 0.9; }
+.canvasOffer small { display: block; color: var(--soft); font-size: 14px; font-weight: 400; }
+.picture:focus-visible, .open:focus-visible, .canvasOffer:focus-visible, .trail a:focus-visible, .fold summary:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+/* Under the door: plain parts split by a hairline. */
+.part { padding: 16px 14px; border-top: 1px solid var(--line); }
+.canvasOffer + .part, .door + .part { margin-top: 10px; }
+.part h3 { margin: 0 0 8px; font-size: 16px; font-weight: 600; line-height: 1.5; }
+.quiet { margin: 0; color: var(--soft); font-size: 15px; line-height: 1.6; }
+.mind { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 0 12px; }
+.mind + .mind { margin-top: 12px; }
+.mind p { margin: 0; font-size: 15.5px; line-height: 1.6; }
+.mind i, .trail i { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #2a2e3a; color: var(--ink); font-size: 13px; font-style: normal; font-weight: 600; }
+.trail { margin: 0; padding: 0; list-style: none; }
+.trail a { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 0 12px; padding: 8px 0; color: var(--ink); font-size: 15.5px; line-height: 1.55; text-decoration: none; transition: opacity 0.15s; }
+.trail a:active { opacity: 0.6; }
+.trail small { display: block; color: var(--soft); font-size: 14px; }
+.fold { border-top: 1px solid var(--line); padding: 0 14px; }
+.fold summary { display: flex; align-items: center; justify-content: space-between; min-height: 52px; font-weight: 500; cursor: pointer; list-style: none; }
+.fold summary::-webkit-details-marker { display: none; }
+.fold summary::after { content: ""; width: 9px; height: 9px; margin-right: 4px; border: solid var(--soft); border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform 0.2s; }
+.fold[open] summary::after { transform: rotate(-135deg); }
+.fold p { margin: 0 0 16px; line-height: 1.65; }
+.fold .care { margin-bottom: 16px; }
+.fold .green { margin-bottom: 4px; }
 .care { margin: 0; padding: 0 0 0 18px; list-style: disc; line-height: 1.65; }
 .care li + li { margin-top: 6px; }
 .green { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; font-weight: 600; color: var(--soft); }
@@ -60,5 +92,5 @@
 .origin { margin: 14px 14px 0; color: var(--soft); font-size: 13px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .sample a, .now button, .loop, .extras button { transition: none; }
+  .sample a, .now button, .loop, .extras button, .picture, .canvasOffer, .trail a, .fold summary::after { transition: none; }
 }

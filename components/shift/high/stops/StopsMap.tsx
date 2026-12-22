@@ -10,6 +10,7 @@ import { Sheet, type Snap } from "@/components/shift/high/map/SkySheet";
 import { SkySpace } from "@/components/shift/high/map/SkySpace";
 import { stationByN } from "@/lib/content/shift-high";
 import { BONUS_STATIONS, HABIT_STATION, STOPS, STOPS_COPY } from "@/lib/content/shift-high/stops";
+import { mapHref, readView, type StopView, WORKS } from "@/lib/shift-high/stopView";
 
 import s from "./stops.module.css";
 import { STOPS_SKY, StopsScene } from "./StopsScene";
@@ -24,18 +25,12 @@ const LIGHT = "linear-gradient(to bottom, rgba(10, 52, 242, 0) 0%, rgba(10, 52, 
 /** What the sheet shows: one of the 7 stops, or an old station kept as a bonus or a weekly habit. */
 type Shown = { kind: "stop" | "extra"; n: number };
 
-type Props = {
-  /** The stop the made-up team is at. */
-  station: number;
-  /** Someone came back to the made-up team's product by themselves. */
-  green: boolean;
-};
-
 /** The 7-stop map: what to do now first, then the way there, then the extras. */
-export function StopsMap({ station, green }: Props) {
-  const [shown, setShown] = useState<Shown | null>(null);
-  const [open, setOpen] = useState(false);
-  const [snap, setSnap] = useState<Snap>("half");
+export function StopsMap({ view }: { view: StopView }) {
+  const { station, green } = view;
+  const [shown, setShown] = useState<Shown | null>(view.stop ? { kind: "stop", n: view.stop } : null);
+  const [open, setOpen] = useState(view.stop !== null);
+  const [snap, setSnap] = useState<Snap>("full");
   const svgRef = useRef<SVGSVGElement>(null);
   const now = STOPS[station - 1];
 
@@ -64,10 +59,12 @@ export function StopsMap({ station, green }: Props) {
       <div className={s.sample}>
         <p>ตัวอย่างจากทีมสมมติ ข้อความยังเป็นฉบับร่าง</p>
         <nav aria-label="เลือกตัวอย่าง">
-          <Link href="/shift-high/map/seven" scroll={false} aria-current={green ? undefined : "page"}>
-            อยู่สถานี 3
-          </Link>
-          <Link href="/shift-high/map/seven?team=green" scroll={false} aria-current={green ? "page" : undefined}>
+          {WORKS.map((work) => (
+            <Link key={work} href={mapHref({ ...readView({}), work, stop: 3 })} scroll={false} aria-current={!green && view.work === work ? "page" : undefined}>
+              {STOPS_COPY.board.works[work]}
+            </Link>
+          ))}
+          <Link href={mapHref(readView({ team: "green" }))} scroll={false} aria-current={green ? "page" : undefined}>
             มีคนกลับมาใช้เอง
           </Link>
         </nav>
@@ -84,7 +81,7 @@ export function StopsMap({ station, green }: Props) {
           {now.seed.now}
         </p>
         <button type="button" onClick={() => show({ kind: "stop", n: station })}>
-          ดูว่าผ่านสถานีนี้ยังไง
+          เปิดสถานีนี้
         </button>
       </section>
 
@@ -124,12 +121,12 @@ export function StopsMap({ station, green }: Props) {
         contentKey={shown ? `${shown.kind}${shown.n}` : null}
         head={
           <>
-            {stop && <StopHead stop={stop} station={station} />}
+            {stop && <StopHead stop={stop} view={view} />}
             {extra && <ExtraHead station={extra} />}
           </>
         }
       >
-        {stop && <StopBody key={stop.n} stop={stop} passed={stop.n < station} green={green} />}
+        {stop && <StopBody key={stop.n} stop={stop} view={view} />}
         {extra && <ExtraBody key={extra.n} station={extra} />}
       </Sheet>
       <HomeButton sky={svgRef} watch={station} hidden={open} />
