@@ -3,6 +3,7 @@ import type { KeyboardEvent, PointerEvent } from "react";
 
 import { Rocket } from "@/components/request-for-winners/theme-test/Rocket";
 import type { RocketColors } from "@/lib/shift-high/rocket";
+import type { TeamShip } from "@/lib/shift-high/teamShips";
 import { BELTS, SKILLS, STATIONS, skillById } from "@/lib/content/shift-high";
 import { bodyOf } from "@/lib/shift-high/bodies";
 import { REACH_TAG, skillReach } from "@/lib/shift-high/reach";
@@ -13,6 +14,7 @@ import { SkillGlyphShape } from "./glyphs";
 import s from "./sky.module.css";
 import { SkyBelt, SkyBeltFront, SkySuns } from "./SkyBelt";
 import { SHIP_ART_ID } from "./shipArt";
+import { OtherShips } from "./OtherShips";
 import { SkyDock } from "./SkyShip";
 import { width, wrapText } from "./text";
 
@@ -83,6 +85,8 @@ export function ShipArt({ className }: { className?: string }) {
   );
 }
 
+const NO_SHIPS: readonly TeamShip[] = [];
+
 const onEnterOrSpace = (run: () => void) => (e: KeyboardEvent) => {
   if (e.key !== "Enter" && e.key !== " ") return;
   e.preventDefault();
@@ -100,6 +104,8 @@ type Props = {
   selected: string | null;
   /** The tag on the team's docked ship: the project's name, "ยานของเรา", or the owner's ship on a shared sky. */
   here: string;
+  /** Every other team's ship (name, station, colours only); drawn on the journey sky alone. */
+  others?: readonly TeamShip[];
   onSelect: (id: string) => void;
   /** A mouse moved onto a station or one of its skills. */
   onFocus: (station: number) => void;
@@ -110,7 +116,7 @@ type Props = {
  * Which station is in focus is not a prop: SkyMap writes data-focus straight onto the elements
  * marked data-station here, so scrolling never re-renders the sky.
  */
-export const SkyScene = memo(function SkyScene({ sky, levels, ship, danger = false, zone, selected, here, onSelect, onFocus }: Props) {
+export const SkyScene = memo(function SkyScene({ sky, levels, ship, danger = false, zone, selected, here, others = NO_SHIPS, onSelect, onFocus }: Props) {
   const lit = selected ? NEIGHBOURS.get(selected) : undefined;
   const isLit = (id: string) => Boolean(lit?.has(id));
   const journeyOnly = sky.moons.length === 0;
@@ -188,6 +194,7 @@ export const SkyScene = memo(function SkyScene({ sky, levels, ship, danger = fal
         );
       })}
 
+      {journeyOnly && <OtherShips sky={sky} ships={others} holeAt={danger ? ship : null} />}
       <SkyDock sky={sky} station={ship} name={here} danger={danger} />
       {/* The near rocks. (The rocket flies in its own layer over the sky: see SkyShip.) */}
       {sky.belts.map((b) => (

@@ -7,7 +7,8 @@ import { PACE } from "@/lib/content/shift-high";
 import { getShiftHighViewer } from "@/lib/shift-high/viewer";
 import { mapTeamOf } from "@/lib/shift-high/teams";
 import { listGrants } from "@/lib/supabase/shift-high-skills";
-import { teamForUser, teamShipSeed } from "@/lib/supabase/shift-high-teams";
+import { publicTeamShips } from "@/lib/shift-high/teamShips";
+import { listTeamShipRows, teamForUser, teamShipSeed } from "@/lib/supabase/shift-high-teams";
 import { createServiceRoleClient } from "@/utils/supabase/server";
 
 export const metadata: Metadata = {
@@ -27,8 +28,14 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
   const viewer = await getShiftHighViewer();
   const db = viewer ? createServiceRoleClient() : null;
   // The ship is the team's (PS-343): it moves when a mentor approves the team's answer.
-  const [team, grants] = db && viewer ? await Promise.all([teamForUser(db, viewer.userId), listGrants(db, viewer.userId)]) : [null, []];
+  // Every team's ship is shown to signed-in readers only: team names are students' own words.
+  const [team, grants, shipRows] =
+    db && viewer
+      ? await Promise.all([teamForUser(db, viewer.userId), listGrants(db, viewer.userId), listTeamShipRows(db)])
+      : [null, [], []];
   const mapTeam = mapTeamOf(team, team && db ? await teamShipSeed(db, team.id) : 0);
+  // Only id, name, station and rocket seed of the other teams reach the browser.
+  const others = publicTeamShips(shipRows, team?.id ?? null);
   return (
     <SiteChrome src="shift-high" underNav>
       <ShiftHighShell
@@ -38,7 +45,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
         showMentor={Boolean(viewer?.isMentor)}
         inSite
       >
-        <SkyMap grants={grants} station={mapTeam?.station ?? null} team={mapTeam} signedIn={Boolean(viewer)} initialLayer="map" viewHref={VIEWS} openStation={openStation} />
+        <SkyMap grants={grants} station={mapTeam?.station ?? null} team={mapTeam} others={others} signedIn={Boolean(viewer)} initialLayer="map" viewHref={VIEWS} openStation={openStation} />
       </ShiftHighShell>
     </SiteChrome>
   );

@@ -155,6 +155,11 @@ a.mine:active { transform: scale(0.98); background: #dfe5ff; }
 .dockHalo { fill: #c9d4ff; opacity: 0.2; }
 .dockTag { fill: rgba(1, 6, 43, 0.86); stroke: rgba(255, 255, 255, 0.6); stroke-width: 1; }
 .dockName { fill: #fff; font-size: 12.5px; font-weight: 600; }
+/* Other teams' ships: quieter than the own docked tag, so the own ship stays the one that stands out. */
+.teams { pointer-events: none; }
+.teamTag { fill: rgba(1, 6, 43, 0.72); stroke: rgba(255, 255, 255, 0.22); stroke-width: 1; }
+.teamName { fill: rgba(255, 255, 255, 0.86); font-size: 10.5px; font-weight: 500; }
+.teamMore { fill: rgba(255, 255, 255, 0.86); font-size: 10.5px; font-weight: 600; }
 /* The black hole (หลุมดำ, PS-343): a dark core with a thin ember disc, no glow animation. */
 .holeGlow { fill: #000; opacity: 0.45; }
 .holeDisc { fill: none; stroke: var(--ember, #ff8a1f); stroke-width: 2.2; opacity: 0.85; }
