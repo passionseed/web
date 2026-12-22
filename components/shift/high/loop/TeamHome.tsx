@@ -16,6 +16,7 @@ import { LOOP_ROUTES } from "@/lib/shift-high/loopRoutes";
 import s from "./loop.module.css";
 import { useLoop } from "./LoopProvider";
 import { NoteView } from "./NoteView";
+import { RiskiestBlock } from "./RiskiestBlock";
 
 /** The student side: where the team is, the one thing to do now, then what it has done so far. */
 export function TeamHome() {
@@ -26,6 +27,7 @@ export function TeamHome() {
       <h1 className={m.title}>{team.name}</h1>
       <p className={s.goal}>{team.goal}</p>
       <NowCard key={`${team.stop}-${team.sends.length}-${team.notes.length}`} team={team} />
+      <RiskiestBlock team={team} />
 
       <div className={s.flight}>
         <Flight station={team.stop}>
@@ -153,7 +155,10 @@ function Focus({ team }: { team: LoopTeam }) {
     <>
       <p className={s.nowLabel}>ทำสิ่งนี้ก่อน</p>
       <h2>{focusOf(team)}</h2>
-      <button type="button" className={s.nowSwap} onClick={() => setEditing(true)}>
+      <button type="button" className={s.nowSwap} onClick={() => {
+        setText(focusOf(team));
+        setEditing(true);
+      }}>
         ทีมอยากทำอย่างอื่นก่อน
       </button>
     </>
