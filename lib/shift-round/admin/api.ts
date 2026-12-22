@@ -45,11 +45,11 @@ import type {
  * apply. No service role anywhere in the staff tools.
  */
 
-export const MEDIA_BUCKET = "shift-round-media";
+const MEDIA_BUCKET = "shift-round-media";
 const MEDIA_PATH = /^[0-9a-f-]{36}\/[0-9a-f-]{36}\/[0-9a-f-]{36}\/(photo\.jpg|audio\.m4a)$/;
 export const SIGNED_URL_SECONDS = 300;
 
-export function isMediaPath(path: string): boolean {
+function isMediaPath(path: string): boolean {
   return MEDIA_PATH.test(path);
 }
 

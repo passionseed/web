@@ -16,12 +16,12 @@ import { containsNumber, sanitizeDashes } from "../../../lib/radar-guide/thai-co
 import type { RadarCardRow } from "../../../lib/radar-guide/types";
 
 export const RADAR_REEL_SERIES_TAG = "CAREER RADAR";
-export const RADAR_REEL_KEYWORD = "RADAR";
+const RADAR_REEL_KEYWORD = "RADAR";
 export const ESTIMATE_LABEL_TH = "ทีมเราประเมิน";
 
 export type RadarReelPlatform = "ig" | "tt";
 /** career: the 30-second career reel; page: one guide level; compare: two careers. */
-export type RadarReelMode = "career" | "page" | "compare";
+type RadarReelMode = "career" | "page" | "compare";
 
 /** A line of copy and the number in it to light up (null when it has none). */
 export interface ReelLine {
@@ -62,7 +62,7 @@ export interface RadarReelPayload {
 }
 
 /** The parts of a dump the reel reads. */
-export interface ReelDumpLike {
+interface ReelDumpLike {
   slug: string;
   name_th: string;
   name_en: string;
@@ -84,7 +84,7 @@ const segmenter =
   typeof Intl !== "undefined" && "Segmenter" in Intl ? new Intl.Segmenter("th", { granularity: "word" }) : null;
 
 /** True when the text shows whole, without clipText's ellipsis. */
-export function fitsLine(text: string, max: number = LIMITS.line): boolean {
+function fitsLine(text: string, max: number = LIMITS.line): boolean {
   return Array.from(sanitizeDashes(text.replace(/\s+/g, " ").trim())).length <= max;
 }
 
@@ -141,7 +141,7 @@ const DIGIT_RUN = /[0-9๐-๙]+(?:[.,][0-9๐-๙]+)*/g;
 const EXEMPT = [/ม\.\s?[0-9๐-๙]/g, /TCAS\s?[67][0-9]/gi, /รอบ(?:ที่)?\s?[0-9๐-๙]/g, /\{[^}]*\}/g];
 
 /** Number tokens, Thai digits converted and commas dropped: "35,500" -> "35500". */
-export function reelNumberTokens(text: string): string[] {
+function reelNumberTokens(text: string): string[] {
   let out = text;
   for (const pattern of EXEMPT) out = out.replace(pattern, " ");
   out = out.replace(/[๐-๙]/g, (d) => String(THAI_DIGITS.indexOf(d)));
@@ -244,7 +244,7 @@ function sourceLabels(facts: readonly Fact[]): string[] {
 // Card fallbacks (no guide)
 // ---------------------------------------------------------------------------
 
-export function tiktokAlias(slug: string, guide?: Pick<CareerGuide, "meta"> | null): string {
+function tiktokAlias(slug: string, guide?: Pick<CareerGuide, "meta"> | null): string {
   if (guide?.meta.alias) return guide.meta.alias;
   return Object.entries(RADAR_LINK_ALIASES).find(([, s]) => s === slug)?.[0] ?? slug;
 }

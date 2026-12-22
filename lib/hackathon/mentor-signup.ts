@@ -4,7 +4,7 @@
  * Errors are Thai first with English, since the form is bilingual.
  */
 
-export type MentorSignup = {
+type MentorSignup = {
   full_name: string;
   /** ชื่อเล่น, optional: what students call them. */
   nickname: string;

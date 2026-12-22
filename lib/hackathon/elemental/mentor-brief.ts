@@ -12,7 +12,7 @@ import { blockIsFilled, type EvidenceBlock, type TeamEvidence } from "./team-evi
  */
 
 /** The columns the board tells teams to take to a mentor ("เอาช่องนี้ไปคุยกับเมนเทอร์"), in reading order. */
-export const BRIEF_FOCUS: readonly EvidenceZone[] = ["problem", "idea"];
+const BRIEF_FOCUS: readonly EvidenceZone[] = ["problem", "idea"];
 
 export type BriefLine = { label: string | null; value: string };
 

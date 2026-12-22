@@ -8,7 +8,7 @@ import { trackMetaEvent } from "@/components/shift/MetaPixel";
 
 /** No round: the apply page resolves the next open round at request time,
  *  so generic CTAs never point at a week that already closed. */
-export const SHIFT_APPLY_URL = "/shift/apply";
+const SHIFT_APPLY_URL = "/shift/apply";
 
 interface ShiftApplyButtonProps {
   children: React.ReactNode;

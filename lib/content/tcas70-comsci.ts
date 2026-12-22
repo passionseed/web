@@ -16,7 +16,7 @@
 
 import type { TcasDate, TcasPosterData, TcasReality, TcasSourceLink, TcasTakeaway, TcasUniversity } from "./tcas70-poster";
 
-export const TCAS_CS_AS_OF = "2 พ.ย. 2569";
+const TCAS_CS_AS_OF = "2 พ.ย. 2569";
 
 const CU_APPLY = "3-12 พ.ย. 69 (ปิด 16.00 น.)";
 const KMITL_SEATS = "25 คน/รอบ รวมทุกโครงการ";
@@ -30,7 +30,7 @@ const KKU_APPLY = "15 ต.ค.-2 พ.ย. 69";
 const KKU_FOLIO = "KKU E-Portfolio ไม่เกิน 10 หน้า ไม่รวมปก + เรียงความ 1 หน้า";
 const KKU_SCORING = "พอร์ต 70 + สัมภาษณ์ 30 · 9 ธ.ค. 69";
 
-export const TCAS_CS_UNIVERSITIES: TcasUniversity[] = [
+const TCAS_CS_UNIVERSITIES: TcasUniversity[] = [
   {
     key: "cu",
     nameTh: "จุฬาฯ",
@@ -353,7 +353,7 @@ export const TCAS_CS_UNIVERSITIES: TcasUniversity[] = [
 ];
 
 /** What they have in common, for a student building a portfolio project. */
-export const TCAS_CS_TAKEAWAYS: TcasTakeaway[] = [
+const TCAS_CS_TAKEAWAYS: TcasTakeaway[] = [
   {
     en: "Award = Ticket",
     icon: "trophy",
@@ -393,7 +393,7 @@ export const TCAS_CS_TAKEAWAYS: TcasTakeaway[] = [
 ];
 
 /** Key dates on one line, oldest first. */
-export const TCAS_CS_DATES: TcasDate[] = [
+const TCAS_CS_DATES: TcasDate[] = [
   { date: "31 ต.ค. 69", label: "พระนครเหนือ ปิดแล้ว", done: true },
   { date: "2 พ.ย. 69", label: "ขอนแก่น ปิดรับ", done: true },
   { date: "5 พ.ย. 69", label: "เชียงใหม่ ปิดรับ" },
@@ -405,7 +405,7 @@ export const TCAS_CS_DATES: TcasDate[] = [
   { date: "11 ก.พ. 70", label: "ม.อ. ผลการเรียนดี ปิดรับ" },
 ];
 
-export const TCAS_CS_SOURCES = [
+const TCAS_CS_SOURCES = [
   "admission.chula.ac.th",
   "admission.reg.kmitl.ac.th",
   "admission.ku.ac.th",
@@ -424,7 +424,7 @@ export const TCAS_CS_SOURCES = [
  * it. No university publishes admitted students' scores for CS round 1; these
  * are applicant, interview and confirmed-seat counts from official pages.
  */
-export const TCAS_CS_REALITY: TcasReality[] = [
+const TCAS_CS_REALITY: TcasReality[] = [
   {
     uni: "ธรรมศาสตร์",
     project: "รับตรง Portfolio",
@@ -459,10 +459,10 @@ export const TCAS_CS_REALITY: TcasReality[] = [
   },
 ];
 
-export const TCAS_CS_NO_DATA =
+const TCAS_CS_NO_DATA =
   "ไม่พบข้อมูลคนที่ติดที่เผยแพร่: จุฬาฯ · บางมด · ม.อ. · เชียงใหม่ · ขอนแก่น · สุรนารี (ประกาศผลรายบุคคล)";
 
-export const TCAS_CS_SOURCE_LINKS: TcasSourceLink[] = [
+const TCAS_CS_SOURCE_LINKS: TcasSourceLink[] = [
   { uni: "จุฬาฯ", links: ["admission.chula.ac.th/upload/adm_announce/file_366_1_5540.pdf (วิทยาการคอมฯ แนบท้าย 2, JSTP แนบท้าย 18)"] },
   { uni: "ลาดกระบัง", links: ["reg.kmitl.ac.th/TCAS_old/news/files/2570_1_news1_4648_2026_09_08-14-30-32_47f3b.pdf"] },
   {

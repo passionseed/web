@@ -34,7 +34,7 @@ export function isMissingFunction(error: DbError): boolean {
   );
 }
 
-export type UsageResult =
+type UsageResult =
   | { status: "ok"; snapshot: UsageSnapshot }
   | { status: "needs_migration" }
   | { status: "failed" };

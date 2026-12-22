@@ -15,7 +15,7 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME = /^\d{2}:\d{2}$/;
 
 /** Tonight's round as the database sees it now. */
-export interface RoundTonight {
+interface RoundTonight {
   day: string;
   booked: boolean;
   attended: boolean;
@@ -29,7 +29,7 @@ export interface RoundTonight {
 }
 
 /** The next night a booking is for, when it is not tonight. */
-export interface RoundNext {
+interface RoundNext {
   day: string;
   booked: boolean;
   count: number;

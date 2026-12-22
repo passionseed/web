@@ -4,7 +4,7 @@ const isoTimestamp = z.string().datetime({ offset: true });
 const slug = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(80);
 const safeId = z.string().min(6).max(128).regex(/^[A-Za-z0-9._:-]+$/);
 
-export const journeyEventTypeSchema = z.enum([
+const journeyEventTypeSchema = z.enum([
   "entry_viewed",
   "career_opened",
   "career_meaningful_open",
@@ -32,7 +32,7 @@ const metadataValueSchema = z.union([
   z.null(),
 ]);
 
-export const journeyEventSchema = z.object({
+const journeyEventSchema = z.object({
   id: safeId,
   type: journeyEventTypeSchema,
   occurredAt: isoTimestamp,
@@ -137,5 +137,3 @@ export const anonymousEventSchema = z
     path: ["metadata"],
   });
 
-export type MyPathMutationInput = z.infer<typeof myPathMutationSchema>;
-export type AnonymousEventInput = z.infer<typeof anonymousEventSchema>;

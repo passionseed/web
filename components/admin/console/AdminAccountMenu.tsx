@@ -25,7 +25,7 @@ import {
 import { createClient } from "@/utils/supabase/client";
 
 /** The member pages an admin still reaches from the account menu. */
-export const ACCOUNT_LINKS: readonly {
+const ACCOUNT_LINKS: readonly {
   href: string;
   label: string;
   icon: LucideIcon;

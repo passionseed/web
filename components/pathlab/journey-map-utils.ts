@@ -1,5 +1,5 @@
 /** Response shape of GET /api/maps/public-preview/:id. */
-export interface JourneyPreviewNode {
+interface JourneyPreviewNode {
   id: string;
   title: string;
   nodeType: string;
@@ -8,7 +8,7 @@ export interface JourneyPreviewNode {
   snippet: string | null;
 }
 
-export interface JourneyPreviewEdge {
+interface JourneyPreviewEdge {
   id: string;
   source: string;
   target: string;

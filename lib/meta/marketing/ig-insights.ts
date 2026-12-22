@@ -29,7 +29,7 @@ export interface GraphIgMedia {
   timestamp?: string;
 }
 
-export const ACCOUNT_TOTAL_METRICS = [
+const ACCOUNT_TOTAL_METRICS = [
   "reach",
   "views",
   "profile_views",
@@ -109,7 +109,7 @@ function asCount(value: unknown): number | null {
 }
 
 /** Metric name -> value, reading total_value first, then a lifetime value. */
-export function insightTotals(insights: GraphInsight[]): Record<string, number | null> {
+function insightTotals(insights: GraphInsight[]): Record<string, number | null> {
   const totals: Record<string, number | null> = {};
   for (const insight of insights) {
     totals[insight.name] = asCount(insight.total_value?.value ?? insight.values?.[0]?.value);

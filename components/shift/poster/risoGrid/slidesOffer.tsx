@@ -24,7 +24,7 @@ const OUTCOMES: { icon: RisoIconName; ink: string; title: string; body: string }
   { icon: "caseStudy", ink: INK.yellow, title: "พอร์ต 1 หน้า", body: "สรุปทั้งหมดใน 1 หน้า ใส่พอร์ตและใช้เล่าตอนสัมภาษณ์ TCAS1" },
 ];
 
-export function OfferOutcomes() {
+function OfferOutcomes() {
   return (
     <RisoSlide {...sheet(2)} tag="What you ship" title="ไม่มีพื้นฐาน ก็มีงานใส่พอร์ตได้ใน 7 วัน">
       <div className="space-y-9">
@@ -54,7 +54,7 @@ export function OfferOutcomes() {
   );
 }
 
-export function OfferPrice() {
+function OfferPrice() {
   const pairPrice = pairPriceBaht(COHORT);
   return (
     <RisoSlide {...sheet(3)} tag="Price · FAQ" title="ราคาและคำถามที่เจอบ่อย">
@@ -100,7 +100,7 @@ const PARENT_POINTS = [
   { title: REFUND_PROMISE, body: "ถ้าทำครบทุกขั้นตอนทั้ง 7 วันแล้วยังรู้สึกว่าไม่คุ้ม คืนเงินเต็มจำนวน" },
 ];
 
-export function OfferParents() {
+function OfferParents() {
   return (
     <RisoSlide {...sheet(4)} tag="For parents" title="สำหรับผู้ปกครอง">
       <div className="space-y-9">
@@ -132,7 +132,7 @@ const STEPS = [
   "ทีมงานยืนยันที่นั่งให้",
 ];
 
-export function OfferApply() {
+function OfferApply() {
   return (
     <RisoSlide {...sheet(5)} tag="How to apply" title="สมัครยังไง">
       <CommentCta />

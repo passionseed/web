@@ -24,7 +24,7 @@ import { GrantMoment } from "./GrantMoment";
 import { HomeButton } from "./HomeButton";
 
 /** "map" draws the journey alone; "skills" and "both" draw it with every skill as a moon. */
-export type SkyLayer = "map" | "skills" | "both";
+type SkyLayer = "map" | "skills" | "both";
 
 type Props = {
   grants: SkillGrant[];

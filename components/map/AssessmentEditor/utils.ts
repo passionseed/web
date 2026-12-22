@@ -1,7 +1,7 @@
 import { QuizQuestion } from "@/types/map";
 import { QuestionFormData, QuestionType } from "./types";
 
-export const generateTempQuestionId = (): string =>
+const generateTempQuestionId = (): string =>
   `temp_question_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
 
 export const validateQuestionForm = (
@@ -39,20 +39,6 @@ export const validateQuestionForm = (
   }
 
   return errors;
-};
-
-export const getQuestionPreview = (question: QuizQuestion): string => {
-  const preview = question.question_text.substring(0, 60);
-  return preview + (question.question_text.length > 60 ? "..." : "");
-};
-
-export const getQuestionTypeLabel = (question: QuizQuestion): string => {
-  if (!question.options) return "Single Answer";
-  const options = question.options as Array<{ option: string; text: string }>;
-  if (options.length === 2 && options.some((opt) => opt.option === "true")) {
-    return "True/False";
-  }
-  return "Multiple Choice";
 };
 
 export const convertFormDataToQuestion = (

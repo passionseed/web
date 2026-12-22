@@ -33,8 +33,8 @@ import {
  * boat on the right, facts in the deep-water band along the bottom.
  */
 
-export const PIXEL_BANNER_W = 1200;
-export const PIXEL_BANNER_H = 630;
+const PIXEL_BANNER_W = 1200;
+const PIXEL_BANNER_H = 630;
 
 const COHORT = SHIFT_COHORT;
 const W = PIXEL_BANNER_W / CELL;

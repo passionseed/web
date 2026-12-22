@@ -22,7 +22,7 @@ import { ELEMENTAL, prizeTotal, thaiDateLine } from "@/components/hackathon/post
 export const ELEMENTAL_OG_SIZE = { width: 1200, height: 630 };
 
 /** The page's line (TeaserTheater), in its two halves: plain, then italic gold. */
-export const ELEMENTAL_OG_LINE = ["หาทางออกให้ธรรมชาติ", "ก่อนมันจะให้เราออก"] as const;
+const ELEMENTAL_OG_LINE = ["หาทางออกให้ธรรมชาติ", "ก่อนมันจะให้เราออก"] as const;
 
 /** The strip under the line: dates, where, prize, the group price. */
 export function elementalOgDetails(): string[] {

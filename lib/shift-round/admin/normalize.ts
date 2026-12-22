@@ -90,7 +90,7 @@ export function normalizeMissionCounts(raw: unknown): MissionCounts {
 }
 
 /** `shift_rounds.missions` config, or null when absent or not a list. */
-export function normalizeMissionConfig(raw: unknown): MissionConfig[] | null {
+function normalizeMissionConfig(raw: unknown): MissionConfig[] | null {
   if (!Array.isArray(raw)) return null;
   return raw
     .map((m) => obj(m))
@@ -138,7 +138,7 @@ export function normalizeRound(raw: unknown): AdminRoundListItem {
 const ATTENDANCE_STATUSES = new Set<AttendanceStatus>(["present", "makeup", "absent"]);
 
 /** `[{day, status}]`; also accepts a `{ "2": "present" }` map. Unknown statuses are dropped. */
-export function normalizeAttendance(raw: unknown): AttendanceMark[] {
+function normalizeAttendance(raw: unknown): AttendanceMark[] {
   const pairs: [unknown, unknown][] = Array.isArray(raw)
     ? raw.map((r) => [obj(r).day, obj(r).status])
     : Object.entries(obj(raw));
@@ -208,7 +208,7 @@ export function normalizeEvidence(raw: unknown): AdminEvidence {
 }
 
 /** Entry row: nested `squad`, `missions` and `certificate` become flat fields. */
-export function normalizeEntry(raw: unknown): AdminEntry {
+function normalizeEntry(raw: unknown): AdminEntry {
   const o = obj(raw);
   const squad = o.squad ? obj(o.squad) : null;
   const question = squad ? obj(squad.icebreaker_question) : {};
@@ -258,7 +258,7 @@ export function normalizeSummary(raw: unknown): AdminSummaryRevision {
   };
 }
 
-export function normalizeCertificate(raw: unknown): AdminCertificate {
+function normalizeCertificate(raw: unknown): AdminCertificate {
   const o = obj(raw);
   const holder = obj(o.holder);
   const tombstone = o.tombstone === true || Boolean(o.tombstoned_at);

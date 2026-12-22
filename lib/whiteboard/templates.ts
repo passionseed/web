@@ -35,7 +35,7 @@ const INK = "#1e1e1e";
 const FONT = 6; // Nunito
 const fill = (name: (typeof STICKY_COLORS)[number]["name"]) => STICKY_COLORS.find((c) => c.name === name)!.fill;
 
-export const STICKY_SIZE = 200;
+const STICKY_SIZE = 200;
 
 /** A FigJam-style sticky note: a solid, borderless square with centred text. */
 export function sticky(x: number, y: number, color: string, text = "", size = STICKY_SIZE): ExcalidrawElementSkeleton {

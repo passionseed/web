@@ -51,7 +51,7 @@ export const TEMPLATE_VARIABLES: { key: keyof EmailTemplateVars; label: string }
   { key: "role", label: "Role" },
 ];
 
-export interface SendBatchEmailsParams {
+interface SendBatchEmailsParams {
   recipients: Array<{
     email: string;
     vars: EmailTemplateVars;
@@ -60,54 +60,3 @@ export interface SendBatchEmailsParams {
   bodyTemplate: string;
 }
 
-/** Send personalized emails to multiple recipients via Resend batch API.
- *  Batch limit: 100 emails per request. We chunk automatically. */
-export async function sendBatchEmails({
-  recipients,
-  subjectTemplate,
-  bodyTemplate,
-}: SendBatchEmailsParams): Promise<{
-  sent: number;
-  failed: number;
-  errors: string[];
-}> {
-  const BATCH_SIZE = 100;
-  let sent = 0;
-  let failed = 0;
-  const errors: string[] = [];
-
-  for (let i = 0; i < recipients.length; i += BATCH_SIZE) {
-    const chunk = recipients.slice(i, i + BATCH_SIZE);
-
-    const emailBatch = chunk.map((r) => {
-      const subject = renderTemplate(subjectTemplate, r.vars);
-      const htmlBody = renderTemplate(bodyTemplate, r.vars);
-      // Convert newlines to <br> for HTML, keep plain text too
-      const textBody = htmlBody.replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]*>/g, "");
-
-      return {
-        from: `PassionSeed <${FROM_EMAIL}>`,
-        to: [r.email],
-        subject,
-        html: htmlBody,
-        text: textBody,
-      };
-    });
-
-    try {
-      const { error } = await getResend().batch.send(emailBatch);
-      if (error) {
-        failed += chunk.length;
-        errors.push(`Batch ${Math.floor(i / BATCH_SIZE) + 1}: ${error.message}`);
-      } else {
-        sent += chunk.length;
-      }
-    } catch (err) {
-      failed += chunk.length;
-      const msg = err instanceof Error ? err.message : "Unknown error";
-      errors.push(`Batch ${Math.floor(i / BATCH_SIZE) + 1}: ${msg}`);
-    }
-  }
-
-  return { sent, failed, errors };
-}

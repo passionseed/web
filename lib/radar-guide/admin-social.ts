@@ -163,7 +163,6 @@ export const ReelUpsertBody = z
       });
     }
   });
-export type ReelUpsertBodyInput = z.infer<typeof ReelUpsertBody>;
 
 // ---------------------------------------------------------------------------
 // Short-link edits

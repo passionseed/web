@@ -110,11 +110,3 @@ export function SkillGlyphShape({ id }: { id: string }) {
   return <g {...STROKE}>{SKILL_GLYPHS[id] ?? FALLBACK}</g>;
 }
 
-/** The glyph as its own small SVG, for use in text and lists. */
-export function SkillGlyph({ id, size = 32 }: { id: string; size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" style={{ flex: "none" }}>
-      <SkillGlyphShape id={id} />
-    </svg>
-  );
-}

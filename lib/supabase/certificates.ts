@@ -154,25 +154,6 @@ export async function createIssuedCertificate(
 }
 
 /**
- * Update certificate download stats
- */
-export async function trackCertificateDownload(certificateId: string) {
-    const supabase = createClient();
-
-    const { error } = await supabase
-        .from("issued_certificates")
-        .update({
-            downloaded_at: new Date().toISOString(),
-            download_count: supabase.rpc("increment", { row_id: certificateId }),
-        })
-        .eq("id", certificateId);
-
-    if (error) {
-        console.error("Error tracking certificate download:", error);
-    }
-}
-
-/**
  * Increment download count for a certificate
  */
 export async function incrementDownloadCount(certificateId: string) {
@@ -203,7 +184,7 @@ export async function incrementDownloadCount(certificateId: string) {
 /**
  * Substitute variables in certificate templates
  */
-export function substituteVariables(
+function substituteVariables(
     template: string,
     variables: {
         student_name: string;
@@ -255,54 +236,3 @@ export function buildCertificateData(
     };
 }
 
-/**
- * Get all certificates issued to a user
- */
-export async function getUserCertificates(userId: string) {
-    const supabase = createClient();
-
-    const { data, error } = await supabase
-        .from("issued_certificates")
-        .select(`
-            *,
-            seeds:seed_id (
-                title,
-                cover_image_url
-            )
-        `)
-        .eq("user_id", userId)
-        .order("issued_at", { ascending: false });
-
-    if (error) {
-        console.error("Error fetching user certificates:", error);
-        return [];
-    }
-
-    return data as IssuedCertificate[];
-}
-
-/**
- * Get all certificates issued for a seed
- */
-export async function getSeedCertificates(seedId: string) {
-    const supabase = createClient();
-
-    const { data, error } = await supabase
-        .from("issued_certificates")
-        .select(`
-            *,
-            profiles:user_id (
-                full_name,
-                email
-            )
-        `)
-        .eq("seed_id", seedId)
-        .order("issued_at", { ascending: false });
-
-    if (error) {
-        console.error("Error fetching seed certificates:", error);
-        return [];
-    }
-
-    return data;
-}

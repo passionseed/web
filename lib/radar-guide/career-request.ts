@@ -9,10 +9,10 @@
  * เชฟร้านเบอร์เกอร์, อินฟลูเอนเซอร์ไอจี and ไลน์แมน are real careers.
  */
 
-export const CAREER_REQUEST_MIN_CHARS = 2;
+const CAREER_REQUEST_MIN_CHARS = 2;
 export const CAREER_REQUEST_MAX_CHARS = 80;
 
-export type CareerRequestInvalidReason = "too_short" | "too_long" | "contact";
+type CareerRequestInvalidReason = "too_short" | "too_long" | "contact";
 
 export type CareerRequestValidation =
   | { ok: true; text: string }
@@ -36,7 +36,7 @@ function charLength(text: string): number {
   return Array.from(text).length;
 }
 
-export function hasContactDetails(text: string): boolean {
+function hasContactDetails(text: string): boolean {
   return CONTACT_PATTERN.test(text);
 }
 

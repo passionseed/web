@@ -99,36 +99,10 @@ export interface UniversityPickerProps {
   maxSelections: 3;
 }
 
-export interface InterestPriorityProps {
-  interests: UserInterestPriority[];
-  onAdd: (interest: string) => void;
-  onRemove: (id: string) => void;
-  onReorder: (fromIndex: number, toIndex: number) => void;
-}
-
 export interface EducationalFlowData {
   vision: string;
   selectedUniversities: University[];
   interests: string[]; // Ordered by priority
-}
-
-// API response types
-export interface UniversitiesResponse {
-  universities: University[];
-  total: number;
-}
-
-export interface RoadmapGenerationRequest {
-  vision_statement: string;
-  top_university: University;
-  primary_interest: string;
-  secondary_interests: string[];
-}
-
-export interface RoadmapGenerationResponse {
-  roadmap: SimpleRoadmap;
-  success: boolean;
-  error?: string;
 }
 
 // University Example Journey Maps

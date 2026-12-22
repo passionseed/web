@@ -159,7 +159,7 @@ export async function savePrizeClaim(input: { teamId: string; registrationId: st
 
 // ---------- Admin ----------
 
-export type AdminPrizeClaim = {
+type AdminPrizeClaim = {
   choice: PrizeChoice;
   /** Admin only. Null for a credit answer or once cleared. */
   delivery: PrizeDelivery | null;

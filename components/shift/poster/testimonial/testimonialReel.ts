@@ -13,7 +13,7 @@
  * Captions split on "|" into chunks that pop in on consecutive beats.
  */
 
-export const BPM = 120;
+const BPM = 120;
 /** Seconds per beat. */
 export const BEAT = 60 / BPM;
 
@@ -52,7 +52,7 @@ export interface ReelProof {
   small: string;
 }
 
-export interface ReelProduct {
+interface ReelProduct {
   title: string;
   /** Screens captured from the live app, crossfaded in order. */
   shots: string[];
@@ -149,7 +149,7 @@ const KASPT70: TestimonialReel = {
   ]),
 };
 
-export const TESTIMONIAL_REELS: TestimonialReel[] = [LENS, KASPT70];
+const TESTIMONIAL_REELS: TestimonialReel[] = [LENS, KASPT70];
 
 export function getTestimonialReel(slug: string | undefined): TestimonialReel {
   return TESTIMONIAL_REELS.find((r) => r.slug === slug) ?? TESTIMONIAL_REELS[0];

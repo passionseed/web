@@ -7,7 +7,7 @@
 import { ValidationError } from './validation';
 import { UnauthorizedError, NotFoundError } from './authorization';
 
-export class PathLabError extends Error {
+class PathLabError extends Error {
   constructor(
     message: string,
     public userMessage: string,
@@ -19,7 +19,7 @@ export class PathLabError extends Error {
   }
 }
 
-export class NetworkError extends PathLabError {
+class NetworkError extends PathLabError {
   constructor(message: string) {
     super(message, 'Network error. Please check your connection.', 'NETWORK_ERROR', 503);
   }
@@ -36,28 +36,6 @@ export class PartialBatchError extends PathLabError {
       `${succeeded.length} of ${succeeded.length + failed.length} operations succeeded`,
       'PARTIAL_BATCH_ERROR',
       207 // Multi-Status
-    );
-  }
-}
-
-export class ConflictError extends PathLabError {
-  constructor(message: string, userMessage?: string) {
-    super(
-      message,
-      userMessage || 'A conflict occurred. Please refresh and try again.',
-      'CONFLICT_ERROR',
-      409
-    );
-  }
-}
-
-export class PayloadTooLargeError extends PathLabError {
-  constructor(message: string) {
-    super(
-      message,
-      'The data you submitted is too large',
-      'PAYLOAD_TOO_LARGE',
-      413
     );
   }
 }
@@ -201,43 +179,6 @@ export function logError(
 
   // In production, send to monitoring service (Sentry, DataDog, etc.)
   // Example: Sentry.captureException(error, { contexts: { pathlab: errorInfo } });
-}
-
-/**
- * Retry logic for network errors
- */
-export async function retryOnNetworkError<T>(
-  operation: () => Promise<T>,
-  maxRetries: number = 3,
-  delayMs: number = 1000
-): Promise<T> {
-  let lastError: Error | undefined;
-
-  for (let attempt = 0; attempt < maxRetries; attempt++) {
-    try {
-      return await operation();
-    } catch (error) {
-      lastError = error instanceof Error ? error : new Error(String(error));
-
-      // Only retry on network errors
-      if (
-        error instanceof NetworkError ||
-        (error instanceof Error && error.message.includes('fetch'))
-      ) {
-        if (attempt < maxRetries - 1) {
-          // Exponential backoff
-          const delay = delayMs * Math.pow(2, attempt);
-          await new Promise(resolve => setTimeout(resolve, delay));
-          continue;
-        }
-      }
-
-      // Don't retry validation/auth errors
-      throw error;
-    }
-  }
-
-  throw lastError || new Error('Operation failed after retries');
 }
 
 /**

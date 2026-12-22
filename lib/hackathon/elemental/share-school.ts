@@ -16,7 +16,7 @@ export const schoolBody = z.union([
 ]);
 export type SchoolBody = z.infer<typeof schoolBody>;
 
-export const stripSchoolPrefix = (name: string) => name.replace(/^(โรงเรียน|รร\.?)\s*/, "").trim();
+const stripSchoolPrefix = (name: string) => name.replace(/^(โรงเรียน|รร\.?)\s*/, "").trim();
 
 /** The school to store, or null when the key isn't on the list or a typed name is too short or rude. */
 export async function resolveSchool(body: SchoolBody): Promise<{ key: string; name: string; province: string | null } | null> {

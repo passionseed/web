@@ -6,25 +6,25 @@ export type OnboardingStep =
   | "results"
   | "account";
 
-export type OnboardingMode = "chat" | "wizard";
+type OnboardingMode = "chat" | "wizard";
 
 export type Stage = "exploring" | "choosing" | "applying_soon" | "urgent";
 export type TargetClarity = "none" | "field_only" | "specific";
-export type PrimaryBlocker =
+type PrimaryBlocker =
   | "dont_know"
   | "low_profile"
   | "financial"
   | "family_pressure"
   | "application_process";
-export type ConfidenceLevel = "low" | "medium" | "high";
-export type CareerDirection = "no_idea" | "some_ideas" | "clear_goal";
-export type CommitmentSignal = "browsing" | "researching" | "preparing";
+type ConfidenceLevel = "low" | "medium" | "high";
+type CareerDirection = "no_idea" | "some_ideas" | "clear_goal";
+type CommitmentSignal = "browsing" | "researching" | "preparing";
 
 export type UserType = "lost" | "explorer" | "planner" | "executor";
 export type NextAction = "educate" | "narrow" | "execute" | "escalate";
 export type ConversionPriority = "low" | "medium" | "high";
 
-export type InfluenceSource =
+type InfluenceSource =
   | "self"
   | "parents"
   | "peers"

@@ -38,7 +38,7 @@ export const ANSWER_NOTES = ["E5", "G5", "A5", "C6", "D6", "E6", "G6", "A6"].map
 export const BUILD_NOTES = ["C4", "D4", "E4", "G4", "A4", "C5", "D5", "E5", "G5", "A5"].map(hz);
 
 /** Overall level. No sound peaks above -8 dBFS, so nothing startles on a phone at full volume. */
-export const MASTER_GAIN = 0.42;
+const MASTER_GAIN = 0.42;
 
 /** 4 ms: quick enough to sound instant, slow enough not to click. */
 const ATTACK = 0.004;
@@ -104,7 +104,7 @@ export function seededNoise(length: number, seed = 0x2f6b1d): Float32Array<Array
 
 const noises = new WeakMap<BaseAudioContext, AudioBuffer>();
 
-export function noiseBuffer(ctx: BaseAudioContext): AudioBuffer {
+function noiseBuffer(ctx: BaseAudioContext): AudioBuffer {
   let buf = noises.get(ctx);
   if (!buf) {
     buf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
@@ -135,7 +135,7 @@ export function arp(o: SfxOut, t: number, { wave, notes, step, peak, tail, lowpa
 }
 
 /** A voice that glides from `from` to `to` Hz: only for things that really glide, a drop and the wind. */
-export function chirp(o: SfxOut, t: number, wave: Wave, from: number, to: number, dur: number, peak: number, tail: number, dest: AudioNode = o.dest) {
+function chirp(o: SfxOut, t: number, wave: Wave, from: number, to: number, dur: number, peak: number, tail: number, dest: AudioNode = o.dest) {
   const { ctx } = o;
   const osc = oscillator(ctx, wave);
   osc.frequency.setValueAtTime(from, t);

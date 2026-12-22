@@ -21,7 +21,7 @@ type SignUp = { userId: string | null; contactEmail: string | null; memberCount:
 
 const norm = (email: unknown) => (typeof email === "string" ? email.trim().toLowerCase() : "");
 
-export function studentEmails(user: SignedIn): Set<string> {
+function studentEmails(user: SignedIn): Set<string> {
   const emails = new Set<string>();
   const add = (email: unknown) => {
     const e = norm(email);

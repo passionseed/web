@@ -22,13 +22,13 @@ const AUDIO_PATH_RE = /^([0-9a-f-]{36})\/([0-9a-f-]{36})\/([0-9a-f-]{36})\/audio
 
 export type ErrorCategory = "validation" | "unauthenticated" | "forbidden" | "unavailable" | "retryable";
 
-export interface TranscriptSegment {
+interface TranscriptSegment {
   id: number;
   start_ms: number;
   end_ms: number;
   text: string;
 }
-export interface TranscribeSuccess {
+interface TranscribeSuccess {
   text: string;
   segments: TranscriptSegment[];
   language: string;
@@ -79,7 +79,7 @@ const CHECK_ERRORS: Record<string, [number, ErrorCategory]> = {
   unavailable: [503, "unavailable"],
 };
 
-export function extractBearer(header: string | null): string | null {
+function extractBearer(header: string | null): string | null {
   if (!header) return null;
   const match = /^Bearer\s+(\S+)$/i.exec(header.trim());
   return match ? match[1] : null;

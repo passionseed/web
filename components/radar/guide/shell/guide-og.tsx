@@ -18,7 +18,7 @@ function loadThaiFont() {
 }
 
 /** Grapheme-safe clip, so Thai marks stay on their letters. */
-export function shortenTh(text: string, limit: number): string {
+function shortenTh(text: string, limit: number): string {
   const letters = Array.from(
     new Intl.Segmenter("th", { granularity: "grapheme" }).segment(text),
     (part) => part.segment

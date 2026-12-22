@@ -12,7 +12,7 @@ import { CRITERIA, type Criterion } from "./guidebook";
  * existed (the quick scale) has no criteria and still counts.
  */
 
-export const RUBRIC_FIELDS = ["works", "evidence", "problem"] as const;
+const RUBRIC_FIELDS = ["works", "evidence", "problem"] as const;
 export type RubricField = (typeof RUBRIC_FIELDS)[number];
 export type Rubric = Record<RubricField, number>;
 

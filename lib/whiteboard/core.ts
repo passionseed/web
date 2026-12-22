@@ -9,10 +9,9 @@ export type WhiteboardRole = "owner" | "editor" | "viewer";
 export type MemberRole = Exclude<WhiteboardRole, "owner">;
 export type LinkAccess = "none" | "view" | "edit";
 
-export const LINK_ACCESS: readonly LinkAccess[] = ["none", "view", "edit"];
 export const MAX_ELEMENTS = 20000;
-export const MAX_FILE_DATA_URL = 4_000_000;
-export const MAX_THUMBNAIL = 400_000;
+const MAX_FILE_DATA_URL = 4_000_000;
+const MAX_THUMBNAIL = 400_000;
 /**
  * How far one save may raise an element's version past the saved copy. Excalidraw adds one per
  * change, so real edits never come close; without a limit, one person could push an element out
@@ -33,7 +32,7 @@ export function joinRole(existing: MemberRole | null, linkAccess: LinkAccess): M
 
 export const boardTopic = (boardId: string) => `whiteboard:${boardId}`;
 
-export const titleSchema = z
+const titleSchema = z
   .string()
   .trim()
   .min(1, "Give the board a name")

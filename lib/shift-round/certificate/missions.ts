@@ -15,7 +15,7 @@
 export type Bilingual = { th: string; en: string };
 
 /** SHIFT default mission keys, in SHIFT order (v2 spec 2.1). */
-export const SHIFT_MISSION_KEYS = [
+const SHIFT_MISSION_KEYS = [
   "ideas",
   "interviews",
   "problem",

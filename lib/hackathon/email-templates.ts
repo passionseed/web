@@ -304,7 +304,7 @@ export const HACKATHON_TEMPLATES: EmailTemplate[] = [
   },
 ];
 
-export function wrapEmailContent(contentHtml: string): string {
+function wrapEmailContent(contentHtml: string): string {
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -438,20 +438,6 @@ function htmlToText(html: string): string {
     .trim();
 }
 
-export function renderEmailWithTemplate(
-  template: EmailTemplate,
-  vars: EmailTemplateVars & Record<string, string>
-): { subject: string; html: string; text: string } {
-  const subject = renderTemplate(template.subject, vars as EmailTemplateVars);
-  const bodyHtml = formatBodyHtml(renderTemplate(template.body, vars as EmailTemplateVars));
-  
-  return {
-    subject,
-    html: wrapEmailContent(bodyHtml),
-    text: htmlToText(bodyHtml),
-  };
-}
-
 export function renderCustomEmail(
   subjectTemplate: string,
   bodyTemplate: string,
@@ -467,6 +453,3 @@ export function renderCustomEmail(
   };
 }
 
-export function getTemplateById(id: string): EmailTemplate | undefined {
-  return HACKATHON_TEMPLATES.find((t) => t.id === id);
-}

@@ -45,15 +45,15 @@ export const ELEMENT_LABEL: Record<PipelineElement, string> = {
 };
 
 /** Stages that count as a commitment. */
-export const COMMITTED_STAGES: readonly PipelineStage[] = ["yes", "signed"];
+const COMMITTED_STAGES: readonly PipelineStage[] = ["yes", "signed"];
 
 /** Moving into one of these needs a next step and a date, so nothing sits there without a plan. */
 export const NEEDS_NEXT_STEP: readonly PipelineStage[] = ["contacted", "talking", "yes"];
 
 /** Open conversations that go stale when nobody touches them. */
-export const STALE_STAGES: readonly PipelineStage[] = ["contacted", "talking"];
+const STALE_STAGES: readonly PipelineStage[] = ["contacted", "talking"];
 /** A card in a stale stage turns red after this many days without a touch. */
-export const STALE_AFTER_DAYS = 2;
+const STALE_AFTER_DAYS = 2;
 
 /**
  * Chance that a deal in each stage ends up signed. These are guesses, not
@@ -268,7 +268,7 @@ export const pipelineUpdateSchema = z
     "Nothing to change",
   );
 
-export const MAX_IMPORT_ROWS = 300;
+const MAX_IMPORT_ROWS = 300;
 
 export const pipelineImportSchema = z.object({
   rows: z.array(pipelineCreateSchema).min(1, "No rows to import").max(MAX_IMPORT_ROWS),

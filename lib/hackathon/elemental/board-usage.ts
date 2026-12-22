@@ -13,13 +13,13 @@ import { addBangkokDays, atBangkok, type BangkokDay, type BangkokTime } from "@/
 
 /** Boards went live on 4 Dec; Demo Day is 12 Dec. The history runs over both. */
 export const USAGE_FROM: BangkokDay = "2026-12-04";
-export const USAGE_TO: BangkokDay = "2026-12-12";
+const USAGE_TO: BangkokDay = "2026-12-12";
 /** The founder goal (2026-12-05): fewer than this many zero-edit teams a day by the hand-in. */
 export const ZERO_TEAMS_GOAL = 5;
 export const HAND_IN_DAY: BangkokDay = "2026-12-10";
 
 /** Edits a team made today: 0 is quiet, up to 20 light, more active (the founder's own cut, 2026-12-05). */
-export const LIGHT_MAX_EDITS = 20;
+const LIGHT_MAX_EDITS = 20;
 
 /**
  * The bot watchdog's limits (bot/src/elemental/dbWatch.ts LIMITS), for one
@@ -253,7 +253,7 @@ export function sinceLabel(at: string | null, nowMs: number): string {
   return `${d} ${d === 1 ? "day" : "days"} ago`;
 }
 
-export type HistoryStatus = "past" | "today" | "upcoming";
+type HistoryStatus = "past" | "today" | "upcoming";
 
 export interface HistoryRow {
   day: BangkokDay;

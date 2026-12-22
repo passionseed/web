@@ -21,7 +21,7 @@ export function key(p: number, at: readonly number[], v: readonly number[]): num
 }
 
 /** Smooth keyframes: like `key`, eased in and out between stops. */
-export function skey(p: number, at: readonly number[], v: readonly number[]): number {
+function skey(p: number, at: readonly number[], v: readonly number[]): number {
   if (p <= at[0]) return v[0];
   for (let i = 1; i < at.length; i++) {
     if (p <= at[i]) {
@@ -36,12 +36,12 @@ export function skey(p: number, at: readonly number[], v: readonly number[]): nu
 export const LIFTOFF = 0.2;
 
 /** Pitch from vertical, radians: the gravity turn (Apollo 11 pitched ~85 degrees by orbit insertion). */
-export function pitchAt(p: number): number {
+function pitchAt(p: number): number {
   return THREE.MathUtils.degToRad(key(p, [0.2, 0.23, 0.35, 0.56, 0.87, 1], [0, 0, 15, 50, 85, 88]));
 }
 
 /** Roll program right after clearing the tower: the stack turns 18 degrees to its flight azimuth. */
-export function rollAt(p: number): number {
+function rollAt(p: number): number {
   return key(p, [0.21, 0.27], [0, 0.31]);
 }
 

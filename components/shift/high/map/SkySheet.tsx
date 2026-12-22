@@ -360,7 +360,7 @@ function Brief({ text }: { text: string }) {
 }
 
 /** One skill as a tile to tap: its ring, its name, and how far along (or, not open yet, a quiet word). */
-export function SkillTile({ skill, level, reach, onSelect }: { skill: Skill; level: number; reach: Reach; onSelect: (id: string) => void }) {
+function SkillTile({ skill, level, reach, onSelect }: { skill: Skill; level: number; reach: Reach; onSelect: (id: string) => void }) {
   const shut = reach !== "open";
   return (
     <button type="button" className={s.tile} data-shut={shut ? "true" : "false"} onClick={() => onSelect(skill.id)}>

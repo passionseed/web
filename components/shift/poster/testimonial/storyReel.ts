@@ -38,7 +38,7 @@ export const LINES = [
 export type LineId = (typeof LINES)[number]["id"];
 
 /** Measured line starts from the recorded voiceover, in LINES order. */
-export const VOICE_STARTS: number[] | null = storyVoice.starts;
+const VOICE_STARTS: number[] | null = storyVoice.starts;
 
 /** Music tempo. The picture follows the voice; the score keeps its own time. */
 export const STORY_BEAT = 0.5;

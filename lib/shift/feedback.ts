@@ -189,7 +189,6 @@ export type CommunitySignup = z.infer<typeof communitySignupSchema>["communitySi
 export const COMMUNITY_SIGNUP_WINDOW_HOURS = 24;
 
 export type ShiftFeedbackInput = z.input<typeof shiftFeedbackSchema>;
-export type ShiftFeedback = z.output<typeof shiftFeedbackSchema>;
 export type ShiftFeedbackErrors = Partial<Record<keyof ShiftFeedbackInput, string>>;
 
 /** First message per field, in the shape the form renders. */

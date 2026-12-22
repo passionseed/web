@@ -21,7 +21,7 @@ import { linkBase } from "./registration-email";
 export const qaKey = (org: string) => `elemental-owners/${org}/_qa.json`;
 
 /** Where owners log in and see their session and Meet link: the calendar entry points here. */
-export const OWNER_PAGE_PATH = "/hackathon/elemental/owner";
+const OWNER_PAGE_PATH = "/hackathon/elemental/owner";
 export const ownerPageUrl = () => `${linkBase()}${OWNER_PAGE_PATH}`;
 
 async function readJson(key: string): Promise<unknown> {

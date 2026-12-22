@@ -17,7 +17,7 @@ export const OPENING_MINUTES = 60;
 export const OPENING_ICS_PATH = "/api/hackathon/elemental/opening/ics";
 const HOME_URL = "https://www.passionseed.org/hackathon/elemental/home";
 
-export const OPENING_EVENT_TITLE = `เปิดงาน ${ELEMENTAL.edition} Hackathon (ออนไลน์ทาง Discord)`;
+const OPENING_EVENT_TITLE = `เปิดงาน ${ELEMENTAL.edition} Hackathon (ออนไลน์ทาง Discord)`;
 const DETAILS = `เปิดงานบน Discord ลิงก์ Discord อยู่ที่หน้าหลักของงาน: ${HOME_URL}`;
 
 function times(): { start: number; end: number } {

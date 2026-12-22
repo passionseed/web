@@ -37,7 +37,7 @@ import type { Orientation } from "./layout";
 import type { RGBA, Surface } from "./surface";
 
 /** The 2D context calls the labels use (the @napi-rs/canvas and DOM contexts both have them). */
-export interface LabelContext {
+interface LabelContext {
   font: string;
   textAlign: string;
   textBaseline: string;
@@ -96,8 +96,8 @@ export function labelHeight(orientation: Orientation): number {
 /** The space kept between two labels, and between a label and a tree. */
 export const LABEL_SPACING = LABEL_GAP;
 
-export const NAME_FILL: RGBA = [24, 28, 38, 230];
-export const NAME_INK: RGBA = [255, 255, 255, 255];
+const NAME_FILL: RGBA = [24, 28, 38, 230];
+const NAME_INK: RGBA = [255, 255, 255, 255];
 const ELLIPSIS = "…";
 /** Longest name read (SQL's elemental__project_name cap). */
 const MAX_NAME_CHARS = 60;

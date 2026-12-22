@@ -52,9 +52,6 @@ function skyline(): Rect[] {
 /** Deck colours: the flood gets darker the deeper the content sits. */
 export const DECK_TOP = mix(PX.ink, PX.waterDeep, 0.45);
 
-/** Deck rows the content area spans, exported so slides can place critters. */
-export const DECK_ROWS = { top: DECK + 8, bottom: FOOT - 4 } as const;
-
 function deckWater(): Rect[] {
   // One seam only, low in the deck, so no dither row runs through the type.
   return bands(0, TILE_W, [

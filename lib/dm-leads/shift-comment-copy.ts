@@ -17,8 +17,8 @@ import {
 
 const APPLY_ORIGIN = "https://passionseed.org";
 
-export const SHIFT_COMMENT_DM_UTM = "ig-comment-dm";
-export const SHIFT_COMMENT_PUBLIC_UTM = "ig-comment-public";
+const SHIFT_COMMENT_DM_UTM = "ig-comment-dm";
+const SHIFT_COMMENT_PUBLIC_UTM = "ig-comment-public";
 
 /**
  * The cohort a SHIFT comment should be sent to, or undefined when no round
@@ -57,7 +57,7 @@ export function buildShiftCommentDm(cohort: ShiftCohort): string {
  * Public reply under the comment for an open round. Same facts as the DM,
  * with the commenter tagged and a different utm.
  */
-export function buildShiftPublicCommentReply(username: string | null | undefined, cohort: ShiftCohort): string {
+function buildShiftPublicCommentReply(username: string | null | undefined, cohort: ShiftCohort): string {
   const mention = username ? `@${username} ` : "";
   return [
     `${mention}ส่งลิงก์สมัคร ${cohort.name} ให้แล้วน้า 🌱`,

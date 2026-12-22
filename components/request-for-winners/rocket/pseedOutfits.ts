@@ -508,13 +508,3 @@ export const PSEED_OUTFIT_SHEET: Readonly<Record<PSeedOutfitId, string>> = {
   "fan-c": "/brand/pseed/outfits/pseed-fan-c-sheet.png",
 };
 
-/** One 512x512 transparent idle frame per outfit. */
-export const PSEED_OUTFIT_IDLE: Readonly<Record<PSeedOutfitId, string>> = {
-  host: "/brand/pseed/pseed-idle.png",
-  crew: "/brand/pseed/outfits/pseed-crew-idle.png",
-  crew2: "/brand/pseed/outfits/pseed-crew2-idle.png",
-  control: "/brand/pseed/outfits/pseed-control-idle.png",
-  "fan-a": "/brand/pseed/outfits/pseed-fan-a-idle.png",
-  "fan-b": "/brand/pseed/outfits/pseed-fan-b-idle.png",
-  "fan-c": "/brand/pseed/outfits/pseed-fan-c-idle.png",
-};

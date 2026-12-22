@@ -14,7 +14,7 @@ export interface TrialLaunchEnrollment {
   status: "active" | "paused" | "quit" | "explored";
 }
 
-export interface AtomicTrialLaunch {
+interface AtomicTrialLaunch {
   trial: TrialLaunchTrial;
   enrollment: TrialLaunchEnrollment | null;
 }

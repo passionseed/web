@@ -29,7 +29,7 @@ import {
 
 export const DIGEST_DAYS = ["2026-12-06", "2026-12-08", "2026-12-10", "2026-12-12"] as const;
 export type DigestDay = (typeof DIGEST_DAYS)[number];
-export const DIGEST_TIME = "09:00";
+const DIGEST_TIME = "09:00";
 
 /** The most days an owner should wait between updates. */
 export const DIGEST_MAX_GAP_DAYS = 2;

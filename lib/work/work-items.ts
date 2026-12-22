@@ -1,8 +1,8 @@
 import { z } from "zod";
 
 export const workAreaSchema = z.enum(["marketing", "product", "program", "research"]);
-export const workKindSchema = z.enum(["content", "bet", "task", "experiment", "evidence"]);
-export const workStatusSchema = z.enum([
+const workKindSchema = z.enum(["content", "bet", "task", "experiment", "evidence"]);
+const workStatusSchema = z.enum([
   "idea",
   "draft",
   "ready",
@@ -14,9 +14,9 @@ export const workStatusSchema = z.enum([
   "done",
   "archived",
 ]);
-export const funnelStageSchema = z.enum(["tofu", "mofu", "bofu"]);
-export const contentChannelSchema = z.enum(["instagram", "facebook", "both"]);
-export const funnelOfferSchema = z.enum(["techseed", "shift", "both"]);
+const funnelStageSchema = z.enum(["tofu", "mofu", "bofu"]);
+const contentChannelSchema = z.enum(["instagram", "facebook", "both"]);
+const funnelOfferSchema = z.enum(["techseed", "shift", "both"]);
 
 const optionalDateSchema = z
   .union([z.string().regex(/^\d{4}-\d{2}-\d{2}$/), z.null()])
@@ -66,8 +66,6 @@ export const workItemPatchSchema = workItemBaseSchema
   .extend({ id: z.string().uuid() });
 
 export type WorkArea = z.infer<typeof workAreaSchema>;
-export type WorkKind = z.infer<typeof workKindSchema>;
-export type WorkStatus = z.infer<typeof workStatusSchema>;
 export type WorkItemInput = z.infer<typeof workItemInputSchema>;
 export type WorkItemPatch = z.infer<typeof workItemPatchSchema>;
 

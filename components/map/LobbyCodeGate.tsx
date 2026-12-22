@@ -11,7 +11,7 @@ import { WEB_DEV_PATH, type PathDay, type PathContent } from "@/lib/content/web-
 import { STARTUP_PATH } from "@/lib/content/startup-path";
 import { Lock, MapPin, Check } from "lucide-react";
 
-export interface MapPreview {
+interface MapPreview {
   id: string;
   title: string;
   description: string | null;

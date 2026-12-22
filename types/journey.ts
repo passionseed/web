@@ -13,7 +13,7 @@ export type ProjectType =
   | "research"
   | "community";
 
-export type ProjectStatus =
+type ProjectStatus =
   | "not_started"
   | "planning"
   | "in_progress"
@@ -28,14 +28,14 @@ export type MilestoneStatus =
   | "completed"
   | "skipped";
 
-export type ReflectionType =
+type ReflectionType =
   | "daily"
   | "weekly"
   | "monthly"
   | "milestone"
   | "project";
 
-export type ActivityType =
+type ActivityType =
   | "study"
   | "practice"
   | "meeting"
@@ -44,18 +44,18 @@ export type ActivityType =
   | "review"
   | "other";
 
-export type MoodLevel = "very_low" | "low" | "neutral" | "good" | "excellent";
+type MoodLevel = "very_low" | "low" | "neutral" | "good" | "excellent";
 
-export type EnergyLevel = "depleted" | "low" | "moderate" | "high" | "peak";
+type EnergyLevel = "depleted" | "low" | "moderate" | "high" | "peak";
 
-export type FocusLevel =
+type FocusLevel =
   | "scattered"
   | "distracted"
   | "moderate"
   | "focused"
   | "flow";
 
-export type ProgressConfidence =
+type ProgressConfidence =
   | "very_uncertain"
   | "uncertain"
   | "neutral"
@@ -68,7 +68,7 @@ export type NorthStarStatus = "active" | "achieved" | "on_hold" | "archived";
 // CORE TABLES
 // ========================================
 
-export interface NorthStarMetadata {
+interface NorthStarMetadata {
   starConfig?: {
     coreSize: number;
     flareCount: number;
@@ -242,7 +242,7 @@ export interface DailyActivity {
 // VISUAL AND STYLING TYPES
 // ========================================
 
-export interface NodeStyle {
+interface NodeStyle {
   backgroundColor?: string;
   borderColor?: string;
   borderWidth?: number;
@@ -268,7 +268,7 @@ export interface NodePosition {
   z?: number;
 }
 
-export interface PathStyle {
+interface PathStyle {
   color?: string;
   width?: number;
   style?: "solid" | "dashed" | "dotted" | "animated";
@@ -300,11 +300,6 @@ export interface MilestoneWithPaths extends ProjectMilestone {
   dependencies_resolved?: boolean;
 }
 
-export interface ProjectWithReflections extends JourneyProject {
-  reflections: ProjectReflection[];
-  latest_reflection?: ProjectReflection;
-}
-
 export interface DailyActivitySummary {
   date: string;
   activities: DailyActivity[];
@@ -328,21 +323,6 @@ export interface WeeklyProgress {
   mood_trend: number[] | null;
   energy_trend: number[] | null;
   top_activities: ActivityType[];
-}
-
-export interface MonthlyInsights {
-  month: string;
-  year: number;
-  projects_started: number;
-  projects_completed: number;
-  milestones_completed: number;
-  total_hours: number;
-  reflections_count: number;
-  average_mood: number | null;
-  average_energy: number | null;
-  average_focus: number | null;
-  most_productive_days: string[];
-  top_learnings: string[];
 }
 
 // ========================================
@@ -397,36 +377,6 @@ export interface ProjectCreateData {
   linked_north_star_id?: string;
 }
 
-export interface ProjectUpdateData {
-  title?: string;
-  short_title?: string;
-  description?: string;
-  goal?: string;
-  why?: string;
-  icon?: string;
-  project_type?: ProjectType;
-  north_star_id?: string;
-  is_main_quest?: boolean;
-  position_x?: number;
-  linked_north_star_id?: string;
-  position_y?: number;
-  status?: ProjectStatus;
-  color_theme?: string;
-  start_date?: string;
-  target_end_date?: string;
-  actual_end_date?: string;
-  completed_at?: string;
-  priority?: number;
-  tags?: string[];
-  color?: string;
-  cover_image_url?: string;
-  cover_image_blurhash?: string;
-  cover_image_key?: string;
-  progress_percentage?: number;
-  is_public?: boolean;
-  metadata?: Record<string, any>;
-}
-
 export interface MilestoneCreateData {
   project_id: string;
   title: string;
@@ -435,23 +385,6 @@ export interface MilestoneCreateData {
   estimated_hours?: number;
   start_date?: string;
   due_date?: string;
-  display_order?: number;
-  position?: NodePosition;
-  style?: NodeStyle;
-  dependencies?: string[];
-  tags?: string[];
-  metadata?: Record<string, any>;
-}
-
-export interface MilestoneUpdateData {
-  title?: string;
-  description?: string;
-  status?: MilestoneStatus;
-  estimated_hours?: number;
-  actual_hours?: number;
-  start_date?: string;
-  due_date?: string;
-  completed_at?: string;
   display_order?: number;
   position?: NodePosition;
   style?: NodeStyle;
@@ -474,42 +407,12 @@ export interface JournalCreateData {
   metadata?: Record<string, any>;
 }
 
-export interface JournalUpdateData {
-  entry_date?: string;
-  content?: string;
-  mood?: MoodLevel;
-  progress_notes?: string;
-  blockers?: string;
-  learnings?: string;
-  next_steps?: string;
-  attachments?: string[];
-  time_spent_minutes?: number;
-  metadata?: Record<string, any>;
-}
-
 export interface ReflectionCreateData {
   project_id: string;
   reflection_type: ReflectionType;
   reflection_date?: string;
   title?: string;
   content: string;
-  mood?: MoodLevel;
-  energy_level?: EnergyLevel;
-  focus_level?: FocusLevel;
-  progress_confidence?: ProgressConfidence;
-  wins?: string[];
-  challenges?: string[];
-  learnings?: string[];
-  next_period_goals?: string[];
-  gratitude?: string;
-  metadata?: Record<string, any>;
-}
-
-export interface ReflectionUpdateData {
-  reflection_type?: ReflectionType;
-  reflection_date?: string;
-  title?: string;
-  content?: string;
   mood?: MoodLevel;
   energy_level?: EnergyLevel;
   focus_level?: FocusLevel;
@@ -541,44 +444,11 @@ export interface ActivityCreateData {
   metadata?: Record<string, any>;
 }
 
-export interface ActivityUpdateData {
-  activity_date?: string;
-  project_id?: string;
-  milestone_id?: string;
-  activity_type?: ActivityType;
-  title?: string;
-  description?: string;
-  duration_minutes?: number;
-  mood_before?: MoodLevel;
-  mood_after?: MoodLevel;
-  energy_before?: EnergyLevel;
-  energy_after?: EnergyLevel;
-  focus_quality?: FocusLevel;
-  productivity_rating?: number;
-  notes?: string;
-  tags?: string[];
-  metadata?: Record<string, any>;
-}
-
 // ========================================
 // VISUALIZATION TYPES
 // ========================================
 
-export interface JourneyMapVisualization {
-  project: JourneyProject;
-  nodes: VisualMilestoneNode[];
-  edges: VisualMilestonePath[];
-  metadata: {
-    total_milestones: number;
-    completed_milestones: number;
-    in_progress_milestones: number;
-    blocked_milestones: number;
-    estimated_total_hours: number;
-    actual_total_hours: number;
-  };
-}
-
-export interface VisualMilestoneNode {
+interface VisualMilestoneNode {
   id: string;
   milestone: ProjectMilestone;
   position: NodePosition;
@@ -591,7 +461,7 @@ export interface VisualMilestoneNode {
   progress: number;
 }
 
-export interface VisualMilestonePath {
+interface VisualMilestonePath {
   id: string;
   path: MilestonePath;
   source: string;
@@ -604,7 +474,7 @@ export interface VisualMilestonePath {
 // ANALYTICS AND INSIGHTS TYPES
 // ========================================
 
-export interface ProductivityMetrics {
+interface ProductivityMetrics {
   period: "day" | "week" | "month" | "year";
   period_start: string;
   period_end: string;
@@ -621,7 +491,7 @@ export interface ProductivityMetrics {
   total_days: number;
 }
 
-export interface ProjectProgress {
+interface ProjectProgress {
   project: JourneyProject;
   milestones_total: number;
   milestones_completed: number;
@@ -638,7 +508,7 @@ export interface ProjectProgress {
   recent_reflections: ProjectReflection[];
 }
 
-export interface LearningInsights {
+interface LearningInsights {
   period: string;
   total_learnings: number;
   learnings_by_project: Record<string, string[]>;
@@ -648,14 +518,7 @@ export interface LearningInsights {
   growth_areas: string[];
 }
 
-export interface JourneyTimeline {
-  user_id: string;
-  start_date: string;
-  end_date: string;
-  events: TimelineEvent[];
-}
-
-export interface TimelineEvent {
+interface TimelineEvent {
   id: string;
   date: string;
   type:
@@ -676,56 +539,6 @@ export interface TimelineEvent {
 // FILTER AND QUERY TYPES
 // ========================================
 
-export interface ProjectFilters {
-  status?: ProjectStatus[];
-  project_type?: ProjectType[];
-  tags?: string[];
-  is_public?: boolean;
-  date_range?: {
-    start: string;
-    end: string;
-  };
-  priority_min?: number;
-  priority_max?: number;
-}
-
-export interface MilestoneFilters {
-  project_id?: string;
-  status?: MilestoneStatus[];
-  tags?: string[];
-  due_date_range?: {
-    start: string;
-    end: string;
-  };
-  has_dependencies?: boolean;
-  is_blocked?: boolean;
-}
-
-export interface ReflectionFilters {
-  project_id?: string;
-  reflection_type?: ReflectionType[];
-  date_range?: {
-    start: string;
-    end: string;
-  };
-  mood?: MoodLevel[];
-  energy_level?: EnergyLevel[];
-  focus_level?: FocusLevel[];
-}
-
-export interface ActivityFilters {
-  project_id?: string;
-  milestone_id?: string;
-  activity_type?: ActivityType[];
-  date_range?: {
-    start: string;
-    end: string;
-  };
-  tags?: string[];
-  min_duration?: number;
-  max_duration?: number;
-}
-
 // ========================================
 // API RESPONSE TYPES
 // ========================================
@@ -745,22 +558,3 @@ export interface JourneyDashboard {
   total_milestones_completed: number;
 }
 
-export interface ProjectDetails {
-  project: JourneyProject;
-  milestones: MilestoneWithPaths[];
-  reflections: ProjectReflection[];
-  activities: DailyActivity[];
-  progress: ProjectProgress;
-  timeline: TimelineEvent[];
-  insights: LearningInsights;
-}
-
-export interface MilestoneDetails {
-  milestone: ProjectMilestone;
-  journals: MilestoneJournal[];
-  activities: DailyActivity[];
-  dependencies: ProjectMilestone[];
-  dependents: ProjectMilestone[];
-  total_time_spent: number;
-  completion_percentage: number;
-}

@@ -27,7 +27,7 @@ export const LOBBY_POLL_MS = 12_000;
  * From sign-up close, show only teams with at least one paid member, and count
  * paid people only. Big decides (2026-11-28); off until then.
  */
-export const LOBBY_PAID_ONLY_AFTER_CLOSE = false;
+const LOBBY_PAID_ONLY_AFTER_CLOSE = false;
 
 /** Whether the paid-only rule applies at this moment. */
 export function lobbyPaidOnly(now: Date = new Date(), setting: boolean = LOBBY_PAID_ONLY_AFTER_CLOSE): boolean {

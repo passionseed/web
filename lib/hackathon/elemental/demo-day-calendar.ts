@@ -11,7 +11,7 @@ import { fold, icsText, utcStamp } from "./owner-qa-calendar";
 const D = ELEMENTAL.demoDay;
 
 export const DEMO_DAY_ICS_PATH = "/api/hackathon/elemental/demo-day/ics";
-export const DEMO_DAY_EVENT_TITLE = `${ELEMENTAL.edition} Hackathon Demo Day`;
+const DEMO_DAY_EVENT_TITLE = `${ELEMENTAL.edition} Hackathon Demo Day`;
 export const DEMO_DAY_LOCATION = `${D.room}, ${D.buildingEn}, ${D.address}`;
 const DETAILS = [`ชมผลงานและพูดคุยกับน้อง ๆ ผู้เข้าแข่งขัน ${ELEMENTAL.edition} Hackathon`, `${D.room} ${D.buildingTh}`, `แผนที่: ${D.mapsUrl}`].join("\n");
 

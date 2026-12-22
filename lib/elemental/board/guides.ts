@@ -14,7 +14,7 @@ import type { EvidenceZone } from "./contract";
  * and Big's sign-off before it counts as final.
  */
 
-export type GuidePrompt = {
+type GuidePrompt = {
   /** What the student gets from it, as the button's promise. */
   label: string;
   /** The prompt, sent as it is. */

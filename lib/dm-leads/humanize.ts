@@ -127,15 +127,6 @@ export type CringeReason =
   | "brochure_voice"
   | "empty";
 
-export const CRINGE_LABELS: Record<CringeReason, string> = {
-  greeting: "ขึ้นต้นด้วยคำทักทายทั้งที่คุยกันอยู่",
-  too_many_emoji: "อีโมจิเกิน 1 ตัว",
-  too_many_sentences: "ยาวเกิน 4 ประโยค",
-  too_long: "ยาวเกินไป",
-  brochure_voice: "น้ำเสียงโฆษณา",
-  empty: "ว่าง",
-};
-
 /** Thai has no sentence-final period, so count the breaks people actually type. */
 function countSentences(body: string): number {
   const parts = body

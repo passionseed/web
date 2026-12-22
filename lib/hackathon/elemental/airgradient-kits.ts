@@ -20,7 +20,7 @@ export function kitRequestsOpen(now: Date = new Date()): boolean {
   return now.getTime() < KIT_REQUEST_DEADLINE.getTime();
 }
 
-export const KIT_TYPES = ["outdoor", "indoor"] as const;
+const KIT_TYPES = ["outdoor", "indoor"] as const;
 export type KitType = (typeof KIT_TYPES)[number];
 
 export function isKitType(value: unknown): value is KitType {
@@ -42,11 +42,7 @@ export function isKitUnitId(value: unknown): value is KitUnitId {
   return typeof value === "string" && KIT_UNITS.some((u) => u.id === value);
 }
 
-export function kitUnitLabel(id: string | null | undefined): string | null {
-  return KIT_UNITS.find((u) => u.id === id)?.label ?? null;
-}
-
-export const KIT_STATUSES = ["pending", "approved", "declined"] as const;
+const KIT_STATUSES = ["pending", "approved", "declined"] as const;
 export type KitStatus = (typeof KIT_STATUSES)[number];
 
 export function isKitStatus(value: unknown): value is KitStatus {
@@ -98,7 +94,7 @@ export const KIT_LIMITS = {
   phone: { min: 9, max: 20 },
 } as const;
 
-export type KitTextField = keyof typeof KIT_LIMITS;
+type KitTextField = keyof typeof KIT_LIMITS;
 export type KitField = KitTextField | "kitType";
 
 export type KitRequestInput = {
@@ -119,7 +115,7 @@ export type KitValidation =
   | { ok: false; errors: Partial<Record<KitField, string>> };
 
 // [TH-REVIEW] DRAFT error copy.
-export const KIT_ERRORS = {
+const KIT_ERRORS = {
   kitType: "เลือกเครื่องที่อยากยืมก่อน",
   required: "ช่องนี้ต้องกรอก",
   tooShort: (min: number) => `เขียนอีกนิด อย่างน้อย ${min} ตัวอักษร`,
@@ -184,14 +180,6 @@ export function validateKitRequest(raw: Record<string, unknown>): KitValidation 
 }
 
 // ---------- Admin ----------
-
-export type KitAdminPatch =
-  | { action: "approve" }
-  | { action: "decline" }
-  | { action: "reopen" }
-  | { action: "lend"; unit: KitUnitId | null }
-  | { action: "returned"; returned: boolean }
-  | { action: "winner"; winner: boolean };
 
 /** The kit a team asked for must match the unit staff lend (an outdoor team gets an Open Air). */
 export function unitFitsType(unit: KitUnitId, type: KitType): boolean {

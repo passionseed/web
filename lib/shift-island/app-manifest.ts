@@ -17,7 +17,7 @@ import { GATE } from "@/components/shift/island/copy";
  * survives sign-in.
  */
 export const ISLAND_MANIFEST_PATH = "/shift/island/manifest.webmanifest";
-export const ISLAND_APP_NAME = "SHIFT High Island";
+const ISLAND_APP_NAME = "SHIFT High Island";
 /** Under the icon on the home screen: short, and the name the island already uses on its own door. */
 export const ISLAND_APP_SHORT_NAME = GATE.signedOut.heading;
 /** The island page's own colour (its viewport themeColor): the night sky behind the gate and the world. */

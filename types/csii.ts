@@ -76,8 +76,3 @@ export const CATEGORY_COLORS: Record<string, string> = {
   "input": "#6b7280", // gray (for uncategorized)
 };
 
-export type FilterState = {
-  categories: string[];
-  semesters: string[];
-  searchQuery: string;
-};

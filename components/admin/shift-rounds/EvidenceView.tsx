@@ -76,7 +76,7 @@ function renderValue(key: string, value: unknown, payload: Record<string, unknow
 }
 
 /** Signs media paths on demand (5-minute URLs, reviewer's session). */
-export function useSignedMedia(media: EvidenceMedia[]) {
+function useSignedMedia(media: EvidenceMedia[]) {
   const paths = media.filter((m) => !m.purged_at && !m.purged).map((m) => m.path);
   const key = paths.join("|");
   const [urls, setUrls] = useState<Record<string, string>>({});
@@ -109,7 +109,7 @@ export function useSignedMedia(media: EvidenceMedia[]) {
   return { urls, error, loading, retry: () => setAttempt((n) => n + 1) };
 }
 
-export function MediaBlock({ media }: { media: EvidenceMedia[] }) {
+function MediaBlock({ media }: { media: EvidenceMedia[] }) {
   const { urls, error, loading, retry } = useSignedMedia(media);
   if (media.length === 0) return null;
   return (

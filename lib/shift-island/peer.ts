@@ -14,7 +14,6 @@ export const PEER_LINE_MAX = 280;
 export const PEER_DAILY = 10;
 /** Item ids the database accepts: 1 to 40 of a-z, 0-9 and '-', at most 10. */
 export const PEER_ITEM_ID = /^[a-z0-9-]{1,40}$/;
-export const PEER_MAX_ITEMS = 10;
 
 export interface PeerItem {
   id: string;

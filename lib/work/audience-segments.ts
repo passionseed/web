@@ -43,7 +43,7 @@ export interface AudienceSegment {
   nextStep: string;
 }
 
-export interface WorksheetPrompt {
+interface WorksheetPrompt {
   n: number;
   ask: string;
   why: string;
@@ -460,7 +460,7 @@ export const FUNNEL_CONVERSION_STEPS: FunnelConversionStep[] = [
   },
 ];
 
-export interface FunnelLiftStep extends FunnelConversionStep {
+interface FunnelLiftStep extends FunnelConversionStep {
   lift: number;
 }
 
@@ -520,11 +520,7 @@ export function getSdtNeed(id: SdtNeed): SdtNeedDefinition {
   return need;
 }
 
-export function getSegmentsByStage(stage: FunnelStage): AudienceSegment[] {
-  return AUDIENCE_SEGMENTS.filter((segment) => segment.entryStage === stage);
-}
-
-export const WORKSHEET_BASE_PATH = "/worksheet";
+const WORKSHEET_BASE_PATH = "/worksheet";
 
 export function worksheetPath(slug: string) {
   return `${WORKSHEET_BASE_PATH}/${slug}`;

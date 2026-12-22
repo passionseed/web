@@ -8,7 +8,7 @@
  * Copy rules: Thai first, no em dashes, never talk down (see PRODUCT.md).
  */
 
-export interface PortGuideSection {
+interface PortGuideSection {
   heading: string;
   paragraphs?: string[];
   list?: string[];

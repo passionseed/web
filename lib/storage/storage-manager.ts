@@ -1,11 +1,5 @@
 import { b2 } from '../backblaze';
-import {
-  ImageProcessor,
-  ProcessedImage,
-  ImageProcessingOptions,
-  ImageProcessingError,
-  SUPPORTED_IMAGE_TYPES
-} from './image-processor';
+import { ImageProcessor, ImageProcessingOptions, ImageProcessingError, SUPPORTED_IMAGE_TYPES } from './image-processor';
 
 export interface UploadResult {
   fileId: string;
@@ -31,7 +25,7 @@ export interface UploadProgress {
   error?: string;
 }
 
-export class StorageManagerError extends Error {
+class StorageManagerError extends Error {
   constructor(
     message: string,
     public cause?: Error,

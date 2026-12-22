@@ -49,7 +49,7 @@ function cohortFor(number: number): string | null {
  * A new round starts from the SHIFT template (D2). Curriculum key and
  * application cohort follow the round number until someone edits them.
  */
-export function newRoundDraft(number: number, startsOn: string): PolicyDraft {
+function newRoundDraft(number: number, startsOn: string): PolicyDraft {
   return {
     ...DEFAULT_POLICY,
     session_days: [...DEFAULT_POLICY.session_days],

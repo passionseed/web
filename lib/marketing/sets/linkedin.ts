@@ -18,7 +18,7 @@ const BASE = {
 
 const baht = (n: number) => `฿${n.toLocaleString("en-US")}`;
 
-export const LI_STUDENTS_TOLD_US: StudioSet = {
+const LI_STUDENTS_TOLD_US: StudioSet = {
   ...BASE,
   slug: "li-students-told-us",
   title: "LinkedIn: 4 things teenagers told us about our camp",
@@ -78,7 +78,7 @@ export const LI_STUDENTS_TOLD_US: StudioSet = {
   ],
 };
 
-export const LI_FISHING_ROD: StudioSet = {
+const LI_FISHING_ROD: StudioSet = {
   ...BASE,
   slug: "li-fishing-rod",
   title: "LinkedIn: give students the fishing rod, not the fish",
@@ -130,7 +130,7 @@ export const LI_FISHING_ROD: StudioSet = {
   ],
 };
 
-export const LI_SCHOOL_OFFER: StudioSet = {
+const LI_SCHOOL_OFFER: StudioSet = {
   ...BASE,
   slug: "li-school-offer",
   title: "LinkedIn (Thai): SHIFT for Schools",

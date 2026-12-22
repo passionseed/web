@@ -15,21 +15,6 @@ export interface AlumniMember {
   created_at: string;
 }
 
-export type AlumniViewer =
-  /** Needs to sign in or create a PassionSeed account first. */
-  | { kind: "signedOut" }
-  /** Signed in, never RSVP'd: asks nickname and round once. The suggestion
-   *  comes from a paid application linked to the account. */
-  | { kind: "new"; suggested: { nickname: string; cohort: string } | null }
-  | {
-      kind: "member";
-      nickname: string;
-      cohort: string;
-      status: AlumniMemberStatus;
-      /** Session dates this account already said yes to. */
-      going: string[];
-    };
-
 export const ALUMNI_MEMBER_STATUSES: AlumniMemberStatus[] = ["pending", "confirmed", "declined"];
 
 /** One line under the button, by status. Null when nothing needs saying. */

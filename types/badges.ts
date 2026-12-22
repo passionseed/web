@@ -53,11 +53,3 @@ export interface BadgeStats {
     awarded_this_week: number;
 }
 
-// Badge notification data
-export interface BadgeNotification {
-    badge_id: string;
-    badge_name: string;
-    badge_image_url: string | null;
-    seed_title: string;
-    earned_at: string;
-}

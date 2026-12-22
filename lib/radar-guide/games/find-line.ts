@@ -6,7 +6,7 @@
  */
 import type { FindLineData, GameResult } from "../guide-types";
 
-export type FindLinePhase = "idle" | "wrong" | "found";
+type FindLinePhase = "idle" | "wrong" | "found";
 
 export interface FindLineState {
   phase: FindLinePhase;

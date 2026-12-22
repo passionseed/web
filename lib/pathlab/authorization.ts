@@ -212,53 +212,6 @@ export async function verifyActivityOwnership(
 }
 
 /**
- * Verify user can create public templates (admin only)
- */
-export async function verifyCanCreatePublicTemplate(userId: string): Promise<void> {
-  const supabase = await createClient();
-
-  const { data: adminRole } = await supabase
-    .from('user_roles')
-    .select('role')
-    .eq('user_id', userId)
-    .eq('role', 'admin')
-    .maybeSingle();
-
-  if (!adminRole) {
-    throw new UnauthorizedError(
-      'Only administrators can create public templates'
-    );
-  }
-}
-
-/**
- * Verify user can delete activity (check for student progress)
- */
-export async function verifyCanDeleteActivity(
-  activityId: string,
-  userId: string
-): Promise<void> {
-  // First verify ownership
-  await verifyActivityOwnership(activityId, userId);
-
-  // Check if activity has student progress
-  const supabase = await createClient();
-  const { data: progress } = await supabase
-    .from('path_activity_progress')
-    .select('id')
-    .eq('activity_id', activityId)
-    .limit(1)
-    .maybeSingle();
-
-  if (progress) {
-    throw new UnauthorizedError(
-      'Cannot delete activity with student progress. Students have already started this activity.',
-      409 // Conflict status code
-    );
-  }
-}
-
-/**
  * Get user info (for logging)
  */
 export async function getCurrentUser(): Promise<{

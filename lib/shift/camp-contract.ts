@@ -21,7 +21,7 @@ export type ShiftAction =
   | "moderate"
   | "moderate_comment"
   | "moderate_message";
-export type ShiftIntroduction = {
+type ShiftIntroduction = {
   version?: number;
   step?: number;
   language?: "en" | "th";
@@ -39,7 +39,7 @@ export type ShiftCohort = {
   classroom_id?: string;
   community_id?: string;
 };
-export type ShiftParticipant = {
+type ShiftParticipant = {
   id: string;
   name: string;
   role: "participant" | "mentor";
@@ -47,8 +47,8 @@ export type ShiftParticipant = {
   project_id: string | null;
   introduction: ShiftIntroduction | null;
 };
-export type ShiftGroup = { id: string; name: string; members: string[] };
-export type ShiftProject = {
+type ShiftGroup = { id: string; name: string; members: string[] };
+type ShiftProject = {
   id: string;
   title: string;
   description: string;
@@ -57,7 +57,7 @@ export type ShiftProject = {
   skills: string[];
   members: string[];
 };
-export type ShiftUpdateBody = {
+type ShiftUpdateBody = {
   shipped?: string;
   broke?: string;
   learned?: string;
@@ -68,7 +68,7 @@ export type ShiftUpdateBody = {
   link?: string;
   screenshots?: string[];
 };
-export type ShiftUpdate = {
+type ShiftUpdate = {
   id: string;
   project_id: string;
   day: number;
@@ -81,7 +81,7 @@ export type ShiftUpdate = {
   published_at: string | null;
   updated_at: string;
 };
-export type ShiftComment = {
+type ShiftComment = {
   hidden?: boolean;
   id: string;
   post_id: string;
@@ -89,7 +89,7 @@ export type ShiftComment = {
   body: string;
   created_at: string;
 };
-export type ShiftInvitation = {
+type ShiftInvitation = {
   id: string;
   kind: "group" | "project";
   target_id: string;
@@ -97,7 +97,7 @@ export type ShiftInvitation = {
   invitee: string;
   status: "pending" | "accepted" | "declined";
 };
-export type ShiftMessage = {
+type ShiftMessage = {
   hidden?: boolean;
   id: string;
   group_id: string;
@@ -105,7 +105,7 @@ export type ShiftMessage = {
   body: string;
   created_at: string;
 };
-export type ShiftRequest = {
+type ShiftRequest = {
   id: string;
   user_id: string;
   project_id: string | null;
@@ -116,14 +116,14 @@ export type ShiftRequest = {
   resolved_at: string | null;
   created_at: string;
 };
-export type ShiftCheckpoint = {
+type ShiftCheckpoint = {
   project_id: string;
   day: number;
   mentor_id: string;
   feedback: string;
   reviewed_at: string;
 };
-export type ShiftCheckin = {
+type ShiftCheckin = {
   user_id: string;
   day: number;
   choice: number | null;

@@ -54,27 +54,6 @@ export function getMissingParams(params: ConversationParams): MissingParam[] {
   });
 }
 
-export function getNextQuestionPrompt(missingParams: MissingParam[]): string {
-  if (missingParams.length === 0) return "";
-
-  // Ask about first missing param
-  const param = missingParams[0];
-
-  const prompts: Record<string, string> = {
-    topic:
-      "What subject or skill would you like to teach? (e.g., 'Introduction to Python', 'Graphic Design Basics', 'Time Management')",
-    audience:
-      "Who is this pathLab for? (e.g., 'high school students', 'working professionals', 'complete beginners')",
-    difficulty:
-      "What difficulty level should this be? Choose: beginner, intermediate, or advanced",
-    totalDays:
-      "How many days should this pathLab run? I recommend 5-7 days for most topics, but you can choose 1-30 days.",
-    tone: "What tone or style should the content have? (e.g., 'engaging and fun', 'professional and formal', 'casual and friendly')",
-  };
-
-  return prompts[param.key] || `Please provide: ${param.label} - ${param.description}`;
-}
-
 export function extractParamsFromMessage(
   message: string,
   currentParams: ConversationParams,

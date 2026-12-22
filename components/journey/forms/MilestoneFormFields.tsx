@@ -8,14 +8,6 @@
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Slider } from "@/components/ui/slider";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { MilestoneStatus } from "@/types/journey";
 
 // ========================================
@@ -120,25 +112,6 @@ interface ProgressSliderProps {
   disabled?: boolean;
 }
 
-export function ProgressSlider({ value, onChange, disabled }: ProgressSliderProps) {
-  return (
-    <div className="space-y-2">
-      <div className="flex items-center justify-between">
-        <Label className="text-slate-200">Progress</Label>
-        <span className="text-sm font-medium text-slate-300">{value}%</span>
-      </div>
-      <Slider
-        value={[value]}
-        onValueChange={(values) => onChange(values[0])}
-        max={100}
-        step={5}
-        disabled={disabled}
-        className="cursor-pointer"
-      />
-    </div>
-  );
-}
-
 // ========================================
 // STATUS SELECTOR
 // ========================================
@@ -148,34 +121,3 @@ interface StatusSelectorProps {
   disabled?: boolean;
 }
 
-export function StatusSelector({ value, onChange, disabled }: StatusSelectorProps) {
-  return (
-    <div className="space-y-2">
-      <Label htmlFor="milestone-status" className="text-slate-200">
-        Status
-      </Label>
-      <Select value={value} onValueChange={onChange} disabled={disabled}>
-        <SelectTrigger className="bg-slate-900 border-slate-700 text-slate-100">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent className="bg-slate-900 border-slate-700">
-          <SelectItem value="not_started" className="text-slate-100">
-            Not Started
-          </SelectItem>
-          <SelectItem value="in_progress" className="text-slate-100">
-            In Progress
-          </SelectItem>
-          <SelectItem value="completed" className="text-slate-100">
-            Completed
-          </SelectItem>
-          <SelectItem value="blocked" className="text-slate-100">
-            Blocked
-          </SelectItem>
-          <SelectItem value="skipped" className="text-slate-100">
-            Skipped
-          </SelectItem>
-        </SelectContent>
-      </Select>
-    </div>
-  );
-}

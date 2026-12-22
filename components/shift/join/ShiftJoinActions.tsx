@@ -126,5 +126,3 @@ export function SyncRolesButton({ token }: { token: string }) {
   );
 }
 
-/** Kept for callers outside the flow kit; same class as flowButtonClass. */
-export const shiftJoinButtonClass = flowButtonClass;

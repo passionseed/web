@@ -38,7 +38,7 @@ function seededRandom(seed: string): () => number {
 /**
  * Generate a random seed string
  */
-export function generateSeed(): string {
+function generateSeed(): string {
   return Math.random().toString(36).substring(2, 15);
 }
 

@@ -81,7 +81,7 @@ function list(value: unknown): Record<string, unknown>[] {
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 /** One project row with every field checked; null when it has no id or slot. */
-export function normalizeProject(raw: unknown): DigestProject | null {
+function normalizeProject(raw: unknown): DigestProject | null {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const r = raw as Record<string, unknown>;
   const projectId = str(r.project_id);

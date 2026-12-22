@@ -2,7 +2,7 @@
 
 // From 20250725075742_add_user_roles.sql
 
-export type UserRoleType = "student" | "TA" | "instructor" | "admin";
+type UserRoleType = "student" | "TA" | "instructor" | "admin";
 
 export interface UserRole {
   id: string; // uuid
@@ -73,29 +73,10 @@ export interface MapNode {
   node_paths_destination?: NodePath[]; // Added missing relation
 }
 
-export interface TeamMap {
-  id: string; // uuid
-  team_id: string; // uuid
-  map_id: string; // uuid (forked map id)
-  original_map_id?: string | null;
-  created_by?: string | null;
-  created_at?: string;
-  updated_at?: string;
-  visibility?: string;
-  metadata?: Record<string, any> | null;
-}
-
 export interface NodePath {
   id: string; // uuid
   source_node_id: string; // uuid
   destination_node_id: string; // uuid
-}
-
-export interface CohortMapEnrollment {
-  id: string; // uuid
-  cohort_id: string; // uuid
-  map_id: string; // uuid
-  enrolled_at: string; // timestamp with time zone
 }
 
 export interface UserMapEnrollment {
@@ -239,31 +220,12 @@ export interface SubmissionGrade {
   };
 }
 
-export interface NodeLeaderboard {
-  id: string; // uuid
-  node_id: string; // uuid
-  user_id: string; // uuid
-  rank: number;
-  grade_rating: number | null;
-  completion_speed_seconds: number | null; // bigint
-  ranked_at: string; // timestamp with time zone
-}
-
 // ========================================
 // ASSESSMENT GROUPS TYPES
 // ========================================
 
 export type GroupFormationMethod = 'manual' | 'shuffle';
 export type GroupSubmissionMode = 'all_members' | 'single_submission';
-
-export interface AssessmentGroupSettings {
-  is_group_assessment: boolean;
-  group_formation_method: GroupFormationMethod;
-  group_submission_mode: GroupSubmissionMode;
-  target_group_size: number;
-  allow_uneven_groups: boolean;
-  groups_config: Record<string, any>;
-}
 
 export interface AssessmentGroup {
   id: string;
@@ -274,14 +236,6 @@ export interface AssessmentGroup {
   created_by: string | null;
 }
 
-export interface AssessmentGroupMember {
-  id: string;
-  group_id: string;
-  user_id: string;
-  assigned_at: string;
-  assigned_by: string | null;
-}
-
 export interface AssessmentGroupWithMembers extends AssessmentGroup {
   members: Array<{
     user_id: string;
@@ -289,28 +243,6 @@ export interface AssessmentGroupWithMembers extends AssessmentGroup {
     username: string | null;
     assigned_at: string;
   }>;
-}
-
-export interface GroupSubmissionData {
-  assessment_group_id: string;
-  submitted_for_group: boolean;
-}
-
-// Extended NodeAssessment interface with group settings
-export interface NodeAssessmentWithGroups extends NodeAssessment {
-  is_group_assessment: boolean;
-  group_formation_method: GroupFormationMethod;
-  group_submission_mode: GroupSubmissionMode;
-  target_group_size: number;
-  allow_uneven_groups: boolean;
-  groups_config: Record<string, any>;
-  groups?: AssessmentGroupWithMembers[];
-}
-
-// Extended AssessmentSubmission interface with group data
-export interface AssessmentSubmissionWithGroup extends AssessmentSubmission {
-  assessment_group_id: string | null;
-  submitted_for_group: boolean;
 }
 
 // Request/Response types for API

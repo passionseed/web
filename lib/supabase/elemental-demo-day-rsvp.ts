@@ -33,7 +33,7 @@ import { createAdminClient } from "@/utils/supabase/admin";
  */
 
 const ED = ELEMENTAL_EVENT_EDITION;
-export const SIGNATURE_BUCKET = "hackathon-demo-day-signatures";
+const SIGNATURE_BUCKET = "hackathon-demo-day-signatures";
 const T = {
   regs: "hackathon_event_registrations",
   members: "hackathon_event_registration_members",
@@ -158,7 +158,7 @@ export async function findInvitedStudent(user: User): Promise<InvitedStudent | n
 }
 
 /** The student behind a registration member id, if still invited. */
-export async function invitedStudentByMember(memberId: string): Promise<InvitedStudent | null> {
+async function invitedStudentByMember(memberId: string): Promise<InvitedStudent | null> {
   const { data, error } = await db().from(T.members).select("id, registration_id, position, full_name, nickname").eq("id", memberId).maybeSingle();
   if (error) fail("member", error);
   const member = data as MemberRow | null;
@@ -403,9 +403,9 @@ export async function findByParentToken(token: string): Promise<{ student: Invit
 // ---------------------------------------------------------------------------
 // Admin (callers run requireAdmin first).
 
-export type InviteListItem = { teamId: string; plot: string; teamName: string; element: string; invitedAt: string; revokedAt: string | null };
+type InviteListItem = { teamId: string; plot: string; teamName: string; element: string; invitedAt: string; revokedAt: string | null };
 
-export async function listInvites(): Promise<InviteListItem[]> {
+async function listInvites(): Promise<InviteListItem[]> {
   const { data, error } = await db().from(T.invites).select("team_id, invited_at, revoked_at").eq("edition", ED);
   if (error) fail("invites", error);
   const rows = (data as { team_id: string; invited_at: string; revoked_at: string | null }[] | null) ?? [];
@@ -446,7 +446,7 @@ export async function revokeInvite(teamId: string, now: Date = new Date()): Prom
   if (error) fail("revoke", error);
 }
 
-export type AdminStudent = {
+type AdminStudent = {
   memberId: string;
   fullName: string;
   nickname: string | null;

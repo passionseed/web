@@ -2,7 +2,7 @@
 
 import { Check } from "lucide-react";
 
-export interface ActivityRailItem {
+interface ActivityRailItem {
   id: string;
   title: string;
   isComplete: boolean;

@@ -16,24 +16,13 @@ export interface StudentProgress {
   submitted_at?: string;
 }
 
-export interface MapProgressResponse {
-  success: boolean;
-  data: {
-    map_id: string;
-    user_id: string;
-    progress_map: Record<string, StudentProgress>;
-    all_progress: StudentProgress[];
-  };
-  error?: string;
-}
-
-export interface NodeProgressResponse {
+interface NodeProgressResponse {
   success: boolean;
   data: StudentProgress | null;
   error?: string;
 }
 
-export interface UpdateProgressResponse {
+interface UpdateProgressResponse {
   success: boolean;
   data: StudentProgress;
   message: string;

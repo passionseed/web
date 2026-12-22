@@ -6,23 +6,7 @@
 
 import { createClient } from "@/utils/supabase/server";
 import { applyPointsPossible, scoreQuizSubmission } from "@/lib/pathlab/scoring";
-import type {
-  PathActivity,
-  PathContent,
-  PathAssessment,
-  PathQuizQuestion,
-  FullPathActivity,
-  CreatePathActivityInput,
-  UpdatePathActivityInput,
-  CreatePathContentInput,
-  UpdatePathContentInput,
-  CreatePathAssessmentInput,
-  UpdatePathAssessmentInput,
-  PathActivityProgress,
-  PathAssessmentSubmission,
-  SubmitPathAssessmentInput,
-  PathDayWithActivities,
-} from "@/types/pathlab";
+import type { PathActivity, PathContent, PathAssessment, PathQuizQuestion, FullPathActivity, CreatePathActivityInput, UpdatePathActivityInput, CreatePathContentInput, UpdatePathContentInput, CreatePathAssessmentInput, UpdatePathAssessmentInput, PathActivityProgress, PathAssessmentSubmission, SubmitPathAssessmentInput } from "@/types/pathlab";
 
 // =====================================================
 // PATH ACTIVITIES CRUD
@@ -411,7 +395,7 @@ export async function deletePathQuizQuestion(questionId: string): Promise<void> 
 /**
  * Get user progress for all activities in a day
  */
-export async function getPathDayProgress(
+async function getPathDayProgress(
   enrollmentId: string,
   dayId: string
 ): Promise<PathActivityProgress[]> {
@@ -619,99 +603,3 @@ export async function submitPathAssessment(
 // BULK OPERATIONS
 // =====================================================
 
-/**
- * Get complete day data with activities, content, assessments, and user progress
- */
-export async function getPathDayWithActivitiesAndProgress(
-  dayId: string,
-  enrollmentId?: string
-): Promise<PathDayWithActivities & { activities_with_progress?: any[] }> {
-  const supabase = await createClient();
-
-  // Get day data
-  const { data: day, error: dayError } = await supabase
-    .from("path_days")
-    .select("*")
-    .eq("id", dayId)
-    .single();
-
-  if (dayError) throw dayError;
-
-  // Get activities with content and assessments
-  const activities = await getPathDayActivities(dayId);
-
-  // Get progress if enrollment provided
-  let progress: PathActivityProgress[] = [];
-  if (enrollmentId) {
-    progress = await getPathDayProgress(enrollmentId, dayId);
-  }
-
-  // Combine activities with progress
-  const activitiesWithProgress = activities.map((activity) => ({
-    ...activity,
-    progress: progress.find((p) => p.activity_id === activity.id),
-  }));
-
-  return {
-    ...day,
-    activities,
-    activities_with_progress: enrollmentId ? activitiesWithProgress : undefined,
-  } as any;
-}
-
-/**
- * Batch create activities from a template or migration
- */
-export async function batchCreateActivities(
-  dayId: string,
-  activities: Array<
-    CreatePathActivityInput & {
-      content?: CreatePathContentInput[];
-      assessment?: CreatePathAssessmentInput;
-    }
-  >
-): Promise<FullPathActivity[]> {
-  const results: FullPathActivity[] = [];
-
-  for (const activityInput of activities) {
-    // Create activity
-    const activity = await createPathActivity({
-      path_day_id: dayId,
-      title: activityInput.title,
-      instructions: activityInput.instructions,
-      activity_type: activityInput.activity_type,
-      display_order: activityInput.display_order,
-      estimated_minutes: activityInput.estimated_minutes,
-      is_required: activityInput.is_required,
-    });
-
-    // Create content items
-    const contentItems: PathContent[] = [];
-    if (activityInput.content) {
-      for (const contentInput of activityInput.content) {
-        const content = await createPathContent({
-          ...contentInput,
-          activity_id: activity.id,
-        });
-        contentItems.push(content);
-      }
-    }
-
-    // Create assessment
-    let assessment: PathAssessment | null = null;
-    if (activityInput.assessment) {
-      assessment = await createPathAssessment({
-        ...activityInput.assessment,
-        activity_id: activity.id,
-      });
-    }
-
-    results.push({
-      ...activity,
-      path_content: contentItems,
-      path_assessment: assessment,
-    });
-  }
-
-  return results;
-}

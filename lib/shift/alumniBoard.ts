@@ -10,7 +10,7 @@ export const HISTORY_ROUNDS = 8;
 
 /** "Start 10 minutes": the timer length, and how long a forgotten start stays open. */
 export const START_MINUTES = 10;
-export const START_OPEN_MINUTES = 60;
+const START_OPEN_MINUTES = 60;
 export const STARTS_PER_HOUR = 30;
 export const POSTS_PER_DAY = 20;
 export const TESTS_PER_DAY = 30;
@@ -24,7 +24,7 @@ export const REACTIONS = ["🔥", "👏", "💡"] as const;
 export type Reaction = (typeof REACTIONS)[number];
 
 /** Admins are the mentors: they see every team and run rounds. */
-export type BoardRole = "student" | "mentor";
+type BoardRole = "student" | "mentor";
 
 export interface BoardViewer {
   userId: string;
@@ -67,7 +67,7 @@ export interface UserTest {
   created_at: string;
 }
 
-export interface HistoryRound {
+interface HistoryRound {
   roundId: number;
   startedAt: string;
   weekGoal: string;

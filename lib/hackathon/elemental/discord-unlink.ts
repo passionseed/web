@@ -57,7 +57,7 @@ export type DiscordUnlinkOutcome =
   | "error";
 
 /** Unlinks per sign-up per hour. A real mistake needs one; a second covers a retry. */
-export const UNLINK_LIMIT = 3;
+const UNLINK_LIMIT = 3;
 
 export const UNLINK_AUDIT_ACTION = "discord_unlinked_by_owner";
 
@@ -163,7 +163,7 @@ async function clearIslandTeam(row: UnlinkRow, oldDiscordId: string): Promise<{ 
  * Best effort: the event role comes off the old Discord, unless another paid
  * sign-up for the event holds it. The nickname is left alone. Never throws.
  */
-export async function removeEventRoleIfUnused(eventSlug: string, discordUserId: string): Promise<"removed" | "kept" | "skipped" | "error"> {
+async function removeEventRoleIfUnused(eventSlug: string, discordUserId: string): Promise<"removed" | "kept" | "skipped" | "error"> {
   try {
     const { count, error } = await createAdminClient()
       .from("hackathon_event_registrations")

@@ -9,7 +9,7 @@ import type { StoryScript } from "../../../../lib/radar-stories/types";
 
 export type StoryPlatform = "ig" | "tt";
 export const STORY_PLATFORMS: readonly StoryPlatform[] = ["ig", "tt"];
-export const STORY_KEYWORD = "RADAR";
+const STORY_KEYWORD = "RADAR";
 
 export type StoryEndCard =
   | { kind: "comment"; lineTh: string; keyword: string; friendTh: string }

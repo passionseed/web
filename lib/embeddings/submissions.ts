@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/utils/supabase/admin";
 import { embedText, formatVectorLiteral, hashText } from "./gemini";
 
-export type SubmissionEmbeddingScope = "hackathon_individual" | "hackathon_team";
+type SubmissionEmbeddingScope = "hackathon_individual" | "hackathon_team";
 
 type UpsertArgs = {
   scope: SubmissionEmbeddingScope;
@@ -21,7 +21,7 @@ type UpsertArgs = {
  * Callers should treat failures as non-fatal to the user submit flow; log and
  * continue. Use `fireAndForgetEmbedSubmission` for that pattern.
  */
-export async function upsertSubmissionEmbedding(args: UpsertArgs): Promise<void> {
+async function upsertSubmissionEmbedding(args: UpsertArgs): Promise<void> {
   const { scope, submissionId, activityId, text } = args;
   const trimmed = (text ?? "").trim();
   if (!trimmed) return;

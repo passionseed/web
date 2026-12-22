@@ -30,7 +30,7 @@ export interface ShiftTestimonialGroup {
  * Round labels preserve the stored SHIFT[0] indexing. Scores stay private.
  * Reel permissions are separate from these feedback selections.
  */
-export const SHIFT_FEEDBACK_TESTIMONIALS: ShiftTestimonial[] = [
+const SHIFT_FEEDBACK_TESTIMONIALS: ShiftTestimonial[] = [
   {
     id: "shift-2-new-to-ai",
     name: "แบงค์ ม.4",
@@ -102,10 +102,6 @@ export const SHIFT_FEEDBACK_TESTIMONIALS: ShiftTestimonial[] = [
     quote: "การเอาโปรเจคออกไปใช้จริง",
   },
 ];
-
-export const SHIFT_FEATURED_TESTIMONIALS = SHIFT_FEEDBACK_TESTIMONIALS.filter(
-  (card) => card.featured,
-);
 
 export const SHIFT_TESTIMONIAL_GROUPS: ShiftTestimonialGroup[] = [
   {

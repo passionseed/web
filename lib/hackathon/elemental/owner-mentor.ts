@@ -28,12 +28,12 @@ export type MentorDate = (typeof MENTOR_DATES)[number];
 export const MENTOR_HOURS = [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20] as const;
 
 /** Student bookings are 30 minutes, so each free hour gives two bookable starts. */
-export const BOOKING_MINUTES = [0, 30] as const;
+const BOOKING_MINUTES = [0, 30] as const;
 
 /** A cell: "2026-12-06T09" is Sun 6 Dec, 09:00 to 10:00. */
 export type MentorCell = `${MentorDate}T${string}`;
 
-export const cellId = (date: MentorDate, hour: number): MentorCell => `${date}T${String(hour).padStart(2, "0")}`;
+const cellId = (date: MentorDate, hour: number): MentorCell => `${date}T${String(hour).padStart(2, "0")}`;
 
 /** All cells in grid order (day by day, hour by hour). */
 export const ALL_CELLS: MentorCell[] = MENTOR_DATES.flatMap((d) => MENTOR_HOURS.map((h) => cellId(d, h)));

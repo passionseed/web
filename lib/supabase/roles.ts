@@ -17,7 +17,7 @@ export interface AuthWithRoleResult extends AuthResult {
 /**
  * Server-side authentication check with optional role validation
  */
-export const checkServerAuth = async (
+const checkServerAuth = async (
   requiredRole?: UserRole
 ): Promise<AuthWithRoleResult> => {
   try {
@@ -113,25 +113,3 @@ export const hasRole = async (
   return authResult.user?.id === userId && authResult.hasRole === true;
 };
 
-/**
- * Get all roles for a user (server-side)
- */
-export const getUserRoles = async (userId: string): Promise<UserRole[]> => {
-  try {
-    const supabase = await createServerClient();
-    const { data: roles, error } = await supabase
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", userId);
-
-    if (error) {
-      console.error("Error fetching user roles:", error);
-      return [];
-    }
-
-    return roles?.map((r) => r.role as UserRole) || [];
-  } catch (error) {
-    console.error("Failed to get user roles:", error);
-    return [];
-  }
-};

@@ -1,13 +1,5 @@
 import { createClient } from "@/utils/supabase/client";
-import {
-  AssessmentGroup,
-  AssessmentGroupWithMembers,
-  AssessmentGroupsResponse,
-  CreateAssessmentGroupsRequest,
-  UpdateAssessmentGroupsRequest,
-  GroupFormationMethod,
-  GroupSubmissionMode,
-} from "@/types/map";
+import { AssessmentGroupWithMembers, AssessmentGroupsResponse, CreateAssessmentGroupsRequest, UpdateAssessmentGroupsRequest, GroupFormationMethod, GroupSubmissionMode } from "@/types/map";
 
 /**
  * Gets all assessment groups for a specific assessment
@@ -462,70 +454,6 @@ export const getUserAssessmentGroup = async (
   // Get all members of this group
   const groups = await getAssessmentGroups(assessmentId);
   return groups.find(group => group.id === data.assessment_groups.id) || null;
-};
-
-/**
- * Submits an assessment for an entire group
- */
-export const submitAssessmentForGroup = async (
-  nodeId: string,
-  submissionData: any,
-  assessmentGroupId: string
-): Promise<void> => {
-  const supabase = createClient();
-
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
-
-  if (authError || !user) {
-    throw new Error("User must be authenticated");
-  }
-
-  // Submit with group flag - the database trigger will handle creating submissions for other group members
-  const { error } = await supabase
-    .from("node_submissions")
-    .insert({
-      node_id: nodeId,
-      user_id: user.id,
-      submission_data: submissionData.submission_data,
-      submission_type: submissionData.submission_type,
-      assessment_group_id: assessmentGroupId,
-      submitted_for_group: true,
-    });
-
-  if (error) {
-    console.error("Failed to submit assessment for group:", error);
-    throw new Error(`Failed to submit assessment for group: ${error.message}`);
-  }
-};
-
-/**
- * Checks if an assessment has group submissions
- */
-export const hasGroupSubmissions = async (assessmentId: string): Promise<boolean> => {
-  const supabase = createClient();
-
-  const { data, error } = await supabase
-    .from("node_submissions")
-    .select("id")
-    .eq("submitted_for_group", true)
-    .in(
-      "node_id",
-      supabase
-        .from("node_assessments")
-        .select("node_id")
-        .eq("id", assessmentId)
-    )
-    .limit(1);
-
-  if (error) {
-    console.error("Failed to check group submissions:", error);
-    return false;
-  }
-
-  return data && data.length > 0;
 };
 
 /**

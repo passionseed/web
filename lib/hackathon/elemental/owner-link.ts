@@ -55,7 +55,7 @@ export function signOwnerLink(org: string, element: OwnerElement | null, secret 
 }
 
 /** The legacy key is accepted until the end of Demo Day, Sat 12 Dec 2026 (Bangkok time). */
-export const LEGACY_UNTIL = new Date("2026-12-13T00:00:00+07:00");
+const LEGACY_UNTIL = new Date("2026-12-13T00:00:00+07:00");
 
 function verifySecrets(now = new Date()): string[] {
   const legacy = now < LEGACY_UNTIL ? process.env.ELEMENTAL_OWNER_LINK_LEGACY_SECRET || null : null;

@@ -42,8 +42,8 @@
  */
 import { ELEMENTAL_SLOTS, SECTOR_ORDER, SLOT_POOL, type SectorElement } from "./sectors";
 
-export const COUNTRY_COLS = 100;
-export const COUNTRY_ROWS = 72;
+const COUNTRY_COLS = 100;
+const COUNTRY_ROWS = 72;
 /** The plaza centre's tile corner: the middle of the grid. */
 export const COUNTRY_PCX = 50;
 export const COUNTRY_PCY = 36;
@@ -66,16 +66,12 @@ export const TERRAIN = {
   volcano: 11,
   plaza: 12,
 } as const;
-export type TerrainKind = (typeof TERRAIN)[keyof typeof TERRAIN];
 
 /** Tiles a plot's footprint may cover. */
 const BUILDABLE = new Set<number>([TERRAIN.highland, TERRAIN.marsh, TERRAIN.forest, TERRAIN.farm, TERRAIN.alpine, TERRAIN.ash]);
 /** Sea, lakes and rivers: drawn as water. */
 const WET = new Set<number>([TERRAIN.sea, TERRAIN.lake, TERRAIN.river]);
 
-export function isBuildable(kind: number): boolean {
-  return BUILDABLE.has(kind);
-}
 export function isWet(kind: number): boolean {
   return WET.has(kind);
 }
@@ -109,7 +105,7 @@ export interface Country {
   stats: CountryStats;
 }
 
-export interface CountryStats {
+interface CountryStats {
   landTiles: number;
   buildableTiles: number;
   islets: number;
@@ -1185,7 +1181,7 @@ function absorbSpecks(region: Uint8Array, kind: Uint8Array, plots: Int8Array): v
 const heartOf = (spot: CountrySpot) => (COUNTRY_PCY + spot.y - 1) * W + COUNTRY_PCX + spot.x;
 
 /** Patch id per tile: 4-connected patches of this element's buildable ground; -1 elsewhere. */
-export function patchesOf(region: Uint8Array, kind: Uint8Array, element: number): Int32Array {
+function patchesOf(region: Uint8Array, kind: Uint8Array, element: number): Int32Array {
   const mask = new Uint8Array(W * H);
   for (let k = 0; k < mask.length; k++) if (BUILDABLE.has(kind[k]) && region[k] === element) mask[k] = 1;
   const id = new Int32Array(W * H).fill(-1);

@@ -6,7 +6,7 @@
  * Ref: docs/research/2026-08-13-dm-lead-pathlab-review.md
  */
 
-export type Regulation =
+type Regulation =
   | "amotivation"
   | "external"
   | "introjected"

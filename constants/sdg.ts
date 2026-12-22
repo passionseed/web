@@ -175,7 +175,4 @@ export const NORTH_STAR_COLORS = [
   },
 ] as const;
 
-export type SDGGoal = (typeof SDG_GOALS)[number];
 export type CareerPath = (typeof CAREER_PATHS)[number];
-export type NorthStarShape = (typeof NORTH_STAR_SHAPES)[number];
-export type NorthStarColor = (typeof NORTH_STAR_COLORS)[number];

@@ -7,8 +7,8 @@
 export const DBFS_FLOOR = -96;
 export const CLIP_AMPLITUDE = 0.99;
 export const TOO_QUIET_PEAK_DBFS = -24;
-export const DEFAULT_TRIM_PAD_MS = 150;
-export const DEFAULT_TRIM_EDGE_FADE_MS = 5;
+const DEFAULT_TRIM_PAD_MS = 150;
+const DEFAULT_TRIM_EDGE_FADE_MS = 5;
 
 export interface AudioLevels {
   peak: number;
@@ -19,7 +19,7 @@ export interface AudioLevels {
   tooQuiet: boolean;
 }
 
-export type RoomNoiseStatus = "quiet" | "ok" | "loud";
+type RoomNoiseStatus = "quiet" | "ok" | "loud";
 
 export interface RoomNoiseAssessment {
   noiseFloorDbfs: number;

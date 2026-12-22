@@ -10,7 +10,7 @@ import { NPCAvatarData } from './npc-avatars';
 // ENUMS AND CONSTANTS
 // =====================================================
 
-export type NPCConversationNodeType =
+type NPCConversationNodeType =
   | 'question'    // Node asks user to choose between options
   | 'statement'   // NPC speaks and auto-continues to next node
   | 'end';        // Terminal node (conversation complete)
@@ -38,7 +38,7 @@ export interface NPCConversation {
  * NPCConversationNode - Individual node in conversation tree
  * Represents a question, statement, or ending
  */
-export interface NPCConversationNode {
+interface NPCConversationNode {
   id: string;
   conversation_id: string;
   npc_avatar_id: string | null;
@@ -99,7 +99,7 @@ export interface NPCConversationProgress {
 /**
  * NPCNodeMetadata - Additional data for conversation nodes
  */
-export interface NPCNodeMetadata {
+interface NPCNodeMetadata {
   emotion?: 'happy' | 'sad' | 'neutral' | 'angry' | 'surprised' | 'thoughtful';
   urgency?: 'low' | 'medium' | 'high';
   background_color?: string;
@@ -116,7 +116,7 @@ export interface NPCNodeMetadata {
 /**
  * NPCChoiceMetadata - Additional data for choices
  */
-export interface NPCChoiceMetadata {
+interface NPCChoiceMetadata {
   personality_affect?: {
     trait: string;
     value: number;
@@ -129,7 +129,7 @@ export interface NPCChoiceMetadata {
 /**
  * NPCChoiceConditions - Conditions for displaying a choice
  */
-export interface NPCChoiceConditions {
+interface NPCChoiceConditions {
   requires_previous_choice?: string;  // Choice ID that must have been selected
   requires_visited_node?: string;     // Node ID that must have been visited
   min_relationship_points?: number;   // Minimum relationship score
@@ -169,84 +169,9 @@ export interface NPCConversationNodeWithChoices extends NPCConversationNode {
   npc_avatar?: NPCAvatarData;
 }
 
-/**
- * NPCConversationWithProgress - Conversation tree combined with user progress
- */
-export interface NPCConversationWithProgress extends NPCConversationTree {
-  progress: NPCConversationProgress | null;
-}
-
 // =====================================================
 // INPUT TYPES FOR MUTATIONS
 // =====================================================
-
-/**
- * CreateNPCConversationInput - Input for creating a new conversation
- */
-export interface CreateNPCConversationInput {
-  seed_id: string;
-  title: string;
-  description?: string;
-  estimated_minutes?: number;
-}
-
-/**
- * UpdateNPCConversationInput - Input for updating a conversation
- */
-export interface UpdateNPCConversationInput {
-  title?: string;
-  description?: string;
-  root_node_id?: string;
-  estimated_minutes?: number;
-}
-
-/**
- * CreateNPCNodeInput - Input for creating a conversation node
- */
-export interface CreateNPCNodeInput {
-  conversation_id: string;
-  npc_avatar_id?: string;
-  node_type: NPCConversationNodeType;
-  text_content: string;
-  title?: string;
-  metadata?: NPCNodeMetadata;
-}
-
-/**
- * UpdateNPCNodeInput - Input for updating a node
- */
-export interface UpdateNPCNodeInput {
-  npc_avatar_id?: string;
-  node_type?: NPCConversationNodeType;
-  text_content?: string;
-  title?: string;
-  metadata?: NPCNodeMetadata;
-}
-
-/**
- * CreateNPCChoiceInput - Input for creating a choice
- */
-export interface CreateNPCChoiceInput {
-  from_node_id: string;
-  to_node_id?: string;  // Optional for terminal choices
-  choice_text: string;
-  choice_label?: string;
-  display_order: number;
-  conditions?: NPCChoiceConditions;
-  metadata?: NPCChoiceMetadata;
-}
-
-/**
- * UpdateNPCChoiceInput - Input for updating a choice
- */
-export interface UpdateNPCChoiceInput {
-  to_node_id?: string;
-  choice_text?: string;
-  choice_label?: string;
-  display_order?: number;
-  conditions?: NPCChoiceConditions;
-  metadata?: NPCChoiceMetadata;
-}
 
 /**
  * MakeChoiceInput - Input for user making a choice in conversation
@@ -254,14 +179,6 @@ export interface UpdateNPCChoiceInput {
 export interface MakeChoiceInput {
   progress_id: string;
   choice_id: string;
-}
-
-/**
- * StartConversationInput - Input for starting a conversation
- */
-export interface StartConversationInput {
-  conversation_id: string;
-  progress_id: string;  // Link to path_activity_progress
 }
 
 // =====================================================
@@ -273,13 +190,6 @@ export interface StartConversationInput {
  */
 export interface NPCConversationResponse {
   conversation: NPCConversationTree;
-}
-
-/**
- * NPCConversationListResponse - Response from GET /api/pathlab/npc-conversations
- */
-export interface NPCConversationListResponse {
-  conversations: NPCConversation[];
 }
 
 /**
@@ -307,7 +217,7 @@ export interface MakeChoiceResponse {
 /**
  * ConversationBuilderNode - Node representation for conversation builder UI
  */
-export interface ConversationBuilderNode extends NPCConversationNode {
+interface ConversationBuilderNode extends NPCConversationNode {
   x?: number;  // Position for visual editor
   y?: number;
   choices: (NPCConversationChoice & {
@@ -315,47 +225,7 @@ export interface ConversationBuilderNode extends NPCConversationNode {
   })[];
 }
 
-/**
- * ConversationBuilderState - State for conversation builder
- */
-export interface ConversationBuilderState {
-  conversation: NPCConversation;
-  nodes: Map<string, ConversationBuilderNode>;
-  selectedNodeId: string | null;
-  isEditing: boolean;
-}
-
 // =====================================================
 // UTILITY TYPES
 // =====================================================
 
-/**
- * ConversationStats - Statistics about a conversation
- */
-export interface ConversationStats {
-  total_nodes: number;
-  total_choices: number;
-  total_end_nodes: number;
-  average_path_length: number;
-  unique_paths: number;
-}
-
-/**
- * ConversationValidation - Validation result for conversation tree
- */
-export interface ConversationValidation {
-  is_valid: boolean;
-  errors: string[];
-  warnings: string[];
-}
-
-/**
- * PathAnalysis - Analysis of a specific path through conversation
- */
-export interface PathAnalysis {
-  path_id: string;
-  node_sequence: string[];
-  choice_sequence: string[];
-  estimated_minutes: number;
-  end_node_id: string;
-}

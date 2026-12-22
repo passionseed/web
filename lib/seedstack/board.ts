@@ -18,7 +18,7 @@ export interface BoardEvent {
 
 export type StepStatus = "not_started" | "in_progress" | "stuck" | "done";
 
-export interface StepSummary {
+interface StepSummary {
   status: StepStatus;
   minutes: number | null;
   detail: string | null;

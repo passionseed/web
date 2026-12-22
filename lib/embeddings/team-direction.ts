@@ -129,10 +129,6 @@ export async function collectTeamText(teamId: string): Promise<string> {
   return result;
 }
 
-export async function upsertTeamDirectionEmbedding(teamId: string, adminClient?: SupabaseClient): Promise<void> {
-  await createTeamDirectionSnapshot(teamId, { adminClient });
-}
-
 export interface TeamDirectionSnapshot {
   id: string;
   team_id: string;
@@ -261,11 +257,3 @@ async function updateSearchCache(
     }, { onConflict: "team_id" });
 }
 
-export function fireAndForgetTeamDirectionEmbed(teamId: string, adminClient?: SupabaseClient): void {
-  console.warn("fireAndForgetTeamDirectionEmbed is deprecated. Use enqueueEmbedJob from lib/embeddings/jobs.ts");
-  import("./jobs").then(({ enqueueEmbedJob }) => {
-    enqueueEmbedJob(teamId, "submission", adminClient).catch((err) => {
-      console.error("[team-direction-embedding] failed to enqueue job", { teamId, error: err });
-    });
-  });
-}

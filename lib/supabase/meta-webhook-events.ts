@@ -1,7 +1,7 @@
 import { createAdminClient } from "@/utils/supabase/admin";
 import type { MetaWebhookEventKind } from "@/lib/meta/webhook-events";
 
-export type MetaWebhookProcessingStatus = "processed" | "duplicate" | "ignored" | "failed";
+type MetaWebhookProcessingStatus = "processed" | "duplicate" | "ignored" | "failed";
 export type MetaWebhookReceiptStatus = "received" | "processed" | "partial" | "failed";
 
 export interface MetaWebhookEventResult {
@@ -21,7 +21,7 @@ export interface MetaWebhookReceiptSummary {
   failed: number;
 }
 
-export interface MetaWebhookReceiptRow {
+interface MetaWebhookReceiptRow {
   id: string;
   provider_request_id: string | null;
   object_type: string;
@@ -38,7 +38,7 @@ export interface MetaWebhookReceiptRow {
   completed_at: string | null;
 }
 
-export interface MetaWebhookEventRow {
+interface MetaWebhookEventRow {
   id: string;
   receipt_id: string;
   dedupe_key: string;

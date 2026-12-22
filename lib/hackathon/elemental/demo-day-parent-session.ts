@@ -10,7 +10,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 
 export const DD_PARENT_PAGE_PATH = "/hackathon/elemental/demo-day/parent";
 export const DD_PARENT_COOKIE = "el_dd_parent";
-export const DD_PARENT_COOKIE_MAX_AGE_SECONDS = 60 * 60;
+const DD_PARENT_COOKIE_MAX_AGE_SECONDS = 60 * 60;
 
 const TOKEN_SHAPE = /^[A-Za-z0-9_-]{32,100}$/;
 

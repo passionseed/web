@@ -8,15 +8,6 @@ export type Community = Database['public']['Tables']['communities']['Row'] & {
   profile_image_url?: string | null;
 };
 
-export type CommunityMember = Database['public']['Tables']['user_communities']['Row'] & {
-  profile?: {
-    id: string;
-    username: string;
-    full_name: string;
-    avatar_url: string | null;
-  };
-};
-
 export type CommunityPost = Database['public']['Tables']['community_posts']['Row'] & {
   author: {
     id: string;
@@ -32,36 +23,6 @@ export type CommunityPost = Database['public']['Tables']['community_posts']['Row
   like_count: number;
   comment_count: number;
   is_liked: boolean;
-};
-
-export type PostComment = Database['public']['Tables']['post_comments']['Row'] & {
-  author: {
-    id: string;
-    username: string;
-    full_name: string;
-    avatar_url: string | null;
-  };
-};
-
-export type CommunityProject = Database['public']['Tables']['community_projects']['Row'] & {
-  created_by_user: {
-    id: string;
-    username: string;
-    full_name: string;
-    avatar_url: string | null;
-  };
-  member_count: number;
-  is_member: boolean;
-};
-
-export type CommunityMentor = Database['public']['Tables']['community_mentors']['Row'] & {
-  user: {
-    id: string;
-    username: string;
-    full_name: string;
-    avatar_url: string | null;
-    bio: string | null;
-  };
 };
 
 export type CreateCommunityInput = {

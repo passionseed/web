@@ -181,7 +181,7 @@ export const HAT = [
   "...OOOOOOO..",
   "KKKKKKKKKKKK",
 ];
-export const HAT_PALETTE = { K: HX.hat, O: HX.pumpkin };
+const HAT_PALETTE = { K: HX.hat, O: HX.pumpkin };
 
 /** Black cat sitting upright, orange eyes, tail curled up its right side. */
 export const CAT = [

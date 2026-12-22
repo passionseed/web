@@ -1,6 +1,5 @@
 "use client";
 
-import React from "react";
 import {
   Briefcase,
   CalendarCheck,
@@ -19,14 +18,14 @@ import {
 import { TALENT_SIGNUP_FORM_URL } from "@/components/talent/TalentJoinCard";
 import type { ReadinessLevel } from "./ReadinessStep";
 
-export interface SelectedCareerInfo {
+interface SelectedCareerInfo {
   titleTh?: string;
   title?: string;
   slug?: string;
   name?: string;
 }
 
-export interface SelectedSeedInfo {
+interface SelectedSeedInfo {
   title?: string;
   name?: string;
   id?: string;

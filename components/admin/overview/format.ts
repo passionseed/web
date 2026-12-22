@@ -12,7 +12,7 @@ import { addDays, bangkokDayKey, daysBetween } from "@/lib/admin/overview/time";
 
 export { addDays, bangkokDayKey, daysBetween };
 
-export const BANGKOK_TZ = "Asia/Bangkok";
+const BANGKOK_TZ = "Asia/Bangkok";
 
 const MINUS = "\u2212";
 
@@ -73,7 +73,7 @@ export function percentOf(part: number, whole: number): number {
 // Deltas
 // ---------------------------------------------------------------------------
 
-export type DeltaDirection = "up" | "down" | "flat";
+type DeltaDirection = "up" | "down" | "flat";
 
 export interface KpiDelta {
   direction: DeltaDirection;

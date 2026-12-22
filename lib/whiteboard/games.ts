@@ -6,9 +6,9 @@ import { z } from "zod";
  * place that decides what a caller may see, so its privacy rules are tested.
  */
 
-export const ROUND_STALE_MS = 2 * 60 * 60 * 1000;
+const ROUND_STALE_MS = 2 * 60 * 60 * 1000;
 /** A live round nobody has touched for this long (after its timer ran out) can be replaced by anyone. */
-export const ROUND_IDLE_MS = 30 * 60 * 1000;
+const ROUND_IDLE_MS = 30 * 60 * 1000;
 
 const label = z.string().trim().min(1).max(80);
 
@@ -46,7 +46,7 @@ export const gameActionSchema = z.discriminatedUnion("action", [
 ]);
 export type GameAction = z.infer<typeof gameActionSchema>;
 
-export type GamePhase = "playing" | "voting" | "revealed" | "ended";
+type GamePhase = "playing" | "voting" | "revealed" | "ended";
 export type LivePhase = Exclude<GamePhase, "ended">;
 
 export type GameView = {
@@ -106,7 +106,7 @@ export type GamePlayerRow = {
 
 export type Names = Record<string, { name: string; avatarUrl: string | null }>;
 
-export type DealtPlayer = { userId: string; seat: number; isSpy: boolean; role: string | null };
+type DealtPlayer = { userId: string; seat: number; isSpy: boolean; role: string | null };
 export type Deal = { location: string; players: DealtPlayer[] };
 
 type Rng = () => number;

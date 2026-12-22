@@ -19,7 +19,7 @@ const MAX_ROWS = 50_000;
 export const LIVE_TALK_STATUSES = ["pending", "confirmed"] as const;
 
 /** What the overview could not load: the teams still show, with a notice. */
-export type StandingsGap = "talks" | "notes";
+type StandingsGap = "talks" | "notes";
 export type StandingsLoad = { rows: Standing[]; gaps: StandingsGap[] };
 
 /** Who is looking: their auth user id and, when signed in with Discord, their Discord id. */

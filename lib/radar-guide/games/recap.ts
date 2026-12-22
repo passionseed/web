@@ -42,7 +42,7 @@ export function proofLabels(state: GuideState): string[] {
   return (state.proof ?? []).map((id) => (typeof map[id] === "string" ? (map[id] as string) : id));
 }
 
-export function recapVars(state: GuideState, pageKey: string): TemplateVars {
+function recapVars(state: GuideState, pageKey: string): TemplateVars {
   const vars: Record<string, string | number | undefined> = {};
   const best = bestGame(pageGames(state, pageKey));
   if (best) {

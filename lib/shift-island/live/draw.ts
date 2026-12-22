@@ -56,7 +56,7 @@ const GLOW = { w: 16, h: 16 } as const;
 const CLOUD_ALPHA = 0.14;
 const TAG_FILL = `rgba(24,28,38,${230 / 255})`;
 
-export interface TreeModel {
+interface TreeModel {
   tree: SceneTree;
   /** Sway frame B, or null for stages that do not sway. */
   b: string | null;
@@ -259,7 +259,7 @@ export interface DrawFx {
  * and the drawing. One index, so the loop only compares (no call per tree
  * or actor).
  */
-export interface DrawAt {
+interface DrawAt {
   index: number;
   draw: (r: Rect) => void;
 }
@@ -273,7 +273,7 @@ export interface DrawState {
 }
 
 /** A moving sprite's rectangle, from its atlas size. */
-export function moverRect(m: Mover, rects: ReadonlyMap<string, AtlasRect>): Rect | null {
+function moverRect(m: Mover, rects: ReadonlyMap<string, AtlasRect>): Rect | null {
   const a = rects.get(m.name);
   return a ? { x: Math.round(m.x), y: Math.round(m.y), w: a.w, h: a.h } : null;
 }

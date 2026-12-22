@@ -27,11 +27,6 @@ function logOnce(what: string, code: string): void {
   console.error(`[shift-island] ${what} failed: ${code}`);
 }
 
-/** Test seam: forget what was logged. */
-export function resetUpdateRoundLogs(): void {
-  logged.clear();
-}
-
 /** shift_quest_update_round for a ready viewer, or null (no round to show, before the migration, or a failed read). */
 export async function updateRoundOf(api: QuestApi, actor: string): Promise<UpdateRoundState | null> {
   try {

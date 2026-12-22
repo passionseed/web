@@ -64,4 +64,3 @@ export const LIFE_ASPECTS = [
   },
 ] as const;
 
-export type LifeAspectValue = (typeof LIFE_ASPECTS)[number]["value"];

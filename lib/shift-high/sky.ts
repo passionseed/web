@@ -30,7 +30,7 @@ export const MOON_R = 15;
 /** Distance between two moons of one planet, centre to centre: a thumb's width. */
 export const MOON_GAP = 46;
 /** A belt is as tall as its field of rocks round the gate, plus the gate's words under it. */
-export const BELT_H = 380;
+const BELT_H = 380;
 
 /** Where the sky starts: a little room above Earth for the sun's light. */
 const TOP = 70;
@@ -49,10 +49,10 @@ export type SkyPlanet = SkyPoint & {
   /** Where the station's question is written. */
   label: SkyPoint;
 };
-export type SkyMoon = SkyPoint & { id: string; station: number };
+type SkyMoon = SkyPoint & { id: string; station: number };
 /** `n` is the zone the belt closes: belt 1 lies between zones 1 and 2. */
 export type SkyBelt = { n: number; y: number; h: number };
-export type SkyZoneLabel = SkyPoint & { n: number };
+type SkyZoneLabel = SkyPoint & { n: number };
 export type Sky = {
   w: number;
   h: number;
@@ -255,7 +255,7 @@ export function shipPose(planets: Orbited[], y: number, upTo?: number): ShipPose
 }
 
 /** The whole flight as an SVG path, for the faint line the ship follows. */
-export function flightRoute(planets: Orbited[]): string {
+function flightRoute(planets: Orbited[]): string {
   if (!planets.length) return "";
   const end = planets[planets.length - 1];
   const points: SkyPoint[] = [];

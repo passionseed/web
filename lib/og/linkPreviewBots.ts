@@ -6,7 +6,7 @@
 const LINK_PREVIEW_AGENTS =
   /facebookexternalhit|Facebot|Twitterbot|Slackbot-LinkExpanding|Discordbot|TelegramBot|WhatsApp\/|LinkedInBot|SkypeUriPreview/i;
 
-export const ADMIN_PREVIEW_PREFIX = "/link-preview";
+const ADMIN_PREVIEW_PREFIX = "/link-preview";
 
 export function isLinkPreviewBot(userAgent: string | null | undefined): boolean {
   return !!userAgent && LINK_PREVIEW_AGENTS.test(userAgent);

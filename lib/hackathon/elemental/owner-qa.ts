@@ -37,9 +37,9 @@ export const OWNER_QA_PICK_TITLE = "เลือกเวลา Q&A";
 export const QA_DATES = MENTOR_DATES;
 
 /** The window's first start and its end, in minutes after midnight (09:00 and 21:00). */
-export const QA_WINDOW_START = MENTOR_HOURS[0] * 60;
-export const QA_WINDOW_END = (MENTOR_HOURS[MENTOR_HOURS.length - 1] + 1) * 60;
-export const QA_STEP_MINUTES = 30;
+const QA_WINDOW_START = MENTOR_HOURS[0] * 60;
+const QA_WINDOW_END = (MENTOR_HOURS[MENTOR_HOURS.length - 1] + 1) * 60;
+const QA_STEP_MINUTES = 30;
 
 /**
  * Owners pick before Sat 5 Dec: the end of ELEMENTAL.registrationClosesOn
@@ -73,7 +73,7 @@ export function qaPartsOf(startsAt: string): { date: string; time: string } {
   return { date: t.slice(0, 10), time: t.slice(11, 16) };
 }
 
-export type QaPick = { date: MentorDate; time: string; minutes: QaMinutes; startsAt: string };
+type QaPick = { date: MentorDate; time: string; minutes: QaMinutes; startsAt: string };
 export type QaPickCheck = { ok: true; value: QaPick } | { ok: false; error: string };
 
 /** Checks { date, time, minutes } from the picker or the admin form. Errors are Thai, shown as is. */
@@ -158,7 +158,7 @@ export type OwnerQaRecord = {
 };
 
 /** The longest name a Q&A link may carry. */
-export const QA_NAME_MAX = 60;
+const QA_NAME_MAX = 60;
 
 /** A name for students to see: trimmed, single spaces, 1 to 60 characters, no < > or control characters. Else null. */
 export function cleanQaName(value: unknown): string | null {

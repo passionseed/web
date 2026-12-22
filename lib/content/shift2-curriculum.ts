@@ -36,7 +36,7 @@ export const SHIFT2_RULES = [
   "ขาดเซสชันได้ เข้าคลาสชดเชยแทน",
 ];
 
-export interface InterviewGuide {
+interface InterviewGuide {
   intro: string;
   /** DM to book a short talk */
   dm: string;

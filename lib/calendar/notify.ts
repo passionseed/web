@@ -21,11 +21,11 @@ export const REMIND_CHOICES = [
   { minutes: 0, label: "ตอนเริ่ม" },
 ] as const;
 
-export const IG_THREAD = /^https:\/\/(www\.)?instagram\.com\/direct\/t\/\d+\/?$/;
-export const DISCORD_WEBHOOK = /^https:\/\/((canary|ptb)\.)?(discord\.com|discordapp\.com)\/api\/webhooks\/\d+\/[A-Za-z0-9_-]+$/;
+const IG_THREAD = /^https:\/\/(www\.)?instagram\.com\/direct\/t\/\d+\/?$/;
+const DISCORD_WEBHOOK = /^https:\/\/((canary|ptb)\.)?(discord\.com|discordapp\.com)\/api\/webhooks\/\d+\/[A-Za-z0-9_-]+$/;
 
 /** Canary and PTB copy the same webhook on their own host; store the plain discord.com one. */
-export const normalizeDiscordWebhook = (url: string) => url.replace(/^https:\/\/(canary|ptb)\./, "https://");
+const normalizeDiscordWebhook = (url: string) => url.replace(/^https:\/\/(canary|ptb)\./, "https://");
 
 export type VoiceRoom = { name: string; channelId: string };
 
@@ -86,7 +86,7 @@ export type NotifySettingsInput = z.input<typeof notifySettingsSchema>;
 export const blockLink = (origin: string, blockId: string) => `${origin.replace(/\/$/, "")}/calendar?block=${blockId}`;
 
 /** "อา. 25 ต.ค. 19:00–20:00" */
-export function blockWhen(block: Pick<CalendarBlock, "startsAt" | "endsAt">): string {
+function blockWhen(block: Pick<CalendarBlock, "startsAt" | "endsAt">): string {
   return `${shortThaiDay(bangkokParts(block.startsAt).date)} ${timeRange(block)}`;
 }
 

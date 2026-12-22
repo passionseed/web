@@ -194,6 +194,3 @@ export const X_POSTS: XPost[] = [
   },
 ];
 
-export function getXPost(slug: string): XPost | undefined {
-  return X_POSTS.find((post) => post.slug === slug);
-}

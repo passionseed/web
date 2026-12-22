@@ -1,4 +1,4 @@
-export type RevisionReview = {
+type RevisionReview = {
   status: "pending_review" | "passed" | "revision_required";
   score_awarded: number | null;
   points_possible: number | null;
@@ -31,7 +31,7 @@ type CurrentRow = {
  * Build a revision snapshot from the current submission row + its latest review (if any).
  * Returns null if the row has no meaningful content yet (first-time submission).
  */
-export function buildRevisionSnapshot(
+function buildRevisionSnapshot(
   current: CurrentRow,
   currentReview: {
     review_status: string;

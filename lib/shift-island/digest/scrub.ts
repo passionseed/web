@@ -73,13 +73,13 @@ function termPattern(term: string): string {
 }
 
 /** One case-insensitive pattern for every term, or null when there is nothing to redact. */
-export function redactPattern(redact: readonly unknown[], minWord = 2): RegExp | null {
+function redactPattern(redact: readonly unknown[], minWord = 2): RegExp | null {
   const terms = redactTerms(redact, minWord);
   return terms.length ? new RegExp(terms.map(termPattern).join("|"), "giu") : null;
 }
 
 /** Whole names only (team names), longest first, as one case-insensitive pattern, or null. */
-export function wholePattern(names: readonly unknown[]): RegExp | null {
+function wholePattern(names: readonly unknown[]): RegExp | null {
   const terms = [
     ...new Set(
       names

@@ -40,7 +40,7 @@ const DOCK_W = 54;
 const TAG_MAX = 16;
 
 /** Where the docked ship sits: in its planet's orbit, at the upper left, clear of the words and moons on the right. */
-export function dockPoint(home: Pick<SkyPlanet, "x" | "y" | "r">) {
+function dockPoint(home: Pick<SkyPlanet, "x" | "y" | "r">) {
   const ro = orbitRadius(home) * 0.707 + 6;
   return { x: round1(home.x - ro), y: round1(home.y - ro) };
 }
@@ -82,7 +82,7 @@ const HOLE_R = 24;
  * The black hole's middle: its own patch of sky on the far right, halfway down to the next
  * station, clear of every planet, its name and the route (Big, 21 Dec: "not that close to the planets").
  */
-export function holePoint(sky: Pick<Sky, "w" | "planets">, home: Pick<SkyPlanet, "y" | "n">) {
+function holePoint(sky: Pick<Sky, "w" | "planets">, home: Pick<SkyPlanet, "y" | "n">) {
   const next = sky.planets.find((p) => p.n === home.n + 1);
   const y = next ? (home.y + next.y) / 2 : home.y + 120;
   return { x: round1(sky.w - HOLE_R - 28), y: round1(y) };

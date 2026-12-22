@@ -15,7 +15,7 @@ export interface Tag {
   user_id: string;
 }
 
-export interface ReflectionBase {
+interface ReflectionBase {
   id: string;
   user_id: string;
   content: string;
@@ -24,7 +24,7 @@ export interface ReflectionBase {
   updated_at: string;
 }
 
-export interface ReflectionMetrics {
+interface ReflectionMetrics {
   id: string;
   reflection_id: string;
   satisfaction: number;
@@ -110,15 +110,3 @@ export interface ReflectionTimelineNode extends Omit<ReflectionBase, 'content'> 
   vy?: number;
 }
 
-export type ReflectionWithSatisfaction = ReflectionTimelineNode & {
-  satisfaction: number;
-  metrics: {
-    satisfaction: number;
-    progress: number;
-    challenge: number;
-  };
-  contentPreview: string;
-  tags: Tag[];
-  emotion: EmotionType;
-  date: string;
-};

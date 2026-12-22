@@ -40,14 +40,14 @@ export const RADAR_LINK_ALIASES = {
   dev: "software-engineer",
   ux: "ux-design",
 } as const;
-export type RadarLinkAlias = keyof typeof RADAR_LINK_ALIASES;
+type RadarLinkAlias = keyof typeof RADAR_LINK_ALIASES;
 
 /**
  * Channel suffixes: `cyber-tt` is the TikTok bio, `cyber-story` an IG story,
  * `cyber-card` the link shared with (and printed on) a student's profile card,
  * counted as a share rather than as TikTok alias traffic.
  */
-export const RADAR_LINK_SUFFIXES = {
+const RADAR_LINK_SUFFIXES = {
   ig: { source: "ig-bio", medium: "bio" },
   tt: { source: "tiktok-bio", medium: "bio" },
   yt: { source: "yt-bio", medium: "bio" },
@@ -57,9 +57,9 @@ export const RADAR_LINK_SUFFIXES = {
 export type RadarLinkSuffix = keyof typeof RADAR_LINK_SUFFIXES;
 
 /** A bare alias or slug is typed from a TikTok caption or end card. */
-export const RADAR_ALIAS_DEFAULT_UTM = { source: "tiktok-alias", medium: "alias" } as const;
+const RADAR_ALIAS_DEFAULT_UTM = { source: "tiktok-alias", medium: "alias" } as const;
 /** Anything we cannot resolve lands on the hub with this tag. */
-export const RADAR_SHORTLINK_FALLBACK_UTM = { source: "shortlink", medium: "unknown" } as const;
+const RADAR_SHORTLINK_FALLBACK_UTM = { source: "shortlink", medium: "unknown" } as const;
 /** Logged as the click's code when the typed code is not even well formed. */
 export const RADAR_INVALID_CODE = "invalid";
 
@@ -91,7 +91,7 @@ export function defaultGuidePagesFor(slug: string): readonly string[] | null {
   return liveGuideIndex(slug) ? guidePageKeys(slug) : null;
 }
 
-export type ShortLinkKind = "link" | "alias" | "slug" | "fallback";
+type ShortLinkKind = "link" | "alias" | "slug" | "fallback";
 
 export interface ShortLinkResolution {
   kind: ShortLinkKind;

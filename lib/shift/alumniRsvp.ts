@@ -29,8 +29,6 @@ export const alumniRsvpSchema = z.object({
   website: z.string().max(0).optional(),
 });
 
-export type AlumniRsvpInput = z.input<typeof alumniRsvpSchema>;
-
 /** One line under the button, so students know what happens to their name. */
 export const RSVP_NOTICE = "เก็บแค่ชื่อเล่นกับรุ่นไว้นับคน ทีม PassionSeed เห็นคนเดียว หน้าเว็บโชว์แค่จำนวน";
 

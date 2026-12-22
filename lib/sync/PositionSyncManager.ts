@@ -302,5 +302,3 @@ export class PositionSyncManager {
   }
 }
 
-// Export singleton instance getter
-export const getPositionSyncManager = () => PositionSyncManager.getInstance();

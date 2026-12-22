@@ -24,7 +24,7 @@ import {
  */
 
 export const SHEET_H = 254;
-export const SHEET_WATER = 34;
+const SHEET_WATER = 34;
 export const SHEET_DECK = SHEET_WATER + 11;
 
 /** Notched corners, the pixel-art way to round a box. */

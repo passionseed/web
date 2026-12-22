@@ -12,9 +12,9 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const ZONE_SET: ReadonlySet<string> = new Set<string>(EVIDENCE_ZONES);
 const NOTE_TYPES = new Set(["rectangle", "ellipse", "diamond", "text"] as const);
 
-export type BoardNoteType = "rectangle" | "ellipse" | "diamond" | "text";
+type BoardNoteType = "rectangle" | "ellipse" | "diamond" | "text";
 
-export interface RawBinding {
+interface RawBinding {
   elementId?: unknown;
 }
 
@@ -52,7 +52,7 @@ interface LiveElement {
   customData: Record<string, unknown> | null;
 }
 
-export interface TeamFrameInfo {
+interface TeamFrameInfo {
   id: string;
   teamId: string | null;
   label: string | null;

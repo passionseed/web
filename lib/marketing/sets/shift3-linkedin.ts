@@ -60,7 +60,7 @@ const enPrice = C.priceBaht > 0 ? `฿${C.priceBaht.toLocaleString("en-US")} per
 /** One closing line every post shares: dates, time, price, seats, deadline. */
 const enFacts = `${C.name}: ${start} to ${end}, ${C.sessionTime} Bangkok time, on Discord. ${enPrice}, ${C.seats} seats. Applications close ${deadline}.`;
 
-export const LI_THREE_ROUNDS: StudioSet = {
+const LI_THREE_ROUNDS: StudioSet = {
   slug: "li-three-rounds",
   title: `LinkedIn: what ${roundsWord} rounds of SHIFT changed before ${C.name}`,
   channel: "linkedin",

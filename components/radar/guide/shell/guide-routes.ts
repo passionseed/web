@@ -46,11 +46,11 @@ export function shouldShowGuideCover(input: {
 const SITE = "Career Radar";
 
 /** "<page title> | <career> | Career Radar". Absolute: skips the root "%s | PassionSeed". */
-export function guidePageTitle(meta: Pick<GuideIndexEntry, "nameTh">, page: Pick<GuidePage, "titleTh">): string {
+function guidePageTitle(meta: Pick<GuideIndexEntry, "nameTh">, page: Pick<GuidePage, "titleTh">): string {
   return `${page.titleTh} | ${meta.nameTh} | ${SITE}`;
 }
 
-export function guideCoverTitle(meta: Pick<GuideIndexEntry, "nameTh" | "pages">): string {
+function guideCoverTitle(meta: Pick<GuideIndexEntry, "nameTh" | "pages">): string {
   return `${meta.nameTh} ลองเล่น ${levelOnePages(meta.pages).length} ด่าน | ${SITE}`;
 }
 

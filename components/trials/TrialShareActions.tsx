@@ -6,7 +6,7 @@ import { Check, Copy, MessageCircle } from "lucide-react";
 import { TrialCountdown } from "./TrialCountdown";
 
 /** ข้อความที่นักเรียนส่งให้ผู้ปกครองทาง LINE */
-export const TRIAL_SHARE_MESSAGE =
+const TRIAL_SHARE_MESSAGE =
   "หนูเลือกทดลอง PathLab นี้ใน My Path ค่ะ/ครับ หน้านี้มีรายละเอียดสิ่งที่จะได้ทำและค่าทดลอง ฿1,490 ให้ดูก่อนตัดสินใจ";
 
 /** ข้อมูลที่จำเป็นสำหรับแชร์ลิงก์ชำระเงินของ trial */

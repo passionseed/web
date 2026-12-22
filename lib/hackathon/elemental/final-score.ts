@@ -18,7 +18,7 @@ export const SCORE_FIELDS = ["works", "evidence", "problem", "pitch"] as const;
 export type ScoreField = (typeof SCORE_FIELDS)[number];
 export type Scores = Record<ScoreField, number>;
 
-export const SCORE_MIN = 1;
+const SCORE_MIN = 1;
 /** Scores are 1 to 10 (Angpao, 2026-12-11; they were 1 to 5 until then). */
 export const SCORE_MAX = 10;
 export const COMMENT_MAX = 2000;
@@ -93,7 +93,7 @@ export function judgeLabel(judge: string): string {
 // ---------------------------------------------------------------------------
 // Input from the judge page and the staff form
 
-export type ScoreInput = { teamId: string; scores: Scores; comment: string | null };
+type ScoreInput = { teamId: string; scores: Scores; comment: string | null };
 export type ScoreInputCheck = { ok: true; value: ScoreInput } | { ok: false; error: string };
 
 /** Checks { teamId, scores: { works, evidence, problem, pitch }, comment }. Errors are Thai, shown as is. */
@@ -119,7 +119,7 @@ export function checkScoreInput(raw: unknown): ScoreInputCheck {
  * voice data or island rank. The test in __tests__/final-score.test.ts fails
  * if a member field gets through.
  */
-export type JudgeWork = { title: string | null; clipUrl: string | null; description: string | null; prototypeUrl: string | null };
+type JudgeWork = { title: string | null; clipUrl: string | null; description: string | null; prototypeUrl: string | null };
 export type JudgeOwnScore = { scores: Scores; comment: string | null; updatedAt: string };
 export type JudgeTeam = { id: string; label: string; element: OwnerElement; work: JudgeWork; mine: JudgeOwnScore | null };
 
@@ -195,7 +195,7 @@ export function allTeamsJudges(raw: string | undefined = process.env.ELEMENTAL_F
 
 export type ScoreRow = { teamId: string; judge: string; scores: Scores; comment: string | null; enteredBy: string | null; updatedAt: string };
 export type StaffTeamInput = { id: string; label: string; title: string | null; element: OwnerElement; handedIn: boolean; finalist: boolean };
-export type StaffJudgeLine = { judge: string; total: number; scores: Scores; comment: string | null; enteredByStaff: boolean; updatedAt: string };
+type StaffJudgeLine = { judge: string; total: number; scores: Scores; comment: string | null; enteredByStaff: boolean; updatedAt: string };
 export type StaffTeam = StaffTeamInput & { judges: StaffJudgeLine[]; result: TeamResult; expected: number; short: boolean };
 
 /**

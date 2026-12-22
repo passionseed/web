@@ -29,7 +29,7 @@ export const BUILD_SPOTS = 6;
 
 const MAX_LEVEL: ReadonlyMap<string, number> = new Map(BUILD_PIECES.map((p) => [p.key, p.max]));
 
-export function isBuildPiece(value: unknown): value is BuildPieceKey {
+function isBuildPiece(value: unknown): value is BuildPieceKey {
   return typeof value === "string" && MAX_LEVEL.has(value);
 }
 

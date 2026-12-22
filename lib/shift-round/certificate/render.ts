@@ -248,7 +248,7 @@ function drawRule(ctx: Ctx, x1: number, x2: number, y: number) {
   ctx.fillRect(x1, Math.round(y), x2 - x1, 2);
 }
 
-export function drawCertificate(ctx: Ctx, content: CertificateContent, format: ImageFormat): void {
+function drawCertificate(ctx: Ctx, content: CertificateContent, format: ImageFormat): void {
   const layout = LAYOUTS[format];
   const { safe, text, gaps } = layout;
   const maxWidth = safe.right - safe.left;

@@ -29,7 +29,7 @@ export interface RecentRadarReel {
   href: string;
 }
 
-export const RECENT_RADAR_REELS_LIMIT = 6;
+const RECENT_RADAR_REELS_LIMIT = 6;
 /** Rows read before de-duplicating and dropping unpublished careers. */
 const SCAN_LIMIT = 30;
 

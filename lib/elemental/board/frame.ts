@@ -52,7 +52,7 @@ const ARROW_GAP = 4;
 const DIVIDER_COLOR = "#b9b2a2";
 
 /** Each column's note colour, from the SHIFT sticky colours where the column is a SHIFT kind. */
-export const NOTE_COLOR: Record<StarterKind, string> = {
+const NOTE_COLOR: Record<StarterKind, string> = {
   map: "#fff3bf",
   core: "#ffc9c9",
   cause: "#fff3bf",
@@ -122,7 +122,7 @@ function hash31(value: string): number {
 export const visibleLength = (s: string) => s.replace(/[ัิ-ฺ็-๎]/g, "").length;
 
 /** Breaks a line at spaces so it fits `width` at `fontSize` (Excalidraw does not wrap free text). */
-export function wrapLabel(value: string, width: number, fontSize: number): string {
+function wrapLabel(value: string, width: number, fontSize: number): string {
   const max = Math.max(8, Math.floor(width / (fontSize * CHAR_WIDTH)));
   const lines: string[] = [];
   for (const word of value.split(" ")) {
@@ -198,7 +198,7 @@ function starters(): Record<EvidenceZone, { kind: StarterKind; text: string; slo
 }
 
 /** The features column's line: below two lines of notes (room for three features), in the gap before the third. */
-export const DIVIDER_TOP = 2 * NOTE_LINE - SLOT_GAP / 2 - 1;
+const DIVIDER_TOP = 2 * NOTE_LINE - SLOT_GAP / 2 - 1;
 
 /**
  * The board's elements in index order: the plot label and flow line, then

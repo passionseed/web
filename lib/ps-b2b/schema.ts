@@ -61,4 +61,3 @@ export const phase1WorkflowInputSchema = z.object({
   feedbackEvents: z.array(feedbackEventSchema).optional(),
 });
 
-export type Phase1WorkflowInputSchema = z.infer<typeof phase1WorkflowInputSchema>;

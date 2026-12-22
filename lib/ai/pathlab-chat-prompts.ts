@@ -121,6 +121,3 @@ export function buildGreetingMessage(): string {
   ].join("\n");
 }
 
-export function buildConfirmationPrompt(summary: string): string {
-  return `Summary:\n${summary}\n\nConfirm? (yes/no)`;
-}

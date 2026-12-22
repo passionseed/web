@@ -7,8 +7,8 @@
  */
 
 export const SEEDSTACK_STEPS = ["install", "scope", "ship", "test"] as const;
-export const SEEDSTACK_EVENTS = ["start", "stuck", "changed", "ticket", "done"] as const;
-export const SEEDSTACK_MAX_BATCH = 100;
+const SEEDSTACK_EVENTS = ["start", "stuck", "changed", "ticket", "done"] as const;
+const SEEDSTACK_MAX_BATCH = 100;
 
 const MAX_TEXT = 280;
 const MAX_URL = 500;

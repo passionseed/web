@@ -1,18 +1,6 @@
 import { createClient } from "@/utils/supabase/client";
 import { submitNodeProgress, submitNodeProgressLegacy, updateNodeProgress } from "./progresses";
-import {
-  LearningMap,
-  MapNode,
-  NodePath,
-  NodeContent,
-  NodeAssessment,
-  QuizQuestion,
-  StudentNodeProgress,
-  AssessmentSubmission,
-  SubmissionGrade,
-  Grade,
-  ProgressStatus,
-} from "@/types/map";
+import { NodeAssessment, QuizQuestion, AssessmentSubmission, Grade, ProgressStatus } from "@/types/map";
 
 // --- Assessment Functions ---
 
@@ -450,20 +438,3 @@ export const getAssessmentSubmissions = async (
   return data || [];
 };
 
-export const deleteFileSubmission = async (fileName: string): Promise<void> => {
-  try {
-    const response = await fetch(
-      `/api/upload?fileName=${encodeURIComponent(fileName)}`,
-      {
-        method: "DELETE",
-      }
-    );
-
-    if (!response.ok) {
-      throw new Error("Failed to delete file from storage");
-    }
-  } catch (error) {
-    console.error("Error deleting file:", error);
-    throw new Error("Could not delete file from storage.");
-  }
-};

@@ -1,6 +1,6 @@
-export type PathLabGeneratorDifficulty = "beginner" | "intermediate" | "advanced";
+type PathLabGeneratorDifficulty = "beginner" | "intermediate" | "advanced";
 
-export type PathLabContentType =
+type PathLabContentType =
   | "text"
   | "video"
   | "short_video"
@@ -10,20 +10,20 @@ export type PathLabContentType =
   | "ai_chat"
   | "npc_chat";
 
-export type PathLabAssessmentType =
+type PathLabAssessmentType =
   | "none"
   | "text_answer"
   | "file_upload"
   | "image_upload";
 
-export interface PathLabLearningObjective {
+interface PathLabLearningObjective {
   day: number;
   title: string;
   objective: string;
   studentDecisionQuestion: string;
 }
 
-export interface PathLabExpertIdentity {
+interface PathLabExpertIdentity {
   name: string;
   title: string;
   company: string;
@@ -36,7 +36,7 @@ export interface PathLabExpertIdentity {
   credibilityMarkers?: string[];
 }
 
-export interface PathLabCareerTruths {
+interface PathLabCareerTruths {
   mostImportant?: string[];
   mundaneButRequired?: string[];
   beginnersUnderestimate?: string[];
@@ -46,7 +46,7 @@ export interface PathLabCareerTruths {
   misconceptions?: string[];
 }
 
-export interface PathLabExpertContext {
+interface PathLabExpertContext {
   identity: PathLabExpertIdentity;
   careerTruths: PathLabCareerTruths;
 }
@@ -67,14 +67,14 @@ export interface PathLabGeneratorRequest {
   mustUnderstand?: string[];
 }
 
-export interface PathLabGeneratorSeedDraft {
+interface PathLabGeneratorSeedDraft {
   title: string;
   slogan: string;
   description: string;
   category_name: string;
 }
 
-export interface PathLabGeneratorPathDraft {
+interface PathLabGeneratorPathDraft {
   total_days: number;
 }
 
@@ -86,14 +86,14 @@ export interface PathLabGeneratorDayDraft {
   node_keys: string[];
 }
 
-export interface PathLabGeneratorContentDraft {
+interface PathLabGeneratorContentDraft {
   type: PathLabContentType;
   title?: string | null;
   body?: string | null;
   url?: string | null;
 }
 
-export interface PathLabGeneratorQuizQuestionDraft {
+interface PathLabGeneratorQuizQuestionDraft {
   question_text: string;
   options: Array<{
     option: string;
@@ -119,7 +119,7 @@ export interface PathLabGeneratorNodeDraft {
   assessment: PathLabGeneratorAssessmentDraft;
 }
 
-export interface PathLabGeneratorEdgeDraft {
+interface PathLabGeneratorEdgeDraft {
   source_key: string;
   destination_key: string;
 }
@@ -132,7 +132,7 @@ export interface PathLabGeneratorDraft {
   edges: PathLabGeneratorEdgeDraft[];
 }
 
-export type PathLabQualityLevel = "error" | "warning";
+type PathLabQualityLevel = "error" | "warning";
 
 export interface PathLabQualityIssue {
   code: string;

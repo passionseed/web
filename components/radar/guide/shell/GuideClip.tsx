@@ -52,7 +52,7 @@ function sameUrl(a: string, b: string): boolean {
  * Media events do not bubble, so this listens in the capture phase on the
  * document, which also reaches the cutscene's portal.
  */
-export function useClipProgressEvents(url: string | null, pageKey: string) {
+function useClipProgressEvents(url: string | null, pageKey: string) {
   const { tracker } = useGuideShell();
   const trackerRef = useRef(tracker);
   useEffect(() => {

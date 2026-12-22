@@ -44,7 +44,7 @@ export type NotifyDeps = {
 
 const db = () => createAdminClient();
 
-export const notifyDeps: NotifyDeps = {
+const notifyDeps: NotifyDeps = {
   async claim(kind, limit, bookingId) {
     const { data, error } = await db().rpc("elemental_web_mentor_notify_claim", {
       p_kind: kind,
