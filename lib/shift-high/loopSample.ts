@@ -1,6 +1,6 @@
 import { foundation } from "./foundation";
-import type { LassoElement } from "./teams";
-import type { LoopTeam, Note, Send } from "./loop";
+import { type BoardItem, type LoopTeam, type Note, type Product, type Send } from "./loop";
+import { LOOP_ROUTES } from "./loopRoutes";
 
 /**
  * Made-up teams for the loop preview. Nothing here comes from a real team or a real student, and the
@@ -17,6 +17,7 @@ export const SAMPLE_MENTOR = "พี่สมมติ 2";
 const send = (part: Pick<Send, "stop" | "at" | "work" | "changed"> & Partial<Send>): Send => ({
   block: null,
   reaction: "none",
+  board: [],
   help: null,
   answer: null,
   lastThing: null,
@@ -30,12 +31,19 @@ const note = (part: Pick<Note, "stop" | "at" | "saw" | "better" | "question" | "
   ...part,
 });
 
+/** Notes two to a row, each with its words, as a board the team sent. */
+const notes = (texts: string[], height = 104): BoardItem[] =>
+  texts.map((text, i) => ({ id: `n${i}`, x: 12 + (i % 2) * 172, y: 12 + Math.floor(i / 2) * (height + 12), width: 164, height, tone: "note" as const, text }));
+
+const product = (id: string, name: string, screen: Product["screen"]): Product => ({ name, href: LOOP_ROUTES.product(id), screen });
+
 export const SAMPLE_TEAMS: LoopTeam[] = [
   // The case to design for: built and working, people shrug, and the real weakness is who it is for.
   {
     id: "a",
     name: "ทีมสมมติ ก",
     goal: "ช่วยนักเรียนที่อ่านหนังสือสอบไม่ทัน ให้รู้ว่าวันนี้ควรอ่านอะไรก่อน",
+    product: product("a", "คืนนี้อ่านอะไร", { title: "คืนนี้อ่านอะไรก่อน", rows: ["1. เคมี บทที่ 3", "2. สังคม บทที่ 1", "3. อังกฤษ คำศัพท์"], button: "เริ่มอ่าน 25 นาที" }),
     people: ["เอ", "บี", "ซี"],
     stop: 6,
     finished: false,
@@ -85,6 +93,7 @@ export const SAMPLE_TEAMS: LoopTeam[] = [
         stop: 5,
         at: "2027-01-19T20:40:00+07:00",
         work: ["โน้ตจากการนั่งดู 5 คน", "ก่อนและหลังแก้ปุ่มเริ่ม"],
+        board: notes(["คนที่ 1 ม.4: ทำแผนจบ แล้วปิดไป บอกว่าคืนนี้ต้องทำการบ้านก่อน", "คนที่ 2 ม.4: ทำแผนจบ แล้วปิดไป", "คนที่ 3 ม.5: ทำแผนจบ บอกว่ามีสอบวิชาเดียว", "คนที่ 5 ม.6: สอบ 3 วิชาติดกัน ถามว่าจะเปิดใช้อีกได้ที่ไหน"]),
         changed: "ตอนแรกคิดว่าถ้าใช้ง่ายแล้วคนจะชอบ แต่ทุกคนใช้จบแล้วก็เฉยๆ",
         reaction: "lukewarm",
         help: "คนใช้ได้หมด แต่ไม่มีใครตื่นเต้น ไม่รู้ว่าต้องเพิ่มอะไร",
@@ -136,6 +145,7 @@ export const SAMPLE_TEAMS: LoopTeam[] = [
     id: "b",
     name: "ทีมสมมติ ข",
     goal: "ช่วยร้านอาหารให้รู้ว่าพรุ่งนี้ควรเตรียมของเท่าไหร่",
+    product: product("b", "พรุ่งนี้กี่จาน", { title: "วันนี้ขายไปกี่จาน", rows: ["ข้าวกะเพรา 32", "ข้าวผัด 18", "พรุ่งนี้น่าจะเตรียม 54 จาน"], button: "บันทึก" }),
     people: ["ดี", "อี", "เอฟ", "จี"],
     stop: 6,
     finished: false,
@@ -155,6 +165,7 @@ export const SAMPLE_TEAMS: LoopTeam[] = [
         stop: 5,
         at: "2027-01-20T21:00:00+07:00",
         work: ["โน้ตจาก 5 ร้านที่ลอง", "ก่อนและหลังแก้ปุ่มบันทึก"],
+        board: notes(["ร้านข้าวแกงในโรงเรียน: ของเหลือทุกวัน กรอกครบ 5 วัน", "ร้านข้าวหน้าโรงเรียน: ของเหลือบางวัน กรอก 3 วัน", "ร้านกาแฟ 1: แทบไม่มีของเหลือ กรอกวันเดียว", "ร้านกาแฟ 2: ทำตามสั่ง กรอกวันเดียว", "ร้านกาแฟ 3: ทำตามสั่ง กรอกวันเดียว", "แก้แล้ว: ย้ายปุ่มบันทึกมาไว้ล่างสุด กดง่ายขึ้น"]),
         changed: "ตอนแรกคิดว่าร้านจะใช้ทุกวัน แต่ส่วนใหญ่กรอกวันเดียวแล้วหยุด",
         reaction: "lukewarm",
         help: "ร้านบอกว่าดี แต่ไม่กรอกต่อ ควรเพิ่มฟีเจอร์อะไร",
@@ -180,6 +191,7 @@ export const SAMPLE_TEAMS: LoopTeam[] = [
     id: "c",
     name: "ทีมสมมติ ค",
     goal: "ช่วยคนที่ย้ายมาโรงเรียนใหม่ ให้หาห้องเรียนเจอในสัปดาห์แรก",
+    product: null,
     people: ["เอช", "ไอ"],
     stop: 1,
     finished: false,
@@ -195,6 +207,7 @@ export const SAMPLE_TEAMS: LoopTeam[] = [
     id: "d",
     name: "ทีมสมมติ ง",
     goal: "ช่วยคนที่ซ้อมดนตรีที่บ้าน ให้รู้ว่าควรซ้อมท่อนไหนก่อน",
+    product: product("d", "ซ้อมท่อนนี้", { title: "ท่อนที่ควรซ้อมวันนี้", rows: ["ห้องที่ 9 ถึง 12", "พลาดจังหวะ 3 ครั้ง", "เมื่อวานพลาด 5 ครั้ง"], button: "อัดอีกรอบ" }),
     people: ["เจ", "เค", "แอล"],
     stop: 7,
     finished: false,
@@ -215,6 +228,7 @@ export const SAMPLE_TEAMS: LoopTeam[] = [
         stop: 7,
         at: "2027-01-20T19:40:00+07:00",
         work: ["คลิปซ้อมเล่า 3 นาที เปิดของจริงให้ดู", "คำขอ: ขอลองใช้กับวงของโรงเรียน 1 วง"],
+        board: notes(["นาทีที่ 1: เปิดแอป อัดเสียงสด แล้วขึ้นท่อนที่พลาด", "คำขอ: ขอลองใช้กับวงของโรงเรียน 1 วง เป็นเวลา 2 สัปดาห์", "ตอนแรกให้คะแนนเต็ม 100 คนที่กลับมาไม่ดูคะแนนเลย"]),
         changed: "ตอนแรกคิดว่าคนอยากได้คะแนน แต่คนที่กลับมาใช้ กลับมาดูแค่ท่อนที่ยังพลาด",
         reaction: "good",
         lastThing: { text: "ซ้อมเล่าให้คนที่ไม่รู้จักโปรเจกต์ฟัง 1 คน", done: "yes" },
@@ -233,11 +247,55 @@ export const SAMPLE_TEAMS: LoopTeam[] = [
     ],
     talk: null,
   },
+  // The suggestion is wrong here on purpose: the levels point at one block, the evidence at another.
+  {
+    id: "e",
+    name: "ทีมสมมติ จ",
+    goal: "ช่วยคนที่หาที่นั่งอ่านหนังสือในห้องสมุดช่วงสอบ ให้รู้ก่อนเดินไปว่าชั้นไหนว่าง",
+    product: product("e", "ที่นั่งว่าง", { title: "ห้องสมุดตอนนี้", rows: ["ชั้น 2 ว่าง 14 ที่", "ชั้น 3 ว่าง 6 ที่", "อัปเดตเมื่อ 40 นาทีก่อน"], button: "ดูแผนผังชั้น 2" }),
+    people: ["เอ็ม", "เอ็น", "โอ"],
+    stop: 6,
+    finished: false,
+    stuck: false,
+    green: false,
+    focus: null,
+    foundation: foundation({
+      who: { level: "seen", evidence: { text: "ไปนั่งดูหน้าห้องสมุดสัปดาห์สอบ 2 เย็น เห็น 12 คนเดินวนหาที่นั่ง", item: null }, verdict: { kind: "confirmed", why: null, mentor: "พี่สมมติ 1", at: "2027-01-12T20:00:00+07:00" } },
+      problem: { level: "seen", evidence: { text: "9 ใน 12 คนเดินวนเกิน 10 นาที แล้วกลับบ้านหรือไปร้านกาแฟ", item: null }, verdict: { kind: "confirmed", why: null, mentor: "พี่สมมติ 1", at: "2027-01-12T20:00:00+07:00" } },
+      today: { level: "guess", evidence: { text: "น่าจะเดินหาเอง ยังไม่ได้ถามเป็นเรื่องเป็นราว", item: null }, verdict: null },
+      promise: { level: "heard", evidence: { text: "4 คนอ่านประโยคแล้วบอกว่าอยากรู้ก่อนเดินขึ้นไป", item: null }, verdict: null },
+      works: { level: "seen", evidence: { text: "คนนอกทีม 5 คนเปิดลิงก์แล้วดูจำนวนที่นั่งได้ทุกคน", item: null }, verdict: null },
+      used: { level: "seen", evidence: { text: "5 คนลองช่วงเย็นวันสอบ มี 1 คนบอกว่าจะเปิดอีก", item: null }, verdict: null },
+    }),
+    sends: [
+      send({
+        stop: 5,
+        at: "2027-01-20T21:30:00+07:00",
+        work: ["โน้ตจากการเดินตาม 5 คน", "ก่อนและหลังแก้สีของแผนผัง"],
+        board: notes(["คนที่ 1: แอปบอกว่าชั้น 2 ว่าง เดินขึ้นไปแล้วเต็ม ปิดแอป", "คนที่ 2: ไปชั้น 3 ตามแอป ไม่มีที่ เดินหาเองต่อ", "คนที่ 3: ชั้น 2 ว่างจริง ได้นั่ง บอกว่าจะเปิดอีก", "คนที่ 4: เห็นว่าตัวเลขเก่า เลยไม่ขึ้นไป", "คนที่ 5: ขึ้นไปแล้วเต็ม ถามว่าใครเป็นคนนับ", "แก้แล้ว: เปลี่ยนสีแผนผังให้อ่านง่ายขึ้น"]),
+        changed: "ตอนแรกคิดว่าคนจะชอบแผนผัง แต่แทบไม่มีใครกดดู",
+        reaction: "lukewarm",
+        help: "คนไม่ค่อยเปิดซ้ำ ควรทำแจ้งเตือนเวลามีที่ว่างไหม",
+        answer: "ยังไม่ได้ตกลงกัน ตอนนี้คนในทีมผลัดกันเดินนับ",
+        lastThing: { text: "ให้ 5 คนลองใช้ตอนเย็นวันสอบ แล้วเดินตามไปดู", done: "yes" },
+      }),
+    ],
+    notes: [
+      note({
+        stop: 4,
+        at: "2027-01-16T15:30:00+07:00",
+        saw: "คนนอกทีมเปิดลิงก์แล้วเข้าใจตัวเลขโดยไม่ต้องอธิบาย",
+        better: "ตัดเหลือหน้าเดียวจากเดิม 4 หน้า",
+        question: "ตัวเลขที่นั่งมาจากไหน แล้วใครเป็นคนอัปเดต",
+        oneThing: "ให้ 5 คนลองใช้ตอนเย็นวันสอบ แล้วเดินตามไปดู",
+        block: "used",
+      }),
+    ],
+    talk: { at: "2027-01-22T19:00:00+07:00", kind: "evening", mentorId: "angpao" },
+  },
 ];
 
-/** What lies on the made-up board, in board units (360 wide). A block's evidence may point at one by id. */
-export type BoardItem = LassoElement & { text: string; tone: "note" | "sketch" | "plain" };
-
+/** What lies on the made-up team's board now. A block's evidence may point at one by id. */
 export const SAMPLE_BOARD: BoardItem[] = [
   { id: "people", x: 16, y: 18, width: 150, height: 96, tone: "note", text: "แยก 5 คนเป็น 2 กลุ่ม: ติดการบ้าน กับ สอบหลายวิชาติดกัน" },
   { id: "new-people", x: 186, y: 18, width: 158, height: 96, tone: "note", text: "คุยเพิ่ม 2 คน กลุ่มที่สอบหลายวิชาติดกัน" },

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 
 import { LoopProvider } from "@/components/shift/high/loop/LoopProvider";
 import { MentorQueue } from "@/components/shift/high/loop/MentorQueue";
@@ -33,30 +33,37 @@ describe("the mentor's brief", () => {
     expect(weakPoint(teamOf("d"))).toMatchObject({ block: { id: "today" }, path: null });
   });
 
-  it("opens with the weakest block, its evidence and the question", () => {
-    open("b");
-    const first = screen.getByRole("region", { name: /น่าเช็กก่อน/ });
-    expect(within(first).getByText("ร้านอาหารทุกร้านน่าจะเจอเหมือนกัน")).toBeInTheDocument();
-    expect(within(first).getByText(blockById("who").ask)).toBeInTheDocument();
+  it("shows the evidence before it suggests a block, and says the suggestion can be wrong", () => {
+    open("e");
+    const text = document.body.textContent ?? "";
+    expect(text.indexOf("เดินขึ้นไปแล้วเต็ม")).toBeGreaterThan(-1);
+    expect(text.indexOf("เดินขึ้นไปแล้วเต็ม")).toBeLessThan(text.indexOf("อาจลองเช็ก"));
+    expect(text).toContain("จึงผิดได้");
+    expect(screen.getByRole("link", { name: "เปิดผลงานของทีม" })).toHaveAttribute("href", "/shift-high/loop/product/e");
   });
 
-  it("offers the block's small test, and asks why before a block is questioned", () => {
-    open("b");
-    expect(screen.getByDisplayValue(blockById("who").test)).toBeInTheDocument();
-    fireEvent.change(screen.getByRole("combobox"), { target: { value: "back" } });
-    expect(screen.getByDisplayValue(blockById("back").test)).toBeInTheDocument();
-    fireEvent.change(screen.getByRole("combobox"), { target: { value: "who" } });
+  it("lets the mentor pick another block than the suggested one, and the team then sees that one", () => {
+    open("e");
+    expect(weakPoint(teamOf("e")).block.id).toBe("today");
+    for (const box of screen.getAllByRole("textbox")) fireEvent.change(box, { target: { value: "เขียนแล้ว" } });
+    send();
+    expect(screen.getByRole("alert")).toHaveTextContent("เลือกก่อน");
 
+    fireEvent.click(screen.getByRole("radio", { name: "ใช้ได้จริง" }));
     fireEvent.click(screen.getAllByRole("radio", { name: "พี่ยังไม่แน่ใจ" })[0]);
-    for (const box of screen.getAllByRole("textbox")) if (!(box as HTMLTextAreaElement).value) fireEvent.change(box, { target: { value: "เขียนแล้ว" } });
-    fill(/ต้องเขียน/, "");
     send();
-    expect(screen.getByRole("alert")).toHaveTextContent(blockById("who").name);
+    expect(screen.getByRole("alert")).toHaveTextContent("ใช้ได้จริง");
+    fill(/ต้องเขียน/, "ตัวเลขไม่ตรงกับที่นั่งจริง");
+    send();
+    expect(screen.getByText("ข้อที่ต้องทำต่อ ช่วยฐาน: ใช้ได้จริง")).toBeInTheDocument();
+    const saved = JSON.parse(window.sessionStorage.getItem("shift-high:loop-preview:3")!);
+    expect(weakPoint(saved.teams.find((team: { id: string }) => team.id === "e")).block.id).toBe("works");
+  });
 
-    fill(/ต้องเขียน/, "ร้านข้าวกับร้านกาแฟไม่เหมือนกัน");
-    send();
-    expect(screen.getByText(`พี่ยังไม่แน่ใจ: ${blockById("who").name} (ร้านข้าวกับร้านกาแฟไม่เหมือนกัน)`)).toBeInTheDocument();
-    expect(screen.getByText(`ข้อที่ต้องทำต่อ ช่วยฐาน: ${blockById("who").name}`)).toBeInTheDocument();
+  it("offers the picked block's small test", () => {
+    open("b");
+    fireEvent.click(screen.getByRole("radio", { name: /กลับมาใช้เอง/ }));
+    expect(screen.getByDisplayValue(blockById("back").test)).toBeInTheDocument();
   });
 
   it("shows the seen ticks only for work that waits for a yes", () => {

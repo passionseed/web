@@ -1,22 +1,23 @@
 import s from "@/components/shift/high/loop/loop.module.css";
-import { FOUNDATION_COPY, LEVEL_COPY, type BlockId } from "@/lib/content/shift-high/blocks";
+import { FOUNDATION_COPY, LEVEL_COPY } from "@/lib/content/shift-high/blocks";
 import { reached } from "@/lib/shift-high/foundation";
 import { lastSend, type LoopTeam, poorReaction } from "@/lib/shift-high/loop";
 
 import c from "./mentor.module.css";
 
 /** Every block the team stands on, roots first, one row each. */
-export function BlockList({ team, weakest }: { team: LoopTeam; weakest: BlockId }) {
+export function BlockList({ team }: { team: LoopTeam }) {
   const poor = poorReaction(lastSend(team)?.reaction);
   return (
     <section className={s.step}>
       {/* DRAFT */}
       <h2>แต่ละเรื่อง ทีมรู้มาจากไหน</h2>
+      <p className={s.soft}>คำทางขวาคือระดับที่ทีมเลือกเอง</p>
       <ol className={c.blocks}>
         {reached(team.stop).map((block) => {
           const { level, evidence, verdict } = team.foundation[block.id];
           return (
-            <li key={block.id} data-weakest={block.id === weakest ? "true" : undefined}>
+            <li key={block.id}>
               <p className={c.blockName}>
                 <b>{block.name}</b>
                 <span>{LEVEL_COPY[level].label}</span>

@@ -5,22 +5,25 @@ import { useState } from "react";
 
 import m from "@/components/shift/high/map/map.module.css";
 import { STOPS, STOPS_COPY } from "@/lib/content/shift-high/stops";
-import { dayLabel, type Done, lastNote, lastSend, LAST_STOP, type LoopTeam, type Send, slotLabel, weakPoint } from "@/lib/shift-high/loop";
+import { dayLabel, type Done, lastNote, lastSend, LAST_STOP, type LoopTeam, type Reaction, type Send, slotLabel, weakPoint } from "@/lib/shift-high/loop";
 import { LOOP_ROUTES } from "@/lib/shift-high/loopRoutes";
 
+import { SentBoard } from "./BoardPieces";
 import s from "./loop.module.css";
 import { useLoop } from "./LoopProvider";
 import { Back } from "./LoopShell";
 import { BlockList } from "./mentor/BlockList";
 import c from "./mentor/mentor.module.css";
 import { StopChecks } from "./mentor/StopChecks";
-import { WeakestCard } from "./mentor/WeakestCard";
+import { Suggestion } from "./mentor/Suggestion";
 import { NoteForm } from "./NoteForm";
 import { NoteView } from "./NoteView";
+import shot from "./product.module.css";
+import { ProductShot } from "./ProductShot";
 
 const DONE: Record<Done, string> = { yes: "ทำแล้ว", partly: "ทำได้บางส่วน", no: "ยังไม่ได้ทำ" };
 
-/** One page for a mentor who has never met the team: the weakest block first, then what it needs and the rest. */
+/** One page for a mentor who has never met the team: what it asks for, what happened and the evidence, and only then where the page would look. */
 export function TeamBrief({ id }: { id: string }) {
   const { teams } = useLoop();
   const team = teams.find((item) => item.id === id);
@@ -31,7 +34,7 @@ export function TeamBrief({ id }: { id: string }) {
   const stop = send?.stop ?? team.stop;
   const older = team.notes.slice(0, -1).reverse();
   const note = lastNote(team);
-  const { block: weakest } = weakPoint(team);
+  const suggested = weakPoint(team).block;
 
   if (saved) {
     return (
@@ -56,10 +59,10 @@ export function TeamBrief({ id }: { id: string }) {
       <Back href={LOOP_ROUTES.queue}>ทีมที่รอพี่</Back>
       <h1 className={m.title}>{team.name}</h1>
       <p className={s.goal}>{team.goal}</p>
-      <WeakestCard team={team} />
       <Summary team={team} send={send} />
-      {send && <Work send={send} asked={askedBefore(team, send)} />}
-      <BlockList team={team} weakest={weakest.id} />
+      <Work team={team} send={send} />
+      <BlockList team={team} />
+      <Suggestion team={team} />
       <StopChecks stop={stop} />
 
       <section className={s.step}>
@@ -75,10 +78,10 @@ export function TeamBrief({ id }: { id: string }) {
         )}
       </section>
 
-      {/* The key restarts the form's starting block when the weakest one changes. */}
+      {/* The key restarts the form when the suggestion changes. */}
       <details className={c.write}>
         <summary>คุยเสร็จแล้ว เขียนโน้ตถึงทีม</summary>
-        <NoteForm key={weakest.id} team={team} stop={stop} weakest={weakest} onSaved={() => setSaved(true)} />
+        <NoteForm key={suggested.id} team={team} stop={stop} suggested={suggested.id} onSaved={() => setSaved(true)} />
       </details>
     </div>
   );
@@ -93,7 +96,7 @@ function need(team: LoopTeam, send: Send | undefined): string {
 /** What the team asked for, where it is and whether the last one thing was done. */
 function Summary({ team, send }: { team: LoopTeam; send?: Send }) {
   return (
-    <dl className={`${s.step} ${c.summary}`}>
+    <dl className={c.summary}>
       <div>
         <dt>ทีมต้องการ</dt>
         <dd className={s.big}>{need(team, send)}</dd>
@@ -136,20 +139,40 @@ function askedBefore(team: LoopTeam, send: Send): string | undefined {
   return team.notes.filter((note) => note.at < send.at).at(-1)?.question;
 }
 
-function Work({ send, asked }: { send: Send; asked?: string }) {
+// DRAFT Thai below, until Big rewrites it.
+const REACTION: Record<Reaction, string> = {
+  good: "คนลองแล้วชอบ",
+  lukewarm: "คนลองแล้วยังเฉยๆ",
+  bad: "คนลองแล้วไม่ชอบ",
+  none: "ยังไม่มีใครลองตั้งแต่ครั้งก่อน",
+};
+
+/** What happened, in the team's own pieces: the product, how people took it, and the board part it sent. */
+function Work({ team, send }: { team: LoopTeam; send?: Send }) {
+  const asked = send && askedBefore(team, send);
   return (
     <section className={s.step}>
-      <h2>งานล่าสุด</h2>
-      <p className={s.soft}>{`สถานี ${send.stop} · ส่ง${dayLabel(send.at)}`}</p>
-      <ul className={s.work}>
-        {send.work.map((text) => (
-          <li key={text}>{text}</li>
-        ))}
-      </ul>
-      <p className={s.soft}>{STOPS_COPY.note.ask}</p>
-      <p className={s.strong}>{send.changed}</p>
-      {/* DRAFT */}
-      {asked && (
+      <h2>ทีมทำอะไรมา แล้วเกิดอะไรขึ้น</h2>
+      {team.product ? (
+        <div className={shot.product}>
+          <ProductShot product={team.product} />
+          <Link className={s.link} href={team.product.href}>
+            เปิดผลงานของทีม
+          </Link>
+        </div>
+      ) : (
+        <p>ยังไม่มีผลงานให้เปิดดู</p>
+      )}
+      {send && (
+        <>
+          <p className={c.reaction}>{REACTION[send.reaction]}</p>
+          <p className={s.soft}>{`งานของสถานี ${send.stop} · ส่ง${dayLabel(send.at)}: ${send.work.join(" และ ")}`}</p>
+          {send.board.length > 0 && <SentBoard items={send.board} />}
+          <p className={s.soft}>{STOPS_COPY.note.ask}</p>
+          <p className={s.strong}>{send.changed}</p>
+        </>
+      )}
+      {send && asked && (
         <>
           <p className={s.soft}>{`พี่คนก่อนถามไว้: ${asked}`}</p>
           <p className={s.strong}>{send.answer ?? "ทีมยังไม่ได้ตอบ"}</p>
@@ -158,4 +181,3 @@ function Work({ send, asked }: { send: Send; asked?: string }) {
     </section>
   );
 }
-

@@ -33,7 +33,7 @@ export function MentorQueue() {
                 <span data-stuck={team.stuck ? "true" : undefined}>{why(team)}</span>
                 <span className={s.soft}>{`สถานี ${team.stop} จาก 7`}</span>
                 {/* DRAFT */}
-                <span className={s.soft}>{`ฐานที่เสี่ยงสุด: ${weakPoint(team).block.name}`}</span>
+                <span className={s.soft}>{`อาจลองเช็ก: ${weakPoint(team).block.name}`}</span>
                 {help && <p>{`ขอให้ช่วย: ${help}`}</p>}
               </Link>
             </li>

@@ -1,15 +1,7 @@
 /* The mentor side's own styles. Shared ones live in ../loop.module.css. */
-.card { margin: 0 0 6px; padding: 18px; border-radius: 20px; background: #fff; color: #06166a; }
-.card h2 { margin: 0; font-size: 22px; font-weight: 600; line-height: 1.45; }
-.card p { margin: 4px 0 0; }
-.level { color: #33428f; font-size: 15px; font-weight: 600; }
-.card dl { display: grid; gap: 10px; margin: 12px 0 0; }
-.card dt { color: #33428f; font-size: 14px; }
-.card dd { margin: 0; }
-.evidence { font-size: 18px; font-weight: 600; line-height: 1.55; }
 
-.summary { display: grid; gap: 12px; margin: 0; }
-.summary dt { color: var(--soft); font-size: 14px; }
+.summary { display: grid; gap: 12px; margin: 0 0 14px; padding: 18px; border-radius: 20px; background: #fff; color: #06166a; }
+.summary dt { color: #33428f; font-size: 14px; }
 .summary dd { margin: 0; }
 
 .blocks { margin: 8px 0 0; padding: 0; list-style: none; }
@@ -18,7 +10,6 @@
 .blocks p { margin: 0; line-height: 1.55; }
 .blocks .blockName { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; }
 .blockName span { color: var(--soft); font-size: 14px; }
-.blocks li[data-weakest="true"] .blockName b { color: var(--gold); }
 
 .verdict { margin: 16px 0 0; padding: 0; border: 0; min-inline-size: 0; }
 .verdict legend { padding: 0; font-weight: 600; }
@@ -27,13 +18,15 @@
 .other > summary { min-height: 44px; padding: 10px 0; cursor: pointer; }
 .other .verdict { margin: 0 0 14px; }
 .hint { display: block; }
-.select { display: block; width: 100%; min-height: 48px; margin-top: 8px; padding: 0 12px; border: 1px solid rgba(255, 255, 255, 0.4); border-radius: 12px; background: #01062b; color: #fff; font: inherit; }
 
 .noteBlock { margin: 8px 0 0; font-size: 15px; }
 
-.happened { margin: 0 0 14px; padding: 0 0 12px; border-bottom: 1px solid rgba(6, 22, 106, 0.14); }
-.happened p { margin: 4px 0 0; }
-.happened p:first-child { margin: 0; font-weight: 600; }
 /* The form waits until after the talk. */
 .write { border-top: 1px solid var(--line); }
 .write > summary { min-height: 60px; padding: 18px 0; font-size: 19px; font-weight: 600; cursor: pointer; }
+.reaction { margin: 0; font-size: 19px; font-weight: 600; }
+.pick { margin: 16px 0 0; padding: 0; border: 0; min-inline-size: 0; }
+.pick legend { padding: 0 0 4px; font-weight: 600; }
+.pick label { display: flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer; }
+.pick input { flex: none; width: 20px; height: 20px; accent-color: #fff; }
+.pick span { margin-left: auto; }

@@ -21,7 +21,7 @@ const LINES = Object.keys(NOTE_LINES) as Line[];
 const EMPTY: Record<Line, string> = { saw: "", better: "", question: "", oneThing: "" };
 type Drafts = Partial<Record<BlockId, Draft>>;
 
-const testOf = (id: BlockId | null) => (id ? blockById(id).test : "");
+const testOf = (id: BlockId | null | undefined) => (id ? blockById(id).test : "");
 
 /** The verdicts the mentor chose, or the first one that questions a block without saying why. */
 function readVerdicts(blocks: readonly Block[], drafts: Drafts): { verdicts: NoteInput["verdicts"] } | { missing: Block } {
@@ -36,18 +36,19 @@ function readVerdicts(blocks: readonly Block[], drafts: Drafts): { verdicts: Not
   return { verdicts };
 }
 
-/** After the talk: what the mentor thinks of the foundation, then four lines the whole team reads. */
-export function NoteForm({ team, stop, weakest, onSaved }: { team: LoopTeam; stop: number; weakest: Block; onSaved: () => void }) {
+/** After the talk: which block the mentor thinks is riskiest, then four lines the whole team reads. */
+export function NoteForm({ team, stop, suggested, onSaved }: { team: LoopTeam; stop: number; suggested: BlockId; onSaved: () => void }) {
   const { update } = useLoop();
-  const [lines, setLines] = useState({ ...EMPTY, oneThing: weakest.test });
-  const [tied, setTied] = useState<BlockId | null>(weakest.id);
+  const [lines, setLines] = useState(EMPTY);
+  // Undefined until the mentor picks: the form never picks for them. Null: not tied to a block.
+  const [tied, setTied] = useState<BlockId | null | undefined>(undefined);
   const [drafts, setDrafts] = useState<Drafts>({});
   const [seen, setSeen] = useState<[boolean, boolean]>([false, false]);
   const [green, setGreen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const waiting = lastSend(team)?.status === "waiting";
   const blocks = reached(team.stop);
-  const others = blocks.filter((block) => block.id !== weakest.id);
+  const others = blocks.filter((block) => block.id !== tied);
   const judge = (id: BlockId) => (draft: Draft) => setDrafts({ ...drafts, [id]: draft });
   // The offered text follows the chosen block until the mentor writes their own.
   const tie = (id: BlockId | null) => {
@@ -57,6 +58,7 @@ export function NoteForm({ team, stop, weakest, onSaved }: { team: LoopTeam; sto
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
+    if (tied === undefined) return setError("เลือกก่อนว่าพี่คิดว่าข้อไหนเสี่ยงสุด");
     const clean = { saw: "", better: "", question: "", oneThing: "" };
     for (const key of LINES) {
       const line = cleanLine(lines[key], LINE_MAX);
@@ -85,7 +87,21 @@ export function NoteForm({ team, stop, weakest, onSaved }: { team: LoopTeam; sto
           ))}
         </ul>
       </details>
-      <VerdictField block={weakest} draft={drafts[weakest.id] ?? NO_DRAFT} onChange={judge(weakest.id)} />
+      <fieldset className={c.pick}>
+        <legend>อ่านและคุยแล้ว พี่คิดว่าข้อไหนเสี่ยงสุด</legend>
+        {blocks.map((block) => (
+          <label key={block.id}>
+            <input type="radio" name="riskiest" checked={tied === block.id} onChange={() => tie(block.id)} />
+            {block.name}
+            {block.id === suggested && <span className={s.soft}>หน้านี้แนะนำ</span>}
+          </label>
+        ))}
+        <label>
+          <input type="radio" name="riskiest" checked={tied === null} onChange={() => tie(null)} />
+          ไม่มีข้อไหนเสี่ยงเป็นพิเศษ
+        </label>
+      </fieldset>
+      {tied && <VerdictField block={blockById(tied)} draft={drafts[tied] ?? NO_DRAFT} onChange={judge(tied)} />}
       {others.length > 0 && (
         <details className={s.more}>
           <summary>ให้ความเห็นฐานข้ออื่นด้วย</summary>
@@ -117,17 +133,6 @@ export function NoteForm({ team, stop, weakest, onSaved }: { team: LoopTeam; sto
           </label>
         </div>
       )}
-      <label className={s.line}>
-        <span className={s.stepTitle}>ข้อที่ต้องทำต่อ ช่วยฐานข้อไหน</span>
-        <select className={c.select} value={tied ?? ""} onChange={(e) => tie((e.target.value || null) as BlockId | null)}>
-          {blocks.map((block) => (
-            <option key={block.id} value={block.id}>
-              {block.name}
-            </option>
-          ))}
-          <option value="">ไม่ผูกกับฐานข้อไหน</option>
-        </select>
-      </label>
       {LINES.map((key) => (
         <label key={key} className={s.line}>
           <span className={s.stepTitle}>{NOTE_LINES[key].label}</span>

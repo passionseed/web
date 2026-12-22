@@ -11,7 +11,7 @@ import { stopCoachPrompt } from "../stopCoach";
 const at = "2027-01-21T17:00:00+07:00";
 const later = "2027-01-22T20:00:00+07:00";
 const [sample] = SAMPLE_TEAMS;
-const work = { work: ["ภาพร่าง"], changed: "x", help: null, answer: null, reaction: "none" as const, done: "yes" as const };
+const work = { work: ["ภาพร่าง"], board: [], changed: "x", help: null, answer: null, reaction: "none" as const, done: "yes" as const };
 const lines = { mentor: "พี่", saw: "a", better: "b", question: "c", oneThing: "d", block: null, seen: null, green: false, verdicts: {} };
 const team = (part: Partial<LoopTeam>): LoopTeam => ({ ...sample, stop: 3, sends: [], notes: [], focus: null, foundation: foundation(), ...part });
 
@@ -86,7 +86,7 @@ describe("booking", () => {
 });
 
 it("queues stuck teams, then talks, then unanswered work, and leaves out the rest", () => {
-  expect(mentorQueue(SAMPLE_TEAMS).map((t) => t.id)).toEqual(["c", "b", "d"]);
+  expect(mentorQueue(SAMPLE_TEAMS).map((t) => t.id)).toEqual(["c", "b", "e", "d"]);
 });
 
 it("points the sample's evidence at pieces that are on the board", () => {

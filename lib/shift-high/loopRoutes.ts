@@ -11,5 +11,7 @@ export const LOOP_ROUTES = {
   send: `${BASE}/send`,
   book: `${BASE}/book`,
   queue: `${BASE}/mentor`,
+  /** A made-up product to open from the brief. A real team's link goes to its own site. */
+  product: (teamId: string) => `${BASE}/product/${teamId}`,
   brief: (teamId: string) => `${BASE}/mentor/${teamId}`,
 } as const;

@@ -7,6 +7,7 @@ import { type Block, blockById, type BlockId } from "@/lib/content/shift-high/bl
 import { STOPS } from "@/lib/content/shift-high/stops";
 
 import { type Foundation, judgeBlock, riskiest, traceBack, type Verdict } from "./foundation";
+import type { LassoElement } from "./teams";
 
 /**
  * Stops where the ship waits for a mentor's yes. Everywhere else the team moves on the moment it
@@ -20,6 +21,12 @@ export const LINE_MAX = 280;
 export const TALK_MINUTES = 20;
 /** A talk is one adult with a whole team: never with a single student. */
 export const TALK_MIN_STUDENTS = 2;
+
+/** A piece of a team's board, in board units (360 wide), as it was when the team sent it. */
+export type BoardItem = LassoElement & { text: string; tone: "note" | "sketch" | "plain" };
+
+/** What the team has built: a link anyone can open, and what its first screen shows. */
+export type Product = { name: string; href: string; screen: { title: string; rows: string[]; button: string } };
 
 export type Done = "yes" | "partly" | "no";
 
@@ -42,6 +49,8 @@ export type Send = {
   at: string;
   /** The words of what the team circled on its board. */
   work: string[];
+  /** The circled pieces themselves, so a mentor can read them without opening the board. */
+  board: BoardItem[];
   /** The sticky note: what the team thought first, and what changed its mind. */
   changed: string;
   /** The team's answer to the question in the last note. Null: no question, or no answer yet. */
@@ -73,6 +82,8 @@ export type LoopTeam = {
   id: string;
   name: string;
   goal: string;
+  /** Null until there is something to open. */
+  product: Product | null;
   /** First names only: students are minors. */
   people: string[];
   stop: number;
@@ -126,15 +137,17 @@ export const poorReaction = (reaction: Reaction | undefined): boolean => reactio
 
 /**
  * The one block to look at, the same for the team and its mentor: the riskiest, or after a poor
- * reaction the one found by walking down from the product (`path`) to the roots.
+ * reaction the one found by walking down from the product (`path`) to the roots. It reads only the
+ * levels, so it can be wrong; the block a mentor picked in the last note goes before it.
  */
 export function weakPoint(team: LoopTeam): { block: Block; path: Block[] | null } {
-  if (!poorReaction(lastSend(team)?.reaction)) return { block: riskiest(team.foundation, team.stop), path: null };
+  const picked = team.focus?.by === "note" && team.focus.block ? blockById(team.focus.block) : null;
+  if (!poorReaction(lastSend(team)?.reaction)) return { block: picked ?? riskiest(team.foundation, team.stop), path: null };
   const { path, fix } = traceBack(team.foundation, team.stop);
-  return { block: fix, path };
+  return { block: picked ?? fix, path };
 }
 
-export function sendWork(team: LoopTeam, input: Pick<Send, "work" | "changed" | "help" | "reaction" | "answer"> & { done: Done }, at: string): LoopTeam {
+export function sendWork(team: LoopTeam, input: Pick<Send, "work" | "board" | "changed" | "help" | "reaction" | "answer"> & { done: Done }, at: string): LoopTeam {
   const { done, ...rest } = input;
   const stop = workStop(team);
   const wentBack = stop < team.stop;

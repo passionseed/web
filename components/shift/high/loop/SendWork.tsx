@@ -61,8 +61,8 @@ export function SendWork() {
     if (blockDraft && lacksEvidence(blockDraft)) return setError(NEEDS_EVIDENCE);
     if (picked.size === 0) return setError("วงงานบนบอร์ดก่อนส่ง");
     if (!mind) return setError("เขียนโน้ตว่าอะไรทำให้เปลี่ยนใจ ถ้าไม่เปลี่ยน บอกว่าอะไรยืนยันความคิดเดิม");
-    const work = SAMPLE_BOARD.filter((item) => picked.has(item.id)).map((item) => item.text);
-    const input = { work, changed: mind, help: cleanLine(help, LINE_MAX), answer: cleanLine(answer, LINE_MAX), reaction, done: done ?? "yes" };
+    const board = SAMPLE_BOARD.filter((item) => picked.has(item.id));
+    const input = { work: board.map((item) => item.text), board, changed: mind, help: cleanLine(help, LINE_MAX), answer: cleanLine(answer, LINE_MAX), reaction, done: done ?? "yes" };
     update(team.id, (old, at) => {
       const next = sendWork(old, input, at);
       if (!block || !blockDraft || !changesBlock(old.foundation[block.id], blockDraft)) return next;

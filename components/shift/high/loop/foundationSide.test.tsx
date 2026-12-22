@@ -44,7 +44,7 @@ describe("loop team side", () => {
     unmount();
 
     const teams = SAMPLE_TEAMS.map((team) => (team.id === teamA.id ? { ...team, focus: null } : team));
-    window.sessionStorage.setItem("shift-high:loop-preview:2", JSON.stringify({ teams, minutes: 0 }));
+    window.sessionStorage.setItem("shift-high:loop-preview:3", JSON.stringify({ teams, minutes: 0 }));
     render(
       <LoopProvider>
         <FoundationCheck open="who" />
