@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 
 import m from "@/components/shift/high/map/map.module.css";
-import { openSlots, type Slot, slotLabel, unanswered } from "@/lib/shift-high/loop";
+import { openSlots, type Slot, slotLabel, TALK_MINUTES, unanswered } from "@/lib/shift-high/loop";
 import { SAMPLE_NOW } from "@/lib/shift-high/loopSample";
 import { LOOP_ROUTES } from "@/lib/shift-high/loopRoutes";
 
@@ -31,7 +31,7 @@ export function BookTalk() {
       <Back href={LOOP_ROUTES.team}>หน้าทีม</Back>
       <h1 className={m.title}>เลือกเวลาคุยกับพี่</h1>
       <p className={s.goal}>
-        {unanswered(team) && "ส่งงานแล้ว "}คุยครั้งละ 20 นาที พี่คุยกับทั้งทีมในห้องของทีมบน Discord ไม่คุยตัวต่อตัว
+        {unanswered(team) && "ส่งงานแล้ว "}คุยครั้งละ {TALK_MINUTES} นาที พี่คุยกับทั้งทีมในห้องของทีมบน Discord ไม่คุยตัวต่อตัว
       </p>
       {team.talk && <p className={s.strong}>{`ตอนนี้จองไว้ ${slotLabel(team.talk)}`}</p>}
 

@@ -16,6 +16,8 @@ export const APPROVAL_STOPS: readonly number[] = [7];
 
 export const LAST_STOP = STOPS.length;
 export const LINE_MAX = 280;
+/** How long a talk is. An assumption: Big hasn't said. */
+export const TALK_MINUTES = 20;
 /** A talk is one adult with a whole team: never with a single student. */
 export const TALK_MIN_STUDENTS = 2;
 

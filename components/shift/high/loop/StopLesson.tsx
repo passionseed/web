@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import m from "@/components/shift/high/map/map.module.css";
+import { BLOCKS } from "@/lib/content/shift-high/blocks";
 import { STOP_GUIDES } from "@/lib/content/shift-high/stop-guide";
 import { STOPS } from "@/lib/content/shift-high/stops";
 import { stopCoachPrompt } from "@/lib/shift-high/stopCoach";
@@ -51,6 +52,7 @@ export function StopLesson({ n }: { n: number }) {
           </>
         )}
       </section>
+      <Ground n={n} />
       <section className={s.step}>
         <h2>บทเรียนสั้น</h2>
         {lesson ? (
@@ -79,6 +81,32 @@ export function StopLesson({ n }: { n: number }) {
       </section>
       <Coach text={stopCoachPrompt(n, team.goal)} />
     </div>
+  );
+}
+
+/** The blocks this stop builds: how to tell one is weak, and one small test. Stop 7 adds none. DRAFT. */
+function Ground({ n }: { n: number }) {
+  const blocks = BLOCKS.filter((block) => block.stop === n);
+  if (blocks.length === 0) return null;
+  return (
+    <section className={s.step}>
+      <h2>เช็กว่าฐานแน่นไหม</h2>
+      {blocks.map((block) => (
+        <div key={block.id} className={s.check}>
+          <h3>{block.name}</h3>
+          <dl>
+            <div>
+              <dt>ยังไม่แน่นถ้า</dt>
+              <dd>{block.weak}</dd>
+            </div>
+            <div>
+              <dt>ลองทำสัปดาห์นี้</dt>
+              <dd>{block.test}</dd>
+            </div>
+          </dl>
+        </div>
+      ))}
+    </section>
   );
 }
 
