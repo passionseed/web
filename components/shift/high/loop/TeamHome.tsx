@@ -8,9 +8,10 @@ import m from "@/components/shift/high/map/map.module.css";
 import { Flight } from "@/components/shift/high/team/Flight";
 import t from "@/components/shift/high/team/team.module.css";
 import { STOPS, STOPS_COPY } from "@/lib/content/shift-high/stops";
-import { focusOf, lastNote, lastSend, LAST_STOP, LINE_MAX, type LoopTeam, nextStep, openChecks, slotLabel } from "@/lib/shift-high/loop";
+import { focusOf, lastNote, lastSend, LAST_STOP, LINE_MAX, type LoopTeam, nextStep, slotLabel } from "@/lib/shift-high/loop";
 import { rocketColors } from "@/lib/shift-high/rocket";
 import { cleanLine } from "@/lib/shift-high/teams";
+import { LOOP_ROUTES } from "@/lib/shift-high/loopRoutes";
 
 import s from "./loop.module.css";
 import { useLoop } from "./LoopProvider";
@@ -20,7 +21,6 @@ import { NoteView } from "./NoteView";
 export function TeamHome() {
   const { mine: team } = useLoop();
   const note = lastNote(team);
-  const open = openChecks(team);
   return (
     <>
       <h1 className={m.title}>{team.name}</h1>
@@ -42,26 +42,13 @@ export function TeamHome() {
               <NoteView note={note} />
             </section>
           )}
-          {open.length > 0 && (
-            <section className={t.section}>
-              <h2 className={t.h}>ยังขาดอยู่</h2>
-              <p className={s.soft}>ทำไปพร้อมกับสถานีนี้ได้ ยานไม่ต้องถอยกลับ</p>
-              <ul className={s.list}>
-                {open.map((item) => (
-                  <li key={item.check}>
-                    {item.check} <span className={s.soft}>{`สถานี ${item.stop}`}</span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
         </div>
         <div>
           {!team.finished && (
             <section className={t.section}>
               <h2 className={t.h}>คุยกับพี่ครั้งต่อไป</h2>
               <p>{team.talk ? slotLabel(team.talk) : "ยังไม่ได้จอง"}</p>
-              <Link className={s.link} href="/shift-high/loop/book">
+              <Link className={s.link} href={LOOP_ROUTES.book}>
                 {team.talk ? "เปลี่ยนเวลา" : "ดูเวลาว่าง"}
               </Link>
             </section>
@@ -105,7 +92,7 @@ function NowCard({ team }: { team: LoopTeam }) {
         <>
           <h2>ส่งงานแล้ว จองเวลาคุยกับพี่</h2>
           <p>{waiting ? "สถานีสุดท้ายต้องให้พี่ดูก่อนถึงจะผ่าน" : `ยานไปสถานี ${team.stop} แล้ว ทำต่อได้เลยระหว่างรอคุย`}</p>
-          <Link className={s.nowBtn} href="/shift-high/loop/book">
+          <Link className={s.nowBtn} href={LOOP_ROUTES.book}>
             เลือกเวลาคุย
           </Link>
         </>
@@ -115,22 +102,22 @@ function NowCard({ team }: { team: LoopTeam }) {
           {step === "talk" && team.talk && (
             <p className={s.nowTalk}>
               <b>คุยกับพี่ {slotLabel(team.talk)}</b> ทั้งทีม บน Discord
-              <Link href="/shift-high/loop/book">เปลี่ยนเวลา</Link>
+              <Link href={LOOP_ROUTES.book}>เปลี่ยนเวลา</Link>
             </p>
           )}
           {step === "send" ? (
-            <Link className={s.nowBtn} href="/shift-high/loop/send">
+            <Link className={s.nowBtn} href={LOOP_ROUTES.send}>
               ทำแล้ว ส่งให้พี่ดู
             </Link>
           ) : (
-            <Link className={s.nowBtn} href={`/shift-high/loop/stop/${team.stop}`}>
+            <Link className={s.nowBtn} href={LOOP_ROUTES.stop(team.stop)}>
               ดูวิธีทำสถานีนี้
             </Link>
           )}
         </>
       )}
       {step === "send" && (
-        <Link className={s.nowLink} href={`/shift-high/loop/stop/${team.stop}`}>
+        <Link className={s.nowLink} href={LOOP_ROUTES.stop(team.stop)}>
           ดูวิธีทำสถานีนี้
         </Link>
       )}
@@ -146,7 +133,7 @@ function Focus({ team }: { team: LoopTeam }) {
   const save = () => {
     const line = cleanLine(text, LINE_MAX);
     if (!line) return;
-    update(team.id, (old) => ({ ...old, focus: { text: line, by: "team" } }));
+    update(team.id, (old) => ({ ...old, focus: { text: line, by: "team", block: old.focus?.block ?? null } }));
     setEditing(false);
   };
   if (editing) {
@@ -196,7 +183,7 @@ function Progress({ team }: { team: LoopTeam }) {
         const note = team.notes.find((item) => item.stop === send.stop && item.at > send.at);
         return (
           <li key={send.at}>
-            <Link href={`/shift-high/loop/stop/${send.stop}`}>{`สถานี ${send.stop} · ${STOPS[send.stop - 1].question}`}</Link>
+            <Link href={LOOP_ROUTES.stop(send.stop)}>{`สถานี ${send.stop} · ${STOPS[send.stop - 1].question}`}</Link>
             {note && (
               <p>
                 <b>ดีขึ้น</b> {note.better}

@@ -3,7 +3,10 @@
  * PREVIEW ONLY for now (/shift-high/loop, made-up teams). What the real version needs:
  * docs/features/shift-high-loop.md.
  */
+import { blockById, type BlockId } from "@/lib/content/shift-high/blocks";
 import { STOPS } from "@/lib/content/shift-high/stops";
+
+import { type Foundation, judgeBlock, type Verdict } from "./foundation";
 
 /**
  * Stops where the ship waits for a mentor's yes. Everywhere else the team moves on the moment it
@@ -18,8 +21,22 @@ export const TALK_MIN_STUDENTS = 2;
 
 export type Done = "yes" | "partly" | "no";
 
+/** What people did when they tried the team's work. "none": nobody has tried it since the last time. */
+export type Reaction = "good" | "lukewarm" | "bad" | "none";
+
+export type Focus = {
+  text: string;
+  by: "note" | "team";
+  /** The block this strengthens, or null when it is simply the stop's next step. */
+  block: BlockId | null;
+};
+
 export type Send = {
+  /** The stop the work belongs to: the team's own, or an earlier one when it went back to a block. */
   stop: number;
+  /** Set when the work strengthens an earlier block. The ship stays where it is. */
+  block: BlockId | null;
+  reaction: Reaction;
   at: string;
   /** The words of what the team circled on its board. */
   work: string[];
@@ -40,11 +57,13 @@ export type Note = {
   better: string;
   question: string;
   oneThing: string;
-  /** Whether the mentor saw each of the stop's two checks. */
-  seen: [boolean, boolean];
+  /** The block the one thing strengthens. */
+  block: BlockId | null;
+  /** Whether the mentor saw each of the stop's two checks. Only where a mentor's yes is needed. */
+  seen: [boolean, boolean] | null;
 };
 
-export type Slot = { at: string; kind: "evening" | "session" };
+export type Slot = { at: string; kind: "evening" | "session"; /** The mentor who takes it; a session has all of them. */ mentorId: string | null };
 
 export type LoopTeam = {
   id: string;
@@ -59,7 +78,8 @@ export type LoopTeam = {
   /** Someone came back by themselves (stop 6). */
   green: boolean;
   /** The one thing before the next talk. The mentor's note sets it; the team may replace it. */
-  focus: { text: string; by: "note" | "team" } | null;
+  focus: Focus | null;
+  foundation: Foundation;
   /** Oldest first. */
   sends: Send[];
   notes: Note[];
@@ -91,36 +111,58 @@ export function nextStep(team: LoopTeam): NextStep {
   return unanswered(team) ? "book" : "send";
 }
 
-/** Checks of past stops the newest note there did not see. The ship never goes back; these stay open instead. */
-export function openChecks(team: LoopTeam): { stop: number; check: string }[] {
-  const newest = new Map(team.notes.map((note) => [note.stop, note]));
-  return [...newest.values()]
-    .filter((note) => note.stop < team.stop)
-    .flatMap((note) => STOPS[note.stop - 1].checks.filter((_, i) => !note.seen[i]).map((check) => ({ stop: note.stop, check })));
+/** The stop the team's next piece of work is for: an earlier one when it is fixing a block there. */
+export function workStop(team: LoopTeam): number {
+  const block = team.focus?.block;
+  return block ? Math.min(blockById(block).stop, team.stop) : team.stop;
 }
 
-export function sendWork(team: LoopTeam, input: Pick<Send, "work" | "changed" | "help"> & { done: Done }, at: string): LoopTeam {
-  const waits = APPROVAL_STOPS.includes(team.stop);
+/** Whether people's reaction says to look at the foundation rather than build more. */
+export const poorReaction = (reaction: Reaction | undefined): boolean => reaction === "lukewarm" || reaction === "bad";
+
+export function sendWork(team: LoopTeam, input: Pick<Send, "work" | "changed" | "help" | "reaction"> & { done: Done }, at: string): LoopTeam {
   const { done, ...rest } = input;
-  const send: Send = { ...rest, stop: team.stop, at, lastThing: team.focus && { text: team.focus.text, done }, status: waits ? "waiting" : "sent" };
-  return { ...team, sends: [...team.sends, send], stop: waits ? team.stop : Math.min(team.stop + 1, LAST_STOP), focus: null };
+  const stop = workStop(team);
+  const wentBack = stop < team.stop;
+  const waits = !wentBack && APPROVAL_STOPS.includes(stop);
+  const send: Send = {
+    ...rest,
+    stop,
+    block: wentBack ? (team.focus?.block ?? null) : null,
+    at,
+    lastThing: team.focus && { text: team.focus.text, done },
+    status: waits ? "waiting" : "sent",
+  };
+  const moves = !wentBack && !waits;
+  return { ...team, sends: [...team.sends, send], stop: moves ? Math.min(team.stop + 1, LAST_STOP) : team.stop, focus: null };
 }
+
+export type NoteInput = Omit<Note, "stop" | "at"> & {
+  green: boolean;
+  /** What the mentor thinks of each block looked at in the talk. */
+  verdicts: Partial<Record<BlockId, Pick<Verdict, "kind" | "why">>>;
+};
 
 /** A mentor's note closes the talk and sets the one thing. It also answers a send that waits for a yes. */
-export function writeNote(team: LoopTeam, input: Omit<Note, "stop" | "at"> & { green: boolean }, at: string): LoopTeam {
-  const { green, ...lines } = input;
+export function writeNote(team: LoopTeam, input: NoteInput, at: string): LoopTeam {
+  const { green, verdicts, ...lines } = input;
   const send = lastSend(team);
   const note: Note = { ...lines, stop: send?.stop ?? team.stop, at };
+  const judged = Object.entries(verdicts).reduce(
+    (state, [id, verdict]) => judgeBlock(state, id as BlockId, { ...verdict, mentor: lines.mentor, at }),
+    team.foundation,
+  );
   const next: LoopTeam = {
     ...team,
     notes: [...team.notes, note],
-    focus: { text: lines.oneThing, by: "note" },
+    focus: { text: lines.oneThing, by: "note", block: lines.block },
+    foundation: judged,
     talk: null,
     stuck: false,
     green: team.green || green,
   };
   if (send?.status !== "waiting") return next;
-  const approved = lines.seen.every(Boolean);
+  const approved = lines.seen?.every(Boolean) ?? false;
   const sends = [...team.sends.slice(0, -1), { ...send, status: approved ? ("approved" as const) : ("returned" as const) }];
   if (!approved) return { ...next, sends };
   const finished = send.stop === LAST_STOP;
@@ -129,27 +171,47 @@ export function writeNote(team: LoopTeam, input: Omit<Note, "stop" | "at"> & { g
 
 // ---- booking
 
+/** Days are 0 (Sunday) to 6. Add a mentor by adding a line. Big, 22 Dec: any evening except Sunday. */
+export type Mentor = { id: string; name: string; evenings: readonly number[] };
+export const MENTORS: readonly Mentor[] = [
+  { id: "big", name: "พี่ Big", evenings: [1, 2, 3, 4, 5, 6] },
+  { id: "angpao", name: "พี่ Angpao", evenings: [1, 2, 3, 4, 5, 6] },
+];
+
+/** Bangkok dates with no talks, both ends included. */
+export const BREAKS: readonly { from: string; to: string }[] = [
+  { from: "2026-12-28", to: "2027-01-03" },
+  { from: "2027-01-30", to: "2027-02-01" },
+];
+
 const DAY_MS = 86_400_000;
-/** Monday, Wednesday, Saturday (0 is Sunday). */
+/** Monday, Wednesday, Saturday. */
 const SESSION_DAYS = [1, 3, 6];
 
 /** Bangkok has no summer time, so its wall clock is always UTC+7. */
 const bangkok = (at: Date) => new Date(at.getTime() + 7 * 3_600_000);
 
 /**
- * The next `days` days a team can talk. An ordinary day has one 19:00 talk; on a session day the
- * team talks during the session, which has room for everyone. A team of one has no 19:00 talks,
- * because that would leave an adult alone with a student.
+ * The next `days` days a team can talk. On an ordinary evening each free mentor takes one team at
+ * 19:00; on a session day the team talks during the session, which has room for everyone. A team of
+ * one has no 19:00 talks, because that would leave an adult alone with a student.
  */
-export function openSlots(now: string, taken: readonly string[], students: number, days = 7): Slot[] {
+export function openSlots(now: string, taken: readonly Slot[], students: number, days = 7, mentors = MENTORS): Slot[] {
   const start = new Date(now);
   const slots: Slot[] = [];
   for (let i = 0; i < days; i++) {
     const day = bangkok(new Date(start.getTime() + i * DAY_MS));
-    const at = `${day.toISOString().slice(0, 10)}T19:00:00+07:00`;
-    if (new Date(at) <= start) continue;
-    if (SESSION_DAYS.includes(day.getUTCDay())) slots.push({ at, kind: "session" });
-    else if (students >= TALK_MIN_STUDENTS && !taken.includes(at)) slots.push({ at, kind: "evening" });
+    const date = day.toISOString().slice(0, 10);
+    const at = `${date}T19:00:00+07:00`;
+    if (new Date(at) <= start || BREAKS.some((rest) => date >= rest.from && date <= rest.to)) continue;
+    const on = mentors.filter((mentor) => mentor.evenings.includes(day.getUTCDay()));
+    if (on.length === 0) continue;
+    if (SESSION_DAYS.includes(day.getUTCDay())) {
+      slots.push({ at, kind: "session", mentorId: null });
+      continue;
+    }
+    const free = on.find((mentor) => !taken.some((slot) => slot.at === at && slot.mentorId === mentor.id));
+    if (free && students >= TALK_MIN_STUDENTS) slots.push({ at, kind: "evening", mentorId: free.id });
   }
   return slots;
 }

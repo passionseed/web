@@ -7,6 +7,7 @@ import m from "@/components/shift/high/map/map.module.css";
 import { STOP_GUIDES } from "@/lib/content/shift-high/stop-guide";
 import { STOPS } from "@/lib/content/shift-high/stops";
 import { stopCoachPrompt } from "@/lib/shift-high/stopCoach";
+import { LOOP_ROUTES } from "@/lib/shift-high/loopRoutes";
 
 import s from "./loop.module.css";
 import { useLoop } from "./LoopProvider";
@@ -19,7 +20,7 @@ export function StopLesson({ n }: { n: number }) {
   const { lesson, activity, frame } = STOP_GUIDES[n];
   return (
     <div className={s.form}>
-      <Back href="/shift-high/loop">หน้าทีม</Back>
+      <Back href={LOOP_ROUTES.team}>หน้าทีม</Back>
       <p className={s.soft}>{`สถานี ${n} จาก ${STOPS.length}`}</p>
       <h1 className={m.title}>{stop.question}</h1>
       <section className={s.step}>

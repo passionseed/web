@@ -1,49 +1,59 @@
+import { BLOCKS } from "@/lib/content/shift-high/blocks";
 import { STOP_GUIDES } from "@/lib/content/shift-high/stop-guide";
 import { STOPS } from "@/lib/content/shift-high/stops";
 import { LESSONS } from "@/lib/elemental/web/lessons";
 
-import { APPROVAL_STOPS, focusOf, type LoopTeam, mentorQueue, nextStep, openChecks, openSlots, sendWork, writeNote } from "../loop";
-import { SAMPLE_NOW, SAMPLE_TEAMS } from "../loopSample";
+import { foundation } from "../foundation";
+import { APPROVAL_STOPS, focusOf, type LoopTeam, mentorQueue, nextStep, openSlots, sendWork, type Slot, workStop, writeNote } from "../loop";
+import { SAMPLE_BOARD, SAMPLE_NOW, SAMPLE_TEAMS } from "../loopSample";
 import { stopCoachPrompt } from "../stopCoach";
 
-const at = "2027-01-14T17:00:00+07:00";
-const later = "2027-01-15T20:00:00+07:00";
-const [mine] = SAMPLE_TEAMS;
-const work = { work: ["ภาพร่าง"], changed: "x", help: null, done: "yes" as const };
-const lines = { mentor: "พี่", saw: "a", better: "b", question: "c", oneThing: "d", green: false };
-const at7: LoopTeam = { ...mine, stop: 7, sends: [], notes: [], focus: null };
+const at = "2027-01-21T17:00:00+07:00";
+const later = "2027-01-22T20:00:00+07:00";
+const [sample] = SAMPLE_TEAMS;
+const work = { work: ["ภาพร่าง"], changed: "x", help: null, reaction: "none" as const, done: "yes" as const };
+const lines = { mentor: "พี่", saw: "a", better: "b", question: "c", oneThing: "d", block: null, seen: null, green: false, verdicts: {} };
+const team = (part: Partial<LoopTeam>): LoopTeam => ({ ...sample, stop: 3, sends: [], notes: [], focus: null, foundation: foundation(), ...part });
 
 describe("sending work", () => {
   it("moves the ship on at once, records the last one thing, and asks for a talk", () => {
-    const sent = sendWork(mine, work, at);
+    const before = team({ focus: { text: "ทำสิ่งนี้", by: "note", block: "promise" } });
+    const sent = sendWork(before, work, at);
     expect(sent.stop).toBe(4);
-    expect(sent.sends.at(-1)).toMatchObject({ stop: 3, status: "sent", lastThing: { text: mine.focus?.text, done: "yes" } });
+    expect(sent.sends.at(-1)).toMatchObject({ stop: 3, block: null, status: "sent", lastThing: { text: "ทำสิ่งนี้", done: "yes" } });
     expect(focusOf(sent)).toBe(STOPS[3].seed.now);
-    expect(nextStep(mine)).toBe("send");
+    expect(nextStep(before)).toBe("send");
     expect(nextStep(sent)).toBe("book");
+  });
+
+  it("keeps the ship where it is when the team goes back to fix a block, and keeps all earlier work", () => {
+    expect(workStop(sample)).toBe(1);
+    const sent = sendWork(sample, work, at);
+    expect(sent.stop).toBe(sample.stop);
+    expect(sent.sends).toHaveLength(sample.sends.length + 1);
+    expect(sent.sends.at(-1)).toMatchObject({ stop: 1, block: "who", status: "sent" });
   });
 
   it("waits for a mentor at stop 7 only", () => {
     expect(APPROVAL_STOPS).toEqual([7]);
-    const sent = sendWork(at7, work, at);
+    const sent = sendWork(team({ stop: 7 }), work, at);
     expect(sent.stop).toBe(7);
     expect(sent.sends.at(-1)?.status).toBe("waiting");
   });
 });
 
 describe("a mentor's note", () => {
-  it("sets the one thing, closes the talk and lets the next work start", () => {
-    const talked = { ...sendWork(mine, work, at), talk: { at: later, kind: "evening" as const } };
+  it("sets the one thing and its block, records verdicts, and closes the talk", () => {
+    const talked = { ...sendWork(team({}), work, at), talk: { at: later, kind: "evening" as const, mentorId: "big" } };
     expect(nextStep(talked)).toBe("talk");
-    const noted = writeNote(talked, { ...lines, seen: [true, false] }, later);
-    expect(noted).toMatchObject({ stop: 4, talk: null, focus: { text: "d", by: "note" } });
-    expect(noted.notes.at(-1)?.stop).toBe(3);
+    const noted = writeNote(talked, { ...lines, block: "who", verdicts: { who: { kind: "questioned", why: "กว้างไป" } } }, later);
+    expect(noted).toMatchObject({ stop: 4, talk: null, focus: { text: "d", by: "note", block: "who" } });
+    expect(noted.foundation.who.verdict).toEqual({ kind: "questioned", why: "กว้างไป", mentor: "พี่", at: later });
     expect(nextStep(noted)).toBe("send");
-    expect(openChecks(noted)).toContainEqual({ stop: 3, check: STOPS[2].checks[1] });
   });
 
   it("finishes stop 7 only when both checks were seen", () => {
-    const sent = sendWork(at7, work, at);
+    const sent = sendWork(team({ stop: 7 }), work, at);
     expect(writeNote(sent, { ...lines, seen: [true, true] }, later).finished).toBe(true);
     const back = writeNote(sent, { ...lines, seen: [true, false] }, later);
     expect(back.finished).toBe(false);
@@ -53,22 +63,35 @@ describe("a mentor's note", () => {
 });
 
 describe("booking", () => {
-  it("offers 19:00 on ordinary days and the session on Mon, Wed and Sat", () => {
-    const slots = openSlots(SAMPLE_NOW, ["2027-01-14T19:00:00+07:00"], 3);
-    expect(slots.map((s) => `${s.at.slice(8, 10)} ${s.kind}`)).toEqual(["15 evening", "16 session", "17 evening", "18 session", "19 evening", "20 session"]);
+  const thursday = (mentorId: string): Slot => ({ at: "2027-01-21T19:00:00+07:00", kind: "evening", mentorId });
+  const show = (slots: Slot[]) => slots.map((s) => `${s.at.slice(5, 10)} ${s.kind}`);
+
+  it("offers 19:00 on ordinary days, the session on Mon, Wed and Sat, and nothing on Sunday", () => {
+    expect(show(openSlots(SAMPLE_NOW, [], 3))).toEqual(["01-21 evening", "01-22 evening", "01-23 session", "01-25 session", "01-26 evening", "01-27 session"]);
+  });
+
+  it("gives each evening one team per mentor", () => {
+    expect(openSlots(SAMPLE_NOW, [thursday("big")], 3)[0]).toEqual(thursday("angpao"));
+    expect(openSlots(SAMPLE_NOW, [thursday("big"), thursday("angpao")], 3)[0].at).toContain("2027-01-22");
+  });
+
+  it("offers nothing in the breaks", () => {
+    expect(show(openSlots("2026-12-27T20:00:00+07:00", [], 3, 9))).toEqual(["01-04 session"]);
+    expect(show(openSlots("2027-01-29T20:00:00+07:00", [], 3, 5))).toEqual(["02-02 evening"]);
   });
 
   it("never offers a team of one a talk alone with a mentor", () => {
     expect(openSlots(SAMPLE_NOW, [], 1).every((s) => s.kind === "session")).toBe(true);
   });
-
-  it("does not offer a time that has passed", () => {
-    expect(openSlots("2027-01-14T19:30:00+07:00", [], 3)[0].at).toContain("2027-01-15");
-  });
 });
 
 it("queues stuck teams, then talks, then unanswered work, and leaves out the rest", () => {
   expect(mentorQueue(SAMPLE_TEAMS).map((t) => t.id)).toEqual(["c", "b", "d"]);
+});
+
+it("points the sample's evidence at pieces that are on the board", () => {
+  const ids = new Set<string | null>([null, ...SAMPLE_BOARD.map((item) => item.id)]);
+  for (const state of Object.values(sample.foundation)) expect(ids.has(state.evidence?.item ?? null)).toBe(true);
 });
 
 describe("the curriculum", () => {
@@ -81,7 +104,7 @@ describe("the curriculum", () => {
   });
 
   it("uses no em or en dashes in the guides, the sample teams or the coach prompt", () => {
-    const text = JSON.stringify([STOP_GUIDES, SAMPLE_TEAMS]) + STOPS.map((s) => stopCoachPrompt(s.n, "x")).join();
+    const text = JSON.stringify([STOP_GUIDES, BLOCKS, SAMPLE_TEAMS]) + STOPS.map((s) => stopCoachPrompt(s.n, "x")).join();
     expect(text).not.toMatch(/[\u2013\u2014]/);
   });
 });

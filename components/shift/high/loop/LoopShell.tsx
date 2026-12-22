@@ -6,13 +6,14 @@ import type { ReactNode } from "react";
 
 import { highAnuphan } from "@/components/shift/high/fonts";
 import m from "@/components/shift/high/map/map.module.css";
+import { LOOP_ROUTES } from "@/lib/shift-high/loopRoutes";
 
 import s from "./loop.module.css";
 import { useLoop } from "./LoopProvider";
 
 /** The frame round every page of the preview: SHIFT High's night, and a strip to change sides. */
 export function LoopShell({ children }: { children: ReactNode }) {
-  const mentor = usePathname().startsWith("/shift-high/loop/mentor");
+  const mentor = usePathname().startsWith(LOOP_ROUTES.queue);
   const { reset } = useLoop();
   return (
     <main className={`${m.page} ${highAnuphan.variable}`}>
@@ -23,10 +24,10 @@ export function LoopShell({ children }: { children: ReactNode }) {
         <div className={s.strip}>
           <span>ตัวอย่าง ทีมสมมติ</span>
           <nav aria-label="เลือกฝั่ง">
-            <Link href="/shift-high/loop" aria-current={mentor ? undefined : "page"}>
+            <Link href={LOOP_ROUTES.team} aria-current={mentor ? undefined : "page"}>
               น้อง
             </Link>
-            <Link href="/shift-high/loop/mentor" aria-current={mentor ? "page" : undefined}>
+            <Link href={LOOP_ROUTES.queue} aria-current={mentor ? "page" : undefined}>
               พี่
             </Link>
           </nav>

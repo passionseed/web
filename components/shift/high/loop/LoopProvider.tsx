@@ -6,7 +6,7 @@ import type { LoopTeam } from "@/lib/shift-high/loop";
 import { MY_TEAM, SAMPLE_NOW, SAMPLE_TEAMS } from "@/lib/shift-high/loopSample";
 
 /** Kept for the browser tab only, so the student and mentor sides show the same made-up story. Sent nowhere. */
-const KEY = "shift-high:loop-preview:1";
+const KEY = "shift-high:loop-preview:2";
 
 type Loop = {
   teams: LoopTeam[];

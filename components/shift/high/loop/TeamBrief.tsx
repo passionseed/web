@@ -6,7 +6,8 @@ import { useState } from "react";
 import m from "@/components/shift/high/map/map.module.css";
 import { STOP_GUIDES } from "@/lib/content/shift-high/stop-guide";
 import { STOPS, STOPS_COPY } from "@/lib/content/shift-high/stops";
-import { dayLabel, type Done, focusOf, lastNote, lastSend, LAST_STOP, type LoopTeam, openChecks, type Send, slotLabel } from "@/lib/shift-high/loop";
+import { dayLabel, type Done, focusOf, lastNote, lastSend, LAST_STOP, type LoopTeam, type Send, slotLabel } from "@/lib/shift-high/loop";
+import { LOOP_ROUTES } from "@/lib/shift-high/loopRoutes";
 
 import s from "./loop.module.css";
 import { useLoop } from "./LoopProvider";
@@ -21,7 +22,7 @@ export function TeamBrief({ id }: { id: string }) {
   const { teams } = useLoop();
   const team = teams.find((item) => item.id === id);
   const [saved, setSaved] = useState(false);
-  if (!team) return <Back href="/shift-high/loop/mentor">ทีมที่รอพี่</Back>;
+  if (!team) return <Back href={LOOP_ROUTES.queue}>ทีมที่รอพี่</Back>;
   const send = lastSend(team);
   // The mentor judges the work that was sent, which may be one stop behind where the team is now.
   const stop = send?.stop ?? team.stop;
@@ -34,11 +35,11 @@ export function TeamBrief({ id }: { id: string }) {
         <h1 className={m.title}>ส่งโน้ตถึงทีมแล้ว</h1>
         <p className={s.goal}>ทั้งทีมอ่านได้เลย พี่คนต่อไปจะเริ่มจากโน้ตนี้</p>
         {note && <NoteView note={note} />}
-        <Link className={s.main} href="/shift-high/loop/mentor">
+        <Link className={s.main} href={LOOP_ROUTES.queue}>
           ไปทีมต่อไป
         </Link>
         {team.id === "a" && (
-          <Link className={s.link} href="/shift-high/loop">
+          <Link className={s.link} href={LOOP_ROUTES.team}>
             ดูหน้าที่น้องเห็น
           </Link>
         )}
@@ -48,7 +49,7 @@ export function TeamBrief({ id }: { id: string }) {
 
   return (
     <div className={s.form}>
-      <Back href="/shift-high/loop/mentor">ทีมที่รอพี่</Back>
+      <Back href={LOOP_ROUTES.queue}>ทีมที่รอพี่</Back>
       <h1 className={m.title}>{team.name}</h1>
       <p className={s.goal}>{team.goal}</p>
       <Summary team={team} send={send} />
@@ -107,7 +108,6 @@ function need(team: LoopTeam, send: Send | undefined): string {
 
 /** The part that answers "where are they, and what do they need" without scrolling. */
 function Summary({ team, send }: { team: LoopTeam; send?: Send }) {
-  const missing = openChecks(team);
   return (
     <dl className={s.summary}>
       <div>
@@ -137,12 +137,6 @@ function Summary({ team, send }: { team: LoopTeam; send?: Send }) {
         <dt>ตอนนี้กำลังทำ</dt>
         <dd>{focusOf(team)}</dd>
       </div>
-      {missing.length > 0 && (
-        <div>
-          <dt>ยังขาดจากสถานีก่อน</dt>
-          <dd>{missing.map((item) => item.check).join(" · ")}</dd>
-        </div>
-      )}
       <div>
         <dt>คุยกัน</dt>
         <dd>{team.talk ? `${slotLabel(team.talk)} ห้องของทีมบน Discord` : "ยังไม่ได้จอง"} · {team.people.join(" ")}</dd>

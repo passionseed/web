@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import m from "@/components/shift/high/map/map.module.css";
 import { openSlots, type Slot, slotLabel, unanswered } from "@/lib/shift-high/loop";
 import { SAMPLE_NOW } from "@/lib/shift-high/loopSample";
+import { LOOP_ROUTES } from "@/lib/shift-high/loopRoutes";
 
 import s from "./loop.module.css";
 import { useLoop } from "./LoopProvider";
@@ -14,7 +15,7 @@ import { Back } from "./LoopShell";
 export function BookTalk() {
   const { teams, mine: team, update } = useLoop();
   const router = useRouter();
-  const taken = teams.flatMap((other) => (other.id !== team.id && other.talk?.kind === "evening" ? [other.talk.at] : []));
+  const taken = teams.flatMap((other) => (other.id !== team.id && other.talk ? [other.talk] : []));
   const slots = openSlots(SAMPLE_NOW, taken, team.people.length);
   const first = slots.find((slot) => slot.kind === "evening");
   const evenings = slots.filter((slot) => slot.kind === "evening" && slot !== first);
@@ -22,12 +23,12 @@ export function BookTalk() {
 
   const book = (talk: Slot | null) => {
     update(team.id, (old) => ({ ...old, talk }));
-    router.push("/shift-high/loop");
+    router.push(LOOP_ROUTES.team);
   };
 
   return (
     <div className={s.form}>
-      <Back href="/shift-high/loop">หน้าทีม</Back>
+      <Back href={LOOP_ROUTES.team}>หน้าทีม</Back>
       <h1 className={m.title}>เลือกเวลาคุยกับพี่</h1>
       <p className={s.goal}>
         {unanswered(team) && "ส่งงานแล้ว "}คุยครั้งละ 20 นาที พี่คุยกับทั้งทีมในห้องของทีมบน Discord ไม่คุยตัวต่อตัว

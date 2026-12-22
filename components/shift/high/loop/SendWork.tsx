@@ -6,9 +6,10 @@ import { type FormEvent, useState } from "react";
 
 import m from "@/components/shift/high/map/map.module.css";
 import { STOPS, STOPS_COPY } from "@/lib/content/shift-high/stops";
-import { type Done, LINE_MAX, nextStep, sendWork } from "@/lib/shift-high/loop";
+import { type Done, LINE_MAX, nextStep, sendWork, workStop } from "@/lib/shift-high/loop";
 import { SAMPLE_BOARD } from "@/lib/shift-high/loopSample";
 import { cleanLine } from "@/lib/shift-high/teams";
+import { LOOP_ROUTES } from "@/lib/shift-high/loopRoutes";
 
 import { LassoBoard } from "./LassoBoard";
 import s from "./loop.module.css";
@@ -33,7 +34,7 @@ export function SendWork() {
   const [changed, setChanged] = useState("");
   const [help, setHelp] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const stop = STOPS[team.stop - 1];
+  const stop = STOPS[workStop(team) - 1];
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -42,18 +43,18 @@ export function SendWork() {
     if (picked.size === 0) return setError("วงงานบนบอร์ดก่อนส่ง");
     if (!mind) return setError("เขียนโน้ตว่าอะไรทำให้เปลี่ยนใจ ถ้าไม่เปลี่ยน บอกว่าอะไรยืนยันความคิดเดิม");
     const work = SAMPLE_BOARD.filter((item) => picked.has(item.id)).map((item) => item.text);
-    update(team.id, (old, at) => sendWork(old, { work, changed: mind, help: cleanLine(help, LINE_MAX), done: done ?? "yes" }, at));
-    router.push("/shift-high/loop/book");
+    update(team.id, (old, at) => sendWork(old, { work, changed: mind, help: cleanLine(help, LINE_MAX), reaction: "none", done: done ?? "yes" }, at));
+    router.push(LOOP_ROUTES.book);
   };
 
   // One piece of work waits for a mentor at a time, so nothing a team sends goes unread.
   if (nextStep(team) !== "send") {
     return (
       <div className={s.form}>
-        <Back href="/shift-high/loop">หน้าทีม</Back>
+        <Back href={LOOP_ROUTES.team}>หน้าทีม</Back>
         <h1 className={m.title}>ส่งงานแล้ว</h1>
         <p className={s.goal}>พี่ยังไม่ได้ตอบงานล่าสุด คุยกันก่อน แล้วค่อยส่งรอบต่อไป</p>
-        <Link className={s.main} href="/shift-high/loop/book">
+        <Link className={s.main} href={LOOP_ROUTES.book}>
           เวลาคุยกับพี่
         </Link>
       </div>
@@ -62,7 +63,7 @@ export function SendWork() {
 
   return (
     <form className={s.form} onSubmit={submit} onChange={() => setError(null)}>
-      <Back href="/shift-high/loop">หน้าทีม</Back>
+      <Back href={LOOP_ROUTES.team}>หน้าทีม</Back>
       <h1 className={m.title}>ส่งงานสถานี {stop.n}</h1>
       <p className={s.goal}>{stop.question}</p>
 

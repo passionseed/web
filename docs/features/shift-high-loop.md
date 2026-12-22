@@ -1,7 +1,8 @@
 # SHIFT High loop: work, send, talk, note (preview)
 
 Linear PS-343. A clickable preview with made-up teams at `/shift-high/loop`, on pull request previews
-and local dev only (404 on production and staging). **Nothing in "The real version" below has been
+and local dev only. Production and staging show the "not found" page (`demoPagesAllowed`; the status
+code is still 200, as for every demo page here, because `app/loading.tsx` starts the reply first). **Nothing in "The real version" below has been
 built or run.** All Thai is a draft for Big.
 
 Goal: a mentor who has never met a team reads one page for 3 minutes and can say where the team is
@@ -14,6 +15,7 @@ and what it needs. A student opens the team page and knows what to do next withi
 | Team page | `/shift-high/loop` | One thing to do now, one main button (`nextStep`). The mentor's note sets the one thing; the team may replace it |
 | Learn | `/shift-high/loop/stop/<n>` | One lesson, one activity, the board frame, ถาม AI |
 | Send | `/shift-high/loop/send` | Was the last one thing done, circled work, what changed our mind, what help we want |
+| Foundation | `/shift-high/loop/foundation` (**not built yet**) | How solid each block is, by its evidence, and the riskiest one |
 | Book | `/shift-high/loop/book` | Next free 19:00 first; on Mon, Wed and Sat the talk happens during the session |
 | Queue | `/shift-high/loop/mentor` | Black hole first, then talks by time, then unanswered work |
 | Brief | `/shift-high/loop/mentor/<team>` | What the team needs, where it is, its latest work, how to judge both checks, the last note |
@@ -23,11 +25,45 @@ Rules live in `lib/shift-high/loop.ts`:
 
 - **Moving on.** A team moves on when it sends. `APPROVAL_STOPS = [7]` lists the stops that wait for a
   mentor. Big has not decided this yet; listing all seven makes every stop wait.
-- **The ship never goes back.** A check the mentor did not see stays on the team page as still missing.
+- **The ship never goes back.** Work that fixes an earlier block is filed under that block's stop
+  (`workStop`) and the ship stays where it is. Nothing sent earlier is changed.
 - **One unread piece of work at a time.** A team sends again after the mentor's note, so it is at most
   one stop ahead, as today.
 - **Never one adult with one student.** A team of one is offered session days only, and a talk starts
   with at least 2 students (`TALK_MIN_STUDENTS`). The preview cannot check who turns up.
+
+- **Talks.** `MENTORS` lists who takes talks and on which evenings (Big and Angpao, Monday to Saturday).
+  Each free mentor takes one team per evening, which is an assumption. No talks on Sundays or in `BREAKS`
+  (28 Dec to 3 Jan, 30 Jan to 1 Feb).
+
+## The foundation check
+
+Teams build a good idea and still get no good feedback, often because the target group is too broad
+(Big, 22 Dec). So the loop is built around finding the weak root.
+
+- **Blocks** (`lib/content/shift-high/blocks.ts`) come from the stops, roots first: who, problem, today,
+  promise, works, used, back. They replace the "still missing" list; there is no second system.
+- **Level** is set by the team from its evidence: guess, heard from real people, seen people do it. A
+  mentor confirms or questions it. No evidence, or a questioned block, counts as a guess.
+- **Riskiest** (`riskiest`): the weakest block reached so far, and the deepest of equals. It never stops
+  a team from building.
+- **Poor reaction** (`poorReaction`, `traceBack`): walk down from the current stop to the roots and fix the
+  weakest block. Work already sent stays.
+- **Notes** name the block their one thing strengthens (`Note.block`), and carry the verdicts.
+- Teams ก and ข show the case: a working product, a lukewarm reaction, a target group that is too broad.
+
+## Who builds what next
+
+The shared part is done: `blocks.ts`, `foundation.ts`, `loop.ts`, `loopSample.ts`, `loopRoutes.ts`,
+`LoopProvider`, `LoopShell`. Change those only through the lead. The rest splits without shared files:
+
+| Part | Files | Still to do |
+|---|---|---|
+| A. Team side | `TeamHome`, `SendWork`, `LassoBoard`, new `FoundationCheck` and its page | Riskiest block and trace-back on the team page; the foundation page; reaction and evidence when sending |
+| B. Mentor side | `MentorQueue`, `TeamBrief`, `NoteForm`, `NoteView` | Open the brief with the weakest block and its evidence; verdicts; one thing tied to a block |
+| C. Curriculum | `stop-guide.ts`, `StopLesson`, `stopCoach.ts` | Each stop's block, how to tell it is weak, its small test |
+
+Each part puts its styles in its own CSS module and imports shared ones from `loop.module.css`.
 
 Content: `lib/content/shift-high/stops.ts` (stops) and `stop-guide.ts` (lesson, activity, frame, mentor
 guide). Stop 7 has no fitting lesson yet. Stop 6 reuses the stop 1 lesson. The stop 5 lesson covers
@@ -59,13 +95,16 @@ Build order. Each database step needs Big's go.
 3. **Notes**: new table `shift_high_team_notes` (team, stop, submission, mentor, four lines with length
    checks, two "seen" flags, created_at), plus `shift_high_team_note_reads` for the unread dot. RLS on,
    service role only. `shift_high_teams` gets `focus` and `focus_by`.
-4. **Talks**: `mentor_bookings.shift_high_team_id`, and a list of SHIFT High mentors with their evenings.
+4. **Blocks**: new table `shift_high_team_blocks` (team, block, level, evidence, board element, verdict,
+   mentor, dates), one row per team and block, plus `block` on submissions and notes, and `reaction` on
+   submissions. RLS on, service role only.
+5. **Talks**: `mentor_bookings.shift_high_team_id`, and a list of SHIFT High mentors with their evenings.
    New functions for open slots and booking: 19:00 only, session days, a lock per mentor and per team,
    at least 2 members. Decide whether a booking is confirmed at once (the preview assumes yes).
-5. **Pages**: put the loop's components on `/shift-high/team`, the board's ส่งคำตอบ and
+6. **Pages**: put the loop's components on `/shift-high/team`, the board's ส่งคำตอบ and
    `/shift-high/mentor/teams`, reading real data. Remove the 12-station review form after the switch.
-6. **Discord** (bot, released separately): post the booking, a reminder and the new note in the team's
+7. **Discord** (bot, released separately): post the booking, a reminder and the new note in the team's
    own room. The bot needs each team's room id, which no SHIFT High table holds today.
-7. **Safeguarding checks**: mentors only see the queue; first names only; a mentor's note is visible to
+8. **Safeguarding checks**: mentors only see the queue; first names only; a mentor's note is visible to
    the whole team; what to do when only one student turns up.
-8. **Clean-up**: delete the sample pages, `loopSample.ts` and the 7-stop preview.
+9. **Clean-up**: delete the sample pages, `loopSample.ts` and the 7-stop preview.

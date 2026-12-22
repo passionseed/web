@@ -4,6 +4,7 @@ import Link from "next/link";
 
 import m from "@/components/shift/high/map/map.module.css";
 import { type LoopTeam, mentorQueue, slotLabel, unanswered } from "@/lib/shift-high/loop";
+import { LOOP_ROUTES } from "@/lib/shift-high/loopRoutes";
 
 import s from "./loop.module.css";
 import { useLoop } from "./LoopProvider";
@@ -27,7 +28,7 @@ export function MentorQueue() {
           const help = unanswered(team)?.help;
           return (
             <li key={team.id}>
-              <Link href={`/shift-high/loop/mentor/${team.id}`}>
+              <Link href={LOOP_ROUTES.brief(team.id)}>
                 <b>{team.name}</b>
                 <span data-stuck={team.stuck ? "true" : undefined}>{why(team)}</span>
                 <span className={s.soft}>{`สถานี ${team.stop} จาก 7`}</span>

@@ -33,7 +33,7 @@ export function NoteForm({ team, stop, onSaved }: { team: LoopTeam; stop: number
       if (!line) return setError(`ยังขาดบรรทัด "${NOTE_LINES[key].label}"`);
       clean[key] = line;
     }
-    update(team.id, (old, at) => writeNote(old, { ...clean, mentor: SAMPLE_MENTOR, seen, green }, at));
+    update(team.id, (old, at) => writeNote(old, { ...clean, mentor: SAMPLE_MENTOR, block: null, seen: waiting ? seen : null, green, verdicts: {} }, at));
     onSaved();
     window.scrollTo({ top: 0 });
   };
