@@ -9,14 +9,14 @@ import { PROJECT_MAX, TEAM_NAME_MAX } from "@/lib/shift-high/teams";
 import { BoardPicker, type BoardOption } from "./CreateTeamForm";
 import s from "./team.module.css";
 
-/** The invite link, copied in one tap. Members join with their own PassionSeed account. */
-export function InviteLink({ path }: { path: string }) {
+/** The invite link, copied in one tap. Members join with their own PassionSeed account. `main`: the page's main action. */
+export function InviteLink({ path, main = false }: { path: string; main?: boolean }) {
   const [copied, setCopied] = useState(false);
   return (
-    <div className={s.row}>
+    <div className={s.invite}>
       <button
         type="button"
-        className={`${m.btn} ${m.small}`}
+        className={main ? `${m.btn} ${s.primary}` : `${m.btn} ${m.ghost} ${s.tap}`}
         onClick={async () => {
           try {
             await navigator.clipboard.writeText(`${window.location.origin}${path}`);
@@ -125,10 +125,10 @@ export function MakeTeamBoard() {
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   return (
-    <div className={s.row}>
+    <div>
       <button
         type="button"
-        className={`${m.btn} ${m.small}`}
+        className={`${m.btn} ${s.primary}`}
         disabled={pending}
         onClick={() =>
           start(async () => {
