@@ -6,6 +6,7 @@ import { type Stop, STOPS, STOPS_COPY } from "@/lib/content/shift-high/stops";
 import type { Work } from "@/lib/shift-high/stopView";
 
 import { BoardPicture } from "./BoardPicture";
+import { StopExamples } from "./StopExamples";
 import s from "./trial.module.css";
 
 const { board: BOARD } = STOPS_COPY;
@@ -32,20 +33,25 @@ export function TrialStop({ stop, boardId, work, contents, canvas }: { stop: Sto
         </button>
         <p className={stops.forms}>{BOARD.forms}</p>
       </form>
-      {!canvas && work !== "sent" && (
-        <form method="post" action="/shift-high/stop-trial/open">
-          <button type="submit" name="canvas" value="1" className={`${stops.canvasOffer} ${s.offer}`}>
-            <svg viewBox={`0 0 ${CANVAS.width} ${CANVAS.height}`} aria-hidden="true">
-              <StopCanvas stop={stop.n} />
-            </svg>
-            <span>
-              {BOARD.canvas}
-              <small>{BOARD.canvasOptional}</small>
-            </span>
-          </button>
-        </form>
-      )}
       <TwoChecks stop={stop} ticked={work === "sent"} />
+      {/* Starts closed: seeing examples first pulls every team towards the same shape. */}
+      <details className={stops.fold}>
+        <summary>คิดไม่ออก? ดูตัวอย่าง</summary>
+        <StopExamples />
+        {!canvas && work !== "sent" && (
+          <form method="post" action="/shift-high/stop-trial/open">
+            <button type="submit" name="canvas" value="1" className={`${stops.canvasOffer} ${s.offer}`}>
+              <svg viewBox={`0 0 ${CANVAS.width} ${CANVAS.height}`} aria-hidden="true">
+                <StopCanvas stop={stop.n} />
+              </svg>
+              <span>
+                {BOARD.canvas}
+                <small>{BOARD.canvasOptional}</small>
+              </span>
+            </button>
+          </form>
+        )}
+      </details>
     </section>
   );
 }

@@ -8,10 +8,14 @@ own database on CSII with made-up data only. It cannot read or change the live d
 1. `/shift-high/stop-trial` shows stop 3 for the signed-in student's team, with a picture of their board, or of exactly what they circled once it is sent.
 2. The button opens the team's board. Nothing is added to it and no place is set aside: the team works anywhere.
    The first version drew a box for the stop. Big found it too rigid (23 Dec), since the lasso already says what the answer is.
-3. "วางแคนวาสช่วยคิด" adds the optional blank canvas as ordinary pieces in one group, to the right of the team's work (`lib/shift-high/stopCanvas.ts`). Teammates with the board open see it at once.
+3. Under the examples, "วางแคนวาสช่วยคิด" adds the optional blank canvas as ordinary pieces in one group, to the right of the team's work (`lib/shift-high/stopCanvas.ts`). Teammates with the board open see it at once.
 4. The board's own lasso sends the answer. An untouched canvas counts as nothing, so it cannot be sent alone.
 
 Answers are saved under station 5 of the 12-station map, which stop 3 takes over.
+
+Examples and the canvas sit behind "คิดไม่ออก? ดูตัวอย่าง", closed at first, so a team starts from the
+question. The three examples are made up, on three topics and in three forms. If most answers end up
+looking like one of them, take them away. If teams leave the board empty, show them earlier.
 
 ## Where it is switched on
 
