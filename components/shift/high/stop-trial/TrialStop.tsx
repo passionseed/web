@@ -5,14 +5,14 @@ import { TwoChecks } from "@/components/shift/high/stops/StopSheet";
 import { type Stop, STOPS, STOPS_COPY } from "@/lib/content/shift-high/stops";
 import type { Work } from "@/lib/shift-high/stopView";
 
-import { BoxPicture } from "./BoxPicture";
+import { BoardPicture } from "./BoardPicture";
 import s from "./trial.module.css";
 
 const { board: BOARD } = STOPS_COPY;
 const STATE: Record<Work, string> = { empty: "ยังไม่ได้เริ่ม", working: "กำลังทำ", sent: BOARD.sent };
 
-/** One stop, on the team's real board. Every button here opens that board at the stop's box. */
-export function TrialStop({ stop, boardId, work, pieces, contents, canvas }: { stop: Stop; boardId: string; work: Work; pieces: number; contents: unknown[]; canvas: boolean }) {
+/** One stop, on the team's real board. Every button here opens that board; the lasso there says what answers the stop. */
+export function TrialStop({ stop, boardId, work, contents, canvas }: { stop: Stop; boardId: string; work: Work; contents: unknown[]; canvas: boolean }) {
   return (
     <section className={s.panel}>
       <div className={sky.headMain}>
@@ -24,8 +24,8 @@ export function TrialStop({ stop, boardId, work, pieces, contents, canvas }: { s
       </div>
       <p className={stops.doNow}>{stop.seed.now}</p>
       <form method="post" action="/shift-high/stop-trial/open">
-        <button type="submit" className={s.picture} aria-label={pieces ? `เปิดบอร์ด ตอนนี้มี ${pieces} ชิ้น` : "เปิดบอร์ด ยังไม่มีใครใส่อะไร"}>
-          {contents.length > 0 ? <BoxPicture boardId={boardId} elements={contents} /> : <span className={s.nothing}>ยังไม่มีใครใส่อะไร</span>}
+        <button type="submit" className={s.picture} aria-label={contents.length > 0 ? "เปิดบอร์ดของทีม" : "เปิดบอร์ดของทีม ยังไม่มีใครใส่อะไร"}>
+          {contents.length > 0 ? <BoardPicture boardId={boardId} elements={contents} /> : <span className={s.nothing}>ยังไม่มีใครใส่อะไร</span>}
         </button>
         <button type="submit" className={`${sky.btn} ${stops.open}`}>
           {BOARD.open[work]}

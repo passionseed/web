@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { STOPS } from "@/lib/content/shift-high/stops";
-import { type BoardElement, elementsToOpen, stopFrameId } from "@/lib/shift-high/stopFrame";
+import { type BoardElement, canvasFocusId, canvasToAdd } from "@/lib/shift-high/stopCanvas";
 import { stopTrialOn, TRIAL_STOP } from "@/lib/shift-high/stopTrial";
 import { teamForUser } from "@/lib/supabase/shift-high-teams";
 import { getViewer, loadBoard, patchBoard, roleFor } from "@/lib/supabase/whiteboards";
@@ -25,7 +24,7 @@ async function tellOpenBoards(boardId: string, elements: BoardElement[]): Promis
   await client.removeChannel(channel);
 }
 
-/** Makes the stop's box on the team's board if it is not there yet, then opens the board at it. */
+/** Opens the team's board, first adding the stop's optional canvas when that was the button. */
 export async function POST(request: Request) {
   if (!stopTrialOn()) return new NextResponse(null, { status: 404 });
   const viewer = await getViewer();
@@ -37,13 +36,13 @@ export async function POST(request: Request) {
   const board = role && role !== "viewer" ? await loadBoard(boardId, viewer, role) : null;
   if (!board) return go("/shift-high/stop-trial");
 
-  const canvas = (await request.formData()).get("canvas") === "1";
-  const stop = STOPS[TRIAL_STOP - 1];
-  const added = elementsToOpen(board.elements as BoardElement[], stop.n, `สถานี ${stop.n} · ${stop.question}`, canvas);
+  // The board itself is the place to work: only asking for the canvas adds anything to it.
+  if ((await request.formData()).get("canvas") !== "1") return go(`/whiteboard/${boardId}`);
+  const added = canvasToAdd(board.elements as BoardElement[], TRIAL_STOP);
   if (added.length > 0) {
     const elements = stampAuthor(added, viewer.id);
     await patchBoard(boardId, { elements } as PatchBoard);
     await tellOpenBoards(boardId, elements);
   }
-  return go(`/whiteboard/${boardId}?focus=${stopFrameId(stop.n)}`);
+  return go(`/whiteboard/${boardId}?focus=${canvasFocusId(TRIAL_STOP)}`);
 }

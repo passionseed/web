@@ -1,15 +1,15 @@
 # SHIFT High: one stop on a real whiteboard (trial)
 
-A test site where two made-up students answer stop 3 on the real team whiteboard (PS-343). It has its
+A test site where made-up students answer stop 3 on the real team whiteboard (PS-343). It has its
 own database on CSII with made-up data only. It cannot read or change the live database.
 
 ## What it does
 
-1. `/shift-high/stop-trial` shows stop 3 for the signed-in student's team, with a picture of what is in the stop's box.
-2. The button makes the box on the team's board if it is missing, then opens the board at it.
-   The box goes to the right of what is already there, and nothing else moves (`lib/shift-high/stopFrame.ts`).
-3. "วางแคนวาสช่วยคิด" adds the optional blank canvas inside the box. Teammates with the board open see it at once.
-4. The board's own lasso sends the answer. An untouched box or canvas counts as nothing, so it cannot be sent alone.
+1. `/shift-high/stop-trial` shows stop 3 for the signed-in student's team, with a picture of their board, or of exactly what they circled once it is sent.
+2. The button opens the team's board. Nothing is added to it and no place is set aside: the team works anywhere.
+   The first version drew a box for the stop. Big found it too rigid (23 Dec), since the lasso already says what the answer is.
+3. "วางแคนวาสช่วยคิด" adds the optional blank canvas as ordinary pieces in one group, to the right of the team's work (`lib/shift-high/stopCanvas.ts`). Teammates with the board open see it at once.
+4. The board's own lasso sends the answer. An untouched canvas counts as nothing, so it cannot be sent alone.
 
 Answers are saved under station 5 of the 12-station map, which stop 3 takes over.
 
@@ -24,7 +24,7 @@ Everything is in `~/passionseed/stop-trial/` (private to its owner):
 
 - a Supabase stack, project `shift-stop-trial`, reachable only from the server itself, 2 GB of memory at most per container;
 - the site, container `shift-stop-trial-web`, at `pr-trial.passionseed.org`. It opens only with the private link, whose key is in `link.secret`. Never commit it;
-- `reset.sh` empties the board and the answers, `remove.sh` removes the whole trial.
+- `reset.sh people` (or `qa`, the automated checks' team) empties that team's board and answers, `remove.sh` removes the whole trial.
 
 The database was built from `supabase/migrations`, without any live rows. One file did not apply
 (`20261122120000_lock_down_student_data.sql` needs tables no migration creates). Scheduled jobs and the

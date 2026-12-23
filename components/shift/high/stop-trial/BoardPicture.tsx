@@ -8,8 +8,8 @@ import s from "./trial.module.css";
 
 type BoardFile = { id: string; mimeType: string; dataURL: string };
 
-/** What is in the stop's box on the team's board right now, drawn by the board's own exporter. */
-export function BoxPicture({ boardId, elements }: { boardId: string; elements: unknown[] }) {
+/** Pieces from the team's board, drawn by the board's own exporter: what was circled, or everything so far. */
+export function BoardPicture({ boardId, elements }: { boardId: string; elements: unknown[] }) {
   const box = useRef<HTMLDivElement>(null);
   const [failed, setFailed] = useState(false);
 
@@ -24,8 +24,7 @@ export function BoxPicture({ boardId, elements }: { boardId: string; elements: u
       }
       const { exportToSvg, restoreElements } = await import("@excalidraw/excalidraw");
       const svg = await exportToSvg({
-        // Out of its frame here: the picture is cut to the work itself, not to the empty box round it.
-        elements: restoreElements(elements.map((el) => ({ ...(el as object), frameId: null })) as never, null),
+        elements: restoreElements(elements as never, null),
         files: files as never,
         appState: { exportBackground: true, viewBackgroundColor: "#f5f5f3", exportPadding: 24 },
       });

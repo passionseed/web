@@ -5,10 +5,10 @@ import { ShiftHighShell } from "@/components/shift/high/map/ShiftHighShell";
 import { TrialDoor, TrialStop } from "@/components/shift/high/stop-trial/TrialStop";
 import s from "@/components/shift/high/stop-trial/trial.module.css";
 import { STOPS } from "@/lib/content/shift-high/stops";
-import { type BoardElement, boxContents, hasCanvas, teamPieces } from "@/lib/shift-high/stopFrame";
+import { type BoardElement, hasCanvas, teamWork } from "@/lib/shift-high/stopCanvas";
 import { stopTrialOn, TRIAL_STATION, TRIAL_STOP } from "@/lib/shift-high/stopTrial";
 import type { Work } from "@/lib/shift-high/stopView";
-import { listSubmissions, teamForUser } from "@/lib/supabase/shift-high-teams";
+import { getSubmission, listSubmissions, teamForUser } from "@/lib/supabase/shift-high-teams";
 import { getViewer, loadBoard, roleFor } from "@/lib/supabase/whiteboards";
 import { createServiceRoleClient } from "@/utils/supabase/server";
 
@@ -41,11 +41,14 @@ export default async function Page() {
 
   const stop = STOPS[TRIAL_STOP - 1];
   const elements = board.elements as BoardElement[];
-  const pieces = teamPieces(elements, stop.n).length;
   const answers = await listSubmissions(db, team.id, 10);
-  const sent = answers.some((a) => a.station === TRIAL_STATION && (a.status === "pending" || a.status === "approved"));
-  let work: Work = pieces > 0 ? "working" : "empty";
-  if (sent) work = "sent";
+  const sent = answers.find((a) => a.station === TRIAL_STATION && (a.status === "pending" || a.status === "approved"));
+  const answer = sent && (await getSubmission(db, sent.id));
+  // Once sent, the picture is exactly what the team circled. Before that, it is their whole board.
+  const mine = teamWork(elements);
+  let work: Work = mine.length > 0 ? "working" : "empty";
+  if (answer) work = "sent";
+  const shown = answer?.elements ?? (mine.length > 0 ? elements.filter((el) => !el.isDeleted) : []);
   const other = viewer.name.endsWith("A") ? "b" : "a";
 
   return (
@@ -56,7 +59,7 @@ export default async function Page() {
           <button type="submit" name="who" value={other}>{`เปลี่ยนเป็น ${other.toUpperCase()}`}</button>
         </form>
       </div>
-      <TrialStop stop={stop} boardId={board.id} work={work} pieces={pieces} contents={boxContents(elements, stop.n)} canvas={hasCanvas(elements, stop.n)} />
+      <TrialStop stop={stop} boardId={board.id} work={work} contents={shown} canvas={hasCanvas(elements, stop.n)} />
     </ShiftHighShell>
   );
 }

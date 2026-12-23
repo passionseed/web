@@ -7,7 +7,7 @@ import { toast } from "sonner";
 
 import { stationByN } from "@/lib/content/shift-high";
 import { PlanetIcon } from "@/components/shift/high/map/PlanetIcon";
-import { isStopFurniture } from "@/lib/shift-high/stopFrame";
+import { isBlankCanvas } from "@/lib/shift-high/stopCanvas";
 import { answerTarget, lassoPick, withCompanions, type LassoElement, type Point } from "@/lib/shift-high/teams";
 import type { BoardTeam } from "@/lib/supabase/shift-high-teams";
 
@@ -103,8 +103,8 @@ export function TeamAnswerBar({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [api, mode, tick]);
 
-  // A stop's empty box and its blank canvas go along with the answer, but are not an answer by themselves.
-  const count = stop ? lassoElements(api).filter((el) => picked.has(el.id) && !isStopFurniture(el)).length : picked.size;
+  // A stop's blank canvas goes along with the answer, but is not an answer by itself.
+  const count = stop ? lassoElements(api).filter((el) => picked.has(el.id) && !isBlankCanvas(el)).length : picked.size;
 
   const cancel = useCallback(() => {
     setMode("idle");
