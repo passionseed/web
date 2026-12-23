@@ -224,7 +224,7 @@ const nextConfig = {
             value: "origin-when-cross-origin",
           },
           {
-            // Report-only: blocks nothing, sends reports to /api/csp-report.
+            // Report-only: blocks nothing (lib/security/csp.mjs).
             key: "Content-Security-Policy-Report-Only",
             value: buildContentSecurityPolicy(),
           },
