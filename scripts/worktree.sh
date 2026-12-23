@@ -2,7 +2,9 @@
 # Worktree helper for parallel agents. See "Branches and worktrees" in AGENTS.md.
 #
 #   scripts/worktree.sh new <branch> [base]  new worktree in ../web-worktrees/<branch>, env linked, deps installed
-#   scripts/worktree.sh setup                link env files and install deps in the current worktree
+#   scripts/worktree.sh setup                slim the current worktree, link env files, install deps
+#   scripts/worktree.sh slim                 leave the heavy output/ media out of the current worktree
+#   scripts/worktree.sh full                 bring that media back, for marketing work
 #   scripts/worktree.sh done [branch]        remove a merged branch's worktree and delete the branch
 #   scripts/worktree.sh sweep                list merged branches and stale worktrees (changes nothing)
 set -euo pipefail
@@ -29,10 +31,28 @@ is_busy() {
   return 1
 }
 
+# Git runs this hook on every new worktree, so ones made by other tools are slim too.
+install_hook() {
+  local src hook
+  src="$(git rev-parse --show-toplevel)/scripts/git-hooks/post-checkout"
+  hook="$(git rev-parse --path-format=absolute --git-common-dir)/hooks/post-checkout"
+  if [ -e "$hook" ] && ! grep -q "scripts/worktree.sh slim" "$hook"; then
+    echo "Another post-checkout hook is installed; leaving it alone."; return
+  fi
+  mkdir -p "$(dirname "$hook")"; cp "$src" "$hook"; chmod +x "$hook"
+}
+
+cmd_slim() { sh "$(git rev-parse --show-toplevel)/scripts/git-hooks/post-checkout" slim; }
+
+cmd_full() { git sparse-checkout disable; }
+
 cmd_setup() {
   local root here
   root=$(main_root); here=$(git rev-parse --show-toplevel)
+  install_hook
   if [ "$root" = "$here" ]; then echo "This is the main checkout; nothing to link."; return; fi
+  # Leave a worktree alone if someone already ran `slim` or `full` in it.
+  [ -n "$(git config --worktree --get core.sparseCheckout 2>/dev/null)" ] || cmd_slim
   for f in "${ENV_FILES[@]}"; do
     if [ -e "$root/$f" ] && [ ! -e "$here/$f" ]; then ln -s "$root/$f" "$here/$f"; echo "linked $f"; fi
   done
@@ -87,7 +107,9 @@ cmd_sweep() {
 case "${1:-}" in
   new) shift; cmd_new "$@" ;;
   setup) cmd_setup ;;
+  slim) cmd_slim ;;
+  full) cmd_full ;;
   done) shift; cmd_done "$@" ;;
   sweep) cmd_sweep ;;
-  *) sed -n '2,6p' "$0"; exit 1 ;;
+  *) sed -n '2,9p' "$0"; exit 1 ;;
 esac
