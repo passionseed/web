@@ -89,7 +89,7 @@ function Minds({ stop, work }: { stop: number; work: Work }) {
 }
 
 /** The two checks as boxes to tick. Kept while the sheet is open only: this page saves nothing. */
-function TwoChecks({ stop, ticked }: { stop: Stop; ticked: boolean }) {
+export function TwoChecks({ stop, ticked }: { stop: Stop; ticked: boolean }) {
   const [done, setDone] = useState(() => stop.checks.map(() => ticked));
   const toggle = (i: number) => setDone(done.map((on, k) => (k === i ? !on : on)));
   return (

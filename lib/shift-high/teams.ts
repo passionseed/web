@@ -105,6 +105,7 @@ export type LassoElement = {
   boundElements?: readonly { id: string; type: string }[] | null;
   /** Lines, arrows and strokes: points relative to x, y. */
   points?: readonly (readonly [number, number])[];
+  customData?: Record<string, unknown>;
 };
 
 /** Ray casting: is the point inside the closed polygon? */
