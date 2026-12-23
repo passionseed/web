@@ -42,6 +42,12 @@
   .film::after { bottom: 17px; }
   .film i { position: absolute; top: 50px; width: 540px; height: 360px; background: #14141c; }
 
+  /* Without the film: the headline alone. */
+  .home-plain h1, .about-plain h1 { position: absolute; left: 72px; top: 50%; translate: 0 -58%; }
+  .home-plain h1 { font-size: 148px; }
+  .about-plain h1 { font-size: 88px; }
+  .home-plain .wordmark, .about-plain .wordmark { position: absolute; left: 76px; bottom: 56px; }
+
   /* SHIFT: the three student apps from its first screen */
   .shift h1 { position: absolute; left: 64px; top: 196px; font-size: 64px; }
   .shift .wordmark { position: absolute; left: 64px; bottom: 56px; }
@@ -62,6 +68,8 @@ const film = '<div class="film"><i style="left:26px"></i><i style="left:580px"><
 const V = {
   home: `${film}<div class="foot"><h1>มาสร้างของจริง</h1>${wm}</div>`,
   about: `${film}<div class="foot"><h1><span>เราเชื่อว่าคนรุ่นใหม่</span><span>ควรได้เลือกทางของตัวเอง</span></h1>${wm}</div>`,
+  "home-plain": `<h1>มาสร้างของจริง</h1>${wm}`,
+  "about-plain": `<h1><span>เราเชื่อว่าคนรุ่นใหม่</span><span>ควรได้เลือกทางของตัวเอง</span></h1>${wm}`,
   shift: `<h1><span>7 วัน</span><span>ปั้น 1 โปรเจกต์จริง</span></h1><div class="phones">${["lens", "tradbid", "kaspt70"].map((f) => `<img src="file://${PUB}/shift/testimonial/screen-${f}.webp">`).join("")}</div>${wm}`,
 };
 document.body.className = kind;

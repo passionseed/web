@@ -1,7 +1,8 @@
 /**
  * Draws the share (Open Graph) images for the pages in the site look. Home and
  * /about are the film with dark frames: lib/og/film lays the Demo Day photos in
- * when asked, so no student's photo is ever committed. SHIFT is its three
+ * when asked, so no student's photo is ever committed, and sends the -plain
+ * ones when it can't. SHIFT is its three
  * student apps. SHIFT High's is its own first screen (the rocket over the
  * planet, Big: "i like the old shift high"), shot from a running site with the
  * header, offer and buttons hidden. Committed as PNGs so the build never
@@ -20,7 +21,7 @@ import path from "node:path";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "../..");
-const OUT = { home: "lib/og/film/home.png", about: "lib/og/film/about.png", shift: "app/shift/opengraph-image.png" };
+const OUT = { home: "lib/og/film/home.png", "home-plain": "lib/og/film/home-plain.png", about: "lib/og/film/about.png", "about-plain": "lib/og/film/about-plain.png", shift: "app/shift/opengraph-image.png" };
 const BASE_URL = process.env.BASE_URL ?? "https://staging.passionseed.org";
 
 const browser = await chromium.launch();

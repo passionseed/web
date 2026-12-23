@@ -4,7 +4,7 @@ import path from "node:path";
 import sharp from "sharp";
 
 import { isPublicRoute } from "@/utils/supabase/public-routes";
-import { FILM_SHARE_SIZE, layFilm } from "..";
+import { FILM_SHARE_SIZE, filmShareResponse, layFilm } from "..";
 
 const base = () => readFile(path.join(process.cwd(), "lib/og/film/home.png"));
 
@@ -14,14 +14,24 @@ async function pixel(image: Buffer, left: number, top: number) {
 }
 
 describe("the film share image", () => {
-  it("lays each photo in its frame and leaves one that did not load dark", async () => {
+  it("lays the photos in the frames", async () => {
     const red = await sharp({ create: { width: 540, height: 360, channels: 3, background: "#f00" } }).png().toBuffer();
-    const image = await layFilm(await base(), [null, red, null]);
+    const image = await layFilm(await base(), [red, red, red]);
     expect(await sharp(image).metadata()).toMatchObject(FILM_SHARE_SIZE);
-    const [r, g] = await pixel(image, 600, 232);
-    expect(r).toBeGreaterThan(230);
-    expect(g).toBeLessThan(30);
-    for (const dark of [await pixel(image, 100, 254), await pixel(image, 1150, 208)]) expect(Math.max(...dark)).toBeLessThan(50);
+    for (const [r, g] of [await pixel(image, 100, 254), await pixel(image, 600, 232), await pixel(image, 1150, 208)]) {
+      expect(r).toBeGreaterThan(230);
+      expect(g).toBeLessThan(30);
+    }
+  });
+
+  it("sends the headline alone, uncached, when the photos cannot be reached", async () => {
+    jest.spyOn(console, "warn").mockImplementation(() => {});
+    global.fetch = jest.fn().mockRejectedValue(new Error("ECONNRESET"));
+    for (const kind of ["home", "about"] as const) {
+      const res = await filmShareResponse(kind);
+      expect(res.headers.get("Cache-Control")).toBe("no-store");
+      expect(await sharp(Buffer.from(await res.arrayBuffer())).metadata()).toMatchObject(FILM_SHARE_SIZE);
+    }
   });
 
   it("can be fetched by LINE and Facebook without signing in", () => {

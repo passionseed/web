@@ -10,6 +10,10 @@ import { DEMO_DAY_PHOTOS, demoDayPhotoUrl } from "@/components/hackathon/element
  * about.png, drawn by scripts/site-og/render.mjs). The photos are laid in when
  * someone asks, because photos of students never go in this public repo, and
  * one taken off the gallery page must leave these too.
+ *
+ * If any photo is missing, the headline alone (home-plain.png, about-plain.png)
+ * is sent instead of a film with holes in it. Staging and previews always send
+ * that one: CSII's network resets connections to cdn.passionseed.org.
  */
 const FILM = {
   /** Left, centre, right. Only teams whose parents all said yes to photos. */
@@ -33,16 +37,16 @@ async function photo(id: string): Promise<Buffer> {
   return sharp(Buffer.from(await res.arrayBuffer())).resize(FRAME.width, FRAME.height, { fit: "cover" }).toBuffer();
 }
 
-/** Lays the photos that loaded into the film's frames. One that didn't stays a dark frame. */
-export async function layFilm(base: Buffer, photos: readonly (Buffer | null)[]): Promise<Buffer> {
+/** Lays the three photos into the film's frames. */
+export async function layFilm(base: Buffer, photos: readonly Buffer[]): Promise<Buffer> {
   const step = FRAME.width + FRAME.gap;
   const layer = await sharp({ create: { ...LAYER, channels: 4, background: "#0000" } })
     .composite(
-      photos.flatMap((input, i) =>
-        input
-          ? [{ input, left: Math.round(LAYER.width / 2 - FRAME.width / 2 + (i - 1) * step), top: (LAYER.height - FRAME.height) / 2 }]
-          : [],
-      ),
+      photos.map((input, i) => ({
+        input,
+        left: Math.round(LAYER.width / 2 - FRAME.width / 2 + (i - 1) * step),
+        top: (LAYER.height - FRAME.height) / 2,
+      })),
     )
     .png()
     .toBuffer();
@@ -57,18 +61,20 @@ export async function layFilm(base: Buffer, photos: readonly (Buffer | null)[]):
   return sharp(base).composite([{ input: overlay }]).jpeg({ quality: 86, mozjpeg: true }).toBuffer();
 }
 
+const picture = (name: string) => readFile(path.join(process.cwd(), "lib/og/film", `${name}.png`));
+
 const ready = new Map<FilmShare, Buffer>();
 
 export async function filmShareResponse(kind: FilmShare): Promise<Response> {
-  let image = ready.get(kind);
-  if (!image) {
-    const base = await readFile(path.join(process.cwd(), "lib/og/film", `${kind}.png`));
-    const photos = await Promise.all(FILM[kind].map((id) => photo(id).catch(() => null)));
-    image = await layFilm(base, photos);
-    // Keep only a complete one, so a slow CDN costs one plain preview and not a day of them.
-    if (photos.every(Boolean)) ready.set(kind, image);
+  try {
+    const image = ready.get(kind) ?? (await layFilm(await picture(kind), await Promise.all(FILM[kind].map(photo))));
+    ready.set(kind, image);
+    return new Response(new Uint8Array(image), {
+      headers: { "Content-Type": "image/jpeg", "Cache-Control": "public, max-age=86400" },
+    });
+  } catch (error) {
+    console.warn(`[og] ${kind}: no film, sending the plain image`, error);
+    const plain = await sharp(await picture(`${kind}-plain`)).jpeg({ quality: 86 }).toBuffer();
+    return new Response(new Uint8Array(plain), { headers: { "Content-Type": "image/jpeg", "Cache-Control": "no-store" } });
   }
-  return new Response(new Uint8Array(image), {
-    headers: { "Content-Type": "image/jpeg", "Cache-Control": ready.has(kind) ? "public, max-age=86400" : "no-store" },
-  });
 }
