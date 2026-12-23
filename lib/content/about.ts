@@ -1,8 +1,7 @@
 /**
- * Copy for /about, in the home page's voice: Thai first, short, and only
- * what we can show. The page is built to be played with: a portfolio
- * machine, three belief toys, a "where are you now" picker and our own
- * pivot trail.
+ * Copy for /about, in the home page's voice: Thai first, and as few words as
+ * it takes (students scan, they don't read: Big, 2026-12-22). The team's
+ * photo, a portfolio machine, three belief toys and our own pivot trail.
  *
  * Sources are passionseed/company-brain: company.md (what we do),
  * history.md (the trail, updated 2026-11-20), events.md, and PRODUCT.md (the
@@ -12,13 +11,10 @@
  * example, never a real student's record.
  *
  * Copy rules: no em dashes, no น้อง, no ed-tech jargon. "|" inside a heading
- * marks a safe line break for phones (see Phrases in AboutSections).
+ * marks a safe line break for phones (see Phrases).
  */
 
-import type { RisoIconName } from "@/components/shift/poster/RisoIcons";
 import { ELEMENTAL } from "@/components/hackathon/poster/elemental/facts";
-import { HOME_EXPLORE } from "@/lib/content/home";
-import { GALLERY_PATH } from "@/lib/content/home-winners";
 import { SHIFT_COHORT_0, cohortPath } from "@/lib/content/shift-cohort";
 
 export const ABOUT_META = {
@@ -30,13 +26,13 @@ export const ABOUT_META = {
 export const ABOUT_HERO = {
   title: ["เราเชื่อว่าคนรุ่นใหม่", "ควรได้เลือกทาง|ของตัวเอง"],
   lede: "PassionSeed ทำโปรแกรมสั้นๆ ให้นักเรียนไทยลงมือสร้างของจริงด้วยตัวเอง",
-  note: "ลองกดเล่นไปด้วยได้เลย",
+  /** The team on stage at Demo Day, by its id on the public gallery page. */
+  photoId: "12",
 };
 
 /** The portfolio machine: an AI-polished portfolio, then the real thing. */
 export const ABOUT_MACHINE = {
   heading: "พอร์ตสวยหาง่าย ของจริงหายาก",
-  intro: "ลองดูเองว่ากรรมการจะเห็นอะไร",
   /** The name tag's printed band, and the input's label. */
   nameLabel: "สวัสดี เราชื่อ",
   namePlaceholder: "ชื่อเล่น",
@@ -62,7 +58,7 @@ export const ABOUT_MACHINE = {
       "ใบเซอร์ค่ายที่เข้าร่วม 12 ใบ",
     ],
     footer: "Template #0417 · สร้างด้วย AI",
-    caption: "เสร็จใน 3 วิ สวยเป๊ะ แต่กรรมการอ่านประโยคแบบนี้มาเป็นรอบที่พันแล้ว",
+    caption: "กรรมการอ่านประโยคแบบนี้มาเป็นรอบที่พันแล้ว",
   },
   real: {
     title: "บันทึกจุดพัง",
@@ -75,13 +71,9 @@ export const ABOUT_MACHINE = {
       /** `tried` is the idea that came first, crossed out on the page. */
       { day: "วันที่ 6", tried: "ขยายปุ่มให้ใหญ่ขึ้น", text: "ย้ายปุ่มขึ้นบนสุด ลองใหม่ 4 ใน 5 คนหาเจอ" },
     ],
-    caption: "ไม่สวยเท่า แต่ไม่ซ้ำใคร และกรรมการถามต่อได้ว่าเจออะไร แก้ยังไง",
+    caption: "ไม่สวยเท่า แต่ไม่ซ้ำใคร",
   },
-  aiLine: "นักเรียนของเราก็ใช้ AI ช่วยสร้างงาน แต่ AI ลองใช้แทนคนจริงไม่ได้",
-  note: "ของพังก็เป็นหลักฐานได้",
 };
-
-export const ABOUT_BELIEFS_HEADING = "สามอย่างที่เรายึดไว้";
 
 /** Belief 1, as a toy: ask the mentor for the answer, get a question back. */
 export const ABOUT_CHOOSE = {
@@ -101,13 +93,11 @@ export const ABOUT_CHOOSE = {
   ],
   /** {n} is how many questions they have collected. */
   tally: "ได้คำถามกลับมา {n} ข้อ แต่คำตอบยังต้องคิดเองอยู่ดี",
-  rule: "พี่เลี้ยงถามให้คิดต่อ ไม่ทำแทน",
 };
 
 /** Belief 2, as a toy: send a slide and a rough prototype to real people. */
 export const ABOUT_REALITY = {
   title: "ชนกับของจริง",
-  body: "ของหน้าตาไม่สวยที่คนจริงได้ลอง ดีกว่าสไลด์สวยที่ไม่มีใครแตะ",
   options: { slide: "สไลด์สวย", proto: "ต้นแบบ|หน้าตาไม่สวย" },
   /** What is on the laptop's slide and the paper prototype. */
   slide: { title: ["นวัตกรรม", "เพื่อสังคม", "ยั่งยืน"], page: "1 / 24" },
@@ -136,73 +126,11 @@ export const ABOUT_ROOM = {
     { name: "พี่ฟ้า", role: "พี่เลี้ยง", time: "19:12", text: "ลองตัดบางฟีเจอร์ออกดูไหม" },
   ],
   visible: "ทีมงานเข้าดูได้",
-  rule: "คุยกับพี่เลี้ยงในห้องแชทกลุ่มที่ทีมงานเข้าดูได้ ไม่มีแชทส่วนตัวกับพี่เลี้ยง",
-};
-
-export const ABOUT_BELIEFS_NOTE = "เลือกผิดก็เปลี่ยนได้";
-
-export interface AboutDoor {
-  /** Where the visitor is, in their words. */
-  you: string;
-  icon: RisoIconName;
-  label: string;
-  /** The label as the departures board's dot letters show it. */
-  board: string;
-  href: string;
-  body: string;
-}
-
-const exploreBody = (href: string) => HOME_EXPLORE.find((item) => item.href === href)?.body ?? "";
-
-/** "Where are you now?": pick your spot, get the program that fits. */
-export const ABOUT_DOORS = {
-  heading: "ตอนนี้คุณอยู่ตรงไหน",
-  go: "ไปต่อ",
-  /** The departures board's column heads and the ticket it prints. */
-  board: { you: "ต้นทาง", to: "ปลายทาง" },
-  ticket: { from: "จาก", to: "ถึง", change: "เลือกใหม่ได้" },
-  note: "ไม่ต้องรู้ตั้งแต่วันแรกว่าอยากเป็นอะไร",
-  doors: [
-    {
-      you: "มีอาชีพในใจ แต่ยังไม่ชัวร์",
-      icon: "compass",
-      label: "Career Radar",
-      board: "CAREER RADAR",
-      href: "/radar",
-      body: exploreBody("/radar"),
-    },
-    {
-      you: "อยากลองทำงานจริงดูสักอาชีพ",
-      icon: "flask",
-      label: "PathLab",
-      board: "PATHLAB",
-      href: "/map",
-      body: exploreBody("/map"),
-    },
-    {
-      you: "อยากแข่งทำโปรเจกต์กับเพื่อน",
-      icon: "trophy",
-      label: "Hackathon",
-      board: "HACKATHON",
-      href: GALLERY_PATH,
-      body: `งานแข่ง ${ELEMENTAL.series} สร้างของจริงเป็นทีมจากโจทย์ปัญหาจริง ล่าสุดคือ ${ELEMENTAL.edition} Hackathon เรื่องสิ่งแวดล้อม สำหรับ ${ELEMENTAL.gradesTh}`,
-    },
-    {
-      you: "อยากได้โปรเจกต์จริงไว้ใส่พอร์ต",
-      icon: "rocket",
-      label: "SHIFT",
-      board: "SHIFT",
-      href: "/shift",
-      body: "7 วัน 1 โปรเจกต์จริง สำหรับ ม.4–ม.6 ให้คนจริงลองใช้ เก็บบันทึกจุดพัง แล้วสรุปเป็นพอร์ต 1 หน้าไว้เตรียมยื่น TCAS",
-    },
-  ] satisfies AboutDoor[],
 };
 
 export interface AboutMilestone {
   when: string;
   title: string;
-  /** Only stops with no page of their own carry a line; the rest link out. */
-  body?: string;
   href?: string;
   /** The turn in the road: gets the stamp. */
   pivot?: boolean;
@@ -215,7 +143,6 @@ export const ABOUT_TRAIL = {
   stamp: "เปลี่ยนสาย",
   /** The trail is drawn as two metro lines: the one we left, and the one we took. */
   lines: { before: "สายสอน", after: "สายลงมือทำ" },
-  note: "เราเองก็เปลี่ยนทางมาแล้วเหมือนกัน",
   steps: [
     {
       when: "2568",
@@ -225,12 +152,10 @@ export const ABOUT_TRAIL = {
     {
       when: "2568",
       title: "งานกับพาร์ตเนอร์",
-      body: "เวิร์กช็อปและ Mini Hackathon ในงานเปิดบ้านวิศวะคอม ม.อ. หาดใหญ่ และงานทอล์ก BizSeed กับ CSII",
     },
     {
       when: "หลัง TechSeed #5",
       title: "เปลี่ยนทางมาเป็น SHIFT",
-      body: "เราเห็นชัดขึ้นว่าอยากให้นักเรียนเลือกทางเองได้ เลยลดการสอนลง ไม่ป้อนไอเดีย ให้นักเรียนเลือกโจทย์และลงมือทำเอง",
       pivot: true,
     },
     {
@@ -259,6 +184,6 @@ export const ABOUT_TRAIL = {
 /** For schools, partners and sponsors who read English. */
 export const ABOUT_ENGLISH = {
   heading: "In English",
-  body: "PassionSeed runs short, hands-on programs where Thai students build real projects and test them with real people. Our main programs are SHIFT, a 7-day project sprint for upper secondary students, and The Next Decade hackathons.",
+  body: "PassionSeed runs short, hands-on programs where Thai students build real projects and test them with real people.",
   contact: "Schools, partners and sponsors: talk to us.",
 };

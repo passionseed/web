@@ -34,7 +34,15 @@ export const SHIFT_DELIVERABLES: {
   },
 ];
 
-export function buildShiftFaqs(cohort: Pick<ShiftCohort, "testerTarget">) {
+/** The same three in a few words, for /shift: a student reads these, not the bodies above. */
+export const SHIFT_GETS = ["โปรเจกต์จริงที่คนนอกได้ลองใช้", "บันทึกจุดพังและสิ่งที่แก้", "พอร์ต 1 หน้าสำหรับ TCAS 1"];
+
+/** /shift shows the questions that stop someone signing up; each round's page has them all. */
+export function shortShiftFaqs(cohort: Pick<ShiftCohort, "testerTarget">) {
+  return buildShiftFaqs(cohort).filter((faq) => faq.short);
+}
+
+export function buildShiftFaqs(cohort: Pick<ShiftCohort, "testerTarget">): { q: string; a: string; short?: boolean }[] {
   return [
     {
       q: "ทำไมใบเซอร์ค่าย 1 วันถึงไม่พอสำหรับ TCAS 1 อีกต่อไป?",
@@ -45,18 +53,22 @@ export function buildShiftFaqs(cohort: Pick<ShiftCohort, "testerTarget">) {
       a: "SHIFT ออกแบบผลลัพธ์ให้ออกมาเป็น '1-Page Defense Case Study' บรรจุในพอร์ต 10 หน้าได้อย่างลงตัว: มีทั้งลิงก์โปรเจกต์จริง, สถิติผู้ใช้งาน (Telemetry), กราฟการทดสอบ, และบันทึกจุดพังกับสิ่งที่แก้ ซึ่งเป็นจุดดึงดูดสายตากรรมการมากที่สุดในห้องสัมภาษณ์",
     },
     {
+      short: true,
       q: "เด็ก ม.ปลาย จะหาคนนอกมาลองใช้ใน 7 วันได้อย่างไร?",
       a: `Day 1 ทุกคนเขียนชื่อคนจริง ${cohort.testerTarget} คนที่น่าจะเจอปัญหานี้ แล้วทักตรงทีละคน ไม่ใช่โพสต์ลงสตอรี่เพื่อนสนิทแล้วรอ ก่อนโพสต์ในกลุ่ม เพื่อนในทีมช่วยอ่านให้ก่อนว่าคนอ่านรู้ไหมว่าต้องทำอะไร ของที่ตัดเหลือ 1 จอ 1 แอ็กชัน ทำให้คนลองได้ในไม่กี่นาที ได้ไม่ครบก็ไม่เป็นไร จำนวนจริงพร้อมเหตุผลคือข้อมูลในบันทึกจุดพัง`,
     },
     {
+      short: true,
       q: "ถ้าไม่มีพื้นฐานโปรแกรมมิ่งเลย จะทำได้ไหม?",
       a: "ทำได้ 100% เพราะเราใช้ระบบ Zero-Code Templates (Tally, Carrd, Notion, Hardware Modding) เน้นกระบวนการคิดและการแก้ปัญหาจริง ไม่ต้องเสียเวลานั่งแก้ Syntax",
     },
     {
+      short: true,
       q: "ถ้าลองทำแล้วโปรเจกต์พัง หรือไม่มีคนใช้ จะทำยังไง?",
       a: "นั่นคือจุดประสงค์หลักของเรา อาจารย์ไม่ได้อยากเห็นพอร์ตเมคที่เพอร์เฟกต์ 100% แต่อยากเห็น Data ตอนพังบวกกับวิธีที่เราปรับแก้ ซึ่งเป็น asset ที่มีน้ำหนักที่สุดในพอร์ต",
     },
     {
+      short: true,
       q: "เวลาจัดกิจกรรมเป็นยังไง กระทบเวลาเรียนไหม?",
       a: "เป็น Hybrid Sprint ออนไลน์บน Discord ใช้เวลาช่วงเย็นและเสาร์-อาทิตย์ ไม่กระทบการเรียนปกติ",
     },

@@ -70,17 +70,3 @@ export const HOME_SHIFT_NEXT = {
 };
 
 export const HOME_LAST_CALL = ["มีไอเดียดิบ|อยู่ในหัว?", "มาทำให้มัน|เป็นของจริง"];
-
-/** What each place is for, in one line. /about's departures board prints these on its tickets. */
-export const HOME_EXPLORE: (HomeLink & { body: string })[] = [
-  {
-    href: "/radar",
-    label: "Career Radar",
-    body: "ดูว่าอาชีพที่สนใจกำลังจะเปลี่ยนไปทางไหน ก่อนเลือกคณะ",
-  },
-  {
-    href: "/map",
-    label: "PathLab",
-    body: "ลองทำโจทย์จากงานจริงของสายอาชีพที่สนใจ ก่อนตัดสินใจ",
-  },
-];

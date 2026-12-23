@@ -1,6 +1,7 @@
-import { ArrowUpRight, Plus, ShieldCheck } from "lucide-react";
+import { ArrowUpRight, ShieldCheck } from "lucide-react";
 
 import { RFW } from "@/components/request-for-winners/facts";
+import { SiteAnswers } from "@/components/site/SiteAnswers";
 import { HOME_PARENTS } from "@/lib/content/home";
 import { costLine } from "./offer";
 
@@ -16,19 +17,7 @@ export function HomeParents() {
             <span>{HOME_PARENTS.heading}</span>
           </h2>
           <div className="mt-4 lg:mt-0">
-            <div className="home-answers">
-              {rows.map((row) =>
-                row.a ? (
-                  <details key={row.q}>
-                    <summary>
-                      {row.q}
-                      <Plus aria-hidden="true" />
-                    </summary>
-                    <p>{row.a}</p>
-                  </details>
-                ) : null,
-              )}
-            </div>
+            <SiteAnswers rows={rows} />
             <a href={RFW.lineUrl} target="_blank" rel="noopener noreferrer" className="home-link mt-2">
               {HOME_PARENTS.ask}
               <ArrowUpRight className="h-4 w-4" aria-hidden="true" />

@@ -1,12 +1,14 @@
 /**
- * Renders the share (Open Graph) images for the pages in the site look, in the
- * SHIFT High night: stars, the wordmark, the page's own headline from its
- * content file, and its one object (home: the certificate pile). SHIFT High's
- * is its own first screen (the rocket over the planet, Big: "i like the old
- * shift high"), shot from a running site with the header, offer and buttons
- * hidden. Committed as PNGs so the build never fetches fonts.
+ * Draws the share (Open Graph) images for the pages in the site look. Home and
+ * /about are the film with dark frames: lib/og/film lays the Demo Day photos in
+ * when asked, so no student's photo is ever committed. SHIFT is its three
+ * student apps. SHIFT High's is its own first screen (the rocket over the
+ * planet, Big: "i like the old shift high"), shot from a running site with the
+ * header, offer and buttons hidden. Committed as PNGs so the build never
+ * fetches fonts.
  *
  *   node scripts/site-og/render.mjs            # SHIFT High from staging
+ *   node scripts/site-og/render.mjs --drawn    # leave SHIFT High as it is
  *   BASE_URL=http://localhost:3000 node scripts/site-og/render.mjs
  *
  * Needs Playwright's Chromium and the network (Google Fonts). Copy changes go
@@ -18,7 +20,7 @@ import path from "node:path";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "../..");
-const OUT = { home: "app/opengraph-image.png", about: "app/about/opengraph-image.png" };
+const OUT = { home: "lib/og/film/home.png", about: "lib/og/film/about.png", shift: "app/shift/opengraph-image.png" };
 const BASE_URL = process.env.BASE_URL ?? "https://staging.passionseed.org";
 
 const browser = await chromium.launch();
@@ -29,6 +31,11 @@ for (const [kind, out] of Object.entries(OUT)) {
   await page.evaluate(() => document.fonts.ready);
   await page.screenshot({ path: path.join(root, out) });
   console.log("wrote", out);
+}
+
+if (process.argv.includes("--drawn")) {
+  await browser.close();
+  process.exit();
 }
 
 await page.goto(`${BASE_URL}/shift-high`, { waitUntil: "networkidle" });

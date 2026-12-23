@@ -9,7 +9,7 @@ import { Phrases } from "./Phrases";
 type Copy = typeof ABOUT_REALITY;
 type Pick = "slide" | "proto";
 
-const YELLOW = "#ffe800";
+const ACCENT = "#9ebcff";
 const MUTED = "rgba(242,234,217,0.75)";
 const GRAPHITE = "#3a3843";
 /** Sticky-note pads: yellow, pink, sky and orange, like a real desk drawer. */
@@ -52,7 +52,7 @@ function Laptop({ copy }: { copy: Copy }) {
             </text>
           ))}
         </g>
-        <path d="M150 26 l3.2 7.4 7.4 3.2 -7.4 3.2 -3.2 7.4 -3.2 -7.4 -7.4 -3.2 7.4 -3.2z" fill={YELLOW} />
+        <path d="M150 26 l3.2 7.4 7.4 3.2 -7.4 3.2 -3.2 7.4 -3.2 -7.4 -7.4 -3.2 7.4 -3.2z" fill={ACCENT} />
         <path d="M137 22 l1.4 3.2 3.2 1.4 -3.2 1.4 -1.4 3.2 -1.4 -3.2 -3.2 -1.4 3.2 -1.4z" fill="#fff" opacity="0.8" />
         {/* The growth chart every deck has. */}
         <g fill="#fff">
@@ -195,14 +195,14 @@ export function RealityDesk({ copy }: { copy: Copy }) {
         </span>
         <span
           className="mt-4 flex items-start gap-2 text-sm font-semibold leading-snug transition-colors"
-          style={{ color: on ? YELLOW : MUTED }}
+          style={{ color: on ? ACCENT : MUTED }}
         >
           <span
             aria-hidden="true"
             className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2"
-            style={{ borderColor: on ? YELLOW : "rgba(242,234,217,0.4)" }}
+            style={{ borderColor: on ? ACCENT : "rgba(242,234,217,0.4)" }}
           >
-            {on && <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: YELLOW }} />}
+            {on && <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: ACCENT }} />}
           </span>
           <span>
             <Phrases text={copy.options[key]} />
@@ -224,10 +224,10 @@ export function RealityDesk({ copy }: { copy: Copy }) {
           <Send className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
-      <div className="mt-6 min-h-[150px]" aria-live="polite">
+      <div className={sent > 0 ? "mt-6 min-h-[150px]" : ""} aria-live="polite">
         {sent > 0 && choice === "slide" && (
           <p key={`s-${sent}`} className="about-pop flex items-baseline gap-3">
-            <span className="font-kodchasan text-5xl font-bold tabular-nums" style={{ color: "rgba(242,234,217,0.45)" }}>
+            <span className="text-5xl font-bold tabular-nums" style={{ color: "rgba(242,234,217,0.45)" }}>
               0
             </span>
             <span className="text-sm leading-relaxed" style={{ color: MUTED }}>
@@ -256,7 +256,7 @@ export function RealityDesk({ copy }: { copy: Copy }) {
                 </li>
               ))}
             </ul>
-            <p className="about-pop mt-6 flex items-center gap-2 text-sm font-semibold" style={vars({ color: YELLOW, "--d": "1500ms" })}>
+            <p className="about-pop mt-6 flex items-center gap-2 text-sm font-semibold" style={vars({ color: ACCENT, "--d": "1500ms" })}>
               <Bug className="h-4 w-4" aria-hidden="true" /> {copy.protoResult}
             </p>
           </div>

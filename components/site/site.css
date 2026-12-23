@@ -601,6 +601,46 @@ body:has([data-site-chrome]) .site-header {
   padding-inline: 20px;
 }
 
+/* ---------- First screen ----------
+   One real picture, one headline, one line, one button. On a phone the
+   picture comes first; on a computer it sits to the right. */
+
+.site-first {
+  padding-top: 76px;
+}
+.site-first-copy {
+  padding-block: 18px 28px;
+}
+.site-first-title {
+  font-family: var(--site-font-display);
+  font-size: clamp(40px, 11.4vw, 56px);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+}
+.site-first-line {
+  margin-top: 12px;
+  font-size: 1.0625rem;
+  line-height: 1.7;
+  color: var(--site-secondary);
+}
+@media (min-width: 1024px) {
+  .site-first {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    align-items: center;
+    gap: 56px;
+    padding-block: 120px 56px;
+  }
+  .site-first-copy {
+    order: -1;
+    padding-block: 0;
+  }
+  .site-first-title {
+    font-size: 54px;
+  }
+}
+
 /* ---------- Type ---------- */
 
 .site-display {
@@ -641,6 +681,59 @@ body:has([data-site-chrome]) .site-header {
 @media (hover: hover) {
   .site-link:hover {
     text-decoration-color: var(--site-accent);
+  }
+}
+
+/* ---------- Questions that open ---------- */
+
+.site-answers {
+  interpolate-size: allow-keywords;
+}
+.site-answers summary {
+  display: flex;
+  min-height: 52px;
+  padding-block: 0.6rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 1.1rem;
+  font-weight: 600;
+  line-height: 1.5;
+  list-style: none;
+  cursor: pointer;
+}
+.site-answers summary::-webkit-details-marker {
+  display: none;
+}
+.site-answers summary > svg {
+  width: 1.25rem;
+  flex: none;
+  color: var(--site-accent);
+  transition: rotate 0.3s var(--site-press);
+}
+.site-answers details[open] summary > svg {
+  rotate: 135deg;
+}
+.site-answers details::details-content {
+  height: 0;
+  overflow: clip;
+  opacity: 0;
+  transition: height 0.32s var(--site-press), opacity 0.24s, content-visibility 0.32s allow-discrete;
+}
+.site-answers details[open]::details-content {
+  height: auto;
+  opacity: 1;
+}
+.site-answers p {
+  padding-bottom: 0.75rem;
+  font-size: 1rem;
+  line-height: 1.7;
+  color: var(--site-secondary);
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-answers summary > svg,
+  .site-answers details::details-content {
+    transition: none;
   }
 }
 

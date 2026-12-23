@@ -6,21 +6,19 @@ import { HomeFinalCta } from "@/components/home/HomeFinalCta";
 import { iannnnnCow } from "@/components/home/notesFont";
 import { SiteChrome } from "@/components/site/SiteChrome";
 import type { HomeLead } from "@/lib/content/home-lead";
-import { AboutBeliefs, AboutDoors, AboutEnglish, AboutHero, AboutMachine, AboutTrailSection } from "./AboutSections";
+import { AboutBeliefs, AboutEnglish, AboutHero, AboutMachine, AboutTrailSection } from "./AboutSections";
 
 /**
- * /about in the home page's riso look, built to be played with: the
- * portfolio machine, three belief toys, a "where are you now" picker and
- * our own trail with its turn.
+ * /about on the site's night, built to be played with: the team, the
+ * portfolio machine, three belief toys and our own trail with its turn.
  */
 export function AboutPage({ lead }: { lead: HomeLead }) {
   return (
-    <SiteChrome src="about" lead={lead} underNav className={`${iannnnnCow.variable} about-page home-handwritten-notes`}>
+    <SiteChrome src="about" lead={lead} underNav stars className={`${iannnnnCow.variable} about-page home-handwritten-notes`}>
       <AboutHero />
-      <main className="relative mx-auto max-w-5xl px-5 pb-10 sm:px-8">
+      <main className="relative site-wrap">
         <AboutMachine />
         <AboutBeliefs />
-        <AboutDoors />
         <AboutTrailSection />
         <AboutEnglish />
       </main>

@@ -1,0 +1,149 @@
+/* /shift on the site's night: the students' apps first, then the rounds. */
+
+/* ---------- Three phones ---------- */
+
+.screens {
+  --phone: min(43vw, 200px);
+  position: relative;
+  display: grid;
+  justify-content: center;
+  height: calc(var(--phone) * 1.78 + 34px);
+}
+.screens > img {
+  grid-area: 1 / 1;
+  width: var(--phone);
+  height: auto;
+  border: 5px solid #1b1c26;
+  border-radius: 22px;
+  background: #1b1c26;
+  transform-origin: 50% 90%;
+  transition: transform 0.4s var(--site-press);
+  animation: deal 0.9s var(--site-press) both;
+}
+.screens > img:nth-of-type(1) {
+  transform: translate(-72%, 14px) rotate(-9deg);
+}
+.screens > img:nth-of-type(2) {
+  transform: translate(72%, 14px) rotate(9deg);
+}
+.screens > img:nth-of-type(3) {
+  z-index: 1;
+}
+/* The two behind slide out from under the front one. */
+@keyframes deal {
+  from {
+    transform: none;
+  }
+}
+@media (hover: hover) {
+  .screens:hover > img:nth-of-type(1) {
+    transform: translate(-80%, 8px) rotate(-11deg);
+  }
+  .screens:hover > img:nth-of-type(2) {
+    transform: translate(80%, 8px) rotate(11deg);
+  }
+}
+.screens:active > img:nth-of-type(3) {
+  transform: scale(0.98);
+}
+@media (min-width: 1024px) {
+  .screens {
+    --phone: 228px;
+  }
+  .screens > img {
+    border-width: 7px;
+    border-radius: 34px;
+  }
+}
+
+/* ---------- Page ---------- */
+
+.section {
+  padding-block: 32px;
+  scroll-margin-top: calc(var(--site-nav-h, 64px) + 8px);
+}
+.section > h2 {
+  margin-bottom: 20px;
+}
+@media (min-width: 1024px) {
+  .section {
+    padding-block: 56px;
+  }
+  .section > h2 {
+    margin-bottom: 32px;
+  }
+}
+
+/* The three things, numbered by the order they happen. */
+.gets {
+  display: grid;
+  gap: 14px;
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.gets > li {
+  display: flex;
+  gap: 0.7em;
+}
+.gets > li > span {
+  color: var(--site-accent);
+}
+@media (min-width: 1024px) {
+  .gets {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 40px;
+  }
+}
+
+/* ---------- Past rounds ---------- */
+
+.past {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px 14px;
+}
+.round {
+  display: block;
+}
+.round img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1200 / 630;
+  object-fit: cover;
+  border-radius: 6px;
+  transition: scale 0.3s var(--site-press);
+}
+.round h3 {
+  margin-top: 10px;
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.round p {
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  color: var(--site-muted);
+}
+.round:active img {
+  scale: 0.98;
+}
+@media (hover: hover) {
+  .round:hover h3 {
+    color: var(--site-accent);
+  }
+}
+@media (min-width: 1024px) {
+  .past {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 24px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .screens > img,
+  .round img {
+    animation: none;
+    transition: none;
+  }
+}

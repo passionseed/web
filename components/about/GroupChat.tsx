@@ -9,7 +9,7 @@ import { PixelFace } from "./PixelFace";
 type Copy = typeof ABOUT_ROOM;
 
 const PAPER = "#f2ead9";
-const YELLOW = "#ffe800";
+const ACCENT = "#9ebcff";
 /** Each member's name colour, light enough to read on the dark window. */
 const NAME_INKS = ["#5cb8f0", "#ff7cc6", "#ff9466", "#ffe800"];
 const MUTED = "rgba(242,234,217,0.55)";
@@ -121,7 +121,7 @@ export function GroupChat({ copy }: { copy: Copy }) {
           <Hash className="h-4 w-4 shrink-0" style={{ color: MUTED }} aria-hidden="true" />
           <span className="truncate">{copy.roomName}</span>
         </span>
-        <span className="flex shrink-0 items-center gap-1.5 text-xs font-semibold" style={{ color: YELLOW }}>
+        <span className="flex shrink-0 items-center gap-1.5 text-xs font-semibold" style={{ color: ACCENT }}>
           <Eye className="h-3.5 w-3.5" aria-hidden="true" /> {copy.visible}
         </span>
       </div>
@@ -161,7 +161,7 @@ export function GroupChat({ copy }: { copy: Copy }) {
                         {m.name}
                       </span>
                       {m.role && (
-                        <span className="rounded-[4px] px-1.5 py-px text-[10.5px] font-bold" style={{ backgroundColor: YELLOW, color: "#17151c" }}>
+                        <span className="rounded-[4px] px-1.5 py-px text-[10.5px] font-bold" style={{ backgroundColor: ACCENT, color: "#17151c" }}>
                           {m.role}
                         </span>
                       )}

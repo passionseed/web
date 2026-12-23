@@ -92,6 +92,9 @@ const nextConfig = {
   // Bundle licensed fonts for dynamic social-image handlers.
   outputFileTracingIncludes: {
     "/*": ["./lib/og/fonts/*.ttf"],
+    // Home and /about share images (lib/og/film).
+    "/opengraph-image": ["./lib/og/film/*.png"],
+    "/about/opengraph-image": ["./lib/og/film/*.png"],
     // SHIFT certificate images (@napi-rs/canvas reads these at runtime).
     "/c/**": ["./lib/shift-round/certificate/fonts/*.ttf"],
     "/api/shift/cert-health": ["./lib/shift-round/certificate/fonts/*.ttf"],
