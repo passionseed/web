@@ -1,4 +1,4 @@
-import { countByElement, filterByElement, videoEmbed } from "../gallery";
+import { countByElement, filterByElement, galleryOrder, videoEmbed } from "../gallery";
 import { DEMO_GALLERY } from "../gallery-demo";
 
 describe("elemental gallery", () => {
@@ -22,5 +22,11 @@ describe("elemental gallery", () => {
     expect(filterByElement(DEMO_GALLERY, "all")).toHaveLength(DEMO_GALLERY.length);
     expect(filterByElement(DEMO_GALLERY, "fire").map((e) => e.id)).toEqual(["demo-1"]);
     expect(countByElement(DEMO_GALLERY)).toEqual({ water: 0, earth: 1, air: 1, fire: 1, aether: 1 });
+  });
+
+  it("opens on the winners in prize order, then projects with a picture, then the rest", () => {
+    const entry = (id: string, cover = false) => ({ id, coverImageUrl: cover ? "https://x/y.png" : null });
+    const entries = [entry("plain"), entry("pic", true), entry("second", true), entry("plain2"), entry("first"), entry("pic2", true)];
+    expect(galleryOrder(entries, ["first", "second"]).map((e) => e.id)).toEqual(["first", "second", "pic", "pic2", "plain", "plain2"]);
   });
 });

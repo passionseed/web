@@ -732,6 +732,43 @@ body:has([data-site-chrome]) .site-header {
   }
 }
 
+/* ---------- Filters ----------
+   One swipeable row on phones. The chosen one turns white. */
+
+.site-chips {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  margin-inline: -20px;
+  padding: 3px 20px;
+  scrollbar-width: none;
+}
+.site-chips::-webkit-scrollbar {
+  display: none;
+}
+.site-chip {
+  min-height: 44px;
+  flex: none;
+  padding-inline: 1.05rem;
+  border-radius: 999px;
+  font-weight: 600;
+  color: var(--site-secondary);
+  background: var(--site-ink-raised);
+  transition: background-color 0.18s, color 0.18s, scale 0.18s var(--site-press);
+}
+.site-chip:active {
+  scale: 0.95;
+}
+.site-chip[aria-pressed="true"] {
+  color: var(--site-accent-ink);
+  background: #fff;
+}
+@media (hover: hover) {
+  .site-chip[aria-pressed="false"]:hover {
+    color: var(--site-paper);
+  }
+}
+
 /* ---------- Questions that open ---------- */
 
 .site-answers {
