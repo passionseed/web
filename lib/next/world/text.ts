@@ -20,11 +20,13 @@ export function whyNotText(text: string): string | null {
   return null;
 }
 
-/** Whether this person may read these words: the writer and our team always, others once checked. */
+/** Whether this person may read these words: the writer, their teammates and our team always, others once checked. */
 export function canRead(words: Words | undefined, world: World, personId: string): boolean {
   if (!words) return false;
   if (words.byId === personId) return true;
-  if (world.people.find((person) => person.id === personId)?.canCheck) return true;
+  const reader = world.people.find((person) => person.id === personId);
+  if (reader?.canCheck) return true;
+  if (reader?.teamId && reader.teamId === world.people.find((person) => person.id === words.byId)?.teamId) return true;
   return words.checked && !words.hidden;
 }
 

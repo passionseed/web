@@ -1,7 +1,14 @@
 .town {
   position: relative;
   overflow: hidden;
-  background: #8fae69;
+  /* A still of the starting town, so there's a place to look at before any script has run. */
+  background: #8fae69 url("/next/town.webp") 50% 0 / 390px auto no-repeat;
+  image-rendering: pixelated;
+}
+@media (min-width: 700px) {
+  .town {
+    background-size: 585px auto;
+  }
 }
 .canvas {
   display: block;

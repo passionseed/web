@@ -238,7 +238,10 @@ export const partnerHandlers: Handlers<PartnerActions> = {
     if (tap.do === "add" && tool.kind === "board") {
       const what = tap.what.filter((item) => tool.what.includes(item)).slice(0, 8);
       if (!what.length) refuse("เลือกอย่างน้อยหนึ่งอย่างก่อน");
-      state.tickets = [...state.tickets.slice(-59), { id: newId(world, "t"), who: tool.who.includes(tap.who) ? tap.who : "", what, at: world.now }];
+      // Keep a busy day whole. Only finished ones from the past make room.
+      if (state.tickets.length >= 200) state.tickets = state.tickets.filter((ticket) => !ticket.doneAt || dayOf(ticket.doneAt) === today);
+      if (state.tickets.length >= 400) refuse("คิวเต็มแล้ว กดเสร็จที่ทำไปแล้วก่อนนะ");
+      state.tickets = [...state.tickets, { id: newId(world, "t"), who: tool.who.includes(tap.who) ? tap.who : "", what, at: world.now }];
     } else if (tap.do === "finish" && tool.kind === "board") {
       const ticket = find(state.tickets, tap.ticketId);
       if (ticket.doneAt) return;

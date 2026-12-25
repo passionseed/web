@@ -1,0 +1,118 @@
+"use client";
+
+import { useState } from "react";
+import { ToolEditor } from "@/components/next/tools/ToolEditor";
+import { tryTap } from "@/components/next/tools/logic";
+import { ToolView } from "@/components/next/tools/ToolView";
+import { useAct, useSay } from "@/components/next/ui/useAct";
+import type { ToolTap } from "@/lib/next/world/actions/partner";
+import type { Tool } from "@/lib/next/types";
+import { makerGuide } from "@/lib/next/problems/guide";
+import { lastHandover, nickOf, teamOf } from "@/lib/next/world/select";
+import { useWorld } from "@/lib/next/world/store";
+import { emptyToolState } from "@/lib/next/world/tools";
+import { OwnerPick } from "./OwnerPick";
+import { SampleButton } from "./SampleButton";
+import { draftKey, isRecord, type StepProps } from "./step";
+import { useStored } from "./useStored";
+import { WhoWent } from "./WhoWent";
+import styles from "./maker.module.css";
+
+interface Build {
+  tool: Tool;
+  whatToTry: string;
+  changed: string;
+  who: string[];
+}
+
+const fits = (value: unknown) => isRecord(value) && isRecord(value.tool) && typeof value.tool.kind === "string" && typeof value.whatToTry === "string" && Array.isArray(value.who);
+
+/** Make the thing (or fix it), then hand it over. */
+export function BuildStep({ project, problem, finish, fixing }: StepProps & { fixing: boolean }) {
+  const { world, me } = useWorld();
+  const act = useAct();
+  const say = useSay();
+  // Trying it here is pretend: nothing is saved or counted as use.
+  const [tried, setTried] = useState(emptyToolState);
+  const guide = makerGuide(problem);
+  const owner = nickOf(world, problem.ownerId);
+  const last = lastHandover(project);
+  const reason = project.decisions.at(-1);
+  const [build, setBuild, drop] = useStored<Build>(
+    draftKey(`build-${project.handovers.length}`, project),
+    () => ({ tool: project.draft ?? last?.tool ?? guide.tool, whatToTry: last?.whatToTry ?? "", changed: "", who: me ? [me.id] : [] }),
+    fits
+  );
+  const [sending, setSending] = useState(false);
+  const change = (part: Partial<Build>) => setBuild((now) => ({ ...now, ...part }));
+
+  const sample = () => {
+    const tool = fixing ? { ...build.tool, big: true } : guide.tool;
+    change({ tool, whatToTry: guide.tryThis[0] ?? "ลองใช้ตอนที่ยุ่งที่สุด", changed: fixing ? "ทำตัวหนังสือให้ใหญ่ขึ้น" : "", who: teamOf(world, project.teamId)?.memberIds ?? [] });
+  };
+  const tryIt = (tap: ToolTap) => {
+    const result = tryTap(build.tool, tried, tap, world.now);
+    if (result.why) say(result.why);
+    setTried(result.state);
+  };
+  const next = () => {
+    if (act("saveDraft", { projectId: project.id, tool: build.tool }).ok) setSending(true);
+  };
+  const send = () => {
+    if (!act("saveDraft", { projectId: project.id, tool: build.tool }).ok) return;
+    const input = { projectId: project.id, who: build.who, whatToTry: build.whatToTry, changed: fixing ? build.changed : undefined };
+    if (finish("handOver", input, fixing ? `แก้แล้วส่งให้${owner}อีกรอบ` : `ส่งถึง${owner}แล้ว`, "town")) drop();
+  };
+
+  if (!sending) {
+    return (
+      <div className={styles.step} key="make">
+        {fixing && reason ? (
+          <p className={styles.reason}>
+            {owner}บอกว่า “{reason.why}”
+          </p>
+        ) : (
+          <OwnerPick project={project} />
+        )}
+        <ToolView tool={build.tool} state={tried} now={world.now} onTap={tryIt} preview />
+        <ToolEditor tool={build.tool} onChange={(tool: Tool) => change({ tool })} />
+        <SampleButton onClick={sample} />
+        <div className={styles.foot}>
+          <button type="button" className="nx-btn nx-btn--wide" onClick={next}>
+            {fixing ? "แก้เสร็จแล้ว" : "ทำเสร็จแล้ว"}
+          </button>
+        </div>
+      </div>
+    );
+  }
+  const ready = build.whatToTry.trim() && build.who.length && (!fixing || build.changed.trim());
+  return (
+    <div className={`${styles.step} nx-rise`} key="send">
+      {fixing && (
+        <label className={styles.group}>
+          <span>แก้อะไรไป</span>
+          <input className="nx-input" value={build.changed} maxLength={100} onChange={(event) => change({ changed: event.target.value })} />
+        </label>
+      )}
+      <fieldset className={styles.group}>
+        <legend>ให้{owner}ลองอะไรก่อน</legend>
+        {guide.tryThis.map((line) => (
+          <button key={line} type="button" className="nx-choice" aria-pressed={build.whatToTry === line} onClick={() => change({ whatToTry: line })}>
+            {line}
+          </button>
+        ))}
+        <input className="nx-input" value={build.whatToTry} maxLength={100} aria-label="พิมพ์สิ่งที่ให้ลองเอง" placeholder="หรือพิมพ์เอง" onChange={(event) => change({ whatToTry: event.target.value })} />
+      </fieldset>
+      <WhoWent teamId={project.teamId} title="ใครช่วยกันทำ" who={build.who} onChange={(who) => change({ who })} />
+      <button type="button" className="nx-btn nx-btn--plain nx-soft" onClick={() => setSending(false)}>
+        กลับไปแก้ของ
+      </button>
+      <SampleButton onClick={sample} />
+      <div className={styles.foot}>
+        <button type="button" className="nx-btn nx-btn--wide" disabled={!ready} onClick={send}>
+          เอาไปให้{owner}ลอง
+        </button>
+      </div>
+    </div>
+  );
+}

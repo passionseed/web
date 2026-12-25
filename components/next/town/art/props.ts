@@ -77,9 +77,24 @@ export function drawGate(ctx: Ctx, width: number, open: number, tick: number): v
   rect(ctx, turn % 2 ? middle : middle - 4, turn % 2 ? GATE_Y - 48 : GATE_Y - 44, turn % 2 ? 1 : 9, turn % 2 ? 9 : 1, "#d8ccb4");
 }
 
-/** Mist over what isn't open yet. It thins from the canal outward as the gate lifts. */
+let mist: { key: string; canvas: HTMLCanvasElement } | undefined;
+
+/** Mist over what isn't open yet. It drifts slowly, so it's drawn again only every few ticks. */
 export function drawMist(ctx: Ctx, width: number, open: number, tick: number): void {
   if (open >= 1) return;
+  const key = `${width}|${open > 0 ? open.toFixed(2) : tick >> 2}`;
+  if (mist?.key !== key) {
+    const canvas = mist?.canvas ?? document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = MIST_Y + 14;
+    paintMist(canvas.getContext("2d")!, width, open, tick);
+    mist = { key, canvas };
+  }
+  ctx.drawImage(mist.canvas, 0, 0);
+}
+
+/** It thins from the canal outward as the gate lifts. */
+function paintMist(ctx: Ctx, width: number, open: number, tick: number): void {
   for (let y = 0; y < MIST_Y + 14; y += 1) {
     const depth = Math.min(1, (MIST_Y + 14 - y) / 60);
     for (let x = 0; x < width; x += 1) {

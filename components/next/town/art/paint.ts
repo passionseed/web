@@ -16,6 +16,8 @@ export interface Frame {
   y: number;
   w: number;
   h: number;
+  /** Set when the canvas holds the whole town and only the part on screen is redrawn. */
+  whole?: boolean;
   hour: number;
   /** Counts up about eight times a second. */
   tick: number;
@@ -168,9 +170,12 @@ export function paintTown(ctx: Ctx, frame: Frame): void {
   const { x, y, w, h, tick } = frame;
   const light = lightAt(frame.hour);
   ctx.imageSmoothingEnabled = false;
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.drawImage(stillLayer(frame), x, y, w, h, 0, 0, w, h);
-  ctx.setTransform(1, 0, 0, 1, -x, -y);
+  ctx.save();
+  if (!frame.whole) ctx.translate(-x, -y);
+  ctx.beginPath();
+  ctx.rect(x, y, w, h);
+  ctx.clip();
+  ctx.drawImage(stillLayer(frame), x, y, w, h, x, y, w, h);
   water(ctx, frame);
   if (y < GATE_Y + 30) drawGate(ctx, frame.width, frame.gate, tick);
   actors(ctx, frame);
@@ -191,5 +196,5 @@ export function paintTown(ctx: Ctx, frame: Frame): void {
     ctx.globalAlpha = 1;
   }
   lamps(ctx, frame, light.lamps);
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.restore();
 }
