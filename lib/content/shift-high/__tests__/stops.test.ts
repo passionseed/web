@@ -1,7 +1,7 @@
 import { getLesson } from "@/lib/elemental/web/lessons";
 import { SKILLS, STATIONS } from "../index";
-import { WHO_TO_MEET } from "../safety";
-import { BONUS_STATIONS, HABIT_STATION, STOPS, STOPS_COPY } from "../stops";
+import { AT_A_PLACE, CHECKER, WHO_TO_MEET } from "../safety";
+import { BONUS_STATIONS, HABIT_STATION, PARTNER_STEPS, partnerSteps, STOPS, STOPS_COPY } from "../stops";
 
 const strings = (value: unknown): string[] => {
   if (typeof value === "string") return [value];
@@ -25,14 +25,25 @@ describe("the 7-stop map", () => {
   });
 
   it("shows the one safety rule wherever a team meets someone, and never sends anyone to a stranger", () => {
-    for (const stop of STOPS.slice(0, 6)) expect(stop.care).toEqual(expect.arrayContaining([...WHO_TO_MEET]));
-    expect(strings([STOPS, STOPS_COPY]).join(" ")).not.toMatch(/คนที่ไม่รู้จัก|คนแปลกหน้า/);
+    for (const stop of STOPS.slice(0, 6)) expect(stop.care).toEqual([...WHO_TO_MEET, ...AT_A_PLACE]);
+    expect(strings([STOPS, STOPS_COPY, PARTNER_STEPS]).join(" ")).not.toMatch(/คนที่ไม่รู้จัก|คนแปลกหน้า/);
   });
 
-  it("asks permission and keeps names off the board at stop 1", () => {
-    const care = (STOPS[0].care ?? []).join(" ");
-    expect(care).toContain("ขอเขาก่อน");
-    expect(care).toContain("ไม่ใส่ชื่อจริง");
+  it("keeps visits locked until a named adult has checked the place", () => {
+    expect(AT_A_PLACE[0]).toContain(CHECKER);
+    expect(STOPS_COPY.partner.locked.title).toContain(CHECKER);
+    expect(STOPS[1].checks[0]).toContain("พี่ตรวจที่นั้นแล้ว");
+  });
+
+  it("never says pilot, and calls a place a partner only from stop 3 on", () => {
+    expect(strings([STOPS, STOPS_COPY, PARTNER_STEPS]).join(" ")).not.toMatch(/pilot|ไพล็อต/i);
+    for (const stop of STOPS) expect(stop.say).not.toContain("พาร์ตเนอร์");
+    expect(PARTNER_STEPS.find((step) => step.label === "พาร์ตเนอร์")?.stop).toBe(3);
+  });
+
+  it("counts the steps to a partner, and holds nothing against a team without one", () => {
+    expect([1, 2, 3, 4, 5, 6, 7].map((stop) => partnerSteps(stop, true))).toEqual([0, 1, 2, 3, 3, 4, 5]);
+    expect(partnerSteps(7, false)).toBe(2);
   });
 
   it("links only to lessons we really have", () => {

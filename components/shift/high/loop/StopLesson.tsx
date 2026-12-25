@@ -4,7 +4,7 @@ import Link from "next/link";
 
 import m from "@/components/shift/high/map/map.module.css";
 import { STOP_GUIDES } from "@/lib/content/shift-high/stop-guide";
-import { lessonHref, STOPS, STOPS_COPY } from "@/lib/content/shift-high/stops";
+import { lessonHref, SAFETY_FIRST, STOPS, STOPS_COPY } from "@/lib/content/shift-high/stops";
 import { focusOf, repairOf, workStop } from "@/lib/shift-high/loop";
 import { LOOP_ROUTES } from "@/lib/shift-high/loopRoutes";
 
@@ -19,20 +19,27 @@ export function StopLesson({ n }: { n: number }) {
   const stop = STOPS[n - 1];
   const { lesson } = STOP_GUIDES[n];
   const repair = n === workStop(team) ? repairOf(team) : null;
+  // The one thing agreed with a mentor goes before the stop's own first step.
+  const own = team.focus !== null && n === workStop(team);
+  // A visit waits until staff have checked the place.
+  const locked = n === 2 && team.place !== null && !team.place.checked;
   const lessons = stop.lessons ?? (lesson ? [lesson] : []);
   return (
     <div className={s.form}>
       <Back href={LOOP_ROUTES.team}>หน้าทีม</Back>
       <p className={s.soft}>{`สถานี ${n} จาก ${STOPS.length}`}</p>
       <h1 className={m.title}>{stop.question}</h1>
-      <p className={s.doNow}>{n === workStop(team) ? focusOf(team) : stop.seed.now}</p>
+      <p className={s.doNow}>
+        <small>{own ? "ทำสิ่งนี้ก่อน" : STOPS_COPY.first}</small>
+        {own ? focusOf(team) : stop.seed.now}
+      </p>
       <Link className={s.main} href={LOOP_ROUTES.board(n)}>
         เปิดบอร์ดของทีม
       </Link>
       <p className={s.under}>{STOPS_COPY.board.forms}</p>
 
       {stop.care && (
-        <details className={s.fold} open={n === 1}>
+        <details className={s.fold} open={SAFETY_FIRST.includes(n)}>
           <summary>ก่อนไปเจอใคร</summary>
           <ul className={s.list}>
             {stop.care.map((line) => (
@@ -68,6 +75,24 @@ export function StopLesson({ n }: { n: number }) {
         <OwnTask n={n} />
       )}
 
+      <section className={s.step}>
+        <h2>{locked ? STOPS_COPY.partner.locked.title : STOPS_COPY.say.label}</h2>
+        {locked ? (
+          <p>{STOPS_COPY.partner.locked.text}</p>
+        ) : (
+          <>
+            <p className={s.quote}>“{stop.say}”</p>
+            <p className={s.quote}>“{STOPS_COPY.say.free}”</p>
+          </>
+        )}
+      </section>
+
+      <section className={s.step}>
+        <h2>{STOPS_COPY.next.label}</h2>
+        <p>{stop.seed.next}</p>
+        <p>{`${STOPS_COPY.next.asks}: ${stop.asks}`}</p>
+      </section>
+
       {stop.how && (
         <section className={s.step}>
           <h2>{stop.how.label}</h2>
@@ -96,7 +121,7 @@ export function StopLesson({ n }: { n: number }) {
         </section>
       )}
 
-      <StopHelp n={n} goal={team.goal} />
+      <StopHelp n={n} hint={stop.stuck} goal={team.goal} />
     </div>
   );
 }
@@ -104,10 +129,8 @@ export function StopLesson({ n }: { n: number }) {
 /** What the stop asks of a team doing it for the first time. */
 function OwnTask({ n }: { n: number }) {
   const { checks, honest } = STOPS[n - 1];
-  const { activity } = STOP_GUIDES[n];
   return (
-    <>
-      <section className={s.step}>
+    <section className={s.step}>
         <h2>ผ่านสถานีนี้เมื่อ</h2>
         <ul className={s.list}>
           {checks.map((check) => (
@@ -115,16 +138,6 @@ function OwnTask({ n }: { n: number }) {
           ))}
         </ul>
         {honest && <p>{honest}</p>}
-      </section>
-      <section className={s.step}>
-        <h2>{`ทำด้วยกัน ${activity.minutes} นาที`}</h2>
-        <p className={s.strong}>{activity.title}</p>
-        <ol className={s.list}>
-          {activity.steps.map((step) => (
-            <li key={step}>{step}</li>
-          ))}
-        </ol>
-      </section>
-    </>
+    </section>
   );
 }

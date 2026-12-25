@@ -28,7 +28,7 @@ function MyNote() {
 /** One note per member, side by side. Nobody's is hidden from the rest of the team. */
 function MemberNotes({ stop, view }: { stop: number; view: StopView }) {
   const work = workAt(view, stop);
-  const minds = mindsAt(stop, work);
+  const minds = mindsAt(stop, work, view.place === null);
   return (
     <div className={s.minds}>
       <h3>{NOTE.ask}</h3>
@@ -38,9 +38,9 @@ function MemberNotes({ stop, view }: { stop: number; view: StopView }) {
           return (
             <p key={member} className={s.mind}>
               <b>{`เพื่อน ${member}`}</b>
-              {`ตอนแรก ${mind.first}`}
+              {`${NOTE.first} ${mind.first}`}
               <br />
-              {`ตอนนี้ ${mind.now ?? NOTE.same}`}
+              {`${NOTE.now} ${mind.now ?? NOTE.same}`}
             </p>
           );
         }
@@ -63,7 +63,7 @@ function Neighbour({ stop, view }: { stop: number; view: StopView }) {
   return (
     <Link className={s.neighbour} href={boardHref(view, stop)} aria-label={`ไปที่พื้นที่สถานี ${stop}`}>
       <span className={s.areaName}>{`${stop}. ${found.question}`}</span>
-      <StopArea stop={stop} work={workAt(view, stop)} canvas={view.canvas === stop} />
+      <StopArea stop={stop} work={workAt(view, stop)} solo={view.place === null} canvas={view.canvas === stop} />
     </Link>
   );
 }
@@ -71,7 +71,7 @@ function Neighbour({ stop, view }: { stop: number; view: StopView }) {
 /** The live board's answer bar, acted out: the loop draws itself here, on the real board the team draws it. */
 function AnswerBar({ stop, view, looped, onLoop }: { stop: number; view: StopView; looped: boolean; onLoop: (on: boolean) => void }) {
   const work = workAt(view, stop);
-  const count = piecesAt(stop, work).length + mindsAt(stop, work).length;
+  const count = piecesAt(stop, work, view.place === null).length + mindsAt(stop, work, view.place === null).length;
   const canSend = stop === view.station && work === "working";
   return (
     <div className={s.bar} role="status">
@@ -125,7 +125,7 @@ export function StopBoard({ stop, view }: { stop: number; view: StopView }) {
         <section className={s.here} aria-label={`พื้นที่สถานี ${stop}`}>
           <h1 className={s.areaName}>{`${stop}. ${STOPS[stop - 1].question}`}</h1>
           <div className={s.frame} data-looped={looped || work === "sent" ? "true" : "false"}>
-            <StopArea stop={stop} work={work} canvas={hasCanvas} />
+            <StopArea stop={stop} work={work} solo={view.place === null} canvas={hasCanvas} />
             <MemberNotes stop={stop} view={view} />
           </div>
           <Link className={s.canvasToggle} href={boardHref({ ...view, canvas: hasCanvas ? null : stop }, stop)} scroll={false}>

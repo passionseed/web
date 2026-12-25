@@ -61,7 +61,7 @@ function missingIn(team: LoopTeam, draft: Draft): Missing {
   if (wasTried(draft) && !cleanLine(draft.happened, LINE_MAX)) missing.happened = "เล่าสั้นๆ ว่าคนที่ลองทำหรือพูดอะไร";
   if (draft.block && lacksEvidence(draft.block)) missing.block = NEEDS_EVIDENCE;
   if (draft.picked.length === 0) missing.picked = "เลือกงานบนบอร์ดอย่างน้อย 1 ชิ้น";
-  if (!cleanLine(draft.changed, LINE_MAX)) missing.changed = "ถ้าไม่ได้เปลี่ยนใจ เขียนว่าอะไรยืนยันความคิดเดิม";
+  if (!cleanLine(draft.changed, LINE_MAX)) missing.changed = "ถ้าตรงกับที่เดา เขียนว่าเห็นอะไรถึงรู้";
   return missing;
 }
 
@@ -69,7 +69,7 @@ function missingIn(team: LoopTeam, draft: Draft): Missing {
 export function SendWork() {
   const { mine: team, board, update } = useLoop();
   const router = useRouter();
-  const [draft, setDraft] = useDraft<Draft>(`send:${team.sends.length}`, EMPTY);
+  const [draft, setDraft] = useDraft<Draft>(`send:${team.id}:${team.sends.length}`, EMPTY);
   const [checking, setChecking] = useState(false);
   const block = team.focus?.block ? blockById(team.focus.block) : null;
 
@@ -223,7 +223,7 @@ function SendForm({ team, block, draft, setDraft, onReady }: FormProps) {
       {/* Asked afresh each time and never filled in for them: the mentor reads the answers side by side. DRAFT */}
       <label className={s.step} data-missing={missing.forWho && ""}>
         <span className={s.stepTitle}>งานนี้ทำให้ใคร</span>
-        <span className={s.soft}>เช่น แม่ค้าที่ขายคนเดียว ตอบแชตลูกค้าไม่ทันตอนเที่ยง</span>
+        <span className={s.soft}>เช่น แม่ค้าในโรงเรียนที่ขายคนเดียว ตอบแชตลูกค้าไม่ทันตอนเที่ยง</span>
         <textarea value={draft.forWho} rows={2} maxLength={LINE_MAX} onChange={(e) => setDraft({ forWho: e.target.value })} />
         <Gap>{missing.forWho}</Gap>
       </label>

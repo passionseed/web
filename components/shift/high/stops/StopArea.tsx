@@ -32,8 +32,8 @@ function PieceArt({ piece: { kind, x, y, width, height } }: { piece: Piece }) {
  * A stop's area on the team's board, as a picture: what teammates put there, each with its owner's
  * letter, the loop drawn round what was sent, and the optional canvas under it. The map's panel and the made-up board draw the same one.
  */
-export function StopArea({ stop, work, canvas }: { stop: number; work: Work; canvas: boolean }) {
-  const pieces = piecesAt(stop, work);
+export function StopArea({ stop, work, solo, canvas }: { stop: number; work: Work; /** The team without a partner. */ solo: boolean; canvas: boolean }) {
+  const pieces = piecesAt(stop, work, solo);
   const height = PIECES_HEIGHT + (canvas ? CANVAS.height + 14 : 0);
   return (
     <>

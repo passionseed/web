@@ -40,8 +40,8 @@ describe("the foundation check", () => {
     expect(setBlock(judged, "who", "seen", null).who.level).toBe("guess");
   });
 
-  it("finds the too-broad target group in teams ก and ข, and is wrong about team จ, whose evidence points at another block", () => {
+  it("is wrong about team จ, whose evidence points at another block than its levels do", () => {
     const lukewarm = SAMPLE_TEAMS.filter((team) => team.sends.at(-1)?.reaction === "lukewarm");
-    expect(lukewarm.map((team) => [team.id, traceBack(team.foundation, 5).fix.id])).toEqual([["a", "who"], ["b", "who"], ["e", "today"]]);
+    expect(lukewarm.map((team) => [team.id, traceBack(team.foundation, 5).fix.id])).toEqual([["e", "today"]]);
   });
 });

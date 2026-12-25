@@ -4,16 +4,33 @@
  * settings, so going to the board and back keeps the state. Nothing is saved anywhere.
  */
 
+import type { Place } from "@/lib/content/shift-high/stops";
+
 /** How far the made-up team's work for its current stop has come. */
 export type Work = "empty" | "working" | "sent";
 
 export const WORKS: readonly Work[] = ["empty", "working", "sent"];
 
+/** base: about to win its partner. green: at the end. solo: past stop 3 without one. wait: its place is not checked yet. */
+export type Team = "base" | "green" | "solo" | "wait";
+const TEAMS: readonly Team[] = ["base", "green", "solo", "wait"];
+const PLACE = "ห้องสมุดโรงเรียนสมมติ";
+const SAMPLES: Record<Team, { station: number; place: Place | null }> = {
+  base: { station: 3, place: { name: PLACE, checked: true } },
+  green: { station: 7, place: { name: PLACE, checked: true } },
+  solo: { station: 4, place: null },
+  wait: { station: 2, place: { name: PLACE, checked: false } },
+};
+
 export type StopView = {
   /** The stop the made-up team is at. */
   station: number;
-  /** Someone came back to the made-up team's product by themselves. */
+  /** The made-up team's partner used it without a reminder. */
   green: boolean;
+  /** The place the made-up team works with. Null: none yet. */
+  place: Place | null;
+  /** Which made-up team, as the address names it. */
+  team: Team;
   work: Work;
   /** The stop whose optional canvas is on the board. */
   canvas: number | null;
@@ -31,11 +48,15 @@ function readStop(value: Params[string]): number | null {
 }
 
 export function readView(params: Params): StopView {
-  const green = params.team === "green";
+  const team = TEAMS.find((one) => one === params.team) ?? "base";
+  const { station, place } = SAMPLES[team];
+  const green = team === "green";
   return {
-    station: green ? 7 : 3,
+    team,
+    station,
+    place,
     green,
-    work: WORKS.find((work) => work === params.work) ?? (green ? "empty" : "working"),
+    work: WORKS.find((work) => work === params.work) ?? (team === "base" ? "working" : "empty"),
     canvas: readStop(params.canvas),
     stop: readStop(params.stop),
   };
@@ -43,7 +64,7 @@ export function readView(params: Params): StopView {
 
 function href(path: string, view: StopView): string {
   const query = new URLSearchParams();
-  if (view.green) query.set("team", "green");
+  if (view.team !== "base") query.set("team", view.team);
   query.set("work", view.work);
   if (view.canvas) query.set("canvas", String(view.canvas));
   if (view.stop) query.set("stop", String(view.stop));

@@ -7,7 +7,7 @@ import m from "@/components/shift/high/map/map.module.css";
 import { REACTION_COPY } from "@/lib/content/shift-high/blocks";
 import { ONE_STUDENT } from "@/lib/content/shift-high/safety";
 import { TALK_GUIDE } from "@/lib/content/shift-high/stop-guide";
-import { STOPS, STOPS_COPY } from "@/lib/content/shift-high/stops";
+import { PARTNER_STEPS, partnerSteps, STOPS, STOPS_COPY } from "@/lib/content/shift-high/stops";
 import { dayLabel, type Done, lastNote, lastSend, LAST_STOP, type LoopTeam, type Note, type Send, slotLabel } from "@/lib/shift-high/loop";
 import { LOOP_ROUTES } from "@/lib/shift-high/loopRoutes";
 
@@ -108,6 +108,14 @@ function need(team: LoopTeam, send: Send | undefined): string {
   return send?.status === "waiting" ? "ให้พี่ดูว่าผ่านสถานีสุดท้ายไหม" : "ทีมไม่ได้ขออะไรเป็นพิเศษ";
 }
 
+/** Who works with the team, and how far they have come together. */
+function partnerLine({ place, stop }: LoopTeam): string {
+  if (!place) return "ยังไม่มี ไปต่อได้ตามปกติ";
+  if (!place.checked) return `${place.name} · ${STOPS_COPY.partner.locked.title}`;
+  const made = PARTNER_STEPS[partnerSteps(stop, true) - 1];
+  return made ? `${place.name} · ถึงขั้น${made.label}แล้ว` : place.name;
+}
+
 /** What the team asked for, where it is and whether the last one thing was done. */
 function Summary({ team, send }: { team: LoopTeam; send?: Send }) {
   return (
@@ -122,6 +130,10 @@ function Summary({ team, send }: { team: LoopTeam; send?: Send }) {
           {`สถานี ${team.stop} จาก ${LAST_STOP} · ${STOPS[team.stop - 1].question}`}
           {send && send.stop !== team.stop && ` (งานที่ส่งเป็นของสถานี ${send.stop})`}
         </dd>
+      </div>
+      <div>
+        <dt>พาร์ตเนอร์</dt>
+        <dd>{partnerLine(team)}</dd>
       </div>
       <div>
         <dt>สิ่งที่ตกลงกันครั้งก่อน</dt>

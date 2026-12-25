@@ -4,7 +4,7 @@ import { Body, BodyDefs } from "@/components/shift/high/map/Bodies";
 import sky from "@/components/shift/high/map/sky.module.css";
 import { SkyDock } from "@/components/shift/high/map/SkyShip";
 import { wrapText } from "@/components/shift/high/map/text";
-import { GREEN_STOP, STOPS, STOPS_COPY } from "@/lib/content/shift-high/stops";
+import { GREEN_STOP, type Stop, STOPS, STOPS_COPY } from "@/lib/content/shift-high/stops";
 import { bodyOf } from "@/lib/shift-high/bodies";
 import { layoutSky } from "@/lib/shift-high/sky";
 
@@ -28,22 +28,31 @@ export function stopState(n: number, station: number): StopState {
   return n === station ? "here" : "ahead";
 }
 
-export const STATE_LABEL: Record<StopState, string> = {
+const STATE_LABEL: Record<StopState, string> = {
   passed: "ผ่านแล้ว",
   here: "ทีมอยู่ตรงนี้",
   ahead: "ยังไม่ถึง",
 };
 
+/** In the map's own words: how far the team has come with its partner. Without one, stop 3 is simply passed. */
+export function stopLabel(stop: Stop, station: number, partner: boolean): string {
+  const state = stopState(stop.n, station);
+  if (state === "passed") return partner || stop.n !== 3 ? stop.done : STATE_LABEL.passed;
+  return (state === "ahead" && stop.ahead) || STATE_LABEL[state];
+}
+
 type Props = {
   station: number;
   green: boolean;
+  /** Whether the team has a partner. */
+  partner: boolean;
   team: string;
   selected: number | null;
   onSelect: (n: number) => void;
 };
 
 /** The way through the 7 stops: each planet, its question, whether it is passed, and the team's ship. */
-export function StopsScene({ station, green, team, selected, onSelect }: Props) {
+export function StopsScene({ station, green, partner, team, selected, onSelect }: Props) {
   const onKey = (n: number) => (e: KeyboardEvent) => {
     if (e.key !== "Enter" && e.key !== " ") return;
     e.preventDefault();
@@ -58,7 +67,7 @@ export function StopsScene({ station, green, team, selected, onSelect }: Props) 
         const body = bodyOf(p.n);
         const state = stopState(p.n, station);
         const earned = green && p.n === GREEN_STOP;
-        const status = earned ? STOPS_COPY.green.earned : STATE_LABEL[state];
+        const status = earned ? STOPS_COPY.green.earned : stopLabel(stop, station, partner);
         const lines = wrapText(stop.question, LINE_MAX);
         const top = p.label.y - 8 - ((lines.length - 1) * LINE_H) / 2;
         const badge = { x: p.x - p.r * 0.72 - 5, y: p.y + p.r * 0.72 + 5 };

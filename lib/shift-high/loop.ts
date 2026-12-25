@@ -4,7 +4,7 @@
  * docs/features/shift-high-loop.md.
  */
 import { type Block, blockById, type BlockId } from "@/lib/content/shift-high/blocks";
-import { STOPS } from "@/lib/content/shift-high/stops";
+import { type Place, STOPS } from "@/lib/content/shift-high/stops";
 
 import { type Foundation, judgeBlock, riskiest, traceBack, type Verdict } from "./foundation";
 import type { LassoElement } from "./teams";
@@ -91,6 +91,8 @@ export type LoopTeam = {
   id: string;
   name: string;
   goal: string;
+  /** The real place that works with the team. Null: not found yet, which never stops a team. */
+  place: Place | null;
   /** Null until there is something to open. */
   product: Product | null;
   /** First names only: students are minors. */

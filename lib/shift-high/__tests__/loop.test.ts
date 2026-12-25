@@ -5,7 +5,7 @@ import { LESSONS } from "@/lib/elemental/web/lessons";
 
 import { foundation } from "../foundation";
 import { APPROVAL_STOPS, focusOf, hasNewWork, type LoopTeam, mentorQueue, nextStep, openSlots, outcomeOf, sendWork, type Slot, workStop, weakPoint, writeNote } from "../loop";
-import { SAMPLE_BOARD, SAMPLE_NOW, SAMPLE_TEAMS } from "../loopSample";
+import { MY_TEAMS, SAMPLE_BOARDS, SAMPLE_NOW, SAMPLE_TEAMS } from "../loopSample";
 import { stopCoachPrompt } from "../stopCoach";
 
 const at = "2027-01-21T17:00:00+07:00";
@@ -13,6 +13,13 @@ const later = "2027-01-22T20:00:00+07:00";
 const [sample] = SAMPLE_TEAMS;
 const work = { work: ["ภาพร่าง"], board: [], changed: "x", help: null, answer: null, reaction: "none" as const, happened: null, forWho: "x", done: "yes" as const };
 const lines = { mentor: "พี่", saw: "a", unseen: "b", question: "c", oneThing: "d", when: "วันเสาร์", block: null, seen: null, green: false, verdicts: {} };
+/** Went back from stop 6 to a block a mentor questioned. */
+const repairing: LoopTeam = {
+  ...sample,
+  stop: 6,
+  focus: { text: "คุยเพิ่ม 2 คน", when: null, by: "note", block: "who" },
+  foundation: foundation({ who: { level: "heard", evidence: { text: "5 คน", item: null }, verdict: { kind: "questioned", why: "กว้างไป", mentor: "พี่", at } } }),
+};
 const team = (part: Partial<LoopTeam>): LoopTeam => ({ ...sample, stop: 3, sends: [], notes: [], focus: null, foundation: foundation(), ...part });
 
 describe("sending work", () => {
@@ -27,18 +34,18 @@ describe("sending work", () => {
   });
 
   it("keeps the ship where it is when the team goes back to fix a block, and keeps all earlier work", () => {
-    expect(workStop(sample)).toBe(1);
-    const sent = sendWork(sample, work, at);
-    expect(sent.stop).toBe(sample.stop);
-    expect(sent.sends).toHaveLength(sample.sends.length + 1);
+    expect(workStop(repairing)).toBe(1);
+    const sent = sendWork(repairing, work, at);
+    expect(sent.stop).toBe(repairing.stop);
+    expect(sent.sends).toHaveLength(repairing.sends.length + 1);
     expect(sent.sends.at(-1)).toMatchObject({ stop: 1, block: "who", status: "sent" });
   });
 
   it("keeps an agreed repair as the one thing through sending and booking, until a mentor's note", () => {
-    const sent = sendWork(sample, work, at);
+    const sent = sendWork(repairing, work, at);
     const booked: LoopTeam = { ...sent, talk: { at: later, kind: "evening", mentorId: "big" } };
     for (const now of [sent, booked]) {
-      expect(focusOf(now)).toBe(focusOf(sample));
+      expect(focusOf(now)).toBe(focusOf(repairing));
       expect(weakPoint(now).block.id).toBe("who");
     }
     expect(focusOf(writeNote(booked, lines, later))).toBe("d");
@@ -73,7 +80,7 @@ describe("a mentor's note", () => {
 });
 
 it("has something to send only once the board has a note no mentor was sent", () => {
-  const [item] = SAMPLE_BOARD;
+  const [item] = SAMPLE_BOARDS.a;
   const added = { ...item, id: "new-0" };
   expect(hasNewWork(sample, [])).toBe(false);
   expect(hasNewWork(sample, [added])).toBe(true);
@@ -111,12 +118,15 @@ describe("booking", () => {
 });
 
 it("queues stuck teams, then talks, then unanswered work, and leaves out the rest", () => {
-  expect(mentorQueue(SAMPLE_TEAMS).map((t) => t.id)).toEqual(["c", "b", "e", "f", "d"]);
+  expect(mentorQueue(SAMPLE_TEAMS).map((t) => t.id)).toEqual(["c", "e", "f", "d"]);
 });
 
 it("points the sample's evidence at pieces that are on the board", () => {
-  const ids = new Set<string | null>([null, ...SAMPLE_BOARD.map((item) => item.id)]);
-  for (const state of Object.values(sample.foundation)) expect(ids.has(state.evidence?.item ?? null)).toBe(true);
+  for (const { id } of MY_TEAMS) {
+    const ids = new Set<string | null>([null, ...(SAMPLE_BOARDS[id] ?? []).map((item) => item.id)]);
+    const own = SAMPLE_TEAMS.find((one) => one.id === id)!;
+    for (const state of Object.values(own.foundation)) expect(ids.has(state.evidence?.item ?? null)).toBe(true);
+  }
 });
 
 describe("the curriculum", () => {

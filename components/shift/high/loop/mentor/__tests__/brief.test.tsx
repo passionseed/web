@@ -24,8 +24,8 @@ beforeAll(() => {
 
 describe("the mentor's brief", () => {
   it("traces a poor reaction from the product down to the weak root", () => {
-    const { block, path } = weakPoint(teamOf("b"));
-    expect(block.id).toBe("who");
+    const { block, path } = weakPoint(teamOf("e"));
+    expect(block.id).toBe("today");
     expect(path?.map((step) => step.id)).toEqual(["used", "works", "promise", "today", "problem", "who"]);
   });
 
@@ -77,7 +77,7 @@ describe("the mentor's brief", () => {
   });
 
   it("offers the picked block's small test beside the field, and leaves the choice empty", () => {
-    open("b");
+    open("e");
     fireEvent.click(screen.getByRole("radio", { name: /กลับมาใช้เอง/ }));
     expect(screen.getByText(`ถ้าทีมนึกไม่ออก เสนอได้: ${blockById("back").test}`)).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: /สิ่งเดียวที่ทีมเลือกทำ/ })).toHaveValue("");

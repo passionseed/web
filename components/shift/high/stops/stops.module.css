@@ -4,7 +4,7 @@
 /* Lighter than the shared soft grey, which falls under 4.5:1 on the bright blue at the top. */
 .sample { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; margin: 0 0 14px; color: #dfe4fb; font-size: 14px; }
 .sample p { margin: 0; }
-.sample nav { display: flex; gap: 14px; }
+.sample nav { display: flex; flex-wrap: wrap; gap: 0 14px; }
 .sample a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; text-decoration: underline; text-decoration-color: rgba(255, 255, 255, 0.35);
   text-underline-offset: 5px; transition: transform 0.1s; }
 .sample a:active { transform: scale(0.96); }
@@ -23,6 +23,8 @@
 .now button { width: 100%; min-height: 50px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--navy); color: #fff; font: inherit; font-weight: 600;
   cursor: pointer; transition: transform 0.1s, background 0.15s; }
 .now button:active { transform: scale(0.97); background: #0a34f2; }
+
+.partner { margin: 22px 0 10px; }
 
 /* The weekly loop: one plain row right under the card. */
 .loop { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; max-width: 560px; min-height: 64px;
@@ -68,6 +70,7 @@
 
 /* In the sheet. */
 .doNow { margin: 2px 14px 16px; font-size: 18px; font-weight: 500; line-height: 1.6; }
+.doNow small { display: block; color: var(--soft); font-size: 14px; }
 .door { margin: 0 0 4px; }
 .picture { display: block; margin-top: 14px; overflow: hidden; border-radius: 16px; background: #ecebe7; transition: transform 0.15s; }
 .picture:active { transform: scale(0.985); }

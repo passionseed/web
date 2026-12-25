@@ -8,6 +8,7 @@ import m from "@/components/shift/high/map/map.module.css";
 import { Flight } from "@/components/shift/high/team/Flight";
 import t from "@/components/shift/high/team/team.module.css";
 import type { Block } from "@/lib/content/shift-high/blocks";
+import { PartnerTrail } from "@/components/shift/high/stops/PartnerTrail";
 import { STOPS, STOPS_COPY } from "@/lib/content/shift-high/stops";
 import { focusOf, hasNewWork, lastNote, lastSend, LAST_STOP, LINE_MAX, type LoopTeam, nextStep, repairOf, slotLabel, workStop } from "@/lib/shift-high/loop";
 import { rocketColors } from "@/lib/shift-high/rocket";
@@ -29,7 +30,10 @@ export function TeamHome() {
       <p className={s.goal}>{team.goal}</p>
       <div className={s.lead}>
         <NowCard key={`${team.stop}-${team.sends.length}-${team.notes.length}`} team={team} />
-        <RiskiestBlock team={team} />
+        <div className={s.why}>
+          <PartnerTrail stop={team.stop} place={team.place} />
+          <RiskiestBlock team={team} />
+        </div>
       </div>
 
       <div className={s.flight}>
