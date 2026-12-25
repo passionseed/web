@@ -7,6 +7,7 @@ import { toast } from "sonner";
 
 import { stationByN } from "@/lib/content/shift-high";
 import { PlanetIcon } from "@/components/shift/high/map/PlanetIcon";
+import { isBlankCanvas } from "@/lib/shift-high/stopCanvas";
 import { answerTarget, lassoPick, withCompanions, type LassoElement, type Point } from "@/lib/shift-high/teams";
 import type { BoardTeam } from "@/lib/supabase/shift-high-teams";
 
@@ -23,6 +24,9 @@ import { boardApi } from "../useWhiteboardSync";
  * Thai copy is a DRAFT for Big.
  */
 
+/** Which stop of the 7-stop map this board is trying out, and the page to go back to. */
+export type TrialStop = { n: number; question: string; back: string };
+
 type Mode = "idle" | "lasso" | "confirm";
 
 /** Screen to scene: a scene point is drawn at ((x + scrollX) * zoom + offsetLeft). */
@@ -38,11 +42,14 @@ export function TeamAnswerBar({
   boardId,
   initial,
   saveNow,
+  stop,
 }: {
   api: ExcalidrawImperativeAPI;
   boardId: string;
   initial: BoardTeam;
   saveNow: () => Promise<boolean>;
+  /** The stop trial only (lib/shift-high/stopTrial.ts): the bar speaks of this stop instead of the station it saves under. */
+  stop?: TrialStop | null;
 }) {
   const [team, setTeam] = useState(initial);
   const [mode, setMode] = useState<Mode>("idle");
@@ -62,8 +69,9 @@ export function TeamAnswerBar({
   const tick = useViewportTick(api, { selection: mode === "confirm" });
 
   // The station the bar works on: the ship's, or one ahead while that one waits for a mentor.
-  const { target, ahead } = answerTarget(team);
-  const station = stationByN(target);
+  const { target, ahead } = stop ? { target: team.station, ahead: false } : answerTarget(team);
+  const question = stop ? stop.question : stationByN(target)?.question;
+  const label = (n: number) => stop?.n ?? n;
   const targetAnswer = ahead ? team.ahead : team.current;
   const waiting = targetAnswer?.status === "pending";
   // Sent back always shows first (answerTarget keeps the bar on that station).
@@ -94,6 +102,9 @@ export function TeamAnswerBar({
     // `tick` changes with every selection change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [api, mode, tick]);
+
+  // A stop's blank canvas goes along with the answer, but is not an answer by itself.
+  const count = stop ? lassoElements(api).filter((el) => picked.has(el.id) && !isBlankCanvas(el)).length : picked.size;
 
   const cancel = useCallback(() => {
     setMode("idle");
@@ -158,7 +169,7 @@ export function TeamAnswerBar({
   };
 
   const send = async () => {
-    if (picked.size === 0 || sending) return;
+    if (count === 0 || sending) return;
     setSending(true);
     try {
       // Pictures in the answer must reach the board's files before a mentor opens it.
@@ -219,19 +230,25 @@ export function TeamAnswerBar({
         >
           {mode === "idle" && (
             <>
-              <PlanetIcon station={target} size={22} className="shrink-0" />
+              <PlanetIcon station={label(target)} size={22} className="shrink-0" />
               <span className="min-w-0 truncate">
-                <b>สถานี {target}</b>
-                {station && <span className="wb-quest-soft"> · {station.question}</span>}
+                <b>สถานี {label(target)}</b>
+                {question && <span className="wb-quest-soft"> · {question}</span>}
               </span>
-              <button
-                type="button"
-                onClick={() => setDrawer(true)}
-                aria-expanded={drawer}
-                className="wb-quest-option shrink-0 rounded-full px-2 py-1 text-xs"
-              >
-                ดูเพิ่ม
-              </button>
+              {stop ? (
+                <a href={stop.back} className="wb-quest-option shrink-0 rounded-full px-2 py-1 text-xs">
+                  ดูสถานี
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setDrawer(true)}
+                  aria-expanded={drawer}
+                  className="wb-quest-option shrink-0 rounded-full px-2 py-1 text-xs"
+                >
+                  ดูเพิ่ม
+                </button>
+              )}
               {ahead && (
                 // Working ahead: the waiting answer can still be updated from its chip.
                 <button
@@ -269,22 +286,22 @@ export function TeamAnswerBar({
           {mode === "lasso" && (
             <>
               <Lasso className="h-4 w-4 shrink-0 text-emerald-600" aria-hidden />
-              <span className="min-w-0 truncate">{adding.current ? "วาดวงรอบชิ้นที่จะเพิ่ม" : `วาดวงล้อมคำตอบสถานี ${sendStation}`}</span>
+              <span className="min-w-0 truncate">{adding.current ? "วาดวงรอบชิ้นที่จะเพิ่ม" : `วาดวงล้อมคำตอบสถานี ${label(sendStation)}`}</span>
               <CancelButton onClick={cancel} />
             </>
           )}
           {mode === "confirm" && (
             <>
               <span className="min-w-0 truncate">
-                {picked.size === 0 ? (
+                {count === 0 ? (
                   "ยังไม่ได้เลือกอะไร"
                 ) : updating ? (
                   <>
-                    อัปเดต <b>{picked.size} ชิ้น</b> · สถานี {sendStation}
+                    อัปเดต <b>{count} ชิ้น</b> · สถานี {label(sendStation)}
                   </>
                 ) : (
                   <>
-                    ส่ง <b>{picked.size} ชิ้น</b> เป็นคำตอบสถานี {sendStation}
+                    ส่ง <b>{count} ชิ้น</b> เป็นคำตอบสถานี {label(sendStation)}
                     {waiting && <span className="wb-quest-soft"> แทนอันที่รอตรวจ</span>}
                   </>
                 )}
@@ -302,7 +319,7 @@ export function TeamAnswerBar({
               <button
                 type="button"
                 onClick={() => void send()}
-                disabled={picked.size === 0 || sending}
+                disabled={count === 0 || sending}
                 className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-600 px-3 py-1 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
               >
                 <Send className="h-3.5 w-3.5" aria-hidden />

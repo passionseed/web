@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 
 import { TeamNotesUnreadDot } from "@/components/hackathon/elemental/team-notes/TeamNotesUnreadDot";
 import type { BoardTeam } from "@/lib/supabase/shift-high-teams";
+import type { TrialStop } from "./shift/TeamAnswerBar";
 import type { WhiteboardDetail } from "@/lib/supabase/whiteboards";
 
 // Excalidraw touches window on import, so it only loads in the browser.
@@ -24,6 +25,8 @@ export function WhiteboardRoom(props: {
   focusId?: string | null;
   /** Set on a SHIFT High team's board for its members: the lasso submit bar. */
   team?: BoardTeam | null;
+  /** The stop trial only: the stop the send bar speaks of. */
+  stop?: TrialStop | null;
 }) {
   return (
     <>
