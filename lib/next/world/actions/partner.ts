@@ -1,9 +1,11 @@
 import type { DayPart, Meet, Need, Problem, Project, Request, World } from "../../types";
+import { isUp } from "../../problems/hold";
 import { broughtBy, tipTargets } from "../../problems/tips";
 import { opensFor } from "../../proof";
 import { addDays, dayOf, daysBetween } from "../dates";
 import { addEvidence, emit, find, mustOwn, newId, plain, refuse, spend, typed, type Handlers } from "../define";
 import { lastHandover, openRequestOf, liveProjectOf, stageOf, isLive, trialEnd, trialIsOver, usesOn } from "../select";
+import { typedOnly } from "../ours";
 import { cleanText } from "../text";
 import { emptyToolState } from "../tools";
 
@@ -99,6 +101,11 @@ function announceOpened(world: World, project: Project, before: Set<string>): vo
   }
 }
 
+/** The sign goes up: now, or once our team has read a typed one. */
+export function announcePosted(world: World, problem: Problem): void {
+  emit(world, { kind: "posted", placeId: problem.placeId, personId: problem.ownerId, problemId: problem.id, line: problem.title });
+}
+
 export const partnerHandlers: Handlers<PartnerActions> = {
   postProblem(world, input, by) {
     const owner = find(world.people, by);
@@ -114,8 +121,10 @@ export const partnerHandlers: Handlers<PartnerActions> = {
       today: plain(input.today, 120), freeTimes: input.freeTimes.slice(0, 3), ownWords: typed(world, by, input.ownWords, 160),
       marks: [], needs: (input.needs ?? []).slice(0, 3), state: "open", tipId: tip?.id, postedAt: world.now,
     };
+    const typedWords = typedOnly([problem.title, problem.today]);
+    if (typedWords) problem.hold = { text: typedWords, byId: by, checked: false };
     world.problems.push(problem);
-    emit(world, { kind: "posted", placeId: problem.placeId, personId: by, problemId: id, line: problem.title });
+    if (isUp(problem)) announcePosted(world, problem);
     spend(world, 5);
     return id;
   },

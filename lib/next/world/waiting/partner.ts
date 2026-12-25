@@ -10,6 +10,7 @@ function ask(world: World, turn: Turn): Pick<Waiting, "id" | "line" | "button" |
     const { request } = turn;
     return { id: request.id, line: `${teamOf(world, request.teamId)?.name}ขอมาคุยด้วย`, button: "ดูว่าใครมา", since: request.check?.at ?? request.sentAt };
   }
+  if (turn.kind === "rewrite") return { id: "rewrite", line: "ทีมงานขอให้เขียนเรื่องนี้ใหม่", button: "เขียนใหม่", since: world.now };
   if (!("project" in turn)) return null;
   const { project } = turn;
   const name = teamOf(world, project.teamId)?.name ?? "ทีม";

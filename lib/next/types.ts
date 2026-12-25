@@ -113,6 +113,8 @@ export interface Problem {
   /** What they do about it today. */
   today: string;
   ownWords?: Words;
+  /** The title or "today" was typed. Not up in the town until our team has read it (problems/hold.ts). */
+  hold?: Words;
   /** When a team may come. Picked by the owner when they put it up. */
   freeTimes: DayPart[];
   /** Days the owner really counted: one number a day, and 0 is a real answer. No mark means not counted. */

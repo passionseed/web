@@ -6,6 +6,7 @@ import { box } from "../../world/sketch-shapes";
 import { waitingFor } from "../../world/waiting";
 import { askState } from "../askState";
 import { makerGuide } from "../guide";
+import { canSeeProblem } from "../hold";
 import { ownerMoves, turnFor } from "../turn";
 
 let world: World;
@@ -41,7 +42,7 @@ function toHandover(projectId: string) {
 beforeEach(() => {
   world = createWorld();
   problemId = act("nuan", "postProblem", {
-    kindId: "wrong-table", title: "จดออเดอร์ไม่ทัน", days: [1, 2, 3], timesPerDay: 3, minutesEach: 5, bahtEach: 0, today: "จำเอา", freeTimes: ["afternoon"],
+    kindId: "wrong-table", title: "จดออเดอร์ไม่ทัน ส่งผิดโต๊ะ", days: [1, 2, 3], timesPerDay: 3, minutesEach: 5, bahtEach: 0, today: "จำเอา ไม่ได้จด", freeTimes: ["afternoon"],
   });
 });
 
@@ -98,7 +99,7 @@ describe("the owner's one thing", () => {
     act("nuan", "decide", { projectId, choice: "stop", whyId: "no-time", why: "ไม่มีเวลา" });
     expect(turn()).toBe("stopped");
 
-    problemId = act("nuan", "postProblem", { kindId: "fake-slip", title: "เงินไม่เข้า", days: [1], timesPerDay: 1, minutesEach: 0, bahtEach: 100, today: "", freeTimes: ["morning"] });
+    problemId = act("nuan", "postProblem", { kindId: "fake-slip", title: "บอกว่าโอนแล้ว แต่เงินไม่เข้า", days: [1], timesPerDay: 1, minutesEach: 0, bahtEach: 100, today: "", freeTimes: ["morning"] });
     act("nuan", "takeDown", { problemId });
     expect(turn()).toBe("down");
     expect(seen("mind")).toBe("finished");
@@ -111,6 +112,47 @@ describe("the owner's one thing", () => {
       if (moves.length) expect(waiting?.id).not.toMatch(/^post-/);
       else expect(waiting?.id ?? "post-").toMatch(/^post-/);
     }
+  });
+});
+
+describe("words an owner typed", () => {
+  const postTyped = (over: Partial<Actions["postProblem"]> = {}) =>
+    (problemId = act("nuan", "postProblem", {
+      kindId: "other", title: "ลูกค้าลืมร่มทุกวันฝนตก", days: [1], timesPerDay: 1, minutesEach: 0, bahtEach: 0, today: "", freeTimes: ["morning"], ...over,
+    }));
+
+  it("stay with the owner and our team until พี่แนน has read them", () => {
+    postTyped();
+    expect(turn()).toBe("reading");
+    expect(canSeeProblem(world, problem(), "mind")).toBe(false);
+    expect(canSeeProblem(world, problem(), undefined)).toBe(false);
+    expect(canSeeProblem(world, problem(), "nuan") && canSeeProblem(world, problem(), "nan")).toBe(true);
+    expect(world.events.some((event) => event.line.includes("ร่ม"))).toBe(false);
+    expect(waitingFor(world, "mind")?.href).not.toContain(problemId);
+    expect(() => ask()).toThrow();
+    expect(waitingFor(world, "nan")?.id).toBe(`hold-${problemId}`);
+    act("nan", "checkWords", { ref: { in: "title", id: problemId }, answer: "pass" });
+    expect(turn()).toBe("open");
+    expect(seen("mind")).toBe("ask");
+  });
+
+  it("go back to the owner when our team doesn't pass them on", () => {
+    postTyped();
+    act("nan", "checkWords", { ref: { in: "title", id: problemId }, answer: "hide" });
+    expect(turn()).toBe("rewrite");
+    expect(waitingFor(world, "nuan")).toMatchObject({ line: expect.stringContaining("เขียน") });
+    expect(canSeeProblem(world, problem(), "mind")).toBe(false);
+    act("nuan", "takeDown", { problemId });
+    expect(waitingFor(world, "nan")).toBeUndefined();
+  });
+
+  it("are caught in a changed title and in a typed 'today' too", () => {
+    postTyped({ kindId: "wrong-table", title: "โทรหาป้า", today: "จำเอา ไม่ได้จด" });
+    expect(turn()).toBe("reading");
+    postTyped({ kindId: "wrong-table", title: "จดออเดอร์ไม่ทัน ส่งผิดโต๊ะ", today: "ให้หลานช่วย" });
+    expect(turn()).toBe("reading");
+    postTyped({ kindId: "wrong-table", title: "จดออเดอร์ไม่ทัน ส่งผิดโต๊ะ", today: "จำเอา ไม่ได้จด" });
+    expect(turn()).toBe("open");
   });
 });
 

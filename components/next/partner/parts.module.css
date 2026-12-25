@@ -37,6 +37,7 @@
 
 .partTitle,
 .legend {
+  margin: 0;
   font-size: 17px;
   font-weight: 600;
   line-height: 1.6;
@@ -77,6 +78,7 @@
   transform: scale(0.98);
 }
 
+.answer,
 .row span,
 .chip span {
   display: flex;
@@ -90,8 +92,18 @@
   transition: background-color 160ms linear, color 160ms linear;
 }
 
+.answer,
 .row span {
   padding: 12px 16px;
+}
+
+.answer {
+  width: 100%;
+  text-align: left;
+}
+
+.answer:active {
+  transform: scale(0.98);
 }
 
 .chip span {

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { Meet, Problem, Project, Sketch, Tool } from "@/lib/next/types";
 import { useWorld } from "@/lib/next/world/store";
@@ -10,6 +11,7 @@ import { readable, whyNotText } from "@/lib/next/world/text";
 import { meetChoices } from "@/lib/next/world/actions/partner";
 import { annoyance } from "@/lib/next/problems/content";
 import { DAYS_NEEDED, beforeAfter, markOn } from "@/lib/next/problems/count";
+import { EMPTY_DRAFT, saveDraft } from "@/lib/next/problems/draft";
 import { DECIDE_WHY, DECLINE_WHY, SKETCH_WHY, textOf, trialLines } from "@/lib/next/problems/reasons";
 import type { Turn } from "@/lib/next/problems/turn";
 import { cn } from "@/lib/utils";
@@ -19,7 +21,7 @@ import { NewLine } from "../proof/NewLine";
 import { CountDay } from "./CountDay";
 import { TellOwner } from "./Tips";
 import { UseToday } from "./UseToday";
-import { PRIMARY, QUIET, Choices, Lead, Missing, Primary, Quiet, Title, Trouble, WordsField } from "./parts";
+import { PRIMARY, QUIET, Answers, Choices, Lead, Missing, Primary, Quiet, Title, Trouble, WordsField } from "./parts";
 import styles from "./owner.module.css";
 
 type Of<Kind extends Turn["kind"]> = Extract<Turn, { kind: Kind }>;
@@ -91,8 +93,8 @@ export function AskedTurn({ turn, problem }: { turn: Of<"asked">; problem: Probl
       <Quiet aria-expanded={notNow} onClick={() => setNotNow(!notNow)}>ยังไม่สะดวก</Quiet>
       {notNow && (
         <div className={styles.reveal}>
-          <Choices legend="บอกได้ ไม่บอกก็ได้" value={null} options={DECLINE_WHY}
-            onChange={(id) => run("answerRequest", { requestId: request.id, answer: "no", reason: textOf(DECLINE_WHY, id) })} />
+          <Answers legend="บอกได้ ไม่บอกก็ได้" options={DECLINE_WHY}
+            onAnswer={(id) => run("answerRequest", { requestId: request.id, answer: "no", reason: textOf(DECLINE_WHY, id) })} />
         </div>
       )}
       <Lead>ไม่ตอบก็ไม่เป็นไร เลยวันแล้วเราถือว่ายังไม่สะดวก ไม่มีใครตาม</Lead>
@@ -319,8 +321,8 @@ export function StopHere({ project }: { project: Project }) {
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>ไม่ไปต่อเรื่องนี้แล้ว</button>
       {open && (
         <div className={styles.reveal}>
-          <Choices legend="เพราะอะไร" value={null} options={DECIDE_WHY.stop}
-            onChange={(id) => run("decide", { projectId: project.id, choice: "stop", whyId: id, why: textOf(DECIDE_WHY.stop, id) })} />
+          <Answers legend="เพราะอะไร" options={DECIDE_WHY.stop}
+            onAnswer={(id) => run("decide", { projectId: project.id, choice: "stop", whyId: id, why: textOf(DECIDE_WHY.stop, id) })} />
           <Trouble>{trouble}</Trouble>
         </div>
       )}
@@ -375,6 +377,7 @@ export function WaitTurn({ turn, problem }: { turn: Turn; problem: Problem }) {
     drawing: [`${team}|กำลังวาดแบบให้เลือก`, "จะมีสองแบบ คุณแค่บอกว่าแบบไหนใช้ที่นี่ไม่ได้"],
     making: [`${team}|กำลังทำของชิ้นแรก`, "ชิ้นแรกจะเล็กมาก ทำได้อย่างเดียว แต่ใช้กับงานจริงได้"],
     fixing: [`${team}|กำลังแก้ตามที่คุณบอก`, "แก้เสร็จจะเอามาให้ลองอีกรอบ"],
+    reading: ["ทีมงานกำลังอ่าน|ให้ก่อน", "คุณเขียนเองบางคำ อ่านเสร็จแล้วป้ายจะขึ้นที่หน้าร้าน"],
     down: ["เอาป้ายเรื่องนี้ลงแล้ว", "ที่นับไว้ยังอยู่ จะบอกเรื่องใหม่เมื่อไหร่ก็ได้"],
   };
   const [title, lead] = words[turn.kind] ?? ["", ""];
@@ -385,6 +388,27 @@ export function WaitTurn({ turn, problem }: { turn: Turn; problem: Problem }) {
       {["open", "interest", "meet"].includes(turn.kind) && <Meanwhile kindId={problem.kindId} />}
       <NextMessage turn={turn} problem={problem} team={team} />
       {turn.kind === "open" && problem.marks.length > 0 && <p className={styles.small}>นับไปแล้ว {problem.marks.length} วัน</p>}
+    </>
+  );
+}
+
+/** Our team sent the typed words back. Nobody outside our team saw them. */
+export function RewriteTurn({ problem }: { problem: Problem }) {
+  const { me } = useWorld();
+  const { run, trouble } = useAct();
+  const router = useRouter();
+  function again() {
+    if (!run("takeDown", { problemId: problem.id }).ok) return;
+    const { days, timesPerDay, minutesEach, bahtEach, freeTimes } = problem;
+    saveDraft(me?.id ?? "", { ...EMPTY_DRAFT, kindId: "other", ownTitle: problem.title, days, timesPerDay, minutesEach, bahtEach, freeTimes, ownWords: problem.ownWords?.text ?? "" });
+    router.push("/next/partner/new");
+  }
+  return (
+    <>
+      <Title>ทีมงานขอให้|เขียนเรื่องนี้ใหม่</Title>
+      <Lead>อาจมีชื่อ เบอร์ หรือข้อมูลของใครอยู่ในนั้น นอกจากทีมงานยังไม่มีใครเห็น</Lead>
+      <Trouble>{trouble}</Trouble>
+      <Primary onClick={again}>เขียนใหม่</Primary>
     </>
   );
 }

@@ -8,6 +8,7 @@ import { askState, type AskState } from "@/lib/next/problems/askState";
 import { monthOf } from "@/lib/next/problems/count";
 import { oftenWords } from "@/lib/next/problems/draft";
 import { NEED_WORDS } from "@/lib/next/problems/reasons";
+import { canSeeProblem } from "@/lib/next/problems/hold";
 import { broughtBy } from "@/lib/next/problems/tips";
 import { CalendarPage } from "../calendar/CalendarPage";
 import { Frame, Lead, Title } from "../partner/parts";
@@ -64,7 +65,7 @@ function Row({ problem, state }: { problem: Problem; state: AskState }) {
 export function ProblemWall() {
   const { world, me } = useWorld();
   const rows = world.problems
-    .filter((problem) => !problem.takenDown)
+    .filter((problem) => !problem.takenDown && canSeeProblem(world, problem, me?.id))
     .map((problem) => ({ problem, state: askState(world, me, problem) }));
   return (
     <Frame>

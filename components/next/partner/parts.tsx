@@ -102,6 +102,26 @@ export function Choices({ legend, hideLegend, options, value, onChange, as = "ro
   );
 }
 
+interface AnswersProps {
+  legend: string;
+  options: Reason[];
+  onAnswer: (id: string) => void;
+}
+
+/** A tap that answers at once. Real buttons, so arrow keys can never send anything. */
+export function Answers({ legend, options, onAnswer }: AnswersProps) {
+  return (
+    <div className={styles.choices} role="group" aria-label={legend}>
+      <p className={styles.legend}>{legend}</p>
+      <div className={styles.rows}>
+        {options.map((option) => (
+          <button key={option.id} type="button" className={styles.answer} onClick={() => onAnswer(option.id)}>{option.text}</button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 interface WordsFieldProps {
   label: string;
   hint?: string;

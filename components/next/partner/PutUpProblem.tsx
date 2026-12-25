@@ -31,14 +31,24 @@ const asOptions = (values: number[], unit: string, none: string) =>
 
 function PickStep({ draft, change, go, home }: StepProps & { home: Setting }) {
   const [setting, setSetting] = useState<Setting>(draft.kindId && draft.kindId !== OWN_ANNOYANCE_ID ? annoyance(draft.kindId).setting : home);
-  const [typing, setTyping] = useState(draft.kindId === OWN_ANNOYANCE_ID);
+  // Coming back to words already typed: they open above the list, not under it.
+  const [hadTyped] = useState(draft.kindId === OWN_ANNOYANCE_ID);
+  const [typing, setTyping] = useState(hadTyped);
   const pick = (kindId: string) => {
     change({ kindId, ...(kindId === draft.kindId ? {} : { todayId: null, todayText: "" }) });
     go("tool");
   };
+  const own = (
+    <div className={styles.own}>
+      <WordsField label="เรื่องอะไร" placeholder="เช่น ลูกค้าลืมร่มไว้ทุกวันฝนตก" value={draft.ownTitle} max={90}
+        hint="กดไมค์ที่แป้นพิมพ์แล้วพูดก็ได้" problem={whyNotText(draft.ownTitle)} onChange={(ownTitle) => change({ ownTitle })} />
+      <Primary disabled={draft.ownTitle.trim().length < 4 || whyNotText(draft.ownTitle) !== null} onClick={() => pick(OWN_ANNOYANCE_ID)}>ต่อไป</Primary>
+    </div>
+  );
   return (
     <>
       <Title>เรื่องไหนกวนใจ|ทุกอาทิตย์</Title>
+      {hadTyped && own}
       <Choices legend="ที่ไหน" hideLegend as="chips" value={setting} onChange={(id) => setSetting(id as Setting)}
         options={SETTINGS.map(({ id, label }) => ({ id, text: label }))} />
       <ul className={styles.list}>
@@ -51,13 +61,7 @@ function PickStep({ draft, change, go, home }: StepProps & { home: Setting }) {
           <button type="button" aria-expanded={typing} onClick={() => setTyping(!typing)}>เรื่องอื่น พิมพ์เอง</button>
         </li>
       </ul>
-      {typing && (
-        <div className={styles.own}>
-          <WordsField label="เรื่องอะไร" placeholder="เช่น ลูกค้าลืมร่มไว้ทุกวันฝนตก" value={draft.ownTitle} max={90}
-            hint="กดไมค์ที่แป้นพิมพ์แล้วพูดก็ได้" problem={whyNotText(draft.ownTitle)} onChange={(ownTitle) => change({ ownTitle })} />
-          <Primary disabled={draft.ownTitle.trim().length < 4 || whyNotText(draft.ownTitle) !== null} onClick={() => pick(OWN_ANNOYANCE_ID)}>ต่อไป</Primary>
-        </div>
-      )}
+      {typing && !hadTyped && own}
     </>
   );
 }

@@ -22,7 +22,7 @@ function accepted(): World {
     world = next.world;
     return next.outcome.id ?? "";
   };
-  const problemId = run("nuan", "postProblem", { kindId: "wrong-table", title: "ส่งผิดโต๊ะ", days: [1], timesPerDay: 5, minutesEach: 5, bahtEach: 0, today: "จด", freeTimes: ["afternoon"] });
+  const problemId = run("nuan", "postProblem", { kindId: "wrong-table", title: "จดออเดอร์ไม่ทัน ส่งผิดโต๊ะ", days: [1], timesPerDay: 5, minutesEach: 5, bahtEach: 0, today: "จำเอา ไม่ได้จด", freeTimes: ["afternoon"] });
   const requestId = run("mind", "askForProblem", { problemId, guess: "จำไม่ทัน", whyId: "x", whyLine: "กินบ่อย", ask: "watch20", meet: { date: "2027-01-19", time: "14:30" } });
   run("nan", "checkRequest", { requestId, items: { place: true, time: true, together: true, parents: true }, answer: "pass" });
   run("nuan", "answerRequest", { requestId, answer: "yes" });

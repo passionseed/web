@@ -14,7 +14,7 @@ import { CalendarPage, monthName } from "../calendar/CalendarPage";
 import { CountDay } from "./CountDay";
 import { PutUpProblem } from "./PutUpProblem";
 import { PRIMARY, QUIET, Frame, Lead, Part, Primary, Quiet, Title } from "./parts";
-import { AgreeTurn, AskedTurn, DecideTurn, DoneTurn, LaterTurn, SketchTurn, StopHere, TryTurn, WaitTurn } from "./turns";
+import { AgreeTurn, AskedTurn, DecideTurn, DoneTurn, LaterTurn, RewriteTurn, SketchTurn, StopHere, TryTurn, WaitTurn } from "./turns";
 import { TipView } from "./Tips";
 import { UseToday } from "./UseToday";
 import styles from "./owner.module.css";
@@ -27,6 +27,7 @@ function TurnView({ turn, problem }: { turn: Turn; problem: Problem }) {
     case "tryToday": return <TryTurn turn={turn} problem={problem} />;
     case "tryLater": return <LaterTurn turn={turn} />;
     case "decide": return <DecideTurn turn={turn} problem={problem} />;
+    case "rewrite": return <RewriteTurn problem={problem} />;
     case "kept":
     case "stopped": return <DoneTurn turn={turn} />;
     default: return <WaitTurn turn={turn} problem={problem} />;

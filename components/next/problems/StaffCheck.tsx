@@ -8,7 +8,7 @@ import { nickOf, nicksOf, placeOf, problemOf, teamOf } from "@/lib/next/world/se
 import { unreadWords } from "@/lib/next/world/actions/staff";
 import { settingOf } from "@/lib/next/problems/content";
 import { HOLD_WHY, checkItemsFor, textOf } from "@/lib/next/problems/reasons";
-import { Choices, Frame, Lead, Missing, Part, Primary, Quiet, Title, Trouble } from "../partner/parts";
+import { Answers, Frame, Lead, Missing, Part, Primary, Quiet, Title, Trouble } from "../partner/parts";
 import parts from "../partner/parts.module.css";
 import styles from "./problems.module.css";
 
@@ -65,7 +65,7 @@ function RequestCheck({ request }: { request: Request }) {
       <Missing>{!all && `เหลืออีก ${checks.filter((item) => !ticked[item.id]).length} ข้อ`}</Missing>
       <Primary disabled={!all} onClick={() => answer("pass")}>{request.ownerOk ? "ผ่าน นัดได้เลย" : `ผ่าน ส่งไปถาม${owner}`}</Primary>
       <Quiet aria-expanded={holding} onClick={() => setHolding(!holding)}>ยังไม่ผ่าน</Quiet>
-      {holding && <Choices legend="บอกทีมว่าต้องแก้อะไร" value={null} options={HOLD_WHY} onChange={(id) => answer("hold", textOf(HOLD_WHY, id))} />}
+      {holding && <Answers legend="บอกทีมว่าต้องแก้อะไร" options={HOLD_WHY} onAnswer={(id) => answer("hold", textOf(HOLD_WHY, id))} />}
     </article>
   );
 }
@@ -94,6 +94,27 @@ function WordsToRead() {
   );
 }
 
+/** Someone outside asking about a maker. It ends here: our team answers, and no maker's contact is ever passed on. */
+function Inquiries() {
+  const { world, act } = useWorld();
+  const waiting = world.inquiries.filter((inquiry) => inquiry.state === "withStaff");
+  if (!waiting.length) return null;
+  return (
+    <Part title="คำถามจากคนนอก">
+      <ul className={styles.reading}>
+        {waiting.map((inquiry) => (
+          <li key={inquiry.id}>
+            <p><b>{nickOf(world, inquiry.visitorId)}</b> ถามถึง{nickOf(world, inquiry.makerId)}</p>
+            <blockquote>{inquiry.question}</blockquote>
+            <Lead>ทีมงานตอบเอง ไม่ส่งช่องทางติดต่อของใครให้</Lead>
+            <Quiet onClick={() => act("answerInquiry", { inquiryId: inquiry.id })}>ตอบแล้ว</Quiet>
+          </li>
+        ))}
+      </ul>
+    </Part>
+  );
+}
+
 /** Our team's own page: every first meeting and every typed line passes here. */
 export function StaffCheck() {
   const { world, me, become } = useWorld();
@@ -109,10 +130,11 @@ export function StaffCheck() {
   const waiting = world.requests.filter((request) => request.state === "checking");
   return (
     <Frame>
-      <Title>{waiting.length ? "ตรวจก่อนให้เจอกัน" : "ยังไม่มีคำขอรอตรวจ"}</Title>
+      <Title>{waiting.length ? "ตรวจก่อนให้เจอกัน" : "ไม่มีใครรอนัดเจอกัน"}</Title>
       {!waiting.length && <Lead>พอมีทีมขอไปหาใคร จะมาขึ้นตรงนี้ก่อนเสมอ</Lead>}
       {waiting.map((request) => <RequestCheck key={request.id} request={request} />)}
       <WordsToRead />
+      <Inquiries />
     </Frame>
   );
 }

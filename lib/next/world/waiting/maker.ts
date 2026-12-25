@@ -1,4 +1,5 @@
 import type { Person, Waiting, World } from "../../types";
+import { isUp } from "../../problems/hold";
 import { broughtBy } from "../../problems/tips";
 import { newVerdictFor, opensFor } from "../../proof";
 import { liveProjectOf, nickOf, openRequestOf, ownerOf, problemOf, stageOf, teamOf } from "../select";
@@ -47,7 +48,7 @@ export function waitingForMaker(world: World, me: Person): Waiting[] {
   if (!request) {
     // An owner who said no to this team isn't asked again by the bar.
     const saidNo = new Set(world.requests.filter((item) => item.teamId === team.id && item.state === "declined").map((item) => item.problemId));
-    const free = world.problems.filter((problem) => problem.state === "open" && !saidNo.has(problem.id));
+    const free = world.problems.filter((problem) => problem.state === "open" && isUp(problem) && !saidNo.has(problem.id));
     const wanted = free.find((problem) => broughtBy(world, team, problem));
     if (wanted) {
       const first = ownerOf(world, broughtBy(world, team, wanted)!)?.nick ?? "";

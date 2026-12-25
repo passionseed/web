@@ -32,8 +32,8 @@ const BOARD_TOOL = { ...BOARD, who: [...BOARD.who], what: [...BOARD.what] };
 
 function toHandover(player: Player): { problemId: string; projectId: string } {
   const problemId = player.do("nuan", "postProblem", {
-    kindId: "wrong-table", title: "ตอนเที่ยงจดไม่ทัน ส่งผิดโต๊ะทุกวัน", days: [1, 2, 3, 4, 5], timesPerDay: 5, minutesEach: 5, bahtEach: 50,
-    today: "จดใส่กระดาษ", freeTimes: ["afternoon"], ownWords: "เหนื่อยใจมาก",
+    kindId: "wrong-table", title: "จดออเดอร์ไม่ทัน ส่งผิดโต๊ะ", days: [1, 2, 3, 4, 5], timesPerDay: 5, minutesEach: 5, bahtEach: 50,
+    today: "จดใส่กระดาษ เสียบไว้หน้าเตา", freeTimes: ["afternoon"], ownWords: "เหนื่อยใจมาก",
   });
   const requestId = player.do("mind", "askForProblem", { problemId, guess: "น่าจะจำเลขโต๊ะไม่ทัน", whyId: "eat-here", whyLine: "กินร้านนี้บ่อย", ask: "watch20", meet: { date: "2027-01-19", time: "14:30" } });
   player.do("nan", "checkRequest", { requestId, items: ALL_CHECKED, answer: "pass" });
@@ -135,7 +135,7 @@ describe("the whole loop", () => {
 describe("what the town refuses", () => {
   it("lets nothing from a maker reach an owner before our team has read it", () => {
     const player = new Player();
-    const problemId = player.do("nuan", "postProblem", { kindId: "wrong-table", title: "ส่งผิดโต๊ะ", days: [1], timesPerDay: 1, minutesEach: 1, bahtEach: 0, today: "", freeTimes: ["morning"], ownWords: "ช่วยที" });
+    const problemId = player.do("nuan", "postProblem", { kindId: "wrong-table", title: "จดออเดอร์ไม่ทัน ส่งผิดโต๊ะ", days: [1], timesPerDay: 1, minutesEach: 1, bahtEach: 0, today: "", freeTimes: ["morning"], ownWords: "ช่วยที" });
     const requestId = player.do("mind", "askForProblem", { problemId, guess: "เดาไว้ก่อน", whyId: "a", whyLine: "อยากลอง", ask: "talk10", meet: { date: "2027-01-19", time: "09:30" } });
     const request = () => player.world.requests.find((item) => item.id === requestId)!;
     expect(canRead(request().guess, player.world, "nuan")).toBe(false);
@@ -183,7 +183,7 @@ describe("what the town refuses", () => {
 
   it("doesn't send a team back to an owner who said no", () => {
     const player = new Player();
-    const problemId = player.do("nuan", "postProblem", { kindId: "wrong-table", title: "ส่งผิดโต๊ะ", days: [1], timesPerDay: 1, minutesEach: 1, bahtEach: 0, today: "", freeTimes: ["afternoon"] });
+    const problemId = player.do("nuan", "postProblem", { kindId: "wrong-table", title: "จดออเดอร์ไม่ทัน ส่งผิดโต๊ะ", days: [1], timesPerDay: 1, minutesEach: 1, bahtEach: 0, today: "", freeTimes: ["afternoon"] });
     const requestId = player.do("mind", "askForProblem", { problemId, guess: "เดาไว้ก่อน", whyId: "a", whyLine: "อยากลอง", ask: "talk10", meet: { date: "2027-01-19", time: "14:30" } });
     player.do("nan", "checkRequest", { requestId, items: ALL_CHECKED, answer: "pass" });
     player.do("nuan", "answerRequest", { requestId, answer: "no", reason: "ช่วงนี้ยุ่งมาก" });
@@ -212,7 +212,7 @@ describe("what the town refuses", () => {
 
   it("never sends one maker alone to meet an adult", () => {
     const player = new Player();
-    const problemId = player.do("nuan", "postProblem", { kindId: "wrong-table", title: "ส่งผิดโต๊ะ", days: [1], timesPerDay: 1, minutesEach: 1, bahtEach: 0, today: "", freeTimes: ["afternoon"] });
+    const problemId = player.do("nuan", "postProblem", { kindId: "wrong-table", title: "จดออเดอร์ไม่ทัน ส่งผิดโต๊ะ", days: [1], timesPerDay: 1, minutesEach: 1, bahtEach: 0, today: "", freeTimes: ["afternoon"] });
     const requestId = player.do("mind", "askForProblem", { problemId, guess: "เดาไว้ก่อน", whyId: "a", whyLine: "อยากลอง", ask: "talk10", meet: { date: "2027-01-19", time: "14:30" } });
     player.do("nan", "checkRequest", { requestId, items: ALL_CHECKED, answer: "pass" });
     const projectId = player.do("nuan", "answerRequest", { requestId, answer: "yes" });

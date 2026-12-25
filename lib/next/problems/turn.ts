@@ -1,5 +1,6 @@
 import type { Handover, Problem, Project, Request, World } from "../types";
 import { dayOf, daysBetween } from "../world/dates";
+import { isUp } from "./hold";
 import { lastHandover, projectForProblem, requestsFor, stageOf, trialIsOver } from "../world/select";
 
 /**
@@ -13,7 +14,9 @@ export type Turn =
   | { kind: "agree"; project: Project; handover: Handover }
   | { kind: "tryToday"; project: Project; handover: Handover; day: number }
   | { kind: "decide"; project: Project; handover: Handover }
+  | { kind: "rewrite" }
   // Somebody else moves next.
+  | { kind: "reading" }
   | { kind: "open" }
   | { kind: "interest" }
   | { kind: "meet"; project: Project }
@@ -26,7 +29,7 @@ export type Turn =
   | { kind: "stopped"; project: Project }
   | { kind: "down" };
 
-const OWNER_MOVES: ReadonlySet<Turn["kind"]> = new Set(["asked", "sketches", "agree", "tryToday", "decide"]);
+const OWNER_MOVES: ReadonlySet<Turn["kind"]> = new Set(["asked", "sketches", "agree", "tryToday", "decide", "rewrite"]);
 
 export function ownerMoves(turn: Turn): boolean {
   return OWNER_MOVES.has(turn.kind);
@@ -71,6 +74,8 @@ export function turnFor(world: World, problem: Problem): Turn {
   const project = projectForProblem(world, problem.id);
   if (project) return projectTurn(world, project);
   if (problem.takenDown || problem.state === "closed") return { kind: "down" };
+  if (problem.hold?.hidden) return { kind: "rewrite" };
+  if (!isUp(problem)) return { kind: "reading" };
   const requests = requestsFor(world, problem.id);
   const request = requests.find((item) => item.state === "withPartner");
   if (request) return { kind: "asked", request };

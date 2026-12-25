@@ -12,6 +12,7 @@ import { askState, type AskState } from "@/lib/next/problems/askState";
 import { countedThisWeek, guessPerWeek, monthOf } from "@/lib/next/problems/count";
 import { costWords, oftenWords } from "@/lib/next/problems/draft";
 import { NEED_WORDS } from "@/lib/next/problems/reasons";
+import { canSeeProblem } from "@/lib/next/problems/hold";
 import { broughtBy } from "@/lib/next/problems/tips";
 import { CalendarPage } from "../calendar/CalendarPage";
 import { PRIMARY, Frame, Lead, Part, Primary, Quiet, Title } from "../partner/parts";
@@ -140,7 +141,7 @@ function AskPart({ problem, state }: { problem: Problem; state: AskState }) {
 export function ProblemDetail({ problemId }: { problemId: string }) {
   const { world, me } = useWorld();
   const problem = problemOf(world, problemId);
-  if (!problem) {
+  if (!problem || !canSeeProblem(world, problem, me?.id)) {
     return (
       <Frame>
         <Title>ไม่เจอเรื่องนี้แล้ว</Title>

@@ -18,7 +18,7 @@ function act<Name extends ActionName>(by: string, name: Name, input: Actions[Nam
 const ALL = { place: true, together: true, parents: true, contact: true, words: true };
 const post = (by: string, tipId?: string) =>
   act(by, "postProblem", {
-    kindId: "wrong-table", title: "จดออเดอร์ไม่ทัน ส่งผิดโต๊ะ", days: [1, 2, 3], timesPerDay: 3, minutesEach: 5, bahtEach: 0, today: "จำเอา", freeTimes: ["afternoon"], tipId,
+    kindId: "wrong-table", title: "จดออเดอร์ไม่ทัน ส่งผิดโต๊ะ", days: [1, 2, 3], timesPerDay: 3, minutesEach: 5, bahtEach: 0, today: "จำเอา ไม่ได้จด", freeTimes: ["afternoon"], tipId,
   });
 function begin(owner: string, problemId: string): string {
   const requestId = act("mind", "askForProblem", { problemId, guess: "คนสั่งพร้อมกัน", whyId: "seen", whyLine: "เคยเจอ", ask: "talk10", meet: { date: dayOf(world.now), time: "14:30" } });

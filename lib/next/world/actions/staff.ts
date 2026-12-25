@@ -3,11 +3,12 @@ import { emit, find, mustCheck, newId, plain, refuse, spend, type Handlers } fro
 import { dayOf } from "../dates";
 import { cleanText } from "../text";
 import { handoverArrives, sketchesArrive } from "./maker";
-import { startProject } from "./partner";
+import { announcePosted, startProject } from "./partner";
 
 /** Where some typed words live, so our team can pass or hide exactly those. */
 export type WordsRef =
   | { in: "problem"; id: string }
+  | { in: "title"; id: string }
   | { in: "request"; id: string; field: "guess" | "why" }
   | { in: "sketchAnswer"; projectId: string }
   | { in: "tryDay"; projectId: string; date: string }
@@ -29,6 +30,7 @@ export interface StaffActions {
 export function wordsAt(world: World, ref: WordsRef): Words | undefined {
   switch (ref.in) {
     case "problem": return find(world.problems, ref.id).ownWords;
+    case "title": return find(world.problems, ref.id).hold;
     case "request": return find(world.requests, ref.id)[ref.field];
     case "sketchAnswer": return find(world.projects, ref.projectId).sketchAnswer?.note;
     case "tryDay": return find(world.projects, ref.projectId).tryDays.filter((day) => day.date === ref.date).at(-1)?.note;
@@ -51,7 +53,11 @@ export function unreadWords(world: World): Unread[] {
   const list: { ref: WordsRef; words?: Words; placeId?: string }[] = [];
   const placeOfProject = (projectId: string) =>
     world.problems.find((problem) => problem.id === world.projects.find((project) => project.id === projectId)?.problemId)?.placeId;
-  for (const problem of world.problems) list.push({ ref: { in: "problem", id: problem.id }, words: problem.ownWords, placeId: problem.placeId });
+  for (const problem of world.problems) {
+    if (problem.takenDown) continue;
+    list.push({ ref: { in: "title", id: problem.id }, words: problem.hold, placeId: problem.placeId });
+    list.push({ ref: { in: "problem", id: problem.id }, words: problem.ownWords, placeId: problem.placeId });
+  }
   for (const project of world.projects) {
     const placeId = placeOfProject(project.id);
     list.push({ ref: { in: "sketches", projectId: project.id }, words: project.sketchWords, placeId });
@@ -95,7 +101,10 @@ export const staffHandlers: Handlers<StaffActions> = {
     mustCheck(world, by);
     const words = wordsAt(world, input.ref) ?? refuse("ไม่มีข้อความนี้แล้ว");
     if (words.checked || words.hidden) refuse("อ่านไปแล้ว");
-    if (input.answer === "pass") words.checked = true;
+    if (input.answer === "pass") {
+      words.checked = true;
+      if (input.ref.in === "title") announcePosted(world, find(world.problems, input.ref.id));
+    }
     else words.hidden = true;
     if (input.ref.in !== "sketches" && input.ref.in !== "handover") return;
 

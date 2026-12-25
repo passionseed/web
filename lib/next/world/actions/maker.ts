@@ -1,4 +1,5 @@
 import type { Meet, Project, Sketch, Stroke, Tool, Words, World } from "../../types";
+import { isUp } from "../../problems/hold";
 import { opensFor } from "../../proof";
 import { addEvidence, emit, find, mustBeMaker, newId, plain, refuse, spend, typed, type Handlers } from "../define";
 import { typedOnly, wordsOf } from "../ours";
@@ -77,6 +78,7 @@ export const makerHandlers: Handlers<MakerActions> = {
   askForProblem(world, input, by) {
     const problem = find(world.problems, input.problemId);
     const team = world.teams.find((item) => item.memberIds.includes(by)) ?? refuse("ต้องมีทีมก่อนนะ");
+    if (!isUp(problem)) refuse("เรื่องนี้ยังไม่ขึ้น ทีมงานกำลังอ่านอยู่");
     if (problem.state !== "open") refuse("เรื่องนี้มีทีมรับไปแล้ว");
     if (liveProjectOf(world, team.id)) refuse("ทีมยังมีงานที่ค้างอยู่ ทำให้จบก่อนนะ");
     const waiting = openRequestOf(world, team.id);

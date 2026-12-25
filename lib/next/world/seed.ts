@@ -8,7 +8,7 @@ import { box, circle, line, scribble } from "./sketch-shapes";
  * What already happened is played through the same actions the screens use, so the seed
  * can never hold something the app itself would refuse.
  */
-export const WORLD_VERSION = 7;
+export const WORLD_VERSION = 8;
 export const START: Moment = "2027-01-18T16:40"; // a Monday
 
 // บูม and แก๊ป asked, and their parents said yes, before the preview opens: the visitor has someone to read on day one.
@@ -98,8 +98,12 @@ export function createWorld(): World {
     act("nan", "checkRequest", { requestId, answer: "pass", items: { place: true, time: true, together: true, parents: true } });
     return act(owner, "answerRequest", { requestId, answer: "yes" });
   };
-  const post = (owner: string, problem: Omit<Actions["postProblem"], "freeTimes" | "bahtEach"> & Partial<Actions["postProblem"]>) =>
-    act(owner, "postProblem", { freeTimes: ["afternoon"], bahtEach: 0, ...problem });
+  const post = (owner: string, problem: Omit<Actions["postProblem"], "freeTimes" | "bahtEach"> & Partial<Actions["postProblem"]>) => {
+    const id = act(owner, "postProblem", { freeTimes: ["afternoon"], bahtEach: 0, ...problem });
+    // Their own words, so พี่แนน read them before the sign went up.
+    if (world.problems.at(-1)?.hold) act("nan", "checkWords", { ref: { in: "title", id }, answer: "pass" });
+    return id;
+  };
 
   // The farm: ทีมเรือส้ม's first try, stopped honestly on day 3.
   at("2027-01-04T09:00");
