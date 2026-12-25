@@ -50,15 +50,17 @@ export function TownPage() {
       <h1 className="sr-only">ย่านริมคลอง</h1>
       <header className={css.top}>
         <div className={css.topRow}>
-          <Wordmark className={css.wordmark} />
-          <span className={css.sample}>โลกตัวอย่าง</span>
-          <span className={css.clock}>{thaiDay(world.now)} {timeOf(world.now)}</span>
+          <span className={css.name}>
+            <Wordmark className={css.wordmark} />
+            <span className={css.sample}>โลกตัวอย่าง</span>
+          </span>
+          <span className={css.clock}>
+            <span>{thaiDay(world.now)}</span>
+            <span>{timeOf(world.now)}</span>
+          </span>
+          {ready && me && <button type="button" className={css.tomorrow} onClick={() => act("passDay", {})}>ข้ามไปพรุ่งนี้</button>}
         </div>
       </header>
-
-      {ready && me && (
-        <button type="button" className={css.tomorrow} onClick={() => act("passDay", {})}>ข้ามไปพรุ่งนี้</button>
-      )}
 
       <div className={css.town} style={{ height: TOWN_H * town.zoom }}>
         <canvas ref={canvas} className={css.canvas} width={town.width} height={TOWN_H} style={{ width: town.width * town.zoom, height: TOWN_H * town.zoom }} aria-hidden />
