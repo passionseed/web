@@ -7,7 +7,11 @@ import { DoScreen } from "../DoScreen";
 
 const push = jest.fn();
 jest.mock("next/navigation", () => ({ useRouter: () => ({ push }), usePathname: () => "/next" }));
-// The editor and the thing itself are tested in components/next/tools.
+// The drawn places need a real canvas. The watched shop is a button here: pressing it is one happening.
+jest.mock("@/components/next/ui/PlaceView", () => ({ PlaceView: () => null }));
+jest.mock("@/components/next/town/VisitScene", () => ({
+  VisitScene: ({ running, onHappen }: { running: boolean; onHappen: () => void }) => <button type="button" disabled={!running} onClick={onHappen}>happens</button>,
+}));
 
 /** ทีมเรือส้ม with ป้านวล's yes, ready for the first step. */
 function accepted(): World {
@@ -27,6 +31,8 @@ function accepted(): World {
 
 // The store reads storage once per page load, so this file plays one town from start to finish.
 beforeAll(() => {
+  // jsdom has no matchMedia; nobody here asked for less motion.
+  window.matchMedia = () => ({ matches: false }) as MediaQueryList;
   localStorage.setItem("passionseed:next:world", JSON.stringify(accepted()));
   localStorage.setItem("passionseed:next:me", "mind");
 });
@@ -37,28 +43,46 @@ const open = async () => {
   await act(async () => {});
 };
 
-it("logs a talk filled with the sample button, marked as a sample", async () => {
+it("talks: asks, hears an answer after a beat, thanks, and logs it as it happened", async () => {
+  jest.useFakeTimers();
   await open();
-  tap("เติมตัวอย่างให้");
+  const questions = () => screen.getAllByRole("button").filter((button) => button.className.includes("nx-choice"));
+  const first = questions()[0].textContent!;
+  fireEvent.click(questions()[0]);
+  expect(screen.queryByRole("button", { name: first })).toBeNull();
+  expect(screen.getByRole("log").textContent).not.toContain("คนมาพร้อมกัน");
+  act(() => { jest.advanceTimersByTime(1000); });
+  expect(screen.getByRole("log").textContent).toContain("คนมาพร้อมกัน");
+  expect(screen.queryByRole("button", { name: "พอแล้ว ขอบคุณ" })).toBeNull();
+  fireEvent.click(questions()[0]);
+  act(() => { jest.advanceTimersByTime(1000); });
+  tap("พอแล้ว ขอบคุณ");
   tap("จดไว้");
-  expect(saved().evidence.at(-1)).toMatchObject({ kind: "talk", sample: true });
+  jest.useRealTimers();
+  const line = saved().evidence.at(-1)!;
+  expect(line.kind).toBe("talk");
+  expect(line.sample).toBeUndefined();
+  expect(line.what).toContain("คนมาพร้อมกันตอนเที่ยงครึ่ง · จดแล้วอ่านลายมือไม่ออก");
   expect(push).toHaveBeenLastCalledWith("/next/team/t-orange");
 });
 
-it("counts each tap, takes one back, and logs the visit", async () => {
+it("sends what the maker counted, not what really happened", async () => {
   jest.useFakeTimers();
   await open();
   tap("เริ่มยืนดู");
-  tap(/^นับเพิ่ม/);
-  tap(/^นับเพิ่ม/);
-  tap(/^นับเพิ่ม/);
+  tap("happens");
+  tap("happens");
+  tap("happens");
+  tap(/^เห็นแล้ว/);
+  tap(/^เห็นแล้ว/);
   tap("เอาออกหนึ่ง");
   act(() => { jest.advanceTimersByTime(7000); });
   tap("พอแล้ว");
+  expect(screen.getByText("นับได้ 1 ครั้ง ใน 7 นาที")).toBeTruthy();
+  expect(screen.getByText(/บ่อยกว่าที่เห็น/)).toBeTruthy();
+  tap("จดไว้");
   jest.useRealTimers();
-  const line = saved().evidence.at(-1)!;
-  expect(line.artifact).toMatchObject({ type: "count", count: 2, minutes: 7 });
-  expect(line.sample).toBeUndefined();
+  expect(saved().evidence.at(-1)!.artifact).toMatchObject({ type: "count", count: 1, minutes: 7 });
 });
 
 it("sends the two sample sketches and goes to the town", async () => {

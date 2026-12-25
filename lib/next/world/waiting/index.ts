@@ -1,5 +1,5 @@
 import type { Waiting, World } from "../../types";
-import { personOf } from "../select";
+import { liveProjectOf, openRequestOf, personOf, problemOf } from "../select";
 import { waitingForMaker } from "./maker";
 import { waitingForMentor } from "./mentor";
 import { waitingForParent } from "./parent";
@@ -36,13 +36,8 @@ const isIdle = (waiting: Waiting) => /^(open|post|words)-/.test(waiting.id);
  * "now it's ป้านวล" instead of leaving someone at a dead end.
  */
 export function turnOf(world: World): { personId: string; waiting: Waiting } | undefined {
-  const projects = world.projects.filter((project) => project.teamId === "t-orange");
-  const requests = world.requests.filter((request) => request.teamId === "t-orange");
-  const problemId = [projects.at(-1), requests.at(-1)]
-    .filter((item) => item !== undefined)
-    .sort((a, b) => ("startedAt" in a ? a.startedAt : a.sentAt).localeCompare("startedAt" in b ? b.startedAt : b.sentAt))
-    .at(-1)?.problemId;
-  const ownerId = world.problems.find((problem) => problem.id === problemId)?.ownerId;
+  const problemId = liveProjectOf(world, "t-orange")?.problemId ?? openRequestOf(world, "t-orange")?.problemId;
+  const ownerId = problemOf(world, problemId)?.ownerId;
 
   // Someone who was told about the thing comes after the makers have seen their own answer.
   const told = world.tips.find((tip) => tip.state === "new")?.toId;

@@ -46,10 +46,15 @@
   padding: 0;
   border: 0;
 }
-.group legend {
-  margin-bottom: 12px;
+.group legend,
+.groupName {
+  margin-bottom: 4px;
   padding: 0;
   font-weight: 600;
+}
+.compact .groupName {
+  margin: 0;
+  white-space: nowrap;
 }
 
 /* The one main button, kept under the thumb. Opaque, so words don't show through. */
@@ -82,31 +87,81 @@
   font-size: 24px;
   font-variant-numeric: tabular-nums;
 }
-.counter {
+.watch {
   display: flex;
   flex-direction: column;
+  gap: 12px;
+}
+/* The shop, edge to edge. */
+.scene {
+  margin: 0 -20px;
+}
+.saw {
+  display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 24px;
   width: 100%;
-  min-height: 44dvh;
-  padding: 24px;
+  min-height: 128px;
   border: 0;
   border-radius: 24px;
-  background: var(--nx-raised);
-  color: var(--nx-text);
-  font: 600 19px/1.5 var(--font-bai-jamjuree), sans-serif;
+  background: var(--nx-text);
+  color: var(--nx-ink);
+  font: 700 32px/1.4 var(--font-bai-jamjuree), sans-serif;
   touch-action: manipulation;
   user-select: none;
   cursor: pointer;
-  transition: transform 120ms var(--nx-out), background-color 120ms linear;
+  transition: transform 120ms var(--nx-out);
 }
-.counter:active {
+.saw:active {
   transform: scale(0.97);
+}
+
+.thread,
+.turn {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.thread {
+  margin-top: 16px;
+}
+.step .bubble {
+  align-self: flex-start;
+  max-width: 85%;
+  padding: 10px 16px;
+  border-radius: 18px;
   background: var(--nx-raised-2);
+  overflow-wrap: anywhere;
+}
+.step .mine {
+  align-self: flex-end;
+  background: var(--nx-text);
+  color: var(--nx-ink);
+}
+.end {
+  /* Room for the button that sits over the bottom. */
+  scroll-margin-bottom: calc(var(--nx-dock) + 140px);
+  margin-top: -24px;
+}
+
+.compact {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.compact .people {
+  gap: 4px;
+}
+.compact .person {
+  min-height: 44px;
+  gap: 6px;
+  padding: 4px 10px 4px 6px;
+  font-size: 15px;
 }
 .count {
-  font-size: 120px;
+  font-size: 64px;
   line-height: 1;
   font-variant-numeric: tabular-nums;
   animation: bump 220ms var(--nx-out);
@@ -157,15 +212,33 @@
 }
 
 .promise {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 16px;
-}
-.promise p {
-  min-width: 0;
+  display: block;
+  width: 100%;
+  min-height: 52px;
+  margin-top: 40px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--nx-text);
+  font-family: var(--font-bai-jamjuree), sans-serif;
+  font-size: 17px;
+  text-align: left;
   overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.promise:global(.nx-soft) {
+  color: var(--nx-soft);
+}
+.promise:global(.nx-hand) {
+  font-family: var(--font-iannnnn-cow), var(--font-bai-jamjuree), sans-serif;
+  font-size: 23px;
+}
+
+/* The same inner margin the owner's page gives it. */
+.toolPaper {
+  padding: 4px 16px 16px;
+  border-radius: 4px;
+  background: #f7f0df;
 }
 
 .ownStep {

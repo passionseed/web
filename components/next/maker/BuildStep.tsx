@@ -6,9 +6,9 @@ import { tryTap } from "@/components/next/tools/logic";
 import { ToolView } from "@/components/next/tools/ToolView";
 import { useAct, useSay } from "@/components/next/ui/useAct";
 import type { ToolTap } from "@/lib/next/world/actions/partner";
-import type { Tool } from "@/lib/next/types";
+import type { Project, Tool } from "@/lib/next/types";
 import { makerGuide } from "@/lib/next/problems/guide";
-import { lastHandover, nickOf, teamOf } from "@/lib/next/world/select";
+import { lastHandover, nickOf, placeOf, problemOf, projectOf, teamOf } from "@/lib/next/world/select";
 import { useWorld } from "@/lib/next/world/store";
 import { emptyToolState } from "@/lib/next/world/tools";
 import { OwnerPick } from "./OwnerPick";
@@ -44,6 +44,9 @@ export function BuildStep({ project, problem, finish, fixing }: StepProps & { fi
     fits
   );
   const [sending, setSending] = useState(false);
+  // A second customer gets something another shop already uses, so there's no drawing to show.
+  const fromId = project.fromProjectId;
+  const usedAt = placeOf(world, problemOf(world, projectOf(world, fromId)?.problemId)?.placeId)?.name;
   const change = (part: Partial<Build>) => setBuild((now) => ({ ...now, ...part }));
 
   const sample = () => {
@@ -71,10 +74,14 @@ export function BuildStep({ project, problem, finish, fixing }: StepProps & { fi
           <p className={styles.reason}>
             {owner}บอกว่า “{reason.why}”
           </p>
+        ) : fromId ? (
+          <p className={styles.lead}>{usedAt ?? "อีกร้าน"}ใช้ของชิ้นนี้อยู่แล้ว ปรับให้เข้ากับร้าน{owner}</p>
         ) : (
           <OwnerPick project={project} />
         )}
-        <ToolView tool={build.tool} state={tried} now={world.now} onTap={tryIt} preview />
+        <div className={styles.toolPaper}>
+          <ToolView tool={build.tool} state={tried} now={world.now} onTap={tryIt} preview />
+        </div>
         <ToolEditor tool={build.tool} onChange={(tool: Tool) => change({ tool })} />
         <SampleButton onClick={sample} />
         <div className={styles.foot}>

@@ -13,7 +13,7 @@ export const Avatar = memo(function Avatar({ look, size = 40, label }: { look: L
       role={label ? "img" : undefined}
       aria-label={label}
       aria-hidden={label ? undefined : true}
-      style={{ flex: "none", borderRadius: 8, background: "#3a332c" }}
+      style={{ flex: "none", borderRadius: 8, background: "#6f938a" }}
     >
       {faceRects(look).map(([x, y, w, h, fill], index) => (
         <rect key={index} x={x} y={y} width={w} height={h} fill={fill} />

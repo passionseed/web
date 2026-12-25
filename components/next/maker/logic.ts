@@ -45,6 +45,9 @@ export function strokePath(points: number[]): string {
 /** One tap, or one undo. */
 export const tally = (count: number, by: 1 | -1): number => Math.min(500, Math.max(0, count + by));
 
+/** How long a visit lasts. */
+export const VISIT_MINUTES = 20;
+
 /** In the preview one real second stands for one minute. */
 export const minutesFrom = (seconds: number): number => Math.min(240, Math.max(1, seconds));
 

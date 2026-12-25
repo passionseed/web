@@ -50,7 +50,9 @@ export function waitingForMaker(world: World, me: Person): Waiting[] {
       const first = ownerOf(world, broughtBy(world, team, wanted)!)?.nick ?? "";
       list.push({ id: `wanted-${wanted.id}`, line: `${nickOf(world, wanted.ownerId)}อยากลองของที่ทีมทำให้${first}`, button: "ไปดู", href: `/next/problems/${wanted.id}`, placeId: wanted.placeId, fromId: wanted.ownerId, since: wanted.postedAt });
     }
-    const open = world.problems.filter((problem) => problem.state === "open" && opensFor(world, team.id, problem).open).at(-1);
+    // A harder one that their own work opened comes first, then whatever was put up last.
+    const choices = world.problems.filter((problem) => problem.state === "open" && opensFor(world, team.id, problem).open);
+    const open = choices.find((problem) => problem.needs.length) ?? choices.at(-1);
     if (open) list.push({ id: `open-${open.id}`, line: open.title, button: "ไปดูเรื่องนี้", href: `/next/problems/${open.id}`, placeId: open.placeId, fromId: open.ownerId, since: open.postedAt });
   }
   return list;

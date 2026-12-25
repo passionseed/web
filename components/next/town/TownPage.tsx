@@ -21,7 +21,7 @@ const NEWS_MS = 4200;
 
 /** The town from above: the first thing anyone sees, and the way into everything else. */
 export function TownPage() {
-  const { world, me, ready } = useWorld();
+  const { world, me, ready, act } = useWorld();
   const canvas = useRef<HTMLCanvasElement>(null);
   const turn = turnOf(world);
   const mine = me ? waitingFor(world, me.id) : undefined;
@@ -55,6 +55,10 @@ export function TownPage() {
           <span className={css.clock}>{thaiDay(world.now)} {timeOf(world.now)}</span>
         </div>
       </header>
+
+      {ready && me && (
+        <button type="button" className={css.tomorrow} onClick={() => act("passDay", {})}>ข้ามไปพรุ่งนี้</button>
+      )}
 
       <div className={css.town} style={{ height: TOWN_H * town.zoom }}>
         <canvas ref={canvas} className={css.canvas} width={town.width} height={TOWN_H} style={{ width: town.width * town.zoom, height: TOWN_H * town.zoom }} aria-hidden />

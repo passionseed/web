@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Page } from "@/components/next/ui/Page";
 import { useAct } from "@/components/next/ui/useAct";
 import type { Stage } from "@/lib/next/types";
+import { whereIs } from "@/lib/next/world/scene";
 import { liveProjectOf, problemOf, stageOf, teamOf } from "@/lib/next/world/select";
 import { useWorld } from "@/lib/next/world/store";
 import { BuildStep } from "./BuildStep";
@@ -35,6 +36,8 @@ export function DoScreen({ teamId }: { teamId: string }) {
   // The action moves the project on. Hold this screen still until the next page is up.
   const [leaving, setLeaving] = useState<{ projectId: string; stage: Stage } | null>(null);
 
+  const [watching, setWatching] = useState(false);
+
   const team = teamOf(world, teamId);
   const room = `/next/team/${teamId}`;
   const project = leaving ? world.projects.find((item) => item.id === leaving.projectId) : team && liveProjectOf(world, team.id);
@@ -43,6 +46,10 @@ export function DoScreen({ teamId }: { teamId: string }) {
   const step = stage && makerStep(stage);
   const mine = me?.role === "maker" && me.teamId === teamId;
   const title = !ready ? "กำลังเปิด" : !team ? "หาทีมนี้ไม่เจอ" : mine && step ? TITLES[step] : team.name;
+
+  // You are somewhere: at the owner's place, at the workshop, or wherever the team is now.
+  const at = mine && step && problem ? (step === "talk" || step === "visit" ? problem.placeId : "workshop") : team && whereIs(world, team);
+  const placeId = !ready || (mine && step === "visit" && watching) ? undefined : at;
 
   const body = () => {
     if (!team) return <Away line="ลิงก์นี้อาจเก่าไปแล้ว" href="/next" label="กลับไปที่ย่าน" />;
@@ -60,14 +67,14 @@ export function DoScreen({ teamId }: { teamId: string }) {
     const key = `${project.id}-${step}-${project.handovers.length}`;
     switch (step) {
       case "talk": return <TalkStep key={key} {...props} />;
-      case "visit": return <VisitStep key={key} {...props} />;
+      case "visit": return <VisitStep key={key} {...props} onWatching={setWatching} />;
       case "sketch": return <SketchStep key={key} {...props} />;
       default: return <BuildStep key={key} {...props} fixing={step === "fixing"} />;
     }
   };
 
   return (
-    <Page title={title} back={team ? { href: room, label: "กลับห้องทีม" } : undefined}>
+    <Page title={title} placeId={placeId} back={team ? { href: room, label: "กลับห้องทีม" } : undefined}>
       {body()}
     </Page>
   );

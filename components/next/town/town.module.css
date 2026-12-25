@@ -44,6 +44,32 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* A plain control for the preview: let a night pass */
+.tomorrow {
+  position: fixed;
+  z-index: 29;
+  top: calc(56px + env(safe-area-inset-top));
+  right: 10px;
+  min-height: 44px;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 10px;
+  background: rgb(20, 18, 16);
+  color: var(--nx-text);
+  font: 500 15px/1.4 var(--font-bai-jamjuree), sans-serif;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 160ms var(--nx-out);
+}
+.tomorrow:active {
+  transform: scale(0.95);
+}
+@media (min-width: 1140px) {
+  .tomorrow {
+    right: calc(50% - 530px);
+  }
+}
+
 /* A building is one big button */
 .place {
   position: absolute;

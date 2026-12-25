@@ -1,87 +1,106 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef } from "react";
+import { wantsStill } from "@/components/next/town/useTicker";
 import { makerGuide } from "@/lib/next/problems/guide";
-import { nickOf, teamOf } from "@/lib/next/world/select";
+import { personOf, teamOf } from "@/lib/next/world/select";
 import { useWorld } from "@/lib/next/world/store";
 import { SampleButton } from "./SampleButton";
 import { draftKey, isRecord, type StepProps } from "./step";
+import { answersTo } from "./talk";
+import { TalkThread } from "./TalkThread";
 import { useStored } from "./useStored";
 import { WhoWent } from "./WhoWent";
 import styles from "./maker.module.css";
 
+/** How long the owner takes to answer. */
+const BEAT_MS = 900;
+
 interface Talk {
   asked: string[];
-  heard: string[];
+  answered: number;
+  ended: boolean;
   learned: string;
   who: string[];
   sample: boolean;
 }
 
-const flip = (list: string[], item: string) => (list.includes(item) ? list.filter((other) => other !== item) : [...list, item]);
-const fits = (value: unknown) => isRecord(value) && Array.isArray(value.asked) && Array.isArray(value.heard) && Array.isArray(value.who);
+const fits = (value: unknown) => isRecord(value) && Array.isArray(value.asked) && typeof value.answered === "number" && Array.isArray(value.who);
 
-/** First pick what to ask and go. Then come back and tap what you heard. */
+/** Ask, listen, say thanks. What was asked and heard is written down as it happened. */
 export function TalkStep({ project, problem, finish }: StepProps) {
   const { world, me } = useWorld();
   const guide = makerGuide(problem);
-  const owner = nickOf(world, problem.ownerId);
-  const [talk, setTalk, drop] = useStored<Talk>(draftKey("talk", project), () => ({ asked: [], heard: [], learned: "", who: me ? [me.id] : [], sample: false }), fits);
-  const [back, setBack] = useState(() => talk.heard.length > 0);
+  const owner = personOf(world, problem.ownerId);
+  const [talk, setTalk, drop] = useStored<Talk>(draftKey("chat", project), () => ({ asked: [], answered: 0, ended: false, learned: "", who: me ? [me.id] : [], sample: false }), fits);
   const change = (part: Partial<Talk>) => setTalk((last) => ({ ...last, ...part }));
+  const pending = talk.asked.length > talk.answered;
+  const left = guide.ask.filter((question) => !talk.asked.includes(question));
+  const enough = !pending && talk.answered >= Math.min(2, guide.ask.length);
+  const end = useRef<HTMLDivElement>(null);
+  const asks = talk.asked.length;
 
-  const sample = () => {
-    change({ asked: guide.ask.slice(0, 2), heard: guide.heard.slice(0, 2), learned: "ตอนยุ่งจริง ๆ ไม่มีใครว่างจดเลย", who: teamOf(world, project.teamId)?.memberIds ?? [], sample: true });
-    setBack(true);
-  };
+  useEffect(() => {
+    if (!pending) return;
+    const beat = setTimeout(() => setTalk((last) => ({ ...last, answered: last.asked.length })), wantsStill() ? 0 : BEAT_MS);
+    return () => clearTimeout(beat);
+  }, [pending, asks, setTalk]);
+
+  // Keep the newest words in view.
+  useEffect(() => {
+    if (asks) end.current?.scrollIntoView?.({ block: "nearest", behavior: wantsStill() ? "auto" : "smooth" });
+  }, [asks, talk.answered, talk.ended]);
+
+  const sample = () =>
+    change({ asked: guide.ask.slice(0, 2), answered: 2, ended: true, learned: "ตอนยุ่งจริง ๆ ไม่มีใครว่างจดเลย", who: teamOf(world, project.teamId)?.memberIds ?? [], sample: true });
   const send = () => {
-    if (finish("logTalk", { projectId: project.id, who: talk.who, asked: talk.asked, heard: talk.heard, learned: talk.learned, sample: talk.sample || undefined }, "จดไว้แล้ว ต่อไปไปยืนดูของจริง", "room")) drop();
+    const asked = talk.asked.slice(0, talk.answered);
+    const heard = asked.flatMap((question) => answersTo(guide.ask, guide.heard, question));
+    const input = { projectId: project.id, who: talk.who, asked, heard, learned: talk.learned, sample: talk.sample || undefined };
+    if (finish("logTalk", input, "จดไว้แล้ว ต่อไปไปยืนดูของจริง", "room")) drop();
   };
+  if (!owner) return null;
 
-  if (!back) {
-    return (
-      <div className={styles.step} key="ask">
-        <fieldset className={styles.group}>
-          <legend>จะถาม{owner}ว่าอะไร</legend>
-          {guide.ask.map((line, index) => (
-            <button key={line} type="button" className="nx-choice nx-rise" style={{ "--i": index } as React.CSSProperties} aria-pressed={talk.asked.includes(line)} onClick={() => change({ asked: flip(talk.asked, line) })}>
-              {line}
+  return (
+    <div className={styles.step}>
+      <TalkThread owner={owner} ask={guide.ask} heard={guide.heard} asked={talk.asked} answered={talk.answered} />
+      {talk.ended ? (
+        <label className={`${styles.group} nx-rise`}>
+          <span>มีอะไรที่ไม่ได้คิดไว้ก่อน (ไม่ใส่ก็ได้)</span>
+          <input className="nx-input" value={talk.learned} maxLength={160} onChange={(event) => change({ learned: event.target.value })} />
+        </label>
+      ) : (
+        <div className={styles.group} role="group" aria-label="เลือกว่าจะถามอะไร">
+          {left.map((question) => (
+            <button key={question} type="button" className="nx-choice" disabled={pending} onClick={() => change({ asked: [...talk.asked, question] })}>
+              {question}
             </button>
           ))}
-        </fieldset>
-        <SampleButton onClick={sample} />
+        </div>
+      )}
+      {talk.ended && left.length > 0 && (
+        <button type="button" className="nx-btn nx-btn--plain nx-soft" onClick={() => change({ ended: false })}>
+          ถามต่ออีกหน่อย
+        </button>
+      )}
+      <SampleButton onClick={sample} />
+      <div ref={end} className={styles.end} />
+      {talk.ended ? (
         <div className={styles.foot}>
-          <button type="button" className="nx-btn nx-btn--wide" disabled={!talk.asked.length} onClick={() => setBack(true)}>
-            คุยมาแล้ว
+          <WhoWent compact teamId={project.teamId} title="ใครไป" who={talk.who} onChange={(who) => change({ who })} />
+          <button type="button" className="nx-btn nx-btn--wide" disabled={!talk.who.length || !talk.answered} onClick={send}>
+            จดไว้
           </button>
         </div>
-      </div>
-    );
-  }
-  return (
-    <div className={`${styles.step} nx-rise`} key="heard">
-      <fieldset className={styles.group}>
-        <legend>{owner}พูดว่าอะไรบ้าง</legend>
-        {guide.heard.map((line) => (
-          <button key={line} type="button" className="nx-choice" aria-pressed={talk.heard.includes(line)} disabled={!talk.heard.includes(line) && talk.heard.length >= 4} onClick={() => change({ heard: flip(talk.heard, line) })}>
-            {line}
-          </button>
-        ))}
-      </fieldset>
-      <label className={styles.group}>
-        <span>มีอะไรที่ไม่คิดว่าจะได้ยิน</span>
-        <input className="nx-input" value={talk.learned} maxLength={160} onChange={(event) => change({ learned: event.target.value })} />
-      </label>
-      <WhoWent teamId={project.teamId} title="ใครไปคุยบ้าง" who={talk.who} onChange={(who) => change({ who })} />
-      <button type="button" className="nx-btn nx-btn--plain nx-soft" onClick={() => setBack(false)}>
-        กลับไปดูคำถาม
-      </button>
-      <SampleButton onClick={sample} />
-      <div className={styles.foot}>
-        <button type="button" className="nx-btn nx-btn--wide" disabled={!talk.heard.length || !talk.who.length} onClick={send}>
-          จดไว้
-        </button>
-      </div>
+      ) : (
+        enough && (
+          <div className={`${styles.foot} nx-rise`}>
+            <button type="button" className="nx-btn nx-btn--wide" onClick={() => change({ ended: true })}>
+              พอแล้ว ขอบคุณ
+            </button>
+          </div>
+        )
+      )}
     </div>
   );
 }
