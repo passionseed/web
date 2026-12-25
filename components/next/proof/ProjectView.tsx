@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useEffect } from "react";
 
-import { canSee, canSeeProject, projectRecordOf } from "@/lib/next/proof";
-import { outcomeWords, PROJECT, RECORD } from "@/lib/next/proof/copy";
-import { nickOf, personOf, placeOf } from "@/lib/next/world/select";
+import { canSee, knowsTeam, outsideView, projectRecordOf } from "@/lib/next/proof";
+import { BACK, outcomeWords, PROJECT, RECORD } from "@/lib/next/proof/copy";
+import { nickOf, placeOf } from "@/lib/next/world/select";
 import { useWorld } from "@/lib/next/world/store";
 import { readable } from "@/lib/next/world/text";
 import { cn } from "@/lib/utils";
@@ -18,29 +18,34 @@ import { Foot, Paper } from "./Paper";
 import { Thread } from "./Thread";
 import css from "./proof.module.css";
 
-/** What happened in one project, from the problem to what it opened. The same page for everyone allowed to read it. */
+/**
+ * What happened in one project, from the problem to what it opened. Anyone in the town may
+ * read the story; only the people around it see names, notes and what is still disagreed on.
+ */
 export function ProjectView({ projectId }: { projectId: string }) {
   const { world, me, ready } = useWorld();
   useEffect(() => {
     // The page is empty until the saved town is read, so the browser's own jump to #line comes too early.
     if (ready && location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView({ block: "center" });
   }, [ready]);
-  const record = projectRecordOf(world, projectId);
+  const whole = projectRecordOf(world, projectId);
   if (!ready) return null;
-  if (!record) return <ClosedDesk title={RECORD.missing} why={RECORD.missingWhy} />;
-  if (!me || !canSeeProject(world, me.id, projectId)) return <ClosedDesk title={RECORD.closed} why={RECORD.closedWhy} />;
+  if (!whole) return <ClosedDesk title={RECORD.missing} why={RECORD.missingWhy} />;
+  const viewerId = me?.id ?? "";
+  const inside = me && knowsTeam(world, me.id, projectId) ? me : null;
+  const record = inside ? whole : outsideView(whole);
 
   const { project, problem, team, partnerId, lines, disputed, decisions, outcome } = record;
   const partner = nickOf(world, partnerId);
-  const inTeam = team.memberIds.includes(me.id);
-  const staff = personOf(world, me.id)?.role === "mentor";
+  const inTeam = team.memberIds.includes(viewerId);
+  const staff = me?.role === "mentor";
   const waiting = linesToConfirm(world, projectId).length;
-  const promise = readable(project.promise, world, me.id);
-  const own = readable(problem.ownWords, world, me.id);
-  const readers = team.memberIds.filter((id) => canSee(world, me.id, id));
+  const promise = readable(project.promise, world, viewerId);
+  const own = readable(problem.ownWords, world, viewerId);
+  const readers = team.memberIds.filter((id) => canSee(world, viewerId, id));
 
   return (
-    <Desk placeId={problem.placeId} back={backFor(me.role)}>
+    <Desk placeId={problem.placeId} back={inside ? backFor(inside.role) : BACK.town}>
       <ConfirmLines projectId={projectId} />
       <Paper>
         <header>
@@ -58,7 +63,7 @@ export function ProjectView({ projectId }: { projectId: string }) {
 
         <div className="mt-8">
           {lines.length || decisions.length ? (
-            <Thread world={world} viewerId={me.id} project={project} lines={lines} decisions={decisions} />
+            <Thread world={world} viewerId={viewerId} project={project} lines={lines} decisions={decisions} />
           ) : (
             <p className={css.said}>{PROJECT.nothing(partner)}</p>
           )}
@@ -66,13 +71,13 @@ export function ProjectView({ projectId }: { projectId: string }) {
 
         <Measured record={record} partner={partner} />
         {!outcome.decision && lines.length > 0 && <p className={cn(css.h3, "mt-6")}>{outcomeWords(outcome, partner).head}</p>}
-        {waiting > 0 && me.id !== partnerId && <p className={cn(css.soft, "mt-4")}>{PROJECT.waitingConfirm(waiting, partner)}</p>}
+        {inside && waiting > 0 && viewerId !== partnerId && <p className={cn(css.soft, "mt-4")}>{PROJECT.waitingConfirm(waiting, partner)}</p>}
 
         {disputed.length > 0 && (inTeam || staff) && (
           <section className={css.section}>
             <h2 className={css.h2}>{PROJECT.disputed(partner)}</h2>
             <p className={cn(css.soft, "mb-3")}>{PROJECT.disputedWhy}</p>
-            <Thread world={world} viewerId={me.id} project={project} lines={disputed} />
+            <Thread world={world} viewerId={viewerId} project={project} lines={disputed} />
           </section>
         )}
 

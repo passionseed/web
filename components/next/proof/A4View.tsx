@@ -403,7 +403,7 @@ function OwnLine({ world, viewerId, subjectId, line, lead, rank }: OwnLineProps)
           <Parts
             parts={[
               shortDay(line.at),
-              trustWords(line, partner),
+              line.sample ? null : trustWords(line, partner),
               teamCounted(line),
               line.adultId ? PROJECT.responsible(nickOf(world, line.adultId)) : null,
             ]}

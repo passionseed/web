@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { namesFor, projectRecordOf, type Line } from "@/lib/next/proof";
-import { CONFIRM, shortDay } from "@/lib/next/proof/copy";
+import { CONFIRM, SAMPLE_LINE, shortDay } from "@/lib/next/proof/copy";
 import type { World } from "@/lib/next/types";
 import { useWorld } from "@/lib/next/world/store";
 import { cn } from "@/lib/utils";
@@ -53,6 +53,7 @@ export function ConfirmLines({ projectId }: { projectId: string }) {
     ) : null;
   }
 
+  const inPen = Boolean(landing) && line.trust === "confirmed";
   const answer = (agrees: boolean, text?: string) => {
     const result = act("confirmEvidence", { evidenceId: line.id, agrees, words: text?.trim() || undefined });
     if (!result.ok) return setProblem(result.why);
@@ -68,10 +69,10 @@ export function ConfirmLines({ projectId }: { projectId: string }) {
       <h2 className={css.h3}>{CONFIRM.title}</h2>
       <p className={css.soft}>{CONFIRM.why(record.team.name)}</p>
       <div key={line.id} className={cn(css.row, css.enter, "mt-4 !pb-0")}>
-        <TrustMark trust={line.trust} className={cn(css.mark, landing && css.markIn)} />
+        <TrustMark trust={line.trust} className={cn(css.mark, inPen && css.markIn)} />
         <div>
-          <What line={line} fresh={Boolean(landing)} />
-          <How parts={[shortDay(line.at), namesFor(world, me?.id ?? "", line.by)]} />
+          <What line={line} fresh={inPen} />
+          <How parts={[shortDay(line.at), line.sample ? SAMPLE_LINE : namesFor(world, me?.id ?? "", line.by)]} />
         </div>
       </div>
       {landing && <p className={cn(css.how, css.after, "min-h-[60px] pl-9 pt-3")}>{CONFIRM.thanks}</p>}

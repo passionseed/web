@@ -4,7 +4,7 @@ import { unreadWords } from "../../world/actions/staff";
 import { reduce, type ActionName } from "../../world/reduce";
 import { createWorld } from "../../world/seed";
 import { readable } from "../../world/text";
-import { canSee, canSeeProject, opensFor, newInkFor, newVerdictFor, projectRecordOf, recordOf, trustOf, weekOf } from "../record";
+import { canSee, knowsTeam, matchOf, opensFor, newInkFor, newVerdictFor, outsideView, projectRecordOf, recordOf, trustOf, weekOf } from "../record";
 
 const day = (n: number, hour = 10) => `2026-12-${String(n).padStart(2, "0")}T${String(hour).padStart(2, "0")}:00`;
 const look = { hair: "bob" as const, hairColor: "#000", skin: "#000", top: "#000" };
@@ -240,6 +240,15 @@ describe("an outing on the parent's page", () => {
 });
 
 describe("the preview's sample button", () => {
+  it("never turns to ink, even when the partner said yes or used it", () => {
+    const visit = line("v", "visit", day(5), ["mind"], { sample: true, artifact: shown, confirmations: [yes("shop")] });
+    const w = world([visit], [decide("d", "keep", day(9))]);
+    expect(trustOf(w, visit)).toBe("shown");
+    expect(trustOf(w, { ...visit, confirmations: [no("shop")] })).toBe("disputed");
+    expect(newInkFor(w, "mind", "mind")).toEqual(["d"]);
+    expect(recordOf(w, "mind")!.did).toEqual([]);
+    expect(weekOf(world([visit]), "mind").waitingOn).toBeNull();
+  });
   it("is never someone's first time, and never leads their record", () => {
     const w = world([line("s", "sketch", day(18), ["mind"], { sample: true }), line("t", "talk", day(17), ["mind", "te"])]);
     expect(weekOf(w, "mind").firsts.map((l) => l.id)).toEqual(["t"]);
@@ -255,10 +264,39 @@ describe("who may look", () => {
     const shared = { ...w, people: w.people.map((p) => (p.id === "mind" ? { ...p, sharing: "shared" as const } : p)) };
     expect(canSee(shared, "uni", "mind")).toBe(true);
     expect(canSee(shared, "farm", "mind")).toBe(false);
-    expect(canSeeProject(w, "shop", "p1")).toBe(true);
-    expect(canSeeProject(w, "farm", "p1")).toBe(false);
-    expect(canSeeProject(w, "uni", "p1")).toBe(false);
-    expect(canSeeProject(shared, "uni", "p1")).toBe(true);
+    expect(knowsTeam(w, "shop", "p1")).toBe(true);
+    expect(knowsTeam(w, "farm", "p1")).toBe(false);
+    expect(knowsTeam(w, "uni", "p1")).toBe(false);
+    expect(knowsTeam(shared, "uni", "p1")).toBe(true);
+  });
+});
+
+describe("a project as the town reads it", () => {
+  it("tells every team's story without one maker's name, note or promise", () => {
+    const town = createWorld();
+    const makers = town.people.filter((p) => p.role === "maker");
+    expect(town.projects.length).toBeGreaterThan(3);
+    for (const { id } of town.projects) {
+      const { lines, disputed, decisions, outcome, project } = outsideView(projectRecordOf(town, id)!);
+      expect(lines.length).toBeGreaterThan(0);
+      const told = JSON.stringify({ lines, disputed, decisions, outcome, promise: project.promise });
+      for (const maker of makers) for (const name of [`"${maker.id}"`, maker.nick]) expect(told).not.toContain(name);
+      expect(told).not.toMatch(/"(learned|note|words)":/);
+    }
+    const stopped = town.projects.map((p) => outsideView(projectRecordOf(town, p.id)!)).find((r) => r.outcome.state === "stopped")!;
+    expect(stopped.outcome.decision?.why).toBe("ในแปลงไม่มีสัญญาณ เปิดไม่ขึ้น");
+  });
+});
+
+describe("finding people by what happened", () => {
+  it("shows the fix that matched, and what was asked for", () => {
+    const talk = line("t", "talk", day(1), ["mind"], { confirmations: [yes("shop")] });
+    const fix = line("f", "fix", day(4), ["mind"], { answers: "d" });
+    const w = world([talk, fix], [decide("d", "fix", day(3), "ตัวเล็กไป"), decide("d2", "keep", day(6))]);
+    expect(matchOf(recordOf(w, "mind")!, "fixed-after-feedback")).toMatchObject({ line: { id: "f" }, asked: { why: "ตัวเล็กไป" } });
+    expect(matchOf(recordOf(w, "mind")!, "kept")!.line.id).toBe("f");
+    const byTe = world([talk, { ...fix, by: ["te"] }], [decide("d", "fix", day(3)), decide("d2", "keep", day(6))]);
+    expect(recordOf(byTe, "mind")!.did.map((d) => d.kind)).not.toContain("fixed-after-feedback");
   });
 });
 

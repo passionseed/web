@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { Avatar } from "@/components/next/ui/Avatar";
-import { canSee, recordOf, type PersonRecord } from "@/lib/next/proof";
+import { canSee, matchOf, recordOf, type PersonRecord } from "@/lib/next/proof";
 import { BACK, outcomeWords, PEOPLE, SAMPLE_LINE, shortDay, trustWords } from "@/lib/next/proof/copy";
 import type { World } from "@/lib/next/types";
 import { nickOf, placeOf } from "@/lib/next/world/select";
@@ -81,10 +81,11 @@ export function PeopleView() {
 }
 
 function PersonRow({ world, record, filter }: { world: World; record: PersonRecord; filter: Filter | null }) {
-  const { person, did, projects } = record;
-  const wanted = did.find((d) => d.kind === filter)?.because[0]?.projectId;
-  const project = projects.find((p) => p.project.id === wanted) ?? projects.find((p) => p.best) ?? projects[0];
-  const best = project?.best;
+  const { person, projects } = record;
+  // With a filter on, the row shows the very thing that matched it.
+  const match = filter && matchOf(record, filter);
+  const project = match?.project ?? projects.find((p) => p.best) ?? projects[0];
+  const best = match?.line ?? project?.best;
   const partner = nickOf(world, project?.partnerId);
   return (
     <Link href={`/next/people/${person.id}`} className={css.person}>
@@ -97,7 +98,12 @@ function PersonRow({ world, record, filter }: { world: World; record: PersonReco
           <TrustMark trust={best.trust} />
           <span>
             <What line={best} />
-            <How parts={[placeOf(world, project.problem.placeId)?.name, shortDay(best.at), trustWords(best, partner), best.sample ? SAMPLE_LINE : null]} />
+            <How parts={[placeOf(world, project.problem.placeId)?.name, shortDay(best.at), best.sample ? SAMPLE_LINE : trustWords(best, partner)]} />
+            {match?.asked && (
+              <span className={cn(css.own, "block")}>
+                {PEOPLE.asked(partner)} <span className={css.confirmed}>“{match.asked.why}”</span>
+              </span>
+            )}
             <span className={cn(css.own, "block")}>
               {outcomeWords(project.outcome, partner).head}
               {project.outcome.decision && <span className={css.confirmed}> “{project.outcome.decision.why}”</span>}

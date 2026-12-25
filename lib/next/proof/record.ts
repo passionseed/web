@@ -119,12 +119,13 @@ function usedOn(world: World, evidence: Evidence): string | undefined {
 
 /**
  * Only the project's own partner can turn a line to ink, or take it away: by saying so,
- * or by using what was handed over. Neither says who made it.
+ * or by using what was handed over. Neither says who made it. A line filled in with the
+ * preview's sample button stays in pencil whatever they say, because nobody did it.
  */
 export function trustOf(world: World, evidence: Evidence): Trust {
   const said = latestBy(evidence, partnerOf(world, evidence.projectId));
-  if (said) return said.agrees ? "confirmed" : "disputed";
-  if (usedOn(world, evidence)) return "confirmed";
+  if (said && !said.agrees) return "disputed";
+  if (!evidence.sample && (said || usedOn(world, evidence))) return "confirmed";
   return evidence.artifact ? "shown" : "said";
 }
 
@@ -272,14 +273,40 @@ const OWN_PART: Record<NeedKind, EvidenceKind[]> = {
   kept: ["build", "fix", "sketch"],
 };
 
+/** This person's own work that a result rests on. A sample is nobody's work. */
+const ownPart = (project: PersonProject, kind: NeedKind): Line[] => project.own.filter((l) => !l.sample && OWN_PART[kind].includes(l.kind));
+
 function didOf(projects: PersonProject[], world: World): Did[] {
   return DID_ORDER.flatMap((kind) => {
     const because = projects.flatMap((p) => {
-      const ids = p.own.some((l) => OWN_PART[kind].includes(l.kind)) ? meets(kind, p, world) : null;
+      const mine = ownPart(p, kind);
+      // Someone else's fix says nothing about this person.
+      const lines = p.lines.filter((l) => l.kind !== "fix" || mine.includes(l));
+      const ids = mine.length ? meets(kind, kind === "fixed-after-feedback" ? { ...p, lines } : p, world) : null;
       return ids ? [{ projectId: p.project.id, ids }] : [];
     });
     return because.length ? [{ kind, because }] : [];
   });
+}
+
+export interface Match {
+  project: PersonProject;
+  /** Their own line that the result rests on. */
+  line: Line;
+  /** For a fix: what the partner had asked for. */
+  asked?: Decision;
+}
+
+/** The very thing that makes this person fit "still in use" or "fixed what the user said". */
+export function matchOf(record: PersonRecord, kind: NeedKind): Match | null {
+  const because = record.did.find((d) => d.kind === kind)?.because[0];
+  const project = record.projects.find((p) => p.project.id === because?.projectId);
+  if (!because || !project) return null;
+  const mine = ownPart(project, kind);
+  const line = mine.find((l) => because.ids.includes(l.id)) ?? bestLine(mine);
+  if (!line) return null;
+  const asked = line.kind === "fix" ? project.decisions.filter((d) => d.choice === "fix" && d.at <= line.at).at(-1) : undefined;
+  return { project, line, asked };
 }
 
 function unknownsOf(projects: PersonProject[]): Unknown[] {
@@ -395,7 +422,7 @@ function waitingOnOf(projects: PersonProject[]): WaitingOn | null {
   if (outcome.state === "fixing" && !outcome.afterwards.some((l) => l.kind === "fix")) return { who: "team-fix", ...about };
   if (last?.kind === "build" || last?.kind === "fix") return { who: "partner-try", ...about };
   if (last?.kind === "try") return { who: "partner-decide", ...about };
-  if ((last?.kind === "talk" || last?.kind === "visit") && last.trust !== "confirmed") return { who: "partner-confirm", ...about };
+  if ((last?.kind === "talk" || last?.kind === "visit") && !last.partnerSaid) return { who: "partner-confirm", ...about };
   return null;
 }
 
@@ -459,12 +486,37 @@ export function canSee(world: World, viewerId: string, makerId: string): boolean
   return maker.sharing === "shared" && viewer.role === "visitor";
 }
 
-/** The page about one project: its team, its partner, the team's parents, our staff, and visitors who may see a member. */
-export function canSeeProject(world: World, viewerId: string, projectId: string): boolean {
+/** Who reads a project with its people in it: the team, its partner, their parents, our staff, and visitors who may see a member. */
+export function knowsTeam(world: World, viewerId: string, projectId: string): boolean {
   const project = projectOf(world, projectId);
   if (!project || !personOf(world, viewerId)) return false;
   if (partnerOf(world, projectId) === viewerId) return true;
   return (teamOf(world, project.teamId)?.memberIds ?? []).some((id) => canSee(world, viewerId, id));
+}
+
+/**
+ * The same project as anyone in the town may read it: what happened, never who. Names,
+ * notes, promises and what the maker thought are taken out here, before anything is drawn.
+ */
+export function outsideView(record: ProjectRecord): ProjectRecord {
+  const line = (l: Line): Line => ({
+    ...l,
+    by: [],
+    whoBackedBy: [],
+    learned: undefined,
+    reflections: [],
+    partnerSaid: l.partnerSaid && { byId: l.partnerSaid.byId, at: l.partnerSaid.at },
+  });
+  const decision = (d: Decision): Decision => ({ ...d, note: undefined });
+  const { project, outcome } = record;
+  return {
+    ...record,
+    project: { ...project, promise: undefined },
+    lines: record.lines.map(line),
+    disputed: [],
+    decisions: record.decisions.map(decision),
+    outcome: { ...outcome, decision: outcome.decision && decision(outcome.decision), afterwards: outcome.afterwards.map(line) },
+  };
 }
 
 /** Everything in ink on a maker's record: confirmed lines and the partner's decisions. */

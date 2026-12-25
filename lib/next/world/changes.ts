@@ -1,6 +1,12 @@
 import type { Tool } from "../types";
 import { wordsOf } from "./ours";
 
+/** An answer that comes or goes with its own question is one change, told by the question. */
+function besides(words: string[], other: string[], tool: Tool): string[] {
+  const answers = tool.kind === "answers" ? tool.pairs.filter((pair) => !other.includes(pair.q)).map((pair) => pair.a) : [];
+  return words.filter((word) => !other.includes(word) && !answers.includes(word));
+}
+
 /**
  * What is really different between two versions, in plain lines. A fix goes on the record as
  * this, never as what someone says they changed. Empty means nothing changed.
@@ -14,8 +20,8 @@ export function changesBetween(before: Tool, after: Tool): string[] {
 
   const was = wordsOf(before).slice(1);
   const now = wordsOf(after).slice(1);
-  const added = now.filter((word) => !was.includes(word));
-  const gone = was.filter((word) => !now.includes(word));
+  const added = besides(now, was, after);
+  const gone = besides(was, now, before);
   // The same number out as in reads as rewording.
   if (added.length && added.length === gone.length) lines.push(`เปลี่ยนคำ ${gone.length} จุด`);
   else {

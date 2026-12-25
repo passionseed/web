@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { namesFor, partnerOf, type Line, type Trust } from "@/lib/next/proof";
 import { CHOICES, PROJECT, RECORD, SAMPLE_LINE, shareWords, shortDay, teamCounted, TRY_WORDS, trustWords, whoWords } from "@/lib/next/proof/copy";
 import type { Decision, Project, Words, World } from "@/lib/next/types";
-import { nickOf } from "@/lib/next/world/select";
+import { nickOf, teamOf } from "@/lib/next/world/select";
 import { readable } from "@/lib/next/world/text";
 import { cn } from "@/lib/utils";
 
@@ -112,11 +112,12 @@ function LineBody({ line, world, viewerId, project, subjectId, fresh, big, after
   const version = line.artifact?.type === "handover" ? line.artifact.version : null;
   const handover = project.handovers.find((h) => h.version === version);
   const learned = readable(line.learned, world, viewerId);
-  const who = namesFor(world, viewerId, line.by);
+  // No names on the line means the reader is outside the project: it was the team.
+  const who = line.by.length ? namesFor(world, viewerId, line.by) : (teamOf(world, project.teamId)?.name ?? "");
   const how = [
     subjectId || line.sample ? null : who,
     shortDay(line.at),
-    trustWords(line, partner),
+    line.sample ? null : trustWords(line, partner),
     teamCounted(line),
     line.adultId ? PROJECT.responsible(nickOf(world, line.adultId)) : null,
     line.sample && !subjectId ? SAMPLE_LINE : null,
