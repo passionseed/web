@@ -95,6 +95,7 @@ export function BuildStep({ project, problem, finish, fixing }: StepProps & { fi
       </div>
     );
   }
+  const tries: readonly string[] = build.tool.paper ? PAPER_TRY : guide.tryThis;
   const missing =
     fixing && !build.changed.trim() ? "บอกก่อนว่าแก้อะไรไป"
     : !build.whatToTry.trim() ? `เลือกก่อนว่าให้${owner}ลองอะไร`
@@ -109,17 +110,17 @@ export function BuildStep({ project, problem, finish, fixing }: StepProps & { fi
               {line}
             </button>
           ))}
-          <input className="nx-input" value={build.changed} maxLength={100} aria-label="พิมพ์สิ่งที่แก้เอง" placeholder="หรือพิมพ์เอง" onChange={(event) => change({ changed: event.target.value })} />
+          <input className="nx-input" value={(CHANGED as readonly string[]).includes(build.changed) ? "" : build.changed} maxLength={100} aria-label="พิมพ์สิ่งที่แก้เอง" placeholder="หรือพิมพ์เอง" onChange={(event) => change({ changed: event.target.value })} />
         </fieldset>
       )}
       <fieldset className={styles.group}>
         <legend>ให้{owner}ลองอะไรก่อน</legend>
-        {(build.tool.paper ? PAPER_TRY : guide.tryThis).map((line) => (
+        {tries.map((line) => (
           <button key={line} type="button" className="nx-choice" aria-pressed={build.whatToTry === line} onClick={() => change({ whatToTry: line })}>
             {line}
           </button>
         ))}
-        <input className="nx-input" value={build.whatToTry} maxLength={100} aria-label="พิมพ์สิ่งที่ให้ลองเอง" placeholder="หรือพิมพ์เอง" onChange={(event) => change({ whatToTry: event.target.value })} />
+        <input className="nx-input" value={tries.includes(build.whatToTry) ? "" : build.whatToTry} maxLength={100} aria-label="พิมพ์สิ่งที่ให้ลองเอง" placeholder="หรือพิมพ์เอง" onChange={(event) => change({ whatToTry: event.target.value })} />
       </fieldset>
       <WhoWent teamId={project.teamId} title="ใครช่วยกันทำ" who={build.who} onChange={(who) => change({ who })} />
       <button type="button" className="nx-btn nx-btn--plain nx-soft" onClick={() => setSending(false)}>
