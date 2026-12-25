@@ -1,5 +1,11 @@
 /* The 7-stop preview. Colours come from .page (map.module.css); the sky and the sheet are the live map's. */
 
+/* A wide screen puts the map in the middle. An open panel (420px, on the right) moves it left only as far as it has to. */
+@media (min-width: 900px) {
+  .column { max-width: 560px; margin-left: calc((100% - 560px) / 2); transition: margin-left 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .column[data-open] { margin-left: clamp(0px, calc(100vw - 1004px - (100vw - 100%) / 2), calc((100% - 560px) / 2)); }
+}
+
 /* For whoever reviews the sample: quiet, above everything a team would see. */
 /* Lighter than the shared soft grey, which falls under 4.5:1 on the bright blue at the top. */
 .sample { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; margin: 0 0 14px; color: #dfe4fb; font-size: 14px; }
@@ -118,5 +124,5 @@
 .origin { margin: 14px 14px 0; color: var(--soft); font-size: 14px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .sample a, .now button, .loop, .extras button, .picture, .canvasOffer, .trail a, .fold summary::after { transition: none; }
+  .column, .sample a, .now button, .loop, .extras button, .picture, .canvasOffer, .trail a, .fold summary::after { transition: none; }
 }

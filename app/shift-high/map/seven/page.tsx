@@ -5,7 +5,6 @@ import { highAnuphan } from "@/components/shift/high/fonts";
 import s from "@/components/shift/high/map/map.module.css";
 import { StopsMap } from "@/components/shift/high/stops/StopsMap";
 import { SiteChrome } from "@/components/site/SiteChrome";
-import { STOPS_COPY } from "@/lib/content/shift-high/stops";
 import { demoPagesAllowed } from "@/lib/hackathon/elemental/demo-gate";
 import { mapHref, readView } from "@/lib/shift-high/stopView";
 
@@ -35,8 +34,6 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         <div className={s.light} aria-hidden="true" />
         <div className={s.grain} aria-hidden="true" />
         <div className={s.wrap} style={{ paddingTop: "calc(var(--site-nav-h) + 12px)" }}>
-          <h1 className={s.title}>{STOPS_COPY.title}</h1>
-          <p className={s.lead}>{STOPS_COPY.lead}</p>
           <StopsMap key={mapHref(view)} view={view} />
         </div>
       </main>

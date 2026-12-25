@@ -21,7 +21,7 @@ export type Stop = {
   /** Existing PassionSeed lessons that teach this stop's first step (lib/elemental/web/lessons.ts). */
   lessons?: { id: string; label: string; /** The lesson's own name, said small. */ name?: string }[];
   /** For a stop whose first step needs a skill the team may not have: how, one step at a time. */
-  how?: { label: string; steps: string[] };
+  how?: { label: string; steps: string[]; /** Another way, for a team that wants it. Folded. */ more?: { label: string; steps: string[] } };
   /** Said beside the checks when a result that looks like a failure still passes. */
   honest?: string;
   /** Stations of the 12-station map (./stations.ts) this stop takes over. Empty: the stop is new. */
@@ -80,24 +80,33 @@ export const STOPS: Stop[] = [
       "คนนอกทีมที่เพิ่งเคยเห็น ใช้งานหลักได้จนจบ และได้ผลตรงกับของจริง", // DRAFT: Big rewrites
     ],
     seed: {
-      now: "สั่ง AI ทำแค่งานหลัก 1 อย่างให้ใช้ได้จนจบ แล้วส่งลิงก์ให้คนนอกทีมลอง 1 คน", // DRAFT: Big rewrites
+      now: "ทำแค่งานหลัก 1 อย่างให้ใช้ได้จนจบ จะเป็นฟอร์มหรือแอปก็ได้ แล้วส่งลิงก์ให้คนนอกทีมลอง 1 คน", // DRAFT: Big rewrites
       next: "รอบคุยทีมครั้งหน้า พี่จะเปิดลิงก์จากมือถือให้ดูสดๆ แล้วช่วยดูว่าติดตรงไหน", // DRAFT: Big rewrites
     },
     care: [],
-    // The tools are ones our lessons and SeedStack already use. DRAFT: Big rewrites
+    // One way in that needs no tool to learn. The rest are tools our lessons and SeedStack already use, without
+    // Google AI Studio: its terms ask for 18 or older (checked 26 Dec 2026). DRAFT: Big rewrites
     how: {
-      label: "จากของที่ยังพัง ไปเป็นลิงก์ที่คนอื่นเปิดได้",
+      label: "ไม่เคยทำแอปเลย เริ่มจากฟอร์มก่อน",
       steps: [
-        "เขียนงานหลักเป็น 1 ประโยค เช่น “พิมพ์วิชาที่สอบ แล้วเห็นว่าคืนนี้อ่านอะไรก่อน” อย่างอื่นยังไม่ต้องทำ",
-        "สั่ง AI ทำแค่ประโยคนี้ มีคอมใช้ SeedStack มีแค่แท็บเล็ตใช้ AI Studio หรือ v0",
-        "ถ้าพัง บอก AI ว่ากดอะไร อยากให้เกิดอะไร แล้วเกิดอะไรขึ้นแทน แก้ทีละอย่าง",
-        "ถ้าที่อยู่ขึ้นว่า localhost คนอื่นจะยังเปิดไม่ได้ ใน SeedStack พิมพ์ /seedstack-live แล้วทำตามจนได้ลิงก์",
-        "เปิดลิงก์จากมือถือของตัวเองก่อน ใช้ได้แล้วค่อยส่งให้คนลอง",
+        "เขียน 1 ประโยค: เขากรอกอะไร แล้วได้อะไรกลับไป เช่น “กรอกวิชาที่สอบ แล้วรู้ว่าคืนนี้อ่านอะไรก่อน”",
+        "ทำ Google Form ถามแค่เท่าที่ต้องใช้ ไม่ถามชื่อหรือเบอร์",
+        "เปิดลิงก์ฟอร์มจากมือถืออีกเครื่องก่อน เปิดได้แล้วค่อยส่งให้คนลอง",
+        "พอเขากรอก คนในทีมทำผลลัพธ์ให้เขาดูตรงนั้นเลย ยังไม่ต้องมีแอป",
       ],
+      more: {
+        label: "อยากสร้างเป็นแอปด้วย AI",
+        steps: [
+          "เขียนงานหลักเป็น 1 ประโยค เช่น “พิมพ์วิชาที่สอบ แล้วเห็นว่าคืนนี้อ่านอะไรก่อน” อย่างอื่นยังไม่ต้องทำ",
+          "สั่ง AI ทำแค่ประโยคนี้ มีคอมใช้ SeedStack มีแค่แท็บเล็ตใช้ v0",
+          "ถ้าพัง บอก AI ว่ากดอะไร อยากให้เกิดอะไร แล้วเกิดอะไรขึ้นแทน แก้ทีละอย่าง",
+          "ถ้าที่อยู่ขึ้นว่า localhost คนอื่นจะยังเปิดไม่ได้ ใน SeedStack พิมพ์ /seedstack-live แล้วทำตามจนได้ลิงก์",
+          "เปิดลิงก์จากมือถือของตัวเองก่อน ใช้ได้แล้วค่อยส่งให้คนลอง",
+        ],
+      },
     },
     lessons: [
       { id: "install-seedstack", label: "ติดตั้ง SeedStack" }, // DRAFT: Big rewrites
-      { id: "tablet-storyboard", label: "มีแค่แท็บเล็ต เริ่มยังไง" }, // DRAFT: Big rewrites
       { id: "make-it-yours", label: "บอก AI ให้แก้ยังไง และลิงก์ที่แชร์ได้" }, // DRAFT: Big rewrites
     ],
     from: [9],

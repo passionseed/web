@@ -7,6 +7,7 @@ import { wrapText } from "@/components/shift/high/map/text";
 import { GREEN_STOP, STOPS, STOPS_COPY } from "@/lib/content/shift-high/stops";
 import { bodyOf } from "@/lib/shift-high/bodies";
 import { layoutSky } from "@/lib/shift-high/sky";
+import { RECORD_LABEL, type StopView } from "@/lib/shift-high/stopView";
 
 import s from "./stops.module.css";
 
@@ -28,14 +29,15 @@ export function stopState(n: number, station: number): StopState {
   return n === station ? "here" : "ahead";
 }
 
-export const STATE_LABEL: Record<StopState, string> = {
-  passed: "ผ่านแล้ว",
-  here: "ทีมอยู่ตรงนี้",
-  ahead: "ยังไม่ถึง",
-};
+/** What the map says about a stop. Behind the ship it says only what was recorded there. */
+export function stopLabel(n: number, { station, record }: Pick<StopView, "station" | "record">): string {
+  if (n === station) return "ทีมอยู่ตรงนี้";
+  return n < station ? RECORD_LABEL[record[n] ?? "sent"] : "ยังไม่ถึง";
+}
 
 type Props = {
   station: number;
+  record: StopView["record"];
   green: boolean;
   team: string;
   selected: number | null;
@@ -43,7 +45,7 @@ type Props = {
 };
 
 /** The way through the 7 stops: each planet, its question, whether it is passed, and the team's ship. */
-export function StopsScene({ station, green, team, selected, onSelect }: Props) {
+export function StopsScene({ station, record, green, team, selected, onSelect }: Props) {
   const onKey = (n: number) => (e: KeyboardEvent) => {
     if (e.key !== "Enter" && e.key !== " ") return;
     e.preventDefault();
@@ -58,7 +60,7 @@ export function StopsScene({ station, green, team, selected, onSelect }: Props) 
         const body = bodyOf(p.n);
         const state = stopState(p.n, station);
         const earned = green && p.n === GREEN_STOP;
-        const status = earned ? STOPS_COPY.green.earned : STATE_LABEL[state];
+        const status = earned ? STOPS_COPY.green.earned : stopLabel(p.n, { station, record });
         const lines = wrapText(stop.question, LINE_MAX);
         const top = p.label.y - 8 - ((lines.length - 1) * LINE_H) / 2;
         const badge = { x: p.x - p.r * 0.72 - 5, y: p.y + p.r * 0.72 + 5 };
@@ -82,7 +84,8 @@ export function StopsScene({ station, green, team, selected, onSelect }: Props) 
             <circle className={sky.ring} cx={p.x} cy={p.y} r={p.r + 7} />
             <g className={sky.globe}>{body && <Body id={body.id} x={p.x} y={p.y} r={p.r} />}</g>
             <circle className={`${sky.node} ${s.node}`} cx={badge.x} cy={badge.y} r={12} />
-            {state === "passed" ? (
+            {/* The tick means a mentor has looked. Work that was only sent keeps its number, and the words say so. */}
+            {state === "passed" && record[p.n] === "seen" ? (
               <path className={s.tick} d={`M${badge.x - 5} ${badge.y + 0.5}l3.6 3.600 6.400-7`} />
             ) : (
               <text className={sky.stationNum} x={badge.x} y={badge.y + 5} textAnchor="middle">
